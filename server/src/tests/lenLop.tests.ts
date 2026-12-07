@@ -723,13 +723,13 @@ export async function runLenLopTests(t: YThucTestKit) {
       /đã kết thúc/, 'Quay lại học vào lớp đã kết thúc phải 400 (Q17)');
   });
 
-  check('PR-LT (4) · GVCN dùng /ref/nguoi (không còn /ref/people) để chọn người nhận Case khi chuyển lớp — không bị 403', () => {
+  check('PR-LT (4) · GVCN dùng /ref/nguoi để chọn người nhận Case khi chuyển lớp — không bị 403', () => {
     const from = taoLop4({ branchId: MB3, kind: 'FOU', ft: false, tuanHienTai: 2 });
     const gvcn = ganGVCN3(from, P.normalCoreTeacher.userId);
     assert(!can4(gvcn, d.PERMISSIONS.MEETING_VIEW, { anyScope: true }), 'Tiền đề: GVCN thường không có MEETING_VIEW toàn hệ thống');
     let threw = false;
     try { timNguoiSvc4.timNguoi(gvcn, { q: 'nguyen', nhom: 'giao_vien', studentId: null }); } catch { threw = true; }
-    assert(!threw, '/ref/nguoi không được đòi MEETING_VIEW (khác /ref/people) — GVCN phải gọi được');
+    assert(!threw, '/ref/nguoi không được đòi MEETING_VIEW — GVCN phải gọi được');
   });
 
   // ==================================================================== Task 5 — Chuyển tiếp lớp (cả lớp)

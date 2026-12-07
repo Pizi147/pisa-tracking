@@ -2,6 +2,7 @@ import { PERMISSIONS } from '../../../shared/domain/index.ts';
 import { can, coVaiCx, type Principal } from '../permissions.ts';
 import { db } from '../db.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
+import { demoToday } from '../demoConfig.ts';
 
 /**
  * PR-OV2a — XEM VIỆC CỦA NGƯỜI KHÁC ("Tất cả trong phạm vi", "Của GV", Nhắc). `het`: QL / Quản trị (`case.approve`, như trước). `cham-diem`:
@@ -28,3 +29,77 @@ export function nhinNhuQl(p: Principal): Principal {
   return { ...p, roleKeys: [...new Set(p.roleKeys.map((k) => (k === 'cx' ? 'manager' : k)))],
     grants: p.grants.map((g) => (g.roleKey === 'cx' ? { ...g, roleKey: 'manager', permissions: quyen } : g)) };
 }
+
+/** N141: loại nhân sự trong bộ chọn người (nhóm trong hộp chọn). */
+export type LoaiNguoiChon = 'gv' | 'tvv' | 'bpxl' | 'quan-ly';
+export type NguoiChon = { id: number; ten: string; loai: LoaiNguoiChon; moTa: string };
+const LOAI_VAI: Record<string, LoaiNguoiChon> = {
+  teacher: 'gv', consultant: 'tvv', scheduler: 'bpxl', manager: 'quan-ly', branch_director: 'quan-ly', cx: 'quan-ly', lead_consultant: 'quan-ly', office_admin: 'quan-ly',
+};
+const TEN_VAI: Record<string, string> = {
+  consultant: 'TVV', scheduler: 'BPXL', manager: 'Head', branch_director: 'GĐCN', cx: 'CX', lead_consultant: 'Lead TVV', office_admin: 'Admin',
+};
+
+/**
+ * N141 (chủ SP 06/12 + 07/12): ai được chọn xem việc của ai — luật theo VAI THẬT của grant (không theo quyền gộp):
+ * Quản trị: mọi nhân sự (GV · TVV · BPXL · Quản lý) trong phạm vi grant · Head: GV chi nhánh · GĐCN: GV + Head chi nhánh (XM-4) ·
+ * Lead TVV: TVV chi nhánh mình (đội) · Lead BPXL (BPXL không chi nhánh): mọi BPXL. CX / Admin không có luật ở đây (giữ đường cũ `phamViHoSoGv`).
+ */
+function luatChon(p: Principal): { vai: ReadonlySet<string>; cn: number | null }[] {
+  const out: { vai: ReadonlySet<string>; cn: number | null }[] = [];
+  for (const g of p.grants) {
+    const vai = g.vaiThat ?? g.roleKey;
+    if (vai === 'system_admin') out.push({ vai: new Set(Object.keys(LOAI_VAI)), cn: g.branchId });
+    else if (vai === 'manager') out.push({ vai: new Set(['teacher']), cn: g.branchId });
+    else if (vai === 'branch_director') out.push({ vai: new Set(['teacher', 'manager']), cn: g.branchId });
+    else if (vai === 'lead_consultant' && g.branchId !== null) out.push({ vai: new Set(['consultant']), cn: g.branchId });
+    else if (vai === 'scheduler' && g.branchId === null) out.push({ vai: new Set(['scheduler']), cn: null });
+  }
+  return out;
+}
+export const coBoChonNguoi = (p: Principal): boolean => luatChon(p).length > 0;
+/** Chi nhánh số liệu khi xem người đã chọn (null = mọi chi nhánh) — như `phamViHoSoGv().branchIds`. */
+export const cnLuatChon = (p: Principal): number[] | null => {
+  const l = luatChon(p);
+  return l.some((x) => x.cn === null) ? null : [...new Set(l.map((x) => x.cn as number))];
+};
+
+/**
+ * Danh sách người xem được chọn (bỏ chính mình), xếp theo loại rồi tên. Hai câu (vai đang hoạt động · phân công GV đang hiệu lực — GV dạy lớp chi nhánh
+ * mà vai ở chi nhánh khác vẫn thuộc, như `phamViHoSoGv`), nhớ theo request. `chiNguoi`: chỉ đọc vai / phân công của MỘT người (`?nguoi=` — không đọc cả danh sách).
+ */
+export function nguoiChonDuoc(p: Principal, chiNguoi?: number): NguoiChon[] {
+  return nho(`n141:chon:${p.userId}:${chiNguoi ?? ''}`, () => {
+    const luat = luatChon(p);
+    if (!luat.length) return [];
+    const vaiCan = [...new Set(luat.flatMap((l) => [...l.vai]))];
+    const dong = db().prepare(
+      `SELECT u.id, u.full_name AS ten, r.key AS vai, ur.branch_id AS cn FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
+        WHERE ur.status = 'active' AND u.status = 'active' AND u.deleted_at IS NULL AND u.id != ? AND r.key IN (SELECT value FROM json_each(?))${chiNguoi ? ' AND u.id = ?' : ''}`,
+    ).all(p.userId, JSON.stringify(vaiCan), ...(chiNguoi ? [chiNguoi] : [])) as { id: number; ten: string; vai: string; cn: number | null }[];
+    const homNay = demoToday();
+    if (chiNguoi && !dong.length) return [];
+    const pc = vaiCan.includes('teacher') ? db().prepare(
+      `SELECT ta.user_id AS id, c.branch_id AS cn, c.code FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id
+        WHERE ta.status = 'active' AND ta.effective_from <= ? AND (ta.effective_to IS NULL OR ta.effective_to >= ?)${chiNguoi ? ' AND ta.user_id = ?' : ''} ORDER BY c.code`,
+    ).all(homNay, homNay, ...(chiNguoi ? [chiNguoi] : [])) as { id: number; cn: number; code: string }[] : [];
+    const hop = (vai: string, cn: number | null) => luat.some((l) => l.vai.has(vai) && (l.cn === null || l.cn === cn));
+    const gap = new Map<number, NguoiChon & { hang: number }>();
+    const THU_TU: LoaiNguoiChon[] = ['gv', 'tvv', 'bpxl', 'quan-ly'];
+    const them = (id: number, ten: string, vai: string) => {
+      const loai = LOAI_VAI[vai];
+      const cu = gap.get(id);
+      if (!cu || THU_TU.indexOf(loai) < cu.hang) gap.set(id, { id, ten, loai, moTa: TEN_VAI[vai] ?? '', hang: THU_TU.indexOf(loai) });
+    };
+    for (const d of dong) if (hop(d.vai, d.cn)) them(d.id, d.ten, d.vai);
+    const lopGv = new Map<number, string[]>();
+    for (const r of pc) (lopGv.get(r.id) ?? lopGv.set(r.id, []).get(r.id)!).push(r.code);
+    const laGv = new Map(dong.filter((d) => d.vai === 'teacher').map((d) => [d.id, d.ten]));
+    for (const r of pc) if (laGv.has(r.id) && r.id !== p.userId && hop('teacher', r.cn)) them(r.id, laGv.get(r.id)!, 'teacher');
+    for (const n of gap.values()) if (n.loai === 'gv') n.moTa = [...new Set(lopGv.get(n.id) ?? [])].join(', ');
+    return [...gap.values()].sort((a, b) => a.hang - b.hang || a.ten.localeCompare(b.ten, 'vi')).map(({ hang: _, ...n }) => n);
+  });
+}
+
+/** Lead TVV xem GV: KHÔNG qua quyền CX của grant Lead (N141 — chỉ đội TVV). Bỏ grant Lead TVV khỏi đường cũ `phamViHoSoGv`. */
+export const boLeadTvv = (p: Principal): Principal => ({ ...p, grants: p.grants.filter((g) => g.vaiThat !== 'lead_consultant') });

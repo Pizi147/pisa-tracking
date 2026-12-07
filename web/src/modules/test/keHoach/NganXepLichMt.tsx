@@ -13,14 +13,13 @@ import { BranchFilter } from '../../../ui/Filters.tsx';
 import { Nhan } from '../../../ui/Nhan.tsx';
 import { OMt } from '../../../ui/OMt.tsx';
 import {
-  PERMISSIONS, CAU_TUAN_DA_QUA, KY_NANG_KE_HOACH, demSeXep, mondayOfDate, nhanSeXep, tenMon, tenMonNgan, tomTatXepMt, tuanLich, tuanMacDinhDotMoi,
+  CAU_TUAN_DA_QUA, KY_NANG_KE_HOACH, demSeXep, mondayOfDate, nhanSeXep, tenMon, tenMonNgan, tomTatXepMt, tuanLich, tuanMacDinhDotMoi,
   type DongHangLoat, type KyNangKH, type ToneSeXep, soTenViet } from '@shared/domain/index.ts';
 import { moiKhoaGui } from '@shared/domain/khoaGui.ts';
 import { dich as dichMay, t } from '@shared/i18n/index.ts';
 import type { DanhSachLop, HangFT, LopKH, LuoiFTData } from './kieu.ts';
 import { TuanNho, resolveTuan, type Tuan } from './TuanNho.tsx';
 import { XepTheoHocVien } from './XepTheoHocVien.tsx';
-import { useSession } from '../../../lib/session.tsx';
 
 /** Công tắc khung ĐẦU NGĂN (M9): đổi khung = đổi thân ngăn (FT ↔ Lớp thường). Không nhớ theo máy — khung trang Kế hoạch Test giữ nguyên. */
 export function KhungXepLich({ value, onChange, coFt, coThuong }: {
@@ -54,11 +53,10 @@ type NganProps = {
   onClose: () => void; onDone: () => void;
 };
 
-/** PR-XTHV: hai tab "Xếp theo tuần" (ngăn cũ) | "Xếp theo học viên" — tab sau chỉ Quản lý / Quản trị (quyền `plan.week`, giáo viên không được cấp). */
+/** PR-XTHV: hai tab "Xếp theo tuần" (ngăn cũ) | "Xếp theo học viên" — tab sau cần quyền xếp lịch ở ít nhất một lớp FT (cờ máy chủ `chiXem`). */
 export function NganXepLichMt(props: NganProps) {
-  const { can } = useSession();
   const [tab, setTab] = useState<'tuan' | 'hv'>('tuan');
-  const coHv = can(PERMISSIONS.PLAN_WEEK);
+  const coHv = props.lopDs.some((l) => l.loai === 'ft' && !l.chiXem);
   const tabs = (
     <div>
       <KhungXepLich value="ft" onChange={props.onDoiKhung} coFt coThuong={props.coThuong} />

@@ -1,4 +1,4 @@
-# Bảng thuật ngữ cần sửa — PISA Progress
+# Bảng thuật ngữ cần sửa — PISA Tracking
 
 > **Đã thay bằng `THUAT_NGU_2026-10-01.md` (chủ sản phẩm 01–02/10/2026).** Bảng 22/09 dưới đây chỉ còn để tra lịch sử; chữ trên web theo bảng mới + mục "Đã chốt" của kế hoạch PR-S3.
 

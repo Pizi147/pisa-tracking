@@ -94,6 +94,18 @@ export const HD_GV: HuongDan = {
       tuKhac: ['phương án', 'xác nhận pa', 'confirm plan'],
     },
     {
+      id: 'nhan-case', ten: 'Nhận Case', nhom: 'case', tab: 'case-hoc-thuat', viecWeb: ['nhan_case'],
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Case & phương án', duong: CV },
+      loiTat: ['ho-so-hv', 'p-case'], cung: 'mở cùng Case.',
+      khiCo: 'HV chuyển sang lớp bạn, GV cũ đã xong kỳ cuối của Case.',
+      buoc: ['Mở Case, đọc PA và kết quả GV cũ đã ghi.', 'Bấm <b>Tiếp tục</b> (bạn phụ trách) hoặc <b>Dừng hẳn…</b> (lý do không bắt buộc).'],
+      xong: 'Tiếp tục: bạn phụ trách, hạn tính từ hôm nay; Dừng hẳn: Case đóng, PA đang chạy huỷ.',
+      han: 'Như hạn Xác nhận Case: {han:xac_nhan_case} (SOS 3: {han:xac_nhan_case.ngayGap}).',
+      sai: 'Bấm <b>Hoàn tác</b> trong 15 phút: Case về chờ nhận.',
+      sau: 'Tiếp tục → ghi kết quả PA mỗi kỳ như Case của bạn.',
+      tuKhac: ['nhận Case', 'bàn giao Case', 'take over Case'],
+    },
+    {
       id: 'chon-pa', ten: 'Chọn PA', nhom: 'case', tab: 'case-hoc-thuat', viecWeb: ['chon_pa'],
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Case & phương án › Phương án', duong: CV },
       loiTat: ['ho-so-hv', 'p-case'], cung: 'mở cùng Case.',

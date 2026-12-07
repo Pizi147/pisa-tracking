@@ -1,4 +1,4 @@
-# PISA Progress — luật mặc định cho mọi session Claude
+# PISA Tracking — luật mặc định cho mọi session Claude
 
 Tệp này tự nạp vào mọi session của repo (planning, code, worktree), nên giữ ngắn. Chi tiết nằm ở
 `plan.md` (kế hoạch duy nhất: việc còn lại, thứ tự, model, prompt), `CODE_MAP.md` và đặc tả trong `docs/superpowers/specs/`.

@@ -1,4 +1,4 @@
-/* Cẩm nang PISA Progress — in A4 (HTML → PDF bằng Chromium). */
+/* Cẩm nang PISA Tracking — in A4 (HTML → PDF bằng Chromium). */
 @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
 :root { --chu: #1f2937; --nhat: #64748b; --nen: #f5f6fa; --vien: #dfe3ec; --chinh: #26388a; --hong: #e7336f; --vang: #fff7e0; --vang-vien: #e9c46a; }
 * { box-sizing: border-box; }

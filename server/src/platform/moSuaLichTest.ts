@@ -67,15 +67,24 @@ export const choKhoiPhucLuot = (p: Principal, ctx: Ctx): boolean => choHuyKhoiPh
  * Khôi phục / Hoàn tác (kỹ năng vừa xoá) → BPXL Xoá được thì Hoàn tác được (rà PTA #1950).
  */
 export function chanBpxlCoDiem(p: Principal, a: { id: number; class_id: number | null; student_id: number }, oNhap: readonly string[] | null, cau: string): void {
-  if (!laBpxlXepLich(p, { classId: a.class_id, studentId: a.student_id })) return;
+  if (bpxlVuongDiem(p, a, oNhap)) throw forbidden(cau);
+}
+/** Cùng luật, dạng câu hỏi — cờ nút của web (`attemptDetail.viewer`) và chặn lúc ghi dùng một hàm. */
+export function bpxlVuongDiem(p: Principal, a: { id: number; class_id: number | null; student_id: number }, oNhap: readonly string[] | null): boolean {
+  if (!laBpxlXepLich(p, { classId: a.class_id, studentId: a.student_id })) return false;
   const loc = (cot: string) => (oNhap ? ` AND ${cot} IN (SELECT value FROM json_each(?2))` : '');
   const co = db().prepare(
     `SELECT EXISTS(SELECT 1 FROM assessment_scores WHERE attempt_id = ?1 AND (band IS NOT NULL OR raw_score IS NOT NULL)${loc('skill')})
          OR EXISTS(SELECT 1 FROM ket_qua_huy k, json_each(k.diem_json) d WHERE k.attempt_id = ?1 AND k.khoi_phuc_luc IS NULL
               AND (json_extract(d.value, '$.band') IS NOT NULL OR json_extract(d.value, '$.raw_score') IS NOT NULL)${loc("json_extract(d.value, '$.skill')")}) AS co`,
   ).get(...(oNhap ? [a.id, JSON.stringify(oNhap)] : [a.id])) as { co: number };
-  if (co.co) throw forbidden(cau);
+  return !!co.co;
 }
+
+/** Cờ theo lớp của hộp lịch một đợt (`HopKyNang`): quyền điểm · Xoá kỹ năng · Dời hạn chấm — web không tự hỏi quyền (không xét phạm vi). */
+export const coHopKyNang = (p: Principal, ctx: Ctx) => ({
+  diem: !laBpxlXepLich(p, ctx), huy: can(p, PERMISSIONS.ATTEMPT_SKIP_SKILL, ctx), han: can(p, PERMISSIONS.DEADLINE_OVERRIDE, ctx),
+});
 
 /** `require_` của đường ghi lịch Test (thay `require_(PLAN_WEEK)`). */
 export function requireSuaLichTest(p: Principal, ctx: Ctx, message: string): void {

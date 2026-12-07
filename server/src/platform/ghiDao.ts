@@ -113,6 +113,10 @@ const boQua = (bang: string, d: Dong | undefined): Dong | undefined => {
 const KHAC = (bang: string) => `Không hoàn tác được: đã có thay đổi sau thao tác này (${bang}) — sửa trực tiếp ở màn đó.`;
 const giongNhau = (a: Dong | undefined, b: Dong) => !!a && JSON.stringify(a) === JSON.stringify(b);
 
+/** SQLite dùng lại rowid lớn nhất vừa xoá: dòng CHÍNH thao tác này tạo sau đó có thể nằm đúng rowid dòng đã xoá — đảo xoá dòng tạo trước rồi mới chèn lại,
+ *  không phải xung đột (`bang:rowid`). */
+const rowidTao = (muc: readonly Muc[]) => new Set(muc.filter((m) => m.k === 'tao').flatMap((m) => m.truoc.map((d) => `${m.bang}:${d.__r}`)));
+
 /**
  * ĐẢO một bản ghi (trong giao dịch của nơi gọi). Mọi dòng hiện tại phải còn đúng "sau" — kiểm HẾT trước khi ghi gì; rồi xoá dòng thêm, trả dòng sửa.
  * Mỗi câu ghi phải đổi đúng số dòng của nó (thiếu → 409); đọc / xoá theo lô (PC-GV-A). Đánh dấu bản ghi đã đảo.
@@ -120,10 +124,11 @@ const giongNhau = (a: Dong | undefined, b: Dong) => !!a && JSON.stringify(a) ===
 export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
   if (g.dao_luc) throw conflict('Thao tác này đã được hoàn tác.');
   const muc = JSON.parse(g.du_lieu) as Muc[];
+  const tao = rowidTao(muc);
   for (const m of muc) {
     const co = docTheoRowid(conn, m.bang, m.sau.map((s) => s.__r));
     for (const s of m.sau) {
-      if (m.k === 'xoa') { if (co.has(s.__r)) throw conflict(KHAC(m.bang)); continue; }   // dòng đã xoá: rowid phải còn trống
+      if (m.k === 'xoa') { if (co.has(s.__r) && !tao.has(`${m.bang}:${s.__r}`)) throw conflict(KHAC(m.bang)); continue; }   // dòng đã xoá: rowid phải còn trống
       if (s.__mat) throw conflict(KHAC(m.bang));   // dòng đã mất ngay lúc chốt (không đảo được)
       if (!giongNhau(boQua(m.bang, co.get(s.__r)), boQua(m.bang, s)!)) throw conflict(KHAC(m.bang));
     }
@@ -162,9 +167,10 @@ export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
 export function daoDuoc(g: BanGhiDao | null): boolean {
   if (!g || g.dao_luc) return false;
   const conn = db();
-  return (JSON.parse(g.du_lieu) as Muc[]).every((m) => {
+  const muc = JSON.parse(g.du_lieu) as Muc[], tao = rowidTao(muc);
+  return muc.every((m) => {
     const co = docTheoRowid(conn, m.bang, m.sau.map((s) => s.__r));
-    return m.sau.every((s) => m.k === 'xoa' ? !co.has(s.__r) : !s.__mat && giongNhau(boQua(m.bang, co.get(s.__r)), boQua(m.bang, s)!));
+    return m.sau.every((s) => m.k === 'xoa' ? !co.has(s.__r) || tao.has(`${m.bang}:${s.__r}`) : !s.__mat && giongNhau(boQua(m.bang, co.get(s.__r)), boQua(m.bang, s)!));
   });
 }
 

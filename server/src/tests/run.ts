@@ -1895,12 +1895,6 @@ check('Người theo dõi không trùng với người phụ trách', () => {
   const fol = conn.prepare("SELECT * FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ? AND user_id = ?").all(t.id, mgr.user_id) as any[];   // VH-1
   assert(fol.length === 0, 'Người phụ trách bị thêm luôn vào danh sách theo dõi');
 });
-check('Ô chọn người tìm được theo tên và kèm ngữ cảnh để không chọn nhầm', () => {
-  const someone = conn.prepare(`SELECT full_name FROM users WHERE status='active' LIMIT 1`).get() as any;
-  const found = meeting.searchPeople(P.mbManager, someone.full_name.split(' ').pop());
-  assert(found.length > 0, 'Không tìm được người theo tên');
-  assert(found.every((x: any) => 'role' in x && 'branches' in x), 'Thiếu ngữ cảnh vai trò / chi nhánh');
-});
 check('Tín hiệu sinh từ dữ liệu, không tạo bản ghi mới mỗi lần đọc', () => {
   const before = (conn.prepare('SELECT COUNT(*) n FROM tasks').get() as any).n;
   const a = signals.signalsFor(P.mbManager, {});
@@ -5230,7 +5224,6 @@ check('Sửa được bảng quyền theo vai, và không tự khoá mình ra ng
   assert(log.n >= 2, `Chỉ ghi được ${log.n} dòng nhật ký cho việc sửa quyền`);
 });
 
-const { caseCoBuocQuaHan } = await import('../cases/hanChuyenLop.ts');
 check('Chuyển lớp khi còn case dở thì BẮT BUỘC có thông tin bàn giao', () => {
   const row = conn
     .prepare(
@@ -5260,8 +5253,7 @@ check('Chuyển lớp khi còn case dở thì BẮT BUỘC có thông tin bàn g
 
   /* Có ghi chú và người nhận thì chuyển được, và case đổi người phụ trách. */
   const receiver = (conn.prepare(`SELECT id FROM users WHERE status='active' ORDER BY id LIMIT 1`).get() as any).id;
-  /* N83 (PTA 01/12): Case còn bước quá hạn trước ngày chuyển ở lại người cũ (chờ chuyển — `banGiaoCaseCho`), không sang người nhận. */
-  const quaHan = caseCoBuocQuaHan(brief.cases.map((c: any) => c.id), demoToday());
+  /* N140 (chủ SP 06/12, thay N83): Case còn việc của người cũ (kỳ cuối) ở lại người cũ, chờ chuyển cho ĐÚNG người nhận đã chọn (`banGiaoCaseCho`). */
   const chuTruoc = new Map(brief.cases.map((c: any) => [c.id, (conn.prepare('SELECT owner_user_id u FROM sos_cases WHERE id = ?').get(c.id) as any).u]));
   /* PR-LT: `target` có thể là lớp Fast Track (Q7) — truyền sẵn mucTieu để không vỡ nếu rơi đúng trường hợp đó. */
   students.transferStudent(P.admin, row.sid, target, demoToday(), 'Đổi lớp', {
@@ -5271,10 +5263,10 @@ check('Chuyển lớp khi còn case dở thì BẮT BUỘC có thông tin bàn g
   for (const c of brief.cases) {
     const now = conn.prepare('SELECT owner_user_id, status FROM sos_cases WHERE id = ?').get(c.id) as any;
     if (now.status !== 'done') {
-      if (quaHan.has(c.id) && chuTruoc.get(c.id) !== receiver) {
-        assert(now.owner_user_id === chuTruoc.get(c.id) && conn.prepare(`SELECT 1 FROM viec_han_lan WHERE loai = 'cho_chuyen' AND viec_id = ?`).get(c.id),
-          `Case ${c.id} còn bước quá hạn phải ở lại người cũ + chờ chuyển`);
-      } else assert(now.owner_user_id === receiver, `Case ${c.id} không được bàn giao sang người nhận`);
+      /* N140 PR-A2: Case ở lại người cũ — giữ tới hết kỳ cuối (`cho_chuyen`, người nhận = người chọn) hoặc đã xong thì chờ người nhận chọn (`cho_nhan`). */
+      const cho = conn.prepare(`SELECT loai, nguoi_moi FROM viec_han_lan WHERE loai IN ('cho_chuyen', 'cho_khep', 'cho_nhan') AND viec_id = ?`).get(c.id) as any;
+      assert(cho && now.owner_user_id === chuTruoc.get(c.id) && (cho.loai === 'cho_khep' || cho.nguoi_moi === receiver),
+        `Case ${c.id} ở lại người cũ + chờ người nhận: ${JSON.stringify({ cho, chu: now.owner_user_id })}`);
     }
   }
   /* Và ghi chú bàn giao nằm trong hành trình của em, không biến mất. */
@@ -9419,6 +9411,8 @@ await runPrOv13pTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P,
 // ==================================================================== N52 (chủ SP 18/11: CX xem như Quản lý, sửa mọi thứ về học viên, không bị giao việc — qua HTTP)
 const { runPrCxN52Tests } = bocTep('prCxN52', await import('./prCxN52.tests.ts'));
 await runPrCxN52Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+const { runPrV34NguoiTests } = bocTep('prV34Nguoi', await import('./prV34Nguoi.tests.ts'));
+await runPrV34NguoiTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 // ==================================================================== UX-1 (sửa gấp đánh giá UX 16/10: bảng chi nhánh, đếm HV & Lớp, Case chưa có PA, Lịch Test)
 const { runPrUx1Tests } = bocTep('prUx1', await import('./prUx1.tests.ts'));
 await runPrUx1Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
@@ -9735,6 +9729,8 @@ await runPrN83BcTests({ check, assert, assertThrows, conn, P, classId } as any);
 // N83 (chủ SP 02/12): kỳ Kết quả PA quá hạn trước chuyển lớp / đổi GV ở người giữ lúc hạn
 const { runPrN83ViecCuTests } = bocTep('prN83ViecCu', await import('./prN83ViecCu.tests.ts'));
 await runPrN83ViecCuTests({ check, assert, conn, P } as any);
+const { runPrN140Tests } = bocTep('prN140', await import('./prN140.tests.ts'));
+await runPrN140Tests({ check, assert, conn, P } as any);
 // Rà soát Công việc 03/12 (PTA Q2 + Q3): chấm chưa phân công → Head chi nhánh · CX không thấy Chấm / Case
 const { runPrRaSoatViecTests } = bocTep('prRaSoatViec', await import('./prRaSoatViec.tests.ts'));
 await runPrRaSoatViecTests({ check, assert, conn, P } as any);
@@ -10123,6 +10119,8 @@ await runPrBpxl2Tests({ check, assert, conn, P, classId } as any);
 // ==================================================================== GÓI 4 CX-BPXL (AUDIT-2111, N63 ① ② ⑤ · P1-06 · A3-06)
 const { runPrCxBpxlTests } = bocTep('prCxBpxl', await import('./prCxBpxl.tests.ts'));
 await runPrCxBpxlTests({ check, assert, conn, P, TODAY, classId, addDays } as any);
+const { runPrQuyenL1L6Tests } = bocTep('prQuyenL1L6', await import('./prQuyenL1L6.tests.ts'));
+await runPrQuyenL1L6Tests({ check, assert, conn, P, classId } as any);
 // ==================================================================== R2 (rà 24/11): Hoàn tác các chỗ chặn cứng
 const { runPrR2HoanTacTests } = bocTep('prR2HoanTac', await import('./prR2HoanTac.tests.ts'));
 await runPrR2HoanTacTests({ check, assert, conn, P } as any);

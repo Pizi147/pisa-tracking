@@ -1,5 +1,5 @@
 ---
-name: PISA Progress
+name: PISA Tracking
 description: Bàn làm việc của giáo viên — theo dõi Test, điểm, Case cho trung tâm IELTS
 colors:
   bg: "#050a16"
@@ -129,7 +129,7 @@ components:
     height: "22px"
 ---
 
-# Design System: PISA Progress
+# Design System: PISA Tracking
 
 > Bản ghi hệ giao diện **đang có** (nguồn: `web/src/index.css`, `web/src/ui/`), không phải thiết kế mới. Token gốc nằm trong
 > `index.css` — khi lệch, `index.css` đúng. Đổi phông, bảng màu, bố cục phải qua kế hoạch PR + mockup duyệt (CLAUDE.md).
