@@ -77,4 +77,4 @@ Session code `diem-dau-vao` (Opus 5.5 · high). Trạng thái (07/12 khuya): **P
 
 ## N155 (08/12, nhánh `claude/n155-mon-lop-thuong`, xếp chồng trên pr2)
 - Lớp thường chọn môn = môn chương trình ở Sửa 1 HV, Sửa cả lớp, đầu hồ sơ; bỏ môn hệ quả như FT. Chi tiết + [XM] ở khop-khac mục N155.
-- Kiểm: prMonDangKy + prSl + prDauVao + prSvLoTrinh 471 đạt; typecheck sạch. Ảnh `docs/anh/diem-dau-vao/n155/`. Chưa check đầy đủ.
+- Thêm HV ô Môn cả lô; bài đã chấm môn bỏ ra khỏi kết quả + SOS; bàn giao lọc môn (fe607a1bb). Kiểm: prMonDangKy (+ MDK-N155b), prSl, prDauVao, prSvLoTrinh đạt; typecheck sạch. Chạy lẻ keHoachTest đỏ 5 phép thiếu seed (không liên quan). Chưa check đầy đủ.

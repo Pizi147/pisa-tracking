@@ -88,10 +88,9 @@ Môn = môn của chương trình (cùng danh sách, thứ tự với Progress /
 | Sửa 1 HV lớp thường | không có Môn học | ô Môn học (NutMon theo môn chương trình), dưới Target |
 | Sửa thông tin cả lớp thường | không có cột Môn | cột Môn học + "Áp cho n HV" trên thanh chọn; cột rộng theo số môn |
 | Hồ sơ HV lớp thường | — | đầu hồ sơ hiện "Môn học" khi bỏ bớt môn |
-| Thêm HV | mặc định đủ môn | không đổi (FT cũng không có cột Môn) — [XM] |
-| Bỏ môn | — | bài chưa thi của môn bỏ rời đợt; kết quả Progress / Final tính trên môn còn lại (như FT) |
+| Thêm HV (FT + lớp thường) | không có ô Môn, mặc định đủ môn | ô "Môn học" của CẢ LÔ ở đầu panel cạnh Tuần bắt đầu (FT L · R · W1 · W2 · S; lớp thường môn chương trình), mặc định đủ; đổi riêng từng em ở Sửa thông tin. Không làm cột từng dòng: lưới FT 1440 đang vừa khít, thêm cột ~220 px sẽ cuộn ngang |
+| Bỏ môn | — | như FT: bài chưa thi rời đợt; bài ĐÃ CHẤM giữ điểm nhưng ra khỏi kết quả + SOS (FT D7); bật lại trả về; bàn giao chuyển lớp lọc môn (`monBanGiao` chung, lộ trình lúc ra lệnh) |
 
-Ảnh: `hv8` (hồ sơ Đỗ Gia Bảo), `lop6-sua` (Sửa cả lớp), `lop6-sua-hv` (+ `-duoi`, Sửa 1 HV). Phép kiểm MDK-N155; MDK-3d đổi (lớp thường gửi khoá FT → "không hợp lệ").
+Ảnh cặp (#2699 | #2738, `docs/anh/diem-dau-vao/n155/`): `lop4-them-hv`, `lop6-them-hv`, `lop6-sua`, `lop6-sua-hv` (+ `-duoi`), `hv8`; 1440 + 375. Phép kiểm MDK-N155, MDK-N155b; MDK-3d đổi (lớp thường gửi khoá FT → "không hợp lệ").
 
-- [XM] Thêm HV chưa có cột Môn (cả FT lẫn lớp thường) — muốn có thì PR riêng.
-- Giới hạn: bàn giao chuyển lớp chưa lọc môn lớp thường (`banGiao.ts` chỉ đọc lộ trình FT); bài lớp thường ĐÃ chấm của môn bỏ vẫn tính SOS (FT D7 thì không).
+- Hai giới hạn cũ (bàn giao, SOS bài đã chấm) đã làm theo FT (PTA 08/12).
