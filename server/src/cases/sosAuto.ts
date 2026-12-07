@@ -9,7 +9,7 @@ import { addDays, badRequest, canXacNhan, conflict, diffDays, isIsoDate, loi, fo
 import type { Principal } from '../permissions.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
 import { lopChuCase, suggestCaseOwner } from './owner.ts';
-import { LOAI_GIU_SQL } from './hanChuyenLop.ts';
+import { LOAI_CHO_SQL } from './hanChuyenLop.ts';
 import { examPlanOf } from '../fasttrack/cycles.ts';
 import { routeCuaLuot } from '../fasttrack/attempts.ts';
 import { addIssues, caseAccess, caseCuaPa, caseDetail, caseTitleOf, coTheXacNhanCase, maNhomCuaCase, moLaiRoiLam, suaPa } from './cases.ts';
@@ -633,7 +633,7 @@ export function banGiaoPaQuyChe(studentId: number, toClassId: number, actorUserI
   const rows = conn.prepare(`SELECT iv.id, iv.case_id, iv.performer_user_id, iv.performer_name, sc.category, sc.topic, u.full_name AS ten_cu
       FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id LEFT JOIN users u ON u.id = iv.performer_user_id
      WHERE sc.student_id = ? AND sc.status != 'done' AND iv.preset = 1 AND iv.status IN ('planned', 'started')
-       AND iv.kind != 'self_study' AND NOT EXISTS (SELECT 1 FROM viec_han_lan h WHERE h.loai IN ${LOAI_GIU_SQL} AND h.viec_id = sc.id)`).all(studentId) as any[];   // PR-PA (§8): Tự học không có người
+       AND iv.kind != 'self_study' AND NOT EXISTS (SELECT 1 FROM viec_han_lan h WHERE h.loai IN ${LOAI_CHO_SQL} AND h.viec_id = sc.id)`).all(studentId) as any[];   // PR-PA (§8): Tự học không có người
   for (const r of rows) {
     const moi = suggestCaseOwner({ classId: toClassId, category: r.category });
     if (!moi || moi === r.performer_user_id) continue;

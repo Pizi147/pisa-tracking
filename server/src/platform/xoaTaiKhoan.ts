@@ -19,7 +19,7 @@ import { badRequest, canXacNhan, notFound, nowIso } from '../util.ts';
 import { require_, type Principal } from '../permissions.ts';
 import { writeAudit } from './audit.ts';
 import { donGiaoHetHieuLuc, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
-import { HOAN_TAC_PHUT_NGUOI_NGHI, chuyenViecNguoiNghi, traLaiViecNguoiNghi, type MucChuyen } from '../cases/owner.ts';
+import { HOAN_TAC_PHUT_NGUOI_NGHI, chuyenViecNguoiNghi, traLaiViecNguoiNghi, veLaiNguoiCu, type MucChuyen } from '../cases/owner.ts';
 
 const CHI_ADMIN = 'Chỉ Quản trị hệ thống mới xoá được tài khoản.';
 const DA_XOA = 'Tài khoản đã xoá — bấm Khôi phục ở Tài khoản › Đã xoá.';
@@ -351,10 +351,12 @@ export function khoiPhucTaiKhoan(p: Principal, userId: number): { ok: true; canh
         const r = traLaiViecNguoiNghi(userId, p.userId, dsChuyen);
         if (r.giu) canhBao.push(`${r.giu} Case / PA / việc đã được sửa tiếp sau khi chuyển — giữ nguyên, đổi lại ở từng Case.`);
       } else {
-        const ten = (conn.prepare(`SELECT full_name FROM users WHERE id IN (${[...new Set(dsChuyen.map((m) => m.moi))].map(() => '?').join(',')})`).all(...new Set(dsChuyen.map((m) => m.moi))) as any[]).map((u) => u.full_name).join(', ');
-        canhBao.push(`Case / PA đã chuyển cho ${ten} giữ nguyên — đổi lại ở từng Case.`);
+        const nguoi = [...new Set(dsChuyen.filter((m) => m.k !== 'g').map((m) => m.moi))];   // `g` (N140): Case giữ, không chuyển — về lại qua `veLaiNguoiCu`
+        const ten = nguoi.length ? (conn.prepare(`SELECT full_name FROM users WHERE id IN (${nguoi.map(() => '?').join(',')})`).all(...nguoi) as any[]).map((u) => u.full_name).join(', ') : '';
+        if (ten) canhBao.push(`Case / PA đã chuyển cho ${ten} giữ nguyên — đổi lại ở từng Case.`);
       }
     }
+    veLaiNguoiCu(userId, p.userId);   // N140 PR-A2 (chủ SP 07/12): Case chờ nhận khi nghỉ về lại người được khôi phục
     const coMatKhau = !!(conn.prepare('SELECT password_hash FROM users WHERE id = ?').get(userId) as any)?.password_hash;
     if (!coMatKhau) canhBao.push(truoc.phanCong ? 'Đặt lại mật khẩu để người này đăng nhập.' : 'Đặt lại mật khẩu để người này đăng nhập; phân công lớp làm lại ở hồ sơ lớp.');
     writeAudit({ actorUserId: p.userId, action: 'user.restore', entityType: 'users', entityId: userId, entityLabel: ten,

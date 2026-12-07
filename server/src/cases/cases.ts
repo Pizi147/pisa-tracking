@@ -44,7 +44,7 @@ import { chenPa } from './taoPa.ts';
 import { ganMoTaTuO } from './nguyenNhanO.ts';
 import { quyenPhuTrachS } from '../fasttrack/attempts.ts';
 import { nguoiGiuKetQua, type DongGiuKetQua } from './giuKetQua.ts';
-import { caseDangGiu } from './hanChuyenLop.ts';
+import { LOAI_CHO_SQL, caseDangGiu, ctxLopNhan } from './hanChuyenLop.ts';
 import { NAP_DIEU_CHINH, apDungDieuChinh, chuanHoaDieuChinh, daDayCua, ghiBanDieuChinh, lichSuDieuChinhCuaCase, nguoiSauSua, soBuoiMoi } from './planRevisions.ts';
 import { chuanHoaNguoiThucHien } from './nguoiThucHien.ts';
 import { CAU_RUT_KTD, NUT_RUT_KTD, chanPaSauXacNhan, kiemNoiDungCase, mtCuoiNho, nhatKyXacNhan, rutKhongTheoDoiTrongTx, napTenGiua, tenGiuaCua, traXacNhanNgam, xacNhanCase, xacNhanPaQuyChe } from './sosAuto.ts';
@@ -505,9 +505,11 @@ function sosEditCtx(c: { class_id?: number | null; eff_student_id?: number | nul
  */
 function giuNguoiKhac(p: Principal, caseId: number | null | undefined, c: { class_id?: number | null; eff_student_id?: number | null; owner_user_id?: number | null }): boolean {
   if (caseId == null) return false;
-  const u = caseDangGiu().theoCase.get(caseId);
-  return u !== undefined && u !== p.userId && (c.owner_user_id === undefined || c.owner_user_id === u)
-    && !can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id });
+  const giu = caseDangGiu();
+  /* PR-A2: Case chờ người nhận chọn (`cho_nhan`) — GV cũ đã xong, người nhận chưa Tiếp tục: không ai sửa (trừ Quản lý duyệt) tới lúc chọn. */
+  const u = giu.choNhan.has(caseId) ? -1 : giu.theoCase.get(caseId);
+  return u !== undefined && u !== p.userId && (u === -1 || c.owner_user_id === undefined || c.owner_user_id === u)
+    && !can(p, PERMISSIONS.CASE_APPROVE, ctxLopNhan(c.eff_student_id));   // rà #2689 (3): theo lớp em đang học
 }
 export function suaDuocCase(p: Principal, c: { id?: number; class_id?: number | null; eff_student_id?: number | null; topic?: string | null; owner_user_id?: number | null }): boolean {
   if (giuNguoiKhac(p, c.id, c)) return false;
@@ -2925,6 +2927,22 @@ export function caseDetail(p: Principal, caseId: number) {
       id: h.id, field: h.field, oldValue: h.old_value, newValue: h.new_value,
       actorName: h.actor_name, createdAt: h.created_at,
     })),
+    /**
+     * N140 PR-A2: Case GIỮ ở GV cũ tới hết kỳ cuối (`giu`: "Đang ở {GV cũ}", Head "Bàn giao ngay") hoặc CHỜ người nhận chọn
+     * (`cho_nhan`: khối Tiếp tục / Dừng hẳn). null = không. Một câu (chỉ panel Case).
+     */
+    banGiao: (() => {
+      const h = conn.prepare(`SELECT h.loai, h.nguoi_cu, h.nguoi_moi, h.han_moi, u1.full_name AS ten_cu, u2.full_name AS ten_moi FROM viec_han_lan h
+          LEFT JOIN users u1 ON u1.id = h.nguoi_cu LEFT JOIN users u2 ON u2.id = h.nguoi_moi WHERE h.loai IN ${LOAI_CHO_SQL} AND h.viec_id = ?`).get(caseId) as any;
+      if (!h || c.status === 'done' || c.owner_user_id !== h.nguoi_cu) return null;
+      const quanLyCase = can(p, PERMISSIONS.CASE_APPROVE, ctxLopNhan(c.eff_student_id));   // rà #2689 (3): cùng ngữ cảnh `nhanCase` / `banGiaoNgay`
+      if (h.loai === 'cho_nhan') {
+        return { trangThai: 'cho_nhan' as const, nguoiCu: h.ten_cu ?? null, nguoiNhan: h.ten_moi ?? null, han: h.han_moi as string,
+          coTheChon: h.nguoi_moi === p.userId || quanLyCase, laNguoiNhan: h.nguoi_moi === p.userId };
+      }
+      return { trangThai: 'giu' as const, nguoiCu: h.ten_cu ?? null, khep: h.loai === 'cho_khep',
+        coTheBanGiaoNgay: h.loai === 'cho_chuyen' && quanLyCase };
+    })(),
     /*
      * CÒN THIẾU GÌ ĐỂ HOÀN THÀNH CASE — nói thẳng, không làm mờ một cái nút rồi để người
      * dùng tự đoán (mục 7.7 [5]). Rỗng nghĩa là đủ điều kiện đóng.

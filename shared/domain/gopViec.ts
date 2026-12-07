@@ -69,7 +69,7 @@ export const buocNgan = (ten: string): string => { const d = ten.split(' · ')[0
  * Kết quả thi thật + Chọn bước tiếp = panel "Thi thật"; Trao đổi với PH theo nguồn × đợt (`gopNguon`) là panel lô riêng.
  * KHÔNG gộp: việc tay (`mgmt`), việc chính (`sos_cha:`) và việc con của nó (Xếp lịch họp · Kết quả meeting — N91), việc đã là lô (không HV).
  */
-const PANEL_CASE = new Set(['cause', 'ghi_nhan_xet', 'xem_nx_s', 'no_plan', 'xac_nhan_pa', 'ghi_ket_qua_pa', 'mini_test']);
+const PANEL_CASE = new Set(['cause', 'ghi_nhan_xet', 'xem_nx_s', 'nhan_case', 'no_plan', 'xac_nhan_pa', 'ghi_ket_qua_pa', 'mini_test']);
 const panelCua = (it: ViecGopDuoc): string => (PANEL_CASE.has(it.group) ? 'case' : it.group === 'thi_that' || it.group === 'buoc_tiep' ? 'thi-that' : it.group);
 const KHONG_GOP = new Set(['mgmt', 'meeting_xep_lich', 'meeting_ket_qua']);
 const gopDuoc = (it: ViecGopDuoc) => it.classId !== null && (it.studentId !== null || it.group === 'score') && !KHONG_GOP.has(it.group)

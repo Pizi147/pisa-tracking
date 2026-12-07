@@ -11,6 +11,14 @@ export async function runDonLuongTests(t: YThucTestKit) {
   const week: any = await import('../platform/week.ts');
   const mig: any = await import('../migrate/donLuong.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const nhanSvc: any = await import('../cases/nhanCase.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
+  /** N140 PR-A2: Case chờ người nhận (`cho_nhan`) → người nhận chọn Tiếp tục; trả người nhận (null = không chờ). */
+  const nhanTiep = (caseId: number): number | null => {
+    const u = (conn.prepare(`SELECT nguoi_moi u FROM viec_han_lan WHERE loai = 'cho_nhan' AND viec_id = ?`).get(caseId) as any)?.u ?? null;
+    if (u != null) { xoaNho(); nhanSvc.nhanCase(loadPrincipal(u), caseId, { chon: 'tiep_tuc' }); xoaNho(); }
+    return u;
+  };
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -80,7 +88,7 @@ export async function runDonLuongTests(t: YThucTestKit) {
     conn.prepare(`UPDATE enrollments SET class_id = ? WHERE student_id = ? AND status = 'active'`).run(lop, sid);
     owner.ganChuCaseThieu({ studentIds: [sid], actorId: P.mbManager.userId, luc: NOW });
   };
-  check('K8 · chuyển HV sang lớp không có GV L: Case L của GV cũ (đã xong kỳ cuối — N140) → GVCN lớp mới (lịch sử + báo); lớp mới có GV L → về GV đó; chuyển lại lớp cũ → chủ cũ', () => thu(() => {
+  check('K8 · chuyển HV sang lớp không có GV L: Case L của GV cũ (đã xong kỳ cuối — N140) → chờ GVCN lớp mới nhận → nhận (lịch sử + báo); lớp mới có GV L → về GV đó; chuyển lại lớp cũ → chủ cũ', () => thu(() => {
     const c = caseL();
     assert(c, 'seed cần Case Listening mở có chủ');
     /* N140: GV cũ không còn việc trước mốc (không bước chờ, kỳ PA đã ghi) → thả ngay lúc chuyển; Case còn việc thì giữ — phép kiểm prN140. */
@@ -92,13 +100,15 @@ export async function runDonLuongTests(t: YThucTestKit) {
     const [gCn, gL] = [gv(), gv()];
     const khongL = lopMoi('MB DL-K8-A', [[gCn, null], [gCn, 'reading']]);
     chuyen(c.student_id, khongL);
-    assert(one('SELECT owner_user_id FROM sos_cases WHERE id = ?', c.id).owner_user_id === gCn, 'GVCN lớp mới');
+    assert(one(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND dedup_key = ?`, gCn, `case_nhan:${c.id}:${gCn}`).n === 1, 'báo người nhận');
+    assert(nhanTiep(c.id) === gCn && one('SELECT owner_user_id FROM sos_cases WHERE id = ?', c.id).owner_user_id === gCn, 'GVCN lớp mới nhận');
     assert(one(`SELECT COUNT(*) n FROM sos_case_history WHERE case_id = ? AND field = 'owner_user_id' AND old_value = ? AND new_value = ?`, c.id, String(c.owner_user_id), String(gCn)).n === 1, 'lịch sử');
-    assert(one(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND dedup_key = ?`, gCn, `case_giao:${c.id}`).n === 1, 'báo người nhận');
     const coL = lopMoi('MB DL-K8-B', [[gCn, null], [gL, 'listening']]);
     chuyen(c.student_id, coL);
+    nhanTiep(c.id);
     assert(one('SELECT owner_user_id FROM sos_cases WHERE id = ?', c.id).owner_user_id === gL, 'GV L lớp mới');
     chuyen(c.student_id, c.class_id);
+    nhanTiep(c.id);
     const ve = one('SELECT owner_user_id FROM sos_cases WHERE id = ?', c.id).owner_user_id;
     assert(ve === c.owner_user_id || one(`SELECT 1 FROM teacher_assignments WHERE class_id = ? AND user_id = ? AND skill = 'listening' AND status = 'active'`, c.class_id, ve), `về lớp cũ: ${ve}`);
   }));

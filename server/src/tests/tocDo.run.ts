@@ -1734,8 +1734,11 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        QT tat-ca 00c33355abadc866 · QT tat-ca cn 20d88ad11613d952 · QL gvcn fb214a2242d847df · GVS toi b62152f3e75a6f02 */
     /* N139 (chủ SP 03/12): chụp lại 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý: "Tất cả" MỘT dòng SOS mỗi HV × lượt — việc con SOS của người khác (phần Meeting,
        việc có phoiHopId, việc con đã giao) gộp vào `con` của dòng SOS (`longViecConSos`). "Của tôi" không đổi. Trước: QL tat-ca c73c9ae692559fe8 · QT tat-ca c225dc7cd148f0b5 · QT tat-ca cn ce9cbdc8045be824 */
-    'GVCN_THUONG toi': 'fa64f25910bc9154', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': '49e903899fe0c796', 'QT tat-ca': 'a6ed523360888baa',
-    'QT tat-ca cn': '33a8751717114ea4', 'QL gvcn': '28c3ece3b71615de', 'GVS toi': 'ab6c003a42be4f5a',
+    /* N140 PR-A2 (chủ SP 06/12, spec A mục 4): chụp lại 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' / 'GVS toi' — đổi CÓ CHỦ Ý: 4 Case demo bàn giao sau kỳ cuối của GV cũ
+       (MB BE 05, GV 8 → GV S 9) không đổi chủ ngay mà CHỜ người nhận chọn (`cho_nhan`) — việc Case của 4 Case đó thay bằng 4 dòng "Nhận Case" (của GV S; QL / QT thấy ở Tất cả).
+       Trước: QL tat-ca 49e903899fe0c796 · QT tat-ca a6ed523360888baa · QT tat-ca cn 33a8751717114ea4 · GVS toi ab6c003a42be4f5a */
+    'GVCN_THUONG toi': 'fa64f25910bc9154', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': '919f8f9547e32a1a', 'QT tat-ca': '404cd9d1e9865010',
+    'QT tat-ca cn': 'b356f97f68879eb4', 'QL gvcn': '28c3ece3b71615de', 'GVS toi': '3895db1fe1192edf',
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [
