@@ -15,6 +15,7 @@ import {
   trungTenViec, xepViecDuocGiao,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
+import { OPtGhiDe } from './OPtGhiDe.tsx';
 
 
 
@@ -685,7 +686,7 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
           {kt && <span className="whitespace-nowrap text-faint">{chu ? ' · ' : ''}{kt}</span>}{it.choGvSua && !daXong && <span className="ml-2 inline-flex align-middle"><TheChoGv /></span>}
           {!dong.coPt && nguoi && !daXong && <span className="text-faint">{dauGv(chu)}{nguoi}</span>}
         </span>
-        {dong.coPt && <span className="cvA-pt">{pt}</span>}
+        {dong.coPt && (it.doiNguoi && !daXong ? <OPtGhiDe it={it} ten={pt} /> : <span className="cvA-pt">{pt}</span>)}
         <HanA it={it} daXong={daXong} />
         {dong.moTrang(it) && !con && !daXong && <MuiDi />}
       </div>
@@ -724,7 +725,7 @@ function DongCon({ it, mk, ghiLoai, ...dong }: ChungDong & { it: WorkItem & { co
         {kt && <span className="whitespace-nowrap text-faint">{chu ? ' · ' : ''}{kt}</span>}
         {!dong.coPt && nguoi && !daXong && <span className="text-faint">{dauGv(chu)}{nguoi}</span>}
       </span> : <span className="cvA-ct" aria-hidden data-trong="" />}
-      {dong.coPt && <span className="cvA-pt">{pt}</span>}
+      {dong.coPt && (it.doiNguoi && !daXong ? <OPtGhiDe it={it} ten={pt} /> : <span className="cvA-pt">{pt}</span>)}
       <HanA it={it} daXong={daXong} />
     </div>
   );
