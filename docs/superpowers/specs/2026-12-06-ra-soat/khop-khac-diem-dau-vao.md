@@ -1,0 +1,41 @@
+# F09 / N144 · PR2 giao diện điểm đầu vào W1 / W2 / Grammar · khớp / khác
+
+Không mockup mới: "thêm ô / dòng theo mẫu sẵn có" (plan.md 1.3b; PTA 07/12 XM-1, XM-2). Ảnh cặp = web TRƯỚC (main) | SAU (PR2), 1440 tối + 375 sáng.
+Luật: N144 · XM-1 (lớp thường đầu vào L · R · Grammar · S) · XM-2 (form W1 · W2; W gộp cũ hiện "(gộp)"; Excel giữ W + thêm W1 / W2 / Grammar).
+
+## Màn → thành phần → kết quả
+
+| Màn | Thành phần | Kết quả |
+|---|---|---|
+| Thêm HV · lưới FT | `IntakePanel` + `cotLuoiNhap(false)`: Overall · L · R · W1 · W2 · W · S · Grammar (ô band 44 → 40, Grammar 60) | ĐỔI theo XM-2 |
+| Thêm HV · lưới lớp thường | `cotLuoiNhap(true)`: + L · R · Grammar · S | ĐỔI theo XM-1 |
+| Thêm HV · Dán Excel không tiêu đề | thứ tự 12 cột cũ giữ; W1 · W2 · Grammar nối sau Tuần bắt đầu; file cũ không báo thiếu | GIỮ (file cũ) |
+| Sửa thông tin · FT | `ThongTinPanel`: L R W1 W2 S (+ Overall khi thiếu) + Grammar; "W x (gộp)" khi chỉ có W cũ | ĐỔI theo XM-2 |
+| Sửa thông tin · lớp thường | L R Grammar S (trước: không có khối Điểm đầu vào) | MỚI theo XM-1 |
+| Hồ sơ lớp FT · dòng Đầu vào | `BangHoSoLop` `MoRongEm`: W1 / W2 tách khi có; W gộp giữ ô gộp (colSpan 2) | ĐỔI |
+| Bảng lớp thường · dòng Đầu vào | `BangDiemLopThuong` `MoRongThuong`: dòng cuối bảng "Điểm theo lượt", Grammar ở cột W (FOU: G+V) | MỚI theo XM-1 |
+| Ngăn Tổng kết · FT | `BangLuot`: W1 / W2 tách khi có + "Grammar x" ô cuối dòng Đầu vào | ĐỔI |
+| Ngăn Tổng kết · lớp thường | dòng đầu "Đầu vào L · R · Grammar · S" (trước: Overall) | ĐỔI theo XM-1 |
+| Hồ sơ HV | trang không hiện điểm đầu vào (trước và sau; đường đi kỹ năng máy chủ có điểm đầu vào nhưng web không vẽ) | GIỮ — [XM-3] |
+
+## Thao tác TRƯỚC → SAU
+
+| Việc | Trước | Sau |
+|---|---|---|
+| Ghi đầu vào FT có phiếu W1 / W2 | gõ W gộp tự tính tay | gõ W1 · W2, W + Overall tự tính (cùng `writingBand` MT) |
+| Ghi đầu vào FT có phiếu IELTS (W gộp) | ô W | Thêm HV / Excel: cột W giữ. Sửa thông tin: W gộp cũ hiện "(gộp)", sửa L R S giữ W; muốn ghi W gộp mới → Thêm HV / Excel hoặc nhập Overall |
+| Ghi Grammar | không có | ô Grammar (chữ ≤ 20, vd 35/50) — không vào Overall / SOS |
+| Ghi đầu vào lớp thường | không làm được | L · R · Grammar · S ở Thêm HV, Dán Excel, Sửa thông tin |
+| Dán Excel file cũ 12 cột | đọc đúng | đọc đúng, không báo thiếu W1 · W2 · Grammar |
+| Xoá đầu vào (Sửa thông tin) | xoá hết ô | xoá hết ô (kể cả W gộp cũ) |
+
+Không mất thao tác. [XM-W gộp] Sửa thông tin không còn ô sửa W gộp: theo XM-2 (form chỉ W1 · W2).
+
+## [XM] / để sau
+- [XM] Xuất Excel đầu vào: không tệp xuất nào có cột đầu vào (danh sách HV chỉ điểm MT) → không thêm; PTA / chủ SP quyết.
+- [XM-3] Hồ sơ HV không hiện điểm đầu vào ở đâu (main cũng vậy) → không thêm trong PR này (cần chỗ trên mockup hồ sơ HV).
+- Sửa cả lớp: lớp thường vẫn ẩn cột Điểm đầu vào (cột chỉ Overall, lớp thường không có Overall) — như bàn giao PR1.
+
+## Ảnh cặp
+
+(điền khi chụp)
