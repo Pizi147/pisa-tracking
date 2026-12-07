@@ -64,7 +64,8 @@ function daiLopGoc(p: Principal, classId: number, o: { pr: TienDoMoc; ft: boolea
     classId, addDays(homNay, -KQDR_HIEN_NGAY)) as any[];
   const min = (xs: (string | null)[]) => xs.filter((x): x is string => !!x).sort()[0] ?? null;
 
-  const nguonHet = rows.filter((r) => r.k === 'nguon' && coPhieu(r.b)).map((r) => ({ ...r, id: r.a as number, tuan_bat_dau: r.d as string, xac_nhan_luc: r.e as string | null }));
+  /* N153 ②: hạn rỗng = tắt "Tạo Bàn giao" (không phiếu). */
+  const nguonHet = rows.filter((r) => r.k === 'nguon' && coPhieu(r.b) && !!r.f).map((r) => ({ ...r, id: r.a as number, tuan_bat_dau: r.d as string, xac_nhan_luc: r.e as string | null }));
   /* BAN-GIAO-DOT (chủ SP 26/11; PTA rà #2249): dải "a/b đã xác nhận" = các đợt (tuần chuyển) còn em chờ; hết chờ → đợt mới nhất — cùng hàm với panel và Công việc. */
   const nguon = dotBanGiao(nguonHet);
   const chuaXn = nguon.filter((r) => !r.e);
@@ -193,7 +194,7 @@ function daiHocVienGoc(p: Principal, studentId: number): DaiHocVien | null {
   const cung = cungGvTuPhanCong([l], pcLop).get(l.id);   // cùng câu, không thêm lượt — VH3: cả sau GVCN xác nhận (nút Bàn giao môn của GVBM còn sau đó)
   const daGhi = new Set<string>([...String(l.mon_da_ghi ?? '').split(',').filter(Boolean), ...(cung?.mon ?? [])]);
   const mons = boMonBanGiaoCt(l.ct, l.mdk);
-  const phieu = coPhieu(l.huong);
+  const phieu = coPhieu(l.huong) && !!l.han_gvcn;   // N153 ②: tắt "Tạo Bàn giao" → hạn rỗng, không phiếu
   const qlThay = ra;   // VH3 (N64, chủ SP 22/11): QL lớp nguồn làm thay mọi lúc — như máy chủ `quyenBanGiao` (trước: chỉ khi quá hạn GVCN)
   const nut: DaiHocVien['nut'] = [];
   /* #8 (G4-06): mọi môn còn thiếu của người xem — MỘT nút (mở bảng nhiều cột); GVCN viết trong phiếu GVCN, không thêm nút môn. */

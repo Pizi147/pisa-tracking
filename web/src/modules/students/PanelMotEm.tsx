@@ -19,7 +19,7 @@ import { OPhuHuynh } from './HocVienTheoVai.tsx';
 import { chuChuaNguyenNhan, type CaseTomTat } from './BangSos.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { HIEN_PH, LOAI_HAN_CUA_VIEC, NHAN_NHOM_XU_LY, duongHoSoHocVien, shortDate, tachNhanLichThi, vaiXemHocVien, type DiemHv, type GiaiDoanSauThi, type LichThi, type LienHe } from '@shared/domain/index.ts';
-import { HopGiaHan, NhanSauThi } from './HopGiaHan.tsx';
+import { NhanSauThi } from './HopGiaHan.tsx';
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
@@ -77,7 +77,6 @@ export function PanelMotEm({ studentId, caseMo, viecTrang, onClose, onDoi }: {
   /* OV-13b: lần ghi nhanh vừa lưu theo Case — dòng "✓ Đã lưu · … · Hoàn tác" đứng lại sau khi việc rời danh sách. */
   /* OV-13q: việc sau thi THAY nội dung panel (như Ngăn Case, "← tên em"); Gia hạn là hộp nhỏ đè. */
   const [sauThiMo, setSauThiMo] = useState<'thi-that' | 'buoc-tiep' | null>(null);
-  const [giaHan, setGiaHan] = useState(false);
   /* HV-LOP-VIEC: việc ngoài Case (Nhập điểm, Điền Target, Ý thức, Trao đổi với PH…) làm tại chỗ — PanelViec THAY nội dung panel, "← tên em" về đây. */
   const [viecKhacMo, setViecKhacMo] = useState<WorkItem | null>(null);
   const { homNay } = useNgayNghiepVu();
@@ -172,7 +171,8 @@ export function PanelMotEm({ studentId, caseMo, viecTrang, onClose, onDoi }: {
                 <CanLam>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="min-w-0 flex-1 max-sm:basis-full">
-                      <NhanSauThi s={data.sauThi} onHan={data.sauThi.coTheGiaHan ? () => setGiaHan(true) : undefined} />
+                      {/* N153 ① (chủ SP 08/12): như đầu HS HV — chỉ chip, hạn + gia hạn ở việc trong Công việc. */}
+                      <NhanSauThi s={data.sauThi} />
                       {data.sauThi.ngayThi && <span className="mt-1 block text-xs text-slate-400">{t('Đã thi {ngay}', { ngay: shortDate(data.sauThi.ngayThi, homNay) })}</span>}
                     </span>
                     {/* SAU-THI-GON (chủ SP 21/11): em không thi → một bấm tại chỗ. */}
@@ -184,7 +184,6 @@ export function PanelMotEm({ studentId, caseMo, viecTrang, onClose, onDoi }: {
                       <button type="button" className="btn btn-primary min-h-[44px] max-sm:flex-1 sm:min-h-[36px]" onClick={() => setSauThiMo('buoc-tiep')}>{t('Chọn bước tiếp')}</button>
                     )}
                   </div>
-                  {giaHan && <HopGiaHan x={data.sauThi} hocVien={ten} lop={lop} onClose={() => setGiaHan(false)} onDone={daDoi} />}
                 </CanLam>
               )}
               {HIEN_PH && chiDoc && (

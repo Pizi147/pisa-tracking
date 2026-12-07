@@ -3389,6 +3389,7 @@ api.post('/students/:id/transfer', requireAuth, wrap((req) => {
       dongs: [lenhSvc.dongTuBody({
         studentId: sid, huong, toClassId, lyDo: reason,
         mucTieu: mucTieuGui, ngayThi: ngayThiGui, resetBac: req.body?.resetBac,   // N36: vắng = giữ cờ của lệnh đang chờ
+        banGiao: req.body?.banGiao,   // N153 ②: ô "Tạo Bàn giao" (vắng = giữ như lệnh đang chờ)
       })],
     });
     /* #8 (G4-14): "Ngay hôm nay" — chụp để Hoàn tác (`dao`); tuần sau giữ đường cũ (lệnh chờ, đã có Huỷ quyết định + Khôi phục). */

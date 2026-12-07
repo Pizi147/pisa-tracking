@@ -8,7 +8,6 @@ export const EN_GD13B = {
   'KQ thi thật': 'Real exam result',
   'so': 'vs',
   'Kỳ thi': 'Exam',
-  'hạn chọn bước tiếp {ngay}': 'next step due {ngay}',
   'Làm tiếp': 'Next',
   'Sửa ghi chú': 'Edit note',
   'đổi lịch': 'schedule changed',
