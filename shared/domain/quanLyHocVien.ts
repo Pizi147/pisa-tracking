@@ -115,8 +115,9 @@ export type QuyenLopChoDong = {
 };
 export function mucQuanLyDong(q: QuyenLopChoDong, em: { status: string; ft: boolean; /** P13: khoá KET / PET. */ kyThi?: boolean }) {
   const trangThai = q.suaHocVien || q.suaThem;   // = máy chủ `suaTrangThai`
+  const coLop = em.status === 'active';   // = máy chủ `lopHocCua`: Chuyển lớp / Lộ trình tiếp cần ghi danh đang học (`current`)
   const quyen: LopHocQuyen = {
-    ghiLoTrinhTiep: !em.ft && q.chuyenTiep, chuyenLop: q.chuyenTiep, deXuatChuyenLop: q.suaHocVien && !q.chuyenTiep,
+    ghiLoTrinhTiep: coLop && !em.ft && q.chuyenTiep, chuyenLop: coLop && q.chuyenTiep, deXuatChuyenLop: q.suaHocVien && !q.chuyenTiep,
     tamDung: trangThai, quayLai: trangThai, ketThuc: trangThai, luuTru: false, boLuuTru: false, hocLai: q.suaLoTrinh && em.status === 'finished',
   };
   return mucQuanLyHocVien({
