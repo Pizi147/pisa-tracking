@@ -33,6 +33,8 @@ type ChungDong = {
   theCn?: (it: WorkItem) => string | null;
   /** VIEC-XONG-AN: dải "✓ Đã lưu · Hoàn tác" thay dòng vừa xong (`xong`) — danh sách việc cần làm; không có (vd "Xong hôm nay") thì dòng xong vẽ như cũ. */
   daiXong?: (it: WorkItem) => ReactNode;
+  /** Mục "Đã hoàn thành": dòng đã xong gạch tên, chữ mờ. Không có (danh sách việc) = L20: dòng vừa xong ở lại cuối mục, nền xanh lá nhạt, chữ giữ nguyên. */
+  gach?: boolean;
   /** KHUÔN A (25/11): tab Chấm Speaking — mỗi lớp một dòng; `lop` = lớp đang mở ở panel (`?lc=`), `mo` mở panel của một lớp. */
   chamS?: { lop: number | null; /** QL nhiều GV S: GV (id) của lớp đang mở. */ nguoi: number | null; mo: (it: WorkItem, classId: number) => void;
     /** Rỗng: "Còn: …" và "Việc tiếp ›". */ con: string | null; onTiep: (() => void) | null };
@@ -307,7 +309,7 @@ function DaHoanThanh({ phien, dx, dong }: { phien: readonly WorkItem[]; dx?: DxM
                   <span>{m.label} <b className="tabular-nums text-[color:var(--text)]">{m.items.length}</b></span><span aria-hidden>{t('Hoàn thành')}</span>
                 </div>
                 <ul className="cvA-sub">
-                  {m.items.map((x) => <li key={x.key} className="cvA-sub"><DongA it={x} ghiLoai={new Set(m.items.map((y) => y.group)).size > 1} mk={m.key} {...dong} xong={xong} /></li>)}
+                  {m.items.map((x) => <li key={x.key} className="cvA-sub"><DongA it={x} ghiLoai={new Set(m.items.map((y) => y.group)).size > 1} mk={m.key} {...dong} xong={xong} gach /></li>)}
                 </ul>
               </div>
             ))}
@@ -626,6 +628,10 @@ function NhanDong({ it, daXong, laCon = false }: { it: WorkItem; daXong: boolean
   </>;
 }
 
+/** ✓ đầu tên dòng đã xong; dòng ở lại danh sách việc (L20) đọc thêm "Đã hoàn thành" cho trình đọc màn hình. */
+const DauXong = ({ daXong, gach }: { daXong: boolean; gach?: boolean }) => (daXong
+  ? <><span aria-hidden className="text-ok">✓ </span>{!gach && <span className="sr-only">{t('Đã hoàn thành')} · </span>}</> : null);
+
 /** MỘT DÒNG (mọi loại việc, mọi vai) — CV-1 (mockup v30 `.v`): Lớp · HV · Chi tiết · (Phụ trách) · Hạn. */
 function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai: boolean; /** Mã mục chứa dòng — đề mục đã nói gì thì dòng không ghi lại. */ mk: string }) {
   /* YT-3 (N91, mockup v30 b4): việc chính "SOS · {HV}" — việc con của người xem LỒNG SẴN dưới dòng (không bung / gập); bấm dòng mở panel việc chính. */
@@ -662,12 +668,12 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
   return (
     <div className="cvA-sub">
       <div data-hd="cv-dong" data-khoa={it.key} onClick={bam} title={bacNgan(dich(it.reason))}
-        className={`cvA-v ${tenViecKl ? 'cvA-kl' : ''} ${dangChon ? 'dang-chon' : ''} ${daXong ? 'cvA-xong' : ''}`}>
+        className={`cvA-v ${tenViecKl ? 'cvA-kl' : ''} ${dangChon ? 'dang-chon' : ''} ${daXong ? (dong.gach ? 'cvA-xong' : 'cvA-o-lai') : ''}`}>
         <span className="cvA-lop">{lopChu}{dong.theCn?.(it) && <span className="ml-1.5 inline-flex h-[18px] items-center rounded-[5px] border px-1.5 align-[1px] text-xs font-semibold text-dim" style={{ borderColor: 'var(--line-strong)' }}>{dong.theCn(it)}</span>}</span>
         <span className="cvA-ai">
           <button type="button" className="cvA-ten" aria-expanded={con && !laCha ? mo : undefined} aria-controls={con && mo ? maDs : undefined}
             aria-current={dangChon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); bam(); }}>
-            {daXong && <span aria-hidden className="text-ok">✓ </span>}<span className={daXong ? 'line-through' : undefined}>{motEm ? it.studentName : tenNut}</span>{con && !laCha && <MuiXo />}
+            <DauXong daXong={daXong} gach={dong.gach} /><span className={daXong && dong.gach ? 'line-through' : undefined}>{motEm ? it.studentName : tenNut}</span>{con && !laCha && <MuiXo />}
           </button>
           <NhanDong it={it} daXong={daXong} />
         </span>
@@ -702,11 +708,11 @@ function DongCon({ it, mk, ghiLoai, ...dong }: ChungDong & { it: WorkItem & { co
   const kt = chuKhongTvv(it);
   const chu = ghepChu(kt ? ct.slice(0, 1) : ct);
   return (
-    <div data-hd="cv-dong" data-khoa={it.key} onClick={bam} title={bacNgan(dich(it.reason))} className={`cvA-v ${conSos ? 'cvA-1t' : ''} ${dangChon ? 'dang-chon' : ''} ${daXong ? 'cvA-xong' : ''}`}>
+    <div data-hd="cv-dong" data-khoa={it.key} onClick={bam} title={bacNgan(dich(it.reason))} className={`cvA-v ${conSos ? 'cvA-1t' : ''} ${dangChon ? 'dang-chon' : ''} ${daXong ? (dong.gach ? 'cvA-xong' : 'cvA-o-lai') : ''}`}>
       <span className="cvA-lop" aria-hidden />
       <span className="cvA-ai">
         <button type="button" className="cvA-ten" aria-current={dangChon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); bam(); }}>
-          {daXong && <span aria-hidden className="text-ok">✓ </span>}{conSos && <span aria-hidden className="pr-1.5 font-normal text-faint">–</span>}<span className={`${daXong ? 'line-through' : ''} ${conSos ? 'font-normal' : ''}`}>{ai}</span></button>
+          <DauXong daXong={daXong} gach={dong.gach} />{conSos && <span aria-hidden className="pr-1.5 font-normal text-faint">–</span>}<span className={`${daXong && dong.gach ? 'line-through' : ''} ${conSos ? 'font-normal' : ''}`}>{ai}</span></button>
         <NhanDong it={it} daXong={daXong} />
       </span>
       {/* Chủ SP 03/12: việc con SOS không chữ chi tiết → không ô trống (dòng hẹp khỏi thừa một tầng; dòng rộng ô trống vẫn giữ cột). */}
