@@ -271,7 +271,8 @@ export function DaiNhom({ nhan, chip, mo, onMo, luat, phu, phuPhai, trungTinh = 
         {chip && <span className="shrink-0 whitespace-nowrap text-dim">{so ? <><b className="font-semibold tabular-nums text-[color:var(--text)]">{so[1]}</b>{so[2]}</> : chip}</span>}
       </button>
       {luat && <span className="relative z-[1] inline-flex">{luat}</span>}
-      {phu && <span className="relative z-[1] flex shrink-0 items-center gap-x-2.5 whitespace-nowrap empty:hidden">{phu}</span>}
+      {/* Ô chọn (Speaking CN khác — chủ SP 08/12): 375 không đủ chỗ cạnh tên → hàng riêng, thẳng mép chữ tên nhóm (mũi tên 28 + khe 10). */}
+      {phu && <span className="relative z-[1] flex shrink-0 items-center gap-x-2.5 whitespace-nowrap empty:hidden max-sm:has-[select]:basis-full max-sm:has-[select]:pb-2 max-sm:has-[select]:pl-[38px]">{phu}</span>}
       {phuPhai && <span className="relative z-[1] ml-auto shrink-0 whitespace-nowrap max-sm:basis-full max-sm:pb-2 max-sm:text-right">{phuPhai}</span>}
     </h2>
   );

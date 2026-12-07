@@ -2408,8 +2408,10 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cvA > * { grid-column: 1 / -1; min-width: 0; }
   .cvA-sub { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; row-gap: 0; margin: 0; padding: 0; list-style: none; }
   .cvA-sub > * { grid-column: 1 / -1; min-width: 0; }
-  .cv-cot-dau { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: subgrid; align-items: center; min-height: 30px; margin-bottom: -12px; padding: 0 20px;
-    background: var(--bg); font-size: 12px; font-weight: 600; color: var(--text-faint); }
+  /* Dính SÁT mép trên vùng cuộn <main>: bù đệm p-4 / md:p-5 (trước top: 0 → khe 20 px, dòng việc lộ ra trên tiêu đề — chủ SP 08/12); nền đặc + vạch dưới. */
+  .cv-cot-dau { position: sticky; top: -1rem; z-index: 3; display: grid; grid-template-columns: subgrid; align-items: center; min-height: 30px; margin-bottom: -12px; padding: 0 20px;
+    background: var(--bg); box-shadow: 0 1px 0 var(--line); font-size: 12px; font-weight: 600; color: var(--text-faint); }
+  @media (min-width: 768px) { .cv-cot-dau { top: -1.25rem; } }
   .cv-cot-dau > :last-child { grid-column: -2 / -1; justify-self: end; }
   .cvA-v { position: relative; display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; grid-template-rows: minmax(47px, auto); padding: 0 20px; border-top: 1px solid var(--line); cursor: pointer; font-size: 14px; line-height: 1.35; }
   .cvA-v > * { min-width: 0; }
