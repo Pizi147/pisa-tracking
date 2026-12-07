@@ -45,8 +45,8 @@ const RONG: Partial<Record<CotNhap, number>> = {
   /* TVV-THEM (PTA rà #2328): thêm cột TVV mà lưới FT vẫn vừa 1440 (vùng lưới 1399 px) — các cột gọn lại. */
   /* F09: + W1 · W2 · Grammar mà lưới FT vẫn vừa 1440 — tiêu đề đệm 6 px như ô nhập (`DEM_TH`), ô band 32 đệm 2 px (`BAND`), các cột chữ gọn lại. */
   /* Chủ SP 08/12 (cân đối, tổng giữ 1396 px): Lộ trình 84 (không cắt "LT2"); ô band 40 bằng nhau, đệm trong 4 px — "6.5" hiện trọn; bớt Email, Dự kiến thi, Đã thi tới MT, Họ tên. Ngày sinh giữ 172 (dưới đó cắt "dd/mm/yyyy"). */
-  fullName: 98, dob: 156, email: 114, baselineScore: 54, entryListening: 40, entryReading: 40, entryWriting1: 40, entryWriting2: 40, entryWriting: 40,
-  entrySpeaking: 40, entryGrammar: 68, target: 80, examDate: 82, daThiToiMt: 60, startWeek: 128, route: 84,   // OV-9: Target 80 cho "6.5 KCK"
+  fullName: 98, dob: 164, email: 114, baselineScore: 54, entryListening: 40, entryReading: 40, entryWriting1: 40, entryWriting2: 40, entryWriting: 40,
+  entrySpeaking: 40, entryGrammar: 68, target: 80, examDate: 82, daThiToiMt: 60, startWeek: 128, route: 76,   // OV-9: Target 80 cho "6.5 KCK"
 };
 const BAND = new Set<CotNhap>(['entryListening', 'entryReading', 'entryWriting1', 'entryWriting2', 'entryWriting', 'entrySpeaking']);
 const DEM_TH = '!px-1.5';
@@ -400,7 +400,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                           </td>
                         );
                       })}
-                      <td className="td px-1.5 py-1.5">
+                      <td className="td px-0.5 py-1.5">{/* PTA rà 08/12: đệm 2 px — ô TVV 122 đủ kính lúp + "Chọn" + mũi tên */}
                         <ChonNguoi nhom="nhan_vien" choToi={false} choNgoai={false} ds={tvv.ds} choTrong={t('— Chưa chọn —')} placeholder={t('Chọn')}
                           ariaLabel={t('{cot} dòng {n}', { cot: t('TVV'), n: i + 1 })}
                           value={tvvId ? { kieu: 'tai_khoan', id: tvvId, ten: tvv.ds.find((x) => x.id === tvvId)?.ten ?? `#${tvvId}` } : null}
