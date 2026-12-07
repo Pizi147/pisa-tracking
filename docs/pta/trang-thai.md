@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 08/12 khuya (chế độ qua đêm, plan.md "Chủ SP 08/12 khuya (đi ngủ)") · đã merge đêm 08/12: #2728 #2729 #2743 #2725 #2741 #2722 #2736 #2744 #2730 #2742 #2731 #2719 #2746 #2745
+Cập nhật: 08/12 khuya (chế độ qua đêm, plan.md "Chủ SP 08/12 khuya (đi ngủ)") · đã merge đêm 08/12: #2728 #2729 #2743 #2725 #2741 #2722 #2736 #2744 #2730 #2742 #2731 #2719 #2746 #2745 #2747 #2748
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -25,17 +25,16 @@ Cập nhật: 08/12 khuya (chế độ qua đêm, plan.md "Chủ SP 08/12 khuya 
 ## Session con (local_…; PTA mở)
 | Session | PR | Đang ở / bước tiếp |
 |---|---|---|
-| ⑦ diem-dau-vao `f69efa0b` | #2699 + #2738 · #2723 | hướng A; sửa ô TVV cắt + hỏi khối Môn học FT; check n155 đang chạy → pr2 chờ lượt |
-| ⑬ n156-mo-ta-dep `354dc3c8` | #2747 | ghép main 409dff23f (chung tệp #2745) → check → merge. Backlog 4 mục khop-khac-n156 |
+| (không còn session con — ⑦ đã merge hết, archive) | | |
 
-## Backlog mới (ghi plan.md Việc để sau ở PR pta kế)
-XM tab Công việc 375 xuống 2 dòng · TC-HV / TC-LOP / TC-TEST (máy đo `scripts/do-thang-cot.mjs`, `scripts/mien-do.json`) · CV-CT-CAT PA cắt ở Chi tiết · 4 mục khop-khac-n156.
+## Backlog mới (đã ghi plan.md Việc để sau)
+XM tab Công việc 375 xuống 2 dòng · TC-HV / TC-LOP / TC-TEST (máy đo `scripts/do-thang-cot.mjs`, `scripts/mien-do.json`) · CV-CT-CAT PA cắt ở Chi tiết · 4 mục khop-khac-n156 · N153 ④ để sau: hàng Đầu vào tab Học thuật + dauVaoCua bỏ baseline_attempt_id.
 
 ## Hàng merge
-#2742 ✓ → #2731 ✓ → #2719 ✓ → #2746 ✓ → #2745 ✓ (409dff23f) → #2747 → #2699/#2738. Tối đa 3 check cùng lúc.
+#2742 ✓ → #2731 ✓ → #2719 ✓ → #2746 ✓ → #2745 ✓ → #2747 ✓ → #2699 ✓ (+#2738) → #2723 ✓ (f67e90d3f). Còn mở: #2694 (nháp N143, chưa check). Tối đa 3 check cùng lúc.
 
 ## Sáng 09/12
-Một artifact gom ảnh mọi PR giao diện đã merge / chờ duyệt (N153, #2742, #2719, ⑦, ⑬, ⑭) + việc cần chủ SP duyệt. Artifact T1: https://claude.ai/artifact/KHYQLYePHGpQFbsraR2u7c (chủ SP: ô chọn chi nhánh xuống dòng → ⑭).
+Artifact duyệt sáng: https://claude.ai/artifact/UZMgdQyjMVkxsSgfMwEXVt (slug df2b4a7c-…, bản 1796677218-6c37; đã cập nhật F09). Một artifact gom ảnh mọi PR giao diện đã merge / chờ duyệt (N153, #2742, #2719, ⑦, ⑬, ⑭) + việc cần chủ SP duyệt. Artifact T1: https://claude.ai/artifact/KHYQLYePHGpQFbsraR2u7c (chủ SP: ô chọn chi nhánh xuống dòng → ⑭).
 
 ## Chờ chủ SP
 - Duyệt ảnh L08 của T4 khi có PR.
