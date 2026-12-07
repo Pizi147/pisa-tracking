@@ -83,7 +83,7 @@ function chenLo(conn: any, bang: string, cols: string[], dong: unknown[][]) {
 
 const COT_BC = ['cycle_id', 'student_id', 'lan', 'ly_do', 'dong_ngay', 'nguon', 'programme_code', 'programme_name', 'scoring_mode', 'route', 'mon_json',
   'class_id', 'class_code', 'branch_id', 'gvcn_user_id', 'gvcn_ten', 'bat_dau_ngay', 'target', 'khong_cam_ket',
-  'dau_vao', 'dau_vao_nguon', 'dau_vao_l', 'dau_vao_r', 'dau_vao_w', 'dau_vao_s',
+  'dau_vao', 'dau_vao_nguon', 'dau_vao_l', 'dau_vao_r', 'dau_vao_w', 'dau_vao_s', 'dau_vao_w1', 'dau_vao_w2', 'dau_vao_grammar',
   'thi_du_kien_thang', 'thi_du_kien_tuan', 'thi_du_kien_ngay', 'thi_du_kien_nhan',
   'thi_that_ngay', 'thi_that_l', 'thi_that_r', 'thi_that_w', 'thi_that_s', 'thi_that_ovr', 'thi_that_khong_thi', 'thi_that_nhap_boi', 'thi_that_nhap_luc',
   'ket_luan', 'huong_tiep', 'ky_vong_dat', 'ty_le_cuoi_khoa', 'dai_cuoi_khoa', 'so_luot', 'lam_moi_luc', 'created_at'];
@@ -189,10 +189,12 @@ function ghiMotLo(conn: any, ids: number[], o: BanChupVao): number[] {
     // điểm đầu vào: nhập tay, hoặc bài đánh giá làm căn cứ
     let dauVao: number | null = c.baseline_score ?? null;
     let bandCoSo: Record<AssessedSkill, number | null> = { listening: null, reading: null, writing: null, speaking: null };
+    let wCoSo: { writing1?: number | null; writing2?: number | null } = {};   // F09: W1 / W2 của MT0 / MT liên kết
     if (c.baseline_attempt_id) {
       const e: Record<string, number | null> = {};
       for (const r of diemCua.get(c.baseline_attempt_id) ?? []) e[r.skill] = r.band ?? null;
       bandCoSo = assessedBands(e);
+      wCoSo = e;
       if (dauVao === null) dauVao = evaluateAttempt(null, 1, e).overall;
     }
     const thi = thiThatCuaCycle({
@@ -211,6 +213,7 @@ function ghiMotLo(conn: any, ids: number[], o: BanChupVao): number[] {
       lopId, lop?.code ?? null, lop?.branch_id ?? null, gvcn?.user_id ?? null, gvcn?.ten ?? null, c.started_at, c.target_score ?? null, c.khong_cam_ket ? 1 : 0,
       dauVao, c.baseline_source ?? null, c.baseline_listening ?? bandCoSo.listening, c.baseline_reading ?? bandCoSo.reading,
       c.baseline_writing ?? bandCoSo.writing, c.baseline_speaking ?? bandCoSo.speaking,
+      c.baseline_writing1 ?? wCoSo.writing1 ?? null, c.baseline_writing2 ?? wCoSo.writing2 ?? null, c.baseline_grammar ?? null,
       laFt ? c.exam_month ?? null : null, laFt ? c.exam_period_id ?? null : null, laFt ? c.exam_date ?? null : null, plan && plan.confidence !== 'none' ? plan.label : null,
       c.thi_that_ngay ?? null, c.thi_that_l ?? null, c.thi_that_r ?? null, c.thi_that_w ?? null, c.thi_that_s ?? null, thi.ovr, c.thi_that_khong_thi ? 1 : 0,
       c.thi_that_nhap_boi ?? null, c.thi_that_nhap_luc ?? null,

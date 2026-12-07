@@ -1,0 +1,29 @@
+# Bàn giao — session code-v34 (Opus 5.5 · high)
+
+Cập nhật: 07/12 tối — mốc 3 (PR-A #2696 nháp, PTA check + merge; PR-B #2701 nháp, base PR-A; tiếp PR-C). Worktree `.claude/worktrees/mockup-v34-cv-d24b7d`, nhánh gốc `claude/code-v34-cv-ee916c`.
+Nguồn: `plan.md` N141 · N142 · XM-10 / XM-1 / XM-2 · mockup `thiet-ke/v34/cong-viec-tra-cuu.html` + `-ghi-chu.md` (mục 3 thao tác, 5 compute, 8 Lưu trữ) · đề bài B1 B3 F06–F08.
+
+## Chia PR (máy chủ trước, rồi một màn một PR — xếp chồng)
+1. **PR-A máy chủ B1 (N141)** — phạm vi chọn người + `GET /my-work/nguoi-chon` + `?nguoi=` cho TVV / BPXL / Head.
+2. **PR-B máy chủ B3 (N142)** — `GET /my-work/da-xong` (30 ngày · tìm · lớp · nhóm · người · trang) + `cu=1` (Lưu trữ, Từ – Đến) + quyền sửa / mở lại việc đã xong (XM-2).
+3. **PR-C giao diện Công việc** — bộ chọn người, đầu trang "Công việc của X", Đã hoàn thành cuối mỗi nhóm, ô tìm + Mọi lớp chung.
+4. **PR-D giao diện Lưu trữ › Công việc** (XM-10).
+
+## Điều đã đọc (đừng đọc lại)
+- `viecCuaNguoi` / `gvDangXem` (`server/src/worklist/mywork.ts` ~2377): người xem qua `phamViXemViec` + `phamViHoSoGv` (chỉ GV có vai teacher).
+- Lead TVV = grant `roleKey 'cx'` + `vaiThat 'lead_consultant'` (quyền CX, có `analysis.view_teacher` → hiện XEM ĐƯỢC GV qua `?nguoi=` — trái N141, PR-A chặn).
+  Đội Lead TVV = TVV (`consultant`) cùng chi nhánh grant. Lead BPXL = grant `scheduler` không chi nhánh (`laLeadBpxl`); đội = mọi BPXL.
+- Làm thay của Lead đã có sẵn phần lớn ở máy chủ: Lead TVV qua quyền CX (`vaiQuanLy`, `grantPhiaTvv`, `quanLyVanHanh` chiCx); Lead BPXL qua `laLeadBpxl` (Nhận thông tin, Xếp lịch họp).
+- "Vừa xong 7 ngày": `vuaXongCuaToi` (`server/src/phanTich/viecDaXong.ts` ~291) = `viecXongCn` + Kết quả PA + Chấm + Việc tay; web `VuaXong` trong `DanhSachViec.tsx` ~285.
+
+## Trạng thái
+- PR-A #2696 (nháp): nhánh `claude/v34-nguoi-may-chu` `787fbbd6d`; PTA chạy check theo hàng + merge.
+  Số đo: QL `/my-work?nguoi=7` 46 câu · 560 dòng → 45 · 586; `/my-work/nguoi-chon` 58–59 câu.
+- PR-B: nhánh `claude/v34-da-xong-may-chu` (chồng PR-A): `viecXongCua(x, {tu, den})` (vuaXong dùng lại) + `daXongCua` + route `GET /my-work/da-xong`;
+  PR-B #2701 (nháp, base PR-A): `prV34DaXong` đạt · tocDo 93/93 đạt (da-xong 21–23 câu · 170–406 dòng). XM-2 nêu trong mô tả + đã nhắn PTA.
+- Quyết định đã làm (ghi vào mô tả PR): CX / Admin không bộ chọn (đường cũ) · Lead TVV không còn xem GV · Head xem TVV 403 ·
+  Lưu trữ trống Từ = từ 2025-01-01 · chân "cũ hơn 30 ngày" KHÔNG ghi số n (compute) [XM] · `vua-xong` giữ tới PR-C (web còn gọi).
+- [XM] XM-2 "phụ trách LÚC XONG mở lại được": các luồng mở lại kiểm người phụ trách HIỆN NAY; không có cột người xong → hỏi PTA khi mở PR-B.
+
+## Lệnh kiểm
+- tsc / test lẻ được; `npm run check`, dev server, Playwright → xin lượt PTA Plan trước, chờ trả lời. Log vào scratchpad.

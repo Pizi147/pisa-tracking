@@ -1,4 +1,4 @@
-# PISA Progress — luật mặc định cho mọi session Claude
+# PISA Tracking — luật mặc định cho mọi session Claude
 
 Tệp này tự nạp vào mọi session của repo (planning, code, worktree), nên giữ ngắn. Chi tiết nằm ở
 `plan.md` (kế hoạch duy nhất: việc còn lại, thứ tự, model, prompt), `CODE_MAP.md` và đặc tả trong `docs/superpowers/specs/`.
@@ -67,6 +67,7 @@ Tệp này tự nạp vào mọi session của repo (planning, code, worktree), 
 - Session code không chạy `init`, `document`, `hooks on`, `npx impeccable install|update`. PRODUCT.md / DESIGN.md
   chỉ do session planning tạo, khớp Rulebook, sau khi chủ sản phẩm đồng ý.
 - `.impeccable/` đã gitignore; không commit gì trong đó.
+- **Ảnh duyệt PR KHÔNG commit (chủ SP 08/12):** ảnh cặp để scratchpad / `docs/anh/` (đã gitignore ảnh), gửi PTA đường dẫn; PTA gom vào trang ảnh (artifact) cho chủ SP. `khop-khac.md` vẫn commit, ghi tên ảnh không cần link.
 
 ## Model
 - **Fable 5.2 được dùng** (chủ SP 13/11, bỏ luật cấm 06/10). PTA gợi ý: Fable 5.2 cho session planning lớn (lọc / gộp đề xuất, brainstorm, lên plan overhaul); session code vẫn Opus 5.5 / Sonnet 5.5 (phương án B lẫn nhau). Mỗi prompt vẫn ghi model + effort.

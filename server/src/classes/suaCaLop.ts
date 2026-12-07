@@ -1,6 +1,6 @@
 import { db, theoLo, tx } from '../db.ts';
 import {
-  CHI_SUA_THONG_TIN, CO_DIEM_SQL, chuTargetKck, docEmail, PERMISSIONS, LO_LUU_SUA_CA_LOP, TOI_DA_LUU_SUA_CA_LOP, chiaLoSuaCaLop, cauMtSeDoi, coONhapLienHe, cotLuoiNhap, NHAN_LIEN_HE, kyThiCuaChuongTrinh, type VanDeNhap, soTenViet } from '../../../shared/domain/index.ts';
+  CHI_SUA_THONG_TIN, CO_DIEM_SQL, chuTargetKck, docEmail, PERMISSIONS, LO_LUU_SUA_CA_LOP, TOI_DA_LUU_SUA_CA_LOP, chiaLoSuaCaLop, cauMtSeDoi, coONhapLienHe, NHAN_LIEN_HE, kyThiCuaChuongTrinh, type VanDeNhap, soTenViet } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { chanGiaoDichNeuSapHetGio } from '../platform/hanGio.ts';
 import { voiNguon, writeAudit } from '../platform/audit.ts';
@@ -20,8 +20,8 @@ import { trongLoTheoDoi } from '../worklist/giaoViec.ts';
  * PR-SL (Q-0310-3): SỬA THÔNG TIN CẢ LỚP — Họ tên, Ngày sinh, Email, Tuần bắt đầu, Dự kiến thi, Target, Điểm đầu vào (OV-10b: + liên hệ). Mỗi dòng chỉ gửi
  * trường ĐÃ ĐỔI. Luật kiểm là của đường sửa một em (`chuanHoaSuaHoSo`, `docTuanBatDau`, `docDuKienThi`, `docTarget`, `docDiemXuatPhat`),
  * không viết lại. Lưu: kiểm HẾT (thuộc lớp, quyền theo trường, dữ liệu) trước khi ghi, rồi MỘT giao dịch gọi lần lượt các hàm ghi sẵn có
- * (giao dịch lồng = savepoint, `db.ts`) — lỗi ở bất kỳ dòng nào cuộn lại cả lô. Cột theo `cotLuoiNhap(lopThuong)`: lớp thường không có
- * điểm đầu vào (chủ sản phẩm 04/10: có Target + Dự kiến thi + Tuần bắt đầu).
+ * (giao dịch lồng = savepoint, `db.ts`) — lỗi ở bất kỳ dòng nào cuộn lại cả lô. F09 / N144: lớp thường cũng có
+ * điểm đầu vào (Overall ở đây; L · R · Grammar · S ở Sửa thông tin).
  */
 export type DongSua = {
   studentId: number; fullName?: string; dob?: string | null; email?: string | null; consultantUserId?: number | null; startWeek?: string;
@@ -132,7 +132,6 @@ function kiemLo(p: Principal, classId: number, input: DauVao) {
   const cls = conn.prepare('SELECT id, code, programme_code, lich_mt, route, branch_id FROM classes WHERE id = ?').get(classId) as any;
   if (!cls) throw notFound('Không tìm thấy lớp');
   if (!duocSuaCaLop(p, { classId: cls.id })) require_(p, PERMISSIONS.STUDENT_EDIT, { classId: cls.id }, `Lớp ${cls.code} nằm ngoài phạm vi bạn được cấp quyền.`);
-  const cot = new Set<string>(cotLuoiNhap(laLopThuong(cls.programme_code ?? null)).map((c) => c.key));
 
   const ids = input.rows.map((r) => Number(r.studentId));
   const sai = input.rows.find((_, i) => !Number.isInteger(ids[i]));
@@ -191,10 +190,8 @@ function kiemLo(p: Principal, classId: number, input: DauVao) {
       if (!c.route) issues.push({ row: i + 1, field: 'monDangKy', message: 'Môn học chỉ áp cho lộ trình Fast Track.', muc: 'loi' });
       else monTom = thu('monDangKy', () => apMonDangKy(p, c.id, r.monDangKy, { xemTruoc: true }));
     }
-    if (r.baseline !== undefined) {
-      if (!cot.has('baselineScore')) issues.push({ row: i + 1, field: 'baseline', message: 'Lớp thường không có điểm đầu vào.', muc: 'loi' });
-      else if (r.baseline !== null) thu('baseline', () => docDiemXuatPhat(r.baseline));
-    }
+    /* F09 / N144 (chủ SP 06/12): lớp thường cũng có điểm đầu vào — bỏ chặn "Lớp thường không có điểm đầu vào". */
+    if (r.baseline !== undefined && r.baseline !== null) thu('baseline', () => docDiemXuatPhat(r.baseline));
     const cuTuan = c?.start_period_id ?? null;
     return { r, s, c, issues, hoSo, doiTarget, tuanMoi, cuTuan, monTom };
   });

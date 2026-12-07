@@ -11,7 +11,7 @@ import { closeCasesBySystem, moLaiCaseHeThongDong, type ChupCaseDong } from '../
 import { datLaiHanCase } from '../cases/sosAuto.ts';
 import { chotHanXuLy } from '../yThuc/trangThai.ts';
 import { entryBandsOf, kckCuaLuot, scoresOf, skipsOf } from '../fasttrack/attempts.ts';
-import { evaluateAttempt, roundToHalf } from '../fasttrack/scoring.ts';
+import { evaluateAttempt, roundToHalf, writingBand } from '../fasttrack/scoring.ts';
 import { currentCycle, docDuKienThi, docTarget, examPlanOf } from '../fasttrack/cycles.ts';
 import { isRatioCycle } from '../normal/regular.ts';
 import {
@@ -891,10 +891,12 @@ export function dsTvv(studentId: number | null, branchId?: number | null): { id:
 }
 
 /**
- * ĐIỂM ĐẦU VÀO ở Sửa thông tin (PR-OV2b): đủ 4 kỹ năng → Overall tự tính (TB, làm tròn 0.5 như IELTS); thiếu kỹ năng → phải có Overall
- * (kỹ năng có gõ thì vẫn lưu); `null` → xoá. Ghi vào `learning_cycles.baseline_*` của lộ trình hiện tại (cùng chỗ dòng "Đầu vào" FT đọc).
+ * ĐIỂM ĐẦU VÀO ở Sửa thông tin (PR-OV2b; F09 / N144 chủ SP 06/12). FT: L R W1 W2 S — đủ W1 + W2 thì W = `writingBand` (1:2, cùng hàm MT);
+ * `writing` (W gộp cũ / phiếu IELTS) chỉ dùng khi không đủ W1 + W2 — không tự chia. Đủ L R W S → Overall tự tính (TB, làm tròn 0.5 như IELTS),
+ * thiếu → phải có Overall. Lớp thường (`thuong`): L · R · S band tuỳ chọn, không W, Overall tuỳ chọn (Grammar ghi qua `dauVaoGrammar`).
+ * `null` → xoá. Ghi vào `learning_cycles.baseline_*` của lộ trình hiện tại (cùng chỗ dòng "Đầu vào" đọc).
  */
-function docDauVao(v: any): { overall: number; bands: (number | null)[] } | null {
+function docDauVao(v: any, thuong: boolean): { overall: number | null; bands: (number | null)[]; w1: number | null; w2: number | null } | null {
   if (v === null) return null;
   if (typeof v !== 'object' || Array.isArray(v)) throw badRequest('Điểm đầu vào không hợp lệ.');
   const band = (x: unknown, ten: string): number | null => {
@@ -903,15 +905,44 @@ function docDauVao(v: any): { overall: number; bands: (number | null)[] } | null
     if (!Number.isFinite(n) || n < 0 || n > 9 || n * 2 !== Math.round(n * 2)) throw loi(400, 'Điểm đầu vào {ten}: band 0–9, bước 0.5.', { ten });
     return n;
   };
-  const bands = [band(v.listening, 'L'), band(v.reading, 'R'), band(v.writing, 'W'), band(v.speaking, 'S')];
+  const [w1, w2, wGop] = [band(v.writing1, 'W1'), band(v.writing2, 'W2'), band(v.writing, 'W')];
+  if (thuong) {
+    if (w1 !== null || w2 !== null || wGop !== null) throw badRequest('Lớp thường không có W đầu vào — ghi Grammar.');
+    const bands = [band(v.listening, 'L'), band(v.reading, 'R'), null, band(v.speaking, 'S')];
+    const overall = band(v.overall, 'Overall');
+    return bands.some((b) => b !== null) || overall !== null ? { overall, bands, w1: null, w2: null } : null;
+  }
+  const bands = [band(v.listening, 'L'), band(v.reading, 'R'), wDauVao(w1, w2, wGop), band(v.speaking, 'S')];
   const du = bands.every((b) => b !== null);
   const overall = du ? roundToHalf((bands as number[]).reduce((a, b) => a + b, 0) / 4) : band(v.overall, 'Overall');
-  if (overall === null) throw badRequest('Điểm đầu vào: nhập đủ L R W S hoặc nhập Overall.');
-  return { overall, bands };
+  if (overall === null) throw badRequest('Điểm đầu vào: nhập đủ L R W1 W2 S hoặc nhập Overall.');
+  return { overall, bands, w1, w2 };
+}
+
+/** F09: W đầu vào — đủ W1 + W2 thì tính như MT (`writingBand`), không thì W gộp đã có (không chia ngược). */
+export function wDauVao(w1: number | null, w2: number | null, wGop: number | null): number | null {
+  return w1 !== null && w2 !== null ? writingBand(w1, w2) : wGop;
+}
+
+/** F09 / N144: Grammar đầu vào — chữ tự do giữ nguyên cách nhập ("35/50", "70%"), một dòng, tối đa 20 ký tự; trống = không có. Không quy band. */
+export const GRAMMAR_TOI_DA = 20;
+export function docGrammar(v: unknown): { chu: string | null; loi?: undefined } | { loi: string } {
+  if (v === undefined || v === null) return { chu: null };
+  if (typeof v !== 'string' && typeof v !== 'number') return { loi: 'Grammar: gõ chữ, ví dụ 35/50 hoặc 70%.' };
+  const chu = String(v).trim();
+  if (/[\r\n]/.test(chu)) return { loi: 'Grammar: một dòng.' };
+  if (chu.length > GRAMMAR_TOI_DA) return { loi: `Grammar: tối đa ${GRAMMAR_TOI_DA} ký tự.` };
+  return { chu: chu || null };
+}
+
+/** Lộ trình có điểm đầu vào nào chưa (MT liên kết, Overall, band, W1 / W2, Grammar). */
+export function coDauVao(c: any): boolean {
+  return c.baseline_attempt_id != null || c.baseline_score != null || c.baseline_grammar != null
+    || [c.baseline_listening, c.baseline_reading, c.baseline_writing, c.baseline_speaking, c.baseline_writing1, c.baseline_writing2].some((x) => x != null);
 }
 
 /** PR-OV2a: trường `student.edit_info` (Admin, TVV, CX) sửa được ở hồ sơ — gửi trường khác thì 403. OV-8b: `student.edit_more` (TVV, CX) thêm ghi chú. OV-10b: liên hệ. */
-const TRUONG_THONG_TIN = new Set(['fullName', 'dob', 'email', 'consultantName', 'consultantUserId', 'dauVao', 'phone', 'parentName', 'parentRelation', 'parentPhone']);
+const TRUONG_THONG_TIN = new Set(['fullName', 'dob', 'email', 'consultantName', 'consultantUserId', 'dauVao', 'dauVaoGrammar', 'phone', 'parentName', 'parentRelation', 'parentPhone']);
 
 /**
  * `POST /students/:id/cycles` — em đã Lưu trữ: mở lộ trình mới cần lớp để học, nên đi đường có chọn lớp (Quay lại học › lớp mới, hoặc Bước tiếp ›
@@ -948,7 +979,7 @@ export function updateStudent(p: Principal, studentId: number, patch: any, email
     fullName: 'full_name', note: 'note', dob: 'dob', consultantName: 'consultant_name', email: 'email', consultantUserId: 'consultant_user_id',
     phone: 'phone', parentName: 'parent_name', parentRelation: 'parent_relation', parentPhone: 'parent_phone',
   };
-  const { dauVao: dauVaoGui, ...hoSo } = patch ?? {};
+  const { dauVao: dauVaoGui, dauVaoGrammar: grammarGui, ...hoSo } = patch ?? {};
   patch = chuanHoaSuaHoSo(hoSo);
   /* OV-13f (Q8): chỉ lần ĐỔI email bị kiểm trùng — em cũ đang trùng gửi lại đúng email cũ vẫn lưu được các ô khác. Kiểm lại trong giao dịch khi ghi. */
   const kiemEmail = () => {
@@ -959,17 +990,24 @@ export function updateStudent(p: Principal, studentId: number, patch: any, email
   kiemEmail();
   /* OV-8b: TVV phải cùng chi nhánh của em; TVV cũ (khác chi nhánh, gán trước luật này) gửi lại nguyên thì không chặn. */
   if (patch.consultantUserId != null && patch.consultantUserId !== s.consultant_user_id) kiemTvvCungChiNhanh(patch.consultantUserId, chiNhanhCuaEm(studentId));
-  if (dauVaoGui !== undefined) {
-    const dv = docDauVao(dauVaoGui);
+  if (dauVaoGui !== undefined || grammarGui !== undefined) {
     const c = currentCycle(studentId);
     if (!c) throw badRequest('HV chưa có lộ trình — chưa ghi được điểm đầu vào.');
-    if (isRatioCycle(c)) throw badRequest('Lớp thường không có điểm đầu vào.');
+    /* F09 / N144 (chủ SP 06/12): lớp thường CÓ đầu vào L · R · Grammar · S (bỏ chặn "Lớp thường không có điểm đầu vào"). */
+    const dv = dauVaoGui === undefined ? undefined : docDauVao(dauVaoGui, isRatioCycle(c));
+    const g = grammarGui === undefined ? undefined : docGrammar(grammarGui);
+    if (g?.loi !== undefined) throw badRequest(g.loi);
     tx(() => {
-      conn.prepare(`UPDATE learning_cycles SET baseline_attempt_id = NULL, baseline_score = ?, baseline_source = ?, baseline_note = NULL,
-          baseline_listening = ?, baseline_reading = ?, baseline_writing = ?, baseline_speaking = ? WHERE id = ?`)
-        .run(dv?.overall ?? null, dv ? 'manual' : null, ...(dv?.bands ?? [null, null, null, null]), c.id);
-      writeAudit({ actorUserId: p.userId, action: dv ? 'cycle.baseline.set' : 'cycle.baseline.clear', entityType: 'learning_cycle', entityId: c.id,
-        before: c, after: conn.prepare('SELECT * FROM learning_cycles WHERE id = ?').get(c.id) });   // OV-13j: cùng dạng dòng — Lịch sử sửa so từng cột
+      /* Band gõ tay thay MT0 liên kết (như cũ). Grammar ghi riêng — KHÔNG gỡ liên kết MT0 (MT0 không có Grammar). */
+      if (dv !== undefined) {
+        conn.prepare(`UPDATE learning_cycles SET baseline_attempt_id = NULL, baseline_score = ?, baseline_source = ?, baseline_note = NULL,
+            baseline_listening = ?, baseline_reading = ?, baseline_writing = ?, baseline_speaking = ?, baseline_writing1 = ?, baseline_writing2 = ? WHERE id = ?`)
+          .run(dv?.overall ?? null, dv ? 'manual' : null, ...(dv?.bands ?? [null, null, null, null]), dv?.w1 ?? null, dv?.w2 ?? null, c.id);
+      }
+      if (g && 'chu' in g) conn.prepare('UPDATE learning_cycles SET baseline_grammar = ? WHERE id = ?').run(g.chu, c.id);
+      const sau = conn.prepare('SELECT * FROM learning_cycles WHERE id = ?').get(c.id) as any;
+      writeAudit({ actorUserId: p.userId, action: coDauVao(sau) ? 'cycle.baseline.set' : 'cycle.baseline.clear', entityType: 'learning_cycle', entityId: c.id,
+        before: c, after: sau });   // OV-13j: cùng dạng dòng — Lịch sử sửa so từng cột
     });
   }
   const sets: string[] = []; const params: unknown[] = [];

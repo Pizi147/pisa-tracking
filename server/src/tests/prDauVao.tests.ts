@@ -1,0 +1,181 @@
+/** PHÉP KIỂM F09 / N144 (chủ SP 06/12) — điểm đầu vào: Grammar chữ tự do, W1 / W2 (W tính 1:2), W gộp cũ giữ nguyên, lớp thường có đầu vào L · R · Grammar · S. */
+import type { YThucTestKit } from './yThuc.tests.ts';
+
+export async function runPrDauVaoTests(t: YThucTestKit) {
+  const { check, assert, conn } = t;
+  const { loadPrincipal } = await import('../permissions.ts');
+  const students: any = await import('../students/students.ts');
+  const cycles: any = await import('../fasttrack/cycles.ts');
+  const intake: any = await import('../classes/intake.ts');
+  const classes: any = await import('../classes/classes.ts');
+  const profile: any = await import('../students/profile.ts');
+  const banChup: any = await import('../loTrinh/banChup.ts');
+  const { migratePrDauVao } = await import('../migrate/prDauVao.ts');
+  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  console.log('\nF09 / N144 · điểm đầu vào: Grammar, W1 / W2, W gộp cũ, lớp thường');
+
+  const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const run = (sql: string, ...a: unknown[]) => conn.prepare(sql).run(...a);
+  const loi = (fn: () => unknown): any => { try { fn(); } catch (e) { return e; } return null; };
+  const thu = <T>(fn: () => T): T => {
+    conn.exec('BEGIN IMMEDIATE');
+    try { return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); }
+  };
+
+  /* Em đang học có lộ trình đang chạy: FT chưa MT0 / lớp thường; QL chi nhánh của lớp. */
+  const emCua = (ft: boolean) => one(`SELECT e.student_id id, e.class_id lop, cy.id cycleId, c.branch_id cn FROM enrollments e
+      JOIN classes c ON c.id = e.class_id JOIN learning_cycles cy ON cy.student_id = e.student_id AND cy.status = 'active'
+     WHERE e.status = 'active' AND c.status = 'active' AND c.is_fast_track = ? ${ft ? `AND NOT EXISTS (SELECT 1 FROM assessment_attempts a WHERE a.cycle_id = cy.id AND a.kind = 'mt0')` : ''}
+     ORDER BY e.student_id LIMIT 1`, ft ? 1 : 0);
+  const qlCua = (cn: number) => one(`SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+     WHERE r.key = 'manager' AND ur.branch_id = ? AND ur.status = 'active' ORDER BY ur.user_id LIMIT 1`, cn)?.id;
+  const ft = emCua(true);
+  const thuong = emCua(false);
+  const cy = (id: number) => cycles.cycleById(id);
+  const xoaDv = (id: number) => run(`UPDATE learning_cycles SET baseline_attempt_id = NULL, baseline_score = NULL, baseline_source = NULL, baseline_listening = NULL,
+      baseline_reading = NULL, baseline_writing = NULL, baseline_speaking = NULL, baseline_writing1 = NULL, baseline_writing2 = NULL, baseline_grammar = NULL WHERE id = ?`, id);
+
+  check('DV-0 · dữ liệu thử đủ (em FT chưa MT0, em lớp thường, QL)', () => {
+    assert(ft?.id && thuong?.id && qlCua(ft.cn) && qlCua(thuong.cn), `ft ${JSON.stringify(ft)} thuong ${JSON.stringify(thuong)}`);
+  });
+
+  check('DV-1 · FT: W1 + W2 → W = (W1 + 2·W2)/3 làm tròn 0.5 (cùng hàm MT), Overall tự tính; thiếu một bài + không W → cần Overall', () => {
+    thu(() => {
+      const QL = loadPrincipal(qlCua(ft.cn));
+      students.updateStudent(QL, ft.id, { dauVao: { listening: 6, reading: 6, writing1: 5, writing2: 6, speaking: 5.5 } });
+      const c = cy(ft.cycleId);
+      /* (5 + 12) / 3 = 5.67 → 5.5; Overall (6 + 6 + 5.5 + 5.5) / 4 = 5.75 → 6.0 */
+      assert(c.baseline_writing1 === 5 && c.baseline_writing2 === 6 && c.baseline_writing === 5.5 && c.baseline_score === 6, `W1/W2: ${JSON.stringify(c)}`);
+      assert(loi(() => students.updateStudent(QL, ft.id, { dauVao: { listening: 6, reading: 6, writing1: 5, speaking: 6 } }))?.status === 400, 'thiếu W2, không Overall phải 400');
+      students.updateStudent(QL, ft.id, { dauVao: { overall: 5.5, writing1: 5 } });
+      const c2 = cy(ft.cycleId);
+      assert(c2.baseline_writing1 === 5 && c2.baseline_writing2 === null && c2.baseline_writing === null && c2.baseline_score === 5.5, `một bài: ${JSON.stringify(c2)}`);
+      assert(loi(() => students.updateStudent(QL, ft.id, { dauVao: { overall: 5, writing2: 5.3 } }))?.status === 400, 'W2 không bước 0.5 phải 400');
+    });
+  });
+
+  check('DV-2 · W gộp cũ (chỉ baseline_writing): giữ nguyên, KHÔNG chia W1 / W2; gửi lại W cũ vẫn giữ; có W1 + W2 thì W cũ bị thay', () => {
+    thu(() => {
+      const QL = loadPrincipal(qlCua(ft.cn));
+      xoaDv(ft.cycleId);
+      run('UPDATE learning_cycles SET baseline_score = 6, baseline_listening = 6, baseline_reading = 6.5, baseline_writing = 5.5, baseline_speaking = 6 WHERE id = ?', ft.cycleId);
+      const r = (classes.classRoster(QL, ft.lop) as any[]).find((x) => x.id === ft.id);
+      assert(r.dauVao.writing === 5.5 && r.dauVao.writing1 === null && r.dauVao.writing2 === null, `roster W gộp: ${JSON.stringify(r.dauVao)}`);
+      const b = profile.studentProfile(QL, ft.id).cycle?.baseline ?? profile.studentProfile(QL, ft.id).cycles?.find?.((x: any) => x.id === ft.cycleId)?.baseline;
+      assert(b?.bands?.writing === 5.5 && b.bands.writing1 === null && b.bands.writing2 === null, `hồ sơ W gộp: ${JSON.stringify(b)}`);
+      /* Form gửi lại W gộp cũ (W1 / W2 trống) → giữ. */
+      students.updateStudent(QL, ft.id, { dauVao: { listening: 6, reading: 6.5, writing: 5.5, speaking: 6 } });
+      assert(cy(ft.cycleId).baseline_writing === 5.5 && cy(ft.cycleId).baseline_writing1 === null, `gửi lại W cũ: ${JSON.stringify(cy(ft.cycleId))}`);
+      /* Có W1 + W2 → W tính lại, W gửi kèm bị bỏ. */
+      students.updateStudent(QL, ft.id, { dauVao: { listening: 6, reading: 6.5, writing: 5.5, writing1: 7, writing2: 7, speaking: 6 } });
+      assert(cy(ft.cycleId).baseline_writing === 7, `W1 + W2 thay W cũ: ${cy(ft.cycleId).baseline_writing}`);
+    });
+  });
+
+  check('DV-3 · Grammar: giữ đúng chữ ("35/50", "70%"), không vào Overall / band; > 20 ký tự / xuống dòng → 400; trống = xoá; KHÔNG gỡ MT0 liên kết', () => {
+    thu(() => {
+      const QL = loadPrincipal(qlCua(ft.cn));
+      students.updateStudent(QL, ft.id, { dauVao: { listening: 6, reading: 6, writing1: 6, writing2: 6, speaking: 6 } });
+      const truoc = cy(ft.cycleId);
+      students.updateStudent(QL, ft.id, { dauVaoGrammar: ' 35/50 ' });
+      const c = cy(ft.cycleId);
+      assert(c.baseline_grammar === '35/50' && c.baseline_score === truoc.baseline_score && c.baseline_writing === truoc.baseline_writing, `Grammar: ${JSON.stringify(c)}`);
+      students.updateStudent(QL, ft.id, { dauVaoGrammar: '70%' });
+      assert(cy(ft.cycleId).baseline_grammar === '70%', 'Grammar 70%');
+      assert(loi(() => students.updateStudent(QL, ft.id, { dauVaoGrammar: 'x'.repeat(21) }))?.status === 400, 'Grammar > 20 ký tự phải 400');
+      assert(loi(() => students.updateStudent(QL, ft.id, { dauVaoGrammar: '35\n50' }))?.status === 400, 'Grammar xuống dòng phải 400');
+      assert(loi(() => students.updateStudent(QL, ft.id, { dauVaoGrammar: { a: 1 } }))?.status === 400, 'Grammar sai kiểu phải 400');
+      /* MT liên kết làm đầu vào: ghi Grammar không gỡ. */
+      const a = one('SELECT id FROM assessment_attempts WHERE cycle_id = ? ORDER BY attempt_no LIMIT 1', ft.cycleId);
+      if (a) {
+        run(`UPDATE learning_cycles SET baseline_attempt_id = ?, baseline_score = NULL, baseline_source = 'mt0' WHERE id = ?`, a.id, ft.cycleId);
+        students.updateStudent(QL, ft.id, { dauVaoGrammar: '' });
+        const c3 = cy(ft.cycleId);
+        assert(c3.baseline_attempt_id === a.id && c3.baseline_grammar === null, `Grammar gỡ MT0: ${JSON.stringify(c3)}`);
+      }
+      const nk = one(`SELECT action FROM audit_logs WHERE entity_type = 'learning_cycle' AND entity_id = ? ORDER BY id DESC LIMIT 1`, ft.cycleId);
+      assert(nk?.action === 'cycle.baseline.set' || nk?.action === 'cycle.baseline.clear', `nhật ký: ${JSON.stringify(nk)}`);
+    });
+  });
+
+  check('DV-4 · Lớp thường: có đầu vào L · R · Grammar · S (không Overall bắt buộc); W / W1 / W2 → 400; roster + hồ sơ trả về', () => {
+    thu(() => {
+      const QL = loadPrincipal(qlCua(thuong.cn));
+      xoaDv(thuong.cycleId);
+      students.updateStudent(QL, thuong.id, { dauVaoGrammar: '35/50' });
+      assert(cy(thuong.cycleId).baseline_grammar === '35/50', 'lớp thường chỉ Grammar không lưu được');
+      students.updateStudent(QL, thuong.id, { dauVao: { listening: 4.5, reading: 5 } });
+      const c = cy(thuong.cycleId);
+      assert(c.baseline_listening === 4.5 && c.baseline_reading === 5 && c.baseline_score === null && c.baseline_grammar === '35/50', `lớp thường L R: ${JSON.stringify(c)}`);
+      assert(loi(() => students.updateStudent(QL, thuong.id, { dauVao: { writing1: 5 } }))?.status === 400, 'lớp thường W1 phải 400');
+      assert(loi(() => students.updateStudent(QL, thuong.id, { dauVao: { writing: 5 } }))?.status === 400, 'lớp thường W phải 400');
+      const r = (classes.classRoster(QL, thuong.lop) as any[]).find((x) => x.id === thuong.id);
+      assert(r?.dauVao?.grammar === '35/50' && r.dauVao.listening === 4.5 && r.dauVao.writing === null, `roster lớp thường: ${JSON.stringify(r?.dauVao)}`);
+      const hs = profile.studentProfile(QL, thuong.id);
+      const b = hs.cycle?.baseline ?? hs.cycles?.find?.((x: any) => x.id === thuong.cycleId)?.baseline;
+      assert(b?.grammar === '35/50' && b.score === null && b.bands?.listening === 4.5, `hồ sơ lớp thường: ${JSON.stringify(b)}`);
+    });
+  });
+
+  check('DV-5 · Thêm HV: cột W1 / W2 / Grammar; W1 + W2 thì cột W cùng dòng bỏ qua (lưu ý); lớp thường nhận L R S Grammar, W bỏ qua; Grammar quá dài → lỗi ô', () => {
+    thu(() => {
+      const QLf = loadPrincipal(qlCua(ft.cn));
+      const pv = intake.previewIntake(QLf, { classId: ft.lop, rows: [
+        { fullName: 'DV Một', email: 'dv.mot@gmail.com', entryListening: 6, entryReading: 6, entryWriting: 6, entryWriting1: 5, entryWriting2: 6, entrySpeaking: 6, entryGrammar: '35/50' },
+        { fullName: 'DV Hai', email: 'dv.hai@gmail.com', baselineScore: 5, entryWriting: 5.5, entryGrammar: 'x'.repeat(21) },
+      ] });
+      assert(pv.issues.some((i: any) => i.row === 1 && i.field === 'entryWriting' && i.muc === 'luu_y'), `W cùng W1 W2 không báo bỏ qua: ${JSON.stringify(pv.issues)}`);
+      assert(pv.issues.some((i: any) => i.row === 2 && i.field === 'entryGrammar' && i.muc === 'loi'), `Grammar dài không lỗi: ${JSON.stringify(pv.issues)}`);
+      intake.commitIntake(QLf, { classId: ft.lop, rows: [
+        { fullName: 'DV Một', email: 'dv.mot@gmail.com', entryListening: 6, entryReading: 6, entryWriting: 6, entryWriting1: 5, entryWriting2: 6, entrySpeaking: 6, entryGrammar: '35/50' },
+        { fullName: 'DV Ba', email: 'dv.ba@gmail.com', baselineScore: 5, entryWriting: 5.5 },
+      ] });
+      const c1 = one(`SELECT cy.* FROM learning_cycles cy JOIN students s ON s.id = cy.student_id WHERE s.full_name = 'DV Một'`);
+      assert(c1.baseline_writing1 === 5 && c1.baseline_writing2 === 6 && c1.baseline_writing === 5.5 && c1.baseline_grammar === '35/50' && c1.baseline_source === 'entrance', `DV Một: ${JSON.stringify(c1)}`);
+      const c3 = one(`SELECT cy.* FROM learning_cycles cy JOIN students s ON s.id = cy.student_id WHERE s.full_name = 'DV Ba'`);
+      assert(c3.baseline_writing === 5.5 && c3.baseline_writing1 === null && c3.baseline_writing2 === null, `DV Ba W gộp: ${JSON.stringify(c3)}`);
+      const QLt = loadPrincipal(qlCua(thuong.cn));
+      const pt = intake.previewIntake(QLt, { classId: thuong.lop, rows: [{ fullName: 'DV Bốn', email: 'dv.bon@gmail.com', entryListening: 4, entryWriting: 5, entryGrammar: '70%' }] });
+      assert(pt.issues.some((i: any) => i.field === 'entryWriting' && i.muc === 'luu_y') && !pt.issues.some((i: any) => i.muc === 'loi'), `lớp thường: ${JSON.stringify(pt.issues)}`);
+      intake.commitIntake(QLt, { classId: thuong.lop, rows: [{ fullName: 'DV Bốn', email: 'dv.bon@gmail.com', entryListening: 4, entryWriting: 5, entryGrammar: '70%' }] });
+      const c4 = one(`SELECT cy.* FROM learning_cycles cy JOIN students s ON s.id = cy.student_id WHERE s.full_name = 'DV Bốn'`);
+      assert(c4.baseline_listening === 4 && c4.baseline_writing === null && c4.baseline_grammar === '70%', `DV Bốn: ${JSON.stringify(c4)}`);
+    });
+  });
+
+  check('DV-6 · Bản chụp lộ trình (lịch sử) giữ W1 / W2 / Grammar; MT liên kết → W1 / W2 từ ô điểm lượt (hồ sơ cũng vậy)', () => {
+    thu(() => {
+      const QL = loadPrincipal(qlCua(ft.cn));
+      students.updateStudent(QL, ft.id, { dauVao: { listening: 6, reading: 6, writing1: 5, writing2: 6, speaking: 6 }, dauVaoGrammar: '35/50' });
+      banChup.ghiBanChup(conn, [ft.cycleId], { lyDo: 'chuyen_lop', ngay: t.TODAY });
+      const b = one('SELECT * FROM ban_chup_lo_trinh WHERE cycle_id = ? ORDER BY id DESC LIMIT 1', ft.cycleId);
+      assert(b.dau_vao_w1 === 5 && b.dau_vao_w2 === 6 && b.dau_vao_w === 5.5 && b.dau_vao_grammar === '35/50', `bản chụp: ${JSON.stringify(b)}`);
+      /* Lượt có cả W1 / W2 làm đầu vào liên kết. */
+      const a = one(`SELECT a.id FROM assessment_attempts a WHERE a.student_id = ? AND a.status != 'cancelled'
+          AND EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND s.skill = 'writing1' AND s.band IS NOT NULL)
+          AND EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND s.skill = 'writing2' AND s.band IS NOT NULL) LIMIT 1`, ft.id)
+        ?? one(`SELECT a.id, a.student_id FROM assessment_attempts a WHERE a.status != 'cancelled' AND a.cycle_id IN (SELECT id FROM learning_cycles WHERE status = 'active')
+          AND EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND s.skill = 'writing1' AND s.band IS NOT NULL)
+          AND EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND s.skill = 'writing2' AND s.band IS NOT NULL) LIMIT 1`);
+      assert(a, 'cần một lượt có điểm W1 + W2');
+      const sid = a.student_id ?? ft.id;
+      const cid = one(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid).id;
+      run(`UPDATE learning_cycles SET baseline_attempt_id = ?, baseline_score = NULL, baseline_source = 'mt0' WHERE id = ?`, a.id, cid);
+      const diem = Object.fromEntries(all('SELECT skill, band FROM assessment_scores WHERE attempt_id = ?', a.id).map((r) => [r.skill, r.band]));
+      const QLa = loadPrincipal(qlCua(one('SELECT c.branch_id cn FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = ? ORDER BY e.id DESC LIMIT 1', sid).cn));
+      const hs = profile.studentProfile(QLa, sid);
+      const bl = hs.cycle?.baseline ?? hs.cycles?.find?.((x: any) => x.id === cid)?.baseline;
+      assert(bl?.attemptId === a.id && bl.bands?.writing1 === diem.writing1 && bl.bands?.writing2 === diem.writing2, `hồ sơ MT liên kết: ${JSON.stringify(bl)} · ${JSON.stringify(diem)}`);
+    });
+  });
+
+  check('DV-7 · migrate chỉ thêm cột, chạy lặp không báo; dòng cũ giữ nguyên', () => {
+    const n = (one('SELECT COUNT(*) n FROM learning_cycles') as any).n;
+    const w = (one('SELECT COUNT(*) n FROM learning_cycles WHERE baseline_writing IS NOT NULL') as any).n;
+    const ap: string[] = [];
+    migratePrDauVao(conn, ap);
+    assert(!ap.length, `chạy lặp vẫn báo: ${ap.join()}`);
+    assert((one('SELECT COUNT(*) n FROM learning_cycles') as any).n === n && (one('SELECT COUNT(*) n FROM learning_cycles WHERE baseline_writing IS NOT NULL') as any).n === w, 'đổi dòng');
+  });
+}

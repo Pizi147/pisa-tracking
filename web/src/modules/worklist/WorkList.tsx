@@ -45,6 +45,8 @@ export type WorkItem = {
   thieuNguoi?: { mon: string | null };
   /** OV-11c: id em của việc cả lớp (Nhập điểm theo bài…) — panel Nhập điểm đưa em của việc lên đầu. */
   emIds?: number[];
+  /** L06 (T4): dòng Bàn giao dựng từ bước Tuyến Chuyển lớp — panel mở đúng phiếu em đó (cả đợt đã xác nhận). */
+  lenhId?: number;
   /** CV-5 (N107): Xét kỳ vọng — lớp BE/ELE nguồn. */
   lopNguon?: number[];
   /** [XM7] SUA-GOP-2511: Bổ sung hồ sơ — lớp · tên · thiếu gì từng em (hiển thị; không phải việc con). */

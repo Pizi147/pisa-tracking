@@ -4,9 +4,9 @@ import { api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { DauKhan } from '../../ui/BieuTuong.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
-import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
+import { KhoiTuyen, MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import type { TrangThaiBuoc, Tuyen } from '../yThuc/kieu.ts';
-import { KhungPanel, MucDauNgoai } from '../../ui/KhungPanel.tsx';
+import { KhungPanel, MucDauNgoai, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
 import { DauQuaHan } from '../../ui/Nhan.tsx';
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
@@ -21,7 +21,7 @@ import { lucVn } from './gioVn.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { NganViecVanHanh } from '../worklist/MgmtTasksPage.tsx';
 import { PanelViec } from './PanelViecLuoi.tsx';
-import { moBuocChung } from '../yThuc/moBuocChung.ts';
+import { moBuocChung, type EmTuyen } from '../yThuc/moBuocChung.ts';
 import { buocDaiDien } from '../yThuc/viecCuaBuoc.ts';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
 import { KhoiTheoDoiCase } from './KhoiTheoDoiCase.tsx';
@@ -302,17 +302,25 @@ function PanelTuyenTheoDoi({ x, onDong }: { x: DongTuyen; onDong: () => void }) 
   const duong = (k: string) => `/tuyen/${x.loai}/${encodeURIComponent(k)}`;
   const mot = useApi<Tuyen>(khoa.length === 1 ? duong(khoa[0]) : null, [x.loai, khoa[0], khoa.length]);
   const [w, setW] = useState<WorkItem | null>(null);
+  /* T4: bấm tên bước trong khối Tuyến (nhiều bước cùng lúc / đã kết thúc / dòng lô) → panel việc của bước, "‹" về khối Tuyến. */
+  const [wKhoi, setWKhoi] = useState<WorkItem | null>(null);
+  const toast = useToast();
   const buoc = mot.data ? buocDaiDien(mot.data.buoc) : null;
   const em = mot.data?.em ?? null;
   /* Bước đã thử mở mà không mở được (loại bước không có panel, lỗi) → khối Tuyến, không treo khung chờ. */
   const [daThu, setDaThu] = useState<string | null>(null);
   useEffect(() => {
     setW(null);
-    if (!buoc || !em) return;
+    if (!buoc) return;
     const f = moBuocChung({ ...buoc.viec!, han: buoc.han ?? null, ten: buoc.ten }, em, setW, () => setDaThu(buoc.khoa));
     if (f) f(); else setDaThu(buoc.khoa);
   }, [buoc?.khoa, em?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
-  if (w) return <BoTheoDoiTuyen x={x} onDong={onDong}><PanelViec key={w.key} it={w} onDong={onDong} onDaLam={() => {}} onTiep={null} /></BoTheoDoiTuyen>;
+  const dang = wKhoi ?? w;
+  const moBuoc = (v: Parameters<typeof moBuocChung>[0], e?: EmTuyen | null) =>
+    moBuocChung(v, e ?? null, (n) => { if (n.key !== dang?.key) setWKhoi(n); }, (chu) => toast.push('error', chu));
+  if (wKhoi) return <MoViecBuoc.Provider value={moBuoc}><QuayLaiPanel.Provider value={{ nhan: w?.tieuDe ?? dich(tenTuyen(x)), onClick: () => setWKhoi(null) }}>
+    <PanelViec key={wKhoi.key} it={wKhoi} onDong={onDong} onDaLam={() => {}} onTiep={null} /></QuayLaiPanel.Provider></MoViecBuoc.Provider>;
+  if (w) return <BoTheoDoiTuyen x={x} onDong={onDong}><MoViecBuoc.Provider value={moBuoc}><PanelViec key={w.key} it={w} onDong={onDong} onDaLam={() => {}} onTiep={null} /></MoViecBuoc.Provider></BoTheoDoiTuyen>;
   const choMo = !!buoc && daThu !== buoc.khoa;
   const ngCanh = x.tieuDe.split(' · ').slice(1).filter((s) => s !== x.studentName && s !== x.classCode).join(' · ') || null;
   const dau = dauViec({ em: x.studentId != null ? { id: x.studentId, ten: x.studentName ?? '' } : null, lop: x.classCode, ngCanh });
@@ -320,12 +328,12 @@ function PanelTuyenTheoDoi({ x, onDong }: { x: DongTuyen; onDong: () => void }) 
   return (
     <BoTheoDoiTuyen x={x} onDong={onDong}>
       <KhungPanel tieuDe={dich(tenTuyen(x))} dau={dau} onDong={onDong} chan={chan}>
-        <div className="flex flex-col gap-3 pt-4">
+        <div className="flex flex-col gap-3 pt-4"><MoViecBuoc.Provider value={moBuoc}>
           {khoa.length === 1
             ? mot.error ? <ErrorState message={mot.error.message} hint={mot.error.hint} status={mot.error.status} onRetry={mot.reload} />
               : !mot.data || choMo ? <Skeleton rows={4} /> : <ThanTuyen data={mot.data} lo={false} />
             : khoa.map((k) => <TuyenTai key={k} duong={duong(k)} />)}
-        </div>
+        </MoViecBuoc.Provider></div>
       </KhungPanel>
     </BoTheoDoiTuyen>
   );

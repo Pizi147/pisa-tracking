@@ -1634,7 +1634,7 @@ check('[12.1] Lớp là quyết định của cả lô, cột "Lớp" trong file
     'Bỏ qua cột lớp mà không nói — người nhập tưởng HV vào lớp ghi trong file');
 });
 
-check('[12.1] Lớp Normal không nhận band từng kỹ năng; Target nhận (chủ sản phẩm 04/10, PR-NT)', () => {
+check('[12.1] Lớp Normal: nhận L R S + Grammar đầu vào (F09 / N144), không nhận W; Target nhận (chủ sản phẩm 04/10, PR-NT)', () => {
   const normal = conn
     .prepare(`SELECT c.id FROM classes c JOIN programmes pg ON pg.code = c.programme_code
                WHERE pg.scoring_mode = 'ratio' LIMIT 1`)
@@ -1642,14 +1642,15 @@ check('[12.1] Lớp Normal không nhận band từng kỹ năng; Target nhận (
   assert(normal, 'Bộ demo thiếu lớp Normal');
   const pv = intake.previewIntake(P.admin, {
     classId: normal.id,
-    rows: [{ fullName: 'HV Lớp Thường', target: '6.5', entryListening: '5.0' }],
+    rows: [{ fullName: 'HV Lớp Thường', target: '6.5', entryListening: '5.0', entryWriting: '5.0', entryGrammar: '35/50' }],
   });
   assert(pv.ratio === true, 'Không nhận ra đây là lớp Normal');
-  /* Q4: file trộn — cột FT dán vào lớp thường bị BỎ QUA có báo (lưu ý), không chặn dòng. */
+  /* Q4: file trộn — cột W (FT) dán vào lớp thường bị BỎ QUA có báo (lưu ý), không chặn dòng. */
   assert(!pv.rows[0].issues.some((i) => i.field === 'target'), 'Lớp Normal nay nhận Target (04/10)');
-  assert(pv.rows[0].issues.some((i) => i.field === 'entryListening' && i.muc === 'luu_y'),
-    'Lớp Normal vẫn nhận band đầu vào từng kỹ năng');
-  assert(pv.rows[0].target === 6.5 && pv.rows[0].entryListening === null, 'Lớp thường: target nhận, band bị bỏ qua');
+  assert(pv.rows[0].issues.some((i) => i.field === 'entryWriting' && i.muc === 'luu_y') && !pv.rows[0].issues.some((i) => i.field === 'entryListening'),
+    'Lớp Normal: W phải bỏ qua có báo, L nhận');
+  assert(pv.rows[0].target === 6.5 && pv.rows[0].entryListening === 5 && pv.rows[0].entryWriting === null && (pv.rows[0] as any).entryGrammar === '35/50',
+    'Lớp thường: target, L, Grammar nhận; W bỏ qua');
 });
 check('Nhập ngoài phạm vi quyền bị chặn ở server', () => {
   const pv = intake.previewIntake(P.mbManager, {
@@ -9240,6 +9241,9 @@ await runPrOv2aTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, 
 // ==================================================================== PR-OV2b (hồ sơ HV: Sửa thông tin, TVV, email + ngày sinh, Target, điểm đầu vào)
 const { runPrOv2bTests } = bocTep('prOv2b', await import('./prOv2b.tests.ts'));
 await runPrOv2bTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+// ==================================================================== F09 / N144 (điểm đầu vào: Grammar, W1 / W2, lớp thường)
+const { runPrDauVaoTests } = bocTep('prDauVao', await import('./prDauVao.tests.ts'));
+await runPrDauVaoTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 // ==================================================================== PR-OV2c (email học viên không bắt buộc)
 const { runPrOv2cTests } = bocTep('prOv2c', await import('./prOv2c.tests.ts'));
 await runPrOv2cTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
@@ -9411,6 +9415,10 @@ await runPrOv13pTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P,
 // ==================================================================== N52 (chủ SP 18/11: CX xem như Quản lý, sửa mọi thứ về học viên, không bị giao việc — qua HTTP)
 const { runPrCxN52Tests } = bocTep('prCxN52', await import('./prCxN52.tests.ts'));
 await runPrCxN52Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+const { runPrV34NguoiTests } = bocTep('prV34Nguoi', await import('./prV34Nguoi.tests.ts'));
+await runPrV34NguoiTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+const { runPrV34DaXongTests } = bocTep('prV34DaXong', await import('./prV34DaXong.tests.ts'));
+await runPrV34DaXongTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 // ==================================================================== UX-1 (sửa gấp đánh giá UX 16/10: bảng chi nhánh, đếm HV & Lớp, Case chưa có PA, Lịch Test)
 const { runPrUx1Tests } = bocTep('prUx1', await import('./prUx1.tests.ts'));
 await runPrUx1Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);

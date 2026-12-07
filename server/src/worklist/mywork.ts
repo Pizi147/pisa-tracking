@@ -1,4 +1,4 @@
-import { nhinNhuQl, phamViXemViec } from './xemViec.ts';
+import { boLeadTvv, cnLuatChon, coBoChonNguoi, nguoiChonDuoc, nhinNhuQl, phamViXemViec } from './xemViec.ts';
 import { t } from '../../../shared/i18n/index.ts';
 import { ENTRY_SKILLS, HAN_HANG, chenHan, hanKqPaHieuLuc, hanTai, quaHan30, LUAT_QUA_HAN, HAN_KHAI_BAC_NGAY, KHOA_QUA_HAN_CHUNG, hanTheoNgay } from '../../../shared/domain/index.ts';
 import { coKhoa, coNho, nho } from '../platform/nguCanhRequest.ts';
@@ -2418,7 +2418,10 @@ function ganKhung(items: WorkItem[], lopCua: (classId: number | null | undefined
 export function viecCuaNguoi(p: Principal, nguoi: number, branchId?: number | null) {
   const { xemViec, pv, x } = gvDangXem(p, nguoi);
   /* PR-OV2a: Admin chỉ thấy nhóm Chấm điểm của GV. SUA-LOI-CV: việc Chấm Speaking của GV chỉ tính lớp FT chi nhánh người xem quản lý. */
-  const w = myWork(x, { branchId, cnCheo: pv.branchIds, ...(xemViec === 'cham-diem' ? { chiNhom: new Set<WorkGroupKey>(['score']) } : {}) }) as any;
+  /* N141: TVV (không `work.view`) — đúng "Của tôi" của TVV (`viecCuaToi`: chỉ nhóm việc TVV). */
+  const chiNhom = xemViec === 'cham-diem' ? new Set<WorkGroupKey>(['score']) : x.roleKeys.includes('consultant') && !can(x, PERMISSIONS.WORK_VIEW, { anyScope: true }) ? NHOM_VIEC_TVV : undefined;
+  const w = myWork(x, { branchId, cnCheo: pv.branchIds, ...(chiNhom ? { chiNhom } : {}) }) as any;
+  w.items ??= [];   // GV chưa phân công lớp nào: `myWork` trả không có `items` (trước đây 500)
   napTruocPhamVi(w.items.map((it: any) => it.studentId));   // `can()` từng dòng bên dưới đọc bộ nhớ, không N+1
   /*
    * OV-11c (PT-7): việc Vận hành giao cho GV (không gắn lớp) được tính — người xem đã qua `phamViHoSoGv` (GV thuộc chi nhánh mình); hồ sơ GV và
@@ -2471,9 +2474,14 @@ export function viecCuaNguoi(p: Principal, nguoi: number, branchId?: number | nu
 
 /** Người xem (QL / QT / Admin) theo dõi việc của GV `nguoi` — quyền như hồ sơ GV (`phamViHoSoGv`). Dùng chung `viecCuaNguoi` và hàng đợi Chấm Speaking của GV đó (CV-SUA-1011). */
 export function gvDangXem(p: Principal, nguoi: number) {
-  const xemViec = phamViXemViec(p);
-  if (!xemViec) throw forbidden('Bạn chỉ xem được việc của mình.');
-  return { xemViec, pv: phamViHoSoGv(p, nguoi), x: loadPrincipal(nguoi) };
+  /* N141: người trong bộ chọn (Head → GV · GĐCN → GV + Head · QT → mọi nhân sự · Lead TVV → TVV đội · Lead BPXL → BPXL) — phạm vi số liệu = chi nhánh của luật chọn. */
+  const chon = nguoiChonDuoc(p, nguoi)[0];
+  if (chon) return { xemViec: 'het' as const, pv: { branchIds: cnLuatChon(p), laChinhMinh: false, ten: chon.ten }, x: loadPrincipal(nguoi) };
+  /* Đường cũ (CX, Admin xem GV qua hồ sơ GV) — trừ grant Lead TVV: Lead chỉ xem đội (N141, ID ngoài đội → 403). */
+  const q = boLeadTvv(p);
+  const xemViec = phamViXemViec(q);
+  if (!xemViec) throw forbidden(q.grants.length < p.grants.length || coBoChonNguoi(p) ? 'Người này không thuộc đội / phạm vi bạn được xem.' : 'Bạn chỉ xem được việc của mình.');
+  return { xemViec, pv: phamViHoSoGv(q, nguoi), x: loadPrincipal(nguoi) };
 }
 
 
@@ -2515,6 +2523,8 @@ export function lamThayCua(p: Principal, items: readonly WorkItem[]): (it: WorkI
        · Trao đổi với PH · Meeting phía TVV (cả dòng gộp n HV): Head / Quản trị / CX chi nhánh (Lead TVV = quyền CX, đã gồm trong `vaiQuanLy` — rà bảo mật #2551).
        · Bổ sung hồ sơ thiếu: STUDENT_EDIT / STUDENT_EDIT_INFO theo lớp (như `chot-ngay-thi`). */
     if (it.group === 'nhan_tin') return vaiQuanLy(p, it.cn ?? null) || laLeadBpxl(p);
+    /* N141 XM-1: Xếp lịch họp của BPXL — lead BPXL / người quản lý chi nhánh làm thay (= `coTheHoanThanh` giaoViec: meeting → vaiQuanLy, xếp lịch → laLeadBpxl). */
+    if (it.group === 'meeting_xep_lich') return vaiQuanLy(p, it.cn ?? null) || laLeadBpxl(p);
     if (it.group === 'bao_ph_yt' || it.group === 'phoi_hop_tvv') return vaiQuanLy(p, it.cn ?? null);
     if (it.group === 'bo_sung_ho_so') return !!lop && (can(p, PERMISSIONS.STUDENT_EDIT, lop) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, lop));
     if (it.key.startsWith('chot-ngay-thi:')) return !!lop && (can(p, PERMISSIONS.STUDENT_EDIT, lop) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, lop));
