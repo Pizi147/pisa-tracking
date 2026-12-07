@@ -821,7 +821,7 @@ export function HoTroHocVienTab() {
               <svg aria-hidden viewBox="0 0 16 16" className="h-3.5 w-3.5 fill-none stroke-current" strokeWidth={1.75} strokeLinecap="round"><path d="M4 4l8 8M12 4l-8 8" /></svg>
             </button>}
           </label>
-          <ChonLop className="w-[160px] shrink-0" gon ariaLabel={t('Lọc theo lớp')} macDinhTrong={t('Mọi lớp')} value={lopLoc} maCu={tenLopLoc ?? undefined}
+          <ChonLop className="w-[160px] shrink-0 max-sm:w-[112px]" gon ariaLabel={t('Lọc theo lớp')} macDinhTrong={t('Mọi lớp')} value={lopLoc} maCu={tenLopLoc ?? undefined}
             ds={dsLopLoc} onChange={(id) => boChuRoi(() => setParam('lop', id ? String(id) : null))} />
         </span>
       )}
