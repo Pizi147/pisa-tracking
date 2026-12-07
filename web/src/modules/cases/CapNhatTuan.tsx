@@ -398,7 +398,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
       /* OV-13b: ở lại panel — "✓ Đã lưu · {quyết định}" + kết quả · hạn kế. Chủ SP 13/11: không Hoàn tác — sai thì "Sửa kết quả" ở thẻ PA. */
       const hanKe = (ct?.interventions ?? []).find((x: any) => x.id === pa.id)?.actionDue ?? null;
       (diTiep && tiep ? tiep.lam : onSaved)({
-        chu: daHt || (pa.gvCuCuoi && pa.gvCuDongCase && outcome !== 'insufficient' && !sua) ? t('Đã lưu kết quả · đã hoàn thành Case') : pa.gvCuCuoi && !sua ? DA_LUU.end : loiHt ? t('Đã lưu kết quả · chưa hoàn thành Case: {loi}', { loi: loiHt }) : sua ? t('Đã sửa kết quả') : lanCuoi ? t('Đã lưu kết quả cuối — PA theo quy chế kết thúc') : deXuat ? t('Đã lưu · gửi Head duyệt đổi PA') : pa.choXacNhan && decision === 'keep' ? t('Đã lưu kết quả · đã xác nhận PA') : DA_LUU[decision as PlanDecision],
+        chu: daHt || (pa.gvCuCuoi && pa.gvCuDongCase && outcome !== 'insufficient' && !sua) ? t('Đã lưu kết quả · đã hoàn thành Case') : pa.gvCuCuoi && !sua ? DA_LUU.end : loiHt ? t('Đã lưu kết quả · chưa hoàn thành Case: {loi}', { loi: loiHt }) : sua ? t('Đã sửa kết quả') : lanCuoi ? t('Đã lưu kết quả cuối — PA theo quy chế kết thúc') : deXuat ? t('Đã lưu · gửi Head duyệt đổi PA') : DA_LUU[decision as PlanDecision],
         phu: [dich(outcomeLabelFor(outcome)), hanKe && !lanCuoi ? t('hạn kế {ngay}', { ngay: ngan(hanKe) }) : null].filter(Boolean).join(' · '),
       });
     } catch (e: any) {
@@ -414,7 +414,8 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   /* TU2-4 → N151 (chủ SP 07/12): PA chưa tới kỳ ghi kết quả (mở từ khối "PA đang chạy" / Nháp kỳ này) — chỉ Lưu nháp; Lưu kết quả mờ + "mở từ {ngày}"
      (máy chủ 409). HV vắng không bù / Head kết thúc sớm không theo kỳ. */
   const sapToiHan = !sua && !!pa.actionDue && !toiKyGhi(pa.actionDue, homNay);
-  const chanKy = sapToiHan && !ketThucVang && !(ketThucSom && decision === 'end') ? ngan(moGhiKqTu(pa.actionDue!)) : null;
+  /* Miễn như máy chủ: GV cũ ghi lần cuối (N71) · HV vắng không bù · Head kết thúc Bổ trợ miễn phí (`updateResult` ketThucSom). */
+  const chanKy = sapToiHan && !pa.gvCuCuoi && !ketThucVang && !(vuotLuat && pa.kind === 'bo_tro_mien_phi' && decision === 'end') ? ngan(moGhiKqTu(pa.actionDue!)) : null;
   const tenLoai = dich(INTERVENTION_KIND_LABEL[pa.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? pa.kind);
   /* PR-PA (§7): PA có Số buổi → "Học Tutor · 10 buổi"; còn lại giữ nội dung PA. */
   const tenPa = coDem ? t('{tenLoai} · {soBuoi} buổi', { tenLoai, soBuoi: pa.soBuoi }) : dichDu(pa.description) || tenLoai;

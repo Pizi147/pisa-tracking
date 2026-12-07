@@ -926,7 +926,7 @@ const IC_PA = <svg viewBox="0 0 16 16" aria-hidden><path d="M4 6l4 4 4-4" /></sv
  * THẺ PA (v16 d1 · d2 · e1–e3 · f1 · g1 · g2 · j2 · j3 · n3–n5): đầu thẻ là MỘT nút (aria-expanded) — tên · dòng phụ (quy chế · mốc · người dạy · buổi · KQ) · trạng thái
  * là NÚT LÀM VIỆC (Xác nhận PA / Ghi kết quả) khi tới việc của người xem · ▾. Thẻ mở = xem đủ + sửa từng trường tại chỗ (Nội dung ≤ 200 · Số buổi ≥ đã dạy · Người dạy ·
  * Bắt đầu khoá khi đã có kết quả; Loại không sửa — ⓘ), Kết quả gần nhất (bấm để sửa · Xoá kết quả), Nhật ký. PA chờ xác nhận: thẻ mở CHÍNH LÀ form xác nhận.
- * Chân thẻ: Xoá PA / Đề nghị QL xoá PA (+ Rút lại) · Kết thúc sớm… · Mở lại PA · Ghi kết quả (chưa tới kỳ: mờ + "mở từ {ngày}", PA Tutor có Nháp kỳ này). Không ⋯, không panel lồng panel.
+ * Chân thẻ: Xoá PA / Đề nghị QL xoá PA (+ Rút lại) · Kết thúc sớm… · Mở lại PA · Ghi kết quả (chưa tới kỳ: mờ + "mở từ {ngày}" + Nháp kỳ này). Không ⋯, không panel lồng panel.
  */
 function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: laDich, vua, onHoanTac, onXongForm, onDoi, lamMoi, onDaXoa, kyNangTiep, onCoOHt }: {
   iv: any; data: CaseDetail; homNay: string; ngan: (d: string | null | undefined) => string; toi: number | null;
@@ -957,7 +957,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   /* L50 (chủ SP 07/12): Case SOS chưa đủ (nhóm nguyên nhân + mô tả) → không ghi kết quả; ca cũ đã lệch (PA đang chạy) hiện lý do thay nút. */
   const caseChuaDu = !!(data.sos?.fromSos && !data.sos?.hasCause);
   const hanGhi = iv.actionDue && dangChay ? deadlineView({ kind: 'cap-nhat-pa', due: iv.actionDue, today: homNay }) : null;
-  const toiKy = !iv.actionDue || toiKyGhi(iv.actionDue, homNay);   // N151: không hạn (Case tạm) → ghi được như máy chủ
+  const toiKy = !iv.actionDue || !!iv.gvCuCuoi || toiKyGhi(iv.actionDue, homNay);   // N151: như máy chủ — không hạn (Case tạm) / GV cũ ghi lần cuối (N71) không theo kỳ
   const ghiDuoc = nut.ketQua && !iv.awaitingConfirmation && !iv.chuaChay && iv.ghiDuoc !== false && !caseChuaDu;
   const theXoa = iv.theXoa ?? null;
   /* TU11: "x / tổng" chỉ PA có Tổng số buổi và không có mốc quy chế SOS (`coTongBuoi` của máy chủ). */
@@ -1123,9 +1123,9 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
       {iv.coTheHoanTacKetThuc && <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => void moLaiPa()}>{t('Mở lại PA')}</button>}
       {ghiDuoc && (toiKy
         ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => setForm('ghi')}>{iv.lanCuoi ? t('Ghi kết quả cuối') : t('Ghi kết quả')}</button>
-        /* N151 (chủ SP 07/12): chưa tới kỳ → nút mờ + "mở từ {ngày}" tại nút (không ⓘ); PA Tutor giữ lối Lưu nháp buổi trong kỳ (TU2-4). */
+        /* N151 (chủ SP 07/12): chưa tới kỳ → nút mờ + "mở từ {ngày}" tại nút (không ⓘ); "Nháp kỳ này" mở form: Lưu nháp (TU2-4) + HV vắng không bù (máy chủ miễn kỳ). */
         : <span className="flex flex-wrap items-center gap-2">
-          {laTutor && <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => setForm('ghi')}>{t('Nháp kỳ này')}</button>}
+          <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => setForm('ghi')}>{t('Nháp kỳ này')}</button>
           <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled>{t('Ghi kết quả')}</button>
           <span className="text-[13px] text-faint">{t('mở từ {ngay}', { ngay: ngan(moGhiKqTu(iv.actionDue!)) })}</span>
         </span>)}
