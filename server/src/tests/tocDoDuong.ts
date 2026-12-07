@@ -2350,6 +2350,8 @@ export const TRAN_BAO_PH_LO_QL = { cau: 25, dong: 400 };   // đo 27/11: 1 em 15
 /** KHAN (N84): bật / tắt Khẩn cấp việc giao tay (`POST /giao-viec/:loai/:id/khan`, đường mới — kiểm quyền, ghi, lịch sử, tin, trả chi tiết). Đo 30/11: bật 24 · tắt 23 câu → câu đo + 6. */
 /** N125 (PR-A tuyến quá hạn): GVCN Thu hồi áp ngay (`POST /discipline-measures/:id/thu-hoi`) · Hoàn tác 60 giây (`…/thu-hoi/hoan-tac`) — đo → trần ở prTuyenQuaHan TQH-7. */
 export const TRAN_THU_HOI = { thuHoi: 53, hoanTac: 44 };   // đo 02/12: thu hồi 47 câu (cùng đường Head thu hồi thẳng sẵn có) · Hoàn tác 38 → đo + 6
+/** N153 ③: Xoá việc Bàn giao (`DELETE /giao-viec/ban_giao/:lop`) · khôi phục (`POST /thung-rac/:id/khoi-phuc`) — đo trong prChuyenLopSuaSai CLSS-N153 ③. */
+export const TRAN_XOA_BAN_GIAO = { xoa: 11, khoiPhuc: 17 };   // đo 08/12: xoá 5 · khôi phục 11 câu → đo + 6
 export const TRAN_KHAN = { bat: { cau: 30 }, tat: { cau: 29 } };
 /** KC-1b (N127): bật / tắt Khẩn việc THEO LUẬT (`POST /viec-khan`, khoá dòng) — kiểm việc bằng hàm danh sách thu hẹp theo nhóm (`nhom`). Trần = đo + 6 (ghi số đo ở tocDo.run KC1B). */
 export const TRAN_KHAN_DONG = { bat: { cau: 39 }, tat: { cau: 37 } };   // đo 02/12 (QT, việc chấm): bật 33 · tắt 31 câu → đo + 6 (không `nhom` = 1306 câu → nay 400)

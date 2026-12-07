@@ -1075,6 +1075,8 @@ export type KhoiGiaoViec = {
   moTa: { noiDung: string; suaBoi: string | null; suaLuc: string } | null; coTheSuaMoTa: boolean;
   /** KHAN (N84): cờ Khẩn cấp · người xem bật / tắt được (người giao · Head / Quản trị / CX / GĐCN của chi nhánh; việc đang mở). */
   khan: boolean; coTheKhan: boolean;
+  /** N153 ③: Xoá việc (Thùng rác + Hoàn tác) — chỉ Bàn giao chuyển lớp / đổi GV đang mở; cùng nhóm quyền với Khẩn của chi nhánh (`xoaBanGiao.ts`). */
+  coTheXoa: boolean;
   /** Mỗi lần đổi người / theo dõi / hạn / phần Meeting, cũ trước: `truong` phu_trach | theo_doi | han | xong | sua | mo_lai. */
   lichSu: { truong: string; cu: string | null; moi: string | null; cuTen: string | null; moiTen: string | null; nguoi: string | null; luc: string }[];
   /** BAOPH-0 (N72 ⑥, 4.6): việc con (N59, một tầng) gắn việc này — tên · người · hạn · tiến độ; không chặn việc cha, không vào số việc của việc cha. */
@@ -1224,6 +1226,7 @@ export function xemGiaoViec(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoV
     moTa: loai === 'tinh_hinh' ? { noiDung: r.noi_dung ?? '', suaBoi: null, suaLuc: r.sua_luc ?? r.tao_luc }   // N137: Mô tả = câu hỏi
       : mt.noi_dung != null ? { noiDung: mt.noi_dung, suaBoi: mt.full_name ?? null, suaLuc: mt.sua_luc } : null, coTheSuaMoTa: coTheSuaMoTa(p, v), viecCon: con,
     khan: !!mt.khan && v.mo, coTheKhan: v.mo && coTheKhan(p, v),   // rà #2373: chỉ việc còn mở
+    coTheXoa: v.mo && (loai === 'ban_giao' || loai === 'ban_giao_gv') && quanKhanCn(p, v.branchId),
     quanViecCon: v.mo && (v.phuTrach.includes(p.userId) || quanLyVanHanh(p, { branchId: v.branchId })),
     lichSu: lan.map((l) => ({ truong: l.truong, cu: l.cu ?? null, moi: l.moi ?? null, cuTen: l.truong === 'mo_ta' || l.truong === 'khan' ? null : tenSo(l.cu), moiTen: l.truong === 'mo_ta' || l.truong === 'khan' ? null : tenSo(l.moi),   /* VH-1b: mô tả "12" không phải id người */ nguoi: l.nguoi ?? null, luc: l.luc })),
     ...(loai === 'meeting' ? { meeting: {

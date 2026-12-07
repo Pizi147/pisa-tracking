@@ -282,7 +282,8 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
     return con;
   }), []);
   const mucNgoai = useContext(MucDauNgoai);
-  const mucThem = useMemo(() => [...Object.values(mucDau), ...(mucNgoai ?? [])], [mucDau, mucNgoai]);
+  /* N153 ③: mục nguy hiểm (Xoá) luôn cuối ⋯ dù thân panel gửi lên trước. */
+  const mucThem = useMemo(() => [...Object.values(mucDau), ...(mucNgoai ?? [])].sort((a, b) => Number(!!a.nguyHiem) - Number(!!b.nguyHiem)), [mucDau, mucNgoai]);
   const boc = useContext(BocThanPanel);
   const children = boc && !quayLaiRieng ? boc(thanGoc) : thanGoc;
   /* GD-4d (⑤ H5): tên bậc trong tiêu đề panel viết hoa, viết đủ (panel là nơi quyết) — chuỗi máy chủ "Trao đổi với PH · Report 1" → "REPORT 1". */
