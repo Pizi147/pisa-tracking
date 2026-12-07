@@ -41,13 +41,15 @@ const RONG: Partial<Record<CotNhap, number>> = {
   /* I3 (PR-SL): "Overall" và chữ mẫu "dd/mm/yyyy" không bị cắt. */
   /* #9: thêm cột Lộ trình 80 — Họ tên, Email, Dự kiến thi, Đã thi tới MT, Tuần bắt đầu, Trạng thái gọn lại để lưới FT vẫn vừa 1440 (không cuộn ngang). */
   /* TVV-THEM (PTA rà #2328): thêm cột TVV mà lưới FT vẫn vừa 1440 (vùng lưới 1399 px) — các cột gọn lại. */
-  fullName: 140, dob: 172, email: 128, baselineScore: 64, entryListening: 44, entryReading: 44, entryWriting: 44,
-  entrySpeaking: 44, target: 80, examDate: 84, daThiToiMt: 100, startWeek: 128, route: 72,   // OV-9: Target 80 cho "6.5 KCK"
+  /* F09: + W1 · W2 · Grammar — ô band 40 ("5.5" vừa), Grammar 60 ("35/50"). */
+  fullName: 140, dob: 172, email: 128, baselineScore: 64, entryListening: 40, entryReading: 40, entryWriting1: 40, entryWriting2: 40, entryWriting: 40,
+  entrySpeaking: 40, entryGrammar: 60, target: 80, examDate: 84, daThiToiMt: 100, startWeek: 128, route: 72,   // OV-9: Target 80 cho "6.5 KCK"
 };
 const GOI_Y_COT: Partial<Record<CotNhap, string>> = {
   fullName: t('HV đã có hồ sơ thì dùng Chuyển lớp, không tạo mới.'),
   baselineScore: t('Con số trên phiếu điểm chính thức. Nhập độc lập với bốn môn — không phải trung bình cộng.'),
-  entryWriting: t('Writing TỔNG trên phiếu điểm — không chia W1/W2.'),
+  entryWriting: t('W gộp trên phiếu IELTS. Có đủ W1 + W2 thì W tính từ hai bài, ô này bỏ qua.'),
+  entryGrammar: t('Chữ tự do, tối đa 20 ký tự — vd 35/50, 70%. Không tính vào Overall.'),
   target: t('Band 0–9, bước 0,5. Không cam kết đầu ra: thêm KCK (vd 6.5 KCK) — có kỳ vọng MT, không SOS. Trống = chưa có Target. Lớp thường: chỉ theo dõi.'),
   examDate: t('Gõ dd/mm/yyyy nếu đã biết ngày, mm/yyyy nếu mới biết tháng.'),
   daThiToiMt: t('HV cũ đã thi tới MT mấy ngoài web — web tạo sẵn MT cũ để nhập bù. Trống = HV mới.'),
@@ -366,6 +368,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                                 inputMode={c.key === 'target' ? undefined : c.so ? 'decimal' : c.key === 'email' ? 'email' : undefined}
                                 placeholder={c.key === 'dob' ? 'dd/mm/yyyy' : c.key === 'email' && !dongTrong(r) ? t('Thiếu') : undefined}
                                 autoComplete="off"
+                                maxLength={c.key === 'entryGrammar' ? 20 : undefined}
                                 title={title}
                                 aria-invalid={loiO || undefined}
                                 aria-label={nhan}

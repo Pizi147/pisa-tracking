@@ -182,7 +182,8 @@ export function docBoMonLuot(v: string | null | undefined): string[] | null {
 /** P13: đầu vào `daGhi` của `boMonTheoLuot` — môn của dòng lịch (`attempt_skills`) ∪ dòng điểm của MỘT lượt. */
 export const daGhiLuot = (lich: readonly { skill: string }[] | null | undefined, diem: readonly { skill: string }[] | null | undefined): string[] =>
   [...(lich ?? []), ...(diem ?? [])].map((x) => x.skill);
-const oChuan = (o: string) => LEGACY_REGULAR_SKILL_MAP[o] ?? o;       // prep_writing → writing, pronunciation → speaking
+export const oChuanMon = (o: string) => LEGACY_REGULAR_SKILL_MAP[o] ?? o;
+const oChuan = oChuanMon;       // prep_writing → writing, pronunciation → speaking
 /** MH2: MỘT nơi ra tên môn. `ct` = mã chương trình của lớp/lộ trình (null = không rõ → tên chung). */
 export function tenMon(ct: string | null | undefined, o: string): string {
   const k = oChuan(o);

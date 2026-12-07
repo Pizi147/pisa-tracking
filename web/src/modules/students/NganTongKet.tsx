@@ -23,7 +23,7 @@ type Luot = {
 type TongKet = {
   hocVien: { id: number; ten: string }; ten: string; loai: 'ft' | 'thuong'; lop: string | null; gvcn: string | null; dauVao: number | null; target: number | null;
   /** Chủ SP 12/11: đầu vào từng kỹ năng (bản chụp). */
-  dauVaoKn?: { l: number | null; r: number | null; w: number | null; s: number | null };
+  dauVaoKn?: { l: number | null; r: number | null; w: number | null; s: number | null; w1?: number | null; w2?: number | null; grammar?: string | null };
   khongCamKet: boolean; thoiGian: string; dich: { target: number | null; thiDuKien: string | null };
   /** P13: khoá KET / PET — thang + kết quả thi thật Cambridge (null = không kỳ thi / chưa đủ điểm). */
   kyThi?: { ten: string; min: number; max: number } | null; thiThatKyThi?: KetQuaKyThi | null; ngayThiKyThi?: string | null;
@@ -44,6 +44,11 @@ const nhanGhiNhan = (k: TongKet['ghiNhan'][number]['ds'][number]['loai']) => (k 
   : k === 'tinh-hinh' ? t('Tình hình học tập') : k === 'phoi-hop' ? t('Phối hợp') : t('Trao đổi với PH'));   // N126 ⑰: một tên
 
 const b1 = (v: number | null | undefined) => (v === null || v === undefined ? '—' : fmtBand(v));
+/** F09 / N144: đầu vào lớp thường L · R · Grammar · S (Grammar ở chỗ W) — ô trống bỏ; không có gì → null (dòng không hiện). */
+const dauVaoThuong = (d: TongKet['dauVaoKn']) => {
+  const ds = d ? ([['L', d.l], ['R', d.r], ['Grammar', d.grammar], ['S', d.s]] as const).filter(([, v]) => v != null && v !== '') : [];
+  return ds.length ? ds.map(([k, v]) => `${k} ${typeof v === 'number' ? fmtBand(v) : v}`).join(' · ') : null;
+};
 const NGAN_KN: Record<string, string> = { listening: 'L', reading: 'R', writing: 'W', speaking: 'S' };
 const chuKqdr = (k: { dat: boolean; nguyenNhan: string | null; mon: string[] }) => (k.dat ? t('Đạt')
   : [t('Không đạt'), k.nguyenNhan === 'hoc_sinh' ? t('Học viên') : k.nguyenNhan === 'trung_tam' ? t('Trung tâm') : null, k.mon.map((m) => NGAN_KN[m] ?? m).join(' ') || null].filter(Boolean).join(' · '));
@@ -85,7 +90,8 @@ function nhanLuot(l: Luot, ft: boolean): { tone: ToneNhan; chu: string; phu?: st
   return { tone: hong.length ? 'soon' : 'ok', chu: t('{a}/{b} môn đạt', { a: dat, b: l.kyNang.length }), phu: hong.length ? t('Không đạt: {ds}', { ds: hong.join(', ') }) : undefined };
 }
 
-type DauVao = { ovr: number | null; l: number | null; r: number | null; w: number | null; s: number | null };
+/** F09: W1 / W2 khi có (W gộp cũ: null), Grammar chữ tự do. */
+type DauVao = { ovr: number | null; l: number | null; r: number | null; w: number | null; s: number | null; w1?: number | null; w2?: number | null; grammar?: string | null };
 /** Năm ô điểm FT của một lượt: L · R · W1 · W2 · S (lượt cũ chỉ có W gộp → W ở cả hai ô, `diemW12`); `w` = W gộp. */
 const diem5 = (l: Luot) => {
   const d = (k: string) => l.kyNang.find((x) => x.k === k)?.diem ?? null;
@@ -122,8 +128,12 @@ function BangLuot({ luot, ft, dauVao }: { luot: Luot[]; ft: boolean; dauVao: Dau
               <tr className="h-11 border-t" style={{ borderColor: 'var(--line)' }}>
                 <td className="whitespace-nowrap px-3 font-bold text-slate-100" colSpan={3}>{t('Đầu vào')}</td>
                 <td className={tdSo}>{b1(dauVao!.l)}</td><td className={tdSo}>{b1(dauVao!.r)}</td>
-                <td className={`${tdSo} !text-center`} colSpan={2}>W {b1(dauVao!.w)}</td><td className={tdSo}>{b1(dauVao!.s)}</td>
-                <td className={`${tdSo} font-semibold text-slate-100`}>{b1(dauVao!.ovr)}</td><td /><td />
+                {dauVao!.w1 != null || dauVao!.w2 != null
+                  ? <><td className={tdSo}>{b1(dauVao!.w1)}</td><td className={tdSo}>{b1(dauVao!.w2)}</td></>
+                  : <td className={`${tdSo} !text-center`} colSpan={2}>W {b1(dauVao!.w)}</td>}
+                <td className={tdSo}>{b1(dauVao!.s)}</td>
+                <td className={`${tdSo} font-semibold text-slate-100`}>{b1(dauVao!.ovr)}</td><td />
+                <td className="px-3 text-slate-400">{dauVao!.grammar && <>Grammar <b className="font-semibold text-slate-200">{dauVao!.grammar}</b></>}</td>
               </tr>
             )}
             {luot.map((l) => {
@@ -168,7 +178,7 @@ function BangLuot({ luot, ft, dauVao }: { luot: Luot[]; ft: boolean; dauVao: Dau
         {ft && coDauVao && (
           <li className="px-3 py-2.5">
             <b className="text-slate-100">{t('Đầu vào')}</b>
-            <div className="mt-1 text-[13px] tabular-nums">L {b1(dauVao!.l)} · R {b1(dauVao!.r)} · W {b1(dauVao!.w)} · S {b1(dauVao!.s)} · OVR {b1(dauVao!.ovr)}</div>
+            <div className="mt-1 text-[13px] tabular-nums">L {b1(dauVao!.l)} · R {b1(dauVao!.r)} · {dauVao!.w1 != null || dauVao!.w2 != null ? `W1 ${b1(dauVao!.w1)} · W2 ${b1(dauVao!.w2)}` : `W ${b1(dauVao!.w)}`} · S {b1(dauVao!.s)} · OVR {b1(dauVao!.ovr)}{dauVao!.grammar ? ` · Grammar ${dauVao!.grammar}` : ''}</div>
           </li>
         )}
         {luot.map((l) => {
@@ -322,7 +332,7 @@ export function NganTongKet({ cycleId, onClose, onDoi }: { cycleId: number; onCl
 
             <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-[13px] text-slate-400">
               {/* Chủ SP 12/11: FT có hàng "Đầu vào" đủ kỹ năng trong bảng MT — dòng này giữ Đầu vào cho lớp thường. */}
-              {[[t('Lớp'), data.lop], [t('GVCN'), data.gvcn], [t('Đầu vào'), !ft && data.dauVao !== null ? b1(data.dauVao) : null], ...(ft ? [] : [['Target', data.kyThi ? (data.target !== null ? fmtBand(data.target) : null) : data.khongCamKet ? hienTargetKck(data.target !== null ? b1(data.target) : null, true) : data.target !== null ? b1(data.target) : null]]), [t('Thời gian'), dich(data.thoiGian)],
+              {[[t('Lớp'), data.lop], [t('GVCN'), data.gvcn], [t('Đầu vào'), !ft ? dauVaoThuong(data.dauVaoKn) : null], ...(ft ? [] : [['Target', data.kyThi ? (data.target !== null ? fmtBand(data.target) : null) : data.khongCamKet ? hienTargetKck(data.target !== null ? b1(data.target) : null, true) : data.target !== null ? b1(data.target) : null]]), [t('Thời gian'), dich(data.thoiGian)],
                 ...(kq.loai === 'thuong' && kq.kqdr ? [[t('Kết quả đầu ra'), chuKqdr(kq.kqdr)]] : [])]
                 .filter(([, v]) => v).map(([k, v]) => <span key={k as string}>{k} <b className="font-semibold text-slate-200">{v}</b></span>)}
             </div>
@@ -330,7 +340,7 @@ export function NganTongKet({ cycleId, onClose, onDoi }: { cycleId: number; onCl
             <p className="m-0 text-xs font-bold text-slate-400">{ft ? 'Mock Test' : t('Kết quả Test')}{data.luot.length > 0 && <span className="ml-1 font-normal tabular-nums text-slate-500">{data.luot.length}</span>}</p>
             {data.luot.length === 0
               ? <div className="rounded-[10px] border py-8 text-center font-semibold text-slate-300" style={{ borderColor: 'var(--line)' }}>{t('Chưa có lượt Test nào')}</div>
-              : <BangLuot luot={data.luot} ft={!!ft} dauVao={ft ? { ovr: data.dauVao, l: data.dauVaoKn?.l ?? null, r: data.dauVaoKn?.r ?? null, w: data.dauVaoKn?.w ?? null, s: data.dauVaoKn?.s ?? null } : null} />}
+              : <BangLuot luot={data.luot} ft={!!ft} dauVao={ft ? { ...data.dauVaoKn, ovr: data.dauVao, l: data.dauVaoKn?.l ?? null, r: data.dauVaoKn?.r ?? null, w: data.dauVaoKn?.w ?? null, s: data.dauVaoKn?.s ?? null } : null} />}
             {data.caseXong.length > 0 && (
               <>
                 <p className="m-0 text-xs font-bold text-slate-400">{t('Case đã hoàn thành')}<span className="ml-1 font-normal tabular-nums text-slate-500">{data.caseXong.length}</span></p>

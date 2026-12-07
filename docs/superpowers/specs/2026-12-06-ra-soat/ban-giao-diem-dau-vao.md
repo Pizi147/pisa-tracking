@@ -1,6 +1,6 @@
 # Bàn giao — Điểm đầu vào: Grammar + W1 / W2 (C2 · F09 · N144)
 
-Session code `diem-dau-vao` (Opus 5.5 · high). Trạng thái (07/12): **PTA Plan đã duyệt (XM-1, XM-2 bên dưới). PR1 máy chủ + migrate: code xong, test lẻ + migrate bản chép đạt, chờ lượt npm run check → mở PR. PR2 giao diện: chưa làm.**
+Session code `diem-dau-vao` (Opus 5.5 · high). Trạng thái (07/12): **PTA Plan đã duyệt (XM-1, XM-2 bên dưới). PR1 (nhánh `claude/diem-dau-vao-c26b72`) chờ lượt npm run check (hàng PTA ⑦). PR2 code xong trên nhánh chồng, chưa ảnh cặp.**
 
 ## Hiện trạng đã kiểm (07/12, main 77c6948)
 
@@ -59,4 +59,13 @@ Session code `diem-dau-vao` (Opus 5.5 · high). Trạng thái (07/12): **PTA Pla
 ## Tiến độ PR1
 - Migrate `server/src/migrate/prDauVao.ts`: bản chép mig.sqlite (02/12) — learning_cycles 1109 → 1109, baseline_writing khác null 232 → 232 (tổng 1132,5 giữ), ban_chup_lo_trinh 262 → 262; chạy lần 2 không làm gì.
 - Phép kiểm mới `prDauVao.tests.ts` (DV-0…7); sửa phép kiểm luật cũ: prSl SL-1, prOv3a OV3a-3, prNhap NHAP (3), prNt NT-1, run.ts [12.1].
-- PR2 còn: `cotLuoiNhap` / TIEU_DE (prNhap dòng 44 kiểm danh sách cột lớp thường — sửa cùng PR2), form, BangHoSoLop, BangDiemLopThuong, hồ sơ HV, NganTongKet, xuất.
+- Lớp thường dán cột Overall → bỏ qua có lưu ý (lưới lớp thường không có ô Overall).
+
+## Tiến độ PR2 (giao diện, nhánh chồng `claude/diem-dau-vao-pr2`)
+- Lưới Thêm HV: FT Overall · L · R · W1 · W2 · W · S · Grammar; lớp thường L · R · Grammar · S. Dán KHÔNG tiêu đề giữ thứ tự 12 cột cũ,
+  W1 · W2 · Grammar nối sau Tuần bắt đầu (file cũ không lệch cột, không báo thiếu).
+- Sửa thông tin: FT L R W1 W2 S (+ Overall khi thiếu) + Grammar, "W x (gộp)" khi chỉ có W cũ; lớp thường L R Grammar S. Grammar gửi `dauVaoGrammar`.
+- Hồ sơ lớp FT (`BangHoSoLop`): dòng Đầu vào tách W1 / W2 khi có. Bảng lớp thường (`BangDiemLopThuong`): dòng Đầu vào, Grammar ở cột W (FOU: G+V).
+  Ngăn Tổng kết: W1 / W2 + Grammar; lớp thường "L · R · Grammar · S".
+- [XM] Xuất Excel: không tệp xuất nào đang có cột đầu vào (danh sách HV chỉ có điểm MT) → chưa thêm; PTA quyết có thêm cột mới không.
+- Còn: ảnh cặp 1440 + 375 (dev server — xin lượt), impeccable critique / audit, khop-khac; lưới FT có thể cuộn ngang ở 1440 (+3 cột) — soát khi chụp.

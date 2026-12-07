@@ -303,14 +303,23 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
   const [target, setTarget] = useState(targetCu);
   const [kck, setKck] = useState(kckCu);
   const [lyDo, setLyDo] = useState('');
-  /* Điểm đầu vào — chỉ FT (lớp thường không có, như Thêm học viên). */
-  const coDauVao = !!cycle && !cycle.ratio;
+  /* F09 / N144 (PTA 07/12): FT L · R · W1 · W2 · S (+ Overall khi thiếu) + Grammar; lớp thường L · R · Grammar · S. W gộp cũ (phiếu IELTS) không chia:
+   * hiện "W 6.0 (gộp)", gửi lại nguyên khi W1 / W2 chưa đủ — máy chủ `wDauVao`. Grammar là chữ, ghi riêng (`dauVaoGrammar`), không gỡ MT liên kết. */
+  const coDauVao = !!cycle;
+  const thuong = !!cycle?.ratio;
   const bl = cycle?.baseline ?? null;
-  const dvCu = { l: s5(bl?.bands?.listening), r: s5(bl?.bands?.reading), w: s5(bl?.bands?.writing), s: s5(bl?.bands?.speaking), o: s5(bl?.score) };
+  const wGop = bl?.bands?.writing1 == null && bl?.bands?.writing2 == null ? bl?.bands?.writing ?? null : null;
+  const dvCu = { l: s5(bl?.bands?.listening), r: s5(bl?.bands?.reading), w1: s5(bl?.bands?.writing1), w2: s5(bl?.bands?.writing2), s: s5(bl?.bands?.speaking), o: s5(bl?.score) };
+  const gCu = bl?.grammar ?? '';
   const [dv, setDv] = useState(dvCu);
-  const kn = [dv.l, dv.r, dv.w, dv.s];
-  const duKn = kn.every((x) => laBand(x));
-  const overall = duKn ? fmtBand(roundToHalf(kn.reduce((a, x) => a + Number(x), 0) / 4)) : dv.o;
+  const [grammar, setGrammar] = useState(gCu);
+  const doiGrammar = coDauVao && grammar.trim() !== gCu;
+  const coW12 = laBand(dv.w1) && laBand(dv.w2);
+  /* Cùng công thức `writingBand` máy chủ (W1 + W2 × 2) / 3, làm tròn 0.5 — chỉ để xem trước. */
+  const w = coW12 ? roundToHalf((Number(dv.w1) + Number(dv.w2) * 2) / 3) : wGop;
+  const kn = thuong ? [dv.l, dv.r, dv.s] : [dv.l, dv.r, dv.w1, dv.w2, dv.s];
+  const duKn = !thuong && [dv.l, dv.r, dv.s].every((x) => laBand(x)) && w !== null;
+  const overall = duKn ? fmtBand(roundToHalf((Number(dv.l) + Number(dv.r) + w! + Number(dv.s)) / 4)) : dv.o;
   const doiDauVao = coDauVao && JSON.stringify(dv) !== JSON.stringify(dvCu);
   const doiTarget = !!cycle && (targetThang || targetDeXuat) && (target !== targetCu || kck !== kckCu);
   /* P8 (N13, mockup k4): môn đăng ký của lộ trình FT — QL / GVCN; tóm tắt "Khi lưu" do máy chủ tính (cùng hàm lúc lưu). */
@@ -365,8 +374,8 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
   if (doiTarget) loi.push(...dsLoi([{ khoa: 'ly-do-target', nhan: t('Lý do đổi Target'), toiThieu: 1 }], { 'ly-do-target': lyDo }));
   if (doiDauVao) {
     if (kn.some((x) => x !== '' && !laBand(x))) loi.push({ khoa: 'dau-vao', nhan: t('Điểm đầu vào'), lyDo: t('Band 0–9, bước 0.5') });
-    else if (!duKn && dv.o !== '' && !laBand(dv.o)) loi.push({ khoa: 'dau-vao', nhan: t('Điểm đầu vào'), lyDo: t('Overall: band 0–9, bước 0.5') });
-    else if (!duKn && dv.o === '' && kn.some((x) => x !== '')) loi.push({ khoa: 'dau-vao', nhan: t('Điểm đầu vào'), lyDo: t('Nhập đủ L R W S hoặc nhập Overall') });
+    else if (!thuong && !duKn && dv.o !== '' && !laBand(dv.o)) loi.push({ khoa: 'dau-vao', nhan: t('Điểm đầu vào'), lyDo: t('Overall: band 0–9, bước 0.5') });
+    else if (!thuong && !duKn && dv.o === '' && kn.some((x) => x !== '')) loi.push({ khoa: 'dau-vao', nhan: t('Điểm đầu vào'), lyDo: t('Nhập đủ L R W1 W2 S hoặc nhập Overall') });
   }
   if (doiMon && mon?.length === 0) loi.push({ khoa: 'mon', nhan: t('Môn học'), lyDo: t('Chọn ít nhất một môn.') });
   if (loiMay) loi.push(loiMay);
@@ -379,10 +388,11 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
     const xong: string[] = [];
     let phan = t('Thông tin');
     try {
+      const so = (x: string) => (x === '' ? null : Number(x));
       const dauVao = !doiDauVao ? undefined
-        : kn.every((x) => x === '') && dv.o === '' ? null
-        : duKn ? { listening: Number(dv.l), reading: Number(dv.r), writing: Number(dv.w), speaking: Number(dv.s) }
-        : { overall: Number(dv.o), listening: kn[0] || null, reading: kn[1] || null, writing: kn[2] || null, speaking: kn[3] || null };
+        : kn.every((x) => x === '') && (thuong || dv.o === '') ? null   // xoá hết = bỏ cả đầu vào (kể cả W gộp)
+        : thuong ? { listening: so(dv.l), reading: so(dv.r), speaking: so(dv.s) }
+        : { ...(duKn ? {} : { overall: so(dv.o) }), listening: so(dv.l), reading: so(dv.r), writing1: so(dv.w1), writing2: so(dv.w2), writing: wGop, speaking: so(dv.s) };
       const tvvId = tvv?.kieu === 'tai_khoan' ? tvv.id : null;
       const moiTt: Record<string, unknown> = {
         fullName, dob, email: email.trim(),
@@ -390,7 +400,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
         ...(ghiChu ? { note: note || null } : {}),
         ...(nhapLienHe ? Object.fromEntries(lhDoi.map((k) => [k, lh[k].trim() || null])) : {}),
       };
-      await api.patch(`/students/${student.id}`, { ...moiTt, ...(dauVao !== undefined ? { dauVao } : {}) });
+      await api.patch(`/students/${student.id}`, { ...moiTt, ...(dauVao !== undefined ? { dauVao } : {}), ...(doiGrammar ? { dauVaoGrammar: grammar.trim() || null } : {}) });
       /* Hoàn tác chỉ phần thông tin / liên hệ: gửi lại giá trị cũ của ĐÚNG các ô vừa đổi (máy chủ ghi nhật ký cả hai lần). */
       const cuTt: Record<string, unknown> = { fullName: student.name, dob: student.dob ?? '', email: student.email ?? '', consultantUserId: student.tvv?.id ?? null,
         note: student.note ?? null, ...Object.fromEntries(TRUONG_LIEN_HE.map((k) => [k, student.lienHe?.[k] ?? null])) };
@@ -449,7 +459,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
   };
 
   const daSua = fullName !== student.name || dob !== (student.dob ?? '') || email !== (student.email ?? '') || tvv?.kieu === 'tai_khoan' && tvv.id !== student.tvv?.id
-    || (!tvv && !!student.tvv) || note !== (student.note ?? '') || tuan !== tuanCu || thi !== thiCu || target !== targetCu || kck !== kckCu || doiDauVao
+    || (!tvv && !!student.tvv) || note !== (student.note ?? '') || tuan !== tuanCu || thi !== thiCu || target !== targetCu || kck !== kckCu || doiDauVao || doiGrammar
     || lhDoi.length > 0 || doiMon || doiLt;
 
   if (suaDx && dx) {
@@ -595,23 +605,32 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
           )}
           {doiMon && monTom && <KhoiKhiLuu dong={monTom.dong} vang />}
           {coDauVao && (
-            <Truong as="div" nhan={t('Điểm đầu vào')} tuyChon loi={lf.loiCua(loi, 'dau-vao')} luat={t('Đủ L R W S thì Overall tự tính')}
+            <Truong as="div" nhan={t('Điểm đầu vào')} tuyChon loi={lf.loiCua(loi, 'dau-vao')} luat={thuong ? undefined : t('Đủ L R W1 W2 S thì Overall tự tính')}
               phu={bl?.attemptId ? t('Đang lấy từ MT{n} · gõ tay thì thay', { n: bl.attemptNo ?? '' }) : undefined}>
               <span className="flex flex-wrap items-center gap-2" id={lf.oId('dau-vao')} onBlur={lf.roi('dau-vao')}>
-                {(['l', 'r', 'w', 's'] as const).map((k) => (
+                {(thuong ? (['l', 'r', 'g', 's'] as const) : (['l', 'r', 'w1', 'w2', 's', 'g'] as const)).map((k) => k === 'g' ? (
+                  <label key={k} className="flex items-center gap-1 text-xs text-slate-400">
+                    Grammar
+                    <input className="field w-20" maxLength={20} aria-label={`${t('Điểm đầu vào')} Grammar`} placeholder="35/50"
+                      value={grammar} onChange={(e) => sua(setGrammar)(e.target.value)} />
+                  </label>
+                ) : (
                   <label key={k} className="flex items-center gap-1 text-xs text-slate-400">
                     {k.toUpperCase()}
                     <input className="field w-16 tabular-nums" inputMode="decimal" aria-label={`${t('Điểm đầu vào')} ${k.toUpperCase()}`}
                       aria-invalid={!!lf.loiCua(loi, 'dau-vao')} value={dv[k]} onChange={(e) => sua(setDv)({ ...dv, [k]: e.target.value.replace(',', '.') })} />
+                    {k === 'w2' && wGop !== null && !coW12 && <span className="tabular-nums text-slate-500">{t('W {w} (gộp)', { w: fmtBand(wGop) })}</span>}
                   </label>
                 ))}
-                <label className="flex items-center gap-1 text-xs text-slate-400">
-                  Overall
-                  {duKn
-                    ? <strong className="w-16 tabular-nums text-sm text-slate-100" aria-label={t('Overall tự tính')}>{overall}</strong>
-                    : <input className="field w-16 tabular-nums" inputMode="decimal" aria-label={`${t('Điểm đầu vào')} Overall`} aria-invalid={!!lf.loiCua(loi, 'dau-vao')}
-                        value={dv.o} onChange={(e) => sua(setDv)({ ...dv, o: e.target.value.replace(',', '.') })} />}
-                </label>
+                {!thuong && (
+                  <label className="flex items-center gap-1 text-xs text-slate-400">
+                    Overall
+                    {duKn
+                      ? <strong className="w-16 tabular-nums text-sm text-slate-100" aria-label={t('Overall tự tính')}>{overall}</strong>
+                      : <input className="field w-16 tabular-nums" inputMode="decimal" aria-label={`${t('Điểm đầu vào')} Overall`} aria-invalid={!!lf.loiCua(loi, 'dau-vao')}
+                          value={dv.o} onChange={(e) => sua(setDv)({ ...dv, o: e.target.value.replace(',', '.') })} />}
+                  </label>
+                )}
               </span>
             </Truong>
           )}

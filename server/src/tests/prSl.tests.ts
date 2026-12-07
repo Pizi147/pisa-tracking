@@ -34,7 +34,7 @@ export async function runPrSlTests(t: YThucTestKit) {
       assert(r.rows.length === 1 && !r.cach.coTieuDe && r.cach.thua === 0 && x.fullName === 'Lê An' && x.dob === '12/05/2008' && x.email === 'an@x.vn'
         && x.target === '6.5' && x.examDate === '05/2027' && x.startWeek === '2026-10-05', `${ten}: ${JSON.stringify(r)}`);
     }
-    assert(b.cach.boQua.join(', ') === 'Overall, L, R, W, S, Đã thi tới MT' && b.rows[0].baselineScore === undefined && b.rows[0].daThiToiMt === undefined,
+    assert(b.cach.boQua.join(', ') === 'Overall, W, Đã thi tới MT, W1, W2' && b.rows[0].entryListening === '5' && b.rows[0].baselineScore === undefined && b.rows[0].daThiToiMt === undefined,
       `lớp thường bỏ qua cột band: ${JSON.stringify(b.cach)}`);
     assert(a.cach.boQua.length === 0 && a.rows[0].baselineScore === '5', 'lớp FT giữ cột band');
     const ngan = intake.parsePaste('An\t\ta@x.vn', { classId: t.classId('MB FOU 12') });
