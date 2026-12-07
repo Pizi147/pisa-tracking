@@ -13,6 +13,8 @@ export const EN_V34_CONG_VIEC = {
   "Không có ai trong phạm vi của bạn.": "Nobody in your scope.",
   "Không có ai tên “{q}” trong phạm vi của bạn.": "Nobody named “{q}” in your scope.",
   "Không có việc hoàn thành trong 30 ngày gần nhất.": "No tasks completed in the last 30 days.",
+  "Không có việc hoàn thành trong 30 ngày khớp “{q}”.": "No tasks completed in the last 30 days match “{q}”.",
+  "Việc đang làm ở trên vẫn dùng được.": "Open tasks above still work.",
   "Không có việc đang làm khớp “{q}”": "No open tasks match “{q}”",
   "Khớp:": "Matches:",
   "Người này không thuộc đội bạn quản lý.": "This person isn't on a team you manage.",

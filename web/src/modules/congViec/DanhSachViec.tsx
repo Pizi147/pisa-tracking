@@ -1,7 +1,7 @@
 import { TheChoGv } from '../yThuc/TraLai.tsx';
 import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 import { NutHoanTac } from '../../ui/KhuonViec.tsx';
-import { Level } from '../../ui/ui.tsx';
+import { ErrorState, Level } from '../../ui/ui.tsx';
 import { DauQuaHan, NhanChoGv, lopSos } from '../../ui/Nhan.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { gopVuaXong } from './vuaXong.ts';
@@ -281,7 +281,7 @@ export function DaiNhom({ nhan, chip, mo, onMo, luat, phu, phuPhai, trungTinh = 
   );
 }
 
-export type DxMuc = { mo: boolean; doiMo: () => void; tai: DaXongTai; loc: (it: WorkItem) => boolean; so: number | null };
+export type DxMuc = { mo: boolean; doiMo: () => void; tai: DaXongTai; loc: (it: WorkItem) => boolean; so: number | null; tim?: string };
 /**
  * N142 (mockup v34 b1–b8; thay "Vừa xong 7 ngày"): "Đã hoàn thành" — mục cuối nhóm, gập sẵn = chưa tải (không gọi máy chủ khi vào trang); mở / đang tìm thì
  * tải 30 ngày của nhóm (cùng tìm · lớp · người đang xem), chia mục loại việc, cột cuối = ngày xong, 20 dòng / lượt + "Xem thêm". Việc vừa xong trong phiên
@@ -301,10 +301,10 @@ function DaHoanThanh({ phien, dx, dong }: { phien: readonly WorkItem[]; dx?: DxM
         phu={<span className="font-normal text-dim">{t('30 ngày gần nhất')}</span>} />
       {mo && <div id="muc-da-xong" className="cvA-sub">
         {dx?.tai.loi && !hien.length ? (
-          <p className="m-0 flex flex-wrap items-center gap-2 px-5 py-3 text-dim" role="alert">{t('Chưa tải được việc đã hoàn thành.')}
-            <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={dx.tai.reload}>{t('Thử lại')}</button></p>
+          /* mockup v34 b8: dải lỗi ⚠ + Thử lại, nói rõ phần đang làm không ảnh hưởng. */
+          <div className="px-4 py-3"><ErrorState message={t('Chưa tải được việc đã hoàn thành.')} hint={t('Việc đang làm ở trên vẫn dùng được.')} onRetry={dx.tai.reload} /></div>
         ) : !daTai && !hien.length ? <p className="m-0 px-5 py-3 text-dim" aria-busy>{t('Đang tải…')}</p>
-          : !hien.length ? <p className="m-0 px-5 py-3 text-dim">{t('Không có việc hoàn thành trong 30 ngày gần nhất.')}</p>
+          : !hien.length ? <p className="m-0 px-5 py-3 text-dim">{dx?.tim ? t('Không có việc hoàn thành trong 30 ngày khớp “{q}”.', { q: dx.tim }) : t('Không có việc hoàn thành trong 30 ngày gần nhất.')}</p>
             : muc.map((m) => (
               <div key={m.key} className="cvA-sub">
                 <div className="flex items-baseline justify-between gap-3 border-t px-4 pb-1 pt-2.5 text-[13px] font-semibold text-dim first:border-t-0" style={{ borderColor: 'var(--line)' }}>
