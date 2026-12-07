@@ -29,7 +29,7 @@ const VIEC_CX: ViecHd[] = [
     id: 'loc-hv', ten: 'Theo dõi HV, gọi phụ huynh', nhom: 'hv',
     loiChinh: { man: 'hoc-vien', chu: 'Học viên & Lớp › lọc', duong: HV, chi: { hd: 'hvl-goc', duong: HV, chu: 'Góc nhìn và lọc phụ ở hàng này.' } },
     buoc: ['Ô <b>Xem</b>: <b>Mọi chi nhánh</b> (mặc định) hoặc một chi nhánh; đoạn <b>Tất cả</b> · <b>Đang SOS</b> · <b>Lịch thi</b> · <b>Phân công GV</b> (chỉ xem).',
-      'Chip: <b>Thi tháng này</b> · <b>Tạm dừng</b> · <b>Sắp thi</b> · <b>Đã thi · chờ KQ</b>; <b>Bộ lọc thêm</b> › <b>Theo vai</b>: <b>Thiếu thông tin</b> · <b>Chờ chọn bước tiếp</b>.',
+      'Chip: <b>Thi tháng này</b> · <b>Tạm dừng</b> · <b>Sắp thi</b> · <b>Thi thật xong · chờ KQ</b>; <b>Bộ lọc thêm</b> › <b>Theo vai</b>: <b>Thiếu thông tin</b> · <b>Chờ chọn bước tiếp</b>.',
       'Bấm <b>tên</b> HV mở hồ sơ; cột <b>Phụ huynh</b>: bấm số để gọi; <b>⋯</b> cuối dòng: thao tác khác.'],
     tuKhac: ['cần chú ý', 'sos', 'tạm dừng', 'sắp thi', 'filter', 'phụ huynh', 'gọi'],
   },

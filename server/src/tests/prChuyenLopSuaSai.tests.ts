@@ -196,4 +196,36 @@ export async function runPrChuyenLopSuaSaiTests(t: any) {
       assert(!d.length, `còn khác sau Huỷ quyết định: ${d.join(', ')}`);
     }));
   }
+
+  check('CLSS-N153 · ô "Tạo Bàn giao" (chủ SP 07/12): tắt → lệnh không phiếu (hạn rỗng, không việc / dải Bàn giao, ghi môn 400); sửa không gửi cờ giữ tắt; bật lại có hạn; mặc định bật; vẫn cần quyền ra lệnh', () => thu(() => {
+    const ft = lop('MB FT 101');
+    const sid = emCua('MB FT 101');
+    const tuan = llt.xemChuyenLop(P.mbManager, sid).tuanChon[1];
+    const ra = (banGiao?: boolean, p = P.mbManager) => lenh.raLenh(p, { lopNguonId: ft, boiCanh: 'giua-khoa', tuanChung: tuan,
+      dongs: [lenh.dongTuBody({ studentId: sid, huong: 'chuyen_lop', toClassId: lop('MB FT 102'), lyDo: 'Thử', ...(banGiao === undefined ? {} : { banGiao }) })] });
+    const l = () => one(`SELECT id, han_gvcn, han_gvbm FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`, sid);
+    const viec = () => banGiao.viecBanGiao(null, null, [ft]).filter((v: any) => v.emIds.includes(sid)).length;
+    /* Không quyền ra lệnh (GV lớp) → như cũ: không ghi được, có cờ hay không. */
+    const gv = loadPrincipal(one(`SELECT user_id id FROM teacher_assignments WHERE class_id = ? AND is_core = 0 AND status = 'active'`, ft).id);
+    assert(ma(() => ra(false, gv)) === 403, `GV không ra lệnh được: ${ma(() => ra(false, gv))}`);
+    ra(false);
+    const tat = l();
+    assert(tat && tat.han_gvcn === null && tat.han_gvbm === null, `tắt → hạn rỗng: ${JSON.stringify(tat)}`);
+    assert(viec() === 0, 'tắt → không việc Bàn giao');
+    xoaNho();
+    assert(dai.daiHocVien(P.mbManager, sid)?.banGiao === null, 'tắt → dải hồ sơ HV không phiếu');
+    assert(ma(() => banGiao.ghiMon(P.mbManager, tat.id, 'reading', 'Thử ghi môn')) === 400, 'tắt → ghi môn 400');
+    xoaNho();
+    ra(undefined);   // sửa lệnh (vd trang khác) không gửi cờ → giữ tắt
+    assert(l().han_gvcn === null, 'sửa không cờ giữ tắt');
+    xoaNho();
+    ra(true);
+    assert(!!l().han_gvcn && !!l().han_gvbm, `bật lại → có hạn: ${JSON.stringify(l())}`);
+    assert(viec() > 0, 'bật → có việc Bàn giao');
+    xoaNho();
+    lenh.huyLenh(P.mbManager, l().id);
+    xoaNho();
+    ra(undefined);   // lệnh mới không cờ → mặc định bật (như trước N153)
+    assert(!!l().han_gvcn, 'mặc định bật');
+  }));
 }

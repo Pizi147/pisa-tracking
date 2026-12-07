@@ -11,7 +11,6 @@ export const EN_UI_U04 = {
   'Lần này': 'This time',
   'lần {lan}': 'for {lan}',
   'Đã báo {ngay}': 'Told {ngay}',
-  'chờ KQ': 'awaiting result',
   'Thu gọn tất cả': 'Collapse all',
   'Mở tất cả': 'Open all classes on this page',
   /* MO-TAT-CA (05/11): Kế hoạch Test · Lịch Test tuần. */

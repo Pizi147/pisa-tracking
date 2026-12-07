@@ -162,7 +162,7 @@ export const EN_HD_V3B = {
   '<b>Từ tuần</b> → <b>Đến tuần</b> cho mọi tab (Chi nhánh một tháng, tab khác 2 tuần), thêm <b>Toàn bộ</b> · <b>Chọn khoảng tuần</b>.': '<b>From week</b> → <b>To week</b> for every tab (Branch one month, other tabs 2 weeks), plus <b>All weeks</b> · <b>Choose weeks</b>.',
   'Xem, lọc và Lưu trữ': 'View, filter and Archive',
   'Ô <b>Xem</b>: lớp tôi dạy, chi nhánh hoặc mọi chi nhánh; <b>Fast Track</b> / <b>Lớp thường</b>.': 'The <b>View</b> box: classes I teach, branch or every branch; <b>Fast Track</b> / <b>Normal class</b>.',
-  'Chip <b>Thi tháng này</b> · <b>Có việc quá hạn</b> · <b>Đã thi · chờ KQ</b>; <b>Bộ lọc thêm</b> (Thiếu thông tin…).': 'Chips <b>Exam this month</b> · <b>Has overdue tasks</b> · <b>Sat · awaiting result</b>; <b>More filters</b> (Missing info…).',
+  'Chip <b>Thi tháng này</b> · <b>Có việc quá hạn</b> · <b>Thi thật xong · chờ KQ</b>; <b>Bộ lọc thêm</b> (Thiếu thông tin…).': 'Chips <b>Exam this month</b> · <b>Has overdue tasks</b> · <b>Exam done · awaiting result</b>; <b>More filters</b> (Missing info…).',
   '<b>Lưu trữ ›</b> ở đầu trang: lớp đã kết thúc, HV đã lưu trữ. Ô <b>Mọi lớp</b> · <b>Mọi TVV</b> gõ để tìm.': '<b>Archive ›</b> at the top: finished classes, archived students. The <b>All classes</b> · <b>All counsellors</b> boxes: type to search.',
   '<b>⋯ › Sửa thông tin học viên</b>: bảng cả lớp, sửa nhiều HV một lần.': '<b>⋯ › Edit student info</b>: the whole-class table, edit many students at once.',
   'Tạm dừng, kết thúc nhiều HV': 'Pause, end study for many students',

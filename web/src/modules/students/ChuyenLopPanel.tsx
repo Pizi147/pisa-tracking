@@ -44,13 +44,13 @@ export type XemChuyenLopData = {
  * LPB-2b (mockup v28 L1a / L1b): "Sau khi lưu · việc tự giao" — ba hàng việc · người nhận · hạn. "Ngay hôm nay" không sinh việc Trao đổi với PH / Nhận thông tin (chủ SP 26/11):
  * còn mỗi hàng Bàn giao + một câu nói rõ điều đó.
  */
-function SeGiao({ g, hanBanGiao, ngayNay }: { g: NonNullable<XemChuyenLopData['seGiao']>; hanBanGiao: string; ngayNay: boolean }) {
-  const hang: [string, string | null, string][] = [
-    [t('Bàn giao'), g.banGiao ? t('GVCN {ten} + GV bộ môn', { ten: g.banGiao }) : t('GV bộ môn'), hanBanGiao],
+function SeGiao({ g, hanBanGiao, ngayNay, tao, onTao, disabled }: { g: NonNullable<XemChuyenLopData['seGiao']>; hanBanGiao: string; ngayNay: boolean; tao: boolean; onTao: (v: boolean) => void; disabled?: boolean }) {
+  const hang: [string, string | null, string | null][] = [
+    [t('Bàn giao'), tao ? (g.banGiao ? t('GVCN {ten} + GV bộ môn', { ten: g.banGiao }) : t('GV bộ môn')) : t('Không tạo'), tao ? hanBanGiao : null],
     ...(ngayNay ? [] : [
       [t('Trao đổi với PH'), g.baoPh.ten ? `${g.baoPh.laHead ? 'Head' : 'TVV'} ${g.baoPh.ten}` : null, g.han],
       [t('Nhận thông tin'), g.nhanTin ? `BPXL ${g.nhanTin}` : null, g.han],
-    ] as [string, string | null, string][]),
+    ] as [string, string | null, string | null][]),
   ];
   return (
     <section className="mt-3.5 rounded-[10px] border px-3.5 py-3" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
@@ -58,9 +58,15 @@ function SeGiao({ g, hanBanGiao, ngayNay }: { g: NonNullable<XemChuyenLopData['s
       <dl className="m-0 grid grid-cols-[max-content_minmax(0,1fr)_max-content] items-baseline gap-x-4 gap-y-1.5 text-sm max-sm:grid-cols-[max-content_minmax(0,1fr)]">
         {hang.map(([viec, nguoi, han]) => (
           <div key={viec} className="contents">
-            <dt className="font-semibold">{viec}</dt>
-            <dd className="m-0 min-w-0">{nguoi ?? '—'}</dd>
-            <dd className="m-0 whitespace-nowrap text-right text-[13px] tabular-nums text-dim max-sm:col-start-2 max-sm:text-left">{t('hạn {ngay}', { ngay: ngay(han) })}</dd>
+            {/* N153 ② (chủ SP 07/12): ô "Tạo Bàn giao" như hộp đổi GV (`HopLuuPhanCong`) — mặc định bật; tắt thì máy chủ không sinh Bàn giao GVCN / môn. */}
+            <dt className="font-semibold">{viec === t('Bàn giao') ? (
+              <label className="inline-flex cursor-pointer items-center gap-2 max-sm:min-h-[44px]">
+                <input type="checkbox" className="h-4 w-4" checked={tao} disabled={disabled} onChange={(e) => onTao(e.target.checked)} aria-label={t('Tạo Bàn giao')} />
+                {viec}
+              </label>
+            ) : viec}</dt>
+            <dd className={`m-0 min-w-0 ${nguoi === t('Không tạo') ? 'text-dim' : ''}`}>{nguoi ?? '—'}</dd>
+            <dd className="m-0 whitespace-nowrap text-right text-[13px] tabular-nums text-dim max-sm:col-start-2 max-sm:text-left">{han ? t('hạn {ngay}', { ngay: ngay(han) }) : ''}</dd>
           </div>
         ))}
       </dl>
@@ -178,6 +184,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
   const [lyDo, setLyDo] = useState(duyet?.lyDo ?? '');
   const [mucTieu, setMucTieu] = useState('');
   const [resetBac, setResetBac] = useState(!!duyet?.resetBac);
+  const [taoBanGiao, setTaoBanGiao] = useState(true);   // N153 ②
   const lf = useLoiForm();
   const [busy, setBusy] = useState(false);
   /* Đổi lớp → đường xem trước mới (dữ liệu về null một lúc): phần không theo lớp (đang học, lệnh, tuần) giữ bản đã nạp — không nháy khung. */
@@ -198,13 +205,14 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
       setToClassId(l.lopDichId); setTuan(l.tuan >= (xem.data.tuanChon[0] ?? '') ? l.tuan : xem.data.tuanChon[0] ?? ''); setLyDo(l.lyDo ?? '');
       setMucTieu(l.mucTieu == null ? '' : String(l.mucTieu));
       setResetBac(!!l.resetBac);
+      setTaoBanGiao(!!l.hanGvcn);   // N153 ②: lệnh đang chờ hạn rỗng = đã tắt Bàn giao
     } else if (!duyet?.tuan) setTuan(xem.data.tuanChon[0] ?? '');
     /* OV-13l: GVCN đề xuất "Ngay hôm nay" của một ngày trước → duyệt hôm nay = "Ngay hôm nay" của ngày duyệt (máy chủ cùng luật `tuanDuyet`). */
     else if (duyet.tuan < xem.data.today && mondayOfDate(duyet.tuan) !== duyet.tuan) setTuan(xem.data.today);
   }, [xem.data, daDien, duyet]);
 
   /* Luật I1: "Huỷ thay đổi" thay "Đóng" khi đã sửa. Mốc = giá trị sau khi điền sẵn (lệnh đang có / đề xuất cần duyệt) xong. */
-  const hienTai = JSON.stringify([toClassId, tuan, lyDo, mucTieu, resetBac]);
+  const hienTai = JSON.stringify([toClassId, tuan, lyDo, mucTieu, resetBac, taoBanGiao]);
   const goc = useRef<string | null>(null);
   if ((daDien || dx) && goc.current === null) goc.current = hienTai;
   const daSua = goc.current !== null && hienTai !== goc.current;
@@ -273,13 +281,13 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
         await api.post(`/students/${studentId}/de-xuat-chuyen-lop`, { toClassId: toClassId ?? undefined, tuan: tuan || undefined, lyDo: lyDo.trim(), resetBac: oReset && resetBac });
         xong(t('Đã gửi đề xuất — Head sẽ xem trong Chờ duyệt'));
       } else if (duyet) {
-        await api.post(`/yeu-cau/${duyet.id}/duyet`, { duLieu: { lopDichId: toClassId, tuan, lyDo: lyDo.trim(), mucTieu: mucTieuGui, resetBac: oReset && resetBac } });
+        await api.post(`/yeu-cau/${duyet.id}/duyet`, { duLieu: { lopDichId: toClassId, tuan, lyDo: lyDo.trim(), mucTieu: mucTieuGui, resetBac: oReset && resetBac, banGiao: taoBanGiao } });
         /* #8: Duyệt "Ngay hôm nay" — Hoàn tác = Huỷ quyết định của thẻ (thẻ về Chờ duyệt, em về lớp cũ). */
         if (ngayNay && dich) { xongChuyen(); setDaChuyen({ lop: { id: dich.id, code: dich.code }, han: hanGvcn, theDuyet: duyet.id }); }
         else xongCoHoanTac(t('Đã duyệt và quyết định chuyển lớp'), () => api.post(`/yeu-cau/${duyet.id}/huy-quyet-dinh`, {}));
       } else {
         /* PR-CL (B1, D15): ra mới hoặc sửa lệnh đang chờ — cùng một đường, máy chủ tính bối cảnh + hướng. */
-        const r = await api.post<{ daChuyen?: number[]; dao?: number }>(`/students/${studentId}/transfer`, { toClassId, tuan, lyDo: lyDo.trim(), mucTieu: mucTieuGui, resetBac: oReset && resetBac, ...(chonTheoCk ? { theoCuoiKhoa: theoCk } : {}) });
+        const r = await api.post<{ daChuyen?: number[]; dao?: number }>(`/students/${studentId}/transfer`, { toClassId, tuan, lyDo: lyDo.trim(), mucTieu: mucTieuGui, resetBac: oReset && resetBac, banGiao: taoBanGiao, ...(chonTheoCk ? { theoCuoiKhoa: theoCk } : {}) });
         if (r?.daChuyen?.includes(studentId) && dich) { xongChuyen(); setDaChuyen({ lop: { id: dich.id, code: dich.code }, han: hanGvcn, dao: r.dao }); }
         /* Lệnh MỚI → Hoàn tác = Huỷ quyết định; sửa lệnh đang chờ thì Huỷ không phải đảo của lần sửa → toast thường (sửa lại tại chỗ). */
         else if (!lenh) xongCoHoanTac(t('Đã lưu quyết định chuyển lớp'), () => chayHangLoat('huy-lenh', [studentId], {}));
@@ -335,7 +343,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
         ...(!dx && lenh && !duyet ? { xoa: { nhan: dichChu(CHU_CHUYEN_LOP.huy), onClick: () => { if (!busy) void huyLenh(); } } } : {}),
         conThieu: conThieuChu(lf.daBam, loi),
         chinh: <button type="button" className="btn btn-primary min-h-[44px] max-sm:flex-1 sm:min-h-0" onClick={gui} disabled={busy || !!loiNap || choXem}>{busy ? (ngayNay ? t('Đang chuyển…') : t('Đang lưu…')) : nhanChinh}</button>,
-        dongTren: !dx && dangHoc ? (
+        dongTren: !dx && dangHoc && taoBanGiao ? (   // N153 ②: tắt Bàn giao → không còn hạn bàn giao
           <p className="m-0 px-4 pt-2 text-xs text-slate-400">{t('GVCN {lop} bàn giao, hạn hết {han}.', { lop: dangHoc.lop.code, han: ngay(hanGvcn, homNay) })}</p>
         ) : undefined,
       }}>
@@ -389,7 +397,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
           </Khoi>
 
           {/* LPB-2b (mockup v28 L1a / L1b): ai nhận ba việc tự giao — lưu ý hậu quả của lệnh, không phải chú thích tĩnh. */}
-          {!dx && xemLop?.seGiao && <SeGiao g={xemLop.seGiao} hanBanGiao={hanGvcn} ngayNay={ngayNay} />}
+          {!dx && xemLop?.seGiao && <SeGiao g={xemLop.seGiao} hanBanGiao={hanGvcn} ngayNay={ngayNay} tao={taoBanGiao} onTao={setTaoBanGiao} disabled={busy} />}
           {dx ? (
             <p className="mb-0 mt-3 text-xs text-slate-400">{t('Gửi Head duyệt · trả lời trong {n} ngày', { n: hanDuyetNgay() })}</p>
           ) : toClassId && (
