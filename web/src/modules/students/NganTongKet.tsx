@@ -121,7 +121,7 @@ function BangLuot({ luot, ft, dauVao, thiThat }: { luot: Luot[]; ft: boolean; da
     <>
       {/* ≥ sm: bảng, cuộn ngang trong khung (không cuộn trang) */}
       <div className="hidden overflow-x-auto rounded-[10px] border sm:block" style={{ borderColor: 'var(--line)' }}>
-        <table className="w-full min-w-[560px] text-[13px] [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap">
+        <table className={`w-full min-w-[560px] text-[13px] [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap ${ft ? '' : '[&_td]:!px-2.5 [&_th]:!px-2.5'}`}>
           <thead>
             <tr className="text-left text-[12px] text-slate-400" style={{ background: 'var(--surface-2)' }}>
               <th className="px-3 py-2 font-semibold">{ft ? 'MT' : t('Bài')}</th><th className="px-3 py-2 font-semibold">{t('Lớp')}</th><th className="px-3 py-2 font-semibold">{t('Tuần')}</th>
