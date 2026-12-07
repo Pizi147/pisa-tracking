@@ -60,3 +60,16 @@ bấm bước của CHÍNH việc đang mở thì panel giữ nguyên. Nút bư�
 
 ## 6. Chưa sửa
 - Không còn. (Ý 7 — 2 dòng ⑥ — PTA cho T4 sửa 07/12; `HoTroHocVienTab.tsx` chỉ đổi đúng dòng 473.)
+
+## 7. N152 (chủ SP 07/12, sau #2714) — nhánh `claude/tuyen-xem-chi-doc`
+Lời chủ SP: thấy bước của người khác và xem được việc đó, chỉ xem, không làm được gì. Sửa mục 3.1: bước người khác KHÔNG còn chữ thường.
+- Máy chủ: bước người xem không đọc được việc → `viec.xem = "loai:khoa"` (`xuat`, 0 câu thêm). Đường mới `GET /tuyen/:loai/:khoa/viec/:vloai/:vid` (`xemViecQuaTuyen`):
+  CÙNG cổng `xemKhung` của `/tuyen`, việc phải là bước của chính tuyến (dựng lại, không tin web) → `xemGiaoViecChiDoc`: mọi cờ làm / sửa tắt, chữ tự do theo `coNoiDung` của bước.
+  Mọi đường GHI giữ quyền cũ (`requireDoc` + quyền làm).
+- Web: `moDuocBuoc` (một luật cho khối Tuyến, ô Đang ở, Đang theo dõi) · `moBuocChung` nhánh `xem` → `PanelXemViec` (khối có sẵn, không nút làm / sửa).
+- Phép kiểm: `TB-5` đảo (mọi bước có việc là link; chỉ xem ⇔ không mở thẳng; khối chỉ đọc tắt mọi cờ) · `TB-3` (+ bước chỉ xem) · `TB-7` (211+ lượt gọi ghi của người chỉ xem → 403,
+  `total_changes` không đổi; việc ngoài tuyến / tuyến ngoài quyền → 404) · `TB-8` (trần câu `TRAN_TUYEN.xemViec` 26: đo tối đa 23 câu — GET /tuyen 15, mở thẳng 17–20; GET /tuyen không thêm câu).
+- [XM] `PanelXemViec` ghép từ khối có sẵn (như `KhungViecChung`), chưa có mockup riêng.
+- `/security-review`: 2 lỗi, đã sửa. (1) Bước "GVCN xác nhận" Meeting CX: BPXL giữ Xếp lịch họp có `coNoiDung` chỉ nhờ dòng PH → bản đầu lộ ghi chú GVCN + mô tả / kết quả
+  việc chính SOS. Sửa: `xemViecQuaTuyen` tính quyền chữ riêng (xem Ý thức em hoặc `docRieng`, không nhánh `docEm`). `TB-9` đỏ bản đầu → xanh.
+  (2) Tên việc con là chữ tự do → bỏ `viecCon` khi không quyền chữ (panel không hiện việc con).

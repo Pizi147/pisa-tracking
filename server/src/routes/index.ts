@@ -2868,6 +2868,11 @@ api.get('/tuyen/:loai/:khoa', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   return tuyenSvc.dungTuyen(principalOf(req), tuyenSvc.docKhoaTuyen(req.params.loai, req.params.khoa));
 }));
+/* N152: việc của một bước — người xem được tuyến, không đọc được việc → khối CHỈ ĐỌC (đường ghi giữ quyền cũ). */
+api.get('/tuyen/:loai/:khoa/viec/:vloai/:vid', requireAuth, wrap((req) => {
+  maybeSimulateReadError();
+  return tuyenSvc.xemViecQuaTuyen(principalOf(req), tuyenSvc.docKhoaTuyen(req.params.loai, req.params.khoa), req.params.vloai, pInt(req, 'vid'));
+}));
 /* N91 (chủ SP 30/11): việc chính "SOS · {HV}" của lượt — GVCN / Head sửa mô tả { moTa, moTaCu } · gia hạn { han, hanCu } · Hoàn thành { hoanTac? }. */
 api.post('/phoi-hop-sos/luot/:id/viec-chinh/mo-ta', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
