@@ -194,7 +194,7 @@ export function buildPb2bDemo(ctx: BuildCtx): { gv: number; lop: number } {
           chuanBi: true, taiLieu: true, feedbackGv: true, danhGia: 4 },
         { tutor: 'Ms Mai', nhanXet: 'Nghe tên riêng Part 1, còn sót 2 tên', chuanBi: true, taiLieu: false, feedbackGv: true, danhGia: 2,
           nhanXetTutor: 'Gửi tài liệu muộn một ngày, HV chưa kịp xem trước.' },
-      ] } : {}) } as any);
+      ] } : {}) } as any, { boQuaKy: true } /* N151: lần ghi mẫu coi như đã tới kỳ */);
   };
   paGvThem(em[3].id, 'listening', huong, 'tutor', 'Listening: nghe sót số và tên riêng', 'improved');
   paGvThem(em[1].id, 'writing1', duyen, 'extra_homework', 'Writing Task 1: mô tả xu hướng chưa đủ số liệu', 'partial');

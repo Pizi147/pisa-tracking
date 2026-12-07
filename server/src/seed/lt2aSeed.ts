@@ -63,7 +63,7 @@ export function buildLt2aDemo(ctx: BuildCtx): { em: number } {
   xacNhanCase(gv(fou15, 'reading'), caseMon(b, 'reading'), xn('reading', 'FOU'));
   updateResult(gv(fou15, null), pa(caseMon(b, 'reading')), {
     outcome: 'improved', note: 'HV đọc lướt tốt hơn, còn chậm ở phần Not Given.', decision: 'keep',
-  } as any);
+  } as any, { boQuaKy: true } /* N151: lần ghi mẫu coi như đã tới kỳ */);
   const bao = conn.prepare(`SELECT id FROM sos_coordination_actions WHERE student_id = ? AND kind = 'bao_ph_tvv' AND status = 'pending'`).get(b) as any;
   if (bao) baoXongNguonTvv(bao.id, DEMO_DATE, 'TVV đã gọi phụ huynh, báo 4 nội dung.');   // BAOPH-0: việc TVV
 

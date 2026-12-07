@@ -727,7 +727,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     const M = (id: string) => metricsSvc.metricSet(P.mbManager, id, { branchId: get("SELECT branch_id n FROM classes WHERE id = ?", CLASS).n }).ids as number[];
     assert(!M('pa-can-cap-nhat').includes(f.w2Plan.id), 'Chưa xác nhận mà vào "phương án cần cập nhật"');
     assert(!M('dung-han-cap-nhat').some((id: number) => Math.floor(id / 1_000_000) === f.w2Plan.id), 'Chưa xác nhận mà sinh nghĩa vụ cập nhật tuần');   // PR-UXF-a: id = PA × 1e6 + …
-    /* N128 (chủ SP 02/12): Case MT chưa mô tả — ghi kết quả PA quy chế = xác nhận ngầm, KHÔNG còn chặn (kiểm ở prHoanTacXn "N128"); Xác nhận PA trực tiếp vẫn cần Mô tả. */
+    /* L50 (chủ SP 07/12, thay N128): Case chưa mô tả / chưa xác nhận — chặn cả Xác nhận PA lẫn ghi kết quả (kiểm ở prHoanTacXn "L50"). */
     const board = effectivenessSvc.issueBoard({ studentIds: [f.st.id] }, 'writing2');
     assert(board.rows.every((r: any) => r.plans === 0 && r.running === 0), `Bảng vấn đề đếm phương án điền sẵn chưa xác nhận: ${JSON.stringify(board.rows)}`);
     /* PR-SOS (Q28-3): PA chạy khi GVBM xác nhận — Xác nhận Case rồi Xác nhận PA. */

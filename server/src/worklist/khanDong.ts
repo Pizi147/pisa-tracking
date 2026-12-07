@@ -66,3 +66,18 @@ export function datKhanDong(p: Principal, body: { khoa?: unknown; khan?: unknown
   });
   return { khoa, khan };
 }
+
+/**
+ * L53 (chủ SP 07/12): Khẩn cấp của Case mở NGOÀI Công việc (hồ sơ HV, hồ sơ lớp, Theo dõi) — khoá dòng `/my-work` của VIỆC TIẾP của Case (cùng mẫu khoá
+ * `mywork.ts`: cause · ghi_nhan_xet · xnpa · action · support) + cờ đang bật (cùng hạn lúc bật, như `ganKhan`). MỘT câu đọc. Bật / tắt đi `datKhanDong` (kiểm lại
+ * bằng danh sách thật). Việc tiếp không có dòng tương ứng (chờ duyệt, Hoàn thành Case…) → null (không nút).
+ */
+export function khanViecCase(p: Principal, caseId: number, k: string | null | undefined, vt: { loaiHan?: string | null; han?: string | null; paId?: number | null } | null, cn: number | null) {
+  if (!vt) return null;
+  const [khoa, nhom] = k === 'cho-nguyen-nhan' ? [`cause:${caseId}`, 'cause'] : k === 'cho-nhan-xet' ? [`ghi_nhan_xet:${caseId}`, 'ghi_nhan_xet']
+    : vt.loaiHan === 'xac-minh-sos' && vt.paId ? [`xnpa:${vt.paId}`, 'xac_nhan_pa'] : vt.loaiHan === 'cap-nhat-pa' && vt.paId ? [`action:${vt.paId}`, 'ghi_ket_qua_pa']
+    : vt.loaiHan === 'lap-pa' ? [`support:${caseId}`, 'no_plan'] : [null, null];
+  if (!khoa) return null;
+  const r = db().prepare('SELECT han FROM viec_khan_dong WHERE khoa = ?').get(khoaCoKhan(khoa)) as { han: string | null } | undefined;
+  return { khoa, nhom, khan: !!r && (r.han ?? null) === (vt.han ?? null), duoc: quanKhanCn(p, cn) };
+}
