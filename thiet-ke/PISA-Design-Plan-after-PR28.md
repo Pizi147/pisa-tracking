@@ -1,4 +1,4 @@
-# PISA Progress — Design plan sau PR28
+# PISA Tracking — Design plan sau PR28
 
 **Cập nhật mới nhất: mục22, ngày19/09/2026.** Mục22 thay các đề xuất trái chốt mới: hồ sơ MT KHÔNG chứa khối case/hỗ trợ, quản lý lớp mở trực tiếp ba mục, bỏ hai nút phạm vi khó hiểu; dấu '-' và Ý thức theo rule book mục17. Các mục trước giữ làm lịch sử thiết kế, không triển khai phần đã bị thay thế.
 

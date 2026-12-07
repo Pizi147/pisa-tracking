@@ -34,7 +34,7 @@ export type HangMt = {
   /** PR-OV4a: số MT này chỉ có lượt đã huỷ — hàng "Đã huỷ", Quản lý Khôi phục. */
   huy?: { attemptId: number } | null;
 };
-export type BangLichMt = { hang: HangMt[]; soKeTiep: number; classId: number | null; studentId: number; coTheXep: boolean; coTheKhoiPhuc?: boolean; /** RA-2511 (N57): false = chỉ xếp lịch nhờ vai BPXL ở lớp này — không Vắng / Huỷ điểm / thi lại / xoá MT có điểm (cờ theo lớp, không theo vai). */ diem: boolean };
+export type BangLichMt = { hang: HangMt[]; soKeTiep: number; classId: number | null; studentId: number; coTheXep: boolean; coTheKhoiPhuc?: boolean; /** RA-2511 (N57): false = chỉ xếp lịch nhờ vai BPXL ở lớp này — không Vắng / Huỷ điểm / thi lại / xoá MT có điểm (cờ theo lớp, không theo vai). */ diem: boolean; huy: boolean; han: boolean };
 
 /** dd/mm — dòng phụ tuần (mã tuần ở dòng trên đã nói tháng / năm). */
 const ngayNgan = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
@@ -159,7 +159,7 @@ export function HangLichMt({ h, bang, hocVien, homNay, ngayThi = null, moDiem, o
         </tr>
       )}
       {hop && l && bang.classId !== null && (
-        <HopKyNang anchor={hop} tieuDe={`${hocVien} · MT${h.attemptNo}`} tenHv={hocVien} loai="ft" classId={bang.classId} studentId={bang.studentId} diem={bang.diem}
+        <HopKyNang anchor={hop} tieuDe={`${hocVien} · MT${h.attemptNo}`} tenHv={hocVien} loai="ft" classId={bang.classId} studentId={bang.studentId} diem={bang.diem} huy={bang.huy} han={bang.han}
           dot={{ loai: 'ft', attemptNo: h.attemptNo }} attemptId={l.attemptId} kn={l.kn} kyNangDau={null} lichSu={l.lichSu}
           onClose={() => setHop(null)} onSaved={onDoi} onHienDien={onHienDien} />
       )}

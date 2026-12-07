@@ -14,6 +14,7 @@ export async function runPrCt2Tests(t: YThucTestKit) {
   const { check, assert, conn, P, TODAY, classId } = t;
   const d: any = await import('../../../shared/domain/index.ts');
   const cases: any = await import('../cases/cases.ts');
+  const nhanSvc: any = await import('../cases/nhanCase.ts');
   const intake: any = await import('../classes/intake.ts');
   const profile: any = await import('../students/profile.ts');
   const { migratePrCt2 } = await import('../migrate/prCt2.ts');
@@ -290,6 +291,11 @@ export async function runPrCt2Tests(t: YThucTestKit) {
     nhap(f.a, { speaking: 9 });
     assert(chuKy(paMt(f.a)) === truoc && mts(f.sid).length === 1, `nhập lại: ${chuKy(paMt(f.a))}`);
     chay(f.sid);
+    /* N140 PR-A2: Case của GV cũ không còn kỳ nào (chỉ PA Bổ trợ — Người dạy giữ) thả ngay, CHỜ GV lớp mới chọn — nhận (Tiếp tục) rồi xét như cũ. */
+    for (const h of all(`SELECT viec_id, nguoi_moi FROM viec_han_lan WHERE loai = 'cho_nhan' AND viec_id IN (SELECT case_id FROM case_interventions WHERE nhom_bo_tro = ?)`, `mt:${f.a}`)) {
+      assert(h.nguoi_moi === GV[0], `chờ GV lớp mới nhận: ${JSON.stringify(h)}`);
+      nhanSvc.nhanCase(loadPrincipal(h.nguoi_moi), h.viec_id, { chon: 'tiep_tuc' });
+    }
     const moi = get(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, f.sid).id as number;
     const pa = paMt(f.a);
     assert(chuKy(pa) === truoc, `thi hành thêm / đổi PA: ${chuKy(pa)}`);

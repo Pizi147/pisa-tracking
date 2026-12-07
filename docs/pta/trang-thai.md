@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 07/12 sáng · main `688dc4f57`
+Cập nhật: 07/12 21:30 · main `8dcdf8619` · đã merge 07/12: #2683 #2689 #2690 #2691 #2692 #2696 #2704 #2705 (đổi tên PISA Tracking)
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -18,26 +18,31 @@ Cập nhật: 07/12 sáng · main `688dc4f57`
 | PR mở / CI | `gh pr list` · `gh pr checks <số>` |
 | Session con | `list_sessions {"linked": true}` |
 
+## YÊU CẦU 07/12 + CHUYỂN GIAO LMS (N149, N150), ưu tiên
+Tracking chỉ sửa lỗi + điều cần cho chạy tốt. Còn lại là luật LMS: `docs/chuyen-giao-lms/luat-cong-viec.md`. Khối plan.md: `grep -n "YÊU CẦU 07/12" plan.md`.
+Gói: T1 ① cham-han (Uông Bí, xếp tên hồ sơ lớp, ẩn PH, tương phản hạn, kiểm N134) · T2 ④ sau PR vá (Case L50–L54) · T3 ⑥ PR-D sau PR-C (hoàn thành tại chỗ, Quay lại việc chính, dòng con, dòng tuyến) · T4 session mới `bam-thu-tuyen`.
+Chủ SP đã trả lời L33 (CN), L34, L01a (+GVBM), L04a (người có việc con theo dõi việc chính). Không còn câu hỏi LMS treo. L34 đã trả lời 07/12 (mọi thao tác có ô chọn; không sinh việc → thông báo).
+
 ## Đợt đang chạy
 RÀ SOÁT 06/12 — đề bài `docs/superpowers/specs/2026-12-06-ra-soat/00-de-bai-chu-sp.md` · luật N140–N148 (plan.md 1.6) · khối mục 4 "RÀ SOÁT 06/12".
 
-## Session con (Opus 5.5 high, worktree riêng, nhắn PTA Plan)
-| Tên | id | Việc | Đang ở |
+## Session con (PTA mở; xin lượt máy qua "parent")
+| Session | PR / nhánh | Đang ở | Bước tiếp |
 |---|---|---|---|
-| ① cham-han | local_e359d5c7-bbf8-4672-a9f0-b6a9a8e90774 | N145 · N147 · ảnh ① lưới điểm | #2676 · #2678 merge (chủ SP duyệt 07/12) · PR3 cột L/R (ảnh) chờ lượt |
-| ② wl-quyen | local_1728fcc9-f6bf-4340-8d51-1eff2db73cb6 | N146 · N143 | #2680 merge · PR2 Admin chuyển lớp chờ ③ menu-dong-hv merge |
-| ③ chuong-menu | local_082a7ecf-719a-4fca-9368-f8e9ed9936f4 | N148 · F14 · ảnh ② Case | #2677 merge · PR2 menu-dong-hv + PR3 case-ho-so-hv chờ lượt (ảnh) |
-| ④ trach-nhiem-case | local_eac4d106-7caa-4ceb-bc5b-f3c4a597d6a9 | N140 | A1 #2683 rà high 7 lỗi đã sửa, check đạt f2e4f886d, GIỮ tới A2 · A2 (nhánh claude/trach-nhiem-case-a2) đang check — cần `/security-review` · rồi A4 ảnh |
-| ⑤ mockup-cv-tra-cuu | local_222d42d8-7014-46dd-80d0-bdee7399b8bb | N141 · N142 mockup v34 | #2675 merge (chủ SP duyệt 07/12 + XM-10 / XM-2, ghi N141) · code v34 CHƯA GIAO |
+| bam-thu-tuyen T4 | `claude/bam-thu-tuyen-ef6640` | GIỮ LƯỢT MÁY: seed demo + Playwright bấm thử mọi tuyến theo vai | báo lỗi; lỗi ở danh sách / panel Công việc / `cases/*` → PTA chuyển ⑥ / ④ |
+| ⑦ diem-dau-vao | #2698 PR1 máy chủ · #2699 PR2 giao diện | chờ lượt | ảnh PR2 → check PR1 → merge PR1 → PR2 chủ SP duyệt ảnh |
+| ⑥ code-v34 | #2701 PR-B (base main) · PR-C `claude/v34-cong-viec-web` | merge origin/main | check PR-B → merge · PR-C ảnh → chủ SP duyệt · rồi PR-D = T3 |
+| ③ chuong-menu | #2700 MERGE · PR3 `case-ho-so-hv` | chờ lượt | PR3 merge main → check + ảnh |
+| ② (không session) | #2694 nháp N143 | #2700 đã merge | PTA: merge main → check → merge |
+| ④ trach-nhiem-case | #2703 vá #2689 (bỏ ⓘ theo L15) | chờ lượt | check + ảnh → chủ SP duyệt · rồi T2 (Case L50–L54) |
+| ① cham-han | #2692 MERGE | làm T1 | check + ảnh khi xong |
 
-## Hàng check (cả máy MỘT check — CLAUDE.md "Bộ nhớ khi chạy kiểm")
-đang: ④ A2 → ③ PR2 menu-dong-hv → ① PR3 → ③ PR3 → ② PR2
+## Hàng máy (cả máy MỘT việc nặng)
+T4 → ⑦ ảnh PR2 → ⑥ PR-B check + PR-C ảnh → ③ PR3 → ⑦ PR1 check → ② #2694 → ④ #2703 → T1 → T2 / T3.
 
 ## Chờ chủ SP
+- Duyệt ảnh L08 của T4 khi có PR.
 - (tuỳ) Nới phép kiểm YT4 để nhãn "Thư cảnh cáo" thay "Thư WL".
-
-## Đợt 2 (chưa giao)
-F09 điểm đầu vào Grammar / W1 W2 (N144, migrate) · F15 Chốt lộ trình lớp thường hai hướng · G ma trận quyền toàn web.
 
 ## Compact (chủ SP duyệt 07/12)
 Cửa sổ tự compact `autoCompactWindow` 300000 (chủ SP 07/12 nâng từ 200000; .claude/settings.json) · PreCompact in `.claude/compact/giu-gi.md` · SessionStart "compact" in `.claude/compact/sau-compact.md`.

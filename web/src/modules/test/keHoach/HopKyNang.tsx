@@ -5,9 +5,8 @@ import { api, invalidate } from '../../../lib/api.ts';
 import { useKhoaCuoiTuan, useNgayNghiepVu } from '../../../ui/ngayNghiepVu.ts';
 import { addDaysStr } from '../../../lib/format.ts';
 import { useToast } from '../../../ui/Toast.tsx';
-import { useSession } from '../../../lib/session.tsx';
 import {
-  CAU_TUAN_DA_QUA, CHU_MUC_HOP, NUT_HOP, PERMISSIONS, chipDongKyNang, duongDotTest, kiemTuanXep, lyDoKhongXoa, menuHopKyNang, mondayOfDate,
+  CAU_TUAN_DA_QUA, CHU_MUC_HOP, NUT_HOP, chipDongKyNang, duongDotTest, kiemTuanXep, lyDoKhongXoa, menuHopKyNang, mondayOfDate,
   nhanTuanKhoa, tenMon, tenMonNgan, theoTuanChung, trangThaiTT, tuanDaSo, tuanMacDinhDotMoi, tuanNamChu,
   type BaiXemTruoc, type DongHangLoat, type KyNangKH, type MucHop, type OKyNang, type ThaoTac, type TrangThaiTT,
 } from '@shared/domain/index.ts';
@@ -54,12 +53,14 @@ type Dong = { tick: boolean; periodId: number | null; weekStart: string | null }
  *   máy chủ liệt kê qua xem trước). Va chạm N130 / khoá N15 của lượt kéo → dòng "Chặn:" như mọi chặn, không lưu gì. Lưu kèm `hoanTac` → toast Hoàn tác
  *   khôi phục mọi lượt (`baoXepCoHoanTac`).
  */
-export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maLop = null, ghiChu, loai, classId, studentId, diem, dot, attemptId, kn, kyNangDau, deXuat, khaiGiang, tongTuan, onClose, onSaved, onHienDien, ky = KY, ct = null, lichSu = false, doiTuanDau = false }: {
+export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maLop = null, ghiChu, loai, classId, studentId, diem, huy, han, dot, attemptId, kn, kyNangDau, deXuat, khaiGiang, tongTuan, onClose, onSaved, onHienDien, ky = KY, ct = null, lichSu = false, doiTuanDau = false }: {
   /** U05 (mockup khu C): mã lớp ở góc phải đầu hộp. */
   maLop?: string | null;
   anchor: HTMLElement; tieuDe: string; loai: 'ft' | 'thuong'; classId: number; studentId: number; dot: DotChon;
   /** RA-2511 (N57): cờ máy chủ theo lớp — false = chỉ xếp lịch (BPXL): không Vắng / Huỷ điểm / thi lại / xoá MT có điểm. */
   diem: boolean;
+  /** Cờ máy chủ theo lớp: Xoá kỹ năng · Dời hạn chấm (BPXL chưa điểm tự thêm Xoá ở `menuCua`). */
+  huy: boolean; han: boolean;
   /** OV-15c: tên em cho câu hỏi Xoá ("Xoá lịch MT4 của Đỗ Trọng Tiến?") và ghi chú lịch thi hiện tại của em × đợt (C21). */
   tenHv?: string;
   /** Không truyền (hồ sơ MT, Lộ trình) = không có ô ghi chú — ô trống không được đè ghi chú đang có mà nơi đó không tải. */
@@ -81,12 +82,11 @@ export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maL
   const ngayNghiepVu = nghiepVu || null;
   const [thaoTac, setThaoTac] = useState<{ t: ThaoTac; k: KyNangKH } | null>(null);
   /** `ca-luot` = nhật ký cả lượt (⋯ đầu hộp). */
-  const { can } = useSession();
   const chiXepLich = !diem;   // BPXL-1 (N57) · RA-2511: cờ máy chủ theo lớp (vai kép GV + BPXL không bị tắt nhầm)
 
   /* Menu ⋯ từng dòng theo `thaoTacKyNang` qua `menuHopKyNang` (T38; mockup phần 2). Hộp là màn của Quản lý. */
   const quyen = { nhapDiem: !chiXepLich, quanLy: true, gvcn: false, laFt: loai === 'ft', dotHoanTat: false,
-    huy: can(PERMISSIONS.ATTEMPT_SKIP_SKILL), han: can(PERMISSIONS.DEADLINE_OVERRIDE), diem: !chiXepLich };
+    huy, han, diem: !chiXepLich };
   const ttCua = (k: KyNangKH): TrangThaiTT => {
     const o = kn[k];
     if (moi) return 'chua-xep';

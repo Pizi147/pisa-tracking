@@ -5,6 +5,7 @@ export async function runPrS5fATests(t: YThucTestKit) {
   const { check, assert, conn, P, TODAY } = t;
   const d: any = await import('../../../shared/domain/index.ts');
   const lenh: any = await import('../classes/lenhChuyen.ts');
+  const nhanSvc: any = await import('../cases/nhanCase.ts');
   const intake: any = await import('../classes/intake.ts');
   const week: any = await import('../platform/week.ts');
   const { loadPrincipal } = await import('../permissions.ts');
@@ -178,9 +179,12 @@ export async function runPrS5fATests(t: YThucTestKit) {
     assert(/^Final Test 63%/.test(td.ketQua) && !/SOS/.test(td.ketQua), td.ketQua);
     assert(/PA bổ trợ Progress Test .* chờ Kết quả cuối/.test(td.viecConDo), td.viecConDo);
     daChuyen(e, THU_HAI);
+    /* N140 PR-A2: GV cũ không còn kỳ chưa ghi → Case chờ GV đúng môn lớp mới nhận (Tiếp tục / Dừng hẳn); nhận Tiếp tục → chủ mới. */
+    assert(get(`SELECT nguoi_moi u FROM viec_han_lan WHERE loai = 'cho_nhan' AND viec_id = ?`, caseId)?.u === GV[2], 'chờ GV Reading lớp mới nhận');
+    nhanSvc.nhanCase(loadPrincipal(GV[2]), caseId, { chon: 'tiep_tuc' });
     const c = get('SELECT owner_user_id, cycle_id FROM sos_cases WHERE id = ?', caseId);
     assert(c.owner_user_id === GV[2] && c.cycle_id !== cyc, `chủ Case: ${JSON.stringify(c)}`);
-    assert(get(`SELECT 1 FROM sos_case_history WHERE case_id = ? AND field = 'owner' AND new_value = 'bàn giao khi chuyển lớp'`, caseId), 'lịch sử đổi chủ');
+    assert(get(`SELECT 1 FROM sos_case_history WHERE case_id = ? AND field = 'owner_user_id' AND old_value = ? AND new_value = ?`, caseId, String(GV[1]), String(GV[2])), 'lịch sử đổi chủ (N140: nhận Tiếp tục)');
     const iv = get('SELECT performer_user_id, status FROM case_interventions WHERE id = ?', ivId);
     assert(iv.performer_user_id === GV[1] && iv.status === 'started' && quyenBoTro(loadPrincipal(GV[1]), { performer_user_id: GV[1], case_id: caseId, nhom_bo_tro: null }), `PA cũ: ${JSON.stringify(iv)}`);
     /* Việc tiếp của Case: ưu tiên PA ở lớp mới; PA lớp cũ ghi rõ "(lớp cũ)". */

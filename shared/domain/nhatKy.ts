@@ -17,6 +17,8 @@ const NHAN_NHAT_KY: Record<string, string> = {
   'attempt.restore_part': 'Khôi phục phần đã huỷ', 'attempt.restore_skill': 'Khôi phục kỹ năng', 'attempt.khoi_phuc': 'Khôi phục lượt MT',
   'attempt.skip_skill': 'Xoá kỹ năng khỏi MT', 'attempt.sit_status': 'Ghi đã làm bài / vắng', 'attempt.skill_week': 'Dời lịch Test',
   'case.auto_from_sos': 'Tạo Case từ SOS', 'case.auto_from_giua_khoa': 'Tạo Case từ Progress Test', 'case.bo_tro.nop_ke_hoach': 'Nộp kế hoạch bổ trợ', 'case.backfill': 'Nhập bù Case đã xong', 'case.backfill.done': 'Nhập bù Case đã xong',
+  /* N140 PR-A2 */ 'case.nhan_tiep_tuc': 'Nhận Case (Tiếp tục)', 'case.nhan_dung': 'Dừng Case sau bàn giao', 'case.nhan_hoan_tac': 'Hoàn tác nhận Case',
+  'case.ban_giao_ngay': 'Bàn giao Case ngay', 'case.ban_giao_ngay_hoan_tac': 'Hoàn tác bàn giao Case ngay', 'case.ve_lai_nguoi_cu': 'Trả Case về GV cũ',
   'case.classify': 'Phân loại Case', 'case.close': 'Đóng Case', 'case.disposition': 'Kết luận Case', 'case.dismiss': 'Không cần theo dõi',
   'case.intervention': 'Thêm PA', 'case.intervention.complete': 'Kết thúc PA', 'case.intervention.reopen': 'Mở lại PA đã kết thúc', 'pa.xep_bu': 'Xếp bù tuần sau (HV vắng)', 'pa.xep_bu_hoan_tac': 'Hoàn tác xếp bù', 'case.outcome': 'Hoàn thành Case',
   'case.reopen': 'Mở lại Case', 'case.edit': 'Sửa Case', 'case.xac_nhan_s': 'Xác nhận Case Speaking', 'case.delete': 'Xoá Case', 'case.follow_until': 'Đổi hạn theo dõi Case', 'intervention.delete': 'Xoá PA', 'xin_xoa.request': 'Xin xoá Case / PA', 'intervention.undo_add': 'Hoàn tác thêm PA',

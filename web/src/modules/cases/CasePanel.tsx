@@ -44,6 +44,7 @@ import { BaoLuuCase, DaDoi, DaiDaXoa, GiaTriSua, LyDoChan, NutXoa, OGoTuLuu, gio
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { ChuDich } from '../../ui/ChuDich.tsx';
 import { NutKhanDong } from '../../ui/NutKhanDong.tsx';
+import { KhoiBanGiao, type BanGiaoCase } from './BanGiaoCase.tsx';
 
 /**
  * MỘT VẤN ĐỀ HỌC VỤ (PR-UX3, N-4, mockup 15 §3) — kể theo hai câu người đọc cần: VẤN ĐỀ gì, và ĐÃ LÀM GÌ (các PA, mỗi PA một
@@ -129,6 +130,8 @@ export type CaseDetail = {
   choXacNhanS?: { nhanXet: string | null; nguoiCham: string | null; luot: string; han: string | null; coTheXacNhan: boolean } | null;
   /** MO-TA-CHUNG (góp ý GV 03/12 A): Case MT chưa mô tả — Case khác cùng HV + cùng lượt của chính người xem, chưa mô tả (tick "Dùng chung cho {kỹ năng}"). */
   moTaChung?: { id: number; ten: string }[];
+  /** N140 PR-A2/A4: Case giữ ở GV cũ tới hết kỳ cuối · chờ người nhận chọn (null = không). */
+  banGiao?: BanGiaoCase | null;
   viewer: { canEdit: boolean; canClose: boolean; canApprove: boolean; /** OV-12c: Xác nhận Case Progress (GVCN lớp đang học làm được). */ coTheXacNhanCase?: boolean;
     /** PR-LUI-a2: Mở lại (Case đã hoàn thành, QL/QT) · Sửa Case · Xoá Case / câu chặn · Kỹ năng khoá · tên để sửa. */
     coTheMoLai?: boolean; coTheSua?: boolean; xoa?: 'ngay' | 'xin' | null; choXoa?: boolean; khoaKyNang?: boolean; tenSua?: string | null;
@@ -527,7 +530,8 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   return (
     <div ref={box} className="cs-than">
       {/* N71: GV cũ còn ghi được kết quả cuối PA của mình — không nói "chỉ người phụ trách làm được" (sai với nút đang có). */}
-      {!vw.canEdit && canDong && !s && !(data.interventions ?? []).some((x: any) => x.gvCuCuoi) && <p className="bao-chi-xem m-0 mt-4">{chuAiLamDuoc(data.owner)}</p>}
+      {data.banGiao ? <KhoiBanGiao data={data} toi={toi} onDoi={(d) => nhan(d, true)} />
+        : !vw.canEdit && canDong && !s && !(data.interventions ?? []).some((x: any) => x.gvCuCuoi) && <p className="bao-chi-xem m-0 mt-4">{chuAiLamDuoc(data.owner)}</p>}
       {data.status !== 'done' && (() => { const od = [...(data.milestones ?? [])].reverse().find((m) => m.kind === 'overall_dat'); return od ? (
         <p className="m-0 mt-3 rounded-lg bg-ok-bg px-3 py-2 text-[13px] text-ok">{t('Overall {x} đã đạt — xem và Hoàn thành Case', { x: od.dot ?? (od.attemptNo ? `MT${od.attemptNo}` : '') })}</p>
       ) : null; })()}

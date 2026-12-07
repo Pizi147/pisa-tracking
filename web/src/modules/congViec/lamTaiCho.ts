@@ -10,10 +10,12 @@ export const soCuaKhoa = (k: string) => Number(k.slice(k.lastIndexOf(':') + 1)) 
  */
 export const NHOM_BUOC: Record<string, readonly string[]> = { bao_ph: ['bao_ph_yt', 'phoi_hop_tvv'], phoi_hop: ['phoi_hop_sos'], tinh_hinh: ['yt_hoi_tinh_hinh'],
   meeting: ['meeting_xep_lich', 'meeting_ket_qua'], nhan_tin: ['nhan_tin'], da_thuc_hien: ['yt_thuc_hien'], tra_lai: ['yt_tra_lai'], xu_ly: ['yt_xu_ly'],
-  /* N137 bản sửa: việc con (việc Vận hành gắn việc cha) là bước Tuyến. */ mgmt: ['mgmt'] };
-/** Dòng việc `y` có phải việc của bước `v` không (cùng nhóm + cùng id; `xu_ly`: cùng HV). */
+  /* N137 bản sửa: việc con (việc Vận hành gắn việc cha) là bước Tuyến. */ mgmt: ['mgmt'],
+  /* L06 (T4): Bàn giao Chuyển lớp (id = lớp nguồn) · Đổi GV (id = phiếu) — cùng nhóm `ban_giao`, khớp đúng khoá. */ ban_giao: ['ban_giao'], ban_giao_gv: ['ban_giao'] };
+/** Dòng việc `y` có phải việc của bước `v` không (cùng nhóm + cùng id; `xu_ly`: cùng HV; Bàn giao: đúng khoá — `ban_giao_gv:5` không phải Bàn giao lớp 5). */
 export const khopBuoc = (v: { loai: string; id: number }, y: Pick<WorkItem, 'group' | 'key' | 'viecId' | 'studentId'>) =>
-  !!NHOM_BUOC[v.loai]?.includes(y.group) && !y.key.startsWith('sos_cha:') && (v.loai === 'xu_ly' ? y.studentId === v.id : y.viecId === v.id || soCuaKhoa(y.key) === v.id);
+  !!NHOM_BUOC[v.loai]?.includes(y.group) && !y.key.startsWith('sos_cha:') && (v.loai === 'xu_ly' ? y.studentId === v.id
+    : v.loai.startsWith('ban_giao') ? y.key === `${v.loai}:${v.id}` : y.viecId === v.id || soCuaKhoa(y.key) === v.id);
 
 /**
  * VIỆC NÀO LÀM TẠI CHỖ (OV-5a, mockup M1 §2; OV-12c): Xác nhận Case (Progress) · Mô tả Case (Case MT chưa mô tả) · Thêm PA / Kết quả PA / Xác nhận PA /

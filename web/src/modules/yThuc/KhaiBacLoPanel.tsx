@@ -187,7 +187,8 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
 
   /* N70: mọi em đổi đều là em đã khai (GVCN) → nút nói đúng việc "Gửi Head duyệt". */
   const nhanLuu = !gui.length ? t('Lưu') : soGuiDuyet === gui.length ? t('Gửi Head duyệt · {n} HV', { n: gui.length }) : t('Lưu · {n} HV', { n: gui.length });
-  const COT = '[@container(min-width:600px)]:grid-cols-[28px_minmax(0,1fr)_150px_316px] [@container(min-width:600px)]:items-center';
+  /* L08 (T4): chip nhãn ngắn N126 ③ ("RP4+M") rộng 345 px — cột 316 px cắt WL2 / cuộn ngang; điểm gãy 720 px giữ cột tên ≥ 120 px. */
+  const COT = '[@container(min-width:720px)]:grid-cols-[28px_minmax(0,1fr)_150px_348px] [@container(min-width:720px)]:items-center';
   return (
     <KhungPanel tieuDe={tieuDe} onDong={onClose} rong="rong" quyChe={duoc.length ? quyCheKhaiBac() : null}
       dau={{ loai: han ? t('Việc') : undefined, han: han ? <ChipHan loai="xu-ly-vi-pham" han={han} /> : undefined,
@@ -266,7 +267,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
             </span>
           </div>
         )}
-        <div className={`hidden gap-x-2.5 border-b px-4 py-2 text-[12px] font-semibold text-dim sm:px-5 [@container(min-width:600px)]:grid ${COT}`} aria-hidden style={{ borderColor: 'var(--line)' }}>
+        <div className={`hidden gap-x-2.5 border-b px-4 py-2 text-[12px] font-semibold text-dim sm:px-5 [@container(min-width:720px)]:grid ${COT}`} aria-hidden style={{ borderColor: 'var(--line)' }}>
           <span /><span>{t('Học viên')}</span><span>{t('Hiện tại')}</span><span>{t('Bậc khai')}</span>
         </div>
         <ul className="m-0 list-none p-0">
@@ -281,7 +282,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
             const loiDong = kh?.loi ? t('Chưa hoàn tác: {loi}', { loi: dichChu(kh.loi) }) : k && !k.ok && k.loi ? t('Chưa lưu: {loi}', { loi: dichChu(k.loi) }) : null;
             const chuHt = loiDong ?? (vuaLuu ? (lv?.guiDuyet ? `✓ ${t('đã gửi duyệt {bac}', { bac: ngan(lv.bac ?? 0) })}` : '✓') : hienTai(e, doi));
             return (
-              <li key={e.studentId} className={`group/dong grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1.5 border-b px-4 py-2.5 sm:px-5 [@container(min-width:600px)]:h-11 [@container(min-width:600px)]:py-0 ${COT} ${tick.has(e.studentId) && !khoa ? 'bg-[color:var(--accent-soft)]' : ''}`}
+              <li key={e.studentId} className={`group/dong grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1.5 border-b px-4 py-2.5 sm:px-5 [@container(min-width:720px)]:h-11 [@container(min-width:720px)]:py-0 ${COT} ${tick.has(e.studentId) && !khoa ? 'bg-[color:var(--accent-soft)]' : ''}`}
                 style={{ borderColor: 'var(--line)' }}>
                 <span className="flex">
                   {!khoa && (
@@ -297,7 +298,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
                   className={`truncate text-[13px] ${loiDong ? 'font-semibold text-bad' : vuaLuu ? 'font-semibold text-ok' : ha ? 'font-semibold text-soon' : doi ? 'font-semibold text-[color:var(--accent)]' : e.capBac.khai === null && !e.bacNhan ? 'text-faint' : 'text-dim'}`}>
                   {loiDong ? `⚠ ${chuHt}` : chuHt}
                 </span>
-                <span className="col-span-3 min-w-0 [@container(min-width:600px)]:col-span-1">
+                <span className="col-span-3 min-w-0 [@container(min-width:720px)]:col-span-1">
                   {khoa ? (
                     <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-faint" title={lyDoKhoa(e)}>
                       <IconKhoa />{lyDoKhoa(e)}
@@ -318,12 +319,13 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
 export function ChipBac({ chon, cu, onPick, nhan, lon = false }: { chon: number | undefined | null; cu: number | null; onPick: (b: number) => void; nhan: string; lon?: boolean }) {
   /* A1-21 (lời 36): panel một em (`lon`) — chip ghi nhãn bậc (N126 ③ — RP1 · WL1); bảng cả lớp giữ tên ngắn (MOCKUP-1111 màn 2). */
   return (
-    <span role="group" aria-label={nhan} className={lon ? 'flex flex-wrap gap-1.5' : 'grid grid-cols-[1.25fr_repeat(6,minmax(0,1fr))] gap-1.5 sm:inline-flex sm:gap-1'}>
+    /* L08 (T4): 375 — cột chia đều làm gãy chữ ("WL / 1", "RP4 / +M"); cột theo chữ (không xuống dòng), khoảng thừa chia đều. */
+    <span role="group" aria-label={nhan} className={lon ? 'flex flex-wrap gap-1.5' : 'grid grid-cols-[repeat(7,auto)] gap-1.5 sm:inline-flex sm:gap-1'}>
       {BAC.map((b, i) => {
         const dang = chon === i;
         return (
           <button key={i} type="button" aria-pressed={dang} title={bacDu(dich(b))} aria-label={bacDu(dich(b))} onClick={() => onPick(i)}
-            className={`min-h-[44px] rounded-md border px-1.5 text-[13px] font-semibold tabular-nums transition-colors sm:min-w-[38px] ${lon ? 'sm:h-9 sm:min-w-[44px] sm:px-2.5 sm:text-sm' : 'sm:h-[30px] sm:min-h-0'} ${
+            className={`min-h-[44px] whitespace-nowrap rounded-md border text-[13px] font-semibold tabular-nums transition-colors sm:min-w-[38px] ${lon ? 'px-1.5' : 'px-1 sm:px-1.5'} ${lon ? 'sm:h-9 sm:min-w-[44px] sm:px-2.5 sm:text-sm' : 'sm:h-[30px] sm:min-h-0'} ${
               dang ? 'btn-primary'   /* nền đặc = nút chính (token `--nut-chinh-*`) */
                 : cu === i ? 'border-[color:var(--accent)] bg-[color:var(--accent-soft)] text-[color:var(--accent)]'
                 : `border-[color:var(--line)] text-slate-300 hover:border-[color:var(--accent)] ${lon ? '' : 'sm:border-transparent sm:group-hover/dong:border-[color:var(--line-strong)] sm:group-focus-within/dong:border-[color:var(--line-strong)]'}`}`}>

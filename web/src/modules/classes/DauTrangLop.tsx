@@ -61,7 +61,7 @@ export type HoSoLop = {
   dai: DaiLop | null;
   status?: string; finishedAt?: string | null;
   viewer: {
-    canPlanWeek: boolean; canAddStudents: boolean; canAssign: boolean; canAssignSubject?: boolean; canEditProgress: boolean;
+    canPlanWeek: boolean; canSuaLoTrinh?: boolean; canAddStudents: boolean; canAssign: boolean; canAssignSubject?: boolean; canEditProgress: boolean;
     /** RA-2511 Q3 (N52): đổi chương trình / lịch MT mặc định — CX không. */ canDoiChuongTrinh?: boolean;
     /** SUA-LICH-LOP: sửa khai giảng / tuần Progress / Final (GVCN lớp, Admin chi nhánh, QL) — máy chủ `duocSuaLichLop`. */
     canEditSchedule?: boolean;
@@ -70,7 +70,7 @@ export type HoSoLop = {
     editableSkills: string[]; isCoreTeacher: boolean;
     canReportCase: boolean; canRecordViolation: boolean; canEnterScores: boolean; canManageDiscipline?: boolean;
     /** OV-10b: ⋯ dòng của Admin / TVV / CX (`student.edit_info` · `student.edit_more`). */
-    coTheSuaThongTin?: boolean; coTheSuaThem?: boolean;
+    coTheSuaThongTin?: boolean; coTheSuaThem?: boolean; coTheSuaLoTrinh?: boolean; coTheNhapThiThat?: boolean; laGvLop?: boolean;
     /** OV-13i: Sửa thông tin cả lớp — GVCN / QL / TVV / CX đúng phạm vi (máy chủ `duocSuaCaLop`). */
     coTheSuaCaLop?: boolean;
     /** PR-LT: nút Chuyển tiếp lớp/badge — cùng luật CLASS_EDIT với canEditProgress, tên riêng cho rõ ý. */

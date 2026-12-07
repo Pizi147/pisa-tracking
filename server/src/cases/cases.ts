@@ -24,7 +24,7 @@ import { mucPaCua, maNhomHopLe, cauHinh, mondayOfDate,
   type CaseOutcome, type FollowUpOutcome, type InterventionKind,
 } from '../../../shared/domain/index.ts';
 import { HttpError, addDays, badRequest, canXacNhan, conflict, loi, chuTuDo, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
-import { boLopCu, boVaiBpxl, can, isCoreTeacherOf, khongQuyenTam, napTruocPhamVi, require_, scopeFor, type Principal } from '../permissions.ts';
+import { boLopCu, boVaiBpxl, can, coVaiPhu, isCoreTeacherOf, khongQuyenTam, napTruocPhamVi, require_, scopeFor, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { coNho, daXacNhan, nho, nhoTheoId, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { addJourney, notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
@@ -44,6 +44,7 @@ import { chenPa } from './taoPa.ts';
 import { ganMoTaTuO } from './nguyenNhanO.ts';
 import { quyenPhuTrachS } from '../fasttrack/attempts.ts';
 import { nguoiGiuKetQua, type DongGiuKetQua } from './giuKetQua.ts';
+import { LOAI_CHO_SQL, caseDangGiu, ctxLopNhan } from './hanChuyenLop.ts';
 import { NAP_DIEU_CHINH, apDungDieuChinh, chuanHoaDieuChinh, daDayCua, ghiBanDieuChinh, lichSuDieuChinhCuaCase, nguoiSauSua, soBuoiMoi } from './planRevisions.ts';
 import { chuanHoaNguoiThucHien } from './nguoiThucHien.ts';
 import { CAU_RUT_KTD, NUT_RUT_KTD, chanPaSauXacNhan, kiemNoiDungCase, mtCuoiNho, nhatKyXacNhan, rutKhongTheoDoiTrongTx, napTenGiua, tenGiuaCua, traXacNhanNgam, xacNhanCase, xacNhanPaQuyChe } from './sosAuto.ts';
@@ -498,13 +499,31 @@ function sosEditCtx(c: { class_id?: number | null; eff_student_id?: number | nul
  * Người phụ trách cần quyền XEM THẬT của lớp (không quyền tạm — giữ N48 / GV-CU-BO-TRO: GV cũ, người dạy bổ trợ không mở lại quyền sửa Case).
  * Cờ `canEdit` của web và mọi đường ghi Case đi qua đây (không lệch "nút hiện mà lưu 403").
  */
-export function suaDuocCase(p: Principal, c: { class_id?: number | null; eff_student_id?: number | null; topic?: string | null; owner_user_id?: number | null }): boolean {
+/**
+ * N140 (chủ SP 06/12, spec A T08): Case đang GIỮ ở GV cũ (`henChuyenCase`, chủ vẫn là người giữ) — người khác chỉ XEM tới khi thả (GV lớp mới chưa làm việc
+ * của Case cũ); Quản lý duyệt (`CASE_APPROVE`) vẫn làm được. 0 câu khi đã nhớ trong request (`caseDangGiu`).
+ */
+function giuNguoiKhac(p: Principal, caseId: number | null | undefined, c: { class_id?: number | null; eff_student_id?: number | null; owner_user_id?: number | null }): boolean {
+  if (caseId == null) return false;
+  const giu = caseDangGiu();
+  /* PR-A2: Case chờ người nhận chọn (`cho_nhan`) — GV cũ đã xong, người nhận chưa Tiếp tục: không ai sửa (trừ Quản lý duyệt) tới lúc chọn. */
+  const u = giu.choNhan.has(caseId) ? -1 : giu.theoCase.get(caseId);
+  return u !== undefined && u !== p.userId && (u === -1 || c.owner_user_id === undefined || c.owner_user_id === u)
+    && !can(p, PERMISSIONS.CASE_APPROVE, ctxLopNhan(c.eff_student_id));   // rà #2689 (3): theo lớp em đang học
+}
+export function suaDuocCase(p: Principal, c: { id?: number; class_id?: number | null; eff_student_id?: number | null; topic?: string | null; owner_user_id?: number | null }): boolean {
+  if (giuNguoiKhac(p, c.id, c)) return false;
   return can(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c)) || (c.owner_user_id != null && c.owner_user_id === p.userId
-    && can(khongQuyenTam(p), PERMISSIONS.ATTEMPT_VIEW, { classId: c.class_id, studentId: c.eff_student_id }));
+    && (can(khongQuyenTam(p), PERMISSIONS.ATTEMPT_VIEW, { classId: c.class_id, studentId: c.eff_student_id })
+      /* N140 (chủ SP 06/12): Case đang GIỮ ở GV cũ (em đã chuyển lớp / đổi GV) — chủ vẫn làm tới hết kỳ cuối dù không còn dạy lớp em đang học;
+         vẫn phải còn vai sửa Case ở chi nhánh lớp em (rà #2683 — mất vai / nghỉ thì không, `banGiaoCaseCho` thả). */
+      || (c.id != null && caseDangGiu().theoCase.get(c.id) === p.userId && coVaiPhu(p, PERMISSIONS.SOS_EDIT, { classId: c.class_id, studentId: c.eff_student_id }))));
 }
 /** Như `require_(SOS_EDIT)` nhưng theo `suaDuocCase` — câu lỗi + gợi ý quyền giữ nguyên. */
 function requireSuaCase(p: Principal, c: Parameters<typeof suaDuocCase>[1], message: string): void {
-  if (!suaDuocCase(p, c)) require_(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c), message);
+  if (suaDuocCase(p, c)) return;
+  if (giuNguoiKhac(p, c.id, c)) throw forbidden(message);   // N140: Case đang giữ ở GV cũ — `require_` dưới chỉ xét vai, không biết giữ
+  require_(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c), message);
 }
 
 /**
@@ -2908,6 +2927,22 @@ export function caseDetail(p: Principal, caseId: number) {
       id: h.id, field: h.field, oldValue: h.old_value, newValue: h.new_value,
       actorName: h.actor_name, createdAt: h.created_at,
     })),
+    /**
+     * N140 PR-A2: Case GIỮ ở GV cũ tới hết kỳ cuối (`giu`: "Đang ở {GV cũ}", Head "Bàn giao ngay") hoặc CHỜ người nhận chọn
+     * (`cho_nhan`: khối Tiếp tục / Dừng hẳn). null = không. Một câu (chỉ panel Case).
+     */
+    banGiao: (() => {
+      const h = conn.prepare(`SELECT h.loai, h.nguoi_cu, h.nguoi_moi, h.han_moi, u1.full_name AS ten_cu, u2.full_name AS ten_moi FROM viec_han_lan h
+          LEFT JOIN users u1 ON u1.id = h.nguoi_cu LEFT JOIN users u2 ON u2.id = h.nguoi_moi WHERE h.loai IN ${LOAI_CHO_SQL} AND h.viec_id = ?`).get(caseId) as any;
+      if (!h || c.status === 'done' || c.owner_user_id !== h.nguoi_cu) return null;
+      const quanLyCase = can(p, PERMISSIONS.CASE_APPROVE, ctxLopNhan(c.eff_student_id));   // rà #2689 (3): cùng ngữ cảnh `nhanCase` / `banGiaoNgay`
+      if (h.loai === 'cho_nhan') {
+        return { trangThai: 'cho_nhan' as const, nguoiCu: h.ten_cu ?? null, nguoiNhan: h.ten_moi ?? null, han: h.han_moi as string,
+          coTheChon: h.nguoi_moi === p.userId || quanLyCase, laNguoiNhan: h.nguoi_moi === p.userId };
+      }
+      return { trangThai: 'giu' as const, nguoiCu: h.ten_cu ?? null, khep: h.loai === 'cho_khep',
+        coTheBanGiaoNgay: h.loai === 'cho_chuyen' && quanLyCase };
+    })(),
     /*
      * CÒN THIẾU GÌ ĐỂ HOÀN THÀNH CASE — nói thẳng, không làm mờ một cái nút rồi để người
      * dùng tự đoán (mục 7.7 [5]). Rỗng nghĩa là đủ điều kiện đóng.
@@ -3777,9 +3812,9 @@ export function skillSupportBoard(p: Principal, studentId: number, cycleId?: num
            * lấy riêng `skill` theo đúng Case (`sosEditCtx` không dùng được thẳng ở đây vì
            * khác tên trường `class_id`/`eff_student_id`).
            */
-          canEdit: suaDuocCase(p, { class_id: lopDangHoc, eff_student_id: studentId, topic: c.topic, owner_user_id: c.owner_user_id }),   // Rà chặn ②: + người phụ trách
+          canEdit: suaDuocCase(p, { id: c.id, class_id: lopDangHoc, eff_student_id: studentId, topic: c.topic, owner_user_id: c.owner_user_id }),   // Rà chặn ②: + người phụ trách
           /* OV-12c: nút "Xác nhận Case" — cùng luật `coTheXacNhanCase` (sửa được Case hoặc GVCN lớp đang học), không thêm câu SQL mỗi Case. */
-          coTheXacNhanCase: suaDuocCase(p, { class_id: lopDangHoc, eff_student_id: studentId, topic: c.topic, owner_user_id: c.owner_user_id }) || laGvcnLopDangHoc(p, lopDangHoc),
+          coTheXacNhanCase: suaDuocCase(p, { id: c.id, class_id: lopDangHoc, eff_student_id: studentId, topic: c.topic, owner_user_id: c.owner_user_id }) || laGvcnLopDangHoc(p, lopDangHoc),
           /*
            * HOÀN THÀNH CASE NGAY TRÊN THẺ (PR-D). Khối `CasePanel` nhúng bên dưới thẻ đã bị
            * gỡ, nên thẻ tự nói: người xem có chốt được không, và còn gì đang chặn. Lấy đúng
@@ -5296,7 +5331,7 @@ export function gvCuDongCase(c: any, caseId: number, paId: number, outcome?: str
 /** PR-LT2a (Q9): PA Bổ trợ do người dạy (mặc định GVCN cho FOU) ghi — `quyenBoTro`; PA khác theo kỹ năng (C02). */
 const quyenPaTheoVaiTro = (p: Principal, iv: any, c: any) => laBoTro(iv)
   ? quyenBoTro(p, { ...iv, ctx: { classId: c.class_id ?? null, studentId: c.eff_student_id ?? null, topic: c.topic ?? null } }) || laNguoiGiuMiniTestCuaPa(p, iv)
-  : can(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c));   // PA có luật riêng (người giữ việc `giuCuaCase`, GV cũ N71) — không qua `suaDuocCase` của Case
+  : can(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c)) && !giuNguoiKhac(p, iv.case_id, c);   // N140: Case giữ ở GV cũ — GV lớp mới chưa ghi   // PA có luật riêng (người giữ việc `giuCuaCase`, GV cũ N71) — không qua `suaDuocCase` của Case
 
 /**
  * OV-12e: `ghiDuoc` của NHIỀU PA một lần (dòng panel số liệu) — CÙNG luật `caseDetail` (người giữ việc || `quyenPaTheoVaiTro`), ngữ cảnh lấy từ cột

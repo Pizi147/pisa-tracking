@@ -211,11 +211,11 @@ Làm **hai lần**: lần đầu tên `pisatracking-demo` (thử), lần sau tê
 Vẫn trong PowerShell đúng thư mục:
 
 ```powershell
-netlify sites:create --name pisa-progress
+netlify sites:create --name pisa-tracking
 ```
 
 - Nếu nó hỏi chọn **team** → dùng mũi tên lên/xuống chọn team của bạn → **Enter**.
-- Nếu báo tên `pisa-progress` **đã có người dùng** → chạy lại lệnh với tên khác, ví dụ `pisa-progress-qn`.
+- Nếu báo tên `pisa-tracking` **đã có người dùng** → chạy lại lệnh với tên khác, ví dụ `pisa-tracking-qn`.
   **Ghi lại tên đã dùng** — gọi là `<tên-site>` ở các bước sau.
 
 Rồi nối thư mục này với site vừa tạo:

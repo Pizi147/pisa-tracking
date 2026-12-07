@@ -189,7 +189,7 @@ const NHOM_CUA_MUC = Object.fromEntries(MUC_CV.map(([k, , n]) => [k, n])) as Rec
 export const nhanMucCv = (k: string): string => MUC_CV.find(([m]) => m === k)?.[1] ?? k;
 const MUC_CUA_LOAI: Record<string, MaMuc> = {
   score: 'mock',
-  cause: 'mo-ta', ghi_nhan_xet: 'mo-ta', xem_nx_s: 'mo-ta',
+  cause: 'mo-ta', ghi_nhan_xet: 'mo-ta', xem_nx_s: 'mo-ta', nhan_case: 'mo-ta',   // N140 PR-A2: bước của cả Case
   no_plan: 'pa', xac_nhan_pa: 'pa',
   ghi_ket_qua_pa: 'kq-pa', mini_test: 'kq-pa',   // N106: Mini Test là một dạng kết quả PA
   yt_xu_ly: 'vi-pham', yt_thuc_hien: 'vi-pham', khai_bac: 'vi-pham', yt_tra_lai: 'vi-pham',

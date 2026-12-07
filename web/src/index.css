@@ -2246,6 +2246,10 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .lt-luoi .bang { min-width: 0 !important; table-layout: fixed; }
     .lt-luoi .bang > :is(thead, tbody) > tr > :first-child { padding-left: 36px; }
   }
+  /* Ảnh chủ SP 06/12 ①: ô L / R "✓ 5.0 · 17/40" (≈ 105 px + lề 24) không vừa cột chia đều (113 px ở 1280) → giữ 132 như `rongKn` của LuoiFT. 1024–1279 chưa đủ chỗ: giữ chia đều như cũ. */
+  @media (min-width: 1280px) {
+    .lt-luoi .bang > colgroup > col:is([data-cot='listening'], [data-cot='reading']) { width: 132px !important; }
+  }
   /* NHẸ HƠN (v23 C1 `.kl`): panel chấm nhiều lớp — mỗi lớp một khối viền, đầu khối nổi (nền surface-2, vạch nhấn trái 3 px, mã lớp 16 / 700). */
   .pc-kl { border: 1px solid var(--line-strong); border-radius: 10px; overflow: clip; background: var(--surface); }
   .luoi-khung { border: 1px solid var(--line); border-radius: 10px; overflow: clip; background: var(--surface); }   /* PANEL-GON v24 `.lc`: lưới một lớp trong panel 720 */

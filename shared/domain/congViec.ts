@@ -420,7 +420,7 @@ export function chiaVachHan<T extends MucLocNhanh>(ds: readonly T[], homNay: str
  * ponytail: khoá theo chữ `phu` — đổi chữ `phu` ở `mywork.ts` có thể làm việc rơi vào "Khác" (VDV-5 bắt); nâng cấp = thêm trường môn có cấu trúc vào
  * WorkItem (đổi băm TD4-a).
  */
-const NHOM_CO_MON = new Set(['score', 'ghi_nhan_xet', 'cause', 'no_plan', 'ghi_ket_qua_pa', 'xac_nhan_pa', 'xem_nx_s']);
+const NHOM_CO_MON = new Set(['score', 'ghi_nhan_xet', 'cause', 'no_plan', 'ghi_ket_qua_pa', 'xac_nhan_pa', 'xem_nx_s', 'nhan_case']);
 export function monCuaViec(it: { group: string; phu?: string | null }): string | null {
   const m = NHOM_CO_MON.has(it.group) && it.phu ? it.phu.split(', ')[0].trim() : '';
   return m && m !== 'Kỹ năng' && !m.includes(' · ') ? m : null;
