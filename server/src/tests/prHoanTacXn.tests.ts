@@ -448,6 +448,27 @@ export async function runPrHoanTacXnTests(t: YThucTestKit) {
     } finally { cases.kyGhi.chan = false; }
   }));
 
+  check('N151 · công tắc chặn kỳ chỉ tắt được trong bộ kiểm: mặc định BẬT, không tệp ngoài server/src/tests ghi `kyGhi.chan` · bật → trước kỳ 409 · PA không hạn (Case tạm) vẫn phải đã xác nhận', () => thu(() => {
+    assert(/export const kyGhi = \{ chan: true \};/.test(doc('server/src/cases/cases.ts')), 'mặc định phải chặn');
+    const ghi: string[] = [];
+    const duyet = (d: string) => { for (const e of fs.readdirSync(path.join(REPO, d), { withFileTypes: true })) {
+      const f = `${d}/${e.name}`;
+      if (e.isDirectory()) { if (f !== 'server/src/tests') duyet(f); } else if (/\.tsx?$/.test(e.name) && /kyGhi\.chan\s*=(?!=)/.test(doc(f))) ghi.push(f);
+    } };
+    ['server/src', 'shared', 'web/src'].forEach(duyet);
+    assert(!ghi.length, `chỉ bộ kiểm được tắt chặn kỳ: ${ghi.join(', ')}`);
+    cases.kyGhi.chan = true;
+    try {
+      const { pa } = coPaCho();
+      xacNhanPa(QL, pa.id);
+      run('UPDATE case_interventions SET action_due = ? WHERE id = ?', addDays(TODAY, 10), pa.id); xoaNho();
+      assert(ma(() => cases.updateResult(QL, pa.id, KQ)) === 409, 'không tắt → trước kỳ 409');
+      const { pa: tam } = coPaCho();
+      run('UPDATE case_interventions SET action_due = NULL WHERE id = ?', tam.id); xoaNho();
+      assert(ma(() => cases.updateResult(QL, tam.id, KQ)) === 409, 'PA không hạn chưa xác nhận → 409');
+    } finally { cases.kyGhi.chan = false; }
+  }));
+
   check('GXN-3 · DỮ LIỆU CŨ (trước N151): Hoàn tác lần ghi đầu đã xác nhận ngầm → PA về chờ như trước, việc "Xác nhận PA" hiện lại; PA sửa sau đó → giữ xác nhận', () => thu(() => {
     const { c, pa } = coPaCho();
     const truoc = { pa: anhPa(pa.id), viec: viec(c.id) };

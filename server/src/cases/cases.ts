@@ -4179,7 +4179,8 @@ function hanKeSauGhi(iv: any, ngayGhi: string): string {
   return hanKe(iv.started_date ?? iv.cycle_started_on ?? ngayGhi, iv.action_due ?? null, ngayGhi, iv.so_buoi);   // N131 ①: PA 1 buổi → kỳ 1 tuần
 }
 
-/** N151: chặn ghi trước kỳ. Chỉ bộ phép kiểm tắt (`tests/run.ts` — phép kiểm cũ ghi ngay sau khi tạo PA); phép kiểm N151 bật lại. */
+/** N151: chặn ghi trước kỳ — LUÔN `true` ở máy chủ thật. Chỉ `server/src/tests/run.ts` tắt sau seed (phép kiểm cũ ghi ngay sau khi tạo PA); phép kiểm N151 bật lại
+ *  và kiểm không tệp nào ngoài `server/src/tests` ghi biến này. */
 export const kyGhi = { chan: true };
 export function updateResult(p: Principal, interventionId: number, input: {
   /** 'monitor' = tiếp tục theo dõi (mặc định) · 'end' = kết thúc phương án. */
