@@ -99,7 +99,7 @@ export async function runPrDhTests(t: YThucTestKit) {
 
   check('PR-DH (2) · Học viên & Lớp: cả hai nhóm có cột "Ngày thi" (V5 C21; ExamPlanText ở bảng và thẻ), 8 cột khớp hàng lớp', () => {
     /* UI-HV-LOP (Q-7): Học viên & Lớp là danh sách gọn (cột Lịch thi — `ChipLichThi`); bảng HV theo lớp đã gỡ khỏi BangHocVienLop. */
-    assert(/<ChipLichThi l=\{h\.lich\} them=/.test(doc('web/src/modules/students/DanhSachHvLop.tsx')), 'cột Lịch thi');   // U04-4: "Đã thi … · chờ KQ"
+    assert(/<ChipLichThi l=\{h\.lich\} \/>/.test(doc('web/src/modules/students/DanhSachHvLop.tsx')), 'cột Lịch thi');   // N153: sau thi thật → badge NhanSauThi, không ghép "chờ KQ" vào chip lịch
   });
 
   /* PR-OV3a (M2 §3): Tổng hợp lớp thường bỏ cột Dự kiến thi (bàn + điện thoại); Target giữ. */
@@ -108,7 +108,8 @@ export async function runPrDhTests(t: YThucTestKit) {
     assert(/TargetText/.test(b) && !/ExamPlanText|>Dự kiến thi<|nhan: 'Dự kiến thi'/.test(b), 'TargetText, không Dự kiến thi');
     assert(/>Target<\/th>/.test(b), 'tiêu đề cột bảng');
     assert(/nhan: 'Target'/.test(b), 'dòng thẻ điện thoại');
-    assert(!/fmtBand|kyVong/.test(b), 'lớp thường chỉ theo dõi Target, không so với điểm');
+    /* F09 / N144 (#2699): dòng Đầu vào hiện band L · R · S qua fmtBand (luật N53) — chỉ hiện, không so; vẫn cấm kỳ vọng. */
+    assert(!/kyVong/.test(b) && (b.match(/fmtBand\(/g) ?? []).length <= 1, 'lớp thường chỉ theo dõi Target, không so với điểm');
   });
 
   await checkAsync('PR-DH (6) · roster lớp thường trả cycle.target + examPlan; HV không có chu kỳ → cycle null, examPlan none, không lỗi', async () => {

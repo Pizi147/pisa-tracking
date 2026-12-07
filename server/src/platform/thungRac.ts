@@ -15,7 +15,7 @@ import { LOAI_CUA_BANG } from '../worklist/giaoViec.ts';
  */
 export const GIU_NGAY = 30;
 /** `xu_ly` (N125 ②): lần xử lý máy huỷ vì hết vi phạm, 3 ngày sau vào đây cùng Trao đổi với PH (`yThuc/tuyenQuaHan.ts`). */
-export type LoaiRac = 'case' | 'pa' | 'ket_qua_pa' | 'vi_pham' | 'tep' | 'hoc_vien' | 'lop' | 'tutor' | 'nhan_xet_tutor' | 'viec' | 'xu_ly';
+export type LoaiRac = 'case' | 'pa' | 'ket_qua_pa' | 'vi_pham' | 'tep' | 'hoc_vien' | 'lop' | 'tutor' | 'nhan_xet_tutor' | 'viec' | 'xu_ly' | 'ban_giao';
 
 type Dong = Record<string, unknown>;
 type Ban =

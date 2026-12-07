@@ -17,12 +17,14 @@ import {
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { ChonNguoi, type NguoiTrongDs } from '../../ui/PeoplePicker.tsx';
+import { NutMon } from '../../ui/NutMon.tsx';
 
 /** Một dòng của lưới: chữ thô như người nhập gõ/dán — máy chủ đọc và kiểm lại (ngày `dd/mm/yyyy`, email, band). */
 /** TVV-THEM: `consultantUserId` không có = theo máy chủ (cột chữ dán / người thêm là TVV); '' = để trống; số = TVV đã chọn. */
 type Row = Partial<Record<CotNhap | 'consultantUserId', string | number | null>>;
 type PreviewRow = { row: number; issues: VanDeNhap[]; consultantUserId?: number | null };
-type Preview = { rows: PreviewRow[]; issues: VanDeNhap[]; defaultStartWeek?: string | null; tvv?: NguoiTrongDs[]; tvvMacDinh?: number | null };
+type Preview = { rows: PreviewRow[]; issues: VanDeNhap[]; defaultStartWeek?: string | null; tvv?: NguoiTrongDs[]; tvvMacDinh?: number | null;
+  monLop?: { k: string; nhan: string }[] | null; coTheDoiMon?: boolean };
 type KetQua = {
   added: number; hangDaThem: number[];
   /** R2 C5: id lô — Hoàn tác `POST /intake/hoan-tac`. */
@@ -41,13 +43,18 @@ const RONG: Partial<Record<CotNhap, number>> = {
   /* I3 (PR-SL): "Overall" và chữ mẫu "dd/mm/yyyy" không bị cắt. */
   /* #9: thêm cột Lộ trình 80 — Họ tên, Email, Dự kiến thi, Đã thi tới MT, Tuần bắt đầu, Trạng thái gọn lại để lưới FT vẫn vừa 1440 (không cuộn ngang). */
   /* TVV-THEM (PTA rà #2328): thêm cột TVV mà lưới FT vẫn vừa 1440 (vùng lưới 1399 px) — các cột gọn lại. */
-  fullName: 140, dob: 172, email: 128, baselineScore: 64, entryListening: 44, entryReading: 44, entryWriting: 44,
-  entrySpeaking: 44, target: 80, examDate: 84, daThiToiMt: 100, startWeek: 128, route: 72,   // OV-9: Target 80 cho "6.5 KCK"
+  /* F09: + W1 · W2 · Grammar mà lưới FT vẫn vừa 1440 — tiêu đề đệm 6 px như ô nhập (`DEM_TH`), ô band 32 đệm 2 px (`BAND`), các cột chữ gọn lại. */
+  /* Chủ SP 08/12 (cân đối, tổng giữ 1396 px): Lộ trình 84 (không cắt "LT2"); ô band 40 bằng nhau, đệm trong 4 px — "6.5" hiện trọn; bớt Email, Dự kiến thi, Đã thi tới MT, Họ tên. Ngày sinh giữ 172 (dưới đó cắt "dd/mm/yyyy"). */
+  fullName: 98, dob: 164, email: 114, baselineScore: 54, entryListening: 40, entryReading: 40, entryWriting1: 40, entryWriting2: 40, entryWriting: 40,
+  entrySpeaking: 40, entryGrammar: 68, target: 80, examDate: 82, daThiToiMt: 60, startWeek: 128, route: 76,   // OV-9: Target 80 cho "6.5 KCK"
 };
+const BAND = new Set<CotNhap>(['entryListening', 'entryReading', 'entryWriting1', 'entryWriting2', 'entryWriting', 'entrySpeaking']);
+const DEM_TH = '!px-1.5';
 const GOI_Y_COT: Partial<Record<CotNhap, string>> = {
   fullName: t('HV đã có hồ sơ thì dùng Chuyển lớp, không tạo mới.'),
   baselineScore: t('Con số trên phiếu điểm chính thức. Nhập độc lập với bốn môn — không phải trung bình cộng.'),
-  entryWriting: t('Writing TỔNG trên phiếu điểm — không chia W1/W2.'),
+  entryWriting: t('W gộp trên phiếu IELTS. Có đủ W1 + W2 thì W tính từ hai bài, ô này bỏ qua.'),
+  entryGrammar: t('Chữ tự do, tối đa 20 ký tự — vd 35/50, 70%. Không tính vào Overall.'),
   target: t('Band 0–9, bước 0,5. Không cam kết đầu ra: thêm KCK (vd 6.5 KCK) — có kỳ vọng MT, không SOS. Trống = chưa có Target. Lớp thường: chỉ theo dõi.'),
   examDate: t('Gõ dd/mm/yyyy nếu đã biết ngày, mm/yyyy nếu mới biết tháng.'),
   daThiToiMt: t('HV cũ đã thi tới MT mấy ngoài web — web tạo sẵn MT cũ để nhập bù. Trống = HV mới.'),
@@ -55,8 +62,10 @@ const GOI_Y_COT: Partial<Record<CotNhap, string>> = {
   route: t('Lộ trình của HV — mặc định theo lớp; đổi riêng từng HV. Lịch MT tạo theo lộ trình HV.'),
 };
 /** TVV-THEM (chủ SP 28/11): cột TVV không bắt buộc, sau cùng (trước Trạng thái) — như ô TVV của Sửa cả lớp. */
-const RONG_TVV = 132;
-const RONG_TRANG_THAI = 88;
+const RONG_TVV = 122;
+const RONG_TRANG_THAI = 78;
+/** Bề ngang lưới ở 1440 (vùng lưới 1399 px) — lưới FT đủ cột vừa đúng khung này. */
+const KHUNG_LUOI = 1396;
 /** #9 (LO-TRINH-THEO-HV, chủ SP 11/11): lớp FT có cột Lộ trình từng em (LT1 · LT2 · RF; "Khác" mở ở Bước tiếp › Lộ trình mới). */
 const COT_LO_TRINH: CotLuoi = { key: 'route', nhan: 'Lộ trình' };
 const LO_TRINH_NHAP: readonly string[] = ROUTE_LO_TRINH_MOI.filter((k) => k !== ROUTE_KHAC);
@@ -92,6 +101,9 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
   const [classId, setClassId] = useState<number | null>(defaultClass?.id ?? null);
   /** Tuần cả lô người nhập tự chọn; '' = theo mặc định (K2-19). */
   const [startWeek, setStartWeek] = useState('');
+  /** N155: môn học của cả lô — null = đủ môn (mặc định). `monCfg` từ xem trước: môn chương trình (lớp thường) + quyền đổi môn. */
+  const [mon, setMon] = useState<string[] | null>(null);
+  const [monCfg, setMonCfg] = useState<{ ds: { k: string; nhan: string }[] | null; co: boolean } | null>(null);
   const [rows, setRows] = useState<Row[]>([{}]);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [moDong, setMoDong] = useState<number | null>(null);
@@ -114,6 +126,10 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
   const lopThuong = cls?.scoring_mode === 'ratio';
   const ktLop = kyThiCuaChuongTrinh(cls?.programme_code);   // P13: lớp KET / PET — Target theo thang Cambridge
   const cols = lopThuong || !cls?.route ? cotLuoiNhap(lopThuong) : [...cotLuoiNhap(false), COT_LO_TRINH];
+  /* PTA rà can-doi 08/12: lưới ít cột (lớp thường) — phần dư tới khung 1396 dồn cho Họ tên + Email (hai ô chữ dài), không chia đều cho ô điểm. */
+  const tongRong = 32 + cols.reduce((n, c) => n + (RONG[c.key] ?? 0), 0) + RONG_TVV + RONG_TRANG_THAI;
+  const du = Math.max(0, KHUNG_LUOI - tongRong);
+  const duCot = (k: CotNhap) => (k === 'fullName' ? Math.floor(du * 0.45) : k === 'email' ? du - Math.floor(du * 0.45) : 0);   // màn hẹp (`--d:0`) không cộng
   /* GD-5 dòng phụ lớp (lời 40): mọi lớp cùng một chi nhánh thì bỏ chi nhánh. */
   const motCn = new Set((classes.data ?? []).map((c: any) => c.branch_id)).size <= 1;
   const macDinh = cls ? tuanBatDauMacDinh({ lopThuong, khaiGiang: cls.start_date ?? null }, homNay) : null;
@@ -139,6 +155,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
       const r = await api.post<Preview>('/intake/preview', { rows, classId, defaultStartWeek: tuanChung || null });
       setPreview(r);
       setTvv({ ds: r.tvv ?? [], macDinh: r.tvvMacDinh ?? null, dong: rows.map((_, i) => r.rows.find((x) => x.row === i + 1)?.consultantUserId) });
+      setMonCfg({ ds: r.monLop ?? null, co: !!r.coTheDoiMon });
     } catch (e: any) { toast.push('error', e.message); }
   }, [rows, classId, tuanChung, toast]);
 
@@ -162,7 +179,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
     const gui = rows;
     try {
       const r = await api.post<KetQua>('/intake/commit', {
-        rows: gui, classId, defaultStartWeek: tuanChung || null, idempotencyKey: idempotencyKey.current,
+        rows: gui, classId, defaultStartWeek: tuanChung || null, idempotencyKey: idempotencyKey.current, monDangKy: monCfg?.co ? mon : null,
       });
       /* K2-21: panel Ở LẠI — bỏ các dòng đã thêm, giữ dòng còn lỗi để sửa rồi thêm tiếp (khoá mới, không trả lại kết quả cũ). */
       idempotencyKey.current = moiKhoa();
@@ -229,7 +246,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
             {classes.error && !classes.data ? <LoiTaiNho id={lf.oId('lop')} chu={t('Không tải được lớp.')} onRetry={classes.reload} className="" /> :
             <ChonLop ariaLabel={t('Thêm vào lớp')} {...lf.o(loiLo, 'lop')} value={classId} khongKhop={classes.data ? undefined : t('Đang tải…')}
               onChange={(id) => {
-                setClassId(id); setStartWeek(''); setKetQua(null); setPreview(null); setDaDan(null);
+                setClassId(id); setStartWeek(''); setKetQua(null); setPreview(null); setDaDan(null); setMon(null); setMonCfg(null);
                 /* TVV-THEM: đổi lớp = có thể đổi chi nhánh → bỏ TVV đã chọn, theo mặc định của lớp mới. */
                 setTvv({ ds: [], dong: [], macDinh: null }); doiLuoi((rs) => rs.map(({ consultantUserId: _bo, ...r }) => r));
               }}
@@ -239,6 +256,12 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
           <Field label={t('Tuần bắt đầu học')} luat={t('Mặc định cho mọi dòng; cột tuần dán từ Excel vẫn thắng.')} hint={goiYTuan ?? undefined}>
             <ONgay kieu="tuan" value={tuanChung} onChange={(v) => { setStartWeek(v); setPreview(null); }} />
           </Field>
+          {/* N155: môn học của cả lô (FT: L · R · W1 · W2 · S; lớp thường: môn chương trình), mặc định đủ môn; đổi riêng từng em ở Sửa thông tin. */}
+          {classId && monCfg?.co && (
+            <Field label={t('Môn học')} luat={t('Áp cho mọi dòng; đổi riêng từng HV ở Sửa thông tin.')}>
+              <NutMon ariaLabel={t('Môn học')} value={mon} onChange={setMon} ds={monCfg.ds} />
+            </Field>
+          )}
         </div>
 
         {/* I3: ô dán phông thường, nút "Đọc nội dung đã dán" nằm DƯỚI ô dán. */}
@@ -304,21 +327,21 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
 
         <div className="overflow-x-auto">
           {/* TVV-THEM: màn hẹp chữ ô nhập to hơn (16 px) — lưới cuộn ngang sẵn, nên mọi cột rộng thêm 20 % (`--k`), 1440 giữ vừa khung. */}
-          <table className="w-full table-fixed text-sm [--k:1] max-sm:[--k:1.2]"
-            style={{ minWidth: `calc(${32 + cols.reduce((n, c) => n + (RONG[c.key] ?? 0), 0) + RONG_TVV + RONG_TRANG_THAI}px * var(--k))` }}>
+          <table className="w-full table-fixed text-sm [--k:1] [--d:1] max-sm:[--k:1.2] max-sm:[--d:0] [&_td_input.field:not(.text-center)]:!px-1.5"
+            style={{ minWidth: `calc((${tongRong}px + ${du}px * var(--d)) * var(--k))` }}>
             <colgroup>
-              {[32, ...cols.map((c) => RONG[c.key] ?? 0), RONG_TVV, RONG_TRANG_THAI].map((w, i) => <col key={i} style={{ width: `calc(${w}px * var(--k))` }} />)}
+              {[[32, 0], ...cols.map((c) => [RONG[c.key] ?? 0, duCot(c.key)]), [RONG_TVV, 0], [RONG_TRANG_THAI, 0]].map(([w, d], i) => <col key={i} style={{ width: `calc((${w}px + ${d}px * var(--d)) * var(--k))` }} />)}
             </colgroup>
             <thead>
               <tr>
-                <th className="th">#</th>
+                <th className={`th ${DEM_TH}`}>#</th>
                 {cols.map((c) => (
-                  <Th key={c.key} hint={c.key === 'target' && ktLop ? t('{ten}: số nguyên {min}–{max}, không KCK. Bỏ trống = chưa có Target.', { ten: ktLop.ten, min: ktLop.min, max: ktLop.max }) : GOI_Y_COT[c.key]} align={c.so ? 'right' : 'left'}>
+                  <Th key={c.key} hint={c.key === 'target' && ktLop ? t('{ten}: số nguyên {min}–{max}, không KCK. Bỏ trống = chưa có Target.', { ten: ktLop.ten, min: ktLop.min, max: ktLop.max }) : GOI_Y_COT[c.key]} align={c.so ? 'right' : 'left'} className={BAND.has(c.key) ? '!px-0.5' : c.key === 'daThiToiMt' ? `${DEM_TH} !whitespace-normal` : DEM_TH}>
                     {nhanCot(c.nhan)}{c.batBuoc && <span className="text-bad"> *</span>}
                   </Th>
                 ))}
-                <Th hint={t('Không bắt buộc. TVV thêm HV thì mặc định là chính TVV đó — đổi hoặc bỏ trống được.')}>{t('TVV')}</Th>
-                <Th>{t('Trạng thái')}</Th>
+                <Th className={DEM_TH} hint={t('Không bắt buộc. TVV thêm HV thì mặc định là chính TVV đó — đổi hoặc bỏ trống được.')}>{t('TVV')}</Th>
+                <Th className={DEM_TH}>{t('Trạng thái')}</Th>
               </tr>
             </thead>
             <tbody>
@@ -345,7 +368,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                         const title = cua.map((x) => dich(x.message)).join(' · ') || undefined;
                         const nhan = t('{cot} dòng {n}', { cot: nhanCot(c.nhan), n: i + 1 });
                         return (
-                          <td key={c.key} className="td px-1.5 py-1.5">
+                          <td key={c.key} className={`td ${BAND.has(c.key) ? 'px-0.5' : 'px-1.5'} py-1.5`}>
                             {c.key === 'route' && LO_TRINH_NHAP.includes(ltO) ? (
                               <select className={`field !pl-2${vien}`} aria-label={nhan} title={title} aria-invalid={loiO || undefined} value={ltO}
                                 onChange={(e) => setCell(i, 'route', e.target.value === cls?.route ? '' : e.target.value)}>
@@ -360,12 +383,13 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                                 toiDa={homNay} onChange={(v) => setCell(i, 'dob', v)} />
                             ) : (
                               <input
-                                className={`field${c.so ? ' text-right tabular-nums' : ''}${c.key === 'email' ? ' placeholder:font-bold placeholder:text-late' : ''}${vien}`}
+                                className={`field${BAND.has(c.key) ? ' !px-1 text-center tabular-nums' : c.so ? ' text-right tabular-nums' : ''}${c.key === 'email' ? ' placeholder:font-bold placeholder:text-late' : ''}${vien}`}
                                 value={String(r[c.key] ?? '')}
                                 type={c.key === 'email' ? 'email' : 'text'}
                                 inputMode={c.key === 'target' ? undefined : c.so ? 'decimal' : c.key === 'email' ? 'email' : undefined}
                                 placeholder={c.key === 'dob' ? 'dd/mm/yyyy' : c.key === 'email' && !dongTrong(r) ? t('Thiếu') : undefined}
                                 autoComplete="off"
+                                maxLength={c.key === 'entryGrammar' ? 20 : undefined}
                                 title={title}
                                 aria-invalid={loiO || undefined}
                                 aria-label={nhan}
@@ -376,7 +400,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                           </td>
                         );
                       })}
-                      <td className="td px-1.5 py-1.5">
+                      <td className="td px-0.5 py-1.5">{/* PTA rà 08/12: đệm 2 px — ô TVV 122 đủ kính lúp + "Chọn" + mũi tên */}
                         <ChonNguoi nhom="nhan_vien" choToi={false} choNgoai={false} ds={tvv.ds} choTrong={t('— Chưa chọn —')} placeholder={t('Chọn')}
                           ariaLabel={t('{cot} dòng {n}', { cot: t('TVV'), n: i + 1 })}
                           value={tvvId ? { kieu: 'tai_khoan', id: tvvId, ten: tvv.ds.find((x) => x.id === tvvId)?.ten ?? `#${tvvId}` } : null}

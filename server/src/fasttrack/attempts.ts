@@ -3001,15 +3001,19 @@ export function baiChamSpeaking(p: Principal, today = demoToday(),
       ...(laMt0(a) ? { mt0Sos: kyNangSosMt0(result.bands, a.target_at_attempt ?? null, a.programme_code, kyNangHuy(skillRows)) } : {}),
     }];
   }).sort((x, y) => soSanhLop({ code: x.classCode }, { code: y.classCode }) || x.studentName.localeCompare(y.studentName, 'vi') || x.attemptNo - y.attemptNo);
-  /* S-CHEO-CN: tên chi nhánh cho đầu nhóm "Chi nhánh khác" — một câu theo lô id. */
-  if (cnKhac && rows.length) {
-    const ids = [...new Set(rows.map((r) => bangLop().get(r.classId)?.branchId ?? -1))];
+  /* S-CHEO-CN: tên chi nhánh cho đầu nhóm "Chi nhánh khác" — một câu theo lô id. L45 (chủ SP 07/12): `dsCn` = MỌI chi nhánh khác có lớp chấm chéo
+     (`lopS`, kể cả chưa có bài) cho ô Chi nhánh — cùng câu, không thêm request. */
+  let dsCn: { id: number; name: string }[] | undefined;
+  if (cnKhac) {
+    const ids = [...new Set(lop.map((id) => bangLop().get(id)?.branchId ?? -1))];
     const ten = new Map((conn.prepare(`SELECT id, name FROM branches WHERE id IN (${ids.map(() => '?').join(',')})`).all(...ids) as any[]).map((b) => [b.id as number, b.name as string]));
     /* `xemHoSo: false` (mẫu GV-CU-BO-TRO): chỉ mở quyền SỬA ô S, không mở hồ sơ em / lượt chi nhánh khác — tên + MTn chữ thường, không link dẫn tới 403. */
     for (const r of rows as any[]) { const b = bangLop().get(r.classId)?.branchId ?? -1; r.branchId = b; r.branchName = ten.get(b) ?? ''; r.xemHoSo = false; }
+
+    dsCn = [...ten].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
   }
   /* GD-2: ô "GV chấm" đầu ngăn lớp × tuần — lựa chọn của NGƯỜI XEM (người lưu), một câu theo lô. */
-  return { rows, soBai: rows.filter((r) => r.cho).length, gvChamCot: docGvChamCotLo(p, rows.map((r) => r.classId)) };
+  return { rows, soBai: rows.filter((r) => r.cho).length, gvChamCot: docGvChamCotLo(p, rows.map((r) => r.classId)), ...(dsCn ? { dsCn } : {}) };
 }
 
 export { notify };

@@ -16,9 +16,9 @@ import { CotCaseHv, type MoCot } from './CotCaseHv.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { CacLoTrinh } from './CacLoTrinh.tsx';
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
-import { HopGiaHan, NhanSauThi } from './HopGiaHan.tsx';
+import { NhanSauThi } from './HopGiaHan.tsx';
 import { Nhan, NhanLich } from '../../ui/Nhan.tsx';
-import { CHU_DA_XONG, bacNgan, diemW12, mucQuanLyHocVien, xemYThucTheoVai, soTenViet } from '@shared/domain/index.ts';
+import { CHU_DA_XONG, chuSauThi, bacNgan, diemW12, mucQuanLyHocVien, xemYThucTheoVai, soTenViet } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { DaiChoDuyet, DaiTamDung, DongLienHe, DongThongTin, ThanhViec, viecSangPanel, type Viec } from './DauHoSo.tsx';
 import { NutTask } from '../congViec/NutTask.tsx';
@@ -104,7 +104,6 @@ export default function StudentDetailPage() {
   /* GD-7 (③ K8a): 375 mở Case bằng Ngăn Case toàn màn, không bung trong cột. */
   const dienThoai = useDienThoai();
   const [viecQuanLy, setViecQuanLy] = useState<ViecQuanLy | null>(null);
-  const [giaHan, setGiaHan] = useState(false);   // OV-13q
   const [quayLaiBt, setQuayLaiBt] = useState(false);   // OV-13m: Quay lại học sau Tạm dừng sau thi = panel Bước tiếp mở sẵn Lộ trình mới
   /* OV-10b (mockup vai mục 3): TVV / CX / Admin — nút việc của vai hiện thẳng (không ⋯), khối Đang xử lý. QL / GV không đổi. */
   const [planOpen, setPlanOpen] = useState(false);
@@ -339,7 +338,8 @@ export default function StudentDetailPage() {
               {/* N48 (③ K9f): GV / GVCN lớp cũ xem chỉ đọc 30 ngày từ ngày em rời lớp. */}
               {lopCu && <Info>{t('Lớp cũ · chỉ xem')}</Info>}
               {/* OV-13q: "Đã thi · chờ kết quả · hạn …" / "Đã xong · chờ bước tiếp · hạn …" thay nhãn "Đã xong" khi còn việc sau thi. */}
-              {data.sauThi ? <NhanSauThi s={data.sauThi} onHan={data.sauThi.coTheGiaHan ? () => setGiaHan(true) : undefined} /> : bt && (!bt.chon || bt.hen) && <Nhan tone="ok">{CHU_DA_XONG}</Nhan>}
+              {/* N153 ① (chủ SP 07/12): đầu hồ sơ chỉ chip trạng thái — không ngày hạn, không gia hạn (hạn + gia hạn ở việc trong Công việc; chủ SP 08/12). */}
+              {data.sauThi ? <NhanSauThi s={data.sauThi} /> : bt && (!bt.chon || bt.hen) && <Nhan tone="ok">{CHU_DA_XONG}</Nhan>}
             </h1>
             {/* ml-auto: xuống dòng ở 375 thì nút vẫn bám phải — menu ⋯ (mở về bên trái) không tràn khỏi màn. */}
             <div className="ml-auto flex flex-wrap items-start gap-2">
@@ -537,7 +537,7 @@ export default function StudentDetailPage() {
       {/* GD-7: panel việc của Công việc, tại hồ sơ — lưu xong tải lại hồ sơ + bảng kỹ năng (thanh việc, cột Case cùng nguồn).
           ĐB-1 (N101 + N115; chủ SP 02/12 "giữ như cũ ở trang học thuật, không thiên về công việc quá mức"): CHỈ việc mở từ "Việc cần làm" (và tab Ý thức, dưới)
           rộng 60 % như Công việc; Case mở từ tab Học thuật / Hành trình / `?case=`, Bàn giao, Bước tiếp, Lịch MT giữ bề rộng cũ. */}
-      <PanelViec60.Provider value><MoViecBuoc.Provider value={moBuoc}><QuayLaiPanel.Provider value={truocHs && viecMo ? { nhan: tenBoEm(truocHs), onClick: () => { setViecMo({ it: truocHs, ds: [] }); setTruocHs(null); } } : null}>{/* KC-3 (N126 ①): Tuyến trong panel cũng bấm được bước */}
+      <PanelViec60.Provider value><MoViecBuoc.Provider value={moBuoc}><QuayLaiPanel.Provider value={truocHs && viecMo ? { nhan: tenBoEm(truocHs), khoa: truocHs.key, onClick: () => { setViecMo({ it: truocHs, ds: [] }); setTruocHs(null); } } : null}>{/* KC-3 (N126 ①): Tuyến trong panel cũng bấm được bước */}
       {/* v31 d2: đầu panel "i / n" như hồ sơ lớp — vị trí việc trong danh sách lúc mở. */}
       {viecMo && <DemViecPanel.Provider value={{ i: viecMo.ds.findIndex((x) => x.key === viecMo.it.key) + 1, n: viecMo.ds.length, nhan: t('Việc cần làm') }}>
         <PanelViec key={viecMo.it.key} it={viecMo.it} onDong={() => { setViecMo(null); setTruocHs(null); }} onDaLam={daLamViec}
@@ -546,10 +546,6 @@ export default function StudentDetailPage() {
       </QuayLaiPanel.Provider></MoViecBuoc.Provider></PanelViec60.Provider>
       {!viecMo && !ngan && nutTask('noi')}
 
-      {giaHan && data.sauThi && (
-        <HopGiaHan x={{ cycleId: data.sauThi.cycleId, han: data.sauThi.han, daGiaHan: data.sauThi.daGiaHan }} hocVien={data.fullName} lop={lopTruocSau?.code ?? null}
-          onClose={() => setGiaHan(false)} onDone={reload} />
-      )}
       {p.banGiao != null && <BanGiaoPanel docLenh={p.banGiao} onClose={() => xoaThamSo('ban-giao')} onDone={() => {}} />}
       {p.tongKet != null && <NganTongKet cycleId={p.tongKet} onClose={() => xoaThamSo('tong-ket')} onDoi={reload} />}
       {(p.buocTiep != null || quayLaiBt) && (
@@ -666,7 +662,7 @@ function KetQuaMt({ a, gon = false }: { a: any; /** 375: "✓ Đạt", chip SOS 
 /** Kết quả của hàng Thi thật: Đạt Target / Chưa đạt Target · −0.5 (OVR so Target lúc nhập) · đã thi chờ KQ · chưa thi · không thi. */
 function KetQuaThi({ th }: { th: ThiThatD | 'khong' }) {
   if (th === 'khong') return <span className="text-slate-300">{t('Không thi')}</span>;
-  if (th.loai === 'cho') return <NhanLich loai="da-thi">{t('Đã thi · chờ KQ')}</NhanLich>;
+  if (th.loai === 'cho') return <NhanLich loai="da-thi">{chuSauThi({ giaiDoan: 'da_thi_cho_kq' })}</NhanLich>;
   if (th.loai === 'du-kien') return <span className="text-slate-400">{t('chưa thi')}</span>;
   const { ovr } = th.diem, tg = th.target;
   if (ovr == null || tg == null) return null;
@@ -691,7 +687,8 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, cycleId, t
   /** UI-CHART-D: hàng Thi thật cuối bảng (null = chưa có kế hoạch thi). */
   thi?: ThiThatD | 'khong' | null;
 }) {
-  const thiKq = thi && thi !== 'khong' && thi.loai === 'kq' ? thi : null;
+  /* #2699 (chủ SP 08/12): có KQ hoặc đã nhập dở vài kỹ năng (`cho`) → hiện từng ô đã có; ô chưa có "–". */
+  const thiKq = thi && thi !== 'khong' && (thi.loai === 'kq' || Object.values(thi.diem).some((v) => v != null)) ? thi : null;
   const diemThi = (k: 'l' | 'r' | 'w' | 's' | 'ovr') => (thiKq?.diem[k] != null ? <DiemKq diem={thiKq.diem[k]!} kyVong={thiKq.target} /> : '—');
   /* TL-GV (v20): điểm kỹ năng thi thật = ô hộp → hộp Tuần dạy (GV · số tuần · %). OVR có đủ L R W S cạnh → chữ thường. */
   const oThi = (k: 'l' | 'r' | 'w' | 's') => (thiKq?.diem[k] != null
@@ -808,7 +805,8 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, cycleId, t
               {coCotLop && <td className="td">IELTS</td>}
               <td className="td whitespace-nowrap">{ngayThi}</td>
  {thiKq ? (['l', 'r', 'w', 's', 'ovr'] as const).map((k) => <td key={k} colSpan={k === 'w' ? 2 : undefined} className={so}>{k === 'ovr' ? diemThi(k) : k === 'w' ? <span className="flex justify-center">{oThi(k)}</span> : oThi(k)}</td>)
-                : <td colSpan={6} className="td" />}
+                /* #2699 (chủ SP 08/12): chưa có KQ → từng ô L · R · W · S · OVR "–" như lượt MT chưa điểm, không một ô gộp trống. */
+                : (['l', 'r', 'w', 's', 'ovr'] as const).map((k) => <td key={k} colSpan={k === 'w' ? 2 : undefined} className={so}>{fmtBand(null)}</td>)}
               <td className={so}>{thi !== 'khong' && thi.target != null ? `Target ${fmtBand(thi.target)}` : '—'}</td>
               <td className="td td-phai"><KetQuaThi th={thi} /></td>
             </tr>

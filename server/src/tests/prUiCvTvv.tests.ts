@@ -100,7 +100,7 @@ export async function runPrUiCvTvvTests(t: any) {
       bp.ghiKetQuaBaoPh(a, { viecIds: [v.viecId], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Mẹ HV đã nghe' });
       const x = bp.xemViecBaoPh(a, v.viecId);
       assert(x.boiCanh.nguoiLuu === gvcn.fullName && x.boiCanh.lop === LOP && !!x.boiCanh.luuLuc, JSON.stringify(x.boiCanh));
-      assert(x.boiCanh.noiDung === 'Đi học muộn (07/09, 08/09, 09/09). Nhắc nhở lần 1', x.boiCanh.noiDung);
+      assert(x.boiCanh.noiDung === '- **Đi học muộn** (07/09, 08/09, 09/09)\nNhắc nhở lần 1', x.boiCanh.noiDung);
       assert(x.thuHoiCho === null, 'chưa xin thu hồi');
       xinThuHoiCho(conn, gvcn, v.measureId, 'Nhầm ngày');
       const y = bp.xemViecBaoPh(a, v.viecId);

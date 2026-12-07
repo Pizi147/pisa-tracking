@@ -1,6 +1,6 @@
 # Bàn giao — Điểm đầu vào: Grammar + W1 / W2 (C2 · F09 · N144)
 
-Session code `diem-dau-vao` (Opus 5.5 · high). Trạng thái (07/12): **PTA Plan đã duyệt (XM-1, XM-2 bên dưới). PR1 máy chủ + migrate: code xong, test lẻ + migrate bản chép đạt, chờ lượt npm run check → mở PR. PR2 giao diện: chưa làm.**
+Session code `diem-dau-vao` (Opus 5.5 · high). Trạng thái (07/12 khuya): **PR1 = #2698 nháp (máy chủ + migrate). PR2 = #2699 nháp (xếp chồng trên PR1, giao diện + Xuất Excel). Ảnh cặp xong (`docs/anh/diem-dau-vao/`, 29 ảnh, bảng ở khop-khac). Check ở đỉnh #2699 (tính cả #2698): EXIT 0 (xem dòng cuối). Chờ chủ SP duyệt ảnh cặp; khi merge đổi đích PR2 sang main.**
 
 ## Hiện trạng đã kiểm (07/12, main 77c6948)
 
@@ -59,4 +59,26 @@ Session code `diem-dau-vao` (Opus 5.5 · high). Trạng thái (07/12): **PTA Pla
 ## Tiến độ PR1
 - Migrate `server/src/migrate/prDauVao.ts`: bản chép mig.sqlite (02/12) — learning_cycles 1109 → 1109, baseline_writing khác null 232 → 232 (tổng 1132,5 giữ), ban_chup_lo_trinh 262 → 262; chạy lần 2 không làm gì.
 - Phép kiểm mới `prDauVao.tests.ts` (DV-0…7); sửa phép kiểm luật cũ: prSl SL-1, prOv3a OV3a-3, prNhap NHAP (3), prNt NT-1, run.ts [12.1].
-- PR2 còn: `cotLuoiNhap` / TIEU_DE (prNhap dòng 44 kiểm danh sách cột lớp thường — sửa cùng PR2), form, BangHoSoLop, BangDiemLopThuong, hồ sơ HV, NganTongKet, xuất.
+- Lớp thường dán cột Overall → bỏ qua có lưu ý (lưới lớp thường không có ô Overall).
+
+## Tiến độ PR2 (giao diện, nhánh chồng `claude/diem-dau-vao-pr2`)
+- Lưới Thêm HV: FT Overall · L · R · W1 · W2 · W · S · Grammar; lớp thường L · R · Grammar · S. Dán KHÔNG tiêu đề giữ thứ tự 12 cột cũ,
+  W1 · W2 · Grammar nối sau Tuần bắt đầu (file cũ không lệch cột, không báo thiếu).
+- Sửa thông tin: FT L R W1 W2 S (+ Overall khi thiếu) + Grammar, "W x (gộp)" khi chỉ có W cũ; lớp thường L R Grammar S. Grammar gửi `dauVaoGrammar`.
+- Hồ sơ lớp FT (`BangHoSoLop`): dòng Đầu vào tách W1 / W2 khi có. Bảng lớp thường (`BangDiemLopThuong`): dòng Đầu vào, Grammar ở cột W (FOU: G+V).
+  Ngăn Tổng kết: W1 / W2 + Grammar; lớp thường "L · R · Grammar · S".
+- Xuất Excel (chủ SP 07/12 "có đủ hết"): danh sách HV có cột chọn "Điểm đầu vào" = 8 cột OVR · L · R · W1 · W2 · W · S · Grammar, có trong mẫu Kết quả Test; MT0 liên kết lấy điểm lượt. Đặt ở PR2 (không cần migrate; PR1 đang chờ check). Phép kiểm DV-8, F15-7 sửa; nhóm prDauVao,prOv15f,prNhap,prNt,prSl 457/457 đạt.
+- Ảnh cặp: lưới FT 1440 đã vừa (16cc53f0b), nhãn Xuất danh sách một dòng (d38aa2c2a). Check lần 1 EXIT 1 (SL-6 bề rộng, PR-DH 6 fmtBand, UX3 placeholder) → sửa ở commit kế; check lần 2: chỉ kiem-band (toFixed ≠ fmtBand, N53) → 7ed2b5d96 trả fmtBand, PR-DH (6) chỉ cấm kỳ vọng. **Check lần 3 ở 7ed2b5d96: EXIT 0, 6726 phép đạt, tốc độ 93 đạt, kiem-* đều ok (SQLD bỏ qua — không có sqld trên máy). Một check tính cả #2698 (PR2 chứa PR1).**
+
+## N153 ⑤ (08/12, commit 1e4237c70 trên pr2)
+- Sửa cả lớp lớp thường: ô Đầu vào L / R / Grammar / S. Dòng Thi thật hồ sơ HV: từng ô L · R · W · S · OVR.
+- FT / lớp thường KHÔNG tráo — chỉ đổi nhãn ảnh. Môn học lớp thường: [XM] chờ PTA.
+- Kiểm: prSl 396 · prDauVao + prDh + prSvLoTrinh 432 đạt; typecheck sạch. Chưa check đầy đủ.
+
+## N155 (08/12, nhánh `claude/n155-mon-lop-thuong`, xếp chồng trên pr2)
+- Lớp thường chọn môn = môn chương trình ở Sửa 1 HV, Sửa cả lớp, đầu hồ sơ; bỏ môn hệ quả như FT. Chi tiết + [XM] ở khop-khac mục N155.
+- Thêm HV ô Môn cả lô; bài đã chấm môn bỏ ra khỏi kết quả + SOS; bàn giao lọc môn (fe607a1bb). Kiểm: prMonDangKy (+ MDK-N155b), prSl, prDauVao, prSvLoTrinh đạt; typecheck sạch. Chạy lẻ keHoachTest đỏ 5 phép thiếu seed (không liên quan). Chưa check đầy đủ.
+
+## Chủ SP duyệt 08/12 trừ 2 điểm (pr2 d0660f532 → 251ad29c8, merge lên n155)
+- Tổng kết HV FT: hàng cuối = Thi thật so đầu vào (bỏ MT cuối). Cân đối cột: bảng MT, Thêm HV (tổng 1396), Môn lớp thường Sửa cả lớp.
+- Rà ảnh can-doi 08/12 (PTA): Tổng kết lớp bỏ MT cuối; thẻ Thi thật một hàng; lề bảng lớp thường; ô band đủ 6.5, tiêu đề lưới Thêm HV không tràn; Case "Reading". Kiểm: prMonDangKy + prSl + prDauVao + prSvLoTrinh 472 đạt; typecheck sạch. Ảnh: docs/anh/diem-dau-vao/can-doi (không commit).

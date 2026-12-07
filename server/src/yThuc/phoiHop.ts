@@ -1,8 +1,9 @@
 import { DS_JSON, db, theoLo, theoLoJson, tx } from '../db.ts';
+import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { fmtBand, mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
   COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_STATUS_LABEL,
   CHUONG_TRINH_KHONG_CHIA_MON, COORDINATION_SYNC_REVIVE_REASONS, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
-  type CoordinationKind, type CoordinationRemoveReason, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, addDaysIso, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet, tuanLich } from '../../../shared/domain/index.ts';
+  type CoordinationKind, type CoordinationRemoveReason, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, addDaysIso, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet, tuanLich, dsNoiDung, tenNhomMon } from '../../../shared/domain/index.ts';
 import { PERMISSIONS, TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, conflict, loi, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -613,7 +614,7 @@ function turnsOf(p: Principal, rows: any[]): CoordinationTurn[] {
       /* R5-4: Trao đổi với PH theo CASE — môn đã "Không cần theo dõi" / rút vì sửa điểm không nằm trong "môn khó khăn". Việc đã làm: chỉ môn đóng trước ngày làm. */
       const truot = skills;
       noiDungCua = (daLamNgay) => { const tinh = monTinhBaoPh(truot, boBaoPh.get(attemptId), daLamNgay); return noiDungBaoPh({
-        ketQua: [kq.chinh, kq.phu].filter(Boolean).join(' · '),
+        ketQua: [kq.chinh, kq.phu && `Không đạt: ${tenNhomMon(a.programme_code, skills)}`].filter(Boolean).join(' · '),   // N156: môn nối dấu phẩy như dòng Kỹ năng (tenNhomMon)
         monTruot: tinh.map((s) => tenMonNgan(a.programme_code, s)),
         nguyenNhan: tinh.map((s) => nguyenNhan.get(`${a.student_id}:${s}`) ?? '').filter(Boolean),
         boTro: tinh[0] ? moTaBoTro(a.programme_code, tinh[0]) : 'chưa có PA bổ trợ',
@@ -1000,11 +1001,14 @@ export function noiDungNguonTvv(p: Principal, id: number): string | null {
   const t = turnsOf(p, [loadAction(id)])[0];
   if (!t) return null;
   const a = t.actions[0];
-  if (a?.noiDung) return a.noiDung.join('\n');
-  const s = t.the;
-  return [`${s.luot} · Overall ${s.ovr ?? '—'}${s.moc != null ? ` / kỳ vọng ${s.moc}` : ''}${s.tam ? ' (tạm)' : ''}`, s.truot.length ? `Kỹ năng trượt: ${s.truot.join(', ')}` : null]
-    .filter(Boolean).join('\n');
+  return a?.noiDung ? dsNoiDung(a.noiDung) : noiDungLuot(t.the);
 }
+
+/** N156: nội dung máy điền theo lượt (Trao đổi gia đình) — danh sách, nhãn đậm: "- **MT2:** Overall **5.5** / kỳ vọng 6 *(tạm)*" · "- **Kỹ năng trượt:** …". */
+const noiDungLuot = (s: TheSosLuot) => dsNoiDung([
+  `**${s.luot}:** Overall **${s.ovr ?? '—'}**${s.moc != null ? ` / kỳ vọng ${s.moc}` : ''}${s.tam ? ' *(tạm)*' : ''}`,
+  ...(s.truot.length ? [`**Kỹ năng trượt:** ${s.truot.join(', ')}`] : []),
+]);
 
 /** TUYEN-2 (mockup v27 T11a): `noiDungNguonTvv` theo LÔ — MỘT câu đọc các việc nguồn + `turnsOf` một lần (bảng Trao đổi với PH nhiều em). */
 export function noiDungNguonTvvLo(p: Principal, ids: readonly number[]): Map<number, string | null> {
@@ -1012,10 +1016,8 @@ export function noiDungNguonTvvLo(p: Principal, ids: readonly number[]): Map<num
   if (!ids.length) return ra;
   const rows = db().prepare(`SELECT * FROM sos_coordination_actions WHERE id IN (SELECT value FROM json_each(?))`).all(JSON.stringify([...new Set(ids)])) as any[];
   for (const t of turnsOf(p, rows)) {
-    const s = t.the;
-    const chung = [`${s.luot} · Overall ${s.ovr ?? '—'}${s.moc != null ? ` / kỳ vọng ${s.moc}` : ''}${s.tam ? ' (tạm)' : ''}`, s.truot.length ? `Kỹ năng trượt: ${s.truot.join(', ')}` : null]
-      .filter(Boolean).join('\n');
-    for (const a of t.actions) ra.set(a.id, a.noiDung ? a.noiDung.join('\n') : chung);
+    const chung = noiDungLuot(t.the);
+    for (const a of t.actions) ra.set(a.id, a.noiDung ? dsNoiDung(a.noiDung) : chung);
   }
   return ra;
 }
@@ -1034,7 +1036,7 @@ const themNham = (r: { id: number; preset: number }): boolean =>
 export function moLaiCoordination(p: Principal, id: number): CoordinationAction {
   const r = loadAction(id);
   if (laViecTvvBaoPh(r.kind) && !(themNham(r) && r.status === 'removed')) throw badRequest(NGUON_TVV);
-  requireLam(p, r);
+  if (!(r.status === 'done' && laNguoiLucXong(p.userId, `phoi-hop-giao-xong:${id}`))) requireLam(p, r);   // XM-2 N142: người lúc xong
   if (r.status === 'pending') throw conflict('Việc này đang ở trạng thái Cần xử lý.');   // Q-RL2c: bấm lần hai / đã có người mở lại → 409
   if (r.status === 'removed' && !(COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(r.remove_reason_code)) {
     throw badRequest('Việc này do hệ thống bỏ theo điểm — không khôi phục tay được; điểm / lượt về như cũ thì việc tự mở lại.');
@@ -1054,6 +1056,7 @@ export function moLaiCoordination(p: Principal, id: number): CoordinationAction 
       after: { status: 'pending', ...(g ? { hoanTac: true } : {}) },
     });
     dongBoViecTvv(id, r.status);   // Hoàn tác / Đưa lại / Khôi phục — việc TVV theo trạng thái mới
+    boNguoiLucXong(`phoi-hop-giao-xong:${id}`);   // XM-2
   });
   return viewOf(id, p);
 }

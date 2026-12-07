@@ -7,9 +7,12 @@ import { ErrorState, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { DauViecCongViec, KhungPanel, KhungTrongCot, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
 import { phimHangTab } from '../../ui/HangTab.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { URGENCY_LABEL, URGENCY_LEVELS, caseTopicsFor, chuPhuHuynh, duongHoSoHocVien, tenMon, tenMonNgan, tuanLich, viewTuMa, type DeadlineKind } from '@shared/domain/index.ts';
+import { HIEN_PH, URGENCY_LABEL, URGENCY_LEVELS, caseTopicsFor, chuPhuHuynh, duongHoSoHocVien, tenMon, tenMonNgan, tuanLich, viewTuMa, type DeadlineKind } from '@shared/domain/index.ts';
 import { XemCha, useXem } from '../../lib/quayLai.ts';
 import { useSession } from '../../lib/session.tsx';
+import { TheoDoiDauViec } from '../../ui/KhoiPtHan.tsx';
+import { KhanDongCtx, useKhanViec } from '../../ui/NutKhanDong.tsx';
+import { useTheoDoiViec } from '../congViec/theoDoiViec.tsx';
 import { ThanCase, duongBangChungCase, tenNganCase, type BaoThanCase, type CaseDetail, type DichCase, type ViewCase } from '../cases/CasePanel.tsx';
 import { BaoLuuCase, DaiDaXoa, GiaTriSua, gioLuu, type TtLuuCase } from '../cases/TaiCho.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
@@ -90,6 +93,12 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   /* TD-NGUOI: bằng chứng của Case (`ThanCase` đọc khi có Case) gọi CÙNG LÚC với Case — trước: chờ Case về mới gọi, thêm một lượt mạng. */
   useEffect(() => { taiTruoc(duongBangChungCase(caseId)); }, [caseId]);
   const trongCot = useContext(KhungTrongCot);
+  /* L53 (chủ SP 07/12): mở NGOÀI Công việc (hồ sơ HV, lớp, chuông…) — cùng ô Theo dõi + Nhật ký + Khẩn như Công việc; nơi mở đã cấp (Công việc, khung lô) thì dùng của nơi mở.
+     Trong cột hồ sơ HV (nhiều Case cùng lúc) không đọc riêng từng Case. */
+  const tdNgoai = useContext(TheoDoiDauViec);
+  const khanNgoai = useContext(KhanDongCtx);
+  const tdRieng = useTheoDoiViec('case', tdNgoai || trongCot ? null : String(caseId));
+  const khanRieng = useKhanViec(khanNgoai || trongCot ? null : data?.khanViec ?? null);
   const dauCv = useContext(DauViecCongViec);
   const chuoi = useContext(XemCha);
   const cv = useContext(ViecVuaLuu);
@@ -211,7 +220,9 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
 
   const ph = data.student?.phuHuynh ?? null;
   const laTvvCx = vai.includes('consultant') || vai.includes('cx');
+  const tdCap = !tdNgoai && tdRieng.o ? { theoDoi: tdRieng.o, nhatKy: tdRieng.nhatKy } : tdNgoai;
   return (
+    <TheoDoiDauViec.Provider value={tdCap}><KhanDongCtx.Provider value={khanNgoai ?? khanRieng}>
     <BaoLuuCase.Provider value={setLuu}>
       <KhungPanel hd="ngan-case" tieuDe={tenViec && tenHv ? `${tenViec} · ${tenHv}` : tenCase} hocVien={hocVien ?? data.student?.name ?? null} lop={lop} onDong={onClose} quayLai={quayLai} anDau={trongCot}
         rong="rong" dau={trongCot ? undefined : dau} chan={chan}>
@@ -259,7 +270,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
             onDaXoaCase={(x) => { if (onDaXoa) onDaXoa(x); else setDaXoa(x); onChanged?.(); }} />
           </MenuPaDau.Provider>
         )}
-        {laTvvCx && ph && (chuPhuHuynh(ph) || ph.parentPhone) && !daXoa && (
+        {HIEN_PH && laTvvCx && ph && (chuPhuHuynh(ph) || ph.parentPhone) && !daXoa && (
           <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[10px] border px-3 py-2.5 text-sm text-slate-200" style={{ borderColor: 'var(--line)' }}>
             <span className="w-full text-[13px] text-slate-500">{t('Phụ huynh')}</span>
             <span className="min-w-0 flex-1">{[chuPhuHuynh(ph), ph.parentPhone].filter(Boolean).join(' · ')}</span>
@@ -268,6 +279,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
         )}
       </KhungPanel>
     </BaoLuuCase.Provider>
+    </KhanDongCtx.Provider></TheoDoiDauViec.Provider>
   );
 }
 

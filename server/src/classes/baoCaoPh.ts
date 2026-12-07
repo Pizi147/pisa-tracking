@@ -5,6 +5,7 @@
  * Turso: mở tab ≈ 6 câu (lớp đã nhớ, tiến độ, phân công, em, bản ghi đợt); mở panel ≈ 5 câu (+ điểm gốc một câu); lưu một ô = 1 ghi + 1 nhật ký.
  */
 import { DS_JSON, chenNhieuDong, db, theoLoJson, tx } from '../db.ts';
+import { soTenViet } from '../../../shared/domain/tenViet.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 import { GV_CON_DAY_SQL, activeAt, lopDayDu, vaiTaiChiNhanh, type Principal } from '../permissions.ts';
@@ -200,12 +201,12 @@ export function emCuaDot(c: Lop, bo: readonly PhanBc[], d: DotBc, homNay: string
 
 /** Ghi danh lớp cho đợt (bắt đầu ≤ `moc`; không nêu: mọi ghi danh — đọc một lần cho nhiều đợt, `emCuaDot` lọc lại theo mốc từng đợt). Xếp theo tên. */
 function docGhiDanhBc(classId: number, moc = '9999-12-31'): any[] {
-  return db().prepare(
+  return (db().prepare(
     `SELECT s.id, s.full_name, substr(e.started_at, 1, 10) AS tu, substr(e.ended_at, 1, 10) AS den, ${COT_BAI_ROI('e')} AS bai, ${COT_BO_EM('s', 'e')} AS bo, ${COT_MON_EM('e')} AS mon
        FROM enrollments e JOIN students s ON s.id = e.student_id
       WHERE e.class_id = ? AND ${HV_DANG_HOC_SQL('s')} AND substr(e.started_at, 1, 10) <= ? AND e.status != 'withdrawn'
-      ORDER BY s.full_name`,
-  ).all(classId, moc) as any[];
+      ORDER BY s.id`,
+  ).all(classId, moc) as any[]).sort((x: any, y: any) => soTenViet(x.full_name, y.full_name));   // L41 (N123): tên kiểu Việt
 }
 
 /** N71: loại bài Progress / Final em có ở lớp của ghi danh ĐÃ RỜI (`group_concat`); ghi danh còn mở → NULL, không đọc lượt. `e` bí danh `enrollments`. */

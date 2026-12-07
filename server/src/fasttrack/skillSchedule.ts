@@ -204,15 +204,16 @@ export function boMonCuaLuot(conn: any, attemptId: number, dongLich?: readonly {
 }
 
 /** P13: dòng lịch MÔN GỘP cũ (L+S, R+W) của các lượt — nơi chưa nạp dòng lịch; chỉ trả dòng môn gộp (rất ít, không nâng số dòng đọc). */
-export function lichGopCua(ids: readonly number[]): Map<number, { skill: string; sit_status: string | null }[]> {
-  const out = new Map<number, { skill: string; sit_status: string | null }[]>();
+export function lichGopCua(ids: readonly number[]): Map<number, { skill: string; sit_status: string | null; required?: number }[]> {
+  const out = new Map<number, { skill: string; sit_status: string | null; required?: number }[]>();
   const gop = Object.keys(MON_GOP);
   theoLo([...new Set(ids)], (lo, ph) => {
     /* LG-9b: cùng câu lấy thêm dòng môn ĐÃ HUỶ (`evaluateRegular` tính trên môn còn lại) — chỉ mục theo lượt nên không thêm dòng đọc. */
-    for (const r of db().prepare(`SELECT attempt_id, skill, sit_status FROM attempt_skills WHERE attempt_id IN (${ph}) AND (skill IN (${gop.map(() => '?').join(',')}) OR sit_status = 'cancelled')`)
+    /* N155: + dòng môn KHÔNG HỌC (`required = 0`, môn đăng ký lớp thường) — cũng tính trên môn còn lại. */
+    for (const r of db().prepare(`SELECT attempt_id, skill, sit_status, required FROM attempt_skills WHERE attempt_id IN (${ph}) AND (skill IN (${gop.map(() => '?').join(',')}) OR sit_status = 'cancelled' OR required = 0)`)
       .all(...lo, ...gop) as any[]) {
       if (!out.has(r.attempt_id)) out.set(r.attempt_id, []);
-      out.get(r.attempt_id)!.push({ skill: r.skill, sit_status: r.sit_status });
+      out.get(r.attempt_id)!.push({ skill: r.skill, sit_status: r.sit_status, required: r.required });
     }
   }, THAM_SO_TOI_DA - gop.length);
   return out;
@@ -374,11 +375,11 @@ export const boTaskCuaDong = (rows: readonly { skill: string; required: number |
 
 /** Môn đăng ký của lộ trình của lượt `<bang>.attempt_id` (`bang` = bảng / alias `attempt_skills`). */
 export function monLuotSql(bang: string) {   // ledger: MT0 không áp môn
-  return `(SELECT cy.mon_dang_ky FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id WHERE a.id = ${bang}.attempt_id AND a.kind != 'mt0')`;
+  return `(SELECT cy.mon_dang_ky FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id WHERE a.id = ${bang}.attempt_id AND a.kind != 'mt0' AND cy.route IS NOT NULL)`;   // N155: lớp thường đọc riêng (`MON_THUONG_SQL`)
 }
 const MON_LUOT_SQL = monLuotSql('k');
 /** S2: cùng luật cho MỘT lượt (tham số `?` = id lượt) — câu con không tương quan, SQLite tính một lần cho cả câu, không thêm lượt mạng. */
-export const MON_MOT_LUOT_SQL = `(SELECT cy.mon_dang_ky FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id WHERE a.id = ? AND a.kind != 'mt0')`;
+export const MON_MOT_LUOT_SQL = `(SELECT cy.mon_dang_ky FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id WHERE a.id = ? AND a.kind != 'mt0' AND cy.route IS NOT NULL)`;
 /**
  * S2 (giảm dòng đọc Turso): nhánh nối vào `SELECT_SKILLS` của `loadSkillRows` — môn đăng ký MỘT lần mỗi lượt (MT0 / không lộ trình / đủ môn → không
  * có dòng = null, cùng luật `monLuotSql`) thay vì câu con theo từng dòng lịch (4–5 dòng / lượt). Dòng môn: `id` NULL, `attempt_id`, `mon_luot`.
@@ -387,7 +388,7 @@ export const MON_MOT_LUOT_SQL = `(SELECT cy.mon_dang_ky FROM assessment_attempts
 const MON_THEO_LO = `
   UNION ALL SELECT NULL, a.id, ${Array(16).fill('NULL').join(', ')}, cy.mon_dang_ky
     FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id
-   WHERE a.id IN ids AND a.kind != 'mt0' AND cy.mon_dang_ky IS NOT NULL`;
+   WHERE a.id IN ids AND a.kind != 'mt0' AND cy.route IS NOT NULL AND cy.mon_dang_ky IS NOT NULL`;
 const KHONG_HOC_SQL = `(CASE k.skill WHEN 'writing' THEN NOT EXISTS (SELECT 1 FROM json_each(${MON_LUOT_SQL}) j WHERE j.value IN ('writing1', 'writing2'))
   ELSE NOT EXISTS (SELECT 1 FROM json_each(${MON_LUOT_SQL}) j WHERE j.value = k.skill) END)`;
 const BO_TASK_SQL = `(CASE WHEN k.skill = 'writing' AND (SELECT COUNT(*) FROM json_each(${MON_LUOT_SQL}) j WHERE j.value IN ('writing1', 'writing2')) = 1
@@ -398,13 +399,21 @@ const BO_TASK_SQL = `(CASE WHEN k.skill = 'writing' AND (SELECT COUNT(*) FROM js
  * → `bo_task`. Một câu cho cả lô; lộ trình đủ môn (NULL) không chạm. Gọi ngay sau khi chèn dòng, trước `capNhatConOCho`.
  */
 export function apMonChoLuotMoi(attemptIds: readonly number[]): void {
+  /* N155: CÙNG câu áp cả lớp thường (`MON_THUONG_SQL`, lộ trình không route) — môn không đăng ký (khoá môn chương trình, không tách W1 / W2) → "Không học".
+     Hai nhánh loại trừ nhau (route có / không) nên một câu cho cả lô, không thêm vòng mạng. Dòng đã có điểm không tắt. */
+  const ft = `${MON_LUOT_SQL} IS NOT NULL`;
   theoLo([...new Set(attemptIds)], (lo, ph) => db().prepare(
-    `UPDATE attempt_skills AS k SET required = CASE WHEN ${KHONG_HOC_SQL} THEN 0 ELSE 1 END,
-            scope_reason = CASE WHEN ${KHONG_HOC_SQL} THEN '${LY_DO_KHONG_HOC}' ELSE scope_reason END, bo_task = ${BO_TASK_SQL}
-      WHERE k.attempt_id IN (${ph}) AND k.required = 1 AND ${MON_LUOT_SQL} IS NOT NULL
-        AND NOT EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = k.attempt_id AND (sc.band IS NOT NULL OR sc.raw_score IS NOT NULL)
-                         AND sc.skill IN (k.skill, CASE k.skill WHEN 'writing' THEN 'writing1' END, CASE k.skill WHEN 'writing' THEN 'writing2' END))`).run(...lo));   // như `tat`: dòng đã có điểm không tắt
+    `UPDATE attempt_skills AS k SET required = CASE WHEN ${ft} THEN CASE WHEN ${KHONG_HOC_SQL} THEN 0 ELSE 1 END ELSE 0 END,
+            scope_reason = CASE WHEN ${ft} THEN CASE WHEN ${KHONG_HOC_SQL} THEN '${LY_DO_KHONG_HOC}' ELSE scope_reason END ELSE '${LY_DO_KHONG_HOC}' END,
+            bo_task = CASE WHEN ${ft} THEN ${BO_TASK_SQL} ELSE bo_task END
+      WHERE k.attempt_id IN (${ph}) AND k.required = 1 AND (
+        (${ft} AND NOT EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = k.attempt_id AND (sc.band IS NOT NULL OR sc.raw_score IS NOT NULL)
+                         AND sc.skill IN (k.skill, CASE k.skill WHEN 'writing' THEN 'writing1' END, CASE k.skill WHEN 'writing' THEN 'writing2' END)))
+        OR (${MON_THUONG_SQL} IS NOT NULL AND NOT EXISTS (SELECT 1 FROM json_each(${MON_THUONG_SQL}) j WHERE j.value = k.skill)
+            AND NOT EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = k.attempt_id AND sc.skill = k.skill AND (sc.band IS NOT NULL OR sc.raw_score IS NOT NULL))))`).run(...lo));
 }
+/** N155: môn đăng ký của lộ trình LỚP THƯỜNG của lượt `k.attempt_id` (FT / MT0 → NULL). */
+const MON_THUONG_SQL = `(SELECT cy.mon_dang_ky FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id WHERE a.id = k.attempt_id AND a.kind != 'mt0' AND cy.route IS NULL)`;
 
 // ---------------------------------------------------------------- tiến độ và hạn
 
@@ -1235,7 +1244,7 @@ export function setSkillScope(
   if (!_opts.khongMockLai) chanCuoiTuan(p, attempt, [row.week_start]);   // "Không mock lại" là ngoại lệ N15
 
   if (!required) {
-    if (scoringModeOf(attempt) === 'ratio') {
+    if (scoringModeOf(attempt) === 'ratio' && !_opts.monDangKy) {   // N155: môn đăng ký lớp thường được bỏ môn
       throw badRequest(
         'Lớp thường luôn phải đủ bốn môn L/R/W/S. Không có thao tác miễn môn để hoàn tất Progress Test / Final Test.',
       );

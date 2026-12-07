@@ -1,4 +1,6 @@
-import { createContext, useContext, useLayoutEffect } from 'react';
+import { createContext, useContext, useLayoutEffect, useState } from 'react';
+import { api, invalidate } from '../lib/api.ts';
+import { useToast } from './Toast.tsx';
 import { DauKhan, IconKhan } from './BieuTuong.tsx';
 import { t } from '@shared/i18n/index.ts';
 
@@ -33,4 +35,30 @@ export function NutKhanDong({ dauPanel = false }: { dauPanel?: boolean }) {
       {k.loi && <span role="alert" className="text-[13px] font-semibold text-late">{k.loi}</span>}
     </>
   );
+}
+
+/**
+ * L53 (chủ SP 07/12): Khẩn của việc tiếp của Case khi panel mở NGOÀI Công việc (hồ sơ HV, lớp, chuông…) / trong khung lô — cùng `POST /viec-khan` và Hoàn tác như Công việc.
+ * `v` = khoá dòng /my-work của việc (máy chủ `khanViecCase` / dòng con của lô); null → không nút.
+ */
+export function useKhanViec(v: { khoa: string; nhom: string; khan: boolean; duoc: boolean } | null): KhanDong | null {
+  const toast = useToast();
+  const [doi, setDoi] = useState<{ khoa: string; khan: boolean } | null>(null);
+  const [dang, setDang] = useState(false);
+  const [loi, setLoi] = useState<{ khoa: string; chu: string } | null>(null);
+  if (!v) return null;
+  const khan = doi?.khoa === v.khoa ? doi.khan : v.khan;
+  const gui = async (bat: boolean, choHoanTac = true) => {
+    setDang(true); setLoi(null);
+    try {
+      await api.post('/viec-khan', { khoa: v.khoa, nhom: v.nhom, khan: bat, khanCu: !bat });
+      setDoi({ khoa: v.khoa, khan: bat });
+      invalidate('/my-work');
+      if (choHoanTac) toast.hoanTac(bat ? t('Đã bật Khẩn cấp') : t('Đã tắt Khẩn cấp'), () => void gui(!bat, false), { key: `khan:${v.khoa}` });
+    } catch (e: any) {
+      const chu = e?.message ?? t('Không lưu được');
+      if (choHoanTac) setLoi({ khoa: v.khoa, chu }); else toast.push('error', chu);
+    } finally { setDang(false); }
+  };
+  return { khan, duoc: v.duoc, dang, loi: loi?.khoa === v.khoa ? loi.chu : null, doi: () => void gui(!khan), dung: () => {} };
 }

@@ -2943,6 +2943,14 @@ CREATE TABLE IF NOT EXISTS viec_ket_qua (
 );
 -- PR Theo dõi việc (PTA 02/12): id cho việc TÍNH KHI ĐỌC (chấm `score:…`, Báo cáo PH `bc-ph:…`) — dòng chỉ có khi có người theo dõi; khớp migrate/prTheoDoiViec.ts.
 CREATE TABLE IF NOT EXISTS viec_khoa (
-  id INTEGER PRIMARY KEY, loai TEXT NOT NULL, khoa TEXT NOT NULL, tao_luc TEXT NOT NULL
+  id INTEGER PRIMARY KEY, loai TEXT NOT NULL, khoa TEXT NOT NULL, tao_luc TEXT NOT NULL,
+  -- N154 PR2 (chủ SP 08/12): người được giao việc tính khi đọc (NULL = theo luật); branch_id = chi nhánh việc (hiệu lực: người còn vai ở đó). Khớp migrate/prGhiDe.ts.
+  phu_trach_id INTEGER REFERENCES users(id), branch_id INTEGER REFERENCES branches(id),
+  giao_boi INTEGER REFERENCES users(id), giao_luc TEXT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uq_viec_khoa ON viec_khoa(loai, khoa);
+CREATE INDEX IF NOT EXISTS idx_viec_khoa_pt ON viec_khoa(phu_trach_id) WHERE phu_trach_id IS NOT NULL;
+-- XM-2 N142 (chủ SP 07/12): NGƯỜI PHỤ TRÁCH LÚC XONG của việc đã xong (khoá = khoá việc đã xong của `viecXongCn`; `xong` = ngày xong của lần chốt). Ghi kèm lượt ghi
+-- sổ nghĩa vụ (việc xong 7 ngày gần nhất) — đổi phụ trách sau đó, người lúc xong vẫn thấy / mở lại được ở Đã hoàn thành. Khớp migrate/prNguoiXong.ts.
+CREATE TABLE IF NOT EXISTS viec_xong_nguoi (khoa TEXT PRIMARY KEY, nguoi INTEGER NOT NULL REFERENCES users(id), xong TEXT NOT NULL, cn INTEGER);
+CREATE INDEX IF NOT EXISTS idx_viec_xong_nguoi ON viec_xong_nguoi(nguoi, xong);

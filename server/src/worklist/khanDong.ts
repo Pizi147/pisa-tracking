@@ -13,6 +13,8 @@ import { GROUP_META, myWork, type WorkGroupKey, type WorkItem } from './mywork.t
 import { phamViXemViec } from './xemViec.ts';
 import { giaoCuaDong, quanKhanCn } from './giaoViec.ts';
 import { khoaCoKhan } from '../../../shared/domain/index.ts';
+import { MINI_TEST_CHO_SQL, MINI_TEST_TOI_LUOT_SQL } from '../normal/cuoiKhoa.ts';
+import { demoToday } from '../demoConfig.ts';
 
 const TRAN_KHOA = 300;
 
@@ -65,4 +67,24 @@ export function datKhanDong(p: Principal, body: { khoa?: unknown; khan?: unknown
     }
   });
   return { khoa, khan };
+}
+
+/**
+ * L53 (chủ SP 07/12): Khẩn cấp của Case mở NGOÀI Công việc (hồ sơ HV, hồ sơ lớp, Theo dõi) — khoá dòng `/my-work` của VIỆC TIẾP của Case (cùng mẫu khoá
+ * `mywork.ts`: cause · ghi_nhan_xet · xnpa · action · minitest · support) + cờ đang bật (cùng hạn lúc bật, như `ganKhan`). MỘT câu đọc. Bật / tắt đi `datKhanDong` (kiểm lại
+ * bằng danh sách thật). Việc tiếp không có dòng tương ứng (chờ duyệt, Hoàn thành Case…) → null (không nút).
+ */
+export function khanViecCase(p: Principal, caseId: number, k: string | null | undefined, vt: { loaiHan?: string | null; han?: string | null; paId?: number | null } | null, cn: number | null) {
+  if (!vt) return null;
+  const [khoa, nhom] = k === 'cho-nguyen-nhan' ? [`cause:${caseId}`, 'cause'] : k === 'cho-nhan-xet' ? [`ghi_nhan_xet:${caseId}`, 'ghi_nhan_xet']
+    : vt.loaiHan === 'xac-minh-sos' && vt.paId ? [`xnpa:${vt.paId}`, 'xac_nhan_pa'] : vt.loaiHan === 'cap-nhat-pa' && vt.paId ? [`action:${vt.paId}`, 'ghi_ket_qua_pa']
+    : vt.loaiHan === 'lap-pa' ? [`support:${caseId}`, 'no_plan'] : [null, null];
+  if (!khoa) return null;
+  /* Việc để sau 07/12 ④: lần ghi cuối PA Bổ trợ miễn phí đang chờ Mini Test → dòng Công việc là `minitest:{id}` (hạn của Mini Test), không `action:` —
+     cùng điều kiện sinh dòng ở `mywork.ts` (còn chờ + tới ngày buổi cuối). Một câu, chỉ khi việc tiếp là Kết quả PA. */
+  const mt = nhom === 'ghi_ket_qua_pa' ? db().prepare(`SELECT m.id, m.han FROM case_interventions iv JOIN mini_test m ON m.nhom_bo_tro = iv.nhom_bo_tro
+      WHERE iv.id = ? AND ${MINI_TEST_CHO_SQL()} AND ${MINI_TEST_TOI_LUOT_SQL()} ORDER BY m.id LIMIT 1`).get(vt.paId, demoToday()) as { id: number; han: string | null } | undefined : undefined;
+  const [k2, n2, han] = mt ? [`minitest:${mt.id}`, 'mini_test', mt.han ?? null] : [khoa, nhom, vt.han ?? null];
+  const r = db().prepare('SELECT han FROM viec_khan_dong WHERE khoa = ?').get(khoaCoKhan(k2)) as { han: string | null } | undefined;
+  return { khoa: k2, nhom: n2, khan: !!r && (r.han ?? null) === han, duoc: quanKhanCn(p, cn) };
 }

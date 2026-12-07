@@ -30,3 +30,8 @@ Worktree `.claude/worktrees/c2d-xm-769410` · báo cáo / hỏi: PTA Plan · kh�
 ## Lệnh kiểm
 - `npm run check` (~6 phút, ~1,6 GB; xin lượt PTA trước) — đọc đến `EXIT`.
 - Dev: preview_start `dev`; reseed `node dist-server/server/src/seed/run.js` (tắt server trước); đăng nhập `POST /api/demo/session {userId: 7}`.
+
+## T1 (07/12) — PR #2742 (nhánh `cham-han-t1`), chờ PTA rà + chủ SP duyệt ảnh
+- 5 việc L45 · L41 (+ Excel Báo cáo PH) · L42 · L12 · L46 xong; check EXIT 0 (6771 + 93 tốc độ).
+- Ảnh cặp 1440 + 375: scratchpad `anh-t1/` (không commit) · khớp / khác: `khop-khac-t1-cham-han.md`.
+- Theo sau (ngoài PR): tiêu đề Case 40 lệch giữa `chiTietCaseMo` [MT1] và `caseDetail` [MT2].

@@ -27,6 +27,8 @@ import * as phoiHopSvc from '../yThuc/phoiHop.ts';
 import * as hoanThanhSvc from '../worklist/hoanThanh.ts';
 import * as baoPhSvc from '../yThuc/baoPhTvv.ts';
 import * as giaoViecSvc from '../worklist/giaoViec.ts';
+import { laXoaBanGiao, xoaBanGiao } from '../classes/xoaBanGiao.ts';
+import * as ghiDeSvc from '../worklist/ghiDe.ts';
 import * as deNghiHanSvc from '../worklist/deNghiHan.ts';
 import * as tinhHinhSvc from '../yThuc/tinhHinh.ts';
 import * as traLaiSvc from '../yThuc/traLai.ts';
@@ -2135,7 +2137,7 @@ api.post('/intake/commit', requireAuth, wrap((req) => {
   return intakeSvc.commitIntake(principalOf(req), {
     rows: b.rows ?? [],
     classId: toInt(b.classId) || toInt(b.defaultClassId) || null,
-    defaultStartWeek: b.defaultStartWeek ?? null,
+    defaultStartWeek: b.defaultStartWeek ?? null, monDangKy: b.monDangKy ?? null,
     idempotencyKey: b.idempotencyKey,
   });
 }));
@@ -2879,6 +2881,11 @@ api.get('/tuyen/:loai/:khoa', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   return tuyenSvc.dungTuyen(principalOf(req), tuyenSvc.docKhoaTuyen(req.params.loai, req.params.khoa));
 }));
+/* N152: việc của một bước — người xem được tuyến, không đọc được việc → khối CHỈ ĐỌC (đường ghi giữ quyền cũ). */
+api.get('/tuyen/:loai/:khoa/viec/:vloai/:vid', requireAuth, wrap((req) => {
+  maybeSimulateReadError();
+  return tuyenSvc.xemViecQuaTuyen(principalOf(req), tuyenSvc.docKhoaTuyen(req.params.loai, req.params.khoa), req.params.vloai, pInt(req, 'vid'));
+}));
 /* N91 (chủ SP 30/11): việc chính "SOS · {HV}" của lượt — GVCN / Head sửa mô tả { moTa, moTaCu } · gia hạn { han, hanCu } · Hoàn thành { hoanTac? }. */
 api.post('/phoi-hop-sos/luot/:id/viec-chinh/mo-ta', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
@@ -2944,6 +2951,12 @@ api.post('/giao-viec/:loai/:id/phu-trach/hoan-tac', requireAuth, wrap((req) => {
   const p = principalOf(req), loai = giaoViecSvc.docLoai(req.params.loai), id = pInt(req, 'id');
   return kemTuyen(p, loai, id, giaoViecSvc.hoanTacGiao(p, loai, id));
 }));
+/* N154 PR2: đổi người phụ trách việc TÍNH LÚC ĐỌC (khoá = khoá dòng Công việc). GET → hộp (người hiện tại + ứng viên); POST { khoa, userId | null, phuTrachCu } → hộp mới. */
+api.get('/ghi-de/:loai', requireAuth, wrap((req) => ghiDeSvc.xemHopGhiDe(principalOf(req), req.params.loai, req.query.khoa)));
+api.post('/ghi-de/:loai', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return ghiDeSvc.doiGhiDe(principalOf(req), req.params.loai, (req.body ?? {}) as Record<string, unknown>);
+}));
 /* { han: YYYY-MM-DD | null, hanCu } — việc không hạn đặt hạn được (sửa N34 ②). */
 api.post('/giao-viec/:loai/:id/han', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
@@ -2968,6 +2981,13 @@ api.post('/giao-viec/:loai/:id/khan', requireAuth, wrap((req) => {
   const loai = req.params.loai === 'van_hanh' ? 'van_hanh' as const : giaoViecSvc.docLoai(req.params.loai);
   const p = principalOf(req), id = pInt(req, 'id');
   return kemTuyen(p, loai, id, giaoViecSvc.datKhan(p, loai, id, (req.body ?? {}) as Record<string, unknown>));
+}));
+/* N153 ③: Xoá việc Bàn giao (chuyển lớp: id = lớp nguồn · đổi GV: id phiếu) → { thungRacId } — Hoàn tác = POST /thung-rac/:id/khoi-phuc. */
+api.delete('/giao-viec/:loai/:id', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  const loai = req.params.loai;
+  if (!laXoaBanGiao(loai)) throw badRequest('Loại việc này không xoá ở đây.');
+  return xoaBanGiao(principalOf(req), loai, pInt(req, 'id'));
 }));
 /* { userIds: số[] } — thêm người theo dõi. DELETE …/theo-doi/:userId — bỏ (tự bỏ: ai cũng được). */
 api.post('/giao-viec/:loai/:id/theo-doi', requireAuth, wrap((req) => {
@@ -3382,6 +3402,7 @@ api.post('/students/:id/transfer', requireAuth, wrap((req) => {
       dongs: [lenhSvc.dongTuBody({
         studentId: sid, huong, toClassId, lyDo: reason,
         mucTieu: mucTieuGui, ngayThi: ngayThiGui, resetBac: req.body?.resetBac,   // N36: vắng = giữ cờ của lệnh đang chờ
+        banGiao: req.body?.banGiao,   // N153 ②: ô "Tạo Bàn giao" (vắng = giữ như lệnh đang chờ)
       })],
     });
     /* #8 (G4-14): "Ngay hôm nay" — chụp để Hoàn tác (`dao`); tuần sau giữ đường cũ (lệnh chờ, đã có Huỷ quyết định + Khôi phục). */

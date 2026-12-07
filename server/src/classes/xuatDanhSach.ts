@@ -51,7 +51,8 @@ export function xuatDanhSach(
   const lopHienTai = new Map<number, { code: string; coSo: string | null; branchId: number | null; classId: number; dang: boolean }[]>();
   theoLo(ids, (lo, ph) => {
     for (const s of conn.prepare(
-      `SELECT s.id, s.full_name, s.email, cy.id AS cycle_id, cy.target_score, cy.khong_cam_ket, cy.exam_month, cy.exam_date, cy.thi_that_ngay, cy.exam_period_id,
+      `SELECT s.id, s.full_name, s.email, cy.id AS cycle_id, cy.target_score, cy.baseline_attempt_id, cy.baseline_score, cy.baseline_listening, cy.baseline_reading,
+              cy.baseline_writing, cy.baseline_speaking, cy.baseline_writing1, cy.baseline_writing2, cy.baseline_grammar, cy.khong_cam_ket, cy.exam_month, cy.exam_date, cy.thi_that_ngay, cy.exam_period_id,
               rp.week_start AS exam_week_start, rp.code AS exam_week_code, ${COT_LICH_THI_SQL}
          FROM students s LEFT JOIN learning_cycles cy ON cy.student_id = s.id AND cy.status = 'active'
          LEFT JOIN report_periods rp ON rp.id = cy.exam_period_id LEFT JOIN users gu ON gu.id = cy.lich_thi_ghi_chu_boi WHERE s.id IN (${ph})`).all(...lo) as any[]) hs.set(s.id, s);
@@ -94,6 +95,24 @@ export function xuatDanhSach(
   const luotRow = new Map<number, any>();
   theoLo([...new Set(luotIds)], (lo, ph) => { for (const a of conn.prepare(`SELECT * FROM assessment_attempts WHERE id IN (${ph})`).all(...lo) as any[]) luotRow.set(a.id, a); });
   const bundle = luotRow.size && (coCot('diem') || coCot('ketQua') || coCot('tuanThi')) ? loadBundle([...luotRow.keys()]) : null;
+  /* F09 / N144: đầu vào lấy từ MT0 / MT liên kết (như hồ sơ HV `profile.ts`) — một lần `loadBundle` cho các lượt đó, chỉ khi có cột Điểm đầu vào. */
+  const mt0Row = new Map<number, any>();
+  if (coCot('dauVao')) {
+    const mt0Ids = [...new Set([...hs.values()].map((s) => s.baseline_attempt_id).filter((x): x is number => !!x))];
+    theoLo(mt0Ids, (lo, ph) => { for (const a of conn.prepare(`SELECT * FROM assessment_attempts WHERE id IN (${ph})`).all(...lo) as any[]) mt0Row.set(a.id, a); });
+  }
+  const bundleMt0 = mt0Row.size ? loadBundle([...mt0Row.keys()]) : null;
+  const dauVaoCua = (s: any): HvXuatDs['dauVao'] => {
+    const a = s?.baseline_attempt_id ? mt0Row.get(s.baseline_attempt_id) : null;
+    if (a && bundleMt0) {
+      const sc = bundleMt0.scores.get(a.id) ?? [];
+      const r = resultOf(a, sc, bundleMt0.skips.get(a.id) ?? [], bundleMt0.skillRows.get(a.id) ?? []);
+      const o = (k: string) => sc.find((x: any) => x.skill === k)?.band ?? null;
+      return { OVR: r.overall, L: r.bands.listening, R: r.bands.reading, W1: o('writing1'), W2: o('writing2'), W: r.bands.writing, S: r.bands.speaking, Grammar: s.baseline_grammar ?? null };
+    }
+    return { OVR: s?.baseline_score ?? null, L: s?.baseline_listening ?? null, R: s?.baseline_reading ?? null, W1: s?.baseline_writing1 ?? null,
+      W2: s?.baseline_writing2 ?? null, W: s?.baseline_writing ?? null, S: s?.baseline_speaking ?? null, Grammar: s?.baseline_grammar ?? null };
+  };
 
   /* GVCN (Người phụ trách) và Case / PA — chỉ đọc khi tệp có cột đó. */
   const gvcn = new Map<number, string>();
@@ -144,6 +163,7 @@ export function xuatDanhSach(
       mt: nguonSos ? sc?.luot ?? null : st?.attemptLabel ?? null, kyNang: k.length ? [...new Set(k)].join(', ') : null,
       caseTt: caseCua.get(id)?.caseTt || null, paTt: caseCua.get(id)?.paTt || null,
       phuTrach: ds.map((x) => gvcn.get(x.classId)).find(Boolean) ?? null,
+      dauVao: dauVaoCua(s),
       diem: { OVR: r?.overall ?? null, L: r?.bands.listening ?? null, R: r?.bands.reading ?? null, W1: diemW('writing1'), W2: diemW('writing2'), S: r?.bands.speaking ?? null },
       target, lichThi: plan.confidence === 'none' && !s?.exam_date ? null : /* LT-SV: một hàm nhãn */ nhanLichThi(trangThaiLichThi(s, plan, homNay), homNay, true), tuanThi: tuan ? tuanNam(tuan) : null,
       ketQua: r ? ketQuaLuot({ ovr: r.overall, kyVong: r.expectation, danhGiaDuoc: r.evaluable }) : null,

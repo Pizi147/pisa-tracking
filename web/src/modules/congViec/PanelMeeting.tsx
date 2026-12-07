@@ -10,7 +10,7 @@ import { ONgay } from '../../ui/ONgay.tsx';
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { TRAN_CHU_DAI, shortDate } from '@shared/domain/index.ts';
+import { HIEN_PH, TRAN_CHU_DAI, shortDate } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { NUT_DONG } from '../../ui/KhungPanel.tsx';
@@ -87,9 +87,9 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   const lyDoHop = tuyen?.buoc.find((b) => b.coNoiDung && b.noiDung && tuyen.buoc.some((c) => c.cha === b.khoa && c.ten !== 'Trao đổi với PH'))?.noiDung ?? null;
   /* Chủ SP 03/12: "xếp lịch họp với HV thôi nhé không phải với PH" — câu theo loại Meeting (`cx_meeting_student` = HV · `cx_meeting_family` = HV / PH). */
   const coPh = !!minh?.meeting?.coPh;
-  const moTaHop = [xepMinh ? (coPh ? t('Xếp lịch họp CX/GĐCN với HV / PH sau Mock.') : t('Xếp lịch họp CX/GĐCN với HV sau Mock.'))
-    : coPh ? t('Họp CX/GĐCN với HV / PH sau Mock — ghi kết quả họp.') : t('Họp CX/GĐCN với HV sau Mock — ghi kết quả họp.'),
-    lyDoHop ? `${t('Ghi chú GVCN')}: ${lyDoHop}` : null].filter(Boolean).join('\n');
+  const moTaHop = [xepMinh ? (coPh ? t('Xếp lịch họp CX/GĐCN với **HV / PH** sau Mock.') : t('Xếp lịch họp CX/GĐCN với **HV** sau Mock.'))
+    : coPh ? t('Họp CX/GĐCN với **HV / PH** sau Mock — *ghi kết quả họp*.') : t('Họp CX/GĐCN với **HV** sau Mock — *ghi kết quả họp*.'),
+    lyDoHop ? `**${t('Ghi chú GVCN')}:** ${lyDoHop}` : null].filter(Boolean).join('\n');
   if (tuyen && minh) return (
     <KhungPanel hd="phoi-hop-sos" tieuDe={tieuDe} dau={dauMenu} onDong={onDong} chan={htMoi ? { huy: { nhan: t('Đóng'), onClick: onDong }, chinh: viecTiep } : chan}>
       <div className="flex flex-col gap-4 pt-4">
@@ -118,7 +118,7 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
         {/* Mockup G8a: họp vì sao (SOS · ngày · GVCN · ghi chú) + liên hệ ai (PH · SĐT bấm gọi) — dữ liệu đi cùng GET panel. */}
         {bc && <BoiCanh dong={[
           [bc.sos ? t('Lên SOS {n}', { n: bc.sos }) : t('GVCN xác nhận'), [bc.ngay ? shortDate(bc.ngay, hn) : null, bc.gvcn ? t('GVCN {ten}', { ten: bc.gvcn }) : null, bc.ghiChu].filter(Boolean).join(' · ') || null],
-          [t('Phụ huynh'), bc.phuHuynh?.ten || bc.phuHuynh?.sdt ? <span className="flex flex-wrap items-center gap-x-1.5">{bc.phuHuynh.ten}{bc.phuHuynh.ten && bc.phuHuynh.quanHe ? ` (${bc.phuHuynh.quanHe})` : ''}
+          [t('Phụ huynh'), HIEN_PH && (bc.phuHuynh?.ten || bc.phuHuynh?.sdt) ? <span className="flex flex-wrap items-center gap-x-1.5">{bc.phuHuynh.ten}{bc.phuHuynh.ten && bc.phuHuynh.quanHe ? ` (${bc.phuHuynh.quanHe})` : ''}
             {bc.phuHuynh.sdt && <>{bc.phuHuynh.ten ? ' · ' : ''}<span className="tabular-nums">{sdtDoc(bc.phuHuynh.sdt)}</span></>}</span> : null],
         ]} />}
         {phan.map((g) => <PhanMeeting key={g.id} g={g} dat={datPhan} reload={reload} />)}

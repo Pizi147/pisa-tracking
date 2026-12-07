@@ -19,7 +19,7 @@ import { type DongSos } from './BangSos.tsx';
 import { NutChipViec, chipViecEm } from '../congViec/LopCuaToi.tsx';
 import { OPhuHuynh } from './HocVienTheoVai.tsx';
 import { NhanSauThi } from './HopGiaHan.tsx';
-import { bacDu, bacNgan, boTenEm, kyThiCuaChuongTrinh, chuPhuHuynh, mocTuNhan, dongTieuChi, duongHoSoHocVien, maLoTrinhNgan, shortDate, tuanLich, type ExamPlan, type GiaiDoanSauThi, type HangHv, type LichThi, type LienHe, type NguCanhDs } from '@shared/domain/index.ts';
+import { HIEN_PH, bacDu, bacNgan, chuSauThi, boTenEm, kyThiCuaChuongTrinh, chuPhuHuynh, mocTuNhan, dongTieuChi, duongHoSoHocVien, maLoTrinhNgan, shortDate, tuanLich, type ExamPlan, type GiaiDoanSauThi, type HangHv, type LichThi, type LienHe, type NguCanhDs } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { fmtBand } from '../../lib/format.ts';
@@ -287,21 +287,21 @@ const COT_HV: CotBang[] = [
   { key: 'nut', nhan: '', kieu: 'nut', rong: 48 },
 ];
 /** CX (không có Công việc): cột Việc thành cột Phụ huynh giãn (SĐT bấm gọi). TVV: không cột Phụ huynh (chủ SP 27/10 — SĐT ở thẻ 375 và hồ sơ). */
+/* L42 (chủ SP 07/12): tạm ẩn PH → CX không cột Phụ huynh (bỏ luôn cột Việc — CX không có Công việc). */
 const cotHv = (vai?: VaiBang): CotBang[] => (!vai || vai.coViec ? COT_HV
-  : COT_HV.map((c) => (c.key === 'viec' ? { key: 'ph', nhan: t('Phụ huynh'), kieu: 'viec' } : c)));
+  : HIEN_PH ? COT_HV.map((c) => (c.key === 'viec' ? { key: 'ph', nhan: t('Phụ huynh'), kieu: 'viec' } : c)) : COT_HV.filter((c) => c.key !== 'viec'));
 
-/** Ô Lịch thi: chip lịch ("Đã thi 31/10 · chờ KQ" nền lịch nhạt — U04-4); TVV / CX thêm nhãn sau thi (bấm = panel một em). Em ngoài danh sách lớp chưa có `lich` → dự kiến thi. */
-function OLich({ h, ev, onMoEm, theDt = false }: { h: HvGon; ev?: EmVai; onMoEm?: (id: number) => void; /** Thẻ điện thoại: chip một dòng "Đã thi dd/mm/yyyy · chờ KQ" (bảng: "chờ KQ" xuống dòng phụ). */ theDt?: boolean }) {
-  return (
-    <span className="block">
-      {h.lich || !ev ? <><ChipLichThi l={h.lich} them={theDt && h.lich?.trangThai === 'da-thi' ? t('chờ KQ') : undefined} haiDong={!theDt && h.lich?.trangThai === 'da-thi' ? t('chờ KQ') : undefined} /></> : <span className="text-xs text-slate-300"><ExamPlanText plan={ev.duKienThi} /></span>}
-      {ev?.sauThi && onMoEm && (
-        <button type="button" className="mt-1 block cursor-pointer appearance-none whitespace-normal border-0 bg-transparent p-0 text-left hover:underline" onClick={() => onMoEm(h.id)}>
-          <NhanSauThi s={ev.sauThi} gon />
-        </button>
-      )}
-    </span>
-  );
+/**
+ * Ô Lịch thi: MỘT trạng thái (N153, chủ SP 08/12). Sau thi thật → chỉ nhãn "Thi thật xong · chờ KQ / chờ bước tiếp" — giai đoạn từ máy chủ (`sauThi` TVV / CX,
+ * `choKq` mọi vai — cùng nguồn lọc "Đã thi · chờ kết quả"), KHÔNG suy từ ngày thi đã qua (trước đây chip "Đã thi … · chờ KQ" theo ngày nằm cạnh nhãn "chờ bước tiếp").
+ * TVV / CX bấm nhãn = panel một em. Còn lại: chip lịch; em ngoài danh sách lớp chưa có `lich` → dự kiến thi.
+ */
+function OLich({ h, ev, onMoEm }: { h: HvGon; ev?: EmVai; onMoEm?: (id: number) => void }) {
+  const sau = ev?.sauThi ?? (h.choKq ? { giaiDoan: 'da_thi_cho_kq' as const, quaHan: false } : null);
+  if (sau && chuSauThi(sau)) return ev?.sauThi && onMoEm
+    ? <button type="button" className="inline-flex cursor-pointer appearance-none border-0 bg-transparent p-0 align-top hover:underline" onClick={() => onMoEm(h.id)}><NhanSauThi s={sau} /></button>
+    : <NhanSauThi s={sau} />;
+  return h.lich || !ev ? <ChipLichThi l={h.lich} /> : <span className="text-xs text-slate-300"><ExamPlanText plan={ev.duKienThi} /></span>;
 }
 
 /** Một lớp của danh sách theo lớp (HV-LOP-SUA): `dau` = các ô của hàng lớp (nơi gọi dựng, lưới thẳng cột — bài học UX-A); `hv` chỉ vẽ khi `mo`. */
@@ -423,9 +423,9 @@ function TheEm({ h, mo, onMo, lop, viec, nguCanh, onMoViec, onDoi, vai, tim, tvv
       <div className="the-em-3">
         {g?.hoTro.sos ? <ChipSos muc={g.hoTro.sos} kyNang={g.hoTro.kyNang.map((k) => skillShort(k))} /> : null}
         {g?.yThuc && <span className="inline-flex items-center gap-1 text-[13px] text-dim">{t('Ý thức')} <OYThuc h={h} g={g} lop={lop.get(h.classId)} onDoi={onDoi} /></span>}
-        <OLich h={h} ev={ev} onMoEm={vai?.onMoEm} theDt />
+        <OLich h={h} ev={ev} onMoEm={vai?.onMoEm} />
       </div>
-      {vai && !vai.coViec ? (ev && (ph || ev.lienHe.parentPhone) && (
+      {vai && !vai.coViec ? (HIEN_PH && ev && (ph || ev.lienHe.parentPhone) && (
         <div className="flex min-w-0 items-baseline gap-1.5 text-xs text-slate-400">
           <span className="shrink-0">{t('Phụ huynh')}</span>
           {ph && <span className="min-w-0 truncate text-slate-300">{ph}</span>}

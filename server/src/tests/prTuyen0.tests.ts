@@ -356,7 +356,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     /* (b) bước GVCN xác nhận: "Nội dung gửi" + Phụ huynh — GVCN (xem được em) đọc; BPXL thấy khung, không nội dung. */
     const a = tuyen(gvcn, 'phoi_hop', att);
     const xn = a.buoc.find((x: any) => x.ten.startsWith('GVCN meeting CX/GĐCN'));
-    assert(xn?.noiDung?.includes('Nội dung gửi: Cần họp GĐCN') && xn.noiDung.includes('Phụ huynh: Mẹ · Nguyễn Thu Hà · 0912345678'), `GVCN: ${JSON.stringify(xn)}`);
+    assert(xn?.noiDung?.includes('**Nội dung gửi:** Cần họp GĐCN') && xn.noiDung.includes('**Phụ huynh:** Mẹ · Nguyễn Thu Hà · 0912345678'), `GVCN: ${JSON.stringify(xn)}`);
     /* Chủ SP 27/11 (P1 "Có, khi đang giữ việc"): BPXL ĐANG GIỮ phần Xếp lịch họp còn mở thấy PH (tuyến + boiCanh panel); BPXL khác / đã giao đi → không.
        LOI-4 (chủ SP 28/11): ghi chú GVCN — chỉ người xem được Ý thức em → BPXL không. */
     const xl = mot(`SELECT id FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'xep_lich'`, ids[0]).id as number;
@@ -365,7 +365,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     /* Không có mặt trong tuyến (BPXL khác / đã giao đi) → 404 như không có tuyến: cũng là "không PH". */
     const buocXn = (p: any) => { try { return tuyen(p, 'phoi_hop', att).buoc.find((x: any) => x.ten.startsWith('GVCN meeting CX/GĐCN')); } catch (e: any) { if (e?.status === 404) return null; throw e; } };
     const c = buocXn(bpxl);
-    assert(c?.noiDung?.includes('Phụ huynh: Mẹ · Nguyễn Thu Hà') && !c.noiDung.includes('Nội dung gửi'), `BPXL giữ việc: tuyến có PH, không ghi chú: ${JSON.stringify(c)}`);
+    assert(c?.noiDung?.includes('**Phụ huynh:** Mẹ · Nguyễn Thu Hà') && !c.noiDung.includes('Nội dung gửi'), `BPXL giữ việc: tuyến có PH, không ghi chú: ${JSON.stringify(c)}`);
     xoaNho(); const bc = gv.xemMeeting(bpxl, ids[0]).boiCanh;
     assert(bc.phuHuynh?.sdt === '0912345678' && bc.ghiChu === null, `BPXL giữ việc: boiCanh PH, không ghi chú: ${JSON.stringify(bc)}`);
     const c2 = buocXn(bpxl2);

@@ -406,7 +406,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   /* Đổi chi nhánh: "Tôi" giữ (em của tôi trong phạm vi mới); một TVV cụ thể thì bỏ (danh sách TVV theo chi nhánh — như ô TVV Lịch Test). */
   const giuToi: Record<string, string | null> = tvvDang === 'toi' ? { tvv: 'toi' } : typeof tvvDang === 'number' ? { tvv: null } : {};
   const oXem = pv && (mucPv.length + (coCn ? Math.max(cnDs.length, 1) : 0) > 1) && (
-    <div className="w-[210px] max-sm:w-full max-sm:min-w-0">
+    <div className="w-max min-w-[210px] max-w-full max-sm:w-full max-sm:min-w-0 max-sm:[&_.nh]:hidden">
       <ChonNguoi nhan={t('Chi nhánh')} gon nhom="nhan_vien" choToi={false} choNgoai={false} ariaLabel={t('Chi nhánh')} placeholder={t('Gõ tên chi nhánh…')}
         value={iXem >= 0 ? { kieu: 'tai_khoan', id: iXem + 1, ten: mucXem[iXem].ten } : null} macDinhTrong={t('Chọn')}
         ds={mucXem.map((x, k) => ({ id: k + 1, ten: x.ten, nhom: x.nhom }))}
@@ -434,7 +434,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   const giaTriTvv = tvvDang === 'toi' ? 'toi' : tvvDang === 'chua' ? '-' : tvvDang !== null ? String(tvvDang) : 'tat-ca';
   const iTvv = mucTvv.findIndex((x) => x.gt === giaTriTvv);
   const oTvv = pv && (
-    <div className="w-[200px] max-sm:w-[calc(50%-4px)] max-sm:min-w-0" data-hd="hvl-tvv">
+    <div className="w-max min-w-[200px] max-w-full max-sm:w-[calc(50%-4px)] max-sm:min-w-0" data-hd="hvl-tvv">
       <ChonNguoi nhan={t('TVV')} gon nhom="nhan_vien" choToi={false} choNgoai={false} ariaLabel={t('TVV')} placeholder={t('Gõ tên TVV…')}
         value={iTvv >= 0 ? { kieu: 'tai_khoan', id: iTvv + 1, ten: mucTvv[iTvv].ten } : null} macDinhTrong={t('Tất cả')}
         ds={mucTvv.map((x, k) => ({ id: k + 1, ten: x.ten }))}
@@ -559,7 +559,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
                 {/* U04-5 (PTA chốt [XM] b): việc CỦA TÔI quá hạn — cùng nguồn cột Việc. */}
                 {coViec && chipLoc('qh', t('Có việc quá hạn'), work.error ? '!' : work.data ? demQh : '…', locQuaHan,
                   () => { if (work.error) work.reload(); setParam({ qh: locQuaHan ? null : '1', view: null, loc: null }); }, t('Chỉ việc của bạn'), !work.data && !work.error)}
-                {chipLoc('da-thi', t('Đã thi · chờ KQ'), demDaThi, locDaThi, () => setParam({ loc: locDaThi ? null : 'da-thi', ...(laVai ? { view: null } : {}) }), LOC_HOC_VIEN_NHAN['da-thi'].goiY)}
+                {chipLoc('da-thi', t('Thi thật xong · chờ KQ'), demDaThi, locDaThi, () => setParam({ loc: locDaThi ? null : 'da-thi', ...(laVai ? { view: null } : {}) }), LOC_HOC_VIEN_NHAN['da-thi'].goiY)}
                 <button type="button" className={`nut-loc ${soLocThem ? 'nut-loc-dang' : ''}`} aria-expanded={moLocThem} data-hd="hvl-loc-them" onClick={() => setParam({ lt: moLocThem ? null : '1' })}>
                   {t('Bộ lọc thêm')} ▾{soLocThem ? <span className="tabular-nums font-medium">{soLocThem}</span> : null}
                 </button>

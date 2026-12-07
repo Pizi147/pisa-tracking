@@ -58,7 +58,7 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
     assert(b2?.laToi === true, `BPXL phụ trách không thấy "Bạn": ${JSON.stringify(b2)}`);
   }));
 
-  check('TB-3 · Đang theo dõi (N126 ⑯): tuyến MỘT bước đang ở có việc → mở chính việc đó; nhiều bước cùng lúc / đã kết thúc / không quyền / không việc → giữ khối Tuyến', () => {
+  check('TB-3 · Đang theo dõi (N126 ⑯): tuyến MỘT bước đang ở có việc → mở chính việc đó; nhiều bước cùng lúc / đã kết thúc / không quyền (không chỉ xem) / không việc → giữ khối Tuyến', () => {
     const v = { loai: 'bao_ph', id: 3 };
     const ten = (b: any) => b?.ten ?? null;
     assert(ten(buocDaiDien([{ ten: 'a', trangThai: 'xong', viec: v }, { ten: 'b', trangThai: 'dang', viec: v }, { ten: 'c', trangThai: 'cho', viec: null }])) === 'b', 'một bước đang ở');
@@ -66,22 +66,27 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
     assert(buocDaiDien([{ ten: 'a', trangThai: 'dang', viec: v }, { ten: 'b', trangThai: 'dang', viec: v }]) === null, 'hai bước cùng lúc → khối Tuyến');
     assert(buocDaiDien([{ ten: 'a', trangThai: 'xong', viec: v }]) === null, 'đã kết thúc → khối Tuyến');
     assert(buocDaiDien([{ ten: 'a', trangThai: 'dang', viec: v, khongQuyen: true }]) === null, 'không quyền xem nội dung → khối Tuyến');
+    assert(ten(buocDaiDien([{ ten: 'a', trangThai: 'dang', viec: { ...v, xem: 'vi_pham:1' }, khongQuyen: true }])) === 'a', 'N152: không quyền nội dung nhưng chỉ xem qua tuyến → mở panel chỉ đọc');
     assert(buocDaiDien([{ ten: 'a', trangThai: 'dang', viec: null }]) === null, 'bước không có việc → khối Tuyến');
   });
 
-  /* T4 (bấm thử 07/12): BPXL / Lead BPXL thấy tên bước của người khác là link (TVV trao đổi với PH, GVCN meeting, Meeting CX/GĐCN, Kết quả họp, Bàn giao) → bấm 403.
-     Bước có `viec` chỉ khi người xem qua được CỔNG ĐỌC của chính panel đó — mọi tuyến seed × mọi tài khoản đang có vai. */
+  /* T4 (bấm thử 07/12): BPXL / Lead BPXL bấm tên bước của người khác → 403. N152 (chủ SP 07/12, sửa quyết định bỏ link): người xem được tuyến bấm được MỌI bước
+     có việc — mở thẳng panel khi qua cổng đọc của panel đó, không thì panel CHỈ ĐỌC qua tuyến (`xem`). Mọi tuyến seed × mọi tài khoản đang có vai. */
   const baoPh: any = await import('../yThuc/baoPhTvv.ts');
   const bg: any = await import('../classes/banGiao.ts');
   const bgv: any = await import('../classes/banGiaoGv.ts');
-  check('TB-5 · bước có việc là link ⇔ người xem mở được panel việc đó (không link 403, không mất link mở được)', () => {
-    const keys = (conn.prepare(`SELECT 'vi_pham' AS l, id AS k FROM discipline_measures WHERE status != 'nhap'
+  const hoanThanh: any = await import('../worklist/hoanThanh.ts');
+  const COI_GHI = ['coTheSuaHan', 'deNghiHan', 'coTheDoiNguoi', 'coTheSuaTheoDoi', 'hoanTacDuoc', 'coTheSuaMoTa', 'coTheKhan', 'quanViecCon', 'coTheSuaKetQua'];
+  const keys = (conn.prepare(`SELECT 'vi_pham' AS l, id AS k FROM discipline_measures WHERE status != 'nhap'
       UNION ALL SELECT DISTINCT 'vi_pham', 'em' || student_id FROM violations
       UNION ALL SELECT DISTINCT 'phoi_hop', attempt_id FROM sos_coordination_actions WHERE attempt_id IS NOT NULL
       UNION ALL SELECT 'tinh_hinh', id FROM tinh_hinh_hoc_tap
       UNION ALL SELECT 'cap_bac', id FROM yeu_cau_duyet WHERE loai = 'sua_khai_bac'
       UNION ALL SELECT 'chuyen_lop', id FROM lenh_chuyen_lop
       UNION ALL SELECT 'doi_gv', id FROM viec_nhan_tin WHERE loai = 'doi_gv'`).all() as any[]).map((r) => ({ loai: r.l, khoa: String(r.k) }));
+  /** Cặp (người xem, tuyến, bước) chỉ xem — TB-7 dùng lại. */
+  const chiXem: { p: any; k: any; v: any }[] = [];
+  check('TB-5 · N152: mọi bước có việc là link; mở thẳng ⇔ qua cổng đọc của panel, không thì panel chỉ đọc qua tuyến (0 link 403, khối chỉ đọc tắt mọi cờ ghi)', () => {
     const mo = (p: any, v: any): boolean => {
       xoaNho();
       try {
@@ -96,8 +101,8 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
     for (const t of ty.dungTuyenLo(P.admin, keys)) for (const b of t.buoc) if (b.viec) goc.set(`${t.loai}:${t.khoa}|${b.khoa}`, b.viec);
     assert(goc.size > 20, `seed: cần bước có việc (${goc.size})`);
     const ids = (conn.prepare(`SELECT DISTINCT ur.user_id AS id FROM user_roles ur JOIN users u ON u.id = ur.user_id WHERE ur.status = 'active' AND u.status = 'active' ORDER BY 1`).all() as any[]).map((r) => r.id);
-    const sai: string[] = [], thieu: string[] = [];
-    let so = 0;
+    const sai: string[] = [];
+    let so = 0, soChiPh = 0;
     for (const id of ids) {
       xoaNho();
       const p = loadPrincipal(id);
@@ -105,16 +110,122 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
         const v = goc.get(`${t.loai}:${t.khoa}|${b.khoa}`);
         if (!v) continue;
         so++;
+        const ten = `[${p.roleKeys}] ${t.loai} · ${b.ten} → ${v.loai}`;
+        if (!b.viec) { sai.push(`không link: ${ten}`); continue; }
         const duoc = mo(p, v);
-        if (b.viec && !duoc) sai.push(`[${p.roleKeys}] ${t.loai} · ${b.ten} → ${v.loai}`);
-        if (!b.viec && duoc) thieu.push(`[${p.roleKeys}] ${t.loai} · ${b.ten} → ${v.loai}`);
+        if (!b.viec.xem) { if (!duoc) sai.push(`link mở thẳng nhưng 403: ${ten}`); continue; }
+        if (duoc) sai.push(`chỉ xem dù mở thẳng được: ${ten}`);
+        if (b.viec.xem !== `${t.loai}:${t.khoa}`) sai.push(`xem sai tuyến (${b.viec.xem}): ${ten}`);
+        const k = { loai: t.loai, khoa: t.khoa };
+        xoaNho();
+        let g: any;
+        try { g = ty.xemViecQuaTuyen(p, k, v.loai, v.id); } catch (e: any) { sai.push(`chỉ xem lỗi ${e?.status}: ${ten}`); continue; }
+        const bat = COI_GHI.filter((c) => g[c]).concat(g.hoanThanh?.coThe ? ['hoanThanh'] : [], g.meeting?.coTheLam || g.meeting?.coTheHuy || g.meeting?.coTheKhoiPhuc ? ['meeting'] : [],
+          g.viecChinh?.coTheSua ? ['viecChinh'] : []);
+        if (!g.chiXem || bat.length) sai.push(`khối chỉ đọc còn cờ ghi ${bat}: ${ten}`);
+        /* Rà bảo mật N152: bước chỉ mở dòng PH (BPXL giữ Xếp lịch họp — `docEm`) không mở chữ của việc (ghi chú GVCN, mô tả / kết quả việc chính). */
+        const chiPh = !!b.noiDung && b.noiDung.split('\n').every((l: string) => l.startsWith('Phụ huynh:'));
+        if ((!b.coNoiDung || chiPh) && (g.moTa || g.ketQua || g.meeting?.ketQua || g.viecChinh?.moTa || g.viecChinh?.ketQua || g.viecCon.length))
+          sai.push(`lộ chữ khi bước không cho đọc nội dung${chiPh ? ' (chỉ dòng PH)' : ''}: ${ten}`);
+        if (chiPh) soChiPh++;
+        if (chiXem.length < 60 && !chiXem.some((x) => x.p.userId === p.userId && x.v.loai === v.loai && x.v.id === v.id)) chiXem.push({ p, k, v });
       }
     }
     xoaNho();
     assert(so > 100, `seed: cần nhiều cặp người xem × bước (${so})`);
+    assert(chiXem.length > 5, `seed: cần bước chỉ xem (${chiXem.length})`);
+    console.log(`    bước chỉ xem chỉ mở dòng PH: ${soChiPh}`);
     const gom = (ds: string[]) => [...ds.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>())].map(([x, n]) => `${n}× ${x}`).join('\n  ');
-    assert(!sai.length && !thieu.length, `${sai.length} bước là link nhưng mở ra 403:\n  ${gom(sai)}\n${thieu.length} bước mở được nhưng không có link:\n  ${gom(thieu)}`);
+    assert(!sai.length, `${sai.length} lỗi:\n  ${gom(sai)}`);
   });
+
+  check('TB-7 · N152: người chỉ xem qua tuyến gọi mọi đường GHI của việc → 403, không ghi gì; việc không thuộc tuyến / tuyến ngoài quyền → 404', () => thu(() => {
+    const dem = () => mot('SELECT total_changes() AS n').n;   // mọi dòng đã ghi trên kết nối — người chỉ xem không được tăng
+    const truoc = dem();
+    const sai: string[] = [];
+    let soGhi = 0;
+    for (const { p, k, v } of chiXem) {
+      xoaNho();
+      const g = ty.xemViecQuaTuyen(p, k, v.loai, v.id);
+      const ghi: [string, () => unknown][] = [
+        ['mô tả', () => gv.suaMoTa(p, v.loai, v.id, { moTa: 'x', moTaCu: g.moTa?.noiDung ?? null })],
+        ['khẩn', () => gv.datKhan(p, v.loai, v.id, { khan: !g.khan, khanCu: !!g.khan })],
+        ['hạn', () => gv.suaHan(p, v.loai, v.id, { han: '2099-01-01', hanCu: g.hanChon })],
+        ...(g.mo ? [['đổi người', () => gv.doiPhuTrach(p, v.loai, v.id, { userId: p.userId, phuTrachCu: g.phuTrach[0]?.id ?? null })],
+          ['theo dõi', () => gv.themTheoDoi(p, v.loai, v.id, { userIds: [p.userId] })]] as [string, () => unknown][] : []),
+        ...(g.hoanThanh ? [['hoàn thành', () => hoanThanh.hoanThanhViec(p, v.loai, v.id, { xong: !g.hoanThanh.xong })],   // LOAI_HOAN_THANH: loại khác ghi kết quả trong luồng riêng
+          ['kết quả', () => hoanThanh.suaKhoiChu(p, v.loai, v.id, { khoi: 'ket_qua', noiDung: 'x', noiDungCu: g.ketQua?.noiDung ?? null })]] as [string, () => unknown][] : []),
+        ...(g.viecChinh ? [['mô tả việc chính', () => hoanThanh.suaKhoiChu(p, v.loai, v.id, { khoi: 'mo_ta_chinh', noiDung: 'x', noiDungCu: g.viecChinh.moTa ?? null })]] as [string, () => unknown][] : []),
+        ...(v.loai === 'meeting' ? [['xong phần họp', () => gv.xongPhanMeeting(p, v.id, {})], ['huỷ họp', () => gv.huyHop(p, v.id, {})]] as [string, () => unknown][] : []),
+      ];
+      for (const [ten, f] of ghi) {
+        soGhi++;
+        xoaNho();
+        try { f(); sai.push(`ghi được: [${p.roleKeys}] ${v.loai}:${v.id} · ${ten}`); } catch (e: any) { if (e?.status !== 403) sai.push(`${e?.status ?? e?.message}: [${p.roleKeys}] ${v.loai}:${v.id} · ${ten}`); }
+      }
+    }
+    assert(soGhi > 30, `seed: cần nhiều lượt gọi ghi (${soGhi})`);
+    assert(!sai.length, `${sai.length} đường ghi không 403:\n  ${sai.join('\n  ')}`);
+    assert(dem() === truoc, 'người chỉ xem đã ghi được dữ liệu');
+    /* Việc không thuộc tuyến (đoán id) và tuyến ngoài quyền → 404 như `/tuyen` — không lộ có / không có việc. */
+    const x = chiXem[0];
+    xoaNho();
+    const loi = (f: () => unknown) => { try { f(); return 200; } catch (e: any) { return e?.status; } };
+    assert(loi(() => ty.xemViecQuaTuyen(x.p, x.k, x.v.loai, x.v.id + 100000)) === 404, 'việc không thuộc tuyến phải 404');
+    assert(loi(() => ty.xemViecQuaTuyen(x.p, x.k, 'tra_lai', x.v.id)) === 404, 'loại việc khác bước phải 404');
+    const ngoai = keys.find((k: any) => { xoaNho(); return !ty.dungTuyenLo(x.p, [k]).length && ty.dungTuyenLo(P.admin, [k])[0]?.buoc.some((b: any) => b.viec); });
+    if (ngoai) {
+      const v = ty.dungTuyenLo(P.admin, [ngoai])[0].buoc.find((b: any) => b.viec).viec;
+      xoaNho();
+      assert(loi(() => ty.xemViecQuaTuyen(x.p, ngoai, v.loai, v.id)) === 404, 'tuyến ngoài quyền phải 404');
+    }
+  }));
+
+  /* N152 tốc độ: GET /tuyen/:loai/:khoa/viec/:vloai/:vid = dựng MỘT tuyến (`dungLo`, như GET /tuyen) + khối việc (`dungKhoi`, như GET /giao-viec) — đo trong request,
+     mỗi loại việc chỉ xem của seed; so với mở thẳng panel (Quản trị, `xemGiaoViec`). Trần `TRAN_TUYEN.xemViec`. */
+  const { TRAN_TUYEN } = await import('./tocDoDuong.ts') as any;
+  const { soCauSql, soDongSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts') as any;
+  check('TB-8 · N152: panel chỉ đọc qua tuyến — số câu cố định, dưới trần (không N+1 theo bước)', () => {
+    const doTrong = (fn: () => unknown) => { let c = 0, d = 0; chayTrongRequest('GET', () => { const c0 = soCauSql(), d0 = soDongSql(); fn(); c = soCauSql() - c0; d = soDongSql() - d0; }); return { c, d }; };
+    const ra: string[] = [];
+    let max = 0;
+    for (const loai of [...new Set(chiXem.map((x) => x.v.loai))]) {
+      const { p, k, v } = chiXem.find((x) => x.v.loai === loai)!;
+      xoaNho();
+      const xem = doTrong(() => ty.xemViecQuaTuyen(p, k, v.loai, v.id));
+      xoaNho();
+      const tuyen = doTrong(() => ty.dungTuyen(p, k));
+      xoaNho();
+      const thang = doTrong(() => gv.xemGiaoViec(P.admin, v.loai, v.id));
+      max = Math.max(max, xem.c);
+      ra.push(`${loai} ${xem.c} câu · ${xem.d} dòng (GET /tuyen ${tuyen.c} · mở thẳng ${thang.c})`);
+    }
+    xoaNho();
+    console.log(`    đo: chỉ xem qua tuyến — ${ra.join(' | ')}`);
+    assert(max > 0 && max <= TRAN_TUYEN.xemViec.cau, `câu ${max} > ${TRAN_TUYEN.xemViec.cau}`);
+  });
+
+  /* Rà bảo mật N152 (lỗi 1): bước "GVCN xác nhận" Meeting CX — BPXL giữ Xếp lịch họp đọc dòng PH của bước (`docEm`), KHÔNG đọc ghi chú GVCN. Panel chỉ đọc qua tuyến
+     phải giữ đúng luật đó: không trả ghi chú (Kết quả của Phối hợp = `note`), mô tả, mô tả / kết quả việc chính SOS. */
+  check('TB-9 · N152: BPXL giữ Xếp lịch họp mở bước GVCN xác nhận qua tuyến → không lộ ghi chú GVCN / chữ việc chính', () => thu(() => {
+    const r = mot(`SELECT mp.id, mp.phoi_hop_id, x.attempt_id FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id WHERE mp.phan = 'xep_lich'
+      AND mp.trang_thai = 'mo' AND x.attempt_id IS NOT NULL ORDER BY mp.id LIMIT 1`);
+    assert(r, 'seed: cần Xếp lịch họp đang mở của lượt SOS');
+    const pt = gv.xemGiaoViec(P.admin, 'meeting', r.id).phuTrach[0];
+    conn.prepare(`UPDATE sos_coordination_actions SET status = 'done', performed_on = COALESCE(performed_on, '2026-01-01'), note = 'GHI CHÚ GVCN BÍ MẬT' WHERE id = ?`).run(r.phoi_hop_id);   // GVCN đã xác nhận, Xếp lịch họp còn mở
+    conn.prepare(`UPDATE students SET parent_name = 'PH thử', parent_phone = '0900000000' WHERE id = (SELECT student_id FROM sos_coordination_actions WHERE id = ?)`).run(r.phoi_hop_id);
+    xoaNho();
+    const bp = loadPrincipal(pt.id);
+    const k = { loai: 'phoi_hop', khoa: String(r.attempt_id) };
+    const b = ty.dungTuyen(bp, k).buoc.find((x: any) => x.viec?.loai === 'phoi_hop' && x.viec.id === r.phoi_hop_id);
+    assert(b?.viec?.xem, `bước GVCN xác nhận phải là chỉ xem với BPXL: ${JSON.stringify(b && { viec: b.viec, nd: b.noiDung })}`);
+    assert(b.coNoiDung && String(b.noiDung).includes('Phụ huynh:'), `tiền đề: BPXL đọc dòng PH của bước: ${JSON.stringify({ co: b.coNoiDung, nd: b.noiDung })}`);
+    assert(!String(b.noiDung ?? '').includes('BÍ MẬT'), 'khối Tuyến lộ ghi chú GVCN');
+    xoaNho();
+    const g = ty.xemViecQuaTuyen(bp, k, 'phoi_hop', r.phoi_hop_id);
+    const lo = JSON.stringify({ moTa: g.moTa, ketQua: g.ketQua, vc: g.viecChinh && [g.viecChinh.moTa, g.viecChinh.ketQua], con: g.viecCon, ls: g.lichSu });
+    assert(!lo.includes('BÍ MẬT') && !g.ketQua && !g.moTa && !g.viecChinh?.moTa && !g.viecChinh?.ketQua && !g.viecCon.length, `panel chỉ đọc lộ chữ: ${lo.slice(0, 300)}`);
+  }));
 
   /* T4 (PTA 07/12): tuyến Đổi GV không theo em (`em` null) — bấm ở Đang theo dõi / bước Tuyến trong panel phải mở panel Bàn giao, không treo "Đang tải".
      `moBuocChung` (loại khác Meeting) = `viecCuaBuoc` — TB-4 kiểm dòng dựng khi em null; ở đây kiểm hai nơi gọi không chặn em null (moBuocChung kéo api.ts, không nạp được ở máy chủ). */
@@ -128,5 +239,10 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
     /* Khối Tuyến của Đang theo dõi (nhiều bước cùng lúc / đã kết thúc / dòng lô) — tên bước bấm được: panel nằm trong `MoViecBuoc.Provider` (không thì KhoiTuyen vẽ chữ thường). */
     assert(/<MoViecBuoc\.Provider value=\{moBuoc\}>/.test(panel), 'TabTheoDoi: khối Tuyến không có MoViecBuoc → tên bước không bấm được');
     assert(!/em \? moBuocChung\(/.test(nguon('congViec/HoTroHocVienTab.tsx')), 'HoTroHocVienTab: em null → bước Tuyến trong panel không mở');
+  });
+  /* N152 (T4 bấm thử 08/12): trang Công việc mở việc qua `lamTaiCho` — thiếu `xem_viec` thì đi `href` (rỗng) → panel đóng, về danh sách. */
+  check('TB-10 · N152: Công việc mở bước chỉ xem tại chỗ (lamTaiCho xem_viec) và giữ tab đang đứng', () => {
+    assert(/case 'xem_viec': return true;/.test(nguon('congViec/lamTaiCho.ts')), 'lamTaiCho thiếu xem_viec → bấm bước chỉ xem đóng panel');
+    assert(/it\.group !== 'xem_viec'\) next\.set\('nhom'/.test(nguon('congViec/HoTroHocVienTab.tsx')), 'mở việc chỉ xem đổi tab danh sách');
   });
 }

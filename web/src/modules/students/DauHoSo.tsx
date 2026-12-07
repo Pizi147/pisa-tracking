@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { api, invalidate, invalidateGop } from '../../lib/api.ts';
 import { HopLich, type HangHien, type LuuBody } from './HangLichThi.tsx';
 import { Link } from 'react-router-dom';
-import { LOAI_HAN_CUA_VIEC, bacNgan, chuKetQuaKyThi, chuPhuHuynh, chuTamDung, chuTuanHoc, ngay, type LienHe, type TheYeuCauDto } from '@shared/domain/index.ts';
+import { HIEN_PH, LOAI_HAN_CUA_VIEC, bacNgan, chuKetQuaKyThi, chuPhuHuynh, chuTamDung, chuTuanHoc, ngay, type LienHe, type TheYeuCauDto } from '@shared/domain/index.ts';
 import { IconNhom, ThePhu, thePhu } from '../congViec/DanhSachViec.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { LoiTaiNho, TargetText } from '../../ui/ui.tsx';
@@ -86,7 +86,7 @@ export function DongThongTin({ tt, tvv, mon, deXuatTarget, yThuc, onYThuc, lichT
     <NhanGt key="lop" n={t('Lớp')} g={tt.lopId ? <Link to={`/hoc-vien/lop/${tt.lopId}`} className="text-slate-100 no-underline hover:underline">{tt.lop}</Link> : tt.lop} />,
     tt.loTrinh && <NhanGt key="lt" n={tt.lopThuong ? t('Chương trình') : t('Lộ trình')} g={dich(tt.loTrinh)} />,
     !tt.lopThuong && target,
-    !tt.lopThuong && mon && <NhanGt key="mon" n={t('Môn học')} g={mon} />,
+    mon && <NhanGt key="mon" n={t('Môn học')} g={mon} />,
     /* U02 dòng 1: nhãn "Tuần học", giá trị chỉ số (mockup `.fact`) — "đang dừng" giữ sau số. */
     tt.tuanHoc && <NhanGt key="tuan" n={t('Tuần học')} g={<span className="tabular-nums">{tt.tuanHoc.tuan === null ? chuTuanHoc(null, null, tt.tuanHoc.dangDung)
       : [tt.tuanHoc.tong ? `${tt.tuanHoc.tuan}/${tt.tuanHoc.tong}` : String(tt.tuanHoc.tuan), tt.tuanHoc.dangDung ? t('đang dừng') : null].filter(Boolean).join(' · ')}</span>} />,
@@ -126,7 +126,7 @@ export function DongLienHe({ l, email, dob, tvv }: { l: LienHe | null | undefine
   /* U02 dòng 1 (mockup `.lien-he`): liên hệ tách khỏi học thuật — mỗi mục một thẻ nhỏ mờ; chưa có PH ghi "PH: chưa có". */
   const muc: ReactNode[] = [
     l?.phone && <>{t('HV')} <So sdt={l.phone} /></>,
-    (ph || l?.parentPhone) ? <>{t('PH')}{ph ? `: ${ph}` : ''}{l?.parentPhone && <>{ph ? ' · ' : ' '}<So sdt={l.parentPhone} /></>}</> : <>{t('PH: chưa có')}</>,
+    !HIEN_PH ? null : (ph || l?.parentPhone) ? <>{t('PH')}{ph ? `: ${ph}` : ''}{l?.parentPhone && <>{ph ? ' · ' : ' '}<So sdt={l.parentPhone} /></>}</> : <>{t('PH: chưa có')}</>,
     email && <span className="truncate">{email}</span>,
     dob && <>{t('Sinh')} <span className="tabular-nums">{ngay(dob)}</span></>,
     tvv && <>{t('TVV')} {tvv}</>,

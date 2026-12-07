@@ -5,12 +5,13 @@ import { LOAI_CHO_SQL, PA_KHONG_THEO_CHU, caseDangGiu, dungLaiKhoa, giuVaTha } f
 export { banGiaoCaseCho, giuVaTha, henChuyenCase, veLaiNguoiCu } from './hanChuyenLop.ts';
 import { demoToday } from '../demoConfig.ts';
 import { CASE_CATEGORY_SKILL, MON_GOP, PERMISSIONS, caseThuocO, caseTopicLabel, categoryOf, laCapBanGiao, tenMonNgan, type DoiO } from '../../../shared/domain/index.ts';
-import { boVaiCx, can, isCoreTeacherOf, napTruocPhamVi, type Principal } from '../permissions.ts';
+import { can, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { CASE_SAU_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { conflict, loi, nowIso } from '../util.ts';
 import { activeClassOf, gvcnCuaEm } from '../yThuc/access.ts';
 import { kiemXemCase } from './cases.ts';
+import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 
 /**
  * R1-L1 (rà 24/11, PTA rà #2024): chủ Case CÒN LÀM = tài khoản đang hoạt động, chưa xoá, còn ÍT NHẤT một vai đang hiệu lực (bất kỳ chi nhánh). Không xét chi nhánh
@@ -204,11 +205,12 @@ export function caseChuaCoNguoi(p: Principal, branchId?: number | null, coSan?: 
 /* ================= R1-NO-CU (đặc tả 27/10 mục 4.5, D17) — ĐỔI NGƯỜI PHỤ TRÁCH CASE ================= */
 
 type CaseDoiChu = { id: number; status: string; tam: number; owner_user_id: number | null; category: string | null; topic: string | null;
-  goc_programme_code: string | null; student_id: number; full_name: string | null; class_id: number | null };
+  goc_programme_code: string | null; student_id: number; full_name: string | null; class_id: number | null;
+  /** N154: lớp phát sinh Case + ngày tạo — ứng viên "trước" (GV lớp cũ còn dạy lúc / sau khi Case mở). */ goc_class_id: number | null; created_at: string | null };
 /** Case + lớp HIỆN TẠI của em (`activeClassOf`: ghi danh đang học mới nhất — em chuyển lớp thì quyền theo lớp mới). */
 function caseDoiChu(caseId: number): CaseDoiChu | undefined {
   const c = db().prepare(
-    `SELECT sc.id, sc.status, sc.tam, sc.owner_user_id, sc.category, sc.topic, sc.goc_programme_code, s.id AS student_id, s.full_name
+    `SELECT sc.id, sc.status, sc.tam, sc.owner_user_id, sc.category, sc.topic, sc.goc_programme_code, sc.goc_class_id, sc.created_at, s.id AS student_id, s.full_name
        FROM sos_cases sc LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
        JOIN students s ON s.id = COALESCE(sc.student_id, a.student_id)
       WHERE sc.id = ?`,
@@ -217,25 +219,34 @@ function caseDoiChu(caseId: number): CaseDoiChu | undefined {
 }
 
 /**
- * Ứng viên (D17): GV đang dạy đúng kỹ năng của Case ở lớp em + GVCN lớp đó; mỗi người một lần. Môn gộp hai chiều: Case L+S / R+W ← GV môn tách;
- * Case môn tách ← GV môn gộp chứa nó (W1 / W2 → cả GV "W" và "R+W").
+ * N154 (chủ SP 08/12, sửa D17): ứng viên = GV phụ trách HV đó TRƯỚC và SAU — GV dạy đúng kỹ năng của Case + GVCN ở LỚP PHÁT SINH Case (`goc_class_id`, kể cả
+ * phân công đã kết thúc nhưng còn hiệu lực lúc / sau khi Case mở — N140: GV cũ giữ Case tới hết kỳ) và ở LỚP ĐANG HỌC (phân công đang chạy). Mỗi người một lần;
+ * chỉ người còn vai ở chi nhánh lớp (E-3). Môn gộp hai chiều: Case L+S / R+W ← GV môn tách; Case môn tách ← GV môn gộp chứa nó (W1 / W2 → cả GV "W" và "R+W").
  */
 function ungVienCua(c: CaseDoiChu) {
-  if (!c.class_id) return [];
   const skill = CASE_CATEGORY_SKILL[(c.category ?? categoryOf(c.topic)) as string] ?? null;
   const tach = skill === 'writing1' || skill === 'writing2' ? [skill, 'writing'] : skill ? [skill] : [];
   const gopChua = Object.keys(MON_GOP).filter((g) => MON_GOP[g].some((k) => tach.includes(k)));
   const kyNang = new Set([...tach, ...(skill ? MON_GOP[skill] ?? [] : []), ...gopChua]);
   const ds = new Map<number, { id: number; ten: string | null }>();
-  for (const r of phanCongLop(c.class_id)) if (r.is_core === 1 || kyNang.has(r.skill ?? '')) ds.set(r.user_id, { id: r.user_id, ten: r.ten });
+  const goc = c.goc_class_id && c.goc_class_id !== c.class_id ? phanCongLopTu(c.goc_class_id, (c.created_at ?? '').slice(0, 10)) : [];
+  for (const r of [...goc, ...(c.class_id ? phanCongLop(c.class_id) : [])]) if (r.is_core === 1 || kyNang.has(r.skill ?? '')) ds.set(r.user_id, { id: r.user_id, ten: r.ten });
   return [...ds.values()];
 }
+/** N154: phân công của lớp gốc còn hiệu lực từ ngày `tu` (đang chạy, hoặc kết thúc từ ngày đó trở đi) — người còn hoạt động + còn vai ở chi nhánh lớp. Một câu. */
+const phanCongLopTu = (classId: number, tu: string) => db().prepare(
+  `SELECT ta.user_id, ta.skill, ta.is_core, u.full_name AS ten FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id AND u.status = 'active' AND u.deleted_at IS NULL
+     JOIN classes c ON c.id = ta.class_id
+    WHERE ta.class_id = ? AND (ta.status = 'active' OR ta.effective_to IS NULL OR ta.effective_to >= ?)
+      AND EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = ta.user_id AND ur.status = 'active' AND (ur.branch_id IS NULL OR ur.branch_id = c.branch_id))
+    ORDER BY ta.id`,
+).all(classId, tu) as PhanCong[];
 
-/** Quyền (D17): QL / Quản trị của lớp (`class.assign` | `class.edit`) hoặc GVCN lớp hiện tại của em; em không có lớp → `case.approve`. */
-function duocDoi(p: Principal, c: CaseDoiChu) {
-  return c.class_id
-    ? can(p, PERMISSIONS.CLASS_ASSIGN, { classId: c.class_id }) || can(boVaiCx(p), PERMISSIONS.CLASS_EDIT, { classId: c.class_id }) || isCoreTeacherOf(p, c.class_id)   // N52: CX không đổi chủ Case
-    : can(p, PERMISSIONS.CASE_APPROVE, { studentId: c.student_id });
+/** N154 (chủ SP 08/12, sửa D17): CHỈ Head (GĐCN mang vai Head — VAI-0) / Quản trị của chi nhánh HV — bỏ GVCN, bỏ quyền cấp lẻ `class.assign` / `class.edit`. */
+const VAI_DOI_CHU: ReadonlySet<string> = new Set(['manager', 'system_admin']);
+function duocDoi(p: Principal, c: Pick<CaseDoiChu, 'student_id'>) {
+  const chiHead: Principal = { ...p, roleKeys: p.roleKeys.filter((k) => VAI_DOI_CHU.has(k)), grants: p.grants.filter((g) => VAI_DOI_CHU.has(g.roleKey)), assignments: [] };
+  return can(chiHead, PERMISSIONS.CASE_APPROVE, { studentId: c.student_id });
 }
 
 export function ungVienChuCase(caseId: number) {
@@ -252,8 +263,9 @@ export function duocDoiChuCase(p: Principal, caseId: number): boolean {
  */
 export function doiChuCua(p: Principal, caseId: number) {
   const c = caseDoiChu(caseId);
-  const ungVien = c ? ungVienCua(c) : [];
-  const duoc = !!c && !c.tam && ungVien.some((u) => u.id !== c.owner_user_id) && duocDoi(p, c);
+  /* N154: quyền (không câu) trước — người không phải Head không tốn câu đọc phân công. */
+  const ungVien = c && !c.tam && duocDoi(p, c) ? ungVienCua(c) : [];
+  const duoc = !!c && ungVien.some((u) => u.id !== c.owner_user_id);
   return { duoc, ungVien: duoc ? ungVien : [] };
 }
 
@@ -271,14 +283,15 @@ export function doiChuCase(p: Principal, caseId: number, body: { ownerId?: unkno
     const { c: lc } = kiemXemCase(p, caseId);
     const c: CaseDoiChu = { ...lc, student_id: lc.eff_student_id, class_id: lc.current_class_id ?? null,
       full_name: (db().prepare('SELECT full_name FROM students WHERE id = ?').get(lc.eff_student_id) as any)?.full_name ?? null };
-    if (!duocDoi(p, c)) throw loi(403, 'Chỉ Head hoặc GVCN của lớp HV đổi được người phụ trách Case.');
+    if (!duocDoi(p, c)) throw loi(403, 'Chỉ Head đổi được người phụ trách Case.');
     /* RKC-2b (PTA 07/11 "không chặn ở bất kỳ đâu"): Case đã đóng đổi người phụ trách thẳng được — lịch sử `sos_case_history` + nhật ký; web Hoàn tác = đổi lại người cũ. */
     if (c.tam) throw loi(400, 'Case tạm chưa là việc — chưa đổi người được.');
     if (c.owner_user_id !== ownerCu) throw loi(409, 'Người phụ trách vừa đổi — tải lại.');
     if (ownerId === ownerCu) throw loi(400, 'Người này đang phụ trách Case.');
     const moi = ungVienCua(c).find((u) => u.id === ownerId);
-    if (!moi) throw loi(400, 'Chỉ chọn GV dạy kỹ năng của Case ở lớp HV hoặc GVCN.');
+    if (!moi) throw loi(400, 'Chỉ chọn GV phụ trách HV này (lớp phát sinh Case hoặc lớp đang học).');
     const conn = db();
+    chotTruocDoiNguoi({ caseIds: [caseId] });   // XM-2 N142: việc đã xong của Case giữ người lúc xong
     if (conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ? AND owner_user_id IS ?').run(ownerId, nowIso(), caseId, ownerCu).changes !== 1) {
       throw loi(409, 'Người phụ trách vừa đổi — tải lại.');
     }
@@ -434,6 +447,7 @@ export function chuyenViecKhiDoi(o: {
   /* Lịch sử Case + PA của cả lớp: MỘT câu chèn (cuối hàm). */
   const ls: unknown[][] = [];
   const ghiLs = (rows: unknown[][]) => { ls.push(...rows); };
+  chotTruocDoiNguoi({ caseIds: [...chon.values()].flatMap((v) => v.caseIds) });   // XM-2 N142
   for (const [khoa, v] of chon) {
     const ds = cap.filter((d) => d.khoa === khoa);
     const moi = khoa === GVCN_LOP ? o.gvcnSau! : ds[0].nguoiMoi!;

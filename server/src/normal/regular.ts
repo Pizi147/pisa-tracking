@@ -16,7 +16,7 @@ import { chanKhoiPhucThuong, huyCua, kiemChamTrung, moLaiLuotNeuHuy, kckCuaLuot,
 import { oCuaToi } from '../worklist/scoreDebt.ts';
 import { coNho, nho, nhoTheoBang } from '../platform/nguCanhRequest.ts';
 import { nhoThamChieu, thamChieuNhoDuoc } from '../platform/mocHeThong.ts';
-import { boMonCuaLuot, lichGopCua, checkSkillWeekMove, doiVeTuanNayNeuChua, ensureSkillRows, loadSkillRows, logSchedule, recomputeCompletionWeek, setSkillWeek, tuanTheoId } from '../fasttrack/skillSchedule.ts';
+import { apMonChoLuotMoi, boMonCuaLuot, lichGopCua, checkSkillWeekMove, doiVeTuanNayNeuChua, ensureSkillRows, loadSkillRows, logSchedule, recomputeCompletionWeek, setSkillWeek, tuanTheoId } from '../fasttrack/skillSchedule.ts';
 import { dotHoanTat, dotHoanTatMany, kiemLopKetThuc, laLopKetThuc, quyenSuaSauHoanTat } from '../fasttrack/hoanTat.ts';
 import { catDiemO, diemHuyMo, dongBanCat } from '../fasttrack/ketQuaHuy.ts';
 import { canRequest, duocGoDau } from '../fasttrack/absence.ts';
@@ -247,13 +247,14 @@ export function evaluateRegular(
   /** QTV2-BAND: `created_at` của lượt (chọn bản Ngưỡng lớp thường). */
   mocLuot?: string | null,
   /** LG-9b: dòng lịch của lượt (CÙNG nguồn truyền cho `daGhiLuot`) — môn `cancelled` chưa có điểm ra khỏi kết quả. */
-  lich?: readonly { skill: string; sit_status?: string | null }[] | null,
+  lich?: readonly { skill: string; sit_status?: string | null; required?: number | boolean | null }[] | null,
 ): RegularResult {
   /* Q-RL1 (chủ SP 29/10): môn Không dự thi (chưa có điểm) không còn làm kết quả "chưa đủ môn" mãi — tính trên các môn đã thi. */
   const chuaDiem = (k: string) => !rows.some((r) => r.skill === k && r.raw_score != null);
   const khongDuThi = skillsVao.filter((k) => rows.some((r) => r.skill === k && !!r.no_show_cu && r.raw_score == null));
   /* LG-9b (chủ SP 15/11 "Tính trên môn còn lại"): môn đã huỷ (chưa điểm) cũng tính như vậy — huỷ hết môn thì không có kết quả. */
-  const daHuy = skillsVao.filter((k) => chuaDiem(k) && !khongDuThi.includes(k) && !!lich?.some((r) => r.skill === k && r.sit_status === 'cancelled'));
+  /* N155 (như FT D7): môn KHÔNG HỌC (`required = 0`, môn đăng ký lớp thường) ra khỏi kết quả + SOS kể cả bài đã chấm — điểm vẫn giữ. */
+  const daHuy = skillsVao.filter((k) => !khongDuThi.includes(k) && !!lich?.some((r) => r.skill === k && (r.required === 0 || r.required === false || (r.sit_status === 'cancelled' && chuaDiem(k)))));
   const skills = skillsVao.filter((k) => !khongDuThi.includes(k) && !daHuy.includes(k));
   const results: RegularSkillResult[] = skills.map((skill) => {
     const row = rows.find((r) => r.skill === skill);
@@ -557,6 +558,7 @@ function ghiLuotThuong(moi: readonly LuotMoi[], ctLop: Map<number, string | null
            FROM assessment_attempts a CROSS JOIN (${mon}) k WHERE a.id IN (${ph}) ORDER BY a.id, k.thu`).run(now, ...bo, ...lo);
     }, THAM_SO_TOI_DA - bo.length - 1);
   }
+  apMonChoLuotMoi(ids);   // N155: môn đăng ký lớp thường — môn không học rời bài mới
   capNhatConOCho(ids);   // TD7b: lượt mới + dòng lịch chèn bằng SQL lô
   /* HSL-MAY-CHU: dòng "created" của lịch sử lịch như lượt FT (`taoMtMacDinh`) — trang lượt đọc lịch sử từ đây. */
   chenNhieuDong(
