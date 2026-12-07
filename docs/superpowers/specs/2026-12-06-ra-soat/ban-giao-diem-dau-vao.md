@@ -1,6 +1,6 @@
 # Bàn giao — Điểm đầu vào: Grammar + W1 / W2 (C2 · F09 · N144)
 
-Session code `diem-dau-vao` (Opus 5.5 · high). Trạng thái (07/12 khuya): **PR1 = #2698 nháp (máy chủ + migrate). PR2 = #2699 nháp (xếp chồng trên PR1, giao diện + Xuất Excel). Ảnh cặp xong (`docs/anh/diem-dau-vao/`, 29 ảnh, bảng ở khop-khac). Check ở đỉnh #2699 (tính cả #2698): xem dòng cuối. Chờ chủ SP duyệt ảnh cặp; khi merge đổi đích PR2 sang main.**
+Session code `diem-dau-vao` (Opus 5.5 · high). Trạng thái (07/12 khuya): **PR1 = #2698 nháp (máy chủ + migrate). PR2 = #2699 nháp (xếp chồng trên PR1, giao diện + Xuất Excel). Ảnh cặp xong (`docs/anh/diem-dau-vao/`, 29 ảnh, bảng ở khop-khac). Check ở đỉnh #2699 (tính cả #2698): EXIT 0 (xem dòng cuối). Chờ chủ SP duyệt ảnh cặp; khi merge đổi đích PR2 sang main.**
 
 ## Hiện trạng đã kiểm (07/12, main 77c6948)
 
@@ -68,4 +68,4 @@ Session code `diem-dau-vao` (Opus 5.5 · high). Trạng thái (07/12 khuya): **P
 - Hồ sơ lớp FT (`BangHoSoLop`): dòng Đầu vào tách W1 / W2 khi có. Bảng lớp thường (`BangDiemLopThuong`): dòng Đầu vào, Grammar ở cột W (FOU: G+V).
   Ngăn Tổng kết: W1 / W2 + Grammar; lớp thường "L · R · Grammar · S".
 - Xuất Excel (chủ SP 07/12 "có đủ hết"): danh sách HV có cột chọn "Điểm đầu vào" = 8 cột OVR · L · R · W1 · W2 · W · S · Grammar, có trong mẫu Kết quả Test; MT0 liên kết lấy điểm lượt. Đặt ở PR2 (không cần migrate; PR1 đang chờ check). Phép kiểm DV-8, F15-7 sửa; nhóm prDauVao,prOv15f,prNhap,prNt,prSl 457/457 đạt.
-- Ảnh cặp: lưới FT 1440 đã vừa (16cc53f0b), nhãn Xuất danh sách một dòng (d38aa2c2a). Check lần 1 EXIT 1 (SL-6 bề rộng, PR-DH 6 fmtBand, UX3 placeholder) → sửa ở commit kế; check lần 2: (điền).
+- Ảnh cặp: lưới FT 1440 đã vừa (16cc53f0b), nhãn Xuất danh sách một dòng (d38aa2c2a). Check lần 1 EXIT 1 (SL-6 bề rộng, PR-DH 6 fmtBand, UX3 placeholder) → sửa ở commit kế; check lần 2: chỉ kiem-band (toFixed ≠ fmtBand, N53) → 7ed2b5d96 trả fmtBand, PR-DH (6) chỉ cấm kỳ vọng. **Check lần 3 ở 7ed2b5d96: EXIT 0, 6726 phép đạt, tốc độ 93 đạt, kiem-* đều ok (SQLD bỏ qua — không có sqld trên máy). Một check tính cả #2698 (PR2 chứa PR1).**
