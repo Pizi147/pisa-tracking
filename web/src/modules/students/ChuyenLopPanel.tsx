@@ -46,7 +46,7 @@ export type XemChuyenLopData = {
  */
 function SeGiao({ g, hanBanGiao, ngayNay, tao, onTao, disabled }: { g: NonNullable<XemChuyenLopData['seGiao']>; hanBanGiao: string; ngayNay: boolean; tao: boolean; onTao: (v: boolean) => void; disabled?: boolean }) {
   const hang: [string, string | null, string | null][] = [
-    [t('Bàn giao'), !tao ? t('Không tạo') : g.banGiao ? t('GVCN {ten} + GV bộ môn', { ten: g.banGiao }) : t('GV bộ môn'), tao ? hanBanGiao : null],
+    [t('Bàn giao'), tao ? (g.banGiao ? t('GVCN {ten} + GV bộ môn', { ten: g.banGiao }) : t('GV bộ môn')) : t('Không tạo'), tao ? hanBanGiao : null],
     ...(ngayNay ? [] : [
       [t('Trao đổi với PH'), g.baoPh.ten ? `${g.baoPh.laHead ? 'Head' : 'TVV'} ${g.baoPh.ten}` : null, g.han],
       [t('Nhận thông tin'), g.nhanTin ? `BPXL ${g.nhanTin}` : null, g.han],
