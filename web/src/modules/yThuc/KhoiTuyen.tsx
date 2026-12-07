@@ -6,6 +6,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 
 import type { BuocTuyen, TrangThaiBuoc, Tuyen } from './kieu.ts';
 import type { EmTuyen } from './moBuocChung.ts';
+import { moDuocBuoc } from './viecCuaBuoc.ts';
 import { KhoiViecChinh } from './KhoiViecChinh.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 export type { Tuyen } from './kieu.ts';
@@ -13,7 +14,7 @@ export type { Tuyen } from './kieu.ts';
  * CV-2 (N95): bấm TÊN bước = mở đủ panel của việc đó (nơi chứa danh sách việc cung cấp — trang Công việc; panel mới có "‹" về việc trước).
  * Trả null = việc không mở được ở đây (không trong danh sách người xem) → tên là chữ thường, bấm dòng vẫn bung nội dung tại chỗ.
  */
-export const MoViecBuoc = createContext<((v: { loai: string; id: number; han?: string | null; ten?: string | null }, em?: EmTuyen) => (() => void) | null) | null>(null);   // KC-3: `em` = HV của tuyến (mở việc ngoài danh sách)
+export const MoViecBuoc = createContext<((v: { loai: string; id: number; xem?: string; han?: string | null; ten?: string | null }, em?: EmTuyen) => (() => void) | null) | null>(null);   // KC-3: `em` = HV của tuyến (mở việc ngoài danh sách)
 
 /** Tên đọc màn của trạng thái — đọc TRƯỚC tên bước (dấu khác hình, không chỉ màu). */
 const DOC: Record<TrangThaiBuoc, string> = { xong: t('Xong'), dang: t('Đang ở bước này'), cho: t('Chưa tới lượt'), bo: t('Đã bỏ'), tam_dung: t('Tạm dừng') };
@@ -109,12 +110,14 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: 
     const tenB = bacNgan(b.ten);
     const [tenChinh, ...tenPhu] = tenB.split(' · ');
     /* L14 (chủ SP 07/12 ảnh 2, 3): cột giữa chỉ quyết định / kết quả mới ("đề xuất WL3", "Đã duyệt", "RP1") — bỏ phần tên lặp tên tuyến ("Phối hợp SOS · MT2"). */
-    const chiTiet = cho || b.trangThai === 'tam_dung' ? null : (b.chiTiet ? bacNgan(b.chiTiet) : null) ?? (tenPhu.filter((x) => !trongTieuDe.has(x)).join(' · ') || null);
+    /* PTA soi #2719: "· HV" / "· HV / PH" là người dự trong TÊN bước Meeting CX (sos.ts) — giữ tên đủ, không đẩy sang cột giữa (L14 vẫn bỏ câu điều kiện). */
+    const tenDu = tenPhu.length > 0 && tenPhu.every((x) => /^(HV|PH|HV \/ PH)$/.test(x));
+    const chiTiet = cho || b.trangThai === 'tam_dung' ? null : (b.chiTiet ? bacNgan(b.chiTiet) : null) ?? ((tenDu ? [] : tenPhu).filter((x) => !trongTieuDe.has(x)).join(' · ') || null);
     dong.push(
       /* Cả dòng bấm được nhờ lớp phủ `::after` của nút ˅ (`.tb-mo`) — không gắn click lên <li>. */
       <li key={b.khoa} className={`tb ${LOP[b.trangThai]}${con ? ' con' : ''}`} title={b.khongQuyen ? t('Không xem được nội dung') : undefined}>
         <Dau tt={b.trangThai} />
-        <span className="tb-ten"><span className="sr-only">{DOC[b.trangThai]}: </span>{(() => { const f = b.viec && !b.khongQuyen && moViec?.({ ...b.viec, han: b.han ?? null, ten: tenB }, tuyen.em);   /* rà 03/12: tên bước → tiêu đề dòng dựng (panel không vỡ khi thiếu `tieuDe`) */ const ten = b.chiTiet ? tenB : tenChinh; return f
+        <span className="tb-ten"><span className="sr-only">{DOC[b.trangThai]}: </span>{(() => { const f = b.viec && moDuocBuoc(b) && moViec?.({ ...b.viec, han: b.han ?? null, ten: tenB }, tuyen.em);   /* rà 03/12: tên bước → tiêu đề dòng dựng (panel không vỡ khi thiếu `tieuDe`) */ const ten = b.chiTiet || tenDu ? tenB : tenChinh; return f
           ? <button type="button" className="tb-lk" onClick={f} aria-label={t('Mở việc {ten}', { ten: tenB })}>{ten}</button> : ten; })()}</span>
         <span className="tb-ct" title={chiTiet ?? undefined}>{chiTiet}</span>
         <span className="tb-ng">{nguoi}</span>

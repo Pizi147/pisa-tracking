@@ -60,3 +60,31 @@ bấm bước của CHÍNH việc đang mở thì panel giữ nguyên. Nút bư�
 
 ## 6. Chưa sửa
 - Không còn. (Ý 7 — 2 dòng ⑥ — PTA cho T4 sửa 07/12; `HoTroHocVienTab.tsx` chỉ đổi đúng dòng 473.)
+
+## 7. N152 (chủ SP 07/12, sau #2714) — nhánh `claude/tuyen-xem-chi-doc`
+Lời chủ SP: thấy bước của người khác và xem được việc đó, chỉ xem, không làm được gì. Sửa mục 3.1: bước người khác KHÔNG còn chữ thường.
+- Máy chủ: bước người xem không đọc được việc → `viec.xem = "loai:khoa"` (`xuat`, 0 câu thêm). Đường mới `GET /tuyen/:loai/:khoa/viec/:vloai/:vid` (`xemViecQuaTuyen`):
+  CÙNG cổng `xemKhung` của `/tuyen`, việc phải là bước của chính tuyến (dựng lại, không tin web) → `xemGiaoViecChiDoc`: mọi cờ làm / sửa tắt, chữ tự do theo `coNoiDung` của bước.
+  Mọi đường GHI giữ quyền cũ (`requireDoc` + quyền làm).
+- Web: `moDuocBuoc` (một luật cho khối Tuyến, ô Đang ở, Đang theo dõi) · `moBuocChung` nhánh `xem` → `PanelXemViec` (khối có sẵn, không nút làm / sửa).
+- Phép kiểm: `TB-5` đảo (mọi bước có việc là link; chỉ xem ⇔ không mở thẳng; khối chỉ đọc tắt mọi cờ) · `TB-3` (+ bước chỉ xem) · `TB-7` (211+ lượt gọi ghi của người chỉ xem → 403,
+  `total_changes` không đổi; việc ngoài tuyến / tuyến ngoài quyền → 404) · `TB-8` (trần câu `TRAN_TUYEN.xemViec` 26: đo tối đa 23 câu — GET /tuyen 15, mở thẳng 17–20; GET /tuyen không thêm câu).
+- [XM] `PanelXemViec` ghép từ khối có sẵn (như `KhungViecChung`), chưa có mockup riêng.
+- Bấm thử 08/12 (BPXL id 33, Xếp lịch họp → bước "GVCN meeting với HV"): trang Công việc bấm bước chỉ xem thì ĐÓNG panel (`lamTaiCho` thiếu `xem_viec` → đi `href` rỗng)
+  và đổi tab sang `van-hanh`. Sửa: `lamTaiCho` `xem_viec` = tại chỗ; `mo` giữ tab đang đứng với việc chỉ xem. Phép kiểm `TB-10`. Ảnh trước | sau 1440 · 375: thư mục ghi chú PTA `t4-anh-n152/`.
+- PTA soi ảnh 08/12: (1) `KhungPanel` — "‹ view trước" thành một hàng riêng trên cùng (trái), dưới mới là việc chính › · tên · phần phụ (mọi panel có ‹; 1440 hết cột lệch,
+  375 hết bẻ hai dòng); (2) `KhoiGiaoViec` — không quyền Hoàn thành → nhãn trạng thái tĩnh `.nut-ht.tinh` (như `.nut-khan.tinh`), không còn nút khoá. Ảnh `sau-*` + `khac-*` (GVCN mở bước của mình từ SOS).
+- PTA soi ảnh lần 2 (08/12 đêm): (1) view trước CHÍNH là việc chính (`QuayLaiPanel.khoa` = `DuongCha.khoa` = `sos_cha:{lượt}`) → một hàng "‹ SOS · {HV}", bỏ dòng
+  "SOS · {HV} ›"; (2) panel chỉ đọc dựng cùng nội dung panel thường: máy chủ gửi kèm `tuyen` (như GET /tuyen, bớt một GET; trần `xemViec` 26 → 30 câu: đo 27 · 26 · 27 · 13),
+  web vẽ `TuyenViec` + `tenHv` + Mô tả việc con điền sẵn; Mô tả việc chính vẫn ẩn khi không quyền chữ (TB-9); (3) "Chưa có" chỉ đọc = chữ mờ trơn, không khung;
+  (4) 375: mỗi ô khối đầu một hàng, nhãn 64 px → giá trị Phụ trách · Hạn · Theo dõi cùng cột (đo x = 99 cả ba, 1440: 839,4 hai ô trái).
+- `/security-review`: 2 lỗi, đã sửa. (1) Bước "GVCN xác nhận" Meeting CX: BPXL giữ Xếp lịch họp có `coNoiDung` chỉ nhờ dòng PH → bản đầu lộ ghi chú GVCN + mô tả / kết quả
+  việc chính SOS. Sửa: `xemViecQuaTuyen` tính quyền chữ riêng (xem Ý thức em hoặc `docRieng`, không nhánh `docEm`). `TB-9` đỏ bản đầu → xanh.
+  (2) Tên việc con là chữ tự do → bỏ `viecCon` khi không quyền chữ (panel không hiện việc con).
+- Merge origin/main (N154 + L16, 08/12): Công việc bỏ "‹ việc trước" theo lịch sử (`QuayLaiPanel` = null, theo main) → đầu panel = nút "‹ Quay lại việc chính" (L16);
+  nơi khác còn ‹ view trước (Theo dõi · hồ sơ HV · lớp) vẫn hàng riêng, trùng việc chính (`gopCha`) thì chỉ một nút. Sửa kèm: panel chỉ xem không lớp bấm
+  "Quay lại việc chính" bị đổi trang (`lamTaiCho` đòi `classId`) → `sos_cha:` mở tại chỗ. Ảnh: `t4-anh-n152/merge-*.png`.
+- PTA soi lần 3 (08/12): (1) mọi nút ‹ (view trước + "Quay lại việc chính" L16) một kiểu viền, một hàng riêng cùng hàng ⓘ ⋯ ✕, mép trái thẳng tên việc (x 597 / 533 / 16);
+  (2) Tuyến: "· HV" / "· HV / PH" là phần tên Meeting CX → giữ tên đủ, không đẩy sang cột giữa; câu "xong khi có Kết quả meeting" KHÔNG đưa lại (L14 chủ SP 07/12);
+  (3) ô tìm gợi ý "Tìm HV, lớp" (ô 106 px 1440/1280, 93 px 375), đủ ý ở nhãn đọc màn hình; (4) chữ nút ‹ một dòng: tên HV không co, mã lớp co trước rồi loại việc;
+  tên dài hơn cả hàng (375, > ~25 chữ) mới xuống dòng trong nút. Ảnh `t4-anh-n152/merge-*`, `ten-dai-{21,29}-{1440,375}`.

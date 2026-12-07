@@ -2565,6 +2565,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .nut-ht:hover:not(:disabled) { background: var(--surface); color: var(--text); }
   .nut-ht:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .nut-ht:disabled { cursor: default; }
+  .nut-ht.tinh { border-color: transparent; cursor: default; }
   .nut-ht[aria-disabled='true'], .nut-khan[aria-disabled='true'] { cursor: progress; opacity: .7; }
   .nut-ht .vong { display: inline-block; flex: none; width: 16px; height: 16px; border: 1px dashed currentColor; border-radius: 50%; }
   .nut-ht .vong-xong { border: 0; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
@@ -2579,9 +2580,10 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
      Trạng thái · Phụ trách · Hạn (+ Khẩn) rồi Theo dõi; xuống dòng khi hết chỗ. Ô bấm vẫn 44 px. */
   @media (max-width: 639px) {
     .kgv, .kgv.co-ht { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding: 4px 12px; }
-    .kgv-ht { flex-direction: row; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+    .kgv-ht { flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+    /* PTA soi #2719: mỗi ô một hàng, nhãn cùng bề rộng → giá trị Phụ trách · Hạn · Theo dõi thẳng một cột (chảy theo dòng làm cột lệch theo bề rộng ô trước). */
+    .kgv-ht, .kgv-o { flex-basis: 100%; }
     .kgv-o { flex-direction: row; align-items: center; gap: 6px; padding: 0; min-height: 44px; }
-    .kgv-nhan { width: auto; }
     .kgv-pt { order: 1; } .kgv-han { order: 2; } .kgv-theo { order: 3; }
     .nut-ht, .nut-khan { height: 44px; }
   }
@@ -2597,6 +2599,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .vb-nd { display: block; width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: none; font-size: 14px; line-height: 1.5;
     color: var(--text); text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
   .vb-nd.trong { color: var(--text-faint); }
+  /* PTA soi #2719: chỉ đọc + trống ("Chưa có") = chữ mờ trơn, không khung — khỏi tưởng gõ được. */
+  .vb-nd.trong:not(.bam) { min-height: 0; padding: 0; border-color: transparent; }
   /* N136 + N97: khối chữ bấm là sửa = dáng ô nhập (nền lõm, viền rõ, không gạch chân); rê viền nhấn. Khối chỉ đọc chỉ khung mảnh --line, không nền. */
   .vb-nd.bam { cursor: text; background: var(--o-nhap-nen); border-color: var(--o-nhap-vien); }
   .vb-nd.bam:hover { border-color: var(--accent); }

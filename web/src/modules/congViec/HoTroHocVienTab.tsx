@@ -472,7 +472,7 @@ export function HoTroHocVienTab() {
     if (it.key.startsWith('pdc-lop:') || data?.paDangChay?.some((x) => `action:${x.paId}` === it.key && !phang(dsGoc).some((y) => y.key === it.key))) pdcMo.current.set(it.key, it);
     const next = new URLSearchParams(params);
     next.set('viec', it.key);
-    if (!trongTabK(it, tab) && !params.get('loai')) next.set('nhom', tabCua(it));   // CV-TAB: việc của tab khác (Việc tiếp) → danh sách sang tab đó
+    if (!trongTabK(it, tab) && !params.get('loai') && it.group !== 'xem_viec') next.set('nhom', tabCua(it));   // N152: việc chỉ xem không thuộc tab nào — giữ tab đang đứng   // CV-TAB: việc của tab khác (Việc tiếp) → danh sách sang tab đó
     next.delete('panel');   // việc mới mở ở form, không ở view Case của việc trước
     next.delete('the');     // V8-CV: một panel một lúc — panel việc thay panel duyệt
     if (lc) next.set('lc', String(lc)); else next.delete('lc');
@@ -812,9 +812,9 @@ export function HoTroHocVienTab() {
         /* N142 (mockup v34 a2 · b1 · b4 · b5): ô tìm + "Mọi lớp" — một bộ lọc cho đang làm + Đã hoàn thành. Có phạm vi (QL) thì đứng mép phải. */
         <span className={`flex min-w-0 max-w-full items-center gap-2 max-sm:w-full ${coPhamVi || coChipKhan || dsCn.length > 1 || (!laGvThuong && branchCount > 1) ? 'sm:ml-auto' : ''}`}>
           <label className="relative min-w-0 flex-1 sm:flex-[0_1_420px]">{/* panel mở (1440) cột hẹp: ô tìm co lại, "Mọi lớp" không lọt dưới panel */}
-            <span className="sr-only">{t('Tìm việc')}</span>
+            <span className="sr-only">{t('Tìm HV, mã HV, lớp, tên việc')}</span>
             <svg aria-hidden viewBox="0 0 16 16" className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 fill-none stroke-current text-dim" strokeWidth={1.6} strokeLinecap="round"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg>
-            <input type="search" value={go} onChange={(e) => setGo(e.target.value)} placeholder={t('Tìm HV, mã HV, lớp, tên việc')}
+            <input type="search" value={go} onChange={(e) => setGo(e.target.value)} placeholder={t('Tìm HV, lớp')}
               onKeyDown={(e) => { if (e.key === 'Escape' && go) { e.preventDefault(); setGo(''); } }}
               className="field h-9 w-full pl-8 pr-8 text-[14px] max-sm:h-[46px] [&::-webkit-search-cancel-button]:hidden" />
             {go && <button type="button" aria-label={t('Xoá chữ tìm')} onClick={() => setGo('')}

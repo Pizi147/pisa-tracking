@@ -1170,6 +1170,29 @@ const ketQuaCu = (loai: LoaiGiao, r: any): string | null =>
 export function xemGiaoViec(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoViec {
   const v = docViec(loai, id);
   requireDoc(p, v);
+  return dungKhoi(p, loai, id, v);
+}
+
+/** Trường lịch sử chỉ mang người / ngày (không chữ tự do) — khối chỉ đọc không quyền nội dung vẫn giữ nguyên. */
+const LICH_SU_KHONG_CHU = new Set(['phu_trach', 'theo_doi', 'han', 'han_tinh_lai', 'khan']);
+/**
+ * N152 (chủ SP 07/12): người xem được TUYẾN mà không đọc được việc (`requireDoc`) — khối CHỈ ĐỌC: thông tin + lịch sử, mọi cờ làm / sửa tắt. Chữ tự do (mô tả,
+ * kết quả, lý do, chữ trong lịch sử, tên việc con) chỉ khi bước đó trong tuyến cho người xem đọc nội dung (`docNd`: quyền đọc nội dung bước — xem Ý thức em hoặc quyền riêng của bước, KHÔNG nhánh dòng PH; `xemViecQuaTuyen` tính).
+ * CHỈ gọi sau cổng tuyến (`xemViecQuaTuyen`: xem được khung + việc là bước của tuyến). Đường ghi không đổi: vẫn `requireDoc` + quyền làm → người chỉ xem 403.
+ */
+export function xemGiaoViecChiDoc(p: Principal, loai: LoaiGiao, id: number, o: { ten: string; docNd: boolean }): KhoiGiaoViec & { chiXem: true } {
+  const g = dungKhoi(p, loai, id, docViec(loai, id));
+  const nd = o.docNd;
+  return { ...g, chiXem: true, tieuDe: o.ten,
+    coTheSuaHan: false, deNghiHan: false, coTheDoiNguoi: false, coTheSuaTheoDoi: false, hoanTacDuoc: false, coTheSuaMoTa: false, coTheKhan: false, quanViecCon: false,
+    coTheSuaKetQua: false, hoanThanh: g.hoanThanh && { ...g.hoanThanh, coThe: false },
+    viecChinh: g.viecChinh && { ...g.viecChinh, coTheSua: false, ...(nd ? {} : { moTa: null, ketQua: null }) },
+    ...(g.meeting ? { meeting: { ...g.meeting, coTheLam: false, coTheHuy: false, coTheKhoiPhuc: false, ...(nd ? {} : { ketQua: null, huy: g.meeting.huy && { ...g.meeting.huy, lyDo: null } }) } } : {}),
+    ...(nd ? {} : { moTa: null, ketQua: null, viecCon: [], hanDeNghi: g.hanDeNghi && { ...g.hanDeNghi, lyDo: null },
+      lichSu: g.lichSu.map((l) => (LICH_SU_KHONG_CHU.has(l.truong) ? l : { ...l, cu: null, moi: null })) }) };
+}
+
+function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoViec {
   const r = v.row;
   /* GV-3 (PTA chốt): nhãn chip theo VAI ở chi nhánh của việc (không theo nguồn) — vai đọc TRONG cùng câu (một câu con mỗi dòng theo dõi, đi chỉ mục user_roles). */
   const td = db().prepare(`SELECT t.user_id, t.nguon, u.full_name,

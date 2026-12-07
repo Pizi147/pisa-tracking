@@ -87,6 +87,7 @@
  "web/src/modules/congViec/PanelTraLai.tsx",
  "web/src/modules/congViec/PanelViec.tsx",
  "web/src/modules/congViec/PanelViecLuoi.tsx",
+ "web/src/modules/congViec/PanelXemViec.tsx",
  "web/src/modules/congViec/PanelXetKyVong.tsx",
  "web/src/modules/congViec/SapToi.tsx",
  "web/src/modules/congViec/TabTheoDoi.tsx",

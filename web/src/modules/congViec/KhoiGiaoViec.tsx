@@ -258,7 +258,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   const chinhId = gGoc.viecChinh?.attemptId ?? null;
   useEffect(() => {
     if (!baoCha || chinhId == null || chiHan) return undefined;   // L16: khối gọn (Meeting của SOS) cũng là việc con — có nút Quay lại việc chính
-    baoCha({ nhan: gGoc.tuyen?.cha?.ten ?? (tenHv ? `SOS · ${tenHv}` : 'SOS'), onClick: moViec?.({ loai: 'sos_cha', id: chinhId }) ?? null });
+    baoCha({ nhan: gGoc.tuyen?.cha?.ten ?? (tenHv ? `SOS · ${tenHv}` : 'SOS'), onClick: moViec?.({ loai: 'sos_cha', id: chinhId }) ?? null, khoa: `sos_cha:${chinhId}` });
     return () => baoCha(null);
   }, [baoCha, chinhId, tenHv]);   // eslint-disable-line react-hooks/exhaustive-deps
   const nutKhan = !chiHan && g.coTheKhan && g.mo
@@ -280,11 +280,19 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
       <div role="group" aria-label={t('Trạng thái, phụ trách, hạn, theo dõi')} className={`kgv ${ht ? 'co-ht' : ''} ${chiHan ? 'chi-han' : ''}`}>
         {ht && (
           <span className="kgv-ht">
-            <button type="button" className="nut-ht" aria-pressed={ht.xong} disabled={!ht.coThe} aria-disabled={dangHt || undefined} onClick={() => void doiHoanThanh(!ht.xong)}
-              title={ht.coThe ? (ht.xong ? t('Bấm để mở lại việc') : t('Bấm khi xong việc')) : undefined}>
-              {ht.xong ? <svg aria-hidden viewBox="0 0 16 16" className="vong vong-xong"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg> : <i aria-hidden className="vong" />}
-              {ht.xong ? t('Hoàn thành') : t('Đang làm')}
-            </button>
+            {/* PTA soi #2719 (N152): không quyền Hoàn thành → nhãn trạng thái tĩnh (như `.nut-khan.tinh`), không nút khoá trông như bấm được. */}
+            {ht.coThe ? (
+              <button type="button" className="nut-ht" aria-pressed={ht.xong} aria-disabled={dangHt || undefined} onClick={() => void doiHoanThanh(!ht.xong)}
+                title={ht.xong ? t('Bấm để mở lại việc') : t('Bấm khi xong việc')}>
+                {ht.xong ? <svg aria-hidden viewBox="0 0 16 16" className="vong vong-xong"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg> : <i aria-hidden className="vong" />}
+                {ht.xong ? t('Hoàn thành') : t('Đang làm')}
+              </button>
+            ) : (
+              <span className="nut-ht tinh">
+                {ht.xong ? <svg aria-hidden viewBox="0 0 16 16" className="vong vong-xong"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg> : <i aria-hidden className="vong" />}
+                {ht.xong ? t('Hoàn thành') : t('Đang làm')}
+              </span>
+            )}
             {/* N112: việc chính đã Hoàn thành mà còn việc con mở → "còn n việc con" ngay dưới nút. */}
             {ht.xong && (gGoc.conMo ?? 0) > 0 && <span className="kgv-con">{t('còn {n} việc con', { n: gGoc.conMo })}</span>}
             {chanHt && !ht.xong && <span key={moKq} id={idChan} role="alert" className="kgv-con chan">{g.coTheSuaKetQua ? t('Ghi Kết quả trước khi Hoàn thành.') : t('Chờ người phụ trách ghi Kết quả.')}</span>}
