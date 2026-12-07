@@ -44,8 +44,9 @@ const RONG: Partial<Record<CotNhap, number>> = {
   /* #9: thêm cột Lộ trình 80 — Họ tên, Email, Dự kiến thi, Đã thi tới MT, Tuần bắt đầu, Trạng thái gọn lại để lưới FT vẫn vừa 1440 (không cuộn ngang). */
   /* TVV-THEM (PTA rà #2328): thêm cột TVV mà lưới FT vẫn vừa 1440 (vùng lưới 1399 px) — các cột gọn lại. */
   /* F09: + W1 · W2 · Grammar mà lưới FT vẫn vừa 1440 — tiêu đề đệm 6 px như ô nhập (`DEM_TH`), ô band 32 đệm 2 px (`BAND`), các cột chữ gọn lại. */
-  fullName: 108, dob: 172, email: 92, baselineScore: 60, entryListening: 32, entryReading: 32, entryWriting1: 32, entryWriting2: 32, entryWriting: 32,
-  entrySpeaking: 32, entryGrammar: 72, target: 80, examDate: 80, daThiToiMt: 96, startWeek: 128, route: 72,   // OV-9: Target 80 cho "6.5 KCK"
+  /* Chủ SP 08/12 (cân đối, tổng giữ 1396 px): ô band 35, Họ tên / Email / Lộ trình rộng ra (Lộ trình không cắt "LT2"); Ngày sinh, Grammar, Tuần, TVV gọn lại. */
+  fullName: 120, dob: 152, email: 106, baselineScore: 60, entryListening: 35, entryReading: 35, entryWriting1: 35, entryWriting2: 35, entryWriting: 35,
+  entrySpeaking: 35, entryGrammar: 68, target: 80, examDate: 80, daThiToiMt: 96, startWeek: 116, route: 84,   // OV-9: Target 80 cho "6.5 KCK"
 };
 const BAND = new Set<CotNhap>(['entryListening', 'entryReading', 'entryWriting1', 'entryWriting2', 'entryWriting', 'entrySpeaking']);
 const DEM_TH = '!px-1.5';
@@ -61,7 +62,7 @@ const GOI_Y_COT: Partial<Record<CotNhap, string>> = {
   route: t('Lộ trình của HV — mặc định theo lớp; đổi riêng từng HV. Lịch MT tạo theo lộ trình HV.'),
 };
 /** TVV-THEM (chủ SP 28/11): cột TVV không bắt buộc, sau cùng (trước Trạng thái) — như ô TVV của Sửa cả lớp. */
-const RONG_TVV = 132;
+const RONG_TVV = 112;
 const RONG_TRANG_THAI = 80;
 /** #9 (LO-TRINH-THEO-HV, chủ SP 11/11): lớp FT có cột Lộ trình từng em (LT1 · LT2 · RF; "Khác" mở ở Bước tiếp › Lộ trình mới). */
 const COT_LO_TRINH: CotLuoi = { key: 'route', nhan: 'Lộ trình' };
