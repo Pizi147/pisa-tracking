@@ -18,6 +18,18 @@ export const EN_N140 = {
   'Chỉ người nhận Case hoặc Head chọn được.': 'Only the case receiver or the Head can choose.',
   'Case này không đang giữ chờ bàn giao.': 'This case is not being held for handover.',
   'Dừng Case sau bàn giao': 'Case stopped after handover',
+  'Nhận Case {mon} · {ten} — Tiếp tục hoặc Dừng hẳn': 'Take over case {mon} · {ten} — Continue or Stop',
+  'Nhận Case · {mon} · {ten} · từ {cu}': 'Take over case · {mon} · {ten} · from {cu}',
+  /* nhật ký */
+  'Nhận Case (Tiếp tục)': 'Case taken over (continue)', 'Hoàn tác nhận Case': 'Undo case takeover', 'Bàn giao Case ngay': 'Case handed over now', 'Trả Case về GV cũ': 'Case returned to previous teacher',
+  /* Hướng dẫn — thẻ Nhận Case */
+  'HV chuyển sang lớp bạn, GV cũ đã xong kỳ cuối của Case.': "The student moved to your class and the previous teacher finished the case's last cycle.",
+  'Mở Case, đọc PA và kết quả GV cũ đã ghi.': 'Open the case and read the plans and results the previous teacher recorded.',
+  'Bấm <b>Tiếp tục</b> (bạn phụ trách) hoặc <b>Dừng hẳn…</b> (lý do không bắt buộc).': 'Click <b>Continue</b> (you take charge) or <b>Stop…</b> (reason optional).',
+  'Tiếp tục: bạn phụ trách, hạn tính từ hôm nay; Dừng hẳn: Case đóng, PA đang chạy huỷ.': 'Continue: you take charge, due dates restart today; Stop: the case closes and running plans are cancelled.',
+  'Như hạn Xác nhận Case: {han:xac_nhan_case} (SOS 3: {han:xac_nhan_case.ngayGap}).': 'Same as Confirm case: {han:xac_nhan_case} (SOS 3: {han:xac_nhan_case.ngayGap}).',
+  'Bấm <b>Hoàn tác</b> trong 15 phút: Case về chờ nhận.': 'Click <b>Undo</b> within 15 minutes: the case goes back to awaiting takeover.',
+  'Tiếp tục → ghi kết quả PA mỗi kỳ như Case của bạn.': 'Continue → record plan results each cycle as your own case.',
   /* web — panel Case (BanGiaoCase.tsx) */
   'Bạn giữ Case tới hết kỳ cuối': 'You keep this case until the last cycle ends',
   'Đang ở {ten} tới hết kỳ cuối': 'With {ten} until the last cycle ends',
@@ -31,7 +43,7 @@ export const EN_N140 = {
   'Lý do dừng (không bắt buộc)': 'Reason for stopping (optional)',
   'Dừng hẳn Case': 'Stop case',
   'Dừng hẳn…': 'Stop…',
-  'Tiếp tục theo dõi': 'Continue follow-up',
+  'Tiếp tục': 'Continue',
   'Đã nhận Case': 'Case taken over',
   'Đã giao Case cho {ten}': 'Case assigned to {ten}',
   'Đã dừng Case': 'Case stopped',

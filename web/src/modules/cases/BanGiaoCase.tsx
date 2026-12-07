@@ -84,7 +84,7 @@ export function KhoiBanGiao({ data, toi, onDoi }: { data: CaseDetail; toi: numbe
         <span className="flex flex-wrap items-center gap-2">
           <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0" disabled={busy}
             onClick={() => void gui('nhan', { chon: 'tiep_tuc' }, bg.laNguoiNhan ? t('Đã nhận Case') : t('Đã giao Case cho {ten}', { ten: bg.nguoiNhan ?? '—' }), 'nhan/hoan-tac')}>
-            {busy ? t('Đang lưu…') : t('Tiếp tục theo dõi')}</button>
+            {busy ? t('Đang lưu…') : t('Tiếp tục')}</button>
           <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => setMo(true)}>{t('Dừng hẳn…')}</button>
         </span>
       )}

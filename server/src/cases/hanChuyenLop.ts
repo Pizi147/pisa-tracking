@@ -119,12 +119,13 @@ export function caseDangGiu(): { theoCase: ReadonlyMap<number, number>; theoPa: 
   return nhoTheoBang(['viec_han_lan', 'case_interventions'], 'n140-case-giu', () => {
     const theoCase = new Map<number, number>(), theoPa = new Map<number, number>(), choNhan = new Map<number, ChoNhan>(), paChoNhan = new Set<number>();
     /* Rà #2683 (1): GV cũ nghỉ / mất vai → `banGiaoCaseCho` thả ngay sang người nhận — không Head làm thay kỳ cuối. */
-    for (const r of db().prepare(`SELECT h.loai, h.viec_id, h.nguoi_cu, h.nguoi_moi, h.han_moi, iv.id AS pa
+    for (const r of db().prepare(`SELECT h.loai, h.viec_id, h.nguoi_cu, h.nguoi_moi, h.han_moi, iv.id AS pa, iv.kind
         FROM viec_han_lan h LEFT JOIN case_interventions iv ON iv.case_id = h.viec_id
         WHERE h.loai IN ${LOAI_CHO_SQL} AND h.nguoi_cu IS NOT NULL ORDER BY h.id, iv.id`).all() as any[]) {
       if (r.loai === 'cho_nhan') {
         choNhan.set(r.viec_id, { nguoiCu: r.nguoi_cu, nguoiMoi: r.nguoi_moi, han: r.han_moi });
-        if (r.pa != null) paChoNhan.add(r.pa);
+        /* PA Bổ trợ: Người dạy giữ (GV-CU-BO-TRO), không bàn giao — việc của PA đó vẫn hiện trong lúc chờ. */
+        if (r.pa != null && r.kind !== 'bo_tro' && r.kind !== 'bo_tro_mien_phi') paChoNhan.add(r.pa);
         continue;
       }
       theoCase.set(r.viec_id, r.nguoi_cu);
@@ -222,7 +223,7 @@ export function banGiaoCaseCho(caseIds?: readonly number[], luc = nowIso(), /** 
     const moi = r.nguoi_chon ?? chuLop(r.lop ?? null, r.category ?? null);   // PTA rà #2475: người nhận chọn tay (còn làm) trước
     if (moi === null || moi === r.owner_user_id) { bo.push(r.hid); if (k && !khoa.has(k)) khoa.set(k, r.case_id); continue; }
     nhan.push([r.hid, moi, hanXacNhan(homNay, { sosLevel: r.sos_level ?? null, urgency: r.urgency ?? null, thuong: !r.ft }), k]);
-    bao.push([moi, 'case_giao', `Nhận Case ${r.topic ? caseTopicLabel(r.topic, r.goc_programme_code) : ''} · ${r.full_name ?? ''} — Tiếp tục hoặc Dừng hẳn`,
+    bao.push([moi, 'case_giao', `Nhận Case ${r.topic ? caseTopicLabel(r.topic, r.goc_programme_code) : 'Case'} · ${r.full_name ?? 'Học viên'} — Tiếp tục hoặc Dừng hẳn`,
       'sos_case', r.case_id, `case_nhan:${r.case_id}:${moi}`, luc]);
     n += 1;
   }

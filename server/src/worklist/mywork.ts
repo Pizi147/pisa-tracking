@@ -2189,7 +2189,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   if (choNhan.size) {
     for (let i = items.length - 1; i >= 0; i--) {
       const it = items[i];
-      if ((it.caseId != null && choNhan.has(it.caseId)) || (it.paId != null && paChoNhan.has(it.paId))) items.splice(i, 1);
+      /* việc của PA theo PA (PA Bổ trợ — Người dạy giữ — không trong `paChoNhan`); bước của cả Case theo Case, trừ Ghi Mini Test (Người dạy giữ) */
+      if (it.paId != null ? paChoNhan.has(it.paId) : it.caseId != null && choNhan.has(it.caseId) && it.group !== 'mini_test') items.splice(i, 1);
     }
     const ids = [...choNhan].filter(([, x]) => x.nguoiMoi === p.userId || tatCa).map(([id]) => id);
     const da = new Set<number>();

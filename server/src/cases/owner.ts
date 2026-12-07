@@ -531,7 +531,7 @@ export function chuyenViecNguoiNghi(userId: number, actorId: number, luc = nowIs
   /* N140 PR-A2 (sửa N69 phần Case; rà #2683 (1)): Case KHÔNG tự đổi chủ — người nghỉ / mất vai ở chi nhánh em coi như xong kỳ cuối → thả ngay `cho_nhan`, người nhận
      chọn Tiếp tục / Dừng hẳn (vai đã gỡ trước lời gọi này). PA của Case ở lại (đi theo lúc nhận). Khôi phục ≤ 15 phút bỏ dòng (`g`); cấp lại vai → `veLaiNguoiCu`. */
   const giuCase = rows.filter((r) => r.k === 'c' && trongCn(r));
-  const daGiu = caseDangGiu().theoCase;
+  const daGiu = giuCase.length ? caseDangGiu().theoCase : new Map<number, number>();   // không Case: 0 câu (xoá tài khoản trống)
   const moiGiu = giuCase.filter((r) => !daGiu.has(r.id));
   giuVaTha(giuCase.map((r) => ({ caseId: r.id, nguoiCu: userId, moc: demoToday() })), actorId, luc);
   kq.soCaseGiu = giuCase.length;

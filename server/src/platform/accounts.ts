@@ -425,7 +425,7 @@ export function setRoles(p: Principal, userId: number, roles: { role: string; br
   const chiNhanhMat = mat.length ? (conn.prepare(`SELECT id, name FROM branches WHERE code IN (${mat.map(() => '?').join(',')})`).all(...mat) as { id: number; name: string }[]) : [];
   if (!roles.length || chiNhanhMat.length) {
     const xt = xemTruocChuyen(userId, p.userId, roles.length ? chiNhanhMat.map((b) => b.id) : undefined);
-    const n = xt.soCase + xt.soPa + xt.soTinHieu + xt.soXuLy;
+    const n = xt.soCase + (xt.soCaseGiu ?? 0) + xt.soPa + xt.soTinHieu + xt.soXuLy;   // N140 PR-A2: Case chờ người nhận cũng là việc rời người này
     if (n > 0) canXacNhan('Đổi vai sẽ chuyển {n} Case / PA của HV chi nhánh {cn} cho người khác — vẫn lưu?', { n, cn: roles.length ? chiNhanhMat.map((b) => b.name).join(', ') : 'tất cả' }, 'Vẫn lưu');
   }
   const vaiTruoc = [...cu.reduce((m, g) => m.set(g.key, [...(m.get(g.key) ?? []), ...(g.code ? [g.code] : [])]), new Map<string, string[]>())].map(([role, branches]) => ({ role, branches }));
