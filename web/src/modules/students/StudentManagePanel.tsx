@@ -23,7 +23,7 @@ import { QuayLaiTuMenu } from './QuayLaiHoc.tsx';
 import { XoaHocVienPanel } from './XoaHocVienPanel.tsx';
 import { LichSuThayDoi } from '../../ui/LichSuThayDoi.tsx';
 import { DeXuatSuaPanel } from '../duyet/DeXuatSuaPanel.tsx';
-import { laBand } from './StudentPlanPanel.tsx';
+import { laBand, StudentPlanPanel } from './StudentPlanPanel.tsx';
 import { ErrorState, NutChon, OKck, Skeleton, TargetText } from '../../ui/ui.tsx';
 import { ChonNguoi, type NguoiTrongDs } from '../../ui/PeoplePicker.tsx';
 import { dich as dichChu, t } from '@shared/i18n/index.ts';
@@ -131,10 +131,16 @@ export function SuaThongTinMotEm({ viec = 'info', studentId, studentName, lop, o
 }) {
   const { data, error, reload } = useApi<any>(`/students/${studentId}`, [studentId]);
   const [deXuat, setDeXuat] = useState(false);
+  const [sangInfo, setSangInfo] = useState(false);
   if (error) return <KhungPanel hd="sua-thong-tin" tieuDe={NHAN_VIEC[viec]} hocVien={studentName} lop={lop} onDong={onClose}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
   if (!data) return <KhungPanel hd="sua-thong-tin" tieuDe={NHAN_VIEC[viec]} hocVien={studentName} lop={lop} onDong={onClose}><Skeleton rows={6} /></KhungPanel>;
+  /* F14: "Lịch MT" từ ⋯ dòng HV — cùng panel ⋯ hồ sơ HV (`StudentPlanPanel`); "Sửa thông tin" trong panel đổi sang việc info tại chỗ. */
+  if (viec === 'lo-trinh' && !sangInfo && data.cycle) {
+    return <StudentPlanPanel cycleId={data.cycle.id} studentName={data.fullName ?? studentName} ratio={!!data.cycle.ratio} onClose={onClose} onDone={onDone}
+      onSuaThongTin={data.viewer?.canEdit ? () => setSangInfo(true) : undefined} />;
+  }
   return (
-    <StudentManagePanel viec={deXuat ? 'de-xuat-sua' : viec} onClose={onClose} lop={lop} cycle={data.cycle} attempts={data.attempts ?? []} onDone={onDone}
+    <StudentManagePanel viec={deXuat ? 'de-xuat-sua' : sangInfo ? 'info' : viec} onClose={onClose} lop={lop} cycle={data.cycle} attempts={data.attempts ?? []} onDone={onDone}
       student={thongTinEmCua(data)} quyen={data.viewer} lopHoc={data.lopHoc ?? null} soViPhamMo={data.dauHoSo?.soViPhamMo ?? 0}
       onDeXuatSua={() => setDeXuat(true)} tiep={tiep} />
   );

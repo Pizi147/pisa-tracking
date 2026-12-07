@@ -434,43 +434,28 @@ export function nhomGiaoVienBoMon(
 
 // ---------------------------------------------------------------- menu ⋯ dòng học viên (§3.7, §4, Q1)
 
-/* PR-YT4 (K2-30 phần chữ): bỏ mục `Hồ sơ` (tên em đã là liên kết); "+ Vi phạm / Nhắc nhở" (T31 — "Ghi nhận" chỉ nghĩa đã xem). */
-export type MucMenuDong = 'vi-pham' | 'xu-ly-y-thuc' | 'case' | 'nhap-diem' | 'ghi-kq-thi' | 'sua-thong-tin' | 'lo-trinh-tiep' | 'chuyen-lop' | 'de-xuat-chuyen-lop';
+/* PR-YT4 (K2-30 phần chữ): bỏ mục `Hồ sơ` (tên em đã là liên kết); "+ Vi phạm / Nhắc nhở" (T31 — "Ghi nhận" chỉ nghĩa đã xem).
+   F14 (chủ SP 06/12): đây chỉ còn việc HẰNG NGÀY của dòng; việc quản lý (Sửa thông tin, Chuyển lớp, Cuối khoá, Tạm dừng…) = `mucQuanLyDong` — cùng nguồn ⋯ hồ sơ HV. */
+export type MucMenuDong = 'vi-pham' | 'xu-ly-y-thuc' | 'case' | 'nhap-diem' | 'ghi-kq-thi';
 export const MUC_MENU_DONG_NHAN: Record<MucMenuDong, string> = {
-  'vi-pham': t('Vi phạm / Nhắc nhở'), 'xu-ly-y-thuc': t('Xác nhận xử lý'), case: '+ Case', 'nhap-diem': t('Nhập điểm'), 'ghi-kq-thi': t('Ghi KQ thi thật'), 'sua-thong-tin': t('Sửa thông tin'),
-  'lo-trinh-tiep': t('Cuối khoá…'), 'chuyen-lop': t('Chuyển lớp…'), 'de-xuat-chuyen-lop': t('Đề xuất chuyển lớp…'),
+  'vi-pham': t('Vi phạm / Nhắc nhở'), 'xu-ly-y-thuc': t('Xác nhận xử lý'), case: '+ Case', 'nhap-diem': t('Nhập điểm'), 'ghi-kq-thi': t('Ghi KQ thi thật'),
 };
-/** Việc HIẾM của dòng (K2-30): kẻ vạch trước mục hiếm đầu tiên — tách khỏi việc hằng ngày (Case · Ghi vi phạm · Xác nhận xử lý · Nhập điểm). */
-export const MUC_MENU_DONG_HIEM: readonly MucMenuDong[] = ['sua-thong-tin', 'lo-trinh-tiep', 'chuyen-lop', 'de-xuat-chuyen-lop'];
-/**
- * Hai mục thuộc PR-LT (đợt 5). "Lộ trình tiếp theo" (OV-3b: chỉ Quản lý) mở hộp Lộ trình của em ở bảng lớp (`duongLoTrinhLop`);
- * "Chuyển lớp…" mở `ChuyenLopPanel.tsx` — gắn ở `web/src/modules/classes/thaoTacDongHocVien.tsx`.
- */
-export const MENU_DONG_CHO_PR_LT = { loTrinhTiepTheo: true, chuyenLop: true } as const;
 
 export function mucMenuDongHocVien(i: {
-  laLopThuong: boolean; dangHoc: boolean; coTheGhiViPham: boolean; coTheBaoCase: boolean;
-  coTheNhapDiem: boolean; coTheSuaHocVien: boolean; coTheChuyenLop: boolean;
-  /** PR-CT (Q30-1): GVCN thấy "Đề xuất chuyển lớp…" thay cho "Chuyển lớp…" (chỉ Quản lý ra lệnh). */
-  coTheDeXuatChuyenLop?: boolean;
+  dangHoc: boolean; coTheGhiViPham: boolean; coTheBaoCase: boolean; coTheNhapDiem: boolean;
   /** OV-12e (mockup v3 §8): em đang cần xử lý Ý thức + người xem ghi được vi phạm → "Xác nhận xử lý" mở panel ngay trên trang. */
   coTheXuLyYThuc?: boolean;
   /** Chủ SP 26/11: em Đã thi · chờ KQ + người xem nhập được KQ thi thật (máy chủ `coTheNhapThiThat`) → "Ghi KQ thi thật" mở panel Sau thi có sẵn. */
   coTheGhiKqThi?: boolean;
-}, bat: { loTrinhTiepTheo: boolean; chuyenLop: boolean } = MENU_DONG_CHO_PR_LT): MucMenuDong[] {
+}): MucMenuDong[] {
   const out: MucMenuDong[] = [];
   if (!i.dangHoc) return out;
-  /* MENU-DONG (chủ SP 29/10, v8): + Case · + Vi phạm / Nhắc nhở · Xác nhận xử lý · Nhập điểm {đợt} │ vạch │ việc hiếm (Sửa thông tin · Cuối khoá… · Chuyển lớp…). */
+  /* MENU-DONG (chủ SP 29/10, v8): + Case · + Vi phạm / Nhắc nhở · Xác nhận xử lý · Nhập điểm {đợt} │ vạch │ việc quản lý (`mucQuanLyDong`). */
   if (i.coTheBaoCase) out.push('case');
   if (i.coTheGhiViPham) out.push('vi-pham');
   if (i.coTheXuLyYThuc) out.push('xu-ly-y-thuc');
   if (i.coTheNhapDiem) out.push('nhap-diem');
   if (i.coTheGhiKqThi) out.push('ghi-kq-thi');
-  /* PR-OV2b: Sửa thông tin một em ngay tại dòng (panel như ⋯ hồ sơ HV). */
-  if (i.coTheSuaHocVien) out.push('sua-thong-tin');
-  if (bat.loTrinhTiepTheo && i.laLopThuong && i.coTheChuyenLop) out.push('lo-trinh-tiep');
-  if (bat.chuyenLop && i.coTheChuyenLop) out.push('chuyen-lop');
-  else if (bat.chuyenLop && i.coTheDeXuatChuyenLop) out.push('de-xuat-chuyen-lop');
   return out;
 }
 
