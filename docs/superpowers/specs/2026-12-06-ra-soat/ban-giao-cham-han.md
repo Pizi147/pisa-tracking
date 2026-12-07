@@ -5,8 +5,8 @@ Worktree `.claude/worktrees/c2d-xm-769410` · báo cáo / hỏi: PTA Plan · kh�
 | PR | Việc | Nhánh | Trạng thái |
 |---|---|---|---|
 | #2676 | N145 Lưu · bài tiếp → bài kế CÙNG HV (`shared/domain/baiKeTiep.ts`) | `cham-han-pr1-bai-tiep` | ĐÃ MERGE |
-| #2678 | N147 Đổi hạn lưu ngay (`web/src/ui/DongHan.tsx`) + Tuyến sau khi ghi (`kemTuyen` ở `server/src/routes/index.ts`) | `cham-han-pr2-doi-han` | mở, chờ PTA / chủ SP duyệt ảnh cặp |
-| (chưa mở) | PR3 ô L/R lưới FT tràn "✓ 5.0 · 17/40" (`web/src/modules/cham/LuoiFT.tsx` `rongKn` 96 → 132 cho kỹ năng thô) | `cham-han-pr3-o-lr` (commit 383ee1c18, chưa rebase) | chờ lượt máy |
+| #2678 | N147 Đổi hạn lưu ngay (`web/src/ui/DongHan.tsx`) + Tuyến sau khi ghi (`kemTuyen` ở `server/src/routes/index.ts`) | `cham-han-pr2-doi-han` | ĐÃ MERGE 07/12 (main dd6df68f1) |
+| (chưa mở) | PR3 ô L/R lưới FT tràn "✓ 5.0 · 17/40" (`web/src/modules/cham/LuoiFT.tsx` `rongKn` 96 → 132 cho kỹ năng thô) | `cham-han-pr3-o-lr` (đã rebase lên main 07/12) | chờ PTA cho lượt check |
 
 ## #2678 — đã xong
 - Chọn ngày ở lịch = lưu; gõ ngày lưu khi Enter / rời ô; một lệnh một lúc, ngày sau cùng thắng; Đang lưu / ✓ Đã lưu · Hoàn tác / Chưa lưu + Thử lại; 409 Tải lại.
@@ -22,7 +22,7 @@ Worktree `.claude/worktrees/c2d-xm-769410` · báo cáo / hỏi: PTA Plan · kh�
 - Chờ PTA / chủ SP duyệt ảnh cặp. Dòng hạn của Bảng Phối hợp (lượt không có cột Tuyến) chưa bấm thử trên giao diện — seed không có ca.
 
 ## PR3 — còn lại
-- Xin lượt → rebase origin/main → ảnh trước / sau 1440 · 1280 · 375 (UB FT 27 · MT2) → impeccable critique + audit → check → mở PR.
+- Rebase XONG → chờ PTA nhắn lượt → ảnh trước / sau 1440 · 1280 · 375 (UB FT 27 · MT2) → impeccable critique + audit → check → mở PR.
 
 ## Lệnh kiểm
 - `npm run check` (~6 phút, ~1,6 GB; xin lượt PTA trước) — đọc đến `EXIT`.
