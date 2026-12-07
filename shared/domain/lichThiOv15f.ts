@@ -157,20 +157,22 @@ export function demKetLuan(rows: readonly HangDem[]) {
 export type MauXuatDs = 'co-ban' | 'theo-doi-sos' | 'ket-qua-thi';
 export const MAU_XUAT_DS: readonly MauXuatDs[] = ['co-ban', 'theo-doi-sos', 'ket-qua-thi'];
 
-/** Cột chọn được (khoá → tên cột trong tệp). Cột "Điểm" là sáu cột OVR · L · R · W1 · W2 · S. */
+/** Cột chọn được (khoá → tên cột trong tệp). Cột "Điểm" là sáu cột OVR · L · R · W1 · W2 · S; "Điểm đầu vào" là tám cột như form (F09 / N144). */
 export const COT_XUAT_DS = {
   ten: 'Tên học sinh', gmail: 'Gmail', lop: 'Lớp', coSo: 'Cơ sở', sos: 'Mức SOS', tamChinh: 'Tạm / Chính thức', mt: 'MT liên quan',
   kyNang: 'Kỹ năng cần xử lý', caseTt: 'Trạng thái Case', paTt: 'Trạng thái PA', phuTrach: 'Người phụ trách',
-  diem: 'Điểm', target: 'Target', lichThi: 'Lịch thi thật', tuanThi: 'Tuần Test', ketQua: 'Kết quả', ketLuan: 'Kết luận', ghiChuHop: 'Ghi chú',
+  dauVao: 'Điểm đầu vào', diem: 'Điểm', target: 'Target', lichThi: 'Lịch thi thật', tuanThi: 'Tuần Test', ketQua: 'Kết quả', ketLuan: 'Kết luận', ghiChuHop: 'Ghi chú',
 } as const;
 export type KhoaCotXuatDs = keyof typeof COT_XUAT_DS;
 /** Sáu cột con của "Điểm", đúng thứ tự mockup 5. */
 export const COT_DIEM_XUAT = ['OVR', 'L', 'R', 'W1', 'W2', 'S'] as const;
+/** F09 / N144 (chủ SP 07/12 "xuất excel sẽ có đủ hết"): tám cột con của "Điểm đầu vào", cùng thứ tự lưới Thêm HV FT. W = band W (gộp cũ hoặc tính từ W1 + W2). */
+export const COT_DAU_VAO_XUAT = ['OVR', 'L', 'R', 'W1', 'W2', 'W', 'S', 'Grammar'] as const;
 
 export const COT_THEO_MAU: Record<MauXuatDs, readonly KhoaCotXuatDs[]> = {
   'co-ban': ['ten', 'gmail', 'lop', 'coSo'],
   'theo-doi-sos': ['ten', 'gmail', 'lop', 'coSo', 'sos', 'tamChinh', 'mt', 'kyNang', 'caseTt', 'paTt', 'phuTrach'],
-  'ket-qua-thi': ['ten', 'gmail', 'lop', 'mt', 'tuanThi', 'diem', 'target', 'ketQua'],
+  'ket-qua-thi': ['ten', 'gmail', 'lop', 'mt', 'tuanThi', 'dauVao', 'diem', 'target', 'ketQua'],
 };
 
 /** Danh sách cột người dùng chọn → chỉ khoá hợp lệ, giữ thứ tự của `COT_XUAT_DS`; trống / lạ → cột của mẫu. */
@@ -184,14 +186,16 @@ export function cotXuatDs(mau: MauXuatDs, chon: unknown): KhoaCotXuatDs[] {
 export type HvXuatDs = {
   ten: string; gmail: string | null; lop: string; coSo: string | null; sos: string | null; tamChinh: string | null; mt: string | null;
   kyNang: string | null; caseTt: string | null; paTt: string | null; phuTrach: string | null;
+  dauVao: Record<(typeof COT_DAU_VAO_XUAT)[number], number | string | null>;
   diem: Record<(typeof COT_DIEM_XUAT)[number], number | null>; target: string | null; lichThi: string | null; tuanThi: string | null; ketQua: string | null;
   ketLuan: string | null; ghiChuHop: string | null;
 };
 
 /** Sheet "Danh sách": hàng 1 = tên cột; một hàng một em; ô thiếu để TRỐNG (không thành 0). */
 export function bangXuatDanhSach(hv: readonly HvXuatDs[], cot: readonly KhoaCotXuatDs[]): (string | number | null)[][] {
-  const dau = cot.flatMap((k) => (k === 'diem' ? COT_DIEM_XUAT.map((c) => c as string) : [COT_XUAT_DS[k] as string]));
-  const dong = (h: HvXuatDs) => cot.flatMap((k): (string | number | null)[] => (k === 'diem' ? COT_DIEM_XUAT.map((c) => h.diem[c]) : [h[k]]));
+  const dau = cot.flatMap((k) => (k === 'diem' ? COT_DIEM_XUAT.map((c) => c as string) : k === 'dauVao' ? COT_DAU_VAO_XUAT.map((c) => `Đầu vào ${c}`) : [COT_XUAT_DS[k] as string]));
+  const dong = (h: HvXuatDs) => cot.flatMap((k): (string | number | null)[] => (k === 'diem' ? COT_DIEM_XUAT.map((c) => h.diem[c])
+    : k === 'dauVao' ? COT_DAU_VAO_XUAT.map((c) => h.dauVao[c]) : [h[k]]));
   return [dau, ...hv.map(dong)];
 }
 

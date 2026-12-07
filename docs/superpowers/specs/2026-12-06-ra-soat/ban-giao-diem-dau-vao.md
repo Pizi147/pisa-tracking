@@ -67,5 +67,5 @@ Session code `diem-dau-vao` (Opus 5.5 · high). Trạng thái (07/12 tối): **P
 - Sửa thông tin: FT L R W1 W2 S (+ Overall khi thiếu) + Grammar, "W x (gộp)" khi chỉ có W cũ; lớp thường L R Grammar S. Grammar gửi `dauVaoGrammar`.
 - Hồ sơ lớp FT (`BangHoSoLop`): dòng Đầu vào tách W1 / W2 khi có. Bảng lớp thường (`BangDiemLopThuong`): dòng Đầu vào, Grammar ở cột W (FOU: G+V).
   Ngăn Tổng kết: W1 / W2 + Grammar; lớp thường "L · R · Grammar · S".
-- [XM] Xuất Excel: không tệp xuất nào đang có cột đầu vào (danh sách HV chỉ có điểm MT) → chưa thêm; PTA quyết có thêm cột mới không.
+- Xuất Excel (chủ SP 07/12 "có đủ hết"): danh sách HV có cột chọn "Điểm đầu vào" = 8 cột OVR · L · R · W1 · W2 · W · S · Grammar, có trong mẫu Kết quả Test; MT0 liên kết lấy điểm lượt. Đặt ở PR2 (không cần migrate; PR1 đang chờ check). Phép kiểm DV-8, F15-7 sửa; nhóm prDauVao,prOv15f,prNhap,prNt,prSl 457/457 đạt.
 - Còn: ảnh cặp 1440 + 375 (dev server — xin lượt), impeccable critique / audit, khop-khac; lưới FT có thể cuộn ngang ở 1440 (+3 cột) — soát khi chụp.

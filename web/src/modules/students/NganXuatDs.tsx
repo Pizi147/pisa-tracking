@@ -161,7 +161,7 @@ export function NganXuatDs({ ids, ca, boLoc, macDinh, mauMacDinh, onDong }: {
           {(Object.keys(COT_XUAT_DS) as KhoaCotXuatDs[]).map((k) => (
             <label key={k} className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-slate-200 sm:min-h-[28px]">
               <input type="checkbox" checked={cotThuTu.includes(k)} onChange={() => batCot(k)} />
-              {k === 'diem' ? t('Điểm OVR · L · R · W1 · W2 · S') : k === 'gmail' || k === 'target' ? COT_XUAT_DS[k] : t(COT_XUAT_DS[k])}
+              {k === 'diem' ? t('Điểm OVR · L · R · W1 · W2 · S') : k === 'dauVao' ? t('Đầu vào OVR · L · R · W1 · W2 · W · S · Grammar') : k === 'gmail' || k === 'target' ? COT_XUAT_DS[k] : t(COT_XUAT_DS[k])}
             </label>
           ))}
         </div>

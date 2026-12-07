@@ -10,6 +10,7 @@ export async function runPrDauVaoTests(t: YThucTestKit) {
   const classes: any = await import('../classes/classes.ts');
   const profile: any = await import('../students/profile.ts');
   const banChup: any = await import('../loTrinh/banChup.ts');
+  const { xuatDanhSach } = await import('../classes/xuatDanhSach.ts');
   const { migratePrDauVao } = await import('../migrate/prDauVao.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   console.log('\nF09 / N144 · điểm đầu vào: Grammar, W1 / W2, W gộp cũ, lớp thường');
@@ -167,6 +168,21 @@ export async function runPrDauVaoTests(t: YThucTestKit) {
       const hs = profile.studentProfile(QLa, sid);
       const bl = hs.cycle?.baseline ?? hs.cycles?.find?.((x: any) => x.id === cid)?.baseline;
       assert(bl?.attemptId === a.id && bl.bands?.writing1 === diem.writing1 && bl.bands?.writing2 === diem.writing2, `hồ sơ MT liên kết: ${JSON.stringify(bl)} · ${JSON.stringify(diem)}`);
+    });
+  });
+
+  check('DV-8 · Xuất Excel danh sách (chủ SP 07/12 "có đủ hết"): mẫu Kết quả Test có tám cột Đầu vào OVR · L · R · W1 · W2 · W · S · Grammar; lớp thường L R Grammar S', () => {
+    thu(() => {
+      xoaDv(ft.cycleId); xoaDv(thuong.cycleId);
+      students.updateStudent(loadPrincipal(qlCua(ft.cn)), ft.id, { dauVao: { listening: 6, reading: 6, writing1: 5, writing2: 6, speaking: 6 }, dauVaoGrammar: '35/50' });
+      students.updateStudent(loadPrincipal(qlCua(thuong.cn)), thuong.id, { dauVao: { listening: 4.5, reading: 5 }, dauVaoGrammar: '70%' });
+      const xuat = (sv: any) => xuatDanhSach(loadPrincipal(qlCua(sv.cn)), { ids: [sv.id], mau: 'ket-qua-thi', cot: null, boLoc: '', pham: 'loc', xemTruoc: true }).sheets[0].aoa;
+      const [dau, a] = xuat(ft);
+      const o = (d: any[], k: string) => d[dau.indexOf(`Đầu vào ${k}`)];
+      assert(dau.filter((x: any) => String(x).startsWith('Đầu vào ')).join() === 'Đầu vào OVR,Đầu vào L,Đầu vào R,Đầu vào W1,Đầu vào W2,Đầu vào W,Đầu vào S,Đầu vào Grammar', dau.join());
+      assert(o(a, 'W1') === 5 && o(a, 'W2') === 6 && o(a, 'W') === 5.5 && o(a, 'L') === 6 && o(a, 'Grammar') === '35/50' && o(a, 'OVR') === 6, JSON.stringify(a));
+      const [, b] = xuat(thuong);
+      assert(o(b, 'L') === 4.5 && o(b, 'R') === 5 && o(b, 'Grammar') === '70%' && o(b, 'OVR') === null && o(b, 'W') === null, JSON.stringify(b));
     });
   });
 

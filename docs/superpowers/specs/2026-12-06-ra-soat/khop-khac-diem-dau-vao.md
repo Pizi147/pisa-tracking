@@ -16,6 +16,7 @@ Luật: N144 · XM-1 (lớp thường đầu vào L · R · Grammar · S) · XM-
 | Bảng lớp thường · dòng Đầu vào | `BangDiemLopThuong` `MoRongThuong`: dòng cuối bảng "Điểm theo lượt", Grammar ở cột W (FOU: G+V) | MỚI theo XM-1 |
 | Ngăn Tổng kết · FT | `BangLuot`: W1 / W2 tách khi có + "Grammar x" ô cuối dòng Đầu vào | ĐỔI |
 | Ngăn Tổng kết · lớp thường | dòng đầu "Đầu vào L · R · Grammar · S" (trước: Overall) | ĐỔI theo XM-1 |
+| Xuất Excel danh sách HV | `NganXuatDs` + `xuatDanhSach` + `bangXuatDanhSach`: cột chọn "Điểm đầu vào" = 8 cột Đầu vào OVR · L · R · W1 · W2 · W · S · Grammar (thứ tự lưới Thêm HV); có sẵn trong mẫu Kết quả Test; MT0 liên kết → điểm lượt | MỚI (chủ SP 07/12 "có đủ hết") |
 | Hồ sơ HV | trang không hiện điểm đầu vào (trước và sau; đường đi kỹ năng máy chủ có điểm đầu vào nhưng web không vẽ) | GIỮ — [XM-3] |
 
 ## Thao tác TRƯỚC → SAU
@@ -27,12 +28,13 @@ Luật: N144 · XM-1 (lớp thường đầu vào L · R · Grammar · S) · XM-
 | Ghi Grammar | không có | ô Grammar (chữ ≤ 20, vd 35/50) — không vào Overall / SOS |
 | Ghi đầu vào lớp thường | không làm được | L · R · Grammar · S ở Thêm HV, Dán Excel, Sửa thông tin |
 | Dán Excel file cũ 12 cột | đọc đúng | đọc đúng, không báo thiếu W1 · W2 · Grammar |
+| Xuất đầu vào ra Excel | không có | tick "Đầu vào …" (mẫu Kết quả Test có sẵn) |
 | Xoá đầu vào (Sửa thông tin) | xoá hết ô | xoá hết ô (kể cả W gộp cũ) |
 
 Không mất thao tác. [XM-W gộp] Sửa thông tin không còn ô sửa W gộp: theo XM-2 (form chỉ W1 · W2).
 
 ## [XM] / để sau
-- [XM] Xuất Excel đầu vào: không tệp xuất nào có cột đầu vào (danh sách HV chỉ điểm MT) → không thêm; PTA / chủ SP quyết.
+- Xuất Excel đầu vào: ĐÃ LÀM (chủ SP 07/12 "xuất excel sẽ có đủ hết") — Xuất Excel MT (`/xuat-mt`) là bảng điểm theo đợt MT, không thêm.
 - [XM-3] Hồ sơ HV không hiện điểm đầu vào ở đâu (main cũng vậy) → không thêm trong PR này (cần chỗ trên mockup hồ sơ HV).
 - Sửa cả lớp: lớp thường vẫn ẩn cột Điểm đầu vào (cột chỉ Overall, lớp thường không có Overall) — như bàn giao PR1.
 
