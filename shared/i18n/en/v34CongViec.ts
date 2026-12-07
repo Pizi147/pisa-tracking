@@ -29,6 +29,8 @@ export const EN_V34_CONG_VIEC = {
   "việc đang làm": "open tasks",
   "{ten} không còn việc đang làm": "{ten} has no open tasks",
   "Đang xem một người": "Viewing one person",
+  "Quay lại việc chính": "Back to main task",
+  "Quay lại việc chính: {x}": "Back to main task: {x}",
   "Đã hoàn thành": "Completed",
   "đã hoàn thành": "completed",
 };
