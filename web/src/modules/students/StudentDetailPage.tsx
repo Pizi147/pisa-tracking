@@ -18,7 +18,7 @@ import { CacLoTrinh } from './CacLoTrinh.tsx';
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { NhanSauThi } from './HopGiaHan.tsx';
 import { Nhan, NhanLich } from '../../ui/Nhan.tsx';
-import { CHU_DA_XONG, bacNgan, diemW12, mucQuanLyHocVien, xemYThucTheoVai, soTenViet } from '@shared/domain/index.ts';
+import { CHU_DA_XONG, chuSauThi, bacNgan, diemW12, mucQuanLyHocVien, xemYThucTheoVai, soTenViet } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { DaiChoDuyet, DaiTamDung, DongLienHe, DongThongTin, ThanhViec, viecSangPanel, type Viec } from './DauHoSo.tsx';
 import { NutTask } from '../congViec/NutTask.tsx';
@@ -662,7 +662,7 @@ function KetQuaMt({ a, gon = false }: { a: any; /** 375: "✓ Đạt", chip SOS 
 /** Kết quả của hàng Thi thật: Đạt Target / Chưa đạt Target · −0.5 (OVR so Target lúc nhập) · đã thi chờ KQ · chưa thi · không thi. */
 function KetQuaThi({ th }: { th: ThiThatD | 'khong' }) {
   if (th === 'khong') return <span className="text-slate-300">{t('Không thi')}</span>;
-  if (th.loai === 'cho') return <NhanLich loai="da-thi">{t('Đã thi · chờ KQ')}</NhanLich>;
+  if (th.loai === 'cho') return <NhanLich loai="da-thi">{chuSauThi({ giaiDoan: 'da_thi_cho_kq' })}</NhanLich>;
   if (th.loai === 'du-kien') return <span className="text-slate-400">{t('chưa thi')}</span>;
   const { ovr } = th.diem, tg = th.target;
   if (ovr == null || tg == null) return null;
