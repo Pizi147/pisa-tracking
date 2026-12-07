@@ -51,5 +51,14 @@ Không phải gốc: quyền (`class.edit` đủ ở mọi Head), ngưỡng / lo
 1. Chọn A hay B (hay chỉ sửa dữ liệu grant)? Lê Ngọc / Ánh / Vi được gán Head cả 5 CN là cố ý (Head vùng) hay nên đổi sang GĐCN / grant toàn hệ thống?
 2. Q07 "lớp thường" có gồm PET / KET (lớp liên tục) không? Hiện không có việc Chốt lộ trình.
 
+## 4b. PTA Plan chốt 07/12 (không đổi luật — sửa `headCua` đúng ý N74)
+- `headCua`: trong Head gán đúng CN, ưu tiên người giữ Head ở ÍT CN nhất → gán sớm hơn → id; không ai → Head toàn hệ thống → Quản trị. 0 câu thêm (tính trên tập `giuVai` đã đọc).
+- CP về "Văn Phòng CP" là dữ liệu gán vai — PTA báo chủ SP, không sửa code.
+- PET / KET (lớp liên tục): KHÔNG thêm việc (Q07 chỉ lớp thường có lộ trình kế; không thêm bước khi không có đầu ra).
+
+**Kết quả trên bản chép sau sửa:** BC → Đào Lan Chi (Chốt BC BE 30 / 31 ở "Của tôi"); CP → Văn Phòng CP (không đổi); UB / HD không đổi;
+MB (chỉ có Head nhiều CN: Lê Ngọc 5 CN, Ánh 4 CN, Vi 4 CN) → **Ánh** (ít CN hơn, gán sớm hơn Vi) thay Lê Ngọc. Lê Ngọc "Của tôi" 0 việc Head. Việc lùi về Head khác (KQ thi thật, Bổ sung hồ sơ, Khai bậc) đi theo cùng hàm.
+Phép kiểm VM-17 (`prVaiMoi.tests.ts`): đỏ trước sửa, xanh sau.
+
 ## 5. Sau khi chốt
 Sửa `headCua` (A) hoặc `giuViecQl` (B) + phép kiểm hai Head một chi nhánh / Head mọi CN (seed hiện không có ca → dựng trong phép kiểm) + đo `/my-work` trước / sau (A: 0 câu thêm dự kiến).
