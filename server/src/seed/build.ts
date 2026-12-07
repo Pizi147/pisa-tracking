@@ -602,8 +602,8 @@ function insertCase(
                               dedup_key, parallel, previous_case_id, owner_user_id, title,
                               origin_kind, detected_at, reported_by, summary, urgency, sos_level,
                               status, disposition, disposition_note, outcome, outcome_note,
-                              closed_by, closed_at, created_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+                              closed_by, closed_at, created_at, tam)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     )
     .run(
       attemptId, sid, cycleId, c.topic, category,
@@ -614,7 +614,7 @@ function insertCase(
       c.outcome ?? null, c.outcomeNote ?? null,
       c.status === 'done' ? (ctx.userId.get(c.closedBy ?? '') ?? ownerId ?? ctx.adminId) : null,
       c.status === 'done' ? past(c.closedOn ?? c.detectedAt) : null,
-      NOW,
+      NOW, c.tam ? 1 : 0,
     );
   const caseId = Number(info.lastInsertRowid);
   counts.cases += 1;

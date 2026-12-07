@@ -20,7 +20,9 @@ export type Dong = FtSheet['rows'][number] & {
 export type Lop = { khoa: string; classId: number; classCode: string; branchName: string; thuong: boolean; rows: Dong[] };
 export type DuLieu = { rows: Dong[]; soBai: number;
   /** LG-5c / GD-2: "GV chấm" đã chọn của người xem theo "lớp:đợt" (`docGvChamCotLo`); ô chưa chọn → `macDinh`. */
-  gvChamCot?: { chon: Record<string, NguoiChon | null>; macDinh: NguoiChon | null } };
+  gvChamCot?: { chon: Record<string, NguoiChon | null>; macDinh: NguoiChon | null };
+  /** L45: `cn=khac` — mọi chi nhánh khác có lớp chấm chéo (kể cả chưa có bài), cho ô Chi nhánh. */
+  dsCn?: { id: number; name: string }[] };
 
 export const duongChamSpeaking = (nguoi: number | null, cnKhac: boolean) => {
   const x = [nguoi ? `nguoi=${nguoi}` : '', cnKhac ? 'cn=khac' : ''].filter(Boolean).join('&');

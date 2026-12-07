@@ -135,8 +135,9 @@
 
     --ok-rgb: 56 103 76;      --ok-bg-rgb: 231 243 236;    --ok-line-rgb: 124 178 147;
     --bad-rgb: 166 58 45;     --bad-bg-rgb: 251 237 235;   --bad-line-rgb: 222 156 148;
-    --late-rgb: 166 58 45;    --late-bg-rgb: 251 237 235;  --late-line-rgb: 222 156 148;
-    --soon-rgb: 126 95 54;     --soon-bg-rgb: 251 244 225;  --soon-line-rgb: 203 173 110;
+    /* L12 (chủ SP 07/12: "màu hạn vàng / đỏ hơi chìm"): chữ hạn sáng đậm hơn — đỏ 6,6:1 · vàng 5,6:1 trên nền nhạt / dòng chọn (trước 5,6 · 5,2). */
+    --late-rgb: 155 44 31;    --late-bg-rgb: 251 237 235;  --late-line-rgb: 222 156 148;
+    --soon-rgb: 133 84 0;      --soon-bg-rgb: 251 244 225;  --soon-line-rgb: 203 173 110;
     --doing-rgb: 58 80 166;   --doing-bg-rgb: 238 241 250; --doing-line-rgb: 140 156 214;
     --done-rgb: 74 83 108;    --done-bg-rgb: 242 244 249;  --done-line-rgb: 210 215 229;
     --muted-rgb: 74 83 108;   --muted-bg-rgb: 242 244 249; --muted-line-rgb: 210 215 229;
@@ -1878,6 +1879,12 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .lt-gt-nut .lt-s1 { text-decoration: underline dotted; text-decoration-color: var(--text-faint); text-underline-offset: 4px; }
   .lt-gt-nut.lt-mo3 .lt-s1 { text-decoration-color: var(--line-strong); }
   .lt-gt-nut:hover { border-color: var(--line-strong); background: var(--surface-2); }
+  /* N153: nhãn sau thi là badge (NhanSauThi) — nút không khung, badge sát mép trái cột như chữ các dòng khác. */
+  .lt-gt-nut.lt-gt-badge { min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 999px; }
+  .lt-gt-badge .lt-s1 { display: inline-flex; align-items: center; gap: 8px; overflow: visible; text-decoration: none; }
+  .lt-gt-nut.lt-gt-badge:hover { background: none; }
+  .lt-gt-nut.lt-gt-badge:hover .lt-s1 > span { text-decoration: underline; }
+  .lt-gt-nut.lt-gt-badge[aria-expanded='true'] { background: none; box-shadow: 0 0 0 2px var(--accent); }
   .lt-gt-nut[aria-expanded='true'] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 -2px 0 var(--accent); }
   .lt-luu { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ok); white-space: nowrap; }
   .lt-luu.dang { color: var(--text-dim); font-weight: 500; } .lt-luu.loi { color: rgb(var(--bad-rgb)); }
@@ -2407,8 +2414,10 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cvA > * { grid-column: 1 / -1; min-width: 0; }
   .cvA-sub { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; row-gap: 0; margin: 0; padding: 0; list-style: none; }
   .cvA-sub > * { grid-column: 1 / -1; min-width: 0; }
-  .cv-cot-dau { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: subgrid; align-items: center; min-height: 30px; margin-bottom: -12px; padding: 0 20px;
-    background: var(--bg); font-size: 12px; font-weight: 600; color: var(--text-faint); }
+  /* Dính SÁT mép trên vùng cuộn <main>: bù đệm p-4 / md:p-5 (trước top: 0 → khe 20 px, dòng việc lộ ra trên tiêu đề — chủ SP 08/12); nền đặc + vạch dưới. */
+  .cv-cot-dau { position: sticky; top: -1rem; z-index: 3; display: grid; grid-template-columns: subgrid; align-items: center; min-height: 30px; margin-bottom: -12px; padding: 0 20px;
+    background: var(--bg); box-shadow: 0 1px 0 var(--line); font-size: 12px; font-weight: 600; color: var(--text-faint); }
+  @media (min-width: 768px) { .cv-cot-dau { top: -1.25rem; } }
   .cv-cot-dau > :last-child { grid-column: -2 / -1; justify-self: end; }
   .cvA-v { position: relative; display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; grid-template-rows: minmax(47px, auto); padding: 0 20px; border-top: 1px solid var(--line); cursor: pointer; font-size: 14px; line-height: 1.35; }
   .cvA-v > * { min-width: 0; }
@@ -2429,8 +2438,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cvA-pt-bam:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 3px; }
   .cvA-pt-bam .mui { margin-left: 3px; font-size: 12px; color: var(--text-faint); display: inline-block; }
   .cvA-hn { grid-column: -2 / -1; justify-self: end; display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--text-dim); }
-  .cvA-hn.sap { color: var(--warn); }
-  .cvA-hn.qua { color: var(--danger); }
+  .cvA-hn.sap { color: rgb(var(--soon-rgb)); }
+  .cvA-hn.qua { color: rgb(var(--late-rgb)); }   /* L12: hạn đi theo token HẠN (trước `--danger` = màu lỗi) */
   .cvA-v.cvA-xong .cvA-lop, .cvA-v.cvA-xong .cvA-ai { color: var(--text-faint); font-weight: 500; }
   /* Nhãn trên dòng (mockup v30): Khẩn ở ô hạn · S1–S3 · bậc vi phạm — cùng họ, cao 18, chữ 11 / 700. */
   .cv-nhan-khan, .cv-nhan { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border: 1px solid; border-radius: 4px; font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; }

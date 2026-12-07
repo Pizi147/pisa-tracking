@@ -18,6 +18,12 @@ export async function runPrN134Tests(t: YThucTestKit) {
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   console.log('\nN134 · SOS chỉ chốt khi đủ điểm');
 
+  /* L46 (chủ SP 07/12): dữ liệu mẫu mới dựng (`duLieuNen` coi N134 đã chạy) KHÔNG có lượt chốt SOS sai — trước: Case thật của MT3 (2/4 kỹ năng) trong seed. */
+  check('L46: seed không lượt Mock chốt SOS khi chưa đủ điểm', () => {
+    const sai = luotChotSaiN134(conn);
+    assert(sai.length === 0, `lượt chốt sai trong seed: ${JSON.stringify(sai)}`);
+  });
+
   const thu = <T>(fn: () => T): T => {
     conn.exec('BEGIN IMMEDIATE');
     try { return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); }

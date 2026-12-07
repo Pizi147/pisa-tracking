@@ -4,6 +4,7 @@
  * Quyền kiểm TRƯỚC mọi truy vấn bản chụp: HV = `STUDENT_VIEW` như hồ sơ; lớp = `ATTEMPT_VIEW` như `/classes/:id/overview`.
  */
 import { THAM_SO_TOI_DA, db, theoLo } from '../db.ts';
+import { soTenViet } from '../../../shared/domain/tenViet.ts';
 import {
   ASSESSED_SKILLS, MON_GOP, diemW12, HUONG_TIEP_TK_NHAN, LY_DO_DONG_NHAN, PERMISSIONS, chuKetQuaKyThi, ketQuaKyThi, ketQuaThiThat, type KetQuaKyThi, kyThiCuaChuongTrinh, khoangTuan, luotDaiDien, tenMonNgan, tuanLich,
   type HuongTiepTk, type LyDoDong, ATTEMPT_KIND_LABEL, tenRoute } from '../../../shared/domain/index.ts';
@@ -253,7 +254,7 @@ export function tongKetLop(p: Principal, classId: number) {
     const gon = (x: DongLuotTongKet | undefined) => (x && x.trangThai !== 'cancelled' ? { dat: x.kyNang.filter((m) => m.dat === true).length, tong: x.kyNang.length, tyLe: x.tyLe, huy: false } : x ? { dat: 0, tong: 0, tyLe: null, huy: true } : null);
     return { ...goc, soLuot: luot.filter((x) => x.trangThai !== 'cancelled').length, luotCuoi: null, thiThat: null, ketLuan: null,
       huongTiep: nhanHuong(b.huong_tiep), huongKhoa: b.huong_tiep as string, giuaKhoa: gon(giua), cuoiKhoa: cuoi ? { ...gon(cuoi)!, dai: b.dai_cuoi_khoa as string | null } : null };
-  }).sort((x, y) => Number(x.roiSom) - Number(y.roiSom) || x.ten.localeCompare(y.ten, 'vi'));
+  }).sort((x, y) => Number(x.roiSom) - Number(y.roiSom) || soTenViet(x.ten, y.ten));   // L41 (N123)
   const dem = (f: (d: any) => boolean) => dong.filter((d) => !d.roiSom && f(d)).length;
   return {
     lop: { id: lop.id as number, code: lop.code as string, loai: laFt ? 'ft' as const : 'thuong' as const, programmeCode: lop.programme_code as string | null },

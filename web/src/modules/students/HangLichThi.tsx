@@ -1,4 +1,5 @@
 import { NutKhongThi } from './NutKhongThi.tsx';
+import { NhanSauThi } from './HopGiaHan.tsx';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
@@ -109,8 +110,10 @@ function chuLich(r: HangHien, homNay: string): ReactNode {
     case 'du-kien': return nhanThangDuKien(l.thang!);
     case 'chua-chot-ngay': return t('Chưa chốt ngày');
     case 'da-chot-ngay': return t('Thi {ngay}', { ngay: shortDate(l.ngay, homNay) });
-    case 'cho-kq': return t('Đã thi {ngay} · chờ KQ', { ngay: shortDate(l.ngay, homNay) });
-    case 'cho-buoc-tiep': return <>{kqChu(r.kq)} · {t('chờ bước tiếp')}</>;
+    /* N153 (PTA 08/12, một khái niệm một tên): cùng chữ `chuSauThi` với đầu hồ sơ / panel / bảng HV — ngày thi + KQ ở phần mở (Kỳ thi · KQ thi thật), không nhét vào nhãn. */
+    case 'cho-kq': return <NhanSauThi s={{ giaiDoan: 'da_thi_cho_kq', quaHan: r.sauThi?.quaHan ?? false }} />;
+    /* PTA 08/12: có KQ → điểm Overall (màu đạt / chưa đạt) ngay trước badge — KQ thi thật là đầu ra chính. */
+    case 'cho-buoc-tiep': return <>{r.kq && !r.kq.khongThi && r.kq.ovr != null && kqChu(r.kq)}<NhanSauThi s={{ giaiDoan: 'cho_buoc_tiep', quaHan: r.sauThi?.quaHan ?? false }} /></>;
     default: return <>{kqChu(r.kq)} · {(r.buocTiep && NHAN_SAU_THI[r.buocTiep as keyof typeof NHAN_SAU_THI]) || t('Xong')}</>;
   }
 }
@@ -122,7 +125,7 @@ function chuLich(r: HangHien, homNay: string): ReactNode {
 export function CotLich({ r, hanh }: { r: HangHien; hanh: Hanh }) {
   const { homNay } = useNgayNghiepVu();
   const viec = viecGiaTri(r);
-  const lop = `lt-gt ${r.buoc === 'chua-co' && !r.doiSang ? 'lt-mo3' : ''} ${r.buoc === 'xong' && !r.doiSang ? 'lt-xong' : ''}`;
+  const lop = `lt-gt ${r.buoc === 'chua-co' && !r.doiSang ? 'lt-mo3' : ''} ${r.buoc === 'xong' && !r.doiSang ? 'lt-xong' : ''} ${(r.buoc === 'cho-kq' || r.buoc === 'cho-buoc-tiep') && !r.doiSang ? 'lt-gt-badge' : ''}`;
   const s1 = <span className="lt-s1">{chuLich(r, homNay)}</span>;
   const dangMo = (hanh.hop?.id === r.studentId) || (hanh.panel?.id === r.studentId);
   const phanHoi = r.tt?.kieu === 'luu' ? <span className="lt-luu dang" role="status">{t('Đang lưu…')}</span>
@@ -362,9 +365,9 @@ export function DaiMo({ r, hanh }: { r: HangHien; hanh: Hanh }) {
     <Khoi tieuDe={t('Test sắp tới')}>{c.sapToi ? <span className="lt-dai-gt">{`${c.sapToi.luot} · ${tuanLich(c.sapToi.tuan, homNay)}`}</span> : trong()}</Khoi>
   );
   const khoiPhuTrach = () => <Khoi tieuDe={t('Phụ trách')}><Cap ds={[['GVCN', r.gvcn ?? '—'], ['TVV', r.tvv ?? '—']]} /></Khoi>;
-  const hanBuoc = r.buoc === 'cho-buoc-tiep' && r.sauThi.han ? t('hạn chọn bước tiếp {ngay}', { ngay: shortDate(r.sauThi.han, homNay) }) : null;
   const khoiLam = () => (
-    <Khoi lam tieuDe={nutChinh ? [t('Làm tiếp'), hanBuoc].filter(Boolean).join(' · ') : null}>
+    /* N153 ① (chủ SP 08/12): không hạn chọn bước tiếp ở đây — hạn ở việc trong Công việc. */
+    <Khoi lam tieuDe={nutChinh ? t('Làm tiếp') : null}>
       {nutChinh && (
         <span className="lt-lam-n">
           <button type="button" className="btn btn-sm nut-nho btn-primary" onClick={() => hanh.bam(r, nutChinh)}>{nutChinh === 'ghi-kq' ? t('Ghi kết quả') : t('Chọn bước tiếp')}</button>
