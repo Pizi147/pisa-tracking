@@ -43,8 +43,8 @@ const RONG: Partial<Record<CotNhap, number>> = {
   /* TVV-THEM (PTA rà #2328): thêm cột TVV mà lưới FT vẫn vừa 1440 (vùng lưới 1399 px) — các cột gọn lại. */
   /* F09: + W1 · W2 · Grammar mà lưới FT vẫn vừa 1440 — tiêu đề đệm 6 px như ô nhập (`DEM_TH`), ô band 32 đệm 2 px (`BAND`), các cột chữ gọn lại. */
   /* Chủ SP 08/12 (cân đối, tổng giữ 1396 px): Lộ trình 84 (không cắt "LT2"); ô band 40 bằng nhau, đệm trong 4 px — "6.5" hiện trọn; bớt Email, Dự kiến thi, Đã thi tới MT, Họ tên. Ngày sinh giữ 172 (dưới đó cắt "dd/mm/yyyy"). */
-  fullName: 100, dob: 166, email: 70, baselineScore: 60, entryListening: 40, entryReading: 40, entryWriting1: 40, entryWriting2: 40, entryWriting: 40,
-  entrySpeaking: 40, entryGrammar: 68, target: 80, examDate: 76, daThiToiMt: 92, startWeek: 128, route: 84,   // OV-9: Target 80 cho "6.5 KCK"
+  fullName: 98, dob: 156, email: 114, baselineScore: 54, entryListening: 40, entryReading: 40, entryWriting1: 40, entryWriting2: 40, entryWriting: 40,
+  entrySpeaking: 40, entryGrammar: 68, target: 80, examDate: 82, daThiToiMt: 60, startWeek: 128, route: 84,   // OV-9: Target 80 cho "6.5 KCK"
 };
 const BAND = new Set<CotNhap>(['entryListening', 'entryReading', 'entryWriting1', 'entryWriting2', 'entryWriting', 'entrySpeaking']);
 const DEM_TH = '!px-1.5';
@@ -62,6 +62,8 @@ const GOI_Y_COT: Partial<Record<CotNhap, string>> = {
 /** TVV-THEM (chủ SP 28/11): cột TVV không bắt buộc, sau cùng (trước Trạng thái) — như ô TVV của Sửa cả lớp. */
 const RONG_TVV = 122;
 const RONG_TRANG_THAI = 78;
+/** Bề ngang lưới ở 1440 (vùng lưới 1399 px) — lưới FT đủ cột vừa đúng khung này. */
+const KHUNG_LUOI = 1396;
 /** #9 (LO-TRINH-THEO-HV, chủ SP 11/11): lớp FT có cột Lộ trình từng em (LT1 · LT2 · RF; "Khác" mở ở Bước tiếp › Lộ trình mới). */
 const COT_LO_TRINH: CotLuoi = { key: 'route', nhan: 'Lộ trình' };
 const LO_TRINH_NHAP: readonly string[] = ROUTE_LO_TRINH_MOI.filter((k) => k !== ROUTE_KHAC);
@@ -119,6 +121,10 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
   const lopThuong = cls?.scoring_mode === 'ratio';
   const ktLop = kyThiCuaChuongTrinh(cls?.programme_code);   // P13: lớp KET / PET — Target theo thang Cambridge
   const cols = lopThuong || !cls?.route ? cotLuoiNhap(lopThuong) : [...cotLuoiNhap(false), COT_LO_TRINH];
+  /* PTA rà can-doi 08/12: lưới ít cột (lớp thường) — phần dư tới khung 1396 dồn cho Họ tên + Email (hai ô chữ dài), không chia đều cho ô điểm. */
+  const tongRong = 32 + cols.reduce((n, c) => n + (RONG[c.key] ?? 0), 0) + RONG_TVV + RONG_TRANG_THAI;
+  const du = Math.max(0, KHUNG_LUOI - tongRong);
+  const duCot = (k: CotNhap) => (k === 'fullName' ? Math.floor(du * 0.45) : k === 'email' ? du - Math.floor(du * 0.45) : 0);   // màn hẹp (`--d:0`) không cộng
   /* GD-5 dòng phụ lớp (lời 40): mọi lớp cùng một chi nhánh thì bỏ chi nhánh. */
   const motCn = new Set((classes.data ?? []).map((c: any) => c.branch_id)).size <= 1;
   const macDinh = cls ? tuanBatDauMacDinh({ lopThuong, khaiGiang: cls.start_date ?? null }, homNay) : null;
@@ -309,16 +315,16 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
 
         <div className="overflow-x-auto">
           {/* TVV-THEM: màn hẹp chữ ô nhập to hơn (16 px) — lưới cuộn ngang sẵn, nên mọi cột rộng thêm 20 % (`--k`), 1440 giữ vừa khung. */}
-          <table className="w-full table-fixed text-sm [--k:1] max-sm:[--k:1.2]"
-            style={{ minWidth: `calc(${32 + cols.reduce((n, c) => n + (RONG[c.key] ?? 0), 0) + RONG_TVV + RONG_TRANG_THAI}px * var(--k))` }}>
+          <table className="w-full table-fixed text-sm [--k:1] [--d:1] max-sm:[--k:1.2] max-sm:[--d:0] [&_td_input.field:not(.text-center)]:!px-1.5"
+            style={{ minWidth: `calc((${tongRong}px + ${du}px * var(--d)) * var(--k))` }}>
             <colgroup>
-              {[32, ...cols.map((c) => RONG[c.key] ?? 0), RONG_TVV, RONG_TRANG_THAI].map((w, i) => <col key={i} style={{ width: `calc(${w}px * var(--k))` }} />)}
+              {[[32, 0], ...cols.map((c) => [RONG[c.key] ?? 0, duCot(c.key)]), [RONG_TVV, 0], [RONG_TRANG_THAI, 0]].map(([w, d], i) => <col key={i} style={{ width: `calc((${w}px + ${d}px * var(--d)) * var(--k))` }} />)}
             </colgroup>
             <thead>
               <tr>
                 <th className={`th ${DEM_TH}`}>#</th>
                 {cols.map((c) => (
-                  <Th key={c.key} hint={c.key === 'target' && ktLop ? t('{ten}: số nguyên {min}–{max}, không KCK. Bỏ trống = chưa có Target.', { ten: ktLop.ten, min: ktLop.min, max: ktLop.max }) : GOI_Y_COT[c.key]} align={c.so ? 'right' : 'left'} className={BAND.has(c.key) ? '!px-0.5' : DEM_TH}>
+                  <Th key={c.key} hint={c.key === 'target' && ktLop ? t('{ten}: số nguyên {min}–{max}, không KCK. Bỏ trống = chưa có Target.', { ten: ktLop.ten, min: ktLop.min, max: ktLop.max }) : GOI_Y_COT[c.key]} align={c.so ? 'right' : 'left'} className={BAND.has(c.key) ? '!px-0.5' : c.key === 'daThiToiMt' ? `${DEM_TH} !whitespace-normal` : DEM_TH}>
                     {nhanCot(c.nhan)}{c.batBuoc && <span className="text-bad"> *</span>}
                   </Th>
                 ))}
