@@ -60,5 +60,8 @@ Không phải gốc: quyền (`class.edit` đủ ở mọi Head), ngưỡng / lo
 MB (chỉ có Head nhiều CN: Lê Ngọc 5 CN, Ánh 4 CN, Vi 4 CN) → **Ánh** (ít CN hơn, gán sớm hơn Vi) thay Lê Ngọc. Lê Ngọc "Của tôi" 0 việc Head. Việc lùi về Head khác (KQ thi thật, Bổ sung hồ sơ, Khai bậc) đi theo cùng hàm.
 Phép kiểm VM-17 (`prVaiMoi.tests.ts`): đỏ trước sửa, xanh sau.
 
+## 4c. Trạng thái 07/12
+- Commit 29325396e (sửa `headCua` + VM-17), PR NHÁP (xem mục dưới). **Chưa chạy `npm run check`** — chờ lượt PTA; tới lượt: chạy check, đọc đến EXIT + mọi kiem-*, điền vào mô tả PR, bỏ nháp, nhắn PTA.
+
 ## 5. Sau khi chốt
 Sửa `headCua` (A) hoặc `giuViecQl` (B) + phép kiểm hai Head một chi nhánh / Head mọi CN (seed hiện không có ca → dựng trong phép kiểm) + đo `/my-work` trước / sau (A: 0 câu thêm dự kiến).
