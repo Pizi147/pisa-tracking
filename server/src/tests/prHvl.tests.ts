@@ -193,7 +193,7 @@ export async function runPrHvlTests(t: YThucTestKit) {
     const ct = caseLop.chiTietCaseMo(mo);
     assert(mo.length >= 10 && ct.size === mo.length, `Case mở ${mo.length}, chi tiết ${ct.size}`);
     let soSos = 0;
-    for (const c of mo.slice(0, 25)) {
+    for (const c of mo.slice(0, 45)) {   // L46: Case MT3 seed thành Case tạm → Case SOS FT đầu ở vị trí 35, mẫu 45 để có Case SOS
       const x = ct.get(c.id);
       const dt = casesMod.caseDetail(P.admin, c.id);
       eq(x.viecTiep, dt.viecTiep, `viecTiep Case ${c.id}`);
