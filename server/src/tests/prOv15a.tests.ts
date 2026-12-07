@@ -122,9 +122,9 @@ export async function runPrOv15aTests(t: YThucTestKit) {
     }
   });
 
-  check('OV15a · 5: chipSauThi — "Đã thi · chờ KQ" → "Có KQ · chờ bước tiếp"; chưa thi / xong → null (hàng thường)', () => {
-    assert(d.chipSauThi({ giaiDoan: 'da_thi_cho_kq' }) === 'Đã thi · chờ KQ', 'đã thi');
-    assert(d.chipSauThi({ giaiDoan: 'cho_buoc_tiep' }) === 'Có KQ · chờ bước tiếp', 'có KQ');
+  check('OV15a · 5: chipSauThi — "Thi thật xong · chờ KQ" → "Thi thật xong · chờ bước tiếp" (N153, chủ SP 08/12); chưa thi / xong → null (hàng thường)', () => {
+    assert(d.chipSauThi({ giaiDoan: 'da_thi_cho_kq' }) === 'Thi thật xong · chờ KQ', 'đã thi');
+    assert(d.chipSauThi({ giaiDoan: 'cho_buoc_tiep' }) === 'Thi thật xong · chờ bước tiếp', 'có KQ');
     assert(d.chipSauThi({ giaiDoan: 'chua_thi' }) === null && d.chipSauThi({ giaiDoan: 'xong' }) === null && d.chipSauThi(null) === null, 'hàng thường');
   });
 

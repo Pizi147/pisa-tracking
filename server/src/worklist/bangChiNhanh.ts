@@ -55,7 +55,7 @@ const soCua = (t: Tap): Record<CotBang, OBang> => {
 const NHAN_COT: Record<CotBang, string> = {
   hocVien: 'Học viên', duoiKyVong: 'Dưới kỳ vọng', sos: 'SOS hiện tại', caseMo: 'Case đang mở', thieuPa: 'Case chưa có PA', duDuLieu: 'Tỷ lệ đủ dữ liệu',
   caseChuaChotHv: 'HV có Case chưa có PA', caseChuaChot: 'Case chưa có PA',
-  chuaDiem: 'chưa điểm', sos1: 'SOS 1', sos2: 'SOS 2', sos3: 'SOS 3', daThiChoKq: 'Đã thi · chờ KQ',
+  chuaDiem: 'chưa điểm', sos1: 'SOS 1', sos2: 'SOS 2', sos3: 'SOS 3', daThiChoKq: 'Thi thật xong · chờ KQ',
 };
 
 /**

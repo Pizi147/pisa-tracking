@@ -34,6 +34,7 @@ export type DongLenhVao = {
   studentId: number; huong: HuongLenh; toClassId?: number | null; tuan?: string | null;
   mucTieu?: MucTieuLenh | null; ngayThi?: string | null; lyDo?: string | null; ngayXemLai?: string | null;
   /** N36: "Reset bậc vi phạm" — GVCN chọn (đề xuất) hoặc Quản lý (ra lệnh / duyệt) — lộ trình mới mở chuỗi đếm thang mới (mặc định giữ bậc). */ resetBac?: boolean;
+  /** N153 ② (chủ SP 07/12): ô "Tạo Bàn giao" (mặc định bật). `false` → lệnh không phiếu (hạn bàn giao rỗng — không sinh Bàn giao GVCN / môn); vắng → giữ như lệnh đang chờ. */ banGiao?: boolean;
   /** N50 (7): trang Cuối khoá (`caLop`) — MỘT em sang lớp chi nhánh khác, web đánh dấu rõ và gửi riêng em đó (lời gọi chỉ một dòng). */ khacChiNhanh?: boolean;
 };
 
@@ -102,7 +103,7 @@ export function raLenh(p: Principal, v: {
     const daCo = new Map<number, any>();
     theoLo(dongs.map((d) => d.studentId), (lo, ph) => {
       for (const r of conn.prepare(
-        `SELECT student_id, lop_nguon_id, lop_dich_id, tuan_bat_dau, huong, reset_bac, boi_canh, nguoi_ra_lenh FROM lenh_chuyen_lop WHERE trang_thai = 'cho' AND student_id IN (${ph})`,
+        `SELECT student_id, lop_nguon_id, lop_dich_id, tuan_bat_dau, huong, reset_bac, boi_canh, nguoi_ra_lenh, han_gvcn FROM lenh_chuyen_lop WHERE trang_thai = 'cho' AND student_id IN (${ph})`,
       ).all(...lo) as any[]) daCo.set(r.student_id, r);
     });
     /* Lớp chuyển đến đọc THEO LÔ: đang hoạt động, khác lớp nguồn. */
@@ -187,11 +188,13 @@ export function raLenh(p: Principal, v: {
         }, { maTu });
         if (lech) { loi(lech); continue; }
       } else if (d.huong === 'fast_track' && !lopDich.is_fast_track) { loi('Lớp chuyển đến phải là Fast Track'); continue; }
-      const han = coPhieu(d.huong) ? hanMoi : null;
+      /* N153 ②: tắt "Tạo Bàn giao" → hạn rỗng = không phiếu (`CO_PHIEU_SQL`); không gửi cờ → giữ như lệnh đang chờ (hướng có phiếu mà hạn rỗng = đã tắt). */
+      const taoBanGiao = d.banGiao ?? !(cu && coPhieu(cu.huong) && cu.han_gvcn == null);
+      const han = coPhieu(d.huong) && taoBanGiao ? hanMoi : null;
       const mt = d.mucTieu == null ? null : tachMucTieu(d.mucTieu);   // OV-9: Target + dấu KCK lưu riêng
       if (mt && mt.target !== null && !laBandLenh(mt.target)) { loi('Target phải từ 0 đến 9, bước 0,5.'); continue; }   // VN-1: cả FT → FT
       if (cu) daSua.add(d.studentId);
-      if (cu && v.boiCanh === 'cuoi-khoa' && !nguonFt && coPhieu(d.huong) && (cu.huong !== d.huong || (cu.lop_dich_id ?? null) !== (lopDich?.id ?? null))) lamLai.push(d.studentId);
+      if (cu && v.boiCanh === 'cuoi-khoa' && !nguonFt && han && (cu.huong !== d.huong || (cu.lop_dich_id ?? null) !== (lopDich?.id ?? null))) lamLai.push(d.studentId);
       hang.push([
         d.studentId, v.lopNguonId, lopDich?.id ?? null, d.huong, v.boiCanh, tuan, mt?.target ?? null, mt?.kck ? 1 : 0,
         d.ngayThi ?? null, d.huong === 'bao_luu' ? d.ngayXemLai ?? null : null, (d.lyDo ?? '').trim() || null, khac ? 1 : 0,
@@ -369,6 +372,7 @@ export function suaLenh(p: Principal, id: number, v: Partial<DongLenhVao>): void
     tuan: v.tuan ?? l.tuan_bat_dau, mucTieu: v.mucTieu !== undefined ? v.mucTieu : ghepMucTieu(l.muc_tieu, l.khong_cam_ket),
     ngayThi: v.ngayThi !== undefined ? v.ngayThi : l.ngay_thi, lyDo: v.lyDo !== undefined ? v.lyDo : l.ly_do,
     ngayXemLai: v.ngayXemLai !== undefined ? v.ngayXemLai : l.ngay_xem_lai, resetBac: v.resetBac !== undefined ? v.resetBac : !!l.reset_bac,
+    banGiao: v.banGiao,
   };
   const r = raLenh(p, { lopNguonId: l.lop_nguon_id, boiCanh: l.boi_canh, tuanChung: null, dongs: [gop] });
   if (r.failed.length) throw badRequest(r.failed[0].message);
@@ -576,6 +580,7 @@ export function dongTuBody(x: any): DongLenhVao {
     studentId: Number(x?.studentId), huong: String(x?.huong ?? '') as HuongLenh, toClassId: x?.toClassId ? Number(x.toClassId) : null,
     tuan: x?.tuan ?? null, mucTieu: soHoacKck(x?.mucTieu), ngayThi: x?.ngayThi ?? x?.thangThi ?? null,
     lyDo: x?.lyDo ?? null, ngayXemLai: x?.ngayXemLai ?? null, resetBac: typeof x?.resetBac === 'boolean' ? x.resetBac : undefined,
+    banGiao: typeof x?.banGiao === 'boolean' ? x.banGiao : undefined,
     ...(x?.khacChiNhanh === true ? { khacChiNhanh: true } : {}),
   };
 }
@@ -591,7 +596,7 @@ export function boiCanhTheoLop(lopId: number): BoiCanhLenh {
 export function suaTuBody(b: any): Partial<DongLenhVao> {
   const d = dongTuBody(b ?? {});
   const v: Record<string, unknown> = {};
-  for (const k of ['huong', 'toClassId', 'tuan', 'mucTieu', 'ngayThi', 'lyDo', 'ngayXemLai', 'resetBac'] as const) if (b && k in b) v[k] = d[k];
+  for (const k of ['huong', 'toClassId', 'tuan', 'mucTieu', 'ngayThi', 'lyDo', 'ngayXemLai', 'resetBac', 'banGiao'] as const) if (b && k in b) v[k] = d[k];
   return v as Partial<DongLenhVao>;
 }
 
@@ -963,7 +968,7 @@ function tuanDuyet(tuan: string | null): string | null {
 
 /** `khiDuyet` của thẻ Đề xuất chuyển lớp: `duLieu` là ô của panel D do Quản lý sửa (lớp chuyển đến, tuần, Target…) → RA LỆNH (`tu_yeu_cau_id`). */
 export function apDungDeXuatChuyenLop(p: Principal, yc: { id: number; hoc_vien_id: number | null; ly_do: string | null }, duLieu: unknown): void {
-  const d = (duLieu ?? {}) as { lopDichId?: unknown; tuan?: unknown; lyDo?: unknown; mucTieu?: unknown; ngayThi?: unknown; resetBac?: unknown };
+  const d = (duLieu ?? {}) as { lopDichId?: unknown; tuan?: unknown; lyDo?: unknown; mucTieu?: unknown; ngayThi?: unknown; resetBac?: unknown; banGiao?: unknown };
   if (!yc.hoc_vien_id) throw badRequest('Thẻ không có học viên.');
   const conn = db();
   const enr = conn.prepare(
@@ -986,6 +991,7 @@ export function apDungDeXuatChuyenLop(p: Principal, yc: { id: number; hoc_vien_i
       studentId: yc.hoc_vien_id, huong, toClassId: lopDich,
       tuan: tuanDuyet(typeof d.tuan === 'string' ? d.tuan : null), mucTieu: soHoacKck(d.mucTieu), ngayThi: typeof d.ngayThi === 'string' ? d.ngayThi : null,
       lyDo: typeof d.lyDo === 'string' && d.lyDo.trim() ? d.lyDo : yc.ly_do, resetBac: typeof d.resetBac === 'boolean' ? d.resetBac : undefined,
+      banGiao: typeof d.banGiao === 'boolean' ? d.banGiao : undefined,   // N153 ②
     }],
   });
   if (r.failed.length) throw badRequest(r.failed[0].message);
