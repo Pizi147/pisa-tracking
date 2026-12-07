@@ -19,7 +19,7 @@ import { type DongSos } from './BangSos.tsx';
 import { NutChipViec, chipViecEm } from '../congViec/LopCuaToi.tsx';
 import { OPhuHuynh } from './HocVienTheoVai.tsx';
 import { NhanSauThi } from './HopGiaHan.tsx';
-import { bacDu, bacNgan, boTenEm, chuPhuHuynh, mocTuNhan, dongTieuChi, duongHoSoHocVien, maLoTrinhNgan, shortDate, tuanLich, type ExamPlan, type GiaiDoanSauThi, type HangHv, type LichThi, type LienHe, type NguCanhDs } from '@shared/domain/index.ts';
+import { bacDu, bacNgan, boTenEm, kyThiCuaChuongTrinh, chuPhuHuynh, mocTuNhan, dongTieuChi, duongHoSoHocVien, maLoTrinhNgan, shortDate, tuanLich, type ExamPlan, type GiaiDoanSauThi, type HangHv, type LichThi, type LienHe, type NguCanhDs } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { fmtBand } from '../../lib/format.ts';
@@ -38,7 +38,7 @@ export type HvGon = {
 /** Việc của em (cùng nguồn Công việc `/my-work`) — gấp nhất trước; `it` để bấm làm tại chỗ. */
 export type ViecEm = { chu: string; han: string | null; quaHan: boolean; it: WorkItem };
 /** Lớp của dòng: mã + chương trình + quyền của người xem ở lớp đó (menu ⋯ của em). */
-export type LopGon = { id: number; code: string; programmeName: string | null; scoringMode: string | null; viewer: QuyenDong };
+export type LopGon = { id: number; code: string; programmeCode?: string | null; programmeName: string | null; scoringMode: string | null; viewer: QuyenDong };
 /** TVV / CX (`GET /hoc-vien-lop/theo-vai`, một dòng một em): trạng thái, quyền sửa của chính em, phụ huynh, sau thi — ⋯ theo vai + cột Phụ huynh. */
 export type EmVai = {
   status: string; ft: boolean; kyThi?: boolean; viewer: { suaThongTin: boolean; suaThem: boolean }; lienHe: LienHe; duKienThi: ExamPlan;
@@ -57,7 +57,7 @@ function MenuEm({ h, lop, ev, onDoi }: { h: HvGon; lop: LopGon | undefined; ev?:
   const khong = { coTheSuaHocVien: false, coTheBaoCase: false, coTheGhiViPham: false, coTheNhapDiem: false };
   /* TVV / CX: ⋯ theo vai (Sửa thông tin · Tạm dừng / Thôi học · Kết quả thi thật · Mở hồ sơ), quyền theo chính em (máy chủ) — như bảng V4 của vai. */
   const tt = useThaoTacDongHocVien({ laLopThuong: thuong, quyen: ev ? { ...khong, theoVai: true } : lop?.viewer ?? khong,
-    maLop: lop?.code ?? null, classId: lop?.id ?? null, onDone: onDoi });
+    maLop: lop?.code ?? null, classId: lop?.id ?? null, onDone: onDoi, kyThiLop: !!kyThiCuaChuongTrinh(lop?.programmeCode ?? null) });
   const nd = h.nhapDiem && lop ? nhapDiemCua(lop.id, thuong, [{ kind: h.nhapDiem.kind, kindLabel: h.nhapDiem.dot ?? h.nhapDiem.kind, myPending: ['*'], attemptNo: h.nhapDiem.attemptNo }]) : null;
   const muc = tt.mucCua({ id: h.id, ten: h.ten, dangHoc: true, nhapDiem: nd, status: ev?.status ?? 'active', ft: ev?.ft ?? !thuong, maLop: lop?.code ?? null,
     xuLyYThuc: !!h.hang?.yThucHop?.canLam, tvv: h.tvv ?? null, ghiKqThi: h.choKq?.coTheNhap ? { cycleId: h.choKq.cycleId } : null,

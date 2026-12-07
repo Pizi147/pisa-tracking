@@ -60,6 +60,8 @@ export function TabHocVienLop({ lop, cheDo: cheDoUrl, moChon, onCheDo, onDoi, on
     coTheSuaHocVien: !!lop.viewer.coTheSuaHocVien, coTheBaoCase: lop.viewer.canReportCase,
     coTheGhiViPham: lop.viewer.canRecordViolation, coTheXuLyYThuc: !!lop.viewer.canManageDiscipline, coTheNhapDiem: lop.viewer.canEnterScores, coTheChuyenTiep: lop.viewer.coTheChuyenTiep,
     theoVai: !!vai, coTheSuaThongTin: !!lop.viewer.coTheSuaThongTin, coTheSuaThem: !!lop.viewer.coTheSuaThem,
+    /* F14: Quay lại học (em đã kết thúc) · Xoá — như ⋯ hồ sơ HV (`cycle.edit`); trong phạm vi lớp người xem ra lệnh được. */
+    coTheSuaLoTrinh: !!lop.viewer.coTheSuaLoTrinh, coTheNhapThiThat: !!lop.viewer.coTheNhapThiThat, laGvLop: !!lop.viewer.laGvLop,
   };
   const chon = useChonNhieu();
   const [viecChon, setViecChon] = useState<{ viec: ViecHangLoat; ids: number[] } | null>(null);

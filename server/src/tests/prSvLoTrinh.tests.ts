@@ -36,8 +36,8 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
     assert(keys(xong) === 'info,lo-trinh,quay-lai,lich-su-sua', `kết thúc + lưu trữ: ${keys(xong)}`);   // RKC: em Kết thúc học sửa cả Lộ trình
     assert(d.mucQuanLyHocVien({ canEdit: true, lopHoc: { quyen: { ...QUYEN_QL, hocLai: false } }, cycle: null, status: 'finished' }).every((m: any) => m.key !== 'quay-lai'), 'không quyền Học lại → không Quay lại học');
     assert(d.NHAN_VIEC_QUAN_LY['quay-lai'] === 'Quay lại học', 'nhãn Quay lại học');
-    const vai = (status: string) => keys(d.mucDongTheoVai({ suaThongTin: true, suaThem: true, ft: true, status }));
-    assert(vai('active') === 'info,tam-dung-ket-thuc,outcome', `⋯ theo vai: ${vai('active')}`);
+    const vai = (status: string) => keys(d.mucQuanLyDong({ suaHocVien: false, chuyenTiep: false, suaThongTin: true, suaThem: true, suaLoTrinh: false, gvLop: false }, { ft: true, status }));
+    assert(vai('active') === 'info,tam-dung-ket-thuc,outcome,lich-su-sua', `⋯ theo vai (F14 = hồ sơ): ${vai('active')}`);
     assert(d.coTheTamDungKetThuc(QUYEN_QL, 'active').tamDung && d.coTheTamDungKetThuc(QUYEN_QL, 'active').ketThuc, 'đang học: cả hai');
     assert(!d.coTheTamDungKetThuc(QUYEN_QL, 'inactive').tamDung && d.coTheTamDungKetThuc(QUYEN_QL, 'inactive').ketThuc, 'tạm dừng: chỉ Kết thúc học');
     assert(!d.coTheTamDungKetThuc(QUYEN_QL, 'finished').ketThuc, 'đã kết thúc: không');
