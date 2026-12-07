@@ -181,8 +181,8 @@ const laMyWorkTvv = (p: Principal, duong: string, method: string) =>
   method === 'GET' && ((/^\/my-work\/?$/.test(duong) && p.roleKeys.includes('consultant'))
     /* GV-1 (N58): tab "Đang theo dõi" mọi vai — chỉ đọc dòng theo dõi của chính người gọi. */
     || /^\/my-work\/theo-doi\/?$/.test(duong)
-    /* CV-M2b: mục "Vừa xong 7 ngày" mọi vai — chỉ việc của chính người gọi. */
-    || /^\/my-work\/vua-xong\/?$/.test(duong));
+    /* CV-M2b: mục "Vừa xong 7 ngày" mọi vai — chỉ việc của chính người gọi. N142: Đã hoàn thành / Lưu trữ › Công việc — `nguoi` khác qua `gvDangXem` (403 ngoài phạm vi). */
+    || /^\/my-work\/(vua-xong|da-xong)\/?$/.test(duong));
 /**
  * AU-2111 P1-01 (N59 / N62: giao việc Vận hành cho bất kỳ ai có tài khoản ở chi nhánh): vai không có khu Công việc (TVV…) vẫn mở / làm MỘT việc được giao —
  * chi tiết (GET), cập nhật tiến độ (POST …/update), sửa hạn / theo dõi (PATCH) — khi là người phụ trách / phụ trách việc con / người theo dõi đúng việc đó
@@ -709,6 +709,17 @@ api.get('/my-work/theo-doi', requireAuth, wrap((req) => {
 api.get('/my-work/vua-xong', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   return { ds: viecDaXongSvc.vuaXongCuaToi(principalOf(req)) };
+}));
+/**
+ * N142 (v34): Đã hoàn thành (30 ngày) + Lưu trữ › Công việc (`cu=1`, `tu` – `den`) — việc đã xong của tôi / người trong bộ chọn (`nguoi`, quyền như `/my-work?nguoi=`).
+ * Chỉ gọi khi mở mục / tab, tìm, lọc lớp, Xem thêm (`sau`). Lọc `nhom` · `q` · `lop`.
+ */
+api.get('/my-work/da-xong', requireAuth, wrap((req) => {
+  maybeSimulateReadError();
+  const p = principalOf(req);
+  const nguoi = qInt(req, 'nguoi');
+  const x = !nguoi || nguoi === p.userId ? p : gvDangXem(p, nguoi).x;
+  return viecDaXongSvc.daXongCua(x, { nhom: qStr(req, 'nhom'), q: qStr(req, 'q'), lop: qInt(req, 'lop'), cu: req.query.cu === '1', tu: qStr(req, 'tu'), den: qStr(req, 'den'), sau: qStr(req, 'sau') });
 }));
 /** KC-1b (N127): { khoa, khan, khanCu } — bật / tắt Khẩn cấp việc THEO LUẬT (khoá dòng /my-work); việc giao đi `/giao-viec/:loai/:id/khan`. */
 api.post('/viec-khan', requireAuth, wrap((req) => {

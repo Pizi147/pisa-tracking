@@ -28,6 +28,9 @@ import { headCua } from '../worklist/nguoiNhan.ts';
 import { gomBaiNhapDiem, sauCham, type BaiChuaCham } from '../worklist/mywork.ts';
 import { viecTayXongCuaToi } from '../worklist/giaoViec.ts';
 import { nguoiGiuKetQua } from '../cases/giuKetQua.ts';
+import { nhomCuaViec } from '../../../shared/domain/tongQuan.ts';
+import { boDau } from '../../../shared/huongDan/kieu.ts';
+import { badRequest } from '../util.ts';
 
 /** `caseId` / `paId` (VX-WEB): mục "Vừa xong" mở panel Case / Kết quả PA tại chỗ như dòng Công việc (`lamTaiCho`); sổ nghĩa vụ không đọc. */
 export type ViecXong = ViecGopDuoc & { xong: string; dung: boolean; caseId?: number | null; paId?: number | null };
@@ -290,16 +293,24 @@ export const VUA_XONG_HAN_NGAY = 60;
  */
 export function vuaXongCuaToi(p: Principal): ViecXong[] {
   const homNay = demoToday();
+  return viecXongCua(p, { tu: addDaysIso(homNay, -7), den: homNay });
+}
+
+/**
+ * N142 (v34): việc đã xong của người `p` (người giữ như Công việc) có ngày xong trong [`tu`, `den`] — chung cho "Vừa xong 7 ngày", Đã hoàn thành 30 ngày
+ * (`GET /my-work/da-xong`) và Lưu trữ › Công việc (`cu=1`). Cửa sổ hạn đọc = [tu − 60, den + 60] như trước (việc xong rất trễ / rất sớm so với hạn không hiện).
+ */
+export function viecXongCua(p: Principal, w: { tu: string; den: string }): ViecXong[] {
+  const homNay = demoToday();
   const cnGrant = p.grants.map((g) => g.branchId);
   const lop = [...new Set(p.assignments.map((a) => a.classId))];
   const cns = cnGrant.includes(null)
     ? (db().prepare('SELECT id FROM branches').all() as any[]).map((r) => r.id as number)
     : [...new Set([...cnGrant as number[], ...(lop.length ? (db().prepare(`SELECT DISTINCT branch_id FROM classes WHERE id ${CN_IN}`).all(JSON.stringify(lop)) as any[]).map((r) => r.branch_id as number) : [])])];
-  const tu7 = addDaysIso(homNay, -7);
-  const hanTu = addDaysIso(homNay, -VUA_XONG_HAN_NGAY);
-  const trong7 = (x: string): boolean => x >= tu7 && x <= homNay;
-  const out = !cns.length ? [] : [...viecXongCn({ cns, khung: 'ft', tu: hanTu, cuoi: addDaysIso(homNay, VUA_XONG_HAN_NGAY), homNay }).values()].flat()
-    .filter((x) => x.ownerId === p.userId && x.xong >= tu7);
+  const hanTu = addDaysIso(w.tu, -VUA_XONG_HAN_NGAY);
+  const trong = (x: string): boolean => x >= w.tu && x <= w.den;
+  const out = !cns.length ? [] : [...viecXongCn({ cns, khung: 'ft', tu: hanTu, cuoi: addDaysIso(w.den, VUA_XONG_HAN_NGAY), homNay }).values()].flat()
+    .filter((x) => x.ownerId === p.userId && trong(x.xong));
   const bang = bangLop();
   const ctCua = (id: number | null | undefined) => (id ? bang.get(id)?.ct ?? null : null);
   const khungCua = (id: number | null | undefined) => (id == null || !bang.has(id) ? null : bang.get(id)!.isFastTrack ? 'ft' as const : 'thuong' as const);
@@ -314,7 +325,7 @@ export function vuaXongCuaToi(p: Principal): ViecXong[] {
        LEFT JOIN classes l ON l.id = ${lopEm('sc.student_id', 'NULL')}
       WHERE f.intervention_id IN (SELECT intervention_id FROM case_followups WHERE observed_on BETWEEN ? AND ?) AND f.cycle_no IS NOT NULL AND s.branch_id ${CN_IN}
       GROUP BY f.intervention_id, f.cycle_no`,
-  ).all(tu7, homNay, JSON.stringify(cns)) as any[]).filter((r) => trong7(String(r.xong).slice(0, 10)));
+  ).all(w.tu, w.den, JSON.stringify(cns)) as any[]).filter((r) => trong(String(r.xong).slice(0, 10)));
   const giu = kq.length ? nguoiGiuKetQua(kq.map((r) => ({ id: r.iv, topic: r.topic ?? null, nhomBoTro: r.nhom_bo_tro ?? null, classId: r.lop ?? null, ownerUserId: r.owner_user_id ?? null })), homNay) : null;
   const motPa = new Map<string, ViecXong>();
   for (const r of kq) {
@@ -341,16 +352,60 @@ export function vuaXongCuaToi(p: Principal): ViecXong[] {
   for (const o of nhom.values()) {
     if (o.some((r) => !r.xong_luc)) continue;
     const xong = o.map((r) => String(r.xong_luc).slice(0, 10)).sort().at(-1)!;
-    if (!trong7(xong)) continue;
+    if (!trong(xong)) continue;
     const dongs: BaiChuaCham[] = o.map((r) => ({ classId: r.lop, classCode: r.ma ?? null, attemptNo: r.attempt_no ?? null, kind: r.kind ?? null, attemptId: r.aid, studentId: r.hoc_vien,
       studentName: r.ten ?? '', skill: r.kieu, deadline: r.han, ownerId: p.userId, overdue: false, periodId: r.period_id ?? null, weekStart: r.tuan }));
     for (const it of gomBaiNhapDiem(p, homNay, ctCua, dongs)) out.push(xongDong(it as ViecGopDuoc, xong));
   }
 
   /* 3. Việc tay Hoàn thành — `completed_at` là ISO (UTC): lọc thô từ đêm trước, so đúng theo ngày giờ VN. */
-  for (const { xongLuc, ...it } of viecTayXongCuaToi(p.userId, addDaysIso(tu7, -1), homNay)) {
+  for (const { xongLuc, ...it } of viecTayXongCuaToi(p.userId, addDaysIso(w.tu, -1), homNay)) {
     const xong = ngayTheoGioVN(xongLuc);
-    if (xong && trong7(xong)) out.push(xongDong(it as ViecGopDuoc, xong));
+    if (xong && trong(xong)) out.push(xongDong(it as ViecGopDuoc, xong));
   }
   return out.sort((a, b) => b.xong.localeCompare(a.xong));
+}
+
+/** N142: Đã hoàn thành (Công việc) = 30 ngày gần nhất; việc xong cũ hơn ở Lưu trữ › Công việc (`cu`). */
+export const DA_XONG_NGAY = 30;
+/** Một lượt "Xem thêm" của Đã hoàn thành / Lưu trữ › Công việc. */
+export const DA_XONG_LUOT = 20;
+/** Lưu trữ để trống Từ = mọi ngày — mốc xa nhất đọc (dữ liệu PISA bắt đầu 2025). */
+const MOC_XA = '2025-01-01';
+const NGAY = /^\d{4}-\d{2}-\d{2}$/;
+const chuTim = (s: string) => boDau(s).toLowerCase().trim();
+
+export type LocDaXong = { nhom?: string; q?: string; lop?: number; cu?: boolean; tu?: string; den?: string; sau?: string };
+/**
+ * N142 (v34 mục 5): `GET /my-work/da-xong` — việc đã xong của `x` (người giữ như Công việc). Mặc định 30 ngày gần nhất; `cu` = Lưu trữ (cũ hơn 30 ngày, lọc
+ * `tu` – `den`, trống = mọi ngày). Tìm `q` (tên HV · mã HV · lớp · tên việc, không dấu) + `lop` lọc TRƯỚC khi đếm → `dem` = số khớp theo nhóm (tab); `nhom` chỉ
+ * cắt danh sách. Phân trang keyset theo (ngày xong ↓, khoá ↓): `sau` = "ngày|khoá" của dòng cuối lượt trước, `tiep` = con trỏ lượt sau (null = hết).
+ * ponytail: dựng cả tập trong khoảng ngày rồi cắt 20 dòng (nguồn là ~10 câu trên dữ liệu sẵn có, không bảng "việc đã xong") — bảng riêng có chỉ mục nếu đo Lưu trữ chậm.
+ */
+export function daXongCua(x: Principal, o: LocDaXong) {
+  const homNay = demoToday();
+  const moc = addDaysIso(homNay, -DA_XONG_NGAY);
+  for (const [ten, v] of [['Từ', o.tu], ['Đến', o.den]] as const) if (v && !NGAY.test(v)) throw badRequest(`Ngày ${ten} không hợp lệ (yyyy-mm-dd).`);
+  if (o.tu && o.den && o.tu > o.den) throw badRequest('Từ phải trước Đến.');
+  const truocMoc = addDaysIso(moc, -1);
+  const w = o.cu
+    ? { tu: o.tu && o.tu > MOC_XA ? o.tu : MOC_XA, den: o.den && o.den < truocMoc ? o.den : truocMoc }
+    : { tu: moc, den: homNay };
+  let ds = w.tu > w.den ? [] : viecXongCua(x, w);
+  if (o.lop) ds = ds.filter((v) => v.classId === o.lop);
+  const q = chuTim(o.q ?? '');
+  if (q) {
+    const ids = [...new Set(ds.map((v) => v.studentId).filter((id): id is number => id != null))];
+    const ma = new Map(ids.length ? (db().prepare('SELECT id, student_code FROM students WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(ids)) as any[])
+      .map((r) => [r.id as number, chuTim(r.student_code ?? '')]) : []);
+    ds = ds.filter((v) => [v.studentName, v.classCode, v.tieuDe].some((s) => s && chuTim(s).includes(q)) || (v.studentId != null && ma.get(v.studentId)?.includes(q)));
+  }
+  const dem: Record<string, number> = {};
+  for (const v of ds) { const n = nhomCuaViec(v); dem[n] = (dem[n] ?? 0) + 1; }
+  if (o.nhom) ds = ds.filter((v) => nhomCuaViec(v) === o.nhom);
+  const khoa = (v: ViecXong) => `${v.xong}|${v.key}`;
+  ds.sort((a, b) => khoa(b).localeCompare(khoa(a)));
+  if (o.sau) ds = ds.filter((v) => khoa(v) < o.sau!);
+  const trang = ds.slice(0, DA_XONG_LUOT);
+  return { ds: trang, dem, tiep: ds.length > DA_XONG_LUOT ? khoa(trang.at(-1)!) : null, tu: w.tu, den: w.den };
 }
