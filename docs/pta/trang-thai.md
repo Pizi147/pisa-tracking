@@ -21,7 +21,7 @@ Cập nhật: 07/12 21:30 · main `8dcdf8619` · đã merge 07/12: #2683 #2689 #
 ## YÊU CẦU 07/12 + CHUYỂN GIAO LMS (N149, N150), ưu tiên
 Tracking chỉ sửa lỗi + điều cần cho chạy tốt. Còn lại là luật LMS: `docs/chuyen-giao-lms/luat-cong-viec.md`. Khối plan.md: `grep -n "YÊU CẦU 07/12" plan.md`.
 Gói: T1 ① cham-han (Uông Bí, xếp tên hồ sơ lớp, ẩn PH, tương phản hạn, kiểm N134) · T2 ④ sau PR vá (Case L50–L54) · T3 ⑥ PR-D sau PR-C (hoàn thành tại chỗ, Quay lại việc chính, dòng con, dòng tuyến) · T4 session mới `bam-thu-tuyen`.
-Hỏi chủ SP: L33 "cuối tuần" = CN hay T7. L01a: chủ SP thêm GVBM vào theo dõi việc về HV. L34 đã trả lời 07/12 (mọi thao tác có ô chọn; không sinh việc → thông báo).
+Chủ SP đã trả lời L33 (CN), L34, L01a (+GVBM), L04a (người có việc con theo dõi việc chính). Không còn câu hỏi LMS treo. L34 đã trả lời 07/12 (mọi thao tác có ô chọn; không sinh việc → thông báo).
 
 ## Đợt đang chạy
 RÀ SOÁT 06/12 — đề bài `docs/superpowers/specs/2026-12-06-ra-soat/00-de-bai-chu-sp.md` · luật N140–N148 (plan.md 1.6) · khối mục 4 "RÀ SOÁT 06/12".
