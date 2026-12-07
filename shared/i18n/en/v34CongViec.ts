@@ -22,6 +22,7 @@ export const EN_V34_CONG_VIEC = {
   "Không tìm thấy người này.": "This person wasn't found.",
   "Bỏ xem {ten} — về việc của tôi": "Stop viewing {ten} — back to my tasks",
   "Tìm HV, mã HV, lớp, tên việc": "Search student, student ID, class, task",
+  "Tìm HV, lớp": "Search student, class",  // PTA soi #2719: chữ gợi ý hiện trọn; đủ ý ở nhãn đọc màn hình
   "Tìm tên": "Search name",
   "Tìm việc": "Search tasks",
   "Về việc của tôi": "Back to my tasks",

@@ -430,16 +430,22 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   /* NHẸ HƠN (v23 `.pn-dau`): ĐẦU MỘT DÒNG ≥ 52 px — ‹ view trước · tên việc 16 / 700 · phần phụ (em · lớp · hạn, chữ phụ 14, "·" giữa) · góc ⓘ · i / n · ⋯ · ✕.
      Bỏ dòng loại "Việc · …". Thiếu chỗ thì phần phụ xuống dòng (375: tên + góc dòng 1, phần phụ dòng 2). Mỗi mục mang "·" ĐỨNG TRƯỚC, khung cắt ngang
      (6c #641 XM-3) → mục đầu mỗi dòng mất dấu, không "·" mồ côi. */
-  /* PTA soi #2719 (08/12): ‹ view trước một HÀNG RIÊNG trên cùng (trái), dưới mới là việc chính › · tên · phần phụ — không đứng cạnh tên như cột lệch, không bẻ hai dòng ở 375. */
-  /* PTA soi #2719: view trước CHÍNH là việc chính → một hàng "‹ SOS · {HV}", bỏ dòng "SOS · {HV} ›" (hai đích khác nhau mới hiện cả hai). */
+  /* PTA soi #2719 (08/12, lần 3): MỌI nút ‹ (view trước · "Quay lại việc chính" L16) cùng MỘT kiểu, cùng MỘT hàng riêng trên cùng (cùng hàng ⓘ ⋯ ✕);
+     dưới là tên việc + dòng HV thẳng mép trái. View trước CHÍNH là việc chính (`gopCha`) → một nút. */
   const gopCha = !!lui && !!duongCha?.khoa && lui.khoa === duongCha.khoa;
-  const nhanLui = gopCha ? duongCha!.nhan : lui?.nhan ?? '';
-  const nutLui = lui && (
-    <div className="flex min-w-0 basis-full">
-      <button type="button" onClick={veLai} aria-label={t('Quay lại {x}', { x: nhanLui })}
-        className="-ml-2 inline-flex min-h-[44px] min-w-0 max-w-full appearance-none items-center gap-1 rounded-md border-0 bg-transparent px-2 text-left text-sm font-semibold text-[color:var(--accent)] hover:bg-[color:var(--accent-soft)] sm:min-h-9">
-        <span aria-hidden className="text-[16px] leading-none">‹</span><span className="ten-hv min-w-0">{nhanLui}</span>
-      </button>
+  const coNutCha = !!duongCha && !trongCot && !!duongCha.onClick && !gopCha;
+  const nutQuayLai = (onClick: () => void, nhan: string, chu: ReactNode) => (
+    <button type="button" onClick={onClick} aria-label={nhan} title={nhan}
+      className="inline-flex min-h-[44px] min-w-0 max-w-full appearance-none items-center gap-1 rounded-md border bg-transparent px-2.5 text-left text-sm font-semibold text-[color:var(--accent)] hover:bg-[color:var(--accent-soft)] sm:min-h-9"
+      style={{ borderColor: 'var(--line-strong)' }}>
+      <span aria-hidden className="shrink-0 text-[16px] leading-none">‹</span>{chu}
+    </button>
+  );
+  const hangLui = (lui || coNutCha) && (
+    <div className="flex min-w-0 basis-full flex-wrap items-center gap-2">
+      {lui && (gopCha ? nutQuayLai(veLai, t('Quay lại việc chính: {x}', { x: duongCha!.nhan }), t('Quay lại việc chính'))
+        : nutQuayLai(veLai, t('Quay lại {x}', { x: lui.nhan }), <ChuLui nhan={lui.nhan} />))}
+      {coNutCha && nutQuayLai(duongCha!.onClick!, t('Quay lại việc chính: {x}', { x: duongCha!.nhan }), t('Quay lại việc chính'))}
     </div>
   );
   /* bcph 30/11: panel tự khai "Phụ trách" (bàn giao) thì không thêm lần hai từ Công việc. */
@@ -457,19 +463,9 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
       {/* PANEL-GON: tên + phần phụ trong MỘT khối co giãn — panel 720 thiếu chỗ thì phần phụ xuống dòng dưới tên; ≥ 640 đầu căn trên, dòng tên cao 36
           = cùng tâm với ‹ và góc ⓘ · ⋯ · ✕ (vẫn ở dòng 1, mép phải). */}
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3.5 gap-y-0.5">
-      {nutLui}
-      {/* L16 (chủ SP 07/12 ảnh 9): việc con của một việc chính → NÚT "‹ Quay lại việc chính" đầu panel, tính từ việc đang mở (thân panel báo `BaoDuongCha`),
-          không theo lịch sử — chọn việc khác ở danh sách thì panel mới tự báo lại; việc độc lập không có nút. Việc chính không mở được ở đây → chỉ chữ.
-          ‹ view trước đã là việc chính (`gopCha`) → chỉ một nút. */}
-      {duongCha && !trongCot && duongCha.onClick && !gopCha && (
-        <button type="button" onClick={duongCha.onClick} aria-label={t('Quay lại việc chính: {x}', { x: duongCha.nhan })} title={duongCha.nhan}
-          className="-ml-2 inline-flex min-h-[44px] shrink-0 appearance-none items-center gap-1 rounded-md border bg-transparent px-2.5 text-left text-sm font-semibold text-[color:var(--accent)] hover:bg-[color:var(--accent-soft)] sm:min-h-9"
-          style={{ borderColor: 'var(--line-strong)' }}>
-          <span aria-hidden className="text-[16px] leading-none">‹</span>{t('Quay lại việc chính')}
-        </button>
-      )}
-      {/* < 640: nút một dòng riêng — chung dòng thì tên việc bị ép còn một chữ một dòng (ảnh cặp 375). */}
-      {duongCha && !trongCot && duongCha.onClick && !gopCha && <span aria-hidden className="hidden h-0 basis-full max-sm:block" />}
+      {/* L16 (chủ SP 07/12 ảnh 9): việc con của một việc chính → NÚT "‹ Quay lại việc chính" (trong `hangLui`), tính từ việc đang mở (thân panel báo
+          `BaoDuongCha`), không theo lịch sử; việc độc lập không có nút. Việc chính không mở được ở đây → chỉ chữ. */}
+      {hangLui}
       {duongCha && !trongCot && !duongCha.onClick && (
         <p className="m-0 basis-full pt-1 text-[13px] leading-snug text-dim">{t('Việc chính')}: {duongCha.nhan}</p>
       )}
@@ -590,6 +586,19 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
  */
 /** HD3-1: ⓘ dòng quy chế = mở panel "?" đúng thẻ việc (thẻ có câu quy chế + chi tiết ở đầu). Dáng ⓘ như `NutLuat`. */
 /** NHẸ HƠN: ⓘ quy chế ở góc đầu panel (thay hàng "Quy chế …"): cùng ô 36 × 36 với ⋯ / ✕; rê thấy câu quy chế; bấm mở Hướng dẫn đúng thẻ việc. */
+/* PTA soi #2719 (lần 3): chữ nút ‹ MỘT dòng — tên HV không cắt (N55: `ten-hv`, không co), phần phụ co trước: mã lớp / đợt (chữ hoa + số) co đầu tiên, rồi loại việc; tên dài hơn cả hàng mới xuống dòng.
+   ponytail: đoán phần theo " · " (đầu = loại việc, chữ hoa + số = mã, còn lại = tên HV); nhãn có trường HV riêng thì dùng trường đó. */
+const MA_PHU = /^[A-Z0-9][A-Z0-9 .\/-]*$/;
+function ChuLui({ nhan }: { nhan: string }) {
+  const phan = nhan.split(' · ');
+  return <>{phan.map((p, i) => {
+    const chu = `${i ? '· ' : ''}${p}`;
+    if (MA_PHU.test(p)) return <span key={i} className="min-w-0 truncate" style={{ flexShrink: 10 }}>{chu}</span>;
+    if (i === 0 && phan.length > 1) return <span key={i} className="min-w-0 truncate">{chu}</span>;
+    return <span key={i} className="ten-hv shrink-0" style={{ maxWidth: 'calc(100% - 1rem)' }}>{chu}</span>;   // tên quá dài cho cả hàng (375, > ~25 chữ) → xuống dòng trong nút, không tràn, không cắt
+  })}</>;
+}
+
 function NutQuyChe({ qc }: { qc: { chu: string; chiTiet?: string } }) {
   useEffect(() => ghiQuyCheMo({ chu: qc.chu, chiTiet: qc.chiTiet }), [qc.chu, qc.chiTiet]);
   return (

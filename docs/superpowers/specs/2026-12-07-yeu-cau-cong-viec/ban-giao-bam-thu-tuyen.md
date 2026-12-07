@@ -84,3 +84,7 @@ Lời chủ SP: thấy bước của người khác và xem được việc đó
 - Merge origin/main (N154 + L16, 08/12): Công việc bỏ "‹ việc trước" theo lịch sử (`QuayLaiPanel` = null, theo main) → đầu panel = nút "‹ Quay lại việc chính" (L16);
   nơi khác còn ‹ view trước (Theo dõi · hồ sơ HV · lớp) vẫn hàng riêng, trùng việc chính (`gopCha`) thì chỉ một nút. Sửa kèm: panel chỉ xem không lớp bấm
   "Quay lại việc chính" bị đổi trang (`lamTaiCho` đòi `classId`) → `sos_cha:` mở tại chỗ. Ảnh: `t4-anh-n152/merge-*.png`.
+- PTA soi lần 3 (08/12): (1) mọi nút ‹ (view trước + "Quay lại việc chính" L16) một kiểu viền, một hàng riêng cùng hàng ⓘ ⋯ ✕, mép trái thẳng tên việc (x 597 / 533 / 16);
+  (2) Tuyến: "· HV" / "· HV / PH" là phần tên Meeting CX → giữ tên đủ, không đẩy sang cột giữa; câu "xong khi có Kết quả meeting" KHÔNG đưa lại (L14 chủ SP 07/12);
+  (3) ô tìm gợi ý "Tìm HV, lớp" (ô 106 px 1440/1280, 93 px 375), đủ ý ở nhãn đọc màn hình; (4) chữ nút ‹ một dòng: tên HV không co, mã lớp co trước rồi loại việc;
+  tên dài hơn cả hàng (375, > ~25 chữ) mới xuống dòng trong nút. Ảnh `t4-anh-n152/merge-*`, `ten-dai-{21,29}-{1440,375}`.
