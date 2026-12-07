@@ -240,4 +240,9 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
     assert(/<MoViecBuoc\.Provider value=\{moBuoc\}>/.test(panel), 'TabTheoDoi: khối Tuyến không có MoViecBuoc → tên bước không bấm được');
     assert(!/em \? moBuocChung\(/.test(nguon('congViec/HoTroHocVienTab.tsx')), 'HoTroHocVienTab: em null → bước Tuyến trong panel không mở');
   });
+  /* N152 (T4 bấm thử 08/12): trang Công việc mở việc qua `lamTaiCho` — thiếu `xem_viec` thì đi `href` (rỗng) → panel đóng, về danh sách. */
+  check('TB-10 · N152: Công việc mở bước chỉ xem tại chỗ (lamTaiCho xem_viec) và giữ tab đang đứng', () => {
+    assert(/case 'xem_viec': return true;/.test(nguon('congViec/lamTaiCho.ts')), 'lamTaiCho thiếu xem_viec → bấm bước chỉ xem đóng panel');
+    assert(/it\.group !== 'xem_viec'\) next\.set\('nhom'/.test(nguon('congViec/HoTroHocVienTab.tsx')), 'mở việc chỉ xem đổi tab danh sách');
+  });
 }

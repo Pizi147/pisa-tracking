@@ -408,7 +408,7 @@ export function HoTroHocVienTab() {
     if (it.key.startsWith('pdc-lop:') || data?.paDangChay?.some((x) => `action:${x.paId}` === it.key && !phang(dsGoc).some((y) => y.key === it.key))) pdcMo.current.set(it.key, it);
     const next = new URLSearchParams(params);
     next.set('viec', it.key);
-    if (!trongTabK(it, tab) && !params.get('loai')) next.set('nhom', tabCua(it));   // CV-TAB: việc của tab khác (Việc tiếp) → danh sách sang tab đó
+    if (!trongTabK(it, tab) && !params.get('loai') && it.group !== 'xem_viec') next.set('nhom', tabCua(it));   // N152: việc chỉ xem không thuộc tab nào — giữ tab đang đứng   // CV-TAB: việc của tab khác (Việc tiếp) → danh sách sang tab đó
     next.delete('panel');   // việc mới mở ở form, không ở view Case của việc trước
     next.delete('the');     // V8-CV: một panel một lúc — panel việc thay panel duyệt
     if (lc) next.set('lc', String(lc)); else next.delete('lc');
