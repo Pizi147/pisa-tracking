@@ -67,7 +67,7 @@ export async function runPrAuSoQlTests(t: any) {
     const dt = doc('web/src/modules/classes/DauTrangLop.tsx');
     assert(/cong-viec\?nguoi=tat-ca&khung=tat-ca&loc=qua-han&lop=\$\{data\.id\}/.test(dt), 'DauTrangLop: ô QL chưa dẫn Công việc lọc lớp');
     const cv = doc('web/src/modules/congViec/HoTroHocVienTab.tsx');
-    assert(/const lopLoc = Number\(params\.get\('lop'\)\)/.test(cv) && /&& cuaLopLoc\(it\)\)/.test(cv), 'Công việc chưa lọc theo lop');
+    assert(/const lopLoc = Number\(params\.get\('lop'\)\)/.test(cv) && /filter\(\(it\) => cuaLopLoc\(it\)/.test(cv), 'Công việc chưa lọc theo lop');
     assert(/const soLop = no\.filter\(\(d\) => conCua\(d\) > 0\)\.length/.test(doc('web/src/modules/test/lichTest/KhoiNo.tsx')), 'KhoiNo: n lớp đếm cả lớp 0 bài');
   });
 

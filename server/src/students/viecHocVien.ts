@@ -122,7 +122,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
     for (const { c } of cases) for (const pl of c.plans) if (pl.kind === 'bo_tro' && pl.nhom && loc(pl)) m.set(pl.nhom, Math.min(m.get(pl.nhom) ?? Infinity, pl.id));
     return m;
   };
-  /* P1 G2-03 (rà 11/11): "Ghi kết quả PA" chỉ thành việc từ hạn − 2 — cùng khung Công việc (`hanGhiKetQuaToi`); sớm hơn thì PA có nút "Cập nhật trước hạn". */
+  /* P1 G2-03 (rà 11/11): "Ghi kết quả PA" chỉ thành việc từ hạn − 2 — cùng khung Công việc (`hanGhiKetQuaToi`); sớm hơn: N151 chưa ghi được, nút mờ "mở từ {ngày}". */
   const khungKq = hanGhiKetQuaToi(today);
   const chayDuoc = (pl: any) => (pl.status === 'planned' || pl.status === 'started') && !!pl.actionDue && pl.actionDue <= khungKq && !pl.pendingApproval && !(pl.preset && !pl.confirmedAt);
   const minGhi = minNhom(chayDuoc);

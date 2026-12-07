@@ -52,7 +52,6 @@ export const EN_CASE_PA_UI = {
   'Xoá Case + {n} PA': (b) => `Delete case + ${soNhieu(b.n, 'plan', 'plans')}`,
   'bạn': 'you',
   'chưa chọn người dạy': 'no teacher chosen',
-  'chờ PA {ten} · {moc}': 'waiting for plan {ten} · {moc}',
   'còn {n}': '{n} left',
   'cùng {n} PA': (b) => `with ${soNhieu(b.n, 'plan', 'plans')}`,
   'cần ít nhất 1 PA': 'needs at least 1 plan',

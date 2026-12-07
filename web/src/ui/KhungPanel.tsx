@@ -450,14 +450,22 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   const dauMot = (
     <header className={`flex min-h-[52px] shrink-0 flex-wrap items-center gap-x-3.5 gap-y-0.5 border-b py-1.5 pr-2 sm:items-start sm:py-2 max-sm:pr-1 ${trongCot ? 'pl-0' : 'pl-5 max-sm:pl-4'}`} style={{ borderColor: 'var(--line)' }}>
       {nutLui}
+      {/* L16 (chủ SP 07/12 ảnh 9): việc con của một việc chính → NÚT "‹ Quay lại việc chính" đầu panel, tính từ việc đang mở (thân panel báo `BaoDuongCha`),
+          không theo lịch sử — chọn việc khác ở danh sách thì panel mới tự báo lại; việc độc lập không có nút. Việc chính không mở được ở đây → chỉ chữ. */}
+      {duongCha && !trongCot && duongCha.onClick && (
+        <button type="button" onClick={duongCha.onClick} aria-label={t('Quay lại việc chính: {x}', { x: duongCha.nhan })} title={duongCha.nhan}
+          className="-ml-2 inline-flex min-h-[44px] shrink-0 appearance-none items-center gap-1 rounded-md border bg-transparent px-2.5 text-left text-sm font-semibold text-[color:var(--accent)] hover:bg-[color:var(--accent-soft)] sm:min-h-9"
+          style={{ borderColor: 'var(--line-strong)' }}>
+          <span aria-hidden className="text-[16px] leading-none">‹</span>{t('Quay lại việc chính')}
+        </button>
+      )}
+      {/* < 640: nút một dòng riêng — chung dòng thì tên việc bị ép còn một chữ một dòng (ảnh cặp 375). */}
+      {duongCha && !trongCot && duongCha.onClick && <span aria-hidden className="hidden h-0 basis-full max-sm:block" />}
       {/* PANEL-GON: tên + phần phụ trong MỘT khối co giãn — panel 720 thiếu chỗ thì phần phụ xuống dòng dưới tên; ≥ 640 đầu căn trên, dòng tên cao 36
           = cùng tâm với ‹ và góc ⓘ · ⋯ · ✕ (vẫn ở dòng 1, mép phải). */}
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3.5 gap-y-0.5">
-      {duongCha && !trongCot && (
-        <nav aria-label={t('Việc chính')} className="basis-full pt-1 text-[13px] leading-snug text-dim">
-          {duongCha.onClick ? <button type="button" className="link-nho inline-flex items-center gap-1 text-[13px] max-sm:min-h-[44px]" onClick={duongCha.onClick}>{duongCha.nhan}<span aria-hidden>›</span></button>
-            : <span>{duongCha.nhan}</span>}
-        </nav>
+      {duongCha && !trongCot && !duongCha.onClick && (
+        <p className="m-0 basis-full pt-1 text-[13px] leading-snug text-dim">{t('Việc chính')}: {duongCha.nhan}</p>
       )}
       <h2 className={`m-0 min-w-0 font-bold leading-snug text-slate-100 max-sm:flex-1 max-sm:py-2 sm:flex sm:min-h-9 sm:max-w-full sm:shrink-0 sm:items-center ${trongCot ? 'text-[14px]' : 'text-[16px]'}${dau?.tieu ? ' flex flex-wrap items-center gap-x-2 gap-y-1' : ''}`}>{dau?.tieu ?? tieuDe}</h2>
       {meta.length > 0 && (
