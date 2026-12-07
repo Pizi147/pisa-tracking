@@ -588,6 +588,11 @@ function grantCovers(g: Grant, ctx: Ctx): boolean {
   return branches.every((b) => b === g.branchId);
 }
 
+/** N140 (rà #2683): còn VAI (grant có `permission`) phủ chi nhánh của ngữ cảnh — không xét phân công lớp. Người giữ Case cũ không còn dạy lớp em nhưng vẫn phải còn vai ở chi nhánh. */
+export function coVaiPhu(p: Principal, permission: string, ctx: Ctx): boolean {
+  return p.grants.some((g) => g.permissions.has(permission) && grantCovers(g, ctx));
+}
+
 /**
  * PC-GV-A: GV CŨ CHỈ XEM lớp cũ (chủ SP 30/10) — tối thiểu 1 tuần từ hiệu lực (PR-B kéo tới khi xong bàn giao). Ngữ cảnh lớp, hoặc em
  * (mọi lớp em từng ghi danh, như `hasAssignment`), trong [hiệu lực, `den`]. Chỉ mở `ATTEMPT_VIEW` + `STUDENT_VIEW` — mọi quyền sửa không đổi.

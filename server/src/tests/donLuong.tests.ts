@@ -80,14 +80,20 @@ export async function runDonLuongTests(t: YThucTestKit) {
     conn.prepare(`UPDATE enrollments SET class_id = ? WHERE student_id = ? AND status = 'active'`).run(lop, sid);
     owner.ganChuCaseThieu({ studentIds: [sid], actorId: P.mbManager.userId, luc: NOW });
   };
-  check('K8 · chuyển HV sang lớp không có GV L: Case L của GV cũ → GVCN lớp mới (lịch sử + báo); lớp mới có GV L → về GV đó; chuyển lại lớp cũ → chủ cũ', () => thu(() => {
+  check('K8 · chuyển HV sang lớp không có GV L: Case L của GV cũ (đã xong kỳ cuối — N140) → GVCN lớp mới (lịch sử + báo); lớp mới có GV L → về GV đó; chuyển lại lớp cũ → chủ cũ', () => thu(() => {
     const c = caseL();
     assert(c, 'seed cần Case Listening mở có chủ');
+    /* N140: GV cũ không còn việc trước mốc (không bước chờ, kỳ PA đã ghi) → thả ngay lúc chuyển; Case còn việc thì giữ — phép kiểm prN140. */
+    conn.prepare('UPDATE sos_cases SET han_xac_nhan = NULL WHERE id = ?').run(c.id);
+    conn.prepare(`UPDATE case_interventions SET action_due = '2099-01-01' WHERE case_id = ? AND status IN ('planned', 'started') AND action_due IS NOT NULL`).run(c.id);
+    if (!one(`SELECT 1 FROM case_interventions WHERE case_id = ? AND status != 'cancelled'`, c.id)) {
+      conn.prepare(`INSERT INTO case_interventions (case_id, kind, status, created_at) VALUES (?, 'teaching_adjust', 'started', ?)`).run(c.id, NOW);
+    }
     const [gCn, gL] = [gv(), gv()];
     const khongL = lopMoi('MB DL-K8-A', [[gCn, null], [gCn, 'reading']]);
     chuyen(c.student_id, khongL);
     assert(one('SELECT owner_user_id FROM sos_cases WHERE id = ?', c.id).owner_user_id === gCn, 'GVCN lớp mới');
-    assert(one(`SELECT COUNT(*) n FROM sos_case_history WHERE case_id = ? AND field = 'owner' AND new_value = 'bàn giao khi chuyển lớp'`, c.id).n === 1, 'lịch sử');
+    assert(one(`SELECT COUNT(*) n FROM sos_case_history WHERE case_id = ? AND field = 'owner_user_id' AND old_value = ? AND new_value = ?`, c.id, String(c.owner_user_id), String(gCn)).n === 1, 'lịch sử');
     assert(one(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND dedup_key = ?`, gCn, `case_giao:${c.id}`).n === 1, 'báo người nhận');
     const coL = lopMoi('MB DL-K8-B', [[gCn, null], [gL, 'listening']]);
     chuyen(c.student_id, coL);

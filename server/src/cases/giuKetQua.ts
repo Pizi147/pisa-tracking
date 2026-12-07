@@ -4,6 +4,7 @@ import { activeAt, phanCongDaNap } from '../permissions.ts';
 import { nhomChung } from './boTro.ts';
 import { hanKqPaHieuLuc } from '../../../shared/domain/index.ts';
 import { nguoiLucHan } from './lucHan.ts';
+import { caseDangGiu } from './hanChuyenLop.ts';
 
 export { nguoiLucHan };
 
@@ -63,8 +64,12 @@ export function nguoiGiuKetQua(rows: readonly DongGiuKetQua[], ngay: string,
     ?? (r.topic === 'writing1' || r.topic === 'writing2' ? gvbm.get(`${r.classId}|writing`)?.userId : undefined);
   const nguoiDayCua = (r: DongGiuKetQua) => (r.nguoiDay !== undefined ? r.nguoiDay ?? undefined : r.nhomBoTro ? day.get(r.nhomBoTro) : undefined);
   const luc = giuLucHan(rows.filter((r) => nguoiDayCua(r) === undefined), ngay, chung);
-  for (const id of luc.keys()) lucHan?.add(id);
-  return new Map(rows.map((r) => [r.id, (nguoiDayCua(r) ?? luc.get(r.id)
+  /* N140 (chủ SP 06/12): PA của Case đang GIỮ ở GV cũ (`henChuyenCase`) → GV cũ giữ việc tới hết kỳ cuối, không về GV lớp hôm nay (0 câu khi đã nhớ trong request). */
+  const giuPa = caseDangGiu().theoPa;
+  /* chủ đã đổi tay (khác người giữ) → không còn giữ (dòng giữ dọn ở lần thả kế — `banGiaoCaseCho`) */
+  const giu = (r: DongGiuKetQua) => { const u = giuPa.get(r.id); return u !== undefined && (r.ownerUserId == null || r.ownerUserId === u) ? u : undefined; };
+  for (const r of rows) if (nguoiDayCua(r) === undefined && (luc.has(r.id) || giu(r) !== undefined)) lucHan?.add(r.id);
+  return new Map(rows.map((r) => [r.id, (nguoiDayCua(r) ?? luc.get(r.id) ?? giu(r)
     ?? (r.classId == null ? undefined : chung(r) ? gvcn.get(r.classId) : mon(r))) ?? r.ownerUserId ?? null]));
 }
 

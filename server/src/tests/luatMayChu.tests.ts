@@ -663,6 +663,11 @@ export async function runLuatMayChuTests(t: YThucTestKit) {
       primaryCode: domain.issuesForTopic('writing', 'FOU')[0].code, parallel: true,   // PR-MON: FOU W = G+V
     }) as any;
     assert(systemClose.programmeOfCase(conn.prepare('SELECT * FROM sos_cases WHERE id = ?').get(ftCase.id)) === 'band', 'Case W1 phải là FT');
+    /* N140: GV cũ không còn việc trước mốc (có PA, không kỳ chưa ghi, không bước chờ) → khép ngay; Case còn việc giữ tới hết kỳ cuối — phép kiểm prN140. */
+    for (const id of [ftCase.id, nCase.id]) {
+      conn.prepare('UPDATE sos_cases SET han_xac_nhan = NULL WHERE id = ?').run(id);
+      conn.prepare(`INSERT INTO case_interventions (case_id, kind, status, created_at) VALUES (?, 'teaching_adjust', 'started', ?)`).run(id, NOW);
+    }
     const r1 = systemClose.closeCasesOnProgrammeSwitch(P.mbManager.userId, hv.sid, 'normal', TODAY);
     const st = (id: number) => conn.prepare('SELECT status, system_close_reason AS r FROM sos_cases WHERE id = ?').get(id) as any;
     assert(r1.closedCaseIds.includes(ftCase.id) && st(ftCase.id).r === 'moved_to_normal', `FT → lớp thường: ${JSON.stringify(st(ftCase.id))}`);

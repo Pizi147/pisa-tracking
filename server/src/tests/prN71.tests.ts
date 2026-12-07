@@ -205,10 +205,11 @@ export async function runPrN71Tests(t: any) {
         return get('SELECT id FROM students WHERE full_name = ?', ten).id as number;
       });
       const now = new Date().toISOString();
+      /* N140 (chủ SP 06/12): Case CHỦ là GV cũ thì GIỮ ở GV cũ tới hết kỳ cuối (prN140) — N71 còn cho PA mà Người dạy (GV cũ) ≠ chủ Case: chủ là GV W lớp mới. */
       const taoCase = (sid: number, origin = 'teacher_report') => {
         const cy = get(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid).id;
         return Number(conn.prepare(`INSERT INTO sos_cases (student_id, cycle_id, topic, category, origin_kind, status, reported_by, owner_user_id, summary, created_at, parallel)
-          VALUES (?, ?, 'writing', 'writing', ?, 'open', ?, ?, 'Case N71 tự tạo', ?, 1)`).run(sid, cy, origin, GV[1], GV[1], now).lastInsertRowid);
+          VALUES (?, ?, 'writing', 'writing', ?, 'open', ?, ?, 'Case N71 tự tạo', ?, 1)`).run(sid, cy, origin, GV[1], GV[3], now).lastInsertRowid);
       };
       const paVao = (caseId: number, preset: 0 | 1, nguoi = GV[1]) => Number(conn.prepare(`INSERT INTO case_interventions (case_id, kind, status, preset, confirmed_at, description, performer_user_id, started_date, action_due, created_at)
           VALUES (?, 'self_study', 'started', ?, ?, 'Tự luyện đoạn văn', ?, '2026-09-14', '2026-09-28', ?)`).run(caseId, preset, preset ? now : null, nguoi, now).lastInsertRowid);

@@ -511,9 +511,10 @@ export function dongKhiChuyen(x: DuLieuKhiChuyen): { khiChuyen: string[]; canhBa
   /* OV-13l (chủ SP 15/10): đổi chương trình → khoá cũ đóng, điểm ở lại khoá cũ; "điểm đi theo" chỉ khi cùng chương trình (giữ lộ trình). */
   if (x.khoa !== 'giu' && !(x.nguonFt && !x.dichFt)) dong.push('Điểm đã có ở lại khoá cũ (xem ở hồ sơ)');
   if (x.soCase) {
-    dong.push(x.dongCase === 'ft' ? `${x.soCase} Case đang mở tự đóng “Lên FT”`
-      : x.dongCase === 'normal' ? `${x.soCase} Case FT tự đóng`
-        : `${x.soCase} Case đang mở đi theo HV${x.goiYNhan ? `, người nhận gợi ý: ${x.goiYNhan}` : ''}`);
+    /* N140 (chủ SP 06/12): Case giữ ở GV cũ tới hết kỳ cuối rồi mới tự đóng / bàn giao. */
+    dong.push(x.dongCase === 'ft' ? `${x.soCase} Case đang mở: GV cũ làm nốt kỳ cuối rồi tự đóng “Lên FT”`
+      : x.dongCase === 'normal' ? `${x.soCase} Case FT: GV cũ làm nốt kỳ cuối rồi tự đóng`
+        : `${x.soCase} Case đang mở: GV cũ làm nốt kỳ cuối rồi bàn giao${x.goiYNhan ? `, người nhận gợi ý: ${x.goiYNhan}` : ''}`);
   }
   if (x.doiChiNhanh) dong.push('Head chi nhánh mới và GVCN lớp mới được báo “Sắp nhận”');
   return { khiChuyen: dong, canhBao: x.nguonFt && !x.dichFt };
