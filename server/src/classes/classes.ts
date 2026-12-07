@@ -7,7 +7,7 @@ import { mondayOf } from '../platform/week.ts';
 import { badRequest, forbidden, loi as loiCo, notFound, nowIso } from '../util.ts';
 import { ganChuCaseThieu } from '../cases/owner.ts';
 import {
-  can, classScopeSql, coTheXemLuotCham, emChiXemBoTro, defaultWorkScope, duocDoiChuongTrinhLop, duocSuaLichLop, editableSkills, isCoreTeacherOf, lopDayDu, mySkills, require_, scopeFor,
+  can, classScopeSql, coTheXemLuotCham, emChiXemBoTro, defaultWorkScope, duocDoiChuongTrinhLop, duocSuaLichLop, editableSkills, hasAssignment, isCoreTeacherOf, laAdminCua, lopDayDu, mySkills, require_, scopeFor,
   type Principal,
 } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
@@ -867,6 +867,8 @@ function classOverviewThat(p: Principal, classId: number) {
       canEnterScores: editableSkills(p, classId, classSkills).length > 0,
       coTheSuaThongTin: can(p, PERMISSIONS.STUDENT_EDIT_INFO, { classId }),
       coTheSuaThem: can(p, PERMISSIONS.STUDENT_EDIT_MORE, { classId }),
+      /** F14: ⋯ dòng HV = ⋯ hồ sơ HV — Quay lại học / Xoá (`cycle.edit`), Kết quả thi thật của Admin chi nhánh (N143), Đề xuất sửa (GV có phân công, như `laGvLopDangHoc`). */
+      coTheSuaLoTrinh: can(p, PERMISSIONS.CYCLE_EDIT, { classId }), coTheNhapThiThat: laAdminCua(p, { classId }), laGvLop: hasAssignment(p, { classId }, 'any'),
       coTheSuaCaLop: duocSuaCaLop(p, { classId }),
     } : {
       canPlanWeek: can(p, PERMISSIONS.PLAN_WEEK, { classId }),
@@ -897,6 +899,8 @@ function classOverviewThat(p: Principal, classId: number) {
       /** OV-10b: ⋯ dòng của Admin / TVV / CX — Sửa thông tin (`student.edit_info`), Tạm dừng / Kết quả thi thật (`student.edit_more`). */
       coTheSuaThongTin: can(p, PERMISSIONS.STUDENT_EDIT_INFO, { classId }),
       coTheSuaThem: can(p, PERMISSIONS.STUDENT_EDIT_MORE, { classId }),
+      /** F14: ⋯ dòng HV = ⋯ hồ sơ HV — Quay lại học / Xoá (`cycle.edit`), Kết quả thi thật của Admin chi nhánh (N143), Đề xuất sửa (GV có phân công, như `laGvLopDangHoc`). */
+      coTheSuaLoTrinh: can(p, PERMISSIONS.CYCLE_EDIT, { classId }), coTheNhapThiThat: laAdminCua(p, { classId }), laGvLop: hasAssignment(p, { classId }, 'any'),
       /** OV-13i: nút / mục ⋯ "Sửa thông tin học viên" (cả lớp) — cùng hàm máy chủ kiểm ở `/classes/:id/sua-ca-lop`. */
       coTheSuaCaLop: duocSuaCaLop(p, { classId }),
     }),
