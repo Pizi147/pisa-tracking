@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { NhanLich, lopBadgeHan } from '../../ui/Nhan.tsx';
+import { NhanSauThi } from '../students/HopGiaHan.tsx';
 import { Skeleton } from '../../ui/ui.tsx';
 import { IconGap } from '../../ui/BieuTuong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { IconNhom } from './DanhSachViec.tsx';
 import { lamTaiCho } from './lamTaiCho.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { NHOM_CV_TVV, NHOM_CV_TVV_LABEL, duongHoSoHocVien, nhomViecTvvCua, type NhomViecTvv, ngay, soTenViet, chuSauThi } from '@shared/domain/index.ts';
+import { NHOM_CV_TVV, NHOM_CV_TVV_LABEL, duongHoSoHocVien, nhomViecTvvCua, type NhomViecTvv, ngay, soTenViet } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /** Em của TVV (`GET /tong-quan/tvv/em`, máy chủ `hvCuaToi.ts` `EmTvv`). */
@@ -52,7 +53,7 @@ const xepHanNull = (a: WorkItem | undefined, b: WorkItem | undefined) => (a && b
 function tinhTrangCua(e: EmTvv, homNay: string) {
   const thi = e.thi && 'ngay' in e.thi && e.thi.ngay.slice(0, 7) === homNay.slice(0, 7) ? e.thi.ngay : null;
   if (e.sos) return <ChipSos muc={e.sos} hienKyNang={false} tinh />;
-  if (e.choKq) return <NhanLich loai="da-thi">{chuSauThi({ giaiDoan: 'da_thi_cho_kq' })}</NhanLich>;
+  if (e.choKq) return <NhanSauThi s={{ giaiDoan: 'da_thi_cho_kq', quaHan: false }} />;   // N153: cùng badge mọi nơi
   if (thi) return <NhanLich loai="co">{t('Thi {ngay}', { ngay: ngay(thi) })}</NhanLich>;
   return null;
 }

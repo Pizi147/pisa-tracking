@@ -1878,6 +1878,12 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .lt-gt-nut .lt-s1 { text-decoration: underline dotted; text-decoration-color: var(--text-faint); text-underline-offset: 4px; }
   .lt-gt-nut.lt-mo3 .lt-s1 { text-decoration-color: var(--line-strong); }
   .lt-gt-nut:hover { border-color: var(--line-strong); background: var(--surface-2); }
+  /* N153: nhãn sau thi là badge (NhanSauThi) — nút không khung, badge sát mép trái cột như chữ các dòng khác. */
+  .lt-gt-nut.lt-gt-badge { min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 999px; }
+  .lt-gt-badge .lt-s1 { display: inline-flex; overflow: visible; text-decoration: none; }
+  .lt-gt-nut.lt-gt-badge:hover { background: none; }
+  .lt-gt-nut.lt-gt-badge:hover .lt-s1 > span { text-decoration: underline; }
+  .lt-gt-nut.lt-gt-badge[aria-expanded='true'] { background: none; box-shadow: 0 0 0 2px var(--accent); }
   .lt-gt-nut[aria-expanded='true'] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 -2px 0 var(--accent); }
   .lt-luu { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ok); white-space: nowrap; }
   .lt-luu.dang { color: var(--text-dim); font-weight: 500; } .lt-luu.loi { color: rgb(var(--bad-rgb)); }
