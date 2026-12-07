@@ -19,7 +19,8 @@ Không mất thao tác nào. **Không có ở dòng:** "Bước tiếp…" — c
 dòng có "Ghi KQ thi thật" / "Kết quả thi thật" dẫn tới Chọn bước tiếp. [XM] nếu chủ SP muốn có ở dòng thì máy chủ thêm cờ vào roster.
 
 ## Trang Học viên & Lớp (PTA 06/12: làm luôn trong PR này)
-Cùng menu ⋯ dòng như hồ sơ lớp. `/hoc-vien-lop` có thêm hai cờ cho mỗi lớp: `coTheSuaLoTrinh` (quyền `cycle.edit` ở lớp → Quay lại học, Xoá) và
+Cùng menu ⋯ dòng như hồ sơ lớp. `/hoc-vien-lop` và `classOverview` có thêm ba cờ cho mỗi lớp (hồ sơ lớp thôi tự đoán ở web):
+`laGvLop` (`hasAssignment` — như `laGvLopDangHoc` của hồ sơ → Đề xuất sửa; trước đây suy từ quyền nhập điểm nên Admin nhập hộ thấy nhầm), và `coTheSuaLoTrinh` (quyền `cycle.edit` ở lớp → Quay lại học, Xoá) và
 `coTheNhapThiThat` (`laAdminCua` → Kết quả thi thật của Admin chi nhánh, N143). KET / PET suy từ `programmeCode` của lớp.
 Trước: QL không có Xoá / Quay lại học, Admin không có Kết quả thi thật ở trang này → Sau: như hồ sơ HV (test OV10b-14 so cả hai trang với ⋯ hồ sơ theo từng vai).
 TVV / CX vẫn dùng danh sách theo vai (`/hoc-vien-lop/theo-vai`), không đổi.
@@ -29,6 +30,10 @@ Một chỗ sửa cho cả ⋯ hồ sơ HV lẫn ⋯ dòng (hồ sơ lớp + H�
 `lopHoc.quyen.tamDung / ketThuc` (hồ sơ) và `mucQuanLyDong` dựng các cờ đó từ `suaHocVien || suaThem`. Khi máy chủ cho Admin quyền này: thêm cờ vào
 `viewer` của `classOverview` (classes.ts) và `/hoc-vien-lop` (hocVienLop.ts, cạnh `coTheNhapThiThat`), truyền qua `QuyenDong` → `quanLyCua` (thaoTacDongHocVien.tsx)
 → `QuyenLopChoDong` của `mucQuanLyDong`; test OV10b-14 tự bắt lệch giữa dòng và hồ sơ.
+
+## Bấm thử (Playwright, seed demo, 07/12)
+QL · GVCN · GVBM · Admin · TVV · Quản trị, hồ sơ lớp MB FT 101 / MB PET 01 và Học viên & Lớp: mọi mục quản lý (Sửa thông tin, Tạm dừng / Kết thúc học, Lịch MT,
+Kết quả thi thật, Lịch sử, Đề xuất sửa…, Tình hình học tập) mở panel tại chỗ, URL giữ nguyên, Esc đóng. Menu dòng mỗi vai = menu ⋯ hồ sơ HV của vai đó.
 
 ## Mở tại chỗ
 Mục quản lý mở panel của hồ sơ (`SuaThongTinMotEm` → `StudentManagePanel` / `StudentPlanPanel` cho Lịch MT), đọc `/students/:id` khi mở (một GET, chỉ khi bấm).
