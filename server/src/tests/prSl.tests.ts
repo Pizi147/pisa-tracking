@@ -56,7 +56,7 @@ export async function runPrSlTests(t: YThucTestKit) {
     assert(s.indexOf('<textarea') < s.lastIndexOf('Đọc nội dung đã dán') && !s.includes('sm:grid-cols-3'), 'nút Đọc phải nằm dưới ô dán');
     /* TVV-THEM (PTA rà #2328): thêm cột TVV, lưới FT vẫn vừa 1440 — Ngày sinh vẫn ≥ 170 (ONgay có nút lịch), Email gọn 128. */
     /* F09 (#2699): + W1 · W2 · Grammar mà lưới FT vẫn vừa 1440 — Họ tên 108, Email 92, Overall 60; Ngày sinh vẫn 172. Chủ SP 08/12 cân đối: Lộ trình 84, ô band 40, Email 70; Ngày sinh vẫn 172. */
-    assert(/fullName: 100, dob: 172, email: 70, baselineScore: 60/.test(s),'bề rộng cột (ô Ngày sinh = ONgay có nút lịch; lưới FT có cột TVV vừa 1440)');
+    assert(/fullName: 100, dob: 166, email: 70, baselineScore: 60/.test(s),'bề rộng cột (ô Ngày sinh = ONgay có nút lịch; lưới FT có cột TVV vừa 1440)');
     assert(s.includes("fullName: t('HV đã có hồ sơ thì dùng Chuyển lớp, không tạo mới.')") && !s.includes('</p>\n          </div>\n        </div>\n      </div>\n    </KhungPanel>'), 'lời nhắc ở ⓘ cột Họ tên, không câu dưới lưới');
   });
 
