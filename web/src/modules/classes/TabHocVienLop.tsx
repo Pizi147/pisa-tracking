@@ -12,7 +12,7 @@ import { ThanhChonNhieu, useChonNhieu } from '../students/chonNhieuHocVien.tsx';
 import { HopTamDungKetThuc } from '../students/HopTamDungKetThuc.tsx';
 import type { HoSoLop } from './DauTrangLop.tsx';
 import type { QuyenDong } from './thaoTacDongHocVien.tsx';
-import { PERMISSIONS, vaiXemHocVien, type ViecHangLoat } from '@shared/domain/index.ts';
+import { vaiXemHocVien, type ViecHangLoat } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { t } from '@shared/i18n/index.ts';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
@@ -43,7 +43,7 @@ export function TabHocVienLop({ lop, cheDo: cheDoUrl, moChon, onCheDo, onDoi, on
   /* OV-6b2: lớp liên tục (PET, KET…) — không cách xem Lộ trình tiếp theo. */
   const thuong = lop.programme?.scoringMode === 'ratio';
   const soDot = lop.dai?.kqdrDot ?? 0;
-  const { can, session } = useSession();
+  const { session } = useSession();
   /*
    * OV-10b (mockup vai mục 2, 6): TVV / CX — Tổng hợp (cột Phụ huynh thay Theo dõi) · Lộ trình tiếp theo / KQĐR đã chốt · Thông tin
    * lớp (đọc); Admin — Tổng hợp · Thông tin lớp. QL / GV không đổi.
@@ -67,8 +67,8 @@ export function TabHocVienLop({ lop, cheDo: cheDoUrl, moChon, onCheDo, onDoi, on
   /* R5.3: lớp FT bỏ "Chuyển tiếp lớp" — chọn nhiều em → "Chuyển lớp…" (cùng panel Chuyển lớp nhiều em, ô lớp có "+ Mở lớp mới…"). */
   const [chuyenNhieu, setChuyenNhieu] = useState<number[] | null>(null);
   /* Chỉ Quản lý / Quản trị (`plan.week` của lớp), chỉ cách xem Tổng hợp; lớp đã kết thúc thì mọi cờ viewer tắt nên không có nút. */
-  /* OV-10a: Admin có `plan.week` nhưng hàng loạt (Lưu trữ / Kết thúc / Huỷ chuyển lớp) máy chủ đòi `cycle.edit`. */
-  const coTheChon = lop.viewer.canPlanWeek && can(PERMISSIONS.CYCLE_EDIT) && cheDo === 'diem';
+  /* OV-10a: Admin có `plan.week` nhưng hàng loạt (Lưu trữ / Kết thúc / Huỷ chuyển lớp) máy chủ đòi `cycle.edit` (cờ theo lớp). */
+  const coTheChon = lop.viewer.canPlanWeek && !!lop.viewer.canSuaLoTrinh && cheDo === 'diem';
   /* G4-17: cùng URL với bảng (BangHoSoLop / BangDiemLopThuong) — useApi gộp lần gọi đang bay + bản vừa xem, không thêm request. */
   const roster = useApi<{ id: number; coLenhChuyen?: boolean }[]>(coTheChon ? `/classes/${lop.id}/roster` : null, [lop.id, coTheChon]);
   const coLenh = new Set((roster.data ?? []).filter((r) => r.coLenhChuyen).map((r) => r.id));

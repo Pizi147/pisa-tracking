@@ -109,14 +109,16 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
     assert(ai(HQ) === A && ai('2026-11-30') === B, `lúc hạn ${ai(HQ)} · sau chuyển ${ai('2026-11-30')}`);
   }));
 
-  check('N83VC-6 · đổi GV (Writing A → C, mốc 23/11): Case còn Mô tả / Xác nhận quá hạn trước mốc GIỮ ở A; Case chưa tới hạn chuyển C', thu(() => {
+  check('N83VC-6 (N140) · đổi GV (Writing A → C, mốc 23/11): MỌI Case của A vào danh sách GIỮ (người nhận C), không Case nào chuyển ngay', thu(() => {
     pc(A, X, 'writing');
     const q = dung({ chu: A, han: '2026-12-08' }), c = dung({ chu: A, han: '2026-12-08' });
     conn.prepare('UPDATE sos_cases SET han_xac_nhan = ? WHERE id = ?').run('2026-11-18', q.cid);
     conn.prepare('UPDATE sos_cases SET han_xac_nhan = ? WHERE id = ?').run('2026-11-26', c.cid);
     const chon = own.chonViecChuyen(X, 'BE', [{ khoa: 'writing', nguoiCu: A, nguoiMoi: C }], () => new Set(), null, undefined, T);
     const ids = [...chon.values()].flatMap((v: any) => v.caseIds);
-    assert(!ids.includes(q.cid) && ids.includes(c.cid), `chuyển: ${JSON.stringify(ids)} · giữ ${q.cid}`);
+    const giuDs = [...chon.values()].flatMap((v: any) => v.giu ?? []);
+    assert(!ids.length && [q.cid, c.cid].every((id) => giuDs.some((g: any) => g.caseId === id && g.u === A && g.nguoiMoi === C)),
+      `chuyển ${JSON.stringify(ids)} · giữ ${JSON.stringify(giuDs)}`);
   }));
 
   const viecCua = (u: number, key: string) => { xoaNho(); return (myWork(loadPrincipal(u), {}).items as any[]).find((it) => it.key === key); };
@@ -147,6 +149,8 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
 
   const chuCua = (cid: number) => get('SELECT owner_user_id u FROM sos_cases WHERE id = ?', cid).u;
   const cho = (cid: number) => get(`SELECT nguoi_cu, ngay FROM viec_han_lan WHERE loai = 'cho_chuyen' AND viec_id = ?`, cid);
+  /** N140 PR-A2: thả → chờ người nhận chọn (`cho_nhan`), chủ vẫn GV cũ tới lúc Tiếp tục. */
+  const nhanLa = (cid: number) => get(`SELECT nguoi_moi FROM viec_han_lan WHERE loai = 'cho_nhan' AND viec_id = ?`, cid)?.nguoi_moi;
   const moTaXong = (cid: number) => {
     conn.prepare(`INSERT INTO case_issues (case_id, role, taxonomy_code, taxonomy_version, skill, observation, created_by, created_at) VALUES (?, 'primary', 'X', 1, 'writing', 'Mô tả', ?, ?)`)
       .run(cid, A, NOW);
@@ -165,10 +169,10 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
     setConfig('demo_date', '2027-01-20'); xoaNho();   // > 14 ngày sau mốc
     assert(own.banGiaoCaseCho() === 0 && chuCua(q.cid) === A, 'chưa xong bước quá hạn → vẫn chờ (quét an toàn không chuyển)');
     moTaXong(q.cid);
-    assert(chuCua(q.cid) === C && !cho(q.cid), `xong bước → C ngay: ${chuCua(q.cid)}`);
+    assert(nhanLa(q.cid) === C && !cho(q.cid), `xong bước → chờ C nhận ngay: ${nhanLa(q.cid)}`);
   }));
 
-  check('N83VC-9 · chuyển LỚP: bước Case quá hạn trước ngày chuyển GIỮ GV cũ (không đặt lại hạn), bước chưa tới hạn → GV lớp mới (hạn tính lại như 10/11)', thu(() => {
+  check('N83VC-9 (N140) · chuyển LỚP: Case còn bước chờ (quá hạn hay chưa) GIỮ GV cũ, không đặt lại hạn; GV cũ làm xong → về GV lớp mới', thu(() => {
     pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
     const q = dung({ chu: A, han: '2026-12-30' }), c = dung({ chu: A, han: '2026-12-30' });
     conn.prepare('UPDATE sos_cases SET han_xac_nhan = ? WHERE id = ?').run('2026-11-18', q.cid);
@@ -181,9 +185,9 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
     own.ganChuCaseThieu({ studentIds: [q.sid, c.sid], actorId: null, luc: NOW });
     const han = (cid: number) => get('SELECT han_xac_nhan h FROM sos_cases WHERE id = ?', cid).h;
     assert(chuCua(q.cid) === A && han(q.cid) === '2026-11-18' && cho(q.cid)?.nguoi_cu === A, `quá hạn: chủ ${chuCua(q.cid)} hạn ${han(q.cid)}`);
-    assert(chuCua(c.cid) === B && !cho(c.cid), `chưa tới hạn → GV mới: ${chuCua(c.cid)}`);
+    assert(chuCua(c.cid) === A && han(c.cid) === '2026-12-04' && cho(c.cid)?.nguoi_cu === A, `chưa tới hạn vẫn giữ GV cũ (N140): ${chuCua(c.cid)} ${han(c.cid)}`);
     moTaXong(q.cid);
-    assert(chuCua(q.cid) === B, `GV cũ làm xong bước quá hạn → Case về GV lớp mới: ${chuCua(q.cid)}`);
+    assert(nhanLa(q.cid) === B, `GV cũ làm xong bước → chờ GV lớp mới nhận: ${nhanLa(q.cid)}`);
   }));
 
   check('N83VC-9b · Case chờ chuyển giữ NGƯỜI NHẬN chọn tay (PTA rà #2475): bước quá hạn xong → về đúng người đã chọn, không chọn lại theo lớp', thu(() => {
@@ -194,7 +198,7 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
     own.henChuyenCase([{ caseId: q.cid, nguoiCu: A, moc: T, nguoiMoi: C }], null);
     assert(get(`SELECT nguoi_moi FROM viec_han_lan WHERE loai = 'cho_chuyen' AND viec_id = ?`, q.cid)?.nguoi_moi === C, 'lưu người nhận đã chọn');
     moTaXong(q.cid);
-    assert(chuCua(q.cid) === C, `về người đã chọn (C), không phải GV lớp (B): ${chuCua(q.cid)}`);
+    assert(nhanLa(q.cid) === C, `chờ người đã chọn (C), không phải GV lớp (B): ${nhanLa(q.cid)}`);
   }));
 
   check('N83VC-10 · người giữ lúc hạn phải còn vai Ở CHI NHÁNH lớp lúc hạn (PTA rà #2499): GV cũ đã sang chi nhánh khác → người giữ hôm nay (N69)', thu(() => {
