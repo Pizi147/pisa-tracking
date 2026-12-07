@@ -61,7 +61,7 @@ export type HoSoLop = {
   dai: DaiLop | null;
   status?: string; finishedAt?: string | null;
   viewer: {
-    canPlanWeek: boolean; canAddStudents: boolean; canAssign: boolean; canAssignSubject?: boolean; canEditProgress: boolean;
+    canPlanWeek: boolean; canSuaLoTrinh?: boolean; canAddStudents: boolean; canAssign: boolean; canAssignSubject?: boolean; canEditProgress: boolean;
     /** RA-2511 Q3 (N52): đổi chương trình / lịch MT mặc định — CX không. */ canDoiChuongTrinh?: boolean;
     /** SUA-LICH-LOP: sửa khai giảng / tuần Progress / Final (GVCN lớp, Admin chi nhánh, QL) — máy chủ `duocSuaLichLop`. */
     canEditSchedule?: boolean;

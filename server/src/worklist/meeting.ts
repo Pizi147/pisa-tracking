@@ -770,36 +770,6 @@ function setFollowers(
 }
 
 /**
- * Danh sách người để chọn Người phụ trách / Người theo dõi.
- *
- * Trả về kèm vai trò và chi nhánh, vì trong một trung tâm có người trùng tên — một ô chọn
- * chỉ có tên là một ô chọn nhầm người. Gõ để lọc, không phải kéo một dropdown dài.
- */
-export function searchPeople(p: Principal, q?: string, limit = 20) {
-  require_(p, PERMISSIONS.MEETING_VIEW, { anyScope: true }, 'Bạn không có quyền xem danh sách người dùng.');
-  const conn = db();
-  const term = (q ?? '').trim();
-  const params: unknown[] = [];
-  let where = `u.status = 'active'`;
-  if (term) { where += ' AND (u.full_name LIKE ? OR u.code LIKE ?)'; params.push(`%${term}%`, `%${term}%`); }
-  const rows = conn
-    .prepare(
-      `SELECT u.id, u.full_name, u.title,
-              (SELECT GROUP_CONCAT(DISTINCT r.name_vi) FROM user_roles ur JOIN roles r ON r.id = ur.role_id
-                WHERE ur.user_id = u.id AND ur.status = 'active') AS roles,
-              (SELECT GROUP_CONCAT(DISTINCT b.code) FROM user_roles ur JOIN branches b ON b.id = ur.branch_id
-                WHERE ur.user_id = u.id AND ur.status = 'active') AS branches
-         FROM users u WHERE ${where} ORDER BY u.full_name LIMIT ?`,
-    )
-    .all(...params, limit) as any[];
-  return rows.map((r) => ({
-    id: r.id, name: r.full_name, title: r.title,
-    role: (r.roles ?? '').split(',')[0] || null,
-    branches: r.branches ? String(r.branches).split(',') : [],
-  }));
-}
-
-/**
  * Tổng hợp Tutor part-time theo TỪNG TUTOR, không phải theo từng chi nhánh.
  *
  * Nhiều chi nhánh cùng làm việc với một tutor và cùng ghi nhận về người đó. Nếu mỗi chi

@@ -8,7 +8,7 @@ import { PERMISSIONS, type NhomNguoi, soTenViet } from '../../../shared/domain/i
 /**
  * TÌM NGƯỜI CHO Ô CHỌN `ChonNguoi` — `GET /ref/nguoi` (PR-Form F-2, Q2).
  *
- * Khác `searchPeople` (`worklist/meeting.ts`, đòi `MEETING_VIEW`): route này chỉ cần đăng nhập — mọi giáo viên phải tự chọn
+ * Route này chỉ cần đăng nhập — mọi giáo viên phải tự chọn
  * được người thực hiện cho Case của mình. Bấm là có danh sách (T14): chưa gõ → 20 người, GV cùng lớp đứng đầu; tìm không phân
  * biệt hoa thường / dấu. GV đang dạy lớp của học viên (Q6) — trường hợp thường gặp nhất — luôn đứng đầu.
  */
@@ -61,7 +61,7 @@ type HangNguoi = { id: number; name: string; role: string | null; branches: stri
 type HangNguoiTho = { id: number; full_name: string; code: string; role: string | null; branches: string | null };
 
 /**
- * Vai + chi nhánh gộp thẳng vào câu truy vấn chính (mẫu `searchPeople`, `worklist/meeting.ts:594-599`) — trước đây gọi
+ * Vai + chi nhánh gộp thẳng vào câu truy vấn chính — trước đây gọi
  * riêng `roleAndBranchesOf` cho từng dòng kết quả, tốn một truy vấn mỗi dòng (~15 truy vấn mỗi lần gõ trên Turso).
  */
 /** `vaiTaiCn` (GIAO-VIEC-CN): vai đúng nhóm phải ở ĐÚNG chi nhánh này — cùng luật `laNguoiHopLe(…, branchId)` máy chủ kiểm khi lưu. */
