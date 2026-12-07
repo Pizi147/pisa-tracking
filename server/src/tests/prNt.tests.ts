@@ -18,16 +18,16 @@ export async function runPrNtTests(t: YThucTestKit) {
     assert(f === 'fullName,dob,email,baselineScore,entryListening,entryReading,entryWriting,entrySpeaking,target,examDate,daThiToiMt,startWeek', f);
   });
 
-  check('NT-1 · previewIntake lớp thường: nhận Target/KCK/ngày/tháng thi; band + Đã thi tới MT vẫn "Bỏ qua"', () => {
+  check('NT-1 · previewIntake lớp thường: nhận Target/KCK/ngày/tháng thi; L R S + Grammar nhận (F09); W + Đã thi tới MT vẫn "Bỏ qua"', () => {
     const pv = intake.previewIntake(P.admin, { classId: thuong, rows: [
-      { fullName: 'NT A', dob: '2010-01-01', email: 'nt-a@demo.test', target: '6.5', examDate: '05/2027', baselineScore: '5', daThiToiMt: '2' },
+      { fullName: 'NT A', dob: '2010-01-01', email: 'nt-a@demo.test', target: '6.5', examDate: '05/2027', baselineScore: '5', entryListening: '5.5', entryWriting: '5', entryGrammar: '14', daThiToiMt: '2' },
       { fullName: 'NT B', dob: '2010-01-01', email: 'nt-b@demo.test', target: 'KCK', examDate: '15/06/2027' },
       { fullName: 'NT C', dob: '2010-01-01', email: 'nt-c@demo.test', target: '6.3' },
       { fullName: 'NT D', dob: '2010-01-01', email: 'nt-d@demo.test', examDate: '13/2027' },
     ] });
     const [a, b, c, dd] = pv.rows;
     assert(a.target === 6.5 && a.examDate === '2027-05', JSON.stringify(a));
-    assert(a.baselineScore === null && a.issues.some((i: any) => i.field === 'baselineScore' && i.muc === 'luu_y'), 'band vẫn bỏ qua');
+    assert(a.baselineScore === 5 && a.entryListening === 5.5 && a.entryWriting === null && a.issues.some((i: any) => i.field === 'entryWriting' && i.muc === 'luu_y'), 'L nhận, W bỏ qua');
     assert(a.issues.some((i: any) => i.field === 'daThiToiMt' && i.muc === 'luu_y'), 'daThiToiMt vẫn bỏ qua');
     assert(!a.issues.some((i: any) => i.field === 'target' || i.field === 'examDate'), JSON.stringify(a.issues));
     assert(b.target === 'KCK' && b.examDate === '2027-06-15', JSON.stringify(b));

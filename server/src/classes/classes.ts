@@ -279,6 +279,7 @@ function hocVienCuaLop(p: Principal, classId: number, q?: string) {
   let sql = `SELECT s.*, e.status AS enrollment_status, e.end_kind AS enrollment_end_kind, e.started_at AS enrollment_started_at,
                     cy.id AS cycle_id, cy.seq AS cycle_seq, cy.route, cy.target_score, cy.khong_cam_ket,
                     cy.baseline_attempt_id, cy.baseline_score, cy.baseline_listening, cy.baseline_reading, cy.baseline_writing, cy.baseline_speaking,
+                    cy.baseline_writing1, cy.baseline_writing2, cy.baseline_grammar,
                     cy.start_period_id, cy.exam_month, cy.exam_period_id, cy.exam_date, cy.thi_that_ngay, sp.week_start AS start_week,
                     ep.code AS exam_week_code, ep.week_start AS exam_week_start, tv.full_name AS tvv_ten,
                     /* Rà 11/11 G4-17: có quyết định chuyển lớp CHỜ từ lớp này — cùng câu (không thêm câu đọc). */
@@ -678,16 +679,22 @@ export function classRoster(p: Principal, classId: number, q?: string) {
       dauRa: isRatio ? danhGiaDauRa(cuoiKhoaLop?.get(s.id)) : null,
       loTrinhChot: loTrinhChot?.get(s.id) ?? null,
       /* PR-OV3a (M2 §5): FT chưa có MT0 → dòng "Đầu vào" từ điểm đầu vào của lộ trình — chỉ để nhìn, không vào SOS / Overall / Phân tích. */
-      dauVao: isRatio || timeline.some((t) => t.kind === 'mt0' && t.status !== 'cancelled') ? null : dauVaoCua(s),
+      /* F09 / N144 (chủ SP 06/12): lớp thường cũng có (L · R · Grammar · S); FT có MT0 thì MT0 là mốc đầu vào — không đếm trùng. */
+      dauVao: timeline.some((t) => t.kind === 'mt0' && t.status !== 'cancelled') ? null : dauVaoCua(s),
     };
   });
 }
 
-export type DauVaoFt = { overall: number | null; listening: number | null; reading: number | null; writing: number | null; speaking: number | null };
+/** F09: `writing` = band W (tính từ W1 + W2, hoặc W gộp cũ khi W1 / W2 trống); `grammar` chữ tự do, không phải band. */
+export type DauVaoFt = {
+  overall: number | null; listening: number | null; reading: number | null; writing: number | null; speaking: number | null;
+  writing1: number | null; writing2: number | null; grammar: string | null;
+};
 function dauVaoCua(s: any): DauVaoFt | null {
   const d: DauVaoFt = {
     overall: s.baseline_score ?? null, listening: s.baseline_listening ?? null, reading: s.baseline_reading ?? null,
     writing: s.baseline_writing ?? null, speaking: s.baseline_speaking ?? null,
+    writing1: s.baseline_writing1 ?? null, writing2: s.baseline_writing2 ?? null, grammar: s.baseline_grammar ?? null,
   };
   return Object.values(d).some((v) => v !== null) ? d : null;
 }

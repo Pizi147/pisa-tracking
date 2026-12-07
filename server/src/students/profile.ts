@@ -32,7 +32,7 @@ import { viecCuaHocVien } from './viecHocVien.ts';
 import { coKetQuaThi, trangThaiBuocTiep } from '../loTrinh/buocTiep.ts';
 import { coTheNhapThiThat, sauThiCuaEm } from '../loTrinh/thiThat.ts';
 import { thiThatCuaCycle } from '../loTrinh/banChup.ts';
-import { dsTvv } from './students.ts';
+import { coDauVao, dsTvv } from './students.ts';
 import { laGvLopDangHoc } from '../duyet/deXuatSua.ts';
 import { trangThaiYThuc } from '../yThuc/trangThai.ts';
 
@@ -673,20 +673,24 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
         sourceLabel: BASELINE_SOURCE_LABEL[selected.baseline_source as keyof typeof BASELINE_SOURCE_LABEL]
           ?? selected.baseline_source,
         score: t?.ft?.overall ?? null,
-        bands: t?.ft?.bands ?? null,
+        /* F09 / N144: MT0 / MT liên kết có sẵn ô W1 / W2 của lượt — trả kèm (điểm đã nạp, `scoresOf` nhớ theo request). */
+        bands: t?.ft?.bands ? { ...t.ft.bands, ...((e) => ({ writing1: e.writing1 ?? null, writing2: e.writing2 ?? null }))(entryBandsOf(scoresOf(a.id))) } : null,
+        grammar: selected.baseline_grammar ?? null,
         attemptId: a?.id ?? null, attemptNo: a?.attempt_no ?? null,
         note: selected.baseline_note,
       };
-    } else if (selected.baseline_score !== null && selected.baseline_score !== undefined) {
+    } else if (coDauVao(selected)) {   // F09: lớp thường có thể chỉ có band L R S / Grammar, không Overall
       baseline = {
         source: selected.baseline_source,
         sourceLabel: BASELINE_SOURCE_LABEL[selected.baseline_source as keyof typeof BASELINE_SOURCE_LABEL]
           ?? selected.baseline_source,
-        score: selected.baseline_score, attemptId: null, attemptNo: null,
-        /* PR-OV2b: band từng kỹ năng gõ tay (Sửa thông tin / Thêm học viên) — ô Điểm đầu vào điền sẵn. */
-        bands: [selected.baseline_listening, selected.baseline_reading, selected.baseline_writing, selected.baseline_speaking].some((x: any) => x != null)
-          ? { listening: selected.baseline_listening ?? null, reading: selected.baseline_reading ?? null, writing: selected.baseline_writing ?? null, speaking: selected.baseline_speaking ?? null }
+        score: selected.baseline_score ?? null, attemptId: null, attemptNo: null,
+        /* PR-OV2b: band từng kỹ năng gõ tay (Sửa thông tin / Thêm học viên) — ô Điểm đầu vào điền sẵn. F09: + W1 / W2 (W gộp cũ: hai ô null). */
+        bands: [selected.baseline_listening, selected.baseline_reading, selected.baseline_writing, selected.baseline_speaking, selected.baseline_writing1, selected.baseline_writing2].some((x: any) => x != null)
+          ? { listening: selected.baseline_listening ?? null, reading: selected.baseline_reading ?? null, writing: selected.baseline_writing ?? null, speaking: selected.baseline_speaking ?? null,
+              writing1: selected.baseline_writing1 ?? null, writing2: selected.baseline_writing2 ?? null }
           : null,
+        grammar: selected.baseline_grammar ?? null,
         note: selected.baseline_note,
       };
     }
