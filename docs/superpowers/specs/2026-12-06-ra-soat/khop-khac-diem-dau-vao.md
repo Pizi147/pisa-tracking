@@ -94,3 +94,10 @@ Môn = môn của chương trình (cùng danh sách, thứ tự với Progress /
 Ảnh cặp (#2699 | #2738, `docs/anh/diem-dau-vao/n155/`): `lop4-them-hv`, `lop6-them-hv`, `lop6-sua`, `lop6-sua-hv` (+ `-duoi`), `hv8`; 1440 + 375. Phép kiểm MDK-N155, MDK-N155b; MDK-3d đổi (lớp thường gửi khoá FT → "không hợp lệ").
 
 - Hai giới hạn cũ (bàn giao, SOS bài đã chấm) đã làm theo FT (PTA 08/12).
+
+## Chủ SP duyệt #2699 + #2738 trừ 2 điểm (08/12)
+
+| Điểm chủ SP | Hiện trạng đã kiểm | Sửa |
+|---|---|---|
+| ① "Tổng kết: điểm cuối để so phải là điểm thi, sao lấy MT cuối?" | Ngăn Tổng kết HV (FT) có hàng cuối "Tổng kết · MT4 so đầu vào" lấy `luotDaiDien` (MT cuối, luật 12/11). | Hàng cuối = **Thi thật** (L · R · W · S · OVR của kết quả thi thật) so đầu vào từng kỹ năng; chưa có điểm → "chưa có điểm", không thi → "Không thi"; không lấy MT thay. W đầu vào = W gộp từ W1 + W2 (`wDauVao`). Lớp thường giữ nguyên: Final Test đã là hàng cuối của bảng. Tab Tổng kết LỚP vẫn có cột "MT cuối" cạnh cột Thi thật (mockup bản 2 đã duyệt) — [XM] hỏi PTA có bỏ không. Xuất Excel không dùng `luotDaiDien`. |
+| ② "Hàng cột cần cân đối" | Bảng MT trong ngăn Tổng kết: cột chữ rộng, ô điểm chen chúc. Thêm HV FT: Lộ trình cắt "LT:", ô band hẹp. Sửa cả lớp lớp thường: cột Môn thừa chỗ. | Bảng MT: ô điểm cùng bề rộng (44 · OVR 52 · Kỳ vọng 68), Kết quả nhận phần thừa. Thêm HV: Lộ trình 84, Email 86, Trạng thái 78; Ngày sinh giữ 172, tổng vẫn 1396 (vừa 1440, không cuộn ngang). Sửa cả lớp: cột Môn 32 + 44 × số môn. |
