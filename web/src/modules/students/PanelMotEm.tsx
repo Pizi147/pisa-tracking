@@ -172,7 +172,7 @@ export function PanelMotEm({ studentId, caseMo, viecTrang, onClose, onDoi }: {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="min-w-0 flex-1 max-sm:basis-full">
                       {/* N153 ① (chủ SP 08/12): như đầu HS HV — chỉ chip, hạn + gia hạn ở việc trong Công việc. */}
-                      <NhanSauThi s={data.sauThi} anHan />
+                      <NhanSauThi s={data.sauThi} />
                       {data.sauThi.ngayThi && <span className="mt-1 block text-xs text-slate-400">{t('Đã thi {ngay}', { ngay: shortDate(data.sauThi.ngayThi, homNay) })}</span>}
                     </span>
                     {/* SAU-THI-GON (chủ SP 21/11): em không thi → một bấm tại chỗ. */}

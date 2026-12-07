@@ -362,9 +362,9 @@ export function DaiMo({ r, hanh }: { r: HangHien; hanh: Hanh }) {
     <Khoi tieuDe={t('Test sắp tới')}>{c.sapToi ? <span className="lt-dai-gt">{`${c.sapToi.luot} · ${tuanLich(c.sapToi.tuan, homNay)}`}</span> : trong()}</Khoi>
   );
   const khoiPhuTrach = () => <Khoi tieuDe={t('Phụ trách')}><Cap ds={[['GVCN', r.gvcn ?? '—'], ['TVV', r.tvv ?? '—']]} /></Khoi>;
-  const hanBuoc = r.buoc === 'cho-buoc-tiep' && r.sauThi.han ? t('hạn chọn bước tiếp {ngay}', { ngay: shortDate(r.sauThi.han, homNay) }) : null;
   const khoiLam = () => (
-    <Khoi lam tieuDe={nutChinh ? [t('Làm tiếp'), hanBuoc].filter(Boolean).join(' · ') : null}>
+    /* N153 ① (chủ SP 08/12): không hạn chọn bước tiếp ở đây — hạn ở việc trong Công việc. */
+    <Khoi lam tieuDe={nutChinh ? t('Làm tiếp') : null}>
       {nutChinh && (
         <span className="lt-lam-n">
           <button type="button" className="btn btn-sm nut-nho btn-primary" onClick={() => hanh.bam(r, nutChinh)}>{nutChinh === 'ghi-kq' ? t('Ghi kết quả') : t('Chọn bước tiếp')}</button>

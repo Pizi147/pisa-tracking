@@ -8,7 +8,6 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { addDaysStr } from '../../lib/format.ts';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { BadgeHan, CHIP_TRON, Nhan } from '../../ui/Nhan.tsx';
-import { HanBam } from '../../ui/HanBam.tsx';
 import { chipSauThi, chuSauThi, ngay, type GiaiDoanSauThi } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
@@ -67,27 +66,16 @@ export function HopGiaHan({ x, hocVien, lop, onClose, onDone }: { x: HanSauThi; 
 }
 
 /**
- * "Đã thi · chờ kết quả" + "hạn 23/10" (· "quá hạn" đỏ / "đã gia hạn") — MỘT nhãn cho đầu hồ sơ, panel một em, Học viên & Lớp (chữ + màu, không chỉ màu).
+ * "Đã thi · chờ kết quả" / "Đã xong · chờ bước tiếp" — MỘT nhãn cho đầu hồ sơ, panel một em, Học viên & Lớp (quá hạn: màu + chữ sr-only).
+ * N153 ① (chủ SP 08/12): KHÔNG ngày hạn, không Gia hạn — hạn + gia hạn chỉ ở việc trong Công việc (PanelBuocTiep / Nhập kết quả).
  * `gon`: ô bảng hẹp — chữ màu thay chip, xuống dòng được.
  */
-export function NhanSauThi({ s, gon, anHan, onHan }: { s: { giaiDoan: GiaiDoanSauThi; han: string | null; quaHan: boolean; daGiaHan: boolean }; gon?: boolean;
-  /** N153 ① (chủ SP 08/12): đầu hồ sơ HV chỉ chip trạng thái — hạn nằm ở việc trong Công việc; quá hạn vẫn đỏ + chữ sr-only. */ anHan?: boolean; /** Chủ SP 26/11: có quyền gia hạn → bấm ngày hạn mở hộp (không nút "Gia hạn"). */ onHan?: () => void }) {
-  const { homNay } = useNgayNghiepVu();
+export function NhanSauThi({ s, gon }: { s: { giaiDoan: GiaiDoanSauThi; quaHan: boolean }; gon?: boolean }) {
   const chu = chuSauThi(s);
   if (!chu) return null;
   const tone = s.quaHan ? 'late' : s.giaiDoan === 'cho_buoc_tiep' ? 'ok' : 'soon';
-  const chuHan = s.han ? ngay(s.han, homNay) : '';
-  const han = anHan ? (s.quaHan ? <span className="sr-only">{t('quá hạn')}</span> : null) : !s.han ? null : (
-    <span className={`text-xs tabular-nums ${s.quaHan ? 'font-semibold text-late' : 'text-slate-400'}`}>
-      {s.quaHan && <span className="sr-only">{t('quá hạn')} </span>}{onHan ? <HanBam ten={ngay(s.han, homNay)} onClick={onHan}>{chuHan}</HanBam> : chuHan}
-    </span>
-  );
+  const quaHan = s.quaHan && <span className="sr-only"> · {t('quá hạn')}</span>;
   /* OV-15a: ô bảng — chip viền xanh "Đã thi · chờ KQ" / "Có KQ · chờ bước tiếp" (hàng tô nền đã thi ở chỗ gọi), trễ: chip viền đỏ + chữ sr-only "quá hạn" (V22: không biểu tượng). */
-  if (gon) return (
-    <span className="block text-xs leading-snug">
-      <span className={`${CHIP_TRON} border-ok bg-[color:var(--surface)] font-semibold text-slate-100`}>{chipSauThi(s)}{s.quaHan && <span className="sr-only"> · {t('quá hạn')}</span>}</span>
-      <span className="block">{han}</span>
-    </span>
-  );
-  return <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5"><Nhan tone={tone}>{chu}</Nhan>{han}</span>;
+  if (gon) return <span className="block text-xs leading-snug"><span className={`${CHIP_TRON} border-ok bg-[color:var(--surface)] font-semibold text-slate-100`}>{chipSauThi(s)}{quaHan}</span></span>;
+  return <Nhan tone={tone}>{chu}{quaHan}</Nhan>;
 }
