@@ -771,7 +771,6 @@ export async function runPrDonATests(t: YThucTestKit) {
     '/mgmt-tasks/nhom': 'VH-2: ô Hạng mục của form Giao việc — chỉ khi bấm "+ Giao việc"',
     '/tim/hoc-vien': 'VH-2: ô Học viên liên quan của form Giao việc — chỉ khi gõ',
     '/ref/nguoi': 'PanelViec (OV-13b) — chỉ khi bấm việc',
-    '/ref/people': 'PanelViec (OV-13b) — chỉ khi bấm việc',
     '/ref/programmes': 'PanelViec (OV-13b) — chỉ khi bấm việc',
     '/ref/routes': 'PanelViec (OV-13b) — chỉ khi bấm việc',
     '/ref/teachers': 'PanelViec (OV-13b) — chỉ khi bấm việc',

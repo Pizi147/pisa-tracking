@@ -413,7 +413,9 @@ export function hopChoDuyet(p: Principal, f: {
   if (f.quaHan && xem !== 'da-xu-ly') rows = rows.filter((r) => !!r.han_duyet && r.han_duyet < homNay);
   const ngu = napNguCanh(conn, rows, homNay);
   const huyDuoc = xem === 'da-xu-ly' ? theHuyDuoc(conn, rows) : new Set<number>();
-  const the = rows.map((r) => (huyDuoc.has(r.id) ? { ...theRa(r, ngu), coTheHuy: true } : theRa(r, ngu)));
+  const the = rows.map((r) => ({ ...theRa(r, ngu), ...(huyDuoc.has(r.id) ? { coTheHuy: true } : {}),
+    /* Nút "Sửa câu trả lời" theo đúng quyền của `suaTraLoi` (phạm vi thẻ) — không theo vai. */
+    ...(r.trang_thai === 'da_tra_loi' && duyetDuocThe(p, r) ? { suaTraLoiDuoc: true } : {}) }));
   if (xem === 'cho' && f.boiCanh) ganBoiCanh(the, rows);
   return { the: xem !== 'da-xu-ly' ? sapThe(the) : the.sort(xepDaXuLy), dem: d.chip, demBiet: d.deBiet, homNay, lopDangLoc, khacChiNhanh };
 }

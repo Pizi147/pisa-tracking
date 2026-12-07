@@ -1,4 +1,4 @@
-# PISA Progress — Prompt rà soát và sửa website
+# PISA Tracking — Prompt rà soát và sửa website
 
 Ngày rà soát: 06/12/2026 (giờ Việt Nam).
 
@@ -6,7 +6,7 @@ Trạng thái: đã cập nhật 9 câu trả lời của chủ sản phẩm ng�
 
 ## 1. Mục tiêu và cách sử dụng
 
-Hãy rà soát và sửa PISA Progress trên nền hệ thống hiện có, bảo đảm thao tác dễ hiểu, công việc đến đúng người, lịch sử đủ để tra cứu và quy trách nhiệm, quyền nhất quán giữa giao diện và máy chủ.
+Hãy rà soát và sửa PISA Tracking trên nền hệ thống hiện có, bảo đảm thao tác dễ hiểu, công việc đến đúng người, lịch sử đủ để tra cứu và quy trách nhiệm, quyền nhất quán giữa giao diện và máy chủ.
 
 Tài liệu này hợp nhất **12 yêu cầu của chủ sản phẩm**, kết quả đối chiếu mã nguồn và các đề xuất triển khai. Không xem đề xuất hoặc câu hỏi chưa được trả lời là quyết định nghiệp vụ đã duyệt.
 

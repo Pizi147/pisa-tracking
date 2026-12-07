@@ -613,7 +613,6 @@ export async function runSoNghiaVuTests(t: YThucTestKit) {
 
   // ------------------------------------------------------------------ Chủ SP 10/11 · em chuyển lớp (spec 1.2 b)
   const ownerMod: any = await import('../cases/owner.ts');
-  const sosV4: any = await import('../../../shared/domain/sosV4.ts');
   /**
    * Một Case "Xác nhận Case" mở (Công việc) của MB: đặt hạn `han`, chuyển em sang lớp FT khác có GV môn khác chủ cũ (đường thật: ganChuCaseThieu theo em, K8).
    * Trả { caseId, cu, moi, hanMoi } — null khi seed không có lớp đích phù hợp.
@@ -649,16 +648,13 @@ export async function runSoNghiaVuTests(t: YThucTestKit) {
     assert((m.get(x.cu)?.chua ?? 0) >= 1, `GV cũ phải có Chưa làm: ${JSON.stringify(m.get(x.cu))}`);
   }));
 
-  check('NV-CHUYEN-CHUA-HAN · HV chuyển lớp khi việc GV cũ CHƯA tới hạn → GV cũ không tính (chuyen-lop); GV mới việc mới, hạn tính lại', () => thu(() => {
+  check('NV-CHUYEN-CHUA-HAN · N140 (chủ SP 06/12, thay 10/11): HV chuyển lớp khi việc GV cũ CHƯA tới hạn → GV cũ vẫn GIỮ Case + việc tới hết kỳ cuối (hạn cũ, dòng sổ của GV cũ, không nhật ký chuyển)', () => thu(() => {
     const hanCu = get(`SELECT date(?, '+3 day') d`, TODAY).d;
-    const x = chuyenEm(hanCu);
-    const l = get(`SELECT * FROM viec_han_lan WHERE loai = 'chuyen_lop:han_xac_nhan' AND viec_id = ?`, x.caseId);
-    const cu = so(nv.khoaViec(`chuyen:${l.id}`));
-    assert(cu && cu.nguoi === x.cu && cu.khong_tinh === 'chuyen-lop', `dòng GV cũ: ${JSON.stringify(cu)}`);
-    const moi = so(`${nv.khoaViec(`cause:${x.caseId}`)}~c1`);
-    assert(moi && moi.nguoi === x.moi && moi.han === x.hanMoi, `dòng GV mới: ${JSON.stringify(moi)}`);
-    const sos = get('SELECT sos_level, urgency FROM sos_cases WHERE id = ?', x.caseId);
-    assert(x.hanMoi === sosV4.hanXacNhan(TODAY, { sosLevel: sos.sos_level, urgency: sos.urgency, thuong: false }), `hạn theo luật từ ngày chuyển: ${x.hanMoi}`);
+    const x = chuyenEm(hanCu, false);
+    assert(x.hanMoi === hanCu && !get(`SELECT 1 FROM viec_han_lan WHERE loai LIKE 'chuyen_lop:%' AND viec_id = ?`, x.caseId), `hạn giữ, không nhật ký chuyển: ${x.hanMoi}`);
+    assert(get(`SELECT nguoi_cu FROM viec_han_lan WHERE loai = 'cho_chuyen' AND viec_id = ?`, x.caseId)?.nguoi_cu === x.cu, 'Case chờ chuyển');
+    const dong = so(nv.khoaViec(`cause:${x.caseId}`));
+    assert(dong && dong.nguoi === x.cu && dong.han === hanCu && dong.khong_tinh === null, `dòng GV cũ: ${JSON.stringify(dong)}`);
   }));
   // ------------------------------------------------------------------ PR-2 · khoá đơn vị (mục 2) · làm mới sổ việc theo lần ghi (Task 7a) · đọc sổ (Task 7)
   check('NV-KHOA-DON-VI · Xác nhận PA theo Case, Bàn giao theo lệnh (lớp + hạn), Phối hợp SOS theo lớp + hạn: một khoá một việc như Công việc; khoá cũ không còn', () => thu(() => {

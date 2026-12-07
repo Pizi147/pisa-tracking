@@ -8,7 +8,6 @@
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { api, invalidate, invalidateGop } from '../../lib/api.ts';
-import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { thongBaoSuaDiem, thongBaoTuDong, thongBaoVang } from './thongBaoVang.ts';
 import { guiHuyDiem } from './huyDiem.ts';
@@ -21,7 +20,7 @@ import { useTrangThaiLuuO } from '../../ui/SaveState.tsx';
 import { HangLuoiCtx, ODiemThuong, laGiuDiem, laTuChoi, thamSoHang, type SaveOpts } from '../fasttrack/ScoreEntry.tsx';
 import { caseStatusLabel } from '../../lib/format.ts';
 import {
-  CHU_THAO_TAC, CHUONG_TRINH_KHONG_CHIA_MON, HOAN_TAC_VANG_MS, PERMISSIONS, duongDotTest, duongHoSoHocVien, nhanBai, nhanGoiY, ketQuaThuong, ngay, tenMon, tenMonNgan, thaoTacKyNang, trangThaiTT, tuanDaQua, tuanLich,
+  CHU_THAO_TAC, CHUONG_TRINH_KHONG_CHIA_MON, HOAN_TAC_VANG_MS, duongDotTest, duongHoSoHocVien, nhanBai, nhanGoiY, ketQuaThuong, ngay, tenMon, tenMonNgan, thaoTacKyNang, trangThaiTT, tuanDaQua, tuanLich,
   type AttemptKind, type ThaoTac,
 } from '@shared/domain/index.ts';
 import { MenuDong } from '../../ui/MenuDong.tsx';
@@ -99,6 +98,8 @@ export type ThuongSheet = {
   canPlan: boolean;
   /** RA-2511 (N57): false = BPXL ở lớp này — không Vắng / Huỷ điểm / Khôi phục điểm. */
   diem: boolean;
+  /** Cờ máy chủ theo lớp: Dời hạn chấm. */
+  han: boolean;
   /** PR-XLMT: người xem là GVCN của lớp (menu ⋯ ô: Vắng, Dời lịch). */
   laGvcn?: boolean;
   passThreshold: number;
@@ -456,13 +457,13 @@ export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem =
 }
 
 /** Thao tác của menu một ô (trước "Lịch sử"). Rỗng → `MenuDong` vẽ nút chữ "Lịch sử" bấm thẳng (S4-GD), rộng ~66 px thay ⋯ 28. */
-function thaoTacO(row: Row, k: string, sheet: ThuongSheet, can: (q: string) => boolean): ThaoTac[] {
+function thaoTacO(row: Row, k: string, sheet: ThuongSheet): ThaoTac[] {
   const homNay = sheet.today;
   const s = lichCua(row, k);
   const coDiem = (ketQuaCua(row, k)?.score ?? null) !== null;
   const tt = trangThaiTT({ batBuoc: true, tuanBatDau: s?.weekStart ?? null, coDiem, sit: s?.sitStatus ?? null, choDuyet: false, lichSu: false, homNay });
   const tat = thaoTacKyNang(tt, { nhapDiem: s?.canEdit ?? false, quanLy: sheet.canPlan, gvcn: !!sheet.laGvcn, laFt: false, dotHoanTat: !!row.hoanTat, doiLich: s?.doiLich, quaTuan: tuanDaQua(s?.weekStart, homNay),
-    huy: can(PERMISSIONS.ATTEMPT_SKIP_SKILL), han: can(PERMISSIONS.DEADLINE_OVERRIDE), diemHuy: !!s?.diemHuy, diem: sheet.diem });
+    han: sheet.han, diemHuy: !!s?.diemHuy, diem: sheet.diem });
   return [...(tat.chinh && THAO_TAC_CO_HOP.includes(tat.chinh) ? [tat.chinh] : []), ...tat.menu];
 }
 
@@ -473,7 +474,6 @@ export function useMenuOThuong(row: Row, sheet: ThuongSheet, onReload: () => voi
   const homNay = sheet.today;
   /* 6C-NHO (bảng kê lỗi 4): lưới nằm trong panel (Nhập điểm, Quá hạn chấm, panel việc) → hộp ⋯ / Lịch sử mở đè, không đóng panel cha. */
   const trongKhung = useTrongKhung();
-  const { can } = useSession();
   const ct = sheet.programme.code;
   const [hop, setHop] = useState<{ t: ThaoTac; k: string } | null>(null);
   const [lichSu, setLichSu] = useState<string | null>(null);
@@ -487,7 +487,7 @@ export function useMenuOThuong(row: Row, sheet: ThuongSheet, onReload: () => voi
    */
   /** `nx`: mục "Nhận xét" đầu menu (chủ SP 20/11 — ô lưới không còn nút chữ "Nhận xét"; đã có nhận xét → ⋯ luôn hiện, có dấu •). */
   const menuO = (k: string, luon = false, nx?: { chu: string | null; mo: () => void }) => {
-    const ds = thaoTacO(row, k, sheet, can);
+    const ds = thaoTacO(row, k, sheet);
     /* OV-11i (P3-3): chỉ ẩn chờ rê chuột khi thiết bị rê được — máy tính bảng cảm ứng ≥ 640 px vẫn thấy ⋯.
        U0 (chủ SP 30/10): ⋯ nằm TRONG dòng đầu của ô (cùng hàng tuần / số / "Nhận xét", căn baseline) — không đè, không lệch dọc;
        ẩn bằng `invisible` nên vẫn giữ chỗ (rê vào ô không làm chữ nhảy). */

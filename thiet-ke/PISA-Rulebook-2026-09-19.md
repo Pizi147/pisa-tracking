@@ -1,4 +1,4 @@
-# PISA Progress — Rule book: SOS, case, phương án và Test
+# PISA Tracking — Rule book: SOS, case, phương án và Test
 
 Phiên bản 1.3 · 02/10/2026 · Cập nhật theo chốt mới nhất của chủ sản phẩm và đối chiếu với code `main`.
 

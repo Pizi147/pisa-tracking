@@ -10,7 +10,7 @@ import { lichMtCua } from '../classes/schedule.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
-import { COT_PRINCIPAL, activeAt, classScopeSql, bangLop, lopDayDu, lopCnHet30, giuOCu, boVaiBpxl, boVaiCx, can, coQuyenBuocTiepCtx, coVaiCx, editableSkills, isCoreTeacherOf, qlDiem, loadPrincipal, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, principalTuDong, scopeFor, teachesClass, type Principal } from '../permissions.ts';
+import { COT_PRINCIPAL, activeAt, classScopeSql, bangLop, lopDayDu, lopCnHet30, giuOCu, boVaiBpxl, boVaiCx, can, coQuyenBuocTiepCtx, coVaiPhu, coVaiCx, editableSkills, isCoreTeacherOf, qlDiem, loadPrincipal, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, principalTuDong, scopeFor, teachesClass, type Principal } from '../permissions.ts';
 import { phamViHoSoGv } from '../giaoVien/phamVi.ts';
 import { allProgrammes } from '../normal/regular.ts';
 import { attemptHref, listAttempts } from '../fasttrack/attempts.ts';
@@ -28,6 +28,7 @@ import { dongPhoiHopTheoViec, nguoiGiuPhoiHop } from '../yThuc/phoiHop.ts';
 import { lopKyVong } from '../normal/kyVong.ts';
 import { nguoiGiuO, phanCongDangHieuLuc } from './scoreDebt.ts';
 import { NGUOI_DAY_NHOM, nguoiGiuKetQua, nguoiLucHan } from '../cases/giuKetQua.ts';
+import { caseDangGiu } from '../cases/hanChuyenLop.ts';
 import { keHoachMocQuyChe } from '../cases/sosAuto.ts';
 import { SQL_DOI_KHOP_CASE, SQL_GV_CU_GHI_PA, ctxSuaCaseNhieu, docNhapKetQua, hanGvCuTuNgayChuyen, laGvcnLopDangHoc, suaDuocCase } from '../cases/cases.ts';
 import { sweepExpiredMoves } from '../fasttrack/absence.ts';
@@ -254,7 +255,9 @@ export type WorkGroupKey =
   /* GV-1 (N58, B2): Meeting CX / GĐCN — Xếp lịch họp (BPXL; không có → TVV của em) · Kết quả meeting (CX; không có → Head). Bảng `meeting_phan`. */
   | 'meeting_xep_lich' | 'meeting_ket_qua'
   /* LPB-0 (N73 ⑥): BPXL "Nhận thông tin · Chuyển lớp / Đổi GV" — một việc mỗi lớp đích còn mở / mỗi lần lưu × lớp; một nút Xác nhận. Bảng `viec_nhan_tin`. */
-  | 'nhan_tin';
+  | 'nhan_tin'
+  /* N140 PR-A2: người nhận chọn Tiếp tục / Dừng hẳn Case bàn giao sau kỳ cuối của GV cũ (`viec_han_lan` `cho_nhan`). */
+  | 'nhan_case';
 
 /** N90 (chủ SP 30/11): bước chặn cả Case — quá hạn > 30 ngày vẫn hiện (N81 không ẩn); Head đã có thẻ Báo QL. */
 /* Kết quả PA: hạn đã sang kỳ kế (`hanKqPaHieuLuc`) — PA bổ trợ miễn phí hạn cố định cũng không ẩn (việc biến thì không ai ghi Kết quả cuối). */
@@ -300,6 +303,10 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   xac_nhan_pa: {
     label: 'Xác nhận PA',
     hint: 'Nguyên nhân đã có từ nhận xét Mock Test — xác nhận PA theo quy chế để PA bắt đầu, hoặc Không cần theo dõi (gửi Head duyệt).',
+  },
+  nhan_case: {
+    label: 'Nhận Case',
+    hint: 'GV cũ đã xong kỳ cuối của Case khi HV chuyển sang bạn. Mở Case, chọn Tiếp tục (bạn phụ trách, hạn tính từ hôm nay) hoặc Dừng hẳn.',
   },
   /* OV-13k (chủ SP 15/10): người chấm chéo đã lưu bài Speaking có nhận xét — GV phụ trách S của lớp xem; không hạn, không đỏ. */
   xem_nx_s: {
@@ -495,7 +502,7 @@ const NOI_CASE = `LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
 const COT_CASE = `COALESCE(sc.student_id, a.student_id) AS eff_student_id,
               COALESCE(a.class_id, cur.class_id) AS eff_class_id, cur.class_id AS lop_dang_hoc,
               COALESCE(cur.class_id, a.class_id) AS lop_quyen,
-              EXISTS (SELECT 1 FROM viec_han_lan hl WHERE hl.loai = 'cho_chuyen' AND hl.viec_id = sc.id) AS cho_chuyen,
+              EXISTS (SELECT 1 FROM viec_han_lan hl WHERE hl.loai IN ('cho_chuyen', 'cho_khep') AND hl.viec_id = sc.id) AS cho_chuyen,
               COALESCE(ac.branch_id, cc.branch_id) AS eff_branch_id,
               COALESCE(ac.code, cc.code) AS class_code,
               s.full_name, a.attempt_no, a.kind AS attempt_kind, sc.han_xac_nhan AS due, rp.week_start AS tuan_thi`;
@@ -1480,8 +1487,9 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   /* Rà soát 03/12 (N83): quyền theo lớp ĐANG HỌC (`lop_quyen` — như panel / `loadCase`); lớp của lượt chỉ để hiển thị. */
   const themPaO = (u: Principal, c: any, lop: number | null) => can(u, PERMISSIONS.SOS_EDIT, { classId: lop, studentId: c.eff_student_id, skill: c.topic ?? undefined })
     && (teachesClass(u, lop) || can(u, PERMISSIONS.CASE_APPROVE, { classId: lop, studentId: c.eff_student_id }));
-  /* N83 (giữ): Case GV cũ đang giữ CHỜ CHUYỂN (`cho_chuyen`, bước quá hạn trước ngày chuyển) — chủ vẫn thêm PA được ở lớp của lượt; Case khác chỉ theo lớp đang học. */
-  const coTheThemPa = (u: Principal, c: any) => themPaO(u, c, c.lop_quyen) || (!!c.cho_chuyen && u.userId === c.owner_user_id && themPaO(u, c, c.eff_class_id));
+  /* N140 (sửa N83): Case GV cũ đang GIỮ (`cho_chuyen` / `cho_khep`, tới hết kỳ cuối) — chủ vẫn thêm PA (cùng `suaDuocCase` của máy chủ); Case khác chỉ theo lớp đang học. */
+  const coTheThemPa = (u: Principal, c: any) => themPaO(u, c, c.lop_quyen)
+    || (!!c.cho_chuyen && u.userId === c.owner_user_id && coVaiPhu(u, PERMISSIONS.SOS_EDIT, { classId: c.lop_quyen, studentId: c.eff_student_id }));
   /* PR-VN3 (KV): người làm = chủ Case nếu chính họ thêm được PA (cùng `coTheThemPa`); không thì Quản lý của chi nhánh — chủ Case là GVCN dự phòng (lớp FT chưa
      phân công GVBM kỹ năng) không thấy dòng "Thêm PA" nên Nhắc 404. */
   const nguoiCoQuyen = new Map<number, Principal | null>(), qlChiNhanh = new Map<number, number | null>();
@@ -1571,11 +1579,10 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     /* OV-12c (đặc tả 7.2): "Xác nhận Case" Progress — GVCN lớp đang học làm được dù không dạy môn (cùng luật `coTheXacNhanCase`, không thêm câu SQL mỗi dòng). */
     /* Rà soát 03/12 (N83): CÙNG hàm panel / máy chủ (`suaDuocCase` theo lớp đang học, `coTheXacNhanCase`) — trước tính theo lớp của LƯỢT: Case từ lượt lớp cũ
        sau khi em chuyển hiện ở "Của tôi" GV cũ mà panel không cho làm, hoặc mất người giữ. */
-    /* N83 (giữ): Case GV cũ đang giữ CHỜ CHUYỂN (`cho_chuyen` — bước quá hạn trước ngày chuyển, `henChuyenCase`) vẫn là việc của chủ ở lớp của lượt. Case khác
+    /* N140 (sửa N83): Case GV cũ đang GIỮ (`henChuyenCase`, tới hết kỳ cuối) vẫn là việc của chủ — `suaDuocCase` nhận chủ giữ (cùng panel / máy chủ). Case khác
        chỉ theo lớp đang học (cùng panel): Case sinh sau ngày chuyển chọn chủ theo lớp đang học (`lopChuCase`), dữ liệu cũ đổi một lần (`prChuCaseLopMoi`). */
-    const lamDuoc = (x: Principal) => suaDuocCase(x, { class_id: c.lop_quyen, eff_student_id: c.eff_student_id, topic: c.topic, owner_user_id: c.owner_user_id })
-      || (loai === 'cause' && laGvcnLopDangHoc(x, c.lop_dang_hoc))
-      || (!!c.cho_chuyen && x.userId === c.owner_user_id && can(x, PERMISSIONS.SOS_EDIT, { classId: c.eff_class_id, studentId: c.eff_student_id, skill: c.topic ?? undefined }));
+    const lamDuoc = (x: Principal) => suaDuocCase(x, { id: c.id, class_id: c.lop_quyen, eff_student_id: c.eff_student_id, topic: c.topic, owner_user_id: c.owner_user_id })
+      || (loai === 'cause' && laGvcnLopDangHoc(x, c.lop_dang_hoc));
     if (!lamDuoc(p)) return;
     if (c.owner_user_id == null) return;   // CV-LOI (CV-08): Case chưa có người — chỉ dòng "Phân công GV …" (mục 5)
     const u = urgencyOf(c.due ?? null, today);
@@ -2175,6 +2182,40 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   // ------------------------------------------------- 5g. TVV hỏi tình hình học tập (TINH-HINH) — GVCN lớp em / QL khi lớp chưa có GVCN
   if (co('yt_hoi_tinh_hinh')) items.push(...viecHoiTinhHinhCuaToi(p, { today, tatCa, branchId: f.branchId ?? null }));
 
+  // ------------------------------------------------- 5h. Nhận Case (N140 PR-A2) — người nhận chọn Tiếp tục / Dừng hẳn Case bàn giao sau kỳ cuối của GV cũ
+  /* 0 câu khi không Case nào chờ nhận (`caseDangGiu` nhớ trong request). Trong lúc chờ: không ai có việc của Case (GV cũ đã xong, người nhận chưa nhận) — chỉ dòng
+     "Nhận Case", hạn = hạn chọn (`hanXacNhan` lúc thả, cùng hạn Xác nhận Case). "Của GV": Quản lý duyệt Case thấy dòng của người nhận. */
+  const { choNhan, paChoNhan } = caseDangGiu();
+  if (choNhan.size) {
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i];
+      /* việc của PA theo PA (PA Bổ trợ — Người dạy giữ — không trong `paChoNhan`); bước của cả Case theo Case, trừ Ghi Mini Test (Người dạy giữ) */
+      if (it.paId != null ? paChoNhan.has(it.paId) : it.caseId != null && choNhan.has(it.caseId) && it.group !== 'mini_test') items.splice(i, 1);
+    }
+    const ids = [...choNhan].filter(([, x]) => x.nguoiMoi === p.userId || tatCa).map(([id]) => id);
+    const da = new Set<number>();
+    for (const c of !co('nhan_case') || !ids.length ? [] : db().prepare(`SELECT sc.id, sc.topic, COALESCE(sc.student_id, a.student_id) AS sid, s.full_name,
+        u.full_name AS ten_cu, cl.id AS lop, cl.code, cl.branch_id FROM viec_han_lan h JOIN sos_cases sc ON sc.id = h.viec_id
+        LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id LEFT JOIN students s ON s.id = COALESCE(sc.student_id, a.student_id)
+        LEFT JOIN users u ON u.id = h.nguoi_cu LEFT JOIN enrollments cur ON cur.student_id = s.id AND cur.status IN ('active', 'paused') LEFT JOIN classes cl ON cl.id = cur.class_id
+       WHERE h.loai = 'cho_nhan' AND sc.status != 'done' AND h.viec_id IN (SELECT value FROM json_each(?)) ORDER BY sc.id, cur.id DESC`).all(JSON.stringify(ids)) as any[]) {
+      if (da.has(c.id)) continue;
+      da.add(c.id);
+      const x = choNhan.get(c.id)!;
+      const mine = x.nguoiMoi === p.userId;
+      /* lớp em đang học (active / paused mới nhất — cùng `ctxLopNhan` của `nhanCase`, rà #2689 (3)) đã đọc sẵn — không tra theo em (một câu mỗi Case) */
+      if (!mine && !can(p, PERMISSIONS.CASE_APPROVE, c.lop != null ? { classId: c.lop } : { studentId: c.sid })) continue;
+      if (f.branchId && c.branch_id !== f.branchId) continue;
+      const kn = c.topic ? caseTopicLabel(c.topic, ctCua(c.lop)) : 'Case';
+      items.push({
+        key: `nhan_case:${c.id}`, group: 'nhan_case', urgency: urgencyOf(x.han, today), studentId: c.sid, studentName: c.full_name ?? 'Học viên',
+        classId: c.lop ?? null, classCode: c.code ?? null, attemptId: null, attemptNo: null, caseId: c.id, level: null, contextLabel: null, count: null,
+        reason: `${c.ten_cu ?? 'GV cũ'} đã xong kỳ cuối — chọn Tiếp tục hoặc Dừng hẳn`, tieuDe: `Nhận Case · ${kn} · ${c.full_name ?? 'Học viên'} · từ ${c.ten_cu ?? 'GV cũ'}`,
+        phu: kn, actionLabel: 'Nhận Case', href: duongHoSoHocVien(c.sid, { caseId: c.id }), ownerId: x.nguoiMoi, owner: null, mine, due: x.han, statusLabel: 'Chờ nhận Case',
+      });
+    }
+  }
+
   // ------------------------------------------------- 6. công việc quản lý được giao — VH-1: đọc cùng việc được giao (`giao`, đầu hàm)
 
   /*
@@ -2209,7 +2250,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     items.push(...[...theoKhoa.values()].filter((it) => !chiNhomGoc || chiNhomGoc.has(it.group)));
   }
   const order: WorkGroupKey[] = [
-    'cause', 'ghi_nhan_xet', 'xac_nhan_pa', 'xem_nx_s', 'phoi_hop', 'phoi_hop_sos', 'mini_test', 'score', 'no_plan', 'ghi_ket_qua_pa', 'yt_xu_ly', 'yt_tra_lai', 'yt_thuc_hien', 'bao_ph_yt', 'phoi_hop_tvv',
+    'cause', 'ghi_nhan_xet', 'xac_nhan_pa', 'xem_nx_s', 'nhan_case', 'phoi_hop', 'phoi_hop_sos', 'mini_test', 'score', 'no_plan', 'ghi_ket_qua_pa', 'yt_xu_ly', 'yt_tra_lai', 'yt_thuc_hien', 'bao_ph_yt', 'phoi_hop_tvv',
     'meeting_xep_lich', 'meeting_ket_qua', 'khai_bac',
     'chot_len_ft', 'ky_vong_dau_ra', 'thi_that', 'buoc_tiep', 'ban_giao', 'no_owner', 'mgmt', 'missing_data', 'bo_sung_ho_so',
   ];
@@ -2489,6 +2530,8 @@ export function lamThayCua(p: Principal, items: readonly WorkItem[]): (it: WorkI
     if (it.key.startsWith('chot-ngay-thi:')) return !!lop && (can(p, PERMISSIONS.STUDENT_EDIT, lop) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, lop));
     /* Lỗi cẩm nang 03/12 (N74): việc Head tính lúc đọc nay đứng tên `headCua` — người khác làm thay theo cùng quyền khi lưu (Chốt lộ trình: class.edit · Xếp lịch MT: case.approve). */
     if (it.group === 'chot_len_ft') return !!lop && can(p, PERMISSIONS.CLASS_EDIT, lop);
+    /* N140 PR-A2: Nhận Case — Quản lý duyệt Case chọn thay người nhận (`nhanCase` → CASE_APPROVE); theo lớp, không tra chi nhánh theo em. */
+    if (it.group === 'nhan_case') return !!lop && can(p, PERMISSIONS.CASE_APPROVE, lop);
     if (it.group === 'missing_data' && it.key.startsWith('moc:')) return !!lop && can(p, PERMISSIONS.CASE_APPROVE, { ...lop, studentId: it.studentId ?? undefined });
     const c = it.caseId ? ctx.get(it.caseId) : undefined;
     return !!c && nhomViecCua(it.group) === 'case-hoc-thuat' && can(p, PERMISSIONS.SOS_EDIT, c);

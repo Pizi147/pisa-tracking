@@ -806,10 +806,11 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     };
     const chu = (ids: ReturnType<typeof tao>) => [mot('SELECT owner_user_id o FROM sos_cases WHERE id = ?', ids.caseId).o, mot('SELECT performer_user_id o FROM case_interventions WHERE id = ?', ids.paId).o,
       mot('SELECT owner_user_id o FROM case_signals WHERE id = ?', ids.tinId).o, mot('SELECT owner_user_id o FROM discipline_measures WHERE id = ?', ids.xlId).o];
+    /* N140 PR-A2 (sửa N69 phần Case): Case + PA ở lại người nghỉ, Case CHỜ người theo luật nhận (`cho_nhan`); tín hiệu / lần xử lý chuyển ngay như cũ. */
+    const choNhan = (caseId: number) => mot(`SELECT nguoi_moi m FROM viec_han_lan WHERE loai = 'cho_nhan' AND viec_id = ?`, caseId)?.m ?? null;
     const dung = (ids: ReturnType<typeof tao>, nghi: number, ten: string) => {
-      assert(JSON.stringify(chu(ids)) === JSON.stringify([luat, luat, luat, cn]), `${ten}: ${JSON.stringify(chu(ids))} ≠ ${JSON.stringify([luat, luat, luat, cn])}`);
-      const ls = hang('SELECT field, old_value, new_value FROM sos_case_history WHERE case_id = ? ORDER BY id', ids.caseId);
-      assert(ls.some((r) => r.field === 'owner_user_id' && r.old_value === String(nghi) && r.new_value === String(luat)) && ls.some((r) => r.field === 'pa_performer'), `${ten}: lịch sử ${JSON.stringify(ls)}`);
+      assert(JSON.stringify(chu(ids)) === JSON.stringify([nghi, nghi, luat, cn]) && choNhan(ids.caseId) === luat,
+        `${ten}: ${JSON.stringify(chu(ids))} ≠ ${JSON.stringify([nghi, nghi, luat, cn])} · chờ nhận ${choNhan(ids.caseId)} ≠ ${luat}`);
       assert(hang(`SELECT action FROM audit_logs WHERE entity_type = 'case_signal' AND entity_id = ? AND action = 'signal.owner_assign'`, ids.tinId).length === 1, `${ten}: nhật ký tín hiệu`);
     };
     /* Xoá tài khoản. */
@@ -818,21 +819,20 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     const xem: any = xoaTK.xemXoaTaiKhoan(P.admin, a.userId);
     assert(xem.canhBao.some((c: string) => /tự chuyển/.test(c)) && !xem.canhBao.some((c: string) => /sau khi xoá/.test(c)), `E-5: câu cảnh báo cũ: ${JSON.stringify(xem.canhBao)}`);
     const kqXoa: any = xoaTK.xoaTaiKhoan(P.admin, a.userId);
-    assert(kqXoa.chuyen.soCase === 1 && kqXoa.chuyen.soPa === 1 && kqXoa.chuyen.soTinHieu === 1 && kqXoa.chuyen.soXuLy === 1, `E-5: xoá phải trả số đã chuyển: ${JSON.stringify(kqXoa.chuyen)}`);
+    assert(kqXoa.chuyen.soCaseGiu === 1 && kqXoa.chuyen.soCase === 0 && kqXoa.chuyen.soPa === 0 && kqXoa.chuyen.soTinHieu === 1 && kqXoa.chuyen.soXuLy === 1, `E-5: xoá phải trả số đã chuyển: ${JSON.stringify(kqXoa.chuyen)}`);
     dung(ia, a.userId, 'xoá tài khoản');
     xoaTK.khoiPhucTaiKhoan(P.admin, a.userId);
     /* E-7 (N69, chủ SP 25/11): Khôi phục TRONG 15 phút trả lại việc chưa ai sửa tiếp (Case, PA, tín hiệu, lần xử lý). */
     assert(chu(ia).every((x) => x === a.userId), `E-7: Khôi phục ≤ 15 phút phải trả lại: ${JSON.stringify(chu(ia))}`);
-    assert(hang("SELECT new_value FROM sos_case_history WHERE case_id = ? AND field = 'owner_user_id' ORDER BY id DESC LIMIT 1", ia.caseId)[0]?.new_value === String(a.userId), 'E-7: lịch sử ghi lần trả lại');
-    const ph = hang("SELECT old_value, new_value FROM sos_case_history WHERE case_id = ? AND field = 'pa_performer' ORDER BY id DESC LIMIT 1", ia.caseId)[0];
-    assert(ph && Number.isNaN(Number(ph.old_value)) && /GIAOVIEC/i.test(ph.new_value), `E-7: lịch sử PA phải ghi TÊN, không id: ${JSON.stringify(ph)}`);
+    assert(choNhan(ia.caseId) === null && !hang("SELECT 1 FROM sos_case_history WHERE case_id = ? AND field IN ('owner_user_id', 'pa_performer')", ia.caseId).length,
+      'E-7: Case hết chờ nhận, không lịch sử đổi chủ (chưa từng đổi)');
     assert(hang("SELECT 1 FROM notifications WHERE dedup_key LIKE ?", `tra_lai_nguoi_nghi:${a.userId}:%`).length >= 1, 'E-7: người bị lấy lại việc nhận thông báo');
     assert((() => { try { xoaTK.khoiPhucTaiKhoan(P.admin, a.userId); return 200; } catch (e: any) { return e?.status; } })() === 400, 'E-7: Khôi phục lần hai (đã active) → 400 trong giao dịch');
     /* Gỡ hết vai. */
     const b = taiKhoan('nghi2', 'teacher');
     const ib = tao(b.userId, moiEm());
     const kqVai: any = voiXacNhan(() => accounts.setRoles(P.admin, b.userId, []));
-    assert(kqVai.chuyen?.soCase === 1, `E-5: gỡ hết vai phải trả số đã chuyển: ${JSON.stringify(kqVai)}`);
+    assert(kqVai.chuyen?.soCaseGiu === 1, `E-5: gỡ hết vai phải trả số đã chuyển: ${JSON.stringify(kqVai)}`);
     dung(ib, b.userId, 'gỡ hết vai');
     /* E-7: quá 15 phút → giữ nguyên + câu nói giữ cho ai; việc đã bị sửa tiếp (≤ 15 phút) cũng giữ nguyên. */
     const f = taiKhoan('nghi7', 'teacher');
@@ -844,14 +844,14 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     conn.prepare('UPDATE case_signals SET updated_at = ? WHERE id = ?').run('2099-01-01T00:00:00.000Z', iff.tinId);
     conn.prepare('UPDATE discipline_measures SET updated_at = ? WHERE id = ?').run('2099-01-01T00:00:00.000Z', iff.xlId);
     const trongHan: any = xoaTK.khoiPhucTaiKhoan(P.admin, f.userId);
-    assert(chu(iff)[0] === f.userId && chu(iff)[1] === f.userId && chu(iff)[2] === luat && chu(iff)[3] === cn && chu(iff2)[0] === luat, `E-7: việc chưa sửa trả lại, việc đã sửa giữ: ${JSON.stringify([chu(iff), chu(iff2)])}`);
+    assert(chu(iff)[0] === f.userId && chu(iff)[1] === f.userId && chu(iff)[2] === luat && chu(iff)[3] === cn && chu(iff2)[0] === f.userId && choNhan(iff2.caseId) === null, `E-7: việc chưa sửa trả lại, việc đã sửa giữ (Case chờ nhận chưa ai nhận — bỏ chờ): ${JSON.stringify([chu(iff), chu(iff2)])}`);
     assert(trongHan.canhBao.some((c: string) => /đã được sửa tiếp/.test(c)), `E-7: báo việc giữ nguyên: ${trongHan.canhBao.join(' | ')}`);
     const g = taiKhoan('nghi8', 'teacher');
     const ig = tao(g.userId, moiEm());
     xoaTK.xoaTaiKhoan(P.admin, g.userId);
     conn.prepare("UPDATE audit_logs SET created_at = ? WHERE action = 'user.delete' AND entity_id = ?").run(new Date(Date.now() - 16 * 60_000).toISOString(), g.userId);
     const quaHan: any = xoaTK.khoiPhucTaiKhoan(P.admin, g.userId);
-    assert(chu(ig)[0] === luat && quaHan.canhBao.some((c: string) => /đã chuyển cho .* giữ nguyên — đổi lại ở từng Case/.test(c)), `E-7: quá 15 phút giữ nguyên + báo: ${chu(ig)} ${quaHan.canhBao.join(' | ')}`);
+    assert(chu(ig)[0] === g.userId && choNhan(ig.caseId) === luat && quaHan.canhBao.some((c: string) => /đã chuyển cho .* giữ nguyên — đổi lại ở từng Case/.test(c)), `E-7: quá 15 phút giữ nguyên + báo: ${chu(ig)} ${quaHan.canhBao.join(' | ')}`);
     /* E-4 (N69): mất vai ở MỘT chi nhánh (còn vai chi nhánh khác) → việc của em chi nhánh đó chuyển; em chi nhánh còn vai giữ nguyên. */
     const h = taiKhoan('nghi9', 'teacher');
     accounts.setRoles(P.admin, h.userId, [{ role: 'teacher', branches: ['MB', 'CP'] }]);
@@ -865,7 +865,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     dung(ihMb, h.userId, 'E-4 · bỏ vai chi nhánh MB, còn CP');
     /* E-4: Hoàn tác đổi vai (≤ 15 phút) cấp lại vai cũ VÀ trả việc đã chuyển mà chưa ai sửa tiếp. */
     const hoanTac: any = accounts.hoanTacDoiVai(P.admin, h.userId, kqH.nhatKyId);
-    assert(hoanTac.traLai >= 4 && chu(ihMb).every((x) => x === h.userId), `E-4: Hoàn tác phải trả việc: ${JSON.stringify([hoanTac, chu(ihMb)])}`);
+    assert(hoanTac.traLai >= 3 && choNhan(ihMb.caseId) === null && chu(ihMb).every((x) => x === h.userId), `E-4: Hoàn tác phải trả việc: ${JSON.stringify([hoanTac, chu(ihMb)])}`);
     assert(mot("SELECT COUNT(*) n FROM user_roles ur JOIN branches b ON b.id = ur.branch_id WHERE ur.user_id = ? AND ur.status = 'active' AND b.code IN ('MB', 'CP')", h.userId).n === 2, 'E-4: vai cũ được cấp lại');
     assert((await ma(() => accounts.hoanTacDoiVai(P.admin, h.userId, kqH.nhatKyId))) === 400, 'E-4: Hoàn tác lần hai → 400');
     voiXacNhan(() => accounts.setRoles(P.admin, h.userId, [{ role: 'teacher', branches: ['CP'] }]));
@@ -880,8 +880,8 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     const m1: any = accounts.setRoles(P.admin, m.userId, [{ role: 'teacher', branches: ['MB', 'CP'] }]);
     const iCp = tao(m.userId, emCp);
     const undo: any = accounts.hoanTacDoiVai(P.admin, m.userId, m1.nhatKyId);
-    assert(undo.chuyenMoi?.soCase >= 1 && Number.isInteger(undo.nhatKyIdMoi), `E-4: Hoàn tác tự chuyển việc phải trả nhatKyIdMoi: ${JSON.stringify([undo.chuyenMoi?.soCase, undo.nhatKyIdMoi])}`);
-    assert(chu(iCp)[0] !== m.userId, 'E-4: việc chi nhánh CP đã chuyển khi Hoàn tác bỏ vai CP');
+    assert(undo.chuyenMoi?.soCaseGiu >= 1 && Number.isInteger(undo.nhatKyIdMoi), `E-4: Hoàn tác tự chuyển việc phải trả nhatKyIdMoi: ${JSON.stringify([undo.chuyenMoi, undo.nhatKyIdMoi])}`);
+    assert(choNhan(iCp.caseId) !== null, 'E-4: Case chi nhánh CP chờ người nhận khi Hoàn tác bỏ vai CP');
     /* E-4: mất vai TOÀN HỆ THỐNG (không gắn chi nhánh) = mất mọi chi nhánh không còn vai. */
     const gl = taiKhoan('nghi10', 'cx');
     accounts.setRoles(P.admin, gl.userId, [{ role: 'cx', branches: [] }]);
