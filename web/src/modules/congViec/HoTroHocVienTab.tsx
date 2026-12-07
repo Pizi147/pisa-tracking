@@ -809,8 +809,8 @@ export function HoTroHocVienTab() {
       ) : !laGvThuong && branchCount > 1 && <BranchFilter branchId={branchId} onBranch={(id) => setParam('cn', id ? String(id) : null)} />}   {/* N93: chỉ vai > 1 chi nhánh — không tải danh sách chi nhánh khi không cần */}
       {coTim && (
         /* N142 (mockup v34 a2 · b1 · b4 · b5): ô tìm + "Mọi lớp" — một bộ lọc cho đang làm + Đã hoàn thành. Có phạm vi (QL) thì đứng mép phải. */
-        <span className={`flex items-center gap-2 max-sm:w-full ${coPhamVi || coChipKhan || dsCn.length > 1 || (!laGvThuong && branchCount > 1) ? 'sm:ml-auto' : ''}`}>
-          <label className="relative min-w-0 flex-1 sm:w-[420px] sm:flex-none">
+        <span className={`flex min-w-0 max-w-full items-center gap-2 max-sm:w-full ${coPhamVi || coChipKhan || dsCn.length > 1 || (!laGvThuong && branchCount > 1) ? 'sm:ml-auto' : ''}`}>
+          <label className="relative min-w-0 flex-1 sm:flex-[0_1_420px]">{/* panel mở (1440) cột hẹp: ô tìm co lại, "Mọi lớp" không lọt dưới panel */}
             <span className="sr-only">{t('Tìm việc')}</span>
             <svg aria-hidden viewBox="0 0 16 16" className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 fill-none stroke-current text-dim" strokeWidth={1.6} strokeLinecap="round"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg>
             <input type="search" value={go} onChange={(e) => setGo(e.target.value)} placeholder={t('Tìm HV, mã HV, lớp, tên việc')}
