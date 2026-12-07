@@ -414,6 +414,24 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
     assert(ma(() => nhan(headMoi, x.cid, 'dung')) === 200, 'Head CN mới 200');
   }));
 
+  check('Việc để sau 07/12 ④ · HV TẠM DỪNG ở lớp chi nhánh khác: Head CN mới (bấm được Nhận Case) + GV lớp tạm dừng mở được Case, Dừng hẳn lưu được; Head CN cũ 403', thu('2026-11-25', () => {
+    const headMoi = nguoiNhan.headCua(cnKhac.id) as number, headCu = nguoiNhan.headCua(MB) as number;
+    const D = get(`SELECT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id WHERE r.key = 'teacher' AND ur.status = 'active'
+       AND ur.branch_id = ? AND u.status = 'active' AND u.deleted_at IS NULL ORDER BY ur.user_id LIMIT 1`, cnKhac.id)?.u as number;
+    const Z = (intake.createClass(P.admin, { code: `${cnKhac.code} N140-Z2`, branchId: cnKhac.id, kind: 'FOU', isFastTrack: false, startDate: '2026-09-07',
+      startPeriodId: week.ensurePeriod('2026-09-07').id }) as any).id as number;
+    pc(A, X, 'writing'); pc(D, Z, 'writing', '2026-11-15');
+    const x = dung({ chu: A, han: '2027-01-30' });
+    conn.prepare(`UPDATE enrollments SET class_id = ?, status = 'paused' WHERE student_id = ? AND class_id = ?`).run(Z, x.sid, Y);
+    conn.prepare(`UPDATE students SET branch_id = ?, status = 'inactive' WHERE id = ?`).run(cnKhac.id, x.sid);
+    own.giuVaTha([{ caseId: x.cid, nguoiCu: A, moc: T, nguoiMoi: D }], null);
+    assert(choNhan(x.cid)?.nguoi_moi === D, `chờ D nhận: ${JSON.stringify(choNhan(x.cid))}`);
+    const xem = (u: number) => ma(() => { xoaNho(); cases.caseDetail(loadPrincipal(u), x.cid); });
+    assert(xem(headMoi) === 200 && xem(D) === 200, `Head CN mới / GV lớp tạm dừng (người nhận) mở được Case: ${xem(headMoi)} · ${xem(D)}`);
+    assert(xem(headCu) === 403, `Head CN cũ vẫn 403: ${xem(headCu)}`);
+    assert(ma(() => nhan(headMoi, x.cid, 'dung')) === 200, 'Head CN mới chọn Dừng hẳn 200 (trả Case đã đóng)');
+  }));
+
   check('Rà #2689 (6) · Bàn giao ngay có Hoàn tác ngắn: Case về giữ ở A (dòng giữ như cũ, không chuông Nhận Case); người khác 409', thu('2026-11-25', () => {
     pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
     const x = dung({ chu: A, han: HAN_CUOI });
