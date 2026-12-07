@@ -74,3 +74,7 @@ Session code `diem-dau-vao` (Opus 5.5 · high). Trạng thái (07/12 khuya): **P
 - Sửa cả lớp lớp thường: ô Đầu vào L / R / Grammar / S. Dòng Thi thật hồ sơ HV: từng ô L · R · W · S · OVR.
 - FT / lớp thường KHÔNG tráo — chỉ đổi nhãn ảnh. Môn học lớp thường: [XM] chờ PTA.
 - Kiểm: prSl 396 · prDauVao + prDh + prSvLoTrinh 432 đạt; typecheck sạch. Chưa check đầy đủ.
+
+## Chủ SP duyệt 08/12 trừ 2 điểm (pr2 d0660f532 → 251ad29c8, merge lên n155)
+- Tổng kết HV FT: hàng cuối = Thi thật so đầu vào (bỏ MT cuối). Cân đối cột: bảng MT, Thêm HV (tổng 1396), Môn lớp thường Sửa cả lớp.
+- [XM] tab Tổng kết lớp còn cột MT cuối. Kiểm: prMonDangKy + prSl + prDauVao + prSvLoTrinh 472 đạt; typecheck sạch. Ảnh: docs/anh/diem-dau-vao/can-doi (không commit).
