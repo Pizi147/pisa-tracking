@@ -6,6 +6,7 @@ import { api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { Empty, NhanTrangThai, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { BangChung } from '../../ui/BangChung.tsx';
+import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import {
   COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_USER_REMOVE_REASONS, COORDINATION_REMOVE_REASON_LABEL,
   type CoordinationKind, type NguoiChon, type TheSosLuot, GHI_CHU_MEETING_TOI_THIEU, kiemGhiRoKhac, laMeetingCx, nguoiThieu, reasonNeedsText, trangThaiPhoiHop,
@@ -254,7 +255,7 @@ function ActionRow({ a, canAct, onChanged }: { a: CoordAction; canAct: boolean; 
               <summary className="cursor-pointer text-xs text-slate-400">{a.status === 'done' ? t('Nội dung đã báo TVV') : t('Nội dung gửi TVV')} ({a.noiDung.length})</summary>
               {a.noiDungLaHienTai && <p className="m-0 mt-1 text-xs text-slate-500">{t('Chưa lưu nội dung lúc báo — dưới đây là nội dung hiện tại')}</p>}
               <ol className="m-0 mt-1 space-y-1 pl-4 text-xs text-slate-300">
-                {a.noiDung.map((x, i) => <li key={i}>{x}</li>)}
+                {a.noiDung.map((x, i) => <li key={i}><ChuNhe chu={x} /></li>)}
               </ol>
             </details>
           )}

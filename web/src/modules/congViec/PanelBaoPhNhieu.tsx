@@ -5,7 +5,7 @@ import { NutLuat } from '../../ui/NutLuat.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
 import { LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { duongHoSoHocVien, mucHan, ngay } from '@shared/domain/index.ts';
+import { chuTron, duongHoSoHocVien, mucHan, ngay } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { PanelBaoPhTvv } from './PanelBaoPhTvv.tsx';
@@ -43,7 +43,8 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
             const dangMo = mo === c.key;
             const muc = c.due && homNay ? mucHan(c.due, homNay) : 'xa';
             const them = c.viecId ? lo?.[c.viecId] : undefined;
-            const [dau1, ...conLai] = (them?.mayDien ?? '').split('\n').filter(Boolean);
+            const mayDien = chuTron(them?.mayDien).replace(/^• /gm, '');   // N156: ô bảng gọn một dòng — chữ trơn, bỏ dấu gạch đầu dòng
+            const [dau1, ...conLai] = mayDien.split('\n').filter(Boolean);
             const con = conLai.join(' · ') || null;
             return (
               <div key={c.key} className="border-t" style={{ borderColor: 'var(--line)' }}>
@@ -54,7 +55,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
                     <span className="text-xs text-dim">{laChuyenLop && them?.tvv ? t('TVV {ten}', { ten: them.tvv }) : dau1 ?? c.statusLabel}{!dau1 && !(laChuyenLop && them?.tvv) && c.due ? <span className={`ml-1.5 tabular-nums ${LOP_MUC_HAN[muc]}`}>{ngay(c.due)}</span> : null}</span>
                   </span>
                   <span role="cell" className="max-sm:col-start-1 max-sm:row-start-2">{them?.chuoi?.length ? <ChuoiCham chuoi={them.chuoi} /> : null}</span>
-                  <span role="cell" className="min-w-0 text-[13px] text-dim max-sm:hidden" title={them?.mayDien ?? undefined}>{laChuyenLop && them?.lopMoi ? <><b className="font-semibold text-[color:var(--text)]">{them.lopMoi}</b>{them.tuan ? ` · ${them.tuan}` : ''}</> : con ?? (them ? null : c.reason?.split(' — ')[0]) ?? '—'}</span>
+                  <span role="cell" className="min-w-0 text-[13px] text-dim max-sm:hidden" title={mayDien || undefined}>{laChuyenLop && them?.lopMoi ? <><b className="font-semibold text-[color:var(--text)]">{them.lopMoi}</b>{them.tuan ? ` · ${them.tuan}` : ''}</> : con ?? (them ? null : c.reason?.split(' — ')[0]) ?? '—'}</span>
                   <span role="cell" className="justify-self-end max-sm:col-start-2 max-sm:row-start-1">
                     <button type="button" className={`btn btn-sm min-h-[44px] sm:min-h-[30px] ${dangMo ? '' : 'btn-primary'}`} aria-expanded={dangMo}
                       onClick={() => setMo(dangMo ? null : c.key)}>{dangMo ? t('Đóng') : t('Ghi')}</button>

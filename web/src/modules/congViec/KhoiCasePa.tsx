@@ -4,6 +4,7 @@ import { fmtBand } from '@shared/domain/display.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { CaseLuot } from '../yThuc/kieu.ts';
 import { ChipHan } from '../../ui/Nhan.tsx';
+import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 
 /** E1 (mockup v33 e1): panel việc chính mở Case tại chỗ — view `case-{id}` trong ngăn xếp panel việc (‹ về việc chính). Null = nơi không hỗ trợ (chỉ xem). */
 const KHOA_MO = 'pisa-cpa-mo';
@@ -69,7 +70,7 @@ export function KhoiCasePa({ cases, nhanLuot }: { cases: CaseLuot[]; /** "W4 NOV
                   {c.truoc != null && <span>{t('MT trước')} <b>{fmtBand(c.truoc)}</b></span>}
                 </div>
                 <div className="cp-kv">
-                  <span className="lb">{t('Mô tả')}</span><span>{c.moTa ?? <span className="text-faint">{t('chưa mô tả')}</span>}</span>
+                  <span className="lb">{t('Mô tả')}</span><span>{c.moTa ? <ChuNhe chu={c.moTa} /> : <span className="text-faint">{t('chưa mô tả')}</span>}</span>
                   <span className="lb">{t('Phương án')}</span><span>{pa ?? '—'}</span>
                   {/* XM #2660 (e1b, N95): việc kế của Case · người · hạn — cùng luật việc tiếp với HV & Lớp, đến cùng lần gọi panel. */}
                   {c.viecTiep && <><span className="lb">{t('Việc tiếp')}</span><span>{[dich(c.viecTiep.chu).split(': ')[0], c.viecTiep.nguoi].filter(Boolean).join(' · ')}

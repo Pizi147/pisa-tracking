@@ -421,8 +421,9 @@ function viPhamXuLy(measureId: number | null): ViPhamXuLy[] {
 function noiDungXuLy(vp: { ngay: string; ten: string }[], note: string | null): string | null {
   const theoTen = new Map<string, string[]>();
   for (const r of vp) theoTen.set(r.ten, [...(theoTen.get(r.ten) ?? []), `${r.ngay.slice(8, 10)}/${r.ngay.slice(5, 7)}`]);
-  const cau = [...theoTen].map(([ten, ngay]) => `${ten} (${ngay.join(', ')})`).join('; ');
-  return [cau, note?.trim()].filter(Boolean).join('. ') || null;
+  /* N156: mỗi vi phạm một gạch đầu dòng, tên **đậm**; Mô tả lần xử lý xuống dòng riêng. */
+  const cau = [...theoTen].map(([ten, ngay]) => `- **${ten}** (${ngay.join(', ')})`).join('\n');
+  return [cau, note?.trim()].filter(Boolean).join('\n') || null;
 }
 
 export type LichHop = { loai: 'doi' | 'huy' | 'khoi_phuc'; cu: string | null; moi: string | null; lyDo: string | null; nguoi: string | null; luc: string };
