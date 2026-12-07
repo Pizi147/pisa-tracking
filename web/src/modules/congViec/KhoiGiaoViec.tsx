@@ -255,7 +255,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   const chinhId = gGoc.viecChinh?.attemptId ?? null;
   useEffect(() => {
     if (!baoCha || chinhId == null || gon || chiHan) return undefined;
-    baoCha({ nhan: gGoc.tuyen?.cha?.ten ?? (tenHv ? `SOS · ${tenHv}` : 'SOS'), onClick: moViec?.({ loai: 'sos_cha', id: chinhId }) ?? null });
+    baoCha({ nhan: gGoc.tuyen?.cha?.ten ?? (tenHv ? `SOS · ${tenHv}` : 'SOS'), onClick: moViec?.({ loai: 'sos_cha', id: chinhId }) ?? null, khoa: `sos_cha:${chinhId}` });
     return () => baoCha(null);
   }, [baoCha, chinhId, tenHv]);   // eslint-disable-line react-hooks/exhaustive-deps
   const nutKhan = !chiHan && g.coTheKhan && g.mo

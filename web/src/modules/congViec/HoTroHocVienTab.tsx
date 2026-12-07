@@ -859,7 +859,7 @@ export function HoTroHocVienTab() {
               {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
               <button type="button" autoFocus className="link flex min-h-[44px] items-center gap-1.5 appearance-none border-0 bg-transparent p-0 text-[13px] lg:hidden" onClick={() => boChuRoi(dong)}>{t('‹ Công việc')}</button>
               <KhungTaiCho.Provider value><NhanTruongDam.Provider value><MoViecBuoc.Provider value={moBuoc}>
-                <QuayLaiPanel.Provider value={truoc && truoc.key !== chon.key ? { nhan: tenBoEm(truoc), onClick: () => boChuRoi(() => { const tr = truoc; setTruoc(null); mo(tr); }) } : null}>
+                <QuayLaiPanel.Provider value={truoc && truoc.key !== chon.key ? { nhan: tenBoEm(truoc), khoa: truoc.key, onClick: () => boChuRoi(() => { const tr = truoc; setTruoc(null); mo(tr); }) } : null}>
                 {/* KC-2 (N88, N126 ⑧⑬): MỌI việc mở CÙNG panel thật (bỏ tóm tắt "Chỉ … hoặc Head làm được") — không quyền thì máy chủ chặn khi lưu, lý do tại nút. */}
                 {/* CV-4 (XM-9): Admin mở thẳng lưới điểm như GV — HV thiếu lên trước, "Đã có điểm · n HV" gập (bỏ panel bảng `PanelLopAdmin`). */}
                 <>

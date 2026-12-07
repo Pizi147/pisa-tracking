@@ -74,6 +74,10 @@ Lời chủ SP: thấy bước của người khác và xem được việc đó
   và đổi tab sang `van-hanh`. Sửa: `lamTaiCho` `xem_viec` = tại chỗ; `mo` giữ tab đang đứng với việc chỉ xem. Phép kiểm `TB-10`. Ảnh trước | sau 1440 · 375: thư mục ghi chú PTA `t4-anh-n152/`.
 - PTA soi ảnh 08/12: (1) `KhungPanel` — "‹ view trước" thành một hàng riêng trên cùng (trái), dưới mới là việc chính › · tên · phần phụ (mọi panel có ‹; 1440 hết cột lệch,
   375 hết bẻ hai dòng); (2) `KhoiGiaoViec` — không quyền Hoàn thành → nhãn trạng thái tĩnh `.nut-ht.tinh` (như `.nut-khan.tinh`), không còn nút khoá. Ảnh `sau-*` + `khac-*` (GVCN mở bước của mình từ SOS).
+- PTA soi ảnh lần 2 (08/12 đêm): (1) view trước CHÍNH là việc chính (`QuayLaiPanel.khoa` = `DuongCha.khoa` = `sos_cha:{lượt}`) → một hàng "‹ SOS · {HV}", bỏ dòng
+  "SOS · {HV} ›"; (2) panel chỉ đọc dựng cùng nội dung panel thường: máy chủ gửi kèm `tuyen` (như GET /tuyen, bớt một GET; trần `xemViec` 26 → 30 câu: đo 27 · 26 · 27 · 13),
+  web vẽ `TuyenViec` + `tenHv` + Mô tả việc con điền sẵn; Mô tả việc chính vẫn ẩn khi không quyền chữ (TB-9); (3) "Chưa có" chỉ đọc = chữ mờ trơn, không khung;
+  (4) 375: mỗi ô khối đầu một hàng, nhãn 64 px → giá trị Phụ trách · Hạn · Theo dõi cùng cột (đo x = 99 cả ba, 1440: 839,4 hai ô trái).
 - `/security-review`: 2 lỗi, đã sửa. (1) Bước "GVCN xác nhận" Meeting CX: BPXL giữ Xếp lịch họp có `coNoiDung` chỉ nhờ dòng PH → bản đầu lộ ghi chú GVCN + mô tả / kết quả
   việc chính SOS. Sửa: `xemViecQuaTuyen` tính quyền chữ riêng (xem Ý thức em hoặc `docRieng`, không nhánh `docEm`). `TB-9` đỏ bản đầu → xanh.
   (2) Tên việc con là chữ tự do → bỏ `viecCon` khi không quyền chữ (panel không hiện việc con).

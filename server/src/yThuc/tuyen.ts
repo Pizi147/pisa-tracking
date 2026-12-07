@@ -772,7 +772,8 @@ export function xemViecQuaTuyen(p: Principal, k: KhoaTuyen, loai: unknown, id: n
   /* Rà bảo mật N152: chữ tự do của VIỆC theo quyền đọc nội dung của bước KHÔNG qua nhánh dòng PH (`docEm` — BPXL giữ Xếp lịch họp đọc PH, không đọc ghi chú GVCN). */
   const b = t.buoc[i];
   const docNd = (t.em ? xemYThucHv(p, t.em.id) : false) || (conVaiO(p, t.cn) && (b.docRieng ? b.docRieng(p) : b.ids.includes(p.userId)));
-  return xemGiaoViecChiDoc(p, b.viec!.loai, id, { ten: b.ten, docNd });
+  /* PTA soi #2719: panel chỉ đọc dựng CÙNG nội dung panel thường — tuyến đi kèm (như GET /tuyen, nội dung bước theo quyền `xuat`), không GET thứ hai. */
+  return { ...xemGiaoViecChiDoc(p, b.viec!.loai, id, { ten: b.ten, docNd }), tuyen: kemCha(p, xuat(p, t)) };
 }
 /** N91: tuyến Phối hợp SOS (Mock) một tuyến → kèm việc chính (một câu + lô điểm cho mô tả lập sẵn); tuyến khác / Trao đổi với PH về kết quả Test lớp thường: không có. */
 /* Chủ SP 03/12: đầu Tuyến SOS "Xong n/m" = số việc con của việc chính (`conTong` / `conMo`) — CÙNG hàm với dòng "SOS · HV" ở Công việc (trước: đếm bước, lệch dòng). 0 câu thêm. */

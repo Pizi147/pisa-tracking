@@ -182,11 +182,11 @@ export const HienLaiPanel = createContext<(() => void) | null>(null);
 /** GD-4b (lời 36, dòng 40c ⓪): hàm đóng của panel đang chứa (cùng đường ✕ / Esc — đang gõ dở thì hỏi "Bỏ chữ, đóng"). `NutVaTiep` đọc để vẽ nút "Đóng"
  *  trước nút việc; null khi panel trong cột hồ sơ (`trongCot`, không có ✕) HOẶC chân thường đã có nút "Đóng" mặc định (`huy`) — một chân một nút "Đóng" (GD-4d). */
 export const DongKhungPanel = createContext<(() => void) | null>(null);
-export const QuayLaiPanel = createContext<{ nhan: string; onClick: () => void; xem?: boolean } | null>(null);
+export const QuayLaiPanel = createContext<{ nhan: string; onClick: () => void; xem?: boolean; /** Khoá việc của view trước — trùng `DuongCha.khoa` thì gộp một hàng. */ khoa?: string } | null>(null);
 /**
  * CV-2 (mockup v30 d11 `.duong-cha`): dòng mờ "SOS · {HV} ›" TRÊN tên panel việc con — thân panel (khối việc) báo lên khung; `onClick` null = chỉ chữ (việc chính không mở được ở đây).
  */
-export type DuongCha = { nhan: string; onClick: (() => void) | null };
+export type DuongCha = { nhan: string; onClick: (() => void) | null; /** Khoá việc chính (`sos_cha:{lượt}`). */ khoa?: string };
 export const BaoDuongCha = createContext<((d: DuongCha | null) => void) | null>(null);
 /** N137: thân panel đưa thao tác ít dùng (vd "Thêm việc con") lên ⋯ đầu panel — `null` = gỡ. Ngoài panel (không khung) → null: nơi gọi tự vẽ nút như cũ. */
 export const BaoMucDau = createContext<((key: string, m: MucMenu | null) => void) | null>(null);
@@ -240,7 +240,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   /** DON-NHO-3 (TAB-A11Y): thân cuộn là vùng của `tabs` (`role="tabpanel"`, id = `panelId` của HangTab) — chỉ gắn thuộc tính, không bọc thêm (Khoi `first:` giữ khoảng cách). */
   vungTab?: { id: string; nhan: string };
   /** M6 6b-3: `xem` = không phải lùi mà vào view kế ("Xem Case" của panel việc) — vẽ thành link cuối dòng 2 của đầu, không thành nút ‹. */
-  quayLai?: { nhan: string; onClick: () => void; xem?: boolean };
+  quayLai?: { nhan: string; onClick: () => void; xem?: boolean; khoa?: string };
   chan?: {
     /** `null` = không vẽ nút trái (panel tự có nút Đóng ở `chinh`, ví dụ ngăn Tổng kết lộ trình). */
     huy?: { nhan?: string; onClick: () => void; disabled?: boolean; /** GD-20c ([XM-8] ⑫): 375 ẩn nút Đóng (✕ / ‹ ở đầu panel) — chân còn hai nút. */ an375?: boolean } | null; xoa?: { onClick: () => void; nhan?: string };
@@ -431,11 +431,14 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
      Bỏ dòng loại "Việc · …". Thiếu chỗ thì phần phụ xuống dòng (375: tên + góc dòng 1, phần phụ dòng 2). Mỗi mục mang "·" ĐỨNG TRƯỚC, khung cắt ngang
      (6c #641 XM-3) → mục đầu mỗi dòng mất dấu, không "·" mồ côi. */
   /* PTA soi #2719 (08/12): ‹ view trước một HÀNG RIÊNG trên cùng (trái), dưới mới là việc chính › · tên · phần phụ — không đứng cạnh tên như cột lệch, không bẻ hai dòng ở 375. */
+  /* PTA soi #2719: view trước CHÍNH là việc chính → một hàng "‹ SOS · {HV}", bỏ dòng "SOS · {HV} ›" (hai đích khác nhau mới hiện cả hai). */
+  const gopCha = !!lui && !!duongCha?.khoa && lui.khoa === duongCha.khoa;
+  const nhanLui = gopCha ? duongCha!.nhan : lui?.nhan ?? '';
   const nutLui = lui && (
     <div className="flex min-w-0 basis-full">
-      <button type="button" onClick={veLai} aria-label={t('Quay lại {x}', { x: lui.nhan })}
+      <button type="button" onClick={veLai} aria-label={t('Quay lại {x}', { x: nhanLui })}
         className="-ml-2 inline-flex min-h-[44px] min-w-0 max-w-full appearance-none items-center gap-1 rounded-md border-0 bg-transparent px-2 text-left text-sm font-semibold text-[color:var(--accent)] hover:bg-[color:var(--accent-soft)] sm:min-h-9">
-        <span aria-hidden className="text-[16px] leading-none">‹</span><span className="ten-hv min-w-0 truncate">{lui.nhan}</span>
+        <span aria-hidden className="text-[16px] leading-none">‹</span><span className="ten-hv min-w-0 truncate">{nhanLui}</span>
       </button>
     </div>
   );
@@ -455,7 +458,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
           = cùng tâm với ‹ và góc ⓘ · ⋯ · ✕ (vẫn ở dòng 1, mép phải). */}
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3.5 gap-y-0.5">
       {nutLui}
-      {duongCha && !trongCot && (
+      {duongCha && !trongCot && !gopCha && (
         <nav aria-label={t('Việc chính')} className="basis-full pt-1 text-[13px] leading-snug text-dim">
           {duongCha.onClick ? <button type="button" className="link-nho inline-flex items-center gap-1 text-[13px] max-sm:min-h-[44px]" onClick={duongCha.onClick}>{duongCha.nhan}<span aria-hidden>›</span></button>
             : <span>{duongCha.nhan}</span>}
