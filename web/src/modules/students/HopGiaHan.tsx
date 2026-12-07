@@ -7,8 +7,8 @@ import { ONgay } from '../../ui/ONgay.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { addDaysStr } from '../../lib/format.ts';
 import { useLoiForm } from '../../ui/loiForm.tsx';
-import { BadgeHan, CHIP_TRON, Nhan } from '../../ui/Nhan.tsx';
-import { chipSauThi, chuSauThi, ngay, type GiaiDoanSauThi } from '@shared/domain/index.ts';
+import { BadgeHan, Nhan } from '../../ui/Nhan.tsx';
+import { chuSauThi, ngay, type GiaiDoanSauThi } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /** Thông tin hạn sau thi mà nơi gọi đã có (việc Công việc, panel Bước tiếp, panel một em, hồ sơ). */
@@ -66,16 +66,13 @@ export function HopGiaHan({ x, hocVien, lop, onClose, onDone }: { x: HanSauThi; 
 }
 
 /**
- * "Đã thi · chờ kết quả" / "Đã xong · chờ bước tiếp" — MỘT nhãn cho đầu hồ sơ, panel một em, Học viên & Lớp (quá hạn: màu + chữ sr-only).
- * N153 ① (chủ SP 08/12): KHÔNG ngày hạn, không Gia hạn — hạn + gia hạn chỉ ở việc trong Công việc (PanelBuocTiep / Nhập kết quả).
- * `gon`: ô bảng hẹp — chữ màu thay chip, xuống dòng được.
+ * "Thi thật xong · chờ KQ" / "Thi thật xong · chờ bước tiếp" — MỘT badge (một component) cho đầu hồ sơ, panel một em, cột Lịch thi bảng HV, HV của tôi, tab Lịch thi
+ * (chủ SP 08/12: giữ dạng badge, đồng bộ, thẳng hàng; quá hạn: màu + chữ sr-only). KHÔNG ngày hạn, không Gia hạn — hạn + gia hạn chỉ ở việc trong Công việc.
  */
-export function NhanSauThi({ s, gon }: { s: { giaiDoan: GiaiDoanSauThi; quaHan: boolean }; gon?: boolean }) {
+export function NhanSauThi({ s }: { s: { giaiDoan: GiaiDoanSauThi; quaHan: boolean } }) {
   const chu = chuSauThi(s);
   if (!chu) return null;
   const tone = s.quaHan ? 'late' : s.giaiDoan === 'cho_buoc_tiep' ? 'ok' : 'soon';
   const quaHan = s.quaHan && <span className="sr-only"> · {t('quá hạn')}</span>;
-  /* OV-15a: ô bảng — chip viền xanh "Đã thi · chờ KQ" / "Có KQ · chờ bước tiếp" (hàng tô nền đã thi ở chỗ gọi), trễ: chip viền đỏ + chữ sr-only "quá hạn" (V22: không biểu tượng). */
-  if (gon) return <span className="block text-xs leading-snug"><span className={`${CHIP_TRON} border-ok bg-[color:var(--surface)] font-semibold text-slate-100`}>{chipSauThi(s)}{quaHan}</span></span>;
   return <Nhan tone={tone}>{chu}{quaHan}</Nhan>;
 }

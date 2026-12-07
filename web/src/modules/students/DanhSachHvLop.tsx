@@ -298,8 +298,8 @@ const cotHv = (vai?: VaiBang): CotBang[] => (!vai || vai.coViec ? COT_HV
 function OLich({ h, ev, onMoEm }: { h: HvGon; ev?: EmVai; onMoEm?: (id: number) => void }) {
   const sau = ev?.sauThi ?? (h.choKq ? { giaiDoan: 'da_thi_cho_kq' as const, quaHan: false } : null);
   if (sau && chuSauThi(sau)) return ev?.sauThi && onMoEm
-    ? <button type="button" className="block cursor-pointer appearance-none whitespace-normal border-0 bg-transparent p-0 text-left hover:underline" onClick={() => onMoEm(h.id)}><NhanSauThi s={sau} gon /></button>
-    : <NhanSauThi s={sau} gon />;
+    ? <button type="button" className="inline-flex cursor-pointer appearance-none border-0 bg-transparent p-0 align-top hover:underline" onClick={() => onMoEm(h.id)}><NhanSauThi s={sau} /></button>
+    : <NhanSauThi s={sau} />;
   return h.lich || !ev ? <ChipLichThi l={h.lich} /> : <span className="text-xs text-slate-300"><ExamPlanText plan={ev.duKienThi} /></span>;
 }
 
