@@ -60,7 +60,7 @@ export async function runPrN167QuyenTests(t: any) {
     assert(gv.datKhan(nguoi(tvv), 'bao_ph', r.id, { khan: false, khanCu: true }).khan === false, 'Hoàn tác (tắt lại)');
   }));
 
-  check('N167-3 · việc của lượt SOS: GVCN (giữ việc chính) sửa mô tả + Khẩn phần Meeting; N119 ② giữ: BPXL theo luật vẫn chỉ đề nghị hạn', () => thu(() => {
+  check('N167-3 · việc của lượt SOS: GVCN (giữ việc chính) sửa mô tả + Khẩn phần Meeting; việc máy sinh: BPXL theo luật sửa hạn thẳng (PTA 08/12, thay N119 ②)', () => thu(() => {
     const r = get(`SELECT mp.id, x.student_id AS sid FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id
       WHERE mp.phan = 'xep_lich' AND mp.trang_thai = 'mo' AND x.attempt_id IS NOT NULL ORDER BY mp.id LIMIT 1`);
     assert(r, 'seed: cần phần Xếp lịch họp đang mở của lượt SOS');
@@ -72,7 +72,7 @@ export async function runPrN167QuyenTests(t: any) {
     const bpxl = gv.xemGiaoViec(P.admin, 'meeting', r.id).macDinh[0]?.id;
     if (bpxl) {
       const b = khoi(bpxl, 'meeting', r.id);
-      assert(b.coTheKhan && !b.coTheSuaHan && b.deNghiHan, `BPXL: Khẩn ${b.coTheKhan} · sửa hạn ${b.coTheSuaHan} · đề nghị ${b.deNghiHan}`);
+      assert(b.coTheKhan && b.coTheSuaHan && !b.deNghiHan, `BPXL: Khẩn ${b.coTheKhan} · sửa hạn ${b.coTheSuaHan} · đề nghị ${b.deNghiHan}`);
     }
   }));
 

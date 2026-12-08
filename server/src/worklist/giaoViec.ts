@@ -486,17 +486,15 @@ function coTheSuaHan(p: Principal, v: Viec): boolean {
 /**
  * N119 (chủ SP 02/12): NGƯỜI NHẬN việc qua giao tay KHÔNG tự đổi hạn — bấm Hạn = "Đề nghị hạn mới" (thẻ Chờ duyệt, Head chi nhánh duyệt). Người giao · người giữ việc theo luật ·
  * người giữ việc chính "SOS · {HV}" · Head / Quản trị / CX / GĐCN của chi nhánh việc đổi thẳng (không thêm quyền mới: vẫn cần `coTheSuaHan`). Vận hành: `chiDeNghiHanVh`.
- * Đổi Phụ trách (chuyển việc) của người nhận giữ như cũ (`coTheDoiNguoi`).
+ * N167 (chủ SP 08/12, thay N119 ② của PTA 02/12): việc MÁY sinh theo tuyến (việc con SOS của TVV / BPXL…) — người phụ trách theo luật sửa hạn thẳng (lịch sử + Hoàn tác,
+ * người theo dõi nhận chuông `baoTheoDoi`); chỉ người nhận qua giao tay mới phải đề nghị. Đổi Phụ trách (chuyển việc) của người nhận giữ như cũ (`coTheDoiNguoi`).
  */
 export function chiDeNghiHan(p: Principal, v: Viec): boolean {
-  const att = (v.loai === 'phoi_hop' || v.loai === 'meeting' || v.loai === 'bao_ph') ? v.row.attempt_id ?? null : null;
-  const nhanTay = v.pt === p.userId && !v.macDinh.includes(p.userId);
-  if (!nhanTay && att == null) return false;
+  if (v.pt !== p.userId || v.macDinh.includes(p.userId)) return false;   // không phải người nhận qua giao tay
   if (laNguoiGiao(p, v.row) || quanKhanCn(p, v.branchId) || !coTheSuaHan(p, v)) return false;
   if (giuChinh(p, v)) return false;   // N167: người giữ việc chính đổi thẳng
-  if (att && v.studentId != null && quanYThucNho(p, v.studentId)) return false;   // người giữ việc chính SOS (GVCN / Head — cùng cờ `chaCuaLuot.coTheSua`)
-  /* PTA 02/12 (N119 ②): việc con máy sinh của SOS — người nhận theo luật (TVV, BPXL…) cũng không tự đổi hạn. N133: Lead TVV / Lead BPXL vẫn đổi thẳng. */
-  return nhanTay || !(laLeadBpxl(p) || p.grants.some((g) => laVaiThat(g, VAI_LEAD_TVV) && g.branchId === v.branchId));   // vai từ phiên — 0 câu
+  const att = (v.loai === 'phoi_hop' || v.loai === 'meeting' || v.loai === 'bao_ph') ? v.row.attempt_id ?? null : null;
+  return !(att && v.studentId != null && quanYThucNho(p, v.studentId));   // người giữ việc chính SOS (GVCN / Head — cùng cờ `chaCuaLuot.coTheSua`)
 }
 /* N119: thẻ "Đề nghị đổi hạn" đang chờ — ở đây (không ở `deNghiHan.ts`) để mgmttasks đọc được mà không thêm vòng import. */
 /** Thẻ đang chờ trên khối Hạn: hạn đề nghị · lý do · người gửi · `cuaToi` = người xem là người gửi (nút Rút). */

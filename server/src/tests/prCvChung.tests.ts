@@ -35,7 +35,7 @@ export async function runPrCvChungTests(t: YThucTestKit) {
     email: `cvc.${role}.${++soTk}${accounts.EMAIL_SUFFIX}`, password: `matkhau-cvc-${role}`, fullName: `CVC ${role}`, roles: [{ role, branches: cn ?? [] }],
   }).userId as number);
 
-  check('CVC-1 · Xếp lịch họp (việc con SOS): BPXL người nhận theo luật chỉ đề nghị hạn (403 khi sửa); Head / Lead BPXL đổi thẳng', () => thu(() => {
+  check('CVC-1 · Xếp lịch họp (việc con SOS máy sinh — N167): BPXL người phụ trách theo luật sửa hạn thẳng (lịch sử); Head / Lead BPXL đổi thẳng', () => thu(() => {
     const r = mot(`SELECT mp.id FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id WHERE mp.phan = 'xep_lich' AND mp.trang_thai = 'mo'
       AND x.attempt_id IS NOT NULL ORDER BY mp.id LIMIT 1`);
     assert(r, 'seed: cần phần Xếp lịch họp đang mở của lượt SOS');
@@ -43,8 +43,9 @@ export async function runPrCvChungTests(t: YThucTestKit) {
     const bpxl = g0.macDinh[0]?.id;
     assert(bpxl, `Xếp lịch họp chưa có BPXL theo luật: ${JSON.stringify(g0.macDinh)}`);
     const b = khoi(nguoi(bpxl), 'meeting', r.id);
-    assert(b.coTheSuaHan === false && b.deNghiHan === true, `BPXL: sửa ${b.coTheSuaHan} · đề nghị ${b.deNghiHan}`);
-    assert(ma(() => gv.suaHan(nguoi(bpxl), 'meeting', r.id, { han: addDays(TODAY, 9), hanCu: g0.hanChon })) === 403, 'BPXL sửa thẳng hạn Xếp lịch họp được');
+    assert(b.coTheSuaHan === true && b.deNghiHan === false, `BPXL: sửa ${b.coTheSuaHan} · đề nghị ${b.deNghiHan}`);
+    assert(ma(() => gv.suaHan(nguoi(bpxl), 'meeting', r.id, { han: addDays(TODAY, 9), hanCu: g0.hanChon })) === 200, 'BPXL không sửa được hạn Xếp lịch họp');
+    assert(khoi(P.admin, 'meeting', r.id).lichSu.some((l: any) => l.truong === 'han' && l.moi === addDays(TODAY, 9)), 'lịch sử hạn của BPXL');
     const head = nguoi(nn.headCua(g0.branchId));
     const h = khoi(head, 'meeting', r.id);
     assert(h.coTheSuaHan === true && h.deNghiHan === false, `Head: sửa ${h.coTheSuaHan} · đề nghị ${h.deNghiHan}`);
@@ -53,15 +54,15 @@ export async function runPrCvChungTests(t: YThucTestKit) {
     assert(l.coTheSuaHan === true && l.deNghiHan === false, `Lead BPXL (N133): sửa ${l.coTheSuaHan} · đề nghị ${l.deNghiHan}`);
   }));
 
-  check('CVC-2 · Trao đổi với PH của lượt SOS: TVV người nhận theo luật chỉ đề nghị; GVCN (giữ việc chính) · Lead TVV đổi thẳng; Trao đổi về vi phạm TVV vẫn đổi thẳng', () => thu(() => {
+  check('CVC-2 · Trao đổi với PH của lượt SOS (máy sinh — N167): TVV theo luật · GVCN · Lead TVV đổi thẳng; người nhận giao tay vẫn chỉ đề nghị (N119); việc vi phạm TVV đổi thẳng', () => thu(() => {
     const r = mot(`SELECT v.id, v.student_id AS sid FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id JOIN students s ON s.id = v.student_id
       WHERE v.trang_thai = 'mo' AND v.phu_trach_id IS NULL AND s.consultant_user_id IS NOT NULL AND x.attempt_id IS NOT NULL ORDER BY v.id LIMIT 1`);
     assert(r, 'seed: cần việc Trao đổi với PH của lượt SOS đang mở, em có TVV');
     const g0 = khoi(P.admin, 'bao_ph', r.id);
     const tvv = nguoi(g0.macDinh[0].id);
     const k = khoi(tvv, 'bao_ph', r.id);
-    assert(k.coTheSuaHan === false && k.deNghiHan === true, `TVV: sửa ${k.coTheSuaHan} · đề nghị ${k.deNghiHan}`);
-    assert(ma(() => gv.chanDeNghiHan(tvv, 'bao_ph', r.id)) === 403, 'đường cũ /y-thuc/bao-ph/:id/han không chặn TVV');
+    assert(k.coTheSuaHan === true && k.deNghiHan === false, `TVV: sửa ${k.coTheSuaHan} · đề nghị ${k.deNghiHan}`);
+    assert(ma(() => gv.chanDeNghiHan(tvv, 'bao_ph', r.id)) === 200, 'đường cũ /y-thuc/bao-ph/:id/han chặn TVV theo luật');
     const gvcnId = mot(`SELECT ta.user_id AS u FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.is_core = 1 AND ta.status = 'active'
       WHERE e.student_id = ? AND e.status = 'active' ORDER BY e.id DESC LIMIT 1`, r.sid)?.u;
     if (gvcnId) {
@@ -72,6 +73,12 @@ export async function runPrCvChungTests(t: YThucTestKit) {
     const lead = taiKhoan('lead_consultant', [cn]);
     const l = khoi(lead, 'bao_ph', r.id);
     assert(l.deNghiHan === false, `Lead TVV (N133) phải đổi thẳng: đề nghị ${l.deNghiHan}`);
+    /* N119 ② giữ cho việc giao tay: TVV giao cho TVV khác → người nhận chỉ đề nghị (403 khi sửa). */
+    const tv3 = taiKhoan('consultant', [cn]);
+    gv.doiPhuTrach(tvv, 'bao_ph', r.id, { userId: tv3.userId, phuTrachCu: null });
+    const k3 = khoi(tv3, 'bao_ph', r.id);
+    assert(k3.coTheSuaHan === false && k3.deNghiHan === true, `người nhận giao tay: sửa ${k3.coTheSuaHan} · đề nghị ${k3.deNghiHan}`);
+    assert(ma(() => gv.chanDeNghiHan(tv3, 'bao_ph', r.id)) === 403, 'người nhận giao tay không bị chặn sửa hạn');
     /* Việc không thuộc SOS (vi phạm): TVV theo luật đổi thẳng như cũ. */
     const vp = mot(`SELECT v.id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND v.phoi_hop_id IS NULL AND v.measure_id IS NOT NULL
       AND v.phu_trach_id IS NULL AND s.consultant_user_id IS NOT NULL ORDER BY v.id LIMIT 1`);
