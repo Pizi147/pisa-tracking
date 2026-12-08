@@ -9,6 +9,7 @@
  *  · Xử lý bị thu hồi (được duyệt) / QL từ chối / GVCN rút: việc chưa xong → "Đã bỏ" kèm lý do hệ thống; việc đã xong giữ + nhãn + chuông để biết.
  * Quyền ghi kiểm ở MÁY CHỦ: TVV của em / TVV cùng chi nhánh làm thay (chủ SP 22/10), hoặc QL / Quản trị trong phạm vi em. GV / GVCN / CX không ghi.
  */
+import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import { DS_JSON, db, docNho, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import {
@@ -50,6 +51,8 @@ export const LY_DO_HE_THONG = { system_thu_hoi: 'Xử lý đã thu hồi', syste
   system_nguon_go: 'Nguồn việc đã gỡ theo điểm', system_gop_trao_doi: 'Gộp vào Trao đổi với PH · Phối hợp SOS', system_sau_thi: 'Lộ trình đã có KQ thi thật',
   /* LPB-0 (N73 ①): việc Trao đổi với PH · Chuyển lớp tự đóng theo lệnh (`classes/lienPhongBan.ts`) — lệnh trở lại thì mở lại. */
   system_lenh_huy: 'Quyết định chuyển lớp đã huỷ', system_chuyen_ngay: 'Đã chuyển lớp ngay hôm nay', system_lenh_khoi_phuc: 'Quyết định chuyển lớp đã khôi phục',
+  /* S3 L30 (chủ SP 07/12): bỏ tích "Cần bàn giao" — lệnh vẫn chạy, không tuyến việc; tích lại thì mở lại. */
+  system_khong_ban_giao: 'Chuyển lớp không cần bàn giao',
   /* N78 (chủ SP 28/11): việc Trao đổi gia đình chưa ai ghi — GVCN đưa việc của lượt về chờ xác nhận (Hoàn tác / Đưa lại) → đóng theo, GVCN xác nhận lại thì mở lại. */
   system_cho_buoc_dau: 'Chờ GVCN xác nhận lại',
   /* N125 ② (spec 02/12 4.2): lần xử lý máy huỷ vì hết vi phạm — việc ĐÓNG BĂNG (chỉ xem; 3 ngày sau vào Thùng rác cùng lần xử lý, khôi phục thì mở lại). */
@@ -461,6 +464,7 @@ export function moLaiBaoPh(p: Principal, id: number, o: { traVe?: boolean } = {}
     ghiLan('bao_ph', id, 'mo_lai', null, null, p.userId);
     boNguoiLucXong(`bao-ph:${id}`);   // XM-2
     writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph_mo_lai', entityType: 'viec_bao_ph', entityId: id, entityLabel: `${v.student_code} · Mở lại Trao đổi với PH · ${v.nhan}` });
+    dongBoViecChinh({ baoPh: [id] });   // S3 D1: việc chính Chuyển lớp tự xong → mở lại
   });
   return o.traVe === false ? null : xemViecBaoPh(p, id);
 }
@@ -609,6 +613,7 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
       writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph', entityType: 'discipline_measure', entityId: x.measure_id,
         entityLabel: `${x.student_code} · Trao đổi với PH · ${x.nhan}`, before: { trangThai: x.trang_thai }, after: { trangThai: sau, ketQua, ngay, ghiChu } });
     }
+    dongBoViecChinh({ baoPh: ids });   // S3 D1: việc con cuối xong → việc chính Chuyển lớp tự xong
   });
   return { ok: true, viec: o.traVe === false ? [] : ids.map((id) => xemViecBaoPh(p, id)) };
 }
@@ -636,6 +641,7 @@ export function boViecBaoPh(p: Principal, id: number, v: { lyDo?: unknown; lyDoK
     baoTheoDoi('bao_ph', id, p.userId, { suKien: 'bo', tieuDe: `Trao đổi với PH · ${veCua(x)} · ${x.full_name}`, chiTiet: nhanLyDo(lyDo), khoa: nowIso(), studentId: x.student_id });
     writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph_bo', entityType: 'discipline_measure', entityId: x.measure_id,
       entityLabel: `${x.student_code} · bỏ Trao đổi với PH · ${x.nhan}`, before: { trangThai: 'mo' }, after: { trangThai: 'bo', lyDo, chu } });
+    dongBoViecChinh({ baoPh: [id] });   // S3 D1
   });
   return xemViecBaoPh(p, id);
 }
@@ -664,6 +670,7 @@ export function khoiPhucViecBaoPh(p: Principal, id: number): ViecBaoPhView {
     if (!r) nguonTheoViecTvv(p, x, 'mo');   // BAOPH-0: bản ghi đảo đã trả cả nguồn; cách cũ mở nguồn theo
     writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph_khoi_phuc', entityType: 'discipline_measure', entityId: x.measure_id,
       entityLabel: `${x.student_code} · khôi phục Trao đổi với PH · ${x.nhan}`, before: { trangThai: 'bo', lyDo: x.bo_ly_do, chu: x.bo_ly_do_chu ?? null }, after: { trangThai: 'mo' } });
+    dongBoViecChinh({ baoPh: [id] });   // S3 D1
   });
   return xemViecBaoPh(p, id);
 }

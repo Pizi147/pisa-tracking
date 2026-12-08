@@ -32,7 +32,6 @@ const DONG: { ma: MaHan; nhom: string; viec: string; tu: string; ai: string; hie
   { ma: 'meeting_xep_lich', nhom: t('Ý thức'), viec: t('Xếp lịch họp CX/GĐCN'), tu: t('ngày GVCN xác nhận Meeting'), ai: t('BPXL'), hien: (v) => ngay(v.ngay), luat: t('N58 · ngày xác nhận là ngày 1 · chi nhánh chưa có BPXL thì TVV của HV.') },
   { ma: 'meeting_ket_qua', nhom: t('Ý thức'), viec: t('Kết quả meeting CX/GĐCN'), tu: t('ngày GVCN xác nhận Meeting'), ai: 'CX', hien: (v) => ngay(v.ngay), luat: t('N58 · ngày xác nhận là ngày 1 · chi nhánh chưa có CX thì Head.') },
   { ma: 'chot_lo_trinh', nhom: t('Lộ trình & lớp'), viec: t('Chốt lộ trình lớp thường'), tu: t('tuần Final'), ai: t('Head'), hien: (v) => `${THU[v.thu]} ${TUAN[v.tuanLech]}`, luat: t('N20 · nhắc từ T2 tuần trước Final; bàn giao hết CN tuần Final.') },
-  { ma: 'ban_giao_chuyen_lop', nhom: t('Lộ trình & lớp'), viec: t('Bàn giao chuyển lớp'), tu: t('ngày quyết định chuyển lớp'), ai: t('GV lớp cũ'), hien: (v) => ngay(v.ngay), luat: t('Tính cả ngày quyết định.') },
   { ma: 'ban_giao_doi_gv', nhom: t('Lộ trình & lớp'), viec: t('Bàn giao đổi GV'), tu: t('ngày đổi GV'), ai: t('GV cũ'), hien: (v) => t('{a} ngày · còn xem {b}', { a: v.ngay, b: v.xemNgay }), luat: t('N29 · GV cũ còn xem lớp cũ thêm số ngày này.') },
   { ma: 'buoc_tiep_sau_thi', nhom: t('Lộ trình & lớp'), viec: t('Bước tiếp sau thi thật'), tu: t('ngày có KQ thi'), ai: t('TVV của HV'), hien: (v) => ngay(v.ngay), luat: 'N6' },
 ];

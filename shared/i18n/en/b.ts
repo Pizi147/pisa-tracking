@@ -1044,7 +1044,7 @@ const EN_B_MAY = {
   'Ghi "Đã thực hiện"': 'Mark as done',
   'Head đã duyệt đề xuất — ghi ngày đã thực hiện trong 5 ngày kể từ ngày duyệt.': 'A Head approved the proposal — record the date it was done within 5 days of approval.',
   'Bàn giao': 'Handover',
-  'Lớp có quyết định chuyển lớp: GVBM ghi một câu mỗi HV cho môn mình, GVCN gom lại, viết nhận xét chung rồi xác nhận bàn giao. Hạn tối thiểu {ngay} ngày, tính cả ngày ra quyết định (GVBM và GVCN cùng hạn). Quá hạn thì Head được báo — HV vẫn chuyển đúng tuần.': 'The class has a transfer decision: subject teachers write one line per student for their subject; the core teacher collects them, writes an overall comment and confirms the handover. Due at least {ngay} days after the decision, counting that day (same deadline for both). After that a Head is told — students still move in the right week.',
+  'Lớp có quyết định chuyển lớp: GVBM ghi một câu mỗi HV cho môn mình, GVCN gom lại, viết nhận xét chung rồi xác nhận bàn giao. Hạn Chủ nhật tuần ra quyết định (ra T6–CN thì 3 ngày sau), GVBM và GVCN cùng hạn. Quá hạn thì Head được báo — HV vẫn chuyển đúng tuần.': 'The class has a transfer decision: subject teachers write one line per student for their subject; the core teacher collects them, writes an overall comment and confirms the handover. Due the Sunday of the decision week (3 days later if decided Fri–Sun), same deadline for both. After that a Head is told — students still move in the right week.',
   'Việc được giao': 'Assigned task',
   'Công việc quản lý hoặc việc con được giao cho bạn ở bảng Tiến độ công việc.': 'A management task or sub-task assigned to you on the task progress board.',
   'Lớp {classCode}': 'Class {classCode}',

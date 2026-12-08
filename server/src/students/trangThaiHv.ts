@@ -6,6 +6,7 @@
  *    lộ trình đã đóng (tạm dừng sau thi) / em kết thúc có KQ thi thật → panel Lộ trình mới; em kết thúc giữa khoá → đường Học lại sẵn có.
  */
 import { db, theoLo, tx } from '../db.ts';
+import { tuyenLeHv } from '../worklist/tuyenLe.ts';
 import { PERMISSIONS, tenRoute, tuanLich } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { HttpError, badRequest, canXacNhan, forbidden, notFound, loi } from '../util.ts';
@@ -120,7 +121,7 @@ export function thongBaoTrangThai(s: { status: string; archived_at: string | nul
  * POST /students/:id/status — như `setStudentStatus`. Tạm dừng / Kết thúc học khi em có quyết định chuyển lớp chờ: RKC (B) — huỷ quyết định cùng giao dịch.
  * Hộp đã nêu dòng "Huỷ quyết định…" thì gửi `huyLenh: true` (không hỏi lại); đường khác → hỏi một câu. Người không huỷ được quyết định → câu chỉ đường.
  */
-export function doiTrangThai(p: Principal, studentId: number, b: { status: 'active' | 'inactive' | 'finished'; date?: string; reason?: string; endKind?: any; huyLenh?: boolean }) {
+export function doiTrangThai(p: Principal, studentId: number, b: { status: 'active' | 'inactive' | 'finished'; date?: string; reason?: string; endKind?: any; huyLenh?: boolean; taoViec?: unknown }) {
   const l = b.status !== 'active' ? lenhChoCua(studentId) : null;
   const chan = l ? chanLenh(p, l) : null;
   if (chan) throw l && khoaLenhNguoiKhac(p, l) ? forbidden(chan) : badRequest(chan);   // kiểm TRƯỚC khi ghi, cùng câu với hộp xem trước
@@ -128,6 +129,9 @@ export function doiTrangThai(p: Principal, studentId: number, b: { status: 'acti
   return tx(() => {
     if (l) huyLenh(p, l.id, LY_DO_HUY_THEO_TRANG_THAI);
     const s = setStudentStatus(p, studentId, b.status, b.date ?? demoToday(), b.reason, b.endKind ?? null) as any;
+    /* S3 L34: Tạm dừng / bảo lưu → việc (ô "Tạo việc", mặc định TẮT) hoặc chỉ chuông GVCN · BPXL. */
+    if (b.status === 'inactive') tuyenLeHv(p, 'tam_dung', studentId, studentId, [`- Tạm dừng từ ${(b.date ?? demoToday()).split('-').reverse().join('/')}`,
+      ...(b.reason?.trim() ? [`- Lý do: ${b.reason.trim()}`] : [])], b.taoViec);
     return { ...s, thongBao: thongBaoTrangThai(s) };
   });
 }
@@ -173,18 +177,20 @@ export function thongTinQuayLai(p: Principal, studentId: number) {
  * lớp cũ đã kết thúc → `lopMoiId` bắt buộc: Quay lại học + Chuyển lớp CÙNG giao dịch (đúng luật lộ trình của Chuyển lớp; cần quyền chuyển lớp ở lớp cũ — Quản lý).
  * Em kết thúc / lộ trình đã đóng đi đường riêng (Học lại, Bước tiếp › Lộ trình mới) — 400 chỉ đường.
  */
-export function quayLaiHoc(p: Principal, studentId: number, o: { lopMoiId?: unknown; date?: unknown }) {
+export function quayLaiHoc(p: Principal, studentId: number, o: { lopMoiId?: unknown; date?: unknown; taoViec?: unknown }) {
   const tt = thongTinQuayLai(p, studentId);
   if (tt.huong === 'lo-trinh-moi') throw badRequest('Lộ trình cũ đã đóng — chọn Lộ trình mới để HV quay lại học.');
   if (tt.huong === 'hoc-lai') throw badRequest('HV đã kết thúc học — dùng Quay lại học (về lớp cũ / lớp khác) ở hồ sơ.');
   const date = typeof o.date === 'string' && o.date ? o.date : demoToday();
-  if (tt.huong === 'lop-cu') return setStudentStatus(p, studentId, 'active', date, 'Quay lại học');
+  const dong = [`- Quay lại học từ ${date.split('-').reverse().join('/')}`];
+  if (tt.huong === 'lop-cu') return tx(() => { const s = setStudentStatus(p, studentId, 'active', date, 'Quay lại học'); tuyenLeHv(p, 'quay_lai', studentId, studentId, dong, o.taoViec); return s; });   // S3 L34
   const lopMoiId = Number(o.lopMoiId);
   if (!Number.isInteger(lopMoiId) || lopMoiId <= 0) throw loi(400, 'Lớp {x} đã kết thúc — chọn lớp để HV quay lại học.', { x: tt.lopCu?.code ?? 'cũ' });
   if (tt.lopCu && !can(p, PERMISSIONS.CLASS_EDIT, { classId: tt.lopCu.id })) throw forbidden('Lớp cũ đã kết thúc — chỉ Head chọn lớp mới cho HV quay lại học.');
   return tx(() => {
     setStudentStatus(p, studentId, 'active', date, 'Quay lại học', null, { lopKetThucDuoc: true });
     transferStudent(p, studentId, lopMoiId, date, 'Quay lại học — lớp cũ đã kết thúc', { note: `Quay lại học sau tạm dừng — lớp ${tt.lopCu?.code ?? 'cũ'} đã kết thúc.` });
+    tuyenLeHv(p, 'quay_lai', studentId, studentId, dong, o.taoViec);   // S3 L34
     return db().prepare('SELECT * FROM students WHERE id = ?').get(studentId);
   });
 }

@@ -1,4 +1,5 @@
 import { DS_JSON, db, laTrungKhoa, theoKhoaGui, tx } from '../db.ts';
+import { coTuyenDung, dongBoViecChinh } from './tuyenChinh.ts';
 import {
   PERMISSIONS, TRAN_CHU_DAI, TASK_PROGRESS, TASK_PROGRESS_CLOSED, TASK_PROGRESS_LABEL,
   TASK_PROGRESS_NEEDS_REASON, chuanHangMuc, chuanKhoaGui, facetVanHanh, laHangMucCv, locVanHanh,
@@ -741,6 +742,8 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
     taskType: t.task_type,
     branchId: t.branch_id,
     parentTaskId: t.parent_task_id ?? null,
+    /** S3 D1: việc chính của tuyến máy tạo — web hiện khối Tuyến (`GET /tuyen/:loai/:khoa`); L32 / L34 không có tuyến dựng sẵn (việc con giao tay). */
+    tuyen: t.tuyen_loai && coTuyenDung(t.tuyen_loai) ? { loai: t.tuyen_loai as string, khoa: String(t.tuyen_khoa) } : null,
     assigneeUserId: t.assignee_user_id, assigneeName: names.get(t.assignee_user_id) ?? t.assignee_name ?? null,
     assigneeNgoai: !t.assignee_user_id && !!t.assignee_name,
     ...watcherCu(theoDoi, t.created_by),
@@ -1235,6 +1238,7 @@ export function updateMgmtTask(p: Principal, taskId: number, input: {
     /* VH-1 (N59): chuông "Cập nhật" — xong / dừng hẳn / tiến độ. */
     const suKien: SuKien = input.progress === 'done' ? 'xong' : input.progress === 'stopped' ? 'dung' : 'tien_do';
     bao(t, p.userId, suKien, [TASK_PROGRESS_LABEL[input.progress as TaskProgress], note].filter(Boolean).join(' · '), uid);
+    dongBoViecChinh({ task: [taskId] });   // S3 D1: việc con giao tay của việc chính tuyến → việc chính tự xong / mở lại
     return mgmtTaskDetail(p, taskId);
   });
 }
@@ -1535,6 +1539,8 @@ export const LY_DO_KHONG_XOA_VIEC = 'Việc đã có cập nhật — dùng Dừ
 export function chanXoaViec(t: any): string | null {
   const conn = db();
   if (t.progress !== 'not_started') return LY_DO_KHONG_XOA_VIEC;
+  /* S3: việc chính Chuyển lớp / Đổi GV đi theo lệnh / lịch — xoá thì lần đồng bộ sau máy tạo lại; Dừng hẳn thì giữ (máy chỉ mở lại việc máy dừng). */
+  if (t.tuyen_loai && coTuyenDung(t.tuyen_loai)) return 'Việc chính của tuyến — dùng Dừng hẳn, hoặc huỷ quyết định chuyển lớp / lịch đổi GV.';
   const co = conn.prepare(`SELECT (SELECT COUNT(*) FROM task_updates WHERE task_id = ?1) AS cn, (SELECT COUNT(*) FROM tasks WHERE parent_task_id = ?1 OR lap_goc_id = ?1) AS con,
       (SELECT COUNT(*) FROM task_students WHERE task_id = ?1 AND intervention_id IS NOT NULL) AS pa`).get(t.id) as any;
   if (co.cn) return LY_DO_KHONG_XOA_VIEC;
@@ -1559,6 +1565,7 @@ export function xoaViec(p: Principal, taskId: number): { ok: true; thungRacId: n
       `DELETE FROM notifications WHERE entity_type = 'task' AND entity_id = ?`, `DELETE FROM attachments WHERE owner_type = 'task' AND owner_id = ?`,
       'DELETE FROM tasks WHERE id = ?',
     ]) chup.chay(sql, taskId);
+    if (t.parent_task_id) dongBoViecChinh({ cha: [t.parent_task_id] });   // S3: việc chính tuyến — việc con còn lại đã xong hết → tự xong
     const thungRacId = ghiThungRac(conn, { loai: 'viec', doiTuongId: taskId, nhan: `Việc ${t.code} · ${t.title}`, branchId: t.branch_id ?? null, nguoi: p.userId, chup });
     writeAudit({ actorUserId: p.userId, action: 'mgmt_task.xoa', entityType: 'task', entityId: taskId, entityLabel: t.title, before: { code: t.code, title: t.title }, after: { thungRacId } });
     return { ok: true as const, thungRacId };

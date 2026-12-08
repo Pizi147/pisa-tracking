@@ -1,6 +1,7 @@
 import { nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { boMonBanGiaoCt, boMonCt } from '../normal/regular.ts';
 import { DS_JSON, db, theoLo, theoLoJson, tx } from '../db.ts';
+import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import {
   NHAN_XET_TOI_THIEU, PERMISSIONS, dotBanGiao, ngayTheoGioVN, tuanDotBanGiao, duongHoSoHocVien, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, CO_PHIEU_SQL, hanBanGiao, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
 } from '../../../shared/domain/index.ts';
@@ -513,6 +514,7 @@ export function xacNhanBanGiao(p: Principal, lenhId: number, nhanXetChung: strin
     if (q.quaGiaoGvcn) ghiNguoiLam(p, 'ban_giao', l.lop_nguon_id);   // rà #2280 P1-A
     writeAudit({ actorUserId: p.userId, action: 'ban_giao.xac_nhan', entityType: 'student', entityId: l.student_id, entityLabel: l.full_name, after: { lenhId, thay: q.xacNhanThay, gvbmChuaBanGiao: chuaBanGiao } });
     baoBanGiao(p, l, nx);
+    dongBoViecChinh({ lenh: [lenhId] });   // S3 D1: việc con cuối xong → việc chính Chuyển lớp tự xong
   });
 }
 
@@ -591,6 +593,7 @@ export function moLaiBanGiao(p: Principal, lenhId: number): void {
     writeAudit({ actorUserId: p.userId, action: 'ban_giao.mo_lai', entityType: 'student', entityId: l.student_id, entityLabel: l.full_name,
       before: { lenhId, xacNhanLuc: l.xac_nhan_luc, xacNhanBoi: l.xac_nhan_boi, thay: !!l.xac_nhan_thay, hanGvcn: l.han_gvcn, nhanXetChung: l.nhan_xet_chung, tuDien: l.tu_dien },
       after: { lenhId, xacNhanLuc: null, hanGvcn: han } });
+    dongBoViecChinh({ lenh: [lenhId] });   // S3 D1
   });
 }
 
@@ -619,6 +622,7 @@ export function hoanTacMoLaiBanGiao(p: Principal, lenhId: number): void {
     }
     writeAudit({ actorUserId: p.userId, action: 'ban_giao.hoan_tac_mo_lai', entityType: 'student', entityId: l.student_id, entityLabel: l.full_name,
       before: { lenhId, xacNhanLuc: null }, after: { lenhId, xacNhanLuc: m.xacNhanLuc, xacNhanBoi: m.xacNhanBoi } });
+    dongBoViecChinh({ lenh: [lenhId] });   // S3 D1
   });
 }
 

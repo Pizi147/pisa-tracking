@@ -576,7 +576,8 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
      Hoàn tác cả lô trả đúng từng bảng như trước khi lưu (ảnh chụp ghi_dao dựng từ dòng đọc cả lô). */
   const BANG_PC = ['teacher_assignments', 'sos_cases', 'case_interventions', 'sos_case_history', 'notifications', 'ban_giao_gv', 'ban_giao_gv_mon', 'doi_phan_cong', 'audit_logs'];
   /* N140 PR-A2: chuông "Nhận Case" của lô chèn MỘT lần sau vòng lớp — thứ tự chèn khác lưu lẻ; so theo khoá (user, dedup_key), không theo rowid / id. */
-  const chupBang = () => JSON.stringify(BANG_PC.map((b) => all(`SELECT * FROM ${b} ORDER BY ${b === 'notifications' ? 'user_id, dedup_key' : 'rowid'}`).map((r) => Object.fromEntries(
+  /* S3 D1: việc chính "Đổi GV" của lô tạo MỘT lần sau vòng lớp (audit mgmt_task.create sau mọi class.assign) — nhật ký so theo khoá, không theo rowid. */
+  const chupBang = () => JSON.stringify(BANG_PC.map((b) => all(`SELECT * FROM ${b} ORDER BY ${b === 'notifications' ? 'user_id, dedup_key' : b === 'audit_logs' ? 'action, entity_type, entity_id, rowid' : 'rowid'}`).map((r) => Object.fromEntries(
     Object.entries(r).filter(([k]) => !/(_at|_luc|^luc|^lo)$/.test(k) && !((b === 'audit_logs' || b === 'notifications') && k === 'id')))))).replace(/HV \d+/g, 'HV #');   // tên HV đánh số theo lượt dựng (khác giữa hai lượt)
   const kichBanLo = () => {
     for (const l of [X, Y, Z]) { const em = emMoi(l); paMoi(caseMoi(em, 'listening', gA), gA); caseMoi(emMoi(l), 'speaking', gA); }
