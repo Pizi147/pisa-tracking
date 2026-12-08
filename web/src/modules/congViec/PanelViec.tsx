@@ -10,6 +10,8 @@ import { DauViecCongViec, HienLaiPanel, KhungPanel, NUT_DONG, NhapViec, Truong }
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
+import { ChipSos } from '../../ui/ChipSos.tsx';
+import { duongHoSoHocVien } from '@shared/domain/index.ts';
 import { XemCaseViec, useXem } from '../../lib/quayLai.ts';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { chonNguoi, phuGv } from '../classes/ClassCreatePanel.tsx';
@@ -385,6 +387,13 @@ function PanelViecChinhSos({ it, onDong, onTiep }: { it: WorkItem; onDong: () =>
   const chiXem = !!cha && !cha.coTheSua;
   const chan = { huy: { nhan: t('Đóng'), onClick: onDong },
     trai: chiXem ? <span className="text-[13px] text-faint">{t('Chỉ xem · {ai} hoặc Head làm', { ai: cha?.phuTrach?.ten ?? 'GVCN' })}</span> : undefined, chinh: onTiep ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined };
+  /* L17 (mockup v35 c1): tiêu đề = chip "SOS n" + "MTn – Tên HV" (tên là link hồ sơ); dòng phụ lớp · tuần thi (bỏ MTn đã lên tiêu đề). */
+  const mt = it.attemptNo != null ? `MT${it.attemptNo}` : null;
+  const dauSos = {
+    ...dauViec({ em: null, lop: it.classCode, ngCanh: it.contextLabel?.replace(/^MT\d+(?: · )?/, '') || null }),
+    tieu: <>{!!it.sos && <ChipSos muc={it.sos} dot={mt} ten={it.studentName} />}
+      <span>{mt && `${mt} – `}{it.studentId != null ? <Link className="text-slate-100 no-underline hover:underline" to={duongHoSoHocVien(it.studentId)}>{it.studentName}</Link> : it.studentName}</span></>,
+  };
   const duong = (x: string) => `/phoi-hop-sos/luot/${cha?.attemptId}/viec-chinh/${x}`;
   const sau = (c: ChaSos) => { setBan(c); invalidate('/my-work'); return khoiCuaCha(c); };
   const thaoTac: ThaoTacKhoi = {
@@ -396,7 +405,7 @@ function PanelViecChinhSos({ it, onDong, onTiep }: { it: WorkItem; onDong: () =>
     boTheoDoi: async (_g, uid) => sau(await api.del<ChaSos>(duong(`theo-doi/${uid}`))),
   };
   return (
-    <KhungPanel hd="phoi-hop-sos" tieuDe={dich(it.tieuDe)} dau={{ ...dauTuViec(it), han: null }} onDong={onDong} chan={chan}
+    <KhungPanel hd="phoi-hop-sos" tieuDe={dich(it.tieuDe)} dau={dauSos} onDong={onDong} chan={chan}
       quyChe={{ chu: t('Hoàn thành việc chính không đóng việc con.') }}>
       <div className="flex flex-col gap-4 pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !data ? <Skeleton rows={5} /> : <>
