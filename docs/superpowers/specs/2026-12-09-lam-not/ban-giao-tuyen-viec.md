@@ -171,3 +171,25 @@ Ghi chú hiện trạng: GVBM gần như chỉ có ở việc chính tuyến S3 
 - **T2** Dòng mặc định đã lưu từ trước (`head` / `cx` / `gvcn` / `tvv` / `gv_ghi` / dòng `tay` của việc chính S3): giữ nguyên làm dữ liệu cũ, hàm đọc hợp hai nguồn (không migrate xoá) — đề xuất.
 - **T3** Quá hạn ≥ 7 ngày (Lead / Head) giữ như hiện tại (ngoài L04)?
 - **T4** Việc giao tay thường (không tuyến): L01a ghi "người giao tự chọn" → KHÔNG thêm Head / GĐCN mặc định, chỉ L04a cho việc con. Đúng ý?
+
+### 8.4 PTA chốt 08/12 — hướng 8.2 đạt (làm ở PR ①, chồng lên nhánh L30–L34)
+- Một hàm `theoDoiMacDinh` tính khi đọc, 0 câu thêm trên /my-work · badge · Công việc; đo trước / sau trong PR ①.
+- T1: cho bỏ — lưu một dòng "bỏ"; người đó thêm lại được (không khoá cứng). T2: giữ dòng cũ, hàm đọc hợp hai nguồn, không migrate xoá.
+  T3: giữ quá hạn ≥ 7 ngày như hiện tại. T4: việc giao tay thường chỉ người giao chọn + L04a cho việc con.
+- Thêm: chuyển lớp / đổi GV → GVBM của cả lớp NGUỒN và lớp ĐÍCH. Người chờ tới lượt trong tuyến (đã có bước, chưa làm) cũng theo dõi việc chính (L04a).
+  Không lưu theo dõi nguồn `tay` lúc tạo việc chính nữa (bỏ câu ghi trong `taoViecChinh`).
+- Trần PR L30–L34: PTA chấp nhận (chi phí cố định mỗi lô; huỷ nhiều lệnh +3 câu / lệnh — ghi rõ tăng theo số lệnh).
+
+### 8.5 N173 — Admin chi nhánh (`office_admin`) theo dõi việc VẬN HÀNH lớp (chủ SP 08/12, PTA chuyển)
+Chủ SP: Admin theo dõi việc liên quan vận hành lớp học (HV mới, báo cáo…), việc học thuật thì không. Admin của CHI NHÁNH việc, tính khi đọc trong `theoDoiMacDinh`.
+| Loại việc | Admin CN | Ghi chú |
+|---|---|---|
+| Việc chính HV mới / lộ trình mới / quay lại / tạm dừng / lớp mới (L32 / L34) | ✓ | vận hành |
+| Việc chính Chuyển lớp · Đổi GV + việc con Nhận thông tin (`nhan_tin`) | ✓ | vận hành |
+| Khung: bàn giao, bàn giao môn / GV, bổ sung hồ sơ, xếp lịch MT, thi thật | ✓ | vận hành |
+| Tạm dừng / kết thúc học (việc của tuyến) | ✓ | vận hành |
+| Việc khung vận hành / việc giao tay hạng mục vận hành | ✓ khi việc gắn lớp | [XM-A1] việc giao tay thường theo T4 (người giao chọn) — Admin chỉ ở việc khung? |
+| `bao_ph` Chuyển lớp (TVV trao đổi PH khi chuyển lớp) | [XM-A2] | TVV + PH là vận hành, nhưng nội dung là kết quả học — đề xuất ✓ |
+| Khung bước tiếp sau thi thật · chốt lộ trình | [XM-A3] | quyết định học thuật nhưng là thủ tục lớp — đề xuất ✗ (học thuật) |
+| Meeting SOS (`meeting`, xếp lịch) | [XM-A4] | xếp lịch là vận hành, nội dung SOS — đề xuất ✗ |
+| SOS · Case · PA · vi phạm · chấm / nhập điểm · Báo cáo PH · Tutor · lộ trình học thuật | ✗ | học thuật |
