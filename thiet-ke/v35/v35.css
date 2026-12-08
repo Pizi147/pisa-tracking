@@ -79,3 +79,11 @@
 .vp-bb { justify-self:start; display:inline-flex; align-items:center; gap:4px; margin-top:2px; padding:0 7px; border-radius:6px; border:1px solid var(--bad-vien); background:var(--bad-nen); color:var(--bad); font:700 var(--c12) var(--phong); vertical-align:1px; }
 .vp-bb b { display:inline-grid; place-items:center; width:14px; height:14px; border-radius:50%; background:var(--bad); color:#fff; font:800 10px var(--phong); }
 .vp-lsx { margin-top:4px; font-weight:600; color:var(--text-dim); }
+/* N159 · tài liệu của vi phạm / lần xử lý: tệp + ✕ bỏ, + Thêm tệp */
+.vp-tep { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+.vp-tep .tep { min-height:32px; padding:0 4px 0 10px; border:1px solid var(--line-strong); border-radius:8px; background:var(--surface); font-size:var(--c14); }
+.vp-tep .tep .vuong { width:28px; height:28px; }
+.vp-tep-doc { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 2px 2px; }
+.vp-tep-doc .tep { padding-right:10px; }
+.vp-tep-doc .lb { font:600 var(--c13) var(--phong); color:var(--text-dim); }
+.dt .vp-tep .tep .vuong { width:44px; height:44px; }

@@ -4,8 +4,8 @@
    Vi phạm bắt buộc (luật 3 / được yêu cầu) bỏ ra thì ở lại Chờ xử lý, không vào Lịch sử.
    Không nút "Đã xem"; ghi vi phạm thì GVCN nhận thông báo ở chuông sẵn có (không vẽ mới). Không ⓘ trong panel (L15). */
 
-Object.assign(MAC_DINH, { vpX: false, vpBo: [], vpBac: 0, vpLuu: null, vpTra: null, vpDaTra: [], vpLs: false, vpKp: [], vpTich: [], vpLsx: false, vpDuyet: null, vpTt: null, vpTl: 0 });
-Object.assign(S, { vpX: false, vpBo: [], vpBac: 0, vpLuu: null, vpTra: null, vpDaTra: [], vpLs: false, vpKp: [], vpTich: [], vpLsx: false, vpDuyet: null, vpTt: null, vpTl: 0 });
+Object.assign(MAC_DINH, { vpTraLan: null, vpTlLan: 0, vpLanBac: 0, vpSuaLan: false, vpMoi: false, vpXung: false, vpLanTich: [], vpTepBo: [], vpX: false, vpBo: [], vpBac: 0, vpLuu: null, vpTra: null, vpDaTra: [], vpLs: false, vpKp: [], vpTich: [], vpLsx: false, vpDuyet: null, vpTt: null, vpTl: 0 });
+Object.assign(S, { vpTraLan: null, vpTlLan: 0, vpLanBac: 0, vpSuaLan: false, vpMoi: false, vpXung: false, vpLanTich: [], vpTepBo: [], vpX: false, vpBo: [], vpBac: 0, vpLuu: null, vpTra: null, vpDaTra: [], vpLs: false, vpKp: [], vpTich: [], vpLsx: false, vpDuyet: null, vpTt: null, vpTl: 0 });
 VAI.gvbm = { nguoi: 'khoa', nhan: 'GVBM · ghi VP', pv: ['toi'] };
 VAI.gvs = { nguoi: 'hth', nhan: 'GV Speaking', pv: ['toi'] };
 
@@ -31,7 +31,11 @@ const LS_A = { le: [{ id: 'h1', ngay: '2026-11-04', nd: 'Không mang tài liệu
     { id: 'h0', ngay: '2026-10-20', nd: 'Đi muộn 10 phút', mon: 'Speaking', ai: 'hth', xem: 'Trần Ngọc Hà · 21/10/2026' }], /* h0: lịch sử cũ trước N158 — giữ dòng "Đã xem · ai" */
   lan: [{ bac: 'WL1', ngay: '2026-11-06', th: '2026-11-07', vp: [['2026-11-02', 'Không làm bài tập · Writing'], ['2026-10-30', 'Đi muộn · Listening']] }] };
 const LS_B = { le: [], lan: [{ bac: 'WL1', ngay: '2026-11-10', th: '2026-11-11', vp: [['2026-11-06', 'Dùng điện thoại trong giờ · Reading'], ['2026-11-04', 'Không làm bài tập · Writing'], ['2026-11-03', 'Đi muộn · Listening']] }] };
-const HV_VP = { vpA: 'A', vpB: 'B', vpB1: 'B', vpC: 'C', vpC1: 'C', vpC2: 'C', vpC3: 'C' };
+const HV_VP = { vpA: 'A', vpB: 'B', vpB1: 'B', vpC: 'C', vpC1: 'C', vpC2: 'C', vpC3: 'C', vpC4: 'C', vpC5: 'C' };
+/* N159: vi phạm GV ghi SAU khi lần RP2 đã đi (không tự vào lần đang đi) · Lịch sử của C · tài liệu của lần xử lý */
+VP.Cmoi = [{ id: 'c4', ngay: '2026-11-29', nd: 'Không làm bài tập', mon: 'Speaking', ai: 'hth', mt: 'Không chuẩn bị Part 1.' }];
+const LS_C = { le: [{ id: 'h5', ngay: '2026-11-10', nd: 'Đi muộn 10 phút', mon: 'Writing', ai: 'khoa', bo: 'RP1 · 12/11/2026', vao: '2026-11-26' }] };
+const TEP_LAN = ['bien-ban-26-11.pdf', 'tin-nhan-PH.png'];
 
 /* bỏ việc vi phạm mẫu v30 (y1 · y2 · y6a · b1) — thay bằng tuyến mới theo N158 */
 for (let i = VIEC.length - 1; i >= 0; i--) if (['y1', 'y2', 'y6a', 'b1'].includes(VIEC[i].id)) VIEC.splice(i, 1);
@@ -63,7 +67,9 @@ function dongVp(x, o = {}) {
   const bb = x.bb ? `<span class="vp-bb" title="${x.bb}"><b aria-hidden="true">!</b>Bắt buộc</span>` : '';
   const cuaToi = x.ai === toi() && o.cho;
   const tich = S.vpTich.includes(x.id);
-  const tt = o.chonLs ? `<span class="vp-tag ${tich ? '' : 'cho'}">${tich ? 'đưa lại vào lần xử lý này' : `bỏ ra ở ${x.bo} · vào Lịch sử ${fmt(x.vao)}`}</span>`
+  const tt = o.moi ? '<span class="vp-tag">mới · chưa vào lần xử lý nào</span>'
+    : o.them ? '<span class="vp-tag">GVCN thêm 30/11/2026</span>'
+    : o.chonLs ? `<span class="vp-tag ${tich ? '' : 'cho'}">${tich ? 'đưa lại vào lần xử lý này' : `bỏ ra ở ${x.bo} · vào Lịch sử ${fmt(x.vao)}`}</span>`
     : (o.chon && bo) || o.conLai ? `<span class="vp-tag cho">${x.bb ? 'bắt buộc · ở lại Chờ xử lý' : `${o.conLai ? '' : 'không xử lý · '}vào Lịch sử vi phạm ${ls14(HOM_NAY)}`}</span>`
     : x.kp && o.cho ? '<span class="vp-tag">khôi phục từ Lịch sử</span>'
     : tra ? `<span class="vp-tag tra">${x.ai === toi() ? 'Bị trả lại · bạn sửa' : `Đã trả lại · chờ ${tenNgan(x.ai)} sửa`}</span>` : '';
@@ -104,12 +110,50 @@ function khoiVp(v) {
     const da = S.vpDuyet === 'da'; const khong = S.vpDuyet === 'khong';
     mt = `<p><b>Ngô Bảo Châu</b> đang ở <b>WL1</b> (từ W2 NOV). 3 vi phạm trong 2 tuần.${da ? ' Head đã duyệt WL3 30/11/2026.' : khong ? ' Head không duyệt · GVCN xử lý lại.' : ''}</p>`;
     than = `<div class="vp-dau"><h4>Vi phạm xin xử lý · 29/11/2026<span class="so">3</span></h4></div><ul class="vpb">${ds.map((x) => dongVp(x)).join('')}</ul>` + lichSu(LS_B);
+  } else if (v.id === 'vpC5') {
+    mt = `<p>GVCN thêm <b>1 vi phạm</b> vào lần <b>RP2</b> ngày 30/11/2026, sau khi đã báo PH 27/11/2026. Chỉ báo phần thêm.</p>`;
+    than = `<div class="vp-dau"><h4>Vi phạm thêm · báo PH bổ sung<span class="so">${VP.Cmoi.length}</span></h4></div><ul class="vpb">${VP.Cmoi.map((x) => dongVp(x)).join('')}</ul>`
+      + `<button type="button" class="vp-ls-nut" data-vp="ls" aria-expanded="${S.vpLs}"><span>Đã báo PH 27/11/2026 · Phan Mai</span><span class="so">${ds.length}</span>${chev(S.vpLs ? 'xo' : '')}</button>${S.vpLs ? `<ul class="vpb">${ds.map((x) => dongVp(x)).join('')}</ul>` : ''}`;
   } else {
-    mt = `<p><b>Phạm Gia Hân</b> xử lý <b>RP2</b> ngày 26/11/2026 · 3 vi phạm. GVCN thực hiện, TVV trao đổi với PH.</p>`;
+    const traLan = S.vpTraLan; const suaForm = (v.id === 'vpC4' && S.vpTlLan === 0) || (v.id === 'vpC' && S.vpSuaLan);
+    const moi = S.vpMoi || v.id === 'vpC4' ? VP.Cmoi : [];
+    mt = `<p><b>Phạm Gia Hân</b> xử lý <b>RP2</b> ngày 26/11/2026 · 3 vi phạm. GVCN thực hiện, TVV trao đổi với PH.${moi.length && !suaForm && v.id !== 'vpC4' ? ` <b>${moi.length} vi phạm mới</b> đang chờ (chưa vào lần nào).` : ''}</p>`;
     const biTra = v.id === 'vpC3' ? 'c1' : null;
-    than = `<div class="vp-dau"><h4>Lần xử lý RP2 · 26/11/2026<span class="so">3</span></h4></div><ul class="vpb">${ds.map((x) => dongVp(x, { traLai: v.id !== 'vpC3', biTra })).join('')}</ul>`;
+    const triLai = v.id !== 'vpC4' ? '' : `<div class="khoi vp-ly-do"><h4>Phan Mai trả lại cả lần xử lý · 30/11/2026</h4><div class="doc khung">PH nói HV chỉ đi muộn 1 lần trong tuần W4 NOV; nhờ cô xem lại cả lần RP2.</div></div>`
+      + `<div class="truong"><span class="lb">Cách xử lý</span><span class="doan" role="group" aria-label="Cách xử lý">${['Sửa lại', 'Giữ nguyên'].map((c, i) => `<button type="button" class="${i === S.vpTlLan ? 'on' : ''}" aria-pressed="${i === S.vpTlLan}" data-vp="lan-tl" data-k="${i}"${RO ? ' disabled' : ''}>${c}</button>`).join('')}</span></div>`
+      + (S.vpTlLan === 1 ? tr('Lý do giữ nguyên', oDai('Ví dụ: Đã đối chiếu sổ điểm danh, đi muộn 3 buổi', 'giu-lan', { ten: 'Lý do giữ nguyên' }), { bb: 1 }) : '');
+    if (suaForm) {
+      const hang = [...ds.map((x) => ({ ...x, trong: 1 })), ...moi]; const n = hang.filter(trongLan).length;
+      than = triLai + `<div class="vp-dau"><h4>Lần xử lý RP2 · 26/11/2026<span class="so">${n}</span></h4><span class="vp-dem">Trong lần này <b>${n}</b> / ${hang.length + LS_C.le.filter(trongLan).length}</span></div><ul class="vpb">${hang.map(dongLan).join('')}</ul>`
+        + `<button type="button" class="vp-ls-nut vp-lsx" data-vp="lsx" aria-expanded="${S.vpLsx}"><span>Đã vào Lịch sử</span><span class="so">${LS_C.le.length}</span>${chev(S.vpLsx ? 'xo' : '')}</button>${S.vpLsx ? `<ul class="vpb">${LS_C.le.map(dongLan).join('')}</ul>` : ''}` + formLan();
+    } else {
+      const nutLan = v.id === 'vpC2' && traLaiDuoc() && !RO ? (traLan === 'da' ? '<button type="button" class="nut nut-ma nut-nho" data-vp="thu-hoi">Thu hồi</button>' : traLan ? '' : '<button type="button" class="nut nut-nho" data-vp="tra-lan">Trả lại cả lần</button>')
+        : ['vpC', 'vpC1'].includes(v.id) && xuLyDuoc() && !RO ? '<button type="button" class="nut nut-nho" data-vp="sua-lan">Sửa</button>' : '';
+      const tagLan = traLan === 'da' && v.id !== 'vpC4' ? `<span class="vp-tag tra">${v.id === 'vpC2' ? 'Đã trả lại cả lần · chờ Hà sửa' : 'Bị trả lại cả lần · bạn sửa'}</span>` : '';
+      const formTra = traLan === 'form' && v.id === 'vpC2' ? `<div class="vp-tra-form"><span class="lb">Lý do trả lại cả lần <span class="sao" title="bắt buộc">*</span></span><span class="o lon"><textarea data-nhap="tra-lan" placeholder="Ví dụ: PH nói HV chỉ đi muộn 1 lần" aria-label="Lý do trả lại cả lần"></textarea></span><div class="phai"><button type="button" class="nut" data-vp="tra-lan-huy">Thôi</button><button type="button" class="nut nut-chinh" data-vp="tra-lan-gui">Trả lại Hà</button></div></div>` : '';
+      than = triLai + `<div class="vp-dau"><h4>Lần xử lý RP2 · 26/11/2026<span class="so">3</span></h4>${tagLan}${nutLan}</div>${formTra}<ul class="vpb">${ds.map((x) => dongVp(x, { traLai: !['vpC3', 'vpC4'].includes(v.id) && !traLan, biTra })).join('')}${v.id === 'vpC2' && S.vpXung === 'mo' ? VP.Cmoi.map((x) => dongVp(x, { them: 1 })).join('') : ''}</ul>`
+        + (v.id === 'vpC4' ? '' : `<div class="vp-tep-doc"><span class="lb">Tài liệu</span>${oTep(TEP_LAN, true)}</div>`)
+        + (moi.length && v.id !== 'vpC4' ? `<div class="vp-dau"><h4>Chờ xử lý<span class="so">${moi.length}</span></h4></div><ul class="vpb">${moi.map((x) => dongVp(x, { moi: 1 })).join('')}</ul>` : '');
+    }
   }
   return `<section class="vp-noi" aria-label="Mô tả và vi phạm">${tieu}<div class="vp-mt-nd">${mt}</div>${than}</section>`;
+}
+/* N159 · sửa lần xử lý (GVCN chủ động "Sửa" hoặc bị trả lại cả lần): tích vi phạm vào / ra (lần này + cụm chờ + Lịch sử), bậc, ngày, người, ghi chú, tài liệu */
+const trongLan = (x) => (x.trong ? !S.vpLanTich.includes(x.id) : S.vpLanTich.includes(x.id));
+function dongLan(x) {
+  const on = trongLan(x);
+  const tag = x.trong ? (on ? '' : `bỏ ra · vào Lịch sử vi phạm ${ls14(HOM_NAY)}`) : on ? 'thêm vào lần này' : x.vao ? `bỏ ra ở ${x.bo} · vào Lịch sử ${fmt(x.vao)}` : 'mới · chưa vào lần xử lý nào';
+  return `<li class="vp-r co-cb ${x.trong && !on ? 'bo' : ''}"><label class="vp-cb"><input type="checkbox" data-vp="lan-cb" data-k="${x.id}" ${on ? 'checked' : ''} aria-label="Trong lần xử lý: ${x.nd} ${fmt(x.ngay)}"${RO ? ' disabled' : ''}></label><span class="vp-ngay">${fmt(x.ngay)}</span><span class="vp-nd"><b>${x.nd}</b><span class="dim">${x.mon} · ${x.ai === toi() ? 'Bạn' : ten(x.ai)}</span>${tag ? `<span class="vp-tag ${on ? '' : 'cho'}">${tag}</span>` : ''}</span><span class="vp-nut"></span></li>`;
+}
+function oTep(ds, doc) {
+  const con = ds.filter((f) => !S.vpTepBo.includes(f));
+  return `<div class="vp-tep">${con.map((f) => `<span class="tep">${ic('tep')}<a href="#" data-a="toast" data-t="Tải ${f}">${f}</a>${doc || RO ? '' : `<button type="button" class="vuong" data-vp="tep-bo" data-k="${f}" aria-label="Bỏ tệp ${f}">${ic('x')}</button>`}</span>`).join('')}${doc || RO ? '' : `<button type="button" class="nut nut-nho" data-a="toast" data-t="Chọn tệp để đính kèm">${ic('plus')}Thêm tệp</button>`}</div>`;
+}
+function formLan() {
+  const bac = ['RP2 · như cũ', 'RP1', 'WL3', 'WL2'];
+  return `<div class="vp-form"><div class="truong"><span class="lb">Bậc xử lý</span><span class="doan vp-bac" role="group" aria-label="Bậc xử lý">${bac.map((b, i) => `<button type="button" class="${i === S.vpLanBac ? 'on' : ''}" aria-pressed="${i === S.vpLanBac}" data-vp="lan-bac" data-k="${i}">${b}</button>`).join('')}</span>${S.vpLanBac ? '<span class="vp-goi">Đổi bậc · Head duyệt rồi mới thực hiện</span>' : ''}</div>`
+    + `<div class="hang2">${tr('Ngày thực hiện', oNgay('27/11/2026'))}${tr('Người thực hiện', oChon('Trần Ngọc Hà'))}</div>`
+    + tr('Ghi chú xử lý', oDai('', 'mt-lan', { ten: 'Ghi chú xử lý', gt: 'Đã gặp HV sau giờ học, HV hứa nộp bù.' })) + tr('Tài liệu', oTep(TEP_LAN)) + '</div>';
 }
 function formXuLy(n) {
   const bac = ['WL2 · kế tiếp', 'WL3', 'RP1', 'RP2', 'Không nâng'];
@@ -145,10 +189,12 @@ function tuyenVp(v) {
     else if (S.vpDuyet === 'khong') b.push(['bo', 'Head duyệt', 'không duyệt', 'vy', '30/11/2026', '', 'vpB1', [['Lý do', 'Chỉ 1 lần tái phạm, giữ WL2.']]], ['dang', 'GVCN xử lý lại', '', 'ha', '02/12/2026', '', null]);
     else b.push(['dang', 'Head duyệt', '', 'vy', '02/12/2026', 'gan', 'vpB1'], ['cho', 'GVCN thực hiện', 'sau khi Head duyệt', 'ha', ''], ['cho', 'TVV trao đổi với PH', 'sau khi Head duyệt', 'mai', '']);
   } else {
-    const tra = S.vpDaTra.length || v.id === 'vpC3';
+    const tra = S.vpDaTra.length || v.id === 'vpC3'; const traLan = S.vpTraLan === 'da' || v.id === 'vpC4';
     b.push(['xong', 'GVCN xử lý', 'RP2 · 3 vi phạm', 'ha', '26/11/2026', '', null, [['Bậc', 'RP2 (từ RP1)'], ['Ghi chú xử lý', 'Đã gặp HV sau giờ học, HV hứa nộp bù.']]],
       ['dang', 'GVCN thực hiện', '', 'ha', '01/12/2026', 'gan', 'vpC1'],
-      [tra ? 'tam' : 'dang', 'TVV trao đổi với PH', tra ? 'hạn dừng · chờ GV sửa' : '', 'mai', '02/12/2026', tra ? '' : 'gan', 'vpC2']);
+      v.id === 'vpC5' ? ['xong', 'TVV trao đổi với PH', 'đã báo PH 3 vi phạm', 'mai', '27/11/2026', '', 'vpC2'] : [tra || traLan ? 'tam' : 'dang', 'TVV trao đổi với PH', traLan ? 'hạn dừng · chờ GVCN sửa' : tra ? 'hạn dừng · chờ GV sửa' : '', 'mai', '02/12/2026', tra || traLan ? '' : 'gan', 'vpC2']);
+    if (traLan) b.push(['dang', 'GVCN sửa lần xử lý', 'bị trả lại cả lần', 'ha', '02/12/2026', '', 'vpC4', [['Lý do', 'PH nói HV chỉ đi muộn 1 lần trong tuần W4 NOV.']]]);
+    if (v.id === 'vpC5') b.push(['xong', 'GVCN sửa lần xử lý', 'thêm 1 vi phạm', 'ha', '30/11/2026'], ['dang', 'TVV báo PH bổ sung', '1 vi phạm', 'mai', '03/12/2026', '', 'vpC5']);
     if (tra) b.push(['dang', 'GV sửa vi phạm', 'bị trả lại 1', 'khoa', '02/12/2026', '', 'vpC3', [['Vi phạm', '26/11/2026 · Thiếu bài tập Task 1'], ['Lý do', 'PH nói HV đã nộp qua email 26/11.']]]);
   }
   b.forEach((x) => { if (x[2]) x[2] = x[2].replace(/ /g, '\u00a0'); });
@@ -160,7 +206,11 @@ function tuyenVp(v) {
 const PN30 = { ...PN };
 PN['sos-cha'] = (v) => (!v.vp ? PN30['sos-cha'](v) : thanCha(v));
 PN['da-thuc-hien'] = (v) => (!v.vp ? PN30['da-thuc-hien'](v) : { than: khoiVp(v) + `<div class="hang2">${tr('Ngày thực hiện', oNgay(''), { bb: 1 })}${tr('Người thực hiện', oChon('Trần Ngọc Hà'))}</div>${KQ(v, 'Ví dụ: Đã gặp HV sau giờ học')}${tuyenVp(v)}` });
-PN['bao-ph'] = (v) => (!v.vp ? PN30['bao-ph'](v) : { tieu: `Trao đổi với PH · ${mang(v)[0].replace(/ /g, ' ')}`, than: khoiVp(v) + KQ(v, 'Ghi PH nói gì, hẹn gì') + tuyenVp(v), luu: S.vpDaTra.length ? '<span class="luu">Hạn dừng tới khi GV sửa xong</span>' : '' });
+PN['bao-ph'] = (v) => (!v.vp ? PN30['bao-ph'](v) : { tieu: `Trao đổi với PH · ${mang(v)[0].replace(/ /g, ' ')}`, than: khoiVp(v) + (S.vpXung ? tr('Kết quả / ghi chú', oDai('', 'kq-x', { ten: 'Kết quả / ghi chú', gt: 'Đã gọi mẹ HV 15:30. PH biết, hẹn nhắc HV nộp bù Task 1' })) : KQ(v, 'Ghi PH nói gì, hẹn gì')) + tuyenVp(v),
+  luu: S.vpXung === true ? '<span class="luu loi" role="alert">Lần xử lý vừa được sửa (Trần Ngọc Hà · 15:42) — mở lại để xem bản mới. Chữ bạn gõ còn nguyên. <button type="button" class="nut nut-ma" data-vp="mo-lai">Mở lại</button></span>' : S.vpTraLan === 'da' ? '<span class="luu">Hạn dừng tới khi GVCN sửa xong</span>' : S.vpDaTra.length ? '<span class="luu">Hạn dừng tới khi GV sửa xong</span>' : '' });
+PN['tra-lan'] = (v) => ({ tieu: `Sửa lần xử lý · ${mang(v)[0].replace(/ /g, ' ')}`, than: khoiVp(v) + tuyenVp(v), luu: '<span class="luu nhap">Chưa lưu</span>',
+  phu: S.vpTlLan === 0 ? `<button type="button" class="nut nut-chinh" data-vp="lan-gui">${S.vpLanBac ? 'Gửi Head duyệt' : 'Lưu · gửi lại Phan Mai'}</button>` : '<button type="button" class="nut nut-chinh" data-vp="lan-giu">Giữ nguyên · báo Phan Mai</button>' });
+PN['bao-ph-bs'] = (v) => ({ tieu: `Báo PH bổ sung · ${mang(v)[0].replace(/ /g, ' ')}`, than: khoiVp(v) + KQ(v, 'Ghi PH nói gì về vi phạm thêm') + tuyenVp(v) });
 PN['tra-lai'] = (v) => (!v.vp ? PN30['tra-lai'](v) : thanTraLai(v));
 PN['vp-duyet'] = (v) => thanDuyet(v);
 function thanCha(v) {
@@ -169,6 +219,9 @@ function thanCha(v) {
     const n = chonA().length;
     r.phu = `<button type="button" class="nut" data-vp="xl">Thôi</button><button type="button" class="nut nut-chinh ${S.vpLuu === 'dang' ? 'dang-luu' : ''}" data-vp="luu" ${!n || S.vpLuu === 'dang' ? 'disabled' : ''}>${S.vpLuu === 'dang' ? 'Đang lưu…' : S.vpBac ? `Gửi Head duyệt · ${n} vi phạm` : `Lưu xử lý · ${n} vi phạm`}</button>`;
     r.luu = S.vpLuu === 'loi' ? '<span class="luu loi" role="alert">Chưa lưu được. Lựa chọn còn nguyên. <button type="button" class="nut nut-ma" data-vp="luu">Thử lại</button></span>' : S.vpLuu === 'dang' ? '<span class="luu dang">Đang lưu…</span>' : '<span class="luu nhap">Chưa lưu</span>';
+  } else if (HV_VP[v.id] === 'C' && S.vpSuaLan && !RO) {
+    r.phu = `<button type="button" class="nut" data-vp="lan-thoi">Thôi</button><button type="button" class="nut nut-chinh" data-vp="lan-gui">${S.vpLanBac ? 'Gửi Head duyệt' : 'Lưu thay đổi'}</button>`;
+    r.luu = '<span class="luu nhap">Chưa lưu</span>';
   } else if (HV_VP[v.id] === 'A' && S.vpLuu === 'da') r.luu = `<span class="luu da">✓ Đã lưu 15:40 <button type="button" class="nut nut-ma" data-vp="hoan">Hoàn tác</button></span>`;
   return r;
 }
@@ -183,10 +236,10 @@ function thanDuyet(v) {
   return r;
 }
 function thanTraLai(v) {
-  const cach = ['Sửa rồi gửi lại', 'Giữ nguyên', 'Xoá vi phạm'];
+  const cach = ['Sửa lại', 'Giữ nguyên', 'Xoá vi phạm'];
   const than = khoiVp(v) + `<div class="khoi vp-ly-do"><h4>Phan Mai trả lại · 29/11/2026</h4><div class="doc khung">PH nói HV đã nộp Task 1 qua email ngày 26/11. Nhờ thầy kiểm lại.</div></div>`
     + `<div class="truong"><span class="lb">Cách xử lý</span><span class="doan" role="group" aria-label="Cách xử lý">${cach.map((c, i) => `<button type="button" class="${i === S.vpTl ? 'on' : ''}" aria-pressed="${i === S.vpTl}" data-vp="tl" data-k="${i}"${RO ? ' disabled' : ''}>${c}</button>`).join('')}</span></div>`
-    + (S.vpTl === 0 ? `${tr('Vi phạm', oChon('Thiếu bài tập Task 1'))}<div class="hang2">${tr('Ngày vi phạm', oNgay('26/11/2026'))}${tr('Môn', oChon('Writing'))}</div>${tr('Mô tả vi phạm', oDai('', 'mt', { ten: 'Mô tả vi phạm', gt: 'Không nộp Task 1 tuần W4 NOV.' }))}` : S.vpTl === 1 ? tr('Ghi chú cho TVV', oDai('Ví dụ: Email không có tệp đính kèm', 'gc-tl')) : '')
+    + (S.vpTl === 0 ? `${tr('Vi phạm', oChon('Thiếu bài tập Task 1'))}<div class="hang2">${tr('Ngày vi phạm', oNgay('26/11/2026'))}${tr('Môn', oChon('Writing'))}</div>${tr('Mô tả vi phạm', oDai('', 'mt', { ten: 'Mô tả vi phạm', gt: 'Không nộp Task 1 tuần W4 NOV.' }))}${tr('Tài liệu', oTep(['anh-vo-bai-tap.jpg']))}` : S.vpTl === 1 ? tr('Lý do giữ nguyên', oDai('Ví dụ: Email không có tệp đính kèm', 'gc-tl', { ten: 'Lý do giữ nguyên' }), { bb: 1 }) : '')
     + tuyenVp(v);
   return { tieu: `Sửa vi phạm · ${mang(v)[0].replace(/ /g, ' ')}`, than, phu: `<button type="button" class="nut nut-chinh" data-vp="tl-gui">${['Gửi lại', 'Giữ nguyên · báo TVV', 'Xoá vi phạm'][S.vpTl]}</button>` };
 }
@@ -205,7 +258,11 @@ khungPanel = function () {
 
 /* ---------- một nguồn: dòng danh sách + phụ đề panel đọc cùng trạng thái với khối vi phạm (lưu xong cập nhật ngay) ---------- */
 const ve35 = ve;
+const VIEC_C4 = { id: 'vpC4', ma: 'Y6b', n: 'ythuc', m: 'Vi phạm', viecTen: 'Sửa lần xử lý', lop: 'MB FT 101', hv: 'Phạm Gia Hân', bac: 'RP2', ct: 'Mai trả lại cả lần RP2', giu: 'ha', giao: 'mai', han: '2026-12-02', pn: 'tra-lan', cha: 'vpC', vp: 1 };
+const VIEC_C5 = { id: 'vpC5', ma: 'B2', n: 'ythuc', m: 'Trao đổi với PH', viecTen: 'Báo PH bổ sung', lop: 'MB FT 101', hv: 'Phạm Gia Hân', bac: 'RP2', ct: 'báo PH bổ sung · 1 vi phạm', giu: 'mai', giao: 'ha', han: '2026-12-03', pn: 'bao-ph-bs', cha: 'vpC', bph: 1, vp: 1 };
+const coViec = (o, co) => { const i = VIEC.findIndex((x) => x.id === o.id); if (co && i < 0) VIEC.push(o); if (!co && i >= 0) VIEC.splice(i, 1); };
 ve = function () {
+  coViec(VIEC_C4, S.vpTraLan === 'da' || S.viec === 'vpC4'); coViec(VIEC_C5, S.viec === 'vpC5');
   const a = VIEC.find((x) => x.id === 'vpA'); const n = chonA().length;
   if (S.vpLuu === 'da') Object.assign(a, S.vpBac ? { bac: 'WL1', ct: `đề xuất ${BAC[S.vpBac]} · chờ Head` } : { bac: BAC[0], ct: `${BAC[0]} · ${n} vi phạm` });
   else Object.assign(a, { bac: 'WL1', ct: S.vpTt === 'rong' ? 'không còn vi phạm chờ' : `GV ghi ${dsA().length} vi phạm` });
@@ -243,6 +300,19 @@ document.addEventListener('click', (e) => {
     'duyet-hoan': () => { XONG.delete('vpB1'); day({ vpDuyet: null }, true); },
     'thu-tai': () => { day({ vpTt: 'tai' }, true); setTimeout(() => { if (S.vpTt === 'tai') day({ vpTt: null }, true); }, 800); },
     tl: () => day({ vpTl: +k }, true),
+    'sua-lan': () => day({ vpSuaLan: true, vpLanTich: [], vpLanBac: 0, vpLsx: false, vpTepBo: [] }, true),
+    'lan-thoi': () => day({ vpSuaLan: false, vpLanTich: [] }, true),
+    'lan-cb': () => day({ vpLanTich: bo(S.vpLanTich, k) }, true),
+    'lan-bac': () => day({ vpLanBac: +k }, true),
+    'lan-tl': () => day({ vpTlLan: +k }, true),
+    'lan-gui': () => { const them = S.vpLanTich.includes('c4'); const head = S.vpLanBac; day({ vpSuaLan: false }, true); baoToast(head ? 'Đã gửi Head duyệt · lần RP2 sửa' : S.viec === 'vpC4' ? `Đã sửa + gửi lại · Phan Mai có lại hạn${them ? ' · thêm 1 vi phạm' : ''}` : `Đã lưu lần RP2${them ? ' · thêm 1 vi phạm · Phan Mai nhận việc Báo PH bổ sung' : ''}`, 'Hoàn tác', () => day({ vpSuaLan: true }, true)); },
+    'lan-giu': () => baoToast('Đã giữ nguyên lần RP2 · báo Phan Mai kèm lý do', 'Hoàn tác', () => {}),
+    'tra-lan': () => day({ vpTraLan: 'form' }, true),
+    'tra-lan-huy': () => day({ vpTraLan: null }, true),
+    'tra-lan-gui': () => { day({ vpTraLan: 'da' }, true); baoToast('Đã trả lại cả lần RP2 · Trần Ngọc Hà nhận việc Sửa lần xử lý · hạn Trao đổi với PH dừng', 'Thu hồi', () => day({ vpTraLan: null }, true)); },
+    'thu-hoi': () => { day({ vpTraLan: null }, true); baoToast('Đã thu hồi · việc Sửa lần xử lý của Trần Ngọc Hà đã gỡ'); },
+    'tep-bo': () => { day({ vpTepBo: [...S.vpTepBo, k] }, true); baoToast(`Đã bỏ tệp ${k}`, 'Hoàn tác', () => day({ vpTepBo: S.vpTepBo.filter((x) => x !== k) }, true)); },
+    'mo-lai': () => { day({ vpXung: 'mo' }, true); baoToast('Đã mở bản mới của lần xử lý · chữ bạn gõ còn nguyên'); },
     'tl-gui': () => baoToast(['Đã gửi lại · TVV Phan Mai có lại hạn 5 ngày', 'Đã giữ nguyên · báo Phan Mai', 'Đã xoá vi phạm · lần xử lý còn 2 vi phạm'][S.vpTl], 'Hoàn tác', () => {}),
   })[b.dataset.vp]();
 }, true);

@@ -29,7 +29,15 @@ Duyệt → mở NGAY GVCN thực hiện + TVV trao đổi với PH. Không duy�
 
 **Luồng C — TVV trả lại vi phạm (L61).** TVV mở **Trao đổi với PH**: khối nổi có đủ vi phạm của lần xử lý, mỗi dòng nút **Trả lại** (không phải mở việc con).
 Bấm → hộp lý do mở ngay dưới dòng → **Trả lại Khoa** → dòng có nhãn "Đã trả lại · chờ Khoa sửa" + nền nhạt, nút **Rút**; Tuyến thêm "GV sửa vi phạm"; hạn Trao đổi với PH dừng.
-GV ghi mở **Sửa vi phạm**: dòng mình "Bị trả lại · bạn sửa" + lý do TVV + 3 cách cũ: Sửa rồi gửi lại · Giữ nguyên · Xoá vi phạm.
+GV ghi mở **Sửa vi phạm**: dòng mình "Bị trả lại · bạn sửa" + lý do TVV + 3 cách: **Sửa lại** (form tại chỗ đủ trường + Tài liệu thêm / bỏ tệp) · **Giữ nguyên** (lý do bắt buộc) · Xoá vi phạm (N159).
+
+**Luồng D — trả lại cả lần · sửa lần · báo PH bổ sung (N159).**
+- TVV bấm **Trả lại cả lần** ở đầu lần xử lý → lý do bắt buộc tại chỗ → GVCN nhận việc **Sửa lần xử lý**; hạn Trao đổi với PH dừng; TVV **Thu hồi** được.
+- GVCN (việc Sửa lần xử lý) chọn **Sửa lại** hoặc **Giữ nguyên** (lý do bắt buộc). Sửa lại = form tại chỗ: tích vi phạm vào / ra (lần này + vi phạm mới đang chờ + nhóm gập Đã vào Lịch sử), bậc, ngày, người, ghi chú, tài liệu. Đổi bậc → nút **Gửi Head duyệt**; không đổi → **Lưu · gửi lại Phan Mai** (TVV có lại hạn).
+- Lần đã xử lý có nút **Sửa** (cùng form) ở việc chính / Thực hiện — thêm được vi phạm mới.
+- GV ghi vi phạm khi lần đang đi → GVCN thấy "Chờ xử lý · 1 · mới, chưa vào lần xử lý nào"; KHÔNG tự vào lần đang đi.
+- Thêm vi phạm vào lần sau khi đã báo PH → TVV nhận việc **Báo PH bổ sung**: chỉ vi phạm thêm; phần đã báo gập "Đã báo PH 27/11/2026".
+- Lưu trúng lúc lần vừa bị sửa → "Lần xử lý vừa được sửa — mở lại", chữ đang gõ còn nguyên; Mở lại thấy dòng "GVCN thêm 30/11/2026".
 
 **Việc con** (Thực hiện, Trao đổi với PH, Duyệt, Sửa vi phạm): nút **Quay lại việc chính** ở đầu panel (L16) + "Mở việc chính" trong khối; khối nổi giống việc chính (L13, L61).
 **Tuyến**: không ⓘ (L15); mỗi bước một dòng tóm tắt chỉ điều mới ("đề xuất WL3", "WL2 · 2 vi phạm", "hạn dừng · chờ GV sửa") — L14; bấm ˅ mở trường chi tiết + thao tác (Hoàn tác, Nhắc Head, Mở việc) — L18.
@@ -48,7 +56,12 @@ GV ghi mở **Sửa vi phạm**: dòng mình "Bị trả lại · bạn sửa" +
 | w1 | Việc con Thực hiện | Quay lại việc chính · khối nổi "Mô tả việc chính" | L16 · L13 · L61 |
 | w2–w4 | Head duyệt | đề xuất · Duyệt / Không duyệt + lý do · chuyển ngay | L60 |
 | w5–w7 | TVV | Trả lại trên dòng · lý do tại chỗ · Rút · hạn dừng | L61 |
-| w8 | GV sửa | Bị trả lại · 3 cách xử lý | luật cũ v30 |
+| w8, w8b | GV sửa | Sửa lại tại chỗ + Tài liệu · Giữ nguyên + lý do * · Xoá | N159 |
+| x1, x2 | TVV trả lại cả lần | nút đầu lần · lý do tại chỗ · Thu hồi · hạn dừng | N159 |
+| x3–x5, x10 | GVCN bị trả lại cả lần | Sửa lại (tích vào / ra, bậc, ngày, người, ghi chú, tài liệu) · đổi bậc → Gửi Head duyệt · Giữ nguyên + lý do | N159 |
+| x6, x7 | Lần đã đi · vi phạm mới | Chờ xử lý · 1 mới (không tự vào lần) · Sửa lần thêm vi phạm | N159 |
+| x8 | TVV Báo PH bổ sung | chỉ vi phạm thêm · phần đã báo gập | N159 |
+| x9 | Xung đột lưu | "Lần xử lý vừa được sửa — mở lại" · chữ còn nguyên | N159 |
 | w9 | Chỉ đọc | không nút Xử lý · người ghi Sửa / Xoá dòng mình | quyền |
 | r2, r3 | Lỗi / tải | lỗi chỉ trong khối + Thử lại · khung xương | — |
 | k1–k6 | 1280 · 375 · sáng | không cuộn ngang · nút ≥ 44 · ô tích 40 × 44 | DESIGN |
@@ -64,6 +77,9 @@ GV ghi mở **Sửa vi phạm**: dòng mình "Bị trả lại · bạn sửa" +
 | Bậc khác kế tiếp | Head duyệt | giữ |
 | Sau duyệt | Đã thực hiện, rồi mới Trao đổi với PH | GVCN thực hiện + TVV trao đổi với PH mở cùng lúc ngay khi duyệt / lưu |
 | Trả lại | phải mở việc Trao đổi với PH, chọn vi phạm | nút **Trả lại** trên từng dòng ở mọi việc của cụm (người có quyền) + Rút |
+| Trả lại cả lần xử lý | không có | **Trả lại cả lần** + lý do · Thu hồi; GVCN Sửa lại / Giữ nguyên (N159) |
+| Sửa lần đã xử lý | không có (xoá làm lại) | nút **Sửa** ở lần xử lý, cùng form; thêm vi phạm mới → TVV Báo PH bổ sung (N159) |
+| GV sửa vi phạm bị trả lại | mở hộp ghi vi phạm | sửa tại chỗ + tài liệu; Giữ nguyên cần lý do (N159) |
 | Sửa vi phạm bị trả lại | Sửa rồi gửi lại · Giữ nguyên · Xoá | giữ |
 | Về việc chính | dòng chữ đường dẫn | nút **Quay lại việc chính** |
 | Giải thích ⓘ trong panel | có | bỏ (L15) |
