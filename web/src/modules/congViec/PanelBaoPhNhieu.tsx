@@ -4,12 +4,15 @@ import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
 import { Skeleton } from '../../ui/ui.tsx';
+import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
+import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
+import { lucVn } from './gioVn.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { shortDate } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { PanelBaoPhTvv } from './PanelBaoPhTvv.tsx';
-import { KhoiGiaoViec, thaoTacChung, useGiaoViec, type KhoiGv, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
+import { KhoiGiaoViec, dongLichSuGiao, thaoTacChung, useGiaoViec, type KhoiGv, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
 import { DauEmBaoPh, chiXemAi, ThanEmBaoPh, useEmBaoPh, type EmLo } from './KhoiEmBaoPh.tsx';
 
 type Con = NonNullable<WorkItem['con']>[number];
@@ -38,6 +41,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
   /* Đầu lô: khối giao việc của HV chưa xong có hạn sớm nhất (cả lô xong → HV đầu, chỉ đọc). */
   const dai = [...conMo].sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9'))[0] ?? ds[0];
   const gv = useGiaoViec('bao_ph', dai?.viecId);
+  const hn = useNgayNghiepVu().homNay ?? '';
   const hanKhac = conMo.filter((c) => c !== dai && c.due !== dai?.due).length;
   /* [XM-1]: đổi ở đầu lô → HV đại diện qua đường chung, rồi mọi HV chưa xong khác (so-và-đổi bằng giá trị của TỪNG HV); lỗi một phần thì báo số HV chưa đổi. */
   const khac = async (f: (id: number, em: EmLo) => Promise<unknown>) => {
@@ -74,7 +78,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
   const luot = [...new Set(ds.map((c) => lo?.[c.viecId!]?.moTa?.luot).filter(Boolean))] as string[];
   const chuaDat = ds.every((c) => lo?.[c.viecId!]?.moTa?.chuaDat);
   const dong2 = laChuyenLop ? (tuanChinh ? t('vào {tuan}', { tuan: tuanChinh }) : null)
-    : luot.length === 1 ? [dich(luot[0]), chuaDat ? t('HV chưa đạt kỳ vọng') : null].filter(Boolean).join(' · ')
+    : luot.length === 1 ? [dich(luot[0]), chuaDat ? t('HV chưa đạt kỳ vọng') : null].filter(Boolean).map((x) => x!.replace(/ /g, '\u00a0')).join(' · ')   // mỗi cụm một dòng (375)
       : nguon.slice(1).join(' · ') || null;
   const dau = dauViec({ lop: it.classCode, ngCanh: dong2 });
   const sauDoi = (k: number) => (doi: boolean, xong?: boolean, ngay?: string | null) => {
@@ -105,6 +109,10 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
               onMo={(m) => setMo(m ? c.viecId! : null)} onDoi={sauDoi(c.viecId!)} onLe={() => setLe(c)} />)}
           </ul>
         )}
+        {/* PTA chốt 09/12 (XM ⋯ mockup p1): không ⋯ một mục — Nhật ký gập cuối lô, cùng kiểu panel lẻ (đổi người / hạn / theo dõi của lô). */}
+        <LichSuGap so={gv.g?.lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
+          <DsLichSu dong={dongLichSuGiao(gv.g, hn).sort((a, b) => b.luc.localeCompare(a.luc)).map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
+        </LichSuGap>
       </div>
     </KhungPanel>
   );

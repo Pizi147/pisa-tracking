@@ -22,14 +22,14 @@ máy chủ `GET /y-thuc/bao-ph-lo` (thêm mô tả có cấu trúc + trạng th�
 | p4 · k3 | Xong → toast Hoàn tác, em chưa xong kế tự mở | `PanelBaoPhNhieu` | — (bấm thử) | KHỚP |
 | p6 | Đủ lô → "✓ Đã báo cả lô" + Việc tiếp › | chân panel | — (bấm thử) | KHỚP |
 | r1 | Chỉ đọc (GVCN): ô kết quả là chữ, không Xong / Mở lại / Bỏ việc, chân "Chỉ xem · {Phụ trách} hoặc Head làm" | cờ máy chủ `coThe`; `chiXemBaoPh` (người xem HV / người theo dõi) được nhận khối em | chi-doc-1440 | KHỚP (sửa lỗi: trước đó GVCN mở panel lẻ nhận `{}`, khối em xoay mãi) |
-| p1 dòng 2 | "Progress W.. · HV chưa đạt kỳ vọng" dưới tiêu đề lô | chưa có | lo-1440 | KHÁC — tiêu đề đã nói việc; thêm khi có nguồn tuần Progress chung cho lô |
+| p1 dòng 2 | "Progress W.. · HV chưa đạt kỳ vọng" dưới tiêu đề lô | `luot` + `chuaDat` trong mô tả đã tải (cùng chữ câu đầu, không request / câu thêm); lượt khác nhau → chữ nguồn; chuyển lớp → "vào W.."; mỗi cụm không ngắt (375) | lo-1440 · lo-375 | KHỚP (PTA chốt 09/12) — chữ lượt theo dữ liệu ("Progress Test · W2 SEP") |
 | l1 | Ô Trạng thái việc lẻ | `nut-ht` chung (viền nét đứt) như mọi việc | le-1440 | KHÁC — một nút Hoàn thành một kiểu (khung việc một kiểu 01/12) |
 | l1 | Tên HV trong tiêu đề | tiêu đề "Gọi PH báo {bậc}" / "Báo PH chuyển lớp · A → B", tên HV dòng 2 (link hồ sơ) | le-1440 | KHỚP ý, tên ở dòng 2 để giữ link hồ sơ |
 | k5 (375) | Phụ trách / Theo dõi / Hạn một hàng | xếp dọc theo `KhoiGiaoViec` chung | lo-375 | KHÁC — cùng khối với mọi panel việc |
 | p8 | Nút Dịch | chỉ hiện khi máy chủ bật `dichBat` (máy local tắt); ảnh dùng nhận xét giả lập qua route | lo-1440 | KHỚP (điều kiện bật) |
 | k1 – k5 | 1280 · 375 | CSS `lo-*` | lo-1280 · lo-375 | KHỚP |
 | (cũ) | ⓘ cạnh ✕ | — | — | BỎ (L15) |
-| p1 | ⋯ đầu panel lô: Sửa nội dung · Lịch sử | lô trên main KHÔNG có ⋯; lịch sử từng em qua Tuyến · Nhật ký › | — | [XM] hỏi PTA: thêm ⋯ cho lô (sửa nội dung chung?) hay giữ như nay |
+| p1 | ⋯ đầu panel lô: Sửa nội dung · Lịch sử | khối **Nhật ký** gập cuối lô (`dongLichSuGiao`: đổi người / hạn / theo dõi, Xong / Mở lại), cùng kiểu panel lẻ | lo-1440 (gập, dưới em cuối) | BỎ ⋯ (PTA chốt 09/12): ⋯ chỉ còn một mục (luật không ⋯ một mục); Mô tả do máy sinh, không có "Sửa nội dung" |
 
 ## Thao tác TRƯỚC → SAU
 
@@ -68,4 +68,4 @@ Không mất thao tác nào: Việc tiếp ›, Bỏ việc, Trả lại (lô vi
 - `impeccable detect` (PanelBaoPhNhieu · KhoiEmBaoPh · PanelBaoPhTvv): 0 mẫu xấu.
 - critique (ảnh lo / cl / le / chi-doc · 1440 / 1280 / 375): không P0 / P1. Thứ bậc: tiêu đề việc → n/N + Phụ trách / Hạn → dòng em → Mô tả (khung viền) → ô Kết quả; trạng thái em bằng dấu + chữ, không chỉ màu.
 - audit: dấu ○ / ✓ là nút có nhãn ("Xong · đã báo PH · {tên}"); Bỏ việc… mở hộp nổi, Esc đóng; ô lỗi lưu giữ chữ + Thử lại; 375 không tràn ngang.
-- Bấm thử (Playwright tự viết, TVV u28 + GVCN u7, DB demo, đã khôi phục): 14/14 — ô trống chặn Xong có lý do · lỗi lưu giả lập → Chưa lưu + Thử lại, Xong tắt · Thử lại lưu được · Xong → toast Hoàn tác, n/N 1/3, em kế tự mở · Hoàn tác về 0/3 · Bỏ việc… mở / Esc · Tuyến · Nhật ký › → ‹ Về lô đúng lô · không lỗi trang.
+- Bấm thử (Playwright tự viết, TVV u28 + GVCN u7, DB demo, đã khôi phục): 17/17 — dòng 2 đầu lô · không ⋯ · Nhật ký gập cuối lô · ô trống chặn Xong có lý do · lỗi lưu giả lập → Chưa lưu + Thử lại, Xong tắt · Thử lại lưu được · Xong → toast Hoàn tác, n/N 1/3, em kế tự mở · Hoàn tác về 0/3 · Bỏ việc… mở / Esc · Tuyến · Nhật ký › → ‹ Về lô đúng lô · không lỗi trang.
