@@ -15,6 +15,7 @@ import { TheLoai, TomLanXuLy } from '../yThuc/BangLan.tsx';
 import { DaiChoGvSua, DaiDaLam, DsViPhamBaoPh, HOAN_TAC_MS, KhoiTraLai, TheChoGv, guiTraLai, hoanTacTraLai, rutTraLai, type TraLaiMo, type ViPhamBaoPh } from '../yThuc/TraLai.tsx';
 import { ChuDich } from '../../ui/ChuDich.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
+import { useNgayHan } from '../../ui/hanNgan.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import {
@@ -118,6 +119,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
 }) {
   const { homNay } = useNgayNghiepVu();
   const hn = homNay ?? '';
+  const ngayHan = useNgayHan();
   const { data: v, error, reload } = useApi<ViecBaoPh>(`/y-thuc/bao-ph/${it.viecId}`, [it.viecId]);
   /* GV-2 (N58): khối Phụ trách · Hạn · Theo dõi đầu thân panel — một GET song song; Meeting: thêm hai phần (một GET, chỉ khi là việc Meeting). */
   const gv = useGiaoViec('bao_ph', it.viecId);
@@ -203,7 +205,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
     huy: null,
     trai: <span role="status" className="font-semibold text-done">✓ {daLuu.kq === 'da_bao'
       ? t('Đã lưu {gio} · Việc xong', { gio: daLuu.luc })
-      : t('Đã lưu lần thử {n} · việc vẫn mở, hạn giữ {ngay}', { n: daLuu.lan, ngay: shortDate(v.han, hn) })}</span>,
+      : t('Đã lưu lần thử {n} · việc vẫn mở, hạn giữ {ngay}', { n: daLuu.lan, ngay: ngayHan(v.han) })}</span>,
     phu: daLuu.kq === 'da_bao' && v.coTheGhi ? <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={suaLai}>{t('Sửa')}</button>
       : <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={onDong}>{t('Đóng')}</button>,
     chinh: nutTiep || (daLuu.kq === 'da_bao' ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={onDong}>{t('Đóng')}</button> : null),
@@ -244,7 +246,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const rut = async (y: TraLaiMo) => {
     await rutTraLai(y.id);
     sauTraLai();
-    setVua({ chu: t('Đã rút · hạn Trao đổi với PH {ngay} chạy lại', { ngay: shortDate(v.han, hn) }), het: Date.now() + HOAN_TAC_MS, hoanTac: async () => {
+    setVua({ chu: t('Đã rút · hạn Trao đổi với PH {ngay} chạy lại', { ngay: ngayHan(v.han) }), het: Date.now() + HOAN_TAC_MS, hoanTac: async () => {
       await guiTraLai(y.violationId ? { violationId: y.violationId } : { measureId: y.measureId! }, y.lyDo); setVua(null); sauTraLai();
     } });
   };
@@ -377,7 +379,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   );
   return (
     <KhungPanel hd="bao-ph" tieuDe={tieuDe} dau={dau} onDong={onDong} chan={chan}
-      quyChe={sua ? (v.choGvSua && v.trangThai === 'mo' ? { chu: t('Hạn tạm dừng khi chờ GV · GV gửi lại → hạn mới 5 ngày') } : quyCheBaoPhTvv(kq === 'chua_lien_he', v.han ? shortDate(v.han, hn) : null)) : null}>
+      quyChe={sua ? (v.choGvSua && v.trangThai === 'mo' ? { chu: t('Hạn tạm dừng khi chờ GV · GV gửi lại → hạn mới 5 ngày') } : quyCheBaoPhTvv(kq === 'chua_lien_he', v.han ? ngayHan(v.han) : null)) : null}>
       {than}
     </KhungPanel>
   );

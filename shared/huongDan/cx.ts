@@ -1,7 +1,7 @@
 /**
  * Hướng dẫn CX — HD-V2 (c), HD-V3-C (13/11, đối chiếu `docs/superpowers/specs/2026-11-13-huong-dan-v3/doi-chieu-tvv-cx.md`). Như TVV nhưng theo chi nhánh của
  * CX (bỏ trống = toàn hệ thống): Tổng quan V5 (5 ô + Theo chi nhánh), Học viên & Lớp, Kết quả thi thật ở Hồ sơ HV. N52 (chủ SP 18/11): xem mọi thứ như QL (Test,
- * Công việc, phần GV); sửa phía TVV (Bước tiếp, lộ trình, môn, Trao đổi với PH…) + Ý thức + lớp / chuyển lớp; không học thuật (điểm, Case / PA). N58 + N63 (21/11): CX có việc riêng — Kết quả meeting
+ * Công việc, phần GV); sửa phía TVV (Bước tiếp, lộ trình, môn, Trao đổi với PH…) + Ý thức + lớp / chuyển lớp; không học thuật (điểm, Case / PA). N58 + N63 (21/11): CX có việc riêng — GĐCN/CX ghi kết quả họp
  * và việc được giao; Cuối khoá: chỉ xem.
  * Việc, màn, luật dùng lại của `tvv.ts` (`lam` là MỘT nguồn — xem `ql.ts`).
  */
@@ -36,8 +36,8 @@ const VIEC_CX: ViecHd[] = [
   {
     id: 'meeting', ten: 'Theo dõi meeting CX/GĐCN', nhom: 'hv',
     loiChinh: { man: 'ho-so-hv', chu: 'Hồ sơ HV › Ý thức & Phối hợp' },
-    buoc: ['GVCN bấm <b>Xác nhận meeting</b> thì BPXL xếp lịch, bạn ghi kết quả meeting, TVV báo PH.',
-      'Xem tiến độ: hồ sơ HV › tab <b>Ý thức & Phối hợp</b> › <b>Phối hợp SOS</b>; cột báo PH ghi “Chờ TVV” hoặc kết quả.', 'Kết quả meeting là việc của bạn: <b>Công việc › Trao đổi với PH</b>, ghi kết quả rồi <b>Hoàn thành</b> (chi nhánh chưa có CX: Head).'],
+    buoc: ['GVCN giữ Meeting ở <b>Chọn phối hợp</b> thì BPXL xếp lịch, GĐCN/CX ghi kết quả họp, TVV trao đổi với PH.',
+      'Xem tiến độ: hồ sơ HV › tab <b>Ý thức & Phối hợp</b> › <b>Phối hợp SOS</b>; cột báo PH ghi “Chờ TVV” hoặc kết quả.', '<b>GĐCN/CX ghi kết quả họp</b> ở <b>Công việc › Trao đổi với PH</b>: mặc định GĐCN (chưa có GĐCN: CX, rồi Head), GĐCN / Head đổi được sang CX; ghi kết quả rồi <b>Hoàn thành</b>.'],
     tuKhac: ['sos 3', 'ý thức', 'gđcn', 'họp', 'report 4', 'meeting'],
   },
   {
@@ -85,7 +85,7 @@ const HD_CX_DAY: HuongDan = {
       khongLam: [...KHONG],
       muc: [
         { id: 'cx-tq-so', ten: 'Theo chi nhánh', buoc: ['Bảng (cùng bảng Quản trị): Đạt MT · Đạt Target thi thật · SOS 2–3 · Case chưa có PA · Thi tháng này; hàng cuối <b>Toàn hệ thống</b>.', 'Bấm dòng một chi nhánh: trang chuyển sang chi nhánh đó (như ô <b>Chi nhánh</b> đầu trang).'] },
-        { id: 'cx-tq-dau', ten: 'Đầu trang', buoc: ['Link <b>Lịch thi ›</b> · <b>Báo cáo ›</b> (mở tab <b>Chi nhánh</b> của Phân tích).', 'Chuông: khối <b>Việc cần làm</b> (Kết quả meeting, việc được giao cho bạn) và khối <b>Cập nhật</b>.'] },
+        { id: 'cx-tq-dau', ten: 'Đầu trang', buoc: ['Link <b>Lịch thi ›</b> · <b>Báo cáo ›</b> (mở tab <b>Chi nhánh</b> của Phân tích).', 'Chuông: khối <b>Việc cần làm</b> (GĐCN/CX ghi kết quả họp, việc được giao cho bạn) và khối <b>Cập nhật</b>.'] },
       ],
     },
     { /* SUA-2211-B (chủ SP 22/11 ý 14): TVV không còn Phân tích — màn này chỉ của CX. */ id: 'phan-tich', ten: 'Phân tích', duong: ['/phan-tich'], khongLam: [KHONG[0]], dangO: { cau: 'Thống kê theo kỳ: chi nhánh, thi thật, SOS.', truoc: { chu: 'Tổng quan', duong: '/' } }, muc: [{ id: 'cx-pt', ten: 'Tab phân tích', buoc: ['<b>Chi nhánh</b> · <b>Thi thật</b> · <b>SOS</b> · <b>Giáo viên</b> · <b>Ý thức</b> (Phân tích V2), như Head.',
@@ -112,9 +112,9 @@ const HD_CX_DAY: HuongDan = {
     },
     {
       id: 'cong-viec', ten: 'Công việc', duong: [CV],
-      dangO: { cau: 'Mọi việc trong phạm vi của bạn — xem, sửa khi cần; Kết quả meeting và việc được giao là của bạn.', truoc: { chu: 'Tổng quan', duong: '/' } },
+      dangO: { cau: 'Mọi việc trong phạm vi của bạn — xem, sửa khi cần; GĐCN/CX ghi kết quả họp và việc được giao cho bạn là của bạn.', truoc: { chu: 'Tổng quan', duong: '/' } },
       muc: [{ id: 'cx-vh', ten: 'Giao việc, theo dõi', buoc: ['Tab <b>Vận hành</b> › <b>Tất cả</b>: việc giao tay của mọi người. <b>+ Giao việc</b>: chọn <b>Hạng mục</b>, người phụ trách, hạn; thêm việc con, <b>Lặp lại</b>, tệp khi cần.', 'Bấm dòng mở việc tại chỗ: <b>Hạn</b>, <b>Phụ trách</b>, <b>Khẩn cấp</b>, việc con.', '<b>Nhóm…</b>: tạo, đổi tên, sắp ▲▼, ẩn nhóm của chi nhánh.'] }, { id: 'cx-cv', ten: 'Xem, sửa việc', buoc: ['Mặc định <b>Của tôi</b> (không có việc riêng thì <b>Tất cả</b>); <b>Của GV</b>: việc GV giữ.',
-        'Bấm dòng mở việc ngay tại trang; lưu là xong — lịch sử ghi tên bạn, việc vẫn của người giữ.', 'Bạn làm: <b>Kết quả meeting</b> và việc được giao ở tab <b>Vận hành</b> của Công việc.'] }],
+        'Bấm dòng mở việc ngay tại trang; lưu là xong — lịch sử ghi tên bạn, việc vẫn của người giữ.', 'Bạn làm: <b>GĐCN/CX ghi kết quả họp</b> và việc được giao ở tab <b>Vận hành</b> của Công việc.'] }],
     },
     { id: 'yeu-cau', ten: 'Yêu cầu của tôi', duong: [`${CV}/yeu-cau`], dangO: { cau: 'Đề nghị bạn đã gửi và kết quả.', truoc: { chu: 'Công việc', duong: CV } },
       muc: [{ id: 'cx-yc', ten: 'Xem yêu cầu đã gửi', buoc: ['Mỗi dòng một đề nghị: trạng thái <b>Chờ</b> · <b>Đã duyệt</b> · <b>Từ chối</b>; bấm dòng xem chi tiết.'] }] },

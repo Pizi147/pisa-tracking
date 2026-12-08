@@ -67,16 +67,16 @@ export const VIEC_TVV: ViecHd[] = [
     tuKhac: ['meeting', 'gđcn', 'cx', 'họp', 'sos 3', 'phối hợp sos', 'báo phụ huynh'],
   },
   {
-    /* GV-1 (N58, B2): hai phần Meeting CX / GĐCN — BPXL xếp lịch, CX ghi kết quả; TVV xếp khi chi nhánh chưa có BPXL, nhập hộ CX. */
-    id: 'meeting-phan', ten: 'Xếp lịch họp, Kết quả meeting', nhom: 'hv', tab: 'bao-ph', viecWeb: ['meeting_xep_lich', 'meeting_ket_qua'],
+    /* GV-1 (N58, B2): hai phần Meeting CX / GĐCN — BPXL xếp lịch, GĐCN/CX ghi kết quả họp; TVV xếp khi chi nhánh chưa có BPXL, nhập hộ CX. */
+    id: 'meeting-phan', ten: 'Xếp lịch họp, GĐCN/CX ghi kết quả họp', nhom: 'hv', tab: 'bao-ph', viecWeb: ['meeting_xep_lich', 'meeting_ket_qua'],
     loiChinh: { man: 'cong-viec', chu: 'Công việc › Trao đổi với PH', duong: CV },
     loiTat: ['p-phoi-hop'], cung: 'mở cùng bảng.',
     khiCo: 'GVCN xác nhận Meeting CX/GĐCN của HV sau lượt Mock có SOS.',
-    buoc: ['Bấm <b>Hoàn thành</b> ở dòng <b>Xếp lịch họp</b> (ghi ngày giờ họp nếu muốn).', 'Ở <b>Kết quả meeting</b>: ghi kết quả rồi bấm <b>Hoàn thành</b>; TVV cũng ghi được.'],
+    buoc: ['Bấm <b>Hoàn thành</b> ở dòng <b>Xếp lịch họp</b> (ghi ngày giờ họp nếu muốn).', 'Ở <b>GĐCN/CX ghi kết quả họp</b>: ghi kết quả rồi bấm <b>Hoàn thành</b>; TVV cũng ghi hộ được.'],
     xong: 'Phần đó Hoàn thành; ba phần không chờ nhau.',
     sai: 'Bấm <b>Hoàn tác</b> hoặc sửa rồi lưu lại.',
-    khongDuoc: ['Chi nhánh chưa có BPXL: TVV của HV xếp lịch; chưa có CX: Head ghi kết quả.'],
-    tuKhac: ['meeting', 'xếp lịch họp', 'kết quả meeting', 'bpxl', 'cx', 'họp'],
+    khongDuoc: ['Chi nhánh chưa có BPXL: TVV của HV xếp lịch; chưa có GĐCN / CX: Head ghi kết quả.'],
+    tuKhac: ['meeting', 'xếp lịch họp', 'kết quả meeting', 'kết quả họp', 'bpxl', 'cx', 'gđcn', 'họp'],
   },
   {
     id: 'han-bao-ph', ten: 'Sửa hạn, bỏ việc Trao đổi với PH', nhom: 'hv',

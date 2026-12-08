@@ -14,6 +14,7 @@ import { XemCaseViec, useXem } from '../../lib/quayLai.ts';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { chonNguoi, phuGv } from '../classes/ClassCreatePanel.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
+import { useNgayHan } from '../../ui/hanNgan.ts';
 import { NganCase } from '../students/NganCase.tsx';
 import { tenNganCase, type CaseDetail } from '../cases/CasePanel.tsx';
 import { DoiNguoiPhuTrach } from '../cases/DoiNguoiPhuTrach.tsx';
@@ -33,7 +34,7 @@ import { oThuong } from '../cham/LuoiThuong.tsx';
 import { CaseLo } from './CaseLo.tsx';
 import { PanelXetKyVong } from './PanelXetKyVong.tsx';
 import { tenBoEm } from './DanhSachViec.tsx';
-import { KHOA_CHAM_SPEAKING, TRAN_CHU_DAI, conThieuFt, demBaiViec, LOAI_HAN_CUA_VIEC, duongLichTest, emCuaViec, laViecChamCheo, tenMon, tuanLich, quyCheNhapDiem, quyChePhanCong, quyChePhoiHopSos, quyChePhoiHopTvv, shortDate } from '@shared/domain/index.ts';
+import { KHOA_CHAM_SPEAKING, TRAN_CHU_DAI, conThieuFt, demBaiViec, LOAI_HAN_CUA_VIEC, duongLichTest, emCuaViec, laViecChamCheo, tenMon, tuanLich, quyCheNhapDiem, quyChePhanCong, quyChePhoiHopSos, quyChePhoiHopTvv } from '@shared/domain/index.ts';
 import { PanelChamSpeaking } from './PanelChamSpeaking.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { laLo, soCuaKhoa } from './lamTaiCho.ts';
@@ -42,7 +43,7 @@ import { PanelTraLai } from './PanelTraLai.tsx';
 import type { CoordTurn } from '../yThuc/PhoiHopSosSection.tsx';
 import type { TomTuyen, Tuyen } from '../yThuc/kieu.ts';
 import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
-import { BangPhoiHop, FormBo } from '../yThuc/BangPhoiHop.tsx';
+import { BangPhoiHop, FormBo, TheDeNghiBo, khoiPhucDuoc, nhanBo } from '../yThuc/BangPhoiHop.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { DsEmBanGiao } from '../classes/banGiaoChung.tsx';
 import { ghiViecMo } from '../../lib/hdNgCanh.ts';
@@ -403,14 +404,14 @@ function PanelViecChinhSos({ it, onDong, onTiep }: { it: WorkItem; onDong: () =>
           {cha && <OChu nhan={t('Mô tả việc chính')} chu={cha.moTa} suaDuoc={cha.coTheSua && cha.trangThai !== 'xong'} tran={TRAN_CHU_DAI} placeholder={t('Cần làm gì, lưu ý gì')}
             onLuu={async (moTa) => { sau(await api.post<ChaSos>(duong('mo-ta'), { moTa: moTa || null, moTaCu: cha.moTaTuDong ? null : cha.moTa })); }} onTaiLai={reload} />}
           {/* E1 (mockup v33 e1): Case & phương án theo kỹ năng — sau Mô tả, trước Kết quả. */}
-          {cha?.cases && <KhoiCasePa cases={cha.cases} nhanLuot={data?.tieuDe.replace(/^Phối hợp SOS · /, '') ?? null} />}
+          {cha?.cases && <KhoiCasePa cases={cha.cases} nhanLuot={data?.tieuDe.replace(/^Phối hợp SOS · /, '') ?? null} gapSan />}
           {/* CV-M2b (mockup v30 d9): Kết quả / ghi chú việc chính — bấm là sửa; máy chủ trả phần đổi. */}
           {cha && (cha.ketQua || cha.coTheSua) && <OChu nhan={t('Kết quả / ghi chú')} chu={cha.ketQua?.noiDung ?? null} suaDuoc={cha.coTheSua} tran={TRAN_CHU_DAI} luc={cha.ketQua?.suaLuc ?? null}
             placeholder={t('Ghi kết quả, ghi chú')} onTaiLai={reload} onLuu={async (noiDung) => {
               const r = await api.put<{ ketQua: ChaSos['ketQua'] }>(`/giao-viec/sos/${cha.attemptId}/chu`, { khoi: 'ket_qua', noiDung, noiDungCu: cha.ketQua?.noiDung ?? '' });
               setBan({ ...cha, ketQua: r.ketQua });
             }} />}
-          <TuyenViec g={cha ? khoiCuaCha(cha) : null} tuyen={data} anCha />
+          <TuyenViec g={cha ? khoiCuaCha(cha) : null} tuyen={data} anCha anCase />
           {/* PR SOS-chính (mockup v30 d9, N87): "+ Thêm việc con" dưới Tuyến — việc tay gắn việc chính (`chaLoai` 'sos'). */}
           {cha && <MucViecCon g={khoiCuaCha(cha)} chaLoai="sos" onDoi={reload} coTuyen />}
           {cha && (() => { const ls = dongLichSuGiao(khoiCuaCha(cha), hn).sort((a, b) => b.luc.localeCompare(a.luc)); return (
@@ -556,7 +557,8 @@ function PanelPhoiHop({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: (
   const ten = tvv ? t('Trao đổi với PH · Meeting CX/GĐCN') : dich((it.tieuDe ?? '').split(' · ')[0] || t('Phối hợp SOS'));   // rà 03/12: dòng dựng từ bước Tuyến cũ có thể thiếu tiêu đề
   const { homNay } = useNgayNghiepVu();
   /* GD-4b Q53 / Q54 / Q62: dòng Meeting CX/GĐCN → câu Meeting (TVV nhận việc báo PH); dòng khác → câu Xác nhận. "Bỏ" chọn ở từng em → vào ⓘ. */
-  const han = it.due ? shortDate(it.due, homNay) : null;
+  const ngayHan = useNgayHan();
+  const han = it.due ? ngayHan(it.due) : null;
   const qc = tvv ? quyChePhoiHopTvv(han) : { ...quyChePhoiHopSos(/meeting/i.test(it.tieuDe ?? '') ? 'meeting' : 'xac-nhan', han), chiTiet: quyChePhoiHopSos('bo', null).chu };
   const n = it.con?.length ?? it.count ?? 1;
   /* PTA rà #2618 (mockup v30 d10 + N97): panel MỘT việc con — không khối HV (tên · SOS · Trượt đã ở Mô tả việc chính); "Bỏ việc…" / "Đưa lại Cần xử lý" vào ⋯ đầu panel. */
@@ -567,13 +569,16 @@ function PanelPhoiHop({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: (
   /* T4: dòng dựng từ bước Tuyến (hồ sơ HV / lớp) không mang lượt — lấy lượt từ thẻ Phối hợp của em vừa tải. */
   const luot = it.attemptId ?? viec1?.r.attemptId ?? null;
   const tuyenCon = useApi<Tuyen>(mot && luot != null ? `/tuyen/phoi_hop/${luot}` : null, [mot, luot]);
-  const daDoi1 = () => { reload(); onDaLam(); };
-  const moLai1 = async () => {
-    try { await api.post(`/phoi-hop-sos/${mot}/mo-lai`); toast.push('ok', t('Đã đưa lại Cần xử lý')); invalidate('/my-work'); daDoi1(); } catch (e: any) { toast.push('error', e.message); }
+  const daDoi1 = () => { invalidate('/tuyen'); reload(); gv.reload(); onDaLam(); };   // N170: Bỏ / Khôi phục / Đề nghị bỏ đổi bước Tuyến đang mở ở hồ sơ · N179 ①: Đề nghị bỏ / Rút đổi Hạn (tạm dừng) → tải lại khối Hạn
+  const moLai1 = async (khoiPhuc = false) => {
+    try { await api.post(`/phoi-hop-sos/${mot}/mo-lai`); toast.push('ok', khoiPhuc ? t('Đã khôi phục') : t('Đã đưa lại Cần xử lý')); invalidate('/my-work'); daDoi1(); } catch (e: any) { toast.push('error', e.message); }
   };
+  const nhanBo1 = viec1 ? nhanBo(viec1.a) : null;   // N170: việc hệ thống sinh → "Đề nghị bỏ…" (Head duyệt)
+  const mucBo1 = nhanBo1 ? [{ key: 'bo', nhan: nhanBo1, onChon: () => setBo(true) }] : [];
   const mucMot = !viec1 || !lam1 ? [] : viec1.a.status === 'done'
-    ? [{ key: 'mo-lai', nhan: t('Đưa lại Cần xử lý'), onChon: () => void moLai1() }, { key: 'bo', nhan: t('Bỏ việc…'), onChon: () => setBo(true) }]
-    : viec1.a.status === 'pending' ? [{ key: 'bo', nhan: t('Bỏ việc…'), onChon: () => setBo(true) }] : [];
+    ? [{ key: 'mo-lai', nhan: t('Đưa lại Cần xử lý'), onChon: () => void moLai1() }, ...mucBo1]
+    : viec1.a.status === 'pending' ? mucBo1
+    : khoiPhucDuoc(viec1.a) ? [{ key: 'khoi-phuc', nhan: t('Khôi phục'), onChon: () => void moLai1(true) }] : [];   // N165: mở từ bước ✕ của Tuyến (Meeting thi gần)
   /* YT-3 (N91): panel MỘT việc con (`phoi_hop_viec:`) — dòng phụ là HV · lớp (không "1 HV cần làm"); hạn đã ở khối Hạn của khung chung. */
   const dau = mot ? { ...dauViec({ em: it.studentId ? { id: it.studentId, ten: it.studentName } : undefined, lop: it.classCode }),
     ghim: mucMot.length ? <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={mucMot} /> : undefined } : dauViec({
@@ -591,7 +596,8 @@ function PanelPhoiHop({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: (
         chinh: onTiep ? <button type="button" className={data && !data.rows.some((r) => r.canAct && !r.summary.complete) ? 'btn btn-primary min-h-[44px] sm:min-h-0' : 'btn min-h-[44px] sm:min-h-0'} onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined,
       }}>
       <div className="flex flex-col gap-3 pt-2">
-        {bo && viec1 && <FormBo id={viec1.a.id} tvv={null} onDong={() => setBo(false)} onXong={() => { setBo(false); daDoi1(); }} />}
+        {bo && viec1 && <FormBo id={viec1.a.id} tvv={null} deNghi={viec1.a.boThang === false} onDong={() => setBo(false)} onXong={() => { setBo(false); daDoi1(); }} />}
+        {viec1?.a.deNghiBo && viec1.a.status === 'pending' && <TheDeNghiBo a={viec1.a} onXong={daDoi1} />}
         {/* PTA rà #2618 (mockup d10): "Mô tả việc con" điền sẵn phần việc của vai (bấm là sửa). */}
         {gv.g && <KhoiGiaoViec g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={onDaLam} tenHv={mot ? it.studentName : undefined} moTaMacDinh={viec1 ? `${viec1.a.name}.` : undefined} />}
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />

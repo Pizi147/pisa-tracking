@@ -1,4 +1,6 @@
-# Bàn giao S9 `sos-chon-phoi-hop` — N160 "Chọn phối hợp" (sửa N91 "việc con hiện ngay")
+# Bàn giao S9 `sos-chon-phoi-hop` — N160 "Chọn phối hợp" → **N170 bỏ bước chọn** (chủ SP 08/12 tối)
+
+> **Mục 2–3 (N160) đã THAY bằng N170 (mục 5)** — giữ để tra lịch sử. Bản đúng hiện tại: mục 4 + 5.
 
 Session code S9 (Opus 5.5 · high). Điều phối: PTA Plan. Đọc lại tệp này sau compact.
 
@@ -47,7 +49,33 @@ Session code S9 (Opus 5.5 · high). Điều phối: PTA Plan. Đọc lại tệp
 - [ ] Đo Công việc / badge trước | sau (số câu không đổi — chỉ đổi dữ liệu; lấy số từ check)
 - Không migrate, không đổi schema → không cần thử mig.sqlite
 - Lưu ý PTA: PR máy chủ một mình → web cũ hiện bước chọn như việc thường, bấm Xác nhận ra lỗi 400 → KHÔNG deploy trước PR giao diện
-- [ ] check (xin lượt PTA) · `/code-review high` · PR máy chủ
+- [x] PR máy chủ #2758 — PTA merge 08/12 (bbbe39788)
 - [ ] Giao diện — mockup bộ A DUYỆT 08/12 (#2754): khung i1–i6 `thiet-ke/v35/cong-viec.html`, ghi chú `cong-viec-ghi-chu.md` mục 5. Làm SAU khi PR máy chủ merge; một màn một PR, ảnh cặp ≥ 90 % KHỚP, chủ SP duyệt ảnh trước merge; `/ponytail lite`, impeccable polish + critique + audit.
   Lời chủ SP: panel SOS GIỮ khối Case (kỹ năng tạch + mức, nhận xét GV, mô tả, PA đang chuẩn bị) — chỉ chau chuốt theo hình ảnh v35, không bỏ.
   CHẶN DEPLOY: PR máy chủ N160 chỉ deploy cùng PR giao diện.
+
+## 4. Đợt 2 — N164 ①③ · N165 · N166 (nhánh `claude/sos-tuyen-n164`, base main)
+
+- [x] N164 ①: tuyến bỏ dòng khung Meeting (bước Meeting không thụt, cùng lúc), bỏ dòng PH / ghi chú GVCN khỏi tuyến (PH ở panel Xếp lịch họp)
+- [x] N164 ③: tên "GĐCN/CX ghi kết quả họp" ở tuyến, phương án, dòng / nhóm Công việc, chuông, hạn mặc định, Việc đã xong; đổi người phần Kết quả: CHỈ GĐCN / Head / QT chi nhánh, CHỈ sang GĐCN / CX (`giaoViec.ts` coTheDoiNguoi / kiemNguoiNhan); chữ gợi ý TVV (Lead TVV → Head)
+- [x] N165: phương án Meeting bỏ tích sẵn khi ngày thi ≤ 21 ngày sau SOS (`meetingTichSan`, 0 câu thêm)
+- [x] N166: `migrate/prN166.ts` — bản chép mig 02/12: 342 lượt · 885 việc Phối hợp · 152 phần Meeting · 163 việc TVV · 83 chuông · 1894 theo dõi; 56 ms; lần 2 không làm gì; lượt / Case / PA giữ; Progress / Final "Báo PH kết quả Test" giữ
+- [x] Phép kiểm N164-1/2, N165, N166 + sửa TUYEN0-6, TUYEN2-1, SOSYT-1d; nhóm 9 tệp 532/532 · /security-review: 0 phát hiện
+- [x] check đầy đủ · PR #2779 (merge 84eb265f5)
+- [x] (thay bằng mục 5, PR #2785) Giao diện N160 + N164 (+ N168: Huỷ họp ở PanelMeeting huỷ ngay + toast Hoàn tác, bỏ ô lý do) — chưa làm: ô chọn người Kết quả họp lọc GĐCN / CX; hiện `tichSan`
+
+## 5. N170 (chủ SP 08/12 tối, PTA duyệt bảng `S9-N170-bang.md`) — cùng nhánh `claude/sos-tuyen-n164`, MỘT PR máy chủ
+
+- [x] Gỡ N160 (`git revert -m 1 bbbe39788`): bỏ `TU_CHON`, `chonPhoiHop`, route `/chon`, `n160Seed`, `en/n160.ts`, `TRAN_CHON`. SOS chốt → việc con + hai phần Meeting + việc TVV sinh NGAY (như N91).
+- [x] N165 (bản N170): thi thật 0–21 ngày sau hôm nay lúc sinh → Meeting CX/GĐCN sinh sẵn "Đã bỏ" lý do `system_thi_gan` ("Thi thật trong 21 ngày"), không phần Meeting; đồng bộ lại không hồi; GVCN Khôi phục = thêm tay (hạn từ hôm nay, đủ hai phần). Câu đọc ngày thi lười (chỉ khi sắp THÊM Meeting).
+- [x] Bỏ việc: việc hệ thống (`preset = 1`) chỉ Head / QT (`request.approve`) bỏ thẳng; GVCN → 403 nói dùng "Đề nghị bỏ". Việc GVCN tự thêm: bỏ thẳng. View có `boThang`, `deNghiBo`.
+- [x] "Đề nghị bỏ" = thẻ Chờ duyệt `bo_phoi_hop` (`yThuc/deNghiBo.ts` — tệp riêng tránh vòng nhập phoiHop → yeuCau → metrics), `POST /phoi-hop-sos/:id/de-nghi-bo`, hạn 3 ngày; duyệt → bỏ (người bỏ = Head, Khôi phục như thường); từ chối / rút → việc giữ; quá hạn → `tu_dong` "Hết hạn duyệt, bước vẫn phải làm" + chuông `duyet_tu_choi`; việc đổi đường khác → thẻ chết "Việc đã đổi". Không "Huỷ quyết định" (đường lui = Khôi phục).
+- [x] Migrate `prN170.ts` (khoá `pr_n170_bo_buoc_chon_da_chay`): xoá dòng `chon_phoi_hop` (+ theo dõi / chuông), `khong_chon` → hồi, sync. `mig.sqlite`: 0 dòng chọn · 0 `khong_chon` (N160 chưa deploy).
+- [x] Phép kiểm `prN170.tests.ts` 13/13 (N170-1…7, N170-mig, N165, N164-1/2, N166) · sửa sosV3 / prQrl2cYThuc / prOv7a / prGiaoViec (GVCN → Head / QT khi bỏ việc hệ thống) · 8 tệp 571/571 · prEn đạt.
+- Đo: POST đề nghị bỏ 16 câu (trần 20) · đồng bộ lúc SOS chốt 30 câu (trước N160 29 · N160 9; +1 câu ngày thi) — trần `TRAN_DE_NGHI_BO`.
+- [x] /security-review 0 phát hiện · check trước gộp main EXIT 0 (6842/6842, tốc độ 93/93, kiem-* ok) · sửa /my-work +1 câu (hết hạn Đề nghị bỏ vào câu quá hạn sẵn có, `hetHan` của loại thẻ) · TD4-a chụp 4 băm N164 ③ · PR #2779 (PTA chọn B). CHẶN DEPLOY tới PR giao diện.
+- [x] PTA rà sâu #2779 (không P0/P1), sửa trên nhánh: P2-1 lượt N166 đã xoá không sinh lại tuyến khi tính lại (`pr_n166_luot_da_xoa` + `luotDaXoaN166`) · P3-2 thẻ Đề nghị bỏ chết khi việc không còn pending (cả "xong"), `apDungDeNghiBo` 409 · P3-3 việc TVV không có Đề nghị bỏ (`coTheDeNghi`) · P3-4 Tuyến: Meeting thi gần = MỘT bước ✕ "Đã bỏ · Thi thật trong 21 ngày" (`viec` phoi_hop → panel Khôi phục) · P3-5 KHÔNG xoá nội dung tệp kho (migrate chạy cục bộ, không với Blobs — chỉ đếm vào dòng báo) · P3-6 prN170 dọn `ghi_dao` chon_phoi_hop + lịch sử chọn trên việc chính.
+- [x] Ghép main bdd445a83 (#2780 sửa TD4-a): chụp lại CHỈ 4 góc N164 ③ (QL toi · QL / QT tat-ca · QT tat-ca cn), 7 góc giữ băm main; tốc độ 93/93. prN170 13/13, đồng bộ lúc SOS chốt 31 câu (trần 33). /code-review high chưa chạy.
+- [x] #2779 gộp main 179333970 (en.ts bỏ EN_N160, migrate N172 → N166 → N170) · 579/579 · tốc độ 93/93 · merge 84eb265f5.
+- [x] Giao diện → PR #2785 (nhánh `claude/sos-giao-dien-n170`, khop-khac-n170.md): bấm thử 20/20, critique không P0/P1, Tuyến tự làm mới (`invalidate('/tuyen')`). CHẶN DEPLOY tới #2785. Còn: check đầy đủ (lượt PTA), chủ SP duyệt ảnh cặp, PTA merge.
+- [x] (cũ) Giao diện (nhánh `claude/sos-giao-dien-n160` — GỠ khối chọn, giữ kq_hop + N168): nút "Đề nghị bỏ" cho GVCN, thẻ chờ trên dòng việc, Meeting "Đã bỏ · Thi thật trong 21 ngày" + Khôi phục (máy chủ đã có bước ✕ ở Tuyến, rà #2779 P3-4).

@@ -9,8 +9,10 @@ import { NoiTren } from './NoiTren.tsx';
  * Rc1 dựng đầu tiên cho lưới chấm (trang lưới cũ, nay là Lịch Test tuần); tách ra đây để Kế hoạch Test dùng lại.
  * D-1 (ra-luong 30/11, mockup v30 XM-12): mở khi RÊ CHUỘT, FOCUS hoặc CHẠM/BẤM (bấm = ghim, bấm lại / Esc / bấm ngoài thì đóng); rời chuột / blur thì đóng nếu chưa ghim.
  */
-export function NutLuat({ children, label = t('Luật'), phai = false }: {
+export function NutLuat({ children, label = t('Luật'), phai = false, hoi = false }: {
   children: ReactNode; label?: string;
+  /** L15 (chủ SP 07/12, mockup v35 a5): trợ giúp đầu trang — nút "?" cạnh tiêu đề trang thay ⓘ. */
+  hoi?: boolean;
   /** UX-2 (6): neo mép phải (nút ở cột số căn phải của bảng) — hộp mở sang trái, không tràn khỏi bảng. */
   phai?: boolean;
 }) {
@@ -36,9 +38,11 @@ export function NutLuat({ children, label = t('Luật'), phai = false }: {
   }, [mo]);
   return (
     <span ref={hop} className="relative inline-flex" onMouseEnter={vao} onMouseLeave={ra}>
-      <button ref={nut} type="button" className="-m-[15px] p-[15px] text-slate-500 hover:text-slate-200 text-sm font-normal leading-none sm:m-0 sm:p-0"
+      <button ref={nut} type="button" className={hoi
+        ? 'grid h-11 w-11 place-items-center rounded-md border-0 bg-transparent text-[16px] font-semibold leading-none text-dim hover:bg-[color:var(--surface-2)] hover:text-[color:var(--text)] sm:h-7 sm:w-7'
+        : '-m-[15px] p-[15px] text-slate-500 hover:text-slate-200 text-sm font-normal leading-none sm:m-0 sm:p-0'}
         aria-label={label} aria-expanded={mo} onFocus={vao} onBlur={ra}
-        onClick={() => { const g = !ghim; setGhim(g); setMo(g); }}>ⓘ</button>
+        onClick={() => { const g = !ghim; setGhim(g); setMo(g); }}>{hoi ? '?' : 'ⓘ'}</button>
       {/* SUA-2211-A: hộp vẽ ra lớp trên cùng (`NoiTren`) — bảng cuộn / thân panel / mép màn không cắt. */}
       {mo && (
         <NoiTren ref={noi} onMouseEnter={vao} onMouseLeave={ra} neo={nut} canh={phai ? 'phai' : 'trai'} cach={8} role="dialog" aria-label={label}

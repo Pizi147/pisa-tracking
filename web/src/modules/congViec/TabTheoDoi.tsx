@@ -9,10 +9,11 @@ import type { TrangThaiBuoc, Tuyen } from '../yThuc/kieu.ts';
 import { KhungPanel, MucDauNgoai, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
 import { DauQuaHan } from '../../ui/Nhan.tsx';
+import { useNgayHan } from '../../ui/hanNgan.ts';
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { Card, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
-import { buocNgan, mucHan, shortDate } from '@shared/domain/index.ts';
+import { buocNgan, mucHan } from '@shared/domain/index.ts';
 import { DaiNhom, docGap, ghiGap } from './DanhSachViec.tsx';
 import { DaiChiXem, KhoiGiaoViec, dongLichSuGiao, useGiaoViec, useHn, type LoaiGiao } from './KhoiGiaoViec.tsx';
 import { PhanMeeting } from './PanelMeeting.tsx';
@@ -165,6 +166,7 @@ function DsDong({ ds, gop, chon, onMo }: { ds: DongTd[]; gop: boolean; chon: str
 /** Dòng gộp "n em": lớp · "n em" ˅ · "Đang ở {bước} · {người}" (nhiều người → "n người") · hạn sớm nhất (quá hạn nếu có em quá hạn). */
 function DongGop({ ds, bung, onBam }: { ds: DongTd[]; bung: boolean; onBam: () => void }) {
   const hn = useHn();
+  const ngayHan = useNgayHan();
   const chuEm = ds.map(chuDong);
   const nguoi = [...new Set(chuEm.map((c) => c.split(' · ').slice(1).join(' · ')).filter(Boolean))];
   const buoc = chuEm[0].split(' · ')[0];
@@ -179,7 +181,7 @@ function DongGop({ ds, bung, onBam }: { ds: DongTd[]; bung: boolean; onBam: () =
         {t('{n} HV', { n: ds.length })}
         <svg aria-hidden viewBox="0 0 12 12" className="h-3 w-3 fill-none stroke-current" strokeWidth={1.6}><path d={bung ? 'M3 7.5L6 4.5 9 7.5' : 'M3 4.5L6 7.5 9 4.5'} /></svg></button></span>
       <span className="cvA-ct" title={chu}>{chu}</span>
-      <span className={`cvA-hn ${muc === 'xa' ? '' : muc}`}>{han ? <>{muc === 'qua' && <DauQuaHan />}{shortDate(han, hn)}</> : <span className="sr-only">{t('không hạn')}</span>}</span>
+      <span className={`cvA-hn ${muc === 'xa' ? '' : muc}`}>{han ? <>{muc === 'qua' && <DauQuaHan />}{ngayHan(han)}</> : <span className="sr-only">{t('không hạn')}</span>}</span>
     </div>
   );
 }
@@ -187,6 +189,7 @@ function DongGop({ ds, bung, onBam }: { ds: DongTd[]; bung: boolean; onBam: () =
 /** Khuôn A: lớp · em · việc · phụ trách · trạng thái · hạn (ngày tô màu; cờ quá hạn của máy chủ — Trao đổi với PH "Chờ GV sửa" không quá hạn). */
 function DongTheoDoiViec({ d, chon, onMo }: { d: DongTd; chon: boolean; onMo: () => void }) {
   const hn = useHn();
+  const ngayHan = useNgayHan();
   /* TUYEN-3 (mockup v27 T8a, rà PTA #2281): MỘT khuôn dòng — "Đang ở {bước ngắn} · {người}" / "Xong …"; chip SOS (Phối hợp SOS) cạnh tên em. */
   const chu = chuDong(d);
   const sos = d.tuyen?.loai === 'phoi_hop' ? Number(d.tieuDe.match(/SOS (\d)/)?.[1]) || null : null;
@@ -199,7 +202,7 @@ function DongTheoDoiViec({ d, chon, onMo }: { d: DongTd; chon: boolean; onMo: ()
       <span className="cvA-ai"><button type="button" className={`cvA-ten ${d.studentName ? '' : '!font-semibold'}`} aria-current={chon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); onMo(); }}>
         {d.trangThai === 'xong' && <span aria-hidden className="text-ok">✓ </span>}{ten}</button>{sos ? <ChipSos muc={sos} hienKyNang={false} /> : null}{d.khan && d.trangThai === 'mo' && <DauKhan />}</span>
       <span className="cvA-ct" title={chu}>{chu}</span>
-      <span className={`cvA-hn ${muc === 'xa' ? '' : muc}`}>{d.trangThai === 'mo' && d.han ? <>{muc === 'qua' && <DauQuaHan />}{shortDate(d.han, hn)}</> : d.xongLuc ? <span className="text-faint">{lucVn(d.xongLuc)}</span> : <span className="sr-only">{t('không hạn')}</span>}</span>
+      <span className={`cvA-hn ${muc === 'xa' ? '' : muc}`}>{d.trangThai === 'mo' && d.han ? <>{muc === 'qua' && <DauQuaHan />}{ngayHan(d.han)}</> : d.xongLuc ? <span className="text-faint">{lucVn(d.xongLuc)}</span> : <span className="sr-only">{t('không hạn')}</span>}</span>
     </div>
   );
 }
