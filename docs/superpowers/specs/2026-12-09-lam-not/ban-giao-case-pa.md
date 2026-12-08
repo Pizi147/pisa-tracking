@@ -39,6 +39,7 @@ Nhánh `claude/case-pa-f3f92e` (worktree `.claude/worktrees/n156-mo-ta-dep-7e3ef
 - [x] A3 (F05 · F16 · sổ cho-ban-giao + mốc nhận)
 - [x] rà `/code-review high` (sửa: Vừa xong chỉ dời người cho PA theo chủ Case — CVM2b-7c; PA chờ được thay không tính trần — N157-4) + `/ponytail-review` (gọn)
 - [x] check đạt (6 nhóm 6 829 · tocDo 93 · tsc · kiem-* ; sau rebase #2756: 801 liên quan đạt) → PR máy chủ #2757 ĐÃ MERGE
-- [x] PR dữ liệu A3 (nhánh `claude/du-lieu-a3`, commit 500950c64): migrate `prA3DuLieu.ts` mở lại 3 PA N157 (một lần, khoá `pr_a3_mo_lai_pa_n157`, khôi phục `khoiPhucPaN157`) · lệnh có cờ `npm run mo-lai-case-n140` (liệt kê; `-- --lam` mở 9 Case nhóm 1 + giữ `cho_khep`; `-- --khoi-phuc`) · `scripts/doi-chieu-n140.py`. Thử bản chép: 3 PA → started (490 kỳ mới hạn 22/12), 9 Case mở + khôi phục đúng. Chờ lượt check.
+- [x] PR dữ liệu A3 (nhánh `claude/du-lieu-a3`, commit 500950c64): migrate `prA3DuLieu.ts` mở lại 3 PA N157 (một lần, khoá `pr_a3_mo_lai_pa_n157`, khôi phục `khoiPhucPaN157`) · lệnh có cờ `npm run mo-lai-case-n140` (liệt kê; `-- --lam` mở 9 Case nhóm 1 + giữ `cho_khep`; `-- --khoi-phuc`) · `scripts/doi-chieu-n140.py`. Thử bản chép: 3 PA → started (490 kỳ mới hạn 22/12), 9 Case mở + khôi phục đúng. → PR #2775 (check đạt; khoá chỉ ghi khi có PA luật cũ — DEPLOY-1c; khôi phục cả PA `planned`, chỉ đổi nhật ký dòng đã khôi phục — PTA rà). Chờ PTA merge.
 - PTA 09/12: đồng ý PA quá hạn mở kỳ mới từ hôm nay (giữ hạn cũ = việc trễ giả); ghi rõ trong mô tả PR. Hàng check S9 → S4 → S3 → S7 → S1; trong lúc chờ làm PR giao diện (không chạy check).
-- [ ] PR giao diện: nút + PA, chữ Chọn PA, L55, CV-CT-CAT, ảnh 1440 + 375
+- [x] PR giao diện: nút + PA, chữ Chọn PA, L55, CV-CT-CAT, ảnh 1440 + 375 → #2776 ĐÃ MERGE
+- [ ] N172 Báo cáo PH một form + lịch sử (nhánh `claude/bao-cao-ph-form`, chưa push): rà xong, sửa tx; chờ lượt check rồi PR
