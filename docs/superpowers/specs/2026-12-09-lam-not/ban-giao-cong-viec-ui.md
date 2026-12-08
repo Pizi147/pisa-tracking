@@ -1,0 +1,9 @@
+# Bàn giao S4 `cong-viec-ui` (Opus 5.5 · high)
+
+- Nhánh `claude/cong-viec-ui-940b88`, worktree `.claude/worktrees/quyen-admin-44515a`. Code xong bộ A (a1–a9, b1–b2, g1–g2); khop-khac: `khop-khac-cong-viec.md`.
+- Ảnh cặp (không commit): scratchpad session `C:\Users\Admin\AppData\Local\Temp\claude\s\020981830413\scratchpad\` — `mk\*.png` (mockup), `web\*-sau.png` / `*-sang.png` (web).
+- DB demo cục bộ đã `npm run migrate` (cột `violations.khoi_phuc_luc` của main) — không phải DB thật.
+- Đã rebase lên origin/main 275e171a7 (#2757). [XM] (a) giữ, (j) theo mockup — PTA chốt 08/12. Rà b1 của PTA 08/12: 3 điểm đã sửa (WIP4 b81a6ac24, khop-khac (h)).
+- PR nhỏ riêng CaseLo (tab + chip ghi kỹ năng): nhánh `claude/case-lo-ky-nang` ddc48f2ba; mô tả PR soạn sẵn ở `scratchpad\pr-caselo.md`; ảnh `web\caselo-*.png` (ảnh ghép thêm một Case trên trình duyệt để chụp, phải ghi trong mô tả PR).
+- Còn: PTA nhắn "tới lượt" (sau S9) → một lượt chạy hai check nối nhau: bộ A trước (sau đó chụp lại b1 cả màn 1440 / 1280 / 375 + zoom màu dòng xong, nút Hoàn thành, thông báo), CaseLo sau (EXIT 0 + đọc hết kiem-* → push, mở PR).
+  Bộ A: commit gộp WIP → critique + audit impeccable → PR → chủ SP duyệt ảnh cặp. Sau bộ A: PR panel (Tuyến ✓ khi Hoàn thành; N167 Sửa nội dung · Xoá việc khi S3 merge).

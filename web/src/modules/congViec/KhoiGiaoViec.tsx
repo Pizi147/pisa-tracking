@@ -18,7 +18,7 @@ import { NutChon } from '../../ui/ui.tsx';
 import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
 import { DauKhan, IconKhan } from '../../ui/BieuTuong.tsx';
 import { GiuChoKhanDong, NutKhanDong } from '../../ui/NutKhanDong.tsx';
-import { ROLE_LABEL, TRAN_CHU_DAI, locNguoiChon, ngay, ngayGioHop, shortDate, type NguoiChon } from '@shared/domain/index.ts';
+import { ROLE_LABEL, TRAN_CHU_DAI, locNguoiChon, ngay, ngayGioHop, shortDate, vuotTran, type NguoiChon } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { lucVn } from './gioVn.ts';
@@ -244,7 +244,8 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
     setDangHt(true); setLoi(null);
     try {
       daDoi(await (thaoTac.hoanThanh ?? thaoTacChung.hoanThanh!)(g, xong), true);
-      if (choHoanTac) toast.hoanTac(xong ? t('Xong') : t('Đã mở lại việc'), () => void doiHoanThanh(!xong, false), { key: `ht:${g.loai}:${g.id}` });
+      if (choHoanTac) toast.hoanTac(xong ? `${t('Hoàn thành')} · ${g.tieuDe.split(' · ')[0]}` : t('Đã mở lại việc'),   /* v35 b1: "✓ Hoàn thành · {việc} · Hoàn tác" */
+        () => void doiHoanThanh(!xong, false), { key: `ht:${g.loai}:${g.id}` });
     } catch (e: any) {
       /* YT-3 (N129 cùng mẫu): việc con Phối hợp SOS — máy chủ đòi Nội dung (`toiThieuGhiChu` theo cấu hình mốc) mà Kết quả trống → lý do dưới nút + mở ô Kết quả. */
       if (xong && g.loai === 'phoi_hop' && e?.status === 400 && e?.details?.thieuNoiDung && !g.ketQua?.noiDung?.trim() && !dangGo) { setChanHt(true); if (g.coTheSuaKetQua) setMoKq((n) => n + 1); }
@@ -430,7 +431,7 @@ export function OChu({ nhan, anNhan, chu, macDinh, suaDuoc, tran, placeholder, l
   const [nhap, setNhap] = useState(chu ?? '');
   const [tt, setTt] = useState<{ k: 'dang' } | { k: 'da'; luc: string } | { k: 'loi'; chu: string; xungDot: boolean } | null>(null);
   const doi = nhap.trim() !== (chu ?? macDinh ?? '').trim();
-  const qua = nhap.trim().length > tran;
+  const qua = vuotTran(nhap, tran, chu ?? macDinh);   // N171 ①: chữ cũ / chữ máy điền giữ nguyên không bao giờ báo "Quá" — chỉ chặn khi đã sửa mà vẫn dài
   useBaoDangSua(sua && doi);   // còn chữ chưa lưu → Đóng panel hỏi "Bỏ chữ đang gõ?"
   /* N129: mở sẵn (moSan) → kéo ô vào giữa màn (375: chân lưu che mép dưới). */
   useEffect(() => { if (!sua) return; const x = document.getElementById(id); x?.focus(); if (x) { const r = document.createRange(); r.selectNodeContents(x); r.collapse(false); const sl = window.getSelection(); sl?.removeAllRanges(); sl?.addRange(r); } if (moSan) x?.scrollIntoView({ block: 'center' }); }, [sua, id]);   // eslint-disable-line react-hooks/exhaustive-deps
