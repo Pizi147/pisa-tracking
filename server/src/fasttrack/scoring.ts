@@ -1,5 +1,5 @@
 import {
-  ASSESSED_SKILLS, BANG_QUY_DOI_GOC, CRITERIA_SKILLS, DAU_KHONG_HOC, ENTRY_SKILLS, RAW_SCORE_SKILLS, boMonDaBo, expectationDelta, kyNangDaBo, laDauBoMon, roundToHalf, bandTieuChi,
+  ASSESSED_SKILLS, BANG_QUY_DOI_GOC, CRITERIA_SKILLS, DAU_KHONG_HOC, ENTRY_SKILLS, RAW_SCORE_SKILLS, boMonDaBo, expectationDelta, kyNangDaBo, laDauBoMon, roundToHalf, bandTieuChi, bandWriting,
   bandTuSoCau, type AssessedSkill, type BangQuyDoi, type EntrySkill, type SosLevel,
 } from '../../../shared/domain/index.ts';
 import { bangHienHanh } from '../platform/bangQuyDoi.ts';
@@ -30,7 +30,7 @@ export function bandFromCriteria(c: (number | null)[]): number | null {
 }
 
 /**
- * Band Writing = (W1 + W2 × 2) / 3, làm tròn về 0.5.
+ * Band Writing = (W1 + W2 × 2) / 3, làm tròn XUỐNG về 0.5 (N169, `bandWriting`).
  * W1 và W2 là hai kỹ năng riêng vì có giáo viên chỉ dạy một trong hai.
  * P8 (N13, Q4): em chỉ học một task (`boTask` = task bỏ) → Writing = task đã học.
  */
@@ -38,7 +38,7 @@ export function writingBand(w1: number | null, w2: number | null, boTask: string
   if (boTask === 'writing1') return w2;
   if (boTask === 'writing2') return w1;
   if (w1 === null || w2 === null) return null;
-  return roundToHalf((w1 + w2 * 2) / 3);
+  return bandWriting(w1, w2);
 }
 
 export type EntryBands = Partial<Record<EntrySkill, number | null>>;
