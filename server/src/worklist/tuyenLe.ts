@@ -38,7 +38,11 @@ export type SuKienLe = {
   tao: boolean;
 };
 
+/** Dữ liệu demo (`runSeed`) là HV / lớp đã có từ trước — như bản chính: không việc, không chuông. Chỉ seed tắt. */
+export const TUYEN_LE = { bat: true };
+
 export function tuyenLe(p: Principal, loai: LoaiTuyenLe, e: SuKienLe): void {
+  if (!TUYEN_LE.bat) return;
   const lop = db().prepare('SELECT id, code, branch_id FROM classes WHERE id = ?').get(e.lop) as { id: number; code: string; branch_id: number | null } | undefined;
   if (!lop) return;
   const gvcn = phuTrachChinh([lop.id]).get(lop.id)?.id ?? null;
