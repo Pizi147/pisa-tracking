@@ -100,3 +100,15 @@ export function cauHinhDich(env: NodeJS.ProcessEnv = process.env): CauHinhDich {
     gia,
   };
 }
+
+/**
+ * S5 PR 2 (L44): Web Push. Khoá VAPID chỉ đọc ở đây (chủ SP đặt trên Netlify khi deploy), KHÔNG in ra log / phản hồi.
+ * Thiếu một trong ba biến (khoá công khai, khoá riêng, `VAPID_SUBJECT` = `mailto:…` hoặc `https://…`) → tắt: không gửi, web ẩn chỗ bật.
+ */
+export type CauHinhDay = { bat: boolean; khoaCong: string; khoaRieng: string; chuDe: string };
+export function cauHinhDay(env: NodeJS.ProcessEnv = process.env): CauHinhDay {
+  const khoaCong = env.VAPID_PUBLIC_KEY?.trim() ?? '';
+  const khoaRieng = env.VAPID_PRIVATE_KEY?.trim() ?? '';
+  const chuDe = env.VAPID_SUBJECT?.trim() ?? '';
+  return { bat: !!khoaCong && !!khoaRieng && /^(mailto:|https:\/\/)/.test(chuDe), khoaCong, khoaRieng, chuDe };
+}

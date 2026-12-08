@@ -253,6 +253,30 @@ Phải thấy đủ ba tên `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `BAN_CHINH
 Các biến này hiện áp cho **mọi** loại deploy (bản nháp lẫn bản chính thức); mục 6 sẽ tách riêng database cho bản
 chính thức.
 
+
+### Thông báo đẩy (Web Push) — tuỳ chọn, chỉ làm MỘT lần
+
+Thiếu ba biến dưới đây thì web không hiện chỗ "Bật thông báo", chuông vẫn chạy như cũ. Tạo khoá trên máy của bạn (KHÔNG dán khoá riêng vào chat / tệp trong repo):
+
+```powershell
+npx web-push generate-vapid-keys
+```
+
+| Biến | Giá trị |
+|---|---|
+| `VAPID_PUBLIC_KEY` | dòng **Public Key** |
+| `VAPID_PRIVATE_KEY` | dòng **Private Key** (bí mật) |
+| `VAPID_SUBJECT` | `mailto:<email quản trị>` |
+
+```powershell
+Set-PSReadLineOption -HistorySaveStyle SaveNothing
+netlify env:set VAPID_PUBLIC_KEY '<Public Key>'
+netlify env:set VAPID_PRIVATE_KEY '<Private Key>'
+netlify env:set VAPID_SUBJECT 'mailto:<email quản trị>'
+```
+
+Đổi khoá về sau = mọi người phải bật lại thông báo trên từng máy. Mất khoá riêng → tạo cặp mới, đặt lại ba biến.
+
 Xong mục này → báo session Z2a: **"đã xong mục 3-4-5 với database thử"**.
 
 ---

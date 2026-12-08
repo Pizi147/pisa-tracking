@@ -1,6 +1,8 @@
 import { chenNhieuDong, db } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { chuTron } from '../../../shared/domain/chuDinhDang.ts';
+import { duongThongBao } from '../../../shared/domain/duongHoSo.ts';
+import { choDay, type TinDay } from './dayTin.ts';
 
 /** OV-13j: nguồn của lần ghi (vd "Sửa cả lớp MB FT 101") — `voiNguon` đặt trong lúc chạy `fn` (đồng bộ), `writeAudit` ghi kèm `_nguon` vào `after_json`. */
 let nguonHienTai: string | null = null;
@@ -79,7 +81,14 @@ export function notify(n: {
        ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, duong = excluded.duong, han = excluded.han`,   /* OV-15d: thông báo cũ mở đúng việc mới */
     )
     .run(n.userId, n.kind, n.title, n.body ? chuTron(n.body) : null, n.entityType ?? null, n.entityId ?? null, n.dedupKey, nowIso(), n.duong ?? null, n.han ?? null);
+  choDay([tinDay(n)]);
 }
+
+/** S5 PR 2: bản đẩy của một thông báo — mở đúng chỗ chuông mở (không đủ dữ liệu thì về trang đầu). */
+const tinDay = (n: TinMoi): TinDay => ({
+  userId: n.userId, title: n.title, dedupKey: n.dedupKey,
+  url: duongThongBao({ entity_type: n.entityType ?? '', entity_id: n.entityId ?? 0, kind: n.kind, student_id: null, attempt_id: null, duong: n.duong }) ?? '/',
+});
 
 export type TinMoi = Parameters<typeof notify>[0];
 /** S5 (L44): nhiều thông báo trong MỘT câu (một thao tác nhiều người / nhiều việc) — cùng luật dedup, cùng chữ như `notify`. */
@@ -92,6 +101,7 @@ export function notifyLo(ds: readonly TinMoi[]): void {
             json_extract(j.value, '$[5]'), json_extract(j.value, '$[6]'), ?, json_extract(j.value, '$[7]'), json_extract(j.value, '$[8]') FROM json_each(?) j WHERE true
      ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, duong = excluded.duong, han = excluded.han`,
   ).run(luc, JSON.stringify(ds.map((n) => [n.userId, n.kind, n.title, n.body ? chuTron(n.body) : null, n.entityType ?? null, n.entityId ?? null, n.dedupKey, n.duong ?? null, n.han ?? null])));
+  choDay(ds.map(tinDay));
 }
 
 /** Quản lý của một chi nhánh (kể cả Quản lý toàn hệ thống) còn hoạt động — người nhận thông báo "để biết" (PR-QU: GVCN phân công, GV đóng Case). */

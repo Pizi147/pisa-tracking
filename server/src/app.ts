@@ -11,6 +11,7 @@ import { chayTrongRequest, demHienTai, docXacNhan, topLog, type Dem } from './pl
 import { donGiaoDichTreo, laLoiMatKetNoiTurso, loiTrongGiaoDich, moLaiKetNoi } from './db.ts';
 import { laBanChinh } from './moiTruong.ts';
 import { xoaBoNhoDoc } from './platform/boNhoDoc.ts';
+import { guiKhiXong } from './platform/dayTin.ts';
 
 /**
  * ỨNG DỤNG EXPRESS — tách khỏi `index.ts` (chỗ gọi `listen`) để phép kiểm dựng được ĐÚNG ứng dụng đang chạy trên một cổng tạm và
@@ -36,6 +37,8 @@ export function createApp() {
   app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   /* CP-HV-LOP: request ghi xong (sau COMMIT) xoá bộ nhớ đọc lần nữa — lời đọc chạy xen giữa câu ghi và COMMIT không được giữ lại. */
   app.use('/api', (req, res, next) => { if (req.method !== 'GET' && req.method !== 'HEAD') res.on('finish', xoaBoNhoDoc); next(); });
+  /* S5 PR 2 (L44): request ghi thành công → gửi đẩy các chuông vừa tạo (theo lô, chạy nền; chưa có khoá VAPID thì không làm gì). */
+  app.use('/api', (req, res, next) => { if (req.method !== 'GET' && req.method !== 'HEAD') guiKhiXong(res); next(); });
   /* AN-4: đặt trước attachPrincipal — gọi health kèm cookie cũ cũng không tốn một lượt hỏi phiên. */
   app.get('/api/health', taoSuKhoe());
 

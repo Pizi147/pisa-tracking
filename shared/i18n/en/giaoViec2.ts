@@ -83,4 +83,6 @@ export const EN_GIAO_VIEC_2 = {
   'dời sang {x}': 'moved to {x}', '{x} đổi lịch.': '{x} changed the schedule.', 'HV mới': 'New student', 'Mở lại theo việc con': 'Reopened with its sub-tasks',
   'Đổi TVV': 'Consultant changed', '{x}: bạn là TVV mới.': '{x}: you are the new consultant.', '{x}: đã chuyển cho TVV khác.': '{x}: moved to another consultant.',
   'Lớp {x} đã kết thúc': 'Class {x} has ended', '{x} kết thúc lớp.': '{x} ended the class.',
+  /* S5 PR 2: thông báo đẩy */
+  'Máy chủ chưa bật thông báo đẩy.': 'Push notifications are not enabled on the server.', 'Đăng ký thông báo đẩy không hợp lệ.': 'Invalid push subscription.',
 } as const;
