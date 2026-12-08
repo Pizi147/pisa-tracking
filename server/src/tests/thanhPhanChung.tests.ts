@@ -609,5 +609,16 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     /* Chủ SP 09/12: hộp "?" chỉ 3 nhãn — bỏ mọi dòng luật bên dưới ở mọi tab. */
     const hop = cv.slice(cv.indexOf("<NutLuat hoi label={t('Đọc danh sách')}>"), cv.indexOf('</NutLuat>', cv.indexOf("<NutLuat hoi label={t('Đọc danh sách')}>")));
     assert((hop.match(/<li>/g) ?? []).length === 3 && /t\('việc khẩn cấp'\)/.test(hop) && /t\('nền xanh: đã xong'\)/.test(hop) && /t\('vòng vàng nét đứt: có nháp'\)/.test(hop), 'hộp "?" đầu trang chỉ 3 nhãn');
+    assert(/hoi \? 'w-max max-w-\[22rem\]' : 'w-\[22rem\]'/.test(nl), 'hộp "?" co theo nội dung (PTA 09/12), hộp ⓘ giữ 22rem');
+  });
+
+  check('L17 (chủ SP 07/12, mockup v35 c1) · tiêu đề panel việc chính SOS = chip "SOS n" + "MTn – Tên HV", số MT / SOS / tuần lấy từ việc chính khi dòng không mang', () => {
+    const pv = doc('web/src/modules/congViec/PanelViec.tsx');
+    assert(/<KhungPanel hd="phoi-hop-sos" tieuDe=\{dich\(it\.tieuDe\)\} dau=\{dauSos\}/.test(pv), 'panel việc chính dùng đầu L17');
+    assert(/<ChipSos muc=\{mucSos\}/.test(pv) && /\$\{mt\} – /.test(pv) && /em: null/.test(pv), 'chip SOS + "MTn – " + tên trên tiêu đề, không lặp tên ở dòng phụ');
+    assert(/it\.attemptNo \?\? cha\?\.attemptNo/.test(pv) && /it\.sos \?\? cha\?\.sos/.test(pv), 'mở ngoài Công việc: lấy từ cha');
+    assert(/const hetCha = !!data && !data\.cha;/.test(pv) && /if \(hetCha\) invalidate\('\/my-work'\)/.test(pv) && /\{hetCha && <p [^>]*>\{t\('Không còn việc chính · SOS đã đổi'\)\}/.test(pv), 'lượt không còn việc chính: nói lý do tại chỗ + làm mới Công việc (PTA 09/12)');
+    const sc =doc('server/src/yThuc/sosCha.ts');
+    assert(/a\.attempt_no AS mt_so/.test(sc) && /AS sos_muc/.test(sc) && /AS tuan_thi/.test(sc) && /attemptNo: r\.mt_so/.test(sc), 'chaCuaLuot trả số MT · cấp SOS · tuần (cùng câu)');
   });
 }

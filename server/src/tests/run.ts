@@ -10275,6 +10275,11 @@ await runPrGopYBgTests({ check, assert } as any);
 /* GOPY-CON-BAI (chủ SP 03/12): lưu một ô nhập điểm không phải xong việc chấm — dòng chỉ xong khi còn 0 bài. */
 const { runPrGopYConBaiTests } = bocTep('prGopYConBai', await import('./prGopYConBai.tests.ts'));
 await runPrGopYConBaiTests({ check, assert } as any);
+/* N167 PR ① (PTA 08/12): một khung quyền tuyến — người giao · người giữ việc chính · QL · người phụ trách; vai khác 403. */
+const { runPrN167QuyenTests } = bocTep('prN167Quyen', await import('./prN167Quyen.tests.ts'));
+await runPrN167QuyenTests({ check, assert, conn, P } as any);
+const { runPrN167TenTests } = bocTep('prN167Ten', await import('./prN167Ten.tests.ts'));
+await runPrN167TenTests({ check, assert, conn, P } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

@@ -882,11 +882,11 @@ export function viewOf(id: number, p?: Principal): CoordinationAction {
  * HAN-BAO-PH (chủ SP 03/11, 17.2): sửa hạn meeting CX / GĐCN đang Cần xử lý — GVCN lớp em + QL (cùng quyền xác nhận). Việc xong / bỏ không sửa
  * (không mở lại); việc không hạn (P10) không có hạn để sửa. Lịch sử chung bảng `viec_han_lan` (loại `phoi_hop`).
  */
-export function suaHanPhoiHop(p: Principal, id: number, body: { han?: unknown; hanCu?: unknown }): CoordinationAction {
+export function suaHanPhoiHop(p: Principal, id: number, body: { han?: unknown; hanCu?: unknown }, o: { daKiem?: boolean } = {}): CoordinationAction {
   const { han, hanCu } = docSuaHan(body);
   const r = loadAction(id);
-  /* GV-1 (N58): + người được giao, người giao; việc không hạn đặt hạn được (sửa N34 ②). */
-  if (!laNguoiGiao(p, r)) requireLam(p, r);   // AU-2111 P0-01: người giao còn hoạt động + còn vai
+  /* GV-1 (N58): + người được giao, người giao; việc không hạn đặt hạn được (sửa N34 ②). N167: `daKiem` = đường /giao-viec đã kiểm khung quyền tuyến. */
+  if (!o.daKiem && !laNguoiGiao(p, r)) requireLam(p, r);   // AU-2111 P0-01: người giao còn hoạt động + còn vai
   if (r.status !== 'pending') throw badRequest('Việc đã xong hoặc đã bỏ — không sửa hạn.');
   tx(() => {
     /* ponytail: bỏ hạn của việc không hạn ghi `han_moi` = '' (cột NOT NULL) — đọc lại là "không hạn"; tách cột nếu cần. */

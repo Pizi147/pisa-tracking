@@ -50,7 +50,7 @@ export function NutLuat({ children, label = t('Luật'), phai = false, hoi = fal
       {/* SUA-2211-A: hộp vẽ ra lớp trên cùng (`NoiTren`) — bảng cuộn / thân panel / mép màn không cắt. */}
       {mo && (
         <NoiTren ref={noi} onMouseEnter={vao} onMouseLeave={ra} neo={nut} canh={phai ? 'phai' : 'trai'} cach={8} role="dialog" aria-label={label}
-          className="w-[22rem] surface-2 rounded-lg border shadow-xl p-3 space-y-2 text-left text-xs font-normal normal-case tracking-normal whitespace-normal text-slate-300 leading-relaxed"
+          className={`${hoi ? 'w-max max-w-[22rem]' : 'w-[22rem]'} surface-2 rounded-lg border shadow-xl p-3 space-y-2 text-left text-xs font-normal normal-case tracking-normal whitespace-normal text-slate-300 leading-relaxed`}
           style={{ borderColor: 'var(--line-strong)' }}>
           {children}
         </NoiTren>
