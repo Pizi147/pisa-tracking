@@ -47,7 +47,17 @@ Session code S9 (Opus 5.5 · high). Điều phối: PTA Plan. Đọc lại tệp
 - [ ] Đo Công việc / badge trước | sau (số câu không đổi — chỉ đổi dữ liệu; lấy số từ check)
 - Không migrate, không đổi schema → không cần thử mig.sqlite
 - Lưu ý PTA: PR máy chủ một mình → web cũ hiện bước chọn như việc thường, bấm Xác nhận ra lỗi 400 → KHÔNG deploy trước PR giao diện
-- [ ] check (xin lượt PTA) · `/code-review high` · PR máy chủ
+- [x] PR máy chủ #2758 — PTA merge 08/12 (bbbe39788)
 - [ ] Giao diện — mockup bộ A DUYỆT 08/12 (#2754): khung i1–i6 `thiet-ke/v35/cong-viec.html`, ghi chú `cong-viec-ghi-chu.md` mục 5. Làm SAU khi PR máy chủ merge; một màn một PR, ảnh cặp ≥ 90 % KHỚP, chủ SP duyệt ảnh trước merge; `/ponytail lite`, impeccable polish + critique + audit.
   Lời chủ SP: panel SOS GIỮ khối Case (kỹ năng tạch + mức, nhận xét GV, mô tả, PA đang chuẩn bị) — chỉ chau chuốt theo hình ảnh v35, không bỏ.
   CHẶN DEPLOY: PR máy chủ N160 chỉ deploy cùng PR giao diện.
+
+## 4. Đợt 2 — N164 ①③ · N165 · N166 (nhánh `claude/sos-tuyen-n164`, base main)
+
+- [x] N164 ①: tuyến bỏ dòng khung Meeting (bước Meeting không thụt, cùng lúc), bỏ dòng PH / ghi chú GVCN khỏi tuyến (PH ở panel Xếp lịch họp)
+- [x] N164 ③: tên "GĐCN/CX ghi kết quả họp" ở tuyến, phương án, dòng / nhóm Công việc, chuông, hạn mặc định, Việc đã xong; đổi người phần Kết quả: CHỈ GĐCN / Head / QT chi nhánh, CHỈ sang GĐCN / CX (`giaoViec.ts` coTheDoiNguoi / kiemNguoiNhan); chữ gợi ý TVV (Lead TVV → Head)
+- [x] N165: phương án Meeting bỏ tích sẵn khi ngày thi ≤ 21 ngày sau SOS (`meetingTichSan`, 0 câu thêm)
+- [x] N166: `migrate/prN166.ts` — bản chép mig 02/12: 342 lượt · 885 việc Phối hợp · 152 phần Meeting · 163 việc TVV · 83 chuông · 1894 theo dõi; 56 ms; lần 2 không làm gì; lượt / Case / PA giữ; Progress / Final "Báo PH kết quả Test" giữ
+- [x] Phép kiểm N164-1/2, N165, N166 + sửa TUYEN0-6, TUYEN2-1, SOSYT-1d; nhóm 9 tệp 532/532 · /security-review: 0 phát hiện
+- [ ] check đầy đủ (xin lượt PTA) · PR
+- [ ] Giao diện N160 + N164 (+ N168: Huỷ họp ở PanelMeeting huỷ ngay + toast Hoàn tác, bỏ ô lý do) — chưa làm: ô chọn người Kết quả họp lọc GĐCN / CX; hiện `tichSan`
