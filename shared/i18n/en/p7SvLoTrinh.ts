@@ -78,4 +78,6 @@ export const EN_P7_SV_LO_TRINH = {
   '{n} vi phạm Ý thức đang chờ xử lý — Tạm dừng thì dừng hẳn, Quay lại học không mở lại': '{n} pending Conduct incidents — pausing stops them for good; Return to study does not reopen them',
   'Đã vào Lưu trữ · Tạm dừng': 'Moved to Archive · Paused',
   'Đã vào Lưu trữ · Kết thúc học': 'Moved to Archive · Ended study',
+  /* N177: Kết thúc học giữa chừng — ô "Tạo việc". */
+  'Tạo việc · TVV báo PH, BPXL gỡ lịch MT': 'Create tasks · advisor tells parents, scheduler removes MTs',
 };
