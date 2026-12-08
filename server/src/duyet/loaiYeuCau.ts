@@ -40,6 +40,7 @@ import { apDungDeXuatChuyenLop, kiemDeXuatChuyenLop, nguoiNhanCuaLop } from '../
 import { apDungSuaKhai, chotDeXuatYThuc, duyetThuHoiYThuc, quetYThucHetHan, huyThuHoiYThuc, kiemNguoiGuiYThuc, kiemRutSuaKhai, rutDeXuatYThuc, soLieuThuHoi, suaDeXuatYThuc } from '../yThuc/xuLy.ts';
 import { dongViecTheoXuLy } from '../yThuc/baoPhTvv.ts';
 import { apDungDeNghiHan } from '../worklist/deNghiHan.ts';
+import { apDungDeNghiBo, quetDeNghiBo } from '../yThuc/deNghiBo.ts';
 import { VIEC_DA_DONG_SQL } from '../worklist/giaoViec.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 
@@ -1135,6 +1136,35 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         ],
         neuDuyet: `Hạn việc thành ${ngay(d.han, ngu)} — người phụ trách và người theo dõi nhận tin.`,
         mo: d.loaiViec === 'van_hanh' ? `/cong-viec?viec=mgmt:${yc.doi_tuong_id}` : `/cong-viec?theo-doi=${d.loaiViec}:${yc.doi_tuong_id}`,
+      };
+    },
+  },
+  /* ------------------------------------------------------------ N170 (chủ SP 08/12) · GVCN đề nghị bỏ một bước Phối hợp SOS — đối tượng `sos_coordination_action` */
+  {
+    loai: 'bo_phoi_hop',
+    /* Duyệt = bỏ việc (lý do của đề nghị, Khôi phục như bỏ thường). Từ chối / Rút / hết hạn: việc chưa đổi gì. */
+    khiDuyet: (p, yc) => apDungDeNghiBo(p, yc),
+    khiRut: () => {},
+    hoanTacRut: {},
+    /* Việc đã bỏ / lượt huỷ / việc đã xoá → thẻ không còn ý nghĩa. */
+    chet: {
+      sql: `NOT EXISTS (SELECT 1 FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id
+               WHERE x.id = y.doi_tuong_id AND x.status IN ('pending', 'done') AND a.status != 'cancelled')`,
+      lyDo: 'Việc đã đổi',
+    },
+    /* Quá 3 ngày chưa duyệt (lúc đọc, không hàm đêm) → đề nghị hết, bước vẫn làm. */
+    quet: (conn, homNay) => quetDeNghiBo(conn, homNay),
+    /* Mọi chữ thẻ đã lưu ở `du_lieu` / `ly_do` lúc gửi — không câu nạp riêng. */
+    moTa: (yc, ngu) => {
+      const d = (() => { try { return JSON.parse(yc.du_lieu ?? '{}'); } catch { return {}; } })() as { ten?: string };
+      return {
+        tieuDe: `Bỏ bước · ${d.ten ?? ''}`,
+        dong: [
+          `${nguoiXin(yc, ngu)} đề nghị ${ngay(yc.tao_luc, ngu)}: “${yc.ly_do ?? ''}”`,
+          ...(yc.trang_thai === 'cho' && yc.han_duyet ? [`Quá ${ngay(yc.han_duyet, ngu)} chưa duyệt: bước vẫn phải làm`] : []),
+        ],
+        neuDuyet: 'Bước thành "Đã bỏ" — GVCN Khôi phục được.',
+        mo: `/cong-viec?theo-doi=phoi_hop:${yc.doi_tuong_id}`,
       };
     },
   },

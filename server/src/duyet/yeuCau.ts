@@ -15,7 +15,7 @@ import { xoaNho } from '../platform/nguCanhRequest.ts';
 import { quetTheoMoc } from '../platform/mocHeThong.ts';
 import { GhiDao, HOAN_TAC_PHUT, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import {
-  PERMISSIONS, LOAI_NGUOI_XIN_SUA, LOAI_YC_META, LY_DO_RUT, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, demHop, duongHoSoHocVien, hanDuyetMacDinh, laPhanLoai, laTuDuyet,
+  PERMISSIONS, LOAI_NGUOI_XIN_SUA, LOAI_YC_META, LY_DO_RUT, LY_DO_HET_HAN_BO, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, demHop, duongHoSoHocVien, hanDuyetMacDinh, laPhanLoai, laTuDuyet,
   nhanHanhDongNhatKy, nhomCuaLoai, sapThe,
   type DemYeuCau, type LoaiYcMeta, type LoaiYeuCau, type PhanLoai, type TheYeuCauDto, type VaiNguoiXin,
 } from '../../../shared/domain/index.ts';
@@ -204,7 +204,8 @@ export function chotYeuCau(
           : `Tự đóng: ${lyDo ?? ''}`;
         notify({
           /* PR-VAI-a (Q19): từ chối là việc CẦN LÀM (sửa và gửi lại) — tách loại để chuông xếp đúng nhóm; duyệt / trả lời vẫn là tin để biết. */
-          userId: r.nguoi_xin, kind: trangThai === 'tu_choi' ? 'duyet_tu_choi' : 'duyet_ket_qua',
+          /* N170 (PTA 08/12): Đề nghị bỏ hết hạn duyệt = bước vẫn phải làm → chuông như bị từ chối (không loại chuông mới). */
+          userId: r.nguoi_xin, kind: trangThai === 'tu_choi' || (r.loai === 'bo_phoi_hop' && trangThai === 'tu_dong' && lyDo === LY_DO_HET_HAN_BO) ? 'duyet_tu_choi' : 'duyet_ket_qua',
           title: `Yêu cầu ${meta.nhan}${r.hv ? ` · ${r.hv}` : ''} · ${ketQua}`.slice(0, 200),
           entityType: 'yeu_cau_duyet', entityId: r.id, dedupKey: `duyet_ket_qua:${r.id}`,
         });

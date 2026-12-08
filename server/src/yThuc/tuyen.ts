@@ -16,7 +16,6 @@ import {
   COORDINATION_KINDS, PERMISSIONS, addDaysIso, buocTvvViec, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, laMeetingCx, ngayTheoGioVN, nhanLoaiXuLy, tenViec,
   buocNgan, coPhieu,
   veGiBaoPh,
-  LY_DO_KHONG_CHON, laChonPhoiHop,
 } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, laTvvCuaEm, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, notFound, nowIso } from '../util.ts';
@@ -367,7 +366,7 @@ function dungChoXuLy(sids: number[], homNay: string): TuyenNoi[] {
 
 /* ---------------------------------------------------------------- tuyến Phối hợp SOS (em × lượt) */
 
-const THU_TU_VIEC = (kind: string) => (laChonPhoiHop(kind) ? -1 : laMeetingCx(kind) ? 100 : Math.max(0, (COORDINATION_KINDS as readonly string[]).indexOf(kind)));
+const THU_TU_VIEC = (kind: string) => (laMeetingCx(kind) ? 100 : Math.max(0, (COORDINATION_KINDS as readonly string[]).indexOf(kind)));
 /** Bước TVV của Meeting CHƯA xác nhận (bước tương lai) — cùng luật `phoiHop.ts dongBoViecTvv` (BAOPH-0 C8): cấu hình mốc có bước TVV và lượt không có Trao đổi gia đình. */
 const coBaoPhSau = (x: any, luot: any[]) => !!buocTvvViec(x) && !(laMeetingCx(x.kind) && luot.some((y) => y.kind === 'talk_family' && y.status !== 'removed'));
 
@@ -397,7 +396,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
       : theoVai(head(t.cn), 'Head chi nhánh'));
     /* Việc hệ thống bỏ (mức SOS đổi, lượt huỷ) không phải bước; việc người dùng bỏ / em vào Lưu trữ hiện ✕ (PTA rà #2231 P2-5). */
     const luuTru = (x: any) => x.status === 'removed' && x.remove_reason_code === LUU_TRU;
-    const viec = luot.filter((x) => x.status !== 'removed' || luuTru(x) || !String(x.remove_reason_code ?? '').startsWith('system') && x.remove_reason_code !== LY_DO_KHONG_CHON)   // N160: bỏ lúc chọn ≠ bước
+    const viec = luot.filter((x) => x.status !== 'removed' || luuTru(x) || !String(x.remove_reason_code ?? '').startsWith('system'))
       .sort((a, b) => THU_TU_VIEC(a.kind) - THU_TU_VIEC(b.kind) || a.id - b.id);
     const song = viec.length > 1;
     for (const x of viec) {

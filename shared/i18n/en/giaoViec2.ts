@@ -63,6 +63,12 @@ export const EN_GIAO_VIEC_2 = {
   /* NHẸ HƠN PR-2b: dòng vi phạm mở ở panel Trao đổi với PH */
   'Ngày · người ghi': 'Date · recorded by', 'Không tải được tệp': 'Could not load files',
   /* PTA 30/11: đổi lịch / huỷ họp · Báo lại PH */
+  'Thi thật trong 21 ngày': 'Real exam within 21 days',
+  'Việc này hệ thống sinh — bấm "Đề nghị bỏ" để Head duyệt; trong lúc chờ, việc vẫn phải làm.': 'The system created this task — press "Request to drop" for the Head to approve; until then the task still has to be done.',
+  'Bạn bỏ thẳng được việc này — bấm Bỏ.': 'You can drop this task directly — press Drop.',
+  'Việc này đã có đề nghị bỏ đang chờ Head duyệt.': 'This task already has a drop request waiting for the Head.',
+  'Việc đã bỏ rồi.': 'The task is already dropped.',
+  'Đề nghị bỏ bước': 'Request to drop a step', 'Hết hạn duyệt, bước vẫn phải làm': 'Approval expired — the step still has to be done',
   'Huỷ họp': 'Cancel meeting', 'Khôi phục họp': 'Restore meeting', 'Đã huỷ họp': 'Meeting cancelled', 'Đã khôi phục họp': 'Meeting restored',
   'Lịch họp': 'Meeting time',
   /* N91: việc chính SOS (chữ máy chủ dịch theo mẫu) */

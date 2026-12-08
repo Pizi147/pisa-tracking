@@ -104,7 +104,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
   check('PR-T · T1 Lý do bỏ việc: bốn lý do chọn nhanh + `system_sos_changed` (chỉ hệ thống dùng); ba lý do đóng case `Không cần theo dõi`', () => {
     assert(JSON.stringify(domain.COORDINATION_USER_REMOVE_REASONS) === JSON.stringify(['not_needed', 'handled_otherwise', 'duplicate_measure', 'other']),
       `Bốn lý do sai: ${domain.COORDINATION_USER_REMOVE_REASONS}`);
-    assert(JSON.stringify(domain.COORDINATION_REMOVE_REASONS) === JSON.stringify(['not_needed', 'handled_otherwise', 'duplicate_measure', 'other', 'system_sos_changed', 'system_luot_huy', 'system_ket_qua_huy', 'system_bang_doi', 'system_ket_thuc_lo_trinh', 'system_luu_tru', 'system_huy_hop', 'khong_chon']), 'Mười hai mã lý do (N160 thêm khong_chon — phương án bỏ lúc Chọn phối hợp; PR-B thêm system_huy_hop — Huỷ họp Meeting CX; Lưu trữ 26/11 thêm system_luu_tru; PR-MT thêm system_luot_huy — huỷ cả lượt, T67; PR-MTa thêm system_ket_qua_huy — kết quả MT huỷ do dời vượt; OV-13n thêm system_bang_doi — bảng §5.3 đổi; Q-RL3 thêm system_ket_thuc_lo_trinh — Lộ trình mới đóng việc Phối hợp)');
+    assert(JSON.stringify(domain.COORDINATION_REMOVE_REASONS) === JSON.stringify(['not_needed', 'handled_otherwise', 'duplicate_measure', 'other', 'system_sos_changed', 'system_luot_huy', 'system_ket_qua_huy', 'system_bang_doi', 'system_ket_thuc_lo_trinh', 'system_luu_tru', 'system_huy_hop', 'system_thi_gan']), 'Mười hai mã lý do (N165/N170 thêm system_thi_gan — Meeting CX sinh sẵn Đã bỏ khi thi thật gần; PR-B thêm system_huy_hop — Huỷ họp Meeting CX; Lưu trữ 26/11 thêm system_luu_tru; PR-MT thêm system_luot_huy — huỷ cả lượt, T67; PR-MTa thêm system_ket_qua_huy — kết quả MT huỷ do dời vượt; OV-13n thêm system_bang_doi — bảng §5.3 đổi; Q-RL3 thêm system_ket_thuc_lo_trinh — Lộ trình mới đóng việc Phối hợp)');
     assert(domain.COORDINATION_REMOVE_REASON_LABEL.not_needed === 'Không cần trong trường hợp này'
       && domain.COORDINATION_REMOVE_REASON_LABEL.handled_otherwise === 'Đã xử lý theo cách khác'
       && domain.COORDINATION_REMOVE_REASON_LABEL.duplicate_measure === 'Trùng với lần xử lý khác'
@@ -687,7 +687,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     const f = freshSos('CANCEL');
     /* BAOPH-0: talk_family là việc TVV — thử trên việc GVCN. */
     assertThrows(() => phoiHop.confirmCoordination(gvcn, rowOf(f.a.id, 'gvcn_meeting').id, { performedOn: TODAY, note: 'x'.repeat(10_001) }), /quá dài/, 'Ghi chú quá dài');
-    assertThrows(() => phoiHop.removeCoordination(gvcn, rowOf(f.a.id, 'gvcn_meeting').id, { reasonCode: 'other', reasonText: 'y'.repeat(501) }), /quá dài/, 'Lý do quá dài');
+    assertThrows(() => phoiHop.removeCoordination(P.admin, rowOf(f.a.id, 'gvcn_meeting').id, { reasonCode: 'other', reasonText: 'y'.repeat(501) }), /quá dài/, 'Lý do quá dài');   // N170: việc hệ thống — Head / QT bỏ thẳng
     assertThrows(() => phoiHop.addCoordination(gvcn, f.a.id, { kind: 'other', customName: 'z'.repeat(101) }), /quá dài/, 'Tên việc quá dài');
     /* PR-MT (M-12): lượt ĐÃ CÓ ĐIỂM nay không "Huỷ cả lượt" được — dựng đúng dữ liệu CŨ (huỷ trước PR-MT) để thử chỗ đọc. */
     conn.prepare(`UPDATE assessment_attempts SET status = 'cancelled', cancel_reason = 'Huỷ lượt để thử phép kiểm' WHERE id = ?`).run(f.a.id);
@@ -818,7 +818,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
 
   check('PR-T · P01 (§10#2) Chạy lặp (lưu lại điểm, chấm lại, nhập thêm kỹ năng đạt) KHÔNG nhân đôi việc phối hợp; việc GVCN đã bỏ KHÔNG hồi sinh', () => {
     const f = freshSos('P01re');
-    phoiHop.removeCoordination(gvcn, rowOf(f.a.id, 'gvcn_meeting').id, { reasonCode: 'handled_otherwise' });   // BAOPH-0: việc GVCN (talk_family là việc TVV)
+    phoiHop.removeCoordination(P.admin, rowOf(f.a.id, 'gvcn_meeting').id, { reasonCode: 'handled_otherwise' });   // N170: việc hệ thống — Head / QT bỏ thẳng · BAOPH-0: việc GVCN (talk_family là việc TVV)
     scoreMt2(f.a); scoreMt2(f.a); enter(P.admin, f.a, 'listening', 7);
     const rows = coordOf(f.a.id);
     assert(rows.length === 3, `Chạy lặp phải giữ 3 dòng (2 điền sẵn + talk_student hệ thống bỏ lúc qua SOS1), đang ${rows.length}`);
@@ -853,7 +853,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     xongViec(rowOf(f.a.id, 'talk_family'));   // BAOPH-0: TVV báo xong
     phoiHop.addCoordination(gvcn, f.a.id, { kind: 'cx_meeting_family' });
     enter(P.admin, f.a, 'speaking', 7);                                  // SOS1 → talk_student điền sẵn (OV-13n) để GVCN bỏ
-    phoiHop.removeCoordination(gvcn, rowOf(f.a.id, 'talk_student').id, { reasonCode: 'not_needed' });
+    phoiHop.removeCoordination(P.admin, rowOf(f.a.id, 'talk_student').id, { reasonCode: 'not_needed' });   // N170: việc hệ thống — Head / QT bỏ thẳng
     enter(P.admin, f.a, 'writing2', 7);                                  // hết SOS
     assert(rowOf(f.a.id, 'gvcn_meeting').remove_reason_code === 'system_sos_changed', 'Việc điền sẵn pending phải tự bỏ');
     assert(rowOf(f.a.id, 'talk_family').status === 'done', 'Việc đã xong giữ nguyên');
@@ -939,7 +939,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     assert(coordOf(f.a.id).filter((r) => r.preset === 0).length === 4, 'Việc thêm tay phải `preset = 0`');
     const done = rowOf(f.a.id, 'gvcn_meeting');   // BAOPH-0: việc GVCN
     phoiHop.confirmCoordination(gvcn, done.id, { performedOn: TODAY, note: 'Đã làm' });
-    phoiHop.removeCoordination(gvcn, done.id, { reasonCode: 'not_needed' });   // RKC-3a: việc đã xong bỏ được (Khôi phục trả về xong)
+    phoiHop.removeCoordination(P.admin, done.id, { reasonCode: 'not_needed' });   // N170: Head / QT bỏ thẳng · RKC-3a: việc đã xong bỏ được (Khôi phục trả về xong)
     assert(rowOf(f.a.id, 'gvcn_meeting').status === 'removed', 'Bỏ việc đã xong');
     phoiHop.confirmCoordination(gvcn, done.id, { performedOn: TODAY, note: 'Đã làm' });   // RKC-3a: việc đã bỏ xác nhận thẳng (tự khôi phục)
     assert(rowOf(f.a.id, 'gvcn_meeting').status === 'done', 'Xác nhận việc đã bỏ');
@@ -948,16 +948,17 @@ export async function runSosV3Tests(t: YThucTestKit) {
   check('PR-T · P06+§10#7 Bỏ việc: lý do chọn nhanh NGAY tại dòng (không hộp thoại) — chỉ `Khác` cần chữ; `system_sos_changed` người dùng không chọn được; có audit; lượt tính 1/2 thay vì 1/3', () => {
     const f = freshSos('P06');
     const fam = rowOf(f.a.id, 'gvcn_meeting').id;   // BAOPH-0: việc GVCN
-    assertThrows(() => phoiHop.removeCoordination(gvcn, fam, {}), /lý do/, 'Không lý do');
-    assertThrows(() => phoiHop.removeCoordination(gvcn, fam, { reasonCode: 'system_sos_changed' }), /lý do/, 'Lý do của hệ thống');
-    assertThrows(() => phoiHop.removeCoordination(gvcn, fam, { reasonCode: 'other' }), /ghi rõ|chữ/i, '`Khác` không chữ');
-    assertThrows(() => phoiHop.removeCoordination(gvcn, fam, { reasonCode: 'bay-ba' }), /lý do/, 'Mã lạ');
+    assertThrows(() => phoiHop.removeCoordination(gvcn, fam, { reasonCode: 'not_needed' }), /Đề nghị bỏ/, 'N170: GVCN bỏ thẳng việc hệ thống');
+    assertThrows(() => phoiHop.removeCoordination(P.admin, fam, {}), /lý do/, 'Không lý do');
+    assertThrows(() => phoiHop.removeCoordination(P.admin, fam, { reasonCode: 'system_sos_changed' }), /lý do/, 'Lý do của hệ thống');
+    assertThrows(() => phoiHop.removeCoordination(P.admin, fam, { reasonCode: 'other' }), /ghi rõ|chữ/i, '`Khác` không chữ');
+    assertThrows(() => phoiHop.removeCoordination(P.admin, fam, { reasonCode: 'bay-ba' }), /lý do/, 'Mã lạ');
     phoiHop.addCoordination(gvcn, f.a.id, { kind: 'cx_meeting_student' });   // OV-13n: SOS2 chỉ còn 2 việc điền sẵn — thêm một cho đủ 3
     phoiHop.confirmCoordination(gvcn, rowOf(f.a.id, 'cx_meeting_student').id, { performedOn: TODAY, note: 'Đã gặp HV, thống nhất lịch tự học' });
     assert((phoiHop.coordinationOfStudent(gvcn, f.st.id) as any).rows[0].summary.label === '1/3', 'Trước khi bỏ: 1/3');
-    phoiHop.removeCoordination(gvcn, fam, { reasonCode: 'handled_otherwise' });
+    phoiHop.removeCoordination(P.admin, fam, { reasonCode: 'handled_otherwise' });
     const r = get('SELECT * FROM sos_coordination_actions WHERE id = ?', fam);
-    assert(r.status === 'removed' && r.remove_reason_code === 'handled_otherwise' && r.remove_reason_text === null && r.removed_by === gvcn.userId && r.removed_at, `Dòng bỏ: ${JSON.stringify(r)}`);
+    assert(r.status === 'removed' && r.remove_reason_code === 'handled_otherwise' && r.remove_reason_text === null && r.removed_by === P.admin.userId && r.removed_at, `Dòng bỏ: ${JSON.stringify(r)}`);
     assert((phoiHop.coordinationOfStudent(gvcn, f.st.id) as any).rows[0].summary.label === '1/2', 'Lượt tính 1/2 sau khi bỏ một việc');
     assert(count("SELECT COUNT(*) n FROM audit_logs WHERE action = 'sos_coordination.remove' AND entity_id = ?", fam) === 1, 'Bỏ việc phải lưu vết');
     const other = (phoiHop.addCoordination(gvcn, f.a.id, { kind: 'other', customName: 'Nhờ CS nhắc lịch học' }) as any).id;
@@ -1249,8 +1250,9 @@ export async function runSosV3Tests(t: YThucTestKit) {
     listClassGvbm: await call(w1T, 'GET', `/classes/${CLASS}/phoi-hop-sos`),
     confirmCoordGvbm: await call(w1T, 'POST', `/phoi-hop-sos/${rowOf(hf.a.id, 'gvcn_meeting').id}/confirm`, { performedOn: TODAY }),
     confirmCoordOk: await call(gvcn, 'POST', `/phoi-hop-sos/${rowOf(hf.a.id, 'gvcn_meeting').id}/confirm`, { performedOn: TODAY, note: 'Đã trao đổi' }),
-    removeCoordNoReason: await call(gvcn, 'POST', `/phoi-hop-sos/${rowOf(hf.a.id, 'gvcn_meeting').id}/remove`, {}),   // BAOPH-0: việc GVCN (đã xác nhận ở trên — bỏ việc đã xong được)
-    removeCoordOk: await call(gvcn, 'POST', `/phoi-hop-sos/${rowOf(hf.a.id, 'gvcn_meeting').id}/remove`, { reasonCode: 'handled_otherwise' }),
+    removeCoordGvcn: await call(gvcn, 'POST', `/phoi-hop-sos/${rowOf(hf.a.id, 'gvcn_meeting').id}/remove`, { reasonCode: 'handled_otherwise' }),   // N170: việc hệ thống → GVCN 403
+    removeCoordNoReason: await call(P.admin, 'POST', `/phoi-hop-sos/${rowOf(hf.a.id, 'gvcn_meeting').id}/remove`, {}),   // BAOPH-0: việc GVCN (đã xác nhận ở trên — bỏ việc đã xong được)
+    removeCoordOk: await call(P.admin, 'POST', `/phoi-hop-sos/${rowOf(hf.a.id, 'gvcn_meeting').id}/remove`, { reasonCode: 'handled_otherwise' }),
     addCoord: await call(gvcn, 'POST', `/attempts/${hf.a.id}/phoi-hop-sos`, { kind: 'cx_meeting_student' }),
     addCoordGvbm: await call(w1T, 'POST', `/attempts/${hf.a.id}/phoi-hop-sos`, { kind: 'cx_meeting_family' }),
     delPeer: await call(w2T, 'DELETE', `/violations/${hViol}`),
@@ -1281,7 +1283,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     assert(h.listClassGvbm.status === 200 && (h.listClassGvbm.json?.rows ?? []).some((r: any) => r.attemptId === hf.a.id), 'GVBM đọc được danh sách lớp');
     assert(h.confirmCoordGvbm.status === 403 && h.addCoordGvbm.status === 403, `GVBM xác nhận/thêm: ${h.confirmCoordGvbm.status}/${h.addCoordGvbm.status}`);
     assert(h.confirmCoordOk.status === 200 && h.confirmCoordOk.json?.status === 'done', `GVCN xác nhận: ${h.confirmCoordOk.status}`);
-    assert(h.removeCoordNoReason.status === 400 && h.removeCoordOk.status === 200 && h.removeCoordOk.json?.removeReasonCode === 'handled_otherwise', `Bỏ việc: ${h.removeCoordNoReason.status}/${h.removeCoordOk.status}`);
+    assert(h.removeCoordGvcn.status === 403 && h.removeCoordNoReason.status === 400 && h.removeCoordOk.status === 200 && h.removeCoordOk.json?.removeReasonCode === 'handled_otherwise', `Bỏ việc: ${h.removeCoordGvcn.status}/${h.removeCoordNoReason.status}/${h.removeCoordOk.status}`);
     assert(h.addCoord.status === 200 && h.addCoord.json?.kind === 'cx_meeting_student' && h.addCoord.json?.preset === false, `Thêm việc: ${h.addCoord.status} ${h.addCoord.json?.error}`);
   });
 

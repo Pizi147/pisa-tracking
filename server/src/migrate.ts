@@ -117,6 +117,7 @@ import { migratePrNguoiXong } from './migrate/prNguoiXong.ts';
 import { migratePrTuyenQuaHan } from './migrate/prTuyenQuaHan.ts';
 import { migratePrN158 } from './migrate/prN158.ts';
 import { migratePrN166 } from './migrate/prN166.ts';
+import { migratePrN170 } from './migrate/prN170.ts';
 import { migratePrMiniTestCau } from './migrate/prMiniTestCau.ts';
 import { migratePrQuaHanChung } from './migrate/prQuaHanChung.ts';
 import { migratePrChuCaseLopMoi } from './migrate/prChuCaseLopMoi.ts';
@@ -671,6 +672,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrN158(conn, applied));
   /* N166 (chủ SP 08/12): một lần — xoá tuyến Phối hợp SOS cũ (việc tạo trước 01/12/2026 giờ VN); lượt / điểm / Case giữ. */
   buoc(() => { migratePrN166(conn, applied); });
+  /* N170 (chủ SP 08/12): một lần — bỏ bước "Chọn phối hợp" (N160 chưa deploy: CSDL thật 0 dòng), sinh đủ việc Phối hợp theo mức SOS. */
+  buoc(() => { migratePrN170(conn, applied); });
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');
   return { applied, skipped };
