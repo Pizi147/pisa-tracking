@@ -46,7 +46,7 @@ import { nho, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { chotYeuCau, taoYeuCau } from '../duyet/yeuCau.ts';
 import { classProgressMany } from '../classes/schedule.ts';
 import { allProgrammes, evaluateRegular, maCtCuaLuot, nguongDatLop } from './regular.ts';
-import { KHONG_DAT_KHI_DAT, emDaSangFt, huyCaseKyVongKhongCon, kiemDongKyVong, luuYGiuCaseKyVong, mt0TheoLop, taoCaseKyVong, type DongCaseKyVong } from './kyVong.ts';
+import { KHONG_DAT_KHI_DAT, emDaSangFt, huyCaseKyVongKhongCon, kiemDongKyVong, viecPhKetLuanFt, luuYGiuCaseKyVong, mt0TheoLop, taoCaseKyVong, type DongCaseKyVong } from './kyVong.ts';
 
 /**
  * CUỐI KHOÁ LỚP THƯỜNG — MỘT CỬA phía máy chủ (T47, T49, §6.3). Luật thuần ở `shared/domain/cuoiKhoa.ts`; file này chỉ đọc dữ liệu
@@ -930,6 +930,7 @@ export function ghiKetLuanFt(p: Principal, sid: number, input: { dat?: unknown; 
         .run(p.userId, nowIso(), sid, lopBeEle);
       /* VH3 #5: bỏ kết luận → Case Kỳ vọng máy tạo chưa ghi nhận huỷ theo (đã ghi nhận → giữ, báo). */
       const { huy, giu } = huyCaseKyVongKhongCon(p.userId, [{ sid, dat: true, nguyenNhan: null, mon: [] }]);
+      viecPhKetLuanFt(p, lopBeEle, [{ sid, dat: null }]);   // N178: bỏ kết luận → việc Trao đổi với PH còn mở dừng
       writeAudit({ actorUserId: p.userId, action: "cuoi_khoa.ket_luan_ft", entityType: "student", entityId: sid, after: { dat: null, huyCase: huy } });
       return { dat: null, nguyenNhan: null, mon: [], ghiChu: null, taoCaseTutor: 0, huyCase: huy, luuY: luuYGiuCaseKyVong(giu) };
     });
@@ -957,6 +958,7 @@ export function ghiKetLuanFt(p: Principal, sid: number, input: { dat?: unknown; 
     ).run(sid, lopBeEle, dat ? 1 : 0, nguyenNhan, mon.length ? JSON.stringify(mon) : null, ghiChu, dong.tutor ?? null, p.userId, now, now);
     const taoMoi = !dat && ftClass ? taoCaseKyVong(p, emDaSangFt([{ ...dong, fromClassId: lopBeEle, ftClassId: ftClass }])).tao : 0;
     const { huy: huyCase, giu } = huyCaseKyVongKhongCon(p.userId, [dong]);   // VH3 #5: Case máy tạo không còn cần + chưa ghi nhận → huỷ
+    viecPhKetLuanFt(p, lopBeEle, [dong]);   // N178
     const ftCycle = ftClass ? (conn.prepare(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active' AND route IS NOT NULL ORDER BY id DESC LIMIT 1`).get(sid) as any)?.id ?? null : null;
     const daCo = ftCycle ? (conn.prepare(`SELECT COUNT(*) n FROM sos_cases WHERE student_id = ? AND cycle_id = ? AND origin_kind = 'chuyen_cap' AND title LIKE 'Kỳ vọng đầu ra%'`).get(sid, ftCycle) as any).n as number : 0;
     writeAudit({ actorUserId: p.userId, action: 'cuoi_khoa.ket_luan_ft', entityType: 'student', entityId: sid, after: { dat, nguyenNhan, mon, taoMoi, huyCase } });

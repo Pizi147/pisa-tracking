@@ -60,6 +60,8 @@ export type ViolationView = {
   /** LG-12: người ghi yêu cầu GVCN xử lý · GVCN "Không xử lý" (null = chưa / đã Hoàn tác). */
   yeuCauXuLy: boolean;
   khongXuLy: { luc: string; lyDo: string; boiName: string | null } | null;
+  /** N158: `TrangThaiViPhamKq.vaoLichSu` — mốc (còn chờ) / ngày vào Lịch sử của vi phạm bị bỏ ra. */
+  vaoLichSu?: string;
 };
 
 const SELECT = `
@@ -103,6 +105,7 @@ export function shapeViolation(r: any, em?: EmYThuc): ViolationView {
     ten: tm.ten, moTa: tm.moTa, description: r.description,
     trangThai: tt?.t ?? 'moi', nhanTrangThai: tt?.nhan ?? 'Mới', han: tt?.han ?? null, quaHanNgay: tt?.quaHanNgay ?? null, lyDoQuaHan: tt?.lyDoQuaHan ?? null,
     ...(tt?.dung ? { dung: true } : {}),   // Lưu trữ (26/11): vi phạm Dừng — web không đếm vào "Trong 2 tuần"
+    ...(tt?.vaoLichSu ? { vaoLichSu: tt.vaoLichSu } : {}),   // N158: mốc / ngày vào Lịch sử của vi phạm bị bỏ ra (panel Xử lý vi phạm)
     ghiNhanLuc: r.ghi_nhan_luc ?? null, ghiNhanBoiName: r.ghi_nhan_boi_name ?? null,
     createdAt: r.created_at, updatedAt: r.updated_at ?? null,
     chiNhac,

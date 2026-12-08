@@ -2350,6 +2350,8 @@ export const TRAN_BAO_PH_LO_QL = { cau: 25, dong: 400 };   // đo 27/11: 1 em 15
 /** KHAN (N84): bật / tắt Khẩn cấp việc giao tay (`POST /giao-viec/:loai/:id/khan`, đường mới — kiểm quyền, ghi, lịch sử, tin, trả chi tiết). Đo 30/11: bật 24 · tắt 23 câu → câu đo + 6. */
 /** N125 (PR-A tuyến quá hạn): GVCN Thu hồi áp ngay (`POST /discipline-measures/:id/thu-hoi`) · Hoàn tác 60 giây (`…/thu-hoi/hoan-tac`) — đo → trần ở prTuyenQuaHan TQH-7. */
 export const TRAN_THU_HOI = { thuHoi: 53, hoanTac: 44 };   // đo 02/12: thu hồi 47 câu (cùng đường Head thu hồi thẳng sẵn có) · Hoàn tác 38 → đo + 6
+/** N159: GVCN Sửa cả lần xử lý (`PUT /discipline-measures/:id/lan`, + Báo PH bổ sung) · Hoàn tác (`…/lan/hoan-tac`) · TVV ghi Trao đổi với PH (`POST /y-thuc/bao-ph/ghi`, kiểm mốc `xuLyLuc`) — đo ở prN159 N159-7. */
+export const TRAN_SUA_LAN = { sua: 74, hoanTac: 55, ghiBaoPh: 27, doiBac: 51, duyetDoiBac: 67 };   // đo 08/12 (sau x4): sửa lần 68 câu (Báo PH bổ sung + ảnh chụp Hoàn tác ~19 + trả chi tiết lần ~15 + rút đề xuất đổi bậc ~6) · Hoàn tác 49 · TVV ghi 21 (mốc đọc trong câu sẵn có) · đổi bậc gửi Head 45 · Head duyệt đổi bậc 61 → đo + 6
 /** N153 ③: Xoá việc Bàn giao (`DELETE /giao-viec/ban_giao/:lop`) · khôi phục (`POST /thung-rac/:id/khoi-phuc`) — đo trong prChuyenLopSuaSai CLSS-N153 ③. */
 export const TRAN_XOA_BAN_GIAO = { xoa: 11, khoiPhuc: 17 };   // đo 08/12: xoá 5 · khôi phục 11 câu → đo + 6
 export const TRAN_KHAN = { bat: { cau: 30 }, tat: { cau: 29 } };

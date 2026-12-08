@@ -4,7 +4,7 @@
  * + hai chỉ mục, cột việc cha của tasks + chỉ mục. Khuôn đổi → ném lỗi (sửa bộ cắt).
  */
 export function catBaoPh0(schema: string): string {
-  const cat = schema
+  const cat = catN159(schema)
     /* S3 D1: tuyen_loai / tuyen_khoa thêm SAU BAOPH-0 (cuối tasks) — nơi so cột chạy `migratePrTuyenChinh` sau `themCotPrTepXuLy`. */
     .replace(/,\n  \/\* S3 D1 \(PTA 09\/12\)[\s\S]*?tuyen_loai TEXT, tuyen_khoa INTEGER\n\);/, '\n);').replace(/CREATE INDEX idx_task_tuyen[^\n]*\n/, '')
     /* TEP-XU-LY (N116 ③): tep_bo thêm SAU BAOPH-0 — cắt cùng khối; nơi so cột chạy `themCotPrTepXuLy` sau `themCotPrBaoPh0`. */
@@ -12,6 +12,19 @@ export function catBaoPh0(schema: string): string {
     .replace(/-- BAOPH-0 \(N72 ⑥, 4\.6\): KHỐI GIAO VIỆC[\s\S]*?idx_dm_giao[^\n]*\n/, '')
     .replace(/hang_muc TEXT,\n  \/\* BAOPH-0[\s\S]*?cha_loai TEXT, cha_id INTEGER\n\);\nCREATE INDEX idx_task_cha[^\n]*\n/, 'hang_muc TEXT\n);\n');
   if (/BAOPH-0|viec_xu_ly|cha_loai|tep_bo|tuyen_loai/.test(cat)) throw new Error('schema.sql đổi khuôn — sửa bộ cắt catBaoPh0');
+  return cat;
+}
+
+/**
+ * N159: cắt ba cột N159 (`discipline_measures.mo_luc` + `thay_cho`, `viec_bao_ph.vi_pham_them`) — bộ cắt cũ khớp cột cuối bảng; nơi so cột với schema.sql chạy thêm
+ * `migratePrN159`. Khuôn đổi → ném lỗi.
+ */
+export function catN159(schema: string): string {
+  const cat = schema
+    .replace(/(\n {2}tep_bo TEXT),\n {2}-- N159:[^\n]*\n {2}mo_luc TEXT,\n {2}-- N159 x4:[^\n]*\n {2}thay_cho INTEGER REFERENCES discipline_measures\(id\)\n\);/, '$1\n);')
+    .replace(/(\n {2}lenh_mau TEXT),( +-- LPB-0:[^\n]*)\n {2}vi_pham_them TEXT[^\n]*\n\);/, '$1$2\n);')
+    .replace(/\nCREATE INDEX idx_measure_thay_cho [^\n]*/, '');
+  if (/mo_luc|vi_pham_them|thay_cho/.test(cat)) throw new Error('schema.sql đổi khuôn — sửa bộ cắt catN159');
   return cat;
 }
 
@@ -32,7 +45,7 @@ export function catLpb1(schema: string): string {
  * viec_nhan_tin_dong). So với schema.sql hiện tại thì chạy thêm `migratePrLpb0`. Khuôn đổi → ném lỗi.
  */
 export function catLpb0(schema: string): string {
-  const cat = schema
+  const cat = catN159(schema)
     .replace(/(\n {2}nguoi_luat INTEGER REFERENCES users\(id\)),( {2}-- VAI-0 \(N76b\)[^\n]*)\n {2}lenh_chuyen_id INTEGER,[^\n]*\n {2}lenh_mau TEXT[^\n]*\n\);\nCREATE INDEX IF NOT EXISTS idx_viec_bao_ph_lenh[^\n]*\n/,
       '$1 $2\n);\n')
     .replace(/-- LPB-0 \(N73 ① ②, N77\): việc BPXL[\s\S]*?idx_vnt_dong_doi[^\n]*\n/, '');

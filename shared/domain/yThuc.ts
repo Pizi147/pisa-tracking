@@ -18,6 +18,7 @@ import { hanTheoNgay } from './cases.ts';
 import { addDaysIso } from './sos.ts';
 import { mondayOfDate } from './week.ts';
 import { tachKhac } from './khac.ts';
+import { chuMotDong } from './chuDinhDang.ts';
 import type { LoiTruong } from './loiForm.ts';
 import { t } from '../i18n/index.ts';
 
@@ -125,7 +126,10 @@ export function tachTenMoTa(ten: string | null | undefined, moTa: string | null 
     const k = tachKhac(m);
     if (k.ghiRo) return k.ghiRo.length <= VI_PHAM_TEN_TOI_DA ? { ten: k.ghiRo, moTa: k.moTa } : { ten: catNgan(k.ghiRo), moTa: m };
   }
-  return m.length <= VI_PHAM_TEN_TOI_DA ? { ten: m, moTa: '' } : { ten: catNgan(m), moTa: m };
+  /* N174: mô tả có định dạng (ô soạn) → tên cắt từ chữ trơn một dòng, không mang ký hiệu. Chữ cũ chỉ có `*` / `_` lẻ (không ký hiệu ô soạn) giữ nguyên
+     (PTA rà #2784: `chuTron` nuốt `*` / `_`). Ngắn → tên đủ chữ, mô tả rỗng (không lặp tên, kể cả nhiều dòng). */
+  const tron = /\*\*|__|\]\(|\n/.test(m) ? chuMotDong(m) || m : m;
+  return tron.length <= VI_PHAM_TEN_TOI_DA ? { ten: tron, moTa: '' } : { ten: catNgan(tron), moTa: m };
 }
 
 /**
@@ -219,12 +223,13 @@ export function bacCuaLoai(kind: string): number {
  * bằng chứng (NỘI BỘ, không bao giờ hiện, không vào trạng thái — Q10) · `cho_duyet` · `da_duyet` (chờ Đã thực hiện) · `tu_choi` ·
  * `thu_hoi` (LUAT-5: QL duyệt thu hồi — giữ dòng + lịch sử, KHÔNG vào trạng thái: `trangThaiYThuc` tách sang `em.thuHoi`).
  */
-/** `huy` (N125 ②, chủ SP 02/12): máy rút HẾT vi phạm của lần → huỷ, KHÔNG tính bậc; 3 ngày sau vào Thùng rác loại `xu_ly`. */
-export const MEASURE_STATUSES = ['done', 'nhap', 'cho_duyet', 'da_duyet', 'tu_choi', 'thu_hoi', 'huy'] as const;
+/** `huy` (N125 ②, chủ SP 02/12): máy rút HẾT vi phạm của lần → huỷ, KHÔNG tính bậc; 3 ngày sau vào Thùng rác loại `xu_ly`.
+ *  `thay_the` (N159 x4): lần cũ đã được thay bằng đề xuất đổi bậc Head duyệt (`thay_cho`) — không tính bậc, giữ dòng để xem. */
+export const MEASURE_STATUSES = ['done', 'nhap', 'cho_duyet', 'da_duyet', 'tu_choi', 'thu_hoi', 'huy', 'thay_the', 'rut'] as const;
 export type MeasureStatus = (typeof MEASURE_STATUSES)[number];
 export const XU_LY_STATUS_LABEL: Record<MeasureStatus, string> = {
   done: t('Đã xử lý'), nhap: t('Đang soạn'), cho_duyet: t('Chờ Head duyệt'), da_duyet: t('Đã duyệt · chờ thực hiện'), tu_choi: t('Head từ chối'),
-  thu_hoi: t('Đã thu hồi'), huy: t('Đã huỷ (hết vi phạm)'),
+  thu_hoi: t('Đã thu hồi'), huy: t('Đã huỷ (hết vi phạm)'), thay_the: t('Đã thay (Head duyệt đổi bậc)'), rut: t('Đã rút (đề xuất đổi bậc)'),
 };
 
 /** Hạn Ý thức: 5 ngày, tính cả ngày bắt đầu (T26, M-16). */
@@ -289,6 +294,8 @@ export function batBuocTu(ds: readonly ViPhamVao[]): Map<number, string> {
 export type TrangThaiViPhamKq = {
   t: TrangThaiVp; nhan: string; han: string | null; quaHanNgay: number | null; lyDoQuaHan: 'xu-ly' | 'xem' | null;
   /** Lưu trữ (chủ SP 26/11): vi phạm Dừng — không vào số "đang mở / chờ xử lý" nào. */ dung?: true;
+  /** N158 (S2 giao diện): ngày vi phạm bị bỏ ra (tự) vào Lịch sử — còn chờ thì là mốc sắp tới ("→ Lịch sử dd/mm"), đã vào thì là ngày vào. Vi phạm có người yêu cầu / Không xử lý: không có. */
+  vaoLichSu?: string;
 };
 
 /**
@@ -297,7 +304,7 @@ export type TrangThaiViPhamKq = {
  *   › bắt buộc: hạn = hanTheoNgay(max(batBuoc, mocLop), 5) → qua_han ('xu-ly') khi hôm nay > hạn, còn lại can_xu_ly
  *   › chưa vào lần xử lý nào: moi — KHÔNG hạn, không quá hạn (LG-11) — N158 (PTA chốt 09/12): BỊ BỎ RA ở một lần xử lý ghi sau nó → từ ngày lần đó + 14
  *     tự vào Lịch sử (da_ghi_nhan "Vào lịch sử"); chưa lần xử lý nào thì ở lại cụm chờ.
- *     Bắt buộc theo luật 3 cũng vào Lịch sử khi bị bỏ ra (PTA 09/12) — trừ vi phạm có người yêu cầu xử lý ([XM]).
+ *     Bắt buộc theo luật 3 cũng vào Lịch sử khi bị bỏ ra (PTA 09/12) — trừ vi phạm có người yêu cầu xử lý (ở lại cụm chờ — chủ SP chốt).
  *     N158 bỏ "Đã xem": dấu cũ `ghi_nhan_luc` tính như một lần bỏ ra (máy chủ đưa vào `boRaTu`).
  * Em Tạm dừng (T65): không bao giờ qua_han, không hạn.
  */
@@ -317,8 +324,14 @@ export function trangThaiViPham(v: ViPhamVao, batBuoc: string | null, n: NguCanh
     };
   }
   /* N158 (PTA 09/12): bị bỏ ra + 14 ngày → Lịch sử, KỂ CẢ bắt buộc theo luật 3 (cụm luật 3 đã được đáp ứng bằng chính lần xử lý).
-     [XM] ngoại lệ: vi phạm có người YÊU CẦU xử lý (còn hiệu lực) không tự vào Lịch sử — PTA hỏi chủ SP xác nhận. "Không xử lý" giữ nhãn riêng. */
-  if (v.boRaTu && !v.khongXuLy && !v.yeuCau && n.homNay >= vaoLichSuTu(v.boRaTu)) return { t: 'da_ghi_nhan', nhan: t('Vào lịch sử'), han: null, quaHanNgay: null, lyDoQuaHan: null };
+     Ngoại lệ (chủ SP chốt): vi phạm có người YÊU CẦU xử lý (còn hiệu lực) không tự vào Lịch sử, ở lại cụm chờ. "Không xử lý" giữ nhãn riêng. */
+  const vls = v.boRaTu && !v.khongXuLy && !v.yeuCau ? vaoLichSuTu(v.boRaTu) : null;
+  if (vls && n.homNay >= vls) return { t: 'da_ghi_nhan', nhan: t('Vào lịch sử'), han: null, quaHanNgay: null, lyDoQuaHan: null, vaoLichSu: vls };
+  const kq = trangThaiChua(v, batBuoc, n);
+  return vls ? { ...kq, vaoLichSu: vls } : kq;
+}
+/** Vi phạm chưa đóng, chưa vào Lịch sử: bắt buộc (hạn / quá hạn) · Không xử lý · Mới. */
+function trangThaiChua(v: ViPhamVao, batBuoc: string | null, n: NguCanhHan): TrangThaiViPhamKq {
   if (batBuoc) {
     const k = 'can_xu_ly';
     if (n.tamDung) return { t: k, nhan: TRANG_THAI_VP_LABEL[k], han: null, quaHanNgay: null, lyDoQuaHan: null };
@@ -338,7 +351,7 @@ export function trangThaiViPham(v: ViPhamVao, batBuoc: string | null, n: NguCanh
 /**
  * N158 (chủ SP 09/12: "xử lý mà không đưa một số vi phạm vào thì vi phạm đó tự chuyển vào lịch sử sau 2 tuần") — mốc = ngày lần xử lý bỏ vi phạm ra + 14,
  * tính lúc đọc, không hàm đêm. Vẫn xem được; Khôi phục (`khoi_phuc_luc`) đưa về cụm chờ — chỉ lần xử lý ghi sau Khôi phục mới tính lại.
- * Dấu "Đã xem" cũ (`ghi_nhan_luc`, trước N158) tính như một lần bỏ ra (PTA 09/12). [XM] vi phạm có người yêu cầu xử lý không tự vào Lịch sử — PTA hỏi chủ SP.
+ * Dấu "Đã xem" cũ (`ghi_nhan_luc`, trước N158) tính như một lần bỏ ra (PTA 09/12). Vi phạm có người yêu cầu xử lý không tự vào Lịch sử (chủ SP chốt).
  */
 export const NGAY_VAO_LICH_SU = 14;
 export const vaoLichSuTu = (boRaTu: string): string => addDaysIso(boRaTu.slice(0, 10), NGAY_VAO_LICH_SU);

@@ -928,6 +928,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
   const { catBaoPh0, catLpb0, catLpb1 } = await import('./catBaoPh0.ts');
   const { migratePrLpb1 } = await import('../migrate/prLpb1.ts');
   const { migratePrLpb0 } = await import('../migrate/prLpb0.ts');
+  const { migratePrN159 } = await import('../migrate/prN159.ts');
   const { themCotPrBaoPh0 } = await import('../migrate/prBaoPh0.ts');
   const { themCotPrTepXuLy } = await import('../migrate/prTepXuLy.ts');
   const { migratePrTuyenChinh } = await import('../migrate/prTuyenChinh.ts');
@@ -963,6 +964,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     migratePrTuyen0(cu, []);   // TUYEN-0: chỉ mục người làm bước (meeting_phan.xong_boi)
     themCotPrVaiMoi(cu, []);   // VAI-0: meeting_phan.nguoi_luat + lop_xep_lich
     migratePrLpb0(cu, []);   // LPB-0: viec_bao_ph.lenh_chuyen_id / lenh_mau
+    migratePrN159(cu, []);   // N159: viec_bao_ph.vi_pham_them (cột cuối, chạy sau LPB-0)
     migratePrLpb1(cu, []);   // LPB-1: bảng phụ khung việc + cột giao ban_giao_gv
     const moi = new SqliteDb(':memory:'); moi.exec(SCHEMA);
     const cot = (d: any, bang: string) => JSON.stringify((d.prepare(`PRAGMA table_info(${bang})`).all() as any[]).map((x) => `${x.name}:${x.type}:${x.notnull}`));
