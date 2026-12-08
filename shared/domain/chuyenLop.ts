@@ -6,7 +6,7 @@
  * cũ xác nhận (hạn `hanBanGiao`, gốc 7 ngày, tính cả ngày ra lệnh). Một nguồn cho máy chủ và web.
  */
 import { hanTai, lechTuThuHai } from './hanMacDinh.ts';
-import { hanTheoNgay } from './cases.ts';
+import { hanChuNhat } from './baoPhTvv.ts';
 import { CHU_TOI_THIEU } from './khac.ts';
 import type { HuongGoiY } from './cuoiKhoa.ts';
 import { NORMAL_LADDER } from './fasttrack.ts';
@@ -80,10 +80,11 @@ export const thuNgay = (iso: string, homNay: string): string => `${thuNgan(iso)}
 export const nhanTuanBatDau = (tuan: string, homNay: string): string =>
   (laChuyenNgay(tuan, homNay) ? t('Ngay hôm nay · {ngay}', { ngay: thuNgay(tuan, homNay) }) : tuanLich(tuan, homNay));
 
-/** OV-13l (chủ SP 15/10): hạn bàn giao tối thiểu — 7 ngày tính cả ngày ra lệnh, GVBM = GVCN. */
+/** OV-13l (chủ SP 15/10): hạn bàn giao cũ — 7 ngày tính cả ngày ra lệnh. Chỉ còn cho migrate cũ (`prOv13l`). */
 export const HAN_BAN_GIAO_NGAY = 7;
+/** S3 XM-1 (L33, PTA 09/12): hạn bàn giao = Chủ nhật tuần ra lệnh (ra T6–CN thì 3 ngày sau) — cùng `hanChuNhat` của việc TVV / BPXL; GVBM = GVCN. Bỏ hạn QT chỉnh 7 ngày. */
 export function hanBanGiao(ngayRaLenh: string): { gvbm: string; gvcn: string } {
-  const h = hanTheoNgay(ngayRaLenh, hanTai('ban_giao_chuyen_lop', ngayRaLenh).ngay);   // QTV2-HAN (gốc 7)
+  const h = hanChuNhat(ngayRaLenh);
   return { gvbm: h, gvcn: h };
 }
 
@@ -97,8 +98,8 @@ export function mocLoTrinh(tuanFinal: string): { nhacTu: string; hanChot: string
 }
 
 /**
- * Hạn bàn giao của MỌI lệnh, máy chủ + web cùng hàm (OV-13l): muộn hơn của (ngày ra lệnh + 7 ngày, tính cả ngày ra lệnh) và mốc cũ; GVBM = GVCN.
- * Mốc cũ chỉ còn muộn hơn ở lớp thường Cuối khoá (hết tuần Final); FT 5 ngày, giữa khoá 2 / 3 ngày luôn sớm hơn 7 ngày.
+ * Hạn bàn giao của MỌI lệnh, máy chủ + web cùng hàm (OV-13l): muộn hơn của (`hanBanGiao` = L33 Chủ nhật) và mốc cũ; GVBM = GVCN.
+ * Mốc cũ chỉ còn ở lớp thường Cuối khoá (hết Chủ nhật tuần Final — S3 XM-1 giữ).
  */
 export function hanBanGiaoLenh(o: { nguonFt: boolean; boiCanh: string; tuanFinal: string | null; ngay: string }): { gvbm: string; gvcn: string } {
   const bay = hanBanGiao(o.ngay);

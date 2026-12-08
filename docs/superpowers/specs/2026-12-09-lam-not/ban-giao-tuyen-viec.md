@@ -18,7 +18,16 @@ Nguồn: `00-ke-hoach.md` mục S3 · `docs/chuyen-giao-lms/luat-cong-viec.md` L
 | L04 / L04a theo dõi | `viec_theo_doi` + Head / GĐCN mặc định tính khi đọc cho việc khung đã giao (`headGdcnO`). | Tuyến mới: Head CN + GĐCN + GVBM (việc về HV) + người có việc con. |
 | L07 đường lui | Việc giao tay: Xoá → Thùng rác (Khôi phục 30 ngày), Dừng hẳn, Hoàn tác giao. Lệnh chuyển lớp: Huỷ + Khôi phục. | Tuyến mới đi cùng đường đó. |
 
-## 2. Thiết kế đề xuất (chờ PTA xác nhận D1–D3)
+## 2. Thiết kế (PTA chốt 09/12: đồng ý D1 D2 XM-1 XM-2, sửa D3)
+
+**PTA chốt 09/12:**
+- D1 đồng ý. Người giao = người bấm thao tác (người khởi đầu tuyến). Migrate CHỈ thêm cột `tuyen_loai` / `tuyen_khoa`, thử trên mig.sqlite, ghi đếm dòng trước / sau.
+  Tự xong khi việc con cuối xong; huỷ → dừng, khôi phục → mở lại. Việc chính đã xong không còn báo chờ / quá hạn ở bất kỳ đâu (badge, Công việc, chuông — một hàm).
+- D2 đồng ý: chữ "Cần bàn giao"; tắt → chỉ chuông GVCN nguồn · TVV · BPXL. Chuyển lớp / đổi GV GIỮ mặc định BẬT (N153 ②).
+- D3 SỬA: L34 mặc định TẮT (tắt → chỉ chuông); L32 (HV mới / lộ trình mới) mặc định BẬT. PTA gom hỏi chủ SP; đổi = một hằng số.
+- XM-1 đồng ý: Bàn giao chuyển lớp lẻ = L33 (`hanChuNhat`); bỏ mốc 7 ngày QT chỉnh (cấu hình cũ để lại, ghi PR). Cuối khoá giữ mốc Final.
+- XM-2 đồng ý làm trong PR này: tính khi đọc, KHÔNG thêm câu theo dòng (gộp Head / GĐCN theo chi nhánh, GVBM theo lớp đã nạp); đo /my-work, badge, Công việc trước | sau, trần ở tocDoDuong.ts.
+
 
 **D1 — Việc chính = một việc giao tay (`tasks`) do máy tạo**, không bảng / panel mới:
 `tasks` đã có đủ khung chung của L02 + L07 (người giao = `created_by`; sửa hạn, đổi phụ trách, theo dõi `viec_theo_doi` loai `van_hanh`,

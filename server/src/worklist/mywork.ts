@@ -430,8 +430,8 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   },
   ban_giao: {
     label: 'Bàn giao',
-    /* L1 (PTA 13/11): GVBM = GVCN, một hạn (hanBanGiao, Hạn mặc định). */
-    get hint() { return t('Lớp có quyết định chuyển lớp: GVBM ghi một câu mỗi HV cho môn mình, GVCN gom lại, viết nhận xét chung rồi xác nhận bàn giao. Hạn tối thiểu {ngay} ngày, tính cả ngày ra quyết định (GVBM và GVCN cùng hạn). Quá hạn thì Head được báo — HV vẫn chuyển đúng tuần.', { ngay: hanTai('ban_giao_chuyen_lop').ngay }); },
+    /* L1 (PTA 13/11): GVBM = GVCN, một hạn. S3 XM-1: hạn L33 (hanBanGiao = hanChuNhat). */
+    hint: 'Lớp có quyết định chuyển lớp: GVBM ghi một câu mỗi HV cho môn mình, GVCN gom lại, viết nhận xét chung rồi xác nhận bàn giao. Hạn Chủ nhật tuần ra quyết định (ra T6–CN thì 3 ngày sau), GVBM và GVCN cùng hạn. Quá hạn thì Head được báo — HV vẫn chuyển đúng tuần.',
   },
   bao_cao_ph: {
     label: 'Viết Báo cáo PH',

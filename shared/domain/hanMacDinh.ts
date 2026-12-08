@@ -32,7 +32,7 @@ export const HAN_MAC_DINH_GOC = {
   meeting_ket_qua: { ngay: 14 },
   /** Chốt lộ trình lớp thường (N20): thứ `thu` của tuần lệch `tuanLech` so với tuần Final (T5 tuần trước). */
   chot_lo_trinh: { tuanLech: -1, thu: 5 },
-  /** Bàn giao chuyển lớp: `ngay` ngày tính cả ngày ra lệnh (OV-13l). */
+  /** Bàn giao chuyển lớp (OV-13l) — S3 XM-1 (PTA 09/12) bỏ: hạn theo L33 (`hanBanGiao` = `hanChuNhat`), không hiện ở Hạn mặc định; GIỮ khoá để bản hạn đã lưu vẫn hợp lệ. */
   ban_giao_chuyen_lop: { ngay: 7 },
   /** Bàn giao đổi GV (N29): hạn `ngay`; GV cũ còn xem chỉ đọc thêm `xemNgay` (N68: cả em chuyển lớp — `xemCuDen`). */
   ban_giao_doi_gv: { ngay: 5, xemNgay: 30 },

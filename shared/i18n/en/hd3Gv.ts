@@ -189,7 +189,7 @@ export const EN_HD3_GV = {
   'Head duyệt hoặc quá hạn: theo PA của GV; không duyệt: PA quy chế chạy ngay.': 'Approved or past deadline: the teacher’s PA; rejected: the rule-based PA starts at once.',
   'Quá {han:cham_test} chỉ ghi chữ quá hạn, không đếm việc, không chuông.': 'After {han:cham_test} it only shows overdue: not counted, no bell.',
   'Từ thứ Hai tuần Test: ô Speaking Mock FT, MT0 lớp thường, chung cho mọi GV Speaking.': 'From Monday of the test week: Speaking cells of FT Mocks and regular MT0, shared by all Speaking teachers.',
-  '{han:ban_giao_chuyen_lop} tính cả ngày quyết định; quá hạn Head được báo.': '{han:ban_giao_chuyen_lop} counting the decision day; late alerts the Head.',
+  'Chủ nhật tuần quyết định (T6–CN: 3 ngày sau); quá hạn Head được báo.': 'The Sunday of the decision week (Fri–Sun: 3 days later); late alerts the Head.',
   '{han:xu_ly_vi_pham}; quá hạn Head nhận thẻ Báo Head.': '{han:xu_ly_vi_pham}; late gives the Head an alert card.',
   'Ô có band hoặc "-", ai trong nhóm chấm cũng được.': 'The cell has a band or "-"; anyone in the group may mark it.',
   'HV có 3 vi phạm trong 2 tuần, hoặc GV yêu cầu GVCN xử lý.': 'The student has 3 incidents in 2 weeks, or a teacher asks the core teacher to handle one.',

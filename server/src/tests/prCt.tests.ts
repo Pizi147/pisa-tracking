@@ -29,9 +29,10 @@ export async function runPrCtTests(t: YThucTestKit) {
     assert(!d.tuanHopLe('2026-09-21', HOM_NAY), 'tuần đã qua');
     assert(d.tuanHopLe('2026-10-05', HOM_NAY), 'Thứ Hai tuần sau');
   });
-  check('CT (1c) · hanBanGiao tính cả ngày ra quyết định (OV-13l: 7 ngày, GVBM = GVCN): 30/09 → 06/10', () => {
+  check('CT (1c) · hanBanGiao theo L33 (S3 XM-1, GVBM = GVCN): T4 30/09 → CN 04/10 · T6 02/10 → T2 05/10', () => {
     const h = d.hanBanGiao('2026-09-30');
-    assert(h.gvbm === '2026-10-06' && h.gvcn === '2026-10-06', JSON.stringify(h));
+    assert(h.gvbm === '2026-10-04' && h.gvcn === '2026-10-04', JSON.stringify(h));
+    assert(d.hanBanGiao('2026-10-02').gvcn === '2026-10-05', 'T6 → +3 ngày');
   });
   check('VH3 · Bàn giao "Cần lưu ý" (d17): gopCase gộp Case cùng đầu; viecDoNgoaiLe bỏ "Không có"', () => {
     const g = d.gopCase(['Final Test FOU · Listening không đạt', 'Final Test FOU · Reading không đạt', 'Mock · S chưa đạt', 'Case lẻ']);
