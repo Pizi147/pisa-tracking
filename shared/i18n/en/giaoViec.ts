@@ -88,6 +88,8 @@ export const EN_GIAO_VIEC = {
   'Việc này không còn — có thể đã xong. Tải lại danh sách.': 'This task is gone — it may be done. Reload the list.',
   'Việc này bật Khẩn cấp ở khối Phụ trách · Hạn của việc.': 'Turn Urgent on for this task in its Assignee · Due block.',
   'Chỉ người giao, Head, Quản trị, CX hoặc GĐCN của chi nhánh bật / tắt được Khẩn cấp.': 'Only the assigner, a Head, an Admin, CX or the branch director can change Urgent.',
+  'Chỉ người giao, người phụ trách, người giữ việc chính, Head, Quản trị, CX hoặc GĐCN của chi nhánh bật / tắt được Khẩn cấp.': 'Only the assigner, the assignee, the main-task holder, a Head, an Admin, CX or the branch director can change Urgent.',
+  'Người giao / người giữ việc chính chỉ sửa tên, mô tả, hạn, người phụ trách, người theo dõi.': 'The assigner / main-task holder can only change the name, description, due date, assignee and followers.',
   'Việc đã kết thúc — mở lại việc trước khi đổi Khẩn cấp.': 'The task is closed — reopen it before changing Urgent.',
   'Việc này là Trao đổi với PH của TVV — giao ở việc Trao đổi với PH.':'This is the counsellor\'s parent call — assign it there.',
   'Ngày hạn không hợp lệ.': 'Invalid deadline.',

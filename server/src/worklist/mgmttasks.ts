@@ -1292,7 +1292,8 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
   if (patch.hoanTacGiao === true) return hoanTacGiaoVh(p, t);
   const quanLyVh = coQuyenViec(p, t);
   /* TUYEN-1 (PTA rà #2261 P1): người giữ việc cha (không quản lý Vận hành) chỉ sửa trường trong danh sách trắng. N167: + người giao (còn hiệu lực) — cùng danh sách. */
-  const giuCha = !quanLyVh && (giuViecCha(p, t) || laNguoiGiaoVh(p, t));
+  const giuChaThat = !quanLyVh && giuViecCha(p, t);
+  const giuCha = giuChaThat || (!quanLyVh && laNguoiGiaoVh(p, t));
   if (giuCha) {
     const ngoai = Object.keys(patch).filter((k) => !TRUONG_GIU_CHA.includes(k) && (patch as any)[k] !== undefined);
     if (ngoai.length) throw forbidden('Người giao / người giữ việc chính chỉ sửa tên, mô tả, hạn, người phụ trách, người theo dõi.');
@@ -1369,7 +1370,7 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
   let doiHan = false;
   if (patch.due !== undefined) {
     if (patch.due && !isIsoDate(patch.due)) throw badRequest('Hạn không hợp lệ.');
-    if (!quanLyVh && closed(t.progress)) throw badRequest('Việc đã khép — không sửa hạn.');   // rà #2792 P3: người giao / người giữ việc chính (quyền tuyến) không sửa hạn việc đã khép
+    if (!quanLyVh && !giuChaThat && closed(t.progress)) throw badRequest('Việc đã khép — không sửa hạn.');   // rà #2792 P3: người giao (quyền mới N167) không sửa hạn việc đã khép; người giữ việc cha giữ như main (TUYEN-1)
     /*
      * VH-1 (N59, chủ SP 20/11): lý do dời hạn TUỲ CHỌN cho mọi người (trước PR-Ra Q9: bắt buộc) — lịch sử hạn giữ như cũ (hạn gốc, số lần dời).
      * Quá hạn vẫn tính theo hạn HIỆN TẠI. ĐỔI HẠN CHA KHÔNG DỜI HẠN CON (mục 8.6).
