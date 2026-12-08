@@ -19,4 +19,5 @@ export const EN_N160 = {
   'Chọn phối hợp SOS': 'Choose SOS coordination',
   'Hoàn tác chọn phối hợp SOS': 'Undo SOS coordination choice',
   'Thêm lại phương án phối hợp': 'Re-add coordination option',
+  'Lượt Mock Test này đã huỷ — không còn Phối hợp SOS.': 'This Mock Test attempt is cancelled — there is no SOS coordination any more.',
 } satisfies Record<string, Dich>;
