@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel vi phạm · v35</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../v23/v23.css">
+<link rel="stylesheet" href="../v27/v24-chep.css">
+<link rel="stylesheet" href="../v27/v27.css">
+<link rel="stylesheet" href="../v30/v30.css">
+<link rel="stylesheet" href="../v34/v34.css">
+<link rel="stylesheet" href="v35.css">
+<style>.nut-mk { font:600 13px 'Be Vietnam Pro'; padding:5px 10px; border-radius:6px; border:1px solid #7f8aa6; background:#fff; color:#141a2b; cursor:pointer; } #mk-bao { min-height:20px; font:600 13px 'Be Vietnam Pro'; color:#4a3a06; } #mk-bao:not(:empty) { background:#fffbea; border:1px dashed #d9a93a; border-radius:6px; padding:3px 8px; justify-self:start; }</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chev" viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+  <symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.75M8 4.9v.2"/></symbol>
+  <symbol id="i-them" viewBox="0 0 16 16"><path d="M3.5 8h.01M8 8h.01M12.5 8h.01" stroke-width="2.4"/></symbol>
+  <symbol id="i-khan" viewBox="0 0 16 16"><path d="M9.2 1 3 9.2h4L6.3 15 13 6.4H8.8z"/></symbol>
+  <symbol id="i-lui" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></symbol>
+  <symbol id="i-link" viewBox="0 0 16 16"><path d="M6.8 9.2a2.8 2.8 0 0 0 4 0l2-2a2.8 2.8 0 0 0-4-4l-.8.8M9.2 6.8a2.8 2.8 0 0 0-4 0l-2 2a2.8 2.8 0 0 0 4 4l.8-.8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></symbol>
+  <symbol id="i-tep" viewBox="0 0 16 16"><path d="M12.5 7.5 8 12a2.8 2.8 0 0 1-4-4l5-5a1.9 1.9 0 0 1 2.7 2.7l-4.8 4.8a1 1 0 0 1-1.4-1.4L9.6 5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 16 16"><path d="M6 4.5h7M6 8h7M6 11.5h7M3 4.5h.01M3 8h.01M3 11.5h.01"/></symbol>
+  <symbol id="i-tam" viewBox="0 0 16 16"><path d="M6 4v8M10 4v8"/></symbol>
+  <symbol id="i-chuong" viewBox="0 0 16 16"><path d="M4 11.5V7a4 4 0 0 1 8 0v4.5l1 1H3zM6.8 14h2.4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 16 16"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></symbol>
+  <symbol id="i-canh" viewBox="0 0 16 16"><path d="M8 2.2 14.2 13H1.8zM8 6.5v3M8 11.3v.2"/></symbol>
+  <symbol id="i-nguoi" viewBox="0 0 16 16"><circle cx="8" cy="5.5" r="2.75"/><path d="M2.75 14c.6-2.9 2.7-4.4 5.25-4.4s4.65 1.5 5.25 4.4"/></symbol>
+  <symbol id="i-tim" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.4 10.4 14 14"/></symbol>
+</svg>
+
+<div class="vo">
+  <aside class="ben" aria-label="Mục lục mockup">
+    <div>
+      <h1>v35 · Panel vi phạm · xử lý cả cụm</h1>
+      <p class="nho">N158 · L60 · L61 · L62 (+ L13 · L14 · L15 · L16). Dựng trên khung v30 + v34. Dữ liệu demo, hôm nay thứ Hai 30/11/2026 (W1 DEC), MB FT 101. Ghi chú vàng nằm NGOÀI giao diện. Chi tiết: <code>vi-pham-ghi-chu.md</code>.</p>
+    </div>
+    <section class="gc" id="ghi-chu" aria-live="polite"></section>
+    <nav class="ml" id="muc-luc" aria-label="Mục lục"></nav>
+  </aside>
+  <main class="chinh">
+    <div class="dk" id="dieu-khien" aria-label="Điều khiển mockup"></div>
+    <div id="mk-bao" role="status"></div>
+    <div id="khung"></div>
+  </main>
+</div>
+
+<script src="../v30/v30-du-lieu.js"></script>
+<script>
+/* MỤC LỤC: s = trạng thái · g = ghi chú NGOÀI giao diện [trang, vai, thử, khác hiện trạng, nhãn] */
+const MUC_LUC = [
+  ['A · Xử lý cả cụm (N158)', [
+    { id: 'v1', t: 'GVCN · việc chính · 3 vi phạm chờ', s: { vai: 'gv', nhom: 'ythuc', viec: 'vpA' }, g: ['Công việc › Ý thức › Vi phạm', 'GVCN · Trần Ngọc Hà', 'Bấm “Xử lý vi phạm · 3”. Bấm ˅ ở bước “GV ghi 3 vi phạm”.', 'Khối nổi (nền + viền) ngay dưới tiêu đề: mô tả + danh sách vi phạm chờ xử lý (L61, L13). Không nút “Đã xem”: ghi vi phạm thì GVCN nhận ở chuông sẵn có. Tuyến không ⓘ, mỗi bước một dòng tóm tắt (L14, L18, L62). Chữ dưới dòng danh sách: “GV ghi 3 vi phạm”.', ['Đề xuất: chờ chủ SP duyệt']] },
+    { id: 'v2', t: 'Bấm Xử lý · tích sẵn cả cụm', s: { vai: 'gv', nhom: 'ythuc', viec: 'vpA', vpX: true }, g: ['Vi phạm · Lê Hoàng Anh', 'GVCN', 'Bỏ tích một dòng. Đổi Bậc. Bấm “Lưu xử lý · 3 vi phạm”.', 'Ô tích hiện ngay trên dòng vi phạm, tích sẵn HẾT cụm chưa xử lý. Bậc + Ghi chú xử lý ngay dưới khối. Chân panel: Thôi · Lưu xử lý · n vi phạm.', []] },
+    { id: 'v3', t: 'Bỏ tích 1 · → Lịch sử sau 2 tuần', s: { vai: 'gv', nhom: 'ythuc', viec: 'vpA', vpX: true, vpBo: ['a1'] }, g: ['Vi phạm · Lê Hoàng Anh', 'GVCN', 'Tích lại để đưa vào.', 'Dòng bỏ tích: chữ mờ + gạch + nhãn gọn trên dòng meta “→ Lịch sử 14/12” (chủ SP 08/12) = ngày lưu lần xử lý + 14 (XM-B1 PTA chốt). Chưa lưu lần xử lý nào thì vi phạm ở lại Chờ xử lý, không mốc. Nút đổi số: “Lưu xử lý · 2 vi phạm”.', []] },
+    { id: 'v3b', t: 'Bỏ tích vi phạm bắt buộc · ở lại Chờ xử lý', s: { vai: 'gv', nhom: 'ythuc', viec: 'vpA', vpX: true, vpBo: ['a2'] }, g: ['Vi phạm · Lê Hoàng Anh', 'GVCN', 'Bỏ tích dòng “bắt buộc”.', 'N158 ③: bắt buộc = có người yêu cầu xử lý (cụm theo luật 3 vi phạm / 2 tuần không ngoại lệ — PTA 09/12, chờ chủ SP). Nhãn gọn trên dòng meta “· bắt buộc · Phan Mai yêu cầu” + chấm vàng, không hộp (chủ SP 08/12). Bỏ ra thì ở lại Chờ xử lý, không tự vào Lịch sử.', []] },
+    { id: 'v3c', t: 'Nhóm “Lịch sử” · tích lại', s: { vai: 'gv', nhom: 'ythuc', viec: 'vpA', vpX: true, vpLsx: true, vpTich: ['h1'] }, g: ['Vi phạm · Lê Hoàng Anh', 'GVCN', 'Bấm nhóm gập “Lịch sử”. Tích lại một dòng.', 'N158 ②: nhóm gập dưới cụm chờ, mặc định không tích. Tích lại = khôi phục thẳng vào lần xử lý này; số trên nút Lưu cộng thêm.', []] },
+    { id: 'v4', t: 'Bỏ hết · nút lưu tắt + lý do', s: { vai: 'gv', nhom: 'ythuc', viec: 'vpA', vpX: true, vpBo: ['a1', 'a2', 'a3'] }, g: ['Vi phạm · Lê Hoàng Anh', 'GVCN', '—', 'Bị chặn thì nói lý do ngay chỗ đó: “Tích ít nhất 1 vi phạm để lưu”. Dòng bắt buộc ghi “ở lại Chờ xử lý”.', []] },
+    { id: 'v5', t: 'Nâng bậc → Head duyệt', s: { vai: 'gv', nhom: 'ythuc', viec: 'vpA', vpX: true, vpBac: 1 }, g: ['Vi phạm · Lê Hoàng Anh', 'GVCN', 'Một hàng bậc: WL2 · kế tiếp · WL3 · RP1 · RP2 · Không nâng. Nút đổi thành “Gửi Head duyệt · 3 vi phạm”.', 'Giữ luật cũ: khác bậc kế tiếp → Head duyệt trước khi thực hiện.', []] },
+    { id: 'v6', t: 'Đang lưu', s: { vai: 'gv', nhom: 'ythuc', viec: 'vpA', vpX: true, vpLuu: 'dang' }, g: ['Vi phạm · Lê Hoàng Anh', 'GVCN', '—', 'Nút tắt + “Đang lưu…”, không báo xong khi chưa lưu.', []] },
+    { id: 'v7', t: 'Lưu lỗi · Thử lại', s: { vai: 'gv', nhom: 'ythuc', viec: 'vpA', vpX: true, vpBo: ['a1'], vpLuu: 'loi' }, g: ['Vi phạm · Lê Hoàng Anh', 'GVCN', 'Bấm Thử lại.', 'Lựa chọn tích / bậc / mô tả còn nguyên.', []] },
+    { id: 'v8', t: 'Đã lưu · Thực hiện + TVV mở cùng lúc', s: { vai: 'gv', nhom: 'ythuc', viec: 'vpA', vpLuu: 'da', vpBo: ['a1'] }, g: ['Vi phạm · Lê Hoàng Anh', 'GVCN', 'Bấm Hoàn tác. Bấm ˅ ở bước xử lý.', 'Khối đổi thành “Lần xử lý WL2 · 30/11/2026 · 2” + “Không xử lý · 1” (dòng ghi “→ Lịch sử 14/12”). Việc chính đi tiếp theo tuyến; vi phạm sót lại không giữ việc mở (XM-B2: không xảy ra). Dòng danh sách + phụ đề đổi ngay “WL2 · 2 vi phạm”. Tuyến: GVCN thực hiện + TVV trao đổi với PH cùng đang làm (L60).', []] },
+    { id: 'v9', t: 'Lịch sử · Khôi phục', s: { vai: 'gv', nhom: 'ythuc', viec: 'vpA', vpLs: true }, g: ['Vi phạm · Lê Hoàng Anh', 'GVCN', 'Bấm Khôi phục.', 'Lịch sử vi phạm gập cuối khối: vi phạm bị bỏ ra ở một lần xử lý (ghi lần nào + ngày vào) + các lần xử lý cũ. Dòng cũ trước N158 vẫn ghi “Đã xem · ai”, không có Khôi phục.', []] },
+    { id: 'v9b', t: 'Đã khôi phục · về Chờ xử lý', s: { vai: 'gv', nhom: 'ythuc', viec: 'vpA', vpLs: true, vpKp: ['h1'] }, g: ['Vi phạm · Lê Hoàng Anh', 'GVCN', 'Hoàn tác ở thông báo.', 'Khôi phục → vi phạm về Chờ xử lý (nhãn “khôi phục từ Lịch sử”), KHÔNG có mốc tới khi lại bị bỏ ra ở một lần xử lý sau. Số cụm + nút Xử lý cộng thêm.', []] },
+  ]],
+  ['B · Việc con · duyệt · trả lại (L60 · L61)', [
+    { id: 'w1', t: 'Việc con Thực hiện · khối nổi trên cùng', s: { vai: 'gv', nhom: 'ythuc', viec: 'vpC1' }, g: ['Vi phạm › Thực hiện xử lý', 'GVCN', 'Bấm “Quay lại việc chính” / “Mở việc chính”.', 'L16: nút “Quay lại việc chính” thay dòng chữ việc chính. L61: việc con thấy đủ vi phạm + nội dung như việc chính.', []] },
+    { id: 'w2', t: 'Head · Duyệt đề xuất WL3', s: { vai: 'head', nhom: 'ythuc', viec: 'vpB1' }, g: ['Công việc › Ý thức › Vi phạm › Duyệt xử lý', 'Head · Nguyễn Khánh Vy', 'Bấm Duyệt WL3 / Không duyệt.', 'Việc Duyệt nằm ở danh sách của Head (cũng ở Chờ duyệt). Duyệt xong mở NGAY GVCN thực hiện + TVV trao đổi với PH (L60).', []] },
+    { id: 'w3', t: 'Head đã duyệt', s: { vai: 'head', nhom: 'ythuc', viec: 'vpB1', vpDuyet: 'da' }, g: ['Duyệt xử lý', 'Head', 'Hoàn tác.', 'Chân panel nói rõ việc đã chuyển tới ai.', []] },
+    { id: 'w4', t: 'Head không duyệt · lý do', s: { vai: 'head', nhom: 'ythuc', viec: 'vpB1', vpDuyet: 'ly-do' }, g: ['Duyệt xử lý', 'Head', 'Gõ lý do → Gửi lại GVCN.', 'Không duyệt → GVCN xử lý lại (đọc lý do ở bước Head duyệt).', []] },
+    { id: 'w5', t: 'TVV · Trả lại ngay trên dòng', s: { vai: 'tvv', nhom: 'ythuc', viec: 'vpC2' }, g: ['Công việc › Ý thức › Trao đổi với PH', 'TVV · Phan Mai', 'Bấm “Trả lại” ở một dòng.', 'L61: Trả lại ngay ở danh sách vi phạm, không phải mở việc con. Quyền theo máy chủ: TVV của em / cùng CN, CX, Head, QT.', []] },
+    { id: 'w6', t: 'TVV · đang ghi lý do', s: { vai: 'tvv', nhom: 'ythuc', viec: 'vpC2', vpTra: 'c1' }, g: ['Trao đổi với PH', 'TVV', 'Gõ lý do → “Trả lại Khoa”.', 'Hộp lý do mở tại chỗ dưới dòng, không popup.', []] },
+    { id: 'w7', t: 'TVV · đã trả lại · Rút', s: { vai: 'tvv', nhom: 'ythuc', viec: 'vpC2', vpDaTra: ['c1'] }, g: ['Trao đổi với PH', 'TVV', 'Bấm Rút.', 'Dòng meta ghi “· đã trả lại · chờ Khoa sửa” + chấm đỏ (không nền dòng — chủ SP 08/12); tuyến thêm bước GV sửa; hạn Trao đổi với PH dừng.', []] },
+    { id: 'w8a', t: 'GV ghi · mở việc Sửa vi phạm · lý do ngay dưới dòng', s: { vai: 'gvbm', nhom: 'ythuc', viec: 'vpC3' }, g: ['Chuông › Công việc › Ý thức › Sửa vi phạm', 'GVBM · Lê Minh Khoa', 'Bấm “Sửa lại” / “Giữ nguyên” / “Xoá” trên dòng.', 'Chủ SP 08/12: mở việc là thấy NGAY dòng bị trả lại (meta “· bị trả lại”) + lý do Phan Mai ngay dưới dòng; ba nút trên chính dòng đó.', []] },
+    { id: 'w8', t: 'GV ghi · Sửa lại · form trong dòng', s: { vai: 'gvbm', nhom: 'ythuc', viec: 'vpC3', vpSuaLe: 'sua' }, g: ['Sửa vi phạm', 'GVBM', 'Bỏ tệp (✕) · Thêm tệp · “Lưu · gửi lại Phan Mai” / Thôi.', 'Chủ SP 08/12: form mở THAY CHỖ dòng (đủ trường như lúc ghi + Tài liệu), dòng khác mờ; nút lưu ở chân form ngay đó, không ở chân panel.', []] },
+    { id: 'w8b', t: 'GV ghi · Giữ nguyên · lý do trong dòng', s: { vai: 'gvbm', nhom: 'ythuc', viec: 'vpC3', vpSuaLe: 'giu' }, g: ['Sửa vi phạm', 'GVBM', 'Gõ lý do → “Giữ nguyên · báo Phan Mai”.', 'N159: Giữ nguyên phải có lý do (*), mở trong dòng như Sửa lại.', []] },
+    { id: 'w8d', t: 'GV ghi · Xoá vi phạm · xác nhận trong dòng', s: { vai: 'gvbm', nhom: 'ythuc', viec: 'vpC3', vpSuaLe: 'xoa' }, g: ['Sửa vi phạm', 'GVBM', 'Bấm “Xoá vi phạm” / Thôi.', 'Nói rõ hậu quả (lần còn 2 vi phạm) ngay trong dòng; Hoàn tác sau khi xoá.', []] },
+    { id: 'w8c', t: 'GV ghi · đã gửi lại · Hoàn tác', s: { vai: 'gvbm', nhom: 'ythuc', viec: 'vpC3', vpSuaLe: 'da-sua' }, g: ['Sửa vi phạm', 'GVBM', 'Bấm Hoàn tác.', 'Dòng về bình thường; chân panel “✓ Đã sửa · gửi lại Phan Mai · Hoàn tác”; Tuyến: GV sửa vi phạm ✓, TVV trao đổi với PH có lại hạn 05/12.', []] },
+    { id: 'w9', t: 'GV Speaking · chỉ đọc, sửa dòng mình', s: { vai: 'gvs', nhom: 'ythuc', viec: 'vpA' }, g: ['Vi phạm · Lê Hoàng Anh (từ Đang theo dõi / hồ sơ HV)', 'GV Speaking · Hoàng Thị Hà (theo dõi)', 'Sửa / Xoá trên dòng của mình.', 'Không nút Xử lý; người ghi sửa / xoá vi phạm của mình khi chưa vào lần xử lý.', []] },
+  ]],
+  ['E · Trả lại cả lần · sửa lần · bổ sung (N159)', [
+    { id: 'x1', t: 'TVV · Trả lại cả lần xử lý', s: { vai: 'tvv', nhom: 'ythuc', viec: 'vpC2', vpTraLan: 'form' }, g: ['Công việc › Ý thức › Trao đổi với PH', 'TVV · Phan Mai', 'Gõ lý do → “Trả lại Hà”.', 'N159: nút “Trả lại cả lần” ở đầu lần xử lý (cạnh Trả lại từng dòng). Lý do bắt buộc, mở tại chỗ.', []] },
+    { id: 'x2', t: 'TVV · đã trả lại cả lần · Thu hồi', s: { vai: 'tvv', nhom: 'ythuc', viec: 'vpC2', vpTraLan: 'da' }, g: ['Trao đổi với PH', 'TVV', 'Bấm Thu hồi.', 'Đầu lần xử lý ghi “đã trả lại cả lần · chờ Hà sửa” + chấm đỏ; hạn Trao đổi với PH dừng; tuyến thêm bước GVCN sửa lần xử lý. Thu hồi giữ như Rút.', []] },
+    { id: 'x3', t: 'GVCN · bị trả lại cả lần · Sửa lại', s: { vai: 'gv', nhom: 'ythuc', viec: 'vpC4' }, g: ['Công việc › Ý thức › Vi phạm › Sửa lần xử lý', 'GVCN · Trần Ngọc Hà', 'Bỏ tích / tích vi phạm (lần này, mới, Lịch sử). Bỏ tệp. Bấm Lưu · gửi lại.', 'N159: sửa tại chỗ cả lần: tích vi phạm vào / ra (cụm chờ + Lịch sử), bậc, ngày, người, ghi chú, tài liệu. Lưu = gửi lại TVV (TVV có lại hạn).', []] },
+    { id: 'x4', t: 'GVCN · sửa lần · đổi bậc → Gửi Head duyệt', s: { vai: 'gv', nhom: 'ythuc', viec: 'vpC4', vpLanBac: 2, vpLanTich: ['c4', 'c3'] }, g: ['Sửa lần xử lý', 'GVCN', '—', 'Đổi bậc → nút “Gửi Head duyệt” (luật cũ: khác bậc → Head duyệt). Dòng bỏ ra ghi mốc vào Lịch sử = ngày lưu + 14.', []] },
+    { id: 'x5', t: 'GVCN · bị trả lại cả lần · Giữ nguyên', s: { vai: 'gv', nhom: 'ythuc', viec: 'vpC4', vpTlLan: 1 }, g: ['Sửa lần xử lý', 'GVCN', 'Gõ lý do → “Giữ nguyên · báo Phan Mai”.', 'N159: Giữ nguyên + lý do bắt buộc.', []] },
+    { id: 'x6', t: 'GVCN · lần đã đi · 1 vi phạm mới đang chờ', s: { vai: 'gv', nhom: 'ythuc', viec: 'vpC', vpMoi: true }, g: ['Vi phạm · Phạm Gia Hân', 'GVCN', 'Bấm “Sửa” ở lần RP2.', 'N159: GV ghi vi phạm khi lần xử lý đang đi → nằm ở “Chờ xử lý · 1” (mới, chưa vào lần nào), KHÔNG tự vào lần đang đi. Lần xử lý có nút Sửa + Tài liệu chỉ đọc.', []] },
+    { id: 'x7', t: 'GVCN · Sửa lần đã xử lý · thêm vi phạm mới', s: { vai: 'gv', nhom: 'ythuc', viec: 'vpC', vpMoi: true, vpSuaLan: true, vpLanTich: ['c4'] }, g: ['Vi phạm · Phạm Gia Hân', 'GVCN', 'Tích vi phạm mới. Bấm Lưu thay đổi.', 'N159: cùng form với x3; tích vi phạm mới = thêm vào lần. Lưu → TVV nhận việc “Báo PH bổ sung”.', []] },
+    { id: 'x8', t: 'TVV · Báo PH bổ sung', s: { vai: 'tvv', nhom: 'ythuc', viec: 'vpC5' }, g: ['Công việc › Ý thức › Báo PH bổ sung', 'TVV · Phan Mai', 'Mở “Đã báo PH 27/11/2026”.', 'N159: việc mới chỉ gồm vi phạm thêm sau khi đã báo PH; phần đã báo gập lại.', []] },
+    { id: 'x9', t: 'TVV · lỗi: lần xử lý vừa được sửa', s: { vai: 'tvv', nhom: 'ythuc', viec: 'vpC2', vpXung: true }, g: ['Trao đổi với PH', 'TVV', 'Bấm Mở lại.', 'N159: lưu trúng lúc GVCN vừa sửa lần → “Lần xử lý vừa được sửa — mở lại”, chữ đang gõ còn nguyên. Mở lại → thấy dòng “GVCN thêm 30/11/2026”.', []] },
+    { id: 'x10', t: '375 · GVCN sửa lần', s: { vai: 'gv', kb: '375', nhom: 'ythuc', viec: 'vpC4' }, g: ['Sửa lần xử lý', 'GVCN', '—', 'Ô tích 40 × 44, nút ≥ 44.', []] },
+  ]],
+  ['C · Rỗng · lỗi · tải', [
+    { id: 'r1', t: 'Rỗng · không còn vi phạm chờ', s: { vai: 'gv', nhom: 'ythuc', viec: 'vpA', vpTt: 'rong' }, g: ['Vi phạm · Lê Hoàng Anh', 'GVCN', 'Mở Lịch sử.', 'Ví dụ GV người ghi đã xoá vi phạm. Vi phạm chỉ vào Lịch sử sau khi đã có một lần xử lý, nên không có cảnh “cả cụm tự vào Lịch sử” (XM-B2: không xảy ra).', []] },
+    { id: 'r2', t: 'Lỗi tải vi phạm', s: { vai: 'gv', nhom: 'ythuc', viec: 'vpA', vpTt: 'loi' }, g: ['Vi phạm', 'GVCN', 'Thử lại.', 'Lỗi chỉ ở khối vi phạm; phần còn lại vẫn dùng được.', []] },
+    { id: 'r3', t: 'Đang tải', s: { vai: 'gv', nhom: 'ythuc', viec: 'vpA', vpTt: 'tai' }, g: ['Vi phạm', 'GVCN', '—', 'Khung xương trong khối.', []] },
+  ]],
+  ['D · 1280 · 375 · sáng', [
+    { id: 'k1', t: '1280 · đang xử lý', s: { vai: 'gv', kb: '1280', nhom: 'ythuc', viec: 'vpA', vpX: true, vpBo: ['a1'] }, g: ['Vi phạm', 'GVCN', '—', 'Nửa màn: không cuộn ngang.', []] },
+    { id: 'k2', t: '375 · việc chính', s: { vai: 'gv', kb: '375', nhom: 'ythuc', viec: 'vpA' }, g: ['Vi phạm', 'GVCN', '—', 'Nút ≥ 44 px; ngày trên, tên dưới.', []] },
+    { id: 'k3', t: '375 · đang xử lý', s: { vai: 'gv', kb: '375', nhom: 'ythuc', viec: 'vpA', vpX: true, vpBo: ['a1'] }, g: ['Vi phạm', 'GVCN', '—', 'Ô tích 40 × 44.', []] },
+    { id: 'k4', t: '375 · TVV trả lại', s: { vai: 'tvv', kb: '375', nhom: 'ythuc', viec: 'vpC2', vpTra: 'c1' }, g: ['Trao đổi với PH', 'TVV', '—', '—', []] },
+    { id: 'k5', t: 'Sáng · đang xử lý', s: { vai: 'gv', nhom: 'ythuc', viec: 'vpA', vpX: true, vpBo: ['a1'], mau: 'sang' }, g: ['Vi phạm', 'GVCN', '—', '—', []] },
+    { id: 'k6', t: 'Sáng · TVV đã trả lại', s: { vai: 'tvv', nhom: 'ythuc', viec: 'vpC2', vpDaTra: ['c1'], mau: 'sang' }, g: ['Trao đổi với PH', 'TVV', '—', '—', []] },
+  ]],
+];
+</script>
+<script src="../v30/v30-panel.js"></script>
+<script src="../v30/v30.js"></script>
+<script src="../v34/v34.js"></script>
+<script src="v35-dau-trang.js"></script>
+<script src="v35-vi-pham.js"></script>
+</body>
+</html>
