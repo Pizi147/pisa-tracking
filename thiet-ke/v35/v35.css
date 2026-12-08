@@ -67,3 +67,15 @@
 .dt .vp-noi { padding:10px; }
 .dt .vp-dau { flex-wrap:wrap; }
 .dt .vp-ls-lan li { grid-template-columns:84px minmax(0,1fr); }
+/* L15 · nút "?" đầu trang — chung bộ A + B (v35-dau-trang.js); không ⓘ */
+.tg35-o { position:relative; display:inline-flex; }
+.tg35-nut { font:700 var(--c14) var(--phong); color:var(--text-dim); }
+.tg35-o > .noi { position:absolute; top:calc(100% + 6px); z-index:60; left:0; width:min(340px, calc(100vw - 24px)); display:grid; gap:8px; padding:12px 14px; font-size:var(--c14); }
+.tg35 ul { margin:0; padding-left:18px; display:grid; gap:6px; line-height:1.45; }
+.tg35 .khan-mau { display:inline-block; padding:0 6px; border-radius:4px; background:var(--bad); color:#fff; font:700 var(--c12, 12px) var(--phong); }
+.tg35 .xong-mau { display:inline-block; padding:0 5px; border-radius:4px; background:var(--ok-nen); color:var(--ok); font-weight:700; }
+.tg35 .nhap-mau { display:inline-block; width:12px; height:12px; border:1.5px dashed var(--soon); border-radius:50%; vertical-align:-1px; }
+/* N158 ③ vi phạm bắt buộc: chữ + dấu "!", không chỉ bằng màu · nhóm "Đã vào Lịch sử" trong form xử lý */
+.vp-bb { display:inline-flex; align-items:center; gap:4px; margin-left:8px; padding:0 7px; border-radius:6px; border:1px solid var(--bad-vien); background:var(--bad-nen); color:var(--bad); font:700 var(--c12) var(--phong); vertical-align:1px; }
+.vp-bb b { display:inline-grid; place-items:center; width:14px; height:14px; border-radius:50%; background:var(--bad); color:#fff; font:800 10px var(--phong); }
+.vp-lsx { margin-top:4px; font-weight:600; color:var(--text-dim); }
