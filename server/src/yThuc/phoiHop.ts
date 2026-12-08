@@ -1115,7 +1115,8 @@ type ChiTietThuong = { a: any; r: ReturnType<typeof evaluateRegular>; truot: str
 export type NhanXetMoTa = { attemptId: number; kyNang: string; ten: string; cot: 'comment' | 'nhan_xet_phu_trach'; chu: string };
 /** Một mục của Mô tả: nhãn đậm + chữ (ký hiệu nhẹ) · danh sách con · hoặc danh sách nhận xét. */
 export type DongMoTa = { nhan: string; chu?: string; con?: string[]; nhanXet?: NhanXetMoTa[] };
-export type MoTaBaoPh = { cauDau: string; dong: DongMoTa[]; datMon: { dat: number; tong: number; truot: string[] } | null };
+/** `luot` + `chuaDat`: dòng 2 đầu lô (mockup v35 p1 "Progress W4 NOV · HV chưa đạt kỳ vọng") — cùng chữ câu đầu, không câu thêm. */
+export type MoTaBaoPh = { cauDau: string; luot: string; chuaDat: boolean; dong: DongMoTa[]; datMon: { dat: number; tong: number; truot: string[] } | null };
 
 /**
  * N171 (mockup v35 `thanLo`, chủ SP 08/12): MÔ TẢ việc Trao đổi với PH theo khung SOS (`moTaSosTuDong`) — câu đầu + mỗi mục một dòng nhãn đậm, theo LÔ việc nguồn.
@@ -1144,6 +1145,7 @@ export function moTaBaoPhLo(p: Principal, ids: readonly number[]): Map<number, M
       const s = t.the;
       const moTa: MoTaBaoPh = {
         cauDau: `**${t.studentName}** ${datTheSos(s) ? 'đạt' : 'chưa đạt'} kỳ vọng sau **${s.luot}${ma(w?.w)}**.`,
+        luot: `${s.luot}${ma(w?.w)}`, chuaDat: !datTheSos(s),
         dong: [{ nhan: 'Overall', chu: `**${s.ovr ?? '—'}**${s.moc != null ? ` / kỳ vọng ${s.moc}` : ''}${s.tam ? ' *(tạm)*' : ''}` },
           ...(s.truot.length ? [{ nhan: 'Kỹ năng trượt', chu: s.truot.join(', ') }] : [])],
         datMon: null,
@@ -1168,6 +1170,7 @@ export function moTaBaoPhLo(p: Principal, ids: readonly number[]): Map<number, M
       const hocLai = tinh.length && w?.fw ? `Có nguy cơ — nếu Final ${tuanLich(w.fw, homNay)} dưới ${pc(nguongThuongTai(w.fc).hocLai)}, gợi ý học lại ${cts ?? 'trình độ này'}` : null;
       ra.set(x.id, {
         cauDau: `**${t.studentName}** ${datMon.truot.length ? 'chưa đạt' : 'đạt'} kỳ vọng sau **${t.nhanDot ?? t.the.luot}${ma(w?.w)}**.`,
+        luot: `${t.nhanDot ?? t.the.luot}${ma(w?.w)}`, chuaDat: datMon.truot.length > 0,
         dong: [
           { nhan: 'Thực trạng', chu: `**${datMon.dat}/${datMon.tong}** môn đạt${datMon.truot.length ? ` · Không đạt **${datMon.truot.join(' ')}**` : ''}${kd.length ? ` (${kd.map((s) => `${tenMon(cts, s.skill)} ${pc(s.ratio)}`).join(', ')} / cần ${pc(r.passThreshold)})` : ''}` },
           ...(kho.length ? [{ nhan: 'Kỹ năng gặp khó', con: kho }] : []),

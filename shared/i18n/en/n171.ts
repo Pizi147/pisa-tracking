@@ -8,6 +8,7 @@ export const EN_N171 = {
   'Bấm khi đã báo PH': 'Click once parents are informed',
   'Bấm để mở lại': 'Click to reopen',
   'Chỉ xem · người phụ trách hoặc Head làm': 'View only · the assignee or Head does this',
+  'HV chưa đạt kỳ vọng': 'Student below expectation',
   'Chỉ xem · {ten} hoặc Head làm': 'View only · {ten} or Head does this',
   'Chữ còn nguyên.': 'Your text is kept.',
   'Còn {n} HV chưa báo': '{n} students not yet informed',

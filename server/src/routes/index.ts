@@ -1868,6 +1868,7 @@ api.get('/y-thuc/bao-ph-lo', requireAuth, wrap((req) => {
     const f = l?.finalId != null ? fin.get(l.finalId) : undefined;
     const moTa = l ? {
       cauDau: `**${r.ten}** ${f?.dat ? 'đạt Final, ' : ''}chuyển **${l.lopCu ?? '—'} → ${l.lopMoi ?? '—'}**.`,
+      luot: '', chuaDat: false,   // dòng 2 lô chuyển lớp = tuần vào lớp (`tuan`)
       dong: [
         ...(f?.pct != null ? [{ nhan: 'Thực trạng', chu: `Final **${f.pct} %**${f.dat ? ', đạt' : f.dat === false ? ', chưa đạt' : ''}` }] : []),
         { nhan: 'Lớp mới', chu: `**${l.lopMoi ?? '—'}**` },
