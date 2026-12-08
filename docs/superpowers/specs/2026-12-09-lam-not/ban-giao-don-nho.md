@@ -28,3 +28,11 @@
 - Không làm (hỏi PTA): N156 CasePanel / PanelMeeting / BangPhoiHop (đụng session khác), Excel chuTron (YAGNI); TC-HV / TC-LOP / TC-TEST cần dev server + Playwright (luật RAM ban ngày).
 
 **PTA quyết (09/12):** Excel chuTron bỏ hẳn · N156 phần CasePanel / PanelMeeting / BangPhoiHop để lại, giao sau khi S1, S9, S4 merge giao diện · TC-HV / LOP / TEST làm buổi tối khi máy rảnh RAM (PTA báo) · hàng check: S9 → S3 → S7 (cả hai nhánh) → S1.
+
+## PR 3 — N163 số buổi Tutor khi Không đạt · Học viên (nhánh `claude/don-nho-xet-ky-vong`, commit 8520b602c)
+
+- Panel "Xét kỳ vọng sau lên FT": Học viên có ô "Tutor [n] buổi" (mặc định 0, 0…`mocThuong().khongDatKyVong.tutor`); > 0 → dòng "tạo n Case + PA Tutor b buổi: W · S", nút Lưu đếm Case; ô phương án giữ.
+- Máy chủ: `kiemDongKyVong` kiểm số nguyên 0…mốc (400); cột mới `lo_trinh_tiep_theo.ky_vong_tutor` (migrate `prN163` chỉ thêm cột + schema.sql) vì HV chưa sang FT thì Case tạo lúc thi hành lệnh; `taoCaseKyVong` / `huyCaseKyVongKhongCon` dùng chung `coCaseKyVong`; hồ sơ HV (`ghiKetLuanFt`) ghi / xoá cùng cột (nhận `tutor`, không gửi = 0).
+- **Deploy cần migrate** (thêm một cột) — ghi vào hướng dẫn deploy khi chủ SP bảo.
+- Kiểm: `prKv,prCuoiKhoa` 416/416 (N163: vượt mốc / -1 / 2.5 / "3" → 400, 0, 3, đúng mốc, về 0 huỷ Case, lệnh chưa thi hành); 11 tệp liên quan 661/661; tsc máy chủ + web đạt. Ảnh trước | sau 1440 / 375: chờ PTA báo máy rảnh.
+- Tốc độ: 0 câu thêm (cột đọc cùng câu sẵn có).
