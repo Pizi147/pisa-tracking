@@ -2855,12 +2855,18 @@ await checkAsync(`TUYEN-2 · TVV mở bảng Trao đổi với PH nhiều HV: GE
     console.log(`      (đo ${v}: ${ids.length} HV ${r.n} câu ${r.dong} dòng)`);
     assert(r.status === 200 && r.n <= TRAN_BAO_PH_LO_QL.cau && r.dong <= TRAN_BAO_PH_LO_QL.dong, `${v}: ${r.status} · ${r.n} câu ${r.dong} dòng > ${TRAN_BAO_PH_LO_QL.cau} · ${TRAN_BAO_PH_LO_QL.dong}`);
   }
-  /* Rà PTA #2273 P2-4 (quyền): việc của em TVV khác / em chi nhánh khác → bị bỏ, trả {}; việc được GIAO cho TVV (phu_trach_id) → trả. */
+  /* Rà PTA #2273 P2-4 (quyền): em chi nhánh khác → bị bỏ, trả {}; việc được GIAO cho TVV (phu_trach_id) → trả, ghi được.
+     N171 r1: lô cùng luật panel lẻ (`coTheGhi` + `chiXemBaoPh`) — em TVV khác cùng chi nhánh: lô trả đúng như panel lẻ (TVV chi nhánh ghi được theo `coQuyenBuocTiep`). */
   const la = (conn.prepare(`SELECT v.id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND v.phoi_hop_id IS NOT NULL AND v.phu_trach_id IS NULL
       AND s.consultant_user_id IS NOT NULL AND s.consultant_user_id != ? ORDER BY v.id LIMIT 3`).all(USER.TVV) as any[]).map((r) => r.id as number);
   assert(la.length > 0, 'seed: cần việc Trao đổi với PH từ nguồn của HV TVV khác');
   const khac = await doSql('TVV', 'GET', `/y-thuc/bao-ph-lo?ids=${la.join(',')}`);
-  assert(khac.status === 200 && JSON.stringify(khac.json) === '{}', `TVV đọc việc HV TVV khác: ${JSON.stringify(khac.json)}`);
+  assert(khac.status === 200, `lô TVV khác: ${khac.status}`);
+  for (const id of la) {
+    const le = await doSql('TVV', 'GET', `/y-thuc/bao-ph/${id}`);
+    const o = (khac.json as Record<string, any>)[id];
+    assert(le.status === 200 ? o?.coThe === (le.json as any).coTheGhi : o === undefined, `việc ${id}: lẻ ${le.status} coTheGhi ${(le.json as any)?.coTheGhi} ≠ lô ${JSON.stringify(o?.coThe)}`);
+  }
   const cnKhac = (conn.prepare(`SELECT v.id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND v.phoi_hop_id IS NOT NULL
       AND s.branch_id != (SELECT ur.branch_id FROM user_roles ur WHERE ur.user_id = ? AND ur.branch_id IS NOT NULL LIMIT 1) ORDER BY v.id LIMIT 3`).all(USER.QL) as any[]).map((r) => r.id as number);
   if (cnKhac.length) {
@@ -2870,7 +2876,7 @@ await checkAsync(`TUYEN-2 · TVV mở bảng Trao đổi với PH nhiều HV: GE
   conn.prepare('UPDATE viec_bao_ph SET phu_trach_id = ? WHERE id = ?').run(USER.TVV, la[0]);
   try {
     const giao = await doSql('TVV', 'GET', `/y-thuc/bao-ph-lo?ids=${la[0]}`);
-    assert(Object.keys(giao.json as object).map(Number).includes(la[0]), `việc được giao cho TVV: ${JSON.stringify(giao.json)}`);
+    assert((giao.json as Record<string, any>)[la[0]]?.coThe === true, `việc được giao cho TVV: ${JSON.stringify(giao.json)}`);
   } finally { conn.prepare('UPDATE viec_bao_ph SET phu_trach_id = NULL WHERE id = ?').run(la[0]); }
 });
 

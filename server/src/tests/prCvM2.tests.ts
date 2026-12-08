@@ -59,6 +59,14 @@ export async function runPrCvM2Tests(t: YThucTestKit) {
     const k3 = ht.hoanThanhViec(P.admin, 'bao_ph', id, { xong: false });
     assert(k3.hoanThanh.xong === false && k3.mo && k3.ketQua?.noiDung === kq, 'bấm lại: mở lại, giữ Kết quả');
     assert(get(`SELECT 1 c FROM viec_giao_lan WHERE loai = 'bao_ph' AND ref_id = ? AND truong = 'mo_lai'`, id), 'thiếu lịch sử mở lại');
+    /* N171: Ngày gọi (ONgay) đi cùng Xong — sai dạng / sau hôm nay 400 và việc vẫn mở; ngày trước lưu đúng ngày chọn. */
+    const sau = new Date(Date.parse(TODAY) + 86400000).toISOString().slice(0, 10);
+    const truoc = new Date(Date.parse(TODAY) - 2 * 86400000).toISOString().slice(0, 10);
+    assert(ma(() => ht.hoanThanhViec(P.admin, 'bao_ph', id, { xong: true, ngay: '12/08' })) === 400, 'Ngày gọi sai dạng vẫn Hoàn thành');
+    assert(ma(() => ht.hoanThanhViec(P.admin, 'bao_ph', id, { xong: true, ngay: sau })) === 400, 'Ngày gọi sau hôm nay vẫn Hoàn thành');
+    assert(gv.xemGiaoViec(P.admin, 'bao_ph', id).hoanThanh.xong === false, 'Ngày gọi bị chặn mà việc đã đóng');
+    assert(ht.hoanThanhViec(P.admin, 'bao_ph', id, { xong: true, ngay: truoc }).hoanThanh.xong, 'Ngày gọi hợp lệ không Hoàn thành được');
+    assert(get(`SELECT ngay FROM viec_bao_ph_lan WHERE viec_id = ? ORDER BY id DESC LIMIT 1`, id).ngay === truoc, 'lần báo không lưu Ngày gọi đã chọn');
   }));
 
   check('CVM2-3 · Trao đổi với PH không đếm lần: ghi "Chưa liên hệ được" mới 400; dòng Công việc không còn số lần; route Báo lại PH đổi thành mở lại', () => thu(() => {

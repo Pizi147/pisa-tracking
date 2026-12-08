@@ -10,7 +10,7 @@ import { mucSosTheoNhan } from '../../lib/format.ts';
 import { ChamSpeakingMuc } from './ChamSpeakingMuc.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import {
-  CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, donViDem, bacNgan, nhanMucCv, deadlineView, laKhan, laViecChamCheo, mucHan, tuanLich, type MucTab,
+  CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demPhamVi, donViDem, bacNgan, nhanMucCv, deadlineView, laKhan, laViecChamCheo, mucHan, tuanLich, type MucTab,
   trungTenViec, xepViecDuocGiao,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -197,7 +197,8 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
         return (
           <section key={m.key} data-muc={m.key} className="card cvA-sub overflow-clip p-0" aria-label={m.label}>
             {/* v35 (rà A a2 · a3): mục có việc xong — đầu mục đếm việc đang làm, ghi riêng "m xong"; mục chỉ còn việc xong (lọc Đã hoàn thành) chỉ "m xong", không quá hạn. */}
-            <DaiNhom nhan={m.label} chip={oLaiCuoi.length ? (items.length && d.n ? t('{n} việc · {x} xong', { n: d.n, x: oLaiCuoi.length }) : t('{x} xong', { x: oLaiCuoi.length })) : t('{n} việc', { n: d.n })} mo={!dongGap} onMo={() => datGap(m.key, !dongGap)}
+            <DaiNhom nhan={m.label} chip={oLaiCuoi.length ? (items.length && d.n ? t('{n} việc · {x} xong', { n: d.n, x: oLaiCuoi.length }) : t('{x} xong', { x: oLaiCuoi.length }))
+              : soHvMuc(items) > d.n ? t('{n} việc · {h} HV', { n: d.n, h: soHvMuc(items) }) : t('{n} việc', { n: d.n })} mo={!dongGap} onMo={() => datGap(m.key, !dongGap)}
               phuPhai={giao ? dauPhai : undefined} dieuKhien={dongGap ? undefined : maMuc} luat={i === 0 ? luat : undefined}
               phu={items.length && d.quaHan > 0 ? <span className="font-semibold text-late"><b className="tabular-nums">{d.quaHan}</b> {t('quá hạn')}</span> : null} />
             {!dongGap && <div id={maMuc} className="cvA-sub">
@@ -232,6 +233,12 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
  * "n việc" (số đậm), "k quá hạn" đỏ. CẢ DẢI là một nút (lớp phủ `after:`); ⓘ và phần phụ nằm trên lớp phủ nên vẫn bấm riêng. Dùng chung cho Đang theo dõi,
  * PA đang chạy, Đã bỏ qua, Yêu cầu của tôi — mọi đầu mục cùng dáng. Không biểu tượng nhóm (mockup v30).
  */
+/** Mockup v35 p1 / c3 (v30 `don`): đầu mục "n việc · m HV" khi có dòng nhiều HV (lô, cả lớp) — m = HV khác nhau (`demPhamVi`, cùng hàm dòng phạm vi).
+ *  Không ghi ở mục đếm bài (Chấm điểm) và mục có việc không gắn HV (việc tay); mục xong một phần chỉ "n việc · x xong" (mockup a2). */
+function soHvMuc(items: readonly WorkItem[]): number {
+  if (items.some((x) => x.group === 'score' || x.soBai || x.key === KHOA_CHAM_SPEAKING || (x.studentId === null && !x.emIds?.length && !x.con?.length))) return 0;
+  return demPhamVi(items, false).so;
+}
 export function DaiNhom({ nhan, chip, mo, onMo, luat, phu, phuPhai, trungTinh = false, dieuKhien }: {
   /** Mã biểu tượng cũ — giữ chữ ký cho nơi gọi, mockup v30 không vẽ biểu tượng. */
   k?: string; nhan: string; chip?: string; mo: boolean; onMo: () => void; luat?: ReactNode; phu?: ReactNode; phuPhai?: ReactNode; trungTinh?: boolean;

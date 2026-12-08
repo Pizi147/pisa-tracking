@@ -404,6 +404,9 @@ export const coTheGhi = (p: Principal, v: { consultant_user_id: number | null; s
 /** HAN-BAO-PH (chủ SP 03/11, 17.1): sửa hạn = người ghi được + GVCN lớp em đang học / QL (`discipline.manage`). Tách quyền ghi — GVCN sửa hạn, không ghi kết quả. */
 export const coTheSuaHan = (p: Principal, v: { consultant_user_id: number | null; student_id: number; em_branch?: number | null; phoi_hop_id?: number | null; phu_trach_id?: number | null; giao_boi?: number | null }): boolean =>
   coTheGhi(p, v) || canManageDiscipline(p, v.student_id) || laNguoiGiao(p, v);   // GV-1: + người giao (AU-2111 P0-01: còn hoạt động + còn vai)
+/** Đọc panel CHỈ XEM (ngoài người ghi được): xem được HV (BPXL không tính) · người theo dõi đúng việc — `xemViecBaoPh` và lô (`/y-thuc/bao-ph-lo`) cùng một luật. */
+export const chiXemBaoPh = (p: Principal, v: { student_id: number; em_branch?: number | null }, id: number): boolean =>
+  can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { studentId: v.student_id }) || laNguoiTheoDoi('bao_ph', id, p.userId, v.em_branch ?? null);
 function requireGhi(p: Principal, v: any): void {
   if (!coTheGhi(p, v)) throw forbidden('Chỉ TVV hoặc Head chi nhánh của HV ghi được kết quả báo phụ huynh.');
 }
@@ -553,7 +556,7 @@ export function xemViecBaoPh(p: Principal, id: number): ViecBaoPhView {
   const ghi = coTheGhi(p, v);
   /* GV-1: người theo dõi đọc được panel (chỉ xem — không SĐT phụ huynh, không nút ghi). */
   /* RA-2511 (N63 ⑤): BPXL không xem Ý thức — chỉ đọc khi được giao / theo dõi đúng việc này. */
-  if (!ghi && !can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { studentId: v.student_id }) && !laNguoiTheoDoi('bao_ph', id, p.userId, v.em_branch ?? null)) throw forbidden('Học viên ngoài phạm vi của bạn.');
+  if (!ghi && !chiXemBaoPh(p, v, id)) throw forbidden('Học viên ngoài phạm vi của bạn.');
   const homNay = demoToday();
   const khoang = khoangTamDung([v.student_id])[v.student_id];
   const hanMacDinh = hanBaoPhHieuLuc(v.han, khoang);

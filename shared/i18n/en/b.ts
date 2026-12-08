@@ -1153,6 +1153,7 @@ const EN_B_MAY = {
   /* gộp dòng (shared/domain/gopViec — máy chủ ghép) */
   '{n} HV': (b) => so(b.n, 'student', 'students'),
   '{n} việc': (b) => so(b.n, 'task', 'tasks'),
+  '{n} việc · {h} HV': (b) => `${so(b.n, 'task', 'tasks')} · ${so(b.h, 'student', 'students')}`,   // mockup v35 p1: đầu mục có dòng nhiều HV
   '{n} HV quá hạn': (b) => `${so(b.n, 'student', 'students')} overdue`,
   '{n} bài quá hạn': (b) => `${so(b.n, 'paper', 'papers')} overdue`,
 
