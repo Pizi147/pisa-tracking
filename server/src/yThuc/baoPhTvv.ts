@@ -376,7 +376,7 @@ const veCua = (v: any): string => veGiBaoPh({ phKind: v.ph_kind, phLuot: v.ph_lu
 function loadViec(id: number): any {
   const v = db().prepare(
     `SELECT v.*, s.full_name, s.student_code, s.consultant_user_id, s.parent_name, s.parent_relation, s.parent_phone, m.status AS xu_ly_status, ${CHI_NHANH_EM} AS em_branch,
-            m.kind AS m_kind, m.custom_name AS m_custom, m.note AS m_note, m.created_at AS m_luc, COALESCE(m.updated_at, m.created_at) AS m_cap_nhat, m.performed_on AS m_ngay, mu.full_name AS m_nguoi, mc.code AS m_lop,
+            m.kind AS m_kind, m.custom_name AS m_custom, m.note AS m_note, m.created_at AS m_luc, (SELECT group_concat(violation_id) FROM (SELECT violation_id FROM measure_violations WHERE measure_id = m.id ORDER BY violation_id)) AS m_cap_nhat, m.performed_on AS m_ngay, mu.full_name AS m_nguoi, mc.code AS m_lop,
             ph.note AS ph_note, ph.performed_on AS ph_ngay, COALESCE(ph.performer_name, pu.full_name) AS ph_nguoi, ph.kind AS ph_kind, ph.pb_moc AS ph_pb, (SELECT pa.attempt_no FROM assessment_attempts pa WHERE pa.id = ph.attempt_id) AS ph_luot,
             th.noi_dung AS th_nd, th.tao_luc AS th_luc, th.nguoi_gui AS th_gui, thu.full_name AS th_nguoi, tc.code AS th_lop,
             lc.lop_nguon_id AS lc_nguon_id, lcn.code AS lc_nguon, lc.lop_dich_id AS lc_dich_id, lcd.code AS lc_dich, lc.tuan_bat_dau AS lc_tuan, lc.huong AS lc_huong, lc.ly_do AS lc_ly_do,
@@ -408,8 +408,9 @@ function requireGhi(p: Principal, v: any): void {
   if (!coTheGhi(p, v)) throw forbidden('Chỉ TVV hoặc Head chi nhánh của HV ghi được kết quả báo phụ huynh.');
 }
 /** Lần xử lý còn hiệu lực (không thu hồi / từ chối / rút). */
-export const xuLyCon = (v: any): 'con' | 'thu_hoi' | 'tu_choi' | 'rut' | 'huy' =>
-  v.vi_pham_them != null ? (v.xu_ly_status === 'thu_hoi' ? 'thu_hoi' : v.xu_ly_status === 'huy' ? 'huy' : 'con') : v.bao_lai_cua != null || v.phoi_hop_id != null || v.tinh_hinh_id != null || v.lenh_chuyen_id != null ? 'con' : v.measure_id == null ? 'rut' : v.xu_ly_status === 'thu_hoi' ? 'thu_hoi'
+export const xuLyCon = (v: any): 'con' | 'thu_hoi' | 'tu_choi' | 'rut' | 'huy' | 'thay_the' =>
+  v.xu_ly_status === 'thay_the' && v.bao_lai_cua == null && v.phoi_hop_id == null && v.tinh_hinh_id == null && v.lenh_chuyen_id == null ? 'thay_the'   // N159 x4 (PTA rà #2783 P3): việc của lần cũ đã đổi bậc
+  : v.vi_pham_them != null ? (v.xu_ly_status === 'thu_hoi' ? 'thu_hoi' : v.xu_ly_status === 'huy' ? 'huy' : 'con') : v.bao_lai_cua != null || v.phoi_hop_id != null || v.tinh_hinh_id != null || v.lenh_chuyen_id != null ? 'con' : v.measure_id == null ? 'rut' : v.xu_ly_status === 'thu_hoi' ? 'thu_hoi'
     : v.xu_ly_status === 'tu_choi' ? 'tu_choi' : v.xu_ly_status === 'huy' ? 'huy' : 'con';
 
 export type ViecBaoPhView = {
@@ -430,7 +431,7 @@ export type ViecBaoPhView = {
   /** HAN-BAO-PH: hạn mặc định (lưu + 4, Quay lại học) · hạn người dùng chọn (null = mặc định) · sửa được không · mỗi lần đổi hạn. `han` = hạn hiệu lực. */
   hanMacDinh: string; hanChon: string | null; coTheSuaHan: boolean; lichSuHan: LanDoiHan[];
   /** Q-D1 ①: việc đã xong mà lần xử lý không còn → nhãn ("Xử lý đã thu hồi"…). */
-  xuLy: 'con' | 'thu_hoi' | 'tu_choi' | 'rut' | 'huy'; nhanXuLy: string | null;
+  xuLy: 'con' | 'thu_hoi' | 'tu_choi' | 'rut' | 'huy' | 'thay_the'; nhanXuLy: string | null;
   bo: { lyDo: string; nhan: string | null; chu: string | null; luc: string } | null;
   lan: { ketQua: KetQuaBaoPh; nhan: string; ngay: string; ghiChu: string | null; nguoi: string | null; luc: string }[];
   lienHe: { ten: string | null; quanHe: string | null; sdt: string | null };

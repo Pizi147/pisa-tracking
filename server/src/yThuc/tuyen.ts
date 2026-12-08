@@ -244,7 +244,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
               ORDER BY p.created_at DESC LIMIT 1) AS truoc
        FROM discipline_measures m JOIN students s ON s.id = m.student_id LEFT JOIN users tv ON tv.id = s.consultant_user_id
        LEFT JOIN users pu ON pu.id = m.performed_by LEFT JOIN users cu ON cu.id = m.created_by LEFT JOIN users mpt ON mpt.id = m.phu_trach_id
-      WHERE m.id IN (SELECT value FROM json_each(?1)) AND m.status != 'nhap'`,
+      WHERE m.id IN (SELECT value FROM json_each(?1)) AND m.status NOT IN ('nhap', 'rut')`,
   ).all(JSON.stringify(ids), homNay) as any[];
   return rows.map((m) => {
     const gv = m.gvcn ? JSON.parse(m.gvcn) as [number, string] : null;
@@ -883,7 +883,7 @@ export const tomTat = (t: Tuyen): TomTuyen => ({ loai: t.loai, khoa: t.khoa, tie
  * sửa cấp bậc). MỘT câu tìm khoá + câu dựng theo loại.
  */
 export function tuyenCuaEm(p: Principal, sid: number): { tuyen: Tuyen | null; chuoiTuyen: TomTuyen[] } {
-  const keys = (db().prepare(`SELECT 'vi_pham' AS l, id AS k FROM discipline_measures WHERE student_id = ?1 AND status != 'nhap'
+  const keys = (db().prepare(`SELECT 'vi_pham' AS l, id AS k FROM discipline_measures WHERE student_id = ?1 AND status NOT IN ('nhap', 'rut')
       UNION ALL SELECT DISTINCT 'phoi_hop', attempt_id FROM sos_coordination_actions WHERE student_id = ?1
       UNION ALL SELECT 'tinh_hinh', id FROM tinh_hinh_hoc_tap WHERE student_id = ?1
       UNION ALL SELECT 'cap_bac', id FROM yeu_cau_duyet WHERE loai = 'sua_khai_bac' AND doi_tuong_id = ?1`).all(sid) as { l: LoaiTuyen; k: number }[])
@@ -940,7 +940,7 @@ const NGAY_BUOC = 60;
  */
 export const SQL_TUYEN_THEO_DOI = `SELECT 'vi_pham' AS l, m.id AS k, CASE WHEN m.created_by = ?1 THEN m.created_at ELSE m.confirmed_at END AS luc, 'lam' AS nguon, NULL AS viec
        FROM discipline_measures m   -- RA-2711: người lập · người xác nhận "Đã thực hiện" MỘT vế (OR hai chỉ mục)
-       WHERE (m.created_by = ?1 AND m.status != 'nhap' AND m.created_at >= ?2) OR (m.confirmed_by = ?1 AND m.confirmed_at >= ?2)
+       WHERE (m.created_by = ?1 AND m.status NOT IN ('nhap', 'rut') AND m.created_at >= ?2) OR (m.confirmed_by = ?1 AND m.confirmed_at >= ?2)
      UNION ALL SELECT 'vi_pham', y.doi_tuong_id, y.xu_ly_luc, 'lam', NULL FROM yeu_cau_duyet y
        WHERE y.nguoi_duyet = ?1 AND y.loai IN ('y_thuc', 'thu_hoi_y_thuc') AND y.doi_tuong_loai = 'discipline_measure' AND COALESCE(y.xu_ly_luc, y.tao_luc) >= ?2
      UNION ALL SELECT 'vi_pham', y.doi_tuong_id, y.tao_luc, 'lam', NULL FROM yeu_cau_duyet y

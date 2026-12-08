@@ -557,6 +557,7 @@ const EN_D_SHARED = {
   'Đã thu hồi': 'Withdrawn',
   'Đã huỷ (hết vi phạm)': 'Cancelled (no incidents left)',
   'Đã thay (Head duyệt đổi bậc)': 'Replaced (Head approved level change)',
+  'Đã rút (đề xuất đổi bậc)': 'Withdrawn (level change proposal)',
   'Đã khôi phục · lần xử lý về "Đã huỷ" — không tính bậc; muốn tính thì ghi lại vi phạm.': 'Restored · the action is back as "Cancelled" — no level counted; record the incidents again to count them.',
   'Đã rút · GV không phản hồi': 'Withdrawn · teacher did not respond',
   'Đã lên kế hoạch': 'Planned',

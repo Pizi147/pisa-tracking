@@ -221,11 +221,11 @@ export function bacCuaLoai(kind: string): number {
  */
 /** `huy` (N125 ②, chủ SP 02/12): máy rút HẾT vi phạm của lần → huỷ, KHÔNG tính bậc; 3 ngày sau vào Thùng rác loại `xu_ly`.
  *  `thay_the` (N159 x4): lần cũ đã được thay bằng đề xuất đổi bậc Head duyệt (`thay_cho`) — không tính bậc, giữ dòng để xem. */
-export const MEASURE_STATUSES = ['done', 'nhap', 'cho_duyet', 'da_duyet', 'tu_choi', 'thu_hoi', 'huy', 'thay_the'] as const;
+export const MEASURE_STATUSES = ['done', 'nhap', 'cho_duyet', 'da_duyet', 'tu_choi', 'thu_hoi', 'huy', 'thay_the', 'rut'] as const;
 export type MeasureStatus = (typeof MEASURE_STATUSES)[number];
 export const XU_LY_STATUS_LABEL: Record<MeasureStatus, string> = {
   done: t('Đã xử lý'), nhap: t('Đang soạn'), cho_duyet: t('Chờ Head duyệt'), da_duyet: t('Đã duyệt · chờ thực hiện'), tu_choi: t('Head từ chối'),
-  thu_hoi: t('Đã thu hồi'), huy: t('Đã huỷ (hết vi phạm)'), thay_the: t('Đã thay (Head duyệt đổi bậc)'),
+  thu_hoi: t('Đã thu hồi'), huy: t('Đã huỷ (hết vi phạm)'), thay_the: t('Đã thay (Head duyệt đổi bậc)'), rut: t('Đã rút (đề xuất đổi bậc)'),
 };
 
 /** Hạn Ý thức: 5 ngày, tính cả ngày bắt đầu (T26, M-16). */

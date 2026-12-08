@@ -129,7 +129,7 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
             (SELECT y.han_duyet FROM yeu_cau_duyet y WHERE y.loai = 'y_thuc' AND y.doi_tuong_loai = 'discipline_measure'
                 AND y.doi_tuong_id = m.id AND y.trang_thai = 'cho'), m.confirmed_at, m.mo_luc, NULL
        FROM discipline_measures m LEFT JOIN measure_violations mv ON mv.measure_id = m.id
-      WHERE m.student_id IN (${ph}) AND m.status != 'nhap'
+      WHERE m.student_id IN (${ph}) AND m.status NOT IN ('nhap', 'rut')
      ORDER BY 1, 6, 2`).all(json, json) as any[]) {
     if (r.loai === 0) {
       const a = vp.get(r.student_id) ?? []; vp.set(r.student_id, a);

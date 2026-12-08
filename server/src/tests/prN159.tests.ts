@@ -155,7 +155,10 @@ export async function runPrN159Tests(t: YThucTestKit) {
     const a = viPham(sid, -2); const c = viPham(sid, -1);
     const x = xuLy(sid, [a]);
     const xem = bp.xemViecBaoPh(tvv, x.bp); xoaNho();
-    assert(xem.xuLyLuc === luc(x.mid), `xuLyLuc: ${xem.xuLyLuc}`);
+    assert(xem.xuLyLuc === vpLan(x.mid), `xuLyLuc: ${xem.xuLyLuc}`);
+    /* PTA rà #2783 P3: sửa ghi chú (không đổi vi phạm) không làm TVV 409 giả */
+    xu.suaXuLy(gvcn, x.mid, { note: 'Nhắc nhở HV sau giờ học, HV hứa sửa — ghi thêm' }); xoaNho();
+    assert(bp.xemViecBaoPh(tvv, x.bp).xuLyLuc === xem.xuLyLuc, 'sửa ghi chú → mốc giữ'); xoaNho();
     sua(gvcn, x.mid, { violationIds: [a, c] }); xoaNho();
     const ghi = (moc: string) => bp.ghiKetQuaBaoPh(tvv, { viecIds: [x.bp], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Đã báo mẹ HV về lần xử lý.', xuLyLuc: moc });
     let loi: any = null; try { ghi(xem.xuLyLuc); } catch (e) { loi = e; } finally { xoaNho(); }
@@ -206,31 +209,56 @@ export async function runPrN159Tests(t: YThucTestKit) {
     const v1 = xu.xemXuLy(gvcn, x.mid); xoaNho();
     assert(v1.thayThe?.id === t1.id && xu.xemXuLy(gvcn, t1.id).thayCho === x.mid, 'xem lần: thayThe / thayCho'); xoaNho();
     /* gửi lại → đề xuất cũ tự rút (thẻ đóng tự động), còn một */
-    sua(gvcn, x.mid, { violationIds: [a, b], kind: 'report_2', note: 'Đổi sang Report 2 vì HV tái phạm nhiều lần' }); xoaNho();
+    sua(gvcn, x.mid, { violationIds: [a, b, c], kind: 'report_2', note: 'Đổi sang Report 2 vì HV tái phạm nhiều lần' }); xoaNho();
     const t2 = thay(x.mid);
-    assert(t2 && t2.id !== t1.id && !lan(t1.id) && the(t1.id)?.trang_thai === 'tu_dong' && hang('SELECT id FROM discipline_measures WHERE thay_cho = ?', x.mid).length === 1, `đề xuất mới thay đề xuất cũ: ${t2?.id}/${t1.id} cũ ${lan(t1.id)?.status} thẻ ${the(t1.id)?.trang_thai} số ${hang('SELECT id FROM discipline_measures WHERE thay_cho = ?', x.mid).length}`);
+    /* PTA rà #2783 P2-3: đề xuất rút giữ dòng (`rut`) — id không bị dòng mới lấy lại */
+    assert(t2 && t2.id !== t1.id && lan(t1.id)?.status === 'rut' && lan(t1.id).thay_cho == null && !vpLan(t1.id) && the(t1.id)?.trang_thai === 'tu_dong' && hang('SELECT id FROM discipline_measures WHERE thay_cho = ?', x.mid).length === 1, `đề xuất mới thay đề xuất cũ: ${t2?.id}/${t1.id} cũ ${lan(t1.id)?.status} thẻ ${the(t1.id)?.trang_thai} số ${hang('SELECT id FROM discipline_measures WHERE thay_cho = ?', x.mid).length}`);
     /* Head từ chối → lần cũ nguyên, bậc giữ */
     yc.tuChoiYeuCau(P.mbManager, the(t2.id).id, 'Giữ Report 1, chưa cần nâng'); xoaNho();
     assert(lan(t2.id).status === 'tu_choi' && lan(x.mid).status === 'done' && bacEm(sid) === 1, 'từ chối không mất gì');
+    /* PTA rà #2783 P2-2: vi phạm thêm của đề xuất bị từ chối không thành Cần xử lý */
+    const tC = tt.trangThaiYThuc([sid], TODAY).get(sid).viPham.get(c)?.t;
+    assert(!vpLan(t2.id) && tC !== 'can_xu_ly' && tC !== 'qua_han', `từ chối gỡ vi phạm của đề xuất: ${vpLan(t2.id)} · ${tC}`);
     /* gửi lần nữa → Head duyệt → thay */
     daBao(x.bp);
     sua(gvcn, x.mid, { violationIds: [a, b], kind: 'report_2', note: 'Đổi sang Report 2 vì HV tái phạm nhiều lần' }); xoaNho();
     const t3 = thay(x.mid);
+    /* PTA rà #2783 P1: đề xuất chụp lần cũ → còn chờ thì không đổi riêng lần cũ (Head duyệt sẽ ghi đè) */
+    for (const [ten, fn] of [['sửa ghi chú', () => xu.suaXuLy(gvcn, x.mid, { note: 'Ghi chú đổi lúc đề xuất đang chờ' })],
+      ['sửa vi phạm', () => xu.suaViPhamXuLy(gvcn, x.mid, { violationIds: [a] })], ['chưa thực hiện', () => xu.chuaThucHien(gvcn, x.mid)]] as const) {
+      let loi: any = null; try { fn(); } catch (e) { loi = e; } finally { xoaNho(); }
+      assert(loi?.status === 400 && /đổi bậc đang chờ/.test(loi.message), `${ten} khi chờ đổi bậc: ${loi?.status} ${loi?.message}`);
+    }
     yc.duyetYeuCau(P.mbManager, the(t3.id).id); xoaNho();
     const m3 = lan(t3.id);
     assert(m3.status === 'done' && m3.performed_on === m0.performed_on && lan(x.mid).status === 'thay_the' && bacEm(sid) === 2, `duyệt: ${m3.status} · cũ ${lan(x.mid).status} · bậc ${bacEm(sid)}`);
     assert(mot(`SELECT trang_thai FROM viec_bao_ph WHERE measure_id = ?`, t3.id)?.trang_thai === 'mo', 'TVV có việc báo PH bậc mới');
+    assert(ma(() => xu.suaViPhamXuLy(gvcn, x.mid, { violationIds: [a] })) === 400 && !xu.xemXuLy(gvcn, x.mid).coTheSua, 'lần đã thay chỉ xem'); xoaNho();
     /* Head huỷ quyết định → lần cũ về done, đề xuất về chờ, việc báo PH mới gỡ */
     yc.huyQuyetDinh(P.mbManager, the(t3.id).id); xoaNho();
     assert(lan(x.mid).status === 'done' && lan(t3.id).status === 'cho_duyet' && !mot('SELECT 1 FROM viec_bao_ph WHERE measure_id = ?', t3.id) && bacEm(sid) === 1, 'huỷ quyết định về như trước');
     /* GVCN lưu giữ bậc cũ → đề xuất rút */
     sua(gvcn, x.mid, { violationIds: [a, b], note: 'Giữ Report 1 — ghi chú thêm sau buổi nhắc' }); xoaNho();
-    assert(!thay(x.mid) && !lan(t3.id) && the(t3.id).trang_thai === 'tu_dong', 'lưu giữ bậc → rút');
+    assert(!thay(x.mid) && lan(t3.id).status === 'rut' && the(t3.id).trang_thai === 'tu_dong', 'lưu giữ bậc → rút');
     /* thu hồi lần cũ → đề xuất rút */
     sua(gvcn, x.mid, { violationIds: [a, b], kind: 'report_2', note: 'Đổi sang Report 2 vì HV tái phạm nhiều lần' }); xoaNho();
     const t4 = thay(x.mid);
     xu.thuHoiXuLy(gvcn, x.mid, { lyDo: 'Ghi nhầm học viên' }); xoaNho();
-    assert(!lan(t4.id) && lan(x.mid).status === 'thu_hoi', 'thu hồi lần cũ → đề xuất rút');
+    assert(lan(t4.id).status === 'rut' && lan(x.mid).status === 'thu_hoi', 'thu hồi lần cũ → đề xuất rút');
+    assert(!tt.trangThaiYThuc([sid], TODAY).get(sid).xuLy.some((m: any) => m.status === 'rut'), 'đề xuất đã rút không vào danh sách lần xử lý');
+  });
+
+  check('N159-9 · x4 đổi lên WL (PTA rà #2783 P2-1): bằng chứng ở lần cũ → quá 5 ngày tự chốt được (không đếm tệp của đề xuất = 0)', () => {
+    const sid = moiEm(); const a = viPham(sid, -2);
+    const x = xuLy(sid, [a]);
+    conn.prepare(`INSERT INTO attachments (owner_type, owner_id, kind, url, display_name, uploaded_by, created_at) VALUES ('discipline_measure', ?, 'link', 'https://example.com/thu-canh-cao', 'Thư cảnh cáo', ?, ?)`)
+      .run(x.mid, gvcn.userId, new Date().toISOString());
+    sua(gvcn, x.mid, { violationIds: [a], kind: 'wl_1', note: 'Đổi sang WL 1 — đã gửi thư cảnh cáo cho gia đình' }); xoaNho();
+    const t = mot(`SELECT id FROM discipline_measures WHERE thay_cho = ? AND status = 'cho_duyet'`, x.mid);
+    conn.prepare(`UPDATE yeu_cau_duyet SET han_duyet = ? WHERE loai = 'y_thuc' AND doi_tuong_id = ? AND trang_thai = 'cho'`).run(addDays(TODAY, -1), t.id);
+    xu.quetYThucHetHan(conn, TODAY); xoaNho();
+    assert(lan(t.id).status === 'done' && lan(x.mid).status === 'thay_the', `tự chốt: ${lan(t.id).status} · cũ ${lan(x.mid).status}`);
+    assert(mot(`SELECT COUNT(*) AS n FROM attachments WHERE owner_type = 'discipline_measure' AND owner_id = ?`, t.id).n === 1, 'tệp sang lần mới');
   });
 
   check('N159-7 · tốc độ: Sửa cả lần (có Trao đổi với PH bổ sung) · Hoàn tác sửa lần · TVV ghi Trao đổi với PH (kiểm mốc) trong trần (tocDoDuong TRAN_SUA_LAN)', () => {
@@ -238,7 +266,7 @@ export async function runPrN159Tests(t: YThucTestKit) {
     const demCau = <T>(fn: () => T): number => { xoaNho(); const s0 = soCauSql(); trongBoNho(fn); return soCauSql() - s0; };
     const sid = moiEm(); const a = viPham(sid, -3); const b = viPham(sid, -2);
     const x = xuLy(sid, [a]);
-    const bao = demCau(() => bp.ghiKetQuaBaoPh(tvv, { viecIds: [x.bp], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Đã báo mẹ HV về lần xử lý.', xuLyLuc: luc(x.mid) }));
+    const bao = demCau(() => bp.ghiKetQuaBaoPh(tvv, { viecIds: [x.bp], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Đã báo mẹ HV về lần xử lý.', xuLyLuc: vpLan(x.mid) }));
     const moc = luc(x.mid);
     const suaLan = demCau(() => xu.suaLanXuLy(gvcn, x.mid, { violationIds: [a, b], capNhatLuc: moc, note: 'Nhắc nhở HV sau giờ học, HV hứa sửa — thêm vi phạm' }));
     const hoanTac = demCau(() => xu.hoanTacSuaLan(gvcn, x.mid));
