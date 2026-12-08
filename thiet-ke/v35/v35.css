@@ -22,9 +22,11 @@
 .vp-nut { display:flex; gap:4px; justify-content:flex-end; }
 .vp-r.bo .vp-ngay, .vp-r.bo .vp-nd b { color:var(--text-faint); }
 .vp-r.bo .vp-nd b { text-decoration:line-through; text-decoration-color:var(--line-strong); }
-.vp-tag { justify-self:start; margin-top:3px; padding:1px 8px; border-radius:6px; font:600 var(--c12) var(--phong); border:1px dashed var(--soon-vien); background:var(--soon-nen); color:var(--soon); }
-.vp-tag.tra { border-style:solid; border-color:var(--bad-vien); background:var(--bad-nen); color:var(--bad); }
-.vp-r.bi-tra { background:var(--bad-nen); } /* nền nhạt + nhãn "Đã trả lại" (không viền trái — impeccable side-tab) */
+/* chủ SP 08/12: nhãn trạng thái gọn = chữ nhỏ màu phụ trên dòng meta + chấm nhỏ (không chỉ bằng màu: có chữ) — không hộp, không nền dòng */
+.vp-tag { white-space:nowrap; color:var(--text-dim); font:inherit; }
+.vp-tag::before { content:""; display:inline-block; width:6px; height:6px; margin:0 5px 1px 0; border-radius:50%; background:var(--ok); vertical-align:middle; }
+.vp-tag.cho::before { background:var(--soon); } .vp-tag.tra::before { background:var(--bad); }
+.vp-tag-lan { font-size:var(--c13); }
 .vp-tra-form { grid-column:1 / -1; display:grid; gap:6px; margin:8px 0 4px; }
 .vp-tra-form .lb { font:600 var(--c13) var(--phong); color:var(--text-dim); }
 .vp-tra-form .phai { display:flex; gap:8px; justify-content:flex-end; }
@@ -67,6 +69,20 @@
 .dt .vp-noi { padding:10px; }
 .dt .vp-dau { flex-wrap:wrap; }
 .dt .vp-ls-lan li { grid-template-columns:84px minmax(0,1fr); }
+/* chủ SP 08/12 · GV sửa vi phạm lẻ: lý do TVV ngay dưới dòng, form mở TRONG dòng, dòng khác mờ */
+.vp-ly-tra { grid-column:1 / -1; margin:2px 0 4px; padding:6px 10px; border-radius:6px; background:var(--surface-2); font-size:var(--c13); line-height:1.45; }
+.vp-ly-tra .ai { display:block; font-weight:600; color:var(--text-dim); }
+.vp-r.mo { opacity:.45; }
+.vp-sua-le { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; padding:10px 12px 12px; background:var(--surface); box-shadow:inset 0 0 0 1px var(--nc-vien); border-radius:8px; }
+.vp-sua-le .vp-ly-tra { margin:0; }
+.vp-le-form { display:grid; gap:10px; }
+.vp-le-dau { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; font-size:var(--c14); }
+.vp-le-dau .dim { color:var(--text-dim); font-size:var(--c13); }
+.vp-le-form .phai { display:flex; gap:8px; justify-content:flex-end; }
+.dt .vp-le-form .phai .nut { min-height:44px; }
+/* PTA 09/12 · x8: tên tab một dòng khi đủ chỗ (4 ô một hàng ở nửa màn) */
+@container (min-width:500px) { .o-nhom .tab .ten { white-space:nowrap; flex:none; } } /* chữ không đè số: thiếu chỗ thì ô xuống hàng */
+.o-nhom .tab { padding-inline:10px; }
 /* L15 · nút "?" đầu trang — chung bộ A + B (v35-dau-trang.js); không ⓘ */
 .tg35-o { position:relative; display:inline-flex; }
 .tg35-nut { font:700 var(--c14) var(--phong); color:var(--text-dim); }
@@ -76,8 +92,6 @@
 .tg35 .xong-mau { display:inline-block; padding:0 5px; border-radius:4px; background:var(--ok-nen); color:var(--ok); font-weight:700; }
 .tg35 .nhap-mau { display:inline-block; width:12px; height:12px; border:1.5px dashed var(--soon); border-radius:50%; vertical-align:-1px; }
 /* N158 ③ vi phạm bắt buộc: chữ + dấu "!", không chỉ bằng màu · nhóm "Đã vào Lịch sử" trong form xử lý */
-.vp-bb { justify-self:start; display:inline-flex; align-items:center; gap:4px; margin-top:2px; padding:0 7px; border-radius:6px; border:1px solid var(--bad-vien); background:var(--bad-nen); color:var(--bad); font:700 var(--c12) var(--phong); vertical-align:1px; }
-.vp-bb b { display:inline-grid; place-items:center; width:14px; height:14px; border-radius:50%; background:var(--bad); color:#fff; font:800 10px var(--phong); }
 .vp-lsx { margin-top:4px; font-weight:600; color:var(--text-dim); }
 /* N159 · tài liệu của vi phạm / lần xử lý: tệp + ✕ bỏ, + Thêm tệp */
 .vp-tep { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
