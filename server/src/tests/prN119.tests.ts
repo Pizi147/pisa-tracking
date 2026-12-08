@@ -152,7 +152,7 @@ export async function runPrN119Tests(t: YThucTestKit) {
     assert(mg.mgmtTaskDetail(a, v.id).viewer.canDoiNguoi === true, 'người được giao: cờ đổi người');
     assert(await ma(() => mg.editMgmtTask(a, v.id, { assigneeUserId: null })) === 400, 'chuyển cho "chưa giao" → 400');
     assert(await ma(() => mg.editMgmtTask(a, v.id, { assigneeUserId: P.cpManager.userId })) === 400, 'người nhận ngoài chi nhánh → 400');
-    assert(await ma(() => mg.editMgmtTask(a, v.id, { assigneeUserId: b.userId, title: 'Đổi tên' })) === 403, 'kèm trường khác → 403');
+    assert(await ma(() => mg.editMgmtTask(a, v.id, { assigneeUserId: b.userId, taskType: 'in_period' })) === 403, 'kèm trường quản lý → 403 (N167: tên / mô tả người phụ trách sửa được)');
     const d = mg.editMgmtTask(a, v.id, { assigneeUserId: b.userId });
     assert(mot('SELECT assignee_user_id FROM tasks WHERE id = ?', v.id).assignee_user_id === b.userId, 'người được giao chuyển việc → 200');
     assert(d.theoDoi.some((x: any) => x.id === a.userId), 'người chuyển việc vào theo dõi');

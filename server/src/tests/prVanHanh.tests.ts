@@ -99,7 +99,7 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     assert(tin(gvcn.userId, v.id).some((k) => /:han:/.test(k)) && !tin(cx.userId, v.id).some((k) => /:han:/.test(k)), 'đổi hạn: báo người khác');
     mg.editMgmtTask(ql, v.id, { due: addDays(TODAY, 12) });
     assert(mot(`SELECT COUNT(*) n FROM task_history WHERE task_id = ? AND field = 'due_date'`, v.id).n === 2, 'Head dời không lý do, lịch sử giữ');
-    assert(await ma(() => mg.editMgmtTask(gvcn, v.id, { title: 'Đổi tên' })) === 403, 'người phụ trách đổi tên → 403');
+    assert(await ma(() => mg.editMgmtTask(gvcn, v.id, { taskType: 'in_period' })) === 403, 'người phụ trách đổi loại → 403 (N167: tên / mô tả sửa được)');
     assert(await ma(() => mg.editMgmtTask(tvv, v.id, { due: TODAY })) === 403, 'người theo dõi sửa hạn → 403');
     assert(await ma(() => mg.updateMgmtTask(tvv, v.id, { progress: 'done' })) === 403, 'người theo dõi cập nhật → 403');
     assert(mg.mgmtTaskDetail(tvv, v.id).viewer.canEdit === false, 'người theo dõi xem được');

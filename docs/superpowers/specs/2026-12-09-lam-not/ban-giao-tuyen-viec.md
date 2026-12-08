@@ -148,6 +148,16 @@ Lỗ hổng chính: không bước nào sửa tên được · NG / GC không s�
 
 Chia 2 PR máy chủ (①, ② như trên). **PR ① tách từ main SAU khi PR L30–L34 merge.** Mỗi PR: mục "Tốc độ + compute" (quyền tính từ dòng đã đọc, 0 câu thêm; đo trước / sau các đường /my-work) · test quyền từng đường · `/security-review` + `/code-review high`.
 
+### 7.5 N167 PR ① máy chủ — phần quyền đã làm (nhánh `claude/tuyen-quyen-n167`, chồng lên `claude/theo-doi-mac-dinh`, 08/12)
+- `giaoViec.quyenTuyen(p, v)` = người phụ trách · Head / QT / CX / GĐCN (`quanKhanCn`) · người giao · người giữ việc chính (`giuChinh`). Áp OR lên luật cũ cho đổi người, theo dõi, hạn, mô tả, Khẩn (không bớt quyền cũ nào).
+- Người giữ việc chính: việc của lượt SOS = GVCN / Head của HV (`quanYThucNho`, cùng cờ `chaCuaLuot.coTheSua`); Chuyển lớp / Đổi GV (Trao đổi PH của lệnh · Nhận thông tin · Bàn giao chuyển lớp · Bàn giao đổi GV) = người phụ trách việc chính `tasks` còn mở, còn hoạt động ở chi nhánh việc. +1 câu, chỉ khi các điều kiện rẻ hơn không đạt; nhớ trên đối tượng việc (request ghi không nhớ `nho`).
+- Đường hạn riêng (`suaHanBaoPh`, `suaHanPhoiHop`) nhận `daKiem` từ `/giao-viec/:loai/:id/han` (đã kiểm `quyenTuyen`); đường cũ `/y-thuc/bao-ph/:id/han`, `/phoi-hop-sos/:id/han` giữ luật riêng.
+- Việc vận hành / việc chính (`mgmttasks`): người giao (còn hiệu lực) sửa theo danh sách trắng như người giữ việc cha (tên, mô tả, hạn, người, theo dõi); người phụ trách + tên, mô tả; Khẩn + người phụ trách, người giữ việc cha. Cờ mới `viewer.canSuaTen` (web S4 nối); `canDoiNguoi` + người giao.
+- GĐCN mang `roleKey: 'manager'` (VAI_NHU) nên đã nằm trong `vaiQuanLy` / `quanLyVanHanh` — không cần thêm.
+- Test: `prN167Quyen` (4 ca); sửa test luật cũ theo N167: KHAN-1, KHAN-2 (người nhận bật Khẩn), prBaoPh0 TUYEN-1 (người giao việc con sửa được), prVanHanh VH1-3 + prN119 N119-5 (người phụ trách sửa tên → đổi sang trường quản lý 403).
+- Tốc độ + compute: đường đọc /my-work không đổi (quyền chỉ ở panel / ghi). GV1-HT tự thêm lại theo dõi 38 câu (= trước); `GET /mgmt-tasks/:id` TVV 18 câu (= trước, cờ Khẩn dùng lại `q`). tocDo 93/93 đạt.
+- **[XM] cho PTA:** (1) 7.4.1 "bước máy sinh → PT sửa hạn thẳng" trái N119 ② (TVV / BPXL nhận việc con SOS theo luật chỉ đề nghị hạn — test CVC-1/2). Chưa đổi, giữ N119 ②; chốt thì bỏ nhánh `att` trong `chiDeNghiHan`. (2) Tên ghi đè bước máy sinh: hiện ở danh sách (/my-work, tuyến, Đang theo dõi) cần JOIN bảng tên vào các câu đường nóng — đề xuất làm cùng PR ② hoặc PR riêng có số đo; Hoàn tác tên / mô tả / hạn / Khẩn = ghi ngược bằng so-và-đổi (`…Cu`), không cần `ghi_dao`. (3) Bàn giao môn (`ban_giao_mon`) chưa có người giữ việc chính (chưa rõ nối tuyến nào).
+
 ## 8. Ai tự vào theo dõi — loại việc × vai (PTA giao 08/12, chủ SP hỏi; làm ở PR ① N167, thay XM-2)
 Luật: L04 (Head CN + GĐCN; việc về một HV thêm GVBM) · L04a (người có việc con / bước phải làm theo dõi việc chính tới khi xong) · bảng L01a (`luat-cong-viec.md` 83–96).
 Ký hiệu: ✓ có · ✗ không · — không áp dụng · **T** = THIẾU so với luật. "lưu" = dòng `viec_theo_doi`; "đọc" = tính khi đọc.
