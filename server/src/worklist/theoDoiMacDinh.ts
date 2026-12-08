@@ -13,13 +13,14 @@ import { adminO, headGdcnO } from './nguoiNhan.ts';
  * Nhóm luật (bảng L01a): ai theo dõi mặc định. `giao_tay` (T4) — việc giao tay thường: chỉ người giao chọn + L04a; `khong` — chấm / nhập điểm, Báo cáo PH.
  * XM-A1–A4 (đề xuất S3, chờ PTA): A1 Admin chỉ ở việc khung vận hành · A2 `bao_ph` Chuyển lớp có Admin · A3 bước tiếp / chốt lộ trình không Admin · A4 Meeting không Admin.
  */
-export type NhomTheoDoi = 'sos' | 'case' | 'vi_pham' | 'ban_giao' | 'van_hanh_lop' | 'chot_lo_trinh' | 'giao_tay' | 'khong';
+export type NhomTheoDoi = 'sos' | 'case' | 'vi_pham' | 'ban_giao' | 'van_hanh_lop' | 'buoc_tiep' | 'chot_lo_trinh' | 'giao_tay' | 'khong';
 const LUAT: Record<NhomTheoDoi, { ql: boolean; gvbm: boolean; gvcn: boolean; admin: boolean }> = {
   sos: { ql: true, gvbm: true, gvcn: false, admin: false },
   case: { ql: true, gvbm: true, gvcn: true, admin: false },
   vi_pham: { ql: true, gvbm: true, gvcn: true, admin: false },
   ban_giao: { ql: true, gvbm: true, gvcn: false, admin: true },
   van_hanh_lop: { ql: true, gvbm: true, gvcn: false, admin: true },
+  buoc_tiep: { ql: true, gvbm: true, gvcn: false, admin: false },
   chot_lo_trinh: { ql: true, gvbm: false, gvcn: false, admin: false },
   giao_tay: { ql: false, gvbm: false, gvcn: false, admin: false },
   khong: { ql: false, gvbm: false, gvcn: false, admin: false },
