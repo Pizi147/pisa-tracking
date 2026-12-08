@@ -834,7 +834,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     } finally { conn.exec('ROLLBACK'); }
   });
 
-  check('PR-XOA T11 · Số câu SQL: xem trước ≤ 8, xoá mềm (có / chưa có dấu vết) ≤ 21 (LPB-1 +1 câu việc Head hết quyền · LPB-0 +1 câu chốt lại việc Nhận thông tin của người hết vai · #1418: +3 câu chụp email phụ / quyền / phân công · N69 +1 câu đọc việc đứng tên)', () => {
+  check('PR-XOA T11 · Số câu SQL: xem trước ≤ 8, xoá mềm (có / chưa có dấu vết) ≤ 22 (S5 PR 2 +1 câu xoá đăng ký đẩy · LPB-1 +1 câu việc Head hết quyền · LPB-0 +1 câu chốt lại việc Nhận thông tin của người hết vai · #1418: +3 câu chụp email phụ / quyền / phân công · N69 +1 câu đọc việc đứng tên)', () => {
     const han = taoTK('demhan');
     const mem = taoTK('demmem');
     conn.prepare(`INSERT INTO audit_logs (actor_user_id, action, entity_type, created_at) VALUES (?, 'thu', 'thu', ?)`).run(mem.id, new Date().toISOString());
@@ -844,7 +844,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     assert(user(mem.id)?.status === 'deleted' && user(han.id)?.status === 'deleted', 'tiền đề: cả hai xoá mềm (G5-10)');
     /* XOA-b: câu đếm dấu vết chia nhóm ≤ 20 vế cho Turso — mỗi nhóm thêm là một câu (xem/xoá đều đếm dấu vết một lần). */
     const them = xoaTK.CAU_DAU_VET.length - 1;
-    assert(nXem <= 8 + them && nMem <= 22 + them && nHan <= 22 + them,   // PR-B: +1 câu người viết Bàn giao đổi GV hết vai (`banGiaoGvHetVai`) · LPB-1: +1 câu việc Head giao cho người hết quyền chốt / xếp lịch (`khungHetQuyen`)
+    assert(nXem <= 8 + them && nMem <= 23 + them && nHan <= 23 + them,   // PR-B: +1 câu người viết Bàn giao đổi GV hết vai (`banGiaoGvHetVai`) · LPB-1: +1 câu việc Head giao cho người hết quyền chốt / xếp lịch (`khungHetQuyen`)
       `xem ${nXem}, mềm ${nMem}, chưa dấu vết ${nHan} (thêm ${them} câu vì chia nhóm)`);
   });
 
