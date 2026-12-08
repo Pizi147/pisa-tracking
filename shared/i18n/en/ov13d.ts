@@ -43,4 +43,6 @@ export const EN_OV13D = {
   'Một lần tối đa {n} HV.': 'At most {n} students at a time.',
   'Chọn bậc đã xử lý: Chưa có xử lý vi phạm, Report 1 … WL 2.': 'Pick the level already actioned: No prior disciplinary action, Report 1 … WL 2.',
   'Đang lưu… {a}/{b} HV': 'Saving… {a}/{b} students',
+  'Khôi phục từ Lịch sử': 'Restored from history',
+  'Hoàn tác Khôi phục': 'Undid restore',
 } satisfies Record<string, Dich>;

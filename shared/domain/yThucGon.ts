@@ -51,6 +51,8 @@ export function nhanLichSuViPham(h: LichSuViPhamRow, homNay?: string | null): { 
   }
   /* TL-2 (N61): dòng trả lại (`tra_lai*`, TL-1) — một câu, lý do / trả lời trong «». */
   const tl = NHAN_TRA_LAI[h.field];
+  /* N158: Khôi phục từ Lịch sử / Hoàn tác — mốc giờ không hiện. */
+  if (h.field === 'khoi_phuc') return { truong: '', cu: '', moi: h.newValue ? t('Khôi phục từ Lịch sử') : t('Hoàn tác Khôi phục') };
   if (tl) return { truong: '', cu: '', moi: h.newValue ? `${tl} «${h.newValue}»` : tl };
   const dich = (v: string | null): string => {
     if (v === null) return '—';

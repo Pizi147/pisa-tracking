@@ -236,7 +236,7 @@ export async function runYThucTests(t: YThucTestKit) {
       /* TINH-HINH (chủ SP 12/11): "Chỉ nhắc nhở" — cờ, không phải trạng thái */ 'chi_nhac',
       /* LG-12: cờ "Yêu cầu GVCN xử lý" + "Không xử lý" (ngày, người, lý do) — vẫn không có cột status */ 'yeu_cau_xu_ly', 'khong_xu_ly_luc', 'khong_xu_ly_boi', 'khong_xu_ly_ly_do',
       /* DUONG-LUI-2 (N50 câu 5): QL "Không xử lý" vượt luật — cờ, không phải trạng thái */ 'khong_xu_ly_vuot',
-      /* VI-PHAM-NHIEU (N82): nhiều nhóm / kỹ năng một lần ghi */ 'nhom_ds', 'ky_nang_ds', /* tuyến quá hạn (N125): máy rút */ 'rut_luc'];
+      /* VI-PHAM-NHIEU (N82): nhiều nhóm / kỹ năng một lần ghi */ 'nhom_ds', 'ky_nang_ds', /* tuyến quá hạn (N125): máy rút */ 'rut_luc', /* N158: Khôi phục */ 'khoi_phuc_luc'];
     assert(JSON.stringify(cols) === JSON.stringify(want), `Cột violations sai: ${cols.join(', ')}`);
     for (const banned of ['severity', 'status', 'due_date', 'episode_no', 'urgency']) {
       assert(!cols.includes(banned), `violations không được có cột ${banned} (quyết định của đặc tả §4.1, không phải thiếu sót)`);

@@ -1630,6 +1630,15 @@ api.post('/violations/:id/khong-xu-ly/hoan-tac', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return xuLySvc.hoanTacKhongXuLy(principalOf(req), pInt(req, 'id'));
 }));
+/** N158: Khôi phục vi phạm từ Lịch sử về cụm chờ · Hoàn tác (60 giây). Quyền như Xác nhận xử lý. */
+api.post('/violations/:id/khoi-phuc', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return xuLySvc.khoiPhucViPham(principalOf(req), pInt(req, 'id'));
+}));
+api.post('/violations/:id/khoi-phuc/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return xuLySvc.hoanTacKhoiPhuc(principalOf(req), pInt(req, 'id'));
+}));
 api.get('/violations/:id', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   return violationSvc.violationDetail(principalOf(req), pInt(req, 'id'));

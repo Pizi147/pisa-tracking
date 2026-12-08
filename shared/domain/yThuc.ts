@@ -238,6 +238,8 @@ export const TRANG_THAI_VP_LABEL: Record<TrangThaiVp, string> = {
 
 export type ViPhamVao = {
   id: number; occurredOn: string; reportedOn: string;
+  /** N158: ngày (giờ VN) của lần xử lý ĐẦU TIÊN ghi sau vi phạm (và sau lần Khôi phục) mà KHÔNG gồm vi phạm này — null = chưa bị bỏ ra. */
+  boRaTu?: string | null;
   /** LG-12: người ghi yêu cầu GVCN xử lý (`yeu_cau_xu_ly`) · ngày GVCN "Không xử lý" (null = chưa / đã Hoàn tác). */
   yeuCau?: boolean; khongXuLy?: string | null;
   /** N50 (5) (rà PTA ④): Quản lý "Không xử lý" VƯỢT luật — vi phạm ra khỏi luật 3 / 2 tuần như đã đóng (việc xử lý hết). */ vuotLuat?: boolean;
@@ -293,7 +295,8 @@ export type TrangThaiViPhamKq = {
  * TRẠNG THÁI MỘT VI PHẠM — ĐÚNG MỘT NHÃN (bảng §5.4). Thứ tự (M-10):
  *   da_xu_ly (trong lần xử lý done) › cho_duyet (cho_duyet: "Chờ QL duyệt"; da_duyet: "Đã duyệt · chờ thực hiện", hạn = ngày quyết + 4)
  *   › bắt buộc: hạn = hanTheoNgay(max(batBuoc, mocLop), 5) → qua_han ('xu-ly') khi hôm nay > hạn, còn lại can_xu_ly
- *   › chưa vào lần xử lý nào: moi — KHÔNG hạn, không quá hạn (LG-11) — N158: từ NGÀY GHI + 14 tự vào Lịch sử (da_ghi_nhan "Vào lịch sử").
+ *   › chưa vào lần xử lý nào: moi — KHÔNG hạn, không quá hạn (LG-11) — N158 (PTA chốt 09/12): BỊ BỎ RA ở một lần xử lý ghi sau nó → từ ngày lần đó + 14
+ *     tự vào Lịch sử (da_ghi_nhan "Vào lịch sử"); chưa lần xử lý nào thì ở lại cụm chờ.
  *     N158 bỏ "Đã xem": `ghi_nhan_luc` cũ không còn đổi trạng thái (cột giữ, Lịch sử vẫn đọc người đã xem).
  * Em Tạm dừng (T65): không bao giờ qua_han, không hạn.
  */
@@ -325,16 +328,17 @@ export function trangThaiViPham(v: ViPhamVao, batBuoc: string | null, n: NguCanh
   }
   /* LG-12: "Không xử lý" = việc xong (không hạn, không nhóm chờ); trạng thái trung tính như Đã xem, nhãn riêng. */
   if (v.khongXuLy) return { t: 'da_ghi_nhan', nhan: t('Không xử lý'), han: null, quaHanNgay: null, lyDoQuaHan: null };
-  if (n.homNay >= vaoLichSuTu(v.reportedOn)) return { t: 'da_ghi_nhan', nhan: t('Vào lịch sử'), han: null, quaHanNgay: null, lyDoQuaHan: null };
+  if (v.boRaTu && n.homNay >= vaoLichSuTu(v.boRaTu)) return { t: 'da_ghi_nhan', nhan: t('Vào lịch sử'), han: null, quaHanNgay: null, lyDoQuaHan: null };
   return { t: 'moi', nhan: TRANG_THAI_VP_LABEL.moi, han: null, quaHanNgay: null, lyDoQuaHan: null };
 }
 
 /**
- * N158 (chủ SP 09/12): vi phạm không đưa vào lần xử lý nào (không bắt buộc) → 2 tuần sau tự vào Lịch sử — tính lúc đọc, không hàm đêm.
- * Mốc = NGÀY GHI (vi phạm ghi lùi ngày không biến mất ngay lúc GVCN vừa nhận tin). Vẫn xem được; khôi phục = chọn vào lần xử lý (panel, nhóm gập).
+ * N158 (chủ SP 09/12: "xử lý mà không đưa một số vi phạm vào thì vi phạm đó tự chuyển vào lịch sử sau 2 tuần") — mốc = ngày lần xử lý bỏ vi phạm ra + 14,
+ * tính lúc đọc, không hàm đêm. Vẫn xem được; Khôi phục (`khoi_phuc_luc`) đưa về cụm chờ — chỉ lần xử lý ghi sau Khôi phục mới tính lại.
+ * [XM] vi phạm bắt buộc (luật 3 / được yêu cầu) không tự vào Lịch sử (vẫn là việc) — PTA đang hỏi chủ SP.
  */
 export const NGAY_VAO_LICH_SU = 14;
-export const vaoLichSuTu = (reportedOn: string): string => addDaysIso(reportedOn.slice(0, 10), NGAY_VAO_LICH_SU);
+export const vaoLichSuTu = (boRaTu: string): string => addDaysIso(boRaTu.slice(0, 10), NGAY_VAO_LICH_SU);
 
 /**
  * CHUỖI ĐẾM THANG (T27, Q-C, M-07; N36 chủ SP 05/11) — id các lộ trình cùng chuỗi với `hienTai`, theo `seq`.

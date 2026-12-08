@@ -887,6 +887,51 @@ export function hoanTacKhongXuLy(p: Principal, violationId: number): { ok: true;
   return { ok: true, violation: violationsByIds([r.id])[0] };
 }
 
+// ---------------------------------------------------------------- Khôi phục từ Lịch sử (N158, PTA chốt 09/12 — mockup B #2752)
+
+const DONG_KP = 'SELECT id, student_id, khoi_phuc_luc FROM violations WHERE id = ?';
+function viPhamKhoiPhuc(p: Principal, violationId: number): any {
+  const r = db().prepare(DONG_KP).get(violationId) as any;
+  if (!r) throw notFound('Không tìm thấy vi phạm');
+  requireManageDiscipline(p, r.student_id, MANAGE_MESSAGE);
+  return r;
+}
+
+/** Vi phạm "Vào lịch sử" → về cụm chờ (Mới); mốc bỏ ra tính lại từ lúc này. Lịch sử `khoi_phuc` (cũ → mới) + nhật ký. */
+export function khoiPhucViPham(p: Principal, violationId: number): { ok: true; violation: ViolationView } {
+  const r = viPhamKhoiPhuc(p, violationId);
+  const em = emCua(r.student_id);
+  const t = em.viPham.get(r.id);
+  if (t?.t !== 'da_ghi_nhan' || em.dsViPham.find((v) => v.id === r.id)?.khongXuLy) throw conflict('Vi phạm này không ở Lịch sử — mở lại panel.');
+  const luc = nowIso();
+  tx(() => {
+    db().prepare('UPDATE violations SET khoi_phuc_luc = ? WHERE id = ?').run(luc, r.id);
+    xoaNho();
+    chotHanXuLy([r.student_id]);
+    addHistory(r.id, 'khoi_phuc', r.khoi_phuc_luc ?? null, luc, p.userId);
+    writeAudit({ actorUserId: p.userId, action: 'violation.khoi_phuc', entityType: 'violation', entityId: r.id, entityLabel: `${hocVien(r.student_id).student_code} · Khôi phục từ Lịch sử` });
+  });
+  xoaNho();
+  return { ok: true, violation: violationsByIds([r.id])[0] };
+}
+
+/** Hoàn tác Khôi phục (60 giây, như "Không xử lý"): mốc về giá trị trước (lịch sử `khoi_phuc` mới nhất) — vi phạm về Lịch sử. */
+export function hoanTacKhoiPhuc(p: Principal, violationId: number): { ok: true; violation: ViolationView } {
+  const r = viPhamKhoiPhuc(p, violationId);
+  if (!r.khoi_phuc_luc) throw conflict('Vi phạm này chưa được Khôi phục — mở lại panel.');
+  if (Date.now() - Date.parse(r.khoi_phuc_luc) > HOAN_TAC_KHONG_XU_LY_MS) throw conflict('Quá thời gian Hoàn tác — vi phạm đã ở cụm chờ.');
+  const ls = db().prepare(`SELECT old_value FROM violation_history WHERE violation_id = ? AND field = 'khoi_phuc' AND new_value = ? ORDER BY id DESC LIMIT 1`).get(r.id, r.khoi_phuc_luc) as any;
+  tx(() => {
+    db().prepare('UPDATE violations SET khoi_phuc_luc = ? WHERE id = ?').run(ls?.old_value ?? null, r.id);
+    xoaNho();
+    chotHanXuLy([r.student_id]);
+    addHistory(r.id, 'khoi_phuc', r.khoi_phuc_luc, null, p.userId, 'Hoàn tác');   // dòng Hoàn tác: mới = rỗng (nhãn "Hoàn tác Khôi phục")
+    writeAudit({ actorUserId: p.userId, action: 'violation.khoi_phuc.hoan_tac', entityType: 'violation', entityId: r.id, entityLabel: `${hocVien(r.student_id).student_code} · Hoàn tác Khôi phục` });
+  });
+  xoaNho();
+  return { ok: true, violation: violationsByIds([r.id])[0] };
+}
+
 /** Em đang bắt buộc xử lý chưa (trước khi ghi thêm) — để chỉ báo "3 vi phạm trong 2 tuần" ở lần ghi làm em bắt buộc. */
 export function dangBatBuoc(studentId: number, em: EmYThuc = emCua(studentId)): boolean {
   return em.soBatBuoc > 0;

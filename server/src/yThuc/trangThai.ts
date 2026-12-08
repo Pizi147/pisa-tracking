@@ -23,6 +23,7 @@ export type XuLyEm = {
   moc: string | null;
 };
 export type ViPhamEm = { id: number; category: string; /** N82: mọi nhóm (`nhom_ds` hoặc [category]). */ categories: string[]; occurredOn: string; reportedOn: string; ghiNhanLuc: string | null; cycleId: number | null; classId: number | null;
+  /** N158: lúc ghi (dấu thời gian) · lúc Khôi phục từ Lịch sử gần nhất (null = chưa / đã Hoàn tác). */ createdAt: string; khoiPhucLuc: string | null;
   /** LG-12 */ yeuCau: boolean; khongXuLy: string | null; /** N50 (5): QL "Không xử lý" vượt luật 3 / 2 tuần */ vuotLuat?: boolean };
 
 export type EmYThuc = {
@@ -109,6 +110,7 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
    * Vi phạm (`loai` 0) và lần xử lý + liên kết (`loai` 1) chung MỘT câu UNION ALL — mỗi câu trên Turso ~20–50 ms. Cột chung đặt tên
    * trung tính; ý nghĩa theo `loai` ghi ngay dưới.
    *   loai 0: a = category · b = occurred_on · c = reported_on · d = ghi_nhan_luc · e = class_id · f = yeu_cau_xu_ly · g = khong_xu_ly_luc (LG-12) · h = khong_xu_ly_vuot (N50 câu 5) · i = nhom_ds (N82)
+   *           j = created_at · k = khoi_phuc_luc (N158)
    *   loai 1: a = kind · b = status · c = performed_on · d = quyet_luc · e = violation_id · f = custom_name · g = created_at · h = hạn thẻ chờ · i = confirmed_at (N66)
    */
   const vp = new Map<number, ViPhamEm[]>();
@@ -116,18 +118,20 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
   for (const r of conn.prepare(
     /* VIEC-NHO 2: MỌI cột vế đầu có AS (cả cột trần `id`) — Turso đặt tên cột khác libsql file (như `scoreHistoryOf` #256; DTL1). */
     `SELECT 0 AS loai, id AS id, student_id AS student_id, cycle_id AS cycle_id,
-            category AS a, occurred_on AS b, reported_on AS c, ghi_nhan_luc AS d, class_id AS e, yeu_cau_xu_ly AS f, khong_xu_ly_luc AS g, khong_xu_ly_vuot AS h, nhom_ds AS i
+            category AS a, occurred_on AS b, reported_on AS c, ghi_nhan_luc AS d, class_id AS e, yeu_cau_xu_ly AS f, khong_xu_ly_luc AS g, khong_xu_ly_vuot AS h, nhom_ds AS i,
+            created_at AS j, khoi_phuc_luc AS k
        FROM violations WHERE student_id IN (${ph}) AND chi_nhac = 0   /* TINH-HINH: nhắc nhở ngoài luật, bậc, việc */
      UNION ALL
      SELECT 1, m.id, m.student_id, m.cycle_id, m.kind, m.status, m.performed_on, m.quyet_luc, mv.violation_id, m.custom_name, m.created_at,
             (SELECT y.han_duyet FROM yeu_cau_duyet y WHERE y.loai = 'y_thuc' AND y.doi_tuong_loai = 'discipline_measure'
-                AND y.doi_tuong_id = m.id AND y.trang_thai = 'cho'), m.confirmed_at
+                AND y.doi_tuong_id = m.id AND y.trang_thai = 'cho'), m.confirmed_at, NULL, NULL
        FROM discipline_measures m LEFT JOIN measure_violations mv ON mv.measure_id = m.id
       WHERE m.student_id IN (${ph}) AND m.status != 'nhap'
      ORDER BY 1, 6, 2`).all(json, json) as any[]) {
     if (r.loai === 0) {
       const a = vp.get(r.student_id) ?? []; vp.set(r.student_id, a);
-      a.push({ id: r.id, category: r.a, categories: nhomViPham({ category: r.a, nhom_ds: r.i }), occurredOn: r.b, reportedOn: r.c, ghiNhanLuc: r.d ?? null, cycleId: r.cycle_id ?? null, classId: r.e ?? null, yeuCau: !!r.f, khongXuLy: r.g ?? null, vuotLuat: !!r.g && !!r.h });
+      a.push({ id: r.id, category: r.a, categories: nhomViPham({ category: r.a, nhom_ds: r.i }), occurredOn: r.b, reportedOn: r.c, ghiNhanLuc: r.d ?? null, cycleId: r.cycle_id ?? null, classId: r.e ?? null, yeuCau: !!r.f, khongXuLy: r.g ?? null, vuotLuat: !!r.g && !!r.h,
+        createdAt: r.j, khoiPhucLuc: r.k ?? null });
       continue;
     }
     const theoEm = xl.get(r.student_id) ?? new Map<number, XuLyEm>(); xl.set(r.student_id, theoEm);
@@ -190,7 +194,14 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
     const ql = quayLai.get(sid)?.slice(0, 10) ?? null;
     const truocQl = (luc: string | null | undefined) => !!ql && !!luc && (ngayTheoGioVN(luc) ?? luc.slice(0, 10)) < ql;
     const coXuLySau = new Set(dsXl.filter((m) => !truocQl(m.createdAt)).flatMap((m) => m.violationIds));
-    const vao: ViPhamVao[] = dsVp.map((v) => ({ id: v.id, occurredOn: v.occurredOn, reportedOn: v.reportedOn, yeuCau: v.yeuCau, khongXuLy: v.khongXuLy, vuotLuat: v.vuotLuat,
+    /* N158: lần xử lý bỏ vi phạm ra = lần ghi SAU vi phạm (và sau Khôi phục) không gồm nó; Head từ chối không tính (xử lý không diễn ra). */
+    const xlBoRa = dsXl.filter((m) => m.status !== 'tu_choi').sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
+    const boRaTu = (v: ViPhamEm): string | null => {
+      const tu = v.khoiPhucLuc && v.khoiPhucLuc > v.createdAt ? v.khoiPhucLuc : v.createdAt;
+      const m = xlBoRa.find((x) => x.createdAt > tu && !x.violationIds.includes(v.id));
+      return m ? ngayTheoGioVN(m.createdAt) ?? m.createdAt.slice(0, 10) : null;
+    };
+    const vao: ViPhamVao[] = dsVp.map((v) => ({ id: v.id, occurredOn: v.occurredOn, reportedOn: v.reportedOn, boRaTu: boRaTu(v), yeuCau: v.yeuCau, khongXuLy: v.khongXuLy, vuotLuat: v.vuotLuat,
       dungLuuTru: !!g.ketThuc || (truocQl(v.reportedOn) && !coXuLySau.has(v.id)), xuLy: theoVp.get(v.id) ?? [] }));
     const bb = batBuocTu(vao);
     const mocLop = [g.batDau?.slice(0, 10), quayLai.get(sid)?.slice(0, 10)].filter((x): x is string => !!x).sort().pop() ?? null;
