@@ -175,6 +175,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
       { key: `yt-xong:${r.hv}:${r.xong}`, group: 'yt_xu_ly', tieuDe: 'Xử lý vi phạm', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc' }) });
   }
 
+  /* L24 XM 9: dòng có tên HV + MT# của hành động (Lưu trữ gộp theo HV rồi MT#); `hv` vẫn null — sổ nghĩa vụ giữ đơn vị lớp. Cùng một câu. */
   /* 7. Phối hợp SOS — có hạn theo `hanPhoiHop`; GVCN lớp em đang học. Rà #2387: việc XONG trước mốc N91 (ngày lên bản — giá trị `KHOA_N91`; chưa migrate = luật cũ)
      giữ luật + khoá cũ (chỉ Meeting / cấu hình có hạn, đơn vị lớp × hạn) → lịch sử sổ nghĩa vụ không nhảy. */
   /* Tuyến quá hạn PR-B (rà #2505 (1)(2)): việc xong TRƯỚC mốc PR-B (ngày lên bản — `KHOA_QUA_HAN_CHUNG`; DB mới '' = không có việc cũ) giữ luật cũ: hạn + 5 và Meeting
@@ -184,7 +185,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
   const mocB = (moc.get(KHOA_QUA_HAN_CHUNG) ?? '9999-12-31').slice(0, 10);
   const mocYt3 = (moc.get(KHOA_YT3) ?? '9999-12-31').slice(0, 10);
   for (const r of conn.prepare(
-    `SELECT x.id, x.kind, x.custom_name, x.created_at, x.han_chon, x.pb_moc, x.performed_on AS xong, x.phu_trach_id AS giao, l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_,
+    `SELECT x.id, x.kind, x.custom_name, x.created_at, x.han_chon, x.pb_moc, x.performed_on AS xong, x.phu_trach_id AS giao, s.full_name AS ten, a.attempt_no AS mt_, l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_,
             ${gvLop('l.id', 'x.performed_on', null)} AS owner
        FROM sos_coordination_actions x JOIN students s ON s.id = x.student_id LEFT JOIN assessment_attempts a ON a.id = x.attempt_id
        JOIN classes l ON l.id = ${lopEm('x.student_id', 'a.class_id')}
@@ -200,12 +201,12 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
     /* GV-1 (N58): việc đã giao — đơn vị riêng theo hành động (khớp dòng mở `phoi_hop_viec:`), đứng tên người được giao. */
     /* YT-3 (rà PTA (1)): từ mốc YT-3 mọi việc con là MỘT việc theo hành động — khoá xong = khoá mở `phoi_hop_viec:{id}` (khoaDonVi), không còn lớp × việc × hạn. */
     if (r.giao || String(r.xong).slice(0, 10) >= mocYt3) {
-      them({ ...lopCua(r), hv: null, ten: null, owner: r.giao ?? r.owner, han, xong: String(r.xong).slice(0, 10) },
-        { key: `phoi-hop-giao-xong:${r.id}`, group: 'phoi_hop_sos', tieuDe: 'Phối hợp SOS', href: `/hoc-vien/lop/${r.lop}?tab=y-thuc&sub=phoi-hop` });
+      them({ ...lopCua(r), hv: null, owner: r.giao ?? r.owner, han, xong: String(r.xong).slice(0, 10) },
+        { key: `phoi-hop-giao-xong:${r.id}`, group: 'phoi_hop_sos', tieuDe: 'Phối hợp SOS', contextLabel: r.mt_ ? `MT${r.mt_}` : null, href: `/hoc-vien/lop/${r.lop}?tab=y-thuc&sub=phoi-hop` });
       continue;
     }
-    them({ ...lopCua(r), hv: null, ten: null, owner: r.owner, han, xong: String(r.xong).slice(0, 10) },
-      { key: cu ? `phoi-hop-xong:${r.id}` : `phoi-hop-xong:${r.id}:${r.kind === 'other' ? `other:${encodeURIComponent(r.custom_name ?? '')}` : r.kind}`, group: 'phoi_hop_sos', tieuDe: 'Phối hợp SOS', href: `/hoc-vien/lop/${r.lop}?tab=y-thuc&sub=phoi-hop` });
+    them({ ...lopCua(r), hv: null, owner: r.owner, han, xong: String(r.xong).slice(0, 10) },
+      { contextLabel: r.mt_ ? `MT${r.mt_}` : null, key: cu ? `phoi-hop-xong:${r.id}` : `phoi-hop-xong:${r.id}:${r.kind === 'other' ? `other:${encodeURIComponent(r.custom_name ?? '')}` : r.kind}`, group: 'phoi_hop_sos', tieuDe: 'Phối hợp SOS', href: `/hoc-vien/lop/${r.lop}?tab=y-thuc&sub=phoi-hop` });
   }
   /*
    * 8. N92 (chủ SP 30/11): mọi việc có hạn + một người — Đã thực hiện (xử lý đã duyệt) · Vi phạm bị trả lại · Tình hình học tập (GVCN trả lời) · Xếp lịch họp ·

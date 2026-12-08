@@ -687,7 +687,8 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
   const phan = (it.group === 'bao_ph_yt' && it.phu ? it.phu : it.tieuDe).split(' · ');
   const soTong = Number(phan.find((x) => LA_SO.test(x))?.split(' ')[0]) || 0;
   const emCon = gop ? new Set(it.con!.map((c) => c.studentId)).size : 0;
-  const moiEm = it.studentId !== null && !gop && !(it.emTen && it.emTen.length > 1);
+  /* L24 XM 9: Phối hợp SOS đã xong — máy chủ trả tên HV (sổ nghĩa vụ giữ `studentId` null, đơn vị lớp) → ô HV ghi tên. */
+  const moiEm = (it.studentId !== null || (daXong && it.group === 'phoi_hop_sos' && !!it.studentName)) && !gop && !(it.emTen && it.emTen.length > 1);
   const motEm = moiEm || (gop && emCon === 1 && !diem);
   /* Chấm Speaking của GV S: MỘT dòng nhiều lớp — ô lớp "n lớp", ô em "n em" (cùng bốn ô với dòng lớp). */
   const chamS = it.key === KHOA_CHAM_SPEAKING;

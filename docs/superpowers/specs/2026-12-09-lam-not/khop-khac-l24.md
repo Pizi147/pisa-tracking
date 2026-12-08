@@ -16,7 +16,7 @@ Code: `shared/domain/luuTru.ts` (`gopLuuTru`, mới) · `web/src/modules/student
 | f0 | Ngày hoàn thành Từ – Đến | `ONgay` gõ được + nút lịch (luật ô ngày), "Bỏ ngày" khi đã chọn | web-ngay-1440-dark | KHỚP |
 | f0 | 5 nhóm việc có số, mở nhóm đầu có việc | `BangNhom` (cùng Công việc), `dem` từng nhóm từ máy chủ | web-f0-* | KHỚP |
 | f1 | Chấm bài theo đợt MT (MT1 · Final Test…) | `gopLuuTru` khoá MT# / `ATTEMPT_KIND_SHORT` | web-f1-1440-dark | KHỚP (nhãn "Final Test" — XM 5) |
-| f2 | Case / PA theo HV rồi kỹ năng · Vi phạm, Trao đổi PH theo HV · SOS theo HV rồi MT# | `gopLuuTru` | web-f2-1440-dark | KHỚP |
+| f2 | Case / PA theo HV rồi kỹ năng · Vi phạm, Trao đổi PH theo HV · SOS theo HV rồi MT# | `gopLuuTru` + tên HV / MT# từ máy chủ (XM 9) | web-f2-1440-dark · web-sos-1440-dark · 375 | KHỚP |
 | f2 | Hồ sơ theo lớp rồi ngày · Vận hành theo tháng | `gopLuuTru` ("Tháng m/y") | phép kiểm `prCvTab` "L24 · gopLuuTru" | KHỚP (kiểm mã, demo không có việc cũ nhóm này) |
 | f3 | Tìm → chỉ nhóm / cụm khớp, số nhóm theo tìm | tìm ở máy chủ (`q`), `dem` theo tìm | web-f3-tim-1440-dark | KHỚP |
 | f0 | "?" cạnh tiêu đề | nút "?" đầu trang có sẵn (Hướng dẫn màn này) + mục mới "Việc đã xong hơn 30 ngày" ở trang `luu-tru` (5 vai, VI + EN) | — | KHÁC nhỏ — XM 8 |
@@ -38,7 +38,7 @@ Code: `shared/domain/luuTru.ts` (`gopLuuTru`, mới) · `web/src/modules/student
 6. **Link Lưu trữ không kèm số**: đếm việc > 30 ngày cần thêm một câu mỗi lần mở Công việc — không đáng (luật compute).
 7. **Số tab Công việc chỉ hiện khi đã mở tab**: vào Lưu trữ không gọi thêm `/my-work/da-xong`.
 8. **"?" dùng nút đầu trang có sẵn** (luật L15: trợ giúp = "?" đầu trang), không thêm nút thứ hai cạnh tiêu đề; nội dung là mục hướng dẫn mới.
-9. **SOS đã xong chưa có tên HV / MT#**: máy chủ trả `hv: null` cho SOS (`server/src/phanTich/viecDaXong.ts` ~dòng 204), nên nhóm "SOS theo HV rồi MT#" rơi về một cụm. Sửa = thêm cột vào câu sẵn có (0 câu thêm) — việc máy chủ, chưa làm trong L24.
+9. **SOS đã xong có tên HV + MT#** (PTA duyệt sửa trong L24): câu sẵn có ở `viecDaXong.ts` mục 7 thêm `s.full_name`, `a.attempt_no` (0 câu thêm) → `studentName` + `contextLabel` "MT#"; `studentId` giữ null để sổ nghĩa vụ giữ đơn vị lớp. Ô HV của dòng SOS đã xong ghi tên (`DanhSachViec` `moiEm`). Phép kiểm `prN91` N91-9. Ảnh `web-sos-1440-dark` · `web-sos-375-dark`: demo không có Phối hợp SOS đã xong (chỉ "Báo PH TVV" thuộc Trao đổi PH) → thêm TẠM 3 dòng vào DB demo cục bộ, ngày demo 20/01/2027, chụp xong xoá.
 10. **Vận hành trong demo = 0**: gộp theo tháng chỉ kiểm bằng phép kiểm mã.
 
 ## Thao tác TRƯỚC → SAU
