@@ -481,6 +481,7 @@ CREATE TABLE lo_trinh_tiep_theo (
   kq_de_xuat_dat INTEGER,                             -- OV-3b: GVCN đề xuất Kết quả đầu ra (1 đạt · 0 không đạt) — không chạy gì; QL chốt ở ky_vong_*
   kq_de_xuat_nguyen_nhan TEXT, kq_de_xuat_mon TEXT, kq_de_xuat_ghi_chu TEXT,
   kq_de_xuat_boi INTEGER REFERENCES users(id), kq_de_xuat_luc TEXT,
+  ky_vong_tutor INTEGER,                              -- N163: Không đạt · Học viên: số buổi Tutor / kỹ năng (NULL / 0 = không Case)
   UNIQUE (student_id, class_id)
 );
 CREATE INDEX idx_ltt_class ON lo_trinh_tiep_theo(class_id);

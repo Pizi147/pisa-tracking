@@ -9,6 +9,7 @@ export const EN_CV_M1 = {
   'Thực hiện xử lý': 'Carry out action',
   'Cấp bậc HV cũ': 'Existing student tier',
   'Kết quả họp': 'Meeting result',
+  'Case tự tạo': 'Manual case',   // L55: Case GV / Head tạo tay
   'Tình hình học': 'Learning status',
   'Khác · luôn cuối': 'Other · always last',   // N108 ⑥: "Không phân loại" → "Khác"
 };

@@ -24,7 +24,7 @@ import { KHOI_VANG, NutHomNay, OResetBac, OTuan, guiTheoLo } from './chuyenLopCh
 import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
 import {
   KY_VONG_DAU_RA, LO_CHUYEN_NGAY_THUONG, NGUONG_KY_VONG, NORMAL_LADDER, REGULAR_SKILLS, addDaysIso, boMonLich, canLopDich, datFinalMon, datMt0Mon,
-  ghepMucTieu, mucHan, ngay, khacGoiY, kiemDongLenh, laChuyenNgay, maHocLai, mocLoTrinh, mocThuong, nhanKetQuaThuong, shortDate, tachMucTieu, tacDongChot, coBaoPhKhiChot, coPhieu, conTrongCuoiKhoa, tenMonNgan,
+  ghepMucTieu, mucHan, ngay, khacGoiY, kiemDongLenh, laChuyenNgay, maHocLai, mocLoTrinh, mocThuong, tutorHvMacDinh, nhanKetQuaThuong, shortDate, tachMucTieu, tacDongChot, coBaoPhKhiChot, coPhieu, conTrongCuoiKhoa, tenMonNgan,
   quyCheChotLoTrinh, thuNgay, tuanLich, vaiXemHocVien, type GoiYCuoiKhoa, type HuongLenh, type MucTieuLenh, type ProgrammeCode, type RegularSkill,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -1056,8 +1056,8 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   const daChonHet = tatCaQl.length > 0 && tatCaQl.every((e) => chon.has(e.id));
   const mocMt0 = NGUONG_KY_VONG[ma ?? ''];
   /** Luật Kỳ vọng FT — gộp vào ⓘ (không còn dải đếm riêng). Chỉ khi lớp có em Lên FT. */
-  const luatKvChu = kvTen && ds.some((e) => e.kqdr) ? t('{kv}: MT0 Overall ≥ {moc} = Đạt. Không đạt do Trung tâm → Case + Tutor {n} buổi / kỹ năng; do HV → ghi PA, không Case. Head chốt.',
-    { kv: kvTen, moc: mocMt0 !== undefined ? fmtBand(mocMt0) : '—', n: mocThuong().khongDatKyVong.tutor }) : null;
+  const luatKvChu = kvTen && ds.some((e) => e.kqdr) ? t('{kv}: MT0 Overall ≥ {moc} = Đạt. Không đạt do Trung tâm → Case + Tutor {n} buổi / kỹ năng; do HV → ghi PA + Case Tutor {m} buổi / kỹ năng. Head chốt.',
+    { kv: kvTen, moc: mocMt0 !== undefined ? fmtBand(mocMt0) : '—', n: mocThuong().khongDatKyVong.tutor, m: tutorHvMacDinh() }) : null;
 
   /* ------------------------------------------------------------------ thân dùng chung (panel và trang) */
   const datLoc = (v: string) => { setLocTam(null); setLoc(v); };

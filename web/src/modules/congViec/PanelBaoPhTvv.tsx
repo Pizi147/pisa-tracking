@@ -7,6 +7,7 @@ import { BoiCanh, ChuLuu, NutDongPanel, dauViec, type TtLuu } from '../../ui/Khu
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { OKhac } from '../../ui/OKhac.tsx';
+import { ConfirmDialog } from '../../ui/Drawer.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { ErrorState, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
@@ -344,7 +345,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
             khoiPhucBaoPh(v.id).then(() => { reload(); onDaLam(); }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
           }, { key: `bao-ph-bo:${v.id}` });
         }} />}
-        {sua && !bo && (
+        {sua && (
           <>
             <Truong nhan={t('Kết quả')} as="div" loi={lf.loiCua(loiO, 'kq')}>
               <div {...lf.o(loiO, 'kq')} data-hd="p-bao-ph-kq" tabIndex={-1} className="outline-none"><LuaChonRadio doan ten={`bao-ph-kq-${v.id}`} nhan={t('Kết quả')} value={kq || null} muc={[['da_bao', t('Đã báo PH')]]}   /* CV-M2 (N100): bỏ "Chưa liên hệ được" — chưa xong ghi Nội dung, việc vẫn mở */
@@ -374,13 +375,13 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   );
   return (
     <KhungPanel hd="bao-ph" tieuDe={tieuDe} dau={dau} onDong={onDong} chan={chan}
-      quyChe={sua && !bo ? (v.choGvSua && v.trangThai === 'mo' ? { chu: t('Hạn tạm dừng khi chờ GV · GV gửi lại → hạn mới 5 ngày') } : quyCheBaoPhTvv(kq === 'chua_lien_he', v.han ? shortDate(v.han, hn) : null)) : null}>
+      quyChe={sua ? (v.choGvSua && v.trangThai === 'mo' ? { chu: t('Hạn tạm dừng khi chờ GV · GV gửi lại → hạn mới 5 ngày') } : quyCheBaoPhTvv(kq === 'chua_lien_he', v.han ? shortDate(v.han, hn) : null)) : null}>
       {than}
     </KhungPanel>
   );
 }
 
-/** ⋯ › Bỏ việc (kết thúc ngoại lệ, `06` điểm 6): lý do bỏ sẵn có, "Khác" bắt ghi rõ. */
+/** ⋯ › Bỏ việc (kết thúc ngoại lệ, `06` điểm 6): lý do bỏ sẵn có, "Khác" bắt ghi rõ. N168 (chủ SP 08/12): hộp nổi giữa màn — không ô lý do cuối panel; Enter ở ô Ghi rõ = lưu, Esc đóng. */
 function BoViec({ id, onDong, onDaBo }: { id: number; onDong: () => void; onDaBo: () => void }) {
   const [lyDo, setLyDo] = useState('');
   const [chu, setChu] = useState('');
@@ -388,7 +389,7 @@ function BoViec({ id, onDong, onDaBo }: { id: number; onDong: () => void; onDaBo
   const [loi, setLoi] = useState<string | null>(null);
   const loiGhiRo = reasonNeedsText(lyDo) ? kiemGhiRoKhac(chu) : null;
   const gui = async () => {
-    if (!lyDo || loiGhiRo) return;
+    if (!lyDo || loiGhiRo || busy) return;
     setBusy(true); setLoi(null);
     try {
       await api.post(`/y-thuc/bao-ph/${id}/bo`, { lyDo, lyDoKhac: reasonNeedsText(lyDo) ? chu.trim() : undefined });
@@ -397,18 +398,16 @@ function BoViec({ id, onDong, onDaBo }: { id: number; onDong: () => void; onDaBo
     } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
   };
   return (
-    <div className="flex flex-col gap-2 rounded-lg p-3" style={{ background: 'var(--surface-2)' }} role="group" aria-label={t('Bỏ việc')}>
-      <b className="text-sm text-slate-100">{t('Bỏ việc · chọn lý do')}</b>
-      <div className="flex flex-wrap gap-1.5">
-        {COORDINATION_USER_REMOVE_REASONS.map((r) => <NutChon key={r} nho chon={lyDo === r} onClick={() => setLyDo(r)}>{COORDINATION_REMOVE_REASON_LABEL[r]}</NutChon>)}
-      </div>
-      <OKhac hien={reasonNeedsText(lyDo)} value={chu} onChange={setChu} loi={loiGhiRo} />
-      {loi && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loi}</p>}
-      <div className="flex flex-wrap gap-1.5">
-        <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={onDong} disabled={busy}>{t('Ở lại')}</button>
-        <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0" disabled={busy || !lyDo || !!loiGhiRo} onClick={() => void gui()}>{t('Bỏ việc này')}</button>
-      </div>
-    </div>
+    <ConfirmDialog open onClose={onDong} onConfirm={() => void gui()} title={t('Bỏ việc · chọn lý do')} confirmLabel={t('Bỏ việc này')} closeLabel={t('Ở lại')}
+      busy={busy} busyLabel={t('Đang lưu…')} confirmDisabled={!lyDo || !!loiGhiRo} confirmTitle={!lyDo ? t('Chọn lý do') : loiGhiRo ?? undefined} daSua={!!chu.trim()}
+      body={<div className="flex flex-col gap-2" role="group" aria-label={t('Bỏ việc')}
+        onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); void gui(); } }}>
+        <div className="flex flex-wrap gap-1.5">
+          {COORDINATION_USER_REMOVE_REASONS.map((r) => <NutChon key={r} nho chon={lyDo === r} onClick={() => setLyDo(r)}>{COORDINATION_REMOVE_REASON_LABEL[r]}</NutChon>)}
+        </div>
+        <OKhac hien={reasonNeedsText(lyDo)} value={chu} onChange={setChu} loi={loiGhiRo && chu ? loiGhiRo : null} />
+        {loi && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loi}</p>}
+      </div>} />
   );
 }
 

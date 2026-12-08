@@ -6,6 +6,7 @@ const soNhieu = (n: unknown, mot: string, nhieu: string) => `${n} ${Number(n) ==
 export const EN_CASE_PA_UI = {
   'Case học thuật · đã xong': 'Academic case · done',
   'Case cần ít nhất 1 PA trước': 'The case needs at least 1 plan before',
+  'Đủ 3 PA đang chạy — hoàn thành hoặc xoá một PA trước.': '3 plans already running — complete or delete one first.',
   'Case hoàn thành được khi mọi PA đã khép.': 'The case can be closed once every plan is closed.',
   'Case từ kết quả Test — không đổi': 'Case from a Test result — cannot change',
   'Chưa đặt': 'Not set',
