@@ -1270,6 +1270,9 @@ api.get('/classes/:classId/bao-cao-ph/phan', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   return baoCaoPhSvc.phanBaoCaoPh(principalOf(req), pInt(req, 'classId'), typeof req.query.dot === 'string' ? req.query.dot : null, String(req.query.phan ?? ''));
 }));
+/** N172: lịch sử một ô (đợt, em, phần) — web đọc khi mở mục Lịch sử của form. */
+api.get('/classes/:classId/bao-cao-ph/lich-su', requireAuth, wrap((req) => baoCaoPhSvc.lichSuBaoCaoPh(principalOf(req), pInt(req, 'classId'),
+  typeof req.query.dot === 'string' ? req.query.dot : null, String(req.query.phan ?? ''), toInt(req.query.em))));
 /** BAO-CAO-PH b: Excel một lớp (`em` vắng) hoặc một em — QL, Admin, TVV. BCPH-PDF: `kieu=pdf` → nội dung từng em, web dựng PDF. */
 api.get('/classes/:classId/bao-cao-ph/xuat', requireAuth, wrap((req) => xuatBaoCaoPhSvc.xuatLopBaoCaoPhDich(principalOf(req), pInt(req, 'classId'),
   typeof req.query.dot === 'string' ? req.query.dot : null, toInt(req.query.em), req.query.kieu === 'pdf' ? 'pdf' : 'xlsx', req.query.diem !== '0', req.query.goc === '1')));   // diem=0: không ghi điểm cả tệp · goc=1 (N120): bản gốc, không dịch

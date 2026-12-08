@@ -11,6 +11,7 @@ import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { HIEN_PH, TRAN_CHU_DAI, shortDate } from '@shared/domain/index.ts';
+import { useNgayHan } from '../../ui/hanNgan.ts';
 import { t } from '@shared/i18n/index.ts';
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { NUT_DONG } from '../../ui/KhungPanel.tsx';
@@ -134,12 +135,13 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
 /** Dòng gọn phần Trao đổi với PH (TVV) trong panel Meeting — trạng thái · người · hạn (mockup G8a). */
 function DongBaoPh({ g }: { g: KhoiGv }) {
   const hn = useHn();
+  const ngayHan = useNgayHan();
   return (
     <section className="flex min-h-[44px] flex-wrap items-center gap-x-2.5 gap-y-1 rounded-[10px] border px-3 py-2" style={{ borderColor: 'var(--line)', background: g.mo ? 'var(--surface)' : 'var(--surface-2)' }}
       aria-label={t('Trao đổi với PH')}>
       <h3 className="m-0 text-[14px] font-bold">{t('Trao đổi với PH')}</h3>
       <TheTrangThai xong={!g.mo} chu={g.mo ? t('Chưa xong') : t('Đã báo PH')} />
-      <span className="text-[13px] text-dim">{[g.phuTrach.map((x) => x.ten).filter(Boolean).join(', ') || null, g.mo && g.han ? t('hạn {ngay}', { ngay: shortDate(g.han, hn) }) : null].filter(Boolean).join(' · ')}</span>
+      <span className="text-[13px] text-dim">{[g.phuTrach.map((x) => x.ten).filter(Boolean).join(', ') || null, g.mo && g.han ? t('hạn {ngay}', { ngay: ngayHan(g.han) }) : null].filter(Boolean).join(' · ')}</span>
     </section>
   );
 }
@@ -175,6 +177,7 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai, chi
   /** Lỗi cẩm nang 03/12 (N100 / N113): Xếp lịch họp dùng nút trạng thái + ô Kết quả của khối đầu — phần chỉ còn ô Ngày giờ họp, báo giá trị đang gõ lên panel. */
   chiNgayGio?: (ngay: string, gio: string) => void }) {
   const hn = useHn();
+  const ngayHan = useNgayHan();
   const { session } = useSession();
   const toast = useToast();
   const m = g.meeting!;
@@ -219,7 +222,7 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai, chi
   };
   const ai = m.huy ? [t('Huỷ họp'), m.huy.lyDo, m.huy.nguoi, lucVn(m.huy.luc)].filter(Boolean).join(' · ')
     : xong ? [m.xongBoi ?? (xep ? t('Tự xong theo Kết quả') : null), m.xongLuc ? lucVn(m.xongLuc) : null].filter(Boolean).join(' · ')
-    : m.trangThai === 'bo' ? t('Meeting đã đưa về Cần xử lý') : [tenPt, g.han ? t('hạn {ngay}', { ngay: shortDate(g.han, hn) }) : null].filter(Boolean).join(' · ');
+    : m.trangThai === 'bo' ? t('Meeting đã đưa về Cần xử lý') : [tenPt, g.han ? t('hạn {ngay}', { ngay: ngayHan(g.han) }) : null].filter(Boolean).join(' · ');
   return (
     <section className={trongPanel && !chiNgayGio ? 'grid gap-3' : `grid gap-3 rounded-[10px] border ${mo ? 'p-3' : 'px-3 py-2'}`} aria-label={m.ten}
       style={trongPanel && !chiNgayGio ? undefined : { borderColor: mo ? 'var(--line-strong)' : 'var(--line)', background: xong && !mo ? 'var(--surface-2)' : 'var(--surface)' }}>

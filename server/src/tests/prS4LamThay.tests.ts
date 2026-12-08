@@ -53,7 +53,8 @@ export async function runPrS4LamThayTests(t: any) {
     assert(!sai.length, 'còn chữ / dải làm thay: ' + sai.join(', '));
     assert(!fs.existsSync('web/src/ui/DaiLamThay.tsx'), 'gỡ DaiLamThay.tsx');
     const tab = fs.readFileSync('web/src/modules/classes/TabBaoCaoPh.tsx', 'utf8');
-    assert(tab.includes("kieu: phan.cuaToi || data.vietHo ? 'viet' : 'doc'"), 'ô Báo cáo PH: viết được → mở thẳng form (không panel đọc trung gian)');
+    /* N172 (chủ SP 08/12): mọi người mở cùng một form (khoá khi không viết được) — không còn panel đọc trung gian. */
+    assert(!/function PanelDocBc/.test(tab) && tab.includes('<PanelVietBc '), 'ô Báo cáo PH: mở thẳng form (không panel đọc trung gian)');
     assert(!/onVietHo/.test(tab), 'PanelDocBc không còn nút Viết hộ');
   });
 

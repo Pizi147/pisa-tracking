@@ -741,6 +741,8 @@ function doiViecTheoMoc(classId: number, kind: 'progress' | 'final', tuCu: strin
   conn.prepare("UPDATE OR IGNORE bao_cao_ph_dot SET ma = ? WHERE class_id = ? AND loai = 'bo' AND ma = ?").run(`${kind}:${sangMoi}`, classId, `${kind}:${tuCu}`);
   /* BO-BAO-CAO-PH: em đã bỏ báo cáo đợt cũ vẫn bỏ ở đợt mới (cùng đợt, chỉ dời tuần). */
   conn.prepare('UPDATE OR IGNORE bao_cao_ph_bo_em SET dot = ? WHERE class_id = ? AND dot = ?').run(`${kind}:${sangMoi}`, classId, `${kind}:${tuCu}`);
+  /* N172: lịch sử đi cùng bài (đọc theo mã đợt). */
+  conn.prepare('UPDATE bao_cao_ph_ls SET dot = ? WHERE class_id = ? AND dot = ?').run(`${kind}:${sangMoi}`, classId, `${kind}:${tuCu}`);
   if (kind !== 'final') return;
   for (const l of conn.prepare(
     `SELECT id, ngay_ra_lenh FROM lenh_chuyen_lop WHERE lop_nguon_id = ? AND trang_thai = 'cho' AND boi_canh = 'cuoi-khoa' AND ${CO_PHIEU_SQL('lenh_chuyen_lop')} AND han_gvcn IS NOT NULL AND xac_nhan_luc IS NULL`,
