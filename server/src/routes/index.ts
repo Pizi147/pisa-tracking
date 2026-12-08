@@ -24,6 +24,7 @@ import * as accessSvc from '../yThuc/access.ts';
 import * as xuLySvc from '../yThuc/xuLy.ts';
 import * as loYThucSvc from '../yThuc/lo.ts';
 import * as phoiHopSvc from '../yThuc/phoiHop.ts';
+import * as deNghiBoSvc from '../yThuc/deNghiBo.ts';
 import * as hoanThanhSvc from '../worklist/hoanThanh.ts';
 import * as baoPhSvc from '../yThuc/baoPhTvv.ts';
 import * as giaoViecSvc from '../worklist/giaoViec.ts';
@@ -555,7 +556,7 @@ api.get('/ref/nguoi', requireAuth, wrap((req) => {
     cungChiNhanh: qStr(req, 'cungChiNhanh') === '1',
     chiNhanh: qInt(req, 'chiNhanh'),
     moiVai: nhom === 'giao_viec',   // GV-2 (N58): ô giao việc liên phòng ban — mọi vai ở chi nhánh của việc
-    quyen: ['chot', 'xep_lich', 'khong_bpxl', 'nhan_tin'].includes(qStr(req, 'quyen') ?? '') ? qStr(req, 'quyen') as 'chot' | 'xep_lich' | 'khong_bpxl' | 'nhan_tin' : null,   // LPB-1: Chốt / Xét lại · Xếp lịch MT · việc TVV / Bàn giao
+    quyen: ['chot', 'xep_lich', 'khong_bpxl', 'nhan_tin', 'kq_hop'].includes(qStr(req, 'quyen') ?? '') ? qStr(req, 'quyen') as 'chot' | 'xep_lich' | 'khong_bpxl' | 'nhan_tin' | 'kq_hop' : null,   // LPB-1: Chốt / Xét lại · Xếp lịch MT · việc TVV / Bàn giao
   });
 }));
 
@@ -2817,14 +2818,6 @@ api.post('/attempts/:id/phoi-hop-sos', requireAuth, wrap((req) => {
   const b = (req.body ?? {}) as Record<string, any>;
   return phoiHopSvc.addCoordination(principalOf(req), pInt(req, 'id'), { kind: b.kind, customName: b.customName ?? null });
 }));
-/* N160: bước GVCN "Chọn phối hợp" — xem phương án · xác nhận danh sách (tích sẵn hết, bỏ được). */
-api.get('/phoi-hop-sos/:id/chon', requireAuth, wrap((req) => phoiHopSvc.xemChonPhoiHop(principalOf(req), pInt(req, 'id'))));
-api.post('/phoi-hop-sos/:id/chon', requireAuth, wrap((req) => {
-  maybeSimulateSaveFailure();
-  const b = (req.body ?? {}) as Record<string, any>;
-  return phoiHopSvc.chonPhoiHop(principalOf(req), pInt(req, 'id'), { chon: b.chon, ...(b.updatedAt === undefined ? {} : { updatedAt: typeof b.updatedAt === 'string' ? b.updatedAt : null }) });
-}));
-api.post('/phoi-hop-sos/:id/chon/hoan-tac', requireAuth, wrap((req) => phoiHopSvc.hoanTacChonPhoiHop(principalOf(req), pInt(req, 'id'))));   // L07 Hoàn tác ngắn
 api.post('/phoi-hop-sos/:id/confirm', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const b = (req.body ?? {}) as Record<string, any>;
@@ -2843,6 +2836,12 @@ api.post('/phoi-hop-sos/:id/han', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   giaoViecSvc.chanDeNghiHan(principalOf(req), 'phoi_hop', pInt(req, 'id'));   // N119
   return phoiHopSvc.suaHanPhoiHop(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+}));
+/* N170: GVCN / người được giao đề nghị bỏ một việc hệ thống sinh — Head chi nhánh (QT) duyệt ở hộp Chờ duyệt. */
+api.post('/phoi-hop-sos/:id/de-nghi-bo', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  return deNghiBoSvc.deNghiBo(principalOf(req), pInt(req, 'id'), { reasonCode: b.reasonCode ?? null, reasonText: b.reasonText ?? null });
 }));
 api.post('/phoi-hop-sos/:id/remove', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();

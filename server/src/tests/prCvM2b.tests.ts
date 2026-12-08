@@ -193,10 +193,12 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     assert(gopVuaXong([d('a:1', 'score')], null, () => true).length === 1, 'chưa tải: chỉ việc trong phiên');
     const ds = nguon('web/src/modules/congViec/DanhSachViec.tsx');
     /* N142 (v34): "Vừa xong 7 ngày" → "Đã hoàn thành" 30 ngày (`/my-work/da-xong`) — vẫn chỉ gọi khi mở mục / đang tìm, một người (tôi / người đang xem). */
-    assert(/gopVuaXong\(phien, dx\.tai\.ds, dx\.loc\)/.test(ds), 'việc trong phiên đứng đầu, gộp với máy chủ');
+    assert(/gopVuaXong\(phien, dx\.tai\.ds, dx\.loc\)/.test(ds) || /gopVuaXong\(vuaXong\.filter/.test(nguon('web/src/modules/congViec/HoTroHocVienTab.tsx')),
+      'việc trong phiên đứng đầu, gộp với máy chủ');   // v35 L22: ghép ở trang (`ganDay`) — việc xong ≤ 7 ngày vào cuối đúng mục
     assert(/path\.startsWith\('\/my-work\/da-xong'\)/.test(nguon('web/src/lib/useApi.ts')), 'bản vừa tải dùng lại như /my-work (5 phút, ghi thì vô hiệu)');
     const tab = nguon('web/src/modules/congViec/HoTroHocVienTab.tsx');
-    assert(/useDaXong\(coMucDx && \(moDxNay \|\| dangTim\) \? /.test(tab), 'chỉ gọi khi mở mục / đang tìm (gập: null)');
+    /* v35 L21: không còn mục gập — chỉ gọi khi lọc Đã hoàn thành / Tất cả hoặc đang tìm; Chưa hoàn thành: null. */
+    assert(/useDaXong\(coMucDx && \(tt !== 'chua' \|\| dangTim\) \? /.test(tab), 'chỉ gọi khi lọc có việc xong / đang tìm (Chưa hoàn thành: null)');
     assert(/coDaXong = !chiChamDiem && \(!laQuanLy \|\| nguoi === 'toi' \|\| xemMotGv\)/.test(tab), 'chỉ danh sách của một người (tôi / người đang xem)');
     assert(/ngoai\.current\.set\(x\.key, x\)/.test(tab), 'bấm dòng máy chủ trả (không có trong /my-work) vẫn mở panel');
   });
@@ -218,13 +220,14 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     assert(web.includes("t('Xếp lịch họp CX/GĐCN với **HV** sau Mock.')") && web.includes('coPh ?'), 'PanelMeeting: câu Xếp lịch / Kết quả phải theo coPh');
   });
 
-  check('CVM2b-11 · web Vừa xong (PTA chốt XM): cột Hạn dòng xong = NGÀY XONG (✓ một lần ở đầu tên — v34 b2) (dd/mm/yyyy, không chữ "Đã lưu"); tab hết việc mở vẫn có mục Vừa xong 7 ngày', () => {
+  check('CVM2b-11 · web Vừa xong (PTA chốt XM): cột Hạn dòng xong = NGÀY XONG (✓ một lần ở đầu tên — v34 b2) (dd/mm/yy — N176, không chữ "Đã lưu"); tab hết việc mở vẫn có mục Vừa xong 7 ngày', () => {
     const fs = nodeFs;
     const ds = fs.readFileSync(new URL('../../../../web/src/modules/congViec/DanhSachViec.tsx', import.meta.url), 'utf8');
     const han = ds.slice(ds.indexOf('export function HanA'), ds.indexOf('const MuiXo'));
-    assert(/if \(daXong\) return .*shortDate\(it\.xong \?\? homNay/.test(han) && !/Đã lưu/.test(han), 'HanA: dòng xong ghi ngày xong, không "Đã lưu"');
+    assert(/if \(daXong\) return .*ngayHan\(it\.xong \?\? homNay/.test(han) && !/Đã lưu/.test(han), 'HanA: dòng xong ghi ngày xong, không "Đã lưu"');
     const tab = fs.readFileSync(new URL('../../../../web/src/modules/congViec/HoTroHocVienTab.tsx', import.meta.url), 'utf8');
-    assert(/\(mucs\.length > 0 \|\| coMucDx \|\|/.test(tab), 'tab rỗng vẫn vẽ danh sách (chỉ mục Đã hoàn thành) dưới trạng thái rỗng');
+    /* v35 L21 · L22: lọc có việc xong (Đã hoàn thành / Tất cả) mà hết việc mở vẫn vẽ danh sách (cụm "Hoàn thành hơn 1 tuần"). */
+    assert(/\(mucHien\.length > 0 \|\| \(coMucDx && tt !== 'chua'\) \|\|/.test(tab), 'tab rỗng vẫn vẽ danh sách (việc đã hoàn thành) dưới trạng thái rỗng');
   });
 
   /* CV-M2b (PTA 02/12): khối Kết quả / ghi chú của việc chính SOS (`sos`) + việc tay (`van_hanh`) — cùng `PUT /giao-viec/:loai/:id/chu`, đọc cùng câu sẵn có. */

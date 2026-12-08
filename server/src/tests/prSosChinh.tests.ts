@@ -15,6 +15,7 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
   const xoaHV: any = await import('../students/xoaHocVien.ts');
   const rac: any = await import('../platform/khoiPhucRac.ts');
   const at: any = await import('../fasttrack/attempts.ts');
+  const perms: any = await import('../permissions.ts');
   const { xoaNho, soCauSql, trongBoNho } = await import('../platform/nguCanhRequest.ts');
   const dem = <T>(fn: () => T): { x: T; n: number } => { xoaNho(); const s0 = soCauSql(); const x = trongBoNho(fn); return { x, n: soCauSql() - s0 }; };
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -56,6 +57,24 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
     assert(ma(() => sc.boTheoDoiCha(P.subjectTeacher, luot, ai)) === 403, 'GVBM bỏ được người theo dõi khác');
     const sau = sc.boTheoDoiCha(P.lrTeacher, luot, ai);
     assert(!sau.theoDoi.some((x: any) => x.id === ai) && sau.lichSu.some((x: any) => x.truong === 'theo_doi' && x.cu === String(ai)), 'tự bỏ theo dõi không ghi');
+  }));
+
+  check('SOSC-6 · PR ① (N167): theo dõi mặc định Head CN · GV lớp em tính khi đọc (không dòng), trừ người phụ trách; tự bỏ / tự thêm lại = lịch sử', () => thu(() => {
+    const { loadPrincipal } = perms;
+    const c = doc(P.mbManager), hd = P.mbManager.userId;
+    const head = c.theoDoi.find((x: any) => x.id === hd);
+    assert(head?.nguon === 'mac_dinh' && head.vai === 'head' && head.ten, `Head CN không theo dõi mặc định: ${JSON.stringify(c.theoDoi)}`);
+    assert(!c.theoDoi.some((x: any) => x.id === c.phuTrach?.id), 'người phụ trách theo dõi việc của chính mình');
+    const gv = c.theoDoi.find((x: any) => x.vai === 'gv')?.id as number;
+    assert(gv, `thiếu GV lớp em: ${JSON.stringify(c.theoDoi)}`);
+    const bo = sc.boTheoDoiCha(P.mbManager, luot, hd);
+    assert(!bo.theoDoi.some((x: any) => x.id === hd) && bo.lichSu.some((l: any) => l.truong === 'theo_doi' && l.cu === String(hd)), `Head tự bỏ: ${JSON.stringify(bo.theoDoi)}`);
+    const pg = loadPrincipal(gv);
+    assert(!sc.boTheoDoiCha(pg, luot, gv).theoDoi.some((x: any) => x.id === gv), 'GV tự bỏ không ẩn');
+    const lai = sc.themTheoDoiCha(pg, luot, { userIds: [gv] });
+    assert(lai.theoDoi.some((x: any) => x.id === gv && x.nguon === 'mac_dinh'), `GV tự thêm lại: ${JSON.stringify(lai.theoDoi)}`);
+    assert(ma(() => sc.themTheoDoiCha(pg, luot, { userIds: [hd] })) === 403, 'GV không giữ việc thêm được người khác');
+    assert(!conn.prepare(`SELECT 1 FROM viec_theo_doi WHERE loai = 'sos' AND ref_id = ?`).get(luot), 'người mặc định thêm dòng viec_theo_doi');
   }));
 
   check('SOSC-3 · số câu: đọc việc chính không thêm câu (theo dõi + việc con cùng câu); thêm theo dõi · thêm việc con có trần', () => thu(() => {

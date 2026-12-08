@@ -375,11 +375,11 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     const w = tao(cx, { assigneeUserId: roi.userId });
     conn.prepare('UPDATE user_roles SET branch_id = ? WHERE user_id = ?').run(CP, roi.userId);
     assert(await ma(() => mg.mgmtTaskDetail(loadPrincipal(roi.userId), cha.id)) === 403, 'rời chi nhánh → không xem việc cha');
-    /* Đang theo dõi không liệt kê việc Giao GV theo lớp (teacher_task). */
+    /* PR ① bảng 8.1 (thay luật cũ): việc Giao GV theo lớp (teacher_task) vào Đang theo dõi của người theo dõi — xem TDV-6. */
     const tt = Number(conn.prepare(`INSERT INTO tasks (code, title, kind, branch_id, progress, created_by, created_at) VALUES (?, 'Giao GV VH1-17', 'teacher_task', ?, 'not_started', ?, ?)`)
       .run(mg.nextCode(conn), MB, ql.userId, new Date().toISOString()).lastInsertRowid);
     conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, luc) VALUES ('van_hanh', ?, ?, 'head', ?)`).run(tt, tvv.userId, new Date().toISOString());
-    assert(!gv.viecTheoDoi(tvv).nhom.some((n: any) => n.mo.some((x: any) => x.refId === tt)), 'teacher_task không vào Đang theo dõi');
+    assert(gv.viecTheoDoi(tvv).nhom.some((n: any) => n.mo.some((x: any) => x.refId === tt)), 'teacher_task vào Đang theo dõi (PR ① bảng 8.1)');
   }));
 
   const fs = await import('node:fs');

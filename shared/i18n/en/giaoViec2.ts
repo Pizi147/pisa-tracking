@@ -47,12 +47,13 @@ export const EN_GIAO_VIEC_2 = {
   'họp {ngay}': 'meeting {ngay}',
   'Xếp lịch họp CX/GĐCN': 'Schedule CX / Head meeting',
   'Kết quả meeting CX/GĐCN': 'CX / Head meeting result',
+  'GĐCN/CX ghi kết quả họp': 'Branch director / CX records the meeting result',   // N164 ③
   'ngày GVCN xác nhận Meeting': 'day the homeroom teacher confirmed the meeting',
   'BPXL': 'Scheduler',
   'N58 · ngày xác nhận là ngày 1 · chi nhánh chưa có BPXL thì TVV của HV.': 'N58 · the confirmation day is day 1 · branch without a scheduler: the student\'s consultant.',
   'N58 · ngày xác nhận là ngày 1 · chi nhánh chưa có CX thì Head.': 'N58 · the confirmation day is day 1 · branch without CX: the Head.',
   'Lên SOS {n}': 'Reached SOS {n}',
-  'GV ghi': 'Recording teacher', 'Head': 'Head',
+  'GV ghi': 'Recording teacher', 'Head': 'Head', 'Người giao': 'Assigner',
   /* GV-3 (N62): dòng Mô tả trong khối giao việc. */
   'Đã lưu mô tả việc': 'Task description saved', 'Đã bỏ mô tả việc': 'Task description removed', 'Mô tả việc': 'Task description', 'Lưu mô tả việc': 'Save task description', 'Cần làm gì, lưu ý gì (tuỳ chọn)': 'What to do, what to note (optional)',
   'Quá {n} ký tự — bớt chữ để lưu': '{n} characters over — shorten to save',
@@ -62,6 +63,16 @@ export const EN_GIAO_VIEC_2 = {
   /* NHẸ HƠN PR-2b: dòng vi phạm mở ở panel Trao đổi với PH */
   'Ngày · người ghi': 'Date · recorded by', 'Không tải được tệp': 'Could not load files',
   /* PTA 30/11: đổi lịch / huỷ họp · Báo lại PH */
+  'Thi thật trong 21 ngày': 'Real exam within 21 days',
+  'Việc này hệ thống sinh — bấm "Đề nghị bỏ" để Head duyệt; trong lúc chờ, việc tạm dừng.': 'The system created this task — press "Request to drop" for the Head to approve; until then the task is paused.',
+  'Bạn bỏ thẳng được việc này — bấm Bỏ.': 'You can drop this task directly — press Drop.',
+  'Việc này đã có đề nghị bỏ đang chờ Head duyệt.': 'This task already has a drop request waiting for the Head.',
+  'Việc đã bỏ rồi.': 'The task is already dropped.',
+  /* N170 web: nút + thẻ Đề nghị bỏ */
+  'Đề nghị bỏ…': 'Request to drop…', 'Gửi đề nghị bỏ': 'Send drop request', 'Việc tạm dừng tối đa 3 ngày chờ Head duyệt': 'The task pauses for up to 3 days while the Head decides',
+  'Đã gửi đề nghị bỏ — chờ Head duyệt': 'Drop request sent — waiting for the Head', 'Đã rút đề nghị bỏ': 'Drop request withdrawn',
+  'Chờ Head duyệt bỏ': 'Waiting for Head to approve the drop', 'Tạm dừng · chờ Head duyệt bỏ': 'Paused · waiting for Head to approve the drop', 'hết {ngay}': 'expires {ngay}',
+  'Đề nghị bỏ bước': 'Request to drop a step', 'Hết hạn duyệt, bước chạy lại': 'Approval expired — the step resumes',
   'Huỷ họp': 'Cancel meeting', 'Khôi phục họp': 'Restore meeting', 'Đã huỷ họp': 'Meeting cancelled', 'Đã khôi phục họp': 'Meeting restored',
   'Lịch họp': 'Meeting time',
   /* N91: việc chính SOS (chữ máy chủ dịch theo mẫu) */

@@ -196,7 +196,7 @@ export async function runPrSosYtTests(t: any) {
     assert(items(loadPrincipal(HEAD)).some((i) => i.key === `meeting_ket_qua:${h.kq.id}` && i.mine) && !items(loadPrincipal(head2)).some((i) => i.key === `meeting_ket_qua:${h.kq.id}` && i.mine), 'Của tôi: Head đầu có, Head sau không');
     const so = (nv.tinhViecChiNhanh(MB) as any[]).find((x) => x.khoa === `viec:meeting_ket_qua:${h.kq.id}`);
     assert(so?.nguoi === HEAD, `sổ: ${JSON.stringify(so)}`);
-    const b = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(get('SELECT attempt_id a FROM sos_coordination_actions WHERE id = ?', h.aid).a) }).buoc.find((x: any) => x.ten === 'Head ghi kết quả họp');   // PTA 02/12: vai người đang giữ (không CX / GĐCN → Head)
+    const b = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(get('SELECT attempt_id a FROM sos_coordination_actions WHERE id = ?', h.aid).a) }).buoc.find((x: any) => x.ten === 'GĐCN/CX ghi kết quả họp');   // PTA 02/12: vai người đang giữ (không CX / GĐCN → Head)
     assert(b?.nguoi === get('SELECT full_name FROM users WHERE id = ?', HEAD).full_name, `Tuyến: ${JSON.stringify(b)}`);
   }));
 
