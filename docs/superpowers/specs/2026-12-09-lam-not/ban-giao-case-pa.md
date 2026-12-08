@@ -28,11 +28,11 @@ Nhánh `claude/case-pa-f3f92e` (worktree `.claude/worktrees/n156-mo-ta-dep-7e3ef
 ## Quyết định PTA 09/12
 - [XM] N157 ĐỒNG Ý (lời chủ SP 09/12 mới hơn SOS-TAM-PA 11/11): bỏ khép PA GV ở `xacNhanPaQuyChe` + `apDungGiuPaGv tu_choi`; giữ "Chọn PA", trần 3; Thay / Đổi / nhập bù "đã xong" không tính.
   Đủ 3 → chặn ở cả hai đường, lý do kèm bước tiếp (`LY_DO_DU_PA`: "Đủ 3 PA đang chạy — hoàn thành hoặc xoá một PA trước."). Quá hạn tự duyệt không chặn.
-- 3 PA bản chép (468 / Case 420, 490 / Case 580, 493 / Case 585): KHÔNG tự mở lại, kể cả bằng migrate — liệt kê + cách khôi phục đề xuất trong mô tả PR máy chủ; PTA gom hỏi chủ SP.
+- 3 PA bản chép (468 / Case 420, 490 / Case 580, 493 / Case 585): PR máy chủ KHÔNG mở lại (chỉ liệt kê). **Chủ SP 08/12 đồng ý MỞ LẠI** → làm trong PR "dữ liệu A3".
 - A3: TÁCH (không bỏ) phần dữ liệu ra PR riêng.
 
 ## Việc để sau
-- PR "dữ liệu A3" (S1 tự làm SAU khi PR máy chủ merge): `scripts/doi-chieu-n140.py` + migrate có cờ khôi phục 9 Case nhóm 1 + đề xuất khôi phục 3 PA N157 (468 / 490 / 493) để PTA hỏi chủ SP một lần; thử trên `mig.sqlite`, đếm dòng trước / sau.
+- PR "dữ liệu A3" (S1 tự làm SAU khi PR máy chủ merge): `scripts/doi-chieu-n140.py` + migrate có cờ khôi phục 9 Case nhóm 1 + MỞ LẠI 3 PA N157 (468 / 490 / 493 — chủ SP 08/12 đã đồng ý): chạy một lần, về đúng trạng thái trước khi khép (theo `before` / `paGvThay` nhật ký `case.preset.confirm`), không đụng PA khác, có ghi đảo / cách khôi phục; thử trên `mig.sqlite`, ghi số dòng trước | sau.
 
 ## Tiến độ
 - [x] N157 máy chủ + phép kiểm
