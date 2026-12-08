@@ -266,8 +266,8 @@ function quetThat(homNay: string) {
   if (!qua.length) return;
   tx(() => {
     for (const r of qua) {
-      const het = dinhNghiaCua(r.loai)?.hetHan;
-      if (het) { chotYeuCau(conn, { loai: r.loai, doiTuongLoai: r.doi_tuong_loai, doiTuongId: r.doi_tuong_id }, 'tu_dong', { lyDo: het }); continue; }
+      const def = dinhNghiaCua(r.loai), het = def?.hetHan;
+      if (het) { if (chotYeuCau(conn, { loai: r.loai, doiTuongLoai: r.doi_tuong_loai, doiTuongId: r.doi_tuong_id }, 'tu_dong', { lyDo: het })) def!.khiHetHan?.(r); continue; }
       for (const uid of nguoiNhanThe(conn, r)) {
         notify({
           userId: uid, kind: 'duyet_qua_han',
@@ -642,6 +642,7 @@ export function rutYeuCau(p: Principal, id: number) {
     if (g) {
       g.sua('yeu_cau_duyet', 'id = ?', id);
       for (const d of def!.hoanTacRut!.xoa?.(yc) ?? []) g.xoa(d.bang, d.dk, ...d.args);
+      for (const d of def!.hoanTacRut!.sua?.(yc) ?? []) g.sua(d.bang, d.dk, ...d.args);
     }
     chotYeuCau(db(), doiTuongCua(yc), 'tu_dong', { nguoiDuyet: p.userId, lyDo: LY_DO_RUT });
     def?.khiRut?.(p, yc, khoaTep);

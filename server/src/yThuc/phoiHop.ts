@@ -1012,7 +1012,7 @@ export function confirmCoordination(p: Principal, id: number, input: { performed
 export function removeCoordination(p: Principal, id: number, input: { reasonCode?: string | null; reasonText?: string | null }): CoordinationAction {
   const r = kiemBo(p, id);
   /* N170: việc HỆ THỐNG sinh — chỉ Head / Quản trị bỏ thẳng; GVCN / người được giao gửi "Đề nghị bỏ" (`deNghiBo`). Việc GVCN tự thêm: bỏ thẳng (thêm nhầm). */
-  if (!boThang(p, r)) throw forbidden('Việc này hệ thống sinh — bấm "Đề nghị bỏ" để Head duyệt; trong lúc chờ, việc vẫn phải làm.');
+  if (!boThang(p, r)) throw forbidden('Việc này hệ thống sinh — bấm "Đề nghị bỏ" để Head duyệt; trong lúc chờ, việc tạm dừng.');
   const { code, text } = kiemLyDoBo(input);
   tx(() => ghiBo(p, r, code, text));
   return viewOf(id, p);

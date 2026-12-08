@@ -50,6 +50,10 @@ export type CoordAction = {
   } | null;
   /** NHẸ HƠN PR-6 (N58): hai phần Xếp lịch · Kết quả của Meeting CX/GĐCN đã xác nhận (máy chủ nạp theo lô). */
   meeting?: { xepLich: PhanMeetingTom | null; ketQua: PhanMeetingTom | null } | null;
+  /** N170: đề nghị bỏ đang chờ Head (còn hạn) — việc vẫn mở. Khớp `DeNghiBo` ở `phoiHop.ts`. */
+  deNghiBo?: { id: number; han: string | null; lyDo: string | null; nguoiXin: number | null } | null;
+  /** N170: người xem bỏ thẳng được; false = việc hệ thống sinh, chỉ "Đề nghị bỏ" (Head duyệt). */
+  boThang?: boolean;
 };
 /** Khớp `PhanMeetingTom` ở `server/src/yThuc/phoiHop.ts`. */
 export type PhanMeetingTom = { trangThai: string; ngayGio: string | null; xongLuc: string | null; nguoi: string | null; vai: string };
