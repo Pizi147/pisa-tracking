@@ -15,12 +15,13 @@ Người làm: TVV (phụ trách lô). Người xem: GVCN / GV theo dõi (chỉ 
 3. Danh sách em: mỗi em một dòng gọn — dấu ○ chưa / vòng nét đứt nháp / ✓ xong (dấu + chữ, không chỉ màu) · tên · "n/4 môn đạt" · chip môn không đạt (Chuyển lớp: tuần vào lớp mới, tuần khác lô thì tô vàng). Em chưa xong đầu tiên mở sẵn.
 4. Mở dòng em: khối **Mô tả · Kết quả Progress · tên em** theo khung mô tả SOS (`MO_TA_SOS` v30 / `moTaSosTuDong` N156 — chủ SP 08/12 tối: "bắt chước khung SOS… format mô tả sạch đẹp rõ ràng, không gộp hết vào"):
    câu đầu "**Em** chưa đạt kỳ vọng sau **Progress · W4 NOV**." rồi mỗi mục một dòng, nhãn đậm (theo dữ liệu thật lớp thường — PTA 08/12): **Thực trạng** "n/4 môn đạt · Không đạt L R W S" (% từng môn / mức cần, chữ mờ) · **Kỹ năng gặp khó** (khi có) ·
-   **Nhận xét / nguyên nhân của GV** (gạch con theo môn, mỗi mục gập 2 dòng, "Xem thêm" mở hết) · **Phương án hỗ trợ** (Case / PA, tiến độ) · **Lưu ý** "Có nguy cơ — nếu Final <tuần> dưới <ngưỡng> %, gợi ý học lại <trình độ>" (tự động, khi có — XM-4); cuối khối **Phụ huynh** (tên, quan hệ, số) để gọi ngay. Dòng gọn của em: "n/4 môn đạt" + chip môn không đạt.
-   Chuyển lớp: **Thực trạng** (Final %) · **Lớp mới** · **Vào lớp** (tuần + ngày, tuần khác lô tô vàng + lý do) · **Lịch học** · **GVCN lớp mới** · Phụ huynh.
+   **Nhận xét / nguyên nhân của GV** (gạch con theo môn, mỗi mục gập 2 dòng, "Xem thêm" mở hết; mỗi nhận xét — mọi kỹ năng — có nút **Dịch** như `ChuDich` sẵn có, nguồn `assessment_scores` + `kyNang`; đã dịch: bản tiếng Việt tại chỗ + "Xem bản gốc" — N171 ⑧) · **Phương án hỗ trợ** (Case / PA, tiến độ) · **Lưu ý** "Có nguy cơ — nếu Final <tuần> dưới <ngưỡng> %, gợi ý học lại <trình độ>" (tự động, khi có — XM-4). Không có khối Phụ huynh (N171 ⑩). Dòng gọn của em: "n/4 môn đạt" + chip môn không đạt.
+   Chuyển lớp: **Thực trạng** (Final %) · **Lớp mới** · **Vào lớp** (tuần + ngày, tuần khác lô tô vàng + lý do) · **GVCN lớp mới** (bỏ Lịch học — N171 ⑨).
    Ô **Kết quả trao đổi với PH · tên em**: rời ô là lưu (Nháp → Đang lưu… → ✓ Đã lưu), không nút Huỷ. **Ngày gọi** (ONgay, mặc định hôm nay).
 5. **Xong · đã báo PH**: tắt khi ô trống, lý do ngay cạnh nút ("Ghi kết quả rồi bấm Xong"; lỗi lưu: "Lưu được rồi mới Xong"). Bấm → toast "Đã báo PH · tên · Hoàn tác", em chưa xong kế tiếp tự mở.
 6. Em đã xong: dòng gọn ✓ + "Đã báo dd/mm · nội dung"; mở ra vẫn sửa được ô (lưu ngay) + **Mở lại** (về chưa xong).
 7. Đủ cả lô: chân "✓ Đã báo cả lô" + **Việc tiếp ›**; ô đầu panel ✓ 3/3.
+8. **Việc lẻ một HV** (`PanelBaoPhTvv`, N171 ⑪): cùng khung, KHÔNG danh sách em — đầu panel ô Trạng thái "○ Chưa báo / ✓ Đã báo PH" + Phụ trách · Hạn · Theo dõi; thân = khối Mô tả + Kết quả + Ngày gọi + Xong (+ Bỏ việc… / Mở lại); dưới là Tuyến + Việc con + Nhật ký của riêng em (khung chung). Mở từ Công việc (việc lẻ) hoặc link **Tuyến · Nhật ký ›** trong lô; khi mở từ lô, nút ‹ = về lô, đúng em đang mở. Dòng phụ theo tuần vào của riêng em.
 - Lỗi lưu: ô viền đỏ, "Chưa lưu được · chữ còn nguyên · Thử lại", Xong tắt. Không mất chữ.
 - Chỉ đọc (GVCN): cùng bố cục, ô kết quả là khối chữ, không Xong / Mở lại / Bỏ việc; chân "Chỉ xem · người phụ trách hoặc Head làm".
 - 375: dòng em 2 tầng (tên / điểm + chip), nhãn tóm tắt trên giá trị, nút Xong cả bề ngang ≥ 44 px.
@@ -34,6 +35,10 @@ Người làm: TVV (phụ trách lô). Người xem: GVCN / GV theo dõi (chỉ 
 | Mỗi em một dòng gọn, trạng thái bằng dấu | p1 · p4 · p6 |
 | Mô tả theo khung SOS: câu đầu + mục nhãn đậm, mỗi mục một dòng; đủ để gọi PH | p1 · c2 · k2 |
 | Nhận xét GV dài gập theo môn | p1 · p3 (Xem thêm / Thu gọn) |
+| ⑧ Nút Dịch cạnh từng nhận xét, trạng thái đã dịch + Xem bản gốc | p1 · p8 |
+| ⑨ Chuyển lớp không có Lịch học | c2 · l3 |
+| ⑩ Không khối Phụ huynh ở mọi trạng thái | mọi ảnh |
+| ⑪ Việc lẻ một HV: Mô tả + Kết quả + Ngày gọi + Xong, không danh sách; Tuyến · Nhật ký › mở đúng panel này | l1 · l2 · l3 |
 | Ô kết quả riêng từng em, lưu ngay, nháp / đã lưu / lỗi | p2 · p5 · p7 |
 | Xong từng em + Hoàn tác, em kế tiếp tự mở | p4 · k3 |
 | Mở lại em đã xong | p7 |
@@ -47,9 +52,12 @@ Người làm: TVV (phụ trách lô). Người xem: GVCN / GV theo dõi (chỉ 
 | Trước (web hiện tại) | Sau (mockup) | Lý do |
 |---|---|---|
 | Bảng em có tiêu đề cột Học viên · Tuyến · Máy điền sẵn; nút **Ghi / Đóng** từng dòng | Bấm cả dòng em để mở / gập (chevron) | Một kiểu mở, bớt nút (L-một danh sách một kiểu mở) |
+| Nhận xét GV tiếng Anh chỉ đọc gốc | Nút **Dịch** / **Xem bản gốc** cạnh từng nhận xét (ChuDich) | N171 ⑧ |
+| Phụ huynh (tên, số) trong khay em | Bỏ | N171 ⑩ (chủ SP 08/12) |
 | Khay em: Phụ trách · Hạn · Theo dõi lặp cho từng em | Một lần ở đầu panel cho cả lô | Lặp N lần, khó đọc (N171) |
-| Khay em: Tuyến (chuỗi chấm) + Việc con của em | Link **Tuyến · Nhật ký ›** mở việc của riêng em (có Tuyến, + Việc con, Nhật ký như cũ) | Giữ tính năng, bớt dày trong lô |
-| "Máy điền sẵn" + "Mô tả việc chính" lặp một khối chữ dài gộp | Một khối **Mô tả** theo khung SOS: câu đầu + Thực trạng (n/4 môn đạt · Không đạt …) · Kỹ năng gặp khó · Nhận xét GV · Phương án hỗ trợ · Lưu ý học lại · Phụ huynh, mỗi mục một dòng | Chủ SP 08/12 tối: sạch, rõ, đủ để gọi PH |
+| Khay em: Tuyến (chuỗi chấm) + Việc con của em | Link **Tuyến · Nhật ký ›** mở panel việc lẻ của riêng em (l1: Mô tả + Kết quả + Xong, Tuyến, + Việc con, Nhật ký; ‹ về lô) | Giữ tính năng, bớt dày trong lô (N171 ⑪) |
+| Việc lẻ một HV (PanelBaoPhTvv): khung việc + ô Nội dung | Cùng khung lô, bỏ danh sách: Mô tả SOS + Kết quả + Ngày gọi + Xong | Một kiểu cho lô và lẻ (N171 ⑪) |
+| "Máy điền sẵn" + "Mô tả việc chính" lặp một khối chữ dài gộp | Một khối **Mô tả** theo khung SOS: câu đầu + Thực trạng (n/4 môn đạt · Không đạt …) · Kỹ năng gặp khó · Nhận xét GV · Phương án hỗ trợ · Lưu ý học lại, mỗi mục một dòng | Chủ SP 08/12 tối: sạch, rõ, đủ để gọi PH |
 | Radio Kết quả "Đã báo PH" + Nội dung + Ngày + nút Lưu | Ô Kết quả (lưu khi rời ô) + Ngày gọi + nút **Xong · đã báo PH** | Một nút làm đúng việc; không mất chữ |
 | ⋯ › Bỏ việc… (lý do) | Link **Bỏ việc…** ở hàng cuối của em → hộp lý do như cũ | Giữ; không ⋯ một mục (luật Case – PA bấm thẳng) |
 | Em lưu xong rời danh sách ở lần tải sau | Em ở lại với ✓, có **Mở lại** + Hoàn tác | Thấy tiến độ cả lô; có đường sửa sai |
