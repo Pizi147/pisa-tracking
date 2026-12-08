@@ -4,10 +4,11 @@ import { useApi } from '../../lib/useApi.ts';
 import { Card, Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { TheYeuCau } from './TheYeuCau.tsx';
 import { useTheNhanManh } from './HopChoDuyet.tsx';
+import { useNgayHan } from '../../ui/hanNgan.ts';
 import { DaiNhom } from '../congViec/DanhSachViec.tsx';
 import { DauQuaHan } from '../../ui/Nhan.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { mucHan, nhanTrangThaiYc, ngay as ngayHien, type TheYeuCauDto } from '@shared/domain/index.ts';
+import { mucHan, nhanTrangThaiYc, type TheYeuCauDto } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
 /**
@@ -46,6 +47,7 @@ function DongYc({ y, mo, nhan, onBam, onXong }: { y: TheYeuCauDto; mo: boolean; 
   const tuChoi = y.trangThai === 'tu_choi';
   const ph = phanHoi(y);
   const muc = cho && y.hanDuyet ? mucHan(y.hanDuyet, homNay) : 'xa';
+  const ngayHien = useNgayHan();
   const ngayXl = ngayHien(y.xuLyLuc ?? y.taoLuc);
   /* Cột cuối: đang chờ = hạn Head duyệt; còn lại = ngày xử lý (nhóm Đã xử lý ghi kết quả bằng chữ — không chỉ màu). */
   const cuoi = cho ? (y.hanDuyet ? ngayHien(y.hanDuyet) : '') : tuChoi ? ngayXl : `${dich(nhanTrangThaiYc(y.trangThai, y.tuDuyet).chu)} ${ngayXl}`;

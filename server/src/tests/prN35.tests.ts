@@ -53,6 +53,12 @@ export async function runPrN35Tests(t: any) {
     assert(!d.loiFormPa(pa, { goc: pa }).some((l: any) => l.khoa === 'noi-dung'), 'Sửa PA giữ nội dung cũ dài → không lỗi');
     assert(d.loiFormPa({ ...pa, description: pa.description + 'y' }, { goc: pa }).some((l: any) => l.khoa === 'noi-dung'), 'đổi nội dung mà vẫn quá trần kỹ thuật → lỗi tại ô');
     assert(!d.loiFormPa({ ...pa, description: chu(2000) }, { goc: { ...pa, description: '' } }).some((l: any) => l.khoa === 'noi-dung'), 'N138: Nội dung PA 2 000 ký tự → không lỗi');
+    /* N171 ①: ô chữ việc (OChu) so bằng vuotTran với chữ máy điền — mô tả máy dựng từ nhận xét GV tiếng Anh dài (kể cả quá trần kỹ thuật) mở ra KHÔNG báo "Quá"; sửa mà vẫn dài mới chặn. */
+    const nx = '**Listening:** Student often misses key details in Part 3 when speakers paraphrase; needs to predict answers before listening and check spelling of names. '
+      + '**Writing:** Task 2 essays lack a clear position and topic sentences; ideas are listed rather than developed with examples. Practise planning for five minutes. ';
+    const may = nx.repeat(Math.ceil((DAI + 362) / nx.length));
+    assert(may.length > DAI && !d.vuotTran(may, DAI, may) && !d.vuotTran(` ${may}\n`, DAI, may), 'chữ máy dài giữ nguyên → không quá trần');
+    assert(d.vuotTran(may + ' ok', DAI, may) && !d.vuotTran(nx.repeat(5), DAI, null), 'sửa chữ máy mà vẫn quá trần → chặn; 5 đoạn nhận xét (~1 600 ký tự) → không chặn');
   });
 
   check('N35-1 · N138 Mô tả Case: tạo 2 000 lưu · 10 000 lưu / 10 001 → 400; tối thiểu cũ vẫn chặn; Sửa Case chỉ đổi tên giữ mô tả cũ quá trần', () => thu(() => {
@@ -116,6 +122,7 @@ export async function runPrN35Tests(t: any) {
     khong('server/src/yThuc/sosCha.ts', /'Mô tả', 2000/);
     khong('server/src/cases/cases.ts', /'Kết luận', 2000|remainingIssue\.length > 500|'Ghi chú', 2000/);
     khong('web/src/modules/congViec/KhoiGiaoViec.tsx', /TRAN_MO_TA = 500|tran=\{(1000|2000)\}/);
+    if (!/const qua = vuotTran\(nhap, tran, chu \?\? macDinh\)/.test(doc('web/src/modules/congViec/KhoiGiaoViec.tsx'))) sot.push('KhoiGiaoViec OChu: qua phải = vuotTran(nhap, tran, chu ?? macDinh) (N171 ①)');
     khong('web/src/modules/congViec/PanelViec.tsx', /tran=\{(1000|2000)\}/);
     khong('web/src/modules/congViec/MucViecCon.tsx', /toiDa=\{500\}/);
     /* PTA 03/12: N138 gồm cả Mô tả xử lý / vi phạm, Ghi chú Bước tiếp / Thi thật, Nhận xét Tutor (Lý do giữ trần). */

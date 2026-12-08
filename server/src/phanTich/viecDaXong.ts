@@ -24,7 +24,7 @@ import { LA_CASE_MT, LA_CASE_SOS } from '../cases/sosState.ts';
 import { COT_SAU_THI, NGAY_CO_KQ } from '../loTrinh/cotSauThi.ts';
 import { tuNgayKhaiBac } from '../worklist/mywork.ts';
 import { nguoiGiuMiniTest } from '../normal/cuoiKhoa.ts';
-import { HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, hanThemPa, laMeetingCx, laViecTvvBaoPh, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
+import { HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, hanThemPa, INTERVENTION_KIND_LABEL, kyHieuKyNang, laMeetingCx, nhanDotNgan, laViecTvvBaoPh, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { gomBaiNhapDiem, sauCham, type BaiChuaCham } from '../worklist/mywork.ts';
 import { viecTayXongCuaToi } from '../worklist/giaoViec.ts';
@@ -56,11 +56,11 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
   const json = JSON.stringify([...new Set(c.cns)]);
   const trong = (han: string | null | undefined): han is string => !!han && han >= c.tu && han <= c.cuoi;
   const them = (r: { cn: number; owner: number | null; han: string | null; xong: string | null; lop: number | null; ma: string | null; ft: number | null; hv?: number | null; ten?: string | null; daXong?: boolean },
-    x: { key: string; group: string; tieuDe: string; href: string; caseSos?: boolean; sos?: number | null; caseId?: number }) => {
+    x: { key: string; group: string; tieuDe: string; href: string; caseSos?: boolean; sos?: number | null; caseId?: number; contextLabel?: string | null; tuanThi?: string | null; kyNang?: string[]; luot?: string; kn?: string }) => {
     /* Ngày xong sau hôm nay nghiệp vụ (bản demo: dấu giờ máy đi trước ngày demo) — không tính. */
     if (!r.owner || r.owner <= 0 || !trong(r.han) || (r.xong ? r.xong > c.homNay : !(kemThieuNgay && r.daXong))) return;
-    out.get(r.cn)!.push({ ...x, urgency: 'normal', due: r.han, studentId: r.hv ?? null, studentName: r.ten ?? (r.ma ? `Lớp ${r.ma}` : ''), classId: r.lop, classCode: r.ma,
-      khung: r.lop == null ? null : r.ft ? 'ft' : 'thuong', ownerId: r.owner, contextLabel: null, count: null, actionLabel: '', xong: r.xong ?? '', dung: !!r.xong && r.xong <= r.han });
+    out.get(r.cn)!.push({ contextLabel: null, ...x, urgency: 'normal', due: r.han, studentId: r.hv ?? null, studentName: r.ten ?? (r.ma ? `Lớp ${r.ma}` : ''), classId: r.lop, classCode: r.ma,
+      khung: r.lop == null ? null : r.ft ? 'ft' : 'thuong', ownerId: r.owner, count: null, actionLabel: '', xong: r.xong ?? '', dung: !!r.xong && r.xong <= r.han });
   };
   const lopCua = (r: any) => ({ cn: r.cn_ as number, lop: r.lop ?? null, ma: r.ma ?? null, ft: r.ft ?? null, hv: r.hv ?? null, ten: r.ten ?? null });
 
@@ -73,7 +73,8 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
             (SELECT MAX(iv.confirmed_at) FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.preset = 1 AND iv.kind != 'bo_tro') AS xnpa,
             (SELECT MIN(iv.created_at) FROM case_interventions iv WHERE iv.case_id = sc.id) AS pa_dau,
             EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.preset = 1) AS co_qc,
-            l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_
+            l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_,
+            a.attempt_no AS lan, a.kind AS loai_bai, sc.topic, (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS tuan_thi
        FROM sos_cases sc JOIN students s ON s.id = sc.student_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
        JOIN classes l ON l.id = COALESCE(a.class_id, ${lopEm('sc.student_id', 'NULL')})   -- lớp của lượt trước, như COT_CASE của Công việc
       WHERE s.branch_id ${CN_IN} AND l.branch_id = s.branch_id AND sc.owner_user_id IS NOT NULL
@@ -81,9 +82,11 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
   ).all(json, c.tu, c.cuoi, c.tu, c.cuoi, c.tu, c.cuoi) as any[]) {
     /* `caseSos` + mức SOS: dòng gộp như Công việc (Case SOS FT giữ từng dòng / gộp theo mức SOS). */
     const ca = { href: duongHoSoHocVien(r.hv, { caseId: r.id }), caseSos: !!r.sos, sos: r.sos_level ?? null, caseId: r.id as number };
+    /* v35 XM-A3 (PTA 08/12): Case đã xong vẫn ghi lượt · tuần · kỹ năng như khi đang làm (`mywork` dòng Case) — cột đã đọc, 0 câu thêm. */
+    const bai = { contextLabel: nhanDotNgan(r.loai_bai, r.lan), tuanThi: r.tuan_thi ?? null, kyNang: kyHieuKyNang(bangLop().get(r.lop)?.ct ?? null, r.topic ?? '') };
     if (r.sos) {
       them({ ...lopCua(r), owner: r.owner, han: r.han_xac_nhan, xong: r.mo_ta ? String(r.mo_ta).slice(0, 10) : null, daXong: !!r.co_mo_ta },
-        { ...ca, key: `${r.mt ? 'ghi_nhan_xet' : 'cause'}:${r.id}`, group: r.mt ? 'ghi_nhan_xet' : 'cause', tieuDe: r.mt ? 'Mô tả Case' : 'Xác nhận Case' });
+        { ...ca, ...bai, ...(r.mt && r.lan ? { luot: `mt:${r.lan}`, kn: r.topic ?? undefined } : {}), key: `${r.mt ? 'ghi_nhan_xet' : 'cause'}:${r.id}`, group: r.mt ? 'ghi_nhan_xet' : 'cause', tieuDe: r.mt ? 'Mô tả Case' : 'Xác nhận Case' });
       them({ ...lopCua(r), owner: r.owner, han: r.han_xac_nhan, xong: ngayTheoGioVN(r.xnpa) }, { ...ca, key: `xnpa-case:${r.id}`, group: 'xac_nhan_pa', tieuDe: 'Xác nhận PA' });
     }
     /* Case có PA quy chế không từng là việc "Thêm PA" (PA có sẵn từ lúc mở). */
@@ -396,7 +399,7 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }): ViecX
 
   /* 1. Kết quả PA: mọi kỳ của PA có lần ghi trong 7 ngày (chỉ mục `idx_followup_iv`) → kỳ có lần ghi ĐẦU trong 7 ngày. */
   const kq = (!cns.length ? [] : db().prepare(
-    `SELECT f.intervention_id AS iv, MIN(f.observed_on) AS xong, MIN(f.cycle_due) AS han, iv.nhom_bo_tro, sc.id AS case_id, sc.topic, sc.owner_user_id,
+    `SELECT f.intervention_id AS iv, MIN(f.observed_on) AS xong, MIN(f.cycle_due) AS han, f.cycle_no AS ky, iv.kind, iv.nhom_bo_tro, sc.id AS case_id, sc.topic, sc.owner_user_id,
             sc.student_id AS hv, s.full_name AS ten, l.id AS lop, l.code AS ma
        FROM case_followups f JOIN case_interventions iv ON iv.id = f.intervention_id JOIN sos_cases sc ON sc.id = f.case_id JOIN students s ON s.id = sc.student_id
        LEFT JOIN classes l ON l.id = ${lopEm('sc.student_id', 'NULL')}
@@ -415,7 +418,9 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }): ViecX
     const nguoi = g != null && g === r.owner_user_id ? chuLucTheoSuKien(suKien, r.case_id, String(r.han ?? xong).slice(0, 10), g) : g;
     if (nguoi !== p.userId || (motPa.get(k)?.xong ?? '') >= xong) continue;
     motPa.set(k, xongDong({ key: `action:${r.iv}`, group: 'ghi_ket_qua_pa', urgency: 'normal', due: r.han ?? null, studentId: r.hv, studentName: r.ten ?? '', classId: r.lop ?? null,
-      classCode: r.ma ?? null, ownerId: p.userId, tieuDe: `Ghi kết quả PA${sauCham(r.topic, ctCua(r.lop))}`, contextLabel: null, count: null, actionLabel: '',
+      classCode: r.ma ?? null, ownerId: p.userId, tieuDe: `Ghi kết quả PA${sauCham(r.topic, ctCua(r.lop))}`,
+      /* v35 a3: Chi tiết như mockup — loại PA (ngắn, không mô tả dài) · kỳ · ô kỹ năng; cột đã đọc, 0 câu thêm. */
+      ten: INTERVENTION_KIND_LABEL[r.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? r.kind, kyNang: kyHieuKyNang(ctCua(r.lop), r.topic ?? ''), contextLabel: r.ky ? `kỳ ${r.ky}` : null, count: null, actionLabel: '',
       href: duongHoSoHocVien(r.hv, { caseId: r.case_id, paId: r.iv }), caseId: r.case_id, paId: r.iv }, xong));
   }
   out.push(...motPa.values());

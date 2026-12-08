@@ -951,6 +951,54 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     assert(!/so <= 4|Math\.min\(3,/.test(goc('web/src/modules/classes/TabBaoCaoPh.tsx')), 'HangThang còn số 4 nấc cứng');
   }));
 
+  check('BC-28 · N172 (chủ SP 08/12): lịch sử một ô — lưu ghi trước → sau; lưu liên tiếp cùng người gộp một dòng; người khác / Đặt nhanh / Hoàn tác thành dòng riêng; lưu y hệt không thêm dòng; GET: GV · TVV · Head đọc, Head chi nhánh khác 403, HV không thuộc lớp rỗng; trần câu', () => thu(() => {
+    const ma = dq.doiDotBaoCaoPh(P.mbManager, { viec: 'them', classIds: [lop], ten: 'Đợt lịch sử', mo: TODAY, han: d.addDaysIso(TODAY, 6) }).ma[0].ma;
+    xoaNho();
+    const [e0, e1] = bc.trangBaoCaoPh(P.lrTeacher, lop, ma).em;
+    const hang = { dot: ma, phan: 'listening', studentId: e0.id, muc: { c1: 'tot' }, chu: '' };
+    const ls = () => conn.prepare('SELECT * FROM bao_cao_ph_ls WHERE dot = ? AND student_id = ? AND phan = ? ORDER BY id').all(ma, e0.id, 'listening') as any[];
+    bc.luuBaoCaoPh(P.lrTeacher, lop, hang);
+    bc.luuBaoCaoPh(P.lrTeacher, lop, { ...hang, chu: 'Nghe' });
+    bc.luuBaoCaoPh(P.lrTeacher, lop, { ...hang, chu: 'Nghe tốt' });
+    let r = ls();
+    assert(r.length === 1 && r[0].truoc === null && r[0].kieu === 'luu' && JSON.parse(r[0].sau).chu === 'Nghe tốt' && JSON.parse(r[0].sau).du === true, 'gộp ba lần lưu: ' + JSON.stringify(r));
+    bc.luuBaoCaoPh(P.lrTeacher, lop, { ...hang, chu: 'Nghe tốt' });
+    assert(ls().length === 1, 'lưu y hệt không thêm dòng');
+    bc.luuBaoCaoPh(P.mbManager, lop, { ...hang, muc: { c1: 'kha' }, chu: 'Head sửa' });
+    r = ls();
+    assert(r.length === 2 && JSON.parse(r[1].truoc).chu === 'Nghe tốt' && JSON.parse(r[1].sau).muc.c1 === 'kha', 'người khác = dòng mới, trước = bản GV: ' + JSON.stringify(r));
+    /* Đặt nhanh + Hoàn tác: một dòng mỗi em, kiểu riêng; em mới bị xoá dòng khi Hoàn tác → sau = null */
+    xoaNho();
+    const dn = bc.datNhanhBaoCaoPh(P.lrTeacher, lop, { dot: ma, phan: 'listening', muc: 'tot', o: { [e0.id]: ['c2'], [e1.id]: ['c1'] } });
+    bc.datNhanhBaoCaoPh(P.lrTeacher, lop, { dot: ma, phan: 'listening', muc: 'tot', hoanTac: true, o: Object.fromEntries(dn.o.map((x: any) => [x.studentId, x.khoa])),
+      moi: dn.o.filter((x: any) => x.moi).map((x: any) => x.studentId) });
+    r = ls();
+    assert(r.length === 4 && r[2].kieu === 'dat_nhanh' && r[3].kieu === 'hoan_dat_nhanh' && JSON.parse(r[2].sau).muc.c2 === 'tot' && !JSON.parse(r[3].sau).muc.c2, 'đặt nhanh / hoàn tác: ' + JSON.stringify(r));
+    const r1 = conn.prepare('SELECT kieu, truoc, sau FROM bao_cao_ph_ls WHERE dot = ? AND student_id = ? ORDER BY id').all(ma, e1.id) as any[];
+    assert(r1.length === 2 && r1[0].truoc === null && r1[1].sau === null, 'em mới: tạo rồi xoá dòng: ' + JSON.stringify(r1));
+    /* GET: mới nhất trước, có tên người; quyền như mở panel phần */
+    xoaNho();
+    const c0 = nc.soCauSql();
+    const g = bc.lichSuBaoCaoPh(P.lrTeacher, lop, ma, 'listening', e0.id);
+    const cau = nc.soCauSql() - c0;
+    console.log(`    đo GET lịch sử một ô (request nguội): ${cau} câu`);
+    assert(cau <= TRAN_GHI_LO.lichSuBaoCaoPh, `${cau} câu > ${TRAN_GHI_LO.lichSuBaoCaoPh}`);
+    assert(g.dong.length === 4 && g.dong[0].kieu === 'hoan_dat_nhanh' && g.dong[3].truoc === null && g.dong.every((x: any) => x.nguoi), JSON.stringify(g.dong));
+    const tvv = nguoi('consultant', 'MB');
+    assert(bc.lichSuBaoCaoPh(tvv, lop, ma, 'listening', e0.id).dong.length === 4, 'TVV đọc được');
+    assert(bc.lichSuBaoCaoPh(P.mbManager, lop, ma, 'listening', e0.id).dong.length === 4, 'Head đọc được');
+    assertThrows(() => bc.lichSuBaoCaoPh(P.cpManager, lop, ma, 'listening', e0.id), /phạm vi/, 'Head chi nhánh khác');
+    assertThrows(() => bc.lichSuBaoCaoPh(P.lrTeacher, lop, ma, 'listening', null), /học viên/, 'thiếu em');
+    const khac = conn.prepare('SELECT id FROM students WHERE id NOT IN (SELECT student_id FROM enrollments WHERE class_id = ?) LIMIT 1').get(lop) as any;
+    conn.prepare('INSERT INTO bao_cao_ph_ls (class_id, dot, student_id, phan, nguoi, luc, kieu, truoc, sau) VALUES (?,?,?,?,?,?,?,?,?)')
+      .run(lop, ma, khac.id, 'listening', P.lrTeacher.userId, new Date().toISOString(), 'luu', null, '{}');
+    assert(bc.lichSuBaoCaoPh(P.mbManager, lop, ma, 'listening', khac.id).dong.length === 0, 'HV không thuộc lớp: không đọc lịch sử qua lớp này');
+    /* web: một form cho mọi người (không panel đọc riêng); form khoá bằng fieldset gốc */
+    const goc = (f: string) => fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..', f), 'utf8');
+    const w = goc('web/src/modules/classes/TabBaoCaoPh.tsx');
+    assert(!/function PanelDocBc/.test(w) && /<fieldset disabled=\{chiDoc\}/.test(w) && /bao-cao-ph\/lich-su/.test(w), 'web: PanelDocBc đã bỏ, form khoá, lịch sử đọc khi mở');
+  }));
+
   check('BC-KP · KET / PET (KET-PET-BC): đợt THÁNG (lớp liên tục) từ khai giảng, chấm đúng/tổng; điểm tự điền = Checkpoint có tuần thi trong tháng; Excel nhóm theo lớp', () => thu(() => {
     const c = conn.prepare(`SELECT * FROM classes WHERE code = 'MB PET 01'`).get() as any;
     /* Mốc bật 01/12/2026 (PTA rà #2350): lớp khai giảng trước đó không có đợt tháng cũ — demo (14/09) chỉ thấy "Đợt đầu" tháng 12. */

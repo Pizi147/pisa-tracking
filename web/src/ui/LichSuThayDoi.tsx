@@ -6,7 +6,7 @@ import { BoLocDoan, Empty, ErrorState, Skeleton } from './ui.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
 export type LoaiLichSu = 'hv' | 'lop' | 'phan-cong' | 'gop-y' | 'nhap-hv' | 'thi-that' | 'o';
-type Truong = { ten: string; cu: string | null; moi: string | null; doiTuong?: string; heThong?: true };
+export type Truong = { ten: string; cu: string | null; moi: string | null; doiTuong?: string; heThong?: true };
 type Muc = { id: number | string; luc: string; nguoi: string; nguon: string | null; lyDo: string | null; truong: Truong[]; khoiPhuc?: true };
 type Trang = { dong: Muc[]; tiep: number | null; nhom: { key: string; nhan: string }[]; batDau: string | null };
 
@@ -62,7 +62,7 @@ function DongTruong({ x }: { x: Truong }) {
 }
 
 /** Lô / Excel / sửa cả lớp: MỘT mục, gọn "n học viên · Xem", mở ra từng em. Một em: tên em đứng đầu các trường. */
-function CacTruong({ ds }: { ds: Truong[] }) {
+export function CacTruong({ ds }: { ds: Truong[] }) {
   const [mo, setMo] = useState(false);
   const nhom = new Map<string, Truong[]>();
   for (const x of ds) nhom.set(x.doiTuong ?? '', [...(nhom.get(x.doiTuong ?? '') ?? []), x]);
