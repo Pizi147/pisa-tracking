@@ -612,7 +612,7 @@ export async function runPrMtbTests(t: YThucTestKit) {
     assert(d.criteriaPatchFrom(['-', '', '', ''], o, '6.5').patch === null, '"-" cùng band');
     for (const x of ['6.3', '10', 'abc', '-1']) assert(d.criteriaPatchFrom(['', '', '', ''], o, x).patch === null, `band ${x}`);
     const c = d.criteriaPatchFrom(['6', '6', '6', '7'], o);
-    assert(c.patch?.criteria?.length === 4 && c.preview === 6.5 && c.loi === null, JSON.stringify(c));
+    assert(c.patch?.criteria?.length === 4 && c.preview === 6 && c.loi === null, JSON.stringify(c));
     assert(d.criteriaPatchFrom(['', '', '', ''], { noShow: { state: 'khong-co-bai' } }).patch?.noShow === false, 'gỡ dấu');
     assert(d.criteriaPatchFrom(['6', 'x', '', ''], o).patch === null, 'tiêu chí hỏng');
   });

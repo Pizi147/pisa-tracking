@@ -580,7 +580,7 @@ function OChiTiet({ it, chu, diem, tenO, mk }: { it: WorkItem; chu: string; diem
   const luots = LOAI_KT.has(it.group) ? [...new Set(ds.map(luotCua))] : [];
   const luot = cha ? (it.attemptNo ? `MT${it.attemptNo}` : null) : luots.length === 1 ? luots[0] : it.group === 'score' && diem?.loai !== 'Mock' ? diem?.loai ?? null : null;   // dòng gộp nhiều lượt: loại bài (Final / Progress…)
   const tuan = cha ? MA_TUAN.exec(it.contextLabel ?? '')?.[1] ?? null : luot ? diem?.tuan ?? tuanDong(it) : null;
-  const ten = !tenO && it.ten ? it.ten : null;
+  const ten = !tenO && it.ten ? dich(it.ten) : null;
   const kn = it.kyNang ?? [];
   /* Góp ý GV 03/12 C3 (v33 c3): mục Phương án — dòng mở đầu bằng việc cần làm (đậm), GV mới tìm thấy ngay chỗ Xác nhận PA. */
   const viec = it.group === 'xac_nhan_pa' ? (/^Chọn PA/.test(it.tieuDe) ? t('Chọn PA') : t('Xác nhận PA')) : it.group === 'no_plan' ? t('Thêm PA') : null;
@@ -589,8 +589,8 @@ function OChiTiet({ it, chu, diem, tenO, mk }: { it: WorkItem; chu: string; diem
     .filter((x) => x && x !== viec && !trungTenViec(ten, x) && x !== (mk && nhanMucCv(mk)) && !(kn.length && LA_TEN_KN.test(x))).join(' · ');
   return (
     <span className="cv-kt">
-      {ten && (it.group === 'ghi_ket_qua_pa' ? <b className="cv-ten-viec cv-viec">{ten}</b> : <span className="cv-ten-viec">{ten}</span>)}{/* v35 a3: loại PA đậm như mockup */}
       {viec && <b className="cv-viec">{viec}</b>}
+      {ten && (it.group === 'ghi_ket_qua_pa' ? <b className="cv-ten-viec cv-viec">{ten}</b> : <span className="cv-ten-viec">{ten}</span>)}{/* v35 a3: loại PA đậm như mockup */}
       {luot && <b className="cv-luot">{luot}</b>}
       {tuan && <span className="cv-tuan">{tuan}</span>}
       {them && <span className="cv-them">{them}</span>}

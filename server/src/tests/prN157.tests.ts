@@ -9,6 +9,7 @@ export async function runPrN157Tests(t: YThucTestKit) {
   const { check, assert, conn, P, classId } = t;
   const cases: any = await import('../cases/cases.ts');
   const intake: any = await import('../classes/intake.ts');
+  const mig = { a3: await import('../migrate/prA3DuLieu.ts') as any, dd: await import('../demoConfig.ts') as any };
   console.log('\nN157 · PA song song, tối đa 3 PA đang chạy');
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -70,5 +71,43 @@ export async function runPrN157Tests(t: YThucTestKit) {
     assert((cases.caseDetail(P.lrTeacher, c) as any).themPaChan === null, 'caseDetail đếm cả PA gốc đang chờ đổi');
     themPa(c, 2); themPa(c, 3);   // 4 dòng đang chạy = 3 chỗ (gốc chờ đổi không tính)
     assert((cases.caseDetail(P.lrTeacher, c) as any).themPaChan !== null, 'đủ 3 chỗ thì chặn');
+  });
+
+  check('A3 dữ liệu · migrate mở lại PA GV bị Xác nhận PA quy chế luật cũ khép "Được thay thế": về đang chạy, kỳ quá hạn → kỳ mới; chạy lại không đổi; Case đủ 3 PA bỏ qua; khôi phục trả lại', () => {
+    conn.exec('SAVEPOINT a3pa');
+    try {
+      const { demoToday } = mig.dd;
+      const homNay = demoToday();
+      const khep = (c: number, st = 'started') => {
+        themPa(c, 0); themPa(c, 1);
+        const [gv, q] = dangChay(c).map((x) => x.id);
+        conn.prepare(`UPDATE case_interventions SET status = 'completed', completed_date = '2026-11-22', closed_reason = 'superseded', superseded_by = ?, action_due = '2026-01-06' WHERE id = ?`).run(q, gv);
+        /* ACTION viết hoa như bản chính (bộ nhớ "kiểm trên bản chép thật") */
+        conn.prepare(`INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, entity_label, before_json, after_json, created_at) VALUES (NULL, 'CASE.PRESET.CONFIRM', 'case_intervention', ?, 'thử', '{}', ?, ?)`)
+          .run(q, JSON.stringify({ paGvThay: [{ id: gv, truoc: { status: st, completed_date: null, closed_reason: null, superseded_by: null } }] }), new Date().toISOString());
+        return gv;
+      };
+      const c = caseThu('mo-lai'), gv = khep(c);
+      const d = caseThu('mo-lai-du'), gvDu = khep(d);
+      themPa(d, 2); themPa(d, 3);   // Case d: 3 PA đang chạy
+      const e = caseThu('mo-lai-cho'), gvCho = khep(e, 'planned');   // PA trước đó chờ bắt đầu
+      const f = caseThu('mo-lai-da-ghi'), gvGhi = khep(f);   // mở lại rồi có Kết quả mới → khôi phục bỏ qua, nhật ký giữ
+      const k = mig.a3.moLaiPaN157(conn);
+      const iv = get('SELECT status, completed_date, closed_reason, superseded_by, action_due, cycle_started_on FROM case_interventions WHERE id = ?', gv);
+      assert(k.moLai.includes(gv) && iv.status === 'started' && iv.completed_date === null && iv.closed_reason === null && iv.superseded_by === null, `mở lại: ${JSON.stringify(iv)}`);
+      assert(iv.action_due >= homNay && iv.cycle_started_on === homNay, `kỳ mới từ hôm nay: ${JSON.stringify(iv)}`);
+      assert(!k.moLai.includes(gvDu) && k.boQua.some((b: any) => b.id === gvDu && /3 PA/.test(b.lyDo)), `Case đủ 3 PA bỏ qua: ${JSON.stringify(k.boQua)}`);
+      assert(get('SELECT status FROM case_interventions WHERE id = ?', gvDu).status === 'completed', 'PA bỏ qua giữ nguyên');
+      assert(!mig.a3.moLaiPaN157(conn).moLai.includes(gv), 'chạy lại không đổi');
+      assert(k.moLai.includes(gvCho) && get('SELECT status FROM case_interventions WHERE id = ?', gvCho).status === 'planned', 'PA chờ bắt đầu mở lại về chờ');
+      conn.prepare('UPDATE case_interventions SET status = ? WHERE id = ?').run('completed', gvGhi);   // người dùng đổi sau khi mở lại
+      const kp = mig.a3.khoiPhucPaN157(conn);
+      assert(kp.includes(gv) && kp.includes(gvCho) && !kp.includes(gvGhi), `khôi phục cả started + planned, bỏ PA đã đổi: ${JSON.stringify(kp)}`);
+      assert(get('SELECT status FROM case_interventions WHERE id = ?', gvCho).status === 'completed', 'PA chờ khôi phục về như trước');
+      const nk = (id: number) => get(`SELECT action FROM audit_logs WHERE entity_id = ? AND action LIKE 'case.intervention.mo_lai_n157%' ORDER BY id DESC LIMIT 1`, id).action;
+      assert(nk(gvGhi) === 'case.intervention.mo_lai_n157' && nk(gvCho) === 'case.intervention.mo_lai_n157_khoi_phuc', `chỉ dòng đã khôi phục đổi nhật ký: ${nk(gvGhi)} / ${nk(gvCho)}`);
+      const sau = get('SELECT status, closed_reason, superseded_by, action_due FROM case_interventions WHERE id = ?', gv);
+      assert(sau.status === 'completed' && sau.closed_reason === 'superseded' && sau.superseded_by !== null && sau.action_due === '2026-01-06', `khôi phục về như trước: ${JSON.stringify(sau)}`);
+    } finally { conn.exec('ROLLBACK TO a3pa'); conn.exec('RELEASE a3pa'); }
   });
 }

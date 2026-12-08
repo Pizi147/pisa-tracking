@@ -7,14 +7,15 @@ import { fmtBand, mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
 import { PERMISSIONS, TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, conflict, loi, isIsoDate, notFound, nowIso } from '../util.ts';
-import { demoToday, nowNghiepVu } from '../demoConfig.ts';
+import { demoToday, getConfig, nowNghiepVu } from '../demoConfig.ts';
 import { nguoiLucHan } from '../cases/lucHan.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { countAttachments } from '../platform/attachments.ts';
 import { LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
-import { kckCuaLuot, loadBundle, resultOf, routeCuaLuot } from '../fasttrack/attempts.ts';
-import { expectationFor } from '../fasttrack/scoring.ts';
+import { kckCuaLuot, loadBundle, resultOf, routeCuaLuot, scoresOf } from '../fasttrack/attempts.ts';
+import { boTaskTrong, expectationFor } from '../fasttrack/scoring.ts';
+import { KHOA_N169, wTronCu } from '../migrate/prN169.ts';
 import type { AttemptResult } from '../fasttrack/scoring.ts';
 import { allProgrammes, evaluateRegular, nguongDatKhacMacDinh, nguongDatLop } from '../normal/regular.ts';
 import { branchSql, checkClassInScope, classSql, statScope } from './thongKe.ts';
@@ -79,6 +80,29 @@ const tieuDeViec = (r: any): string => `${r.kind === 'other' && r.custom_name ? 
  *   · việc điền sẵn `pending` mà bảng mới không còn → tự `removed · system_sos_changed` (P03). Việc `done` GIỮ NGUYÊN — việc đã làm thật không bị xoá;
  *     việc GVCN tự thêm (`preset = 0`) và việc GVCN đã tự bỏ không bao giờ bị máy đụng.
  */
+/**
+ * N169 (PTA chốt 08/12, chủ SP "Đúng, không sinh" — áp cả Phối hợp lẫn Case SOS): lượt Mock có W1 / W2 còn ĐÚNG giá trị đã chụp lúc deploy (`KHOA_N169`)
+ * → kết quả xét SOS tính bằng W làm tròn CŨ (gần nhất): `raiseSignalsForResult` dùng cho mức SOS, kỹ năng trượt, Phối hợp, Case / PA quy chế, "đã đạt".
+ * Sửa ghi chú / ngày / ô khác không đổi gì; nhập W1 / W2 khác → luật mới (null). Hồ sơ / danh sách / Overall luôn mức mới. 0 câu thêm (điểm nhớ trong
+ * request; ảnh chụp nhớ theo tiến trình).
+ * ponytail: hai cách tròn W cùng tồn tại cho lượt cũ (chỉ ở đây) — gỡ khi mọi lượt đã chụp hết hiệu lực (lộ trình kết thúc / lưu trữ).
+ */
+let chupN169: { v: string; m: Record<string, [number, number]> } | null = null;
+export function ketQuaWCu(attempt: any, result: AttemptResult): { result: AttemptResult; rows: any[] } | null {
+  if (result.sosLevel === null) return null;
+  const v = getConfig(KHOA_N169);
+  if (chupN169?.v !== v) { let m = {}; try { const x = JSON.parse(v || '{}'); if (x && typeof x === 'object') m = x; } catch { /* mốc cũ dạng ngày: không ảnh chụp */ } chupN169 = { v, m }; }
+  const chup = chupN169.m[attempt.id];
+  if (!chup) return null;
+  const rows = scoresOf(attempt.id);
+  const [w1, w2] = (['writing1', 'writing2'] as const).map((k) => rows.find((r) => r.skill === k));
+  if (w1?.band !== chup[0] || w2?.band !== chup[1] || boTaskTrong(result.boQua)) return null;
+  const wCu = wTronCu(w1.band, w2.band);
+  if (wCu === null) return null;
+  const cu = rows.map((r) => (r === w1 || r === w2 ? { ...r, band: wCu } : r));   // W1 = W2 = wCu cho ra đúng W cũ qua `writingBand`
+  return { result: resultOf(attempt, cu), rows: cu };
+}
+
 export function syncSosCoordination(attempt: { id: number; student_id: number; attempt_no: number; cycle_id?: number | null }, sosLevel: number | null) {
   if (sosLevel === null) return;
   const conn = db();
