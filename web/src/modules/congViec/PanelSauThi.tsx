@@ -13,6 +13,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { OTuanDay } from '../../ui/TuanDayGv.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
+import { useNgayHan } from '../../ui/hanNgan.ts';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { laBand } from '../students/StudentPlanPanel.tsx';
 import { PanelBuocTiep, useKhoiPhucThiThat, type TrangThaiBuocTiep } from '../students/PanelBuocTiep.tsx';
@@ -51,6 +52,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
   const { homNay } = useNgayNghiepVu();
   const toast = useToast();
   const hn = homNay ?? '';
+  const ngayHan = useNgayHan();
   const cy = useApi<any>(`/cycles/${cycleId}`, [cycleId]);
   const bt = useApi<TrangThaiBuocTiep>(`/cycles/${cycleId}/buoc-tiep`, [cycleId]);
   /* P1-07 (A3-01 = B3-10): Học tiếp chuyển KQ vào lịch sử (máy chủ xoá cột thi thật của lộ trình) — panel giữ ẢNH CHỤP lúc lưu cho tới khi dữ liệu tải lại có KQ
@@ -253,7 +255,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
   ].filter(Boolean);
   return (
     <KhungPanel hd="sau-thi" tieuDe={tieuDe} dau={dau} quayLai={quayLai} rong={rong} onDong={onDong} chan={chan}
-      quyChe={daChot ? null : moDiem && !gopChot ? quyCheKqThiThat() : !khoaBuoc2 && chon === 'dung' ? quyCheDungHoc(b.han ? shortDate(b.han, hn) : null) : null}>
+      quyChe={daChot ? null : moDiem && !gopChot ? quyCheKqThiThat() : !khoaBuoc2 && chon === 'dung' ? quyCheDungHoc(b.han ? ngayHan(b.han) : null) : null}>
       {/* CV-5c (mockup v30 d20): MỘT panel Thi thật — dải căn cứ · bảng điểm một hàng · Bước tiếp · Ghi chú (bỏ hai khung ① ②; KQ và bước tiếp lưu bằng MỘT nút). */}
       <div className="flex flex-col gap-4 pt-4">
         <div className="tt-can-cu">

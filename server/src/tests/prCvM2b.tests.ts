@@ -220,11 +220,11 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     assert(web.includes("t('Xếp lịch họp CX/GĐCN với **HV** sau Mock.')") && web.includes('coPh ?'), 'PanelMeeting: câu Xếp lịch / Kết quả phải theo coPh');
   });
 
-  check('CVM2b-11 · web Vừa xong (PTA chốt XM): cột Hạn dòng xong = NGÀY XONG (✓ một lần ở đầu tên — v34 b2) (dd/mm/yyyy, không chữ "Đã lưu"); tab hết việc mở vẫn có mục Vừa xong 7 ngày', () => {
+  check('CVM2b-11 · web Vừa xong (PTA chốt XM): cột Hạn dòng xong = NGÀY XONG (✓ một lần ở đầu tên — v34 b2) (dd/mm/yy — N176, không chữ "Đã lưu"); tab hết việc mở vẫn có mục Vừa xong 7 ngày', () => {
     const fs = nodeFs;
     const ds = fs.readFileSync(new URL('../../../../web/src/modules/congViec/DanhSachViec.tsx', import.meta.url), 'utf8');
     const han = ds.slice(ds.indexOf('export function HanA'), ds.indexOf('const MuiXo'));
-    assert(/if \(daXong\) return .*shortDate\(it\.xong \?\? homNay/.test(han) && !/Đã lưu/.test(han), 'HanA: dòng xong ghi ngày xong, không "Đã lưu"');
+    assert(/if \(daXong\) return .*ngayHan\(it\.xong \?\? homNay/.test(han) && !/Đã lưu/.test(han), 'HanA: dòng xong ghi ngày xong, không "Đã lưu"');
     const tab = fs.readFileSync(new URL('../../../../web/src/modules/congViec/HoTroHocVienTab.tsx', import.meta.url), 'utf8');
     /* v35 L21 · L22: lọc có việc xong (Đã hoàn thành / Tất cả) mà hết việc mở vẫn vẽ danh sách (cụm "Hoàn thành hơn 1 tuần"). */
     assert(/\(mucHien\.length > 0 \|\| \(coMucDx && tt !== 'chua'\) \|\|/.test(tab), 'tab rỗng vẫn vẽ danh sách (việc đã hoàn thành) dưới trạng thái rỗng');

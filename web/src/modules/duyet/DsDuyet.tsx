@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { NhanTrangThai } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
+import { useNgayHan } from '../../ui/hanNgan.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { TheYeuCau } from './TheYeuCau.tsx';
 import { LichSuYeuCau } from './LichSuYeuCau.tsx';
@@ -62,6 +63,7 @@ const Xo = () => (
 
 function DongYc({ y, nhom, mo, dangO, nhanId, lenh, dangGui, toi, chon, onBam, onNut, onXong, onO, onThemPa, loi }: { y: TheYeuCauDto; nhom: string } & ChungDsDuyet) {
   const { homNay, ngan } = useNgayNghiepVu();
+  const ngayHan = useNgayHan();
   const cho = y.trangThai === 'cho';
   const choQuyet = cho && y.kieuNut !== 'nhac';
   const dangMo = mo.has(y.id);
@@ -95,7 +97,7 @@ function DongYc({ y, nhom, mo, dangO, nhanId, lenh, dangGui, toi, chon, onBam, o
             <span className="dyc-lq" title={y.nguoiXin && y.vaiNguoiXin ? `${y.nguoiXin} · ${dich(y.vaiNguoiXin)}` : undefined}>{gui}</span>
           </span>
           {cho
-            ? <span className="dyc-hn" data-muc={muc ?? undefined} title={y.hanDuyet ? ngayHien(y.hanDuyet) : undefined}>{y.hanDuyet ? ngayHien(y.hanDuyet) : ''}</span>
+            ? <span className="dyc-hn" data-muc={muc ?? undefined} title={y.hanDuyet ? ngayHien(y.hanDuyet) : undefined}>{y.hanDuyet ? ngayHan(y.hanDuyet) : ''}</span>
             : <span className="dyc-hn flex items-center gap-1.5"><NhanTrangThai t={tt.t} />{y.xuLyLuc && <span className="text-[12px]">{ngan(y.xuLyLuc)}</span>}</span>}
           <Xo />
         </button>

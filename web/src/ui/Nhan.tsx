@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { addDaysIso, deadlineView, mucHan, ngay as ngayHien, nhanHan, nhanQuaHan, TONE_TRANG_THAI, type BadgeTab, type DeadlineKind } from '@shared/domain/index.ts';
+import { addDaysIso, deadlineView, mucHan, nhanHan, nhanQuaHan, TONE_TRANG_THAI, type BadgeTab, type DeadlineKind } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from './ngayNghiepVu.ts';
+import { useNgayHan } from './hanNgan.ts';
 import { IconKhong } from './BieuTuong.tsx';
 import { t } from '@shared/i18n/index.ts';
 
@@ -36,6 +37,7 @@ export function QuaHan({ ngay, mo }: { ngay: number | null; /** Chỗ gọi cũ 
   const { homNay } = useNgayNghiepVu();
   /* Chủ SP 24/11: hạn = NGÀY đỏ (không "quá hạn n ngày"); máy chủ chỉ trả số ngày trễ → hạn = hôm nay − n (cùng mốc máy chủ đếm). */
   const han = ngay !== null && homNay ? addDaysIso(homNay, -ngay) : null;
+  const ngayHien = useNgayHan();
   return <span className={`whitespace-nowrap tabular-nums ${mo ? LOP_MUC_HAN.xa : LOP_MUC_HAN.qua}`}><span className="sr-only">{t('quá hạn')} </span>{han ? ngayHien(han) : t('quá hạn')}</span>;
 }
 
@@ -215,6 +217,7 @@ export function ChipHan({ loai, han, chuThuong = false }: { loai: DeadlineKind; 
   /** Giữ cho chỗ gọi cũ (viên xám cột hạn) — NHẸ HƠN: hạn không còn là viên, cùng dáng chữ. */
   vien?: boolean }) {
   const { homNay } = useNgayNghiepVu();
+  const ngayHien = useNgayHan();
   if (!han) return null;
   const v = deadlineView({ kind: loai, due: han, today: homNay });
   const muc = loai === 'du-kien-ket-thuc' ? 'xa' : mucHan(han, homNay);

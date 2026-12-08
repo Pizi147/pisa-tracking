@@ -2,6 +2,7 @@ import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { useSession } from '../../lib/session.tsx';
 import { MeetingBoard } from '../worklist/MeetingPage.tsx';
 import { HoTroHocVienTab } from './HoTroHocVienTab.tsx';
+import { HanNgan } from '../../ui/hanNgan.ts';
 import { YeuCauCuaToi } from '../duyet/YeuCauCuaToi.tsx';
 import { DUONG_TAB_CONG_VIEC, NAV_RONG, nhanTabCongViec, tabCongViecHienThi, tabCongViecTuDuong } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -40,7 +41,8 @@ export default function CongViecPage() {
     if (open && tabs.includes('ho-tro')) return <Navigate to={`/cong-viec?viec=mgmt:${open}`} replace />;
     return <Navigate to={DUONG_TAB_CONG_VIEC[tabs.includes('ho-tro') ? 'ho-tro' : tabs[0]]} replace />;
   }
-  if (tab === 'ho-tro') return <div className="page"><HoTroHocVienTab /></div>;
+  /* N176 ② (chủ SP 08/12): hạn trong trang + panel Công việc dạng dd/mm/yy. */
+  if (tab === 'ho-tro') return <HanNgan.Provider value><div className="page"><HoTroHocVienTab /></div></HanNgan.Provider>;
   if (tab === 'cho-duyet') {
     const q = new URLSearchParams(params); q.set('nhom', 'duyet');
     return <Navigate to={`/cong-viec?${q}`} replace />;
@@ -50,6 +52,7 @@ export default function CongViecPage() {
   const lui = tabs.includes('ho-tro') && <Link to={`/cong-viec${cn ? `?cn=${cn}` : ''}`} className="link w-fit text-[13px] max-sm:py-2">{t('‹ Công việc')}</Link>;
   const tieuDe = <h1 className="m-0 text-xl font-bold text-slate-100">{nhanTabCongViec(tab, session?.nav ?? NAV_RONG)}</h1>;
   return (
+    <HanNgan.Provider value>
     <div className="page space-y-4">
       <div className="flex flex-col gap-1">
         {lui}
@@ -58,5 +61,6 @@ export default function CongViecPage() {
       {tab === 'yeu-cau' && <YeuCauCuaToi />}
       {tab === 'bao-cao' && <MeetingBoard />}
     </div>
+    </HanNgan.Provider>
   );
 }

@@ -66,6 +66,12 @@ export function shortDate(iso: string | null | undefined, _today?: string | null
   return s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : '—';
 }
 
+/** N176 ② (chủ SP 08/12): hạn trong trang + panel Công việc dạng `dd/mm/yy` ("21/11/26") — nơi khác vẫn `shortDate`. */
+export function ngayNgan(iso: string | null | undefined): string {
+  const s = ngayTheoGioVN(iso);
+  return s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(2, 4)}` : '—';
+}
+
 /** NEN-V5 (P7, chủ SP 22/10): MỘT nhãn hạn cho cả web — ngày / tháng thật "hạn 28/10" (khác năm thì kèm năm); không thứ, không "tuần này / tuần sau". */
 export function nhanHan(han: string | null | undefined, today: string): string {
   return t('hạn {ngan}', { ngan: shortDate(han, today) });

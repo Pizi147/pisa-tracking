@@ -21,6 +21,7 @@ import { GiuChoKhanDong, NutKhanDong } from '../../ui/NutKhanDong.tsx';
 import { ROLE_LABEL, TRAN_CHU_DAI, locNguoiChon, ngay, ngayGioHop, shortDate, vuotTran, type NguoiChon } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
+import { useNgayHan } from '../../ui/hanNgan.ts';
 import { lucVn } from './gioVn.ts';
 import type { Tuyen } from '../yThuc/kieu.ts';
 
@@ -164,6 +165,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   onDaDoi?: () => void;
   /** N153 ③: xoá xong — nơi gọi đóng panel. */ onXoa?: () => void;
 }) {
+  const ngayHan = useNgayHan();   // N176 ②: hạn dd/mm/yy trong Công việc
   const { session } = useSession();
   const toi = session?.user?.id;
   const toast = useToast();
@@ -316,9 +318,9 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
         <span className="kgv-o kgv-han">
           <DongHan khoi={(giaTri) => <><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">
             {g.deNghiHan && g.mo && !dn && !g.tamDung
-              ? <HanBam ref={nutHan} nhan={t('Đề nghị hạn mới')} ten={g.han ? ngay(g.han) : t('Chưa có hạn')} onClick={() => setHopHan(true)}>{giaTri}</HanBam> : giaTri}
+              ? <HanBam ref={nutHan} nhan={t('Đề nghị hạn mới')} ten={g.han ? ngayHan(g.han) : t('Chưa có hạn')} onClick={() => setHopHan(true)}>{giaTri}</HanBam> : giaTri}
             {dn && <span className="kgv-dn">
-              <span>{t('chờ Head duyệt · {ngay}', { ngay: ngay(dn.han) })}</span>
+              <span>{t('chờ Head duyệt · {ngay}', { ngay: ngayHan(dn.han) })}</span>
               {dn.cuaToi && <button type="button" className="link appearance-none border-0 bg-transparent p-0 font-semibold max-sm:min-h-[44px]" onClick={() => void rutDeNghi()}>{t('Rút')}</button>}
             </span>}
             {nutKhan ? <>{nutKhan}<GiuChoKhanDong /></> : <NutKhanDong />}</span></>}

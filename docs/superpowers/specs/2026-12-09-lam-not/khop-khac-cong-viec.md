@@ -60,6 +60,13 @@ Phạm vi: danh sách Công việc (đầu trang, hàng lọc, dòng, mục, c�
 - **② Nền xanh chỉ dòng vừa bấm xong trong phiên** (`phien` của `DanhSachViec`). Việc xong từ trước (Đã hoàn thành, cụm 8 – 30 ngày, tải lại trang): nền thường, chỉ ✓ + ngày màu `--ok`.
 - **③ "Phạm vi"** chỉ hiện với vai xem được việc người khác (QL, Head, Lead…) — đúng luật, GIỮ.
 
+## Sửa sau góp ý ảnh lần 2 (chủ SP 08/12 — plan.md N176)
+- **① Dòng việc đã xong mờ một tông** (mục cuối + dòng vừa xong): class `cvA-dx`; tên HV / mã / người / tên việc về `--text-dim` (token chữ phụ sẵn có). Không opacity cả dòng — ✓ + ngày xanh giữ nguyên. Tương phản đo được 9,87 : 1 (nền tối), ≥ 4,5.
+- **② Hạn dd/mm/yy trong cả trang + panel Công việc:** `ngayNgan` (shared/domain/display.ts) + ngữ cảnh `HanNgan` (web/src/ui/hanNgan.ts) bọc mọi tab Công việc; `ChipHan`, `QuaHan`, `DongHan`, cột Hạn, Đang theo dõi, Giao việc, panel Phối hợp / Meeting / Báo PH TVV / Sau thi, hàng Chờ duyệt + Yêu cầu của tôi dùng `useNgayHan()`. Ngoài Công việc (Tổng quan, hồ sơ…) giữ dd/mm/yyyy. Ô nhập ngày `ONgay` giữ nguyên.
+  - Không đổi: dòng lịch sử "Sửa hạn a → b" trong panel (nhật ký, hàm thường ngoài React) — giữ dd/mm/yyyy như mọi nhật ký.
+- Thao tác TRƯỚC → SAU: không đổi thao tác nào (chỉ đổi màu chữ và dạng ngày).
+- Ảnh: u2-1440, u2-1440-duyet, u1-1440, u2-375, u7-1440-tat (dòng xong).
+
 ## Tốc độ + compute (dev, vai GVCN 7)
 - Tải trang mặc định: 2 × `/my-work` (như trước). Lọc Đã hoàn thành / Tất cả: + 1 `/my-work/da-xong` (12–29 ms), chỉ khi chọn; tìm: + 1 da-xong (như trước).
 - `viecDaXong`: 0 câu thêm (thêm cột + subquery `report_periods` theo khoá chính trong cùng câu; Kết quả PA thêm `cycle_no`, `kind` cùng câu). Trần `tocDoDuong.ts` giữ.
