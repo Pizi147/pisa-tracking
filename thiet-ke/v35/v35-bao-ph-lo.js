@@ -19,11 +19,11 @@ const LO = {
     tieu: 'Gọi PH báo kết quả Progress', phu: 'Progress W4 NOV · HV chưa đạt kỳ vọng', nguon: 'Kết quả Progress', dot: 'Progress · W4&nbsp;NOV', moc: 65,
     hv: {
       'Hoàng Bảo Ngọc': { tong: 58, kn: [['Listening', 45], ['Writing', 52]], dat: ['Reading', 'Speaking'],
-        nx: [['Listening', NX_L], ['Writing', NX_W]], pa: ['Case Listening, PA “Luyện Part 3 dự đoán đáp án”', 'đang chạy 2/4 buổi'], hl: 'Có nguy cơ — nếu Final W3 JAN chưa đạt 65 %, học lại trình độ BE', ph: ['Nguyễn Thu Hà (mẹ)', '09xx xxx 214'] },
+        nx: [['Listening', NX_L], ['Writing', NX_W]], pa: ['Case Listening, PA “Luyện Part 3 dự đoán đáp án”', 'đang chạy 2/4 buổi'], kho: ['Listening: nghe sót ý khi người nói paraphrase (Part 3)', 'Writing: Task 2 thiếu luận điểm rõ, ý chưa phát triển'], luuY: 'Khả năng học lại level nếu không pass Final W3 JAN', ph: ['Nguyễn Thu Hà (mẹ)', '09xx xxx 214'] },
       'Dương Minh Quân': { tong: 61, kn: [['Reading', 50]], dat: ['Listening', 'Writing', 'Speaking'],
-        nx: [['Reading', 'Runs out of time on Passage 3; spends too long on True / False / Not Given. Skim first, set 20 minutes per passage.']], pa: ['GVBM đề xuất bổ trợ Reading 2 buổi', 'chưa có Case'], hl: 'Thấp — chỉ Reading chưa đạt, còn 6 tuần tới Final', ph: ['Dương Văn Tài (bố)', '09xx xxx 508'] },
+        nx: [['Reading', 'Runs out of time on Passage 3; spends too long on True / False / Not Given. Skim first, set 20 minutes per passage.']], pa: ['GVBM đề xuất bổ trợ Reading 2 buổi', 'chưa có Case'], kho: [], luuY: null, ph: ['Dương Văn Tài (bố)', '09xx xxx 508'] },
       'Tô Gia Hân': { tong: 47, kn: [['Listening', 48], ['Reading', 44], ['Writing', 46], ['Speaking', 50]], dat: [],
-        nx: [['Speaking', 'Answers are short and memorised.'], ['Writing', 'Frequent grammar errors in complex sentences.']], pa: ['Case Speaking, PA “Nói 2 phút có dàn ý”', 'đang chạy'], hl: 'Cao — chưa đạt cả 4 môn; Head xét lại lộ trình sau Final', ph: ['Tô Minh Châu (mẹ)', '09xx xxx 377'] },
+        nx: [['Speaking', 'Answers are short and memorised.'], ['Writing', 'Frequent grammar errors in complex sentences.']], pa: ['Case Speaking, PA “Nói 2 phút có dàn ý”', 'đang chạy'], kho: ['Speaking: trả lời ngắn, học thuộc', 'Writing: sai ngữ pháp ở câu phức'], luuY: 'Khả năng học lại level nếu không pass Final W3 JAN', ph: ['Tô Minh Châu (mẹ)', '09xx xxx 377'] },
     },
     goiY: 'PH nói gì, hẹn gì, cần trung tâm làm gì',
   },
@@ -50,7 +50,7 @@ const knChip = (ds) => ds.map((k) => `<span class="lo-kn" title="chưa đạt">$
 function dongLo(v, h) {
   const d = loCua(v).hv[h]; const mo = moCua(v) === h; const xong = S.loXong.includes(h);
   const ngan = xong ? `<span class="lo-ngan">${dauLoChu(h)}</span>`
-    : d.tong != null ? `<span class="lo-ngan"><span class="so">${d.tong} %<span class="dim"> / ${loCua(v).moc} %</span></span>${knChip(d.kn.map((k) => k[0][0]))}</span>`
+    : d.tong != null ? `<span class="lo-ngan"><span class="so">${d.dat.length}/4<span class="dim"> môn đạt</span></span>${knChip(d.kn.map((k) => k[0][0]))}</span>`
       : `<span class="lo-ngan dim">${d.tuan ? `<b class="lo-khac">vào ${d.tuan}</b>` : 'vào W2 DEC'}</span>`;
   return `<li class="lo-hv ${mo ? 'mo' : ''} ${xong ? 'xong' : ''}">
     <button type="button" class="lo-dong" data-lo="mo" data-k="${h}" aria-expanded="${mo}">
@@ -67,12 +67,11 @@ function thanLo(v, h) {
   const dai = d.nx && d.nx.some((x) => x[1].length > 110);
   const mota = d.tong != null
     ? `<p><b>${h}</b> chưa đạt kỳ vọng sau <b>${L.dot}</b>.</p><ul>
-      ${muc('Thực trạng', `Tổng <b>${d.tong} %</b> / cần ${L.moc} %`)}
-      ${muc('Môn đã đạt', d.dat.length ? d.dat.join(', ') : 'chưa có')}
-      ${muc('Kỹ năng gặp khó', con(d.kn.map(([k, p]) => `${k} <b>${p} %</b> <span class="dim">(thiếu ${L.moc - p} %)</span>`)))}
+      ${muc('Thực trạng', `<b>${d.dat.length}/4</b> môn đạt · Không đạt <b>${d.kn.map((k) => k[0][0]).join(' ')}</b> <span class="dim">(${d.kn.map(([k, p]) => `${k} ${p} %`).join(', ')} / cần ${L.moc} %)</span>`)}
+      ${d.kho.length ? muc('Kỹ năng gặp khó', con(d.kho)) : ''}
       ${muc('Nhận xét / nguyên nhân của GV', `<ul class="lo-nx-ds ${S.loXem ? 'het' : ''}">${d.nx.map(([k, t]) => `<li><span class="lo-nx"><b>${k}:</b> ${t}</span></li>`).join('')}</ul>${dai ? `<button type="button" class="link" data-lo="xem">${S.loXem ? 'Thu gọn' : 'Xem thêm'}</button>` : ''}`)}
       ${muc('Phương án hỗ trợ', `${d.pa[0]} <span class="dim">(${d.pa[1]})</span>`)}
-      ${muc('Khả năng học lại', d.hl)}</ul>`
+      ${d.luuY ? muc('Lưu ý', d.luuY) : ''}</ul>`
     : `<p><b>${h}</b> đạt Final, chuyển <b>MB FOU 23 → MB BE 05</b>.</p><ul>
       ${muc('Thực trạng', `Final <b>${d.fin} %</b>, đạt`)}
       ${muc('Lớp mới', `<b>MB BE 05</b>`)}

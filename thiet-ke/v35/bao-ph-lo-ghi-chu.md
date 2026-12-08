@@ -14,8 +14,8 @@ Người làm: TVV (phụ trách lô). Người xem: GVCN / GV theo dõi (chỉ 
 2. Đầu panel MỘT lần cho cả lô: **n/N đã báo** · Phụ trách · Hạn · Theo dõi (thay ô Hoàn thành chung).
 3. Danh sách em: mỗi em một dòng gọn — dấu ○ chưa / vòng nét đứt nháp / ✓ xong (dấu + chữ, không chỉ màu) · tên · điểm / kỳ vọng · chip kỹ năng chưa đạt (Chuyển lớp: tuần vào lớp mới, tuần khác lô thì tô vàng). Em chưa xong đầu tiên mở sẵn.
 4. Mở dòng em: khối **Mô tả · Kết quả Progress · tên em** theo khung mô tả SOS (`MO_TA_SOS` v30 / `moTaSosTuDong` N156 — chủ SP 08/12 tối: "bắt chước khung SOS… format mô tả sạch đẹp rõ ràng, không gộp hết vào"):
-   câu đầu "**Em** chưa đạt kỳ vọng sau **Progress · W4 NOV**." rồi mỗi mục một dòng, nhãn đậm — **Thực trạng** (tổng % / mức cần) · **Môn đã đạt** · **Kỹ năng gặp khó** (gạch con: môn, %, thiếu bao nhiêu) ·
-   **Nhận xét / nguyên nhân của GV** (gạch con theo môn, mỗi mục gập 2 dòng, "Xem thêm" mở hết) · **Phương án hỗ trợ** (Case / PA, tiến độ) · **Khả năng học lại**; cuối khối **Phụ huynh** (tên, quan hệ, số) để gọi ngay.
+   câu đầu "**Em** chưa đạt kỳ vọng sau **Progress · W4 NOV**." rồi mỗi mục một dòng, nhãn đậm (theo dữ liệu thật lớp thường — PTA 08/12): **Thực trạng** "n/4 môn đạt · Không đạt L R W S" (% từng môn / mức cần, chữ mờ) · **Kỹ năng gặp khó** (khi có) ·
+   **Nhận xét / nguyên nhân của GV** (gạch con theo môn, mỗi mục gập 2 dòng, "Xem thêm" mở hết) · **Phương án hỗ trợ** (Case / PA, tiến độ) · **Lưu ý** "Khả năng học lại level nếu không pass Final" (khi có); cuối khối **Phụ huynh** (tên, quan hệ, số) để gọi ngay. Dòng gọn của em: "n/4 môn đạt" + chip môn không đạt.
    Chuyển lớp: **Thực trạng** (Final %) · **Lớp mới** · **Vào lớp** (tuần + ngày, tuần khác lô tô vàng + lý do) · **Lịch học** · **GVCN lớp mới** · Phụ huynh.
    Ô **Kết quả trao đổi với PH · tên em**: rời ô là lưu (Nháp → Đang lưu… → ✓ Đã lưu), không nút Huỷ. **Ngày gọi** (ONgay, mặc định hôm nay).
 5. **Xong · đã báo PH**: tắt khi ô trống, lý do ngay cạnh nút ("Ghi kết quả rồi bấm Xong"; lỗi lưu: "Lưu được rồi mới Xong"). Bấm → toast "Đã báo PH · tên · Hoàn tác", em chưa xong kế tiếp tự mở.
@@ -49,7 +49,7 @@ Người làm: TVV (phụ trách lô). Người xem: GVCN / GV theo dõi (chỉ 
 | Bảng em có tiêu đề cột Học viên · Tuyến · Máy điền sẵn; nút **Ghi / Đóng** từng dòng | Bấm cả dòng em để mở / gập (chevron) | Một kiểu mở, bớt nút (L-một danh sách một kiểu mở) |
 | Khay em: Phụ trách · Hạn · Theo dõi lặp cho từng em | Một lần ở đầu panel cho cả lô | Lặp N lần, khó đọc (N171) |
 | Khay em: Tuyến (chuỗi chấm) + Việc con của em | Link **Tuyến · Nhật ký ›** mở việc của riêng em (có Tuyến, + Việc con, Nhật ký như cũ) | Giữ tính năng, bớt dày trong lô |
-| "Máy điền sẵn" + "Mô tả việc chính" lặp một khối chữ dài gộp | Một khối **Mô tả** theo khung SOS: câu đầu + Thực trạng · Môn đã đạt · Kỹ năng gặp khó · Nhận xét GV · Phương án hỗ trợ · Khả năng học lại · Phụ huynh, mỗi mục một dòng | Chủ SP 08/12 tối: sạch, rõ, đủ để gọi PH |
+| "Máy điền sẵn" + "Mô tả việc chính" lặp một khối chữ dài gộp | Một khối **Mô tả** theo khung SOS: câu đầu + Thực trạng (n/4 môn đạt · Không đạt …) · Kỹ năng gặp khó · Nhận xét GV · Phương án hỗ trợ · Lưu ý học lại · Phụ huynh, mỗi mục một dòng | Chủ SP 08/12 tối: sạch, rõ, đủ để gọi PH |
 | Radio Kết quả "Đã báo PH" + Nội dung + Ngày + nút Lưu | Ô Kết quả (lưu khi rời ô) + Ngày gọi + nút **Xong · đã báo PH** | Một nút làm đúng việc; không mất chữ |
 | ⋯ › Bỏ việc… (lý do) | Link **Bỏ việc…** ở hàng cuối của em → hộp lý do như cũ | Giữ; không ⋯ một mục (luật Case – PA bấm thẳng) |
 | Em lưu xong rời danh sách ở lần tải sau | Em ở lại với ✓, có **Mở lại** + Hoàn tác | Thấy tiến độ cả lô; có đường sửa sai |
@@ -58,12 +58,12 @@ Người làm: TVV (phụ trách lô). Người xem: GVCN / GV theo dõi (chỉ 
 | ⋯ đầu panel | Giữ: Sửa nội dung · Lịch sử | — |
 | Trả lại cả lần xử lý / trả lại từng vi phạm (chỉ nguồn vi phạm) | Không đổi — lô vi phạm không vẽ ở đây, giữ như web | Ngoài phạm vi N171 (lô Progress / Chuyển lớp) |
 
-## 4. Xung đột [XM] — chờ PTA / chủ SP
+## 4. Xung đột [XM]
 
-- **[XM-1]** Đổi Phụ trách / Hạn ở đầu lô: đề xuất áp cho MỌI em chưa xong (em đã xong giữ nguyên). Nếu hạn từng em đang khác nhau → ô Hạn hiện hạn sớm nhất + chữ "khác nhau" ? (chưa vẽ — hỏi).
-- **[XM-3]** Lớp thường: mockup ghi điểm theo % (tổng / mức cần, % từng môn) như Progress trên web. `moTaSosTuDong` hiện chỉ cho lượt Mock FT (SOS, band) → khi code dùng lại CÁCH TRÌNH BÀY (câu đầu + danh sách nhãn đậm, `chuDinhDang`) và nguồn điểm lớp thường (`evaluateRegular`), không viết hàm định dạng mới.
-- **[XM-4]** "Khả năng học lại": lấy từ đâu? Mockup tạm ghi câu theo mức thiếu so mốc Final (đạt gần / thiếu một môn / chưa đạt cả 4 → Head xét lộ trình). Cần PTA chốt nguồn (luật lộ trình hay GVCN ghi).
-- **[XM-2]** Lô không có nút Hoàn thành chung: việc lô coi là xong khi đủ em ✓ (ô "n/N đã báo" thay chỗ Hoàn thành). Mỗi em vẫn là một việc trên máy chủ (không đổi API).
+- **[XM-1] Chốt (PTA 08/12):** đổi Phụ trách / Hạn ở đầu lô áp cho mọi em CHƯA xong (em đã xong giữ nguyên). Hạn từng em khác nhau → ô Hạn hiện hạn sớm nhất + "· n em khác".
+- **[XM-2] Chốt (PTA 08/12):** không nút Hoàn thành chung; đủ ✓ cả lô là xong (ô "n/N đã báo" thay chỗ Hoàn thành). Mỗi em vẫn là một việc trên máy chủ (không đổi API).
+- **[XM-3]** Lớp thường: mô tả theo dữ liệu thật (môn đạt / không đạt, % từng môn). `moTaSosTuDong` chỉ cho lượt Mock FT (SOS, band) → khi code dùng lại CÁCH TRÌNH BÀY (câu đầu + danh sách nhãn đậm, `chuDinhDang`) với nguồn điểm lớp thường (`evaluateRegular`), không viết hàm định dạng mới.
+- **[XM-4]** "Kỹ năng gặp khó" và "Lưu ý · khả năng học lại level" chỉ hiện khi có dữ liệu (Case / GV ghi; luật lộ trình) — nguồn cụ thể chốt khi code.
 
 ## 5. Rà (impeccable critique, 08/12)
 
