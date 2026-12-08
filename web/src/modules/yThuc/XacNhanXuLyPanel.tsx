@@ -120,6 +120,10 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   const [loiDi, setLoiDi] = useState<'xac-nhan' | 'khong'>('xac-nhan');
   const [lyDo, setLyDo] = useState('');
   const idempotencyKey = useMemo(() => `xu-ly:${studentId}:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`, [studentId]);
+  /* N159: mốc nạp danh sách vi phạm (lúc mở / tải lại) — vi phạm ghi SAU mốc này không tính là bị lần xử lý bỏ ra (máy chủ `kiemMoLuc`).
+     ponytail: giờ máy người dùng (máy chủ chặn mốc tương lai) — lệch giờ thì vi phạm vừa ghi có thể bị tính sai phía; lấy giờ máy chủ khi cần chính xác hơn. */
+  const moLuc = useRef<string | undefined>(undefined);
+  useEffect(() => { if (d) moLuc.current = new Date().toISOString(); }, [d]);
 
   useEffect(() => {
     if (!d) return;
@@ -215,7 +219,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
       }
       const m = await api.post<XuLyView>(`/students/${studentId}/y-thuc/xu-ly`, {
         violationIds: [...chon], performedOn: ngayTh, ...nguoiThanhPayload(nguoi), note: moTa.trim(), idempotencyKey, bacDaThay: d.bac,
-        tepBo: [...tepBo], nhapId,
+        tepBo: [...tepBo], nhapId, moLuc: moLuc.current,
       });
       nhapDo.current = null;
       /* OV-11c (CV-7): báo nơi gọi TRƯỚC khi làm mới — Công việc giữ chỗ dòng (mờ + gạch) và panel ở lại bước "Đã lưu · Tệp hoặc liên kết". */
@@ -265,7 +269,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
     setBusy(true); setLoiLuu(null);
     try {
       const m = await api.post<{ id: number; nhan: string }>(`/students/${studentId}/y-thuc/de-xuat`, {
-        kind: loai, customName: loai === 'other' ? tenKhac.trim() : undefined, violationIds: [...chon], note: moTa.trim(),
+        kind: loai, customName: loai === 'other' ? tenKhac.trim() : undefined, violationIds: [...chon], note: moTa.trim(), moLuc: moLuc.current,
       });
       nhapDo.current = m.id;
       const kq = await taiTepCho(tep.map((x) => ({ ...x, xong: undefined, tuId: undefined, loi: undefined, daGui: undefined })), { ownerType: 'discipline_measure', ownerIds: [m.id] });

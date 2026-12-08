@@ -137,7 +137,7 @@ const LOP_SQL = `(SELECT c_.code FROM enrollments e_ JOIN classes c_ ON c_.id = 
 const emCot = () => `s.id AS sid, s.full_name AS em_ten, s.consultant_user_id AS tvv, tv.full_name AS tvv_ten, s.archived_at, ${CHI_NHANH_EM} AS cn, ${GVCN_SQL} AS gvcn, ${LOP_SQL} AS lop`;
 /** Câu con json: việc Trao đổi với PH (bí danh `b`) + mọi lần ghi — điều kiện `dk` trên `b`. */
 const BAO_PH_JSON = (dk: string) => `json((SELECT json_group_array(json_object('id', b.id, 'tt', b.trang_thai, 'han', b.han, 'hanChon', b.han_chon, 'pt', b.phu_trach_id, 'ptTen', bu.full_name,
-    'cho', b.tra_lai_id, 'bo', b.bo_ly_do, 'boLuc', b.bo_luc, 'taoLuc', b.tao_luc, 'measure', b.measure_id, 'baoLai', b.bao_lai_cua, 'phoiHop', b.phoi_hop_id, 'nl', b.nguoi_luat,
+    'cho', b.tra_lai_id, 'bo', b.bo_ly_do, 'boLuc', b.bo_luc, 'taoLuc', b.tao_luc, 'measure', b.measure_id, 'baoLai', b.bao_lai_cua, 'them', b.vi_pham_them, 'phoiHop', b.phoi_hop_id, 'nl', b.nguoi_luat,
     'dung', CASE WHEN b.trang_thai = 'mo' AND b.han_chon IS NULL THEN ${SU_KIEN_TAM_DUNG_SQL('b.student_id')} END,
     'lan', json((SELECT json_group_array(json_object('id', l.id, 'kq', l.ket_qua, 'ngay', l.ngay, 'ghiChu', l.ghi_chu, 'boi', l.ghi_boi, 'boiTen', lu.full_name, 'luc', l.ghi_luc))
       FROM viec_bao_ph_lan l LEFT JOIN users lu ON lu.id = l.ghi_boi WHERE l.viec_id = b.id))))
@@ -334,8 +334,15 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
       if (luuTru && !th) t.buoc.push(buoc({ khoa: 'da_thu_hoi', ten: 'Đã đóng', trangThai: 'bo', chiTiet: DONG_LUU_TRU, ...moc(de.xuLy ?? m.updated_at) }));
       else t.buoc.push(buoc({ khoa: 'da_thu_hoi', ten: 'Đã thu hồi', trangThai: 'bo', nguoi: th?.duyetTen ?? th?.xinTen ?? null, ...moc(th?.xuLy ?? m.updated_at),
         ids: [th?.xin, th?.duyet].filter(Boolean) as number[], lam: [th?.xin, th?.duyet].filter(Boolean) as number[], nd: th?.lyDo ?? null }));
-      const lai = bp.find((b) => b.baoLai === m.id);
+      const lai = bp.find((b) => b.baoLai === m.id && b.them == null);
       if (lai) t.buoc.push(...buocBaoPh(t, lai, { khoa: 'bao_lai', ten: 'Báo lại PH', tvvTen }));
+    }
+    /* N159: mỗi việc Báo PH bổ sung (GVCN thêm vi phạm sau khi đã báo PH) một bước sau Trao đổi với PH — chữ tóm tắt = số vi phạm thêm (L14). */
+    for (const bs of bp.filter((b) => b.baoLai === m.id && b.them != null)) {
+      const so = (() => { try { return (JSON.parse(bs.them) as unknown[]).length; } catch { return 0; } })();
+      const ds = buocBaoPh(t, bs, { khoa: `bao_ph_bs:${bs.id}`, ten: 'Trao đổi với PH bổ sung', tvvTen });
+      for (const x of ds) if (x.trangThai !== 'xong' && !x.chiTiet) x.chiTiet = `${so} vi phạm`;
+      t.buoc.push(...ds);
     }
     /* TUYEN-1 (mockup v27 T2): khác mặc định — sau Head duyệt, "Đã thực hiện" (GVCN) và "Trao đổi với PH" (TVV) chạy CÙNG LÚC (`sinhViecBaoPh` lúc chốt, N1). */
     if (de && t.buoc.some((b) => b.khoa === 'thuc_hien')) for (const b of t.buoc) if (b.khoa === 'thuc_hien' || b.khoa === 'bao_ph' || b.khoa.startsWith('bao_ph:')) b.cungLuc = true;

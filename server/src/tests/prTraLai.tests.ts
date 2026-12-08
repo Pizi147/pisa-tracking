@@ -641,6 +641,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
   const { themCotPrVaiMoi } = await import('../migrate/prVaiMoi.ts');
   const { catLpb0 } = await import('./catBaoPh0.ts');
   const { migratePrLpb0 } = await import('../migrate/prLpb0.ts');
+  const { migratePrN159 } = await import('../migrate/prN159.ts');
   check('TL-14 · migrate prTraLai: chạy hai lần không đổi; tự lành khi thiếu chỉ mục; DB cũ sau migrate giống schema.sql; DB mới không bị đổi', () => {
     const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
     const SCHEMA = fs.readFileSync(path.join(REPO, 'server/src/schema.sql'), 'utf8').replace(/\r\n/g, '\n');
@@ -664,6 +665,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
     migratePrTuyen0(cu, []);   // TUYEN-0: DB cũ đi tiếp migrate sau (chỉ mục vi_pham_tra_lai.xong_boi)
     themCotPrVaiMoi(cu, []);   // VAI-0: viec_bao_ph.nguoi_luat
     migratePrLpb0(cu, []);   // LPB-0
+    migratePrN159(cu, []);   // N159: viec_bao_ph.vi_pham_them (cột cuối, chạy sau LPB-0)
     const moi = new SqliteDb(':memory:'); moi.exec(SCHEMA);
     const cot = (d: any, bang: string) => JSON.stringify((d.prepare(`PRAGMA table_info(${bang})`).all() as any[]).map((x) => `${x.name}:${x.type}:${x.notnull}`));
     for (const bang of ['viec_bao_ph', 'vi_pham_tra_lai']) assert(cot(cu, bang) === cot(moi, bang), `${bang}: ${cot(cu, bang)} ≠ ${cot(moi, bang)}`);

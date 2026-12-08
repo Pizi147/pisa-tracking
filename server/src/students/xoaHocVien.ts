@@ -166,7 +166,7 @@ export const CAU_XOA_HOC_VIEN: readonly { bang: string; sql: string }[] = [
   { bang: 'tinh_hinh_hoc_tap', sql: `DELETE FROM tinh_hinh_hoc_tap WHERE student_id = ?1` },
   { bang: 'measure_violations', sql: `DELETE FROM measure_violations WHERE violation_id IN (${V}) OR measure_id IN (${M})` },
   { bang: 'violation_history', sql: `DELETE FROM violation_history WHERE violation_id IN (${V})` },
-  { bang: 'discipline_measures', sql: `DELETE FROM discipline_measures WHERE id IN (${M})` },
+  { bang: 'discipline_measures', sql: `DELETE FROM discipline_measures WHERE id IN (${M}) OR thay_cho IN (${M})` },   // N159 x4: thay_cho trỏ lần cũ CÙNG em — một câu, FK kiểm cuối câu
   { bang: 'violations', sql: `DELETE FROM violations WHERE id IN (${V})` },
   { bang: 'sos_coordination_actions', sql: `DELETE FROM sos_coordination_actions WHERE id IN (${X})` },
   /* PR-LT2b: Mini Test trỏ lộ trình + bài Cuối khoá của em */

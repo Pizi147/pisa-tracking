@@ -9532,6 +9532,9 @@ await runPrSuaHanVaiTests({ check, assert, P } as any);
 // TL-1 (N61, chủ SP 20/11): trả lại vi phạm — quyền · ba lựa chọn · Trao đổi với PH tạm dừng · rút · Hoàn tác · /my-work · migrate (HTTP thật)
 const { runPrTraLaiTests } = bocTep('prTraLai', await import('./prTraLai.tests.ts'));
 await runPrTraLaiTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+// N159 (chủ SP 09/12): sửa cả lần xử lý · trả lại cả lần (gửi lại) · Báo PH bổ sung · mốc mở panel
+const { runPrN159Tests } = bocTep('prN159', await import('./prN159.tests.ts'));
+await runPrN159Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 const { runPrTuyenQuaHanTests } = bocTep('prTuyenQuaHan', await import('./prTuyenQuaHan.tests.ts'));
 await runPrTuyenQuaHanTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 const { runPrQuaHanChungTests } = bocTep('prQuaHanChung', await import('./prQuaHanChung.tests.ts'));

@@ -568,9 +568,10 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       /* LOI-4b: "người gửi là người được giao" đọc ở `du_lieu.giao` lưu lúc gửi — GVCN tự gửi rồi lớp đổi GVCN → không gán GVCN cũ, việc về GVCN hiện tại.
          Thẻ gửi trước LOI-4b (không có `giao`) → so GVCN hiện tại như cũ. Người được giao hết vai ở chi nhánh em → không gán (về GVCN). Gán = hệ thống: giao_luc now, giao_boi NULL. */
       const hom = demoToday();
-      const d = JSON.parse(yc.du_lieu ?? '{}') as { giao?: number | null };
+      const d = JSON.parse(yc.du_lieu ?? '{}') as { giao?: number | null; thayCho?: number };
       const laNguoiGiao = !!yc.nguoi_xin && !!yc.hoc_vien_id && ('giao' in d ? d.giao === yc.nguoi_xin : yc.nguoi_xin !== gvcnCuaEm(yc.hoc_vien_id, hom).gvcn);
-      if (doi && laNguoiGiao && conHieuLuc(yc.nguoi_xin!, yc.hoc_vien_id!)) db().prepare(`UPDATE viec_xu_ly SET trang_thai = 'mo', phu_trach_id = ?2, giao_boi = NULL, giao_luc = ?4,
+      /* N159 x4: từ chối đề xuất đổi bậc — lần cũ còn nguyên, không có việc Xử lý vi phạm nào để mở lại. */
+      if (doi && d.thayCho == null && laNguoiGiao && conHieuLuc(yc.nguoi_xin!, yc.hoc_vien_id!)) db().prepare(`UPDATE viec_xu_ly SET trang_thai = 'mo', phu_trach_id = ?2, giao_boi = NULL, giao_luc = ?4,
           han_chon = CASE WHEN han_chon < ?3 THEN NULL ELSE han_chon END WHERE id = ?1 AND ((trang_thai = 'xong' AND phu_trach_id = ?2) OR (trang_thai = 'mo' AND phu_trach_id IS NULL))`)
         .run(yc.hoc_vien_id, yc.nguoi_xin, hom, new Date().toISOString());
       /* PR-Pb2-b (Q14): vi phạm chưa từng bắt buộc nay thành Cần xử lý → chốt hạn; đã chốt thì giữ. */
@@ -579,7 +580,12 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     /* Q-RL2c: lần xử lý (cả hai) · Từ chối thêm việc Trao đổi với PH của lần đó + hạn chốt các vi phạm của em. */
     dao: {
       /* TINH-HINH: duyệt sinh việc Trao đổi với PH TVV — Hoàn tác bỏ cả việc đó. */
-      duyet: (yc) => [{ bang: 'discipline_measures', dk: 'id = ?', args: [yc.doi_tuong_id], k: 'sua' }, { bang: 'viec_bao_ph', dk: 'measure_id = ?', args: [yc.doi_tuong_id], k: 'them' },
+      duyet: (yc) => [{ bang: 'discipline_measures', dk: 'id = ?1 OR id = (SELECT thay_cho FROM discipline_measures WHERE id = ?1)', args: [yc.doi_tuong_id], k: 'sua' },
+        { bang: 'viec_bao_ph', dk: 'measure_id = ?', args: [yc.doi_tuong_id], k: 'them' },
+        /* N159 x4 (đề xuất đổi bậc): lần cũ về như trước — việc Trao đổi với PH của lần cũ, tệp đã chuyển sang lần mới, mốc vi phạm rời ra. Đề xuất thường: không dòng nào. */
+        { bang: 'viec_bao_ph', dk: 'measure_id = (SELECT thay_cho FROM discipline_measures WHERE id = ?)', args: [yc.doi_tuong_id], k: 'sua' },
+        { bang: 'attachments', dk: `owner_type = 'discipline_measure' AND owner_id = (SELECT thay_cho FROM discipline_measures WHERE id = ?)`, args: [yc.doi_tuong_id], k: 'sua' },
+        { bang: 'violations', dk: 'id IN (SELECT violation_id FROM measure_violations WHERE measure_id = (SELECT thay_cho FROM discipline_measures WHERE id = ?))', args: [yc.doi_tuong_id], k: 'sua' },
         /* GV-1: người theo dõi mặc định của việc Trao đổi với PH vừa sinh — Hoàn tác gỡ cùng. */
         { bang: 'viec_theo_doi', dk: `loai = 'bao_ph' AND ref_id IN (SELECT id FROM viec_bao_ph WHERE measure_id = ?)`, args: [yc.doi_tuong_id], k: 'them' }],
       tuChoi: (yc) => [
@@ -616,13 +622,13 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       `SELECT m.id, (SELECT COUNT(*) FROM attachments a WHERE a.owner_type = 'discipline_measure' AND a.owner_id = m.id) AS so_tep FROM discipline_measures m WHERE m.id IN (?)`),
     moTa: (yc, ngu) => {
       const d = (() => { try { return JSON.parse(yc.du_lieu ?? '{}'); } catch { return {}; } })() as
-        { kind?: string; customName?: string | null; bacKe?: string | null; soViPham?: number; soTep?: number; cach?: 'ngoai' | 'khong_nang' | 'vuot' };
+        { kind?: string; customName?: string | null; bacKe?: string | null; soViPham?: number; soTep?: number; cach?: 'ngoai' | 'khong_nang' | 'vuot'; nhanCu?: string };
       d.soTep = ngu.them.get(yc.id)?.so_tep ?? d.soTep;
       const nhan = nhanLoaiXuLy(d.kind ?? '', d.customName ?? null);
       /* TINH-HINH: cách lưu lúc gửi (`cachDeXuat`); thẻ cũ không có → LUAT-5: loại trên thang = không tăng bậc. */
       const cach = d.cach ?? ((THANG as readonly string[]).includes(d.kind ?? '') ? 'khong_nang' : 'ngoai');
       return {
-        tieuDe: `${CACH_NHAN[cach]} · ${nhan}`,
+        tieuDe: d.nhanCu ? `Đổi bậc · ${d.nhanCu} → ${nhan}` : `${CACH_NHAN[cach]} · ${nhan}`,   // N159 x4: sửa lần đã xử lý mà đổi bậc
         /* #6 (G3-5): vi phạm + bằng chứng xem NGAY trong panel duyệt (web đọc khi mở panel) — dòng thẻ chỉ còn số. */
         phu: [d.soViPham ? `${d.soViPham} vi phạm` : null, d.soTep ? `${d.soTep} bằng chứng` : null].filter(Boolean).join(' · ') || null,
         dong: [
@@ -630,7 +636,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
           ...(d.bacKe ? [`Bậc thang kế tiếp: ${d.bacKe}`] : []),
           ...(yc.trang_thai === 'cho' && yc.han_duyet ? [`Quá ${ngay(yc.han_duyet, ngu)} chưa duyệt: giữ quyết định GVCN`] : []),
         ],
-        neuDuyet: `GVCN ghi "Đã thực hiện" trong 5 ngày · TVV nhận việc báo PH${d.kind === 'meeting_cx' ? ' · CX chi nhánh được báo có họp' : ''}.`,
+        neuDuyet: d.nhanCu ? `${d.nhanCu} được thay bằng ${nhan} · TVV nhận việc báo PH bậc mới.` : `GVCN ghi "Đã thực hiện" trong 5 ngày · TVV nhận việc báo PH${d.kind === 'meeting_cx' ? ' · CX chi nhánh được báo có họp' : ''}.`,
         mo: yc.hoc_vien_id ? duongHoSoHocVien(yc.hoc_vien_id, { tab: 'y-thuc' }) : undefined,
         duLieu: { cach, soTep: d.soTep ?? 0 },   // rà 25/11 (7b): hộp Rút nêu đúng số tệp sẽ mất (số đếm sống ở `nap`)
       };

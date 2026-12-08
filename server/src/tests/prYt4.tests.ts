@@ -185,12 +185,14 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   const { migratePrN158 } = await import('../migrate/prN158.ts');
   const { themCotPrBaoPh0 } = await import('../migrate/prBaoPh0.ts');
   const { themCotPrTepXuLy } = await import('../migrate/prTepXuLy.ts');
+  const { migratePrN159 } = await import('../migrate/prN159.ts');
+  const { catN159 } = await import('./catBaoPh0.ts');
   const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
   const SCHEMA = fs.readFileSync(path.join(REPO, 'server/src/schema.sql'), 'utf8');
   const cot = (db: any, bang: string) => (db.prepare(`PRAGMA table_info(${bang})`).all() as any[]).map((c) => `${c.name}:${c.type}:${c.notnull}:${c.pk}`);
   /* DB thời trước YT4: cắt phần YT4 khỏi CHỮ schema.sql (libsql lỗi "incomplete input" khi DROP COLUMN trên bảng có chú thích). */
   const truocYt4 = () => {
-    const cat = SCHEMA.replace(/\r\n/g, '\n')
+    const cat = catN159(SCHEMA.replace(/\r\n/g, '\n'))   // N159: hai cột cuối discipline_measures — so cột chạy lại migratePrN159 sau cùng
       /* BAOPH-0 (4.6): cột giao việc "Đã thực hiện" thêm SAU quyet_luc + chỉ mục của nó — cắt trước nhất; so cột chạy lại themCotPrBaoPh0 sau cùng. */
       /* TEP-XU-LY (N116 ③): tep_bo thêm SAU BAOPH-0 — cắt cùng khối; so cột chạy lại themCotPrTepXuLy sau themCotPrBaoPh0. */
       .replace(/,\n  -- BAOPH-0 \(N72 ⑥, 4\.6\): giao việc[^\n]*\n  phu_trach_id[^\n]*\n  -- TEP-XU-LY[^\n]*\n  tep_bo TEXT\n\);/, '\n);')
@@ -231,6 +233,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     migratePrN158(m, []);   // N158: violations.khoi_phuc_luc (cột cuối)
     themCotPrBaoPh0(m, []);   // BAOPH-0: bước cuối thêm cột discipline_measures
     themCotPrTepXuLy(m, []);   // TEP-XU-LY: cột cuối discipline_measures
+    migratePrN159(m, []);   // N159: mo_luc + thay_cho (cột cuối discipline_measures)
     const moi = new SqliteDb(':memory:');
     moi.exec(SCHEMA);
     for (const b of ['violations', 'discipline_measures', 'y_thuc_khai_bac']) {
