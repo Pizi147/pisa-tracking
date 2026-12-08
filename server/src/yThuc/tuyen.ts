@@ -13,7 +13,7 @@
 import { db } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import {
-  COORDINATION_KINDS, COORDINATION_REMOVE_REASON_LABEL, PERMISSIONS, addDaysIso, buocTvvViec, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, laMeetingCx, ngayTheoGioVN, nhanLoaiXuLy, tenViec,
+  COORDINATION_KINDS, COORDINATION_REMOVE_REASON_LABEL, PERMISSIONS, addDaysIso, buocTvvViec, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, laMeetingCx, ngay, ngayTheoGioVN, nhanLoaiXuLy, tenViec,
   buocNgan, coPhieu,
   veGiBaoPh,
 } from '../../../shared/domain/index.ts';
@@ -267,7 +267,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
     const vp = ds(m.vp).sort((a, b) => a.ngay.localeCompare(b.ngay) || a.id - b.id);
     const nguoiGhi = [...new Set(vp.map((v) => v.boi as number))];
     t.buoc.push(buoc({ khoa: 'ghi', ten: `GV ghi ${vp.length} vi phạm`, trangThai: 'xong', nguoi: tenGop(vp.map((v) => v.boiTen)), ngay: vp.at(-1)?.ngay ?? null, ids: nguoiGhi,
-      nd: vp.map((v) => `- ${v.ngay} · **${v.ten}**${v.boiTen ? ` · ${v.boiTen}` : ''}`).join('\n') || null }));   // N156: danh sách, tên vi phạm đậm
+      nd: vp.map((v) => `- ${ngay(v.ngay)} · **${v.ten}**${v.boiTen ? ` · ${v.boiTen}` : ''}`).join('\n') || null }));   // N156: danh sách, tên vi phạm đậm
     const nhan = nhanLoaiXuLy(m.kind, m.custom_name);
     const the = ds(m.the).sort((a, b) => a.id - b.id);
     const de = the.filter((y) => y.loai === 'y_thuc').at(-1);
@@ -380,7 +380,7 @@ function dungChoXuLy(sids: number[], homNay: string): TuyenNoi[] {
     const t: TuyenNoi = { loai: 'vi_pham', khoa: `em${sid}`, tieuDe: 'Vi phạm · chờ xử lý', em: { id: sid, ten: e.em_ten, lop: e.lop ?? null }, chiXem: !!e.archived_at,
       buoc: [], luc: null, tvv: e.tvv ?? null, cn: e.cn ?? null };
     t.buoc.push(buoc({ khoa: 'ghi', ten: `GV ghi ${vp.length} vi phạm`, trangThai: 'xong', nguoi: tenGop(vp.map((v) => v.boi_ten)), ngay: vp.at(-1)?.ngay ?? null,
-      ids: [...new Set(vp.map((v) => v.boi as number))], nd: vp.map((v) => `${v.ngay} · ${v.ten}${v.boi_ten ? ` · ${v.boi_ten}` : ''}`).join('\n') || null }));
+      ids: [...new Set(vp.map((v) => v.boi as number))], nd: vp.map((v) => `${ngay(v.ngay)} · ${v.ten}${v.boi_ten ? ` · ${v.boi_ten}` : ''}`).join('\n') || null }));
     /* BAOPH-0 (N72 ⑥): "Xử lý vi phạm" giao được (`viec_xu_ly`, id = em) — người được giao thắng GVCN. */
     const giu = e.xl_pt ? { ids: [e.xl_pt], nguoi: e.xl_pt_ten ?? null, vai: false } : gv ? { ids: [gv[0]], nguoi: gv[1], vai: false, vaiTen: 'GVCN' } : theoVai(head(t.cn), 'Head chi nhánh');
     /* PTA rà #2231 P2-5: em Lưu trữ — không bước "đang" kèm hạn, không bước sau (tuyến chỉ để xem). */

@@ -99,16 +99,23 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: 
     }
     const con = !!b.cha || b.cungLuc;
     const rieng = thanRieng?.(b) ?? null;
-    /* CV-2 (N95, mockup v30 d9): MỌI bước bung được — không có nội dung riêng thì bung ra tóm tắt bước (trạng thái · người · ngày / hạn); bước không quyền xem giữ đóng. */
-    const coNd = !b.khongQuyen;
+    /* L18 + L14 (chủ SP 07/12, PTA soi #2804): bấm ˅ chỉ ra điều dòng CHƯA ghi — trường ngắn "nhãn | giá trị": nội dung ("Vi phạm" ở bước GV ghi), câu điều kiện của bước ○
+       ("Tới lượt · sau khi Head duyệt"), hạn của bước tạm dừng (dòng ghi lý do dừng). Không lặp người / ngày / hạn của dòng; không còn gì → không ˅ (thay CV-2 "mọi bước bung được"). */
+    const truong = ([
+      [b.khoa === 'ghi' ? t('Vi phạm') : t('Nội dung'), b.noiDung ? <ChuNhe chu={b.noiDung} /> : null],
+      [t('Tới lượt'), b.trangThai === 'cho' ? b.chiTiet : null],
+      [t('Hạn'), b.trangThai === 'tam_dung' && b.chiTiet && b.han ? ngay(b.han) : null],
+    ] as [string, ReactNode][]).filter(([, v]) => v);
+    const coNd = !b.khongQuyen && (truong.length > 0 || !!rieng);
     const moNd = coNd && mo.has(b.khoa);
     const nguoi = b.laToi ? <span className="ban">{t('Bạn')}</span> : b.nguoi;
-    /* Ngày: đã làm → ngày · đang / tạm dừng → "hạn dd/mm/yyyy" tô theo hạn · chưa tới lượt → điều kiện ("sau khi Head duyệt"). */
+    /* Ngày: đã làm → ngày · đang / tạm dừng → "hạn dd/mm/yyyy" tô theo hạn · chưa tới lượt → trống. */
     const cho = b.trangThai === 'cho';
     const muc = b.han && (b.trangThai === 'dang') && hn ? mucHan(b.han, hn) : 'xa';
+    /* L14 (chủ SP 07/12): bước ○ không ghi câu điều kiện ("sau khi Head duyệt") trên dòng — câu đó nằm trong phần bấm ˅ (L18). */
     const ngayVe = b.trangThai === 'tam_dung' ? (b.chiTiet ?? (b.han ? ngay(b.han) : null))
       : b.han && !b.ngay ? <><span className="chu">{t('hạn')} </span>{ngay(b.han)}</>
-        : b.ngay ? ngay(b.ngay) : cho ? b.chiTiet : null;
+        : b.ngay ? ngay(b.ngay) : null;
     /* CV-2 (mockup v30): tên bước ngắn, phần sau " · " của tên máy chủ thành cột chữ phụ ("Trao đổi gia đình") khi bước chưa có chi tiết. */
     /* KC-3 (N126 ③): nhãn bậc ngắn ở bước Tuyến — "Report 1" → "RP1" (`bacNgan`, cùng hàm dòng Công việc). */
     const tenB = bacNgan(b.ten);
@@ -135,15 +142,15 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: 
         <span className="tb-phu2"><span className="tb-phu2-t">{[b.laToi ? t('Bạn') : b.nguoi, chiTiet].filter(Boolean).join(' · ')}</span>{ngayVe ? <span className={`tb-ngay2${muc === 'sap' ? ' gan' : muc === 'qua' ? ' qua' : ''}`}>{ngayVe}</span> : null}</span>
       </li>,
     );
-    if (moNd) dong.push(<li key={`nd-${b.khoa}`} className="nd">{rieng ? <div className="nd-rieng">{rieng}</div> : <div className="nd-than">{b.noiDung ? <ChuNhe chu={b.noiDung} />
-      : [DOC[b.trangThai], b.laToi ? t('Bạn') : b.nguoi, b.ngay ? ngay(b.ngay) : b.han ? `${t('hạn')} ${ngay(b.han)}` : null, chiTiet].filter(Boolean).join(' · ')}</div>}</li>);
+    if (moNd) dong.push(<li key={`nd-${b.khoa}`} className="nd">{rieng ? <div className="nd-rieng">{rieng}</div>
+      : <div className="nd-than">{truong.flatMap(([k, v]) => [<span key={k} className="k">{k}</span>, <div key={`${k}:v`}>{v}</div>])}</div>}</li>);
   });
 
   return (
     <section className={`tn ${className ?? ''}`} aria-label={t('Tuyến · {ten}', { ten: tuyen.tieuDe })}>
       <div className="tn-dau">
+        {/* L14 (chủ SP 07/12): không lặp tên tuyến — panel / dòng / thẻ chứa khối đã ghi; tên vẫn đọc qua aria-label của khối. */}
         <h3>{t('Tuyến')}</h3>
-        <span className="ten-tn">{bacNgan(tuyen.tieuDe).split(/( · | → )/).map((x, i) => (i % 2 ? x : <span key={i} className={x.length <= 20 ? 'whitespace-nowrap' : undefined}>{x}</span>))}</span>   {/* LPB-2b: mỗi mã lớp / mã tuần một khối, không bẻ giữa "MB FT 105"; đoạn dài (tên việc giao tay) xuống dòng được — không đè "Xong a/b" ở 375 */}
         <span className="phai">
           <span className="tien">{t('Xong')} <b>{tuyen.xong}/{tuyen.tong}</b></span>
           <NutLuat label={t('Về tuyến')} phai>
