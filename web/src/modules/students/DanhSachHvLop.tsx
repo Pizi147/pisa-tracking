@@ -56,7 +56,8 @@ function MenuEm({ h, lop, ev, onDoi }: { h: HvGon; lop: LopGon | undefined; ev?:
   const thuong = lop?.scoringMode === 'ratio';
   const khong = { coTheSuaHocVien: false, coTheBaoCase: false, coTheGhiViPham: false, coTheNhapDiem: false };
   /* TVV / CX: ⋯ theo vai (Sửa thông tin · Tạm dừng / Thôi học · Kết quả thi thật · Mở hồ sơ), quyền theo chính em (máy chủ) — như bảng V4 của vai. */
-  const tt = useThaoTacDongHocVien({ laLopThuong: thuong, quyen: ev ? { ...khong, theoVai: true } : lop?.viewer ?? khong,
+  /* N143: Admin chi nhánh — Chuyển lớp, Tạm dừng / Kết thúc theo cờ LỚP (như hồ sơ lớp); TVV / CX: `coTheTamDung` tắt, Chuyển lớp = `class.edit` (CX, như hồ sơ lớp). */
+  const tt = useThaoTacDongHocVien({ laLopThuong: thuong, quyen: ev ? { ...khong, theoVai: true, coTheChuyenLop: !!lop?.viewer.coTheChuyenLop, coTheTamDung: !!lop?.viewer.coTheTamDung } : lop?.viewer ?? khong,
     maLop: lop?.code ?? null, classId: lop?.id ?? null, onDone: onDoi, kyThiLop: !!kyThiCuaChuongTrinh(lop?.programmeCode ?? null) });
   const nd = h.nhapDiem && lop ? nhapDiemCua(lop.id, thuong, [{ kind: h.nhapDiem.kind, kindLabel: h.nhapDiem.dot ?? h.nhapDiem.kind, myPending: ['*'], attemptNo: h.nhapDiem.attemptNo }]) : null;
   const muc = tt.mucCua({ id: h.id, ten: h.ten, dangHoc: true, nhapDiem: nd, status: ev?.status ?? 'active', ft: ev?.ft ?? !thuong, maLop: lop?.code ?? null,

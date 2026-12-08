@@ -6,10 +6,11 @@ import {
 import { demoToday } from '../demoConfig.ts';
 import { HttpError, addDays, badRequest, canXacNhan, chuTuDo, forbidden, notFound, loi } from '../util.ts';
 import { mondayOf } from '../platform/week.ts';
-import { can, napTruocPhamVi, type Principal } from '../permissions.ts';
+import { can, laAdminCua, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { chanGiaoDichNeuSapHetGio } from '../platform/hanGio.ts';
 import { huyLenh, huyNhieuLenh, khoiPhucLenh } from '../classes/lenhChuyen.ts';
+import { duocChuyenLop } from '../classes/quyenChuyenLop.ts';
 import { archiveStudent, hoanTacHocLai, hoanTacKetThuc, hoanTacTamDung, hocLai, setStudentStatus, unarchiveStudent } from './students.ts';
 import { LY_DO_HUY_THEO_TRANG_THAI, cauLenhCho, tomTatTrangThai, traLaiLenhDaHuy } from './trangThaiHv.ts';
 import { matNhieuEm, xoaHocVien } from './xoaHocVien.ts';
@@ -39,8 +40,11 @@ type Em = { s: any; lopCuoi: any | null; lenhCho: any | null; lenhHuy: any | nul
 
 /** Em này có làm được `viec` không? Chữ = KHÔNG (lý do ngắn hiện ở màn xem trước và ở "chưa lưu"); `null` = làm được. */
 /** OV-8b: Hoàn tác Thôi học — TVV / CX (`student.edit_more`) làm được như QL (họ Thôi học được); mọi việc khác của hàng loạt chỉ QL. */
+/** N143 (chủ SP 06/12 · 07/12): Admin chi nhánh của em — Tạm dừng / Kết thúc học, Huỷ chuyển lớp + Hoàn tác các việc đó (quyền hẹp, không `cycle.edit`). KHÔNG Xoá HV. */
+const VIEC_ADMIN: ReadonlySet<ViecHangLoat> = new Set(['tam-dung', 'ket-thuc', 'hoan-tac-tam-dung', 'hoan-tac-ket-thuc', 'huy-lenh', 'khoi-phuc-lenh']);
 const coQuyenViec = (p: Principal, viec: ViecHangLoat, studentId: number): boolean =>
-  can(p, PERMISSIONS.CYCLE_EDIT, { studentId }) || (viec === 'hoan-tac-ket-thuc' && can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId }));
+  can(p, PERMISSIONS.CYCLE_EDIT, { studentId }) || (viec === 'hoan-tac-ket-thuc' && can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId }))
+  || (VIEC_ADMIN.has(viec) && laAdminCua(p, { studentId }));
 
 /** RKC-5b: em chưa từng có lớp — Học lại chỉ được khi chọn "Sang lớp mới" cho lô. */
 export const CAU_CHUA_CO_LOP_CU = 'Chưa có lớp cũ — chọn "Sang lớp mới" để HV học lại.';
@@ -51,7 +55,7 @@ function lyDoBo(p: Principal, viec: ViecHangLoat, e: Em, coLopMoi = false): stri
   const { s } = e;
   if (!coQuyenViec(p, viec, s.id)) return 'Ngoài phạm vi của bạn.';
   /* RKC-5b (PTA 07/11): quyết định chuyển lớp chờ chỉ còn chặn khi người làm KHÔNG huỷ được nó (ngoài quyền lớp nguồn); huỷ được → huỷ cùng lúc (`chay`). */
-  const lenhChan = () => (e.lenhCho && !can(p, PERMISSIONS.CLASS_EDIT, { classId: e.lenhCho.lop_nguon_id }) ? cauLenhCho(e.lenhCho.tuan_bat_dau) : null);
+  const lenhChan = () => (e.lenhCho && !duocChuyenLop(p, e.lenhCho.lop_nguon_id) ? cauLenhCho(e.lenhCho.tuan_bat_dau) : null);
   switch (viec) {
     case 'tam-dung': return s.status !== 'active' ? (s.status === 'inactive' ? 'Đang tạm dừng' : 'Đã kết thúc học') : lenhChan();
     case 'ket-thuc': return s.status === 'finished' ? 'Đã kết thúc học' : lenhChan();

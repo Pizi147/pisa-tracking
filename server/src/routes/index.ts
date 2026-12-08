@@ -76,6 +76,7 @@ import * as scheduleSvc from '../classes/schedule.ts';
 import * as intakeSvc from '../classes/intake.ts';
 import * as transitionSvc from '../classes/transition.ts';
 import * as lenhSvc from '../classes/lenhChuyen.ts';
+import { duocChuyenLop } from '../classes/quyenChuyenLop.ts';
 import * as hoanTacChuyenNgaySvc from '../classes/hoanTacChuyenNgay.ts';
 import * as phanCongGvSvc from '../classes/phanCongGv.ts';
 import * as banGiaoSvc from '../classes/banGiao.ts';
@@ -3384,7 +3385,7 @@ api.post('/students/:id/transfer', requireAuth, wrap((req) => {
   const enr = luatLoTrinhSvc.lopHienTaiCua(sid);
   if (enr) {
     /* AU-2111 B1-08: kiểm quyền TRƯỚC khi đọc lớp đích (như `raLenh`); lớp đích không có → 404, không 500 ở `dich.id`. */
-    require_(principalOf(req), PERMISSIONS.CLASS_EDIT, { classId: enr.class_id }, lenhSvc.CUNG_LOP_CHI_NHANH);
+    if (!duocChuyenLop(principalOf(req), enr.class_id)) throw forbidden(lenhSvc.CUNG_LOP_CHI_NHANH);   // N143: + Admin chi nhánh
     const dich = luatLoTrinhSvc.lopDichHopLe(Number(toClassId), enr.class_id);
     if (!dich) {
       throw db().prepare('SELECT 1 FROM classes WHERE id = ?').get(Number(toClassId)) ? badRequest('Lớp chuyển đến không hợp lệ (đã kết thúc hoặc là lớp HV đang học) — chọn lớp khác đang hoạt động.') : notFound('Không tìm thấy lớp chuyển đến');

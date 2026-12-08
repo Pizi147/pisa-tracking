@@ -62,15 +62,23 @@ export function TabHocVienLop({ lop, cheDo: cheDoUrl, moChon, onCheDo, onDoi, on
     theoVai: !!vai, coTheSuaThongTin: !!lop.viewer.coTheSuaThongTin, coTheSuaThem: !!lop.viewer.coTheSuaThem,
     /* F14: Quay lại học (em đã kết thúc) · Xoá — như ⋯ hồ sơ HV (`cycle.edit`); trong phạm vi lớp người xem ra lệnh được. */
     coTheSuaLoTrinh: !!lop.viewer.coTheSuaLoTrinh, coTheNhapThiThat: !!lop.viewer.coTheNhapThiThat, laGvLop: !!lop.viewer.laGvLop,
+    /* N143: Admin chi nhánh — Chuyển lớp (Huỷ quyết định ở panel), Tạm dừng / Kết thúc (máy chủ `duocChuyenLop`, `coTheTamDung`). */
+    coTheChuyenLop: lop.viewer.coTheChuyenLop, coTheTamDung: !!lop.viewer.coTheTamDung,
   };
   const chon = useChonNhieu();
   const [viecChon, setViecChon] = useState<{ viec: ViecHangLoat; ids: number[] } | null>(null);
   const [hopTd, setHopTd] = useState<number[] | null>(null);   // P7: hộp Tạm dừng / Kết thúc học · n em
   /* R5.3: lớp FT bỏ "Chuyển tiếp lớp" — chọn nhiều em → "Chuyển lớp…" (cùng panel Chuyển lớp nhiều em, ô lớp có "+ Mở lớp mới…"). */
   const [chuyenNhieu, setChuyenNhieu] = useState<number[] | null>(null);
-  /* Chỉ Quản lý / Quản trị (`plan.week` của lớp), chỉ cách xem Tổng hợp; lớp đã kết thúc thì mọi cờ viewer tắt nên không có nút. */
-  /* OV-10a: Admin có `plan.week` nhưng hàng loạt (Lưu trữ / Kết thúc / Huỷ chuyển lớp) máy chủ đòi `cycle.edit` (cờ theo lớp). */
-  const coTheChon = lop.viewer.canPlanWeek && !!lop.viewer.canSuaLoTrinh && cheDo === 'diem';
+  /*
+   * N143 (chủ SP 06/12 · 07/12): Chọn nhiều hiện khi người xem có ÍT NHẤT một việc hàng loạt; mỗi việc theo cờ riêng, cùng luật máy chủ (`hangLoat.ts` `coQuyenViec`):
+   * Chuyển lớp (lớp FT) = `coTheChuyenLop` (`class.edit` hoặc Admin chi nhánh) · Tạm dừng / Kết thúc · Huỷ chuyển lớp = `coTheTamDung` (`cycle.edit` hoặc
+   * Admin chi nhánh) · Xoá = `cycle.edit` (Admin KHÔNG). Chỉ cách xem Tổng hợp; lớp đã kết thúc thì mọi cờ viewer tắt nên không có nút.
+   */
+  const coQuanLy = lop.viewer.canPlanWeek && !!lop.viewer.canSuaLoTrinh;
+  const coChuyen = !thuong && !!lop.viewer.coTheChuyenLop;
+  const coHangLoat = coQuanLy || !!lop.viewer.coTheTamDung;
+  const coTheChon = (coHangLoat || coChuyen) && cheDo === 'diem';
   /* G4-17: cùng URL với bảng (BangHoSoLop / BangDiemLopThuong) — useApi gộp lần gọi đang bay + bản vừa xem, không thêm request. */
   const roster = useApi<{ id: number; coLenhChuyen?: boolean }[]>(coTheChon ? `/classes/${lop.id}/roster` : null, [lop.id, coTheChon]);
   const coLenh = new Set((roster.data ?? []).filter((r) => r.coLenhChuyen).map((r) => r.id));
@@ -114,10 +122,10 @@ export function TabHocVienLop({ lop, cheDo: cheDoUrl, moChon, onCheDo, onDoi, on
               onThemHocVien={lop.viewer.canAddStudents ? onThemHocVien : undefined} cachXem={cachXem} nutChon={nutChon} daKetThuc={daKetThuc} />}
       {coTheChon && (
         <ThanhChonNhieu chon={chon}
-          viec={[...(!thuong && lop.viewer.coTheChuyenTiep ? [{ key: 'chuyen-lop', nhan: t('Chuyển lớp…') }] : []),
-            { key: 'tam-dung-ket-thuc', nhan: t('Tạm dừng / Kết thúc học') },
+          viec={[...(coChuyen ? [{ key: 'chuyen-lop', nhan: t('Chuyển lớp…') }] : []),
+            ...(coHangLoat ? [{ key: 'tam-dung-ket-thuc', nhan: t('Tạm dừng / Kết thúc học') }] : []),
             /* G4-17: chỉ khi trong các em đã chọn có em đang có quyết định chuyển lớp chờ (cờ của /roster — cùng URL bảng đã tải, không gọi thêm). */
-            ...([...chon.chon].some((id) => coLenh.has(id)) ? [{ key: 'huy-lenh', nhan: t('Huỷ chuyển lớp') }] : []), { key: 'xoa', nhan: t('Xoá') }]}
+            ...(coHangLoat && [...chon.chon].some((id) => coLenh.has(id)) ? [{ key: 'huy-lenh', nhan: t('Huỷ chuyển lớp') }] : []), ...(coQuanLy ? [{ key: 'xoa', nhan: t('Xoá') }] : [])]}
           onViec={(k) => (k === 'chuyen-lop' ? setChuyenNhieu([...chon.chon]) : k === 'tam-dung-ket-thuc' ? setHopTd([...chon.chon]) : setViecChon({ viec: k as ViecHangLoat, ids: [...chon.chon] }))} />
       )}
       {/* P7 (N11, k3): một mục "Tạm dừng / Kết thúc học" thay Lưu trữ + Kết thúc học — cùng hộp một em, thêm số em; lỗi một phần giữ em lỗi trong hộp. */}

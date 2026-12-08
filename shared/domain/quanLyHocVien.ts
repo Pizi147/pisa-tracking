@@ -112,13 +112,17 @@ export type QuyenLopChoDong = {
   /** `student.edit_info` */ suaThongTin: boolean; /** `student.edit_more` (TVV, CX) */ suaThem: boolean;
   /** `cycle.edit` (QL, Quản trị): Quay lại học em đã kết thúc, Xoá */ suaLoTrinh: boolean; /** GV có phân công ở lớp (`hasAssignment` — như `laGvLopDangHoc` của hồ sơ): Đề xuất sửa */ gvLop: boolean;
   /** Admin chi nhánh (máy chủ `coTheNhapThiThat` em đang học = `laAdminCua`): Kết quả thi thật */ nhapThiThat?: boolean;
+  /** N143: Chuyển lớp (ra / sửa / Huỷ quyết định) — máy chủ `duocChuyenLop` (`class.edit` hoặc Admin chi nhánh); không truyền = `chuyenTiep`. */ chuyenLop?: boolean;
+  /** N143: Tạm dừng / Kết thúc học (không Quay lại học) — `cycle.edit` hoặc Admin chi nhánh. */ tamDung?: boolean;
 };
 export function mucQuanLyDong(q: QuyenLopChoDong, em: { status: string; ft: boolean; /** P13: khoá KET / PET. */ kyThi?: boolean }) {
   const trangThai = q.suaHocVien || q.suaThem;   // = máy chủ `suaTrangThai`
   const coLop = em.status === 'active';   // = máy chủ `lopHocCua`: Chuyển lớp / Lộ trình tiếp cần ghi danh đang học (`current`)
+  const chuyen = q.chuyenLop ?? q.chuyenTiep;   // = máy chủ `lopHocCua.chuyenLop`
+  const td = trangThai || !!q.tamDung;   // = máy chủ `lopHocCua` `suaTrangThai || adminCn`
   const quyen: LopHocQuyen = {
-    ghiLoTrinhTiep: coLop && !em.ft && q.chuyenTiep, chuyenLop: coLop && q.chuyenTiep, deXuatChuyenLop: q.suaHocVien && !q.chuyenTiep,
-    tamDung: trangThai, quayLai: trangThai, ketThuc: trangThai, luuTru: false, boLuuTru: false, hocLai: q.suaLoTrinh && em.status === 'finished',
+    ghiLoTrinhTiep: coLop && !em.ft && q.chuyenTiep, chuyenLop: coLop && chuyen, deXuatChuyenLop: q.suaHocVien && !chuyen,
+    tamDung: td, quayLai: trangThai, ketThuc: td, luuTru: false, boLuuTru: false, hocLai: q.suaLoTrinh && em.status === 'finished',
   };
   return mucQuanLyHocVien({
     canEdit: q.suaHocVien, suaThongTin: q.suaThongTin, suaThem: q.suaThem, nhapThiThat: !!q.nhapThiThat, lopHoc: { quyen }, cycle: { ratio: !em.ft, kyThi: !!em.kyThi }, status: em.status,

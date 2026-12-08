@@ -7,7 +7,8 @@ import {
   type HuongLenh, type LoaiLop, type LuatDoiLop, type MucTieuLenh, type ProgrammeCode,
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
-import { badRequest, notFound, nowIso } from '../util.ts';
+import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
+import { duocChuyenLop } from './quyenChuyenLop.ts';
 import { ganChuCaseThieu } from '../cases/owner.ts';
 import { sauDoiChiNhanhEm } from '../worklist/giaoViec.ts';
 import { seGiaoChuyenLop } from './lienPhongBan.ts';
@@ -51,7 +52,7 @@ export function lopHienTaiCua(studentId: number): any {
 export function coTheChuyenLop(p: Principal, sid: number): { enr: any } | null {
   const enr = lopHienTaiCua(sid);
   if (!enr) return null;
-  if (!can(p, PERMISSIONS.CLASS_EDIT, { classId: enr.class_id })) return null;   // PR-CT (Q30-1): chỉ Quản lý ra lệnh, GVCN chỉ đề xuất
+  if (!duocChuyenLop(p, enr.class_id)) return null;   // PR-CT (Q30-1): chỉ người ra lệnh (Head / CX / Admin chi nhánh — N143), GVCN chỉ đề xuất
   return { enr };
 }
 
@@ -110,8 +111,9 @@ export function lopDichChoChuyen(p: Principal, sid: number, theo?: boolean | nul
   const enr = lopHienTaiCua(sid);
   if (!enr) throw badRequest('Học viên không đang học lớp nào.');
   /* PR-CT: danh sách lớp là dữ liệu chỉ đọc, không lộ học viên — GVCN cần nó để chọn "Lớp chuyển đến" khi Đề xuất chuyển lớp. Ra lệnh vẫn chỉ Quản lý (`raLenh`). */
-  require_(p, PERMISSIONS.STUDENT_EDIT, { classId: enr.class_id }, 'Bạn không có quyền xem lớp chuyển đến của học viên này.');
-  const ds = danhSachLopDich(enr.class_id, can(p, PERMISSIONS.CLASS_EDIT, { classId: enr.class_id }));
+  const ra = duocChuyenLop(p, enr.class_id);   // N143: Admin chi nhánh không có `student.edit` nhưng ra lệnh được
+  if (!ra) require_(p, PERMISSIONS.STUDENT_EDIT, { classId: enr.class_id }, 'Bạn không có quyền xem lớp chuyển đến của học viên này.');
+  const ds = danhSachLopDich(enr.class_id, ra);
   const { tuCuoiKhoa, coTheChon } = boiCanhMotEm(enr, demoToday(), theo);
   const maTu = (enr.programme_code ?? null) as ProgrammeCode | null;
   const lop = !tuCuoiKhoa ? ds.lop : ds.lop.filter((c) => !kiemDongChuyenTiep({
@@ -133,7 +135,8 @@ export function danhSachLopDich(boQuaLopId: number, demHocVien = false) {
       `SELECT c.id, c.code, c.branch_id, b.code AS branch_code, c.programme_code, c.is_fast_track, c.route,
               (SELECT u.full_name FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id
                 WHERE ta.class_id = c.id AND ta.is_core = 1 AND ta.status = 'active' LIMIT 1) AS gvcn
-         FROM classes c JOIN branches b ON b.id = c.branch_id WHERE c.status = 'active' AND c.id != ?`,
+         FROM classes c JOIN branches b ON b.id = c.branch_id WHERE c.status = 'active' AND c.id != ?1
+        ORDER BY c.branch_id = (SELECT branch_id FROM classes WHERE id = ?1) DESC, c.code`,   // chủ SP 07/12: cùng chi nhánh lớp cũ trước, chi nhánh khác sau (mọi nơi dùng)
     )
     .all(boQuaLopId) as any[];
   const tienDo = classProgressMany(lopRows.map((r) => r.id));
@@ -595,7 +598,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
 export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | null, theo?: boolean | null) {
   const enr = lopHienTaiCua(sid);
   if (!enr) throw badRequest('Học viên không đang học lớp nào.');
-  require_(p, PERMISSIONS.CLASS_EDIT, { classId: enr.class_id }, 'Bạn không có quyền chuyển lớp học viên này.');   // PR-CT (Q30-1)
+  if (!duocChuyenLop(p, enr.class_id)) throw forbidden('Bạn không có quyền chuyển lớp học viên này.');   // PR-CT (Q30-1) · N143: + Admin chi nhánh
   const conn = db();
   const homNay = demoToday();
   const openCases = conn
