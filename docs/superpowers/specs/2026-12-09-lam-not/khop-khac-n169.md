@@ -14,6 +14,6 @@ Không đổi giao diện (chỉ số band xem trước / lưu) → không ảnh
 
 ## Ghi chú / [XM]
 - Band Writing: chủ SP chốt "Có, đổi cả cũ"; PTA gộp nhánh -w vào PR này. Bản chép mig (02/12, chỉ đọc): 844 lượt đủ W1 + W2 → 239 đổi W, 33 đổi Overall, 36 đổi mức SOS (Mock FT, đều tăng; 22 đã chốt).
-- Case đã tạo giữ `sos_level` cũ (không tự đổi). Lượt cũ chỉ sinh Phối hợp theo mức mới khi có lần ghi mới vào chính lượt đó (`refreshOutcome`); hàm đêm không chạy lại.
+- Case đã tạo giữ `sos_level` cũ (không tự đổi). Lượt có W1 + W2 trước mốc deploy (`KHOA_N169`) không tự sinh Phối hợp vì đổi cách tròn (PTA chốt, chủ SP "Đúng, không sinh"): 22 lượt đã chốt 10/10 → 01/12 — `mucSosDongBo` đồng bộ theo W tròn cũ; hồ sơ vẫn mức mới.
 - W đầu vào lưu lúc nhập: bản thật chưa có W1 / W2 đầu vào (F09 chưa deploy) → không có dữ liệu cũ phải đổi.
 - Ô cũ có tổng tiêu chí lẻ (vd 6 6 6 7, band lưu 6.5): mở hộp nhập điểm thì band xem trước hiện 6 (luật mới), band đã lưu vẫn 6.5 tới khi đổi tiêu chí. Để vậy: ít ô, sửa tiêu chí là khớp.

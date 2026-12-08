@@ -23,7 +23,7 @@ import { announceAutoCase, createPresetPlan, hanKqLucChot, isFastTrackMock, paHe
 import { CO_THE_KHONG_THEO_DOI, PA_QUY_CHE_CHUA_GHI, UNCONFIRMED_PRESET, dongBoTrangThaiCase, sosCaseState } from './sosState.ts';
 import { closeCasesBySystem } from './systemClose.ts';
 import { xoaCaseHeThong } from './cases.ts';
-import { syncSosCoordination } from '../yThuc/phoiHop.ts';
+import { mucSosDongBo, syncSosCoordination } from '../yThuc/phoiHop.ts';
 import { mondayOf } from '../platform/week.ts';
 import { ngayTaoLuot } from '../classes/schedule.ts';
 import { taoPaBoTro } from './boTro.ts';
@@ -432,7 +432,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
    * PHỐI HỢP SOS (rulebook v3, P01–P03) — CHỈ Mock Test FT. Đồng bộ TRƯỚC các lối thoát sớm bên dưới: SOS hết (mức 0) cũng phải tự bỏ những việc
    * điền sẵn chưa làm (P03). Điểm sửa qua sửa lại thì việc theo mức SOS thật; việc đã xong không bao giờ bị xoá.
    */
-  if (isFastTrackMock(attempt, scoringModeOf(attempt))) syncSosCoordination(attempt, kck ? 0 : result.sosLevel);   // OV-9: KCK = không Phối hợp
+  if (isFastTrackMock(attempt, scoringModeOf(attempt))) syncSosCoordination(attempt, kck ? 0 : mucSosDongBo(attempt, result));   // OV-9: KCK = không Phối hợp
 
   const openHere = ghiMocDaDat(p, attempt, result, failing, entry, detectedAt);
 

@@ -18,6 +18,8 @@ export async function runPrDiemTieuChiTests(t: YThucTestKit) {
   const L = d.LOI_TIEU_CHI_NGUYEN;
   const dm: any = await import('../../../shared/domain/index.ts');
   const { bandFromCriteria, writingBand } = await import('../fasttrack/scoring.ts');
+  const require_ph: any = await import('../yThuc/phoiHop.ts');
+  const mig169: any = await import('../migrate/prN169.ts');
 
   check('N16 · DTC-1 · kiemTieuChi: số nguyên 0–9 / null hợp lệ; 6.5, -1, 10, NaN → câu số nguyên', () => {
     for (const v of [6, 0, 9, null]) assert(d.kiemTieuChi(v) === null, `${v} phải hợp lệ`);
@@ -102,6 +104,35 @@ export async function runPrDiemTieuChiTests(t: YThucTestKit) {
     assert(o(aid, 'speaking').band === 6.5, `gửi lại y nguyên: band ${o(aid, 'speaking').band}`);
     attemptsSvc.saveScore(P.admin, aid, 'speaking', { criteria: [6, 6, 7, 6], lyDo: 'Chấm lại N169' }, t.TODAY);
     assert(o(aid, 'speaking').band === 6, `đổi tiêu chí: band ${o(aid, 'speaking').band}`);
+  });
+
+  check('N169-5 · lượt có W1 + W2 trước mốc KHOA_N169: hồ sơ hiện mức SOS mới, Phối hợp đồng bộ theo W tròn cũ (sửa ghi chú không sinh việc); mốc rỗng (DB mới) → theo mức mới', () => {
+    const ph: any = require_ph;
+    const { KHOA_N169 } = mig169;
+    const datMoc = (v: string) => conn.prepare('INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N169, v, v);
+    const cu = get('SELECT value FROM demo_config WHERE key = ?', KHOA_N169)?.value ?? null;
+    conn.exec('BEGIN IMMEDIATE');
+    try {
+      datMoc('2999-01-01T00:00:00.000Z');   // mọi điểm nhập trong phép kiểm là TRƯỚC mốc
+      const aid = emFt('N169sos');   // target 7 → kỳ vọng MT1 6
+      /* L 6 · R 5.5 · S 5.5: W cũ 6 → Overall 6 (đạt kỳ vọng, mức 0); W mới 5.5 → Overall 5.5 (mức > 0). */
+      for (const [k, b] of [['listening', 6], ['reading', 5.5]] as const) conn.prepare(`INSERT INTO assessment_scores (attempt_id, skill, band, entered_at) VALUES (?,?,?,?) ON CONFLICT (attempt_id, skill) DO UPDATE SET band = excluded.band, entered_at = excluded.entered_at`).run(aid, k, b, '2026-10-01T00:00:00.000Z');
+      attemptsSvc.saveScore(P.admin, aid, 'writing1', { criteria: [5, 6, 5, 6] }, t.TODAY);   // 5.5
+      attemptsSvc.saveScore(P.admin, aid, 'writing2', { criteria: [6, 6, 6, 6] }, t.TODAY);   // 6 → W mới 5.5 (dưới), W cũ 6 (đạt)
+      attemptsSvc.saveScore(P.admin, aid, 'speaking', { criteria: [5, 6, 5, 6] }, t.TODAY);
+      const a = get('SELECT * FROM assessment_attempts WHERE id = ?', aid);
+      const r = attemptsSvc.resultOf(a);
+      assert(r.chot && r.bands.writing === 5.5 && (r.sosLevel ?? 0) > 0, `hồ sơ mức mới: chot ${r.chot} W ${r.bands.writing} SOS ${r.sosLevel}`);
+      assert(ph.mucSosDongBo(a, r) === 0, `đồng bộ theo W cũ: ${ph.mucSosDongBo(a, r)}`);
+      const dem = () => get(`SELECT COUNT(*) n FROM sos_coordination_actions WHERE attempt_id = ? AND status != 'removed'`, aid).n as number;   // dòng 'removed' = máy đã bỏ lúc điểm còn dở
+      attemptsSvc.saveScore(P.admin, aid, 'speaking', { note: 'N169 ghi chú' }, t.TODAY);
+      assert(dem() === 0, `sửa ghi chú lượt cũ: ${dem()} việc Phối hợp`);
+      datMoc('');
+      assert(ph.mucSosDongBo(a, r) === r.sosLevel, 'mốc rỗng = mức mới');
+      attemptsSvc.saveScore(P.admin, aid, 'speaking', { note: 'N169 ghi chú 2' }, t.TODAY);
+      assert(dem() > 0, 'mốc rỗng: lượt theo mức mới thì có Phối hợp');
+    } finally { conn.exec('ROLLBACK'); }
+    if (cu === null) conn.prepare('DELETE FROM demo_config WHERE key = ?').run(KHOA_N169);
   });
 
   check('DTC-7 · demTieuChiLe: seed có ô lẻ → mảng không rỗng, soO > 0; chỉ đọc', () => {

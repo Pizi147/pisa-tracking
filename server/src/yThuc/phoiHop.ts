@@ -4,17 +4,18 @@ import { fmtBand, mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
   COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_STATUS_LABEL,
   CHUONG_TRINH_KHONG_CHIA_MON, COORDINATION_SYNC_REVIVE_REASONS, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
   type CoordinationKind, type CoordinationRemoveReason, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, addDaysIso, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet, KIND_CHON_PHOI_HOP, LY_DO_KHONG_CHON, HOAN_TAC_CHON_GIAY, laChonPhoiHop, tuanLich, dsNoiDung, tenNhomMon } from '../../../shared/domain/index.ts';
-import { PERMISSIONS, TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, TRAN_CHU_DAI, bandWriting, roundToHalf } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, conflict, loi, isIsoDate, notFound, nowIso } from '../util.ts';
-import { demoToday, nowNghiepVu } from '../demoConfig.ts';
+import { demoToday, getConfig, nowNghiepVu } from '../demoConfig.ts';
 import { nguoiLucHan } from '../cases/lucHan.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { countAttachments } from '../platform/attachments.ts';
 import { LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
-import { kckCuaLuot, loadBundle, resultOf, routeCuaLuot } from '../fasttrack/attempts.ts';
-import { expectationFor } from '../fasttrack/scoring.ts';
+import { kckCuaLuot, loadBundle, resultOf, routeCuaLuot, scoresOf } from '../fasttrack/attempts.ts';
+import { boTaskTrong, expectationFor } from '../fasttrack/scoring.ts';
+import { KHOA_N169 } from '../migrate/prN169.ts';
 import type { AttemptResult } from '../fasttrack/scoring.ts';
 import { allProgrammes, evaluateRegular, nguongDatKhacMacDinh, nguongDatLop } from '../normal/regular.ts';
 import { branchSql, checkClassInScope, classSql, statScope } from './thongKe.ts';
@@ -79,6 +80,24 @@ const tieuDeViec = (r: any): string => `${r.kind === 'other' && r.custom_name ? 
  *   · việc điền sẵn `pending` mà bảng mới không còn → tự `removed · system_sos_changed` (P03). Việc `done` GIỮ NGUYÊN — việc đã làm thật không bị xoá;
  *     việc GVCN tự thêm (`preset = 0`) và việc GVCN đã tự bỏ không bao giờ bị máy đụng.
  */
+/**
+ * N169 (PTA chốt 08/12, chủ SP "Đúng, không sinh"): mức SOS GỬI VÀO `syncSosCoordination`. Lượt có W1 + W2 đều nhập TRƯỚC mốc `KHOA_N169` (lúc deploy)
+ * → mức tính bằng W làm tròn CŨ (gần nhất), để sửa ô khác của lượt cũ không tự sinh Phối hợp chỉ vì đổi cách tròn. Hồ sơ / danh sách / Overall vẫn mức mới.
+ * Nhập lại W1 hoặc W2 sau mốc → lượt theo luật mới. 0 câu thêm (điểm nhớ trong request; mốc nhớ theo tiến trình).
+ * ponytail: hai cách tròn W cùng tồn tại cho lượt cũ (chỉ ở đây) — gỡ hàm này khi mọi lượt Mock có W trước mốc đã hết hiệu lực (lộ trình kết thúc / lưu trữ).
+ */
+export function mucSosDongBo(attempt: any, result: AttemptResult): AttemptResult['sosLevel'] {
+  const moc = getConfig(KHOA_N169);
+  if (!moc || result.sosLevel === null) return result.sosLevel;
+  const rows = scoresOf(attempt.id);
+  const [w1, w2] = (['writing1', 'writing2'] as const).map((k) => rows.find((r) => r.skill === k));
+  if (w1?.band == null || w2?.band == null || boTaskTrong(result.boQua)) return result.sosLevel;
+  if (!w1.entered_at || !w2.entered_at || w1.entered_at >= moc || w2.entered_at >= moc) return result.sosLevel;
+  const wCu = roundToHalf((w1.band + w2.band * 2) / 3);   // cách tròn cũ — W1 = W2 = wCu cho ra đúng W cũ qua `writingBand`
+  if (wCu === bandWriting(w1.band, w2.band)) return result.sosLevel;
+  return resultOf(attempt, rows.map((r) => (r === w1 || r === w2 ? { ...r, band: wCu } : r))).sosLevel;
+}
+
 export function syncSosCoordination(attempt: { id: number; student_id: number; attempt_no: number; cycle_id?: number | null }, sosLevel: number | null) {
   if (sosLevel === null) return;
   const conn = db();
