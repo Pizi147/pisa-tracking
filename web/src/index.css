@@ -2723,11 +2723,13 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .cv-nhom-o:has(+ .cv-nhom-xem) { grid-column: span var(--dg); }
   }
   @container (max-width: 519px) { .cv-nhom-o { gap: 5px; padding: 6px 8px; } .cv-nhom-so { font-size: 14px; } }
+  /* XM-O-TAB-375 (PTA 08/12): < 420 px ba cột ép "Ý thức & phối hợp" gãy hai dòng → ô theo chữ một dòng, thiếu chỗ thì ô xuống hàng
+     (như mockup v35 `.o-nhom` ≥ 500), ô cùng hàng giãn đều lấp hết hàng — Đang theo dõi · Chờ duyệt vẫn cuối. */
   @container (max-width: 419px) {
-    .cv-nhom-bang { grid-template-columns: repeat(3, minmax(min-content, auto)); }
-    .cv-nhom-o { font-size: 12px; }
-    .cv-nhom-xem { grid-column: span var(--sx3); }
-    .cv-nhom-o:has(+ .cv-nhom-xem) { grid-column: span var(--dg3); }
+    .cv-nhom-bang { display: flex; flex-wrap: wrap; }
+    .cv-nhom-xem { display: contents; }
+    .cv-nhom-bang .cv-nhom-o { flex: 1 0 auto; font-size: 12px; }
+    .cv-nhom-ten { display: block; flex: none; white-space: nowrap; }
   }
 }
 
