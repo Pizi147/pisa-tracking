@@ -612,7 +612,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(/function OTenViec[\s\S]{0,2500}<input [^\n]*maxLength=\{200\}/.test(kg) && /l\.truong === 'ten'\) return .*t\('Đổi tên việc'\)/.test(kg), 'ô tên một dòng ≤ 200 + nhật ký "Đổi tên việc"');
     const ls = doc('web/src/ui/LichSuThayDoi.tsx');
     assert(/baoMucDau!\('lich-su', \{ key: 'lich-su', nhan: t\('Lịch sử'\)/.test(ls) && /el\.open = true; el\.scrollIntoView/.test(ls), 'LichSuGap menu: ⋯ "Lịch sử" mở + cuộn tới');
-    assert(/mucGoc\.slice\(0, iNguy\), \.\.\.mucThem\.filter\(\(m\) => !m\.nguyHiem\)/.test(doc('web/src/ui/MenuDong.tsx')), 'mục thân panel chen trước mục nguy hiểm (Xoá cuối)');
+    assert(/\[\.\.\.mucGoc, \.\.\.mucThem\]\.sort\(\(a, b\) => Number\(!!a\.nguyHiem\) - Number\(!!b\.nguyHiem\)\)/.test(doc('web/src/ui/MenuDong.tsx')), 'mục thân panel chen trước mục nguy hiểm (Xoá cuối)');
     const thieu = ['congViec/KhungViecChung', 'congViec/PanelViec', 'congViec/PanelMeeting', 'congViec/PanelTraLai', 'congViec/PanelNhanTin', 'worklist/MgmtTasksPage', 'yThuc/XacNhanXuLyPanel']
       .filter((f) => !/<LichSuGap menu /.test(doc(`web/src/modules/${f}.tsx`)));
     assert(!thieu.length, `Nhật ký panel việc chưa vào ⋯: ${thieu.join(', ')}`);
