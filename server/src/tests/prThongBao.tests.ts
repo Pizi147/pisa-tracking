@@ -104,9 +104,9 @@ export async function runPrThongBaoTests(t: any) {
     const r = intake.commitIntake(P.mbManager, { classId: LOP, rows: [{ fullName: 'Tb Chi', target: 6.5, startWeek: tuanNay, email: emailThu(), dob: '2010-01-01' }], taoViec: true });
     const c = get(`SELECT * FROM tasks WHERE tuyen_loai = 'hv_moi' AND tuyen_khoa = ?`, r.nhap);
     assert(c, 'không có việc chính');
-    const theo = all(`SELECT user_id u FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ?`, c.id).map((x) => x.u as number);
+    /* #2790: người theo dõi mặc định không còn là dòng `viec_theo_doi` (tính lúc gửi) — người nhận "Xong" kiểm ở `xong` bên dưới. */
     const con = all(`SELECT id, assignee_user_id u FROM tasks WHERE parent_task_id = ?`, c.id);
-    assert(con.length && theo.length, JSON.stringify({ con, theo }));
+    assert(con.length, 'không có việc con');
     /* Xong từng việc con bằng người giữ (đường thật `ghiTienDoMgmt` qua Hoàn thành). */
     const pOf = (u: number) => loadPrincipal(u);
     for (const x of con) { mgmt.updateMgmtTask(pOf(x.u), x.id, { progress: "done" }); xoaNho(); }

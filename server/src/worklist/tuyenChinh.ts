@@ -137,7 +137,9 @@ export function gomChuongViecChinh<T>(fn: () => T): T {
   const gom: { boi: number; tin: TinTheoDoi[] }[] = (dangGom = []);
   try { return fn(); } finally {
     dangGom = null;
-    for (const boi of new Set(gom.map((g) => g.boi))) baoTheoDoiLo('van_hanh', gom.filter((g) => g.boi === boi).flatMap((g) => g.tin), boi);
+    /* Người theo dõi mặc định đọc MỘT lần cho cả lượt (không một câu mỗi giao dịch — PHEP-DO-LO huỷ 8 quyết định). */
+    const md = themMacDinhLo([...new Set(gom.flatMap((g) => g.tin.map((x) => x.id)))]);
+    for (const boi of new Set(gom.map((g) => g.boi))) baoTheoDoiLo('van_hanh', gom.filter((g) => g.boi === boi).flatMap((g) => g.tin.map((x) => ({ ...x, them: md.get(x.id) ?? [] }))), boi);
   }
 }
 function ghiTienDo(ds: readonly DongChinh[], moi: 'done' | 'not_started' | 'stopped', lyDo: string, chu: string | null = null, boi: number | null = 0): void {
@@ -149,9 +151,11 @@ function ghiTienDo(ds: readonly DongChinh[], moi: 'done' | 'not_started' | 'stop
     const tin = ds.filter((d) => d.title).map((d) => ({ id: d.id, tieuDe: d.title!, khoa: luc0,
       suKien: moi === 'done' ? 'xong' as const : moi === 'stopped' ? 'dung' as const : 'tien_do' as const,
       chiTiet: moi === 'done' ? 'Tự xong theo việc con' : moi === 'stopped' ? chu : 'Mở lại theo việc con' }));
-    const md = themMacDinhLo(tin.map((x) => x.id));
-    const tinDu = tin.map((x) => ({ ...x, them: md.get(x.id) ?? [] }));
-    if (dangGom) dangGom.push({ boi, tin: tinDu }); else baoTheoDoiLo('van_hanh', tinDu, boi);
+    if (dangGom) dangGom.push({ boi, tin });   // người theo dõi mặc định: đọc khi gửi cả lượt
+    else {
+      const md = themMacDinhLo(tin.map((x) => x.id));
+      baoTheoDoiLo('van_hanh', tin.map((x) => ({ ...x, them: md.get(x.id) ?? [] })), boi);
+    }
   }
   const luc = nowIso();
   db().prepare(`UPDATE tasks SET progress = ?, stop_reason = ?, completed_at = ?, review_on = NULL, help_user_id = NULL, help_name = NULL, updated_at = ?
