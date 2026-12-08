@@ -15,6 +15,7 @@ export async function runPrTuyenLeTests(t: any) {
   const students: any = await import('../students/students.ts');
   const mgmt: any = await import('../worklist/mgmttasks.ts');
   const khoiPhuc: any = await import('../platform/khoiPhucRac.ts');
+  const xoaHv: any = await import('../students/xoaHocVien.ts');
   const tuyenChinh: any = await import('../worklist/tuyenChinh.ts');
   console.log('\nS3 L32 / L34 · Ô "Tạo việc" khi đổi HV / lớp');
 
@@ -126,6 +127,44 @@ export async function runPrTuyenLeTests(t: any) {
     tuyenChinh.quetViecChinh();
     assert(get('SELECT progress FROM tasks WHERE id = ?', c.id).progress === p0, 'xoá hết việc con: việc chính giữ mở');
   }));
+
+  check('TLE-P3a · rà PTA #2777 (1): mã việc lấy MAX theo SỐ — có CV-9999 và CV-10000…CV-10060 thì mã mới CV-10061 (cũ: "Không cấp được mã việc", cuộn cả thao tác)', () => thu(() => {
+    /* chép một việc sẵn có thành 62 việc mã CV-9999…CV-10060 (thứ tự chữ: CV-9999 lớn nhất) */
+    const cot = all(`SELECT name FROM pragma_table_info('tasks') WHERE name NOT IN ('id', 'code')`).map((c) => c.name).join(', ');
+    conn.prepare(`INSERT INTO tasks (code, ${cot}) SELECT 'CV-' || (9999 + v.value), ${cot} FROM json_each(?) v, (SELECT * FROM tasks ORDER BY id LIMIT 1)`)
+      .run(JSON.stringify(Array.from({ length: 62 }, (_, i) => i)));
+    assert(tuyenChinh.maMoi(2).join() === 'CV-10061,CV-10062', tuyenChinh.maMoi(2).join());
+    const c = chinh('hv_moi', them(lop(), ['Tle Ma']).nhap);
+    assert(c && Number(c.code.slice(3)) >= 10061, `việc chính: ${c?.code}`);
+  }));
+
+  check('TLE-P3b · rà PTA #2777 (2): xoá HV có lệnh chuyển lớp → việc chính Dừng hẳn + gỡ khoá tuyến (lưới đêm không "tự xong", lệnh mới dùng lại id không mở lại việc cũ); khôi phục HV → khoá về', () => thu(() => {
+    const v = get(`SELECT t.id, l.id AS lenh, l.student_id AS sid FROM tasks t JOIN lenh_chuyen_lop l ON l.id = t.tuyen_khoa
+      WHERE t.tuyen_loai = 'chuyen_lop' AND t.progress NOT IN ('done', 'stopped') ORDER BY t.id LIMIT 1`);
+    assert(v, 'seed: không có việc chính Chuyển lớp đang mở');
+    const rac = xoaHv.xoaHocVien(P.admin, v.sid).thungRacId;
+    const t1 = get('SELECT progress, tuyen_loai, tuyen_khoa FROM tasks WHERE id = ?', v.id);
+    assert(t1.progress === 'stopped' && t1.tuyen_loai === null && t1.tuyen_khoa === null, JSON.stringify(t1));
+    tuyenChinh.quetViecChinh();
+    assert(get('SELECT progress FROM tasks WHERE id = ?', v.id).progress === 'stopped' && !tuyenChinh.docViecChinh('chuyen_lop', [v.lenh]).size, 'lưới đêm / khoá lệnh cũ');
+    xoaNho();
+    khoiPhuc.khoiPhucRac(P.admin, rac);
+    const t2 = get('SELECT progress, tuyen_loai, tuyen_khoa FROM tasks WHERE id = ?', v.id);
+    assert(t2.tuyen_loai === 'chuyen_lop' && t2.tuyen_khoa === v.lenh && t2.progress === 'stopped', `khôi phục: ${JSON.stringify(t2)}`);
+  }));
+
+  check('TLE-P3c · rà PTA #2777 (3): người mở lại việc chính đã tự xong → giữ mở (đồng bộ + lưới đêm không đóng lại)', () => thu(() => {
+    const c = chinh('hv_moi', them(lop(), ['Tle Mo']).nhap);
+    for (const x of con(c.id)) conn.prepare(`UPDATE tasks SET progress = 'done' WHERE id = ?`).run(x.id);
+    tuyenChinh.quetViecChinh();
+    assert(get('SELECT progress FROM tasks WHERE id = ?', c.id).progress === 'done', 'tự xong');
+    xoaNho();
+    mgmt.updateMgmtTask(P.mbManager, c.id, { progress: 'doing' });
+    tuyenChinh.quetViecChinh();
+    tuyenChinh.dongBoViecChinh({ cha: [c.id] });
+    assert(get('SELECT progress FROM tasks WHERE id = ?', c.id).progress === 'doing', 'mở tay: giữ mở');
+  }));
+
 
   check('TLE-9 · việc chính Chuyển lớp / Đổi GV không xoá được (xoá thì máy tạo lại) — Dừng hẳn; việc chính tuyến lẻ vẫn xoá được', () => thu(() => {
     const L = lop();
