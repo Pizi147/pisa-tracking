@@ -2,12 +2,12 @@
  * N166 (chủ SP 08/12 tối) — XOÁ VIỆC PHỐI HỢP SOS CŨ, MỘT LẦN lúc deploy (khoá `demo_config` `KHOA_N166`, giá trị = ngày chạy; DB mới: `napDuLieuNen` đặt sẵn '').
  * "mạnh tay xóa thẳng những tuyến task … liên quan đến phối hợp SOS cũ từ tháng 11 trở về quá khứ, cái gì từ tháng 12 thì giữ".
  * Lượt Mock có việc Phối hợp ĐẦU TIÊN tạo trước 01/12/2026 giờ VN (= 2026-11-30 17:00 UTC) → xoá CẢ TUYẾN của lượt:
- *   · việc Phối hợp (`sos_coordination_actions`, cả bước "Chọn phối hợp"), phần Meeting (`meeting_phan`), việc TVV Trao đổi với PH (`viec_bao_ph` + lần ghi), việc chính `viec_sos_cha`;
+ *   · việc Phối hợp (`sos_coordination_actions`), phần Meeting (`meeting_phan`), việc TVV Trao đổi với PH (`viec_bao_ph` + lần ghi), việc chính `viec_sos_cha`;
  *   · người theo dõi / lịch sử giao / hạn / mô tả / kết quả / Khẩn của các việc đó + việc chính (loại 'sos', id = lượt), bản ghi đảo, bỏ theo dõi tuyến, tệp đính kèm;
  *   · chuông của các việc đó (giao việc `gv:*`, TVV đóng `bao-ph-dong:*`, nhắc `nhac:{khoá dòng}:*`, entity `sos_coordination_action`);
  *   · việc con tay trỏ các việc đó → `cha_id` 0 như `donViec` (giữ `cha_loai`: không lên bảng Vận hành).
  * GIỮ: lượt, điểm, Case, PA, chuông "SOS n" (`sos:`), nhật ký hệ thống, sổ nghĩa vụ (đêm tự đánh dấu 'da-xoa').
- * ponytail: sửa điểm lượt cũ sau đó → `syncSosCoordination` sinh lại bước "Chọn phối hợp" (lượt không còn dòng nào) — đúng luật lượt mới, chấp nhận.
+ * ponytail: sửa điểm lượt cũ sau đó → `syncSosCoordination` sinh lại cả tuyến như lượt mới (lượt không còn dòng nào; N170) — đúng luật lượt mới, chấp nhận.
  */
 import { demoToday } from '../demoConfig.ts';
 
