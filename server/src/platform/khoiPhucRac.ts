@@ -11,6 +11,7 @@ import { khoiPhucTraLaiKhiXoa, type TraLaiKhiXoa } from '../yThuc/traLai.ts';
 import { ownerAccess } from './attachments.ts';
 import { quyenXoaViec } from '../worklist/mgmttasks.ts';
 import { kiemKhoiPhucBanGiao } from '../classes/xoaBanGiao.ts';
+import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import { GIU_NGAY, docMucRac, khoiPhucMuc, kiemGoc, type DuLieuRac, type MucRac } from './thungRac.ts';
 
 /**
@@ -93,6 +94,7 @@ export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string;
     if (m.loai === 'pa') dongBoTrangThaiCase(dongGoc(m, 'case_interventions').case_id);
     if (m.loai === 'ket_qua_pa') dongBoTrangThaiCase(dongGoc(m, 'case_followups').case_id);   // N37: Case đã hoàn thành giữ nguyên (xoá PA không chặn Case xong)
     if (m.loai === 'vi_pham') chotHanXuLy([dongGoc(m, 'violations').student_id]);
+    if (m.loai === 'viec') dongBoViecChinh({ task: [Number(anh.get('tasks')?.get(m.doi_tuong_id) ?? m.doi_tuong_id)] });   // S3: việc con về → việc chính đã tự xong mở lại
     /* P1-03 (AUDIT-2111): yêu cầu trả lại đã về "mở" theo bản chụp → Trao đổi với PH "Chờ GV sửa", hạn như trước, TVV nhận tin. */
     if (m.loai === 'vi_pham') khoiPhucTraLaiKhiXoa(duLieu(m).phu?.traLai as TraLaiKhiXoa | undefined, p.userId, m.id);
   });

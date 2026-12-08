@@ -43,7 +43,7 @@ export async function runPrOv6b2Tests(t: YThucTestKit) {
   }) as { id: number; code: string };
   const them = (lop: number, ten: string) => {
     /* P13: lớp KET / PET nhận Target theo thang Cambridge (band 6.5 là lỗi) — thêm em không Target. */
-    const r = intake.commitIntake(P.admin, { classId: lop, rows: [{ fullName: ten, startWeek: khaiGiang, email: emailThu(), dob: '2010-01-01' }] });
+    const r = intake.commitIntake(P.admin, { classId: lop, taoViec: false, rows: [{ fullName: ten, startWeek: khaiGiang, email: emailThu(), dob: '2010-01-01' }] });
     assert(r.added === 1, `thêm ${ten}: ${JSON.stringify(r.failed)}`);
     return r.studentIds[0] as number;
   };

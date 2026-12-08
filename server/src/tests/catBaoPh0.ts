@@ -5,11 +5,13 @@
  */
 export function catBaoPh0(schema: string): string {
   const cat = schema
+    /* S3 D1: tuyen_loai / tuyen_khoa thêm SAU BAOPH-0 (cuối tasks) — nơi so cột chạy `migratePrTuyenChinh` sau `themCotPrTepXuLy`. */
+    .replace(/,\n  \/\* S3 D1 \(PTA 09\/12\)[\s\S]*?tuyen_loai TEXT, tuyen_khoa INTEGER\n\);/, '\n);').replace(/CREATE INDEX idx_task_tuyen[^\n]*\n/, '')
     /* TEP-XU-LY (N116 ③): tep_bo thêm SAU BAOPH-0 — cắt cùng khối; nơi so cột chạy `themCotPrTepXuLy` sau `themCotPrBaoPh0`. */
     .replace(/,\n  -- BAOPH-0 \(N72 ⑥, 4\.6\): giao việc[^\n]*\n  phu_trach_id[^\n]*\n  -- TEP-XU-LY[^\n]*\n  tep_bo TEXT\n\);/, '\n);')
     .replace(/-- BAOPH-0 \(N72 ⑥, 4\.6\): KHỐI GIAO VIỆC[\s\S]*?idx_dm_giao[^\n]*\n/, '')
     .replace(/hang_muc TEXT,\n  \/\* BAOPH-0[\s\S]*?cha_loai TEXT, cha_id INTEGER\n\);\nCREATE INDEX idx_task_cha[^\n]*\n/, 'hang_muc TEXT\n);\n');
-  if (/BAOPH-0|viec_xu_ly|cha_loai|tep_bo/.test(cat)) throw new Error('schema.sql đổi khuôn — sửa bộ cắt catBaoPh0');
+  if (/BAOPH-0|viec_xu_ly|cha_loai|tep_bo|tuyen_loai/.test(cat)) throw new Error('schema.sql đổi khuôn — sửa bộ cắt catBaoPh0');
   return cat;
 }
 

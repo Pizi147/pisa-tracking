@@ -132,7 +132,8 @@ export async function runHoSoHocVienTests(t: YThucTestKit) {
       for (const x of tatCa) {
         assert((x.quaHanNgay !== null) === (x.han !== null && x.han < t.TODAY), `HV ${student_id}: quaHanNgay phải = (hạn < hôm nay ${t.TODAY}): ${JSON.stringify(x)}`);
         /* AU-VIEC P1-04: tên việc Phối hợp SOS do Quản trị cấu hình (CAU-HINH-CASE-SOS) — giữ đúng tên Công việc, không ép động từ. */
-        if (x.loai !== 'cho-duyet' && x.loai !== 'phoi-hop-sos') {   // UI-HO-SO-HV (nợ #515): Chọn bước tiếp cũng bắt đầu bằng động từ
+        /* S3 D1: việc Vận hành (tay hoặc việc chính tuyến "HV mới · …") giữ đúng tên Công việc — không ép động từ. */
+        if (x.loai !== 'cho-duyet' && x.loai !== 'phoi-hop-sos' && x.loai !== 'van-hanh') {   // UI-HO-SO-HV (nợ #515): Chọn bước tiếp cũng bắt đầu bằng động từ
           assert(/^(Chọn bước tiếp|Ghi kết quả|Xác nhận Case|Thêm PA|Xác nhận PA|Kết quả|Nộp kế hoạch bổ trợ|Trao đổi với PH|Ghi Mini Test|Xác nhận xử lý|Ghi nhận|Xem|Mô tả Case|Ghi "Đã thực hiện"|Bàn giao|Bổ sung hồ sơ)( |$)/.test(x.chu), `HV ${student_id}: câu phải bắt đầu bằng động từ: "${x.chu}"`);
         }
         /* Mục 3 (chủ sản phẩm 22/09): tên kỹ năng ĐẦY ĐỦ, không viết tắt L / R / W1 / W2 / S. */

@@ -3,7 +3,8 @@
  * và mọi việc. Dòng BÀI lệch (trước ≠ sau) ghi `nghia_vu_lech` — biết thao tác nào quên gọi `ghiSo`. Việc ở PR-1 chỉ ghi theo chi nhánh (không gắn từng
  * đường ghi) nên đổi của việc chỉ đếm (`doiViec`), không ghi nhật ký lệch.
  */
-import { db } from '../db.ts';
+import { db, tx } from '../db.ts';
+import { quetViecChinh } from '../worklist/tuyenChinh.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays } from '../util.ts';
 import { ghiSoLuot, ghiSoViecChiNhanh } from '../phanTich/soNghiaVu.ts';
@@ -49,6 +50,8 @@ export function doiChieuSo(homNay = demoToday(), viecCn?: readonly number[], coL
     try { dienMocQuyChe({ tatCa: true }); } catch (e) { console.error('[doi-chieu-so] điền mốc PA quy chế lỗi', e); }
     /* PR-B: dòng theo dõi "quá hạn" của việc đã đóng tự gỡ — một lần mỗi đêm. */
     try { goQuaHanDaXong(); } catch (e) { console.error('[doi-chieu-so] gỡ theo dõi quá hạn lỗi', e); }
+    /* S3 D1: lưới an toàn — việc chính của tuyến tự xong theo việc con (đường ghi nào lỡ không đồng bộ). */
+    try { tx(quetViecChinh); } catch (e) { console.error('[doi-chieu-so] việc chính tuyến lỗi', e); }
   }
   const tu = addDays(homNay, -56);
   let bai = 0, lechBai = 0, doiViec = 0, cn = 0;

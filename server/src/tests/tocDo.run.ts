@@ -1728,7 +1728,14 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Rà PTA #2619: chụp lại 'QT tat-ca' — `ownerQl` chỉ việc KHÔNG học thuật (việc chấm môn chưa phân công của Head bỏ cờ). Trước: 4ef360f7f4aa9269 */
     /* N135 (chủ SP 03/12, sau N134): chụp lại 9 băm — đổi CÓ CHỦ Ý CHỈ THỨ TỰ dòng (`soSanhDongViec`: Khẩn → quá hạn → hạn sớm → cùng hạn theo lớp → HV, thay lớp trước).
        QT toi / ADMIN toi giữ. Trước (main sau N134): QL toi 0597ef17c28f70b2 · GVCN toi 89c5d730a9af18ea · GVBM toi f49d0d0a85b4c72d · GVCN_THUONG toi 89c5d730a9af18ea · QL tat-ca 62d1cd5657737da2 · QT tat-ca 9cdb8aa57d45e760 · QT tat-ca cn 4ffb36c904afd820 · QL gvcn d1ae6eafbe641fae · GVS toi 2838fe76e744871b */
-    'QL toi': 'b1a5472cb8e4c1c8', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': 'b1408689c3427b2f', 'GVBM toi': '90f050316abcf1d8',
+    /* S3 L30 / L31 + XM-1 L33 (PTA 09/12): chụp lại 8 băm (QT / ADMIN toi, GVS giữ) — đổi CÓ CHỦ Ý: (1) lệnh chuyển lớp / đổi GV của seed có việc chính
+       (`tasks.tuyen_*`, người phụ trách = người ra lệnh → "Của tôi" của QL, "Tất cả" Head / QT); (2) hạn bàn giao = Chủ nhật tuần ra lệnh (`hanChuNhat`) thay 7 ngày.
+       Đã kiểm: tắt `taoViecChinh` + trả `hanBanGiao` / hint nhóm Bàn giao về cũ trong bản dựng → cả 11 băm trùng ảnh cũ. Trước: QL toi 36d7894b284bd7d3 · GVCN toi /
+       GVCN_THUONG toi 750dbb3b7b91d565 · GVBM toi 035bec47c82e7c1d · QL tat-ca 61c32d618163c7ab · QT tat-ca 03f1399ce35e2200 · QT tat-ca cn e077947aa3b399c3 · QL gvcn 0ff2faecdcadf734 */
+    /* Gộp main sau #2776 (L55, PTA chốt): chụp lại 8 băm — đổi CÓ CHỦ Ý CHỈ trường `ten` của Case GV / Head tạo tay → "Case tự tạo" (`mywork.ts`, #2776 không chụp lại).
+       Đã kiểm: xuất JSON 11 góc ở af7c5ea41 (trước gộp) ↔ bản gộp, cùng điều kiện → 8 góc lệch CHỈ dòng `ten` đó, QL / QT / ADMIN toi trùng. Trước: GVCN toi / GVCN_THUONG toi
+       978ad0741f018b00 · GVBM toi ea60fd2a47df5d18 · QL tat-ca 1da407ad85619378 · QT tat-ca 0913f48c3ed0b5d8 · QT tat-ca cn 1568f57e9f458dcc · QL gvcn 03f580b936409664 · GVS toi 3895db1fe1192edf */
+    'QL toi': '2efda8964ac56f3c', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '211360326070f18d', 'GVBM toi': 'd718a41624683d13',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
@@ -1750,9 +1757,11 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        → "GĐCN/CX ghi kết quả họp · …", nhãn nhóm "Kết quả meeting" → "GĐCN/CX ghi kết quả họp", ⓘ nhóm (Mặc định GĐCN…). Đã kiểm: thay ngược ba chuỗi đó trong JSON trước khi băm
        → cả 11 băm trùng ảnh cũ. Trước: QL toi 36d7894b284bd7d3, QL tat-ca 61c32d618163c7ab, QT tat-ca 03f1399ce35e2200, QT tat-ca cn e077947aa3b399c3.
        Ghép main bdd445a83 (L55 #2776 + chụp lại #2780): chụp lại CHỈ 4 góc trên (QL toi trùng băm nhánh trước ghép — L55 không đổi góc này); 7 góc kia giữ băm main.
-       Trước (main bdd445a83): QL toi 36d7894b284bd7d3 · QL tat-ca f7786b280a3363a7 · QT tat-ca 61de18435259775b · QT tat-ca cn 502be49a18b534b0 */
-    'GVCN_THUONG toi': 'b1408689c3427b2f', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': '8cb70a94db46c6d4', 'QT tat-ca': 'd71db7a009171a45',
-    'QT tat-ca cn': '2fa217f4f9ef1912', 'QL gvcn': '6f747218a655600e', 'GVS toi': '33cd2a5714e91b68',
+       Trước (main bdd445a83): QL toi 36d7894b284bd7d3 · QL tat-ca f7786b280a3363a7 · QT tat-ca 61de18435259775b · QT tat-ca cn 502be49a18b534b0.
+       Ghép main 78097acef (S3 L30–L34 + chụp lại 8 băm): lại CHỈ 4 góc trên lệch; 7 góc kia giữ băm main.
+       Trước (main 78097acef): QL toi 195c3cfc0bc2c0ca · QL tat-ca 776f34a29f9f3f95 · QT tat-ca 48b307e8ee0d5bf8 · QT tat-ca cn 7e3342d7c618f5ad */
+    'GVCN_THUONG toi': '211360326070f18d', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': 'be4bdc1dd055538f', 'QT tat-ca': '78b7b7b1c27655d6',
+    'QT tat-ca cn': '7e4fa5da4853c622', 'QL gvcn': 'e7ba7a052068e6bf', 'GVS toi': '33cd2a5714e91b68',
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [

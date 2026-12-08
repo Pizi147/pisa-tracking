@@ -256,6 +256,9 @@ export async function runPrLpb0Tests(t: any) {
     xoaNho();
     let nt = ntCua(dich);
     assert(nt.length === 1 && nt[0].loai === 'doi_gv' && nt[0].so === 1 && nt[0].trang_thai === 'mo', JSON.stringify(nt));
+    /* S3 L31: việc chính "Đổi GV" theo việc Nhận thông tin (khoá = id việc), người giao = người lưu. */
+    const vc = () => get(`SELECT * FROM tasks WHERE tuyen_loai = 'doi_gv' AND tuyen_khoa = ?`, nt[0].id);
+    assert(vc() && vc().created_by === P.mbManager.userId && !['done', 'stopped'].includes(vc().progress), `L31 việc chính: ${JSON.stringify(vc())}`);
     const view = lpb.xemNhanTin(P.mbManager, nt[0].id);
     assert(view.doi.length === 1 && view.doi[0].khoa === 'listening', JSON.stringify(view.doi));
     const tu = tuyen.dungTuyen(P.mbManager, { loai: 'doi_gv', khoa: String(nt[0].id) });
@@ -271,6 +274,7 @@ export async function runPrLpb0Tests(t: any) {
     xoaNho();
     nt = ntCua(dich);
     assert(nt[0].trang_thai === 'bo' && nt[0].bo_ly_do === 'het_doi', `huỷ lịch đổi: ${JSON.stringify(nt)}`);
+    assert(vc().progress === 'stopped', `L31: Nhận thông tin bỏ → việc chính Dừng hẳn: ${vc().progress}`);
     pc.hoanTacLuu(P.mbManager, { dao: h.dao });
     xoaNho();
     assert(ntCua(dich)[0].trang_thai === 'mo', 'Hoàn tác huỷ → mở lại');

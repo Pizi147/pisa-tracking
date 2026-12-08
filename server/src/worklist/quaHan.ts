@@ -8,6 +8,7 @@
  * `goQuaHanDaXong`: dòng `qua_han` của việc đã đóng tự gỡ (một lần mỗi đêm).
  */
 import { db, tx } from '../db.ts';
+import { dongBoViecChinh } from './tuyenChinh.ts';
 import { LUOT_SAU_THI_SQL } from '../students/tamDung.ts';
 import { BAO_QUA_HAN_NGAY, LUAT_QUA_HAN, hanPhoiHop, VAI_GDCN, VAI_LEAD_TVV, duongHoSoHocVien, hanTheoNgay, ngayTheoGioVN, type VaiBaoQuaHan } from '../../../shared/domain/index.ts';
 import { addDays, nowIso } from '../util.ts';
@@ -88,6 +89,7 @@ function tuChotNhanTin(cn: number, homNay: string): number {
           ON CONFLICT (loai, ref_id) DO NOTHING`).run(r.id, MAY_CHOT_NHAN_TIN, nowIso());
       writeAudit({ actorUserId: null, action: 'nhan_tin.tu_chot', entityType: 'viec_nhan_tin', entityId: r.id, entityLabel: MAY_CHOT_NHAN_TIN,
         before: { trangThai: 'mo' }, after: { trangThai: 'xong', moc } });
+      dongBoViecChinh({ nhanTin: [r.id] });   // S3 D1
     });
   }
   return n;

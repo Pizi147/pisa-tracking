@@ -7,6 +7,7 @@ import {
 } from '../../../shared/domain/index.ts';
 import { boMonThuong, docMon, duocDoiMon } from '../fasttrack/monDangKy.ts';
 import { demoToday } from '../demoConfig.ts';
+import { docTaoViec, dungTuyenLe, tuyenLe } from '../worklist/tuyenLe.ts';
 import { docSlots, ghiPhanCong, kiemTruocPhanCong } from './classes.ts';
 import { allProgrammes, mocChupVaoLop, programmeByCode, taoBaiThuongMacDinh } from '../normal/regular.ts';
 import { activeRouteCodes } from '../platform/sysconfig.ts';
@@ -524,6 +525,8 @@ export function hoanTacNhap(p: Principal, nhapVao: unknown, homNayIso = nowIso()
     try { const r = xoaHocVien(p, id, { daKiemQuyen: true }); kq.ok.push(id); kq.thungRac.push(r.thungRacId); }
     catch (er: any) { kq.failed.push({ studentId: id, message: er?.message ?? 'Không xoá được.' }); }
   }
+  /* S3 L32: cả lô đã gỡ → việc HV mới của lô Dừng hẳn (còn em nào ở lại thì việc giữ). */
+  if (kq.ok.length && !kq.failed.length) tx(() => dungTuyenLe('hv_moi', nhap, 'Hoàn tác thêm HV'));
   return kq;
 }
 
@@ -536,6 +539,7 @@ export function commitIntake(
     rows: IntakeRow[];
     classId?: number | null; defaultStartWeek?: string | null;
     defaultClassId?: number | null;
+    /** S3 L32: ô "Tạo việc" (mặc định BẬT). */ taoViec?: unknown;
     idempotencyKey?: string;
     /** N155: môn học của CẢ LÔ (ô đầu panel); không gửi / null = đủ môn. */
     monDangKy?: unknown;
@@ -703,6 +707,11 @@ export function commitIntake(
     if (out.added) out.nhap = writeAudit({ actorUserId: p.userId, action: 'student.bulk_add', entityType: 'class', entityId: cls.id,
       entityLabel: `${out.added} học viên`, after: { added: out.added, skipped: out.skipped, lop: cls.code,
         hv: ok.map((r, i) => ({ id: studentIds[i], ten: r.fullName })) } });
+    /* S3 L32: HV mới → việc chính (một việc mỗi lô, khoá = nhật ký lô) + GVCN · BPXL nhận thông tin, hoặc chỉ chuông. Mô tả: thông tin cơ bản từng HV. */
+    if (out.nhap) tuyenLe(p, 'hv_moi', { khoa: out.nhap, lop: cls.id, hv: ok.map((r, i) => ({ id: studentIds[i], ten: r.fullName ?? '' })),
+      dong: ok.map((r) => `- **${r.fullName ?? ''}**${[r.baselineScore != null && r.baselineScore !== '' ? `Đầu vào ${r.baselineScore}` : null,
+        r.target != null && r.target !== '' ? `Target ${r.target}` : null, r.examDate ? `Dự kiến thi ${String(r.examDate).split('-').reverse().join('/')}` : null].filter(Boolean).map((x) => ` · ${x}`).join('')}`),
+      tao: docTaoViec('hv_moi', input.taoViec) });
     if (key) {
       donKhoaGuiCu(conn, nowIso());
       conn.prepare('INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES (?,?,?)')
@@ -850,7 +859,7 @@ export type KetQuaTaoLopHangLoat =
  *   3. Kiểm từng dòng (`kiemDongTaoLop`) + trùng mã GIỮA các dòng. Có lỗi, hoặc `dryRun` → trả lỗi từng dòng + mã xem trước, không ghi.
  *   4. Ghi mọi dòng trong MỘT giao dịch; lỗi giữa chừng → cuộn lại hết.
  */
-export function taoLopHangLoat(p: Principal, input: { rows: unknown; idempotencyKey?: string | null; dryRun?: boolean },
+export function taoLopHangLoat(p: Principal, input: { rows: unknown; idempotencyKey?: string | null; dryRun?: boolean; /** S3 L34: ô "Tạo việc" (mặc định TẮT). */ taoViec?: unknown },
   /** Chỉ phép kiểm: chạy sau khi ghi mỗi dòng (giả lập lỗi giữa giao dịch). */
   sauMoiDong?: (i: number) => void): KetQuaTaoLopHangLoat {
   const raw = input.rows;
@@ -894,6 +903,9 @@ export function taoLopHangLoat(p: Principal, input: { rows: unknown; idempotency
     const vuaGhi = daGhi();
     if (vuaGhi) return JSON.parse(vuaGhi.value) as KetQuaTaoLopHangLoat;
     const lop = ok.map((d, i) => { const r = ghiDongTaoLop(p, d); sauMoiDong?.(i); return r; });
+    /* S3 L34: lớp mới → việc GV · BPXL nhận thông tin (ô "Tạo việc") hoặc chỉ chuông. ponytail: vài câu mỗi lớp — lô tạo lớp ≤ TOI_DA_DONG_TAO_LOP, hiếm. */
+    const tao = docTaoViec('lop_moi', input.taoViec);
+    ok.forEach((d, i) => tuyenLe(p, 'lop_moi', { khoa: lop[i].id, lop: lop[i].id, hv: [], dong: d.tuanBatDau ? [`- Khai giảng: ${tuanLich(d.tuanBatDau, demoToday())}`] : [], tao }));
     const out: KetQuaTaoLopHangLoat = { ok: true, lop };
     if (lop.length > 1) {
       writeAudit({ actorUserId: p.userId, action: 'class.bulk_create', entityType: 'class', entityLabel: `${lop.length} lớp`,
@@ -921,8 +933,8 @@ export function donKhoaGuiCu(conn: any, now: string): void {
  * luật phân công TRƯỚC, sai thì không ghi gì — không còn "lớp tàng hình" không ai phụ trách. Thiếu phân công vẫn tạo được (L4).
  * PR-QU: một lớp = lô một dòng của `taoLopHangLoat` (một đường kiểm, một đường ghi); lỗi dòng → 400 với câu lỗi đầu tiên như cũ.
  */
-export function taoLopVaPhanCong(p: Principal, input: TaoLopInput & { idempotencyKey?: string | null }): { id: number; code: string } {
-  const r = taoLopHangLoat(p, { rows: [input], idempotencyKey: input.idempotencyKey ?? null });
+export function taoLopVaPhanCong(p: Principal, input: TaoLopInput & { idempotencyKey?: string | null; taoViec?: unknown }): { id: number; code: string } {
+  const r = taoLopHangLoat(p, { rows: [input], idempotencyKey: input.idempotencyKey ?? null, taoViec: input.taoViec });
   if (!r.ok) throw badRequest(r.loi[0]?.loi ?? 'Không tạo được lớp.');
   return { id: r.lop[0].id, code: r.lop[0].code };
 }

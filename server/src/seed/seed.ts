@@ -48,15 +48,17 @@ import { theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { MOC_LICH_SU } from '../migrate/prOv15g.ts';
 import { apMonDangKy } from '../fasttrack/monDangKy.ts';
 import { loadPrincipal } from '../permissions.ts';
+import { TUYEN_LE } from '../worklist/tuyenLe.ts';
 import { dienLienHeChiNhanh } from '../migrate/prChiNhanhLienHe.ts';
 
 const NOW = nowIso();
 
 /** 2.4: dữ liệu demo dựng điểm S chéo bằng Admin — bật luật cũ (ghi người nhập là người chấm) CHỈ trong lúc seed (`GHI_NGAM_NGUOI_CHAM`). */
 export function runSeed() {
-  const cu = GHI_NGAM_NGUOI_CHAM.bat;
+  const cu = GHI_NGAM_NGUOI_CHAM.bat, cuLe = TUYEN_LE.bat;
+  TUYEN_LE.bat = false;   // S3 L32 / L34: HV, lớp mẫu là dữ liệu có sẵn — không sinh việc / chuông tuyến lẻ
   GHI_NGAM_NGUOI_CHAM.bat = true;
-  try { return runSeedTho(); } finally { GHI_NGAM_NGUOI_CHAM.bat = cu; }
+  try { return runSeedTho(); } finally { GHI_NGAM_NGUOI_CHAM.bat = cu; TUYEN_LE.bat = cuLe; }
 }
 function runSeedTho() {
   recreateSchema();

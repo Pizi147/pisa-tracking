@@ -6,7 +6,7 @@
  * "Ít việc mở" chỉ đếm dòng đã lưu người (`phu_trach_id` / `nguoi_luat` / `assignee_user_id`) — một câu; việc tính lúc đọc không đếm.
  */
 import { db } from '../db.ts';
-import { nho } from '../platform/nguCanhRequest.ts';
+import { nho, nhoTheoBang } from '../platform/nguCanhRequest.ts';
 import { LUOT_SAU_THI_SQL } from '../students/tamDung.ts';
 import { CN_EM } from './hieuLuc.ts';
 
@@ -82,7 +82,7 @@ export function cvxlCuaLop(lopId: number | null | undefined): number | null {
 }
 
 /** Người giữ vai Head / Quản trị / Lead TVV / GĐCN (mọi chi nhánh) — MỘT câu mỗi request; sắp theo lúc được gán. Kiểm "còn hiệu lực" lúc đọc, Head lùi một người. */
-const giuVai = () => nho('nguoi-nhan:giu-vai', () => db().prepare(`SELECT r.key AS k, ur.user_id AS u, ur.branch_id AS b FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+const giuVai = () => nhoTheoBang(['user_roles', 'roles', 'users'], 'nguoi-nhan:giu-vai', () => db().prepare(`SELECT r.key AS k, ur.user_id AS u, ur.branch_id AS b FROM user_roles ur JOIN roles r ON r.id = ur.role_id
     JOIN users u ON u.id = ur.user_id WHERE r.key IN ('manager', 'system_admin', 'lead_consultant', 'branch_director') AND ${HOAT_DONG} ORDER BY ur.created_at, ur.id`).all() as { k: string; u: number; b: number | null }[]);
 /** `u` còn giữ vai `vai` gán ĐÚNG chi nhánh `cn`. */
 export const conVaiO = (u: number | null | undefined, vai: string, cn: number | null | undefined): boolean => !!u && !!cn && giuVai().some((x) => x.u === u && x.k === vai && x.b === cn);
