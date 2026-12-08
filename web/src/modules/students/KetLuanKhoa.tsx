@@ -9,7 +9,7 @@ import { useLoiForm } from '../../ui/loiForm.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { chuPtMiniTest, tyLeMiniTest } from '../cases/miniTestCau.ts';
-import { REGULAR_SKILLS, mocThuong, nguongMiniTest, chuHopKetLuan, dsLoi, duongLoTrinhLop, ngay, tenMon, tenMonNgan, type GoiYCuoiKhoa } from '@shared/domain/index.ts';
+import { REGULAR_SKILLS, mocThuong, tutorHvMacDinh, nguongMiniTest, chuHopKetLuan, dsLoi, duongLoTrinhLop, ngay, tenMon, tenMonNgan, type GoiYCuoiKhoa } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
 /** `studentProfile().cuoiKhoa` — cùng hình với `EmCuoiKhoa` của máy chủ. */
@@ -17,7 +17,7 @@ export type CuoiKhoaEm = {
   attemptId: number | null; tyLe: number | null; scored: number; required: number; monTruot: string[];
   mon: { skill: string; ratio: number | null }[]; goiY: GoiYCuoiKhoa | null;
   quyetDinh: { huong: string; luc: string } | null;
-  ketLuanFt: { dat: boolean | null; nguyenNhan: 'trung_tam' | 'hoc_sinh' | null; mon: string[]; ghiChu: string | null } | null;
+  ketLuanFt: { dat: boolean | null; nguyenNhan: 'trung_tam' | 'hoc_sinh' | null; mon: string[]; ghiChu: string | null; /** N163: số buổi Tutor (Học viên); null = trước N163 (không Case) */ tutor?: number | null } | null;
   /** PR-KV: gợi ý Kết quả đầu ra theo MT0 (FOU/BE/ELE) — kỹ năng điền sẵn ở "Không đạt". */
   kyVongMt0?: { monTruot: string[]; dat?: boolean; overall?: number | null } | null;
   /** PR-S5F-a: lớp của bài Cuối khoá (có thể là lớp em VỪA RỜI — `daChuyen`). */
@@ -48,7 +48,7 @@ export function hoanTacKetLuan(toast: ReturnType<typeof useToast>, studentId: nu
     try {
       if (dao) await api.post('/ky-vong/hoan-tac', { dao });
       else await api.put(`/students/${studentId}/ket-luan-ft`, truoc?.dat === true ? { dat: true }
-        : truoc?.dat === false ? { dat: false, nguyenNhan: truoc.nguyenNhan, mon: truoc.mon, ...(truoc.nguyenNhan === 'hoc_sinh' ? { ghiChu: truoc.ghiChu ?? '' } : {}) }
+        : truoc?.dat === false ? { dat: false, nguyenNhan: truoc.nguyenNhan, mon: truoc.mon, ...(truoc.nguyenNhan === 'hoc_sinh' ? { ghiChu: truoc.ghiChu ?? '', tutor: truoc.tutor ?? 0 } : {}) }
         : { dat: null });
       invalidate('/students'); invalidate('/cases'); invalidate('/my-work'); onDoi();
       toast.push('ok', t('Đã hoàn tác'), { key });
@@ -157,7 +157,7 @@ function PanelKhongDat({ studentId, studentName, lop, ct, monTruot, ban, onDong,
         {lf.loiCua(loi, 'nguyen-nhan') && <span className="mt-1 block text-xs text-late">{lf.loiCua(loi, 'nguyen-nhan')}</span>}
         <p className="m-0 mt-1 text-xs text-slate-500">
           {nn === 'trung_tam' ? t('Sau khi HV sang Fast Track: mỗi kỹ năng một Case + PA Tutor {n} buổi.', { n: mocThuong().khongDatKyVong.tutor })
-            : nn === 'hoc_sinh' ? t('Ghi phương án, không Case.') : t('Trung tâm chưa dạy đủ hay học viên chưa theo kịp?')}
+            : nn === 'hoc_sinh' ? t('Sau khi HV sang Fast Track: mỗi kỹ năng một Case + PA Tutor {n} buổi.', { n: tutorHvMacDinh() }) :t('Trung tâm chưa dạy đủ hay học viên chưa theo kịp?')}
         </p>
       </Khoi>
       {nn === 'trung_tam' && (

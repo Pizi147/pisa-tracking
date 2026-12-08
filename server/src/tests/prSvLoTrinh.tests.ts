@@ -308,6 +308,7 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
   /* N153 ④ (chủ SP 07/12, HV Đỗ Thùy Dương CP FT 138 → CP FT RF 01): MỌI đường mở lộ trình mới có đầu vào — trước chỉ Bước tiếp P7. */
   const llt: any = await import('../classes/luatLoTrinh.ts');
   const cyc: any = await import('../fasttrack/cycles.ts');
+  const classesMod: any = await import('../classes/classes.ts');
   const duMt1 = (mt1: number) => {
     for (const [k, b] of [['reading', 6.5], ['writing1', 6], ['writing2', 6], ['speaking', 6]] as const) {
       conn.prepare(`INSERT INTO assessment_scores (attempt_id, skill, band, entered_at) VALUES (?,?,?,?)`).run(mt1, k, b, NOW);
@@ -334,6 +335,8 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
     const m = cyMoi(a.sid);
     assert(m.id !== a.cy && m.baseline_attempt_id === a.mt1 && m.baseline_score === null && /MT1/.test(m.baseline_note ?? ''), `MT: ${JSON.stringify(m)}`);
     assert(profile.studentProfile(QL, a.sid).cycle?.baseline?.attemptId === a.mt1, 'hồ sơ HV hiện đầu vào MT1');
+    const dv = classesMod.classRoster(QL, L2).find((x: any) => x.id === a.sid)?.dauVao;
+    assert(dv?.reading === 6.5 && dv.speaking === 6 && dv.writing1 === 6 && dv.overall === 6, `danh sách lớp có hàng Đầu vào từ MT1: ${JSON.stringify(dv)}`);
     const b = emThiXong(L, { khongThi: true });
     conn.prepare(`UPDATE learning_cycles SET baseline_score = 5.5, baseline_listening = 5, baseline_writing1 = 5.5, baseline_grammar = 6, baseline_source = 'entrance' WHERE id = ?`).run(b.cy);
     btCu(b.cy); chuyen(b.sid, L2);

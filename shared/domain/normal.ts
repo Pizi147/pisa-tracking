@@ -205,6 +205,16 @@ export function kyHieuKyNang(ct: string | null | undefined, ...mon: string[]): s
   return [...new Set(ra)].sort((a, b) => THU_KY_HIEU.indexOf(a) - THU_KY_HIEU.indexOf(b));
 }
 const THU_KY_HIEU = ['L', 'R', 'W', 'G', 'S'];
+const TEN_KY_HIEU: Record<string, string> = { L: 'Listening', R: 'Reading', W: 'Writing', G: 'Grammar', S: 'Speaking' };
+/**
+ * Chủ SP 08/12 (khung lô Case): tên kỹ năng của MỘT việc Case — `kn` (môn, chỉ Mô tả Case có) hoặc ô kỹ năng `kyNang` (mọi việc Case: Kết quả PA, Phương án,
+ * Mini Test…). `ngan`: ký hiệu "R" / "L R" cho chip. null khi việc không có kỹ năng (Case Tổng hợp).
+ */
+export function tenKyNangViec(x: { kn?: string | null; kyNang?: readonly string[] | null }, ngan = false): string | null {
+  if (x.kn) return ngan ? tenMonNgan(null, x.kn) : tenMon(null, x.kn);
+  if (!x.kyNang?.length) return null;
+  return ngan ? x.kyNang.join(' ') : x.kyNang.map((k) => TEN_KY_HIEU[k] ?? k).join(' + ');
+}
 /**
  * MON-CT-1311 PR 2: bộ môn THẬT của mọi chương trình (`programme_skills`) cho nơi chỉ có mã chương trình — web: phiên mang xuống (`boMonCt`,
  * máy chủ nhớ theo tiến trình, 0 câu thêm), cấp một lần ở `session.tsx`. Máy chủ không đặt (đọc bảng qua `programmeByCode`). null = mẫu.

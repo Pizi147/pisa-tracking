@@ -252,7 +252,7 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, ...chung }
     ...(batDau ? [] : [{ khoa: 'bat-dau', nhan: t('Bắt đầu'), lyDo: t('Chọn ngày bắt đầu') }]),
   ];
   const tenLoai = dich(INTERVENTION_KIND_LABEL[pa.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? t('PA theo quy chế'));
-  /* SOS-TAM-PA: "Chọn PA" — PA của GV khác loại PA quy chế. "Theo PA quy chế" = Xác nhận PA (PA của GV dừng, "Được thay thế"); "Giữ PA của tôi" → QL duyệt 3 ngày. */
+  /* SOS-TAM-PA: "Chọn PA" — PA của GV khác loại PA quy chế. "Theo PA quy chế" = Xác nhận PA, chạy CÙNG PA của GV (N157); "Giữ PA của tôi" → QL duyệt 3 ngày. */
   const paGv = pa.chonPa?.length ? pa.chonPa : null;
   const tenGv = paGv ? paGv.map((g) => dich(INTERVENTION_KIND_LABEL[g.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? g.kind)).join(', ') : '';
   const giu = async () => {
@@ -298,7 +298,7 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, ...chung }
         const x = {
           chu: paGv ? t('Đã chọn PA quy chế') : t('Đã xác nhận PA'),
           phu: [tenLoai, t('từ {tuanLich}', { tuanLich: tuanLich(batDau, homNay) }), iv?.actionDue ? t('hạn kết quả {ngay}', { ngay: ngan(iv.actionDue) }) : null,
-            paGv ? t('PA của GV dừng') : null].filter(Boolean).join(' · '),
+            paGv ? t('chạy cùng PA của GV') : null].filter(Boolean).join(' · '),
           /* HOAN-TAC-XN: PA về chờ xác nhận (việc "Xác nhận PA" hiện lại cùng hạn), nội dung đã gõ về lại ô khi mở lại việc. */
           hoanTac: async () => {
             await api.post(`/interventions/${pa.id}/hoan-tac-xac-nhan`);

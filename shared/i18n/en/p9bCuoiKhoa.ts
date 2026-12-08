@@ -87,7 +87,6 @@ export const EN_P9B_CUOI_KHOA = {
   'Đã ghi: đạt Kỳ vọng': 'Saved: expectation met',
   'Đã ghi Kỳ vọng': 'Expectation saved',
   'Không đạt Kỳ vọng': 'Expectation not met',
-  'Ghi phương án, không Case.': 'Write a plan, no Case.',
   '{n} HV cần sửa': '{n} need fixing',
   'Bỏ thay đổi chưa lưu của {n} HV?': 'Discard unsaved changes for {n} students?',
   /* SUA-LOI-GOP-2511: nút Chốt nói tác động · tick ≠ chốt được · Lưu nháp lỗi một phần. */

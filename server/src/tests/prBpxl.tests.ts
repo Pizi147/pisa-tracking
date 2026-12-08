@@ -242,10 +242,9 @@ export async function runPrBpxlTests(t: any) {
       return sai;
     };
 
-    await checkAsync('BX-8 · (1) "-" / huỷ điểm hai chiều / vắng lớp thường qua HTTP → 403 (canRequest = qlDiem)', async () => {
+    await checkAsync('BX-8 · (1) huỷ điểm hai chiều / vắng lớp thường qua HTTP → 403 (canRequest = qlDiem); Vắng MT được (N161)', async () => {
       assert(coDiem && luotMb && luotThuongMb, JSON.stringify({ coDiem, luotMb, luotThuongMb }));
       const sai = await sai403([
-        ['POST', `/attempts/${luotMb}/skills/listening/bao-vang`, { lyDo: 'BPXL thử' }],
         ['POST', `/attempts/${coDiem.a}/skills/${knCua(coDiem.k)}/huy-diem`, { huy: true, lyDo: 'BPXL thử' }],
         ['POST', `/attempts/${coDiem.a}/skills/${knCua(coDiem.k)}/huy-diem`, { huy: false }],
         ['PUT', `/regular/attempts/${luotThuongMb}/scores/listening`, { noShow: true, lyDo: 'BPXL thử' }],
@@ -344,7 +343,7 @@ export async function runPrBpxlTests(t: any) {
       assert(!sai.length, sai.join(' | '));
     });
 
-    await checkAsync('BX-14 · vai ghép GV lớp A + BPXL: ghi điểm / "-" lớp B 403; /my-work giữ việc của vai GV; không trang đầu Kế hoạch Test', async () => {
+    await checkAsync('BX-14 · vai ghép GV lớp A + BPXL: ghi điểm lớp B 403 (Vắng MT lớp B được — N161); /my-work giữ việc của vai GV; không trang đầu Kế hoạch Test', async () => {
       const id = accounts.createAccount(P.admin, { email: `bpxl.gv${accounts.EMAIL_SUFFIX}`, password: 'matkhau-bpxl', fullName: 'Thử BPXL GV',
         roles: [{ role: 'teacher', branches: ['MB'] }, { role: 'scheduler', branches: ['MB'] }] }).userId as number;
       conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?,?,0,'2026-01-01','active',?)`)
@@ -353,7 +352,7 @@ export async function runPrBpxlTests(t: any) {
       const lopB = one(`SELECT a.id FROM assessment_attempts a JOIN classes c ON c.id = a.class_id WHERE c.branch_id = ? AND c.id != ? AND a.kind = 'mock' AND a.status != 'cancelled' ORDER BY a.id LIMIT 1`, MB, MB_FT)?.id;
       assert(lopB, 'thiếu lượt lớp B');
       const ckGv = await vao(id);
-      const sai = await sai403([['PUT', `/attempts/${lopB}/scores/listening`, { rawScore: 20, rawTotal: 40 }], ['POST', `/attempts/${lopB}/skills/listening/bao-vang`, { lyDo: 'thử' }]], ckGv);
+      const sai = await sai403([['PUT', `/attempts/${lopB}/scores/listening`, { rawScore: 20, rawTotal: 40 }]], ckGv);
       const w = await goi('GET', '/my-work', ckGv);
       if (w.status !== 200 || !(w.json?.dong ?? []).length) sai.push(`/my-work GV + BPXL: ${w.status} ${(w.json?.dong ?? []).length} dòng`);
       const s = await goi('GET', '/demo/session', ckGv);

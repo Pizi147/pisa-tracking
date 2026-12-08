@@ -11,7 +11,7 @@ import { ChonLop } from '../../ui/ChonLop.tsx';
 import { ChonNgayGan } from '../../ui/ChonNgay.tsx';
 import {
   NHAN_VIEC_QUAN_LY, mucQuanLyHocVien, coTheTamDungKetThuc, type LopHocQuyen, type ViecQuanLy, dsLoi, docEmail,
-  cauMtSeDoi, tuanLich, GIAI_THICH_KCK, chuTargetKck, tachKck, roundToHalf, type NguoiChon, duongLoTrinhLop,
+  cauMtSeDoi, tuanLich, GIAI_THICH_KCK, chuTargetKck, tachKck, roundToHalf, bandWriting, type NguoiChon, duongLoTrinhLop,
   HIEN_PH, LIEN_HE_TOI_DA, NHAN_LIEN_HE, QUAN_HE_GOI_Y, TRUONG_LIEN_HE, docSoDienThoai, type LienHe, docTargetKyThi, type KyThi, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, quyCheBoSungHoSo, duongHoSoHocVien,
 } from '@shared/domain/index.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
@@ -321,8 +321,8 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
   const [grammar, setGrammar] = useState(gCu);
   const doiGrammar = coDauVao && grammar.trim() !== gCu;
   const coW12 = laBand(dv.w1) && laBand(dv.w2);
-  /* Cùng công thức `writingBand` máy chủ (W1 + W2 × 2) / 3, làm tròn 0.5 — chỉ để xem trước. */
-  const w = coW12 ? roundToHalf((Number(dv.w1) + Number(dv.w2) * 2) / 3) : wGop;
+  /* Cùng hàm `bandWriting` với máy chủ (W1 + W2 × 2) / 3, làm tròn xuống 0.5 (N169) — chỉ để xem trước. */
+  const w = coW12 ? bandWriting(Number(dv.w1), Number(dv.w2)) : wGop;
   const kn = thuong ? [dv.l, dv.r, dv.s] : [dv.l, dv.r, dv.w1, dv.w2, dv.s];
   const duKn = !thuong && [dv.l, dv.r, dv.s].every((x) => laBand(x)) && w !== null;
   const overall = duKn ? fmtBand(roundToHalf((Number(dv.l) + Number(dv.r) + w! + Number(dv.s)) / 4)) : dv.o;

@@ -184,7 +184,7 @@ export async function runPrMonDangKyTests(t: { check: any; checkAsync: any; asse
       const s1 = all('SELECT skill, band FROM assessment_scores WHERE attempt_id = ?', mt1.id);
       const b = (k: string) => s1.find((x) => x.skill === k).band;
       const r1 = attempts.resultOf(get('SELECT * FROM assessment_attempts WHERE id = ?', mt1.id));
-      assert(r1.bands.writing === Math.round(((b('writing1') + b('writing2') * 2) / 3) * 2) / 2, 'MT1 giữ công thức W1 + W2');
+      assert(r1.bands.writing === d.bandWriting(b('writing1'), b('writing2')), 'MT1 giữ công thức W1 + W2');
     });
   });
 

@@ -8,6 +8,8 @@ export const EN_MT_VANG = {
   'Chỉ người nhập được ô này, GVCN lớp hoặc Head huỷ / khôi phục được điểm.': 'Only whoever can enter this cell, the homeroom teacher or a Head can cancel / restore this score.',
   'Lượt này đã huỷ — khôi phục lượt trước.': 'This attempt is cancelled — restore the attempt first.',
   'Chỉ người nhập được ô này, GVCN của lớp và Head báo vắng được.': 'Only whoever can enter this cell, the homeroom teacher and Heads can report an absence.',
+  'Chỉ người nhập được ô này, GVCN của lớp, Head và người xếp lịch báo vắng được.': 'Only whoever can enter this cell, the homeroom teacher, Heads and schedulers can report an absence.',
+  'Kỹ năng đã có điểm — GV hoặc Head báo vắng.': 'This skill already has a score — a teacher or Head reports the absence.',
   'Đã huỷ {mon}{ai}': 'Cancelled {mon}{ai}',
   'Huỷ môn': 'Cancel subject',
   '{x} đã huỷ': '{x} cancelled',
