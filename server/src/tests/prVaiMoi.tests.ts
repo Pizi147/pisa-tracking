@@ -411,6 +411,10 @@ export async function runPrVaiMoiTests(t: any) {
       assert(await co(cx), 'CX: panel nhiều HV rỗng');
       assert(await co(leadMb), 'Lead TVV MB: panel nhiều HV rỗng');
       assert(!(await co(leadCp)), 'Lead TVV CP đọc được việc MB');
+      /* N171: mỗi em có trạng thái + quyền ghi + mô tả (câu đầu, dòng nhãn) trong CÙNG lượt GET — panel lô không gọi từng việc. */
+      const e = (await lo(leadMb))[vMb.id] as any;
+      assert(e.trangThai === 'mo' && typeof e.coThe === 'boolean' && 'ketQua' in e && e.ngayBao === null, `thiếu trạng thái / quyền: ${JSON.stringify(e)}`);
+      assert(e.moTa == null || (typeof e.moTa.cauDau === 'string' && Array.isArray(e.moTa.dong)), `mô tả sai dạng: ${JSON.stringify(e.moTa)}`);
     } finally { may.close(); }
   });
 }
