@@ -2033,12 +2033,17 @@ CREATE TABLE discipline_measures (
   -- BAOPH-0 (N72 ⑥, 4.6): giao việc "Đã thực hiện" (status da_duyet) — người được giao (NULL = GVCN theo luật) · hạn đặt tay (NULL = quyết + 4). Migrate `prBaoPh0` chép y.
   phu_trach_id INTEGER REFERENCES users(id), giao_boi INTEGER REFERENCES users(id), giao_luc TEXT, han_chon TEXT,
   -- TEP-XU-LY (N116 ③): id tệp của vi phạm trong đợt bị bỏ khỏi khối Tệp của lần xử lý (JSON mảng; NULL = gộp đủ). Migrate `prTepXuLy` chép y.
-  tep_bo TEXT
+  tep_bo TEXT,
+  -- N159: lúc GVCN MỞ panel xử lý (web gửi) — vi phạm ghi sau mốc này không tính là bị lần này bỏ ra (`boRaTu`); NULL = theo created_at. Migrate `prN159` chép y.
+  mo_luc TEXT,
+  -- N159 x4: đề xuất THAY THẾ (sửa lần đã xử lý mà đổi bậc → Head duyệt) — id lần cũ; Head duyệt thì lần cũ thành `thay_the`. Migrate `prN159` chép y.
+  thay_cho INTEGER REFERENCES discipline_measures(id)
 );
 CREATE INDEX idx_measure_student ON discipline_measures(student_id, status);
 CREATE INDEX idx_dm_cycle ON discipline_measures(cycle_id);   -- TURSO-1211: cột WL2 của SQL_THI_THAT
 CREATE INDEX idx_measure_class ON discipline_measures(class_id, status);
 CREATE INDEX idx_measure_preparing ON discipline_measures(status) WHERE status = 'preparing';
+CREATE INDEX idx_measure_thay_cho ON discipline_measures(thay_cho) WHERE thay_cho IS NOT NULL;   -- N159 x4: đề xuất đổi bậc của một lần
 
 -- MỘT vi phạm gắn NHIỀU biện pháp; MỘT biện pháp chứa NHIỀU vi phạm.
 -- Không cài one-to-one, không cài one-to-many, không nhét foreign key vào bảng nào cả.
@@ -2407,7 +2412,8 @@ CREATE TABLE IF NOT EXISTS viec_bao_ph (
   tra_lai_id INTEGER,                    -- TL-1 (N61): yêu cầu trả lại đang mở làm việc "Chờ GV sửa" (hạn tạm dừng); NULL = không chờ
   nguoi_luat INTEGER REFERENCES users(id),  -- VAI-0 (N76b): em chưa có TVV lúc sinh → Lead TVV chốt (ít việc mở nhất); NULL = Head giữ. Em có TVV → TVV (đọc)
   lenh_chuyen_id INTEGER,                -- LPB-0 (N73 ①): việc "Báo PH · Chuyển lớp" (lenh_chuyen_lop.id, liên kết mềm) — gộp được với Kết quả Final (cùng dòng có phoi_hop_id)
-  lenh_mau TEXT                          -- LPB-0: "lớp đích|tuần" PH đã / sẽ được báo (đã báo mà lệnh đổi → Báo lại PH) · 'huy' = Báo lại PH · Huỷ chuyển lớp
+  lenh_mau TEXT,                         -- LPB-0: "lớp đích|tuần" PH đã / sẽ được báo (đã báo mà lệnh đổi → Báo lại PH) · 'huy' = Báo lại PH · Huỷ chuyển lớp
+  vi_pham_them TEXT                      -- N159: việc "Báo PH bổ sung" (bao_lai_cua = lần xử lý) — JSON id vi phạm thêm sau khi đã báo PH; NULL = việc thường / Báo lại PH. Migrate `prN159` chép y
 );
 CREATE INDEX IF NOT EXISTS idx_viec_bao_ph_lenh ON viec_bao_ph(lenh_chuyen_id) WHERE lenh_chuyen_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_viec_bao_ph_luat ON viec_bao_ph(nguoi_luat) WHERE trang_thai = 'mo' AND nguoi_luat IS NOT NULL;

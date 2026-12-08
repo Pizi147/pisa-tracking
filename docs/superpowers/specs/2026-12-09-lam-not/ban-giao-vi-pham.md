@@ -47,6 +47,19 @@ Phạm vi: N158 · L60 · dữ liệu L61 (PR 1 máy chủ) — giao diện L61 
 
 Tốc độ: seed `GET /giao-viec/xu_ly` 12 → 16 câu (QL/QT, trần 23); bao_ph seed 20/19/19 không đổi; việc vi phạm 3 vi phạm: Trao đổi với PH (TVV) 18 · Đã thực hiện (Head) 19 câu.
 
+## 3b. N159 máy chủ (nhánh `claude/vi-pham-n159`, base `main` — #2756 đã merge)
+- [x] `PUT /discipline-measures/:id/lan` (`suaLanXuLy`): sửa CẢ lần một lần lưu (vi phạm vào / ra · ghi chú · ngày · người · tệp bỏ), 409 "Lần xử lý vừa được sửa — mở lại." khi `capNhatLuc` lệch; `traLaiId` = việc Sửa lần xử lý (TVV trả lại cả lần) → lưu là gửi lại, không đổi gì → 400 · `POST …/lan/hoan-tac` 60 giây, cùng người (GhiDao `xu_ly.sua_lan`)
+- [x] Báo PH bổ sung (x8): TVV đã báo → việc mới chỉ gồm vi phạm thêm (`viec_bao_ph.vi_pham_them`), thêm nữa gộp, bỏ hết thì đóng; bỏ vi phạm đã báo → chuông TVV · `suaViPhamXuLy` cũ cũng đi `doiViPhamLan` + `boSungBaoPh`
+- [x] Mốc mở panel `mo_luc` (sửa [XM] code-review "vi phạm ghi lúc panel mở"): xác nhận / đề xuất / lô gửi `moLuc`, vi phạm ghi sau mốc không bị tính bỏ ra
+- [x] x9 phía TVV: panel Trao đổi với PH mang `xuLyLuc`, ghi kết quả khi lần vừa sửa → 409
+- [x] Phép kiểm `prN159` N159-1…7 · trần `TRAN_SUA_LAN` (đo 08/12: sửa lần 62 câu · Hoàn tác 44 · TVV ghi 21) · migrate `prN159` (2 cột)
+- [x] x4 đổi bậc (PTA 09/12): đề xuất thay thế (`thay_cho`) chờ Head; lần cũ tính bậc tới khi duyệt; gửi lại rút đề xuất cũ; duyệt / tự chốt → `apThayThe` (lần cũ `thay_the`); lưu giữ bậc / thu hồi → rút; Huỷ quyết định đưa lần cũ về · N159-8 · migrate thêm `thay_cho` + chỉ mục
+- [x] Sửa: gửi lại đề xuất đổi bậc thêm đề xuất mới trước rồi mới xoá dòng cũ (không AUTOINCREMENT → id dùng lại, thẻ Head cũ trỏ nhầm)
+- [x] Đổi chữ "Báo PH bổ sung" → "Trao đổi với PH bổ sung" (N108) · nhãn nhật ký `discipline.edit_lan` / `edit_lan_undo` / `propose_replace` · xoá HV phủ cạnh `thay_cho` · trần `TRAN_SUA_LAN` sua 74 · hoanTac 55 · doiBac 51 · duyetDoiBac 67
+- [x] Rebase main 10c78b3c8, gộp một commit · check: 6 nhóm 0 lỗi (nhóm 3 chia hai nửa vì máy tải) · tsc · 8 kiem-* 0 · migrate bản chép lần hai "Không có gì"
+- [ ] PR N159 (base main) → PTA merge
+- [XM] để PR giao diện bộ B: dòng "GVCN thêm {ngày}" ở panel TVV · nút "Mở lại" khi 409 · Trả lại từ việc Báo PH bổ sung chưa làm · GV ghi vi phạm thêm chưa vào danh sách theo dõi việc bổ sung · hiện `thayThe` / `thayCho` (đề xuất đổi bậc) trên web
+
 ## 4. Để PR 2 (giao diện, chờ mockup-v35)
 - Khối vi phạm L61 + Trả lại tại chỗ (dữ liệu `viPham` đã có) · L62 "GV ghi # vi phạm" · nút Xử lý cả cụm có bỏ tích.
 - Dọn nhóm "Đã xem trong 2 tuần" ở web (`daXemCuaSo`, `daXemCho`, `lsVua`) → theo nhãn "Vào lịch sử".

@@ -377,7 +377,7 @@ export function rutTraLai(p: Principal, id: number): TraLaiView {
   return xemTraLai(p, id);
 }
 
-function requireLam(p: Principal, r: any): void {
+export function requireLam(p: Principal, r: any): void {
   if (r.trang_thai !== 'mo') throw conflict(r.trang_thai === 'rut' ? 'TVV đã rút yêu cầu — mở lại để xem.' : DA_DOI);
   if (!coTheLam(p, docViec('tra_lai', r.id))) throw forbidden('Chỉ người nhận việc, GVCN lớp HV đang học hoặc Head xử lý được yêu cầu trả lại.');
 }

@@ -45,6 +45,7 @@ const NHAN_NHAT_KY: Record<string, string> = {
   'discipline.not_performed': 'Đưa lần xử lý về Chưa thực hiện', 'discipline.edit_info': 'Sửa ngày / người / mô tả lần xử lý', 'discipline.edit_files': 'Sửa tệp đính kèm lần xử lý', 'discipline.unacknowledge': 'Bỏ ghi nhận vi phạm',
   'discipline.declare_level': 'Xác nhận cấp bậc vi phạm từ trước', 'discipline.declare_level_edit': 'Sửa cấp bậc vi phạm', 'discipline.declare_level_undo': 'Hoàn tác cấp bậc vi phạm', 'discipline.declare_level_request': 'Gửi Head duyệt sửa cấp bậc vi phạm',
   'discipline.revoke_request': 'Xin thu hồi lần xử lý', 'discipline.revoke': 'Thu hồi lần xử lý', 'discipline.revoke_undo': 'Huỷ thu hồi lần xử lý',   // LUAT-5
+  'discipline.edit_lan': 'Sửa lần xử lý', 'discipline.edit_lan_undo': 'Hoàn tác sửa lần xử lý', 'discipline.propose_replace': 'Đề xuất đổi bậc lần xử lý',   // N159
   'discipline.huy_het_vi_pham': 'Máy huỷ lần xử lý (hết vi phạm)', 'discipline.vao_thung_rac': 'Lần xử lý đã huỷ vào Thùng rác',
   'tinh_hinh.tu_chot': 'Máy chốt Hỏi tình hình (không có trả lời)', 'nhan_tin.tu_chot': 'Máy chốt Nhận thông tin (HV đã vào lớp)',   // PR-B   // N125 ②
   'discipline.measure_undo': 'Hoàn tác Xác nhận xử lý',   // [XM 5] rà 11/11
