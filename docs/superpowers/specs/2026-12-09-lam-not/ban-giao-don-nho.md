@@ -26,3 +26,5 @@
 - Sửa `classRoster` / `dauVaoCua`: đọc điểm bài căn cứ bằng một câu `json_each` cho cả lớp (chỉ khi có em như vậy, vai khác 0 câu), band + Overall bằng `assessedBands` / `evaluateAttempt` như `banChup`.
 - Kiểm: N153-2 thêm hàng Đầu vào; `prSvLoTrinh,hocVienLop` 456/456, `tocDoDuong` 370/370 đạt. Chưa `npm run check` đầy đủ, chưa push.
 - Không làm (hỏi PTA): N156 CasePanel / PanelMeeting / BangPhoiHop (đụng session khác), Excel chuTron (YAGNI); TC-HV / TC-LOP / TC-TEST cần dev server + Playwright (luật RAM ban ngày).
+
+**PTA quyết (09/12):** Excel chuTron bỏ hẳn · N156 phần CasePanel / PanelMeeting / BangPhoiHop để lại, giao sau khi S1, S9, S4 merge giao diện · TC-HV / LOP / TEST làm buổi tối khi máy rảnh RAM (PTA báo) · hàng check: S9 → S3 → S7 (cả hai nhánh) → S1.
