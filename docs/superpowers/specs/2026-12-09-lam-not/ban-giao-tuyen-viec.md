@@ -74,3 +74,49 @@ khi không chọn); tắt → thông báo người nhận đề xuất ở L34. 
 - 08/12: D1 + L31 + L32/L34 máy chủ xong (commit 9a9464eaa, 43ebe0b4a, 33b1f2cc3); kiểm prTuyenLe + LPB-10 (L31) đạt, trần TRAN_TUYEN_LE (tích +18 câu). PTA: XM-2 tách PR sau; check lượt 4 (sau S2 → S1 → S9).
 - 08/12: rà `/code-review high` (commit 0e5b69cd9): xoá việc con → đồng bộ việc chính (xoá hết = giữ mở, khôi phục = mở lại); Hoàn tác tạm dừng / quay lại chỉ dừng việc của lần đó (lọc `created_at` ≥ lúc ghi); trùng việc đang mở → chuông; `taoViec` lạ → 400. Thêm TLE-7 · TLE-8; nhóm liên quan 592 phép đạt. Đang `/security-review`, soạn PR.
 - 08/12: chủ SP đồng ý mặc định ô sinh việc — chuyển lớp / đổi GV BẬT, L32 BẬT, L34 TẮT (khớp code: `lenhChuyen.ts` banGiao mặc định bật, `phanCongGv.ts` banGiao mặc định bật, `TAO_VIEC_MAC_DINH`). Giao diện tuyến: S4 `cong-viec-ui` theo `thiet-ke/v35/cong-viec.html` e1–e5; S3 chỉ còn PR máy chủ L30–L34 sau lượt check 4.
+
+## 7. N167 — một logic tuyến cho mọi tuyến (PTA giao 08/12 tối; bảng để PTA xem TRƯỚC khi code)
+
+Vai: **NG** người giao tuyến (người khởi đầu) · **GC** người giữ việc chính · **PT** người phụ trách bước / việc con · **QL** Head / QT / CX của chi nhánh · **GĐ** GĐCN · **M** máy.
+✗ = không có đường. Kiểm kê code 08/12 (`yThuc/tuyen.ts`, `worklist/giaoViec.ts` khung chung, `mgmttasks.ts`, `yThuc/sosCha.ts`, `cases/`).
+
+### 7.1 Hiện trạng (ai làm được gì)
+
+| Tuyến · mục | Tên | Mô tả | Hạn | Phụ trách | Theo dõi | Khẩn | Xoá / bỏ | Hoàn tác | Lịch sử |
+|---|---|---|---|---|---|---|---|---|---|
+| Việc chính `tasks` (Chuyển lớp, Đổi GV, HV mới…, Giao việc) | QL | QL | QL · NG · PT (chỉ nhận: đề nghị) | QL · PT chuyển | QL · NG · PT | QL · GĐ · NG | QL · NG, chỉ khi chưa cập nhật + không con; Chuyển lớp / Đổi GV: ✗ (Dừng hẳn) | đổi người 60 s · Thùng rác | thiếu tên, mô tả |
+| Việc con tay (`parent_task_id`) | QL · GC | QL · GC | QL · NG · GC | QL · GC · PT chuyển | QL · NG · PT · GC | QL · GĐ · NG | QL · NG (GC ✗) | như trên | như trên |
+| Việc chính SOS (tính khi đọc) | ✗ | GVCN · QL | GVCN · QL | ✗ (cố định GVCN) | GVCN · QL | QL · GĐ | ✗ | Hoàn thành ↔ mở lại | `viec_giao_lan` |
+| Report vi phạm — không việc chính; bước xử lý · duyệt · thực hiện · Trao đổi PH · trả lại · thu hồi | ✗ | PT · QL · NG | theo loại (bao_ph: TVV · GVCN · NG · QL) | PT · QL · NG | PT · QL · NG | NG · QL · GĐ | riêng từng bước: bỏ bao_ph · rút trả lại · thu hồi / xoá nháp xử lý · xoá vi phạm → Thùng rác | đổi người · trả lại · thu hồi · xử lý 60 s | `viec_giao_lan` + `viec_han_lan` |
+| SOS bước (phối hợp, Trao đổi PH, meeting xếp lịch / kết quả) | ✗ | như trên | như trên (`suaHanPhoiHop`) | như trên | như trên | như trên | bỏ phối hợp · huỷ meeting (khôi phục) · bỏ bao_ph | đổi người · mở lại | như trên |
+| Chuyển lớp: Bàn giao GVCN · GVBM | ✗ | PT · QL · NG | PT · NG (+QL) | PT · QL · NG | như trên | NG · QL · GĐ | GVCN: QL · GĐ → Thùng rác; GVBM ✗ | mở lại · Thùng rác | như trên; hạn hai nguồn (`han_chon` ≠ `lenh.han_gvcn`) |
+| Chuyển lớp / Đổi GV: Trao đổi PH (TVV) · Nhận thông tin (BPXL) | ✗ | như trên | như trên | như trên (+ lead BPXL) | như trên | như trên | bao_ph: Bỏ (NG ✗) · nhan_tin ✗ (máy tự bỏ) | mở lại | như trên |
+| Đổi GV: Bàn giao đổi GV | ✗ | như trên | như trên | như trên | như trên | như trên | QL · GĐ → Thùng rác | Thùng rác | như trên |
+| Case | người sửa Case (SOS_EDIT môn, người báo, chủ, QL) | như trên | ✗ (máy) | Head · QT (N154) | SOS_EDIT | QL · GĐ | QL ngay; người sửa: Case báo tay ngay, còn lại "xin xoá" | Thùng rác · mở lại | `sos_case_history` |
+| PA · Kết quả PA | theo vai / người giữ | như trên | ✗ (chỉ xếp bù +1 tuần) | qua `suaPa` | ✗ | QL · GĐ | `quyenXoaPa` (PA quy chế: xin xoá); KQ nhiều chặn | thêm PA ~10 s · Thùng rác · hoàn tác KQ | sửa PA · audit |
+
+Lỗ hổng chính: không bước nào sửa tên được · NG / GC không sửa tên, mô tả việc chính · Dừng hẳn việc chính không dừng các bước của tuyến · việc chính SOS không đổi người, không bỏ được · nhan_tin, Bàn giao GVBM không bỏ tay được · sửa tên / mô tả không ghi lịch sử, không Hoàn tác · xoá bị chặn khi đã có cập nhật / có việc con.
+
+### 7.2 Đích — một luật (đề xuất S3)
+
+| Thao tác | Việc chính của tuyến | Bước / việc con | Vai khác |
+|---|---|---|---|
+| Tên · mô tả · hạn · phụ trách · theo dõi · Khẩn | NG · GC · QL (+ GĐ) | NG · GC · QL (+ GĐ) trên MỌI việc của tuyến · PT trên việc của mình | máy chủ 403 |
+| Bỏ / xoá | Việc tay (Giao việc, tuyến lẻ): Xoá → Thùng rác CẢ CÂY, khôi phục cả cây. Việc máy sinh (SOS, Chuyển lớp, Đổi GV): **Bỏ** = Dừng hẳn việc chính + mọi bước còn mở; **Mở lại** trả lại đúng các bước đã bỏ cùng lượt | việc tay: Xoá → Thùng rác; bước máy sinh: Bỏ (Dừng hẳn) + Mở lại | 403 |
+| Hoàn tác | mọi lần ghi ở trên trả `dao`; web hiện Hoàn tác ngay sau khi ghi | như cột trái | — |
+| Lịch sử | một luồng `viec_giao_lan` (thêm tên, mô tả, bỏ / mở lại) | như cột trái | xem chỉ đọc (L06a) |
+
+- Tên bước máy sinh: tên riêng ghi đè (mặc định = tên máy), lưu chung một chỗ theo (loai, id).
+- Nghiệp vụ gốc (lệnh chuyển lớp, lịch đổi GV, vi phạm, Case) KHÔNG xoá qua nút việc — giữ đường riêng; bỏ việc không đổi việc HV chuyển lớp.
+- Máy chủ: MỘT hàm quyền `quyenTuyen(p, viec)` → {sửa, xoá} cho khung chung, tính từ dòng đã đọc (0 câu thêm); mỗi đường có test quyền (vai liên quan được, vai khác 403).
+- Bấm bước mở đúng panel: giữ `moBuocChung` + `viecCuaBuoc`; thêm bước của Chuyển lớp, Đổi GV, tuyến lẻ vào `NHOM` (phần web: S4).
+
+### 7.3 [XM] cần PTA / chủ SP chốt trước khi code
+1. **PT sửa hạn việc của mình:** N167 "luôn sửa" ≠ luật cũ "người chỉ được giao thì Đề nghị hạn". Đề xuất: bước máy sinh → PT sửa thẳng; việc giao tay → giữ Đề nghị hạn (người giao quyết), vì giao việc có hạn là ý của người giao.
+2. **GĐCN có trong QL không?** Hiện chỉ có Khẩn + xoá Bàn giao. Đề xuất: có (cùng tầng Head ở tuyến việc).
+3. **Case: đổi người phụ trách** — N154 "chỉ Head" (08/12) vs N167 "vai liên quan". Đề xuất giữ N154 cho Case (Head là người giao Case theo L01), mở thêm: theo dõi, Khẩn cho người giữ Case.
+4. **Case / PA thành tuyến?** Case chưa có trong `LOAI_TUYEN`, PA không sửa hạn tay, không theo dõi. Đề xuất đợt này: PA thêm sửa hạn + theo dõi + Khẩn qua khung chung; Case giữ panel riêng (không dựng tuyến).
+5. **Xoá việc tay đã có cập nhật / có việc con:** đề xuất cho NG · QL xoá (Thùng rác 30 ngày, xác nhận nêu số cập nhật + việc con); PT chỉ Dừng hẳn.
+6. **Bỏ việc chính Chuyển lớp / Đổi GV** (thay cho xoá — xoá thì máy tạo lại, đã chặn ở PR L30–L34): Bỏ = Dừng hẳn cả tuyến, lệnh vẫn còn. Đồng ý?
+
+Ước lượng: lớn (khung quyền chung + ~9 đường + test quyền từng đường) → đề xuất chia 2 PR máy chủ: ① khung quyền + lịch sử + Hoàn tác + tên ghi đè (mọi loại khung chung) ② Bỏ / Mở lại cả tuyến + xoá cả cây + PA.
