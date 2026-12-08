@@ -1418,7 +1418,7 @@
   .chv-day-bat { border: 1px solid var(--accent-line); border-radius: 6px; padding: 5px 12px; background: transparent; color: var(--accent); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
   .chv-day-bat:hover:not(:disabled) { background: var(--accent-soft); }
   .chv-day-bat:disabled { opacity: .45; cursor: progress; }
-  .chv-day-x { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--text-faint); font-size: 15px; line-height: 1; cursor: pointer; }
+  .chv-day-x { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--text-faint); font-size: 14px; line-height: 1; cursor: pointer; }
   .chv-day-x:hover { background: var(--accent-soft); color: var(--text); }
   @media (max-width: 639px) { .chv-day { padding-bottom: 26px; } .chv-day-x { width: 44px; height: 44px; } }
   .day-dong { display: flex; align-items: flex-start; gap: 14px; }
