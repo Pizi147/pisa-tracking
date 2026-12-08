@@ -101,3 +101,77 @@
 .vp-tep-doc .tep { padding-right:10px; }
 .vp-tep-doc .lb { font:600 var(--c13) var(--phong); color:var(--text-dim); }
 .dt .vp-tep .tep .vuong { width:44px; height:44px; }
+/* ---------- v35 · Công việc (bộ A) — chỉ token sẵn có ---------- */
+/* L20: việc xong ≤ 7 ngày ở cuối mục — giữ chữ, nền xanh nhạt + ✓ + ngày xong */
+.lg .ds:not(.dx):not(.ds-lt) .v.xong { background:var(--ok-nen); }
+.lg .ds:not(.dx):not(.ds-lt) .v.xong::before, .lg .ds:not(.dx):not(.ds-lt) .v.xong .ai::before { content:none; }
+.lg .ds:not(.dx):not(.ds-lt) .v.xong :is(.lop, .ai) { color:var(--text); font-weight:600; }
+.hn.xn35 { display:inline-flex; align-items:center; gap:4px; color:var(--ok); font:600 var(--c13) var(--phong-so); white-space:nowrap; }
+.hn.xn35 .ic { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+.goi35 { justify-content:flex-start; gap:24px; flex-wrap:wrap; }
+.het-viec.rong34 .nut-hang { flex-wrap:wrap; justify-content:center; }
+.goi-rong { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 24px; } .goi-rong .dx-cu { min-height:36px; }
+/* L19: hộp Lọc khi gọn */
+.loc35-o { position:relative; display:inline-flex; }
+.loc35-o > .noi { position:absolute; top:calc(100% + 6px); z-index:60; }
+.loc35-o > .noi { right:0; width:360px; overflow:visible; max-height:none; display:grid; gap:10px; padding:12px 14px; }
+.loc35-dong { display:grid; gap:6px; }
+.loc35-dong .lb { font:600 var(--c13) var(--phong); color:var(--text-dim); }
+.loc35-dong .gt { display:flex; flex-wrap:wrap; gap:6px; }
+.loc35-dong .doan { flex-wrap:wrap; }
+.loc35-chan { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:8px; border-top:1px solid var(--line); }
+.loc35-chan .dem35 { font-size:var(--c13); color:var(--text-dim); } .loc35-chan .dem35 b { color:var(--text); font-family:var(--phong-so); } .loc35-chan .qua, .loc35-chan .qua b { color:var(--bad); }
+.dt .loc35 .tt35 { display:grid; grid-template-columns:1fr; width:100%; } .dt .loc35 .tt35 button { min-height:44px; justify-content:flex-start; text-align:left; }
+/* rà A: vòng nét đứt chỉ để chỉ nháp — nút "Đang làm" dùng vòng liền */
+.nut-ht .vong { border-style:solid; }
+/* rà A g3: ‹ ở việc con có chữ "Việc chính" (375) */
+.quay-chu { display:none; } .dt .pn-dau .quay:has(.quay-chu) { display:inline-flex; align-items:center; width:auto; padding:0 12px 0 8px; gap:4px; min-height:44px; } .dt .quay-chu { display:inline; font:600 var(--c14) var(--phong); }
+.hang35 { flex-wrap:nowrap; }
+.hang35 .tim34 { max-width:none; }
+.loc35-nut b { font-family:var(--phong-so); }
+.tt35 { flex:none; }
+.dt .tabs .tab .ten { white-space:normal; text-wrap:balance; }
+/* L24 · Lưu trữ gộp */
+.lt-nhom { display:flex; align-items:baseline; gap:8px; padding:10px 12px 4px; border-top:1px solid var(--line); }
+.lt-nhom .t { font:600 var(--c13) var(--phong); color:var(--text-dim); }
+.lt-nhom .n { font-size:var(--c12, 12px); color:var(--text-faint); }
+/* L30 – L32 · lưới thông tin */
+.s3-tt { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:6px 16px; margin:0; font-size:var(--c14); }
+.s3-tt dt { color:var(--text-dim); }
+.s3-tt dd { margin:0; min-width:0; }
+/* L13 / L16 · khối mô tả việc chính */
+.noi-cha .ten-cha { font:600 var(--c13) var(--phong); color:var(--text); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.quay-cha { align-self:flex-start; }
+.quay-cha .ic { width:14px; height:14px; }
+/* L17 */
+.sos35 { margin-right:8px; vertical-align:2px; }
+/* N157 */
+.pa-du { display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.pa-du .goi, .pa-dem { font-size:var(--c13); color:var(--text-dim); }
+.pa-dem { margin-left:8px; }
+/* Bàn giao: xoá từng môn */
+.mon-bg.co-xoa { grid-template-columns:max-content minmax(0,1fr) max-content; }
+.mon-bg .xoa-mon { padding:4px 6px 4px 0 !important; display:grid; place-items:center; }
+.mon-bg .xoa-mon .vuong { width:32px; height:32px; }
+/* XM-2 */
+.mo-lai35 { margin-left:auto; }
+@media (max-width: 600px) {
+  .loc35-o > .noi { width:min(360px, calc(100vw - 24px)); }
+  .mon-bg .xoa-mon .vuong { width:44px; height:44px; }
+}
+/* N160 · SOS: GVCN chọn phối hợp (khối tích như khay lô) */
+.sos-chon { display:grid; gap:0; padding:10px 14px 12px; border:1px solid var(--nc-vien); border-radius:10px; background:var(--surface-2); }
+.sos-chon .sc-dau { display:flex; align-items:baseline; gap:8px; padding-bottom:6px; }
+.sos-chon .sc-dau h4 { margin:0; font:600 var(--c13) var(--phong); color:var(--text-dim); }
+.sos-chon .sc-dem { margin-left:auto; font:500 var(--c13) var(--phong-so); color:var(--text-dim); } .sos-chon .sc-dem b { color:var(--text); }
+.sos-chon .sc-dong { display:grid; grid-template-columns:18px minmax(0,1fr) max-content; align-items:center; column-gap:12px; min-height:48px; padding:6px 0; border-top:1px solid var(--line); cursor:pointer; }
+.sos-chon div.sc-dong { cursor:default; }
+.sos-chon .sc-ten { display:grid; gap:1px; min-width:0; } .sos-chon .sc-ten b { font:600 var(--c14) var(--phong); } .sos-chon .sc-ten span { font-size:var(--c13); color:var(--text-dim); }
+.sos-chon .sc-viec { font:500 var(--c13) var(--phong-so); color:var(--text-dim); white-space:nowrap; }
+.sos-chon .sc-dong.bo .sc-ten b { color:var(--text-faint); text-decoration:line-through; } .sos-chon .sc-dong.bo .sc-ten span, .sos-chon .sc-dong.bo .sc-viec { color:var(--text-faint); }
+.sos-chon .sc-dau-o { display:inline-grid; place-items:center; width:18px; height:18px; } .sos-chon .sc-dau-o .ic { width:16px; height:16px; stroke:var(--ok); }
+.sos-chon .hang-nut { padding-top:10px; border-top:1px solid var(--line); }
+.sos-chon .vc-them { justify-self:start; margin-top:8px; }
+.sos-chon .sc-them { display:grid; margin-top:4px; } .sos-chon .sc-them .sc-dong.bo .sc-ten b { text-decoration:none; }
+.tb.bo .tb-ten { text-decoration:line-through; } .tb.bo .tb-ng { color:var(--text-faint); }
+.dt .sos-chon { padding:10px; } .dt .sos-chon .hang-nut .nut-chinh { width:100%; min-height:44px; }

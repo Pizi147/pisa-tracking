@@ -10,9 +10,11 @@ Nhánh `claude/mockup-v35-9cf9cc` · worktree `.claude/worktrees/mockup-v35-9cf9
 - 30 khung (1440 · 1280 · 375 · sáng; rỗng / lỗi / tải / đang lưu / đã lưu / lỗi lưu / chỉ đọc / Head duyệt / TVV trả lại).
 - Ảnh cả màn (không commit): scratchpad `anh-b/*.png`; chụp bằng `chup-v35.mjs` (Playwright trong scratchpad).
 
-## Bộ A — v35 Công việc (S4) — chờ duyệt, PR #2754
-- Tệp: `thiet-ke/v35/cong-viec.html` · `v35-cong-viec.js` · `v35.css` (phần "Công việc (bộ A)") · ghi chú `thiet-ke/v35/cong-viec-ghi-chu.md`.
-- Nhánh `claude/mockup-v35-a`, xếp chồng trên nhánh B (rebase lại sau mỗi lần B đổi); đổi base sang main sau khi #2752 merge. Ảnh: scratchpad `anh-a/*.png`.
+## Bộ A — v35 Công việc (S4) + N160 — chờ duyệt, PR #2754 (nhánh `claude/mockup-v35-a`)
+- Tệp: `thiet-ke/v35/cong-viec.html` · `v35-cong-viec.js` · `v35.css` (phần "Công việc (bộ A)" + N160) · ghi chú `thiet-ke/v35/cong-viec-ghi-chu.md` (luồng, bảng ý → chỗ vẽ, trước → sau, XM-A1..A3, N160, bảng rà → sửa).
+- 48 khung (lọc / đầu trang · hoàn thành tại chỗ · panel · mở lại · tuyến S3 · Lưu trữ gộp · 375 · N160 i1–i6 · sáng). Ảnh: scratchpad `anh-a/*.png`.
+- Rà (critique 28/40 + Intent): đã sửa P0 d1–d6, P1 b1 / a4 / e2, các P2 (bảng mục 6 ghi chú). N160: GVCN chọn phối hợp, Xác nhận mới tạo việc con, bỏ hết = xong.
+- Xếp chồng trên nhánh B (rebase lại sau mỗi lần B đổi); đổi base sang main sau khi #2752 merge.
 
 ### Critique bộ B (impeccable, hai agent)
 - A (rà thiết kế): 28/40 lần đầu → đã sửa mọi P1/P2: dòng danh sách + phụ đề đổi ngay sau lưu (một nguồn) · "Không xử lý" thay "Chờ xử lý" cho dòng bỏ ra · Head có Lịch sử vi phạm + khối đề xuất gộp sát nút duyệt · "Lịch sử vi phạm" / "Ghi chú xử lý" (bỏ trùng tên) · bỏ "Mở việc chính" ở việc con, 375 nút ‹ = về việc chính · bậc một hàng (WL2 kế tiếp · WL3 · RP1 · RP2 · Không nâng) · mã tuần thay khoảng ngày · bỏ "+ Việc con" ở việc con · việc Head duyệt xong ở lại cuối nhóm (L20).
