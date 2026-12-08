@@ -2511,7 +2511,7 @@ export const TRAN_GHI_LO = {
   /** TU2-1: POST /interventions/:id/result PA Tutor, dòng chọn GV chưa có dòng danh bạ (kiểm GV + tạo dòng tutors trong giao dịch), trả Case. */
   ghiKetQuaTutor: 106,   // đo 81 câu (~40 là `caseDetail` trả về; GV mới: + kiểm GV + tìm / tạo dòng tutors = +4 câu so với tutor danh bạ) → max(81 + 10, ⌈81 × 1,3⌉)
   /** HAN-BAO-PH (UI-1): POST /y-thuc/bao-ph/:id/han — đọc việc + quyền + Tạm dừng, so-và-đổi `han_chon`, lịch sử, nhật ký, trả `xemViecBaoPh`. */
-  suaHanBaoPh: 22,   // đo 12 câu → max(12 + 10, ⌈12 × 1,3⌉)
+  suaHanBaoPh: 31,   // đo 12 câu → max(12 + 10, ⌈12 × 1,3⌉) · PR ① (N167): đo 29 — người theo dõi mặc định nhận chuông đổi hạn (`nhanMacDinh`: đọc việc + nạp vai / phân công + lịch sử bỏ, ~+7 câu; chỉ đường ghi hiếm, không ở đường đọc) → đo + 2
   /** HAN-BAO-PH (UI-1): POST /phoi-hop-sos/:id/han — meeting CX, như trên (trả một việc phối hợp). */
   suaHanPhoiHop: 22,   // đo 12 câu → max(12 + 10, ⌈12 × 1,3⌉)
   /** POST /notifications/doc-het — một câu UPDATE (S6F-a 10e) + phiên/quyền. PR-Dọn (9d): trần đặt sau khi đo. */

@@ -107,7 +107,8 @@ export async function runPrQuaHanChungTests(t: YThucTestKit) {
     const chuong = (loai: string, id: number, u: number) => hang('SELECT 1 FROM notifications WHERE dedup_key = ?', `qua-han:${loai}:${id}:${u}`).length;
     assert(td.length === 1 && td[0].user_id === head && chuong('tra_lai', tl0, head!) === 1, `trả lại → Head: ${JSON.stringify(td)}`);
     const khoi = gv.xemGiaoViec(P.admin, 'tra_lai', tl0);
-    assert(!(khoi.theoDoi ?? []).some((x: any) => x.id === head), `không ở ô Theo dõi: ${JSON.stringify(khoi.theoDoi)}`);
+    /* PR ① (N167): trả lại = nhóm vi phạm → Head là người theo dõi MẶC ĐỊNH (nguồn mac_dinh); dòng qua_han vẫn không hiện thành nguồn riêng. */
+    assert(!(khoi.theoDoi ?? []).some((x: any) => x.id === head && x.nguon !== 'mac_dinh'), `không ở ô Theo dõi (qua_han): ${JSON.stringify(khoi.theoDoi)}`);
     const lead = mot(`SELECT MIN(ur.user_id) AS u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'lead_consultant' AND ur.status = 'active' AND ur.branch_id = ?`, cn)?.u ?? head;
     assert(chuong('bao_ph', bp, lead) === 1, `Trao đổi với PH → Lead TVV / Head một chuông (lead ${lead})`);
     qh.quaHanChiNhanh(cn, TODAY);
