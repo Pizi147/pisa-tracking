@@ -13,7 +13,10 @@ export const EN_CV_5 = {
   "tạo {n} Case + PA Tutor {b} buổi: {kn}": "create {n} Cases + Tutor plan {b} sessions: {kn}",
   "{ten}: ghi phương án của HV.": "{ten}: write the student's plan.",
   "Đã lưu {n} HV · tạo {m} Case": "Saved {n} students · created {m} Cases",
-  "Đạt: MT0 ≥ 4.0 (FOU, BE) / ≥ 4.5 (ELE). Không đạt do Trung tâm → Case + Tutor {n} buổi / kỹ năng trượt; do HV → ghi PA, không Case.": 'Met: MT0 ≥ 4.0 (FOU, BE) / ≥ 4.5 (ELE). Not met because of the centre → Case + {n} Tutor sessions per failed skill; because of the student → write a plan, no Case.',
+  "Đạt: MT0 ≥ 4.0 (FOU, BE) / ≥ 4.5 (ELE). Không đạt do Trung tâm → Case + Tutor {n} buổi / kỹ năng trượt; do HV → ghi PA, Tutor 0–{n} buổi (0 = không Case).": 'Met: MT0 ≥ 4.0 (FOU, BE) / ≥ 4.5 (ELE). Not met because of the centre → Case + {n} Tutor sessions per failed skill; because of the student → write a plan, Tutor 0–{n} sessions (0 = no Case).',
+  /* N163 (chủ SP 08/12): Học viên — số buổi Tutor. */
+  "Số buổi Tutor / kỹ năng của {ten} (0–{n})": "Tutor sessions per skill for {ten} (0–{n})",
+  "{ten}: số buổi Tutor là số nguyên từ 0 đến {n}.": "{ten}: Tutor sessions must be a whole number from 0 to {n}.",
   "Cùng GV ở lớp mới · không cần bàn giao": "Same teacher in the new class · no handover needed",
   "Cần lưu ý": "Watch out",
   "Kết quả khoá · Ý thức": "Course result · Conduct",

@@ -11,7 +11,7 @@ import { ODiem } from '../../ui/ODiem.tsx';
 import { Bang, OBang, type CotBang } from '../../ui/Bang.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { NGUONG_KY_VONG, REGULAR_SKILLS, duongCase, mocThuong, tenMon, tuanLich, type RegularSkill } from '@shared/domain/index.ts';
+import { NGUONG_KY_VONG, REGULAR_SKILLS, duongCase, mocThuong, tutorHvMacDinh, tenMon, tuanLich, type RegularSkill } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { fmtBand } from '../../lib/format.ts';
 import { hoanTacKetLuan } from '../students/KetLuanKhoa.tsx';
@@ -204,7 +204,7 @@ type Chon = 'dat' | 'trung_tam' | 'hoc_sinh' | '';
 
 /**
  * HỘP CHỐT KẾT QUẢ ĐẦU RA (KET-QUA-DAU-RA-b) — neo ô Kết quả: Đạt · Không đạt · Trung tâm (kỹ năng, điền sẵn kỹ năng MT0 dưới mốc; mỗi kỹ năng một Case +
- * Tutor n buổi theo cấu hình) · Không đạt · Học viên (phương án, không Case — N17). MT0 đạt mốc → hai lựa chọn Không đạt tắt, có lý do (máy chủ cũng chặn).
+ * Tutor n buổi theo cấu hình) · Không đạt · Học viên (phương án + Case Tutor `tutorHvMacDinh()` buổi — N163). MT0 đạt mốc → hai lựa chọn Không đạt tắt, có lý do (máy chủ cũng chặn).
  * Cùng đường hồ sơ HV (`ghiKetLuanFt`). Đã sửa mà bấm ngoài / Esc → giữ hộp (không mất chữ đang gõ); "Đóng" mới bỏ.
  */
 function HopChot({ em, ct, neo, onDong, onXong }: { em: Em; ct: string; neo: HTMLElement; onDong: () => void; onXong: () => void }) {
@@ -231,7 +231,7 @@ function HopChot({ em, ct, neo, onDong, onXong }: { em: Em; ct: string; neo: HTM
       const r: any = await api.put(`/students/${em.id}/ket-luan-ft`, chon === 'dat' ? { dat: true }
         : { dat: false, nguyenNhan: chon, mon: chon === 'trung_tam' ? mon : [], ...(chon === 'hoc_sinh' ? { ghiChu: phuongAn.trim() } : {}) });
       invalidate('/classes'); invalidate('/students'); invalidate('/cases'); invalidate('/my-work');
-      hoanTacKetLuan(toast, em.id, k ? { dat: k.dat, nguyenNhan: k.nguyenNhan ?? null, mon: k.mon ?? [], ghiChu: k.ghiChu ?? null } : null,
+      hoanTacKetLuan(toast, em.id, k ? { dat: k.dat, nguyenNhan: k.nguyenNhan ?? null, mon: k.mon ?? [], ghiChu: k.ghiChu ?? null, tutor: (k as any).tutor ?? null } : null,
         r?.taoCaseTutor ? t('Đã lưu — tạo {n} Case', { n: r.taoCaseTutor }) : r?.huyCase ? t('Đã lưu · huỷ {n} Case chưa có ghi nhận', { n: r.huyCase }) : t('Đã lưu'), onXong, r?.dao);   // R2 C11 · VH3 #5 dao
       if (r?.luuY) toast.push('info', dich(r.luuY));
       onXong();
@@ -252,7 +252,7 @@ function HopChot({ em, ct, neo, onDong, onXong }: { em: Em; ct: string; neo: HTM
         {([
           ['dat', t('Đạt'), null],
           ['trung_tam', t('Không đạt · Trung tâm'), t('Mỗi kỹ năng một Case + Tutor {n} buổi', { n: tutor })],
-          ['hoc_sinh', t('Không đạt · Học viên'), t('Ghi phương án, không Case.')],
+          ['hoc_sinh', t('Không đạt · Học viên'), t('Ghi phương án · mỗi kỹ năng một Case + Tutor {n} buổi', { n: tutorHvMacDinh() })],
         ] as const).map(([k, ten, phu]) => {
           const tat = k !== 'dat' && datMoc;
           return (
