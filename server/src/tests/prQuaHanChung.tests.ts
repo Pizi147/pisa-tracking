@@ -92,7 +92,7 @@ export async function runPrQuaHanChungTests(t: YThucTestKit) {
     assert(!mot(`SELECT 1 FROM viec_ket_qua WHERE loai = 'nhan_tin' AND ref_id = ?`, viec), 'xác nhận tay → bỏ chữ máy chốt');
   }));
 
-  await checkAsync('QHC-3 · quá hạn ≥ 7 ngày → người nhận báo theo vai: trả lại (Head chưa theo dõi) → dòng "qua_han" không ở ô Theo dõi + một chuông; Trao đổi với PH (Lead TVV / Head đã theo dõi theo vai) → chỉ một chuông; chạy lại không thêm; xong → gỡ', () => thu(() => {
+  await checkAsync('QHC-3 · quá hạn ≥ 7 ngày → người nhận báo theo vai: trả lại (Head theo dõi mặc định — PR ①) → dòng "qua_han" + một chuông, ô Theo dõi chỉ một Head nguồn mặc định; Trao đổi với PH (Lead TVV / Head đã theo dõi theo vai) → chỉ một chuông; chạy lại không thêm; xong → gỡ', () => thu(() => {
     const sid = moiEm(); const { bp, mid } = xuLy(sid);
     const v = mot('SELECT violation_id AS v FROM measure_violations WHERE measure_id = ?', mid).v;
     const tl0 = tl.traLai(tvv, { violationId: v, lyDo: 'Ghi rõ HV nói chuyện vào lúc nào trong giờ' }).id as number;
@@ -107,7 +107,10 @@ export async function runPrQuaHanChungTests(t: YThucTestKit) {
     const chuong = (loai: string, id: number, u: number) => hang('SELECT 1 FROM notifications WHERE dedup_key = ?', `qua-han:${loai}:${id}:${u}`).length;
     assert(td.length === 1 && td[0].user_id === head && chuong('tra_lai', tl0, head!) === 1, `trả lại → Head: ${JSON.stringify(td)}`);
     const khoi = gv.xemGiaoViec(P.admin, 'tra_lai', tl0);
-    assert(!(khoi.theoDoi ?? []).some((x: any) => x.id === head), `không ở ô Theo dõi: ${JSON.stringify(khoi.theoDoi)}`);
+    /* PR ① (N167, luật L04 bảng L01a): trả lại = nhóm vi phạm → Head là người theo dõi MẶC ĐỊNH — ô Theo dõi có Head ĐÚNG một lần, nguồn mac_dinh
+       (dòng qua_han không hiện thành nguồn riêng). */
+    const headTd = (khoi.theoDoi ?? []).filter((x: any) => x.id === head);
+    assert(headTd.length === 1 && headTd[0].nguon === 'mac_dinh', `ô Theo dõi: Head một lần, nguồn mặc định: ${JSON.stringify(khoi.theoDoi)}`);
     const lead = mot(`SELECT MIN(ur.user_id) AS u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'lead_consultant' AND ur.status = 'active' AND ur.branch_id = ?`, cn)?.u ?? head;
     assert(chuong('bao_ph', bp, lead) === 1, `Trao đổi với PH → Lead TVV / Head một chuông (lead ${lead})`);
     qh.quaHanChiNhanh(cn, TODAY);

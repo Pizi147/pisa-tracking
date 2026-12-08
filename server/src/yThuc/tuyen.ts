@@ -760,13 +760,15 @@ function dungLoTho(keys: readonly KhoaTuyen[]): TuyenNoi[] {
 
 /**
  * S3 D1 (L03): việc CÒN MỞ của mỗi tuyến (bước có việc, chưa xong / bỏ) — việc chính của tuyến tự xong theo CÙNG cách dựng tuyến, không SQL riêng.
- * `han` = hạn muộn nhất, `giu` = người giữ các bước đó. Khoá `loai:khoa`; tuyến không dựng được → không có trong Map.
+ * `han` = hạn muộn nhất, `giu` = người giữ các bước đó. `nguoi` (PR ①, L04a) = người có bước trong tuyến — đã làm, đang làm hoặc chờ tới lượt (trừ bước bỏ).
+ * Khoá `loai:khoa`; tuyến không dựng được → không có trong Map.
  */
-export function viecMoCuaTuyen(keys: readonly KhoaTuyen[]): Map<string, { mo: number; han: string | null; giu: number[] }> {
-  const ra = new Map<string, { mo: number; han: string | null; giu: number[] }>();
+export function viecMoCuaTuyen(keys: readonly KhoaTuyen[]): Map<string, { mo: number; han: string | null; giu: number[]; nguoi: number[] }> {
+  const ra = new Map<string, { mo: number; han: string | null; giu: number[]; nguoi: number[] }>();
   for (const t of dungLo(keys)) {
     const mo = t.buoc.filter((b) => b.viec && b.trangThai !== 'xong' && b.trangThai !== 'bo');
-    ra.set(`${t.loai}:${t.khoa}`, { mo: mo.length, han: mo.map((b) => b.han ?? '').sort().at(-1) || null, giu: [...new Set(mo.flatMap((b) => b.ids))] });
+    ra.set(`${t.loai}:${t.khoa}`, { mo: mo.length, han: mo.map((b) => b.han ?? '').sort().at(-1) || null, giu: [...new Set(mo.flatMap((b) => b.ids))],
+      nguoi: [...new Set(t.buoc.filter((b) => b.trangThai !== 'bo').flatMap((b) => b.ids))] });
   }
   return ra;
 }

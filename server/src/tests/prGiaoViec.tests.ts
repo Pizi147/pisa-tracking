@@ -610,10 +610,13 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     const doTab = () => chayTrongRequest('GET', () => { const c = soCauSql(), d = soDongSql(); const r = gv.viecTheoDoi(ql); return { cau: soCauSql() - c, dong: soDongSql() - d, n: r.nhom.reduce((a: number, g: any) => a + g.mo.length, 0) }; });
     const truoc = doTab();
     for (let i = 0; i < 30; i++) xuLy(moiEm());
+    /* PR ① (N167): tab đọc phân công GV (GVBM theo dõi mặc định việc chính HV mới) — một lần cả bảng, không theo số việc; request có phiên nhớ theo tiến trình (0 dòng),
+       request đo ở đây không phiên nên luôn đọc lại → trừ phần cố định này. */
+    const pc = (await import('../permissions.ts')).phanCongDangHoatDong().length;
     const sau = doTab();
     assert(sau.n >= truoc.n + 30, `Head theo dõi thêm 30 việc: ${truoc.n} → ${sau.n}`);
     assert(sau.cau <= TRAN['QL /my-work/theo-doi'] && sau.cau <= truoc.cau + 1, `câu: ${truoc.cau} → ${sau.cau} (trần ${TRAN['QL /my-work/theo-doi']})`);
-    assert(sau.dong <= truoc.dong + 30 * 2, `dòng: ${truoc.dong} → ${sau.dong} — mỗi việc thêm ≤ 2 dòng`);
+    assert(sau.dong <= truoc.dong + 30 * 2 + pc, `dòng: ${truoc.dong} → ${sau.dong} (phân công ${pc}) — mỗi việc thêm ≤ 2 dòng`);
   }));
 
   await checkAsync('TD-HEAD-CX (rà PTA) · (1) dòng Head tự thêm khi giao việc không bị đồng bộ / migrate xoá, Hoàn tác chạy · (2) Head kiêm CX là người theo luật → không theo dõi · (5) khôi phục tài khoản · tin "Cập nhật" tới Head / CX, không vào số việc · (4) dọn dòng việc đóng > 7 ngày', () => thu(async () => {
