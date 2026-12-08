@@ -1,5 +1,5 @@
 import { THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, tx } from '../db.ts';
-import { mocThuong, NGUONG_KY_VONG, PERMISSIONS, REGULAR_SKILLS, caseDedupKey, categoryOf, goiYKyVong, ketLuanKyVong, kyNangHuy, kyNangLopDich, programmeOf, tenMon, hanKyGhiKetQua, tuanMuonNhatMt0, type GoiYKyVong, type RegularSkill, soTenViet } from '../../../shared/domain/index.ts';
+import { mocThuong, tutorHvMacDinh, NGUONG_KY_VONG, PERMISSIONS, REGULAR_SKILLS, caseDedupKey, categoryOf, goiYKyVong, ketLuanKyVong, kyNangHuy, kyNangLopDich, programmeOf, tenMon, hanKyGhiKetQua, tuanMuonNhatMt0, type GoiYKyVong, type RegularSkill, soTenViet } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { HOAN_TAC_PHUT, chayCoChup, daoLai, luuGhiDao, type BanGhiDao, type DongChup } from '../platform/ghiDao.ts';
 import { closeCasesBySystem } from '../cases/systemClose.ts';
@@ -173,9 +173,9 @@ export function kiemDongKyVong(x: any, ten: string): DongKyVong {
   if (!mon.length && x.nguyenNhan === 'trung_tam') throw loi(400, '{ten}: chọn kỹ năng chưa đạt.', { ten });
   const lyDo = chuTuDo(x.lyDo ?? null, `${ten} · Lý do`, 2000);
   if (x.nguyenNhan === 'hoc_sinh' && !lyDo) throw loi(400, '{ten}: ghi lý do.', { ten });
-  /* N163 (chủ SP 08/12): Học viên — số buổi Tutor / kỹ năng trượt, số nguyên 0…mốc Trung tâm; không gửi = 0 (như trước: không Case). */
+  /* N163 (chủ SP 08/12, PTA chốt): Học viên — số buổi Tutor / kỹ năng trượt, số nguyên 0…mốc Trung tâm; không gửi = mặc định 5 (`tutorHvMacDinh`); chỉ 0 rõ ràng mới không Case. */
   const moc = soBuoiTutor();
-  const tutor = x.nguyenNhan === 'hoc_sinh' ? (x.tutor ?? 0) : null;
+  const tutor = x.nguyenNhan === 'hoc_sinh' ? (x.tutor ?? tutorHvMacDinh()) : null;
   if (tutor !== null && !(Number.isInteger(tutor) && tutor >= 0 && tutor <= moc)) throw loi(400, '{ten}: số buổi Tutor là số nguyên từ 0 đến {n}.', { ten, n: moc });
   return { sid: Number(x.sid), dat: false, nguyenNhan: x.nguyenNhan, mon: mon as RegularSkill[], lyDo: x.nguyenNhan === 'hoc_sinh' ? lyDo : null, tutor };
 }
@@ -344,7 +344,7 @@ export function kqdrLopFt(p: Principal, classId: number) {
   const homNay = demoToday();
   const rows = conn.prepare(
     `SELECT e.student_id, s.full_name, substr(e.started_at, 1, 10) AS vao, c.id AS lop_id, c.code, c.programme_code,
-            lt.ky_vong_dat, lt.ky_vong_nguyen_nhan, lt.ky_vong_mon, lt.ky_vong_ghi_chu,
+            lt.ky_vong_dat, lt.ky_vong_nguyen_nhan, lt.ky_vong_mon, lt.ky_vong_ghi_chu, lt.ky_vong_tutor,
             (SELECT l.tuan_bat_dau FROM lenh_chuyen_lop l WHERE l.student_id = e.student_id AND l.lop_nguon_id = c.id AND l.huong = 'fast_track'
               AND l.trang_thai IN ('cho', 'da_chuyen') ORDER BY l.id DESC LIMIT 1) AS tuan_lenh,
             (SELECT l.nhan_xet_chung FROM lenh_chuyen_lop l WHERE l.student_id = e.student_id AND l.lop_nguon_id = c.id AND l.trang_thai != 'huy'
@@ -368,7 +368,7 @@ export function kqdrLopFt(p: Principal, classId: number) {
   for (const r of [...rows].sort((a, b) => a.vao.localeCompare(b.vao) || soTenViet(a.full_name, b.full_name))) {
     const { bands, goiY } = mt0.get(r.student_id)!;
     const kqdr = ketLuanKyVong(r.ky_vong_dat === null ? null
-      : { dat: !!r.ky_vong_dat, nguyenNhan: r.ky_vong_nguyen_nhan ?? null, mon: jsonMang(r.ky_vong_mon), ghiChu: r.ky_vong_ghi_chu ?? null }, goiY);
+      : { dat: !!r.ky_vong_dat, nguyenNhan: r.ky_vong_nguyen_nhan ?? null, mon: jsonMang(r.ky_vong_mon), ghiChu: r.ky_vong_ghi_chu ?? null, tutor: r.ky_vong_tutor ?? null }, goiY);
     if (r.vao < moc && kqdr) continue;   // quá 4 tuần: chỉ còn em chưa chốt (em tự Đạt theo MT0 thì thôi)
     const b = bang.get(r.programme_code) ?? { ct: r.programme_code, lop: new Map(), dot: new Map() };
     bang.set(r.programme_code, b);

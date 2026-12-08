@@ -362,7 +362,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     const mt = conn.prepare('SELECT * FROM mini_test WHERE student_id = ?').get(s) as any;   // PR-CT2: 4 môn × 2 buổi
     assert(mt.so_buoi === 8 && mt.ngay_du_kien === d.lichBoTro({ batDau: NGAY_CHUYEN, soTuan: 2 }).ngayMiniTest, JSON.stringify(mt));
   });
-  check('LT2b (5) · BE 72% sang FT + kết luận Trung tâm {R, W} → 2 Case FT (Reading, Writing 2) + PA tutor preset 0; Học viên không chọn kỹ năng → lưu phương án, không Case (N17, P9b); đánh dấu sau khi đã sang FT tạo ngay', () => {
+  check('LT2b (5) · BE 72% sang FT + kết luận Trung tâm {R, W} → 2 Case FT (Reading, Writing 2) + PA tutor preset 0; Học viên không chọn kỹ năng → lưu phương án + Case Tutor mặc định 5 buổi mỗi kỹ năng trượt (N163); đánh dấu sau khi đã sang FT tạo ngay', () => {
     const l = taoLop('BE', 3);
     const [a, b, c2] = l.sids;
     for (const s of l.sids) ghiDiem(l.luot.get(s)!, { [L]: 30, [R]: 30, [W]: 30, [S]: 30 });   // 75%
@@ -378,7 +378,8 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     assert(cs.every((c) => c.origin_kind === 'chuyen_cap' && /^Kỳ vọng đầu ra chưa đạt · /.test(c.title)), JSON.stringify(cs.map((c) => c.title)));
     const tutor = conn.prepare(`SELECT * FROM case_interventions WHERE case_id = ?`).all(cs[0].id) as any[];
     assert(tutor.length === 1 && tutor[0].kind === 'tutor' && tutor[0].preset === 0 && /Tutor 10 buổi/.test(tutor[0].description), JSON.stringify(tutor));
-    assert(caseCuaEm(b, cycleMoi(b)).length === 0, 'Học viên → không Case');
+    const cb = caseCuaEm(b, cycleMoi(b));
+    assert(cb.length === 4 && cb.every((c) => (conn.prepare(`SELECT so_buoi FROM case_interventions WHERE case_id = ?`).get(c.id) as any)?.so_buoi === 5), `Học viên (N163 mặc định 5 buổi): ${cb.map((c) => c.category)}`);
     assert(caseCuaEm(c2, cycleMoi(c2)).length === 0, 'chưa đánh dấu → không Case');
     const r = cuoiSvc.ghiKetLuanFt(P.mbManager, c2, { dat: false, nguyenNhan: 'trung_tam', mon: ['listening'] });   // sau khi đã sang FT
     assert(r.taoCaseTutor === 1 && caseCuaEm(c2, cycleMoi(c2)).length === 1, 'đánh dấu sau khi sang FT phải tạo Case ngay');
