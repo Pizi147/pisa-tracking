@@ -3,14 +3,14 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 08/12 khuya (chế độ qua đêm, plan.md "Chủ SP 08/12 khuya (đi ngủ)") · đã merge đêm 08/12: #2728 #2729 #2743 #2725 #2741 #2722 #2736 #2744 #2730 #2742 #2731 #2719 #2746 #2745 #2747 #2748
+Cập nhật: 09/12 sáng — chủ SP duyệt trang sáng; giao **ĐỢT LÀM NỐT 09/12**: kế hoạch + bảng session `docs/superpowers/specs/2026-12-09-lam-not/00-ke-hoach.md` (S1–S8, N157 N158). Chưa mở session nào; PTA Plan mới mở theo mục 3 của tệp đó.
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
 |---|---|
 | Luật nghiệp vụ một mã N… | `grep -n "^| N140 " plan.md` (đổi số) |
-| Mọi luật đợt này | `grep -n "^| N14[0-9] " plan.md` |
-| Khối đợt đang chạy (mục 4) | `grep -n "RÀ SOÁT 06/12" plan.md` rồi đọc ~40 dòng |
+| Mọi luật đợt này | `grep -n "^| N15[0-9] " plan.md` |
+| Khối đợt đang chạy (mục 4) | `grep -n "ĐỢT LÀM NỐT 09/12" plan.md` + `docs/superpowers/specs/2026-12-09-lam-not/00-ke-hoach.md` |
 | Việc để sau / backlog | `grep -n "Việc để sau\|\[XM\]" plan.md` |
 | Đề bài + spec đợt | `ls docs/superpowers/specs/2026-12-06-ra-soat/` |
 | Bàn giao session code | `docs/superpowers/specs/2026-12-06-ra-soat/ban-giao-<tên>.md` |
