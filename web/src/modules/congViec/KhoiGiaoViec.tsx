@@ -147,7 +147,9 @@ function Cum({ nhan, nut, rong, nutTrong, children }: { nhan: ReactNode; nut?: R
 type Loi = { chu: string; xungDot: boolean };
 const loiCua = (e: any): Loi => ({ chu: e?.message ?? t('Không lưu được'), xungDot: e instanceof ApiError && e.status === 409 });
 
-export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anTheoDoi, anDoi, onDaDoi, onXoa, tenHv, anChu, moTaMacDinh, sauMoTa, sauDau, thaoTac = thaoTacChung }: {
+export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anTheoDoi, anDoi, onDaDoi, onXoa, tenHv, anChu, moTaMacDinh, sauMoTa, sauDau, oHt, sauHan, thaoTac = thaoTacChung }: {
+  /** N171 [XM-1]: chữ ngay sau ngày hạn (lô: "· n HV khác"). */ sauHan?: ReactNode;
+  /** N171 (mockup v35): ô Trạng thái do panel vẽ — lô "n/N đã báo", việc lẻ dấu ○ / ✓ bấm được (thay nút Hoàn thành chung). */ oHt?: ReactNode;
   /** CV-2 (PTA rà #2428): chữ máy điền sẵn cho khối Mô tả khi việc chưa có mô tả (bối cảnh của việc) — bấm là sửa, lưu thành mô tả. */ moTaMacDinh?: string | null;
   /** Dòng gọn ngay dưới Mô tả (vd Phụ huynh · ☎). */ sauMoTa?: ReactNode;
   /** Ô làm việc chính của việc (vd Ngày giờ họp) — ngay dưới khối đầu, trên ba khối chữ (PTA 03/12). */ sauDau?: ReactNode;
@@ -280,8 +282,9 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
       )}
       {/* CV-2 (N113, mockup v30 `.kgv3`): ô Trạng thái riêng bên trái (cao hai hàng) · bên phải hàng 1 Phụ trách · Theo dõi, hàng 2 Hạn + Khẩn cấp ngay cạnh ngày.
           Việc có luồng riêng (không nút trạng thái — N105): chỉ phần bên phải. Nhãn cùng bề rộng → giá trị hai hàng thẳng cột. */}
-      <div role="group" aria-label={t('Trạng thái, phụ trách, hạn, theo dõi')} className={`kgv ${ht ? 'co-ht' : ''} ${chiHan ? 'chi-han' : ''}`}>
-        {ht && (
+      <div role="group" aria-label={t('Trạng thái, phụ trách, hạn, theo dõi')} className={`kgv ${ht || oHt ? 'co-ht' : ''} ${chiHan ? 'chi-han' : ''}`}>
+        {oHt && <span className="kgv-ht">{oHt}</span>}
+        {ht && !oHt && (
           <span className="kgv-ht">
             {/* PTA soi #2719 (N152): không quyền Hoàn thành → nhãn trạng thái tĩnh (như `.nut-khan.tinh`), không nút khoá trông như bấm được. */}
             {ht.coThe ? (
@@ -318,7 +321,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
         <span className="kgv-o kgv-han">
           <DongHan khoi={(giaTri) => <><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">
             {g.deNghiHan && g.mo && !dn && !g.tamDung
-              ? <HanBam ref={nutHan} nhan={t('Đề nghị hạn mới')} ten={g.han ? ngayHan(g.han) : t('Chưa có hạn')} onClick={() => setHopHan(true)}>{giaTri}</HanBam> : giaTri}
+              ? <HanBam ref={nutHan} nhan={t('Đề nghị hạn mới')} ten={g.han ? ngayHan(g.han) : t('Chưa có hạn')} onClick={() => setHopHan(true)}>{giaTri}</HanBam> : giaTri}{sauHan}
             {dn && <span className="kgv-dn">
               <span>{t('chờ Head duyệt · {ngay}', { ngay: ngayHan(dn.han) })}</span>
               {dn.cuaToi && <button type="button" className="link appearance-none border-0 bg-transparent p-0 font-semibold max-sm:min-h-[44px]" onClick={() => void rutDeNghi()}>{t('Rút')}</button>}

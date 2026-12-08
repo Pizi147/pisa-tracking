@@ -905,14 +905,19 @@ export const chuoiPhoiHop = (p: Principal, attemptIds: readonly number[]): Recor
  * LPB-2b (mockup v28 L2a): bảng Trao đổi với PH nhiều em nguồn Chuyển lớp — mỗi lệnh: lớp mới · tuần vào (mã tuần) · TVV của em + chuỗi chấm tuyến Chuyển lớp.
  * Hai câu cho cả lô (tên lệnh + tuyến theo lô), không N+1; lệnh ngoài quyền xem khung tuyến → chuỗi null.
  */
-export function loChuyenLop(p: Principal, lenhIds: readonly number[]): Record<number, { lopMoi: string | null; tuan: string | null; tvv: string | null; chuoi: TrangThaiBuoc[] | null }> {
+export function loChuyenLop(p: Principal, lenhIds: readonly number[]): Record<number, { lopCu: string | null; lopMoi: string | null; tuan: string | null; ngayVao: string | null; tvv: string | null; gvcnMoi: string | null; finalId: number | null; chuoi: TrangThaiBuoc[] | null }> {
   const ids = [...new Set(lenhIds)];
   if (!ids.length) return {};
   const homNay = demoToday();
-  const dong = db().prepare(`SELECT l.id, c.code AS dich, l.tuan_bat_dau AS tuan, u.full_name AS tvv FROM lenh_chuyen_lop l LEFT JOIN classes c ON c.id = l.lop_dich_id
-      JOIN students s ON s.id = l.student_id LEFT JOIN users u ON u.id = s.consultant_user_id WHERE l.id IN (SELECT value FROM json_each(?1))`).all(JSON.stringify(ids)) as { id: number; dich: string | null; tuan: string | null; tvv: string | null }[];
+  /* N171 (mockup v35 c2): + lớp cũ · GVCN lớp mới · lượt Final ở lớp cũ (Thực trạng) — cùng câu. */
+  const dong = db().prepare(`SELECT l.id, c.code AS dich, cu.code AS nguon, l.tuan_bat_dau AS tuan, u.full_name AS tvv,
+        (SELECT gu.full_name FROM teacher_assignments ta JOIN users gu ON gu.id = ta.user_id WHERE ta.class_id = l.lop_dich_id AND ta.is_core = 1 AND ta.status = 'active' ORDER BY ta.id LIMIT 1) AS gvcn,
+        (SELECT f.id FROM assessment_attempts f WHERE f.student_id = l.student_id AND f.class_id = l.lop_nguon_id AND f.kind = 'final' AND f.status != 'cancelled' ORDER BY f.id DESC LIMIT 1) AS final_id
+      FROM lenh_chuyen_lop l LEFT JOIN classes c ON c.id = l.lop_dich_id LEFT JOIN classes cu ON cu.id = l.lop_nguon_id
+      JOIN students s ON s.id = l.student_id LEFT JOIN users u ON u.id = s.consultant_user_id WHERE l.id IN (SELECT value FROM json_each(?1))`).all(JSON.stringify(ids)) as
+    { id: number; dich: string | null; nguon: string | null; tuan: string | null; tvv: string | null; gvcn: string | null; final_id: number | null }[];
   const chuoi = new Map(dungTuyenLo(p, ids.map((id) => ({ loai: 'chuyen_lop' as const, khoa: String(id) }))).map((t) => [Number(t.khoa), t.buoc.map((b) => b.trangThai)]));
-  return Object.fromEntries(dong.map((r) => [r.id, { lopMoi: r.dich, tuan: r.tuan ? tuanLich(r.tuan, homNay) : null, tvv: r.tvv, chuoi: chuoi.get(r.id) ?? null }]));
+  return Object.fromEntries(dong.map((r) => [r.id, { lopCu: r.nguon, lopMoi: r.dich, tuan: r.tuan ? tuanLich(r.tuan, homNay) : null, ngayVao: r.tuan, tvv: r.tvv, gvcnMoi: r.gvcn, finalId: r.final_id, chuoi: chuoi.get(r.id) ?? null }]));
 }
 
 /* ---------------------------------------------------------------- theo dõi theo tuyến (C1) */

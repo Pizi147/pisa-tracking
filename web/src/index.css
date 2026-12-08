@@ -2615,6 +2615,72 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   /* Trống ("Ghi kết quả…"): chữ gợi ý. */
   .vb-nd.bam.trong { color: var(--o-nhap-goi-y); }
   .vb-nd.bam:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  /* N171 (mockup v35 `bao-ph-lo`): Trao đổi với PH theo lô — mỗi HV một dòng gọn (dấu bấm được · tên · kết quả ngắn · ˅), mở = Mô tả + ô Kết quả riêng + Xong. */
+  .lo-ds { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+  .lo-hv { border-top: 1px solid var(--line); }
+  .lo-hv:first-child { border-top: 0; }
+  .lo-hang { display: flex; align-items: center; padding-left: 14px; }
+  .lo-hang:hover { background: var(--surface-2); }
+  .lo-hv.mo > .lo-hang { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+  .lo-dong { all: unset; box-sizing: border-box; flex: 1; min-width: 0; color: var(--text); display: grid; grid-template-columns: minmax(0, 190px) minmax(0, 1fr) 16px; align-items: center;
+    column-gap: 12px; min-height: 52px; padding: 8px 14px 8px 12px; cursor: pointer; font-size: 14px; }
+  .lo-dong:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .lo-dau { display: grid; place-items: center; flex: none; width: 20px; }
+  .lo-dau.nut { all: unset; box-sizing: border-box; display: grid; place-items: center; flex: none; width: 32px; height: 44px; margin: 0 -6px; cursor: pointer; border-radius: 6px; }
+  .lo-dau.nut:hover .lo-trong { border-color: var(--accent); }
+  .lo-dau.nut:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+  .lo-dau.nut[aria-disabled='true'] { cursor: progress; opacity: .7; }
+  .lo-trong { display: inline-block; flex: none; width: 14px; height: 14px; border: 2px solid var(--text-dim); border-radius: 50%; }
+  .lo-xong { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--ok); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .lo-bo-dau { color: var(--text-faint); font-weight: 700; }
+  .lo-ten { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lo-ngan { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+  .lo-hv.xong .lo-ngan { display: block; color: var(--text-dim); }
+  .lo-ngan .so { margin-right: 4px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .lo-kn { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 5px; border-radius: 5px; border: 1px solid rgb(var(--soon-line-rgb));
+    background: rgb(var(--soon-bg-rgb)); color: rgb(var(--soon-rgb)); font-size: 12px; font-weight: 600; }
+  .lo-khac { font-weight: 600; color: rgb(var(--soon-rgb)); }
+  .lo-chev { width: 16px; height: 16px; fill: none; stroke: var(--text-dim); stroke-width: 1.6; transform: rotate(90deg); transition: transform .15s; }
+  .lo-hv.mo .lo-chev { transform: rotate(-90deg); }
+  .lo-than { color: var(--text); display: grid; gap: 14px; padding: 14px 14px 14px 46px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--accent-soft) 30%, var(--surface)); }
+  .lo-than.le { padding: 0; border-top: 0; background: none; }
+  .lo-mota .vb-nd { white-space: normal; }
+  .lo-mt-ds { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 6px; list-style: disc; }
+  .lo-mt-ds ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 4px; list-style: circle; }
+  .lo-nx { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .lo-nx-ds.het .lo-nx { display: inline; -webkit-line-clamp: unset; }
+  .lo-dich { float: right; margin: 0 0 0 12px; }
+  .lo-ds .link, .lo-than .link { appearance: none; border: 0; background: none; padding: 0; cursor: pointer; color: var(--accent); font-size: 13px; font-weight: 600;
+    text-decoration: underline; text-underline-offset: 2px; }
+  .lo-xem { margin-top: 4px; }
+  .lo-kq .vb-nd { background: var(--surface); }
+  .lo-o { min-height: 72px; background: var(--surface); resize: vertical; }
+  .lo-ngay { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+  .lo-chan { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .lo-chan .lo-chinh { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+  .lo-chan .lo-chinh .lo-xong { stroke: currentColor; }
+  .lo-chan .lo-bo { color: var(--text-dim); font-weight: 500; }
+  .lo-chan-ly { margin-left: auto; font-size: 13px; color: var(--text-dim); }
+  .lo-chan-ly + .lo-chinh { margin-left: 0; }
+  .lo-chan .lo-chinh:disabled { opacity: 1; background: transparent; border-color: var(--line-strong); color: var(--text-dim); box-shadow: none; }
+  .lo-tien { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; font-size: 14px; }
+  .lo-tien b { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .lo-tien.du { color: var(--ok); }
+  .lo-tien svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .lo-tien .lo-trong, .lo-tien .lo-xong { margin-right: 4px; }
+  .nut-ht.lo-ht .lo-xong { stroke: currentColor; }
+  .nut-ht.lo-ht .lo-trong { width: 16px; height: 16px; border-width: 1px; border-style: dashed; border-color: currentColor; }
+  @media (max-width: 1360px) { .lo-dong { grid-template-columns: minmax(0, 160px) minmax(0, 1fr) 16px; } }
+  @media (max-width: 639px) {
+    .lo-hang { padding-left: 8px; }
+    .lo-dong { grid-template-columns: minmax(0, 1fr) 16px; grid-template-areas: "t c" "n ."; row-gap: 2px; min-height: 56px; padding: 10px 12px 10px 8px; }
+    .lo-ten { grid-area: t; } .lo-ngan { grid-area: n; } .lo-chev { grid-area: c; }
+    .lo-than { padding: 12px; }
+    .lo-dich { float: none; display: block; margin: 0 0 2px; }
+    .lo-chan .lo-chinh { width: 100%; justify-content: center; margin-left: 0; }
+    .lo-chan-ly { margin-left: 0; }
+    .lo-chan .link { min-height: 44px; }
+  }
   /* N126 ② (mockup v30 `.vb.sua` · `.vb-thanh`): ô soạn có định dạng — viền nhấn + vòng mờ, thanh B · I · U · • · link dính DƯỚI ô, Huỷ · Lưu bên phải. */
   .vb-soan { display: grid; min-width: 0; }
   .vb-soan-o { min-height: 96px; padding: 10px 14px; border: 1px solid var(--o-nhap-vien); border-radius: 8px 8px 0 0; background: var(--o-nhap-nen);

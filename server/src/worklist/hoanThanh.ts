@@ -29,7 +29,7 @@ const phanDoi = (p: Principal, loai: LoaiGiao, id: number, tu?: string): DoiHoan
   return { loai, id, mo: v.mo, hoanThanh: { xong: laXong(v), coThe: coTheHoanThanh(p, v) }, ...phanHoanThanh(v, tu) };
 };
 
-export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { xong?: unknown }): DoiHoanThanh {
+export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { xong?: unknown; ngay?: unknown }): DoiHoanThanh {
   if (typeof body.xong !== 'boolean') throw badRequest('Thiếu trạng thái: xong = true (Hoàn thành) hoặc false (Đang làm).');
   if (!LOAI_HOAN_THANH.has(loai)) throw badRequest('Việc này dùng nút của luồng — không có nút Hoàn thành.');
   const v = docViec(loai, id);
@@ -41,7 +41,8 @@ export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { 
   /* PTA rà #2428: Trao đổi với PH cần Kết quả (ô Nội dung cũ đã bỏ) — câu chặn nói đúng khối trên panel. */
   if (body.xong && loai === 'bao_ph' && !chu.trim()) throw badRequest('Ghi Kết quả trước khi Hoàn thành.');
   if (body.xong) {
-    if (loai === 'bao_ph') ghiKetQuaBaoPh(p, { viecIds: [id], ketQua: 'da_bao', ngay: homNay, ghiChu: chu }, { traVe: false });
+    /* N171: Ngày gọi (ONgay) — `ghiKetQuaBaoPh` kiểm ISO, không sau hôm nay; vắng = hôm nay. */
+    if (loai === 'bao_ph') ghiKetQuaBaoPh(p, { viecIds: [id], ketQua: 'da_bao', ngay: body.ngay ?? homNay, ghiChu: chu }, { traVe: false });
     else if (loai === 'phoi_hop') confirmCoordination(p, id, { performedOn: homNay, note: chu });
     else if (loai === 'tinh_hinh') traLoiTinhHinh(p, id, { traLoi: chu });
     else if (loai === 'meeting') xongPhanMeeting(p, id, chu ? { ketQua: chu } : {}, { traVe: false });
