@@ -70,7 +70,7 @@ export async function runPrOv4cTests(t: YThucTestKit) {
     assert(d.criteriaPatchFrom(['-', '', '', ''], o, '6.5').patch === null, '"-" cùng band');
     for (const x of ['6.3', '10', 'abc', '-1']) assert(d.criteriaPatchFrom(['', '', '', ''], o, x).patch === null, `band ${x}`);
     const c = d.criteriaPatchFrom(['6', '6', '6', '7'], o, '');
-    assert(c.patch?.criteria?.length === 4 && c.preview === 6.5 && !('band' in (c.patch ?? {})) && c.loi === null, JSON.stringify(c));
+    assert(c.patch?.criteria?.length === 4 && c.preview === 6 && !('band' in (c.patch ?? {})) && c.loi === null, JSON.stringify(c));
     assert(d.criteriaPatchFrom(['', '', '', ''], { daChot: true }, '').patch?.noShow === false, 'gỡ dấu vẫn được');
     assert(d.criteriaPatchFrom(['', '', '', ''], o, '').patch?.criteria?.every((v: unknown) => v === null), 'xoá cả hai ô = xoá điểm');
   });
