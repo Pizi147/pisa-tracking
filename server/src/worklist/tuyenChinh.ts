@@ -93,7 +93,9 @@ export function taoViecChinh(loai: LoaiTuyenChinh, ds: readonly ViecChinhMoi[]):
     .all(loai, J(moi.map((d) => d.khoa))) as { id: number; k: number }[]).map((r) => [r.k, r.id]));
   chenNhieuDong('INSERT OR IGNORE INTO task_students (task_id, student_id, created_at)', moi.flatMap((d) => d.hv.map((s) => [id.get(d.khoa), s, luc])));
   /* Theo dõi (L04): Head + GĐCN chi nhánh · GV lớp · người giữ việc con — trừ người phụ trách; người phải còn vai ở chi nhánh việc (như `themTheoDoiDong` loại van_hanh). */
-  const theo = moi.flatMap((d) => [...new Set([...headGdcnO(d.cn).map((x) => x.u), ...(d.lop != null ? gvLop.get(d.lop) ?? [] : []),
+  const hg = new Map<number | null, number[]>();   // Head + GĐCN một lần mỗi chi nhánh (ngoài request / request ghi `giuVai` không nhớ)
+  const hgO = (cn: number | null) => hg.get(cn) ?? hg.set(cn, headGdcnO(cn).map((x) => x.u)).get(cn)!;
+  const theo = moi.flatMap((d) => [...new Set([...hgO(d.cn), ...(d.lop != null ? gvLop.get(d.lop) ?? [] : []),
     ...(tuyen.get(`${loai}:${d.khoa}`)?.giu ?? []), ...(d.giu ?? [])])].filter((u) => u !== d.boi).map((u) => [id.get(d.khoa), u, d.cn, d.boi]));
   if (theo.length) {
     db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc)

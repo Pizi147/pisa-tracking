@@ -114,6 +114,8 @@ export function kiemHanMacDinh(v: unknown): { ma: MaHan | null; loi: string } | 
  * Tình hình học tập (GVCN trả lời, tính cả ngày hỏi) · Khai bậc HV cũ (việc tự hết sau n ngày từ khi tạo hồ sơ) · Mini Test (n ngày LỊCH sau ngày Mini Test).
  */
 export const HAN_HANG = { tinh_hinh: 3, khai_bac: 14, mini_test: 2 } as const;
+/** S3 XM-1 (L33): hạn không đếm ngày — `{hang:chu_nhat}` = `hanChuNhat` (baoPhTvv.ts) thành chữ. */
+const CHU_HANG: Record<string, Khoa> = { chu_nhat: 'Chủ nhật tuần quyết định (T6–CN: 3 ngày sau)' };
 const THU_HD: Record<number, Khoa> = { 2: 'thứ Hai', 3: 'thứ Ba', 4: 'thứ Tư', 5: 'thứ Năm', 6: 'thứ Sáu', 7: 'thứ Bảy', 8: 'Chủ nhật' };
 const TUAN_HD: Record<number, Khoa> = { [-2]: '2 tuần trước', [-1]: 'tuần trước', 0: 'cùng tuần', 1: 'tuần sau', 2: '2 tuần sau' };
 const DON_VI: Record<string, 'ngay' | 'tuan'> = { ngay: 'ngay', ngayGap: 'ngay', xemNgay: 'ngay', kyTuan: 'tuan' };
@@ -132,4 +134,4 @@ function chuHan(ma: string, truong?: string): string | null {
  * 0 câu đọc thêm). Quản trị đổi hạn thì hướng dẫn tự đúng. Mã sai giữ nguyên để phép HD-HAN bắt.
  */
 export const chenHan = (s: string): string => s.replace(/\{han:(\w+)(?:\.(\w+))?\}/g, (m, ma: string, truong?: string) => chuHan(ma, truong) ?? m)
-  .replace(/\{hang:(\w+)\}/g, (m, ma: string) => (Object.hasOwn(HAN_HANG, ma) ? soVoi(HAN_HANG[ma as keyof typeof HAN_HANG], 'ngay') : m));
+  .replace(/\{hang:(\w+)\}/g, (m, ma: string) => (Object.hasOwn(HAN_HANG, ma) ? soVoi(HAN_HANG[ma as keyof typeof HAN_HANG], 'ngay') : Object.hasOwn(CHU_HANG, ma) ? t(CHU_HANG[ma]) : m));

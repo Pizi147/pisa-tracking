@@ -145,13 +145,21 @@ const BAO_PH_JSON = (dk: string) => `json((SELECT json_group_array(json_object('
 
 /** Người giữ vai ở chi nhánh — MỘT câu mỗi request. Head: vai `manager` ở chi nhánh / toàn hệ thống; không có → Quản trị (như `ql`). */
 type NguoiVai = { key: string; u: number; b: number | null; ten: string };
-const nguoiVai = () => nho('tuyen:vai', () => db().prepare(`SELECT r.key, ur.user_id AS u, ur.branch_id AS b, u.full_name AS ten FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+const docVai = () => db().prepare(`SELECT r.key, ur.user_id AS u, ur.branch_id AS b, u.full_name AS ten FROM user_roles ur JOIN roles r ON r.id = ur.role_id
     JOIN users u ON u.id = ur.user_id WHERE r.key IN ('manager', 'system_admin', 'cx', 'scheduler', 'lead_consultant') AND ur.status = 'active' AND u.status = 'active' AND u.deleted_at IS NULL
-    ORDER BY ur.created_at, ur.id`).all() as NguoiVai[]);
+    ORDER BY ur.created_at, ur.id`).all() as NguoiVai[];
+/** S3 D1: trong MỘT lần `dungLo` — tập vai + Head theo chi nhánh đọc một lần, cả ở request ghi / ngoài request (hook việc chính, hàm đêm) nơi `nho` không nhớ. */
+let lo: { vai?: NguoiVai[]; head: Map<number | null, number | null> } | null = null;
+const nguoiVai = (): NguoiVai[] => (lo ? (lo.vai ??= nho('tuyen:vai', docVai)) : nho('tuyen:vai', docVai));
 const vaiO = (key: string, cn: number | null): NguoiVai[] =>
   [...new Map(nguoiVai().filter((x) => x.key === key && (x.b === null || x.b === cn)).map((x) => [x.u, x])).values()];
 /* VAI-0 (N74): Head lùi MỘT người (`headCua`) — cùng nguồn với Công việc / panel. */
-const head = (cn: number | null): NguoiVai[] => { const h = headCua(cn); const x = h ? nguoiVai().find((y) => y.u === h) : undefined; return x ? [x] : []; };
+const headId = (cn: number | null): number | null => {
+  if (!lo) return headCua(cn);
+  if (!lo.head.has(cn)) lo.head.set(cn, headCua(cn));
+  return lo.head.get(cn)!;
+};
+const head = (cn: number | null): NguoiVai[] => { const h = headId(cn); const x = h ? nguoiVai().find((y) => y.u === h) : undefined; return x ? [x] : []; };
 const theoVai = (ng: NguoiVai[], nhan: string) => ({ ids: ng.map((x) => x.u), nguoi: tenGop(ng.map((x) => x.ten)) ?? nhan, vai: true, vaiTen: nhan === 'Head chi nhánh' ? 'Head' : nhan });
 /** Em vào Lưu trữ (`students/dongLuuTru.ts`): mã / lý do đóng hệ thống. */
 const LUU_TRU = 'system_luu_tru';
@@ -561,7 +569,7 @@ function dungCapBac(ids: number[], homNay: string): TuyenNoi[] {
 
 /** Phụ trách chính (quy tắc chung `chinhTuGv`) — tên Head lùi lấy từ danh sách người giữ vai đã đọc (0 câu). */
 const chinhTuyen = (gv: string | null, cn: number | null): { id: number; ten: string } | null => {
-  const c = chinhTuGv(gv, cn);
+  const c = chinhTuGv(gv, cn, headId);
   return c ? { id: c.id, ten: c.ten ?? nguoiVai().find((y) => y.u === c.id)?.ten ?? '' } : null;
 };
 /** Câu con json: việc Nhận thông tin (BPXL) theo điều kiện trên dòng `d` (viec_nhan_tin_dong). Bí danh `vn_`:
@@ -737,6 +745,11 @@ export function docKhoaTuyen(loai: unknown, khoa: unknown): KhoaTuyen {
 /** Dựng theo LÔ (thứ tự kết quả theo `keys`, khoá không có dữ liệu bị bỏ) — số câu không theo số tuyến. Chưa lọc quyền. */
 function dungLo(keys: readonly KhoaTuyen[]): TuyenNoi[] {
   if (!keys.length) return [];
+  const ngoai = lo;
+  lo ??= { head: new Map() };
+  try { return dungLoTho(keys); } finally { lo = ngoai; }
+}
+function dungLoTho(keys: readonly KhoaTuyen[]): TuyenNoi[] {
   const homNay = demoToday();
   const so = (l: LoaiTuyen) => [...new Set(keys.filter((k) => k.loai === l && !k.khoa.startsWith('em')).map((k) => Number(k.khoa)))];
   const em = [...new Set(keys.filter((k) => k.khoa.startsWith('em')).map((k) => Number(k.khoa.slice(2))))];

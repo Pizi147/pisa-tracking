@@ -68,13 +68,13 @@ export async function runPrOv3bTests(t: YThucTestKit) {
   const nhapCua = (sid: number) => get(`SELECT * FROM lo_trinh_nhap WHERE student_id = ?`, sid);
   const emPlan = (p: any, lop: number, sid: number) => (tr.transitionPlan(p, lop).students as any[]).find((s) => s.id === sid);
 
-  check('OV3b-1 · hạn (N20): Final tuần 10 → nhắc từ thứ Hai tuần 9, chốt hạn thứ Năm tuần 9, bàn giao hết tuần 10; OV-13l: mọi lệnh ≥ ra lệnh + 7 ngày, GVBM = GVCN', () => {
+  check('OV3b-1 · hạn (N20): Final tuần 10 → nhắc từ thứ Hai tuần 9, chốt hạn thứ Năm tuần 9, bàn giao hết tuần 10; S3 XM-1: mọi lệnh ≥ Chủ nhật tuần ra lệnh (L33, ra T6–CN thì 3 ngày sau), GVBM = GVCN', () => {
     const final = '2026-11-16';   // thứ Hai tuần 10
     const m = d.mocLoTrinh(final);
     assert(m.nhacTu === '2026-11-09' && m.hanChot === '2026-11-12' && m.hanBanGiao === '2026-11-22', JSON.stringify(m));
     const h = (ngay: string, o: any = {}) => d.hanBanGiaoLenh({ nguonFt: false, boiCanh: 'cuoi-khoa', tuanFinal: final, ngay, ...o });
     assert(JSON.stringify(h('2026-11-05')) === JSON.stringify({ gvbm: '2026-11-22', gvcn: '2026-11-22' }), JSON.stringify(h('2026-11-05')));
-    assert(JSON.stringify(h('2026-11-22')) === JSON.stringify({ gvbm: '2026-11-28', gvcn: '2026-11-28' }), `chốt CN tuần 10 → + 7 ngày: ${JSON.stringify(h('2026-11-22'))}`);
+    assert(JSON.stringify(h('2026-11-22')) === JSON.stringify({ gvbm: '2026-11-25', gvcn: '2026-11-25' }), `S3 XM-1 (L33): ra lệnh CN tuần 10 → 3 ngày sau: ${JSON.stringify(h('2026-11-22'))}`);
     const bay = JSON.stringify({ gvbm: '2026-09-20', gvcn: '2026-09-20' });
     assert(JSON.stringify(h('2026-09-14', { nguonFt: true, boiCanh: 'giua-khoa' })) === bay, 'FT 7 ngày');
     assert(JSON.stringify(h('2026-09-14', { boiCanh: 'giua-khoa' })) === bay, 'giữa khoá 7 ngày');

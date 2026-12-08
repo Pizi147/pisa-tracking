@@ -74,7 +74,7 @@ export function dongBoLienPhongLenh(lenhIds: readonly number[], boi: number | nu
 }
 
 /** Lý do Dừng hẳn việc chính khi lệnh thôi sinh việc (hiện ở việc). */
-const DUNG_CHINH: Record<Exclude<TrangLenh, 'sinh'>, string> = { huy: 'Lệnh chuyển lớp đã huỷ', ngay: 'Chuyển lớp ngay — không bàn giao', tat: 'Bỏ tích "Cần bàn giao"' };
+const DUNG_CHINH: Record<Exclude<TrangLenh, 'sinh'>, string> = { huy: 'Quyết định chuyển lớp đã huỷ', ngay: 'Chuyển lớp ngay — không bàn giao', tat: 'Bỏ tích "Cần bàn giao"' };
 /**
  * S3 D1 (L30): việc chính "Chuyển lớp · {HV}" theo trạng thái lệnh (`tuyenChinh.ts`) — sinh việc: chưa có → tạo (người giao = người ra lệnh), máy đã dừng → mở lại,
  * rồi tự xong / mở lại theo việc con · huỷ / chuyển ngay / bỏ "Cần bàn giao" → Dừng hẳn. Một câu đọc việc chính; lô có lệnh mới thêm một câu đọc lệnh.
@@ -88,16 +88,16 @@ function viecChinhLenh(ls: Lenh[], homNay: string): void {
   datTheoCon(sinh.flatMap((l) => lai.get(l.id) ?? co.get(l.id) ?? []));
   const moi = sinh.filter((l) => !co.has(l.id));
   if (!moi.length) return;
-  const rows = db().prepare(`SELECT l.id, l.huong, l.ly_do, s.full_name AS em, cn.code AS nguon, cn.branch_id AS cnn, cd.code AS dich FROM lenh_chuyen_lop l
+  const rows = db().prepare(`SELECT l.id, l.huong, l.ly_do, s.full_name AS hv, cn.code AS nguon, cn.branch_id AS cnn, cd.code AS dich FROM lenh_chuyen_lop l
       JOIN students s ON s.id = l.student_id JOIN classes cn ON cn.id = l.lop_nguon_id JOIN classes cd ON cd.id = l.lop_dich_id WHERE l.id IN (${DS_JSON})`)
     .all(J(moi.map((l) => l.id))) as any[];
   const theo = new Map(moi.map((l) => [l.id, l]));
   taoViecChinh('chuyen_lop', rows.map((r) => {
     const l = theo.get(r.id)!;
     /* Mô tả theo ký hiệu N156 (`**đậm**`, dòng "- "): tóm tắt lệnh + ngày bắt đầu ở lớp mới (L30). */
-    const moTa = [`**${r.em}** · ${r.nguon} → ${r.dich}`, `- Bắt đầu ở lớp mới: ${tuanLich(l.tuan_bat_dau, homNay)}`,
+    const moTa = [`**${r.hv}** · ${r.nguon} → ${r.dich}`, `- Bắt đầu ở lớp mới: ${tuanLich(l.tuan_bat_dau, homNay)}`,
       `- Hướng: ${NHAN_HUONG[r.huong] ?? r.huong}`, ...(r.ly_do?.trim() ? [`- Lý do: ${r.ly_do.trim()}`] : [])].join('\n');
-    return { khoa: l.id, boi: l.nguoi_ra_lenh, tieuDe: `Chuyển lớp · ${r.em}`, moTa, cn: r.cnn ?? null, lop: l.lop_nguon_id, hv: [l.student_id] };
+    return { khoa: l.id, boi: l.nguoi_ra_lenh, tieuDe: `Chuyển lớp · ${r.hv}`, moTa, cn: r.cnn ?? null, lop: l.lop_nguon_id, hv: [l.student_id] };
   }));
 }
 
@@ -108,7 +108,7 @@ function viecChinhLenh(ls: Lenh[], homNay: string): void {
  */
 function baoKhongBanGiao(lenhIds: readonly number[], boi: number | null): void {
   if (!lenhIds.length) return;
-  const rows = db().prepare(`SELECT l.id, l.lop_nguon_id, l.lop_dich_id, l.tuan_bat_dau, s.full_name AS em, s.consultant_user_id AS tvv, cn.code AS nguon, cn.branch_id AS cnn,
+  const rows = db().prepare(`SELECT l.id, l.lop_nguon_id, l.lop_dich_id, l.tuan_bat_dau, s.full_name AS hv, s.consultant_user_id AS tvv, cn.code AS nguon, cn.branch_id AS cnn,
       cd.code AS dich, cd.branch_id AS cnd FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id JOIN classes cn ON cn.id = l.lop_nguon_id
       JOIN classes cd ON cd.id = l.lop_dich_id WHERE l.id IN (${DS_JSON})`).all(J(lenhIds)) as any[];
   const chinh = phuTrachChinh(rows.map((r) => r.lop_nguon_id));
@@ -117,7 +117,7 @@ function baoKhongBanGiao(lenhIds: readonly number[], boi: number | null): void {
   for (const r of rows) {
     const nhan = new Set([chinh.get(r.lop_nguon_id)?.id, r.tvv && tvvConVai(r.tvv, r.cnn) ? r.tvv : headCua(r.cnn), chon(r.lop_dich_id, r.cnd)]
       .filter((u): u is number => u != null && u !== boi));
-    for (const u of nhan) notify({ userId: u, kind: 'giao_viec', title: `Chuyển lớp · ${r.em} · ${r.nguon} → ${r.dich}`,
+    for (const u of nhan) notify({ userId: u, kind: 'giao_viec', title: `Chuyển lớp · ${r.hv} · ${r.nguon} → ${r.dich}`,
       body: `${tuanLich(r.tuan_bat_dau, homNay)} · không cần bàn giao`, entityType: 'class', entityId: r.lop_dich_id, dedupKey: `cl-khong-bg:${r.id}` });
   }
 }
@@ -278,10 +278,10 @@ export function nhanTinHetHieuLuc(userId: number): void {
 export const GV_CHINH_SQL = (c: string) => `(SELECT json_array(ta.user_id, gu.full_name) FROM teacher_assignments ta JOIN users gu ON gu.id = ta.user_id
     WHERE ta.class_id = ${c} AND ta.is_core = 1 AND ta.status = 'active' AND ta.effective_from <= ?2 AND (ta.effective_to IS NULL OR ta.effective_to >= ?2) ORDER BY ta.id LIMIT 1)`;
 /** Phần còn lại của quy tắc: GVCN (json của `GV_CHINH_SQL`) → không có: MỘT Head chi nhánh của lớp đó (`headCua`; tên do nơi gọi điền khi cần). */
-export function chinhTuGv(gv: string | null, cnLop: number | null): { id: number; ten: string | null } | null {
+export function chinhTuGv(gv: string | null, cnLop: number | null, layHead: (cn: number | null) => number | null = headCua): { id: number; ten: string | null } | null {
   const g = gv ? JSON.parse(gv) as [number, string] : null;
   if (g) return { id: g[0], ten: g[1] };
-  const h = headCua(cnLop);
+  const h = layHead(cnLop);
   return h ? { id: h, ten: null } : null;
 }
 export function phuTrachChinh(ids: readonly number[]): Map<number, { id: number; ten: string } | null> {
