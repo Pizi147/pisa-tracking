@@ -137,6 +137,8 @@ export const KIND_CHON_PHOI_HOP = 'chon_phoi_hop';
 export const laChonPhoiHop = (kind: string): boolean => kind === KIND_CHON_PHOI_HOP;
 /** N160: lý do của phương án GVCN bỏ lúc "Chọn phối hợp" — không phải bước của Tuyến, máy không hồi; "Thêm phương án" hồi dòng (hạn mới). */
 export const LY_DO_KHONG_CHON = 'khong_chon';
+/** N160 + L07: Hoàn tác ngắn sau "Xác nhận" chọn phối hợp (toast, giây) — máy chủ cho thêm 10 s mạng. */
+export const HOAN_TAC_CHON_GIAY = 60;
 
 /** CAU-HINH-CASE-SOS: việc trong danh mục của bản `pb` (dòng việc chụp lúc sinh; null → đang dùng). */
 export const viecCua = (kind: string, pb?: number | null): Viec | null => cauHinhPb('moc_sos', pb).du_lieu.viec.find((v) => v.ma === kind) ?? null;

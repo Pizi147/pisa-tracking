@@ -12,4 +12,8 @@ export const EN_N160 = {
   'Chọn phối hợp trước — phương án thêm sau khi xác nhận danh sách.': 'Choose coordination first — options can be added after the list is confirmed.',
   'Phương án này đã bỏ lúc Chọn phối hợp — bấm Khôi phục để thêm lại rồi xác nhận.': 'This option was left out at Choose coordination — click Restore to add it back, then confirm.',
   'Bước Chọn phối hợp: tích phương án rồi bấm Xác nhận; sau đó thêm / bỏ từng phương án ở Tuyến.': 'Choose coordination step: tick the options and click Confirm; then add / remove single options in the Route.',
+  'Không còn lần chọn nào của bạn để hoàn tác.': 'There is no choice of yours left to undo.',
+  'Đã quá thời gian hoàn tác — bỏ hoặc thêm từng phương án ở Tuyến.': 'The undo window has passed — remove or add single options in the Route.',
+  'Không hoàn tác được: TVV đã ghi Trao đổi với PH — giữ nguyên lần chọn; bỏ từng việc ở Tuyến nếu cần.': 'Cannot undo: the consultant has already logged a parent contact — the choice stays; remove single tasks in the Route if needed.',
+  'Không hoàn tác được: đã có người làm việc con vừa sinh — giữ nguyên lần chọn; bỏ từng việc ở Tuyến nếu cần.': 'Cannot undo: someone has already worked on a new sub-task — the choice stays; remove single tasks in the Route if needed.',
 } satisfies Record<string, Dich>;

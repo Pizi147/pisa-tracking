@@ -5,7 +5,7 @@
  * Bộ kiểm cũ chạy với `TU_CHON.bat = true` (run.ts) — ở đây tắt tại chỗ.
  */
 export async function runPrN160Tests(t: any) {
-  const { check, assert, conn, TODAY } = t;
+  const { check, assert, conn, TODAY, P } = t;
   const d: any = await import('../../../shared/domain/index.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { xoaNho, soCauSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts') as any;
@@ -167,13 +167,57 @@ export async function runPrN160Tests(t: any) {
     assert(!dong().some((x) => d.laChonPhoiHop(x.kind)) && dong().length === truoc, 'lượt cũ bị thêm bước chọn');
   }));
 
+  check('N160-9 · L07 Hoàn tác ngắn sau Xác nhận: xoá việc con / phần Meeting / việc TVV vừa sinh, bước về "chờ chọn" (hạn cũ); người khác / quá giờ / đã có người làm → 409, giữ nguyên', () => thu(() => {
+    const c = lenSos();
+    const moCoi = () => get(`SELECT COUNT(*) n FROM viec_theo_doi WHERE (loai = 'meeting' AND ref_id NOT IN (SELECT id FROM meeting_phan)) OR (loai = 'bao_ph' AND ref_id NOT IN (SELECT id FROM viec_bao_ph))`).n;
+    const moCoiTruoc = moCoi();
+    const ds = ph.xemChonPhoiHop(gv, c.id).phuongAn.map((x: any) => x.kind) as string[];
+    const kq = ph.chonPhoiHop(gv, c.id, { chon: ds.slice(1) });
+    assert(kq.hoanTacGiay === d.HOAN_TAC_CHON_GIAY && kq.chon === ds.length - 1 && kq.bo === 1, `trả về: ${JSON.stringify(kq)}`);
+    xoaNho();
+    assert(ma(() => ph.hoanTacChonPhoiHop(P.admin, c.id)) === 409, 'người khác hoàn tác được');
+    ph.hoanTacChonPhoiHop(gv, c.id);
+    xoaNho();
+    const sau = get('SELECT * FROM sos_coordination_actions WHERE id = ?', c.id);
+    assert(sau.status === 'pending' && sau.created_at === c.created_at && sau.updated_at === c.updated_at && !sau.performed_by, `bước chọn chưa về chờ: ${JSON.stringify(sau)}`);
+    assert(!conCua().length && soViecSau() === 0, 'còn việc con / việc sau');
+    assert(!all(`SELECT 1 FROM meeting_phan WHERE phoi_hop_id NOT IN (SELECT id FROM sos_coordination_actions)`).length, 'phần Meeting mồ côi');
+    const ls = all("SELECT truong FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ?", luot.id).map((x) => x.truong);
+    assert(ls.includes('hoan_tac_chon') && ls.includes('chon_phoi_hop'), `lịch sử: ${ls}`);
+    assert(moCoi() === moCoiTruoc, `người theo dõi mồ côi: ${moCoiTruoc} → ${moCoi()}`);
+    assert(ma(() => ph.hoanTacChonPhoiHop(gv, c.id)) === 409, 'hoàn tác hai lần');
+    /* chọn lại được ngay; quá giờ → 409 */
+    ph.chonPhoiHop(gv, c.id, { chon: ds, updatedAt: c.updated_at ?? null });
+    conn.prepare("UPDATE ghi_dao SET luc = ? WHERE loai = 'chon_phoi_hop' AND doi_tuong_id = ? AND dao_luc IS NULL").run(new Date(Date.now() - 120_000).toISOString(), c.id);
+    assert(ma(() => ph.hoanTacChonPhoiHop(gv, c.id)) === 409, 'quá giờ vẫn hoàn tác');
+  }));
+
+  check('N160-10 · Hoàn tác khi đã có người làm việc con (BPXL nhận Xếp lịch họp) → 409 nói lý do, không xoá gì', () => thu(() => {
+    const c = lenSos();
+    const ds = ph.xemChonPhoiHop(gv, c.id).phuongAn.map((x: any) => x.kind) as string[];
+    ph.chonPhoiHop(gv, c.id, { chon: ds });
+    const truoc = dong().length, sauTruoc = soViecSau();
+    conn.prepare(`UPDATE meeting_phan SET ngay_gio = ? WHERE phoi_hop_id IN (SELECT id FROM sos_coordination_actions WHERE attempt_id = ?) AND phan = 'xep_lich'`).run(`${TODAY}T09:00`, luot.id);
+    xoaNho();
+    let loi = '';
+    try { ph.hoanTacChonPhoiHop(gv, c.id); } catch (e: any) { loi = `${e?.status} ${e?.message}`; }
+    assert(/^409 .*đã có người làm/.test(loi), `lỗi: ${loi}`);
+    assert(dong().length === truoc && soViecSau() === sauTruoc && get('SELECT status FROM sos_coordination_actions WHERE id = ?', c.id).status === 'done', 'hoàn tác nửa chừng');
+  }));
+
   check('N160-8 · tốc độ (trần `TRAN_CHON`): GET chọn · POST chọn (một câu INSERT cho cả lô; phần Meeting + việc TVV = hàm sẵn có, dời từ lúc lưu điểm)', () => thu(() => {
     const c = lenSos();
     let nXem = 0, nChon = 0;
     xoaNho(); chayTrongRequest('GET', () => { const c0 = soCauSql(); ph.xemChonPhoiHop(gv, c.id); nXem = soCauSql() - c0; });
     const ds = ph.xemChonPhoiHop(gv, c.id).phuongAn.map((x: any) => x.kind);
     xoaNho(); chayTrongRequest('POST', () => { const c0 = soCauSql(); ph.chonPhoiHop(gv, c.id, { chon: ds }); nChon = soCauSql() - c0; });
-    console.log(`    đo: GET chọn ${nXem} câu · POST chọn ${nChon} câu (${ds.length} phương án)`);
+    /* Đường lưu điểm (SOS chốt → đồng bộ việc phối hợp): trước N160 sinh hết việc con + Meeting + TVV ngay; nay chỉ bước chọn. */
+    const doSync = (tuChon: boolean) => {
+      lenSos(); conn.prepare('DELETE FROM sos_coordination_actions WHERE attempt_id = ?').run(luot.id); xoaNho();
+      ph.TU_CHON.bat = tuChon;
+      try { return chayTrongRequest('POST', () => { const c0 = soCauSql(); ph.syncSosCoordination(luot, resultOf(luot).sosLevel); return soCauSql() - c0; }); } finally { ph.TU_CHON.bat = false; }
+    };
+    console.log(`    đo: GET chọn ${nXem} câu · POST chọn ${nChon} câu (${ds.length} phương án) · đồng bộ lúc SOS chốt: trước N160 ${doSync(true)} câu → nay ${doSync(false)} câu`);
     assert(nXem <= TRAN_CHON.xem.cau && nChon <= TRAN_CHON.chon.cau, `GET ${nXem} · POST ${nChon}`);
   }));
 }

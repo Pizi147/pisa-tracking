@@ -3,7 +3,7 @@ import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { fmtBand, mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
   COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_STATUS_LABEL,
   CHUONG_TRINH_KHONG_CHIA_MON, COORDINATION_SYNC_REVIVE_REASONS, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
-  type CoordinationKind, type CoordinationRemoveReason, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, addDaysIso, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet, KIND_CHON_PHOI_HOP, LY_DO_KHONG_CHON, laChonPhoiHop, tuanLich, dsNoiDung, tenNhomMon } from '../../../shared/domain/index.ts';
+  type CoordinationKind, type CoordinationRemoveReason, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, addDaysIso, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet, KIND_CHON_PHOI_HOP, LY_DO_KHONG_CHON, HOAN_TAC_CHON_GIAY, laChonPhoiHop, tuanLich, dsNoiDung, tenNhomMon } from '../../../shared/domain/index.ts';
 import { PERMISSIONS, TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, conflict, loi, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -892,7 +892,7 @@ export function xemChonPhoiHop(p: Principal, id: number): { id: number; attemptI
  * `POST /phoi-hop-sos/:id/chon { chon, updatedAt }` — GVCN xác nhận danh sách: phương án được chọn → việc con `pending` (hạn từ lúc này) + bước phụ thuộc (hai phần Meeting,
  * việc TVV); phương án bỏ → dòng "Đã bỏ · Không chọn" (không phải bước, máy không hồi). Bỏ hết → việc chính tự xong ngay. MỘT câu INSERT cho cả lô; lịch sử việc chính.
  */
-export function chonPhoiHop(p: Principal, id: number, body: { chon?: unknown; updatedAt?: unknown }): CoordinationAction {
+export function chonPhoiHop(p: Principal, id: number, body: { chon?: unknown; updatedAt?: unknown }): { id: number; attemptId: number; chon: number; bo: number; hoanTacGiay: number } {
   const r = loadChon(id);
   requireLam(p, r);
   if (r.status !== 'pending') throw conflict('Đã chọn phối hợp rồi — thêm phương án bằng "Thêm phương án", bỏ từng việc ở Tuyến.');
@@ -904,6 +904,8 @@ export function chonPhoiHop(p: Principal, id: number, body: { chon?: unknown; up
   const la = [...chon].find((k) => !ds.some((x) => x.kind === k));
   if (la) throw conflict('Danh sách phương án vừa đổi theo điểm — tải lại rồi chọn lại.');
   const luc = nowIso(), tao = nowNghiepVu();
+  const g = new GhiDao(db());   // L07 Hoàn tác ngắn: chụp dòng chọn (đã đọc — 0 câu) + mọi dòng thêm (id đã biết)
+  g.suaDong('sos_coordination_actions', [{ __r: id, ...r }]);
   tx(() => {
     if (db().prepare(`UPDATE sos_coordination_actions SET status = 'done', performed_on = ?, performed_by = ?, updated_at = ? WHERE id = ? AND status = 'pending' AND updated_at IS ?`)
       .run(demoToday(), p.userId, luc, id, r.updated_at ?? null).changes !== 1) throw conflict('Việc vừa được người khác cập nhật — tải lại.');
@@ -914,15 +916,54 @@ export function chonPhoiHop(p: Principal, id: number, body: { chon?: unknown; up
               CASE WHEN json_extract(value, '$[1]') THEN NULL ELSE ?5 END, ?6, ?5, ?7
          FROM json_each(?8) WHERE true ON CONFLICT DO NOTHING RETURNING id, kind, status`,
     ).all(r.attempt_id, r.student_id, LY_DO_KHONG_CHON, p.userId, luc, tao, r.pb_moc ?? null, JSON.stringify(ds.map((x) => [x.kind, chon.has(x.kind) ? 1 : 0]))) as { id: number; kind: string; status: string }[];
-    if (moi.some((x) => x.status === 'pending' && laViecTvvBaoPh(x.kind))) dongBoViecTvvLuot([r.attempt_id]);   // việc TVV Trao đổi với PH — như lúc lên SOS (N91)
-    for (const x of moi) if (x.status === 'pending' && laMeetingCx(x.kind)) moPhanMeeting(x.id, r.student_id, null);   // hai phần Meeting
+    const viecTvv = moi.some((x) => x.status === 'pending' && laViecTvvBaoPh(x.kind)) ? dongBoViecTvvLuot([r.attempt_id]) : [];   // việc TVV Trao đổi với PH — như lúc lên SOS (N91)
+    const mt = moi.filter((x) => x.status === 'pending' && laMeetingCx(x.kind)).map((x) => x.id);
+    for (const x of mt) moPhanMeeting(x, r.student_id, null);   // hai phần Meeting
+    const tham = (bang: string, ids: readonly number[]) => { if (ids.length) g.muc.push({ k: 'tao', bang, truoc: ids.map((x) => ({ __r: x })), sau: [] } as any); };
+    tham('sos_coordination_actions', moi.map((x) => x.id));   // cha trước — đảo xoá con trước
+    tham('viec_bao_ph', viecTvv);
+    tham('meeting_phan', mt.length ? (db().prepare(`SELECT id FROM meeting_phan WHERE phoi_hop_id IN (${DS_JSON})`).all(JSON.stringify(mt)) as { id: number }[]).map((x) => x.id) : []);
     const ten = (ks: string[]) => ks.map((k) => ds.find((x) => x.kind === k)!.ten).join(' · ') || null;
     const coChon = ds.filter((x) => chon.has(x.kind)).map((x) => x.kind), bo = ds.filter((x) => !chon.has(x.kind)).map((x) => x.kind);
-    db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES ('sos', ?, 'chon_phoi_hop', ?, ?, ?, ?)`).run(r.attempt_id, ten(bo), ten(coChon), p.userId, luc);
+    db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES ('sos', ?, 'chon_phoi_hop', ?, ?, ?, ?)`)   // lịch sử giữ cả khi Hoàn tác
+      .run(r.attempt_id, ten(bo), ten(coChon), p.userId, luc);
+    luuGhiDao(db(), { loai: LOAI_CHON, bang: 'sos_coordination_actions', id, nguoi: p.userId, ghi: g });
     writeAudit({ actorUserId: p.userId, action: 'sos_coordination.chon', entityType: 'assessment_attempt', entityId: r.attempt_id, entityLabel: `MT${a.attempt_no} · Chọn phối hợp`,
       after: { chon: coChon, bo } });
   });
-  return viewOf(id, p);
+  /* Trả gọn (0 câu): web tải lại tuyến / panel — nhiều dòng vừa đổi. */
+  return { id, attemptId: r.attempt_id, chon: chon.size, bo: ds.length - chon.size, hoanTacGiay: HOAN_TAC_CHON_GIAY };
+}
+
+const LOAI_CHON = 'chon_phoi_hop';
+/**
+ * `POST /phoi-hop-sos/:id/chon/hoan-tac` — L07 Hoàn tác ngắn (toast `HOAN_TAC_CHON_GIAY`, máy chủ + 10 s mạng) của chính người vừa xác nhận: xoá việc con / phần Meeting /
+ * việc TVV vừa sinh, bước về "chờ chọn" (hạn như trước). Chỉ khi chưa ai đụng (mọi dòng còn y lúc chọn, TVV chưa ghi lần nào) — không thì giữ nguyên, nói lý do + đường sửa.
+ */
+export function hoanTacChonPhoiHop(p: Principal, id: number): { id: number; status: string } {
+  const r = loadChon(id);
+  requireLam(p, r);
+  const g = timGhiDao(db(), LOAI_CHON, 'sos_coordination_actions', id);
+  if (!g || g.nguoi !== p.userId || r.status !== 'done') throw conflict('Không còn lần chọn nào của bạn để hoàn tác.');
+  if (Date.now() - Date.parse(g.luc) > (HOAN_TAC_CHON_GIAY + 10) * 1000) throw conflict('Đã quá thời gian hoàn tác — bỏ hoặc thêm từng phương án ở Tuyến.');
+  const muc = JSON.parse(g.du_lieu) as { k: string; bang: string; truoc: { __r: number }[] }[];
+  const taoO = (bang: string) => muc.find((m) => m.k === 'tao' && m.bang === bang)?.truoc.map((x) => x.__r) ?? [];
+  const tvv = taoO('viec_bao_ph'), mp = taoO('meeting_phan');
+  if (tvv.length && db().prepare(`SELECT 1 FROM viec_bao_ph_lan WHERE viec_id IN (${DS_JSON}) LIMIT 1`).get(JSON.stringify(tvv))) {
+    throw conflict('Không hoàn tác được: TVV đã ghi Trao đổi với PH — giữ nguyên lần chọn; bỏ từng việc ở Tuyến nếu cần.');
+  }
+  tx(() => {
+    try { daoLai(db(), g, p.userId); } catch (e: any) {
+      if (e?.status === 409) throw conflict('Không hoàn tác được: đã có người làm việc con vừa sinh — giữ nguyên lần chọn; bỏ từng việc ở Tuyến nếu cần.');
+      throw e;
+    }
+    /* Người theo dõi mặc định của phần Meeting / việc TVV vừa xoá — không để rowid dùng lại thừa hưởng. */
+    if (tvv.length || mp.length) db().prepare(`DELETE FROM viec_theo_doi WHERE (loai = 'bao_ph' AND ref_id IN (SELECT value FROM json_each(?1)))
+        OR (loai = 'meeting' AND ref_id IN (SELECT value FROM json_each(?2)))`).run(JSON.stringify(tvv), JSON.stringify(mp));
+    db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES ('sos', ?, 'hoan_tac_chon', NULL, NULL, ?, ?)`).run(r.attempt_id, p.userId, nowIso());
+    writeAudit({ actorUserId: p.userId, action: 'sos_coordination.chon_hoan_tac', entityType: 'assessment_attempt', entityId: r.attempt_id, entityLabel: 'Chọn phối hợp', after: { status: 'pending' } });
+  });
+  return { id, status: 'pending' };
 }
 
 /** N160 "Thêm phương án": hồi phương án GVCN bỏ lúc chọn (`khong_chon`) — hạn mới từ hôm nay, sinh bước phụ thuộc như lúc chọn. TRONG tx của nơi gọi. */

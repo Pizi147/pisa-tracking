@@ -2808,6 +2808,7 @@ api.post('/phoi-hop-sos/:id/chon', requireAuth, wrap((req) => {
   const b = (req.body ?? {}) as Record<string, any>;
   return phoiHopSvc.chonPhoiHop(principalOf(req), pInt(req, 'id'), { chon: b.chon, ...(b.updatedAt === undefined ? {} : { updatedAt: typeof b.updatedAt === 'string' ? b.updatedAt : null }) });
 }));
+api.post('/phoi-hop-sos/:id/chon/hoan-tac', requireAuth, wrap((req) => phoiHopSvc.hoanTacChonPhoiHop(principalOf(req), pInt(req, 'id'))));   // L07 Hoàn tác ngắn
 api.post('/phoi-hop-sos/:id/confirm', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const b = (req.body ?? {}) as Record<string, any>;
