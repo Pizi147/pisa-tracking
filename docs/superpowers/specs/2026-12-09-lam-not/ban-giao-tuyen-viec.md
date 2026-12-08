@@ -214,3 +214,8 @@ Hàm `nhomViecLe` (`giaoViec.ts`), dùng chung cho panel, bỏ theo dõi và tab
 | `nhan_tin` | tuyến Đổi GV / Chuyển lớp có việc chính | chưa có việc chính (dữ liệu trước S3) → bàn giao, không GV (việc của lớp) |
 | `tinh_hinh` (ngoài 6 loại, thêm cho đủ) | — | luôn → L04 chung |
 Người phụ trách không theo dõi việc của mình · người đã bỏ (T1) không tính. Tab: ứng viên đọc CÙNG câu tab (0 câu thêm, PTA 08/12 — không câu riêng), đi chỉ mục theo HV / lớp (lớp tôi dạy + chi nhánh tôi là Head / GĐCN / Admin), không vế OR với tham số (tránh quét `students` / `classes`); không có vai đó → vế rỗng. Chuông: giao + đổi hạn gửi người mặc định (+1 câu lịch sử bỏ, chỉ đường ghi); Khẩn + quét đêm chưa (S5). Phép kiểm: TDV-7.
+
+### 8.8 PTA rà PR ① (08/12 tối)
+- HAN-6: chuông sửa hạn Trao đổi với PH — `nhanMacDinhBaoPh` tính từ dòng `loadViec` đã đọc (1 câu: lớp + GVCN + việc chính + lịch sử bỏ), không `docViec` đọc lại; 29 → 25 câu, trần 26 (4 câu nạp vai / phân công chỉ ngoài request).
+- QHC-3: trả lại = nhóm vi phạm → Head theo dõi mặc định; ô Theo dõi có Head đúng một lần, nguồn `mac_dinh`. [XM] dòng `qua_han` của trả lại nay thừa (Head đã theo dõi) — chờ PTA.
+- Gộp main sau #2777 merge (P3: `maMoi` MAX theo số · xoá HV → việc chính Dừng hẳn + gỡ khoá tuyến · `mo_tay` máy không đóng lại).
