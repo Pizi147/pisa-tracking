@@ -83,6 +83,31 @@ export async function runPrV34DaXongTests(t: YThucTestKit) {
     assert(!d.ds.length && !tong(d) && d.tiep === null, 'không khớp phải rỗng');
   });
 
+  /* N175 (chủ SP 08/12): Đã hoàn thành lọc theo NGÀY XONG, không theo khoảng hạn — việc xong trong 30 ngày mà hạn còn xa ở tương lai (hay đã rất trễ) vẫn hiện. */
+  check('N175 · Đã hoàn thành theo ngày xong: Trao đổi với PH xong hôm nay, hạn hôm nay / +200 / −200 ngày → vẫn ở Đã hoàn thành (trước: hạn ngoài ±60 ngày thì mất)', () => {
+    /* Dựng một việc Trao đổi với PH ĐÃ XONG hôm nay (lần "đã báo" đầu = hôm nay), giao cho Head MB (`phu_trach_id`) — seed không có sẵn trong 30 ngày. */
+    const tvv = P.mbManager;
+    const cn = tvv.grants.find((g: any) => g.branchId != null)?.branchId;
+    const hv = (conn.prepare('SELECT id FROM students WHERE branch_id = ? ORDER BY consultant_user_id = ? DESC, id LIMIT 1').get(cn, tvv.userId) as any).id;
+    const id = Number(conn.prepare(`INSERT INTO viec_bao_ph (student_id, nhan, han, trang_thai, tao_luc, han_chon, phu_trach_id) VALUES (?, 'Kết quả Final', ?, 'xong', ?, NULL, ?)`)
+      .run(hv, TODAY, `${TODAY}T01:00:00.000Z`, tvv.userId).lastInsertRowid);
+    conn.prepare(`INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_boi, ghi_luc) VALUES (?, 'da_bao', ?, ?, ?)`).run(id, TODAY, tvv.userId, `${TODAY}T02:00:00.000Z`);
+    try {
+      for (const d of [0, 200, -200]) {
+        const han = domain.addDaysIso(TODAY, d);
+        conn.prepare('UPDATE viec_bao_ph SET han_chon = ? WHERE id = ?').run(han, id);
+        nguCanh.xoaNho();
+        const v = het(tvv).find((x) => x.key === `bao-ph:${id}`);
+        assert(v && v.xong === TODAY && v.due === han, `hạn ${han}: việc xong hôm nay không ở Đã hoàn thành (${JSON.stringify(v ?? null)})`);
+        assert(vx.daXongCua(tvv, { cu: true }).ds.every((x: any) => x.key !== `bao-ph:${id}`), `hạn ${han}: lọt sang Lưu trữ`);
+      }
+    } finally {
+      conn.prepare('DELETE FROM viec_bao_ph_lan WHERE viec_id = ?').run(id);
+      conn.prepare('DELETE FROM viec_bao_ph WHERE id = ?').run(id);
+      nguCanh.xoaNho();
+    }
+  });
+
   check('N142-4 · Lưu trữ (`cu`): chỉ việc xong TRƯỚC mốc 30 ngày, Từ – Đến kẹp trong đó; ngày sai / Từ > Đến → 400', () => {
     for (const { ten, p } of theoVai.slice(0, 6)) {
       const d = vx.daXongCua(p, { cu: true });
