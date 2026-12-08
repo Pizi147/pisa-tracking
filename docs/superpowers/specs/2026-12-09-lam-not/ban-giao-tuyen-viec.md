@@ -83,6 +83,8 @@ Luật "đầu ra trước": chỉ đề xuất VIỆC khi có người phải l
 
 Khuyến nghị: chỉ #1 thành tuyến (ô mặc định TẮT, cùng mẫu L34); #2 hỏi chủ SP; #3–#7 làm ở S5 (chuông), không thêm việc.
 
+- **Chủ SP chốt 08/12 (N177, plan.md #2786) ý 17.4 #1:** Kết thúc học bình thường → KHÔNG việc, chỉ chuông (S5 lo chuông). Dừng học GIỮA CHỪNG (chưa thi thật) → ô "Tạo việc" như L34 (việc chính + TVV báo PH + BPXL gỡ lịch MT còn lại); không tích → chỉ chuông. Làm SAU PR ① (cùng nhánh PR ② hoặc PR nhỏ riêng). #2 (kết luận FT) giao S5.
+
 ## 6. Tiến độ
 - 09/12: đọc hiện trạng, soạn thiết kế, nhắn PTA D1–D3 + XM-1 XM-2.
 - 09/12: D2 phần máy chủ xong (commit WIP): lệnh "Từ tuần" không hạn bàn giao = `tat` → không việc TVV / Nhận thông tin (đang mở thì đóng `system_khong_ban_giao`, bật lại mở lại), chỉ chuông. Kiểm `S3-L30` (prChuyenLopSuaSai) đạt. Chờ PTA chốt D1 D3 XM.
