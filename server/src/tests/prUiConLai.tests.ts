@@ -81,7 +81,7 @@ export async function runPrUiConLaiTests(t: any) {
     assert(/huy-quyet-dinh/.test(h) && /toast\.hoanTac\(chu/.test(h), 'Hoàn tác');
     assert(/moSan === 'tu-choi' \|\| moSan === 'tra-loi'/.test(the) && /onXong\(yc\.id, xongChu(, huyDuoc(, kq\?\.soLichSu)?)?\)/.test(the), 'panel mở sẵn ô + câu kết quả');
     /* CV-TAB (06/11): Chờ bạn duyệt là tab đầu (`tab === 'duyet'`), vẫn ở cột trái, trước danh sách việc. */
-    const iTrai = cv.indexOf("{tab === 'duyet' && <HopChoDuyet"), iDs = cv.indexOf('<DanhSachViec muc={mucs}');   // AUDIT-UI B6: hàng lọc vẽ vào `khuLoc` dưới hàng tab
+    const iTrai = cv.indexOf("{tab === 'duyet' && <HopChoDuyet"), iDs = cv.indexOf('<DanhSachViec muc={mucHien}');   // v35 L22: danh sách đã ghép việc xong ≤ 7 ngày   // AUDIT-UI B6: hàng lọc vẽ vào `khuLoc` dưới hàng tab
     assert(iTrai > 0 && iTrai < iDs && cv.indexOf('lg:grid lg:grid-cols-[520px') < iTrai, 'Chờ bạn duyệt trong cột trái, trước nhóm việc');
     assert(!/chờ bạn duyệt', \{ n: demDuyet/.test(cv) && /next\.delete\('the'\);/.test(cv), 'bỏ chữ trùng đầu trang · mở việc bỏ panel duyệt');   // CV-1 (N93): "Mọi khung" bỏ cùng "Lọc thêm\"
   });

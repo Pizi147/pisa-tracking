@@ -67,6 +67,8 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(/quyCheChotLoTrinh\(/.test(ck) && /<NutLuat label=\{t\('Quy chế'\)\} phai>\{qcChot\.chu/.test(ck) && !/<DongQuyChe/.test(ck), 'Cuối khoá: câu quy chế trong ⓘ đầu trang (NHẸ HƠN: bỏ hàng Quy chế ở chân)');
     assert(/⚠ \{t\('Ghi lý do ngắn'\)\}/.test(ck), 'GIỮ cảnh báo chặn từng dòng "Ghi lý do ngắn" (không phải chú thích)');
     assert(!/quyCheXuatBaoCaoPh/.test(doc('web/src/modules/classes/TabBaoCaoPh.tsx')), 'N108: còn ⓘ Q83 cạnh nút Xuất');
+    const bcph = doc('web/src/modules/classes/TabBaoCaoPh.tsx');
+    assert(!/quyChe=\{/.test(bcph) && /ghiQuyCheMo\(qc\)/.test(bcph), 'L15 (#2781): panel Báo cáo PH không ⓘ quy chế — câu vào "?" Hướng dẫn');
   });
 
   check('NEN (1) · docONgay kiểu ngày: dd/mm/yyyy, dd/mm (năm của hôm nay), d/m/yyyy, dấu . và -', () => {
