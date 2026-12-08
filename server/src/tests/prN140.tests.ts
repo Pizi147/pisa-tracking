@@ -21,6 +21,7 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
   const cases: any = await import('../cases/cases.ts');
   const ss: any = await import('../cases/sosState.ts');
   const sysClose: any = await import('../cases/systemClose.ts');
+  const mig: any = await import('../migrate/prA3DuLieu.ts');
   const hcl: any = await import('../cases/hanChuyenLop.ts');
   const cuoiKhoa: any = await import('../normal/cuoiKhoa.ts');
   const nhanSvc: any = await import('../cases/nhanCase.ts');
@@ -483,4 +484,25 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
     assert((f.match(/ref=\{nutMo\}/g) ?? []).length === 2, 'focus về Dừng hẳn… / Bàn giao ngay…');
     assert(/if \(mo\) return \(\s*<div className=\{KHUNG\} style=\{KHUNG_MAU\}>/.test(f) && (f.match(/className=\{KHUNG\} style=\{KHUNG_MAU\}/g) ?? []).length === 2, 'Head mở Bàn giao ngay: cùng khung hộp người nhận');
   });
+
+  check('A3 dữ liệu · lệnh có cờ mở lại Case máy đóng "Lên FT" khi A còn kỳ quá hạn: Case mở + PA chạy + giữ A chờ khép; khôi phục đóng lại; A ghi kỳ cuối → máy khép', thu('2026-12-02', () => {
+    const a3: any = mig;
+    pc(A, X, 'writing');
+    const x = dung({ chu: A, han: '2026-11-21' });
+    sysClose.closeCasesBySystem({ actorUserId: null, studentId: x.sid, reason: 'moved_to_ft', on: T });   // luật cũ: đóng ngay lúc lên FT
+    const st = (cid: number) => get('SELECT status, system_close_reason r, owner_user_id u, disposition, outcome_note FROM sos_cases WHERE id = ?', cid);
+    const paSt = () => get('SELECT status, closed_reason FROM case_interventions WHERE id = ?', x.pa);
+    assert(a3.caseN140Nhom1(conn).some((c: any) => c.id === x.cid), 'truy vấn nhóm 1 thấy Case');
+    const mo = () => { const k = a3.moLaiCaseN140(conn); xoaNho(); return k; };
+    assert(mo().moLai.includes(x.cid), 'mở lại');
+    assert(st(x.cid).status !== 'done' && st(x.cid).r === null && st(x.cid).u === A && st(x.cid).disposition === null && st(x.cid).outcome_note === null, `Case như trước khi đóng: ${JSON.stringify(st(x.cid))}`);
+    assert(paSt().status === 'started' && paSt().closed_reason === null, `PA chạy lại: ${JSON.stringify(paSt())}`);
+    assert(cho(x.cid)?.loai === 'cho_khep' && cho(x.cid)?.han_cu === 'moved_to_ft' && cho(x.cid)?.nguoi_cu === A && cho(x.cid)?.ngay === T, `giữ A chờ khép: ${JSON.stringify(cho(x.cid))}`);
+    assert(!a3.caseN140Nhom1(conn).some((c: any) => c.id === x.cid), 'đã mở thì không còn trong nhóm 1');
+    assert(a3.dongLaiCaseN140(conn).includes(x.cid), 'khôi phục');
+    assert(st(x.cid).status === 'done' && st(x.cid).r === 'moved_to_ft' && !cho(x.cid) && paSt().status === 'cancelled', `đóng lại như cũ: ${JSON.stringify([st(x.cid), paSt()])}`);
+    assert(mo().moLai.includes(x.cid), 'mở lại lần nữa');
+    ghiKyCuoi(x.pa);
+    assert(st(x.cid).status === 'done' && st(x.cid).r === 'moved_to_ft' && !cho(x.cid), `A ghi kỳ cuối → máy khép Lên FT: ${JSON.stringify(st(x.cid))}`);
+  }));
 }

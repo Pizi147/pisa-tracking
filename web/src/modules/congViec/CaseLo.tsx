@@ -9,7 +9,7 @@ import { NganCase } from '../students/NganCase.tsx';
 import { XacNhanPaLo } from './XacNhanPaLo.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { CHU_TOI_THIEU_CASE, FOLLOWUP_OUTCOMES, TRAN_CHU, kiemSoBuoiTuan, loiGhiRieng, luuGhiNhanh, outcomeLabelFor, soBuoiTu, tickGhiNhanhDuoc, type KetQuaLo, type PaGhiNhanh } from '@shared/domain/index.ts';
-import { skillLabel, skillShort } from '../../lib/format.ts';
+import { tenKyNangViec } from '@shared/domain/index.ts';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { LOAI_HAN_CUA_VIEC } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -101,7 +101,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
           {cacCase.map((x) => (
             <button key={x.key} type="button" role="tab" aria-selected={x.key === em.key} tabIndex={x.key === em.key ? 0 : -1} className="cs-lo-tab-o"
               onClick={() => setChon(x.key)} onFocus={() => setChon(x.key)}>
-              <b>{x.kn ? skillLabel(x.kn) : x.conTen}</b><span>{t(x.group === 'no_plan' || x.group === 'xac_nhan_pa' ? 'Phương án' : x.group === 'ghi_ket_qua_pa' ? 'Kết quả PA' : x.group === 'mini_test' ? 'Mini Test' : 'Mô tả Case')}</span>{xong.has(x.key) && <span className="text-ok" aria-hidden> ✓</span>}
+              <b>{tenKyNangViec(x) ?? x.conTen}</b>{/* chủ SP 08/12: tab ghi kỹ năng (Kết quả PA không có `kn`) — không lặp tên HV */}<span>{t(x.group === 'no_plan' || x.group === 'xac_nhan_pa' ? 'Phương án' : x.group === 'ghi_ket_qua_pa' ? 'Kết quả PA' : x.group === 'mini_test' ? 'Mini Test' : 'Mô tả Case')}</span>{xong.has(x.key) && <span className="text-ok" aria-hidden> ✓</span>}
             </button>
           ))}
         </div>
@@ -202,7 +202,7 @@ function GhiNhanh({ ds, onThoi, onDaLuu }: { ds: Em[]; onThoi: () => void; onDaL
       <p className="m-0 text-[13px] text-dim">{t('Ghi cùng một Tiến triển và nhận xét cho {n} HV — sửa riêng sau ở thân Case.', { n: ds.length })}</p>
       <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
         {ds.map((x) => { const l = loi[x.key] ?? (soBuoi ? rieng(x) : null); return <li key={x.key} className={`rounded-md border px-2 py-0.5 text-[13px] ${l ? 'border-[color:var(--cs-bad)]' : ''}`} style={l ? undefined : { borderColor: 'var(--line)' }}>
-          {x.studentName}{x.kn ? ` · ${skillShort(x.kn)}` : ''}{l && <span className="block text-xs text-bad">⚠ {l}</span>}</li>; })}
+          {x.studentName}{tenKyNangViec(x, true) ? ` · ${tenKyNangViec(x, true)}` : ''}{l && <span className="block text-xs text-bad">⚠ {l}</span>}</li>; })}
       </ul>
       {loiDoc && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loiDoc}</p>}
       <div>

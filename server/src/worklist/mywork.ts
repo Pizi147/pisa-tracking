@@ -1013,11 +1013,11 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     return classId ? lopMap.get(classId) ?? null : null;
   };
   const ctCua = (classId: number | null | undefined) => lopCua(classId)?.ct ?? null;
-  /** CV-M1: trường riêng của dòng Case — kỹ năng (N109 ①), mức SOS S1–S3 (N106), Case GV / Head tạo tay → tên Case (N110). 0 câu (cột đã đọc). */
+  /** CV-M1: trường riêng của dòng Case — kỹ năng (N109 ①), mức SOS S1–S3 (N106), Case GV / Head tạo tay → "Case tự tạo" (N110, L55 — mô tả dài ở `reason`, rê chuột / panel). 0 câu (cột đã đọc). */
   const truongCase = (c: { topic?: string | null; sos_level?: number | null; origin_kind?: string | null; summary?: string | null; eff_class_id?: number | null }) => ({
     kyNang: kyHieuKyNang(ctCua(c.eff_class_id), c.topic ?? ''),
     ...(c.sos_level ? { sos: c.sos_level } : {}),
-    ...((c.origin_kind === 'teacher_report' || c.origin_kind === 'manager_task') && c.summary?.trim() ? { ten: c.summary.trim() } : {}),
+    ...((c.origin_kind === 'teacher_report' || c.origin_kind === 'manager_task') ? { ten: 'Case tự tạo' } : {}),
   });
   /*
    * PR-Ra: "Tất cả trong phạm vi" (Q1) — chỉ người xem được người khác (Quản lý/Quản trị) mới

@@ -15,6 +15,5 @@
   {"cong_cu":"thang-cot","pr":"XM-O-TAB-375","ly_do":"ô tab Công việc 375 (lưới 3 ô): tên dài hai dòng — thiết kế ô, chờ PTA / chủ SP","khop":"^375 (cv-[a-z]+|test-cham-gv)[^«]* «[^»]*» (Case & phương án|Ý thức & phối hợp|Hồ sơ & lộ trình|Đang theo dõi) d$"},
   {"cong_cu":"thang-cot","pr":"TC-HV","ly_do":"hồ sơ HV: đầu trang 375 cắt chữ (· Lớp, n việc, tab), Hành trình / Kết quả Test xuống dòng — PR thẳng cột hồ sơ HV","khop":"^[0-9]+ hv-[a-z-]+ «(Chuyển trong danh sách|Việc cần làm|Nội dung hồ sơ học viên|Ý thức & Phối hợp|Hành trình|Kết quả Test)[^»]*» .* [cdt]$"},
   {"cong_cu":"thang-cot","pr":"TC-LOP","ly_do":"hồ sơ lớp: bảng HV 375, bảng Kỹ năng (Phân tích), tab Ý thức 375 — PR thẳng cột hồ sơ lớp","khop":"^[0-9]+ (lop-ft[a-z-]*|lop-thuong) «(section|Kỹ năng|Ý thức & Phối hợp)» .* [cdt]$"},
-  {"cong_cu":"thang-cot","pr":"TC-TEST","ly_do":"Lịch Test / Điểm theo lớp: cột Lớp lệch 3 px (1440), bảng điểm Kết quả 8 px, bảng 375 — PR thẳng cột Test","khop":"^[0-9]+ test-[a-z-]+ «(Lớp|table|Bảng điểm [^»]*)» .* c$"},
-  {"cong_cu":"thang-cot","pr":"CV-CT-CAT","ly_do":"Công việc › Case & phương án: ô Chi tiết dòng PA (mô tả + Thêm PA + loại Case) cắt \"Case · Pronunciation\" — báo PTA xếp PR danh sách việc","khop":"^[0-9]+ cv-gvbm[^«]* «cv-dong» Case · [A-Za-z]+ t$"}
+  {"cong_cu":"thang-cot","pr":"TC-TEST","ly_do":"Lịch Test / Điểm theo lớp: cột Lớp lệch 3 px (1440), bảng điểm Kết quả 8 px, bảng 375 — PR thẳng cột Test","khop":"^[0-9]+ test-[a-z-]+ «(Lớp|table|Bảng điểm [^»]*)» .* c$"}
 ]

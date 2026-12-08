@@ -283,6 +283,9 @@ export function sosCoordinationFor(attemptNo: number, sosLevel: number | null | 
 }
 /** Mốc lớp thường của bản `pb` (số buổi Bổ trợ, Tutor, việc phối hợp). */
 export const mocThuong = (pb?: number | null): MocSos['thuong'] => cauHinhPb('moc_sos', pb).du_lieu.thuong;
+/** N163 (chủ SP 08/12): Không đạt kỳ vọng · Học viên — số buổi Tutor / kỹ năng mặc định 5, không quá mốc Trung tâm (`khongDatKyVong.tutor`). */
+export const TUTOR_HV_MAC_DINH = 5;
+export const tutorHvMacDinh = (pb?: number | null) => Math.min(TUTOR_HV_MAC_DINH, mocThuong(pb).khongDatKyVong.tutor);
 
 /**
  * TÓM TẮT MỘT LƯỢT PHỐI HỢP — SUY RA, không lưu (§5.1). Hiện `{số done}/{số việc chưa bị bỏ}`.

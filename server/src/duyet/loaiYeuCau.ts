@@ -1069,7 +1069,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
           `${nguoiXin(yc, ngu)}${yc.ly_do ? ` · Lý do: “${yc.ly_do}”` : ''}`,
           ...(yc.trang_thai === 'cho' && yc.han_duyet ? [`Quá ${ngay(yc.han_duyet, ngu)} chưa trả lời: chốt theo PA của GV`] : []),
         ],
-        neuDuyet: 'Giữ PA của GV, PA quy chế kết thúc. Từ chối: PA quy chế chạy từ hôm nay, PA của GV dừng.',
+        neuDuyet: 'Giữ PA của GV, PA quy chế kết thúc. Từ chối: PA quy chế chạy từ hôm nay, cùng PA của GV.',
         mo: yc.trang_thai === 'cho' && yc.hoc_vien_id && x ? duongHoSoHocVien(yc.hoc_vien_id, { caseId: x.case_id, paId: yc.doi_tuong_id }) : undefined,
         duLieu: x ? { caseId: x.case_id } : undefined,
       };

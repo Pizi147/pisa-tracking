@@ -5,7 +5,7 @@
 import { LOP_DA_LUU } from '../../ui/KhuonViec.tsx';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { CAU_THIEU_NHAN_XET, CHU_THAO_TAC, LOI_SO_CAU, LOI_SO_CAU_KHOANG, NHAN_XET_TOI_DA, TRAN_CHU, bandTuSoCau, caHaiKieu, canNhomNguyenNhan, criteriaPatchFrom, kiemTieuChi, LOI_MOT_KIEU, ngay, rawPatchFrom, roundToHalf, soKyVong, thieuNhanXetMt, tieuChiNganCua, tuanLich, type BangQuyDoi, type NguoiChon } from '@shared/domain/index.ts';
+import { CAU_THIEU_NHAN_XET, CHU_THAO_TAC, LOI_SO_CAU, LOI_SO_CAU_KHOANG, NHAN_XET_TOI_DA, TRAN_CHU, bandTuSoCau, caHaiKieu, canNhomNguyenNhan, criteriaPatchFrom, kiemTieuChi, bandWriting, LOI_MOT_KIEU, ngay, rawPatchFrom, soKyVong, thieuNhanXetMt, tieuChiNganCua, tuanLich, type BangQuyDoi, type NguoiChon } from '@shared/domain/index.ts';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useApi } from '../../lib/useApi.ts';
@@ -249,9 +249,9 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   const kvHien = !vang ? kv : null;   // OV-12b: "Kỳ vọng MT{n}" ở cả W1 / W2 / S
   const nTask = cell.skill === 'writing1' ? 1 : 2;
   const nhanNx = laW ? t('Nhận xét Task {nTask}', { nTask }) : t('Nhận xét');
-  /* Cùng công thức `writingBand` máy chủ (W1 + W2 × 2) / 3, làm tròn 0.5 — chỉ để xem trước trong hộp. */
+  /* Cùng hàm `bandWriting` với máy chủ (W1 + W2 × 2) / 3, làm tròn xuống 0.5 (N169) — chỉ để xem trước trong hộp. */
   const wSau = laW && bandSau !== null && ctx.bandTaskKia != null
-    ? roundToHalf(nTask === 1 ? (bandSau + ctx.bandTaskKia * 2) / 3 : (ctx.bandTaskKia + bandSau * 2) / 3) : null;
+    ? (nTask === 1 ? bandWriting(bandSau, ctx.bandTaskKia) : bandWriting(ctx.bandTaskKia, bandSau)) : null;
 
   /* OV-14c: S đã có điểm của NGƯỜI KHÁC — nói ai / lúc nào trước khi ghi đè (hai GV cùng chấm chéo một em). */
   const nguoiKhac = laS && coDiemChinhThuc(cell) && !!cell.enteredByName && cell.enteredById != null && cell.enteredById !== session?.user?.id;

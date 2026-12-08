@@ -170,7 +170,7 @@ export type EmCuoiKhoa = {
   /** Quản lý đã quyết khi thi hành chuyển lớp (`lo_trinh_tiep_theo.quyet_*`); `huong` = hướng đã ghi ở dòng đó. */
   quyetDinh: { huong: string; boiId: number; boi: string | null; luc: string } | null;
   /** T49: kết luận kỳ vọng đầu ra BE/ELE lên FT. */
-  ketLuanFt: { dat: boolean | null; nguyenNhan: 'trung_tam' | 'hoc_sinh' | null; mon: string[]; ghiChu: string | null } | null;
+  ketLuanFt: { dat: boolean | null; nguyenNhan: 'trung_tam' | 'hoc_sinh' | null; mon: string[]; ghiChu: string | null; tutor?: number | null } | null;
 };
 
 const jsonMang = (s: string | null): string[] => { try { const v = JSON.parse(s ?? '[]'); return Array.isArray(v) ? v.map(String) : []; } catch { return []; } };
@@ -180,7 +180,7 @@ function ketLuanCuaDong(r: any): Pick<EmCuoiKhoa, 'quyetDinh' | 'ketLuanFt'> {
   return {
     quyetDinh: r?.quyet_luc ? { huong: r.huong, boiId: r.quyet_boi, boi: r.quyet_ten ?? null, luc: r.quyet_luc } : null,
     ketLuanFt: r && (r.ky_vong_dat !== null || r.ky_vong_nguyen_nhan)
-      ? { dat: r.ky_vong_dat === null ? null : !!r.ky_vong_dat, nguyenNhan: r.ky_vong_nguyen_nhan ?? null, mon: jsonMang(r.ky_vong_mon), ghiChu: r.ky_vong_ghi_chu ?? null }
+      ? { dat: r.ky_vong_dat === null ? null : !!r.ky_vong_dat, nguyenNhan: r.ky_vong_nguyen_nhan ?? null, mon: jsonMang(r.ky_vong_mon), ghiChu: r.ky_vong_ghi_chu ?? null, tutor: r.ky_vong_tutor ?? null }
       : null,
   };
 }
@@ -345,7 +345,7 @@ export function sauChuyenCuoiKhoa(p: Principal, dongs: readonly DongSauChuyen[])
     const viec = viecKhiChot(d.huong, goiY);
     if (viec.length) baoPh.set(luot.id, { sid: d.sid, viec });
   }
-  /* (4) sang FT có kết luận Không đạt kỳ vọng (PR-KV): Trung tâm → Case + Tutor, Học viên → Case không PA. Không cần điểm Final — theo lô.
+  /* (4) sang FT có kết luận Không đạt kỳ vọng (PR-KV): Trung tâm → Case + Tutor, Học viên → Case + Tutor khi số buổi > 0 (N163), 0 thì không Case. Không cần điểm Final — theo lô.
      KY-VONG-MT0 (chủ SP 14/11): "Không đạt" đã lưu mà MT0 nay đạt mốc (sửa / nhập điểm sau khi chốt) → coi là Đạt, không Case (2 câu mỗi lớp, chỉ khi có em như vậy). */
   const khongDat = dongs.filter((d) => d.toFt && moi.get(d.sid) && kyVong.get(d.sid)?.ky_vong_dat === 0 && kyVong.get(d.sid).ky_vong_nguyen_nhan);
   const datMt0 = new Set<number>();
@@ -356,7 +356,7 @@ export function sauChuyenCuoiKhoa(p: Principal, dongs: readonly DongSauChuyen[])
   for (const d of dongs) {
     const kv = kyVong.get(d.sid), toCycle = moi.get(d.sid);
     if (!d.toFt || !toCycle || kv?.ky_vong_dat !== 0 || !kv.ky_vong_nguyen_nhan || datMt0.has(d.sid)) continue;
-    kyVongCase.push({ sid: d.sid, dat: false, nguyenNhan: kv.ky_vong_nguyen_nhan, mon: jsonMang(kv.ky_vong_mon) as RegularSkill[], lyDo: kv.ky_vong_ghi_chu ?? null,
+    kyVongCase.push({ sid: d.sid, dat: false, nguyenNhan: kv.ky_vong_nguyen_nhan, mon: jsonMang(kv.ky_vong_mon) as RegularSkill[], lyDo: kv.ky_vong_ghi_chu ?? null, tutor: kv.ky_vong_tutor ?? null,
       fromClassId: d.fromClassId, ftClassId: d.toClassId, ftCycleId: toCycle, ngay: d.ngay });
   }
   taoCaseKyVong(p, kyVongCase);
@@ -898,7 +898,7 @@ export function miniTestCuaHocVien(sids: readonly number[]): Map<number, { id: n
  * Ghi ở `lo_trinh_tiep_theo` (em × lớp BE/ELE cũ) — đánh dấu được cả SAU khi đã sang FT; lúc đó `trung_tam` tạo Case Tutor NGAY. Đổi từ `trung_tam`
  * sang khác sau khi đã tạo → KHÔNG xoá Case (GV tự xử lý) — `luuY` nói rõ.
  */
-export function ghiKetLuanFt(p: Principal, sid: number, input: { dat?: unknown; nguyenNhan?: unknown; mon?: unknown; ghiChu?: unknown }) {
+export function ghiKetLuanFt(p: Principal, sid: number, input: { dat?: unknown; nguyenNhan?: unknown; mon?: unknown; ghiChu?: unknown; tutor?: unknown }) {
   const conn = db();
   if (!conn.prepare('SELECT 1 FROM students WHERE id = ?').get(sid)) throw notFound('Không tìm thấy học viên.');
   if (!can(p, PERMISSIONS.REQUEST_APPROVE, { studentId: sid })) throw forbidden('Chỉ Head mới đánh được Kỳ vọng.');
@@ -926,7 +926,7 @@ export function ghiKetLuanFt(p: Principal, sid: number, input: { dat?: unknown; 
     return tx(() => {
       const dong = conn.prepare("SELECT ky_vong_dat FROM lo_trinh_tiep_theo WHERE student_id = ? AND class_id = ?").get(sid, lopBeEle) as any;
       if (!dong || dong.ky_vong_dat === null) return { dat: null, nguyenNhan: null, mon: [], ghiChu: null, taoCaseTutor: 0, luuY: null };
-      conn.prepare("UPDATE lo_trinh_tiep_theo SET ky_vong_dat = NULL, ky_vong_nguyen_nhan = NULL, ky_vong_mon = NULL, ky_vong_ghi_chu = NULL, updated_by = ?, updated_at = ? WHERE student_id = ? AND class_id = ?")
+      conn.prepare("UPDATE lo_trinh_tiep_theo SET ky_vong_dat = NULL, ky_vong_nguyen_nhan = NULL, ky_vong_mon = NULL, ky_vong_ghi_chu = NULL, ky_vong_tutor = NULL, updated_by = ?, updated_at = ? WHERE student_id = ? AND class_id = ?")
         .run(p.userId, nowIso(), sid, lopBeEle);
       /* VH3 #5: bỏ kết luận → Case Kỳ vọng máy tạo chưa ghi nhận huỷ theo (đã ghi nhận → giữ, báo). */
       const { huy, giu } = huyCaseKyVongKhongCon(p.userId, [{ sid, dat: true, nguyenNhan: null, mon: [] }]);
@@ -945,16 +945,16 @@ export function ghiKetLuanFt(p: Principal, sid: number, input: { dat?: unknown; 
   if (!input.dat && goiY?.dat) throw loi(400, KHONG_DAT_KHI_DAT, { ten: 'Kỳ vọng' });
   /* Cùng luật dòng với panel (`kiemDongKyVong`): không gửi kỹ năng → kỹ năng MT0 dưới ngưỡng; vẫn rỗng → 400. Học viên: lý do (phương án) bắt buộc, không Case (N17). */
   const coMon = Array.isArray(input.mon) && input.mon.length > 0;
-  const dong = kiemDongKyVong({ sid, dat: input.dat, nguyenNhan: input.nguyenNhan, mon: coMon ? input.mon : goiY?.monTruot ?? [], lyDo: input.ghiChu }, 'Kỳ vọng');
+  const dong = kiemDongKyVong({ sid, dat: input.dat, nguyenNhan: input.nguyenNhan, mon: coMon ? input.mon : goiY?.monTruot ?? [], lyDo: input.ghiChu, tutor: input.tutor }, 'Kỳ vọng');
   const { dat, nguyenNhan, mon } = dong, ghiChu = dong.lyDo;
   return tx(() => {
     const now = nowIso();
     conn.prepare(
-      `INSERT INTO lo_trinh_tiep_theo (student_id, class_id, huong, ky_vong_dat, ky_vong_nguyen_nhan, ky_vong_mon, ky_vong_ghi_chu, updated_by, created_at, updated_at)
-       VALUES (?,?, 'chua_quyet', ?,?,?,?,?,?,?)
+      `INSERT INTO lo_trinh_tiep_theo (student_id, class_id, huong, ky_vong_dat, ky_vong_nguyen_nhan, ky_vong_mon, ky_vong_ghi_chu, ky_vong_tutor, updated_by, created_at, updated_at)
+       VALUES (?,?, 'chua_quyet', ?,?,?,?,?,?,?,?)
        ON CONFLICT(student_id, class_id) DO UPDATE SET ky_vong_dat = excluded.ky_vong_dat, ky_vong_nguyen_nhan = excluded.ky_vong_nguyen_nhan,
-         ky_vong_mon = excluded.ky_vong_mon, ky_vong_ghi_chu = excluded.ky_vong_ghi_chu, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
-    ).run(sid, lopBeEle, dat ? 1 : 0, nguyenNhan, mon.length ? JSON.stringify(mon) : null, ghiChu, p.userId, now, now);
+         ky_vong_mon = excluded.ky_vong_mon, ky_vong_ghi_chu = excluded.ky_vong_ghi_chu, ky_vong_tutor = excluded.ky_vong_tutor, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
+    ).run(sid, lopBeEle, dat ? 1 : 0, nguyenNhan, mon.length ? JSON.stringify(mon) : null, ghiChu, dong.tutor ?? null, p.userId, now, now);
     const taoMoi = !dat && ftClass ? taoCaseKyVong(p, emDaSangFt([{ ...dong, fromClassId: lopBeEle, ftClassId: ftClass }])).tao : 0;
     const { huy: huyCase, giu } = huyCaseKyVongKhongCon(p.userId, [dong]);   // VH3 #5: Case máy tạo không còn cần + chưa ghi nhận → huỷ
     const ftCycle = ftClass ? (conn.prepare(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active' AND route IS NOT NULL ORDER BY id DESC LIMIT 1`).get(sid) as any)?.id ?? null : null;

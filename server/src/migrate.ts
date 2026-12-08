@@ -118,6 +118,9 @@ import { migratePrTuyenQuaHan } from './migrate/prTuyenQuaHan.ts';
 import { migratePrN158 } from './migrate/prN158.ts';
 import { migratePrN166 } from './migrate/prN166.ts';
 import { migratePrN170 } from './migrate/prN170.ts';
+import { migratePrN169 } from './migrate/prN169.ts';
+import { migratePrN163 } from './migrate/prN163.ts';
+import { migratePrA3MoLaiPa } from './migrate/prA3DuLieu.ts';
 import { migratePrMiniTestCau } from './migrate/prMiniTestCau.ts';
 import { migratePrQuaHanChung } from './migrate/prQuaHanChung.ts';
 import { migratePrChuCaseLopMoi } from './migrate/prChuCaseLopMoi.ts';
@@ -670,6 +673,12 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrNguoiXong(conn, applied));
   /* N158 (PTA chốt 09/12): violations.khoi_phuc_luc — Khôi phục vi phạm từ Lịch sử; chỉ thêm cột (sau rut_luc như schema.sql). */
   buoc(() => migratePrN158(conn, applied));
+  /* N169 (PTA chốt 08/12): mốc band Writing làm tròn xuống — chụp W1 / W2 lượt Mock có W đổi vào một dòng demo_config (`ketQuaWCu`). */
+  buoc(() => migratePrN169(conn, applied));
+  /* N163 (chủ SP 08/12): số buổi Tutor khi Không đạt kỳ vọng do Học viên — chỉ thêm cột. */
+  buoc(() => migratePrN163(conn, applied));
+  /* N157 / A3 (chủ SP 08/12): một lần — mở lại PA GV mà Xác nhận PA quy chế luật cũ đã khép "Được thay thế" (khôi phục: khoiPhucPaN157). */
+  buoc(() => migratePrA3MoLaiPa(conn, applied));
   /* N166 (chủ SP 08/12): một lần — xoá tuyến Phối hợp SOS cũ (việc tạo trước 01/12/2026 giờ VN); lượt / điểm / Case giữ. */
   buoc(() => { migratePrN166(conn, applied); });
   /* N170 (chủ SP 08/12): một lần — bỏ bước "Chọn phối hợp" (N160 chưa deploy: CSDL thật 0 dòng), sinh đủ việc Phối hợp theo mức SOS. */
