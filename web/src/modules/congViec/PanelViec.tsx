@@ -415,7 +415,7 @@ function PanelViecChinhSos({ it, onDong, onTiep }: { it: WorkItem; onDong: () =>
       quyChe={{ chu: t('Hoàn thành việc chính không đóng việc con.') }}>
       <div className="flex flex-col gap-4 pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !data ? <Skeleton rows={5} /> : <>
-          {hetCha && <p className="rounded-[10px] border px-4 py-3 text-sm leading-relaxed text-slate-200">{t('Lượt này không còn việc chính: hệ thống đã bỏ các việc con khi điểm hoặc mức SOS đổi. Tuyến bên dưới giữ lịch sử.')}</p>}
+          {hetCha && <p className="rounded-[10px] border px-4 py-3 text-sm leading-relaxed text-slate-200">{t('Không còn việc chính · SOS đã đổi')}</p>}
           {cha && <KhoiGiaoViec g={khoiCuaCha(cha)} dat={() => {}} reload={reload} thaoTac={thaoTac} anChu />}
           {cha && <OChu nhan={t('Mô tả việc chính')} chu={cha.moTa} suaDuoc={cha.coTheSua && cha.trangThai !== 'xong'} tran={TRAN_CHU_DAI} placeholder={t('Cần làm gì, lưu ý gì')}
             onLuu={async (moTa) => { sau(await api.post<ChaSos>(duong('mo-ta'), { moTa: moTa || null, moTaCu: cha.moTaTuDong ? null : cha.moTa })); }} onTaiLai={reload} />}

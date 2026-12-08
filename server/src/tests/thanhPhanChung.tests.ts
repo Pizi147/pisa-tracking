@@ -601,7 +601,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(/<KhungPanel hd="phoi-hop-sos" tieuDe=\{dich\(it\.tieuDe\)\} dau=\{dauSos\}/.test(pv), 'panel việc chính dùng đầu L17');
     assert(/<ChipSos muc=\{mucSos\}/.test(pv) && /\$\{mt\} – /.test(pv) && /em: null/.test(pv), 'chip SOS + "MTn – " + tên trên tiêu đề, không lặp tên ở dòng phụ');
     assert(/it\.attemptNo \?\? cha\?\.attemptNo/.test(pv) && /it\.sos \?\? cha\?\.sos/.test(pv), 'mở ngoài Công việc: lấy từ cha');
-    assert(/const hetCha = !!data && !data\.cha;/.test(pv) && /if \(hetCha\) invalidate\('\/my-work'\)/.test(pv) && /\{hetCha && <p /.test(pv), 'lượt không còn việc chính: nói lý do tại chỗ + làm mới Công việc (PTA 09/12)');
+    assert(/const hetCha = !!data && !data\.cha;/.test(pv) && /if \(hetCha\) invalidate\('\/my-work'\)/.test(pv) && /\{hetCha && <p [^>]*>\{t\('Không còn việc chính · SOS đã đổi'\)\}/.test(pv), 'lượt không còn việc chính: nói lý do tại chỗ + làm mới Công việc (PTA 09/12)');
     const sc =doc('server/src/yThuc/sosCha.ts');
     assert(/a\.attempt_no AS mt_so/.test(sc) && /AS sos_muc/.test(sc) && /AS tuan_thi/.test(sc) && /attemptNo: r\.mt_so/.test(sc), 'chaCuaLuot trả số MT · cấp SOS · tuần (cùng câu)');
   });
