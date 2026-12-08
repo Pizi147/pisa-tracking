@@ -294,6 +294,8 @@ export function batBuocTu(ds: readonly ViPhamVao[]): Map<number, string> {
 export type TrangThaiViPhamKq = {
   t: TrangThaiVp; nhan: string; han: string | null; quaHanNgay: number | null; lyDoQuaHan: 'xu-ly' | 'xem' | null;
   /** Lưu trữ (chủ SP 26/11): vi phạm Dừng — không vào số "đang mở / chờ xử lý" nào. */ dung?: true;
+  /** N158 (S2 giao diện): ngày vi phạm bị bỏ ra (tự) vào Lịch sử — còn chờ thì là mốc sắp tới ("→ Lịch sử dd/mm"), đã vào thì là ngày vào. Vi phạm có người yêu cầu / Không xử lý: không có. */
+  vaoLichSu?: string;
 };
 
 /**
@@ -323,7 +325,13 @@ export function trangThaiViPham(v: ViPhamVao, batBuoc: string | null, n: NguCanh
   }
   /* N158 (PTA 09/12): bị bỏ ra + 14 ngày → Lịch sử, KỂ CẢ bắt buộc theo luật 3 (cụm luật 3 đã được đáp ứng bằng chính lần xử lý).
      Ngoại lệ (chủ SP chốt): vi phạm có người YÊU CẦU xử lý (còn hiệu lực) không tự vào Lịch sử, ở lại cụm chờ. "Không xử lý" giữ nhãn riêng. */
-  if (v.boRaTu && !v.khongXuLy && !v.yeuCau && n.homNay >= vaoLichSuTu(v.boRaTu)) return { t: 'da_ghi_nhan', nhan: t('Vào lịch sử'), han: null, quaHanNgay: null, lyDoQuaHan: null };
+  const vls = v.boRaTu && !v.khongXuLy && !v.yeuCau ? vaoLichSuTu(v.boRaTu) : null;
+  if (vls && n.homNay >= vls) return { t: 'da_ghi_nhan', nhan: t('Vào lịch sử'), han: null, quaHanNgay: null, lyDoQuaHan: null, vaoLichSu: vls };
+  const kq = trangThaiChua(v, batBuoc, n);
+  return vls ? { ...kq, vaoLichSu: vls } : kq;
+}
+/** Vi phạm chưa đóng, chưa vào Lịch sử: bắt buộc (hạn / quá hạn) · Không xử lý · Mới. */
+function trangThaiChua(v: ViPhamVao, batBuoc: string | null, n: NguCanhHan): TrangThaiViPhamKq {
   if (batBuoc) {
     const k = 'can_xu_ly';
     if (n.tamDung) return { t: k, nhan: TRANG_THAI_VP_LABEL[k], han: null, quaHanNgay: null, lyDoQuaHan: null };

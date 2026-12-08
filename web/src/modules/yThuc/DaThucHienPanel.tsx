@@ -13,6 +13,7 @@ import { NutDongPanel, TrangThaiLuu } from '../../ui/KhuonViec.tsx';
 import { lamMoiYThucCua, type XuLyView } from './kieu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { KhoiGiaoViec, dongLichSuGiao, useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
+import { ViPhamCuaViec } from './TraLai.tsx';
 import { MucViecCon, TuyenViec } from '../congViec/MucViecCon.tsx';
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { lucVn } from '../congViec/gioVn.ts';
@@ -115,7 +116,9 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
           chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy || m.status !== 'da_duyet'} onClick={() => void luu()}>{t('Lưu · Đã thực hiện')}</button>,
         }) }}>
       {/* TUYEN-1 (mockup v27 T2): khối việc → Tuyến → form → Việc con → Lịch sử. */}
-      {gv.g && <div className="pt-4"><KhoiGiaoViec g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={onDone} /></div>}
+      {/* L61 (mockup v35 w1): vi phạm của lần xử lý ngay dưới Mô tả — đọc nội dung + Trả lại tại chỗ (người có quyền). */}
+      {gv.g && <div className="pt-4"><KhoiGiaoViec g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={onDone}
+        sauMoTa={gv.g.viPham?.length ? <ViPhamCuaViec ds={gv.g.viPham} hn={homNay ?? ''} onDoi={() => { gv.reload(); onDone?.(); }} /> : null} /></div>}
       <div className="pt-4"><TuyenViec g={gv.g} tuyen={m.tuyen} /></div>
       <div className="space-y-3 pt-4">
         {m.status !== 'da_duyet' && m.status !== 'done' && <p className="m-0 text-sm text-slate-400">{t('Lần xử lý này không còn chờ "Đã thực hiện" ({statusLabel}).', { statusLabel: m.statusLabel })}</p>}
@@ -145,7 +148,7 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
         </>}
       </div>
       {/* TUYEN-1: khối "n vi phạm được xử lý" bỏ khi Tuyến có bước "GV ghi n vi phạm" (mở xem từng vi phạm tại chỗ); không có Tuyến thì giữ. */}
-      {!m.tuyen && <Khoi tieuDe={t('{n} vi phạm được xử lý', { n: m.viPham.length })}>
+      {!m.tuyen && !gv.g?.viPham?.length && <Khoi tieuDe={t('{n} vi phạm được xử lý', { n: m.viPham.length })}>
         <p className="m-0 text-xs text-slate-400">{m.viPham.map((v) => `${ngay(v.occurredOn, homNay)} ${dich(v.categoryLabel)}`).join(' · ') || '—'}</p>
       </Khoi>}
       {gv.g && <div className="flex flex-col gap-4 pt-4"><MucViecCon g={gv.g} onDoi={gv.reload} coTuyen={!!m.tuyen} />
