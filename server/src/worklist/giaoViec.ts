@@ -186,8 +186,26 @@ const macDinhCua = (v: Viec, daBo?: (uid: number) => boolean): NguoiMacDinh[] =>
 };
 /** PR ① (N167): người theo dõi mặc định nhận chuông giao / đổi hạn như người có dòng — trừ người đã bỏ (T1). Chỉ đường ghi: +1 câu khi có người mặc định.
  * ponytail: Khẩn + lượt quét "xong" việc khung chưa gửi người mặc định (Khẩn: nơi gọi tự truyền người nhận; quét đêm: tránh câu theo từng việc) — S5 `thong-bao`. */
-/** Người theo dõi mặc định nhận chuông của MỘT việc đọc từ id — cho đường ghi nằm ngoài tệp này (sửa hạn Trao đổi với PH). */
-export const nhanMacDinh = (loai: LoaiGiao, id: number): number[] => themMacDinh(docViec(loai, id));
+/**
+ * HAN-6 (PTA rà PR ①): chuông sửa hạn Trao đổi với PH — người mặc định từ dòng việc nơi gọi ĐÃ đọc (`loadViec`), không đọc lại việc (`docViec` 5 câu):
+ * MỘT câu: lớp đang học (mới nhất trước) + GVCN lớp đó (như `gvcnCuaEm`) + việc chính Chuyển lớp + lịch sử bỏ theo dõi.
+ * ponytail: người giữ trừ ra = người được giao + TVV của HV (không lùi Lead / Head như `docViec`) — Head giữ thay vẫn nhận chuông như người theo dõi.
+ */
+export const nhanMacDinhBaoPh = (x: { id: number; student_id: number; em_branch: number | null; phu_trach_id: number | null; consultant_user_id: number | null;
+  lenh_chuyen_id: number | null; lc_nguon_id: number | null; lc_dich_id: number | null; phoi_hop_id: number | null; measure_id: number | null; bao_lai_cua: number | null; tra_lai_id: number | null }): number[] => {
+  if (nhomViecLe('bao_ph', x, false) == null) return [];
+  const k = db().prepare(`SELECT (SELECT json_group_array(class_id) FROM (SELECT class_id FROM enrollments WHERE student_id = ?1 AND status = 'active' ORDER BY id DESC)) AS lop,
+      (SELECT ta.user_id FROM teacher_assignments ta WHERE ta.class_id = (SELECT class_id FROM enrollments WHERE student_id = ?1 AND status = 'active' ORDER BY id DESC LIMIT 1)
+        AND ta.is_core = 1 AND ta.status = 'active' AND ta.effective_from <= ?4 AND (ta.effective_to IS NULL OR ta.effective_to >= ?4) ORDER BY ta.id LIMIT 1) AS gvcn,
+      ${CHINH_CL_SQL('?2')} AS chinh, (SELECT json_group_array(json_object('truong', truong, 'cu', cu, 'moi', moi)) FROM
+      (SELECT truong, cu, moi FROM viec_giao_lan WHERE loai = 'bao_ph' AND ref_id = ?3 AND truong = 'theo_doi' ORDER BY id)) AS lan`)
+    .get(x.student_id, x.lenh_chuyen_id, x.id, demoToday()) as { lop: string; gvcn: number | null; chinh: number; lan: string };
+  const nhom = nhomViecLe('bao_ph', x, !!k.chinh);
+  if (!nhom) return [];
+  const lopEm: number[] = JSON.parse(k.lop);
+  return theoDoiMacDinh({ nhom, cn: x.em_branch, lop: [...lopEm, ...(x.lenh_chuyen_id != null ? [x.lc_nguon_id, x.lc_dich_id] : [])], gvcn: k.gvcn,
+    tru: [x.phu_trach_id, x.consultant_user_id], daBo: daBoTheoLichSu(JSON.parse(k.lan)) }).map((m) => m.u);
+};
 const themMacDinh = (v: Viec): number[] => {
   const md = macDinhCua(v);
   if (!md.length) return [];
