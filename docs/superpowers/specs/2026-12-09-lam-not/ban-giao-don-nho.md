@@ -41,3 +41,7 @@
 ## PR 4 — N168 ②③ lý do = hộp nổi (nhánh `claude/don-nho-ly-do-hop`, 54791d4d5)
 - `BoViec` (PanelBaoPhTvv) + `UpdateDialog` (MgmtTasksPage) → `ConfirmDialog`; Dừng việc chọn sẵn Dừng hẳn. tsc web đạt.
 - Còn: bấm thử 1440 + 375, critique + audit, ảnh trước | sau (chờ máy rảnh) · check cùng lượt sau S3.
+
+## PR 5 — N169 band tiêu chí làm tròn xuống (nhánh `claude/don-nho-lam-tron`)
+- `bandTieuChi` / `lamTronXuongNua` (shared) cho `bandFromCriteria` + xem trước; `saveScore` chỉ tính lại band khi tiêu chí đổi. code-review high xong. 485/485 + tsc.
+- W gộp: commit sẵn `claude/don-nho-lam-tron-w` (chồng lên PR 5), chờ chủ SP qua PTA; nhận → merge nhánh -w vào PR 5, bỏ → để nguyên.
