@@ -19,3 +19,10 @@
 - Chưa bấm thử trên web (đổi nhỏ ở bảng thao tác chung, phép kiểm N161-4 bao).
 
 **Kiểm**: `tsc` máy chủ + web đạt; `PISA_CHI_TEP=prN161Vang,prBpxl,prSuaQuyen,prBpxl2,prMtVang` 432/432 đạt. `npm run check` đầy đủ: chờ lượt PTA.
+
+## PR 2 — N153 ④ hàng Đầu vào ở danh sách lớp (nhánh `claude/don-nho-viec-nho`, commit 99f4fcaac)
+
+- Lỗi: lộ trình mới lấy đầu vào từ MT gần nhất của lộ trình trước chỉ ghi `baseline_attempt_id`, cột baseline trống → danh sách lớp không có hàng Đầu vào (hồ sơ HV đã có qua `banChup`).
+- Sửa `classRoster` / `dauVaoCua`: đọc điểm bài căn cứ bằng một câu `json_each` cho cả lớp (chỉ khi có em như vậy, vai khác 0 câu), band + Overall bằng `assessedBands` / `evaluateAttempt` như `banChup`.
+- Kiểm: N153-2 thêm hàng Đầu vào; `prSvLoTrinh,hocVienLop` 456/456, `tocDoDuong` 370/370 đạt. Chưa `npm run check` đầy đủ, chưa push.
+- Không làm (hỏi PTA): N156 CasePanel / PanelMeeting / BangPhoiHop (đụng session khác), Excel chuTron (YAGNI); TC-HV / TC-LOP / TC-TEST cần dev server + Playwright (luật RAM ban ngày).
