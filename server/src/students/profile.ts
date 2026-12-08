@@ -18,7 +18,8 @@ function lopHocP7(p: Principal, studentId: number, current: any, status: string)
   const l = lopHocCua(p, studentId, current);
   if (!l.chiXem || status !== 'inactive') return l;
   const sua = can(p, PERMISSIONS.STUDENT_EDIT, { studentId }) || can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId });
-  return { ...l, quyen: { ...l.quyen, quayLai: sua, ketThuc: sua, hocLai: false, boLuuTru: false } };
+  /* N143: Admin chi nhánh Kết thúc được em tạm dừng (như `lopHocCua` em đang học, `setStudentStatus`), không Quay lại học. */
+  return { ...l, quyen: { ...l.quyen, quayLai: sua, ketThuc: sua || laAdminCua(p, { studentId }), hocLai: false, boLuuTru: false } };
 }
 import { daiHocVien } from '../classes/daiChuyenLop.ts';
 import { cuoiKhoaTheoHocVien, emConMiniTest, emLenFtTu, miniTestCuaHocVien, quyenGhiMiniTest, type EmCuoiKhoa } from '../normal/cuoiKhoa.ts';

@@ -12,6 +12,9 @@ export async function runPrAdminChuyenLopTests(t: any) {
   const hl: any = await import('../students/hangLoat.ts');
   const tt: any = await import('../students/trangThaiHv.ts');
   const classes: any = await import('../classes/classes.ts');
+  const hvl: any = await import('../classes/hocVienLop.ts');
+  const profile: any = await import('../students/profile.ts');
+  const dm: any = await import('../../../shared/domain/index.ts');
   const { loadPrincipal, can } = await import('../permissions.ts');
   const { PERMISSIONS } = await import('../../../shared/domain/index.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
@@ -127,5 +130,47 @@ export async function runPrAdminChuyenLopTests(t: any) {
     assert(ma(() => hl.chay(ak, { viec: 'ket-thuc', studentIds: [a] })) === 403, 'hàng loạt 403');
     assert(ma(() => tt.doiTrangThai(ak, a, { status: 'inactive' })) === 403, 'một em 403');
     assert(one('SELECT status FROM students WHERE id = ?', a).status === 'active', 'em không đổi');
+  }));
+
+  /* ⋯ dòng HV dựng như web (`TabHocVienLop` → `useThaoTacDongHocVien` → `mucQuanLyDong`) từ cờ lớp; ⋯ hồ sơ HV như `StudentDetailPage` (`mucQuanLyHocVien`). */
+  const dongCua = (vw: any, em: { status: string; ft: boolean }) => dm.mucQuanLyDong({
+    suaHocVien: !!vw.coTheSuaHocVien, chuyenTiep: !!vw.coTheChuyenTiep, suaThongTin: !!vw.coTheSuaThongTin, suaThem: !!vw.coTheSuaThem, suaLoTrinh: !!vw.coTheSuaLoTrinh,
+    gvLop: !!vw.laGvLop, nhapThiThat: !!vw.coTheNhapThiThat, chuyenLop: !!vw.coTheChuyenLop, tamDung: !!vw.coTheTamDung,
+  }, em).map((m: any) => m.key) as string[];
+  const hoSoCua = (p: any, sid: number) => {
+    const pr = profile.studentProfile(p, sid);
+    return dm.mucQuanLyHocVien({ canEdit: pr.viewer.canEdit, suaThongTin: !!pr.viewer.coTheSuaThongTin, suaThem: !!pr.viewer.coTheSuaThem, nhapThiThat: !!pr.viewer.coTheNhapThiThat,
+      lopHoc: pr.lopHoc ?? null, cycle: pr.cycle, status: pr.status, coTheXoa: !!pr.viewer.coTheXoa, deXuatSua: !!pr.viewer.coTheDeXuatSua, buocTiep: false }).map((m: any) => m.key) as string[];
+  };
+
+  check('ADCL-8 · ⋯ dòng HV của Admin MB (một nguồn `mucQuanLyDong` = ⋯ hồ sơ): Chuyển lớp… (Huỷ quyết định ở panel) + Tạm dừng / Kết thúc; KHÔNG Xoá, KHÔNG Quay lại học, KHÔNG Cuối khoá', () => thu(() => {
+    const ad = adMb();
+    const [a] = emCua('MB FT 101');
+    const [c] = emCua('MB FOU 12');
+    const ft = classes.classOverview(ad, lop('MB FT 101')).viewer;
+    const th = classes.classOverview(ad, lop('MB FOU 12')).viewer;
+    const kFt = dongCua(ft, { status: 'active', ft: true });
+    const kTh = dongCua(th, { status: 'active', ft: false });
+    for (const [ten, k] of [['FT', kFt], ['thường', kTh]] as const) {
+      assert(k.includes('chuyen-lop') && k.includes('tam-dung-ket-thuc'), `${ten}: thiếu Chuyển lớp / Tạm dừng — ${k}`);
+      assert(!k.includes('xoa-hoc-vien') && !k.includes('quay-lai') && !k.includes('lo-trinh-tiep') && !k.includes('de-xuat-chuyen-lop'), `${ten}: thừa mục — ${k}`);
+    }
+    assert(kFt.join() === hoSoCua(ad, a).join(), `FT: dòng [${kFt}] ≠ hồ sơ [${hoSoCua(ad, a)}]`);
+    assert(kTh.join() === hoSoCua(ad, c).join(), `thường: dòng [${kTh}] ≠ hồ sơ [${hoSoCua(ad, c)}]`);
+    /* Trang Học viên & Lớp: cờ `/hoc-vien-lop` cho cùng menu. */
+    xoaNho();
+    const r = hvl.danhSachHocVienLop(ad, { q: 'MB FT 101', branchId: one(`SELECT id FROM branches WHERE code = 'MB'`).id }).rows.find((x: any) => x.id === lop('MB FT 101'));
+    assert(r && dongCua(r.viewer, { status: 'active', ft: true }).join() === kFt.join(), `Học viên & Lớp: ${r && dongCua(r.viewer, { status: 'active', ft: true })}`);
+    /* Em tạm dừng: còn Kết thúc học (cùng mục), không Quay lại học — như hồ sơ. */
+    tt.doiTrangThai(ad, a, { status: 'inactive', reason: 'Thử' });
+    xoaNho();
+    const kTd = dongCua(ft, { status: 'inactive', ft: true });
+    assert(kTd.includes('tam-dung-ket-thuc') && !kTd.includes('quay-lai') && !kTd.includes('chuyen-lop'), `tạm dừng: ${kTd}`);
+    assert(kTd.join() === hoSoCua(ad, a).join(), `tạm dừng: dòng [${kTd}] ≠ hồ sơ [${hoSoCua(ad, a)}]`);
+    /* Head giữ Xoá + Quay lại học; GVCN chỉ Đề xuất chuyển lớp. */
+    const kHead = dongCua(classes.classOverview(P.mbManager, lop('MB FT 101')).viewer, { status: 'active', ft: true });
+    assert(kHead.includes('chuyen-lop') && kHead.includes('xoa-hoc-vien'), `Head: ${kHead}`);
+    const kGvcn = dm.mucQuanLyDong({ suaHocVien: true, chuyenTiep: false, suaThongTin: false, suaThem: false, suaLoTrinh: false, gvLop: true }, { status: 'active', ft: true }).map((m: any) => m.key);
+    assert(!kGvcn.includes('chuyen-lop') && kGvcn.includes('de-xuat-chuyen-lop'), `GVCN: ${kGvcn}`);
   }));
 }
