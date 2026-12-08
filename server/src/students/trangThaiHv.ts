@@ -6,7 +6,7 @@
  *    lộ trình đã đóng (tạm dừng sau thi) / em kết thúc có KQ thi thật → panel Lộ trình mới; em kết thúc giữa khoá → đường Học lại sẵn có.
  */
 import { db, theoLo, tx } from '../db.ts';
-import { tuyenLeHv } from '../worklist/tuyenLe.ts';
+import { boChuongKetThuc, docTaoViec, gomKetThucHoc, tuyenLe, tuyenLeHv } from '../worklist/tuyenLe.ts';
 import { PERMISSIONS, tenRoute, tuanLich } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { HttpError, badRequest, canXacNhan, forbidden, notFound, loi } from '../util.ts';
@@ -99,14 +99,30 @@ const chanLenh = (p: Principal, l: NonNullable<ReturnType<typeof lenhChoCua>>): 
  * RKC (chủ SP 07/11 "không chặn cứng"): có quyết định chuyển lớp chờ → thêm dòng "Huỷ quyết định…" (lưu = huỷ luôn); chỉ chặn khi người xem không huỷ được
  * quyết định (không có quyền ở lớp nguồn — nhờ Quản lý).
  */
-export function xemTruocTrangThai(p: Principal, studentId: number, ketThuc: boolean): { dong: string[]; chan: string | null; huyLenh?: boolean } {
+export function xemTruocTrangThai(p: Principal, studentId: number, ketThuc: boolean): { dong: string[]; chan: string | null; huyLenh?: boolean; giuaChung?: boolean } {
   require_(p, PERMISSIONS.STUDENT_VIEW, { studentId }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
   const dong = tomTatTrangThai([studentId], ketThuc).dong;
+  /* N177: Kết thúc giữa chừng → hộp hiện ô "Tạo việc" (mặc định tắt) — gửi `taoViec` khi lưu. */
+  const giua = ketThuc && dungGiuaChung(studentId) ? { giuaChung: true } : {};
   const l = lenhChoCua(studentId);
-  if (!l) return { dong, chan: null };
+  if (!l) return { dong, chan: null, ...giua };
   const chan = chanLenh(p, l);   // rà PTA #1950 vòng 3: hộp xem trước khớp kết quả lưu
-  if (chan) return { dong, chan };
-  return { dong: [...dong, `Huỷ quyết định chuyển lớp chờ ${tuanLich(l.tuan_bat_dau, demoToday())}`], chan: null, huyLenh: true };
+  if (chan) return { dong, chan, ...giua };
+  return { dong: [...dong, `Huỷ quyết định chuyển lớp chờ ${tuanLich(l.tuan_bat_dau, demoToday())}`], chan: null, huyLenh: true, ...giua };
+}
+
+/**
+ * N177 (chủ SP 08/12): Kết thúc học GIỮA CHỪNG = lộ trình đang chạy chưa có KQ thi thật (cùng điều kiện "có kết quả" của `cotSauThi`) và lớp đang học chưa kết thúc.
+ * Trả lớp + tên + TVV (còn hoạt động) để tạo việc; null = kết thúc bình thường (chỉ chuông). Đọc TRƯỚC khi ghi danh đóng. Một câu.
+ */
+function dungGiuaChung(studentId: number): { lop: number; ten: string; tvv: number | null } | null {
+  const r = db().prepare(`SELECT s.full_name AS ten, e.class_id AS lop, l.status AS ls,
+      (SELECT u.id FROM users u WHERE u.id = s.consultant_user_id AND u.status = 'active' AND u.deleted_at IS NULL) AS tvv,
+      EXISTS (SELECT 1 FROM learning_cycles c WHERE c.student_id = s.id AND c.status = 'active' AND (c.thi_that_khong_thi = 1 OR c.thi_that_s IS NOT NULL
+        OR c.outcome_score IS NOT NULL OR COALESCE(c.outcome, 'unknown') != 'unknown')) AS da_thi
+    FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status IN ('active', 'paused') JOIN classes l ON l.id = e.class_id
+    WHERE s.id = ? AND s.status != 'finished' ORDER BY e.status = 'active' DESC, e.id DESC LIMIT 1`).get(studentId) as any;
+  return r && !r.da_thi && r.ls !== 'finished' ? { lop: r.lop, ten: r.ten, tvv: r.tvv ?? null } : null;
 }
 
 /** Câu báo sau khi lưu, đọc trạng thái THẬT của em. Web hiện đúng câu này. */
@@ -126,14 +142,18 @@ export function doiTrangThai(p: Principal, studentId: number, b: { status: 'acti
   const chan = l ? chanLenh(p, l) : null;
   if (chan) throw l && khoaLenhNguoiKhac(p, l) ? forbidden(chan) : badRequest(chan);   // kiểm TRƯỚC khi ghi, cùng câu với hộp xem trước
   if (l && !b.huyLenh) canXacNhan('HV đang có quyết định chuyển lớp chờ {x} — huỷ quyết định rồi lưu?', { x: tuanLich(l.tuan_bat_dau, demoToday()) }, 'Huỷ quyết định và lưu');
-  return tx(() => {
+  /* N177: Kết thúc học giữa chừng + tích "Tạo việc" → việc chính "Dừng học" + TVV báo PH · BPXL gỡ lịch MT; họ không nhận thêm chuông Kết thúc học. */
+  const dung = b.status === 'finished' && docTaoViec('dung_hoc', b.taoViec) ? dungGiuaChung(studentId) : null;
+  return gomKetThucHoc(p.userId, () => tx(() => {
     if (l) huyLenh(p, l.id, LY_DO_HUY_THEO_TRANG_THAI);
     const s = setStudentStatus(p, studentId, b.status, b.date ?? demoToday(), b.reason, b.endKind ?? null) as any;
+    if (dung) boChuongKetThuc(tuyenLe(p, 'dung_hoc', { khoa: studentId, lop: dung.lop, hv: [{ id: studentId, ten: dung.ten }], tao: true, tvv: dung.tvv,
+      dong: [`- Dừng học từ ${(b.date ?? demoToday()).split('-').reverse().join('/')}`, ...(b.reason?.trim() ? [`- Lý do: ${b.reason.trim()}`] : [])] }));
     /* S3 L34: Tạm dừng / bảo lưu → việc (ô "Tạo việc", mặc định TẮT) hoặc chỉ chuông GVCN · BPXL. */
     if (b.status === 'inactive') tuyenLeHv(p, 'tam_dung', studentId, studentId, [`- Tạm dừng từ ${(b.date ?? demoToday()).split('-').reverse().join('/')}`,
       ...(b.reason?.trim() ? [`- Lý do: ${b.reason.trim()}`] : [])], b.taoViec);
     return { ...s, thongBao: thongBaoTrangThai(s) };
-  });
+  }));
 }
 
 export type HuongQuayLai = 'lop-cu' | 'chon-lop' | 'lo-trinh-moi' | 'hoc-lai';
