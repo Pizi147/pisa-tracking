@@ -2,8 +2,8 @@
  * Ý THỨC NHIỀU EM CÙNG LÚC Ở MỨC LỚP (OV-13d — đặc tả OV-13 §0 Q5, §3 dòng 5; mockup OV-13 mục 4).
  *
  * Tab Ý thức của lớp và dòng gộp Ý thức ở Công việc chọn nhiều em → hai hành động (N158: bỏ Ghi nhận):
- *   Xác nhận xử lý chung   ngày · người · mô tả chung (sửa riêng từng em được); mỗi em tự lấy bậc kế (máy chủ tính). Em chưa bắt buộc / có đề
- *                          xuất chờ QL bị loại kèm lý do — cùng luật việc `yt_xu_ly` ở Công việc (`soBatBuoc > 0 && !coChoDuyet`).
+ *   Xác nhận xử lý chung   ngày · người · mô tả chung (sửa riêng từng em được); mỗi em tự lấy bậc kế (máy chủ tính). Em không còn vi phạm chờ
+ *                          (Mới / bắt buộc) hoặc có đề xuất chờ QL bị loại kèm lý do (`lyDoXuLy`; N158: em chỉ có vi phạm Mới cũng xử lý được).
  *   Xác nhận cấp bậc       bậc 0 "Chưa có xử lý vi phạm" … WL 2; N70 (chủ SP 24/11): em CHƯA khai lưu là áp ngay; em ĐÃ khai — Head / Quản trị áp ngay,
  *                          GVCN thành yêu cầu chờ Head duyệt từng em (`guiSuaKhai`, kết quả `guiDuyet` + `ycId`; Hoàn tác lô = rút thẻ).
  *

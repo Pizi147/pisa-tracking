@@ -732,6 +732,13 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const ngayXl = d.ngayTheoGioVN((conn.prepare('SELECT created_at FROM discipline_measures WHERE student_id = ? ORDER BY id DESC LIMIT 1').get(sid) as any).created_at)!;
     assert(em(sid, addDays(ngayXl, 13)).viPham.get(cu).t === 'moi' && em(sid, addDays(ngayXl, 14)).viPham.get(cu).nhan === 'Vào lịch sử', 'bỏ ra lại sau Khôi phục → 14 ngày');
   });
+  check('YT4 (4) · N158 (rà code-review): bỏ vi phạm khỏi lần xử lý CŨ (> 14 ngày) khi Sửa → về cụm chờ (Mới), không vào Lịch sử ngay', () => {
+    const sid = hv();
+    const x = vpCu(sid, addDays(TODAY, -30)); const y = vpCu(sid, addDays(TODAY, -30));
+    const m = boRaDb(sid, addDays(TODAY, -30), [x, y]);
+    xuLy.suaViPhamXuLy(gvcn, m, { violationIds: [x] });
+    assert(em(sid).viPham.get(y).t === 'moi', `bỏ khỏi lần cũ: ${JSON.stringify(em(sid).viPham.get(y))}`);
+  });
   check('YT4 (4) · LG-11: "Chỉ nhắc nhở" của người khác cũng là MỘT tin; lớp không có GVCN → tin cho Quản lý chi nhánh (không cho người ghi)', () => {
     const sid = hv();
     const n = (viol.recordViolation(gvbm, { studentId: sid, category: 'homework', description: 'Nhắc nhở thử', skill: 'writing1', chiNhac: true }) as any).violation.id;

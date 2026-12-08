@@ -1973,8 +1973,8 @@ CREATE TABLE violations (
   -- TUYẾN QUÁ HẠN (N125, spec 02/12 4.2): máy tự rút vì GV không phản hồi trả lại — lúc rút. Vi phạm đồng thời `chi_nhac = 1` (ngoài luật, bậc, việc, Phân tích);
   -- lịch sử hiện "Đã rút · GV không phản hồi". Sửa lại thành vi phạm thường → NULL (coi như ghi lại).
   rut_luc TEXT,
-  -- N158 (PTA chốt 09/12): lúc Khôi phục từ Lịch sử về cụm chờ — chỉ lần xử lý ghi SAU mốc này mới tính "bị bỏ ra + 14 ngày" lại. NULL = chưa / đã Hoàn tác
-  -- (lịch sử: violation_history field 'khoi_phuc').
+  -- N158 (PTA chốt 09/12): lúc vi phạm VỀ cụm chờ — Khôi phục từ Lịch sử, hoặc bị bỏ khỏi lần xử lý khi Sửa (`suaViPhamXuLy`) — chỉ lần xử lý ghi SAU mốc
+  -- này mới tính "bị bỏ ra + 14 ngày" lại. NULL = chưa / đã Hoàn tác (lịch sử Khôi phục: violation_history field 'khoi_phuc').
   khoi_phuc_luc TEXT
 );
 CREATE INDEX idx_violation_student ON violations(student_id, occurred_on);

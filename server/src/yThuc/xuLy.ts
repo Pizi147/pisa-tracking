@@ -1,6 +1,6 @@
 /**
- * XỬ LÝ Ý THỨC v4 (PR-YT4, §5.4) — thay `measures.ts` của PR-J. N158 (chủ SP 09/12): bỏ "Đã xem" — vi phạm chưa xử lý chờ ở cụm, ghi ≥ 2 tuần
- * thì vào Lịch sử (`vaoLichSuTu`); GVCN xử lý cả cụm bằng:
+ * XỬ LÝ Ý THỨC v4 (PR-YT4, §5.4) — thay `measures.ts` của PR-J. N158 (chủ SP 09/12, PTA chốt): bỏ "Đã xem" — vi phạm chưa xử lý chờ ở cụm; bị một
+ * lần xử lý bỏ ra thì 14 ngày sau vào Lịch sử (`vaoLichSuTu`, Khôi phục về cụm được); GVCN xử lý cả cụm bằng:
  *
  *   Xác nhận xử lý    MỘT bước (V4-7): vi phạm · bậc kế tiếp (máy chủ tự tính, client KHÔNG gửi loại) · ngày ≤ hôm nay · người thực hiện
  *                     · mô tả ≥ 8 ký tự (N56 ③: trống → máy tự ghi) · tệp tuỳ chọn (tải sau vào chủ `discipline_measure`). Lưu là `done`.
@@ -147,7 +147,7 @@ export const khaiDuoc = (em: { chuoi: readonly unknown[]; soXuLyChuoi: number; t
 /** N66: khai MỚI (chuỗi chưa có dòng khai) — chỉ cần em có chuỗi; đã khai thì là Sửa. */
 export const khaiMoDuoc = (em: { chuoi: readonly unknown[]; khai: unknown }): boolean => em.chuoi.length > 0 && !em.khai;
 
-/* N158 (chủ SP 09/12): bỏ "Đã xem" (Ghi nhận / Bỏ ghi nhận, một em và lô) — vi phạm chưa xử lý ở cụm chờ, 2 tuần sau tự vào Lịch sử (`vaoLichSuTu`). */
+/* N158 (chủ SP 09/12): bỏ "Đã xem" (Ghi nhận / Bỏ ghi nhận, một em và lô) — vi phạm chưa xử lý ở cụm chờ; bị lần xử lý bỏ ra thì 14 ngày sau vào Lịch sử (`vaoLichSuTu`). */
 
 // ---------------------------------------------------------------- Xác nhận xử lý một bước (V4-7, V4-8, V4-12)
 
@@ -902,7 +902,8 @@ export function khoiPhucViPham(p: Principal, violationId: number): { ok: true; v
   const r = viPhamKhoiPhuc(p, violationId);
   const em = emCua(r.student_id);
   const t = em.viPham.get(r.id);
-  if (t?.t !== 'da_ghi_nhan' || em.dsViPham.find((v) => v.id === r.id)?.khongXuLy) throw conflict('Vi phạm này không ở Lịch sử — mở lại panel.');
+  /* Chỉ "Vào lịch sử" — không "Không xử lý", không "Dừng — HV vào Lưu trữ" (cùng `da_ghi_nhan`, Khôi phục không đổi gì). */
+  if (t?.t !== 'da_ghi_nhan' || t.dung || em.dsViPham.find((v) => v.id === r.id)?.khongXuLy) throw conflict('Vi phạm này không ở Lịch sử — mở lại panel.');
   const luc = nowIso();
   tx(() => {
     db().prepare('UPDATE violations SET khoi_phuc_luc = ? WHERE id = ?').run(luc, r.id);
@@ -1111,6 +1112,8 @@ export function suaViPhamXuLy(p: Principal, measureId: number, v: { violationIds
     }
     if (!them.length && !bo.length) return;
     for (const id of bo) { db().prepare('DELETE FROM measure_violations WHERE measure_id = ? AND violation_id = ?').run(measureId, id); noteMeasureChange(id, measureId, null, p.userId); }
+    /* N158 (rà code-review): vi phạm rời lần xử lý → VỀ cụm chờ từ lúc này (mốc `khoi_phuc_luc`) — lần cũ (có thể > 14 ngày) không tính là "bỏ ra". */
+    if (bo.length) db().prepare(`UPDATE violations SET khoi_phuc_luc = ? WHERE id IN (${bo.map(() => '?').join(',')})`).run(nowIso(), ...bo);
     const link = db().prepare('INSERT INTO measure_violations (measure_id, violation_id, added_by, added_at) VALUES (?,?,?,?)');
     for (const id of them) { link.run(measureId, id, p.userId, nowIso()); noteMeasureChange(id, null, measureId, p.userId); }
     ghiPhanHoi(them);
