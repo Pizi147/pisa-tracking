@@ -10,16 +10,20 @@ import { DS_JSON, chenNhieuDong, db } from '../db.ts';
 import { hanChuNhat } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notify, writeAuditLo } from '../platform/audit.ts';
-import { nowIso } from '../util.ts';
+import { badRequest, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { boChonNhanTin, cvxlCacLop, phuTrachChinh } from '../classes/lienPhongBan.ts';
 import { baoTheoDoi } from './giaoViec.ts';
-import { docViecChinh, dungViecChinh, maMoi, taoViecChinh, type DongChinh, type LoaiTuyenLe } from './tuyenChinh.ts';
+import { dungViecChinh, maMoi, taoViecChinh, type DongChinh, type LoaiTuyenLe } from './tuyenChinh.ts';
 
 /** PTA 09/12 (D3): L32 BẬT, L34 TẮT. Chủ SP đổi ý → sửa ở đây. */
 export const TAO_VIEC_MAC_DINH: Record<LoaiTuyenLe, boolean> = { hv_moi: true, lo_trinh_moi: true, quay_lai: false, tam_dung: false, lop_moi: false };
-/** Ô "Tạo việc" từ thân yêu cầu — không gửi (web cũ) = mặc định. */
-export const docTaoViec = (loai: LoaiTuyenLe, v: unknown): boolean => (typeof v === 'boolean' ? v : TAO_VIEC_MAC_DINH[loai]);
+/** Ô "Tạo việc" từ thân yêu cầu — không gửi (web cũ) = mặc định; giá trị lạ → 400 (không lặng lẽ thành mặc định). */
+export function docTaoViec(loai: LoaiTuyenLe, v: unknown): boolean {
+  if (v == null) return TAO_VIEC_MAC_DINH[loai];
+  if (typeof v !== 'boolean') throw badRequest('Ô "Tạo việc": giá trị không hợp lệ.');
+  return v;
+}
 
 const TEN: Record<LoaiTuyenLe, string> = { hv_moi: 'HV mới', lo_trinh_moi: 'Lộ trình mới', quay_lai: 'Quay lại học', tam_dung: 'Tạm dừng', lop_moi: 'Lớp mới' };
 const J = (x: unknown) => JSON.stringify(x);
@@ -46,15 +50,14 @@ export function tuyenLe(p: Principal, loai: LoaiTuyenLe, e: SuKienLe): void {
   if (!con.length) return;
   const ai = e.hv.length === 1 ? e.hv[0].ten : e.hv.length ? `${lop.code} · ${e.hv.length} HV` : lop.code;
   const tieuDe = `${TEN[loai]} · ${ai}`;
-  if (!e.tao) {
-    for (const [, u] of con) notify({ userId: u, kind: 'giao_viec', title: tieuDe, body: `${lop.code} · không tạo việc`, entityType: 'class', entityId: lop.id,
-      dedupKey: `tuyen-le:${loai}:${e.khoa}:${u}:${demoToday()}` });
-    return;
-  }
   const han = hanChuNhat(demoToday());
   const moTa = [e.hv.length ? `**${ai}** · ${lop.code}` : `**${lop.code}**`, ...e.dong].join('\n');
-  const cha = taoViecChinh(loai, [{ khoa: e.khoa, boi: p.userId, tieuDe, moTa, cn: lop.branch_id, lop: lop.id, hv: e.hv.map((h) => h.id), han, giu: con.map((c) => c[1]) }]).get(e.khoa);
-  if (!cha) return;   // việc cùng khoá còn mở — không tạo lần hai
+  const cha = e.tao ? taoViecChinh(loai, [{ khoa: e.khoa, boi: p.userId, tieuDe, moTa, cn: lop.branch_id, lop: lop.id, hv: e.hv.map((h) => h.id), han, giu: con.map((c) => c[1]) }]).get(e.khoa) : undefined;
+  if (!cha) {   // không tích, hoặc việc cùng khoá còn mở (không tạo lần hai) → chuông để người nhận vẫn biết lần này
+    for (const [, u] of con) notify({ userId: u, kind: 'giao_viec', title: tieuDe, body: `${lop.code} · ${e.tao ? 'việc cùng tuyến đang mở' : 'không tạo việc'}`,
+      entityType: 'class', entityId: lop.id, dedupKey: `tuyen-le:${loai}:${e.khoa}:${u}:${demoToday()}` });
+    return;
+  }
   const luc = nowIso();
   const ma = maMoi(con.length);
   chenNhieuDong(`INSERT INTO tasks (code, title, kind, task_type, branch_id, assignee_user_id, due_date, progress, note, source_type, created_by, created_at, hang_muc, class_id, parent_task_id)`,
@@ -72,10 +75,14 @@ export function tuyenLeHv(p: Principal, loai: LoaiTuyenLe, sid: number, khoa: nu
   if (r?.lop) tuyenLe(p, loai, { khoa, lop: r.lop, hv: [{ id: sid, ten: r.ten }], dong, tao: docTaoViec(loai, tao) });
 }
 
-/** TRONG tx: Hoàn tác thao tác khởi đầu → việc chính + việc con còn mở Dừng hẳn (hệ thống). Không có việc → một câu. */
-export function dungTuyenLe(loai: LoaiTuyenLe, khoa: number, chu: string): void {
-  const c = docViecChinh(loai, [khoa]).get(khoa);
-  if (!c || c.progress === 'done' || c.progress === 'stopped') return;
+/**
+ * TRONG tx: Hoàn tác thao tác khởi đầu → việc chính + việc con còn mở Dừng hẳn (hệ thống). Không có việc → một câu.
+ * `tu` = lúc ghi thao tác đang hoàn tác: khoá theo HV (tạm dừng, quay lại) dùng lại qua nhiều lần — chỉ dừng việc tạo từ lần này.
+ */
+export function dungTuyenLe(loai: LoaiTuyenLe, khoa: number, chu: string, tu = ''): void {
+  const c = db().prepare(`SELECT id, progress FROM tasks WHERE tuyen_loai = ? AND tuyen_khoa = ? AND created_at >= ? AND progress NOT IN ('done', 'stopped')
+      ORDER BY id DESC LIMIT 1`).get(loai, khoa, tu) as DongChinh | undefined;
+  if (!c) return;
   const con = db().prepare(`SELECT id, progress FROM tasks WHERE parent_task_id = ? AND progress NOT IN ('done', 'stopped')`).all(c.id) as DongChinh[];
   dungViecChinh([...con, c], chu);
 }

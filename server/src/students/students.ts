@@ -402,10 +402,10 @@ function nhatKyKetThucGanNhat(studentId: number): NhatKyKetThuc | null {
   } catch { return null; }
 }
 /** Hành động `student.status` / `student.rejoin` mới nhất của em — Hoàn tác chỉ cho việc ĐANG là việc cuối. */
-function viecTrangThaiCuoi(studentId: number): { action: string; before: any; after: any } | null {
-  const r = db().prepare(`SELECT action, before_json, after_json FROM audit_logs WHERE entity_type = 'student' AND entity_id = ? AND action IN ('student.status', 'student.rejoin', 'student.rejoin_undo', 'student.finish_undo', 'student.pause_undo', 'student.resume_undo', 'student.transfer') ORDER BY id DESC LIMIT 1`).get(studentId) as any;
+function viecTrangThaiCuoi(studentId: number): { action: string; before: any; after: any; luc: string } | null {
+  const r = db().prepare(`SELECT action, before_json, after_json, created_at FROM audit_logs WHERE entity_type = 'student' AND entity_id = ? AND action IN ('student.status', 'student.rejoin', 'student.rejoin_undo', 'student.finish_undo', 'student.pause_undo', 'student.resume_undo', 'student.transfer') ORDER BY id DESC LIMIT 1`).get(studentId) as any;
   if (!r) return null;
-  try { return { action: r.action, before: JSON.parse(r.before_json ?? 'null'), after: JSON.parse(r.after_json ?? 'null') }; } catch { return null; }
+  try { return { action: r.action, before: JSON.parse(r.before_json ?? 'null'), after: JSON.parse(r.after_json ?? 'null'), luc: r.created_at }; } catch { return null; }
 }
 function targetCu(studentId: number, c?: any): string {
   const cy = c ?? db().prepare('SELECT * FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC LIMIT 1').get(studentId) as any;
@@ -602,7 +602,7 @@ export function hoanTacHocLai(p: Principal, studentId: number) {
     if (a?.journeyId) conn.prepare(`DELETE FROM journey_events WHERE id = ? AND student_id = ? AND event_type = 'resume'`).run(a.journeyId, studentId);
     addJourney({ studentId, eventType: 'finish', eventDate: demoToday(), title: 'Hoàn tác Học lại', detail: null, createdBy: p.userId });
     writeAudit({ actorUserId: p.userId, action: 'student.rejoin_undo', entityType: 'student', entityId: studentId, entityLabel: s.student_code, before: a, after: { status: 'finished', finishedAt: b.finishedAt, archivedAt: b.archivedAt } });
-    if (moi.loTrinhId) dungTuyenLe('lo_trinh_moi', moi.loTrinhId, 'Hoàn tác Học lại'); else dungTuyenLe('quay_lai', studentId, 'Hoàn tác Học lại');   // S3 L32 / L34
+    if (moi.loTrinhId) dungTuyenLe('lo_trinh_moi', moi.loTrinhId, 'Hoàn tác Học lại'); else dungTuyenLe('quay_lai', studentId, 'Hoàn tác Học lại', cuoi.luc);   // S3 L32 / L34
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em đang học tại hạn đổi theo trạng thái
     return conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId);
   });
@@ -700,7 +700,7 @@ export function hoanTacTamDung(p: Principal, studentId: number) {
     }
     writeAudit({ actorUserId: p.userId, action: 'student.pause_undo', entityType: 'student', entityId: studentId, entityLabel: s.student_code,
       before: { status: 'inactive', ...cuoi.after }, after: { status: 'active' } });
-    dungTuyenLe('tam_dung', studentId, 'Hoàn tác Tạm dừng');   // S3 L34
+    dungTuyenLe('tam_dung', studentId, 'Hoàn tác Tạm dừng', cuoi.luc);   // S3 L34
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em ra khỏi Lưu trữ — ô của em tính lại (rà #2217 P2-2)
     return conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId);
   });
@@ -726,7 +726,7 @@ export function hoanTacQuayLai(p: Principal, studentId: number) {
     if (cuoi.after?.journeyId) conn.prepare(`DELETE FROM journey_events WHERE id = ? AND student_id = ? AND event_type = 'resume'`).run(cuoi.after.journeyId, studentId);
     writeAudit({ actorUserId: p.userId, action: 'student.resume_undo', entityType: 'student', entityId: studentId, entityLabel: s.student_code,
       before: { status: 'active' }, after: { status: 'inactive', archivedAt: archivedCu } });
-    dungTuyenLe('quay_lai', studentId, 'Hoàn tác Quay lại học');   // S3 L34
+    dungTuyenLe('quay_lai', studentId, 'Hoàn tác Quay lại học', cuoi.luc);   // S3 L34
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em về Lưu trữ (rà #2217 P2-2)
     return conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId);
   });

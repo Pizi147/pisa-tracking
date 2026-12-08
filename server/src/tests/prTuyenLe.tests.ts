@@ -12,6 +12,10 @@ export async function runPrTuyenLeTests(t: any) {
   const { demoToday } = await import('../demoConfig.ts');
   const { emailThu } = await import('../seed/emailThu.ts');
   const { TRAN_TUYEN_LE } = await import('./tocDoDuong.ts');
+  const students: any = await import('../students/students.ts');
+  const mgmt: any = await import('../worklist/mgmttasks.ts');
+  const khoiPhuc: any = await import('../platform/khoiPhucRac.ts');
+  const tuyenChinh: any = await import('../worklist/tuyenChinh.ts');
   console.log('\nS3 L32 / L34 · Ô "Tạo việc" khi đổi HV / lớp');
 
   const thu = (fn: () => void) => { conn.exec('BEGIN IMMEDIATE'); try { fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -85,6 +89,42 @@ export async function runPrTuyenLeTests(t: any) {
     const b = intake.taoLopHangLoat(P.mbManager, { rows: [dong('9782')], idempotencyKey: 'tle5-b', taoViec: true });
     const c = chinh('lop_moi', b.lop[0].id);
     assert(c && c.title === `Lớp mới · ${b.lop[0].code}` && con(c.id).some((x) => x.assignee_user_id === GV), JSON.stringify(c));
+  }));
+
+  check('TLE-7 · khoá theo HV dùng lại: lần Tạm dừng sau trùng việc đang mở → chuông; Hoàn tác lần sau KHÔNG dừng việc lần trước', () => thu(() => {
+    const L = lop();
+    const sid = them(L, ['Tle Gia'], false).studentIds[0];
+    thv.doiTrangThai(P.mbManager, sid, { status: 'inactive', date: TODAY, huyLenh: true, reason: 'Lần 1', taoViec: true });
+    const c = chinh('tam_dung', sid);
+    assert(c && c.progress === 'not_started', JSON.stringify(c));
+    xoaNho();
+    thv.quayLaiHoc(P.mbManager, sid, {});
+    xoaNho();
+    thv.doiTrangThai(P.mbManager, sid, { status: 'inactive', date: TODAY, huyLenh: true, reason: 'Lần 2', taoViec: true });
+    assert(all(`SELECT id FROM tasks WHERE tuyen_loai = 'tam_dung' AND tuyen_khoa = ?`, sid).length === 1 && chuong(GV, 'Tạm dừng · Tle Gia') === 1, 'lần 2: không việc thứ hai, có chuông');
+    xoaNho();
+    students.hoanTacTamDung(P.mbManager, sid);
+    assert(get('SELECT progress FROM tasks WHERE id = ?', c.id).progress === 'not_started', 'việc lần 1 còn mở');
+  }));
+
+  check('TLE-8 · xoá việc con: xoá hết → việc chính GIỮ mở (cả lưới đêm); còn việc con đã xong → tự xong; khôi phục → mở lại', () => thu(() => {
+    const L = lop();
+    const r = them(L, ['Tle Hoa']);
+    const c = chinh('hv_moi', r.nhap);
+    const ds = con(c.id);
+    const p0 = get('SELECT progress FROM tasks WHERE id = ?', c.id).progress;
+    if (ds.length >= 2) {   // GVCN + BPXL: một xong, xoá cái kia → tự xong
+      conn.prepare(`UPDATE tasks SET progress = 'done' WHERE id = ?`).run(ds[0].id);
+      const rac = mgmt.xoaViec(P.mbManager, ds[1].id).thungRacId;
+      assert(get('SELECT progress FROM tasks WHERE id = ?', c.id).progress === 'done', 'còn việc con đã xong → tự xong');
+      xoaNho();
+      khoiPhuc.khoiPhucRac(P.mbManager, rac);
+      assert(get('SELECT progress FROM tasks WHERE id = ?', c.id).progress === 'not_started', 'khôi phục việc con → mở lại');
+      conn.prepare(`UPDATE tasks SET progress = 'not_started' WHERE id = ?`).run(ds[0].id);
+    }
+    for (const x of con(c.id)) mgmt.xoaViec(P.mbManager, x.id);
+    tuyenChinh.quetViecChinh();
+    assert(get('SELECT progress FROM tasks WHERE id = ?', c.id).progress === p0, 'xoá hết việc con: việc chính giữ mở');
   }));
 
   check('TLE-6 · tốc độ: thêm 1 HV có tích so với bỏ tích — số câu thêm ≤ trần', () => {

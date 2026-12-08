@@ -710,7 +710,7 @@ export function commitIntake(
     /* S3 L32: HV mới → việc chính (một việc mỗi lô, khoá = nhật ký lô) + GVCN · BPXL nhận thông tin, hoặc chỉ chuông. Mô tả: thông tin cơ bản từng HV. */
     if (out.nhap) tuyenLe(p, 'hv_moi', { khoa: out.nhap, lop: cls.id, hv: ok.map((r, i) => ({ id: studentIds[i], ten: r.fullName ?? '' })),
       dong: ok.map((r) => `- **${r.fullName ?? ''}**${[r.baselineScore != null && r.baselineScore !== '' ? `Đầu vào ${r.baselineScore}` : null,
-        r.target != null && r.target !== '' ? `Mục tiêu ${r.target}` : null, r.examDate ? `Thi ${r.examDate}` : null].filter(Boolean).map((x) => ` · ${x}`).join('')}`),
+        r.target != null && r.target !== '' ? `Mục tiêu ${r.target}` : null, r.examDate ? `Thi ${String(r.examDate).split('-').reverse().join('/')}` : null].filter(Boolean).map((x) => ` · ${x}`).join('')}`),
       tao: docTaoViec('hv_moi', input.taoViec) });
     if (key) {
       donKhoaGuiCu(conn, nowIso());

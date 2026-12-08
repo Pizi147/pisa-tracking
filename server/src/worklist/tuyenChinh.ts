@@ -36,12 +36,12 @@ export type ViecChinhMoi = {
   /** Hạn khi tuyến không có bước dựng sẵn (L32 / L34: việc con giao tay tạo sau). */ han?: string | null;
   /** Người giữ việc con giao tay (L32 / L34) — theo dõi như người giữ bước của tuyến dựng sẵn (L04). */ giu?: readonly number[];
 };
-export type DongChinh = { id: number; l: LoaiTuyenChinh; k: number; progress: string; ly_do: string | null; con_mo: number };
+export type DongChinh = { id: number; l: LoaiTuyenChinh; k: number; progress: string; ly_do: string | null; con_mo: number; con_tong: number };
 
 /** Lý do thay đổi tiến độ gần nhất của việc (câu con theo `idx` của task_history). */
 const LY_DO_CUOI = (t: string) => `(SELECT h.reason FROM task_history h WHERE h.task_id = ${t}.id AND h.field = 'progress' ORDER BY h.id DESC LIMIT 1)`;
 const COT_CHINH = `t.id, t.tuyen_loai AS l, t.tuyen_khoa AS k, t.progress, ${LY_DO_CUOI('t')} AS ly_do,
-  (SELECT COUNT(*) FROM tasks c WHERE c.parent_task_id = t.id AND c.${MO}) AS con_mo`;
+  (SELECT COUNT(*) FROM tasks c WHERE c.parent_task_id = t.id AND c.${MO}) AS con_mo, (SELECT COUNT(*) FROM tasks c WHERE c.parent_task_id = t.id) AS con_tong`;
 
 /** Việc chính đã có của các khoá (một câu theo chỉ mục). */
 export function docViecChinh(loai: LoaiTuyenChinh, khoas: readonly number[]): Map<number, DongChinh> {
@@ -127,7 +127,8 @@ export function moLaiViecChinh(ds: readonly DongChinh[]): DongChinh[] {
 }
 
 /** Việc con vừa đổi (id theo loại) — tìm việc chính của nó. */
-export type ConDoi = { lenh?: readonly number[]; baoPh?: readonly number[]; nhanTin?: readonly number[]; banGiaoGv?: readonly number[]; task?: readonly number[] };
+export type ConDoi = { lenh?: readonly number[]; baoPh?: readonly number[]; nhanTin?: readonly number[]; banGiaoGv?: readonly number[]; task?: readonly number[];
+  /** Id việc chính trực tiếp (việc con vừa bị xoá — không còn dòng để tìm cha). */ cha?: readonly number[] };
 
 /**
  * TRONG tx, sau khi việc con đổi: việc chính tự xong khi không còn việc con mở; đã tự xong mà việc con mở lại → mở lại. Việc chính người dùng tự xong / dừng: giữ.
@@ -135,26 +136,27 @@ export type ConDoi = { lenh?: readonly number[]; baoPh?: readonly number[]; nhan
  */
 export function dongBoViecChinh(c: ConDoi): void {
   const a = (x?: readonly number[]) => J(x ?? []);
-  if (!c.lenh?.length && !c.baoPh?.length && !c.nhanTin?.length && !c.banGiaoGv?.length && !c.task?.length) return;
+  if (!c.lenh?.length && !c.baoPh?.length && !c.nhanTin?.length && !c.banGiaoGv?.length && !c.task?.length && !c.cha?.length) return;
   const rows = db().prepare(`WITH k(l, k) AS (
         SELECT 'chuyen_lop', value FROM json_each(?1)
         UNION SELECT 'chuyen_lop', lenh_chuyen_id FROM viec_bao_ph WHERE id IN (SELECT value FROM json_each(?2)) AND lenh_chuyen_id IS NOT NULL
         UNION SELECT 'chuyen_lop', d.lenh_id FROM viec_nhan_tin_dong d WHERE d.viec_id IN (SELECT value FROM json_each(?3)) AND d.lenh_id IS NOT NULL
         UNION SELECT 'doi_gv', id FROM viec_nhan_tin WHERE id IN (SELECT value FROM json_each(?3)) AND loai = 'doi_gv'
         UNION SELECT 'doi_gv', d.viec_id FROM ban_giao_gv_mon m JOIN viec_nhan_tin_dong d ON d.doi_id = m.doi_id WHERE m.ban_giao_id IN (SELECT value FROM json_each(?4))
-        UNION SELECT p.tuyen_loai, p.tuyen_khoa FROM tasks p WHERE p.id IN (SELECT parent_task_id FROM tasks WHERE id IN (SELECT value FROM json_each(?5))) AND p.tuyen_loai IS NOT NULL)
+        UNION SELECT p.tuyen_loai, p.tuyen_khoa FROM tasks p WHERE p.id IN (SELECT parent_task_id FROM tasks WHERE id IN (SELECT value FROM json_each(?5))) AND p.tuyen_loai IS NOT NULL
+        UNION SELECT p.tuyen_loai, p.tuyen_khoa FROM tasks p WHERE p.id IN (SELECT value FROM json_each(?6)) AND p.tuyen_loai IS NOT NULL)
       SELECT ${COT_CHINH} FROM tasks t JOIN k ON t.tuyen_loai = k.l AND t.tuyen_khoa = k.k`)
-    .all(a(c.lenh), a(c.baoPh), a(c.nhanTin), a(c.banGiaoGv), a(c.task)) as DongChinh[];
+    .all(a(c.lenh), a(c.baoPh), a(c.nhanTin), a(c.banGiaoGv), a(c.task), a(c.cha)) as DongChinh[];
   datTheoCon(rows);
 }
 
-/** Lõi tự xong / mở lại theo việc con (đã đọc dòng việc chính). */
+/** Lõi tự xong / mở lại theo việc con (đã đọc dòng việc chính). L32 / L34 không còn việc con nào (xoá hết) → giữ mở: xoá không phải xong, người giao tự xử lý. */
 export function datTheoCon(rows: readonly DongChinh[]): void {
   const can = rows.filter((r) => (r.progress !== 'done' && r.progress !== 'stopped') || (r.progress === 'done' && r.ly_do === LY_DO_TU_XONG));
   if (!can.length) return;
   const tuyen = viecMoCuaTuyen(can.filter((r) => coTuyenDung(r.l)).map((r) => ({ loai: r.l as LoaiTuyen, khoa: String(r.k) })));
   const mo = (r: DongChinh) => r.con_mo + (tuyen.get(`${r.l}:${r.k}`)?.mo ?? 0);
-  ghiTienDo(can.filter((r) => r.progress !== 'done' && mo(r) === 0), 'done', LY_DO_TU_XONG);
+  ghiTienDo(can.filter((r) => r.progress !== 'done' && mo(r) === 0 && (coTuyenDung(r.l) || r.con_tong > 0)), 'done', LY_DO_TU_XONG);
   ghiTienDo(can.filter((r) => r.progress === 'done' && mo(r) > 0), 'not_started', LY_DO_MO_LAI);
 }
 

@@ -80,8 +80,6 @@ export const thuNgay = (iso: string, homNay: string): string => `${thuNgan(iso)}
 export const nhanTuanBatDau = (tuan: string, homNay: string): string =>
   (laChuyenNgay(tuan, homNay) ? t('Ngay hôm nay · {ngay}', { ngay: thuNgay(tuan, homNay) }) : tuanLich(tuan, homNay));
 
-/** OV-13l (chủ SP 15/10): hạn bàn giao cũ — 7 ngày tính cả ngày ra lệnh. Chỉ còn cho migrate cũ (`prOv13l`). */
-export const HAN_BAN_GIAO_NGAY = 7;
 /** S3 XM-1 (L33, PTA 09/12): hạn bàn giao = Chủ nhật tuần ra lệnh (ra T6–CN thì 3 ngày sau) — cùng `hanChuNhat` của việc TVV / BPXL; GVBM = GVCN. Bỏ hạn QT chỉnh 7 ngày. */
 export function hanBanGiao(ngayRaLenh: string): { gvbm: string; gvcn: string } {
   const h = hanChuNhat(ngayRaLenh);
