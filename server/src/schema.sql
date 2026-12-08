@@ -1694,15 +1694,15 @@ CREATE TABLE tasks (
   lap_ky TEXT,
   lap_dung_luc TEXT,
   lap_tu TEXT,
-  /* S3 D1 (PTA 09/12): VIỆC CHÍNH của tuyến máy tạo (`worklist/tuyenChinh.ts`) — chuyen_lop (lệnh) · doi_gv (việc Nhận thông tin) · hv_moi / lo_trinh_moi /
-     quay_lai / tam_dung (HV) · lop_moi (lớp). NULL = việc thường. Migrate `prTuyenChinh` (chỉ thêm cột). */
-  tuyen_loai TEXT, tuyen_khoa INTEGER,
   /* VH-1b (N62): hạng mục chính thống của Công việc (`HANG_MUC_CV`, shared/domain/tongQuan.ts) — việc tay nằm trong mục đó; NULL = tab Vận hành theo nhóm.
      Lớp liên quan dùng `class_id`, học viên liên quan dùng `task_students` (case_id NULL). */
   hang_muc TEXT,
   /* BAOPH-0 (N72 ⑥, 4.6): VIỆC CON của một việc Ý thức / Phối hợp / Báo PH (khoá giao việc `LOAI_GIAO` × id) — người phụ trách việc con chia tiếp được (`parent_task_id`), không chặn việc cha, không vào bảng
      Vận hành (người được giao thấy ở "Việc được giao"). NULL = việc Vận hành thường. Migrate `prBaoPh0` chép y. */
-  cha_loai TEXT, cha_id INTEGER
+  cha_loai TEXT, cha_id INTEGER,
+  /* S3 D1 (PTA 09/12): VIỆC CHÍNH của tuyến máy tạo (`worklist/tuyenChinh.ts`) — chuyen_lop (lệnh) · doi_gv (việc Nhận thông tin) · hv_moi / lo_trinh_moi /
+     quay_lai / tam_dung (HV) · lop_moi (lớp). NULL = việc thường. Migrate `prTuyenChinh` (chỉ thêm cột). */
+  tuyen_loai TEXT, tuyen_khoa INTEGER
 );
 CREATE INDEX idx_task_cha ON tasks(cha_loai, cha_id) WHERE cha_loai IS NOT NULL;
 CREATE INDEX idx_task_tuyen ON tasks(tuyen_loai, tuyen_khoa) WHERE tuyen_loai IS NOT NULL;

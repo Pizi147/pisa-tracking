@@ -18,7 +18,7 @@
  */
 import { DS_JSON, db, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
-import { LUAT_QUA_HAN, PERMISSIONS, hanChuNhat, tuanLich } from '../../../shared/domain/index.ts';
+import { LUAT_QUA_HAN, PERMISSIONS, hanChuNhat, tenMon, tuanLich } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { badRequest, conflict, forbidden, nowIso } from '../util.ts';
@@ -433,7 +433,7 @@ function theoDoiNhanTinLo(cap: readonly [number, number][], boi: number | null):
  * TRONG tx của `luuPhanCong` (N73 ②): mỗi lớp có cặp đổi GV tích "Tạo việc bàn giao" → MỘT việc "Nhận thông tin · Đổi GV" của lớp (kể cả "Ngay hôm nay"). Người lưu theo dõi.
  * Theo LÔ cả lần lưu (nhiều lớp): CVXL các lớp một câu · chèn việc / dòng / theo dõi mỗi loại một câu.
  */
-export function sinhNhanTinDoiGv(p: Principal, ds: readonly { lop: { id: number; branch_id: number | null }; doi: readonly { id: number; hieuLuc: string }[] }[]): void {
+export function sinhNhanTinDoiGv(p: Principal, ds: readonly { lop: { id: number; branch_id: number | null; ct?: string | null }; doi: readonly { id: number; hieuLuc: string }[] }[]): void {
   const co = ds.filter((x) => x.doi.length);
   if (!co.length) return;
   const conn = db();
@@ -453,6 +453,17 @@ export function sinhNhanTinDoiGv(p: Principal, ds: readonly { lop: { id: number;
     const chinh = gv.get(x.lop.id)?.id ?? null;
     return [[v, p.userId], ...(chinh ? [[v, chinh]] : [])] as [number, number][];
   }), p.userId);
+  /* S3 L31: việc chính "Đổi GV · {lớp}" (khoá = việc Nhận thông tin; người giao = người lưu phân công) — mô tả liệt kê các cặp đổi (N156). Một câu đọc cặp. */
+  const cap = conn.prepare(`SELECT d.viec_id AS v, c.code AS lop, p.khoa, uc.full_name AS cu, um.full_name AS moi, p.hieu_luc FROM viec_nhan_tin_dong d
+      JOIN doi_phan_cong p ON p.id = d.doi_id JOIN classes c ON c.id = p.class_id LEFT JOIN users uc ON uc.id = p.nguoi_cu LEFT JOIN users um ON um.id = p.nguoi_moi
+      WHERE d.viec_id IN (${DS_JSON}) ORDER BY d.id`).all(J(viec.map((v) => v.id))) as { v: number; lop: string; khoa: string; cu: string | null; moi: string | null; hieu_luc: string }[];
+  const homNay = demoToday();
+  taoViecChinh('doi_gv', co.map((x) => {
+    const v = vid.get(x.lop.id)!;
+    const ds = cap.filter((c) => c.v === v);
+    const moTa = [`**${ds[0]?.lop ?? ''}** · đổi GV`, ...ds.map((c) => `- ${c.khoa === 'gvcn' ? 'GVCN' : tenMon(x.lop.ct, c.khoa)}: ${c.cu ?? '—'} → ${c.moi ?? '—'} · từ ${tuanLich(c.hieu_luc, homNay)}`)].join('\n');
+    return { khoa: v, boi: p.userId, tieuDe: `Đổi GV · ${ds[0]?.lop ?? ''}`, moTa, cn: x.lop.branch_id, lop: x.lop.id, hv: [] };
+  }));
 }
 
 /**
@@ -480,7 +491,14 @@ export function dongBoNhanTinDoi(doiIds: readonly number[], boi: number | null):
   const CON = `EXISTS (SELECT 1 FROM viec_nhan_tin_dong d JOIN doi_phan_cong p ON p.id = d.doi_id WHERE d.viec_id = viec_nhan_tin.id AND p.trang_thai IN ('cho', 'da_ap'))`;
   conn.prepare(`UPDATE viec_nhan_tin SET trang_thai = 'bo', bo_ly_do = 'het_doi', bo_luc = ? WHERE trang_thai = 'mo' AND id IN (${DS_JSON}) AND NOT ${CON}`).run(nowIso(), viec);
   conn.prepare(`UPDATE viec_nhan_tin SET trang_thai = 'mo', bo_ly_do = NULL, bo_luc = NULL WHERE trang_thai = 'bo' AND bo_ly_do = 'het_doi' AND id IN (${DS_JSON}) AND ${CON}`).run(viec);
-  dongBoViecChinh({ nhanTin: JSON.parse(viec) });   // S3 D1: việc Nhận thông tin tự đóng / mở lại → việc chính Đổi GV theo
+  /* S3 L31: việc Nhận thông tin hết cặp (Hoàn tác lưu / Huỷ lịch đổi) → việc chính Đổi GV Dừng hẳn · có cặp lại → mở lại, rồi tự xong / mở lại theo việc con. */
+  const co = docViecChinh('doi_gv', JSON.parse(viec));
+  if (!co.size) return;
+  const tt = new Map((conn.prepare(`SELECT id, trang_thai FROM viec_nhan_tin WHERE id IN (${DS_JSON})`).all(viec) as { id: number; trang_thai: string }[]).map((r) => [r.id, r.trang_thai]));
+  const ds = [...co.values()];
+  dungViecChinh(ds.filter((d) => tt.get(d.k) === 'bo'), 'Lịch đổi GV đã huỷ');
+  const lai = new Map(moLaiViecChinh(ds.filter((d) => tt.get(d.k) !== 'bo')).map((r) => [r.k, r]));
+  datTheoCon(ds.filter((d) => tt.get(d.k) !== 'bo').map((d) => lai.get(d.k) ?? d));
 }
 
 // ---------------------------------------------------------------- panel · Xác nhận · Mở lại

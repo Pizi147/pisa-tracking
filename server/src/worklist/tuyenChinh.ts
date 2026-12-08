@@ -16,9 +16,14 @@ import { HOAT_DONG_O } from './hieuLuc.ts';
 import { headGdcnO } from './nguoiNhan.ts';
 import { viecMoCuaTuyen, type LoaiTuyen } from '../yThuc/tuyen.ts';
 
-export type LoaiTuyenChinh = 'chuyen_lop' | 'doi_gv' | 'hv_moi';
-/** Hạng mục của việc chính (`MUC_CV`). [XM] HV mới / lộ trình mới chưa có mục riêng — tạm "Chuyển lớp" (nhóm Hồ sơ), hỏi PTA. */
-const HANG_MUC: Record<LoaiTuyenChinh, string> = { chuyen_lop: 'chuyen-lop', doi_gv: 'phan-cong', hv_moi: 'chuyen-lop' };
+/** Tuyến dựng sẵn (`yThuc/tuyen.ts`): việc con = bước của tuyến. Còn lại (L32 / L34 — `tuyenLe.ts`): việc con = việc giao tay con (`parent_task_id`). */
+export type LoaiTuyenDung = 'chuyen_lop' | 'doi_gv';
+export type LoaiTuyenLe = 'hv_moi' | 'lo_trinh_moi' | 'quay_lai' | 'tam_dung' | 'lop_moi';
+export type LoaiTuyenChinh = LoaiTuyenDung | LoaiTuyenLe;
+export const coTuyenDung = (l: string): l is LoaiTuyenDung => l === 'chuyen_lop' || l === 'doi_gv';
+/** Hạng mục của việc chính (`MUC_CV`). [XM] HV mới / lộ trình mới / quay lại / tạm dừng / lớp mới chưa có mục riêng — tạm "Chuyển lớp" / "Phân công", hỏi PTA. */
+const HANG_MUC: Record<LoaiTuyenChinh, string> = { chuyen_lop: 'chuyen-lop', doi_gv: 'phan-cong', hv_moi: 'chuyen-lop', lo_trinh_moi: 'chuyen-lop',
+  quay_lai: 'chuyen-lop', tam_dung: 'chuyen-lop', lop_moi: 'phan-cong' };
 /** Lý do trong `task_history.reason` của thay đổi do máy. */
 export const LY_DO_TU_XONG = 'tu_xong';
 const LY_DO_MO_LAI = 'mo_lai_theo_con';
@@ -28,7 +33,8 @@ const MO = `progress NOT IN ('done', 'stopped')`;
 
 export type ViecChinhMoi = {
   khoa: number; boi: number; tieuDe: string; moTa: string; cn: number | null; lop: number | null; hv: number[];
-  /** Hạn khi tuyến không có bước dựng sẵn (`hv_moi`: việc con giao tay tạo sau). */ han?: string | null;
+  /** Hạn khi tuyến không có bước dựng sẵn (L32 / L34: việc con giao tay tạo sau). */ han?: string | null;
+  /** Người giữ việc con giao tay (L32 / L34) — theo dõi như người giữ bước của tuyến dựng sẵn (L04). */ giu?: readonly number[];
 };
 export type DongChinh = { id: number; l: LoaiTuyenChinh; k: number; progress: string; ly_do: string | null; con_mo: number };
 
@@ -40,12 +46,12 @@ const COT_CHINH = `t.id, t.tuyen_loai AS l, t.tuyen_khoa AS k, t.progress, ${LY_
 /** Việc chính đã có của các khoá (một câu theo chỉ mục). */
 export function docViecChinh(loai: LoaiTuyenChinh, khoas: readonly number[]): Map<number, DongChinh> {
   if (!khoas.length) return new Map();
-  return new Map((db().prepare(`SELECT ${COT_CHINH} FROM tasks t WHERE t.tuyen_loai = ? AND t.tuyen_khoa IN (${DS_JSON})`)
+  return new Map((db().prepare(`SELECT ${COT_CHINH} FROM tasks t WHERE t.tuyen_loai = ? AND t.tuyen_khoa IN (${DS_JSON}) ORDER BY t.id`)   // cùng khoá nhiều việc (L34): việc mới nhất
     .all(loai, J([...new Set(khoas)])) as DongChinh[]).map((r) => [r.k, r]));
 }
 
 /** Mã việc `CV-…` cho `n` việc mới: mã kế tiếp + dò mã trống trong MỘT câu (như `nextCode`). */
-function maMoi(n: number): string[] {
+export function maMoi(n: number): string[] {
   const max = (db().prepare("SELECT code FROM tasks WHERE code >= 'CV-0' AND code < 'CV-:' ORDER BY code DESC LIMIT 1").get() as { code: string } | undefined)?.code;
   const dau = (max ? Number(max.slice(3)) || 0 : 0) + 1;
   const thu = Array.from({ length: n + 50 }, (_, i) => padCode('CV', dau + i, 4));
@@ -56,16 +62,18 @@ function maMoi(n: number): string[] {
 }
 
 /**
- * TRONG tx: tạo việc chính cho các tuyến VỪA sinh việc con (đã có thì bỏ qua — chạy lặp không đổi). Tuyến dựng sẵn (Chuyển lớp, Đổi GV) không còn việc con mở → không tạo.
- * Trả số việc đã tạo. Câu: đọc đã có · dựng tuyến (một lô) · GV lớp · mã · ghi việc · đọc id · học viên · theo dõi · audit.
+ * TRONG tx: tạo việc chính cho các tuyến VỪA sinh việc con (đã có thì bỏ qua — chạy lặp không đổi; L32 / L34: chỉ bỏ qua khi việc cùng khoá còn mở — HV tạm dừng lần hai
+ * sau khi lần trước đã xong thì có việc mới). Tuyến dựng sẵn (Chuyển lớp, Đổi GV) không còn việc con mở → không tạo. Trả id theo khoá của việc vừa tạo. Câu: đọc đã có · dựng tuyến (một lô) · GV lớp · mã · ghi việc · đọc id · học viên · theo dõi · audit.
  */
-export function taoViecChinh(loai: LoaiTuyenChinh, ds: readonly ViecChinhMoi[]): number {
-  if (!ds.length) return 0;
+export function taoViecChinh(loai: LoaiTuyenChinh, ds: readonly ViecChinhMoi[]): Map<number, number> {
+  if (!ds.length) return new Map();
   const co = docViecChinh(loai, ds.map((d) => d.khoa));
-  let moi = ds.filter((d, i) => !co.has(d.khoa) && ds.findIndex((x) => x.khoa === d.khoa) === i);
-  const tuyen = loai === 'hv_moi' ? new Map() : viecMoCuaTuyen(moi.map((d) => ({ loai: loai as LoaiTuyen, khoa: String(d.khoa) })));
-  if (loai !== 'hv_moi') moi = moi.filter((d) => (tuyen.get(`${loai}:${d.khoa}`)?.mo ?? 0) > 0);
-  if (!moi.length) return 0;
+  const dung = coTuyenDung(loai);
+  const daCo = (k: number) => { const c = co.get(k); return !!c && (dung || (c.progress !== 'done' && c.progress !== 'stopped')); };
+  let moi = ds.filter((d, i) => !daCo(d.khoa) && ds.findIndex((x) => x.khoa === d.khoa) === i);
+  const tuyen = dung ? viecMoCuaTuyen(moi.map((d) => ({ loai: loai as LoaiTuyen, khoa: String(d.khoa) }))) : new Map<string, { mo: number; han: string | null; giu: number[] }>();
+  if (dung) moi = moi.filter((d) => (tuyen.get(`${loai}:${d.khoa}`)?.mo ?? 0) > 0);
+  if (!moi.length) return new Map();
   const homNay = demoToday();
   const luc = nowIso();
   /* GV của lớp (mọi phân công đang hiệu lực) — theo dõi việc về HV / lớp (L04a). */
@@ -81,12 +89,12 @@ export function taoViecChinh(loai: LoaiTuyenChinh, ds: readonly ViecChinhMoi[]):
   chenNhieuDong(`INSERT INTO tasks (code, title, kind, task_type, branch_id, assignee_user_id, due_date, progress, note, source_type, created_by, created_at,
       hang_muc, class_id, tuyen_loai, tuyen_khoa)`, moi.map((d, i) => [ma[i], d.tieuDe, 'branch_ops', 'long_term', d.cn, d.boi,
     d.han ?? tuyen.get(`${loai}:${d.khoa}`)?.han ?? null, 'not_started', d.moTa, 'tuyen', d.boi, luc, HANG_MUC[loai], d.lop, loai, d.khoa]));
-  const id = new Map((db().prepare(`SELECT id, tuyen_khoa AS k FROM tasks WHERE tuyen_loai = ? AND tuyen_khoa IN (${DS_JSON})`)
+  const id = new Map((db().prepare(`SELECT id, tuyen_khoa AS k FROM tasks WHERE tuyen_loai = ? AND tuyen_khoa IN (${DS_JSON}) ORDER BY id`)
     .all(loai, J(moi.map((d) => d.khoa))) as { id: number; k: number }[]).map((r) => [r.k, r.id]));
   chenNhieuDong('INSERT OR IGNORE INTO task_students (task_id, student_id, created_at)', moi.flatMap((d) => d.hv.map((s) => [id.get(d.khoa), s, luc])));
   /* Theo dõi (L04): Head + GĐCN chi nhánh · GV lớp · người giữ việc con — trừ người phụ trách; người phải còn vai ở chi nhánh việc (như `themTheoDoiDong` loại van_hanh). */
   const theo = moi.flatMap((d) => [...new Set([...headGdcnO(d.cn).map((x) => x.u), ...(d.lop != null ? gvLop.get(d.lop) ?? [] : []),
-    ...(tuyen.get(`${loai}:${d.khoa}`)?.giu ?? [])])].filter((u) => u !== d.boi).map((u) => [id.get(d.khoa), u, d.cn, d.boi]));
+    ...(tuyen.get(`${loai}:${d.khoa}`)?.giu ?? []), ...(d.giu ?? [])])].filter((u) => u !== d.boi).map((u) => [id.get(d.khoa), u, d.cn, d.boi]));
   if (theo.length) {
     db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc)
         SELECT 'van_hanh', json_extract(j.value, '$[0]'), json_extract(j.value, '$[1]'), 'tay', json_extract(j.value, '$[3]'), ?2 FROM json_each(?1) j
@@ -94,7 +102,7 @@ export function taoViecChinh(loai: LoaiTuyenChinh, ds: readonly ViecChinhMoi[]):
         ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(J(theo), luc);
   }
   writeAuditLo(moi.map((d) => ({ actorUserId: d.boi, action: 'mgmt_task.create', entityType: 'task', entityId: id.get(d.khoa)!, entityLabel: d.tieuDe })));
-  return moi.length;
+  return new Map(moi.map((d) => [d.khoa, id.get(d.khoa)!]));
 }
 
 /** TRONG tx: ghi tiến độ do máy cho các việc chính (một câu sửa + một câu lịch sử cho cả lô). */
@@ -144,7 +152,7 @@ export function dongBoViecChinh(c: ConDoi): void {
 export function datTheoCon(rows: readonly DongChinh[]): void {
   const can = rows.filter((r) => (r.progress !== 'done' && r.progress !== 'stopped') || (r.progress === 'done' && r.ly_do === LY_DO_TU_XONG));
   if (!can.length) return;
-  const tuyen = viecMoCuaTuyen(can.filter((r) => r.l !== 'hv_moi').map((r) => ({ loai: r.l as LoaiTuyen, khoa: String(r.k) })));
+  const tuyen = viecMoCuaTuyen(can.filter((r) => coTuyenDung(r.l)).map((r) => ({ loai: r.l as LoaiTuyen, khoa: String(r.k) })));
   const mo = (r: DongChinh) => r.con_mo + (tuyen.get(`${r.l}:${r.k}`)?.mo ?? 0);
   ghiTienDo(can.filter((r) => r.progress !== 'done' && mo(r) === 0), 'done', LY_DO_TU_XONG);
   ghiTienDo(can.filter((r) => r.progress === 'done' && mo(r) > 0), 'not_started', LY_DO_MO_LAI);

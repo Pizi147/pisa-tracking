@@ -1167,10 +1167,10 @@ export async function runPrCtTests(t: YThucTestKit) {
     const x = get(`SELECT * FROM yeu_cau_duyet WHERE loai = 'de_xuat_chuyen_lop' AND hoc_vien_id = ?`, emCua('Đinh Quốc Bảo CT'));
     assert(x && x.phan_loai === 'thong-tin-hv' && x.nguoi_xin > 0 && x.han_duyet, JSON.stringify(x));
   });
-  check('CT (8e) · kịch bản 6 — MB FOU 23: lệnh ra 9 ngày trước (hạn 7 ngày, OV-13l), GVCN chưa xác nhận, hạn GVCN đã qua → thẻ Báo QL "Bàn giao quá hạn"', () => {
+  check('CT (8e) · kịch bản 6 — MB FOU 23: lệnh ra 9 ngày trước (T7 → hạn T2 theo L33, S3 XM-1), GVCN chưa xác nhận, hạn GVCN đã qua → thẻ Báo QL "Bàn giao quá hạn"', () => {
     const id = lopMa('MB FOU 23');
     const ls = all(`SELECT * FROM lenh_chuyen_lop WHERE lop_nguon_id = ?`, id);
-    assert(ls.length === 2 && ls.every((l) => l.ngay_ra_lenh === t.addDays(TODAY, -9) && l.han_gvcn === t.addDays(TODAY, -3) && !l.xac_nhan_luc), JSON.stringify(ls.map((l) => [l.ngay_ra_lenh, l.han_gvcn])));
+    assert(ls.length === 2 && ls.every((l) => l.ngay_ra_lenh === t.addDays(TODAY, -9) && l.han_gvcn === t.addDays(TODAY, -6) && !l.xac_nhan_luc), JSON.stringify(ls.map((l) => [l.ngay_ra_lenh, l.han_gvcn])));
     assert(get(`SELECT COUNT(*) n FROM yeu_cau_duyet WHERE loai = 'bao_len_ban_giao' AND doi_tuong_id = ?`, id).n === 1, 'thẻ Báo QL bàn giao');
   });
   check('CT (8f) · lệnh đã chuyển Thứ Hai tuần demo: Nguyễn Phương Thảo ở MB BE 09 từ ngày demo, bàn giao đã xác nhận (4 môn + nhận xét), Hành trình có "Bàn giao"', () => {

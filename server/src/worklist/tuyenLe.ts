@@ -1,0 +1,81 @@
+/**
+ * S3 L32 / L34 (`docs/chuyen-giao-lms/luat-cong-viec.md`, PTA chốt 09/12 D3): thao tác đổi HV / lớp có ô "Tạo việc".
+ *  · Tích → việc chính "{Sự kiện} · {HV / lớp}" (người giao = người bấm, `tuyenChinh.ts`) + việc con giao tay: GVCN nhận thông tin · BPXL nhận thông tin
+ *    (hạn L33 `hanChuNhat`). Người nhận chính là người bấm → bỏ việc con đó; không còn việc con → không tạo gì.
+ *  · Không tích → chỉ chuông cho cùng người nhận.
+ *  · Mặc định: L32 (HV mới, lộ trình mới) BẬT · L34 (quay lại, tạm dừng, lớp mới) TẮT — đổi = sửa `TAO_VIEC_MAC_DINH`.
+ * Chạy TRONG tx của nơi gọi. Câu: lớp + GVCN (một) · BPXL (một) · [tạo: việc chính ~8 · mã + chèn con + id + HV + tin] · [không: chuông].
+ */
+import { DS_JSON, chenNhieuDong, db } from '../db.ts';
+import { hanChuNhat } from '../../../shared/domain/index.ts';
+import { demoToday } from '../demoConfig.ts';
+import { notify, writeAuditLo } from '../platform/audit.ts';
+import { nowIso } from '../util.ts';
+import type { Principal } from '../permissions.ts';
+import { boChonNhanTin, cvxlCacLop, phuTrachChinh } from '../classes/lienPhongBan.ts';
+import { baoTheoDoi } from './giaoViec.ts';
+import { docViecChinh, dungViecChinh, maMoi, taoViecChinh, type DongChinh, type LoaiTuyenLe } from './tuyenChinh.ts';
+
+/** PTA 09/12 (D3): L32 BẬT, L34 TẮT. Chủ SP đổi ý → sửa ở đây. */
+export const TAO_VIEC_MAC_DINH: Record<LoaiTuyenLe, boolean> = { hv_moi: true, lo_trinh_moi: true, quay_lai: false, tam_dung: false, lop_moi: false };
+/** Ô "Tạo việc" từ thân yêu cầu — không gửi (web cũ) = mặc định. */
+export const docTaoViec = (loai: LoaiTuyenLe, v: unknown): boolean => (typeof v === 'boolean' ? v : TAO_VIEC_MAC_DINH[loai]);
+
+const TEN: Record<LoaiTuyenLe, string> = { hv_moi: 'HV mới', lo_trinh_moi: 'Lộ trình mới', quay_lai: 'Quay lại học', tam_dung: 'Tạm dừng', lop_moi: 'Lớp mới' };
+const J = (x: unknown) => JSON.stringify(x);
+
+export type SuKienLe = {
+  /** Khoá việc chính: HV (quay lại, tạm dừng) · lộ trình (lộ trình mới) · lô nhập (HV mới) · lớp (lớp mới). */
+  khoa: number;
+  lop: number;
+  hv: readonly { id: number; ten: string }[];
+  /** Dòng mô tả (N156, mỗi dòng bắt đầu "- "). */
+  dong: readonly string[];
+  tao: boolean;
+};
+
+export function tuyenLe(p: Principal, loai: LoaiTuyenLe, e: SuKienLe): void {
+  const lop = db().prepare('SELECT id, code, branch_id FROM classes WHERE id = ?').get(e.lop) as { id: number; code: string; branch_id: number | null } | undefined;
+  if (!lop) return;
+  const gvcn = phuTrachChinh([lop.id]).get(lop.id)?.id ?? null;
+  const bpxl = boChonNhanTin(cvxlCacLop([lop.id]))(lop.id, lop.branch_id);
+  const con: [string, number][] = [];
+  for (const [ten, u] of [['GVCN nhận thông tin', gvcn], ['BPXL nhận thông tin', bpxl]] as const) {
+    if (u != null && u !== p.userId && !con.some((c) => c[1] === u)) con.push([ten, u]);   // một người giữ cả hai vai → một việc
+  }
+  if (!con.length) return;
+  const ai = e.hv.length === 1 ? e.hv[0].ten : e.hv.length ? `${lop.code} · ${e.hv.length} HV` : lop.code;
+  const tieuDe = `${TEN[loai]} · ${ai}`;
+  if (!e.tao) {
+    for (const [, u] of con) notify({ userId: u, kind: 'giao_viec', title: tieuDe, body: `${lop.code} · không tạo việc`, entityType: 'class', entityId: lop.id,
+      dedupKey: `tuyen-le:${loai}:${e.khoa}:${u}:${demoToday()}` });
+    return;
+  }
+  const han = hanChuNhat(demoToday());
+  const moTa = [e.hv.length ? `**${ai}** · ${lop.code}` : `**${lop.code}**`, ...e.dong].join('\n');
+  const cha = taoViecChinh(loai, [{ khoa: e.khoa, boi: p.userId, tieuDe, moTa, cn: lop.branch_id, lop: lop.id, hv: e.hv.map((h) => h.id), han, giu: con.map((c) => c[1]) }]).get(e.khoa);
+  if (!cha) return;   // việc cùng khoá còn mở — không tạo lần hai
+  const luc = nowIso();
+  const ma = maMoi(con.length);
+  chenNhieuDong(`INSERT INTO tasks (code, title, kind, task_type, branch_id, assignee_user_id, due_date, progress, note, source_type, created_by, created_at, hang_muc, class_id, parent_task_id)`,
+    con.map(([ten, u], i) => [ma[i], `${ten} · ${ai}`, 'branch_ops', 'long_term', lop.branch_id, u, han, 'not_started', moTa, 'tuyen', p.userId, luc, null, lop.id, cha]));
+  const ids = db().prepare(`SELECT id, title FROM tasks WHERE code IN (${DS_JSON})`).all(J(ma)) as { id: number; title: string }[];
+  if (e.hv.length) chenNhieuDong('INSERT OR IGNORE INTO task_students (task_id, student_id, created_at)', ids.flatMap((t) => e.hv.map((h) => [t.id, h.id, luc])));
+  writeAuditLo(ids.map((t) => ({ actorUserId: p.userId, action: 'mgmt_task.create', entityType: 'task', entityId: t.id, entityLabel: t.title })));
+  for (const t of ids) baoTheoDoi('van_hanh', t.id, p.userId, { suKien: 'giao', tieuDe: t.title, chiTiet: `hạn ${han.slice(8, 10)}/${han.slice(5, 7)}`, khoa: t.id });
+}
+
+/** Sự kiện của MỘT HV (quay lại, tạm dừng, lộ trình mới): lớp = ghi danh đang học / tạm dừng mới nhất. Một câu. `tao` = ô từ thân yêu cầu. */
+export function tuyenLeHv(p: Principal, loai: LoaiTuyenLe, sid: number, khoa: number, dong: readonly string[], tao: unknown): void {
+  const r = db().prepare(`SELECT s.full_name AS ten, (SELECT e.class_id FROM enrollments e WHERE e.student_id = s.id AND e.status IN ('active', 'paused')
+      ORDER BY e.status = 'active' DESC, e.id DESC LIMIT 1) AS lop FROM students s WHERE s.id = ?`).get(sid) as { ten: string; lop: number | null } | undefined;
+  if (r?.lop) tuyenLe(p, loai, { khoa, lop: r.lop, hv: [{ id: sid, ten: r.ten }], dong, tao: docTaoViec(loai, tao) });
+}
+
+/** TRONG tx: Hoàn tác thao tác khởi đầu → việc chính + việc con còn mở Dừng hẳn (hệ thống). Không có việc → một câu. */
+export function dungTuyenLe(loai: LoaiTuyenLe, khoa: number, chu: string): void {
+  const c = docViecChinh(loai, [khoa]).get(khoa);
+  if (!c || c.progress === 'done' || c.progress === 'stopped') return;
+  const con = db().prepare(`SELECT id, progress FROM tasks WHERE parent_task_id = ? AND progress NOT IN ('done', 'stopped')`).all(c.id) as DongChinh[];
+  dungViecChinh([...con, c], chu);
+}
