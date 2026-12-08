@@ -23,7 +23,7 @@ import { announceAutoCase, createPresetPlan, hanKqLucChot, isFastTrackMock, paHe
 import { CO_THE_KHONG_THEO_DOI, PA_QUY_CHE_CHUA_GHI, UNCONFIRMED_PRESET, dongBoTrangThaiCase, sosCaseState } from './sosState.ts';
 import { closeCasesBySystem } from './systemClose.ts';
 import { xoaCaseHeThong } from './cases.ts';
-import { mucSosDongBo, syncSosCoordination } from '../yThuc/phoiHop.ts';
+import { ketQuaWCu, syncSosCoordination } from '../yThuc/phoiHop.ts';
 import { mondayOf } from '../platform/week.ts';
 import { ngayTaoLuot } from '../classes/schedule.ts';
 import { taoPaBoTro } from './boTro.ts';
@@ -369,6 +369,9 @@ function ghiMocDaDat(p: Principal, attempt: any, result: AttemptResult, failing:
 }
 
 export function raiseSignalsForResult(p: Principal, attempt: any, result: AttemptResult) {
+  /* N169 (PTA chốt): lượt Mock đã chụp lúc deploy, W1 / W2 chưa đổi → xét SOS (mức, kỹ năng trượt, Phối hợp, Case / PA, "đã đạt") theo W tròn cũ (`ketQuaWCu`). */
+  const wCu = isFastTrackMock(attempt, scoringModeOf(attempt)) ? ketQuaWCu(attempt, result) : null;
+  if (wCu) result = wCu.result;
   /* OV-9: em KCK dưới kỳ vọng không có mức SOS (`sosLevel` null) nhưng vẫn mở Case nhẹ — `kck` đi suốt hàm. */
   const kck = result.kckDuoi;
   if (result.sosLevel === null && !kck) {
@@ -393,7 +396,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
       ? (conn.prepare('SELECT week_end FROM report_periods WHERE id = ?').get(attempt.planned_period_id) as any)?.week_end ?? null
       : null,
   });
-  const rows = scoresOf(attempt.id);   // TOC-PUT: điểm đã nhớ trong request (cùng bảng, cùng dòng)
+  const rows = wCu?.rows ?? scoresOf(attempt.id);   // TOC-PUT: điểm đã nhớ trong request (cùng bảng, cùng dòng); N169: W1 = W2 = W cũ
   const entry: EntryBands = {};
   for (const r of rows) entry[r.skill as EntrySkill] = r.band;
   const failing = failingEntrySkills(result.expectation, entry, result.boQua);   // D7: trừ môn đã bỏ (`boMonDaBo` trong danh sách bỏ của lượt)
@@ -432,7 +435,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
    * PHỐI HỢP SOS (rulebook v3, P01–P03) — CHỈ Mock Test FT. Đồng bộ TRƯỚC các lối thoát sớm bên dưới: SOS hết (mức 0) cũng phải tự bỏ những việc
    * điền sẵn chưa làm (P03). Điểm sửa qua sửa lại thì việc theo mức SOS thật; việc đã xong không bao giờ bị xoá.
    */
-  if (isFastTrackMock(attempt, scoringModeOf(attempt))) syncSosCoordination(attempt, kck ? 0 : mucSosDongBo(attempt, result));   // OV-9: KCK = không Phối hợp
+  if (isFastTrackMock(attempt, scoringModeOf(attempt))) syncSosCoordination(attempt, kck ? 0 : result.sosLevel);   // OV-9: KCK = không Phối hợp
 
   const openHere = ghiMocDaDat(p, attempt, result, failing, entry, detectedAt);
 
@@ -453,7 +456,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
   for (const skill of failing) {
     const category = categoryOf(skill);
     if (!category) continue;
-    const band = entry[skill] ?? null;
+    const band = (wCu ? scoresOf(attempt.id).find((r) => r.skill === skill)?.band : entry[skill]) ?? null;   // N169: tín hiệu ghi band thật của ô
 
     /*
      * CASE ĐANG MỞ CHO HẠNG MỤC NÀY thì tín hiệu về thẳng Case đó — không mở Case thứ hai,

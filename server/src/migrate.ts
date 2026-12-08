@@ -669,7 +669,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrNguoiXong(conn, applied));
   /* N158 (PTA chốt 09/12): violations.khoi_phuc_luc — Khôi phục vi phạm từ Lịch sử; chỉ thêm cột (sau rut_luc như schema.sql). */
   buoc(() => migratePrN158(conn, applied));
-  /* N169 (PTA chốt 08/12): mốc band Writing làm tròn xuống — chỉ thêm một dòng demo_config (`mucSosDongBo`). */
+  /* N169 (PTA chốt 08/12): mốc band Writing làm tròn xuống — chụp W1 / W2 lượt Mock có W đổi vào một dòng demo_config (`ketQuaWCu`). */
   buoc(() => migratePrN169(conn, applied));
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');
