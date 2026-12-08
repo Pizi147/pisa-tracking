@@ -64,9 +64,11 @@ export function dongDaoChuyenNgay(sidVao: number | readonly number[], lopIds: re
     /* S3 D1 (L30): việc chính của tuyến Chuyển lớp (khoá = lệnh) sinh / dừng theo lệnh — Hoàn tác trả như trước. Việc chính MỚI bị xoá thì `donViec` dọn HV /
        lịch sử / người theo dõi của nó; lịch sử thêm vào việc chính CŨ (Dừng hẳn) chụp riêng. */
     ...((viecChinh: string): DongDao[] => [
-      { bang: 'tasks', dk: `id IN (${viecChinh})`, args: sids, k: 'ca' },
-      { bang: 'task_history', dk: `task_id IN (${viecChinh})`, args: sids, k: 'them' },
-    ])(`SELECT id FROM tasks WHERE tuyen_loai = 'chuyen_lop' AND tuyen_khoa IN (SELECT id FROM lenh_chuyen_lop WHERE student_id ${em})`),
+      { bang: 'tasks', dk: `id IN (${viecChinh})`, args: [...sids, ...sids], k: 'ca' },
+      { bang: 'task_history', dk: `task_id IN (${viecChinh})`, args: [...sids, ...sids], k: 'them' },
+      { bang: 'notifications', dk: `entity_type = 'task' AND entity_id IN (${viecChinh})`, args: [...sids, ...sids], k: 'them' },
+      /* N178: + việc "Trao đổi với PH · kết luận FT" (khoá = HV) sinh khi chốt Kỳ vọng kèm lần chuyển (`chotCaLop` → `luuKyVong`). */
+    ])(`SELECT id FROM tasks WHERE (tuyen_loai = 'chuyen_lop' AND tuyen_khoa IN (SELECT id FROM lenh_chuyen_lop WHERE student_id ${em})) OR (tuyen_loai = 'ket_luan_ft' AND tuyen_khoa ${em})`),
     { bang: 'ban_chup_lo_trinh', dk: `student_id ${em}`, args: sids, k: 'them' },
     { bang: 'ban_chup_luot', dk: `ban_chup_id IN (SELECT id FROM ban_chup_lo_trinh WHERE student_id ${em})`, args: sids, k: 'them' },
     { bang: 'nghia_vu', dk: `hoc_vien ${em}`, args: sids, k: 'ca' },
