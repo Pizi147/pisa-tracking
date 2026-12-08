@@ -13,10 +13,9 @@
 import { db } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import {
-  COORDINATION_KINDS, PERMISSIONS, addDaysIso, buocTvvViec, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, laMeetingCx, ngayTheoGioVN, nhanLoaiXuLy, tenViec,
+  COORDINATION_KINDS, COORDINATION_REMOVE_REASON_LABEL, PERMISSIONS, addDaysIso, buocTvvViec, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, laMeetingCx, ngayTheoGioVN, nhanLoaiXuLy, tenViec,
   buocNgan, coPhieu,
   veGiBaoPh,
-  LY_DO_KHONG_CHON, laChonPhoiHop,
 } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, laTvvCuaEm, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, notFound, nowIso } from '../util.ts';
@@ -24,7 +23,7 @@ import { nho } from '../platform/nguCanhRequest.ts';
 import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
 import { trangThaiYThuc } from './trangThai.ts';
 import type { BangYThucLop } from './board.ts';
-import { xemLienHePh, xemYThucHv } from './access.ts';
+import { xemYThucHv } from './access.ts';
 import { CHI_NHANH_EM, LY_DO_HE_THONG } from './baoPhTvv.ts';
 import { NHAN_KET_QUA, NHAN_MAY_THU_HOI } from './traLai.ts';
 import { TEN_VAI_PHAN, laLeadBpxl, nguoiMeeting, vaiMeetingXemTruoc, vaiQuanLy, xemGiaoViecChiDoc } from '../worklist/giaoViec.ts';
@@ -86,9 +85,6 @@ type BuocNoi = Omit<BuocTuyen, 'laToi' | 'coNoiDung' | 'khongQuyen' | 'noiDung'>
   /** Người có mặt ở bước (giữ / làm / nhận) — quyền khung + "Bạn". */ ids: number[];
   /** Người ĐÃ LÀM bước (theo dõi theo tuyến, C1). */ lam: number[];
   nd: string | null;
-  /** TUYEN-2 (rà #2273 P2-3): phần nội dung CHỈ người xem được Ý thức em đọc (liên hệ phụ huynh) — nối sau `nd`. */ ndEm?: string | null;
-  /** LOI-4 (chủ SP 28/11): ghi chú GVCN gửi Meeting — CHỈ người xem được Ý thức em (`xemYThucHv`, cùng panel Meeting / hồ sơ HV); không qua quyền riêng của bước. */ ndYt?: string | null;
-  /** Chủ SP 27/11 (#2273 P1): có thì THAY xem Ý thức em cho `ndEm` và mở đọc cả bước — luật liên hệ PH `xemLienHePh`. */ docEm?: (p: Principal) => boolean;
   /** Đọc nội dung bằng quyền riêng của bước (ngoài quyền xem Ý thức em): người có mặt, người theo dõi tay việc đó, TVV của em… */ docRieng?: (p: Principal) => boolean;
   /** Người giữ theo VAI cả chi nhánh (mọi BPXL / CX / Head) — bước ○ của họ KHÔNG tính là có mặt (PTA rà #2231 P2-6). */ vai?: boolean;
   /** Rà 03/12 (N88): bước đã xong ghi NGƯỜI PHỤ TRÁCH — "Bạn" chỉ khi người xem là người đó (người bấm hộ chỉ ở Nhật ký). Có thì thay luật `ids`/`lam` của "Bạn". */ toi?: number[];
@@ -115,7 +111,7 @@ const VAI_BUOC: Record<string, readonly [string, string]> = {
   'Xử lý vi phạm': ['GVCN', 'xử lý'], 'Đã thực hiện': ['GVCN', 'thực hiện xử lý'], 'Trao đổi với PH': ['TVV', 'trao đổi với PH'], 'Báo lại PH': ['TVV', 'báo lại PH'],
   'Vi phạm bị trả lại': ['GV', 'sửa vi phạm'], 'Lần xử lý bị trả lại': ['GVCN', 'sửa lần xử lý'], 'Tình hình học tập': ['GVCN', 'trả lời tình hình'],
   'Nhận thông tin (BPXL)': ['BPXL', 'nhận thông tin'], 'Bàn giao': ['GV cũ', 'bàn giao'], 'Lưu phân công': ['Head', 'lưu phân công'], 'Quyết định chuyển lớp': ['Head', 'chuyển lớp'],
-  'Xếp lịch họp': ['BPXL', 'xếp lịch họp'], 'Kết quả meeting': ['GĐCN', 'ghi kết quả họp'],
+  'Xếp lịch họp': ['BPXL', 'xếp lịch họp'], 'Kết quả meeting': ['GĐCN/CX', 'ghi kết quả họp'],
 };
 const LA_VAI = /^(GVCN|GVBM|GV|TVV|Lead TVV|Head|BPXL|CX|GĐCN|Quản trị)\s/;
 const coVai = (ten: string, vai?: string, themVai = false) => {
@@ -163,6 +159,7 @@ const head = (cn: number | null): NguoiVai[] => { const h = headId(cn); const x 
 const theoVai = (ng: NguoiVai[], nhan: string) => ({ ids: ng.map((x) => x.u), nguoi: tenGop(ng.map((x) => x.ten)) ?? nhan, vai: true, vaiTen: nhan === 'Head chi nhánh' ? 'Head' : nhan });
 /** Em vào Lưu trữ (`students/dongLuuTru.ts`): mã / lý do đóng hệ thống. */
 const LUU_TRU = 'system_luu_tru';
+const THI_GAN = 'system_thi_gan';   // = LY_DO_THI_GAN (N165): Meeting sinh sẵn "Đã bỏ · Thi thật trong 21 ngày" là bước ✕, GVCN Khôi phục (rà #2779 P3-4)
 const LY_DO_LUU_TRU = 'Học viên vào Lưu trữ';
 const DONG_LUU_TRU = 'Đóng — HV vào Lưu trữ';
 
@@ -379,7 +376,7 @@ function dungChoXuLy(sids: number[], homNay: string): TuyenNoi[] {
 
 /* ---------------------------------------------------------------- tuyến Phối hợp SOS (em × lượt) */
 
-const THU_TU_VIEC = (kind: string) => (laChonPhoiHop(kind) ? -1 : laMeetingCx(kind) ? 100 : Math.max(0, (COORDINATION_KINDS as readonly string[]).indexOf(kind)));
+const THU_TU_VIEC = (kind: string) => (laMeetingCx(kind) ? 100 : Math.max(0, (COORDINATION_KINDS as readonly string[]).indexOf(kind)));
 /** Bước TVV của Meeting CHƯA xác nhận (bước tương lai) — cùng luật `phoiHop.ts dongBoViecTvv` (BAOPH-0 C8): cấu hình mốc có bước TVV và lượt không có Trao đổi gia đình. */
 const coBaoPhSau = (x: any, luot: any[]) => !!buocTvvViec(x) && !(laMeetingCx(x.kind) && luot.some((y) => y.kind === 'talk_family' && y.status !== 'removed'));
 
@@ -392,7 +389,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
             json((SELECT json_group_array(json_object('id', mp.id, 'phan', mp.phan, 'tt', mp.trang_thai, 'pt', mp.phu_trach_id, 'ptTen', mpu.full_name, 'hanChon', mp.han_chon, 'tao', mp.tao_luc,
                 'xongBoi', mp.xong_boi, 'xongTen', xu.full_name, 'xongLuc', mp.xong_luc, 'ngayGio', mp.ngay_gio, 'kq', mp.ket_qua, 'cn', mp.branch_id, 'nl', mp.nguoi_luat))
               FROM meeting_phan mp LEFT JOIN users mpu ON mpu.id = mp.phu_trach_id LEFT JOIN users xu ON xu.id = mp.xong_boi WHERE mp.phoi_hop_id = x.id)) AS mp,
-            ${BAO_PH_JSON('b.phoi_hop_id = x.id')} AS bp, s.parent_name AS ph_ten, s.parent_relation AS ph_qh, s.parent_phone AS ph_sdt
+            ${BAO_PH_JSON('b.phoi_hop_id = x.id')} AS bp
        FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id JOIN students s ON s.id = x.student_id LEFT JOIN users tv ON tv.id = s.consultant_user_id
        LEFT JOIN users pu ON pu.id = x.performed_by LEFT JOIN users ptu ON ptu.id = x.phu_trach_id
       WHERE x.attempt_id IN (SELECT value FROM json_each(?1))`,
@@ -409,7 +406,8 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
       : theoVai(head(t.cn), 'Head chi nhánh'));
     /* Việc hệ thống bỏ (mức SOS đổi, lượt huỷ) không phải bước; việc người dùng bỏ / em vào Lưu trữ hiện ✕ (PTA rà #2231 P2-5). */
     const luuTru = (x: any) => x.status === 'removed' && x.remove_reason_code === LUU_TRU;
-    const viec = luot.filter((x) => x.status !== 'removed' || luuTru(x) || !String(x.remove_reason_code ?? '').startsWith('system') && x.remove_reason_code !== LY_DO_KHONG_CHON)   // N160: bỏ lúc chọn ≠ bước
+    const thiGan = (x: any) => x.status === 'removed' && x.remove_reason_code === THI_GAN;
+    const viec = luot.filter((x) => x.status !== 'removed' || luuTru(x) || thiGan(x) || !String(x.remove_reason_code ?? '').startsWith('system'))
       .sort((a, b) => THU_TU_VIEC(a.kind) - THU_TU_VIEC(b.kind) || a.id - b.id);
     const song = viec.length > 1;
     for (const x of viec) {
@@ -427,36 +425,31 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
       const lam = x.status === 'done' ? (x.performed_by ? [x.performed_by] : giuGvcn(x).ids) : [];
       const vx: ViecBuoc = { loai: 'phoi_hop', id: x.id };
       const tenB = coVai(ten, (giuGvcn(x) as { vaiTen?: string }).vaiTen, true);   // CV-M1 (PTA 02/12): tên do Quản trị đặt — thêm vai người giữ
-      t.buoc.push(x.status === 'pending'
-        /* PR-B (rà #2505 (1)): Meeting CX/GĐCN chờ = KHUNG (không là việc GVCN, không hạn) — tự xong khi Kết quả meeting xong; hai phần Meeting là bước con. */
-        ? laMeetingCx(x.kind) ? buoc({ khoa, ten, trangThai: 'dang', cungLuc: song, viec: vx })   /* L14 (chủ SP 07/12 ảnh 2): bỏ câu điều kiện "xong khi có Kết quả meeting" */
-          : buoc({ khoa, ten: tenB, trangThai: 'dang', ...giuGvcn(x), han: hanPhoiHop(x.kind, x.created_at, x.han_chon, x.pb_moc ?? null), cungLuc: song, viec: vx })
+      /* N164 ① (chủ SP 08/12): dòng Meeting CX/GĐCN là KHUNG (tự xong theo Kết quả họp) — KHÔNG là bước (bấm mở nhầm panel việc con); chỉ hai bước thật Xếp lịch họp ·
+         GĐCN/CX ghi kết quả họp (dưới), cùng lúc với các việc con khác. PH của em: panel Xếp lịch họp (`xemLienHePh`). */
+      /* Rà #2779 P3-4 (N165 c): Meeting sinh sẵn "Đã bỏ" vì thi thật gần (không phần) → MỘT bước ✕ của dòng Meeting — mở panel để GVCN Khôi phục. */
+      if (thiGan(x)) {
+        t.buoc.push(buoc({ khoa, ten: tenB, trangThai: 'bo', chiTiet: `Đã bỏ · ${COORDINATION_REMOVE_REASON_LABEL.system_thi_gan}`, ...moc(x.removed_at), ...giuGvcn(x), cungLuc: song, viec: vx }));
+        t.buoc.at(-1)!.docRieng = (p) => t.buoc.find((b) => b.khoa === khoa)!.ids.includes(p.userId) || theoDoiTayCua(p).has(`phoi_hop:${x.id}`);
+        continue;
+      }
+      if (!laMeetingCx(x.kind)) t.buoc.push(x.status === 'pending'
+        ? buoc({ khoa, ten: tenB, trangThai: 'dang', ...giuGvcn(x), han: hanPhoiHop(x.kind, x.created_at, x.han_chon, x.pb_moc ?? null), cungLuc: song, viec: vx })
         : x.status === 'done'
           ? buoc({ khoa, ten: tenB, trangThai: 'xong', chiTiet: x.performed_by ? null : x.thuc_ten ?? null, nguoi: x.thuc_ten ?? null, ngay: x.performed_on, ids: lam, lam, cungLuc: song, nd: x.note ?? null, viec: vx })
           : buoc({ khoa, ten: tenB, trangThai: 'bo', chiTiet: luuTru(x) ? DONG_LUU_TRU : 'Đã bỏ', ...moc(x.removed_at), ...giuGvcn(x), cungLuc: song, viec: vx }));
-      t.buoc.at(-1)!.docRieng = (p) => t.buoc.find((b) => b.khoa === khoa)!.ids.includes(p.userId) || theoDoiTayCua(p).has(`phoi_hop:${x.id}`);
-      /* TUYEN-2 (mockup v27 T6, PTA chốt): bước GVCN xác nhận Meeting — nội dung = "Nội dung gửi" + Phụ huynh (tên · quan hệ · SĐT). Dòng PH: CHỈ người xem được
-         Ý thức em (`xemYThucHv`) — không qua quyền riêng của bước / theo dõi tay. */
-      if (laMeetingCx(x.kind) && x.status === 'done') {
-        const ph = [x.ph_qh ? `${x.ph_qh.charAt(0).toUpperCase()}${x.ph_qh.slice(1)}` : null, x.ph_ten, x.ph_sdt].filter(Boolean).join(' · ');
-        const b = t.buoc.at(-1)!;
-        /* LOI-4 (chủ SP 28/11): "Nội dung gửi" (ghi chú GVCN) — ai xem được Ý thức em thì xem (`ndYt`); dòng Phụ huynh (`ndEm`) theo `xemLienHePh` (dưới). */
-        b.nd = null;
-        b.ndYt = x.note?.trim() ? `**Nội dung gửi:** ${x.note.trim()}` : null;   // N156: nhãn đậm
-        b.ndEm = ph ? `**Phụ huynh:** ${ph}` : null;
-        /* Chủ SP 27/11 (P1): người đang giữ phần Xếp lịch họp CÒN MỞ của em (BPXL) đọc PH của bước (ghi chú GVCN thì không — `ndYt`) — cùng luật `xemMeeting` boiCanh. */
-        const kp2 = [`${khoa}:xep_lich`, `${khoa}:ket_qua`];
-        b.docEm = (p) => xemLienHePh(p, { id: t.em!.id, tvv: t.tvv, cn: t.cn },
-          t.buoc.some((y) => kp2.includes(y.khoa) && y.trangThai === 'dang' && y.ids.includes(p.userId)));
-      }
+      if (!laMeetingCx(x.kind)) t.buoc.at(-1)!.docRieng = (p) => t.buoc.find((b) => b.khoa === khoa)!.ids.includes(p.userId) || theoDoiTayCua(p).has(`phoi_hop:${x.id}`);
       const bp = ds(x.bp)[0];
       const tvvTen = r0.tvv_ten ?? null;
       const baoPh = () => {
         /* C8: việc "Trao đổi với PH sau Meeting" đã gộp vào Trao đổi gia đình (`system_gop_trao_doi`) chưa ai ghi → không còn là bước; đã có lần ghi (vd "Chưa liên hệ được" —
            LOI-4, PTA rà #2300 P2-3) → giữ bước kèm lần ghi, dòng cuối "Gộp vào Trao đổi gia đình". */
         if (bp && bp.bo === 'system_gop_trao_doi' && !((bp.lan ?? []) as any[]).some((l) => l?.id != null)) return;
-        if (bp) t.buoc.push(...buocBaoPh(t, bp, { khoa: `${khoa}:bp`, ten: 'Trao đổi với PH', cha: khoa, tvvTen }));
-        else if (x.status === 'pending' && coBaoPhSau(x, luot)) t.buoc.push(baoPhCho(t, { khoa: `${khoa}:bp`, ten: 'Trao đổi với PH', sau: 'chờ GVCN xác nhận', cha: khoa, tvvTen }));
+        /* N164 ①: Meeting không còn bước khung → bước của nó không thụt dưới khung (`cha`), cùng lúc với việc con khác. */
+        const chaB = laMeetingCx(x.kind) ? null : khoa, cl = laMeetingCx(x.kind) && song;
+        if (bp) t.buoc.push(...buocBaoPh(t, bp, { khoa: `${khoa}:bp`, ten: 'Trao đổi với PH', cha: chaB, tvvTen }).map((b) => ({ ...b, cungLuc: cl })));
+        else if (x.status === 'pending' && coBaoPhSau(x, luot)) t.buoc.push({ ...baoPhCho(t, { khoa: `${khoa}:bp`, ten: 'Trao đổi với PH',
+          sau: laMeetingCx(x.kind) ? 'sau kết quả họp' : 'chờ GVCN xác nhận', cha: chaB, tvvTen }), cungLuc: cl });
       };
       if (!laMeetingCx(x.kind)) { baoPh(); continue; }
       /* Meeting CX / GĐCN (N58 sửa C8): Xếp lịch họp → (Trao đổi với PH cũ nếu có) → Kết quả meeting — bước cuối, dưới cùng. */
@@ -475,20 +468,22 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         const giu0 = r?.pt ? { ids: [r.pt], nguoi: r.ptTen ?? null, vai: false } : luat ? { ids: 'ids' in luat ? luat.ids : [luat.u], nguoi: luat.ten, vai: true }
           : laTvv ? { ids: [t.tvv!], nguoi: tvvTen, vai: false } : theoVai(head(t.cn), 'Head chi nhánh');
         /* CV-M1 (PTA 02/12): vai trên tên bước = vai người giữ theo luật phần (N58: Xếp lịch BPXL → TVV → Head · Kết quả GĐCN → CX → Head). */
-        const giu = { ...giu0, vaiTen: luat ? ('vai' in luat ? TEN_VAI_PHAN[luat.vai] ?? luat.vai : luat.ten) : laTvv ? 'TVV' : 'Head' };
+        /* N164 ③ (chủ SP 08/12): tên bước Kết quả = "GĐCN/CX ghi kết quả họp" ở mọi nơi (cả khi Head giữ vì chi nhánh không có GĐCN / CX — tên người hiện bên cạnh). */
+        const vaiLuat = luat ? ('vai' in luat ? TEN_VAI_PHAN[luat.vai] ?? luat.vai : luat.ten) : laTvv ? 'TVV' : 'Head';
+        const giu = { ...giu0, vaiTen: ph === 'ket_qua' ? 'GĐCN/CX' : vaiLuat };
         const kp = `${khoa}:${ph}`;
         const nd = r ? [r.ngayGio ? `**Họp ${r.ngayGio}**` : null, r.kq].filter(Boolean).join('\n') || null : null;   // N156: mốc họp đậm
         if (!r) {
-          if (x.status === 'pending') t.buoc.push(buoc({ khoa: kp, ten: tenP, trangThai: 'cho', chiTiet: 'chờ GVCN xác nhận', ...giu, cha: khoa }));
+          if (x.status === 'pending') t.buoc.push(buoc({ khoa: kp, ten: tenP, trangThai: 'cho', chiTiet: 'chờ GVCN xác nhận', ...giu, cungLuc: song }));
           continue;
         }
         const vm: ViecBuoc = { loai: 'meeting', id: r.id };
         t.buoc.push(r.tt === 'mo'
-          ? buoc({ khoa: kp, ten: tenP, trangThai: 'dang', ...giu, han: r.hanChon ?? hanPhanMeeting(ph, ngayMt(r)), cha: khoa, nd, viec: vm })
+          ? buoc({ khoa: kp, ten: tenP, trangThai: 'dang', ...giu, han: r.hanChon ?? hanPhanMeeting(ph, ngayMt(r)), cungLuc: song, nd, viec: vm })
           : r.tt === 'xong'
-            ? buoc({ khoa: kp, ten: tenP, trangThai: 'xong', chiTiet: r.xongBoi ? null : 'tự xong', nguoi: r.xongBoi ? phuTrachXong(giu, r.xongTen) : r.xongTen ?? null, ...moc(r.xongLuc), cha: khoa, nd,
+            ? buoc({ khoa: kp, ten: tenP, trangThai: 'xong', chiTiet: r.xongBoi ? null : 'tự xong', nguoi: r.xongBoi ? phuTrachXong(giu, r.xongTen) : r.xongTen ?? null, ...moc(r.xongLuc), cungLuc: song, nd,
               ids: [...new Set([...(giu.vai && !motNguoi(giu) ? [] : giu.ids), ...(r.xongBoi ? [r.xongBoi] : [])])], lam: r.xongBoi ? [r.xongBoi] : [], toi: r.xongBoi ? toiXong(giu, r.xongBoi) : [], viec: vm })
-            : buoc({ khoa: kp, ten: tenP, trangThai: 'bo', chiTiet: luuTru(x) ? DONG_LUU_TRU : 'GVCN đưa Meeting về Cần xử lý', ...giu, cha: khoa, viec: vm }));
+            : buoc({ khoa: kp, ten: tenP, trangThai: 'bo', chiTiet: luuTru(x) ? DONG_LUU_TRU : 'GVCN đưa Meeting về Cần xử lý', ...giu, cungLuc: song, viec: vm }));
         /* Đọc phần Meeting (`requireDoc` của khối giao việc): người giữ / làm phần · Head / Quản trị / CX của chi nhánh · người theo dõi phần. */
         t.buoc.at(-1)!.docRieng = (p) => t.buoc.find((b) => b.khoa === kp)!.ids.includes(p.userId) || theoDoiTayCua(p).has(`meeting:${r.id}`)
           || p.grants.some((g) => ['manager', 'system_admin', 'cx'].includes(g.roleKey) && (g.branchId === null || g.branchId === (r.cn ?? t.cn)));
@@ -707,12 +702,10 @@ function xuat(p: Principal, t: TuyenNoi): Tuyen {
     || (b.viec.loai === 'nhan_tin' && p.roleKeys.includes('scheduler')) || (b.viec.loai === 'meeting' && b.khoa.endsWith(':xep_lich') && laLeadBpxl(p))
     || (hd && theoDoiTayCua(p).has(`${b.viec.loai}:${b.viec.id}`)) ? b.viec : { ...b.viec, xem: `${t.loai}:${t.khoa}` };
   const buocRa: BuocTuyen[] = t.buoc.map((b) => {
-    const co = !!b.nd?.trim() || !!b.ndEm || !!b.ndYt;
-    /* `docEm` (bước GVCN xác nhận Meeting): luật liên hệ PH `xemLienHePh` quyết cả dòng PH lẫn đọc cả bước; bước khác: `ndEm` theo xem Ý thức em. */
-    const em = b.docEm ? b.docEm(p) : xemEm;
-    const nd = [b.nd?.trim() ? b.nd : null, xemEm ? b.ndYt : null, em ? b.ndEm : null].filter(Boolean).join('\n');
-    const duoc = !!nd && (xemEm || em || (hd && (b.docRieng ? b.docRieng(p) : b.ids.includes(p.userId))));
-    const { ids: _i, lam: _l, nd: _n, ndEm: _e, ndYt: _y, docEm: _m, docRieng: _d, vai: _v, luc: _c, ...goc } = b;
+    const nd = b.nd?.trim() ? b.nd : '';
+    const co = !!nd;
+    const duoc = co && (xemEm || (hd && (b.docRieng ? b.docRieng(p) : b.ids.includes(p.userId))));
+    const { ids: _i, lam: _l, nd: _n, docRieng: _d, vai: _v, luc: _c, ...goc } = b;
     const { toi: _t, ...goc2 } = goc as typeof goc & { toi?: number[] };
     return { ...goc2, viec: viecMo(b), laToi: b.toi ? b.toi.includes(p.userId) : b.ids.includes(p.userId) && (b.trangThai === 'dang' || b.trangThai === 'tam_dung' || b.trangThai === 'cho' || b.lam.includes(p.userId)),
       coNoiDung: duoc, khongQuyen: co && !duoc, ...(duoc ? { noiDung: nd! } : {}) };
@@ -797,7 +790,7 @@ export function xemViecQuaTuyen(p: Principal, k: KhoaTuyen, loai: unknown, id: n
   if (!t || !xemKhung(p, t)) throw notFound('Không tìm thấy tuyến việc.');
   const i = t.buoc.findIndex((b) => b.viec?.loai === loai && b.viec?.id === id);
   if (i < 0) throw notFound('Việc này không thuộc tuyến.');
-  /* Rà bảo mật N152: chữ tự do của VIỆC theo quyền đọc nội dung của bước KHÔNG qua nhánh dòng PH (`docEm` — BPXL giữ Xếp lịch họp đọc PH, không đọc ghi chú GVCN). */
+  /* Rà bảo mật N152: chữ tự do của VIỆC theo quyền đọc nội dung của bước. */
   const b = t.buoc[i];
   const docNd = (t.em ? xemYThucHv(p, t.em.id) : false) || (conVaiO(p, t.cn) && (b.docRieng ? b.docRieng(p) : b.ids.includes(p.userId)));
   /* PTA soi #2719: panel chỉ đọc dựng CÙNG nội dung panel thường — tuyến đi kèm (như GET /tuyen, nội dung bước theo quyền `xuat`), không GET thứ hai. */

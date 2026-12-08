@@ -8,7 +8,7 @@
  *  · Mô tả: GVCN sửa (lịch sử); chưa sửa → lập sẵn (`moTaSosTuDong`: lượt · Overall / kỳ vọng · kỹ năng thiếu bao nhiêu). Mọi bước của tuyến (việc con) đọc chung.
  */
 import { db, tx } from '../db.ts';
-import { HAN_SOS_CON_NGAY, KIND_CHON_PHOI_HOP, TRAN_CHU_DAI, KHOA_QUA_HAN_CHUNG, KHONG_VIEC_GVCN_SOS, addDaysIso, issueLabel, ngayTheoGioVN } from '../../../shared/domain/index.ts';
+import { HAN_SOS_CON_NGAY, TRAN_CHU_DAI, KHOA_QUA_HAN_CHUNG, KHONG_VIEC_GVCN_SOS, addDaysIso, issueLabel, ngayTheoGioVN } from '../../../shared/domain/index.ts';
 import type { Principal } from '../permissions.ts';
 import type { ViecTiepNguoi } from '../cases/caseLop.ts';
 import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -54,9 +54,6 @@ const hanSos = (sosLuc: string | null, cu = false): string | null => (sosLuc ? a
 /** Rà #2629 (2), N134: lượt CÓ việc chính khi còn ít nhất một việc con không do HỆ THỐNG bỏ (đang chờ / đã xong / người dùng bỏ). Lượt về SOS tạm (mọi việc
    hệ thống bỏ, chưa ai làm) → không việc chính, không "Tự xong" (Công việc, Tuyến, panel); lượt chốt lại thì việc hồi → việc chính về. */
 const LUOT_CO_VIEC_SONG = `EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND (x.status != 'removed' OR COALESCE(x.remove_reason_code, '') NOT LIKE 'system%'))`;
-/** Mốc hạn việc chính: việc con sớm nhất. N160 (L03): lượt có bước "Chọn phối hợp" → mốc việc con (= lúc GVCN xác nhận); chưa xác nhận → mốc bước chọn. */
-const SOS_LUC = `COALESCE((SELECT MIN(x.created_at) FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.kind != '${KIND_CHON_PHOI_HOP}'),
-  (SELECT MIN(x.created_at) FROM sos_coordination_actions x WHERE x.attempt_id = a.id))`;
 const CON_MO = `(SELECT COUNT(*) FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.status = 'pending' AND x.kind NOT IN (SELECT value FROM json_each(?2)))
   + (SELECT COUNT(*) FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id WHERE x.attempt_id = a.id AND v.trang_thai = 'mo')
   + (SELECT COUNT(*) FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id WHERE x.attempt_id = a.id AND x.status != 'removed' AND mp.trang_thai = 'mo')
@@ -124,7 +121,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
     `SELECT a.id, a.student_id AS sid, s.full_name AS ten, ${CHI_NHANH_EM} AS cn,
             (SELECT ta.user_id FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.is_core = 1 AND ta.status = 'active'
                 AND ta.effective_from <= ?3 AND (ta.effective_to IS NULL OR ta.effective_to >= ?3) WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC, ta.id LIMIT 1) AS gvcn,
-            ${SOS_LUC} AS sos_luc,
+            (SELECT MIN(x.created_at) FROM sos_coordination_actions x WHERE x.attempt_id = a.id) AS sos_luc,
             (SELECT value FROM demo_config WHERE key = '${KHOA_QUA_HAN_CHUNG}') AS moc_b,   -- PR-B (rà #2505 (2)): việc chính xong trước mốc giữ hạn cũ (+ 5)
             (SELECT MAX(COALESCE(x.removed_at, x.updated_at, x.created_at)) FROM sos_coordination_actions x WHERE x.attempt_id = a.id) AS con_luc,
             ${CON_MO} AS con_mo, ${CON_TONG} AS con_tong, vc.han_chon, vc.xong_luc, xu.full_name AS xong_ten, mt.noi_dung AS mo_ta, kq.noi_dung AS kq, kq.sua_luc AS kq_luc, ku.full_name AS kq_ten,
@@ -265,7 +262,7 @@ export function dongChaCongViec(classIds: readonly number[], caCoConGvcn = false
   /** YT-3 (mockup v30 b4): mức SOS của lượt (`case_signals.sos_level` — cùng mức chip hồ sơ) · tổng việc con · thứ Hai tuần thi. CÙNG câu (câu con), 0 câu thêm. */ sos: number | null; conTong: number; tuanThi: string | null }[] {
   if (!classIds.length) return [];
   return (db().prepare(
-    `SELECT a.id, a.attempt_no, a.student_id AS sid, s.full_name AS ten, e.class_id, vc.han_chon, ${SOS_LUC} AS sos_luc, ${CON_MO} AS con_mo,
+    `SELECT a.id, a.attempt_no, a.student_id AS sid, s.full_name AS ten, e.class_id, vc.han_chon, (SELECT MIN(x.created_at) FROM sos_coordination_actions x WHERE x.attempt_id = a.id) AS sos_luc, ${CON_MO} AS con_mo,
             ${CON_TONG} AS con_tong, (SELECT MAX(cs.sos_level) FROM case_signals cs WHERE cs.attempt_id = a.id AND cs.status != 'withdrawn') AS sos,
             (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS tuan_thi
        FROM assessment_attempts a JOIN students s ON s.id = a.student_id AND s.archived_at IS NULL

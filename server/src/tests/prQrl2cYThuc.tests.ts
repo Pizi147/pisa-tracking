@@ -107,7 +107,7 @@ export async function runPrQrl2cYThucTests(t: YThucTestKit) {
     /* Dòng "Cần xử lý" còn mang ngày / người / nội dung (dữ liệu cũ) — cách cũ của Khôi phục xoá trắng; đảo phải giữ. */
     conn.prepare(`UPDATE ${PH} SET performed_on = ?, performer_name = 'Cô CS', noi_dung_luc_bao = '["Nội dung đã báo"]' WHERE id = ?`).run(addDays(TODAY, -1), r.id);
     const truoc = dong(PH, r.id);
-    phoiHop.removeCoordination(gv, r.id, { reasonCode: 'handled_otherwise' });
+    phoiHop.removeCoordination(P.admin, r.id, { reasonCode: 'handled_otherwise' });   // N170: việc hệ thống — Head / QT bỏ thẳng
     assert(get(`SELECT status FROM ${PH} WHERE id = ?`, r.id).status === 'removed', 'đã bỏ');
     /* N78: bộ demo đổi (GVCN meeting của Khôi / Lan đã xác nhận) — việc mẫu có thể ở lớp khác: GVBM = GV không chủ nhiệm lớp em. */
     const gvNgoai = loadPrincipal(get(`SELECT ta.user_id FROM teacher_assignments ta WHERE ta.status = 'active' AND ta.is_core = 0 AND ta.class_id = ?
@@ -123,7 +123,7 @@ export async function runPrQrl2cYThucTests(t: YThucTestKit) {
 
   await checkAsync('Q2C-PH2 · Bỏ Phối hợp rồi có thay đổi sau → 409 không đổi gì; việc HỆ THỐNG bỏ → vẫn không mở lại (400); việc bỏ trước Q-RL2c → mở lại cách cũ', () => thu(() => {
     const { r, gv } = viecPhoiHop('talk_student');
-    phoiHop.removeCoordination(gv, r.id, { reasonCode: 'other', reasonText: 'Gia đình xin dời sang tuần sau' });
+    phoiHop.removeCoordination(P.admin, r.id, { reasonCode: 'other', reasonText: 'Gia đình xin dời sang tuần sau' });   // N170
     conn.prepare(`UPDATE ${PH} SET remove_reason_text = 'Người khác sửa lý do' WHERE id = ?`).run(r.id);
     const sauSua = dong(PH, r.id);
     assert(ma(() => phoiHop.moLaiCoordination(gv, r.id)) === 409 && dong(PH, r.id) === sauSua, 'đổi sau → 409, dòng giữ');

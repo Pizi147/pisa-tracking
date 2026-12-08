@@ -248,7 +248,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     ph.moLaiCoordination(gvcn, aid);
     const giu = hang('SELECT phan, trang_thai FROM meeting_phan WHERE phoi_hop_id = ? ORDER BY phan', aid);
     assert(giu.find((r) => r.phan === 'ket_qua').trang_thai === 'xong' && giu.find((r) => r.phan === 'xep_lich').trang_thai === 'mo', `N91 Đưa lại giữ phần: ${JSON.stringify(giu)}`);
-    ph.removeCoordination(gvcn, aid, { reasonCode: 'not_needed' });
+    ph.removeCoordination(ql, aid, { reasonCode: 'not_needed' });   // N170: việc hệ thống — Head bỏ thẳng
     const sau = hang('SELECT phan, trang_thai FROM meeting_phan WHERE phoi_hop_id = ? ORDER BY phan', aid);
     assert(sau.find((r) => r.phan === 'ket_qua').trang_thai === 'xong' && sau.find((r) => r.phan === 'xep_lich').trang_thai === 'bo', JSON.stringify(sau));
     assert(!items(cx).some((x) => x.key === `meeting_xep_lich:${xep.id}`), 'phần đã đóng rời /my-work');
@@ -282,7 +282,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(await ma(() => gv.moLaiPhanMeeting(ql, xep.id)) === 409 && tt().trang_thai === 'xong', 'C-9: Kết quả đã xong → mở lại Xếp lịch 409, Xếp lịch giữ xong (không hiện lại việc / quá hạn)');
     conn.prepare("UPDATE meeting_phan SET trang_thai = 'mo', xong_boi = NULL, xong_luc = NULL WHERE id = ?").run(xep.id);   // dựng 'chưa xong' để thử nhánh bỏ Meeting
     /* N91: Đưa lại không đóng phần — Bỏ việc Meeting đóng; Khôi phục → phần mở lại, Kết quả vẫn xong → Xếp lịch tự xong. */
-    ph.removeCoordination(gvcn, aid, { reasonCode: 'not_needed' });
+    ph.removeCoordination(ql, aid, { reasonCode: 'not_needed' });   // N170: việc hệ thống — Head bỏ thẳng
     assert(tt().trang_thai === 'bo', 'bỏ Meeting → Xếp lịch đã bỏ');
     ph.moLaiCoordination(gvcn, aid);
     assert(tt().trang_thai === 'xong' && tt().xong_boi == null && lan().at(-1) === 'tu_xong', `khôi phục Meeting, Kết quả vẫn xong → tự xong: ${JSON.stringify(tt())} ${lan()}`);
