@@ -127,6 +127,15 @@ export async function runPrTuyenLeTests(t: any) {
     assert(get('SELECT progress FROM tasks WHERE id = ?', c.id).progress === p0, 'xoá hết việc con: việc chính giữ mở');
   }));
 
+  check('TLE-9 · việc chính Chuyển lớp / Đổi GV không xoá được (xoá thì máy tạo lại) — Dừng hẳn; việc chính tuyến lẻ vẫn xoá được', () => thu(() => {
+    const L = lop();
+    const c = chinh('hv_moi', them(L, ['Tle Ich']).nhap);
+    for (const x of con(c.id)) mgmt.xoaViec(P.mbManager, x.id);
+    assert(mgmt.chanXoaViec(get('SELECT * FROM tasks WHERE id = ?', c.id)) === null, 'tuyến lẻ: xoá được');
+    conn.prepare(`UPDATE tasks SET tuyen_loai = 'chuyen_lop' WHERE id = ?`).run(c.id);
+    assert(/Dừng hẳn/.test(mgmt.chanXoaViec(get('SELECT * FROM tasks WHERE id = ?', c.id)) ?? ''), 'chuyển lớp: chặn xoá');
+  }));
+
   check('TLE-6 · tốc độ: thêm 1 HV có tích so với bỏ tích — số câu thêm ≤ trần', () => {
     const do_ = (tao: boolean) => {
       let n = 0;

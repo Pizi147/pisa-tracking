@@ -1539,6 +1539,8 @@ export const LY_DO_KHONG_XOA_VIEC = 'Việc đã có cập nhật — dùng Dừ
 export function chanXoaViec(t: any): string | null {
   const conn = db();
   if (t.progress !== 'not_started') return LY_DO_KHONG_XOA_VIEC;
+  /* S3: việc chính Chuyển lớp / Đổi GV đi theo lệnh / lịch — xoá thì lần đồng bộ sau máy tạo lại; Dừng hẳn thì giữ (máy chỉ mở lại việc máy dừng). */
+  if (t.tuyen_loai && coTuyenDung(t.tuyen_loai)) return 'Việc chính của tuyến — dùng Dừng hẳn, hoặc huỷ lệnh / lịch đổi GV.';
   const co = conn.prepare(`SELECT (SELECT COUNT(*) FROM task_updates WHERE task_id = ?1) AS cn, (SELECT COUNT(*) FROM tasks WHERE parent_task_id = ?1 OR lap_goc_id = ?1) AS con,
       (SELECT COUNT(*) FROM task_students WHERE task_id = ?1 AND intervention_id IS NOT NULL) AS pa`).get(t.id) as any;
   if (co.cn) return LY_DO_KHONG_XOA_VIEC;
