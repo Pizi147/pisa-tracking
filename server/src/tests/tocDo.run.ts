@@ -1502,6 +1502,9 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
   /* PR-B (30/10): chụp lại GVBM toi · QL / QT tat-ca · QT tat-ca cn · GVS toi — đổi CÓ CHỦ Ý (luật chủ SP 30/10 "Cùng GV · không cần bàn giao"): seed kịch bản 6
      MB FOU 23 → lớp đích cùng GV mọi môn, nên mất các việc "Bàn giao môn …" của GVBM và chữ "chờ môn …" ở việc GVCN. So JSON origin/main ↔ nhánh: lệch CHỈ các dòng đó. */
   const ANH: Record<string, string> = {
+    /* L55 #2776 (chủ SP 07/12): chụp lại 8 băm — đổi CÓ CHỦ Ý: dòng Case GV / Head tạo tay `ten` = "Case tự tạo" (trước: mô tả Case; Case không mô tả không có `ten`).
+       So JSON ×3 trước #2776 ↔ sau, 11 góc: lệch CHỈ trường `ten` của các dòng đó (200 đổi + 10 thêm); QL / QT / ADMIN toi giữ.
+       Trước: GVCN toi 750dbb3b7b91d565, GVBM toi 035bec47c82e7c1d, GVCN_THUONG toi 750dbb3b7b91d565, QL tat-ca 61c32d618163c7ab, QT tat-ca 03f1399ce35e2200, QT tat-ca cn e077947aa3b399c3, QL gvcn 0ff2faecdcadf734, GVS toi 3895db1fe1192edf */
     /* N128 ④ (chủ SP 02/12, bỏ Bảng giao việc): chụp lại 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý: "Tất cả" của Head / QT có việc Vận hành đang mở
        của NGƯỜI KHÁC (đứng tên người giữ). So JSON QT "Tất cả" (×1) mã trước ↔ sau: lệch CHỈ thêm dòng `mgmt:*` việc GỐC của người khác (items + dong), nhóm `mgmt` và `summary.total / overdue`.
        Trước: QL tat-ca 263cb990d41d1286, QT tat-ca 18f2a5b3766c2962, QT tat-ca cn 45fb12d9ab811a71 (main sau N131) */
@@ -1725,7 +1728,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Rà PTA #2619: chụp lại 'QT tat-ca' — `ownerQl` chỉ việc KHÔNG học thuật (việc chấm môn chưa phân công của Head bỏ cờ). Trước: 4ef360f7f4aa9269 */
     /* N135 (chủ SP 03/12, sau N134): chụp lại 9 băm — đổi CÓ CHỦ Ý CHỈ THỨ TỰ dòng (`soSanhDongViec`: Khẩn → quá hạn → hạn sớm → cùng hạn theo lớp → HV, thay lớp trước).
        QT toi / ADMIN toi giữ. Trước (main sau N134): QL toi 0597ef17c28f70b2 · GVCN toi 89c5d730a9af18ea · GVBM toi f49d0d0a85b4c72d · GVCN_THUONG toi 89c5d730a9af18ea · QL tat-ca 62d1cd5657737da2 · QT tat-ca 9cdb8aa57d45e760 · QT tat-ca cn 4ffb36c904afd820 · QL gvcn d1ae6eafbe641fae · GVS toi 2838fe76e744871b */
-    'QL toi': '36d7894b284bd7d3', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '750dbb3b7b91d565', 'GVBM toi': '035bec47c82e7c1d',
+    'QL toi': '36d7894b284bd7d3', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': 'b1408689c3427b2f', 'GVBM toi': '90f050316abcf1d8',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
@@ -1743,8 +1746,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Trước: QL tat-ca 49e903899fe0c796 · QT tat-ca a6ed523360888baa · QT tat-ca cn 33a8751717114ea4 · GVS toi ab6c003a42be4f5a */
     /* 08/12 L46 (#2742) ghép main sau N154 PR2: 5 góc seed L46 chụp lại trên bản ghép (Case TẠM Phạm Bảo Ngọc + cờ `doiNguoi`); GVCN_THUONG / QL gvcn = băm L46,
        3 góc Tất cả = L46 + N154. Trước (main): GVCN_THUONG toi fa64f25910bc9154 · QL tat-ca e023329b4959bf7e · QT tat-ca af6b55adb740e978 · QT tat-ca cn 301da18a57dba12a · QL gvcn 28c3ece3b71615de */
-    'GVCN_THUONG toi': '750dbb3b7b91d565', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': '61c32d618163c7ab', 'QT tat-ca': '03f1399ce35e2200',
-    'QT tat-ca cn': 'e077947aa3b399c3', 'QL gvcn': '0ff2faecdcadf734', 'GVS toi': '3895db1fe1192edf',
+    'GVCN_THUONG toi': 'b1408689c3427b2f', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': 'f7786b280a3363a7', 'QT tat-ca': '61de18435259775b',
+    'QT tat-ca cn': '502be49a18b534b0', 'QL gvcn': '6f747218a655600e', 'GVS toi': '33cd2a5714e91b68',
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [
