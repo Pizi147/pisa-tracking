@@ -20,5 +20,5 @@
 - Tốc độ + compute: 0 request, 0 câu thêm — `themPaChan` máy chủ đã trả (#2757); `ten` dòng Case là hằng (bỏ `summary.trim()`).
 
 ## [XM]
-- Tên "Case tự tạo" (chủ SP dùng cho Case GV tạo tay) trùng chữ trong vài thông báo lỗi máy chủ "Chỉ Case tự tạo từ kết quả Test…" (`sosAuto.ts:411, 1016`) — nghĩa ngược (Case máy tạo). Một khái niệm một tên: đề xuất đổi thông báo lỗi thành "Case tạo từ kết quả Test" — PTA / chủ SP quyết, không đổi trong PR này.
+- Tên "Case tự tạo" (chủ SP, Case GV tạo tay) trùng chữ lỗi máy chủ "Chỉ Case tự tạo từ kết quả Test…" (nghĩa ngược). **PTA chốt 08/12:** đổi lỗi thành "Chỉ Case máy tạo từ kết quả Test…" (`sosAuto.ts:411, 1016` + EN `d.ts`) — đã làm trong PR này; không test nào so chữ cũ.
 - Detector impeccable: 1 cảnh báo `text-[16px]` ở `DanhSachViec.tsx:276` — có từ trước, ngoài phạm vi.
