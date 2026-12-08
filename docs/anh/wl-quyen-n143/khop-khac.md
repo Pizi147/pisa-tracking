@@ -5,7 +5,7 @@ Tạm dừng / Kết thúc HV hàng loạt trong chi nhánh mình, cả lớp FT
 chi nhánh khác sau — mọi vai); Admin được Huỷ chuyển lớp, không được Xoá HV.
 
 Không đổi bố cục: thêm / bớt nút theo mẫu sẵn có (link "Lưu trữ ›", nút "Chọn nhiều", thanh chọn nhiều, mục ⋯ dòng) — không cần mockup (plan.md 1.3b).
-Ảnh `sau-*.png`: cả màn, 1440 + 375 tối.
+Ảnh `truoc-*.png` / `sau-*.png`: cả màn, 1440 tối + 375 sáng (đường dẫn ở mục Truy vết).
 
 ## Quyền (máy chủ — một nơi mỗi việc)
 
@@ -29,24 +29,45 @@ Không cấp `cycle.edit` / `class.edit` / `student.edit` cho Admin. Quản tr�
 | Link "Lưu trữ ›" | GVCN · Admin · Head · QT | hiện | GIỮ |
 | Nút "Chọn nhiều" (tab Học viên của lớp) | Admin chi nhánh | không có | có (lớp FT + lớp thường) |
 | Nút "Chọn nhiều" | Head · QT | có | GIỮ |
-| Nút "Chọn nhiều" | GVCN · TVV · CX | không | GIỮ không (CX: có ở lớp FT nếu chuyển lớp được — `class.edit`) |
+| Nút "Chọn nhiều" | GVCN · TVV | không | GIỮ không |
+| Nút "Chọn nhiều" (lớp FT) | CX | không | có, CHỈ "Chuyển lớp…" (CX có `class.edit`, đã có Chuyển lớp ở ⋯ dòng); không Tạm dừng / Huỷ chuyển lớp hàng loạt (máy chủ `hangLoat` chặn — WIP cũ hiện Huỷ chuyển lớp cho CX là sai) |
 | Thanh chọn nhiều › "Chuyển lớp…" (lớp FT) | Admin | — | có; ô lớp đích: chi nhánh mình trước, chi nhánh khác sau |
 | Thanh chọn nhiều › "Tạm dừng / Kết thúc học" | Admin | — | có (FT + thường), hộp xem trước + Hoàn tác như Head |
 | Thanh chọn nhiều › "Huỷ chuyển lớp" | Admin | — | có (chủ SP 07/12) |
 | Thanh chọn nhiều › "Xoá" | Admin | — | KHÔNG (giữ `cycle.edit`, chủ SP 07/12) |
 | ⋯ dòng HV › "Chuyển lớp…" | Admin | không | có (em đang học) |
 | ⋯ dòng HV / ⋯ hồ sơ HV › "Tạm dừng / Kết thúc học" | Admin | không | có |
+| ⋯ hồ sơ HV đang Tạm dừng › "Kết thúc học" | Admin | không | có (`profile.ts` `lopHocP7`, khớp máy chủ) |
 | ⋯ › "Quay lại học" | Admin | không | GIỮ không |
+| Huỷ quyết định chuyển lớp một em | Admin | không | ⋯ dòng › "Chuyển lớp…" → panel có sẵn nút "Huỷ quyết định" (không thêm mục ⋯ riêng) |
 | ⋯ / mọi thao tác khác | mọi vai | — | GIỮ (không mất thao tác nào) |
 
 ## Truy vết
 
 | Ý đề bài | Thành phần | Ảnh |
 |---|---|---|
-| F11 TVV / CX thấy Lưu trữ | `StudentsPage.tsx` `lkLuuTru` bỏ điều kiện `!laVai` | sau-luutru-tvv-*, sau-luutru-cx-* |
-| F12 Chọn nhiều tách khỏi quyền lộ trình | `TabHocVienLop.tsx`: `coTheChon = coQuanLy ∥ coChuyen ∥ coTamDung`, mỗi việc cờ riêng | sau-chonnhieu-admin-ft-*, sau-chonnhieu-admin-thuong-* |
-| Admin chuyển lớp trong chi nhánh | `duocChuyenLop` ở `raLenh` / `suaLenh` / `huyLenh` / `quyenLenh` / route transfer / `xemChuyenLop` / `lopDichChoChuyen` | sau-chuyenlop-admin-* |
-| Admin Tạm dừng / Kết thúc (chủ SP chốt 06/12) | `students.ts`, `hangLoat.ts`, cờ `coTheTamDung` (`classes.ts`), `lopHocCua` | sau-tamdung-admin-* |
+| F11 TVV / CX thấy Lưu trữ | `StudentsPage.tsx` `lkLuuTru` bỏ điều kiện `!laVai` | sau-hvl-menu-tvv-*, sau-hvl-menu-cx-* |
+| F12 Chọn nhiều tách khỏi quyền lộ trình | `TabHocVienLop.tsx`: `coTheChon = coHangLoat ∥ coChuyen`, mỗi việc cờ riêng | sau-lop-ft-chon-{admin,head,cx}-* (trước: truoc-lop-ft-chon-*) |
+| Admin chuyển lớp trong chi nhánh | `duocChuyenLop` ở `raLenh` / `suaLenh` / `huyLenh` / `quyenLenh` / route transfer / `xemChuyenLop` / `lopDichChoChuyen`; ⋯ dòng qua `mucQuanLyDong` (`chuyenLop?`) | sau-lop-ft-menu-admin-*, sau-lop-thuong-menu-admin-*, sau-panel-chuyen-admin-1440 |
+| Admin Tạm dừng / Kết thúc (chủ SP chốt 06/12) | `students.ts`, `hangLoat.ts`, cờ `coTheTamDung` (`classes.ts`, `hocVienLop.ts`), `lopHocCua`, `lopHocP7`, `mucQuanLyDong` (`tamDung?`) | sau-lop-*-menu-admin-*, sau-panel-tamdung-admin-1440 |
+
+Ảnh (không commit): `C:/Users/Admin/AppData/Local/Temp/claude/s/682644787344/scratchpad/anh/{truoc,sau}/` — tên `<truoc|sau>-<màn>-<vai>-<1440|375>.png`,
+5 vai (admin, head, gvcn, tvv, cx) × 4 màn (⋯ dòng lớp FT, ⋯ dòng lớp thường, Học viên & Lớp, Chọn nhiều lớp FT) × 2 cỡ; 1440 tối, 375 sáng.
+Bấm thử (Playwright tự viết, DB demo): Head / GVCN / TVV không đổi mục nào; Admin + Chuyển lớp…, Tạm dừng / Kết thúc học, Chọn nhiều; CX + Chọn nhiều (Chuyển lớp…).
+0 lỗi API / console, phông Be Vietnam Pro nạp, không cuộn ngang ở 375. Panel Chuyển lớp + hộp Tạm dừng của Admin mở được.
+
+## Kiểm (máy chủ)
+
+`prAdminChuyenLop.tests.ts` ADCL-1…8 (ADCL-8: ⋯ dòng Admin qua `mucQuanLyDong` có Chuyển lớp + Tạm dừng / Kết thúc, không Quay lại học / Xoá) ·
+`prOv10b.tests.ts` OV10b-14 thêm `chuyenLop` / `tamDung`.
+
+## Quyết định của session (báo PTA)
+
+- (a) Huỷ chuyển lớp MỘT em: qua panel Chuyển lớp có sẵn ("Huỷ quyết định") — không thêm mục ⋯.
+- (b) Thanh Chọn nhiều: "Tạm dừng / Kết thúc" + "Huỷ chuyển lớp" theo `coTheTamDung` (= luật máy chủ `hangLoat`); "Xoá" theo `canSuaLoTrinh`.
+- (c) Hồ sơ em tạm dừng: Admin có "Kết thúc học" (`lopHocP7`).
+- (d) `DanhSachHvLop.tsx` (đường "theo vai" TVV / CX) KHÔNG sửa: Admin không đi đường đó; sửa sẽ lan quyền sang CX.
+- Thấy ngoài phạm vi: panel Chuyển lớp còn ⓘ ở đầu (`KhungPanel`) — trái L15 (#2751); để PR dọn L15.
 
 ## Ghi chú
 
