@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { t } from '@shared/i18n/index.ts';
 import { useBamNgoai } from './useBamNgoai.ts';
 import { NoiTren } from './NoiTren.tsx';
+import { TrongKhung } from './khungPanelChung.ts';
 
 /**
  * ⓘ LUẬT — hộp nổi nhỏ neo dưới nút, thay cho một khối chữ giải thích dưới bảng (G-5).
@@ -16,6 +17,8 @@ export function NutLuat({ children, label = t('Luật'), phai = false, hoi = fal
   /** UX-2 (6): neo mép phải (nút ở cột số căn phải của bảng) — hộp mở sang trái, không tràn khỏi bảng. */
   phai?: boolean;
 }) {
+  /* L15 (chủ SP 07/12): KHÔNG ⓘ trong panel — trợ giúp ở "?" đầu trang / "?" Hướng dẫn. Nút "?" (`hoi`) vẫn vẽ. */
+  const trongPanel = useContext(TrongKhung);
   const [mo, setMo] = useState(false);
   const [ghim, setGhim] = useState(false);
   const hen = useRef<number>(0);
@@ -36,6 +39,7 @@ export function NutLuat({ children, label = t('Luật'), phai = false, hoi = fal
     document.addEventListener('keydown', esc, true);
     return () => document.removeEventListener('keydown', esc, true);
   }, [mo]);
+  if (trongPanel && !hoi) return null;
   return (
     <span ref={hop} className="relative inline-flex" onMouseEnter={vao} onMouseLeave={ra}>
       <button ref={nut} type="button" className={hoi

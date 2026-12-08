@@ -57,7 +57,7 @@ import {
   LOC_NHANH_LABEL, NHOM_VIEC_LABEL, demLocNhanh, donViDem, khoaGopCua, khopLocNhanh, nhomViecCua, nhomCuaViec, tabTuThamSo, TAB_CV, tabCuaViec, nhanTabCv, dongTab, chiaMucTab, badgeTab, tabMacDinh,
   LOC_NHANH, viecKeTiepVong, chenTheoViTri, choDaiVuaLuu, soMucPanel, type LocNhanh, type BadgeTab, demDongViec, laViecChamCheo, shortDate,
   LOC_NGUOI_VIEC, LOC_NGUOI_VIEC_LABEL, LOAI_HAN_CUA_VIEC, INTERVENTION_KIND_LABEL, khopNguoiViec, boViecLacKhoiUrl, dongCuaToi, type DemYeuCau, type LocNguoiViec,
-  NHAN_LOAI_VIEC, chenHan, giaoCuaDong, type PaDangChay, viecGapCuaGv, TAB_ADMIN, tabAdminCua, NHAN_TAB_ADMIN, gopDiemAdmin, addDaysIso,
+  NHAN_LOAI_VIEC, KHOA_CHAM_SPEAKING, chenHan, giaoCuaDong, type PaDangChay, viecGapCuaGv, TAB_ADMIN, tabAdminCua, NHAN_TAB_ADMIN, gopDiemAdmin, addDaysIso,
 } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 
@@ -936,6 +936,11 @@ export function HoTroHocVienTab() {
               <li><i className="cv-dau-nhap" aria-hidden /> {t('vòng vàng nét đứt: có nháp.')}</li>
               {coDaXong && <li>{t('Việc xong hơn 1 tuần: cụm cuối trang (lọc Tất cả).')}</li>}
               {nguoi === 'gv' && <li>{t('Của GV: chỉ việc quá hạn, tới hạn trong 2 ngày hoặc Khẩn của mọi GV.')}</li>}
+              {/* L15: luật từng nhóm (trước là ⓘ ở đầu nhóm / mục) gom vào đây, theo tab đang xem. */}
+              {tabTvv && tab === 'bao-ph' && <li><b>{t('Trao đổi với PH')}</b>: {t('Hạn 23:59 ngày lưu xử lý + 4 (tính cả T7, CN). Chưa liên hệ được: việc vẫn mở, giữ hạn.')}</li>}
+              {tabTvv && tab === 'sau-thi' && <li><b>{t('Sau thi')}</b>: {chenHan(t('Lưu điểm thi thật trước; bước tiếp hạn {han:buoc_tiep_sau_thi} từ ngày có kết quả.'))}</li>}
+              {items.some((it) => it.key === KHOA_CHAM_SPEAKING) && <li><b>{t('Speaking CN khác')}</b>: {t('Bài S chờ chấm ở chi nhánh khác · quá hạn > 30 ngày không vào · không tính vào số việc.')}</li>}
+              {tab === 'van-hanh' && !!data?.daBoQua?.length && <li><b>{t('Đã bỏ qua')}</b>: {t('Việc đã bỏ qua không còn nhắc ai trong phạm vi. Lịch, PA, Case giữ nguyên; thiếu mốc khác thì việc mới hiện lại.')}</li>}
               {xemMotGv && tenGvChon && <li>{t('Đang xem đúng danh sách của {ten}. Bạn làm theo quyền của bạn; nhật ký ghi tên bạn.', { ten: tenGvChon })}</li>}
             </ul>
           </NutLuat>}
@@ -1029,7 +1034,7 @@ export function HoTroHocVienTab() {
           {data && !data.scopeEmpty && tab !== 'duyet' && (mucHien.length > 0 || (coMucDx && tt !== 'chua') || (tab === 'case-hoc-thuat' && !dangTim && tt !== 'da' && !!data.paDangChay?.length)) && (
             <DanhSachViec muc={mucHien} nho={uid != null ? `u${uid}:${tab ?? ''}` : undefined} dem={demMuc} soHien={10} coPt={nguoi !== 'toi' && !xemMotGv && laQuanLy && !chiChamDiem}
               cotHan={tt === 'da' ? t('Hoàn thành') : undefined} chan={mucHien.length > 0 && goiXong ? <div className="flex justify-center px-1 pt-1">{goiXong}</div> : undefined}
-              cum={coMucDx && tt !== 'chua' ? { mo: moCum, doiMo: () => setCumMo(!moCum), tai: taiDx, loc: (x) => tabCua(x) === tab && (x.xong ?? homNay) < moc7, tim: q.trim(), so: demDx?.[tab ?? ''] ?? taiDx.dem?.[tab ?? ''] ?? null } : undefined} dauPhai={tab === 'van-hanh' && coVanHanh ? loiVanHanh : null} luat={tabTvv && tab ? luatNhomTvv(tab) : undefined}
+              cum={coMucDx && tt !== 'chua' ? { mo: moCum, doiMo: () => setCumMo(!moCum), tai: taiDx, loc: (x) => tabCua(x) === tab && (x.xong ?? homNay) < moc7, tim: q.trim(), so: demDx?.[tab ?? ''] ?? taiDx.dem?.[tab ?? ''] ?? null } : undefined} dauPhai={tab === 'van-hanh' && coVanHanh ? loiVanHanh : null} 
               /* VX-WEB: dòng "Vừa xong" máy chủ trả không có trong `/my-work` — nhớ như việc dựng ngoài danh sách (`ngoai`) để panel tìm được. */
               onOpen={(x) => { if (!phang(dsGoc).some((y) => y.key === x.key)) ngoai.current.set(x.key, x); if (x.key === viec) mo(x); else boChuRoi(() => mo(x)); }} chon={viec} xong={xongHien} phien={xong} chamS={{ lop: lopCham, nguoi: nguoiCham, mo: moLopCham, con: conViecKhac, onTiep: keTiep ? () => boChuRoi(() => mo(keTiep)) : null }} moTrang={(x) => !lamTaiCho(x)} moCaDong={moCaDong}
               theoDoi={theoDoi} nguoiAn={xemMotGv ? nguoi : null} anNguoi={chiChamDiem} theCn={dsCn.length > 1 ? (x) => (x.cn != null ? maCn.get(x.cn) ?? null : null) : undefined}
@@ -1166,8 +1171,7 @@ function DaBoQua({ ds, homNay, onKhoiPhuc }: { ds: ViecDaBoQua[]; homNay: string
   if (!ds.length) return null;
   return (
     <section className="card mt-3.5 overflow-clip p-0" aria-label={t('Đã bỏ qua')}>
-      <DaiNhom k="bo-qua" nhan={t('Đã bỏ qua')} chip={t('{n} việc', { n: ds.length })} mo={mo} onMo={() => setMo((x) => !x)} trungTinh
-        luat={<NutLuat label={t('Đã bỏ qua')}>{t('Việc đã bỏ qua không còn nhắc ai trong phạm vi. Lịch, PA, Case giữ nguyên; thiếu mốc khác thì việc mới hiện lại.')}</NutLuat>} />
+      <DaiNhom k="bo-qua" nhan={t('Đã bỏ qua')} chip={t('{n} việc', { n: ds.length })} mo={mo} onMo={() => setMo((x) => !x)} trungTinh />
       {mo && (
         <ul className="m-0 list-none p-0">
           {ds.map((x) => (
@@ -1193,6 +1197,3 @@ function DaBoQua({ ds, homNay, onKhoiPhuc }: { ds: ViecDaBoQua[]; homNay: string
   );
 }
 
-/** UI-CV-TVV (P1): luật hạn của nhóm việc TVV — ⓘ cạnh số đầu nhóm (mockup ghi thành chữ "· hạn 23:59 ngày lưu + 4"). */
-const luatNhomTvv = (k: string) => (k === 'bao-ph' ? <NutLuat label={t('Hạn Trao đổi với PH')}>{t('Hạn 23:59 ngày lưu xử lý + 4 (tính cả T7, CN). Chưa liên hệ được: việc vẫn mở, giữ hạn.')}</NutLuat>
-  : k === 'sau-thi' ? <NutLuat label={t('Sau thi')}>{chenHan(t('Lưu điểm thi thật trước; bước tiếp hạn {han:buoc_tiep_sau_thi} từ ngày có kết quả.'))}</NutLuat> : null);

@@ -532,8 +532,8 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     const xoa = doc('web/src/modules/yThuc/DeleteViolationConfirm.tsx'); const ghi = doc('web/src/modules/yThuc/RecordViolationPanel.tsx'); const kp = doc('web/src/ui/KhungPanel.tsx');
     assert(/imLang = false/.test(xoa) && /if \(!imLang\) hoanTacXoa\(/.test(xoa), 'xoaViPham có cờ imLang bỏ toast xoá');
     assert(/xoaViPham\(toast, id, true\)/.test(ghi) && /t\('Đã hoàn tác'\)/.test(ghi), 'Hoàn tác ghi vi phạm gọi im lặng + báo "Đã hoàn tác"');
-    /* GD-20c (PTA rà #1738): 375 quy chế xuống dòng đủ chữ, không "…"; ⓘ chỉ khi có chi tiết (bỏ ⓘ nhắc lại câu). */
-    assert(/className="min-w-0 flex-1">\{qc\.chu\}/.test(kp) && /\{qc\.chiTiet && <(NutLuat|NutHdQuyChe)/.test(kp) && !/\{qc\.chu\}<\/NutLuat>/.test(kp), 'quy chế không cắt "…" ở mọi bề rộng (PANEL-GON 720); ⓘ chỉ khi có chiTiet');
+    /* GD-20c (PTA rà #1738): 375 quy chế xuống dòng đủ chữ, không "…"; ⓘ chỉ khi có chi tiết (bỏ ⓘ nhắc lại câu). L15: trong panel không ⓘ (`trongPanel`). */
+    assert(/className="min-w-0 flex-1">\{qc\.chu\}/.test(kp) && /\{qc\.chiTiet && (!trongPanel && )?<(NutLuat|NutHdQuyChe)/.test(kp) && !/\{qc\.chu\}<\/NutLuat>/.test(kp), 'quy chế không cắt "…" ở mọi bề rộng (PANEL-GON 720); ⓘ chỉ khi có chiTiet');
   });
   check('NT-SUA P1-2 · đếm bài của việc Nhập điểm: dòng việc "n bài" = đầu panel "còn n / m" (HV ngoài dòng việc / ngừng học không vào)', () => {
     const o = (band: number | null) => ({ required: true, canEdit: true, band, noShow: null, progress: band === null ? 'due' : 'scored' });
@@ -595,5 +595,17 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(/inline-flex min-h-6 max-w-full/.test(chip) && !/[\s`"]h-6\b|max-sm:h-11/.test(chip) && /shrink-0 text-xs text-slate-500">▾/.test(chip), 'ChipBac: min-h, không h-6, ▾ shrink-0');
     assert(/inline-flex min-h-5 max-w-full items-center rounded border px-1\.5 py-px/.test(doc('web/src/modules/classes/BangCanHoTro.tsx')), 'chip mức Cần hỗ trợ: min-h, xuống dòng');
     assert(/KEO_DAI/.test(doc('scripts/kiem-tran-chu.mjs')) && /getClientRects/.test(doc('scripts/kiem-tran-chu.mjs')), 'scripts/kiem-tran-chu.mjs: đo khung chữ thật + chế độ ép chữ dài');
+  });
+
+  check('L15 (chủ SP 07/12) · không ⓘ trong panel: NutLuat tự ẩn trong KhungPanel (nút "?" vẫn vẽ); đầu panel không ⓘ quy chế (375 tại chỗ: "?"); trang Công việc gom ⓘ vào "?"', () => {
+    const nl = doc('web/src/ui/NutLuat.tsx');
+    assert(/useContext\(TrongKhung\)/.test(nl) && /if \(trongPanel && !hoi\) return null;\s+return \(/.test(nl), 'NutLuat: trong panel trả null sau mọi hook, trừ "?"');
+    const kp = doc('web/src/ui/KhungPanel.tsx');
+    assert(!/NutQuyChe/.test(kp) && /ghiQuyCheMo\(\{ chu: quyChe\.chu/.test(kp), 'đầu panel không ⓘ quy chế; câu vẫn ghi cho thẻ "?"');
+    assert(/const hoi375 = quyChe && taiCho && !trongCot \? <button[^>]*sm:hidden[^>]*>\?<\/button>/.test(kp), '375 tại chỗ (panel che thanh trên): "?" ở đầu panel');
+    assert(/<TrongKhung\.Provider value>/.test(kp) && /export const TrongKhung = createContext\(false\)/.test(doc('web/src/ui/khungPanelChung.ts')), 'ngữ cảnh TrongKhung một nơi');
+    const cv = doc('web/src/modules/congViec/HoTroHocVienTab.tsx') + doc('web/src/modules/congViec/ChamSpeakingMuc.tsx');
+    assert(!/luatNhomTvv|luat=\{<NutLuat|luat: <NutLuat/.test(cv), 'trang Công việc: không ⓘ ở đầu nhóm / mục');
+    assert(/<b>\{t\('Trao đổi với PH'\)\}<\/b>/.test(cv) && /<b>\{t\('Đã bỏ qua'\)\}<\/b>/.test(cv) && /<b>\{t\('Speaking CN khác'\)\}<\/b>/.test(cv), 'luật nhóm vào hộp "?" đầu trang');
   });
 }
