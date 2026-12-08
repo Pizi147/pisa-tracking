@@ -44,4 +44,6 @@
 
 ## PR 5 — N169 band tiêu chí làm tròn xuống (nhánh `claude/don-nho-lam-tron`)
 - `bandTieuChi` / `lamTronXuongNua` (shared) cho `bandFromCriteria` + xem trước; `saveScore` chỉ tính lại band khi tiêu chí đổi. code-review high xong. 485/485 + tsc.
-- W gộp: commit sẵn `claude/don-nho-lam-tron-w` (chồng lên PR 5), chờ chủ SP qua PTA; nhận → merge nhánh -w vào PR 5, bỏ → để nguyên.
+- W gộp: chủ SP "Có, đổi cả cũ" → đã merge nhánh -w vào PR 5 (85cc6ce39); code-review high phần W xong (e568a4b14: N169-4, MDK). 514/514 + tsc máy chủ + web.
+- Bản chép mig 02/12 (chỉ đọc, scratchpad `n169-dem.mjs`): 844 lượt đủ W1 + W2 → 239 đổi W, 33 Overall, 36 mức SOS (Mock FT, đều tăng; 22 đã chốt). Đã gửi PTA.
+- Chờ PTA: mở PR theo số này hay chặn Phối hợp tự sinh cho lượt chốt trước N169. Mô tả: scratchpad `pr5-mota.md`.
