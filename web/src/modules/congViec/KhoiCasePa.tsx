@@ -7,7 +7,8 @@ import { ChipHan } from '../../ui/Nhan.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 
 /** E1 (mockup v33 e1): panel việc chính mở Case tại chỗ — view `case-{id}` trong ngăn xếp panel việc (‹ về việc chính). Null = nơi không hỗ trợ (chỉ xem). */
-const KHOA_MO = 'pisa-cpa-mo';
+/* N179 ② (chủ SP 08/12 khuya: "chưa thấy list phương án / case đang chạy"): khối MỞ SẴN; gập một lần thì nhớ theo trình duyệt (khoá mới — bỏ trạng thái gập 03/12). */
+const KHOA_GAP = 'pisa-cpa-gap';
 export const MoCaseTaiCho = createContext<((caseId: number) => void) | null>(null);
 
 /* N131 ④: MỘT bộ chữ trạng thái Case / PA. Dấu nhìn kèm chữ: vòng nét đứt = chờ · chấm đặc = đang chạy · ✓ = xong. */
@@ -25,12 +26,12 @@ export const chuTtCase = (k: CaseLuot['trangThai']) => TT[k].chu();
  * trạng thái. Bấm dòng = bung tại chỗ (điểm / kỳ vọng · MT trước · mô tả · phương án · việc tiếp) + "Mở Case ›" (panel Case, ‹ về việc chính). Một dòng một kiểu mở (không link trong dòng).
  * Dữ liệu đi CÙNG câu việc chính (`chaCuaLuot` `kemCase`) — 0 request thêm.
  */
-export function KhoiCasePa({ cases, nhanLuot }: { cases: CaseLuot[]; /** "W4 NOV MT2" — chữ mờ cạnh tiêu đề. */ nhanLuot: string | null }) {
+export function KhoiCasePa({ cases, nhanLuot, gapSan = false }: { cases: CaseLuot[]; /** "W4 NOV MT2" — chữ mờ cạnh tiêu đề. */ nhanLuot: string | null;
+  /** Chủ SP duyệt #2785 (08/12): trong panel việc tuyến SOS khối GẬP sẵn, bấm mở (không nhớ); hồ sơ HV / Theo dõi vẫn mở sẵn + nhớ gập. */ gapSan?: boolean }) {
   const moCase = useContext(MoCaseTaiCho);
   const [mo, setMo] = useState<number | null>(null);
-  /* Chủ SP 03/12 (xem #2660): khối GẬP SẴN một dòng; mở ra để các bộ phận cùng xem GV định làm gì — nhớ gập / mở theo trình duyệt (như N60). */
-  const [moKhoi, setMoKhoi] = useState(() => { try { return localStorage.getItem(KHOA_MO) === '1'; } catch { return false; } });
-  const doiKhoi = () => { const v = !moKhoi; setMoKhoi(v); try { if (v) localStorage.setItem(KHOA_MO, '1'); else localStorage.removeItem(KHOA_MO); } catch { /* không lưu được: lần sau gập */ } };
+  const [moKhoi, setMoKhoi] = useState(() => { if (gapSan) return false; try { return localStorage.getItem(KHOA_GAP) !== '1'; } catch { return true; } });
+  const doiKhoi = () => { const v = !moKhoi; setMoKhoi(v); if (gapSan) return; try { if (v) localStorage.removeItem(KHOA_GAP); else localStorage.setItem(KHOA_GAP, '1'); } catch { /* không lưu được: lần sau mở */ } };
   if (!cases.length) return null;
   const dem = (k: CaseLuot['trangThai']) => cases.filter((c) => c.trangThai === k).length;
   const tom = (['cho_mo_ta', 'cho_xac_nhan', 'dang', 'xong'] as const).filter((k) => dem(k)).map((k) => { const c = TT[k].chu(); return `${dem(k)} ${c.charAt(0).toLowerCase()}${c.slice(1)}`; }).join(' · ');
@@ -42,7 +43,7 @@ export function KhoiCasePa({ cases, nhanLuot }: { cases: CaseLuot[]; /** "W4 NOV
         <svg className="chev" viewBox="0 0 12 12" aria-hidden><path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
       </button>
       {moKhoi && <>
-      <div className="cpa-cot" aria-hidden><span>{t('Kỹ năng')}</span><span>{t('Nguyên nhân')}</span><span>{t('Phương án')}</span><span>{t('Trạng thái')}</span><span /></div>
+      <div className="cpa-cot" aria-hidden><span>{t('Kỹ năng')}</span><span>{t('Nguyên nhân')}</span><span>{t('Phương án')}</span><span>{t('Trạng thái')}</span><span>{t('Hạn')}</span><span /></div>
       {cases.map((c) => {
         const bung = mo === c.id;
         const thieu = c.band != null && c.kyVong != null && c.band < c.kyVong ? c.kyVong - c.band : null;
@@ -59,6 +60,8 @@ export function KhoiCasePa({ cases, nhanLuot }: { cases: CaseLuot[]; /** "W4 NOV
               <span className={`cp-tt tt-${tt.dau}`}>{tt.dau === 'xong'
                 ? <svg className="cp-dau xong" viewBox="0 0 14 14" aria-hidden><path d="M2.5 7.5l3 3 6-6.5" /></svg>
                 : <i className={`cp-dau tt-${tt.dau}`} aria-hidden />}{tt.chu()}</span>
+              {/* N179 ②: hạn việc tiếp (thường là Ghi kết quả PA) ngay trên dòng — không phải bung mới thấy. */}
+              <span className="cp-han">{tt.dau !== 'xong' && c.viecTiep?.han && c.viecTiep.loaiHan ? <ChipHan loai={c.viecTiep.loaiHan as DeadlineKind} han={c.viecTiep.han} /> : null}</span>
               <svg className="chev" viewBox="0 0 12 12" aria-hidden><path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
             </div>
             {bung && (
