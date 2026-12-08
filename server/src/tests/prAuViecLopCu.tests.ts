@@ -33,7 +33,8 @@ export async function runPrAuViecLopCuTests(t: any) {
     assert(hs.viewer.lopCu?.lopCu === 'MB FT 101' && hs.viewer.lopCu.den === ngayCong(em.roi, NGAY_XEM_LOP_CU), `nhãn lớp cũ: ${JSON.stringify(hs.viewer.lopCu)}`);
     const ghi = Object.entries(hs.viewer).filter(([k, v]) => k !== 'lopCu' && v === true).map(([k]) => k);
     assert(!ghi.length, `cờ ghi bật: ${ghi.join(', ')}`);
-    assert(!hs.dauHoSo.viec.cuaBan.length, 'không có việc của người xem');
+    /* S3 L32: việc vận hành giao đích danh ("GVCN nhận thông tin" của HV mới) vẫn là việc của người đó sau khi em rời lớp — chỉ việc học thuật phải hết. */
+    assert(!hs.dauHoSo.viec.cuaBan.some((x: any) => x.loai !== 'van-hanh'), 'không có việc học thuật của người xem');
     const board: any = skillSupportBoard(P.coreTeacher, em.sid);
     const bat = board.rows.flatMap((r: any) => r.cases).filter((c: any) => c.canEdit || c.canClose || c.coTheXacNhanCase);
     assert(!bat.length, `Case sửa được: ${bat.map((c: any) => c.id).join(', ')}`);

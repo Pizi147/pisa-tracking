@@ -114,6 +114,7 @@ import { migratePrN134 } from './migrate/prN134.ts';
 import { migratePrDauVao } from './migrate/prDauVao.ts';
 import { migratePrGhiDe } from './migrate/prGhiDe.ts';
 import { migratePrNguoiXong } from './migrate/prNguoiXong.ts';
+import { migratePrTuyenChinh } from './migrate/prTuyenChinh.ts';
 import { migratePrTuyenQuaHan } from './migrate/prTuyenQuaHan.ts';
 import { migratePrN158 } from './migrate/prN158.ts';
 import { migratePrN169 } from './migrate/prN169.ts';
@@ -494,7 +495,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
     /* PR-OV13a (SAU prOv1c / prOv12c): xoá Case "Chờ chốt SOS" cũ chưa ai đụng · PA quy chế kỹ năng đã đạt → Kết quả cuối · "đến lúc thi" → mốc MT cuối ·
        Case tạm cho lượt chưa chốt (đổi dữ liệu, chạy lặp được) — mỗi phần một giao dịch. */ for (const b of cacBuocPrOv13a(conn, applied)) buoc(b);
     /* OV-13e: users.requested_role — vai đề nghị khi tự đăng ký (chỉ thêm cột, chạy lặp được). */ buoc(() => migratePrOv13e(conn, applied));
-    /* OV-13l: hạn bàn giao lệnh đang chờ chưa xác nhận = muộn hơn của (ra lệnh + 7 ngày) và hạn cũ, GVBM = GVCN (đổi dữ liệu, chạy lặp được). */ buoc(() => migratePrOv13l(conn, applied));
+    /* OV-13l: hết hiệu lực từ S3 XM-1 (L33 thay mốc 7 ngày) — bước rỗng, giữ thứ tự. */ buoc(() => migratePrOv13l(conn, applied));
     /* OV-13n: bảng §5.3 bỏ "Trao đổi ngắn với HV" ở SOS 2–3 — việc điền sẵn chưa làm của lượt SOS 2–3 → bỏ (đổi dữ liệu, chạy lặp được). */ buoc(() => migratePrOv13n(conn, applied));
     /* OV-13m: learning_cycles.buoc_tiep_hen — Hẹn bắt đầu lộ trình mới sau thi (chỉ thêm cột, chạy lặp được). */ buoc(() => migratePrOv13m(conn, applied));
     /* HD-a: users.da_xem_huong_dan — dải "Mới dùng PISA?" nhớ theo tài khoản (chỉ thêm cột, chạy lặp được). */ buoc(() => migratePrHd(conn, applied));
@@ -672,6 +673,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrNguoiXong(conn, applied));
   /* N158 (PTA chốt 09/12): violations.khoi_phuc_luc — Khôi phục vi phạm từ Lịch sử; chỉ thêm cột (sau rut_luc như schema.sql). */
   buoc(() => migratePrN158(conn, applied));
+  /* S3 D1 (PTA 09/12): việc chính của tuyến = dòng tasks — chỉ thêm cột tuyen_loai / tuyen_khoa. */
+  buoc(() => migratePrTuyenChinh(conn, applied));
   /* N169 (PTA chốt 08/12): mốc band Writing làm tròn xuống — chụp W1 / W2 lượt Mock có W đổi vào một dòng demo_config (`ketQuaWCu`). */
   buoc(() => migratePrN169(conn, applied));
   /* N163 (chủ SP 08/12): số buổi Tutor khi Không đạt kỳ vọng do Học viên — chỉ thêm cột. */

@@ -1959,7 +1959,7 @@ api.post('/classes', requireAuth, wrap((req) => {
 api.post('/classes/bulk', requireAuth, wrap((req) => {
   const b = req.body ?? {};
   if (!b.dryRun) maybeSimulateSaveFailure();
-  return intakeSvc.taoLopHangLoat(principalOf(req), { rows: b.rows, idempotencyKey: b.idempotencyKey ?? null, dryRun: !!b.dryRun });
+  return intakeSvc.taoLopHangLoat(principalOf(req), { rows: b.rows, idempotencyKey: b.idempotencyKey ?? null, dryRun: !!b.dryRun, taoViec: b.taoViec });
 }));
 
 // ============================================================ Học viên & Lớp · hồ sơ lớp (PR-Qa)
@@ -2137,7 +2137,7 @@ api.post('/intake/commit', requireAuth, wrap((req) => {
     rows: b.rows ?? [],
     classId: toInt(b.classId) || toInt(b.defaultClassId) || null,
     defaultStartWeek: b.defaultStartWeek ?? null, monDangKy: b.monDangKy ?? null,
-    idempotencyKey: b.idempotencyKey,
+    idempotencyKey: b.idempotencyKey, taoViec: b.taoViec,
   });
 }));
 /** R2 C5: Hoàn tác Thêm HV `{ nhap }` (id nhật ký của lô) — cả lô vào Thùng rác (Khôi phục 30 ngày); quá 15 phút → 409. */
@@ -3514,7 +3514,7 @@ api.post('/students/:id/status', requireAuth, wrap((req) => {
   const status = req.body?.status;
   if (!['active', 'inactive', 'finished'].includes(status)) throw badRequest('Trạng thái không hợp lệ.');
   /* RKC: em có quyết định chuyển lớp chờ → huỷ quyết định cùng lúc (`huyLenh: true` khi hộp đã nêu dòng đó; không thì máy hỏi). */
-  return trangThaiHvSvc.doiTrangThai(principalOf(req), pInt(req, 'id'), { status, date: req.body?.date ?? demoToday(), reason: req.body?.reason, endKind: req.body?.endKind ?? null, huyLenh: req.body?.huyLenh === true });
+  return trangThaiHvSvc.doiTrangThai(principalOf(req), pInt(req, 'id'), { status, date: req.body?.date ?? demoToday(), reason: req.body?.reason, endKind: req.body?.endKind ?? null, huyLenh: req.body?.huyLenh === true, taoViec: req.body?.taoViec });
 }));
 /** P7 (N11, k2): "Khi lưu, web sẽ" của hộp Tạm dừng / Kết thúc học (`ketThuc=1` = ô "Có thể quay lại học" tắt) + câu chặn nếu có. */
 api.get('/students/:id/trang-thai/xem-truoc', requireAuth, wrap((req) => trangThaiHvSvc.xemTruocTrangThai(principalOf(req), pInt(req, 'id'), qStr(req, 'ketThuc') === '1')));
@@ -3549,7 +3549,7 @@ api.post('/students/:id/hoc-lai', requireAuth, wrap((req) => {
   const b = req.body ?? {};
   return studentSvc.hocLai(principalOf(req), pInt(req, 'id'), {
     date: b.date ?? undefined, lyDo: b.lyDo, moLaiLop: b.moLaiLop === true,
-    lopMoiId: b.lopMoiId ? Number(b.lopMoiId) : null, mucTieu: b.mucTieu ?? null, thangThi: b.thangThi ?? null,
+    lopMoiId: b.lopMoiId ? Number(b.lopMoiId) : null, mucTieu: b.mucTieu ?? null, thangThi: b.thangThi ?? null, taoViec: b.taoViec,
   });
 }));
 /** PR-LUI-b: làm nhiều học viên một lần — Kết thúc học · Lưu trữ · Bỏ lưu trữ · Học lại · Huỷ / Khôi phục chuyển lớp. Chỉ Quản lý / Quản trị (kiểm từng học viên ở máy chủ). */

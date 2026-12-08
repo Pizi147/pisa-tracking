@@ -76,8 +76,8 @@ export async function runPrOv13lTests(t: YThucTestKit) {
     assert(d.kiemDongLenh({ huong: 'chuyen_lop', lopDichId: 5, lopDichFt: true, nguonFt: true, tuan: T2, homNay: THU5, lyDo: 'x', khacGoiY: false, mucTieu: null, ngayXemLai: null }) === d.LOI_TUAN_BAT_DAU, 'câu lỗi');
     assert(d.nhanTuanBatDau(THU5, THU5) === `Ngay hôm nay · T5 ${THU5.slice(8, 10)}/${THU5.slice(5, 7)}/${THU5.slice(0, 4)}`, d.nhanTuanBatDau(THU5, THU5));
   });
-  check('L13-2 · hanBanGiaoLenh: mọi lệnh ≥ ra lệnh + 7 ngày (tính cả ngày ra lệnh), GVBM = GVCN; Cuối khoá giữ mốc hết tuần Final khi muộn hơn', () => {
-    const bay = addDays(THU5, 6);
+  check('L13-2 · hanBanGiaoLenh: hạn theo L33 (S3 XM-1: T5 → CN), GVBM = GVCN; Cuối khoá giữ mốc hết tuần Final khi muộn hơn', () => {
+    const bay = addDays(THU5, 3);   // S3 XM-1 (L33): T5 → Chủ nhật
     for (const o of [{ nguonFt: true, boiCanh: 'giua-khoa', tuanFinal: null }, { nguonFt: false, boiCanh: 'giua-khoa', tuanFinal: null }, { nguonFt: false, boiCanh: 'cuoi-khoa', tuanFinal: addDays(T2, -7) }]) {
       const h = d.hanBanGiaoLenh({ ...o, ngay: THU5 });
       assert(h.gvbm === bay && h.gvcn === bay, `${JSON.stringify(o)} → ${JSON.stringify(h)}`);
@@ -99,11 +99,11 @@ export async function runPrOv13lTests(t: YThucTestKit) {
   conn.prepare(`INSERT INTO assessment_scores (attempt_id, skill, band, comment, entered_by, entered_at) VALUES (?, 'listening', 5.5, 'Nghe sót số', ?, ?)`).run(dangDo, gvCu, NOW);
   const caseA = Number(conn.prepare(`INSERT INTO sos_cases (student_id, cycle_id, category, topic, origin_kind, status, sos_level, detected_at, created_at) VALUES (?,?, 'listening', 'listening', 'teacher_report', 'open', 1, ?, ?)`)
     .run(a.sid, a.cyc, TODAY, NOW).lastInsertRowid);
-  await checkAsync('L13-3 · Ngay hôm nay (Thứ Năm): đã chuyển trong cùng lần lưu — ghi danh cũ đóng / mới mở từ hôm nay, lộ trình giữ id, điểm đã có ở lớp cũ, bài chưa thi sang lớp mới, Case đi theo, hạn 7 ngày, "Đã nhận"', async () => {
+  await checkAsync('L13-3 · Ngay hôm nay (Thứ Năm): đã chuyển trong cùng lần lưu — ghi danh cũ đóng / mới mở từ hôm nay, lộ trình giữ id, điểm đã có ở lớp cũ, bài chưa thi sang lớp mới, Case đi theo, hạn L33, "Đã nhận"', async () => {
     const r = await voiNgay(THU5, () => ra(FT_A, 'giua-khoa', { studentId: a.sid, huong: 'chuyen_lop', toClassId: FT_B, tuan: THU5 }));
     assert(r.failed.length === 0 && r.daChuyen.includes(a.sid), JSON.stringify(r));
     const l = lenhCua(a.sid);
-    assert(l.trang_thai === 'da_chuyen' && l.tuan_bat_dau === THU5 && l.han_gvbm === addDays(THU5, 6) && l.han_gvcn === addDays(THU5, 6), JSON.stringify(l));
+    assert(l.trang_thai === 'da_chuyen' && l.tuan_bat_dau === THU5 && l.han_gvbm === addDays(THU5, 3) && l.han_gvcn === addDays(THU5, 3), JSON.stringify(l));
     const g = ghiDanh(a.sid), cu = get(`SELECT * FROM enrollments WHERE student_id = ? AND class_id = ?`, a.sid, FT_A);
     assert(g.class_id === FT_B && g.started_at === THU5 && cu.status === 'transferred' && cu.ended_at === THU5, JSON.stringify([g, cu]));
     assert(khoa(a.sid).id === a.cyc, 'lộ trình giữ nguyên id');
@@ -240,7 +240,7 @@ export async function runPrOv13lTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ migrate hạn bàn giao
-  check('L13-10 · migrate prOv13l: lệnh chờ chưa xác nhận → hạn = muộn hơn của (ra lệnh + 7 ngày) và hạn cũ, GVBM = GVCN; đã xác nhận / đã chuyển không đổi; chạy lại không đổi gì', () => {
+  check('L13-10 · migrate prOv13l hết hiệu lực (S3 XM-1, L33 thay mốc 7 ngày): lệnh chờ / đã xác nhận đều giữ hạn, không báo gì', () => {
     const nguon = lop('FT', 5);
     const ins = (sid: number, hanBm: string, hanCn: string, o: { trang?: string; xn?: string | null } = {}) => Number(conn.prepare(
       `INSERT INTO lenh_chuyen_lop (student_id, lop_nguon_id, huong, boi_canh, tuan_bat_dau, ly_do, nguoi_ra_lenh, ngay_ra_lenh, trang_thai, han_gvbm, han_gvcn, xac_nhan_luc, tao_luc)
@@ -252,13 +252,10 @@ export async function runPrOv13lTests(t: YThucTestKit) {
     const ap: string[] = [];
     mig.migratePrOv13l(conn, ap);
     const h = (id: number) => get('SELECT han_gvbm, han_gvcn FROM lenh_chuyen_lop WHERE id = ?', id);
-    assert(h(ngan).han_gvbm === addDays(T2, 6) && h(ngan).han_gvcn === addDays(T2, 6), `ngắn: ${JSON.stringify(h(ngan))}`);
-    assert(h(dai).han_gvbm === addDays(T2, 9) && h(dai).han_gvcn === addDays(T2, 9), `không sớm hơn hạn cũ: ${JSON.stringify(h(dai))}`);
+    assert(h(ngan).han_gvbm === addDays(T2, 1) && h(ngan).han_gvcn === addDays(T2, 2), `ngắn giữ hạn L33: ${JSON.stringify(h(ngan))}`);
+    assert(h(dai).han_gvbm === addDays(T2, 9) && h(dai).han_gvcn === addDays(T2, 9), `dài: ${JSON.stringify(h(dai))}`);
     assert(h(xn).han_gvbm === addDays(T2, 1), 'đã xác nhận không đổi');
-    assert(ap.length === 1, JSON.stringify(ap));
-    const lan2: string[] = [];
-    mig.migratePrOv13l(conn, lan2);
-    assert(lan2.length === 0, `lần hai: ${JSON.stringify(lan2)}`);
+    assert(ap.length === 0, JSON.stringify(ap));
   });
 
   // ------------------------------------------------------------------ qua HTTP

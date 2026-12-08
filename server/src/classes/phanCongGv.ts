@@ -214,7 +214,7 @@ export function luuPhanCong(p: Principal, body: { lop?: unknown; hieuLuc?: HieuL
         san: { homNay: hom, cot: bg.cot.get(l.classId)!, viecMo: bg.viecMo.get(l.classId)! },
         doi: rows.map((r) => ({ id: r.id, khoa: r.khoa, nguoiCu: r.nguoi_cu, nguoiMoi: r.nguoi_moi, hieuLuc: ngay, taoBanGiao: r.taoBanGiao === 1 })) }, g);
       /* LPB-0 (N73 ②): cặp có tích "Tạo việc bàn giao · báo BPXL" → MỘT việc BPXL "Nhận thông tin · Đổi GV" của lớp (kể cả "Ngay hôm nay") · lịch chờ bị thay → việc cũ theo. */
-      ntLo.push({ lop: { id: l.classId, branch_id: l.branchId }, doi: rows.filter((r) => r.taoBanGiao === 1).map((r) => ({ id: r.id, hieuLuc: ngay })) });
+      ntLo.push({ lop: { id: l.classId, branch_id: l.branchId, ct: l.ct }, doi: rows.filter((r) => r.taoBanGiao === 1).map((r) => ({ id: r.id, hieuLuc: ngay })) });
       ntThay.push(...thay);
       /* Luôn áp ở "hôm nay" (kể cả không ô nào đổi) — đúng đường cũ: dòng môn gộp cũ hết việc thì kết thúc như mọi lần lưu. */
       const r = homNay ? apDoiLop(p, l.classId, rows, ngay, { g, duocXep: xepNho.get(l.branchId), via: l.full ? 'quan_ly' : 'gvcn', san: { lo: sanHn!, active: sau.active.get(l.classId)! },
