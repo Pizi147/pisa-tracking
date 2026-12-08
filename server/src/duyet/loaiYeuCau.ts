@@ -10,7 +10,7 @@ import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { sqlNguongMiniTest } from '../platform/cauHinh.ts';
 import type { Principal } from '../permissions.ts';
 import {
-  BAC_0_NHAN, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_SUA_KHAI_LECH, PHIEU_BAN_GIAO_MO_SQL, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, THANG, caseTopicLabel, hanKyGhiKetQua, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
+  BAC_0_NHAN, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_HET_HAN_BO, LY_DO_SUA_KHAI_LECH, PHIEU_BAN_GIAO_MO_SQL, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, THANG, caseTopicLabel, hanKyGhiKetQua, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
   type InterventionKind, type LoaiYeuCau, type TrangThaiYc,
   type TruongDeXuat,
 } from '../../../shared/domain/index.ts';
@@ -40,7 +40,7 @@ import { apDungDeXuatChuyenLop, kiemDeXuatChuyenLop, nguoiNhanCuaLop } from '../
 import { apDungSuaKhai, chotDeXuatYThuc, duyetThuHoiYThuc, quetYThucHetHan, huyThuHoiYThuc, kiemNguoiGuiYThuc, kiemRutSuaKhai, rutDeXuatYThuc, soLieuThuHoi, suaDeXuatYThuc } from '../yThuc/xuLy.ts';
 import { dongViecTheoXuLy } from '../yThuc/baoPhTvv.ts';
 import { apDungDeNghiHan } from '../worklist/deNghiHan.ts';
-import { apDungDeNghiBo, quetDeNghiBo } from '../yThuc/deNghiBo.ts';
+import { apDungDeNghiBo } from '../yThuc/deNghiBo.ts';
 import { VIEC_DA_DONG_SQL } from '../worklist/giaoViec.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 
@@ -132,6 +132,8 @@ export type DinhNghiaLoai = {
   chet?: { sql: string; lyDo: string;
     /** OV-13b: sau khi thẻ tự đóng — đảo bảng nguồn (thẻ đổi PA trả PA gốc). Trong giao dịch của `quetYeuCau`. */
     sau?: (yc: YeuCauRow) => void };
+  /** N170: quá hạn duyệt → thẻ tự đóng (`tu_dong`, lý do này) thay vì báo "Quá hạn duyệt" — trong câu quá hạn sẵn có của `quetYeuCau`, 0 câu thêm. */
+  hetHan?: string;
   /** Báo QL: tạo thẻ mới (ON CONFLICT DO NOTHING) + trả số thẻ tạo. Gọi trong `quetYeuCau`; không có gì để tạo thì không mở tx. */
   quet?: (conn: any, homNay: string) => number;
   /** Nạp phần riêng của loại cho MỘT lô thẻ (một câu) → `ngu.them.get(yc.id)`. */
@@ -1153,7 +1155,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       lyDo: 'Việc đã đổi',
     },
     /* Quá 3 ngày chưa duyệt (lúc đọc, không hàm đêm) → đề nghị hết, bước vẫn làm. */
-    quet: (conn, homNay) => quetDeNghiBo(conn, homNay),
+    hetHan: LY_DO_HET_HAN_BO,
     /* Mọi chữ thẻ đã lưu ở `du_lieu` / `ly_do` lúc gửi — không câu nạp riêng. */
     moTa: (yc, ngu) => {
       const d = (() => { try { return JSON.parse(yc.du_lieu ?? '{}'); } catch { return {}; } })() as { ten?: string };

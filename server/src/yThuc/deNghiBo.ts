@@ -2,12 +2,12 @@
  * N170 (chủ SP 08/12 tối, PTA chốt) — "Đề nghị bỏ" việc Phối hợp SOS HỆ THỐNG sinh: thẻ Chờ duyệt `bo_phoi_hop` (mẫu "Đề nghị đổi hạn" N119 — `deNghiHan.ts`).
  * Tệp riêng (không trong `phoiHop.ts`) để `phoiHop` không nhập `duyet/yeuCau` — vòng nhập đó làm `metrics.ts` chạy trước khi `phoiHop` khởi tạo xong.
  */
-import { COORDINATION_REMOVE_REASON_LABEL, LY_DO_HET_HAN_BO, type CoordinationRemoveReason } from '../../../shared/domain/index.ts';
+import { COORDINATION_REMOVE_REASON_LABEL, type CoordinationRemoveReason } from '../../../shared/domain/index.ts';
 import type { Principal } from '../permissions.ts';
 import { db, tx } from '../db.ts';
 import { badRequest, conflict } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
-import { chotYeuCau, taoYeuCau } from '../duyet/yeuCau.ts';
+import { taoYeuCau } from '../duyet/yeuCau.ts';
 import { DOI_TUONG_BO, boThang, ghiBo, kiemBo, kiemLyDoBo, loadAction, tieuDeViec, viewOf, type CoordinationAction } from './phoiHop.ts';
 
 /**
@@ -37,10 +37,3 @@ export function apDungDeNghiBo(p: Principal, yc: { doi_tuong_id: number; du_lieu
   ghiBo(p, r, d.reasonCode, d.reasonText ?? '');
 }
 
-/** Quét (`quetYeuCau`, lúc đọc — không hàm đêm): thẻ quá hạn 3 ngày → `tu_dong` + `LY_DO_HET_HAN_BO`; việc giữ nguyên. Trả số thẻ. */
-export function quetDeNghiBo(conn: any, homNay: string): number {
-  const ds = conn.prepare(`SELECT doi_tuong_id FROM yeu_cau_duyet WHERE loai = 'bo_phoi_hop' AND trang_thai = 'cho' AND han_duyet IS NOT NULL AND han_duyet < ?`).all(homNay) as any[];
-  if (!ds.length) return 0;
-  tx(() => { for (const y of ds) chotYeuCau(conn, { loai: 'bo_phoi_hop', doiTuongLoai: DOI_TUONG_BO, doiTuongId: y.doi_tuong_id }, 'tu_dong', { lyDo: LY_DO_HET_HAN_BO }); });
-  return ds.length;
-}

@@ -259,13 +259,15 @@ function quetThat(homNay: string) {
 
   const coHan = Object.entries(LOAI_YC_META as Record<string, LoaiYcMeta>).filter(([, m]) => m.kieuNut !== 'nhac').map(([k]) => k);
   const qua = conn.prepare(
-    `SELECT y.id, y.loai, y.lop_id, y.hoc_vien_id, y.chi_nhanh_id, y.han_duyet, s.full_name AS hv FROM yeu_cau_duyet y LEFT JOIN students s ON s.id = y.hoc_vien_id
+    `SELECT y.id, y.loai, y.doi_tuong_loai, y.doi_tuong_id, y.lop_id, y.hoc_vien_id, y.chi_nhanh_id, y.han_duyet, s.full_name AS hv FROM yeu_cau_duyet y LEFT JOIN students s ON s.id = y.hoc_vien_id
       WHERE y.trang_thai = 'cho' AND y.han_duyet IS NOT NULL AND y.han_duyet < ? AND y.loai IN (${coHan.map(() => '?').join(',')})
         AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.dedup_key = 'qua_han_duyet:' || y.id)`,
   ).all(homNay, ...coHan) as any[];
   if (!qua.length) return;
   tx(() => {
     for (const r of qua) {
+      const het = dinhNghiaCua(r.loai)?.hetHan;
+      if (het) { chotYeuCau(conn, { loai: r.loai, doiTuongLoai: r.doi_tuong_loai, doiTuongId: r.doi_tuong_id }, 'tu_dong', { lyDo: het }); continue; }
       for (const uid of nguoiNhanThe(conn, r)) {
         notify({
           userId: uid, kind: 'duyet_qua_han',
