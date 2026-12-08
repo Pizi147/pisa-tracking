@@ -36,4 +36,4 @@
 - **Deploy cần migrate** (thêm một cột) — ghi vào hướng dẫn deploy khi chủ SP bảo.
 - Kiểm: `prKv,prCuoiKhoa` 416/416 (N163: vượt mốc / -1 / 2.5 / "3" → 400, 0, 3, đúng mốc, về 0 huỷ Case, lệnh chưa thi hành); 11 tệp liên quan 661/661; tsc máy chủ + web đạt. Ảnh trước | sau 1440 / 375: chờ PTA báo máy rảnh.
 - Tốc độ: 0 câu thêm (cột đọc cùng câu sẵn có).
-- Máy chủ: không gửi `tutor` = 0 (hồ sơ HV `ghiKetLuanFt` chưa có ô số buổi → Học viên ở hồ sơ vẫn không Case) — [XM] hỏi PTA có cần ô ở hồ sơ HV không.
+- PTA chốt [XM]: không gửi `tutor` = mặc định 5 (`tutorHvMacDinh()`), chỉ 0 rõ ràng mới không Case; không thêm ô ở hồ sơ HV. Áp cho mọi đường: panel, hồ sơ HV, trang Cuối khoá lớp (PUT ky-vong + chốt cả lớp chuyển ngay), bảng Kết quả đầu ra lớp FT. Chữ "không Case" ở hồ sơ HV / bảng KQĐR / ⓘ Cuối khoá đổi thành "Case + Tutor 5 buổi". Dòng lưu trước N163 (cột NULL) vẫn không Case khi thi hành lệnh. Commit 9…: xem `git log claude/don-nho-xet-ky-vong`.
