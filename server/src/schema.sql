@@ -2624,7 +2624,7 @@ CREATE INDEX IF NOT EXISTS idx_sca_giao ON sos_coordination_actions(phu_trach_id
 CREATE INDEX IF NOT EXISTS idx_tinh_hinh_giao ON tinh_hinh_hoc_tap(phu_trach_id) WHERE phu_trach_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_meeting_phan_giao ON meeting_phan(phu_trach_id) WHERE phu_trach_id IS NOT NULL;
 -- N167 tên ghi đè (PTA 08/12): TÊN người dùng đặt lại cho việc có khối giao việc — chỉ dòng đã đổi (về tên máy = xoá dòng); `ten` không gồm " · HV". Đặt SAU khối GV-1 (phép kiểm GV1-9 cắt khối đó).
--- Đọc qua nhoThamChieu (trigger tg_tc_viec_ten_* ở cuối tệp); lịch sử viec_giao_lan truong 'ten'; dọn cùng các chỗ dọn viec_mo_ta. migrate/prTenGhiDe.ts.
+-- Đọc qua nhoThamChieu (trigger tg_tc_viec_ten_* ở cuối tệp); lịch sử viec_giao_lan truong 'ten'; dọn cùng các chỗ dọn mô tả việc (VH1b-5 cắt khối có chữ bảng mô tả). migrate/prTenGhiDe.ts.
 CREATE TABLE IF NOT EXISTS viec_ten (
   loai TEXT NOT NULL, ref_id INTEGER NOT NULL, ten TEXT NOT NULL, sua_boi INTEGER REFERENCES users(id), sua_luc TEXT NOT NULL,
   PRIMARY KEY (loai, ref_id)
