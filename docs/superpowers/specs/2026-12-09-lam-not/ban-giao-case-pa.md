@@ -12,10 +12,10 @@ Nhánh `claude/case-pa-f3f92e` (worktree `.claude/worktrees/n156-mo-ta-dep-7e3ef
 ## Thiết kế N157 (đã làm, PR máy chủ)
 - `sosState.ts`: `PA_DANG_CHAY` (mở, chưa khép, không phải PA máy gán chưa xác nhận; đề xuất chờ duyệt có tính) · `TOI_DA_PA_CHAY = 3` · `LY_DO_DU_PA` · `soPaDangChay`.
 - `recordIntervention`: chặn trong giao dịch (sau tra khoá gửi lại) khi ≥ 3; bỏ qua Thay PA (`thayThe`), Đổi PA (`doiPa`), PA "đã xong".
-- `xacNhanPaQuyChe`: chặn ≥ 3 (trong giao dịch), KHÔNG khép PA GV. `apDungGiuPaGv tu_choi`: không khép PA GV (ponytail: không kiểm trần).
+- `xacNhanPaQuyChe`: chặn ≥ 3 (trong giao dịch), KHÔNG khép PA GV. `apDungGiuPaGv tu_choi`: không khép PA GV, đủ 3 → chặn lúc Head bấm (quá hạn tự duyệt không thêm PA, không chặn).
 - `caseDetail.themPaChan` = lý do khi đủ 3 (đọc từ danh sách đã nạp, 0 câu thêm) — web tắt nút "+ Thêm PA" + nói lý do (PR giao diện).
 - Giữ `traPaGv` để Hoàn tác lần xác nhận cũ còn `paGvThay`.
-- Phép kiểm: `prN157` (N157-1..3), `prSosTamPa` STP-4 / STP-6 đổi theo N157 + STP-4b (trần ở Xác nhận PA).
+- Phép kiểm: `prN157` (N157-1..4), `prSosTamPa` STP-4 / STP-6 đổi theo N157 + STP-4b (trần ở Xác nhận PA) + STP-6b (trần lúc Head từ chối).
 - [XM] đã nhắn PTA: chữ web "Theo PA quy chế = PA của GV dừng" phải đổi (PR giao diện): `CaseSosControls.tsx:255`, `shared/domain/quyChe.ts:11`, hướng dẫn.
 
 ## A3 (đã làm, cùng PR máy chủ)
@@ -23,7 +23,16 @@ Nhánh `claude/case-pa-f3f92e` (worktree `.claude/worktrees/n156-mo-ta-dep-7e3ef
 - F16 `classIssueBoard`: "Đã xong" bỏ Case máy đóng (`system_close_reason`); Hiệu quả PA đã loại `system_closed` từ trước; phanTich khác không đếm Case `done`. Kiểm "A3 F16" (prHvl).
 - Sổ: Case `cho_nhan` → việc còn mở `khong_tinh = 'cho-ban-giao'` (1 câu / lượt tính sổ). `giaoChuCase(…, moc)`: mốc đổi người = ngày SAU hạn kỳ cuối của A (≤ hôm nay) → kỳ khoảng chờ đặt lại hạn không thành "Chưa làm" của A. Kiểm T25c (prN140).
 - Số câu (tocDo): /my-work/vua-xong, /da-xong +1 (23 → 24); /phan-tich/giao-vien +1 (84 → 85); /giao-vien/:id/chi-so +1 (102 → 103); còn lại như cũ.
-- KHÔNG làm (đã báo PTA): `scripts/doi-chieu-n140.py` + migrate có cờ khôi phục 9 Case nhóm 1 → PR riêng.
+- Mốc nhận đổi theo spec (ngày sau hạn kỳ cuối của A) — điều kiện (3) của PTA thoả bằng "làm đúng spec"; T25c kiểm.
+
+## Quyết định PTA 09/12
+- [XM] N157 ĐỒNG Ý (lời chủ SP 09/12 mới hơn SOS-TAM-PA 11/11): bỏ khép PA GV ở `xacNhanPaQuyChe` + `apDungGiuPaGv tu_choi`; giữ "Chọn PA", trần 3; Thay / Đổi / nhập bù "đã xong" không tính.
+  Đủ 3 → chặn ở cả hai đường, lý do kèm bước tiếp (`LY_DO_DU_PA`: "Đủ 3 PA đang chạy — hoàn thành hoặc xoá một PA trước."). Quá hạn tự duyệt không chặn.
+- 3 PA bản chép (468 / Case 420, 490 / Case 580, 493 / Case 585): KHÔNG tự mở lại, kể cả bằng migrate — liệt kê + cách khôi phục đề xuất trong mô tả PR máy chủ; PTA gom hỏi chủ SP.
+- A3: TÁCH (không bỏ) phần dữ liệu ra PR riêng.
+
+## Việc để sau
+- PR "dữ liệu A3" (S1 tự làm SAU khi PR máy chủ merge): `scripts/doi-chieu-n140.py` + migrate có cờ khôi phục 9 Case nhóm 1 + đề xuất khôi phục 3 PA N157 (468 / 490 / 493) để PTA hỏi chủ SP một lần; thử trên `mig.sqlite`, đếm dòng trước / sau.
 
 ## Tiến độ
 - [x] N157 máy chủ + phép kiểm

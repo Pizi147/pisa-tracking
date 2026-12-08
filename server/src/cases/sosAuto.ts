@@ -256,8 +256,8 @@ export function apDungGiuPaGv(yc: { doi_tuong_id: number; du_lieu: string | null
   } else if (kieu === 'tra') {
     conn.prepare('UPDATE case_interventions SET superseded_by = NULL, updated_at = ? WHERE id = ?').run(nowIso(), q.id);
   } else {
-    /* N157 (chủ SP 09/12): PA của GV KHÔNG khép — chạy song song với PA quy chế.
-       ponytail: Head từ chối không kiểm trần 3 PA (hộp duyệt / quét không chặn được); vượt trần chỉ khi GV đã có 3 PA khác loại — thêm chặn ở `giuPaGv` nếu gặp. */
+    /* N157 (chủ SP 09/12): PA của GV KHÔNG khép — chạy song song với PA quy chế; đủ 3 PA đang chạy → chặn lúc Head bấm (PTA 09/12; quá hạn tự duyệt không thêm PA). */
+    if (soPaDangChay(q.case_id, q.id) >= TOI_DA_PA_CHAY) throw badRequest(LY_DO_DU_PA);
     /* Q4: chạy ngay — Tutor máy gán không cần Số buổi (TU11, chủ SP 19/11: như Xác nhận PA; GV ghi "a / b" ở lần Ghi kết quả đầu). */
     const moc = q.moc_quy_che ? mocPaQuyChe(q.id, q.moc_quy_che, today) : null;
     conn.prepare(`UPDATE case_interventions SET superseded_by = NULL, status = 'started', started_date = ?, cycle_no = 1, cycle_started_on = ?, action_due = ?, followup_due = ?,

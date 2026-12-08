@@ -220,6 +220,19 @@ export async function runPrSosTamPaTests(t: YThucTestKit) {
     void GV;
   }));
 
+  check('STP-6b · N157: Case đủ 3 PA đang chạy → Head "Không duyệt" Giữ PA của tôi bị chặn (400, lý do + bước tiếp), thẻ vẫn chờ, PA quy chế không chạy', () => thu(() => {
+    const { c, g, q } = chotVoiPaGv(khacLoai);
+    sosAuto.giuPaGv(QL, q.id, {});
+    themPa(c.id, 'teaching_adjust'); themPa(c.id, 'extra_support');
+    const y = theCho(q.id);
+    const e = loiCua(() => yeuCau.tuChoiYeuCau(P.admin, y.id, 'Theo quy chế, SOS này cần Tutor.'));
+    assert(e?.status === 400 && /3 PA/.test(String(e.message)) && /hoàn thành hoặc xoá/.test(String(e.message)), `chặn: ${e?.status} ${e?.message}`);
+    xoaNho();
+    assert(theCho(q.id)?.trang_thai === 'cho', 'thẻ vẫn chờ');
+    assert(one('SELECT status FROM case_interventions WHERE id = ?', q.id).status === 'planned', 'PA quy chế không chạy');
+    assert(one('SELECT status FROM case_interventions WHERE id = ?', g.id).status === 'started', 'PA GV vẫn chạy');
+  }));
+
   check('STP-7 · quá 3 ngày QL chưa trả lời → máy chốt theo PA GV (thẻ tự đóng, PA quy chế "Đổi PA"); trước hạn không đổi', () => thu(() => {
     const { g, q } = chotVoiPaGv(khacLoai);
     sosAuto.giuPaGv(QL, q.id, {});

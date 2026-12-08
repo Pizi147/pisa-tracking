@@ -38,7 +38,7 @@ export const PA_NO_KET_QUA = (iv = 'iv', sc = 'sc', s = 's') => `${iv}.status IN
  */
 export const PA_DANG_CHAY = (iv = 'iv') => `(${iv}.status IN ('planned', 'started') AND ${iv}.closed_reason IS NULL AND ${iv}.superseded_by IS NULL AND ${NOT_UNCONFIRMED_PRESET(iv)})`;
 export const TOI_DA_PA_CHAY = 3;
-export const LY_DO_DU_PA = `Đủ ${TOI_DA_PA_CHAY} PA đang chạy — kết thúc một PA rồi mới thêm PA mới.`;
+export const LY_DO_DU_PA = `Đủ ${TOI_DA_PA_CHAY} PA đang chạy — hoàn thành hoặc xoá một PA trước.`;
 /** Số PA đang chạy của Case (trừ PA `boQua`) — một câu. */
 export function soPaDangChay(caseId: number, boQua: number | null = null): number {
   return (db().prepare(`SELECT COUNT(*) n FROM case_interventions iv WHERE iv.case_id = ? AND iv.id IS NOT ? AND ${PA_DANG_CHAY('iv')}`).get(caseId, boQua) as any).n;
