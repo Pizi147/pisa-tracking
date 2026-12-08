@@ -33,8 +33,8 @@ Không mất thao tác: ˅, bấm tên bước mở việc, "Xem n bước đã 
 
 ## Ảnh
 
-Demo DB không có tuyến SOS nhiều bước → ảnh chụp panel việc chính SOS (dòng chèn vào `/api/my-work` như L17) với Tuyến thay bằng tuyến thật `vi_pham/23` (Phạm Bảo Ngọc: GV ghi 3 vi phạm · GVCN đề xuất RP1 · Head duyệt đang làm · 2 bước ○ cùng lúc) qua route Playwright, mở mọi ˅.
-Ảnh `tn-{1440,375}-vp23-{truoc,sau}.png`, `pn-{1440,375}-vp23-{truoc,sau}.png`, mockup `mk-c1-1440.png` (scratchpad `l18\`, không commit).
+Ảnh chính: panel việc chính SOS trên **lượt SOS thật 152** (Ngô Bảo Châu · SOS 3 · MT2, GVCN Trần Ngọc Hà), toàn màn 1440 + 375, bước GVCN đã xong có nội dung (ghi trên DB demo cục bộ), mở mọi ˅ — `that152-{1440,375}-{truoc,sau}.png`, mockup `mk-c1-1440.png`.
+Ảnh phụ cho bước ○ (lượt 152 bốn bước cùng lúc, không có ○): tuyến vi phạm thật `vi_pham/23` — `tn-{1440,375}-vp23-{truoc,sau}.png`, `pn-…` (scratchpad `l18\`, không commit).
 
 ## Tốc độ + compute
 
