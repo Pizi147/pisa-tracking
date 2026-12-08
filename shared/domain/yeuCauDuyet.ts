@@ -29,7 +29,7 @@ export type LoaiYeuCau = (typeof LOAI_YEU_CAU)[number];
 export const LOAI_NGUOI_XIN_SUA: readonly LoaiYeuCau[] = ['sua_thong_tin', 'de_xuat_chuyen_lop', 'khong_theo_doi', 'y_thuc', 'thu_hoi_y_thuc'];
 export const LY_DO_RUT = t('Người gửi đã rút');
 /** N170 (PTA 08/12): thẻ "Đề nghị bỏ bước" quá 3 ngày Head chưa duyệt → tự đóng; GVCN nhận chuông như bị từ chối với câu này. */
-export const LY_DO_HET_HAN_BO = t('Hết hạn duyệt, bước vẫn phải làm');
+export const LY_DO_HET_HAN_BO = t('Hết hạn duyệt, bước chạy lại');
 /** N70: thẻ sửa cấp bậc tự đóng vì bậc khai đã khác lúc gửi (Head / Quản trị vừa sửa thẳng) — ở shared để `loaiYeuCau.ts` ↔ `yThuc/xuLy.ts` không đọc hằng của nhau lúc nạp (vòng import). */
 export const LY_DO_SUA_KHAI_LECH = t('Bậc đã đổi sau lúc gửi — gửi lại nếu vẫn cần sửa');
 
