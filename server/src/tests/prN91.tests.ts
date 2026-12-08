@@ -221,7 +221,7 @@ export async function runPrN91Tests(t: any) {
     xoaNho();
     const t = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(aId) });
     const b0 = t.buoc[0];
-    assert(b0.khoa === 'len_sos' && b0.ten === `Máy báo SOS ${dd.sos}` && b0.trangThai === 'xong' && b0.nguoi === null && !b0.viec, `bước đầu: ${JSON.stringify(b0)}`);
+    assert(b0.khoa === 'len_sos' && b0.ten === `Máy báo SOS ${dd.sos}` && b0.trangThai === 'xong' && b0.nguoi === null && !b0.viec && b0.chiTiet === (dd.overall != null ? `Overall ${d.fmtBand(dd.overall)}` : null), `bước đầu: ${JSON.stringify(b0)}`);
     assert(b0.them?.diem?.overall === dd.overall && b0.them.diem.kyVong === dd.kyVong && b0.them.diem.mt === dd.mt, `Điểm: ${JSON.stringify(b0.them)}`);
     assert(JSON.stringify(b0.them.thieu ?? []) === JSON.stringify(dd.thieu) && dd.thieu.every((k: any) => k.x > 0), `Thiếu: ${JSON.stringify(b0.them.thieu)}`);
     /* PTA 09/12: bước máy không tính vào "Xong a/b" — panel = danh sách / chuỗi chấm (`dungTuyenLo`) khi không việc chính; = dòng "SOS · HV" (`conTong`) khi có. */
@@ -242,7 +242,7 @@ export async function runPrN91Tests(t: any) {
     const bpxl = get(`SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id WHERE r.key = 'scheduler'
         AND NOT EXISTS (SELECT 1 FROM user_roles u2 JOIN roles r2 ON r2.id = u2.role_id WHERE u2.user_id = u.id AND r2.key != 'scheduler') LIMIT 1`);
     if (bpxl) { xoaNho(); let tb: any = null; try { tb = tuyen.dungTuyen(loadPrincipal(bpxl.id), { loai: 'phoi_hop', khoa: String(aId) }); } catch { /* không xem tuyến */ }
-      assert(!tb || !tb.buoc.some((x: any) => x.them?.diem || x.them?.thieu), 'BPXL thấy điểm lượt'); }
+      assert(!tb || !tb.buoc.some((x: any) => x.them?.diem || x.them?.thieu || /Overall/.test(x.chiTiet ?? '')), 'BPXL thấy điểm lượt'); }
     /* (2) Lịch họp: BPXL xếp 03/12 17:30 rồi dời 04/12 18:00 → bước Xếp lịch · Kết quả · TVV cùng "Lịch họp 04/12 18:00 · đổi từ 03/12 17:30". */
     const l = lenSos();
     const xep = get(`SELECT id FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'xep_lich'`, l.cx.id);
