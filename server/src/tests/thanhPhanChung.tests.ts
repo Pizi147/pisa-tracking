@@ -596,4 +596,12 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(/inline-flex min-h-5 max-w-full items-center rounded border px-1\.5 py-px/.test(doc('web/src/modules/classes/BangCanHoTro.tsx')), 'chip mức Cần hỗ trợ: min-h, xuống dòng');
     assert(/KEO_DAI/.test(doc('scripts/kiem-tran-chu.mjs')) && /getClientRects/.test(doc('scripts/kiem-tran-chu.mjs')), 'scripts/kiem-tran-chu.mjs: đo khung chữ thật + chế độ ép chữ dài');
   });
+  check('L17 (chủ SP 07/12, mockup v35 c1) · tiêu đề panel việc chính SOS = chip "SOS n" + "MTn – Tên HV", số MT / SOS / tuần lấy từ việc chính khi dòng không mang', () => {
+    const pv = doc('web/src/modules/congViec/PanelViec.tsx');
+    assert(/<KhungPanel hd="phoi-hop-sos" tieuDe=\{dich\(it\.tieuDe\)\} dau=\{dauSos\}/.test(pv), 'panel việc chính dùng đầu L17');
+    assert(/<ChipSos muc=\{mucSos\}/.test(pv) && /\$\{mt\} – /.test(pv) && /em: null/.test(pv), 'chip SOS + "MTn – " + tên trên tiêu đề, không lặp tên ở dòng phụ');
+    assert(/it\.attemptNo \?\? cha\?\.attemptNo/.test(pv) && /it\.sos \?\? cha\?\.sos/.test(pv), 'mở ngoài Công việc: lấy từ cha');
+    const sc = doc('server/src/yThuc/sosCha.ts');
+    assert(/a\.attempt_no AS mt_so/.test(sc) && /AS sos_muc/.test(sc) && /AS tuan_thi/.test(sc) && /attemptNo: r\.mt_so/.test(sc), 'chaCuaLuot trả số MT · cấp SOS · tuần (cùng câu)');
+  });
 }
