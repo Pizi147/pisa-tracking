@@ -126,6 +126,13 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     const l = d.luoiThang(2026, 9);
     assert(l.length === 5 && l[0][0] === '2026-08-31' && l[4][6] === '2026-10-04' && l.every((h: string[]) => h.length === 7), JSON.stringify(l));
   });
+  check('L14 · L18 (chủ SP 07/12, mockup v35 c1) · khối Tuyến không lặp tên tuyến, bước ○ không ghi câu điều kiện; bấm ˅ = trường ngắn nhãn | giá trị', () => {
+    const kt = doc('web/src/modules/yThuc/KhoiTuyen.tsx');
+    assert(!/ten-tn/.test(kt) && /aria-label=\{t\('Tuyến · \{ten\}'/.test(kt), 'đầu khối không lặp tên tuyến (tên vẫn ở aria-label)');
+    assert(/: b\.ngay \? ngay\(b\.ngay\) : null;/.test(kt) && /\[t\('Tới lượt'\), b\.trangThai === 'cho' \? b\.chiTiet : null\]/.test(kt) && !/t\('Người'\)/.test(kt), 'câu điều kiện của bước ○ chỉ ở phần mở; phần mở không lặp người / ngày / hạn');
+    assert(/const coNd = !b\.khongQuyen && \(truong\.length > 0 \|\| !!rieng\)/.test(kt), 'bước không còn gì mới → không ˅');
+    assert(/className="k">\{k\}<\/span>/.test(kt) && /\.nd-than \{[^}]*display: grid; grid-template-columns: 96px minmax\(0,1fr\)/.test(doc('web/src/index.css')), 'phần mở = lưới nhãn | giá trị');
+  });
   check('NEN (1) · "Khác": ≥ 3 ký tự, nhận ra mọi mã Khác, ghép vào mô tả khi không có cột riêng', () => {
     assert(d.KHAC_TOI_THIEU === 3, 'hằng số');
     for (const m of ['other', 'khac', 'other_proposal', 'student.reading.other']) assert(d.laKhac(m), m);
