@@ -128,7 +128,7 @@ const LOAI_TIN: Record<string, string> = {
   duyet_ket_qua: t('Yêu cầu'), duyet_tu_choi: t('Yêu cầu'), duyet_tu_duyet: t('Yêu cầu'), bao_len: t('Yêu cầu'),
   transfer_in: t('Chuyển lớp'), sap_nhan: t('Chuyển lớp'), huy_lenh: t('Chuyển lớp'), lenh_loi: t('Chuyển lớp'),
   ban_giao: t('Bàn giao'), ban_giao_gv: t('Bàn giao'),
-  doi_lich_thuong: t('Lịch Test'), tu_doi_lich: t('Lịch Test'), doi_lich_lop: t('Lịch lớp'),
+  doi_lich_thuong: t('Lịch Test'), tu_doi_lich: t('Lịch Test'), doi_lich_mt: t('Lịch Test'), doi_lich_lop: t('Lịch lớp'), hv_moi: t('Học viên'),
   phan_cong_gvcn: t('Phân công'), phan_cong_moi: t('Phân công'), phan_cong_loi: t('Phân công'),
   case_dong_gv: 'Case', bo_tro_mien_phi: 'Case', sos: 'SOS', discipline_de_biet: t('Ý thức'), buoc_tiep_loi: t('Lộ trình'),
   bc_ph_du: t('Báo cáo PH'),   // LG-3: Admin — lớp × đợt đủ báo cáo PH

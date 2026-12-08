@@ -764,13 +764,15 @@ export async function runPrMtaTests(t: YThucTestKit) {
   check('Rà #212 (I2) · "-" ở MT cũ không vào luồng vắng kể cả khi Quản lý dời kỹ năng khác làm lượt thành MT thường', () => {
     const cu = mtCu();
     attemptsSvc.saveScore(P.coreTeacher, cu.id, 'speaking', { noShow: true });
-    const tb = (conn.prepare('SELECT COUNT(*) n FROM notifications').get() as any).n;
+    /* S5 L43: dời MT gửi chuông "để biết" `doi_lich_mt` (Head + BPXL) — không phải chuông luồng vắng. */
+    const soTb = () => (conn.prepare(`SELECT COUNT(*) n FROM notifications WHERE kind IS NOT 'doi_lich_mt'`).get() as any).n;
+    const tb = soTb();
     skillSch.setSkillWeek(QL, cu.id, 'listening', tuan(0).id, {});
     assert(luot(cu.id).lich_su === 0, 'tiền đề: lượt thành MT thường');
     const k = kyNang(cu.id, 'speaking');
     assert(k.sit_status === 'scheduled' && k.absence_move_count === 0 && k.week_start === t.addDays(tuanNay, -28), JSON.stringify(k));
     assert(!conn.prepare('SELECT 1 FROM skill_move_requests WHERE attempt_id = ?').get(cu.id), 'đề nghị dời');
-    assert((conn.prepare('SELECT COUNT(*) n FROM notifications').get() as any).n === tb, 'chuông');
+    assert(soTb() === tb, 'chuông');
     const o = attemptsSvc.attemptDetail(QL, cu.id).cells.find((x: any) => x.skill === 'speaking');
     assert(o.noShow?.state === 'khong-du-thi' && !o.noShowNote, JSON.stringify({ noShow: o.noShow, note: o.noShowNote }));
     attemptsSvc.saveScore(QL, cu.id, 'speaking', { noShow: false });

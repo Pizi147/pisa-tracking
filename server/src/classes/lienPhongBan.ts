@@ -567,7 +567,7 @@ export function xacNhanNhanTin(p: Principal, id: number, o: { traVe?: boolean } 
     db().prepare(`DELETE FROM viec_ket_qua WHERE loai = 'nhan_tin' AND ref_id = ? AND sua_boi IS NULL AND noi_dung = ?`).run(id, LUAT_QUA_HAN.nhan_tin.tuChot!.ketQua);   // rà #2505 (9): người xác nhận → bỏ chữ "Máy chốt…"
     const aid = writeAudit({ actorUserId: p.userId, action: 'nhan_tin.xac_nhan', entityType: 'viec_nhan_tin', entityId: id, entityLabel: v.tieuDe, before: { trangThai: 'mo' }, after: { trangThai: 'xong' } });
     baoTheoDoi('nhan_tin', id, p.userId, { suKien: 'xong', tieuDe: v.tieuDe, khoa: aid });
-    dongBoViecChinh({ nhanTin: [id] });   // S3 D1: việc con cuối xong → việc chính tự xong
+    dongBoViecChinh({ nhanTin: [id] , boi: p.userId });   // S3 D1: việc con cuối xong → việc chính tự xong
   });
   return o.traVe === false ? null : { ...xemGiaoViec(p, 'nhan_tin', id), nhanTin: xemNhanTin(p, id) };
 }
@@ -582,7 +582,7 @@ export function moLaiNhanTin(p: Principal, id: number, o: { traVe?: boolean } = 
     ghiLan('nhan_tin', id, 'mo_lai', v.row.xong_boi ?? null, null, p.userId);
     boNguoiLucXong(`nhan_tin:${id}`);   // XM-2
     writeAudit({ actorUserId: p.userId, action: 'nhan_tin.mo_lai', entityType: 'viec_nhan_tin', entityId: id, entityLabel: v.tieuDe, before: { trangThai: 'xong' }, after: { trangThai: 'mo' } });
-    dongBoViecChinh({ nhanTin: [id] });   // S3 D1
+    dongBoViecChinh({ nhanTin: [id] , boi: p.userId });   // S3 D1
   });
   return o.traVe === false ? null : { ...xemGiaoViec(p, 'nhan_tin', id), nhanTin: xemNhanTin(p, id) };
 }

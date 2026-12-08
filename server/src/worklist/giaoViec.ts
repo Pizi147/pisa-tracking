@@ -20,7 +20,7 @@ import { PERMISSIONS, TASK_PROGRESS_LABEL, laMeetingCx, laViecTvvBaoPh, nguonBao
 import { boVaiBpxl, can, laTvvCuaEm, laVaiThat, loadPrincipal, type Principal } from '../permissions.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
 import { demoToday, nowNghiepVu } from '../demoConfig.ts';
-import { notify, nguoiVaiCuaChiNhanh, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
+import { notify, notifyLo, nguoiVaiCuaChiNhanh, quanLyCuaChiNhanh, writeAudit, type TinMoi } from '../platform/audit.ts';
 import { GhiDao, HOAN_TAC_PHUT, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung, khoangTuSuKien } from '../students/tamDung.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
@@ -542,22 +542,41 @@ const NHAN_SU_KIEN: Record<SuKien, string> = { giao: 'Đổi người phụ trá
  */
 export function baoTheoDoi(loai: LoaiTheoDoi, refId: number, boi: number, o: { suKien: SuKien; tieuDe: string; chiTiet?: string | null; khoa: string | number; duong?: string | null; studentId?: number | null;
   /** Người đã nhận tin riêng của luật cũ cho cùng sự kiện (N41: GVCN; người gửi tình hình) — không gửi lần hai. */ boQua?: readonly (number | null)[] }): Set<number> {
-  /* (F) chỉ người còn hoạt động + còn vai ở chi nhánh hiện tại của em (như `laNguoiTheoDoi`) — người đã rời chi nhánh không nhận nội dung kết quả. */
+  return baoTheoDoiLo(loai, [{ ...o, id: refId }], boi).get(refId) ?? new Set();
+}
+export type TinTheoDoi = Parameters<typeof baoTheoDoi>[3] & { id: number };
+/**
+ * S5 (L44): `baoTheoDoi` cho NHIỀU việc cùng loại (lô tự xong / Dừng hẳn) — MỘT câu đọc người nhận + MỘT câu chèn tin, không theo số việc. Trả người nhận theo việc.
+ * (F) chỉ người còn hoạt động + còn vai ở chi nhánh hiện tại của em (như `laNguoiTheoDoi`) — người đã rời chi nhánh không nhận nội dung kết quả.
+ */
+export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: number): Map<number, Set<number>> {
+  const ra = new Map<number, Set<number>>();
+  if (!ds.length) return ra;
   /* VH-1: việc Vận hành — chi nhánh của việc, người phụ trách = assignee_user_id. */
   const cn = loai === 'van_hanh' ? 'v.branch_id' : CN_VIEC(loai, 'v');   // LPB-0: việc của lớp — chi nhánh lớp
   const pt = loai === 'van_hanh' ? 'v.assignee_user_id' : 'v.phu_trach_id';
   /* Tuyến quá hạn PR-B: người theo dõi nguồn `qua_han` (Head / Lead được báo quá hạn) không nhận tin sự kiện sau đó. */
-  const nhan = new Set((db().prepare(`SELECT t.user_id AS u FROM viec_theo_doi t JOIN ${BANG[loai]} v ON v.id = t.ref_id WHERE t.loai = ?1 AND t.ref_id = ?2 AND t.nguon != 'qua_han' AND ${HD_VIEC(loai, 't.user_id', cn, 't.ref_id')}
-      UNION SELECT ${pt} FROM ${BANG[loai]} v WHERE v.id = ?2 AND ${pt} IS NOT NULL AND ${HD_VIEC(loai, pt, cn)}`).all(loai, refId) as any[])
-    .map((r) => r.u as number));
-  nhan.delete(boi);
-  for (const u of o.boQua ?? []) if (u) nhan.delete(u);
-  for (const uid of nhan) {
-    notify({ userId: uid, kind: 'giao_viec', title: `${NHAN_SU_KIEN[o.suKien]} · ${o.tieuDe}`, body: o.chiTiet?.slice(0, 160) ?? null,
-      entityType: o.studentId ? 'student' : null, entityId: o.studentId ?? null, dedupKey: `gv:${loai}:${refId}:${o.suKien}:${o.khoa}`,
-      duong: o.duong ?? (loai === 'van_hanh' ? `/cong-viec?viec=mgmt:${refId}` : `/cong-viec?theo-doi=${loai}:${refId}`) });
+  for (const r of db().prepare(`SELECT t.ref_id AS id, t.user_id AS u FROM viec_theo_doi t JOIN ${BANG[loai]} v ON v.id = t.ref_id
+      WHERE t.loai = ?1 AND t.ref_id IN (SELECT value FROM json_each(?2)) AND t.nguon != 'qua_han' AND ${HD_VIEC(loai, 't.user_id', cn, 't.ref_id')}
+      UNION SELECT v.id, ${pt} FROM ${BANG[loai]} v WHERE v.id IN (SELECT value FROM json_each(?2)) AND ${pt} IS NOT NULL AND ${HD_VIEC(loai, pt, cn)}`)
+    .all(loai, JSON.stringify(ds.map((o) => o.id))) as { id: number; u: number }[]) {
+    if (!ra.has(r.id)) ra.set(r.id, new Set());
+    ra.get(r.id)!.add(r.u);
   }
-  return nhan;
+  const tin: TinMoi[] = [];
+  for (const o of ds) {
+    const nhan = ra.get(o.id);
+    if (!nhan) continue;
+    nhan.delete(boi);
+    for (const u of o.boQua ?? []) if (u) nhan.delete(u);
+    for (const uid of nhan) {
+      tin.push({ userId: uid, kind: 'giao_viec', title: `${NHAN_SU_KIEN[o.suKien]} · ${o.tieuDe}`, body: o.chiTiet?.slice(0, 160) ?? null,
+        entityType: o.studentId ? 'student' : null, entityId: o.studentId ?? null, dedupKey: `gv:${loai}:${o.id}:${o.suKien}:${o.khoa}`,
+        duong: o.duong ?? (loai === 'van_hanh' ? `/cong-viec?viec=mgmt:${o.id}` : `/cong-viec?theo-doi=${loai}:${o.id}`) });
+    }
+  }
+  notifyLo(tin);
+  return ra;
 }
 /** Một tin riêng (người vừa nhận / mất việc) — không gửi chính người thao tác. */
 const tinRieng = (uids: readonly number[], boi: number, v: Viec, title: string, khoa: string | number) => {

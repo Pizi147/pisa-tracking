@@ -526,7 +526,7 @@ export function hoanTacNhap(p: Principal, nhapVao: unknown, homNayIso = nowIso()
     catch (er: any) { kq.failed.push({ studentId: id, message: er?.message ?? 'Không xoá được.' }); }
   }
   /* S3 L32: cả lô đã gỡ → việc HV mới của lô Dừng hẳn (còn em nào ở lại thì việc giữ). */
-  if (kq.ok.length && !kq.failed.length) tx(() => dungTuyenLe('hv_moi', nhap, 'Hoàn tác thêm HV'));
+  if (kq.ok.length && !kq.failed.length) tx(() => dungTuyenLe('hv_moi', nhap, 'Hoàn tác thêm HV', '', p.userId));
   return kq;
 }
 

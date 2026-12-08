@@ -323,7 +323,7 @@ export function xacNhanBanGiaoGv(p: Principal, id: number): void {
         entityType: 'class', entityId: b.class_id, dedupKey: `ban_giao_gv:${id}`, duong: `/hoc-vien/lop/${b.class_id}?viec=ban-giao-gv&id=${id}` });
     }
     writeAudit({ actorUserId: p.userId, action: 'ban_giao_gv.xac_nhan', entityType: 'class', entityId: b.class_id, after: { banGiaoId: id, thay: !q.laNguoiLam, soEm: em.length } });
-    dongBoViecChinh({ banGiaoGv: [id] });   // S3 D1: việc con cuối xong → việc chính Đổi GV tự xong
+    dongBoViecChinh({ banGiaoGv: [id] , boi: p.userId });   // S3 D1: việc con cuối xong → việc chính Đổi GV tự xong
   });
 }
 
