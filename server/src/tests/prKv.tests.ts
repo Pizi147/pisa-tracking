@@ -374,6 +374,45 @@ export async function runPrKvTests(t: YThucTestKit) {
     assert(cz.length === 2 && cz.every((c) => paCua(c.id)[0]?.so_buoi === 3), `thi hành → Case 3 buổi: ${JSON.stringify(cz.map((c) => paCua(c.id)))}`);
   });
 
+  check('N178 · Không đạt kỳ vọng → MỘT việc lẻ "Trao đổi với PH · kết luận FT" cho TVV + chuông; chốt lại không trùng; Đạt / bỏ kết luận → Dừng hẳn (hệ thống), Không đạt lại → mở lại việc cũ; việc đã xong giữ; Hoàn tác xoá việc vừa sinh', () => {
+    const eleN = lopMoi('ELE', false, 11), ftN = lopMoi('FT', true, 1);
+    const [E, G] = [hocVien(eleN, 'ELE'), hocVien(eleN, 'ELE')];
+    const TVV = get(`SELECT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users x ON x.id = ur.user_id
+      WHERE r.key = 'consultant' AND ur.status = 'active' AND x.status = 'active' AND (ur.branch_id = ? OR ur.branch_id IS NULL) ORDER BY ur.user_id LIMIT 1`, MB).u as number;
+    conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id IN (?, ?)').run(TVV, E, G);
+    lenFt(eleN, [E, G], ftN, true);
+    diemMt0(E, { L: 4.5, R: 4.5, W: 3, S: 4.5 });
+    diemMt0(G, { L: 4.5, R: 4.5, W: 3, S: 4.5 });
+    const viec = (s: number) => all(`SELECT id, title, assignee_user_id u, progress, hang_muc, created_by FROM tasks WHERE tuyen_loai = 'ket_luan_ft' AND tuyen_khoa = ?`, s);
+    const lyDo = (id: number) => get(`SELECT reason FROM task_history WHERE task_id = ? AND field = 'progress' ORDER BY id DESC LIMIT 1`, id)?.reason;
+    ck.ghiKetLuanFt(P.mbManager, E, { dat: false, nguyenNhan: 'hoc_sinh', ghiChu: 'Nghỉ nhiều buổi', tutor: 0 });
+    let v = viec(E);
+    assert(v.length === 1 && v[0].title === `Trao đổi với PH · kết luận FT · ${get('SELECT full_name n FROM students WHERE id = ?', E).n}` && v[0].u === TVV
+      && v[0].progress === 'not_started' && v[0].hang_muc === 'bao-ph' && v[0].created_by === P.mbManager.userId, `sinh việc: ${JSON.stringify(v)}`);
+    assert(get(`SELECT 1 FROM task_students WHERE task_id = ? AND student_id = ?`, v[0].id, E), 'việc gắn HV');
+    assert(get(`SELECT 1 FROM notifications WHERE user_id = ? AND entity_type = 'task' AND entity_id = ?`, TVV, v[0].id), 'chuông TVV');
+    const id = v[0].id;
+    ck.ghiKetLuanFt(P.mbManager, E, { dat: false, nguyenNhan: 'hoc_sinh', ghiChu: 'Sửa lý do', tutor: 0 });
+    kv.luuKyVong(P.mbManager, eleN, { dong: [{ sid: E, dat: false, nguyenNhan: 'hoc_sinh', lyDo: 'Panel', tutor: 0 }] });
+    assert(viec(E).length === 1, `chốt lại không trùng: ${JSON.stringify(viec(E))}`);
+    ck.ghiKetLuanFt(P.mbManager, E, { dat: true });
+    v = viec(E);
+    assert(v.length === 1 && v[0].progress === 'stopped' && lyDo(id) === 'he_thong', `Đạt → dừng: ${JSON.stringify(v)}`);
+    ck.ghiKetLuanFt(P.mbManager, E, { dat: false, nguyenNhan: 'hoc_sinh', ghiChu: 'Lại', tutor: 0 });
+    v = viec(E);
+    assert(v.length === 1 && v[0].id === id && v[0].progress === 'not_started', `Không đạt lại → mở lại việc cũ: ${JSON.stringify(v)}`);
+    ck.ghiKetLuanFt(P.mbManager, E, { dat: null });
+    assert(viec(E)[0].progress === 'stopped', 'bỏ kết luận → dừng');
+    conn.prepare(`UPDATE tasks SET progress = 'done' WHERE id = ?`).run(id);
+    ck.ghiKetLuanFt(P.mbManager, E, { dat: false, nguyenNhan: 'hoc_sinh', ghiChu: 'Lần 3', tutor: 0 });
+    ck.ghiKetLuanFt(P.mbManager, E, { dat: true });
+    assert(viec(E).length === 1 && viec(E)[0].progress === 'done', `việc đã xong giữ nguyên: ${JSON.stringify(viec(E))}`);
+    const r: any = kv.voiHoanTacKyVong(P.mbManager, { bang: 'students', id: G }, [G], [], () => ck.ghiKetLuanFt(P.mbManager, G, { dat: false, nguyenNhan: 'hoc_sinh', ghiChu: 'x', tutor: 0 }));
+    assert(viec(G).length === 1 && r.dao, 'tiền đề: G có việc');
+    kv.hoanTacKyVong(P.mbManager, r.dao);
+    assert(viec(G).length === 0 && !get(`SELECT 1 FROM notifications WHERE entity_type = 'task' AND title LIKE ?`, `%kết luận FT · ${get('SELECT full_name n FROM students WHERE id = ?', G).n}`), 'Hoàn tác xoá việc + chuông');
+  });
+
   const { runPrKyVongMt0Tests } = await import('./prKyVongMt0.tests.ts');
   await runPrKyVongMt0Tests(t, { d, kv, ck, lopMoi, hocVien, lenFt, diemMt0, viecKv, caseKv, paCua, get, all, maLoi, ganGv, GV, mt0Mod: await import('../fasttrack/mt0.ts'), loadPrincipal: (await import('../permissions.ts')).loadPrincipal,
     thiHanh: () => { const cu = getConfig('demo_date'); setConfig('demo_date', THU_HAI); try { lenh.thiHanhLenhDenHan(THU_HAI); } finally { setConfig('demo_date', cu); } } });

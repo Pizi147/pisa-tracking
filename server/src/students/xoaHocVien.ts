@@ -133,7 +133,8 @@ export const CAU_XOA_HOC_VIEN: readonly { bang: string; sql: string }[] = [
   { bang: 'viec_nhan_tin_dong', sql: `DELETE FROM viec_nhan_tin_dong WHERE lenh_id IN (${LE})` },
   /* Rà PTA #2777 (2): việc chính Chuyển lớp của lệnh (khoá = id lệnh, không AUTOINCREMENT) — gỡ khoá tuyến (đã Dừng hẳn ở `xoaHocVien`) để lệnh mới dùng lại
      id không mở lại việc cũ mang tên HV đã xoá; việc giữ lại như việc thường (Q3). Chụp thùng rác → khôi phục HV thì khoá về. */
-  { bang: 'tasks', sql: `UPDATE tasks SET tuyen_loai = NULL, tuyen_khoa = NULL WHERE tuyen_loai = 'chuyen_lop' AND tuyen_khoa IN (${LE})` },
+  /* N178: việc "Trao đổi với PH · kết luận FT" khoá = id HV — gỡ khoá cùng lý do. */
+  { bang: 'tasks', sql: `UPDATE tasks SET tuyen_loai = NULL, tuyen_khoa = NULL WHERE (tuyen_loai = 'chuyen_lop' AND tuyen_khoa IN (${LE})) OR (tuyen_loai = 'ket_luan_ft' AND tuyen_khoa = ?1)` },
   { bang: 'lenh_chuyen_lop', sql: `DELETE FROM lenh_chuyen_lop WHERE student_id = ?1 OR tu_yeu_cau_id IN (${Q})` },
   /* PR-DUYET: thẻ Chờ duyệt của em (đối tượng là PA/đề nghị dời/lộ trình của em — xoá cùng em) */
   { bang: 'yeu_cau_duyet', sql: 'DELETE FROM yeu_cau_duyet WHERE hoc_vien_id = ?1' },
