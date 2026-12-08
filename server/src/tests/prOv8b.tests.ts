@@ -148,16 +148,16 @@ export async function runPrOv8bTests(t: YThucTestKit) {
     });
   });
 
-  check('OV8b-4 · Tạm dừng → Quay lại học → Thôi học → Hoàn tác: TVV làm được, đúng luật cũ; TVV chi nhánh khác / Admin → 403; cờ menu đúng', () => {
+  check('OV8b-4 · Tạm dừng → Quay lại học → Thôi học → Hoàn tác: TVV làm được, đúng luật cũ; TVV chi nhánh khác → 403; Admin chi nhánh Tạm dừng / Kết thúc (N143); cờ menu đúng', () => {
     thu(() => {
       const v = V();
       const homNay = demoToday();
       const q = lopHocCua(v.TVV, em.id, { class_id: em.lop }).quyen;
       assert(q.tamDung && q.quayLai && q.ketThuc && !q.luuTru && !q.hocLai && !q.chuyenLop && !q.ghiLoTrinhTiep, `cờ TVV: ${JSON.stringify(q)}`);
       const qa = lopHocCua(v.Admin, em.id, { class_id: em.lop }).quyen;
-      assert(!qa.tamDung && !qa.ketThuc, `cờ Admin: ${JSON.stringify(qa)}`);
+      /* N143 (chủ SP 06/12): Admin chi nhánh của em Tạm dừng / Kết thúc được, KHÔNG Quay lại học — luồng Admin ở `prAdminChuyenLop` ADCL. */
+      assert(qa.tamDung && qa.ketThuc && !qa.quayLai, `cờ Admin: ${JSON.stringify(qa)}`);
       assert(loi(() => students.setStudentStatus(v.TVVKhac, em.id, 'inactive', homNay, 'x'))?.status === 403, 'TVV chi nhánh khác phải 403');
-      assert(loi(() => students.setStudentStatus(v.Admin, em.id, 'inactive', homNay, 'x'))?.status === 403, 'Admin phải 403');
       students.setStudentStatus(v.TVV, em.id, 'inactive', homNay, 'HV ốm');
       assert(hs().status === 'inactive', 'Tạm dừng không ăn');
       assert(one(`SELECT status FROM enrollments WHERE student_id = ? ORDER BY id DESC LIMIT 1`, em.id).status === 'paused', 'ghi danh phải paused');
