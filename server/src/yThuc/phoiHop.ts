@@ -946,20 +946,15 @@ export function hoanTacChonPhoiHop(p: Principal, id: number): { id: number; stat
   const g = timGhiDao(db(), LOAI_CHON, 'sos_coordination_actions', id);
   if (!g || g.nguoi !== p.userId || r.status !== 'done') throw conflict('Không còn lần chọn nào của bạn để hoàn tác.');
   if (Date.now() - Date.parse(g.luc) > (HOAN_TAC_CHON_GIAY + 10) * 1000) throw conflict('Đã quá thời gian hoàn tác — bỏ hoặc thêm từng phương án ở Tuyến.');
-  const muc = JSON.parse(g.du_lieu) as { k: string; bang: string; truoc: { __r: number }[] }[];
-  const taoO = (bang: string) => muc.find((m) => m.k === 'tao' && m.bang === bang)?.truoc.map((x) => x.__r) ?? [];
-  const tvv = taoO('viec_bao_ph'), mp = taoO('meeting_phan');
+  const tvv = (JSON.parse(g.du_lieu) as { k: string; bang: string; truoc: { __r: number }[] }[]).find((m) => m.k === 'tao' && m.bang === 'viec_bao_ph')?.truoc.map((x) => x.__r) ?? [];
   if (tvv.length && db().prepare(`SELECT 1 FROM viec_bao_ph_lan WHERE viec_id IN (${DS_JSON}) LIMIT 1`).get(JSON.stringify(tvv))) {
     throw conflict('Không hoàn tác được: TVV đã ghi Trao đổi với PH — giữ nguyên lần chọn; bỏ từng việc ở Tuyến nếu cần.');
   }
   tx(() => {
-    try { daoLai(db(), g, p.userId); } catch (e: any) {
-      if (e?.status === 409) throw conflict('Không hoàn tác được: đã có người làm việc con vừa sinh — giữ nguyên lần chọn; bỏ từng việc ở Tuyến nếu cần.');
+    try { daoLai(db(), g, p.userId); } catch (e: any) {   // daoLai → donViec dọn người theo dõi / lịch sử của dòng việc vừa xoá
+      if (e?.status === 409) throw conflict('Không hoàn tác được: việc con vừa sinh đã đổi (có người làm hoặc điểm vừa sửa) — giữ nguyên lần chọn; bỏ từng việc ở Tuyến nếu cần.');
       throw e;
     }
-    /* Người theo dõi mặc định của phần Meeting / việc TVV vừa xoá — không để rowid dùng lại thừa hưởng. */
-    if (tvv.length || mp.length) db().prepare(`DELETE FROM viec_theo_doi WHERE (loai = 'bao_ph' AND ref_id IN (SELECT value FROM json_each(?1)))
-        OR (loai = 'meeting' AND ref_id IN (SELECT value FROM json_each(?2)))`).run(JSON.stringify(tvv), JSON.stringify(mp));
     db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES ('sos', ?, 'hoan_tac_chon', NULL, NULL, ?, ?)`).run(r.attempt_id, p.userId, nowIso());
     writeAudit({ actorUserId: p.userId, action: 'sos_coordination.chon_hoan_tac', entityType: 'assessment_attempt', entityId: r.attempt_id, entityLabel: 'Chọn phối hợp', after: { status: 'pending' } });
   });
@@ -1005,7 +1000,7 @@ export function addCoordination(p: Principal, attemptId: number, input: { kind?:
   const dup = cua.find((x) => !laChonPhoiHop(x.kind));
   if (dup?.status === 'removed' && dup.remove_reason_code === LY_DO_KHONG_CHON) {   // N160: "Thêm phương án" — thêm lại cái GVCN bỏ lúc chọn
     tx(() => hoiKhongChon(p, dup));
-    return viewOf(dup.id);
+    return viewOf(dup.id, p);
   }
   if (dup) throw badRequest('Việc này đã có ở lượt này — mở việc đó; đã bỏ thì bấm Khôi phục.');
   const id = tx(() => {

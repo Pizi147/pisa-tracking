@@ -201,7 +201,7 @@ export async function runPrN160Tests(t: any) {
     xoaNho();
     let loi = '';
     try { ph.hoanTacChonPhoiHop(gv, c.id); } catch (e: any) { loi = `${e?.status} ${e?.message}`; }
-    assert(/^409 .*đã có người làm/.test(loi), `lỗi: ${loi}`);
+    assert(/^409 .*có người làm/.test(loi), `lỗi: ${loi}`);
     assert(dong().length === truoc && soViecSau() === sauTruoc && get('SELECT status FROM sos_coordination_actions WHERE id = ?', c.id).status === 'done', 'hoàn tác nửa chừng');
   }));
 
@@ -211,13 +211,15 @@ export async function runPrN160Tests(t: any) {
     xoaNho(); chayTrongRequest('GET', () => { const c0 = soCauSql(); ph.xemChonPhoiHop(gv, c.id); nXem = soCauSql() - c0; });
     const ds = ph.xemChonPhoiHop(gv, c.id).phuongAn.map((x: any) => x.kind);
     xoaNho(); chayTrongRequest('POST', () => { const c0 = soCauSql(); ph.chonPhoiHop(gv, c.id, { chon: ds }); nChon = soCauSql() - c0; });
+    let nHoan = 0;
+    xoaNho(); chayTrongRequest('POST', () => { const c0 = soCauSql(); ph.hoanTacChonPhoiHop(gv, c.id); nHoan = soCauSql() - c0; });
     /* Đường lưu điểm (SOS chốt → đồng bộ việc phối hợp): trước N160 sinh hết việc con + Meeting + TVV ngay; nay chỉ bước chọn. */
     const doSync = (tuChon: boolean) => {
       lenSos(); conn.prepare('DELETE FROM sos_coordination_actions WHERE attempt_id = ?').run(luot.id); xoaNho();
       ph.TU_CHON.bat = tuChon;
       try { return chayTrongRequest('POST', () => { const c0 = soCauSql(); ph.syncSosCoordination(luot, resultOf(luot).sosLevel); return soCauSql() - c0; }); } finally { ph.TU_CHON.bat = false; }
     };
-    console.log(`    đo: GET chọn ${nXem} câu · POST chọn ${nChon} câu (${ds.length} phương án) · đồng bộ lúc SOS chốt: trước N160 ${doSync(true)} câu → nay ${doSync(false)} câu`);
-    assert(nXem <= TRAN_CHON.xem.cau && nChon <= TRAN_CHON.chon.cau, `GET ${nXem} · POST ${nChon}`);
+    console.log(`    đo: GET chọn ${nXem} câu · POST chọn ${nChon} câu (${ds.length} phương án) · Hoàn tác ${nHoan} câu · đồng bộ lúc SOS chốt: trước N160 ${doSync(true)} câu → nay ${doSync(false)} câu`);
+    assert(nXem <= TRAN_CHON.xem.cau && nChon <= TRAN_CHON.chon.cau && nHoan <= TRAN_CHON.hoanTac.cau, `GET ${nXem} · POST ${nChon} · Hoàn tác ${nHoan}`);
   }));
 }

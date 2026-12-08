@@ -15,7 +15,7 @@ export const EN_N160 = {
   'Không còn lần chọn nào của bạn để hoàn tác.': 'There is no choice of yours left to undo.',
   'Đã quá thời gian hoàn tác — bỏ hoặc thêm từng phương án ở Tuyến.': 'The undo window has passed — remove or add single options in the Route.',
   'Không hoàn tác được: TVV đã ghi Trao đổi với PH — giữ nguyên lần chọn; bỏ từng việc ở Tuyến nếu cần.': 'Cannot undo: the consultant has already logged a parent contact — the choice stays; remove single tasks in the Route if needed.',
-  'Không hoàn tác được: đã có người làm việc con vừa sinh — giữ nguyên lần chọn; bỏ từng việc ở Tuyến nếu cần.': 'Cannot undo: someone has already worked on a new sub-task — the choice stays; remove single tasks in the Route if needed.',
+  'Không hoàn tác được: việc con vừa sinh đã đổi (có người làm hoặc điểm vừa sửa) — giữ nguyên lần chọn; bỏ từng việc ở Tuyến nếu cần.': 'Cannot undo: a new sub-task has changed (someone worked on it or scores were just edited) — the choice stays; remove single tasks in the Route if needed.',
   'Chọn phối hợp SOS': 'Choose SOS coordination',
   'Hoàn tác chọn phối hợp SOS': 'Undo SOS coordination choice',
   'Thêm lại phương án phối hợp': 'Re-add coordination option',
