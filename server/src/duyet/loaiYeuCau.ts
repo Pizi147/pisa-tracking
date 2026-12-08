@@ -10,7 +10,7 @@ import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { sqlNguongMiniTest } from '../platform/cauHinh.ts';
 import type { Principal } from '../permissions.ts';
 import {
-  BAC_0_NHAN, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_SUA_KHAI_LECH, PHIEU_BAN_GIAO_MO_SQL, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, THANG, caseTopicLabel, hanKyGhiKetQua, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
+  BAC_0_NHAN, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_HET_HAN_BO, LY_DO_SUA_KHAI_LECH, PHIEU_BAN_GIAO_MO_SQL, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, THANG, caseTopicLabel, hanKyGhiKetQua, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
   type InterventionKind, type LoaiYeuCau, type TrangThaiYc,
   type TruongDeXuat,
 } from '../../../shared/domain/index.ts';
@@ -40,6 +40,7 @@ import { apDungDeXuatChuyenLop, kiemDeXuatChuyenLop, nguoiNhanCuaLop } from '../
 import { apDungSuaKhai, chotDeXuatYThuc, duyetThuHoiYThuc, quetYThucHetHan, huyThuHoiYThuc, kiemNguoiGuiYThuc, kiemRutSuaKhai, rutDeXuatYThuc, soLieuThuHoi, suaDeXuatYThuc } from '../yThuc/xuLy.ts';
 import { dongViecTheoXuLy } from '../yThuc/baoPhTvv.ts';
 import { apDungDeNghiHan } from '../worklist/deNghiHan.ts';
+import { apDungDeNghiBo } from '../yThuc/deNghiBo.ts';
 import { VIEC_DA_DONG_SQL } from '../worklist/giaoViec.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 
@@ -131,6 +132,8 @@ export type DinhNghiaLoai = {
   chet?: { sql: string; lyDo: string;
     /** OV-13b: sau khi thẻ tự đóng — đảo bảng nguồn (thẻ đổi PA trả PA gốc). Trong giao dịch của `quetYeuCau`. */
     sau?: (yc: YeuCauRow) => void };
+  /** N170: quá hạn duyệt → thẻ tự đóng (`tu_dong`, lý do này) thay vì báo "Quá hạn duyệt" — trong câu quá hạn sẵn có của `quetYeuCau`, 0 câu thêm. */
+  hetHan?: string;
   /** Báo QL: tạo thẻ mới (ON CONFLICT DO NOTHING) + trả số thẻ tạo. Gọi trong `quetYeuCau`; không có gì để tạo thì không mở tx. */
   quet?: (conn: any, homNay: string) => number;
   /** Nạp phần riêng của loại cho MỘT lô thẻ (một câu) → `ngu.them.get(yc.id)`. */
@@ -1135,6 +1138,35 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         ],
         neuDuyet: `Hạn việc thành ${ngay(d.han, ngu)} — người phụ trách và người theo dõi nhận tin.`,
         mo: d.loaiViec === 'van_hanh' ? `/cong-viec?viec=mgmt:${yc.doi_tuong_id}` : `/cong-viec?theo-doi=${d.loaiViec}:${yc.doi_tuong_id}`,
+      };
+    },
+  },
+  /* ------------------------------------------------------------ N170 (chủ SP 08/12) · GVCN đề nghị bỏ một bước Phối hợp SOS — đối tượng `sos_coordination_action` */
+  {
+    loai: 'bo_phoi_hop',
+    /* Duyệt = bỏ việc (lý do của đề nghị, Khôi phục như bỏ thường). Từ chối / Rút / hết hạn: việc chưa đổi gì. */
+    khiDuyet: (p, yc) => apDungDeNghiBo(p, yc),
+    khiRut: () => {},
+    hoanTacRut: {},
+    /* Việc đã bỏ / đã xong / lượt huỷ / việc đã xoá → thẻ không còn ý nghĩa. */
+    chet: {
+      sql: `NOT EXISTS (SELECT 1 FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id
+               WHERE x.id = y.doi_tuong_id AND x.status = 'pending' AND a.status != 'cancelled')`,   // rà #2779 P3-2: việc đã xong → thẻ hết
+      lyDo: 'Việc đã đổi',
+    },
+    /* Quá 3 ngày chưa duyệt (lúc đọc, không hàm đêm) → đề nghị hết, bước vẫn làm. */
+    hetHan: LY_DO_HET_HAN_BO,
+    /* Mọi chữ thẻ đã lưu ở `du_lieu` / `ly_do` lúc gửi — không câu nạp riêng. */
+    moTa: (yc, ngu) => {
+      const d = (() => { try { return JSON.parse(yc.du_lieu ?? '{}'); } catch { return {}; } })() as { ten?: string };
+      return {
+        tieuDe: `Bỏ bước · ${d.ten ?? ''}`,
+        dong: [
+          `${nguoiXin(yc, ngu)} đề nghị ${ngay(yc.tao_luc, ngu)}: “${yc.ly_do ?? ''}”`,
+          ...(yc.trang_thai === 'cho' && yc.han_duyet ? [`Quá ${ngay(yc.han_duyet, ngu)} chưa duyệt: bước vẫn phải làm`] : []),
+        ],
+        neuDuyet: 'Bước thành "Đã bỏ" — GVCN Khôi phục được.',
+        mo: `/cong-viec?theo-doi=phoi_hop:${yc.doi_tuong_id}`,
       };
     },
   },

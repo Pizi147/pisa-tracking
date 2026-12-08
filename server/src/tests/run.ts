@@ -225,7 +225,6 @@ const { demoToday } = await import('../demoConfig.ts');
 const { addDays } = await import('../util.ts');
 
 runSeed();
-(await import('../yThuc/phoiHop.ts')).TU_CHON.bat = true;   // N160: phép kiểm cũ cần việc con ngay khi SOS chốt ("GVCN chọn hết") — luồng Chọn phối hợp kiểm ở prN160 (tắt cờ tại chỗ)
 cases.kyGhi.chan = false;   // N151: phép kiểm cũ ghi KQ ngay sau khi tạo PA — chặn kỳ chỉ kiểm ở N151 (prHoanTacXn), bật lại tại chỗ
 /* CN-1: chụp DB gốc NGAY sau seed, trước mọi ghi (giống nhau ở mọi nhóm) — tệp `DOC_LAP` chạy trên bản chép của nó. */
 const { chupDbGoc, moBanGoc, chiaThamLam, nhomCuaTep: nhomCuaTepGoc } = await import('./dbGoc.ts');
@@ -10180,9 +10179,9 @@ await runPrSosYtTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as 
 // ==================================================================== N91 (chủ SP 30/11): Phối hợp SOS = việc chính, việc con hiện ngay
 const { runPrN91Tests } = bocTep('prN91', await import('./prN91.tests.ts'));
 await runPrN91Tests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
-// ==================================================================== N160 (chủ SP 09/12): SOS chốt → bước GVCN "Chọn phối hợp"
-const { runPrN160Tests } = bocTep('prN160', await import('./prN160.tests.ts'));
-await runPrN160Tests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
+// ==================================================================== N170 (chủ SP 08/12): bỏ bước "Chọn phối hợp" N160 · Đề nghị bỏ · N164–N166
+const { runPrN170Tests } = bocTep('prN170', await import('./prN170.tests.ts'));
+await runPrN170Tests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
 // ==================================================================== CP-HV-LOP (PTA 01/12, do-compute #2): /hoc-vien-lop nhớ theo phạm vi, ghi thì xoá, ETag / 304
 const { runPrCpHvLopTests } = bocTep('prCpHvLop', await import('./prCpHvLop.tests.ts'));
 await runPrCpHvLopTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);

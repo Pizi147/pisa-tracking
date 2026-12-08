@@ -314,15 +314,13 @@ export async function runPrLoi4Tests(t: any) {
     assert(mb.boiCanh.phuHuynh && mb.boiCanh.ghiChu === null, `panel Meeting BPXL: ${JSON.stringify(mb.boiCanh)}`);
     const mg0 = gv.xemMeeting(pG, m.id);
     assert(mg0.boiCanh.ghiChu === GHI && mg0.boiCanh.phuHuynh, 'GVCN không thấy ghi chú ở panel Meeting');
-    /* Tuyến: bước GVCN xác nhận Meeting. */
+    /* N164 ① (chủ SP 08/12): Tuyến không còn bước khung Meeting (GVCN xác nhận) — ghi chú GVCN chỉ ở panel Meeting (trên); Tuyến không lộ cho BPXL (dưới). */
     const buoc = (p: any) => {
       xoaNho();
       const k = tuyen.khoaCuaViec('phoi_hop', m.id);
       assert(k, 'không có khoá tuyến của Meeting');
       return (tuyen.dungTuyen(p, k).buoc as any[]).find((b: any) => (b.noiDung ?? '').includes(GHI) || (b.khongQuyen && /Meeting/.test(b.ten ?? '')));
     };
-    const bG = buoc(pG);
-    assert(bG?.noiDung?.includes(GHI), `Tuyến GVCN: ${JSON.stringify(bG)}`);
     const bB = buoc(pB);
     assert(!bB?.noiDung?.includes(GHI), `Tuyến BPXL thấy ghi chú: ${JSON.stringify(bB)}`);
     /* Hồ sơ HV · Phối hợp: người xem không xem được Ý thức (BPXL) → ghi chú Meeting ẩn; GVCN thấy. */
