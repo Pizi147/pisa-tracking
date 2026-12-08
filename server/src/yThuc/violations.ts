@@ -557,7 +557,7 @@ export function deleteViolation(p: Principal, id: number): { ok: true; removedFr
     const traLaiIds = (db().prepare('SELECT id FROM vi_pham_tra_lai WHERE violation_id = ?').all(id) as any[]).map((r) => r.id as number);
     if (traLaiIds.length) {
       const ds = JSON.stringify(traLaiIds);
-      for (const [bang, cot] of [['viec_theo_doi', 'ref_id'], ['viec_giao_lan', 'ref_id'], ['viec_han_lan', 'viec_id'], ['viec_mo_ta', 'ref_id'], ['viec_khan', 'ref_id']] as const) {
+      for (const [bang, cot] of [['viec_theo_doi', 'ref_id'], ['viec_giao_lan', 'ref_id'], ['viec_han_lan', 'viec_id'], ['viec_mo_ta', 'ref_id'], ['viec_ten', 'ref_id'], ['viec_khan', 'ref_id']] as const) {
         chup.chupXoa(bang, `loai = 'tra_lai' AND ${cot} IN (${DS_JSON})`, ds);
       }
       chup.chupXoa('ghi_dao', `loai = 'giao_viec' AND bang = 'vi_pham_tra_lai' AND doi_tuong_id IN (${DS_JSON})`, ds);

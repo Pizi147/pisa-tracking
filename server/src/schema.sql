@@ -2492,6 +2492,12 @@ CREATE TABLE IF NOT EXISTS viec_mo_ta (
   loai TEXT NOT NULL, ref_id INTEGER NOT NULL, noi_dung TEXT NOT NULL, sua_boi INTEGER REFERENCES users(id), sua_luc TEXT NOT NULL,
   PRIMARY KEY (loai, ref_id)
 );
+-- N167 tên ghi đè (PTA 08/12): TÊN người dùng đặt lại cho việc có khối giao việc — chỉ dòng đã đổi (về tên máy = xoá dòng); `ten` không gồm " · HV".
+-- Đọc qua nhoThamChieu (trigger tg_tc_viec_ten_* ở cuối tệp); lịch sử viec_giao_lan truong 'ten'; dọn cùng các chỗ dọn viec_mo_ta. migrate/prTenGhiDe.ts.
+CREATE TABLE IF NOT EXISTS viec_ten (
+  loai TEXT NOT NULL, ref_id INTEGER NOT NULL, ten TEXT NOT NULL, sua_boi INTEGER REFERENCES users(id), sua_luc TEXT NOT NULL,
+  PRIMARY KEY (loai, ref_id)
+);
 -- KHAN (N84, chủ SP 30/11): cờ KHẨN CẤP của việc giao — một dòng mỗi việc đang khẩn (tắt = xoá dòng; lịch sử viec_giao_lan truong 'khan').
 -- loai ∈ LOAI_GIAO ∪ 'van_hanh' (việc giao tay `tasks`). Dọn cùng các chỗ dọn mô tả việc. Không lan từ cha sang con.
 CREATE TABLE IF NOT EXISTS viec_khan (
@@ -2850,6 +2856,9 @@ CREATE TRIGGER tg_tc_branches_upd AFTER UPDATE ON branches BEGIN UPDATE moc_he_t
 CREATE TRIGGER tg_tc_branches_del AFTER DELETE ON branches BEGIN UPDATE moc_he_thong SET so = so + 1 WHERE khoa = 'tham-chieu'; END;
 CREATE TRIGGER tg_tc_users_ten AFTER UPDATE OF full_name ON users BEGIN UPDATE moc_he_thong SET so = so + 1 WHERE khoa = 'tham-chieu'; END;
 CREATE TRIGGER tg_tc_users_del AFTER DELETE ON users BEGIN UPDATE moc_he_thong SET so = so + 1 WHERE khoa = 'tham-chieu'; END;
+CREATE TRIGGER tg_tc_viec_ten_ins AFTER INSERT ON viec_ten BEGIN UPDATE moc_he_thong SET so = so + 1 WHERE khoa = 'tham-chieu'; END;
+CREATE TRIGGER tg_tc_viec_ten_upd AFTER UPDATE ON viec_ten BEGIN UPDATE moc_he_thong SET so = so + 1 WHERE khoa = 'tham-chieu'; END;
+CREATE TRIGGER tg_tc_viec_ten_del AFTER DELETE ON viec_ten BEGIN UPDATE moc_he_thong SET so = so + 1 WHERE khoa = 'tham-chieu'; END;
 
 /* BAO-CAO-PH (chủ SP 05–06/11): báo cáo gửi phụ huynh — MỘT dòng mỗi (đợt, em, phần). Đợt tính từ lịch lớp ('thang:2026-11' · 'progress:2026-11-16' · 'final:…'),
  * phần = kỹ năng phân công ('chung' = GVCN). `muc` JSON {tiêu chí: mức}, `dat_san` JSON [tiêu chí còn mức đặt sẵn theo đợt trước], `diem_sua` = điểm GV sửa tay

@@ -50,7 +50,7 @@ const theoGhi = new WeakMap<object, Map<string, { so: string; giaTri: unknown }>
  * còn lại tính như cũ (vẫn một lần mỗi request qua `nho`). Giá trị dùng chung giữa request — nơi gọi KHÔNG sửa tại chỗ.
  */
 /** TD-GHI: nguồn của mọi `nhoThamChieu` — bảng có trigger `tham-chieu` + `users` (tên) + `cau_hinh_phien_ban` + `branches` (`bang-chi-nhanh`). */
-export const NGUON_THAM_CHIEU = [...BANG_THAM_CHIEU, 'users', 'cau_hinh_phien_ban'];
+export const NGUON_THAM_CHIEU = [...BANG_THAM_CHIEU, 'users', 'cau_hinh_phien_ban', 'viec_ten'];   // + viec_ten (N167 tên ghi đè, trigger ở migrate/prTenGhiDe.ts)
 /** Bảng chi nhánh (vài dòng) — nhớ theo tiến trình, khoá phiên bản DB (`branches` có trigger `tham-chieu` từ TOC-DO-2511). Nơi gọi không sửa tại chỗ. */
 export const bangChiNhanhNho = (): { id: number; code: string; name: string }[] =>
   nhoThamChieu('bang-chi-nhanh', () => db().prepare('SELECT id, code, name FROM branches ORDER BY id').all() as any[]);

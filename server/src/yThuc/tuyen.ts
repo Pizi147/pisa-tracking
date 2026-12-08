@@ -26,7 +26,7 @@ import type { BangYThucLop } from './board.ts';
 import { xemYThucHv } from './access.ts';
 import { CHI_NHANH_EM, LY_DO_HE_THONG } from './baoPhTvv.ts';
 import { NHAN_KET_QUA, NHAN_MAY_THU_HOI } from './traLai.ts';
-import { TEN_VAI_PHAN, laLeadBpxl, nguoiMeeting, vaiMeetingXemTruoc, vaiQuanLy, xemGiaoViecChiDoc } from '../worklist/giaoViec.ts';
+import { TEN_VAI_PHAN, laLeadBpxl, nguoiMeeting, tenGhiDeMap, vaiMeetingXemTruoc, vaiQuanLy, xemGiaoViecChiDoc } from '../worklist/giaoViec.ts';
 import { tvvConVai } from '../worklist/viecTvv.ts';
 import { GV_CHINH_SQL, chinhTuGv } from '../classes/lienPhongBan.ts';
 import { conVaiO as giuVaiO, headCua } from '../worklist/nguoiNhan.ts';
@@ -713,13 +713,15 @@ function xuat(p: Principal, t: TuyenNoi): Tuyen {
   const viecMo = (b: BuocNoi): ViecBuoc | null => !b.viec ? null : docHet || b.ids.includes(p.userId) || b.lam.includes(p.userId)
     || (b.viec.loai === 'nhan_tin' && p.roleKeys.includes('scheduler')) || (b.viec.loai === 'meeting' && b.khoa.endsWith(':xep_lich') && laLeadBpxl(p))
     || (hd && theoDoiTayCua(p).has(`${b.viec.loai}:${b.viec.id}`)) ? b.viec : { ...b.viec, xem: `${t.loai}:${t.khoa}` };
+  const tenRieng = tenGhiDeMap();   // N167: tên ghi đè của việc trong bước — 0 câu
+  const tenB = (b: BuocNoi) => (b.viec && tenRieng.get(`${b.viec.loai}:${b.viec.id}`)) || b.ten;
   const buocRa: BuocTuyen[] = t.buoc.map((b) => {
     const nd = b.nd?.trim() ? b.nd : '';
     const co = !!nd;
     const duoc = co && (xemEm || (hd && (b.docRieng ? b.docRieng(p) : b.ids.includes(p.userId))));
     const { ids: _i, lam: _l, nd: _n, docRieng: _d, vai: _v, luc: _c, ...goc } = b;
     const { toi: _t, ...goc2 } = goc as typeof goc & { toi?: number[] };
-    return { ...goc2, viec: viecMo(b), laToi: b.toi ? b.toi.includes(p.userId) : b.ids.includes(p.userId) && (b.trangThai === 'dang' || b.trangThai === 'tam_dung' || b.trangThai === 'cho' || b.lam.includes(p.userId)),
+    return { ...goc2, ten: tenB(b), viec: viecMo(b), laToi: b.toi ? b.toi.includes(p.userId) : b.ids.includes(p.userId) && (b.trangThai === 'dang' || b.trangThai === 'tam_dung' || b.trangThai === 'cho' || b.lam.includes(p.userId)),
       coNoiDung: duoc, khongQuyen: co && !duoc, ...(duoc ? { noiDung: nd! } : {}) };
   });
   const dang = t.buoc.filter((b) => b.trangThai === 'dang' || b.trangThai === 'tam_dung');
@@ -730,7 +732,7 @@ function xuat(p: Principal, t: TuyenNoi): Tuyen {
     loai: t.loai, khoa: t.khoa, tieuDe: t.tieuDe, em: t.em, lop: t.lop ?? null, phuTrachChinh: t.chinh?.ten ?? null, chiXem: t.chiXem, buoc: buocRa,
     ...(t.lanTruoc && xemEm ? { lanTruoc: t.lanTruoc } : {}),   // TUYEN-3: lần xử lý trước — người xem được Ý thức em (Head, GVCN…)
     xong: t.buoc.filter((b) => b.trangThai === 'xong').length, tong: t.buoc.length, soDang: dang.length,
-    dangO: dau ? { ten: dau.ten, nguoi: dau.nguoi, han: dau.han, viec: viecMo(dau), laToi: dau.ids.includes(p.userId),
+    dangO: dau ? { ten: tenB(dau), nguoi: dau.nguoi, han: dau.han, viec: viecMo(dau), laToi: dau.ids.includes(p.userId),
       ...(buocRa[t.buoc.indexOf(dau)]?.khongQuyen ? { khongQuyen: true } : {}) } : dang.length ? { ten: `${dang.length} bước cùng lúc`, nguoi: null, han: null } : null,
     ketThuc, ketThucLuc: ketThuc ? t.buoc.map((b) => b.ngay).filter((x): x is string => !!x).sort().at(-1) ?? null : null,
     ...(t.loai === 'vi_pham' && t.khoa.startsWith('em') ? { head: head(t.cn)[0]?.ten ?? null } : {}),

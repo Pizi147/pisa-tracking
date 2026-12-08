@@ -2994,6 +2994,12 @@ api.put('/giao-viec/:loai/:id/mo-ta', requireAuth, wrap((req) => {
   const p = principalOf(req), loai = giaoViecSvc.docLoai(req.params.loai), id = pInt(req, 'id');
   return kemTuyen(p, loai, id, giaoViecSvc.suaMoTa(p, loai, id, (req.body ?? {}) as Record<string, unknown>));
 }));
+/* N167 tên ghi đè (PTA 08/12): { ten: chữ ≤ 200 | '' (về tên máy), tenCu: tên riêng đang thấy | null } — 409 khi người khác vừa sửa; Hoàn tác = gửi lại tên cũ. */
+api.put('/giao-viec/:loai/:id/ten', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  const p = principalOf(req), loai = giaoViecSvc.docLoai(req.params.loai), id = pInt(req, 'id');
+  return kemTuyen(p, loai, id, giaoViecSvc.suaTen(p, loai, id, (req.body ?? {}) as Record<string, unknown>));
+}));
 /* KHAN (N84): { khan: boolean, khanCu: boolean } — bật / tắt Khẩn cấp; `:loai` = LOAI_GIAO hoặc `van_hanh` (việc giao tay). Quyền kiểm ở `datKhan` / `datKhanVh`. */
 api.post('/giao-viec/:loai/:id/khan', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
