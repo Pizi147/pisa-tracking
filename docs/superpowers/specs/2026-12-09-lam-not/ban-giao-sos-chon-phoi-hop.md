@@ -1,0 +1,48 @@
+# Bàn giao S9 `sos-chon-phoi-hop` — N160 "Chọn phối hợp" (sửa N91 "việc con hiện ngay")
+
+Session code S9 (Opus 5.5 · high). Điều phối: PTA Plan. Đọc lại tệp này sau compact.
+
+## 1. Hiện trạng đã kiểm (09/12)
+
+- **Sinh việc con SOS** = `syncSosCoordination` (`server/src/yThuc/phoiHop.ts`), gọi từ `refreshOutcome` → `cases/sos.ts` (dòng ~435) MỖI lần điểm lượt Mock FT đổi,
+  CHỈ khi lượt đã chốt (`result.chot`, N134; chưa chốt → `return` sớm, Case tạm). Hàm chèn ngay mọi việc trong bảng mốc (`sosCoordinationFor` — `COORDINATION_KINDS` +
+  mã cấu hình `viec.mN`) với `preset = 1`, `pending`, `created_at = nowNghiepVu()`; Meeting CX → `moPhanMeeting` (Xếp lịch họp BPXL + Kết quả meeting CX/GĐCN);
+  Trao đổi với PH (`talk_family`) → `dongBoViecTvvLuot` (việc TVV `viec_bao_ph`). Mức SOS đổi: thêm việc thiếu, hồi việc hệ thống bỏ (`system_sos_changed`), bỏ việc chờ không còn cần.
+- **Phụ thuộc**: Meeting CX/GĐCN → hai phần Meeting (+ Trao đổi với PH sau Meeting nếu cấu hình có bước TVV và lượt không có `talk_family`, C8) · `talk_family` → việc TVV.
+  Việc GVCN khác (Trao đổi ngắn với HV, GVCN meeting, Khác) không có bước sau.
+- **Việc chính** (`sosCha.ts`) không có bảng bước: TÍNH từ các dòng `sos_coordination_actions` của lượt (`LUOT_CO_VIEC_SONG`, `CON_MO`, `CON_TONG`); hạn mặc định
+  = 5 ngày từ `MIN(created_at)` của dòng (`hanSos`); tự xong khi mọi việc con xong / bỏ.
+- **Công việc** (`mywork.ts` ~1705): việc GVCN chờ → việc con `phoi_hop_viec:{id}` lồng dưới dòng "SOS · HV" (N139 một dòng). Hạn việc con `hanPhoiHop` (5 ngày N91).
+- **Tuyến** (`tuyen.ts dungPhoiHop`): bước = dòng phối hợp (trừ dòng hệ thống bỏ), sắp theo `COORDINATION_KINDS`.
+- **"Tự về tạm" N134**: không có đường chạy thường (hết chốt không gỡ gì — `cases/sos.ts`); chỉ migrate một lần `prN134.veTamN134` (bỏ việc `pending preset = 1` chưa ai ghi
+  → `system_sos_changed`). Đường bỏ khi mức SOS về 0 / lượt huỷ / Lưu trữ / Kết thúc lộ trình là đường sẵn có cho mọi dòng `pending`.
+- **Người giao (L01 SOS)**: Tracking không có trường "người giao" cho việc SOS — GVCN là người giữ bước đầu, không cần lưu thêm.
+
+## 2. Thiết kế (máy chủ)
+
+- Bước GVCN = MỘT dòng `sos_coordination_actions` kind **`chon_phoi_hop`** (`preset = 1`) — không bảng mới, không migrate schema; đi qua sẵn mọi máy móc của việc GVCN
+  (Công việc lồng dưới "SOS · HV", badge, hạn 5 ngày = hạn sẵn có của việc GVCN SOS, quá hạn, sổ nghĩa vụ, Tuyến bước đầu, chuông nhắc hạn).
+- `syncSosCoordination`: lượt CHƯA có dòng nào (lượt mới) hoặc có dòng `chon_phoi_hop` chưa xong → chỉ đồng bộ dòng `chon_phoi_hop` (SOS hết → bỏ hệ thống; SOS lại → hồi,
+  hạn tính lại từ lúc hồi). Lượt đã có việc trước bản này (không có dòng chọn) → như cũ (không áp ngược).
+- `POST /phoi-hop-sos/:id/chon { chon: [mã…], updatedAt }` (GVCN / Head / người được giao): danh sách lấy LẠI ở máy chủ (`sosCoordinationFor` theo bản mốc của lượt);
+  phương án được chọn → dòng `pending` (hạn từ lúc xác nhận) + bước phụ thuộc (phần Meeting, việc TVV); phương án không chọn → dòng "Đã bỏ" lý do **`khong_chon`**
+  (máy không hồi, không phải bước trên Tuyến). Một câu INSERT cho cả lô. Bỏ hết → việc chính tự xong ngay (lịch sử). Lịch sử việc chính: `viec_giao_lan` truong `chon_phoi_hop`.
+- `GET /phoi-hop-sos/:id/chon` → danh sách phương án (mã · tên · bước sau) cho khối "Chọn phối hợp".
+- "Thêm phương án" sau khi xác nhận = `POST /attempts/:id/phoi-hop-sos` sẵn có: mã đang "không chọn" → hồi dòng đó (hạn mới từ hôm nay, sinh bước phụ thuộc); mã khác → thêm như cũ.
+  Trước khi xác nhận: chặn thêm ("Chọn phối hợp trước"). Bỏ một phương án đã sinh việc → đường bỏ / Hoàn tác / Khôi phục sẵn có.
+- Dòng `chon_phoi_hop`: không Hoàn thành / bỏ / đưa lại bằng đường việc thường (nói lý do + bước tiếp).
+- Hạn việc chính (L03): trước xác nhận = hạn bước chọn; sau = 5 ngày từ ngày xác nhận (= hạn việc con lúc tạo).
+- Cờ `TU_CHON` (`phoiHop.ts`): seed + bộ kiểm cũ (`tests/run.ts` bật) → lượt mới như trước N160 (không dòng chọn, việc con ngay) — dữ liệu / phép kiểm cũ không lệch. Máy thật tắt.
+- Lượt đã chọn rồi mà mức SOS tăng → việc mới của bảng vẫn tự thêm (P02 như cũ) — nêu PTA nếu chủ SP muốn khác.
+- Không làm "Hoàn tác cả lần chọn": đường lui = Khôi phục / Thêm phương án từng cái + bỏ từng việc (nêu PTA).
+
+## 3. Tiến độ
+
+- [x] Đọc hiện trạng
+- [x] Máy chủ: `phoiHop.ts` (xemChonPhoiHop · chonPhoiHop · hoiKhongChon · chặn), `sosCha.ts` SOS_LUC, `tuyen.ts` lọc `khong_chon`, route GET/POST `/phoi-hop-sos/:id/chon`, EN `shared/i18n/en/n160.ts`
+- [x] Phép kiểm `tests/prN160.tests.ts` 8/8 đạt (+ prN91 đạt) · trần `TRAN_CHON` (GET 11 câu, POST 36 câu đo) · seed mẫu `seed/n160Seed.ts` (chỉ `npm run seed`, 2 lượt chờ chọn — đã thử)
+- [ ] Đo Công việc / badge trước | sau (số câu không đổi — chỉ đổi dữ liệu; lấy số từ check)
+- Không migrate, không đổi schema → không cần thử mig.sqlite
+- Lưu ý PTA: PR máy chủ một mình → web cũ hiện bước chọn như việc thường, bấm Xác nhận ra lỗi 400 → KHÔNG deploy trước PR giao diện
+- [ ] check (xin lượt PTA) · `/code-review high` · PR máy chủ
+- [ ] Giao diện (chờ mockup bộ A v35 khung N160 duyệt)

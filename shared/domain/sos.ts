@@ -128,9 +128,20 @@ export const NHAN_VIEC_GOC: Record<CoordinationKind, string> = {
   bao_ph_tvv: t('Trao đổi với PH về kết quả Test'),
 };
 
+/**
+ * N160 (chủ SP 09/12, SỬA N91 "việc con hiện ngay"): SOS chốt → chỉ việc chính + bước GVCN "Chọn phối hợp" (một dòng `sos_coordination_actions` mã này, `preset = 1`,
+ * hạn như việc GVCN SOS). GVCN xác nhận danh sách → mới sinh việc con của phương án được chọn (+ bước phụ thuộc); phương án bỏ = dòng "Đã bỏ" lý do `khong_chon`.
+ * KHÔNG nằm trong `COORDINATION_KINDS` (danh mục việc của cấu hình / "+ Thêm việc").
+ */
+export const KIND_CHON_PHOI_HOP = 'chon_phoi_hop';
+export const laChonPhoiHop = (kind: string): boolean => kind === KIND_CHON_PHOI_HOP;
+/** N160: lý do của phương án GVCN bỏ lúc "Chọn phối hợp" — không phải bước của Tuyến, máy không hồi; "Thêm phương án" hồi dòng (hạn mới). */
+export const LY_DO_KHONG_CHON = 'khong_chon';
+
 /** CAU-HINH-CASE-SOS: việc trong danh mục của bản `pb` (dòng việc chụp lúc sinh; null → đang dùng). */
 export const viecCua = (kind: string, pb?: number | null): Viec | null => cauHinhPb('moc_sos', pb).du_lieu.viec.find((v) => v.ma === kind) ?? null;
 export function tenViec(kind: string, pb?: number | null): string {
+  if (laChonPhoiHop(kind)) return t('Chọn phối hợp');
   const v = viecCua(kind, pb);
   /* N126 ⑰: bản cấu hình chụp trước 02/12 còn tên mặc định cũ "Trao đổi với gia đình" → một tên (tên QT tự đặt khác giữ nguyên). */
   return v ? (/^Trao đổi với gia đình$/.test(v.ten) ? t('Trao đổi với PH') : tenHien(v)) : NHAN_VIEC_GOC[kind as CoordinationKind] ?? kind;
@@ -150,7 +161,7 @@ export function buocTvvViec(dong: { kind: string; pb_moc?: number | null }): Non
  *  ponytail: bản giữa (có hạn rồi bỏ) không vào lọc — thêm hợp mọi phiên bản nếu Quản trị hay đổi qua lại. */
 export function maViecCoHan(): string[] {
   /* N91 (chủ SP 30/11): mọi việc phối hợp SOS có hạn (5 ngày từ lúc lên SOS) — trừ nguồn Trao đổi với PH về kết quả Test lớp thường (việc TVV, hạn N2 riêng). */
-  return COORDINATION_KINDS.filter((k) => k !== 'bao_ph_tvv');
+  return [...COORDINATION_KINDS.filter((k) => k !== 'bao_ph_tvv'), KIND_CHON_PHOI_HOP];   // N160: bước "Chọn phối hợp" có hạn như việc GVCN SOS
 }
 /** Hạn dài nhất (ngày) trong danh mục việc đang dùng — cửa sổ đọc của số liệu "việc đúng hạn". */
 export const hanViecLonNhat = (): number => Math.max(HAN_MEETING_CX_NGAY, HAN_SOS_CON_NGAY, ...cauHinhPb('moc_sos', undefined).du_lieu.viec.map((v) => v.hanNgay ?? 0));
@@ -208,7 +219,7 @@ export const COORDINATION_STATUS_LABEL: Record<CoordinationStatus, string> = {
 /** BỐN lý do người dùng chọn nhanh khi bỏ một việc (P06) — chỉ `Khác` hiện ô chữ. */
 export const COORDINATION_USER_REMOVE_REASONS = ['not_needed', 'handled_otherwise', 'duplicate_measure', 'other'] as const;
 /** Mã chỉ HỆ THỐNG ghi: sửa điểm làm mức SOS đổi (P03) · lượt bị "Huỷ cả lượt" (PR-MT, T67) · kết quả MT huỷ do dời vượt (PR-MTa T2) · bảng §5.3 đổi (migrate OV-13n). */
-export const COORDINATION_REMOVE_REASONS = [...COORDINATION_USER_REMOVE_REASONS, 'system_sos_changed', 'system_luot_huy', 'system_ket_qua_huy', 'system_bang_doi', 'system_ket_thuc_lo_trinh', 'system_luu_tru', 'system_huy_hop'] as const;
+export const COORDINATION_REMOVE_REASONS = [...COORDINATION_USER_REMOVE_REASONS, 'system_sos_changed', 'system_luot_huy', 'system_ket_qua_huy', 'system_bang_doi', 'system_ket_thuc_lo_trinh', 'system_luu_tru', 'system_huy_hop', 'khong_chon'] as const;
 /** Lý do hệ thống mà `syncSosCoordination` được HỒI LẠI khi bảng lại cần việc đó (mức SOS đổi). */
 export const COORDINATION_SYNC_REVIVE_REASONS: readonly string[] = ['system_sos_changed', 'system_bang_doi'];
 export type CoordinationRemoveReason = (typeof COORDINATION_REMOVE_REASONS)[number];
@@ -224,6 +235,7 @@ export const COORDINATION_REMOVE_REASON_LABEL: Record<CoordinationRemoveReason, 
   system_ket_thuc_lo_trinh: t('Kết thúc lộ trình'),   // Q-RL3
   system_luu_tru: t('Học viên vào Lưu trữ'),   // chủ SP 26/11
   system_huy_hop: t('Huỷ họp'),   // PR-B: Meeting CX/GĐCN — khung theo hai phần Meeting
+  khong_chon: t('Không chọn lúc Chọn phối hợp'),   // N160
 };
 
 /** BA lý do chọn nhanh khi GVBM bấm `Không cần theo dõi` (S05). */

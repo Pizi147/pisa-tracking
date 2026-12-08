@@ -2801,6 +2801,13 @@ api.post('/attempts/:id/phoi-hop-sos', requireAuth, wrap((req) => {
   const b = (req.body ?? {}) as Record<string, any>;
   return phoiHopSvc.addCoordination(principalOf(req), pInt(req, 'id'), { kind: b.kind, customName: b.customName ?? null });
 }));
+/* N160: bước GVCN "Chọn phối hợp" — xem phương án · xác nhận danh sách (tích sẵn hết, bỏ được). */
+api.get('/phoi-hop-sos/:id/chon', requireAuth, wrap((req) => phoiHopSvc.xemChonPhoiHop(principalOf(req), pInt(req, 'id'))));
+api.post('/phoi-hop-sos/:id/chon', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  const b = (req.body ?? {}) as Record<string, any>;
+  return phoiHopSvc.chonPhoiHop(principalOf(req), pInt(req, 'id'), { chon: b.chon, ...(b.updatedAt === undefined ? {} : { updatedAt: typeof b.updatedAt === 'string' ? b.updatedAt : null }) });
+}));
 api.post('/phoi-hop-sos/:id/confirm', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const b = (req.body ?? {}) as Record<string, any>;
