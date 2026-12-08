@@ -73,5 +73,6 @@ Session code S9 (Opus 5.5 · high). Điều phối: PTA Plan. Đọc lại tệp
 - [x] Migrate `prN170.ts` (khoá `pr_n170_bo_buoc_chon_da_chay`): xoá dòng `chon_phoi_hop` (+ theo dõi / chuông), `khong_chon` → hồi, sync. `mig.sqlite`: 0 dòng chọn · 0 `khong_chon` (N160 chưa deploy).
 - [x] Phép kiểm `prN170.tests.ts` 13/13 (N170-1…7, N170-mig, N165, N164-1/2, N166) · sửa sosV3 / prQrl2cYThuc / prOv7a / prGiaoViec (GVCN → Head / QT khi bỏ việc hệ thống) · 8 tệp 571/571 · prEn đạt.
 - Đo: POST đề nghị bỏ 16 câu (trần 20) · đồng bộ lúc SOS chốt 30 câu (trước N160 29 · N160 9; +1 câu ngày thi) — trần `TRAN_DE_NGHI_BO`.
-- [ ] /security-review + /code-review high · check đầy đủ (lượt PTA, sau S4) · PR. CHẶN DEPLOY tới PR giao diện.
+- [x] /security-review 0 phát hiện · check trước gộp main EXIT 0 (6842/6842, tốc độ 93/93, kiem-* ok) · sửa /my-work +1 câu (hết hạn Đề nghị bỏ vào câu quá hạn sẵn có, `hetHan` của loại thẻ) · TD4-a chụp 4 băm N164 ③ · PR #2779 (PTA chọn B). CHẶN DEPLOY tới PR giao diện.
+- [ ] Main đỏ TD4-a sẵn từ fffcacde0 (8 góc), S1 sửa bằng PR riêng → PTA báo merge thì gộp main, CHỈ chạy lại TD4-a, chụp 3 góc Tất cả (không đè 5 góc kia). /code-review high chưa chạy.
 - [ ] Giao diện (nhánh `claude/sos-giao-dien-n160` — GỠ khối chọn, giữ kq_hop + N168): nút "Đề nghị bỏ" cho GVCN, thẻ chờ trên dòng việc, Meeting "Đã bỏ · Thi thật trong 21 ngày" + Khôi phục.
