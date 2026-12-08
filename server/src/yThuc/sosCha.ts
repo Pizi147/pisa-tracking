@@ -139,7 +139,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
             json((SELECT json_group_array(json_object('id', u.id, 'ten', u.full_name)) FROM viec_theo_doi td JOIN users u ON u.id = td.user_id
               WHERE td.loai = 'sos' AND td.ref_id = a.id)) AS td,
             -- PR ① (N167): lớp đang học (GV lớp theo dõi mặc định) + người giữ việc con (L04a) — cùng câu, 0 câu thêm.
-            -- ponytail: người giữ "theo luật" đọc gần đúng (giao tay → người làm → người luật chốt / TVV của em); TVV hết vai vẫn tính — đúng hẳn thì dựng tuyến (viecMoCuaTuyen).
+            -- ponytail: người giữ "theo luật" đọc gần đúng (giao tay → người làm → người luật chốt / TVV của HV); TVV hết vai vẫn tính — đúng hẳn thì dựng tuyến (viecMoCuaTuyen).
             (SELECT e.class_id FROM enrollments e WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) AS lop,
             json_array((SELECT json_group_array(COALESCE(x.phu_trach_id, x.performed_by)) FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.status != 'removed'),
               (SELECT json_group_array(COALESCE(v.phu_trach_id, s.consultant_user_id, v.nguoi_luat)) FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id
