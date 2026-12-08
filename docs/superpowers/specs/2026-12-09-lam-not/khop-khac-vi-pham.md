@@ -24,3 +24,49 @@ PR 1 chỉ đổi luật máy chủ + gỡ nút "Đã xem"; bố cục mới (kh
 ## N174 (PR riêng, chồng N159) — rà PTA 09/12
 - Mô tả lập sẵn không lặp: tên cắt từ mô tả (dữ liệu cũ, "…") → dòng chỉ hiện mô tả MỘT lần; mô tả = tên → không đuôi "— …"; vi phạm chỉ nhắc không ghi "lần thứ"; dữ liệu cũ ngắn nhiều dòng → mô tả rỗng; chữ cũ có `*` / `_` lẻ giữ nguyên.
 - [XM] ⓘ trong panel (L15) ở ảnh N174 đều có TỪ TRƯỚC, N174 không vẽ: "Bậc xử lý ⓘ" (CV-6, panel Xử lý — PR 2 vi phạm `claude/vi-pham-ui-b` đã bỏ) · "Xong 2/3 ⓘ" (khối Tuyến `TuyenViec`, dùng chung mọi việc) → S4 dọn ở PR L15.
+
+# PR 2 vi phạm — giao diện bộ B (L61 · L62 · nút Xử lý cả cụm, mockup `thiet-ke/v35/vi-pham.html`)
+
+Ảnh cặp mockup | web (không commit, gửi PTA): `cap-v1` (GVCN việc chính) · `cap-v3` (bỏ tích 1) · `cap-v4` (bỏ hết) · `cap-w6` (trả lại trên dòng; web = Head) · `cap-k2` / `cap-k3` (375).
+
+## Truy vết khung → thành phần → ảnh
+| Khung mockup | Thành phần web | Ảnh | Kết quả |
+|---|---|---|---|
+| v1 khối nổi "Chờ xử lý · n" + nút "Xử lý vi phạm · n" | `XacNhanXuLyPanel` `khoiVp` (ở `sauMoTa` của `KhoiGiaoViec`) | cap-v1 | KHỚP |
+| v2 ô tích trên dòng, tích sẵn cả cụm, "Đưa vào xử lý x / n" | `dongVp` (`DongViPham truoc=`), chế độ `xl` | cap-v3 | KHỚP |
+| v3 dòng bỏ tích mờ + gạch + "→ Lịch sử dd/mm" | `DongViPham bo` + `nhanNho` | cap-v3 | KHỚP |
+| v3b bắt buộc · ở lại Chờ xử lý | `nhanNho` theo `yeuCauXuLy` | — (demo không có) | KHỚP (mã) |
+| v3c nhóm gập Lịch sử · tích lại | nhóm Lịch sử trong `khoiVp` khi `xl` | — | KHỚP (mã) |
+| v4 bỏ hết · nút lưu tắt + lý do | `chon.size === 0` → nút tắt + "Tích ít nhất 1 vi phạm để lưu" | cap-v4 | KHỚP |
+| v5 nâng bậc → "Gửi Head duyệt · n vi phạm" | `NutVaTiep` chữ theo `cach` | — | KHỚP |
+| v9 / v9b Lịch sử · Khôi phục · Hoàn tác | nút Khôi phục (`canManage`) + Hoàn tác | — | KHỚP (mã) |
+| w5 / w6 Trả lại trên dòng, lý do mở tại chỗ | nút Trả lại + `KhoiTraLai` (TVV / Head / CX / QT) | cap-w6 | KHỚP |
+| w1 việc con thấy đủ vi phạm (L61) | `ViPhamCuaViec` trong `DaThucHienPanel` | — | KHỚP |
+| L62 chữ dưới dòng "GV ghi n vi phạm" | `mywork.ts` `phu` | cap-v1 (cột trái) | KHỚP |
+| Mô tả + Chờ xử lý chung một khối nổi | Mô tả = ô `OChu` riêng (sửa được), khối vi phạm ngay dưới | cap-v1 | KHÁC — GIỮ thao tác sửa Mô tả của khung việc |
+| Bậc: một hàng WL2 · WL3 · RP1 · RP2 · Không nâng | 4 cách: kế tiếp · Không nâng · Vượt bậc · Ngoài thang + chip bậc | cap-v3 | KHÁC — GIỮ luật bậc đã duyệt (Vượt bậc / Ngoài thang có chip riêng) |
+| Form: Bậc + Ghi chú | Bậc + Ngày + Người thực hiện + Ghi chú xử lý + Tài liệu | cap-v3 | KHÁC — GIỮ trường cũ (đầu ra cần ngày, người, tệp) |
+| Chân "Chưa lưu" bên trái | không chữ trạng thái; thêm "Lưu · việc tiếp ›" khi còn việc kế | cap-v3 | KHÁC — GIỮ `NutVaTiep` cũ |
+| Dòng: tên đậm + dòng meta "môn · người · nhãn" | `DongViPham` dùng chung (ngày · chip môn · tên ⌄ / người · nhãn) | cap-v3 | KHÁC nhỏ — một kiểu dòng vi phạm toàn web |
+| Lịch sử vi phạm cuối khối gồm các lần xử lý cũ | chỉ vi phạm vào Lịch sử; lần xử lý cũ ở bảng lần của hồ sơ HV | — | BỎ — tránh lặp bảng lần |
+| Rút (đã trả lại) | ở panel Trao đổi với PH | — | GIỮ chỗ cũ |
+| "Quay lại việc chính" (L16) | — | — | thuộc T3 |
+| x1–x10 Trả lại cả lần / sửa lần (N159) | PR #2783 | — | ngoài PR này |
+
+## Thao tác TRƯỚC → SAU
+| Thao tác | Trước | Sau | Lý do |
+|---|---|---|---|
+| Chọn vi phạm vào lần xử lý | ô tích luôn hiện ở danh sách "Vi phạm · n" + nhóm "Cũ hơn · Đã ghi nhận" | bấm "Xử lý vi phạm · n" → ô tích trên dòng, tích sẵn cả cụm; Lịch sử tích lại được | L61 / N158 |
+| Lỗi chưa chọn vi phạm | báo khi bấm lưu | nút lưu tắt + lý do ngay dưới danh sách | mockup v4 |
+| Thôi (ra khỏi chế độ xử lý) | — | có | mockup v2 |
+| Khôi phục vi phạm từ Lịch sử + Hoàn tác | API (PR 1), chưa nút | nút trên dòng Lịch sử | N158 ② |
+| Trả lại vi phạm lẻ (TVV / Head) | ở panel Trao đổi với PH | thêm ngay trên dòng ở việc chính | L61 |
+| ⓘ cạnh "Bậc xử lý" (bậc hiện tại, TVV) | có | BỎ — thông tin đã ở Mô tả mặc định | L15 (chủ SP 07/12) |
+| Sửa Mô tả, Khai bậc cũ, quy chế QL áp thẳng, Ngày / Người / Tệp, Lưu · việc tiếp | có | giữ | — |
+| Chữ dưới dòng việc chính | "n vi phạm" | "GV ghi n vi phạm" | L62 |
+
+## Sửa thêm khi rà
+- 375: khối vi phạm là `grid` không đặt cột → cột nở theo dòng dài, chữ "Đưa vào xử lý x / n" dính mép phải. Thêm `grid-cols-[minmax(0,1fr)]`.
+
+## [XM]
+- Không có vai chỉ đọc mở được việc Xử lý ở Công việc (GV / TVV không thấy việc của người khác) → nhánh `!canManage` (ẩn nút Xử lý) chỉ kiểm bằng mã.

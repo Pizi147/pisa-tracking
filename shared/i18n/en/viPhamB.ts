@@ -1,0 +1,28 @@
+/** S2 giao diện vi phạm (mockup v35 `vi-pham.html`, N158 · L61 · L62) — khối vi phạm ở panel Xử lý vi phạm, chế độ xử lý cả cụm, Lịch sử / Khôi phục. Khoá = chữ Việt trên web. */
+export const EN_VI_PHAM_B = {
+  'Xử lý vi phạm · {n}': 'Handle violations · {n}',
+  'Đưa vào xử lý': 'Included',
+  'Đưa vào xử lý: {ten} {ngay}': 'Include in handling: {ten} {ngay}',
+  '→ Lịch sử {ngay}': '→ History {ngay}',
+  'vào Lịch sử {ngay}': 'moved to History {ngay}',
+  'bắt buộc · ở lại Chờ xử lý': 'required · stays in Pending',
+  'bắt buộc · {x} yêu cầu': 'required · requested by {x}',
+  'đã trả lại · chờ {ten} sửa': 'returned · waiting for {ten} to fix',
+  'đưa lại vào lần này': 'added back to this handling',
+  'Đã xem · {ten}': 'Seen · {ten}',
+  'Không còn vi phạm chờ xử lý': 'No violations pending',
+  'Vi phạm GV ghi mới sẽ hiện ở đây': 'New violations logged by teachers will show here',
+  'Lưu xử lý · {n} vi phạm': 'Save handling · {n} violations',
+  'Gửi Head duyệt · {n} vi phạm': 'Send to Head · {n} violations',
+  'Đã khôi phục về Chờ xử lý': 'Restored to Pending',
+  'Thôi': 'Cancel',
+  'Ghi chú xử lý': 'Handling note',
+  'Trả lại {ten}': 'Return to {ten}',
+  'Tích ít nhất 1 vi phạm để lưu': 'Tick at least 1 violation to save',
+  '**{ten}** đang ở **{bac}**. {n} vi phạm chờ xử lý → bậc kế tiếp **{ke}**.': '**{ten}** is at **{bac}**. {n} violations pending → next level **{ke}**.',
+  '**{ten}** chưa có bậc. {n} vi phạm chờ xử lý → bậc kế tiếp **{ke}**.': '**{ten}** has no level yet. {n} violations pending → next level **{ke}**.',
+  '**{ten}** đang ở **{bac}**. Không còn vi phạm chờ xử lý.': '**{ten}** is at **{bac}**. No violations pending.',
+  '**{ten}** chưa có bậc. Không còn vi phạm chờ xử lý.': '**{ten}** has no level yet. No violations pending.',
+  /* L62: chữ dưới dòng việc chính (máy chủ `mywork.ts`) — dịch theo mẫu. */
+  'GV ghi {n} vi phạm': 'Teachers logged {n} violations',
+} as const;

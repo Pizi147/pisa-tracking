@@ -70,9 +70,12 @@ Tốc độ: seed `GET /giao-viec/xu_ly` 12 → 16 câu (QL/QT, trần 23); bao_
 - [x] PR N174 #2784 (base `claude/vi-pham-n159`, đổi sang main trước khi merge)
 - [x] Rà PTA: mô tả không lặp (tên cắt từ mô tả / mô tả = tên) · chỉ nhắc không "lần thứ" · `tachTenMoTa` ngắn nhiều dòng + `*` / `_` lẻ · ⓘ có từ trước → khop-khac [XM] (S4 L15)
 
-## 4. Để PR 2 (giao diện, chờ mockup-v35)
-- Khối vi phạm L61 + Trả lại tại chỗ (dữ liệu `viPham` đã có) · L62 "GV ghi # vi phạm" · nút Xử lý cả cụm có bỏ tích.
-- Dọn nhóm "Đã xem trong 2 tuần" ở web (`daXemCuaSo`, `daXemCho`, `lsVua`) → theo nhãn "Vào lịch sử".
+## 4. PR 2 giao diện bộ B (nhánh `claude/vi-pham-ui-b` chồng N174 #2784, mockup v35)
+- [x] Khối vi phạm (`XacNhanXuLyPanel` `khoiVp`) + nút "Xử lý vi phạm · n" → ô tích trên dòng, bỏ tích → "→ Lịch sử dd/mm", nhóm gập Lịch sử (tích lại · Khôi phục + Hoàn tác), Trả lại tại chỗ; L61 việc con (`ViPhamCuaViec` trong `DaThucHienPanel`); L62 `phu` "GV ghi n vi phạm" (băm /my-work chụp lại 6, đã kiểm đảo ngược).
+- [x] Bấm thử Playwright: GVCN (xử lý, bỏ hết, Thôi, lưu + Hoàn tác), Head (Trả lại), GV bị trả lại; GV / TVV không mở được việc Xử lý của người khác. Ảnh `anhVpB/`, cặp `capVpB/` (scratchpad, không commit). khop-khac: mục PR 2 của `khop-khac-vi-pham.md`.
+- [x] impeccable audit: sửa focus khi đổi chế độ xử lý, `aria-live` số đưa vào, lưới 375 lấn lề phải. ponytail-review gọn.
+- [ ] check (xin lượt PTA) → PR base main.
+- Còn lại (việc riêng): dọn nhóm "Đã xem trong 2 tuần" ở web (`daXemCuaSo`, `daXemCho`, `lsVua`) → theo nhãn "Vào lịch sử".
 
 ## 5. Quyết định PTA 09/12 + điểm mở
 - Điểm 2: gỡ 3 nút "Đã xem" ngay PR 1 (ClassYThucCard, StudentYThucSection, LoYThucPanel), ảnh trước | sau gửi PTA, không commit.
