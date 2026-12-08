@@ -211,7 +211,7 @@ export async function runPrN91Tests(t: any) {
     assert(n <= TRAN_TUYEN.phoiHopCase.cau, `câu ${n} > ${TRAN_TUYEN.phoiHopCase.cau}`);
   }));
 
-  check('N91-S11 (mockup v35 c1, L14) · Tuyến SOS: bước đầu "Lên SOS n" (máy) mang Điểm · Thiếu CÙNG số mô tả lập sẵn, chỉ người xem được điểm lượt; Xếp lịch họp · GĐCN ghi kết quả · TVV mang Lịch họp + lần dời; không thêm câu', () => thu(() => {
+  check('N91-S11 (mockup v35 c1, L14) · Tuyến SOS: bước đầu "Máy báo SOS n" mang Điểm · Thiếu CÙNG số mô tả lập sẵn, chỉ người xem được điểm lượt; Xếp lịch họp · GĐCN ghi kết quả · TVV mang Lịch họp + lần dời; không thêm câu', () => thu(() => {
     /* (1) Lượt Mock SOS thật của seed (có điểm) — bước đầu + trường Điểm / Thiếu. */
     const ds = all(`SELECT DISTINCT x.attempt_id AS a FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id AND COALESCE(a.kind, 'mock') = 'mock'
       JOIN students s ON s.id = x.student_id AND s.archived_at IS NULL WHERE x.status != 'removed' ORDER BY x.attempt_id`);
@@ -221,7 +221,7 @@ export async function runPrN91Tests(t: any) {
     xoaNho();
     const t = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(aId) });
     const b0 = t.buoc[0];
-    assert(b0.khoa === 'len_sos' && b0.ten === `Lên SOS ${dd.sos}` && b0.trangThai === 'xong' && b0.nguoi === null && !b0.viec, `bước đầu: ${JSON.stringify(b0)}`);
+    assert(b0.khoa === 'len_sos' && b0.ten === `Máy báo SOS ${dd.sos}` && b0.trangThai === 'xong' && b0.nguoi === null && !b0.viec, `bước đầu: ${JSON.stringify(b0)}`);
     assert(b0.them?.diem?.overall === dd.overall && b0.them.diem.kyVong === dd.kyVong && b0.them.diem.mt === dd.mt, `Điểm: ${JSON.stringify(b0.them)}`);
     assert(JSON.stringify(b0.them.thieu ?? []) === JSON.stringify(dd.thieu) && dd.thieu.every((k: any) => k.x > 0), `Thiếu: ${JSON.stringify(b0.them.thieu)}`);
     /* PTA 09/12: bước máy không tính vào "Xong a/b" — panel = danh sách / chuỗi chấm (`dungTuyenLo`) khi không việc chính; = dòng "SOS · HV" (`conTong`) khi có. */
@@ -259,7 +259,7 @@ export async function runPrN91Tests(t: any) {
     /* (3) Số câu: trường mới đọc cùng câu / cùng lô điểm — GET /tuyen/phoi_hop vẫn dưới trần. */
     let n = 0;
     xoaNho(); chayTrongRequest('GET', () => { const c0 = soCauSql(); tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(aId) }); n = soCauSql() - c0; });
-    console.log(`    đo: /tuyen/phoi_hop (bước Lên SOS + Lịch họp): ${n} câu`);
+    console.log(`    đo: /tuyen/phoi_hop (bước Máy báo SOS + Lịch họp): ${n} câu`);
     assert(n <= TRAN_TUYEN.phoiHopCase.cau, `câu ${n} > ${TRAN_TUYEN.phoiHopCase.cau}`);
   }));
 

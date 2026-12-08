@@ -25,7 +25,7 @@ import { daBoTheoLichSu, theoDoiMacDinh, type VaiMacDinh } from '../worklist/the
 export type ChaSos = {
   /** L17: số MT · cấp SOS · tuần thi (YYYY-MM-DD) của lượt — tiêu đề panel việc chính khi mở ngoài Công việc. */
   attemptNo: number | null; sos: number | null; tuanThi: string | null;
-  /** S11 (mockup v35 c1): lúc lên SOS (việc con đầu tiên sinh) — ngày bước "Lên SOS" của Tuyến; cùng câu, 0 câu thêm. */
+  /** S11 (mockup v35 c1): lúc lên SOS (việc con đầu tiên sinh) — ngày bước "Máy báo SOS" của Tuyến; cùng câu, 0 câu thêm. */
   sosLuc: string | null;
   attemptId: number; studentId: number; ten: string; phuTrach: { id: number; ten: string | null } | null;
   han: string | null; hanMacDinh: string | null; hanChon: string | null;

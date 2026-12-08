@@ -414,14 +414,14 @@ function theSosCuaLuot(ids: readonly number[]): Map<number, TheSosEm> {
  * N91 (chủ SP 30/11): MÔ TẢ LẬP SẴN của việc chính "SOS · {HV}" — lượt · mức SOS · Overall / kỳ vọng · kỹ năng thiếu bao nhiêu so mức cần, để bộ phận khác biết
  * cần làm gì. Cùng lô điểm với thẻ SOS (`theSosCuaLuot`): một câu lượt + `loadBundle`, 0 câu theo em.
  */
-/** S11 (mockup v35 c1): lượt + kết quả điểm của lượt — nhớ theo request, mô tả lập sẵn và bước "Lên SOS" của Tuyến (`diemSosLuot`) đọc chung, 0 câu thêm. */
+/** S11 (mockup v35 c1): lượt + kết quả điểm của lượt — nhớ theo request, mô tả lập sẵn và bước "Máy báo SOS" của Tuyến (`diemSosLuot`) đọc chung, 0 câu thêm. */
 const ketQuaLuotSos = (ids: readonly number[]) => nho(`sos-kq:${[...ids].sort((x, y) => x - y).join(',')}`, () => {
   const luot = docLuotTheoId(ids);
   const bundle = loadBundle([...ids], { boCase: true });
   return new Map([...luot].map(([id, a]) => [id, { a, r: resultOf(a, bundle.scores.get(id) ?? [], bundle.skips.get(id) ?? [], bundle.skillRows.get(id) ?? []) }]));
 });
 export type DiemSos = { sos: number; mt: number; overall: number | null; kyVong: number | null; target: number | null; tam: boolean; thieu: { kn: string; x: number }[] };
-/** S11 (mockup v35 c1, L14): trường "Điểm" · "Thiếu" của bước "Lên SOS" — CÙNG số với mô tả lập sẵn. Lượt không phải Mock / không SOS → null. */
+/** S11 (mockup v35 c1, L14): trường "Điểm" · "Thiếu" của bước "Máy báo SOS" — CÙNG số với mô tả lập sẵn. Lượt không phải Mock / không SOS → null. */
 export function diemSosLuot(id: number): DiemSos | null {
   const k = ketQuaLuotSos([id]).get(id);
   if (!k || (k.a.kind ?? 'mock') !== 'mock' || !k.r.sosLevel) return null;

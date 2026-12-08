@@ -58,7 +58,7 @@ export type BuocTuyen = {
   /** S11 (mockup v35 c1, L14): trường riêng theo loại bước — web hiện ở phần ˅ (chỉ điều dòng chưa ghi). Cùng quyền đọc nội dung của bước; không có thì không gửi. */
   them?: TruongBuoc;
 };
-/** "Lên SOS": Điểm (`diem`) · Thiếu (`thieu`, kỹ năng −x) · Xếp lịch họp / GĐCN ghi kết quả / TVV trao đổi với PH của lượt: Lịch họp (`lichHop`, `doi` = lần dời gần nhất). */
+/** "Máy báo SOS": Điểm (`diem`) · Thiếu (`thieu`, kỹ năng −x) · Xếp lịch họp / GĐCN ghi kết quả / TVV trao đổi với PH của lượt: Lịch họp (`lichHop`, `doi` = lần dời gần nhất). */
 export type TruongBuoc = {
   diem?: { overall: number | null; kyVong: number | null; mt: number; target: number | null; tam: boolean };
   thieu?: { kn: string; x: number }[];
@@ -847,9 +847,9 @@ const kemCha = (p: Principal, t: Tuyen): Tuyen => {
     const ct = chiTietCaseMo(ds); const giu = new Map(ds.map((c) => [c.id, c.ownerName ?? null])); const hn = demoToday();
     cha.cases = cha.cases.map((c) => { const x = ct.get(c.id); return { ...c, viecTiep: x ? viecTiepNguoi(x, giu.get(c.id) ?? null, hn) : null }; });
   }
-  /* S11 (mockup v35 c1): bước đầu "Lên SOS n" (máy) — Điểm · Thiếu cho người xem được điểm lượt (cùng quyền Case); lô điểm dùng chung mô tả lập sẵn (nhớ request). */
+  /* S11 (mockup v35 c1): bước đầu "Máy báo SOS n" — Điểm · Thiếu cho người xem được điểm lượt (cùng quyền Case); lô điểm dùng chung mô tả lập sẵn (nhớ request). */
   const d = diemSosLuot(Number(t.khoa));
-  const len: BuocTuyen[] = d ? [{ khoa: 'len_sos', ten: `Lên SOS ${d.sos}`, trangThai: 'xong', chiTiet: [cha?.tuanThi ? tuanLich(cha.tuanThi, demoToday()) : null, `MT${d.mt}`].filter(Boolean).join(' · '),
+  const len: BuocTuyen[] = d ? [{ khoa: 'len_sos', ten: `Máy báo SOS ${d.sos}`, trangThai: 'xong', chiTiet: [cha?.tuanThi ? tuanLich(cha.tuanThi, demoToday()) : null, `MT${d.mt}`].filter(Boolean).join(' · '),
     nguoi: null, laToi: false, ngay: ngay10(cha?.sosLuc), han: null, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false, viec: null,
     ...(kemCase ? { them: { diem: { overall: d.overall, kyVong: d.kyVong, mt: d.mt, target: d.target, tam: d.tam }, ...(d.thieu.length ? { thieu: d.thieu } : {}) } } : {}) }] : [];
   /* PTA 09/12: bước máy KHÔNG tính vào "Xong a/b" — cùng số với danh sách / chuỗi chấm (`xuat`) và dòng "SOS · HV" (`conTong`). */
