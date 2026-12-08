@@ -27,7 +27,7 @@ import { PhanMeeting, useMeeting } from './PanelMeeting.tsx';
 import { KhoiTuyen, guiCoNoiDung, type Tuyen } from '../yThuc/KhoiTuyen.tsx';
 import { MucViecCon, TuyenViec } from './MucViecCon.tsx';
 import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
-import { BoViec, DauEmBaoPh, KHOA_BAO_PH, ThanEmBaoPh, khoiPhucBaoPh, useEmBaoPh, type EmLo } from './KhoiEmBaoPh.tsx';
+import { BoViec, DauEmBaoPh, chiXemAi, KHOA_BAO_PH, ThanEmBaoPh, khoiPhucBaoPh, useEmBaoPh, type EmLo } from './KhoiEmBaoPh.tsx';
 
 /** `GET /y-thuc/bao-ph/:id` (máy chủ `xemViecBaoPh`). */
 type ViecBaoPh = {
@@ -144,7 +144,12 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const em = { id: it.studentId!, ten: it.studentName };
   /* N126 ⑰: một tên "Trao đổi với PH" + trao đổi về gì — từ dòng việc, không có (mở từ hồ sơ) thì từ máy chủ (`veGiBaoPh`, cùng hàm). */
   const ve = it.contextLabel ?? v?.ve ?? null;
-  const tieuDe = laMeeting ? t('Meeting CX/GĐCN') : ve ? t('Trao đổi với PH · {bac}', { bac: ve.split(' · ').map((x) => dich(x)).join(' · ') }) : t('Trao đổi với PH');
+  /* N171 (mockup v35 l1): việc nguồn / Chuyển lớp — cùng tiêu đề với lô ("Gọi PH báo …" / "Báo PH chuyển lớp · A → B"); tên HV giữ ở dòng 2 (link hồ sơ). */
+  const bacLe = v && !laMeeting && v.nguonTvv && !v.chuyenLop ? dich(ve?.split(' · ')[0] ?? '') : '';
+  const tieuDe = laMeeting ? t('Meeting CX/GĐCN')
+    : v?.chuyenLop && !laMeeting ? emLo?.lopCu && emLo.lopMoi ? t('Báo PH chuyển lớp · {cu} → {moi}', { cu: emLo.lopCu, moi: emLo.lopMoi }) : t('Báo PH chuyển lớp')
+    : bacLe ? t('Gọi PH báo {bac}', { bac: bacLe.charAt(0).toLocaleLowerCase('vi') + bacLe.slice(1) })
+    : ve ? t('Trao đổi với PH · {bac}', { bac: ve.split(' · ').map((x) => dich(x)).join(' · ') }) : t('Trao đổi với PH');
   const xong = v?.trangThai === 'xong' || daLuu?.kq === 'da_bao';
   /* NHẸ HƠN PR-2b (v23 P1 `.meta`, luật hạn): đầu panel ghi hạn "21/11/2026 · quá hạn n ngày" (chỗ DUY NHẤT trong panel có "quá hạn n ngày");
      khối Phụ trách · Hạn chỉ tô màu ngày. Hạn tạm dừng (chờ GV sửa) / việc đã đóng → không ghi. */
@@ -202,7 +207,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const nutTiep = onTiep && <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={onTiep}>{tenTiep ? t('Việc kế: {ten}', { ten: tenTiep }) : t('Việc tiếp ›')}</button>;
   const chan = laLo ? {
     huy: null, trai: !emLo ? null : eLo.xong ? <span role="status" className="font-semibold text-done">✓ {t('Đã báo PH')}</span>
-      : emLo.coThe ? null : <span className="text-dim">{t('Chỉ xem · người phụ trách hoặc Head làm')}</span>,
+      : emLo.coThe ? null : <span className="text-dim">{chiXemAi(gv.g)}</span>,
     chinh: eLo.xong && nutTiep ? nutTiep : undefined,
   } : moi ? { huy: null, chinh: nutTiep || undefined } : daLuu ? {
     huy: null,

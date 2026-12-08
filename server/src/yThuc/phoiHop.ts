@@ -1169,7 +1169,7 @@ export function moTaBaoPhLo(p: Principal, ids: readonly number[]): Map<number, M
       ra.set(x.id, {
         cauDau: `**${t.studentName}** ${datMon.truot.length ? 'chưa đạt' : 'đạt'} kỳ vọng sau **${t.nhanDot ?? t.the.luot}${ma(w?.w)}**.`,
         dong: [
-          { nhan: 'Thực trạng', chu: `**${datMon.dat}/${datMon.tong}** môn đạt${datMon.truot.length ? ` · Không đạt **${datMon.truot.join(' ')}**` : ''}${kd.length ? ` *(${kd.map((s) => `${tenMon(cts, s.skill)} ${pc(s.ratio)}`).join(', ')} / cần ${pc(r.passThreshold)})*` : ''}` },
+          { nhan: 'Thực trạng', chu: `**${datMon.dat}/${datMon.tong}** môn đạt${datMon.truot.length ? ` · Không đạt **${datMon.truot.join(' ')}**` : ''}${kd.length ? ` (${kd.map((s) => `${tenMon(cts, s.skill)} ${pc(s.ratio)}`).join(', ')} / cần ${pc(r.passThreshold)})` : ''}` },
           ...(kho.length ? [{ nhan: 'Kỹ năng gặp khó', con: kho }] : []),
           ...(nx.length ? [{ nhan: 'Nhận xét / nguyên nhân của GV', nhanXet: nx }] : []),
           ...(tinh.length ? [{ nhan: 'Phương án hỗ trợ', chu: moTaBoTro(cts, tinh[0]) || 'chưa có PA bổ trợ' }] : []),

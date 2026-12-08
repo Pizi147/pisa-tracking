@@ -2644,7 +2644,10 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .lo-hv.mo .lo-chev { transform: rotate(-90deg); }
   .lo-than { color: var(--text); display: grid; gap: 14px; padding: 14px 14px 14px 46px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--accent-soft) 30%, var(--surface)); }
   .lo-than.le { padding: 0; border-top: 0; background: none; }
-  .lo-mota .vb-nd { white-space: normal; }
+  /* mockup v35 `.vp-noi.noi-cha`: nhãn "Mô tả" + nguồn · tên NẰM TRONG khung viền việc chính. */
+  .lo-mota { gap: 8px; padding: 12px 14px 10px; border: 1px solid var(--accent-line); border-radius: 10px; background: var(--surface-2); }
+  .lo-mota-nhan { font-size: 13px; font-weight: 600; color: var(--text-dim); }
+  .lo-mota .vb-nd { white-space: normal; min-height: 0; padding: 0; border: 0; }
   .lo-mt-ds { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 6px; list-style: disc; }
   .lo-mt-ds ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 4px; list-style: circle; }
   .lo-nx { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

@@ -21,10 +21,15 @@ máy chủ `GET /y-thuc/bao-ph-lo` (thêm mô tả có cấu trúc + trạng th�
 | p2 · p5 · p7 | Ô kết quả rời là lưu: Nháp / Đang lưu… / ✓ Đã lưu / lỗi giữ chữ + Thử lại | `OChu` sẵn có | lo-1440 | KHỚP |
 | p4 · k3 | Xong → toast Hoàn tác, em chưa xong kế tự mở | `PanelBaoPhNhieu` | — (bấm thử) | KHỚP |
 | p6 | Đủ lô → "✓ Đã báo cả lô" + Việc tiếp › | chân panel | — (bấm thử) | KHỚP |
-| r1 | Chỉ đọc (GVCN): ô kết quả là chữ, không Xong / Mở lại / Bỏ việc, chân "Chỉ xem…" | cờ máy chủ `coThe` | chi-doc-1440 | KHỚP |
+| r1 | Chỉ đọc (GVCN): ô kết quả là chữ, không Xong / Mở lại / Bỏ việc, chân "Chỉ xem · {Phụ trách} hoặc Head làm" | cờ máy chủ `coThe`; `chiXemBaoPh` (người xem HV / người theo dõi) được nhận khối em | chi-doc-1440 | KHỚP (sửa lỗi: trước đó GVCN mở panel lẻ nhận `{}`, khối em xoay mãi) |
+| p1 dòng 2 | "Progress W.. · HV chưa đạt kỳ vọng" dưới tiêu đề lô | chưa có | lo-1440 | KHÁC — tiêu đề đã nói việc; thêm khi có nguồn tuần Progress chung cho lô |
+| l1 | Ô Trạng thái việc lẻ | `nut-ht` chung (viền nét đứt) như mọi việc | le-1440 | KHÁC — một nút Hoàn thành một kiểu (khung việc một kiểu 01/12) |
+| l1 | Tên HV trong tiêu đề | tiêu đề "Gọi PH báo {bậc}" / "Báo PH chuyển lớp · A → B", tên HV dòng 2 (link hồ sơ) | le-1440 | KHỚP ý, tên ở dòng 2 để giữ link hồ sơ |
+| k5 (375) | Phụ trách / Theo dõi / Hạn một hàng | xếp dọc theo `KhoiGiaoViec` chung | lo-375 | KHÁC — cùng khối với mọi panel việc |
+| p8 | Nút Dịch | chỉ hiện khi máy chủ bật `dichBat` (máy local tắt); ảnh dùng nhận xét giả lập qua route | lo-1440 | KHỚP (điều kiện bật) |
 | k1 – k5 | 1280 · 375 | CSS `lo-*` | lo-1280 · lo-375 | KHỚP |
 | (cũ) | ⓘ cạnh ✕ | — | — | BỎ (L15) |
-| (cũ) | ⋯ đầu panel: Sửa nội dung · Lịch sử | giữ | — | GIỮ |
+| p1 | ⋯ đầu panel lô: Sửa nội dung · Lịch sử | lô trên main KHÔNG có ⋯; lịch sử từng em qua Tuyến · Nhật ký › | — | [XM] hỏi PTA: thêm ⋯ cho lô (sửa nội dung chung?) hay giữ như nay |
 
 ## Thao tác TRƯỚC → SAU
 
@@ -42,7 +47,7 @@ máy chủ `GET /y-thuc/bao-ph-lo` (thêm mô tả có cấu trúc + trạng th�
 | Em đã lưu rời danh sách lần tải sau | Em ở lại với ✓ | Thấy tiến độ cả lô |
 | Hoàn thành chung của lô | Không — đủ ✓ cả lô là xong ("n/N đã báo") | XM-2 |
 
-Không mất thao tác nào: Sửa nội dung, Lịch sử, Việc tiếp ›, Bỏ việc, Trả lại (lô vi phạm, ngoài phạm vi) giữ nguyên.
+Không mất thao tác nào: Việc tiếp ›, Bỏ việc, Trả lại (lô vi phạm, ngoài phạm vi) giữ nguyên; panel lẻ giữ ⋯ Sửa nội dung · Lịch sử như cũ.
 
 ## Quyết định ghi lại (đã hỏi / theo đề xuất trong kế hoạch)
 - (a) Lô Chuyển lớp + Final gộp: dòng gọn theo **chuyển lớp** (tuần vào lớp mới) — c1 vẽ vậy.

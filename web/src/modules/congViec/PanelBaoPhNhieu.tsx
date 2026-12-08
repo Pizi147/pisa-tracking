@@ -10,7 +10,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { PanelBaoPhTvv } from './PanelBaoPhTvv.tsx';
 import { KhoiGiaoViec, thaoTacChung, useGiaoViec, type KhoiGv, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
-import { DauEmBaoPh, ThanEmBaoPh, useEmBaoPh, type EmLo } from './KhoiEmBaoPh.tsx';
+import { DauEmBaoPh, chiXemAi, ThanEmBaoPh, useEmBaoPh, type EmLo } from './KhoiEmBaoPh.tsx';
 
 type Con = NonNullable<WorkItem['con']>[number];
 /** Chữ nguồn của lô (dòng việc) → tiêu đề nói rõ việc (mockup v35: "Gọi PH báo kết quả Progress · 3 HV"). */
@@ -88,7 +88,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
     <KhungPanel hd="bao-ph" tieuDe={tieuDe} dau={dau} onDong={onDong}
       chan={{ huy: null,
         trai: !lo ? null : du ? <span role="status" className="font-semibold text-done">✓ {t('Đã báo cả lô')}</span>
-          : coThe ? <span role="status">{t('Còn {n} HV chưa báo', { n: tong - daBao })}</span> : <span className="text-dim">{t('Chỉ xem · người phụ trách hoặc Head làm')}</span>,
+          : coThe ? <span role="status">{t('Còn {n} HV chưa báo', { n: tong - daBao })}</span> : <span className="text-dim">{chiXemAi(gv.g)}</span>,
         chinh: du && onTiep ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined }}>
       <div className="flex flex-col gap-4 pt-4">
         {gv.g && <KhoiGiaoViec g={gv.g as KhoiGv} dat={gv.dat} reload={gv.reload} onDaDoi={reload} anChu thaoTac={thaoTac} oHt={tien}

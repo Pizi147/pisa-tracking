@@ -1853,7 +1853,8 @@ api.get('/y-thuc/bao-ph-lo', requireAuth, wrap((req) => {
     .all(JSON.stringify(xin), JSON.stringify(xin.filter((id) => cua.has(id))), p.userId) as any[]);
   napTruocPhamVi(nguon.map((r) => r.student_id));
   const ghi = (r: any) => baoPhSvc.coTheGhi(p, { ...r, phoi_hop_id: r.ph });
-  const duoc = nguon.filter((r) => r.cua || (r.trang_thai !== 'mo' && ghi(r)));
+  /* N171 r1: người chỉ xem (GVCN, theo dõi) mở panel lẻ đọc được khối em (cùng luật `xemViecBaoPh`); việc của tôi không tốn thêm câu. */
+  const duoc = nguon.filter((r) => r.cua || ghi(r) || baoPhSvc.chiXemBaoPh(p, r, r.id));
   if (!duoc.length) return {};
   const coPh = duoc.filter((r) => r.luot != null);
   const chuoi = tuyenSvc.chuoiPhoiHop(p, coPh.map((r) => r.luot!));
