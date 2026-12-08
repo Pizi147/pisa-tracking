@@ -52,18 +52,17 @@ export function moLaiPaN157(conn: any): { moLai: number[]; boQua: { id: number; 
   return ra;
 }
 
-/** Khôi phục (a): PA còn đúng như lúc mở lại (chưa có Kết quả mới) → về bản trước; dòng nhật ký đổi `…_khoi_phuc`. Trả id PA. */
+/** Khôi phục (a): PA còn đúng trạng thái lúc mở lại (đang chạy / chờ bắt đầu, chưa có Kết quả mới) → về bản trước; CHỈ dòng nhật ký đã khôi phục đổi `…_khoi_phuc`. Trả id PA. */
 export function khoiPhucPaN157(conn: any): number[] {
   const ra: number[] = [];
-  for (const h of conn.prepare(`SELECT id AS id, entity_id AS pa, before_json AS truoc FROM audit_logs WHERE action = '${VIEC_PA}' ORDER BY id DESC`).all() as any[]) {
+  for (const h of conn.prepare(`SELECT id AS id, entity_id AS pa, before_json AS truoc, after_json AS sau FROM audit_logs WHERE action = '${VIEC_PA}' ORDER BY id DESC`).all() as any[]) {
     const truoc = JSON.parse(h.truoc);
     const iv = conn.prepare('SELECT case_id, status FROM case_interventions WHERE id = ?').get(h.pa) as any;
-    if (iv?.status === 'started' && !conn.prepare('SELECT 1 FROM case_followups WHERE intervention_id = ? LIMIT 1').get(h.pa)) {
-      conn.prepare(`UPDATE case_interventions SET ${COT_PA.map((k) => `${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`).run(...COT_PA.map((k) => truoc[k]), nowIso(), h.pa);
-      dongBoTrangThaiCase(iv.case_id);
-      ra.push(h.pa);
-    }
+    if (!iv || iv.status !== JSON.parse(h.sau).status || conn.prepare('SELECT 1 FROM case_followups WHERE intervention_id = ? LIMIT 1').get(h.pa)) continue;   // đã đổi sau khi mở → giữ, dòng nhật ký giữ nguyên
+    conn.prepare(`UPDATE case_interventions SET ${COT_PA.map((k) => `${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`).run(...COT_PA.map((k) => truoc[k]), nowIso(), h.pa);
+    dongBoTrangThaiCase(iv.case_id);
     conn.prepare(`UPDATE audit_logs SET action = '${VIEC_PA}_khoi_phuc' WHERE id = ?`).run(h.id);
+    ra.push(h.pa);
   }
   return ra;
 }
