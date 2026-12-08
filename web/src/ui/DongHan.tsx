@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ApiError } from '../lib/api.ts';
 import { ONgay } from './ONgay.tsx';
 import { useNgayNghiepVu } from './ngayNghiepVu.ts';
-import { mucHan, ngay, shortDate } from '@shared/domain/index.ts';
+import { useNgayHan } from './hanNgan.ts';
+import { mucHan } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { DauQuaHan, LOP_MUC_HAN, NhanChoGv } from './Nhan.tsx';
 import { HanBam } from './HanBam.tsx';
@@ -41,6 +42,7 @@ export function DongHan({ han, hanMacDinh, hanChon, xong, suaDuoc: suaDuocGoc, o
 }) {
   const { homNay } = useNgayNghiepVu();
   const hn = homNay ?? '';
+  const ngay = useNgayHan();
   /* TL-2 (mockup v22 T3a): hạn đang tạm dừng (chờ GV sửa) — không Sửa hạn; GV gửi lại / TVV rút thì sửa lại được. */
   const suaDuoc = suaDuocGoc && !tamDung;
   const [sua, setSuaTrong] = useState(!!moSan);
@@ -114,7 +116,7 @@ export function DongHan({ han, hanMacDinh, hanChon, xong, suaDuoc: suaDuocGoc, o
       <span className="flex flex-wrap items-center gap-2">
         <span className="w-[200px] max-sm:w-full"><ONgay kieu="ngay" id={idO} value={nhap} onChange={chon} ariaLabel={t('Hạn mới')} /></span>
         {hanChon && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-sm font-semibold sm:min-h-0" disabled={dang} onMouseDown={giuO}
-          onClick={() => void luu(null)}>{hanMacDinh ? t('Về mặc định {ngay}', { ngay: shortDate(hanMacDinh, hn) }) : t('Bỏ hạn')}</button>}
+          onClick={() => void luu(null)}>{hanMacDinh ? t('Về mặc định {ngay}', { ngay: ngay(hanMacDinh) }) : t('Bỏ hạn')}</button>}
         <span role="status" className="text-sm text-slate-400">{dang ? t('Đang lưu…') : ''}</span>
       </span>
       {loi && (
