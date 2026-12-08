@@ -556,7 +556,7 @@ api.get('/ref/nguoi', requireAuth, wrap((req) => {
     cungChiNhanh: qStr(req, 'cungChiNhanh') === '1',
     chiNhanh: qInt(req, 'chiNhanh'),
     moiVai: nhom === 'giao_viec',   // GV-2 (N58): ô giao việc liên phòng ban — mọi vai ở chi nhánh của việc
-    quyen: ['chot', 'xep_lich', 'khong_bpxl', 'nhan_tin'].includes(qStr(req, 'quyen') ?? '') ? qStr(req, 'quyen') as 'chot' | 'xep_lich' | 'khong_bpxl' | 'nhan_tin' : null,   // LPB-1: Chốt / Xét lại · Xếp lịch MT · việc TVV / Bàn giao
+    quyen: ['chot', 'xep_lich', 'khong_bpxl', 'nhan_tin', 'kq_hop'].includes(qStr(req, 'quyen') ?? '') ? qStr(req, 'quyen') as 'chot' | 'xep_lich' | 'khong_bpxl' | 'nhan_tin' | 'kq_hop' : null,   // LPB-1: Chốt / Xét lại · Xếp lịch MT · việc TVV / Bàn giao
   });
 }));
 
