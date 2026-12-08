@@ -28,7 +28,7 @@ import {
  * biện pháp, Case, tín hiệu, việc hay thông báo (V08) — nó chỉ xuất hiện trong hồ sơ học viên để GVCN theo dõi.
  *
  * TRẠNG THÁI KHÔNG ĐƯỢC LƯU Ở ĐÂY (PR-YT4): sáu nhãn §5.4 (`Mới · Đã ghi nhận · Cần xử lý · Quá hạn · Chờ QL duyệt · Đã xử lý`) đọc qua
- * MỘT cửa `trangThaiYThuc()` (trangThai.ts). Cột `ghi_nhan_luc` = "Đã xem" CŨ (N158 bỏ — chỉ còn đọc ở Lịch sử, không ghi mới, không đổi trạng thái).
+ * MỘT cửa `trangThaiYThuc()` (trangThai.ts). Cột `ghi_nhan_luc` = "Đã xem" CŨ (N158 bỏ — không ghi mới; dấu cũ tính như một lần bỏ ra: Lịch sử sau 14 ngày).
  *
  * GHI SAI THÌ SỬA HOẶC XOÁ THẲNG (rulebook v3, V11′–V14′ — thay "đánh dấu không chính xác" của PR-J): không còn trạng thái `Không còn hiệu lực`.
  * Các cột `valid`/`invalid_*` của bảng `violations` NGỪNG DÙNG (giữ trong schema để `migrate` an toàn; mọi dòng cũ `valid = 0` đã được xoá khi nâng cấp).

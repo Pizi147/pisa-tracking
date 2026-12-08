@@ -199,7 +199,9 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
     const boRaTu = (v: ViPhamEm): string | null => {
       const tu = v.khoiPhucLuc && v.khoiPhucLuc > v.createdAt ? v.khoiPhucLuc : v.createdAt;
       const m = xlBoRa.find((x) => x.createdAt > tu && !x.violationIds.includes(v.id));
-      return m ? ngayTheoGioVN(m.createdAt) ?? m.createdAt.slice(0, 10) : null;
+      /* PTA 09/12: dấu "Đã xem" cũ (`ghi_nhan_luc`, ngày — trước N158) = một lần bỏ ra; Khôi phục / rời lần xử lý sau đó thì bỏ qua. */
+      const xem = v.ghiNhanLuc && !v.khoiPhucLuc ? v.ghiNhanLuc.slice(0, 10) : null;
+      return [m ? ngayTheoGioVN(m.createdAt) ?? m.createdAt.slice(0, 10) : null, xem].filter((x): x is string => !!x).sort()[0] ?? null;
     };
     const vao: ViPhamVao[] = dsVp.map((v) => ({ id: v.id, occurredOn: v.occurredOn, reportedOn: v.reportedOn, boRaTu: boRaTu(v), yeuCau: v.yeuCau, khongXuLy: v.khongXuLy, vuotLuat: v.vuotLuat,
       dungLuuTru: !!g.ketThuc || (truocQl(v.reportedOn) && !coXuLySau.has(v.id)), xuLy: theoVp.get(v.id) ?? [] }));

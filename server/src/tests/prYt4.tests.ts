@@ -80,7 +80,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(tt([vp(1, '2026-09-08', '2026-09-10')], 1, n('2026-09-14')).t === 'moi', 'còn hạn');
     /* N158 (chủ SP 09/12, PTA chốt): bỏ "Đã xem" — dấu cũ không đổi gì; chưa có lần xử lý nào bỏ nó ra thì ở lại cụm chờ mãi;
        bị một lần xử lý bỏ ra (`boRaTu`, máy chủ tính) → vào Lịch sử từ ngày lần đó + 14. */
-    assert(tt([vp(1, '2026-09-08', '2026-09-10', '2026-09-11')], 1, n('2026-12-23')).t === 'moi', 'dấu Đã xem cũ không đổi trạng thái; chưa bị bỏ ra thì Mới mãi');
+    assert(tt([vp(1, '2026-09-08', '2026-09-10', '2026-09-11')], 1, n('2026-12-23')).t === 'moi', 'luật thuần: chưa có boRaTu (máy chủ tính, kể cả từ dấu Đã xem cũ) thì Mới mãi');
     const bo = (homNay: string) => d.trangThaiViPham({ ...vp(1, '2026-09-08', '2026-09-10'), boRaTu: '2026-09-15' }, null, n(homNay));
     assert(bo('2026-09-28').t === 'moi', 'bị bỏ ra 13 ngày vẫn Mới');
     const ls = bo('2026-09-29');
@@ -731,6 +731,17 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const moi = ghiVp(gvbm, sid); xl(gvcn, sid, [moi]);   // lần xử lý SAU Khôi phục bỏ cu ra → đếm lại 14 ngày
     const ngayXl = d.ngayTheoGioVN((conn.prepare('SELECT created_at FROM discipline_measures WHERE student_id = ? ORDER BY id DESC LIMIT 1').get(sid) as any).created_at)!;
     assert(em(sid, addDays(ngayXl, 13)).viPham.get(cu).t === 'moi' && em(sid, addDays(ngayXl, 14)).viPham.get(cu).nhan === 'Vào lịch sử', 'bỏ ra lại sau Khôi phục → 14 ngày');
+  });
+  check('YT4 (4) · N158 (PTA 09/12): luật 3 bị bỏ ra + 14 ngày → Lịch sử (không Quá hạn); vi phạm có người yêu cầu thì KHÔNG ([XM]); dấu Đã xem cũ = một lần bỏ ra', () => {
+    const tao = (sid: number, ngay: string) => vpDb(sid, ngay, { tao: `${ngay}T02:00:00.000Z` });
+    const a = hv(); const ba = [-22, -21, -20].map((k) => tao(a, addDays(TODAY, k))); boRaDb(a, addDays(TODAY, -19));
+    assert(ba.every((id) => em(a).viPham.get(id).nhan === 'Vào lịch sử') && em(a).soBatBuoc === 0 && em(a).nhom !== 'qua_han', JSON.stringify([...em(a).viPham]));
+    const b = hv(); const yc = tao(b, addDays(TODAY, -21)); conn.prepare('UPDATE violations SET yeu_cau_xu_ly = 1 WHERE id = ?').run(yc); boRaDb(b, addDays(TODAY, -20));
+    assert(em(b).viPham.get(yc).t === 'qua_han', `yêu cầu xử lý giữ việc: ${JSON.stringify(em(b).viPham.get(yc))}`);
+    const c = hv(); const cu = vpDb(c, addDays(TODAY, -20), { ghiNhan: addDays(TODAY, -14) }); const moi = vpDb(c, addDays(TODAY, -5), { ghiNhan: addDays(TODAY, -5) });
+    assert(em(c).viPham.get(cu).nhan === 'Vào lịch sử' && em(c).viPham.get(moi).t === 'moi', 'Đã xem cũ: 14 ngày → Lịch sử, 5 ngày → Mới');
+    xuLy.khoiPhucViPham(gvcn, cu);
+    assert(em(c).viPham.get(cu).t === 'moi', 'Khôi phục bỏ qua dấu Đã xem cũ');
   });
   check('YT4 (4) · N158 (rà code-review): bỏ vi phạm khỏi lần xử lý CŨ (> 14 ngày) khi Sửa → về cụm chờ (Mới), không vào Lịch sử ngay', () => {
     const sid = hv();
