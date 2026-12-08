@@ -889,14 +889,17 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep
                 })}
               </ul>
             )}
+            {/* N172: Lịch sử ngay dưới form (cùng cột), không xuống dưới cả danh sách HV. */}
+            <div className="grid min-w-0 gap-4">
             <FormEm key={em.id} chiDoc={!!chiDoc} em={em} phan={phan} form={b!.form} dotTruoc={data.dotTruoc && dich(data.dotTruoc)} thang={data.ft} homNay={homNay} du={duCua(em)} nhap={!!em.banGhi || !!b!.luc || b!.o.chuaLuu()}
               onDoi={doiForm} onRoiChu={() => void luuNgayEm(em.id)}
               /* H1: Báo cáo PH lấy nhận xét Test + kết quả PA (phần Chung: vi phạm · xử lý · tình hình) — mô tả Case để cho bàn giao. */
               daGhi={{ ds: chuCuaPhan(daGhi.data?.em.find((x) => x.id === em.id), phan.khoa).filter((x) => x.loai !== 'case'), tai: daGhi.loading, loi: !!daGhi.error, thuLai: daGhi.reload, toiId,
                 nhan: data.ft ? t('Bạn đã ghi tháng này') : t('Bạn đã ghi đợt này') }}
               tabs={tabs && <TabPhan tabs={tabs} dang={phan.khoa} onTab={(k) => { xaHet(); onTab?.(k); }} />} />
+            <LichSuO key={`${phan.khoa}:${em.id}`} lopId={lopId} dot={dot} phan={phan} emId={em.id} luc={b?.luc ?? null} />
+            </div>
           </div>
-          <LichSuO key={`${phan.khoa}:${em.id}`} lopId={lopId} dot={dot} phan={phan} emId={em.id} luc={b?.luc ?? null} />
           {khoi?.nhatKy}
           </div>
         )}
@@ -1112,9 +1115,10 @@ function doiBc(phan: PhanBc, a: AnhBc, b: AnhBc): Truong[] {
     them(chuBc(x), m(a), m(b));
   }
   if (phan.coDiem) {
-    const d = (v: AnhBc) => (v ? (v.diemSua == null ? t('điểm gốc') : String(v.diemSua)) : null);
+    /* Chưa có bài = mặc định (điểm gốc, có ghi điểm) — dòng đầu chỉ hiện cái người viết đổi khỏi mặc định. */
+    const d = (v: AnhBc) => (v?.diemSua == null ? t('điểm gốc') : String(v.diemSua));
     them(t('Điểm'), d(a), d(b));
-    if (a && b) them(t('Ghi điểm vào báo cáo'), a.boDiem ? t('Không') : t('Có'), b.boDiem ? t('Không') : t('Có'));
+    them(t('Ghi điểm vào báo cáo'), a?.boDiem ? t('Không') : t('Có'), b?.boDiem ? t('Không') : t('Có'));
   }
   them(nhanOChu(phan), a?.chu.trim() ? a.chu : null, b?.chu.trim() ? b.chu : null);
   const tt = (v: AnhBc) => (!v ? t('Chưa viết') : v.du ? t('Đủ') : t('Nháp'));
