@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import { NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
+import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { t } from '@shared/i18n/index.ts';
 import { ChipMon } from './BangLan.tsx';
 
@@ -43,9 +44,9 @@ export function DongViPham({ v, ngay, moSan = false, truoc, phu, duoi, nhom, tie
             <div className="grid min-w-0 gap-1 text-sm">
               {nhom && <span className={NHAN}>{t('Nhóm')}: <span className="text-slate-300">{nhom}</span></span>}
               <span className={NHAN}>{t('Mô tả')}</span>
-              <p className="m-0 whitespace-pre-wrap break-words text-slate-200">
-                {v.moTa.trim() ? d.chu(1) : <span className="text-slate-500">{t('Không có mô tả thêm')}</span>}{' '}<NutDichGop d={d} />
-              </p>
+              <div className="break-words text-slate-200">
+                {v.moTa.trim() ? <ChuNhe chu={d.chu(1)} /> : <span className="text-slate-500">{t('Không có mô tả thêm')}</span>}{' '}<NutDichGop d={d} />
+              </div>
             </div>
           </div>
         )}

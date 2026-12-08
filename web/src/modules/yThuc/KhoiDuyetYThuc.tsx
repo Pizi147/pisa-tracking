@@ -2,7 +2,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { fmtSize } from '../../ui/TepCho.tsx';
-import { ngay } from '@shared/domain/index.ts';
+import { chuMotDong, ngay } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { ChipMon } from './BangLan.tsx';
 import type { XuLyView } from './kieu.ts';
@@ -46,7 +46,7 @@ export function KhoiDuyetYThuc({ measureId, luoi = false }: {
                 <span className="inline-flex items-baseline"><ChipMon skill={v.skill} skills={v.skills} /><span>{v.ten}</span></span>
               </span>
               <span className="block text-[13px] text-dim">
-                {[dich(v.categoryLabel), v.reportedByName ?? null, v.moTa ? `“${v.moTa}”` : null].filter(Boolean).join(' · ')}
+                {[dich(v.categoryLabel), v.reportedByName ?? null, v.moTa ? `“${chuMotDong(v.moTa)}”` : null].filter(Boolean).join(' · ')}
               </span>
             </li>
           ))}
@@ -80,7 +80,7 @@ export function KhoiDuyetYThuc({ measureId, luoi = false }: {
             <span className="min-w-0">
               <span className="flex items-start"><ChipMon skill={v.skill} skills={v.skills} /><b className="font-semibold text-[color:var(--text)]">{v.ten}</b></span>
               <span className="block text-[13px] text-slate-400">
-                {[dich(v.categoryLabel), v.reportedByName ?? null, v.moTa ? `“${v.moTa}”` : null].filter(Boolean).join(' · ')}
+                {[dich(v.categoryLabel), v.reportedByName ?? null, v.moTa ? `“${chuMotDong(v.moTa)}”` : null].filter(Boolean).join(' · ')}
               </span>
             </span>
           </li>

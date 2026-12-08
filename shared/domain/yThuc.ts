@@ -18,6 +18,7 @@ import { hanTheoNgay } from './cases.ts';
 import { addDaysIso } from './sos.ts';
 import { mondayOfDate } from './week.ts';
 import { tachKhac } from './khac.ts';
+import { chuMotDong } from './chuDinhDang.ts';
 import type { LoiTruong } from './loiForm.ts';
 import { t } from '../i18n/index.ts';
 
@@ -125,7 +126,9 @@ export function tachTenMoTa(ten: string | null | undefined, moTa: string | null 
     const k = tachKhac(m);
     if (k.ghiRo) return k.ghiRo.length <= VI_PHAM_TEN_TOI_DA ? { ten: k.ghiRo, moTa: k.moTa } : { ten: catNgan(k.ghiRo), moTa: m };
   }
-  return m.length <= VI_PHAM_TEN_TOI_DA ? { ten: m, moTa: '' } : { ten: catNgan(m), moTa: m };
+  /* N174: mô tả có định dạng (ô soạn) → tên cắt từ chữ trơn một dòng, không mang ký hiệu; chữ thường không đổi. */
+  const tron = chuMotDong(m) || m;
+  return m.length <= VI_PHAM_TEN_TOI_DA ? { ten: tron, moTa: tron === m ? '' : m } : { ten: catNgan(tron), moTa: m };
 }
 
 /**

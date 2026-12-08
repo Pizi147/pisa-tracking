@@ -60,6 +60,15 @@ Tốc độ: seed `GET /giao-viec/xu_ly` 12 → 16 câu (QL/QT, trần 23); bao_
 - [ ] PR N159 (base main) → PTA merge
 - [XM] để PR giao diện bộ B: dòng "GVCN thêm {ngày}" ở panel TVV · nút "Mở lại" khi 409 · Trả lại từ việc Báo PH bổ sung chưa làm · GV ghi vi phạm thêm chưa vào danh sách theo dõi việc bổ sung · hiện `thayThe` / `thayCho` (đề xuất đổi bậc) trên web
 
+## 3c. N174 Mô tả vi phạm theo khung (nhánh `claude/vi-pham-n174` chồng N159 — PTA 08/12 tối; check chung một lượt với N159)
+- [x] ① `moTaViPham` (baoPhTvv.ts): câu đầu + dòng nhãn đậm (Bậc · Lần thứ trong khoá · Kỹ năng / môn · GV ghi · Mô tả của GV · Ghi chú GVCN), nhiều vi phạm mỗi vi phạm một dòng; "lần thứ" = câu con trong câu `viPhamXuLy` (vi phạm thường cùng lộ trình). Khối việc (`giaoViec` `moTaTuDong`, mọi việc có vi phạm; người chỉ đọc không nội dung → null) + panel TVV (`boiCanh.noiDung`) — thay danh sách N156
+- [x] ② ô Mô tả lúc ghi vi phạm + lúc sửa vi phạm bị trả lại → `OSoan`
+- [x] ③ `ChuNhe` ở DongViPham / ChiTietViPham / TraLai (chữ có định dạng); `chuMotDong` (mới, shared) ở KhoiDuyetYThuc · hộp rê BangLan · bảng Phân tích; chuông đã `chuTron` ở `notify`
+- [x] Phép kiểm `prN174` N174-1, N174-2 (+ đo câu) · sửa UICV-4 theo khung mới
+- [x] `tachTenMoTa` cắt tên từ `chuMotDong` (dữ liệu cũ có định dạng) · DICH-4d theo `ChuNhe` · bấm thử Playwright GVCN / TVV / Head (chữ dài, dữ liệu cũ, 1440 + 375; ảnh scratchpad `anh174/`, không commit) · impeccable audit 19/20, không P0/P1
+- [x] Check chung một lượt (nhánh N174 chứa N159): EXIT 0, 6 nhóm 6 864 đạt · tsc · 8 kiem-* 0 · đo câu: khối Xử lý 13 · Trao đổi với PH 16 · panel TVV 8 · request +0
+- [ ] PR N174 (base `claude/vi-pham-n159`, đổi sang main trước khi merge) → PTA · [XM] để sau ghi trong PR
+
 ## 4. Để PR 2 (giao diện, chờ mockup-v35)
 - Khối vi phạm L61 + Trả lại tại chỗ (dữ liệu `viPham` đã có) · L62 "GV ghi # vi phạm" · nút Xử lý cả cụm có bỏ tích.
 - Dọn nhóm "Đã xem trong 2 tuần" ở web (`daXemCuaSo`, `daXemCho`, `lsVua`) → theo nhãn "Vào lịch sử".
