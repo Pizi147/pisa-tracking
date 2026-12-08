@@ -4,6 +4,7 @@
  *  · TB-3 L44 HV mới → GV bộ môn lớp (GVCN / BPXL đã có ở S3).  · TB-4 L44 việc chính tuyến tự xong / Dừng hẳn → người theo dõi, trừ người thao tác.
  *  · TB-5 `baoTheoDoiLo` / `notifyLo`: một câu đọc + một câu chèn cho cả lô.
  *  · TB-6 Head duyệt thẻ dời → người xếp lịch (XM-a).  · TB-7…9 L44a: đổi mốc lớp · đổi TVV · kết thúc lớp.
+ *  · TB-10 / 11 N177: Kết thúc học → GVCN · TVV · BPXL chuông, không việc; hàng loạt = một chuông / người.
  * Mọi ca chạy trong giao dịch cuộn lại, qua đường nghiệp vụ thật.
  */
 export async function runPrThongBaoTests(t: any) {
@@ -22,6 +23,7 @@ export async function runPrThongBaoTests(t: any) {
   const sched: any = await import('../classes/schedule.ts');
   const students: any = await import('../students/students.ts');
   const xk: any = await import('../classes/xoaKetThucLop.ts');
+  const hangLoat: any = await import('../students/hangLoat.ts');
   console.log('\nS5 · Chuông L43 / L44');
 
   const thu = (fn: () => void) => { conn.exec('BEGIN IMMEDIATE'); try { fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -189,5 +191,39 @@ export async function runPrThongBaoTests(t: any) {
     const xl = get('SELECT user_id u FROM lop_xep_lich WHERE class_id = ?', lop)?.u;
     assert(new Set(ds).size === ds.length && !ds.includes(P.admin.userId), `trùng / người bấm: ${ds}`);
     for (const u of [...gv, ...(xl ? [xl] : BPXL)].filter((x) => x !== P.admin.userId)) assert(ds.includes(u), `thiếu ${u}: ${ds}`);
+  }));
+
+  /* N177: người nhận = GVCN lớp + TVV của em + BPXL lớp, trừ người bấm; không việc mới. */
+  const ktHoc = (n: number) => {
+    const tvv = vai('consultant')[0];
+    const ems = Array.from({ length: n }, () => emMoi().sid);
+    for (const sid of ems) conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(tvv, sid);
+    conn.prepare(`DELETE FROM notifications WHERE kind = 'ket_thuc_hoc'`).run();
+    xoaNho();
+    return { tvv, ems, viec: (get('SELECT COUNT(*) n FROM tasks').n as number) };
+  };
+  const canNhan = (tvv: number) => [...new Set([...GVCN, ...BPXL, tvv])].filter((x) => x !== P.admin.userId);
+
+  check('TB-10 · N177 Kết thúc học một HV → GVCN · TVV · BPXL mỗi người MỘT chuông, không việc; người bấm không nhận', () => thu(() => {
+    const { tvv, ems: [sid], viec } = ktHoc(1);
+    students.setStudentStatus(P.admin, sid, 'finished', TODAY, 'Học xong');
+    const ds = all(`SELECT user_id u, title, duong FROM notifications WHERE kind = 'ket_thuc_hoc'`);
+    const us = ds.map((x) => x.u as number);
+    assert(new Set(us).size === us.length && !us.includes(P.admin.userId), `trùng / người bấm: ${JSON.stringify(ds)}`);
+    for (const u of canNhan(tvv)) assert(us.includes(u), `thiếu ${u}: ${JSON.stringify(ds)}`);
+    assert(/^Kết thúc học · PRTB HV \d+ · MB FT 101$/.test(ds[0].title) && ds[0].duong, JSON.stringify(ds[0]));
+    assert(get('SELECT COUNT(*) n FROM tasks').n === viec, 'Kết thúc học tạo việc');
+  }));
+
+  check('TB-11 · N177 Kết thúc học hàng loạt 3 HV → MỘT chuông / người liệt kê cả ba; Lộ trình mới (`giuViec`) không chuông', () => thu(() => {
+    const { tvv, ems } = ktHoc(3);
+    const kq = hangLoat.chay(P.admin, { viec: 'ket-thuc', studentIds: ems, date: TODAY });
+    assert(kq.ok.length === 3, JSON.stringify(kq));
+    const ds = all(`SELECT user_id u, title, body FROM notifications WHERE kind = 'ket_thuc_hoc'`);
+    assert(ds.length === canNhan(tvv).length && ds.every((x) => /^Kết thúc học · 3 HV · MB FT 101$/.test(x.title) && x.body.split(', ').length === 3), JSON.stringify(ds));
+    conn.prepare(`DELETE FROM notifications WHERE kind = 'ket_thuc_hoc'`).run();
+    const sid = emMoi().sid;
+    students.setStudentStatus(P.admin, sid, 'finished', TODAY, undefined, 'ket_thuc', { giuViec: true });
+    assert(get(`SELECT COUNT(*) n FROM notifications WHERE kind = 'ket_thuc_hoc'`).n === 0, 'Lộ trình mới gửi chuông');
   }));
 }

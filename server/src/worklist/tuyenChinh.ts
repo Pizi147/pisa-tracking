@@ -13,7 +13,7 @@ import { demoToday } from '../demoConfig.ts';
 import { writeAuditLo } from '../platform/audit.ts';
 import { nowIso, padCode } from '../util.ts';
 import { HOAT_DONG_O } from './hieuLuc.ts';
-import { baoTheoDoiLo } from './giaoViec.ts';
+import { baoTheoDoiLo, type TinTheoDoi } from './giaoViec.ts';
 import { headGdcnO } from './nguoiNhan.ts';
 import { viecMoCuaTuyen, type LoaiTuyen } from '../yThuc/tuyen.ts';
 
@@ -107,13 +107,30 @@ export function taoViecChinh(loai: LoaiTuyenChinh, ds: readonly ViecChinhMoi[]):
 }
 
 /** TRONG tx: ghi tiến độ do máy cho các việc chính (một câu sửa + một câu lịch sử cho cả lô). */
-function ghiTienDo(ds: readonly DongChinh[], moi: 'done' | 'not_started' | 'stopped', lyDo: string, chu: string | null = null, boi = 0): void {
+let dangGom: { boi: number; tin: TinTheoDoi[] }[] | null = null;
+/**
+ * S5 (L44): chạy `fn` (nhiều giao dịch nhỏ, vd huỷ từng quyết định chuyển lớp) rồi gửi chuông việc chính của CẢ lượt một lần — một câu đọc người nhận
+ * + một câu chèn, không theo số giao dịch. ponytail: giao dịch hỏng giữa chừng vẫn giữ tin đã gom của nó (chỉ là chuông thừa, dữ liệu không sai).
+ */
+export function gomChuongViecChinh<T>(fn: () => T): T {
+  if (dangGom) return fn();
+  const gom: { boi: number; tin: TinTheoDoi[] }[] = (dangGom = []);
+  try { return fn(); } finally {
+    dangGom = null;
+    for (const boi of new Set(gom.map((g) => g.boi))) baoTheoDoiLo('van_hanh', gom.filter((g) => g.boi === boi).flatMap((g) => g.tin), boi);
+  }
+}
+function ghiTienDo(ds: readonly DongChinh[], moi: 'done' | 'not_started' | 'stopped', lyDo: string, chu: string | null = null, boi: number | null = 0): void {
   if (!ds.length) return;
-  /* S5 (L44): người phụ trách + người theo dõi việc chính biết tuyến tự xong / Dừng hẳn / mở lại — MỘT câu đọc người nhận + MỘT câu chèn tin cho cả lô; trừ người thao tác. */
+  /* S5 (L44): người phụ trách + người theo dõi việc chính biết tuyến tự xong / Dừng hẳn / mở lại — MỘT câu đọc người nhận + MỘT câu chèn tin cho cả lô; trừ người thao tác.
+     `boi = null`: Hoàn tác — trả về như trước, không chuông. */
   const luc0 = nowIso();
-  baoTheoDoiLo('van_hanh', ds.filter((d) => d.title).map((d) => ({ id: d.id, tieuDe: d.title!, khoa: luc0,
-    suKien: moi === 'done' ? 'xong' as const : moi === 'stopped' ? 'dung' as const : 'tien_do' as const,
-    chiTiet: moi === 'done' ? 'Tự xong theo việc con' : moi === 'stopped' ? chu : 'Mở lại theo việc con' })), boi);
+  if (boi !== null) {
+    const tin = ds.filter((d) => d.title).map((d) => ({ id: d.id, tieuDe: d.title!, khoa: luc0,
+      suKien: moi === 'done' ? 'xong' as const : moi === 'stopped' ? 'dung' as const : 'tien_do' as const,
+      chiTiet: moi === 'done' ? 'Tự xong theo việc con' : moi === 'stopped' ? chu : 'Mở lại theo việc con' }));
+    if (dangGom) dangGom.push({ boi, tin }); else baoTheoDoiLo('van_hanh', tin, boi);
+  }
   const luc = nowIso();
   db().prepare(`UPDATE tasks SET progress = ?, stop_reason = ?, completed_at = ?, review_on = NULL, help_user_id = NULL, help_name = NULL, updated_at = ?
       WHERE id IN (${DS_JSON})`).run(moi, moi === 'stopped' ? chu : null, moi === 'done' ? demoToday() : null, luc, J(ds.map((d) => d.id)));
@@ -122,7 +139,7 @@ function ghiTienDo(ds: readonly DongChinh[], moi: 'done' | 'not_started' | 'stop
 }
 
 /** TRONG tx: nơi khởi đầu dừng tuyến → việc chính đang mở Dừng hẳn (hệ thống, `chu` = lý do hiện ở việc). */
-export function dungViecChinh(ds: readonly DongChinh[], chu: string, boi = 0): void {
+export function dungViecChinh(ds: readonly DongChinh[], chu: string, boi: number | null = 0): void {
   ghiTienDo(ds.filter((d) => d.progress !== 'done' && d.progress !== 'stopped'), 'stopped', LY_DO_HE_THONG, chu, boi);
 }
 /** TRONG tx: việc chính Chuyển lớp còn mở của các lệnh (câu con `lenhSql`, tham số `args`) → Dừng hẳn (máy) — xoá HV xoá lệnh của HV (rà PTA #2777 (2)). */
@@ -130,7 +147,7 @@ export function dungViecChinhLenh(lenhSql: string, chu: string, ...args: unknown
   dungViecChinh(db().prepare(`SELECT ${COT_CHINH} FROM tasks t WHERE t.tuyen_loai = 'chuyen_lop' AND t.tuyen_khoa IN (${lenhSql}) AND t.${MO}`).all(...args) as DongChinh[], chu);
 }
 /** TRONG tx: tuyến sinh việc lại → việc chính máy đã Dừng hẳn mở lại (người dừng tay: giữ). */
-export function moLaiViecChinh(ds: readonly DongChinh[], boi = 0): DongChinh[] {
+export function moLaiViecChinh(ds: readonly DongChinh[], boi: number | null = 0): DongChinh[] {
   const lai = ds.filter((d) => d.progress === 'stopped' && d.ly_do === LY_DO_HE_THONG);
   ghiTienDo(lai, 'not_started', LY_DO_HE_THONG, null, boi);
   return lai.map((d) => ({ ...d, progress: 'not_started', ly_do: LY_DO_HE_THONG, mo_tay: 0 }));
@@ -162,7 +179,7 @@ export function dongBoViecChinh(c: ConDoi): void {
 }
 
 /** Lõi tự xong / mở lại theo việc con (đã đọc dòng việc chính). L32 / L34 không còn việc con nào (xoá hết) → giữ mở: xoá không phải xong, người giao tự xử lý. */
-export function datTheoCon(rows: readonly DongChinh[], boi = 0): void {
+export function datTheoCon(rows: readonly DongChinh[], boi: number | null = 0): void {
   const can = rows.filter((r) => (r.progress !== 'done' && r.progress !== 'stopped' && !r.mo_tay) || (r.progress === 'done' && r.ly_do === LY_DO_TU_XONG));
   if (!can.length) return;
   const tuyen = viecMoCuaTuyen(can.filter((r) => coTuyenDung(r.l)).map((r) => ({ loai: r.l as LoaiTuyen, khoa: String(r.k) })));

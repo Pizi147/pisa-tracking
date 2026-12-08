@@ -70,7 +70,7 @@ export function dongBoLienPhongLenh(lenhIds: readonly number[], boi: number | nu
   if (can('co_tvv')) dongBoBaoPh(ls, homNay);
   if (can('co_nt')) dongBoNhanTinLenh(ls, boi, homNay);
   baoKhongBanGiao(ls.filter((l) => trangLenh(l, homNay) === 'tat').map((l) => l.id), boi);
-  viecChinhLenh(ls, homNay);
+  viecChinhLenh(ls, homNay, boi ?? 0);
 }
 
 /** Lý do Dừng hẳn việc chính khi lệnh thôi sinh việc (hiện ở việc). */
@@ -79,13 +79,13 @@ const DUNG_CHINH: Record<Exclude<TrangLenh, 'sinh'>, string> = { huy: 'Quyết �
  * S3 D1 (L30): việc chính "Chuyển lớp · {HV}" theo trạng thái lệnh (`tuyenChinh.ts`) — sinh việc: chưa có → tạo (người giao = người ra lệnh), máy đã dừng → mở lại,
  * rồi tự xong / mở lại theo việc con · huỷ / chuyển ngay / bỏ "Cần bàn giao" → Dừng hẳn. Một câu đọc việc chính; lô có lệnh mới thêm một câu đọc lệnh.
  */
-function viecChinhLenh(ls: Lenh[], homNay: string): void {
+function viecChinhLenh(ls: Lenh[], homNay: string, boi: number): void {
   const co = docViecChinh('chuyen_lop', ls.map((l) => l.id));
   const cua = (t: TrangLenh) => ls.filter((l) => trangLenh(l, homNay) === t);
-  for (const t of ['huy', 'ngay', 'tat'] as const) dungViecChinh(cua(t).flatMap((l) => co.get(l.id) ?? []), DUNG_CHINH[t]);
+  for (const t of ['huy', 'ngay', 'tat'] as const) dungViecChinh(cua(t).flatMap((l) => co.get(l.id) ?? []), DUNG_CHINH[t], boi);
   const sinh = cua('sinh');
-  const lai = new Map(moLaiViecChinh(sinh.flatMap((l) => co.get(l.id) ?? [])).map((r) => [r.k, r]));
-  datTheoCon(sinh.flatMap((l) => lai.get(l.id) ?? co.get(l.id) ?? []));
+  const lai = new Map(moLaiViecChinh(sinh.flatMap((l) => co.get(l.id) ?? []), boi).map((r) => [r.k, r]));
+  datTheoCon(sinh.flatMap((l) => lai.get(l.id) ?? co.get(l.id) ?? []), boi);
   const moi = sinh.filter((l) => !co.has(l.id));
   if (!moi.length) return;
   const rows = db().prepare(`SELECT l.id, l.huong, l.ly_do, s.full_name AS hv, cn.code AS nguon, cn.branch_id AS cnn, cd.code AS dich FROM lenh_chuyen_lop l
@@ -470,7 +470,8 @@ export function sinhNhanTinDoiGv(p: Principal, ds: readonly { lop: { id: number;
  * TRONG tx sau khi lịch đổi GV đổi (Huỷ lịch đổi · Đổi mốc · Hoàn tác lưu · lần lưu sau thay lịch chờ): việc mở hết cặp còn hiệu lực → tự đóng, có lại → mở lại ·
  * việc đã xác nhận mà cặp đổi hiệu lực / bị huỷ → tin "Cập nhật". Ba câu cho cả lô.
  */
-export function dongBoNhanTinDoi(doiIds: readonly number[], boi: number | null): void {
+/** `o.hoanTac`: Hoàn tác lưu — việc chính Đổi GV đổi theo nhưng không chuông (trả về như trước). */
+export function dongBoNhanTinDoi(doiIds: readonly number[], boi: number | null, o: { hoanTac?: boolean } = {}): void {
   if (!doiIds.length) return;
   const conn = db();
   const rows = conn.prepare(`SELECT ${DONG_VIEC}, p.trang_thai AS doi_tt, p.hieu_luc, p.khoa FROM viec_nhan_tin_dong d JOIN viec_nhan_tin v ON v.id = d.viec_id
@@ -496,9 +497,10 @@ export function dongBoNhanTinDoi(doiIds: readonly number[], boi: number | null):
   if (!co.size) return;
   const tt = new Map((conn.prepare(`SELECT id, trang_thai FROM viec_nhan_tin WHERE id IN (${DS_JSON})`).all(viec) as { id: number; trang_thai: string }[]).map((r) => [r.id, r.trang_thai]));
   const ds = [...co.values()];
-  dungViecChinh(ds.filter((d) => tt.get(d.k) === 'bo'), 'Lịch đổi GV đã huỷ');
-  const lai = new Map(moLaiViecChinh(ds.filter((d) => tt.get(d.k) !== 'bo')).map((r) => [r.k, r]));
-  datTheoCon(ds.filter((d) => tt.get(d.k) !== 'bo').map((d) => lai.get(d.k) ?? d));
+  const ai = o.hoanTac ? null : boi ?? 0;
+  dungViecChinh(ds.filter((d) => tt.get(d.k) === 'bo'), 'Lịch đổi GV đã huỷ', ai);
+  const lai = new Map(moLaiViecChinh(ds.filter((d) => tt.get(d.k) !== 'bo'), ai).map((r) => [r.k, r]));
+  datTheoCon(ds.filter((d) => tt.get(d.k) !== 'bo').map((d) => lai.get(d.k) ?? d), ai);
 }
 
 // ---------------------------------------------------------------- panel · Xác nhận · Mở lại

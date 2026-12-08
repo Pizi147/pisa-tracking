@@ -14,6 +14,7 @@ import { duocChuyenLop } from '../classes/quyenChuyenLop.ts';
 import { archiveStudent, hoanTacHocLai, hoanTacKetThuc, hoanTacTamDung, hocLai, setStudentStatus, unarchiveStudent } from './students.ts';
 import { LY_DO_HUY_THEO_TRANG_THAI, cauLenhCho, tomTatTrangThai, traLaiLenhDaHuy } from './trangThaiHv.ts';
 import { matNhieuEm, xoaHocVien } from './xoaHocVien.ts';
+import { gomKetThucHoc } from '../worklist/tuyenLe.ts';
 
 /**
  * LÀM NHIỀU HỌC VIÊN MỘT LẦN (PR-LUI-b, chủ sản phẩm 06/10) — Kết thúc học · Lưu trữ · Bỏ lưu trữ · Học lại · Huỷ chuyển lớp · Khôi phục chuyển lớp. CHỈ Quản lý /
@@ -178,7 +179,7 @@ export function chay(p: Principal, input: {
     const r = huyNhieuLenh(p, [...theoLenh.keys()], lyDo);
     kq.ok.push(...r.ok.map((lid) => theoLenh.get(lid)!));
     kq.failed.push(...r.failed.map((f) => ({ studentId: theoLenh.get(f.id) ?? f.studentId, message: f.message })));
-  } else {
+  } else gomKetThucHoc(p.userId, () => {   // S5 N177: Kết thúc cả lô → một chuông mỗi người nhận
     for (const id of lamDuoc) {
       const e = em.get(id)!;
       try {
@@ -212,7 +213,7 @@ export function chay(p: Principal, input: {
         kq.failed.push({ studentId: id, message: err.message });
       }
     }
-  }
+  });
   if (kq.ok.length) {
     writeAudit({ actorUserId: p.userId, action: 'student.hang_loat', entityType: 'student', entityId: null,
       after: { viec, soEm: kq.ok.length, soLoi: kq.failed.length, studentIds: kq.ok, lyDo, date: date ?? null, lopMoiId } });

@@ -23,6 +23,7 @@ import { quetLopTrong } from './xoaKetThucLop.ts';
 import { dongBoMt0 } from '../fasttrack/mt0.ts';
 import { quetDoiDenHan } from './phanCongGv.ts';
 import { dongBoLienPhongLenh, lenhVuaLuu } from './lienPhongBan.ts';
+import { gomChuongViecChinh } from '../worklist/tuyenChinh.ts';
 
 /**
  * LỆNH CHUYỂN LỚP do QUẢN LÝ quyết (PR-CT, §3.1f Q30-1): em nào · lớp chuyển đến nào · tuần bắt đầu (Thứ Hai, từ tuần sau trở đi — hoặc
@@ -451,7 +452,7 @@ export function huyNhieuLenh(p: Principal, ids: unknown, lyDo: unknown): KetQuaL
   const kq: KetQuaLenhNhieu = { ok: [], failed: [] };
   const daHuy: any[] = [];
   let ngoaiQuyen = 0;
-  for (const id of ds) {
+  gomChuongViecChinh(() => { for (const id of ds) {   // S5: chuông việc chính Dừng hẳn của cả lượt — một lần, không theo số quyết định
     let l: any = null;
     try {
       l = docLenh(id);
@@ -463,7 +464,7 @@ export function huyNhieuLenh(p: Principal, ids: unknown, lyDo: unknown): KetQuaL
       if (!(e instanceof HttpError)) throw e;
       kq.failed.push({ id, studentId: l?.student_id ?? 0, message: e.message });
     }
-  }
+  } });
   if (ngoaiQuyen === ds.length) throw forbidden(CUNG_LOP_CHI_NHANH);
   guiChuongHuyNhieu(p, daHuy, why);
   return kq;

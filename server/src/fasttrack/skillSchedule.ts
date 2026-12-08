@@ -1213,7 +1213,7 @@ export function baoGvcnDoiLichThuong(p: Principal, a: { id: number; class_id: nu
  * Câu: hai — một câu đọc (em + chi nhánh + Head + CVXL / BPXL) và một câu chèn tin theo lô (PTA 08/12: ≤ +2 câu).
  */
 type OpBaoMt = { chiXepLich?: boolean; tru?: (number | null)[] };
-type DongNhanMt = { em?: string; cn: number | null; head: string | null; xl: string | null };
+type DongNhanMt = { ten?: string; cn: number | null; head: string | null; xl: string | null };
 /** `o.chiXepLich`: Head quyết thẻ dời (người quyết là Head) → chỉ người xếp lịch. `o.tru`: người luồng duyệt đã báo (người xin). */
 const nguoiNhanLichMt = (p: Principal, r: DongNhanMt | undefined, o: OpBaoMt = {}): number[] => {
   if (!r?.cn) return [];
@@ -1228,10 +1228,10 @@ const COT_NHAN_MT = (lop: string) => `${HEAD_CN_SQL('x.cn')} AS head, ${XEP_LICH
 export function baoDoiLichMt(p: Principal, a: { id: number; class_id: number | null; student_id: number; kind: string; attempt_no: number },
   tuanMoi: string, homNay: string = demoToday(), o: OpBaoMt = {}): void {
   if (!laLuotMt(a.kind)) return;
-  const r = db().prepare(`SELECT x.em, x.cn, ${COT_NHAN_MT('?1')} FROM (SELECT s.full_name AS em, COALESCE((SELECT branch_id FROM classes WHERE id = ?1), ${CN_EM('s.id')}) AS cn
+  const r = db().prepare(`SELECT x.ten, x.cn, ${COT_NHAN_MT('?1')} FROM (SELECT s.full_name AS ten, COALESCE((SELECT branch_id FROM classes WHERE id = ?1), ${CN_EM('s.id')}) AS cn
     FROM students s WHERE s.id = ?2) x`).get(a.class_id ?? -1, a.student_id) as DongNhanMt | undefined;
   notifyLo(nguoiNhanLichMt(p, r, o).map((userId) => ({
-    userId, kind: 'doi_lich_mt', title: `${nhanDot(a.kind, a.attempt_no)} · ${r?.em ?? 'Học viên'} · dời sang ${tuanLich(tuanMoi, homNay)}`,
+    userId, kind: 'doi_lich_mt', title: `${nhanDot(a.kind, a.attempt_no)} · ${r?.ten ?? 'Học viên'} · dời sang ${tuanLich(tuanMoi, homNay)}`,
     body: `${p.fullName} đổi lịch.`, entityType: 'assessment_attempt', entityId: a.id, dedupKey: `doi-mt:${a.id}:${homNay}`,
     duong: duongDotTest({ id: a.id, kind: a.kind, classId: a.class_id }),
   })));
