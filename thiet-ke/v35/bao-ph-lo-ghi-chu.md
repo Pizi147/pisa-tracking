@@ -15,7 +15,7 @@ Người làm: TVV (phụ trách lô). Người xem: GVCN / GV theo dõi (chỉ 
 3. Danh sách em: mỗi em một dòng gọn — dấu ○ chưa / vòng nét đứt nháp / ✓ xong (dấu + chữ, không chỉ màu) · tên · "n/4 môn đạt" · chip môn không đạt (Chuyển lớp: tuần vào lớp mới, tuần khác lô thì tô vàng). Em chưa xong đầu tiên mở sẵn.
 4. Mở dòng em: khối **Mô tả · Kết quả Progress · tên em** theo khung mô tả SOS (`MO_TA_SOS` v30 / `moTaSosTuDong` N156 — chủ SP 08/12 tối: "bắt chước khung SOS… format mô tả sạch đẹp rõ ràng, không gộp hết vào"):
    câu đầu "**Em** chưa đạt kỳ vọng sau **Progress · W4 NOV**." rồi mỗi mục một dòng, nhãn đậm (theo dữ liệu thật lớp thường — PTA 08/12): **Thực trạng** "n/4 môn đạt · Không đạt L R W S" (% từng môn / mức cần, chữ mờ) · **Kỹ năng gặp khó** (khi có) ·
-   **Nhận xét / nguyên nhân của GV** (gạch con theo môn, mỗi mục gập 2 dòng, "Xem thêm" mở hết) · **Phương án hỗ trợ** (Case / PA, tiến độ) · **Lưu ý** "Khả năng học lại level nếu không pass Final" (khi có); cuối khối **Phụ huynh** (tên, quan hệ, số) để gọi ngay. Dòng gọn của em: "n/4 môn đạt" + chip môn không đạt.
+   **Nhận xét / nguyên nhân của GV** (gạch con theo môn, mỗi mục gập 2 dòng, "Xem thêm" mở hết) · **Phương án hỗ trợ** (Case / PA, tiến độ) · **Lưu ý** "Có nguy cơ — nếu Final <tuần> dưới <ngưỡng> %, gợi ý học lại <trình độ>" (tự động, khi có — XM-4); cuối khối **Phụ huynh** (tên, quan hệ, số) để gọi ngay. Dòng gọn của em: "n/4 môn đạt" + chip môn không đạt.
    Chuyển lớp: **Thực trạng** (Final %) · **Lớp mới** · **Vào lớp** (tuần + ngày, tuần khác lô tô vàng + lý do) · **Lịch học** · **GVCN lớp mới** · Phụ huynh.
    Ô **Kết quả trao đổi với PH · tên em**: rời ô là lưu (Nháp → Đang lưu… → ✓ Đã lưu), không nút Huỷ. **Ngày gọi** (ONgay, mặc định hôm nay).
 5. **Xong · đã báo PH**: tắt khi ô trống, lý do ngay cạnh nút ("Ghi kết quả rồi bấm Xong"; lỗi lưu: "Lưu được rồi mới Xong"). Bấm → toast "Đã báo PH · tên · Hoàn tác", em chưa xong kế tiếp tự mở.
@@ -62,8 +62,8 @@ Người làm: TVV (phụ trách lô). Người xem: GVCN / GV theo dõi (chỉ 
 
 - **[XM-1] Chốt (PTA 08/12):** đổi Phụ trách / Hạn ở đầu lô áp cho mọi em CHƯA xong (em đã xong giữ nguyên). Hạn từng em khác nhau → ô Hạn hiện hạn sớm nhất + "· n em khác".
 - **[XM-2] Chốt (PTA 08/12):** không nút Hoàn thành chung; đủ ✓ cả lô là xong (ô "n/N đã báo" thay chỗ Hoàn thành). Mỗi em vẫn là một việc trên máy chủ (không đổi API).
-- **[XM-3]** Lớp thường: mô tả theo dữ liệu thật (môn đạt / không đạt, % từng môn). `moTaSosTuDong` chỉ cho lượt Mock FT (SOS, band) → khi code dùng lại CÁCH TRÌNH BÀY (câu đầu + danh sách nhãn đậm, `chuDinhDang`) với nguồn điểm lớp thường (`evaluateRegular`), không viết hàm định dạng mới.
-- **[XM-4]** "Kỹ năng gặp khó" và "Lưu ý · khả năng học lại level" chỉ hiện khi có dữ liệu (Case / GV ghi; luật lộ trình) — nguồn cụ thể chốt khi code.
+- **[XM-3] Chốt (PTA 08/12):** lớp thường mô tả theo dữ liệu thật (môn đạt / không đạt, % từng môn). Dùng lại CÁCH TRÌNH BÀY của `moTaSosTuDong` (câu đầu + danh sách nhãn đậm, `chuDinhDang`), điểm lấy từ `evaluateRegular`; không viết hàm định dạng mới.
+- **[XM-4] Chốt (PTA 08/12):** "Lưu ý" học lại tính TỰ ĐỘNG, GVCN không ghi. Nguồn: ngưỡng "Học lại dưới" (`hocLai`, `KyVongNguongAdmin.tsx`; bảng mốc `final5059HocLai` / `finalDuoi50`). Câu: "Có nguy cơ — nếu Final <tuần> dưới <ngưỡng hocLai> %, gợi ý học lại <trình độ>" — số lấy từ cấu hình, KHÔNG viết cứng (mockup ghi 50 % là số demo). Em không có Final sắp tới hoặc không có ngưỡng → bỏ dòng. "Kỹ năng gặp khó" chỉ hiện khi có.
 
 ## 5. Rà (impeccable critique, 08/12)
 

@@ -19,11 +19,11 @@ const LO = {
     tieu: 'Gọi PH báo kết quả Progress', phu: 'Progress W4 NOV · HV chưa đạt kỳ vọng', nguon: 'Kết quả Progress', dot: 'Progress · W4&nbsp;NOV', moc: 65,
     hv: {
       'Hoàng Bảo Ngọc': { tong: 58, kn: [['Listening', 45], ['Writing', 52]], dat: ['Reading', 'Speaking'],
-        nx: [['Listening', NX_L], ['Writing', NX_W]], pa: ['Case Listening, PA “Luyện Part 3 dự đoán đáp án”', 'đang chạy 2/4 buổi'], kho: ['Listening: nghe sót ý khi người nói paraphrase (Part 3)', 'Writing: Task 2 thiếu luận điểm rõ, ý chưa phát triển'], luuY: 'Khả năng học lại level nếu không pass Final W3 JAN', ph: ['Nguyễn Thu Hà (mẹ)', '09xx xxx 214'] },
+        nx: [['Listening', NX_L], ['Writing', NX_W]], pa: ['Case Listening, PA “Luyện Part 3 dự đoán đáp án”', 'đang chạy 2/4 buổi'], kho: ['Listening: nghe sót ý khi người nói paraphrase (Part 3)', 'Writing: Task 2 thiếu luận điểm rõ, ý chưa phát triển'], luuY: 'Có nguy cơ — nếu Final W3 JAN dưới 50 %, gợi ý học lại BE', ph: ['Nguyễn Thu Hà (mẹ)', '09xx xxx 214'] },
       'Dương Minh Quân': { tong: 61, kn: [['Reading', 50]], dat: ['Listening', 'Writing', 'Speaking'],
         nx: [['Reading', 'Runs out of time on Passage 3; spends too long on True / False / Not Given. Skim first, set 20 minutes per passage.']], pa: ['GVBM đề xuất bổ trợ Reading 2 buổi', 'chưa có Case'], kho: [], luuY: null, ph: ['Dương Văn Tài (bố)', '09xx xxx 508'] },
       'Tô Gia Hân': { tong: 47, kn: [['Listening', 48], ['Reading', 44], ['Writing', 46], ['Speaking', 50]], dat: [],
-        nx: [['Speaking', 'Answers are short and memorised.'], ['Writing', 'Frequent grammar errors in complex sentences.']], pa: ['Case Speaking, PA “Nói 2 phút có dàn ý”', 'đang chạy'], kho: ['Speaking: trả lời ngắn, học thuộc', 'Writing: sai ngữ pháp ở câu phức'], luuY: 'Khả năng học lại level nếu không pass Final W3 JAN', ph: ['Tô Minh Châu (mẹ)', '09xx xxx 377'] },
+        nx: [['Speaking', 'Answers are short and memorised.'], ['Writing', 'Frequent grammar errors in complex sentences.']], pa: ['Case Speaking, PA “Nói 2 phút có dàn ý”', 'đang chạy'], kho: ['Speaking: trả lời ngắn, học thuộc', 'Writing: sai ngữ pháp ở câu phức'], luuY: 'Có nguy cơ — nếu Final W3 JAN dưới 50 %, gợi ý học lại BE', ph: ['Tô Minh Châu (mẹ)', '09xx xxx 377'] },
     },
     goiY: 'PH nói gì, hẹn gì, cần trung tâm làm gì',
   },
