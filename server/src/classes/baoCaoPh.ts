@@ -327,6 +327,14 @@ const docBanGhi = (r: any): BanGhiBc => ({
   id: r.id, muc: r.muc ? JSON.parse(r.muc) : {}, datSan: r.dat_san ? JSON.parse(r.dat_san) : [], chu: r.chu ?? '', diemSua: r.diem_sua ?? null, boDiem: !!r.bo_diem,
 });
 
+/** N172: ảnh một ô cho lịch sử (`bao_cao_ph_ls.truoc / sau`) — mức theo thứ tự khoá để so bằng chuỗi; đặt sẵn không ghi (chỉ là gợi ý đợt trước). */
+const anhBc = (b: BanGhiBc): string => JSON.stringify({
+  muc: Object.fromEntries(Object.keys(b.muc).sort().map((k) => [k, b.muc[k]])), chu: b.chu, diemSua: b.diemSua ?? null, boDiem: !!b.boDiem, du: !!b.chu.trim(),
+});
+/** Lưu tự động liên tiếp của cùng người trong khoảng này gộp vào một dòng lịch sử (gõ một đoạn không thành chục dòng). */
+const GOP_LS_MS = 10 * 60_000;
+const DAU_LS = 'INSERT INTO bao_cao_ph_ls (class_id, dot, student_id, phan, nguoi, luc, kieu, truoc, sau)';
+
 export function chonDot(ds: readonly DotBc[], ma: string | null | undefined, homNay: string): DotBc {
   const d = ma ? ds.find((x) => x.ma === ma) : dotMacDinh(ds, homNay);
   if (!d) throw notFound('Đợt báo cáo không có ở lớp này');
@@ -453,6 +461,26 @@ export function phanBaoCaoPh(p: Principal, classId: number, dotMa: string | null
   };
 }
 
+/**
+ * GET /classes/:id/bao-cao-ph/lich-su?dot=&phan=&em= — N172 (chủ SP 08/12 "vẫn cần phải có phần lịch sử"): lịch sử MỘT ô (đợt, em, phần), mới nhất trước.
+ * Quyền như mở panel phần (`phanBaoCaoPh`); em phải từng học lớp này (mã đợt dùng chung giữa các lớp). Web gọi khi mở mục Lịch sử — không nạp cùng danh sách.
+ * Turso: lớp (nhớ) + đợt (tiến độ, tuỳ chỉnh) + MỘT câu lịch sử (chỉ mục đợt × em × phần).
+ */
+export function lichSuBaoCaoPh(p: Principal, classId: number, dotMa: string | null | undefined, phanKhoa: string, studentId: number | null) {
+  const { c, q, homNay, bo, ds } = napChung(p, classId, dotMa);
+  const ph = bo.find((x) => x.khoa === phanKhoa);
+  if (!ph) throw badRequest('Phần báo cáo không hợp lệ');
+  if (!studentId) throw badRequest('Thiếu học viên');
+  const d = chonDot(ds, dotMa, homNay);
+  if (!q.xem && !q.cuaToi(d).has(ph.khoa)) throw forbidden('Bạn chỉ xem được phần mình viết ở lớp cũ.');
+  const dong = db().prepare(
+    `SELECT l.id, l.luc, l.kieu, l.truoc, l.sau, u.full_name AS ten FROM bao_cao_ph_ls l LEFT JOIN users u ON u.id = l.nguoi
+      WHERE l.dot = ? AND l.student_id = ? AND l.phan = ? AND EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = l.student_id AND e.class_id = ?)
+      ORDER BY l.id DESC LIMIT 100`,
+  ).all(d.ma, studentId, ph.khoa, c.id) as any[];
+  return { dong: dong.map((r) => ({ id: r.id, luc: r.luc, nguoi: r.ten ?? null, kieu: r.kieu, truoc: r.truoc ? JSON.parse(r.truoc) : null, sau: r.sau ? JSON.parse(r.sau) : null })) };
+}
+
 /** PUT /classes/:id/bao-cao-ph — lưu MỘT (đợt, em, phần): mức, đặt sẵn, ô chữ, điểm sửa tay. Sửa sau hạn được (không khoá cứng); đợt chưa mở thì chặn. */
 export function luuBaoCaoPh(p: Principal, classId: number, body: any) {
   const c = docLop(classId);
@@ -500,12 +528,28 @@ export function luuBaoCaoPh(p: Principal, classId: number, body: any) {
   const b: BanGhiBc = { muc, datSan, chu, diemSua, boDiem };
   const du = phanDu(ph, b) ? 1 : 0;
   const luc = nowIso();
-  db().prepare(
-    `INSERT INTO bao_cao_ph (class_id, dot, student_id, phan, muc, dat_san, chu, diem_sua, du, sua_boi, sua_luc, bo_diem)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
-     ON CONFLICT (dot, student_id, phan) DO UPDATE SET class_id = excluded.class_id, muc = excluded.muc, dat_san = excluded.dat_san, chu = excluded.chu,
-       diem_sua = excluded.diem_sua, du = excluded.du, sua_boi = excluded.sua_boi, sua_luc = excluded.sua_luc, bo_diem = excluded.bo_diem`,
-  ).run(classId, d.ma, sid, ph.khoa, JSON.stringify(muc), JSON.stringify(datSan), chu, diemSua, du, p.userId, luc, boDiem ? 1 : 0);
+  /* N172: lịch sử — MỘT câu đọc bản đang lưu + dòng lịch sử cuối của ô; đọc + ghi lịch sử + ghi bài cùng MỘT giao dịch (hai người lưu cùng ô: lịch sử không lệch bài; bài lỗi → lịch sử cuộn lại). */
+  tx(() => {
+    const cu = db().prepare(
+      `SELECT b.id, b.muc, b.dat_san, b.chu, b.diem_sua, b.bo_diem, l.id AS ls_id, l.nguoi AS ls_nguoi, l.luc AS ls_luc, l.kieu AS ls_kieu
+         FROM (SELECT ? AS dot, ? AS sid, ? AS phan) k
+         LEFT JOIN bao_cao_ph b ON b.dot = k.dot AND b.student_id = k.sid AND b.phan = k.phan
+         LEFT JOIN bao_cao_ph_ls l ON l.id = (SELECT MAX(id) FROM bao_cao_ph_ls WHERE dot = k.dot AND student_id = k.sid AND phan = k.phan)`,
+    ).get(d.ma, sid, ph.khoa) as any;
+    const truoc = cu?.id ? anhBc(docBanGhi(cu)) : null;
+    const sau = anhBc(b);
+    if (truoc !== sau) {
+      if (cu?.ls_id && cu.ls_kieu === 'luu' && cu.ls_nguoi === p.userId && Date.parse(luc) - Date.parse(cu.ls_luc) < GOP_LS_MS) {
+        db().prepare('UPDATE bao_cao_ph_ls SET sau = ?, luc = ? WHERE id = ?').run(sau, luc, cu.ls_id);
+      } else db().prepare(`${DAU_LS} VALUES (?,?,?,?,?,?,?,?,?)`).run(classId, d.ma, sid, ph.khoa, p.userId, luc, 'luu', truoc, sau);
+    }
+    db().prepare(
+      `INSERT INTO bao_cao_ph (class_id, dot, student_id, phan, muc, dat_san, chu, diem_sua, du, sua_boi, sua_luc, bo_diem)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+       ON CONFLICT (dot, student_id, phan) DO UPDATE SET class_id = excluded.class_id, muc = excluded.muc, dat_san = excluded.dat_san, chu = excluded.chu,
+         diem_sua = excluded.diem_sua, du = excluded.du, sua_boi = excluded.sua_boi, sua_luc = excluded.sua_luc, bo_diem = excluded.bo_diem`,
+    ).run(classId, d.ma, sid, ph.khoa, JSON.stringify(muc), JSON.stringify(datSan), chu, diemSua, du, p.userId, luc, boDiem ? 1 : 0);
+  });
   writeAudit({ actorUserId: p.userId, action: 'bao_cao_ph.luu', entityType: 'student', entityId: sid, entityLabel: c.code,
     after: { dot: d.ma, phan: ph.khoa, du: !!du, vietHo: !toi, ...(boDiem ? { boDiem } : {}) } });
   if (du) baoAdminLopDu(c, d, d0.bo, emDot.filter((e) => !e.bo), homNay);
@@ -556,6 +600,7 @@ export function datNhanhBaoCaoPh(p: Principal, classId: number, body: any) {
   const luc = nowIso();
   const ghi: unknown[][] = [];
   const xoa: number[] = [];
+  const ls: unknown[][] = [];   // N172: lịch sử từng ô (một câu nhiều dòng, trong cùng giao dịch)
   const ket: { studentId: number; khoa: string[]; o: 'du' | 'nhap' | null; moi: boolean }[] = [];
   const loi: { studentId: number; lyDo: string }[] = [];
   let boQua = 0, thieuChu = 0;
@@ -581,10 +626,12 @@ export function datNhanhBaoCaoPh(p: Principal, classId: number, body: any) {
     if (!du && !b.chu.trim()) thieuChu++;
     /* Hoàn tác em vừa có dòng mới: chỉ còn mức đặt sẵn, không chữ, không điểm → xoá dòng (như trước khi đặt). */
     if (hoanTac && moi.has(sid) && r && !b.chu.trim() && b.diemSua == null && !b.boDiem && Object.keys(b.muc).every((k) => b.datSan.includes(k))) {
-      xoa.push(sid); ket.push({ studentId: sid, khoa: doi, o: null, moi: false }); continue;
+      xoa.push(sid); ket.push({ studentId: sid, khoa: doi, o: null, moi: false });
+      ls.push([classId, d.ma, sid, ph.khoa, p.userId, luc, 'hoan_dat_nhanh', anhBc(docBanGhi(r)), null]); continue;
     }
     ghi.push([classId, d.ma, sid, ph.khoa, JSON.stringify(b.muc), JSON.stringify(b.datSan), b.chu, b.diemSua, du ? 1 : 0, p.userId, luc]);
     ket.push({ studentId: sid, khoa: doi, o: du ? 'du' : 'nhap', moi: !r });
+    ls.push([classId, d.ma, sid, ph.khoa, p.userId, luc, hoanTac ? 'hoan_dat_nhanh' : 'dat_nhanh', r ? anhBc(docBanGhi(r)) : null, anhBc(b)]);
   }
   if (ghi.length || xoa.length) {
     tx(() => {
@@ -592,6 +639,7 @@ export function datNhanhBaoCaoPh(p: Principal, classId: number, body: any) {
         ` ON CONFLICT (dot, student_id, phan) DO UPDATE SET class_id = excluded.class_id, muc = excluded.muc, dat_san = excluded.dat_san,
           du = excluded.du, sua_boi = excluded.sua_boi, sua_luc = excluded.sua_luc`);
       if (xoa.length) db().prepare(`DELETE FROM bao_cao_ph WHERE dot = ? AND phan = ? AND student_id IN (${DS_JSON})`).run(d.ma, ph.khoa, JSON.stringify(xoa));
+      chenNhieuDong(DAU_LS, ls);
       writeAuditLo(ket.map((k) => ({ actorUserId: p.userId, action: hoanTac ? 'bao_cao_ph.hoan_dat_nhanh' : 'bao_cao_ph.dat_nhanh', entityType: 'student', entityId: k.studentId,
         entityLabel: c.code, after: { dot: d.ma, phan: ph.khoa, muc, o: k.khoa, du: k.o === 'du', vietHo: !toi } })));
     });

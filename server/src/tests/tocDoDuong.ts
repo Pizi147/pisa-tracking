@@ -2440,7 +2440,9 @@ export const TRAN_GHI_LO = {
   /** BAO-PH-DAT-NHANH: POST /classes/:id/bao-cao-ph/dat-nhanh — một phần × cả lớp một lần (MB FT 101): lớp, đợt, em, MỘT câu bản ghi, MỘT câu ghi nhiều dòng, MỘT câu nhật ký; đo trong prBaoCaoPh BC-23. */
   datNhanhBaoCaoPh: 24,   // đo 15/11: 14 câu, 50 dòng (33 em, gồm 2 câu báo Admin khi có em vừa đủ) → max(14 + 10, ⌈14 × 1,3⌉)
   /** BC-GOP-HANG: PUT /classes/:id/bao-cao-ph — một HÀNG (HV × phần: mọi tiêu chí + chữ + điểm) một lần; đo trong prBaoCaoPh BC-25. */
-  luuBaoCaoPhHang: 14,   // đo 01/12 (seed, request nguội, tính cả 3 câu demo_config của bản demo): 14 → 12 câu sau khi bỏ câu đếm em đang học → đo + 2 (chặn hồi quy; bản chính ít hơn 3 câu)
+  luuBaoCaoPhHang: 16,   // đo 01/12 (seed, request nguội, tính cả 3 câu demo_config của bản demo): 14 → 12 câu sau khi bỏ câu đếm em đang học → đo + 2 (chặn hồi quy; bản chính ít hơn 3 câu) · N172 +2 (đọc bản cũ + dòng lịch sử cuối MỘT câu · ghi lịch sử)
+  /** N172: GET /classes/:id/bao-cao-ph/lich-su — lịch sử một ô, đọc khi mở mục Lịch sử; lớp (nhớ) + đợt + MỘT câu lịch sử; đo trong prBaoCaoPh BC-28. */
+  lichSuBaoCaoPh: 16,   // đo 08/12 (seed, request nguội, tính cả câu demo_config của bản demo): 11 câu → đo + 5
   /** NHAP-DIEM-a/b: POST /attempts/:id/skills/:skill/huy-diem { huy } (Huỷ điểm / Khôi phục một kỹ năng — Mock / MT0 / lớp thường). Trần = trần Huỷ môn cũ (LG-9: đo 46 câu → 60). */
   huyDiem: 64,   // logic-cham-case PR2 (PTA rà #2377): Khôi phục trả lịch → điền mốc PA quy chế ngay trước COMMIT (`henDienMoc`: tối đa 3 câu cố định — em của lượt, PA quy chế, PA Bổ trợ) → đo 61
   /** #8 (bản rà 11/11): POST /students/:id/transfer tuần = hôm nay (FT → FT) — ra lệnh + thi hành ngay + ghi_dao 21 bảng của MỘT em (thao tác hiếm). */
