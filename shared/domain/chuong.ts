@@ -21,7 +21,7 @@ export const NHAN_LOAI_VIEC: Record<string, string> = {
   chot_len_ft: t('Chốt lộ trình'), missing_data: t('Thiếu dữ liệu đánh giá'), yt_xu_ly: t('Xử lý vi phạm'),
   bao_ph_yt: t('Trao đổi với PH'), yt_hoi_tinh_hinh: t('Tình hình học tập'), yt_tra_lai: t('Sửa vi phạm'), yt_thuc_hien: t('Thực hiện xử lý'), ban_giao: t('Bàn giao'),
   bao_cao_ph: t('Viết Báo cáo PH'), bc_ph_qua_han: t('Báo cáo PH quá hạn'), mgmt: t('Việc được giao'),
-  meeting_xep_lich: t('Xếp lịch họp'), meeting_ket_qua: t('Kết quả meeting'),   // GV-1 (N58)
+  meeting_xep_lich: t('Xếp lịch họp'), meeting_ket_qua: t('GĐCN/CX ghi kết quả họp'),   // GV-1 (N58)
   nhan_tin: t('Nhận thông tin'),   // LPB-0 (N73)
 };
 

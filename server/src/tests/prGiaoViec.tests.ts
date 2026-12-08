@@ -248,7 +248,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     ph.moLaiCoordination(gvcn, aid);
     const giu = hang('SELECT phan, trang_thai FROM meeting_phan WHERE phoi_hop_id = ? ORDER BY phan', aid);
     assert(giu.find((r) => r.phan === 'ket_qua').trang_thai === 'xong' && giu.find((r) => r.phan === 'xep_lich').trang_thai === 'mo', `N91 Đưa lại giữ phần: ${JSON.stringify(giu)}`);
-    ph.removeCoordination(gvcn, aid, { reasonCode: 'not_needed' });
+    ph.removeCoordination(ql, aid, { reasonCode: 'not_needed' });   // N170: việc hệ thống — Head bỏ thẳng
     const sau = hang('SELECT phan, trang_thai FROM meeting_phan WHERE phoi_hop_id = ? ORDER BY phan', aid);
     assert(sau.find((r) => r.phan === 'ket_qua').trang_thai === 'xong' && sau.find((r) => r.phan === 'xep_lich').trang_thai === 'bo', JSON.stringify(sau));
     assert(!items(cx).some((x) => x.key === `meeting_xep_lich:${xep.id}`), 'phần đã đóng rời /my-work');
@@ -282,7 +282,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(await ma(() => gv.moLaiPhanMeeting(ql, xep.id)) === 409 && tt().trang_thai === 'xong', 'C-9: Kết quả đã xong → mở lại Xếp lịch 409, Xếp lịch giữ xong (không hiện lại việc / quá hạn)');
     conn.prepare("UPDATE meeting_phan SET trang_thai = 'mo', xong_boi = NULL, xong_luc = NULL WHERE id = ?").run(xep.id);   // dựng 'chưa xong' để thử nhánh bỏ Meeting
     /* N91: Đưa lại không đóng phần — Bỏ việc Meeting đóng; Khôi phục → phần mở lại, Kết quả vẫn xong → Xếp lịch tự xong. */
-    ph.removeCoordination(gvcn, aid, { reasonCode: 'not_needed' });
+    ph.removeCoordination(ql, aid, { reasonCode: 'not_needed' });   // N170: việc hệ thống — Head bỏ thẳng
     assert(tt().trang_thai === 'bo', 'bỏ Meeting → Xếp lịch đã bỏ');
     ph.moLaiCoordination(gvcn, aid);
     assert(tt().trang_thai === 'xong' && tt().xong_boi == null && lan().at(-1) === 'tu_xong', `khôi phục Meeting, Kết quả vẫn xong → tự xong: ${JSON.stringify(tt())} ${lan()}`);
@@ -610,10 +610,13 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     const doTab = () => chayTrongRequest('GET', () => { const c = soCauSql(), d = soDongSql(); const r = gv.viecTheoDoi(ql); return { cau: soCauSql() - c, dong: soDongSql() - d, n: r.nhom.reduce((a: number, g: any) => a + g.mo.length, 0) }; });
     const truoc = doTab();
     for (let i = 0; i < 30; i++) xuLy(moiEm());
+    /* PR ① (N167): tab đọc phân công GV (GVBM theo dõi mặc định việc chính HV mới) — một lần cả bảng, không theo số việc; request có phiên nhớ theo tiến trình (0 dòng),
+       request đo ở đây không phiên nên luôn đọc lại → trừ phần cố định này. */
+    const pc = (await import('../permissions.ts')).phanCongDangHoatDong().length;
     const sau = doTab();
     assert(sau.n >= truoc.n + 30, `Head theo dõi thêm 30 việc: ${truoc.n} → ${sau.n}`);
     assert(sau.cau <= TRAN['QL /my-work/theo-doi'] && sau.cau <= truoc.cau + 1, `câu: ${truoc.cau} → ${sau.cau} (trần ${TRAN['QL /my-work/theo-doi']})`);
-    assert(sau.dong <= truoc.dong + 30 * 2, `dòng: ${truoc.dong} → ${sau.dong} — mỗi việc thêm ≤ 2 dòng`);
+    assert(sau.dong <= truoc.dong + 30 * 2 + pc, `dòng: ${truoc.dong} → ${sau.dong} (phân công ${pc}) — mỗi việc thêm ≤ 2 dòng`);
   }));
 
   await checkAsync('TD-HEAD-CX (rà PTA) · (1) dòng Head tự thêm khi giao việc không bị đồng bộ / migrate xoá, Hoàn tác chạy · (2) Head kiêm CX là người theo luật → không theo dõi · (5) khôi phục tài khoản · tin "Cập nhật" tới Head / CX, không vào số việc · (4) dọn dòng việc đóng > 7 ngày', () => thu(async () => {

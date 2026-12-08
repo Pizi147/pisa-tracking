@@ -245,7 +245,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
       : r.l === 'tl' ? { key: `yt_tra_lai:${r.id}`, group: 'yt_tra_lai', tieuDe: 'Vi phạm bị trả lại', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc' }) }
       : r.l === 'th' ? { key: `yt_hoi_tinh_hinh:${r.id}`, group: 'yt_hoi_tinh_hinh', tieuDe: 'Tình hình học tập', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc' }) }
       : r.l === 'mp' ? { key: `${r.phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua'}:${r.id}`, group: r.phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua',
-          tieuDe: r.phan === 'xep_lich' ? 'Xếp lịch họp' : 'Kết quả meeting', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc', sub: 'phoi-hop' }) }
+          tieuDe: r.phan === 'xep_lich' ? 'Xếp lịch họp' : 'GĐCN/CX ghi kết quả họp', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc', sub: 'phoi-hop' }) }
       : { key: `nhan_tin:${r.id}`, group: 'nhan_tin', tieuDe: 'Nhận thông tin', href: `/cong-viec?viec=nhan_tin:${r.id}` };
     them({ ...lopCua(r), hv: r.hv ?? null, ten: r.ten ?? null, owner, han, xong: ngay(r.xong) }, x);
   }

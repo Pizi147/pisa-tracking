@@ -143,7 +143,7 @@ export const EN_HD_V3A = {
   'Nút lưu ở chân là chốt — không Hoàn tác; cần đổi: <b>Sửa kết quả</b> ở thẻ PA.': 'The save button in the footer is final — no Undo; to change: <b>Edit result</b> on the PA card.',
   'Phối hợp SOS đang mở': 'SOS coordination open',
   'Việc phối hợp theo mức SOS của các HV một lớp.': 'Coordination steps for the SOS level of a class’s students.',
-  'Báo gia đình, ghi kết quả Meeting': 'Tell the family, record the meeting result',
+  'việc của GĐCN / CX': "branch director / CX's task",   // N164 ③
   'Cột Học viên · Đã làm · Kết quả.': 'Columns Student · Done · Result.',
   'Bấm <b>Xác nhận</b> ở dòng HV, ghi nội dung, <b>Lưu</b>; cần đổi: <b>Sửa</b>.': 'Tap <b>Confirm</b> on the student row, write the content, <b>Save</b>; to change: <b>Edit</b>.',
   'Không cần làm: <b>Bỏ việc…</b> (ghi lý do).': 'Not needed: <b>Drop task…</b> (give a reason).',

@@ -251,7 +251,7 @@ export async function runPrOv7aTests(t: YThucTestKit) {
     const lai = phoiHop.moLaiCoordination(gv, r.id);
     assert(lai.status === 'pending' && lai.performedOn === null && lai.note === 'Đã nói chuyện với HV sau giờ học', 'Đưa lại Cần xử lý (ghi chú giữ)');
     assert(nhatKy('sos_coordination.reopen', r.id).length === 1, 'nhật ký');
-    phoiHop.removeCoordination(gv, r.id, { reasonCode: 'not_needed' });
+    phoiHop.removeCoordination(P.admin, r.id, { reasonCode: 'not_needed' });   // N170: việc hệ thống — Head / QT bỏ thẳng
     const kp = phoiHop.moLaiCoordination(gv, r.id);
     assert(kp.status === 'pending' && kp.removeReasonCode === null, 'Khôi phục việc đã bỏ');
     assertThrows(() => phoiHop.moLaiCoordination(gv, r.id), /Cần xử lý/, 'đang Cần xử lý → 400');

@@ -1,5 +1,6 @@
 import { DS_JSON, db, laTrungKhoa, theoKhoaGui, tx } from '../db.ts';
-import { coTuyenDung, dongBoViecChinh } from './tuyenChinh.ts';
+import { coTuyenDung, dongBoViecChinh, theoDoiViecChinh } from './tuyenChinh.ts';
+import { daBoTheoLichSu, type NguoiMacDinh } from './theoDoiMacDinh.ts';
 import {
   PERMISSIONS, TRAN_CHU_DAI, TASK_PROGRESS, TASK_PROGRESS_CLOSED, TASK_PROGRESS_LABEL,
   TASK_PROGRESS_NEEDS_REASON, chuanHangMuc, chuanKhoaGui, facetVanHanh, laHangMucCv, locVanHanh,
@@ -637,7 +638,9 @@ function quyenXem(p: Principal, t: any) {
   const phuTrach = conVai && t.assignee_user_id === p.userId;
   const nguoiTao = conVai && t.created_by === p.userId;
   const xem = quanLy || xemQuanLy(p, t) || phuTrach || nguoiTao || laNguoiTheoDoi('van_hanh', t.id, p.userId, t.branch_id ?? null)
-    || (!!db().prepare(`${CAY_VH('?1')} SELECT 1 FROM cay_ JOIN tasks c ON c.id = cay_.id WHERE c.assignee_user_id = ?2 LIMIT 1`).get(t.id, p.userId) && laHieuLuc(p.userId, t.branch_id ?? null));
+    || (!!db().prepare(`${CAY_VH('?1')} SELECT 1 FROM cay_ JOIN tasks c ON c.id = cay_.id WHERE c.assignee_user_id = ?2 LIMIT 1`).get(t.id, p.userId) && laHieuLuc(p.userId, t.branch_id ?? null))
+    /* PR ① (N167): người theo dõi mặc định của việc chính (không dòng) — kể cả người đã tự bỏ theo dõi: vẫn là người liên quan tới tuyến, chỉ thôi nhận tin. */
+    || (!!t.tuyen_loai && macDinhVh(t, []).tat.some((x) => x.u === p.userId) && laHieuLuc(p.userId, t.branch_id ?? null));
   return { quanLy, phuTrach, nguoiTao, xem };
 }
 
@@ -684,7 +687,8 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
   const lanTd = conn.prepare(`SELECT l.truong, l.cu, l.moi, l.luc, u.full_name AS nguoi FROM viec_giao_lan l LEFT JOIN users u ON u.id = l.boi
       WHERE l.loai = 'van_hanh' AND l.ref_id = ? ORDER BY l.id`).all(taskId) as any[];
   const soNguoi = (v: unknown) => (v != null && /^\d+$/.test(String(v)) ? Number(v) : null);
-  const ids = [...new Set([t.assignee_user_id, t.help_user_id, t.created_by, ...subs.map((x) => x.assignee_user_id),
+  const md = macDinhVh(t, lanTd).con.filter((x) => !td.some((r) => r.user_id === x.u));   // PR ① (N167): việc chính — người theo dõi mặc định tính khi đọc
+  const ids = [...new Set([t.assignee_user_id, t.help_user_id, t.created_by, ...subs.map((x) => x.assignee_user_id), ...md.map((x) => x.u),
     ...hist.filter((h) => h.field === 'assignee_user_id').flatMap((h) => [soNguoi(h.old_value), soNguoi(h.new_value)]),
     ...lanTd.flatMap((l) => [soNguoi(l.cu), soNguoi(l.moi)])].filter((x): x is number => !!x))];
   const names = new Map<number, string>((conn.prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`).all(JSON.stringify(ids)) as any[])
@@ -698,7 +702,8 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
       old: h.old_value ?? null, new: h.new_value ?? null, reason: h.reason ?? null,
       by: names.get(h.actor_user_id) ?? h.actor_name ?? null, at: h.created_at,
     }));
-  const theoDoi = td.map((x) => ({ id: x.user_id as number, ten: x.full_name ?? null, nguon: x.nguon as string }));
+  const theoDoi = [...td.map((x) => ({ id: x.user_id as number, ten: x.full_name ?? null, nguon: x.nguon as string, vai: null as string | null })),
+    ...md.map((x) => ({ id: x.u, ten: names.get(x.u) ?? null, nguon: 'mac_dinh', vai: x.k as string | null }))];
   const tenNg = (v: unknown) => { const n = soNguoi(v); return n ? names.get(n) ?? null : null; };
   /* Nhóm cũ / mới của lịch sử: tên nhóm (một câu, chỉ khi có lần đổi nhóm). */
   const nhomIds = [...new Set(hist.filter((h) => h.field === 'group_id').flatMap((h) => [soNguoi(h.old_value), soNguoi(h.new_value)]).filter((x): x is number => !!x))];
@@ -892,8 +897,10 @@ function kiemPhienBan(t: any, phienBan: unknown) {
 }
 
 /** Tin "Cập nhật" của việc Vận hành (người phụ trách + người theo dõi còn hiệu lực, trừ người làm). */
+/* PR ① (N167): việc chính — người theo dõi mặc định (trừ người đã bỏ) nhận tin như dòng lưu trước đây; +2 câu chỉ ở việc chính. */
 const bao = (t: any, boi: number, suKien: SuKien, chiTiet: string | null, khoa: number) =>
-  baoTheoDoi('van_hanh', t.id, boi, { suKien, tieuDe: t.title, chiTiet, khoa });
+  baoTheoDoi('van_hanh', t.id, boi, { suKien, tieuDe: t.title, chiTiet, khoa, them: t.tuyen_loai ? macDinhVh(t, db().prepare(`SELECT truong, cu, moi FROM viec_giao_lan
+    WHERE loai = 'van_hanh' AND ref_id = ? AND truong = 'theo_doi' ORDER BY id`).all(t.id) as any[]).con.map((x) => x.u) : [] });
 const ngayNgan = (d: string | null) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : 'không hạn');
 
 /** A2-10 (AUDIT-2111): Mô tả việc Vận hành cùng trần với Mô tả việc của khối N58 (`TRAN_MO_TA` giaoViec). */
@@ -1406,7 +1413,11 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
     if (lap) { put('lap_dung_luc', null); put('lap_tu', addDays(demoToday(), -1)); }
     historyRows.push({ field: 'lap', oldValue: t.lap_kieu ? `${t.lap_kieu}:${t.lap_ngay}` : null, newValue: lap ? `${lap.kieu}:${lap.ngay.join(',')}` : null, reason: null });
   }
-  const tdCu = (conn.prepare(`SELECT user_id FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ? ORDER BY id`).all(taskId) as any[]).map((r) => r.user_id as number);
+  const tdLuu = (conn.prepare(`SELECT user_id FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ? ORDER BY id`).all(taskId) as any[]).map((r) => r.user_id as number);
+  /* PR ① (N167, T1): việc chính — người mặc định (tính khi đọc) là người theo dõi hiện tại; bỏ = một dòng lịch sử "bỏ", thêm lại = lịch sử "thêm" (không dòng). */
+  const mdVh = t.tuyen_loai ? macDinhVh(t, conn.prepare(`SELECT truong, cu, moi FROM viec_giao_lan WHERE loai = 'van_hanh' AND ref_id = ? AND truong = 'theo_doi' ORDER BY id`).all(taskId) as any[])
+    : { tat: [], con: [] };
+  const tdCu = [...tdLuu, ...mdVh.con.map((x) => x.u).filter((u) => !tdLuu.includes(u))];
   let theoDoi = docTheoDoi(patch.theoDoiIds, cnMoi, tdCu);
   if (chuyenViec && doiNguoi && !(theoDoi ?? tdCu).includes(p.userId)) theoDoi = [...(theoDoi ?? tdCu), p.userId];   // N119 ①: người chuyển việc theo dõi tiếp
   /*
@@ -1471,10 +1482,12 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
     if (theoDoi !== undefined) {
       const ds = theoDoi;
       for (const u of tdCu.filter((u) => !ds.includes(u))) {
-        conn.prepare(`DELETE FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ? AND user_id = ?`).run(taskId, u);
+        if (tdLuu.includes(u)) conn.prepare(`DELETE FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ? AND user_id = ?`).run(taskId, u);
         ghiLan('van_hanh', taskId, 'theo_doi', u, null, p.userId);
       }
-      for (const u of ds.filter((u) => !tdCu.includes(u))) if (themTheoDoiDong('van_hanh', taskId, [u], 'tay', p.userId, cnMoi)) ghiLan('van_hanh', taskId, 'theo_doi', null, u, p.userId);
+      for (const u of ds.filter((u) => !tdCu.includes(u))) {
+        if (mdVh.tat.some((x) => x.u === u) ? true : themTheoDoiDong('van_hanh', taskId, [u], 'tay', p.userId, cnMoi)) ghiLan('van_hanh', taskId, 'theo_doi', null, u, p.userId);
+      }
     }
     const aid = writeAudit({ actorUserId: p.userId, action: 'mgmt_task.edit', entityType: 'task', entityId: taskId, entityLabel: t.title,
       before: { assignee: t.assignee_user_id, due: t.due_date, group: t.group_id }, after: { assignee: patch.assigneeUserId, due: patch.due, group: groupId } });
@@ -1487,6 +1500,17 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
     if (doiHan) bao({ ...t, title: patch.title ?? t.title }, p.userId, 'han', `Hạn mới: ${ngayNgan(patch.due ?? null)}`, aid);
     return mgmtTaskDetail(p, taskId);
   }
+}
+
+/**
+ * PR ① (N167): người theo dõi mặc định của việc chính tuyến (`theoDoiViecChinh`, tính khi đọc). `lan` = lịch sử theo dõi CŨ → MỚI; `con` = trừ người đã bỏ (T1).
+ * Việc giao tay thường (T4): không ai mặc định — người giao tự chọn.
+ */
+function macDinhVh(t: any, lan: readonly { truong: string; cu: string | null; moi: string | null }[]): { tat: NguoiMacDinh[]; con: NguoiMacDinh[] } {
+  if (!t.tuyen_loai) return { tat: [], con: [] };
+  const tat = theoDoiViecChinh([t]).get(t.id) ?? [];
+  const bo = daBoTheoLichSu(lan);
+  return { tat, con: tat.filter((x) => !bo(x.u)) };
 }
 
 const LOAI_DAO_GIAO = 'van_hanh.giao';

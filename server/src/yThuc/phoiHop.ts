@@ -2,13 +2,14 @@ import { DS_JSON, db, theoLo, theoLoJson, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { fmtBand, mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
   COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_STATUS_LABEL,
-  CHUONG_TRINH_KHONG_CHIA_MON, COORDINATION_SYNC_REVIVE_REASONS, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
-  type CoordinationKind, type CoordinationRemoveReason, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, addDaysIso, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet, KIND_CHON_PHOI_HOP, LY_DO_KHONG_CHON, HOAN_TAC_CHON_GIAY, laChonPhoiHop, tuanLich, dsNoiDung, tenNhomMon } from '../../../shared/domain/index.ts';
+  CHUONG_TRINH_KHONG_CHIA_MON, COORDINATION_SYNC_REVIVE_REASONS, thiGanBoMeeting, LY_DO_THI_GAN, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
+  type CoordinationKind, type CoordinationRemoveReason, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, addDaysIso, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet, tuanLich, dsNoiDung, tenNhomMon } from '../../../shared/domain/index.ts';
 import { PERMISSIONS, TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
-import { badRequest, conflict, loi, isIsoDate, notFound, nowIso } from '../util.ts';
+import { badRequest, conflict, forbidden, loi, isIsoDate, notFound, nowIso } from '../util.ts';
 import { demoToday, getConfig, nowNghiepVu } from '../demoConfig.ts';
 import { nguoiLucHan } from '../cases/lucHan.ts';
+import { KHOA_LUOT_N166 } from '../migrate/prN166.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { countAttachments } from '../platform/attachments.ts';
@@ -65,9 +66,7 @@ export function lucHanCuaToi(p: Principal, rows: readonly { id: number; student_
   const luc = nguoiLucHan(qua, homNay);
   return new Set([...luc].filter(([, u]) => u === p.userId).map(([k]) => k));
 }
-/** N160: seed + bộ kiểm cũ (`tests/run.ts`) — bật thì lượt mới chốt như trước N160 (không bước chọn, việc con sinh ngay). Máy thật luôn tắt. */
-export const TU_CHON = { bat: false };
-const tieuDeViec = (r: any): string => `${r.kind === 'other' && r.custom_name ? r.custom_name : tenViec(r.kind, r.pb_moc ?? null)}`;
+export const tieuDeViec = (r: any): string => `${r.kind === 'other' && r.custom_name ? r.custom_name : tenViec(r.kind, r.pb_moc ?? null)}`;
 
 // ---------------------------------------------------------------- điền sẵn và đồng bộ theo mức SOS (P01–P03)
 
@@ -103,40 +102,52 @@ export function ketQuaWCu(attempt: any, result: AttemptResult): { result: Attemp
   return { result: resultOf(attempt, cu), rows: cu };
 }
 
+let n166Cache: { raw: string; ids: Set<number> } | null = null;
+const luotDaXoaN166 = (): Set<number> => {
+  const raw = getConfig(KHOA_LUOT_N166);
+  if (n166Cache?.raw !== raw) n166Cache = { raw, ids: new Set(raw ? JSON.parse(raw) as number[] : []) };
+  return n166Cache.ids;
+};
+
 export function syncSosCoordination(attempt: { id: number; student_id: number; attempt_no: number; cycle_id?: number | null }, sosLevel: number | null) {
   if (sosLevel === null) return;
   const conn = db();
   const existing = conn.prepare('SELECT * FROM sos_coordination_actions WHERE attempt_id = ?').all(attempt.id) as any[];
+  /* Rà #2779 P2-1: lượt N166 đã xoá tuyến (SOS tháng 11 trở về trước) → không sinh lại khi tính lại (cấu hình nhớ theo tiến trình — 0 câu sau lần đầu). */
+  if (!existing.length && luotDaXoaN166().has(attempt.id)) return;
   /* CAU-HINH-CASE-SOS: bản mốc SOS CỦA LƯỢT (bản lúc sinh việc đầu — điểm sửa qua lại vẫn theo bản đó); lượt chưa có việc → bản đang dùng. */
   const pb = pbCuaLuot(existing);
-  const bang = sosCoordinationFor(attempt.attempt_no, sosLevel, routeCuaLuot(attempt), pb);   // T4: RF theo hàng RF
-  /* N160 (chủ SP 09/12): lượt MỚI (chưa có dòng nào) hoặc bước "Chọn phối hợp" chưa xác nhận → chỉ đồng bộ bước đó (SOS hết → bỏ hệ thống; SOS lại → hồi); việc con
-     sinh khi GVCN xác nhận (`chonPhoiHop`). Lượt đã có việc trước N160 (không có dòng chọn) → như cũ. Cờ `TU_CHON` (seed + bộ kiểm cũ): lượt mới như trước N160 — mọi việc con sinh ngay. */
-  const chon = existing.find((r) => laChonPhoiHop(r.kind));
-  let want: readonly string[] = bang;
-  if (bang.length && (chon ? chon.status !== 'done' : !existing.length && !TU_CHON.bat)) want = [KIND_CHON_PHOI_HOP];
+  const want = sosCoordinationFor(attempt.attempt_no, sosLevel, routeCuaLuot(attempt), pb);   // T4: RF theo hàng RF
   const now = nowIso();
   let added = 0, revived = 0, removed = 0;
   const meetingMoi: number[] = [];   // N91: Meeting CX vừa thêm / hồi → hai phần sinh ngay (không chạy lại mỗi lần lưu điểm)
 
+  /* N165 + N170: thi thật ≤ 21 ngày sau lúc SOS chốt → Meeting CX/GĐCN sinh sẵn "Đã bỏ · Thi thật trong 21 ngày" (GVCN Khôi phục = thêm tay). Câu đọc ngày thi chỉ
+     chạy khi sắp THÊM dòng Meeting (0 câu cho lượt khác). */
+  let thiGan: boolean | undefined;
+  const laThiGan = (): boolean => (thiGan ??= thiGanBoMeeting(demoToday(), (conn.prepare(
+    `SELECT CASE WHEN c.thi_that_khong_thi = 1 THEN NULL ELSE COALESCE(c.exam_date, rp.week_start) END AS ngay FROM assessment_attempts a
+       JOIN learning_cycles c ON c.id = a.cycle_id LEFT JOIN report_periods rp ON rp.id = c.exam_period_id WHERE a.id = ?`).get(attempt.id) as any)?.ngay ?? null));
+
   for (const kind of want) {
     const row = existing.find((r) => r.kind === kind && !(r.custom_name ?? '').length);
     if (!row) {
+      const bo = laMeetingCx(kind) && laThiGan();
       const moi = conn
         .prepare(
-          `INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, custom_name, preset, status, created_at, pb_moc)
-           VALUES (?,?,?, NULL, 1, 'pending', ?, ?)`,
+          `INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, custom_name, preset, status, remove_reason_code, removed_at, created_at, pb_moc)
+           VALUES (?,?,?, NULL, 1, ?, ?, ?, ?, ?)`,
         )
-        .run(attempt.id, attempt.student_id, kind, nowNghiepVu(), pbGhi(pb));   // mốc hạn Meeting CX theo ngày nghiệp vụ
+        .run(attempt.id, attempt.student_id, kind, bo ? 'removed' : 'pending', bo ? LY_DO_THI_GAN : null, bo ? now : null, nowNghiepVu(), pbGhi(pb));   // mốc hạn Meeting CX theo ngày nghiệp vụ
       added += 1;
-      if (laMeetingCx(kind)) meetingMoi.push(Number(moi.lastInsertRowid));
+      if (laMeetingCx(kind) && !bo) meetingMoi.push(Number(moi.lastInsertRowid));
     } else if (row.status === 'removed' && COORDINATION_SYNC_REVIVE_REASONS.includes(row.remove_reason_code)) {
       conn
         .prepare(
           `UPDATE sos_coordination_actions SET status = 'pending', remove_reason_code = NULL, remove_reason_text = NULL,
-                  removed_by = NULL, removed_at = NULL, updated_at = ?, created_at = CASE WHEN kind = ? THEN ? ELSE created_at END WHERE id = ?`,
+                  removed_by = NULL, removed_at = NULL, updated_at = ? WHERE id = ?`,
         )
-        .run(now, KIND_CHON_PHOI_HOP, nowNghiepVu(), row.id);   // N160: bước chọn hồi → hạn tính lại từ lúc hồi (việc khác giữ mốc cũ)
+        .run(now, row.id);
       revived += 1;
       if (laMeetingCx(kind)) meetingMoi.push(row.id);
     }
@@ -283,6 +294,10 @@ export type CoordinationAction = {
   tvv: TvvMeeting | null;
   /** NHẸ HƠN PR-6 (N58): hai phần Xếp lịch họp · Kết quả meeting của Meeting CX/GĐCN đã xác nhận (thanh chấm hồ sơ). null = chưa có / việc khác. */
   meeting?: { xepLich: PhanMeetingTom | null; ketQua: PhanMeetingTom | null } | null;
+  /** N170: đề nghị bỏ đang chờ Head (còn hạn) — việc vẫn mở; null = không có. */
+  deNghiBo?: DeNghiBo | null;
+  /** N170: người xem bỏ thẳng được (Head / QT, hoặc việc GVCN tự thêm); false = chỉ "Đề nghị bỏ". */
+  boThang?: boolean;
 };
 
 /** Một phần Meeting (N58) cho thanh chấm: trạng thái · người làm / người phụ trách · vai mặc định khi chưa giao ('BPXL' · 'CX' · 'TVV' · 'Head'). */
@@ -291,7 +306,7 @@ export type PhanMeetingTom = { trangThai: string; ngayGio: string | null; xongLu
 /**
  * NHẸ HƠN PR-6: hai phần Meeting của một tập hành động — MỘT câu (meeting_phan + tên). Người phụ trách được giao chỉ hiệu lực khi còn hoạt động + còn vai ở
  * chi nhánh của phần (N58, `HOAT_DONG_O` như `docViec`) — không thì về người theo luật. Người theo luật = `luatMeeting` (bộ nhớ `nguoiGiuVai` của giaoViec.ts,
- * một câu mỗi request, dùng chung với `/my-work`): Xếp lịch = BPXL chi nhánh, không có → TVV của em, không có → Head; Kết quả = CX chi nhánh, không có → Head.
+ * một câu mỗi request, dùng chung với `/my-work`): Xếp lịch = BPXL chi nhánh, không có → TVV của em, không có → Head; Kết quả = GĐCN chi nhánh → CX → Head (luật có từ CV-M1; N164 chỉ đổi tên bước thành "GĐCN/CX ghi kết quả họp").
  */
 export function phanMeetingCuaHanhDong(ids: readonly number[]): Map<number, { xepLich: PhanMeetingTom | null; ketQua: PhanMeetingTom | null }> {
   const out = new Map<number, { xepLich: PhanMeetingTom | null; ketQua: PhanMeetingTom | null }>();
@@ -589,6 +604,7 @@ function turnsOf(p: Principal, rows: any[]): CoordinationTurn[] {
   const tvv = tvvCuaHanhDong(p, meetingIds);   // sau nạp phạm vi: quyền ghi không thêm câu
   const lucToi = lucHanCuaToi(p, rows);   // N83 (PR-B): việc quá hạn của tôi lúc hạn — 0 câu khi không việc nào quá hạn
   const phanMt = phanMeetingCuaHanhDong(meetingIds);   // NHẸ HƠN PR-6: +1 câu khi có Meeting đã xác nhận
+  const deNghi = deNghiBoCua(rows.filter(coTheDeNghi).map((r) => r.id));   // N170: +1 câu khi có việc hệ thống sinh còn mở (rà #2779 P3-3: không việc TVV)
   const byAttempt = new Map<number, any[]>();
   for (const r of rows) byAttempt.set(r.attempt_id, [...(byAttempt.get(r.attempt_id) ?? []), r]);
   const out: CoordinationTurn[] = [];
@@ -664,7 +680,8 @@ function turnsOf(p: Principal, rows: any[]): CoordinationTurn[] {
       summary: coordinationSummary(list.map((r) => r.status)),
       actions: list.map((r) => {
         /* GV-2 (N58): cờ theo TỪNG việc — người được giao (còn hiệu lực) làm đúng việc của mình, không thấy nút việc khác của lượt. */
-        const x = { ...shapeAction(r, attachments), ...(laMeetingCx(r.kind) && !xemYt ? { note: null } : {}), tvv: tvv.get(r.id) ?? null, meeting: phanMt.get(r.id) ?? null, lamDuoc: !laViecTvvBaoPh(r.kind) && (quanLy || (r.phu_trach_id === p.userId && duocGiao()) || lucToi.has(r.id)) };
+        const x = { ...shapeAction(r, attachments), ...(laMeetingCx(r.kind) && !xemYt ? { note: null } : {}), tvv: tvv.get(r.id) ?? null, meeting: phanMt.get(r.id) ?? null, lamDuoc: !laViecTvvBaoPh(r.kind) && (quanLy || (r.phu_trach_id === p.userId && duocGiao()) || lucToi.has(r.id)),
+          deNghiBo: deNghi.get(r.id) ?? null, boThang: boThang(p, r) };
         if (r.kind !== 'bao_ph_tvv' || !noiDungCua) return x;
         /* PR-PHH: việc đã xong → bản chụp lúc xác nhận; dòng cũ (chưa có bản chụp) → nội dung hiện tại + cờ. */
         const luu = r.status === 'done' ? docBanChup(r.noi_dung_luc_bao) : null;
@@ -848,15 +865,16 @@ export function coordinationOfStudent(p: Principal, studentId: number) {
 
 // ---------------------------------------------------------------- ghi (P05–P07)
 
-function loadAction(id: number): any {
+export function loadAction(id: number): any {
   const r = db().prepare('SELECT * FROM sos_coordination_actions WHERE id = ?').get(id) as any;
   if (!r) throw notFound('Không tìm thấy việc phối hợp');
   return r;
 }
 
-function viewOf(id: number, p?: Principal): CoordinationAction {
-  const x = shapeAction(loadAction(id), countAttachments('sos_coordination_action', [id]));
-  return p ? { ...x, tvv: tvvCuaHanhDong(p, [id]).get(id) ?? null } : x;
+export function viewOf(id: number, p?: Principal): CoordinationAction {
+  const r = loadAction(id);
+  const x = shapeAction(r, countAttachments('sos_coordination_action', [id]));
+  return p ? { ...x, tvv: tvvCuaHanhDong(p, [id]).get(id) ?? null, deNghiBo: deNghiBoCua(coTheDeNghi(r) ? [id] : []).get(id) ?? null, boThang: boThang(p, r) } : x;
 }
 
 /**
@@ -881,121 +899,16 @@ export function suaHanPhoiHop(p: Principal, id: number, body: { han?: unknown; h
   return viewOf(id);
 }
 
-// ---------------------------------------------------------------- N160: bước GVCN "Chọn phối hợp"
-
-/** Một phương án của khối "Chọn phối hợp": mã · tên · các bước sẽ sinh (người làm theo vai) — bỏ phương án thì không sinh bước nào trong đó. */
-export type PhuongAnPhoiHop = { kind: string; ten: string; buoc: { ten: string; vai: string }[] };
-
-/** Danh sách phương án của lượt — TÍNH LẠI từ điểm (cùng luật `syncSosCoordination`, bản mốc của lượt), không tin danh sách web gửi. */
-function phuongAnCuaLuot(r: any): { a: any; ds: PhuongAnPhoiHop[] } {
-  const a = db().prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(r.attempt_id) as any;
-  if (!a) throw notFound('Không tìm thấy lượt Mock Test');
-  if (a.status === 'cancelled') throw badRequest('Lượt Mock Test này đã huỷ — không còn Phối hợp SOS.');
-  const res = resultOf(a);
-  const ma = sosCoordinationFor(a.attempt_no, res.kckDuoi ? 0 : res.sosLevel, routeCuaLuot(a), r.pb_moc ?? null) as readonly string[];
-  const coGd = ma.includes('talk_family');
-  return { a, ds: ma.map((kind) => ({ kind, ten: tenViec(kind, r.pb_moc ?? null),
-    buoc: laMeetingCx(kind)
-      ? [{ ten: 'Xếp lịch họp', vai: 'BPXL' }, ...(buocTvvViec({ kind, pb_moc: r.pb_moc }) && !coGd ? [{ ten: 'Trao đổi với PH', vai: 'TVV' }] : []), { ten: 'Kết quả meeting', vai: 'CX/GĐCN' }]
-      : laViecTvvBaoPh(kind) ? [{ ten: 'Trao đổi với PH', vai: 'TVV' }] : [{ ten: tenViec(kind, r.pb_moc ?? null), vai: 'GVCN' }] })) };
-}
-function loadChon(id: number): any {
-  const r = loadAction(id);
-  if (!laChonPhoiHop(r.kind)) throw badRequest('Việc này không phải bước Chọn phối hợp.');
-  return r;
-}
-
-/** `GET /phoi-hop-sos/:id/chon` — khối "Chọn phối hợp": phương án (tích sẵn hết), trạng thái bước. Người xem = người làm được bước (GVCN / Head / người được giao). */
-export function xemChonPhoiHop(p: Principal, id: number): { id: number; attemptId: number; status: string; updatedAt: string | null; phuongAn: PhuongAnPhoiHop[] } {
-  const r = loadChon(id);
-  requireLam(p, r);
-  return { id, attemptId: r.attempt_id, status: r.status, updatedAt: r.updated_at ?? null, phuongAn: r.status === 'pending' ? phuongAnCuaLuot(r).ds : [] };
-}
-
-/**
- * `POST /phoi-hop-sos/:id/chon { chon, updatedAt }` — GVCN xác nhận danh sách: phương án được chọn → việc con `pending` (hạn từ lúc này) + bước phụ thuộc (hai phần Meeting,
- * việc TVV); phương án bỏ → dòng "Đã bỏ · Không chọn" (không phải bước, máy không hồi). Bỏ hết → việc chính tự xong ngay. MỘT câu INSERT cho cả lô; lịch sử việc chính.
- */
-export function chonPhoiHop(p: Principal, id: number, body: { chon?: unknown; updatedAt?: unknown }): { id: number; attemptId: number; chon: number; bo: number; hoanTacGiay: number } {
-  const r = loadChon(id);
-  requireLam(p, r);
-  if (r.status !== 'pending') throw conflict('Đã chọn phối hợp rồi — thêm phương án bằng "Thêm phương án", bỏ từng việc ở Tuyến.');
-  if (body.updatedAt !== undefined && (body.updatedAt ?? null) !== (r.updated_at ?? null)) throw conflict('Việc vừa được người khác cập nhật — tải lại.');
-  if (!Array.isArray(body.chon) || body.chon.some((k) => typeof k !== 'string')) throw badRequest('Gửi danh sách phương án được chọn.');
-  const chon = new Set(body.chon as string[]);
-  const { a, ds } = phuongAnCuaLuot(r);
-  if (!ds.length) throw conflict('Lượt này không còn phương án phối hợp (điểm đã đổi) — tải lại.');
-  const la = [...chon].find((k) => !ds.some((x) => x.kind === k));
-  if (la) throw conflict('Danh sách phương án vừa đổi theo điểm — tải lại rồi chọn lại.');
-  const luc = nowIso(), tao = nowNghiepVu();
-  const g = new GhiDao(db());   // L07 Hoàn tác ngắn: chụp dòng chọn (đã đọc — 0 câu) + mọi dòng thêm (id đã biết)
-  g.suaDong('sos_coordination_actions', [{ __r: id, ...r }]);
-  tx(() => {
-    if (db().prepare(`UPDATE sos_coordination_actions SET status = 'done', performed_on = ?, performed_by = ?, updated_at = ? WHERE id = ? AND status = 'pending' AND updated_at IS ?`)
-      .run(demoToday(), p.userId, luc, id, r.updated_at ?? null).changes !== 1) throw conflict('Việc vừa được người khác cập nhật — tải lại.');
-    const moi = db().prepare(
-      `INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, remove_reason_code, removed_by, removed_at, created_at, updated_at, pb_moc)
-       SELECT ?1, ?2, json_extract(value, '$[0]'), 1, CASE WHEN json_extract(value, '$[1]') THEN 'pending' ELSE 'removed' END,
-              CASE WHEN json_extract(value, '$[1]') THEN NULL ELSE ?3 END, CASE WHEN json_extract(value, '$[1]') THEN NULL ELSE ?4 END,
-              CASE WHEN json_extract(value, '$[1]') THEN NULL ELSE ?5 END, ?6, ?5, ?7
-         FROM json_each(?8) WHERE true ON CONFLICT DO NOTHING RETURNING id, kind, status`,
-    ).all(r.attempt_id, r.student_id, LY_DO_KHONG_CHON, p.userId, luc, tao, r.pb_moc ?? null, JSON.stringify(ds.map((x) => [x.kind, chon.has(x.kind) ? 1 : 0]))) as { id: number; kind: string; status: string }[];
-    const viecTvv = moi.some((x) => x.status === 'pending' && laViecTvvBaoPh(x.kind)) ? dongBoViecTvvLuot([r.attempt_id]) : [];   // việc TVV Trao đổi với PH — như lúc lên SOS (N91)
-    const mt = moi.filter((x) => x.status === 'pending' && laMeetingCx(x.kind)).map((x) => x.id);
-    for (const x of mt) moPhanMeeting(x, r.student_id, null);   // hai phần Meeting
-    const tham = (bang: string, ids: readonly number[]) => { if (ids.length) g.muc.push({ k: 'tao', bang, truoc: ids.map((x) => ({ __r: x })), sau: [] } as any); };
-    tham('sos_coordination_actions', moi.map((x) => x.id));   // cha trước — đảo xoá con trước
-    tham('viec_bao_ph', viecTvv);
-    tham('meeting_phan', mt.length ? (db().prepare(`SELECT id FROM meeting_phan WHERE phoi_hop_id IN (${DS_JSON})`).all(JSON.stringify(mt)) as { id: number }[]).map((x) => x.id) : []);
-    const ten = (ks: string[]) => ks.map((k) => ds.find((x) => x.kind === k)!.ten).join(' · ') || null;
-    const coChon = ds.filter((x) => chon.has(x.kind)).map((x) => x.kind), bo = ds.filter((x) => !chon.has(x.kind)).map((x) => x.kind);
-    db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES ('sos', ?, 'chon_phoi_hop', ?, ?, ?, ?)`)   // lịch sử giữ cả khi Hoàn tác
-      .run(r.attempt_id, ten(bo), ten(coChon), p.userId, luc);
-    luuGhiDao(db(), { loai: LOAI_CHON, bang: 'sos_coordination_actions', id, nguoi: p.userId, ghi: g });
-    writeAudit({ actorUserId: p.userId, action: 'sos_coordination.chon', entityType: 'assessment_attempt', entityId: r.attempt_id, entityLabel: `MT${a.attempt_no} · Chọn phối hợp`,
-      after: { chon: coChon, bo } });
-  });
-  /* Trả gọn (0 câu): web tải lại tuyến / panel — nhiều dòng vừa đổi. */
-  return { id, attemptId: r.attempt_id, chon: chon.size, bo: ds.length - chon.size, hoanTacGiay: HOAN_TAC_CHON_GIAY };
-}
-
-const LOAI_CHON = 'chon_phoi_hop';
-/**
- * `POST /phoi-hop-sos/:id/chon/hoan-tac` — L07 Hoàn tác ngắn (toast `HOAN_TAC_CHON_GIAY`, máy chủ + 10 s mạng) của chính người vừa xác nhận: xoá việc con / phần Meeting /
- * việc TVV vừa sinh, bước về "chờ chọn" (hạn như trước). Chỉ khi chưa ai đụng (mọi dòng còn y lúc chọn, TVV chưa ghi lần nào) — không thì giữ nguyên, nói lý do + đường sửa.
- */
-export function hoanTacChonPhoiHop(p: Principal, id: number): { id: number; status: string } {
-  const r = loadChon(id);
-  requireLam(p, r);
-  const g = timGhiDao(db(), LOAI_CHON, 'sos_coordination_actions', id);
-  if (!g || g.nguoi !== p.userId || r.status !== 'done') throw conflict('Không còn lần chọn nào của bạn để hoàn tác.');
-  if (Date.now() - Date.parse(g.luc) > (HOAN_TAC_CHON_GIAY + 10) * 1000) throw conflict('Đã quá thời gian hoàn tác — bỏ hoặc thêm từng phương án ở Tuyến.');
-  const tvv = (JSON.parse(g.du_lieu) as { k: string; bang: string; truoc: { __r: number }[] }[]).find((m) => m.k === 'tao' && m.bang === 'viec_bao_ph')?.truoc.map((x) => x.__r) ?? [];
-  if (tvv.length && db().prepare(`SELECT 1 FROM viec_bao_ph_lan WHERE viec_id IN (${DS_JSON}) LIMIT 1`).get(JSON.stringify(tvv))) {
-    throw conflict('Không hoàn tác được: TVV đã ghi Trao đổi với PH — giữ nguyên lần chọn; bỏ từng việc ở Tuyến nếu cần.');
-  }
-  tx(() => {
-    try { daoLai(db(), g, p.userId); } catch (e: any) {   // daoLai → donViec dọn người theo dõi / lịch sử của dòng việc vừa xoá
-      if (e?.status === 409) throw conflict('Không hoàn tác được: việc con vừa sinh đã đổi (có người làm hoặc điểm vừa sửa) — giữ nguyên lần chọn; bỏ từng việc ở Tuyến nếu cần.');
-      throw e;
-    }
-    db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES ('sos', ?, 'hoan_tac_chon', NULL, NULL, ?, ?)`).run(r.attempt_id, p.userId, nowIso());
-    writeAudit({ actorUserId: p.userId, action: 'sos_coordination.chon_hoan_tac', entityType: 'assessment_attempt', entityId: r.attempt_id, entityLabel: 'Chọn phối hợp', after: { status: 'pending' } });
-  });
-  return { id, status: 'pending' };
-}
-
-/** N160 "Thêm phương án": hồi phương án GVCN bỏ lúc chọn (`khong_chon`) — hạn mới từ hôm nay, sinh bước phụ thuộc như lúc chọn. TRONG tx của nơi gọi. */
-function hoiKhongChon(p: Principal, r: any): void {
-  const luc = nowIso();
+/** N165 + N170: Khôi phục Meeting CX/GĐCN sinh sẵn "Đã bỏ" vì thi thật gần (`LY_DO_THI_GAN`) = GVCN thêm tay — hạn tính từ hôm nay, hai phần Meeting
+ *  (+ việc TVV nếu có) sinh như lúc lên SOS. TRONG tx của nơi gọi. */
+function hoiThiGan(p: Principal, r: any): void {
   if (db().prepare(`UPDATE sos_coordination_actions SET status = 'pending', remove_reason_code = NULL, remove_reason_text = NULL, removed_by = NULL, removed_at = NULL,
-      created_at = ?, updated_at = ? WHERE id = ? AND status = 'removed' AND remove_reason_code = ?`).run(nowNghiepVu(), luc, r.id, LY_DO_KHONG_CHON).changes !== 1) {
+      created_at = ?, updated_at = ? WHERE id = ? AND status = 'removed' AND remove_reason_code = ?`).run(nowNghiepVu(), nowIso(), r.id, LY_DO_THI_GAN).changes !== 1) {
     throw conflict('Việc vừa được người khác cập nhật — tải lại.');
   }
-  if (laViecTvvBaoPh(r.kind)) dongBoViecTvvLuot([r.attempt_id], p.userId);
-  if (laMeetingCx(r.kind)) moPhanMeeting(r.id, r.student_id, null);
-  db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES ('sos', ?, 'them_phuong_an', NULL, ?, ?, ?)`).run(r.attempt_id, tieuDeViec(r), p.userId, luc);
-  writeAudit({ actorUserId: p.userId, action: 'sos_coordination.them_lai', entityType: 'sos_coordination_action', entityId: r.id, entityLabel: r.kind, after: { status: 'pending' } });
+  moPhanMeeting(r.id, r.student_id, null);
+  writeAudit({ actorUserId: p.userId, action: 'sos_coordination.reopen', entityType: 'sos_coordination_action', entityId: r.id, entityLabel: r.kind,
+    before: { status: 'removed', removeReason: LY_DO_THI_GAN }, after: { status: 'pending' } });
 }
 
 /** P05 — GVCN THÊM một việc bất kỳ trong sáu loại. `Khác` bắt buộc có tên. Khoá (lượt, loại, tên) duy nhất — kể cả việc đã bỏ (không hồi sinh ngầm). */
@@ -1017,15 +930,9 @@ export function addCoordination(p: Principal, attemptId: number, input: { kind?:
   if ((a.kind ?? 'mock') !== 'mock' || !(resultOf(a).sosLevel && resultOf(a).sosLevel! >= 1)) {
     throw badRequest('Chỉ lượt Mock Test Fast Track có SOS mới có Phối hợp SOS.');
   }
-  const cua = db()
-    .prepare(`SELECT * FROM sos_coordination_actions WHERE attempt_id = ? AND (kind = ? AND COALESCE(custom_name, '') = ? OR kind = ?)`)
-    .all(attemptId, kind, name, KIND_CHON_PHOI_HOP) as any[];
-  if (cua.some((x) => laChonPhoiHop(x.kind) && x.status === 'pending')) throw badRequest('Chọn phối hợp trước — phương án thêm sau khi xác nhận danh sách.');
-  const dup = cua.find((x) => !laChonPhoiHop(x.kind));
-  if (dup?.status === 'removed' && dup.remove_reason_code === LY_DO_KHONG_CHON) {   // N160: "Thêm phương án" — thêm lại cái GVCN bỏ lúc chọn
-    tx(() => hoiKhongChon(p, dup));
-    return viewOf(dup.id, p);
-  }
+  const dup = db()
+    .prepare(`SELECT id FROM sos_coordination_actions WHERE attempt_id = ? AND kind = ? AND COALESCE(custom_name, '') = ?`)
+    .get(attemptId, kind, name) as any;
   if (dup) throw badRequest('Việc này đã có ở lượt này — mở việc đó; đã bỏ thì bấm Khôi phục.');
   const id = tx(() => {
     const info = db()
@@ -1055,9 +962,7 @@ export function confirmCoordination(p: Principal, id: number, input: { performed
   /** L3-web: `updatedAt` của bản panel đã thấy (null = việc chưa từng sửa). Không gửi (web cũ) → chỉ so-và-đổi trong giao dịch như R1. */ updatedAt?: string | null }): CoordinationAction {
   const r = loadAction(id);
   if (laViecTvvBaoPh(r.kind)) throw badRequest(NGUON_TVV);
-  chanChon(r);
   requireLam(p, r);
-  if (r.status === 'removed' && r.remove_reason_code === LY_DO_KHONG_CHON) throw badRequest('Phương án này đã bỏ lúc Chọn phối hợp — bấm Khôi phục để thêm lại rồi xác nhận.');
   if (input.updatedAt !== undefined && (input.updatedAt ?? null) !== (r.updated_at ?? null)) throw conflict('Việc vừa được người khác cập nhật — tải lại.');
   /* RKC-3a: việc NGƯỜI DÙNG bỏ xác nhận thẳng được — tự khôi phục (xoá lý do bỏ) rồi ghi xong, cùng giao dịch; nhật ký giữ trạng thái trước.
      R1-L3: việc HỆ THỐNG bỏ (mức SOS đổi, lượt huỷ) theo điểm — không xác nhận tay, như `moLaiCoordination`. */
@@ -1105,44 +1010,80 @@ export function confirmCoordination(p: Principal, id: number, input: { performed
  * được. Lưu vết vào lịch sử (`audit_logs`). Việc đã bỏ tính khỏi mẫu số `{done}/{chưa bỏ}`.
  */
 export function removeCoordination(p: Principal, id: number, input: { reasonCode?: string | null; reasonText?: string | null }): CoordinationAction {
+  const r = kiemBo(p, id);
+  /* N170: việc HỆ THỐNG sinh — chỉ Head / Quản trị bỏ thẳng; GVCN / người được giao gửi "Đề nghị bỏ" (`deNghiBo`). Việc GVCN tự thêm: bỏ thẳng (thêm nhầm). */
+  if (!boThang(p, r)) throw forbidden('Việc này hệ thống sinh — bấm "Đề nghị bỏ" để Head duyệt; trong lúc chờ, việc vẫn phải làm.');
+  const { code, text } = kiemLyDoBo(input);
+  tx(() => ghiBo(p, r, code, text));
+  return viewOf(id, p);
+}
+
+/** Đọc + kiểm chung của Bỏ / Đề nghị bỏ: việc TVV chỉ gỡ khi GVCN thêm nhầm; người làm được việc; việc chưa bỏ. */
+export function kiemBo(p: Principal, id: number): any {
   const r = loadAction(id);
   if (laViecTvvBaoPh(r.kind) && !themNham(r)) throw badRequest(NGUON_TVV);
-  chanChon(r);
   requireLam(p, r);
   /* RKC-3a: việc ĐÃ XONG cũng bỏ được (khỏi "Đưa lại" trước) — bản ghi đảo chụp nguyên dòng xong, Khôi phục trả về xong. Việc đã bỏ: không làm gì thêm. */
   if (r.status === 'removed') throw badRequest('Việc này đã bỏ rồi — bấm Khôi phục nếu cần làm lại.');
+  return r;
+}
+export function kiemLyDoBo(input: { reasonCode?: unknown; reasonText?: unknown }): { code: string; text: string } {
   const code = String(input.reasonCode ?? '');
   if (!(COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(code)) {
     throw loi(400, 'Chọn một lý do: {ds}.', { ds: COORDINATION_USER_REMOVE_REASONS.map((c) => COORDINATION_REMOVE_REASON_LABEL[c]).join(' · ') });
   }
-  const text = capText(input.reasonText, 500, 'Lý do');
+  const text = capText(input.reasonText as string | null | undefined, 500, 'Lý do');
   if (reasonNeedsText(code)) {
     const sai = kiemGhiRoKhac(text);
     if (sai) throw loi(400, 'Lý do "Khác": {loi}.', { loi: sai });
   }
-  tx(() => {
-    const g = new GhiDao(db());   // Q-RL2c: chụp dòng trước khi bỏ → Hoàn tác / Khôi phục trả y nguyên (ghi chú, tệp, ngày tạo…)
-    g.sua('sos_coordination_actions', 'id = ?', id);
-    const doi = db()
-      .prepare(
-        `UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = ?, remove_reason_text = ?, removed_by = ?, removed_at = ?, updated_at = ? WHERE id = ? AND status IN ('pending', 'done')`,
-      )
-      .run(code, reasonNeedsText(code) ? text : null, p.userId, nowIso(), nowIso(), id).changes;
-    if (!doi) throw badRequest('Việc vừa được cập nhật — mở lại.');
-    if (laViecTvvBaoPh(r.kind)) {   // rà #2233 P2-4: GVCN gỡ việc mình thêm nhầm → việc TVV (chưa ghi lần nào) bỏ cùng — bản ghi đảo chụp cả hai
-      g.sua('viec_bao_ph', 'phoi_hop_id = ?', id);
-      db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = ?, bo_ly_do_chu = ?, bo_boi = ?, bo_luc = ? WHERE phoi_hop_id = ? AND trang_thai = 'mo'`)
-        .run(code, reasonNeedsText(code) ? text : null, p.userId, nowIso(), id);
-    }
-    luuGhiDao(db(), { loai: LOAI_BO_PHOI_HOP, bang: 'sos_coordination_actions', id, nguoi: p.userId, ghi: g });
-    baoTheoDoi('phoi_hop', id, p.userId, { suKien: 'bo', tieuDe: tieuDeViec(r), chiTiet: COORDINATION_REMOVE_REASON_LABEL[code as CoordinationRemoveReason] ?? code, khoa: nowIso(), studentId: r.student_id });   // GV-1
-    writeAudit({
-      actorUserId: p.userId, action: 'sos_coordination.remove', entityType: 'sos_coordination_action', entityId: id,
-      entityLabel: `${r.kind}${r.custom_name ? ` · ${r.custom_name}` : ''}`, before: { status: r.status }, after: { status: 'removed', reason: code, text: text || null },
-    });
-    dongBoViecTvv(id, r.status);
+  return { code, text: reasonNeedsText(code) ? text : '' };
+}
+/** N170: bỏ thẳng được — việc GVCN tự thêm (`preset = 0`) hoặc người xem là Head / Quản trị của em (`request.approve`, cùng quyền duyệt thẻ "Đề nghị bỏ"). */
+export const boThang = (p: Principal, r: { preset: number | boolean; student_id: number }): boolean => !r.preset || can(p, PERMISSIONS.REQUEST_APPROVE, { studentId: r.student_id });
+
+/** Ghi "Đã bỏ" (TRONG tx của nơi gọi): bản ghi đảo cho Khôi phục, việc TVV gỡ cùng, theo dõi, nhật ký. `r` = dòng đọc trước. */
+export function ghiBo(p: Principal, r: any, code: string, text: string): void {
+  const id = r.id as number;
+  const g = new GhiDao(db());   // Q-RL2c: chụp dòng trước khi bỏ → Hoàn tác / Khôi phục trả y nguyên (ghi chú, tệp, ngày tạo…)
+  g.sua('sos_coordination_actions', 'id = ?', id);
+  const doi = db()
+    .prepare(
+      `UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = ?, remove_reason_text = ?, removed_by = ?, removed_at = ?, updated_at = ? WHERE id = ? AND status IN ('pending', 'done')`,
+    )
+    .run(code, text || null, p.userId, nowIso(), nowIso(), id).changes;
+  if (!doi) throw badRequest('Việc vừa được cập nhật — mở lại.');
+  if (laViecTvvBaoPh(r.kind)) {   // rà #2233 P2-4: GVCN gỡ việc mình thêm nhầm → việc TVV (chưa ghi lần nào) bỏ cùng — bản ghi đảo chụp cả hai
+    g.sua('viec_bao_ph', 'phoi_hop_id = ?', id);
+    db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = ?, bo_ly_do_chu = ?, bo_boi = ?, bo_luc = ? WHERE phoi_hop_id = ? AND trang_thai = 'mo'`)
+      .run(code, text || null, p.userId, nowIso(), id);
+  }
+  luuGhiDao(db(), { loai: LOAI_BO_PHOI_HOP, bang: 'sos_coordination_actions', id, nguoi: p.userId, ghi: g });
+  baoTheoDoi('phoi_hop', id, p.userId, { suKien: 'bo', tieuDe: tieuDeViec(r), chiTiet: COORDINATION_REMOVE_REASON_LABEL[code as CoordinationRemoveReason] ?? code, khoa: nowIso(), studentId: r.student_id });   // GV-1
+  writeAudit({
+    actorUserId: p.userId, action: 'sos_coordination.remove', entityType: 'sos_coordination_action', entityId: id,
+    entityLabel: `${r.kind}${r.custom_name ? ` · ${r.custom_name}` : ''}`, before: { status: r.status }, after: { status: 'removed', reason: code, text: text || null },
   });
-  return viewOf(id, p);
+  dongBoViecTvv(id, r.status);
+}
+
+// ---------------------------------------------------------------- N170: "Đề nghị bỏ" — thẻ Chờ duyệt `bo_phoi_hop` (mẫu "Đề nghị đổi hạn" N119)
+
+/** Đối tượng thẻ "Đề nghị bỏ" — một thẻ đang chờ mỗi việc (`ux_ycd_dang_cho`). */
+export const DOI_TUONG_BO = 'sos_coordination_action';
+
+/** Đề nghị bỏ đang chờ (còn hạn — thẻ quá hạn coi như hết dù lượt quét chưa chạy) của các việc — MỘT câu; không id → 0 câu. */
+export type DeNghiBo = { id: number; han: string | null; lyDo: string | null; nguoiXin: number | null };
+/** Việc có thể đang có thẻ "Đề nghị bỏ" (hệ thống sinh, còn mở, không phải việc TVV) — lọc trước để không đọc thẻ thừa. */
+const coTheDeNghi = (r: { status: string; preset: number | null; kind: string }): boolean => r.status === 'pending' && !!r.preset && !laViecTvvBaoPh(r.kind);
+function deNghiBoCua(ids: readonly number[]): Map<number, DeNghiBo> {
+  const out = new Map<number, DeNghiBo>();
+  if (!ids.length) return out;
+  for (const y of db().prepare(`SELECT id, doi_tuong_id, han_duyet, ly_do, nguoi_xin FROM yeu_cau_duyet WHERE loai = 'bo_phoi_hop' AND trang_thai = 'cho'
+      AND doi_tuong_loai = ? AND doi_tuong_id IN (${DS_JSON}) AND (han_duyet IS NULL OR han_duyet >= ?)`).all(DOI_TUONG_BO, JSON.stringify(ids), demoToday()) as any[]) {
+    out.set(y.doi_tuong_id, { id: y.id, han: y.han_duyet ?? null, lyDo: y.ly_do ?? null, nguoiXin: y.nguoi_xin ?? null });
+  }
+  return out;
 }
 
 /** PR-PHH → BAOPH-0: bản chụp 4 nội dung Trao đổi với PH về kết quả Test lúc báo xong (ngày `ngay`) — cùng `turnsOf` đang hiển thị. TRONG tx, trước khi đổi dòng. */
@@ -1181,10 +1122,6 @@ export function noiDungNguonTvvLo(p: Principal, ids: readonly number[]): Map<num
 
 const LOAI_BO_PHOI_HOP = 'bo_phoi_hop';
 /** BAOPH-0 (N72 ⑤): GVCN / Head thôi bước báo PH — nói lý do + bước tiếp. */
-/** N160: bước "Chọn phối hợp" chỉ đi qua `chonPhoiHop` — không xác nhận / bỏ / mở lại như việc thường. */
-function chanChon(r: { kind: string }): void {
-  if (laChonPhoiHop(r.kind)) throw badRequest('Bước Chọn phối hợp: tích phương án rồi bấm Xác nhận; sau đó thêm / bỏ từng phương án ở Tuyến.');
-}
 const NGUON_TVV = 'Việc này TVV báo phụ huynh — ghi kết quả, bỏ hay khôi phục ở việc Trao đổi với PH của TVV (GVCN theo dõi).';
 /** Rà #2233 P2-4 (không khoá cứng): việc TVV do GVCN THÊM TAY (`preset = 0`) mà TVV chưa ghi lần nào — GVCN tự gỡ / khôi phục được (thêm nhầm). */
 const themNham = (r: { id: number; preset: number }): boolean =>
@@ -1196,11 +1133,10 @@ const themNham = (r: { id: number; preset: number }): boolean =>
  */
 export function moLaiCoordination(p: Principal, id: number): CoordinationAction {
   const r = loadAction(id);
-  if (laViecTvvBaoPh(r.kind) && !(themNham(r) && r.status === 'removed' || r.remove_reason_code === LY_DO_KHONG_CHON)) throw badRequest(NGUON_TVV);
-  chanChon(r);
+  if (laViecTvvBaoPh(r.kind) && !(themNham(r) && r.status === 'removed')) throw badRequest(NGUON_TVV);
   if (!(r.status === 'done' && laNguoiLucXong(p.userId, `phoi-hop-giao-xong:${id}`))) requireLam(p, r);   // XM-2 N142: người lúc xong
   if (r.status === 'pending') throw conflict('Việc này đang ở trạng thái Cần xử lý.');   // Q-RL2c: bấm lần hai / đã có người mở lại → 409
-  if (r.status === 'removed' && r.remove_reason_code === LY_DO_KHONG_CHON) { tx(() => hoiKhongChon(p, r)); return viewOf(id, p); }   // N160: Khôi phục = thêm lại phương án
+  if (r.status === 'removed' && r.remove_reason_code === LY_DO_THI_GAN) { tx(() => hoiThiGan(p, r)); return viewOf(id, p); }   // N165: Khôi phục = thêm tay
   if (r.status === 'removed' && !(COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(r.remove_reason_code)) {
     throw badRequest('Việc này do hệ thống bỏ theo điểm — không khôi phục tay được; điểm / lượt về như cũ thì việc tự mở lại.');
   }
