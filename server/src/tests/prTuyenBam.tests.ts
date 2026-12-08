@@ -207,7 +207,7 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
 
   /* Rà bảo mật N152 (lỗi 1): bước "GVCN xác nhận" Meeting CX — BPXL giữ Xếp lịch họp đọc dòng PH của bước (`docEm`), KHÔNG đọc ghi chú GVCN. Panel chỉ đọc qua tuyến
      phải giữ đúng luật đó: không trả ghi chú (Kết quả của Phối hợp = `note`), mô tả, mô tả / kết quả việc chính SOS. */
-  check('TB-9 · N152: BPXL giữ Xếp lịch họp mở bước GVCN xác nhận qua tuyến → không lộ ghi chú GVCN / chữ việc chính', () => thu(() => {
+  check('TB-9 · N152 + N164 ①: BPXL giữ Xếp lịch họp — Tuyến không còn dòng khung Meeting (không mở được qua tuyến), không lộ ghi chú GVCN / chữ việc chính', () => thu(() => {
     const r = mot(`SELECT mp.id, mp.phoi_hop_id, x.attempt_id FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id WHERE mp.phan = 'xep_lich'
       AND mp.trang_thai = 'mo' AND x.attempt_id IS NOT NULL ORDER BY mp.id LIMIT 1`);
     assert(r, 'seed: cần Xếp lịch họp đang mở của lượt SOS');
@@ -217,14 +217,14 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
     xoaNho();
     const bp = loadPrincipal(pt.id);
     const k = { loai: 'phoi_hop', khoa: String(r.attempt_id) };
-    const b = ty.dungTuyen(bp, k).buoc.find((x: any) => x.viec?.loai === 'phoi_hop' && x.viec.id === r.phoi_hop_id);
-    assert(b?.viec?.xem, `bước GVCN xác nhận phải là chỉ xem với BPXL: ${JSON.stringify(b && { viec: b.viec, nd: b.noiDung })}`);
-    assert(b.coNoiDung && String(b.noiDung).includes('Phụ huynh:'), `tiền đề: BPXL đọc dòng PH của bước: ${JSON.stringify({ co: b.coNoiDung, nd: b.noiDung })}`);
-    assert(!String(b.noiDung ?? '').includes('BÍ MẬT'), 'khối Tuyến lộ ghi chú GVCN');
+    const t = ty.dungTuyen(bp, k);
+    assert(!t.buoc.some((x: any) => x.viec?.loai === 'phoi_hop' && x.viec.id === r.phoi_hop_id), 'N164 ①: dòng khung Meeting vẫn là bước của Tuyến');
+    assert(t.buoc.some((x: any) => x.viec?.loai === 'meeting' && x.viec.id === r.id), 'tiền đề: bước Xếp lịch họp của BPXL có trong Tuyến');
+    assert(!JSON.stringify(t.buoc).includes('BÍ MẬT'), 'khối Tuyến lộ ghi chú GVCN');
     xoaNho();
-    const g = ty.xemViecQuaTuyen(bp, k, 'phoi_hop', r.phoi_hop_id);
-    const lo = JSON.stringify({ moTa: g.moTa, ketQua: g.ketQua, vc: g.viecChinh && [g.viecChinh.moTa, g.viecChinh.ketQua], con: g.viecCon, ls: g.lichSu });
-    assert(!lo.includes('BÍ MẬT') && !g.ketQua && !g.moTa && !g.viecChinh?.moTa && !g.viecChinh?.ketQua && !g.viecCon.length, `panel chỉ đọc lộ chữ: ${lo.slice(0, 300)}`);
+    let loi = 0;
+    try { ty.xemViecQuaTuyen(bp, k, 'phoi_hop', r.phoi_hop_id); } catch (e: any) { loi = e?.status ?? -1; }
+    assert(loi === 404, `mở được khung Meeting qua tuyến: ${loi}`);
   }));
 
   /* T4 (PTA 07/12): tuyến Đổi GV không theo em (`em` null) — bấm ở Đang theo dõi / bước Tuyến trong panel phải mở panel Bàn giao, không treo "Đang tải".
