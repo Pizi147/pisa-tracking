@@ -67,7 +67,8 @@ Tốc độ: seed `GET /giao-viec/xu_ly` 12 → 16 câu (QL/QT, trần 23); bao_
 - [x] Phép kiểm `prN174` N174-1, N174-2 (+ đo câu) · sửa UICV-4 theo khung mới
 - [x] `tachTenMoTa` cắt tên từ `chuMotDong` (dữ liệu cũ có định dạng) · DICH-4d theo `ChuNhe` · bấm thử Playwright GVCN / TVV / Head (chữ dài, dữ liệu cũ, 1440 + 375; ảnh scratchpad `anh174/`, không commit) · impeccable audit 19/20, không P0/P1
 - [x] Check chung một lượt (nhánh N174 chứa N159): EXIT 0, 6 nhóm 6 864 đạt · tsc · 8 kiem-* 0 · đo câu: khối Xử lý 13 · Trao đổi với PH 16 · panel TVV 8 · request +0
-- [ ] PR N174 (base `claude/vi-pham-n159`, đổi sang main trước khi merge) → PTA · [XM] để sau ghi trong PR
+- [x] PR N174 #2784 (base `claude/vi-pham-n159`, đổi sang main trước khi merge)
+- [x] Rà PTA: mô tả không lặp (tên cắt từ mô tả / mô tả = tên) · chỉ nhắc không "lần thứ" · `tachTenMoTa` ngắn nhiều dòng + `*` / `_` lẻ · ⓘ có từ trước → khop-khac [XM] (S4 L15)
 
 ## 4. Để PR 2 (giao diện, chờ mockup-v35)
 - Khối vi phạm L61 + Trả lại tại chỗ (dữ liệu `viPham` đã có) · L62 "GV ghi # vi phạm" · nút Xử lý cả cụm có bỏ tích.

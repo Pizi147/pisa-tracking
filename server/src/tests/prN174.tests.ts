@@ -44,6 +44,14 @@ export async function runPrN174Tests(t: YThucTestKit) {
     const tm = tachTenMoTa(null, 'Em nói chuyện riêng nhiều lần trong giờ **Speaking**, đã nhắc hai lần nhưng không dừng\n- Dùng điện thoại', 'conduct');
     assert(!tm.ten.includes('**') && tm.ten.endsWith('…') && tm.moTa.includes('**Speaking**'), `tên cắt: ${tm.ten}`);
     assert(JSON.stringify(tachTenMoTa(null, 'Đi muộn 20 phút', 'conduct')) === JSON.stringify({ ten: 'Đi muộn 20 phút', moTa: '' }), 'chữ thường ngắn như cũ');
+    /* PTA rà #2784: không lặp — tên cắt từ mô tả → dòng chỉ hiện mô tả một lần; mô tả = tên → không đuôi; chỉ nhắc (thu 0) → không "lần"; ngắn nhiều dòng → không lặp tên; `*` / `_` lẻ giữ */
+    const cu = { ngay: '2026-09-10', ...tm, skills: [], nguoiGhi: 'Cô C', thu: 0 };
+    const mt3 = bp.moTaViPham('Nguyễn B', [v, cu, { ...v, ten: 'Đi muộn', moTa: 'Đi muộn', thu: 0 }], null, null).split('\n');
+    assert(mt3[2] === '- Em nói chuyện riêng nhiều lần trong giờ **Speaking**, đã nhắc hai lần nhưng không dừng · Dùng điện thoại · 10/09 · GV ghi: Cô C'
+      && mt3[3].startsWith('- **Đi muộn** · 07/09 · ') && !mt3[3].includes('—') && !mt3[3].includes('lần '), mt3.join('\n'));
+    assert(!bp.moTaViPham('Nguyễn B', [{ ...v, thu: 0 }], null, null).includes('Lần thứ'), 'một vi phạm chỉ nhắc: không dòng Lần thứ');
+    assert(JSON.stringify(tachTenMoTa(null, 'Đi muộn\n- 20 phút', 'conduct')) === JSON.stringify({ ten: 'Đi muộn · 20 phút', moTa: '' }), 'ngắn nhiều dòng không lặp tên');
+    assert(tachTenMoTa(null, 'Điểm 3*4 sai, file bai_tap_1_2', 'conduct').ten === 'Điểm 3*4 sai, file bai_tap_1_2', '`*` / `_` lẻ giữ');
     assert(bp.moTaViPham('X', [], 'Report 1', ' Ghi chú ') === 'Ghi chú' && bp.moTaViPham('X', [], null, null) === null, 'không vi phạm');
     assert(chuMotDong('**Đậm** dòng 1\n- mục a\n- mục [b](https://a.vn)') === 'Đậm dòng 1 · mục a · mục b (https://a.vn)' && chuMotDong(null) === '', chuMotDong('**Đậm** dòng 1\n- mục a'));
   });

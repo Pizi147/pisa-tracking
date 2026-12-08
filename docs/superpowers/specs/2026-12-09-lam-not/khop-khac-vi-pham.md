@@ -20,3 +20,7 @@ PR 1 chỉ đổi luật máy chủ + gỡ nút "Đã xem"; bố cục mới (kh
 ## [XM]
 - Câu (b): việc chính vi phạm chỉ sinh khi đủ ngưỡng, dưới ngưỡng chỉ chuông — chủ SP 08/12 đã chốt (XM-B3), đúng hiện hành.
 - Đã sửa ở N159: vi phạm ghi lúc panel Xử lý đang mở không còn bị tính "bỏ ra" (web gửi mốc mở panel `moLuc`).
+
+## N174 (PR riêng, chồng N159) — rà PTA 09/12
+- Mô tả lập sẵn không lặp: tên cắt từ mô tả (dữ liệu cũ, "…") → dòng chỉ hiện mô tả MỘT lần; mô tả = tên → không đuôi "— …"; vi phạm chỉ nhắc không ghi "lần thứ"; dữ liệu cũ ngắn nhiều dòng → mô tả rỗng; chữ cũ có `*` / `_` lẻ giữ nguyên.
+- [XM] ⓘ trong panel (L15) ở ảnh N174 đều có TỪ TRƯỚC, N174 không vẽ: "Bậc xử lý ⓘ" (CV-6, panel Xử lý — PR 2 vi phạm `claude/vi-pham-ui-b` đã bỏ) · "Xong 2/3 ⓘ" (khối Tuyến `TuyenViec`, dùng chung mọi việc) → S4 dọn ở PR L15.
