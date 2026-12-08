@@ -62,7 +62,7 @@ khi không chọn); tắt → thông báo người nhận đề xuất ở L34. 
 - [XM] HV mới: MỘT việc chính mỗi LÔ thêm HV (khoá = nhật ký lô, mô tả liệt kê từng em), không một việc mỗi HV.
 - Lộ trình mới qua "Bước tiếp" (hocLai) dùng mặc định BẬT khi web chưa gửi ô.
 - Migrate OV-13l thành bước rỗng: ép hạn ≥ 7 ngày trái L33 (XM-1), giữ thì mỗi lần migrate dời hạn lệnh mới.
-- XM-2 (theo dõi mặc định SOS / Case): đề xuất PTA tách PR riêng (08/12) — Case chưa nằm trong "Đang theo dõi"; SOS khung thiếu GVBM.
+- XM-2 (theo dõi mặc định SOS / Case): PTA đồng ý tách PR sau (08/12, PTA ghi Việc để sau) — Case chưa nằm trong "Đang theo dõi"; SOS khung thiếu GVBM. Migrate OV-13l rỗng: PTA đồng ý (L33 thắng), ghi trong mô tả PR.
 - ponytail (ghi vào mô tả PR): Hoàn tác chung `daoLai` không gọi hook tuyến lẻ (chỉ các Hoàn tác riêng của thêm HV / học lại / tạm dừng / quay lại) · `quetViecChinh` chỉ bắt việc đang mở · `tuyenLe` vài câu mỗi lớp khi tạo nhiều lớp (lô ≤ trần dòng tạo lớp, hiếm).
 
 ## 5. Ý 17.4 — thao tác khác nên có tuyến / việc lẻ (gửi PTA gom hỏi chủ SP, KHÔNG tự làm)
@@ -71,4 +71,5 @@ khi không chọn); tắt → thông báo người nhận đề xuất ở L34. 
 ## 6. Tiến độ
 - 09/12: đọc hiện trạng, soạn thiết kế, nhắn PTA D1–D3 + XM-1 XM-2.
 - 09/12: D2 phần máy chủ xong (commit WIP): lệnh "Từ tuần" không hạn bàn giao = `tat` → không việc TVV / Nhận thông tin (đang mở thì đóng `system_khong_ban_giao`, bật lại mở lại), chỉ chuông. Kiểm `S3-L30` (prChuyenLopSuaSai) đạt. Chờ PTA chốt D1 D3 XM.
-- 08/12: D1 + L31 + L32/L34 máy chủ xong (commit 9a9464eaa, 43ebe0b4a, 33b1f2cc3); kiểm prTuyenLe + LPB-10 (L31) đạt, trần TRAN_TUYEN_LE (tích +18 câu). Chờ PTA: lượt check + tách XM-2.
+- 08/12: D1 + L31 + L32/L34 máy chủ xong (commit 9a9464eaa, 43ebe0b4a, 33b1f2cc3); kiểm prTuyenLe + LPB-10 (L31) đạt, trần TRAN_TUYEN_LE (tích +18 câu). PTA: XM-2 tách PR sau; check lượt 4 (sau S2 → S1 → S9).
+- 08/12: rà `/code-review high` (commit 0e5b69cd9): xoá việc con → đồng bộ việc chính (xoá hết = giữ mở, khôi phục = mở lại); Hoàn tác tạm dừng / quay lại chỉ dừng việc của lần đó (lọc `created_at` ≥ lúc ghi); trùng việc đang mở → chuông; `taoViec` lạ → 400. Thêm TLE-7 · TLE-8; nhóm liên quan 592 phép đạt. Đang `/security-review`, soạn PR.
