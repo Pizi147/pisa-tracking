@@ -43,6 +43,7 @@ Session code S9 (Opus 5.5 · high). Điều phối: PTA Plan. Đọc lại tệp
 - [x] Phép kiểm `tests/prN160.tests.ts` 8/8 đạt (+ prN91 đạt) · trần `TRAN_CHON` (GET 11 câu, POST 36 câu đo) · seed mẫu `seed/n160Seed.ts` (chỉ `npm run seed`, 2 lượt chờ chọn — đã thử)
 - [x] PTA (2): Hoàn tác ngắn 60 s (`HOAN_TAC_CHON_GIAY`, `POST /phoi-hop-sos/:id/chon/hoan-tac`, ghi_dao `chon_phoi_hop`): TẤT CẢ-hoặc-KHÔNG — xoá việc con / phần Meeting / việc TVV + người theo dõi vừa sinh, bước về chờ (hạn cũ); đã có người đụng / TVV đã ghi lần → 409 giữ nguyên, nói lý do; lịch sử giữ cả `chon_phoi_hop` + `hoan_tac_chon`. Phép kiểm N160-9, N160-10
 - [x] Đo: GET chọn 11 · POST chọn 39 (load 1 · quyền 4 · phương án 6 · insert 2 · TVV 7 · Meeting 11 · audit 2 · ghi đảo 6; bỏ view trả về −3) · đồng bộ lúc SOS chốt (lưu điểm) 29 → 9
+- PTA duyệt: Hoàn tác tất cả-hoặc-không · `TRAN_CHON` 40 · không sửa giaoViec.ts · mô tả PR có bảng đo trước | sau (POST chọn 36 → 39, lưu điểm 29 → 9, GET 11)
 - [ ] Đo Công việc / badge trước | sau (số câu không đổi — chỉ đổi dữ liệu; lấy số từ check)
 - Không migrate, không đổi schema → không cần thử mig.sqlite
 - Lưu ý PTA: PR máy chủ một mình → web cũ hiện bước chọn như việc thường, bấm Xác nhận ra lỗi 400 → KHÔNG deploy trước PR giao diện
