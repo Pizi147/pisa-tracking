@@ -49,5 +49,7 @@ export const EN_CV_2 = {
   'Mở Case {kn} ›': 'Open {kn} case ›',
   'Case của {ten}': 'Cases of {ten}',
   'Chỉ xem · {ai} hoặc Head làm': 'View only · {ai} or a Head acts',
+  'Lượt này không còn việc chính: hệ thống đã bỏ các việc con khi điểm hoặc mức SOS đổi. Tuyến bên dưới giữ lịch sử.':
+    'This attempt no longer has a main task: the system dropped its sub-tasks when the score or SOS level changed. The flow below keeps the history.',
   'Chỉ xem · {ai} làm': 'View only · {ai} acts',   // N152: bước người khác trong tuyến
 };
