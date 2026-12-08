@@ -9,6 +9,7 @@ import { boVaiBpxl, can, lopDayDu, napTruocPhamVi, type Principal } from '../per
 import { badRequest, conflict, forbidden, loi, isIsoDate, notFound, nowIso } from '../util.ts';
 import { demoToday, getConfig, nowNghiepVu } from '../demoConfig.ts';
 import { nguoiLucHan } from '../cases/lucHan.ts';
+import { KHOA_LUOT_N166 } from '../migrate/prN166.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { countAttachments } from '../platform/attachments.ts';
@@ -101,10 +102,19 @@ export function ketQuaWCu(attempt: any, result: AttemptResult): { result: Attemp
   return { result: resultOf(attempt, cu), rows: cu };
 }
 
+let n166Cache: { raw: string; ids: Set<number> } | null = null;
+const luotDaXoaN166 = (): Set<number> => {
+  const raw = getConfig(KHOA_LUOT_N166);
+  if (n166Cache?.raw !== raw) n166Cache = { raw, ids: new Set(raw ? JSON.parse(raw) as number[] : []) };
+  return n166Cache.ids;
+};
+
 export function syncSosCoordination(attempt: { id: number; student_id: number; attempt_no: number; cycle_id?: number | null }, sosLevel: number | null) {
   if (sosLevel === null) return;
   const conn = db();
   const existing = conn.prepare('SELECT * FROM sos_coordination_actions WHERE attempt_id = ?').all(attempt.id) as any[];
+  /* Rà #2779 P2-1: lượt N166 đã xoá tuyến (SOS tháng 11 trở về trước) → không sinh lại khi tính lại (cấu hình nhớ theo tiến trình — 0 câu sau lần đầu). */
+  if (!existing.length && luotDaXoaN166().has(attempt.id)) return;
   /* CAU-HINH-CASE-SOS: bản mốc SOS CỦA LƯỢT (bản lúc sinh việc đầu — điểm sửa qua lại vẫn theo bản đó); lượt chưa có việc → bản đang dùng. */
   const pb = pbCuaLuot(existing);
   const want = sosCoordinationFor(attempt.attempt_no, sosLevel, routeCuaLuot(attempt), pb);   // T4: RF theo hàng RF
@@ -296,7 +306,7 @@ export type PhanMeetingTom = { trangThai: string; ngayGio: string | null; xongLu
 /**
  * NHẸ HƠN PR-6: hai phần Meeting của một tập hành động — MỘT câu (meeting_phan + tên). Người phụ trách được giao chỉ hiệu lực khi còn hoạt động + còn vai ở
  * chi nhánh của phần (N58, `HOAT_DONG_O` như `docViec`) — không thì về người theo luật. Người theo luật = `luatMeeting` (bộ nhớ `nguoiGiuVai` của giaoViec.ts,
- * một câu mỗi request, dùng chung với `/my-work`): Xếp lịch = BPXL chi nhánh, không có → TVV của em, không có → Head; Kết quả = GĐCN chi nhánh → CX → Head (N58 · N164: "GĐCN/CX ghi kết quả họp").
+ * một câu mỗi request, dùng chung với `/my-work`): Xếp lịch = BPXL chi nhánh, không có → TVV của em, không có → Head; Kết quả = GĐCN chi nhánh → CX → Head (luật có từ CV-M1; N164 chỉ đổi tên bước thành "GĐCN/CX ghi kết quả họp").
  */
 export function phanMeetingCuaHanhDong(ids: readonly number[]): Map<number, { xepLich: PhanMeetingTom | null; ketQua: PhanMeetingTom | null }> {
   const out = new Map<number, { xepLich: PhanMeetingTom | null; ketQua: PhanMeetingTom | null }>();
@@ -594,7 +604,7 @@ function turnsOf(p: Principal, rows: any[]): CoordinationTurn[] {
   const tvv = tvvCuaHanhDong(p, meetingIds);   // sau nạp phạm vi: quyền ghi không thêm câu
   const lucToi = lucHanCuaToi(p, rows);   // N83 (PR-B): việc quá hạn của tôi lúc hạn — 0 câu khi không việc nào quá hạn
   const phanMt = phanMeetingCuaHanhDong(meetingIds);   // NHẸ HƠN PR-6: +1 câu khi có Meeting đã xác nhận
-  const deNghi = deNghiBoCua(rows.filter((r) => r.status !== 'removed' && r.preset).map((r) => r.id));   // N170: +1 câu khi có việc hệ thống sinh còn mở / xong
+  const deNghi = deNghiBoCua(rows.filter(coTheDeNghi).map((r) => r.id));   // N170: +1 câu khi có việc hệ thống sinh còn mở (rà #2779 P3-3: không việc TVV)
   const byAttempt = new Map<number, any[]>();
   for (const r of rows) byAttempt.set(r.attempt_id, [...(byAttempt.get(r.attempt_id) ?? []), r]);
   const out: CoordinationTurn[] = [];
@@ -864,7 +874,7 @@ export function loadAction(id: number): any {
 export function viewOf(id: number, p?: Principal): CoordinationAction {
   const r = loadAction(id);
   const x = shapeAction(r, countAttachments('sos_coordination_action', [id]));
-  return p ? { ...x, tvv: tvvCuaHanhDong(p, [id]).get(id) ?? null, deNghiBo: deNghiBoCua(r.preset ? [id] : []).get(id) ?? null, boThang: boThang(p, r) } : x;
+  return p ? { ...x, tvv: tvvCuaHanhDong(p, [id]).get(id) ?? null, deNghiBo: deNghiBoCua(coTheDeNghi(r) ? [id] : []).get(id) ?? null, boThang: boThang(p, r) } : x;
 }
 
 /**
@@ -1064,6 +1074,8 @@ export const DOI_TUONG_BO = 'sos_coordination_action';
 
 /** Đề nghị bỏ đang chờ (còn hạn — thẻ quá hạn coi như hết dù lượt quét chưa chạy) của các việc — MỘT câu; không id → 0 câu. */
 export type DeNghiBo = { id: number; han: string | null; lyDo: string | null; nguoiXin: number | null };
+/** Việc có thể đang có thẻ "Đề nghị bỏ" (hệ thống sinh, còn mở, không phải việc TVV) — lọc trước để không đọc thẻ thừa. */
+const coTheDeNghi = (r: { status: string; preset: number | null; kind: string }): boolean => r.status === 'pending' && !!r.preset && !laViecTvvBaoPh(r.kind);
 function deNghiBoCua(ids: readonly number[]): Map<number, DeNghiBo> {
   const out = new Map<number, DeNghiBo>();
   if (!ids.length) return out;

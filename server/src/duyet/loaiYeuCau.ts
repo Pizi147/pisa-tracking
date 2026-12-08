@@ -1148,10 +1148,10 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     khiDuyet: (p, yc) => apDungDeNghiBo(p, yc),
     khiRut: () => {},
     hoanTacRut: {},
-    /* Việc đã bỏ / lượt huỷ / việc đã xoá → thẻ không còn ý nghĩa. */
+    /* Việc đã bỏ / đã xong / lượt huỷ / việc đã xoá → thẻ không còn ý nghĩa. */
     chet: {
       sql: `NOT EXISTS (SELECT 1 FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id
-               WHERE x.id = y.doi_tuong_id AND x.status IN ('pending', 'done') AND a.status != 'cancelled')`,
+               WHERE x.id = y.doi_tuong_id AND x.status = 'pending' AND a.status != 'cancelled')`,   // rà #2779 P3-2: việc đã xong → thẻ hết
       lyDo: 'Việc đã đổi',
     },
     /* Quá 3 ngày chưa duyệt (lúc đọc, không hàm đêm) → đề nghị hết, bước vẫn làm. */

@@ -13,7 +13,7 @@
 import { db } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import {
-  COORDINATION_KINDS, PERMISSIONS, addDaysIso, buocTvvViec, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, laMeetingCx, ngayTheoGioVN, nhanLoaiXuLy, tenViec,
+  COORDINATION_KINDS, COORDINATION_REMOVE_REASON_LABEL, PERMISSIONS, addDaysIso, buocTvvViec, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, laMeetingCx, ngayTheoGioVN, nhanLoaiXuLy, tenViec,
   buocNgan, coPhieu,
   veGiBaoPh,
 } from '../../../shared/domain/index.ts';
@@ -150,6 +150,7 @@ const head = (cn: number | null): NguoiVai[] => { const h = headCua(cn); const x
 const theoVai = (ng: NguoiVai[], nhan: string) => ({ ids: ng.map((x) => x.u), nguoi: tenGop(ng.map((x) => x.ten)) ?? nhan, vai: true, vaiTen: nhan === 'Head chi nhánh' ? 'Head' : nhan });
 /** Em vào Lưu trữ (`students/dongLuuTru.ts`): mã / lý do đóng hệ thống. */
 const LUU_TRU = 'system_luu_tru';
+const THI_GAN = 'system_thi_gan';   // = LY_DO_THI_GAN (N165): Meeting sinh sẵn "Đã bỏ · Thi thật trong 21 ngày" là bước ✕, GVCN Khôi phục (rà #2779 P3-4)
 const LY_DO_LUU_TRU = 'Học viên vào Lưu trữ';
 const DONG_LUU_TRU = 'Đóng — HV vào Lưu trữ';
 
@@ -396,7 +397,8 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
       : theoVai(head(t.cn), 'Head chi nhánh'));
     /* Việc hệ thống bỏ (mức SOS đổi, lượt huỷ) không phải bước; việc người dùng bỏ / em vào Lưu trữ hiện ✕ (PTA rà #2231 P2-5). */
     const luuTru = (x: any) => x.status === 'removed' && x.remove_reason_code === LUU_TRU;
-    const viec = luot.filter((x) => x.status !== 'removed' || luuTru(x) || !String(x.remove_reason_code ?? '').startsWith('system'))
+    const thiGan = (x: any) => x.status === 'removed' && x.remove_reason_code === THI_GAN;
+    const viec = luot.filter((x) => x.status !== 'removed' || luuTru(x) || thiGan(x) || !String(x.remove_reason_code ?? '').startsWith('system'))
       .sort((a, b) => THU_TU_VIEC(a.kind) - THU_TU_VIEC(b.kind) || a.id - b.id);
     const song = viec.length > 1;
     for (const x of viec) {
@@ -416,6 +418,12 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
       const tenB = coVai(ten, (giuGvcn(x) as { vaiTen?: string }).vaiTen, true);   // CV-M1 (PTA 02/12): tên do Quản trị đặt — thêm vai người giữ
       /* N164 ① (chủ SP 08/12): dòng Meeting CX/GĐCN là KHUNG (tự xong theo Kết quả họp) — KHÔNG là bước (bấm mở nhầm panel việc con); chỉ hai bước thật Xếp lịch họp ·
          GĐCN/CX ghi kết quả họp (dưới), cùng lúc với các việc con khác. PH của em: panel Xếp lịch họp (`xemLienHePh`). */
+      /* Rà #2779 P3-4 (N165 c): Meeting sinh sẵn "Đã bỏ" vì thi thật gần (không phần) → MỘT bước ✕ của dòng Meeting — mở panel để GVCN Khôi phục. */
+      if (thiGan(x)) {
+        t.buoc.push(buoc({ khoa, ten: tenB, trangThai: 'bo', chiTiet: `Đã bỏ · ${COORDINATION_REMOVE_REASON_LABEL.system_thi_gan}`, ...moc(x.removed_at), ...giuGvcn(x), cungLuc: song, viec: vx }));
+        t.buoc.at(-1)!.docRieng = (p) => t.buoc.find((b) => b.khoa === khoa)!.ids.includes(p.userId) || theoDoiTayCua(p).has(`phoi_hop:${x.id}`);
+        continue;
+      }
       if (!laMeetingCx(x.kind)) t.buoc.push(x.status === 'pending'
         ? buoc({ khoa, ten: tenB, trangThai: 'dang', ...giuGvcn(x), han: hanPhoiHop(x.kind, x.created_at, x.han_chon, x.pb_moc ?? null), cungLuc: song, viec: vx })
         : x.status === 'done'

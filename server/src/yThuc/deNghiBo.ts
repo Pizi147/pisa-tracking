@@ -34,6 +34,7 @@ export function apDungDeNghiBo(p: Principal, yc: { doi_tuong_id: number; du_lieu
   const d = JSON.parse(yc.du_lieu ?? '{}') as { reasonCode: string; reasonText: string | null };
   const r = loadAction(yc.doi_tuong_id);
   if (r.status === 'removed') throw conflict('Việc đã bỏ rồi.');
+  if (r.status !== 'pending') throw conflict('Việc đã xong — đề nghị bỏ không còn hiệu lực.');   // rà #2779 P3-2: thẻ chết chưa kịp quét
   ghiBo(p, r, d.reasonCode, d.reasonText ?? '');
 }
 

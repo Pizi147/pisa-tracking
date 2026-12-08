@@ -4,6 +4,7 @@
  *   · xoá dòng bước chọn (+ theo dõi / lịch sử / chuông của dòng đó — `donViec`, chuông theo `entity`);
  *   · phương án GVCN bỏ lúc chọn (`khong_chon`) → về lý do hệ thống hồi được (hạn tính lại từ hôm nay);
  *   · `syncSosCoordination` theo mức SOS hiện tại → sinh đủ việc con + hai phần Meeting + việc TVV như lượt mới (N165 áp cho Meeting mới sinh).
+ * Rà #2779 P3-6: dọn bản ghi đảo lần chọn (`ghi_dao` loại `chon_phoi_hop`) + lịch sử chọn / hoàn tác / thêm phương án trên việc chính (`viec_giao_lan` 'sos') — mỗi bảng một câu.
  */
 import { demoToday, nowNghiepVu } from '../demoConfig.ts';
 import { resultOf, kckCuaLuot } from '../fasttrack/attempts.ts';
@@ -33,6 +34,8 @@ export function migratePrN170(conn: any, applied: string[]): { luot: number; hoi
     }
     applied.push(`N170: bỏ bước "Chọn phối hợp" của ${A.length} lượt — sinh đủ việc Phối hợp theo mức SOS (${hoi} phương án bỏ lúc chọn được hồi).`);
   }
+  if (co(conn, 'ghi_dao')) conn.prepare('DELETE FROM ghi_dao WHERE loai = ?').run(KIND_CHON);
+  if (co(conn, 'viec_giao_lan')) conn.prepare(`DELETE FROM viec_giao_lan WHERE loai = 'sos' AND truong IN ('chon_phoi_hop', 'hoan_tac_chon', 'them_phuong_an')`).run();
   conn.prepare('INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N170, demoToday(), new Date().toISOString());
   return { luot: new Set(chon.map((r) => r.attempt_id)).size, hoi };
 }

@@ -7,17 +7,19 @@
  *   · chuông của các việc đó (giao việc `gv:*`, TVV đóng `bao-ph-dong:*`, nhắc `nhac:{khoá dòng}:*`, entity `sos_coordination_action`);
  *   · việc con tay trỏ các việc đó → `cha_id` 0 như `donViec` (giữ `cha_loai`: không lên bảng Vận hành).
  * GIỮ: lượt, điểm, Case, PA, chuông "SOS n" (`sos:`), nhật ký hệ thống, sổ nghĩa vụ (đêm tự đánh dấu 'da-xoa').
- * ponytail: sửa điểm lượt cũ sau đó → `syncSosCoordination` sinh lại cả tuyến như lượt mới (lượt không còn dòng nào; N170) — đúng luật lượt mới, chấp nhận.
+ * Rà #2779 P2-1: id lượt đã xoá ghi vào `KHOA_LUOT_N166` (JSON) → `syncSosCoordination` không sinh lại tuyến khi lượt đó tính lại (sửa điểm, đổi môn đăng ký, vắng, lịch Test…).
  */
 import { demoToday } from '../demoConfig.ts';
 
 export const KHOA_N166 = 'pr_n166_xoa_phoi_hop_cu_da_chay';
+/** Id lượt đã xoá tuyến (mảng JSON) — chỉ có khi N166 xoá ≥ 1 lượt (DB mới không có khoá này). */
+export const KHOA_LUOT_N166 = 'pr_n166_luot_da_xoa';
 /** 01/12/2026 00:00 giờ VN. */
 export const MOC_N166 = '2026-11-30 17:00:00';
 const co = (conn: any, ten: string) => !!conn.prepare('SELECT 1 FROM sqlite_master WHERE name = ?').get(ten);
 const J = '(SELECT value FROM json_each(?))';
 
-export type DemN166 = { luot: number; phoiHop: number; meeting: number; tvv: number; chuong: number };
+export type DemN166 = { luot: number; phoiHop: number; meeting: number; tvv: number; chuong: number; tep: number };
 
 /** Id lượt bị xoá tuyến — CHỈ ĐỌC (phép kiểm + đếm trước khi chạy). */
 export function luotN166(conn: any): number[] {
@@ -26,7 +28,7 @@ export function luotN166(conn: any): number[] {
 }
 
 export function xoaPhoiHopCu(conn: any, A: readonly number[]): DemN166 {
-  const dem: DemN166 = { luot: A.length, phoiHop: 0, meeting: 0, tvv: 0, chuong: 0 };
+  const dem: DemN166 = { luot: A.length, phoiHop: 0, meeting: 0, tvv: 0, chuong: 0, tep: 0 };
   if (!A.length) return dem;
   const ids = (sql: string, json: string) => (conn.prepare(sql).all(json) as any[]).map((r) => r.id as number);
   const jA = JSON.stringify(A);
@@ -47,6 +49,9 @@ export function xoaPhoiHopCu(conn: any, A: readonly number[]): DemN166 {
     chay('tasks', `UPDATE tasks SET cha_id = 0 WHERE cha_loai = ? AND cha_id IN ${J}`, loai, j);
   }
   chay('tuyen_bo_theo_doi', `DELETE FROM tuyen_bo_theo_doi WHERE loai = 'phoi_hop' AND CAST(khoa AS INTEGER) IN ${J}`, jA);
+  /* ponytail (rà #2779 P3-5): KHÔNG xoá nội dung tệp trong kho — migrate chạy CỤC BỘ trên bản chép (cach-deploy), không với tới Netlify Blobs; tệp còn lại là mồ côi vô hại
+     (như `xoaTepSauGiaoDich` khi xoá lỗi), chỉ đếm vào dòng báo. Cần dọn thì chạy một lệnh dọn kho theo `url` không còn dòng `attachments` trên Netlify. */
+  dem.tep = chay('attachments', `DELETE FROM attachments WHERE owner_type = 'sos_coordination_action' AND owner_id IN ${J} AND kind = 'file'`, jX);
   chay('attachments', `DELETE FROM attachments WHERE owner_type = 'sos_coordination_action' AND owner_id IN ${J}`, jX);
 
   /* Chuông: tiền tố + id (CAST lấy phần số đầu của phần sau tiền tố). `_` trong LIKE khớp mọi ký tự — tiền tố cùng độ dài khác chữ không có. */
@@ -67,6 +72,9 @@ export function xoaPhoiHopCu(conn: any, A: readonly number[]): DemN166 {
   if (M.length) dem.meeting = chay('meeting_phan', `DELETE FROM meeting_phan WHERE id IN ${J}`, JSON.stringify(M));
   chay('viec_sos_cha', `DELETE FROM viec_sos_cha WHERE attempt_id IN ${J}`, jA);
   dem.phoiHop = chay('sos_coordination_actions', `DELETE FROM sos_coordination_actions WHERE id IN ${J}`, jX);
+  const cu = (conn.prepare('SELECT value FROM demo_config WHERE key = ?').get(KHOA_LUOT_N166) as any)?.value;
+  conn.prepare('INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES (?,?,?)')
+    .run(KHOA_LUOT_N166, JSON.stringify([...new Set([...(cu ? JSON.parse(cu) as number[] : []), ...A])]), new Date().toISOString());
   return dem;
 }
 
@@ -77,7 +85,7 @@ export function migratePrN166(conn: any, applied: string[]): DemN166 | null {
   conn.prepare('INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N166, demoToday(), new Date().toISOString());
   if (dem.luot) {
     applied.push(`N166: xoá tuyến Phối hợp SOS cũ (việc tạo trước 01/12/2026) của ${dem.luot} lượt — ${dem.phoiHop} việc Phối hợp, ${dem.meeting} phần Meeting, `
-      + `${dem.tvv} việc TVV, ${dem.chuong} chuông. Lượt / điểm / Case / PA giữ.`);
+      + `${dem.tvv} việc TVV, ${dem.chuong} chuông${dem.tep ? `, ${dem.tep} tệp đính kèm (nội dung còn trong kho, mồ côi)` : ''}. Lượt / điểm / Case / PA giữ.`);
   }
   return dem;
 }

@@ -13,7 +13,7 @@ export async function runPrN170Tests(t: any) {
   const cha: any = await import('../yThuc/sosCha.ts');
   const yc: any = await import('../duyet/yeuCau.ts');
   const dnb: any = await import('../yThuc/deNghiBo.ts');
-  const { resultOf, kckCuaLuot } = await import('../fasttrack/attempts.ts') as any;
+  const { resultOf, kckCuaLuot, refreshOutcome } = await import('../fasttrack/attempts.ts') as any;
   const { LUOT_SAU_THI_SQL } = await import('../students/tamDung.ts');
   const { TRAN_DE_NGHI_BO } = await import('./tocDoDuong.ts') as any;
   const giao: any = await import('../worklist/giaoViec.ts');
@@ -181,6 +181,17 @@ export async function runPrN170Tests(t: any) {
     xoaNho();
     const the = theCho(v.id);
     assert(the.trang_thai === 'tu_dong' && the.ly_do_dong === 'Việc đã đổi', `thẻ: ${JSON.stringify(the)}`);
+    /* Rà #2779 P3-2: việc đã XONG trong lúc chờ duyệt → thẻ chết: bấm Duyệt đóng thẻ "Việc đã đổi" (400 "đã được xử lý"), việc giữ "xong" */
+    ph.moLaiCoordination(P.admin, v.id);
+    xoaNho();
+    dnb.deNghiBo(gv, v.id, BO);
+    conn.prepare(`UPDATE sos_coordination_actions SET status = 'done', performed_on = ? WHERE id = ?`).run(TODAY, v.id);
+    xoaNho();
+    const the2 = theCho(v.id);
+    const kqDuyet = ma(() => yc.duyetYeuCau(taiKhoan('manager'), the2.id));
+    xoaNho();
+    assert(kqDuyet === 400 && get('SELECT status FROM sos_coordination_actions WHERE id = ?', v.id).status === 'done', `duyệt bỏ việc đã xong: ${kqDuyet}`);
+    assert(theCho(v.id).ly_do_dong === 'Việc đã đổi', `thẻ việc xong: ${JSON.stringify(theCho(v.id))}`);
   }));
 
   check('N165 · thi thật ≤ 21 ngày → Meeting CX/GĐCN sinh sẵn "Đã bỏ · Thi thật trong 21 ngày" (không phần Meeting), việc khác thường; đồng bộ lại không hồi; Khôi phục = thêm tay đủ hai phần; xa / "Không thi" / chưa ngày → sinh thường', () => thu(() => {
@@ -190,6 +201,9 @@ export async function runPrN170Tests(t: any) {
     let m = meetingCx();
     assert(m.status === 'removed' && m.remove_reason_code === d.LY_DO_THI_GAN && !all('SELECT 1 FROM meeting_phan WHERE phoi_hop_id = ?', m.id).length, `Meeting thi gần: ${JSON.stringify(m)}`);
     assert(dong().filter((x) => !d.laMeetingCx(x.kind)).every((x) => x.status === 'pending'), 'việc khác bị bỏ theo');
+    /* Rà #2779 P3-4: Tuyến có MỘT bước ✕ của Meeting (mở panel → Khôi phục) */
+    const bm = (tuyen.dungTuyen(gv, { loai: 'phoi_hop', khoa: String(luot.id) }).buoc as any[]).filter((b) => b.viec?.loai === 'phoi_hop' && b.viec.id === m.id);
+    assert(bm.length === 1 && bm[0].trangThai === 'bo' && /Thi thật trong 21 ngày/.test(bm[0].chiTiet ?? ''), `bước Meeting thi gần: ${JSON.stringify(bm)}`);
     assert(d.COORDINATION_REMOVE_REASON_LABEL[d.LY_DO_THI_GAN] === 'Thi thật trong 21 ngày', 'nhãn lý do');
     ph.syncSosCoordination(luot, resultOf(luot).sosLevel);
     xoaNho();
@@ -254,6 +268,10 @@ export async function runPrN170Tests(t: any) {
     conn.prepare(`INSERT INTO notifications (user_id, kind, title, body, entity_type, entity_id, dedup_key, created_at) VALUES (?, 'giao_viec', 't', 'b', 'sos_coordination_action', ?, ?, ?)`)
       .run(gv.userId, chon, `n170:${chon}`, `${TODAY}T01:00:00.000Z`);
     const khac = get(`SELECT COUNT(*) n FROM sos_coordination_actions WHERE attempt_id != ?`, luot.id).n;
+    conn.prepare(`INSERT INTO ghi_dao (loai, bang, doi_tuong_id, du_lieu, nguoi, luc) VALUES ('chon_phoi_hop', 'sos_coordination_actions', ?, '[]', ?, ?)`).run(chon, gv.userId, TODAY);
+    for (const tr of ['chon_phoi_hop', 'hoan_tac_chon', 'them_phuong_an', 'han']) {
+      conn.prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, boi, luc) VALUES ('sos', ?, ?, ?, ?)`).run(luot.id, tr, gv.userId, TODAY);
+    }
     conn.prepare('DELETE FROM demo_config WHERE key = ?').run(n170.KHOA_N170);
     xoaNho();
     const ap: string[] = [];
@@ -264,6 +282,9 @@ export async function runPrN170Tests(t: any) {
     const m = get('SELECT * FROM sos_coordination_actions WHERE id = ?', cx.id);
     assert(m.status === 'pending' && all("SELECT 1 FROM meeting_phan WHERE phoi_hop_id = ? AND trang_thai = 'mo'", cx.id).length === 2, `Meeting chưa hồi: ${JSON.stringify(m)}`);
     assert(get(`SELECT COUNT(*) n FROM sos_coordination_actions WHERE attempt_id != ?`, luot.id).n === khac, 'đụng lượt khác');
+    assert(!get(`SELECT 1 x FROM ghi_dao WHERE loai = 'chon_phoi_hop'`), 'còn ghi_dao lần chọn (rà #2779 P3-6)');
+    const ls = all(`SELECT truong FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ?`, luot.id).map((r) => r.truong as string);
+    assert(ls.includes('han') && !ls.some((x) => ['chon_phoi_hop', 'hoan_tac_chon', 'them_phuong_an'].includes(x)), `lịch sử chọn còn / xoá nhầm (rà #2779 P3-6): ${ls}`);
     assert(n170.migratePrN170(conn, []) === null, 'chạy lần hai');
   }));
 
@@ -293,6 +314,10 @@ export async function runPrN170Tests(t: any) {
     assert(all(`SELECT 1 FROM notifications WHERE dedup_key = ?`, `gv:meeting:${M[0]}0:giao:9`).length === 1, 'xoá nhầm chuông id khác');
     assert(get('SELECT 1 x FROM assessment_attempts WHERE id = ?', luot.id) && get('SELECT COUNT(*) n FROM sos_cases WHERE attempt_id = ?', luot.id).n === soCase, 'mất lượt / Case');
     assert(!cha.chaCuaLuot([luot.id]).has(luot.id), 'còn việc chính SOS');
+    /* Rà #2779 P2-1: lượt đã xoá tính lại (sửa điểm / đổi môn / vắng…) → KHÔNG sinh lại tuyến; lượt khác vẫn đồng bộ như thường. */
+    refreshOutcome(gv, luot.id); ph.syncSosCoordination(luot, resultOf(luot).sosLevel);
+    xoaNho();
+    assert(!dong().length && !cha.chaCuaLuot([luot.id]).has(luot.id), `lượt N166 sinh lại ${dong().length} việc`);
     /* migrate: khoá một lần */
     conn.prepare('DELETE FROM demo_config WHERE key = ?').run(n166.KHOA_N166);
     const ap: string[] = [];
