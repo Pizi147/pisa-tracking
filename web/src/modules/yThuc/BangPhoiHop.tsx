@@ -477,14 +477,14 @@ function FormTvv({ a, onDong, onLuu }: { a: CoordAction; onDong: () => void; onL
   );
 }
 
-/**
- * N170: mục bỏ của một việc GVCN — bỏ thẳng ("Bỏ việc…") hay chỉ "Đề nghị bỏ…" (việc hệ thống sinh, người không phải Head / QT); đang chờ Head hoặc việc đã xong
- * (Head duyệt chỉ bỏ việc còn mở) → không mục. null = không có mục bỏ.
- */
 /** Khôi phục: việc NGƯỜI DÙNG bỏ + Meeting sinh sẵn "Đã bỏ · Thi thật trong 21 ngày" (N165: Khôi phục = thêm tay); việc hệ thống bỏ theo điểm không khôi phục tay. */
 export const khoiPhucDuoc = (a: CoordAction): boolean => a.status === 'removed'
   && ((COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(a.removeReasonCode ?? '') || a.removeReasonCode === LY_DO_THI_GAN);
 
+/**
+ * N170: mục bỏ của một việc GVCN — bỏ thẳng ("Bỏ việc…") hay chỉ "Đề nghị bỏ…" (việc hệ thống sinh, người không phải Head / QT); đang chờ Head hoặc việc đã xong
+ * (Head duyệt chỉ bỏ việc còn mở) → không mục. null = không có mục bỏ.
+ */
 export const nhanBo = (a: CoordAction): string | null =>
   a.boThang !== false ? t('Bỏ việc…') : a.status === 'pending' && !a.deNghiBo ? t('Đề nghị bỏ…') : null;
 
