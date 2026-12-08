@@ -109,9 +109,9 @@ export async function runYThucTests(t: YThucTestKit) {
     assert(!rows('SELECT id FROM violations WHERE id = ? AND student_id = ? AND description = ?', del[0].entity_id, b.studentId, b.description).length, 'Vi phạm đã xoá mà còn dòng');
   });
 
-  check('YT4 (11) · DEMO (a) Trần Thu Hà: 2 vi phạm của GVBM, GVCN đã Ghi nhận → "Đã ghi nhận", không việc (không nhóm)', () => {
+  check('YT4 (11) · DEMO (a) → N158 Trần Thu Hà: 2 vi phạm của GVBM, dấu "Đã xem" cũ không đổi gì → vẫn Mới ở cụm chờ (chưa đủ 2 tuần)', () => {
     const e = em('Trần Thu Hà');
-    assert(e.vp.length === 2 && e.vp.every((v) => v.t === 'da_ghi_nhan' && v.ghiNhan) && e.nhom === null, JSON.stringify(e));
+    assert(e.vp.length === 2 && e.vp.every((v) => v.t === 'moi' && v.ghiNhan) && e.nhom === 'moi', JSON.stringify(e));
   });
 
   check('YT4 (11) · DEMO (b) Lê Quang Huy: 3 vi phạm 08–10/09 ghi 10/09 → Cần xử lý, hạn hôm nay (còn 1 ngày), bậc kế Report 1', () => {
@@ -187,9 +187,9 @@ export async function runYThucTests(t: YThucTestKit) {
     assert(the('y_thuc', 'Hà Phương Linh').some((x) => x.trangThai === 'duyet'), 'thẻ đã duyệt');
   });
 
-  check('YT4 (11) · DEMO Q5 + T27: vi phạm GVCN tự ghi là "Đã ghi nhận" (Đỗ Minh Khôi); N36: lớp thường → FT giữ bậc (Trần Hải Kiên: Report 1, 2 ở lớp BE → sang FT vẫn bậc 2, kế WL 1)', () => {
+  check('YT4 (11) · DEMO Q5 + T27 → N158: vi phạm GVCN tự ghi vẫn Mới (Đỗ Minh Khôi); N36: lớp thường → FT giữ bậc (Trần Hải Kiên: Report 1, 2 ở lớp BE → sang FT vẫn bậc 2, kế WL 1)', () => {
     const k = em('Đỗ Minh Khôi');
-    assert(k.vp.length === 2 && k.vp.every((v) => v.t === 'da_ghi_nhan'), JSON.stringify(k.vp));
+    assert(k.vp.length === 2 && k.vp.every((v) => v.t === 'moi'), JSON.stringify(k.vp));
     const ki = em('Trần Hải Kiên');
     assert(ki.bac === 2 && ki.ke === 'wl_1' && ki.vp.filter((v) => v.t === 'da_xu_ly').length === 4, JSON.stringify(ki));
   });
@@ -690,7 +690,6 @@ export async function runYThucTests(t: YThucTestKit) {
   const hv = violations(hs.id, 3);
   const noAuth = await call(null, 'GET', `/classes/${CLASS}/y-thuc`);
   const gvbmXuLy = await call(gvbm, 'POST', `/students/${hs.id}/y-thuc/xu-ly`, { violationIds: hv, performedOn: TODAY, note: 'GVBM thử xác nhận xử lý' });
-  const gvbmGhiNhan = await call(gvbm, 'POST', `/students/${hs.id}/y-thuc/ghi-nhan`, { violationIds: hv });
   const gvbmKhai = await call(gvbm, 'POST', `/students/${hs.id}/y-thuc/khai-bac`, { bac: 2, ghiChu: 'GVBM khai thử' });
   const gvbmDeXuat = await call(gvbm, 'POST', `/students/${hs.id}/y-thuc/de-xuat`, { kind: 'suspension', violationIds: hv, note: 'GVBM đề xuất thử đình chỉ' });
   const gvbmBoard = await call(gvbm, 'GET', `/classes/${CLASS}/y-thuc`);
@@ -727,9 +726,9 @@ export async function runYThucTests(t: YThucTestKit) {
 
   console.log('\nPR-J · 11. Gọi thẳng đường HTTP — máy chủ từ chối, không chỉ ẩn nút');
 
-  check('PR-J · #22 (PR-YT4) GVBM gọi thẳng API Ghi nhận · Xác nhận xử lý · Khai bậc · Đề xuất → 403; đọc tab lớp, tab HV, một lần xử lý thì được; chưa đăng nhập → 401', () => {
+  check('PR-J · #22 (PR-YT4) GVBM gọi thẳng API Xác nhận xử lý · Khai bậc · Đề xuất → 403; đọc tab lớp, tab HV, một lần xử lý thì được; chưa đăng nhập → 401', () => {
     assert(noAuth.status === 401, `Chưa đăng nhập: ${noAuth.status}`);
-    for (const [name, r] of [['xác nhận xử lý', gvbmXuLy], ['ghi nhận', gvbmGhiNhan], ['khai bậc', gvbmKhai], ['đề xuất', gvbmDeXuat]] as const) {
+    for (const [name, r] of [['xác nhận xử lý', gvbmXuLy], ['khai bậc', gvbmKhai], ['đề xuất', gvbmDeXuat]] as const) {
       assert(r.status === 403, `GVBM ${name} qua HTTP phải bị 403, được ${r.status} ${JSON.stringify(r.json)}`);
     }
     assert(gvbmRead.status === 200 && gvbmRead.json?.id === r1.json?.id && gvbmRead.json?.canManage === false, 'GVBM đọc được lần xử lý của lớp mình dạy');

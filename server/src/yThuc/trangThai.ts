@@ -190,7 +190,7 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
     const ql = quayLai.get(sid)?.slice(0, 10) ?? null;
     const truocQl = (luc: string | null | undefined) => !!ql && !!luc && (ngayTheoGioVN(luc) ?? luc.slice(0, 10)) < ql;
     const coXuLySau = new Set(dsXl.filter((m) => !truocQl(m.createdAt)).flatMap((m) => m.violationIds));
-    const vao: ViPhamVao[] = dsVp.map((v) => ({ id: v.id, occurredOn: v.occurredOn, reportedOn: v.reportedOn, ghiNhanLuc: v.ghiNhanLuc, yeuCau: v.yeuCau, khongXuLy: v.khongXuLy, vuotLuat: v.vuotLuat,
+    const vao: ViPhamVao[] = dsVp.map((v) => ({ id: v.id, occurredOn: v.occurredOn, reportedOn: v.reportedOn, yeuCau: v.yeuCau, khongXuLy: v.khongXuLy, vuotLuat: v.vuotLuat,
       dungLuuTru: !!g.ketThuc || (truocQl(v.reportedOn) && !coXuLySau.has(v.id)), xuLy: theoVp.get(v.id) ?? [] }));
     const bb = batBuocTu(vao);
     const mocLop = [g.batDau?.slice(0, 10), quayLai.get(sid)?.slice(0, 10)].filter((x): x is string => !!x).sort().pop() ?? null;

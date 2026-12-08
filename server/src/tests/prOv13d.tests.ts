@@ -1,6 +1,6 @@
 /**
  * PHÉP KIỂM OV-13d — Ý thức nhiều em cùng lúc ở mức lớp (đặc tả OV-13 §0 Q5, §3 dòng 5; mockup OV-13 mục 4).
- * Lô xử lý (bậc kế từng em, em cần QL bị loại, lỗi một em không làm hỏng em khác, chống gửi trùng) · Ghi nhận lô · Xác nhận cấp bậc lô
+ * Lô xử lý (bậc kế từng em, em cần QL bị loại, lỗi một em không làm hỏng em khác, chống gửi trùng; N158: em chưa bắt buộc xử lý được — bỏ Ghi nhận) · Xác nhận cấp bậc lô
  * (bậc 0 "Chưa có xử lý vi phạm" thoát việc 14 ngày, em đã xử lý trên web khoá) · quyền (GVCN / QL đúng lớp được, GV khác 403).
  * Mọi nhóm chạy trong giao dịch cuộn lại (`thu`).
  */
@@ -41,7 +41,7 @@ export async function runPrOv13dTests(t: YThucTestKit) {
   const kq = (r: any, sid: number) => r.em.find((x: any) => x.studentId === sid);
   const MO_TA = 'Đã gửi Report cho phụ huynh qua Zalo, PH đã đọc.';
 
-  await checkAsync('OV13d-1 · Lô xử lý: mỗi HV tự lấy bậc kế (An → Report 1 · Bình khai Report 1 → Report 2); HV có đề xuất chờ QL và HV chưa bắt buộc bị loại kèm lý do; mô tả riêng thắng mô tả chung', () => thu(() => {
+  await checkAsync('OV13d-1 · Lô xử lý: mỗi HV tự lấy bậc kế (An → Report 1 · Bình khai Report 1 → Report 2); HV có đề xuất chờ QL bị loại kèm lý do; N158: HV chưa bắt buộc vẫn xử lý được; mô tả riêng thắng mô tả chung', () => thu(() => {
     const an = moiEm(), binh = moiEm(), chi = moiEm(), huy = moiEm();
     nVp(an, 3); nVp(binh, 3); const vChi = nVp(chi, 3); nVp(huy, 1);
     xu.khaiBac(gvcn, binh, { bac: 1, ghiChu: 'Report 1 trước khi dùng web' });
@@ -53,17 +53,17 @@ export async function runPrOv13dTests(t: YThucTestKit) {
     const dong = (sid: number) => bang.em.find((x: any) => x.studentId === sid);
     assert(dong(an).xuLy.duoc && dong(an).keTiep.nhan === 'Report 1' && dong(binh).keTiep.nhan === 'Report 2', JSON.stringify([dong(an), dong(binh)]));
     assert(!dong(chi).xuLy.duoc && /chờ Head/.test(dong(chi).xuLy.lyDo.chu), JSON.stringify(dong(chi).xuLy));
-    assert(!dong(huy).xuLy.duoc && /Ghi nhận/.test(dong(huy).xuLy.lyDo.chu) && dong(huy).ghiNhan.soMoi === 1, JSON.stringify(dong(huy)));
+    assert(dong(huy).xuLy.duoc && dong(huy).xuLy.soViPham === 1 && !('ghiNhan' in dong(huy)), JSON.stringify(dong(huy)));
 
     const r = lo.loXuLy(gvcn, cid, {
       em: [{ studentId: an }, { studentId: binh, note: 'Đã gửi WL qua Zalo, bố HV xác nhận đọc.' }, { studentId: chi }, { studentId: huy }],
       performedOn: TODAY, note: MO_TA, idempotencyKey: 'ov13d-1',
     });
     assert(kq(r, an).ok && kq(r, an).nhan === 'Report 1' && kq(r, binh).ok && kq(r, binh).nhan === 'Report 2', JSON.stringify(r));
-    assert(!kq(r, chi).ok && /chờ Head/.test(kq(r, chi).loi.chu) && !kq(r, huy).ok && /Ghi nhận/.test(kq(r, huy).loi.chu), JSON.stringify(r));
+    assert(!kq(r, chi).ok && /chờ Head/.test(kq(r, chi).loi.chu) && kq(r, huy).ok && kq(r, huy).nhan === 'Report 1', JSON.stringify(r));
     assert(get(`SELECT note FROM discipline_measures WHERE student_id = ? AND status = 'done'`, binh).note.startsWith('Đã gửi WL') &&
       get(`SELECT note FROM discipline_measures WHERE student_id = ? AND status = 'done'`, an).note === MO_TA, 'mô tả riêng / chung');
-    assert(soXuLy(chi) === 0 && soXuLy(huy) === 0, 'HV bị loại không có lần xử lý');
+    assert(soXuLy(chi) === 0 && soXuLy(huy) === 1, 'HV bị loại không có lần xử lý; HV chưa bắt buộc có');
     assert(xu.yThucHocVien(gvcn, an).soBatBuoc === 0 && xu.yThucHocVien(gvcn, binh).bac === 2, 'hết bắt buộc · bậc mới');
   }));
 
@@ -86,7 +86,7 @@ export async function runPrOv13dTests(t: YThucTestKit) {
     const body = (sid: number, k: string) => ({ em: [{ studentId: sid }], performedOn: TODAY, note: MO_TA, idempotencyKey: k });
     assert(maLoi(() => lo.loXuLy(gvbm, cid, body(an, 'a'))) === 403 && maLoi(() => lo.loYThucLop(gvbm, cid).em) !== 403, 'GVBM xử lý 403 (xem vẫn được)');
     assert(maLoi(() => lo.loXuLy(P.cpManager, cid, body(an, 'b'))) === 403, 'QL chi nhánh khác 403');
-    assert(maLoi(() => lo.loGhiNhan(gvbm, cid, { studentIds: [an] })) === 403 && maLoi(() => lo.loCapBac(gvbm, cid, { em: [{ studentId: an, bac: 0 }] })) === 403, 'GVBM ghi nhận / cấp bậc 403');
+    assert(maLoi(() => lo.loCapBac(gvbm, cid, { em: [{ studentId: an, bac: 0 }] })) === 403, 'GVBM cấp bậc 403');
     assert(kq(lo.loXuLy(gvcn, cid, body(an, 'c')), an).ok, 'GVCN');
     assert(kq(lo.loXuLy(P.mbManager, cid, body(binh, 'd')), binh).ok, 'QL MB');
     const khac = get(`SELECT e.student_id FROM enrollments e WHERE e.status = 'active' AND e.class_id != ? LIMIT 1`, cid).student_id;
@@ -94,17 +94,13 @@ export async function runPrOv13dTests(t: YThucTestKit) {
     assert(!kq(r, khac).ok && /không học lớp/.test(kq(r, khac).loi.chu), JSON.stringify(r));
   }));
 
-  await checkAsync('OV13d-4 · Ghi nhận lô: mọi vi phạm Mới của các HV được ghi nhận; HV bắt buộc bị loại; trả id để Hoàn tác', () => thu(() => {
-    const huy = moiEm(), lan = moiEm(), an = moiEm();
-    const vHuy = nVp(huy, 1); nVp(lan, 2); nVp(an, 3);
-    const r = lo.loGhiNhan(gvcn, cid, { studentIds: [huy, lan, an] });
-    assert(kq(r, huy).ok && kq(r, huy).ids.length === 1 && kq(r, lan).ok && kq(r, lan).ids.length === 2, JSON.stringify(r));
-    assert(!kq(r, an).ok && /bắt buộc/.test(kq(r, an).loi.chu), 'HV bắt buộc bị loại');
-    assert(get('SELECT ghi_nhan_luc FROM violations WHERE id = ?', vHuy[0]).ghi_nhan_luc === TODAY, 'đã ghi nhận');
-    const lai = lo.loGhiNhan(gvcn, cid, { studentIds: [huy, lan] });   // rà #408 (3): mất phản hồi → gửi lại
-    assert(kq(lai, huy).ok && kq(lai, huy).ids.length === 1 && kq(lai, lan).ok, `gửi lại báo đã ghi nhận: ${JSON.stringify(lai)}`);
-    xu.boGhiNhan(gvcn, huy, kq(r, huy).ids);
-    assert(get('SELECT ghi_nhan_luc FROM violations WHERE id = ?', vHuy[0]).ghi_nhan_luc === null, 'Hoàn tác');
+  await checkAsync('OV13d-4 · N158: bỏ Ghi nhận lô (không còn hàm); HV không còn vi phạm chờ xử lý bị loại kèm lý do', () => thu(() => {
+    assert(!('loGhiNhan' in lo) && !('ghiNhan' in xu) && !('boGhiNhan' in xu), 'không còn đường Đã xem');
+    const sach = moiEm();
+    const dong = lo.loYThucLop(gvcn, cid).em.find((x: any) => x.studentId === sach);
+    assert(!dong.xuLy.duoc && /không có vi phạm chờ xử lý/.test(dong.xuLy.lyDo.chu), JSON.stringify(dong));
+    const r = lo.loXuLy(gvcn, cid, { em: [{ studentId: sach }], performedOn: TODAY, note: MO_TA, idempotencyKey: 'ov13d-4' });
+    assert(!kq(r, sach).ok && soXuLy(sach) === 0, JSON.stringify(r));
   }));
 
   await checkAsync('OV13d-5 · Xác nhận cấp bậc lô: bậc 0 "Chưa có xử lý vi phạm" lưu được và HV thoát việc 14 ngày; N66: HV đã có xử lý trên web chưa khai GVCN khai được; N50 (8): bậc đã khai GVCN sửa được', () => thu(() => {

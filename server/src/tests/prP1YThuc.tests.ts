@@ -14,7 +14,6 @@ export async function runPrP1YThucTests(t: any) {
   const { trangThaiYThuc } = await import('../yThuc/trangThai.ts');
   const { bangYThucLop } = await import('../yThuc/board.ts');
   const await_emCuaLop = await import('../yThuc/trangThai.ts');
-  const { ghiNhan } = await import('../yThuc/xuLy.ts');
   const { xemViecBaoPh } = await import('../yThuc/baoPhTvv.ts');
   const { myWork } = await import('../worklist/mywork.ts');
   const { loadPrincipal } = await import('../permissions.ts');
@@ -31,7 +30,7 @@ export async function runPrP1YThucTests(t: any) {
     assert(!d.quaHanChiXem('bat_buoc', { soBatBuoc: 0, deXuat: null }) && !d.quaHanChiXem('moi', { soBatBuoc: 0, deXuat: null }), 'nhóm khác');
   });
 
-  check('G3-1 → LG-11 · seed: vi phạm Mới không hạn, không quá hạn "xem" — HV chỉ có vi phạm Mới không ở nhóm Quá hạn, không việc yt_xem; "Đã xem" vẫn chạy', () => {
+  check('G3-1 → LG-11 · seed: vi phạm Mới không hạn, không quá hạn "xem" — HV chỉ có vi phạm Mới không ở nhóm Quá hạn, không việc yt_xem (N158: không còn "Đã xem")', () => {
     const lop = all(`SELECT DISTINCT e.class_id, e.student_id FROM enrollments e JOIN violations v ON v.student_id = e.student_id WHERE e.status = 'active'`);
     xoaNho();
     const tt = trangThaiYThuc([...new Set(lop.map((r) => r.student_id as number))]);
@@ -44,9 +43,6 @@ export async function runPrP1YThucTests(t: any) {
       xoaNho();
       const keys = [...new Set<string>((myWork(gvcn, {}) as any).items.map((i: any) => String(i.key)))].filter((k) => k.endsWith(`:${x.studentId}`));
       assert(!keys.some((k) => k.startsWith('yt_')), `HV ${x.studentId}: Công việc ${keys.join(', ')}`);
-      const ids = [...x.viPham].filter(([, v]: any) => v.t === 'moi').map(([id]: any) => id);
-      conn.exec('BEGIN IMMEDIATE');
-      try { xoaNho(); assert(ghiNhan(gvcn, x.studentId, ids).soGhiNhan === ids.length, 'Đã xem được'); } finally { conn.exec('ROLLBACK'); xoaNho(); }
     }
   });
 

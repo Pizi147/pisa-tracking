@@ -233,11 +233,11 @@ export const HAN_Y_THUC_NGAY = 5;
 export const TRANG_THAI_VP = ['moi', 'da_ghi_nhan', 'can_xu_ly', 'qua_han', 'cho_duyet', 'da_xu_ly'] as const;
 export type TrangThaiVp = (typeof TRANG_THAI_VP)[number];
 export const TRANG_THAI_VP_LABEL: Record<TrangThaiVp, string> = {
-  moi: t('Mới'), da_ghi_nhan: t('Đã xem'), can_xu_ly: t('Cần xử lý'), qua_han: t('Quá hạn'), cho_duyet: t('Chờ Head duyệt'), da_xu_ly: t('Đã xử lý'),
+  moi: t('Mới'), da_ghi_nhan: t('Lịch sử'), can_xu_ly: t('Cần xử lý'), qua_han: t('Quá hạn'), cho_duyet: t('Chờ Head duyệt'), da_xu_ly: t('Đã xử lý'),
 };
 
 export type ViPhamVao = {
-  id: number; occurredOn: string; reportedOn: string; ghiNhanLuc: string | null;
+  id: number; occurredOn: string; reportedOn: string;
   /** LG-12: người ghi yêu cầu GVCN xử lý (`yeu_cau_xu_ly`) · ngày GVCN "Không xử lý" (null = chưa / đã Hoàn tác). */
   yeuCau?: boolean; khongXuLy?: string | null;
   /** N50 (5) (rà PTA ④): Quản lý "Không xử lý" VƯỢT luật — vi phạm ra khỏi luật 3 / 2 tuần như đã đóng (việc xử lý hết). */ vuotLuat?: boolean;
@@ -293,8 +293,8 @@ export type TrangThaiViPhamKq = {
  * TRẠNG THÁI MỘT VI PHẠM — ĐÚNG MỘT NHÃN (bảng §5.4). Thứ tự (M-10):
  *   da_xu_ly (trong lần xử lý done) › cho_duyet (cho_duyet: "Chờ QL duyệt"; da_duyet: "Đã duyệt · chờ thực hiện", hạn = ngày quyết + 4)
  *   › bắt buộc: hạn = hanTheoNgay(max(batBuoc, mocLop), 5) → qua_han ('xu-ly') khi hôm nay > hạn, còn lại can_xu_ly
- *   › chưa ghi nhận: moi — KHÔNG hạn, không quá hạn (LG-11, chủ SP lời 47: bỏ việc "Đã xem"; GVCN chỉ nhận tin Cập nhật)
- *   › da_ghi_nhan.
+ *   › chưa vào lần xử lý nào: moi — KHÔNG hạn, không quá hạn (LG-11) — N158: từ NGÀY GHI + 14 tự vào Lịch sử (da_ghi_nhan "Vào lịch sử").
+ *     N158 bỏ "Đã xem": `ghi_nhan_luc` cũ không còn đổi trạng thái (cột giữ, Lịch sử vẫn đọc người đã xem).
  * Em Tạm dừng (T65): không bao giờ qua_han, không hạn.
  */
 export function trangThaiViPham(v: ViPhamVao, batBuoc: string | null, n: NguCanhHan): TrangThaiViPhamKq {
@@ -325,9 +325,16 @@ export function trangThaiViPham(v: ViPhamVao, batBuoc: string | null, n: NguCanh
   }
   /* LG-12: "Không xử lý" = việc xong (không hạn, không nhóm chờ); trạng thái trung tính như Đã xem, nhãn riêng. */
   if (v.khongXuLy) return { t: 'da_ghi_nhan', nhan: t('Không xử lý'), han: null, quaHanNgay: null, lyDoQuaHan: null };
-  if (!v.ghiNhanLuc) return { t: 'moi', nhan: TRANG_THAI_VP_LABEL.moi, han: null, quaHanNgay: null, lyDoQuaHan: null };
-  return { t: 'da_ghi_nhan', nhan: t('Đã xem'), han: null, quaHanNgay: null, lyDoQuaHan: null };
+  if (n.homNay >= vaoLichSuTu(v.reportedOn)) return { t: 'da_ghi_nhan', nhan: t('Vào lịch sử'), han: null, quaHanNgay: null, lyDoQuaHan: null };
+  return { t: 'moi', nhan: TRANG_THAI_VP_LABEL.moi, han: null, quaHanNgay: null, lyDoQuaHan: null };
 }
+
+/**
+ * N158 (chủ SP 09/12): vi phạm không đưa vào lần xử lý nào (không bắt buộc) → 2 tuần sau tự vào Lịch sử — tính lúc đọc, không hàm đêm.
+ * Mốc = NGÀY GHI (vi phạm ghi lùi ngày không biến mất ngay lúc GVCN vừa nhận tin). Vẫn xem được; khôi phục = chọn vào lần xử lý (panel, nhóm gập).
+ */
+export const NGAY_VAO_LICH_SU = 14;
+export const vaoLichSuTu = (reportedOn: string): string => addDaysIso(reportedOn.slice(0, 10), NGAY_VAO_LICH_SU);
 
 /**
  * CHUỖI ĐẾM THANG (T27, Q-C, M-07; N36 chủ SP 05/11) — id các lộ trình cùng chuỗi với `hienTai`, theo `seq`.

@@ -29,7 +29,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
   const { myWork } = await import('../worklist/mywork.ts');
   const { xoaNho, soCauSql, soDongSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts') as any;
   const { LUOT_SAU_THI_SQL } = await import('../students/tamDung.ts');
-  const { TRAN_TUYEN } = await import('./tocDoDuong.ts');
+  const { TRAN_TUYEN, TRAN_L61 } = await import('./tocDoDuong.ts');
   const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   /* Tệp ĐỘC LẬP: bản chép DB gốc riêng — mỗi phép một em mới, không cần ROLLBACK. */
   const thu = async (fn: () => void | Promise<void>) => { try { await fn(); } finally { xoaNho(); } };
@@ -156,7 +156,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
 
   /* L60 (chủ SP 07/12 ý 16.9): thử đủ luồng — sau MỖI thao tác việc đến đúng người (có ở `/my-work` người nhận, rời người vừa làm) và mở được (hàm xem của
      panel không lỗi với người nhận). Head duyệt xong → TVV có Trao đổi với PH NGAY. Thu hồi (N125) áp ngay, không thẻ chờ duyệt. */
-  await checkAsync('TUYEN0-L60 · ghi vi phạm → TVV trả lại → GV sửa → GVCN đề xuất → Head duyệt → TVV ngay → trả lại lần xử lý → GVCN gửi lại → thu hồi', () => thu(() => {
+  await checkAsync('TUYEN0-L60 · ghi vi phạm → TVV trả lại → GV sửa → GVCN đề xuất → Head duyệt → TVV ngay → trả lại lần xử lý → GVCN gửi lại → thu hồi · L61 vi phạm trong khối việc', () => thu(() => {
     const sid = moiEm();
     const viec = (p: any, nhom: string) => { xoaNho(); return ((myWork(loadPrincipal(p.userId), {}) as any).items as any[])
       .flatMap((i) => (i.group === nhom ? [i, ...(i.con ?? [])] : [])).filter((i) => i.studentId === sid); };
@@ -164,9 +164,18 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     /* ① GVBM ghi 3 vi phạm / 2 tuần → GVCN có Xử lý vi phạm. */
     const vids = [viPham(sid, 1), viPham(sid, 2), viPham(sid, 3)];
     assert(viec(gvcn, 'yt_xu_ly').length === 1, 'GVCN: Xử lý vi phạm');
+    /* L61: khối việc (`GET /giao-viec/:loai/:id`) mang vi phạm + nội dung cạnh mô tả việc chính; Trả lại tại chỗ theo đúng luật `traLai` (GVCN không, Head / TVV được). */
+    const vp = (p: any, loai: string, id: number) => { xoaNho(); return gv.xemGiaoViec(loadPrincipal(p.userId), loai, id).viPham as any[] | null; };
+    const cung = (ds: any[] | null | undefined, ids: number[]) => !!ds && ds.map((x) => x.id).sort().join() === [...ids].sort().join();
+    const k1 = vp(gvcn, 'xu_ly', sid);
+    assert(cung(k1, vids) && k1!.every((x) => /^Nói chuyện riêng lần \d$/.test(x.ten) && x.nguoiGhi === gvbm.fullName && !x.coTheTraLai && !x.traLai), `L61 cụm GVCN: ${JSON.stringify(k1)}`);
+    assert(vp(ql, 'xu_ly', sid)!.every((x) => x.coTheTraLai), 'L61: Head trả lại tại chỗ được');
     /* ② TVV trả lại một vi phạm → người ghi (GVBM) có việc, mở được; sửa + gửi lại → hết việc. */
     const r1 = tl.traLai(tvv, { violationId: vids[0], lyDo: 'Ghi rõ HV nói chuyện lúc nào trong giờ' });
     assert(viec(gvbm, 'yt_tra_lai').length === 1 && ma(() => tl.xemTraLai(gvbm, r1.id)) === 200, 'GVBM: Vi phạm bị trả lại — có việc, mở được');
+    const k2 = vp(gvbm, 'tra_lai', r1.id);
+    assert(cung(k2, [vids[0]]) && k2![0].traLai?.id === r1.id, `L61 vi phạm bị trả lại: ${JSON.stringify(k2)}`);
+    assert(vp(ql, 'xu_ly', sid)!.find((x) => x.id === vids[0])?.traLai?.id === r1.id && !vp(ql, 'xu_ly', sid)!.find((x) => x.id === vids[0])?.coTheTraLai, 'L61: đang chờ GV sửa → không trả lại lần nữa');
     tl.guiLaiTraLai(gvbm, r1.id, { sua: { description: 'HV nói chuyện riêng 10 phút đầu giờ' } });
     assert(viec(gvbm, 'yt_tra_lai').length === 0, 'GVBM gửi lại → hết việc');
     /* ③ GVCN đề xuất khác mặc định → Head có thẻ, GVCN hết Xử lý vi phạm. */
@@ -180,9 +189,21 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     const bp1 = viec(tvv, 'bao_ph_yt');
     assert(the().length === 0 && bp1.length === 1 && ma(() => bp.xemViecBaoPh(tvv, bp1[0].viecId)) === 200, `TVV sau duyệt: ${JSON.stringify(bp1.map((i) => i.key))}`);
     assert(viec(gvcn, 'yt_thuc_hien').length === 1 && ma(() => xu.xemXuLy(gvcn, nhap.id)) === 200, 'GVCN: Đã thực hiện — có việc, mở được');
+    assert(cung(vp(gvcn, 'da_thuc_hien', nhap.id), vids) && cung(vp(tvv, 'bao_ph', bp1[0].viecId), vids) && vp(tvv, 'bao_ph', bp1[0].viecId)!.every((x) => x.coTheTraLai),
+      'L61: Đã thực hiện / Trao đổi với PH mang vi phạm của lần xử lý; TVV trả lại tại chỗ được');
+    /* N152: khối chỉ đọc qua tuyến — không quyền nội dung → không vi phạm; có quyền nội dung → vi phạm nhưng không Trả lại. */
+    xoaNho();
+    const cd = (nd: boolean) => gv.xemGiaoViecChiDoc(loadPrincipal(ql.userId), 'bao_ph', bp1[0].viecId, { ten: 'x', docNd: nd }).viPham as any[] | null;
+    assert(cd(false) === null && cung(cd(true), vids) && cd(true)!.every((x) => !x.coTheTraLai), 'L61 chỉ đọc');
+    /* L61 tốc độ: khối việc vi phạm (3 vi phạm) — GET /giao-viec/:loai/:id; `TRAN_L61` (tocDoDuong). */
+    const dem = (p: any, loai: string, id: number) => { xoaNho(); let c = 0; chayTrongRequest('GET', () => { const c0 = soCauSql(); gv.xemGiaoViec(loadPrincipal(p.userId), loai, id); c = soCauSql() - c0; }); return c; };
+    const so = { baoPh: dem(tvv, 'bao_ph', bp1[0].viecId), xuLy: dem(ql, 'da_thuc_hien', nhap.id) };
+    console.log(`  [đo L61] ${JSON.stringify(so)}`);
+    assert(so.baoPh <= TRAN_L61.baoPh && so.xuLy <= TRAN_L61.daThucHien, `L61 số câu ${JSON.stringify(so)} > ${JSON.stringify(TRAN_L61)}`);
     /* ⑤ TVV trả lại cả lần xử lý → GVCN có việc (mở được), Trao đổi với PH chờ GV sửa; gửi lại → TVV chạy tiếp. */
     const r2 = tl.traLai(tvv, { measureId: nhap.id, lyDo: 'Ghi rõ biên bản đã ký chưa' });
     assert(viec(gvcn, 'yt_tra_lai').length === 1 && ma(() => tl.xemTraLai(gvcn, r2.id)) === 200, 'GVCN: Lần xử lý bị trả lại — có việc, mở được');
+    assert(cung(vp(gvcn, 'tra_lai', r2.id), vids), 'L61: lần xử lý bị trả lại mang vi phạm của lần đó');
     tl.guiLaiTraLai(gvcn, r2.id, {});
     assert(viec(gvcn, 'yt_tra_lai').length === 0 && viec(tvv, 'bao_ph_yt').length === 1, 'GVCN gửi lại → TVV còn Trao đổi với PH');
     /* ⑥ GVCN thu hồi (N125) → áp ngay: không thẻ chờ Head, TVV hết Trao đổi với PH (chưa báo PH), GVCN hết Đã thực hiện. */

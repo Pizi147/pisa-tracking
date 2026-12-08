@@ -50,7 +50,7 @@ export function buNgayPb2b(conn: any): void {
   const theoEm = new Map<number, Map<number, ViPhamVao>>();
   for (const r of rows) {
     const em = theoEm.get(r.student_id) ?? new Map<number, ViPhamVao>(); theoEm.set(r.student_id, em);
-    const v: ViPhamVao = em.get(r.id) ?? { id: r.id, occurredOn: r.occurred_on, reportedOn: r.reported_on, ghiNhanLuc: r.ghi_nhan_luc ?? null, xuLy: [] };
+    const v: ViPhamVao = em.get(r.id) ?? { id: r.id, occurredOn: r.occurred_on, reportedOn: r.reported_on, xuLy: [] };
     em.set(r.id, v);
     if (r.status) v.xuLy.push({ id: 0, kind: 'report_1', status: 'tu_choi', performedOn: null, quyetLuc: r.quyet_luc });
   }

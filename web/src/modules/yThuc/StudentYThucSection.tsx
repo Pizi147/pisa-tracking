@@ -104,8 +104,6 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
   /** PR4 (ĐB-1): việc người khác mà người xem có quyền — panel việc v30 (`viecCuaBuoc`). */
   const [viecMo, setViecMo] = useState<WorkItem | null>(null);
   const [lsVua, setLsVua] = useState<number[]>([]);
-  /* Vi phạm đang gửi Đã xem — mọi nút Đã xem khoá tới khi xong (không gửi chồng). */
-  const [dangGhi, setDangGhi] = useState(false);
   /* Hộp mô tả + tệp của MỘT vi phạm (v31 a2b) — neo ở dòng vi phạm vừa bấm. */
   const [vpMo, setVpMo] = useState<{ id: number; neo: RefObject<HTMLElement | null> } | null>(null);
   const dauRef = useRef<HTMLElement>(null);
@@ -137,16 +135,6 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
   if (loading || !d) return <Skeleton rows={5} />;
 
   const lamMoi = () => { lamMoiYThucCua({ studentIds: [studentId] }); reload(); };
-  /* Đã xem (N34): không lên bậc, vẫn tính 3 vi phạm / 2 tuần. Hoàn tác = Bỏ xem (luật không khoá cứng). */
-  const daXem = async (ids: number[], bo = false) => {
-    setDangGhi(true);
-    try {
-      await api.post(`/students/${studentId}/y-thuc/${bo ? 'bo-ghi-nhan' : 'ghi-nhan'}`, { violationIds: ids });
-      if (!bo) { setLsVua(ids); toast.hoanTac(t('Đã xem {n} vi phạm', { n: ids.length }), () => void daXem(ids, true), { key: `xem-${studentId}` }); }
-      lamMoi();
-    } catch (e: any) { toast.push('error', e.message); }
-    finally { setDangGhi(false); }
-  };
 
   const thuong = thuongVao ?? d.chuoi.nhan === 'lớp thường';
   const tenPhoiHop = thuong ? t('Phối hợp') : t('Phối hợp SOS');
@@ -193,7 +181,6 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
   /* P1 G3-1: chỉ quá hạn "xem" (không vi phạm bắt buộc) → như Mới (Đã xem). */
   const batBuoc = (d.nhom === 'bat_buoc' || d.nhom === 'qua_han') && !quaHanChiXem(d.nhom, d);
   const choGv = d.viPham.filter((v) => CHO_GV.has(v.trangThai));
-  const xemIds = choGv.filter((v) => v.trangThai === 'moi' || (v.trangThai === 'qua_han' && v.lyDoQuaHan === 'xem')).map((v) => v.id);
   /* N126 ㉖a (chủ SP 02/12): vi phạm đã "Đã xem" còn trong cửa sổ luật 3 vi phạm / 2 tuần (CÙNG hàm `conTrongCuaSoLuat3`) vẫn ở khối chờ, dấu ✓, nhóm riêng
      "Đã xem trong 2 tuần"; hết cửa sổ / vào lần xử lý (trạng thái khác `da_ghi_nhan`) mới xuống Lịch sử. Không vào nhóm: Nhắc nhở / máy rút / Dừng (ngoài luật);
      "Không xử lý" thường VẪN tính luật 3 nhưng là một quyết định của GVCN — giữ ở Lịch sử với lý do (chỉ "Không xử lý vượt luật" mới ra khỏi luật). */
@@ -226,7 +213,6 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
   if (chuaXuLy.length) {
     const nutXem = choVp.length > 0 && d.canManage && !d.deXuat && !batBuoc && (
       <span className="flex flex-wrap gap-2 px-4 pb-2.5 max-sm:px-3">
-        {xemIds.length > 0 && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" disabled={dangGhi} title={t('Đã xem, chưa cần xử lý')} onClick={() => void daXem(xemIds)}>{dangGhi ? t('Đang lưu…') : t('Đã xem · {n}', { n: xemIds.length })}</button>}
         <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => mo({ loai: 'xu-ly', studentId })}>{t('Xác nhận xử lý')}</button>
       </span>
     );

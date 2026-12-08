@@ -250,7 +250,6 @@ export type EmLo = {
   bac: number; bacNhan: string | null; keTiep: { nhan: string; bac: number };
   xuLy: { duoc: boolean; lyDo: ChuKhoa | null; soViPham: number; tomTat: string; /** id vi phạm trong đợt (khối Tệp). */ ids: number[];
     /** N146 (chủ SP 07/12): bước kế WL — HV cần thư cảnh cáo riêng, thêm ở "Sửa riêng". */ canBc?: true };
-  ghiNhan: { duoc: boolean; lyDo: ChuKhoa | null; soMoi: number };
   /** Bậc đã khai (0 = "Chưa có xử lý vi phạm"), null = chưa khai. */
   capBac: { duoc: boolean; lyDo: ChuKhoa | null; khai: number | null; luc: string | null;
     /** N70: yêu cầu sửa bậc đang chờ Head (bậc xin · hạn). */ cho?: { id: number; bac: number; han: string | null } | null };

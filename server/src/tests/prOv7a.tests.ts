@@ -187,15 +187,11 @@ export async function runPrOv7aTests(t: YThucTestKit) {
     assert(maLoi(() => xu.suaKhaiBac(gvbm, sid, { bac: 1, ghiChu: 'GVBM sửa khai bậc' })) === 403, 'GVBM 403');
   }));
 
-  await checkAsync('OV7a-2d · Ý thức: Bỏ ghi nhận → vi phạm về Mới (xoá ghi_nhan_luc), nhật ký; GVBM 403', () => thu(() => {
+  await checkAsync('OV7a-2d → N158 · Ý thức: dấu "Đã xem" cũ (ghi_nhan_luc) không đổi trạng thái — vi phạm vẫn Mới; không còn Bỏ ghi nhận', () => thu(() => {
     const sid = moiEm(); const [v1] = nVp(sid, 1);
-    xu.ghiNhan(gvcn, sid, [v1]);
-    assert(trangThaiVp(sid, v1) === 'da_ghi_nhan', 'đã ghi nhận');
-    assert(maLoi(() => xu.boGhiNhan(gvbm, sid, [v1])) === 403, 'GVBM 403');
-    assert(xu.boGhiNhan(gvcn, sid, [v1]).soBo === 1, 'bỏ một');
-    assert(get('SELECT ghi_nhan_luc FROM violations WHERE id = ?', v1).ghi_nhan_luc === null && trangThaiVp(sid, v1) === 'moi', 'về Mới');
-    assert(nhatKy('discipline.unacknowledge', sid).length === 1, 'nhật ký');
-    assert(maLoi(() => xu.boGhiNhan(gvcn, sid, [v1])) === 400, 'chưa ghi nhận → 400');
+    conn.prepare('UPDATE violations SET ghi_nhan_luc = ?, ghi_nhan_boi = ? WHERE id = ?').run(TODAY, gvcn.userId, v1);
+    assert(trangThaiVp(sid, v1) === 'moi', 'dấu cũ không làm vi phạm rời cụm');
+    assert(!('boGhiNhan' in xu) && !('ghiNhan' in xu), 'không còn đường Đã xem / Bỏ ghi nhận');
   }));
 
   await checkAsync('OV7a-2e · Ý thức: đề xuất "Gửi QL" còn chờ — GVCN sửa ghi chú (thẻ + lần xử lý cùng đổi, đếm bằng chứng lại), Rút (thẻ đóng, không chuông, vi phạm về chưa xử lý); QL đã duyệt → 400', () => thu(() => {

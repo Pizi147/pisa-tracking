@@ -8,6 +8,8 @@ export const EN_OV13D = {
   'không có vi phạm bắt buộc xử lý': 'no incident requiring action',
   'đang bắt buộc xử lý — dùng Xác nhận xử lý': 'action required — use Confirm action',
   'không có vi phạm Mới': 'no New incidents',
+  'không có vi phạm chờ xử lý': 'no incidents awaiting action',
+  'Vào lịch sử': 'Moved to history',
   'chưa có lộ trình': 'no learning path yet',
   'đã có xử lý · chỉ Head sửa': 'already actioned · Heads only',
   'đã có xử lý trên web': 'already actioned on the web',

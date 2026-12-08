@@ -1564,10 +1564,6 @@ api.post('/classes/:id/y-thuc/lo/xu-ly', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return loYThucSvc.loXuLy(principalOf(req), pInt(req, 'id'), yThucBody(req));
 }));
-api.post('/classes/:id/y-thuc/lo/ghi-nhan', requireAuth, wrap((req) => {
-  maybeSimulateSaveFailure();
-  return loYThucSvc.loGhiNhan(principalOf(req), pInt(req, 'id'), yThucBody(req));
-}));
 api.post('/classes/:id/y-thuc/lo/cap-bac', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return loYThucSvc.loCapBac(principalOf(req), pInt(req, 'id'), yThucBody(req));
@@ -1680,16 +1676,6 @@ api.patch('/discipline-measures/:id', requireAuth, wrap((req) => {
   return xuLySvc.suaXuLy(principalOf(req), pInt(req, 'id'), { note: b.note, performedOn: b.performedOn, performerSelf: b.performerSelf, performerUserId: b.performerUserId, performerName: b.performerName });
 }));
 
-/** V4-1: Ghi nhận — "đã xem, không cần biện pháp". Vi phạm đang bắt buộc thì từ chối (V4-2). */
-api.post('/students/:id/y-thuc/ghi-nhan', requireAuth, wrap((req) => {
-  maybeSimulateSaveFailure();
-  return xuLySvc.ghiNhan(principalOf(req), pInt(req, 'id'), yThucBody(req).violationIds);
-}));
-/** OV-7a: Bỏ ghi nhận bấm nhầm — vi phạm về Mới. */
-api.post('/students/:id/y-thuc/bo-ghi-nhan', requireAuth, wrap((req) => {
-  maybeSimulateSaveFailure();
-  return xuLySvc.boGhiNhan(principalOf(req), pInt(req, 'id'), yThucBody(req).violationIds);
-}));
 /** V4-7: Xác nhận xử lý một bước — bậc do máy chủ tính (`bacDaThay` lệch → 409). */
 api.post('/students/:id/y-thuc/xu-ly', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();

@@ -18,17 +18,17 @@ import { lamMoiYThucCua, type BangLo, type EmLo, type KqEm } from './kieu.ts';
 import { TepTuViPham } from './TepTuViPham.tsx';
 const KhaiBacLoPanel = lazyHop(() => import('./KhaiBacLoPanel.tsx').then((x) => x.KhaiBacLoPanel));
 
-export type ViecLo = 'xu-ly' | 'ghi-nhan' | 'cap-bac';
+export type ViecLo = 'xu-ly' | 'cap-bac';
 /** Đề xuất 9 (S4): một ngưỡng với máy chủ (`MO_TA_MIN` = `CHU_TOI_THIEU`, xuLy.ts). */
 const MO_TA_MIN = CHU_TOI_THIEU;
 /** N146: cùng khoá với máy chủ (`lo.ts` CHU_WL_LO) — HV WL chưa có thư cảnh cáo riêng. */
 const LOI_WL_LO = kem('Cần thư WL riêng — Sửa riêng để thêm tệp.');
-const duocCua = (e: EmLo, viec: ViecLo) => (viec === 'xu-ly' ? e.xuLy : viec === 'ghi-nhan' ? e.ghiNhan : e.capBac);
+const duocCua = (e: EmLo, viec: ViecLo) => (viec === 'xu-ly' ? e.xuLy : e.capBac);
 /**
  * Rà #408: một lời gọi phải xong trong ~7,5 s (Netlify) — chia em thành lô nhỏ, gửi lần lượt, tự gửi tiếp (xử lý ~15 câu SQL / em, cấp bậc /
- * ghi nhận ~6 câu / em). Lời gọi hỏng (mạng, 503) thì dừng; em chưa gửi vẫn còn để Thử lại.
+ * ~6 câu / em). Lời gọi hỏng (mạng, 503) thì dừng; em chưa gửi vẫn còn để Thử lại.
  */
-export const CO_LO: Record<ViecLo, number> = { 'xu-ly': 4, 'ghi-nhan': 12, 'cap-bac': 12 };
+export const CO_LO: Record<ViecLo, number> = { 'xu-ly': 4, 'cap-bac': 12 };
 export async function guiTheoLo(ids: readonly number[], co: number, gui: (lo: number[]) => Promise<{ em: KqEm[] }>, moiLo: (em: KqEm[]) => void) {
   for (let i = 0; i < ids.length; i += co) moiLo((await gui(ids.slice(i, i + co))).em);
 }
@@ -36,10 +36,9 @@ export async function guiTheoLo(ids: readonly number[], co: number, gui: (lo: nu
 const CHIP_BAC = [BAC_0_NHAN, ...THANG.map((k) => nhanLoaiXuLy(k))];
 
 /**
- * Ý THỨC NHIỀU EM CÙNG LÚC (OV-13d, mockup OV-13 mục 4, khuôn panel v3) — MỘT panel cho ba hành động trên các em đã chọn ở tab Ý thức lớp hoặc
+ * Ý THỨC NHIỀU EM CÙNG LÚC (OV-13d, mockup OV-13 mục 4, khuôn panel v3) — MỘT panel cho hai hành động (N158: bỏ Ghi nhận) trên các em đã chọn ở tab Ý thức lớp hoặc
  * dòng gộp Ý thức ở Công việc:
  *   xu-ly     Xác nhận xử lý chung: em hợp lệ tick sẵn ("An → Report 2"), Ngày · Người · Mô tả chung, "Sửa riêng" mô tả từng em ngay dưới em.
- *   ghi-nhan  Ghi nhận mọi vi phạm Mới của các em; Hoàn tác ngay trong panel.
  *   cap-bac   Bảng em × chip bậc (bậc 0 "Chưa có xử lý vi phạm"); em đã có xử lý trên web khoá (chỉ QL sửa bậc đã khai). Em chưa chọn bậc không gửi.
  * Em không làm được hành động này nằm ở "Không đưa vào" kèm lý do (máy chủ quyết). Kết quả theo từng em: em xong ✓, em lỗi giữ lại kèm lý do + Thử lại.
  * Danh sách em CHỐT lúc mở (lưu xong em không nhảy nhóm); bậc / bậc kế đọc bản mới nhất.
@@ -114,7 +113,7 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, 
   }, [data, ds, studentIds, viec]);
 
   /* CV-6 (N110, mockup v30 h1 `xu-ly-lo`): cùng tên việc ở danh sách. */
-  const tieuDe = viec === 'xu-ly' ? t('Xử lý vi phạm') : viec === 'ghi-nhan' ? t('Ghi nhận') : t('Xác nhận cấp bậc');
+  const tieuDe = viec === 'xu-ly' ? t('Xử lý vi phạm') : t('Xác nhận cấp bậc');
   const dau = (n: number) => ({ loai: t('Việc'), han: han ? <ChipHan loai="xu-ly-vi-pham" han={han} /> : undefined, dong2: [<b key="n" className="text-slate-100">{t('{n} HV', { n })}</b>, lop ?? data?.classCode ?? null, t('Ý thức')] });
   /* R4 P7: đầu panel dựng từ props (hạn · lớp) ngay lúc tải / lỗi; lỗi tải có Thử lại. */
   const dauTai = { loai: t('Việc'), han: han ? <ChipHan loai="xu-ly-vi-pham" han={han} /> : undefined, dong2: [lop ?? null, t('Ý thức')] };
@@ -153,7 +152,7 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, 
     try {
       const duong = `/classes/${classId}/y-thuc/lo/${viec}`;
       await guiTheoLo(gui, CO_LO[viec], async (lo) => {
-        if (viec !== 'xu-ly') return api.post<{ em: KqEm[] }>(duong, viec === 'ghi-nhan' ? { studentIds: lo } : { em: lo.map((sid) => ({ studentId: sid, bac: bac[sid] })) });
+        if (viec !== 'xu-ly') return api.post<{ em: KqEm[] }>(duong, { em: lo.map((sid) => ({ studentId: sid, bac: bac[sid] })) });
         /* N146: HV bước kế WL — thư cảnh cáo riêng tải lên nháp của HV TRƯỚC; thiếu / tải lỗi → báo tại hàng HV, không gửi HV đó (HV khác vẫn lưu). */
         const loiTruoc: KqEm[] = []; const emGui: Record<string, unknown>[] = [];
         for (const sid of lo) {
@@ -193,23 +192,10 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, 
     }
   };
 
-  /* Ghi nhận bấm nhầm: bỏ ghi nhận đúng các vi phạm vừa ghi nhận của từng em (đường một em sẵn có). */
-  const hoanTac = async () => {
-    const ok = [...kq.values()].filter((x) => x.ok && x.ids?.length);
-    setBusy(true);
-    const r = await Promise.allSettled(ok.map((x) => api.post(`/students/${x.studentId}/y-thuc/bo-ghi-nhan`, { violationIds: x.ids })));
-    setBusy(false);
-    const hong = r.filter((x) => x.status === 'rejected').length;
-    setKq((m) => { const n = new Map(m); ok.forEach((x, i) => { if (r[i].status === 'fulfilled') n.delete(x.studentId); }); return n; });
-    onDone?.(); lamMoiYThucCua({ classId }); reload();
-    if (hong) toast.push('error', t('{n} HV chưa hoàn tác được — thử lại.', { n: hong }));
-  };
-
   const xongHet = soOk > 0 && !gui.length;
   const nhanNut = xongHet ? t('Xong')
     : soLoi > 0 && soOk > 0 ? t('Thử lại · {n} HV', { n: gui.length })
-    : viec === 'xu-ly' ? t('Xác nhận xử lý · {n} HV', { n: gui.length })
-    : viec === 'ghi-nhan' ? t('Ghi nhận · {n} HV', { n: gui.length }) : t('Xác nhận cấp bậc · {n} HV', { n: gui.length });
+    : viec === 'xu-ly' ? t('Xác nhận xử lý · {n} HV', { n: gui.length }) : t('Xác nhận cấp bậc · {n} HV', { n: gui.length });
   const nutChinh = (
     <button type="button" className="btn btn-primary min-h-[40px] px-4 font-bold" disabled={busy || (!xongHet && !gui.length)}
       onClick={xongHet ? onClose : () => void luu()}>{busy ? t('Đang lưu…') : nhanNut}</button>
@@ -218,22 +204,18 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, 
     : busy || loiLuu ? <TrangThaiLuu tt={busy ? 'dang' : 'loi'} loi={loiLuu} onThuLai={() => void luu()} />
     : soOk || soLoi ? (
       <span role="status" className="flex w-full flex-wrap items-center gap-2">
-        {soOk > 0 && <span className="font-semibold text-ok">✓ {viec === 'ghi-nhan'
-          ? t('Đã ghi nhận {so} vi phạm · {n} HV', { so: [...kq.values()].reduce((s, x) => s + (x.ok ? x.ids?.length ?? 0 : 0), 0), n: soOk })
-          : t('Đã lưu {n} HV', { n: soOk })}</span>}
+        {soOk > 0 && <span className="font-semibold text-ok">✓ {t('Đã lưu {n} HV', { n: soOk })}</span>}
         {soLoi > 0 && <span role="alert" className="font-semibold text-bad">⚠ {t('{n} HV chưa lưu', { n: soLoi })}</span>}
         <span className="flex-1" />
-        {viec === 'ghi-nhan' && soOk > 0 && <NutChu disabled={busy} onClick={() => void hoanTac()}>{t('Hoàn tác')}</NutChu>}
       </span>
     ) : undefined;
 
-  /** Một dòng em: ô tick (xu-ly / ghi-nhan) · tên + kết quả · dòng phụ; em xong gập ✓, em lỗi hiện lý do. */
+  /** Một dòng em: ô tick (xu-ly) · tên + kết quả · dòng phụ; em xong gập ✓, em lỗi hiện lý do. */
   const dongEm = (e: EmLo) => {
     const m = moiNhat(e);
     const k = kq.get(e.studentId);
     const xong = !!k?.ok;
-    const phu = viec === 'xu-ly' ? [t('{n} vi phạm', { n: m.xuLy.soViPham }), m.xuLy.tomTat].filter(Boolean).join(' · ')
-      : t('{n} vi phạm mới', { n: m.ghiNhan.soMoi });
+    const phu = [t('{n} vi phạm', { n: m.xuLy.soViPham }), m.xuLy.tomTat].filter(Boolean).join(' · ');
     return (
       <li key={e.studentId} className="py-1.5">
         <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2">

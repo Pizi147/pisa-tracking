@@ -1,8 +1,7 @@
 /**
- * XỬ LÝ Ý THỨC v4 (PR-YT4, §5.4) — thay `measures.ts` của PR-J. GVCN đóng từng vi phạm bằng MỘT trong hai cách:
+ * XỬ LÝ Ý THỨC v4 (PR-YT4, §5.4) — thay `measures.ts` của PR-J. N158 (chủ SP 09/12): bỏ "Đã xem" — vi phạm chưa xử lý chờ ở cụm, ghi ≥ 2 tuần
+ * thì vào Lịch sử (`vaoLichSuTu`); GVCN xử lý cả cụm bằng:
  *
- *   Ghi nhận          "đã xem, không cần biện pháp" (V4-1, V4-6) — không đẩy bậc, vẫn đếm vào luật ≥ 3. Vi phạm đang BẮT BUỘC thì không
- *                     Ghi nhận được (V4-2).
  *   Xác nhận xử lý    MỘT bước (V4-7): vi phạm · bậc kế tiếp (máy chủ tự tính, client KHÔNG gửi loại) · ngày ≤ hôm nay · người thực hiện
  *                     · mô tả ≥ 8 ký tự (N56 ③: trống → máy tự ghi) · tệp tuỳ chọn (tải sau vào chủ `discipline_measure`). Lưu là `done`.
  *
@@ -136,7 +135,7 @@ function moTaTuDong(ids: readonly number[], kind: string): string {
   return [`**${nhanLoaiXuLy(kind)}**`, ten].filter(Boolean).join(' · ').slice(0, MO_TA_TOI_DA);
 }
 
-// ---------------------------------------------------------------- Ghi nhận (V4-1, V4-2, V4-6)
+// ---------------------------------------------------------------- Khai bậc
 
 /**
  * PR-Dọn (6f): việc NHẮC "Khai bậc" ở Công việc — có chuỗi, chưa lần xử lý nào trong chuỗi, chưa từng khai (em cũ trước khi có web).
@@ -148,50 +147,7 @@ export const khaiDuoc = (em: { chuoi: readonly unknown[]; soXuLyChuoi: number; t
 /** N66: khai MỚI (chuỗi chưa có dòng khai) — chỉ cần em có chuỗi; đã khai thì là Sửa. */
 export const khaiMoDuoc = (em: { chuoi: readonly unknown[]; khai: unknown }): boolean => em.chuoi.length > 0 && !em.khai;
 
-export function ghiNhan(p: Principal, studentId: number, violationIds: unknown): { ok: true; soGhiNhan: number } {
-  const hv = hocVien(studentId);
-  requireManageDiscipline(p, studentId, MANAGE_MESSAGE);
-  const em = emCua(studentId);
-  const ids = viPhamChon(em, violationIds);
-  /* RKC-3a (PTA 07/11, luật thang vi phạm): GV giữ luật — bắt buộc xử lý thì dùng Xác nhận xử lý; Quản lý vượt được, hỏi một câu nêu luật (nhật ký Ghi nhận như thường). */
-  if (ids.some((id) => { const t = em.viPham.get(id)!; return t.t === 'can_xu_ly' || t.lyDoQuaHan === 'xu-ly'; })) {
-    if (!duyetYThuc(p, { studentId })) throw badRequest('HV đang phải xử lý bắt buộc — dùng Xác nhận xử lý (Head Ghi nhận được).');
-    canXacNhan('HV đang phải xử lý bắt buộc — vẫn chỉ Ghi nhận (bỏ qua luật xử lý)?', undefined, 'Vẫn ghi nhận');
-  }
-  return { ok: true, soGhiNhan: luuGhiNhan(p, hv, studentId, ids, demoToday()) };
-}
-
-/** Phần GHI của Ghi nhận (đã kiểm quyền + vi phạm) — OV-13d lô gọi thẳng, khỏi kiểm lặp từng em. Trả số vi phạm vừa ghi nhận. */
-export function luuGhiNhan(p: Principal, hv: { student_code: string }, studentId: number, ids: readonly number[], homNay: string): number {
-  return tx(() => {
-    const doi = db().prepare(
-      `UPDATE violations SET ghi_nhan_luc = ?, ghi_nhan_boi = ? WHERE student_id = ? AND ghi_nhan_luc IS NULL AND id IN (${ids.map(() => '?').join(',')})`,
-    ).run(homNay, p.userId, studentId, ...ids).changes as number;
-    if (doi) {
-      writeAudit({ actorUserId: p.userId, action: 'discipline.acknowledge', entityType: 'student', entityId: studentId,
-        entityLabel: `${hv.student_code} · Ghi nhận ${doi} vi phạm`, after: { violationIds: ids } });
-    }
-    return doi;
-  });
-}
-
-/** OV-7a: Bỏ ghi nhận bấm nhầm — xoá `ghi_nhan_luc`, vi phạm về Mới (luật trạng thái tự tính lại). Cùng quyền với Ghi nhận. */
-export function boGhiNhan(p: Principal, studentId: number, violationIds: unknown): { ok: true; soBo: number } {
-  const hv = hocVien(studentId);
-  requireManageDiscipline(p, studentId, MANAGE_MESSAGE);
-  const ids = [...new Set((Array.isArray(violationIds) ? violationIds : []).map(Number).filter((x) => Number.isInteger(x) && x > 0))];
-  if (!ids.length) throw badRequest('Chọn ít nhất một vi phạm.');
-  return tx(() => {
-    const doi = db().prepare(
-      `UPDATE violations SET ghi_nhan_luc = NULL, ghi_nhan_boi = NULL WHERE student_id = ? AND ghi_nhan_luc IS NOT NULL AND id IN (${ids.map(() => '?').join(',')})`,
-    ).run(studentId, ...ids).changes as number;
-    if (!doi) throw badRequest('Vi phạm đã chọn chưa được ghi nhận — mở lại panel.');
-    chotHanXuLy([studentId]);
-    writeAudit({ actorUserId: p.userId, action: 'discipline.unacknowledge', entityType: 'student', entityId: studentId,
-      entityLabel: `${hv.student_code} · Bỏ ghi nhận ${doi} vi phạm`, before: { ghiNhan: ids }, after: { ghiNhan: [] } });
-    return { ok: true as const, soBo: doi };
-  });
-}
+/* N158 (chủ SP 09/12): bỏ "Đã xem" (Ghi nhận / Bỏ ghi nhận, một em và lô) — vi phạm chưa xử lý ở cụm chờ, 2 tuần sau tự vào Lịch sử (`vaoLichSuTu`). */
 
 // ---------------------------------------------------------------- Xác nhận xử lý một bước (V4-7, V4-8, V4-12)
 
@@ -818,14 +774,14 @@ export function yThucHocVien(p: Principal, studentId: number, o: { phamVi?: 'chu
 /**
  * Sau khi ghi vi phạm (TRONG giao dịch ghi) của MỘT em — gọi một lần cho cả lần lưu, `violationId` = dòng cuối:
  *   · lần ghi làm em thành bắt buộc → GVCN: "Cần xử lý · {HV} · 3 vi phạm trong 2 tuần · trước dd/mm" (V4-2, việc `yt_xu_ly`). Dedup em + ngày.
- *   · còn lại, người ghi không phải GVCN → MỘT tin Cập nhật (LG-11, lời 47 — thay việc "Đã xem"): GVCN lớp em đang học, không có GVCN → Quản lý
+ *   · còn lại, người ghi không phải GVCN → MỘT tin Cập nhật (LG-11, lời 47; N158: mở thẳng panel Xử lý): GVCN lớp em đang học, không có GVCN → Quản lý
  *     chi nhánh (trừ người ghi). Kể cả "Chỉ nhắc nhở". Không vào số việc (`discipline_de_biet` = Để biết); bấm / ✓ ghi `read_at`. Dedup theo vi phạm.
  */
 export function baoKhiGhiViPham(p: Principal, studentId: number, violationId: number, category: string | readonly string[], truocBatBuoc: boolean, emSau?: EmYThuc,
-  o: { chiNhac?: boolean; yeuCau?: boolean } = {}) {
+  o: { chiNhac?: boolean; yeuCau?: boolean; /** Lô đã đọc HV — khỏi đọc lại mỗi em (N158). */ hv?: { full_name: string; branch_id: number | null } } = {}) {
   const em = emSau ?? emCua(studentId);
   if (em.tamDung || em.gvcnId === p.userId) return;
-  const hv = hocVien(studentId);
+  const hv = o.hv ?? hocVien(studentId);
   const homNay = demoToday();
   const nhom = typeof category === 'string' ? VIOLATION_CATEGORY_LABEL[category as ViolationCategory] ?? category : nhanNhomViPham(category);   // N82: nhiều nhóm
   /* LG-12: người ghi yêu cầu xử lý → GVCN (lớp không GVCN: Quản lý chi nhánh, trừ người ghi) có việc `yt_xu_ly` ngay; tin "Cần làm" (`discipline`,
@@ -847,7 +803,8 @@ export function baoKhiGhiViPham(p: Principal, studentId: number, violationId: nu
   const nguoiNhan = em.gvcnId ? [em.gvcnId] : hv.branch_id ? quanLyCuaChiNhanh(hv.branch_id).filter((u) => u !== p.userId) : [];
   for (const userId of nguoiNhan) {
     notify({ userId, kind: 'discipline_de_biet', title: o.chiNhac ? `Nhắc nhở · ${hv.full_name} · ${nhom} · ${p.fullName} ghi` : `Vi phạm mới · ${hv.full_name} · ${nhom} · ${p.fullName} ghi`,
-      entityType: 'student', entityId: studentId, dedupKey: `yt-moi:${violationId}`, duong: duongHoSoHocVien(studentId, { tab: 'y-thuc' }) });
+      /* N158 (chủ SP 09/12): tin Vi phạm mới mở thẳng panel Xử lý vi phạm của cả cụm (bỏ "Đã xem"); Nhắc nhở chỉ mở tab Ý thức. */
+      entityType: 'student', entityId: studentId, dedupKey: `yt-moi:${violationId}`, duong: o.chiNhac ? duongHoSoHocVien(studentId, { tab: 'y-thuc' }) : duongXuLy(studentId) });
   }
 }
 
@@ -874,7 +831,7 @@ export const HOAN_TAC_KHONG_XU_LY_MS = 60_000;
  */
 export function khongXuLy(p: Principal, violationId: number, v: { lyDo?: unknown }): { ok: true; violation: ViolationView } {
   const { r, em: em0 } = viPhamYeuCau(p, violationId);
-  if (!r.yeu_cau_xu_ly) throw badRequest('Vi phạm này không có yêu cầu xử lý — dùng Xác nhận xử lý hoặc Đã xem.');
+  if (!r.yeu_cau_xu_ly) throw badRequest('Vi phạm này không có yêu cầu xử lý — dùng Xác nhận xử lý.');
   if (r.khong_xu_ly_luc) throw conflict('Vi phạm này đã ghi "Không xử lý" — mở lại panel.');
   const lyDo = String(v.lyDo ?? '').trim();
   if (lyDo.length < CHU_TOI_THIEU) throw badRequest(`Lý do không xử lý: ít nhất ${CHU_TOI_THIEU} ký tự (gửi cho người ghi vi phạm).`);
@@ -935,7 +892,7 @@ export function dangBatBuoc(studentId: number, em: EmYThuc = emCua(studentId)): 
   return em.soBatBuoc > 0;
 }
 
-/** Người ghi có phải GVCN lớp em đang học (Q5 — tự Ghi nhận). */
+/** Người ghi có phải GVCN lớp em đang học (Q5). */
 export function laGvcnDangHoc(p: Principal, studentId: number, em: EmYThuc = emCua(studentId)): boolean {
   return em.gvcnId === p.userId || (!!em.lopId && p.assignments.some((a) => a.isCore && a.classId === em.lopId
     && a.effectiveFrom <= demoToday() && (!a.effectiveTo || a.effectiveTo >= demoToday())));
@@ -1385,7 +1342,7 @@ export function hoanTacXuLy(p: Principal, measureId: number): { ok: true } {
     db().prepare(`DELETE FROM notifications WHERE dedup_key = ?`).run(`yt-xu-ly:${measureId}`);
     db().prepare(`DELETE FROM discipline_measures WHERE id = ? AND status = 'done'`).run(measureId);
     for (const vid of vIds) noteMeasureChange(vid, measureId, null, p.userId);
-    /* ponytail: phản hồi đặt hôm nay bởi chính lần này → gỡ khi vi phạm không còn dấu khác (chưa Đã xem, không lần xử lý khác); dấu cũ hơn giữ. */
+    /* ponytail: phản hồi đặt hôm nay bởi chính lần này → gỡ khi vi phạm không còn dấu khác (chưa Đã xem cũ, không lần xử lý khác); dấu cũ hơn giữ. */
     if (vIds.length) {
       db().prepare(`UPDATE violations SET phan_hoi_ngay = NULL WHERE id IN (${vIds.map(() => '?').join(',')}) AND phan_hoi_ngay = ? AND ghi_nhan_luc IS NULL
         AND NOT EXISTS (SELECT 1 FROM measure_violations mv WHERE mv.violation_id = violations.id)`).run(...vIds, demoToday());
