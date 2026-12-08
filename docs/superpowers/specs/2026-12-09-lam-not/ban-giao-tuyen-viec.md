@@ -120,3 +120,13 @@ Lỗ hổng chính: không bước nào sửa tên được · NG / GC không s�
 6. **Bỏ việc chính Chuyển lớp / Đổi GV** (thay cho xoá — xoá thì máy tạo lại, đã chặn ở PR L30–L34): Bỏ = Dừng hẳn cả tuyến, lệnh vẫn còn. Đồng ý?
 
 Ước lượng: lớn (khung quyền chung + ~9 đường + test quyền từng đường) → đề xuất chia 2 PR máy chủ: ① khung quyền + lịch sử + Hoàn tác + tên ghi đè (mọi loại khung chung) ② Bỏ / Mở lại cả tuyến + xoá cả cây + PA.
+
+### 7.4 PTA chốt 08/12 (đã ghi dòng N167 plan.md) — hướng 7.2 đạt
+1. Bước máy sinh → PT sửa hạn thẳng; việc giao tay → PT Đề nghị hạn, người giao quyết.
+2. GĐCN cùng tầng QL.
+3. Case đổi phụ trách giữ N154 (Head); thêm theo dõi + Khẩn cho người giữ Case.
+4. PA thêm hạn / theo dõi / Khẩn qua khung chung; Case giữ panel riêng.
+5. NG · QL xoá việc tay kể cả đã có cập nhật / việc con → Thùng rác cả cây, khôi phục cả cây; xác nhận nêu số cập nhật + số việc con. PT chỉ Dừng hẳn.
+6. Bỏ = Dừng hẳn cả tuyến + Mở lại; lệnh vẫn còn.
+
+Chia 2 PR máy chủ (①, ② như trên). **PR ① tách từ main SAU khi PR L30–L34 merge.** Mỗi PR: mục "Tốc độ + compute" (quyền tính từ dòng đã đọc, 0 câu thêm; đo trước / sau các đường /my-work) · test quyền từng đường · `/security-review` + `/code-review high`.
