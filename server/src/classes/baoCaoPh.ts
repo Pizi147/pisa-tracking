@@ -528,26 +528,28 @@ export function luuBaoCaoPh(p: Principal, classId: number, body: any) {
   const b: BanGhiBc = { muc, datSan, chu, diemSua, boDiem };
   const du = phanDu(ph, b) ? 1 : 0;
   const luc = nowIso();
-  /* N172: lịch sử — MỘT câu đọc bản đang lưu + dòng lịch sử cuối của ô; ghi lịch sử TRƯỚC bài (bài lỗi → lần thử lại gộp vào đúng dòng này, không mất "trước"). */
-  const cu = db().prepare(
-    `SELECT b.id, b.muc, b.dat_san, b.chu, b.diem_sua, b.bo_diem, l.id AS ls_id, l.nguoi AS ls_nguoi, l.luc AS ls_luc, l.kieu AS ls_kieu
-       FROM (SELECT ? AS dot, ? AS sid, ? AS phan) k
-       LEFT JOIN bao_cao_ph b ON b.dot = k.dot AND b.student_id = k.sid AND b.phan = k.phan
-       LEFT JOIN bao_cao_ph_ls l ON l.id = (SELECT MAX(id) FROM bao_cao_ph_ls WHERE dot = k.dot AND student_id = k.sid AND phan = k.phan)`,
-  ).get(d.ma, sid, ph.khoa) as any;
-  const truoc = cu?.id ? anhBc(docBanGhi(cu)) : null;
-  const sau = anhBc(b);
-  if (truoc !== sau) {
-    if (cu?.ls_id && cu.ls_kieu === 'luu' && cu.ls_nguoi === p.userId && Date.parse(luc) - Date.parse(cu.ls_luc) < GOP_LS_MS) {
-      db().prepare('UPDATE bao_cao_ph_ls SET sau = ?, luc = ? WHERE id = ?').run(sau, luc, cu.ls_id);
-    } else db().prepare(`${DAU_LS} VALUES (?,?,?,?,?,?,?,?,?)`).run(classId, d.ma, sid, ph.khoa, p.userId, luc, 'luu', truoc, sau);
-  }
-  db().prepare(
-    `INSERT INTO bao_cao_ph (class_id, dot, student_id, phan, muc, dat_san, chu, diem_sua, du, sua_boi, sua_luc, bo_diem)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
-     ON CONFLICT (dot, student_id, phan) DO UPDATE SET class_id = excluded.class_id, muc = excluded.muc, dat_san = excluded.dat_san, chu = excluded.chu,
-       diem_sua = excluded.diem_sua, du = excluded.du, sua_boi = excluded.sua_boi, sua_luc = excluded.sua_luc, bo_diem = excluded.bo_diem`,
-  ).run(classId, d.ma, sid, ph.khoa, JSON.stringify(muc), JSON.stringify(datSan), chu, diemSua, du, p.userId, luc, boDiem ? 1 : 0);
+  /* N172: lịch sử — MỘT câu đọc bản đang lưu + dòng lịch sử cuối của ô; đọc + ghi lịch sử + ghi bài cùng MỘT giao dịch (hai người lưu cùng ô: lịch sử không lệch bài; bài lỗi → lịch sử cuộn lại). */
+  tx(() => {
+    const cu = db().prepare(
+      `SELECT b.id, b.muc, b.dat_san, b.chu, b.diem_sua, b.bo_diem, l.id AS ls_id, l.nguoi AS ls_nguoi, l.luc AS ls_luc, l.kieu AS ls_kieu
+         FROM (SELECT ? AS dot, ? AS sid, ? AS phan) k
+         LEFT JOIN bao_cao_ph b ON b.dot = k.dot AND b.student_id = k.sid AND b.phan = k.phan
+         LEFT JOIN bao_cao_ph_ls l ON l.id = (SELECT MAX(id) FROM bao_cao_ph_ls WHERE dot = k.dot AND student_id = k.sid AND phan = k.phan)`,
+    ).get(d.ma, sid, ph.khoa) as any;
+    const truoc = cu?.id ? anhBc(docBanGhi(cu)) : null;
+    const sau = anhBc(b);
+    if (truoc !== sau) {
+      if (cu?.ls_id && cu.ls_kieu === 'luu' && cu.ls_nguoi === p.userId && Date.parse(luc) - Date.parse(cu.ls_luc) < GOP_LS_MS) {
+        db().prepare('UPDATE bao_cao_ph_ls SET sau = ?, luc = ? WHERE id = ?').run(sau, luc, cu.ls_id);
+      } else db().prepare(`${DAU_LS} VALUES (?,?,?,?,?,?,?,?,?)`).run(classId, d.ma, sid, ph.khoa, p.userId, luc, 'luu', truoc, sau);
+    }
+    db().prepare(
+      `INSERT INTO bao_cao_ph (class_id, dot, student_id, phan, muc, dat_san, chu, diem_sua, du, sua_boi, sua_luc, bo_diem)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+       ON CONFLICT (dot, student_id, phan) DO UPDATE SET class_id = excluded.class_id, muc = excluded.muc, dat_san = excluded.dat_san, chu = excluded.chu,
+         diem_sua = excluded.diem_sua, du = excluded.du, sua_boi = excluded.sua_boi, sua_luc = excluded.sua_luc, bo_diem = excluded.bo_diem`,
+    ).run(classId, d.ma, sid, ph.khoa, JSON.stringify(muc), JSON.stringify(datSan), chu, diemSua, du, p.userId, luc, boDiem ? 1 : 0);
+  });
   writeAudit({ actorUserId: p.userId, action: 'bao_cao_ph.luu', entityType: 'student', entityId: sid, entityLabel: c.code,
     after: { dot: d.ma, phan: ph.khoa, du: !!du, vietHo: !toi, ...(boDiem ? { boDiem } : {}) } });
   if (du) baoAdminLopDu(c, d, d0.bo, emDot.filter((e) => !e.bo), homNay);
