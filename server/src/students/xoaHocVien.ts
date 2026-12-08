@@ -19,6 +19,7 @@ import { require_, type Principal } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { conLaiMs } from '../platform/hanGio.ts';
+import { dungViecChinhLenh } from '../worklist/tuyenChinh.ts';
 
 const CHI_QL = 'Chỉ Head của học viên này hoặc Quản trị hệ thống mới xoá được học viên.';
 
@@ -129,6 +130,9 @@ export const CAU_XOA_HOC_VIEN: readonly { bang: string; sql: string }[] = [
   { bang: 'ban_giao_mon', sql: `DELETE FROM ban_giao_mon WHERE lenh_id IN (SELECT id FROM lenh_chuyen_lop WHERE student_id = ?1 OR tu_yeu_cau_id IN (${Q}))` },
   /* LPB-0: dòng em trong việc BPXL Nhận thông tin (liên kết mềm tới lệnh) — việc của lớp giữ; hết em thì không hiện ở Công việc. */
   { bang: 'viec_nhan_tin_dong', sql: `DELETE FROM viec_nhan_tin_dong WHERE lenh_id IN (${LE})` },
+  /* Rà PTA #2777 (2): việc chính Chuyển lớp của lệnh (khoá = id lệnh, không AUTOINCREMENT) — gỡ khoá tuyến (đã Dừng hẳn ở `xoaHocVien`) để lệnh mới dùng lại
+     id không mở lại việc cũ mang tên HV đã xoá; việc giữ lại như việc thường (Q3). Chụp thùng rác → khôi phục HV thì khoá về. */
+  { bang: 'tasks', sql: `UPDATE tasks SET tuyen_loai = NULL, tuyen_khoa = NULL WHERE tuyen_loai = 'chuyen_lop' AND tuyen_khoa IN (${LE})` },
   { bang: 'lenh_chuyen_lop', sql: `DELETE FROM lenh_chuyen_lop WHERE student_id = ?1 OR tu_yeu_cau_id IN (${Q})` },
   /* PR-DUYET: thẻ Chờ duyệt của em (đối tượng là PA/đề nghị dời/lộ trình của em — xoá cùng em) */
   { bang: 'yeu_cau_duyet', sql: 'DELETE FROM yeu_cau_duyet WHERE hoc_vien_id = ?1' },
@@ -298,6 +302,8 @@ export function xoaHocVien(p: Principal, studentId: number, _input: { maXacNhan?
     conn.prepare(`UPDATE viec_nhan_tin SET trang_thai = 'bo', bo_ly_do = 'het_em', bo_luc = ?2 WHERE trang_thai = 'mo'
         AND id IN (SELECT viec_id FROM viec_nhan_tin_dong WHERE lenh_id IN (${LE}))
         AND NOT EXISTS (SELECT 1 FROM viec_nhan_tin_dong d WHERE d.viec_id = viec_nhan_tin.id AND COALESCE(d.mau, '') != 'x' AND d.lenh_id NOT IN (${LE}))`).run(studentId, new Date().toISOString());
+    /* Rà PTA #2777 (2): việc chính Chuyển lớp còn mở của lệnh em → Dừng hẳn (máy) TRƯỚC khi gỡ khoá / xoá lệnh — không để lưới đêm đánh "tự xong". */
+    dungViecChinhLenh(LE, 'Học viên đã bị xoá', studentId);
     for (const c of CAU_XOA_HOC_VIEN) {
       if (c.bang === 'attachments#tep') {
         for (const r of conn.prepare(c.sql).all(studentId) as { url: string }[]) chup.tep.push(r.url);
