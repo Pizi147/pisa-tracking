@@ -84,7 +84,7 @@ const LOAI_GHI_DAO = 'giao_viec';
 export const VAI_BPXL = 'scheduler';
 export const PHAN_MEETING = ['xep_lich', 'ket_qua'] as const;
 export type PhanMeeting = (typeof PHAN_MEETING)[number];
-const TEN_PHAN: Record<PhanMeeting, string> = { xep_lich: 'Xếp lịch họp', ket_qua: 'Kết quả meeting' };
+const TEN_PHAN: Record<PhanMeeting, string> = { xep_lich: 'Xếp lịch họp', ket_qua: 'GĐCN/CX ghi kết quả họp' };   // N164 ③ (chủ SP 08/12): tên bước ở mọi nơi
 export type Nguon = 'gvcn' | 'tvv' | 'gv_ghi' | 'head' | 'cx' | 'tay';
 
 import { CN_EM, HOAT_DONG_O, conHieuLuc } from './hieuLuc.ts';
@@ -2003,7 +2003,7 @@ export function dongViecGiao(r: any, today: string, ownerId: number | null, mine
   const sos = r.so_lan == null ? null : Number(r.so_lan);
   return { ...chung, key: `${xep ? 'meeting_xep_lich' : 'meeting_ket_qua'}:${r.id}`, group: xep ? 'meeting_xep_lich' : 'meeting_ket_qua', urgency: urgencyOf(han, today),
     attemptId: null, contextLabel: tenViec(r.kind), level: sos ? { tone: sos >= 3 ? 'danger' : sos === 2 ? 'warn' : 'info', text: `SOS ${sos}` } : null, reason: xep ? 'Xếp lịch họp rồi bấm Hoàn thành (ngày giờ họp tuỳ chọn)' : `Ghi kết quả buổi họp rồi bấm Hoàn thành${hop}`,
-    tieuDe: `${xep ? 'Xếp lịch họp CX/GĐCN' : 'Kết quả meeting CX/GĐCN'} · ${r.full_name}`, phu: xep ? null : hop.slice(3) || null, actionLabel: xep ? 'Hoàn thành' : 'Ghi KQ',
+    tieuDe: `${xep ? 'Xếp lịch họp CX/GĐCN' : 'GĐCN/CX ghi kết quả họp'} · ${r.full_name}`, phu: xep ? null : hop.slice(3) || null, actionLabel: xep ? 'Hoàn thành' : 'Ghi KQ',
     href: duongHoSoHocVien(r.student_id, { tab: 'y-thuc', sub: 'phoi-hop' }), due: han, statusLabel: 'Chưa xong', viecId: r.id, phoiHopId: r.ph_id };
 }
 

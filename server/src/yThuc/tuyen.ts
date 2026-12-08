@@ -112,7 +112,7 @@ const VAI_BUOC: Record<string, readonly [string, string]> = {
   'Xử lý vi phạm': ['GVCN', 'xử lý'], 'Đã thực hiện': ['GVCN', 'thực hiện xử lý'], 'Trao đổi với PH': ['TVV', 'trao đổi với PH'], 'Báo lại PH': ['TVV', 'báo lại PH'],
   'Vi phạm bị trả lại': ['GV', 'sửa vi phạm'], 'Lần xử lý bị trả lại': ['GVCN', 'sửa lần xử lý'], 'Tình hình học tập': ['GVCN', 'trả lời tình hình'],
   'Nhận thông tin (BPXL)': ['BPXL', 'nhận thông tin'], 'Bàn giao': ['GV cũ', 'bàn giao'], 'Lưu phân công': ['Head', 'lưu phân công'], 'Quyết định chuyển lớp': ['Head', 'chuyển lớp'],
-  'Xếp lịch họp': ['BPXL', 'xếp lịch họp'], 'Kết quả meeting': ['GĐCN', 'ghi kết quả họp'],
+  'Xếp lịch họp': ['BPXL', 'xếp lịch họp'], 'Kết quả meeting': ['GĐCN/CX', 'ghi kết quả họp'],
 };
 const LA_VAI = /^(GVCN|GVBM|GV|TVV|Lead TVV|Head|BPXL|CX|GĐCN|Quản trị)\s/;
 const coVai = (ten: string, vai?: string, themVai = false) => {
@@ -452,9 +452,9 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         const giu0 = r?.pt ? { ids: [r.pt], nguoi: r.ptTen ?? null, vai: false } : luat ? { ids: 'ids' in luat ? luat.ids : [luat.u], nguoi: luat.ten, vai: true }
           : laTvv ? { ids: [t.tvv!], nguoi: tvvTen, vai: false } : theoVai(head(t.cn), 'Head chi nhánh');
         /* CV-M1 (PTA 02/12): vai trên tên bước = vai người giữ theo luật phần (N58: Xếp lịch BPXL → TVV → Head · Kết quả GĐCN → CX → Head). */
-        /* N164 ③ (chủ SP 08/12): tên bước Kết quả = "GĐCN/CX ghi kết quả họp" (GĐCN hay CX giữ); Head khi chi nhánh không có ai — giữ vai Head. */
+        /* N164 ③ (chủ SP 08/12): tên bước Kết quả = "GĐCN/CX ghi kết quả họp" ở mọi nơi (cả khi Head giữ vì chi nhánh không có GĐCN / CX — tên người hiện bên cạnh). */
         const vaiLuat = luat ? ('vai' in luat ? TEN_VAI_PHAN[luat.vai] ?? luat.vai : luat.ten) : laTvv ? 'TVV' : 'Head';
-        const giu = { ...giu0, vaiTen: ph === 'ket_qua' && (vaiLuat === 'GĐCN' || vaiLuat === 'CX') ? 'GĐCN/CX' : vaiLuat };
+        const giu = { ...giu0, vaiTen: ph === 'ket_qua' ? 'GĐCN/CX' : vaiLuat };
         const kp = `${khoa}:${ph}`;
         const nd = r ? [r.ngayGio ? `**Họp ${r.ngayGio}**` : null, r.kq].filter(Boolean).join('\n') || null : null;   // N156: mốc họp đậm
         if (!r) {

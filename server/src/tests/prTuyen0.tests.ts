@@ -234,14 +234,14 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     assert(ma(() => tuyen(bpxl, 'phoi_hop', att)) === 404, 'BPXL trước xác nhận (chỉ ○ theo vai) → 404');
     /* Chưa xác nhận: TVV thấy trước Trao đổi với PH / Xếp lịch / Kết quả (○ chờ GVCN xác nhận) — không có việc nào (C2). */
     /* N164 ① (chủ SP 08/12): KHÔNG dòng khung Meeting — các bước không thụt (`cha`), cùng lúc với việc con khác. */
-    assert(ten(a) === 'BPXL xếp lịch họp:cho → TVV trao đổi với PH:cho → Head ghi kết quả họp:cho' && a.buoc.every((b: any) => !b.cha)
+    assert(ten(a) === 'BPXL xếp lịch họp:cho → TVV trao đổi với PH:cho → GĐCN/CX ghi kết quả họp:cho' && a.buoc.every((b: any) => !b.cha)
       && a.buoc[0].chiTiet === 'chờ GVCN xác nhận' && a.buoc[1].chiTiet === 'sau kết quả họp', `trước xác nhận: ${ten(a)} · ${JSON.stringify(a.buoc.map((b: any) => b.chiTiet))}`);
     const viecTvv = soViec(tvv); const viecBpxl = soViec(bpxl);
     ph.confirmCoordination(gvcn, ids[0], { performedOn: TODAY, note: 'Cần họp CX với HV, PH đồng ý dự' });
     assert(soViec(bpxl) === viecBpxl + 1, 'BPXL: đúng một việc thật (Xếp lịch họp) sau xác nhận');
     const b = tuyen(gvcn, 'phoi_hop', att);
-    assert(ten(b) === 'BPXL xếp lịch họp:dang → TVV trao đổi với PH:dang → Head ghi kết quả họp:dang', `sau xác nhận: ${ten(b)}`);
-    assert(/^(GĐCN|CX|Head) ghi kết quả họp$/.test(b.buoc.at(-1).ten) && b.soDang === 3 && b.dangO?.ten === '3 bước cùng lúc', `Kết quả cuối · đang ở: ${JSON.stringify(b.dangO)}`);
+    assert(ten(b) === 'BPXL xếp lịch họp:dang → TVV trao đổi với PH:dang → GĐCN/CX ghi kết quả họp:dang', `sau xác nhận: ${ten(b)}`);
+    assert(/^GĐCN\/CX ghi kết quả họp$/.test(b.buoc.at(-1).ten) && b.soDang === 3 && b.dangO?.ten === '3 bước cùng lúc', `Kết quả cuối · đang ở: ${JSON.stringify(b.dangO)}`);
     assert(soViec(tvv) >= viecTvv, 'TVV: việc Trao đổi với PH thật');
     /* BPXL (giữ Xếp lịch họp): thấy khung; đọc được phần mình; KHÔNG đọc nội dung Trao đổi với PH. Chủ SP 27/11 (#2273 P1): đang giữ Xếp lịch họp còn mở → đọc PH của bước GVCN;
        LOI-4 (chủ SP 28/11): ghi chú GVCN gửi Meeting CHỈ người xem được Ý thức em — BPXL không (lượt này không có PH → bước không nội dung). */
@@ -271,14 +271,14 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     assert(baoPh0.length === 1 && /^TVV trao đổi với PH · Phối hợp SOS · MT\d+$/.test(baoPh0[0].ten) && baoPh0[0].trangThai === 'dang' && !baoPh0[0].cha,
       `N91 Trao đổi với PH đang ngay: ${ten(a)} · ${baoPh0[0].chiTiet}`);
     assert(!a.buoc.some((b: any) => b.ten.startsWith('Trao đổi với gia đình')), `GVCN không giữ Trao đổi gia đình: ${ten(a)}`);
-    assert(/^(GĐCN|CX|Head) ghi kết quả họp$/.test(a.buoc.at(-1).ten) && a.buoc.filter((b: any) => !b.cha && !b.ten.startsWith('TVV trao đổi với PH')).every((b: any) => b.cungLuc), `Kết quả cuối, các việc cùng lúc: ${ten(a)}`);
+    assert(/^GĐCN\/CX ghi kết quả họp$/.test(a.buoc.at(-1).ten) && a.buoc.filter((b: any) => !b.cha && !b.ten.startsWith('TVV trao đổi với PH')).every((b: any) => b.cungLuc), `Kết quả cuối, các việc cùng lúc: ${ten(a)}`);
     /* GVCN xác nhận Meeting → hai phần Xếp lịch → Kết quả; vẫn không có Trao đổi với PH sau Meeting. */
     ph.confirmCoordination(gvcn, ids[0], { performedOn: TODAY, note: 'Cần họp GĐCN với HV và phụ huynh' });
     ph.confirmCoordination(gvcn, ids[1], { performedOn: TODAY, note: 'Đã nói chuyện ngắn với HV' });
     const b = tuyen(gvcn, 'phoi_hop', att);
     const baoPh = b.buoc.filter((x: any) => x.ten.startsWith('TVV trao đổi với PH'));
     assert(baoPh.length === 1 && baoPh[0].trangThai === 'dang' && baoPh[0].nguoi === tvv.fullName, `GVCN xác nhận hết → việc TVV sinh: ${ten(b)}`);
-    assert(b.buoc.filter((x: any) => x.ten.startsWith('TVV trao đổi với PH')).length === 1 && /^(GĐCN|CX|Head) ghi kết quả họp$/.test(b.buoc.at(-1).ten) && b.buoc.some((x: any) => x.ten === 'BPXL xếp lịch họp' && x.trangThai === 'dang'),
+    assert(b.buoc.filter((x: any) => x.ten.startsWith('TVV trao đổi với PH')).length === 1 && /^GĐCN\/CX ghi kết quả họp$/.test(b.buoc.at(-1).ten) && b.buoc.some((x: any) => x.ten === 'BPXL xếp lịch họp' && x.trangThai === 'dang'),
       `sau xác nhận: ${ten(b)}`);
     /* TVV báo xong → bước Trao đổi với PH xong (người, nội dung). */
     bp.ghiKetQuaBaoPh(tvv, { viecIds: [baoPh[0].viec.id], ketQua: 'da_bao', ghiChu: 'Đã báo mẹ HV kết quả và lịch họp GĐCN' });

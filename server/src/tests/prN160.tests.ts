@@ -222,7 +222,7 @@ export async function runPrN160Tests(t: any) {
     return c;
   };
 
-  check('N164-1 · Tuyến: KHÔNG dòng khung Meeting CX/GĐCN; bước Meeting không thụt, cùng lúc; bước Kết quả "GĐCN/CX ghi kết quả họp" (Head khi chi nhánh không ai); phương án ghi "Ghi kết quả họp · GĐCN/CX"', () => thu(() => {
+  check('N164-1 · Tuyến: KHÔNG dòng khung Meeting CX/GĐCN; bước Meeting không thụt, cùng lúc; bước Kết quả "GĐCN/CX ghi kết quả họp" (cả khi Head giữ); phương án ghi "Ghi kết quả họp · GĐCN/CX"', () => thu(() => {
     const c = lenSos();
     const pa = ph.xemChonPhoiHop(gv, c.id).phuongAn.find((x: any) => d.laMeetingCx(x.kind));
     assert(pa.buoc.at(-1).ten === 'Ghi kết quả họp' && pa.buoc.at(-1).vai === 'GĐCN/CX', `phương án Meeting: ${JSON.stringify(pa.buoc)}`);
@@ -233,7 +233,7 @@ export async function runPrN160Tests(t: any) {
     assert(!buoc.some((b) => b.viec?.loai === 'phoi_hop' && b.viec.id === cx.id), `còn dòng khung Meeting: ${JSON.stringify(buoc.map((b) => b.ten))}`);
     const mt = buoc.filter((b) => b.viec?.loai === 'meeting');
     assert(mt.length === 2 && mt.every((b) => !b.cha && b.cungLuc), `bước Meeting: ${JSON.stringify(mt.map((b) => [b.ten, b.cha, b.cungLuc]))}`);
-    assert(/^(GĐCN\/CX|Head) ghi kết quả họp$/.test(mt[1].ten), `tên bước Kết quả: ${mt[1].ten}`);
+    assert(/^GĐCN\/CX ghi kết quả họp$/.test(mt[1].ten), `tên bước Kết quả: ${mt[1].ten}`);
     /* có GĐCN chi nhánh (người theo luật chốt lúc phần sinh) → bước mang vai GĐCN/CX */
     taiKhoan(d.VAI_GDCN);
     chonHet();
