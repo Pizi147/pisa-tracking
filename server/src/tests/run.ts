@@ -225,6 +225,7 @@ const { demoToday } = await import('../demoConfig.ts');
 const { addDays } = await import('../util.ts');
 
 runSeed();
+(await import('../yThuc/phoiHop.ts')).TU_CHON.bat = true;   // N160: phép kiểm cũ cần việc con ngay khi SOS chốt ("GVCN chọn hết") — luồng Chọn phối hợp kiểm ở prN160 (tắt cờ tại chỗ)
 cases.kyGhi.chan = false;   // N151: phép kiểm cũ ghi KQ ngay sau khi tạo PA — chặn kỳ chỉ kiểm ở N151 (prHoanTacXn), bật lại tại chỗ
 /* CN-1: chụp DB gốc NGAY sau seed, trước mọi ghi (giống nhau ở mọi nhóm) — tệp `DOC_LAP` chạy trên bản chép của nó. */
 const { chupDbGoc, moBanGoc, chiaThamLam, nhomCuaTep: nhomCuaTepGoc } = await import('./dbGoc.ts');
@@ -10130,6 +10131,8 @@ const { runPrBpxlTests } = bocTep('prBpxl', await import('./prBpxl.tests.ts'));
 await runPrBpxlTests({ check, checkAsync, assert, conn, P, classId } as any);
 const { runPrBpxl2Tests } = bocTep('prBpxl2', await import('./prBpxl2.tests.ts'));
 await runPrBpxl2Tests({ check, assert, conn, P, classId } as any);
+const { runPrN161VangTests } = bocTep('prN161Vang', await import('./prN161Vang.tests.ts'));
+await runPrN161VangTests({ check, assert, conn, P, classId } as any);
 // ==================================================================== GÓI 4 CX-BPXL (AUDIT-2111, N63 ① ② ⑤ · P1-06 · A3-06)
 const { runPrCxBpxlTests } = bocTep('prCxBpxl', await import('./prCxBpxl.tests.ts'));
 await runPrCxBpxlTests({ check, assert, conn, P, TODAY, classId, addDays } as any);
@@ -10174,6 +10177,9 @@ await runPrSosYtTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as 
 // ==================================================================== N91 (chủ SP 30/11): Phối hợp SOS = việc chính, việc con hiện ngay
 const { runPrN91Tests } = bocTep('prN91', await import('./prN91.tests.ts'));
 await runPrN91Tests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
+// ==================================================================== N160 (chủ SP 09/12): SOS chốt → bước GVCN "Chọn phối hợp"
+const { runPrN160Tests } = bocTep('prN160', await import('./prN160.tests.ts'));
+await runPrN160Tests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
 // ==================================================================== CP-HV-LOP (PTA 01/12, do-compute #2): /hoc-vien-lop nhớ theo phạm vi, ghi thì xoá, ETag / 304
 const { runPrCpHvLopTests } = bocTep('prCpHvLop', await import('./prCpHvLop.tests.ts'));
 await runPrCpHvLopTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);

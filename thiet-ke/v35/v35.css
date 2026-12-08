@@ -175,3 +175,71 @@
 .sos-chon .sc-them { display:grid; margin-top:4px; } .sos-chon .sc-them .sc-dong.bo .sc-ten b { text-decoration:none; }
 .tb.bo .tb-ten { text-decoration:line-through; } .tb.bo .tb-ng { color:var(--text-faint); }
 .dt .sos-chon { padding:10px; } .dt .sos-chon .hang-nut .nut-chinh { width:100%; min-height:44px; }
+
+/* ---------- N171 · Trao đổi với PH theo lô (bao-ph-lo.html) — mỗi HV một dòng gọn, mở ra = tóm tắt + ô kết quả riêng + Xong ---------- */
+.lo-ds { list-style:none; margin:0; padding:0; display:grid; border:1px solid var(--line); border-radius:10px; background:var(--surface); overflow:hidden; }
+.lo-hv { border-top:1px solid var(--line); }
+.lo-hv:first-child { border-top:0; }
+.lo-dong { all:unset; box-sizing:border-box; color:var(--text); width:100%; display:grid; grid-template-columns:20px minmax(0,190px) minmax(0,1fr) 16px; align-items:center; column-gap:12px; min-height:52px; padding:8px 14px; cursor:pointer; font-size:var(--c14); }
+.lo-dong:hover { background:var(--surface-2); }
+.lo-dong:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.lo-hv.mo > .lo-dong { background:var(--accent-soft); box-shadow:inset 3px 0 0 var(--accent); }
+.lo-dau { display:grid; place-items:center; }
+.lo-trong { display:inline-block; width:13px; height:13px; border-radius:50%; border:2px solid var(--text-dim); }
+.lo-ten { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lo-ngan { display:flex; align-items:center; gap:6px; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text); }
+.lo-hv.xong .lo-ngan { display:block; color:var(--text-dim); }
+.lo-ngan .so { margin-right:4px; font-weight:600; }
+.lo-kn { display:inline-grid; place-items:center; min-width:22px; height:20px; padding:0 5px; border-radius:5px; border:1px solid var(--soon-vien); background:var(--soon-nen); color:var(--soon); font:600 var(--c12) var(--phong); }
+.lo-khac { font-weight:600; color:var(--soon); }
+.lo-chev { width:16px; height:16px; fill:none; stroke:var(--text-dim); stroke-width:1.6; transform:rotate(90deg); transition:transform .15s; }
+.lo-hv.mo .lo-chev { transform:rotate(-90deg); }
+.lo-than { color:var(--text); display:grid; gap:14px; padding:14px 14px 14px 46px; border-top:1px solid var(--line); background:color-mix(in srgb, var(--accent-soft) 30%, var(--surface)); }
+.lo-tom { display:grid; gap:6px; font-size:var(--c14); line-height:1.5; }
+.kv-h { display:grid; grid-template-columns:112px minmax(0,1fr); column-gap:12px; }
+.kv-h > .lb { font-size:var(--c13); padding-top:1px; }
+.lo-nx { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.lo-nx.het { display:inline; -webkit-line-clamp:unset; }
+.lo-ds .link, .lo-chan .link { all:unset; cursor:pointer; color:var(--accent); font:600 var(--c13) var(--phong); text-decoration:underline; text-underline-offset:2px; }
+.lo-ds .link:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:3px; }
+.lo-kq .vb-dau h4 { margin:0; font:600 var(--c14) var(--phong); }
+.lo-kq .vb-nd { background:var(--surface); }
+.lo-o { background:var(--surface); }
+.lo-o textarea { min-height:72px; }
+.vb-tt { font:500 var(--c13) var(--phong); color:var(--text-dim); display:inline-flex; align-items:center; gap:6px; }
+.vb-tt.nhap { color:var(--soon); } .vb-tt.da { color:var(--ok); } .vb-tt.loi { color:var(--bad); font-weight:600; }
+.lo-chan { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.lo-chan > .nut { margin-left:auto; }
+.lo-chan .nut svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; margin-right:6px; vertical-align:-3px; }
+.lo-chan-ly { margin-left:auto; font-size:var(--c13); color:var(--text-dim); }
+.lo-chan-ly + .nut { margin-left:0; }
+.lo-tien { display:inline-flex; align-items:center; gap:4px; min-height:32px; font-size:var(--c14); }
+.lo-tien b { font:700 var(--c14) var(--phong-so); }
+.lo-tien.du { color:var(--ok); }
+.lo-tien svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; }
+.k1280 .lo-dong, .mo-pn .lo-dong { grid-template-columns:20px minmax(0,160px) minmax(0,1fr) 16px; }
+.dt .lo-dong { grid-template-columns:20px minmax(0,1fr) 16px; grid-template-areas:"d t c" ". n ."; row-gap:2px; min-height:56px; padding:10px 12px; }
+.dt .lo-dau { grid-area:d; } .dt .lo-ten { grid-area:t; } .dt .lo-ngan { grid-area:n; } .dt .lo-chev { grid-area:c; }
+.dt .lo-than { padding:12px; }
+.dt .kv-h { grid-template-columns:1fr; }
+.dt .lo-chan > .nut { width:100%; min-height:44px; justify-content:center; }
+.dt .lo-chan-ly { margin-left:0; }
+.lo-chan .nut-chinh[disabled] { opacity:1; background:transparent; border-color:var(--line-strong); color:var(--text-dim); box-shadow:none; }
+.lo-ngay { display:flex; align-items:center; gap:10px; margin-top:8px; }
+.lo-ngay .lb { font-size:var(--c13); }
+.lo-ngay .o.ngay { width:170px; }
+.lo-chan .lo-bo { color:var(--text-dim); font-weight:500; }
+.lo-mota .vp-mt-nd ul { margin:6px 0 0; padding-left:18px; display:grid; gap:6px; font-size:var(--c14); line-height:1.5; }
+.lo-mota .vp-mt-nd ul ul { margin-top:4px; gap:4px; list-style:circle; }
+.lo-mota .lo-nx { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.lo-mota .lo-nx-ds.het .lo-nx { display:inline; -webkit-line-clamp:unset; }
+.lo-mota .lo-nx-ds { list-style:none; padding-left:12px; }
+.lo-mota .link { all:unset; cursor:pointer; color:var(--accent); font:600 var(--c13) var(--phong); text-decoration:underline; text-underline-offset:2px; margin-top:4px; display:inline-block; }
+.lo-mota .vp-mt-nd { border:0; padding:0; background:none; }
+.lo-mota .lo-nx-ds { list-style:circle; padding-left:18px; }
+.lo-mota .vp-mt-nd > ul { list-style:disc; }
+/* N171 ⑧ nút Dịch cạnh từng nhận xét (mẫu ChuDich) · ⑪ việc lẻ một HV */
+.lo-mota .lo-dich { float:right; margin:0 0 0 12px; position:relative; }
+.lo-mota .lo-dich::after { content:''; position:absolute; inset:-12px -8px; }
+.lo-than.le { padding:0; border-top:0; background:none; }
+.lo-tien .lo-trong { margin-right:4px; }

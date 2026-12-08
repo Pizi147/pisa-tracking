@@ -222,11 +222,11 @@ export async function runPrSuaQuyenTests(t: any) {
     assert(one('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?', g.yeuCauId).trang_thai !== 'cho' && bac() === 1, 'Hoàn tác gửi duyệt → thẻ không còn chờ, bậc giữ 1');
   }));
 
-  check('SQ-6 · BPXL (N57): menu kỹ năng không Vắng / Huỷ điểm / Khôi phục điểm (`diem: false`); hồ sơ Mock trả viewer.diem = false cho BPXL, true cho Head', () => thu(() => {
+  check('SQ-6 · BPXL (N57): menu kỹ năng không Huỷ điểm / Khôi phục điểm (`diem: false`; Vắng MT: N161); hồ sơ Mock trả viewer.diem = false cho BPXL, true cho Head', () => thu(() => {
     const q = { nhapDiem: false, quanLy: true, gvcn: false, laFt: true, dotHoanTat: false, diemHuy: true };
     for (const tt of ['dang-thi', 'co-diem', 'lich-su', 'chua-toi-tuan']) {
       const m = dm.thaoTacKyNang(tt, { ...q, diem: false }).menu as string[];
-      assert(!m.some((x) => x === 'bao-vang' || x === 'huy-diem' || x === 'khoi-phuc-diem'), `${tt}: ${m.join()}`);
+      assert(!m.some((x) => x === 'huy-diem' || x === 'khoi-phuc-diem'), `${tt}: ${m.join()}`);
     }
     assert(dm.thaoTacKyNang('dang-thi', { ...q, diem: true }).menu.includes('bao-vang'), 'Head vẫn có Vắng');
     const luot = one(`SELECT id FROM assessment_attempts WHERE class_id = ? AND kind = 'mock' AND status != 'cancelled' ORDER BY id LIMIT 1`, MB_FT).id;

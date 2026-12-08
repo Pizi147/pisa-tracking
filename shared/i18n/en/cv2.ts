@@ -17,6 +17,8 @@ export const EN_CV_2 = {
   'Chưa có người theo dõi': 'No followers yet',
   '+ Thêm người': '+ Add people',
   'Dừng việc…': 'Stop task…',
+  'Dừng việc': 'Stop task',
+  'Chọn lý do': 'Choose a reason',
   'Mở việc {ten}': 'Open task {ten}',
   'Định dạng': 'Formatting',
   'Huỷ họp…': 'Cancel meeting…',
