@@ -892,11 +892,10 @@ function baoVangTrong(p: Principal, attemptId: number, skill: string, lyDo: stri
   const conn = db();
   let a = loadAttempt(attemptId);
   /* NHAP-DIEM-a (chủ SP 14/11 "GV nhập có quyền ghi vắng, bỏ vắng"): + người nhập được ô của kỹ năng — như gõ "-" ở ô. */
-  if (!canRequest(p, a) && !vangLichMt(p, a) && !(a.class_id && entrySkillsOf(skill as AssessedSkill).some((e) => scoreEditPath(p, a.class_id, e, { lich_su: a.lich_su ?? 0, kind: a.kind, id: a.id }) !== null))) {
-    throw forbidden('Chỉ người nhập được ô này, GVCN của lớp, Head và người xếp lịch báo vắng được.');
-  }
-  /* N161: BPXL không đụng điểm — kỹ năng đã có điểm (báo vắng sẽ cất điểm) thì để GV / Head. */
-  chanBpxlCoDiem(p, a, entrySkillsOf(skill as AssessedSkill), 'Kỹ năng đã có điểm — GV hoặc Head báo vắng.');
+  const quyenDiem = canRequest(p, a) || (!!a.class_id && entrySkillsOf(skill as AssessedSkill).some((e) => scoreEditPath(p, a.class_id, e, { lich_su: a.lich_su ?? 0, kind: a.kind, id: a.id }) !== null));
+  if (!quyenDiem && !vangLichMt(p, a)) throw forbidden('Chỉ người nhập được ô này, GVCN của lớp, Head và người xếp lịch báo vắng được.');
+  /* N161: chỉ nhờ quyền xếp lịch (BPXL) thì không đụng điểm — kỹ năng đã có điểm (báo vắng sẽ cất điểm) để GV / Head. */
+  if (!quyenDiem) chanBpxlCoDiem(p, a, entrySkillsOf(skill as AssessedSkill), 'Kỹ năng đã có điểm — GV hoặc Head báo vắng.');
   if (isRatio(a)) throw badRequest('Bài lớp thường báo vắng ở bảng điểm lớp thường.');   // chủ SP 14/11: MT0 báo vắng như Mock (N38)
   if (a.status === 'cancelled') { moLaiLuotNeuHuy(p, a); a = loadAttempt(attemptId); }   // RKC: hỏi rồi khôi phục lượt
   const row = ensureSkillRows(attemptId).find((r) => r.skill === skill);

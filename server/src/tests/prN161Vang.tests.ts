@@ -68,13 +68,21 @@ export async function runPrN161VangTests(t: any) {
     assert(!sai.length, sai.join(' | '));
   });
 
-  check('N161-3 · BPXL không đụng điểm: kỹ năng có điểm 403 (điểm giữ), Huỷ điểm 403, gỡ "-" lớp thường (không `kind`) không', () => thu(() => {
+  check('N161-3 · BPXL không đụng điểm: kỹ năng có điểm 403 (điểm giữ), Huỷ điểm 403; vai ghép GV + BPXL vẫn được; gỡ "-" lớp thường (không `kind`) không', () => thu(() => {
     const bp = tao('scheduler', ['MB']);
     const em = choThi()[0];
     svc.saveScore(P.mbManager, em.id, em.skill, { rawScore: 20, rawTotal: 40 });
     assert(ma(() => absence.baoVang(bp, em.id, em.skill, null, today)) === 403, 'BPXL báo vắng kỹ năng có điểm phải 403');
     assert(all('SELECT 1 FROM assessment_scores WHERE attempt_id = ? AND skill = ? AND raw_score = 20', em.id, em.skill).length === 1, 'điểm phải giữ');
     assert(ma(() => absence.huyDiemKn(bp, em.id, em.skill, true, 'thử', today)) === 403, 'BPXL Huỷ điểm phải 403');
+    /* Vai ghép GV nhập ô + BPXL: vẫn báo vắng được kỹ năng có điểm (quyền GV — rà bảo mật PR). */
+    const ghep = loadPrincipal(accounts.createAccount(P.admin, { email: `n161.ghep${accounts.EMAIL_SUFFIX}`, password: 'matkhau-n161', fullName: 'Thử N161 ghép',
+      roles: [{ role: 'teacher', branches: ['MB'] }, { role: 'scheduler', branches: ['MB'] }] }).userId as number);
+    conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?,?,0,'2026-01-01','active',?)`)
+      .run(ghep.userId, lop, em.skill, '2026-09-14T00:00:00.000Z');
+    xoaNho();
+    const g = ma(() => absence.baoVang(loadPrincipal(ghep.userId), em.id, em.skill, null, today));
+    assert(g === null, `GV + BPXL báo vắng kỹ năng có điểm: ${g}`);
     assert(absence.duocGoDau(bp, { classId: lop, skill: 'listening', today, kind: 'mock' }) === null, 'BPXL gỡ "-" Mock được');
     assert(absence.duocGoDau(bp, { classId: lop, skill: 'listening', today }) !== null, 'BPXL gỡ "-" lớp thường (không kind) vẫn không');
   }));
