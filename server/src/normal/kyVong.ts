@@ -23,7 +23,7 @@ import { classProgressMany } from '../classes/schedule.ts';
  */
 
 /** `tuDong` = KY-VONG-MT0: MT0 đạt mốc, QL chưa chốt → tự Đạt (suy ra, không lưu — `tuDatKyVong`). */
-type KetLuan = { dat: boolean; nguyenNhan: 'trung_tam' | 'hoc_sinh' | null; mon: string[]; ghiChu: string | null; tuDong?: true };
+type KetLuan = { dat: boolean; nguyenNhan: 'trung_tam' | 'hoc_sinh' | null; mon: string[]; ghiChu: string | null; tutor?: number | null; tuDong?: true };
 type EmKyVong = {
   id: number; ma: string; ten: string; lopId: number; lopCode: string; ct: string; daChuyen: boolean; lopFtId: number | null; lopFt: string | null;
   /** Band MT0 (kỹ năng chưa thi = null) + Overall; null = MT0 chưa đủ 3 kỹ năng có band ("Chờ MT0"). */
@@ -41,7 +41,7 @@ function emKyVong(o: { sc?: Scope; branchId?: number | null; classId?: number })
   const cs = o.sc ? classScopeSql(o.sc) : { sql: '1=1', params: [] };
   const rows = conn.prepare(
     `SELECT l.student_id, s.full_name, s.student_code, l.lop_nguon_id, c.code, c.programme_code, cd.id AS dich_id, cd.code AS dich_code, l.trang_thai, l.tuan_bat_dau,
-            lt.ky_vong_dat, lt.ky_vong_nguyen_nhan, lt.ky_vong_mon, lt.ky_vong_ghi_chu, MAX(l.id) AS lenh
+            lt.ky_vong_dat, lt.ky_vong_nguyen_nhan, lt.ky_vong_mon, lt.ky_vong_ghi_chu, lt.ky_vong_tutor, MAX(l.id) AS lenh
        FROM lenh_chuyen_lop l
        JOIN classes c ON c.id = l.lop_nguon_id JOIN students s ON s.id = l.student_id
        LEFT JOIN classes cd ON cd.id = COALESCE(
@@ -63,7 +63,7 @@ function emKyVong(o: { sc?: Scope; branchId?: number | null; classId?: number })
       daChuyen: r.trang_thai === 'da_chuyen', lopFtId: r.dich_id, lopFt: r.dich_code,
       mt0: goiY ? { ...bands, overall: goiY.overall } : null, goiY, moTay: !goiY && !!muonNhat && homNay > addDays(muonNhat, 6),
       ketLuan: ketLuanKyVong(r.ky_vong_dat === null ? null
-        : { dat: !!r.ky_vong_dat, nguyenNhan: r.ky_vong_nguyen_nhan ?? null, mon: jsonMang(r.ky_vong_mon), ghiChu: r.ky_vong_ghi_chu ?? null }, goiY),
+        : { dat: !!r.ky_vong_dat, nguyenNhan: r.ky_vong_nguyen_nhan ?? null, mon: jsonMang(r.ky_vong_mon), ghiChu: r.ky_vong_ghi_chu ?? null, tutor: r.ky_vong_tutor ?? null }, goiY),
     };
   }).sort((a, b) => soTenViet(a.ten, b.ten));
 }
@@ -154,12 +154,18 @@ export function panelKyVong(p: Principal, classId: number) {
 export const KHONG_DAT_KHI_DAT = '{ten}: MT0 đã đạt mốc chương trình — Kết quả đầu ra là Đạt, không ghi Không đạt.';
 
 /** Một dòng đã kiểm của "Lưu" (panel) hoặc hồ sơ HV (`ghiKetLuanFt`). */
-export type DongKyVong = { sid: number; dat: boolean; nguyenNhan: 'trung_tam' | 'hoc_sinh' | null; mon: RegularSkill[]; lyDo: string | null };
+export type DongKyVong = {
+  sid: number; dat: boolean; nguyenNhan: 'trung_tam' | 'hoc_sinh' | null; mon: RegularSkill[]; lyDo: string | null;
+  /** N163: Học viên — số buổi Tutor / kỹ năng trượt (0 = không Case). Trung tâm / Đạt: null (Trung tâm dùng mốc cấu hình). */
+  tutor?: number | null;
+};
+/** N163: Học viên có Case + PA Tutor khi số buổi > 0; Trung tâm luôn có. */
+const coCaseKyVong = (d: Pick<DongKyVong, 'dat' | 'nguyenNhan' | 'tutor'>) => !d.dat && (d.nguyenNhan === 'trung_tam' || (d.nguyenNhan === 'hoc_sinh' && (d.tutor ?? 0) > 0));
 
 /** Kiểm một dòng thân yêu cầu — lỗi nói tên em. */
 export function kiemDongKyVong(x: any, ten: string): DongKyVong {
   if (typeof x?.dat !== 'boolean') throw loi(400, '{ten}: chọn Đạt hoặc Không đạt.', { ten });
-  if (x.dat) return { sid: Number(x.sid), dat: true, nguyenNhan: null, mon: [], lyDo: null };
+  if (x.dat) return { sid: Number(x.sid), dat: true, nguyenNhan: null, mon: [], lyDo: null, tutor: null };
   if (x.nguyenNhan !== 'trung_tam' && x.nguyenNhan !== 'hoc_sinh') throw loi(400, '{ten}: chọn Trung tâm hoặc Học viên.', { ten });
   const mon = Array.isArray(x.mon) ? [...new Set((x.mon as unknown[]).map(String))] : [];
   if (mon.some((m) => !(REGULAR_SKILLS as readonly string[]).includes(m))) throw loi(400, '{ten}: kỹ năng không hợp lệ.', { ten });
@@ -167,7 +173,11 @@ export function kiemDongKyVong(x: any, ten: string): DongKyVong {
   if (!mon.length && x.nguyenNhan === 'trung_tam') throw loi(400, '{ten}: chọn kỹ năng chưa đạt.', { ten });
   const lyDo = chuTuDo(x.lyDo ?? null, `${ten} · Lý do`, 2000);
   if (x.nguyenNhan === 'hoc_sinh' && !lyDo) throw loi(400, '{ten}: ghi lý do.', { ten });
-  return { sid: Number(x.sid), dat: false, nguyenNhan: x.nguyenNhan, mon: mon as RegularSkill[], lyDo: x.nguyenNhan === 'hoc_sinh' ? lyDo : null };
+  /* N163 (chủ SP 08/12): Học viên — số buổi Tutor / kỹ năng trượt, số nguyên 0…mốc Trung tâm; không gửi = 0 (như trước: không Case). */
+  const moc = soBuoiTutor();
+  const tutor = x.nguyenNhan === 'hoc_sinh' ? (x.tutor ?? 0) : null;
+  if (tutor !== null && !(Number.isInteger(tutor) && tutor >= 0 && tutor <= moc)) throw loi(400, '{ten}: số buổi Tutor là số nguyên từ 0 đến {n}.', { ten, n: moc });
+  return { sid: Number(x.sid), dat: false, nguyenNhan: x.nguyenNhan, mon: mon as RegularSkill[], lyDo: x.nguyenNhan === 'hoc_sinh' ? lyDo : null, tutor };
 }
 
 /**
@@ -192,10 +202,10 @@ export function luuKyVong(p: Principal, classId: number, body: any): { luu: numb
   return tx(() => {
     const now = nowIso();
     chenNhieuDong(
-      'INSERT INTO lo_trinh_tiep_theo (student_id, class_id, huong, ky_vong_dat, ky_vong_nguyen_nhan, ky_vong_mon, ky_vong_ghi_chu, updated_by, created_at, updated_at)',
-      dong.map((d) => [d.sid, classId, 'chua_quyet', d.dat ? 1 : 0, d.nguyenNhan, d.mon.length ? JSON.stringify(d.mon) : null, d.lyDo, p.userId, now, now]),
+      'INSERT INTO lo_trinh_tiep_theo (student_id, class_id, huong, ky_vong_dat, ky_vong_nguyen_nhan, ky_vong_mon, ky_vong_ghi_chu, ky_vong_tutor, updated_by, created_at, updated_at)',
+      dong.map((d) => [d.sid, classId, 'chua_quyet', d.dat ? 1 : 0, d.nguyenNhan, d.mon.length ? JSON.stringify(d.mon) : null, d.lyDo, d.tutor ?? null, p.userId, now, now]),
       ` ON CONFLICT(student_id, class_id) DO UPDATE SET ky_vong_dat = excluded.ky_vong_dat, ky_vong_nguyen_nhan = excluded.ky_vong_nguyen_nhan,
-         ky_vong_mon = excluded.ky_vong_mon, ky_vong_ghi_chu = excluded.ky_vong_ghi_chu, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
+         ky_vong_mon = excluded.ky_vong_mon, ky_vong_ghi_chu = excluded.ky_vong_ghi_chu, ky_vong_tutor = excluded.ky_vong_tutor, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
     );
     const { tao: taoCase, boQua } = taoCaseKyVong(p, emDaSangFt(dong.filter((d) => !d.dat && em.get(d.sid)!.daChuyen && em.get(d.sid)!.lopFtId).map((d) => ({ ...d, fromClassId: classId, ftClassId: em.get(d.sid)!.lopFtId! }))));
     const { huy: huyCase, giu } = huyCaseKyVongKhongCon(p.userId, dong);   // VH3 #5
@@ -219,7 +229,9 @@ export function emDaSangFt(ds: readonly (DongKyVong & { fromClassId: number; ftC
 
 /* CAU-HINH-CASE-SOS: số buổi Tutor Quản trị đặt (bản gốc 10); PA đã tạo giữ số. */
 const soBuoiTutor = () => mocThuong().khongDatKyVong.tutor;
-const moTaTutor = () => `Tutor ${soBuoiTutor()} buổi/kỹ năng · tính vào buổi Free, có lương GV`;
+const moTaTutor = (n: number) => `Tutor ${n} buổi/kỹ năng · tính vào buổi Free, có lương GV`;
+/** Số buổi PA Tutor của một dòng: Trung tâm = mốc cấu hình; Học viên = số Quản lý chọn (N163). */
+const buoiCua = (d: Pick<DongKyVong, 'nguyenNhan' | 'tutor'>) => (d.nguyenNhan === 'hoc_sinh' ? d.tutor ?? 0 : soBuoiTutor());
 
 /**
  * Case "Kỳ vọng đầu ra chưa đạt…" ở lộ trình FT (T49, §3) — THEO LÔ, trong tx nơi gọi. Trung tâm: mỗi kỹ năng một Case + PA Tutor (số buổi cấu hình)
@@ -229,7 +241,8 @@ const moTaTutor = () => `Tutor ${soBuoiTutor()} buổi/kỹ năng · tính vào 
  */
 export function taoCaseKyVong(p: Principal, tatCa: readonly DongCaseKyVong[]): { tao: number; boQua: number } {
   /* N17 (chủ SP 25/10, quy chế lớp thường mục IV): Học viên = ghi phương án, KHÔNG Case — chỉ Trung tâm có Case + Tutor. */
-  const ds = tatCa.filter((d) => d.nguyenNhan === 'trung_tam');
+  /* N163 (chủ SP 08/12): Học viên có số buổi Tutor > 0 cũng Case + PA Tutor (đúng số buổi đó), cùng đường Trung tâm. */
+  const ds = tatCa.filter(coCaseKyVong);
   if (!ds.length) return { tao: 0, boQua: 0 };
   const conn = db();
   const daCo = new Set<string>();
@@ -279,11 +292,11 @@ export function taoCaseKyVong(p: Principal, tatCa: readonly DongCaseKyVong[]): {
   for (const y of moi) {
     const caseId = caseCua.get(y.khoa)!;
     pa.push({
-      caseId, kind: 'tutor', description: moTaTutor(), soBuoi: soBuoiTutor(), performerUserId: gvCu.get(y.d.ngay)?.get(`${y.d.fromClassId}|${y.mon}`)?.userId ?? null,
+      caseId, kind: 'tutor', description: moTaTutor(buoiCua(y.d)), soBuoi: buoiCua(y.d), performerUserId: gvCu.get(y.d.ngay)?.get(`${y.d.fromClassId}|${y.mon}`)?.userId ?? null,
       recordedBy: p.userId, status: 'started', startedDate: y.d.ngay, confirmedBy: p.userId, confirmedAt: nowIso(),
       cycleStartedOn: y.d.ngay, actionDue: hanKyGhiKetQua(y.d.ngay),
     });
-    moc.push([caseId, 'opened', y.d.ngay, `Kỳ vọng đầu ra chưa đạt (Trung tâm) — Tutor ${soBuoiTutor()} buổi`, p.userId, nowIso(), `ky-vong:${caseId}`]);
+    moc.push([caseId, 'opened', y.d.ngay, `Kỳ vọng đầu ra chưa đạt (${y.d.nguyenNhan === 'hoc_sinh' ? 'Học viên' : 'Trung tâm'}) — Tutor ${buoiCua(y.d)} buổi`, p.userId, nowIso(), `ky-vong:${caseId}`]);
   }
   chenPa(conn, pa);
   chenNhieuDong('INSERT OR IGNORE INTO case_milestones (case_id, kind, occurred_on, note, created_by, created_at, dedup_key)', moc);
@@ -407,9 +420,9 @@ const KV_CHUA_GHI = (sc: string) => `(NOT EXISTS (SELECT 1 FROM case_interventio
  * Kết luận mới của các em → Case Kỳ vọng đang mở mà kết luận mới KHÔNG còn cần (Đạt / Học viên / bỏ kỹ năng đó): chưa ghi nhận → huỷ (đóng hệ thống
  * `ky_vong_doi`, PA "đã huỷ", không vào Hiệu quả PA); đã ghi nhận → giữ, đếm vào `giu`. Một câu đọc cho cả lô. Trong giao dịch của nơi gọi.
  */
-export function huyCaseKyVongKhongCon(actor: number | null, ds: readonly Pick<DongKyVong, 'sid' | 'dat' | 'nguyenNhan' | 'mon'>[]): { huy: number; giu: number } {
+export function huyCaseKyVongKhongCon(actor: number | null, ds: readonly Pick<DongKyVong, 'sid' | 'dat' | 'nguyenNhan' | 'mon' | 'tutor'>[]): { huy: number; giu: number } {
   if (!ds.length) return { huy: 0, giu: 0 };
-  const can = new Map(ds.map((d) => [d.sid, new Set(!d.dat && d.nguyenNhan === 'trung_tam' ? d.mon.map((m) => categoryOf(kyNangLopDich(m, true)) ?? kyNangLopDich(m, true)) : [])]));
+  const can = new Map(ds.map((d) => [d.sid, new Set(coCaseKyVong(d) ? d.mon.map((m) => categoryOf(kyNangLopDich(m, true)) ?? kyNangLopDich(m, true)) : [])]));
   const conn = db();
   const mo: { id: number; sid: number; category: string; chua: number }[] = [];
   theoLo([...can.keys()], (lo, ph) => {

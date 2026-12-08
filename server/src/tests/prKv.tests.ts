@@ -328,6 +328,40 @@ export async function runPrKvTests(t: YThucTestKit) {
     assert(d.goiYKyVong('BE', b3)?.dat === true && d.goiYKyVong('ELE', b3)?.dat === false && d.goiYKyVong('ELE', b3)?.monTruot.join() === 'listening,reading,speaking', '(e)');
   });
 
+  check('N163 · Không đạt · Học viên có số buổi Tutor: vượt mốc / số lẻ / chữ → 400 không ghi; 0 → không Case; 3 → Case + PA Tutor 3 buổi mỗi kỹ năng trượt; về 0 → huỷ Case chưa ghi nhận; lệnh chưa thi hành → thi hành tạo Case 3 buổi', () => {
+    const ele3 = lopMoi('ELE', false, 11), ft3 = lopMoi('FT', true, 1);
+    const [X, Y, Z] = [hocVien(ele3, 'ELE'), hocVien(ele3, 'ELE'), hocVien(ele3, 'ELE')];
+    lenFt(ele3, [X, Y], ft3, true);
+    for (const s of [X, Y]) diemMt0(s, { L: 4.5, R: 4.5, W: 3.5, S: 4 });   // W S trượt
+    const moc = d.mocThuong().khongDatKyVong.tutor as number;
+    const hs = (sid: number, tutor: unknown) => ({ sid, dat: false, nguyenNhan: 'hoc_sinh', mon: [], lyDo: 'Nghỉ nhiều buổi', tutor });
+    const lt = (sid: number) => get('SELECT * FROM lo_trinh_tiep_theo WHERE student_id = ? AND class_id = ?', sid, ele3);
+    for (const sai of [moc + 1, -1, 2.5, '3']) {
+      const e = maLoi(() => kv.luuKyVong(P.mbManager, ele3, { dong: [{ sid: X, dat: true }, hs(Y, sai)] }));
+      assert(e?.status === 400 && /số buổi Tutor/.test(e.msg), `tutor ${JSON.stringify(sai)}: ${JSON.stringify(e)}`);
+    }
+    assert([X, Y].every((x) => (lt(x)?.ky_vong_dat ?? null) === null), 'lỗi mà vẫn ghi');
+    const r0 = kv.luuKyVong(P.mbManager, ele3, { dong: [hs(X, 0)] });
+    assert(r0.taoCase === 0 && caseKv(X).length === 0 && lt(X).ky_vong_tutor === 0, `0 buổi: ${JSON.stringify([r0, lt(X)])}`);
+    const r3 = kv.luuKyVong(P.mbManager, ele3, { dong: [hs(Y, 3)] });
+    const cy = caseKv(Y);
+    assert(r3.taoCase === 2 && cy.length === 2 && cy.every((c) => paCua(c.id).length === 1 && paCua(c.id)[0].kind === 'tutor' && paCua(c.id)[0].so_buoi === 3), `3 buổi: ${JSON.stringify([r3, cy.map((c) => paCua(c.id))])}`);
+    assert(lt(Y).ky_vong_tutor === 3 && lt(Y).ky_vong_ghi_chu === 'Nghỉ nhiều buổi', JSON.stringify(lt(Y)));
+    assert(kv.panelKyVong(P.mbManager, ele3).em.find((x: any) => x.id === Y).ketLuan.tutor === 3, 'panel đọc lại số buổi');
+    const rMoc = kv.luuKyVong(P.mbManager, ele3, { dong: [hs(X, moc)] });
+    assert(rMoc.taoCase === 2 && caseKv(X).every((c) => paCua(c.id)[0].so_buoi === moc), `đúng mốc ${moc}: ${JSON.stringify(rMoc)}`);
+    const rVe0 = kv.luuKyVong(P.mbManager, ele3, { dong: [hs(X, 0)] });
+    assert(rVe0.huyCase === 2 && caseKv(X).every((c) => c.status === 'done'), `về 0 huỷ Case: ${JSON.stringify(rVe0)}`);
+    lenFt(ele3, [Z], ft3, false);
+    diemMt0(Z, { L: 4.5, R: 4.5, W: 3.5, S: 4 });
+    assert(kv.luuKyVong(P.mbManager, ele3, { dong: [hs(Z, 3)] }).taoCase === 0 && caseKv(Z).length === 0, 'chưa sang FT mà có Case');
+    const cu = getConfig('demo_date');
+    setConfig('demo_date', THU_HAI);
+    try { lenh.thiHanhLenhDenHan(THU_HAI); } finally { setConfig('demo_date', cu); }
+    const cz = caseKv(Z);
+    assert(cz.length === 2 && cz.every((c) => paCua(c.id)[0]?.so_buoi === 3), `thi hành → Case 3 buổi: ${JSON.stringify(cz.map((c) => paCua(c.id)))}`);
+  });
+
   const { runPrKyVongMt0Tests } = await import('./prKyVongMt0.tests.ts');
   await runPrKyVongMt0Tests(t, { d, kv, ck, lopMoi, hocVien, lenFt, diemMt0, viecKv, caseKv, paCua, get, all, maLoi, ganGv, GV, mt0Mod: await import('../fasttrack/mt0.ts'), loadPrincipal: (await import('../permissions.ts')).loadPrincipal,
     thiHanh: () => { const cu = getConfig('demo_date'); setConfig('demo_date', THU_HAI); try { lenh.thiHanhLenhDenHan(THU_HAI); } finally { setConfig('demo_date', cu); } } });
