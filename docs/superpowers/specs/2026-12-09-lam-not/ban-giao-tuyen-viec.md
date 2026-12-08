@@ -199,4 +199,18 @@ Chủ SP: Admin theo dõi việc liên quan vận hành lớp học (HV mới, b
 - Xem được việc chính = người mặc định, kể cả người đã bỏ. `listMgmtTasks` không thêm người mặc định (0 câu). Việc khung: người mặc định chỉ khi việc đã giao (luật 28/11).
 - Khung theo nhóm: bàn giao (ba loại) = Head · GĐCN · Admin (không GV — việc của lớp) · thi thật / bổ sung hồ sơ / xếp lịch MT = vận hành lớp · bước tiếp = Head · GĐCN · GVBM · chốt lộ trình = Head · GĐCN.
 - Case: Head CN · GĐCN · GVCN · GV lớp, trừ người phụ trách; không dòng — bỏ / tự thêm lại = dòng lịch sử. Panel +1 câu đọc tên; tab: ứng viên một câu, quyền xem theo lớp (0 câu / Case).
-- Còn: SOS việc chính · `teacher_task` vào tab · PA · chuông `baoTheoDoi` loại khác · LOAI_GIAO khác (bảng 8.1) · đo trước / sau + trần `tocDoDuong.ts`.
+- Xong thêm: SOS việc chính (bc03e5a0c) · `teacher_task` vào tab (nhóm "Vận hành") · việc con lẻ (8.7).
+- Còn: PA · chuông `baoTheoDoi` loại khác · đo trước / sau + trần `tocDoDuong.ts`.
+
+### 8.7 Việc con lẻ — tính mặc định ở đâu (PTA chốt 08/12: chỉ bỏ khi việc nằm trong việc chính đã tính mặc định)
+Hàm `nhomViecLe` (`giaoViec.ts`), dùng chung cho panel, bỏ theo dõi và tab Đang theo dõi. Dòng `viec_theo_doi` lưu lúc tạo vẫn giữ (T2).
+| Loại | Trong việc chính → KHÔNG tính riêng (thấy qua việc chính, L04a) | Đứng một mình → tính khi đọc |
+|---|---|---|
+| `phoi_hop` | luôn (mọi dòng có lượt SOS → việc chính SOS) | — |
+| `meeting` | luôn (qua `phoi_hop` → việc chính SOS) | — |
+| `bao_ph` | có `phoi_hop_id` (SOS) · có `lenh_chuyen_id` VÀ tuyến Chuyển lớp có việc chính | vi phạm / báo lại / chờ GV sửa → nhóm vi phạm (Head · GĐCN · GVCN · GVBM) · Chuyển lớp chưa có việc chính → bàn giao (Head · GĐCN · Admin · GVBM lớp em + lớp nguồn / đích) · khác (Tình hình…) → L04 chung (Head · GĐCN · GVBM) |
+| `tra_lai` | — | luôn → nhóm vi phạm |
+| `xu_ly` · `da_thuc_hien` | — | luôn → nhóm vi phạm (chỉ panel; hai loại này không có ở tab — thấy qua tuyến Vi phạm) |
+| `nhan_tin` | tuyến Đổi GV / Chuyển lớp có việc chính | chưa có việc chính (dữ liệu trước S3) → bàn giao, không GV (việc của lớp) |
+| `tinh_hinh` (ngoài 6 loại, thêm cho đủ) | — | luôn → L04 chung |
+Người phụ trách không theo dõi việc của mình · người đã bỏ (T1) không tính. Tab: ứng viên một câu theo HV (lớp tôi dạy + chi nhánh tôi là Head / GĐCN / Admin), 0 câu khi không có vai đó. Phép kiểm: TDV-7.
