@@ -2,7 +2,7 @@
  * S3 D1 (`docs/chuyen-giao-lms/luat-cong-viec.md` L01 L02 L03 L04 L07 · L30 L31 L32 L34 — PTA chốt 09/12): VIỆC CHÍNH của tuyến = một việc giao tay (`tasks`)
  * do máy tạo, nối tuyến bằng (`tuyen_loai`, `tuyen_khoa`) — đi chung khung việc giao tay (sửa hạn / người / theo dõi, Khẩn, việc con, Thùng rác, Dừng hẳn).
  *  · Người giao = người phụ trách = người bấm thao tác khởi đầu tuyến (L01). Hạn = hạn muộn nhất của việc con lúc tạo, lưu một lần (L03).
- *  · Theo dõi lúc tạo: Head + GĐCN chi nhánh · GV của lớp · người giữ việc con, trừ người phụ trách (L04, L04a) — một câu cho cả lô.
+ *  · Theo dõi (L04, L04a, N173): MẶC ĐỊNH tính khi đọc (`theoDoiViecChinh` — PR ①, PTA 08/12), không ghi dòng lúc tạo.
  *  · Tự xong khi việc con cuối xong (lịch sử `tu_xong`, người NULL); việc con mở lại → việc chính tự xong mở lại. Việc con = bước có việc của tuyến
  *    (`viecMoCuaTuyen` — CÙNG cách dựng tuyến) + việc con giao tay (`parent_task_id`).
  *  · Nơi khởi đầu dừng tuyến (lệnh huỷ / chuyển ngay / bỏ "Cần bàn giao") → Dừng hẳn (`he_thong`); tuyến sinh việc lại → mở lại.
@@ -12,8 +12,7 @@ import { DS_JSON, chenNhieuDong, db } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { writeAuditLo } from '../platform/audit.ts';
 import { nowIso, padCode } from '../util.ts';
-import { HOAT_DONG_O } from './hieuLuc.ts';
-import { headGdcnO } from './nguoiNhan.ts';
+import { theoDoiMacDinh, type NguoiMacDinh } from './theoDoiMacDinh.ts';
 import { viecMoCuaTuyen, type LoaiTuyen } from '../yThuc/tuyen.ts';
 
 /** Tuyến dựng sẵn (`yThuc/tuyen.ts`): việc con = bước của tuyến. Còn lại (L32 / L34 — `tuyenLe.ts`): việc con = việc giao tay con (`parent_task_id`). */
@@ -34,7 +33,6 @@ const MO = `progress NOT IN ('done', 'stopped')`;
 export type ViecChinhMoi = {
   khoa: number; boi: number; tieuDe: string; moTa: string; cn: number | null; lop: number | null; hv: number[];
   /** Hạn khi tuyến không có bước dựng sẵn (L32 / L34: việc con giao tay tạo sau). */ han?: string | null;
-  /** Người giữ việc con giao tay (L32 / L34) — theo dõi như người giữ bước của tuyến dựng sẵn (L04). */ giu?: readonly number[];
 };
 export type DongChinh = { id: number; l: LoaiTuyenChinh; k: number; progress: string; ly_do: string | null; con_mo: number; con_tong: number };
 
@@ -63,7 +61,7 @@ export function maMoi(n: number): string[] {
 
 /**
  * TRONG tx: tạo việc chính cho các tuyến VỪA sinh việc con (đã có thì bỏ qua — chạy lặp không đổi; L32 / L34: chỉ bỏ qua khi việc cùng khoá còn mở — HV tạm dừng lần hai
- * sau khi lần trước đã xong thì có việc mới). Tuyến dựng sẵn (Chuyển lớp, Đổi GV) không còn việc con mở → không tạo. Trả id theo khoá của việc vừa tạo. Câu: đọc đã có · dựng tuyến (một lô) · GV lớp · mã · ghi việc · đọc id · học viên · theo dõi · audit.
+ * sau khi lần trước đã xong thì có việc mới). Tuyến dựng sẵn (Chuyển lớp, Đổi GV) không còn việc con mở → không tạo. Trả id theo khoá của việc vừa tạo. Câu: đọc đã có · dựng tuyến (một lô) · mã · ghi việc · đọc id · học viên · audit.
  */
 export function taoViecChinh(loai: LoaiTuyenChinh, ds: readonly ViecChinhMoi[]): Map<number, number> {
   if (!ds.length) return new Map();
@@ -74,17 +72,7 @@ export function taoViecChinh(loai: LoaiTuyenChinh, ds: readonly ViecChinhMoi[]):
   const tuyen = dung ? viecMoCuaTuyen(moi.map((d) => ({ loai: loai as LoaiTuyen, khoa: String(d.khoa) }))) : new Map<string, { mo: number; han: string | null; giu: number[] }>();
   if (dung) moi = moi.filter((d) => (tuyen.get(`${loai}:${d.khoa}`)?.mo ?? 0) > 0);
   if (!moi.length) return new Map();
-  const homNay = demoToday();
   const luc = nowIso();
-  /* GV của lớp (mọi phân công đang hiệu lực) — theo dõi việc về HV / lớp (L04a). */
-  const gvLop = new Map<number, number[]>();
-  const lops = [...new Set(moi.map((d) => d.lop).filter((x): x is number => x != null))];
-  if (lops.length) {
-    for (const r of db().prepare(`SELECT class_id AS c, user_id AS u FROM teacher_assignments WHERE class_id IN (${DS_JSON}) AND status = 'active'
-        AND effective_from <= ?2 AND (effective_to IS NULL OR effective_to >= ?2)`).all(J(lops), homNay) as { c: number; u: number }[]) {
-      (gvLop.get(r.c) ?? gvLop.set(r.c, []).get(r.c)!).push(r.u);
-    }
-  }
   const ma = maMoi(moi.length);
   chenNhieuDong(`INSERT INTO tasks (code, title, kind, task_type, branch_id, assignee_user_id, due_date, progress, note, source_type, created_by, created_at,
       hang_muc, class_id, tuyen_loai, tuyen_khoa)`, moi.map((d, i) => [ma[i], d.tieuDe, 'branch_ops', 'long_term', d.cn, d.boi,
@@ -92,19 +80,33 @@ export function taoViecChinh(loai: LoaiTuyenChinh, ds: readonly ViecChinhMoi[]):
   const id = new Map((db().prepare(`SELECT id, tuyen_khoa AS k FROM tasks WHERE tuyen_loai = ? AND tuyen_khoa IN (${DS_JSON}) ORDER BY id`)
     .all(loai, J(moi.map((d) => d.khoa))) as { id: number; k: number }[]).map((r) => [r.k, r.id]));
   chenNhieuDong('INSERT OR IGNORE INTO task_students (task_id, student_id, created_at)', moi.flatMap((d) => d.hv.map((s) => [id.get(d.khoa), s, luc])));
-  /* Theo dõi (L04): Head + GĐCN chi nhánh · GV lớp · người giữ việc con — trừ người phụ trách; người phải còn vai ở chi nhánh việc (như `themTheoDoiDong` loại van_hanh). */
-  const hg = new Map<number | null, number[]>();   // Head + GĐCN một lần mỗi chi nhánh (ngoài request / request ghi `giuVai` không nhớ)
-  const hgO = (cn: number | null) => hg.get(cn) ?? hg.set(cn, headGdcnO(cn).map((x) => x.u)).get(cn)!;
-  const theo = moi.flatMap((d) => [...new Set([...hgO(d.cn), ...(d.lop != null ? gvLop.get(d.lop) ?? [] : []),
-    ...(tuyen.get(`${loai}:${d.khoa}`)?.giu ?? []), ...(d.giu ?? [])])].filter((u) => u !== d.boi).map((u) => [id.get(d.khoa), u, d.cn, d.boi]));
-  if (theo.length) {
-    db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc)
-        SELECT 'van_hanh', json_extract(j.value, '$[0]'), json_extract(j.value, '$[1]'), 'tay', json_extract(j.value, '$[3]'), ?2 FROM json_each(?1) j
-         WHERE ${HOAT_DONG_O("json_extract(j.value, '$[1]')", "COALESCE(json_extract(j.value, '$[2]'), ur_.branch_id)")}
-        ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(J(theo), luc);
-  }
   writeAuditLo(moi.map((d) => ({ actorUserId: d.boi, action: 'mgmt_task.create', entityType: 'task', entityId: id.get(d.khoa)!, entityLabel: d.tieuDe })));
   return new Map(moi.map((d) => [d.khoa, id.get(d.khoa)!]));
+}
+
+/** Dòng việc chính đủ để tính người theo dõi mặc định. */
+export type ViecChinhTd = { id: number; tuyen_loai: string; tuyen_khoa: number; branch_id: number | null; class_id: number | null; assignee_user_id: number | null };
+/**
+ * PR ① (N167, N173 — ban-giao mục 8.4, 8.5): người theo dõi MẶC ĐỊNH của việc chính, tính khi đọc — Head + GĐCN + Admin chi nhánh (việc vận hành lớp) · GV lớp
+ * (Chuyển lớp: lớp nguồn + lớp đích) · L04a: người giữ việc con giao tay (mọi tiến độ) + người có bước trong tuyến (đã làm / đang làm / chờ tới lượt). Trừ người
+ * phụ trách; chưa trừ người đã bỏ (T1 — nơi gọi có lịch sử). Câu: việc con (một) · lệnh chuyển lớp (khi có) · dựng tuyến (khi có tuyến dựng sẵn).
+ */
+export function theoDoiViecChinh(ts: readonly ViecChinhTd[]): Map<number, NguoiMacDinh[]> {
+  const ra = new Map<number, NguoiMacDinh[]>();
+  const ds = ts.filter((t) => t.tuyen_loai);
+  if (!ds.length) return ra;
+  const con = new Map<number, number[]>();
+  for (const r of db().prepare(`SELECT parent_task_id AS p, assignee_user_id AS u FROM tasks WHERE parent_task_id IN (${DS_JSON}) AND assignee_user_id IS NOT NULL`)
+    .all(J(ds.map((t) => t.id))) as { p: number; u: number }[]) (con.get(r.p) ?? con.set(r.p, []).get(r.p)!).push(r.u);
+  const cl = ds.filter((t) => t.tuyen_loai === 'chuyen_lop').map((t) => t.tuyen_khoa);
+  const lenh = new Map(cl.length ? (db().prepare(`SELECT id, lop_nguon_id AS n, lop_dich_id AS d FROM lenh_chuyen_lop WHERE id IN (${DS_JSON})`).all(J(cl)) as { id: number; n: number; d: number }[])
+    .map((r) => [r.id, [r.n, r.d]]) : []);
+  const tuyen = viecMoCuaTuyen(ds.filter((t) => coTuyenDung(t.tuyen_loai)).map((t) => ({ loai: t.tuyen_loai as LoaiTuyen, khoa: String(t.tuyen_khoa) })));
+  for (const t of ds) {
+    ra.set(t.id, theoDoiMacDinh({ nhom: 'van_hanh_lop', cn: t.branch_id, lop: [t.class_id, ...(lenh.get(t.tuyen_khoa) ?? [])],
+      giu: [...(con.get(t.id) ?? []), ...(tuyen.get(`${t.tuyen_loai}:${t.tuyen_khoa}`)?.nguoi ?? [])], tru: [t.assignee_user_id] }));
+  }
+  return ra;
 }
 
 /** TRONG tx: ghi tiến độ do máy cho các việc chính (một câu sửa + một câu lịch sử cho cả lô). */

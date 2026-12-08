@@ -16,6 +16,8 @@ export async function runPrTuyenLeTests(t: any) {
   const mgmt: any = await import('../worklist/mgmttasks.ts');
   const khoiPhuc: any = await import('../platform/khoiPhucRac.ts');
   const tuyenChinh: any = await import('../worklist/tuyenChinh.ts');
+  const gv: any = await import('../worklist/giaoViec.ts');
+  const quyen: any = await import('../permissions.ts');
   console.log('\nS3 L32 / L34 · Ô "Tạo việc" khi đổi HV / lớp');
 
   const thu = (fn: () => void) => { conn.exec('BEGIN IMMEDIATE'); try { fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -134,6 +136,29 @@ export async function runPrTuyenLeTests(t: any) {
     assert(mgmt.chanXoaViec(get('SELECT * FROM tasks WHERE id = ?', c.id)) === null, 'tuyến lẻ: xoá được');
     conn.prepare(`UPDATE tasks SET tuyen_loai = 'chuyen_lop' WHERE id = ?`).run(c.id);
     assert(/Dừng hẳn/.test(mgmt.chanXoaViec(get('SELECT * FROM tasks WHERE id = ?', c.id)) ?? ''), 'chuyển lớp: chặn xoá');
+  }));
+
+  check('TLE-10 · PR ① (N167, N173): việc chính KHÔNG ghi dòng theo dõi lúc tạo — Head · Admin chi nhánh · GV lớp · người giữ việc con theo dõi MẶC ĐỊNH (tính khi đọc); '
+    + 'bỏ = một dòng lịch sử (không dòng theo dõi), thêm lại được; tab Đang theo dõi của GV theo cùng hàm', () => thu(() => {
+    const L = lop();
+    /* Admin chi nhánh MB: gán vai `office_admin` cho một người khác Head / GV (trong giao dịch cuộn lại). */
+    const ad = get(`SELECT u.id FROM users u WHERE u.status = 'active' AND u.deleted_at IS NULL AND u.id NOT IN (?, ?) ORDER BY u.id LIMIT 1`, GV, P.mbManager.userId).id as number;
+    conn.prepare(`INSERT INTO user_roles (user_id, role_id, branch_id, status, created_at) SELECT ?, id, ?, 'active', ? FROM roles WHERE key = 'office_admin'`).run(ad, MB, new Date().toISOString());
+    xoaNho();
+    const c = chinh('hv_moi', them(L, ['Tle Td']).nhap);
+    assert(!get(`SELECT 1 FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ?`, c.id), 'không dòng theo dõi lúc tạo');
+    const td = () => { xoaNho(); return mgmt.mgmtTaskDetail(P.mbManager, c.id).theoDoi as { id: number; nguon: string; vai: string | null }[]; };
+    const a = td();
+    const vai = (u: number) => a.find((x) => x.id === u)?.vai;
+    assert(vai(ad) === 'admin' && vai(GV) === 'gv' && a.every((x) => x.nguon === 'mac_dinh') && !a.some((x) => x.id === P.mbManager.userId), JSON.stringify(a));
+    const tab = () => { xoaNho(); return (gv.viecTheoDoi(quyen.loadPrincipal(GV)).nhom as any[]).flatMap((n) => [...n.mo, ...n.vuaXong]).some((x) => x.loai === 'van_hanh' && x.refId === c.id); };
+    assert(tab(), 'tab Đang theo dõi của GV có việc chính');
+    const sua = (ids: number[]) => { xoaNho(); mgmt.editMgmtTask(P.mbManager, c.id, { theoDoiIds: ids, phienBan: get('SELECT updated_at FROM tasks WHERE id = ?', c.id).updated_at }); };
+    sua(a.map((x) => x.id).filter((u) => u !== GV));
+    assert(!td().some((x) => x.id === GV) && !tab() && !get(`SELECT 1 FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ?`, c.id), 'bỏ GV: chỉ lịch sử');
+    assert(get(`SELECT COUNT(*) n FROM viec_giao_lan WHERE loai = 'van_hanh' AND ref_id = ? AND truong = 'theo_doi' AND cu = ? AND moi IS NULL`, c.id, String(GV)).n === 1, 'một dòng "bỏ"');
+    sua(a.map((x) => x.id));
+    assert(td().some((x) => x.id === GV && x.nguon === 'mac_dinh') && tab() && !get(`SELECT 1 FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ?`, c.id), 'thêm lại: mặc định, không dòng');
   }));
 
   check('TLE-6 · tốc độ: thêm 1 HV có tích so với bỏ tích — số câu thêm ≤ trần', () => {

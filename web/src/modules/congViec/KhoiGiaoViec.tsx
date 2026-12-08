@@ -122,7 +122,8 @@ export function useGiaoViec(loai: LoaiGiao, id: number | null | undefined) {
 }
 
 /** GV-3 (PTA chốt): nhãn chip theo VAI máy chủ trả (`theoDoi[].vai`), không theo nguồn — dòng người dùng thêm cũng có nhãn. */
-const NHAN_VAI: Record<string, string> = { gvcn: 'GVCN', tvv: 'TVV', gv_ghi: 'GV ghi', head: 'Head', gdcn: ROLE_LABEL.branch_director, cx: 'CX', admin: 'Admin', qt: 'Quản trị', gv: 'GV' };
+const NHAN_VAI: Record<string, string> = { gvcn: 'GVCN', tvv: 'TVV', gv_ghi: 'GV ghi', head: 'Head', gdcn: ROLE_LABEL.branch_director, cx: 'CX', admin: 'Admin', qt: 'Quản trị', gv: 'GV',
+  giao: 'Người giao', viec_con: 'Việc con' };   // PR ① (L04a): người theo dõi mặc định
 /** NHẸ HƠN PR-2b (chủ SP 22/11 mục 6.4): theo dõi đông → hiện chừng này tên + "+n người" bấm mở hết tại chỗ. */
 export const TRAN_THEO_DOI = 3;
 /** Khung khối (v23 `.pht1`): một dải nền phụ, không lưới viền từng dòng; các cụm dàn ngang, xuống dòng khi chật. */
