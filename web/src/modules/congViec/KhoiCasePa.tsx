@@ -26,11 +26,12 @@ export const chuTtCase = (k: CaseLuot['trangThai']) => TT[k].chu();
  * trạng thái. Bấm dòng = bung tại chỗ (điểm / kỳ vọng · MT trước · mô tả · phương án · việc tiếp) + "Mở Case ›" (panel Case, ‹ về việc chính). Một dòng một kiểu mở (không link trong dòng).
  * Dữ liệu đi CÙNG câu việc chính (`chaCuaLuot` `kemCase`) — 0 request thêm.
  */
-export function KhoiCasePa({ cases, nhanLuot }: { cases: CaseLuot[]; /** "W4 NOV MT2" — chữ mờ cạnh tiêu đề. */ nhanLuot: string | null }) {
+export function KhoiCasePa({ cases, nhanLuot, gapSan = false }: { cases: CaseLuot[]; /** "W4 NOV MT2" — chữ mờ cạnh tiêu đề. */ nhanLuot: string | null;
+  /** Chủ SP duyệt #2785 (08/12): trong panel việc tuyến SOS khối GẬP sẵn, bấm mở (không nhớ); hồ sơ HV / Theo dõi vẫn mở sẵn + nhớ gập. */ gapSan?: boolean }) {
   const moCase = useContext(MoCaseTaiCho);
   const [mo, setMo] = useState<number | null>(null);
-  const [moKhoi, setMoKhoi] = useState(() => { try { return localStorage.getItem(KHOA_GAP) !== '1'; } catch { return true; } });
-  const doiKhoi = () => { const v = !moKhoi; setMoKhoi(v); try { if (v) localStorage.removeItem(KHOA_GAP); else localStorage.setItem(KHOA_GAP, '1'); } catch { /* không lưu được: lần sau mở */ } };
+  const [moKhoi, setMoKhoi] = useState(() => { if (gapSan) return false; try { return localStorage.getItem(KHOA_GAP) !== '1'; } catch { return true; } });
+  const doiKhoi = () => { const v = !moKhoi; setMoKhoi(v); if (gapSan) return; try { if (v) localStorage.removeItem(KHOA_GAP); else localStorage.setItem(KHOA_GAP, '1'); } catch { /* không lưu được: lần sau mở */ } };
   if (!cases.length) return null;
   const dem = (k: CaseLuot['trangThai']) => cases.filter((c) => c.trangThai === k).length;
   const tom = (['cho_mo_ta', 'cho_xac_nhan', 'dang', 'xong'] as const).filter((k) => dem(k)).map((k) => { const c = TT[k].chu(); return `${dem(k)} ${c.charAt(0).toLowerCase()}${c.slice(1)}`; }).join(' · ');

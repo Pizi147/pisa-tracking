@@ -3,7 +3,7 @@
 Máy chủ ở #2779 (N164–N166 + N170). PR này: web + bản dịch; riêng N179 ① (tạm dừng khi chờ duyệt bỏ) sửa máy chủ `deNghiBo.ts` · `loaiYeuCau.ts` · `yeuCau.ts` · `tuyen.ts`, kiểm N179-1. Không mockup mới: thêm nút / thẻ theo mẫu sẵn có (plan.md 1.3b) —
 thẻ chờ dùng `.cho-xoa` (thẻ "Chờ Head duyệt xoá Case"), hộp lý do dùng `FormBo` sẵn có, Rút lại như "Đề nghị đổi hạn" N119.
 Khối "Chọn phối hợp" của nhánh `claude/sos-giao-dien-n160` KHÔNG chép (N170 gỡ bước chọn).
-Ảnh trước | sau cả màn 1440 + 375 (không commit, gửi PTA).
+Ảnh trước | sau cả màn 1440 + 375 (không commit, gửi PTA). **Chủ SP duyệt 08/12** (kèm sửa: Case & phương án trong panel việc tuyến SOS gập sẵn).
 
 ## Thao tác TRƯỚC → SAU
 | Thao tác | Trước | Sau | Lý do |
@@ -19,7 +19,7 @@ Khối "Chọn phối hợp" của nhánh `claude/sos-giao-dien-n160` KHÔNG ch�
 | Meeting CX/GĐCN sinh sẵn "Đã bỏ · Thi thật trong 21 ngày" | — | hồ sơ HV / lớp: dòng gạch + lý do, ⋯ "Khôi phục"; Tuyến: bước ✕ "Đã bỏ · Thi thật trong 21 ngày" — bấm tên bước mở panel việc, ⋯ "Khôi phục" (toast "Đã khôi phục") | N165 |
 | Panel Meeting · Huỷ họp | hộp ghi lý do rồi Huỷ | huỷ ngay + toast Hoàn tác (bỏ ô lý do) | N168 ① |
 | Kết quả họp · đổi người | chọn mọi nhân viên (máy chủ chặn khi lưu) | ô chọn chỉ GĐCN / CX (`/ref/nguoi?quyen=kq_hop`) | N164 ③ |
-| Xem Case / PA đang chạy của lượt SOS | chỉ panel việc chính SOS, khối "Case & phương án" GẬP sẵn một dòng (chủ SP 03/12) | khối MỞ sẵn (gập một lần thì nhớ theo trình duyệt) ở panel việc chính + hồ sơ HV (Phối hợp › Xem tuyến) + panel việc con SOS (Meeting, Trao đổi với PH…) + Theo dõi; cột mới "Hạn" (hạn việc tiếp, thường là Ghi kết quả PA) | N179 ② — lời mới hơn thắng gập 03/12 |
+| Xem Case / PA đang chạy của lượt SOS | chỉ panel việc chính SOS, khối "Case & phương án" GẬP sẵn một dòng (chủ SP 03/12) | hồ sơ HV + Theo dõi: khối MỞ sẵn (gập một lần thì nhớ theo trình duyệt); panel việc tuyến SOS (việc chính, việc con, khay HV): GẬP sẵn, bấm mở, không nhớ (chủ SP duyệt 08/12); có ở panel việc chính + hồ sơ HV (Phối hợp › Xem tuyến) + panel việc con SOS (Meeting, Trao đổi với PH…) + Theo dõi; cột mới "Hạn" (hạn việc tiếp, thường là Ghi kết quả PA) | N179 ② — lời mới hơn thắng gập 03/12 |
 | Hồ sơ HV · Mở Case từ khối Case & phương án | không có nút (hồ sơ chưa có khối) | "Mở Case {kỹ năng} ›" mở panel Case tại chỗ (`NganCase`), đóng về hồ sơ | N179 ② |
 
 ## Không đổi

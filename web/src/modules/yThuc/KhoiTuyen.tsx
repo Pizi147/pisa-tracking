@@ -64,7 +64,7 @@ export function KhoiTuyen({ tuyen, anCha, anCase, ...o }: PropTuyen & { tuyen: T
   const than = <ThanTuyen key={`${tuyen.loai}:${tuyen.khoa}`} tuyen={tuyen} {...o} />;
   /* N91: tuyến Phối hợp SOS — việc chính "SOS · {HV}" (mô tả · hạn · Hoàn thành) đầu khối, mọi việc con thấy chung. */
   /* N179 ② (chủ SP 08/12 khuya): Case & phương án của lượt trên Tuyến SOS ở MỌI nơi (hồ sơ, Theo dõi, panel việc con) — cùng dữ liệu `kemCha`, 0 request thêm. */
-  const cases = tuyen.cha?.cases?.length && !anCase ? <KhoiCasePa cases={tuyen.cha.cases} nhanLuot={null} /> : null;
+  const cases = tuyen.cha?.cases?.length && !anCase ? <KhoiCasePa cases={tuyen.cha.cases} nhanLuot={null} gapSan={anCha} /> : null;
   return tuyen.cha && (!anCha || cases) ? <div className="flex flex-col gap-2">{!anCha && <KhoiViecChinh cha={tuyen.cha} />}{cases}{than}</div> : than;
 }
 function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: Tuyen }) {
