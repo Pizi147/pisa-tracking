@@ -1,0 +1,23 @@
+/** v35 L19 – L22 (mockup `thiet-ke/v35/cong-viec.html` bộ A): lọc Trạng thái, hộp Lọc gọn, cụm Hoàn thành hơn 1 tuần, "?" đầu trang. Khoá = chữ Việt trên web. */
+export const EN_V35_CONG_VIEC = {
+  "{n} việc · {x} xong": "{n} open · {x} done",
+  "{x} xong": "{x} done",
+  "Hoàn thành hơn 1 tuần": "Done over a week ago",
+  "8 – 30 ngày trước": "8 – 30 days ago",
+  "Không có việc hoàn thành 8 – 30 ngày trước khớp “{q}”.": "No tasks done 8 – 30 days ago match “{q}”.",
+  "Không có việc hoàn thành 8 – 30 ngày trước.": "No tasks done 8 – 30 days ago.",
+  "Chưa hoàn thành": "Not done",
+  "Người trong đội": "Team member",
+  "việc khớp": "matching tasks",
+  "+ {n} việc đã hoàn thành khớp · Xem": "+ {n} done tasks match · Show",
+  "Đọc danh sách": "Reading the list",
+  "nhãn đỏ ở cột hạn: việc khẩn cấp.": "red label in the due column: urgent task.",
+  "nền xanh nhạt: đã hoàn thành.": "light green background: done.",
+  "vòng vàng nét đứt: có nháp.": "dashed yellow ring: has a draft.",
+  "Việc xong hơn 1 tuần: cụm cuối trang (lọc Tất cả).": "Tasks done over a week ago: group at the bottom (filter All).",
+  "Của GV: chỉ việc quá hạn, tới hạn trong 2 ngày hoặc Khẩn của mọi GV.": "Teachers': only overdue, due within 2 days or urgent tasks of every teacher.",
+  "Đang xem đúng danh sách của {ten}. Bạn làm theo quyền của bạn; nhật ký ghi tên bạn.": "You are viewing {ten}'s own list. You act with your own rights; the log records your name.",
+  "việc đã hoàn thành · 30 ngày": "tasks done · 30 days",
+  "Việc gấp": "Urgent",
+  "{n} việc ở {nhom}": "{n} tasks in {nhom}",
+} as const;
