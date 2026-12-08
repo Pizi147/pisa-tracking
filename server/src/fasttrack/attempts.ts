@@ -540,7 +540,7 @@ export function skillCells(
           /* `editable` đã tính cho cả dòng — không hỏi quyền nhập lại cho từng ô (PR-TD: trần câu SQL). */
           /* CV-SUA-1011: gỡ mọi lúc, cả vắng 2 lần (huỷ phần thi) — người nhập ô / GVCN / QL (`duocGoDau`). */
           const boVang = view.periodId !== row.no_show_period_id;
-          const loi = duocGoDau(p, { classId: attempt.class_id, skill, today, duocNhap: suaDuoc, daHuyPhan: view.sitStatus === 'cancelled' });
+          const loi = duocGoDau(p, { classId: attempt.class_id, skill, today, kind: attempt.kind, duocNhap: suaDuoc, daHuyPhan: view.sitStatus === 'cancelled' });
           return {
             doiSang: boVang && view.weekStart ? tuanLich(view.weekStart, today) : null,
             /* OV-11a (TE-2): tuần gốc của lần vắng — hộp ở tuần thi bù ghi "vắng lần 1 · dời từ W2 SEP". */
