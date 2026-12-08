@@ -61,7 +61,7 @@ Phạm vi: danh sách Công việc (đầu trang, hàng lọc, dòng, mục, c�
 - **③ "Phạm vi"** chỉ hiện với vai xem được việc người khác (QL, Head, Lead…) — đúng luật, GIỮ.
 
 ## Sửa sau góp ý ảnh lần 2 (chủ SP 08/12 — plan.md N176)
-- **① Dòng việc đã xong mờ một tông** (mục cuối + dòng vừa xong): class `cvA-dx`; tên HV / mã / người / tên việc về `--text-dim` (token chữ phụ sẵn có). Không opacity cả dòng — ✓ + ngày xanh giữ nguyên. Tương phản đo được 9,87 : 1 (nền tối), ≥ 4,5.
+- **① Dòng việc đã xong mờ một tông** (mục cuối + dòng vừa xong): class `cvA-dx`; tên HV / mã / người / tên việc về `--text-faint` (token "mờ nhất được phép"; chủ SP duyệt 08/12 "rõ hơn 1 tí nữa" → bỏ nấc `--text-dim`). Không opacity cả dòng — ✓ + ngày xanh giữ nguyên. Tương phản: tối 5,94 (nền xanh) / 7,5; sáng 4,8 (nền xanh) / 5,47 — đều ≥ 4,5.
 - **② Hạn dd/mm/yy trong cả trang + panel Công việc:** `ngayNgan` (shared/domain/display.ts) + ngữ cảnh `HanNgan` (web/src/ui/hanNgan.ts) bọc mọi tab Công việc; `ChipHan`, `QuaHan`, `DongHan`, cột Hạn, Đang theo dõi, Giao việc, panel Phối hợp / Meeting / Báo PH TVV / Sau thi, hàng Chờ duyệt + Yêu cầu của tôi dùng `useNgayHan()`. Ngoài Công việc (Tổng quan, hồ sơ…) giữ dd/mm/yyyy. Ô nhập ngày `ONgay` giữ nguyên.
   - Không đổi: dòng lịch sử "Sửa hạn a → b" trong panel (nhật ký, hàm thường ngoài React) — giữ dd/mm/yyyy như mọi nhật ký.
 - Thao tác TRƯỚC → SAU: không đổi thao tác nào (chỉ đổi màu chữ và dạng ngày).

@@ -2444,7 +2444,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cvA-hn.qua { color: rgb(var(--late-rgb)); }   /* L12: hạn đi theo token HẠN (trước `--danger` = màu lỗi) */
   .cvA-v.cvA-xong .cvA-lop, .cvA-v.cvA-xong .cvA-ai { color: var(--text-faint); font-weight: 500; }
   /* N176 ① (chủ SP 08/12): việc đã xong (mục cuối + dòng vừa xong) mờ MỘT tông — chữ chính về màu phụ; ✓ + ngày xanh ở ô hạn giữ nguyên (không opacity cả dòng). */
-  .cvA-v.cvA-dx:not(.cvA-xong) :is(.cvA-ai, .cv-ten-viec, .cv-luot, .cv-viec) { color: var(--text-dim); }
+  .cvA-v.cvA-dx:not(.cvA-xong) :is(.cvA-ai, .cv-ten-viec, .cv-luot, .cv-viec) { color: var(--text-faint); }
   /* Nhãn trên dòng (mockup v30): Khẩn ở ô hạn · S1–S3 · bậc vi phạm — cùng họ, cao 18, chữ 11 / 700. */
   .cv-nhan-khan, .cv-nhan { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border: 1px solid; border-radius: 4px; font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; }
   .cv-nhan-khan { border-color: rgb(var(--bad-line-rgb)); background: rgb(var(--bad-bg-rgb)); color: var(--danger); }
