@@ -1540,6 +1540,7 @@ const EN_B_MAY = {
   'Target và lộ trình do Head sửa. Bấm "Đề xuất sửa" để gửi Head duyệt.': 'Heads change target and pathway. Click "Change request" to send one.',
   'Chỉ Head, Quản trị và Tư vấn viên tích / bỏ KCK.': 'Only Heads, admins and counsellors can tick / untick KCK.',
   'Bạn không có quyền mở lộ trình mới cho học viên này.': 'You cannot open a new pathway for this student.',
+  'Bạn không có quyền chuyển lớp học viên này.': 'You cannot transfer this student.',
   'Dự kiến thi không hợp lệ.': 'Planned exam is not valid.',
   'Lộ trình không có trong danh mục đang dùng.': 'The pathway is not in the current list.',
   'Ngày bắt đầu không hợp lệ.': 'Invalid start date.',

@@ -53,7 +53,7 @@ export type LopTrenTrang = {
   gvcn: { id: number; name: string } | null; soCaseMo: number; tuanKetThuc: string | null;
   /** B4: yêu cầu chờ Quản lý duyệt (chỉ người duyệt được) và số em có việc đã quá hạn — badge `cho-duyet` / `qua-han`. */
   soChoDuyet: number; soEmQuaHan: number;
-  viewer: { coTheSuaHocVien: boolean; coTheThemHocVien: boolean; coTheBaoCase: boolean; coTheGhiViPham: boolean; coTheNhapDiem: boolean; coTheChuyenTiep: boolean; coTheSuaThongTin?: boolean; coTheSuaThem?: boolean };
+  viewer: { coTheSuaHocVien: boolean; coTheThemHocVien: boolean; coTheBaoCase: boolean; coTheGhiViPham: boolean; coTheNhapDiem: boolean; coTheChuyenTiep: boolean; coTheSuaThongTin?: boolean; coTheSuaThem?: boolean; /** N143 */ coTheChuyenLop?: boolean; coTheTamDung?: boolean };
   /** PR-LT: số em thật sự cần xếp lớp tiếp (Q9), số em lớp thường chưa có lộ trình tiếp theo (chỉ hai tuần cuối khoá, Q5). */
   canXepLop: number; soChuaLoTrinhTiep: number; nhacLoTrinh: boolean;
 };
@@ -498,9 +498,10 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
     /* AU-GON A2-18: máy tính — "+ Lớp" là nút cạnh "+ Thêm học viên" (⋯ một mục = bấm thêm một lần); điện thoại giữ trong ⋯ cùng Xuất / Thêm. */
     ...(dienThoai && data?.coTheTaoLop ? [{ key: 'lop-moi', nhan: t('+ Lớp mới'), keTruoc: dienThoai, onChon: () => setTaoLop(true) }] : []),
   ];
-  /* GD-13a (⑥ R6.7, [XM-2]): "Lưu trữ n ›" ra đầu trang (cả 375, cạnh ⋯) — CHỈ vai đã vào được Lưu trữ (TVV / CX không có, như cũ); số = lớp + HV lưu trữ. */
+  /* GD-13a (⑥ R6.7): "Lưu trữ n ›" ra đầu trang (cả 375, cạnh ⋯); số = lớp + HV lưu trữ. N143 (chủ SP 06/12): mọi vai xem HV, cả TVV / CX, vào được —
+     máy chủ lọc lớp / HV theo quyền xem (`luuTru.ts`), không ẩn lối theo tên vai. */
   const soLuuTru = (data?.demLuuTru.lop ?? 0) + (data?.demLuuTru.hv ?? 0);
-  const lkLuuTru = !laVai && data && (
+  const lkLuuTru = data && (
     <Link to="/hoc-vien/luu-tru" className="lk-trang" aria-label={nhanLuuTru(data.demLuuTru)}>
       {t('Lưu trữ')}{soLuuTru > 0 && <span className="so tabular-nums">{soLuuTru}</span>}<span aria-hidden>&nbsp;›</span>
     </Link>

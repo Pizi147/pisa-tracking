@@ -1,5 +1,5 @@
 import { PERMISSIONS } from '../../../shared/domain/index.ts';
-import { boVaiCx, can, type Principal } from '../permissions.ts';
+import { boVaiCx, can, laAdminCua, type Principal } from '../permissions.ts';
 
 /**
  * QUYỀN CỦA LỆNH CHUYỂN LỚP + BÀN GIAO (PR-CT) — một nơi, không rải `can()` khắp nơi. Không quyền mới: ra lệnh = `class.edit` ở LỚP NGUỒN
@@ -7,6 +7,13 @@ import { boVaiCx, can, type Principal } from '../permissions.ts';
  * GVCN cũ vẫn xác nhận được).
  */
 export const coTheRaLenh = (p: Principal, lopNguonId: number): boolean => can(p, PERMISSIONS.CLASS_EDIT, { classId: lopNguonId });
+/**
+ * N143 (chủ SP 06/12, Q05): CHUYỂN LỚP (ra / sửa / huỷ / khôi phục quyết định chuyển lớp một em, chọn nhiều em ở lớp FT) — người ra lệnh (`class.edit`) HOẶC
+ * Admin vận hành phủ chi nhánh lớp nguồn (quyền hẹp suy từ vai, như `duocSuaLichLop`). Admin KHÔNG sửa lớp, KHÔNG chốt lộ trình (`coTheChotLoTrinh`),
+ * KHÔNG quyền Head ở bàn giao (`coTheRaLenh`). Chủ SP 07/12: lớp đích chi nhánh khác ĐƯỢC (gợi ý cùng chi nhánh trước — `xepLopDich`); HV phải thuộc
+ * chi nhánh Admin (lớp nguồn). Huỷ / khôi phục quyết định chuyển lớp: được (trừ quyết định Head chốt — `khoaLenhNguoiKhac`); Xoá HV: không.
+ */
+export const duocChuyenLop = (p: Principal, lopNguonId: number): boolean => coTheRaLenh(p, lopNguonId) || laAdminCua(p, { classId: lopNguonId });
 /** N63 ①: chốt lộ trình Cuối khoá / Xét lại (Lộ trình tiếp theo, nháp, Chốt cả lớp, quyết Xét lại) — người ra lệnh trừ vai CX (CX chỉ xem). */
 export const coTheChotLoTrinh = (p: Principal, lopNguonId: number): boolean => coTheRaLenh(boVaiCx(p), lopNguonId);
 

@@ -4,7 +4,7 @@ import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { LO_HANG_LOAT_EM, kyThiCuaChuongTrinh, chuTargetKck, ghepMucTieu, tachMucTieu, laBandLenh, laLienTuc, PERMISSIONS, coPhieu, canLopDich, hanBanGiaoLenh, khacGoiY, mocLoTrinh, kiemDongChuyenTiep, kiemDongLenh, targetLenFt, tuanHopLe, tuanLich, type DemChotLoTrinh, type Huong, type HuongLenh, type MucTieuLenh, type ProgrammeCode } from '../../../shared/domain/index.ts';
 import { HttpError, addDays, badRequest, canXacNhan, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { can, loadPrincipal, lopDayDu, require_, type Principal } from '../permissions.ts';
-import { coTheChotLoTrinh } from './quyenChuyenLop.ts';
+import { coTheChotLoTrinh, duocChuyenLop } from './quyenChuyenLop.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { quetTheoMoc } from '../platform/mocHeThong.ts';
 import { conLaiMs } from '../platform/hanGio.ts';
@@ -85,7 +85,7 @@ export function raLenh(p: Principal, v: {
   const conn = db();
   const nguon = conn.prepare('SELECT * FROM classes WHERE id = ?').get(v.lopNguonId) as any;
   if (!nguon) throw notFound('Không tìm thấy lớp');
-  require_(p, PERMISSIONS.CLASS_EDIT, { classId: v.lopNguonId }, CUNG_LOP_CHI_NHANH);
+  if (!duocChuyenLop(p, v.lopNguonId)) throw forbidden(CUNG_LOP_CHI_NHANH);   // N143: + Admin vận hành chi nhánh lớp nguồn
   if (!Array.isArray(v.dongs) || !v.dongs.length) throw badRequest('Chưa chọn học viên nào để chuyển.');
   if (v.dongs.length > 500) throw badRequest('Tối đa 500 học viên một lần quyết định.');   // PR-Dọn (Q6, quét #16)
   for (const d of v.dongs) chuTuDo(d?.lyDo, 'Lý do', 2000);   // PR-Dọn (Q4, quét #24)
@@ -355,7 +355,7 @@ function docLenh(id: number): any {
  * Lệnh CX tự ra (chuyển lớp lẻ, kể cả sát Final → `boi_canh = 'cuoi-khoa'`) và lệnh giữa khoá: `class.edit` như cũ (không khoá cứng lệnh của chính mình).
  */
 export const khoaLenhNguoiKhac = (p: Principal, l: any): boolean => l.boi_canh === 'cuoi-khoa' && l.nguoi_ra_lenh !== p.userId && !coTheChotLoTrinh(p, l.lop_nguon_id);
-export const quyenLenh = (p: Principal, l: any): boolean => !khoaLenhNguoiKhac(p, l) && can(p, PERMISSIONS.CLASS_EDIT, { classId: l.lop_nguon_id });
+export const quyenLenh = (p: Principal, l: any): boolean => !khoaLenhNguoiKhac(p, l) && duocChuyenLop(p, l.lop_nguon_id);   // N143: + Admin chi nhánh
 export const LOI_LENH_HEAD = 'HV đã có quyết định lộ trình do Head chốt — nhờ Head sửa hoặc huỷ.';
 
 function kiemConSuaDuoc(l: any) {
@@ -364,7 +364,7 @@ function kiemConSuaDuoc(l: any) {
 
 export function suaLenh(p: Principal, id: number, v: Partial<DongLenhVao>): void {
   const l = docLenh(id);
-  require_(p, PERMISSIONS.CLASS_EDIT, { classId: l.lop_nguon_id }, CUNG_LOP_CHI_NHANH);
+  if (!duocChuyenLop(p, l.lop_nguon_id)) throw forbidden(CUNG_LOP_CHI_NHANH);
   if (!quyenLenh(p, l)) throw forbidden(LOI_LENH_HEAD);
   kiemConSuaDuoc(l);
   const gop: DongLenhVao = {
@@ -406,7 +406,7 @@ function huyMotLenh(p: Principal, l: any, why: string | null): void {
 
 export function huyLenh(p: Principal, id: number, lyDo?: string | null): void {
   const l = docLenh(id);
-  require_(p, PERMISSIONS.CLASS_EDIT, { classId: l.lop_nguon_id }, CUNG_LOP_CHI_NHANH);
+  if (!duocChuyenLop(p, l.lop_nguon_id)) throw forbidden(CUNG_LOP_CHI_NHANH);
   if (!quyenLenh(p, l)) throw forbidden(LOI_LENH_HEAD);
   /* #8 (G4-08, chủ SP 11/11): huỷ là một bấm + Hoàn tác — lý do không bắt buộc (có thì ghi vào nhật ký / chuông). */
   const why = String(lyDo ?? '').trim().slice(0, 2000) || null;

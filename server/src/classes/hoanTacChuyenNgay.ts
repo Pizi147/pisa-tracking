@@ -5,7 +5,7 @@
  *
  *   bảng      đo trên seed (FT ↔ FT, FT → RF, thường ↔ thường, thường → FT, FT → thường): danh sách `dongDaoChuyenNgay` — phép kiểm so CẢ DB trước / sau
  *             Hoàn tác (trừ `audit_logs`, `ghi_dao`) để bảng mới bị sót là đỏ ngay.
- *   quyền     như ra lệnh: `class.edit` ở lớp nguồn (lớp em học trước khi chuyển).
+ *   quyền     như ra lệnh: một em = `duocChuyenLop` (`class.edit` hoặc Admin chi nhánh — N143) ở lớp nguồn (lớp em học trước khi chuyển); chốt cả lớp = `class.edit`.
  *   giữ       nhật ký (`audit_logs`) — Lịch sử sửa thấy cả lần chuyển lẫn lần Hoàn tác.
  */
 import { chayHenNgay, db, tx } from '../db.ts';
@@ -18,7 +18,7 @@ import type { DongDao } from '../duyet/loaiYeuCau.ts';
 import { demoToday } from '../demoConfig.ts';
 import { LOI_LENH_HEAD, boiCanhTheoLop, dongTuBody, khoaLenhNguoiKhac, raLenh } from './lenhChuyen.ts';
 import { luuKyVong } from '../normal/kyVong.ts';
-import { coTheChotLoTrinh } from './quyenChuyenLop.ts';
+import { coTheChotLoTrinh, duocChuyenLop } from './quyenChuyenLop.ts';
 import { theoGvcnHienTai } from '../worklist/giaoViec.ts';
 
 const LOAI = 'lenh.chuyen_ngay';
@@ -136,7 +136,10 @@ export function hoanTacChuyenNgay(p: Principal, sid: number, daoVao: unknown, ba
     const muc = JSON.parse(g.du_lieu) as { bang: string; truoc: any[]; sau?: any[] }[];
     const ghiDanh = (muc.find((m) => m.bang === 'enrollments')?.truoc ?? []).filter((e) => e.status === 'active');
     const lopNguon = ghiDanh[0]?.class_id as number | undefined;
-    if (!lopNguon || !can(p, PERMISSIONS.CLASS_EDIT, { classId: lopNguon })) throw forbidden('Chỉ Head phụ trách lớp cũ của HV hoàn tác được lần chuyển này.');
+    /* N143 (rà PTA #2694): Hoàn tác chuyển ngay MỘT em = cùng quyền ra lệnh (`duocChuyenLop`: `class.edit` hoặc Admin chi nhánh lớp nguồn); chốt cả lớp giữ `class.edit`. */
+    if (!lopNguon) throw forbidden('Chỉ Head phụ trách lớp cũ của HV hoàn tác được lần chuyển này.');
+    if (bang === 'students' && !duocChuyenLop(p, lopNguon)) throw forbidden('Bạn không có quyền chuyển lớp học viên này.');
+    if (bang !== 'students' && !can(p, PERMISSIONS.CLASS_EDIT, { classId: lopNguon })) throw forbidden('Chỉ Head phụ trách lớp cũ của HV hoàn tác được lần chuyển này.');
     /* N63 ① (rà PTA #1950): Hoàn tác lần chốt cả lớp (trang Cuối khoá) = quyết định lộ trình — CX không đảo; Hoàn tác chuyển lớp một em giữ `class.edit`. */
     if (bang === 'classes' && !coTheChotLoTrinh(p, lopNguon)) throw forbidden('Chỉ Head / Quản trị chốt lộ trình của lớp.');
     /* Rà PTA #1950 vòng 3: chuyển ngay MỘT em theo quyết định Cuối khoá NGƯỜI KHÁC ra (Head) — CX không đảo (`khoaLenhNguoiKhac`, cùng luật sửa / huỷ lệnh).

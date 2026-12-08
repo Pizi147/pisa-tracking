@@ -5,7 +5,7 @@ import { laVaiQuanLy, chuTargetKck, NO_HANDOVER_NOTE, PERMISSIONS, STUDENT_STATU
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, kiemKieuO, normalizeName, notFound, nowIso, loi } from '../util.ts';
 import { ganChuCaseThieu } from '../cases/owner.ts';
-import { can, classScopeSql, require_, scopeFor, vaiVoiEm, type Principal } from '../permissions.ts';
+import { can, classScopeSql, laAdminCua, require_, scopeFor, vaiVoiEm, type Principal } from '../permissions.ts';
 import { addJourney, writeAudit } from '../platform/audit.ts';
 import { CASE_THAT, NOT_UNCONFIRMED_PRESET } from '../cases/sosState.ts';
 import { closeCasesBySystem, moLaiCaseHeThongDong, type ChupCaseDong } from '../cases/systemClose.ts';
@@ -294,8 +294,8 @@ export function setStudentStatus(
   /** `giuViec` (rà #2219 P1-1): Kết thúc chỉ là bước nối của Lộ trình mới (Học lại ngay sau) — em vẫn đang học, không đóng việc Lưu trữ. */
   o: { lopKetThucDuoc?: boolean; giuViec?: boolean } = {},
 ) {
-  /* OV-8b: TVV / CX Tạm dừng / Quay lại học / Thôi học (`student.edit_more`) — cùng luật. */
-  if (!can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId })) require_(p, PERMISSIONS.STUDENT_EDIT, { studentId });
+  /* OV-8b: TVV / CX Tạm dừng / Quay lại học / Thôi học (`student.edit_more`) — cùng luật. N143 (chủ SP 06/12): Admin chi nhánh của em Tạm dừng / Kết thúc (không Quay lại học). */
+  if (!can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId }) && !(status !== 'active' && laAdminCua(p, { studentId }))) require_(p, PERMISSIONS.STUDENT_EDIT, { studentId });
   if (!(STUDENT_STATUSES as readonly string[]).includes(status)) throw badRequest('Trạng thái không hợp lệ.');
   if (!isIsoDate(date)) throw badRequest('Ngày không hợp lệ.');
   /* PR-S3F #11: ngày hiệu lực không ở tương lai — và ngày Quay lại không trước ngày Tạm dừng, để hạn Case (`datLaiHanCase`) không tính từ ngày quá khứ tuỳ ý. */
@@ -608,7 +608,7 @@ export function hoanTacHocLai(p: Principal, studentId: number) {
  */
 export function hoanTacKetThuc(p: Principal, studentId: number) {
   /* OV-8b: TVV / CX Thôi học được thì Hoàn tác được. */
-  if (!can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId })) require_(p, PERMISSIONS.CYCLE_EDIT, { studentId }, 'Chỉ Head mới hoàn tác được việc Kết thúc học.');
+  if (!can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId }) && !laAdminCua(p, { studentId })) require_(p, PERMISSIONS.CYCLE_EDIT, { studentId }, 'Chỉ Head mới hoàn tác được việc Kết thúc học.');   // N143: Admin Kết thúc được thì Hoàn tác được
   const conn = db();
   const s = conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId) as any;
   if (!s) throw notFound('Không tìm thấy học viên');
@@ -645,7 +645,7 @@ export function hoanTacKetThuc(p: Principal, studentId: number) {
  * lộ trình / Case giữ như lúc Kết thúc. Sau đó Quay lại học như mọi em Tạm dừng. Cùng quyền Tạm dừng; nơi gọi mở giao dịch.
  */
 export function ketThucSangTamDung(p: Principal, studentId: number, date: string, reason: string) {
-  if (!can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId })) require_(p, PERMISSIONS.STUDENT_EDIT, { studentId });
+  if (!can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId }) && !laAdminCua(p, { studentId })) require_(p, PERMISSIONS.STUDENT_EDIT, { studentId });   // N143: Admin như Tạm dừng
   const conn = db();
   const s = conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId) as any;
   if (!s) throw notFound('Không tìm thấy học viên');
@@ -668,7 +668,7 @@ export function ketThucSangTamDung(p: Principal, studentId: number, date: string
  * Lớp tự đóng vì lần dừng đó (em là người cuối) thì mở lại.
  */
 export function hoanTacTamDung(p: Principal, studentId: number) {
-  if (!can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId })) require_(p, PERMISSIONS.STUDENT_EDIT, { studentId });
+  if (!can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId }) && !laAdminCua(p, { studentId })) require_(p, PERMISSIONS.STUDENT_EDIT, { studentId });   // N143: Admin như Tạm dừng
   const conn = db();
   const s = conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId) as any;
   if (!s) throw notFound('Không tìm thấy học viên');

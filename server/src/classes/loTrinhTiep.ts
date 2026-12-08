@@ -7,10 +7,10 @@ import {
 import { badRequest, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { demoToday } from '../demoConfig.ts';
-import { can, require_, type Principal } from '../permissions.ts';
+import { can, laAdminCua, require_, type Principal } from '../permissions.ts';
 import { classProgress } from './schedule.ts';
 import { standingFor } from '../students/standing.ts';
-import { coTheChotLoTrinh, coTheRaLenh } from './quyenChuyenLop.ts';
+import { coTheChotLoTrinh, coTheRaLenh, duocChuyenLop } from './quyenChuyenLop.ts';
 import { cuoiKhoaTheoHocVien } from '../normal/cuoiKhoa.ts';
 import { dongBoMt0, mt0TheoHocVien } from '../fasttrack/mt0.ts';
 
@@ -399,18 +399,19 @@ export function lopHocCua(p: Principal, studentId: number, current: any): {
 
   const coTheChuyenLop = !!current && can(p, PERMISSIONS.STUDENT_EDIT, { classId: current.class_id });
   const suaTrangThai = can(p, PERMISSIONS.STUDENT_EDIT, { studentId }) || can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId });
+  const adminCn = laAdminCua(p, { studentId });   // N143 (chủ SP 06/12): Admin chi nhánh Tạm dừng / Kết thúc — không Quay lại học
   return {
     tiepTheo, chiXem: false,
     quyen: {
       /* OV-3b: mở hộp Lộ trình của em ở bảng lớp — chỉ Quản lý (`coTheRaLenh`). */
       ghiLoTrinhTiep: laLopThuong && coTheChotLoTrinh(p, current.class_id),
       /* PR-CT: Quản lý ra lệnh (`Chuyển lớp…`); GVCN đề xuất (`Đề xuất chuyển lớp…`). */
-      chuyenLop: !!current && coTheRaLenh(p, current.class_id),
-      deXuatChuyenLop: coTheChuyenLop && !coTheRaLenh(p, current.class_id),
+      chuyenLop: !!current && duocChuyenLop(p, current.class_id),   // N143: + Admin chi nhánh
+      deXuatChuyenLop: coTheChuyenLop && !duocChuyenLop(p, current.class_id),
       /* OV-8b: TVV / CX (`student.edit_more`) cũng Tạm dừng / Quay lại / Thôi học. */
-      tamDung: suaTrangThai,
+      tamDung: suaTrangThai || adminCn,
       quayLai: suaTrangThai,
-      ketThuc: suaTrangThai,
+      ketThuc: suaTrangThai || adminCn,
       luuTru: can(p, PERMISSIONS.CYCLE_EDIT, { studentId }) && s?.status === 'finished',
       boLuuTru: false,
       hocLai: can(p, PERMISSIONS.CYCLE_EDIT, { studentId }) && s?.status === 'finished',   // PR-LUI-b

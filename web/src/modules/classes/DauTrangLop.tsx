@@ -75,6 +75,9 @@ export type HoSoLop = {
     coTheSuaCaLop?: boolean;
     /** PR-LT: nút Chuyển tiếp lớp/badge — cùng luật CLASS_EDIT với canEditProgress, tên riêng cho rõ ý. */
     coTheChuyenTiep: boolean;
+    /** N143: Chuyển lớp (một em / chọn nhiều em lớp FT) — `class.edit` hoặc Admin chi nhánh (máy chủ `duocChuyenLop`). */
+    coTheChuyenLop?: boolean;
+    coTheTamDung?: boolean;
     /** PR-UX3: ⋮ Xoá lớp — chỉ Quản trị hệ thống (máy chủ kiểm lại). */
     coTheXoaKetThuc?: boolean;
     /** PR-LUI-b (06/10): Quản lý của lớp cũng ⋮ Kết thúc lớp (lớp còn hoạt động) và ⋮ Mở lại lớp (lớp đã kết thúc). */

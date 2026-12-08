@@ -24,6 +24,7 @@ import { canhBaoTheoHocVien, nhapDiemTheoEm, soEmCanXuLyYThuc, viecHocVienTheoLo
 import { tiepTheoTheoHocVien } from './loTrinhTiep.ts';
 import { emChuaCoLenh, emChoDuyetChuyenLop } from './lenhChuyen.ts';
 import { daiLop } from './daiChuyenLop.ts';
+import { duocChuyenLop } from './quyenChuyenLop.ts';
 import { listCases } from '../cases/cases.ts';
 import { coNho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { ghiDanhLop } from '../yThuc/trangThai.ts';
@@ -903,6 +904,10 @@ function classOverviewThat(p: Principal, classId: number) {
       canEnterScores: editableSkills(p, classId, classSkills).length > 0,
       /** Cùng luật với `canEditProgress` (Q2) — tên riêng để nút Chuyển tiếp lớp/badge/việc đỏ dùng chung một cờ. */
       coTheChuyenTiep: can(p, PERMISSIONS.CLASS_EDIT, { classId }),
+      /** N143: Chuyển lớp (một em, chọn nhiều em ở lớp FT) — `class.edit` hoặc Admin chi nhánh; KHÔNG kéo Cuối khoá / Lộ trình (vẫn `coTheChuyenTiep`). */
+      coTheChuyenLop: duocChuyenLop(p, classId),
+      /** N143 (chủ SP 06/12): Tạm dừng / Kết thúc học (⋯ dòng, Chọn nhiều) — Head (`cycle.edit`) hoặc Admin chi nhánh; cùng luật `hangLoat.ts` `coQuyenViec`. */
+      coTheTamDung: can(p, PERMISSIONS.CYCLE_EDIT, { classId }) || laAdminCua(p, { classId }),
       /** OV-10b: ⋯ dòng của Admin / TVV / CX — Sửa thông tin (`student.edit_info`), Tạm dừng / Kết quả thi thật (`student.edit_more`). */
       coTheSuaThongTin: can(p, PERMISSIONS.STUDENT_EDIT_INFO, { classId }),
       coTheSuaThem: can(p, PERMISSIONS.STUDENT_EDIT_MORE, { classId }),
