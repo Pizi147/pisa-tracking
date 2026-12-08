@@ -10,6 +10,7 @@ import { Field, NhanTrangThai, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { KhungPanel, NUT_DONG } from '../../ui/KhungPanel.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';
+import { ConfirmDialog } from '../../ui/Drawer.tsx';
 import { TrangThaiLuu, type TtLuu } from '../../ui/KhuonViec.tsx';
 import { resolveWeek } from '../../ui/Filters.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
@@ -283,7 +284,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
           {/* chủ SP 03/12: tệp / link đã đính = chip ngay dưới Kết quả (✕ gỡ + Hoàn tác); đính bằng 📎 trên thanh định dạng — không khối "Tệp" riêng. */}
           <BangChung kieu="chip" ownerType="task" ownerId={data.id} canEdit={!!data.viewer.canTep} tieuDe="" onChanged={xong} moTep={tepRef} />
 
-          {/* OV-11c (CV-12): cập nhật tiến độ mở NGAY trong thân panel — không ngăn kéo thứ hai đè lên. */}
+          {/* N168 (chủ SP 08/12): ⋯ › Dừng việc… mở hộp nổi giữa màn (thay khối cuối thân panel — ô lý do xa nút). */}
           {data.viewer.canUpdate && updating && <UpdateDialog task={data} onClose={() => setUpdating(false)} onDone={() => { reload(); xong(); invalidate('/my-work'); }} />}
 
           {/* N137 bản sửa (chủ SP 03/12): Tuyến của việc — Giao việc ✓ · người làm · việc con thành bước (bấm tên mở việc con trong cùng panel — CHA-CON). Tick / hạn việc con ở panel việc con. */}
@@ -332,12 +333,12 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
   );
 }
 
-/** Ghi một lần cập nhật — cách DUY NHẤT trạng thái công việc đổi. OV-11c (CV-12): khối trong thân panel, không panel lồng panel. */
+/** Ghi một lần cập nhật — cách DUY NHẤT trạng thái công việc đổi. N168: hộp nổi (`ConfirmDialog`), mở sẵn Dừng hẳn; Enter ở ô Lý do = lưu, Esc đóng (chữ đang gõ thì hỏi). */
 function UpdateDialog({ onClose, task, onDone }: { onClose: () => void; task: any; onDone: () => void }) {
   const toast = useToast();
   const { homNay } = useNgayNghiepVu();
   const lf = useLoiForm();
-  const [progress, setProgress] = useState(task.progress);
+  const [progress, setProgress] = useState<string>(task.progress === 'paused' ? 'paused' : 'stopped');   // N168: mở từ "Dừng việc…" → chọn sẵn Dừng hẳn
   const [note, setNote] = useState('');
   const [reason, setReason] = useState('');
   const [reviewOn, setReviewOn] = useState(task.reviewOn ?? addDaysIso(homNay, 7));
@@ -372,8 +373,8 @@ function UpdateDialog({ onClose, task, onDone }: { onClose: () => void; task: an
   };
 
   return (
-    <section className="space-y-3 rounded-[10px] border p-3" style={{ borderColor: 'var(--line-strong)' }} aria-label={t('Cập nhật tiến độ')}>
-      <b className="block text-[14px] text-slate-100">{t('Cập nhật tiến độ')}</b>
+    <ConfirmDialog open onClose={onClose} onConfirm={() => void luu()} title={t('Dừng việc')} confirmLabel={t('Lưu')} busy={busy} busyLabel={t('Đang lưu…')}
+      danger={progress === 'stopped'} daSua={!!(reason.trim() || note.trim())} body={<div className="space-y-3">
       <Field label={t('Trạng thái')} as="div">
         <div className="flex flex-wrap gap-1.5">
           {/* B3-12: nút "Hoàn thành" như Quy chế ("ghi Hoàn thành khi xong"). */}
@@ -382,7 +383,8 @@ function UpdateDialog({ onClose, task, onDone }: { onClose: () => void; task: an
       </Field>
       {needReason && (
         <Field label={t('Lý do')} required loi={lf.loiCua(loi, 'ly-do')}>
-          <input className="field" maxLength={2000} {...lf.o(loi, 'ly-do')} value={reason} onChange={(e) => setReason(e.target.value)} />
+          <input className="field" maxLength={2000} {...lf.o(loi, 'ly-do')} value={reason} onChange={(e) => setReason(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void luu(); } }} />
         </Field>
       )}
       {needHelp && (
@@ -401,11 +403,7 @@ function UpdateDialog({ onClose, task, onDone }: { onClose: () => void; task: an
       <Field label={t('Cập nhật')}>
         <textarea className="field" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Đã làm tới đâu')} />
       </Field>
-      <div className="flex flex-wrap justify-end gap-2">
-        <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={busy} onClick={onClose}>{t('Đóng')}</button>
-        <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={luu}>{busy ? t('Đang lưu…') : t('Lưu')}</button>
-      </div>
-    </section>
+    </div>} />
   );
 }
 
