@@ -48,4 +48,6 @@ Session code S9 (Opus 5.5 · high). Điều phối: PTA Plan. Đọc lại tệp
 - Không migrate, không đổi schema → không cần thử mig.sqlite
 - Lưu ý PTA: PR máy chủ một mình → web cũ hiện bước chọn như việc thường, bấm Xác nhận ra lỗi 400 → KHÔNG deploy trước PR giao diện
 - [ ] check (xin lượt PTA) · `/code-review high` · PR máy chủ
-- [ ] Giao diện (chờ mockup bộ A v35 khung N160 duyệt)
+- [ ] Giao diện — mockup bộ A DUYỆT 08/12 (#2754): khung i1–i6 `thiet-ke/v35/cong-viec.html`, ghi chú `cong-viec-ghi-chu.md` mục 5. Làm SAU khi PR máy chủ merge; một màn một PR, ảnh cặp ≥ 90 % KHỚP, chủ SP duyệt ảnh trước merge; `/ponytail lite`, impeccable polish + critique + audit.
+  Lời chủ SP: panel SOS GIỮ khối Case (kỹ năng tạch + mức, nhận xét GV, mô tả, PA đang chuẩn bị) — chỉ chau chuốt theo hình ảnh v35, không bỏ.
+  CHẶN DEPLOY: PR máy chủ N160 chỉ deploy cùng PR giao diện.
