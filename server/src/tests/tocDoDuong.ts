@@ -916,7 +916,7 @@ export const TRAN: Record<string, number> = {
   'QT /mgmt-tasks': 17,
   'CX /mgmt-tasks': 17,   // VH-1: đo 8 (main QL / QT 6: +1 người theo dõi, +1 nhóm)
   'QL /mgmt-tasks/nhom': 10, 'QT /mgmt-tasks/nhom': 10, 'CX /mgmt-tasks/nhom': 10,   // VH-1: đo 3
-  'QL /giao-viec/xu_ly/{emXl}': 23, 'QT /giao-viec/xu_ly/{emXl}': 23,   // BAOPH-0 (4.6): đo 13 (trạng thái Ý thức của em + việc con) → đo + 10
+  'QL /giao-viec/xu_ly/{emXl}': 23, 'QT /giao-viec/xu_ly/{emXl}': 23,   // BAOPH-0 (4.6): đo 13 (trạng thái Ý thức của em + việc con) → đo + 10 · L61 (N158): cụm vi phạm + trả lại mở + Trao đổi với PH (Head trả lại được) đo 12 → 16
   'QL /giao-viec/bao_ph/{viecBaoPh}': 21, 'QT /giao-viec/bao_ph/{viecBaoPh}': 21, 'TVV /giao-viec/bao_ph/{viecBaoPh}': 19,   // VH-1b: đo 10 · 10 · 8 (+1 câu Mô tả); BAOPH-0: đo 11 (+1 câu việc con) · CV-M2b (N103): +1 câu (mô tả lập sẵn việc chính SOS đọc việc con theo vai — một câu, không theo số việc): đo 20 · 19 · 19
   'QL /attachments?ownerType=violation&ownerId={vp}': 13, 'QT /attachments?ownerType=violation&ownerId={vp}': 11, 'TVV /attachments?ownerType=violation&ownerId={vp}': 13,   // NHẸ HƠN PR-2b: đo 7 · 5 · 7 (tệp vi phạm khi mở dòng)
   'GVCN /mgmt-tasks': 12,
@@ -2385,6 +2385,8 @@ export const TRAN_VIEC_CON = { tao: { cau: 41 }, mo: { cau: 27, dong: 67 } };   
 export const TRAN_TUYEN = { mot: { cau: 8 }, phoiHop: { cau: 15 }, phoiHopCase: { cau: 20 }, panel: { cau: 4 }, theoDoi: { cau: 15, dong: 385 }, xemViec: { cau: 30 } };   // N152: GET /tuyen/:loai/:khoa/viec/:vloai/:vid (panel chỉ đọc qua tuyến = dựng một tuyến + khối việc, nhớ request dùng chung) — đo prTuyenBam TB-8: bao_ph 23 · phoi_hop 22 · meeting 23 · ban_giao 13 câu (GET /tuyen 15 · mở thẳng 17–20) → đo + 3 · PTA soi #2719: + tuyến đi kèm (`xuat` + việc chính, thay GET /tuyen thứ hai 15 câu): 27 · 26 · 27 · 13 → đo + 3   // N91: bộ demo có việc con (TVV, phần Meeting) ngay khi lên SOS → tuyến Phối hợp của GVCN thêm dòng (dữ liệu, không theo số tuyến): đo 351 → +10 %   // RA-2711 (LOI-2, PTA rà #2290): theo dõi +1 câu (vai TVV còn hiệu lực — `tvvConVai`, nhớ request, không theo số tuyến) + vế người ghi Trao đổi với PH / xác nhận Đã thực hiện: đo 14 câu · 297 dòng → câu đo + 1, dòng đo + ~10 %   // LPB-0: theo dõi +1 câu (dựng tuyến Chuyển lớp / Đổi GV — MỘT câu mỗi loại có mặt, phụ trách chính đọc trong cùng câu; không theo số tuyến) · đo 13 câu 277 dòng (prTuyen0 TUYEN0-11; người theo dõi cả hai loại — prLpb0 LPB-19 — cũng 13) → đo + 1
 export const TRAN_PHOI_HOP_MEETING = { cau: 35, dong: 119 };
 /** TEP-XU-LY (N116 ③): `doc` = tệp riêng + tệp gộp của lần xử lý (GET /y-thuc/xu-ly/:id?kemTep=1 — thay `listAttachments` 2 câu) · `viPham` = tệp các vi phạm đã chọn khi mở panel tạo (quyền xem em + một câu). Đo ở prTepXuLy TEPXL-8. */
+/** L61 (N158): khối việc Ý thức mang vi phạm (`GET /giao-viec/:loai/:id`, prTuyen0 TUYEN0-L60, 3 vi phạm) — +1 câu vi phạm · +1 yêu cầu trả lại mở · phía TVV / Head +1 Trao đổi với PH. */
+export const TRAN_L61 = { baoPh: 24, daThucHien: 25 };   // đo 09/12: Trao đổi với PH (TVV) 18 · Đã thực hiện (Head) 19 câu → đo + 6
 export const TRAN_TEP_XU_LY = { doc: 1, viPham: 6 };
 
 /** N71 (rà sâu #2111 ④): chip tab Báo cáo PH (đầu hồ sơ lớp) — mọi đợt ứng viên đọc chung (ghi danh + số bản đủ), không một cặp câu mỗi đợt. Đo ở prN71. */
@@ -2426,7 +2428,9 @@ export const TRAN_GHI_LO = {
   /** LG-12: POST /violations/:id/khong-xu-ly — đọc vi phạm + trạng thái Ý thức em (trước + sau, trong giao dịch) + ghi cột, phản hồi, hạn, lịch sử, nhật ký, tin; đo trong prYt4 LG-12 (3). */
   khongXuLy: 37,   // đo 15/11 (seed, ngoài request — không bộ nhớ request): 27 câu → max(27 + 10, ⌈27 × 1,3⌉)
   /** LG-12: POST /violations/:id/khong-xu-ly/hoan-tac — như trên, gỡ tin chưa đọc; đo trong prYt4 LG-12 (5). */
-  hoanTacKhongXuLy: 36,   // đo 15/11: 26 câu → max(26 + 10, ⌈26 × 1,3⌉)
+  hoanTacKhongXuLy: 36,
+  /** N158: POST /violations/:id/khoi-phuc · …/khoi-phuc/hoan-tac — đọc vi phạm + trạng thái Ý thức em + ghi cột, hạn, lịch sử, nhật ký; đo trong prYt4 YT4 (4) N158. */
+  khoiPhuc: 33, hoanTacKhoiPhuc: 30,   // đo 09/12 (seed, ngoài request): 23 · 20 câu → đo + 10   // đo 15/11: 26 câu → max(26 + 10, ⌈26 × 1,3⌉)
   /** BAO-PH-DAT-NHANH: POST /classes/:id/bao-cao-ph/dat-nhanh — một phần × cả lớp một lần (MB FT 101): lớp, đợt, em, MỘT câu bản ghi, MỘT câu ghi nhiều dòng, MỘT câu nhật ký; đo trong prBaoCaoPh BC-23. */
   datNhanhBaoCaoPh: 24,   // đo 15/11: 14 câu, 50 dòng (33 em, gồm 2 câu báo Admin khi có em vừa đủ) → max(14 + 10, ⌈14 × 1,3⌉)
   /** BC-GOP-HANG: PUT /classes/:id/bao-cao-ph — một HÀNG (HV × phần: mọi tiêu chí + chữ + điểm) một lần; đo trong prBaoCaoPh BC-25. */

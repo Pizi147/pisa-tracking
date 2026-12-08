@@ -36,17 +36,6 @@ export async function runRkcYThucTests(t: any) {
     assert(v.classId === LOP, JSON.stringify(v));
   }));
 
-  check('RKC3a-2 · HV bắt buộc xử lý: GV Ghi nhận → 400 chỉ đường; QL → hỏi → Ghi nhận được', () => thu(() => {
-    const sid = moiEm();
-    const ids = nVp(sid, 3);
-    const e = loi(() => xu.ghiNhan(gvcn, sid, ids));
-    assert(e?.status === 400 && /Head Ghi nhận được/.test(e.message), `GV: ${e?.status} ${e?.message}`);
-    const e2 = loi(() => xu.ghiNhan(QL, sid, ids));
-    assert(e2?.status === 409 && e2.details?.canXacNhan, `QL phải hỏi: ${e2?.status} ${e2?.message}`);
-    const r = voiXacNhan(() => xu.ghiNhan(QL, sid, ids));
-    assert(r.soGhiNhan === 3, JSON.stringify(r));
-  }));
-
   check('RKC3a-3 · Đã thực hiện với ngày TRƯỚC ngày QL duyệt → hỏi → lưu', () => thu(() => {
     const sid = moiEm();
     const m = xuLy(sid, nVp(sid, 1));
@@ -81,15 +70,6 @@ export async function runRkcYThucTests(t: any) {
     xoaNho();
     const v = viol.recordViolation(gvbm, { studentId: sid, category: 'attendance', ten: 'Đi muộn', occurredOn: TODAY }).violation;
     assert(v.classId === LOP, JSON.stringify(v));
-  }));
-
-  check('RKC3b-2 · lô Ghi nhận: QL có HV bắt buộc xử lý → hỏi MỘT câu cho cả lô → ghi nhận', () => thu(() => {
-    const a = moiEm(), b = moiEm();
-    nVp(a, 3); nVp(b, 1);
-    const e = loi(() => lo.loGhiNhan(QL, LOP, { studentIds: [a, b] }));
-    assert(e?.status === 409 && e.details?.canXacNhan && /1 HV đang phải xử lý bắt buộc/.test(e.message), `phải hỏi: ${e?.status} ${e?.message}`);
-    const r = voiXacNhan(() => lo.loGhiNhan(QL, LOP, { studentIds: [a, b] }));
-    assert(r.em.every((x: any) => x.ok), JSON.stringify(r));
   }));
 
   check('RKC3b-3 · Dừng hẳn việc cha còn việc con → hỏi → khép cả việc con (Hoàn thành: độc lập — prChaCon)', () => thu(() => {

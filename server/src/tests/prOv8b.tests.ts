@@ -278,7 +278,6 @@ export async function runPrOv8bTests(t: YThucTestKit) {
         ['xác nhận Case', 'POST', `/cases/${caseId}/xac-nhan`, {}],
         ['thêm PA', 'POST', `/cases/${caseId}/interventions`, { kind: 'tutor', note: 'x' }],
         ['kết quả Case', 'POST', `/cases/${caseId}/outcome`, { outcome: 'resolved' }],
-        ['ghi Ý thức', 'POST', `/students/${em.id}/y-thuc/ghi-nhan`, { nhom: 'chuyen_can', ngay: '2026-10-12' }],
         ['xử lý Ý thức', 'POST', `/students/${em.id}/y-thuc/xu-ly`, {}],
         ['kết luận FT', 'PUT', `/students/${em.id}/ket-luan-ft`, { ketLuan: 'dat' }],
         ['tuần bắt đầu / lộ trình', 'PATCH', `/cycles/${em.cycleId}`, { startWeek: '2026-10-05' }],
@@ -296,7 +295,7 @@ export async function runPrOv8bTests(t: YThucTestKit) {
           if (ten === 'TVV' && url.endsWith('/buoc-tiep')) continue;
           if (ten === 'TVV' && m === 'PATCH' && url === `/cycles/${em.cycleId}`) continue;   // [XM-C1]: TVV đổi được Tuần bắt đầu (OV8b-TUAN)
           /* N52 (chủ SP 18/11): CX sửa phía TVV + Ý thức + chuyển lớp (`class.edit`) — không gọi các đường đó (đổi dữ liệu thật); học thuật vẫn 403. */
-          if (ten === 'CX' && ['ghi Ý thức', 'xử lý Ý thức', 'tuần bắt đầu / lộ trình', 'Chuyển lớp', 'chọn bước tiếp sau thi', 'bỏ chọn bước tiếp'].includes(viec)) continue;
+          if (ten === 'CX' && ['xử lý Ý thức', 'tuần bắt đầu / lộ trình', 'Chuyển lớp', 'chọn bước tiếp sau thi', 'bỏ chọn bước tiếp'].includes(viec)) continue;
           const r = await goi(m, url, ck, body);
           if (r.status !== 403) sai.push(`${ten} ${viec}: ${r.status} ${r.json?.error ?? ''}`);
         }

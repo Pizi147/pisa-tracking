@@ -471,13 +471,22 @@ export function traLaiDangMo(o: { violationIds: readonly number[]; measureIds: r
  * thì trả được) + yêu cầu đang mở (dải "Chờ GV sửa"). Phía TVV mới đọc Trao đổi với PH (một câu); yêu cầu mở một câu.
  */
 export function traLaiCuaViPham(p: Principal, violationId: number, s: { consultant_user_id: number | null; student_id: number }): { coThe: boolean; dangMo: TraLaiMo | null } {
-  const dangMo = traLaiDangMo({ violationIds: [violationId], measureIds: [] })[0] ?? null;
-  if (dangMo || !coTheTraLai(p, s)) return { coThe: false, dangMo };
-  const bp = baoPhLienQuan(null, violationId);
-  if (!bp.length) return { coThe: true, dangMo };
-  const mo = bp.filter((b) => b.trang_thai === 'mo' && xuLyCon(b) === 'con');
-  /* PTA chốt (TL-2): lần xử lý đang chờ Head duyệt thu hồi → không trả lại (như panel Trao đổi với PH ẩn nút khi có thẻ "GVCN đang xin thu hồi"). */
-  const choThuHoi = mo.length ? db().prepare(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'thu_hoi_y_thuc' AND trang_thai = 'cho' AND doi_tuong_id IN (${DS_JSON}) LIMIT 1`)
-    .get(JSON.stringify(mo.map((b) => b.measure_id))) : null;
-  return { coThe: mo.length > 0 && !choThuHoi, dangMo };
+  return traLaiNhieuViPham(p, [violationId], s).get(violationId)!;
+}
+
+/** L61: `traLaiCuaViPham` cho cả danh sách vi phạm CÙNG một em — yêu cầu mở một câu; người xem phía TVV đọc thêm Trao đổi với PH + thẻ thu hồi của mọi vi phạm một câu. */
+export function traLaiNhieuViPham(p: Principal, ids: readonly number[], s: { consultant_user_id: number | null; student_id: number }): Map<number, { coThe: boolean; dangMo: TraLaiMo | null }> {
+  const mo = new Map(traLaiDangMo({ violationIds: ids, measureIds: [] }).filter((t) => t.violationId != null).map((t) => [t.violationId!, t]));
+  const the = ids.length && coTheTraLai(p, s) ? db().prepare(`SELECT mv.violation_id AS vid, v.trang_thai, v.measure_id, v.bao_lai_cua, v.phoi_hop_id, v.tinh_hinh_id, m.status AS xu_ly_status,
+      EXISTS (SELECT 1 FROM yeu_cau_duyet y WHERE y.loai = 'thu_hoi_y_thuc' AND y.trang_thai = 'cho' AND y.doi_tuong_id = v.measure_id) AS cho_thu_hoi
+    FROM measure_violations mv JOIN viec_bao_ph v ON v.measure_id = mv.measure_id LEFT JOIN discipline_measures m ON m.id = v.measure_id
+    WHERE mv.violation_id IN (${DS_JSON})`).all(JSON.stringify(ids)) as any[] : null;
+  return new Map(ids.map((id): [number, { coThe: boolean; dangMo: TraLaiMo | null }] => {
+    const dangMo = mo.get(id) ?? null;
+    if (dangMo || !the) return [id, { coThe: false, dangMo }];
+    const bp = the.filter((b) => b.vid === id);
+    /* Chưa có lần xử lý → trả được. Có: Trao đổi với PH còn mở + lần xử lý còn. PTA chốt (TL-2): lần xử lý đang chờ Head duyệt thu hồi → không trả lại. */
+    const moBp = bp.filter((b) => b.trang_thai === 'mo' && xuLyCon(b) === 'con');
+    return [id, { coThe: !bp.length || (moBp.length > 0 && !moBp.some((b) => b.cho_thu_hoi)), dangMo }];
+  }));
 }

@@ -1,14 +1,13 @@
 /**
  * Ý THỨC NHIỀU EM CÙNG LÚC Ở MỨC LỚP (OV-13d — đặc tả OV-13 §0 Q5, §3 dòng 5; mockup OV-13 mục 4).
  *
- * Tab Ý thức của lớp và dòng gộp Ý thức ở Công việc chọn nhiều em → ba hành động:
- *   Xác nhận xử lý chung   ngày · người · mô tả chung (sửa riêng từng em được); mỗi em tự lấy bậc kế (máy chủ tính). Em chưa bắt buộc / có đề
- *                          xuất chờ QL bị loại kèm lý do — cùng luật việc `yt_xu_ly` ở Công việc (`soBatBuoc > 0 && !coChoDuyet`).
- *   Ghi nhận               mọi vi phạm Mới (kể cả Mới quá hạn) của em; em đang bắt buộc xử lý không Ghi nhận được (V4-2).
+ * Tab Ý thức của lớp và dòng gộp Ý thức ở Công việc chọn nhiều em → hai hành động (N158: bỏ Ghi nhận):
+ *   Xác nhận xử lý chung   ngày · người · mô tả chung (sửa riêng từng em được); mỗi em tự lấy bậc kế (máy chủ tính). Em không còn vi phạm chờ
+ *                          (Mới / bắt buộc) hoặc có đề xuất chờ QL bị loại kèm lý do (`lyDoXuLy`; N158: em chỉ có vi phạm Mới cũng xử lý được).
  *   Xác nhận cấp bậc       bậc 0 "Chưa có xử lý vi phạm" … WL 2; N70 (chủ SP 24/11): em CHƯA khai lưu là áp ngay; em ĐÃ khai — Head / Quản trị áp ngay,
  *                          GVCN thành yêu cầu chờ Head duyệt từng em (`guiSuaKhai`, kết quả `guiDuyet` + `ycId`; Hoàn tác lô = rút thẻ).
  *
- * Mỗi em đi qua ĐÚNG phần ghi của hàm một em (`luuXuLy` · `luuGhiNhan` · `luuKhai` / `luuSuaKhai`): mỗi em một giao dịch, luật tính lại trong
+ * Mỗi em đi qua ĐÚNG phần ghi của hàm một em (`luuXuLy` · `luuKhai` / `luuSuaKhai`): mỗi em một giao dịch, luật tính lại trong
  * giao dịch, giữ khoá chống gửi trùng (khoá lô + `:{em}`) và `bacDaThay`; lỗi em nào báo riêng em đó, em khác vẫn lưu.
  * Rà #408 (Netlify ~7,5 s, Turso ~20–50 ms/câu): quyền xét theo LỚP một lần, trạng thái các em đọc một lượt, ngày nghiệp vụ đọc một lần,
  * không đọc lại lần xử lý vừa ghi — xử lý ~12 câu / em, cấp bậc ~5 câu / em (phép kiểm OV13d-6 khoá); web chia lô ≤ 4 / ≤ 12 em mỗi lời gọi.
@@ -19,12 +18,12 @@ import {
   type NhomEm, type ViolationCategory, soTenViet } from '../../../shared/domain/index.ts';
 import { kem, type ChuKhoa } from '../../../shared/i18n/index.ts';
 import { can, duyetYThuc, require_, type Principal } from '../permissions.ts';
-import { HttpError, badRequest, canXacNhan, forbidden, loi, notFound, todayInBusinessTz } from '../util.ts';
+import { HttpError, badRequest, forbidden, loi, notFound, todayInBusinessTz } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { requireViewClass } from './access.ts';
 import { emCuaLop, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
-import { MANAGE_MESSAGE, boNhapTep, guiSuaKhai, khoiPhucSuaKhai, kiemKhai, luuGhiNhan, luuKhai, luuSuaKhai, luuXuLy, moTa, ngayThucHien, nguoiThucHien } from './xuLy.ts';
+import { MANAGE_MESSAGE, boNhapTep, guiSuaKhai, khoiPhucSuaKhai, kiemKhai, luuKhai, luuSuaKhai, luuXuLy, moTa, ngayThucHien, nguoiThucHien } from './xuLy.ts';
 import { rutYeuCau } from '../duyet/yeuCau.ts';
 import { KEY_TAKEN_MESSAGE } from './access.ts';
 import { noiTheoDoiTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
@@ -37,7 +36,6 @@ export type EmLo = {
   bac: number; bacNhan: string | null; keTiep: { nhan: string; bac: number };
   /** `canBc` (N146, chủ SP 07/12): bước kế là WL — HV cần thư cảnh cáo riêng (tệp / liên kết của chính lần xử lý), thêm ở "Sửa riêng" của HV trong lô. */
   xuLy: { duoc: boolean; lyDo: ChuKhoa | null; soViPham: number; tomTat: string; ids: number[]; canBc?: true };
-  ghiNhan: { duoc: boolean; lyDo: ChuKhoa | null; soMoi: number };
   /** `khai`: bậc đã khai của chuỗi (0 = "Chưa có xử lý vi phạm"), null = chưa khai. N70 `cho`: yêu cầu sửa bậc đang chờ Head (bậc xin · hạn duyệt). */
   capBac: { duoc: boolean; lyDo: ChuKhoa | null; khai: number | null; luc: string | null; cho: { id: number; bac: number; han: string | null } | null };
 };
@@ -67,21 +65,15 @@ function hvCua(ids: readonly number[]): Map<number, { full_name: string; student
 /** Vi phạm đưa vào lần xử lý — đúng tick mặc định của panel một em (`macDinhTick`). */
 const viPhamXuLy = (em: EmYThuc, homNay: string) =>
   macDinhTick(em.dsViPham.map((v) => ({ id: v.id, t: em.viPham.get(v.id)!.t, occurredOn: v.occurredOn })), homNay).tick;
-/** Vi phạm Mới chưa ai ghi nhận (kể cả Mới quá hạn) — đúng nút Ghi nhận của từng vi phạm. */
-const viPhamMoi = (em: EmYThuc) => [...em.viPham].filter(([, t]) => t.t === 'moi' || (t.t === 'qua_han' && t.lyDoQuaHan === 'xem')).map(([id]) => id);
 
 function lyDoXuLy(em: EmYThuc): ChuKhoa | null {
   if (em.coChoDuyet) {
     const cho = em.xuLy.filter((m) => m.status === 'cho_duyet').sort((a, b) => b.id - a.id)[0];
     return kem('có đề xuất {nhan} chờ Head duyệt', { nhan: cho ? nhanLoaiXuLy(cho.kind, cho.customName) : '' });
   }
-  if (em.soBatBuoc === 0) return em.soMoi > 0 ? kem('chưa bắt buộc — dùng Ghi nhận') : kem('không có vi phạm bắt buộc xử lý');
+  /* N158 (chủ SP 09/12): Xử lý vi phạm cho cả cụm chưa xử lý, kể cả khi chưa bắt buộc (bỏ "Đã xem"). */
+  if (em.soBatBuoc === 0 && !em.soMoi) return kem('không có vi phạm chờ xử lý');
   return null;
-}
-/** RKC-3b: `vuot` = Quản lý (vượt luật bắt buộc xử lý — lô hỏi một câu trước). */
-function lyDoGhiNhan(em: EmYThuc, vuot = false): ChuKhoa | null {
-  if (em.soBatBuoc > 0) return vuot ? null : kem('đang bắt buộc xử lý — dùng Xác nhận xử lý (Head Ghi nhận được)');
-  return viPhamMoi(em).length ? null : kem('không có vi phạm Mới');
 }
 /** N146: HV WL trong lô thiếu thư cảnh cáo riêng — câu tại hàng HV, chỉ đúng chỗ thêm (Sửa riêng). Web dùng cùng khoá. */
 const CHU_WL_LO = kem('Cần thư WL riêng — Sửa riêng để thêm tệp.');
@@ -109,14 +101,13 @@ export function loYThucLop(p: Principal, classId: number): BangLo {
   const em: EmLo[] = ids.map((sid) => {
     const e = trang.get(sid)!;
     const tick = viPhamXuLy(e, homNay);
-    const lx = lyDoXuLy(e); const lg = lyDoGhiNhan(e, laQl); const lc = lyDoCapBac(e);
+    const lx = lyDoXuLy(e); const lc = lyDoCapBac(e);
     const canBc = !lx && laWl(e.keTiep.kind);
     return {
       studentId: sid, ten: hv.get(sid)?.full_name ?? '', nhom: e.nhom,
       bac: e.bac, bacNhan: e.bac > 0 ? nhanLoaiXuLy(kindCuaBac(e.bac)) : null,
       keTiep: { nhan: nhanLoaiXuLy(e.keTiep.kind), bac: e.keTiep.bac },
       xuLy: { duoc: !lx, lyDo: lx, soViPham: tick.length, tomTat: tomTat(e, tick), ids: tick, ...(canBc ? { canBc: true as const } : {}) },   // TEP-XU-LY lô: id vi phạm trong đợt → khối Tệp của HV
-      ghiNhan: { duoc: !lg, lyDo: lg, soMoi: viPhamMoi(e).length },
       capBac: { duoc: !lc, lyDo: lc, khai: e.khai ? e.khai.bac : null, luc: e.khai ? e.khai.luc : null,
         cho: e.khai?.cho ? { id: e.khai.cho.id, bac: e.khai.cho.bac, han: e.khai.cho.han } : null },
     };
@@ -125,7 +116,7 @@ export function loYThucLop(p: Principal, classId: number): BangLo {
 }
 
 /**
- * Khung chung của ba hành động: lớp có thật, quyền xử lý Ý thức của LỚP — MỘT lần (GV khác 403 cả lô), danh sách em sạch, em đang học lớp này
+ * Khung chung của hai hành động: lớp có thật, quyền xử lý Ý thức của LỚP — MỘT lần (GV khác 403 cả lô), danh sách em sạch, em đang học lớp này
  * (ghi danh `active`, đúng lớp em đang học như `activeClassOf` / `lopId`), trạng thái + ngày nghiệp vụ đọc một lượt.
  */
 function chuanBi(p: Principal, classId: number, studentIds: unknown[]) {
@@ -210,27 +201,6 @@ export function loXuLy(p: Principal, classId: number, v: {
   xongViecXuLy(kq.em.filter((e) => e.ok).map((e) => e.studentId));
   noiTheoDoiTuyen(daLuu);
   return kq;
-}
-
-export function loGhiNhan(p: Principal, classId: number, v: { studentIds?: unknown }): { em: KqEm[] } {
-  const c = chuanBi(p, classId, Array.isArray(v.studentIds) ? v.studentIds : []);
-  /* RKC-3b (PTA 07/11): Quản lý vượt luật bắt buộc xử lý cho cả lô — MỘT câu hỏi nêu số em. */
-  const batBuoc = c.laQl ? c.ids.filter((sid) => c.trongLop.has(sid) && (c.trang.get(sid)?.soBatBuoc ?? 0) > 0).length : 0;
-  if (batBuoc) canXacNhan('{n} HV đang phải xử lý bắt buộc — vẫn chỉ Ghi nhận cả lô (bỏ qua luật xử lý)?', { n: batBuoc }, 'Vẫn ghi nhận');
-  return {
-    em: tungEm(c, (sid, em, hv) => {
-      const moi = c.laQl && em.soBatBuoc > 0 ? [...em.viPham].filter(([, t]) => t.t === 'moi' || t.t === 'can_xu_ly' || t.t === 'qua_han').map(([id]) => id) : viPhamMoi(em);
-      /* Gửi lại sau khi mất phản hồi: vi phạm đã ghi nhận hôm nay → báo đã ghi nhận (không báo lỗi "không có vi phạm Mới"). */
-      if (!moi.length && em.soBatBuoc === 0) {
-        const daCo = em.dsViPham.filter((x) => x.ghiNhanLuc === c.homNay && em.viPham.get(x.id)?.t === 'da_ghi_nhan').map((x) => x.id);
-        if (daCo.length) return { ids: daCo };
-      }
-      const ld = lyDoGhiNhan(em, c.laQl);
-      if (ld) throw loiEm(ld);
-      /* Không đổi dòng nào (người khác vừa ghi nhận) → không trả id, để Hoàn tác không gỡ ghi nhận của người khác. */
-      return { ids: luuGhiNhan(p, hv, sid, moi, c.homNay) ? moi : [] };
-    }),
-  };
 }
 
 /**

@@ -8,6 +8,8 @@ export const EN_OV13D = {
   'không có vi phạm bắt buộc xử lý': 'no incident requiring action',
   'đang bắt buộc xử lý — dùng Xác nhận xử lý': 'action required — use Confirm action',
   'không có vi phạm Mới': 'no New incidents',
+  'không có vi phạm chờ xử lý': 'no incidents awaiting action',
+  'Vào lịch sử': 'Moved to history',
   'chưa có lộ trình': 'no learning path yet',
   'đã có xử lý · chỉ Head sửa': 'already actioned · Heads only',
   'đã có xử lý trên web': 'already actioned on the web',
@@ -41,4 +43,6 @@ export const EN_OV13D = {
   'Một lần tối đa {n} HV.': 'At most {n} students at a time.',
   'Chọn bậc đã xử lý: Chưa có xử lý vi phạm, Report 1 … WL 2.': 'Pick the level already actioned: No prior disciplinary action, Report 1 … WL 2.',
   'Đang lưu… {a}/{b} HV': 'Saving… {a}/{b} students',
+  'Khôi phục từ Lịch sử': 'Restored from history',
+  'Hoàn tác Khôi phục': 'Undid restore',
 } satisfies Record<string, Dich>;

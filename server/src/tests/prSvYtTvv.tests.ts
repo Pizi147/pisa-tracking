@@ -116,9 +116,8 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     assert(hang('SELECT ghi_boi FROM viec_bao_ph_lan WHERE viec_id = ? ORDER BY id', viecCua(sid)[0].id).map((r) => r.ghi_boi).join() === `${b.userId},${a.userId}`, 'lịch sử ghi đúng người');
   }));
 
-  await checkAsync('SVYT-K4 · Ghi nhận / Khai bậc → không có việc', () => thu(() => {
-    const tvv = tvvMoi(); const sid = moiEm(tvv); const [v1] = nVp(sid, 1);
-    xu.ghiNhan(gvcn, sid, [v1]);
+  await checkAsync('SVYT-K4 · Khai bậc → không có việc (N158: bỏ Ghi nhận)', () => thu(() => {
+    const tvv = tvvMoi(); const sid = moiEm(tvv); nVp(sid, 1);
     try { xu.khaiBac(gvcn, sid, { bac: 1, thang: 'v4', ghiChu: 'Khai bậc cũ' }); } catch { /* em đã có vi phạm thì không khai được — chỉ cần không sinh việc */ }
     assert(viecCua(sid).length === 0, 'không sinh việc');
   }));
