@@ -39,7 +39,8 @@ Phạm vi: N158 · L60 · dữ liệu L61 (PR 1 máy chủ) — giao diện L61 
 - [x] Phép kiểm: prYt4 N158 (cụm bỏ tích, Lịch sử chọn được, tin mở panel), TUYEN0-L60 + L61, `TRAN_L61` — chạy riêng 603 + 391 đạt; tốc độ 93 đạt
 - [x] Luật mốc mới + Khôi phục (commit `4f00059ad`): prYt4 / yThuc / prPb2b 583 đạt · nhóm Ý thức, tuyến, giao việc, báo PH, trả lại 596 đạt; trần `khoiPhuc` 33 (đo 23) · `hoanTacKhoiPhuc` 30 (đo 20)
 - [x] Migrate trên bản chép mig.sqlite: lần một "N158: thêm violations.khoi_phuc_luc", lần hai "Không có gì"
-- [ ] `/code-review high` → xin lượt check → PR 1
+- [x] `/code-review high` (commit `b05c9de1f`): sửa vi phạm rời lần xử lý khi Sửa → về cụm chờ (mốc `khoi_phuc_luc`), Khôi phục chặn vi phạm Dừng — Lưu trữ; nhóm liên quan 846 + prYt4 493 đạt
+- [ ] Ảnh trước | sau 3 chỗ gỡ Đã xem (lúc tới lượt check — RAM) → check → PR 1
 
 Tốc độ: seed `GET /giao-viec/xu_ly` 12 → 16 câu (QL/QT, trần 23); bao_ph seed 20/19/19 không đổi; việc vi phạm 3 vi phạm: Trao đổi với PH (TVV) 18 · Đã thực hiện (Head) 19 câu.
 
@@ -55,3 +56,4 @@ Tốc độ: seed `GET /giao-viec/xu_ly` 12 → 16 câu (QL/QT, trần 23); bao_
 - **[XM] dấu "Đã xem" cũ (bản chép 02/12, tính 08/12):** 133 vi phạm / 97 em đã có `ghi_nhan_luc` sẽ quay lại "Mới" (tổng 298 dấu). Toàn bộ: Mới 176 (130 xảy ra trước 24/11) · Vào lịch sử 23 · Quá hạn 33.
   Đề xuất S2: coi `ghi_nhan_luc` cũ là một lần bỏ ra (Lịch sử từ ghi_nhan_luc + 14; 1 dòng ở `boRaTu`, không migrate) — đã hỏi PTA.
 - **N159 (plan.md dòng N159) — PR riêng SAU PR 1, máy chủ trước:** (1) trả lại một vi phạm: Sửa lại đủ trường + thêm / bỏ tệp (`guiLai` nhận tệp) · (2) trả lại cả lần: Giữ nguyên + lý do ≥ 8; Sửa lại tại chỗ (`suaViPhamXuLy` / `suaTepBo` / `suaXuLy`; đổi bậc đi đường Đề xuất) · (3) lần đã xử lý có Sửa + thêm vi phạm mới · (4) TVV đã báo PH → việc "Báo PH bổ sung" chỉ gồm vi phạm thêm; chưa báo → hiện ngay, giữ hạn; bỏ vi phạm ra → chỉ lịch sử + chuông · (5) đang chờ Head: Head đọc trực tiếp bản mới · (6) GVBM ghi vi phạm lúc lần xử lý đang đi → vào cụm + chuông GVCN, không tự thêm; sau lưu báo "1 vi phạm mới đang chờ" · (7) 409 khi `updated_at` lệch · (8) lịch sử + Hoàn tác. Phép kiểm mục 1–7. Trước N159 KHÔNG đổi trả lại / `guiLai` / `suaViPhamXuLy` / `thuHoi`.
+- **[XM] vi phạm ghi lúc panel Xử lý đang mở** (code-review): GVBM ghi W sau lúc GVCN mở panel, GVCN lưu không có W → W bị tính "bỏ ra", 14 ngày sau vào Lịch sử dù GVCN chưa thấy (trái tinh thần N159 mục 6). Sửa cần mốc lúc mở panel (web gửi) — để N159 / PTA chốt.
