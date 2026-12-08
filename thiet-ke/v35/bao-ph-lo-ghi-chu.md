@@ -12,7 +12,7 @@ Người làm: TVV (phụ trách lô). Người xem: GVCN / GV theo dõi (chỉ 
 
 1. Mở việc lô từ Công việc → tiêu đề nói rõ việc: **Gọi PH báo kết quả Progress · 3 HV** / **Báo PH chuyển lớp · MB FOU 23 → MB BE 05 · 5 HV**.
 2. Đầu panel MỘT lần cho cả lô: **n/N đã báo** · Phụ trách · Hạn · Theo dõi (thay ô Hoàn thành chung).
-3. Danh sách em: mỗi em một dòng gọn — dấu ○ chưa / vòng nét đứt nháp / ✓ xong (dấu + chữ, không chỉ màu) · tên · điểm / kỳ vọng · chip kỹ năng chưa đạt (Chuyển lớp: tuần vào lớp mới, tuần khác lô thì tô vàng). Em chưa xong đầu tiên mở sẵn.
+3. Danh sách em: mỗi em một dòng gọn — dấu ○ chưa / vòng nét đứt nháp / ✓ xong (dấu + chữ, không chỉ màu) · tên · "n/4 môn đạt" · chip môn không đạt (Chuyển lớp: tuần vào lớp mới, tuần khác lô thì tô vàng). Em chưa xong đầu tiên mở sẵn.
 4. Mở dòng em: khối **Mô tả · Kết quả Progress · tên em** theo khung mô tả SOS (`MO_TA_SOS` v30 / `moTaSosTuDong` N156 — chủ SP 08/12 tối: "bắt chước khung SOS… format mô tả sạch đẹp rõ ràng, không gộp hết vào"):
    câu đầu "**Em** chưa đạt kỳ vọng sau **Progress · W4 NOV**." rồi mỗi mục một dòng, nhãn đậm (theo dữ liệu thật lớp thường — PTA 08/12): **Thực trạng** "n/4 môn đạt · Không đạt L R W S" (% từng môn / mức cần, chữ mờ) · **Kỹ năng gặp khó** (khi có) ·
    **Nhận xét / nguyên nhân của GV** (gạch con theo môn, mỗi mục gập 2 dòng, "Xem thêm" mở hết) · **Phương án hỗ trợ** (Case / PA, tiến độ) · **Lưu ý** "Khả năng học lại level nếu không pass Final" (khi có); cuối khối **Phụ huynh** (tên, quan hệ, số) để gọi ngay. Dòng gọn của em: "n/4 môn đạt" + chip môn không đạt.
