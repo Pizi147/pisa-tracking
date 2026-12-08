@@ -1,5 +1,5 @@
 import { db, tx } from '../db.ts';
-import { dungTuyenLe, tuyenLeHv } from '../worklist/tuyenLe.ts';
+import { dungTuyenLe, ghiKetThucHoc, tuyenLeHv } from '../worklist/tuyenLe.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
 import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 import { laVaiQuanLy, chuTargetKck, NO_HANDOVER_NOTE, PERMISSIONS, STUDENT_STATUSES, luatDoiLop, NGAY_SINH_TOI_THIEU, docEmail, docNgayNhap, type LoaiLop, type ProgrammeCode, CHI_SUA_THONG_TIN, LIEN_HE_TOI_DA, NHAN_LIEN_HE, docSoDienThoai, CAU_KET_THUC_CHUYEN_LOP, CAU_LO_TRINH_MOI_LUU_TRU, TRUONG_LIEN_HE, coONhapLienHe, soTenViet } from '../../../shared/domain/index.ts';
@@ -7,7 +7,7 @@ import { demoToday } from '../demoConfig.ts';
 import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, kiemKieuO, normalizeName, notFound, nowIso, loi } from '../util.ts';
 import { ganChuCaseThieu } from '../cases/owner.ts';
 import { can, classScopeSql, laAdminCua, require_, scopeFor, vaiVoiEm, type Principal } from '../permissions.ts';
-import { addJourney, writeAudit } from '../platform/audit.ts';
+import { addJourney, notifyLo, writeAudit } from '../platform/audit.ts';
 import { CASE_THAT, NOT_UNCONFIRMED_PRESET } from '../cases/sosState.ts';
 import { closeCasesBySystem, moLaiCaseHeThongDong, type ChupCaseDong } from '../cases/systemClose.ts';
 import { datLaiHanCase } from '../cases/sosAuto.ts';
@@ -379,6 +379,8 @@ export function setStudentStatus(
     writeAudit({ actorUserId: p.userId, action: 'student.status', entityType: 'student', entityId: studentId,
       entityLabel: s.student_code, before: { status: s.status, archivedAt: s.archived_at ?? null }, after: { status, date, reason, archivedAt, ...dongBoiLanNay, dongCase, rutTinHieu, ...(dongLuuTru ? { dongLuuTru } : {}), ...(ghiDanhDung ? { ghiDanhDung, journeyId } : {}), ...(status === 'active' ? { journeyId } : {}) } });
     if (curEnr && status !== 'active') dongLopNeuHet([curEnr.class_id], date);
+    /* S5 N177: Kết thúc học bình thường → chỉ chuông GVCN · TVV · BPXL (không việc). Lộ trình mới (`giuViec`) không phải kết thúc thật. */
+    if (status === 'finished' && !o.giuViec) ghiKetThucHoc(p.userId, studentId, curEnr?.class_id);
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em đang học tại hạn đổi theo trạng thái
     return conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId);
   });
@@ -602,7 +604,7 @@ export function hoanTacHocLai(p: Principal, studentId: number) {
     if (a?.journeyId) conn.prepare(`DELETE FROM journey_events WHERE id = ? AND student_id = ? AND event_type = 'resume'`).run(a.journeyId, studentId);
     addJourney({ studentId, eventType: 'finish', eventDate: demoToday(), title: 'Hoàn tác Học lại', detail: null, createdBy: p.userId });
     writeAudit({ actorUserId: p.userId, action: 'student.rejoin_undo', entityType: 'student', entityId: studentId, entityLabel: s.student_code, before: a, after: { status: 'finished', finishedAt: b.finishedAt, archivedAt: b.archivedAt } });
-    if (moi.loTrinhId) dungTuyenLe('lo_trinh_moi', moi.loTrinhId, 'Hoàn tác Học lại'); else dungTuyenLe('quay_lai', studentId, 'Hoàn tác Học lại', cuoi.luc);   // S3 L32 / L34
+    if (moi.loTrinhId) dungTuyenLe('lo_trinh_moi', moi.loTrinhId, 'Hoàn tác Học lại', '', p.userId); else dungTuyenLe('quay_lai', studentId, 'Hoàn tác Học lại', cuoi.luc, p.userId);   // S3 L32 / L34
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em đang học tại hạn đổi theo trạng thái
     return conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId);
   });
@@ -700,7 +702,7 @@ export function hoanTacTamDung(p: Principal, studentId: number) {
     }
     writeAudit({ actorUserId: p.userId, action: 'student.pause_undo', entityType: 'student', entityId: studentId, entityLabel: s.student_code,
       before: { status: 'inactive', ...cuoi.after }, after: { status: 'active' } });
-    dungTuyenLe('tam_dung', studentId, 'Hoàn tác Tạm dừng', cuoi.luc);   // S3 L34
+    dungTuyenLe('tam_dung', studentId, 'Hoàn tác Tạm dừng', cuoi.luc, p.userId);   // S3 L34
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em ra khỏi Lưu trữ — ô của em tính lại (rà #2217 P2-2)
     return conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId);
   });
@@ -726,7 +728,7 @@ export function hoanTacQuayLai(p: Principal, studentId: number) {
     if (cuoi.after?.journeyId) conn.prepare(`DELETE FROM journey_events WHERE id = ? AND student_id = ? AND event_type = 'resume'`).run(cuoi.after.journeyId, studentId);
     writeAudit({ actorUserId: p.userId, action: 'student.resume_undo', entityType: 'student', entityId: studentId, entityLabel: s.student_code,
       before: { status: 'active' }, after: { status: 'inactive', archivedAt: archivedCu } });
-    dungTuyenLe('quay_lai', studentId, 'Hoàn tác Quay lại học', cuoi.luc);   // S3 L34
+    dungTuyenLe('quay_lai', studentId, 'Hoàn tác Quay lại học', cuoi.luc, p.userId);   // S3 L34
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em về Lưu trữ (rà #2217 P2-2)
     return conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId);
   });
@@ -1034,7 +1036,13 @@ export function updateStudent(p: Principal, studentId: number, patch: any, email
     conn.prepare(`UPDATE students SET ${sets.join(', ')} WHERE id = ?`).run(...params);
     if (giaoHs) ghiNguoiLam(p, 'bo_sung_ho_so', studentId, Object.keys(patch).filter((k) => k === 'dob' || k === 'email'));   // rà #2280: đúng trường vừa lưu
     /* GV-1 (N58): đổi TVV → người theo dõi mặc định (TVV cũ) của việc còn mở chuyển sang TVV mới. */
-    if (doiTvv) theoTvvHienTai(studentId);
+    if (doiTvv) {
+      theoTvvHienTai(studentId);
+      /* S5 L44a (PTA 08/12): đổi TVV → chuông "để biết" cho TVV mới + TVV cũ (không người tự đổi) — một câu chèn theo lô. */
+      const tin = (u: number | null | undefined, body: string) => (u && u !== p.userId ? [{ userId: u, kind: 'doi_tvv', title: `Đổi TVV · ${s.full_name}`, body,
+        entityType: 'student', entityId: studentId, dedupKey: `doi-tvv:${studentId}:${u}:${nowIso()}` }] : []);
+      notifyLo([...tin(patch.consultantUserId, `${p.fullName}: bạn là TVV mới.`), ...tin(s.consultant_user_id, `${p.fullName}: đã chuyển cho TVV khác.`)]);
+    }
   });
   const sau = conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId) as any;
   /* OV-13j: chỉ ghi trường thực sự đổi; gửi lại nguyên giá trị cũ thì không có dòng nhật ký. */

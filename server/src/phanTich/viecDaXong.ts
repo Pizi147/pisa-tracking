@@ -331,8 +331,11 @@ export function chotTruocDoiNguoi(o: { cns?: readonly (number | null | undefined
 export const laNguoiLucXong = (uid: number, khoa: string): boolean =>
   !!db().prepare(`SELECT 1 FROM viec_xong_nguoi x WHERE x.khoa = ? AND x.nguoi = ? AND ${HOAT_DONG_O('x.nguoi', 'x.cn')}`).get(khoa, uid);
 
-/** Cửa sổ HẠN đọc cho "Vừa xong 7 ngày": việc xong trong 7 ngày mà hạn cách hôm nay > 60 ngày (rất trễ / rất sớm) không hiện. */
+/** Cửa sổ HẠN đọc khi chốt người lúc xong (`chotTruocDoiNguoi`): hạn cách hôm nay ≤ 60 ngày. Danh sách việc đã xong (`viecXongCua`) không dùng — lọc theo ngày xong (N175). */
 export const VUA_XONG_HAN_NGAY = 60;
+/** N175: cửa sổ hạn đọc của `viecXongCua` — mọi hạn (trước mốc dữ liệu PISA 2025 tới mãi sau). Ngày, không phải '0000-…' (câu có `date(?, '-7 day')`). */
+const HAN_DOC_TU = '2024-01-01';
+const HAN_DOC_DEN = '9999-12-31';
 
 /**
  * CV-M2b (PTA 02/12): mục "Vừa xong 7 ngày" (gập sẵn) của Công việc — CHỈ gọi khi người dùng mở mục (`GET /my-work/vua-xong`), không vào `/my-work`, badge,
@@ -342,7 +345,7 @@ export const VUA_XONG_HAN_NGAY = 60;
  *   Chấm — ô bài của tôi trong sổ nghĩa vụ (`nghia_vu`, ghi cùng giao dịch nhập điểm) gom lớp × loại bài × tuần thi: xong khi MỌI ô có điểm, ngày xong = ô nhập cuối
  *     (`nhap_dau_ngay`), dòng = `gomBaiNhapDiem` (khoá `score:…|u{tôi}`);
  *   Việc tay — `tasks` Hoàn thành (`completed_at`), dòng = `dongVanHanh` (`mgmt:{id}`, hạng mục).
- * ponytail: hạn Kết quả PA / chấm ≥ hôm nay − 60 như `viecXongCn`. Người giữ Kết quả PA = người giữ hôm nay, trừ kỳ có hạn TRƯỚC lần đổi chủ Case (A3 F05 — người cũ).
+ * N175: mọi hạn (lọc theo ngày xong). Người giữ Kết quả PA = người giữ hôm nay, trừ kỳ có hạn TRƯỚC lần đổi chủ Case (A3 F05 — người cũ).
  */
 export function vuaXongCuaToi(p: Principal): ViecXong[] {
   const homNay = demoToday();
@@ -373,7 +376,7 @@ function suKienChuyen(caseIds: readonly number[], paIds: readonly number[]): Map
 
 /**
  * N142 (v34): việc đã xong của người `p` (người giữ như Công việc) có ngày xong trong [`tu`, `den`] — chung cho "Vừa xong 7 ngày", Đã hoàn thành 30 ngày
- * (`GET /my-work/da-xong`) và Lưu trữ › Công việc (`cu=1`). Cửa sổ hạn đọc = [tu − 60, den + 60] như trước (việc xong rất trễ / rất sớm so với hạn không hiện).
+ * (`GET /my-work/da-xong`) và Lưu trữ › Công việc (`cu=1`). N175: theo NGÀY XONG, mọi hạn (việc xong sớm hạn còn ở tương lai / xong rất trễ vẫn hiện).
  */
 export function viecXongCua(p: Principal, w: { tu: string; den: string }): ViecXong[] {
   const homNay = demoToday();
@@ -382,14 +385,16 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }): ViecX
   const cns = cnGrant.includes(null)
     ? (db().prepare('SELECT id FROM branches').all() as any[]).map((r) => r.id as number)
     : [...new Set([...cnGrant as number[], ...(lop.length ? (db().prepare(`SELECT DISTINCT branch_id FROM classes WHERE id ${CN_IN}`).all(JSON.stringify(lop)) as any[]).map((r) => r.branch_id as number) : [])])];
-  const hanTu = addDaysIso(w.tu, -VUA_XONG_HAN_NGAY);
+  /* N175 (chủ SP 08/12): lọc theo NGÀY XONG trong [tu, den], MỌI hạn — việc xong sớm mà hạn còn xa ở tương lai, hay xong rất trễ, vẫn hiện (trước: chỉ hạn trong
+     [tu − 60, den + 60]). Cửa sổ hạn đọc mở hết (từ trước mốc dữ liệu tới mãi sau); ngày xong lọc ở JS (`trong`) như cũ. */
+  const hanTu = HAN_DOC_TU;
   const trong = (x: string): boolean => x >= w.tu && x <= w.den;
   /* XM-2 N142: + việc tôi giữ LÚC XONG (đã chốt, cùng ngày xong) mà nay người khác giữ — một câu (chỉ mục `idx_viec_xong_nguoi`). */
   const dongLx = db().prepare('SELECT khoa, xong, cn FROM viec_xong_nguoi WHERE nguoi = ? AND xong BETWEEN ? AND ?').all(p.userId, w.tu, w.den) as any[];
   const lucXong = new Map(dongLx.map((r) => [r.khoa as string, r.xong as string]));
   /* Rà PTA 4: việc tôi giữ lúc xong ở chi nhánh tôi đã rời vẫn hiện — đọc thêm chi nhánh của các dòng đó. */
   for (const r of dongLx) if (r.cn != null && !cns.includes(r.cn)) cns.push(r.cn);
-  const out = !cns.length ? [] : [...viecXongCn({ cns, khung: 'ft', tu: hanTu, cuoi: addDaysIso(w.den, VUA_XONG_HAN_NGAY), homNay }).values()].flat()
+  const out = !cns.length ? [] : [...viecXongCn({ cns, khung: 'ft', tu: hanTu, cuoi: HAN_DOC_DEN, homNay }).values()].flat()
     .filter((x) => (x.ownerId === p.userId || lucXong.get(x.key) === x.xong) && trong(x.xong));
   const bang = bangLop();
   const ctCua = (id: number | null | undefined) => (id ? bang.get(id)?.ct ?? null : null);

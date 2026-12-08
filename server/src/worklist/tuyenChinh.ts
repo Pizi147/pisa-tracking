@@ -12,7 +12,8 @@ import { DS_JSON, chenNhieuDong, db } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { writeAuditLo } from '../platform/audit.ts';
 import { nowIso, padCode } from '../util.ts';
-import { theoDoiMacDinh, type NguoiMacDinh } from './theoDoiMacDinh.ts';
+import { baoTheoDoiLo, type TinTheoDoi } from './giaoViec.ts';
+import { daBoTheoLichSu, theoDoiMacDinh, type NguoiMacDinh } from './theoDoiMacDinh.ts';
 import { viecMoCuaTuyen, type LoaiTuyen } from '../yThuc/tuyen.ts';
 
 /** Tuyến dựng sẵn (`yThuc/tuyen.ts`): việc con = bước của tuyến. Còn lại (L32 / L34 — `tuyenLe.ts`): việc con = việc giao tay con (`parent_task_id`). */
@@ -34,13 +35,13 @@ export type ViecChinhMoi = {
   khoa: number; boi: number; tieuDe: string; moTa: string; cn: number | null; lop: number | null; hv: number[];
   /** Hạn khi tuyến không có bước dựng sẵn (L32 / L34: việc con giao tay tạo sau). */ han?: string | null;
 };
-export type DongChinh = { id: number; l: LoaiTuyenChinh; k: number; progress: string; ly_do: string | null; con_mo: number; con_tong: number;
+export type DongChinh = { id: number; l: LoaiTuyenChinh; k: number; progress: string; title?: string; ly_do: string | null; con_mo: number; con_tong: number;
   /** Lần đổi tiến độ cuối = NGƯỜI mở lại việc đã xong (từ 'done', không lý do máy) — máy không tự đóng lại (rà PTA #2777 (3)). */ mo_tay: number | null };
 
 /** Lý do thay đổi tiến độ gần nhất của việc (câu con theo `idx` của task_history). */
 const LY_DO_CUOI = (t: string) => `(SELECT h.reason FROM task_history h WHERE h.task_id = ${t}.id AND h.field = 'progress' ORDER BY h.id DESC LIMIT 1)`;
 const MO_TAY = (t: string) => `(SELECT h.old_value = 'done' AND h.reason IS NULL FROM task_history h WHERE h.task_id = ${t}.id AND h.field = 'progress' ORDER BY h.id DESC LIMIT 1)`;
-const COT_CHINH = `t.id, t.tuyen_loai AS l, t.tuyen_khoa AS k, t.progress, ${LY_DO_CUOI('t')} AS ly_do, ${MO_TAY('t')} AS mo_tay,
+const COT_CHINH = `t.id, t.title, t.tuyen_loai AS l, t.tuyen_khoa AS k, t.progress, ${LY_DO_CUOI('t')} AS ly_do, ${MO_TAY('t')} AS mo_tay,
   (SELECT COUNT(*) FROM tasks c WHERE c.parent_task_id = t.id AND c.${MO}) AS con_mo, (SELECT COUNT(*) FROM tasks c WHERE c.parent_task_id = t.id) AS con_tong`;
 
 /** Việc chính đã có của các khoá (một câu theo chỉ mục). */
@@ -113,9 +114,49 @@ export function theoDoiViecChinh(ts: readonly ViecChinhTd[]): Map<number, NguoiM
   return ra;
 }
 
+/** S5 × PR ① (N167): người theo dõi MẶC ĐỊNH của các việc chính (tính khi đọc, trừ người đã bỏ theo lịch sử) — một câu (+ dựng tuyến khi có tuyến dựng sẵn). */
+function themMacDinhLo(ids: readonly number[]): Map<number, number[]> {
+  if (!ids.length) return new Map();
+  const ts = db().prepare(`SELECT t.id, t.tuyen_loai, t.tuyen_khoa, t.branch_id, t.class_id, t.assignee_user_id, ${CON_VC_SQL('t')} AS con_u, ${LENH_VC_SQL('t')} AS lenh_lop,
+      (SELECT json_group_array(json_array(g.truong, g.cu, g.moi)) FROM (SELECT truong, cu, moi FROM viec_giao_lan WHERE loai = 'van_hanh' AND ref_id = t.id AND truong = 'theo_doi' ORDER BY id) g) AS lan
+      FROM tasks t WHERE t.id IN (${DS_JSON})`).all(J(ids)) as (ViecChinhTd & { lan: string })[];
+  const md = theoDoiViecChinh(ts);
+  return new Map(ts.map((t) => {
+    const bo = daBoTheoLichSu((JSON.parse(t.lan) as [string, string | null, string | null][]).map(([truong, cu, moi]) => ({ truong, cu, moi })));
+    return [t.id, (md.get(t.id) ?? []).filter((x) => !bo(x.u)).map((x) => x.u)];
+  }));
+}
 /** TRONG tx: ghi tiến độ do máy cho các việc chính (một câu sửa + một câu lịch sử cho cả lô). */
-function ghiTienDo(ds: readonly DongChinh[], moi: 'done' | 'not_started' | 'stopped', lyDo: string, chu: string | null = null): void {
+let dangGom: { boi: number; tin: TinTheoDoi[] }[] | null = null;
+/**
+ * S5 (L44): chạy `fn` (nhiều giao dịch nhỏ, vd huỷ từng quyết định chuyển lớp) rồi gửi chuông việc chính của CẢ lượt một lần — một câu đọc người nhận
+ * + một câu chèn, không theo số giao dịch. ponytail: giao dịch hỏng giữa chừng vẫn giữ tin đã gom của nó (chỉ là chuông thừa, dữ liệu không sai).
+ */
+export function gomChuongViecChinh<T>(fn: () => T): T {
+  if (dangGom) return fn();
+  const gom: { boi: number; tin: TinTheoDoi[] }[] = (dangGom = []);
+  try { return fn(); } finally {
+    dangGom = null;
+    /* Người theo dõi mặc định đọc MỘT lần cho cả lượt (không một câu mỗi giao dịch — PHEP-DO-LO huỷ 8 quyết định). */
+    const md = themMacDinhLo([...new Set(gom.flatMap((g) => g.tin.map((x) => x.id)))]);
+    for (const boi of new Set(gom.map((g) => g.boi))) baoTheoDoiLo('van_hanh', gom.filter((g) => g.boi === boi).flatMap((g) => g.tin.map((x) => ({ ...x, them: md.get(x.id) ?? [] }))), boi);
+  }
+}
+function ghiTienDo(ds: readonly DongChinh[], moi: 'done' | 'not_started' | 'stopped', lyDo: string, chu: string | null = null, boi: number | null = 0): void {
   if (!ds.length) return;
+  /* S5 (L44): người phụ trách + người theo dõi việc chính biết tuyến tự xong / Dừng hẳn / mở lại — MỘT câu đọc người nhận + MỘT câu chèn tin cho cả lô; trừ người thao tác.
+     `boi = null`: Hoàn tác — trả về như trước, không chuông. */
+  const luc0 = nowIso();
+  if (boi !== null) {
+    const tin = ds.filter((d) => d.title).map((d) => ({ id: d.id, tieuDe: d.title!, khoa: luc0,
+      suKien: moi === 'done' ? 'xong' as const : moi === 'stopped' ? 'dung' as const : 'tien_do' as const,
+      chiTiet: moi === 'done' ? 'Tự xong theo việc con' : moi === 'stopped' ? chu : 'Mở lại theo việc con' }));
+    if (dangGom) dangGom.push({ boi, tin });   // người theo dõi mặc định: đọc khi gửi cả lượt
+    else {
+      const md = themMacDinhLo(tin.map((x) => x.id));
+      baoTheoDoiLo('van_hanh', tin.map((x) => ({ ...x, them: md.get(x.id) ?? [] })), boi);
+    }
+  }
   const luc = nowIso();
   db().prepare(`UPDATE tasks SET progress = ?, stop_reason = ?, completed_at = ?, review_on = NULL, help_user_id = NULL, help_name = NULL, updated_at = ?
       WHERE id IN (${DS_JSON})`).run(moi, moi === 'stopped' ? chu : null, moi === 'done' ? demoToday() : null, luc, J(ds.map((d) => d.id)));
@@ -124,23 +165,24 @@ function ghiTienDo(ds: readonly DongChinh[], moi: 'done' | 'not_started' | 'stop
 }
 
 /** TRONG tx: nơi khởi đầu dừng tuyến → việc chính đang mở Dừng hẳn (hệ thống, `chu` = lý do hiện ở việc). */
-export function dungViecChinh(ds: readonly DongChinh[], chu: string): void {
-  ghiTienDo(ds.filter((d) => d.progress !== 'done' && d.progress !== 'stopped'), 'stopped', LY_DO_HE_THONG, chu);
+export function dungViecChinh(ds: readonly DongChinh[], chu: string, boi: number | null = 0): void {
+  ghiTienDo(ds.filter((d) => d.progress !== 'done' && d.progress !== 'stopped'), 'stopped', LY_DO_HE_THONG, chu, boi);
 }
 /** TRONG tx: việc chính Chuyển lớp còn mở của các lệnh (câu con `lenhSql`, tham số `args`) → Dừng hẳn (máy) — xoá HV xoá lệnh của HV (rà PTA #2777 (2)). */
 export function dungViecChinhLenh(lenhSql: string, chu: string, ...args: unknown[]): void {
   dungViecChinh(db().prepare(`SELECT ${COT_CHINH} FROM tasks t WHERE t.tuyen_loai = 'chuyen_lop' AND t.tuyen_khoa IN (${lenhSql}) AND t.${MO}`).all(...args) as DongChinh[], chu);
 }
 /** TRONG tx: tuyến sinh việc lại → việc chính máy đã Dừng hẳn mở lại (người dừng tay: giữ). */
-export function moLaiViecChinh(ds: readonly DongChinh[]): DongChinh[] {
+export function moLaiViecChinh(ds: readonly DongChinh[], boi: number | null = 0): DongChinh[] {
   const lai = ds.filter((d) => d.progress === 'stopped' && d.ly_do === LY_DO_HE_THONG);
-  ghiTienDo(lai, 'not_started', LY_DO_HE_THONG);
+  ghiTienDo(lai, 'not_started', LY_DO_HE_THONG, null, boi);
   return lai.map((d) => ({ ...d, progress: 'not_started', ly_do: LY_DO_HE_THONG, mo_tay: 0 }));
 }
 
 /** Việc con vừa đổi (id theo loại) — tìm việc chính của nó. */
 export type ConDoi = { lenh?: readonly number[]; baoPh?: readonly number[]; nhanTin?: readonly number[]; banGiaoGv?: readonly number[]; task?: readonly number[];
-  /** Id việc chính trực tiếp (việc con vừa bị xoá — không còn dòng để tìm cha). */ cha?: readonly number[] };
+  /** Id việc chính trực tiếp (việc con vừa bị xoá — không còn dòng để tìm cha). */ cha?: readonly number[];
+  /** S5: người thao tác — không nhận chuông tự xong / mở lại của chính lần này (0 = máy). */ boi?: number | null };
 
 /**
  * TRONG tx, sau khi việc con đổi: việc chính tự xong khi không còn việc con mở; đã tự xong mà việc con mở lại → mở lại. Việc chính người dùng tự xong / dừng / mở lại: giữ.
@@ -159,17 +201,17 @@ export function dongBoViecChinh(c: ConDoi): void {
         UNION SELECT p.tuyen_loai, p.tuyen_khoa FROM tasks p WHERE p.id IN (SELECT value FROM json_each(?6)) AND p.tuyen_loai IS NOT NULL)
       SELECT ${COT_CHINH} FROM tasks t JOIN k ON t.tuyen_loai = k.l AND t.tuyen_khoa = k.k`)
     .all(a(c.lenh), a(c.baoPh), a(c.nhanTin), a(c.banGiaoGv), a(c.task), a(c.cha)) as DongChinh[];
-  datTheoCon(rows);
+  datTheoCon(rows, c.boi ?? 0);
 }
 
 /** Lõi tự xong / mở lại theo việc con (đã đọc dòng việc chính). L32 / L34 không còn việc con nào (xoá hết) → giữ mở: xoá không phải xong, người giao tự xử lý. */
-export function datTheoCon(rows: readonly DongChinh[]): void {
+export function datTheoCon(rows: readonly DongChinh[], boi: number | null = 0): void {
   const can = rows.filter((r) => (r.progress !== 'done' && r.progress !== 'stopped' && !r.mo_tay) || (r.progress === 'done' && r.ly_do === LY_DO_TU_XONG));
   if (!can.length) return;
   const tuyen = viecMoCuaTuyen(can.filter((r) => coTuyenDung(r.l)).map((r) => ({ loai: r.l as LoaiTuyen, khoa: String(r.k) })));
   const mo = (r: DongChinh) => r.con_mo + (tuyen.get(`${r.l}:${r.k}`)?.mo ?? 0);
-  ghiTienDo(can.filter((r) => r.progress !== 'done' && mo(r) === 0 && (coTuyenDung(r.l) || r.con_tong > 0)), 'done', LY_DO_TU_XONG);
-  ghiTienDo(can.filter((r) => r.progress === 'done' && mo(r) > 0), 'not_started', LY_DO_MO_LAI);
+  ghiTienDo(can.filter((r) => r.progress !== 'done' && mo(r) === 0 && (coTuyenDung(r.l) || r.con_tong > 0)), 'done', LY_DO_TU_XONG, null, boi);
+  ghiTienDo(can.filter((r) => r.progress === 'done' && mo(r) > 0), 'not_started', LY_DO_MO_LAI, null, boi);
 }
 
 /** Hàm đêm (lưới an toàn): việc chính đang mở — tự xong theo việc con (đường ghi nào lỡ không gọi `dongBoViecChinh`). */

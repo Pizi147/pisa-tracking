@@ -75,7 +75,8 @@ Tốc độ: seed `GET /giao-viec/xu_ly` 12 → 16 câu (QL/QT, trần 23); bao_
 - [x] Bấm thử Playwright: GVCN (xử lý, bỏ hết, Thôi, lưu + Hoàn tác), Head (Trả lại), GV bị trả lại; GV / TVV không mở được việc Xử lý của người khác. Ảnh `anhVpB/`, cặp `capVpB/` (scratchpad, không commit). khop-khac: mục PR 2 của `khop-khac-vi-pham.md`.
 - [x] impeccable audit: sửa focus khi đổi chế độ xử lý, `aria-live` số đưa vào, lưới 375 lấn lề phải. ponytail-review gọn.
 - [ ] check (xin lượt PTA) → PR base main.
-- Còn lại (việc riêng): dọn nhóm "Đã xem trong 2 tuần" ở web (`daXemCuaSo`, `daXemCho`, `lsVua`) → theo nhãn "Vào lịch sử".
+- [x] PR 2 merge (#2783 → #2784 → #2798, main 016290696).
+- [x] Việc riêng (nhánh `claude/vi-pham-da-xem`): gỡ nhóm "Đã xem trong 2 tuần" ở hồ sơ lớp + hồ sơ HV (`daXemCuaSo`, `daXemCho`, dấu ✓ `daXem`, `lsVua` chết ở hồ sơ lớp; `lsVua` hồ sơ HV GIỮ — sáng dòng Nhắc nhở vừa ghi). Mã chết từ N158: `da_ghi_nhan` "Vào lịch sử" chỉ sau ≥ 14 ngày từ lần bỏ ra → luôn ngoài cửa sổ 2 tuần. tsc web · 13 tệp kiểm 887 đạt · 8 kiem-* 0.
 
 ## 5. Quyết định PTA 09/12 + điểm mở
 - Điểm 2: gỡ 3 nút "Đã xem" ngay PR 1 (ClassYThucCard, StudentYThucSection, LoYThucPanel), ảnh trước | sau gửi PTA, không commit.

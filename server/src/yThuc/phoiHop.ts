@@ -3,9 +3,9 @@ import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { fmtBand, mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
   COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_STATUS_LABEL,
   CHUONG_TRINH_KHONG_CHIA_MON, COORDINATION_SYNC_REVIVE_REASONS, thiGanBoMeeting, LY_DO_THI_GAN, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
-  type CoordinationKind, type CoordinationRemoveReason, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, addDaysIso, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet, tuanLich, dsNoiDung, tenNhomMon } from '../../../shared/domain/index.ts';
+  type CoordinationKind, type CoordinationRemoveReason, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, addDaysIso, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet, tuanLich, dsNoiDung, tenNhomMon, datTheSos, nguongThuongTai } from '../../../shared/domain/index.ts';
 import { PERMISSIONS, TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
-import { boVaiBpxl, can, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
+import { boVaiBpxl, can, coTheXemLuotCham, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, conflict, forbidden, loi, isIsoDate, notFound, nowIso } from '../util.ts';
 import { demoToday, getConfig, nowNghiepVu } from '../demoConfig.ts';
 import { nguoiLucHan } from '../cases/lucHan.ts';
@@ -595,7 +595,7 @@ function dongBoViecTvv(id: number, truoc: string): void {
 }
 
 /** Dựng các "lượt" (một lượt = một SOS Event) từ một tập việc phối hợp đã lọc quyền. */
-function turnsOf(p: Principal, rows: any[]): CoordinationTurn[] {
+function turnsOf(p: Principal, rows: any[], chiTiet?: Map<number, ChiTietThuong>): CoordinationTurn[] {
   if (!rows.length) return [];
   const conn = db();
   const attachments = countAttachments('sos_coordination_action', rows.map((r) => r.id));
@@ -660,6 +660,7 @@ function turnsOf(p: Principal, rows: any[]): CoordinationTurn[] {
       });
       /* R5-4: Trao đổi với PH theo CASE — môn đã "Không cần theo dõi" / rút vì sửa điểm không nằm trong "môn khó khăn". Việc đã làm: chỉ môn đóng trước ngày làm. */
       const truot = skills;
+      chiTiet?.set(attemptId, { a, r, truot, bo: boBaoPh.get(attemptId), nguyenNhan, diem: bundle.scores.get(a.id) ?? [] });   // N171: mô tả có cấu trúc (`moTaBaoPhLo`), 0 câu thêm
       noiDungCua = (daLamNgay) => { const tinh = monTinhBaoPh(truot, boBaoPh.get(attemptId), daLamNgay); return noiDungBaoPh({
         ketQua: [kq.chinh, kq.phu && `Không đạt: ${tenNhomMon(a.programme_code, skills)}`].filter(Boolean).join(' · '),   // N156: môn nối dấu phẩy như dòng Kỹ năng (tenNhomMon)
         monTruot: tinh.map((s) => tenMonNgan(a.programme_code, s)),
@@ -1108,14 +1109,93 @@ const noiDungLuot = (s: TheSosLuot) => dsNoiDung([
   ...(s.truot.length ? [`**Kỹ năng trượt:** ${s.truot.join(', ')}`] : []),
 ]);
 
-/** TUYEN-2 (mockup v27 T11a): `noiDungNguonTvv` theo LÔ — MỘT câu đọc các việc nguồn + `turnsOf` một lần (bảng Trao đổi với PH nhiều em). */
-export function noiDungNguonTvvLo(p: Principal, ids: readonly number[]): Map<number, string | null> {
-  const ra = new Map<number, string | null>();
+/** Dữ liệu lớp thường `turnsOf` đã tính cho một lượt — `moTaBaoPhLo` dựng mô tả từ đây (không đọc lại điểm). */
+type ChiTietThuong = { a: any; r: ReturnType<typeof evaluateRegular>; truot: string[]; bo: ReadonlyMap<string, string> | undefined; nguyenNhan: ReadonlyMap<string, string>; diem: any[] };
+/** Nhận xét GV của một môn — web hiện kèm nút Dịch (`ChuDich`, nguồn `assessment_scores` · lượt · môn · cột). */
+export type NhanXetMoTa = { attemptId: number; kyNang: string; ten: string; cot: 'comment' | 'nhan_xet_phu_trach'; chu: string };
+/** Một mục của Mô tả: nhãn đậm + chữ (ký hiệu nhẹ) · danh sách con · hoặc danh sách nhận xét. */
+export type DongMoTa = { nhan: string; chu?: string; con?: string[]; nhanXet?: NhanXetMoTa[] };
+/** `luot` + `chuaDat`: dòng 2 đầu lô (mockup v35 p1 "Progress W4 NOV · HV chưa đạt kỳ vọng") — cùng chữ câu đầu, không câu thêm. */
+export type MoTaBaoPh = { cauDau: string; luot: string; chuaDat: boolean; dong: DongMoTa[]; datMon: { dat: number; tong: number; truot: string[] } | null };
+
+/**
+ * N171 (mockup v35 `thanLo`, chủ SP 08/12): MÔ TẢ việc Trao đổi với PH theo khung SOS (`moTaSosTuDong`) — câu đầu + mỗi mục một dòng nhãn đậm, theo LÔ việc nguồn.
+ * Lớp thường: Thực trạng (n/N môn đạt · % môn không đạt / ngưỡng) · Kỹ năng gặp khó (Mô tả Case) · Nhận xét GV (môn còn tính, chỉ khi xem được lượt) · Phương án hỗ trợ ·
+ * Lưu ý học lại (XM-4: Progress có Final kế tiếp cùng lộ trình — ngưỡng `hocLai` của bản tại Final). Mock: Overall / kỳ vọng · kỹ năng trượt.
+ * `turnsOf` một lần + MỘT câu tuần lượt / Final kế tiếp.
+ */
+export function moTaBaoPhLo(p: Principal, ids: readonly number[]): Map<number, MoTaBaoPh> {
+  const ra = new Map<number, MoTaBaoPh>();
   if (!ids.length) return ra;
   const rows = db().prepare(`SELECT * FROM sos_coordination_actions WHERE id IN (SELECT value FROM json_each(?))`).all(JSON.stringify([...new Set(ids)])) as any[];
-  for (const t of turnsOf(p, rows)) {
-    const chung = noiDungLuot(t.the);
-    for (const a of t.actions) ra.set(a.id, a.noiDung ? dsNoiDung(a.noiDung) : chung);
+  const ct = new Map<number, ChiTietThuong>();
+  const turns = turnsOf(p, rows, ct);
+  if (!turns.length) return ra;
+  const tuan = new Map((db().prepare(`SELECT a.id, (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS w, f.created_at AS fc,
+        (SELECT rp.week_start FROM report_periods rp WHERE rp.id = f.planned_period_id) AS fw
+      FROM assessment_attempts a LEFT JOIN assessment_attempts f ON f.id = (SELECT n.id FROM assessment_attempts n
+        WHERE a.kind = 'progress' AND n.cycle_id = a.cycle_id AND n.kind = 'final' AND n.status != 'cancelled' ORDER BY n.id LIMIT 1)
+      WHERE a.id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(turns.map((t) => t.attemptId))) as any[]).map((r) => [r.id as number, r]));
+  const homNay = demoToday();
+  const ma = (w: string | null | undefined) => (w ? ` · ${tuanLich(w, homNay)}` : '');
+  for (const t of turns) {
+    const w = tuan.get(t.attemptId);
+    const c = ct.get(t.attemptId);
+    if (!c) {   // Mock FT (Trao đổi gia đình)
+      const s = t.the;
+      const moTa: MoTaBaoPh = {
+        cauDau: `**${t.studentName}** ${datTheSos(s) ? 'đạt' : 'chưa đạt'} kỳ vọng sau **${s.luot}${ma(w?.w)}**.`,
+        luot: `${s.luot}${ma(w?.w)}`, chuaDat: !datTheSos(s),
+        dong: [{ nhan: 'Overall', chu: `**${s.ovr ?? '—'}**${s.moc != null ? ` / kỳ vọng ${s.moc}` : ''}${s.tam ? ' *(tạm)*' : ''}` },
+          ...(s.truot.length ? [{ nhan: 'Kỹ năng trượt', chu: s.truot.join(', ') }] : [])],
+        datMon: null,
+      };
+      for (const x of t.actions) ra.set(x.id, moTa);
+      continue;
+    }
+    const { a, r } = c;
+    const cts = a.programme_code ?? null;
+    const xemNx = coTheXemLuotCham(p, { classId: a.class_id, studentId: a.student_id, kind: a.kind });
+    const pc = (x: number | null) => `${Math.round((x ?? 0) * 100)} %`;
+    const kd = r.skills.filter((s) => s.outcome === 'fail');
+    const datMon = { dat: r.skills.filter((s) => s.outcome === 'pass').length, tong: r.required, truot: c.truot.map((s) => tenMonNgan(cts, s)) };
+    for (const x of t.actions) {
+      const tinh = monTinhBaoPh(c.truot, c.bo, x.status === 'done' ? x.performedOn ?? null : null);
+      const kho = tinh.flatMap((s) => { const n = c.nguyenNhan.get(`${a.student_id}:${s}`); return n ? [`**${tenMon(cts, s)}:** ${n}`] : []; });
+      const nx: NhanXetMoTa[] = !xemNx ? [] : tinh.flatMap((s) => {
+        const d = c.diem.find((v) => v.skill === s);
+        return (['comment', 'nhan_xet_phu_trach'] as const).filter((cot) => d?.[cot]?.trim())
+          .map((cot) => ({ attemptId: a.id, kyNang: s, ten: tenMon(cts, s) + (cot === 'nhan_xet_phu_trach' ? ' · GV phụ trách' : ''), cot, chu: d[cot] as string }));
+      });
+      const hocLai = tinh.length && w?.fw ? `Có nguy cơ — nếu Final ${tuanLich(w.fw, homNay)} dưới ${pc(nguongThuongTai(w.fc).hocLai)}, gợi ý học lại ${cts ?? 'trình độ này'}` : null;
+      ra.set(x.id, {
+        cauDau: `**${t.studentName}** ${datMon.truot.length ? 'chưa đạt' : 'đạt'} kỳ vọng sau **${t.nhanDot ?? t.the.luot}${ma(w?.w)}**.`,
+        luot: `${t.nhanDot ?? t.the.luot}${ma(w?.w)}`, chuaDat: datMon.truot.length > 0,
+        dong: [
+          { nhan: 'Thực trạng', chu: `**${datMon.dat}/${datMon.tong}** môn đạt${datMon.truot.length ? ` · Không đạt **${datMon.truot.join(' ')}**` : ''}${kd.length ? ` (${kd.map((s) => `${tenMon(cts, s.skill)} ${pc(s.ratio)}`).join(', ')} / cần ${pc(r.passThreshold)})` : ''}` },
+          ...(kho.length ? [{ nhan: 'Kỹ năng gặp khó', con: kho }] : []),
+          ...(nx.length ? [{ nhan: 'Nhận xét / nguyên nhân của GV', nhanXet: nx }] : []),
+          ...(tinh.length ? [{ nhan: 'Phương án hỗ trợ', chu: moTaBoTro(cts, tinh[0]) || 'chưa có PA bổ trợ' }] : []),
+          ...(hocLai ? [{ nhan: 'Lưu ý', chu: hocLai }] : []),
+        ],
+        datMon,
+      });
+    }
+  }
+  return ra;
+}
+
+/** N171 (mockup v35 c2): % tổng + đạt của các lượt lớp thường (Final của lệnh chuyển lớp) — cùng `evaluateRegular` như `turnsOf`, theo LÔ (lượt + `loadBundle`). */
+export function ketQuaLuotThuongLo(ids: readonly number[]): Map<number, { pct: number | null; dat: boolean | null }> {
+  const ra = new Map<number, { pct: number | null; dat: boolean | null }>();
+  if (!ids.length) return ra;
+  const luot = docLuotTheoId(ids);
+  const bundle = loadBundle([...ids], { boCase: true });
+  const chuongTrinh = allProgrammes();
+  const nguongKhac = nguongDatKhacMacDinh();
+  for (const [id, a] of luot) {
+    const r = evaluateRegular(boMonTheoLuot(chuongTrinh.get(a.programme_code)?.skills ?? [], daGhiLuot(bundle.skillRows.get(id), bundle.scores.get(id)), a.bo_mon), bundle.scores.get(id) ?? [], a.programme_code, nguongDatLop(a.class_id, a.programme_code, nguongKhac), a.created_at, bundle.skillRows.get(id));
+    ra.set(id, { pct: r.tyLeTong == null ? null : Math.round(r.tyLeTong * 100), dat: r.complete ? r.failedCount === 0 : null });
   }
   return ra;
 }
