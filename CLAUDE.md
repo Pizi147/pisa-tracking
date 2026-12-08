@@ -18,7 +18,7 @@ Tệp này tự nạp vào mọi session của repo (planning, code, worktree), 
 - PR đổi bố cục: **một màn một PR** · bảng truy vết khung → thành phần → ảnh (có dòng BỎ / GIỮ) · ảnh cặp toàn trang mockup | web · cổng **≥ 90 % KHỚP** ·
   **chủ SP duyệt ảnh cặp trước merge, không merge qua đêm** (`plan.md` 1.6, 06 mục 5.4).
 - Luật giao diện (chi tiết `DESIGN.md` mục "Luật V5" — mới nhất, thắng khi khác — rồi "Luật 21/10"): Thi = thi thật, Test = MT / Progress / Final… · việc của tôi ở trang đầu vai · một danh sách một kiểu mở ·
-  thang làm tại chỗ 0–5 · ô số = mở tại chỗ, chữ "›" = đổi trang, ⓘ = giải thích · báo cáo thuần · cấm điều khiển trong tiêu đề bảng · "Toàn bộ" chỉ ở Phân tích.
+  thang làm tại chỗ 0–5 · ô số = mở tại chỗ, chữ "›" = đổi trang, trợ giúp = nút "?" đầu trang, không ⓘ trong panel (L15, chủ SP 07/12) · báo cáo thuần · cấm điều khiển trong tiêu đề bảng · "Toàn bộ" chỉ ở Phân tích.
 
 ## PR giao diện V5 = NÂNG CẤP, không chép mockup (chủ SP 22/10 — `docs/superpowers/specs/2026-10-22-overhaul-v5/10-pta-ap-phan-hoi-cuoi.md` mục 8)
 - Mockup là tham chiếu. GIỮ mọi tính năng / thao tác đã có (V4 đã duyệt: Nhập điểm, + Case, ⋯, Xuất, Dán Excel thêm HV…; Dán Excel điểm đã bỏ — chủ SP 13/11) và sửa đồng bộ CẢ phần mockup không vẽ
