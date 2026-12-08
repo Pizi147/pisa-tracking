@@ -4,6 +4,7 @@ import { chotNguoiNhanTin } from '../classes/lienPhongBan.ts';
 import { capNhatTinVang } from '../keHoach/tinVang.ts';
 import { capNhatConOChoTatCa } from '../fasttrack/conOCho.ts';
 import { GHI_NGAM_NGUOI_CHAM } from '../fasttrack/attempts.ts';
+import { TU_CHON } from '../yThuc/phoiHop.ts';
 import { buildBpxlDemo, buildOv2aDemo } from './ov2aSeed.ts';
 import { buildHeadTutor, buildTutorDs } from './tuSeed.ts';
 import { buildPetDemo } from './petSeed.ts';
@@ -54,9 +55,10 @@ const NOW = nowIso();
 
 /** 2.4: dữ liệu demo dựng điểm S chéo bằng Admin — bật luật cũ (ghi người nhập là người chấm) CHỈ trong lúc seed (`GHI_NGAM_NGUOI_CHAM`). */
 export function runSeed() {
-  const cu = GHI_NGAM_NGUOI_CHAM.bat;
+  const cu = GHI_NGAM_NGUOI_CHAM.bat, cuChon = TU_CHON.bat;
   GHI_NGAM_NGUOI_CHAM.bat = true;
-  try { return runSeedTho(); } finally { GHI_NGAM_NGUOI_CHAM.bat = cu; }
+  TU_CHON.bat = true;   // N160: lượt SOS mẫu "GVCN đã chọn hết" — dữ liệu / phép kiểm cũ giữ việc con như trước; lượt "chờ chọn" mẫu tự tắt cờ
+  try { return runSeedTho(); } finally { GHI_NGAM_NGUOI_CHAM.bat = cu; TU_CHON.bat = cuChon; }
 }
 function runSeedTho() {
   recreateSchema();

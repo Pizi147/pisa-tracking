@@ -100,6 +100,7 @@ const NHAN_NHAT_KY: Record<string, string> = {
   'signal.assign': 'Giao xác nhận nguyên nhân', 'signal.dismissed': 'Bỏ qua, không lập Case', 'signal.linked': 'Nối vào Case',
   'signal.raised': 'Có Case chờ xác nhận nguyên nhân', 'signal.withdrawn': 'Rút Case chờ xác nhận nguyên nhân', 'signal.withdrawn_batch': 'Rút Case chờ xác nhận nguyên nhân hàng loạt',
   'sos_coordination.add': 'Thêm việc phối hợp SOS', 'sos_coordination.confirm': 'Xác nhận việc phối hợp SOS',
+  'sos_coordination.chon': 'Chọn phối hợp SOS', 'sos_coordination.chon_hoan_tac': 'Hoàn tác chọn phối hợp SOS', 'sos_coordination.them_lai': 'Thêm lại phương án phối hợp',
   'sos_coordination.remove': 'Bỏ việc phối hợp SOS', 'sos_coordination.reopen': 'Đưa lại / khôi phục việc phối hợp', 'sos_coordination.sync': 'Cập nhật việc phối hợp SOS',
   'student.archive': 'Lưu trữ học viên', 'student.create': 'Thêm học viên', 'student.bulk_add': 'Thêm học viên hàng loạt', 'student.delete': 'Xoá học viên',
   'student.hang_loat': 'Làm nhiều học viên một lần', 'student.next_step': 'Ghi lộ trình tiếp theo', 'student.rejoin': 'Học lại', 'student.luu_tru_dong': 'Hệ thống đóng việc của HV đang Lưu trữ', 'student.luu_tru_dong_khoi_phuc': 'Khôi phục việc đã đóng khi HV vào Lưu trữ', 'student.rejoin_undo': 'Hoàn tác Học lại', 'student.finish_undo': 'Hoàn tác Kết thúc học', 'student.pause_undo': 'Hoàn tác Tạm dừng', 'student.resume_undo': 'Hoàn tác Quay lại học', 'student.status': 'Đổi trạng thái học', 'student.transfer': 'Chuyển lớp',
