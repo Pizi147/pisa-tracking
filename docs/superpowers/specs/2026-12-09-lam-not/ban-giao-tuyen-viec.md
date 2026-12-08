@@ -53,7 +53,17 @@ khi không chọn); tắt → thông báo người nhận đề xuất ở L34. 
 
 ## 4. Điểm nối cho S5 `thong-bao`
 - Không tích "Cần bàn giao" (L30): `baoKhongBanGiao` trong `classes/lienPhongBan.ts` (gọi cuối `dongBoLienPhongLenh`) — `notify` kind `giao_viec`, khoá `cl-khong-bg:{lệnh}`; S5 đổi chữ / kênh ở đây.
-- (tạo / đổi / xong việc chính: điền khi làm D1)
+- Không tích "Tạo việc" (L32 / L34): `tuyenLe` trong `worklist/tuyenLe.ts` — `notify` kind `giao_viec` cho GVCN + BPXL lớp, khoá `tuyen-le:{loai}:{khoa}:{người}:{ngày}`.
+- Tạo việc chính: `taoViecChinh` (`worklist/tuyenChinh.ts`) — audit `mgmt_task.create`; việc con giao tay báo qua `baoTheoDoi(..., suKien 'giao')`.
+- Tự xong / mở lại / Dừng hẳn việc chính: `ghiTienDo` (`tuyenChinh.ts`, một câu sửa + một câu lịch sử cho lô); chuông đổi tiến độ (nếu S5 cần) gắn ở đây.
+
+### [XM] ghi khi làm L31–L34 (08/12)
+- [XM] Hạng mục (`HANG_MUC` trong `tuyenChinh.ts`) của loại lẻ hv_moi / lo_trinh_moi / quay_lai / tam_dung / lop_moi: tạm xếp theo nhóm Học viên / Lớp — PTA xem có cần mục riêng.
+- [XM] HV mới: MỘT việc chính mỗi LÔ thêm HV (khoá = nhật ký lô, mô tả liệt kê từng em), không một việc mỗi HV.
+- Lộ trình mới qua "Bước tiếp" (hocLai) dùng mặc định BẬT khi web chưa gửi ô.
+- Migrate OV-13l thành bước rỗng: ép hạn ≥ 7 ngày trái L33 (XM-1), giữ thì mỗi lần migrate dời hạn lệnh mới.
+- XM-2 (theo dõi mặc định SOS / Case): đề xuất PTA tách PR riêng (08/12) — Case chưa nằm trong "Đang theo dõi"; SOS khung thiếu GVBM.
+- ponytail (ghi vào mô tả PR): Hoàn tác chung `daoLai` không gọi hook tuyến lẻ (chỉ các Hoàn tác riêng của thêm HV / học lại / tạm dừng / quay lại) · `quetViecChinh` chỉ bắt việc đang mở · `tuyenLe` vài câu mỗi lớp khi tạo nhiều lớp (lô ≤ trần dòng tạo lớp, hiếm).
 
 ## 5. Ý 17.4 — thao tác khác nên có tuyến / việc lẻ (gửi PTA gom hỏi chủ SP, KHÔNG tự làm)
 (điền dần)
@@ -61,3 +71,4 @@ khi không chọn); tắt → thông báo người nhận đề xuất ở L34. 
 ## 6. Tiến độ
 - 09/12: đọc hiện trạng, soạn thiết kế, nhắn PTA D1–D3 + XM-1 XM-2.
 - 09/12: D2 phần máy chủ xong (commit WIP): lệnh "Từ tuần" không hạn bàn giao = `tat` → không việc TVV / Nhận thông tin (đang mở thì đóng `system_khong_ban_giao`, bật lại mở lại), chỉ chuông. Kiểm `S3-L30` (prChuyenLopSuaSai) đạt. Chờ PTA chốt D1 D3 XM.
+- 08/12: D1 + L31 + L32/L34 máy chủ xong (commit 9a9464eaa, 43ebe0b4a, 33b1f2cc3); kiểm prTuyenLe + LPB-10 (L31) đạt, trần TRAN_TUYEN_LE (tích +18 câu). Chờ PTA: lượt check + tách XM-2.
