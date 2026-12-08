@@ -8,6 +8,7 @@ import { Card, ChuDam, ErrorState, Field, Info, NutChon, SectionNote, Skeleton }
 import { skillLabel, skillShort } from '../../lib/format.ts';
 import { ENTRY_SKILLS, nhanPhamVi } from '@shared/domain/index.ts';
 import { LA_BAN_CHINH } from '../../lib/banChinh.ts';
+import { batDay, tatDay, useDayTin } from '../../lib/dayTin.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
 type Profile = {
@@ -193,8 +194,38 @@ export default function ProfilePage() {
           </SectionNote>
         )}
       </Card>
+      <TheDay />
       </div>
       </div>
     </div>
+  );
+}
+
+/** S5 PR 2 (mockup ②): bật / tắt thông báo đẩy cho TRÌNH DUYỆT này. Ẩn khi máy chủ chưa có khoá hoặc trình duyệt không hỗ trợ (trừ iPhone: hướng dẫn). */
+function TheDay() {
+  const { session } = useSession();
+  const uid = session?.authenticated ? session.user?.id : undefined;
+  const tt = useDayTin(uid);
+  if (!uid || tt === 'an') return null;
+  const bat = tt === 'dang' || tt === 'bat';
+  return (
+    <Card title={t('Thông báo trên máy này')}>
+      <div className="day-dong">
+        <div className="day-chu">
+          <b>{t('Thông báo đẩy')}</b>
+          <p>{t('Nhận chuông mới cả khi không mở PISA.')}</p>
+          {tt === 'dang' && <span className="day-tt day-cho">⋯ {t('Đang bật…')}</span>}
+          {tt === 'bat' && <span className="day-tt day-ok">✓ {t('Đang bật trên trình duyệt này. Máy khác bật riêng.')}</span>}
+          {tt === 'loi' && <span className="day-tt day-loi" role="alert">✗ {t('Chưa bật được. Thử lại.')}</span>}
+          {tt === 'chan' && <>
+            <span className="day-tt day-loi">✗ {t('Trình duyệt đang chặn thông báo của PISA.')}</span>
+            <p className="day-huong-dan"><ChuDam chu={t('Mở lại: bấm <b>biểu tượng ổ khoá</b> cạnh địa chỉ trang → <b>Thông báo</b> → <b>Cho phép</b>, rồi tải lại trang.')} /></p>
+          </>}
+          {tt === 'ios' && <p className="day-huong-dan"><ChuDam chu={t('Trên iPhone / iPad: bấm <b>Chia sẻ</b> → <b>Thêm vào Màn hình chính</b>, mở PISA từ biểu tượng đó rồi bật ở đây.')} /></p>}
+        </div>
+        <button type="button" className="day-cong-tac" role="switch" aria-checked={bat} aria-label={t('Thông báo đẩy trên máy này')}
+          disabled={tt === 'dang' || tt === 'chan' || tt === 'ios'} onClick={() => { void (tt === 'bat' ? tatDay() : batDay(uid)); }} />
+      </div>
+    </Card>
   );
 }

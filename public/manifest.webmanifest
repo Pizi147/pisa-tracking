@@ -1,0 +1,8 @@
+{
+  "name": "PISA Tracking",
+  "short_name": "PISA",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a1a3a",
+  "theme_color": "#273c8f"
+}
