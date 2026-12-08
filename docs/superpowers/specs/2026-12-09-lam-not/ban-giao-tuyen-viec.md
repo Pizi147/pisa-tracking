@@ -159,6 +159,12 @@ Chia 2 PR máy chủ (①, ② như trên). **PR ① tách từ main SAU khi PR 
 - **[XM] cho PTA:** (1) 7.4.1 "bước máy sinh → PT sửa hạn thẳng" trái N119 ② (TVV / BPXL nhận việc con SOS theo luật chỉ đề nghị hạn — test CVC-1/2). Chưa đổi, giữ N119 ②; chốt thì bỏ nhánh `att` trong `chiDeNghiHan`. (2) Tên ghi đè bước máy sinh: hiện ở danh sách (/my-work, tuyến, Đang theo dõi) cần JOIN bảng tên vào các câu đường nóng — đề xuất làm cùng PR ② hoặc PR riêng có số đo; Hoàn tác tên / mô tả / hạn / Khẩn = ghi ngược bằng so-và-đổi (`…Cu`), không cần `ghi_dao`. (3) Bàn giao môn (`ban_giao_mon`) chưa có người giữ việc chính (chưa rõ nối tuyến nào).
 - **PTA chốt 08/12:** (1) theo N167: việc / bước MÁY sinh theo tuyến (việc con SOS của TVV / BPXL) → người phụ trách sửa hạn thẳng (lịch sử, chuông người theo dõi); người nhận qua giao tay vẫn N119 ② Đề nghị hạn — ĐÃ LÀM (`chiDeNghiHan` bỏ nhánh `att`; CVC-1/2, N167-3 sửa theo, CVC-2 giữ một phép giao tay → chỉ đề nghị; 434 kiểm đạt). (2) Tên ghi đè tách PR riêng (hoặc gộp PR ②) có số đo trước / sau trên /my-work, tuyến, Đang theo dõi; PR ① chỉ quyền + lịch sử + Hoàn tác (so-và-đổi). (3) `ban_giao_mon` chưa hỏi lại — để PR sau.
 
+### 7.6 PR tên ghi đè (nhánh `claude/ten-ghi-de`, chồng lên `claude/tuyen-quyen-n167` #2792 nháp — 08/12)
+- Thiết kế S3: bảng `viec_ten (loai, ref_id, ten, sua_boi, sua_luc, PK(loai, ref_id))` — chỉ dòng ĐÃ đổi tên; `ten` = phần tên việc (không " · HV"); về tên máy = xoá dòng.
+- Đọc: `tenGhiDe()` nhớ theo tiến trình (`nhoThamChieu`, trigger `tg_tc_viec_ten_*` tăng phiên bản `tham-chieu`; thêm `viec_ten` vào `NGUON_THAM_CHIEU`) → 0 câu ở /my-work (`ganKhan` đổi `tieuDe`), tuyến (`dungLo` đổi `buoc.ten`), Đang theo dõi, panel (`docViec.tieuDe`), chuông.
+- Ghi: `PUT /giao-viec/:loai/:id/ten` `{ ten, tenCu }` so-và-đổi (409), quyền = `coTheSuaMoTa` (N167 `quyenTuyen`), lịch sử `viec_giao_lan` truong `ten`, audit; Hoàn tác = gửi lại tên cũ. Khối thêm `tenMay` · `tenRieng` · `coTheSuaTen`. Web: S4.
+- Dọn: thêm `viec_ten` vào mọi nơi dọn `viec_mo_ta` (donViec, xoaHocVien, xoaKetThucLop, thungRac, xoaTaiKhoan, prN166).
+
 ## 8. Ai tự vào theo dõi — loại việc × vai (PTA giao 08/12, chủ SP hỏi; làm ở PR ① N167, thay XM-2)
 Luật: L04 (Head CN + GĐCN; việc về một HV thêm GVBM) · L04a (người có việc con / bước phải làm theo dõi việc chính tới khi xong) · bảng L01a (`luat-cong-viec.md` 83–96).
 Ký hiệu: ✓ có · ✗ không · — không áp dụng · **T** = THIẾU so với luật. "lưu" = dòng `viec_theo_doi`; "đọc" = tính khi đọc.
