@@ -38,7 +38,7 @@ import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 import { KHONG_CHU_SQL, TEN_CHU_SQL, chuCaseTheoKyNang, doiChuCua, suggestCaseOwner } from './owner.ts';
 import { caseKhacChuongTrinh, chuongTrinhCuaLop } from './sos.ts';
 import { duLieuDoiPa, ghiDoiPa, kiemTruocDoiPa, rutDoiPa, type VaoDoiPa } from './doiPa.ts';
-import { CASE_THAT, HAN_KQ_NGOAI_TAM, LA_CASE_SOS, choDoiPa, NOT_UNCONFIRMED_PRESET, awaitingCauseCaseIds, dongBoTrangThaiCase, dongBoTrangThaiCaseLo, sosCaseState, sosCaseStateMany, xuLyCaseMany, type SosCaseState } from './sosState.ts';
+import { CASE_THAT, HAN_KQ_NGOAI_TAM, LA_CASE_SOS, LY_DO_DU_PA, TOI_DA_PA_CHAY, choDoiPa, NOT_UNCONFIRMED_PRESET, soPaDangChay, awaitingCauseCaseIds, dongBoTrangThaiCase, dongBoTrangThaiCaseLo, sosCaseState, sosCaseStateMany, xuLyCaseMany, type SosCaseState } from './sosState.ts';
 import { khanViecCase } from '../worklist/khanDong.ts';
 import { moGhiKqTu, toiKyGhi, CHU_TOI_THIEU_CASE, DANH_MUC_DOI, PLAN_DECISIONS, duocHoanTacPa, canBuoiTutor, coNguoiPa, coSoBuoiKy, coTongBuoi, decisionToStep, duongDotTest, mtTenCase, kiemBuoiTutor, kiemSoBuoiKy, soBuoiTu, tuanLich, knTutorCuaKyNang, nhapGonLuoi, SO_BUOI_TOI_DA, TIEU_CHI_TUTOR, type BuoiTutor, type PlanDecision } from '../../../shared/domain/index.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
@@ -1168,6 +1168,8 @@ export function recordIntervention(p: Principal, caseId: number, input: {
   const khoa = input.backfill || input.thayThe ? null : chuanKhoaGui(input.idempotencyKey);
   const taoMoi = () => tx(() => {
     if (theoKhoaGui('case_interventions', 'recorded_by', p.userId, khoa)) return caseDetail(p, caseId);
+    /* N157 (chủ SP 09/12): PA chạy song song, tối đa 3 — Thay PA / Đổi PA (thay PA cũ) và PA "đã xong" không tăng số PA đang chạy. Trong giao dịch: hai lần thêm cùng lúc không vượt trần. */
+    if (!input.thayThe && !input.doiPa && effStatus !== 'completed' && soPaDangChay(caseId) >= TOI_DA_PA_CHAY) throw badRequest(LY_DO_DU_PA);
     if (moLaiTruoc) moLaiCase(p, caseId);
     if (rutKtd) rutKhongTheoDoiTrongTx(conn, p, caseId);
     /*
@@ -2749,6 +2751,8 @@ export function caseDetail(p: Principal, caseId: number) {
     const ds = x.awaitingConfirmation ? gvMo.filter((g) => g.kind !== x.kind) : [];
     if (ds.length) x.chonPa = ds.map((g) => ({ id: g.id, kind: g.kind, description: g.description ?? null, performer: g.performer }));
   }
+  /* N157: cùng điều kiện `PA_DANG_CHAY` (sosState) — đọc từ danh sách đã nạp, 0 câu thêm. */
+  const soPaChay = interventions.filter((x) => (x.status === 'planned' || x.status === 'started') && !x.closedReason && x.supersededBy == null && !(x.preset && !x.confirmedAt)).length;
 
   const dongFu = conn
     .prepare(
@@ -2843,6 +2847,8 @@ export function caseDetail(p: Principal, caseId: number) {
       : null,
     /** R1-NO-CU (D17): nút "Đổi người…" — quyền (QL / GVCN lớp em) + ứng viên (GV dạy kỹ năng của Case ở lớp + GVCN). */
     doiChu: doiChuCua(p, caseId),
+    /** N157: đủ 3 PA đang chạy → lý do (nút "+ Thêm PA" tắt, nói lý do); còn chỗ → null. Máy chủ chặn cùng điều kiện (`recordIntervention`). */
+    themPaChan: soPaChay >= TOI_DA_PA_CHAY ? LY_DO_DU_PA : null,
     /** Case mở song song có chủ ý với một Case khác cùng hạng mục. */
     parallel: !!c.parallel,
     /*

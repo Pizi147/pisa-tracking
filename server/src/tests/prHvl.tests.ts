@@ -516,12 +516,28 @@ export async function runPrHvlTests(t: YThucTestKit) {
     for (const cat of CATS_FT) {
       const t = effMod.classIssueBoard(LOP_FT, cat).tong;
       const tatCa = new Set(t.caseTatCa);
-      eq([...t.dangTheoDoi, ...t.daXong].sort((a: number, b: number) => a - b), [...t.caseTatCa].sort((a: number, b: number) => a - b), `${cat}: đang theo dõi ∪ đã xong = mọi Case`);
+      /* A3 F16: Case máy đóng (`system_close_reason`) không là "đã xong" — nằm ngoài cả hai tập */
+      const mayDong = (conn.prepare(`SELECT id FROM sos_cases WHERE system_close_reason IS NOT NULL AND id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(t.caseTatCa)) as any[]).map((r) => r.id as number);
+      assert(!t.daXong.some((id: number) => mayDong.includes(id)), `${cat}: Case máy đóng tính vào đã xong`);
+      eq([...t.dangTheoDoi, ...t.daXong, ...mayDong].sort((a: number, b: number) => a - b), [...t.caseTatCa].sort((a: number, b: number) => a - b), `${cat}: đang theo dõi ∪ đã xong ∪ máy đóng = mọi Case`);
       assert(t.thanhCong.every((id: number) => t.daXong.includes(id)) && t.daCoPa.every((id: number) => tatCa.has(id)), `${cat}: tập lồng nhau`);
       assert(new Set(t.caseTatCa).size === t.caseTatCa.length && new Set(t.hvGapVanDe).size === t.hvGapVanDe.length, `${cat}: một Case / một HV chỉ đếm một lần`);
       coCase += t.caseTatCa.length;
     }
     assert(coCase > 0, 'Bộ demo phải có Case ở lớp FT');
+  });
+
+  check('A3 F16 · issueBoard: Case máy đóng (thôi học, đổi chương trình…) không vào "Đã xong"; GV khép thì vào', () => {
+    const cat = CATS_FT.find((c) => effMod.classIssueBoard(LOP_FT, c).tong.dangTheoDoi.length)!;
+    const id = effMod.classIssueBoard(LOP_FT, cat).tong.dangTheoDoi[0] as number;
+    conn.exec('BEGIN IMMEDIATE');
+    try {
+      conn.prepare(`UPDATE sos_cases SET status = 'done', system_close_reason = 'course_ended' WHERE id = ?`).run(id);
+      const t = effMod.classIssueBoard(LOP_FT, cat).tong;
+      assert(t.caseTatCa.includes(id) && !t.daXong.includes(id) && !t.dangTheoDoi.includes(id), 'Case máy đóng tính vào đã xong / đang theo dõi');
+      conn.prepare('UPDATE sos_cases SET system_close_reason = NULL WHERE id = ?').run(id);
+      assert(effMod.classIssueBoard(LOP_FT, cat).tong.daXong.includes(id), 'Case GV khép không vào đã xong');
+    } finally { conn.exec('ROLLBACK'); }
   });
 
   check('PR-HVL (6) · /issue-board/o: danh sách sau mỗi số = đúng số đó (Case, HV, PA đang/đã/thành công theo loại) — tính bằng chính issueBoard', () => {
