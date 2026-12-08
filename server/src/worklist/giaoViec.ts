@@ -2121,44 +2121,49 @@ export type DongTheoDoi = { loai: LoaiTheoDoi; refId: number; tieuDe: string; st
  */
 /**
  * PR ① (PTA 08/12): việc con LẺ đứng một mình mà tôi theo dõi MẶC ĐỊNH (`nhomViecLe` + `theoDoiMacDinh` — CÙNG hàm với panel), không dòng `viec_theo_doi`.
- * Ứng viên MỘT câu, đi chỉ mục theo HV: HV đang học lớp tôi dạy + HV (lớp / hồ sơ) ở chi nhánh tôi là Head · GĐCN · Admin; việc mở hoặc xong trong 7 ngày;
- * trừ việc đã có dòng của tôi và việc tôi đã bỏ (T1). Người không vai quản lý và không dạy lớp nào: 0 câu. Xử lý vi phạm / Đã thực hiện không có ở tab (qua tuyến Vi phạm).
+ * Ứng viên đọc CÙNG câu tab (0 câu thêm), đi chỉ mục theo HV / lớp (không OR với tham số → không quét bảng): HV đang học lớp tôi dạy + HV (lớp / hồ sơ) ở chi nhánh
+ * tôi là Head · GĐCN · Admin; việc mở hoặc xong trong 7 ngày; trừ việc đã có dòng của tôi và việc tôi đã bỏ (T1). Người không vai quản lý, không dạy lớp: vế rỗng.
+ * Xử lý vi phạm / Đã thực hiện không có ở tab (qua tuyến Vi phạm). Tham số: ?4 lớp tôi dạy · ?5 có vai toàn hệ thống · ?6 chi nhánh vai quản lý · ?7 id tôi (chuỗi).
  */
-function ungVienLe(p: Principal, tu: string): [string, number][] {
-  const ql = p.grants.filter((g) => ['manager', VAI_GDCN, 'office_admin'].some((k) => laVaiThat(g, k)));
-  const lop = [...new Set(phanCongDangHoatDong().filter((r) => r.userId === p.userId).map((r) => r.classId))];
-  if (!ql.length && !lop.length) return [];
-  const rows = db().prepare(`WITH hv(sid) AS (
-        SELECT e.student_id FROM enrollments e WHERE e.status = 'active' AND e.class_id IN (SELECT value FROM json_each(?1)
-          UNION SELECT c.id FROM classes c WHERE ?2 = 1 OR c.branch_id IN (SELECT value FROM json_each(?3)))
-        UNION SELECT s.id FROM students s WHERE ?2 = 1 OR s.branch_id IN (SELECT value FROM json_each(?3))),
+const LE_CTE = `cn_(id) AS (SELECT value FROM json_each(?6) UNION SELECT id FROM branches WHERE ?5 = 1),
+      lop_(id) AS (SELECT value FROM json_each(?4) UNION SELECT c.id FROM classes c WHERE c.branch_id IN (SELECT id FROM cn_)),
+      hv(sid) AS (SELECT e.student_id FROM enrollments e WHERE e.class_id IN (SELECT id FROM lop_) AND e.status = 'active'
+        UNION SELECT s.id FROM students s WHERE s.branch_id IN (SELECT id FROM cn_)),
       k(loai, id, sid, phoi_hop_id, lenh_chuyen_id, measure_id, bao_lai_cua, tra_lai_id, chinh, cn_viec) AS (
         SELECT 'bao_ph', b.id, b.student_id, b.phoi_hop_id, b.lenh_chuyen_id, b.measure_id, b.bao_lai_cua, b.tra_lai_id, ${CHINH_CL_SQL('b.lenh_chuyen_id')}, NULL
           FROM hv JOIN viec_bao_ph b ON b.student_id = hv.sid
-         WHERE b.phoi_hop_id IS NULL AND (b.trang_thai = 'mo' OR COALESCE(b.bo_luc, (SELECT MAX(l.ghi_luc) FROM viec_bao_ph_lan l WHERE l.viec_id = b.id)) >= ?4)
+         WHERE b.phoi_hop_id IS NULL AND (b.trang_thai = 'mo' OR COALESCE(b.bo_luc, (SELECT MAX(l.ghi_luc) FROM viec_bao_ph_lan l WHERE l.viec_id = b.id)) >= ?3)
         UNION ALL SELECT 'tra_lai', tl.id, tl.student_id, NULL, NULL, NULL, NULL, NULL, 0, NULL FROM hv JOIN vi_pham_tra_lai tl ON tl.student_id = hv.sid
-         WHERE tl.trang_thai = 'mo' OR tl.xong_luc >= ?4
+         WHERE tl.trang_thai = 'mo' OR tl.xong_luc >= ?3
         UNION ALL SELECT 'tinh_hinh', th.id, th.student_id, NULL, NULL, NULL, NULL, NULL, 0, NULL FROM hv JOIN tinh_hinh_hoc_tap th ON th.student_id = hv.sid
-         WHERE th.chieu = 'tvv_gvcn' AND (th.trang_thai = 'mo' OR COALESCE(th.tra_loi_luc, th.rut_luc) >= ?4)
+         WHERE th.chieu = 'tvv_gvcn' AND (th.trang_thai = 'mo' OR COALESCE(th.tra_loi_luc, th.rut_luc) >= ?3)
         UNION ALL SELECT 'nhan_tin', v.id, NULL, NULL, NULL, NULL, NULL, NULL, ${CHINH_NT_SQL('v')}, v.branch_id FROM viec_nhan_tin v
-         WHERE (?2 = 1 OR v.branch_id IN (SELECT value FROM json_each(?3))) AND (v.trang_thai = 'mo' OR COALESCE(v.xong_luc, v.bo_luc) >= ?4))
-      SELECT k.*, COALESCE(k.cn_viec, ${CN_EM('k.sid')}) AS cn, ${LOP_EM_SQL('k.sid')} AS lop, ${LENH_LOP_SQL('k.lenh_chuyen_id')} AS lenh,
-        (SELECT e_.class_id FROM enrollments e_ WHERE e_.student_id = k.sid AND e_.status = 'active' ORDER BY e_.id DESC LIMIT 1) AS lop_cn,
-        (SELECT x.moi IS NULL FROM viec_giao_lan x WHERE x.loai = k.loai AND x.ref_id = k.id AND x.truong = 'theo_doi' AND (x.cu = ?6 OR x.moi = ?6) ORDER BY x.id DESC LIMIT 1) AS da_bo
-        FROM k WHERE NOT EXISTS (SELECT 1 FROM viec_theo_doi z WHERE z.loai = k.loai AND z.ref_id = k.id AND z.user_id = ?5)`)
-    .all(JSON.stringify(lop), ql.some((g) => g.branchId === null) ? 1 : 0, JSON.stringify([...new Set(ql.map((g) => g.branchId))]), tu, p.userId, String(p.userId)) as any[];
-  return rows.filter((r) => {
-    const nhom = !r.da_bo && nhomViecLe(r.loai, r, !!r.chinh);
-    return !!nhom && theoDoiMacDinh({ nhom, cn: r.cn, lop: lopLe(r.loai, r.lop, r.lenh), gvcn: gvcnCuaLop(r.lop_cn) }).some((x) => x.u === p.userId);
-  }).map((r) => [r.loai, r.id]);
-}
+         WHERE v.class_id IN (SELECT id FROM lop_) AND (v.trang_thai = 'mo' OR COALESCE(v.xong_luc, v.bo_luc) >= ?3))`;
+/** Vế ứng viên của bảng `t` trong câu tab (cùng cột với vế dòng `viec_theo_doi`, dòng lưu: cột `le_*` NULL). */
+const LE_T = `SELECT k.loai, k.id, ?1, 1, COALESCE(k.cn_viec, ${CN_EM('k.sid')}), ${LOP_EM_SQL('k.sid')}, ${LENH_LOP_SQL('k.lenh_chuyen_id')},
+        (SELECT e_.class_id FROM enrollments e_ WHERE e_.student_id = k.sid AND e_.status = 'active' ORDER BY e_.id DESC LIMIT 1), k.chinh,
+        k.phoi_hop_id, k.lenh_chuyen_id, k.measure_id, k.bao_lai_cua, k.tra_lai_id FROM k
+       WHERE NOT EXISTS (SELECT 1 FROM viec_theo_doi z WHERE z.loai = k.loai AND z.ref_id = k.id AND z.user_id = ?1)
+         AND NOT COALESCE((SELECT x.moi IS NULL FROM viec_giao_lan x WHERE x.loai = k.loai AND x.ref_id = k.id AND x.truong = 'theo_doi' AND (x.cu = ?7 OR x.moi = ?7)
+           ORDER BY x.id DESC LIMIT 1), 0)`;
+/** Tham số ?4–?7 của câu tab (0 câu: vai từ principal, lớp từ phân công đã nhớ). */
+const thamSoLe = (p: Principal): [string, number, string, string] => {
+  const ql = p.grants.filter((g) => ['manager', VAI_GDCN, 'office_admin'].some((k) => laVaiThat(g, k)));
+  const lop = [...new Set(phanCongDangHoatDong().filter((r) => r.userId === p.userId).map((r) => r.classId))];
+  return [JSON.stringify(lop), ql.some((g) => g.branchId === null) ? 1 : 0, JSON.stringify([...new Set(ql.map((g) => g.branchId).filter((x) => x != null))]), String(p.userId)];
+};
+/** Dòng ứng viên (`md`) chỉ giữ khi tôi đúng là người theo dõi mặc định — CÙNG `theoDoiMacDinh` với panel. */
+const laMacDinhLe = (p: Principal, r: any) => {
+  const nhom = nhomViecLe(r.loai, { phoi_hop_id: r.le_ph, lenh_chuyen_id: r.le_lenh_id, measure_id: r.le_xl, bao_lai_cua: r.le_bl, tra_lai_id: r.le_cho }, !!r.le_chinh);
+  return !!nhom && theoDoiMacDinh({ nhom, cn: r.le_cn, lop: lopLe(r.loai, r.le_lop, r.le_lenh), gvcn: gvcnCuaLop(r.le_lop_cn) }).some((x) => x.u === p.userId);
+};
 
 export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: string; mo: DongTheoDoi[]; vuaXong: DongTheoDoi[] }[] } {
   const today = demoToday();
   const tu = new Date(Date.now() - 7 * 86_400_000).toISOString();
-  const le = ungVienLe(p, tu);
-  const rows = db().prepare(
-    `SELECT t.loai, t.ref_id,
+  const rows = (db().prepare(
+    `WITH ${LE_CTE}
+     SELECT t.loai, t.ref_id, t.md, t.le_cn, t.le_lop, t.le_lenh, t.le_lop_cn, t.le_chinh, t.le_ph, t.le_lenh_id, t.le_xl, t.le_bl, t.le_cho,
             COALESCE(b.student_id, x.student_id, th.student_id, mx.student_id, tl.student_id) AS sid,
             bx.kind AS b_ph_kind, (SELECT a.attempt_no FROM assessment_attempts a WHERE a.id = bx.attempt_id) AS b_luot, b.measure_id AS b_xl, b.bao_lai_cua AS b_bl, b.trang_thai AS b_tt, b.han AS b_han, b.han_chon AS b_hc, b.nhan AS b_nhan, b.bo_luc AS b_bo, b.phoi_hop_id AS b_ph, b.tra_lai_id AS b_cho,
             CASE WHEN b.trang_thai = 'mo' AND b.han_chon IS NULL THEN ${SU_KIEN_TAM_DUNG_SQL('b.student_id')} END AS b_dung,   -- R1-L2: hạn như panel (Tạm dừng → Quay lại)
@@ -2175,8 +2180,9 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
             CASE WHEN nt.id IS NOT NULL THEN (SELECT nlu.full_name FROM users nlu WHERE nlu.id = nt.nguoi_luat) END AS nt_nl_ten,
             COALESCE(b.phu_trach_id, x.phu_trach_id, th.phu_trach_id, mp.phu_trach_id, tl.phu_trach_id, vh.assignee_user_id, nt.phu_trach_id) AS pt, pu.full_name AS pt_ten,
             s.id AS student_id, s.full_name, s.consultant_user_id AS tvv, tv.full_name AS tvv_ten, c.code AS class_code, COALESCE(c.branch_id, s.branch_id) AS em_branch, g.user_id AS gvcn_id, gu.full_name AS gvcn_ten
-       FROM (SELECT loai, ref_id, user_id FROM viec_theo_doi WHERE user_id = ?1
-             UNION ALL SELECT json_extract(j.value, '$[0]'), json_extract(j.value, '$[1]'), ?1 FROM json_each(?4) j) t   -- PR ①: + việc con lẻ theo dõi mặc định (ungVienLe)
+       FROM (SELECT loai, ref_id, user_id, 0 AS md, NULL AS le_cn, NULL AS le_lop, NULL AS le_lenh, NULL AS le_lop_cn, NULL AS le_chinh, NULL AS le_ph, NULL AS le_lenh_id,
+               NULL AS le_xl, NULL AS le_bl, NULL AS le_cho FROM viec_theo_doi WHERE user_id = ?1
+             UNION ALL ${LE_T}) t   -- PR ①: + việc con lẻ theo dõi mặc định (LE_CTE)
        LEFT JOIN viec_bao_ph b ON t.loai = 'bao_ph' AND b.id = t.ref_id
        LEFT JOIN sos_coordination_actions bx ON bx.id = b.phoi_hop_id
        LEFT JOIN sos_coordination_actions x ON t.loai = 'phoi_hop' AND x.id = t.ref_id
@@ -2212,7 +2218,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
         OR (t.loai = 'tra_lai' AND (tl.trang_thai = 'mo' OR tl.xong_luc >= ?3))
         OR (t.loai = 'van_hanh' AND (vh.progress NOT IN ('done','stopped') OR vh.updated_at >= ?3
           OR EXISTS (${CAY_VH('vh.id')} SELECT 1 FROM cay_ JOIN tasks c_ ON c_.id = cay_.id WHERE c_.progress NOT IN ('done','stopped')))))`,   // CHA-CON: cha xong còn con mở → tuyến vẫn theo dõi
-  ).all(p.userId, today, tu, JSON.stringify(le)) as any[];
+  ).all(p.userId, today, tu, ...thamSoLe(p)) as any[]).filter((r) => !r.md || laMacDinhLe(p, r));
   /* PTA 28/11 (a) + PR ① (N167, N173): Head / GĐCN / Admin CN / GVBM — việc khung đã GIAO cho người khác, theo dõi mặc định tính khi đọc (CÙNG `theoDoiMacDinhKhung` với khối); trừ việc
      đã có dòng theo dõi và việc người xem đã bỏ theo dõi. +1 câu (tập việc khung đã giao `giaoKhung`, nhớ theo request) · +1 câu lịch sử "bỏ" chỉ khi có ứng viên.
      Rà #2334: lọc `lamBoi` trước, chỉ phần còn lại đọc `docViecLo` (dưới). */

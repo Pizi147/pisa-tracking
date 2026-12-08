@@ -213,4 +213,4 @@ Hàm `nhomViecLe` (`giaoViec.ts`), dùng chung cho panel, bỏ theo dõi và tab
 | `xu_ly` · `da_thuc_hien` | — | luôn → nhóm vi phạm (chỉ panel; hai loại này không có ở tab — thấy qua tuyến Vi phạm) |
 | `nhan_tin` | tuyến Đổi GV / Chuyển lớp có việc chính | chưa có việc chính (dữ liệu trước S3) → bàn giao, không GV (việc của lớp) |
 | `tinh_hinh` (ngoài 6 loại, thêm cho đủ) | — | luôn → L04 chung |
-Người phụ trách không theo dõi việc của mình · người đã bỏ (T1) không tính. Tab: ứng viên một câu theo HV (lớp tôi dạy + chi nhánh tôi là Head / GĐCN / Admin), 0 câu khi không có vai đó. Phép kiểm: TDV-7.
+Người phụ trách không theo dõi việc của mình · người đã bỏ (T1) không tính. Tab: ứng viên đọc CÙNG câu tab (0 câu thêm, PTA 08/12 — không câu riêng), đi chỉ mục theo HV / lớp (lớp tôi dạy + chi nhánh tôi là Head / GĐCN / Admin), không vế OR với tham số (tránh quét `students` / `classes`); không có vai đó → vế rỗng. Chuông: giao + đổi hạn gửi người mặc định (+1 câu lịch sử bỏ, chỉ đường ghi); Khẩn + quét đêm chưa (S5). Phép kiểm: TDV-7.
