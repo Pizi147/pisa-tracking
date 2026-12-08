@@ -86,6 +86,18 @@ export async function runPrDiemTieuChiTests(t: YThucTestKit) {
     assert(o(aid, 'speaking').band === 6.5, `band ${o(aid, 'speaking').band}`);
   });
 
+  check('N169-3 · ô lưu trước N169 (6 6 6 7, band 6.5): sửa ghi chú / gửi lại y nguyên giữ 6.5; đổi một tiêu chí → tính theo luật mới', () => {
+    const aid = emFt('N169cu');
+    attemptsSvc.saveScore(P.admin, aid, 'speaking', { criteria: [6, 6, 6, 7] }, t.TODAY);
+    conn.prepare('UPDATE assessment_scores SET band = 6.5 WHERE attempt_id = ? AND skill = ?').run(aid, 'speaking');   // như ô lưu trước N169
+    attemptsSvc.saveScore(P.admin, aid, 'speaking', { note: 'N169 ghi chú' }, t.TODAY);
+    assert(o(aid, 'speaking').band === 6.5, `sửa ghi chú: band ${o(aid, 'speaking').band}`);
+    attemptsSvc.saveScore(P.admin, aid, 'speaking', { criteria: [6, 6, 6, 7] }, t.TODAY);
+    assert(o(aid, 'speaking').band === 6.5, `gửi lại y nguyên: band ${o(aid, 'speaking').band}`);
+    attemptsSvc.saveScore(P.admin, aid, 'speaking', { criteria: [6, 6, 7, 6], lyDo: 'Chấm lại N169' }, t.TODAY);
+    assert(o(aid, 'speaking').band === 6, `đổi tiêu chí: band ${o(aid, 'speaking').band}`);
+  });
+
   check('DTC-7 · demTieuChiLe: seed có ô lẻ → mảng không rỗng, soO > 0; chỉ đọc', () => {
     const truoc = get('SELECT COUNT(*) n, TOTAL(c1 + c2 + c3 + c4) s FROM assessment_scores');
     const ds = demTieuChiLe(conn);

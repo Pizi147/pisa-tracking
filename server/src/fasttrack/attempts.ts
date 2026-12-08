@@ -2632,7 +2632,10 @@ export function saveScore(
           /* P1 (chủ SP 24/10): tiêu chí chỉ số nguyên 0–9 ("abc", 6.5 → 400). Ô cũ có tiêu chí lẻ gửi lại y nguyên (dán lại cả bảng) không lỗi oan. */
           if (crit.some((v) => kiemTieuChi(v)) && !crit.every((v, i) => v === cu[i])) throw badRequest(LOI_TIEU_CHI_NGUYEN);
         }
-        if (patch.criteria !== undefined || crit.some((v) => v !== null)) band = bandFromCriteria(crit);
+        /* N169 (rà code-review): band chỉ tính lại khi tiêu chí ĐỔI, ô chưa có band, hoặc xoá hết tiêu chí — sửa ghi chú / ngày / dán lại y nguyên
+           giữ band đã lưu (ô lưu trước N169 không bị làm tròn xuống âm thầm). */
+        const doiTieuChi = !crit.every((v, i) => v === [existing?.c1 ?? null, existing?.c2 ?? null, existing?.c3 ?? null, existing?.c4 ?? null][i]);
+        if ((patch.criteria !== undefined || crit.some((v) => v !== null)) && (doiTieuChi || band === null || crit.every((v) => v === null))) band = bandFromCriteria(crit);
         raw = null;
       }
     } catch (e) {
