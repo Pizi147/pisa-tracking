@@ -330,7 +330,7 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   /* PHOI-HOP-V2 (chủ SP 11/11): TVV báo gia đình, sắp xếp buổi họp, ghi kết quả sau khi GVCN xác nhận Meeting CX/GĐCN — như Trao đổi với PH về ý thức. */
   phoi_hop_tvv: {
     label: 'Trao đổi với PH · Meeting CX/GĐCN',
-    hint: 'GVCN đã xác nhận Meeting CX/GĐCN (sau Mock) — báo gia đình, sắp xếp buổi họp và ghi kết quả. HV chưa có TVV thì GVCN báo.',
+    hint: 'Meeting CX/GĐCN (sau Mock) — báo gia đình, sắp xếp buổi họp và ghi kết quả. HV chưa có TVV thì Lead TVV chi nhánh báo (không có thì Head).',   // N164: GVCN không báo PH (N72 ⑤, N76b)
   },
   meeting_xep_lich: {
     label: 'Xếp lịch họp',

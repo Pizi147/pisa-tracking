@@ -12,7 +12,7 @@
 import { hanTai } from './hanMacDinh.ts';
 import { CHU_TOI_THIEU } from './khac.ts';
 import type { InterventionKind } from './cases.ts';
-import { ngayTheoGioVN } from './display.ts';
+import { daysBetween, ngayTheoGioVN } from './display.ts';
 import { dich, t } from '../i18n/index.ts';
 import { cauHinhPb, tenHien, type MocSos, type Viec } from './cauHinhCaseSos.ts';
 import { tenLoaiPa } from './cases.ts';
@@ -139,6 +139,14 @@ export const laChonPhoiHop = (kind: string): boolean => kind === KIND_CHON_PHOI_
 export const LY_DO_KHONG_CHON = 'khong_chon';
 /** N160 + L07: Hoàn tác ngắn sau "Xác nhận" chọn phối hợp (toast, giây) — máy chủ cho thêm 10 s mạng. */
 export const HOAN_TAC_CHON_GIAY = 60;
+/** N165 (chủ SP 08/12): ngày thi thật của HV cách ngày SOS chốt ≤ số ngày này (mốc trên của "2-3 tuần") → nhóm Meeting CX/GĐCN BỎ tích sẵn ở "Chọn phối hợp". */
+export const THI_GAN_BO_MEETING_NGAY = 21;
+/** N165: phương án Meeting CX/GĐCN có tích sẵn không — chưa có ngày thi / thi đã qua / còn xa → có. `ngayThi` = ngày cụ thể, không có thì đầu tuần thi. */
+export const meetingTichSan = (ngaySos: string, ngayThi: string | null | undefined): boolean => {
+  if (!ngayThi) return true;
+  const d = daysBetween(ngaySos, ngayThi);
+  return d < 0 || d > THI_GAN_BO_MEETING_NGAY;
+};
 
 /** CAU-HINH-CASE-SOS: việc trong danh mục của bản `pb` (dòng việc chụp lúc sinh; null → đang dùng). */
 export const viecCua = (kind: string, pb?: number | null): Viec | null => cauHinhPb('moc_sos', pb).du_lieu.viec.find((v) => v.ma === kind) ?? null;

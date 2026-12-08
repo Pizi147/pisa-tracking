@@ -2,7 +2,7 @@ import { DS_JSON, db, theoLo, theoLoJson, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { fmtBand, mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
   COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_STATUS_LABEL,
-  CHUONG_TRINH_KHONG_CHIA_MON, COORDINATION_SYNC_REVIVE_REASONS, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
+  CHUONG_TRINH_KHONG_CHIA_MON, COORDINATION_SYNC_REVIVE_REASONS, meetingTichSan, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
   type CoordinationKind, type CoordinationRemoveReason, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, addDaysIso, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet, KIND_CHON_PHOI_HOP, LY_DO_KHONG_CHON, HOAN_TAC_CHON_GIAY, laChonPhoiHop, tuanLich, dsNoiDung, tenNhomMon } from '../../../shared/domain/index.ts';
 import { PERMISSIONS, TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
@@ -859,20 +859,23 @@ export function suaHanPhoiHop(p: Principal, id: number, body: { han?: unknown; h
 
 // ---------------------------------------------------------------- N160: bước GVCN "Chọn phối hợp"
 
-/** Một phương án của khối "Chọn phối hợp": mã · tên · các bước sẽ sinh (người làm theo vai) — bỏ phương án thì không sinh bước nào trong đó. */
-export type PhuongAnPhoiHop = { kind: string; ten: string; buoc: { ten: string; vai: string }[] };
+/** Một phương án của khối "Chọn phối hợp": mã · tên · các bước sẽ sinh (người làm theo vai) · tích sẵn (N165) — bỏ phương án thì không sinh bước nào trong đó. */
+export type PhuongAnPhoiHop = { kind: string; ten: string; buoc: { ten: string; vai: string }[]; tichSan: boolean };
 
 /** Danh sách phương án của lượt — TÍNH LẠI từ điểm (cùng luật `syncSosCoordination`, bản mốc của lượt), không tin danh sách web gửi. */
 function phuongAnCuaLuot(r: any): { a: any; ds: PhuongAnPhoiHop[] } {
-  const a = db().prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(r.attempt_id) as any;
+  /* N165: ngày thi thật dự kiến của lộ trình (ngày cụ thể, không có thì đầu tuần thi; "Không thi" → không có) — cùng câu đọc lượt, 0 câu thêm. */
+  const a = db().prepare(`SELECT a.*, CASE WHEN c.thi_that_khong_thi = 1 THEN NULL ELSE COALESCE(c.exam_date, rp.week_start) END AS ngay_thi_du_kien
+       FROM assessment_attempts a JOIN learning_cycles c ON c.id = a.cycle_id LEFT JOIN report_periods rp ON rp.id = c.exam_period_id WHERE a.id = ?`).get(r.attempt_id) as any;
   if (!a) throw notFound('Không tìm thấy lượt Mock Test');
   if (a.status === 'cancelled') throw badRequest('Lượt Mock Test này đã huỷ — không còn Phối hợp SOS.');
   const res = resultOf(a);
   const ma = sosCoordinationFor(a.attempt_no, res.kckDuoi ? 0 : res.sosLevel, routeCuaLuot(a), r.pb_moc ?? null) as readonly string[];
   const coGd = ma.includes('talk_family');
-  return { a, ds: ma.map((kind) => ({ kind, ten: tenViec(kind, r.pb_moc ?? null),
+  const tichMeeting = meetingTichSan(ngayTheoGioVN(r.created_at) ?? demoToday(), a.ngay_thi_du_kien);   // mốc = lúc SOS chốt (bước chọn sinh / hồi)
+  return { a, ds: ma.map((kind) => ({ kind, ten: tenViec(kind, r.pb_moc ?? null), tichSan: !laMeetingCx(kind) || tichMeeting,
     buoc: laMeetingCx(kind)
-      ? [{ ten: 'Xếp lịch họp', vai: 'BPXL' }, ...(buocTvvViec({ kind, pb_moc: r.pb_moc }) && !coGd ? [{ ten: 'Trao đổi với PH', vai: 'TVV' }] : []), { ten: 'Kết quả meeting', vai: 'CX/GĐCN' }]
+      ? [{ ten: 'Xếp lịch họp', vai: 'BPXL' }, ...(buocTvvViec({ kind, pb_moc: r.pb_moc }) && !coGd ? [{ ten: 'Trao đổi với PH', vai: 'TVV' }] : []), { ten: 'Ghi kết quả họp', vai: 'GĐCN/CX' }]   // N164 ③
       : laViecTvvBaoPh(kind) ? [{ ten: 'Trao đổi với PH', vai: 'TVV' }] : [{ ten: tenViec(kind, r.pb_moc ?? null), vai: 'GVCN' }] })) };
 }
 function loadChon(id: number): any {
@@ -881,7 +884,7 @@ function loadChon(id: number): any {
   return r;
 }
 
-/** `GET /phoi-hop-sos/:id/chon` — khối "Chọn phối hợp": phương án (tích sẵn hết), trạng thái bước. Người xem = người làm được bước (GVCN / Head / người được giao). */
+/** `GET /phoi-hop-sos/:id/chon` — khối "Chọn phối hợp": phương án (tích sẵn hết, trừ Meeting CX/GĐCN khi gần ngày thi thật — N165), trạng thái bước. Người xem = người làm được bước (GVCN / Head / người được giao). */
 export function xemChonPhoiHop(p: Principal, id: number): { id: number; attemptId: number; status: string; updatedAt: string | null; phuongAn: PhuongAnPhoiHop[] } {
   const r = loadChon(id);
   requireLam(p, r);

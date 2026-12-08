@@ -361,9 +361,15 @@ const laXepLich = (v: Viec) => v.loai === 'meeting' && v.row.phan === 'xep_lich'
  * N73 ④ (chủ SP 26/11, sửa N58): đổi người / hạn — người đang giữ · NGƯỜI ĐÃ GIAO (người đổi gần nhất; A → B → C thì A chỉ còn theo dõi) · Head · Quản trị · CX của
  * chi nhánh việc (+ lead BPXL với việc Nhận thông tin). Người theo dõi chỉ xem.
  */
-export const coTheDoiNguoi = (p: Principal, v: Viec) => v.phuTrach.includes(p.userId) || vaiQuanLy(p, v.branchId) || (v.pt != null && laNguoiGiao(p, v.row))
+const doiNguoiChung = (p: Principal, v: Viec) => v.phuTrach.includes(p.userId) || vaiQuanLy(p, v.branchId) || (v.pt != null && laNguoiGiao(p, v.row))
   || ((v.loai === 'nhan_tin' || laXepLich(v)) && laLeadBpxl(p));   // N118: lead BPXL như với Nhận thông tin
-const coTheSuaTheoDoi = (p: Principal, v: Viec) => coTheDoiNguoi(p, v) || laNguoiGiao(p, v.row);
+/** N164 ③ (chủ SP 08/12): phần Kết quả họp (GĐCN/CX ghi, mặc định GĐCN) — CHỈ GĐCN / Head / Quản trị của chi nhánh đổi người, và chỉ sang GĐCN / CX (`VAI_NHAN_KQ_HOP`). */
+const laKetQuaHop = (v: Viec) => v.loai === 'meeting' && v.row.phan === 'ket_qua';
+const VAI_NHAN_KQ_HOP = [VAI_GDCN, 'cx'];
+export const coTheDoiNguoi = (p: Principal, v: Viec) => laKetQuaHop(v)
+  ? p.grants.some((g) => ['manager', 'system_admin', VAI_GDCN].includes(g.roleKey) && (g.branchId === null || g.branchId === v.branchId))
+  : doiNguoiChung(p, v);
+const coTheSuaTheoDoi = (p: Principal, v: Viec) => doiNguoiChung(p, v) || laNguoiGiao(p, v.row);
 const goc = (v: Viec) => ({ consultant_user_id: v.tvv, student_id: v.studentId!, em_branch: v.row.em_branch ?? null, phoi_hop_id: v.row.phoi_hop_id ?? null, phu_trach_id: v.pt, giao_boi: v.row.giao_boi ?? null });
 /** Nguồn theo dõi của người theo luật: TVV / GVCN chuyển theo khi đổi người; Head giữ. */
 const nguonLuat = (v: Viec, uid: number): Nguon => (uid === v.tvv ? 'tvv' : uid === v.gvcn ? 'gvcn' : 'head');
@@ -438,14 +444,15 @@ function requireDoc(p: Principal, v: Viec): void {
 }
 
 /** Tài khoản đang hoạt động có vai NHẬN được việc (`VAI_GIAO_VIEC` — cùng danh sách ô chọn) ở chi nhánh của việc hoặc toàn hệ thống. */
-function kiemNguoiNhan(uid: unknown, branchId: number | null, nhanTin = false): number {
+function kiemNguoiNhan(uid: unknown, branchId: number | null, nhanTin = false, vai: readonly string[] = VAI_GIAO_VIEC): number {
   const id = Number(uid);
   if (!Number.isInteger(id) || id <= 0) throw badRequest('Chọn người nhận việc.');
   /* RA-2711 (PTA chốt, N77): việc Nhận thông tin — BPXL mọi chi nhánh nhận / theo dõi được (cùng `HL_NHAN_TIN` của Công việc / "Nhận lớp"). */
   if (nhanTin && (db().prepare(`SELECT ${CON_VAI_BPXL('?1')} AS ok`).get(id) as any).ok === 1) return id;
   if (!hoatDongO(id, branchId) || !db().prepare(`SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND ur.status = 'active'
-      AND r.key IN (SELECT value FROM json_each(?)) AND (ur.branch_id IS NULL OR ur.branch_id = ?)`).get(id, JSON.stringify(VAI_GIAO_VIEC), branchId)) {
-    throw badRequest('Người này không có tài khoản đang hoạt động ở chi nhánh của việc — chọn người khác.');
+      AND r.key IN (SELECT value FROM json_each(?)) AND (ur.branch_id IS NULL OR ur.branch_id = ?)`).get(id, JSON.stringify(vai), branchId)) {
+    throw badRequest(vai === VAI_GIAO_VIEC ? 'Người này không có tài khoản đang hoạt động ở chi nhánh của việc — chọn người khác.'
+      : 'Ghi kết quả họp chỉ giao cho GĐCN hoặc CX của chi nhánh — chọn người khác.');
   }
   return id;
 }
@@ -658,10 +665,11 @@ export function doiPhuTrach(p: Principal, loai: LoaiGiao, id: number, body: { us
   if (!('phuTrachCu' in body)) throw badRequest('Thiếu người phụ trách đang xem — mở lại việc rồi đổi.');
   const v = docViec(loai, id);
   if (!v.mo) throw badRequest('Việc đã kết thúc — mở lại việc trước khi đổi người phụ trách.');
-  if (!coTheDoiNguoi(p, v)) throw forbidden('Chỉ người đang phụ trách, Head, Quản trị hoặc CX của chi nhánh đổi được người phụ trách.');
+  if (!coTheDoiNguoi(p, v)) throw forbidden(laKetQuaHop(v) ? 'Chỉ GĐCN, Head hoặc Quản trị của chi nhánh đổi được người ghi kết quả họp.'
+    : 'Chỉ người đang phụ trách, Head, Quản trị hoặc CX của chi nhánh đổi được người phụ trách.');
   const CHAM = 'Người phụ trách vừa được người khác đổi — mở lại việc để xem.';
   if ((body.phuTrachCu == null || body.phuTrachCu === '' ? null : Number(body.phuTrachCu)) !== v.pt) throw conflict(CHAM);
-  const nhan = body.userId == null || body.userId === '' ? null : kiemNguoiNhan(body.userId, v.branchId, loai === 'nhan_tin');
+  const nhan = body.userId == null || body.userId === '' ? null : kiemNguoiNhan(body.userId, v.branchId, loai === 'nhan_tin', laKetQuaHop(v) ? VAI_NHAN_KQ_HOP : VAI_GIAO_VIEC);
   if (nhan !== null && laKhung(loai)) kiemNguoiNhanKhung(loai, v, nhan);
   const moi = nhan !== null && v.macDinh.length === 1 && v.macDinh[0] === nhan ? null : nhan;
   if (moi === v.pt && (v.row.phu_trach_id ?? null) === moi) return { ...xemGiaoViec(p, loai, id), hoanTac: null };
