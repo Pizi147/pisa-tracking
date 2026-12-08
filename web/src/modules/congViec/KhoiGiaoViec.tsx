@@ -531,7 +531,8 @@ function nguonNguoi(g: KhoiGv[], tenCn: () => ReadonlyMap<string, string>, bo: R
     if (cn) qs.set('chiNhanh', String(cn));
     if (quyen) qs.set('quyen', quyen);
     const ds = await api.get<{ id: number; name: string; role: string | null; branches: string[]; toanHt?: true }[]>(`/ref/nguoi?${qs}`);
-    const dau = locNguoiChon([...lq.values()], q);
+    /* N164 ③: Ghi kết quả họp chỉ giao GĐCN / CX — người "Liên quan" ngoài hai vai đó không hiện (máy chủ chặn). */
+    const dau = locNguoiChon([...lq.values()].filter((x) => quyen !== 'kq_hop' || ds.some((r) => r.id === x.id)), q);
     /* Lỗi cẩm nang 03/12: vai toàn hệ thống ghi "Toàn hệ thống" (không gắn mã chi nhánh của việc). */
     return [...dau, ...ds.filter((r) => !lq.has(r.id) && !bo.has(r.id)).map((r) => ({ id: r.id, ten: r.name, phu: [r.role, r.toanHt ? t('Toàn hệ thống') : r.branches.join('/')].filter(Boolean).join(' · '),
       nhom: r.toanHt ? t('Toàn hệ thống') : (r.branches[0] && tenCn().get(r.branches[0])) ?? r.branches[0] ?? t('Chi nhánh'), anSoNhom: true as const }))];
@@ -641,7 +642,7 @@ function HopDoiNguoi({ g, thaoTac, onDong, onXong, onXungDot }: { g: KhoiGv; tha
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState<Loi | null>(null);
   const tenCn = useTenCn();
-  const [tim] = useState(() => ({ goi: nguonNguoi([g], tenCn, new Set(), QUYEN_NHAN[g.loai] ?? null), toiThieu: 0 }));
+  const [tim] = useState(() => ({ goi: nguonNguoi([g], tenCn, new Set(), g.meeting?.phan === 'ket_qua' ? 'kq_hop' : QUYEN_NHAN[g.loai] ?? null), toiThieu: 0 }));
   const lechMacDinh = g.duocGiao;
   const tenMd = g.macDinh.map((x) => x.ten).filter(Boolean).join(', ') || t('Head chi nhánh');
   const gui = async (userId: number | null, ten: string) => {
