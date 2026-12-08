@@ -37,6 +37,15 @@ export async function runCaseLoTests(t: YThucTestKit) {
   const sid = emMoi('MB FT 101');
   const soCaseDau = soCase(sid);
 
+  /* Chủ SP 08/12: tab khung lô Case "Kết quả PA · N HV" — HV ≥ 2 Case: tab ghi kỹ năng; việc không có `kn` (Kết quả PA, Phương án) lấy từ ô `kyNang`. */
+  check('CASE-LO tab kỹ năng · thiếu kn → tên từ kyNang; có kn → tên môn; không kỹ năng → null (web dùng tên HV)', () => {
+    const f = d.tenKyNangViec;
+    assert(f({ kyNang: ['R'] }) === 'Reading' && f({ kyNang: ['L'] }) === 'Listening', `kyNang: ${f({ kyNang: ['R'] })}`);
+    assert(f({ kyNang: ['L', 'S'] }) === 'Listening + Speaking' && f({ kyNang: ['L', 'S'] }, true) === 'L S', 'môn gộp');
+    assert(f({ kn: 'reading', kyNang: ['R'] }) === 'Reading' && f({ kn: 'reading' }, true) === 'R', `kn: ${f({ kn: 'reading' }, true)}`);
+    assert(f({}) === null && f({ kyNang: [] }) === null && f({ kn: null, kyNang: null }) === null, 'không kỹ năng');
+  });
+
   check('CASE-NHIEU (a) · lô W1 + S → 2 Case, mỗi Case người phụ trách = GV môn đó, hạn bằng Case một kỹ năng cùng mức', () => thu(() => {
     const r = cases.reportIssues(P.coreTeacher, { studentId: sid, urgency: 'urgent', idempotencyKey: 'lo-a', kyNang: [the('writing1'), the('speaking')] });
     assert(r.cases.length === 2 && soCase(sid) === soCaseDau + 2, `số Case: ${r.cases.length} / ${soCase(sid)}`);
