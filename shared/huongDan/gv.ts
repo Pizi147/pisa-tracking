@@ -686,7 +686,7 @@ export const HD_GV: HuongDan = {
     {
       id: 'p-phoi-hop', ten: 'Phối hợp SOS đang mở', duong: [], panel: 'phoi-hop-sos', the: 'phoi-hop-sos',
       dangO: { cau: 'Việc phối hợp theo mức SOS của các HV một lớp.' },
-      khongLam: [{ ten: 'Báo gia đình, ghi kết quả Meeting', cua: 'việc của TVV' }],
+      khongLam: [{ ten: 'Trao đổi với PH', cua: 'việc của TVV' }, { ten: 'GĐCN/CX ghi kết quả họp', cua: 'việc của GĐCN / CX' }],
       muc: [
         { id: 'pp-xn', viec: 'phoi-hop-sos', ten: 'Phối hợp SOS',
           buoc: ['Cột Học viên · Đã làm · Kết quả.', 'Bấm <b>Xác nhận</b> ở dòng HV, ghi nội dung, <b>Lưu</b>; cần đổi: <b>Sửa</b>.', 'Không cần làm: <b>Bỏ việc…</b> (ghi lý do).'] },
