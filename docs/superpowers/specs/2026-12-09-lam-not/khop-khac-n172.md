@@ -29,5 +29,5 @@ Chủ SP 08/12: "việc mà xem báo cáo PH ấy thì vẫn theo form như là 
 - PUT một ô: 12 → 14 câu (+1 đọc bài cũ + dòng lịch sử cuối, +1 ghi lịch sử). Đặt nhanh: 14 → 17 câu.
 
 ## [XM] / để sau
-- Panel người viết vẫn có nút ⓘ quy chế ở đầu (có từ trước) — trái L15 (không ⓘ trong panel, chủ SP 07/12); ngoài phạm vi, đề nghị PR riêng.
+- Panel người viết: bỏ nút ⓘ quy chế ở đầu (có từ trước, trái L15 — PTA giao sửa trong PR này). Câu quy chế vào "?" Hướng dẫn (`ghiQuyCheMo`: "?" nổi cạnh panel ≥ 640 px, "?" thanh trên ở 375). Ảnh `cap-bc-gv-viet-{1440,375}.png` chụp lại.
 - Rà code (high): đã sửa — lưu một hàng đọc + ghi lịch sử + ghi bài trong MỘT giao dịch (`tx`). Chưa sửa: cửa sổ gộp 10 phút trượt theo lần lưu cuối; dời mốc lớp chuyển cả lịch sử khi bài cũ ở lại mã cũ (UPDATE OR IGNORE); LIMIT 100 dòng/ô — đều hiếm, chưa sửa.
