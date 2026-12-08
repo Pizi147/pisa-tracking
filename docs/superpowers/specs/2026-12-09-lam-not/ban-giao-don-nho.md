@@ -31,8 +31,9 @@
 
 ## PR 3 — N163 số buổi Tutor khi Không đạt · Học viên (nhánh `claude/don-nho-xet-ky-vong`, commit 8520b602c)
 
-- Panel "Xét kỳ vọng sau lên FT": Học viên có ô "Tutor [n] buổi" (mặc định 0, 0…`mocThuong().khongDatKyVong.tutor`); > 0 → dòng "tạo n Case + PA Tutor b buổi: W · S", nút Lưu đếm Case; ô phương án giữ.
+- Panel "Xét kỳ vọng sau lên FT": Học viên có ô "Tutor [n] buổi" (mặc định 5 — `tutorHvMacDinh()` = min(5, mốc), chủ SP 08/12; 0…`mocThuong().khongDatKyVong.tutor`); > 0 → dòng "tạo n Case + PA Tutor b buổi: W · S", nút Lưu đếm Case; ô phương án giữ.
 - Máy chủ: `kiemDongKyVong` kiểm số nguyên 0…mốc (400); cột mới `lo_trinh_tiep_theo.ky_vong_tutor` (migrate `prN163` chỉ thêm cột + schema.sql) vì HV chưa sang FT thì Case tạo lúc thi hành lệnh; `taoCaseKyVong` / `huyCaseKyVongKhongCon` dùng chung `coCaseKyVong`; hồ sơ HV (`ghiKetLuanFt`) ghi / xoá cùng cột (nhận `tutor`, không gửi = 0).
 - **Deploy cần migrate** (thêm một cột) — ghi vào hướng dẫn deploy khi chủ SP bảo.
 - Kiểm: `prKv,prCuoiKhoa` 416/416 (N163: vượt mốc / -1 / 2.5 / "3" → 400, 0, 3, đúng mốc, về 0 huỷ Case, lệnh chưa thi hành); 11 tệp liên quan 661/661; tsc máy chủ + web đạt. Ảnh trước | sau 1440 / 375: chờ PTA báo máy rảnh.
 - Tốc độ: 0 câu thêm (cột đọc cùng câu sẵn có).
+- Máy chủ: không gửi `tutor` = 0 (hồ sơ HV `ghiKetLuanFt` chưa có ô số buổi → Học viên ở hồ sơ vẫn không Case) — [XM] hỏi PTA có cần ô ở hồ sơ HV không.
