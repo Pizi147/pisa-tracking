@@ -47,3 +47,13 @@
 - W gộp: chủ SP "Có, đổi cả cũ" → đã merge nhánh -w vào PR 5 (85cc6ce39); code-review high phần W xong (e568a4b14: N169-4, MDK). 514/514 + tsc máy chủ + web.
 - Bản chép mig 02/12 (chỉ đọc, scratchpad `n169-dem.mjs`): 844 lượt đủ W1 + W2 → 239 đổi W, 33 Overall, 36 mức SOS (Mock FT, đều tăng; 22 đã chốt). Đã gửi PTA.
 - PTA chốt CHẶN (chủ SP duyệt): c2335bf68 — mốc `KHOA_N169` + `mucSosDongBo` (lượt W trước mốc đồng bộ Phối hợp theo W tròn cũ), N169-5. 742/742 tệp SOS. Nếu xung đột với N170 (S9) → rebase sau S9. Mô tả: scratchpad `pr5-mota.md`.
+
+## Lượt check S7 (08/12 tối) — 5 PR đã mở, check đầy đủ đều đạt
+| PR | Việc | Nhánh | Check |
+|---|---|---|---|
+| #2767 | N161 BPXL vắng MT | `claude/don-nho-8043d4` | 6824 + 93 |
+| #2768 | N153④ | (xem PR) | 6820 + 93 |
+| #2770 | N163 Tutor khi Không đạt · HV (**migrate** cột `ky_vong_tutor`) | `claude/don-nho-xet-ky-vong` | 6831 + 93; bấm thử lưu Tutor trên DB demo |
+| #2771 | N168 ②③ hộp nổi Bỏ việc / Dừng việc | `claude/don-nho-ly-do-hop` | 6840 + 93; bấm thử Esc / Enter 1440 + 375 |
+| #2772 | N169 làm tròn band (**migrate** khoá `pr_n169_w_tron_xuong_tu`) | `claude/don-nho-lam-tron` | 6845 + 93 |
+Ảnh trước | sau (không commit): scratchpad S7 `anh/n163-*`, `anh/n168-*`.
