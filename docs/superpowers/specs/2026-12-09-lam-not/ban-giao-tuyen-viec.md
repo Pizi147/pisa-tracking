@@ -193,3 +193,10 @@ Chủ SP: Admin theo dõi việc liên quan vận hành lớp học (HV mới, b
 | Khung bước tiếp sau thi thật · chốt lộ trình | [XM-A3] | quyết định học thuật nhưng là thủ tục lớp — đề xuất ✗ (học thuật) |
 | Meeting SOS (`meeting`, xếp lịch) | [XM-A4] | xếp lịch là vận hành, nội dung SOS — đề xuất ✗ |
 | SOS · Case · PA · vi phạm · chấm / nhập điểm · Báo cáo PH · Tutor · lộ trình học thuật | ✗ | học thuật |
+
+### 8.6 PR ① — đã làm + quyết định khi làm (nhánh `claude/theo-doi-mac-dinh`, 08/12)
+- Xong: việc chính tuyến (063496595) · việc khung (9e3b437cf) · Case (commit kế). XM-A1–A4 PTA chốt 08/12: A1 ✓ việc khung (giao tay theo T4) · A2 ✓ (thuộc chuyển lớp) · A3 ✗ (lộ trình học thuật) · A4 ✗ (SOS; "xếp lịch" N173 = xếp lịch thi thật).
+- Xem được việc chính = người mặc định, kể cả người đã bỏ. `listMgmtTasks` không thêm người mặc định (0 câu). Việc khung: người mặc định chỉ khi việc đã giao (luật 28/11).
+- Khung theo nhóm: bàn giao (ba loại) = Head · GĐCN · Admin (không GV — việc của lớp) · thi thật / bổ sung hồ sơ / xếp lịch MT = vận hành lớp · bước tiếp = Head · GĐCN · GVBM · chốt lộ trình = Head · GĐCN.
+- Case: Head CN · GĐCN · GVCN · GV lớp, trừ người phụ trách; không dòng — bỏ / tự thêm lại = dòng lịch sử. Panel +1 câu đọc tên; tab: ứng viên một câu, quyền xem theo lớp (0 câu / Case).
+- Còn: SOS việc chính · `teacher_task` vào tab · PA · chuông `baoTheoDoi` loại khác · LOAI_GIAO khác (bảng 8.1) · đo trước / sau + trần `tocDoDuong.ts`.

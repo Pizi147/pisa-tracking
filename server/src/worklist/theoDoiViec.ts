@@ -7,10 +7,12 @@
  * Quyền: thêm / bỏ người khác = người sửa được việc (chấm: người giữ việc hoặc Head lớp — `qlDiem`; Báo cáo PH: người giữ phần hoặc Head / Quản trị — `quyenBc`;
  * Case: `SOS_EDIT` của Case); ai cũng tự bỏ mình. Người được thêm: có vai đang hiệu lực ở chi nhánh của việc (`kiemNguoiNhanLo`).
  * Đọc: MỘT câu (id + người theo dõi + Nhật ký) sau câu kiểm quyền / chi nhánh. Không đụng `/my-work`.
+ * PR ① (N167, bảng L01a): Case có người theo dõi MẶC ĐỊNH tính khi đọc (`theoDoiMacDinh` nhóm 'case' — Head CN · GĐCN · GVCN · GV lớp, trừ người phụ trách), không dòng;
+ * tự bỏ = một dòng lịch sử "bỏ" (T1), thêm lại = dòng lịch sử "thêm". Chấm / Báo cáo PH: không có (L01a "không có").
  */
 import { db, tx } from '../db.ts';
-import { bangLop, boVaiBpxl, can, loadPrincipal, qlDiem, type Principal } from '../permissions.ts';
-import { CASE_CATEGORY_SHORT, PERMISSIONS, quaHan30, type CaseCategory } from '../../../shared/domain/index.ts';
+import { bangLop, boVaiBpxl, can, loadPrincipal, phanCongDangHoatDong, qlDiem, type Principal } from '../permissions.ts';
+import { CASE_CATEGORY_SHORT, PERMISSIONS, VAI_GDCN, quaHan30, type CaseCategory } from '../../../shared/domain/index.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { listAttempts } from '../fasttrack/attempts.ts';
 import { gomBaiNhapDiem, type BaiChuaCham, type WorkItem } from './mywork.ts';
@@ -21,6 +23,7 @@ import { writeAudit } from '../platform/audit.ts';
 import { kiemNguoiNhanLo } from './giaoViec.ts';
 import { quyenBc } from '../classes/baoCaoPh.ts';
 import { ctxSuaCaseNhieu } from '../cases/cases.ts';
+import { daBoTheoLichSu, gvcnCuaLop, theoDoiMacDinh, type NguoiMacDinh } from './theoDoiMacDinh.ts';
 
 export const LOAI_THEO_DOI_VIEC = ['cham', 'bc_ph', 'case'] as const;
 export type LoaiTheoDoiViec = (typeof LOAI_THEO_DOI_VIEC)[number];
@@ -33,7 +36,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_viec_khoa ON viec_khoa(loai, khoa);`;
 
 export type TheoDoiViec = {
   loai: LoaiTheoDoiViec; khoa: string;
-  theoDoi: { id: number; ten: string | null }[];
+  /** `vai` + `nguon: 'mac_dinh'` = người theo dõi mặc định (PR ①, không dòng). */
+  theoDoi: { id: number; ten: string | null; vai?: string; nguon?: 'mac_dinh' }[];
   /** Nhật ký: lần thêm / bỏ người theo dõi (cũ → mới), `ten` = người được thêm / bỏ. */
   lichSu: { truong: string; cu: string | null; moi: string | null; nguoi: string | null; luc: string; ten: string | null }[];
   coTheSua: boolean; branchId: number | null;
@@ -86,7 +90,14 @@ function viecCua(p: Principal, loai: string, khoa: string): QuyenViec & { khoa: 
   throw badRequest('Loại việc không hợp lệ.');
 }
 
-/** Đọc: id (bảng phụ / Case) + người theo dõi + Nhật ký — MỘT câu. */
+/** PR ①: người theo dõi mặc định của Case (0 câu — vai + phân công đã nhớ). `owner` = người phụ trách Case (không theo dõi việc của mình). */
+const macDinhCase = (v: QuyenViec, owner: number | null, daBo?: (u: number) => boolean): NguoiMacDinh[] => (v.loai !== 'case' ? []
+  : theoDoiMacDinh({ nhom: 'case', cn: v.branchId, lop: [v.lopId], gvcn: gvcnCuaLop(v.lopId), tru: [owner], daBo }));
+const ownerCase = (id: number | null) => (id === null ? null : (db().prepare('SELECT owner_user_id AS o FROM sos_cases WHERE id = ?').get(id) as { o: number | null } | undefined)?.o ?? null);
+const lanTheoDoi = (loai: string, id: number) => db().prepare(`SELECT truong, cu, moi FROM viec_giao_lan WHERE loai = ? AND ref_id = ? AND truong = 'theo_doi' ORDER BY id`).all(loai, id) as
+  { truong: string; cu: string | null; moi: string | null }[];
+
+/** Đọc: id (bảng phụ / Case) + người theo dõi + Nhật ký — MỘT câu (+ tên người mặc định chưa có dòng: một câu, chỉ Case). */
 function doc(v: ReturnType<typeof viecCua>): TheoDoiViec {
   const nguon = v.refCase !== null ? 'SELECT ?3 AS id' : 'SELECT id FROM viec_khoa WHERE loai = ?1 AND khoa = ?2';
   const r = db().prepare(`SELECT
@@ -94,10 +105,17 @@ function doc(v: ReturnType<typeof viecCua>): TheoDoiViec {
         WHERE td.loai = ?1 AND td.ref_id = k.id)) AS td,
       json((SELECT json_group_array(json_object('truong', l.truong, 'cu', l.cu, 'moi', l.moi, 'nguoi', lu.full_name, 'luc', l.luc,
           'ten', (SELECT full_name FROM users WHERE id = COALESCE(l.moi, l.cu))))
-        FROM viec_giao_lan l LEFT JOIN users lu ON lu.id = l.boi WHERE l.loai = ?1 AND l.ref_id = k.id)) AS lan
-    FROM (${nguon}) k`).get(v.loai, v.khoa, v.refCase) as { td: string | null; lan: string | null } | undefined;
+        FROM viec_giao_lan l LEFT JOIN users lu ON lu.id = l.boi WHERE l.loai = ?1 AND l.ref_id = k.id)) AS lan,
+      (SELECT owner_user_id FROM sos_cases WHERE id = ?3) AS owner
+    FROM (${nguon}) k`).get(v.loai, v.khoa, v.refCase) as { td: string | null; lan: string | null; owner: number | null } | undefined;
   const lichSu = (JSON.parse(r?.lan ?? '[]') as TheoDoiViec['lichSu']).filter((l) => l && l.luc).sort((a, b) => a.luc.localeCompare(b.luc));
-  return { loai: v.loai, khoa: v.khoa, theoDoi: JSON.parse(r?.td ?? '[]'), lichSu, coTheSua: v.coTheSua, branchId: v.branchId };
+  const theoDoi: TheoDoiViec['theoDoi'] = JSON.parse(r?.td ?? '[]');
+  const md = macDinhCase(v, r?.owner ?? null, daBoTheoLichSu(lichSu)).filter((x) => !theoDoi.some((t) => t.id === x.u));
+  if (md.length) {
+    const ten = new Map((db().prepare(`SELECT id, full_name FROM users WHERE id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(md.map((x) => x.u))) as any[]).map((u) => [u.id, u.full_name]));
+    for (const x of md) theoDoi.push({ id: x.u, ten: ten.get(x.u) ?? null, vai: x.k, nguon: 'mac_dinh' });
+  }
+  return { loai: v.loai, khoa: v.khoa, theoDoi, lichSu, coTheSua: v.coTheSua, branchId: v.branchId };
 }
 
 export function docTheoDoiViec(p: Principal, loai: string, khoa: string): TheoDoiViec {
@@ -115,8 +133,12 @@ function idCua(v: ReturnType<typeof viecCua>, taoNeuThieu: boolean): number | nu
 
 export function themTheoDoiViec(p: Principal, loai: string, khoa: string, body: { userIds?: unknown }): TheoDoiViec {
   const v = viecCua(p, loai, khoa);
-  if (!v.coTheSua) throw forbidden('Chỉ người giữ việc hoặc Head thêm được người theo dõi.');
-  const ds = kiemNguoiNhanLo((Array.isArray(body.userIds) ? body.userIds : [body.userIds]).slice(0, 20), v.branchId);
+  const tho = (Array.isArray(body.userIds) ? body.userIds : [body.userIds]).slice(0, 20);
+  /* PR ① (T1): người theo dõi mặc định (Case) tự thêm lại sau khi đã bỏ — không cần quyền sửa việc. */
+  const md = new Set(macDinhCase(v, ownerCase(v.refCase)).map((x) => x.u));
+  const tuThemLai = !v.coTheSua && tho.length === 1 && Number(tho[0]) === p.userId && md.has(p.userId);
+  if (!v.coTheSua && !tuThemLai) throw forbidden('Chỉ người giữ việc hoặc Head thêm được người theo dõi.');
+  const ds = tuThemLai ? [p.userId] : kiemNguoiNhanLo(tho, v.branchId);
   if (!ds.length) throw badRequest('Chọn người theo dõi.');
   /* Rà PTA #2442: người được thêm phải XEM được việc (BPXL / không có quyền xem lớp · HV → tab Đang theo dõi lộ tên HV / lớp / Case). Mỗi người một câu nạp vai. */
   const khong = ds.map((id) => loadPrincipal(id)).filter((q) => !xemDuoc(q, v));
@@ -124,8 +146,11 @@ export function themTheoDoiViec(p: Principal, loai: string, khoa: string, body: 
   tx(() => {
     const id = idCua(v, true)!;
     const luc = nowIso();
-    const moi = (db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT ?1, ?2, CAST(value AS INTEGER), 'tay', ?3, ?4 FROM json_each(?5) WHERE true
-        ON CONFLICT(loai, ref_id, user_id) DO NOTHING RETURNING user_id`).all(v.loai, id, p.userId, luc, JSON.stringify(ds)) as { user_id: number }[]).map((r) => r.user_id);
+    /* Người mặc định: không dòng — đang bỏ thì một dòng lịch sử "thêm" (hết bỏ), đang theo dõi thì thôi. */
+    const daBo = md.size ? daBoTheoLichSu(lanTheoDoi(v.loai, id)) : () => false;
+    const moi = [...(db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT ?1, ?2, CAST(value AS INTEGER), 'tay', ?3, ?4 FROM json_each(?5) WHERE true
+        ON CONFLICT(loai, ref_id, user_id) DO NOTHING RETURNING user_id`).all(v.loai, id, p.userId, luc, JSON.stringify(ds.filter((u) => !md.has(u)))) as { user_id: number }[]).map((r) => r.user_id),
+      ...ds.filter((u) => md.has(u) && daBo(u))];
     if (!moi.length) return;
     db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT ?1, ?2, 'theo_doi', NULL, value, ?3, ?4 FROM json_each(?5)`)
       .run(v.loai, id, p.userId, luc, JSON.stringify(moi.map(String)));
@@ -139,7 +164,10 @@ export function boTheoDoiViec(p: Principal, loai: string, khoa: string, uid: num
   if (uid !== p.userId && !v.coTheSua) throw forbidden('Chỉ người giữ việc hoặc Head bỏ được người theo dõi khác.');
   tx(() => {
     const id = idCua(v, false);
-    if (id === null || !db().prepare('DELETE FROM viec_theo_doi WHERE loai = ? AND ref_id = ? AND user_id = ?').run(v.loai, id, uid).changes) return;
+    if (id === null) return;
+    /* PR ① (T1): bỏ người mặc định (không dòng) = một dòng lịch sử "bỏ" — điều kiện ẩn khi đọc. */
+    if (!db().prepare('DELETE FROM viec_theo_doi WHERE loai = ? AND ref_id = ? AND user_id = ?').run(v.loai, id, uid).changes
+      && !macDinhCase(v, ownerCase(v.refCase), v.loai === 'case' ? daBoTheoLichSu(lanTheoDoi(v.loai, id)) : undefined).some((x) => x.u === uid)) return;
     db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES (?, ?, 'theo_doi', ?, NULL, ?, ?)`).run(v.loai, id, String(uid), p.userId, nowIso());
     writeAudit({ actorUserId: p.userId, action: 'theo_doi_viec.theo_doi', entityType: v.loai, entityId: id, entityLabel: v.ten, after: { khoa: v.khoa, bo: uid } });
   });
@@ -168,6 +196,27 @@ export function nhomTheoDoiViec(p: Principal): { loai: LoaiTheoDoiViec; ten: str
       LEFT JOIN students s ON s.id = sc.student_id
       LEFT JOIN users ou ON ou.id = sc.owner_user_id
      WHERE t.user_id = ? AND t.loai IN ('cham', 'bc_ph', 'case') AND (k.id IS NOT NULL OR sc.status != 'done' OR sc.closed_at >= ?)`).all(p.userId, tu) as any[];
+  /* PR ① (N167): Case mà tôi theo dõi MẶC ĐỊNH (`macDinhCase` — CÙNG hàm với panel), không dòng. Ứng viên: HV đang học ở chi nhánh tôi làm Head / GĐCN hoặc lớp tôi dạy
+     (một câu theo chỉ mục `idx_case_student`; 0 câu khi không có vai / lớp) — trừ Case đã có dòng, Case tôi phụ trách, Case tôi đã bỏ (lịch sử cùng câu). */
+  const cnQl = [...new Set(p.grants.filter((g) => (g.roleKey === 'manager' || g.roleKey === VAI_GDCN) && g.branchId !== null).map((g) => g.branchId))];
+  const lopDay = [...new Set(phanCongDangHoatDong().filter((r) => r.userId === p.userId).map((r) => r.classId))];
+  if (cnQl.length || lopDay.length) {
+    const daCo = new Set(rows.filter((r) => r.loai === 'case').map((r) => r.ref_id));
+    for (const r of db().prepare(`SELECT 'case' AS loai, sc.id AS ref_id, NULL AS khoa, sc.status, sc.closed_at, sc.student_id, sc.category, sc.topic, s.full_name, sc.owner_user_id AS owner,
+          ou.full_name AS owner_ten, c.code AS lop, c.id AS lop_id, c.branch_id AS cn
+        FROM enrollments e JOIN classes c ON c.id = e.class_id JOIN sos_cases sc ON sc.student_id = e.student_id JOIN students s ON s.id = sc.student_id
+        LEFT JOIN users ou ON ou.id = sc.owner_user_id
+       WHERE e.status = 'active' AND (c.branch_id IN (SELECT value FROM json_each(?3)) OR c.id IN (SELECT value FROM json_each(?4)))
+         AND (sc.status != 'done' OR sc.closed_at >= ?2) AND sc.owner_user_id IS NOT ?1
+         AND NOT EXISTS (SELECT 1 FROM viec_theo_doi t WHERE t.loai = 'case' AND t.ref_id = sc.id AND t.user_id = ?1)
+         AND NOT COALESCE((SELECT l.moi IS NULL FROM viec_giao_lan l WHERE l.loai = 'case' AND l.ref_id = sc.id AND l.truong = 'theo_doi' AND (l.cu = ?5 OR l.moi = ?5)
+           ORDER BY l.id DESC LIMIT 1), 0)
+       ORDER BY e.id DESC`).all(p.userId, tu, JSON.stringify(cnQl), JSON.stringify(lopDay), String(p.userId)) as any[]) {
+      if (daCo.has(r.ref_id)) continue;   // HV nhiều lớp đang học: lớp mới nhất (như `ctxSuaCaseNhieu`)
+      daCo.add(r.ref_id);
+      if (macDinhCase({ loai: 'case', lopId: r.lop_id, nguoi: null, branchId: r.cn, ctx: null }, r.owner).some((x) => x.u === p.userId)) rows.push({ ...r, md: true });
+    }
+  }
   if (!rows.length) return [];
   const out = new Map<LoaiTheoDoiViec, { mo: DongTdViec[]; vuaXong: DongTdViec[] }>();
   const them = (d: DongTdViec) => { const g = out.get(d.loai) ?? out.set(d.loai, { mo: [], vuaXong: [] }).get(d.loai)!; (d.trangThai === 'mo' ? g.mo : g.vuaXong).push(d); };
@@ -180,9 +229,10 @@ export function nhomTheoDoiViec(p: Principal): { loai: LoaiTheoDoiViec; ten: str
     if (r.u !== p.userId) (giu.get(r.u) ?? giu.set(r.u, new Set()).get(r.u)!).add(r.lopId);
   }
   /* Rà PTA #2442: lọc lại theo quyền XEM lúc đọc (quyền đổi sau khi thêm) — cùng `xemDuoc` với panel; Case: ngữ cảnh đọc một lô (1 câu khi có Case). */
-  const ctxCase = rows.some((r) => r.loai === 'case') ? ctxSuaCaseNhieu(rows.filter((r) => r.loai === 'case').map((r) => r.ref_id)) : new Map<number, CtxCase>();
+  /* Case mặc định (`md`): ứng viên đã chọn theo lớp / chi nhánh của tôi → quyền xem theo LỚP (0 câu; theo HV thì mỗi em một câu tra chi nhánh). */
+  const ctxCase = rows.some((r) => r.loai === 'case' && !r.md) ? ctxSuaCaseNhieu(rows.filter((r) => r.loai === 'case' && !r.md).map((r) => r.ref_id)) : new Map<number, CtxCase>();
   for (const r of rows) {
-    const ctx = r.loai === 'case' ? ctxCase.get(r.ref_id) ?? null : null;
+    const ctx = r.loai !== 'case' ? null : r.md ? { classId: r.lop_id, studentId: null, skill: r.topic === 'tong_hop' ? undefined : r.topic ?? undefined } as CtxCase : ctxCase.get(r.ref_id) ?? null;
     r.xem = r.loai === 'case' ? !!ctx && xemDuoc(p, { loai: 'case', lopId: ctx.classId ?? null, nguoi: null, branchId: null, ctx })
       : r.lopId != null && xemDuoc(p, { loai: r.loai, lopId: r.lopId, nguoi: r.u, branchId: bangLop().get(r.lopId)?.branchId ?? null, ctx: null });
   }

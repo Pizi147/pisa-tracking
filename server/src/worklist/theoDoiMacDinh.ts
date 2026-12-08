@@ -50,6 +50,12 @@ export function gvCuaLop(lops: readonly (number | null | undefined)[], homNay = 
   return [...new Set(phanCongDangHoatDong().filter((r) => ds.has(r.classId) && r.effectiveFrom <= homNay && (r.effectiveTo == null || r.effectiveTo >= homNay)).map((r) => r.userId))];
 }
 
+/** GVCN lớp (phân công chính `is_core` đang hiệu lực, sớm nhất — như `gvcnCuaEm`) — 0 câu khi phân công đã nhớ. */
+export function gvcnCuaLop(lop: number | null | undefined, homNay = demoToday()): number | null {
+  if (lop == null) return null;
+  return phanCongDangHoatDong().find((r) => r.classId === lop && r.isCore && r.effectiveFrom <= homNay && (r.effectiveTo == null || r.effectiveTo >= homNay))?.userId ?? null;
+}
+
 /** Người theo dõi mặc định của MỘT việc — thứ tự vai: Head · GĐCN · Admin · GVCN · GVBM · người giao · việc con (một người một nhãn, nhãn đầu thắng). */
 export function theoDoiMacDinh(n: NguonMacDinh): NguoiMacDinh[] {
   const l = LUAT[n.nhom];
