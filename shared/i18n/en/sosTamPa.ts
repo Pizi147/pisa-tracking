@@ -10,10 +10,8 @@ export const EN_SOS_TAM_PA = {
   'Đã chọn PA quy chế': 'Rule-based PA chosen',
   'PA của GV': 'Teacher’s PA',
   'khác PA quy chế ({loai}). Chọn một:': (b) => `differs from the rule-based PA (${b.loai}). Choose one:`,
-  'Theo PA quy chế: PA của GV dừng. Giữ PA của tôi: Head duyệt, quá 3 ngày chưa trả lời thì chốt theo PA của bạn.':
-    'Use rule-based PA: the teacher’s PA stops. Keep my PA: the Head approves; with no answer after 3 days your PA is kept.',
   'Giữ PA của tôi': 'Keep my PA',
-  'PA của GV dừng': 'teacher’s PA stopped',
+  'chạy cùng PA của GV': 'runs alongside the teacher’s PA',
   'Case đã đóng — không còn chọn PA được.': 'The case is closed — PA can no longer be chosen.',
   'PA quy chế này không còn chờ chọn.': 'This rule-based PA is no longer awaiting a choice.',
   'Đang chờ Head duyệt — Rút trước nếu muốn chọn lại.': 'Awaiting Head approval — withdraw first to choose again.',

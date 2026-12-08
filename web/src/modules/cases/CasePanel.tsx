@@ -67,6 +67,8 @@ export type CaseDetail = {
   capNhatLuc?: string | null;
   /** Còn thiếu gì để hoàn thành case. Rỗng = đủ điều kiện đóng (mục 7.7 [5]). */
   closeBlockers: string[];
+  /** N157: lý do khi Case đủ 3 PA đang chạy (nút + Thêm PA tắt) — null = thêm được. */
+  themPaChan?: string | null;
   /** PR-SOS (K3-09): `an` = ẩn nút Hoàn thành (PA theo quy chế chưa khép), `dong` = câu mờ thay nút. */
   hoanThanh?: { an: boolean; dong: string | null; ly_do: string[] } | null;
   /** PR-SOS: trạng thái Case SOS, tên ba phần, MỘT nhãn + MỘT việc tiếp, thẻ Không cần theo dõi đang chờ. */
@@ -453,7 +455,12 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
       <p className="muc-h">{dsPa.length > 0 ? t('Phương án · {n}', { n: dsPa.length }) : t('Phương án')}
         {paChoMoTa && <span className="muc-phu inline-flex items-center gap-1"><IconKhoa />{t('chờ Mô tả Case')}</span>}
         {themPaDuoc && !themPa && (
-          <span className="phai-h"><button type="button" className={`btn btn-sm min-h-[44px] sm:min-h-0 ${dsPa.length ? '' : 'btn-primary'}`} onClick={() => setThemPa(true)}>{t('+ Thêm PA')}</button></span>
+          /* N157: đủ 3 PA đang chạy → nút tắt, lý do + bước tiếp ngay cạnh nút (máy chủ `themPaChan`, cũng chặn khi lưu). */
+          <span className="phai-h">
+            {data.themPaChan && <span id={`pa-chan-${data.id}`} className="text-[13px] font-normal text-slate-400">{dich(data.themPaChan)}</span>}
+            <button type="button" className={`btn btn-sm min-h-[44px] sm:min-h-0 ${dsPa.length ? '' : 'btn-primary'}`} disabled={!!data.themPaChan}
+              aria-describedby={data.themPaChan ? `pa-chan-${data.id}` : undefined} onClick={() => setThemPa(true)}>{t('+ Thêm PA')}</button>
+          </span>
         )}
       </p>
       <div className="ds-pa">
