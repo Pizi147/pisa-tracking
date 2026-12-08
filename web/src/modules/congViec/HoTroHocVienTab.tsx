@@ -443,6 +443,14 @@ export function HoTroHocVienTab() {
   if (tim) qsDx.set('q', q.trim());
   if (lopLoc) qsDx.set('lop', String(lopLoc));
   if (xemMotGv) qsDx.set('nguoi', String(nguoi));
+  /* L24 (XM-10): Lưu trữ › Công việc — việc xong cũ hơn 30 ngày, cùng nhóm / chữ tìm / GV đang xem. */
+  const duongLuuTru = (() => {
+    const s = new URLSearchParams({ tab: 'viec', nguon: 'cv' });
+    if (tab && tab !== 'theo-doi' && tab !== 'duyet') s.set('nhom', tab);
+    if (tim) s.set('q', q.trim());
+    if (xemMotGv) s.set('nguoi', String(nguoi));
+    return `/hoc-vien/luu-tru?${s}`;
+  })();
   const taiDx = useDaXong(coMucDx && (tt !== 'chua' || dangTim) ? `/my-work/da-xong?${qsDx}` : null);
   useEffect(() => { if (taiDx.dem) setDemTim({ k: khoaTim, dem: taiDx.dem }); }, [taiDx.dem]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* Số đầu mục chỉ từ máy chủ (`locItems`) — dòng giữ chỗ vừa xong chỉ để vẽ. PTA 30/11: đếm ĐÚNG danh sách đang nhìn (cả dòng của người khác); badge / số tab vẫn `cuaBan`. */
@@ -919,6 +927,9 @@ export function HoTroHocVienTab() {
   const goiXong = soXongKhop > 0 ? (
     <button type="button" className="min-h-[44px] appearance-none border-0 bg-transparent px-1 text-[13px] font-semibold text-[color:var(--accent-strong)] hover:underline hover:underline-offset-[3px] sm:min-h-[32px]"
       onClick={() => boChuRoi(() => setParam('tt', 'tat'))}>{t('+ {n} việc đã hoàn thành khớp · Xem', { n: soXongKhop })}</button>
+  ) : tt === 'chua' && tim && coMucDx && demDx ? (
+    /* v35 a4 · L24 (XM-10): tìm không khớp việc xong trong 30 ngày → sang Lưu trữ › Công việc, mang theo chữ tìm + nhóm (‹ Công việc quay lại đúng chỗ). */
+    <Link to={duongLuuTru} className="inline-flex min-h-[44px] items-center px-1 text-[13px] font-semibold text-[color:var(--accent-strong)] no-underline hover:underline hover:underline-offset-[3px] sm:min-h-[32px]">{t('Tìm trong Lưu trữ ›')}</Link>
   ) : null;
   return (
     <div className="cv-trang space-y-3">
@@ -1029,7 +1040,7 @@ export function HoTroHocVienTab() {
           {data && !data.scopeEmpty && tab !== 'duyet' && (mucHien.length > 0 || (coMucDx && tt !== 'chua') || (tab === 'case-hoc-thuat' && !dangTim && tt !== 'da' && !!data.paDangChay?.length)) && (
             <DanhSachViec muc={mucHien} nho={uid != null ? `u${uid}:${tab ?? ''}` : undefined} dem={demMuc} soHien={10} coPt={nguoi !== 'toi' && !xemMotGv && laQuanLy && !chiChamDiem}
               cotHan={tt === 'da' ? t('Hoàn thành') : undefined} chan={mucHien.length > 0 && goiXong ? <div className="flex justify-center px-1 pt-1">{goiXong}</div> : undefined}
-              cum={coMucDx && tt !== 'chua' ? { mo: moCum, doiMo: () => setCumMo(!moCum), tai: taiDx, loc: (x) => tabCua(x) === tab && (x.xong ?? homNay) < moc7, tim: q.trim(), so: demDx?.[tab ?? ''] ?? taiDx.dem?.[tab ?? ''] ?? null } : undefined} dauPhai={tab === 'van-hanh' && coVanHanh ? loiVanHanh : null} luat={tabTvv && tab ? luatNhomTvv(tab) : undefined}
+              cum={coMucDx && tt !== 'chua' ? { mo: moCum, doiMo: () => setCumMo(!moCum), tai: taiDx, loc: (x) => tabCua(x) === tab && (x.xong ?? homNay) < moc7, tim: q.trim(), so: demDx?.[tab ?? ''] ?? taiDx.dem?.[tab ?? ''] ?? null, luuTru: duongLuuTru } : undefined} dauPhai={tab === 'van-hanh' && coVanHanh ? loiVanHanh : null} luat={tabTvv && tab ? luatNhomTvv(tab) : undefined}
               /* VX-WEB: dòng "Vừa xong" máy chủ trả không có trong `/my-work` — nhớ như việc dựng ngoài danh sách (`ngoai`) để panel tìm được. */
               onOpen={(x) => { if (!phang(dsGoc).some((y) => y.key === x.key)) ngoai.current.set(x.key, x); if (x.key === viec) mo(x); else boChuRoi(() => mo(x)); }} chon={viec} xong={xongHien} phien={xong} chamS={{ lop: lopCham, nguoi: nguoiCham, mo: moLopCham, con: conViecKhac, onTiep: keTiep ? () => boChuRoi(() => mo(keTiep)) : null }} moTrang={(x) => !lamTaiCho(x)} moCaDong={moCaDong}
               theoDoi={theoDoi} nguoiAn={xemMotGv ? nguoi : null} anNguoi={chiChamDiem} theCn={dsCn.length > 1 ? (x) => (x.cn != null ? maCn.get(x.cn) ?? null : null) : undefined}

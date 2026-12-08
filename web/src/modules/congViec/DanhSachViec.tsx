@@ -1,5 +1,6 @@
 import { TheChoGv } from '../yThuc/TraLai.tsx';
 import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ErrorState, Level } from '../../ui/ui.tsx';
 import { DauQuaHan, NhanChoGv, lopSos } from '../../ui/Nhan.tsx';
 import { useSession } from '../../lib/session.tsx';
@@ -10,7 +11,7 @@ import { mucSosTheoNhan } from '../../lib/format.ts';
 import { ChamSpeakingMuc } from './ChamSpeakingMuc.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import {
-  CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demPhamVi, donViDem, bacNgan, nhanMucCv, deadlineView, laKhan, laViecChamCheo, mucHan, tuanLich, type MucTab,
+  CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, gopLuuTru, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demPhamVi, donViDem, bacNgan, nhanMucCv, deadlineView, laKhan, laViecChamCheo, mucHan, tuanLich, type MucTab,
   trungTenViec, xepViecDuocGiao,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -269,7 +270,7 @@ export function DaiNhom({ nhan, chip, mo, onMo, luat, phu, phuPhai, trungTinh = 
   );
 }
 
-export type DxMuc = { mo: boolean; doiMo: () => void; tai: DaXongTai; loc: (it: WorkItem) => boolean; so: number | null; tim?: string };
+export type DxMuc = { mo: boolean; doiMo: () => void; tai: DaXongTai; loc: (it: WorkItem) => boolean; so: number | null; tim?: string; /** L24: đường Lưu trữ › Công việc (việc xong cũ hơn 30 ngày). */ luuTru?: string };
 /**
  * v35 L22 (mockup b2, a3; thay "Đã hoàn thành" gập của v34 N142): cụm "Hoàn thành hơn 1 tuần" — việc xong 8 – 30 ngày trước của nhóm, chia mục loại việc,
  * mới trước, cột cuối = ngày xong, "Xem thêm" theo lượt máy chủ. Việc xong ≤ 7 ngày đứng cuối đúng mục ở trên (trang ghép). Lỗi / đang tải chỉ ở cụm này.
@@ -301,13 +302,62 @@ function CumXong({ dx, dong }: { dx: DxMuc; dong: ChungDong }) {
                 </ul>
               </div>
             ))}
-        {dx.tai.tiep && (
+        {dx.tai.tiep ? (
           <div className="border-t px-5 py-2.5" style={{ borderColor: 'var(--line)' }}>
             <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" disabled={dx.tai.dangThem} onClick={dx.tai.xemThem}>{dx.tai.dangThem ? t('Đang tải…') : t('Xem thêm')}</button>
+          </div>
+        ) : daTai && dx.luuTru && (
+          /* mockup v35 b2 (L24): hết lượt 30 ngày — việc cũ hơn ở Lưu trữ, không kèm số (không gọi thêm máy chủ). */
+          <div className="border-t px-5 py-1.5" style={{ borderColor: 'var(--line)' }}>
+            <Link to={dx.luuTru} className="inline-flex min-h-[44px] items-center text-[13px] font-semibold text-[color:var(--accent-strong)] no-underline hover:underline hover:underline-offset-[3px] sm:min-h-[32px]">{t('Việc cũ hơn 30 ngày ở Lưu trữ ›')}</Link>
           </div>
         )}
       </div>}
     </section>
+  );
+}
+
+/**
+ * L24 (XM-10, mockup v35 f0 – f4): Lưu trữ › Công việc — việc xong cũ hơn 30 ngày của nhóm đang chọn. Mục loại việc (cùng đầu mục Công việc) → nhóm
+ * tầng 2 theo cách người dùng nhớ việc (`gopLuuTru`: đợt MT · HV · lớp · tháng) → dòng ✓ như cụm "Hoàn thành hơn 1 tuần"; bấm dòng = trang của việc.
+ */
+export function DanhSachLuuTru({ tai, tim, onOpen }: { tai: DaXongTai; tim: string; onOpen: (it: WorkItem) => void }) {
+  const [gap, setGap] = useState<ReadonlySet<string>>(() => new Set());
+  const ds = tai.ds ?? [];
+  const dong: ChungDong = { onOpen, chon: null, xong: new Set(ds.map((x) => x.key)), moTrang: () => true, moCaDong: () => false, theoDoi: () => false, gach: true };
+  if (tai.loi && !ds.length) return <ErrorState message={t('Chưa tải được việc đã hoàn thành.')} onRetry={tai.reload} />;
+  if (!tai.ds) return <p className="m-0 px-1 py-3 text-dim" aria-busy>{t('Đang tải…')}</p>;
+  if (!ds.length) return <p className="card m-0 px-5 py-4 text-dim" role="status">{tim ? t('Không có việc trong Lưu trữ khớp “{q}”.', { q: tim }) : t('Chưa có việc nào trong Lưu trữ.')}</p>;
+  return (
+    <div className="cvA-cq"><div className="cvA">
+      <div className="cv-cot-dau" aria-hidden><span>{t('Lớp')}</span><span>{t('HV')}</span><span>{t('Chi tiết')}</span><span>{t('Hoàn thành')}</span></div>
+      {gopLuuTru(ds).map((m) => {
+        const dongGap = gap.has(m.key), ma = `lt-${m.key}`;
+        const n = m.nhom.reduce((k, g) => k + g.items.length, 0);
+        const nhieuLoai = new Set(m.nhom.flatMap((g) => g.items.map((x) => x.group))).size > 1;
+        return (
+          <section key={m.key} className="card cvA-sub overflow-clip p-0" aria-label={m.label}>
+            <DaiNhom nhan={m.label} chip={t('{n} việc', { n })} mo={!dongGap} dieuKhien={dongGap ? undefined : ma}
+              onMo={() => setGap((s) => { const x = new Set(s); if (dongGap) x.delete(m.key); else x.add(m.key); return x; })} />
+            {!dongGap && <div id={ma} className="cvA-sub">
+              {m.nhom.map((g) => (
+                <div key={g.khoa} className="cvA-sub">
+                  <h3 className="lt-nhom">{g.khoa}<span><b>{g.items.length}</b> {t('việc')}</span></h3>
+                  <ul className="cvA-sub">
+                    {g.items.map((x) => <li key={x.key} className="cvA-sub"><DongA it={x} ghiLoai={nhieuLoai} mk={m.key} {...dong} /></li>)}
+                  </ul>
+                </div>
+              ))}
+            </div>}
+          </section>
+        );
+      })}
+      {tai.tiep && (
+        <div className="flex justify-center">
+          <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" disabled={tai.dangThem} onClick={tai.xemThem}>{tai.dangThem ? t('Đang tải…') : t('Xem thêm')}</button>
+        </div>
+      )}
+    </div></div>
   );
 }
 

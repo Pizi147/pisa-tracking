@@ -33,4 +33,12 @@ export const EN_V34_CONG_VIEC = {
   "Quay lại việc chính: {x}": "Back to main task: {x}",
   "Đã hoàn thành": "Completed",
   "đã hoàn thành": "completed",
+  /* L24 (XM-10, v35 f0 – f4): Lưu trữ › Công việc */
+  "Tìm trong Lưu trữ…": "Search the archive…",
+  "Tìm trong Lưu trữ ›": "Search the archive ›",
+  "Việc cũ hơn 30 ngày ở Lưu trữ ›": "Tasks older than 30 days are in the archive ›",
+  "Hoàn thành từ ngày": "Completed from",
+  "Hoàn thành đến ngày": "Completed until",
+  "Không có việc trong Lưu trữ khớp “{q}”.": "No archived tasks match “{q}”.",
+  "Chưa có việc nào trong Lưu trữ.": "No archived tasks yet.",
 };
