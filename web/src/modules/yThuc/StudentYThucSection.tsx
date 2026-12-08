@@ -8,7 +8,7 @@ import { HopNeo } from '../../ui/HopNeo.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, bacNgan, conTrongCuaSoLuat3, ngay, quaHanChiXem, type ViolationCategory } from '@shared/domain/index.ts';
+import { VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, bacNgan, ngay, quaHanChiXem, type ViolationCategory } from '@shared/domain/index.ts';
 import { usePanelYThuc } from './panelYThuc.tsx';
 import { ChiTietViPham } from './ChiTietViPham.tsx';
 import type { CoordTurn } from './PhoiHopSosSection.tsx';
@@ -181,21 +181,13 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
   /* P1 G3-1: chỉ quá hạn "xem" (không vi phạm bắt buộc) → như Mới (Đã xem). */
   const batBuoc = (d.nhom === 'bat_buoc' || d.nhom === 'qua_han') && !quaHanChiXem(d.nhom, d);
   const choGv = d.viPham.filter((v) => CHO_GV.has(v.trangThai));
-  /* N126 ㉖a (chủ SP 02/12): vi phạm đã "Đã xem" còn trong cửa sổ luật 3 vi phạm / 2 tuần (CÙNG hàm `conTrongCuaSoLuat3`) vẫn ở khối chờ, dấu ✓, nhóm riêng
-     "Đã xem trong 2 tuần"; hết cửa sổ / vào lần xử lý (trạng thái khác `da_ghi_nhan`) mới xuống Lịch sử. Không vào nhóm: Nhắc nhở / máy rút / Dừng (ngoài luật);
-     "Không xử lý" thường VẪN tính luật 3 nhưng là một quyết định của GVCN — giữ ở Lịch sử với lý do (chỉ "Không xử lý vượt luật" mới ra khỏi luật). */
-  const daXemCho = d.dongThoiGian.filter((x): x is Extract<DongThoiGianYt, { loai: 'vi-pham' }> => x.loai === 'vi-pham' && x.trangThai === 'da_ghi_nhan' && !!x.xemLuc
-    && !x.chiNhac && !x.rutLuc && !x.khongXuLy && !(x as { dung?: boolean }).dung && conTrongCuaSoLuat3(x.ngay, d.homNay));
-  const daXemIds = new Set(daXemCho.map((x) => x.id));
+  /* N158: bỏ nhóm vi phạm đã xem còn trong cửa sổ 2 tuần — vi phạm chỉ "Vào lịch sử" sau ≥ 14 ngày kể từ lần bỏ ra, luôn ngoài cửa sổ 2 tuần → mọi `da_ghi_nhan` ở Lịch sử. */
   const theoNgay = (a: VpO, b: VpO) => b.ngay.localeCompare(a.ngay);
   const choVp = choGv.map((v) => ({ ...vpO(v), vua: lsVua.includes(v.id) })).sort(theoNgay);
-  const xemVp = daXemCho.map((x): VpO => ({ ...(vpTheoId.get(x.id) ?? { id: x.id, ngay: x.ngay, ten: x.nhom || x.viPham, mon: x.mon ?? null }), daXem: true, vua: lsVua.includes(x.id) })).sort(theoNgay);
-  const chuaXuLy = [...choVp, ...xemVp].sort(theoNgay);
-  /* PTA rà #2541: nhóm "Chưa xử lý" (cần GVCN) tách nhóm "Đã xem trong 2 tuần" (✓, chỉ xem) — dòng chỉ có vi phạm đã xem không có nút hành động. */
-  const nhomCho = [...(choVp.length ? [{ nhan: t('Chưa xử lý'), chua: true, ds: choVp }] : []), ...(xemVp.length ? [{ nhan: t('Đã xem trong 2 tuần'), ds: xemVp }] : [])];
+  const nhomCho = choVp.length ? [{ nhan: t('Chưa xử lý'), chua: true, ds: choVp }] : [];
   const dx = d.deXuat;
   const th = d.hang.thuHoi?.cho ? d.hang.thuHoi : null;
-  type Dong = { key: string; /** chỉ có vi phạm đã xem (㉖a) — không phải việc, không đếm "n việc" */ chiXem?: boolean; ngay: string; /** ngày vi phạm mới nhất (xếp) */ moc: string; nhom: { nhan: string; chua?: boolean; ds: VpO[] }[]; gv: ReactNode | null; tvv: { nhan: string; chu: ReactNode } | null; tom: TomTuyen | null; cuoi?: ReactNode };
+  type Dong = { key: string; ngay: string; /** ngày vi phạm mới nhất (xếp) */ moc: string; nhom: { nhan: string; chua?: boolean; ds: VpO[] }[]; gv: ReactNode | null; tvv: { nhan: string; chu: ReactNode } | null; tom: TomTuyen | null; cuoi?: ReactNode };
   const dong: Dong[] = [];
   /* Lần xử lý còn mở (đề xuất chờ Head, đã duyệt chờ thực hiện, chờ TVV, xin thu hồi). */
   for (const tom of toms.filter((x) => x.loai === 'vi_pham' && !x.ketThuc && !x.khoa.startsWith('em'))) {
@@ -210,8 +202,8 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
   }
   /* Vi phạm chờ GVCN: có việc Xử lý (bắt buộc / được yêu cầu) → dòng riêng; chưa có việc → nhóm "Chưa xử lý" của lần đang mở mới nhất (v31 a1), không có thì dòng riêng. */
   const tomEm = tomCua('vi_pham', `em${studentId}`);
-  if (chuaXuLy.length) {
-    const nutXem = choVp.length > 0 && d.canManage && !d.deXuat && !batBuoc && (
+  if (choVp.length) {
+    const nutXem = d.canManage && !d.deXuat && !batBuoc && (
       <span className="flex flex-wrap gap-2 px-4 pb-2.5 max-sm:px-3">
         <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => mo({ loai: 'xu-ly', studentId })}>{t('Xác nhận xử lý')}</button>
       </span>
@@ -223,7 +215,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
     else {
       const gv = d.hang.tuChoi ? <>{t('Head từ chối')} {tenBac(d.hang.tuChoi.nhan)}</>
         : batBuoc ? <>{t('Lần này')}: <b className="font-semibold">{tenBac(d.keTiep.nhan)}</b></> : null;
-      dong.unshift({ key: 'cho', chiXem: !choGv.length && !coViec, ngay: khoangNgay(chuaXuLy), moc: chuaXuLy[0].ngay, nhom: nhomCho, gv: choVp.length ? gv : null, tvv: null, tom: coViec ? tomEm : null, cuoi: coViec ? undefined : nutXem || undefined });
+      dong.unshift({ key: 'cho', ngay: khoangNgay(choVp), moc: choVp[0].ngay, nhom: nhomCho, gv, tvv: null, tom: coViec ? tomEm : null, cuoi: coViec ? undefined : nutXem || undefined });
     }
   }
   /* Tình hình học tập còn mở (GV ↔ TVV). */
@@ -235,11 +227,11 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
     if (!dxl.length) dxl.push({ nhan: x.chieu === 'gv_tvv' ? 'GVCN' : 'TVV', chu: `${x.nguoiGui ?? ''} ${x.chieu === 'gv_tvv' ? t('báo') : t('hỏi')} ${ngay(x.taoLuc.slice(0, 10))}`.trim() });
     return { x, dxl, tom: tomCua('tinh_hinh', String(x.id)) };
   });
-  const soCanLam = dong.filter((x) => !x.chiXem).length + dongTh.length;
+  const soCanLam = dong.length + dongTh.length;
 
   /* ---------------- Lịch sử vi phạm (bảng 4 cột; giữ lọc loại · nhóm · phạm vi) ---------------- */
   const loaiCua = (x: DongThoiGianYt): Exclude<LocLs, 'tat-ca' | 'tinh-hinh'> => (x.loai === 'vi-pham' && x.chiNhac && !x.rutLuc ? 'nhac-nho' : 'vi-pham');
-  const dongLs = d.dongThoiGian.filter((x) => (x.loai === 'vi-pham' ? x.trangThai === 'da_ghi_nhan' && !daXemIds.has(x.id) && (!nhomVp || (x.categories ?? [x.category]).includes(nhomVp)) : (x.status === 'done' || x.status === 'thu_hoi') && !nhomVp));
+  const dongLs = d.dongThoiGian.filter((x) => (x.loai === 'vi-pham' ? x.trangThai === 'da_ghi_nhan' && (!nhomVp || (x.categories ?? [x.category]).includes(nhomVp)) : (x.status === 'done' || x.status === 'thu_hoi') && !nhomVp));
   const thLs = nhomVp ? [] : d.tinhHinh.filter((x) => x.trangThai !== 'mo');
   /* "Thiếu bài tập ×3" — tên vi phạm của lần gộp theo tên. */
   const gopTen = (ds: readonly string[]) => [...ds.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>())].map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)).join(', ');
