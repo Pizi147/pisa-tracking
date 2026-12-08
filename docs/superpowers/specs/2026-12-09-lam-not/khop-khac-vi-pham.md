@@ -27,6 +27,8 @@ PR 1 chỉ đổi luật máy chủ + gỡ nút "Đã xem"; bố cục mới (kh
 
 # PR 2 vi phạm — giao diện bộ B (L61 · L62 · nút Xử lý cả cụm, mockup `thiet-ke/v35/vi-pham.html`)
 
+**Chủ SP duyệt ảnh 08/12** (kèm ba chỗ KHÁC có lý do sau rà PTA cap-v1: nút "Đang làm" · Mô tả có khung · "Lịch sử vi phạm" chỉ hiện khi có; Nhật ký đã sửa).
+
 Ảnh cặp mockup | web (không commit, gửi PTA): `cap-v1` (GVCN việc chính) · `cap-v3` (bỏ tích 1) · `cap-v4` (bỏ hết) · `cap-w6` (trả lại trên dòng; web = Head) · `cap-k2` / `cap-k3` (375).
 
 ## Truy vết khung → thành phần → ảnh
@@ -36,14 +38,16 @@ PR 1 chỉ đổi luật máy chủ + gỡ nút "Đã xem"; bố cục mới (kh
 | v2 ô tích trên dòng, tích sẵn cả cụm, "Đưa vào xử lý x / n" | `dongVp` (`DongViPham truoc=`), chế độ `xl` | cap-v3 | KHỚP |
 | v3 dòng bỏ tích mờ + gạch + "→ Lịch sử dd/mm" | `DongViPham bo` + `nhanNho` | cap-v3 | KHỚP |
 | v3b bắt buộc · ở lại Chờ xử lý | `nhanNho` theo `yeuCauXuLy` | — (demo không có) | KHỚP (mã) |
-| v3c nhóm gập Lịch sử · tích lại | nhóm Lịch sử trong `khoiVp` khi `xl` | — | KHỚP (mã) |
+| v1 / v3c "Lịch sử vi phạm n ›" cuối khối · tích lại khi xử lý | nhóm gập Lịch sử trong `khoiVp` (cả lúc xem, không chỉ khi `xl`), chỉ hiện khi HV có vi phạm đã vào Lịch sử | — (HV demo chưa có vi phạm vào Lịch sử) | KHỚP (mã) |
+| v1 chân "Nhật ký · Người giao · Theo dõi · Lịch sử" | `LichSuGap` cuối panel, cùng tên + chữ phụ như mọi panel việc | cap-v1 | KHỚP (sửa khi rà: trước là "Lịch sử", ẩn khi 0 dòng) |
+| v1 nút tròn "Đang làm" đầu khung Phụ trách / Hạn | không vẽ | cap-v1 | KHÁC — GIỮ luật CV-2 (N113): nút Đang làm ⇄ Hoàn thành chỉ cho việc liên phòng ban; việc Xử lý xong bằng chính "Lưu xử lý" (đầu ra = lần xử lý), nút tay sẽ cho đánh dấu xong khi chưa có lần xử lý |
 | v4 bỏ hết · nút lưu tắt + lý do | `chon.size === 0` → nút tắt + "Tích ít nhất 1 vi phạm để lưu" | cap-v4 | KHỚP |
 | v5 nâng bậc → "Gửi Head duyệt · n vi phạm" | `NutVaTiep` chữ theo `cach` | — | KHỚP |
 | v9 / v9b Lịch sử · Khôi phục · Hoàn tác | nút Khôi phục (`canManage`) + Hoàn tác | — | KHỚP (mã) |
 | w5 / w6 Trả lại trên dòng, lý do mở tại chỗ | nút Trả lại + `KhoiTraLai` (TVV / Head / CX / QT) | cap-w6 | KHỚP |
 | w1 việc con thấy đủ vi phạm (L61) | `ViPhamCuaViec` trong `DaThucHienPanel` | — | KHỚP |
 | L62 chữ dưới dòng "GV ghi n vi phạm" | `mywork.ts` `phu` | cap-v1 (cột trái) | KHỚP |
-| Mô tả + Chờ xử lý chung một khối nổi | Mô tả = ô `OChu` riêng (sửa được), khối vi phạm ngay dưới | cap-v1 | KHÁC — GIỮ thao tác sửa Mô tả của khung việc |
+| Mô tả + Chờ xử lý chung một khối nổi | Mô tả = ô `OChu` riêng (sửa được), khối vi phạm ngay dưới | cap-v1 | KHÁC — GIỮ thao tác sửa Mô tả của khung việc (ô `OChu` có khung là kiểu chung "bấm là sửa" mọi panel; bỏ khung riêng ở đây = một ô sửa khác kiểu) |
 | Bậc: một hàng WL2 · WL3 · RP1 · RP2 · Không nâng | 4 cách: kế tiếp · Không nâng · Vượt bậc · Ngoài thang + chip bậc | cap-v3 | KHÁC — GIỮ luật bậc đã duyệt (Vượt bậc / Ngoài thang có chip riêng) |
 | Form: Bậc + Ghi chú | Bậc + Ngày + Người thực hiện + Ghi chú xử lý + Tài liệu | cap-v3 | KHÁC — GIỮ trường cũ (đầu ra cần ngày, người, tệp) |
 | Chân "Chưa lưu" bên trái | không chữ trạng thái; thêm "Lưu · việc tiếp ›" khi còn việc kế | cap-v3 | KHÁC — GIỮ `NutVaTiep` cũ |
@@ -66,6 +70,7 @@ PR 1 chỉ đổi luật máy chủ + gỡ nút "Đã xem"; bố cục mới (kh
 | Chữ dưới dòng việc chính | "n vi phạm" | "GV ghi n vi phạm" | L62 |
 
 ## Sửa thêm khi rà
+- Nhật ký (rà PTA cap-v1): panel Xử lý dùng "Lịch sử" + ẩn khi chưa có dòng → đổi về "Nhật ký · Người giao · Theo dõi · Lịch sử" như mọi panel việc.
 - 375: khối vi phạm là `grid` không đặt cột → cột nở theo dòng dài, chữ "Đưa vào xử lý x / n" dính mép phải. Thêm `grid-cols-[minmax(0,1fr)]`.
 
 ## [XM]

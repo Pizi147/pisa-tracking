@@ -284,7 +284,8 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     const khung = doc('web/src/ui/KhungPanel.tsx');
     assert(/DongKhungPanel\.Provider value=\{trongCot \|\| \(chan && !chan\.v3 && huy\) \? null : dong\}/.test(khung), 'KhungPanel phải tắt DongKhungPanel khi chân đã có nút Đóng mặc định');
     assert(/useContext\(DongKhungPanel\)/.test(doc('web/src/ui/KhuonViec.tsx')), 'NutDongPanel phải đọc DongKhungPanel');
-    assert(/huy: null, chinh: nutChinh/.test(doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx')), 'Xác nhận xử lý: huy: null (Đóng đi cùng NutVaTiep)');
+    /* Vi phạm bộ B (mockup v35 v2): chân chỉ có ở chế độ Xử lý — "Thôi" (ra khỏi chế độ) thay chỗ Đóng, KhungPanel tắt Đóng của NutVaTiep; đóng panel bằng ✕. */
+    assert(/chan=\{xl \? \{\s*huy: \{ nhan: t\('Thôi'\), onClick: thoiXl/.test(doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx')), 'Xác nhận xử lý: chân chế độ Xử lý huy = Thôi (không Đóng thứ hai)');
   });
 
   check('NEN (9) · E1: không còn Drawer; E3: Esc/mũi tên ở đầu trang, "Không tìm thấy học viên", "Bỏ qua tới nội dung"', () => {

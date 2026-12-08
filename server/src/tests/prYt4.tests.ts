@@ -1272,7 +1272,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   });
   check('YT4 (8) · Đề xuất QL duyệt: MỘT màn (#6): bằng chứng chọn trong form (tuỳ chọn — N117) → "Gửi Quản lý duyệt" = nháp → tải tệp → gửi; đóng khi dở xoá nháp', () => {
     const s = docW(`${YT}/XacNhanXuLyPanel.tsx`);
-    assert(/y-thuc\/de-xuat/.test(s) && /\/gui`/.test(s) && /t\('Gửi Head duyệt'\)/.test(s) && /taiTepCho\(/.test(s) && !/Tiếp: đính kèm bằng chứng/.test(s), 'luồng');
+    assert(/y-thuc\/de-xuat/.test(s) && /\/gui`/.test(s) && /t\('Gửi Head duyệt( · \{n\} vi phạm)?'/.test(s) && /taiTepCho\(/.test(s) && !/Tiếp: đính kèm bằng chứng/.test(s), 'luồng');
     assert(/api\.del\(`\/y-thuc\/xu-ly\/\$\{nhapDo\.current\}`\)/.test(s) && !/Cần đính kèm tệp hoặc liên kết/.test(s), 'xoá nháp; tệp không bắt buộc (N117)');
     /* TINH-HINH (mockup v20 D): không còn nút chữ "Đề xuất QL duyệt" — chọn cách xử lý tại chỗ (4 ô). */
     /* CV-6 (mockup v30 d7): "Cách xử lý" → nút đoạn "Bậc xử lý" (4 cách, ẩn cách không dùng được). */
