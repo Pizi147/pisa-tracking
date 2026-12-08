@@ -56,9 +56,16 @@ export async function runPrTheoDoiViecTests(t: YThucTestKit) {
     } else console.log('    (seed không có việc Báo cáo PH của GVCN MB FT 101 — bỏ phần BC)');
     assert(caseId, 'seed: cần Case mở của MB FT 101');
     assert(ma(() => td.docTheoDoiViec(P.cpManager, 'case', String(caseId))) === 403, 'Head chi nhánh khác đọc được người theo dõi Case');
-    const c = td.themTheoDoiViec(P.mbManager, 'case', String(caseId), { userIds: [ai] });
-    assert(c.theoDoi.some((x: any) => x.id === ai) && c.lichSu.length === 1, JSON.stringify(c));
-    assert(conn.prepare(`SELECT 1 FROM viec_theo_doi WHERE loai = 'case' AND ref_id = ? AND user_id = ?`).get(caseId, ai), 'Case không lưu theo id Case');
+    /* PR ① (N167): GVCN lớp (ai) theo dõi Case MẶC ĐỊNH — không dòng; thêm lại là thừa; tự bỏ / tự thêm lại = lịch sử theo id Case. */
+    const k = String(caseId);
+    assert(td.docTheoDoiViec(P.mbManager, 'case', k).theoDoi.some((x: any) => x.id === ai && x.nguon === 'mac_dinh'), 'GVCN không theo dõi Case mặc định');
+    assert(td.themTheoDoiViec(P.mbManager, 'case', k, { userIds: [ai] }).lichSu.length === 0, 'thêm người đang theo dõi mặc định ghi lịch sử thừa');
+    const bo = td.boTheoDoiViec(P.lrTeacher, 'case', k, ai);
+    assert(!bo.theoDoi.some((x: any) => x.id === ai) && bo.lichSu.length === 1, `tự bỏ mặc định: ${JSON.stringify(bo)}`);
+    const lai = td.themTheoDoiViec(P.lrTeacher, 'case', k, { userIds: [ai] });
+    assert(lai.theoDoi.some((x: any) => x.id === ai) && lai.lichSu.length === 2, `tự thêm lại: ${JSON.stringify(lai)}`);
+    assert(!conn.prepare(`SELECT 1 FROM viec_theo_doi WHERE loai = 'case' AND ref_id = ?`).get(caseId)
+      && (conn.prepare(`SELECT COUNT(*) AS n FROM viec_giao_lan WHERE loai = 'case' AND ref_id = ?`).get(caseId) as any).n === 2, 'Case: người mặc định thêm dòng / lịch sử không theo id Case');
   }));
 
   check('TDV-3 · số câu: đọc 1 câu + kiểm việc; thêm có trần; /my-work không đổi số câu khi có người theo dõi', () => thu(() => {
@@ -125,9 +132,52 @@ export async function runPrTheoDoiViecTests(t: YThucTestKit) {
     conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('cham', ?, ?, 'tay', ?, ?)`).run(id, ngoai.userId, P.coreTeacher.userId, luc);
     conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('case', ?, ?, 'tay', ?, ?)`).run(caseId, ngoai.userId, P.mbManager.userId, luc);
     xoaNho();
-    const r = td.nhomTheoDoiViec(ngoai);
-    assert(!r.length, `tab lộ việc người xem không xem được: ${JSON.stringify(r)}`);
+    /* GV `ngoai` vẫn theo dõi mặc định Case lớp mình dạy (PR ①) — chỉ kiểm việc của MB FT 101 không lộ. */
+    const r = td.nhomTheoDoiViec(ngoai), lo = r.flatMap((g: any) => g.mo.concat(g.vuaXong)).filter((d: any) => d.khoa === kChamMo || d.khoa === String(caseId));
+    assert(!lo.length, `tab lộ việc người xem không xem được: ${JSON.stringify(lo)}`);
     assert(ma(() => td.docTheoDoiViec(ngoai, 'cham', kChamMo)) === 403, 'GV lớp khác đọc được người theo dõi việc chấm');
+  }));
+
+  const meeting: any = await import('../worklist/meeting.ts');
+  check('TDV-6 · PR ① (bảng 8.1): việc Giao GV theo lớp (teacher_task) vào tab Đang theo dõi của người theo dõi', () => thu(() => {
+    const lop = (conn.prepare(`SELECT id FROM classes WHERE code = 'MB FT 101'`).get() as any).id;
+    const ng = P.subjectTeacher;
+    const v = meeting.createTask(P.mbManager, { kind: 'teacher_task', classId: lop, topic: 'listening', title: 'TDV-6 giao GV theo lớp', assigneeUserId: P.coreTeacher.userId, followerIds: [ng.userId] });
+    const id = Number(v?.id ?? v?.taskId ?? (conn.prepare(`SELECT id FROM tasks WHERE title = 'TDV-6 giao GV theo lớp'`).get() as any)?.id);
+    assert(conn.prepare(`SELECT 1 FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ? AND user_id = ?`).get(id, ng.userId), 'seed: người theo dõi chưa lưu');
+    xoaNho();
+    const g = giaoViec.viecTheoDoi(ng).nhom.find((x: any) => x.loai === 'van_hanh');
+    assert(g?.mo.some((d: any) => d.refId === id), `tab thiếu việc Giao GV theo lớp: ${JSON.stringify(g ?? null)}`);
+  }));
+
+  const tdm: any = await import('../worklist/theoDoiMacDinh.ts');
+  check('TDV-7 · PR ① (PTA 08/12): việc con lẻ ĐỨNG MỘT MÌNH (Trao đổi với PH không gắn SOS / tuyến) — GVBM lớp em theo dõi mặc định khi đọc (panel + tab), không dòng; nhận chuông đổi hạn; bỏ = lịch sử, rời tab; Trao đổi với PH của SOS không tính (thấy qua việc chính SOS)', () => thu(() => {
+    const lop = (conn.prepare(`SELECT id FROM classes WHERE code = 'MB FT 101'`).get() as any).id;
+    const em = (conn.prepare(`SELECT student_id AS id FROM enrollments WHERE class_id = ? AND status = 'active' ORDER BY id LIMIT 1`).get(lop) as any).id;
+    const gvbm = (tdm.gvCuaLop([lop]) as number[]).find((u) => u !== tdm.gvcnCuaLop(lop));
+    assert(gvbm, 'seed: MB FT 101 không có GVBM');
+    const gv = loadPrincipal(gvbm!);
+    const now = new Date().toISOString();
+    /* Việc lẻ thật đứng một mình = Trao đổi với PH · Tình hình học tập (tinh_hinh_id, liên kết mềm); không nguồn nào thì máy chủ coi là đề xuất đã rút. */
+    const le = Number(conn.prepare(`INSERT INTO viec_bao_ph (student_id, nhan, han, trang_thai, tao_luc, tinh_hinh_id) VALUES (?, 'TDV-7 lẻ', ?, 'mo', ?, 9000007)`).run(em, now.slice(0, 10), now).lastInsertRowid);
+    assert(giaoViec.nhomViecLe('bao_ph', {}, false) === 'hv' && giaoViec.nhomViecLe('tra_lai', {}, false) === 'vi_pham' && giaoViec.nhomViecLe('nhan_tin', {}, false) === 'ban_giao', 'nhóm việc lẻ đứng một mình sai');
+    assert(giaoViec.nhomViecLe('phoi_hop', {}, false) === null && giaoViec.nhomViecLe('bao_ph', { lenh_chuyen_id: 1 }, true) === null && giaoViec.nhomViecLe('nhan_tin', {}, true) === null, 'việc trong việc chính vẫn tính mặc định');
+    const k = giaoViec.xemGiaoViec(gv, 'bao_ph', le);
+    assert(k.theoDoi.some((x: any) => x.id === gvbm && x.nguon === 'mac_dinh') && k.toiTheoDoi, `panel thiếu GVBM mặc định: ${JSON.stringify(k.theoDoi)}`);
+    assert(!conn.prepare(`SELECT 1 FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ?`).get(le), 'mặc định đã ghi dòng viec_theo_doi');
+    xoaNho();
+    assert(giaoViec.viecTheoDoi(gv).nhom.find((x: any) => x.loai === 'bao_ph')?.mo.some((d: any) => d.refId === le), 'tab GVBM thiếu việc lẻ đứng một mình');
+    giaoViec.suaHan(P.mbManager, 'bao_ph', le, { han: new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10), hanCu: null });
+    assert(conn.prepare(`SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key LIKE ?`).get(gvbm, `gv:bao_ph:${le}:han:%`), 'người theo dõi mặc định không nhận chuông đổi hạn');
+    giaoViec.boTheoDoi(gv, 'bao_ph', le, gvbm);
+    xoaNho();
+    assert(!giaoViec.xemGiaoViec(gv, 'bao_ph', le).theoDoi.some((x: any) => x.id === gvbm), 'bỏ theo dõi mặc định vẫn còn ở panel');
+    assert(!giaoViec.viecTheoDoi(gv).nhom.find((x: any) => x.loai === 'bao_ph')?.mo.some((d: any) => d.refId === le), 'bỏ theo dõi mặc định vẫn còn ở tab');
+    const ph = conn.prepare(`SELECT x.id, x.student_id FROM sos_coordination_actions x JOIN enrollments e ON e.student_id = x.student_id AND e.status = 'active' AND e.class_id = ? WHERE NOT EXISTS (SELECT 1 FROM viec_bao_ph b WHERE b.phoi_hop_id = x.id) ORDER BY x.id LIMIT 1`).get(lop) as any;
+    if (ph) {
+      const sos = Number(conn.prepare(`INSERT INTO viec_bao_ph (student_id, nhan, han, trang_thai, tao_luc, phoi_hop_id) VALUES (?, 'TDV-7 SOS', ?, 'mo', ?, ?)`).run(ph.student_id, now.slice(0, 10), now, ph.id).lastInsertRowid);
+      assert(!giaoViec.xemGiaoViec(P.mbManager, 'bao_ph', sos).theoDoi.some((x: any) => x.nguon === 'mac_dinh'), 'Trao đổi với PH của SOS vẫn tính mặc định riêng');
+    }
   }));
 }
 /** Trần câu = đo + đệm (02/12): đọc = kiểm lớp / quyền + 1 câu đọc · thêm = kiểm + người nhận + ghi + đọc lại · tab = 1 câu + ngữ cảnh Case (1 câu) + mỗi người giữ (nạp vai + lượt + Báo cáo PH; đo 23) · thêm +1 câu / người được thêm (nạp vai kiểm quyền xem; đo 9). */
