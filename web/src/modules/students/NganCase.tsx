@@ -174,6 +174,8 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   const tenHv = data.student?.name ?? hocVien ?? null;
   /* N126 ㉔ (N97, mockup v30): thao tác ít dùng vào ⋯ đầu panel — cùng điều kiện nút cũ trong thân (`ThanCase` ẩn nút khi có `hanhDong`). */
   const mucMenu: MucMenu[] = [
+    /* L05 (mockup v35 c4): ⋯ cùng mục ở mọi việc — "Sửa nội dung" = mở ô sửa tên Case, kỹ năng (cùng nút ✎ ở tiêu đề). */
+    ...(sua && !suaTen ? [{ key: 'sua-nd', nhan: t('Sửa nội dung'), onChon: () => setSuaTen(true) }] : []),
     ...Object.values(menuPa).flat(),   // v33 c1e: lối ít dùng của form Xác nhận PA đang mở
     ...(coKtd
       ? [{ key: 'ktd', nhan: t('Không cần theo dõi…'), onChon: () => setHd('ktd') }] : []),

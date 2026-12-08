@@ -1,7 +1,7 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api } from '../lib/api.ts';
 import { useApi } from '../lib/useApi.ts';
-import { KhungPanel } from './KhungPanel.tsx';
+import { BaoMucDau, KhungPanel } from './KhungPanel.tsx';
 import { BoLocDoan, Empty, ErrorState, Skeleton } from './ui.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -130,13 +130,25 @@ export function DsLichSu({ dong, gioiHan, rong }: { dong: DongLs[]; gioiHan?: nu
  * GẬP "Lịch sử · n" (GD-4c, H4) — vỏ chung quanh `DsLichSu`. `so` = 0: không vẽ (lời 40); `null` = chưa biết số (đọc khi mở) → chỉ "Lịch sử".
  * `onMo`: báo mở / gập (nơi đọc lười gọi API khi mở).
  */
-export function LichSuGap({ so, tieuDe, phu, moSan, onMo, className, children }: {
+export function LichSuGap({ so, tieuDe, phu, moSan, onMo, menu, className, children }: {
   so: number | null; tieuDe?: string; /** chữ mờ sau tên (CV-2 v30: "Người giao · Theo dõi · Lịch sử") */ phu?: string; moSan?: boolean; onMo?: (mo: boolean) => void; className?: string; children: ReactNode;
+  /** L05 (mockup v35 c4): thêm "Lịch sử" vào ⋯ đầu panel — chọn = mở khối này + cuộn tới. Một khối mỗi panel. */ menu?: boolean;
 }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  const baoMucDau = useContext(BaoMucDau);
+  const coMenu = !!menu && !!baoMucDau && so !== 0;
+  useEffect(() => {
+    if (!coMenu) return undefined;
+    baoMucDau!('lich-su', { key: 'lich-su', nhan: t('Lịch sử'), onChon: () => {
+      const el = ref.current; if (!el) return;
+      el.open = true; el.scrollIntoView({ block: 'start', behavior: 'smooth' }); el.querySelector('summary')?.focus({ preventScroll: true });
+    } });
+    return () => baoMucDau!('lich-su', null);
+  }, [coMenu, baoMucDau]);
   if (so === 0) return null;
   const ten = tieuDe ?? t('Lịch sử');
   return (
-    <details className={`ls${className ? ` ${className}` : ''}`} open={moSan} onToggle={onMo ? (e) => onMo(e.currentTarget.open) : undefined}>
+    <details ref={ref} className={`ls${className ? ` ${className}` : ''}`} open={moSan} onToggle={onMo ? (e) => onMo(e.currentTarget.open) : undefined}>
       <summary><DauLs chu={so === null ? ten : `${ten} · ${so}`} phu={phu} /></summary>
       {children}
     </details>

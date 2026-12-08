@@ -68,7 +68,10 @@ export function MenuDong({ muc: mucGoc, nhan = t('Thao tác khác'), bieuTuong =
   tieuDeDay?: string;
 }) {
   const mucThem = useContext(MucDauPanel);
-  const muc = mucThem.length ? [...mucGoc, ...mucThem] : mucGoc;
+  /* L05: mục thân panel gửi lên chen TRƯỚC mục nguy hiểm của panel (Xoá luôn cuối — N153 ③). */
+  const iNguy = mucGoc.findIndex((m) => m.nguyHiem);
+  const muc = !mucThem.length ? mucGoc : iNguy < 0 ? [...mucGoc, ...mucThem.filter((m) => !m.nguyHiem), ...mucThem.filter((m) => m.nguyHiem)]
+    : [...mucGoc.slice(0, iNguy), ...mucThem.filter((m) => !m.nguyHiem), ...mucGoc.slice(iNguy), ...mucThem.filter((m) => m.nguyHiem)];
   const [mo, setMo] = useState(false);
   const nut = useRef<HTMLButtonElement>(null);
   const hop = useRef<HTMLDivElement>(null);

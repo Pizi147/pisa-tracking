@@ -201,7 +201,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
   const nutTep = data?.viewer.canTep ? <button type="button" aria-label={t('Đính tệp vào việc')} title={t('Đính tệp vào việc')} onClick={() => tepRef.current?.()}>
     <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round"><path d="M10.5 4.5 5.6 9.4a1.6 1.6 0 0 0 2.3 2.3l5-5a3 3 0 0 0-4.3-4.3l-5 5a4.4 4.4 0 0 0 6.2 6.2l4.2-4.2" /></svg></button> : null;
   const menuViec = data ? [
-    ...(data.viewer.canEdit ? [{ key: 'sua', nhan: t('Sửa công việc'), onChon: () => setEditing(true) }] : []),
+    ...(data.viewer.canEdit ? [{ key: 'sua', nhan: t('Sửa nội dung'), onChon: () => setEditing(true) }] : []),
     /* N137: chưa có việc con → không khối "Việc con" rỗng; thêm việc con ở ⋯. */
     ...(data.viewer.canEdit && !data.note && !themMoTa ? [{ key: 'mo-ta', nhan: t('Thêm mô tả'), onChon: () => setThemMoTa(true) }] : []),
     ...(data.viewer.canThemCon ? [{ key: 'viec-con', nhan: t('Thêm việc con'), onChon: () => setAddingSub(true) }] : []),
@@ -310,7 +310,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
             </section>
           )}
 
-          <LichSuGap so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
+          <LichSuGap menu so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
             {lichSu.length === 0 ? <p className="m-0 text-xs text-faint">{t('Chưa có cập nhật nào.')}</p> : (
               <ul className="m-0 mt-1 list-none space-y-2 p-0">
                 {lichSu.map((l, i) => (
