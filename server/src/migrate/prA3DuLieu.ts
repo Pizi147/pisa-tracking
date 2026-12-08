@@ -71,8 +71,8 @@ export function khoiPhucPaN157(conn: any): number[] {
 export function migratePrA3MoLaiPa(conn: any, applied: string[]) {
   if (conn.prepare('SELECT 1 FROM demo_config WHERE key = ?').get(KHOA_MO_LAI_PA_N157)) return;
   const k = moLaiPaN157(conn);
-  conn.prepare('INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_MO_LAI_PA_N157, demoToday(), nowIso());
-  if (k.moLai.length || k.boQua.length) {
+  if (k.moLai.length || k.boQua.length) {   // DB không có PA luật cũ → không ghi khoá (migrate chạy lặp không đổi dòng — DEPLOY-1c); quét lại rẻ, không đổi gì
+    conn.prepare('INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_MO_LAI_PA_N157, demoToday(), nowIso());
     applied.push(`N157: mở lại ${k.moLai.length} PA GV bị khép "Được thay thế" (${k.moLai.join(', ') || '—'})`
       + (k.boQua.length ? `; bỏ qua ${k.boQua.map((b) => `PA ${b.id} — ${b.lyDo}`).join('; ')}` : '') + ' (khôi phục: khoiPhucPaN157).');
   }
