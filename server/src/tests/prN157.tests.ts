@@ -61,4 +61,14 @@ export async function runPrN157Tests(t: YThucTestKit) {
     const d2 = cases.caseDetail(P.lrTeacher, c) as any;
     assert(typeof d2.themPaChan === 'string' && /3 PA/.test(d2.themPaChan), `đủ 3: ${d2.themPaChan}`);
   });
+
+  check('N157-4 · PA đang chờ được thay (Đổi PA chờ Head — `superseded_by`) không tính: PA gốc + PA mới chờ duyệt = 1 chỗ', () => {
+    const c = caseThu('doi');
+    themPa(c, 0); themPa(c, 1);
+    const [goc, moi] = dangChay(c).map((x) => x.id);
+    conn.prepare('UPDATE case_interventions SET superseded_by = ? WHERE id = ?').run(moi, goc);
+    assert((cases.caseDetail(P.lrTeacher, c) as any).themPaChan === null, 'caseDetail đếm cả PA gốc đang chờ đổi');
+    themPa(c, 2); themPa(c, 3);   // 4 dòng đang chạy = 3 chỗ (gốc chờ đổi không tính)
+    assert((cases.caseDetail(P.lrTeacher, c) as any).themPaChan !== null, 'đủ 3 chỗ thì chặn');
+  });
 }

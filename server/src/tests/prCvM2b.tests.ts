@@ -131,6 +131,21 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     assert(!vxCua(B).x.some((v: any) => v.key === `action:${a}`), 'B thấy kỳ A đã ghi');
   }));
 
+  check('CVM2b-7c · F05: PA người giữ KHÁC chủ Case (GVBM C) — Case chuyển X→B sau kỳ C đã ghi → "Vừa xong" của C vẫn có dòng, X không (mốc chuyển chỉ cho PA theo chủ)', () => thu(() => {
+    const a = taoPa(72);
+    conn.prepare('UPDATE case_interventions SET action_due = ? WHERE id = ?').run(domain.addDaysIso(TODAY, -3), a);
+    assert(ghi(P.lrTeacher, a, 'partial', CHUNG) === 200, 'C ghi Kết quả PA');
+    const [B, X] = [P.sTeacher, P.w1Teacher, P.w2Teacher].filter((q: any) => q.userId !== P.lrTeacher.userId);
+    const caseId = (conn.prepare('SELECT case_id FROM case_interventions WHERE id = ?').get(a) as any).case_id as number;
+    /* GVBM Listening vẫn là C (người giữ PA); chỉ chủ Case đổi X → B, mốc hôm nay */
+    conn.prepare('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?').run(B.userId, caseId);
+    conn.prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc, nguoi_cu, ngay) VALUES ('chuyen_lop:moc', ?, NULL, ?, 0, NULL, ?, ?, ?)`)
+      .run(caseId, TODAY, NOW, X.userId, TODAY);
+    xoaNho();
+    assert(vxCua(P.lrTeacher).x.some((v: any) => v.key === `action:${a}`), 'C (người giữ PA) mất dòng kỳ đã ghi');
+    assert(!vxCua(X).x.some((v: any) => v.key === `action:${a}`), 'chủ cũ X nhận dòng PA không theo chủ');
+  }));
+
   check('CVM2b-8 · Vừa xong: việc chấm (lớp × tuần × người) xong khi ĐỦ ô, ngày xong = ô cuối; còn một ô trống → không; người khác không thấy', () => thu(() => {
     const ids = new Set((Object.values(P) as any[]).map((q) => q.userId));
     const g = (conn.prepare(`SELECT n.nguoi, a.class_id AS lop, n.tuan, COUNT(*) AS so FROM nghia_vu n JOIN assessment_attempts a ON a.id = CAST(substr(n.khoa, 5, instr(substr(n.khoa, 5), ':') - 1) AS INTEGER)

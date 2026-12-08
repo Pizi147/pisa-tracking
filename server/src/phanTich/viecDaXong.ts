@@ -410,7 +410,10 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }): ViecX
   for (const r of kq) {
     const xong = String(r.xong).slice(0, 10);
     const k = r.nhom_bo_tro ?? `iv:${r.iv}`;
-    if (chuLucTheoSuKien(suKien, r.case_id, String(r.han ?? xong).slice(0, 10), giu!.get(r.iv)) !== p.userId || (motPa.get(k)?.xong ?? '') >= xong) continue;
+    /* chỉ PA mà người giữ = chủ Case (đi theo chủ): Bổ trợ chung / Người dạy / GVBM khác chủ giữ như `nguoiGiuKetQua` */
+    const g = giu!.get(r.iv);
+    const nguoi = g != null && g === r.owner_user_id ? chuLucTheoSuKien(suKien, r.case_id, String(r.han ?? xong).slice(0, 10), g) : g;
+    if (nguoi !== p.userId || (motPa.get(k)?.xong ?? '') >= xong) continue;
     motPa.set(k, xongDong({ key: `action:${r.iv}`, group: 'ghi_ket_qua_pa', urgency: 'normal', due: r.han ?? null, studentId: r.hv, studentName: r.ten ?? '', classId: r.lop ?? null,
       classCode: r.ma ?? null, ownerId: p.userId, tieuDe: `Ghi kết quả PA${sauCham(r.topic, ctCua(r.lop))}`, contextLabel: null, count: null, actionLabel: '',
       href: duongHoSoHocVien(r.hv, { caseId: r.case_id, paId: r.iv }), caseId: r.case_id, paId: r.iv }, xong));

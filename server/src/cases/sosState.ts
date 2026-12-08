@@ -34,9 +34,9 @@ export const PA_NO_KET_QUA = (iv = 'iv', sc = 'sc', s = 's') => `${iv}.status IN
   AND ${sc}.status != 'done' AND ${HV_DANG_HOC_SQL(s)} AND NOT ${CASE_SAU_THI_SQL(sc, `${s}.id`)}`;
 /**
  * N157 (chủ SP 09/12): PA ĐANG CHẠY cho trần "tối đa 3 PA / Case" — mở (chưa xong / huỷ), không phải PA máy gán chưa xác nhận (quy chế / Bổ trợ chờ).
- * Đề xuất chờ Head duyệt có tính (duyệt xong là chạy — không vượt trần sau duyệt).
+ * Đề xuất chờ Head duyệt có tính (duyệt xong là chạy — không vượt trần sau duyệt); PA đang chờ được thay (`superseded_by`: Đổi PA / Giữ PA của tôi chờ Head) không tính — PA thay nó đã chiếm chỗ.
  */
-export const PA_DANG_CHAY = (iv = 'iv') => `(${iv}.status IN ('planned', 'started') AND ${iv}.closed_reason IS NULL AND ${NOT_UNCONFIRMED_PRESET(iv)})`;
+export const PA_DANG_CHAY = (iv = 'iv') => `(${iv}.status IN ('planned', 'started') AND ${iv}.closed_reason IS NULL AND ${iv}.superseded_by IS NULL AND ${NOT_UNCONFIRMED_PRESET(iv)})`;
 export const TOI_DA_PA_CHAY = 3;
 export const LY_DO_DU_PA = `Đủ ${TOI_DA_PA_CHAY} PA đang chạy — kết thúc một PA rồi mới thêm PA mới.`;
 /** Số PA đang chạy của Case (trừ PA `boQua`) — một câu. */

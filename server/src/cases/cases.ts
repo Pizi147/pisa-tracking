@@ -2752,7 +2752,7 @@ export function caseDetail(p: Principal, caseId: number) {
     if (ds.length) x.chonPa = ds.map((g) => ({ id: g.id, kind: g.kind, description: g.description ?? null, performer: g.performer }));
   }
   /* N157: cùng điều kiện `PA_DANG_CHAY` (sosState) — đọc từ danh sách đã nạp, 0 câu thêm. */
-  const soPaChay = interventions.filter((x) => (x.status === 'planned' || x.status === 'started') && !x.closedReason && !(x.preset && !x.confirmedAt)).length;
+  const soPaChay = interventions.filter((x) => (x.status === 'planned' || x.status === 'started') && !x.closedReason && x.supersededBy == null && !(x.preset && !x.confirmedAt)).length;
 
   const dongFu = conn
     .prepare(
