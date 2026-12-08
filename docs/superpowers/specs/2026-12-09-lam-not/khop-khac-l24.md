@@ -9,15 +9,17 @@ Code: `shared/domain/luuTru.ts` (`gopLuuTru`, mới) · `web/src/modules/student
 
 | Khung | Ý | Thành phần web | Ảnh | Kết luận |
 |---|---|---|---|---|
-| f0 | Lưu trữ có tab "Công việc" (sau HV, trước Đã xoá), số = tổng việc | `TabBar` thêm `viec`, số = tổng `dem` | web-f0-1440-dark · light · 375 | KHỚP |
-| f0 | Ô "Tìm trong Lưu trữ…" | ô tìm chung của trang, placeholder theo tab, `type=search` | web-f0-* · web-f3-tim | KHỚP |
+| f0 | Lưu trữ có tab "Công việc", thứ tự Lớp · HV · Công việc · Đã xoá, số = tổng việc | `TabBar` thêm `viec`, số = tổng `dem` | web-f0-1440-dark · light · 375 | KHỚP |
+| f0 | Ô "Tìm trong Lưu trữ…" có kính lúp | ô tìm chung của trang (`<label>` + kính lúp, `pl-8`), placeholder theo tab, `type=search` | web-f0-* · web-f3-tim | KHỚP |
+| f0 | Chip kỹ năng ở cột Chi tiết dòng chấm bài (`dongXong`) | `OChiTiet`: `kyNang` hoặc tách từ tên môn của điểm (0 câu thêm) — áp cả Công việc | web-f0-* · web-f0s | KHỚP |
+| f1 | Đợt MT mới trước (MT3 → MT1) | `gopLuuTru` xếp theo số MT giảm | web-f0-* · web-f0s | KHỚP |
 | f0 | Ngày hoàn thành Từ – Đến | `ONgay` gõ được + nút lịch (luật ô ngày), "Bỏ ngày" khi đã chọn | web-ngay-1440-dark | KHỚP |
 | f0 | 5 nhóm việc có số, mở nhóm đầu có việc | `BangNhom` (cùng Công việc), `dem` từng nhóm từ máy chủ | web-f0-* | KHỚP |
 | f1 | Chấm bài theo đợt MT (MT1 · Final Test…) | `gopLuuTru` khoá MT# / `ATTEMPT_KIND_SHORT` | web-f1-1440-dark | KHỚP (nhãn "Final Test" — XM 5) |
 | f2 | Case / PA theo HV rồi kỹ năng · Vi phạm, Trao đổi PH theo HV · SOS theo HV rồi MT# | `gopLuuTru` | web-f2-1440-dark | KHỚP |
 | f2 | Hồ sơ theo lớp rồi ngày · Vận hành theo tháng | `gopLuuTru` ("Tháng m/y") | phép kiểm `prCvTab` "L24 · gopLuuTru" | KHỚP (kiểm mã, demo không có việc cũ nhóm này) |
 | f3 | Tìm → chỉ nhóm / cụm khớp, số nhóm theo tìm | tìm ở máy chủ (`q`), `dem` theo tìm | web-f3-tim-1440-dark | KHỚP |
-| f0 | Kính lúp trong ô tìm, "?" cạnh tiêu đề | — (ô tìm chung cả trang không kính lúp; "?" trang Lưu trữ chưa có) | — | KHÁC nhỏ, giữ một mẫu ô tìm toàn trang — ngoài phạm vi L24 |
+| f0 | "?" cạnh tiêu đề | nút "?" đầu trang có sẵn (Hướng dẫn màn này) + mục mới "Việc đã xong hơn 30 ngày" ở trang `luu-tru` (5 vai, VI + EN) | — | KHÁC nhỏ — XM 8 |
 | f4 | Rỗng: câu nêu không có việc khớp | `EmptyState` trong `DanhSachLuuTru` | web-f4-rong-1440-dark | KHỚP |
 | a4 | Tìm ở Chưa hoàn thành, 30 ngày không khớp → "Tìm trong Lưu trữ ›" | `goiXong` + `duongLuuTru` (mang `q`, nhóm, `nguoi`) | web-a4-1440-dark → web-a4-sang-lt-1440-dark | KHỚP |
 | b2 | Cuối cụm "Hoàn thành hơn 1 tuần" → link Lưu trữ | `CumXong` hết lượt → "Việc cũ hơn 30 ngày ở Lưu trữ ›" | web-b2-1440-dark | KHỚP (không kèm số — XM 6) |
@@ -35,6 +37,9 @@ Code: `shared/domain/luuTru.ts` (`gopLuuTru`, mới) · `web/src/modules/student
 5. **Nhãn "Final Test"** thay "Final" (dùng `ATTEMPT_KIND_SHORT` chung; Thi = thi thật, Test = MT / Progress / Final…).
 6. **Link Lưu trữ không kèm số**: đếm việc > 30 ngày cần thêm một câu mỗi lần mở Công việc — không đáng (luật compute).
 7. **Số tab Công việc chỉ hiện khi đã mở tab**: vào Lưu trữ không gọi thêm `/my-work/da-xong`.
+8. **"?" dùng nút đầu trang có sẵn** (luật L15: trợ giúp = "?" đầu trang), không thêm nút thứ hai cạnh tiêu đề; nội dung là mục hướng dẫn mới.
+9. **SOS đã xong chưa có tên HV / MT#**: máy chủ trả `hv: null` cho SOS (`server/src/phanTich/viecDaXong.ts` ~dòng 204), nên nhóm "SOS theo HV rồi MT#" rơi về một cụm. Sửa = thêm cột vào câu sẵn có (0 câu thêm) — việc máy chủ, chưa làm trong L24.
+10. **Vận hành trong demo = 0**: gộp theo tháng chỉ kiểm bằng phép kiểm mã.
 
 ## Thao tác TRƯỚC → SAU
 
@@ -51,6 +56,10 @@ Không mất thao tác: tab Lớp · HV · Đã xoá, Quay lại học, chọn n
 
 Scratchpad `lt\anh\` (không commit): `web-*.png` (f0 1440 tối / sáng + 375, f1, f2, f3-tim, f4-rong, ngay, a4, a4-sang-lt, b2) cặp với `mock-*.png` (f0 – f4, a4, b2, g5).
 DB demo, ngày 14/09/2026, tài khoản Trần Ngọc Hà (5 việc trong Lưu trữ). Kịch bản bấm thử `lt\chup.mjs`: ĐẠT hết.
+
+Bộ ảnh có dữ liệu `lt\anh2\` (kịch bản `lt\chup2.mjs`, ĐẠT hết, kể cả Quay lại giữ URL / tab / nhóm / chữ tìm / ngày): DB demo cục bộ đã migrate, đặt **Ngày demo 20/10/2026**
+(`PUT /api/demo/config`, không sửa bảng) để việc demo xong tháng 7 – 9 thành > 30 ngày; xong trả về 14/09. Hà: Chấm bài 9 · Case 12 · Ý thức 14 · Hồ sơ 4 · Vận hành 0.
+Speaking chụp bằng GV Phạm Thu Trang (`web-f0s-1440-dark`).
 
 ## Tốc độ + compute
 

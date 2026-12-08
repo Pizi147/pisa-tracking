@@ -536,7 +536,7 @@ const HD_QL_DAY: HuongDan = {
     {
       id: 'luu-tru', ten: 'Lưu trữ', duong: ['/hoc-vien/luu-tru'],
       dangO: { cau: 'Lớp đã kết thúc và HV đã lưu trữ.', truoc: { chu: 'Học viên & Lớp', duong: HV } },
-      muc: [{ id: 'ql-luu-tru', viec: 'luu-tru', ten: 'Tạm dừng, kết thúc học, xem Lưu trữ', buoc: ['Ba tab: <b>Lớp đã kết thúc</b> · <b>Học viên đã lưu trữ</b> · <b>Đã xoá</b>; chia theo chi nhánh, học viên theo lớp cuối.', 'Mỗi HV: <b>Tổng kết</b> · <b>Quay lại học</b>; chọn nhiều HV để quay lại một lần.'] }],
+      muc: [{ id: 'ql-luu-tru', viec: 'luu-tru', ten: 'Tạm dừng, kết thúc học, xem Lưu trữ', buoc: ['Bốn tab: <b>Lớp đã kết thúc</b> · <b>Học viên đã lưu trữ</b> · <b>Công việc</b> · <b>Đã xoá</b>; chia theo chi nhánh, học viên theo lớp cuối.', 'Mỗi HV: <b>Tổng kết</b> · <b>Quay lại học</b>; chọn nhiều HV để quay lại một lần.'] }, { id: 'ql-lt-viec', ten: 'Việc đã xong hơn 30 ngày', buoc: ['Tab <b>Công việc</b>: theo nhóm việc · đợt MT · HV · lớp · tháng.', '<b>Tìm trong Lưu trữ…</b> · <b>Ngày hoàn thành</b> · bấm dòng mở việc.'] }],
     },
     {
       id: 'lich-test', ten: 'Lịch Test tuần', duong: ['/test', TEST],

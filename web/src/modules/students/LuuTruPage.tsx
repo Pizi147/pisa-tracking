@@ -277,8 +277,12 @@ export default function LuuTruPage() {
         {/* Ô chi nhánh chung (D3 `OChiNhanh`: nhãn trong ô, tự ẩn khi chỉ một chi nhánh) — mockup ghi "Xem"; giữ một mẫu mọi trang. */}
         {/* L24: tab Công việc là việc của một người (máy chủ không lọc chi nhánh) — không ô chi nhánh. */}
         {tab !== 'viec' && <BranchFilter branchId={branchId} onBranch={(id) => setParam({ cn: id ? String(id) : null, branchId: null })} />}
-        <input type="search" className="field w-full sm:ml-auto sm:w-80" aria-label={t('Tìm')} placeholder={tab === 'viec' ? t('Tìm trong Lưu trữ…') : t('Tìm tên, mã học viên hoặc mã lớp…')}
-          value={draftQ} onChange={(e) => setDraftQ(e.target.value)} />
+        {/* L24 (mockup v35 f0): kính lúp trong ô như ô tìm Công việc. */}
+        <label className="relative w-full sm:ml-auto sm:w-80">
+          <svg aria-hidden viewBox="0 0 16 16" className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 fill-none stroke-current text-dim" strokeWidth={1.6} strokeLinecap="round"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg>
+          <input type="search" className="field w-full pl-8" aria-label={t('Tìm')} placeholder={tab === 'viec' ? t('Tìm trong Lưu trữ…') : t('Tìm tên, mã học viên hoặc mã lớp…')}
+            value={draftQ} onChange={(e) => setDraftQ(e.target.value)} />
+        </label>
       </div>
 
       <HangTab panelId="luu-tru-ds" ariaLabel={t('Lưu trữ')} value={tab} onChange={(k) => setParam({ tab: k === 'lop' ? null : k })}
