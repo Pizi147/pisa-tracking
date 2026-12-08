@@ -1,7 +1,7 @@
 # v35 · Trao đổi với PH theo lô (N171 việc 2) — ghi chú mockup
 
 Đề bài: `plan.md` N171 (chủ SP 08/12 tối: "panel trao đổi với PH theo lô khó dùng — theo khung SOS"). Model: Opus 5.5 · high.
-**Mockup là đề xuất chờ chủ SP duyệt, chưa là luật.** Duyệt rồi mới code (`web/src/modules/congViec/PanelBaoPhNhieu.tsx` + `PanelBaoPhTvv.tsx nhung`, một màn một PR, sau bộ A).
+**Chủ SP ĐÃ DUYỆT 08/12 (plan.md N171 ⑫).** Duyệt rồi mới code (`web/src/modules/congViec/PanelBaoPhNhieu.tsx` + `PanelBaoPhTvv.tsx nhung`, một màn một PR, sau bộ A).
 
 Mở: `python -m http.server 5480 --directory thiet-ke` → `http://localhost:5480/v35/bao-ph-lo.html#mk=p1`.
 Dựng TRÊN khung v30 + v34 + v35 (danh sách, panel, toast, Nhật ký). `v35-bao-ph-lo.js` chỉ ghi đè `PN['bao-ph-lo']` + `khungPanel`; CSS ở cuối `v35.css` (mục `N171 · Trao đổi với PH theo lô`), chỉ token sẵn có.
@@ -26,6 +26,8 @@ Người làm: TVV (phụ trách lô). Người xem: GVCN / GV theo dõi (chỉ 
 - Chỉ đọc (GVCN): cùng bố cục, ô kết quả là khối chữ, không Xong / Mở lại / Bỏ việc; chân "Chỉ xem · người phụ trách hoặc Head làm".
 - 375: dòng em 2 tầng (tên / điểm + chip), nhãn tóm tắt trên giá trị, nút Xong cả bề ngang ≥ 44 px.
 
+- **⑫ Dấu tròn = Xong (chủ SP 08/12, không vẽ lại):** bấm dấu ○ cạnh tên em (lô) / ở ô Trạng thái đầu việc (lẻ) = **Xong · đã báo PH**. Cùng điều kiện với nút Xong: ô Kết quả trống (hoặc chưa lưu được) thì không xong, hiện lý do tại dấu ("Ghi kết quả rồi bấm Xong"); cùng toast "Đã báo PH · tên · Hoàn tác". Bấm ✓ = **Mở lại**. Dấu là nút có nhãn đọc được (aria-label "Xong · đã báo PH · tên" / "Mở lại · tên"), vùng bấm ≥ 44 px ở 375.
+
 ## 2. Bảng ý → chỗ vẽ
 
 | Ý | Chỗ vẽ |
@@ -39,6 +41,7 @@ Người làm: TVV (phụ trách lô). Người xem: GVCN / GV theo dõi (chỉ 
 | ⑨ Chuyển lớp không có Lịch học | c2 · l3 |
 | ⑩ Không khối Phụ huynh ở mọi trạng thái | mọi ảnh |
 | ⑪ Việc lẻ một HV: Mô tả + Kết quả + Ngày gọi + Xong, không danh sách; Tuyến · Nhật ký › mở đúng panel này | l1 · l2 · l3 |
+| ⑫ Bấm ○ = Xong, bấm ✓ = Mở lại (cùng điều kiện, cùng Hoàn tác) | không vẽ lại — p1 / l1 (dấu ○), p4 / l2 (dấu ✓) |
 | Ô kết quả riêng từng em, lưu ngay, nháp / đã lưu / lỗi | p2 · p5 · p7 |
 | Xong từng em + Hoàn tác, em kế tiếp tự mở | p4 · k3 |
 | Mở lại em đã xong | p7 |
