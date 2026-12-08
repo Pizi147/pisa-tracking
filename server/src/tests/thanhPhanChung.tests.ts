@@ -606,7 +606,8 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(/<TrongKhung\.Provider value>/.test(kp) && /export const TrongKhung = createContext\(false\)/.test(doc('web/src/ui/khungPanelChung.ts')), 'ngữ cảnh TrongKhung một nơi');
     const cv = doc('web/src/modules/congViec/HoTroHocVienTab.tsx') + doc('web/src/modules/congViec/ChamSpeakingMuc.tsx');
     assert(!/luatNhomTvv|luat=\{<NutLuat|luat: <NutLuat/.test(cv), 'trang Công việc: không ⓘ ở đầu nhóm / mục');
-    assert(/<b>\{t\('Trao đổi với PH'\)\}<\/b>/.test(cv) && /<b>\{t\('Đã bỏ qua'\)\}<\/b>/.test(cv) && /<b>\{t\('Speaking CN khác'\)\}<\/b>/.test(cv), 'luật nhóm vào hộp "?" đầu trang');
-    assert(/mucCuaViec\(it\) === 'bao-ph'/.test(cv) && /mucCuaViec\(it\) === 'thi-that'/.test(cv), 'câu luật TVV theo MỤC có trong tab (tab TVV là y-thuc / ho-so, không phải bao-ph)');
+    /* Chủ SP 09/12: hộp "?" chỉ 3 nhãn — bỏ mọi dòng luật bên dưới ở mọi tab. */
+    const hop = cv.slice(cv.indexOf("<NutLuat hoi label={t('Đọc danh sách')}>"), cv.indexOf('</NutLuat>', cv.indexOf("<NutLuat hoi label={t('Đọc danh sách')}>")));
+    assert((hop.match(/<li>/g) ?? []).length === 3 && /t\('việc khẩn cấp'\)/.test(hop) && /t\('nền xanh: đã xong'\)/.test(hop) && /t\('vòng vàng nét đứt: có nháp'\)/.test(hop), 'hộp "?" đầu trang chỉ 3 nhãn');
   });
 }

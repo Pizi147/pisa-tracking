@@ -57,7 +57,7 @@ import {
   LOC_NHANH_LABEL, NHOM_VIEC_LABEL, demLocNhanh, donViDem, khoaGopCua, khopLocNhanh, nhomViecCua, nhomCuaViec, tabTuThamSo, TAB_CV, tabCuaViec, nhanTabCv, dongTab, chiaMucTab, badgeTab, tabMacDinh,
   LOC_NHANH, viecKeTiepVong, chenTheoViTri, choDaiVuaLuu, soMucPanel, type LocNhanh, type BadgeTab, demDongViec, laViecChamCheo, shortDate,
   LOC_NGUOI_VIEC, LOC_NGUOI_VIEC_LABEL, LOAI_HAN_CUA_VIEC, INTERVENTION_KIND_LABEL, khopNguoiViec, boViecLacKhoiUrl, dongCuaToi, type DemYeuCau, type LocNguoiViec,
-  NHAN_LOAI_VIEC, KHOA_CHAM_SPEAKING, mucCuaViec, chenHan, giaoCuaDong, type PaDangChay, viecGapCuaGv, TAB_ADMIN, tabAdminCua, NHAN_TAB_ADMIN, gopDiemAdmin, addDaysIso,
+  NHAN_LOAI_VIEC, giaoCuaDong, type PaDangChay, viecGapCuaGv, TAB_ADMIN, tabAdminCua, NHAN_TAB_ADMIN, gopDiemAdmin, addDaysIso,
 } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 
@@ -930,18 +930,11 @@ export function HoTroHocVienTab() {
           <h1 className="m-0 text-[20px] font-bold text-slate-100">{xemMotGv && tenGvChon ? t('Công việc của {ten}', { ten: tenGvChon }) : t('Công việc')}</h1>
           {/* L15 (mockup v35 a5): trợ giúp đầu trang — "?" ngay sau tiêu đề (thay ⓘ sau số đếm). */}
           {data && !data.scopeEmpty && <NutLuat hoi label={t('Đọc danh sách')}>
+            {/* Chủ SP 09/12: hộp "?" chỉ 3 nhãn — bỏ mọi dòng luật bên dưới ở mọi tab. */}
             <ul className="m-0 list-none space-y-1.5 p-0">
-              <li><b className="cv-nhan-khan">{t('Khẩn')}</b> {t('nhãn đỏ ở cột hạn: việc khẩn cấp.')}</li>
-              <li><span className="rounded px-1 font-semibold text-ok" style={{ background: 'rgb(var(--ok-bg-rgb))' }}>✓</span> {t('nền xanh nhạt: đã hoàn thành.')}</li>
-              <li><i className="cv-dau-nhap" aria-hidden /> {t('vòng vàng nét đứt: có nháp.')}</li>
-              {coDaXong && <li>{t('Việc xong hơn 1 tuần: cụm cuối trang (lọc Tất cả).')}</li>}
-              {nguoi === 'gv' && <li>{t('Của GV: chỉ việc quá hạn, tới hạn trong 2 ngày hoặc Khẩn của mọi GV.')}</li>}
-              {/* L15: luật từng mục (trước là ⓘ ở đầu nhóm / mục) gom vào đây, khi tab đang xem có mục đó. */}
-              {tabTvv && trongTab.some((it) => mucCuaViec(it) === 'bao-ph') && <li><b>{t('Trao đổi với PH')}</b>: {t('Hạn 23:59 ngày lưu xử lý + 4 (tính cả T7, CN). Chưa liên hệ được: việc vẫn mở, giữ hạn.')}</li>}
-              {tabTvv && trongTab.some((it) => mucCuaViec(it) === 'thi-that') && <li><b>{t('Thi thật')}</b>: {chenHan(t('Lưu điểm thi thật trước; bước tiếp hạn {han:buoc_tiep_sau_thi} từ ngày có kết quả.'))}</li>}
-              {items.some((it) => it.key === KHOA_CHAM_SPEAKING) && <li><b>{t('Speaking CN khác')}</b>: {t('Bài S chờ chấm ở chi nhánh khác · quá hạn > 30 ngày không vào · không tính vào số việc.')}</li>}
-              {tab === 'van-hanh' && !!data?.daBoQua?.length && <li><b>{t('Đã bỏ qua')}</b>: {t('Việc đã bỏ qua không còn nhắc ai trong phạm vi. Lịch, PA, Case giữ nguyên; thiếu mốc khác thì việc mới hiện lại.')}</li>}
-              {xemMotGv && tenGvChon && <li>{t('Đang xem đúng danh sách của {ten}. Bạn làm theo quyền của bạn; nhật ký ghi tên bạn.', { ten: tenGvChon })}</li>}
+              <li><b className="cv-nhan-khan">{t('Khẩn')}</b> {t('việc khẩn cấp')}</li>
+              <li><span className="rounded px-1 font-semibold text-ok" style={{ background: 'rgb(var(--ok-bg-rgb))' }}>✓</span> {t('nền xanh: đã xong')}</li>
+              <li><i className="cv-dau-nhap" aria-hidden /> {t('vòng vàng nét đứt: có nháp')}</li>
             </ul>
           </NutLuat>}
           {data && !data.scopeEmpty && (tt === 'da' && !dangTim ? (
