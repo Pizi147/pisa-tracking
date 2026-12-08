@@ -27,7 +27,7 @@ export function docTaoViec(loai: LoaiTuyenLe, v: unknown): boolean {
   return v;
 }
 
-const TEN: Record<LoaiTuyenLe, string> = { hv_moi: 'HV mới', lo_trinh_moi: 'Lộ trình mới', quay_lai: 'Quay lại học', tam_dung: 'Tạm dừng', lop_moi: 'Lớp mới', dung_hoc: 'Dừng học' };
+const TEN: Record<LoaiTuyenLe, string> = { hv_moi: 'HV mới', lo_trinh_moi: 'Lộ trình mới', quay_lai: 'Quay lại học', tam_dung: 'Tạm dừng', lop_moi: 'Lớp mới', dung_hoc: 'Kết thúc học' };
 const J = (x: unknown) => JSON.stringify(x);
 
 export type SuKienLe = {

@@ -200,7 +200,7 @@ export async function runPrTuyenLeTests(t: any) {
     assert(td().some((x) => x.id === GV && x.nguon === 'mac_dinh') && tab() && !get(`SELECT 1 FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ?`, c.id), 'thêm lại: mặc định, không dòng');
   }));
 
-  check('TLE-11 · N177 Kết thúc học giữa chừng (chưa thi thật): mặc định chỉ chuông; tích → việc "Dừng học" + TVV báo PH · BPXL gỡ lịch MT (không thêm chuông Kết thúc học); '
+  check('TLE-11 · N177 Kết thúc học giữa chừng (chưa thi thật): mặc định chỉ chuông; tích → việc "Kết thúc học" + TVV báo PH · BPXL gỡ lịch MT (không thêm chuông Kết thúc học); '
     + 'Hoàn tác → Dừng hẳn; đã thi thật → không ô, không việc', () => thu(() => {
     const L = lop();
     const sid = them(L, ['Tle Dung'], false).studentIds[0];
@@ -219,7 +219,7 @@ export async function runPrTuyenLeTests(t: any) {
     thv.doiTrangThai(P.mbManager, sid, { status: 'finished', date: TODAY, reason: 'Nghỉ', huyLenh: true, taoViec: true });
     const c = chinh('dung_hoc', sid);
     const ds = c ? con(c.id) : [];
-    assert(c && c.title === 'Dừng học · Tle Dung' && /- Lý do: Nghỉ/.test(c.note ?? '') && ds.length === 2
+    assert(c && c.title === 'Kết thúc học · Tle Dung' && /- Lý do: Nghỉ/.test(c.note ?? '') && ds.length === 2
       && ds.some((x) => x.assignee_user_id === TVV && x.title === 'TVV báo PH · Tle Dung') && ds.some((x) => x.title === 'BPXL gỡ lịch MT còn lại · Tle Dung'), JSON.stringify({ c, ds }));
     assert(ktChuong(TVV, m) === 0 && ktChuong(GV, m) === 1, 'TVV nhận việc thì không thêm chuông; GVCN vẫn chuông');
     xoaNho();

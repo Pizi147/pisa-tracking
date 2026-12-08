@@ -142,13 +142,13 @@ export function doiTrangThai(p: Principal, studentId: number, b: { status: 'acti
   const chan = l ? chanLenh(p, l) : null;
   if (chan) throw l && khoaLenhNguoiKhac(p, l) ? forbidden(chan) : badRequest(chan);   // kiểm TRƯỚC khi ghi, cùng câu với hộp xem trước
   if (l && !b.huyLenh) canXacNhan('HV đang có quyết định chuyển lớp chờ {x} — huỷ quyết định rồi lưu?', { x: tuanLich(l.tuan_bat_dau, demoToday()) }, 'Huỷ quyết định và lưu');
-  /* N177: Kết thúc học giữa chừng + tích "Tạo việc" → việc chính "Dừng học" + TVV báo PH · BPXL gỡ lịch MT; họ không nhận thêm chuông Kết thúc học. */
+  /* N177: Kết thúc học giữa chừng + tích "Tạo việc" → việc chính "Kết thúc học" + TVV báo PH · BPXL gỡ lịch MT; họ không nhận thêm chuông Kết thúc học. */
   const dung = b.status === 'finished' && docTaoViec('dung_hoc', b.taoViec) ? dungGiuaChung(studentId) : null;
   return gomKetThucHoc(p.userId, () => tx(() => {
     if (l) huyLenh(p, l.id, LY_DO_HUY_THEO_TRANG_THAI);
     const s = setStudentStatus(p, studentId, b.status, b.date ?? demoToday(), b.reason, b.endKind ?? null) as any;
     if (dung) boChuongKetThuc(tuyenLe(p, 'dung_hoc', { khoa: studentId, lop: dung.lop, hv: [{ id: studentId, ten: dung.ten }], tao: true, tvv: dung.tvv,
-      dong: [`- Dừng học từ ${(b.date ?? demoToday()).split('-').reverse().join('/')}`, ...(b.reason?.trim() ? [`- Lý do: ${b.reason.trim()}`] : [])] }));
+      dong: [`- Kết thúc học từ ${(b.date ?? demoToday()).split('-').reverse().join('/')}`, ...(b.reason?.trim() ? [`- Lý do: ${b.reason.trim()}`] : [])] }));
     /* S3 L34: Tạm dừng / bảo lưu → việc (ô "Tạo việc", mặc định TẮT) hoặc chỉ chuông GVCN · BPXL. */
     if (b.status === 'inactive') tuyenLeHv(p, 'tam_dung', studentId, studentId, [`- Tạm dừng từ ${(b.date ?? demoToday()).split('-').reverse().join('/')}`,
       ...(b.reason?.trim() ? [`- Lý do: ${b.reason.trim()}`] : [])], b.taoViec);
