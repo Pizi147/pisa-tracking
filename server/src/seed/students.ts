@@ -12,7 +12,7 @@ import type { StudentSeed } from './journeys.ts';
  *
  * NGƯỠNG ĐỂ ĐỌC BẢNG NÀY:
  *   Fast Track  kỳ vọng = target − 1.0 (MT1) · − 0.5 (MT2) · 0 (MT3 trở đi).
- *               Band Writing = làm tròn nửa của (W1 + 2×W2) / 3.
+ *               Band Writing = (W1 + 2×W2) / 3 làm tròn XUỐNG về 0.5 (N169).
  *   Normal      đạt khi điểm đạt / tổng điểm ≥ 70%.
  *
  * Khoảng một nửa số em ổn định hoặc đã cải thiện. Chỉ một vài case quá hạn — một màn hình

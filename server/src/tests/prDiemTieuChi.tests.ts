@@ -17,7 +17,7 @@ export async function runPrDiemTieuChiTests(t: YThucTestKit) {
   const loiCua = (fn: () => unknown): any => { try { fn(); return null; } catch (e: any) { return e; } };
   const L = d.LOI_TIEU_CHI_NGUYEN;
   const dm: any = await import('../../../shared/domain/index.ts');
-  const { bandFromCriteria } = await import('../fasttrack/scoring.ts');
+  const { bandFromCriteria, writingBand } = await import('../fasttrack/scoring.ts');
 
   check('N16 · DTC-1 · kiemTieuChi: số nguyên 0–9 / null hợp lệ; 6.5, -1, 10, NaN → câu số nguyên', () => {
     for (const v of [6, 0, 9, null]) assert(d.kiemTieuChi(v) === null, `${v} phải hợp lệ`);
@@ -76,6 +76,12 @@ export async function runPrDiemTieuChiTests(t: YThucTestKit) {
       assert(d.criteriaPatchFrom(c.map(String), {}).preview === b, `xem trước ${c}`);
     }
     assert(dm.roundToHalf(6.25) === 6.5 && dm.lamTronXuongNua(6.25) === 6 && dm.lamTronXuongNua(6.5) === 6.5 && dm.lamTronXuongNua(6.75) === 6.5, 'roundToHalf giữ, lamTronXuongNua xuống');
+  });
+
+  check('N169-4 · band Writing (W1 + W2 × 2) / 3 làm tròn XUỐNG: 6 · 6.5 → 6 · 4.5 · 3.5 → 3.5 · 6 · 7 → 6.5; bỏ một task = task còn lại', () => {
+    const ca: [number, number, number][] = [[6, 6.5, 6], [4.5, 3.5, 3.5], [6, 7, 6.5], [7, 7, 7], [5, 6.5, 6]];
+    for (const [w1, w2, w] of ca) assert(dm.bandWriting(w1, w2) === w && writingBand(w1, w2, null) === w, `${w1} / ${w2} → ${dm.bandWriting(w1, w2)} / ${writingBand(w1, w2, null)}, cần ${w}`);
+    assert(writingBand(6, null, 'writing2') === 6 && writingBand(null, 7, 'writing1') === 7 && writingBand(6, null, null) === null, 'bỏ task');
   });
 
   check('N169-2 · saveScore speaking [6,6,6,7] → band lưu 6; [6,7,7,7] → 6.5', () => {
