@@ -42,7 +42,7 @@ import { PanelTraLai } from './PanelTraLai.tsx';
 import type { CoordTurn } from '../yThuc/PhoiHopSosSection.tsx';
 import type { TomTuyen, Tuyen } from '../yThuc/kieu.ts';
 import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
-import { BangPhoiHop, FormBo } from '../yThuc/BangPhoiHop.tsx';
+import { BangPhoiHop, FormBo, TheDeNghiBo, khoiPhucDuoc, nhanBo } from '../yThuc/BangPhoiHop.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { DsEmBanGiao } from '../classes/banGiaoChung.tsx';
 import { ghiViecMo } from '../../lib/hdNgCanh.ts';
@@ -568,12 +568,15 @@ function PanelPhoiHop({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: (
   const luot = it.attemptId ?? viec1?.r.attemptId ?? null;
   const tuyenCon = useApi<Tuyen>(mot && luot != null ? `/tuyen/phoi_hop/${luot}` : null, [mot, luot]);
   const daDoi1 = () => { reload(); onDaLam(); };
-  const moLai1 = async () => {
-    try { await api.post(`/phoi-hop-sos/${mot}/mo-lai`); toast.push('ok', t('Đã đưa lại Cần xử lý')); invalidate('/my-work'); daDoi1(); } catch (e: any) { toast.push('error', e.message); }
+  const moLai1 = async (khoiPhuc = false) => {
+    try { await api.post(`/phoi-hop-sos/${mot}/mo-lai`); toast.push('ok', khoiPhuc ? t('Đã khôi phục') : t('Đã đưa lại Cần xử lý')); invalidate('/my-work'); daDoi1(); } catch (e: any) { toast.push('error', e.message); }
   };
+  const nhanBo1 = viec1 ? nhanBo(viec1.a) : null;   // N170: việc hệ thống sinh → "Đề nghị bỏ…" (Head duyệt)
+  const mucBo1 = nhanBo1 ? [{ key: 'bo', nhan: nhanBo1, onChon: () => setBo(true) }] : [];
   const mucMot = !viec1 || !lam1 ? [] : viec1.a.status === 'done'
-    ? [{ key: 'mo-lai', nhan: t('Đưa lại Cần xử lý'), onChon: () => void moLai1() }, { key: 'bo', nhan: t('Bỏ việc…'), onChon: () => setBo(true) }]
-    : viec1.a.status === 'pending' ? [{ key: 'bo', nhan: t('Bỏ việc…'), onChon: () => setBo(true) }] : [];
+    ? [{ key: 'mo-lai', nhan: t('Đưa lại Cần xử lý'), onChon: () => void moLai1() }, ...mucBo1]
+    : viec1.a.status === 'pending' ? mucBo1
+    : khoiPhucDuoc(viec1.a) ? [{ key: 'khoi-phuc', nhan: t('Khôi phục'), onChon: () => void moLai1(true) }] : [];   // N165: mở từ bước ✕ của Tuyến (Meeting thi gần)
   /* YT-3 (N91): panel MỘT việc con (`phoi_hop_viec:`) — dòng phụ là HV · lớp (không "1 HV cần làm"); hạn đã ở khối Hạn của khung chung. */
   const dau = mot ? { ...dauViec({ em: it.studentId ? { id: it.studentId, ten: it.studentName } : undefined, lop: it.classCode }),
     ghim: mucMot.length ? <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={mucMot} /> : undefined } : dauViec({
@@ -591,7 +594,8 @@ function PanelPhoiHop({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: (
         chinh: onTiep ? <button type="button" className={data && !data.rows.some((r) => r.canAct && !r.summary.complete) ? 'btn btn-primary min-h-[44px] sm:min-h-0' : 'btn min-h-[44px] sm:min-h-0'} onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined,
       }}>
       <div className="flex flex-col gap-3 pt-2">
-        {bo && viec1 && <FormBo id={viec1.a.id} tvv={null} onDong={() => setBo(false)} onXong={() => { setBo(false); daDoi1(); }} />}
+        {bo && viec1 && <FormBo id={viec1.a.id} tvv={null} deNghi={viec1.a.boThang === false} onDong={() => setBo(false)} onXong={() => { setBo(false); daDoi1(); }} />}
+        {viec1?.a.deNghiBo && viec1.a.status === 'pending' && <TheDeNghiBo a={viec1.a} onXong={daDoi1} />}
         {/* PTA rà #2618 (mockup d10): "Mô tả việc con" điền sẵn phần việc của vai (bấm là sửa). */}
         {gv.g && <KhoiGiaoViec g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={onDaLam} tenHv={mot ? it.studentName : undefined} moTaMacDinh={viec1 ? `${viec1.a.name}.` : undefined} />}
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />

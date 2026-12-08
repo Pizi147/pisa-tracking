@@ -68,6 +68,10 @@ export const EN_GIAO_VIEC_2 = {
   'Bạn bỏ thẳng được việc này — bấm Bỏ.': 'You can drop this task directly — press Drop.',
   'Việc này đã có đề nghị bỏ đang chờ Head duyệt.': 'This task already has a drop request waiting for the Head.',
   'Việc đã bỏ rồi.': 'The task is already dropped.',
+  /* N170 web: nút + thẻ Đề nghị bỏ */
+  'Đề nghị bỏ…': 'Request to drop…', 'Gửi đề nghị bỏ': 'Send drop request', 'Head duyệt · việc vẫn phải làm tới khi duyệt': 'Head approves · the task stays until approved',
+  'Đã gửi đề nghị bỏ — chờ Head duyệt': 'Drop request sent — waiting for the Head', 'Đã rút đề nghị bỏ': 'Drop request withdrawn',
+  'Chờ Head duyệt bỏ': 'Waiting for Head to approve the drop', 'hết {ngay}': 'expires {ngay}', 'việc vẫn phải làm': 'the task still has to be done',
   'Đề nghị bỏ bước': 'Request to drop a step', 'Hết hạn duyệt, bước vẫn phải làm': 'Approval expired — the step still has to be done',
   'Huỷ họp': 'Cancel meeting', 'Khôi phục họp': 'Restore meeting', 'Đã huỷ họp': 'Meeting cancelled', 'Đã khôi phục họp': 'Meeting restored',
   'Lịch họp': 'Meeting time',

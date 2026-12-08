@@ -17,8 +17,9 @@ import { BangChung } from '../../ui/BangChung.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { OKhac } from '../../ui/OKhac.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
+import { useSession } from '../../lib/session.tsx';
 import {
-  COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, GHI_CHU_MEETING_TOI_THIEU, chuDiem, kiemGhiRoKhac, laMeetingCx,
+  COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, GHI_CHU_MEETING_TOI_THIEU, LY_DO_THI_GAN, chuDiem, kiemGhiRoKhac, laMeetingCx,
   reasonNeedsText, mucHan, ngay as ngayHien, hoanTacXacNhanDuoc, datTheSos, mucDiem, nhanDocTheSos, type NguoiChon, soTenViet, HIEN_PH } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import type { CoordAction, CoordTurn, PhanMeetingTom } from './PhoiHopSosSection.tsx';
@@ -310,9 +311,10 @@ function DongPhoiHop({ d, tvv, noi, vua, onVua, onChanged, gop = false }: {
       )}
       {mo === 'bo' && (
         <span role="cell" className="col-span-full pb-3">
-          <FormBo id={a.id} tvv={tvv ? a.tvv!.viecId : null} onDong={() => setMo(null)} onXong={() => { setMo(null); doi(); }} />
+          <FormBo id={a.id} tvv={tvv ? a.tvv!.viecId : null} deNghi={!tvv && a.boThang === false} onDong={() => setMo(null)} onXong={() => { setMo(null); doi(); }} />
         </span>
       )}
+      {!tvv && a.deNghiBo && a.status === 'pending' && <span role="cell" className="col-span-full pb-3"><TheDeNghiBo a={a} onXong={doi} /></span>}
       {khay && tom && <span role="cell" className="col-span-full pb-3"><KhayEm a={a} attemptId={luot.attemptId} onChanged={doi} /></span>}
     </div>
   );
@@ -369,13 +371,13 @@ function OKetQua({ a, tvv, du, onDu, onGhi, anHan = false }: { a: CoordAction; t
 function Menu3({ a, tvv, canAct, onBo, onMoLai }: {
   a: CoordAction; tvv: boolean; canAct: boolean; onBo: () => void; onMoLai: () => void;
 }) {
-  /* Khôi phục: chỉ việc NGƯỜI DÙNG bỏ (việc hệ thống bỏ theo điểm không khôi phục tay). */
-  const khoiPhuc = a.status === 'removed' && (COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(a.removeReasonCode ?? '');
+  const khoiPhuc = khoiPhucDuoc(a);
+  const bo = nhanBo(a);
   const muc: [string, () => void][] = tvv
     ? (a.tvv?.coTheGhi && a.tvv.trangThai === 'mo' ? [[t('Bỏ việc…'), onBo]] : [])
-    : !canAct ? [] : a.status === 'done' ? [[t('Đưa lại Cần xử lý'), onMoLai], [t('Bỏ việc…'), onBo]]
+    : !canAct ? [] : a.status === 'done' ? [[t('Đưa lại Cần xử lý'), onMoLai], ...(bo ? [[bo, onBo] as [string, () => void]] : [])]
     : a.status === 'removed' ? (khoiPhuc ? [[t('Khôi phục'), onMoLai]] : [])
-    : [[t('Bỏ việc…'), onBo]];
+    : bo ? [[bo, onBo]] : [];
   /* GD-4c: một menu thả = MenuDong (trước: role="menu" tự viết, không phím ↑ ↓ / Esc). */
   return <MenuDong lopNut="btn btn-sm min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-[30px]" muc={muc.map(([nhan, f]) => ({ key: nhan, nhan, onChon: f }))} />;
 }
@@ -475,8 +477,47 @@ function FormTvv({ a, onDong, onLuu }: { a: CoordAction; onDong: () => void; onL
   );
 }
 
-/** Bỏ việc (lý do chọn nhanh, "Khác" bắt chữ) + Hoàn tác — việc GVCN (`/phoi-hop-sos/:id/remove`) hoặc việc TVV (`/y-thuc/bao-ph/:id/bo`). */
-export function FormBo({ id, tvv, onDong, onXong }: { id: number; tvv: number | null; onDong: () => void; onXong: () => void }) {
+/**
+ * N170: mục bỏ của một việc GVCN — bỏ thẳng ("Bỏ việc…") hay chỉ "Đề nghị bỏ…" (việc hệ thống sinh, người không phải Head / QT); đang chờ Head hoặc việc đã xong
+ * (Head duyệt chỉ bỏ việc còn mở) → không mục. null = không có mục bỏ.
+ */
+/** Khôi phục: việc NGƯỜI DÙNG bỏ + Meeting sinh sẵn "Đã bỏ · Thi thật trong 21 ngày" (N165: Khôi phục = thêm tay); việc hệ thống bỏ theo điểm không khôi phục tay. */
+export const khoiPhucDuoc = (a: CoordAction): boolean => a.status === 'removed'
+  && ((COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(a.removeReasonCode ?? '') || a.removeReasonCode === LY_DO_THI_GAN);
+
+export const nhanBo = (a: CoordAction): string | null =>
+  a.boThang !== false ? t('Bỏ việc…') : a.status === 'pending' && !a.deNghiBo ? t('Đề nghị bỏ…') : null;
+
+/** N170: thẻ "Chờ Head duyệt bỏ · hết dd/mm · lý do" trên dòng việc (mẫu thẻ chờ xoá Case) — người gửi Rút lại (Hoàn tác ngắn). */
+export function TheDeNghiBo({ a, onXong }: { a: CoordAction; onXong: () => void }) {
+  const toast = useToast();
+  const toi = useSession().session?.user?.id ?? null;
+  const [busy, setBusy] = useState(false);
+  const dn = a.deNghiBo;
+  if (!dn) return null;
+  const xong = () => { invalidate('/yeu-cau'); invalidate('/my-work'); onXong(); };
+  const rut = async () => {
+    setBusy(true);
+    try {
+      await api.post(`/yeu-cau/${dn.id}/rut`);
+      toast.hoanTac(t('Đã rút đề nghị bỏ'), () => void api.post(`/yeu-cau/${dn.id}/rut/hoan-tac`).then(xong, (e: any) => toast.push('error', e?.message ?? t('Không lưu được'))),
+        { key: `de-nghi-bo:${a.id}` });
+      xong();
+    } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
+  };
+  return (
+    <span className="cho-xoa w-full">
+      <span><b>{t('Chờ Head duyệt bỏ')}</b>{dn.han ? ` · ${t('hết {ngay}', { ngay: `${dn.han.slice(8, 10)}/${dn.han.slice(5, 7)}` })}` : ''}{dn.lyDo ? ` · ${dn.lyDo}` : ''} · {t('việc vẫn phải làm')}</span>
+      {dn.nguoiXin === toi && <span className="phai"><button type="button" className="link-nho min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void rut()}>{busy ? t('Đang lưu…') : t('Rút lại')}</button></span>}
+    </span>
+  );
+}
+
+/**
+ * Bỏ việc (lý do chọn nhanh, "Khác" bắt chữ) + Hoàn tác — việc GVCN (`/phoi-hop-sos/:id/remove`) hoặc việc TVV (`/y-thuc/bao-ph/:id/bo`).
+ * N170 `deNghi`: việc hệ thống sinh — cùng hộp lý do, gửi "Đề nghị bỏ" (`/de-nghi-bo`, Head duyệt); Hoàn tác = Rút đề nghị.
+ */
+export function FormBo({ id, tvv, deNghi = false, onDong, onXong }: { id: number; tvv: number | null; deNghi?: boolean; onDong: () => void; onXong: () => void }) {
   const toast = useToast();
   const [ly, setLy] = useState('');
   const [chu, setChu] = useState('');
@@ -486,6 +527,17 @@ export function FormBo({ id, tvv, onDong, onXong }: { id: number; tvv: number | 
     if (!ly || loiChu) return;
     setBusy(true);
     try {
+      const lyDo = { reasonCode: ly, reasonText: reasonNeedsText(ly) ? chu.trim() : undefined };
+      if (deNghi) {
+        const v = await api.post<CoordAction>(`/phoi-hop-sos/${id}/de-nghi-bo`, lyDo);
+        const yc = v?.deNghiBo?.id;
+        invalidate('/yeu-cau'); invalidate('/my-work');
+        if (yc) toast.hoanTac(t('Đã gửi đề nghị bỏ — chờ Head duyệt'), () => void api.post(`/yeu-cau/${yc}/rut`).then(() => { invalidate('/yeu-cau'); invalidate('/my-work'); onXong(); },
+          (e: any) => toast.push('error', e?.message ?? t('Không lưu được'))), { key: `de-nghi-bo:${id}` });
+        else toast.push('ok', t('Đã gửi đề nghị bỏ — chờ Head duyệt'));
+        onXong();
+        return;
+      }
       if (tvv) await api.post(`/y-thuc/bao-ph/${tvv}/bo`, { lyDo: ly, lyDoKhac: reasonNeedsText(ly) ? chu.trim() : undefined });
       else await api.post(`/phoi-hop-sos/${id}/remove`, { reasonCode: ly, reasonText: reasonNeedsText(ly) ? chu.trim() : undefined });
       toast.hoanTac(t('Đã bỏ việc này'), () => {
@@ -501,7 +553,8 @@ export function FormBo({ id, tvv, onDong, onXong }: { id: number; tvv: number | 
       <OKhac hien={reasonNeedsText(ly)} value={chu} onChange={setChu} goiY={t('Ví dụ: Gia đình xin dời sang tuần sau')} loi={loiChu} />
       <span className="flex justify-end gap-1.5">
         <button type="button" className="btn btn-sm" onClick={onDong} disabled={busy}>{t('Đóng')}</button>
-        <button type="button" className="btn btn-sm btn-primary" disabled={busy || !ly || !!loiChu} title={!ly ? t('Chọn một lý do.') : loiChu ?? undefined} onClick={() => void bo()}>{t('Bỏ việc này')}</button>
+        {deNghi && <span className="mr-auto self-center text-[13px] text-dim">{t('Head duyệt · việc vẫn phải làm tới khi duyệt')}</span>}
+        <button type="button" className="btn btn-sm btn-primary" disabled={busy || !ly || !!loiChu} title={!ly ? t('Chọn một lý do.') : loiChu ?? undefined} onClick={() => void bo()}>{deNghi ? t('Gửi đề nghị bỏ') : t('Bỏ việc này')}</button>
       </span>
     </div>
   );
@@ -662,7 +715,8 @@ function DongViecHoSo({ luot, a, vua, onVua, onChanged }: { luot: CoordTurn; a: 
       {mo === 'han' && a.han && a.hanMacDinh && (
         <span className="col-span-full pb-1"><DongHan gon han={a.han} hanMacDinh={a.hanMacDinh} hanChon={a.hanChon ?? null} suaDuoc onTaiLai={doi} onLuu={luuHan} /></span>
       )}
-      {mo === 'bo' && <span className="col-span-full pb-1"><FormBo id={a.id} tvv={null} onDong={() => setMo(null)} onXong={() => { setMo(null); doi(); }} /></span>}
+      {mo === 'bo' && <span className="col-span-full pb-1"><FormBo id={a.id} tvv={null} deNghi={a.boThang === false} onDong={() => setMo(null)} onXong={() => { setMo(null); doi(); }} /></span>}
+      {a.deNghiBo && a.status === 'pending' && <span className="col-span-full pb-1"><TheDeNghiBo a={a} onXong={doi} /></span>}
     </div>
   );
 }
