@@ -36,12 +36,12 @@ export const dangCoNoiDung = (b: BuocTuyen) => b.trangThai === 'dang' && b.coNoi
 export const guiCoNoiDung = (b: BuocTuyen) => b.khoa === 'gui' && b.coNoiDung;
 /** Tuyến dài hơn chừng này bước → gập các bước đã xong (mockup v27: T0 b gập 6 bước; T2 · T3 · T4 mở sẵn 5 bước). */
 const GAP_KHI = 5;
-/** S11 (mockup v35 c1, L14): trường riêng theo loại bước (máy chủ `them`) — Điểm · Thiếu (Máy báo SOS) · Lịch họp (+ lần dời gần nhất). */
-const truongThem = (x: BuocTuyen['them']): [string, string | null][] => [
+/** S11 (mockup v35 c1, L14): trường riêng theo loại bước (máy chủ `them`) — Điểm · Thiếu (Máy báo SOS) · Lịch họp (+ lần dời gần nhất; bước ghi kết quả họp chỉ giờ họp, như mockup). */
+const truongThem = ({ them: x, khoa }: BuocTuyen): [string, string | null][] => [
   [t('Điểm'), x?.diem ? [t('Overall {x}', { x: fmtBand(x.diem.overall) }), x.diem.kyVong != null ? t('kỳ vọng MT{mt} {x}', { mt: x.diem.mt, x: fmtBand(x.diem.kyVong) }) : null,
     x.diem.target != null ? t('Target {x}', { x: fmtBand(x.diem.target) }) : null, x.diem.tam ? t('tạm') : null].filter(Boolean).join(' · ') : null],
   [t('Thiếu'), x?.thieu?.length ? x.thieu.map((k) => `${k.kn} −${fmtBand(k.x)}`).join(' · ') : null],
-  [t('Lịch họp'), x?.lichHop ? [ngayGioHop(x.lichHop.ngayGio), x.lichHop.doi ? t('đổi {luc} từ {tu}', { luc: ngay(x.lichHop.doi.luc), tu: x.lichHop.doi.tu ? ngayGioHop(x.lichHop.doi.tu) : '—' }) : null].filter(Boolean).join(' · ') : null],
+  [t('Lịch họp'), x?.lichHop ? [ngayGioHop(x.lichHop.ngayGio), x.lichHop.doi && !khoa.endsWith(':ket_qua') ? t('đổi {luc} từ {tu}', { luc: ngay(x.lichHop.doi.luc), tu: x.lichHop.doi.tu ? ngayGioHop(x.lichHop.doi.tu) : '—' }) : null].filter(Boolean).join(' · ') : null],
 ];
 
 function Dau({ tt }: { tt: TrangThaiBuoc }) {
@@ -109,7 +109,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: 
     /* L18 + L14 (chủ SP 07/12, PTA soi #2804): bấm ˅ chỉ ra điều dòng CHƯA ghi — trường ngắn "nhãn | giá trị": nội dung ("Vi phạm" ở bước GV ghi), câu điều kiện của bước ○
        ("Tới lượt · sau khi Head duyệt"), hạn của bước tạm dừng (dòng ghi lý do dừng). Không lặp người / ngày / hạn của dòng; không còn gì → không ˅ (thay CV-2 "mọi bước bung được"). */
     const truong = ([
-      ...truongThem(b.them),
+      ...truongThem(b),
       [b.khoa === 'ghi' ? t('Vi phạm') : t('Nội dung'), b.noiDung ? <ChuNhe chu={b.noiDung} /> : null],
       [t('Tới lượt'), b.trangThai === 'cho' ? b.chiTiet : null],
       [t('Hạn'), b.trangThai === 'tam_dung' && b.chiTiet && b.han ? ngay(b.han) : null],
