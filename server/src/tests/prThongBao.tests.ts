@@ -3,6 +3,7 @@
  *  · TB-1 L43 đổi lịch MT (Mock) → Head CN + BPXL; hộp đợt nhiều kỹ năng = một chuông / người.  · TB-2 hàng loạt MT nhiều HV → một chuông cả lớp / người.
  *  · TB-3 L44 HV mới → GV bộ môn lớp (GVCN / BPXL đã có ở S3).  · TB-4 L44 việc chính tuyến tự xong / Dừng hẳn → người theo dõi, trừ người thao tác.
  *  · TB-5 `baoTheoDoiLo` / `notifyLo`: một câu đọc + một câu chèn cho cả lô.
+ *  · TB-6 Head duyệt thẻ dời → người xếp lịch (XM-a).  · TB-7…9 L44a: đổi mốc lớp · đổi TVV · kết thúc lớp.
  * Mọi ca chạy trong giao dịch cuộn lại, qua đường nghiệp vụ thật.
  */
 export async function runPrThongBaoTests(t: any) {
@@ -17,6 +18,10 @@ export async function runPrThongBaoTests(t: any) {
   const audit: any = await import('../platform/audit.ts');
   const { emailThu } = await import('../seed/emailThu.ts');
   const { loadPrincipal } = await import('../permissions.ts');
+  const absence: any = await import('../fasttrack/absence.ts');
+  const sched: any = await import('../classes/schedule.ts');
+  const students: any = await import('../students/students.ts');
+  const xk: any = await import('../classes/xoaKetThucLop.ts');
   console.log('\nS5 · Chuông L43 / L44');
 
   const thu = (fn: () => void) => { conn.exec('BEGIN IMMEDIATE'); try { fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -130,5 +135,59 @@ export async function runPrThongBaoTests(t: any) {
     assert(soCauSql() - s1 === 1, `notifyLo: ${soCauSql() - s1} câu`);
     const ds = all(`SELECT dedup_key k, title FROM notifications WHERE user_id = ? AND kind = 'tb5' ORDER BY k`, u);
     assert(JSON.stringify(ds) === JSON.stringify([{ k: 'a', title: 'A2' }, { k: 'b', title: 'B' }]), JSON.stringify(ds));
+  }));
+
+  check('TB-6 · XM-a: Head duyệt thẻ dời MT → người xếp lịch nhận MỘT chuông; Head (người quyết) và người xin không nhận · đọc người nhận + chèn = 2 câu', () => thu(() => {
+    const { m1 } = emMoi();
+    conn.prepare(`DELETE FROM notifications WHERE kind = 'doi_lich_mt'`).run();
+    const k = get(`SELECT planned_period_id p FROM attempt_skills WHERE attempt_id = ? AND skill = 'listening'`, m1);
+    const xin = BPXL[0];
+    const id = Number(conn.prepare(`INSERT INTO skill_move_requests (attempt_id, skill, move_no, from_period_id, to_period_id, reason, requested_by, requested_on, decide_by, status, created_at)
+      VALUES (?, 'listening', 1, ?, ?, 'thử', ?, ?, ?, 'pending', ?)`).run(m1, k.p, tuan(3).id, xin, TODAY, t.addDays(TODAY, 3), new Date().toISOString()).lastInsertRowid);
+    absence.decideAbsenceMove(P.mbManager, id, { approve: true });
+    const nhan = tin('doi_lich_mt', m1).map((r) => r.u);
+    const mong = BPXL.filter((u) => u !== xin && u !== P.mbManager.userId);
+    assert(nhan.length === mong.length && mong.every((u) => nhan.includes(u)) && !HEAD.some((u) => nhan.includes(u)), `nhận ${nhan} · mong ${mong}`);
+    /* Số câu: dời tay một kỹ năng — chuông L43 thêm đúng 2 câu (một câu đọc + một câu chèn). */
+    const a = get('SELECT id, class_id, student_id, kind, attempt_no FROM assessment_attempts WHERE id = ?', m1);
+    const den = tuan(5).weekStart;
+    xoaNho();
+    const s0 = soCauSql();
+    skillSch.baoDoiLichMt(P.admin, a, den, TODAY);
+    assert(soCauSql() - s0 <= 2, `chuông dời MT: ${soCauSql() - s0} câu`);
+  }));
+
+  check('TB-7 · L44a đổi tuần bắt đầu lớp → GV lớp + người xếp lịch + TVV của HV lớp, MỘT chuông / người; người sửa không nhận', () => thu(() => {
+    conn.prepare(`DELETE FROM notifications WHERE kind = 'doi_lich_lop'`).run();
+    const cu = get('SELECT start_period_id s FROM classes WHERE id = ?', LOP).s;
+    sched.setClassProgress(P.admin, LOP, { startPeriodId: cu === tuan(-1).id ? tuan(-2).id : tuan(-1).id });
+    const ds = all(`SELECT user_id u FROM notifications WHERE kind = 'doi_lich_lop' AND entity_id = ?`, LOP).map((r) => r.u as number);
+    const tvv = all(`SELECT DISTINCT s.consultant_user_id u FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' AND s.status = 'active'
+      AND s.archived_at IS NULL AND s.consultant_user_id IS NOT NULL`, LOP).map((r) => r.u as number);
+    assert(new Set(ds).size === ds.length, `trùng: ${ds}`);
+    for (const u of [...BPXL, ...tvv, ...GVCN].filter((x) => x !== P.admin.userId)) assert(ds.includes(u), `thiếu ${u}: ${ds}`);
+    assert(!ds.includes(P.admin.userId), 'người sửa nhận');
+  }));
+
+  check('TB-8 · L44a đổi TVV của HV → TVV mới + TVV cũ mỗi người MỘT chuông; người đổi không nhận', () => thu(() => {
+    const tvv = vai('consultant');
+    const em = get(`SELECT s.id, s.consultant_user_id c FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
+      WHERE c.branch_id = ? AND s.status = 'active' AND s.consultant_user_id IS NOT NULL ORDER BY s.id LIMIT 1`, MB);
+    const moi = tvv.find((u) => u !== em?.c);
+    assert(em && moi, `thiếu em / TVV MB: ${JSON.stringify(em)} · ${tvv}`);
+    students.updateStudent(P.admin, em.id, { consultantUserId: moi });
+    const ds = all(`SELECT user_id u, title FROM notifications WHERE kind = 'doi_tvv' AND entity_id = ?`, em.id);
+    assert(ds.length === 2 && ds.some((x) => x.u === moi) && ds.some((x) => x.u === em.c) && /^Đổi TVV · /.test(ds[0].title), JSON.stringify(ds));
+  }));
+
+  check('TB-9 · L44a kết thúc lớp → GV lớp + người xếp lịch MỘT chuông / người; người kết thúc không nhận', () => thu(() => {
+    const lop = classId('MB FOU 12');
+    conn.prepare(`UPDATE enrollments SET status = 'transferred' WHERE class_id = ? AND status = 'active'`).run(lop);
+    xk.ketThucLop(P.admin, lop);
+    const ds = all(`SELECT user_id u FROM notifications WHERE kind = 'ket_thuc_lop' AND entity_id = ?`, lop).map((r) => r.u as number);
+    const gv = all(`SELECT DISTINCT user_id u FROM teacher_assignments WHERE class_id = ? AND status = 'active'`, lop).map((r) => r.u as number);
+    const xl = get('SELECT user_id u FROM lop_xep_lich WHERE class_id = ?', lop)?.u;
+    assert(new Set(ds).size === ds.length && !ds.includes(P.admin.userId), `trùng / người bấm: ${ds}`);
+    for (const u of [...gv, ...(xl ? [xl] : BPXL)].filter((x) => x !== P.admin.userId)) assert(ds.includes(u), `thiếu ${u}: ${ds}`);
   }));
 }

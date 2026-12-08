@@ -70,4 +70,6 @@ export const EN_GIAO_VIEC_2 = {
   'Mô tả việc chính': 'Main task description', 'Bấm để sửa mô tả việc chính': 'Click to edit the main task description', 'Báo lại PH': 'Tell parents again', 'Hoàn tác báo lại PH': 'Undo tell parents again', 'Đã mở lại việc Trao đổi với PH': 'Parent report task reopened',
   /* S5 L43 / L44: chuông "để biết" (chữ máy chủ dịch theo mẫu) */
   'dời sang {x}': 'moved to {x}', '{x} đổi lịch.': '{x} changed the schedule.', 'HV mới': 'New student', 'Mở lại theo việc con': 'Reopened with its sub-tasks',
+  'Đổi TVV': 'Consultant changed', '{x}: bạn là TVV mới.': '{x}: you are the new consultant.', '{x}: đã chuyển cho TVV khác.': '{x}: moved to another consultant.',
+  'Lớp {x} đã kết thúc': 'Class {x} has ended', '{x} kết thúc lớp.': '{x} ended the class.',
 } as const;

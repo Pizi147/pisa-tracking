@@ -48,13 +48,13 @@ const HUONG_THEO_BOI_CANH: Record<BoiCanhLenh, readonly HuongLenh[]> = {
 
 export const CUNG_LOP_CHI_NHANH = 'Chỉ Head hoặc CX của chi nhánh lớp này mới ra quyết định chuyển lớp.';   // N52: CX chuyển lớp được (AU-2111 B1-08)
 
-/** GVCN đang hiệu lực + (khi `ql`) mọi Quản lý của các chi nhánh — cho thông báo. Tối đa ba câu cho cả lô lớp (không hỏi lại theo lớp). */
-export function nguoiNhanCuaLop(lopIds: readonly number[], chiNhanhQl: readonly number[] = []): Map<number, Set<number>> {
+/** GVCN đang hiệu lực (`moiGv`: mọi GV lớp — S5 XM-b, chuông Sắp nhận / Đã nhận) + (khi `ql`) mọi Quản lý của các chi nhánh — cho thông báo. Tối đa ba câu cho cả lô lớp. */
+export function nguoiNhanCuaLop(lopIds: readonly number[], chiNhanhQl: readonly number[] = [], moiGv = false): Map<number, Set<number>> {
   const conn = db();
   const out = new Map<number, Set<number>>();
   const them = (k: number, u: number) => { if (!out.has(k)) out.set(k, new Set()); out.get(k)!.add(u); };
   theoLo([...new Set(lopIds)], (lo, ph) => {
-    for (const r of conn.prepare(`SELECT class_id, user_id FROM teacher_assignments WHERE class_id IN (${ph}) AND is_core = 1 AND status = 'active'`).all(...lo) as any[]) {
+    for (const r of conn.prepare(`SELECT class_id, user_id FROM teacher_assignments WHERE class_id IN (${ph}) AND ${moiGv ? '1' : 'is_core = 1'} AND status = 'active'`).all(...lo) as any[]) {
       them(r.class_id, r.user_id);
     }
   });
@@ -321,7 +321,7 @@ export function thongBaoSapNhan(p: Principal, nguon: any, lopDichIds: number[], 
     ).all(nguon.id, homNay, ...lo) as any[]) dem.set(r.lop_dich_id, { n: Number(r.n), k: Number(r.k), tuan: r.tuan ?? null });
   }, THAM_SO_TOI_DA - 2);
   const khacChiNhanh = lopDichIds.filter((id) => dich.get(id)?.branch_id !== nguon.branch_id);
-  const nhan = nguoiNhanCuaLop(lopDichIds, [...new Set(khacChiNhanh.map((id) => dich.get(id).branch_id as number))]);
+  const nhan = nguoiNhanCuaLop(lopDichIds, [...new Set(khacChiNhanh.map((id) => dich.get(id).branch_id as number))], true);
   for (const id of lopDichIds) {
     const x = dem.get(id);
     if (!x || (!x.n && !x.k)) continue;

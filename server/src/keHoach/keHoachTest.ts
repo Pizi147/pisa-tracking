@@ -824,9 +824,10 @@ export function luuDot(p: Principal, i: {
   const quanTri = quanTriCua(p, a);
   const n = soTuanKeo(i.doiSau);
   const keo = chuanBiKeo(a, n);
-  const truoc = keo?.(new Map(), { homNay: demoToday(), quanTri });
+  const homNay = demoToday();   // S5: đọc một lần trước khi ghi — chuông L43 sau ghi không đọc lại mốc (0 câu)
+  const truoc = keo?.(new Map(), { homNay, quanTri });
   const kiem = kiemDotNoi(a, datTuan, duaLai, { choHuyLich: !i.khiTao, quanTri, boQua: truoc?.sau.map((l) => l.id) });
-  const theo = keo?.(tuanMoiCua(kiem.bai), { homNay: demoToday(), quanTri });
+  const theo = keo?.(tuanMoiCua(kiem.bai), { homNay, quanTri });
   if (theo?.chan.length) throw badRequest(theo.chan.join(' · '));
   const chan = kiem.bai.filter((b) => b.ghiChu === 'chan');
   if (chan.length) {
@@ -856,7 +857,7 @@ export function luuDot(p: Principal, i: {
     ];
   })() : null;
   /* S5 L43: MỘT chuông Head + BPXL cho cả đợt (mọi kỹ năng, cả lượt kéo theo) — tuần của kỹ năng dời đầu tiên. */
-  const baoDot = () => { if (!i.khiTao && !i.khongBaoMt && doi.length) baoDoiLichMt(p, a, String(doi[0].den).slice(0, 10)); };
+  const baoDot = () => { if (!i.khiTao && !i.khongBaoMt && doi.length) baoDoiLichMt(p, a, String(doi[0].den).slice(0, 10), homNay); };
   return tx(() => {
     for (const k of i.kyNang) {            // bo=true: đang bắt buộc → bỏ; bo=false: đang bỏ → đưa lại
       const r = rows.find((x) => x.skill === k.skill);

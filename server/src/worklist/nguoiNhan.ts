@@ -81,6 +81,18 @@ export function cvxlCuaLop(lopId: number | null | undefined): number | null {
       AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = l.user_id AND ur.status = 'active' AND r.key = 'scheduler')`).get(lopId) as any)?.u ?? null;
 }
 
+/**
+ * S5 L43: biểu thức SQL (json mảng id) "người xếp lịch" của lớp `lop` ở chi nhánh `cn` — CVXL đã nhận lớp (còn hiệu lực như `cvxlCuaLop`); chưa ai →
+ * mọi BPXL gán đúng chi nhánh (như `nhomVaiCn('scheduler')`). Dùng làm cột con trong câu đọc của nơi gọi — 0 câu thêm.
+ */
+export const XEP_LICH_SQL = (lop: string, cn: string) => `COALESCE(
+  (SELECT json_array(l.user_id) FROM lop_xep_lich l JOIN users u ON u.id = l.user_id WHERE l.class_id = ${lop} AND u.status = 'active' AND u.deleted_at IS NULL AND ${CON_VAI_BPXL('l.user_id')}),
+  (SELECT json_group_array(DISTINCT ur.user_id) FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
+    WHERE r.key = 'scheduler' AND ur.branch_id = ${cn} AND ${HOAT_DONG}))`;
+/** S5 L43: biểu thức SQL (json mảng id) Head gán đúng chi nhánh `cn` (như `headGdcnO` lọc 'manager'). Rỗng → nơi gọi lùi `headCua`. */
+export const HEAD_CN_SQL = (cn: string) => `(SELECT json_group_array(DISTINCT ur.user_id) FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
+    WHERE r.key = 'manager' AND ur.branch_id = ${cn} AND ${HOAT_DONG})`;
+
 /** Người giữ vai Head / Quản trị / Lead TVV / GĐCN (mọi chi nhánh) — MỘT câu mỗi request; sắp theo lúc được gán. Kiểm "còn hiệu lực" lúc đọc, Head lùi một người. */
 const giuVai = () => nhoTheoBang(['user_roles', 'roles', 'users'], 'nguoi-nhan:giu-vai', () => db().prepare(`SELECT r.key AS k, ur.user_id AS u, ur.branch_id AS b FROM user_roles ur JOIN roles r ON r.id = ur.role_id
     JOIN users u ON u.id = ur.user_id WHERE r.key IN ('manager', 'system_admin', 'lead_consultant', 'branch_director') AND ${HOAT_DONG} ORDER BY ur.created_at, ur.id`).all() as { k: string; u: number; b: number | null }[]);
