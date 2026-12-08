@@ -152,7 +152,7 @@ function tungEm(c: Lo, fn: (sid: number, em: EmYThuc, hv: HvLo) => Omit<KqEm, 's
 const loiEm = (lyDo: ChuKhoa) => Object.assign(badRequest(lyDo.chu), { khoa: lyDo.khoa, bien: lyDo.bien });
 
 export function loXuLy(p: Principal, classId: number, v: {
-  em?: unknown; performedOn?: unknown; performerUserId?: unknown; performerName?: unknown; note?: unknown; idempotencyKey?: unknown;
+  em?: unknown; performedOn?: unknown; performerUserId?: unknown; performerName?: unknown; note?: unknown; idempotencyKey?: unknown; moLuc?: unknown;
 }): { em: KqEm[] } {
   const ds = (Array.isArray(v.em) ? v.em : []).filter((x): x is Record<string, unknown> => !!x && typeof x === 'object');
   const c = chuanBi(p, classId, ds.map((x) => x.studentId));
@@ -187,6 +187,7 @@ export function loXuLy(p: Principal, classId: number, v: {
       try {
         m = luuXuLy(p, hv, sid, {
           violationIds: viPhamXuLy(em, c.homNay), performedOn, nguoi, note: note ? moTa(note) : chung, key: k, bacDaThay: rieng.get(sid)?.bacDaThay, tepBo: rieng.get(sid)?.tepBo,   // N116 ③: tệp bỏ theo từng HV (kiểm ở `kiemTepBo`)
+          moLuc: v.moLuc,   // N159: lúc mở màn lô — vi phạm ghi sau đó không tính là bị lần này bỏ ra
           nhapId: rieng.get(sid)?.nhapId,   // N146: thư cảnh cáo riêng của HV — web tải lên nháp của HV trước (như panel một em)
         }, c.homNay);
       } catch (e) {

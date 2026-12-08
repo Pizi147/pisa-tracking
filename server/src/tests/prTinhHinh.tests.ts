@@ -262,7 +262,8 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
       const s = doc(f);
       assert(!s.includes("t('{ten} ghi'") && !s.includes("t('ghi')"), `${f} còn chữ "ghi"`);
     }
-    assert(/v\.trangThai !== 'qua_han' && <NhanViPham/.test(doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx')), 'dòng vi phạm còn nhãn Quá hạn');
+    /* Vi phạm bộ B (mockup v35): dòng chỉ còn nhãn nhỏ (bắt buộc · → Lịch sử · đã trả lại), không NhanViPham trạng thái. */
+    assert(!/<NhanViPham|t\('Quá hạn'\)/.test(doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx')), 'dòng vi phạm còn nhãn Quá hạn');
     /* N112 / bảng lệch #14: bước sau Head duyệt tên "Thực hiện xử lý" (tuyến dự kiến trong panel + tên loại ngắn ở danh sách). */
     assert(doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx').includes("ten: t('Thực hiện xử lý')") && doc('web/src/modules/congViec/DanhSachViec.tsx').includes("yt_thuc_hien: t('Thực hiện xử lý')"), 'còn tên bước "Đã thực hiện"');
   });

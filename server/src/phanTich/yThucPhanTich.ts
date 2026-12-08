@@ -3,7 +3,7 @@ import {
   XU_LY_STATUS_LABEL, bacHoacNgoaiThang, khoaLoaiXuLy, nhanLoaiXuLy, tachTenMoTa, VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL,
   type DongViPham, type DongViPhamEm, type DongViPhamLop, type ChuongTrinh, type DongHvCanChuY, type DongLopViPham, type ViolationCategory, type YThucPhanTichKetQua,
   nhomViPham,
-  nhanNhomViPham,
+  nhanNhomViPham, chuMotDong,
 } from '../../../shared/domain/index.ts';
 import { badRequest, forbidden } from '../util.ts';
 import type { Principal } from '../permissions.ts';
@@ -278,7 +278,7 @@ function dongViPham(r: Tinh, ids: readonly number[]): MetricRow[] {
     const tm = tachTenMoTa(v.ten, v.description, v.category);
     const viPham: DongViPham = {
       id, studentId: v.student_id, ten: v.full_name, classId: v.class_id ?? null, lop: v.lop ?? '', ngay: String(v.occurred_on).slice(0, 10),
-      nhom: nhanNhomViPham(nhomViPham(v)), moTa: [tm.ten, tm.moTa].filter(Boolean).join(' — '),
+      nhom: nhanNhomViPham(nhomViPham(v)), moTa: [tm.ten, chuMotDong(tm.moTa)].filter(Boolean).join(' — '),   // N174: bảng = chữ trơn một dòng
       nguoiGhi: v.nguoi ?? null, trangThai: tt?.nhan ?? '—', trangThaiT: tt?.t ?? null, han: tt?.han ?? null,   // SUA-GOP-2511 (PTA rà #2150 P1): CÙNG hàm với nhãn Xử lý (`trangThaiViPham`) — dời mốc lớp / cấu hình hạn đổi theo
     };
     return { id, title: v.full_name, sub: '', href: `/hoc-vien/${v.student_id}`, viPham } as MetricRow;

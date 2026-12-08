@@ -133,7 +133,7 @@ const LOP_SQL = `(SELECT c_.code FROM enrollments e_ JOIN classes c_ ON c_.id = 
 const emCot = () => `s.id AS sid, s.full_name AS em_ten, s.consultant_user_id AS tvv, tv.full_name AS tvv_ten, s.archived_at, ${CHI_NHANH_EM} AS cn, ${GVCN_SQL} AS gvcn, ${LOP_SQL} AS lop`;
 /** Câu con json: việc Trao đổi với PH (bí danh `b`) + mọi lần ghi — điều kiện `dk` trên `b`. */
 const BAO_PH_JSON = (dk: string) => `json((SELECT json_group_array(json_object('id', b.id, 'tt', b.trang_thai, 'han', b.han, 'hanChon', b.han_chon, 'pt', b.phu_trach_id, 'ptTen', bu.full_name,
-    'cho', b.tra_lai_id, 'bo', b.bo_ly_do, 'boLuc', b.bo_luc, 'taoLuc', b.tao_luc, 'measure', b.measure_id, 'baoLai', b.bao_lai_cua, 'phoiHop', b.phoi_hop_id, 'nl', b.nguoi_luat,
+    'cho', b.tra_lai_id, 'bo', b.bo_ly_do, 'boLuc', b.bo_luc, 'taoLuc', b.tao_luc, 'measure', b.measure_id, 'baoLai', b.bao_lai_cua, 'them', b.vi_pham_them, 'phoiHop', b.phoi_hop_id, 'nl', b.nguoi_luat,
     'dung', CASE WHEN b.trang_thai = 'mo' AND b.han_chon IS NULL THEN ${SU_KIEN_TAM_DUNG_SQL('b.student_id')} END,
     'lan', json((SELECT json_group_array(json_object('id', l.id, 'kq', l.ket_qua, 'ngay', l.ngay, 'ghiChu', l.ghi_chu, 'boi', l.ghi_boi, 'boiTen', lu.full_name, 'luc', l.ghi_luc))
       FROM viec_bao_ph_lan l LEFT JOIN users lu ON lu.id = l.ghi_boi WHERE l.viec_id = b.id))))
@@ -243,7 +243,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
               ORDER BY p.created_at DESC LIMIT 1) AS truoc
        FROM discipline_measures m JOIN students s ON s.id = m.student_id LEFT JOIN users tv ON tv.id = s.consultant_user_id
        LEFT JOIN users pu ON pu.id = m.performed_by LEFT JOIN users cu ON cu.id = m.created_by LEFT JOIN users mpt ON mpt.id = m.phu_trach_id
-      WHERE m.id IN (SELECT value FROM json_each(?1)) AND m.status != 'nhap'`,
+      WHERE m.id IN (SELECT value FROM json_each(?1)) AND m.status NOT IN ('nhap', 'rut')`,
   ).all(JSON.stringify(ids), homNay) as any[];
   return rows.map((m) => {
     const gv = m.gvcn ? JSON.parse(m.gvcn) as [number, string] : null;
@@ -333,8 +333,15 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
       if (luuTru && !th) t.buoc.push(buoc({ khoa: 'da_thu_hoi', ten: 'Đã đóng', trangThai: 'bo', chiTiet: DONG_LUU_TRU, ...moc(de.xuLy ?? m.updated_at) }));
       else t.buoc.push(buoc({ khoa: 'da_thu_hoi', ten: 'Đã thu hồi', trangThai: 'bo', nguoi: th?.duyetTen ?? th?.xinTen ?? null, ...moc(th?.xuLy ?? m.updated_at),
         ids: [th?.xin, th?.duyet].filter(Boolean) as number[], lam: [th?.xin, th?.duyet].filter(Boolean) as number[], nd: th?.lyDo ?? null }));
-      const lai = bp.find((b) => b.baoLai === m.id);
+      const lai = bp.find((b) => b.baoLai === m.id && b.them == null);
       if (lai) t.buoc.push(...buocBaoPh(t, lai, { khoa: 'bao_lai', ten: 'Báo lại PH', tvvTen }));
+    }
+    /* N159: mỗi việc Báo PH bổ sung (GVCN thêm vi phạm sau khi đã báo PH) một bước sau Trao đổi với PH — chữ tóm tắt = số vi phạm thêm (L14). */
+    for (const bs of bp.filter((b) => b.baoLai === m.id && b.them != null)) {
+      const so = (() => { try { return (JSON.parse(bs.them) as unknown[]).length; } catch { return 0; } })();
+      const ds = buocBaoPh(t, bs, { khoa: `bao_ph_bs:${bs.id}`, ten: 'Trao đổi với PH bổ sung', tvvTen });
+      for (const x of ds) if (x.trangThai !== 'xong' && !x.chiTiet) x.chiTiet = `${so} vi phạm`;
+      t.buoc.push(...ds);
     }
     /* TUYEN-1 (mockup v27 T2): khác mặc định — sau Head duyệt, "Đã thực hiện" (GVCN) và "Trao đổi với PH" (TVV) chạy CÙNG LÚC (`sinhViecBaoPh` lúc chốt, N1). */
     if (de && t.buoc.some((b) => b.khoa === 'thuc_hien')) for (const b of t.buoc) if (b.khoa === 'thuc_hien' || b.khoa === 'bao_ph' || b.khoa.startsWith('bao_ph:')) b.cungLuc = true;
@@ -876,7 +883,7 @@ export const tomTat = (t: Tuyen): TomTuyen => ({ loai: t.loai, khoa: t.khoa, tie
  * sửa cấp bậc). MỘT câu tìm khoá + câu dựng theo loại.
  */
 export function tuyenCuaEm(p: Principal, sid: number): { tuyen: Tuyen | null; chuoiTuyen: TomTuyen[] } {
-  const keys = (db().prepare(`SELECT 'vi_pham' AS l, id AS k FROM discipline_measures WHERE student_id = ?1 AND status != 'nhap'
+  const keys = (db().prepare(`SELECT 'vi_pham' AS l, id AS k FROM discipline_measures WHERE student_id = ?1 AND status NOT IN ('nhap', 'rut')
       UNION ALL SELECT DISTINCT 'phoi_hop', attempt_id FROM sos_coordination_actions WHERE student_id = ?1
       UNION ALL SELECT 'tinh_hinh', id FROM tinh_hinh_hoc_tap WHERE student_id = ?1
       UNION ALL SELECT 'cap_bac', id FROM yeu_cau_duyet WHERE loai = 'sua_khai_bac' AND doi_tuong_id = ?1`).all(sid) as { l: LoaiTuyen; k: number }[])
@@ -938,7 +945,7 @@ const NGAY_BUOC = 60;
  */
 export const SQL_TUYEN_THEO_DOI = `SELECT 'vi_pham' AS l, m.id AS k, CASE WHEN m.created_by = ?1 THEN m.created_at ELSE m.confirmed_at END AS luc, 'lam' AS nguon, NULL AS viec
        FROM discipline_measures m   -- RA-2711: người lập · người xác nhận "Đã thực hiện" MỘT vế (OR hai chỉ mục)
-       WHERE (m.created_by = ?1 AND m.status != 'nhap' AND m.created_at >= ?2) OR (m.confirmed_by = ?1 AND m.confirmed_at >= ?2)
+       WHERE (m.created_by = ?1 AND m.status NOT IN ('nhap', 'rut') AND m.created_at >= ?2) OR (m.confirmed_by = ?1 AND m.confirmed_at >= ?2)
      UNION ALL SELECT 'vi_pham', y.doi_tuong_id, y.xu_ly_luc, 'lam', NULL FROM yeu_cau_duyet y
        WHERE y.nguoi_duyet = ?1 AND y.loai IN ('y_thuc', 'thu_hoi_y_thuc') AND y.doi_tuong_loai = 'discipline_measure' AND COALESCE(y.xu_ly_luc, y.tao_luc) >= ?2
      UNION ALL SELECT 'vi_pham', y.doi_tuong_id, y.tao_luc, 'lam', NULL FROM yeu_cau_duyet y

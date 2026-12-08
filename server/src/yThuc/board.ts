@@ -212,7 +212,7 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
               (SELECT MIN(l.ngay) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id AND l.ket_qua = 'da_bao') AS bp_ngay,
               (SELECT COUNT(*) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id) AS bp_so,
               (SELECT json_object('k', l.ket_qua, 'n', l.ngay, 'g', l.ghi_chu) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id ORDER BY l.id DESC LIMIT 1) AS bp_lan
-         FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.bao_lai_cua IN (${lo.map(() => '?').join(',')}) ORDER BY v.id`,
+         FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.bao_lai_cua IN (${lo.map(() => '?').join(',')}) AND v.vi_pham_them IS NULL ORDER BY v.id`,   // N159: việc Báo PH bổ sung không phải Báo lại PH
     ).all(...lo) as any[]) bp.push({ ...r, laBaoLai: true });
   }
   /* Hạn hiệu lực trừ Tạm dừng — chỉ đọc khi có việc đang mở (một câu cho các em đó). */

@@ -1,5 +1,5 @@
-import { THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, tx } from '../db.ts';
-import { mocThuong, tutorHvMacDinh, NGUONG_KY_VONG, PERMISSIONS, REGULAR_SKILLS, caseDedupKey, categoryOf, goiYKyVong, ketLuanKyVong, kyNangHuy, kyNangLopDich, programmeOf, tenMon, hanKyGhiKetQua, tuanMuonNhatMt0, type GoiYKyVong, type RegularSkill, soTenViet } from '../../../shared/domain/index.ts';
+import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, tx } from '../db.ts';
+import { mocThuong, tutorHvMacDinh, NGUONG_KY_VONG, PERMISSIONS, REGULAR_SKILLS, caseDedupKey, categoryOf, goiYKyVong, ketLuanKyVong, kyNangHuy, kyNangLopDich, programmeOf, tenMon, hanKyGhiKetQua, tuanMuonNhatMt0, type GoiYKyVong, type RegularSkill, soTenViet, hanChuNhat } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { HOAN_TAC_PHUT, chayCoChup, daoLai, luuGhiDao, type BanGhiDao, type DongChup } from '../platform/ghiDao.ts';
 import { closeCasesBySystem } from '../cases/systemClose.ts';
@@ -7,7 +7,10 @@ import { can, classScopeSql, scopeFor, type Principal, type Scope } from '../per
 import { demoToday } from '../demoConfig.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { writeAudit } from '../platform/audit.ts';
+import { notify, writeAudit, writeAuditLo } from '../platform/audit.ts';
+import { dungViecChinh, maMoi, moLaiViecChinh, type DongChinh } from '../worklist/tuyenChinh.ts';
+import { leadTvvCua, tvvConVai } from '../worklist/viecTvv.ts';
+import { headCua } from '../worklist/nguoiNhan.ts';
 import { dongBoTrangThaiCaseLo } from '../cases/sosState.ts';
 import { suggestCaseOwner } from '../cases/owner.ts';
 import { chenPa, type DongPa } from '../cases/taoPa.ts';
@@ -209,6 +212,7 @@ export function luuKyVong(p: Principal, classId: number, body: any): { luu: numb
     );
     const { tao: taoCase, boQua } = taoCaseKyVong(p, emDaSangFt(dong.filter((d) => !d.dat && em.get(d.sid)!.daChuyen && em.get(d.sid)!.lopFtId).map((d) => ({ ...d, fromClassId: classId, ftClassId: em.get(d.sid)!.lopFtId! }))));
     const { huy: huyCase, giu } = huyCaseKyVongKhongCon(p.userId, dong);   // VH3 #5
+    viecPhKetLuanFt(p, classId, dong);   // N178
     writeAudit({ actorUserId: p.userId, action: 'cuoi_khoa.ky_vong_lop', entityType: 'class', entityId: classId, entityLabel: lop.code,
       after: { dat: dong.filter((d) => d.dat).length, khongDat: dong.filter((d) => !d.dat).length, taoCase, boQua, huyCase, giuCase: giu } });
     return { luu: dong.length, taoCase, boQua, huyCase, luuY: luuYGiuCaseKyVong(giu) };
@@ -439,6 +443,63 @@ export function huyCaseKyVongKhongCon(actor: number | null, ds: readonly Pick<Do
   return { huy: huy.length, giu: thua.length - huy.length };
 }
 
+/**
+ * N178 (chủ SP 08/12 khuya, ý 17.4 #2): kết luận FT "Không đạt kỳ vọng" → MỘT việc lẻ máy sinh cho TVV của em "Trao đổi với PH · kết luận FT" (+ chuông).
+ * Việc là dòng `tasks` nối em bằng (`tuyen_loai` 'ket_luan_ft', `tuyen_khoa` = id HV) — đi khung việc giao tay (sửa / xoá / Hoàn tác như việc máy sinh khác).
+ *  · Không đạt: em đã có việc (mở / đã xong) → không sinh trùng; việc máy đã Dừng hẳn vì đổi kết luận → mở lại. Người nhận: TVV còn vai → Lead TVV → Head chi nhánh lớp.
+ *  · Kết luận khác (Đạt / bỏ kết luận): việc còn mở → Dừng hẳn (hệ thống), giữ lịch sử.
+ * TRONG tx của nơi gọi (Hoàn tác = bản chụp `dongChupKyVong`). Câu: việc đã có · [dừng / mở lại] · [sinh: em + lớp · mã · ghi · id · HV · audit · chuông].
+ * ponytail: khoá theo HV (không theo lớp nguồn) — em lên FT hai lần từ hai lớp BE/ELE dùng chung một việc; tách khoá khi thật có ca đó.
+ */
+export const TUYEN_KET_LUAN_FT = 'ket_luan_ft';
+export function viecPhKetLuanFt(p: Principal, classId: number, ds: readonly { sid: number; dat: boolean | null; nguyenNhan?: string | null; mon?: readonly string[]; lyDo?: string | null }[]): { tao: number; dung: number } {
+  if (!ds.length) return { tao: 0, dung: 0 };
+  const conn = db();
+  const co = new Map((conn.prepare(`SELECT t.id, t.tuyen_khoa AS k, t.progress, t.title, t.assignee_user_id AS u, (SELECT h.reason FROM task_history h WHERE h.task_id = t.id AND h.field = 'progress' ORDER BY h.id DESC LIMIT 1) AS ly_do
+      FROM tasks t WHERE t.tuyen_loai = ? AND t.tuyen_khoa IN (${DS_JSON}) ORDER BY t.id`).all(TUYEN_KET_LUAN_FT, JSON.stringify(ds.map((d) => d.sid))) as any[])
+    .map((r) => [r.k as number, { ...r, l: TUYEN_KET_LUAN_FT, con_mo: 0, con_tong: 0, mo_tay: 0 } as DongChinh & { title: string; u: number | null }]));
+  const khongDat = new Set(ds.filter((d) => d.dat === false).map((d) => d.sid));
+  const dung = [...co.values()].filter((c) => !khongDat.has(c.k) && c.progress !== 'done' && c.progress !== 'stopped');
+  dungViecChinh(dung, 'Kết luận FT đã đổi — không còn Không đạt kỳ vọng.');
+  const moLai = moLaiViecChinh([...co.values()].filter((c) => khongDat.has(c.k)));
+  const moi = ds.filter((d) => d.dat === false && !co.has(d.sid));
+  const nhan: { id: number; sid: number; tieuDe: string; u: number | null }[] = [];
+  if (moi.length) {
+    const lop = conn.prepare('SELECT code, branch_id AS cn FROM classes WHERE id = ?').get(classId) as { code: string; cn: number | null };
+    const ten = new Map<number, { ten: string; tvv: number | null }>();
+    theoLo(moi.map((d) => d.sid), (lo, ph) => {
+      for (const r of conn.prepare(`SELECT id, full_name, consultant_user_id FROM students WHERE id IN (${ph})`).all(...lo) as any[]) ten.set(r.id, { ten: r.full_name, tvv: r.consultant_user_id ?? null });
+    });
+    const daTinh = new Map<number | null, number | null>();   // một lần mỗi TVV (cả lớp thường chung vài TVV)
+    const nguoi = (tvv: number | null) => daTinh.get(tvv) ?? daTinh.set(tvv, tvv && tvvConVai(tvv, lop.cn) ? tvv : leadTvvCua(lop.cn) ?? headCua(lop.cn)).get(tvv)!;
+    const han = hanChuNhat(demoToday());
+    const luc = nowIso();
+    const ma = maMoi(moi.length);
+    const dong = moi.map((d, i) => {
+      const e = ten.get(d.sid)!;
+      const moTa = [`**${e.ten}** · ${lop.code}`, `- Kết luận FT: Không đạt kỳ vọng${d.nguyenNhan === 'trung_tam' ? ' · Trung tâm' : d.nguyenNhan === 'hoc_sinh' ? ' · Học viên' : ''}`,
+        ...(d.mon?.length ? [`- Kỹ năng: ${d.mon.map((m) => tenMon(null, m)).join(', ')}`] : []), ...(d.lyDo ? [`- Lý do: ${d.lyDo}`] : [])].join('\n');
+      const u = nguoi(e.tvv), tieuDe = `Trao đổi với PH · kết luận FT · ${e.ten}`;
+      return { sid: d.sid, tieuDe, u, row: [ma[i], tieuDe, 'branch_ops', 'long_term', lop.cn, u, han, 'not_started', moTa, 'tuyen', p.userId, luc, 'bao-ph', classId, TUYEN_KET_LUAN_FT, d.sid] };
+    });
+    chenNhieuDong(`INSERT INTO tasks (code, title, kind, task_type, branch_id, assignee_user_id, due_date, progress, note, source_type, created_by, created_at,
+        hang_muc, class_id, tuyen_loai, tuyen_khoa)`, dong.map((d) => d.row));
+    const id = new Map((conn.prepare(`SELECT id, code FROM tasks WHERE code IN (${DS_JSON})`).all(JSON.stringify(ma)) as { id: number; code: string }[]).map((r) => [r.code, r.id]));
+    chenNhieuDong('INSERT OR IGNORE INTO task_students (task_id, student_id, created_at)', dong.map((d, i) => [id.get(ma[i]), d.sid, luc]));
+    writeAuditLo(dong.map((d, i) => ({ actorUserId: p.userId, action: 'mgmt_task.create', entityType: 'task', entityId: id.get(ma[i])!, entityLabel: d.tieuDe })));
+    nhan.push(...dong.map((d, i) => ({ id: id.get(ma[i])!, sid: d.sid, tieuDe: d.tieuDe, u: d.u })));
+  }
+  for (const c of moLai) nhan.push({ id: c.id, sid: c.k, tieuDe: co.get(c.k)!.title, u: co.get(c.k)!.u });
+  /* Một chuông mỗi người nhận (lưu cả lớp: TVV nhiều HV → một tin, không một câu mỗi HV). */
+  const luc = nowIso();
+  for (const u of new Set(nhan.map((n) => n.u))) if (u && u !== p.userId) {
+    const cua = nhan.filter((n) => n.u === u);
+    notify({ userId: u, kind: 'giao_viec', title: `Việc mới · ${cua.length === 1 ? cua[0].tieuDe : `Trao đổi với PH · kết luận FT · ${cua.length} HV`}`, entityType: 'task', entityId: cua[0].id,
+      dedupKey: `kl-ft:${cua[0].id}:${luc}`, duong: cua.length === 1 ? `/cong-viec?viec=mgmt:${cua[0].id}` : '/cong-viec' });
+  }
+  return { tao: nhan.length, dung: dung.length };
+}
+
 /** Câu báo người sửa khi còn Case Kỳ vọng đã có ghi nhận (giữ). */
 export const luuYGiuCaseKyVong = (giu: number) => (giu ? `Còn ${giu} Case Kỳ vọng đã có ghi nhận — giữ nguyên, người phụ trách xử lý.` : null);
 
@@ -456,6 +517,10 @@ function dongChupKyVong(sids: readonly number[], classIds: readonly number[]): D
     { bang: 'sos_case_history', dk: caseKv, args: [...sids], k: 'them' },
     { bang: 'journey_events', dk: `student_id ${em}`, args: [...sids], k: 'them' },
     { bang: 'notifications', dk: `entity_type = 'sos_case' AND entity_id IN (SELECT id FROM sos_cases WHERE student_id ${em} AND ${KV_CASE('sos_cases')})`, args: [...sids], k: 'them' },
+    /* N178: việc "Trao đổi với PH · kết luận FT" của em (việc + HV + lịch sử tiến độ + chuông). */
+    { bang: 'tasks', dk: `tuyen_loai = '${TUYEN_KET_LUAN_FT}' AND tuyen_khoa ${em}`, args: [...sids], k: 'ca' },
+    ...['task_students', 'task_history'].map((bang) => ({ bang, dk: `task_id IN (SELECT id FROM tasks WHERE tuyen_loai = '${TUYEN_KET_LUAN_FT}' AND tuyen_khoa ${em})`, args: [...sids], k: 'them' as const })),
+    { bang: 'notifications', dk: `entity_type = 'task' AND entity_id IN (SELECT id FROM tasks WHERE tuyen_loai = '${TUYEN_KET_LUAN_FT}' AND tuyen_khoa ${em})`, args: [...sids], k: 'them' },
   ];
 }
 /** Chạy một lần lưu Kỳ vọng có bản ghi đảo (`dao`). `doiTuong` = lớp (panel) hoặc HV (hồ sơ) — chỉ để tra lại. */

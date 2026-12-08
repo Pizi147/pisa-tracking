@@ -3,7 +3,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { NoiTren } from '../../ui/NoiTren.tsx';
-import { nhanMocViPham, ngay, bacDu } from '@shared/domain/index.ts';
+import { chuMotDong, nhanMocViPham, ngay, bacDu } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { BadgeViec } from './khoiYThuc.tsx';
 import { HangTab } from '../../ui/HangTab.tsx';
@@ -70,7 +70,7 @@ export function NhomLan({ chu, dem, i, tong, children }: { chu: string; dem: Rea
 /** Hộp thông tin khi rê / focus tên vi phạm (chủ SP 11/11) — chỉ máy có chuột; chạm (375) thì mở tại chỗ. Dữ liệu đã nạp. */
 function HopVp({ v, homNay, neo }: { v: VpDong; homNay: string; neo: RefObject<HTMLElement | null> }) {
   const truong: [string, ReactNode][] = [
-    [t('Nhóm'), v.nhom], [t('Xảy ra'), ngay(v.ngay, homNay)], [t('Người ghi'), v.nguoiGhi], [t('Mô tả'), v.moTa || null], [t('Trạng thái'), v.nhanTrangThai ? dich(v.nhanTrangThai) : null],
+    [t('Nhóm'), v.nhom], [t('Xảy ra'), ngay(v.ngay, homNay)], [t('Người ghi'), v.nguoiGhi], [t('Mô tả'), chuMotDong(v.moTa) || null], [t('Trạng thái'), v.nhanTrangThai ? dich(v.nhanTrangThai) : null],
   ];
   return (
     /* SUA-2211-A (chủ SP 22/11 ý 5): vẽ ra lớp trên cùng — khung khối / panel / đáy trang không cắt; thiếu chỗ dưới thì lật lên. */

@@ -9,6 +9,7 @@ import { fmtDate } from '../../lib/format.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
+import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { DaiChoGvSua, DaiDaLam, HOAN_TAC_MS, KhoiTraLai, guiTraLai, hoanTacTraLai, type TraLaiMo } from './TraLai.tsx';
 
 export type ViolationDetail = {
@@ -72,7 +73,7 @@ export function ChiTietViPham({ violationId, onSua, onDaXoa, onMoXuLy }: {
       {/* VI-PHAM-MO: mô tả + MỘT nút Dịch (dịch cả tên ở dòng cha). Chữ rỗng: không vẽ nút Dịch. */}
       <div>
         <p className="text-xs text-slate-500 m-0 mb-1">{t('Mô tả')}</p>
-        <p className="m-0 whitespace-pre-wrap break-words">{d.moTa.trim() ? dg.chu(1) : <span className="text-slate-500">{t('Không có mô tả thêm')}</span>}{' '}<NutDichGop d={dg} /></p>
+        <div className="break-words">{d.moTa.trim() ? <ChuNhe chu={dg.chu(1)} /> : <span className="text-slate-500">{t('Không có mô tả thêm')}</span>}{' '}<NutDichGop d={dg} /></div>
       </div>
       {/* U10.8: nhãn cùng dòng với "+ Tệp · + Liên kết" (mockup `.bc`). */}
       <BangChung ownerType="violation" ownerId={d.id} canEdit={d.canEdit} onChanged={reload} />

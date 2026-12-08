@@ -16,8 +16,9 @@ import {
   GOI_Y_VI_PHAM, VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, VI_PHAM_TEN_TOI_DA, VI_PHAM_TOI_DA_DONG, LO_GHI_VI_PHAM, TOI_DA_EM_GHI_VI_PHAM,
   monViPham, tenMon, cauCanhBaoTrung, chiaLo, dsLoiGhiViPham, type LoiTruong, type ViolationCategory,
   quyCheViPham,
-  shortDate,
+  shortDate, TRAN_CHU_DAI,
 } from '@shared/domain/index.ts';
+import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -378,7 +379,8 @@ function DongViPham({ d, k, nhieu, today, ct, defaultSkill, editing, sid, loi, l
       </Hang2>
 
       <Truong nhan={t('Mô tả')} tuyChon>
-        <textarea className="field w-full" rows={2} value={d.moTa} onChange={(e) => onSua({ moTa: e.target.value })} placeholder={t('Chi tiết nếu cần')} />
+        {/* N174 ②: ô soạn có định dạng như mọi Mô tả (N126 ②) — dữ liệu cũ (chữ trơn) đọc được. */}
+        <OSoan thap toiDa={TRAN_CHU_DAI} ariaLabel={t('Mô tả')} value={d.moTa} onChange={(v) => onSua({ moTa: v })} placeholder={t('Chi tiết nếu cần')} />
       </Truong>
 
       {/* K2-6b (Q6): MỘT dòng vàng, không chặn Lưu — "Xem" mở ngay dưới dòng, không mở panel thứ hai. */}

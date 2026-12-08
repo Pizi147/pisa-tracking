@@ -24,6 +24,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { lucVn } from './gioVn.ts';
 import type { Tuyen } from '../yThuc/kieu.ts';
+import type { ViPhamCuaViecDong } from '../yThuc/TraLai.tsx';
 
 /**
  * KHỐI PHỤ TRÁCH · HẠN · THEO DÕI (GV-2, N58; mockup `thiet-ke/v22/giao-viec.html` G1–G4, G7) — đầu thân MỌI panel việc giao được (Trao đổi với PH về vi phạm · tình hình ·
@@ -47,6 +48,9 @@ export type KhoiGv = {
   theoDoi: (Nguoi & { nguon: string; vai: string | null })[]; toiTheoDoi: boolean; coTheDoiNguoi: boolean; coTheSuaTheoDoi: boolean; hoanTacDuoc: boolean;
   /** GV-3 (N62): Mô tả tuỳ chọn — `noiDung` gửi lại làm `moTaCu` khi sửa (so-và-đổi); người theo dõi chỉ đọc (`coTheSuaMoTa` của máy chủ). */
   moTa: { noiDung: string; suaBoi: string | null; suaLuc: string } | null; coTheSuaMoTa: boolean;
+  /** N174: Mô tả lập sẵn của việc vi phạm (máy chủ `moTaViPham`) — chữ điền sẵn khi chưa có mô tả, như `moTaMacDinh`. */ moTaTuDong?: string | null;
+  /** L61: vi phạm của việc Ý thức (việc chính · Thực hiện · Trao đổi với PH · trả lại) + Trả lại từng dòng (máy chủ `viPhamCuaViec`); việc khác / không quyền xem: null. */
+  viPham?: ViPhamCuaViecDong[] | null;
   /** KHAN (N84): cờ Khẩn cấp · người xem bật / tắt được (máy chủ: người giao · Head / Quản trị / CX / GĐCN). */ khan?: boolean; coTheKhan?: boolean;
   /** N153 ③: Xoá việc (Thùng rác + Hoàn tác) — Bàn giao chuyển lớp / đổi GV; máy chủ kiểm quyền. */ coTheXoa?: boolean;
   lichSu: { truong: string; cu: string | null; moi: string | null; cuTen: string | null; moiTen: string | null; nguoi: string | null; luc: string }[];
@@ -351,7 +355,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
       )}
       {sauDau}
       {/* CV-2 (N100, N97): ba khối chữ — Mô tả việc chính · Mô tả việc con · Kết quả / ghi chú; bấm chữ là sửa. Việc Vận hành giữ ghi chú riêng (`tasks.note`). */}
-      {!gon && !chiHan && !anChu && g.loai !== 'van_hanh' && <KhoiChu g={gGoc} tenHv={tenHv} moTaMacDinh={moTaMacDinh} sauMoTa={sauMoTa} daDoi={daDoi} reload={reload} onXoa={onXoa} moKq={moKq} chanKq={chanHt ? idChan : undefined} />}
+      {!gon && !chiHan && !anChu && g.loai !== 'van_hanh' && <KhoiChu g={gGoc} tenHv={tenHv} moTaMacDinh={moTaMacDinh ?? gGoc.moTaTuDong} sauMoTa={sauMoTa} daDoi={daDoi} reload={reload} onXoa={onXoa} moKq={moKq} chanKq={chanHt ? idChan : undefined} />}
     </div>
   );
 }

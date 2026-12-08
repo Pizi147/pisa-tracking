@@ -37,6 +37,8 @@ type ViecBaoPh = {
   lan: { ketQua: KetQuaBaoPh; nhan: string; ngay: string; ghiChu: string | null; nguoi: string | null; luc: string }[];
   lienHe: { ten: string | null; quanHe: string | null; sdt: string | null };
   coTheGhi: boolean; nhanXuLy: string | null;
+  /** N159 (x9): mốc sửa của lần xử lý — gửi kèm khi ghi; GVCN vừa sửa lần → 409. */
+  xuLyLuc?: string | null;
   /** PHOI-HOP-V2: việc "Trao đổi với PH · Meeting CX/GĐCN" (sau GVCN xác nhận Meeting) — GV-2: panel hiện cả hai phần Meeting (mockup v22 G8b). */
   phoiHopId: number | null;
   /** TUYEN-2: việc TVV sinh thẳng từ nguồn (Trao đổi gia đình · Progress · Final) — KHÔNG phải Trao đổi với PH sau Meeting. */
@@ -189,7 +191,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
     try {
       const nd = JSON.stringify([kq, ngay || hn, ghiChu.trim()]);
       if (khoa.current?.nd !== nd) khoa.current = { nd, k: crypto.randomUUID() };
-      await api.post('/y-thuc/bao-ph/ghi', { viecIds: [v.id], ketQua: kq, ngay: ngay || hn, ghiChu: ghiChu.trim() || null, khoa: khoa.current.k });
+      await api.post('/y-thuc/bao-ph/ghi', { viecIds: [v.id], ketQua: kq, ngay: ngay || hn, ghiChu: ghiChu.trim() || null, khoa: khoa.current.k, xuLyLuc: v.xuLyLuc ?? undefined });
       khoa.current = null;
       xoaNhap(); setTt(null);
       setDaLuu({ kq, luc: gioVnNay(), lan: v.lan.filter((l) => l.ketQua === 'chua_lien_he').length + 1 });
@@ -261,7 +263,8 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const dsVp = v.boiCanh.viPham.length > 0 ? <DsViPhamBaoPh viPham={v.boiCanh.viPham} mo={dsMo} coTheTraLai={traLaiDuoc && !caLanMo} hn={hn}
     onTraLai={(vid, lyDo) => traLai({ violationId: vid }, lyDo)} /> : null;
   /* PTA rà #2428: bối cảnh máy điền (nội dung nguồn · ghi chú GVCN) là "Mô tả việc con" mặc định — không khối Máy điền sẵn riêng. */
-  const moTaMd = moi ? [v.nguonTvv ? v.boiCanh.noiDung : null, v.tinhHinhId == null && !laMeeting && v.boiCanh.ghiChu ? `**GVCN:** ${v.boiCanh.ghiChu}` : null].filter(Boolean).join('\n') || null : null;
+  /* N174: việc vi phạm → khung Mô tả lập sẵn của máy chủ (`moTaViPham`: em · vi phạm · bậc · lần thứ · GV ghi · ghi chú GVCN). */
+  const moTaMd = moi && v.boiCanh.viPham.length > 0 ? v.boiCanh.noiDung : moi ? [v.nguonTvv ? v.boiCanh.noiDung : null, v.tinhHinhId == null && !laMeeting && v.boiCanh.ghiChu ? `**GVCN:** ${v.boiCanh.ghiChu}` : null].filter(Boolean).join('\n') || null : null;
   /* PTA rà #2428: việc con kiểu mới — phụ huynh gọn một dòng ngay dưới Mô tả việc con. N126 ⑱ (chủ SP): bỏ nút / icon gọi PH — số là chữ. */
   /* Chủ SP 03/12: việc con SOS không dòng Phụ huynh / SĐT (hồ sơ HV vẫn có). */
   const conSos = !!gv.g?.viecChinh;
