@@ -64,15 +64,15 @@ export const EN_GIAO_VIEC_2 = {
   'Ngày · người ghi': 'Date · recorded by', 'Không tải được tệp': 'Could not load files',
   /* PTA 30/11: đổi lịch / huỷ họp · Báo lại PH */
   'Thi thật trong 21 ngày': 'Real exam within 21 days',
-  'Việc này hệ thống sinh — bấm "Đề nghị bỏ" để Head duyệt; trong lúc chờ, việc vẫn phải làm.': 'The system created this task — press "Request to drop" for the Head to approve; until then the task still has to be done.',
+  'Việc này hệ thống sinh — bấm "Đề nghị bỏ" để Head duyệt; trong lúc chờ, việc tạm dừng.': 'The system created this task — press "Request to drop" for the Head to approve; until then the task is paused.',
   'Bạn bỏ thẳng được việc này — bấm Bỏ.': 'You can drop this task directly — press Drop.',
   'Việc này đã có đề nghị bỏ đang chờ Head duyệt.': 'This task already has a drop request waiting for the Head.',
   'Việc đã bỏ rồi.': 'The task is already dropped.',
   /* N170 web: nút + thẻ Đề nghị bỏ */
-  'Đề nghị bỏ…': 'Request to drop…', 'Gửi đề nghị bỏ': 'Send drop request', 'Head duyệt · việc vẫn phải làm tới khi duyệt': 'Head approves · the task stays until approved',
+  'Đề nghị bỏ…': 'Request to drop…', 'Gửi đề nghị bỏ': 'Send drop request', 'Việc tạm dừng tối đa 3 ngày chờ Head duyệt': 'The task pauses for up to 3 days while the Head decides',
   'Đã gửi đề nghị bỏ — chờ Head duyệt': 'Drop request sent — waiting for the Head', 'Đã rút đề nghị bỏ': 'Drop request withdrawn',
-  'Chờ Head duyệt bỏ': 'Waiting for Head to approve the drop', 'hết {ngay}': 'expires {ngay}', 'việc vẫn phải làm': 'the task still has to be done',
-  'Đề nghị bỏ bước': 'Request to drop a step', 'Hết hạn duyệt, bước vẫn phải làm': 'Approval expired — the step still has to be done',
+  'Chờ Head duyệt bỏ': 'Waiting for Head to approve the drop', 'Tạm dừng · chờ Head duyệt bỏ': 'Paused · waiting for Head to approve the drop', 'hết {ngay}': 'expires {ngay}',
+  'Đề nghị bỏ bước': 'Request to drop a step', 'Hết hạn duyệt, bước chạy lại': 'Approval expired — the step resumes',
   'Huỷ họp': 'Cancel meeting', 'Khôi phục họp': 'Restore meeting', 'Đã huỷ họp': 'Meeting cancelled', 'Đã khôi phục họp': 'Meeting restored',
   'Lịch họp': 'Meeting time',
   /* N91: việc chính SOS (chữ máy chủ dịch theo mẫu) */

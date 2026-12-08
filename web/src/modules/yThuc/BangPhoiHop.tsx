@@ -246,7 +246,7 @@ function DongPhoiHop({ d, tvv, noi, vua, onVua, onChanged, gop = false }: {
   const { mo, setMo, du, setDu, doi, moLai, daLuu, luuHan } = useViec(a, onVua, onChanged);
   const { homNay } = useNgayNghiepVu();
   const cho = tvv ? a.tvv!.trangThai === 'mo' : a.status === 'pending';
-  const han = tvv ? (cho ? a.tvv!.han : null) : cho ? a.han : null;
+  const han = tvv ? (cho ? a.tvv!.han : null) : cho && !a.deNghiBo ? a.han : null;   // N179 ①: tạm dừng chờ Head — không hiện hạn tạm
   const nen = vua ? 'bg-[rgb(var(--ok-bg-rgb)/0.7)]' : mo === 'xac-nhan' || mo === 'ghi' ? 'bg-[color:var(--accent-soft)]' : noi ? 'shadow-[inset_3px_0_0_var(--accent)]' : '';
   const ngoiLam = a.performerName ?? null;
   const tom = useContext(ChuoiCuaLuot)?.[luot.attemptId] ?? null;
@@ -507,7 +507,7 @@ export function TheDeNghiBo({ a, onXong }: { a: CoordAction; onXong: () => void 
   };
   return (
     <span className="cho-xoa w-full">
-      <span><b>{t('Chờ Head duyệt bỏ')}</b>{dn.han ? ` · ${t('hết {ngay}', { ngay: `${dn.han.slice(8, 10)}/${dn.han.slice(5, 7)}` })}` : ''}{dn.lyDo ? ` · ${dn.lyDo}` : ''} · {t('việc vẫn phải làm')}</span>
+      <span><b>{t('Tạm dừng · chờ Head duyệt bỏ')}</b>{dn.han ? ` · ${t('hết {ngay}', { ngay: `${dn.han.slice(8, 10)}/${dn.han.slice(5, 7)}` })}` : ''}{dn.lyDo ? ` · ${dn.lyDo}` : ''}</span>
       {dn.nguoiXin === toi && <span className="phai"><button type="button" className="link-nho min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void rut()}>{busy ? t('Đang lưu…') : t('Rút lại')}</button></span>}
     </span>
   );
@@ -552,7 +552,7 @@ export function FormBo({ id, tvv, deNghi = false, onDong, onXong }: { id: number
       <span className="flex flex-wrap gap-1.5">{COORDINATION_USER_REMOVE_REASONS.map((r) => <NutChon key={r} nho chon={ly === r} onClick={() => setLy(r)}>{COORDINATION_REMOVE_REASON_LABEL[r]}</NutChon>)}</span>
       <OKhac hien={reasonNeedsText(ly)} value={chu} onChange={setChu} goiY={t('Ví dụ: Gia đình xin dời sang tuần sau')} loi={loiChu} />
       <span className="flex flex-wrap items-center justify-end gap-1.5">
-        {deNghi && <span className="mr-auto text-[13px] text-dim">{t('Head duyệt · việc vẫn phải làm tới khi duyệt')}</span>}
+        {deNghi && <span className="mr-auto text-[13px] text-dim">{t('Việc tạm dừng tối đa 3 ngày chờ Head duyệt')}</span>}
         <button type="button" className="btn btn-sm" onClick={onDong} disabled={busy}>{t('Đóng')}</button>
         <button type="button" className="btn btn-sm btn-primary" disabled={busy || !ly || !!loiChu} title={!ly ? t('Chọn một lý do.') : loiChu ?? undefined} onClick={() => void bo()}>{deNghi ? t('Gửi đề nghị bỏ') : t('Bỏ việc này')}</button>
       </span>
@@ -680,7 +680,7 @@ function DongViecHoSo({ luot, a, vua, onVua, onChanged }: { luot: CoordTurn; a: 
   const lam = a.lamDuoc ?? luot.canAct;   // GV-2: cờ theo từng việc (người được giao)
   const { mo, setMo, du, setDu, doi, moLai, daLuu, luuHan } = useViec(a, onVua, onChanged);
   /* Meeting đã xác nhận: hạn của phần Trao đổi với PH còn mở (phần TVV) ở cột hạn, như khung Y1. */
-  const han = a.status === 'pending' ? a.han ?? null : a.tvv?.trangThai === 'mo' ? a.tvv.han : null;
+  const han = a.status === 'pending' ? (a.deNghiBo ? null : a.han ?? null) : a.tvv?.trangThai === 'mo' ? a.tvv.han : null;   // N179 ①: tạm dừng — không hạn
   const boDi = a.status === 'removed';
   const ghiTvv = a.status === 'done' && !!a.tvv?.coTheGhi && (a.tvv.trangThai === 'mo' || a.tvv.trangThai === 'xong');
   const nen = vua ? 'bg-[rgb(var(--ok-bg-rgb)/0.7)]' : mo === 'xac-nhan' || mo === 'ghi' ? 'bg-[color:var(--accent-soft)]' : '';

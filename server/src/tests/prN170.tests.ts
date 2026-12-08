@@ -128,7 +128,7 @@ export async function runPrN170Tests(t: any) {
     assert(get('SELECT status FROM sos_coordination_actions WHERE id = ?', v.id).status === 'pending', 'việc đổi khi mới đề nghị');
     assert(ma(() => dnb.deNghiBo(gv, v.id, BO)) === 409, 'gửi lần hai');
     const bDn = (tuyen.dungTuyen(gv, { loai: 'phoi_hop', khoa: String(luot.id) }).buoc as any[]).find((b) => b.viec?.loai === 'phoi_hop' && b.viec.id === v.id);
-    assert(bDn?.trangThai === 'dang' && bDn.chiTiet === 'Chờ Head duyệt bỏ', `Tuyến khi chờ: ${JSON.stringify(bDn)}`);   // N170 web: chữ cột giữa bước Tuyến
+    assert(bDn?.trangThai === 'tam_dung' && bDn.chiTiet === 'Chờ Head duyệt bỏ' && bDn.han === null, `Tuyến khi chờ: ${JSON.stringify(bDn)}`);   // N179 ①: bước tạm dừng, không hạn tạm
     yc.duyetYeuCau(ql, the.id);
     xoaNho();
     const sau = get('SELECT * FROM sos_coordination_actions WHERE id = ?', v.id);
@@ -195,6 +195,52 @@ export async function runPrN170Tests(t: any) {
     xoaNho();
     assert(kqDuyet === 400 && get('SELECT status FROM sos_coordination_actions WHERE id = ?', v.id).status === 'done', `duyệt bỏ việc đã xong: ${kqDuyet}`);
     assert(theCho(v.id).ly_do_dong === 'Việc đã đổi', `thẻ việc xong: ${JSON.stringify(theCho(v.id))}`);
+  }));
+
+  check('N179-1 · Đề nghị bỏ = TẠM DỪNG: hạn đẩy qua hạn duyệt (không quá hạn lúc chờ); từ chối / quá hạn duyệt → chạy lại, hạn = hạn gốc + số ngày dừng; rút cùng ngày → hạn cũ y nguyên, Hoàn tác rút dừng lại; Head duyệt → bỏ với hạn gốc, Khôi phục không mang hạn tạm; người đổi hạn lúc dừng → giữ', () => thu(() => {
+    lenSos();
+    const v = viecHeThong();
+    const ql = taiKhoan('manager');
+    const hc = () => get('SELECT han_chon FROM sos_coordination_actions WHERE id = ?', v.id).han_chon as string | null;
+    const goc = d.hanPhoiHop(v.kind, v.created_at, v.han_chon, v.pb_moc ?? null) as string;
+    assert(goc && v.han_chon == null, `seed: việc hệ thống có hạn mặc định: ${goc} · ${v.han_chon}`);
+    const dung = (lui = 0) => {   // gửi đề nghị; `lui` = số ngày đã dừng (lùi ngày gửi trong thẻ)
+      dnb.deNghiBo(gv, v.id, BO); xoaNho();
+      const the = theCho(v.id), dl = JSON.parse(the.du_lieu);
+      assert(dl.dung && dl.hanGoc === goc && hc() === dl.hanDung && dl.hanDung > the.han_duyet && dl.hanDung > TODAY, `dừng: ${hc()} · ${the.du_lieu} · ${the.han_duyet}`);
+      if (lui) conn.prepare('UPDATE yeu_cau_duyet SET du_lieu = ? WHERE id = ?').run(JSON.stringify({ ...dl, ngayDung: d.addDaysIso(TODAY, -lui) }), the.id);
+      return the;
+    };
+    /* từ chối cùng ngày → hạn cũ (NULL = mặc định) */
+    yc.tuChoiYeuCau(ql, dung().id, 'Vẫn cần'); xoaNho();
+    assert(hc() === null, `từ chối cùng ngày: ${hc()}`);
+    /* từ chối sau 2 ngày dừng → hạn gốc + 2 */
+    yc.tuChoiYeuCau(ql, dung(2).id, 'Vẫn cần'); xoaNho();
+    assert(hc() === d.addDaysIso(goc, 2), `từ chối sau 2 ngày: ${hc()} (gốc ${goc})`);
+    conn.prepare('UPDATE sos_coordination_actions SET han_chon = NULL WHERE id = ?').run(v.id);
+    /* rút cùng ngày → hạn cũ; Hoàn tác rút → dừng lại (hạn tạm), thẻ chờ */
+    const t3 = dung();
+    yc.rutYeuCau(gv, t3.id); xoaNho();
+    assert(hc() === null, `rút: ${hc()}`);
+    yc.boRutYeuCau(gv, t3.id); xoaNho();
+    assert(theCho(v.id).trang_thai === 'cho' && hc() === JSON.parse(t3.du_lieu).hanDung, `hoàn tác rút: ${hc()} · ${theCho(v.id).trang_thai}`);
+    /* quá hạn duyệt (dừng 3 ngày) → quét: chạy lại, hạn gốc + 3 */
+    conn.prepare('UPDATE yeu_cau_duyet SET han_duyet = ?, du_lieu = ? WHERE id = ?').run(d.addDaysIso(TODAY, -1), JSON.stringify({ ...JSON.parse(t3.du_lieu), ngayDung: d.addDaysIso(TODAY, -3) }), t3.id);
+    yc.quetYeuCau(TODAY); xoaNho();
+    assert(theCho(v.id).ly_do_dong === d.LY_DO_HET_HAN_BO && hc() === d.addDaysIso(goc, 3), `hết hạn duyệt: ${hc()} · ${theCho(v.id).ly_do_dong}`);
+    conn.prepare('UPDATE sos_coordination_actions SET han_chon = NULL WHERE id = ?').run(v.id);
+    /* người đổi hạn trong lúc dừng → thẻ đóng không ghi đè */
+    const t4 = dung(2);
+    conn.prepare('UPDATE sos_coordination_actions SET han_chon = ? WHERE id = ?').run(d.addDaysIso(TODAY, 9), v.id);
+    yc.tuChoiYeuCau(ql, t4.id, 'Vẫn cần'); xoaNho();
+    assert(hc() === d.addDaysIso(TODAY, 9), `đổi hạn lúc dừng bị ghi đè: ${hc()}`);
+    conn.prepare('UPDATE sos_coordination_actions SET han_chon = NULL WHERE id = ?').run(v.id);
+    /* Head duyệt → bỏ, hạn gốc; Khôi phục → chạy với hạn cũ */
+    yc.duyetYeuCau(ql, dung(1).id); xoaNho();
+    const bo = get('SELECT status, han_chon FROM sos_coordination_actions WHERE id = ?', v.id);
+    assert(bo.status === 'removed' && bo.han_chon === null, `duyệt: ${JSON.stringify(bo)}`);
+    ph.moLaiCoordination(gv, v.id); xoaNho();
+    assert(get('SELECT status FROM sos_coordination_actions WHERE id = ?', v.id).status === 'pending' && hc() === null, `khôi phục: ${hc()}`);
   }));
 
   check('N165 · thi thật ≤ 21 ngày → Meeting CX/GĐCN sinh sẵn "Đã bỏ · Thi thật trong 21 ngày" (không phần Meeting), việc khác thường; đồng bộ lại không hồi; Khôi phục = thêm tay đủ hai phần; xa / "Không thi" / chưa ngày → sinh thường', () => thu(() => {

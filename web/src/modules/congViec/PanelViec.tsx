@@ -569,7 +569,7 @@ function PanelPhoiHop({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: (
   /* T4: dòng dựng từ bước Tuyến (hồ sơ HV / lớp) không mang lượt — lấy lượt từ thẻ Phối hợp của em vừa tải. */
   const luot = it.attemptId ?? viec1?.r.attemptId ?? null;
   const tuyenCon = useApi<Tuyen>(mot && luot != null ? `/tuyen/phoi_hop/${luot}` : null, [mot, luot]);
-  const daDoi1 = () => { invalidate('/tuyen'); reload(); onDaLam(); };   // N170: Bỏ / Khôi phục / Đề nghị bỏ đổi bước Tuyến đang mở ở hồ sơ
+  const daDoi1 = () => { invalidate('/tuyen'); reload(); gv.reload(); onDaLam(); };   // N170: Bỏ / Khôi phục / Đề nghị bỏ đổi bước Tuyến đang mở ở hồ sơ · N179 ①: Đề nghị bỏ / Rút đổi Hạn (tạm dừng) → tải lại khối Hạn
   const moLai1 = async (khoiPhuc = false) => {
     try { await api.post(`/phoi-hop-sos/${mot}/mo-lai`); toast.push('ok', khoiPhuc ? t('Đã khôi phục') : t('Đã đưa lại Cần xử lý')); invalidate('/my-work'); daDoi1(); } catch (e: any) { toast.push('error', e.message); }
   };

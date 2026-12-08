@@ -438,7 +438,8 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         continue;
       }
       if (!laMeetingCx(x.kind)) t.buoc.push(x.status === 'pending'
-        ? buoc({ khoa, ten: tenB, trangThai: 'dang', chiTiet: x.dn_bo ? DN_BO : null, ...giuGvcn(x), han: hanPhoiHop(x.kind, x.created_at, x.han_chon, x.pb_moc ?? null), cungLuc: song, viec: vx })
+        /* N179 ①: đề nghị bỏ chờ Head = bước TẠM DỪNG (dấu ‖, cột hạn "Chờ Head duyệt bỏ"), không hiện hạn tạm (`deNghiBo.ts` `dungHan`). */
+        ? buoc({ khoa, ten: tenB, trangThai: x.dn_bo ? 'tam_dung' : 'dang', chiTiet: x.dn_bo ? DN_BO : null, ...giuGvcn(x), han: x.dn_bo ? null : hanPhoiHop(x.kind, x.created_at, x.han_chon, x.pb_moc ?? null), cungLuc: song, viec: vx })
         : x.status === 'done'
           ? buoc({ khoa, ten: tenB, trangThai: 'xong', chiTiet: x.performed_by ? null : x.thuc_ten ?? null, nguoi: x.thuc_ten ?? null, ngay: x.performed_on, ids: lam, lam, cungLuc: song, nd: x.note ?? null, viec: vx })
           : buoc({ khoa, ten: tenB, trangThai: 'bo', chiTiet: luuTru(x) ? DONG_LUU_TRU : 'Đã bỏ', ...moc(x.removed_at), ...giuGvcn(x), cungLuc: song, viec: vx }));
