@@ -18,7 +18,7 @@ Nhánh `claude/case-pa-f3f92e` (worktree `.claude/worktrees/n156-mo-ta-dep-7e3ef
 - Phép kiểm: `prN157` (N157-1..3), `prSosTamPa` STP-4 / STP-6 đổi theo N157 + STP-4b (trần ở Xác nhận PA).
 - [XM] đã nhắn PTA: chữ web "Theo PA quy chế = PA của GV dừng" phải đổi (PR giao diện): `CaseSosControls.tsx:255`, `shared/domain/quyChe.ts:11`, hướng dẫn.
 
-## A3 (đã làm, cùng PR máy chủ — commit 51b6fac13)
+## A3 (đã làm, cùng PR máy chủ)
 - F05 `viecXongCua`: kỳ Kết quả PA đã ghi thuộc người giữ LÚC HẠN kỳ — `chuLucTheoSuKien` (chung với sổ `chuLuc`) trên các lần chuyển `chuyen_lop:*` (1 câu, chỉ mục `(loai, viec_id)`). Kiểm CVM2b-7b (T10).
 - F16 `classIssueBoard`: "Đã xong" bỏ Case máy đóng (`system_close_reason`); Hiệu quả PA đã loại `system_closed` từ trước; phanTich khác không đếm Case `done`. Kiểm "A3 F16" (prHvl).
 - Sổ: Case `cho_nhan` → việc còn mở `khong_tinh = 'cho-ban-giao'` (1 câu / lượt tính sổ). `giaoChuCase(…, moc)`: mốc đổi người = ngày SAU hạn kỳ cuối của A (≤ hôm nay) → kỳ khoảng chờ đặt lại hạn không thành "Chưa làm" của A. Kiểm T25c (prN140).
