@@ -18,6 +18,8 @@ Khối "Chọn phối hợp" của nhánh `claude/sos-giao-dien-n160` KHÔNG ch�
 | Meeting CX/GĐCN sinh sẵn "Đã bỏ · Thi thật trong 21 ngày" | — | hồ sơ HV / lớp: dòng gạch + lý do, ⋯ "Khôi phục"; Tuyến: bước ✕ "Đã bỏ · Thi thật trong 21 ngày" — bấm tên bước mở panel việc, ⋯ "Khôi phục" (toast "Đã khôi phục") | N165 |
 | Panel Meeting · Huỷ họp | hộp ghi lý do rồi Huỷ | huỷ ngay + toast Hoàn tác (bỏ ô lý do) | N168 ① |
 | Kết quả họp · đổi người | chọn mọi nhân viên (máy chủ chặn khi lưu) | ô chọn chỉ GĐCN / CX (`/ref/nguoi?quyen=kq_hop`) | N164 ③ |
+| Xem Case / PA đang chạy của lượt SOS | chỉ panel việc chính SOS, khối "Case & phương án" GẬP sẵn một dòng (chủ SP 03/12) | khối MỞ sẵn (gập một lần thì nhớ theo trình duyệt) ở panel việc chính + hồ sơ HV (Phối hợp › Xem tuyến) + panel việc con SOS (Meeting, Trao đổi với PH…) + Theo dõi; cột mới "Hạn" (hạn việc tiếp, thường là Ghi kết quả PA) | N179 ② — lời mới hơn thắng gập 03/12 |
+| Hồ sơ HV · Mở Case từ khối Case & phương án | không có nút (hồ sơ chưa có khối) | "Mở Case {kỹ năng} ›" mở panel Case tại chỗ (`NganCase`), đóng về hồ sơ | N179 ② |
 
 ## Không đổi
 - Bố cục bảng Phối hợp, panel việc, Tuyến; chỉ thêm một hàng thẻ khi có đề nghị chờ.
@@ -26,4 +28,5 @@ Khối "Chọn phối hợp" của nhánh `claude/sos-giao-dien-n160` KHÔNG ch�
 ## Tốc độ + compute
 - 0 request thêm khi đọc: `deNghiBo`, `boThang` đi cùng GET Phối hợp sẵn có (#2779 đã đo +1 câu theo lô).
 - Gửi / Rút: 1 POST, sau đó chỉ làm mới danh sách đang mở + `/yeu-cau`, `/my-work`, `/tuyen` (chỉ khối Tuyến đang mở tải lại: +1 GET khi đang mở, 0 khi đóng).
+- N179 ②: khối Case & phương án dùng `cha.cases` đã đi cùng GET `/tuyen` + panel (`kemCha`, có sẵn từ E1) — 0 request, 0 câu thêm.
 - Câu đọc Tuyến Phối hợp: + một cột con `dn_bo` (tra `yeu_cau_duyet` theo chỉ mục `idx_ycd_loai_doi_tuong_cho`), không thêm câu.

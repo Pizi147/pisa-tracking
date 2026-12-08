@@ -8,6 +8,7 @@ import type { BuocTuyen, TrangThaiBuoc, Tuyen } from './kieu.ts';
 import type { EmTuyen } from './moBuocChung.ts';
 import { moDuocBuoc } from './viecCuaBuoc.ts';
 import { KhoiViecChinh } from './KhoiViecChinh.tsx';
+import { KhoiCasePa } from '../congViec/KhoiCasePa.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 export type { Tuyen } from './kieu.ts';
 /**
@@ -56,12 +57,15 @@ type PropTuyen = { className?: string;
   /** Bước mở sẵn nội dung (mockup v27: T4 lời TVV trả ở bước đang ở · T7 nội dung GV gửi) — thay hộp nội dung riêng của panel. */ moSan?: (b: BuocTuyen) => boolean;
   /** Nội dung panel tự vẽ cho một bước (vd Trao đổi với PH: danh sách vi phạm có "Trả lại" ở bước "GV ghi n vi phạm") — thay chữ máy chủ khi mở; null = như thường. */
   thanRieng?: (b: BuocTuyen) => ReactNode | null };
-export function KhoiTuyen({ tuyen, anCha, ...o }: PropTuyen & { tuyen: Tuyen | null | undefined; /** CV-2: panel đã có khối "Mô tả việc chính" (việc con của SOS) — không lặp việc chính đầu Tuyến. */ anCha?: boolean }) {
+export function KhoiTuyen({ tuyen, anCha, anCase, ...o }: PropTuyen & { tuyen: Tuyen | null | undefined; /** CV-2: panel đã có khối "Mô tả việc chính" (việc con của SOS) — không lặp việc chính đầu Tuyến. */ anCha?: boolean;
+  /** N179 ②: panel việc chính SOS tự vẽ khối Case & phương án (sau Mô tả) — không lặp. */ anCase?: boolean }) {
   /* Dựng lại khi đổi tuyến (tải xong sau khối việc) — mở sẵn tính đúng lúc có dữ liệu. */
   if (!tuyen?.buoc.length) return null;
   const than = <ThanTuyen key={`${tuyen.loai}:${tuyen.khoa}`} tuyen={tuyen} {...o} />;
   /* N91: tuyến Phối hợp SOS — việc chính "SOS · {HV}" (mô tả · hạn · Hoàn thành) đầu khối, mọi việc con thấy chung. */
-  return tuyen.cha && !anCha ? <div className="flex flex-col gap-2"><KhoiViecChinh cha={tuyen.cha} />{than}</div> : than;
+  /* N179 ② (chủ SP 08/12 khuya): Case & phương án của lượt trên Tuyến SOS ở MỌI nơi (hồ sơ, Theo dõi, panel việc con) — cùng dữ liệu `kemCha`, 0 request thêm. */
+  const cases = tuyen.cha?.cases?.length && !anCase ? <KhoiCasePa cases={tuyen.cha.cases} nhanLuot={null} /> : null;
+  return tuyen.cha && (!anCha || cases) ? <div className="flex flex-col gap-2">{!anCha && <KhoiViecChinh cha={tuyen.cha} />}{cases}{than}</div> : than;
 }
 function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: Tuyen }) {
   const { homNay } = useNgayNghiepVu();
