@@ -1694,6 +1694,9 @@ CREATE TABLE tasks (
   lap_ky TEXT,
   lap_dung_luc TEXT,
   lap_tu TEXT,
+  /* S3 D1 (PTA 09/12): VIỆC CHÍNH của tuyến máy tạo (`worklist/tuyenChinh.ts`) — chuyen_lop (lệnh) · doi_gv (việc Nhận thông tin) · hv_moi / lo_trinh_moi /
+     quay_lai / tam_dung (HV) · lop_moi (lớp). NULL = việc thường. Migrate `prTuyenChinh` (chỉ thêm cột). */
+  tuyen_loai TEXT, tuyen_khoa INTEGER,
   /* VH-1b (N62): hạng mục chính thống của Công việc (`HANG_MUC_CV`, shared/domain/tongQuan.ts) — việc tay nằm trong mục đó; NULL = tab Vận hành theo nhóm.
      Lớp liên quan dùng `class_id`, học viên liên quan dùng `task_students` (case_id NULL). */
   hang_muc TEXT,
@@ -1702,6 +1705,7 @@ CREATE TABLE tasks (
   cha_loai TEXT, cha_id INTEGER
 );
 CREATE INDEX idx_task_cha ON tasks(cha_loai, cha_id) WHERE cha_loai IS NOT NULL;
+CREATE INDEX idx_task_tuyen ON tasks(tuyen_loai, tuyen_khoa) WHERE tuyen_loai IS NOT NULL;
 CREATE UNIQUE INDEX ux_tasks_khoa_gui ON tasks(created_by, idempotency_key) WHERE idempotency_key IS NOT NULL;
 CREATE INDEX idx_task_period ON tasks(period_id);
 CREATE INDEX idx_task_parent ON tasks(parent_task_id);   -- PR-DEPLOY (DEP-2c): migrate (`migrateMgmtTasks`) đã có, schema.sql thiếu
@@ -1821,6 +1825,7 @@ CREATE TABLE task_history (
   created_at TEXT NOT NULL,
   reason TEXT                         -- lý do (bắt buộc khi field='due_date' đổi hạn đang có, PR-Ra)
 );
+CREATE INDEX idx_task_history_task ON task_history(task_id);   -- S3 D1: lý do đổi tiến độ gần nhất (việc chính tự xong) + lịch sử panel
 
 -- ===================== HỖ TRỢ =====================
 CREATE TABLE notifications (

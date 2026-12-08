@@ -133,7 +133,8 @@ const GVCN_SQL = `(SELECT json_array(ta.user_id, gu.full_name) FROM enrollments 
     AND ta.effective_from <= ?2 AND (ta.effective_to IS NULL OR ta.effective_to >= ?2) JOIN users gu ON gu.id = ta.user_id WHERE e_.student_id = s.id AND e_.status = 'active' ORDER BY e_.id DESC, ta.id LIMIT 1)`;
 const LOP_SQL = `(SELECT c_.code FROM enrollments e_ JOIN classes c_ ON c_.id = e_.class_id WHERE e_.student_id = s.id AND e_.status = 'active' ORDER BY e_.id DESC LIMIT 1)`;
 /** Cột chung của em (bí danh `s`). */
-const EM_COT = `s.id AS sid, s.full_name AS em_ten, s.consultant_user_id AS tvv, tv.full_name AS tvv_ten, s.archived_at, ${CHI_NHANH_EM} AS cn, ${GVCN_SQL} AS gvcn, ${LOP_SQL} AS lop`;
+/** Hàm (không hằng): `CHI_NHANH_EM` của baoPhTvv chưa khởi tạo khi tệp này nạp trong vòng baoPhTvv → tuyenChinh → tuyen (S3 D1). */
+const emCot = () => `s.id AS sid, s.full_name AS em_ten, s.consultant_user_id AS tvv, tv.full_name AS tvv_ten, s.archived_at, ${CHI_NHANH_EM} AS cn, ${GVCN_SQL} AS gvcn, ${LOP_SQL} AS lop`;
 /** Câu con json: việc Trao đổi với PH (bí danh `b`) + mọi lần ghi — điều kiện `dk` trên `b`. */
 const BAO_PH_JSON = (dk: string) => `json((SELECT json_group_array(json_object('id', b.id, 'tt', b.trang_thai, 'han', b.han, 'hanChon', b.han_chon, 'pt', b.phu_trach_id, 'ptTen', bu.full_name,
     'cho', b.tra_lai_id, 'bo', b.bo_ly_do, 'boLuc', b.bo_luc, 'taoLuc', b.tao_luc, 'measure', b.measure_id, 'baoLai', b.bao_lai_cua, 'phoiHop', b.phoi_hop_id, 'nl', b.nguoi_luat,
@@ -214,7 +215,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
   if (!ids.length) return [];
   const rows = db().prepare(
     `SELECT m.id, m.kind, m.custom_name, m.status, m.note, m.performed_on, m.created_at, m.created_by, m.quyet_luc, m.updated_at, m.confirmed_by,
-            COALESCE(m.performer_name, pu.full_name) AS thuc_ten, cu.full_name AS tao_ten, m.phu_trach_id AS pt, mpt.full_name AS pt_ten, m.han_chon, ${EM_COT},
+            COALESCE(m.performer_name, pu.full_name) AS thuc_ten, cu.full_name AS tao_ten, m.phu_trach_id AS pt, mpt.full_name AS pt_ten, m.han_chon, ${emCot()},
             json((SELECT json_group_array(json_object('id', v.id, 'ten', COALESCE(NULLIF(v.ten, ''), v.description), 'ngay', v.occurred_on, 'boi', v.reported_by, 'boiTen', ru.full_name))
               FROM measure_violations mv JOIN violations v ON v.id = mv.violation_id LEFT JOIN users ru ON ru.id = v.reported_by WHERE mv.measure_id = m.id)) AS vp,
             json((SELECT json_group_array(json_object('id', y.id, 'loai', y.loai, 'tt', y.trang_thai, 'xin', y.nguoi_xin, 'xinTen', xu.full_name, 'duyet', y.nguoi_duyet, 'duyetTen', du.full_name,
@@ -342,7 +343,7 @@ function dungChoXuLy(sids: number[], homNay: string): TuyenNoi[] {
   const can = sids.filter((sid) => (tt.get(sid)?.soBatBuoc ?? 0) > 0);
   if (!can.length) return [];
   const vIds = can.flatMap((sid) => { const em = tt.get(sid)!; return em.dsViPham.filter((v) => { const x = em.viPham.get(v.id)?.t; return x !== 'da_xu_ly' && x !== 'cho_duyet'; }).map((v) => v.id); });
-  const emR = db().prepare(`SELECT ${EM_COT}, xl.phu_trach_id AS xl_pt, xpu.full_name AS xl_pt_ten, xl.han_chon AS xl_han FROM students s LEFT JOIN users tv ON tv.id = s.consultant_user_id
+  const emR = db().prepare(`SELECT ${emCot()}, xl.phu_trach_id AS xl_pt, xpu.full_name AS xl_pt_ten, xl.han_chon AS xl_han FROM students s LEFT JOIN users tv ON tv.id = s.consultant_user_id
       LEFT JOIN viec_xu_ly xl ON xl.id = s.id AND xl.trang_thai = 'mo' LEFT JOIN users xpu ON xpu.id = xl.phu_trach_id WHERE s.id IN (SELECT value FROM json_each(?1))`)
     .all(JSON.stringify(can), homNay) as any[];
   const vR = db().prepare(`SELECT v.id, v.student_id AS sid, COALESCE(NULLIF(v.ten, ''), v.description) AS ten, v.occurred_on AS ngay, v.reported_by AS boi, u.full_name AS boi_ten
@@ -379,7 +380,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
   const rows = db().prepare(
     `SELECT x.id, x.attempt_id, x.kind, x.custom_name, x.status, x.performed_on, x.performed_by, x.note, x.created_at, x.updated_at, x.han_chon, x.pb_moc, x.phu_trach_id,
             x.remove_reason_code, x.removed_at, COALESCE(x.performer_name, pu.full_name) AS thuc_ten, ptu.full_name AS pt_ten,
-            a.attempt_no, COALESCE(a.kind, 'mock') AS a_kind, (SELECT MAX(c.sos_level) FROM sos_cases c WHERE c.attempt_id = x.attempt_id) AS sos, ${EM_COT},
+            a.attempt_no, COALESCE(a.kind, 'mock') AS a_kind, (SELECT MAX(c.sos_level) FROM sos_cases c WHERE c.attempt_id = x.attempt_id) AS sos, ${emCot()},
             json((SELECT json_group_array(json_object('id', mp.id, 'phan', mp.phan, 'tt', mp.trang_thai, 'pt', mp.phu_trach_id, 'ptTen', mpu.full_name, 'hanChon', mp.han_chon, 'tao', mp.tao_luc,
                 'xongBoi', mp.xong_boi, 'xongTen', xu.full_name, 'xongLuc', mp.xong_luc, 'ngayGio', mp.ngay_gio, 'kq', mp.ket_qua, 'cn', mp.branch_id, 'nl', mp.nguoi_luat))
               FROM meeting_phan mp LEFT JOIN users mpu ON mpu.id = mp.phu_trach_id LEFT JOIN users xu ON xu.id = mp.xong_boi WHERE mp.phoi_hop_id = x.id)) AS mp,
@@ -495,7 +496,7 @@ function dungTinhHinh(ids: number[], homNay: string): TuyenNoi[] {
   if (!ids.length) return [];
   const rows = db().prepare(
     `SELECT t.id, t.chieu, t.noi_dung, t.nguoi_gui, gu.full_name AS gui_ten, t.tao_luc, t.han, t.tra_loi, t.tra_loi_boi, tu.full_name AS tra_ten, t.tra_loi_luc, t.trang_thai,
-            t.rut_luc, t.rut_boi, t.phu_trach_id, ptu.full_name AS pt_ten, ${EM_COT}, ${BAO_PH_JSON('b.tinh_hinh_id = t.id')} AS bp
+            t.rut_luc, t.rut_boi, t.phu_trach_id, ptu.full_name AS pt_ten, ${emCot()}, ${BAO_PH_JSON('b.tinh_hinh_id = t.id')} AS bp
        FROM tinh_hinh_hoc_tap t JOIN students s ON s.id = t.student_id LEFT JOIN users tv ON tv.id = s.consultant_user_id LEFT JOIN users gu ON gu.id = t.nguoi_gui
        LEFT JOIN users tu ON tu.id = t.tra_loi_boi LEFT JOIN users ptu ON ptu.id = t.phu_trach_id
       WHERE t.id IN (SELECT value FROM json_each(?1))`,
@@ -531,7 +532,7 @@ function dungTinhHinh(ids: number[], homNay: string): TuyenNoi[] {
 function dungCapBac(ids: number[], homNay: string): TuyenNoi[] {
   if (!ids.length) return [];
   const rows = db().prepare(
-    `SELECT y.id, y.trang_thai, y.nguoi_xin, xu.full_name AS xin_ten, y.nguoi_duyet, du.full_name AS duyet_ten, y.han_duyet, y.tao_luc, y.xu_ly_luc, y.ly_do, y.ly_do_tu_choi, y.du_lieu, ${EM_COT}
+    `SELECT y.id, y.trang_thai, y.nguoi_xin, xu.full_name AS xin_ten, y.nguoi_duyet, du.full_name AS duyet_ten, y.han_duyet, y.tao_luc, y.xu_ly_luc, y.ly_do, y.ly_do_tu_choi, y.du_lieu, ${emCot()}
        FROM yeu_cau_duyet y JOIN students s ON s.id = y.doi_tuong_id LEFT JOIN users tv ON tv.id = s.consultant_user_id
        LEFT JOIN users xu ON xu.id = y.nguoi_xin LEFT JOIN users du ON du.id = y.nguoi_duyet
       WHERE y.id IN (SELECT value FROM json_each(?1)) AND y.loai = 'sua_khai_bac'`,
@@ -585,7 +586,7 @@ function dungChuyenLop(ids: number[], homNay: string): TuyenNoi[] {
   const rows = db().prepare(
     `SELECT l.id, l.lop_nguon_id, l.lop_dich_id, l.tuan_bat_dau, l.trang_thai, l.huong, l.nguoi_ra_lenh, l.ngay_ra_lenh, l.tao_luc, l.han_gvcn, l.xac_nhan_boi, l.xac_nhan_luc,
             nu.full_name AS ra_ten, xu.full_name AS xn_ten, cn.code AS nguon, cn.branch_id AS nguon_cn, cd.code AS dich, ${GV_CHINH_SQL('l.lop_nguon_id')} AS gv_nguon,
-            ${EM_COT}, ${BAO_PH_JSON('b.lenh_chuyen_id = l.id')} AS bp, ${NHAN_TIN_JSON('d.lenh_id = l.id')} AS nt,
+            ${emCot()}, ${BAO_PH_JSON('b.lenh_chuyen_id = l.id')} AS bp, ${NHAN_TIN_JSON('d.lenh_id = l.id')} AS nt,
             /* LPB-1 (N73 ⑤): khung Bàn giao (GVCN, lớp nguồn) đã giao — người được giao (còn hiệu lực) + hạn đặt tay; cùng câu. */
             (SELECT json_array(CASE WHEN ${HOAT_DONG_O('k.phu_trach_id', 'cn.branch_id')} THEN k.phu_trach_id END, ku.full_name, k.han_chon) FROM viec_ban_giao k
               LEFT JOIN users ku ON ku.id = k.phu_trach_id WHERE k.id = l.lop_nguon_id AND k.trang_thai = 'mo') AS kbg
@@ -744,6 +745,19 @@ function dungLo(keys: readonly KhoaTuyen[]): TuyenNoi[] {
   napTruocPhamVi(tat.flatMap((t) => (t.em ? [t.em.id] : [])));   // `xemYThucHv` từng em đọc bộ nhớ — không N+1
   const theo = new Map(tat.map((t) => [`${t.loai}:${t.khoa}`, t]));
   return keys.map((k) => theo.get(`${k.loai}:${k.khoa}`)).filter((t): t is TuyenNoi => !!t);
+}
+
+/**
+ * S3 D1 (L03): việc CÒN MỞ của mỗi tuyến (bước có việc, chưa xong / bỏ) — việc chính của tuyến tự xong theo CÙNG cách dựng tuyến, không SQL riêng.
+ * `han` = hạn muộn nhất, `giu` = người giữ các bước đó. Khoá `loai:khoa`; tuyến không dựng được → không có trong Map.
+ */
+export function viecMoCuaTuyen(keys: readonly KhoaTuyen[]): Map<string, { mo: number; han: string | null; giu: number[] }> {
+  const ra = new Map<string, { mo: number; han: string | null; giu: number[] }>();
+  for (const t of dungLo(keys)) {
+    const mo = t.buoc.filter((b) => b.viec && b.trangThai !== 'xong' && b.trangThai !== 'bo');
+    ra.set(`${t.loai}:${t.khoa}`, { mo: mo.length, han: mo.map((b) => b.han ?? '').sort().at(-1) || null, giu: [...new Set(mo.flatMap((b) => b.ids))] });
+  }
+  return ra;
 }
 
 /** Tuyến người xem được (C3) — lô; tuyến ngoài quyền bị bỏ (đường panel: trường `tuyen` null). */

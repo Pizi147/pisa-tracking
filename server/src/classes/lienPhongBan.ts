@@ -27,6 +27,7 @@ import { HOAT_DONG_O } from '../worklist/hieuLuc.ts';
 import { CON_VAI_BPXL, chonLanLuot, headCua, nhomVaiCn } from '../worklist/nguoiNhan.ts';
 import { tvvConVai } from '../worklist/viecTvv.ts';
 import { chotLeadBaoPh } from '../yThuc/baoPhTvv.ts';
+import { datTheoCon, docViecChinh, dongBoViecChinh, dungViecChinh, moLaiViecChinh, taoViecChinh } from '../worklist/tuyenChinh.ts';
 import { GVCN_NGUON_NT, HL_NHAN_TIN, baoTheoDoi, docViec, ghiLan, laLeadBpxl, theoDoiVaiBaoPh, vaiQuanLy, xemGiaoViec, type KhoiGiaoViec } from '../worklist/giaoViec.ts';
 
 export const LOAI_NHAN_TIN = ['chuyen_lop', 'doi_gv'] as const;
@@ -69,6 +70,35 @@ export function dongBoLienPhongLenh(lenhIds: readonly number[], boi: number | nu
   if (can('co_tvv')) dongBoBaoPh(ls, homNay);
   if (can('co_nt')) dongBoNhanTinLenh(ls, boi, homNay);
   baoKhongBanGiao(ls.filter((l) => trangLenh(l, homNay) === 'tat').map((l) => l.id), boi);
+  viecChinhLenh(ls, homNay);
+}
+
+/** Lý do Dừng hẳn việc chính khi lệnh thôi sinh việc (hiện ở việc). */
+const DUNG_CHINH: Record<Exclude<TrangLenh, 'sinh'>, string> = { huy: 'Lệnh chuyển lớp đã huỷ', ngay: 'Chuyển lớp ngay — không bàn giao', tat: 'Bỏ tích "Cần bàn giao"' };
+/**
+ * S3 D1 (L30): việc chính "Chuyển lớp · {HV}" theo trạng thái lệnh (`tuyenChinh.ts`) — sinh việc: chưa có → tạo (người giao = người ra lệnh), máy đã dừng → mở lại,
+ * rồi tự xong / mở lại theo việc con · huỷ / chuyển ngay / bỏ "Cần bàn giao" → Dừng hẳn. Một câu đọc việc chính; lô có lệnh mới thêm một câu đọc lệnh.
+ */
+function viecChinhLenh(ls: Lenh[], homNay: string): void {
+  const co = docViecChinh('chuyen_lop', ls.map((l) => l.id));
+  const cua = (t: TrangLenh) => ls.filter((l) => trangLenh(l, homNay) === t);
+  for (const t of ['huy', 'ngay', 'tat'] as const) dungViecChinh(cua(t).flatMap((l) => co.get(l.id) ?? []), DUNG_CHINH[t]);
+  const sinh = cua('sinh');
+  const lai = new Map(moLaiViecChinh(sinh.flatMap((l) => co.get(l.id) ?? [])).map((r) => [r.k, r]));
+  datTheoCon(sinh.flatMap((l) => lai.get(l.id) ?? co.get(l.id) ?? []));
+  const moi = sinh.filter((l) => !co.has(l.id));
+  if (!moi.length) return;
+  const rows = db().prepare(`SELECT l.id, l.huong, l.ly_do, s.full_name AS em, cn.code AS nguon, cn.branch_id AS cnn, cd.code AS dich FROM lenh_chuyen_lop l
+      JOIN students s ON s.id = l.student_id JOIN classes cn ON cn.id = l.lop_nguon_id JOIN classes cd ON cd.id = l.lop_dich_id WHERE l.id IN (${DS_JSON})`)
+    .all(J(moi.map((l) => l.id))) as any[];
+  const theo = new Map(moi.map((l) => [l.id, l]));
+  taoViecChinh('chuyen_lop', rows.map((r) => {
+    const l = theo.get(r.id)!;
+    /* Mô tả theo ký hiệu N156 (`**đậm**`, dòng "- "): tóm tắt lệnh + ngày bắt đầu ở lớp mới (L30). */
+    const moTa = [`**${r.em}** · ${r.nguon} → ${r.dich}`, `- Bắt đầu ở lớp mới: ${tuanLich(l.tuan_bat_dau, homNay)}`,
+      `- Hướng: ${NHAN_HUONG[r.huong] ?? r.huong}`, ...(r.ly_do?.trim() ? [`- Lý do: ${r.ly_do.trim()}`] : [])].join('\n');
+    return { khoa: l.id, boi: l.nguoi_ra_lenh, tieuDe: `Chuyển lớp · ${r.em}`, moTa, cn: r.cnn ?? null, lop: l.lop_nguon_id, hv: [l.student_id] };
+  }));
 }
 
 /**
@@ -450,6 +480,7 @@ export function dongBoNhanTinDoi(doiIds: readonly number[], boi: number | null):
   const CON = `EXISTS (SELECT 1 FROM viec_nhan_tin_dong d JOIN doi_phan_cong p ON p.id = d.doi_id WHERE d.viec_id = viec_nhan_tin.id AND p.trang_thai IN ('cho', 'da_ap'))`;
   conn.prepare(`UPDATE viec_nhan_tin SET trang_thai = 'bo', bo_ly_do = 'het_doi', bo_luc = ? WHERE trang_thai = 'mo' AND id IN (${DS_JSON}) AND NOT ${CON}`).run(nowIso(), viec);
   conn.prepare(`UPDATE viec_nhan_tin SET trang_thai = 'mo', bo_ly_do = NULL, bo_luc = NULL WHERE trang_thai = 'bo' AND bo_ly_do = 'het_doi' AND id IN (${DS_JSON}) AND ${CON}`).run(viec);
+  dongBoViecChinh({ nhanTin: JSON.parse(viec) });   // S3 D1: việc Nhận thông tin tự đóng / mở lại → việc chính Đổi GV theo
 }
 
 // ---------------------------------------------------------------- panel · Xác nhận · Mở lại
@@ -518,6 +549,7 @@ export function xacNhanNhanTin(p: Principal, id: number, o: { traVe?: boolean } 
     db().prepare(`DELETE FROM viec_ket_qua WHERE loai = 'nhan_tin' AND ref_id = ? AND sua_boi IS NULL AND noi_dung = ?`).run(id, LUAT_QUA_HAN.nhan_tin.tuChot!.ketQua);   // rà #2505 (9): người xác nhận → bỏ chữ "Máy chốt…"
     const aid = writeAudit({ actorUserId: p.userId, action: 'nhan_tin.xac_nhan', entityType: 'viec_nhan_tin', entityId: id, entityLabel: v.tieuDe, before: { trangThai: 'mo' }, after: { trangThai: 'xong' } });
     baoTheoDoi('nhan_tin', id, p.userId, { suKien: 'xong', tieuDe: v.tieuDe, khoa: aid });
+    dongBoViecChinh({ nhanTin: [id] });   // S3 D1: việc con cuối xong → việc chính tự xong
   });
   return o.traVe === false ? null : { ...xemGiaoViec(p, 'nhan_tin', id), nhanTin: xemNhanTin(p, id) };
 }
@@ -532,6 +564,7 @@ export function moLaiNhanTin(p: Principal, id: number, o: { traVe?: boolean } = 
     ghiLan('nhan_tin', id, 'mo_lai', v.row.xong_boi ?? null, null, p.userId);
     boNguoiLucXong(`nhan_tin:${id}`);   // XM-2
     writeAudit({ actorUserId: p.userId, action: 'nhan_tin.mo_lai', entityType: 'viec_nhan_tin', entityId: id, entityLabel: v.tieuDe, before: { trangThai: 'xong' }, after: { trangThai: 'mo' } });
+    dongBoViecChinh({ nhanTin: [id] });   // S3 D1
   });
   return o.traVe === false ? null : { ...xemGiaoViec(p, 'nhan_tin', id), nhanTin: xemNhanTin(p, id) };
 }

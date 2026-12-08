@@ -1,4 +1,5 @@
 import { DS_JSON, db, laTrungKhoa, theoKhoaGui, tx } from '../db.ts';
+import { dongBoViecChinh } from './tuyenChinh.ts';
 import {
   PERMISSIONS, TRAN_CHU_DAI, TASK_PROGRESS, TASK_PROGRESS_CLOSED, TASK_PROGRESS_LABEL,
   TASK_PROGRESS_NEEDS_REASON, chuanHangMuc, chuanKhoaGui, facetVanHanh, laHangMucCv, locVanHanh,
@@ -741,6 +742,8 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
     taskType: t.task_type,
     branchId: t.branch_id,
     parentTaskId: t.parent_task_id ?? null,
+    /** S3 D1: việc chính của tuyến máy tạo — web hiện khối Tuyến (`GET /tuyen/:loai/:khoa`); `hv_moi` không có tuyến dựng sẵn (việc con giao tay). */
+    tuyen: t.tuyen_loai ? { loai: t.tuyen_loai as string, khoa: String(t.tuyen_khoa) } : null,
     assigneeUserId: t.assignee_user_id, assigneeName: names.get(t.assignee_user_id) ?? t.assignee_name ?? null,
     assigneeNgoai: !t.assignee_user_id && !!t.assignee_name,
     ...watcherCu(theoDoi, t.created_by),
@@ -1235,6 +1238,7 @@ export function updateMgmtTask(p: Principal, taskId: number, input: {
     /* VH-1 (N59): chuông "Cập nhật" — xong / dừng hẳn / tiến độ. */
     const suKien: SuKien = input.progress === 'done' ? 'xong' : input.progress === 'stopped' ? 'dung' : 'tien_do';
     bao(t, p.userId, suKien, [TASK_PROGRESS_LABEL[input.progress as TaskProgress], note].filter(Boolean).join(' · '), uid);
+    dongBoViecChinh({ task: [taskId] });   // S3 D1: việc con giao tay của việc chính tuyến → việc chính tự xong / mở lại
     return mgmtTaskDetail(p, taskId);
   });
 }
