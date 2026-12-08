@@ -474,6 +474,15 @@ export async function runPrLpb1Tests(t: any) {
     const sau = gv.boTheoDoi(pH, 'bo_sung_ho_so', sid, HEAD);
     assert(!coHead(sau) && !trongTab(), 'bỏ theo dõi mặc định mà vẫn còn');
     assert(all(`SELECT 1 FROM viec_giao_lan WHERE loai = 'bo_sung_ho_so' AND ref_id = ? AND truong = 'theo_doi' AND cu = ? AND moi IS NULL`, sid, String(HEAD)).length === 1, 'thiếu lịch sử bỏ');
+    /* PR ① (N167, N173): Bổ sung hồ sơ = việc vận hành → Admin chi nhánh + GV lớp đang học của em cũng theo dõi mặc định (tính khi đọc), người được giao thì không. */
+    const AD = taoNguoi('office_admin'), [G2] = gvRanh(lop, 2).filter((u) => u !== G);
+    gan(lop, G2, null, true);
+    xoaNho();
+    const k2 = gv.xemGiaoViec(pH, 'bo_sung_ho_so', sid);
+    assert(k2.theoDoi.some((x: any) => x.id === AD && x.vai === 'admin') && k2.theoDoi.some((x: any) => x.id === G2 && x.vai === 'gv') && !k2.theoDoi.some((x: any) => x.id === G),
+      `Admin / GV lớp: ${JSON.stringify(k2.theoDoi)}`);
+    xoaNho();
+    assert(gv.viecTheoDoi(loadPrincipal(G2)).nhom.some((n: any) => n.mo.some((x: any) => x.loai === 'bo_sung_ho_so' && x.refId === sid)), 'tab Đang theo dõi của GV lớp thiếu việc');
   }));
   check('LPB1-17 · (rà #2334) việc khung đã giao được NGƯỜI KHÁC làm xong (không lam_boi của người được giao) → rời tab Đang theo dõi của Head NGAY (không chờ quét ngày); người được giao đã làm (lam_boi) → bỏ trước, 0 câu', () => thu(() => {
     const HEAD = nguoiVai('manager', 1)[0];

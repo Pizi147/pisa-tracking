@@ -1,0 +1,75 @@
+/**
+ * N170 (chủ SP 08/12 tối, PTA chốt) — "Đề nghị bỏ" việc Phối hợp SOS HỆ THỐNG sinh: thẻ Chờ duyệt `bo_phoi_hop` (mẫu "Đề nghị đổi hạn" N119 — `deNghiHan.ts`).
+ * Tệp riêng (không trong `phoiHop.ts`) để `phoiHop` không nhập `duyet/yeuCau` — vòng nhập đó làm `metrics.ts` chạy trước khi `phoiHop` khởi tạo xong.
+ */
+import { COORDINATION_REMOVE_REASON_LABEL, addDaysIso, hanDuyetMacDinh, hanPhoiHop, type CoordinationRemoveReason } from '../../../shared/domain/index.ts';
+import { demoToday } from '../demoConfig.ts';
+import type { Principal } from '../permissions.ts';
+import { db, tx } from '../db.ts';
+import { badRequest, conflict, nowIso } from '../util.ts';
+import { writeAudit } from '../platform/audit.ts';
+import { taoYeuCau } from '../duyet/yeuCau.ts';
+import { DOI_TUONG_BO, boThang, ghiBo, kiemBo, kiemLyDoBo, loadAction, tieuDeViec, viewOf, type CoordinationAction } from './phoiHop.ts';
+
+/**
+ * `POST /phoi-hop-sos/:id/de-nghi-bo` { reasonCode, reasonText } — GVCN (hoặc người được giao) đề nghị bỏ một việc HỆ THỐNG sinh. Thẻ Chờ duyệt cho Head chi nhánh em
+ * + Quản trị. N179 ① (chủ SP chốt 08/12): việc TẠM DỪNG tới khi thẻ đóng (≤ 3 ngày) — xem `dungHan`. Người bỏ thẳng được (Head / QT, việc tự thêm) → 400 nói dùng Bỏ.
+ */
+export function deNghiBo(p: Principal, id: number, input: { reasonCode?: unknown; reasonText?: unknown }): CoordinationAction {
+  const r = kiemBo(p, id);
+  if (boThang(p, r)) throw badRequest('Bạn bỏ thẳng được việc này — bấm Bỏ.');
+  const { code, text } = kiemLyDoBo(input);
+  const nhan = COORDINATION_REMOVE_REASON_LABEL[code as CoordinationRemoveReason];
+  tx(() => {
+    const yc = taoYeuCau(db(), { loai: 'bo_phoi_hop', doiTuongLoai: DOI_TUONG_BO, doiTuongId: id, hocVienId: r.student_id, nguoiXin: p.userId,
+      lyDo: text ? `${nhan}: ${text}` : nhan, duLieu: { reasonCode: code, reasonText: text || null, ten: tieuDeViec(r), attemptId: r.attempt_id, ...dungHan(r) } });
+    if (yc === null) throw conflict('Việc này đã có đề nghị bỏ đang chờ Head duyệt.');
+    writeAudit({ actorUserId: p.userId, action: 'request.create', entityType: 'yeu_cau_duyet', entityId: yc, entityLabel: `Đề nghị bỏ · ${tieuDeViec(r)}`,
+      after: { viec: id, reasonCode: code, reasonText: text || null } });
+  });
+  return viewOf(id, p);
+}
+
+/** Head / QT duyệt (TRONG tx của hộp): bỏ việc bằng lý do của đề nghị, người bỏ = người duyệt — Khôi phục như việc bỏ thường. */
+export function apDungDeNghiBo(p: Principal, yc: { doi_tuong_id: number; du_lieu: string | null }): void {
+  const d = JSON.parse(yc.du_lieu ?? '{}') as { reasonCode: string; reasonText: string | null } & Partial<DungHan>;
+  const r = loadAction(yc.doi_tuong_id);
+  if (r.status === 'removed') throw conflict('Việc đã bỏ rồi.');
+  if (r.status !== 'pending') throw conflict('Việc đã xong — đề nghị bỏ không còn hiệu lực.');   // rà #2779 P3-2: thẻ chết chưa kịp quét
+  /* N179 ①: trả hạn trước lúc dừng rồi mới bỏ — bản ghi đảo của `ghiBo` chụp hạn gốc, Khôi phục không mang hạn tạm. */
+  if (d.dung) { datHanChon(r.id, d.hanCu ?? null, d.hanDung ?? null); r.han_chon = d.hanCu ?? null; }
+  ghiBo(p, r, d.reasonCode, d.reasonText ?? '');
+}
+
+/*
+ * N179 ① (chủ SP chốt 08/12): "Đề nghị bỏ" = việc TẠM DỪNG tối đa 3 ngày chờ Head — không tính hạn / quá hạn; Head duyệt → bỏ; từ chối / rút / quá hạn duyệt /
+ * thẻ hết hiệu lực → việc chạy lại, hạn dời thêm số ngày đã dừng. Cách làm: hạn chọn (`han_chon`, mọi nơi đọc hạn qua `hanPhoiHop`) đẩy qua hạn duyệt lúc gửi
+ * (không nơi nào báo quá hạn / sắp hạn trong lúc dừng — 0 chỗ đọc phải sửa); lúc thẻ đóng không duyệt: hạn = hạn gốc + số ngày đã dừng. Tuyến hiện "Tạm dừng"
+ * và ẩn hạn tạm (`tuyen.ts`). Người đổi hạn trong lúc dừng (`han_chon` khác hạn tạm) → giữ hạn họ chọn, không ghi đè. Việc đã xong / đã bỏ: không đụng
+ * (bản ghi đảo của Bỏ / Hoàn tác còn khớp).
+ * ponytail: phần Meeting CX (`meeting_phan`, hạn riêng) không dừng theo — thêm khi chủ SP thấy cần.
+ */
+type DungHan = { dung: true; hanCu: string | null; hanGoc: string; hanDung: string; ngayDung: string };
+const soNgay = (tu: string, den: string) => Math.max(0, Math.round((Date.parse(den.slice(0, 10)) - Date.parse(tu.slice(0, 10))) / 864e5));
+const datHanChon = (id: number, moi: string | null, cu: string | null) =>
+  db().prepare(`UPDATE sos_coordination_actions SET han_chon = ?, updated_at = ? WHERE id = ? AND status = 'pending' AND han_chon IS ?`).run(moi, nowIso(), id, cu);
+
+/** Lúc gửi (TRONG tx): việc có hạn → hạn tạm = (hạn gốc, chưa quá thì giữ, quá rồi thì hôm nay) + số ngày tới hết hạn duyệt + 1. Trả phần lưu vào thẻ. */
+function dungHan(r: any): DungHan | Record<string, never> {
+  const hanGoc = hanPhoiHop(r.kind, r.created_at, r.han_chon, r.pb_moc ?? null);
+  const homNay = demoToday(), hanDuyet = hanDuyetMacDinh('bo_phoi_hop', homNay);
+  if (!hanGoc || !hanDuyet) return {};
+  const hanDung = addDaysIso(hanGoc > homNay ? hanGoc : homNay, soNgay(homNay, hanDuyet) + 1);
+  datHanChon(r.id, hanDung, r.han_chon ?? null);
+  return { dung: true, hanCu: r.han_chon ?? null, hanGoc, hanDung, ngayDung: homNay };
+}
+
+/** Thẻ đóng KHÔNG duyệt (từ chối · rút · quá hạn duyệt · hết hiệu lực) — TRONG tx của hộp: việc chạy lại, hạn = hạn gốc + số ngày đã dừng (0 ngày → hạn cũ y nguyên). */
+export function chayLaiSauDung(yc: { id: number }): void {
+  const t = db().prepare('SELECT doi_tuong_id, du_lieu FROM yeu_cau_duyet WHERE id = ?').get(yc.id) as { doi_tuong_id: number; du_lieu: string | null } | undefined;
+  const d = JSON.parse(t?.du_lieu ?? '{}') as Partial<DungHan>;
+  if (!t || !d.dung || !d.hanDung || !d.hanGoc || !d.ngayDung) return;
+  const n = soNgay(d.ngayDung, demoToday());
+  datHanChon(t.doi_tuong_id, n ? addDaysIso(d.hanGoc, n) : d.hanCu ?? null, d.hanDung);
+}
+

@@ -66,7 +66,24 @@ khi không chọn); tắt → thông báo người nhận đề xuất ở L34. 
 - ponytail (ghi vào mô tả PR): Hoàn tác chung `daoLai` không gọi hook tuyến lẻ (chỉ các Hoàn tác riêng của thêm HV / học lại / tạm dừng / quay lại) · `quetViecChinh` chỉ bắt việc đang mở · `tuyenLe` vài câu mỗi lớp khi tạo nhiều lớp (lô ≤ trần dòng tạo lớp, hiếm).
 
 ## 5. Ý 17.4 — thao tác khác nên có tuyến / việc lẻ (gửi PTA gom hỏi chủ SP, KHÔNG tự làm)
-(điền dần)
+Rà mọi đường ghi HV / lớp (`routes/index.ts`, 08/12). Đã có: chuyển lớp L30 · đổi GV L31 · thêm HV / lộ trình mới L32 · tạm dừng / bảo lưu · quay lại · mở lớp mới L34 · mở lại lớp (`deViec` sẵn).
+Luật "đầu ra trước": chỉ đề xuất VIỆC khi có người phải làm gì để HV có lịch / điểm / PH biết; còn lại chỉ chuông hoặc không gì.
+
+| # | Thao tác (đường) | Đề xuất | Lý do |
+|---|---|---|---|
+| 1 | Kết thúc học HV (`status` finished → Lưu trữ) | Ô "Tạo việc" như L34, mặc định TẮT: việc chính + TVV báo PH · BPXL gỡ lịch MT còn lại; tắt → chuông GVCN · TVV · BPXL | HV rời hẳn: lịch MT còn treo, PH cần biết; hiếm, cùng mẫu L34 |
+| 2 | Kết luận FT Đạt / Không đạt kỳ vọng (`ket-luan-ft`) | Không đạt → chuông TVV (không việc); hoặc việc lẻ "Trao đổi với PH · kết luận FT" nếu chủ SP muốn chắc PH được báo | Ảnh hưởng HV có lên FT không — PH nên biết; câu hỏi cho chủ SP |
+| 3 | Đổi tuần bắt đầu / mốc kiểm tra lớp (`classes/:id/progress`) | Chuông GV lớp · BPXL · TVV khi MT dời (gộp vào L43 của S5, mức lớp); không việc | Lịch thi cả lớp đổi; máy đã tự dời MT — chỉ cần biết |
+| 4 | Sửa thông tin cả lớp có MT dời (`sua-ca-lop`) | Như 3: chuông khi có MT dời | Cùng hậu quả với 3 |
+| 5 | Đổi TVV của HV (`PATCH students`) | Chuông TVV mới (+ TVV cũ); không việc | Việc TVV đang mở đã tự chuyển (`theoTvvHienTai`); không ảnh hưởng đầu ra |
+| 6 | Kết thúc lớp (`ket-thuc`, chỉ QT) | Chuông GV lớp · BPXL; không việc | Bước tiếp từng em đã có ở Cuối khoá |
+| 7 | CVXL nhận / bỏ / gán hộ lớp (`xep-lich`) | Chuông người nhận mới; không việc | Chỉ đổi người làm |
+| 8 | GVCN đề xuất chuyển lớp (`de-xuat-chuyen-lop`) | Giữ (đã là việc duyệt của QL; duyệt = lệnh → L30) | Đã có tuyến |
+| 9 | Xoá HV / xoá lớp / sửa hồ sơ thường | Không gì | Sửa sai dữ liệu; đã có Thùng rác + Hoàn tác |
+
+Khuyến nghị: chỉ #1 thành tuyến (ô mặc định TẮT, cùng mẫu L34); #2 hỏi chủ SP; #3–#7 làm ở S5 (chuông), không thêm việc.
+
+- **Chủ SP chốt 08/12 (N177, plan.md #2786) ý 17.4 #1:** Kết thúc học bình thường → KHÔNG việc, chỉ chuông (S5 lo chuông). Dừng học GIỮA CHỪNG (chưa thi thật) → ô "Tạo việc" như L34 (việc chính + TVV báo PH + BPXL gỡ lịch MT còn lại); không tích → chỉ chuông. Làm SAU PR ① (cùng nhánh PR ② hoặc PR nhỏ riêng). #2 (kết luận FT) giao S5.
 
 ## 6. Tiến độ
 - 09/12: đọc hiện trạng, soạn thiết kế, nhắn PTA D1–D3 + XM-1 XM-2.
@@ -193,3 +210,29 @@ Chủ SP: Admin theo dõi việc liên quan vận hành lớp học (HV mới, b
 | Khung bước tiếp sau thi thật · chốt lộ trình | [XM-A3] | quyết định học thuật nhưng là thủ tục lớp — đề xuất ✗ (học thuật) |
 | Meeting SOS (`meeting`, xếp lịch) | [XM-A4] | xếp lịch là vận hành, nội dung SOS — đề xuất ✗ |
 | SOS · Case · PA · vi phạm · chấm / nhập điểm · Báo cáo PH · Tutor · lộ trình học thuật | ✗ | học thuật |
+
+### 8.6 PR ① — đã làm + quyết định khi làm (nhánh `claude/theo-doi-mac-dinh`, 08/12)
+- Xong: việc chính tuyến (063496595) · việc khung (9e3b437cf) · Case (commit kế). XM-A1–A4 PTA chốt 08/12: A1 ✓ việc khung (giao tay theo T4) · A2 ✓ (thuộc chuyển lớp) · A3 ✗ (lộ trình học thuật) · A4 ✗ (SOS; "xếp lịch" N173 = xếp lịch thi thật).
+- Xem được việc chính = người mặc định, kể cả người đã bỏ. `listMgmtTasks` không thêm người mặc định (0 câu). Việc khung: người mặc định chỉ khi việc đã giao (luật 28/11).
+- Khung theo nhóm: bàn giao (ba loại) = Head · GĐCN · Admin (không GV — việc của lớp) · thi thật / bổ sung hồ sơ / xếp lịch MT = vận hành lớp · bước tiếp = Head · GĐCN · GVBM · chốt lộ trình = Head · GĐCN.
+- Case: Head CN · GĐCN · GVCN · GV lớp, trừ người phụ trách; không dòng — bỏ / tự thêm lại = dòng lịch sử. Panel +1 câu đọc tên; tab: ứng viên một câu, quyền xem theo lớp (0 câu / Case).
+- Xong thêm: SOS việc chính (bc03e5a0c) · `teacher_task` vào tab (nhóm "Vận hành") · việc con lẻ (8.7).
+- Còn: PA · chuông `baoTheoDoi` loại khác · đo trước / sau + trần `tocDoDuong.ts`.
+
+### 8.7 Việc con lẻ — tính mặc định ở đâu (PTA chốt 08/12: chỉ bỏ khi việc nằm trong việc chính đã tính mặc định)
+Hàm `nhomViecLe` (`giaoViec.ts`), dùng chung cho panel, bỏ theo dõi và tab Đang theo dõi. Dòng `viec_theo_doi` lưu lúc tạo vẫn giữ (T2).
+| Loại | Trong việc chính → KHÔNG tính riêng (thấy qua việc chính, L04a) | Đứng một mình → tính khi đọc |
+|---|---|---|
+| `phoi_hop` | luôn (mọi dòng có lượt SOS → việc chính SOS) | — |
+| `meeting` | luôn (qua `phoi_hop` → việc chính SOS) | — |
+| `bao_ph` | có `phoi_hop_id` (SOS) · có `lenh_chuyen_id` VÀ tuyến Chuyển lớp có việc chính | vi phạm / báo lại / chờ GV sửa → nhóm vi phạm (Head · GĐCN · GVCN · GVBM) · Chuyển lớp chưa có việc chính → bàn giao (Head · GĐCN · Admin · GVBM lớp em + lớp nguồn / đích) · khác (Tình hình…) → L04 chung (Head · GĐCN · GVBM) |
+| `tra_lai` | — | luôn → nhóm vi phạm |
+| `xu_ly` · `da_thuc_hien` | — | luôn → nhóm vi phạm (chỉ panel; hai loại này không có ở tab — thấy qua tuyến Vi phạm) |
+| `nhan_tin` | tuyến Đổi GV / Chuyển lớp có việc chính | chưa có việc chính (dữ liệu trước S3) → bàn giao, không GV (việc của lớp) |
+| `tinh_hinh` (ngoài 6 loại, thêm cho đủ) | — | luôn → L04 chung |
+Người phụ trách không theo dõi việc của mình · người đã bỏ (T1) không tính. Tab: ứng viên đọc CÙNG câu tab (0 câu thêm, PTA 08/12 — không câu riêng), đi chỉ mục theo HV / lớp (lớp tôi dạy + chi nhánh tôi là Head / GĐCN / Admin), không vế OR với tham số (tránh quét `students` / `classes`); không có vai đó → vế rỗng. Chuông: giao + đổi hạn gửi người mặc định (+1 câu lịch sử bỏ, chỉ đường ghi); Khẩn + quét đêm chưa (S5). Phép kiểm: TDV-7.
+
+### 8.8 PTA rà PR ① (08/12 tối)
+- HAN-6: chuông sửa hạn Trao đổi với PH — `nhanMacDinhBaoPh` tính từ dòng `loadViec` đã đọc (1 câu: lớp + GVCN + việc chính + lịch sử bỏ), không `docViec` đọc lại; 29 → 25 câu, trần 26 (4 câu nạp vai / phân công chỉ ngoài request).
+- QHC-3: trả lại = nhóm vi phạm → Head theo dõi mặc định; ô Theo dõi có Head đúng một lần, nguồn `mac_dinh`. [XM] dòng `qua_han` của trả lại nay thừa (Head đã theo dõi) — chờ PTA.
+- Gộp main sau #2777 merge (P3: `maMoi` MAX theo số · xoá HV → việc chính Dừng hẳn + gỡ khoá tuyến · `mo_tay` máy không đóng lại).
