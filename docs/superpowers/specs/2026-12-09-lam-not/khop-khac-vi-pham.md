@@ -18,6 +18,6 @@ PR 1 chỉ đổi luật máy chủ + gỡ nút "Đã xem"; bố cục mới (kh
 | Xử lý, Sửa, Trả lại, Báo PH | có | giữ | — |
 
 ## [XM]
-- Vi phạm có người yêu cầu xử lý bị bỏ ra: KHÔNG tự vào Lịch sử (bắt buộc theo luật 3 thì có) — PTA hỏi chủ SP xác nhận.
-- Vi phạm ghi lúc panel Xử lý đang mở bị tính "bỏ ra" — cần mốc lúc mở panel, để N159.
-- Câu (b): việc `yt_xu_ly` chỉ sinh khi đủ ngưỡng bắt buộc (giữ hiện hành) — PTA hỏi chủ SP.
+- Vi phạm có người yêu cầu xử lý bị bỏ ra: KHÔNG tự vào Lịch sử (luật 3 thì có) — chủ SP 08/12 đã chốt, đúng như mã.
+- Câu (b): việc chính vi phạm chỉ sinh khi đủ ngưỡng, dưới ngưỡng chỉ chuông — chủ SP 08/12 đã chốt (XM-B3), đúng hiện hành.
+- Còn mở: vi phạm ghi lúc panel Xử lý đang mở bị tính "bỏ ra" — cần mốc lúc mở panel, làm ở N159.
