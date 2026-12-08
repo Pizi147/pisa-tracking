@@ -25,16 +25,17 @@ Cập nhật: 09/12 — PTA Plan mới đã mở 5 session đợt LÀM NỐT (`d
 ## Session con (local_…; PTA mở)
 | Session | PR | Đang ở / bước tiếp |
 |---|---|---|
-| case-pa `local_90a680f3-c4b4-4dee-bbbb-3a89187df6bc` (S1) | — | N157 PA song song ≤ 3 + A3 (F05 F16 T10) + L55 / CV-CT-CAT; PR máy chủ trước → PR "dữ liệu A3" riêng (script n140 + khôi phục 9 Case nhóm 1 + 3 PA N157, hỏi chủ SP một lần) |
-| vi-pham `local_ca9abdc3-7243-4b6e-a15c-b1a14d353844` (S2) | — | N158 máy chủ trước; giao diện chờ mockup B duyệt |
+| case-pa `local_90a680f3-c4b4-4dee-bbbb-3a89187df6bc` (S1) | #2757 ✓ (275e171a7) máy chủ N157 + A3 · tiếp: PR giao diện + PR dữ liệu A3 (mở lại PA 468/490/493) | N157 PA song song ≤ 3 + A3 (F05 F16 T10) + L55 / CV-CT-CAT; PR máy chủ trước → PR "dữ liệu A3" riêng (script n140 + khôi phục 9 Case nhóm 1 + 3 PA N157, hỏi chủ SP một lần) |
+| vi-pham `local_ca9abdc3-7243-4b6e-a15c-b1a14d353844` (S2) | #2756 ✓ (6470d7dfd) | N158 PR 1 xong · đang N159 máy chủ (x4 đổi bậc = "đề xuất thay thế" cột `thay_cho`, PTA 08/12 theo mockup đã duyệt) → giao diện bộ B |
 | tuyen-viec `local_2a5ee447-0a55-4172-8cc4-22a5e248b6d0` (S3) | — | L01–L04a L07 L30–L34 máy chủ trước; merge → mở S5 |
 | quyen-admin `local_6004995d-3f98-462c-97f4-07fb18f35e52` (S6) | #2694 ✓ | XONG, archive |
 | mockup-v35 `local_1def09b3-160c-4092-adb2-08e5a0fad9dc` | #2752 ✓ #2754 ✓ | XONG (chủ SP duyệt 08/12), archive |
 | cong-viec-ui `local_fe0873ac-678a-47d1-97c7-cd620f1b4f57` (S4 code) | — | code Công việc theo v35 bộ A, một nhóm khung một PR; e1–e5 sau S3; không đụng panel vi phạm / i1–i6 |
+| don-nho `local_b2e3374f-d9f7-4dd6-8068-b1cd7247e7d4` (S7) | — | PR 1 N161 ghi vắng MT mọi vai trừ TVV / CX (BPXL thêm) · PR 2 việc nhỏ S7; check sau S3 |
 | sos-chon-phoi-hop `local_41495255-26b0-4928-9577-8b0ffd3342ca` (S9) | — | N160 GVCN chọn phối hợp mở tuyến SOS; máy chủ trước, giao diện chờ khung N160 ở mockup A |
 N159 (trả lại / sửa lần xử lý: Giữ nguyên + lý do · Sửa lại tại chỗ · Báo PH bổ sung = A) đã gửi S2 + mockup B; N160 đã gửi mockup A.
-Lượt `npm run check`: session XIN PTA trước khi chạy; ban ngày cả máy 1, đêm ≤ 3. Đang chạy: S2 (PR 1 N158). Hàng chờ: S1 (PR máy chủ N157 + A3, claude/case-pa-f3f92e) → S9 (N160 máy chủ, claude/sos-chon-phoi-hop-e980b8) → S3 (L30–L34 máy chủ, claude/tuyen-viec-6381a9; XM-2 tách PR sau).
-**CHẶN DEPLOY:** PR máy chủ N160 merge mà chưa có PR giao diện N160 → web cũ bấm Xác nhận ra 400; deploy chỉ khi cả hai đã vào main.
+Lượt `npm run check`: session XIN PTA trước khi chạy; ban ngày cả máy 1, đêm ≤ 3. Đang chạy: S3 (L30–L34). Hàng chờ: S7 (N161 · N153④ · N163 · N168②③ · N169) → S1 (A3 rồi giao diện) → S4 (bộ A chạy lại) → S9 (claude/sos-tuyen-n164: N164①③ N165 N166) → S2 (N159). #2758 ✓ · #2759 chờ chủ SP duyệt ảnh. Sau: S3 N167 → S4 N167 → S5 → S8.
+**DEPLOY (chủ SP 08/12 tối): xong HẾT rồi mới deploy** — mọi PR trên + S8 bấm thử đạt; một lần, kèm migrate N163 + N166. N160 máy chủ merge được (không deploy giữa chừng).
 Việc cho S4 code (L15): ⓘ còn ở đầu KhungPanel (panel Chuyển lớp…) — S6 báo.
 
 ## Backlog mới (đã ghi plan.md Việc để sau)
