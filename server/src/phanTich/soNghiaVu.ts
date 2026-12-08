@@ -19,7 +19,7 @@ import { boMonLich, boMonTheoLuot, daGhiLuot, kyNangPhuTrach, laChamCheo } from 
 import { dangHocLuc, lopLucThi, nguoiPcLuc, nguoiPcSau, type DongPc, type GhiDanh } from './luatBai.ts';
 import { myWork, type WorkItem } from '../worklist/mywork.ts';
 import { nghiaVuKetQuaPa, parseObligation, type CtNghiaVuPa } from '../worklist/metrics.ts';
-import { chotNguoiXong, viecXongCn, type ViecXong } from './viecDaXong.ts';
+import { chotNguoiXong, chuLucTheoSuKien, viecXongCn, type ViecXong } from './viecDaXong.ts';
 import { VIEC_CO_HAN, quanLyCn, quanLyNhieuCn } from './viecCoHan.ts';
 import { LA_CASE_MT } from '../cases/sosState.ts';
 
@@ -312,8 +312,7 @@ function chuyenLop1Cn(cn: number, rows: any[]) {
   /** Số lần chuyển của Case tới ngày `d` (phân đoạn khoá). */
   const doan = (caseId: number | null, d: string) => (caseId == null ? 0 : (suKien.get(caseId) ?? []).filter((x) => x.ngay <= d).length);
   /** Người giữ Case tại ngày `d`: trước lần chuyển đầu SAU `d` là người cũ của lần đó; không có → người hiện tại. */
-  const chuLuc = (caseId: number | null, d: string, hienTai: number | null | undefined) =>
-    (caseId == null ? hienTai : (suKien.get(caseId) ?? []).find((x) => x.ngay > d)?.nguoiCu ?? hienTai) ?? null;
+  const chuLuc = (caseId: number | null, d: string, hienTai: number | null | undefined) => chuLucTheoSuKien(suKien, caseId, d, hienTai);
   return { cu, doan, chuLuc, hanMoi: (loai: string, caseId: number | null) => (caseId == null ? null : hanMoi.get(`${loai}|${caseId}`) ?? null) };
 }
 
@@ -412,12 +411,14 @@ export function tinhViecNhieuChiNhanh(dsCn: readonly number[]): Map<number, Dong
     .all(JSON.stringify([...new Set([...pa.values()].map((x) => x.iv))])) as any[]) chu.set(r.id, { owner: r.owner_user_id ?? null, hv: r.student_id ?? null, lop: r.lop ?? null, caseId: r.case_id });
   const paCn = new Map<number, [number, CtNghiaVuPa][]>(cns.map((cn) => [cn, []]));
   for (const [id, x] of pa) paCn.get(cnCase.get(x.caseId)!)!.push([id, x]);
-  return new Map(cns.map((cn) => [cn, motChiNhanh(cn, chs.get(cn)!, xongCn.get(cn)!, moCn.get(cn)!, paCn.get(cn)!, chu, goc, hanGoc, homNay)]));
+  /* A3 (N140 spec A mục 3, T25): Case chờ người nhận chọn (`cho_nhan`) — GV cũ đã xong kỳ cuối; việc còn mở là của khoảng chờ, không tính cho ai tới lúc nhận. */
+  const choNhan = new Set((db().prepare(`SELECT viec_id FROM viec_han_lan WHERE loai = 'cho_nhan'`).all() as any[]).map((r) => r.viec_id as number));
+  return new Map(cns.map((cn) => [cn, motChiNhanh(cn, chs.get(cn)!, xongCn.get(cn)!, moCn.get(cn)!, paCn.get(cn)!, chu, goc, hanGoc, homNay, choNhan)]));
 }
 
 function motChiNhanh(cn: number, ch: ReturnType<typeof chuyenLop1Cn>, dsXong: readonly ViecXong[], items: readonly WorkItem[], pa: readonly [number, CtNghiaVuPa][],
   chu: Map<number, { owner: number | null; hv: number | null; lop: number | null; caseId: number }>,
-  goc: (key: string, caseId?: number | null) => string | null, hanGoc: ReturnType<typeof hanGocCn>, homNay: string): DongViec[] {
+  goc: (key: string, caseId?: number | null) => string | null, hanGoc: ReturnType<typeof hanGocCn>, homNay: string, choNhan: ReadonlySet<number>): DongViec[] {
   const out = new Map<string, DongViec>();
   for (const d of ch.cu) out.set(d.khoa, d);
   /* Khoá + hạn gốc theo phân đoạn chuyển lớp (ngày `d`: hôm nay cho việc mở, ngày xong cho việc xong). */
@@ -462,16 +463,16 @@ function motChiNhanh(cn: number, ch: ReturnType<typeof chuyenLop1Cn>, dsXong: re
       }
       continue;
     }
-    const { khoa, hanGoc: hg } = theoDoan(khoaDonVi(it.key, it), homNay, it.caseId, it.key);
+    const { khoa, hanGoc: hg, caseId } = theoDoan(khoaDonVi(it.key, it), homNay, it.caseId, it.key);
     out.set(khoa, { loai: 'viec', kieu: it.group, khoa, chiNhanh: cn, lop: it.classId ?? null, hocVien: it.studentId ?? null,
       nguoi: nguoiChiuViec(it), sCheo: false, pcNhapSau: false, han: it.due, tuan: null,
-      xongLuc: null, nguoiLam: null, khongTinh: null, hanGoc: hg });
+      xongLuc: null, nguoiLam: null, khongTinh: caseId != null && choNhan.has(caseId) ? 'cho-ban-giao' : null, hanGoc: hg });
   }
   for (const [id, x] of pa) {
     const c = chu.get(x.iv);
     const khoa = khoaViec(`ket_qua_pa:${id}`);
     out.set(khoa, { loai: 'viec', kieu: 'ghi_ket_qua_pa', khoa, chiNhanh: cn, lop: c?.lop ?? null, hocVien: c?.hv ?? null, nguoi: nguoiChiuViec({ ownerId: ch.chuLuc(c?.caseId ?? null, x.han, c?.owner) }),
-      sCheo: false, pcNhapSau: false, han: x.han, tuan: null, xongLuc: x.ghi, nguoiLam: null, khongTinh: null,
+      sCheo: false, pcNhapSau: false, han: x.han, tuan: null, xongLuc: x.ghi, nguoiLam: null, khongTinh: !x.ghi && c && choNhan.has(c.caseId) ? 'cho-ban-giao' : null,
       hanGoc: parseObligation(id).k === 0 ? hanGoc('reset_case:action_due', x.iv) : null });
   }
   return [...out.values()];

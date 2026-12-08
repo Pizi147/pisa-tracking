@@ -24,6 +24,7 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
   const hcl: any = await import('../cases/hanChuyenLop.ts');
   const cuoiKhoa: any = await import('../normal/cuoiKhoa.ts');
   const nhanSvc: any = await import('../cases/nhanCase.ts');
+  const soNv: any = await import('../phanTich/soNghiaVu.ts');
   const nguoiNhan: any = await import('../worklist/nguoiNhan.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
@@ -86,6 +87,23 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
     const a = viecCua(A, x.cid).find((it) => it.key === `action:${x.pa}`);
     assert(a?.mine === true && a.urgency === 'overdue', `A có việc quá hạn: ${JSON.stringify(a && { mine: a.mine, u: a.urgency })}`);
     assert(!viecCua(B, x.cid).length, 'B không có việc nào của Case cũ');
+  }));
+
+  check('A3 T25c · sổ nghĩa vụ: kỳ Kết quả PA hạn trong khoảng chờ nhận (A đã xong kỳ cuối, B chưa chọn) không tính cho ai (`cho-ban-giao`); B nhận → kỳ khoảng chờ không thành "Chưa làm" của A', thu('2026-11-25', () => {
+    pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
+    const x = dung({ chu: A, han: HAN_CUOI });
+    giuLai(x);
+    ghiKyCuoi(x.pa);
+    assert(choNhan(x.cid), 'chờ B nhận');
+    const hanKe = get('SELECT action_due h FROM case_interventions WHERE id = ?', x.pa).h as string;
+    setConfig('demo_date', d.addDaysIso(hanKe, 3)); xoaNho();
+    const so = (soNv.tinhViecChiNhanh(MB) as any[]).filter((r) => r.kieu === 'ghi_ket_qua_pa' && r.hocVien === x.sid);
+    const mo = so.filter((r) => !r.xongLuc && r.han === hanKe);
+    assert(mo.length && mo.every((r) => r.khongTinh === 'cho-ban-giao'), `kỳ khoảng chờ còn tính: ${JSON.stringify(mo)}`);
+    nhan(B, x.cid);
+    /* mốc đổi người = ngày sau hạn kỳ cuối của A: kỳ khoảng chờ (đặt lại hạn) không là "Chưa làm" của A; kỳ kế là của B */
+    const sau = (soNv.tinhViecChiNhanh(MB) as any[]).filter((r) => r.kieu === 'ghi_ket_qua_pa' && r.hocVien === x.sid && !r.xongLuc && r.khongTinh == null);
+    assert(sau.every((r) => r.nguoi === B), `sau khi B nhận còn tính cho A: ${JSON.stringify(sau)}`);
   }));
 
   check('T08 · chuyển giữa kỳ (kỳ cuối chưa tới hạn): Case GIỮ A, hạn không đặt lại; A sửa / ghi được, B (GV Writing lớp mới) chỉ xem; quét không thả trước khi A ghi', thu('2026-11-25', () => {

@@ -339,11 +339,33 @@ export const VUA_XONG_HAN_NGAY = 60;
  *   Chấm — ô bài của tôi trong sổ nghĩa vụ (`nghia_vu`, ghi cùng giao dịch nhập điểm) gom lớp × loại bài × tuần thi: xong khi MỌI ô có điểm, ngày xong = ô nhập cuối
  *     (`nhap_dau_ngay`), dòng = `gomBaiNhapDiem` (khoá `score:…|u{tôi}`);
  *   Việc tay — `tasks` Hoàn thành (`completed_at`), dòng = `dongVanHanh` (`mgmt:{id}`, hạng mục).
- * ponytail: hạn Kết quả PA / chấm ≥ hôm nay − 60 như `viecXongCn`; người giữ Kết quả PA tính theo HÔM NAY (đổi GV trong 7 ngày → dòng của người mới) — tính theo ngày ghi nếu chủ SP báo lệch.
+ * ponytail: hạn Kết quả PA / chấm ≥ hôm nay − 60 như `viecXongCn`. Người giữ Kết quả PA = người giữ hôm nay, trừ kỳ có hạn TRƯỚC lần đổi chủ Case (A3 F05 — người cũ).
  */
 export function vuaXongCuaToi(p: Principal): ViecXong[] {
   const homNay = demoToday();
   return viecXongCua(p, { tu: addDaysIso(homNay, -7), den: homNay });
+}
+
+/** Người giữ Case tại ngày `d` theo các lần chuyển (`viec_han_lan` loai `chuyen_lop:*`): trước lần chuyển đầu SAU `d` là người cũ của lần đó; không có → `hienTai`. Chung với sổ nghĩa vụ (`chuLuc`). */
+export function chuLucTheoSuKien(suKien: ReadonlyMap<number, readonly { ngay: string; nguoiCu: number | null }[]>, caseId: number | null, d: string,
+  hienTai: number | null | undefined): number | null {
+  return (caseId == null ? hienTai : (suKien.get(caseId) ?? []).find((x) => x.ngay > d)?.nguoiCu ?? hienTai) ?? null;
+}
+
+/** Các lần chuyển của những Case `caseIds` / PA `paIds` (như `chuyenLopCn` của sổ nghĩa vụ, theo `h.ngay, h.id`; một lần = một `luc`) — một câu, theo chỉ mục `(loai, viec_id)`. */
+function suKienChuyen(caseIds: readonly number[], paIds: readonly number[]): Map<number, { luc: string; ngay: string; nguoiCu: number | null }[]> {
+  const out = new Map<number, { luc: string; ngay: string; nguoiCu: number | null }[]>();
+  if (!caseIds.length) return out;
+  for (const r of db().prepare(`SELECT case_id, ngay, luc, nguoi_cu FROM (
+        SELECT h.id, h.viec_id AS case_id, h.ngay, h.luc, h.nguoi_cu FROM viec_han_lan h
+         WHERE h.loai IN ('chuyen_lop:moc', 'chuyen_lop:han_xac_nhan', 'chuyen_lop:han_them_pa') AND h.viec_id IN (SELECT value FROM json_each(?))
+        UNION ALL SELECT h.id, iv.case_id, h.ngay, h.luc, h.nguoi_cu FROM viec_han_lan h JOIN case_interventions iv ON iv.id = h.viec_id
+         WHERE h.loai = 'chuyen_lop:action_due' AND h.viec_id IN (SELECT value FROM json_each(?))) ORDER BY ngay, id`)
+    .all(JSON.stringify(caseIds), JSON.stringify(paIds)) as any[]) {
+    const ds = out.get(r.case_id) ?? out.set(r.case_id, []).get(r.case_id)!;
+    if (!ds.some((x) => x.luc === r.luc)) ds.push({ luc: r.luc, ngay: r.ngay, nguoiCu: r.nguoi_cu ?? null });
+  }
+  return out;
 }
 
 /**
@@ -382,11 +404,13 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }): ViecX
       GROUP BY f.intervention_id, f.cycle_no`,
   ).all(w.tu, w.den, JSON.stringify(cns)) as any[]).filter((r) => trong(String(r.xong).slice(0, 10)));
   const giu = kq.length ? nguoiGiuKetQua(kq.map((r) => ({ id: r.iv, topic: r.topic ?? null, nhomBoTro: r.nhom_bo_tro ?? null, classId: r.lop ?? null, ownerUserId: r.owner_user_id ?? null })), homNay) : null;
+  /* A3 F05 (N140, spec A mục 3): kỳ ĐÃ GHI thuộc người giữ LÚC HẠN kỳ — Case đổi chủ sau hạn kỳ (nhận Case, chuyển lớp) → người cũ, cùng luật sổ nghĩa vụ (`chuLuc`). */
+  const suKien = kq.length ? suKienChuyen([...new Set(kq.map((r) => r.case_id as number))], [...new Set(kq.map((r) => r.iv as number))]) : new Map();
   const motPa = new Map<string, ViecXong>();
   for (const r of kq) {
     const xong = String(r.xong).slice(0, 10);
     const k = r.nhom_bo_tro ?? `iv:${r.iv}`;
-    if (giu!.get(r.iv) !== p.userId || (motPa.get(k)?.xong ?? '') >= xong) continue;
+    if (chuLucTheoSuKien(suKien, r.case_id, String(r.han ?? xong).slice(0, 10), giu!.get(r.iv)) !== p.userId || (motPa.get(k)?.xong ?? '') >= xong) continue;
     motPa.set(k, xongDong({ key: `action:${r.iv}`, group: 'ghi_ket_qua_pa', urgency: 'normal', due: r.han ?? null, studentId: r.hv, studentName: r.ten ?? '', classId: r.lop ?? null,
       classCode: r.ma ?? null, ownerId: p.userId, tieuDe: `Ghi kết quả PA${sauCham(r.topic, ctCua(r.lop))}`, contextLabel: null, count: null, actionLabel: '',
       href: duongHoSoHocVien(r.hv, { caseId: r.case_id, paId: r.iv }), caseId: r.case_id, paId: r.iv }, xong));

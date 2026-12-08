@@ -19,8 +19,8 @@ import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
  */
 const LOAI_DAO = 'nhan_case';
 
-function dongCho(caseId: number): { id: number; nguoi_cu: number; nguoi_moi: number; han_cu: string | null } {
-  const h = db().prepare(`SELECT id, nguoi_cu, nguoi_moi, han_cu FROM viec_han_lan WHERE loai = 'cho_nhan' AND viec_id = ?`).get(caseId) as any;
+function dongCho(caseId: number): { id: number; nguoi_cu: number; nguoi_moi: number; han_cu: string | null; ngay: string } {
+  const h = db().prepare(`SELECT id, nguoi_cu, nguoi_moi, han_cu, ngay FROM viec_han_lan WHERE loai = 'cho_nhan' AND viec_id = ?`).get(caseId) as any;
   if (!h) throw conflict('Case này không còn chờ nhận — tải lại trang.');
   return h;
 }
@@ -51,7 +51,7 @@ export function nhanCase(p: Principal, caseId: number, input: { chon?: unknown; 
       conn.prepare('DELETE FROM viec_han_lan WHERE id = ?').run(h.id);
       if (chon === 'tiep_tuc') {
         chotTruocDoiNguoi({ caseIds: [caseId] });   // XM-2 N142 (gọi ở đây, không trong giaoChuCase: tránh import vòng hanChuyenLop ↔ viecDaXong)
-        if (!giaoChuCase(caseId, h.nguoi_cu, h.nguoi_moi, p.userId, luc)) throw conflict('Người phụ trách Case vừa đổi — tải lại trang.');
+        if (!giaoChuCase(caseId, h.nguoi_cu, h.nguoi_moi, p.userId, luc, h.ngay)) throw conflict('Người phụ trách Case vừa đổi — tải lại trang.');
         dungLaiKhoa(caseId, h.han_cu);
         return;
       }

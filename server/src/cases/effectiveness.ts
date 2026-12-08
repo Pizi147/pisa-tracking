@@ -446,7 +446,7 @@ export function issueBoard(scope: Scope, category: string) {
   theoLo(sids, (lo, ph) => {
     cases.push(...conn
       .prepare(
-        `SELECT sc.id, sc.student_id, sc.status, sc.category, sc.topic, sc.disposition, sc.outcome,
+        `SELECT sc.id, sc.student_id, sc.status, sc.category, sc.topic, sc.disposition, sc.outcome, sc.system_close_reason,
                 (SELECT COUNT(*) FROM case_interventions i WHERE i.case_id = sc.id) AS iv_all
            FROM sos_cases sc
           WHERE sc.student_id IN (${ph}) AND ${CASE_THAT('sc')}`,
@@ -529,7 +529,8 @@ export function issueBoard(scope: Scope, category: string) {
    *   "Hiệu quả PA ở kỹ năng": mỗi loại PA — Đang thực hiện · Đã thực hiện (`decided`) · Thành công (`success`) — cùng `planOutcomes` với Phân tích › Hiệu quả PA.
    */
   const dangTheoDoi = mine.filter((c) => c.status !== 'done');
-  const daXong = mine.filter((c) => c.status === 'done');
+  /* A3 F16 (N140): máy đóng (`system_close_reason` — thôi học, đổi chương trình…) KHÔNG là "Đã xong" của GV; Case vẫn trong tổng Case. */
+  const daXong = mine.filter((c) => c.status === 'done' && c.system_close_reason == null);
   const coPa = new Set(ivs.map((i) => i.case_id as number));
   const tong = {
     hvGapVanDe: [...new Set(dangTheoDoi.map((c) => c.student_id as number))],
