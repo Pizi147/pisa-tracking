@@ -164,6 +164,7 @@ Chia 2 PR máy chủ (①, ② như trên). **PR ① tách từ main SAU khi PR 
 - Đọc: `tenGhiDe()` nhớ theo tiến trình (`nhoThamChieu`, trigger `tg_tc_viec_ten_*` tăng phiên bản `tham-chieu`; thêm `viec_ten` vào `NGUON_THAM_CHIEU`) → 0 câu ở /my-work (`ganKhan` đổi `tieuDe`), tuyến (`dungLo` đổi `buoc.ten`), Đang theo dõi, panel (`docViec.tieuDe`), chuông.
 - Ghi: `PUT /giao-viec/:loai/:id/ten` `{ ten, tenCu }` so-và-đổi (409), quyền = `coTheSuaMoTa` (N167 `quyenTuyen`), lịch sử `viec_giao_lan` truong `ten`, audit; Hoàn tác = gửi lại tên cũ. Khối thêm `tenMay` · `tenRieng` · `coTheSuaTen`. Web: S4.
 - Dọn: thêm `viec_ten` vào mọi nơi dọn `viec_mo_ta` (donViec, xoaHocVien, xoaKetThucLop, thungRac, xoaTaiKhoan, prN166).
+- **09/12 xong:** #2792 sửa P2 (requireDoc trước mọi đường ghi + giuChinh) · P3 (người giao VH = lần đổi người gần nhất; việc khép chỉ QL VH sửa hạn), commit 9d2f8288c, test N167-5/6/7. PR tên ghi đè **#2797** (nháp, base #2792): suaTen có requireDoc; viec_ten trong schema.sql sau khối GV-1; prN166 KHÔNG thêm; trần tocDoDuong tuThemLaiTheoDoi 42, themTheoDoi20 38. Test riêng 443/443, tocDo 93/93; check đầy đủ chờ lượt. Tiếp: N177 (mục 5).
 
 ## 8. Ai tự vào theo dõi — loại việc × vai (PTA giao 08/12, chủ SP hỏi; làm ở PR ① N167, thay XM-2)
 Luật: L04 (Head CN + GĐCN; việc về một HV thêm GVBM) · L04a (người có việc con / bước phải làm theo dõi việc chính tới khi xong) · bảng L01a (`luat-cong-viec.md` 83–96).
