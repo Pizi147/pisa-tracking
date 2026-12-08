@@ -74,6 +74,9 @@ export function lamTronXuongNua(value: number): number {
 /** N169: band W1 / W2 / S = trung bình 4 tiêu chí làm tròn xuống (`lamTronXuongNua`). Một hàm cho máy chủ (`bandFromCriteria`) và xem trước web. */
 export const bandTieuChi = (c: readonly number[]): number => lamTronXuongNua(c.reduce((a, b) => a + b, 0) / 4);
 
+/** N169 (W): band Writing = (W1 + W2 × 2) / 3 làm tròn XUỐNG về 0.5. Một hàm cho máy chủ (`writingBand`) và xem trước web. */
+export const bandWriting = (w1: number, w2: number): number => lamTronXuongNua((w1 + w2 * 2) / 3);
+
 export type KetQuaThiThat = {
   ovr: number | null; ketLuan: 'reached' | 'not_reached' | 'unknown';
   nhan: 'Đạt Target' | 'Chưa đạt Target' | 'Chờ kết quả thi thật' | 'Không thi' | 'Chờ đủ 4 kỹ năng' | 'Không có Target';
