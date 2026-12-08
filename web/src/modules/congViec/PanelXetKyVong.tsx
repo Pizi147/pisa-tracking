@@ -7,7 +7,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { fmtBand } from '../../lib/format.ts';
-import { REGULAR_SKILLS, mocThuong, skillShort as tenNgan, type RegularSkill } from '@shared/domain/index.ts';
+import { REGULAR_SKILLS, mocThuong, tutorHvMacDinh, skillShort as tenNgan, type RegularSkill } from '@shared/domain/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { t } from '@shared/i18n/index.ts';
 import { NutKhanDong } from '../../ui/NutKhanDong.tsx';
@@ -26,7 +26,7 @@ const NHAN: Record<RegularSkill, string> = { listening: 'L', reading: 'R', writi
 /**
  * CV-5a (N107, mockup v30 d27a): "Xét kỳ vọng sau lên FT" mở TẠI CHỖ ở Công việc (trước: chuyển sang Cuối khoá / Kết quả đầu ra của lớp). Đọc / lưu bằng đường sẵn có
  * theo lớp BE/ELE nguồn (`GET` / `PUT /classes/:id/ky-vong` — một lần lưu cả lớp, một tx); dòng việc mang `lopNguon`. Máy điền sẵn Đạt / Không đạt từ MT0 (`goiY`);
- * Không đạt → Nguyên nhân Trung tâm (máy tạo Case + PA Tutor từng kỹ năng trượt — nút ghi số Case) / Học viên (ghi phương án; N163: số buổi Tutor 0…mốc, > 0 thì
+ * Không đạt → Nguyên nhân Trung tâm (máy tạo Case + PA Tutor từng kỹ năng trượt — nút ghi số Case) / Học viên (ghi phương án; N163: số buổi Tutor 0…mốc, mặc định 5 (`tutorHvMacDinh`), > 0 thì
  * cũng Case + PA Tutor đúng số buổi đó). HV thiếu điểm: "Chờ MT0"; MT0 đã đạt
  * mốc thì "Không đạt" tắt (máy chủ chặn — KHONG_DAT_KHI_DAT). Chỉ HV của dòng việc (lớp FT đích) khi lớp nguồn có HV đi nhiều lớp.
  */
@@ -46,7 +46,7 @@ export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; 
   const coMt0 = (e: Em) => !!e.mt0 || e.moTay;
   const cua = (e: Em): Chon => chon[e.id] ?? {
     dat: e.ketLuan ? e.ketLuan.dat : e.goiY ? e.goiY.dat : null,
-    nn: e.ketLuan?.nguyenNhan ?? (e.goiY && !e.goiY.dat ? 'trung_tam' : null), lyDo: e.ketLuan?.ghiChu ?? '', buoi: String(e.ketLuan?.tutor ?? 0),
+    nn: e.ketLuan?.nguyenNhan ?? (e.goiY && !e.goiY.dat ? 'trung_tam' : null), lyDo: e.ketLuan?.ghiChu ?? '', buoi: String(e.ketLuan?.nguyenNhan === 'hoc_sinh' ? e.ketLuan.tutor ?? 0 : tutorHvMacDinh()),
   };
   /** Số buổi Tutor hợp lệ (số nguyên 0…mốc) hoặc null khi đang gõ sai. */
   const buoiSo = (c: Chon): number | null => (/^\d{1,2}$/.test(c.buoi.trim()) && Number(c.buoi) <= tutor ? Number(c.buoi) : null);

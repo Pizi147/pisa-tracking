@@ -328,7 +328,7 @@ export async function runPrKvTests(t: YThucTestKit) {
     assert(d.goiYKyVong('BE', b3)?.dat === true && d.goiYKyVong('ELE', b3)?.dat === false && d.goiYKyVong('ELE', b3)?.monTruot.join() === 'listening,reading,speaking', '(e)');
   });
 
-  check('N163 · Không đạt · Học viên có số buổi Tutor: vượt mốc / số lẻ / chữ → 400 không ghi; 0 → không Case; 3 → Case + PA Tutor 3 buổi mỗi kỹ năng trượt; về 0 → huỷ Case chưa ghi nhận; lệnh chưa thi hành → thi hành tạo Case 3 buổi', () => {
+  check('N163 · Không đạt · Học viên có số buổi Tutor (mặc định 5, không quá mốc): vượt mốc / số lẻ / chữ → 400 không ghi; 0 → không Case; 3 → Case + PA Tutor 3 buổi mỗi kỹ năng trượt; về 0 → huỷ Case chưa ghi nhận; lệnh chưa thi hành → thi hành tạo Case 3 buổi', () => {
     const ele3 = lopMoi('ELE', false, 11), ft3 = lopMoi('FT', true, 1);
     const [X, Y, Z] = [hocVien(ele3, 'ELE'), hocVien(ele3, 'ELE'), hocVien(ele3, 'ELE')];
     lenFt(ele3, [X, Y], ft3, true);
@@ -348,8 +348,15 @@ export async function runPrKvTests(t: YThucTestKit) {
     assert(r3.taoCase === 2 && cy.length === 2 && cy.every((c) => paCua(c.id).length === 1 && paCua(c.id)[0].kind === 'tutor' && paCua(c.id)[0].so_buoi === 3), `3 buổi: ${JSON.stringify([r3, cy.map((c) => paCua(c.id))])}`);
     assert(lt(Y).ky_vong_tutor === 3 && lt(Y).ky_vong_ghi_chu === 'Nghỉ nhiều buổi', JSON.stringify(lt(Y)));
     assert(kv.panelKyVong(P.mbManager, ele3).em.find((x: any) => x.id === Y).ketLuan.tutor === 3, 'panel đọc lại số buổi');
+    /* Chủ SP 08/12: mặc định 5 buổi (không quá mốc) — panel điền sẵn `tutorHvMacDinh()`. */
+    assert(d.TUTOR_HV_MAC_DINH === 5 && d.tutorHvMacDinh() === Math.min(5, moc), `mặc định: ${d.tutorHvMacDinh()} / mốc ${moc}`);
+    const doc = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../../..', 'web/src/modules/congViec/PanelXetKyVong.tsx'), 'utf8');
+    assert(/tutorHvMacDinh\(\)/.test(doc), 'panel chưa điền sẵn số buổi mặc định');
+    const r5 = kv.luuKyVong(P.mbManager, ele3, { dong: [hs(X, d.tutorHvMacDinh())] });
+    assert(r5.taoCase === 2 && caseKv(X).every((c) => paCua(c.id)[0].so_buoi === d.tutorHvMacDinh()), `mặc định 5 buổi: ${JSON.stringify(r5)}`);
+    kv.luuKyVong(P.mbManager, ele3, { dong: [hs(X, 0)] });
     const rMoc = kv.luuKyVong(P.mbManager, ele3, { dong: [hs(X, moc)] });
-    assert(rMoc.taoCase === 2 && caseKv(X).every((c) => paCua(c.id)[0].so_buoi === moc), `đúng mốc ${moc}: ${JSON.stringify(rMoc)}`);
+    assert(rMoc.taoCase === 2 && caseKv(X).filter((c) => c.status !== 'done').every((c) => paCua(c.id)[0].so_buoi === moc), `đúng mốc ${moc}: ${JSON.stringify(rMoc)}`);
     const rVe0 = kv.luuKyVong(P.mbManager, ele3, { dong: [hs(X, 0)] });
     assert(rVe0.huyCase === 2 && caseKv(X).every((c) => c.status === 'done'), `về 0 huỷ Case: ${JSON.stringify(rVe0)}`);
     lenFt(ele3, [Z], ft3, false);
