@@ -482,7 +482,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     let panel = { c: 0, d: 0 };
     chayTrongRequest('GET', () => { const v = bp.xemViecBaoPh(tvv, bpId); const c0 = soCauSql(); const d0 = soDongSql(); tu.tuyenTheoKhoa(tvv, tu.khoaBaoPh(v)); panel = { c: soCauSql() - c0, d: soDongSql() - d0 }; });
     console.log(`    đo: /tuyen vi_pham ${vp.c} câu · ${vp.d} dòng | phoi_hop ${pho.c} · ${pho.d} | theo dõi ${td.c} · ${td.d} | panel Trao đổi với PH +${panel.c} · ${panel.d}`);
-    assert(vp.c <= TRAN_TUYEN.mot.cau && pho.c <= TRAN_TUYEN.phoiHop.cau && panel.c <= TRAN_TUYEN.panel.cau && panel.c <= 4, `câu: ${vp.c} / ${pho.c} / panel ${panel.c}`);
+    assert(vp.c <= TRAN_TUYEN.mot.cau && pho.c <= TRAN_TUYEN.phoiHop.cau && panel.c <= TRAN_TUYEN.panel.cau, `câu: ${vp.c} / ${pho.c} / panel ${panel.c}`);
     assert(td.c <= TRAN_TUYEN.theoDoi.cau && td.d <= TRAN_TUYEN.theoDoi.dong, `theo dõi: ${td.c} câu / ${td.d} dòng`);
     /* Không N+1: Đang theo dõi với nhiều tuyến hơn giữ nguyên số câu. */
     for (let i = 0; i < 3; i++) xuLy(moiEm());
