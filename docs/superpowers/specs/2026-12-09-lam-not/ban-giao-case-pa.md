@@ -38,5 +38,5 @@ Nhánh `claude/case-pa-f3f92e` (worktree `.claude/worktrees/n156-mo-ta-dep-7e3ef
 - [x] N157 máy chủ + phép kiểm
 - [x] A3 (F05 · F16 · sổ cho-ban-giao + mốc nhận)
 - [x] rà `/code-review high` (sửa: Vừa xong chỉ dời người cho PA theo chủ Case — CVM2b-7c; PA chờ được thay không tính trần — N157-4) + `/ponytail-review` (gọn)
-- [ ] xin lượt check, PR máy chủ
+- [x] check đạt (6 nhóm 6 829 · tocDo 93 · tsc · kiem-* ; sau rebase #2756: 801 liên quan đạt) → PR máy chủ #2757 (chờ PTA rà / merge)
 - [ ] PR giao diện: nút + PA, chữ Chọn PA, L55, CV-CT-CAT, ảnh 1440 + 375
