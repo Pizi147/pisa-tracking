@@ -542,7 +542,7 @@ export function moLaiBaoPh(p: Principal, id: number, o: { traVe?: boolean } = {}
     ghiLan('bao_ph', id, 'mo_lai', null, null, p.userId);
     boNguoiLucXong(`bao-ph:${id}`);   // XM-2
     writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph_mo_lai', entityType: 'viec_bao_ph', entityId: id, entityLabel: `${v.student_code} · Mở lại Trao đổi với PH · ${v.nhan}` });
-    dongBoViecChinh({ baoPh: [id] });   // S3 D1: việc chính Chuyển lớp tự xong → mở lại
+    dongBoViecChinh({ baoPh: [id] , boi: p.userId });   // S3 D1: việc chính Chuyển lớp tự xong → mở lại
   });
   return o.traVe === false ? null : xemViecBaoPh(p, id);
 }
@@ -702,7 +702,7 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
       writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph', entityType: 'discipline_measure', entityId: x.measure_id,
         entityLabel: `${x.student_code} · Trao đổi với PH · ${x.nhan}`, before: { trangThai: x.trang_thai }, after: { trangThai: sau, ketQua, ngay, ghiChu } });
     }
-    dongBoViecChinh({ baoPh: ids });   // S3 D1: việc con cuối xong → việc chính Chuyển lớp tự xong
+    dongBoViecChinh({ baoPh: ids , boi: p.userId });   // S3 D1: việc con cuối xong → việc chính Chuyển lớp tự xong
   });
   return { ok: true, viec: o.traVe === false ? [] : ids.map((id) => xemViecBaoPh(p, id)) };
 }
@@ -730,7 +730,7 @@ export function boViecBaoPh(p: Principal, id: number, v: { lyDo?: unknown; lyDoK
     baoTheoDoi('bao_ph', id, p.userId, { suKien: 'bo', tieuDe: `Trao đổi với PH · ${veCua(x)} · ${x.full_name}`, chiTiet: nhanLyDo(lyDo), khoa: nowIso(), studentId: x.student_id });
     writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph_bo', entityType: 'discipline_measure', entityId: x.measure_id,
       entityLabel: `${x.student_code} · bỏ Trao đổi với PH · ${x.nhan}`, before: { trangThai: 'mo' }, after: { trangThai: 'bo', lyDo, chu } });
-    dongBoViecChinh({ baoPh: [id] });   // S3 D1
+    dongBoViecChinh({ baoPh: [id] , boi: p.userId });   // S3 D1
   });
   return xemViecBaoPh(p, id);
 }
@@ -759,7 +759,7 @@ export function khoiPhucViecBaoPh(p: Principal, id: number): ViecBaoPhView {
     if (!r) nguonTheoViecTvv(p, x, 'mo');   // BAOPH-0: bản ghi đảo đã trả cả nguồn; cách cũ mở nguồn theo
     writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph_khoi_phuc', entityType: 'discipline_measure', entityId: x.measure_id,
       entityLabel: `${x.student_code} · khôi phục Trao đổi với PH · ${x.nhan}`, before: { trangThai: 'bo', lyDo: x.bo_ly_do, chu: x.bo_ly_do_chu ?? null }, after: { trangThai: 'mo' } });
-    dongBoViecChinh({ baoPh: [id] });   // S3 D1
+    dongBoViecChinh({ baoPh: [id] , boi: p.userId });   // S3 D1
   });
   return xemViecBaoPh(p, id);
 }

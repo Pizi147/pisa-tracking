@@ -1245,7 +1245,7 @@ export function updateMgmtTask(p: Principal, taskId: number, input: {
     /* VH-1 (N59): chuông "Cập nhật" — xong / dừng hẳn / tiến độ. */
     const suKien: SuKien = input.progress === 'done' ? 'xong' : input.progress === 'stopped' ? 'dung' : 'tien_do';
     bao(t, p.userId, suKien, [TASK_PROGRESS_LABEL[input.progress as TaskProgress], note].filter(Boolean).join(' · '), uid);
-    dongBoViecChinh({ task: [taskId] });   // S3 D1: việc con giao tay của việc chính tuyến → việc chính tự xong / mở lại
+    dongBoViecChinh({ task: [taskId] , boi: p.userId });   // S3 D1: việc con giao tay của việc chính tuyến → việc chính tự xong / mở lại
     return mgmtTaskDetail(p, taskId);
   });
 }
@@ -1589,7 +1589,7 @@ export function xoaViec(p: Principal, taskId: number): { ok: true; thungRacId: n
       `DELETE FROM notifications WHERE entity_type = 'task' AND entity_id = ?`, `DELETE FROM attachments WHERE owner_type = 'task' AND owner_id = ?`,
       'DELETE FROM tasks WHERE id = ?',
     ]) chup.chay(sql, taskId);
-    if (t.parent_task_id) dongBoViecChinh({ cha: [t.parent_task_id] });   // S3: việc chính tuyến — việc con còn lại đã xong hết → tự xong
+    if (t.parent_task_id) dongBoViecChinh({ cha: [t.parent_task_id] , boi: p.userId });   // S3: việc chính tuyến — việc con còn lại đã xong hết → tự xong
     const thungRacId = ghiThungRac(conn, { loai: 'viec', doiTuongId: taskId, nhan: `Việc ${t.code} · ${t.title}`, branchId: t.branch_id ?? null, nguoi: p.userId, chup });
     writeAudit({ actorUserId: p.userId, action: 'mgmt_task.xoa', entityType: 'task', entityId: taskId, entityLabel: t.title, before: { code: t.code, title: t.title }, after: { thungRacId } });
     return { ok: true as const, thungRacId };

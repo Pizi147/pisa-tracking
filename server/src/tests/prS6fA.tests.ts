@@ -440,10 +440,15 @@ export async function runPrS6fATests(t: YThucTestKit) {
     const ca = Number(conn.prepare(`INSERT INTO sos_cases (student_id, cycle_id, category, topic, origin_kind, status, owner_user_id, sos_level, created_at)
       VALUES (?, ?, 'reading', 'reading', 'mock', 'open', ?, 1, ?)`).run(eW.sid, eW.cy, P.lrTeacher.userId, now()).lastInsertRowid);
     conn.prepare(`INSERT INTO case_interventions (case_id, kind, status, preset, created_at) VALUES (?, 'tutor', 'planned', 1, ?)`).run(ca, now());
-    const id = tbMoi(P.lrTeacher.userId, 'sos', 'sos_case', ca);
-    const truoc = nhomCua(P.lrTeacher.userId, id);
-    theMoi({ loai: 'khong_theo_doi', doiTuongLoai: 'sos_case', doiTuongId: ca, hv: eW.sid, lop: MB_FT, nguoiXin: P.lrTeacher.userId, trangThai: 'cho' });
-    assert(truoc === 'can-lam' && nhomCua(P.lrTeacher.userId, id) === 'de-biet', `trước thẻ: ${truoc}`);
+    /* S5 (L44): tin hiện được (HV mới, việc chính…) xếp trước tin việc ẩn `sos` — dọn tin khác của người này trong savepoint để tin thử nằm trong 50 dòng. */
+    conn.exec('SAVEPOINT s6fa_10d');
+    try {
+      conn.prepare('DELETE FROM notifications WHERE user_id = ?').run(P.lrTeacher.userId);
+      const id = tbMoi(P.lrTeacher.userId, 'sos', 'sos_case', ca);
+      const truoc = nhomCua(P.lrTeacher.userId, id);
+      theMoi({ loai: 'khong_theo_doi', doiTuongLoai: 'sos_case', doiTuongId: ca, hv: eW.sid, lop: MB_FT, nguoiXin: P.lrTeacher.userId, trangThai: 'cho' });
+      assert(truoc === 'can-lam' && nhomCua(P.lrTeacher.userId, id) === 'de-biet', `trước thẻ: ${truoc}`);
+    } finally { conn.exec('ROLLBACK TO s6fa_10d'); conn.exec('RELEASE s6fa_10d'); }
   });
   check('S6F-a (10e) · "Đọc hết" đúng 1 câu SQL', () => {
     const a = nguCanh.soCauSql();

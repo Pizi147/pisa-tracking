@@ -11,7 +11,9 @@ import { boKhoaCuoiTuan, chanBpxlCoDiem, choSuaLichTest, laBpxlXepLich, requireS
 import { demoToday } from '../demoConfig.ts';
 import { chuaGhiBang, layMoc, nho, nhoTheoBang, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { NGUON_THAM_CHIEU, nhoThamChieu, thamChieuDayDuKhiKiem, xoaNhoThamChieu, type MocHeThong } from '../platform/mocHeThong.ts';
-import { notify, writeAudit } from '../platform/audit.ts';
+import { notify, notifyLo, writeAudit } from '../platform/audit.ts';
+import { HEAD_CN_SQL, XEP_LICH_SQL, headCua } from '../worklist/nguoiNhan.ts';
+import { CN_EM } from '../worklist/hieuLuc.ts';
 import { programmeByCode } from '../normal/regular.ts';
 import { rutDeNghiDoi } from './absence.ts';
 import { refreshOutcome } from './attempts.ts';
@@ -998,6 +1000,8 @@ export function setSkillWeek(p: Principal, attemptId: number, skill: string, per
   ghiBuDau?: boolean;
   /** T11 (PR-MTa): xếp hàng loạt lớp thường tự báo GVCN một chuông cả lớp — không báo từng em. */
   khongBaoGvcn?: boolean;
+  /** S5 L43: nơi gọi tự báo Head + BPXL một lần (hộp đợt, hàng loạt) — không báo từng kỹ năng. */
+  khongBaoMt?: boolean;
   /** PR-LTGON: Giữa khoá lớp thường dời tới ĐÚNG tuần Final (dấu "-") → hoà vào tuần Final, không chặn "trùng tuần". Id lượt Final của em. */
   hoaVaoFinal?: number;
   today?: string;
@@ -1116,6 +1120,7 @@ export function setSkillWeek(p: Principal, attemptId: number, skill: string, per
     if (!opts.khiTao && !opts.ghiBuDau && !opts.khongBaoGvcn && scoringModeOf(attempt) === 'ratio') {
       baoGvcnDoiLichThuong(p, attempt, period.week_start, homNay);
     }
+    if (!opts.khiTao && !opts.ghiBuDau && !opts.khongBaoMt && oldCode !== period.code) baoDoiLichMt(p, attempt, period.week_start, homNay);   // S5 L43
     writeAudit({
       actorUserId: p.userId, action: 'attempt.skill_week', entityType: 'assessment_attempt',
       entityId: attemptId, entityLabel: `${attempt.kind === 'mock' ? `MT${attempt.attempt_no}` : attempt.kind} · ${skill}`,
@@ -1199,6 +1204,46 @@ export function baoGvcnDoiLichThuong(p: Principal, a: { id: number; class_id: nu
       duong: duongDotTest({ id: a.id, kind: a.kind, classId: a.class_id }),
     });
   }
+}
+
+/**
+ * S5 L43 (`docs/chuyen-giao-lms/luat-cong-viec.md`): đổi lịch MT (Mock / MT0) của HV → chuông "để biết" cho Head chi nhánh + BPXL (CVXL đã nhận lớp; lớp chưa ai nhận →
+ * BPXL gán chi nhánh). KHÔNG tạo việc. Người đổi không nhận. Chi nhánh = lớp của lượt (không lớp → chi nhánh hiện tại của em). Câu: một (em + chi nhánh) · Head (nhớ theo
+ * request) · CVXL hoặc nhóm BPXL · một câu chèn tin.
+ * Câu: hai — một câu đọc (em + chi nhánh + Head + CVXL / BPXL) và một câu chèn tin theo lô (PTA 08/12: ≤ +2 câu).
+ */
+type OpBaoMt = { chiXepLich?: boolean; tru?: (number | null)[] };
+type DongNhanMt = { ten?: string; cn: number | null; head: string | null; xl: string | null };
+/** `o.chiXepLich`: Head quyết thẻ dời (người quyết là Head) → chỉ người xếp lịch. `o.tru`: người luồng duyệt đã báo (người xin). */
+const nguoiNhanLichMt = (p: Principal, r: DongNhanMt | undefined, o: OpBaoMt = {}): number[] => {
+  if (!r?.cn) return [];
+  const head = o.chiXepLich ? [] : JSON.parse(r.head ?? '[]') as number[];
+  const ds = new Set([...(head.length || o.chiXepLich ? head : [headCua(r.cn)]), ...(JSON.parse(r.xl ?? '[]') as number[])]);
+  ds.delete(p.userId);
+  for (const u of o.tru ?? []) ds.delete(u);
+  return [...ds].filter((u): u is number => u != null);
+};
+/** Cột người nhận L43 trên một dòng có `cn` + lớp `lop` (0 câu thêm). */
+const COT_NHAN_MT = (lop: string) => `${HEAD_CN_SQL('x.cn')} AS head, ${XEP_LICH_SQL(lop, 'x.cn')} AS xl`;
+export function baoDoiLichMt(p: Principal, a: { id: number; class_id: number | null; student_id: number; kind: string; attempt_no: number },
+  tuanMoi: string, homNay: string = demoToday(), o: OpBaoMt = {}): void {
+  if (!laLuotMt(a.kind)) return;
+  const r = db().prepare(`SELECT x.ten, x.cn, ${COT_NHAN_MT('?1')} FROM (SELECT s.full_name AS ten, COALESCE((SELECT branch_id FROM classes WHERE id = ?1), ${CN_EM('s.id')}) AS cn
+    FROM students s WHERE s.id = ?2) x`).get(a.class_id ?? -1, a.student_id) as DongNhanMt | undefined;
+  notifyLo(nguoiNhanLichMt(p, r, o).map((userId) => ({
+    userId, kind: 'doi_lich_mt', title: `${nhanDot(a.kind, a.attempt_no)} · ${r?.ten ?? 'Học viên'} · dời sang ${tuanLich(tuanMoi, homNay)}`,
+    body: `${p.fullName} đổi lịch.`, entityType: 'assessment_attempt', entityId: a.id, dedupKey: `doi-mt:${a.id}:${homNay}`,
+    duong: duongDotTest({ id: a.id, kind: a.kind, classId: a.class_id }),
+  })));
+}
+/** S5 L43: bản cả lớp cho xếp hàng loạt MT — `soEm` em đổi lịch → MỘT chuông mỗi người nhận (không từng em). */
+export function baoDoiLichMtLop(p: Principal, classId: number, nhan: string, soEm: number, homNay: string = demoToday()): void {
+  if (!soEm) return;
+  const r = db().prepare(`SELECT x.cn, ${COT_NHAN_MT('?1')} FROM (SELECT branch_id AS cn FROM classes WHERE id = ?1) x`).get(classId) as DongNhanMt | undefined;
+  notifyLo(nguoiNhanLichMt(p, r).map((userId) => ({
+    userId, kind: 'doi_lich_mt', title: `${nhan} · ${soEm} HV · đổi lịch`, body: `${p.fullName} đổi lịch.`, entityType: 'class', entityId: classId,
+    dedupKey: `doi-mt-lop:${classId}:${homNay}`, duong: `/hoc-vien/lop/${classId}`,
+  })));
 }
 
 /** T11: bản cả lớp cho xếp hàng loạt lớp thường — `soEm` em đổi lịch → một chuông mỗi GVCN. */

@@ -81,6 +81,19 @@ export function notify(n: {
     .run(n.userId, n.kind, n.title, n.body ? chuTron(n.body) : null, n.entityType ?? null, n.entityId ?? null, n.dedupKey, nowIso(), n.duong ?? null, n.han ?? null);
 }
 
+export type TinMoi = Parameters<typeof notify>[0];
+/** S5 (L44): nhiều thông báo trong MỘT câu (một thao tác nhiều người / nhiều việc) — cùng luật dedup, cùng chữ như `notify`. */
+export function notifyLo(ds: readonly TinMoi[]): void {
+  if (ds.length <= 1) { if (ds[0]) notify(ds[0]); return; }
+  const luc = nowIso();
+  db().prepare(
+    `INSERT INTO notifications (user_id, kind, title, body, entity_type, entity_id, dedup_key, created_at, duong, han)
+     SELECT json_extract(j.value, '$[0]'), json_extract(j.value, '$[1]'), json_extract(j.value, '$[2]'), json_extract(j.value, '$[3]'), json_extract(j.value, '$[4]'),
+            json_extract(j.value, '$[5]'), json_extract(j.value, '$[6]'), ?, json_extract(j.value, '$[7]'), json_extract(j.value, '$[8]') FROM json_each(?) j WHERE true
+     ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, duong = excluded.duong, han = excluded.han`,
+  ).run(luc, JSON.stringify(ds.map((n) => [n.userId, n.kind, n.title, n.body ? chuTron(n.body) : null, n.entityType ?? null, n.entityId ?? null, n.dedupKey, n.duong ?? null, n.han ?? null])));
+}
+
 /** Quản lý của một chi nhánh (kể cả Quản lý toàn hệ thống) còn hoạt động — người nhận thông báo "để biết" (PR-QU: GVCN phân công, GV đóng Case). */
 export const quanLyCuaChiNhanh = (branchId: number): number[] => nguoiVaiCuaChiNhanh(branchId, 'manager');
 /** Người còn hoạt động có vai `vai` ở chi nhánh (kể cả vai toàn hệ thống). LG-3: Admin (`office_admin`) nhận tin lớp đủ báo cáo PH. */

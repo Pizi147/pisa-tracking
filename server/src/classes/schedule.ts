@@ -10,7 +10,8 @@ import {
 import { addDays, badRequest, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { can, duocSuaLichLop, lopDayDu, phanCongDaNap, type Principal } from '../permissions.ts';
-import { notify, writeAudit } from '../platform/audit.ts';
+import { notifyLo, writeAudit } from '../platform/audit.ts';
+import { XEP_LICH_SQL } from '../worklist/nguoiNhan.ts';
 import { requireSuaLichTest } from '../platform/moSuaLichTest.ts';
 import { ensurePeriod, ensurePeriods, mondayOf, periodById, weekInfo } from '../platform/week.ts';
 import { TUAN_BAN_KN_SQL, TUAN_BAN_LUOT_SQL, apMonChoLuotMoi, recomputeCompletionWeek, tinhLaiMtCu, tuanTheoId } from '../fasttrack/skillSchedule.ts';
@@ -752,16 +753,21 @@ function doiViecTheoMoc(classId: number, kind: 'progress' | 'final', tuCu: strin
   }
 }
 
-/** SUA-LICH-LOP: một chuông cho mỗi GV đang dạy lớp (trừ người vừa sửa) khi khai giảng / tuần thi đổi. */
+/**
+ * SUA-LICH-LOP: một chuông cho mỗi GV đang dạy lớp (trừ người vừa sửa) khi khai giảng / tuần thi đổi. S5 L44a (PTA 08/12): thêm người xếp lịch (CVXL lớp, chưa ai
+ * nhận → BPXL chi nhánh) + TVV của HV đang học lớp — một chuông / người / lần sửa. Hai câu: một câu đọc người nhận, một câu chèn tin theo lô.
+ */
 function baoGvDoiLich(p: Principal, c: any, tom: string) {
-  const luc = nowIso();
-  for (const r of db().prepare(
-    `SELECT DISTINCT user_id FROM teacher_assignments WHERE class_id = ? AND status = 'active' AND effective_from <= ? AND (effective_to IS NULL OR effective_to >= ?)`,
-  ).all(c.id, demoToday(), demoToday()) as any[]) {
-    if (r.user_id === p.userId) continue;
-    notify({ userId: r.user_id, kind: 'doi_lich_lop', title: `${p.fullName} đã đổi lịch lớp ${c.code}: ${tom}`.slice(0, 300), entityType: 'class', entityId: c.id,
-      dedupKey: `doi_lich_lop:${c.id}:${luc}`, duong: `/hoc-vien/lop/${c.id}` });
-  }
+  const luc = nowIso(); const hn = demoToday();
+  const r = db().prepare(`SELECT
+      (SELECT json_group_array(DISTINCT user_id) FROM teacher_assignments WHERE class_id = ?1 AND status = 'active' AND effective_from <= ?2 AND (effective_to IS NULL OR effective_to >= ?2)) AS gv,
+      ${XEP_LICH_SQL('?1', '?3')} AS xl,
+      (SELECT json_group_array(DISTINCT s.consultant_user_id) FROM enrollments e JOIN students s ON s.id = e.student_id
+        WHERE e.class_id = ?1 AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')} AND s.consultant_user_id IS NOT NULL) AS tvv`).get(c.id, hn, c.branch_id) as any;
+  const ds = new Set<number>([r?.gv, r?.xl, r?.tvv].flatMap((x) => JSON.parse(x ?? '[]') as number[]));
+  ds.delete(p.userId);
+  notifyLo([...ds].map((userId) => ({ userId, kind: 'doi_lich_lop', title: `${p.fullName} đã đổi lịch lớp ${c.code}: ${tom}`.slice(0, 300), entityType: 'class', entityId: c.id,
+    dedupKey: `doi_lich_lop:${c.id}:${luc}`, duong: `/hoc-vien/lop/${c.id}` })));
 }
 
 /**

@@ -10169,6 +10169,9 @@ await runPrLpb0Tests({ check, checkAsync, assert, conn, TODAY, P, addDays, class
 // ==================================================================== S3 L32 / L34 (ô "Tạo việc" khi đổi HV / lớp — tuyến lẻ)
 const { runPrTuyenLeTests } = bocTep('prTuyenLe', await import('./prTuyenLe.tests.ts'));
 await runPrTuyenLeTests({ check, assert, conn, TODAY, P, addDays } as any);
+// ==================================================================== S5 thong-bao (chuông L43 · L44)
+const { runPrThongBaoTests } = bocTep('prThongBao', await import('./prThongBao.tests.ts'));
+await runPrThongBaoTests({ check, assert, conn, TODAY, P, addDays, classId } as any);
 // ==================================================================== LPB-1 (N73 ⑤, chủ SP 26/11): khung việc chung — việc TVV · Bàn giao · việc Head
 const { runPrLpb1Tests } = bocTep('prLpb1', await import('./prLpb1.tests.ts'));
 await runPrLpb1Tests({ check, checkAsync, assert, conn, TODAY, P, addDays, classId } as any);

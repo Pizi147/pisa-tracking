@@ -343,10 +343,13 @@ export async function runPrCtTests(t: YThucTestKit) {
     assert(maLoi(() => lenh.suaLenh(P.mbManager, l.id, { tuan: tuanQua })) === 400, 'sửa sang tuần đã qua phải 400');
     assert(lenhCua(em[3]).tuan_bat_dau === TUAN[2], 'lỗi thì không đổi gì');
   });
-  check('CT (3h) · thông báo "Sắp nhận": MỘT thông báo mỗi lớp chuyển đến cho GVCN lớp chuyển đến; ra quyết định thêm cùng ngày chỉ cập nhật số, không nhân đôi', () => {
+  check('CT (3h) · thông báo "Sắp nhận": MỘT thông báo mỗi lớp chuyển đến cho GVCN (+ GVBM, S5 XM-b) lớp chuyển đến; ra quyết định thêm cùng ngày chỉ cập nhật số, không nhân đôi', () => {
     const gvcnDich = P.normalSubjectTeacher.userId;
     const dem = () => get(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND kind = 'sap_nhan' AND entity_id = ?`, gvcnDich, beDich).n;
     assert(dem() === 1, `GVCN lớp chuyển đến phải có đúng 1 thông báo: ${dem()}`);
+    /* S5 XM-b (PTA 08/12): GV bộ môn lớp chuyển đến cũng nhận "Sắp nhận" (một chuông / người). */
+    const gvbm = (conn.prepare(`SELECT DISTINCT user_id u FROM teacher_assignments WHERE class_id = ? AND is_core = 0 AND status = 'active' AND user_id != ?`).all(beDich, P.mbManager.userId) as any[]).map((r) => r.u);
+    for (const u of gvbm) assert(get(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND kind = 'sap_nhan' AND entity_id = ?`, u, beDich).n === 1, `GVBM ${u} lớp chuyển đến thiếu "Sắp nhận"`);
     const them = hocVien(nguon, 'FOU', false).sid;
     lenh.raLenh(P.mbManager, { lopNguonId: nguon, boiCanh: 'cuoi-khoa', tuanChung: null, dongs: [dongCua(them, 'len_lop', beDich)] });
     assert(dem() === 1, `vẫn 1 thông báo sau khi thêm HV: ${dem()}`);
