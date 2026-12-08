@@ -1,0 +1,100 @@
+/**
+ * PHÉP KIỂM S3 L32 / L34 (`docs/chuyen-giao-lms/luat-cong-viec.md`, PTA 09/12 D3): ô "Tạo việc" của thao tác đổi HV / lớp (`worklist/tuyenLe.ts`).
+ * Tích → việc chính + việc con GVCN · BPXL nhận thông tin (hạn L33); không tích → chuông; Hoàn tác → Dừng hẳn. Mọi ca chạy trong giao dịch cuộn lại, qua đường nghiệp vụ thật.
+ */
+export async function runPrTuyenLeTests(t: any) {
+  const { check, assert, conn, TODAY, P, addDays } = t;
+  const d: any = await import('../../../shared/domain/index.ts');
+  const { xoaNho, soCauSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts');
+  const intake: any = await import('../classes/intake.ts');
+  const week: any = await import('../platform/week.ts');
+  const thv: any = await import('../students/trangThaiHv.ts');
+  const { demoToday } = await import('../demoConfig.ts');
+  const { emailThu } = await import('../seed/emailThu.ts');
+  const { TRAN_TUYEN_LE } = await import('./tocDoDuong.ts');
+  console.log('\nS3 L32 / L34 · Ô "Tạo việc" khi đổi HV / lớp');
+
+  const thu = (fn: () => void) => { conn.exec('BEGIN IMMEDIATE'); try { fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  const MB = get(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
+  const GV = get(`SELECT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'teacher' AND ur.status = 'active' AND ur.branch_id = ? ORDER BY ur.user_id LIMIT 1`, MB).u as number;
+  const HAN = d.hanChuNhat(demoToday());
+  let seq = 0;
+  const lop = () => {
+    seq += 1;
+    const bat = d.mondayOfDate(addDays(TODAY, -21));
+    const id = intake.createClass(P.admin, { code: `MB-TLE${seq}`, branchId: MB, kind: 'FOU', isFastTrack: false, route: null, startDate: bat, startPeriodId: week.ensurePeriod(bat).id }).id as number;
+    conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?, NULL, 1, '2026-01-01', 'active', ?)`).run(GV, id, new Date().toISOString());
+    xoaNho();
+    return id;
+  };
+  const them = (l: number, ten: string[], taoViec?: boolean) => intake.commitIntake(P.mbManager, {
+    classId: l, rows: ten.map((x) => ({ fullName: x, email: emailThu(), dob: '2010-01-01', target: 6.5 })), ...(taoViec === undefined ? {} : { taoViec }),
+  });
+  const chinh = (loai: string, khoa: number) => get(`SELECT * FROM tasks WHERE tuyen_loai = ? AND tuyen_khoa = ?`, loai, khoa);
+  const con = (cha: number) => all(`SELECT * FROM tasks WHERE parent_task_id = ? ORDER BY id`, cha);
+  const chuong = (u: number, tieuDe: string) => get(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND kind = 'giao_viec' AND title = ?`, u, tieuDe).n as number;
+
+  check('TLE-1 · L32 mặc định BẬT: thêm 2 HV → MỘT việc chính "HV mới" (khoá = nhật ký lô) + việc con GVCN · BPXL hạn L33, nối 2 HV; mô tả có tên từng em', () => thu(() => {
+    const L = lop();
+    const r = them(L, ['Tle An', 'Tle Binh']);
+    const c = chinh('hv_moi', r.nhap);
+    const code = get('SELECT code FROM classes WHERE id = ?', L).code;
+    assert(c && c.title === `HV mới · ${code} · 2 HV` && c.note.includes('**Tle An**') && c.note.includes('**Tle Binh**') && c.progress !== 'stopped', JSON.stringify(c));
+    const ds = con(c.id);
+    assert(ds.length >= 1 && ds.some((x) => x.assignee_user_id === GV && x.title.startsWith('GVCN nhận thông tin')) && ds.every((x) => x.due_date === HAN && x.class_id === L),
+      JSON.stringify(ds.map((x) => [x.title, x.assignee_user_id, x.due_date])));
+    assert(ds.every((x) => x.assignee_user_id !== P.mbManager.userId), 'người bấm không nhận việc con');
+    const hv = all(`SELECT DISTINCT student_id FROM task_students WHERE task_id IN (${ds.map((x) => x.id).join()})`).map((x) => x.student_id).sort();
+    assert(JSON.stringify(hv) === JSON.stringify([...r.studentIds].sort()), `task_students: ${JSON.stringify(hv)}`);
+  }));
+
+  check('TLE-2 · L32 bỏ tích: không việc, GVCN nhận chuông "HV mới · …" (một lần)', () => thu(() => {
+    const L = lop();
+    const r = them(L, ['Tle Chi'], false);
+    assert(!chinh('hv_moi', r.nhap), 'không tạo việc chính');
+    assert(chuong(GV, 'HV mới · Tle Chi') === 1, 'chuông GVCN');
+  }));
+
+  check('TLE-3 · Hoàn tác thêm HV (cả lô) → việc chính + việc con Dừng hẳn', () => thu(() => {
+    const L = lop();
+    const r = them(L, ['Tle Dung']);
+    const k = intake.hoanTacNhap(P.mbManager, r.nhap);
+    assert(k.ok.length === 1 && !k.failed.length, JSON.stringify(k));
+    const c = chinh('hv_moi', r.nhap);
+    assert(c.progress === 'stopped' && con(c.id).every((x) => x.progress === 'stopped'), JSON.stringify([c.progress, con(c.id).map((x) => x.progress)]));
+  }));
+
+  check('TLE-4 · L34 mặc định TẮT: Tạm dừng → chỉ chuông; tích "Tạo việc" khi Quay lại học → việc chính "Quay lại học" (khoá = HV)', () => thu(() => {
+    const L = lop();
+    const sid = them(L, ['Tle Em'], false).studentIds[0];
+    thv.doiTrangThai(P.mbManager, sid, { status: 'inactive', date: TODAY, huyLenh: true, reason: 'Thử' });
+    assert(!chinh('tam_dung', sid) && chuong(GV, 'Tạm dừng · Tle Em') === 1, 'tạm dừng: chỉ chuông');
+    xoaNho();
+    thv.quayLaiHoc(P.mbManager, sid, { taoViec: true });
+    const c = chinh('quay_lai', sid);
+    assert(c && c.title === 'Quay lại học · Tle Em' && con(c.id).some((x) => x.assignee_user_id === GV), JSON.stringify(c));
+  }));
+
+  check('TLE-5 · L34 tạo lớp: mặc định không việc; tích → việc chính "Lớp mới" (khoá = lớp) + việc GVCN lớp', () => thu(() => {
+    const dong = (so: string) => ({ branchId: MB, chuongTrinh: 'FT', loTrinh: 'LT1', so, slots: [{ userId: GV, skill: null, isCore: true }, { userId: GV, skill: 'reading', isCore: false }] });
+    const a = intake.taoLopHangLoat(P.mbManager, { rows: [dong('9781')], idempotencyKey: 'tle5-a' });
+    assert(a.ok, JSON.stringify(a));
+    assert(!chinh('lop_moi', a.lop[0].id), 'mặc định tắt');
+    const b = intake.taoLopHangLoat(P.mbManager, { rows: [dong('9782')], idempotencyKey: 'tle5-b', taoViec: true });
+    const c = chinh('lop_moi', b.lop[0].id);
+    assert(c && c.title === `Lớp mới · ${b.lop[0].code}` && con(c.id).some((x) => x.assignee_user_id === GV), JSON.stringify(c));
+  }));
+
+  check('TLE-6 · tốc độ: thêm 1 HV có tích so với bỏ tích — số câu thêm ≤ trần', () => {
+    const do_ = (tao: boolean) => {
+      let n = 0;
+      thu(() => { const L = lop(); xoaNho(); const s0 = soCauSql(); chayTrongRequest('POST', () => them(L, [`Tle Toc ${tao}`], tao)); n = soCauSql() - s0; });
+      return n;
+    };
+    const khong = do_(false), co = do_(true);
+    console.log(`    đo: thêm 1 HV bỏ tích ${khong} câu · có tích ${co} câu`);
+    assert(co - khong <= TRAN_TUYEN_LE.tao && khong <= TRAN_TUYEN_LE.nhap1, `có ${co} · không ${khong}`);
+  });
+}
