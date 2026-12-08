@@ -159,6 +159,8 @@ const head = (cn: number | null): NguoiVai[] => { const h = headId(cn); const x 
 const theoVai = (ng: NguoiVai[], nhan: string) => ({ ids: ng.map((x) => x.u), nguoi: tenGop(ng.map((x) => x.ten)) ?? nhan, vai: true, vaiTen: nhan === 'Head chi nhánh' ? 'Head' : nhan });
 /** Em vào Lưu trữ (`students/dongLuuTru.ts`): mã / lý do đóng hệ thống. */
 const LUU_TRU = 'system_luu_tru';
+/** N170: bước còn mở có "Đề nghị bỏ" chờ Head (còn hạn — như `deNghiBoCua`) → chữ cột giữa; cột con của câu đọc tuyến sẵn có (chỉ mục `idx_ycd_loai_doi_tuong_cho`), 0 câu thêm. */
+const DN_BO = 'Chờ Head duyệt bỏ';
 const THI_GAN = 'system_thi_gan';   // = LY_DO_THI_GAN (N165): Meeting sinh sẵn "Đã bỏ · Thi thật trong 21 ngày" là bước ✕, GVCN Khôi phục (rà #2779 P3-4)
 const LY_DO_LUU_TRU = 'Học viên vào Lưu trữ';
 const DONG_LUU_TRU = 'Đóng — HV vào Lưu trữ';
@@ -389,7 +391,9 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
             json((SELECT json_group_array(json_object('id', mp.id, 'phan', mp.phan, 'tt', mp.trang_thai, 'pt', mp.phu_trach_id, 'ptTen', mpu.full_name, 'hanChon', mp.han_chon, 'tao', mp.tao_luc,
                 'xongBoi', mp.xong_boi, 'xongTen', xu.full_name, 'xongLuc', mp.xong_luc, 'ngayGio', mp.ngay_gio, 'kq', mp.ket_qua, 'cn', mp.branch_id, 'nl', mp.nguoi_luat))
               FROM meeting_phan mp LEFT JOIN users mpu ON mpu.id = mp.phu_trach_id LEFT JOIN users xu ON xu.id = mp.xong_boi WHERE mp.phoi_hop_id = x.id)) AS mp,
-            ${BAO_PH_JSON('b.phoi_hop_id = x.id')} AS bp
+            ${BAO_PH_JSON('b.phoi_hop_id = x.id')} AS bp,
+            CASE WHEN x.status = 'pending' THEN (SELECT 1 FROM yeu_cau_duyet y WHERE y.loai = 'bo_phoi_hop' AND y.trang_thai = 'cho' AND y.doi_tuong_id = x.id
+              AND (y.han_duyet IS NULL OR y.han_duyet >= ?2)) END AS dn_bo
        FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id JOIN students s ON s.id = x.student_id LEFT JOIN users tv ON tv.id = s.consultant_user_id
        LEFT JOIN users pu ON pu.id = x.performed_by LEFT JOIN users ptu ON ptu.id = x.phu_trach_id
       WHERE x.attempt_id IN (SELECT value FROM json_each(?1))`,
@@ -434,7 +438,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         continue;
       }
       if (!laMeetingCx(x.kind)) t.buoc.push(x.status === 'pending'
-        ? buoc({ khoa, ten: tenB, trangThai: 'dang', ...giuGvcn(x), han: hanPhoiHop(x.kind, x.created_at, x.han_chon, x.pb_moc ?? null), cungLuc: song, viec: vx })
+        ? buoc({ khoa, ten: tenB, trangThai: 'dang', chiTiet: x.dn_bo ? DN_BO : null, ...giuGvcn(x), han: hanPhoiHop(x.kind, x.created_at, x.han_chon, x.pb_moc ?? null), cungLuc: song, viec: vx })
         : x.status === 'done'
           ? buoc({ khoa, ten: tenB, trangThai: 'xong', chiTiet: x.performed_by ? null : x.thuc_ten ?? null, nguoi: x.thuc_ten ?? null, ngay: x.performed_on, ids: lam, lam, cungLuc: song, nd: x.note ?? null, viec: vx })
           : buoc({ khoa, ten: tenB, trangThai: 'bo', chiTiet: luuTru(x) ? DONG_LUU_TRU : 'Đã bỏ', ...moc(x.removed_at), ...giuGvcn(x), cungLuc: song, viec: vx }));

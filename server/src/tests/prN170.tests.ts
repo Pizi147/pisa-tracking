@@ -127,6 +127,8 @@ export async function runPrN170Tests(t: any) {
     assert(the.nguoi_xin === gv.userId && /Gia đình đã gặp/.test(the.ly_do) && view.deNghiBo?.id === the.id && view.boThang === false, `view: ${JSON.stringify({ dn: view.deNghiBo, bt: view.boThang })}`);
     assert(get('SELECT status FROM sos_coordination_actions WHERE id = ?', v.id).status === 'pending', 'việc đổi khi mới đề nghị');
     assert(ma(() => dnb.deNghiBo(gv, v.id, BO)) === 409, 'gửi lần hai');
+    const bDn = (tuyen.dungTuyen(gv, { loai: 'phoi_hop', khoa: String(luot.id) }).buoc as any[]).find((b) => b.viec?.loai === 'phoi_hop' && b.viec.id === v.id);
+    assert(bDn?.trangThai === 'dang' && bDn.chiTiet === 'Chờ Head duyệt bỏ', `Tuyến khi chờ: ${JSON.stringify(bDn)}`);   // N170 web: chữ cột giữa bước Tuyến
     yc.duyetYeuCau(ql, the.id);
     xoaNho();
     const sau = get('SELECT * FROM sos_coordination_actions WHERE id = ?', v.id);

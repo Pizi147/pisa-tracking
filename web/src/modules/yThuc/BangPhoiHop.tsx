@@ -495,7 +495,7 @@ export function TheDeNghiBo({ a, onXong }: { a: CoordAction; onXong: () => void 
   const [busy, setBusy] = useState(false);
   const dn = a.deNghiBo;
   if (!dn) return null;
-  const xong = () => { invalidate('/yeu-cau'); invalidate('/my-work'); onXong(); };
+  const xong = () => { invalidate('/yeu-cau'); invalidate('/my-work'); invalidate('/tuyen'); onXong(); };   // + bước Tuyến "Chờ Head duyệt bỏ"
   const rut = async () => {
     setBusy(true);
     try {
@@ -531,8 +531,8 @@ export function FormBo({ id, tvv, deNghi = false, onDong, onXong }: { id: number
       if (deNghi) {
         const v = await api.post<CoordAction>(`/phoi-hop-sos/${id}/de-nghi-bo`, lyDo);
         const yc = v?.deNghiBo?.id;
-        invalidate('/yeu-cau'); invalidate('/my-work');
-        if (yc) toast.hoanTac(t('Đã gửi đề nghị bỏ — chờ Head duyệt'), () => void api.post(`/yeu-cau/${yc}/rut`).then(() => { invalidate('/yeu-cau'); invalidate('/my-work'); onXong(); },
+        invalidate('/yeu-cau'); invalidate('/my-work'); invalidate('/tuyen');
+        if (yc) toast.hoanTac(t('Đã gửi đề nghị bỏ — chờ Head duyệt'), () => void api.post(`/yeu-cau/${yc}/rut`).then(() => { invalidate('/yeu-cau'); invalidate('/my-work'); invalidate('/tuyen'); onXong(); },
           (e: any) => toast.push('error', e?.message ?? t('Không lưu được'))), { key: `de-nghi-bo:${id}` });
         else toast.push('ok', t('Đã gửi đề nghị bỏ — chờ Head duyệt'));
         onXong();
@@ -551,9 +551,9 @@ export function FormBo({ id, tvv, deNghi = false, onDong, onXong }: { id: number
     <div className="mt-1 grid gap-2 rounded-lg p-2.5" style={{ background: 'var(--surface-2)' }}>
       <span className="flex flex-wrap gap-1.5">{COORDINATION_USER_REMOVE_REASONS.map((r) => <NutChon key={r} nho chon={ly === r} onClick={() => setLy(r)}>{COORDINATION_REMOVE_REASON_LABEL[r]}</NutChon>)}</span>
       <OKhac hien={reasonNeedsText(ly)} value={chu} onChange={setChu} goiY={t('Ví dụ: Gia đình xin dời sang tuần sau')} loi={loiChu} />
-      <span className="flex justify-end gap-1.5">
+      <span className="flex flex-wrap items-center justify-end gap-1.5">
+        {deNghi && <span className="mr-auto text-[13px] text-dim">{t('Head duyệt · việc vẫn phải làm tới khi duyệt')}</span>}
         <button type="button" className="btn btn-sm" onClick={onDong} disabled={busy}>{t('Đóng')}</button>
-        {deNghi && <span className="mr-auto self-center text-[13px] text-dim">{t('Head duyệt · việc vẫn phải làm tới khi duyệt')}</span>}
         <button type="button" className="btn btn-sm btn-primary" disabled={busy || !ly || !!loiChu} title={!ly ? t('Chọn một lý do.') : loiChu ?? undefined} onClick={() => void bo()}>{deNghi ? t('Gửi đề nghị bỏ') : t('Bỏ việc này')}</button>
       </span>
     </div>
