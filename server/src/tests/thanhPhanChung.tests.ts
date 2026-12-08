@@ -607,5 +607,6 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     const cv = doc('web/src/modules/congViec/HoTroHocVienTab.tsx') + doc('web/src/modules/congViec/ChamSpeakingMuc.tsx');
     assert(!/luatNhomTvv|luat=\{<NutLuat|luat: <NutLuat/.test(cv), 'trang Công việc: không ⓘ ở đầu nhóm / mục');
     assert(/<b>\{t\('Trao đổi với PH'\)\}<\/b>/.test(cv) && /<b>\{t\('Đã bỏ qua'\)\}<\/b>/.test(cv) && /<b>\{t\('Speaking CN khác'\)\}<\/b>/.test(cv), 'luật nhóm vào hộp "?" đầu trang');
+    assert(/mucCuaViec\(it\) === 'bao-ph'/.test(cv) && /mucCuaViec\(it\) === 'thi-that'/.test(cv), 'câu luật TVV theo MỤC có trong tab (tab TVV là y-thuc / ho-so, không phải bao-ph)');
   });
 }
