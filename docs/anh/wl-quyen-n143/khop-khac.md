@@ -58,7 +58,7 @@ Bấm thử (Playwright tự viết, DB demo): Head / GVCN / TVV không đổi m
 
 ## Kiểm (máy chủ)
 
-`prAdminChuyenLop.tests.ts` ADCL-1…8 (ADCL-8: ⋯ dòng Admin qua `mucQuanLyDong` có Chuyển lớp + Tạm dừng / Kết thúc, không Quay lại học / Xoá) ·
+`prAdminChuyenLop.tests.ts` ADCL-1…11 (ADCL-3 gọi thật `POST /students/:id/transfer`; ADCL-8: ⋯ dòng Admin qua `mucQuanLyDong` có Chuyển lớp + Tạm dừng / Kết thúc, không Quay lại học / Xoá; ADCL-9…11 rà PTA: Hoàn tác chuyển ngay, Admin chi nhánh khác 403, CX) ·
 `prOv10b.tests.ts` OV10b-14 thêm `chuyenLop` / `tamDung`.
 
 ## Quyết định của session (báo PTA)
@@ -67,6 +67,8 @@ Bấm thử (Playwright tự viết, DB demo): Head / GVCN / TVV không đổi m
 - (b) Thanh Chọn nhiều: "Tạm dừng / Kết thúc" + "Huỷ chuyển lớp" theo `coTheTamDung` (= luật máy chủ `hangLoat`); "Xoá" theo `canSuaLoTrinh`.
 - (c) Hồ sơ em tạm dừng: Admin có "Kết thúc học" (`lopHocP7`).
 - (d) `DanhSachHvLop.tsx` (đường "theo vai" TVV / CX) KHÔNG sửa: Admin không đi đường đó; sửa sẽ lan quyền sang CX.
+- (e) Rà PTA: Admin Hoàn tác chuyển ngay MỘT em (toast panel Chuyển lớp) = `duocChuyenLop` ở lớp nguồn — trước đó đòi `class.edit` nên Admin nhận 403; Hoàn tác chốt cả lớp giữ `class.edit` + `coTheChotLoTrinh`.
+- (f) CX: Chọn nhiều Tạm dừng / Kết thúc 403 (cờ `coTheTamDung` tắt). Tạm dừng / Kết thúc MỘT em ở hồ sơ CX VẪN làm được — luật cũ OV8b (TVV, chủ SP 13/10) + N52 (CX như TVV), không đổi trong PR này.
 - Thấy ngoài phạm vi: panel Chuyển lớp còn ⓘ ở đầu (`KhungPanel`) — trái L15 (#2751); để PR dọn L15.
 
 ## Ghi chú

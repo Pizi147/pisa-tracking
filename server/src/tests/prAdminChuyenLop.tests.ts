@@ -5,7 +5,7 @@
  * Admin chi nhánh khác: 403 ở mọi đường. Mỗi ca ghi trong giao dịch rồi cuộn lại.
  */
 export async function runPrAdminChuyenLopTests(t: any) {
-  const { check, assert, conn, P } = t;
+  const { check, checkAsync, assert, conn, P } = t;
   const lenh: any = await import('../classes/lenhChuyen.ts');
   const llt: any = await import('../classes/luatLoTrinh.ts');
   const qcl: any = await import('../classes/quyenChuyenLop.ts');
@@ -18,6 +18,11 @@ export async function runPrAdminChuyenLopTests(t: any) {
   const { loadPrincipal, can } = await import('../permissions.ts');
   const { PERMISSIONS } = await import('../../../shared/domain/index.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const htcn: any = await import('../classes/hoanTacChuyenNgay.ts');
+  const students: any = await import('../students/students.ts');
+  const accounts: any = await import('../platform/accounts.ts');
+  const { demoToday } = await import('../demoConfig.ts');
+  const { createApp } = await import('../app.ts');
   console.log('\nN143 ADMIN CHI NHÁNH · Chuyển lớp + Tạm dừng / Kết thúc trong chi nhánh · khác chi nhánh 403');
 
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -63,18 +68,32 @@ export async function runPrAdminChuyenLopTests(t: any) {
     assert(r.ok.includes(a) && !r.failed.length && lenhCho(a)?.lop_dich_id === lop('CP FT 110'), JSON.stringify(r));
   }));
 
-  check('ADCL-3 · Admin chi nhánh khác: 403 ở xem trước, ô lớp đích, ra / sửa / huỷ quyết định, route chuyển (duocChuyenLop)', () => thu(() => {
+  /** POST thật qua máy chủ (phiên demo theo người dùng, mẫu prCl / prOv8b) — chỉ dùng cho đường bị 403 (không ghi gì). */
+  const postThat = async (userId: number, url: string, body: unknown) => {
+    const may = createApp().listen(0);
+    try {
+      const goc = `http://127.0.0.1:${(may.address() as any).port}/api`;
+      const s = await fetch(`${goc}/demo/session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId }) });
+      const cookie = (s.headers.get('set-cookie') ?? '').split(';')[0];
+      return (await fetch(`${goc}${url}`, { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify(body) })).status;
+    } finally { may.close(); }
+  };
+
+  await checkAsync('ADCL-3 · Admin chi nhánh khác: 403 ở xem trước, ô lớp đích, ra / sửa / huỷ quyết định, POST /students/:id/transfer (gọi thật, không ghi)', async () => {
     const ak = adKhac();
     const [a] = emCua('MB FT 101');
     assert(ma(() => llt.xemChuyenLop(ak, a)) === 403, 'xem trước 403');
     assert(ma(() => raMot(ak, a, 'MB FT 102')) === 403, 'ra lệnh 403');
-    assert(!qcl.duocChuyenLop(ak, lop('MB FT 101')), 'route /students/:id/transfer dùng duocChuyenLop');
-    raMot(P.mbManager, a, 'MB FT 102');
-    const l = lenhCho(a);
-    assert(ma(() => lenh.suaLenh(ak, l.id, { lyDo: 'x' })) === 403, 'sửa 403');
-    assert(ma(() => lenh.huyLenh(ak, l.id)) === 403, 'huỷ 403');
-    assert(!!lenhCho(a), 'lệnh còn chờ');
-  }));
+    const st = await postThat(ak.userId, `/students/${a}/transfer`, { toClassId: lop('MB FT 102'), lyDo: 'Thử Admin khác' });
+    assert(st === 403 && !lenhCho(a), `route transfer: ${st}`);
+    thu(() => {
+      raMot(P.mbManager, a, 'MB FT 102');
+      const l = lenhCho(a);
+      assert(ma(() => lenh.suaLenh(ak, l.id, { lyDo: 'x' })) === 403, 'sửa 403');
+      assert(ma(() => lenh.huyLenh(ak, l.id)) === 403, 'huỷ 403');
+      assert(!!lenhCho(a), 'lệnh còn chờ');
+    });
+  });
 
   check('ADCL-4 · Admin MB không có quyền Head: không class.edit / cycle.edit, không chốt lộ trình; cờ lớp coTheChuyenLop + coTheTamDung bật, coTheChuyenTiep tắt', () => thu(() => {
     const ad = adMb();
@@ -172,5 +191,63 @@ export async function runPrAdminChuyenLopTests(t: any) {
     assert(kHead.includes('chuyen-lop') && kHead.includes('xoa-hoc-vien'), `Head: ${kHead}`);
     const kGvcn = dm.mucQuanLyDong({ suaHocVien: true, chuyenTiep: false, suaThongTin: false, suaThem: false, suaLoTrinh: false, gvLop: true }, { status: 'active', ft: true }).map((m: any) => m.key);
     assert(!kGvcn.includes('chuyen-lop') && kGvcn.includes('de-xuat-chuyen-lop'), `GVCN: ${kGvcn}`);
+  }));
+  /** Như POST /students/:id/transfer với tuần = hôm nay (cùng ghép hàm của route — mẫu prChuyenLopSuaSai). */
+  const chuyenNgay = (p: any, sid: number, den: string) => {
+    const homNay = demoToday();
+    const enr = llt.lopHienTaiCua(sid);
+    const dich = llt.lopDichHopLe(lop(den), enr.class_id);
+    const { boiCanh, huong } = llt.huongChuyenMotEm(enr, dich, homNay, llt.tuCuoiKhoaCua(enr, homNay, undefined));
+    const ra = () => lenh.raLenh(p, { lopNguonId: enr.class_id, boiCanh, tuanChung: homNay,
+      dongs: [lenh.dongTuBody({ studentId: sid, huong, toClassId: dich.id, lyDo: 'Thử Admin chuyển ngay', mucTieu: 6.5 })] });
+    return htcn.chuyenNgayCoHoanTac(p, sid, [enr.class_id, dich.id], ra, (x: any) => x.daChuyen.includes(sid));
+  };
+  const lopCua = (sid: number) => one(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active'`, sid)?.class_id as number | undefined;
+
+  check('ADCL-9 · "Ngay hôm nay" → Hoàn tác (toast panel Chuyển lớp): Admin MB được ở chi nhánh mình; Admin chi nhánh khác 403, em vẫn ở lớp mới', () => {
+    thu(() => {
+      const ad = adMb();
+      const [a] = emCua('MB FT 101');
+      const r = chuyenNgay(ad, a, 'MB FT 102');
+      assert(r.daChuyen.includes(a) && r.dao && lopCua(a) === lop('MB FT 102'), `Admin MB chuyển ngay: ${JSON.stringify(r)}`);
+      xoaNho();
+      htcn.hoanTacChuyenNgay(ad, a, r.dao);
+      assert(lopCua(a) === lop('MB FT 101'), 'Hoàn tác: em về lớp cũ');
+    });
+    thu(() => {
+      const [a] = emCua('MB FT 101');
+      const r = chuyenNgay(P.mbManager, a, 'MB FT 102');
+      xoaNho();
+      assert(ma(() => htcn.hoanTacChuyenNgay(adKhac(), a, r.dao)) === 403, 'Admin chi nhánh khác: 403');
+      assert(lopCua(a) === lop('MB FT 102'), 'em không đổi');
+    });
+  });
+
+  check('ADCL-10 · Admin chi nhánh khác 403: Huỷ chuyển lớp hàng loạt, Kết thúc → Tạm dừng, Hoàn tác Tạm dừng / Kết thúc; em MB không đổi', () => thu(() => {
+    const ak = adKhac();
+    const [a, b, c] = emCua('MB FT 101', 3);
+    raMot(P.mbManager, a, 'MB FT 102');
+    assert(ma(() => hl.chay(ak, { viec: 'huy-lenh', studentIds: [a], lyDo: 'x' })) === 403 && !!lenhCho(a), 'huỷ chuyển lớp hàng loạt 403');
+    const homNay = demoToday();
+    students.setStudentStatus(P.mbManager, b, 'finished', homNay, 'Thử');
+    students.setStudentStatus(P.mbManager, c, 'inactive', homNay, 'Thử');
+    xoaNho();
+    assert(ma(() => students.ketThucSangTamDung(ak, b, homNay, 'x')) === 403, 'Kết thúc → Tạm dừng 403');
+    assert(ma(() => students.hoanTacKetThuc(ak, b)) === 403, 'Hoàn tác Kết thúc 403');
+    assert(ma(() => students.hoanTacTamDung(ak, c)) === 403, 'Hoàn tác Tạm dừng 403');
+    assert(one('SELECT status FROM students WHERE id = ?', b).status === 'finished' && one('SELECT status FROM students WHERE id = ?', c).status === 'inactive', 'em không đổi');
+  }));
+
+  check('ADCL-11 · CX: Chọn nhiều Tạm dừng / Kết thúc 403 + cờ lớp coTheTamDung tắt (chỉ Head / Admin chi nhánh); chuyển lớp lẻ vẫn được (N52)', () => thu(() => {
+    const idCx = accounts.createAccount(P.admin, { email: `adcl.cx${accounts.EMAIL_SUFFIX}`, password: 'matkhau-adcl', fullName: 'Thử ADCL CX', roles: [{ role: 'cx', branches: [] }] }).userId;
+    const cx = loadPrincipal(idCx);
+    const [a, b] = emCua('MB FT 101', 2);
+    assert(ma(() => hl.xemTruoc(cx, { viec: 'tam-dung', studentIds: [a] })) === 403, 'CX xem trước Tạm dừng hàng loạt 403');
+    assert(ma(() => hl.chay(cx, { viec: 'ket-thuc', studentIds: [a] })) === 403, 'CX Kết thúc hàng loạt 403');
+    assert(one('SELECT status FROM students WHERE id = ?', a).status === 'active', 'em không đổi');
+    const v = classes.classOverview(cx, lop('MB FT 101')).viewer;
+    assert(v.coTheTamDung === false && v.coTheChuyenLop === true, `cờ lớp CX: ${JSON.stringify(v)}`);
+    const r = raMot(cx, b, 'MB FT 102');
+    assert(r.ok.includes(b) && lenhCho(b)?.lop_dich_id === lop('MB FT 102'), `CX chuyển lớp lẻ: ${JSON.stringify(r)}`);
   }));
 }

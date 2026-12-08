@@ -10050,7 +10050,7 @@ await runPrLoTrinhHvTests({ check, assert, conn, P, TODAY, addDays, classId } as
 const { runPrChuyenLopSuaSaiTests } = bocTep('prChuyenLopSuaSai', await import('./prChuyenLopSuaSai.tests.ts'));
 await runPrChuyenLopSuaSaiTests({ check, assert, conn, P } as any);
 const { runPrAdminChuyenLopTests } = bocTep('prAdminChuyenLop', await import('./prAdminChuyenLop.tests.ts'));
-await runPrAdminChuyenLopTests({ check, assert, conn, P } as any);
+await runPrAdminChuyenLopTests({ check, checkAsync, assert, conn, P } as any);
 // ==================================================================== #4 bản rà 11/11: + Case gọn (mức mặc định, tên tự sinh, một ngưỡng chữ)
 const { runPrCaseGonTests } = bocTep('prCaseGon', await import('./prCaseGon.tests.ts'));
 await runPrCaseGonTests({ check, assert, conn, P, classId } as any);
