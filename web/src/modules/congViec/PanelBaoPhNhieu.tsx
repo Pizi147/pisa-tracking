@@ -66,7 +66,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
   const tuan = ds.map((c) => lo?.[c.viecId!]?.tuan).filter(Boolean) as string[];
   const tuanChinh = tuan.length ? [...tuan].sort((a, b) => tuan.filter((x) => x === b).length - tuan.filter((x) => x === a).length)[0] : null;
   const tieu = laChuyenLop
-    ? motLop('lopCu') && motLop('lopMoi') ? t('Báo PH chuyển lớp · {cu} → {moi}', { cu: motLop('lopCu')!, moi: motLop('lopMoi')! }) : t('Báo PH chuyển lớp')
+    ? motLop('lopCu') && motLop('lopMoi') ? t('Gọi PH báo chuyển lớp · {cu} → {moi}', { cu: motLop('lopCu')!, moi: motLop('lopMoi')! }) : t('Gọi PH báo chuyển lớp')
     : nguon[0] ? t('Gọi PH báo {bac}', { bac: nguon[0].charAt(0).toLocaleLowerCase('vi') + nguon[0].slice(1) }) : t('Trao đổi với PH');
   const tieuDe = `${tieu} · ${t('{n} HV', { n: ds.length })}`;
   const soBo = ds.filter((c) => lo?.[c.viecId!]?.trangThai === 'bo').length;

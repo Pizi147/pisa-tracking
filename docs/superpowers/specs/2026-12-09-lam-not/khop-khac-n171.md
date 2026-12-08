@@ -59,6 +59,13 @@ Không mất thao tác nào: Việc tiếp ›, Bỏ việc, Trả lại (lô vi
 - Tên em trong lô KHÔNG còn là link hồ sơ (cả dòng là nút mở / gập); hồ sơ HV vào từ panel lẻ.
 - Bỏ việc… dùng hộp nổi `ConfirmDialog` của N168 (đã merge trên main) — khối lý do cũ trong thân panel bỏ.
 
+## Sau duyệt ảnh (chủ SP duyệt 08/12) — ba lệch PTA rà lo-1440 vs p1
+- **"· N HV" ở đầu mục:** làm. "Trao đổi với PH **7** việc · **12** HV", "Chuyển lớp **3** việc · **4** HV". Quy tắc như mockup (v30 `don`): chỉ ghi khi số HV khác nhau > số việc (có lô / dòng cả lớp); không ghi ở mục đếm bài (Chấm điểm), mục có việc không gắn HV, mục đang có việc xong ("n việc · x xong" như a2). Đếm bằng `demPhamVi` (cùng hàm dòng phạm vi), HV trùng giữa các dòng tính một. 0 request.
+- **Dịch cạnh nhận xét GV:** đã có (`DongNhanXet` → `NutDichGop`, ⑧). Nút chỉ hiện khi máy chủ bật dịch (`dichBat`, như mọi nút Dịch N120) — máy dev không cấu hình dịch + ảnh dùng nhận xét chèn giả nên ảnh không thấy. Giữ, không đổi.
+- **Kiểu ngày hạn:** giữ `dd/mm/yy` — main đã đổi cả trang Công việc sang ngày ngắn (N176 ②, chủ SP 08/12, `HanNgan`); mockup p1 vẽ trước N176.
+- **Tiêu đề lô Chuyển lớp:** mockup "Báo PH chuyển lớp · A → B" trái N108 (chủ SP 01/12: chữ "Báo PH" không quay lại; `kiem-trao-doi-ph` chặn) → **"Gọi PH báo chuyển lớp · A → B"**, cùng mẫu tiêu đề lô Progress "Gọi PH báo …". [XM] nếu chủ SP muốn chữ khác.
+- `kiem-css`: thêm `!nut` `!xong` `!le` `!het` vào blocklist tailwind (biến JS của lô trùng lớp phủ định).
+
 ## Tốc độ + compute (tocDo, cùng seed, đo trước = `origin/main` 179333970)
 - `GET /y-thuc/bao-ph-lo` (TVV): 1 HV 8 câu · 36 dòng → **11 câu · 45 dòng**; 6 HV 8 câu · 58 dòng → **11 câu · 99 dòng** (số câu không tăng theo số HV; +3 câu = nhận xét GV theo lô lượt + trạng thái giao việc theo lô + lượt Final kế). Trần 23 câu · 165 dòng giữ.
 - Lô dùng MỘT GET cho mọi em (không N lần `GET /giao-viec/bao_ph/:id`).

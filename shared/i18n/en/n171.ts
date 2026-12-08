@@ -2,8 +2,8 @@
 import type { Dich } from '../en.ts';
 
 export const EN_N171 = {
-  'Báo PH chuyển lớp': 'Tell parents about class transfer',
-  'Báo PH chuyển lớp · {cu} → {moi}': 'Tell parents about class transfer · {cu} → {moi}',
+  'Gọi PH báo chuyển lớp': 'Call parents about class transfer',
+  'Gọi PH báo chuyển lớp · {cu} → {moi}': 'Call parents about class transfer · {cu} → {moi}',
   'Gọi PH báo {bac}': 'Call parents about {bac}',
   'Bấm khi đã báo PH': 'Click once parents are informed',
   'Bấm để mở lại': 'Click to reopen',

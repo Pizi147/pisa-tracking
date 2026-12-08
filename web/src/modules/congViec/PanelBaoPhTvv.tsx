@@ -144,10 +144,10 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const em = { id: it.studentId!, ten: it.studentName };
   /* N126 ⑰: một tên "Trao đổi với PH" + trao đổi về gì — từ dòng việc, không có (mở từ hồ sơ) thì từ máy chủ (`veGiBaoPh`, cùng hàm). */
   const ve = it.contextLabel ?? v?.ve ?? null;
-  /* N171 (mockup v35 l1): việc nguồn / Chuyển lớp — cùng tiêu đề với lô ("Gọi PH báo …" / "Báo PH chuyển lớp · A → B"); tên HV giữ ở dòng 2 (link hồ sơ). */
+  /* N171 (mockup v35 l1): việc nguồn / Chuyển lớp — cùng tiêu đề với lô ("Gọi PH báo …" / "Gọi PH báo chuyển lớp · A → B" — N108 cấm chữ "Báo PH"); tên HV giữ ở dòng 2 (link hồ sơ). */
   const bacLe = v && !laMeeting && v.nguonTvv && !v.chuyenLop ? dich(ve?.split(' · ')[0] ?? '') : '';
   const tieuDe = laMeeting ? t('Meeting CX/GĐCN')
-    : v?.chuyenLop && !laMeeting ? emLo?.lopCu && emLo.lopMoi ? t('Báo PH chuyển lớp · {cu} → {moi}', { cu: emLo.lopCu, moi: emLo.lopMoi }) : t('Báo PH chuyển lớp')
+    : v?.chuyenLop && !laMeeting ? emLo?.lopCu && emLo.lopMoi ? t('Gọi PH báo chuyển lớp · {cu} → {moi}', { cu: emLo.lopCu, moi: emLo.lopMoi }) : t('Gọi PH báo chuyển lớp')
     : bacLe ? t('Gọi PH báo {bac}', { bac: bacLe.charAt(0).toLocaleLowerCase('vi') + bacLe.slice(1) })
     : ve ? t('Trao đổi với PH · {bac}', { bac: ve.split(' · ').map((x) => dich(x)).join(' · ') }) : t('Trao đổi với PH');
   const xong = v?.trangThai === 'xong' || daLuu?.kq === 'da_bao';
