@@ -1,0 +1,66 @@
+# v35 · Trao đổi với PH theo lô (N171 việc 2) — ghi chú mockup
+
+Đề bài: `plan.md` N171 (chủ SP 08/12 tối: "panel trao đổi với PH theo lô khó dùng — theo khung SOS"). Model: Opus 5.5 · high.
+**Mockup là đề xuất chờ chủ SP duyệt, chưa là luật.** Duyệt rồi mới code (`web/src/modules/congViec/PanelBaoPhNhieu.tsx` + `PanelBaoPhTvv.tsx nhung`, một màn một PR, sau bộ A).
+
+Mở: `python -m http.server 5480 --directory thiet-ke` → `http://localhost:5480/v35/bao-ph-lo.html#mk=p1`.
+Dựng TRÊN khung v30 + v34 + v35 (danh sách, panel, toast, Nhật ký). `v35-bao-ph-lo.js` chỉ ghi đè `PN['bao-ph-lo']` + `khungPanel`; CSS ở cuối `v35.css` (mục `N171 · Trao đổi với PH theo lô`), chỉ token sẵn có.
+
+## 1. Luồng (Intent `journey`)
+
+Người làm: TVV (phụ trách lô). Người xem: GVCN / GV theo dõi (chỉ đọc). Đầu ra: mỗi em có "đã báo PH" + nội dung PH nói gì, hẹn gì.
+
+1. Mở việc lô từ Công việc → tiêu đề nói rõ việc: **Gọi PH báo kết quả Progress · 3 HV** / **Báo PH chuyển lớp · MB FOU 23 → MB BE 05 · 5 HV**.
+2. Đầu panel MỘT lần cho cả lô: **n/N đã báo** · Phụ trách · Hạn · Theo dõi (thay ô Hoàn thành chung).
+3. Danh sách em: mỗi em một dòng gọn — dấu ○ chưa / vòng nét đứt nháp / ✓ xong (dấu + chữ, không chỉ màu) · tên · điểm / kỳ vọng · chip kỹ năng chưa đạt (Chuyển lớp: tuần vào lớp mới, tuần khác lô thì tô vàng). Em chưa xong đầu tiên mở sẵn.
+4. Mở dòng em: tóm tắt đủ để gọi — **Kết quả · Nhận xét GV** (2 dòng + Xem thêm) **· Phương án · Phụ huynh** (tên, quan hệ, số); Chuyển lớp thêm **Lớp mới** (lớp, tuần vào, lịch, GVCN).
+   Ô **Kết quả trao đổi với PH · tên em**: rời ô là lưu (Nháp → Đang lưu… → ✓ Đã lưu), không nút Huỷ. **Ngày gọi** (ONgay, mặc định hôm nay).
+5. **Xong · đã báo PH**: tắt khi ô trống, lý do ngay cạnh nút ("Ghi kết quả rồi bấm Xong"; lỗi lưu: "Lưu được rồi mới Xong"). Bấm → toast "Đã báo PH · tên · Hoàn tác", em chưa xong kế tiếp tự mở.
+6. Em đã xong: dòng gọn ✓ + "Đã báo dd/mm · nội dung"; mở ra vẫn sửa được ô (lưu ngay) + **Mở lại** (về chưa xong).
+7. Đủ cả lô: chân "✓ Đã báo cả lô" + **Việc tiếp ›**; ô đầu panel ✓ 3/3.
+- Lỗi lưu: ô viền đỏ, "Chưa lưu được · chữ còn nguyên · Thử lại", Xong tắt. Không mất chữ.
+- Chỉ đọc (GVCN): cùng bố cục, ô kết quả là khối chữ, không Xong / Mở lại / Bỏ việc; chân "Chỉ xem · người phụ trách hoặc Head làm".
+- 375: dòng em 2 tầng (tên / điểm + chip), nhãn tóm tắt trên giá trị, nút Xong cả bề ngang ≥ 44 px.
+
+## 2. Bảng ý → chỗ vẽ
+
+| Ý | Chỗ vẽ |
+|---|---|
+| Tiêu đề nói rõ việc, không "Trao đổi với PH · Kết quả Progress" | p1 · c1 (tiêu đề panel) |
+| Phụ trách / Hạn / Theo dõi một lần cho lô | p1 (khối đầu) |
+| Mỗi em một dòng gọn, trạng thái bằng dấu | p1 · p4 · p6 |
+| Tóm tắt đủ để gọi, nhận xét dài gập | p1 · p3 (Xem thêm / Thu gọn) |
+| Ô kết quả riêng từng em, lưu ngay, nháp / đã lưu / lỗi | p2 · p5 · p7 |
+| Xong từng em + Hoàn tác, em kế tiếp tự mở | p4 · k3 |
+| Mở lại em đã xong | p7 |
+| Đủ lô → Việc tiếp | p6 |
+| Chuyển lớp: lớp mới, tuần vào khác lô, tên dài | c1 · c2 · k4 |
+| Người xem chỉ đọc | r1 |
+| 1280 · 375 · sáng | k1 · k2 – k4 · k5 |
+
+## 3. Thao tác TRƯỚC → SAU
+
+| Trước (web hiện tại) | Sau (mockup) | Lý do |
+|---|---|---|
+| Bảng em có tiêu đề cột Học viên · Tuyến · Máy điền sẵn; nút **Ghi / Đóng** từng dòng | Bấm cả dòng em để mở / gập (chevron) | Một kiểu mở, bớt nút (L-một danh sách một kiểu mở) |
+| Khay em: Phụ trách · Hạn · Theo dõi lặp cho từng em | Một lần ở đầu panel cho cả lô | Lặp N lần, khó đọc (N171) |
+| Khay em: Tuyến (chuỗi chấm) + Việc con của em | Link **Tuyến · Nhật ký ›** mở việc của riêng em (có Tuyến, + Việc con, Nhật ký như cũ) | Giữ tính năng, bớt dày trong lô |
+| Máy điền sẵn một dòng cắt | Tóm tắt có nhãn: Kết quả · Nhận xét GV · Phương án · Phụ huynh | Đủ thông tin để gọi ngay |
+| Radio Kết quả "Đã báo PH" + Nội dung + Ngày + nút Lưu | Ô Kết quả (lưu khi rời ô) + Ngày gọi + nút **Xong · đã báo PH** | Một nút làm đúng việc; không mất chữ |
+| ⋯ › Bỏ việc… (lý do) | Link **Bỏ việc…** ở hàng cuối của em → hộp lý do như cũ | Giữ; không ⋯ một mục (luật Case – PA bấm thẳng) |
+| Em lưu xong rời danh sách ở lần tải sau | Em ở lại với ✓, có **Mở lại** + Hoàn tác | Thấy tiến độ cả lô; có đường sửa sai |
+| ⓘ cạnh ✕ ("Mỗi HV một việc…") | Bỏ | L15: không ⓘ trong panel |
+| Việc tiếp › ở chân | Giữ (hiện khi đủ lô) | — |
+| ⋯ đầu panel | Giữ: Sửa nội dung · Lịch sử | — |
+| Trả lại cả lần xử lý / trả lại từng vi phạm (chỉ nguồn vi phạm) | Không đổi — lô vi phạm không vẽ ở đây, giữ như web | Ngoài phạm vi N171 (lô Progress / Chuyển lớp) |
+
+## 4. Xung đột [XM] — chờ PTA / chủ SP
+
+- **[XM-1]** Đổi Phụ trách / Hạn ở đầu lô: đề xuất áp cho MỌI em chưa xong (em đã xong giữ nguyên). Nếu hạn từng em đang khác nhau → ô Hạn hiện hạn sớm nhất + chữ "khác nhau" ? (chưa vẽ — hỏi).
+- **[XM-2]** Lô không có nút Hoàn thành chung: việc lô coi là xong khi đủ em ✓ (ô "n/N đã báo" thay chỗ Hoàn thành). Mỗi em vẫn là một việc trên máy chủ (không đổi API).
+
+## 5. Rà (impeccable critique, 08/12)
+
+Nielsen 30/40, không P0. Detector: 16 phát hiện, chỉ `.lo-hv.mo > .lo-dong` (sọc trái) thuộc panel lô — cùng kiểu dòng đang chọn của khung v30, giữ cho nhất quán; còn lại là khung chung / ghi chú mockup.
+Đã sửa sau rà: dấu ○ rõ hơn, số "Còn n HV" đậm, Xong tắt không còn trông như bật, chữ / link đủ tương phản, ẩn khối Tuyến chung (v34 N137) trong lô, ô "n/N đã báo" cả khi chỉ đọc, thêm Ngày gọi + Bỏ việc… (giữ thao tác cũ).
+Không sửa (lý do): toast góc trái = toast chung mọi panel; số PH che là dữ liệu demo (web hiện số thật); khối đầu panel dọc ở 375 = khung chung v30.

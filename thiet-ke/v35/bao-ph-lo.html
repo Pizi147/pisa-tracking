@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trao đổi với PH theo lô · v35</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../v23/v23.css">
+<link rel="stylesheet" href="../v27/v24-chep.css">
+<link rel="stylesheet" href="../v27/v27.css">
+<link rel="stylesheet" href="../v30/v30.css">
+<link rel="stylesheet" href="../v34/v34.css">
+<link rel="stylesheet" href="v35.css">
+<style>.nut-mk { font:600 13px 'Be Vietnam Pro'; padding:5px 10px; border-radius:6px; border:1px solid #7f8aa6; background:#fff; color:#141a2b; cursor:pointer; } #mk-bao { min-height:20px; font:600 13px 'Be Vietnam Pro'; color:#4a3a06; } #mk-bao:not(:empty) { background:#fffbea; border:1px dashed #d9a93a; border-radius:6px; padding:3px 8px; justify-self:start; }</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chev" viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+  <symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.75M8 4.9v.2"/></symbol>
+  <symbol id="i-them" viewBox="0 0 16 16"><path d="M3.5 8h.01M8 8h.01M12.5 8h.01" stroke-width="2.4"/></symbol>
+  <symbol id="i-khan" viewBox="0 0 16 16"><path d="M9.2 1 3 9.2h4L6.3 15 13 6.4H8.8z"/></symbol>
+  <symbol id="i-lui" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></symbol>
+  <symbol id="i-link" viewBox="0 0 16 16"><path d="M6.8 9.2a2.8 2.8 0 0 0 4 0l2-2a2.8 2.8 0 0 0-4-4l-.8.8M9.2 6.8a2.8 2.8 0 0 0-4 0l-2 2a2.8 2.8 0 0 0 4 4l.8-.8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></symbol>
+  <symbol id="i-tep" viewBox="0 0 16 16"><path d="M12.5 7.5 8 12a2.8 2.8 0 0 1-4-4l5-5a1.9 1.9 0 0 1 2.7 2.7l-4.8 4.8a1 1 0 0 1-1.4-1.4L9.6 5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 16 16"><path d="M6 4.5h7M6 8h7M6 11.5h7M3 4.5h.01M3 8h.01M3 11.5h.01"/></symbol>
+  <symbol id="i-tam" viewBox="0 0 16 16"><path d="M6 4v8M10 4v8"/></symbol>
+  <symbol id="i-chuong" viewBox="0 0 16 16"><path d="M4 11.5V7a4 4 0 0 1 8 0v4.5l1 1H3zM6.8 14h2.4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 16 16"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></symbol>
+  <symbol id="i-canh" viewBox="0 0 16 16"><path d="M8 2.2 14.2 13H1.8zM8 6.5v3M8 11.3v.2"/></symbol>
+  <symbol id="i-nguoi" viewBox="0 0 16 16"><circle cx="8" cy="5.5" r="2.75"/><path d="M2.75 14c.6-2.9 2.7-4.4 5.25-4.4s4.65 1.5 5.25 4.4"/></symbol>
+  <symbol id="i-tim" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.4 10.4 14 14"/></symbol>
+</svg>
+
+<div class="vo">
+  <aside class="ben" aria-label="Mục lục mockup">
+    <div>
+      <h1>v35 · Trao đổi với PH theo lô (N171)</h1>
+      <p class="nho">TVV gọi PH của nhiều HV cùng lớp, cùng nguồn (Kết quả Progress / Final · Chuyển lớp). Dựng trên khung v30 + v34 + v35. Dữ liệu demo, hôm nay thứ Hai 30/11/2026 (W1 DEC). Ghi chú vàng nằm NGOÀI giao diện. Chi tiết: <code>bao-ph-lo-ghi-chu.md</code></p>
+    </div>
+    <section class="gc" id="ghi-chu" aria-live="polite"></section>
+    <nav class="ml" id="muc-luc" aria-label="Mục lục"></nav>
+  </aside>
+  <main class="chinh">
+    <div class="dk" id="dieu-khien" aria-label="Điều khiển mockup"></div>
+    <div id="mk-bao" role="status"></div>
+    <div id="khung"></div>
+  </main>
+</div>
+
+<script src="../v30/v30-du-lieu.js"></script>
+<script>
+/* MỤC LỤC: s = trạng thái · g = ghi chú NGOÀI giao diện [trang, vai, thử, khác hiện trạng, nhãn] */
+const MUC_LUC = [
+  ['A · Kết quả Progress · 3 HV (TVV)', [
+    { id: 'p1', t: 'Mới mở · HV đầu mở sẵn', s: { vai: 'tvv', nhom: 'ythuc', viec: 'b5' }, g: ['Công việc › Ý thức › Trao đổi với PH', 'TVV · Phan Mai', 'Bấm dòng HV khác. Bấm “Xem thêm” ở Nhận xét GV.', 'Trước: bảng 4 cột + cả khung việc của em lồng trong dòng (Phụ trách · Hạn · Theo dõi · Tuyến · Việc con · Nhật ký), “Máy điền sẵn” lặp “Mô tả việc chính”, ⓘ, nút Huỷ. Nay: việc nói ở tiêu đề, Phụ trách / Hạn / Theo dõi MỘT lần cho lô, dòng em gọn, mở ra = tóm tắt + ô kết quả riêng của em + Xong.', []] },
+    { id: 'p2', t: 'Đang gõ · nháp của em', s: { vai: 'tvv', nhom: 'ythuc', viec: 'b5', loNhap: { 'Hoàng Bảo Ngọc': 'Đã gọi mẹ (chị Thu Hà). PH nắm Listening + Writing chưa đạt, đồng ý cho em học bù' } }, g: ['Trao đổi với PH · lô', 'TVV', 'Gõ tiếp. Bấm ra ngoài ô: tự lưu.', 'Ô ghi rõ tên em. Nháp = vòng vàng nét đứt ở dòng em (dấu nhìn, không chữ). Không nút Huỷ: rời ô là lưu (luật không Huỷ sửa).', []] },
+    { id: 'p3', t: 'Nhận xét GV dài · Xem thêm', s: { vai: 'tvv', nhom: 'ythuc', viec: 'b5', loXem: true }, g: ['Trao đổi với PH · lô', 'TVV', 'Bấm “Thu gọn”.', 'N171 ①: chữ máy (nhận xét GV nhiều câu tiếng Anh) là phần ĐỌC, không phải ô sửa — không bao giờ báo “Quá n ký tự”. Mặc định 2 dòng, Xem thêm mở hết tại chỗ.', []] },
+    { id: 'p4', t: 'Bấm Xong · HV tiếp mở', s: { vai: 'tvv', nhom: 'ythuc', viec: 'b5', loXong: ['Hoàng Bảo Ngọc'], loMo: 'Dương Minh Quân', loToast: 'Hoàng Bảo Ngọc' }, g: ['Trao đổi với PH · lô', 'TVV', 'Bấm Hoàn tác ở thông báo.', 'Xong một em: dòng gập, ✓ + ngày + một dòng kết quả; em chưa xong kế tiếp tự mở (không phải bấm). Số “1/3 đã báo” ở đầu panel đổi ngay.', []] },
+    { id: 'p5', t: 'Lưu lỗi · chữ giữ nguyên', s: { vai: 'tvv', nhom: 'ythuc', viec: 'b5', loNhap: { 'Hoàng Bảo Ngọc': 'Đã gọi mẹ (chị Thu Hà). PH nắm Listening + Writing chưa đạt, đồng ý cho em học bù thứ Bảy.' }, loTt: 'loi' }, g: ['Trao đổi với PH · lô', 'TVV', 'Bấm Thử lại.', 'Không báo xong khi chưa lưu; chữ đang gõ còn nguyên; Xong tắt tới khi lưu được.', []] },
+    { id: 'p6', t: 'Cả lô đã báo', s: { vai: 'tvv', nhom: 'ythuc', viec: 'b5', loXong: ['Hoàng Bảo Ngọc', 'Dương Minh Quân', 'Tô Gia Hân'], loMo: null, loToast: 'Tô Gia Hân' }, g: ['Trao đổi với PH · lô', 'TVV', 'Bấm “Việc tiếp ›”.', 'Đủ 3/3: đầu panel ✓ Đã báo 3/3; chân panel “Việc tiếp ›”. Dòng lô rời danh sách Chưa hoàn thành ở lần tải sau (L20: tới khi đổi bộ lọc vẫn ở cuối mục, nền xanh).', []] },
+    { id: 'p7', t: 'Mở lại một em đã xong', s: { vai: 'tvv', nhom: 'ythuc', viec: 'b5', loXong: ['Hoàng Bảo Ngọc'], loMo: 'Hoàng Bảo Ngọc' }, g: ['Trao đổi với PH · lô', 'TVV', 'Bấm vào khối kết quả để sửa. Bấm “Mở lại”.', 'Em đã xong: kết quả vẫn bấm-là-sửa (lưu ngay, có Hoàn tác); “Mở lại” cùng chỗ nút Xong.', []] },
+  ]],
+  ['B · Chuyển lớp · 5 HV', [
+    { id: 'c1', t: 'Báo PH chuyển lớp', s: { vai: 'tvv', nhom: 'hoso', viec: 'b6' }, g: ['Công việc › Hồ sơ › Trao đổi với PH', 'TVV · Phan Mai', 'Mở HV “Trần Hải Đăng” (tuần vào khác).', 'Tiêu đề nói lớp đi → lớp đến; tuần vào chung ở dòng phụ. Em có tuần vào khác ghi ngay trên dòng em.', []] },
+    { id: 'c2', t: 'HV vào tuần khác · tên dài', s: { vai: 'tvv', nhom: 'hoso', viec: 'b6', loMo: 'Trần Hải Đăng', loXong: ['Phan Thảo Nhi'] }, g: ['Trao đổi với PH · lô', 'TVV', '—', 'Tên rất dài vẫn một dòng + …, không đẩy cột.', []] },
+  ]],
+  ['C · Người xem · 1280 · 375 · sáng', [
+    { id: 'r1', t: 'GVCN theo dõi · chỉ đọc', s: { vai: 'gv', nhom: 'ythuc', viec: 'b5', loXong: ['Hoàng Bảo Ngọc'], loMo: 'Hoàng Bảo Ngọc' }, g: ['Đang theo dõi › Trao đổi với PH', 'GVCN · Trần Ngọc Hà', '—', 'Chỉ đọc: không ô gõ, không Xong; thấy kết quả TVV đã ghi.', []] },
+    { id: 'k1', t: '1280 · đang gõ', s: { vai: 'tvv', kb: '1280', nhom: 'ythuc', viec: 'b5', loNhap: { 'Hoàng Bảo Ngọc': 'Đã gọi mẹ. PH nắm kết quả, đồng ý học bù' } }, g: ['Trao đổi với PH · lô', 'TVV', '—', 'Nửa màn: không cuộn ngang.', []] },
+    { id: 'k2', t: '375 · mới mở', s: { vai: 'tvv', kb: '375', nhom: 'ythuc', viec: 'b5' }, g: ['Trao đổi với PH · lô', 'TVV', '—', 'Dòng em 2 tầng; nút ≥ 44 px.', []] },
+    { id: 'k3', t: '375 · Xong · HV tiếp', s: { vai: 'tvv', kb: '375', nhom: 'ythuc', viec: 'b5', loXong: ['Hoàng Bảo Ngọc'], loMo: 'Dương Minh Quân', loToast: 'Hoàng Bảo Ngọc' }, g: ['Trao đổi với PH · lô', 'TVV', '—', '—', []] },
+    { id: 'k4', t: '375 · Chuyển lớp', s: { vai: 'tvv', kb: '375', nhom: 'hoso', viec: 'b6' }, g: ['Trao đổi với PH · lô', 'TVV', '—', '—', []] },
+    { id: 'k5', t: 'Sáng · đang gõ', s: { vai: 'tvv', nhom: 'ythuc', viec: 'b5', mau: 'sang', loNhap: { 'Hoàng Bảo Ngọc': 'Đã gọi mẹ. PH nắm kết quả, đồng ý học bù' } }, g: ['Trao đổi với PH · lô', 'TVV', '—', '—', []] },
+  ]],
+];
+</script>
+<script src="../v30/v30-panel.js"></script>
+<script src="../v30/v30.js"></script>
+<script src="../v34/v34.js"></script>
+<script src="v35-dau-trang.js"></script>
+<script src="v35-bao-ph-lo.js"></script>
+</body>
+</html>
