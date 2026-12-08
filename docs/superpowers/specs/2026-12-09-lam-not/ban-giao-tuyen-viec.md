@@ -1,0 +1,54 @@
+# Bàn giao S3 `tuyen-viec` — tuyến mới + quy tắc chung người giao / theo dõi / hạn
+
+Session code S3 (Opus 5.5 · high), nhánh `claude/tuyen-viec-6381a9`, worktree `.claude/worktrees/thang-cot-0dcbe5`. Điều phối: PTA Plan.
+Nguồn: `00-ke-hoach.md` mục S3 · `docs/chuyen-giao-lms/luat-cong-viec.md` L01 L01a "L01 SOS" L02 L03 L04 L04a L07 L30–L34 · `plan.md` N153 ② N156.
+
+## 1. Hiện trạng đã kiểm (đọc code main `9ca743526`, 09/12)
+
+| Luật | Tracking đang có | Thiếu |
+|---|---|---|
+| L30 chuyển lớp | Lệnh (`lenh_chuyen_lop`) sinh 3 việc: **Bàn giao** GVCN + GVBM (phiếu, `han_gvcn`) · **Trao đổi với PH · Chuyển lớp** của TVV (`viec_bao_ph.lenh_chuyen_id`) · **Nhận thông tin · Chuyển lớp** của BPXL (`viec_nhan_tin`, MỘT việc mỗi lớp đích, nhiều HV). Tuyến `chuyen_lop` (khoá = lệnh) dựng khi đọc ở `yThuc/tuyen.ts` (`dungChuyenLop`). Ô "Tạo Bàn giao" (#2730) chỉ tắt Bàn giao (`han_gvcn` NULL); TVV + BPXL vẫn sinh. | Việc chính "Chuyển lớp · HV" (mô tả + ngày bắt đầu); ô tắt → KHÔNG sinh cả tuyến, chỉ thông báo. |
+| L31 đổi GV | Hộp lưu phân công có tích "Tạo việc bàn giao" theo cặp → **Bàn giao đổi GV** (`ban_giao_gv`) + **Nhận thông tin · Đổi GV** (BPXL). Tuyến `doi_gv` (khoá = việc Nhận thông tin). | Việc chính "Đổi GV · lớp". |
+| L32 HV mới / lộ trình mới | Không có việc nào. Thêm HV: `classes/intake.ts` (`commitIntake`). Lộ trình mới: `PanelSauThi` → `loTrinh/buocTiep.ts` · chuyển lớp hướng lộ trình mới. | Toàn bộ (ô chọn + việc chính + 2 việc con GVCN · BPXL). |
+| L33 hạn | `hanChuNhat` (`shared/domain/baoPhTvv.ts`) = T2–T5 → CN cùng tuần, T6 / T7 / CN → +3 ngày = **đúng công thức L33** (đã thử tay 7 thứ). TVV + BPXL dùng sẵn. Bàn giao chuyển lớp: `hanBanGiao` = 7 ngày (hạn QT chỉnh được, `hanTai('ban_giao_chuyen_lop')`). | Bàn giao chưa theo L33 → [XM-1]. |
+| L34 ô chọn | Bảo lưu / tạm dừng không sinh gì (N128). Quay lại học (`trangThaiHv.quayLaiHoc`) đi qua xếp lớp. Mở lớp mới (`createClass`) không sinh gì. | Ô chọn + tuyến / thông báo. |
+| L01 người giao | Việc giao tay (`tasks.created_by`). SOS: việc chính "SOS · HV" phụ trách = GVCN (`yThuc/sosCha.ts`) = đúng "L01 SOS". Tuyến chuyển lớp / đổi GV: `phuTrachChinh` = GVCN lớp (chỉ đứng tên). | Ghi người giao cho tuyến mới. |
+| L02 quyền người giao | Việc giao tay: người tạo sửa nội dung / hạn / người / theo dõi, xoá (Thùng rác) khi chưa cập nhật (`mgmttasks.ts` `quyenXoaViec`, `editMgmtTask`). Việc con tay của việc chính SOS (`tasks.cha_loai='sos'`). Case: chỉ Head đổi người (N154). | Áp cho tuyến mới; tuyến cũ (SOS, Case) đã có quyền riêng — xem mục 3. |
+| L03 hạn việc chính | SOS: hạn riêng 5 ngày, không dời theo con. | Tuyến mới: hạn = max hạn con lúc tạo. |
+| L04 / L04a theo dõi | `viec_theo_doi` + Head / GĐCN mặc định tính khi đọc cho việc khung đã giao (`headGdcnO`). | Tuyến mới: Head CN + GĐCN + GVBM (việc về HV) + người có việc con. |
+| L07 đường lui | Việc giao tay: Xoá → Thùng rác (Khôi phục 30 ngày), Dừng hẳn, Hoàn tác giao. Lệnh chuyển lớp: Huỷ + Khôi phục. | Tuyến mới đi cùng đường đó. |
+
+## 2. Thiết kế đề xuất (chờ PTA xác nhận D1–D3)
+
+**D1 — Việc chính = một việc giao tay (`tasks`) do máy tạo**, không bảng / panel mới:
+`tasks` đã có đủ khung chung của L02 + L07 (người giao = `created_by`; sửa hạn, đổi phụ trách, theo dõi `viec_theo_doi` loai `van_hanh`,
+Khẩn, mô tả `note` hiển thị định dạng N156, lịch sử, Xoá → Thùng rác + Hoàn tác, Dừng hẳn, việc con `parent_task_id`), đã hiện ở Công việc + panel.
+Thêm 2 cột `tasks.tuyen_loai`, `tasks.tuyen_khoa` (migrate nhỏ, NULL cho việc cũ) nối việc chính với tuyến:
+- L30: `('chuyen_lop', lệnh)` — việc con = 3 việc sẵn có (bước của tuyến `chuyen_lop`), panel việc chính hiện khối Tuyến sẵn có (KhoiTuyen).
+- L31: `('doi_gv', việc Nhận thông tin)` — 2 việc con sẵn có.
+- L32 / L34: `('hv_moi', HV)` … — việc con = 2 việc giao tay con (GVCN · BPXL) — cùng khung, không gì mới.
+- Người giao + phụ trách việc chính = người bấm (L01). Hạn việc chính = max hạn con lúc tạo, lưu một lần (L03).
+- Theo dõi lúc tạo: Head CN + GĐCN chi nhánh + GVBM của HV (việc về HV) + người giữ từng việc con (L04, L04a) — chèn MỘT câu `viec_theo_doi`.
+- Tự xong: việc con cuối cùng xong → việc chính xong (lịch sử "Tự xong theo việc con"), như SOS. Lệnh huỷ → việc chính Dừng hẳn (hệ thống); khôi phục → mở lại.
+
+**D2 — Ô "Cần bàn giao"** = ô "Tạo Bàn giao" sẵn có (#2730, đổi chữ; không thêm ô thứ hai). Tích: như nay + việc chính. Không tích: không Bàn giao,
+không TVV, không BPXL, không việc chính → chỉ thông báo (chuông) cho người lẽ ra nhận việc (GVCN lớp nguồn · TVV · BPXL lớp đích).
+
+**D3 — L34** (bảo lưu / tạm dừng · quay lại · mở lớp mới): ô "Tạo việc" trong hộp sẵn có, mặc định TẮT (đổi HV hằng ngày, việc không ảnh hưởng đầu ra → không thêm việc
+khi không chọn); tắt → thông báo người nhận đề xuất ở L34. Tích → việc chính + việc con giao tay như L32.
+
+## 3. Xung đột / câu hỏi
+- **[XM-1]** L33 nói hạn mọi việc L30 / L31 = công thức Chủ nhật; Bàn giao chuyển lớp đang 7 ngày và QT chỉnh được (`QTV2-HAN`). Đề xuất: chuyển lớp lẻ → L33; Cuối khoá giữ mốc Final (`mocLoTrinh`).
+- **[XM-2]** "Quy tắc chung cho mọi tuyến, cả SOS / Case": SOS đã đúng L01 (GVCN). Case: N154 (08/12) "chỉ Head sửa người phụ trách" ≈ L02 (Head = người giao). Theo dõi mặc định SOS / Case
+  (Head CN + GĐCN + GVBM) chưa có — đề xuất làm ở PR này bằng cùng hàm `theoDoiMacDinh` (tính khi đọc, 0 dòng mới), nếu PTA đồng ý.
+
+## 4. Điểm nối cho S5 `thong-bao`
+- Không tích "Cần bàn giao" (L30): `baoKhongBanGiao` trong `classes/lienPhongBan.ts` (gọi cuối `dongBoLienPhongLenh`) — `notify` kind `giao_viec`, khoá `cl-khong-bg:{lệnh}`; S5 đổi chữ / kênh ở đây.
+- (tạo / đổi / xong việc chính: điền khi làm D1)
+
+## 5. Ý 17.4 — thao tác khác nên có tuyến / việc lẻ (gửi PTA gom hỏi chủ SP, KHÔNG tự làm)
+(điền dần)
+
+## 6. Tiến độ
+- 09/12: đọc hiện trạng, soạn thiết kế, nhắn PTA D1–D3 + XM-1 XM-2.
+- 09/12: D2 phần máy chủ xong (commit WIP): lệnh "Từ tuần" không hạn bàn giao = `tat` → không việc TVV / Nhận thông tin (đang mở thì đóng `system_khong_ban_giao`, bật lại mở lại), chỉ chuông. Kiểm `S3-L30` (prChuyenLopSuaSai) đạt. Chờ PTA chốt D1 D3 XM.

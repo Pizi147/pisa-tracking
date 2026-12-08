@@ -231,6 +231,31 @@ export async function runPrChuyenLopSuaSaiTests(t: any) {
     assert(!!l().han_gvcn, 'mặc định bật');
   }));
 
+  check('S3-L30 · bỏ tích "Cần bàn giao" (chủ SP 07/12): không tuyến việc — việc TVV đóng (system_khong_ban_giao), dòng Nhận thông tin rời bảng, chuông cho GVCN / TVV / BPXL; bật lại → việc mở lại', () => thu(() => {
+    const ft = lop('MB FT 101');
+    const sid = emCua('MB FT 101');
+    const tuan = llt.xemChuyenLop(P.mbManager, sid).tuanChon[1];
+    const ra = (bg: boolean) => { xoaNho(); lenh.raLenh(P.mbManager, { lopNguonId: ft, boiCanh: 'giua-khoa', tuanChung: tuan,
+      dongs: [lenh.dongTuBody({ studentId: sid, huong: 'chuyen_lop', toClassId: lop('MB FT 102'), lyDo: 'Thử', banGiao: bg })] }); xoaNho(); };
+    const id = () => one(`SELECT id FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`, sid).id as number;
+    const tvv = () => all(`SELECT trang_thai, bo_ly_do FROM viec_bao_ph WHERE lenh_chuyen_id = ?`, id());
+    const nt = () => all(`SELECT d.mau FROM viec_nhan_tin_dong d JOIN viec_nhan_tin v ON v.id = d.viec_id WHERE d.lenh_id = ? AND v.trang_thai = 'mo' AND (d.mau IS NULL OR d.mau <> 'x')`, id()).length;
+    const chuong = () => all(`SELECT user_id, body FROM notifications WHERE dedup_key = ?`, `cl-khong-bg:${id()}`);
+    ra(false);
+    assert(tvv().length === 0 && nt() === 0, `tắt từ đầu → không việc: ${JSON.stringify(tvv())} · nt ${nt()}`);
+    const c = chuong();
+    assert(c.length >= 2 && c.every((x) => x.body.includes('không cần bàn giao')), `tắt → chuông GVCN / TVV / BPXL: ${JSON.stringify(c)}`);
+    assert(!c.some((x) => x.user_id === P.mbManager.id), 'người ra lệnh không tự nhận chuông');
+    ra(true);
+    assert(tvv().some((v) => v.trang_thai === 'mo') && nt() > 0, `bật → có việc TVV + Nhận thông tin: ${JSON.stringify(tvv())} · nt ${nt()}`);
+    ra(false);
+    assert(tvv().every((v) => v.trang_thai === 'bo' && v.bo_ly_do === 'system_khong_ban_giao'), `tắt lại → việc TVV đóng: ${JSON.stringify(tvv())}`);
+    assert(nt() === 0, 'tắt lại → rời bảng Nhận thông tin');
+    assert(chuong().length === c.length, 'chuông không nhân bản khi sửa lệnh');
+    ra(true);
+    assert(tvv().some((v) => v.trang_thai === 'mo'), `bật lại → việc TVV mở lại: ${JSON.stringify(tvv())}`);
+  }));
+
   check('CLSS-N153 ③ · Xoá việc Bàn giao (chủ SP 07/12): chuyển lớp → lệnh chưa xác nhận về không phiếu, Hoàn tác (Thùng rác) trả lại; đổi GV → huỷ phiếu, khôi phục; chỉ Head / QT; sửa sau khi xoá → không khôi phục', () => thu(() => {
     const ft = lop('MB FT 101');
     const sid = emCua('MB FT 101');

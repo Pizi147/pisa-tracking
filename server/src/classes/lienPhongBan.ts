@@ -36,14 +36,17 @@ export const TEN_NHAN_TIN: Record<LoaiNhanTin, string> = { chuyen_lop: 'Chuyển
 export const NHAN_BAO_PH_CL = { moi: 'Chuyển lớp', baoLai: 'Báo lại · Chuyển lớp', huy: 'Báo lại · Huỷ chuyển lớp' } as const;
 const GOP = ' · Chuyển lớp';
 /** Lý do hệ thống tự đóng việc TVV theo lệnh (chữ ở `LY_DO_HE_THONG`, baoPhTvv) — lệnh trở lại "sinh việc" (khôi phục / sửa lại) thì mở lại. */
-const LY_DO_LENH = { system_lenh_huy: 1, system_chuyen_ngay: 1, system_lenh_khoi_phuc: 1 } as const;
+const LY_DO_LENH = { system_lenh_huy: 1, system_chuyen_ngay: 1, system_lenh_khoi_phuc: 1, system_khong_ban_giao: 1 } as const;
 const NHAN_HUONG: Record<string, string> = { len_lop: 'Lên lớp', hoc_lai: 'Học lại', fast_track: 'Lên FT', chuyen_lop: 'Chuyển lớp' };
 
-type Lenh = { id: number; student_id: number; lop_nguon_id: number; lop_dich_id: number | null; tuan_bat_dau: string; trang_thai: string; nguoi_ra_lenh: number };
-type TrangLenh = 'sinh' | 'ngay' | 'huy';
-/** Lệnh SINH việc = chờ thi hành, có lớp đích, tuần bắt đầu sau hôm nay ("Từ tuần …"). Có lớp đích mà đã / sắp chuyển hôm nay = "Ngay hôm nay". */
+type Lenh = { id: number; student_id: number; lop_nguon_id: number; lop_dich_id: number | null; tuan_bat_dau: string; trang_thai: string; nguoi_ra_lenh: number; han_gvcn: string | null };
+type TrangLenh = 'sinh' | 'ngay' | 'huy' | 'tat';
+/**
+ * Lệnh SINH việc = chờ thi hành, có lớp đích, tuần bắt đầu sau hôm nay ("Từ tuần …"). Có lớp đích mà đã / sắp chuyển hôm nay = "Ngay hôm nay".
+ * S3 L30 (chủ SP 07/12): "Từ tuần …" mà bỏ tích "Cần bàn giao" (hạn bàn giao rỗng, N153 ②) = `tat` — không tuyến việc (như "Ngay hôm nay"), chỉ chuông (`baoKhongBanGiao`).
+ */
 const trangLenh = (l: Lenh, homNay: string): TrangLenh =>
-  (l.lop_dich_id == null || l.trang_thai === 'huy' ? 'huy' : l.trang_thai === 'cho' && l.tuan_bat_dau > homNay ? 'sinh' : 'ngay');
+  (l.lop_dich_id == null || l.trang_thai === 'huy' ? 'huy' : l.trang_thai === 'cho' && l.tuan_bat_dau > homNay ? (l.han_gvcn == null ? 'tat' : 'sinh') : 'ngay');
 const mauLenh = (l: Lenh) => `${l.lop_dich_id}|${l.tuan_bat_dau}`;
 /** `viec_nhan_tin_dong.mau` = 'x': em đã RỜI bảng của việc đang mở (lệnh đổi lớp đích / huỷ / chuyển ngay) — giữ dòng (Hoàn tác), không tính. */
 export const ROI = 'x';
@@ -58,13 +61,35 @@ const J = (x: unknown) => JSON.stringify(x);
 export function dongBoLienPhongLenh(lenhIds: readonly number[], boi: number | null): void {
   if (!lenhIds.length) return;
   /* Một câu đọc lệnh + cờ "đã có việc" — huỷ / sửa lệnh chưa từng sinh việc (Bảo lưu, Ngay hôm nay) dừng ở câu này. */
-  const ls = db().prepare(`SELECT id, student_id, lop_nguon_id, lop_dich_id, tuan_bat_dau, trang_thai, nguoi_ra_lenh,
+  const ls = db().prepare(`SELECT id, student_id, lop_nguon_id, lop_dich_id, tuan_bat_dau, trang_thai, nguoi_ra_lenh, han_gvcn,
       EXISTS (SELECT 1 FROM viec_bao_ph v WHERE v.lenh_chuyen_id = l.id) AS co_tvv, EXISTS (SELECT 1 FROM viec_nhan_tin_dong d WHERE d.lenh_id = l.id) AS co_nt
     FROM lenh_chuyen_lop l WHERE id IN (${DS_JSON})`).all(J([...new Set(lenhIds)])) as (Lenh & { co_tvv: number; co_nt: number })[];
   const homNay = demoToday();
   const can = (c: 'co_tvv' | 'co_nt') => ls.some((l) => l[c] || trangLenh(l, homNay) === 'sinh');
   if (can('co_tvv')) dongBoBaoPh(ls, homNay);
   if (can('co_nt')) dongBoNhanTinLenh(ls, boi, homNay);
+  baoKhongBanGiao(ls.filter((l) => trangLenh(l, homNay) === 'tat').map((l) => l.id), boi);
+}
+
+/**
+ * S3 L30 / L34 (chủ SP 07/12: "nếu không sinh việc thì sẽ sinh thông báo thôi"): lệnh "Từ tuần …" bỏ tích "Cần bàn giao" → CHUÔNG cho người lẽ ra nhận việc của tuyến:
+ * GVCN lớp nguồn (không có → Head) · TVV của em (không còn vai → Head) · BPXL lớp đích (người nhận Nhận thông tin). Khoá chống trùng theo lệnh — sửa lệnh không báo lại.
+ * Theo LÔ: một câu đọc lệnh + câu của các hàm chọn người (một lần cho cả lô). Không gì khi lô không có lệnh tắt.
+ */
+function baoKhongBanGiao(lenhIds: readonly number[], boi: number | null): void {
+  if (!lenhIds.length) return;
+  const rows = db().prepare(`SELECT l.id, l.lop_nguon_id, l.lop_dich_id, l.tuan_bat_dau, s.full_name AS em, s.consultant_user_id AS tvv, cn.code AS nguon, cn.branch_id AS cnn,
+      cd.code AS dich, cd.branch_id AS cnd FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id JOIN classes cn ON cn.id = l.lop_nguon_id
+      JOIN classes cd ON cd.id = l.lop_dich_id WHERE l.id IN (${DS_JSON})`).all(J(lenhIds)) as any[];
+  const chinh = phuTrachChinh(rows.map((r) => r.lop_nguon_id));
+  const chon = boChonNhanTin(cvxlCacLop(rows.map((r) => r.lop_dich_id)));
+  const homNay = demoToday();
+  for (const r of rows) {
+    const nhan = new Set([chinh.get(r.lop_nguon_id)?.id, r.tvv && tvvConVai(r.tvv, r.cnn) ? r.tvv : headCua(r.cnn), chon(r.lop_dich_id, r.cnd)]
+      .filter((u): u is number => u != null && u !== boi));
+    for (const u of nhan) notify({ userId: u, kind: 'giao_viec', title: `Chuyển lớp · ${r.em} · ${r.nguon} → ${r.dich}`,
+      body: `${tuanLich(r.tuan_bat_dau, homNay)} · không cần bàn giao`, entityType: 'class', entityId: r.lop_dich_id, dedupKey: `cl-khong-bg:${r.id}` });
+  }
 }
 
 /** Id lệnh MỚI NHẤT của các em ở lớp nguồn — sau upsert / thi hành ngay của `raLenh` (một câu). */
@@ -96,7 +121,7 @@ function dongBoBaoPh(ls: Lenh[], homNay: string): void {
   const them: [number, string, number, string][] = [];   // em · nhãn · lệnh · mẫu
   const gop: [number, number, string][] = [];            // việc Final · lệnh · mẫu
   const tach: number[] = [];                             // việc gộp: bỏ phần chuyển lớp
-  const dong: Record<string, number[]> = { system_lenh_huy: [], system_chuyen_ngay: [], system_lenh_khoi_phuc: [] };
+  const dong: Record<string, number[]> = { system_lenh_huy: [], system_chuyen_ngay: [], system_lenh_khoi_phuc: [], system_khong_ban_giao: [] };
   const moLai: number[] = [];
 
   const mau: [number, string][] = [];
@@ -122,7 +147,7 @@ function dongBoBaoPh(ls: Lenh[], homNay: string): void {
       /* Người dùng đã bỏ việc: giữ (Khôi phục ở panel Trao đổi với PH). */
     } else if (cur?.trang_thai === 'mo' && cur.lenh_mau !== 'huy') {
       if (cur.phoi_hop_id) tach.push(cur.id);   // gộp Kết quả Final: việc còn, chỉ bỏ phần chuyển lớp
-      else dong[t === 'ngay' ? 'system_chuyen_ngay' : 'system_lenh_huy'].push(cur.id);
+      else dong[t === 'ngay' ? 'system_chuyen_ngay' : t === 'tat' ? 'system_khong_ban_giao' : 'system_lenh_huy'].push(cur.id);
     } else if (t === 'huy' && l.lop_dich_id != null && cur?.trang_thai === 'xong' && cur.lenh_mau !== 'huy') {
       them.push([l.student_id, NHAN_BAO_PH_CL.huy, l.id, 'huy']);   // PH đã nghe em chuyển lớp — báo lại lệnh huỷ
     }
@@ -315,11 +340,11 @@ function dongBoNhanTinLenh(ls: Lenh[], boi: number | null, homNay: string): void
   for (const l of ls) {
     const t = trangLenh(l, homNay);
     const d = t === 'sinh' ? l.lop_dich_id : null;
-    const moc = t === 'sinh' ? mauLenh(l) : t;   // 'huy' | 'ngay' khi rời lớp đích
+    const moc = t === 'sinh' ? mauLenh(l) : t;   // 'huy' | 'ngay' | 'tat' khi rời lớp đích
     /* Dòng của việc đã tự đóng, và dòng đã rời bảng ('x') của việc không còn mở: như không có. */
     const hl = dongs.filter((y) => y.lenh_id === l.id && y.trang_thai !== 'bo' && !(y.mau === ROI && y.trang_thai !== 'mo'));
     const tin = (x: any) => {
-      const chu = t === 'huy' ? 'huỷ chuyển lớp' : t === 'ngay' ? 'chuyển lớp ngay hôm nay' : x.class_id === d ? `vào lớp từ ${tuanLich(l.tuan_bat_dau, homNay)}`
+      const chu = t === 'huy' ? 'huỷ chuyển lớp' : t === 'ngay' ? 'chuyển lớp ngay hôm nay' : t === 'tat' ? 'không cần bàn giao' : x.class_id === d ? `vào lớp từ ${tuanLich(l.tuan_bat_dau, homNay)}`
         : `chuyển sang lớp khác (${lop.get(d!)?.code ?? ''})`;
       tinLo.them(x, `${ten.get(l.student_id) ?? 'Học viên'}: ${chu}`, `${l.id}:${moc}`);
     };
