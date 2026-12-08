@@ -759,9 +759,27 @@ export function HoTroHocVienTab() {
     return [...m].map(([id, ma]) => ({ id, ma })).sort((a, b) => a.ma.localeCompare(b.ma, 'vi', { numeric: true }));
   }, [dsGoc, nguoi, cnLoc]);   // eslint-disable-line react-hooks/exhaustive-deps
   const tenLopLoc = lopLoc ? phang(dsGoc).find((x) => x.classId === lopLoc)?.classCode ?? null : null;
-  /* v35 L19: hàng lọc gọn khi panel mở / < 1400 px. `soLocKhac` = số bộ lọc khác mặc định (mockup `soLoc`; chữ tìm không tính). */
-  const rong1400 = useManHinh('(min-width: 1400px)');
-  const gonLoc = coPanel || !rong1400;
+  /* N175 ① (chủ SP 08/12, thay mốc 1400 px / panel mở của v35 L19): hàng lọc gọn ("Lọc · n") CHỈ khi hàng đủ không vừa CHỖ THẬT của khung — đo bằng
+     ResizeObserver: hàng đủ tràn (ô tìm đã co về min 240, các lọc giữ đủ chữ) → gọn, nhớ bề rộng hàng đủ cần; gọn mà khung ≥ bề rộng đó → mở lại. 375 luôn gọn.
+     `soLocKhac` = số bộ lọc khác mặc định (mockup `soLoc`; chữ tìm không tính). */
+  const [gonDo, setGonDo] = useState(false);
+  const gonLoc = hep || gonDo;
+  const canDu = useRef(0);
+  const xetHang = useRef<() => void>(() => undefined);
+  const hangEl = useRef<HTMLDivElement | null>(null);
+  xetHang.current = () => {
+    const el = hangEl.current;
+    if (!el || hep) return;
+    if (!gonDo) { if (el.scrollWidth > el.clientWidth + 1) { canDu.current = el.scrollWidth; setGonDo(true); } }
+    else if (el.clientWidth >= canDu.current) setGonDo(false);   // hàng đủ thử lại; vẫn tràn thì lượt đo sau gọn lại trước khi vẽ
+  };
+  useLayoutEffect(() => xetHang.current());   // mỗi lượt vẽ: nội dung lọc đổi (số, tên GV) cũng đổi bề rộng cần
+  const roHang = useRef<ResizeObserver | null>(null);
+  const datHang = (el: HTMLDivElement | null) => {
+    if (el === hangEl.current) return;
+    roHang.current?.disconnect(); hangEl.current = el;
+    if (el && typeof ResizeObserver !== 'undefined') { roHang.current = new ResizeObserver(() => xetHang.current()); roHang.current.observe(el); }
+  };
   const [locMo, setLocMo] = useState(false);
   const hopLocRef = useRef<HTMLSpanElement>(null);
   useBamNgoai(locMo, () => setLocMo(false), hopLocRef);
@@ -826,7 +844,7 @@ export function HoTroHocVienTab() {
   ) : !laGvThuong && branchCount > 1 ? <BranchFilter branchId={branchId} onBranch={(id) => setParam('cn', id ? String(id) : null)} /> : null;   /* N93: chỉ vai > 1 chi nhánh — không tải danh sách chi nhánh khi không cần */
   /* N142 (mockup v34 a2 · b1 · b4 · b5) → v35 L19: ô tìm + "Mọi lớp" — một bộ lọc cho đang làm + đã hoàn thành. */
   const elTim = coTim && (
-    <label className={`relative min-w-0 ${gonLoc ? 'flex-1' : 'flex-[0_1_420px]'}`}>
+    <label className={`cv-tim relative flex-[0_1_420px] max-sm:flex-1 ${gonLoc ? 'min-w-0' : 'min-w-[240px]'}`}>
       <span className="sr-only">{t('Tìm HV, mã HV, lớp, tên việc')}</span>
       <svg aria-hidden viewBox="0 0 16 16" className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 fill-none stroke-current text-dim" strokeWidth={1.6} strokeLinecap="round"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg>
       <input type="search" value={go} onChange={(e) => setGo(e.target.value)} placeholder={t('Tìm HV, mã HV, lớp, tên việc')}
@@ -958,7 +976,7 @@ export function HoTroHocVienTab() {
             xem={tabs.filter((x) => x.key === 'theo-doi' || x.key === 'duyet').map((x) => ({ key: x.key, nhan: x.nhan, ...soO(x.key, x.badge) }))} />
         </div>}
         {(coPhamVi || coChipKhan || coTim || dsCn.length > 1 || (!laGvThuong && branchCount > 1)) && (
-          <div className={`relative flex items-center gap-x-2 gap-y-2 empty:hidden ${gonLoc ? 'flex-nowrap' : 'flex-wrap'} ${xemLopHep ? 'max-lg:hidden' : ''}`} data-hd="cv-pham-vi">{hangDk}</div>
+          <div className={`relative flex items-center gap-x-2 gap-y-2 empty:hidden flex-nowrap ${gonLoc ? '' : '[&>*:not(.cv-tim)]:shrink-0'} ${xemLopHep ? 'max-lg:hidden' : ''}`} data-hd="cv-pham-vi" ref={datHang}>{hangDk}</div>
         )}
         {chipLoc.length > 0 && (
           <div className="flex flex-wrap items-center gap-2" aria-live="polite">
@@ -1013,7 +1031,7 @@ export function HoTroHocVienTab() {
               cotHan={tt === 'da' ? t('Hoàn thành') : undefined} chan={mucHien.length > 0 && goiXong ? <div className="flex justify-center px-1 pt-1">{goiXong}</div> : undefined}
               cum={coMucDx && tt !== 'chua' ? { mo: moCum, doiMo: () => setCumMo(!moCum), tai: taiDx, loc: (x) => tabCua(x) === tab && (x.xong ?? homNay) < moc7, tim: q.trim(), so: demDx?.[tab ?? ''] ?? taiDx.dem?.[tab ?? ''] ?? null } : undefined} dauPhai={tab === 'van-hanh' && coVanHanh ? loiVanHanh : null} luat={tabTvv && tab ? luatNhomTvv(tab) : undefined}
               /* VX-WEB: dòng "Vừa xong" máy chủ trả không có trong `/my-work` — nhớ như việc dựng ngoài danh sách (`ngoai`) để panel tìm được. */
-              onOpen={(x) => { if (!phang(dsGoc).some((y) => y.key === x.key)) ngoai.current.set(x.key, x); if (x.key === viec) mo(x); else boChuRoi(() => mo(x)); }} chon={viec} xong={xongHien} chamS={{ lop: lopCham, nguoi: nguoiCham, mo: moLopCham, con: conViecKhac, onTiep: keTiep ? () => boChuRoi(() => mo(keTiep)) : null }} moTrang={(x) => !lamTaiCho(x)} moCaDong={moCaDong}
+              onOpen={(x) => { if (!phang(dsGoc).some((y) => y.key === x.key)) ngoai.current.set(x.key, x); if (x.key === viec) mo(x); else boChuRoi(() => mo(x)); }} chon={viec} xong={xongHien} phien={xong} chamS={{ lop: lopCham, nguoi: nguoiCham, mo: moLopCham, con: conViecKhac, onTiep: keTiep ? () => boChuRoi(() => mo(keTiep)) : null }} moTrang={(x) => !lamTaiCho(x)} moCaDong={moCaDong}
               theoDoi={theoDoi} nguoiAn={xemMotGv ? nguoi : null} anNguoi={chiChamDiem} theCn={dsCn.length > 1 ? (x) => (x.cn != null ? maCn.get(x.cn) ?? null : null) : undefined}
               /* TU2-4 (mockup Ⓣ1 D1): "PA đang chạy" ngay dưới nhóm Kết quả PA (cuối tab Case học thuật) — không phải việc, không vào số việc / badge / chuông. Cùng lưới cột với các nhóm trên. */
               cuoi={tab === 'case-hoc-thuat' && !dangTim && tt !== 'da' && !!data.paDangChay?.length ? <PaDangChayKhoi ds={data.paDangChay} uid={uid ?? null} chon={viec} onMo={(x) => { if (x.key === viec) mo(x); else boChuRoi(() => mo(x)); }} /> : undefined}

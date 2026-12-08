@@ -2468,7 +2468,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cvA-con .cvA-v { background-color: color-mix(in srgb, var(--accent-soft) 85%, var(--surface)); }
   .cvA-con .cvA-lop { visibility: hidden; }
   .cvA-con .cvA-ai { font-weight: 500; padding-left: 16px; }
-  /* L20 (chủ SP 07/12): việc vừa hoàn thành ở lại cuối mục — nền xanh lá nhạt, chữ giữ nguyên (không gạch), ✓ ở tên + ô hạn. */
+  /* L20 (chủ SP 07/12): việc vừa hoàn thành ở lại cuối mục — nền xanh lá nhạt, chữ giữ nguyên (không gạch), ✓ ở tên + ô hạn. N175 ② (08/12): CHỈ việc bấm xong trong phiên (`phien`); việc xong từ trước nền thường. */
   .cvA-v.cvA-o-lai, .cvA-con .cvA-v.cvA-o-lai { background-color: rgb(var(--ok-bg-rgb)); }
   .cvA-v.dang-chon { background-image: linear-gradient(var(--accent-soft), var(--accent-soft)); box-shadow: inset 3px 0 0 var(--accent-strong); }
   .cvA-v.cvA-o-lai.dang-chon { background-image: none; }   /* v35 b1: dòng vừa xong đang mở vẫn nền xanh lá (mockup), giữ vạch trái đang chọn */

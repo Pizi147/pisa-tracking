@@ -32,6 +32,8 @@ type ChungDong = {
   theCn?: (it: WorkItem) => string | null;
   /** Mục "Đã hoàn thành": dòng đã xong gạch tên, chữ mờ. Không có (danh sách việc) = L20: dòng vừa xong ở lại cuối mục, nền xanh lá nhạt, chữ giữ nguyên. */
   gach?: boolean;
+  /** N175 ② (chủ SP 08/12): việc bấm xong TRONG PHIÊN — chỉ những dòng này nền xanh lá; việc xong từ trước (máy chủ, tải lại trang) nền thường, ✓ + ngày xanh. Không có = `xong`. */
+  phien?: ReadonlySet<string>;
   /** KHUÔN A (25/11): tab Chấm Speaking — mỗi lớp một dòng; `lop` = lớp đang mở ở panel (`?lc=`), `mo` mở panel của một lớp. */
   chamS?: { lop: number | null; /** QL nhiều GV S: GV (id) của lớp đang mở. */ nguoi: number | null; mo: (it: WorkItem, classId: number) => void;
     /** Rỗng: "Còn: …" và "Việc tiếp ›". */ con: string | null; onTiep: (() => void) | null };
@@ -310,7 +312,7 @@ export const BAC_1 = { borderColor: 'var(--o-nhap-vien)' };
 export const KeBac2 = () => <span aria-hidden className="absolute left-[46px] right-3 top-0 h-px sm:left-[54px] sm:right-4" style={{ background: 'var(--line)' }} />;
 
 /** Chung của một dòng việc: dòng gộp (`con`), đã xong, đang chọn, người giữ việc. */
-function useDong(it: WorkItem, { chon, xong, moCaDong, nguoiAn, anNguoi }: ChungDong) {
+function useDong(it: WorkItem, { chon, xong, moCaDong, nguoiAn, anNguoi, gach, phien }: ChungDong) {
   const con = it.con?.length && !moCaDong(it) ? it.con : null;
   const viecCaLop = it.group === 'chot_len_ft' || it.group === 'ky_vong_dau_ra';
   /* QL Tất cả: người giữ việc cuối ô chi tiết. v12 S3: không lặp điều đã biết — việc của tôi, việc của GV đang xem (`nguoiAn`),
@@ -320,7 +322,7 @@ function useDong(it: WorkItem, { chon, xong, moCaDong, nguoiAn, anNguoi }: Chung
   /* CV-1 (mockup v30 a4): cột Phụ trách (Của GV / Tất cả) — tên người giữ việc ở MỌI dòng, cả việc của chính người xem. */
   const { session } = useSession();
   const pt = cc ? t('GV Speaking') : it.mine ? session?.user?.fullName ?? '' : it.owner ?? (it.ownerId === null && !viecCaLop ? t('Chưa có người') : '');
-  return { con, daXong: xong.has(it.key), dangChon: chon === it.key, nguoi, pt };
+  return { con, daXong: xong.has(it.key), dangChon: chon === it.key, nguoi, pt, oLai: !gach && (phien ?? xong).has(it.key) };
 }
 
 /** v12 S13: NGƯỜI = chữ thường mờ (S1: 400) + biểu tượng người — nhận ra không cần đọc, khác tên việc / chip / hạn. */
@@ -617,7 +619,7 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
   /* YT-3 (N91, mockup v30 b4): việc chính "SOS · {HV}" — việc con của người xem LỒNG SẴN dưới dòng (không bung / gập); bấm dòng mở panel việc chính. */
   const laCha = it.key.startsWith('sos_cha:');
   const [mo, setMo] = useState(laCha);
-  const { con, daXong, dangChon, nguoi, pt } = useDong(it, dong);
+  const { con, daXong, dangChon, nguoi, pt, oLai } = useDong(it, dong);
   const gop = !!it.con?.length;
   const diem = dongDiem(it);
   const bam = () => (con && !laCha ? setMo(!mo) : dong.onOpen(it));
@@ -648,7 +650,7 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
   return (
     <div className="cvA-sub">
       <div data-hd="cv-dong" data-khoa={it.key} onClick={bam} title={bacNgan(dich(it.reason))}
-        className={`cvA-v ${tenViecKl ? 'cvA-kl' : ''} ${dangChon ? 'dang-chon' : ''} ${daXong ? (dong.gach ? 'cvA-xong' : 'cvA-o-lai') : ''}`}>
+        className={`cvA-v ${tenViecKl ? 'cvA-kl' : ''} ${dangChon ? 'dang-chon' : ''} ${daXong && dong.gach ? 'cvA-xong' : oLai ? 'cvA-o-lai' : ''}`}>
         <span className="cvA-lop"><DauXong daXong={daXong} gach={dong.gach} />{lopChu}{dong.theCn?.(it) && <span className="ml-1.5 inline-flex h-[18px] items-center rounded-[5px] border px-1.5 align-[1px] text-xs font-semibold text-dim" style={{ borderColor: 'var(--line-strong)' }}>{dong.theCn(it)}</span>}</span>
         <span className="cvA-ai">
           <button type="button" className="cvA-ten" aria-expanded={con && !laCha ? mo : undefined} aria-controls={con && mo ? maDs : undefined}
@@ -677,7 +679,7 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
 
 /** Một HV (hoặc một tuần / một nhóm) trong dòng gộp đã mở: ô lớp trống (thẳng cột) · tên HV hoặc "n HV" · chi tiết CÙNG dáng với dòng chính · hạn. */
 function DongCon({ it, mk, ghiLoai, ...dong }: ChungDong & { it: WorkItem & { conTen: string; conPhu: string }; mk: string; ghiLoai: boolean }) {
-  const { daXong, dangChon, nguoi, pt } = useDong(it, dong);
+  const { daXong, dangChon, nguoi, pt, oLai } = useDong(it, dong);
   const bam = () => dong.onOpen(it);
   const diem = dongDiem(it);
   const nEm = diem?.n || it.emIds?.length || it.count || 0;
@@ -688,7 +690,7 @@ function DongCon({ it, mk, ghiLoai, ...dong }: ChungDong & { it: WorkItem & { co
   const kt = chuKhongTvv(it);
   const chu = ghepChu(kt ? ct.slice(0, 1) : ct);
   return (
-    <div data-hd="cv-dong" data-khoa={it.key} onClick={bam} title={bacNgan(dich(it.reason))} className={`cvA-v ${conSos ? 'cvA-1t' : ''} ${dangChon ? 'dang-chon' : ''} ${daXong ? (dong.gach ? 'cvA-xong' : 'cvA-o-lai') : ''}`}>
+    <div data-hd="cv-dong" data-khoa={it.key} onClick={bam} title={bacNgan(dich(it.reason))} className={`cvA-v ${conSos ? 'cvA-1t' : ''} ${dangChon ? 'dang-chon' : ''} ${daXong && dong.gach ? 'cvA-xong' : oLai ? 'cvA-o-lai' : ''}`}>
       <span className="cvA-lop" aria-hidden />
       <span className="cvA-ai">
         <button type="button" className="cvA-ten" aria-current={dangChon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); bam(); }}>

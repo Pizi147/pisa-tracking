@@ -55,6 +55,11 @@ Phạm vi: danh sách Công việc (đầu trang, hàng lọc, dòng, mục, c�
 - **(m) KHÁC** a7: ô nhóm nửa màn xuống 2 dòng chữ (mockup cắt chữ "Hồ sơ & lộ t…") — giữ đọc đủ.
 - Ghi nhận (không do PR này): Head "Của tôi" nhóm Chốt lộ trình nhiều dòng trống Chi tiết (a9-sang) — có từ trước.
 
+## Sửa sau góp ý ảnh (chủ SP 08/12 — plan.md N175)
+- **① Thanh lọc theo chỗ thật:** bỏ mốc 1400 px / "panel mở là gọn". Hàng đủ: ô tìm co giãn 240 – 420 px, các lọc giữ đủ chữ (không co). Chỉ gộp "Lọc · n" khi hàng đủ không vừa bề rộng THẬT của khung (ResizeObserver trên hàng lọc); khung rộng ra đủ thì mở lại. 375 luôn gọn.
+- **② Nền xanh chỉ dòng vừa bấm xong trong phiên** (`phien` của `DanhSachViec`). Việc xong từ trước (Đã hoàn thành, cụm 8 – 30 ngày, tải lại trang): nền thường, chỉ ✓ + ngày màu `--ok`.
+- **③ "Phạm vi"** chỉ hiện với vai xem được việc người khác (QL, Head, Lead…) — đúng luật, GIỮ.
+
 ## Tốc độ + compute (dev, vai GVCN 7)
 - Tải trang mặc định: 2 × `/my-work` (như trước). Lọc Đã hoàn thành / Tất cả: + 1 `/my-work/da-xong` (12–29 ms), chỉ khi chọn; tìm: + 1 da-xong (như trước).
 - `viecDaXong`: 0 câu thêm (thêm cột + subquery `report_periods` theo khoá chính trong cùng câu; Kết quả PA thêm `cycle_no`, `kind` cùng câu). Trần `tocDoDuong.ts` giữ.
