@@ -798,10 +798,10 @@ export function doiHanChon(o: { loai: LoaiViecHan; bang: 'viec_bao_ph' | 'sos_co
 }
 
 /** Sửa hạn việc Trao đổi với PH đang mở (17.1). Việc xong / bỏ / lần xử lý không còn: không sửa (không mở lại việc). */
-export function suaHanBaoPh(p: Principal, id: number, body: { han?: unknown; hanCu?: unknown }): ViecBaoPhView {
+export function suaHanBaoPh(p: Principal, id: number, body: { han?: unknown; hanCu?: unknown }, o: { daKiem?: boolean } = {}): ViecBaoPhView {
   const { han, hanCu } = docSuaHan(body);
   const x = loadViec(id);
-  if (!coTheSuaHan(p, x)) throw forbidden('Chỉ TVV, GVCN lớp HV đang học, người phụ trách, người giao hoặc Head sửa được hạn báo phụ huynh.');
+  if (!o.daKiem && !coTheSuaHan(p, x)) throw forbidden('Chỉ TVV, GVCN lớp HV đang học, người phụ trách, người giao hoặc Head sửa được hạn báo phụ huynh.');
   if (x.trang_thai !== 'mo') throw badRequest('Việc Trao đổi với PH đã kết thúc — không sửa hạn.');
   const xl = xuLyCon(x);
   if (xl !== 'con') throw badRequest(`${LY_DO_HE_THONG[`system_${xl}` as LyDoHeThong]} — việc Trao đổi với PH chỉ xem.`);
