@@ -2885,6 +2885,20 @@ CREATE TABLE bao_cao_ph_bo_em (
   PRIMARY KEY (student_id, class_id, dot)
 );
 CREATE INDEX idx_bcph_bo_em_lop ON bao_cao_ph_bo_em(class_id, dot);
+/* N172 (chủ SP 08/12): LỊCH SỬ Báo cáo PH — mỗi lần lưu một (đợt, em, phần) một dòng: ai · lúc · `kieu` ('luu' · 'dat_nhanh' · 'hoan_dat_nhanh') · `truoc` / `sau` =
+ * JSON {muc, chu, diemSua, boDiem, du} (NULL = chưa có / đã xoá dòng). Lưu tự động liên tiếp của CÙNG người trong 10 phút gộp vào một dòng. migrate/prN172.ts. */
+CREATE TABLE bao_cao_ph_ls (
+  id INTEGER PRIMARY KEY,
+  class_id INTEGER NOT NULL REFERENCES classes(id),
+  dot TEXT NOT NULL,
+  student_id INTEGER NOT NULL REFERENCES students(id),
+  phan TEXT NOT NULL,
+  nguoi INTEGER REFERENCES users(id),
+  luc TEXT NOT NULL,
+  kieu TEXT NOT NULL,
+  truoc TEXT, sau TEXT
+);
+CREATE INDEX idx_bcph_ls ON bao_cao_ph_ls(dot, student_id, phan);
 -- SỔ NGHĨA VỤ (chủ SP 09/11, spec 2026-11-09-so-nghia-vu-design mục 2.1): mỗi bài phải chấm / việc có hạn một dòng — ghiSo (phanTich/soNghiaVu.ts). migrate/prNghiaVu.ts chép y.
 CREATE TABLE IF NOT EXISTS nghia_vu (
   id INTEGER PRIMARY KEY,

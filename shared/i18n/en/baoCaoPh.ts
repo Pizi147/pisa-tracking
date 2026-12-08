@@ -157,4 +157,8 @@ export const EN_BAO_CAO_PH = {
   'Kỹ năng không hợp lệ': 'Invalid skill',
   'Chọn ít nhất một kỹ năng': 'Choose at least one skill',
   'Báo cáo PH theo kỹ năng (cần / không cần)': 'Parent report by skill (needed / not needed)',
+  /* N172: lịch sử một ô · form khoá. */
+  'Thiếu học viên': 'Student missing',
+  'Hoàn tác đặt nhanh': 'Undo quick set',
+  'điểm gốc': 'original score',
 } satisfies Record<string, Dich>;

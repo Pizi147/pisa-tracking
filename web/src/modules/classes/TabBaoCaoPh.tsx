@@ -26,6 +26,7 @@ import { KhoiPtHan } from '../../ui/KhoiPtHan.tsx';
 import { useTheoDoiViec } from '../congViec/theoDoiViec.tsx';
 import { phimHangTab } from '../../ui/HangTab.tsx';
 import { ChuDich } from '../../ui/ChuDich.tsx';
+import { CacTruong, LichSuGap, lucNgan, type Truong } from '../../ui/LichSuThayDoi.tsx';
 import {
   MUC_BC, DIEM_CHU_TOI_DA, boPhanBc, chuBc, docDiemSua, kqDiemBc, nhanMucBc, nhanOChu, ngay, phanDu, quyCheBaoCaoPh, tieuChiPhan, tieuChiTrong, tuanLich,
   chuCuaPhan, phanCuaViecBc, type BanGhiBc, type ChuDaGhi, type DiemGocBc, type DuLieuChuDaGhi, type MucBc, type PhanBc,
@@ -51,7 +52,7 @@ type EmBc = {
 };
 type EmPhan = { id: number; ten: string; banGhi: BanGhiBc | null; du: boolean; mucTruoc: Record<string, MucBc> | null; goc: DiemGocBc | null; sua: { ten: string | null; luc: string } | null };
 type DuLieuPhan = { lop: { id: number; ma: string }; dot: { ma: string; nhan: string; han: string }; dotTruoc: string | null; phan: string; viet: boolean; vietHo: boolean; ft: boolean; em: EmPhan[] };
-type Mo = { phan: string; em: number; kieu: 'viet' | 'doc' };
+type Mo = { phan: string; em: number };
 type DotSapMo = { ma: string; id: number; nhan: string; ten: string | null; mo: string; han: string };
 
 /** Nút bật (aria-pressed) trên thanh chọn: viền + nền nhấn, như ô đang chọn của dải `.thang-bc`. */
@@ -90,7 +91,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
     if (!viet || !data?.dot) return;
     const ph = data.phan.find((p) => p.cuaToi);
     const e = ph && data.em.find((x) => !x.bo && can(x, ph.khoa) && x.o[ph.khoa] !== 'du');
-    if (ph && e) setMo({ phan: ph.khoa, em: e.id, kieu: 'viet' });
+    if (ph && e) setMo({ phan: ph.khoa, em: e.id });
     onViet?.();
   }, [viet, data]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [them, setThem] = useState(false);
@@ -145,7 +146,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
   const emToi = em.filter((e) => phanToi.some((p) => can(e, p.khoa)));   // em cần ít nhất một phần của người xem
   const toiCon = phanToi.length ? emToi.filter((e) => !emDuHet(e, phanToi)).length : null;
   const dotHien = data.dsDot.find((d) => d.ma === data.dot);
-  const mo_ = (phan: PhanCot, emId: number) => setMo({ phan: phan.khoa, em: emId, kieu: phan.cuaToi || data.vietHo ? 'viet' : 'doc' });   // bcph 30/11: viết được (phần mình · Head / QT) → mở thẳng form, không panel đọc trung gian
+  const mo_ = (phan: PhanCot, emId: number) => setMo({ phan: phan.khoa, em: emId });   // N172 (chủ SP 08/12): mọi người mở cùng form; không viết được → form khoá chỉ đọc
   const tenGv = (p: PhanCot) => (p.cuaToi ? t('Bạn') : p.gv.length ? p.gv.map((g) => g.ten).join(', ') : t('Chưa phân công'));
   const nhanO = (e: { ten: string }, p: PhanCot, o: OBc) => `${e.ten} · ${p.ngan} · ${o === 'du' ? t('Đủ') : o === 'nhap' ? t('Nháp') : t('Chưa viết')}`;
   const nhanKhong = (k: 'khong_hoc' | 'bo') => (k === 'khong_hoc' ? t('Không học') : t('Không cần'));
@@ -336,14 +337,11 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
     const ph = bo.find((p) => p.khoa === mo.phan)!;
     const cot = data.phan.find((p) => p.khoa === mo.phan)!;
     const capNhat = (sid: number, o: OBc) => setDoi((x) => ({ ...x, [`${sid}:${mo.phan}`]: o }));
-    if (mo.kieu === 'doc') {
-      return <PanelDocBc lopId={lopId} lopMa={data.lop.ma} dot={data.dot!} phan={ph} gv={cot.gv} emId={mo.em}
-        onDong={() => setMo(null)} />;
-    }
     const phanTiep = data.phan.filter((p) => p.cuaToi && p.khoa !== mo.phan);
     return <PanelVietBc key={`${mo.phan}:${data.dot}`} lopId={lopId} lopMa={data.lop.ma} dot={data.dot!} phan={ph} emDau={mo.em} phuTrach={cot.cuaToi ? undefined : tenGv(cot)} onDoi={capNhat}
+      chiDoc={cot.cuaToi || data.vietHo ? undefined : LY_DO_CHI_DOC()}
       phanTiep={phanTiep.map((p) => ({ khoa: p.khoa, ten: p.ten, thieu: canPhan(p.khoa).filter((e) => e.o[p.khoa] !== 'du').map((e) => e.id) }))}
-      onPhanTiep={(k, emId) => setMo({ phan: k, em: emId, kieu: 'viet' })} onDong={() => setMo(null)} />;
+      onPhanTiep={(k, emId) => setMo({ phan: k, em: emId })} onDong={() => setMo(null)} />;
   })();
 
   if (dt) {
@@ -362,7 +360,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
                 const n = ds.filter((e) => e.o[p.khoa] === 'du').length;
                 const dau = ds.find((e) => e.o[p.khoa] !== 'du') ?? ds[0];
                 return <button key={p.khoa} type="button" className="btn min-h-[44px] justify-center font-semibold" disabled={!dau} title={dau ? undefined : t('Lớp chưa có học viên')}
-                  onClick={() => dau && setMo({ phan: p.khoa, em: dau.id, kieu: 'viet' })}>{t('Viết {phan} · {n}/{tong}', { phan: p.ngan, n, tong: ds.length })}</button>;
+                  onClick={() => dau && setMo({ phan: p.khoa, em: dau.id })}>{t('Viết {phan} · {n}/{tong}', { phan: p.ngan, n, tong: ds.length })}</button>;
               })}
             </div>
             {/* S4-GD (đề xuất 14): nút "Viết …" mờ vì lớp chưa có em — nói lý do ngay dưới nút (375 không có tooltip). */}
@@ -701,16 +699,18 @@ export function PanelVietBcViec({ lopId, dot, nguoi, khoa = null, onDong, onXong
   const o = (e: EmBc, k: string): OBc => doi[`${e.id}:${k}`] ?? e.o[k] ?? null;
   const thieu = (k: string) => data.em.filter((e) => !e.bo && can(e, k) && o(e, k) !== 'du').map((e) => e.id);
   /* bcph 30/11: việc của GV khác (QL / QT "Tất cả") → đúng phần người đó, kể cả khi người xem cũng có phần ở lớp; không khớp phần nào mà viết hộ được → mọi phần. */
-  /* KC-2 (rà bảo mật #2551, luật ⑯): không viết hộ được và không phải việc của mình (CX / Lead TVV ở "Tất cả") → chỉ xem, không form sống rồi 403. */
-  const cuaViec = data.vietHo || nguoi === toiId ? phanCuaViecBc(data.phan, nguoi, toiId) : [];
-  const cuaToi = cuaViec.length ? cuaViec : data.vietHo ? data.phan : [];
+  /* KC-2 (rà bảo mật #2551, luật ⑯): không viết hộ được và không phải việc của mình (CX / Lead TVV ở "Tất cả") → chỉ xem.
+     N172 (chủ SP 08/12): chỉ xem = CÙNG form, khoá + một dòng lý do (trước: một câu chặn, không thấy bài). */
+  const chiDoc = !data.vietHo && !!nguoi && nguoi !== toiId;
+  const cuaViec = data.vietHo || nguoi === toiId || chiDoc ? phanCuaViecBc(data.phan, nguoi, toiId) : [];
+  const cuaToi = cuaViec.length ? cuaViec : data.vietHo || chiDoc ? data.phan : [];
   const dau = mo ?? (() => { const p = cuaToi.find((x) => thieu(x.khoa).length) ?? cuaToi[0]; return p ? { phan: p.khoa, em: thieu(p.khoa)[0] ?? data.em[0]?.id ?? 0 } : null; })();
   const ph = dau && bo.find((x) => x.khoa === dau.phan);
   const dong = () => (Object.keys(doi).length ? onXong() : onDong());
   if (!dau || !ph || !data.dot) {
     return (
       <KhungPanel tieuDe={t('Viết Báo cáo PH')} loai={t('Báo cáo PH · viết')} rong="viet" onDong={onDong} dau={{ dong2: [data.lop.ma] }}>
-        <p className="text-sm text-slate-400">{!data.vietHo && nguoi && nguoi !== toiId ? t('Chỉ GV phụ trách hoặc Head viết được báo cáo này.') : t('Không còn phần nào của bạn ở đợt này.')}</p>
+        <p className="text-sm text-slate-400">{t('Không còn phần nào của bạn ở đợt này.')}</p>
       </KhungPanel>
     );
   }
@@ -718,7 +718,7 @@ export function PanelVietBcViec({ lopId, dot, nguoi, khoa = null, onDong, onXong
   const pcViec = data.phan.find((p) => p.khoa === dau.phan);
   const ptViec = !nguoi || nguoi === toiId ? tenToi : pcViec?.gv.find((g) => g.id === nguoi)?.ten ?? pcViec?.gv.map((g) => g.ten).join(', ') ?? '';
   const hanViec = data.dsDot.find((d) => d.ma === data.dot)?.han ?? null;
-  return <PanelVietBc key={`${dau.phan}:${data.dot}`} lopId={lopId} lopMa={data.lop.ma} dot={data.dot} phan={ph} emDau={dau.em}
+  return <PanelVietBc key={`${dau.phan}:${data.dot}`} lopId={lopId} lopMa={data.lop.ma} dot={data.dot} phan={ph} emDau={dau.em} chiDoc={chiDoc ? LY_DO_CHI_DOC() : undefined}
     khoi={{ pt: ptViec, han: hanViec, theoDoi: td.o, nhatKy: td.nhatKy }}
     tabs={cuaToi.length > 1 ? cuaToi.map((p) => ({ khoa: p.khoa, ten: p.khoa === 'chung' ? t('Chung') : p.ten, du: !thieu(p.khoa).length })) : undefined}
     onTab={(k) => setMo({ phan: k, em: thieu(k)[0] ?? data.em[0]?.id ?? 0 })}
@@ -727,8 +727,12 @@ export function PanelVietBcViec({ lopId, dot, nguoi, khoa = null, onDong, onXong
     onPhanTiep={(k, emId) => setMo({ phan: k, em: emId })} onDong={dong} />;
 }
 
-function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep, onPhanTiep, onDong, khoi, tabs, onTab }: {
-  lopId: number; lopMa: string; dot: string; phan: PhanBc; emDau: number; /** bcph 30/11: phần của GV khác → "Phụ trách {GV}" ở đầu panel (không dải làm thay). */ phuTrach?: string; onDoi: (sid: number, o: OBc) => void;
+/** N172: lý do form khoá (người không viết được phần đó) — cùng luật quyền máy chủ `luuBaoCaoPh`. */
+const LY_DO_CHI_DOC = () => t('Chỉ GV phụ trách hoặc Head viết được báo cáo này.');
+
+function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep, onPhanTiep, onDong, khoi, tabs, onTab, chiDoc }: {
+  lopId: number; lopMa: string; dot: string; phan: PhanBc; emDau: number;
+  /** N172 (chủ SP 08/12): người không viết được phần này — CÙNG form, khoá chỉ đọc, chữ = một dòng lý do; không lưu, không "Bạn đã ghi". */ chiDoc?: string; /** bcph 30/11: phần của GV khác → "Phụ trách {GV}" ở đầu panel (không dải làm thay). */ phuTrach?: string; onDoi: (sid: number, o: OBc) => void;
   /** CV-6: mở từ Công việc — khối Phụ trách · Hạn (N113) ở đầu thân + tab phần của việc (✓ = phần đủ). */
   khoi?: { pt: string; han: string | null; theoDoi?: ReactNode; nhatKy?: ReactNode }; tabs?: { khoa: string; ten: string; du: boolean }[]; onTab?: (khoa: string) => void;
   phanTiep: { khoa: string; ten: string; thieu: number[] }[]; onPhanTiep: (khoa: string, emId: number) => void; onDong: () => void;
@@ -737,7 +741,7 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep
   const dt = useDienThoai();
   const { data, loading, error, reload } = useApi<DuLieuPhan>(`/classes/${lopId}/bao-cao-ph/phan?dot=${encodeURIComponent(dot)}&phan=${phan.khoa}`, [lopId, dot, phan.khoa]);
   /* GD-20a (H1): "Bạn đã ghi" — MỘT lần cho cả lớp × đợt khi mở panel (đổi em / đổi phần không gọi lại); lỗi không chặn viết. */
-  const daGhi = useApi<DuLieuChuDaGhi>(`/classes/${lopId}/chu-da-ghi?dot=${encodeURIComponent(dot)}`, [lopId, dot]);
+  const daGhi = useApi<DuLieuChuDaGhi>(chiDoc ? null : `/classes/${lopId}/chu-da-ghi?dot=${encodeURIComponent(dot)}`, [lopId, dot, chiDoc]);
   const toiId = useSession().session?.user?.id ?? null;
   const [chon, setChon] = useState(emDau);
   const [xong, setXong] = useState(false);
@@ -811,7 +815,7 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep
 
   /* Đổi theo bản MỚI NHẤT của form (bấm nhanh nhiều mức liên tiếp không ghi đè nhau). */
   const doiForm = (doi: (f: Form) => Form) => {
-    if (!b || !em) return;
+    if (!b || !em || chiDoc) return;
     const id = em.id;
     b.form = doi(b.form); b.o.go(json(b.form)); ve((x) => x + 1);
     clearTimeout(hen.current.get(id));
@@ -828,7 +832,7 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep
   const tt: TtLuu | null = !b ? null : b.tt === 'dang' ? 'dang' : b.tt === 'loi' ? 'loi' : b.o.chuaLuu() ? 'nhap' : b.luc ? 'da' : null;
   const gio = b?.luc ? new Date(b.luc).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }) : null;
 
-  const chan = xong || !em ? { huy: { nhan: t('Đóng'), onClick: dongNut } } : {
+  const chan = xong || !em || chiDoc ? { huy: { nhan: t('Đóng'), onClick: dongNut } } : {
     huy: null, daSua: chuaLuu, tuHoi: false,
     /* CV-6 (mockup v30 d14 chân "còn 5 / 6 HV"): trái = trạng thái lưu + số HV còn; phải = "Lưu · HV tiếp ›" (HV kế ở title). Đóng bằng ✕ / Esc. */
     trai: <span className="flex flex-wrap items-center gap-x-2 text-[13px] text-slate-400">{tt && <ChuLuu tt={tt} loi={b?.loi} luc={gio} gon />}
@@ -839,10 +843,10 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep
   };
 
   return (
-    <KhungPanel hd="bao-cao-ph" tieuDe={tieuDe} loai={t('Báo cáo PH · viết')} rong="viet" onDong={dongPanel} quayLai={dt ? { nhan: lopMa, onClick: dongPanel } : undefined}
+    <KhungPanel hd="bao-cao-ph" tieuDe={tieuDe} loai={chiDoc ? t('Báo cáo PH · đọc') : t('Báo cáo PH · viết')} rong="viet" onDong={dongPanel} quayLai={dt ? { nhan: lopMa, onClick: dongPanel } : undefined}
       dau={{ dong2: ngCanh ?? [], su: phuTrach ? [[t('Phụ trách'), phuTrach]] : undefined }} chan={chan}
       /* GD-4b Q37–Q40: theo đợt / phần đã nạp; thẻ "Xong phần" không có dòng. */
-      quyChe={data && em && !xong ? quyCheBaoCaoPh({ ft: data.ft, chung: phan.khoa === 'chung', dot: dich(data.dot.nhan), han: data.dot.han, homNay }) : null}>
+      quyChe={data && em && !xong && !chiDoc ? quyCheBaoCaoPh({ ft: data.ft, chung: phan.khoa === 'chung', dot: dich(data.dot.nhan), han: data.dot.han, homNay }) : null}>
       {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
         : loading || !data ? <Skeleton rows={6} />
         : !em ? <p className="m-0 text-sm text-slate-400">{t('Đợt này không có học viên.')}</p>
@@ -850,6 +854,7 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep
         : (
           <div className="grid gap-4 pt-4">
           {khoi && <KhoiPtHan pt={khoi.pt} han={khoi.han} loaiHan="viec-van-hanh" theoDoi={khoi.theoDoi} />}
+          {chiDoc && <p className="m-0 text-[13px] text-slate-400">{chiDoc}</p>}
           <div className="grid gap-4 sm:grid-cols-[240px_minmax(0,1fr)] sm:items-start">
             {dt ? (
               <div className="mb-3 flex items-center gap-2">
@@ -884,13 +889,14 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep
                 })}
               </ul>
             )}
-            <FormEm key={em.id} em={em} phan={phan} form={b!.form} dotTruoc={data.dotTruoc && dich(data.dotTruoc)} thang={data.ft} homNay={homNay} du={duCua(em)} nhap={!!em.banGhi || !!b!.luc || b!.o.chuaLuu()}
+            <FormEm key={em.id} chiDoc={!!chiDoc} em={em} phan={phan} form={b!.form} dotTruoc={data.dotTruoc && dich(data.dotTruoc)} thang={data.ft} homNay={homNay} du={duCua(em)} nhap={!!em.banGhi || !!b!.luc || b!.o.chuaLuu()}
               onDoi={doiForm} onRoiChu={() => void luuNgayEm(em.id)}
               /* H1: Báo cáo PH lấy nhận xét Test + kết quả PA (phần Chung: vi phạm · xử lý · tình hình) — mô tả Case để cho bàn giao. */
               daGhi={{ ds: chuCuaPhan(daGhi.data?.em.find((x) => x.id === em.id), phan.khoa).filter((x) => x.loai !== 'case'), tai: daGhi.loading, loi: !!daGhi.error, thuLai: daGhi.reload, toiId,
                 nhan: data.ft ? t('Bạn đã ghi tháng này') : t('Bạn đã ghi đợt này') }}
               tabs={tabs && <TabPhan tabs={tabs} dang={phan.khoa} onTab={(k) => { xaHet(); onTab?.(k); }} />} />
           </div>
+          <LichSuO key={`${phan.khoa}:${em.id}`} lopId={lopId} dot={dot} phan={phan} emId={em.id} luc={b?.luc ?? null} />
           {khoi?.nhatKy}
           </div>
         )}
@@ -931,8 +937,9 @@ function HetEm({ lopMa, phan, dotNhan, so, phanTiep, onPhanTiep, onDong }: {
 }
 
 /** Form MỘT em: Điểm → tiêu chí → ô chữ (ghi chú mockup mục 5). */
-function FormEm({ em, phan, form, dotTruoc, thang, homNay, du, nhap, onDoi, onRoiChu, daGhi, tabs }: {
+function FormEm({ em, phan, form, dotTruoc, thang, homNay, du, nhap, onDoi, onRoiChu, daGhi, tabs, chiDoc = false }: {
   em: EmPhan; phan: PhanBc; form: Form; dotTruoc: string | null; thang: boolean; homNay: string; du: boolean; nhap: boolean; tabs?: ReactNode;
+  /** N172: form khoá — mọi ô `disabled` (fieldset gốc), ô chữ chỉ đọc; không "Cả n tiêu chí", không "Bạn đã ghi" / Chèn. */ chiDoc?: boolean;
   onDoi: (doi: (f: Form) => Form) => void; onRoiChu: () => void;
   daGhi: { ds: ChuDaGhi[]; tai: boolean; loi: boolean; thuLai: () => void; toiId: number | null; nhan: string };
 }) {
@@ -957,9 +964,10 @@ function FormEm({ em, phan, form, dotTruoc, thang, homNay, du, nhap, onDoi, onRo
       {/* CV-6 (mockup d14): HV đang viết đã tô ở danh sách bên trái (✓ đủ / viền vàng nháp) — không lặp tên + nhãn ở đây; tên còn cho trình đọc màn. */}
       <h3 className="sr-only">{em.ten}{du ? ` · ${t('Đủ')}` : nhap ? ` · ${t('Nháp')}` : ''}</h3>
       {tabs}
+      <fieldset disabled={chiDoc} className="m-0 min-w-0 border-0 p-0">
       {phan.coDiem && <DongDiem goc={em.goc} thang={thang} diemSua={form.diemSua} homNay={homNay} onDoi={(v) => onDoi((f) => ({ ...f, diemSua: v }))}
-        boDiem={!!form.boDiem} onBoDiem={(v) => onDoi((f) => ({ ...f, boDiem: v }))} />}
-      {tc.length > 1 && (
+        boDiem={!!form.boDiem} onBoDiem={(v) => onDoi((f) => ({ ...f, boDiem: v }))} chiDoc={chiDoc} />}
+      {tc.length > 1 && !chiDoc && (
         <div className="-mx-3 mt-3 flex flex-wrap items-center justify-between gap-x-3.5 gap-y-2 rounded-lg surface-2 px-3 py-2">
           <span id={`ca-em-${em.id}`} className="text-sm font-semibold text-slate-100">{t('Cả {n} tiêu chí', { n: tc.length })}</span>
           <DaiChon nhan={`ca-em-${em.id}`} ds={MUC_BC.map((m) => ({ k: m, chu: nhanMucBc(m), ten: nhanMucBc(m) }))} chon={mot} onChon={(k) => datCa(k as MucBc)} />
@@ -979,22 +987,23 @@ function FormEm({ em, phan, form, dotTruoc, thang, homNay, du, nhap, onDoi, onRo
           </div>
         );
       })}
+      </fieldset>
       <div className="mt-4">
         <label htmlFor={`bc-chu-${em.id}`} className="mb-1.5 block text-[14px] font-bold text-slate-100">{nhanOChu(phan)}</label>
         {/* BC-PH-KY-NANG (chủ SP 28/11 "để hẳn dưới ô đề xuất cải thiện, đừng để chật chội ở bên phải"): khối "Bạn đã ghi" NGAY DƯỚI ô chữ, hết bề ngang;
             ô đã có chữ / em đã đủ → khối gập (GD-20a A3 · A6 giữ). */}
         <div className="viet-ghi mot">
           <div className="o-chu">
-            <textarea id={`bc-chu-${em.id}`} className="field w-full" rows={4} value={form.chu}
-              placeholder={phan.khoa === 'chung' ? t('Viết cho phụ huynh: tình hình chung, ý thức, điều gia đình cần phối hợp') : t('Viết cho phụ huynh: HV cần cải thiện gì, ở nhà giúp thế nào')} onChange={(ev) => { const chu = ev.target.value; onDoi((f) => ({ ...f, chu })); }} onBlur={onRoiChu} />
+            <textarea id={`bc-chu-${em.id}`} className="field w-full" rows={4} value={form.chu} readOnly={chiDoc}
+              placeholder={chiDoc ? t('Chưa viết') : phan.khoa === 'chung' ? t('Viết cho phụ huynh: tình hình chung, ý thức, điều gia đình cần phối hợp') : t('Viết cho phụ huynh: HV cần cải thiện gì, ở nhà giúp thế nào')} onChange={(ev) => { const chu = ev.target.value; onDoi((f) => ({ ...f, chu })); }} onBlur={onRoiChu} />
             {/* N120: nút Dịch cho chữ ĐÃ LƯU (máy chủ đọc chữ trong DB) — đang gõ khác bản lưu thì ẩn, không dịch chữ cũ. */}
             {em.banGhi?.id && form.chu === em.banGhi.chu && (
               <div className="mt-1 text-sm text-slate-300"><ChuDich anGoc chu={em.banGhi.chu} nguon={{ bang: 'bao_cao_ph', id: em.banGhi.id, cot: 'chu' }} /></div>
             )}
-            <DuoiOChu tai={daGhi.tai} loi={daGhi.loi} onThuLai={daGhi.thuLai} chen={chen.gan} onHoanTac={chen.hoanTac} />
+            {!chiDoc && <DuoiOChu tai={daGhi.tai} loi={daGhi.loi} onThuLai={daGhi.thuLai} chen={chen.gan} onHoanTac={chen.hoanTac} />}
           </div>
-          <KhoiDaGhi nhan={daGhi.nhan} ds={daGhi.ds} toiId={daGhi.toiId} homNay={homNay} mon={phan.khoa === 'chung' ? null : phan.khoa}
-            daChen={chen.daChen} onChen={chen.chen} gapDau={!!form.chu.trim() || du} chu={form.chu} />
+          {!chiDoc && <KhoiDaGhi nhan={daGhi.nhan} ds={daGhi.ds} toiId={daGhi.toiId} homNay={homNay} mon={phan.khoa === 'chung' ? null : phan.khoa}
+            daChen={chen.daChen} onChen={chen.chen} gapDau={!!form.chu.trim() || du} chu={form.chu} />}
         </div>
       </div>
     </div>
@@ -1040,8 +1049,8 @@ function HangThang({ ten, muc, san, dotTruoc, onChon }: { ten: string; muc: MucB
 /** Dòng Điểm: "✓ 6.5 · MT4 · W3 NOV · Sửa"; đã sửa: "✗ 6.0 · đã sửa · gốc 6.5 · Về điểm gốc"; ô sửa tại chỗ (Enter / rời ô lưu, sai thì viền đỏ, không lưu). */
 /** BCPH-PDF: FT sửa được thành CHỮ tự do ("6.5 - 7.0", như mẫu PDF) — in nguyên chữ, không tô ✓ / ✗; chữ số vẫn kiểm band. */
 /** BC-PH-KY-NANG (chủ SP 28/11 "lựa chọn không ghi / để lại điểm"): ô tick "Ghi điểm vào báo cáo" ở mép phải dòng Điểm — bỏ tick thì tệp xuất để trống ô điểm em này. */
-function DongDiem({ goc, thang, diemSua, homNay, onDoi, boDiem, onBoDiem }: {
-  goc: DiemGocBc | null; thang: boolean; diemSua: number | string | null; homNay: string; onDoi: (v: number | string | null) => void; boDiem: boolean; onBoDiem: (v: boolean) => void;
+function DongDiem({ goc, thang, diemSua, homNay, onDoi, boDiem, onBoDiem, chiDoc = false }: {
+  goc: DiemGocBc | null; thang: boolean; diemSua: number | string | null; homNay: string; onDoi: (v: number | string | null) => void; boDiem: boolean; onBoDiem: (v: boolean) => void; chiDoc?: boolean;
 }) {
   const [sua, setSua] = useState(false);
   const [chu, setChu] = useState('');
@@ -1078,7 +1087,7 @@ function DongDiem({ goc, thang, diemSua, homNay, onDoi, boDiem, onBoDiem }: {
         : <ODiem kieu={ft ? 'doc' : 'ti-le'} so={chuSo(so)} tong={tong ?? undefined} kq={kqDiemBc(so, goc)} nhan={t('Điểm')} />}
       {!sua && diemSua != null && goc && <span className="rounded surface-2 px-1.5 py-0.5 text-[12px] font-medium text-slate-400">{t('đã sửa · gốc {so}', { so: chuSo(goc.so) })}</span>}
       {!sua && diemSua == null && goc && <span className="rounded surface-2 px-1.5 py-0.5 text-[12px] font-semibold text-slate-300">{goc.luot}{goc.tuan ? ` · ${tuanLich(goc.tuan, homNay)}` : ''}</span>}
-      {!sua && coTheSua && (diemSua != null && goc
+      {!sua && coTheSua && !chiDoc && (diemSua != null && goc
         ? <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0" onClick={() => onDoi(null)}>{t('Về điểm gốc')}</button>
         : <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0" onClick={() => { setChu(laChu ? diemSua as string : so == null ? '' : chuSo(so)); setSua(true); }}>{t('Sửa')}</button>)}
       <label className="ml-auto inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 text-[13px] text-slate-300 sm:min-h-0">
@@ -1088,57 +1097,60 @@ function DongDiem({ goc, thang, diemSua, homNay, onDoi, boDiem, onBoDiem }: {
   );
 }
 
-// ---------------------------------------------------------------- panel đọc
+// ---------------------------------------------------------------- lịch sử một ô
 
-/** PANEL ĐỌC MỘT PHẦN của một em (mockup d3): Điểm · Tiêu chí · ô chữ · Lần sửa cuối; người chỉ xem (Admin, TVV, GV phần khác) — bcph 30/11: ai viết được thì ô mở thẳng form viết. */
-function PanelDocBc({ lopId, lopMa, dot, phan, gv, emId, onDong }: {
-  lopId: number; lopMa: string; dot: string; phan: PhanBc; gv: { id: number; ten: string }[]; emId: number; onDong: () => void;
-}) {
-  const { homNay } = useNgayNghiepVu();
-  const { data, loading, error, reload } = useApi<DuLieuPhan>(`/classes/${lopId}/bao-cao-ph/phan?dot=${encodeURIComponent(dot)}&phan=${phan.khoa}`, [lopId, dot, phan.khoa]);
-  const em = data?.em.find((e) => e.id === emId);
-  const ten = phan.khoa === 'chung' ? t('Nhận xét chung') : phan.ten;
-  const b = em?.banGhi ?? null;
-  const tc = tieuChiPhan(phan);
-  const chon = tc.filter((x) => b?.muc[x.khoa]);
-  const ft = !em?.goc || em.goc.tong == null;
-  const sua = b?.diemSua ?? null;
-  const so = typeof sua === 'string' ? null : sua ?? em?.goc?.so ?? null;
-  const hang = (nhan: string, giaTri: ReactNode) => (
-    <div className="grid grid-cols-[120px_minmax(0,1fr)] gap-3 border-t py-3 first:border-t-0" style={{ borderColor: 'var(--line)' }}>
-      <dt className="text-[13px] font-medium text-slate-400">{nhan}</dt><dd className="m-0 min-w-0 text-sm text-slate-100">{giaTri}</dd>
-    </div>
-  );
+/** Ảnh một ô máy chủ ghi ở `bao_cao_ph_ls` (null = chưa có / đã xoá dòng). */
+type AnhBc = { muc: Record<string, MucBc>; chu: string; diemSua: number | string | null; boDiem: boolean; du: boolean } | null;
+type DongLsBc = { id: number; luc: string; nguoi: string | null; kieu: 'luu' | 'dat_nhanh' | 'hoan_dat_nhanh'; truoc: AnhBc; sau: AnhBc };
+
+/** Hai ảnh → các trường đổi "trước → sau" (tiêu chí · điểm · ghi điểm · ô chữ · đủ / nháp); không đổi gì → []. */
+function doiBc(phan: PhanBc, a: AnhBc, b: AnhBc): Truong[] {
+  const out: Truong[] = [];
+  const them = (ten: string, cu: string | null, moi: string | null) => { if (cu !== moi) out.push({ ten, cu, moi }); };
+  for (const x of tieuChiPhan(phan)) {
+    const m = (v: AnhBc) => (v?.muc[x.khoa] ? nhanMucBc(v.muc[x.khoa]) : null);
+    them(chuBc(x), m(a), m(b));
+  }
+  if (phan.coDiem) {
+    const d = (v: AnhBc) => (v ? (v.diemSua == null ? t('điểm gốc') : String(v.diemSua)) : null);
+    them(t('Điểm'), d(a), d(b));
+    if (a && b) them(t('Ghi điểm vào báo cáo'), a.boDiem ? t('Không') : t('Có'), b.boDiem ? t('Không') : t('Có'));
+  }
+  them(nhanOChu(phan), a?.chu.trim() ? a.chu : null, b?.chu.trim() ? b.chu : null);
+  const tt = (v: AnhBc) => (!v ? t('Chưa viết') : v.du ? t('Đủ') : t('Nháp'));
+  them(t('Trạng thái'), tt(a), tt(b));
+  return out;
+}
+
+/**
+ * N172 (chủ SP 08/12 "vẫn cần phải có phần lịch sử"): lịch sử MỘT ô (đợt, em, phần) dưới form — gập "Lịch sử" (cùng khuôn `LichSuGap` · `.ls-ds` · `CacTruong`),
+ * CHỈ nạp khi mở (danh sách / mở panel 0 request thêm); đang mở mà vừa lưu (`luc` đổi) thì đọc lại.
+ */
+function LichSuO({ lopId, dot, phan, emId, luc }: { lopId: number; dot: string; phan: PhanBc; emId: number; luc: string | null }) {
+  const [mo, setMo] = useState(false);
+  const { data, error, reload } = useApi<{ dong: DongLsBc[] }>(
+    mo ? `/classes/${lopId}/bao-cao-ph/lich-su?dot=${encodeURIComponent(dot)}&phan=${phan.khoa}&em=${emId}` : null, [mo, luc]);
+  const dong = (data?.dong ?? []).map((d) => ({ ...d, truong: doiBc(phan, d.truoc, d.sau) })).filter((d) => d.truong.length);
   return (
-    <KhungPanel tieuDe={em ? `${em.ten} · ${ten}` : ten} loai={t('Báo cáo PH · đọc')} onDong={onDong}
-      dau={{ dong2: [lopMa, data ? dich(data.dot.nhan) : '', gv.map((g) => g.ten).join(', ') || t('Chưa phân công')] }}
-      chan={{ huy: { nhan: t('Đóng'), onClick: onDong } }}>
-      {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
-        : loading || !data ? <Skeleton rows={4} />
-        : !em ? <p className="m-0 text-sm text-slate-400">{t('Học viên không có trong đợt báo cáo này')}</p>
+    <LichSuGap so={null} onMo={setMo}>
+      {error ? <div className="px-3 py-2"><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></div>
+        : !data ? <div className="px-3 py-2"><Skeleton rows={2} /></div>
+        : !dong.length ? <p className="ls-rong">{t('Chưa có thay đổi nào.')}</p>
         : (
-          <dl className="m-0">
-            {phan.coDiem && hang(t('Điểm'), so == null && typeof sua !== 'string' ? <span className="text-slate-500">{t('Chưa có điểm')}</span> : (
-              <span className="inline-flex flex-wrap items-center gap-2">
-                {typeof sua === 'string' ? <ODiem kieu="doc" so={sua} kq={null} nhan={t('Điểm')} />
-                  : <ODiem kieu={ft ? 'doc' : 'ti-le'} so={ft ? fmtBand(so!) : String(so)} tong={em.goc?.tong ?? undefined} kq={kqDiemBc(so, em.goc)} nhan={t('Điểm')} />}
-                {b?.boDiem && <span className="text-[12px] font-medium text-slate-400">{t('Không ghi vào báo cáo')}</span>}
-                {b?.diemSua != null ? <span className="text-[12px] text-slate-400">{t('đã sửa')}</span>
-                  : em.goc && <span className="rounded surface-2 px-1.5 py-0.5 text-[12px] font-semibold text-slate-300">{em.goc.luot}{em.goc.tuan ? ` · ${tuanLich(em.goc.tuan, homNay)}` : ''}</span>}
-              </span>
+          <ul className="ls-ds">
+            {dong.map((d) => (
+              <li key={d.id}>
+                <time>{lucNgan(d.luc)}</time>
+                <div className="min-w-0 break-words">
+                  <span className="ai">{d.nguoi ?? '—'}</span>
+                  {d.kieu !== 'luu' && <span className="phu">{d.kieu === 'dat_nhanh' ? t('Đặt nhanh') : t('Hoàn tác đặt nhanh')}</span>}
+                  <CacTruong ds={d.truong} />
+                </div>
+                <span />
+              </li>
             ))}
-            {tc.length > 0 && hang(t('Tiêu chí'), (
-              <div className="space-y-0.5">
-                {chon.map((x) => <div key={x.khoa}>{chuBc(x)} <b>{nhanMucBc(b!.muc[x.khoa])}</b></div>)}
-                {chon.length < tc.length && <div className="text-slate-400"><span role="img" aria-label={t('nên chọn')} title={t('nên chọn')} className="mr-1.5 text-[12px] text-soon">●</span>{t('{n} tiêu chí chưa chọn', { n: tc.length - chon.length })}</div>}
-              </div>
-            ))}
-            {hang(nhanOChu(phan), b?.chu.trim()
-              ? <span className="whitespace-pre-wrap break-words"><ChuDich chu={b.chu} nguon={b.id ? { bang: 'bao_cao_ph', id: b.id, cot: 'chu' } : null} /></span>
-              : <span className="text-slate-400">{t('Chưa viết')}</span>)}
-            {em.sua && hang(t('Lần sửa cuối'), `${em.sua.ten ?? '—'} · ${ngay(em.sua.luc, homNay)} · ${em.du ? t('đủ') : t('nháp')}`)}
-          </dl>
+          </ul>
         )}
-    </KhungPanel>
+    </LichSuGap>
   );
 }
