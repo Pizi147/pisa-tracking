@@ -52,7 +52,7 @@ export const EN_GIAO_VIEC_2 = {
   'BPXL': 'Scheduler',
   'N58 · ngày xác nhận là ngày 1 · chi nhánh chưa có BPXL thì TVV của HV.': 'N58 · the confirmation day is day 1 · branch without a scheduler: the student\'s consultant.',
   'N58 · ngày xác nhận là ngày 1 · chi nhánh chưa có CX thì Head.': 'N58 · the confirmation day is day 1 · branch without CX: the Head.',
-  'Lên SOS {n}': 'Reached SOS {n}', 'Máy báo SOS {n}': 'System flagged SOS {n}',   // S11: bước đầu Tuyến SOS (mockup v35 c1)
+  'Lên SOS {n}': 'Reached SOS {n}', 'Máy báo SOS {n}': 'System flagged SOS {n}', 'Overall {x}': 'Overall {x}', 'kỳ vọng MT{mt} {x}': 'expected MT{mt} {x}', 'Target {x}': 'Target {x}', 'đổi {luc} từ {tu}': 'moved {luc} from {tu}',   // S11: bước đầu Tuyến SOS (mockup v35 c1)
   'GV ghi': 'Recording teacher', 'Head': 'Head', 'Người giao': 'Assigner',
   /* GV-3 (N62): dòng Mô tả trong khối giao việc. */
   'Đã lưu mô tả việc': 'Task description saved', 'Đã bỏ mô tả việc': 'Task description removed', 'Mô tả việc': 'Task description', 'Lưu mô tả việc': 'Save task description', 'Cần làm gì, lưu ý gì (tuỳ chọn)': 'What to do, what to note (optional)',

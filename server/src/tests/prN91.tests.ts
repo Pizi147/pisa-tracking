@@ -256,6 +256,9 @@ export async function runPrN91Tests(t: any) {
     assert(co.some((x: any) => x.khoa.endsWith(':xep_lich')) && co.some((x: any) => x.khoa.endsWith(':ket_qua')) && co.some((x: any) => x.viec?.loai === 'bao_ph'), `bước có Lịch họp: ${JSON.stringify(co.map((x: any) => x.ten))}`);
     assert(co.every((x: any) => x.them.lichHop.ngayGio === '2026-12-04 18:00' && x.them.lichHop.doi?.tu === '2026-12-03 17:30' && !!x.them.lichHop.doi.luc), `Lịch họp: ${JSON.stringify(co[0].them)}`);
     assert(!lh.some((x: any) => x.them?.lichHop && x.viec?.loai === 'phoi_hop'), 'bước GVCN không mang Lịch họp');
+    /* S11 web: Lịch họp đã là trường riêng → nội dung bước không lặp dòng "**Họp …**" cùng ngày giờ (chỉ còn ghi chú). */
+    const nx = lh.find((x: any) => x.khoa.endsWith(':xep_lich'));
+    assert(nx.noiDung === 'ghi chú' && !co.some((x: any) => x.noiDung?.includes('**Họp 2026-12-04 18:00**')), `nội dung Xếp lịch: ${JSON.stringify(nx.noiDung)}`);
     /* (3) Số câu: trường mới đọc cùng câu / cùng lô điểm — GET /tuyen/phoi_hop vẫn dưới trần. */
     let n = 0;
     xoaNho(); chayTrongRequest('GET', () => { const c0 = soCauSql(); tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(aId) }); n = soCauSql() - c0; });

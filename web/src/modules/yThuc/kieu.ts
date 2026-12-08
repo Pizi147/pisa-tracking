@@ -92,6 +92,12 @@ export type BuocTuyen = {
   ngay: string | null; han: string | null; cha: string | null; cungLuc: boolean; coNoiDung: boolean; khongQuyen: boolean; noiDung?: string;
   /** Việc lưu sẵn của bước (máy chủ `ViecBuoc`) — TUYEN-3: panel Đang theo dõi mở nội dung việc đang ở. N152: `xem` = chỉ xem qua tuyến này (panel chỉ đọc). */
   viec?: { loai: string; id: number; xem?: string } | null;
+  /** S11 (mockup v35 c1): trường riêng theo loại bước — khớp `TruongBuoc` ở `server/src/yThuc/tuyen.ts`. */
+  them?: {
+    diem?: { overall: number | null; kyVong: number | null; mt: number; target: number | null; tam: boolean };
+    thieu?: { kn: string; x: number }[];
+    lichHop?: { ngayGio: string; doi: { tu: string | null; luc: string } | null };
+  };
 };
 export type Tuyen = {
   loai: string; khoa: string; tieuDe: string; em: { id: number; ten: string; lop: string | null };

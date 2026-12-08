@@ -518,7 +518,11 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
     if (xl) {
       const doi = typeof xl.doi === 'string' ? JSON.parse(xl.doi) : xl.doi ?? null;
       const lichHop = { ngayGio: xl.ngayGio as string, doi: doi?.luc ? { tu: doi.tu ?? null, luc: doi.luc as string } : null };
-      for (const b of t.buoc) if (b.trangThai !== 'bo' && (/:(xep_lich|ket_qua)$/.test(b.khoa) || b.viec?.loai === 'bao_ph')) b.them = { lichHop };
+      const hop = `**Họp ${xl.ngayGio}**`;   // S11 web: Lịch họp đã là trường riêng → bỏ dòng mốc họp CÙNG ngày giờ khỏi nội dung (khác ngày giờ thì giữ)
+      for (const b of t.buoc) if (b.trangThai !== 'bo' && (/:(xep_lich|ket_qua)$/.test(b.khoa) || b.viec?.loai === 'bao_ph')) {
+        b.them = { lichHop };
+        if (b.nd?.startsWith(hop)) b.nd = b.nd.slice(hop.length).replace(/^\n/, '') || null;
+      }
     }
     return t;
   });

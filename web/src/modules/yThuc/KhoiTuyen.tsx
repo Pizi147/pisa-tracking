@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { bacNgan, ngay, mucHan } from '@shared/domain/index.ts';
+import { bacNgan, fmtBand, ngay, ngayGioHop, mucHan } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -36,6 +36,13 @@ export const dangCoNoiDung = (b: BuocTuyen) => b.trangThai === 'dang' && b.coNoi
 export const guiCoNoiDung = (b: BuocTuyen) => b.khoa === 'gui' && b.coNoiDung;
 /** Tuyến dài hơn chừng này bước → gập các bước đã xong (mockup v27: T0 b gập 6 bước; T2 · T3 · T4 mở sẵn 5 bước). */
 const GAP_KHI = 5;
+/** S11 (mockup v35 c1, L14): trường riêng theo loại bước (máy chủ `them`) — Điểm · Thiếu (Máy báo SOS) · Lịch họp (+ lần dời gần nhất). */
+const truongThem = (x: BuocTuyen['them']): [string, string | null][] => [
+  [t('Điểm'), x?.diem ? [t('Overall {x}', { x: fmtBand(x.diem.overall) }), x.diem.kyVong != null ? t('kỳ vọng MT{mt} {x}', { mt: x.diem.mt, x: fmtBand(x.diem.kyVong) }) : null,
+    x.diem.target != null ? t('Target {x}', { x: fmtBand(x.diem.target) }) : null, x.diem.tam ? t('tạm') : null].filter(Boolean).join(' · ') : null],
+  [t('Thiếu'), x?.thieu?.length ? x.thieu.map((k) => `${k.kn} −${fmtBand(k.x)}`).join(' · ') : null],
+  [t('Lịch họp'), x?.lichHop ? [ngayGioHop(x.lichHop.ngayGio), x.lichHop.doi ? t('đổi {luc} từ {tu}', { luc: ngay(x.lichHop.doi.luc), tu: x.lichHop.doi.tu ? ngayGioHop(x.lichHop.doi.tu) : '—' }) : null].filter(Boolean).join(' · ') : null],
+];
 
 function Dau({ tt }: { tt: TrangThaiBuoc }) {
   return (
@@ -102,13 +109,16 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: 
     /* L18 + L14 (chủ SP 07/12, PTA soi #2804): bấm ˅ chỉ ra điều dòng CHƯA ghi — trường ngắn "nhãn | giá trị": nội dung ("Vi phạm" ở bước GV ghi), câu điều kiện của bước ○
        ("Tới lượt · sau khi Head duyệt"), hạn của bước tạm dừng (dòng ghi lý do dừng). Không lặp người / ngày / hạn của dòng; không còn gì → không ˅ (thay CV-2 "mọi bước bung được"). */
     const truong = ([
+      ...truongThem(b.them),
       [b.khoa === 'ghi' ? t('Vi phạm') : t('Nội dung'), b.noiDung ? <ChuNhe chu={b.noiDung} /> : null],
       [t('Tới lượt'), b.trangThai === 'cho' ? b.chiTiet : null],
       [t('Hạn'), b.trangThai === 'tam_dung' && b.chiTiet && b.han ? ngay(b.han) : null],
     ] as [string, ReactNode][]).filter(([, v]) => v);
     const coNd = !b.khongQuyen && (truong.length > 0 || !!rieng);
     const moNd = coNd && mo.has(b.khoa);
-    const nguoi = b.laToi ? <span className="ban">{t('Bạn')}</span> : b.nguoi;
+    /* S11 (mockup v35 c1): bước đã xong không người (máy chủ: null = máy tự làm — "Máy báo SOS", tự xong) → "Máy". */
+    const tenNguoi = b.nguoi ?? (b.trangThai === 'xong' ? t('Máy') : null);
+    const nguoi = b.laToi ? <span className="ban">{t('Bạn')}</span> : tenNguoi;
     /* Ngày: đã làm → ngày · đang / tạm dừng → "hạn dd/mm/yyyy" tô theo hạn · chưa tới lượt → trống. */
     const cho = b.trangThai === 'cho';
     const muc = b.han && (b.trangThai === 'dang') && hn ? mucHan(b.han, hn) : 'xa';
@@ -139,7 +149,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: 
             <svg aria-hidden viewBox="0 0 12 12" className="h-3 w-3 fill-none stroke-current" strokeWidth={1.6}><path d={moNd ? 'M3 7.5L6 4.5 9 7.5' : 'M3 4.5L6 7.5 9 4.5'} /></svg></button>
           : <span />}
         {/* 375 (khung ≤ 560 px): tầng hai — người · chi tiết. */}
-        <span className="tb-phu2"><span className="tb-phu2-t">{[b.laToi ? t('Bạn') : b.nguoi, chiTiet].filter(Boolean).join(' · ')}</span>{ngayVe ? <span className={`tb-ngay2${muc === 'sap' ? ' gan' : muc === 'qua' ? ' qua' : ''}`}>{ngayVe}</span> : null}</span>
+        <span className="tb-phu2"><span className="tb-phu2-t">{[b.laToi ? t('Bạn') : tenNguoi, chiTiet].filter(Boolean).join(' · ')}</span>{ngayVe ? <span className={`tb-ngay2${muc === 'sap' ? ' gan' : muc === 'qua' ? ' qua' : ''}`}>{ngayVe}</span> : null}</span>
       </li>,
     );
     if (moNd) dong.push(<li key={`nd-${b.khoa}`} className="nd">{rieng ? <div className="nd-rieng">{rieng}</div>
