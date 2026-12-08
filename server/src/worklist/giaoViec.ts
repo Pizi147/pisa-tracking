@@ -177,7 +177,8 @@ const macDinhCua = (v: Viec, daBo?: (uid: number) => boolean): NguoiMacDinh[] =>
   if (laKhung(v.loai)) return macDinhKhungCua(v, daBo);
   if (nhomViecLe(v.loai, v.row, false) == null) return [];
   const nt = v.loai === 'nhan_tin' ? v.id : 0;
-  const k = db().prepare(`SELECT ${LOP_EM_SQL('?1')} AS lop, ${LENH_LOP_SQL('?2')} AS lenh,
+  /* Lớp em / lệnh / việc chính đã đọc kèm dòng việc ở `docViec` (md_*: 0 câu thêm); nhan_tin đọc riêng một câu. */
+  const k = 'md_lop' in v.row ? { lop: v.row.md_lop, lenh: v.row.md_lenh ?? null, chinh: v.row.md_chinh ?? 0 } : db().prepare(`SELECT ${LOP_EM_SQL('?1')} AS lop, ${LENH_LOP_SQL('?2')} AS lenh,
       CASE WHEN ?3 > 0 THEN (SELECT ${CHINH_NT_SQL('v')} FROM viec_nhan_tin v WHERE v.id = ?3) ELSE ${CHINH_CL_SQL('?2')} END AS chinh`)
     .get(v.studentId, v.loai === 'bao_ph' ? v.row.lenh_chuyen_id ?? null : null, nt) as { lop: string; lenh: string | null; chinh: number };
   const nhom = nhomViecLe(v.loai, v.row, !!k.chinh);
@@ -226,15 +227,17 @@ export function docViec(loai: LoaiGiao, id: number): Viec {
     /* Dòng của đợt trước (`xong` / `bo`) không còn hiệu lực — đọc như chưa giao (đợt mới, `damBaoDong` làm lại dòng khi ghi). */
     r = db().prepare(`SELECT s.id AS id, s.id AS student_id, x.trang_thai, CASE WHEN x.trang_thai = 'mo' THEN x.han_chon END AS han_chon,
           CASE WHEN x.trang_thai = 'mo' THEN x.phu_trach_id END AS phu_trach_id, CASE WHEN x.trang_thai = 'mo' THEN x.giao_boi END AS giao_boi,
-          CASE WHEN x.trang_thai = 'mo' THEN x.giao_luc END AS giao_luc, s.full_name, s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS em_branch
+          CASE WHEN x.trang_thai = 'mo' THEN x.giao_luc END AS giao_luc, s.full_name, s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS em_branch, ${LOP_EM_SQL('s.id')} AS md_lop
         FROM students s LEFT JOIN viec_xu_ly x ON x.id = s.id WHERE s.id = ?`).get(id);
   } else if (loai === 'bao_ph') {
     r = db().prepare(`SELECT v.*, s.full_name, s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS em_branch, m.status AS xu_ly_status,
         (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id) AS attempt_id, (SELECT x.kind FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id) AS ph_kind,
-        (SELECT a.attempt_no FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.id = v.phoi_hop_id) AS ph_luot FROM viec_bao_ph v
+        (SELECT a.attempt_no FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.id = v.phoi_hop_id) AS ph_luot,
+        ${LOP_EM_SQL('v.student_id')} AS md_lop, ${LENH_LOP_SQL('v.lenh_chuyen_id')} AS md_lenh, ${CHINH_CL_SQL('v.lenh_chuyen_id')} AS md_chinh FROM viec_bao_ph v
         JOIN students s ON s.id = v.student_id LEFT JOIN discipline_measures m ON m.id = v.measure_id WHERE v.id = ?`).get(id);
   } else {
-    r = db().prepare(`SELECT v.*, s.full_name, s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS em_branch FROM ${BANG[loai]} v JOIN students s ON s.id = v.student_id WHERE v.id = ?`).get(id);
+    r = db().prepare(`SELECT v.*, s.full_name, s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS em_branch, ${LOP_EM_SQL('v.student_id')} AS md_lop
+        FROM ${BANG[loai]} v JOIN students s ON s.id = v.student_id WHERE v.id = ?`).get(id);
   }
   if (!r) throw notFound('Không tìm thấy việc.');
   /* (13) chi nhánh HIỆN TẠI của em; phần Meeting em chưa có chi nhánh → ảnh chụp lúc tạo; vẫn NULL → Head toàn hệ thống / Quản trị. */

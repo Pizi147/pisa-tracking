@@ -158,7 +158,8 @@ export async function runPrTheoDoiViecTests(t: YThucTestKit) {
     assert(gvbm, 'seed: MB FT 101 không có GVBM');
     const gv = loadPrincipal(gvbm!);
     const now = new Date().toISOString();
-    const le = Number(conn.prepare(`INSERT INTO viec_bao_ph (student_id, nhan, han, trang_thai, tao_luc) VALUES (?, 'TDV-7 lẻ', ?, 'mo', ?)`).run(em, now.slice(0, 10), now).lastInsertRowid);
+    /* Việc lẻ thật đứng một mình = Trao đổi với PH · Tình hình học tập (tinh_hinh_id, liên kết mềm); không nguồn nào thì máy chủ coi là đề xuất đã rút. */
+    const le = Number(conn.prepare(`INSERT INTO viec_bao_ph (student_id, nhan, han, trang_thai, tao_luc, tinh_hinh_id) VALUES (?, 'TDV-7 lẻ', ?, 'mo', ?, 9000007)`).run(em, now.slice(0, 10), now).lastInsertRowid);
     assert(giaoViec.nhomViecLe('bao_ph', {}, false) === 'hv' && giaoViec.nhomViecLe('tra_lai', {}, false) === 'vi_pham' && giaoViec.nhomViecLe('nhan_tin', {}, false) === 'ban_giao', 'nhóm việc lẻ đứng một mình sai');
     assert(giaoViec.nhomViecLe('phoi_hop', {}, false) === null && giaoViec.nhomViecLe('bao_ph', { lenh_chuyen_id: 1 }, true) === null && giaoViec.nhomViecLe('nhan_tin', {}, true) === null, 'việc trong việc chính vẫn tính mặc định');
     const k = giaoViec.xemGiaoViec(gv, 'bao_ph', le);
