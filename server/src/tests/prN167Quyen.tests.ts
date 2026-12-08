@@ -100,4 +100,63 @@ export async function runPrN167QuyenTests(t: any) {
     const khac = gvThuong(MB, [ng, pt, ngoai])[0];
     if (khac) assert(ma(() => mgmt.datKhanVh(nguoi(khac), id, false, true)) === 403, 'người ngoài tắt Khẩn: 403');
   }));
+  check('N167-5 · rà #2792 P2: GĐCN (quyền tuyến) không đọc được em → mô tả / Khẩn / đổi người / theo dõi / Hoàn tác 403 TRƯỚC khi ghi, không dòng ghi', () => thu(() => {
+    const ds = all(`SELECT v.id FROM viec_bao_ph v WHERE v.trang_thai = 'mo' ORDER BY v.id LIMIT 20`);
+    let hit: { id: number; u: number; cn: number } | null = null;
+    for (const r of ds) {
+      const g0 = gv.xemGiaoViec(P.admin, 'bao_ph', r.id);
+      for (const u of gvThuong(g0.branchId, [...g0.phuTrach.map((x: any) => x.id), ...g0.theoDoi.map((x: any) => x.id)])) {
+        if (ma(() => khoi(u, 'bao_ph', r.id)) === 403) { hit = { id: r.id, u, cn: g0.branchId }; break; }
+      }
+      if (hit) break;
+    }
+    assert(hit, 'seed: cần GV thường không đọc được một Trao đổi với PH đang mở');
+    const { id, u, cn } = hit!;
+    /* GĐCN của chi nhánh việc (`quanKhanCn` → `quyenTuyen`), không quyền xem em: grant tổng hợp không quyền. */
+    const gd = () => { const p = nguoi(u); p.grants.push({ id: -1, roleKey: 'branch_director', roleName: 'GĐCN', branchId: cn, branchName: null, permissions: new Set() }); return p; };
+    const dem = () => ['viec_mo_ta', 'viec_khan', 'viec_theo_doi', 'viec_giao_lan']
+      .map((b) => get(`SELECT count(*) AS n FROM ${b} WHERE loai = 'bao_ph' AND ref_id = ?`, id).n as number).join(',');
+    const truoc = dem();
+    const k = gv.xemGiaoViec(P.admin, 'bao_ph', id);
+    const khac = gvThuong(cn, [u])[0];
+    const goi: [string, () => unknown][] = [
+      ['mô tả', () => gv.suaMoTa(gd(), 'bao_ph', id, { moTa: 'x', moTaCu: k.moTa?.noiDung ?? null })],
+      ['Khẩn', () => gv.datKhan(gd(), 'bao_ph', id, { khan: !k.khan, khanCu: !!k.khan })],
+      ['đổi người', () => gv.doiPhuTrach(gd(), 'bao_ph', id, { userId: khac, phuTrachCu: k.phuTrach[0]?.id ?? null })],
+      ['thêm theo dõi', () => gv.themTheoDoi(gd(), 'bao_ph', id, { userIds: [khac] })],
+      ['Hoàn tác', () => gv.hoanTacGiao(gd(), 'bao_ph', id)],
+    ];
+    for (const [ten, f] of goi) assert(ma(f) === 403, `${ten}: ${ma(f)}`);
+    if (k.theoDoi[0]) assert(ma(() => gv.boTheoDoi(gd(), 'bao_ph', id, k.theoDoi[0].id)) === 403, 'bỏ theo dõi người khác: 403');
+    assert(dem() === truoc, `không dòng ghi: ${truoc} → ${dem()}`);
+  }));
+
+  check('N167-6 · rà #2792 P3: người giao Vận hành = người đổi người gần nhất — A tạo, giao B, B chuyển C: A hết quyền đổi người / Khẩn, B giữ', () => thu(() => {
+    const MB = get(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
+    const [a, b, c, d] = gvThuong(MB, []);
+    assert(d, 'seed: cần 4 GV thường ở MB');
+    const id = mgmt.createMgmtTask(P.mbManager, { title: 'N167 chuyển tiếp', branchId: MB, assigneeUserId: b }).id as number;
+    conn.prepare('UPDATE tasks SET created_by = ? WHERE id = ?').run(a, id);
+    xoaNho();
+    assert(mgmt.mgmtTaskDetail(nguoi(a), id).viewer.canDoiNguoi, 'trước chuyển: A (người tạo, chưa đổi lần nào) là người giao');
+    mgmt.editMgmtTask(nguoi(b), id, { assigneeUserId: c });   // B chuyển việc cho C (N119 ①)
+    const vA = mgmt.mgmtTaskDetail(nguoi(a), id).viewer;
+    assert(!vA.canDoiNguoi && !vA.canKhan, `cờ A: ${JSON.stringify([vA.canDoiNguoi, vA.canKhan])}`);
+    assert(ma(() => mgmt.editMgmtTask(nguoi(a), id, { assigneeUserId: d })) === 403, 'A đổi người: 403');
+    assert(ma(() => mgmt.datKhanVh(nguoi(a), id, true, false)) === 403, 'A bật Khẩn: 403');
+    const vB = mgmt.mgmtTaskDetail(nguoi(b), id).viewer;
+    assert(vB.canDoiNguoi && vB.canKhan && vB.canSuaHan && vB.canSuaTheoDoi, `cờ B (người giao mới): ${JSON.stringify(vB)}`);
+    mgmt.editMgmtTask(nguoi(b), id, { assigneeUserId: d });
+    assert(get('SELECT assignee_user_id AS u FROM tasks WHERE id = ?', id).u === d, 'B đổi người được');
+  }));
+
+  check('N167-7 · rà #2792 P3: việc Vận hành đã khép — người giao sửa hạn 400; quản lý Vận hành vẫn sửa được', () => thu(() => {
+    const MB = get(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
+    const [a, b] = gvThuong(MB, []);
+    const id = mgmt.createMgmtTask(P.mbManager, { title: 'N167 đã khép', branchId: MB, assigneeUserId: b }).id as number;
+    conn.prepare(`UPDATE tasks SET created_by = ?, progress = 'done' WHERE id = ?`).run(a, id);
+    xoaNho();
+    assert(ma(() => mgmt.editMgmtTask(nguoi(a), id, { due: '2026-12-31' })) === 400, 'người giao sửa hạn việc đã khép: 400');
+    assert(ma(() => mgmt.editMgmtTask(P.mbManager, id, { due: '2026-12-31' })) === 200, 'quản lý Vận hành sửa hạn việc đã khép: 200');
+  }));
 }

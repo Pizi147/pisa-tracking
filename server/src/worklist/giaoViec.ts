@@ -537,6 +537,7 @@ function requireDoc(p: Principal, v: Viec): void {
   if (laNguoiTheoDoi(v.loai, v.id, p.userId, v.branchId)) return;
   if (lucHanPhoiHop(p, v)) return;   // YT-3 rà PTA (2), N83: GVCN cũ giữ việc con quá hạn — dòng hiện ⇒ mở + làm được
   if (lucXongCuaToi(p, v)) return;   // XM-2 N142: người phụ trách lúc xong xem việc đã xong (Đã hoàn thành)
+  if (giuChinh(p, v)) return;   // N167 (rà bảo mật #2792 P2): người giữ việc chính của tuyến đọc + làm việc con (khung quyền tuyến)
   throw forbidden('Việc này ngoài phạm vi của bạn — nhờ Head chi nhánh của HV.');
 }
 
@@ -708,6 +709,7 @@ export function themTheoDoi(p: Principal, loai: LoaiGiao, id: number, body: { us
   if (!v.mo) throw badRequest('Việc đã kết thúc — mở lại việc trước khi thêm người theo dõi.');
   const tho = (Array.isArray(body.userIds) ? body.userIds : [body.userIds]).slice(0, 20);
   const tuThemLai = !coTheSuaTheoDoi(p, v);
+  if (!tuThemLai) requireDoc(p, v);   // rà #2792 P2: cổng đọc TRƯỚC khi ghi (tự thêm lại chính mình trong cửa sổ Hoàn tác giữ đường cũ)
   const chinhMinh = tho.length === 1 && Number(tho[0]) === p.userId;
   const traKhoi = () => { try { return xemGiaoViec(p, loai, id); } catch { return { ok: true as const }; } };
   /* PTA rà #2166: bấm Hoàn tác hai lần — đang theo dõi rồi thì coi như xong, không 403. */
@@ -739,6 +741,7 @@ export function themTheoDoi(p: Principal, loai: LoaiGiao, id: number, body: { us
 /** Bỏ một người theo dõi — tự bỏ (ai cũng được), người khác: như thêm. */
 export function boTheoDoi(p: Principal, loai: LoaiGiao, id: number, uid: number): KhoiGiaoViec | { ok: true } {
   const v = docViec(loai, id);
+  if (uid !== p.userId) requireDoc(p, v);   // rà #2792 P2: cổng đọc TRƯỚC khi ghi (tự bỏ theo dõi chính mình giữ đường cũ)
   if (uid !== p.userId && !coTheSuaTheoDoi(p, v)) throw forbidden('Chỉ người phụ trách, người giao, Head hoặc CX bỏ được người theo dõi khác.');
   tx(() => {
     const g = new GhiDao(db());
@@ -763,6 +766,7 @@ export function boTheoDoi(p: Principal, loai: LoaiGiao, id: number, uid: number)
 export function doiPhuTrach(p: Principal, loai: LoaiGiao, id: number, body: { userId?: unknown; phuTrachCu?: unknown }): KhoiGiaoViec & { hoanTac: number | null } {
   if (!('phuTrachCu' in body)) throw badRequest('Thiếu người phụ trách đang xem — mở lại việc rồi đổi.');
   const v = docViec(loai, id);
+  requireDoc(p, v);   // rà #2792 P2: cổng đọc TRƯỚC khi ghi
   if (!v.mo) throw badRequest('Việc đã kết thúc — mở lại việc trước khi đổi người phụ trách.');
   if (!coTheDoiNguoi(p, v)) throw forbidden(laKetQuaHop(v) ? 'Chỉ GĐCN, Head hoặc Quản trị của chi nhánh đổi được người ghi kết quả họp.'
     : 'Chỉ người đang phụ trách, Head, Quản trị hoặc CX của chi nhánh đổi được người phụ trách.');
@@ -807,6 +811,7 @@ export function doiPhuTrach(p: Principal, loai: LoaiGiao, id: number, body: { us
 /** Hoàn tác lần đổi người gần nhất (người đã đổi, hoặc người đổi được) — 409 khi sau đó đã có thay đổi. */
 export function hoanTacGiao(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoViec | { ok: true } {
   const v = docViec(loai, id);
+  requireDoc(p, v);   // rà #2792 P2: cổng đọc TRƯỚC khi ghi
   const g = timGhiDao(db(), LOAI_GHI_DAO, BANG[loai], id);
   if (!g) throw conflict('Không có lần đổi người phụ trách nào để hoàn tác.');
   if (!coTheDoiNguoi(p, v) && !laNguoiGiao(p, { giao_boi: g.nguoi, student_id: v.studentId, branch_id: v.branchId, khung: laKhung(loai) })) throw forbidden('Chỉ người đã đổi, Head, Quản trị hoặc CX hoàn tác được.');
@@ -1097,6 +1102,7 @@ export function suaMoTa(p: Principal, loai: LoaiGiao, id: number, body: { moTa?:
   if (!('moTaCu' in body)) throw badRequest('Thiếu mô tả đang xem — mở lại việc rồi sửa.');
   if (!('moTa' in body)) throw badRequest('Thiếu mô tả mới (gửi chuỗi rỗng để bỏ).');
   const v = docViec(loai, id);
+  requireDoc(p, v);   // rà #2792 P2: cổng đọc TRƯỚC khi ghi
   /* N137: Tình hình học tập — Mô tả CHÍNH LÀ câu TVV hỏi (`tinh_hinh_hoc_tap.noi_dung`): sửa qua luật sửa câu hỏi (người hỏi / QL, chưa có trả lời), lịch sử `mo_ta`. */
   if (loai === 'tinh_hinh') {
     if (!coTheSuaMoTa(p, v)) throw forbidden('Chỉ người hỏi, Head hoặc Quản trị sửa được câu hỏi — trả lời ở ô Kết quả.');
@@ -1168,6 +1174,7 @@ export function datKhan(p: Principal, loai: LoaiTheoDoi, id: number, body: { kha
   if (typeof body.khan !== 'boolean' || typeof body.khanCu !== 'boolean') throw badRequest('Thiếu trạng thái Khẩn cấp — mở lại việc rồi thử lại.');
   if (loai === 'van_hanh') return datKhanVh(p, id, body.khan, body.khanCu);
   const v = docViec(loai, id);
+  requireDoc(p, v);   // rà #2792 P2: cổng đọc TRƯỚC khi ghi
   if (!coTheKhan(p, v)) throw forbidden('Chỉ người giao, người phụ trách, người giữ việc chính, Head, Quản trị, CX hoặc GĐCN của chi nhánh bật / tắt được Khẩn cấp.');
   if (!v.mo) throw badRequest('Việc đã kết thúc — mở lại việc trước khi đổi Khẩn cấp.');
   ghiKhan(loai, id, body.khan, body.khanCu, p.userId, { tieuDe: v.tieuDe, studentId: v.studentId, nguoiNhan: v.phuTrach, bang: BANG[loai] });
