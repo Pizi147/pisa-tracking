@@ -130,3 +130,44 @@ Lỗ hổng chính: không bước nào sửa tên được · NG / GC không s�
 6. Bỏ = Dừng hẳn cả tuyến + Mở lại; lệnh vẫn còn.
 
 Chia 2 PR máy chủ (①, ② như trên). **PR ① tách từ main SAU khi PR L30–L34 merge.** Mỗi PR: mục "Tốc độ + compute" (quyền tính từ dòng đã đọc, 0 câu thêm; đo trước / sau các đường /my-work) · test quyền từng đường · `/security-review` + `/code-review high`.
+
+## 8. Ai tự vào theo dõi — loại việc × vai (PTA giao 08/12, chủ SP hỏi; làm ở PR ① N167, thay XM-2)
+Luật: L04 (Head CN + GĐCN; việc về một HV thêm GVBM) · L04a (người có việc con / bước phải làm theo dõi việc chính tới khi xong) · bảng L01a (`luat-cong-viec.md` 83–96).
+Ký hiệu: ✓ có · ✗ không · — không áp dụng · **T** = THIẾU so với luật. "lưu" = dòng `viec_theo_doi`; "đọc" = tính khi đọc.
+
+### 8.1 Hiện trạng (main + nhánh S3, đọc code 08/12)
+| Loại việc | Head CN | GĐCN | GVBM | GVCN | Người giao | Việc con / bước (L04a) | Cách |
+|---|---|---|---|---|---|---|---|
+| Việc giao tay `tasks` | ✗ (L01a: người giao tự chọn) | ✗ | — | — | ✓ | ✗ **T** | lưu, một câu / người (`mgmttasks.ts` 1106) |
+| Việc con giao tay (kể cả con của SOS) | ✗ | ✗ | ✗ | ✗ | ✓ | người làm con KHÔNG vào cha **T** | lưu |
+| Việc từ Meeting / báo cáo đơn vị (`teacher_task`) | ✓ mọi Head + Head hệ thống | ✗ **T** | ✗ | ✗ | ✗ | — | lưu; KHÔNG hiện ở tab Đang theo dõi (lọc `branch_ops`) **T** |
+| Việc chính `chuyen_lop` / `doi_gv` (S3) | ✓ | ✓ | ✓ GV lớp nguồn; lớp đích ✗ **T** | ✓ | — (= phụ trách) | chỉ người giữ bước LÚC TẠO **T** | lưu một câu / lô, nguồn `tay` (đổi vai không chuyển theo **T**) |
+| Việc chính L32 / L34 (S3) | ✓ | ✓ | ✓ GV lớp | ✓ | — | ✓ GVCN · BPXL nhận thông tin | lưu một câu / lô |
+| `bao_ph` vi phạm | ✓ | ✓ | chỉ GV ghi vi phạm; GVBM khác ✗ **T** | ✓ (chuyển theo) | — | — | lưu một câu |
+| `bao_ph` khác (SOS TVV · Báo lại · Tình hình · Chuyển lớp) | ✓ | ✓ | ✗ **T** | một phần | ✓ | — | lưu |
+| `phoi_hop` (việc GVCN của SOS) | ✗ **T** | ✗ **T** | ✗ **T** | — | chỉ khi đổi người | — | lưu |
+| Việc chính SOS | ✗ **T** | ✗ **T** | ✗ **T** | — | — | ✗ **T** | — (chỉ thêm tay) |
+| `meeting` (xếp lịch · kết quả) | ✓ một Head | ✗ **T** | ✗ **T** | ✓ | — | ✓ TVV | lưu, một câu / người |
+| `tra_lai` · `xu_ly` · `da_thuc_hien` | ✗ **T** | ✗ **T** | ✗ **T** | một phần | ✓ | — | lưu |
+| `nhan_tin` (nhận thông tin chuyển lớp / đổi GV) | chỉ khi lớp không GVCN | ✗ **T** | ✗ | ✓ | ✓ | ✓ CVXL | lưu một câu |
+| 8 loại khung (bàn giao, bàn giao môn / GV, bước tiếp, thi thật, bổ sung hồ sơ, chốt lộ trình, xếp lịch MT) | ✓ khi đã giao | ✓ khi đã giao | ✗ **T** (việc về một HV) | ✗ | ✓ | — | **đọc** (`theoDoiMacDinhKhung`) |
+| Case | ✗ **T** | ✗ **T** | ✗ **T** | ✗ **T** | ✗ | ✗ | chỉ thêm tay; tab: có |
+| PA | không có ô theo dõi **T** | | | | | | tab: không có **T** |
+| Chấm / nhập điểm · Báo cáo PH | ✗ | ✗ | ✗ | ✗ | — | — | đúng L01a ("không có") |
+| Tuyến `LOAI_TUYEN` (vi phạm, phối hợp, tình hình, cấp bậc, chuyển lớp, đổi GV) | qua việc con | qua việc con | ✗ | qua việc con | — | chỉ người ĐÃ làm bước (60 ngày); người chờ tới lượt ✗ **T** | **đọc** |
+| Quá hạn ≥ 7 ngày | Lead của vai, không có thì Head (`qua_han`) | ✗ | — | — | — | — | lưu, một câu / việc |
+
+Ghi chú hiện trạng: GVBM gần như chỉ có ở việc chính tuyến S3 · Head chọn ba kiểu khác nhau (một Head / mọi Head CN / cả Head hệ thống) · GĐCN chỉ ở `bao_ph`, việc chính tuyến, việc khung · nhiều chỗ ghi một câu / người (`themTheoDoiDong`, `setFollowers`, `quaHan`).
+
+### 8.2 Đích (đề xuất S3 — chờ PTA chốt)
+- **Một hàm `theoDoiMacDinh(viec)` tính KHI ĐỌC cho mọi loại** (mở rộng `theoDoiMacDinhKhung`), không ghi dòng mặc định: Head CN + GĐCN của chi nhánh việc (từ `headGdcnO` đã nạp theo chi nhánh) · GVBM của HV khi việc gắn một HV (GV lớp đang hiệu lực — gộp một lượt cho cả trang / panel từ dữ liệu lớp đã nạp) · GVCN theo cột L01a (Case + PA, vi phạm) · người giao · L04a: người giữ việc con / bước đang mở hoặc đã làm (từ dòng việc con đã đọc). Đổi Head / GV / GVCN thì tự đúng, không cần đồng bộ.
+- `viec_theo_doi` chỉ còn: thêm tay (`tay`) + **dòng "Bỏ theo dõi" của người mặc định** (cần để người mặc định tự bỏ được — [XM-T1]).
+- Theo loại (theo L01a): SOS + việc con SOS → Head CN · GĐCN · GVBM · L04a · Case / PA → + GVCN · Vi phạm → cả bốn vai · Bàn giao / chuyển lớp → Head CN · GĐCN (+ GVBM khi một HV) · HV mới / lộ trình mới → Head CN · GĐCN · GVBM · Việc giao tay → người giao chọn + L04a cho việc con · Chấm điểm / báo cáo PH → không.
+- Tab "Đang theo dõi" thêm PA và việc Meeting `teacher_task`; việc chính tuyến S3 đổi dòng lưu `tay` lúc tạo → mặc định tính khi đọc (bỏ câu ghi theo dõi trong `taoViecChinh`).
+- Tốc độ + compute: mục tiêu 0 câu thêm trên /my-work, badge, Công việc (vai + GV lớp đã có trong dòng đọc / bộ nhớ request); đo trước / sau trong PR ①; bớt được các câu ghi một câu / người khi tạo việc.
+
+### 8.3 [XM] cho PTA
+- **T1** Người mặc định muốn "Bỏ theo dõi" một việc: giữ (lưu dòng bỏ) hay không cho bỏ? Đề xuất: cho bỏ, lưu một dòng.
+- **T2** Dòng mặc định đã lưu từ trước (`head` / `cx` / `gvcn` / `tvv` / `gv_ghi` / dòng `tay` của việc chính S3): giữ nguyên làm dữ liệu cũ, hàm đọc hợp hai nguồn (không migrate xoá) — đề xuất.
+- **T3** Quá hạn ≥ 7 ngày (Lead / Head) giữ như hiện tại (ngoài L04)?
+- **T4** Việc giao tay thường (không tuyến): L01a ghi "người giao tự chọn" → KHÔNG thêm Head / GĐCN mặc định, chỉ L04a cho việc con. Đúng ý?
