@@ -3,8 +3,9 @@ import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { Truong, useNhap } from '../../ui/KhungPanel.tsx';
 import { NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
+import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { DsLichSu } from '../../ui/LichSuThayDoi.tsx';
-import { CHU_TOI_THIEU, VIOLATION_CATEGORY_LABEL, hanTraLai, mucHan, nhanLichSuViPham, ngay, shortDate, tenMon, type ViolationCategory } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU, VIOLATION_CATEGORY_LABEL, chuTron, hanTraLai, mucHan, nhanLichSuViPham, ngay, shortDate, tenMon, type ViolationCategory } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { ChipMon } from './BangLan.tsx';
 import { LOP_MUC_HAN, NhanChoGv } from '../../ui/Nhan.tsx';
@@ -246,7 +247,7 @@ function DongVp({ x, dau, mo, cho, hn, traLaiDuoc, dangNhap, onBam, onNhap, onTr
               {x.nguoiGhi && <> · <b className="font-semibold">{x.nguoiGhi}</b></>}{(x.skills?.length || x.skill) && <> · {t('buổi {mon}', { mon: (x.skills?.length ? x.skills : [x.skill!]).map((m) => tenMon(null, m)).join(' · ') })}</>}</dd>
             {x.moTa.trim() && <>
               <dt>{t('Mô tả')}</dt>
-              <dd className="m-0 grid gap-1 break-words leading-relaxed">{cauVa(d.chu(1)).map((c, i) => <span key={i}><DamSo chu={c} /></span>)}<span><NutDichGop d={d} /></span></dd>
+              <dd className="m-0 grid gap-1 break-words leading-relaxed">{chuTron(d.chu(1)) === d.chu(1) ? cauVa(d.chu(1)).map((c, i) => <span key={i}><DamSo chu={c} /></span>) : <span><ChuNhe chu={d.chu(1)} /></span>/* N174: có định dạng → hiện như mọi Mô tả */}<span><NutDichGop d={d} /></span></dd>
             </>}
             <TepViPham id={x.id} />
           </dl>

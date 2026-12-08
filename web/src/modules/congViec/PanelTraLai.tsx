@@ -11,7 +11,8 @@ import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
-import { VI_PHAM_TEN_TOI_DA, bacDu, duongHoSoHocVien, monViPham, shortDate, tenMonNgan } from '@shared/domain/index.ts';
+import { TRAN_CHU_DAI, VI_PHAM_TEN_TOI_DA, bacDu, duongHoSoHocVien, monViPham, shortDate, tenMonNgan } from '@shared/domain/index.ts';
+import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { t } from '@shared/i18n/index.ts';
 import { lucVn } from './gioVn.ts';
 import { KhoiGiaoViec, dongLichSuGiao, useGiaoViec } from './KhoiGiaoViec.tsx';
@@ -172,7 +173,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
                   <input className="field w-full" name="vi-pham" {...lf.o(loiO, 'ten')} autoComplete="off" value={vTen} onChange={(e) => setTen(e.target.value)} />
                 </Truong>
                 <Truong nhan={t('Mô tả vi phạm')}>
-                  <textarea className="field w-full" name="mo-ta" rows={3} autoComplete="off" value={vMoTa} placeholder={t('Ghi rõ HV làm gì, bao lâu, đã nhắc chưa')} onChange={(e) => setMoTa(e.target.value)} />
+                  <OSoan thap toiDa={TRAN_CHU_DAI} ariaLabel={t('Mô tả')} value={vMoTa} placeholder={t('Ghi rõ HV làm gì, bao lâu, đã nhắc chưa')} onChange={setMoTa} />
                 </Truong>
                 <LichSuViPham id={vp.id} hn={hn} />
               </>
