@@ -32,6 +32,17 @@ export const NOT_UNCONFIRMED_PRESET = (alias = 'iv') => `NOT ${UNCONFIRMED_PRESE
  */
 export const PA_NO_KET_QUA = (iv = 'iv', sc = 'sc', s = 's') => `${iv}.status IN ('planned', 'started') AND COALESCE(${iv}.approval_state, '') != 'pending' AND ${NOT_UNCONFIRMED_PRESET(iv)}
   AND ${sc}.status != 'done' AND ${HV_DANG_HOC_SQL(s)} AND NOT ${CASE_SAU_THI_SQL(sc, `${s}.id`)}`;
+/**
+ * N157 (chủ SP 09/12): PA ĐANG CHẠY cho trần "tối đa 3 PA / Case" — mở (chưa xong / huỷ), không phải PA máy gán chưa xác nhận (quy chế / Bổ trợ chờ).
+ * Đề xuất chờ Head duyệt có tính (duyệt xong là chạy — không vượt trần sau duyệt).
+ */
+export const PA_DANG_CHAY = (iv = 'iv') => `(${iv}.status IN ('planned', 'started') AND ${iv}.closed_reason IS NULL AND ${NOT_UNCONFIRMED_PRESET(iv)})`;
+export const TOI_DA_PA_CHAY = 3;
+export const LY_DO_DU_PA = `Đủ ${TOI_DA_PA_CHAY} PA đang chạy — kết thúc một PA rồi mới thêm PA mới.`;
+/** Số PA đang chạy của Case (trừ PA `boQua`) — một câu. */
+export function soPaDangChay(caseId: number, boQua: number | null = null): number {
+  return (db().prepare(`SELECT COUNT(*) n FROM case_interventions iv WHERE iv.case_id = ? AND iv.id IS NOT ? AND ${PA_DANG_CHAY('iv')}`).get(caseId, boQua) as any).n;
+}
 /** OV-13b: PA gốc đang chờ Quản lý duyệt "Đề xuất PA khác" — `superseded_by` trỏ PA mới chờ duyệt, PA gốc chưa khép (khép khi duyệt). */
 export const CHO_DOI_PA = (alias = 'iv') => `(${alias}.superseded_by IS NOT NULL AND ${alias}.closed_reason IS NULL)`;
 export const choDoiPa = (iv: { superseded_by?: number | null; closed_reason?: string | null }) => iv.superseded_by != null && !iv.closed_reason;

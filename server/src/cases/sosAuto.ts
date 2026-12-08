@@ -18,7 +18,7 @@ import { mondayOf } from '../platform/week.ts';
 import { conLaiMs } from '../platform/hanGio.ts';
 import { chotYeuCau, taoYeuCau } from '../duyet/yeuCau.ts';
 import { pbCuaLuot, dongBoBaoPhCuaBai } from '../yThuc/phoiHop.ts';
-import { CHO_DOI_PA, LA_CASE_MT, PA_GV_MO, PA_QUY_CHE_CHUA_GHI, UNCONFIRMED_PRESET, choDoiPa, dongBoTrangThaiCase, sosCaseState } from './sosState.ts';
+import { CHO_DOI_PA, LA_CASE_MT, LY_DO_DU_PA, PA_GV_MO, PA_QUY_CHE_CHUA_GHI, TOI_DA_PA_CHAY, UNCONFIRMED_PRESET, choDoiPa, dongBoTrangThaiCase, soPaDangChay, sosCaseState } from './sosState.ts';
 import { ghiBanDieuChinh, nguoiSauSua, soBuoiMoi } from './planRevisions.ts';
 import { chayPaBoTro, mocCuoiKhoa } from './boTro.ts';
 import { nho, nhoTheoBang } from '../platform/nguCanhRequest.ts';
@@ -190,16 +190,11 @@ export function hanKqLucChot(caseId: number): void {
 /** PA GV khác loại PA quy chế `q` (việc "Chọn PA") — rỗng khi không có. */
 export const paGvKhacLoai = (q: { case_id: number; kind: string }): any[] => paGvMo(q.case_id).filter((x) => x.kind !== q.kind);
 
-/** Cột PA GV đổi khi "chọn PA quy chế" — chụp trước để Hoàn tác / Huỷ quyết định trả lại. */
+/**
+ * Cột PA GV mà "chọn PA quy chế" TỪNG đổi (khép "Được thay thế") — N157 (chủ SP 09/12): PA chạy song song, xác nhận PA quy chế không khép PA của GV nữa.
+ * Giữ `traPaGv` để Hoàn tác một lần xác nhận ghi trước bản sửa (nhật ký còn `paGvThay`) vẫn trả PA GV.
+ */
 const COT_PA_GV = ['status', 'completed_date', 'closed_reason', 'superseded_by'] as const;
-/** PA GV khép vì chọn PA quy chế `qId`: "Được thay thế" bởi PA quy chế (kết quả đã ghi giữ). Trả bản chụp trước. */
-export function thayPaGvBangQuyChe(gs: readonly any[], qId: number): { id: number; truoc: Record<string, unknown> }[] {
-  const up = db().prepare(`UPDATE case_interventions SET status = 'completed', completed_date = ?, closed_reason = 'superseded', superseded_by = ?, updated_at = ? WHERE id = ?`);
-  return gs.map((g) => {
-    up.run(demoToday(), qId, nowIso(), g.id);
-    return { id: g.id as number, truoc: Object.fromEntries(COT_PA_GV.map((k) => [k, g[k] ?? null])) };
-  });
-}
 function traPaGv(conn: any, ds: readonly { id: number; truoc: Record<string, unknown> }[] | undefined): void {
   for (const x of ds ?? []) {
     conn.prepare(`UPDATE case_interventions SET ${COT_PA_GV.map((k) => `${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`)
@@ -248,7 +243,7 @@ function giuPaGvGoc(p: Principal, qId: number, input: { lyDo?: unknown }) {
 /**
  * HỆ QUẢ thẻ `giu_pa_gv` lên PA (trong giao dịch của hộp / quét):
  *   · `duyet` (QL Duyệt, hoặc quá 3 ngày QL chưa trả lời): PA quy chế "Đã kết thúc · Đổi PA" — PA GV giữ;
- *   · `tu_choi` (Q4): PA quy chế chạy từ hôm nay (người xác nhận = QL), PA GV "Được thay thế";
+ *   · `tu_choi` (Q4): PA quy chế chạy từ hôm nay (người xác nhận = QL), PA GV vẫn chạy (N157);
  *   · `tra` (người gửi Rút / thẻ tự đóng): PA quy chế về chờ chọn.
  */
 export function apDungGiuPaGv(yc: { doi_tuong_id: number; du_lieu: string | null }, kieu: 'duyet' | 'tu_choi' | 'tra', actor: number | null): void {
@@ -261,10 +256,8 @@ export function apDungGiuPaGv(yc: { doi_tuong_id: number; du_lieu: string | null
   } else if (kieu === 'tra') {
     conn.prepare('UPDATE case_interventions SET superseded_by = NULL, updated_at = ? WHERE id = ?').run(nowIso(), q.id);
   } else {
-    let ids: number[] = [];
-    try { ids = (JSON.parse(yc.du_lieu ?? '{}').paGv ?? []) as number[]; } catch { ids = []; }
-    const gs = ids.length ? conn.prepare(`SELECT g.* FROM case_interventions g WHERE g.id IN (${ids.map(() => '?').join(',')}) AND ${PA_GV_MO('g')}`).all(...ids) as any[] : [];
-    thayPaGvBangQuyChe(gs, q.id);
+    /* N157 (chủ SP 09/12): PA của GV KHÔNG khép — chạy song song với PA quy chế.
+       ponytail: Head từ chối không kiểm trần 3 PA (hộp duyệt / quét không chặn được); vượt trần chỉ khi GV đã có 3 PA khác loại — thêm chặn ở `giuPaGv` nếu gặp. */
     /* Q4: chạy ngay — Tutor máy gán không cần Số buổi (TU11, chủ SP 19/11: như Xác nhận PA; GV ghi "a / b" ở lần Ghi kết quả đầu). */
     const moc = q.moc_quy_che ? mocPaQuyChe(q.id, q.moc_quy_che, today) : null;
     conn.prepare(`UPDATE case_interventions SET superseded_by = NULL, status = 'started', started_date = ?, cycle_no = 1, cycle_started_on = ?, action_due = ?, followup_due = ?,
@@ -752,6 +745,8 @@ function xacNhanPaQuyCheGoc(p: Principal, interventionId: number, input: VaoXacN
   const batDau = batDauHopLe(input.batDau, today);
   const moc = iv.moc_quy_che ? mocPaQuyChe(iv.id, iv.moc_quy_che, batDau) : null;   // OV-13a (B) + OV-13c: mốc tính từ ngày bắt đầu
   return tx(() => {
+    /* N157 (chủ SP 09/12): PA quy chế chạy CÙNG PA của GV (không khép PA nào) — tối đa 3 PA đang chạy, kiểm trong giao dịch. */
+    if (soPaDangChay(iv.case_id, iv.id) >= TOI_DA_PA_CHAY) throw badRequest(LY_DO_DU_PA);
     if (rutKtd) rutKhongTheoDoiTrongTx(conn, p, iv.case_id);
     conn.prepare(`UPDATE case_interventions SET description = ?, performer_user_id = ?, performer_name = ?, so_buoi = ?, status = 'started', started_date = ?,
         cycle_no = 1, cycle_started_on = ?, action_due = ?, followup_due = ?, confirmed_by = ?, confirmed_at = ?, updated_at = ? WHERE id = ?`)
@@ -766,8 +761,6 @@ function xacNhanPaQuyCheGoc(p: Principal, interventionId: number, input: VaoXacN
         after: { description, performerUserId, performerName, followupDue: iv.followup_due ?? null, soBuoi, startedDate: iv.started_date ?? null },
       });
     }
-    /* SOS-TAM-PA (Chọn PA · "Theo PA quy chế"): PA của GV khác loại khép "Được thay thế" bởi PA quy chế — Hoàn tác trả lại (`paGvThay`). */
-    const paGvThay = thayPaGvBangQuyChe(paGvKhacLoai(iv), interventionId);
     dongBoTrangThaiCase(iv.case_id);
     const c = conn.prepare('SELECT student_id, cycle_id FROM sos_cases WHERE id = ?').get(iv.case_id) as any;
     addJourney({
@@ -777,7 +770,7 @@ function xacNhanPaQuyCheGoc(p: Principal, interventionId: number, input: VaoXacN
     });
     writeAudit({
       actorUserId: p.userId, action: 'case.preset.confirm', entityType: 'case_intervention', entityId: interventionId,
-      entityLabel: `Case ${iv.case_id} · ${iv.kind}`, before: { description: iv.description, hoanTac: chupPa(iv) }, after: { description, followupDue: moc, performerUserId, revId, ...(o.nguon ? { nguon: o.nguon } : {}), ...(paGvThay.length ? { paGvThay } : {}) },
+      entityLabel: `Case ${iv.case_id} · ${iv.kind}`, before: { description: iv.description, hoanTac: chupPa(iv) }, after: { description, followupDue: moc, performerUserId, revId, ...(o.nguon ? { nguon: o.nguon } : {}) },
     });
     return o.chiGhi ? null : caseDetail(p, iv.case_id);
   });

@@ -9738,6 +9738,9 @@ const { runPrN83ViecCuTests } = bocTep('prN83ViecCu', await import('./prN83ViecC
 await runPrN83ViecCuTests({ check, assert, conn, P } as any);
 const { runPrN140Tests } = bocTep('prN140', await import('./prN140.tests.ts'));
 await runPrN140Tests({ check, assert, conn, P } as any);
+// N157 (chủ SP 09/12): PA song song, tối đa 3 PA đang chạy / Case
+const { runPrN157Tests } = bocTep('prN157', await import('./prN157.tests.ts'));
+await runPrN157Tests({ check, assert, conn, P, classId } as any);
 // Rà soát Công việc 03/12 (PTA Q2 + Q3): chấm chưa phân công → Head chi nhánh · CX không thấy Chấm / Case
 const { runPrRaSoatViecTests } = bocTep('prRaSoatViec', await import('./prRaSoatViec.tests.ts'));
 await runPrRaSoatViecTests({ check, assert, conn, P } as any);

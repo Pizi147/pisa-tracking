@@ -139,7 +139,7 @@ export async function runPrSosTamPaTests(t: YThucTestKit) {
     assert(!viecCua(QL, c.id).some((x: any) => x.group === 'xac_nhan_pa'), 'không việc Xác nhận PA / Chọn PA');
   }));
 
-  check('STP-4 · chốt: PA GV KHÁC loại → PA quy chế chờ + việc "Chọn PA" (mục Phương án); "Theo PA quy chế" → PA GV "Được thay thế"; Hoàn tác trả cả hai', () => thu(() => {
+  check('STP-4 · chốt: PA GV KHÁC loại → PA quy chế chờ + việc "Chọn PA" (mục Phương án); "Theo PA quy chế" → PA quy chế chạy CÙNG PA GV (N157); Hoàn tác', () => thu(() => {
     const { c, g, q } = chotVoiPaGv(khacLoai);
     assert(!!q, 'có PA quy chế chờ');
     const v = viecCua(QL, c.id).find((x: any) => x.group === 'xac_nhan_pa');
@@ -153,13 +153,23 @@ export async function runPrSosTamPaTests(t: YThucTestKit) {
     sosAuto.xacNhanPaQuyChe(QL, q.id, duXacNhan(conn, q.id, { description: 'Theo đề cương, GV kiểm tra hằng tuần và ghi chú tiến bộ.' }));
     xoaNho();
     let gg = one('SELECT * FROM case_interventions WHERE id = ?', g.id);
-    assert(gg.status === 'completed' && gg.closed_reason === 'superseded' && gg.superseded_by === q.id, `PA GV được thay thế: ${gg.status} · ${gg.closed_reason} · ${gg.superseded_by}`);
+    assert(gg.status === 'started' && gg.closed_reason === null && gg.superseded_by === null, `N157: PA GV vẫn chạy: ${gg.status} · ${gg.closed_reason} · ${gg.superseded_by}`);
     assert(one('SELECT status FROM case_interventions WHERE id = ?', q.id).status === 'started', 'PA quy chế chạy');
     sosAuto.hoanTacXacNhanPa(QL, q.id);
     xoaNho();
     gg = one('SELECT * FROM case_interventions WHERE id = ?', g.id);
-    assert(gg.status === 'started' && gg.closed_reason === null && gg.superseded_by === null, `Hoàn tác trả PA GV: ${gg.status} · ${gg.closed_reason}`);
+    assert(gg.status === 'started' && gg.closed_reason === null && gg.superseded_by === null, `Hoàn tác: PA GV vẫn chạy: ${gg.status} · ${gg.closed_reason}`);
     assert(one('SELECT status FROM case_interventions WHERE id = ?', q.id).status === 'planned', 'PA quy chế về chờ');
+  }));
+
+  check('STP-4b · N157: Case đã có 3 PA đang chạy → Xác nhận PA quy chế bị chặn (400, lý do), không PA nào bị khép', () => thu(() => {
+    const { c, g, q } = chotVoiPaGv(khacLoai);
+    themPa(c.id, 'teaching_adjust'); themPa(c.id, 'extra_support');
+    const e = loiCua(() => sosAuto.xacNhanPaQuyChe(QL, q.id, duXacNhan(conn, q.id, { description: 'Theo đề cương, GV kiểm tra hằng tuần và ghi chú tiến bộ.' })));
+    assert(e?.status === 400 && /3 PA/.test(String(e.message)), `chặn: ${e?.status} ${e?.message}`);
+    assert(one('SELECT status FROM case_interventions WHERE id = ?', q.id).status === 'planned', 'PA quy chế vẫn chờ');
+    assert(one('SELECT status FROM case_interventions WHERE id = ?', g.id).status === 'started', 'PA GV vẫn chạy');
+    assert(cases.caseDetail(QL, c.id).themPaChan, 'caseDetail: + Thêm PA nói lý do');
   }));
 
   check('STP-5 · "Giữ PA của tôi" → thẻ QL hạn ngày gửi + 3, PA quy chế chờ duyệt (hết việc), PA GV chạy; Rút → về Chọn PA', () => thu(() => {
@@ -179,7 +189,7 @@ export async function runPrSosTamPaTests(t: YThucTestKit) {
     assert(viecCua(QL, c.id).some((x: any) => x.actionLabel === 'Chọn PA'), 'Rút → việc Chọn PA quay lại');
   }));
 
-  check('STP-6 · QL Duyệt → PA quy chế "Đổi PA", PA GV giữ · QL Không duyệt → PA quy chế chạy ngay, PA GV dừng · Huỷ quyết định trả lại', () => thu(() => {
+  check('STP-6 · QL Duyệt → PA quy chế "Đổi PA", PA GV giữ · QL Không duyệt → PA quy chế chạy ngay, PA GV vẫn chạy (N157) · Huỷ quyết định trả lại', () => thu(() => {
     const { g, q } = chotVoiPaGv(khacLoai);
     const GV = P.lrTeacher;
     sosAuto.giuPaGv(QL, q.id, { lyDo: 'HV hợp điều chỉnh dạy hơn Tutor.' });
@@ -206,7 +216,7 @@ export async function runPrSosTamPaTests(t: YThucTestKit) {
     qq = one('SELECT * FROM case_interventions WHERE id = ?', q.id);
     assert(qq.status === 'started' && !!qq.confirmed_at && qq.started_date === TODAY && !!qq.action_due, `Không duyệt → PA quy chế chạy: ${qq.status} · ${qq.started_date}`);
     const gg = one('SELECT * FROM case_interventions WHERE id = ?', g.id);
-    assert(gg.status === 'completed' && gg.closed_reason === 'superseded' && gg.superseded_by === q.id, `PA GV dừng: ${gg.status} · ${gg.closed_reason}`);
+    assert(gg.status === 'started' && gg.closed_reason === null, `N157: PA GV vẫn chạy: ${gg.status} · ${gg.closed_reason}`);
     void GV;
   }));
 
