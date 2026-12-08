@@ -65,4 +65,7 @@ Không mất thao tác nào: Việc tiếp ›, Bỏ việc, Trả lại (lô vi
 - `/my-work/da-xong` / `vua-xong` (N175 lọc theo ngày xong): số câu không đổi (22–26); dòng +3 – 11. Trần giữ.
 
 ## Rà impeccable
-(điền sau critique + audit)
+- `impeccable detect` (PanelBaoPhNhieu · KhoiEmBaoPh · PanelBaoPhTvv): 0 mẫu xấu.
+- critique (ảnh lo / cl / le / chi-doc · 1440 / 1280 / 375): không P0 / P1. Thứ bậc: tiêu đề việc → n/N + Phụ trách / Hạn → dòng em → Mô tả (khung viền) → ô Kết quả; trạng thái em bằng dấu + chữ, không chỉ màu.
+- audit: dấu ○ / ✓ là nút có nhãn ("Xong · đã báo PH · {tên}"); Bỏ việc… mở hộp nổi, Esc đóng; ô lỗi lưu giữ chữ + Thử lại; 375 không tràn ngang.
+- Bấm thử (Playwright tự viết, TVV u28 + GVCN u7, DB demo, đã khôi phục): 14/14 — ô trống chặn Xong có lý do · lỗi lưu giả lập → Chưa lưu + Thử lại, Xong tắt · Thử lại lưu được · Xong → toast Hoàn tác, n/N 1/3, em kế tự mở · Hoàn tác về 0/3 · Bỏ việc… mở / Esc · Tuyến · Nhật ký › → ‹ Về lô đúng lô · không lỗi trang.
