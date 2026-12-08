@@ -12,7 +12,7 @@ import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
 import { chotYeuCau } from '../duyet/yeuCau.ts';
 import { ensurePeriod, mondayOf } from '../platform/week.ts';
 import {
-  checkSkillWeekMove, laLuotMt, mtKhacCungTuan, ensureSkillRows, kiemVuot, logSchedule, recomputeCompletionWeek, scoringModeOf, tinhLaiMtCu, tuanCuoiSauKhiDoi,
+  baoDoiLichMt, checkSkillWeekMove, laLuotMt, mtKhacCungTuan, ensureSkillRows, kiemVuot, logSchedule, recomputeCompletionWeek, scoringModeOf, tinhLaiMtCu, tuanCuoiSauKhiDoi,
 } from './skillSchedule.ts';
 import { moLaiLuotNeuHuy, refreshOutcome, resultOf, saveScore, setSkillSkip } from './attempts.ts';
 import { banMoCuaO, catDiemO, traDiemCat } from './ketQuaHuy.ts';
@@ -410,6 +410,8 @@ export function decideAbsenceMove(p: Principal, requestId: number, input: {
       .run(p.userId, nowIso(), note, target.id, nowIso(), requestId);
     chotYeuCau(conn, { loai: 'lich_thi', doiTuongLoai: 'skill_move', doiTuongId: requestId }, 'duyet', { nguoiDuyet: p.userId, lyDo: note });
     refreshOutcome(p, req.attempt_id);   // OV-1c: dời tuần = kỹ năng thiếu đã xong
+    /* S5 (PTA 08/12, XM-a): Head duyệt thẻ dời làm đổi tuần MT → người xếp lịch lớp (CVXL / BPXL CN) nhận chuông — trừ người xin (luồng duyệt đã báo). */
+    baoDoiLichMt(p, attempt, target.week_start, today, { chiXepLich: true, tru: [req.requested_by] });
     return { ok: true, status: 'approved', week: target.code, warnings: check.warnings };
   });
 }

@@ -2397,7 +2397,7 @@ export const TRAN_L61 = { baoPh: 24, daThucHien: 25 };   // đo 09/12: Trao đ�
 export const TRAN_TEP_XU_LY = { doc: 1, viPham: 6 };
 
 /** N71 (rà sâu #2111 ④): chip tab Báo cáo PH (đầu hồ sơ lớp) — mọi đợt ứng viên đọc chung (ghi danh + số bản đủ), không một cặp câu mỗi đợt. Đo ở prN71. */
-export const TRAN_DOI_LUOT_SAU = { luu: 116, kiemThem: 1 };   // GÓP Ý GV F (đo 03/12): lưu MT2 + kéo MT3 MT4 (`luuDot` doiSau, ghi theo lô `ghiDoiTheoLo`) 110 câu (trước: 515 qua `setSkillWeek` từng kỹ năng; dời một lượt đường cũ 179) → đo + 6 · xem trước +1 (một câu lịch MT của HV)
+export const TRAN_DOI_LUOT_SAU = { luu: 116, kiemThem: 1 };   // S5 L43 (08/12): +2 câu chuông "để biết" dời MT (một câu đọc em + Head + CVXL / BPXL, một INSERT lô) → đo 112 · GÓP Ý GV F (đo 03/12): lưu MT2 + kéo MT3 MT4 (`luuDot` doiSau, ghi theo lô `ghiDoiTheoLo`) 110 câu (trước: 515 qua `setSkillWeek` từng kỹ năng; dời một lượt đường cũ 179) → đo + 6 · xem trước +1 (một câu lịch MT của HV)
 export const TRAN_CHIP_BC = 10;   // đo 9 (gồm đọc lớp, quyền, tiến độ, tuỳ chỉnh đợt) — không đổi theo số đợt
 /** N71: `/my-work` của GV lớp đã kết thúc còn việc (Báo cáo PH, bàn giao, Ghi kết quả PA GV cũ) — đo ở prN71 (myWork trong request). */
 export const TRAN_MY_WORK_GV_LOP_CU = 63;   // N154 PR2 +1: `ghiDeHieuLuc` (một câu mỗi request) → đo 63 · đo 54 (GV demo dạy ~15 lớp) · N140: +1 câu đọc Case giữ (`caseDangGiu`, nhớ theo bảng — một lần mỗi request) → đo 61 · N140 PR-A2: +1 câu dòng "Nhận Case" (chỉ khi có Case chờ nhận người xem thấy) → đo 62

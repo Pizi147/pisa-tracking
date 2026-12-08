@@ -521,6 +521,8 @@ function dongChupKyVong(sids: readonly number[], classIds: readonly number[]): D
     { bang: 'tasks', dk: `tuyen_loai = '${TUYEN_KET_LUAN_FT}' AND tuyen_khoa ${em}`, args: [...sids], k: 'ca' },
     ...['task_students', 'task_history'].map((bang) => ({ bang, dk: `task_id IN (SELECT id FROM tasks WHERE tuyen_loai = '${TUYEN_KET_LUAN_FT}' AND tuyen_khoa ${em})`, args: [...sids], k: 'them' as const })),
     { bang: 'notifications', dk: `entity_type = 'task' AND entity_id IN (SELECT id FROM tasks WHERE tuyen_loai = '${TUYEN_KET_LUAN_FT}' AND tuyen_khoa ${em})`, args: [...sids], k: 'them' },
+    /* S5 L44: chuông Dừng hẳn / mở lại việc chính gửi người phụ trách + theo dõi — khoá `gv:van_hanh:{id}:…` (không entity task), đọc theo khoảng khoá trên chỉ mục. */
+    { bang: 'notifications', dk: `id IN (SELECT n.id FROM tasks t JOIN notifications n ON n.dedup_key >= 'gv:van_hanh:' || t.id || ':' AND n.dedup_key < 'gv:van_hanh:' || t.id || ';' WHERE t.tuyen_loai = '${TUYEN_KET_LUAN_FT}' AND t.tuyen_khoa ${em})`, args: [...sids], k: 'them' },
   ];
 }
 /** Chạy một lần lưu Kỳ vọng có bản ghi đảo (`dao`). `doiTuong` = lớp (panel) hoặc HV (hồ sơ) — chỉ để tra lại. */

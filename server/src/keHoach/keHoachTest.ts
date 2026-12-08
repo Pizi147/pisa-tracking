@@ -21,7 +21,7 @@ import { createAttempt, loadBundle, oXongCua, refreshOutcome, resultOf, saveScor
 import { henDienMoc } from '../cases/sosAuto.ts';
 import { currentCycle, nextAttemptNo } from '../fasttrack/cycles.ts';
 import {
-  TUAN_BAN_KN_SQL, TUAN_BAN_LUOT_SQL, baoGvcnDoiLichThuongLop, chanCuoiTuan, recomputeCompletionWeek, checkWeekVsNeighbours, kiemVuot, laLuotMt, loadSkillRows, scoringModeOf, setSitStatus, setSkillWeek, tinhLaiMtCu, tuanCuoiSauKhiDoi,
+  TUAN_BAN_KN_SQL, TUAN_BAN_LUOT_SQL, baoDoiLichMt, baoDoiLichMtLop, baoGvcnDoiLichThuongLop, chanCuoiTuan, recomputeCompletionWeek, checkWeekVsNeighbours, kiemVuot, laLuotMt, loadSkillRows, scoringModeOf, setSitStatus, setSkillWeek, tinhLaiMtCu, tuanCuoiSauKhiDoi,
 } from '../fasttrack/skillSchedule.ts';
 import { mt0TheoHocVien } from '../fasttrack/mt0.ts';
 import { pendingMovesFor, rutDeNghiDoi } from '../fasttrack/absence.ts';
@@ -810,6 +810,8 @@ export function luuDot(p: Principal, i: {
   khiTao?: boolean;
   /** T11: xếp hàng loạt lớp thường báo GVCN một chuông cả lớp, không từng em. */
   khongBaoGvcn?: boolean;
+  /** S5 L43: hàng loạt MT tự báo Head + BPXL một chuông cả lớp. */
+  khongBaoMt?: boolean;
   /** GÓP Ý GV F: tick "Dời các lượt sau cùng số tuần" — số tuần (±) kéo các lượt sau chưa có điểm; tất cả hoặc không. */
   doiSau?: number;
 }): { ok: true; doi: KyNangKH[]; keoTheo?: string[] } {
@@ -822,9 +824,10 @@ export function luuDot(p: Principal, i: {
   const quanTri = quanTriCua(p, a);
   const n = soTuanKeo(i.doiSau);
   const keo = chuanBiKeo(a, n);
-  const truoc = keo?.(new Map(), { homNay: demoToday(), quanTri });
+  const homNay = demoToday();   // S5: đọc một lần trước khi ghi — chuông L43 sau ghi không đọc lại mốc (0 câu)
+  const truoc = keo?.(new Map(), { homNay, quanTri });
   const kiem = kiemDotNoi(a, datTuan, duaLai, { choHuyLich: !i.khiTao, quanTri, boQua: truoc?.sau.map((l) => l.id) });
-  const theo = keo?.(tuanMoiCua(kiem.bai), { homNay: demoToday(), quanTri });
+  const theo = keo?.(tuanMoiCua(kiem.bai), { homNay, quanTri });
   if (theo?.chan.length) throw badRequest(theo.chan.join(' · '));
   const chan = kiem.bai.filter((b) => b.ghiChu === 'chan');
   if (chan.length) {
@@ -853,6 +856,8 @@ export function luuDot(p: Principal, i: {
         sit: d.sit, amc: d.amc, ly: `Dời theo MT${a.attempt_no}` }))),
     ];
   })() : null;
+  /* S5 L43: MỘT chuông Head + BPXL cho cả đợt (mọi kỹ năng, cả lượt kéo theo) — tuần của kỹ năng dời đầu tiên. */
+  const baoDot = () => { if (!i.khiTao && !i.khongBaoMt && doi.length) baoDoiLichMt(p, a, String(doi[0].den).slice(0, 10), homNay); };
   return tx(() => {
     for (const k of i.kyNang) {            // bo=true: đang bắt buộc → bỏ; bo=false: đang bỏ → đưa lại
       const r = rows.find((x) => x.skill === k.skill);
@@ -860,6 +865,7 @@ export function luuDot(p: Principal, i: {
     }
     if (lo) {
       ghiDoiTheoLo(p, lo(), demoToday());
+      baoDot();
       return { ok: true as const, doi: doi.map((b) => b.skill), keoTheo: sau.map((l) => `MT${l.no}`) };
     }
     for (const b of doi) {
@@ -871,8 +877,9 @@ export function luuDot(p: Principal, i: {
         setSkillSkip(p, i.attemptId, b.skill, false);
         if (loadSkillRows([i.attemptId]).get(i.attemptId)!.find((r: any) => r.skill === b.skill)?.planned_period_id === periodId) continue;
       }
-      setSkillWeek(p, i.attemptId, b.skill, periodId, { reason: i.reason ?? null, force: true, khiTao: i.khiTao, khongBaoGvcn: i.khongBaoGvcn });
+      setSkillWeek(p, i.attemptId, b.skill, periodId, { reason: i.reason ?? null, force: true, khiTao: i.khiTao, khongBaoGvcn: i.khongBaoGvcn, khongBaoMt: true });
     }
+    baoDot();
     return { ok: true as const, doi: doi.map((b) => b.skill) };
   });
 }
@@ -1483,12 +1490,12 @@ export function xepHangLoat(p: Principal, i: {
         tx(() => { for (const [periodId, skills] of theoTuan) thiLai(p, { attemptId: attemptId!, skills, periodId, lyDo: i.lyDo ?? '', force: true }); });
       } else {
         luuDot(p, {
-          attemptId: attemptId!, force: true, reason: i.lyDo?.trim() || null, khongBaoGvcn: laThuong,
+          attemptId: attemptId!, force: true, reason: i.lyDo?.trim() || null, khongBaoGvcn: laThuong, khongBaoMt: true,
           /* Kỹ năng đang bỏ khỏi đợt mà vẫn có bài dời (rà #282: lượt đã huỷ hết kỹ năng) → `bo: false` = đưa lại rồi đặt tuần. */
           kyNang: doi.map((b) => ({ skill: b.skill, periodId: tuanDung[b.skill]!,
             ...(lo?.rows.get(attemptId!)?.some((r: any) => r.skill === b.skill && !r.required) ? { bo: false } : {}) })),
         });
-        if (laThuong) soEmDoi += 1;
+        soEmDoi += 1;   // T11 (lớp thường) · S5 L43 (MT): một chuông cả lớp
       }
       daLuu += 1;
       return dong;
@@ -1504,6 +1511,7 @@ export function xepHangLoat(p: Principal, i: {
   const { dong: ketQua, dao } = xepCoHoanTac(p, { bang: 'classes', id: i.classId }, studentIds, () => ({ dong: luuLo() }), () => daLuu > 0);
 
   if (laThuong) baoGvcnDoiLichThuongLop(p, i.classId, i.kind!.replace(/^cp(\d+)$/, 'checkpoint:$1'), soEmDoi, today);   // T11: một chuông cả lớp (bài mới tạo không tính)
+  else baoDoiLichMtLop(p, i.classId, i.attemptNo === 'moi' ? 'MT mới' : `MT${i.attemptNo}`, soEmDoi, today);   // S5 L43: Head + BPXL, một chuông cả lớp
   writeAudit({
     actorUserId: p.userId, action: 'ke_hoach.hang_loat', entityType: 'class', entityId: i.classId,
     entityLabel: laThuong ? nhanBaiThuong(i.kind!.replace(/^cp(\d+)$/, 'checkpoint:$1')) : i.attemptNo === 'moi' ? 'MT mới' : `MT${i.attemptNo}`,

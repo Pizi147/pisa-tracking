@@ -1321,20 +1321,21 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(/key: 'vi-pham'/.test(s) && /key: 'nhac-nho'/.test(s) && /key: 'tinh-hinh'/.test(s) && !/type="checkbox"|coCotChon/.test(s), 'lọc, không tick');
     assert(!/violation-warning/.test(docW('web/src/modules/students/StudentDetailPage.tsx')), 'hồ sơ không gọi violation-warning');
   });
-  check('N126 ㉖a · vi phạm "Đã xem" còn trong cửa sổ luật 3 vi phạm / 2 tuần ở khối chờ (dấu ✓) — CÙNG hàm cửa sổ với batBuocTu / macDinhTick; hết cửa sổ mới xuống Lịch sử', () => {
+  check('N126 ㉖a · cửa sổ luật 3 vi phạm / 2 tuần một hàm (batBuocTu / macDinhTick) · N158: bỏ nhóm "Đã xem trong 2 tuần" ở web (mọi `da_ghi_nhan` ở Lịch sử)', () => {
     /* Hôm nay T2 14/09/2026 → cửa sổ từ T2 07/09 (Thứ Hai tuần trước). */
     assert(d.dauCuaSoLuat3('2026-09-14') === '2026-09-07' && d.dauCuaSoLuat3('2026-09-20') === '2026-09-07', 'đầu cửa sổ');
     assert(d.conTrongCuaSoLuat3('2026-09-08', '2026-09-14') && d.conTrongCuaSoLuat3('2026-09-07', '2026-09-14') && !d.conTrongCuaSoLuat3('2026-09-06', '2026-09-14'), 'trong / ngoài cửa sổ');
     const y = fs.readFileSync(path.join(REPO3, 'shared/domain/yThuc.ts'), 'utf8');
     assert((y.match(/dauCuaSoLuat3\((v\.reportedOn|homNay)\)/g) ?? []).length >= 2 && !/addDaysIso\(mondayOfDate\((v\.reportedOn|homNay)\), -7\)/.test(y), 'batBuocTu / macDinhTick không dùng chung hàm cửa sổ');
     const s = docW(`${YT}/StudentYThucSection.tsx`);
-    assert(/conTrongCuaSoLuat3\(x\.ngay, d\.homNay\)/.test(s) && /daXem: true/.test(s) && /!daXemIds\.has\(x\.id\)/.test(s), 'tab HV: vi phạm đã xem trong cửa sổ chưa ở khối chờ / còn ở Lịch sử');
-    assert(/v\.daXem && <span/.test(docW(`${YT}/DongYt31.tsx`)), 'dấu ✓ đã xem ở ô Vấn đề');
+    /* N158: vi phạm chỉ "Vào lịch sử" sau ≥ 14 ngày kể từ lần bỏ ra → luôn ngoài cửa sổ 2 tuần; nhóm "Đã xem trong 2 tuần" + dấu ✓ đã gỡ. */
+    const c = docW(`${YT}/ClassYThucCard.tsx`);
+    assert(![s, c].some((x) => /Đã xem trong 2 tuần|daXemCuaSo|daXemCho|daXem: true/.test(x)) && !/v\.daXem/.test(docW(`${YT}/DongYt31.tsx`)), 'web còn nhóm "Đã xem trong 2 tuần" / dấu ✓ đã xem');
   });
   check('N126 ⑤ · hồ sơ lớp tab Ý thức đồng bộ hồ sơ HV: Lịch sử xem HẾT (không "Cả lịch sử", dòng ngoài chuỗi mờ + mã lớp `lopCu`) · ㉖a cùng hàm cửa sổ · số tab = số chip "Ý thức" (`chipViecLop`)', () => {
     const c = docW(`${YT}/ClassYThucCard.tsx`);
     assert(!/'Cả lịch sử'/.test(c) && !/hopPhamVi|setPhamVi/.test(c) && /duongYThucHv\(sid\)/.test(c) && /cu: x\.trongChuoi === false \? x\.lopCu/.test(c), 'hồ sơ lớp: còn phạm vi Lộ trình | Cả lịch sử / dòng cũ chưa mờ + mã lớp');
-    assert(/conTrongCuaSoLuat3\(x\.ngay, homNay\)/.test(c) && /dauCuaSoLuat3\(homNay\)/.test(c) && !/addDaysIso\(mondayOfDate\(homNay\), -7\)/.test(c) && /daXem: true/.test(c), 'hồ sơ lớp: cửa sổ 2 tuần không dùng hàm chung / thiếu ✓ đã xem');
+    assert(/dauCuaSoLuat3\(homNay\)/.test(c) && !/addDaysIso\(mondayOfDate\(homNay\), -7\)/.test(c), 'hồ sơ lớp: cửa sổ 2 tuần không dùng hàm chung');
     assert(/lopCu: v\.classCode/.test(fs.readFileSync(path.join(REPO3, 'server/src/yThuc/board.ts'), 'utf8')), 'board: dòng ngoài chuỗi chưa mang mã lớp');
     const pg = docW('web/src/modules/classes/ClassOverviewPage.tsx');
     assert(/chipViecLop\(viecLop\.data\?\.dongToi \?\? \[\], data\.id, moCaDong\)\.find\(\(c\) => c\.tab === 'y-thuc'\)/.test(pg) && /so: chipYt\.so/.test(pg), 'số tab Ý thức chưa cùng hàm với chip');

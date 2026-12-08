@@ -15,7 +15,8 @@ import { CHU_CHUYEN_LOP, PERMISSIONS, tuanLich } from '../../../shared/domain/in
 import { demoToday } from '../demoConfig.ts';
 import { addDays, badRequest, canXacNhan, chuTuDo, loi, notFound } from '../util.ts';
 import { require_, type Principal } from '../permissions.ts';
-import { writeAudit } from '../platform/audit.ts';
+import { notifyLo, writeAudit } from '../platform/audit.ts';
+import { XEP_LICH_SQL } from '../worklist/nguoiNhan.ts';
 import { emChuaCoLenh, huyNhieuLenh } from './lenhChuyen.ts';
 import { doiTrangThai } from '../students/trangThaiHv.ts';
 import { quetMoiNgay } from '../platform/mocHeThong.ts';
@@ -152,6 +153,19 @@ export function xoaLop(p: Principal, classId: number) {
 }
 
 /**
+ * S5 L44a (PTA 08/12): người kết thúc lớp → chuông "để biết" cho GV lớp + người xếp lịch (CVXL lớp, chưa ai nhận → BPXL chi nhánh), trừ người bấm.
+ * Hệ thống tự đóng lớp trống (`p = null`) không báo. Hai câu: đọc người nhận + chèn tin theo lô.
+ */
+function baoKetThucLop(p: Principal, c: any, ngay: string) {
+  const r = db().prepare(`SELECT (SELECT json_group_array(DISTINCT user_id) FROM teacher_assignments WHERE class_id = ?1 AND status = 'active') AS gv,
+    ${XEP_LICH_SQL('?1', '?2')} AS xl`).get(c.id, c.branch_id) as any;
+  const ds = new Set<number>([r?.gv, r?.xl].flatMap((x) => JSON.parse(x ?? '[]') as number[]));
+  ds.delete(p.userId);
+  notifyLo([...ds].map((userId) => ({ userId, kind: 'ket_thuc_lop', title: `Lớp ${c.code} đã kết thúc`, body: `${p.fullName} kết thúc lớp.`,
+    entityType: 'class', entityId: c.id, dedupKey: `ket-thuc-lop:${c.id}:${ngay}`, duong: `/hoc-vien/lop/${c.id}` })));
+}
+
+/**
  * POST /classes/:id/ket-thuc — kết thúc lớp không còn học viên đang học; lớp vào khu Lưu trữ. Quản lý của lớp hoặc Quản trị.
  * `p = null`: HỆ THỐNG (LOP-TRONG `dongLopTrong`) — không kiểm quyền, nhật ký người làm "Hệ thống" + `lyDo`.
  */
@@ -198,6 +212,7 @@ export function ketThucLop(p: Principal | null, classId: number, o: { lyDo?: str
       actorUserId: p?.userId ?? null, action: 'class.finished', entityType: 'class', entityId: classId, entityLabel: c.code,
       before: { status: c.status }, after: { status: 'finished', on: ngay, ...(o.lyDo ? { lyDo: o.lyDo } : {}), ...(ketThucEm.length ? { ketThucHoc: ketThucEm } : {}) },
     });
+    if (p) baoKetThucLop(p, c, ngay);
   });
   /* `ketThucHoc`: em vừa Kết thúc học cùng lớp — web Hoàn tác (Hoàn tác Kết thúc học hàng loạt + Mở lại lớp). `hen`: lớp chờ các em đã chốt chuyển đi. */
   return { ok: true, ma: c.code, finishedAt: conCho ? null : ngay, ketThucHoc: ketThucEm, hen: conCho > 0, conCho };

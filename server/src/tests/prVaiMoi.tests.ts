@@ -411,6 +411,14 @@ export async function runPrVaiMoiTests(t: any) {
       assert(await co(cx), 'CX: panel nhiều HV rỗng');
       assert(await co(leadMb), 'Lead TVV MB: panel nhiều HV rỗng');
       assert(!(await co(leadCp)), 'Lead TVV CP đọc được việc MB');
+      /* N171: mỗi em có trạng thái + quyền ghi + mô tả (câu đầu, dòng nhãn) trong CÙNG lượt GET — panel lô không gọi từng việc. */
+      const e = (await lo(leadMb))[vMb.id] as any;
+      assert(e.trangThai === 'mo' && typeof e.coThe === 'boolean' && 'ketQua' in e && e.ngayBao === null, `thiếu trạng thái / quyền: ${JSON.stringify(e)}`);
+      assert(e.moTa == null || (typeof e.moTa.cauDau === 'string' && Array.isArray(e.moTa.dong) && typeof e.moTa.luot === 'string' && typeof e.moTa.chuaDat === 'boolean'), `mô tả sai dạng: ${JSON.stringify(e.moTa)}`);
+      /* N171 r1: GVCN lớp em (chỉ xem) mở panel lẻ → có khối em, không quyền ghi (trước: {} → khối xoay mãi). */
+      const cn = one(`SELECT ta.user_id u FROM teacher_assignments ta JOIN enrollments e ON e.class_id = ta.class_id AND e.status = 'active' JOIN viec_bao_ph v ON v.student_id = e.student_id
+          WHERE v.id = ? AND ta.is_core = 1 AND ta.status = 'active' LIMIT 1`, vMb.id);
+      if (cn) { const g = (await lo(cn.u))[vMb.id] as any; assert(g && g.coThe === false, `GVCN không đọc được khối em chỉ xem: ${JSON.stringify(g)}`); }
     } finally { may.close(); }
   });
 }

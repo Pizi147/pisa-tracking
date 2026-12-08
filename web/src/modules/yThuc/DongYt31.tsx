@@ -30,8 +30,7 @@ export function ChipBacNho({ nhan }: { nhan: string }) {
 
 /** Một vi phạm trong ô Vấn đề. */
 export type VpO = { id: number; ngay: string; ten: string; mon: string | null; soTep?: number;
-  /** N126 ㉖a: đã bấm "Đã xem" nhưng còn trong cửa sổ luật 3 vi phạm / 2 tuần — ở khối chờ, dấu ✓ (N98). */ daXem?: boolean;
-  /** Vừa thao tác (vd vừa bấm Đã xem) — nền nhấn tại dòng. */ vua?: boolean };
+  /** Vừa thao tác (vd vừa ghi Nhắc nhở) — nền nhấn tại dòng. */ vua?: boolean };
 /** Một vi phạm (dòng thời gian / danh sách) → dòng ô Vấn đề: loại ngắn (nhóm) · môn L R W S G · 📎. */
 const MON1: Record<string, string> = { listening: 'L', reading: 'R', writing1: 'W', writing2: 'W', writing: 'W', speaking: 'S', pronunciation: 'P', grammar: 'G', listening_speaking: 'L+S', reading_writing: 'R+W' };
 export const vpOCua = (v: { id: number; ngay: string; ten: string; nhom?: string | null; skill?: string | null; skills?: readonly string[]; soTep?: number }): VpO =>
@@ -63,7 +62,6 @@ export function OVanDe({ nhom, dangMo, onMo, chu }: {
                   onClick={(e) => { e.stopPropagation(); onMo(v, e.currentTarget); }}
                   /* N126 ⑤: rê / focus lộ rõ là bấm được — nền + gạch chân tên + con trỏ tay. */
                   className={`group -ml-1 inline-flex min-h-6 max-w-full cursor-pointer items-center gap-1.5 whitespace-nowrap rounded border-0 px-1 text-left text-[13px] font-medium text-[color:var(--text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:var(--accent)] max-sm:min-h-11 ${dangMo === v.id ? `${VP_NEN} shadow-[inset_0_0_0_1px_var(--accent)]` : v.vua ? VP_NEN : `bg-transparent ${VP_HOVER}`}`}>
-                  {v.daXem && <span className="shrink-0 text-xs font-bold text-ok" title={t('Đã xem')}><span aria-hidden>✓</span><span className="sr-only">{t('Đã xem')}</span></span>}
                   <span className="shrink-0 text-xs font-medium tabular-nums text-dim">{ngay(v.ngay).slice(0, 5)}</span>
                   <span className="min-w-0 truncate" title={v.ten}><span className="decoration-[color:var(--accent)] underline-offset-[3px] group-hover:underline group-focus-visible:underline">{v.ten}</span>{v.mon && <> · <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded px-0.5 align-middle text-xs font-bold tabular-nums" style={{ background: 'rgb(var(--muted-bg-rgb))' }}>{v.mon}</span></>}</span>
                   {!!v.soTep && <span role="img" aria-label={t('có tệp')}>{KEP}</span>}

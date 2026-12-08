@@ -11,7 +11,7 @@ import {
 import { demoToday, getConfig, scenarioMode, setConfig } from '../demoConfig.ts';
 import { HttpError, badRequest, chuTuDo, forbidden, isIsoDate, loi, notFound, toInt } from '../util.ts';
 import { SESSION_COOKIE, createSession, datGocNhin, destroySession, principalOf, requireAuth } from '../auth.ts';
-import { activeAt, bangLop, boVaiBpxl, can, classScopeSql, coVaiCx, cnMacDinhBpxl, laGvSpeaking, loadPrincipal, lopDayDu, permissionSummary, require_, scopeFor, type Principal } from '../permissions.ts';
+import { activeAt, bangLop, boVaiBpxl, can, classScopeSql, coVaiCx, cnMacDinhBpxl, laGvSpeaking, loadPrincipal, lopDayDu, napTruocPhamVi, permissionSummary, require_, scopeFor, type Principal } from '../permissions.ts';
 import { khungPhamVi, navOf } from '../platform/nav.ts';
 import * as attachmentSvc from '../platform/attachments.ts';
 import * as khoiPhucRacSvc from '../platform/khoiPhucRac.ts';
@@ -1854,17 +1854,48 @@ api.get('/y-thuc/bao-ph-lo', requireAuth, wrap((req) => {
   const pXem = coVaiCx(p) && phamViXemViec(p) ? nhinNhuQl(p) : p;
   const cua = new Set(baoPhSvc.viecBaoPhCuaToi(pXem, { today: demoToday(), tatCa: true, branchId: null }).map((x) => x.viecId));
   /* LPB-2b: + việc nguồn Chuyển lớp (`lenh_chuyen_id`; gộp với Kết quả Final thì có cả hai) — cùng câu, cùng quyền. */
-  const nguon = db().prepare(`SELECT v.id, v.phoi_hop_id AS ph, x.attempt_id AS luot, v.lenh_chuyen_id AS lenh FROM viec_bao_ph v LEFT JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id
-      WHERE v.id IN (SELECT value FROM json_each(?1)) AND (v.phoi_hop_id IS NOT NULL OR v.lenh_chuyen_id IS NOT NULL) AND (v.id IN (SELECT value FROM json_each(?2)) OR v.phu_trach_id = ?3)`)
-    .all(JSON.stringify(xin), JSON.stringify(xin.filter((id) => cua.has(id))), p.userId) as { id: number; ph: number | null; luot: number | null; lenh: number | null }[];
-  if (!nguon.length) return {};
-  const coPh = nguon.filter((r) => r.luot != null);
+  /* N171 (mockup v35): + trạng thái · Kết quả (khối Kết quả, chưa có thì lần ghi cuối) · ngày báo · quyền ghi của từng em — CÙNG câu. Em đã xong rời danh sách việc
+     của tôi nhưng ở lại trong lô (✓ + Mở lại) → việc không còn mở đọc được khi người xem ghi được (`coTheGhi`). */
+  const nguon = (db().prepare(`SELECT v.id, v.phoi_hop_id AS ph, x.attempt_id AS luot, v.lenh_chuyen_id AS lenh, v.trang_thai, v.han_chon, v.student_id, v.phu_trach_id, s.full_name AS ten,
+        s.consultant_user_id, ${baoPhSvc.CHI_NHANH_EM} AS em_branch, kq.noi_dung AS kq, lc.ghi_chu AS kq_cu, lc.ngay AS ngay_bao,
+        (v.id IN (SELECT value FROM json_each(?2)) OR v.phu_trach_id = ?3) AS cua
+      FROM viec_bao_ph v JOIN students s ON s.id = v.student_id LEFT JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id
+      LEFT JOIN viec_ket_qua kq ON kq.loai = 'bao_ph' AND kq.ref_id = v.id
+      LEFT JOIN viec_bao_ph_lan lc ON lc.id = (SELECT MAX(l.id) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id)
+      WHERE v.id IN (SELECT value FROM json_each(?1)) AND (v.phoi_hop_id IS NOT NULL OR v.lenh_chuyen_id IS NOT NULL)`)
+    .all(JSON.stringify(xin), JSON.stringify(xin.filter((id) => cua.has(id))), p.userId) as any[]);
+  napTruocPhamVi(nguon.map((r) => r.student_id));
+  const ghi = (r: any) => baoPhSvc.coTheGhi(p, { ...r, phoi_hop_id: r.ph });
+  /* N171 r1: người chỉ xem (GVCN, theo dõi) mở panel lẻ đọc được khối em (cùng luật `xemViecBaoPh`); việc của tôi không tốn thêm câu. */
+  const duoc = nguon.filter((r) => r.cua || ghi(r) || baoPhSvc.chiXemBaoPh(p, r, r.id));
+  if (!duoc.length) return {};
+  const coPh = duoc.filter((r) => r.luot != null);
   const chuoi = tuyenSvc.chuoiPhoiHop(p, coPh.map((r) => r.luot!));
-  const nd = phoiHopSvc.noiDungNguonTvvLo(p, coPh.map((r) => r.ph!));
-  const cl = tuyenSvc.loChuyenLop(p, nguon.filter((r) => r.lenh != null).map((r) => r.lenh!));
-  return Object.fromEntries(nguon.map((r) => {
+  const cl = tuyenSvc.loChuyenLop(p, duoc.filter((r) => r.lenh != null).map((r) => r.lenh!));
+  /* (a) PTA 08/12: gộp Kết quả Final + Chuyển lớp → mô tả Chuyển lớp thắng (c1). */
+  const nd = phoiHopSvc.moTaBaoPhLo(p, coPh.filter((r) => r.lenh == null).map((r) => r.ph!));
+  const fin = phoiHopSvc.ketQuaLuotThuongLo(Object.values(cl).map((l) => l.finalId).filter((x): x is number => x != null));
+  const ngayDu = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+  return Object.fromEntries(duoc.map((r) => {
     const l = r.lenh != null ? cl[r.lenh] : undefined;
-    return [r.id, { chuoi: (r.luot != null ? chuoi[r.luot]?.chuoi : l?.chuoi) ?? null, mayDien: r.ph != null ? nd.get(r.ph) ?? null : null, ...(l ? { lopMoi: l.lopMoi, tuan: l.tuan, tvv: l.tvv } : {}) }];
+    const f = l?.finalId != null ? fin.get(l.finalId) : undefined;
+    const moTa = l ? {
+      cauDau: `**${r.ten}** ${f?.dat ? 'đạt Final, ' : ''}chuyển **${l.lopCu ?? '—'} → ${l.lopMoi ?? '—'}**.`,
+      luot: '', chuaDat: false,   // dòng 2 lô chuyển lớp = tuần vào lớp (`tuan`)
+      dong: [
+        ...(f?.pct != null ? [{ nhan: 'Thực trạng', chu: `Final **${f.pct} %**${f.dat ? ', đạt' : f.dat === false ? ', chưa đạt' : ''}` }] : []),
+        { nhan: 'Lớp mới', chu: `**${l.lopMoi ?? '—'}**` },
+        ...(l.tuan ? [{ nhan: 'Vào lớp', chu: `**${l.tuan}**${l.ngayVao ? ` (thứ Hai ${ngayDu(l.ngayVao)})` : ''}` }] : []),
+        { nhan: 'GVCN lớp mới', chu: l.gvcnMoi ?? '*chưa phân công*' },
+      ],
+      datMon: null,
+    } : r.ph != null ? nd.get(r.ph) ?? null : null;
+    return [r.id, {
+      chuoi: (r.luot != null ? chuoi[r.luot]?.chuoi : l?.chuoi) ?? null, moTa,
+      trangThai: r.trang_thai, ketQua: r.kq ?? null, ketQuaCu: r.kq ? null : r.kq_cu ?? null, ngayBao: r.trang_thai === 'xong' ? r.ngay_bao ?? null : null, coThe: ghi(r),
+      /* [XM-1] đầu lô đổi người / hạn cho mọi em chưa xong — giá trị đang thấy của TỪNG em (so-và-đổi). */ ptCu: r.phu_trach_id ?? null, hanChon: r.han_chon ?? null,
+      ...(l ? { lopCu: l.lopCu, lopMoi: l.lopMoi, tuan: l.tuan, ngayVao: l.ngayVao, tvv: l.tvv } : {}),
+    }];
   }));
 }));
 api.get('/y-thuc/bao-ph/:id', requireAuth, wrap((req) => {
