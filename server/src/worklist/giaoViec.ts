@@ -1167,6 +1167,7 @@ export function suaTen(p: Principal, loai: LoaiGiao, id: number, body: { ten?: u
   if (!('tenCu' in body)) throw badRequest('Thiếu tên đang xem — mở lại việc rồi sửa.');
   if (!('ten' in body)) throw badRequest('Thiếu tên mới (gửi chuỗi rỗng để về tên máy đặt).');
   const v = docViec(loai, id);
+  requireDoc(p, v);   // rà #2792 P2: cổng đọc TRƯỚC khi ghi (cùng suaMoTa)
   if (!quyenTuyen(p, v)) throw forbidden('Chỉ người phụ trách, người giao, Head, Quản trị hoặc CX đổi được tên việc.');
   const go = chuTuDo(body.ten, 'Tên việc', TRAN_TEN);
   if (go && /[\r\n]/.test(go)) throw badRequest('Tên việc: một dòng.');

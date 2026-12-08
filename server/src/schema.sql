@@ -2492,12 +2492,6 @@ CREATE TABLE IF NOT EXISTS viec_mo_ta (
   loai TEXT NOT NULL, ref_id INTEGER NOT NULL, noi_dung TEXT NOT NULL, sua_boi INTEGER REFERENCES users(id), sua_luc TEXT NOT NULL,
   PRIMARY KEY (loai, ref_id)
 );
--- N167 tên ghi đè (PTA 08/12): TÊN người dùng đặt lại cho việc có khối giao việc — chỉ dòng đã đổi (về tên máy = xoá dòng); `ten` không gồm " · HV".
--- Đọc qua nhoThamChieu (trigger tg_tc_viec_ten_* ở cuối tệp); lịch sử viec_giao_lan truong 'ten'; dọn cùng các chỗ dọn viec_mo_ta. migrate/prTenGhiDe.ts.
-CREATE TABLE IF NOT EXISTS viec_ten (
-  loai TEXT NOT NULL, ref_id INTEGER NOT NULL, ten TEXT NOT NULL, sua_boi INTEGER REFERENCES users(id), sua_luc TEXT NOT NULL,
-  PRIMARY KEY (loai, ref_id)
-);
 -- KHAN (N84, chủ SP 30/11): cờ KHẨN CẤP của việc giao — một dòng mỗi việc đang khẩn (tắt = xoá dòng; lịch sử viec_giao_lan truong 'khan').
 -- loai ∈ LOAI_GIAO ∪ 'van_hanh' (việc giao tay `tasks`). Dọn cùng các chỗ dọn mô tả việc. Không lan từ cha sang con.
 CREATE TABLE IF NOT EXISTS viec_khan (
@@ -2629,6 +2623,12 @@ CREATE INDEX IF NOT EXISTS idx_viec_bao_ph_giao ON viec_bao_ph(phu_trach_id) WHE
 CREATE INDEX IF NOT EXISTS idx_sca_giao ON sos_coordination_actions(phu_trach_id) WHERE phu_trach_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_tinh_hinh_giao ON tinh_hinh_hoc_tap(phu_trach_id) WHERE phu_trach_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_meeting_phan_giao ON meeting_phan(phu_trach_id) WHERE phu_trach_id IS NOT NULL;
+-- N167 tên ghi đè (PTA 08/12): TÊN người dùng đặt lại cho việc có khối giao việc — chỉ dòng đã đổi (về tên máy = xoá dòng); `ten` không gồm " · HV". Đặt SAU khối GV-1 (phép kiểm GV1-9 cắt khối đó).
+-- Đọc qua nhoThamChieu (trigger tg_tc_viec_ten_* ở cuối tệp); lịch sử viec_giao_lan truong 'ten'; dọn cùng các chỗ dọn viec_mo_ta. migrate/prTenGhiDe.ts.
+CREATE TABLE IF NOT EXISTS viec_ten (
+  loai TEXT NOT NULL, ref_id INTEGER NOT NULL, ten TEXT NOT NULL, sua_boi INTEGER REFERENCES users(id), sua_luc TEXT NOT NULL,
+  PRIMARY KEY (loai, ref_id)
+);
 -- TL-1 (N61, chủ SP 20/11): TRẢ LẠI VI PHẠM — TVV của em / TVV cùng chi nhánh / CX / Head trả MỘT vi phạm (về người ghi; người ghi hết vai → GVCN → Head)
 -- hoặc cả lần xử lý (về GVCN). Đúng một trong violation_id / measure_id. nguoi_nhan = người nhận theo luật lúc trả (người phụ trách mặc định).
 -- trang_thai: mo | xong | rut (TVV rút trước khi GV trả lời). ket_qua (xong): da_sua | giu_nguyen (tra_loi ≥ 8) | da_xoa | thu_hoi | tvv_da_bao.

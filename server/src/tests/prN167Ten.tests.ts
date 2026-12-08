@@ -102,6 +102,12 @@ export async function runPrN167TenTests(t: any) {
     assert(ngoai, `seed: cần GV thường ở chi nhánh ${g.branchId}`);
     assert(ma(() => gv.suaTen(nguoi(ngoai), 'bao_ph', id, { ten: 'Lén đổi', tenCu: null })) === 403, 'GV ngoài: 403');
     assert(!get(`SELECT 1 AS c FROM viec_ten WHERE loai = 'bao_ph' AND ref_id = ?`, id), 'không ghi gì');
+    /* rà #2792 P2: GĐCN của chi nhánh (quyền tuyến) không đọc được em → 403 TRƯỚC khi ghi. */
+    if (ma(() => khoi(ngoai, 'bao_ph', id)) === 403) {
+      const gd = nguoi(ngoai); gd.grants.push({ id: -1, roleKey: 'branch_director', roleName: 'GĐCN', branchId: g.branchId, branchName: null, permissions: new Set() });
+      assert(ma(() => gv.suaTen(gd, 'bao_ph', id, { ten: 'GĐCN đổi', tenCu: null })) === 403, 'GĐCN không đọc được em: 403');
+      assert(!get(`SELECT 1 AS c FROM viec_ten WHERE loai = 'bao_ph' AND ref_id = ?`, id), 'GĐCN: không ghi gì');
+    }
     assert(gv.suaTen(P.admin, 'bao_ph', id, { ten: 'QT đặt', tenCu: null }).tenRieng === 'QT đặt', 'Quản trị sửa được');
   }));
 
