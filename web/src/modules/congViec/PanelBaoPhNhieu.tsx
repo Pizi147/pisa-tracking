@@ -74,11 +74,11 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
   const daBao = ds.filter((c) => lo?.[c.viecId!]?.trangThai === 'xong').length;
   const du = !!lo && tong > 0 && daBao === tong;
   const coThe = ds.some((c) => lo?.[c.viecId!]?.coThe);
-  /* Mockup v35 p1 dòng 2: "Progress W4 NOV · HV chưa đạt kỳ vọng" — lượt chung của lô (từ mô tả đã tải, không request thêm); lượt khác nhau → chữ nguồn như cũ. */
+  /* Mockup v35 p1 dòng 2: "Progress W4 NOV · HV chưa đạt kỳ vọng" (chữ web theo S3: "Dưới kỳ vọng") — lượt chung của lô (từ mô tả đã tải, không request thêm); lượt khác nhau → chữ nguồn như cũ. */
   const luot = [...new Set(ds.map((c) => lo?.[c.viecId!]?.moTa?.luot).filter(Boolean))] as string[];
   const chuaDat = ds.every((c) => lo?.[c.viecId!]?.moTa?.chuaDat);
   const dong2 = laChuyenLop ? (tuanChinh ? t('vào {tuan}', { tuan: tuanChinh }) : null)
-    : luot.length === 1 ? [dich(luot[0]), chuaDat ? t('HV chưa đạt kỳ vọng') : null].filter(Boolean).map((x) => x!.replace(/ /g, '\u00a0')).join(' · ')   // mỗi cụm một dòng (375)
+    : luot.length === 1 ? [dich(luot[0]), chuaDat ? t('Dưới kỳ vọng') : null].filter(Boolean).map((x) => x!.replace(/ /g, '\u00a0')).join(' · ')   // mỗi cụm một dòng (375)
       : nguon.slice(1).join(' · ') || null;
   const dau = dauViec({ lop: it.classCode, ngCanh: dong2 });
   const sauDoi = (k: number) => (doi: boolean, xong?: boolean, ngay?: string | null) => {

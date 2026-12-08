@@ -71,6 +71,11 @@ Không mất thao tác nào: Việc tiếp ›, Bỏ việc, Trả lại (lô vi
 - Lô dùng MỘT GET cho mọi em (không N lần `GET /giao-viec/bao_ph/:id`).
 - `/my-work/da-xong` / `vua-xong` (N175 lọc theo ngày xong): số câu không đổi (22–26); dòng +3 – 11. Trần giữ.
 
+## Check gộp với #2794 (09/12)
+- S3: dòng 2 đầu lô "HV chưa đạt kỳ vọng" → **"Dưới kỳ vọng"** (một nghĩa một chữ, luật S3 (3)); bỏ khoá dịch riêng.
+- TUYEN-2: lô nay cùng luật panel lẻ (r1) → em TVV khác cùng chi nhánh không còn bị bỏ; TVV chi nhánh ghi được như ở panel lẻ (`coTheGhi` ∋ `coQuyenBuocTiep`, luật có sẵn). Phép kiểm đổi: lô `coThe` = `coTheGhi` của panel lẻ từng việc; chi nhánh khác vẫn {}.
+- `scripts/man-gv.json` + `KhoiEmBaoPh.tsx`.
+
 ## Rà impeccable
 - `impeccable detect` (PanelBaoPhNhieu · KhoiEmBaoPh · PanelBaoPhTvv): 0 mẫu xấu.
 - critique (ảnh lo / cl / le / chi-doc · 1440 / 1280 / 375): không P0 / P1. Thứ bậc: tiêu đề việc → n/N + Phụ trách / Hạn → dòng em → Mô tả (khung viền) → ô Kết quả; trạng thái em bằng dấu + chữ, không chỉ màu.
