@@ -147,7 +147,11 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
     try {
       /* NHAP-DIEM-b: lớp thường cũng Hoàn tác (= gỡ "-", trả lịch tuần cũ) như gõ "-" ở lưới. */
       if (laThuong) await api.put(`/regular/attempts/${attemptId}/scores/${skill}`, { noShow: false });
-      else for (const o of skill === 'writing' ? ['writing1', 'writing2'] : [skill]) await api.put(`/attempts/${attemptId}/scores/${o}`, { noShow: false });
+      else for (const o of skill === 'writing' ? ['writing1', 'writing2'] : [skill]) {
+        /* N161: vắng đã chốt gỡ cả buổi ở ô đầu (`goVang`) — không gọi ô sau (BPXL không có quyền ô điểm). */
+        const r = await api.put<any>(`/attempts/${attemptId}/scores/${o}`, { noShow: false });
+        if (r?.goVang) break;
+      }
       invalidate('/attempts'); invalidate('/classes'); invalidate('/ke-hoach-test'); invalidate('/my-work'); invalidate('/regular');
       onDone();
     } catch (e: any) { toast.push('error', e.message); }

@@ -53,7 +53,7 @@ export type QuyenTT = {
   doiLich?: boolean;
   /** Chủ SP 28/10: tuần thi của kỹ năng ĐÃ QUA (Chủ nhật < hôm nay) — GVCN được "Dời lịch" (máy chủ `gvcnDoiMtCu`). */
   quaTuan?: boolean;
-  /** BPXL-1 (N57): false = Quản lý lịch không có quyền điểm (BPXL) — không Vắng / Huỷ điểm / Khôi phục điểm. Bỏ trống = có. */
+  /** BPXL-1 (N57): false = Quản lý lịch không có quyền điểm (BPXL) — không Huỷ điểm / Khôi phục điểm (Vắng lịch MT vẫn có — N161). Bỏ trống = có. */
   diem?: boolean;
 };
 
@@ -78,13 +78,15 @@ export function thaoTacKyNang(tt: TrangThaiTT, q: QuyenTT): { chinh: ThaoTac | n
   const nguoiHuy = q.nhapDiem || q.gvcn || qlDiem;
   const huyDiem: ThaoTac[] = nguoiHuy ? ['huy-diem'] : [];
   const traLai: ThaoTac[] = nguoiHuy ? ['khoi-phuc-diem'] : [];
+  /* N161 (chủ SP 08/12): Vắng lịch MT — thêm người xếp lịch (BPXL) dù không có quyền điểm; lớp thường giữ như cũ. */
+  const ghiVang = nguoiHuy || (ql && q.laFt);
   switch (tt) {
     /* Chủ SP 06/11: môn đã xoá → "Khôi phục" một bấm (tuần cũ giữ); muốn đổi tuần thì Dời (L5). */
     case 'khong-yeu-cau': return { chinh: ftQl ? 'khoi-phuc-kn' : null, menu: ftQl ? ['doi-lich'] : [] };
     case 'chua-xep': return { chinh: ql ? 'dat-lich' : null, menu: [...huyDiem] };
     case 'chua-toi-tuan': return { chinh: q.nhapDiem ? 'nhap-diem' : null, menu: [...(ql ? ['doi-lich'] : []), ...huyDiem] as ThaoTac[] };
     case 'dang-thi': return { chinh: q.nhapDiem ? 'nhap-diem' : null,
-      menu: [...khoiPhuc, ...(nguoiHuy ? ['bao-vang'] : []), ...(han ? ['doi-han'] : []), ...(doi ? ['doi-lich'] : []), ...huyDiem] as ThaoTac[] };   // NHAP-DIEM-a: GV nhập được ô có Vắng
+      menu: [...khoiPhuc, ...(ghiVang ? ['bao-vang'] : []), ...(han ? ['doi-han'] : []), ...(doi ? ['doi-lich'] : []), ...huyDiem] as ThaoTac[] };   // NHAP-DIEM-a: GV nhập được ô có Vắng
     /* PR-MTb T20: Quản lý / Quản trị dời được kỹ năng đã có điểm (điểm đi theo; máy chủ `setSkillWeek` `quanLy`). LUAT-34 (L3): "Đủ điểm"
      * không còn khoá — Huỷ điểm theo quyền sửa ô. */
     case 'co-diem': return { chinh: q.nhapDiem ? 'sua-diem' : null,
@@ -114,7 +116,7 @@ export const CHU_MUC_HOP: Record<MucHop, string> = {
   'doi-tuan': t('Dời'), 'bao-vang': t('Vắng'), 'bo-ky-nang': t('Xoá'), 'doi-han': t('Dời hạn chấm'), 'huy-diem': t('Huỷ điểm'), 'nhat-ky': t('Lịch sử'),   // GD-4c (10-ra-dong-bo C2): lịch sử sửa của lượt = "Lịch sử", "Nhật ký" chỉ cho trang nhật ký chung
 };
 
-/** BPXL-1: Vắng / Huỷ điểm mờ với người chỉ xếp lịch. */
+/** BPXL-1: Huỷ điểm mờ với người chỉ xếp lịch (Vắng lịch MT: N161 cho BPXL). */
 const viSaoChiLich = () => t('Việc của GV, Head');
 
 /** Vì sao mục mờ (≤ 6 từ). `moi` = đợt chưa tạo. */
@@ -146,9 +148,9 @@ export function menuHopKyNang(tt: TrangThaiTT, q: QuyenTT, moi: boolean): Array<
     'huy-diem': !moi && t.menu.includes('huy-diem'),
     'nhat-ky': !moi,
   };
-  const chiLich = q.diem === false && !moi;   // BPXL-1: Vắng / Huỷ điểm mờ — lý do tại nút
+  const chiLich = q.diem === false && !moi;   // BPXL-1: Huỷ điểm mờ — lý do tại nút (Vắng: N161)
   return (Object.keys(CHU_MUC_HOP) as MucHop[]).map((muc) => ({ muc, duoc: duoc[muc],
-    viSao: duoc[muc] ? null : chiLich && (muc === 'bao-vang' || muc === 'huy-diem') ? viSaoChiLich() : viSaoMo(muc, tt, moi) }));
+    viSao: duoc[muc] ? null : chiLich && muc === 'huy-diem' ? viSaoChiLich() : viSaoMo(muc, tt, moi) }));
 }
 
 /**
