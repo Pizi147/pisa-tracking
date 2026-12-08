@@ -207,6 +207,7 @@ export async function runLenLopTests(t: YThucTestKit) {
   const migLt2b: any = await import('../migrate/prLt2b.ts');
   const migLcb: any = await import('../migrate/prLcb.ts');
   const migOv3b: any = await import('../migrate/prOv3b.ts');
+  const migN163: any = await import('../migrate/prN163.ts');
   const REPO = pathMod.resolve(fileURLToPath(new URL('../../../../', import.meta.url)));
   const SCHEMA = fsMod.readFileSync(pathMod.join(REPO, 'server/src/schema.sql'), 'utf8');
   const colsOf = (db: any, table: string): string[] =>
@@ -241,6 +242,7 @@ export async function runLenLopTests(t: YThucTestKit) {
     migLt2b.migratePrLt2b(m, []);   // PR-LT2b thêm 6 cột vào cùng bảng
     migLcb.migratePrLcb(m, []);     // PR-LCb thêm cột huong_gvcn vào cùng bảng
     migOv3b.migratePrOv3b(m, []);   // OV-3b thêm 6 cột kq_de_xuat_* vào cùng bảng
+    migN163.migratePrN163(m, []);   // N163 thêm cột ky_vong_tutor vào cùng bảng
     assert(applied.length === 1 && /PR-LT/.test(applied[0]), `Phải báo đúng một dòng PR-LT: ${applied.join(' | ')}`);
     const fresh = new SqliteDb(':memory:');
     fresh.exec(SCHEMA);
