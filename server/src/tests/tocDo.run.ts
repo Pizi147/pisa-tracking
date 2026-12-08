@@ -1502,6 +1502,9 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
   /* PR-B (30/10): chụp lại GVBM toi · QL / QT tat-ca · QT tat-ca cn · GVS toi — đổi CÓ CHỦ Ý (luật chủ SP 30/10 "Cùng GV · không cần bàn giao"): seed kịch bản 6
      MB FOU 23 → lớp đích cùng GV mọi môn, nên mất các việc "Bàn giao môn …" của GVBM và chữ "chờ môn …" ở việc GVCN. So JSON origin/main ↔ nhánh: lệch CHỈ các dòng đó. */
   const ANH: Record<string, string> = {
+    /* L55 #2776 (chủ SP 07/12): chụp lại 8 băm — đổi CÓ CHỦ Ý: dòng Case GV / Head tạo tay `ten` = "Case tự tạo" (trước: mô tả Case; Case không mô tả không có `ten`).
+       So JSON ×3 trước #2776 ↔ sau, 11 góc: lệch CHỈ trường `ten` của các dòng đó (200 đổi + 10 thêm); QL / QT / ADMIN toi giữ.
+       Trước: GVCN toi 750dbb3b7b91d565, GVBM toi 035bec47c82e7c1d, GVCN_THUONG toi 750dbb3b7b91d565, QL tat-ca 61c32d618163c7ab, QT tat-ca 03f1399ce35e2200, QT tat-ca cn e077947aa3b399c3, QL gvcn 0ff2faecdcadf734, GVS toi 3895db1fe1192edf */
     /* N128 ④ (chủ SP 02/12, bỏ Bảng giao việc): chụp lại 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý: "Tất cả" của Head / QT có việc Vận hành đang mở
        của NGƯỜI KHÁC (đứng tên người giữ). So JSON QT "Tất cả" (×1) mã trước ↔ sau: lệch CHỈ thêm dòng `mgmt:*` việc GỐC của người khác (items + dong), nhóm `mgmt` và `summary.total / overdue`.
        Trước: QL tat-ca 263cb990d41d1286, QT tat-ca 18f2a5b3766c2962, QT tat-ca cn 45fb12d9ab811a71 (main sau N131) */
