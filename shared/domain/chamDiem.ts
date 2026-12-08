@@ -9,6 +9,7 @@ import { mondayOfDate } from './week.ts';
 import { addDaysIso } from './sos.ts';
 import { t } from '../i18n/index.ts';
 import { fmtBand } from './display.ts';
+import { bandTieuChi } from './tongKetLoTrinh.ts';
 
 /** Lịch Test lọc lớp nào (PR-UX1 Q4): lớp người xem có phân công, hay cả phạm vi được xem. */
 export type PhamViLichTest = 'cua-toi' | 'tat-ca';
@@ -297,7 +298,7 @@ export function criteriaPatchFrom(vals: string[], cell: OCoDau, bandText = ''): 
   }
   const nums = vals.map((v) => (v.trim() === '' || v.trim() === '-' ? null : Number(v)));
   const filled = nums.filter((v) => v !== null) as number[];
-  const preview = !dash && filled.length === 4 ? Math.round((filled.reduce((a, b) => a + b, 0) / 4) * 2 + 1e-9) / 2 : null;
+  const preview = !dash && filled.length === 4 ? bandTieuChi(filled) : null;   // N169: làm tròn xuống, cùng hàm máy chủ
   /* P1: ô cũ có tiêu chí lẻ vẫn xem trước được; chỉ không thành lệnh (web chỉ gửi khi người dùng sửa ô). */
   if (filled.some((v) => kiemTieuChi(v))) return { dash, preview, patch: null, loi: LOI_TIEU_CHI_NGUYEN };
   const patch: PatchDiem = dash ? { noShow: true }

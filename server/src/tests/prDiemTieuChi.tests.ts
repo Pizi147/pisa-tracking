@@ -16,6 +16,8 @@ export async function runPrDiemTieuChiTests(t: YThucTestKit) {
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const loiCua = (fn: () => unknown): any => { try { fn(); return null; } catch (e: any) { return e; } };
   const L = d.LOI_TIEU_CHI_NGUYEN;
+  const dm: any = await import('../../../shared/domain/index.ts');
+  const { bandFromCriteria } = await import('../fasttrack/scoring.ts');
 
   check('N16 · DTC-1 · kiemTieuChi: số nguyên 0–9 / null hợp lệ; 6.5, -1, 10, NaN → câu số nguyên', () => {
     for (const v of [6, 0, 9, null]) assert(d.kiemTieuChi(v) === null, `${v} phải hợp lệ`);
@@ -65,6 +67,23 @@ export async function runPrDiemTieuChiTests(t: YThucTestKit) {
     assert(loiCua(() => attemptsSvc.saveScore(P.admin, aid, 'speaking', { criteria: [6, 6.5, 6, 6] }, t.TODAY)) === null, 'gửi lại y nguyên phải nhận');
     const e = loiCua(() => attemptsSvc.saveScore(P.admin, aid, 'speaking', { criteria: [7, 6.5, 6, 6], lyDo: 'Chấm lại P1' }, t.TODAY));
     assert(e?.status === 400 && e.message === L, `${e?.status} ${e?.message}`);
+  });
+
+  check('N169-1 · band tiêu chí làm tròn XUỐNG về 0.5: 6667 → 6 · 6677 → 6.5 · 6777 → 6.5 · 7777 → 7 (bandTieuChi, bandFromCriteria, xem trước web); Overall vẫn gần nhất', () => {
+    const ca: [number[], number][] = [[[6, 6, 6, 7], 6], [[6, 6, 7, 7], 6.5], [[6, 7, 7, 7], 6.5], [[7, 7, 7, 7], 7], [[0, 0, 0, 1], 0], [[8, 9, 9, 9], 8.5]];
+    for (const [c, b] of ca) {
+      assert(dm.bandTieuChi(c) === b && bandFromCriteria(c) === b, `${c} → ${dm.bandTieuChi(c)} / ${bandFromCriteria(c)}, cần ${b}`);
+      assert(d.criteriaPatchFrom(c.map(String), {}).preview === b, `xem trước ${c}`);
+    }
+    assert(dm.roundToHalf(6.25) === 6.5 && dm.lamTronXuongNua(6.25) === 6 && dm.lamTronXuongNua(6.5) === 6.5 && dm.lamTronXuongNua(6.75) === 6.5, 'roundToHalf giữ, lamTronXuongNua xuống');
+  });
+
+  check('N169-2 · saveScore speaking [6,6,6,7] → band lưu 6; [6,7,7,7] → 6.5', () => {
+    const aid = emFt('N169');
+    attemptsSvc.saveScore(P.admin, aid, 'speaking', { criteria: [6, 6, 6, 7] }, t.TODAY);
+    assert(o(aid, 'speaking').band === 6, `band ${o(aid, 'speaking').band}`);
+    attemptsSvc.saveScore(P.admin, aid, 'speaking', { criteria: [6, 7, 7, 7], lyDo: 'Chấm lại N169' }, t.TODAY);
+    assert(o(aid, 'speaking').band === 6.5, `band ${o(aid, 'speaking').band}`);
   });
 
   check('DTC-7 · demTieuChiLe: seed có ô lẻ → mảng không rỗng, soO > 0; chỉ đọc', () => {

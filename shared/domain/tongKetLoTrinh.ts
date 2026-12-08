@@ -66,6 +66,14 @@ export function roundToHalf(value: number): number {
   return Math.round(value * 2 + 1e-9) / 2;
 }
 
+/** N169 (chủ SP 08/12): band từ tiêu chí làm tròn XUỐNG về bậc 0.5 — 6 6 6 7 → 6 · 6 6 7 7 → 6.5 · 6 7 7 7 → 6.5. Overall 4 kỹ năng vẫn `roundToHalf`. */
+export function lamTronXuongNua(value: number): number {
+  return Math.floor(value * 2 + 1e-9) / 2;
+}
+
+/** N169: band W1 / W2 / S = trung bình 4 tiêu chí làm tròn xuống (`lamTronXuongNua`). Một hàm cho máy chủ (`bandFromCriteria`) và xem trước web. */
+export const bandTieuChi = (c: readonly number[]): number => lamTronXuongNua(c.reduce((a, b) => a + b, 0) / 4);
+
 export type KetQuaThiThat = {
   ovr: number | null; ketLuan: 'reached' | 'not_reached' | 'unknown';
   nhan: 'Đạt Target' | 'Chưa đạt Target' | 'Chờ kết quả thi thật' | 'Không thi' | 'Chờ đủ 4 kỹ năng' | 'Không có Target';
