@@ -2483,12 +2483,14 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .cvA-sub { display: block; }
     .cv-cot-dau { display: none; }
     /* v35 b1 · g1 (luật container cuối v30.css `.lg5 .v`): hai tầng — Lớp (84) · HV · hạn ｜ chi tiết dưới tên; có Phụ trách thì Phụ trách cuối tầng dưới. */
-    .cvA-v { display: grid; width: 100%; grid-template-columns: 84px minmax(0, 1fr) max-content; grid-template-areas: 'lop ai hn' '. ct ct'; grid-template-rows: auto auto;
+    .cvA-v { display: grid; width: 100%; grid-template-columns: max(84px, calc(var(--lop-ch, 0) * .54em + 8px)) minmax(0, 1fr) max-content; grid-template-areas: 'lop ai hn' '. ct ct'; grid-template-rows: auto auto;
       align-items: baseline; row-gap: 3px; padding: 10px 14px 10px 16px; }
     /* N126 ⑪ (mockup v30 375 `.v.co-pt`): có Phụ trách → chi tiết trải hết bề ngang, Phụ trách + hạn xuống tầng dưới — chi tiết không bị ép 3 tầng. */
     /* Chủ SP 03/12 (mockup v30 cuối `.lg5 .v.co-pt`): HAI tầng — Lớp · HV ｜ Phụ trách  /  chi tiết ｜ hạn (trước: ba tầng, dòng cao). */
     .cvA-v:has(.cvA-pt) { grid-template-areas: 'lop ai hn' '. ct pt'; }
     .cvA-v:has(.cvA-pt) .cvA-pt { justify-self: end; padding-left: 12px; max-width: 45cqi; }
+    /* XM-O-TAB-375: chi tiết rỗng (tên việc đã ở đầu mục, vd Chuyển lớp) → một tầng, không để tầng dưới trống. */
+    .cvA-v:not(:has(.cvA-pt)):has(> .cvA-ct > .cv-kt:only-child:empty) { grid-template-areas: 'lop ai hn'; } .cvA-v:not(:has(.cvA-pt)) > .cvA-ct:has(> .cv-kt:only-child:empty) { display: none; }
     .cvA-v .cvA-lop { grid-area: lop; white-space: normal; margin-right: 8px; } .cvA-v .cvA-ai { grid-area: ai; display: block; white-space: normal; } .cvA-v .cvA-hn { grid-area: hn; padding-left: 12px; }
     .cvA-v .cvA-ai .cv-nhan, .cvA-v .cvA-ai .cv-dau-nhap { margin-left: 6px; vertical-align: 1px; }
     .cvA-v .cvA-ai > .cvA-ten ~ * { margin-left: 6px; }   /* #2605 lệch 5: chip SOS / Khẩn sau tên (khối, không còn gap flex) — không dính tên */

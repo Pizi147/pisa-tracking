@@ -14,5 +14,6 @@
   {"cong_cu":"do-bang","pr":"LECH-BANG-XM3","ly_do":"PTA Tutor 20/11: ?goc=hieu-qua-pa mở trang Tổng hợp — «Theo tuần» là cùng bảng đã miễn PT-BANG ở phan-tich-tong-hop (mockup v8, cây thụt cấp, hàng con / hàng có dòng phụ cao theo nội dung)","khop":"^phan-tich-hieu-qua-pa-\\d+-(toi|sang) «Theo tuần» g[13] "},
   {"cong_cu":"thang-cot","pr":"TC-HV","ly_do":"hồ sơ HV: đầu trang 375 cắt chữ (· Lớp, n việc, tab), Hành trình / Kết quả Test xuống dòng — PR thẳng cột hồ sơ HV","khop":"^[0-9]+ hv-[a-z-]+ «(Chuyển trong danh sách|Việc cần làm|Nội dung hồ sơ học viên|Ý thức & Phối hợp|Hành trình|Kết quả Test)[^»]*» .* [cdt]$"},
   {"cong_cu":"thang-cot","pr":"TC-LOP","ly_do":"hồ sơ lớp: bảng HV 375, bảng Kỹ năng (Phân tích), tab Ý thức 375 — PR thẳng cột hồ sơ lớp","khop":"^[0-9]+ (lop-ft[a-z-]*|lop-thuong) «(section|Kỹ năng|Ý thức & Phối hợp)» .* [cdt]$"},
+  {"cong_cu":"thang-cot","pr":"XM-O-TAB-375","ly_do":"Công việc 375: mỗi mục một thẻ, cột Lớp rộng theo mã dài nhất của mục (mã 13 ký tự không gãy, mục mã ngắn giữ chỗ cho tên HV) — thẳng trong thẻ, lệch giữa hai thẻ","khop":"^375 cv-[^«]+«cv-dong» cột [23] c$"},
   {"cong_cu":"thang-cot","pr":"TC-TEST","ly_do":"Lịch Test / Điểm theo lớp: cột Lớp lệch 3 px (1440), bảng điểm Kết quả 8 px, bảng 375 — PR thẳng cột Test","khop":"^[0-9]+ test-[a-z-]+ «(Lớp|table|Bảng điểm [^»]*)» .* c$"}
 ]
