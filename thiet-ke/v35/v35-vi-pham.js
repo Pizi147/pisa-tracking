@@ -96,7 +96,7 @@ function khoiVp(v) {
       mt = `<p><b>Lê Hoàng Anh</b> đang ở <b>WL1</b> (từ W1 NOV). ${ds.length} vi phạm chờ xử lý → bậc kế tiếp <b>WL2</b>.</p>`;
       const nutXl = xuLyDuoc() && !RO && !S.vpX ? `<button type="button" class="nut nut-chinh nut-nho" data-vp="xl">Xử lý vi phạm · ${ds.length}</button>` : '';
       than = `<div class="vp-dau"><h4>Chờ xử lý<span class="so">${ds.length}</span></h4>${S.vpX ? `<span class="vp-dem">Đưa vào xử lý <b>${chon.length}</b> / ${ds.length + tichLs().length}</span>` : nutXl}</div><ul class="vpb">${ds.map((x) => dongVp(x, { chon: S.vpX, cho: 1 })).join('')}</ul>`;
-      if (S.vpX && lsCho.length) than += `<button type="button" class="vp-ls-nut vp-lsx" data-vp="lsx" aria-expanded="${S.vpLsx}"><span>Đã vào Lịch sử · tích lại = đưa vào xử lý</span><span class="so">${lsCho.length}</span>${chev(S.vpLsx ? 'xo' : '')}</button>${S.vpLsx ? `<ul class="vpb">${lsCho.map((x) => dongVp(x, { chonLs: 1 })).join('')}</ul>` : ''}`;
+      if (S.vpX && lsCho.length) than += `<button type="button" class="vp-ls-nut vp-lsx" data-vp="lsx" aria-expanded="${S.vpLsx}"><span>Đã vào Lịch sử</span><span class="so">${lsCho.length}</span>${chev(S.vpLsx ? 'xo' : '')}</button>${S.vpLsx ? `<ul class="vpb">${lsCho.map((x) => dongVp(x, { chonLs: 1 })).join('')}</ul>` : ''}`;
       if (S.vpX) than += formXuLy(chon.length);
     }
     than += lichSu(LS_A);

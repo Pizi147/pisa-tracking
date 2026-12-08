@@ -76,6 +76,6 @@
 .tg35 .xong-mau { display:inline-block; padding:0 5px; border-radius:4px; background:var(--ok-nen); color:var(--ok); font-weight:700; }
 .tg35 .nhap-mau { display:inline-block; width:12px; height:12px; border:1.5px dashed var(--soon); border-radius:50%; vertical-align:-1px; }
 /* N158 ③ vi phạm bắt buộc: chữ + dấu "!", không chỉ bằng màu · nhóm "Đã vào Lịch sử" trong form xử lý */
-.vp-bb { display:inline-flex; align-items:center; gap:4px; margin-left:8px; padding:0 7px; border-radius:6px; border:1px solid var(--bad-vien); background:var(--bad-nen); color:var(--bad); font:700 var(--c12) var(--phong); vertical-align:1px; }
+.vp-bb { justify-self:start; display:inline-flex; align-items:center; gap:4px; margin-top:2px; padding:0 7px; border-radius:6px; border:1px solid var(--bad-vien); background:var(--bad-nen); color:var(--bad); font:700 var(--c12) var(--phong); vertical-align:1px; }
 .vp-bb b { display:inline-grid; place-items:center; width:14px; height:14px; border-radius:50%; background:var(--bad); color:#fff; font:800 10px var(--phong); }
 .vp-lsx { margin-top:4px; font-weight:600; color:var(--text-dim); }
