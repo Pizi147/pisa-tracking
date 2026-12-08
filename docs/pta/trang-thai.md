@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 09/12 sáng — chủ SP duyệt trang sáng; giao **ĐỢT LÀM NỐT 09/12**: kế hoạch + bảng session `docs/superpowers/specs/2026-12-09-lam-not/00-ke-hoach.md` (S1–S8, N157 N158). Chưa mở session nào; PTA Plan mới mở theo mục 3 của tệp đó.
+Cập nhật: 09/12 — PTA Plan mới đã mở 5 session đợt LÀM NỐT (`docs/superpowers/specs/2026-12-09-lam-not/00-ke-hoach.md`, S1–S8). Chờ: S5 sau S3 merge · S4 code sau chủ SP duyệt v35 · S7 khi máy rảnh · S8 cuối.
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -25,7 +25,12 @@ Cập nhật: 09/12 sáng — chủ SP duyệt trang sáng; giao **ĐỢT LÀM N
 ## Session con (local_…; PTA mở)
 | Session | PR | Đang ở / bước tiếp |
 |---|---|---|
-| (không còn session con — ⑦ đã merge hết, archive) | | |
+| case-pa `local_90a680f3-c4b4-4dee-bbbb-3a89187df6bc` (S1) | — | N157 PA song song ≤ 3 + A3 + L55 / CV-CT-CAT; PR máy chủ trước |
+| vi-pham `local_ca9abdc3-7243-4b6e-a15c-b1a14d353844` (S2) | — | N158 máy chủ trước; giao diện chờ mockup B duyệt |
+| tuyen-viec `local_2a5ee447-0a55-4172-8cc4-22a5e248b6d0` (S3) | — | L01–L04a L07 L30–L34 máy chủ trước; merge → mở S5 |
+| quyen-admin `local_6004995d-3f98-462c-97f4-07fb18f35e52` (S6) | #2694 | rebase + mucQuanLyHocVien + Huỷ chuyển lớp ⋯ |
+| mockup-v35 `local_1def09b3-160c-4092-adb2-08e5a0fad9dc` (S4 + S2) | — | B panel vi phạm trước, rồi A v35 Công việc → chủ SP duyệt |
+Lượt `npm run check`: session XIN PTA trước khi chạy; ban ngày cả máy 1, đêm ≤ 3. Đang chạy: (trống).
 
 ## Backlog mới (đã ghi plan.md Việc để sau)
 XM tab Công việc 375 xuống 2 dòng · TC-HV / TC-LOP / TC-TEST (máy đo `scripts/do-thang-cot.mjs`, `scripts/mien-do.json`) · CV-CT-CAT PA cắt ở Chi tiết · 4 mục khop-khac-n156 · N153 ④ để sau: hàng Đầu vào tab Học thuật + dauVaoCua bỏ baseline_attempt_id.
