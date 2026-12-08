@@ -40,7 +40,10 @@ Phạm vi: N158 · L60 · dữ liệu L61 (PR 1 máy chủ) — giao diện L61 
 - [x] Luật mốc mới + Khôi phục (commit `4f00059ad`): prYt4 / yThuc / prPb2b 583 đạt · nhóm Ý thức, tuyến, giao việc, báo PH, trả lại 596 đạt; trần `khoiPhuc` 33 (đo 23) · `hoanTacKhoiPhuc` 30 (đo 20)
 - [x] Migrate trên bản chép mig.sqlite: lần một "N158: thêm violations.khoi_phuc_luc", lần hai "Không có gì"
 - [x] `/code-review high` (commit `b05c9de1f`): sửa vi phạm rời lần xử lý khi Sửa → về cụm chờ (mốc `khoi_phuc_luc`), Khôi phục chặn vi phạm Dừng — Lưu trữ; nhóm liên quan 846 + prYt4 493 đạt
-- [ ] Ảnh trước | sau 3 chỗ gỡ Đã xem (lúc tới lượt check — RAM) → check → PR 1
+- [x] PTA 09/12: luật 3 bị bỏ ra vào Lịch sử, dấu Đã xem cũ = một lần bỏ ra (commit N158 PTA 09/12)
+- [x] check 08/12 đạt (máy chủ chia 6 nhóm × ≤ 300 s: 6 809 + tốc độ 93; sqld bỏ qua; tsc web; 8 kiem-*) · sau rebase #2694: build + tsc + 7 tệp chồng lấn 646 đạt
+- [x] Ảnh trước | sau 3 cặp: scratchpad `anh-daxem/cap-*.png` (không commit) · khop-khac: `khop-khac-vi-pham.md`
+- [ ] PR 1 → PTA merge
 
 Tốc độ: seed `GET /giao-viec/xu_ly` 12 → 16 câu (QL/QT, trần 23); bao_ph seed 20/19/19 không đổi; việc vi phạm 3 vi phạm: Trao đổi với PH (TVV) 18 · Đã thực hiện (Head) 19 câu.
 
