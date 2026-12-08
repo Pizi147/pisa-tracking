@@ -141,7 +141,7 @@ export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; 
                           : t('tạo Case khi HV vào lớp FT')}</span>
                       )}
                       {c.nn === 'hoc_sinh' && (
-                        <input className="field min-w-0 flex-1" maxLength={2000} value={c.lyDo} aria-label={t('Phương án của {ten}', { ten: e.ten })}
+                        <input className="field min-w-0 basis-full" maxLength={2000} value={c.lyDo} aria-label={t('Phương án của {ten}', { ten: e.ten })}
                           placeholder={t('Phương án của HV, ví dụ: tự học thêm 1 tháng')} onChange={(ev) => dat(e, { lyDo: ev.target.value })} />
                       )}
                     </div>
