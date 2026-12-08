@@ -179,7 +179,8 @@ export async function runPrS3ChuTests(t: YThucTestKit) {
   // ------------------------------------------------------------------ Task 4 · nút và hành động (nhóm D)
   khongCon('S3 (4) · Nút: thoát hộp là "Đóng" (không Thôi / Huỷ trần), Thao tác khác, Đánh dấu đã đọc, Nhập điểm, Thêm PA, Báo QL, Gửi Quản lý duyệt…', [
     /* PR-OV2b: "Thôi học" là tên việc đã duyệt (mockup overhaul-2 §6), không phải nút thoát hộp. */
-    ['Thôi', /\bThôi\b(?! học)/],
+    /* Vi phạm bộ B (mockup v35 v2, chủ SP duyệt ảnh 08/12): "Thôi" ở chân panel Xử lý = ra khỏi chế độ Xử lý (bỏ tích), panel vẫn mở — không phải nút thoát hộp. */
+    ['Thôi', /\bThôi\b(?! học|'\), onClick: thoiXl)/],
     /* v24 H1 (chủ SP 24/11): ô "Lý do từ chối" mở tại dòng có Huỷ · Gửi từ chối theo mockup — `t('Huỷ')` trong DsDuyet / TheYeuCau / HopChoDuyet được. */
     ['Huỷ (thoát hộp)', />Huỷ<|nhan: 'Huỷ'/],
     ['Thêm thao tác / Thao tác với lớp', /Thêm thao tác|Thao tác với lớp/],

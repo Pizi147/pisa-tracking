@@ -190,8 +190,8 @@ export async function runPrDichTests(t: any) {
       } finally { conn.exec('ROLLBACK TO dich4d; RELEASE dich4d'); }
       const w = doc('web/src/modules/yThuc/DongViPham.tsx');
       const cdd = doc('web/src/ui/ChuDich.tsx');
-      assert(w.includes('v.moTa.trim() ? d.chu(1)') && w.includes("t('Không có mô tả thêm')") && w.includes("d.chu(0).trim() || t('Vi phạm')"), 'DongViPham phải bỏ qua phần rỗng (tên dự phòng, không mô tả)');
-      assert(doc('web/src/modules/yThuc/ChiTietViPham.tsx').includes('d.moTa.trim() ? dg.chu(1)'), 'ChiTietViPham không được dịch chữ rỗng');
+      assert(w.includes('v.moTa.trim() ? <ChuNhe chu={d.chu(1)} />') && w.includes("t('Không có mô tả thêm')") && w.includes("d.chu(0).trim() || t('Vi phạm')"), 'DongViPham phải bỏ qua phần rỗng (tên dự phòng, không mô tả)');
+      assert(doc('web/src/modules/yThuc/ChiTietViPham.tsx').includes('d.moTa.trim() ? <ChuNhe chu={dg.chu(1)} />'), 'ChiTietViPham không được dịch chữ rỗng');
       assert(cdd.includes("x.goc.trim() !== ''") && cdd.includes('cac.filter((x) => !daDich.has') && cdd.includes('useDichGop') && cdd.includes('NutDichGop'), 'useDichGop phải bỏ chữ rỗng và chỉ gọi phần chưa có bản dịch');
     });
 

@@ -22,7 +22,7 @@ import { headCua } from '../worklist/nguoiNhan.ts';
 import { chotYeuCau } from '../duyet/yeuCau.ts';
 import { CHI_NHANH_EM, dongViecTheoXuLy } from './baoPhTvv.ts';
 import { NHAN_MAY_THU_HOI, dong, load } from './traLai.ts';
-import { apDungThuHoi } from './xuLy.ts';
+import { apDungThuHoi, rutThayThe } from './xuLy.ts';
 import { chotHanXuLy, trangThaiYThuc } from './trangThai.ts';
 import { noteMeasureChange } from './violations.ts';
 
@@ -75,6 +75,7 @@ export function huyNeuHetViPham(mid: number): boolean {
   const truoc = bacTruocNeuCoLanSau(m);
   if (!db().prepare(`UPDATE discipline_measures SET status = 'huy', updated_at = ? WHERE id = ? AND status = ?`).run(nowIso(), mid, m.status).changes) return false;
   if (m.status === 'cho_duyet') chotYeuCau(db(), { loai: 'y_thuc', doiTuongLoai: 'discipline_measure', doiTuongId: mid }, 'tu_dong', { lyDo: 'Hết vi phạm — lần xử lý đã huỷ' });
+  else rutThayThe(mid, 'Hết vi phạm — lần xử lý cũ đã huỷ');   // N159 x4 (PTA rà #2783 P3): không để đề xuất đổi bậc chờ trên lần đã huỷ
   for (const x of db().prepare(`SELECT id FROM vi_pham_tra_lai WHERE measure_id = ? AND trang_thai = 'mo'`).all(mid) as any[]) dong(load(x.id), null, { trangThai: 'xong', ketQua: 'tu_rut' });
   dongViecTheoXuLy(mid, 'system_huy', 'Hết vi phạm — máy rút vì GV không phản hồi trả lại', null);
   chotHanXuLy([m.student_id]);

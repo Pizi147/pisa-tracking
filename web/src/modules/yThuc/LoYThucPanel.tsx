@@ -86,6 +86,10 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, 
   const [tepRieng, setTepRieng] = useState<Record<number, TepChoMuc[]>>(cu?.tepRieng ?? {});
   /** Nháp tệp đã tạo mà HV chưa lưu xong — đóng panel thì dọn (như panel một HV). */
   const nhapDo = useRef(new Map<number, number>());
+  /* N159: mốc nạp danh sách vi phạm (lúc mở / tải lại) — vi phạm ghi SAU mốc này không tính là bị lần xử lý bỏ ra (máy chủ `kiemMoLuc`).
+     ponytail: giờ máy người dùng (máy chủ chặn mốc tương lai) — lệch giờ thì vi phạm vừa ghi có thể bị tính sai phía; lấy giờ máy chủ khi cần chính xác hơn. */
+  const moLuc = useRef<string | undefined>(undefined);
+  useEffect(() => { if (data) moLuc.current = new Date().toISOString(); }, [data]);
   const [bac, setBac] = useState<Record<number, number>>({});
   const [ngayTh, setNgayTh] = useState(cu?.ngayTh ?? homNay);
   const [nguoi, setNguoi] = useState<NguoiChon | null>(cu?.nguoi ?? { kieu: 'toi' });
@@ -171,7 +175,7 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, 
           }
           emGui.push({ studentId: sid, note: rieng[sid]?.trim() || undefined, bacDaThay: moiNhat(e).bac, tepBo: tepBo[sid]?.size ? [...tepBo[sid]] : undefined, nhapId });
         }
-        const r = emGui.length ? await api.post<{ em: KqEm[] }>(duong, { em: emGui, performedOn: ngayTh, ...nguoiThanhPayload(nguoi), note: moTa.trim(), idempotencyKey }) : { em: [] };
+        const r = emGui.length ? await api.post<{ em: KqEm[] }>(duong, { em: emGui, performedOn: ngayTh, ...nguoiThanhPayload(nguoi), note: moTa.trim(), idempotencyKey, moLuc: moLuc.current }) : { em: [] };
         return { em: [...r.em, ...loiTruoc] };
       }, (em) => {
         for (const x of em) if (x.ok) nhapDo.current.delete(x.studentId);

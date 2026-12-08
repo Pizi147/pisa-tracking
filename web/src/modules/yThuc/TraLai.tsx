@@ -3,12 +3,14 @@ import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { Truong, useNhap } from '../../ui/KhungPanel.tsx';
 import { NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
+import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { DsLichSu } from '../../ui/LichSuThayDoi.tsx';
-import { CHU_TOI_THIEU, VIOLATION_CATEGORY_LABEL, hanTraLai, mucHan, nhanLichSuViPham, ngay, shortDate, tenMon, type ViolationCategory } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU, VIOLATION_CATEGORY_LABEL, chuTron, hanTraLai, mucHan, nhanLichSuViPham, ngay, shortDate, tenMon, type ViolationCategory } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { ChipMon } from './BangLan.tsx';
 import { LOP_MUC_HAN, NhanChoGv } from '../../ui/Nhan.tsx';
 import { lucVn } from '../congViec/gioVn.ts';
+import { useToast } from '../../ui/Toast.tsx';
 
 /**
  * TRẢ LẠI VI PHẠM (TL-2, luật N61; mockup `thiet-ke/v22/tra-lai-vi-pham.html` T1–T3, T6b, T7b, T8b) — phần dùng chung phía TVV:
@@ -173,7 +175,8 @@ export function LichSuViPham({ id, hn }: { id: number; hn: string }) {
  * Dữ liệu dòng = dữ liệu panel đã nạp (không request thêm khi mở dòng).
  */
 export function DsViPhamBaoPh({ viPham, mo: dsMo, coTheTraLai, hn, onTraLai }: {
-  viPham: ViPhamBaoPh[]; mo: TraLaiMo[]; coTheTraLai: boolean; hn: string;
+  /** L61: cờ chung (panel Trao đổi với PH) hoặc theo từng vi phạm (`coTheTraLai` máy chủ của khối giao việc). */
+  viPham: ViPhamBaoPh[]; mo: TraLaiMo[]; coTheTraLai: boolean | ((id: number) => boolean); hn: string;
   onTraLai: (vid: number, lyDo: string) => Promise<void>;
 }) {
   const [moId, setMoId] = useState<number | null>(null);
@@ -182,12 +185,33 @@ export function DsViPhamBaoPh({ viPham, mo: dsMo, coTheTraLai, hn, onTraLai }: {
     <ul className="m-0 list-none overflow-hidden rounded-[10px] border p-0" style={{ borderColor: 'var(--line)' }} aria-label={t('Vi phạm')}>
       {viPham.map((x, i) => (
         <DongVp key={x.id} x={x} dau={i === 0} mo={moId === x.id} cho={dsMo.find((y) => y.violationId === x.id) ?? null} hn={hn}
-          traLaiDuoc={coTheTraLai && !dsMo.some((y) => y.violationId === x.id)} dangNhap={nhap === x.id}
+          traLaiDuoc={(typeof coTheTraLai === 'function' ? coTheTraLai(x.id) : coTheTraLai) && !dsMo.some((y) => y.violationId === x.id)} dangNhap={nhap === x.id}
           onBam={() => { setMoId(moId === x.id ? null : x.id); setNhap(null); }} onNhap={(b) => setNhap(b ? x.id : null)}
           onTraLai={async (lyDo) => { await onTraLai(x.id, lyDo); setNhap(null); }} />
       ))}
     </ul>
   );
+}
+
+/** L61: Trả lại một vi phạm (lý do đã kiểm ở `KhoiTraLai`) → đọc lại nơi gọi + Hoàn tác trên thông báo (cùng câu với panel Trao đổi với PH). */
+export function useTraLaiViPham(onDoi: () => void) {
+  const toast = useToast();
+  return async (vid: number, lyDo: string) => {
+    const r = await guiTraLai({ violationId: vid }, lyDo);
+    onDoi();
+    const ten = r.phuTrach.map((x) => x.ten).filter(Boolean).join(', ') || t('GV');
+    toast.hoanTac(t('Đã trả lại cho {ten}', { ten }), () => void hoanTacTraLai(r.id).then(onDoi, (e) => toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'))));
+  };
+}
+/** L61: một vi phạm của việc Ý thức (khối giao việc) — chữ như panel Trao đổi với PH + yêu cầu trả lại đang mở + người xem trả lại được không. */
+export type ViPhamCuaViecDong = ViPhamBaoPh & { traLai: TraLaiMo | null; coTheTraLai: boolean };
+/**
+ * L61 (luật công việc: "việc chính lẫn việc con đều cho xem HV có những vi phạm nào … người có quyền bấm được Trả lại ngay ở đó"): danh sách vi phạm của việc
+ * (dữ liệu đi cùng khối giao việc, không request thêm) — cùng dòng mở tại chỗ của panel Trao đổi với PH; Trả lại → Hoàn tác trên thông báo.
+ */
+export function ViPhamCuaViec({ ds, hn, onDoi }: { ds: ViPhamCuaViecDong[]; hn: string; onDoi: () => void }) {
+  const traLai = useTraLaiViPham(onDoi);
+  return <DsViPhamBaoPh viPham={ds} mo={ds.flatMap((x) => (x.traLai ? [x.traLai] : []))} coTheTraLai={(id) => !!ds.find((x) => x.id === id)?.coTheTraLai} hn={hn} onTraLai={traLai} />;
 }
 
 /** PR-2b (góp ý 4 "chữ dài cần đậm / tách dòng"): tách mô tả thành câu ngắn (theo dấu chấm / xuống dòng). */
@@ -246,7 +270,7 @@ function DongVp({ x, dau, mo, cho, hn, traLaiDuoc, dangNhap, onBam, onNhap, onTr
               {x.nguoiGhi && <> · <b className="font-semibold">{x.nguoiGhi}</b></>}{(x.skills?.length || x.skill) && <> · {t('buổi {mon}', { mon: (x.skills?.length ? x.skills : [x.skill!]).map((m) => tenMon(null, m)).join(' · ') })}</>}</dd>
             {x.moTa.trim() && <>
               <dt>{t('Mô tả')}</dt>
-              <dd className="m-0 grid gap-1 break-words leading-relaxed">{cauVa(d.chu(1)).map((c, i) => <span key={i}><DamSo chu={c} /></span>)}<span><NutDichGop d={d} /></span></dd>
+              <dd className="m-0 grid gap-1 break-words leading-relaxed">{chuTron(d.chu(1)) === d.chu(1) ? cauVa(d.chu(1)).map((c, i) => <span key={i}><DamSo chu={c} /></span>) : <span><ChuNhe chu={d.chu(1)} /></span>/* N174: có định dạng → hiện như mọi Mô tả */}<span><NutDichGop d={d} /></span></dd>
             </>}
             <TepViPham id={x.id} />
           </dl>

@@ -1667,6 +1667,19 @@ api.patch('/discipline-measures/:id/vi-pham', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return xuLySvc.suaViPhamXuLy(principalOf(req), pInt(req, 'id'), { violationIds: yThucBody(req).violationIds });
 }));
+/** N159 (Luồng D): Sửa CẢ LẦN xử lý trong một lần lưu — vi phạm · ghi chú · ngày · người · tệp bỏ; `traLaiId` = việc Sửa lần xử lý (lưu = gửi lại TVV);
+ *  `capNhatLuc` lệch → 409. Quyền + kiểm ở `xuLy.ts`. */
+api.put('/discipline-measures/:id/lan', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  const b = yThucBody(req);
+  return xuLySvc.suaLanXuLy(principalOf(req), pInt(req, 'id'), { violationIds: b.violationIds, note: b.note, performedOn: b.performedOn, performerSelf: b.performerSelf,
+    performerUserId: b.performerUserId, performerName: b.performerName, tepBo: b.tepBo, traLaiId: b.traLaiId, capNhatLuc: b.capNhatLuc });
+}));
+/** N159: Hoàn tác Sửa cả lần (người vừa lưu, ≤ 60 giây). */
+api.post('/discipline-measures/:id/lan/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return xuLySvc.hoanTacSuaLan(principalOf(req), pInt(req, 'id'));
+}));
 /** LUAT-5: đường xoá cũ chỉ còn trả lỗi (GVCN 403 · QL 400) — lần xử lý đã lưu đi "Thu hồi…" kèm lý do. */
 api.delete('/discipline-measures/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
@@ -1695,7 +1708,7 @@ api.post('/students/:id/y-thuc/xu-ly', requireAuth, wrap((req) => {
   const b = yThucBody(req);
   return xuLySvc.xacNhanXuLy(principalOf(req), pInt(req, 'id'), {
     violationIds: b.violationIds, performedOn: b.performedOn, performerUserId: b.performerUserId, performerName: b.performerName,
-    note: b.note, idempotencyKey: b.idempotencyKey ?? null, bacDaThay: b.bacDaThay, tepBo: b.tepBo, nhapId: b.nhapId,
+    note: b.note, idempotencyKey: b.idempotencyKey ?? null, bacDaThay: b.bacDaThay, tepBo: b.tepBo, nhapId: b.nhapId, moLuc: b.moLuc,
   });
 }));
 /** N146: nháp tệp của Xác nhận xử lý — tải tệp / liên kết riêng trước khi lưu (WL cần bằng chứng lúc chốt). Đóng panel → DELETE /y-thuc/xu-ly/:id. */
@@ -1740,7 +1753,7 @@ api.get('/y-thuc/xu-ly/:id', requireAuth, wrap((req) => {
 api.post('/students/:id/y-thuc/de-xuat', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const b = yThucBody(req);
-  return xuLySvc.deXuat(principalOf(req), pInt(req, 'id'), { kind: b.kind, customName: b.customName, violationIds: b.violationIds, note: b.note });
+  return xuLySvc.deXuat(principalOf(req), pInt(req, 'id'), { kind: b.kind, customName: b.customName, violationIds: b.violationIds, note: b.note, moLuc: b.moLuc });
 }));
 api.post('/y-thuc/xu-ly/:id/gui', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
@@ -1863,7 +1876,7 @@ api.get('/y-thuc/bao-ph/:id', requireAuth, wrap((req) => {
 api.post('/y-thuc/bao-ph/ghi', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const b = yThucBody(req);
-  return baoPhSvc.ghiKetQuaBaoPh(principalOf(req), { viecIds: b.viecIds, ketQua: b.ketQua, ngay: b.ngay, ghiChu: b.ghiChu, khoa: b.khoa });
+  return baoPhSvc.ghiKetQuaBaoPh(principalOf(req), { viecIds: b.viecIds, ketQua: b.ketQua, ngay: b.ngay, ghiChu: b.ghiChu, khoa: b.khoa, xuLyLuc: b.xuLyLuc });
 }));
 /* HAN-BAO-PH (chủ SP 03/11): sửa hạn { han: YYYY-MM-DD | null (về mặc định), hanCu } — quyền + 409 kiểm trong dịch vụ. */
 api.post('/y-thuc/bao-ph/:id/han', requireAuth, wrap((req) => {

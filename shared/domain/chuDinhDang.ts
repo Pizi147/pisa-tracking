@@ -71,6 +71,11 @@ export function chuTron(chu: string | null | undefined): string {
   return phanTichChu(chu).map((k) => (k.k === 'dong' ? tronDoan(k.doan) : k.muc.map((m) => `• ${tronDoan(m)}`).join('\n'))).join('\n');
 }
 
+/** N174: chữ trơn MỘT dòng cho dòng danh sách / bảng / hộp rê chuột — các dòng (và mục danh sách) nối bằng " · ", không vỡ bố cục. */
+export function chuMotDong(chu: string | null | undefined): string {
+  return chuTron(chu).split('\n').map((l) => l.replace(/^• /, '').trim()).filter(Boolean).join(' · ');
+}
+
 /** Ghi lại ký hiệu từ đoạn (dùng khi ô soạn chuyển nội dung đã định dạng về chuỗi lưu). */
 export function kyHieuDoan(ds: Doan[]): string {
   return ds.map((d) => {

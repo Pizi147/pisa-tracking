@@ -133,7 +133,8 @@ export const CAU_XOA_HOC_VIEN: readonly { bang: string; sql: string }[] = [
   { bang: 'viec_nhan_tin_dong', sql: `DELETE FROM viec_nhan_tin_dong WHERE lenh_id IN (${LE})` },
   /* Rà PTA #2777 (2): việc chính Chuyển lớp của lệnh (khoá = id lệnh, không AUTOINCREMENT) — gỡ khoá tuyến (đã Dừng hẳn ở `xoaHocVien`) để lệnh mới dùng lại
      id không mở lại việc cũ mang tên HV đã xoá; việc giữ lại như việc thường (Q3). Chụp thùng rác → khôi phục HV thì khoá về. */
-  { bang: 'tasks', sql: `UPDATE tasks SET tuyen_loai = NULL, tuyen_khoa = NULL WHERE tuyen_loai = 'chuyen_lop' AND tuyen_khoa IN (${LE})` },
+  /* N178: việc "Trao đổi với PH · kết luận FT" khoá = id HV — gỡ khoá cùng lý do. */
+  { bang: 'tasks', sql: `UPDATE tasks SET tuyen_loai = NULL, tuyen_khoa = NULL WHERE (tuyen_loai = 'chuyen_lop' AND tuyen_khoa IN (${LE})) OR (tuyen_loai = 'ket_luan_ft' AND tuyen_khoa = ?1)` },
   { bang: 'lenh_chuyen_lop', sql: `DELETE FROM lenh_chuyen_lop WHERE student_id = ?1 OR tu_yeu_cau_id IN (${Q})` },
   /* PR-DUYET: thẻ Chờ duyệt của em (đối tượng là PA/đề nghị dời/lộ trình của em — xoá cùng em) */
   { bang: 'yeu_cau_duyet', sql: 'DELETE FROM yeu_cau_duyet WHERE hoc_vien_id = ?1' },
@@ -166,7 +167,7 @@ export const CAU_XOA_HOC_VIEN: readonly { bang: string; sql: string }[] = [
   { bang: 'tinh_hinh_hoc_tap', sql: `DELETE FROM tinh_hinh_hoc_tap WHERE student_id = ?1` },
   { bang: 'measure_violations', sql: `DELETE FROM measure_violations WHERE violation_id IN (${V}) OR measure_id IN (${M})` },
   { bang: 'violation_history', sql: `DELETE FROM violation_history WHERE violation_id IN (${V})` },
-  { bang: 'discipline_measures', sql: `DELETE FROM discipline_measures WHERE id IN (${M})` },
+  { bang: 'discipline_measures', sql: `DELETE FROM discipline_measures WHERE id IN (${M}) OR thay_cho IN (${M})` },   // N159 x4: thay_cho trỏ lần cũ CÙNG em — một câu, FK kiểm cuối câu
   { bang: 'violations', sql: `DELETE FROM violations WHERE id IN (${V})` },
   { bang: 'sos_coordination_actions', sql: `DELETE FROM sos_coordination_actions WHERE id IN (${X})` },
   /* PR-LT2b: Mini Test trỏ lộ trình + bài Cuối khoá của em */

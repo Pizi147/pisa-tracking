@@ -19,6 +19,8 @@ import {
 export type XuLyEm = {
   id: number; kind: string; customName: string | null; status: MeasureStatus; performedOn: string | null; quyetLuc: string | null;
   cycleId: number | null; createdAt: string; violationIds: number[]; hanDuyet: string | null;
+  /** N159: lúc GVCN mở panel xử lý (null = dữ liệu cũ → `createdAt`) — vi phạm ghi sau mốc này không bị lần đó "bỏ ra". */
+  moLuc: string | null;
   /** N66: mốc ghi "xong" (`confirmed_at`, thiếu thì `created_at`) — so với mốc khai / sửa cấp bậc. */
   moc: string | null;
 };
@@ -112,6 +114,7 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
    *   loai 0: a = category · b = occurred_on · c = reported_on · d = ghi_nhan_luc · e = class_id · f = yeu_cau_xu_ly · g = khong_xu_ly_luc (LG-12) · h = khong_xu_ly_vuot (N50 câu 5) · i = nhom_ds (N82)
    *           j = created_at · k = khoi_phuc_luc (N158)
    *   loai 1: a = kind · b = status · c = performed_on · d = quyet_luc · e = violation_id · f = custom_name · g = created_at · h = hạn thẻ chờ · i = confirmed_at (N66)
+   *           j = mo_luc (N159)
    */
   const vp = new Map<number, ViPhamEm[]>();
   const xl = new Map<number, Map<number, XuLyEm>>();
@@ -124,9 +127,9 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
      UNION ALL
      SELECT 1, m.id, m.student_id, m.cycle_id, m.kind, m.status, m.performed_on, m.quyet_luc, mv.violation_id, m.custom_name, m.created_at,
             (SELECT y.han_duyet FROM yeu_cau_duyet y WHERE y.loai = 'y_thuc' AND y.doi_tuong_loai = 'discipline_measure'
-                AND y.doi_tuong_id = m.id AND y.trang_thai = 'cho'), m.confirmed_at, NULL, NULL
+                AND y.doi_tuong_id = m.id AND y.trang_thai = 'cho'), m.confirmed_at, m.mo_luc, NULL
        FROM discipline_measures m LEFT JOIN measure_violations mv ON mv.measure_id = m.id
-      WHERE m.student_id IN (${ph}) AND m.status != 'nhap'
+      WHERE m.student_id IN (${ph}) AND m.status NOT IN ('nhap', 'rut')
      ORDER BY 1, 6, 2`).all(json, json) as any[]) {
     if (r.loai === 0) {
       const a = vp.get(r.student_id) ?? []; vp.set(r.student_id, a);
@@ -138,7 +141,7 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
     let m = theoEm.get(r.id);
     if (!m) {
       m = { id: r.id, kind: r.a, customName: r.f ?? null, status: r.b, performedOn: r.c ?? null,
-        quyetLuc: r.d ?? null, cycleId: r.cycle_id ?? null, createdAt: r.g, violationIds: [], hanDuyet: r.h ?? null, moc: r.i ?? r.g ?? null };
+        quyetLuc: r.d ?? null, cycleId: r.cycle_id ?? null, createdAt: r.g, violationIds: [], hanDuyet: r.h ?? null, moc: r.i ?? r.g ?? null, moLuc: r.j ?? null };
       theoEm.set(r.id, m);
     }
     if (r.e != null) m.violationIds.push(r.e);
@@ -198,7 +201,8 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
     const xlBoRa = dsXl.filter((m) => m.status !== 'tu_choi').sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
     const boRaTu = (v: ViPhamEm): string | null => {
       const tu = v.khoiPhucLuc && v.khoiPhucLuc > v.createdAt ? v.khoiPhucLuc : v.createdAt;
-      const m = xlBoRa.find((x) => x.createdAt > tu && !x.violationIds.includes(v.id));
+      /* N159 (sửa [XM] panel mở): so với lúc GVCN MỞ panel — vi phạm ghi trong lúc panel đang mở chưa được thấy, không tính là bị bỏ ra. */
+      const m = xlBoRa.find((x) => (x.moLuc ?? x.createdAt) > tu && !x.violationIds.includes(v.id));
       /* PTA 09/12: dấu "Đã xem" cũ (`ghi_nhan_luc`, ngày — trước N158) = một lần bỏ ra; Khôi phục / rời lần xử lý sau đó thì bỏ qua. */
       const xem = v.ghiNhanLuc && !v.khoiPhucLuc ? v.ghiNhanLuc.slice(0, 10) : null;
       return [m ? ngayTheoGioVN(m.createdAt) ?? m.createdAt.slice(0, 10) : null, xem].filter((x): x is string => !!x).sort()[0] ?? null;

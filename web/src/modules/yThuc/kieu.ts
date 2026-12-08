@@ -20,6 +20,8 @@ export type ViPhamV4 = {
   yeuCauXuLy?: boolean; khongXuLy?: { luc: string; lyDo: string; boiName: string | null } | null;
   /** Lưu trữ (26/11): vi phạm Dừng (trước lần quay lại học) — không đếm "Trong 2 tuần", khớp `soBatBuoc` máy chủ. */
   dung?: boolean;
+  /** N158: mốc tự vào Lịch sử (còn chờ) / ngày đã vào — vi phạm bị một lần xử lý bỏ ra. */
+  vaoLichSu?: string;
   /** UI-3: số tệp bằng chứng (chỉ tab HV — `yThucHocVien`). */
   soTep?: number;
 };
