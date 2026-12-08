@@ -108,6 +108,7 @@ export type CaseLuot = { id: number; kyNang: string; band: number | null; kyVong
 /** N91 (máy chủ `yThuc/sosCha.ts`). */
 export type ChaSos = {
   /** E1: chỉ khi panel việc chính + người xem được Case. */ cases?: CaseLuot[];
+  /** L17: số MT · cấp SOS · tuần thi của lượt (máy chủ `chaCuaLuot`). */ attemptNo?: number | null; sos?: number | null; tuanThi?: string | null;
   attemptId: number; studentId: number; ten: string; phuTrach: { id: number; ten: string | null } | null;
   han: string | null; hanMacDinh: string | null; hanChon: string | null; trangThai: 'mo' | 'xong' | 'tu_xong'; xongLuc: string | null; xongBoi: string | null;
   moTa: string | null; moTaTuDong: boolean; conMo: number; coTheSua: boolean;
