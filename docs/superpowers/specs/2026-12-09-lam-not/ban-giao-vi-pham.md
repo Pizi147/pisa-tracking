@@ -21,9 +21,11 @@ Phạm vi: N158 · L60 · dữ liệu L61 (PR 1 máy chủ) — giao diện L61 
 ## 2. Thiết kế PR 1 (máy chủ)
 1. **Bỏ "Đã xem"** — gỡ 3 đường + `ghiNhan` / `luuGhiNhan` / `boGhiNhan` / `loGhiNhan`; GVCN tự ghi không ghi `ghi_nhan_luc` nữa. Cột + dữ liệu cũ GIỮ (Lịch sử vẫn đọc "Đã xem · ai" của dòng cũ); trạng thái KHÔNG đọc `ghi_nhan_luc` nữa.
    Web: chỉ GỠ các nút "Đã xem" (không vẽ mới) để main không còn nút gọi đường đã gỡ.
-2. **Tự vào lịch sử 2 tuần (tính lúc đọc):** vi phạm chưa vào lần xử lý nào, không bắt buộc, không "Không xử lý" → `moi` khi hôm nay < ngày ghi + 14; từ ngày ghi + 14 → `da_ghi_nhan` nhãn "Vào lịch sử". Bắt buộc (luật 3 / được yêu cầu) không tự vào lịch sử (vẫn là việc).
-   Mốc = NGÀY GHI (`reported_on`), không ngày xảy ra: vi phạm ghi lùi ngày không biến mất ngay khi GVCN vừa nhận tin.
-   Khôi phục (L07): vi phạm đã vào lịch sử vẫn chọn được vào lần xử lý (panel liệt kê ở nhóm gập, không tích sẵn — `macDinhTick.cuHon`) — không thêm cột.
+2. **Tự vào lịch sử (PTA chốt 09/12, lời chủ SP "nếu xử lý mà không đưa một số vi phạm vào thì vi phạm đó sẽ tự động chuyển vào lịch sử sau 2 tuần"):**
+   vi phạm bị một lần xử lý ghi SAU nó (theo `created_at`) mà không gồm nó → vào Lịch sử từ ngày lần đó (giờ VN) + 14, tính lúc đọc (`trangThai.ts` `boRaTu` → `ViPhamVao.boRaTu` → `trangThaiViPham`).
+   Lần xử lý tính: mọi trạng thái trừ `nhap` · `thu_hoi` · `huy` · `tu_choi`. Chưa có lần xử lý nào → ở lại cụm chờ (Mới) mãi. Bắt buộc / "Không xử lý" đi nhánh riêng như cũ.
+   **Khôi phục (L07, mockup B #2752):** cột `violations.khoi_phuc_luc` (migrate N158 chỉ thêm cột) · `POST /violations/:id/khoi-phuc` (vi phạm đang "Vào lịch sử" → Mới; chỉ lần xử lý ghi SAU mốc này mới bỏ ra lại) · `…/khoi-phuc/hoan-tac` (60 giây, mốc về giá trị cũ). Quyền như Xác nhận xử lý (GVBM 403). Lịch sử field `khoi_phuc` + nhật ký `violation.khoi_phuc(.hoan_tac)`.
+   Vẫn chọn được vi phạm Lịch sử vào lần xử lý (`macDinhTick.cuHon`, không tích sẵn).
 3. **Xử lý cả cụm:** cụm = mọi vi phạm `moi` / bắt buộc của HV → tích sẵn; đường ghi giữ `violationIds` = các vi phạm TÍCH (an toàn hơn gửi danh sách bỏ tích: vi phạm ghi SAU lúc mở panel không bị xử lý ngầm).
    Tin "Vi phạm mới" của GVCN mở THẲNG panel Xử lý (cùng đường việc `yt_xu_ly`).
 4. **Thông báo lô:** một request cả lô (đã có); đọc HV một lần cho cả lô, không mỗi em một câu.
@@ -35,10 +37,21 @@ Phạm vi: N158 · L60 · dữ liệu L61 (PR 1 máy chủ) — giao diện L61 
 - [x] Cụm / tin / lô (tin "Vi phạm mới" → `&mo=xu-ly`, Nhắc nhở giữ tab Ý thức; lô đọc HV một lần)
 - [x] L61 dữ liệu: `KhoiGiaoViec.viPham` (`giaoViec.ts` `viPhamCuaViec`; `baoPhTvv.ts` `viPhamXuLy(mid, ids)`; `traLai.ts` `traLaiNhieuViPham`); chỉ đọc: không quyền nội dung → null, có → không Trả lại
 - [x] Phép kiểm: prYt4 N158 (cụm bỏ tích, Lịch sử chọn được, tin mở panel), TUYEN0-L60 + L61, `TRAN_L61` — chạy riêng 603 + 391 đạt; tốc độ 93 đạt
-- [ ] Xin lượt check → `/code-review high` → PR 1
+- [x] Luật mốc mới + Khôi phục (commit `4f00059ad`): prYt4 / yThuc / prPb2b 583 đạt · nhóm Ý thức, tuyến, giao việc, báo PH, trả lại 596 đạt; trần `khoiPhuc` 33 (đo 23) · `hoanTacKhoiPhuc` 30 (đo 20)
+- [x] Migrate trên bản chép mig.sqlite: lần một "N158: thêm violations.khoi_phuc_luc", lần hai "Không có gì"
+- [ ] `/code-review high` → xin lượt check → PR 1
 
 Tốc độ: seed `GET /giao-viec/xu_ly` 12 → 16 câu (QL/QT, trần 23); bao_ph seed 20/19/19 không đổi; việc vi phạm 3 vi phạm: Trao đổi với PH (TVV) 18 · Đã thực hiện (Head) 19 câu.
 
 ## 4. Để PR 2 (giao diện, chờ mockup-v35)
 - Khối vi phạm L61 + Trả lại tại chỗ (dữ liệu `viPham` đã có) · L62 "GV ghi # vi phạm" · nút Xử lý cả cụm có bỏ tích.
 - Dọn nhóm "Đã xem trong 2 tuần" ở web (`daXemCuaSo`, `daXemCho`, `lsVua`) → theo nhãn "Vào lịch sử".
+
+## 5. Quyết định PTA 09/12 + điểm mở
+- Điểm 2: gỡ 3 nút "Đã xem" ngay PR 1 (ClassYThucCard, StudentYThucSection, LoYThucPanel), ảnh trước | sau gửi PTA, không commit.
+- Điểm 3: luật mốc ở mục 2.2. **[XM] vi phạm bắt buộc** (luật 3 / được yêu cầu) không tự vào Lịch sử — PTA đang hỏi chủ SP.
+- Điểm 4: Khôi phục có cột + API + Hoàn tác ở PR 1; nút Khôi phục + nhóm gập "Đã vào lịch sử" vẽ ở PR 2 theo mockup.
+- **Câu (b) — hiện trạng:** việc `yt_xu_ly` chỉ sinh khi `soBatBuoc > 0` (luật 3 vi phạm / 2 tuần hoặc được yêu cầu) và không có đề xuất chờ (`giaoViec.ts` `docViec`, `mywork.ts` ~2125). Vi phạm lẻ chỉ có tin Để biết. Theo luật mới, chưa có lần xử lý nào thì vi phạm lẻ ở cụm chờ mãi. PTA đang hỏi chủ SP (giữ như hiện hành).
+- **[XM] dấu "Đã xem" cũ (bản chép 02/12, tính 08/12):** 133 vi phạm / 97 em đã có `ghi_nhan_luc` sẽ quay lại "Mới" (tổng 298 dấu). Toàn bộ: Mới 176 (130 xảy ra trước 24/11) · Vào lịch sử 23 · Quá hạn 33.
+  Đề xuất S2: coi `ghi_nhan_luc` cũ là một lần bỏ ra (Lịch sử từ ghi_nhan_luc + 14; 1 dòng ở `boRaTu`, không migrate) — đã hỏi PTA.
+- **N159 (plan.md dòng N159) — PR riêng SAU PR 1, máy chủ trước:** (1) trả lại một vi phạm: Sửa lại đủ trường + thêm / bỏ tệp (`guiLai` nhận tệp) · (2) trả lại cả lần: Giữ nguyên + lý do ≥ 8; Sửa lại tại chỗ (`suaViPhamXuLy` / `suaTepBo` / `suaXuLy`; đổi bậc đi đường Đề xuất) · (3) lần đã xử lý có Sửa + thêm vi phạm mới · (4) TVV đã báo PH → việc "Báo PH bổ sung" chỉ gồm vi phạm thêm; chưa báo → hiện ngay, giữ hạn; bỏ vi phạm ra → chỉ lịch sử + chuông · (5) đang chờ Head: Head đọc trực tiếp bản mới · (6) GVBM ghi vi phạm lúc lần xử lý đang đi → vào cụm + chuông GVCN, không tự thêm; sau lưu báo "1 vi phạm mới đang chờ" · (7) 409 khi `updated_at` lệch · (8) lịch sử + Hoàn tác. Phép kiểm mục 1–7. Trước N159 KHÔNG đổi trả lại / `guiLai` / `suaViPhamXuLy` / `thuHoi`.
