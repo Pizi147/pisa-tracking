@@ -118,6 +118,7 @@ import { migratePrTuyenQuaHan } from './migrate/prTuyenQuaHan.ts';
 import { migratePrN158 } from './migrate/prN158.ts';
 import { migratePrN169 } from './migrate/prN169.ts';
 import { migratePrN163 } from './migrate/prN163.ts';
+import { migratePrA3MoLaiPa } from './migrate/prA3DuLieu.ts';
 import { migratePrN172 } from './migrate/prN172.ts';
 import { migratePrMiniTestCau } from './migrate/prMiniTestCau.ts';
 import { migratePrQuaHanChung } from './migrate/prQuaHanChung.ts';
@@ -675,6 +676,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrN169(conn, applied));
   /* N163 (chủ SP 08/12): số buổi Tutor khi Không đạt kỳ vọng do Học viên — chỉ thêm cột. */
   buoc(() => migratePrN163(conn, applied));
+  /* N157 / A3 (chủ SP 08/12): một lần — mở lại PA GV mà Xác nhận PA quy chế luật cũ đã khép "Được thay thế" (khôi phục: khoiPhucPaN157). */
+  buoc(() => migratePrA3MoLaiPa(conn, applied));
   /* N172 (chủ SP 08/12): bảng bao_cao_ph_ls — lịch sử sửa Báo cáo PH; chỉ tạo bảng. */
   buoc(() => migratePrN172(conn, applied));
 
