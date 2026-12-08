@@ -452,16 +452,14 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
     </div>
   ) : (
     <div className="muc cs-buoc" data-tt={ttPa}>
-      <p className="muc-h">{dsPa.length > 0 ? t('Phương án · {n}', { n: dsPa.length }) : t('Phương án')}
+      <p className="muc-h max-sm:flex-wrap">{dsPa.length > 0 ? t('Phương án · {n}', { n: dsPa.length }) : t('Phương án')}
         {paChoMoTa && <span className="muc-phu inline-flex items-center gap-1"><IconKhoa />{t('chờ Mô tả Case')}</span>}
-        {themPaDuoc && !themPa && (
-          /* N157: đủ 3 PA đang chạy → nút tắt, lý do + bước tiếp ngay cạnh nút (máy chủ `themPaChan`, cũng chặn khi lưu). */
-          <span className="phai-h">
-            {data.themPaChan && <span id={`pa-chan-${data.id}`} className="text-[13px] font-normal text-slate-400">{dich(data.themPaChan)}</span>}
-            <button type="button" className={`btn btn-sm min-h-[44px] sm:min-h-0 ${dsPa.length ? '' : 'btn-primary'}`} disabled={!!data.themPaChan}
-              aria-describedby={data.themPaChan ? `pa-chan-${data.id}` : undefined} onClick={() => setThemPa(true)}>{t('+ Thêm PA')}</button>
-          </span>
-        )}
+        {themPaDuoc && !themPa && <>
+          {/* N157: đủ 3 PA đang chạy → nút tắt, lý do + bước tiếp cạnh nút (375: dòng riêng dưới tiêu đề); máy chủ `themPaChan`, cũng chặn khi lưu. */}
+          {data.themPaChan && <span id={`pa-chan-${data.id}`} className="ly-do sm:ml-auto max-sm:order-last max-sm:basis-full">{dich(data.themPaChan)}</span>}
+          <button type="button" className={`btn btn-sm min-h-[44px] sm:min-h-0 ${data.themPaChan ? 'max-sm:ml-auto' : 'ml-auto'} ${dsPa.length ? '' : 'btn-primary'}`} disabled={!!data.themPaChan}
+            aria-describedby={data.themPaChan ? `pa-chan-${data.id}` : undefined} onClick={() => setThemPa(true)}>{t('+ Thêm PA')}</button>
+        </>}
       </p>
       <div className="ds-pa">
         {themPa && themPaDuoc && (
