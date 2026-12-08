@@ -2641,13 +2641,11 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .chu-ds { margin: 2px 0; padding-left: 20px; list-style: disc; }
   .vb-nd { white-space: normal; }
   .vb-o { min-height: 88px; padding: 10px 14px; font-size: 14px; line-height: 1.5; resize: vertical; }
-  .vb-gap { display: grid; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
-  .vb-gap-dau { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border: 0; background: none; color: var(--text-dim); text-align: left; cursor: pointer; }
-  .vb-gap-dau:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
-  .vb-gap-dau .ten-gap { font-size: 13px; font-weight: 600; color: var(--text); }
-  .vb-gap-dau .tom-gap { font-size: 13px; color: var(--text-dim); }
-  .vb-gap > .vb { padding: 0 12px 12px; }
-  .vb-gap .vb-nd { border-color: transparent; padding: 0 2px; }
+  /* L13 (mockup v35 `.vp-noi.noi-cha`): Mô tả việc chính nổi ở việc con — nền + viền, mở sẵn, ngay dưới hàng Phụ trách / Hạn. */
+  .vb-noi { display: grid; gap: 10px; padding: 12px 14px 10px; border: 1px solid var(--accent-line); border-radius: 10px; background: var(--surface-2); min-width: 0; }
+  .vb-noi-dau { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .vb-noi-dau h4 { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-dim); white-space: nowrap; }
+  .vb-noi-dau .ten-cha { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--text); }
   @container (max-width: 899px) {
     .cv-nhom-bang { display: grid; grid-template-columns: repeat(var(--n2), minmax(min-content, auto)); }
     .cv-nhom-xem { display: grid; grid-template-columns: repeat(var(--k), minmax(0, 1fr)); gap: 1px; grid-column: span var(--sx); min-width: 0; }
