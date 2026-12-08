@@ -66,7 +66,22 @@ khi không chọn); tắt → thông báo người nhận đề xuất ở L34. 
 - ponytail (ghi vào mô tả PR): Hoàn tác chung `daoLai` không gọi hook tuyến lẻ (chỉ các Hoàn tác riêng của thêm HV / học lại / tạm dừng / quay lại) · `quetViecChinh` chỉ bắt việc đang mở · `tuyenLe` vài câu mỗi lớp khi tạo nhiều lớp (lô ≤ trần dòng tạo lớp, hiếm).
 
 ## 5. Ý 17.4 — thao tác khác nên có tuyến / việc lẻ (gửi PTA gom hỏi chủ SP, KHÔNG tự làm)
-(điền dần)
+Rà mọi đường ghi HV / lớp (`routes/index.ts`, 08/12). Đã có: chuyển lớp L30 · đổi GV L31 · thêm HV / lộ trình mới L32 · tạm dừng / bảo lưu · quay lại · mở lớp mới L34 · mở lại lớp (`deViec` sẵn).
+Luật "đầu ra trước": chỉ đề xuất VIỆC khi có người phải làm gì để HV có lịch / điểm / PH biết; còn lại chỉ chuông hoặc không gì.
+
+| # | Thao tác (đường) | Đề xuất | Lý do |
+|---|---|---|---|
+| 1 | Kết thúc học HV (`status` finished → Lưu trữ) | Ô "Tạo việc" như L34, mặc định TẮT: việc chính + TVV báo PH · BPXL gỡ lịch MT còn lại; tắt → chuông GVCN · TVV · BPXL | HV rời hẳn: lịch MT còn treo, PH cần biết; hiếm, cùng mẫu L34 |
+| 2 | Kết luận FT Đạt / Không đạt kỳ vọng (`ket-luan-ft`) | Không đạt → chuông TVV (không việc); hoặc việc lẻ "Trao đổi với PH · kết luận FT" nếu chủ SP muốn chắc PH được báo | Ảnh hưởng HV có lên FT không — PH nên biết; câu hỏi cho chủ SP |
+| 3 | Đổi tuần bắt đầu / mốc kiểm tra lớp (`classes/:id/progress`) | Chuông GV lớp · BPXL · TVV khi MT dời (gộp vào L43 của S5, mức lớp); không việc | Lịch thi cả lớp đổi; máy đã tự dời MT — chỉ cần biết |
+| 4 | Sửa thông tin cả lớp có MT dời (`sua-ca-lop`) | Như 3: chuông khi có MT dời | Cùng hậu quả với 3 |
+| 5 | Đổi TVV của HV (`PATCH students`) | Chuông TVV mới (+ TVV cũ); không việc | Việc TVV đang mở đã tự chuyển (`theoTvvHienTai`); không ảnh hưởng đầu ra |
+| 6 | Kết thúc lớp (`ket-thuc`, chỉ QT) | Chuông GV lớp · BPXL; không việc | Bước tiếp từng em đã có ở Cuối khoá |
+| 7 | CVXL nhận / bỏ / gán hộ lớp (`xep-lich`) | Chuông người nhận mới; không việc | Chỉ đổi người làm |
+| 8 | GVCN đề xuất chuyển lớp (`de-xuat-chuyen-lop`) | Giữ (đã là việc duyệt của QL; duyệt = lệnh → L30) | Đã có tuyến |
+| 9 | Xoá HV / xoá lớp / sửa hồ sơ thường | Không gì | Sửa sai dữ liệu; đã có Thùng rác + Hoàn tác |
+
+Khuyến nghị: chỉ #1 thành tuyến (ô mặc định TẮT, cùng mẫu L34); #2 hỏi chủ SP; #3–#7 làm ở S5 (chuông), không thêm việc.
 
 ## 6. Tiến độ
 - 09/12: đọc hiện trạng, soạn thiết kế, nhắn PTA D1–D3 + XM-1 XM-2.
