@@ -116,6 +116,7 @@ import { migratePrGhiDe } from './migrate/prGhiDe.ts';
 import { migratePrNguoiXong } from './migrate/prNguoiXong.ts';
 import { migratePrTuyenQuaHan } from './migrate/prTuyenQuaHan.ts';
 import { migratePrN158 } from './migrate/prN158.ts';
+import { migratePrA3MoLaiPa } from './migrate/prA3DuLieu.ts';
 import { migratePrMiniTestCau } from './migrate/prMiniTestCau.ts';
 import { migratePrQuaHanChung } from './migrate/prQuaHanChung.ts';
 import { migratePrChuCaseLopMoi } from './migrate/prChuCaseLopMoi.ts';
@@ -668,6 +669,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrNguoiXong(conn, applied));
   /* N158 (PTA chốt 09/12): violations.khoi_phuc_luc — Khôi phục vi phạm từ Lịch sử; chỉ thêm cột (sau rut_luc như schema.sql). */
   buoc(() => migratePrN158(conn, applied));
+  /* N157 / A3 (chủ SP 08/12): một lần — mở lại PA GV mà Xác nhận PA quy chế luật cũ đã khép "Được thay thế" (khôi phục: khoiPhucPaN157). */
+  buoc(() => migratePrA3MoLaiPa(conn, applied));
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');
   return { applied, skipped };
