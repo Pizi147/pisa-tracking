@@ -852,7 +852,8 @@ const kemCha = (p: Principal, t: Tuyen): Tuyen => {
   const len: BuocTuyen[] = d ? [{ khoa: 'len_sos', ten: `Lên SOS ${d.sos}`, trangThai: 'xong', chiTiet: [cha?.tuanThi ? tuanLich(cha.tuanThi, demoToday()) : null, `MT${d.mt}`].filter(Boolean).join(' · '),
     nguoi: null, laToi: false, ngay: ngay10(cha?.sosLuc), han: null, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false, viec: null,
     ...(kemCase ? { them: { diem: { overall: d.overall, kyVong: d.kyVong, mt: d.mt, target: d.target, tam: d.tam }, ...(d.thieu.length ? { thieu: d.thieu } : {}) } } : {}) }] : [];
-  const t2 = { ...t, buoc: [...len, ...t.buoc], xong: t.xong + len.length, tong: t.tong + len.length };
+  /* PTA 09/12: bước máy KHÔNG tính vào "Xong a/b" — cùng số với danh sách / chuỗi chấm (`xuat`) và dòng "SOS · HV" (`conTong`). */
+  const t2 = { ...t, buoc: [...len, ...t.buoc] };
   return cha ? { ...t2, cha, xong: cha.conTong - cha.conMo, tong: cha.conTong } : { ...t2, cha: null };
 };
 
