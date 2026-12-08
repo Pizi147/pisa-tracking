@@ -58,3 +58,21 @@ Phạm vi: danh sách Công việc (đầu trang, hàng lọc, dòng, mục, c�
 ## Tốc độ + compute (dev, vai GVCN 7)
 - Tải trang mặc định: 2 × `/my-work` (như trước). Lọc Đã hoàn thành / Tất cả: + 1 `/my-work/da-xong` (12–29 ms), chỉ khi chọn; tìm: + 1 da-xong (như trước).
 - `viecDaXong`: 0 câu thêm (thêm cột + subquery `report_periods` theo khoá chính trong cùng câu; Kết quả PA thêm `cycle_no`, `kind` cùng câu). Trần `tocDoDuong.ts` giữ.
+
+## Rà impeccable (critique + audit, 08/12, sau rebase lên #2766)
+- **Critique** (hai agent riêng: A chấm thiết kế, B chạy bộ dò): Nielsen **29/40**. Không có P0. Không có P1 nào do PR này gây ra.
+  - P1 "ⓘ trong panel" (L15): nằm ở khung panel, đã ghi (g) → để PR panel.
+  - P1 "số trên ô nhóm thành '–' khi đang tìm": luật N142 b4 (mockup v34), có từ trước, không đổi ở PR này.
+- **Bộ dò** (`detect` trên congViec): 6 phát hiện mức advisory, đều là `design-system-font-size` 16 / 20 px. Không dòng nào nằm trong diff. Báo nhầm vì DESIGN.md chưa ghi thang cỡ chữ (việc của planning).
+- **P2 ghi nhận, không sửa:**
+  - Cột "Hạn" ở Tất cả có cả ngày xong. Mockup v34 / v35 cũng vậy, đã có ✓ phân biệt.
+  - 375: chip S1 xuống dưới tên và mã lớp dài xuống 2 dòng trong cột 84 px. Mockup g1 cũng vậy.
+  - 375: chữ mẫu ô Tìm bị cắt. Ô dùng chữ 16 px để iOS không tự phóng to.
+  - Thứ tự hàng lọc khác nhau theo vai. Theo mockup a1 / a6.
+  - "+ Task" và "+ Giao việc": tên nút có từ trước.
+- **Audit** (đọc diff), 16/20:
+  - A11y 3: nút "?" có aria-label, cao 44 px ở 375; ô Lọc là role=dialog; dấu ✓ đi kèm chữ.
+  - Hiệu năng 4: thêm 0 request, 0 câu (xem mục Tốc độ).
+  - Responsive 3: 375 hai tầng, nút ≥ 44 px.
+  - Theming 3: màu theo token `--ok` / `--ok-bg-rgb`; cỡ chữ px theo mẫu nhà.
+  - Toàn vẹn 3.
