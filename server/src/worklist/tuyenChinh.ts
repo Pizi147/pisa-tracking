@@ -86,8 +86,10 @@ export function taoViecChinh(loai: LoaiTuyenChinh, ds: readonly ViecChinhMoi[]):
 
 /** Dòng việc chính đủ để tính người theo dõi mặc định. */
 export type ViecChinhTd = { id: number; tuyen_loai: string; tuyen_khoa: number; branch_id: number | null; class_id: number | null; assignee_user_id: number | null;
-  /** Người giữ việc con đã đọc cùng câu của nơi gọi (`CON_VC_SQL`, JSON) — có thì bỏ câu đọc việc con. */ con_u?: string | null };
+  /** Người giữ việc con đã đọc cùng câu của nơi gọi (`CON_VC_SQL`, JSON) — có thì bỏ câu đọc việc con. */ con_u?: string | null;
+  /** Lớp nguồn + đích của lệnh (Chuyển lớp, `LENH_VC_SQL`, JSON) đã đọc cùng câu của nơi gọi — có thì bỏ câu đọc lệnh. */ lenh_lop?: string | null };
 /** Câu SQL: người giữ việc con giao tay của việc chính `t` (JSON) — nơi gọi đọc cùng câu danh sách để `theoDoiViecChinh` không thêm câu. */
+export const LENH_VC_SQL = (t: string) => `CASE WHEN ${t}.tuyen_loai = 'chuyen_lop' THEN (SELECT json_array(l_.lop_nguon_id, l_.lop_dich_id) FROM lenh_chuyen_lop l_ WHERE l_.id = ${t}.tuyen_khoa) END`;
 export const CON_VC_SQL = (t: string) => `(SELECT json_group_array(c_.assignee_user_id) FROM tasks c_ WHERE c_.parent_task_id = ${t}.id AND c_.assignee_user_id IS NOT NULL)`;
 /**
  * PR ① (N167, N173 — ban-giao mục 8.4, 8.5): người theo dõi MẶC ĐỊNH của việc chính, tính khi đọc — Head + GĐCN + Admin chi nhánh (việc vận hành lớp) · GV lớp
@@ -102,12 +104,12 @@ export function theoDoiViecChinh(ts: readonly ViecChinhTd[]): Map<number, NguoiM
   if (ds.every((t) => t.con_u !== undefined)) for (const t of ds) con.set(t.id, t.con_u ? JSON.parse(t.con_u) : []);
   else for (const r of db().prepare(`SELECT parent_task_id AS p, assignee_user_id AS u FROM tasks WHERE parent_task_id IN (${DS_JSON}) AND assignee_user_id IS NOT NULL`)
     .all(J(ds.map((t) => t.id))) as { p: number; u: number }[]) (con.get(r.p) ?? con.set(r.p, []).get(r.p)!).push(r.u);
-  const cl = ds.filter((t) => t.tuyen_loai === 'chuyen_lop').map((t) => t.tuyen_khoa);
-  const lenh = new Map(cl.length ? (db().prepare(`SELECT id, lop_nguon_id AS n, lop_dich_id AS d FROM lenh_chuyen_lop WHERE id IN (${DS_JSON})`).all(J(cl)) as { id: number; n: number; d: number }[])
-    .map((r) => [r.id, [r.n, r.d]]) : []);
+  const cl = ds.filter((t) => t.tuyen_loai === 'chuyen_lop' && t.lenh_lop === undefined).map((t) => t.tuyen_khoa);
+  const lenh = new Map<number, number[]>(ds.filter((t) => t.lenh_lop).map((t) => [t.tuyen_khoa, JSON.parse(t.lenh_lop!)]));
+  if (cl.length) for (const r of (db().prepare(`SELECT id, lop_nguon_id AS n, lop_dich_id AS d FROM lenh_chuyen_lop WHERE id IN (${DS_JSON})`).all(J(cl)) as { id: number; n: number; d: number }[])) lenh.set(r.id, [r.n, r.d]);
   const tuyen = viecMoCuaTuyen(ds.filter((t) => coTuyenDung(t.tuyen_loai)).map((t) => ({ loai: t.tuyen_loai as LoaiTuyen, khoa: String(t.tuyen_khoa) })));
   for (const t of ds) {
-    ra.set(t.id, theoDoiMacDinh({ nhom: 'van_hanh_lop', cn: t.branch_id, lop: [t.class_id, ...(lenh.get(t.tuyen_khoa) ?? [])],
+    ra.set(t.id, theoDoiMacDinh({ nhom: 'van_hanh_lop', cn: t.branch_id, lop: [t.class_id, ...(t.tuyen_loai === 'chuyen_lop' ? lenh.get(t.tuyen_khoa) ?? [] : [])],
       giu: [...(con.get(t.id) ?? []), ...(tuyen.get(`${t.tuyen_loai}:${t.tuyen_khoa}`)?.nguoi ?? [])], tru: [t.assignee_user_id] }));
   }
   return ra;

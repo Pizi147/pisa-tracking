@@ -173,7 +173,7 @@ export async function runPrTheoDoiViecTests(t: YThucTestKit) {
     xoaNho();
     assert(!giaoViec.xemGiaoViec(gv, 'bao_ph', le).theoDoi.some((x: any) => x.id === gvbm), 'bỏ theo dõi mặc định vẫn còn ở panel');
     assert(!giaoViec.viecTheoDoi(gv).nhom.find((x: any) => x.loai === 'bao_ph')?.mo.some((d: any) => d.refId === le), 'bỏ theo dõi mặc định vẫn còn ở tab');
-    const ph = conn.prepare(`SELECT x.id, x.student_id FROM sos_coordination_actions x JOIN enrollments e ON e.student_id = x.student_id AND e.status = 'active' AND e.class_id = ? ORDER BY x.id LIMIT 1`).get(lop) as any;
+    const ph = conn.prepare(`SELECT x.id, x.student_id FROM sos_coordination_actions x JOIN enrollments e ON e.student_id = x.student_id AND e.status = 'active' AND e.class_id = ? WHERE NOT EXISTS (SELECT 1 FROM viec_bao_ph b WHERE b.phoi_hop_id = x.id) ORDER BY x.id LIMIT 1`).get(lop) as any;
     if (ph) {
       const sos = Number(conn.prepare(`INSERT INTO viec_bao_ph (student_id, nhan, han, trang_thai, tao_luc, phoi_hop_id) VALUES (?, 'TDV-7 SOS', ?, 'mo', ?, ?)`).run(ph.student_id, now.slice(0, 10), now, ph.id).lastInsertRowid);
       assert(!giaoViec.xemGiaoViec(P.mbManager, 'bao_ph', sos).theoDoi.some((x: any) => x.nguon === 'mac_dinh'), 'Trao đổi với PH của SOS vẫn tính mặc định riêng');
