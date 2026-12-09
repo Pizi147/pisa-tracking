@@ -6,7 +6,7 @@ N180 xếp cột hồ sơ lớp, N181 khung tab; L40 / L46 trên bản chép DB 
 
 ## Đã đạt
 - 10 vai ở 1440 và 1280: không lỗi console, không 403, không cuộn ngang. Riêng GV (1280) và Lead TVV (1440, 1280) có lỗi, xem LỖI 3 và LỖI 5.
-- Ở 375 đã quét Head: đạt. Quét GVCN 375 có timeout khi bấm tab, nhưng bấm tay lại thì tab vẫn hiện lại sau Esc, nên lỗi nằm ở kịch bản.
+- Ở 375 đã quét Head: đạt. Quét GVCN / GV 375 có timeout khi bấm tab, nhưng bấm tay lại thì tab vẫn hiện lại sau Esc, nên lỗi nằm ở kịch bản.
 - Việc đã xong:
   - Hoàn thành ↔ Đang làm chuyển qua lại được.
   - Sửa Kết quả khi việc đã xong: được.
@@ -75,4 +75,4 @@ N180 xếp cột hồ sơ lớp, N181 khung tab; L40 / L46 trên bản chép DB 
 
 ## Không làm / không kiểm được
 - Lộ trình mới (tuyến `lo_trinh_moi`): không tạo được qua API. Chỉ dựa vào test máy chủ.
-- Quét 375 của GV / TVV / Lead TVV chưa chạy xong. Bàn giao ✕ môn ở 375: kịch bản không mở được panel ở dòng đầu, còn bấm tay thì có ✕.
+- Quét 375: GV cùng kiểu timeout kịch bản như GVCN; TVV / Lead TVV không chạy (dừng để nhường RAM cho check). Bàn giao ✕ môn ở 375: kịch bản không mở được panel ở dòng đầu, còn bấm tay thì có ✕.
