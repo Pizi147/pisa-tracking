@@ -103,7 +103,7 @@ export async function runPrSuaQuyenTests(t: any) {
     assert(ma(() => bpx.xemViecBaoPh(P.mbManager, bao)) === null, 'Head MB phải đọc được việc Trao đổi với PH');
     assert(ma(() => bpx.xemViecBaoPh(bp, bao)) === 403, 'BPXL đọc được việc Trao đổi với PH (Ý thức)');
     assert(ma(() => giaoViec.xemGiaoViec(bp, 'bao_ph', bao)) === 403, 'BPXL đọc được khối giao việc Trao đổi với PH');
-    assert(/phieuBanGiaoGv[\s\S]*?can\(boVaiBpxl\(p\), PERMISSIONS\.STUDENT_VIEW, \{ classId: b\.class_id \}\)/.test(nguon('server/src/classes/banGiaoGv.ts')), 'phiếu bàn giao GV còn đọc theo vai BPXL');
+    assert(/phieuBanGiaoGv[\s\S]*?can\(b\.trang_thai === 'xong' \? boVaiBpxl\(p\) : chiVaiQuanLyHv\(p\), PERMISSIONS\.STUDENT_VIEW, \{ classId: b\.class_id \}\)/.test(nguon('server/src/classes/banGiaoGv.ts')), 'phiếu bàn giao GV còn đọc theo vai BPXL');
     const em = emFt();
     const coNut = (x: any) => (x.chuong ?? []).some((c: any) => c.ra?.docBanGiao);
     const lenh = one(`SELECT e.student_id AS sid FROM enrollments e WHERE e.status != 'active' AND EXISTS (SELECT 1 FROM enrollments e2 WHERE e2.student_id = e.student_id AND e2.status = 'active')

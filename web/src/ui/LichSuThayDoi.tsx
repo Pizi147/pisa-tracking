@@ -105,7 +105,7 @@ export function DsLichSu({ dong, gioiHan, rong }: { dong: DongLs[]; gioiHan?: nu
       <ul className="ls-ds">
         {hien.map((d) => (
           <li key={d.key}>
-            <time>{ngan ? d.gio.replace(/(\d{2}\/\d{2}\/)\d{2}(\d{2})/, '$1$2') : d.gio}</time>
+            <time>{ngan ? d.gio.replace(/\b(\d{2}\/\d{2}\/)\d{2}(\d{2})\b/, '$1$2') : d.gio}</time>
             <span className="min-w-0 break-words">
               {d.ai && <><span className="ai">{d.ai}</span> </>}{d.viec}
               {(d.cu || d.moi) && ' '}
