@@ -461,7 +461,7 @@ Còn treo của các PR cũ: PH, GVb G5 ("Nhắc tất cả" #263), DH → ✅ H
 - **Để sau (cũ):** [XM] #2660 (MT trước / Việc tiếp ở phần bung, chip kỹ năng e2, mở việc chính ngoài Công việc) · DESIGN.md mục Components theo N136 / N137 · câu hỏi treo: GV chấm S chéo có cần xem hồ sơ HV không.
 - **Cách làm chủ SP muốn (03/12):** chủ SP dùng máy ban ngày → cả máy MỘT `npm run check` một lúc, PTA xếp lượt, tắt dev / Playwright ngay (memory "ram-mot-check") · trả lời NGẮN, không quá đà · lời chủ SP → ghi plan.md ngay · PR giao diện gửi ảnh cả màn, chủ SP duyệt rồi merge.
 
-### ⭐⭐⭐⭐⭐⭐⭐⭐ ĐÃ DEPLOY 10/12 ~01:30 — DB `pisatracking-261210` (main 05da954f2, tới #2848) — đọc TRƯỚC
+### ⭐⭐⭐⭐⭐⭐⭐⭐ ĐÃ DEPLOY 10/12 01:47 — DB `pisatracking-261210` (main 05da954f2, tới #2848) — đọc TRƯỚC
 - Chủ SP "Bắt đầu deploy": sao lưu 261202 (128 bảng · 170 860 dòng) → PTA migrate trên `D:\Github\pisa-mig\mig.sqlite` (lần 1: N166 xoá 892 việc Phối hợp SOS cũ / 535 chuông · N134 17 lượt về SOS tạm · N182 đóng 9 Case · N182b huỷ 299 MT · N157 mở lại 9 PA · TIEN-DO-LOP · push_dang_ky · viec_ten · L05 c7; lần 2 không đổi) → `nap-so` → khoi-phuc 133 bảng · 167 632 dòng → chép kho tệp 27/27 → biến Netlify production (DB mới + VAPID Web Push) → `netlify deploy --build --prod`. Bản cũ mig: `mig-261202-cu.sqlite`. DB 261202 giữ ~1 tuần.
 
 ### ⭐⭐⭐⭐⭐⭐⭐ ĐÃ DEPLOY 03/12 09:55 — DB `pisatracking-261202` (main 737c5997a) — đọc TRƯỚC
