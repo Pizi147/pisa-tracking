@@ -984,7 +984,8 @@ export function HoTroHocVienTab() {
               {tong.quaHan > 0 && <><span className="cv-dem-cham"> · </span><span className="cv-dem-qua font-semibold text-late"><b className="tabular-nums">{tong.quaHan}</b> {t('quá hạn')}</span></>}
               {/* PTA 08/12 (v34 a6): bài Speaking chấm chung không tính vào số việc (T18) — nói rõ để "0 việc" không trái nhóm Speaking bên dưới. */}
               {/* v35 a7: panel mở (cột hẹp) — ghi chú ẩn để đầu trang một dòng như mockup; vẫn đọc ở `title` của số đếm. */}
-              {coSChung && <span className={coPanel ? 'lg:hidden' : undefined}> · {t('chưa gồm Speaking chấm chung')}</span>}
+              {/* S8: ở 375 ghi chú xuống dòng riêng — không mở đầu dòng bằng "·". */}
+              {coSChung && <span className={`max-sm:block${coPanel ? ' lg:hidden' : ''}`}><span className="max-sm:hidden"> · </span>{t('chưa gồm Speaking chấm chung')}</span>}
             </span>
           ))}
           <span className="cv-dau-tao ml-auto flex flex-wrap items-center gap-2">{nutTao}</span>

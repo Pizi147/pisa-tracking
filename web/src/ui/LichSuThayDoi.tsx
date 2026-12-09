@@ -2,6 +2,7 @@ import { Fragment, useContext, useEffect, useRef, useState, type ReactNode } fro
 import { api } from '../lib/api.ts';
 import { useApi } from '../lib/useApi.ts';
 import { BaoMucDau, KhungPanel } from './KhungPanel.tsx';
+import { HanNgan } from './hanNgan.ts';
 import { BoLocDoan, Empty, ErrorState, Skeleton } from './ui.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -95,6 +96,8 @@ export type DongLs = {
 /** MỘT KIỂU LỊCH SỬ (GD-4c, H4): danh sách dòng `DongLs`, mới nhất trước; `gioiHan` mở sẵn n dòng + "Xem hết n". */
 export function DsLichSu({ dong, gioiHan, rong }: { dong: DongLs[]; gioiHan?: number; rong?: string }) {
   const [het, setHet] = useState(false);
+  /* S8 (N176 ②): trong Công việc Nhật ký ghi ngày dd/mm/yy như hạn — trang khác giữ dd/mm/yyyy. */
+  const ngan = useContext(HanNgan);
   if (!dong.length) return <p className="ls-rong">{rong ?? t('Chưa có thay đổi nào.')}</p>;
   const hien = het || !gioiHan ? dong : dong.slice(0, gioiHan);
   return (
@@ -102,7 +105,7 @@ export function DsLichSu({ dong, gioiHan, rong }: { dong: DongLs[]; gioiHan?: nu
       <ul className="ls-ds">
         {hien.map((d) => (
           <li key={d.key}>
-            <time>{d.gio}</time>
+            <time>{ngan ? d.gio.replace(/(\d{2}\/\d{2}\/)\d{2}(\d{2})/, '$1$2') : d.gio}</time>
             <span className="min-w-0 break-words">
               {d.ai && <><span className="ai">{d.ai}</span> </>}{d.viec}
               {(d.cu || d.moi) && ' '}
