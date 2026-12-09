@@ -279,7 +279,7 @@ function DongPhoiHop({ d, tvv, noi, vua, onVua, onChanged, gop = false }: {
                 <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-ok">✓ {a.performedOn ? ngayHien(a.performedOn) : ''}{vua && !tvv ? ` · ${t('Bạn')}` : ''}</span>
                 {ngoiLam && <span className="text-[13px] text-dim">{ngoiLam}</span>}
                 {/* Rà 25/11 (việc 6): ghi chú ≤ 500 — 2 dòng, mở đủ theo "Xem đủ" của dòng; Meeting CX (ô kết quả hiện phần TVV, không hiện ghi chú này) có nút riêng. */}
-                {tvv && a.note && <span className={`${du ? '' : 'line-clamp-2'} text-[13px] text-dim`}>{a.note}</span>}
+                {tvv && a.note && <span className={`${du ? '' : 'line-clamp-2'} text-[13px] text-dim`}><ChuNhe chu={a.note} /></span>}
                 {tvv && a.note && a.note.length > 90 && laMeetingCx(a.kind) && a.tvv && (
                   <button type="button" className="link appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold" aria-expanded={du} onClick={() => setDu((x) => !x)}>{du ? t('Thu gọn') : t('Xem đủ')}</button>
                 )}
@@ -343,7 +343,7 @@ function OKetQua({ a, tvv, du, onDu, onGhi, anHan = false }: { a: CoordAction; t
   const v = a.tvv;
   const chu = (s: string | null) => s ? (
     <>
-      <p className={`m-0 text-sm leading-normal text-[color:var(--text)] ${du ? '' : 'line-clamp-2'}`}>{s}</p>
+      <p className={`m-0 text-sm leading-normal text-[color:var(--text)] ${du ? '' : 'line-clamp-2'}`}><ChuNhe chu={s} /></p>
       {s.length > 90 && <button type="button" className="link mt-1 appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold" aria-expanded={du} onClick={onDu}>{du ? t('Thu gọn') : t('Xem đủ')}</button>}
     </>
   ) : null;

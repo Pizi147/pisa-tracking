@@ -608,9 +608,9 @@ function KhoiMockTest({ cy, ten, attempts: tatCa, dotId, homNay, ketThuc, onOpen
   const attempts = moc ? tatCa.filter((a) => a.scored || !a.weekStart || a.weekStart < moc) : tatCa;
   return (
     <>
-      {attempts.length === 0 && !th ? <div className="p-4"><Empty title={t('Chưa có lượt đánh giá nào trong lộ trình này')} /></div> : <>
+      {attempts.length === 0 && !th && !cy.baseline?.dauVao ? <div className="p-4"><Empty title={t('Chưa có lượt đánh giá nào trong lộ trình này')} /></div> : <>
         {/* Tăng dần như mockup M5: đọc cùng chiều chart, Thi thật là hàng cuối (kết quả cuối của lộ trình). */}
-        <IeltsAttempts attempts={[...attempts].sort((x, y) => (x.weekStart ?? '9999').localeCompare(y.weekStart ?? '9999') || x.attemptNo - y.attemptNo)} dotId={dotId} homNay={homNay} onOpen={onOpen} thi={th} cycleId={cy.id} ten={ten} />
+        <IeltsAttempts attempts={[...attempts].sort((x, y) => (x.weekStart ?? '9999').localeCompare(y.weekStart ?? '9999') || x.attemptNo - y.attemptNo)} dotId={dotId} homNay={homNay} onOpen={onOpen} thi={th} cycleId={cy.id} ten={ten} dauVao={cy.baseline?.dauVao ?? null} />
       </>}
       <GhiChuLoTrinh cy={cy} homNay={homNay} />
     </>
@@ -682,8 +682,10 @@ const KN_MOCK = ['listening', 'reading', 'writing1', 'writing2', 'speaking'] as 
  * phải. Ô MT{n} là liên kết (Tab vào được); cả hàng vẫn bấm được. Nhãn nhỏ cạnh MT: lịch sử · đã huỷ · huỷ phần · dời S —
  * tối đa hai, còn lại "+n" có tooltip.
  */
-function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, cycleId, ten }: {
+function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, cycleId, ten, dauVao = null }: {
   attempts: any[]; dotId?: number; homNay: string | null; onOpen: (a: any) => void; cycleId: number; ten: string;
+  /** N153 ④: điểm đầu vào của lộ trình (máy chủ `dauVaoCua`, cùng danh sách lớp) — hàng đầu bảng, trước MT1. */
+  dauVao?: { overall: number | null; listening: number | null; reading: number | null; writing: number | null; speaking: number | null; writing1: number | null; writing2: number | null; grammar: string | null } | null;
   /** UI-CHART-D: hàng Thi thật cuối bảng (null = chưa có kế hoạch thi). */
   thi?: ThiThatD | 'khong' | null;
 }) {
@@ -695,6 +697,13 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, cycleId, t
     ? <OTuanDay kn={k} cycleId={cycleId} ten={ten} diem={thiKq.diem} target={thiKq.target} nhan={`${k.toUpperCase()} ${fmtBand(thiKq.diem[k])}`}>{diemThi(k)}</OTuanDay> : diemThi(k));
   const ngayThi = !thi || thi === 'khong' ? '—' : thi.loai === 'du-kien' ? t('dự kiến {thang}', { thang: thi.nhan }) : thi.nhan;
   const dienThoai = useDienThoai();
+  /* Hàng Đầu vào: W1 · W2 khi có, không thì W gộp cũ; Grammar là chữ (không phải band). */
+  const wRieng = dauVao && (dauVao.writing1 != null || dauVao.writing2 != null);
+  const dongDauVao = dauVao ? [
+    ...(['listening', 'reading'] as const).map((k) => (dauVao[k] != null ? `${CHU_KY_NANG[k]} ${fmtBand(dauVao[k])}` : '')),
+    wRieng ? `W1 ${fmtBand(dauVao.writing1)} · W2 ${fmtBand(dauVao.writing2)}` : dauVao.writing != null ? `W ${fmtBand(dauVao.writing)}` : '',
+    dauVao.speaking != null ? `S ${fmtBand(dauVao.speaking)}` : '', dauVao.overall != null ? `OVR ${fmtBand(dauVao.overall)}` : '', dauVao.grammar ? `Grammar ${dauVao.grammar}` : '',
+  ].filter(Boolean) : [];
   /* U02 dòng 14 (rỗng ≠ thiếu ≠ chưa tới): lượt chưa tới tuần, chưa điểm nào → một ô "Chưa tới tuần" thay sáu "—". */
   const chuaToi = (a: any) => !a.scored && !!a.weekStart && !!homNay && a.weekStart > homNay;
   /* G12: số điểm tô ✓ / ✗ theo kỳ vọng của lượt (như lưới lớp), không màu link. G5: điểm một kỹ năng mở hồ sơ Mock cuộn tới đúng kỹ năng (Tab vào được; hàng bảng vẫn bấm mở đợt). */
@@ -719,6 +728,9 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, cycleId, t
     const coDiem = (a: any, k: typeof KN_MOCK[number]) => (k === 'writing1' || k === 'writing2' ? a.bands?.writing != null || a.diemKn?.[k === 'writing1' ? 'w1' : 'w2'] != null : a.bands?.[k] != null);
     return (
       <div>
+        {dauVao && (
+          <TheDong dau={<b>{t('Đầu vào')}</b>} dong={[{ nhan: t('Điểm'), noiDung: <span className="tabular-nums">{dongDauVao.join(' · ') || '—'}</span> }]} />
+        )}
         {attempts.map((a) => (
           <div key={a.id} id={`dot-${a.id}`} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 border-t px-3 py-1.5 text-[14px] first:border-t-0 ${a.id === dotId ? 'bg-[color:var(--accent-soft)]' : ''}`}
             style={{ borderColor: 'var(--line)' }}>
@@ -772,6 +784,18 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, cycleId, t
           </tr>
         </thead>
         <tbody>
+          {dauVao && (
+            <tr>
+              <td className="td whitespace-nowrap font-semibold text-slate-100" colSpan={coCotLop ? 3 : 2}>{t('Đầu vào')}</td>
+              <td className={so}>{fmtBand(dauVao.listening)}</td><td className={so}>{fmtBand(dauVao.reading)}</td>
+              {wRieng ? <><td className={so}>{fmtBand(dauVao.writing1)}</td><td className={so}>{fmtBand(dauVao.writing2)}</td></>
+                : <td className={so} colSpan={2}>{dauVao.writing != null ? `W ${fmtBand(dauVao.writing)}` : fmtBand(null)}</td>}
+              <td className={so}>{fmtBand(dauVao.speaking)}</td>
+              <td className={`${so} text-slate-100`}>{fmtBand(dauVao.overall)}</td>
+              <td className={so} />
+              <td className="td td-phai text-slate-400">{dauVao.grammar && <>Grammar <b className="font-semibold text-slate-200">{dauVao.grammar}</b></>}</td>
+            </tr>
+          )}
           {attempts.map((a) => {
             return (
               <tr key={a.id} id={`dot-${a.id}`} className="bam cursor-pointer" onClick={() => onOpen(a)}

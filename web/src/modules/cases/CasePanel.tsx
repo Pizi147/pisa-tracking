@@ -43,6 +43,7 @@ import { TheYeuCau } from '../duyet/TheYeuCau.tsx';
 import { BaoLuuCase, DaDoi, DaiDaXoa, GiaTriSua, LyDoChan, NutXoa, OGoTuLuu, gioLuu } from './TaiCho.tsx';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { ChuDich } from '../../ui/ChuDich.tsx';
+import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { NutKhanDong } from '../../ui/NutKhanDong.tsx';
 import { KhoiBanGiao, type BanGiaoCase } from './BanGiaoCase.tsx';
 
@@ -1549,7 +1550,7 @@ function buildLichSu(data: CaseDetail, ngan: (d: string | null | undefined) => s
           {m.sosLevel ? <ChipSos muc={m.sosLevel} dot={m.attemptNo ? (m.dot ?? `MT${m.attemptNo}`) : null} /> : null}
         </>
       ),
-      than: m.note ? <span className="block text-slate-400">{m.note}</span> : null,
+      than: m.note ? <span className="block text-slate-400"><ChuNhe chu={m.note} /></span> : null,
     });
   }
   const tenPa = (id: number | null) => {

@@ -15,6 +15,7 @@ export async function runPrDauVaoTests(t: YThucTestKit) {
   const { xuatDanhSach } = await import('../classes/xuatDanhSach.ts');
   const { migratePrDauVao } = await import('../migrate/prDauVao.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const { dauVaoCua } = await import('../loTrinh/dauVao.ts');
   console.log('\nF09 / N144 · điểm đầu vào: Grammar, W1 / W2, W gộp cũ, lớp thường');
 
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -170,6 +171,11 @@ export async function runPrDauVaoTests(t: YThucTestKit) {
       const hs = profile.studentProfile(QLa, sid);
       const bl = hs.cycle?.baseline ?? hs.cycles?.find?.((x: any) => x.id === cid)?.baseline;
       assert(bl?.attemptId === a.id && bl.bands?.writing1 === diem.writing1 && bl.bands?.writing2 === diem.writing2, `hồ sơ MT liên kết: ${JSON.stringify(bl)} · ${JSON.stringify(diem)}`);
+      /* N153 ④ (PTA 09/12): MT liên kết thắng cột `baseline_*` đã có chữ; hồ sơ (`baseline.dauVao`) và danh sách lớp cùng MỘT hàm `dauVaoCua`. */
+      assert(bl.dauVao?.writing1 === diem.writing1 && bl.dauVao.writing2 === diem.writing2 && bl.dauVao.grammar === '35/50', `hồ sơ dauVao: ${JSON.stringify(bl.dauVao)}`);
+      const lopSid = one(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1`, sid)?.class_id;
+      const rs = lopSid ? (classes.classRoster(QLa, lopSid) as any[]).find((x) => x.id === sid) : null;
+      if (rs?.dauVao) assert(JSON.stringify(rs.dauVao) === JSON.stringify(bl.dauVao), `danh sách lớp ≠ hồ sơ: ${JSON.stringify(rs.dauVao)} · ${JSON.stringify(bl.dauVao)}`);
     });
   });
 
@@ -192,6 +198,15 @@ export async function runPrDauVaoTests(t: YThucTestKit) {
     const s = fs.readFileSync(path.resolve('web/src/modules/students/StudentDetailPage.tsx'), 'utf8');
     assert(!s.includes('<td colSpan={6} className="td" />'), 'còn ô gộp trống');
     assert(s.includes("(thi.loai === 'kq' || Object.values(thi.diem).some((v) => v != null))"), 'nhập dở không hiện');
+  });
+
+  check('DV-10 · `dauVaoCua`: MT liên kết thắng cột đã có (kể cả chỉ Grammar); Grammar lấy từ cột; MT chưa điểm → cột', () => {
+    const mt = { listening: 6, reading: 6.5, writing1: 5, writing2: 6, speaking: 6 };
+    const a = dauVaoCua({ baseline_attempt_id: 1, baseline_grammar: '35/50', baseline_listening: 3 }, mt)!;
+    assert(a.listening === 6 && a.reading === 6.5 && a.writing1 === 5 && a.grammar === '35/50' && a.overall != null, JSON.stringify(a));
+    const b = dauVaoCua({ baseline_attempt_id: 1, baseline_listening: 3 }, {})!;
+    assert(b.listening === 3, `MT chưa điểm → cột: ${JSON.stringify(b)}`);
+    assert(dauVaoCua({ baseline_attempt_id: 1 }) === null && dauVaoCua({ baseline_reading: 4 })!.reading === 4, 'không MT: theo cột / null');
   });
 
   check('DV-7 · migrate chỉ thêm cột, chạy lặp không báo; dòng cũ giữ nguyên', () => {
