@@ -85,7 +85,11 @@ Khuyến nghị: chỉ #1 thành tuyến (ô mặc định TẮT, cùng mẫu L3
 
 - **Chủ SP chốt 08/12 (N177, plan.md #2786) ý 17.4 #1:** Kết thúc học bình thường → KHÔNG việc, chỉ chuông (S5 lo chuông). Dừng học GIỮA CHỪNG (chưa thi thật) → ô "Tạo việc" như L34 (việc chính + TVV báo PH + BPXL gỡ lịch MT còn lại); không tích → chỉ chuông. Làm SAU PR ① (cùng nhánh PR ② hoặc PR nhỏ riêng). #2 (kết luận FT) giao S5.
 
+  - **Máy chủ N177 xong 09/12 (nhánh `claude/n177-dung-hoc`):** giữa chừng = lộ trình đang chạy chưa có KQ thi thật (điều kiện của `cotSauThi`) VÀ lớp đang học chưa kết thúc (`trangThaiHv.ts` `dungGiuaChung`, một câu). Xem trước Kết thúc trả `giuaChung: true` → web hiện ô "Tạo việc" (mặc định TẮT, `TAO_VIEC_MAC_DINH.dung_hoc`). Tích → `tuyenLe('dung_hoc')` SAU khi ghi trạng thái: việc chính "Dừng học · HV" + con "TVV báo PH" (TVV của em) · "BPXL gỡ lịch MT còn lại"; người nhận việc không nhận thêm chuông Kết thúc học (`boChuongKetThuc` trong `gomKetThucHoc`), GVCN vẫn chuông. Hoàn tác Kết thúc → Dừng hẳn (`dungTuyenLe`). Hàng loạt không có ô (như L34). Kiểm TLE-11. Web (ô trong hộp Kết thúc) → S4.
+
 ## 6. Tiến độ
+- 09/12 đêm: #2797, #2802 đã merge. **Web N177 (S3, nhánh `claude/n177-web`)**: ô "Tạo việc" trong hộp Kết thúc học khi `giuaChung` (một em, tắt sẵn), `khop-khac-n177.md`, ảnh cặp ở scratchpad. Bấm thử lưu + Hoàn tác đạt; chờ chủ SP duyệt ảnh.
+- 09/12 (trạng thái, PTA nhắn): **máy chủ xong, web chờ S4** — #2797 tên ghi đè (gộp main daffac9ad, 515 phép + tốc độ đạt; đo: tự thêm lại theo dõi 40 câu, thêm 20 người 34 / 36) · #2802 N177 (TLE-11; nhóm liên quan 930 phép + tốc độ 93 đạt). Hàng check: #2797 trước, #2802 sau — chờ PTA nhắn lượt; lúc chạy check bỏ nháp, phần máy chủ merge trước. Web (ô sửa tên + lịch sử `ten`; ô "Tạo việc" hộp Kết thúc khi `giuaChung`) PTA giao S4.
 - 09/12: đọc hiện trạng, soạn thiết kế, nhắn PTA D1–D3 + XM-1 XM-2.
 - 09/12: D2 phần máy chủ xong (commit WIP): lệnh "Từ tuần" không hạn bàn giao = `tat` → không việc TVV / Nhận thông tin (đang mở thì đóng `system_khong_ban_giao`, bật lại mở lại), chỉ chuông. Kiểm `S3-L30` (prChuyenLopSuaSai) đạt. Chờ PTA chốt D1 D3 XM.
 - 08/12: D1 + L31 + L32/L34 máy chủ xong (commit 9a9464eaa, 43ebe0b4a, 33b1f2cc3); kiểm prTuyenLe + LPB-10 (L31) đạt, trần TRAN_TUYEN_LE (tích +18 câu). PTA: XM-2 tách PR sau; check lượt 4 (sau S2 → S1 → S9).

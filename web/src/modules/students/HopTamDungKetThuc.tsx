@@ -51,6 +51,7 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, onClose, onDone, onChu
   const [ngay, setNgay] = useState(homNay ?? '');
   const [lyDo, setLyDo] = useState('');
   const [quayLai, setQuayLai] = useState(tamDungDuoc);
+  const [taoViec, setTaoViec] = useState(false);   // N177: ô "Tạo việc" khi dừng giữa chừng — mặc định tắt (tắt → chỉ chuông)
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const [daLuu, setDaLuu] = useState<string[]>([]);
@@ -60,7 +61,7 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, onClose, onDone, onChu
   const viec = ketThuc ? 'ket-thuc' as const : 'tam-dung' as const;
   /* Xem trước: một em → `GET …/trang-thai/xem-truoc`; nhiều em → xem trước hàng loạt (cùng hàm `tomTatTrangThai`, có lý do từng em không làm được). */
   /* RKC: `huyLenh` — em có quyết định chuyển lớp chờ, dòng "Huỷ quyết định…" đã nằm trong khối Khi lưu → gửi kèm, máy chủ huỷ luôn (không hỏi lại). */
-  const motXem = useApi<{ dong: string[]; chan: string | null; huyLenh?: boolean }>(mot ? `/students/${mot.id}/trang-thai/xem-truoc?ketThuc=${ketThuc ? 1 : 0}` : null, [mot?.id, ketThuc]);
+  const motXem = useApi<{ dong: string[]; chan: string | null; huyLenh?: boolean; giuaChung?: boolean }>(mot ? `/students/${mot.id}/trang-thai/xem-truoc?ketThuc=${ketThuc ? 1 : 0}` : null, [mot?.id, ketThuc]);
   const [nhieuXem, setNhieuXem] = useState<XemTruocHangLoat | null>(null);
   const idsKhoa = ds.map((e) => e.id).join(',');
   useEffect(() => {
@@ -73,6 +74,8 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, onClose, onDone, onChu
   const dongKhiLuu = [...(mot ? motXem.data?.dong ?? [] : nhieuXem?.tong.tomTat ?? []), ...(ketThuc ? [] : dongTamDung)];
   const boQua = mot ? [] : (nhieuXem?.rows ?? []).filter((r) => r.lyDoBo);
   const chan = mot ? motXem.data?.chan ?? null : null;
+  /* N177 (chủ SP 08/12): Kết thúc học GIỮA CHỪNG (chưa thi thật, lớp chưa kết thúc — máy chủ tính) → ô "Tạo việc"; kết thúc bình thường không có ô. */
+  const coOTaoViec = !!mot && ketThuc && !!motXem.data?.giuaChung;
   const nhanNut = (ketThuc ? t('Kết thúc học') : t('Tạm dừng')) + (mot ? '' : ` · ${t('{n} HV', { n: ds.length - boQua.length })}`);
   const tieuDe = NHAN_VIEC_QUAN_LY['tam-dung-ket-thuc'] + (mot ? '' : ` · ${t('{n} HV', { n: ds.length })}`);
   const tenCua = (id: number) => ds.find((e) => e.id === id)?.ten ?? nhieuXem?.rows.find((r) => r.studentId === id)?.ten ?? `#${id}`;
@@ -104,7 +107,7 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, onClose, onDone, onChu
     setBusy(true); setLoi(null);
     try {
       if (mot) {
-        const r = await api.post<{ thongBao?: string | null }>(`/students/${mot.id}/status`, { status: ketThuc ? 'finished' : 'inactive', date: ngay || undefined, reason: lyDo.trim() || undefined, ...(motXem.data?.huyLenh ? { huyLenh: true } : {}) });
+        const r = await api.post<{ thongBao?: string | null }>(`/students/${mot.id}/status`, { status: ketThuc ? 'finished' : 'inactive', date: ngay || undefined, reason: lyDo.trim() || undefined, ...(motXem.data?.huyLenh ? { huyLenh: true } : {}), ...(coOTaoViec ? { taoViec } : {}) });
         lamMoi(); hoanTac([mot.id], tenCua(mot.id), r?.thongBao); onDone(); onClose();
         return;
       }
@@ -159,6 +162,12 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, onClose, onDone, onChu
               <b className="font-semibold text-slate-100">{t('Có thể quay lại học')}</b>
               {!tamDungDuoc && <span className="text-xs text-slate-400">· {t('HV đang tạm dừng')}</span>}
             </label>
+            {coOTaoViec && (
+              <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm sm:min-h-0">
+                <input type="checkbox" className="h-4 w-4" checked={taoViec} disabled={busy} onChange={(e) => setTaoViec(e.target.checked)} />
+                <span className="font-semibold text-slate-100">{t('Tạo việc · TVV báo PH, BPXL gỡ lịch MT')}</span>
+              </label>
+            )}
             <KhoiKhiLuu dong={dongKhiLuu} vang={ketThuc} />
             {boQua.length > 0 && (
               <ul className="m-0 list-none space-y-1 p-0 text-[13px] text-slate-400">

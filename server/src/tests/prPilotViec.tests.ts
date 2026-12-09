@@ -80,7 +80,7 @@ export async function runPrPilotViecTests(t: YThucTestKit) {
   check('6b-3 · Ghi kết quả gọn: "Lưu · việc tiếp ›" báo dải (chủ SP 13/11: không Hoàn tác — sai thì Sửa), PA qua ChuDich', () => {
     const pv = docSach('web/src/modules/congViec/PanelViec.tsx');
     /* CASE-PA-UI b (v16 e1): việc Kết quả PA mở CÙNG panel Case (form trong thẻ, Hoàn tác `/followups/:id/hoan-tac` của form); "Việc tiếp ›" báo dải việc vừa lưu. */
-    assert(!/PanelKetQuaNhanh/.test(pv) && /case 'ghi_ket_qua_pa': case 'mini_test':[\s\S]{0,400}<NganCase[^\n]*viec="ghi-ket-qua"/.test(pv), 'Kết quả PA chưa mở cùng panel Case');
+    assert(!/PanelKetQuaNhanh/.test(pv) && /case 'ghi_ket_qua_pa': case 'mini_test':[\s\S]{0,400}<NganCase[^\n]*viec=\{it\.xong \? 'sua-ket-qua' : 'ghi-ket-qua'\}/.test(pv), 'Kết quả PA chưa mở cùng panel Case (XM-2b: việc đã xong → Sửa kết quả)');
     const ngB = docSach('web/src/modules/students/NganCase.tsx'), cpB = docSach('web/src/modules/cases/CasePanel.tsx');
     assert(/cv\?\.bao\(daLuu\)/.test(ngB) && /bao\?\.daLuu\(x\)/.test(cpB), 'Việc tiếp › mất Hoàn tác của việc vừa lưu');
     assert(/<ChuDich chu=\{iv\.description\}/.test(cpB), 'nội dung PA (chữ GV) in chuỗi trần');

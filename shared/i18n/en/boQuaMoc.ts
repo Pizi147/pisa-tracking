@@ -8,8 +8,6 @@ export const EN_BO_QUA_MOC = {
   'Chưa bỏ qua được — thử lại.': 'Could not skip — try again.',
   'Bỏ qua bởi {ai} · {ngay}': 'Skipped by {ai} · {ngay}',
   'Khôi phục: {viec}': 'Restore: {viec}',
-  'Việc đã bỏ qua không còn nhắc ai trong phạm vi. Lịch, PA, Case giữ nguyên; thiếu mốc khác thì việc mới hiện lại.':
-    'Skipped tasks no longer remind anyone in scope. Schedule, plan and case stay unchanged; a different missing milestone shows a new task.',
   /* Câu lỗi máy chủ của POST /my-work/bo-qua. */
   'Việc này không bỏ qua được.': 'This task cannot be skipped.',
   'Chỉ Head trong phạm vi bỏ qua được việc này.': 'Only a Head in scope can skip this task.',
