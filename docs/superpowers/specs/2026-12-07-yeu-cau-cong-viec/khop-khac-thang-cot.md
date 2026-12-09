@@ -42,7 +42,7 @@ Tổng: trước 66 lỗi (19 ở hai khung) → sau 0 lỗi ngoài danh sách m
 Không đổi: bấm chip việc (mở tại chỗ), bấm số việc của em (mở việc gấp nhất), link tên lớp / tên HV, Tìm HV, "n HV khác", Báo cáo PH. Chỉ CSS / bố cục, không thêm request.
 
 ## Khác / [XM]
-- [XM] **Ô tab Công việc 375** (lưới 3 ô): "Case & phương án", "Ý thức & phối hợp", "Hồ sơ & lộ trình", "Đang theo dõi" xuống hai dòng — thiết kế ô tab, chờ PTA / chủ SP quyết (rút tên hay đổi lưới). Đã miễn `XM-O-TAB-375`.
+- ~~[XM] Ô tab Công việc 375~~ → đã sửa (nhánh `claude/tab-cv-375`, 09/12): ô tab < 420 px rộng theo chữ, một dòng, thiếu chỗ thì xuống hàng; cột Lớp 375 rộng theo mã dài nhất của mục (miễn `XM-O-TAB-375` nay chỉ cho lệch giữa hai thẻ mục); dòng Chuyển lớp có tên HV; chi tiết rỗng một tầng.
 - Dạy "GVCN · Tổng hợp" ở 1440: khung 480 px không đủ cho 4 cột một dòng → rút gọn "…" + title (Test và chip giữ đủ).
 
 - **CV-CT-CAT** (miễn): Công việc › Case & phương án (GVBM), dòng PA: ô Chi tiết (mô tả + Thêm PA + loại Case) cắt "Case · Pronunciation" 87–106 px — thuộc danh sách việc, PTA xếp PR.
