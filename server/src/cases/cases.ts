@@ -2849,6 +2849,8 @@ export function caseDetail(p: Principal, caseId: number) {
     doiChu: doiChuCua(p, caseId),
     /** N157: đủ 3 PA đang chạy → lý do (nút "+ Thêm PA" tắt, nói lý do); còn chỗ → null. Máy chủ chặn cùng điều kiện (`recordIntervention`). */
     themPaChan: soPaChay >= TOI_DA_PA_CHAY ? LY_DO_DU_PA : null,
+    /** N157: "n / 3 PA đang chạy" ở đầu khối PA — cùng số với `themPaChan`. */
+    paChay: { n: soPaChay, toiDa: TOI_DA_PA_CHAY },
     /** Case mở song song có chủ ý với một Case khác cùng hạng mục. */
     parallel: !!c.parallel,
     /*

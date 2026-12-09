@@ -8,6 +8,7 @@ export const EN_CV_3 = {
   'chờ mô tả': 'awaiting description',
   'MT trước': 'Previous MT',
   'Phương án · {n}': 'Actions · {n}',
+  '{n} / {toiDa} PA đang chạy': '{n} / {toiDa} actions running',
   'PA này ghi riêng ở thân Case': 'This action is recorded on its own in the Case body',
   'Chọn {ten} để ghi nhanh': 'Select {ten} for quick entry',
   'Xác nhận cả · {n} HV': 'Confirm all · {n} students',

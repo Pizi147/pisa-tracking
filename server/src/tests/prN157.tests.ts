@@ -58,9 +58,11 @@ export async function runPrN157Tests(t: YThucTestKit) {
     themPa(c, 0); themPa(c, 1);
     const d1 = cases.caseDetail(P.lrTeacher, c) as any;
     assert(d1.themPaChan === null, `chưa đủ 3: ${d1.themPaChan}`);
+    assert(d1.paChay.toiDa === 3 && d1.paChay.n < 3, `n / 3 chưa đủ: ${JSON.stringify(d1.paChay)}`);
     themPa(c, 2);
     const d2 = cases.caseDetail(P.lrTeacher, c) as any;
     assert(typeof d2.themPaChan === 'string' && /3 PA/.test(d2.themPaChan), `đủ 3: ${d2.themPaChan}`);
+    assert(d2.paChay.n === 3, `n / 3 đủ: ${JSON.stringify(d2.paChay)}`);   // S9 PR 3: số ở đầu khối PA cùng nguồn với nút tắt
   });
 
   check('N157-4 · PA đang chờ được thay (Đổi PA chờ Head — `superseded_by`) không tính: PA gốc + PA mới chờ duyệt = 1 chỗ', () => {
