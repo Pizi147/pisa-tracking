@@ -1157,8 +1157,9 @@
   .bang-doc .bang td:is([data-kieu="ten"], [data-linh]), .bang-doc .bang td .bang-phu { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
   /* S12 (mockup v37 `v37.css`): Tiến độ trên lớp ở hồ sơ lớp — bảng đọc (`.bang-doc`) + vạch dọc giữa cột kỹ năng, hàng "Cả lớp" nền surface-2,
      ô bấm được (rê: nền + viền trong), ô đang mở hộp / đang nhập viền nhấn; cột khác mờ khi đang ghi bài cả lớp. */
-  .td-lop .bang > tbody > tr > td + td { border-left: 1px solid var(--line); line-height: 1.45; }
+  .td-lop .bang > tbody > tr > td + td { border-left: 1px solid var(--line); line-height: 1.45; white-space: normal; overflow-wrap: anywhere; }
   .td-lop .bang > tbody > tr.hang-lop > td { background: var(--surface-2); border-bottom: 1px solid var(--line-strong); }
+  .td-lop .bang col:not(:first-child) { width: auto !important; }   /* các cột kỹ năng chia đều phần còn lại (mockup K1) */
   .td-lop td.sua-duoc { cursor: pointer; }
   .td-lop td.sua-duoc:hover { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
   .td-lop td.sua-duoc:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }

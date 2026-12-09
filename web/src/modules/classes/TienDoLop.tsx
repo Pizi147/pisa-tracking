@@ -10,7 +10,7 @@ import { ChuDich } from '../../ui/ChuDich.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { FormTienDo, KetQuaBai, type Bai, type VuaLuu } from '../students/TienDoTrenLop.tsx';
-import { BAI_LOP_NHAN_XET_TOI_DA, BAI_LOP_TEN_TOI_DA, BAI_LOP_THANG_TOI_DA, duongHoSoHocVien, dongTabHocVien, kiemBand, mondayOfDate, type NguCanhDs } from '@shared/domain/index.ts';
+import { BAI_LOP_NHAN_XET_TOI_DA, BAI_LOP_TEN_TOI_DA, BAI_LOP_THANG_TOI_DA, duongHoSoHocVien, dongTabHocVien, kiemBand, tenMon, mondayOfDate, type NguCanhDs } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /** `GET /classes/:id/tien-do?tuan=` (S12, `server/src/classes/tienDoLop.ts`). */
@@ -67,7 +67,9 @@ export function TienDoLop({ classId, ct, tuan, onTuan, cachXem, daKetThuc = fals
 
   const ems = dongTabHocVien(roster.data, daKetThuc);
   const ngCanh: NguCanhDs = { loai: 'hoc-vien', ids: ems.map((e) => e.id), nhan: t('Tiến độ trên lớp') };
-  const cotGhi = data.cot.filter((c) => c.ghiDuoc);
+  /* Tên kỹ năng đầy đủ (mockup K1–K3: Listening · Reading…) cho tiêu đề cột, chip hộp, dải ghi. */
+  const cotDs = data.cot.map((c) => ({ ...c, nhan: tenMon(ct, c.skill) }));
+  const cotGhi = cotDs.filter((c) => c.ghiDuoc);
   const taiLai = () => { invalidate(`/classes/${classId}/tien-do`); td.reload(); };
   const capNhat = (f: (d: Td) => Td) => td.setData((d) => f(d ?? data));
   const doiBai = (b: BaiLop) => capNhat((d) => ({ ...d, bai: d.bai.some((x) => x.id === b.id) ? d.bai.map((x) => (x.id === b.id ? b : x)) : [...d.bai, b] }));
@@ -89,7 +91,7 @@ export function TienDoLop({ classId, ct, tuan, onTuan, cachXem, daKetThuc = fals
 
   const cot: CotBang[] = [
     { key: 'ten', nhan: t('Học viên'), kieu: 'ten' },
-    ...data.cot.map((c): CotBang => ({ key: c.skill, nhan: c.nhan, kieu: 'chu', linhHoat: true, ...(c.gv.length ? { goiY: c.gv.join(', ') } : {}) })),
+    ...cotDs.map((c): CotBang => ({ key: c.skill, nhan: c.nhan, kieu: 'chu', linhHoat: true, ...(c.gv.length ? { goiY: c.gv.join(', ') } : {}) })),
   ];
   /* Lớp chưa có em → bảng rỗng "Lớp chưa có học viên" như các cách xem khác (K5 ②), không vẽ riêng hàng Cả lớp. */
   const hang: Hang[] = ems.length ? [{ loai: 'lop' }, ...ems.map((em) => ({ loai: 'em' as const, em }))] : [];
@@ -126,7 +128,7 @@ export function TienDoLop({ classId, ct, tuan, onTuan, cachXem, daKetThuc = fals
         : h.em.xemHoSo === false ? <span className="ten-hv font-semibold">{h.em.fullName}</span>
         : <Link className="ten-hv ten-ho-so" to={duongHoSoHocVien(h.em.id)} state={{ ds: ngCanh }}>{h.em.fullName}</Link>;
     }
-    const k = data.cot.find((x) => x.skill === c.key)!;
+    const k = cotDs.find((x) => x.skill === c.key)!;
     if (h.loai === 'lop') {
       return <OLopTaiCho key={`${data.tuan}:${k.skill}`} classId={classId} tuan={data.tuan} cot={k} o={data.lop.find((x) => x.skill === k.skill) ?? null}
         tat={!!lo} onDoi={(o) => capNhat((d) => ({ ...d, lop: o ? [...d.lop.filter((x) => x.skill !== k.skill), o] : d.lop.filter((x) => x.skill !== k.skill) }))} />;
@@ -140,7 +142,7 @@ export function TienDoLop({ classId, ct, tuan, onTuan, cachXem, daKetThuc = fals
     <tr className={h.loai === 'lop' ? 'hang-lop' : undefined}>
       {cot.map((c) => {
         if (c.key === 'ten' || h.loai === 'lop') return <OBang key={c.key} c={c}>{oCua(h, c)}</OBang>;
-        const k = data.cot.find((x) => x.skill === c.key)!;
+        const k = cotDs.find((x) => x.skill === c.key)!;
         const o = oEm(h.em, k);
         const dangMo = mo?.em.id === h.em.id && mo.skill === k.skill;
         const nhap = !!lo && lo.skill === k.skill;
@@ -165,9 +167,9 @@ export function TienDoLop({ classId, ct, tuan, onTuan, cachXem, daKetThuc = fals
         {cachXem}
         {cachXem && <span aria-hidden className="h-6 w-px bg-[color:var(--line-strong)] max-sm:hidden" />}
         <span className="inline-flex items-center gap-1.5" role="group" aria-label={t('Tuần')}>
-          <button type="button" className="btn btn-sm w-[30px] px-0 max-sm:h-11 max-sm:w-11" aria-label={t('Tuần trước')} onClick={() => onTuan(data.truoc)}>‹</button>
-          <span className="w-[136px]"><ONgay kieu="tuan" gon value={data.tuan} toiDa={homNay} ariaLabel={t('Tuần đang xem')} onChange={(w) => { if (w) onTuan(mondayOfDate(w) >= nay ? null : mondayOfDate(w)); }} /></span>
-          <button type="button" className="btn btn-sm w-[30px] px-0 max-sm:h-11 max-sm:w-11" aria-label={t('Tuần sau')} disabled={!data.sau} onClick={() => data.sau && onTuan(data.sau >= nay ? null : data.sau)}>›</button>
+          <button type="button" className="btn h-9 w-9 justify-center px-0 max-sm:h-11 max-sm:w-11" aria-label={t('Tuần trước')} onClick={() => onTuan(data.truoc)}>‹</button>
+          <span className="w-[136px]"><ONgay kieu="tuan" gon nutTrong value={data.tuan} toiDa={homNay} ariaLabel={t('Tuần đang xem')} onChange={(w) => { if (w) onTuan(mondayOfDate(w) >= nay ? null : mondayOfDate(w)); }} /></span>
+          <button type="button" className="btn h-9 w-9 justify-center px-0 max-sm:h-11 max-sm:w-11" aria-label={t('Tuần sau')} disabled={!data.sau} onClick={() => data.sau && onTuan(data.sau >= nay ? null : data.sau)}>›</button>
         </span>
         {gan && <button type="button" className="link appearance-none border-0 bg-transparent p-0 text-[14px]" onClick={() => onTuan(gan.weekStart)}>{t('Xem {tuan}', { tuan: gan.code })}</button>}
         {cotGhi.length > 0 && !lo && ems.length > 0 && (
@@ -175,7 +177,7 @@ export function TienDoLop({ classId, ct, tuan, onTuan, cachXem, daKetThuc = fals
             onClick={(e) => setHopLo(hopLo ? null : e.currentTarget)}>{t('+ Ghi bài cả lớp')}</button>
         )}
       </div>
-      {lo && <DaiGhi lo={lo} code={data.code} nhanKn={data.cot.find((c) => c.skill === lo.skill)?.nhan ?? lo.skill}
+      {lo && <DaiGhi lo={lo} code={data.code} nhanKn={cotDs.find((c) => c.skill === lo.skill)?.nhan ?? lo.skill}
         soDaGhi={new Set(data.bai.filter((b) => khopLo(b, lo)).map((b) => b.studentId)).size}
         vua={vua?.o === 'lo' ? baoXong : null} onSua={(el) => setHopLo(el)} onXong={() => { setLo(null); setVua(null); }} />}
       <div className="bang-doc">
@@ -186,7 +188,7 @@ export function TienDoLop({ classId, ct, tuan, onTuan, cachXem, daKetThuc = fals
       {mo && (
         <HopNeo neo={{ current: mo.neo }} nhan={t('Ghi tiến độ · {ten}', { ten: mo.em.fullName })} rong={380} onNgoai={() => { if (!daSuaHop.current) setMo(null); }}>
           <FormTienDo duong={`/students/${mo.em.id}/bai-tren-lop`} bai={mo.bai ? baiForm(mo.bai) : null} lop={lopForm} lopNay={classId} knDau={mo.skill} ct={ct} homNay={homNay}
-            gon={{ tieuDe: `${mo.em.fullName} · ${data.cot.find((c) => c.skill === mo.skill)?.nhan ?? mo.skill} · ${data.code}`, tuan: data.tuan }}
+            gon={{ tieuDe: `${mo.em.fullName} · ${cotDs.find((c) => c.skill === mo.skill)?.nhan ?? mo.skill} · ${data.code}`, tuan: data.tuan }}
             onDaSua={(v) => { daSuaHop.current = v; }} onHuy={() => setMo(null)}
             /* ponytail: lưu ở hộp → tải lại tuần (1 GET ~5 câu) thay vì vá tại chỗ — hộp này ít dùng (ghi cả lớp mới là đường chính, đã vá tại chỗ). */
             onXong={(x) => { invalidate(`/students/${mo.em.id}/bai-tren-lop`); setVua({ o: `${mo.em.id}:${mo.skill}`, x }); setMo(null); taiLai(); }} />
@@ -238,7 +240,7 @@ function OLopTaiCho({ classId, tuan, cot, o, tat, onDoi }: {
   if (sua) {
     return (
       <span className="grid gap-1">
-        <textarea className={`field min-h-[66px] w-full text-[14px] ${loi ? 'border-[color:var(--bad)]' : ''}`} autoFocus rows={3} maxLength={BAI_LOP_NHAN_XET_TOI_DA} value={chu} disabled={dang}
+        <textarea className={`field min-h-[66px] w-full text-[14px] ${loi ? 'border-[color:var(--danger)]' : ''}`} autoFocus rows={3} maxLength={BAI_LOP_NHAN_XET_TOI_DA} value={chu} disabled={dang}
           aria-label={t('Cả lớp · {kn}', { kn: cot.nhan })} aria-invalid={!!loi || undefined} onChange={(e) => setChu(e.target.value)} onBlur={luu} onKeyDown={phim} />
         {dang ? <span className="text-[13px] text-slate-400" role="status">{t('Đang lưu…')}</span>
           : loi ? <span className="flex flex-wrap items-center gap-x-2 text-[13px] font-semibold text-bad" role="alert">⚠ {loi} {t('— chữ vẫn còn.')}
@@ -328,7 +330,7 @@ function HopChonBai({ code, cot, bai, dau, onHuy, onBatDau }: {
           ))}
           {kieu === 'diem' && (
             <label className="ml-1.5 inline-flex items-center gap-1.5 text-[13px] text-slate-400">{t('thang')}
-              <input className={`field w-14 text-center tabular-nums ${loiThang ? 'border-[color:var(--bad)]' : ''}`} inputMode="decimal" value={thang} aria-invalid={!!loiThang || undefined} onChange={(e) => setThang(e.target.value)} />
+              <input className={`field w-14 text-center tabular-nums ${loiThang ? 'border-[color:var(--danger)]' : ''}`} inputMode="decimal" value={thang} aria-invalid={!!loiThang || undefined} onChange={(e) => setThang(e.target.value)} />
             </label>
           )}
         </div>
@@ -441,7 +443,7 @@ function ONhap({ classId, em, lo, bai, tuan, onLuu }: {
       <span className="flex items-center gap-1.5">
         {lo.kieu !== 'khong' && (
           <>
-            <input data-o-so="" className={`h-8 w-12 rounded-md border text-center text-[14px] font-semibold tabular-nums ${loi ? 'border-[color:var(--bad)] shadow-[0_0_0_1px_var(--bad)]' : dang ? 'border-[color:var(--accent)]' : ''}`}
+            <input data-o-so="" className={`h-8 w-12 rounded-md border text-center text-[14px] font-semibold tabular-nums ${loi ? 'border-[color:var(--danger)] shadow-[0_0_0_1px_var(--danger)]' : dang ? 'border-[color:var(--accent)]' : ''}`}
               style={{ background: 'var(--chim, var(--bg))', borderColor: loi || dang ? undefined : 'var(--line-strong)', color: 'var(--text)' }}
               inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} onKeyDown={xuong} aria-invalid={!!loi || undefined}
               aria-label={lo.kieu === 'diem' ? t('Điểm {ten}', { ten: em.fullName }) : t('Band {ten}', { ten: em.fullName })} placeholder={lo.kieu === 'band' ? '6.0' : undefined} />
