@@ -93,13 +93,13 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
   const [daBam, setDaBam] = useState(false);
   const [busy, setBusy] = useState(false);
   /* OV-7a: phiếu đã xác nhận — "Sửa" mở lại ô nhận xét (tới ngày thi hành lệnh; sau đó chỉ Quản lý). Câu từng môn sửa tại ô (N126 ⑩). */
-  const [dangSua, setDangSua] = useState(false);
+  /* XM SVX A2 (chủ SP 09/12 "bấm vào chỗ nào thì sửa chỗ đấy"): phiếu đã xác nhận sửa THẲNG ô nhận xét — tự lưu khi rời ô + Hoàn tác, bỏ chế độ "Sửa" / "Huỷ thay đổi". */
   const [nxLuu, setNxLuu] = useState<'yen' | 'luu' | 'da' | 'loi'>('yen');
   const ghi = !chiDoc && dto.nguoiXem.xemTuNguon && dto.nguoiXem.xacNhan;   // được viết nhận xét + xác nhận (GVCN, hoặc Quản lý thay)
-  const suaPhieu = !!em?.xacNhan && dangSua;
+  const suaPhieu = !!em?.xacNhan && em.suaDuoc && !chiDoc && (ghi || dto.nguoiXem.ql);
   const docThoi = !ghi && !suaPhieu;
 
-  useEffect(() => { setDaBam(false); setDangSua(false); setNxLuu('yen'); }, [chon]);
+  useEffect(() => { setDaBam(false); setNxLuu('yen'); }, [chon]);
   const nhap = em ? nhanXet[em.lenhId] ?? em.nhanXetChung ?? '' : '';
   /* Chủ SP 30/10 [PTA đoán]: GVCN lớp mới cũng là GVCN lớp cũ → nhận xét chung không bắt buộc. */
   const canNx = !!em && !em.gvcnCung;
@@ -172,17 +172,26 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
   };
   /* GD-4d (lời 36, dòng 40c ⓪): em CUỐI chưa xác nhận + còn việc kế → Xác nhận · "Xác nhận · việc tiếp ›"; em khác còn chờ thì Xác nhận tự sang em kế trong panel. */
   const gopTiep = !!onTiep && ghi && !!em && !em.xacNhan && dsXn === 1;
+  /* XM SVX A2: ô nhận xét phiếu đã xác nhận khác bản đã lưu. */
+  const doiNx = suaPhieu && !!em && nhanXet[em.lenhId] !== undefined && nhanXet[em.lenhId].trim() !== (em.nhanXetChung ?? '').trim();
+  const dangLuuSua = useRef(false);   // rời ô rồi bấm "Lưu" cùng lượt: một lần PUT
   const luuSua = async () => {
-    if (!em) return;
+    if (!em || dangLuuSua.current) return;
     setDaBam(true);
     if (thieu) return;
     setBusy(true);
+    dangLuuSua.current = true;
     try {
-      await api.put(`/lenh-chuyen/${em.lenhId}/ban-giao`, { nhanXetChung: nhap.trim() });
+      const { lenhId: id, ten } = em, cu = em.nhanXetChung ?? '';
+      const datLai = (v: string) => api.put(`/lenh-chuyen/${id}/ban-giao`, { nhanXetChung: v });
+      await datLai(nhap.trim());
       invalidate('/lenh-chuyen'); invalidate('/students');
-      toast.push('ok', t('Đã lưu bàn giao {ten}', { ten: em.ten }));
-      setDangSua(false); setDaBam(false); reload();
-    } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
+      /* Không nút Huỷ (chủ SP 07/12): đường lui = Hoàn tác ngắn về đúng bản trước. */
+      toast.hoanTac(t('Đã lưu bàn giao {ten}', { ten }), async () => {
+        try { await datLai(cu); setNhanXet((m) => ({ ...m, [id]: cu })); invalidate('/lenh-chuyen'); reload(); } catch (e: any) { toast.push('error', e.message); }
+      });
+      setDaBam(false); reload();
+    } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); dangLuuSua.current = false; }
   };
   /* ④c (PTA 03/12): mở lại phiếu đã xác nhận — về chưa xác nhận, nhận xét giữ làm nháp; xác nhận lại bằng nút Xác nhận như thường (không hộp hỏi: lui được ngay). */
   const moLai = async () => {
@@ -197,7 +206,7 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
       toast.hoanTac(t('Đã mở lại bàn giao {ten} — sửa xong thì Xác nhận lại', { ten: em.ten }), async () => {
         try { await api.post(`/lenh-chuyen/${id}/mo-lai/hoan-tac`, {}); lamMoi(); reload(); } catch (e: any) { toast.push('error', e.message); }
       });
-      setDangSua(false); setDaBam(false); reload();
+      setDaBam(false); reload();
     } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
   };
   /*
@@ -276,27 +285,23 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
       chan={{
         daSua: daSuaNx,
         /* d17: chân không "Đóng" (✕ ở đầu panel); chỉ "Huỷ thay đổi" khi đang sửa phiếu đã xác nhận. */
-        huy: suaPhieu && !gopTiep
-          ? { nhan: t('Huỷ thay đổi'), disabled: busy, onClick: () => { setDangSua(false); setDaBam(false); setNhanXet((m) => { const { [em!.lenhId]: _, ...con } = m; return con; }); } }
-          : null,
+        huy: null,
         /* CV-5b (d17): "Tự lưu khi rời ô" ở chân trái; "Môn còn trống: GVBM vẫn ghi sau xác nhận" vào ⓘ (bỏ chú thích tĩnh). */
         /* PTA rà #2449 (v30 mục 7 dòng 21): nút không mờ câm — bấm khi thiếu thì lý do ở chân + "Tới ô". */
         trai: daBam && thieu && em && (ghi || suaPhieu) ? (
           <span className="text-[13px] font-semibold text-late" role="status">{t('Thiếu nhận xét')} · <button type="button" className="border-0 bg-transparent p-0 font-semibold text-[color:var(--accent)] hover:underline"
             onClick={() => { const o = document.getElementById('o-nhan-xet'); o?.scrollIntoView({ block: 'center' }); o?.focus(); }}>{t('Tới ô')}</button></span>
-        ) : ghi && em && !em.xacNhan ? <span className="text-[13px] text-dim">{t('Tự lưu khi rời ô')}</span> : undefined,
+        ) : (ghi && em && !em.xacNhan) || suaPhieu ? <span className="text-[13px] text-dim">{t('Tự lưu khi rời ô')}</span> : undefined,
         phu: gopTiep ? <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => void xacNhan()} disabled={busy}>{dich(CHU_CHUYEN_LOP.banGiao)}</button>
-          : !suaPhieu && !chiDoc && em?.xacNhan && em.suaDuoc && (ghi || dto.nguoiXem.ql) ? (
+          : suaPhieu ? (
             <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => void moLai()} disabled={busy} title={t('Về chưa xác nhận — nhận xét giữ nguyên; việc GVBM không mở lại')}>{t('Mở lại')}</button>
           ) : undefined,
         chinh: gopTiep && onTiep ? (
           <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => void luuRoiTiep(xacNhan, onTiep)} disabled={busy}>{t('Xác nhận · việc tiếp ›')}</button>
         ) : ghi && em && !em.xacNhan ? (
           <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={xacNhan} disabled={busy} title={dich(CHU_CHUYEN_LOP.banGiao)}>{t('Xác nhận · {n} HV', { n: 1 })}</button>
-        ) : suaPhieu ? (
+        ) : suaPhieu && doiNx ? (
           <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={luuSua} disabled={busy}>{busy ? t('Đang lưu…') : t('Lưu')}</button>
-        ) : !chiDoc && em?.xacNhan && em.suaDuoc && (ghi || dto.nguoiXem.ql) ? (
-          <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => setDangSua(true)}>{t('Sửa')}</button>
         ) : undefined,
       }}>
       {dto.ds.length === 0 && <p className="mt-3 text-sm text-slate-400">{t('Không có HV nào cần bàn giao.')}</p>}
@@ -388,7 +393,7 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
                 <div className="o-chu">
                   <textarea id="o-nhan-xet" className="field w-full" rows={3} readOnly={docThoi || (!!em.xacNhan && !suaPhieu)} aria-invalid={daBam && thieu && (ghi || suaPhieu)}
                     value={nhap} placeholder={docThoi ? undefined : t('Ví dụ: HV chăm, ngại nói trước lớp. Mẹ theo sát, liên hệ qua Zalo.')}
-                    onChange={(e) => { setNhanXet((m) => ({ ...m, [em.lenhId]: e.target.value })); oCua(em).go(e.target.value); }} onBlur={luuNhapNx} />
+                    onChange={(e) => { setNhanXet((m) => ({ ...m, [em.lenhId]: e.target.value })); if (!em.xacNhan) oCua(em).go(e.target.value); }} onBlur={suaPhieu ? () => { if (doiNx) void luuSua(); } : luuNhapNx} />
                   {ghi && !em.xacNhan && <DuoiOChu tai={daGhi.loading} loi={!!daGhi.error} onThuLai={daGhi.reload} chen={chenMot.gan} onHoanTac={chenMot.hoanTac} />}
                 </div>
                 {ghi && !em.xacNhan && <KhoiDaGhi nhan={t('Bạn đã ghi tháng này')} ds={chuCuaPhan(emDaGhi(em), 'chung')} toiId={toiId} homNay={dto.homNay}

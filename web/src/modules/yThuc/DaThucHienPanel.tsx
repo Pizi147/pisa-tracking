@@ -8,7 +8,7 @@ import { useLoiForm } from '../../ui/loiForm.tsx';
 import { ChonNgayGan } from '../../ui/ChonNgay.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { bacNgan, luuRoiTiep, ngay, nguoiThanhPayload, nguoiThieu, quyCheDaThucHien, type NguoiChon, bacDu } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU, bacNgan, luuRoiTiep, ngay, nguoiThanhPayload, nguoiThieu, quyCheDaThucHien, type NguoiChon, bacDu } from '@shared/domain/index.ts';
 import { NutDongPanel, TrangThaiLuu } from '../../ui/KhuonViec.tsx';
 import { lamMoiYThucCua, type XuLyView } from './kieu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -51,6 +51,14 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
      "Chưa thực hiện" = sửa sai bấm nhầm — đường sẵn có `POST /y-thuc/xu-ly/:id/chua-thuc-hien` (OV-7a, quyền Sửa xử lý ở máy chủ). */
   const [ketQua, setKetQua] = useState<'da' | 'chua'>('da');
   useEffect(() => { setNgayTh(homNay); setNguoi({ kieu: 'toi' }); setGhiChu(''); setPhDu(true); setKetQua('da'); lf.datLai(); }, [measureId, homNay]);
+  /* XM SVX A2 (chủ SP 09/12 "bấm vào chỗ nào thì sửa chỗ đấy"): lần đã thực hiện — ô Ngày · Người · Mô tả hiện sẵn bản đã lưu, sửa thẳng (thay "Sửa" ở panel xem xử lý). */
+  const banDaLuu = (x: XuLyView) => ({ ngay: x.performedOn ?? '', moTa: x.note ?? '',
+    nguoi: (x.nguoiNgoai ? { kieu: 'ngoai', ten: x.nguoiNgoai } : x.nguoiId ? { kieu: 'tai_khoan', id: x.nguoiId, ten: x.nguoi ?? '' } : null) as NguoiChon | null });
+  useEffect(() => {
+    if (m?.status !== 'done') return;
+    const b = banDaLuu(m);
+    setNgayTh(b.ngay); setNguoi(b.nguoi); setGhiChu(b.moTa); setKetQua('da');
+  }, [m?.status, m?.performedOn, m?.note, m?.nguoiId, m?.nguoiNgoai]);   // eslint-disable-line react-hooks/exhaustive-deps
   const veChua = async () => {
     setBusy(true);
     try {
@@ -77,6 +85,23 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
   const loiNgay = m.quyetLuc && ngayTh < m.quyetLuc.slice(0, 10) ? t('Chọn từ ngày Head duyệt ({ngay}) trở đi', { ngay: ngay(m.quyetLuc, homNay) }) : null;
   const loiNguoi = nguoiThieu(nguoi, true);
   const laMeeting = m.kind === 'meeting_cx';
+  const suaXong = m.status === 'done' && ketQua === 'da' && m.coTheSua;
+  const bDl = banDaLuu(m);
+  const doiXong = suaXong && (ngayTh !== bDl.ngay || ghiChu.trim() !== bDl.moTa.trim() || JSON.stringify(nguoi) !== JSON.stringify(bDl.nguoi));
+  const loiMoTa = suaXong && ghiChu.trim().length > 0 && ghiChu.trim().length < CHU_TOI_THIEU ? t('Mô tả cần ít nhất {n} ký tự', { n: CHU_TOI_THIEU }) : null;
+  const luuXong = async () => {
+    lf.bam();
+    if (!ngayTh || loiNguoi || loiMoTa) return;
+    setBusy(true); setLoiLuu(null);
+    const cu = bDl;
+    const dat = (b: typeof cu) => api.patch(`/discipline-measures/${m.id}`, { note: b.moTa.trim(), performedOn: b.ngay, ...nguoiThanhPayload(b.nguoi) });
+    const xong = () => { onDone?.(); lamMoiYThucCua({ studentIds: [m.studentId] }); reload(); gv.reload(); };
+    try {
+      await dat({ ngay: ngayTh, moTa: ghiChu, nguoi });
+      xong(); lf.datLai();
+      toast.hoanTac(t('Đã lưu lần xử lý'), async () => { try { await dat(cu); xong(); } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); } });
+    } catch (e: any) { setLoiLuu(e.message); } finally { setBusy(false); }
+  };
   const luu = async (): Promise<boolean> => {
     lf.bam();
     if (loiNgay || loiNguoi) return false;
@@ -99,11 +124,13 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
       /* TUYEN-1: ngày Head duyệt nay ở bước "Head duyệt" của Tuyến — đầu panel chỉ còn bậc. */
       ngCanh={dau && gv.g ? undefined : <span className="truncate">{bacDu(dich(m.nhan))}</span>}
       chan={{
-        daSua: !daLuu && !!ghiChu.trim(),
-        trai: loiLuu ? <TrangThaiLuu tt="loi" loi={loiLuu} onThuLai={() => void luu()} /> : m.status === 'da_duyet' && ketQua === 'chua' ? <span className="text-slate-400">{t('Việc vẫn mở')}</span> : undefined,
+        daSua: suaXong ? doiXong : !daLuu && !!ghiChu.trim(),
+        trai: loiLuu ? <TrangThaiLuu tt="loi" loi={loiLuu} onThuLai={() => void (suaXong ? luuXong() : luu())} /> : m.status === 'da_duyet' && ketQua === 'chua' ? <span className="text-slate-400">{t('Việc vẫn mở')}</span> : undefined,
         conThieu: lf.daBam && (loiNgay || loiNguoi) ? [{ nhan: t('Đã thực hiện'), lyDo: loiNgay ?? loiNguoi ?? '' }] : undefined,
         /* GD-4d (lời 36, dòng 40c ⓪): còn việc kế → "Đóng" · Lưu · "Lưu · việc tiếp ›" (375: Đóng qua ✕); không có → như cũ. Chỉ khi còn làm được. */
-        ...(m.status === 'da_duyet' && ketQua === 'chua' ? {
+        ...(suaXong ? {
+          huy: null, chinh: doiXong ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void luuXong()}>{busy ? t('Đang lưu…') : t('Lưu')}</button> : undefined,
+        } : m.status === 'da_duyet' && ketQua === 'chua' ? {
           huy: null,
           chinh: <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={onClose}>{t('Đóng')}</button>,
         } : m.status === 'done' && ketQua === 'chua' ? {
@@ -126,6 +153,23 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
           <ChipRadio nhan={t('Kết quả')} value={m.status === 'done' && ketQua === 'da' ? 'da' : ketQua} onChange={setKetQua} disabled={busy}
             muc={[{ k: 'da', chu: t('Đã thực hiện') }, { k: 'chua', chu: t('Chưa thực hiện') }]} />
         </Truong>}
+        {suaXong && <>
+        <Hang2>
+          <Truong nhan={t('Ngày thực hiện')} batBuoc loi={lf.daBam && !ngayTh ? t('Chọn ngày thực hiện') : null}>
+            <ChonNgayGan value={ngayTh} onChange={setNgayTh} soNgay={30} />
+          </Truong>
+          <Truong nhan={t('Người thực hiện')} batBuoc as="div" loi={lf.daBam ? loiNguoi : null}>
+            <ChonNguoi nhom="nhan_vien" value={nguoi} onChange={setNguoi} studentId={m.studentId} />
+          </Truong>
+        </Hang2>
+        <Truong nhan={t('Mô tả')} tuyChon loi={lf.daBam ? loiMoTa : null}>
+          <textarea className="field w-full" rows={2} value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} placeholder={t('Để trống: máy ghi bậc · vi phạm')} />
+        </Truong>
+        </>}
+        {m.status === 'done' && !m.coTheSua && ketQua === 'da' && <div className="grid grid-cols-2 gap-3 text-sm">
+          <Truong nhan={t('Ngày thực hiện')} as="div">{m.performedOn ? ngay(m.performedOn, homNay) : '—'}</Truong>
+          <Truong nhan={t('Người thực hiện')} as="div">{m.nguoi ?? '—'}</Truong>
+        </div>}
         {m.status === 'da_duyet' && ketQua === 'da' && <>
         <Hang2>
           <Truong nhan={t('Ngày thực hiện')} batBuoc loi={lf.daBam ? loiNgay : null}>

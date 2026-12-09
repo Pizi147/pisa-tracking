@@ -58,7 +58,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
   const json = JSON.stringify([...new Set(c.cns)]);
   const trong = (han: string | null | undefined): han is string => !!han && han >= c.tu && han <= c.cuoi;
   const them = (r: { cn: number; owner: number | null; han: string | null; xong: string | null; lop: number | null; ma: string | null; ft: number | null; hv?: number | null; ten?: string | null; daXong?: boolean },
-    x: { key: string; group: string; tieuDe: string; href: string; caseSos?: boolean; sos?: number | null; caseId?: number; paId?: number | null; lenhId?: number | null; viecId?: number; contextLabel?: string | null; tuanThi?: string | null; kyNang?: string[]; luot?: string; kn?: string }) => {
+    x: { key: string; group: string; tieuDe: string; href: string; caseSos?: boolean; sos?: number | null; caseId?: number; paId?: number | null; lenhId?: number | null; viecId?: number; phoiHopId?: number; contextLabel?: string | null; tuanThi?: string | null; kyNang?: string[]; luot?: string; kn?: string }) => {
     /* Ngày xong sau hôm nay nghiệp vụ (bản demo: dấu giờ máy đi trước ngày demo) — không tính. */
     if (!r.owner || r.owner <= 0 || !trong(r.han) || (r.xong ? r.xong > c.homNay : !(kemThieuNgay && r.daXong))) return;
     out.get(r.cn)!.push({ contextLabel: null, ...x, urgency: 'normal', due: r.han, studentId: r.hv ?? null, studentName: r.ten ?? (r.ma ? `Lớp ${r.ma}` : ''), classId: r.lop, classCode: r.ma,
@@ -220,23 +220,23 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
   for (const r of conn.prepare(
     `SELECT 'dth' AS l, m.id AS id, m.student_id AS hv, s.full_name AS ten, COALESCE(m.phu_trach_id, ${gvLop('m.class_id', 'substr(m.quyet_luc, 1, 10)', null)}) AS owner,
             m.han_chon AS han_chon, NULL AS han, m.performed_on AS xong, substr(m.quyet_luc, 1, 10) AS moc, NULL AS phan, s.branch_id AS cn_,
-            l.id AS lop, l.code AS ma, l.is_fast_track AS ft, l.branch_id AS lop_cn
+            l.id AS lop, l.code AS ma, l.is_fast_track AS ft, l.branch_id AS lop_cn, NULL AS ph
        FROM discipline_measures m JOIN students s ON s.id = m.student_id LEFT JOIN classes l ON l.id = ${lopEm('m.student_id', 'm.class_id')}
       WHERE s.branch_id ${CN_IN} AND m.status = 'done' AND m.quyet_luc IS NOT NULL AND m.performed_on >= date(?, '-60 day')
      UNION ALL
-     SELECT 'tl', t.id, t.student_id, s.full_name, COALESCE(t.phu_trach_id, t.nguoi_nhan), t.han_chon, t.han, t.xong_luc, NULL, NULL, s.branch_id, l.id, l.code, l.is_fast_track, l.branch_id
+     SELECT 'tl', t.id, t.student_id, s.full_name, COALESCE(t.phu_trach_id, t.nguoi_nhan), t.han_chon, t.han, t.xong_luc, NULL, NULL, s.branch_id, l.id, l.code, l.is_fast_track, l.branch_id, NULL
        FROM vi_pham_tra_lai t JOIN students s ON s.id = t.student_id LEFT JOIN classes l ON l.id = ${lopEm('t.student_id', 'NULL')}
       WHERE s.branch_id ${CN_IN} AND t.trang_thai = 'xong' AND COALESCE(t.han_chon, t.han) BETWEEN ? AND ?
      UNION ALL
-     SELECT 'th', t.id, t.student_id, s.full_name, COALESCE(t.phu_trach_id, ${gvLop('l.id', 't.han', null)}), NULL, t.han, t.tra_loi_luc, NULL, NULL, s.branch_id, l.id, l.code, l.is_fast_track, l.branch_id
+     SELECT 'th', t.id, t.student_id, s.full_name, COALESCE(t.phu_trach_id, ${gvLop('l.id', 't.han', null)}), NULL, t.han, t.tra_loi_luc, NULL, NULL, s.branch_id, l.id, l.code, l.is_fast_track, l.branch_id, NULL
        FROM tinh_hinh_hoc_tap t JOIN students s ON s.id = t.student_id LEFT JOIN classes l ON l.id = ${lopEm('t.student_id', 't.class_id')}
       WHERE s.branch_id ${CN_IN} AND t.chieu = 'tvv_gvcn' AND t.trang_thai = 'xong' AND t.han BETWEEN ? AND ?
      UNION ALL
-     SELECT 'mp', mp.id, x.student_id, s.full_name, COALESCE(mp.phu_trach_id, mp.nguoi_luat, CASE WHEN mp.phan = 'xep_lich' THEN s.consultant_user_id END), mp.han_chon, NULL, mp.xong_luc, CASE WHEN substr(mp.xong_luc, 1, 10) < ? THEN COALESCE(x.performed_on, mp.tao_luc) ELSE mp.tao_luc END, mp.phan, s.branch_id, l.id, l.code, l.is_fast_track, l.branch_id
+     SELECT 'mp', mp.id, x.student_id, s.full_name, COALESCE(mp.phu_trach_id, mp.nguoi_luat, CASE WHEN mp.phan = 'xep_lich' THEN s.consultant_user_id END), mp.han_chon, NULL, mp.xong_luc, CASE WHEN substr(mp.xong_luc, 1, 10) < ? THEN COALESCE(x.performed_on, mp.tao_luc) ELSE mp.tao_luc END, mp.phan, s.branch_id, l.id, l.code, l.is_fast_track, l.branch_id, mp.phoi_hop_id
        FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id JOIN students s ON s.id = x.student_id LEFT JOIN classes l ON l.id = ${lopEm('x.student_id', 'NULL')}
       WHERE s.branch_id ${CN_IN} AND mp.trang_thai = 'xong' AND mp.xong_luc >= date(?, '-60 day')
      UNION ALL
-     SELECT 'nt', v.id, NULL, NULL, COALESCE(v.phu_trach_id, v.nguoi_luat), v.han_chon, v.han, v.xong_luc, NULL, v.loai, v.branch_id, c.id, c.code, c.is_fast_track, c.branch_id
+     SELECT 'nt', v.id, NULL, NULL, COALESCE(v.phu_trach_id, v.nguoi_luat), v.han_chon, v.han, v.xong_luc, NULL, v.loai, v.branch_id, c.id, c.code, c.is_fast_track, c.branch_id, NULL
        FROM viec_nhan_tin v JOIN classes c ON c.id = v.class_id
       WHERE v.branch_id ${CN_IN} AND v.trang_thai = 'xong' AND COALESCE(v.han_chon, v.han) BETWEEN ? AND ?`,
   ).all(json, c.tu, json, c.tu, c.cuoi, json, c.tu, c.cuoi, mocN91, json, c.tu, json, c.tu, c.cuoi) as any[]) {   // mốc N91: phần Meeting xong trước — hạn từ ngày GVCN xác nhận như cũ
@@ -251,7 +251,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
       : r.l === 'tl' ? { key: `yt_tra_lai:${r.id}`, group: 'yt_tra_lai', tieuDe: 'Vi phạm bị trả lại', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc' }) }
       : r.l === 'th' ? { key: `yt_hoi_tinh_hinh:${r.id}`, group: 'yt_hoi_tinh_hinh', tieuDe: 'Tình hình học tập', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc' }) }
       : r.l === 'mp' ? { key: `${r.phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua'}:${r.id}`, group: r.phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua',
-          tieuDe: r.phan === 'xep_lich' ? 'Xếp lịch họp' : 'GĐCN/CX ghi kết quả họp', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc', sub: 'phoi-hop' }) }
+          tieuDe: r.phan === 'xep_lich' ? 'Xếp lịch họp' : 'GĐCN/CX ghi kết quả họp', phoiHopId: r.ph /* panel Meeting tại chỗ (lamTaiCho) */, href: duongHoSoHocVien(r.hv, { tab: 'y-thuc', sub: 'phoi-hop' }) }
       : { key: `nhan_tin:${r.id}`, group: 'nhan_tin', tieuDe: 'Nhận thông tin', href: `/cong-viec?viec=nhan_tin:${r.id}` };
     them({ ...lopCua(r), hv: r.hv ?? null, ten: r.ten ?? null, owner, han, xong: ngay(r.xong) }, x);
   }
@@ -461,6 +461,19 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }): ViecX
     const xong = ngayTheoGioVN(xongLuc);
     if (xong && trong(xong)) out.push(xongDong(it as ViecGopDuoc, xong));
   }
+  /* 4. XM SVX (chủ SP 09/12): việc chính "SOS · {HV}" tôi bấm Hoàn thành (`viec_sos_cha.xong_boi`) — một câu; panel `PanelViecChinhSos` tự nạp chi tiết. */
+  for (const r of db().prepare(
+    `SELECT vc.attempt_id AS id, vc.xong_luc, vc.han_chon, a.attempt_no, a.student_id AS hv, s.full_name AS ten, l.id AS lop, l.code AS ma
+       FROM viec_sos_cha vc JOIN assessment_attempts a ON a.id = vc.attempt_id JOIN students s ON s.id = a.student_id
+       LEFT JOIN classes l ON l.id = ${lopEm('a.student_id', 'a.class_id')}
+      WHERE vc.xong_boi = ? AND vc.xong_luc >= ?`,
+  ).all(p.userId, addDaysIso(w.tu, -1)) as any[]) {
+    const xong = ngayTheoGioVN(r.xong_luc);
+    if (!xong || !trong(xong)) continue;
+    out.push(xongDong({ key: `sos_cha:${r.id}`, group: 'phoi_hop_sos', urgency: 'normal', due: r.han_chon ?? null, studentId: r.hv, studentName: r.ten ?? '', classId: r.lop ?? null,
+      classCode: r.ma ?? null, ownerId: p.userId, attemptId: r.id, attemptNo: r.attempt_no ?? null, tieuDe: `SOS · ${r.ten ?? ''}`, contextLabel: r.attempt_no ? `MT${r.attempt_no}` : null,
+      count: 1, actionLabel: '', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc', sub: 'phoi-hop' }) } as ViecGopDuoc, xong));
+  }
   /* XM-2 (v34 .ht-tin): hàng "Hoàn thành · người lúc xong · Phụ trách nay" ở panel — tên người nay giữ việc khi khác `p` (thường không có: 0 câu). */
   const khac = [...new Set(out.map((v) => v.ownerId).filter((id): id is number => !!id && id !== p.userId))];
   const tenNay = new Map(khac.length ? (db().prepare('SELECT id, full_name FROM users WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(khac)) as any[])
@@ -478,7 +491,7 @@ const MOC_XA = '2025-01-01';
 const NGAY = /^\d{4}-\d{2}-\d{2}$/;
 const chuTim = (s: string) => boDau(s).toLowerCase().trim();
 
-export type LocDaXong = { nhom?: string; q?: string; lop?: number; cu?: boolean; tu?: string; den?: string; sau?: string };
+export type LocDaXong = { nhom?: string; q?: string; lop?: number; cu?: boolean; tu?: string; den?: string; sau?: string; khoa?: string };
 /**
  * N142 (v34 mục 5): `GET /my-work/da-xong` — việc đã xong của `x` (người giữ như Công việc). Mặc định 30 ngày gần nhất; `cu` = Lưu trữ (cũ hơn 30 ngày, lọc
  * `tu` – `den`, trống = mọi ngày). Tìm `q` (tên HV · mã HV · lớp · tên việc, không dấu) + `lop` lọc TRƯỚC khi đếm → `dem` = số khớp theo nhóm (tab); `nhom` chỉ
@@ -496,6 +509,7 @@ export function daXongCua(x: Principal, o: LocDaXong) {
     : { tu: moc, den: homNay };
   let ds = w.tu > w.den ? [] : viecXongCua(x, w);
   if (o.lop) ds = ds.filter((v) => v.classId === o.lop);
+  if (o.khoa) ds = ds.filter((v) => v.key === o.khoa);   // XM SVX: link chuông / `?viec=` tới việc đã xong — tra đúng một việc
   const q = chuTim(o.q ?? '');
   if (q) {
     const ids = [...new Set(ds.map((v) => v.studentId).filter((id): id is number => id != null))];

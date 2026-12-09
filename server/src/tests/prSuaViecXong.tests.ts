@@ -119,4 +119,17 @@ export async function runPrSuaViecXongTests(t: YThucTestKit) {
     const x = ((vx.viecXongCn({ cns: [cn], khung: 'ft', tu: '2000-01-01', cuoi: '2100-01-01', homNay: TODAY }).get(cn) ?? []) as any[]).find((r) => r.key === `bao-ph:${id}`);
     assert(x && x.group === 'bao_ph_yt' && x.viecId === id, `dòng đã xong: ${JSON.stringify(x && { group: x.group, viecId: x.viecId })}`);
   }));
+  check('SVX-7 · việc chính "SOS · HV" tôi Hoàn thành có trong Đã hoàn thành · `khoa=` tra đúng một việc (link chuông / F5 tới việc đã xong)', () => thu(() => {
+    const a = get(`SELECT a.id FROM assessment_attempts a JOIN students s ON s.id = a.student_id WHERE COALESCE(a.kind, 'mock') = 'mock' AND s.archived_at IS NULL ORDER BY a.id LIMIT 1`).id as number;
+    conn.prepare(`INSERT INTO viec_sos_cha (attempt_id, xong_luc, xong_boi) VALUES (?1, ?2, ?3) ON CONFLICT(attempt_id) DO UPDATE SET xong_luc = ?2, xong_boi = ?3`).run(a, `${TODAY}T03:00:00.000Z`, P.admin.userId);
+    const r = vx.daXongCua(P.admin, { khoa: `sos_cha:${a}` });
+    assert(r.ds.length === 1 && r.ds[0].group === 'phoi_hop_sos' && r.ds[0].attemptId === a && r.ds[0].xong === TODAY, `việc chính đã xong: ${JSON.stringify(r.ds)}`);
+    assert(vx.daXongCua(P.admin, { khoa: 'sos_cha:999999999' }).ds.length === 0, '`khoa` lạ vẫn trả việc');
+    /* Meeting đã xong mang phoiHopId → panel Meeting tại chỗ (không sang hồ sơ HV). */
+    const mp = get(`SELECT id, phan, phoi_hop_id FROM meeting_phan ORDER BY id LIMIT 1`);
+    conn.prepare(`UPDATE meeting_phan SET trang_thai = 'xong', xong_luc = ?, phu_trach_id = ?, han_chon = ? WHERE id = ?`).run(`${TODAY}T03:00:00.000Z`, P.admin.userId, TODAY, mp.id);
+    const khoaMp = `${mp.phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua'}:${mp.id}`;
+    const m = vx.daXongCua(P.admin, { khoa: khoaMp }).ds;
+    assert(m.length === 1 && m[0].phoiHopId === mp.phoi_hop_id, `Meeting đã xong thiếu phoiHopId: ${JSON.stringify(m.map((x: any) => ({ key: x.key, ph: x.phoiHopId })))}`);
+  }));
 }
