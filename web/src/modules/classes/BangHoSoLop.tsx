@@ -5,7 +5,8 @@ import { useApi } from '../../lib/useApi.ts';
 import { useThamSoUrl } from '../../lib/quayLai.ts';
 import { invalidate } from '../../lib/api.ts';
 import { fmtBand } from '../../lib/format.ts';
-import { Bang, OBang } from '../../ui/Bang.tsx';
+import { Bang, NutXep, OBang } from '../../ui/Bang.tsx';
+import { useXepCot } from '../../ui/xepCot.ts';
 import { ODiem, OKhongHoc } from '../../ui/ODiem.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { Nhan, NhanKetPa, NhanKq } from '../../ui/Nhan.tsx';
@@ -119,6 +120,8 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
   const [mo, setMo] = useState<{ sid: number; kn: Kn | null } | null>(null);
   const [ngan2, setNgan2] = useState<{ caseId: number; hv: string; sid: number; kn: Kn } | null>(null);
   const dienThoai = useDienThoai();
+  /* N180 (chủ SP 09/12): bấm CHỮ tiêu đề Học viên · L · R · W · S · Overall · Kết quả để xếp (không nút riêng); mặc định tên kiểu Việt. 375: bấm nhãn ô điểm trong thẻ. */
+  const { xep, xepDs } = useXepCot(['ten', 'l', 'r', 'w', 's', 'ovr', 'kq']);
   if (roster.error) return <ErrorState message={roster.error.message} hint={roster.error.hint} status={roster.error.status} onRetry={roster.reload} />;
   if (!roster.data) return <div className="card p-4"><Skeleton rows={6} /></div>;
 
@@ -127,7 +130,14 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
   const tatCa = dongTabHocVien(roster.data, daKetThuc);
   const kq = new Map(tatCa.map((r) => [r.id, ketQua(r)]));
   const dem = { 'tat-ca': tatCa.length, sos: tatCa.filter((r) => kq.get(r.id) === 'sos').length, thieu: tatCa.filter((r) => kq.get(r.id) === 'thieu').length };
-  const ds = tatCa.filter((r) => loc === 'tat-ca' || kq.get(r.id) === loc);
+  /* N180: Kết quả SOS (mức cao trước) → đạt → chưa đủ dữ liệu; HV không xét (KCK dưới, đã nghỉ) như ô trống — cuối. Điểm: ô trống / không học cuối. */
+  const giaTri = (r: Hang, k: string): number | null => {
+    if (k === 'kq') { const v = kq.get(r.id); return v === 'sos' ? 10 + (r.standing?.sosLevel ?? 0) : v === 'dat' ? 1 : v === 'thieu' ? 0 : null; }
+    const h = mocCua(r);
+    return (h ? (k === 'ovr' ? h.overall : k === 'w' ? h.writing : h.bands?.[BAND[k as Kn]]) : null) ?? null;
+  };
+  const ds = xepDs(tatCa.filter((r) => loc === 'tat-ca' || kq.get(r.id) === loc), (r) => r.fullName, giaTri)
+    .sort((a, b) => Number(a.archived) - Number(b.archived));   // lưu trữ vẫn cuối (sort ổn định)
   const ngCanh: NguCanhDs = { loai: 'hoc-vien', ids: ds.map((s) => s.id), nhan: t('Lớp {lop}', { lop: maLop }) };
   /* GD-6 (lời 25 ý 3): TVV không ở đầu trang, không dưới tên em — chỉ ghi nhỏ ở đầu khối "Điểm theo lượt" khi mở rộng em. */
   /* Kỹ năng có việc quá hạn của người xem ở em: Nhập điểm theo `kn` / `kns`, việc Case theo kỹ năng của Case. */
@@ -230,7 +240,8 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
         <dl className="m-0 grid grid-cols-5 rounded-lg bg-[color:var(--surface-2)] px-1 py-1.5">
           {(['l', 'r', 'w', 's', 'ovr'] as const).map((k) => (
             <div key={k} className="flex min-w-0 flex-col items-center">
-              <dt className="text-[12px] font-semibold text-slate-500">{k === 'ovr' ? 'Overall' : k.toUpperCase()}</dt>
+              <dt className="text-[12px] font-semibold text-slate-500"><NutXep nhan={k === 'ovr' ? 'Overall' : k.toUpperCase()} dang={xep.cot === k} chieu={xep.chieu} onClick={() => xep.onXep(k)}
+                className="relative justify-items-center !px-0.5 !py-0 after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-['']" /></dt>
               <dd className="m-0 text-[14px]">{oDiem(r, h, k)}</dd>
             </div>
           ))}
@@ -275,7 +286,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
         {nutChon && <span className="ml-auto max-sm:ml-0">{nutChon}</span>}
       </div>
       {/* V8-HSL: cột chia đều như mockup (`deu`) — cột tên không nuốt hết phần dư; ô căn giữa dọc (tên ngang hàng điểm). */}
-      <Bang deu ten={t('Học viên lớp {lop}', { lop: maLop })} cot={COT} hang={ds} khoa={(r) => r.id}
+      <Bang deu ten={t('Học viên lớp {lop}', { lop: maLop })} cot={COT} hang={ds} khoa={(r) => r.id} xep={xep}
         oCua={oCua} hangRieng={hangCua} theRieng={theEm} lopHang={lopHang} dangMo={(r) => mo?.sid === r.id}
         sauThe={(r) => mo?.sid === r.id && <div id={`mo-${r.id}`} className="mt-2">{moRong(r)}</div>}
         khung={false} dinh rong={{ tieuDe: loc === 'tat-ca' ? t('Lớp chưa có học viên') : t('Không có học viên nào'), nut: loc === 'tat-ca'

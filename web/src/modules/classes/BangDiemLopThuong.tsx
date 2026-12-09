@@ -12,6 +12,8 @@ import { Empty, Skeleton, TargetText } from '../../ui/ui.tsx';
 import { MenuDong, NUT_BA_CHAM } from '../../ui/MenuDong.tsx';
 import { ChipHan, Nhan, NhanKetPa } from '../../ui/Nhan.tsx';
 import { TheDong, useDienThoai } from '../../ui/TheDong.tsx';
+import { NutXep } from '../../ui/Bang.tsx';
+import { useXepCot } from '../../ui/xepCot.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { MissingBadge } from '../students/MissingBadge.tsx';
 import { CanhBaoYThuc } from './CanhBaoYThuc.tsx';
@@ -91,6 +93,8 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   const tai = () => { reload(); if (daMo) chot.reload(); onDoi(); };
   const tt = useThaoTacDongHocVien({ laLopThuong: true, quyen, maLop, classId, onDone: tai, kyThiLop: !!kyThiCuaChuongTrinh(chuongTrinh) });
   const dienThoai = useDienThoai();
+  /* N180 (chủ SP 09/12): bấm CHỮ tiêu đề (Học viên · môn của từng mốc · %) để xếp; 375 bấm chữ môn / % trong thẻ = mốc mới nhất có điểm. Khoá cột `<mốc>-<môn>`. */
+  const { xep, xepDs } = useXepCot([]);
   /* Chip lọc trên URL (`?loc=`) — Quay lại / F5 giữ lọc (như FT). */
   const [locUrl, setLoc] = useThamSoUrl('loc', 'tat-ca');
   const loc: Loc = locUrl === 'chua-dat' || locUrl === 'case' ? locUrl : 'tat-ca';
@@ -140,7 +144,18 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   const dem: Record<Loc, number> = { 'tat-ca': trongBang.length, 'chua-dat': trongBang.filter(chuaDat).length, case: trongBang.filter((s) => s.openCases > 0).length };
   /* GD-6 (mockup v21 ② K6, R2.6): em đã chuyển còn bổ trợ không nằm lẫn trong bảng — khối gập "Đã chuyển · đang bổ trợ · n em" dưới bảng. */
   const boTro = tatCa.filter((s) => s.dangBoTro);
-  const rows = tatCa.filter((s) => !s.dangBoTro && (loc === 'tat-ca' || (loc === 'case' ? s.openCases > 0 : chuaDat(s))));
+  const tyLe = (o: ODiem | null | undefined) => (o && o.score !== null && o.total ? o.score / o.total : null);
+  const soCua = (s: DongThuong, kind: string, k: string) => (k === '%' ? phanTram(s, kind, luotCua(s, kind)?.ratios?.[mon[0]] ?? null) : tyLe(luotCua(s, kind)?.ratios?.[k]));
+  const giaTri = (s: DongThuong, cot: string): number | null => {
+    const i = cot.lastIndexOf('-'), kind = cot.slice(0, i), k = cot.slice(i + 1);
+    if (kind !== 'moi') return soCua(s, kind, k);
+    for (const b of [...BAI].reverse()) { const v = soCua(s, b.kind, k); if (v !== null) return v; }
+    return null;
+  };
+  const rows = xepDs(tatCa.filter((s) => !s.dangBoTro && (loc === 'tat-ca' || (loc === 'case' ? s.openCases > 0 : chuaDat(s)))), (s) => s.fullName, giaTri)
+    .sort((a, b) => Number(a.archived) - Number(b.archived));   // lưu trữ vẫn cuối
+  const nutXep = (cot: string, nhan: string, lop = 'justify-items-center') => <NutXep nhan={nhan} dang={xep.cot === cot} chieu={xep.chieu} onClick={() => xep.onXep(cot)} className={lop} />;
+  const sapXep = (cot: string) => (xep.cot === cot ? (xep.chieu === 'tang' ? 'ascending' as const : 'descending' as const) : undefined);
   const khoiBoTro = boTro.length > 0 && (
     <details className="group/bt border-t" style={{ borderColor: 'var(--line)' }} open>
       <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-4 text-[14px] font-bold text-slate-100">
@@ -238,7 +253,7 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
             <TheDong key={s.id} onClick={bamHang(() => moTen(s.id))} className={`grid cursor-pointer gap-2 !px-3.5 !py-3 ${mo === s.id ? 'dang-mo' : ''} ${lopHang(s)}`}
               dau={<span className="text-[14px]">{oTen(s)}</span>} hanhDong={menu(s, NUT_BA_CHAM)} dong={[]}>
               <div className={`grid items-center gap-y-1 rounded-lg px-2 py-1.5 text-center ${mo === s.id ? 'bg-[color:var(--surface)]' : 'bg-[color:var(--surface-2)]'}`} style={luoi}>
-                <span />{cotMon.map((k) => <abbr key={k} className="text-xs font-semibold text-faint no-underline" title={tenMon(chuongTrinh, k)}>{tenMonNgan(chuongTrinh, k)}</abbr>)}{coPt && <span className="text-xs font-semibold text-faint">%</span>}
+                <span />{cotMon.map((k) => <span key={k} className="text-xs font-semibold text-faint" title={tenMon(chuongTrinh, k)}>{nutXep(`moi-${k}`, tenMonNgan(chuongTrinh, k), NUT_XEP_THE)}</span>)}{coPt && <span className="text-xs font-semibold text-faint">{nutXep('moi-%', '%', NUT_XEP_THE)}</span>}
                 {BAI.map((b) => {
                   const lu = luotCua(s, b.kind);
                   return (
@@ -281,7 +296,7 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
         </colgroup>
         <thead>
           <tr>
-            <th className="th sticky-col align-bottom" rowSpan={2}>{chon?.bat && <span className="mr-2 inline-flex align-middle"><OChonTatCa chon={chon} ids={rows.map((s) => s.id)} /></span>}{t('Học viên')}</th>
+            <th className="th sticky-col align-bottom" rowSpan={2} aria-sort={sapXep('ten')}>{chon?.bat && <span className="mr-2 inline-flex align-middle"><OChonTatCa chon={chon} ids={rows.map((s) => s.id)} /></span>}{nutXep('ten', t('Học viên'), 'justify-items-start text-left')}</th>
             {!lienTuc && <th className="th text-center align-bottom" rowSpan={2} title={t('Điểm Target của lộ trình HV đang học. KCK = không cam kết đầu ra. Lớp thường chỉ để theo dõi.')}>Target</th>}
             {BAI.map((b) => (
               <th key={b.kind} className="th border-b !pb-1 text-center" colSpan={monCua(b.kind).length + cotPhu(b.kind).length} style={{ borderColor: 'var(--line)', ...VACH }}>{b.nhan}</th>
@@ -293,9 +308,9 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
           <tr>
             {BAI.flatMap((b) => [
               ...monCua(b.kind).map((k, i) => (
-                <th key={`${b.kind}-${k}`} className="th !pt-1 text-center" style={i === 0 ? VACH : undefined}><abbr className="no-underline" title={tenMon(chuongTrinh, k)}>{tenMonNgan(chuongTrinh, k)}</abbr></th>
+                <th key={`${b.kind}-${k}`} className="th !pt-1 text-center" style={i === 0 ? VACH : undefined} aria-sort={sapXep(`${b.kind}-${k}`)} title={tenMon(chuongTrinh, k)}>{nutXep(`${b.kind}-${k}`, tenMonNgan(chuongTrinh, k))}</th>
               )),
-              ...(cotPhu(b.kind).includes('%') ? [<th key={`${b.kind}-%`} className="th !pt-1 text-center" title={t('Điểm đạt / tổng điểm cả bài')}>%</th>] : []),
+              ...(cotPhu(b.kind).includes('%') ? [<th key={`${b.kind}-%`} className="th !pt-1 text-center" title={t('Điểm đạt / tổng điểm cả bài')} aria-sort={sapXep(`${b.kind}-%`)}>{nutXep(`${b.kind}-%`, '%')}</th>] : []),
             ])}
           </tr>
         </thead>
@@ -338,6 +353,9 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
     </section>
   );
 }
+
+/** N180 375: chữ môn / % trong thẻ bấm để xếp — vùng chạm rộng hơn chữ (thẻ vẫn bấm được ở phần còn lại). */
+const NUT_XEP_THE = "relative justify-items-center !px-0.5 !py-0 after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-['']";
 
 /** Một mốc của em trong phần mở rộng (cũ → mới do nơi gọi xếp): nhãn · tuần · ô theo môn · % (nếu mốc có). */
 type MocEm = { kind: string; nhan: string; tuan: string | null; o: Record<string, ODiem | null>; pt: number | null; coPt: boolean };
