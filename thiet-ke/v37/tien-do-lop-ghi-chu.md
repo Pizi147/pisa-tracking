@@ -9,6 +9,7 @@ Tối + 1440 / 1280 (375 không cần — chủ SP 09/12).
 
 ## 1. Luồng (Intent journey)
 
+- **KHÔNG BẮT BUỘC (chủ SP 09/12: "nhớ đây là việc không bắt buộc"):** không ô bắt buộc, không việc / nhắc / chuông / quá hạn, không số đếm "chưa ghi" / "còn thiếu", không chặn gì — áp cho cả ghi của lớp lẫn bài từng em. Tuần chưa ghi = ô trống nhẹ "–" (có nút ghi nếu có quyền), không đánh dấu thiếu.
 - **Việc phát sinh từ đâu:** sau buổi học trong tuần, GV muốn ghi lại lớp học gì / lớp thế nào, và điểm một bài làm trên lớp cho từng em. Không phải việc bắt buộc: không sinh việc, không nhắc, không vào MT / Overall / KPI.
 - **Ai làm / ai cần biết:** GV dạy kỹ năng đó (chỉ cột mình), GVCN, QL / QT (mọi cột) — quyền `cotCua` như hiện nay. Ai xem được lớp / em thì đọc (TVV, CX, GV khác).
 - **Đầu ra:** (a) mỗi tuần × kỹ năng một ô chữ của LỚP; (b) mỗi em có dòng `bai_tren_lop` (bài + điểm / band + nhận xét) — cùng nguồn đang hiện ở hồ sơ HV.
@@ -41,7 +42,7 @@ Tối + 1440 / 1280 (375 không cần — chủ SP 09/12).
 | K3 | Dải Ghi bài cả lớp + ô điểm | `POST /students/:id/bai-tren-lop` từng ô | MỚI (API GIỮ) |
 | K4 | Ô lớp sửa tại chỗ, Đang lưu / Đã lưu · Hoàn tác / lỗi | `PUT /classes/:id/tien-do` | MỚI |
 | K4 | Hộp nhỏ ô em | `FormTienDo` (ẩn Kỹ năng + Tuần) | GIỮ |
-| K5 | Tuần rỗng + "Xem W2 DEC (10 em)" | như "ganNhat" của Góp ý tuần cũ | GIỮ cách |
+| K5 | Tuần rỗng: ô trống nhẹ + link nhỏ "Xem W2 DEC" (không chữ "chưa có", không đếm) | như "ganNhat" của Góp ý tuần cũ | GIỮ cách |
 | K6 | Chỉ đọc | quyền máy chủ `cotCua` | GIỮ |
 | K7 | Dòng "Cả lớp ›" + link đầu khối | `TienDoTrenLop` + `GET /students/:id/bai-tren-lop` thêm `lopGhi[]` | MỚI |
 | — | Lịch sử | `audit_logs` `tien_do_lop.*` (lớp), `bai_tren_lop.*` (em) | GIỮ cách |
