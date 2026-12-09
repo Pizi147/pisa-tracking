@@ -5,6 +5,7 @@ import { HV_DANG_HOC_SQL, LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from 
 import { addMilestone, caseKhacChuongTrinh, chuongTrinhCuaLop, followUntilAfter, taoCaseTuDong } from '../cases/sos.ts';
 import { dongBoBaoPh, monBaoPh } from '../yThuc/phoiHop.ts';
 import { raiseSignal, reconcileCorrectedSignals, tinHieuDaCoCase } from '../cases/signals.ts';
+import { loTrinhDaDong } from '../cases/systemClose.ts';
 import { ATTEMPT_KIND_LABEL, ATTEMPT_KIND_SHORT, CONG_TAC_CP, LIEN_TUC_SQL, PERMISSIONS, boMonTheoLuot, daGhiLuot, RATIO_PASS_THRESHOLD, boMonLich, monBanGiao, boTroGiuaKhoa, chipCheckpoint, khoaBai, nhanBai, categoryOf, goiYCuoiKhoa, kiemNhanXet, luatVangThuong, ratioResult, sosFromFailCount, tenMon, tenMonNgan, tuanLich, type AssessedSkill, type AttemptKind, type RatioOutcome, type SosLevel } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { CHU_CHAN_NHAP_DIEM, bangLop, boVaiBpxl, can, editableSkills, emChiXemBoTro, giuOCu, isCoreTeacherOf, lopDayDu, qlDiem, require_, scoreEditPath, xemLuotQuaLopDangHoc, type Principal } from '../permissions.ts';
@@ -1165,6 +1166,7 @@ function taoCaseGiuaKhoa(p: Principal, a: any, r: RegularResult) {
   /* Chỉ bài GIỮA KHOÁ của lớp có Giữa khoá (FOU · BE · ELE — Pre FOU không có, PF2) mới tự tạo Case / ghi mốc "Trượt lại". */
   if (a.kind !== 'progress' || !boTroGiuaKhoa(a.class_id ? programmeOfClass(a.class_id)?.code : null)) return;
   if (r.sosLevel === 0 || !failing.length) return;
+  if (loTrinhDaDong(a.cycle_id)) return;   // N182: khoá đã kết thúc (em đã lên / sang FT) — Progress nhập muộn không sinh Case / PA Bổ trợ
   const muc = kckCuaLuot(a) ? null : r.sosLevel;   // OV-12c: nhãn SOS theo số môn trượt
 
   for (const skill of failing) {

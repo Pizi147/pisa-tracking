@@ -56,6 +56,13 @@ export function programmeOfCase(c: { cycle_id?: number | null; category?: string
  * Q-RL3 (chủ SP 29/10): "Lộ trình mới" — việc Phối hợp SOS còn chờ (Trao đổi với PH về kết quả Test, gặp CX, GVCN meeting…) của lượt Test thuộc lộ trình cũ đóng cùng
  * Case / PA (`removed`, lý do hệ thống "Kết thúc lộ trình" — giữ dòng + lịch sử). Trả id để Hoàn tác Lộ trình mới mở lại đúng chúng.
  */
+/** N182 (chủ SP 09/12): lộ trình đã kết thúc (`completed` / `abandoned`) — điểm nhập muộn của khoá đó không sinh tín hiệu / Case / PA / Phối hợp mới. Một câu. */
+export function loTrinhDaDong(cycleId: number | null | undefined): boolean {
+  if (cycleId == null) return false;
+  const st = (db().prepare('SELECT status FROM learning_cycles WHERE id = ?').get(cycleId) as any)?.status;
+  return st === 'completed' || st === 'abandoned';
+}
+
 export function dongPhoiHopLoTrinh(cycleIds: readonly number[], on: string): number[] {
   if (!cycleIds.length) return [];
   const conn = db();

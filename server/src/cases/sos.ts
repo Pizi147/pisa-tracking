@@ -21,7 +21,7 @@ const coCotTam = new WeakSet<object>();
 import { scoringModeOf } from '../fasttrack/skillSchedule.ts';
 import { announceAutoCase, createPresetPlan, hanKqLucChot, isFastTrackMock, paHetMocTruotLai, paQuyCheTheoGv, paSangKetQuaCuoi, resyncUnconfirmedPresets } from './sosAuto.ts';
 import { CO_THE_KHONG_THEO_DOI, PA_QUY_CHE_CHUA_GHI, UNCONFIRMED_PRESET, dongBoTrangThaiCase, sosCaseState } from './sosState.ts';
-import { closeCasesBySystem } from './systemClose.ts';
+import { closeCasesBySystem, loTrinhDaDong } from './systemClose.ts';
 import { xoaCaseHeThong } from './cases.ts';
 import { ketQuaWCu, syncSosCoordination } from '../yThuc/phoiHop.ts';
 import { mondayOf } from '../platform/week.ts';
@@ -380,6 +380,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
     return null;
   }
   if (laMt0(attempt)) return null;   // MT0: SOS chỉ hiển thị (T5) — không tín hiệu / Case / PA / Phối hợp / thông báo
+  if (loTrinhDaDong(attempt.cycle_id)) return null;   // N182: lộ trình đã kết thúc — điểm nhập muộn không sinh Case / PA
   const conn = db();
   /*
    * PR-S3F #3 → OV-9: lộ trình HIỆN TẠI của em có dấu KCK (`kckCuaLuot` trong `resultOf`) thì lượt — kể cả lượt đã có điểm một phần — không sinh
