@@ -2992,3 +2992,8 @@ CREATE INDEX IF NOT EXISTS idx_viec_khoa_pt ON viec_khoa(phu_trach_id) WHERE phu
 -- sổ nghĩa vụ (việc xong 7 ngày gần nhất) — đổi phụ trách sau đó, người lúc xong vẫn thấy / mở lại được ở Đã hoàn thành. Khớp migrate/prNguoiXong.ts.
 CREATE TABLE IF NOT EXISTS viec_xong_nguoi (khoa TEXT PRIMARY KEY, nguoi INTEGER NOT NULL REFERENCES users(id), xong TEXT NOT NULL, cn INTEGER);
 CREATE INDEX IF NOT EXISTS idx_viec_xong_nguoi ON viec_xong_nguoi(nguoi, xong);
+-- S5 PR 2 (L44): đăng ký thông báo đẩy (Web Push) — mỗi trình duyệt một dòng; khớp migrate/prDayTin.ts.
+CREATE TABLE IF NOT EXISTS push_dang_ky (
+  id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL, created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_push_dang_ky_user ON push_dang_ky(user_id);

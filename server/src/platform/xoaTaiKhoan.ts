@@ -36,6 +36,7 @@ export const COT_TRO_TAI_KHOAN: readonly { bang: string; cot: string; loai: Loai
   c('user_skills', 'user_id', TL, 'kỹ năng'), c('gv_cham_cot', 'user_id', TL, 'GV chấm S đã chọn'), c('gv_cham_cot', 'examiner_user_id', TL, 'GV chấm S đã chọn'), c('user_prefs', 'user_id', TL, 'tuỳ chọn'), c('demo_sessions', 'user_id', TL, 'phiên đăng nhập'),
   c('teacher_assignments', 'user_id', TL, 'phân công'), c('notifications', 'user_id', TL, 'thông báo'), c('task_followers', 'user_id', TL, 'theo dõi công việc'),
   c('tuyen_bo_theo_doi', 'user_id', TL, 'bỏ theo dõi tuyến'),   // TUYEN-0
+  c('push_dang_ky', 'user_id', TL, 'thông báo đẩy'),   // S5 PR 2: xoá mềm → xoá đăng ký (không đẩy tới tài khoản đã xoá)
   c('lop_xep_lich', 'user_id', TL, 'lớp nhận xếp lịch'),   // VAI-0 (N77): tài khoản xoá mềm → `cvxlCuaLop` bỏ qua, việc về BPXL chi nhánh
   /* dấu vết (66) */
   c('assessment_attempts', 'created_by', DV, 'lượt Test'), c('assessment_attempts', 'deadline_override_by', DV, 'lượt Test'),
@@ -267,7 +268,7 @@ export function xoaTaiKhoan(p: Principal, userId: number): { ok: true; cach: 'me
       `UPDATE users SET status = 'deleted', deleted_at = ?2, full_name = full_name || ' (đã xoá)', email = 'da-xoa-' || id || '@invalid'
         WHERE id = ?1`,
     ).run(userId, nowIso());
-    for (const bang of ['demo_sessions', 'user_emails', 'user_permissions', 'notifications']) {
+    for (const bang of ['demo_sessions', 'user_emails', 'user_permissions', 'notifications', 'push_dang_ky']) {
       conn.prepare(`DELETE FROM ${bang} WHERE user_id = ?1`).run(userId);
     }
     /* `user_roles` không có effective_to — đóng như setRoles (Q11). RKC-6: nhớ đúng các dòng vai vừa đóng (nhật ký) để Khôi phục trả lại. */

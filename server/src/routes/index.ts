@@ -1,7 +1,8 @@
 import { Router, type Request } from 'express';
 import multer from 'multer';
 import { db, isInitialised, tx } from '../db.ts';
-import { cauHinhDich, laBanChinh } from '../moiTruong.ts';
+import { cauHinhDay, cauHinhDich, laBanChinh } from '../moiTruong.ts';
+import { dangKyDay, docDangKy, huyDay } from '../platform/dayTin.ts';
 import {
   ENTRY_SKILLS, THEO_DONG, ghepMucTieu, tenMonNgan, canNamGan, docBoLocXuatMt, kiemGhiRoKhac, laKhac, soSanhLop, chuanHoaMaLop, transferReasonText,
   PERMISSIONS, ROLE_LABEL, coTheDoiGocNhin, WORK_SCOPES, chuongTrinhTuThamSo, ctTuyChon, khoangTuThamSo, thamSoNguoi, tuDauKhoang,
@@ -9,7 +10,7 @@ import {
   type Role, type TheoDong, type WorkScope,
 } from '../../../shared/domain/index.ts';
 import { demoToday, getConfig, scenarioMode, setConfig } from '../demoConfig.ts';
-import { HttpError, badRequest, chuTuDo, forbidden, isIsoDate, loi, notFound, toInt } from '../util.ts';
+import { HttpError, badRequest, chuTuDo, forbidden, isIsoDate, loi, notFound, nowIso, toInt } from '../util.ts';
 import { SESSION_COOKIE, createSession, datGocNhin, destroySession, principalOf, requireAuth } from '../auth.ts';
 import { activeAt, bangLop, boVaiBpxl, can, classScopeSql, coVaiCx, cnMacDinhBpxl, laGvSpeaking, loadPrincipal, lopDayDu, napTruocPhamVi, permissionSummary, require_, scopeFor, type Principal } from '../permissions.ts';
 import { khungPhamVi, navOf } from '../platform/nav.ts';
@@ -3683,6 +3684,21 @@ api.post('/notifications/:id/read', requireAuth, wrap((req) => {
     .run(demoToday(), pInt(req, 'id'), p.userId);
   return { ok: true };
 }));
+
+// ============================================================ Thông báo đẩy (S5 PR 2, L44)
+
+/** Khoá công khai VAPID để trình duyệt đăng ký; `null` = máy chủ chưa cấu hình → web ẩn chỗ bật. Không câu SQL. */
+api.get('/push/khoa', requireAuth, wrap(() => { const c = cauHinhDay(); return { khoa: c.bat ? c.khoaCong : null }; }));
+/** Bật đẩy cho trình duyệt này (của chính người gọi). Endpoint chỉ dịch vụ đẩy của trình duyệt (chặn SSRF — `docDangKy`). */
+api.post('/push/dang-ky', requireAuth, wrap((req) => {
+  if (!cauHinhDay().bat) throw loi(409, 'Máy chủ chưa bật thông báo đẩy.');
+  const d = docDangKy(req.body);
+  if (!d) throw loi(400, 'Đăng ký thông báo đẩy không hợp lệ.');
+  dangKyDay(principalOf(req).userId, d, nowIso());
+  return { ok: true };
+}));
+/** Tắt đẩy cho trình duyệt này — chỉ dòng của chính người gọi. */
+api.post('/push/huy', requireAuth, wrap((req) => ({ daHuy: huyDay(principalOf(req).userId, req.body?.endpoint) })));
 
 // ============================================================ Tiến độ công việc (mục 8)
 

@@ -125,6 +125,7 @@ import { migratePrN163 } from './migrate/prN163.ts';
 import { migratePrA3MoLaiPa } from './migrate/prA3DuLieu.ts';
 import { migratePrN172 } from './migrate/prN172.ts';
 import { migratePrN159 } from './migrate/prN159.ts';
+import { migratePrDayTin } from './migrate/prDayTin.ts';
 import { migratePrMiniTestCau } from './migrate/prMiniTestCau.ts';
 import { migratePrQuaHanChung } from './migrate/prQuaHanChung.ts';
 import { migratePrChuCaseLopMoi } from './migrate/prChuCaseLopMoi.ts';
@@ -687,6 +688,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrA3MoLaiPa(conn, applied));
   /* N172 (chủ SP 08/12): bảng bao_cao_ph_ls — lịch sử sửa Báo cáo PH; chỉ tạo bảng. */
   buoc(() => migratePrN172(conn, applied));
+  /* S5 PR 2 (L44): bảng push_dang_ky — đăng ký thông báo đẩy theo trình duyệt; chỉ tạo bảng. */
+  buoc(() => migratePrDayTin(conn, applied));
   /* N166 (chủ SP 08/12): một lần — xoá tuyến Phối hợp SOS cũ (việc tạo trước 01/12/2026 giờ VN); lượt / điểm / Case giữ. */
   buoc(() => { migratePrN166(conn, applied); });
   /* N170 (chủ SP 08/12): một lần — bỏ bước "Chọn phối hợp" (N160 chưa deploy: CSDL thật 0 dòng), sinh đủ việc Phối hợp theo mức SOS. */

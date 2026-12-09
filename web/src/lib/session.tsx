@@ -1,3 +1,4 @@
+import { boDayKhiDangXuat } from './dayTin.ts';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { datNguonBoMon, datNguonCauHinh, type BanCauHinh, type LoaiCauHinh } from '@shared/domain/index.ts';
 import { useNavigate } from 'react-router-dom';
@@ -162,6 +163,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }), [navigate, setSession]);
 
   const signOut = useCallback(() => quaRoiNhap(async () => {
+    await boDayKhiDangXuat();   // S5 PR 2: máy dùng chung không nhận tiếp chuông của người vừa ra
     await api.del('/demo/session');
     invalidateAll();
     setSession(null);

@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bật thông báo đẩy · mockup 08/12 (S5 PR 2)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&family=Inter:wght@400;600;700&display=swap">
+<style>
+/* Token = web/src/index.css (tối mặc định · sáng [data-theme=light]). Nền vàng viền đứt = chú thích mockup, không lên web. */
+.toi, .sang {
+  --bg:#050a16; --surface:#111c33; --surface-2:#172440; --line:#22324f; --line-strong:#33496f;
+  --accent:#9cbde7; --accent-strong:#bdd3ef; --accent-soft:#192b46; --accent-line:#436394;
+  --nut-nen:#22406c; --nut-vien:#4d72a8; --nut-chu:#eaf1fb;
+  --text:#e7edf7; --dim:rgb(183 194 216); --faint:rgb(154 168 194);
+  --hong:#f57aae; --dh-nen:#0a1a3a; --dh-chu:#c3d2ec;
+  --ok:rgb(148 209 174); --ok-nen:rgb(30 50 43); --ok-vien:rgb(73 117 92);
+  --bad:rgb(232 154 140); --bad-nen:rgb(52 28 29); --bad-vien:rgb(126 72 65);
+  --soon:rgb(228 199 132); --soon-nen:rgb(48 42 26); --soon-vien:rgb(118 102 63);
+  --bong:0 8px 24px rgb(0 0 0 / .5), 0 1px 3px rgb(0 0 0 / .4);
+  --phong:'Be Vietnam Pro', system-ui, 'Segoe UI', Roboto, sans-serif; --phong-so:'Inter','Be Vietnam Pro',system-ui,sans-serif;
+  color-scheme:dark; color:var(--text); font:15px/1.45 var(--phong);
+}
+.sang {
+  --bg:#f3f5f9; --surface:#ffffff; --surface-2:#f2f4f9; --line:#d9deea; --line-strong:#b0b8cd;
+  --accent:#273c8f; --accent-strong:#1f3077; --accent-soft:#eef1fa; --accent-line:#8c9cd6;
+  --nut-nen:#273c8f; --nut-vien:#273c8f; --nut-chu:#ffffff;
+  --text:#141a2b; --dim:rgb(74 83 108); --faint:rgb(95 105 132);
+  --hong:#f25a98; --dh-nen:#273c8f; --dh-chu:#dce2f4;
+  --ok:rgb(56 103 76); --ok-nen:rgb(231 243 236); --ok-vien:rgb(124 178 147);
+  --bad:rgb(166 58 45); --bad-nen:rgb(251 237 235); --bad-vien:rgb(222 156 148);
+  --soon:rgb(133 84 0); --soon-nen:rgb(251 244 225); --soon-vien:rgb(203 173 110);
+  --bong:0 8px 24px rgb(17 26 66 / .14), 0 1px 3px rgb(17 26 66 / .10);
+  color-scheme:light;
+}
+.toi, .toi *, .sang, .sang * { box-sizing:border-box; }
+
+/* ---- phần đọc mockup ---- */
+body { margin:0; background:#e4e8ef; color:#141a2b; font:15px/1.5 'Be Vietnam Pro', system-ui, sans-serif; }
+.trang { padding:20px 24px 56px; display:grid; gap:30px; }
+.dau-mk h1 { font-size:22px; margin:0 0 6px; }
+.dau-mk p { margin:0 0 4px; color:#4a536c; max-width:120ch; }
+.khu > h2 { font-size:17px; margin:0 0 10px; }
+.ghi { background:#fffbea; color:#4a3a06; border:1px dashed #d9a93a; border-radius:8px; padding:8px 12px; font-size:13px; margin:0 0 10px; max-width:150ch; }
+.hang-khung { display:flex; flex-wrap:wrap; gap:18px; align-items:flex-start; }
+.hang-khung > figure { margin:0; display:grid; gap:6px; }
+figcaption { font:700 13px 'Be Vietnam Pro',sans-serif; color:#4a3a06; background:#fffbea; border:1px dashed #d9a93a; border-radius:6px; padding:3px 8px; justify-self:start; }
+table.mk { border-collapse:collapse; background:#fff; font-size:13.5px; max-width:1400px; }
+table.mk th, table.mk td { border:1px solid #c9d0de; padding:6px 10px; text-align:left; vertical-align:top; }
+table.mk th { background:#eef1f7; }
+
+/* ================= GIAO DIỆN WEB (mô phỏng) ================= */
+.man, .dt { position:relative; overflow:hidden; background:var(--bg); border-radius:6px; }
+.man { width:1440px; height:700px; }
+.dt { width:375px; height:812px; }
+:where(.toi, .sang) button { font:inherit; color:inherit; }
+:where(.toi, .sang) :is(h1,h2,h3) { margin:0; line-height:1.3; }
+.so { font-family:var(--phong-so); font-variant-numeric:tabular-nums; }
+
+/* thanh trên */
+.tt { height:56px; background:var(--dh-nen); display:flex; align-items:center; gap:2px; padding:0 20px; color:var(--dh-chu); font-size:14px; }
+.tt .logo { display:inline-flex; align-items:baseline; gap:6px; margin-right:18px; }
+.tt .logo b { color:var(--hong); font-size:22px; font-weight:800; letter-spacing:.02em; }
+.tt .logo span { color:#fff; font-size:15px; font-weight:300; letter-spacing:.14em; }
+.tt .m { padding:0 12px; height:56px; display:inline-flex; align-items:center; white-space:nowrap; border-bottom:3px solid transparent; }
+.tt .m.dang { color:#fff; font-weight:700; border-bottom-color:var(--hong); }
+.tt .phai { margin-left:auto; display:inline-flex; gap:6px; align-items:center; font-size:13px; }
+.nut-tt { position:relative; width:40px; height:40px; display:grid; place-items:center; border-radius:8px; border:0; background:transparent; color:#fff; }
+.nut-tt.mo { background:rgb(255 255 255 / .15); }
+.cham { position:absolute; top:-1px; right:-5px; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:#fff; color:#0a1a3a; font:700 11px/18px var(--phong-so); text-align:center; }
+.vong { width:30px; height:30px; border-radius:50%; display:grid; place-items:center; background:var(--accent-soft); color:var(--accent); font:700 13px var(--phong); }
+.dt .tt { height:52px; padding:0 6px 0 16px; } .dt .tt .logo { margin-right:auto; } .dt .tt .logo span { display:none; } .dt .tt .m { display:none; }
+.dt .nut-tt { width:44px; height:44px; }
+
+/* trang mờ phía sau */
+.nen-trang { padding:22px 24px; display:grid; gap:14px; opacity:.5; }
+.khoi-mo { height:120px; border-radius:10px; background:var(--surface); border:1px solid var(--line); }
+
+/* hộp chuông (rút gọn từ chuong-v2) */
+.hop { position:absolute; top:52px; right:96px; width:416px; background:var(--surface); border:1px solid var(--line); border-radius:10px; box-shadow:var(--bong); overflow:hidden; }
+.dt .hop { inset:52px 0 0 0; width:auto; border:0; border-radius:0; display:flex; flex-direction:column; }
+.hop-dau { display:flex; align-items:center; gap:8px; padding:12px 16px 8px; }
+.hop-dau h2 { font-size:15px; font-weight:700; }
+.hop-dau .lk { margin-left:auto; color:var(--accent); font-size:13px; font-weight:600; }
+.dem { font-size:12px; color:var(--dim); }
+.ds { list-style:none; margin:0; padding:0 8px 8px; }
+.ds li { display:grid; grid-template-columns:1fr auto; gap:2px 10px; padding:8px; border-radius:8px; font-size:13.5px; }
+.ds li + li { border-top:1px solid var(--line); border-radius:0; }
+.ds .loai { font-size:12px; color:var(--dim); }
+.ds .luc { font-size:12px; color:var(--faint); grid-row:1 / span 2; grid-column:2; }
+.cn { border-top:1px solid var(--line-strong); }
+.dt .cn { flex:1; }
+
+/* ① DÒNG GỢI Ý BẬT ĐẨY — đáy hộp chuông */
+.goi-y { display:flex; align-items:center; gap:10px; padding:10px 8px 10px 16px; border-top:1px solid var(--line); background:var(--surface-2); font-size:13px; color:var(--dim); }
+.goi-y svg { flex:none; color:var(--accent); }
+.goi-y span { flex:1; }
+.dt .goi-y { padding-bottom:calc(10px + 16px); }
+.nut-chu { border:1px solid var(--accent-line); background:transparent; color:var(--accent); font-weight:600; font-size:13px; border-radius:6px; padding:5px 12px; white-space:nowrap; }
+.nut-x { width:32px; height:32px; border:0; background:transparent; color:var(--faint); border-radius:6px; font-size:15px; display:grid; place-items:center; }
+.dt .nut-x { width:44px; height:44px; }
+
+/* ② HỒ SƠ CÁ NHÂN — thẻ Thông báo trên máy này */
+.page { padding:22px 24px; display:grid; gap:16px; }
+.dt .page { padding:16px; }
+.page h1 { font-size:20px; font-weight:700; }
+.page .phu { font-size:12px; color:var(--faint); margin-top:2px; }
+.luoi2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }
+.dt .luoi2 { grid-template-columns:1fr; }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:10px; }
+.card > h2 { font-size:14px; font-weight:700; padding:12px 16px; border-bottom:1px solid var(--line); }
+.card .than { padding:14px 16px; display:grid; gap:10px; }
+.card.mo { opacity:.5; } .card.mo .than { height:150px; }
+.dong-day { display:flex; align-items:flex-start; gap:14px; }
+.dong-day .chu { flex:1; min-width:0; }
+.dong-day .chu > b { display:block; font-size:14px; font-weight:600; }
+.dong-day .chu p { margin:2px 0 0; font-size:13px; color:var(--dim); }
+.tt-day { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; margin-top:4px; }
+.tt-day.ok { color:var(--ok); } .tt-day.loi { color:var(--bad); } .tt-day.cho { color:var(--soon); }
+/* công tắc */
+.cong-tac { flex:none; width:44px; height:24px; border-radius:12px; border:1px solid var(--line-strong); background:var(--surface-2); position:relative; padding:0; margin-top:2px; }
+.cong-tac::after { content:''; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:var(--faint); transition:left .15s; }
+.cong-tac[aria-checked=true] { background:var(--nut-nen); border-color:var(--nut-vien); }
+.cong-tac[aria-checked=true]::after { left:23px; background:var(--nut-chu); }
+.cong-tac:disabled { opacity:.45; }
+.dt .cong-tac { margin-top:10px; }   /* vùng chạm 44: đệm quanh ở web */
+.huong-dan { margin:6px 0 0; padding:8px 10px; border-radius:6px; border:1px solid var(--soon-vien); background:var(--soon-nen); color:var(--text); font-size:13px; }
+.huong-dan b { color:var(--soon); }
+.toast { position:absolute; bottom:20px; left:50%; transform:translateX(-50%); background:var(--surface-2); border:1px solid var(--ok-vien); color:var(--text); padding:8px 14px; border-radius:8px; font-size:13.5px; box-shadow:var(--bong); white-space:nowrap; }
+.toast b { color:var(--ok); }
+</style>
+</head>
+<body>
+<div class="trang">
+<div class="dau-mk">
+  <h1>Bật thông báo đẩy (Web Push) · S5 PR 2 · 08/12</h1>
+  <p><b>Đầu ra:</b> chuông mới hiện thành thông báo của máy (cả khi đang mở tab khác / đóng PISA). Chuông vẫn là nguồn — đẩy chỉ là bản sao, không thêm việc, không thêm trạng thái.</p>
+  <p><b>Hai chỗ, không thêm trang:</b> ① một dòng gợi ý ở đáy hộp chuông (chỉ khi máy này chưa bật, chưa chặn, chưa ẩn) · ② công tắc cố định ở Hồ sơ cá nhân, thẻ "Thông báo trên máy này" — bật / tắt theo <b>từng trình duyệt</b>.</p>
+  <p><b>Ẩn hẳn</b> khi máy chủ chưa có khoá VAPID hoặc trình duyệt không hỗ trợ (trừ iPhone chưa thêm vào Màn hình chính — có hướng dẫn).</p>
+</div>
+
+<section class="khu" id="k1"><h2>① Dòng gợi ý trong hộp chuông</h2>
+<p class="ghi">Bấm <b>Bật</b> → trình duyệt hỏi quyền (phải từ cú bấm) → cho phép: dòng biến mất, toast "Đã bật thông báo trên máy này". Từ chối: dòng biến mất (đã chặn — xem ②). <b>✕</b> = ẩn dòng trên máy này (nhớ ở trình duyệt); vẫn bật được ở Hồ sơ cá nhân. Không hỏi quyền tự động khi mở trang.</p>
+<div class="hang-khung" id="h1"></div>
+</section>
+
+<section class="khu" id="k2"><h2>② Hồ sơ cá nhân · thẻ "Thông báo trên máy này" — các trạng thái</h2>
+<p class="ghi">Một công tắc, một dòng trạng thái (dấu + chữ, không chỉ màu). Lưu ngay khi gạt (không nút Lưu, không hỏi lại). Đặt cột phải dưới "Đổi mật khẩu" (1440) · cuối trang (375).</p>
+<div class="hang-khung" id="h2"></div>
+<table class="mk" style="margin-top:14px">
+<tr><th>Trạng thái</th><th>Công tắc</th><th>Chữ</th><th>Đường tiếp</th></tr>
+<tr><td>Chưa bật</td><td>tắt</td><td>Nhận chuông mới cả khi không mở PISA.</td><td>Gạt → hỏi quyền → bật</td></tr>
+<tr><td>Đang bật…</td><td>khoá tạm</td><td>⋯ Đang bật…</td><td>Chờ trình duyệt + máy chủ (≤ 1 lượt gọi)</td></tr>
+<tr><td>Đang bật</td><td>bật</td><td>✓ Đang bật trên trình duyệt này. Máy khác bật riêng.</td><td>Gạt → tắt ngay (xoá đăng ký của máy này)</td></tr>
+<tr><td>Bị chặn</td><td>khoá</td><td>✗ Trình duyệt đang chặn thông báo của PISA. + hướng dẫn mở lại</td><td>Người dùng đổi ở cài đặt trang, tải lại</td></tr>
+<tr><td>iPhone / iPad</td><td>khoá</td><td>Cần thêm PISA vào Màn hình chính. + hướng dẫn</td><td>Mở PISA từ biểu tượng → bật</td></tr>
+<tr><td>Lỗi</td><td>về tắt</td><td>✗ Chưa bật được. Thử lại.</td><td>Gạt lại</td></tr>
+<tr><td>Máy chủ chưa có khoá · trình duyệt không hỗ trợ</td><td colspan="3">Không hiện thẻ, không hiện dòng ①</td></tr>
+</table>
+</section>
+
+<section class="khu" id="k3"><h2>③ Thông báo trên máy</h2>
+<p class="ghi">Tiêu đề = chữ chuông. Một thao tác báo nhiều tin cho cùng người → <b>một</b> thông báo: tin đầu + "+n thông báo khác" (mở trang đầu, chuông). Một tin → mở đúng chỗ chuông mở. Tên thông báo của máy: "PISA".</p>
+</section>
+</div>
+
+<script>
+const chuong = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`;
+const tt = (dt, hs) => `<div class="tt"><span class="logo"><b>PISA</b><span>TRACKING</span></span>
+  ${['Tổng quan','Công việc','Lớp','Học viên','Test','Phân tích'].map((m,i)=>`<span class="m${i==0&&!hs?' dang':''}">${m}</span>`).join('')}
+  <span class="phai"><button class="nut-tt mo">${chuong}<span class="cham so">3</span></button>${dt?'':'<span style="padding:0 8px">Nguyễn Lan</span>'}<span class="vong">NL</span></span></div>`;
+const tin = [['Dời lịch Test','Lịch Mock của Trần Minh Anh dời sang W3 DEC','10:42'],['HV mới','Lê Bảo Ngọc vào lớp IE-B12','09:15'],['Việc đang theo dõi','Đổi hạn: Gọi PH em Huy → W2 DEC','Hôm qua']];
+const hop = (dt) => `<div class="hop">
+  <div class="cn"><div class="hop-dau"><h2>Cập nhật</h2><span class="dem">3 mới</span><span class="lk">Xem tất cả ›</span></div>
+  <ul class="ds">${tin.map(([l,c,g])=>`<li><span class="loai">${l}</span><span class="luc so">${g}</span><span>${c}</span></li>`).join('')}</ul></div>
+  <div class="goi-y">${chuong}<span>Nhận thông báo cả khi không mở PISA</span><button class="nut-chu">Bật</button><button class="nut-x" aria-label="Ẩn gợi ý">✕</button></div>
+</div>`;
+const man = (theme, dt, inner, hs) => `<div class="${theme} ${dt?'dt':'man'}"${hs&&!dt?' style="height:480px"':''}>${tt(dt, hs)}${inner}</div>`;
+const fig = (cap, html) => `<figure><figcaption>${cap}</figcaption>${html}</figure>`;
+
+const h1 = document.getElementById('h1');
+h1.innerHTML = fig('1440 · tối', man('toi', false, `<div class="nen-trang"><div class="khoi-mo"></div><div class="khoi-mo"></div></div>${hop(false)}`))
+  + fig('1440 · sáng', man('sang', false, `<div class="nen-trang"><div class="khoi-mo"></div><div class="khoi-mo"></div></div>${hop(false)}`))
+  + fig('375 · tối', man('toi', true, hop(true)))
+  + fig('375 · sáng', man('sang', true, hop(true)))
+  + fig('1440 · tối · sau khi bật', man('toi', false, `<div class="nen-trang"><div class="khoi-mo"></div><div class="khoi-mo"></div></div><div class="toast"><b>✓</b> Đã bật thông báo trên máy này</div>`));
+
+const TT = {
+  chua: { on:false, dis:false, s:'' },
+  dang: { on:true, dis:true, s:'<span class="tt-day cho">⋯ Đang bật…</span>' },
+  bat:  { on:true, dis:false, s:'<span class="tt-day ok">✓ Đang bật trên trình duyệt này. Máy khác bật riêng.</span>' },
+  chan: { on:false, dis:true, s:'<span class="tt-day loi">✗ Trình duyệt đang chặn thông báo của PISA.</span><p class="huong-dan">Mở lại: bấm <b>biểu tượng ổ khoá</b> cạnh địa chỉ trang → <b>Thông báo</b> → <b>Cho phép</b>, rồi tải lại trang.</p>' },
+  ios:  { on:false, dis:true, s:'<p class="huong-dan">Trên iPhone / iPad: bấm <b>Chia sẻ</b> → <b>Thêm vào Màn hình chính</b>, mở PISA từ biểu tượng đó rồi bật ở đây.</p>' },
+  loi:  { on:false, dis:false, s:'<span class="tt-day loi">✗ Chưa bật được. Thử lại.</span>' },
+};
+const theDay = (k) => { const t = TT[k]; return `<div class="card"><h2>Thông báo trên máy này</h2><div class="than"><div class="dong-day">
+  <div class="chu"><b>Thông báo đẩy</b><p>Nhận chuông mới cả khi không mở PISA.</p>${t.s}</div>
+  <button class="cong-tac" role="switch" aria-checked="${t.on}" aria-label="Thông báo đẩy trên máy này"${t.dis?' disabled':''}></button></div></div></div>`; };
+const hoSo = (dt, k) => `<div class="page"><div><h1>Hồ sơ cá nhân</h1><div class="phu">Nguyễn Lan · GV012 · Giáo viên</div></div>
+  <div class="luoi2">${dt ? '' : '<div class="card mo"><h2>Thông tin liên hệ</h2><div class="than"></div></div>'}
+  <div style="display:grid;gap:16px">${dt ? '' : '<div class="card mo"><h2>Đổi mật khẩu</h2><div class="than" style="height:90px"></div></div>'}${theDay(k)}</div></div></div>`;
+
+const h2 = document.getElementById('h2');
+h2.innerHTML = fig('1440 · tối · chưa bật', man('toi', false, hoSo(false,'chua'), 1))
+  + fig('1440 · sáng · đang bật', man('sang', false, hoSo(false,'bat'), 1))
+  + fig('375 · tối · chưa bật', man('toi', true, hoSo(true,'chua')))
+  + fig('375 · tối · đang bật', man('toi', true, hoSo(true,'bat')))
+  + fig('375 · sáng · đang bật', man('sang', true, hoSo(true,'bat')))
+  + fig('375 · tối · đang bật…', man('toi', true, hoSo(true,'dang')))
+  + fig('375 · tối · bị chặn', man('toi', true, hoSo(true,'chan')))
+  + fig('375 · sáng · iPhone chưa thêm vào MH chính', man('sang', true, hoSo(true,'ios')))
+  + fig('375 · tối · lỗi', man('toi', true, hoSo(true,'loi')));
+</script>
+</body>
+</html>

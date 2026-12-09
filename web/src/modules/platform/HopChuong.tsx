@@ -16,6 +16,7 @@ import { LoiTaiNho } from '../../ui/ui.tsx';
 import { BadgeTabSo, ChipHan } from '../../ui/Nhan.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
+import { anGoiY, batDay, daAnGoiY, useDayTin } from '../../lib/dayTin.ts';
 import {
   NHAN_NHOM_NGAY, NHAN_LOAI_VIEC, VIEC_TU_TIN, LOAI_HAN_CUA_VIEC, duongThongBao, gomViecTheoTab, gomTinViPham, laTinViec, laTinViPhamMoi, laViecTuTin, loaiTin,
   moDuocThongBao, nhomNgayTin, soViecMoi, tachTin, thoiGianThongBao, xepLoaiViec, type DemYeuCau, type DongViecChuong, type LoaiViecChuong, type NhomNgayTin,
@@ -384,6 +385,33 @@ export function HopChuong({ viec, dem, onDong }: { viec: ViecChuong | null | und
             : <ul className="chv-ds">{mucCapNhat(capNhat).slice(0, 4)}</ul>}
         </div>
       )}
+      <GoiYDay />
+    </div>
+  );
+}
+
+/** S5 PR 2 (mockup ①): dòng gợi ý bật thông báo đẩy ở đáy hộp chuông — chỉ khi máy này chưa bật, chưa chặn, chưa ẩn. iPhone chưa thêm vào Màn hình chính → "Bật" mở Hồ sơ (có hướng dẫn). */
+function GoiYDay() {
+  const { session } = useSession();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const uid = session?.authenticated ? session.user?.id : undefined;
+  const tt = useDayTin(uid);
+  const [an, setAn] = useState(daAnGoiY);
+  if (an || !uid || (tt !== 'chua' && tt !== 'ios' && tt !== 'loi' && tt !== 'dang')) return null;
+  const bat = () => {
+    if (tt === 'ios') { navigate('/ho-so-ca-nhan'); return; }
+    void batDay(uid).then((v) => {
+      if (v === 'bat') toast.push('ok', t('Đã bật thông báo trên máy này'));
+      else if (v === 'chan' || v === 'loi') toast.push('error', v === 'chan' ? t('Trình duyệt đang chặn thông báo của PISA.') : t('Chưa bật được. Thử lại.'));
+    });
+  };
+  return (
+    <div className="chv-day">
+      <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
+      <span>{t('Nhận thông báo cả khi không mở PISA')}</span>
+      <button type="button" className="chv-day-bat" disabled={tt === 'dang'} onClick={bat}>{t('Bật')}</button>
+      <button type="button" className="chv-day-x" aria-label={t('Ẩn gợi ý')} onClick={() => { anGoiY(); setAn(true); }}>✕</button>
     </div>
   );
 }

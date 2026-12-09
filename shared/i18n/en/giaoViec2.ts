@@ -83,6 +83,16 @@ export const EN_GIAO_VIEC_2 = {
   'dời sang {x}': 'moved to {x}', '{x} đổi lịch.': '{x} changed the schedule.', 'HV mới': 'New student', 'Mở lại theo việc con': 'Reopened with its sub-tasks',
   'Đổi TVV': 'Consultant changed', '{x}: bạn là TVV mới.': '{x}: you are the new consultant.', '{x}: đã chuyển cho TVV khác.': '{x}: moved to another consultant.',
   'Lớp {x} đã kết thúc': 'Class {x} has ended', '{x} kết thúc lớp.': '{x} ended the class.',
+  /* S5 PR 2: thông báo đẩy */
+  'Máy chủ chưa bật thông báo đẩy.': 'Push notifications are not enabled on the server.', 'Đăng ký thông báo đẩy không hợp lệ.': 'Invalid push subscription.',
+  'Nhận thông báo cả khi không mở PISA': 'Get notifications even when PISA is closed', 'Ẩn gợi ý': 'Hide tip',
+  'Đã bật thông báo trên máy này': 'Notifications turned on for this device', 'Chưa bật được. Thử lại.': 'Could not turn on. Try again.',
+  'Trình duyệt đang chặn thông báo của PISA.': 'This browser is blocking PISA notifications.',
+  'Thông báo trên máy này': 'Notifications on this device', 'Thông báo đẩy': 'Push notifications', 'Thông báo đẩy trên máy này': 'Push notifications on this device',
+  'Nhận chuông mới cả khi không mở PISA.': 'Get new bell alerts even when PISA is closed.', 'Đang bật…': 'Turning on…',
+  'Đang bật trên trình duyệt này. Máy khác bật riêng.': 'On for this browser. Other devices are set separately.',
+  'Mở lại: bấm <b>biểu tượng ổ khoá</b> cạnh địa chỉ trang → <b>Thông báo</b> → <b>Cho phép</b>, rồi tải lại trang.': 'To allow again: click the <b>lock icon</b> next to the address → <b>Notifications</b> → <b>Allow</b>, then reload the page.',
+  'Trên iPhone / iPad: bấm <b>Chia sẻ</b> → <b>Thêm vào Màn hình chính</b>, mở PISA từ biểu tượng đó rồi bật ở đây.': 'On iPhone / iPad: tap <b>Share</b> → <b>Add to Home Screen</b>, open PISA from that icon, then turn it on here.',
   /* XM-2: hàng Hoàn thành của việc đã xong */
   'Phụ trách nay': 'Now in charge',
 } as const;
