@@ -8,7 +8,7 @@ import { useManHinh } from '../../ui/TheDong.tsx';
 import { BoLocDoan, Card, Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { BranchFilter, useChiNhanhMacDinh } from '../../ui/Filters.tsx';
 import { COT_VIEC, DaiNhom, DanhSachViec, tenBoEm } from './DanhSachViec.tsx';
-import { BangNhom } from './BangNhom.tsx';
+import { BangNhom, CapXem } from './BangNhom.tsx';
 import { IconKhan } from '../../ui/BieuTuong.tsx';
 import { KhanDongCtx, NutKhanDong, type KhanDong } from '../../ui/NutKhanDong.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
@@ -914,6 +914,7 @@ export function HoTroHocVienTab() {
     if (dangTim) return { so: x?.n ?? 0, do: !!x?.quaHan, mo: !x?.n && !demDx?.[k] };
     return { so: x?.n ?? 0, do: !!x?.quaHan };
   };
+  const nhomXem = tabs.filter((x) => x.key === 'theo-doi' || x.key === 'duyet').map((x) => ({ key: x.key, nhan: x.nhan, ...soO(x.key, x.badge) }));
   const doiNhom = (k: string) => boChuRoi(() => {
     const next = new URLSearchParams(params); next.set('nhom', k); next.delete('loai'); next.delete('the');
     if (next.get('loc') === 'khan') next.delete('loc');   // mockup b9: bấm một nhóm = thôi lọc Khẩn cấp
@@ -934,9 +935,9 @@ export function HoTroHocVienTab() {
   return (
     <div className="cv-trang space-y-3">
       {/* CV-1 (N101): panel 60 % bám mép phải → đầu trang + bảng nhóm + hàng điều khiển vào cột trái (≥ 1024), đúng bề rộng danh sách (100 % − 60vw). */}
-      <div className={`space-y-3 ${anTrenDienThoai} ${coPanel ? 'lg:max-w-[max(260px,calc(100%-60vw))]' : ''}`}>
+      <div className={`cv-cot space-y-3 ${anTrenDienThoai} ${coPanel ? 'lg:max-w-[max(260px,calc(100%-60vw))]' : ''}`}>
         {/* Mockup v30 `.dau-trang`: "Công việc" · "n việc · m quá hạn" · ⓘ — nút tạo bên phải. */}
-        <header className="flex flex-wrap items-center gap-x-3 gap-y-2" data-hd="cv-loc-them">
+        <header className="cv-dau flex flex-wrap items-center gap-x-3 gap-y-2" data-hd="cv-loc-them">
           {/* N141 (mockup v34 a2): đang xem một người — tiêu đề ghi rõ là việc của ai. */}
           <h1 className="m-0 text-[20px] font-bold text-slate-100">{xemMotGv && tenGvChon ? t('Công việc của {ten}', { ten: tenGvChon }) : t('Công việc')}</h1>
           {/* L15 (mockup v35 a5): trợ giúp đầu trang — "?" ngay sau tiêu đề (thay ⓘ sau số đếm). */}
@@ -950,21 +951,23 @@ export function HoTroHocVienTab() {
           </NutLuat>}
           {data && !data.scopeEmpty && (tt === 'da' && !dangTim ? (
             /* v35 a3: lọc Đã hoàn thành — đầu trang đếm việc đã hoàn thành 30 ngày (máy chủ đếm, mọi nhóm). */
-            <span className="text-sm text-dim max-sm:order-last max-sm:w-full" data-hd="cv-tom" aria-live="polite">
+            <span className="cv-dem text-sm text-dim max-sm:order-last max-sm:w-full" data-hd="cv-tom" aria-live="polite">
               <b className="font-semibold tabular-nums text-[color:var(--text)]">{taiDx.dem ? Object.values(taiDx.dem).reduce((a, b) => a + b, 0) : '–'}</b> {t('việc đã hoàn thành · 30 ngày')}
             </span>
           ) : (
             /* v35 (rà A a7 / a8): đầu trang chỉ đếm việc đang làm; có bộ lọc khác mặc định / đang tìm → "Khớp:". Của GV → "Việc gấp ·". */
-            <span className="text-sm text-dim max-sm:order-last max-sm:w-full" data-hd="cv-tom" aria-live={khopDau ? 'polite' : undefined} title={coSChung && coPanel ? t('chưa gồm Speaking chấm chung') : undefined}>
+            <span className="cv-dem text-sm text-dim max-sm:order-last max-sm:w-full" data-hd="cv-tom" aria-live={khopDau ? 'polite' : undefined} title={coSChung && coPanel ? t('chưa gồm Speaking chấm chung') : undefined}>
               {nguoi === 'gv' && <>{t('Việc gấp')} · </>}{xemMotGv && !tenGvChon && <>{t('một GV')} · </>}{khopDau && <>{t('Khớp:')} </>}
               <b className="font-semibold tabular-nums text-[color:var(--text)]">{tong.n}</b> {khopDau ? t('đang làm') : xemMotGv && tenCnXem ? t('việc đang làm ở {cn}', { cn: tenCnXem }) : t('việc đang làm')}
-              {tong.quaHan > 0 && <> · <span className="font-semibold text-late"><b className="tabular-nums">{tong.quaHan}</b> {t('quá hạn')}</span></>}
+              {tong.quaHan > 0 && <><span className="cv-dem-cham"> · </span><span className="cv-dem-qua font-semibold text-late"><b className="tabular-nums">{tong.quaHan}</b> {t('quá hạn')}</span></>}
               {/* PTA 08/12 (v34 a6): bài Speaking chấm chung không tính vào số việc (T18) — nói rõ để "0 việc" không trái nhóm Speaking bên dưới. */}
               {/* v35 a7: panel mở (cột hẹp) — ghi chú ẩn để đầu trang một dòng như mockup; vẫn đọc ở `title` của số đếm. */}
               {coSChung && <span className={coPanel ? 'lg:hidden' : undefined}> · {t('chưa gồm Speaking chấm chung')}</span>}
             </span>
           ))}
-          <span className="ml-auto flex flex-wrap items-center gap-2">{nutTao}</span>
+          <span className="cv-dau-tao ml-auto flex flex-wrap items-center gap-2">{nutTao}</span>
+          {/* N181 (mockup v36): khung < 560 px — Đang theo dõi · Chờ duyệt lên dòng đếm việc (bản trong bảng nhóm ẩn), hai hàng nhóm không thành ba. */}
+          {data && !data.scopeEmpty && <span className={`contents ${xemLopHep ? 'max-lg:hidden' : ''}`}><CapXem dau panelId="cv-tab-than" value={khanXuyen ? '' : tab ?? ''} onChange={doiNhom} xem={nhomXem} /></span>}
         </header>
         {/* GD-1 (mockup v21 K8a/b): < 1024 px — công tắc hai đoạn "Việc · Lớp của tôi" thay khung phải. */}
         {(laGv || laTvv) && data && !data.scopeEmpty && (
@@ -982,7 +985,7 @@ export function HoTroHocVienTab() {
         {data && !data.scopeEmpty && tabs.length > 0 && <div className={xemLopHep ? 'max-lg:hidden' : undefined}>
           <BangNhom panelId="cv-tab-than" value={khanXuyen ? '' : tab ?? ''} onChange={doiNhom}
             nhom={tabs.filter((x) => x.key !== 'theo-doi' && x.key !== 'duyet').map((x) => ({ key: x.key, nhan: x.nhan, ...soO(x.key, x.badge) }))}
-            xem={tabs.filter((x) => x.key === 'theo-doi' || x.key === 'duyet').map((x) => ({ key: x.key, nhan: x.nhan, ...soO(x.key, x.badge) }))} />
+            xem={nhomXem} />
         </div>}
         {(coPhamVi || coChipKhan || coTim || dsCn.length > 1 || (!laGvThuong && branchCount > 1)) && (
           <div className={`relative flex items-center gap-x-2 gap-y-2 empty:hidden flex-nowrap ${gonLoc ? '' : '[&>*:not(.cv-tim)]:shrink-0'} ${xemLopHep ? 'max-lg:hidden' : ''}`} data-hd="cv-pham-vi" ref={datHang}>{hangDk}</div>
