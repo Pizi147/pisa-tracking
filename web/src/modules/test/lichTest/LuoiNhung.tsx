@@ -57,7 +57,7 @@ export function LuoiNhung({ classId, periodId, kind, tuanDangXem, chiAttempt: ch
   }, [data, chiAttempt]);
   /* UI-LICH-TUAN: Lịch tuần chính là lưới đầy đủ (`/nhap-diem/*` chuyển về đây) — không lặp link; panel việc vẫn có. */
   const link = coLinkRieng ? null : (
-    <Link to={hrefDayDu} className="inline-flex min-h-[32px] max-sm:min-h-10 items-center px-2 text-xs text-slate-400 no-underline hover:text-slate-100"
+    <Link to={hrefDayDu} className="inline-flex min-h-[32px] max-sm:min-h-11 items-center px-2 text-xs text-slate-400 no-underline hover:text-slate-100"
       title={t('Mở lưới đầy đủ của lớp này ở trang riêng')}>
       {t('Mở lưới đầy đủ ›')}
     </Link>
