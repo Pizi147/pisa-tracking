@@ -205,7 +205,7 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
       /* CV-3b (N106 PTA chốt, d5c): dòng gộp cùng lớp + cùng kỳ → khung lô; tick HV → Ghi nhanh (thay lưới `LuoiKetQuaPa`). */
       if (it.con) return <CaseLo key={it.key} it={it} loai="ghi-ket-qua" onDong={onDong} onDaLam={onDaLam} onTiep={onTiep} />;
       /* CASE-PA-UI b (v16 a · e1): mọi việc Kết quả PA mở CÙNG panel Case — thẻ PA đích mở sẵn form Ghi kết quả (thay panel ghi nhanh riêng). */
-      return <NganCase key={it.key} caseId={it.caseId!} paId={it.paId} viec="ghi-ket-qua" hocVien={hv} lop={lop} onClose={onDong} onChanged={onDaLam} onTiep={onTiep} />;
+      return <NganCase key={it.key} caseId={it.caseId!} paId={it.paId} viec={it.xong ? 'sua-ket-qua' : 'ghi-ket-qua'} hocVien={hv} lop={lop} onClose={onDong} onChanged={onDaLam} onTiep={onTiep} />;
     case 'no_plan':
       if (it.con) return <CaseLo key={it.key} it={it} loai="xac-nhan-pa" onDong={onDong} onDaLam={onDaLam} onTiep={onTiep} />;
       return <NganCase key={it.key} caseId={it.caseId!} viec="them-pa" hocVien={hv} lop={lop} onClose={onDong} onChanged={onDaLam} onTiep={onTiep} />;

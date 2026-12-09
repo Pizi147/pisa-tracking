@@ -68,7 +68,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   /** PA của việc đang mở (panel việc) — thẻ đó viền nhấn, mở sẵn. */
   paViec?: number | null;
   caseId: number; paId?: number | null;
-  viec?: 'ghi-ket-qua' | 'them-pa' | 'hoan-thanh' | 'tra-loi' | 'xac-nhan' | 'xac-nhan-pa' | 'ghi-nhan-xet';
+  viec?: 'ghi-ket-qua' | 'sua-ket-qua' | 'them-pa' | 'hoan-thanh' | 'tra-loi' | 'xac-nhan' | 'xac-nhan-pa' | 'ghi-nhan-xet';
   viecBanDau?: ViewCase;
   hocVien?: string | null; lop?: string | null;
   onClose: () => void; onChanged?: () => void; /** S5: lưu tại chỗ chỉ đổi chữ (xem `ThanCase`). */ onDoiChu?: () => void;
@@ -124,6 +124,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
     if (v?.loai === 'them-pa' || v?.loai === 'hoan-thanh') return { loai: v.loai };
     if (v?.loai === 'ghi-nhan-xet' || v?.loai === 'xac-nhan-s') return { loai: 'mo-ta' };
     if (viec === 'ghi-ket-qua' && paId) return { loai: 'ghi-ket-qua', paId };
+    if (viec === 'sua-ket-qua' && paId) return { loai: 'ghi-ket-qua', paId, sua: true };   // XM-2 (PTA 09/12): việc đã xong → form Sửa lần ghi cuối, điền sẵn
     if (viec === 'xac-nhan-pa' && paId) return { loai: 'xac-nhan-pa', paId };
     if (viec === 'them-pa' || viec === 'hoan-thanh') return { loai: viec };
     if (viec === 'ghi-nhan-xet') return { loai: 'mo-ta' };
@@ -170,7 +171,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   );
   /* CV-3b (PTA rà #2439, mockup v30 d4 · d5): mở từ Công việc → tiêu đề là tên VIỆC "{việc} · {HV}", tên Case (bấm sửa) + SOS xuống dòng phụ. */
   const tenViec = !viec ? null : viec === 'xac-nhan' || viec === 'ghi-nhan-xet' ? t('Mô tả Case') : viec === 'xac-nhan-pa' || viec === 'them-pa' ? t('Phương án')
-    : viec === 'ghi-ket-qua' ? t('Kết quả PA') : null;   // N131: Mini Test = lần ghi cuối Kết quả PA, cùng tên việc
+    : viec === 'ghi-ket-qua' || viec === 'sua-ket-qua' ? t('Kết quả PA') : null;   // N131: Mini Test = lần ghi cuối Kết quả PA, cùng tên việc
   const tenHv = data.student?.name ?? hocVien ?? null;
   /* N126 ㉔ (N97, mockup v30): thao tác ít dùng vào ⋯ đầu panel — cùng điều kiện nút cũ trong thân (`ThanCase` ẩn nút khi có `hanhDong`). */
   const mucMenu: MucMenu[] = [
