@@ -232,7 +232,7 @@ export const HD_ADMIN: HuongDan = {
       id: 'luu-tru', ten: 'Lưu trữ', duong: ['/hoc-vien/luu-tru'],
       dangO: { cau: 'Lớp đã kết thúc và HV đã lưu trữ (từ ô tìm “Tìm trong HV lưu trữ ›”); chỉ xem.', truoc: { chu: 'Học viên & Lớp', duong: HV } },
       khongLam: [{ ten: 'Tạm dừng, kết thúc học, Quay lại học', cua: 'việc của Head' }],
-      muc: [{ id: 'ad-luu-tru', ten: 'Xem Lưu trữ', buoc: ['Ba tab: <b>Lớp đã kết thúc</b> · <b>Học viên đã lưu trữ</b> · <b>Đã xoá</b>; chia theo chi nhánh, học viên theo lớp cuối.', 'Bấm tên HV hoặc lớp mở hồ sơ.'] }],
+      muc: [{ id: 'ad-luu-tru', ten: 'Xem Lưu trữ', buoc: ['Bốn tab: <b>Lớp đã kết thúc</b> · <b>Học viên đã lưu trữ</b> · <b>Công việc</b> · <b>Đã xoá</b>; chia theo chi nhánh, học viên theo lớp cuối.', 'Bấm tên HV hoặc lớp mở hồ sơ.'] }, { id: 'ad-lt-viec', ten: 'Việc đã xong hơn 30 ngày', buoc: ['Tab <b>Công việc</b>: theo nhóm việc · đợt MT · HV · lớp · tháng.', '<b>Tìm trong Lưu trữ…</b> · <b>Ngày hoàn thành</b> · bấm dòng mở việc.'] }],
     },
     {
       id: 'ho-so-gv', ten: 'Hồ sơ giáo viên', duong: ['/giao-vien'],

@@ -349,6 +349,9 @@ export async function runPrN91Tests(t: any) {
     const y = (viecXongCn({ cns: [cn], khung: 'ft', tu: '2000-01-01', cuoi: '2100-12-31', homNay: TODAY }).get(cn) ?? []).filter((v: any) => /^phoi-hop-(?:giao-)?xong:/.test(String(v.key)) && String(v.key).split(':')[1] === String(l.gm.id));
     assert(y.length === 1 && y[0].key === `phoi-hop-giao-xong:${l.gm.id}`, `xong từ mốc YT-3: ${JSON.stringify(y)}`);
     assert(khoaDonVi(y[0].key, y[0]) === khoaDonVi(`phoi_hop_viec:${l.gm.id}`, y[0]), `khoá xong ≠ khoá mở: ${khoaDonVi(y[0].key, y[0])}`);
+    /* L24 XM 9: dòng SOS đã xong có tên HV + MT# (Lưu trữ gộp theo HV rồi MT#); `studentId` vẫn null — sổ nghĩa vụ giữ đơn vị. */
+    const tenHv = get('SELECT full_name t FROM students WHERE id = ?', l.student_id).t, mtHv = `MT${get('SELECT attempt_no n FROM assessment_attempts WHERE id = ?', l.id).n}`;
+    for (const v of [x[0], y[0]]) assert(v.studentName === tenHv && v.contextLabel === mtHv && v.studentId == null, `SOS xong thiếu tên HV / MT#: ${JSON.stringify({ t: v.studentName, c: v.contextLabel, s: v.studentId })}`);
   }));
 
   /* N83 (PTA 03/12 việc 2): hồ sơ HV tách việc con Phối hợp QUÁ HẠN theo người giữ lúc hạn — CÙNG hàm với Công việc (`chiaPhoiHopTheoNguoiGiu`). */
