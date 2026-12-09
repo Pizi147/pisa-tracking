@@ -193,7 +193,7 @@ export type VuaDoiPa = { paId: number; chu: string; hoanTac?: () => Promise<void
 /** Đích khi mở panel Case (v16 i1 · i2): một panel cho mọi lối vào, cuộn tới đúng phần, thẻ đích viền nhấn — form việc mở sẵn. */
 export type DichCase =
   | { loai: 'mo-ta' } | { loai: 'xac-nhan' } | { loai: 'them-pa' } | { loai: 'hoan-thanh' }
-  | { loai: 'pa'; paId: number } | { loai: 'ghi-ket-qua'; paId: number } | { loai: 'xac-nhan-pa'; paId: number };
+  | { loai: 'pa'; paId: number } | { loai: 'ghi-ket-qua'; paId: number; sua?: boolean } | { loai: 'xac-nhan-pa'; paId: number };
 
 /** Form đang mở trong một thẻ PA (thay view riêng cũ — [XM3]). */
 type FormThe = 'xac-nhan' | 'ghi' | 'ket-thuc' | { suaKq: number };
@@ -251,7 +251,11 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   /* Thẻ mở · form trong thẻ · thẻ vừa đổi (viền nhấn + "✓ … · Hoàn tác" 10 giây) · dải đã xoá PA. Đích mở sẵn theo lối vào. */
   const dauForm = (): [number, FormThe] | null => {
     if (!dichMo || !vw.canEdit) return null;   // KC-2 (N88): người chỉ xem (CX · Head CN khác…) mở Case từ Công việc → thẻ đọc, không mở sẵn form ghi
-    if (dichMo.loai === 'ghi-ket-qua') return [dichMo.paId, 'ghi'];
+    if (dichMo.loai === 'ghi-ket-qua') {
+      /* XM-2 (PTA 09/12): mở từ Đã hoàn thành → form Sửa lần ghi cuối (điền sẵn, `/followups/:id/sua`); chưa có lần ghi → form ghi như cũ. */
+      const f = dichMo.sua ? (data.followups ?? []).find((x: any) => x.interventionId === dichMo.paId && x.outcome) : null;
+      return [dichMo.paId, f ? { suaKq: f.id } : 'ghi'];
+    }
     if (dichMo.loai === 'xac-nhan-pa') return [dichMo.paId, 'xac-nhan'];
     return null;
   };

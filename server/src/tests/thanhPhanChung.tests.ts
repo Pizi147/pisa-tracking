@@ -126,6 +126,13 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     const l = d.luoiThang(2026, 9);
     assert(l.length === 5 && l[0][0] === '2026-08-31' && l[4][6] === '2026-10-04' && l.every((h: string[]) => h.length === 7), JSON.stringify(l));
   });
+  check('L14 · L18 (chủ SP 07/12, mockup v35 c1) · khối Tuyến không lặp tên tuyến, bước ○ không ghi câu điều kiện; bấm ˅ = trường ngắn nhãn | giá trị', () => {
+    const kt = doc('web/src/modules/yThuc/KhoiTuyen.tsx');
+    assert(!/ten-tn/.test(kt) && /aria-label=\{t\('Tuyến · \{ten\}'/.test(kt), 'đầu khối không lặp tên tuyến (tên vẫn ở aria-label)');
+    assert(/: b\.ngay \? ngay\(b\.ngay\) : null;/.test(kt) && /\[t\('Tới lượt'\), b\.trangThai === 'cho' \? b\.chiTiet : null\]/.test(kt) && !/t\('Người'\)/.test(kt), 'câu điều kiện của bước ○ chỉ ở phần mở; phần mở không lặp người / ngày / hạn');
+    assert(/const coNd = !b\.khongQuyen && \(truong\.length > 0 \|\| !!rieng\)/.test(kt), 'bước không còn gì mới → không ˅');
+    assert(/className="k">\{k\}<\/span>/.test(kt) && /\.nd-than \{[^}]*display: grid; grid-template-columns: 96px minmax\(0,1fr\)/.test(doc('web/src/index.css')), 'phần mở = lưới nhãn | giá trị');
+  });
   check('NEN (1) · "Khác": ≥ 3 ký tự, nhận ra mọi mã Khác, ghép vào mô tả khi không có cột riêng', () => {
     assert(d.KHAC_TOI_THIEU === 3, 'hằng số');
     for (const m of ['other', 'khac', 'other_proposal', 'student.reading.other']) assert(d.laKhac(m), m);
@@ -532,8 +539,8 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     const xoa = doc('web/src/modules/yThuc/DeleteViolationConfirm.tsx'); const ghi = doc('web/src/modules/yThuc/RecordViolationPanel.tsx'); const kp = doc('web/src/ui/KhungPanel.tsx');
     assert(/imLang = false/.test(xoa) && /if \(!imLang\) hoanTacXoa\(/.test(xoa), 'xoaViPham có cờ imLang bỏ toast xoá');
     assert(/xoaViPham\(toast, id, true\)/.test(ghi) && /t\('Đã hoàn tác'\)/.test(ghi), 'Hoàn tác ghi vi phạm gọi im lặng + báo "Đã hoàn tác"');
-    /* GD-20c (PTA rà #1738): 375 quy chế xuống dòng đủ chữ, không "…"; ⓘ chỉ khi có chi tiết (bỏ ⓘ nhắc lại câu). */
-    assert(/className="min-w-0 flex-1">\{qc\.chu\}/.test(kp) && /\{qc\.chiTiet && <(NutLuat|NutHdQuyChe)/.test(kp) && !/\{qc\.chu\}<\/NutLuat>/.test(kp), 'quy chế không cắt "…" ở mọi bề rộng (PANEL-GON 720); ⓘ chỉ khi có chiTiet');
+    /* GD-20c (PTA rà #1738): 375 quy chế xuống dòng đủ chữ, không "…"; ⓘ chỉ khi có chi tiết (bỏ ⓘ nhắc lại câu). L15: trong panel không ⓘ (`trongPanel`). */
+    assert(/className="min-w-0 flex-1">\{qc\.chu\}/.test(kp) && /\{qc\.chiTiet && (!trongPanel && )?<(NutLuat|NutHdQuyChe)/.test(kp) && !/\{qc\.chu\}<\/NutLuat>/.test(kp), 'quy chế không cắt "…" ở mọi bề rộng (PANEL-GON 720); ⓘ chỉ khi có chiTiet');
   });
   check('NT-SUA P1-2 · đếm bài của việc Nhập điểm: dòng việc "n bài" = đầu panel "còn n / m" (HV ngoài dòng việc / ngừng học không vào)', () => {
     const o = (band: number | null) => ({ required: true, canEdit: true, band, noShow: null, progress: band === null ? 'due' : 'scored' });
@@ -596,6 +603,22 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(/inline-flex min-h-5 max-w-full items-center rounded border px-1\.5 py-px/.test(doc('web/src/modules/classes/BangCanHoTro.tsx')), 'chip mức Cần hỗ trợ: min-h, xuống dòng');
     assert(/KEO_DAI/.test(doc('scripts/kiem-tran-chu.mjs')) && /getClientRects/.test(doc('scripts/kiem-tran-chu.mjs')), 'scripts/kiem-tran-chu.mjs: đo khung chữ thật + chế độ ép chữ dài');
   });
+
+  check('L15 (chủ SP 07/12) · không ⓘ trong panel: NutLuat tự ẩn trong KhungPanel (nút "?" vẫn vẽ); đầu panel không ⓘ quy chế (375 tại chỗ: "?"); trang Công việc gom ⓘ vào "?"', () => {
+    const nl = doc('web/src/ui/NutLuat.tsx');
+    assert(/useContext\(TrongKhung\)/.test(nl) && /if \(trongPanel && !hoi\) return null;\s+return \(/.test(nl), 'NutLuat: trong panel trả null sau mọi hook, trừ "?"');
+    const kp = doc('web/src/ui/KhungPanel.tsx');
+    assert(!/NutQuyChe/.test(kp) && /ghiQuyCheMo\(\{ chu: quyChe\.chu/.test(kp), 'đầu panel không ⓘ quy chế; câu vẫn ghi cho thẻ "?"');
+    assert(/const hoi375 = quyChe && taiCho && !trongCot \? <button[^>]*sm:hidden[^>]*>\?<\/button>/.test(kp), '375 tại chỗ (panel che thanh trên): "?" ở đầu panel');
+    assert(/<TrongKhung\.Provider value>/.test(kp) && /export const TrongKhung = createContext\(false\)/.test(doc('web/src/ui/khungPanelChung.ts')), 'ngữ cảnh TrongKhung một nơi');
+    const cv = doc('web/src/modules/congViec/HoTroHocVienTab.tsx') + doc('web/src/modules/congViec/ChamSpeakingMuc.tsx');
+    assert(!/luatNhomTvv|luat=\{<NutLuat|luat: <NutLuat/.test(cv), 'trang Công việc: không ⓘ ở đầu nhóm / mục');
+    /* Chủ SP 09/12: hộp "?" chỉ 3 nhãn — bỏ mọi dòng luật bên dưới ở mọi tab. */
+    const hop = cv.slice(cv.indexOf("<NutLuat hoi label={t('Đọc danh sách')}>"), cv.indexOf('</NutLuat>', cv.indexOf("<NutLuat hoi label={t('Đọc danh sách')}>")));
+    assert((hop.match(/<li>/g) ?? []).length === 3 && /t\('việc khẩn cấp'\)/.test(hop) && /t\('nền xanh: đã xong'\)/.test(hop) && /t\('vòng vàng nét đứt: có nháp'\)/.test(hop), 'hộp "?" đầu trang chỉ 3 nhãn');
+    assert(/hoi \? 'w-max max-w-\[22rem\]' : 'w-\[22rem\]'/.test(nl), 'hộp "?" co theo nội dung (PTA 09/12), hộp ⓘ giữ 22rem');
+  });
+
   check('L17 (chủ SP 07/12, mockup v35 c1) · tiêu đề panel việc chính SOS = chip "SOS n" + "MTn – Tên HV", số MT / SOS / tuần lấy từ việc chính khi dòng không mang', () => {
     const pv = doc('web/src/modules/congViec/PanelViec.tsx');
     assert(/<KhungPanel hd="phoi-hop-sos" tieuDe=\{dich\(it\.tieuDe\)\} dau=\{dauSos\}/.test(pv), 'panel việc chính dùng đầu L17');
