@@ -278,6 +278,26 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
     assert(get('SELECT status FROM sos_cases WHERE id = ?', a.caseId).status !== 'done' && get('SELECT status FROM case_interventions WHERE id = ?', a.paId).status === 'started', 'Hoàn tác mở lại Case + PA');
   }));
 
+  const n182: any = await import('../migrate/prN182.ts');
+  const sosM: any = await import('../cases/sos.ts');
+  check('N182 · lộ trình đã kết thúc: Mock lộ trình cũ nhập muộn không sinh Case; migrate đóng Case còn mở của lộ trình completed (PA "Kết thúc lộ trình"), Case lộ trình đang chạy (N140) giữ; chạy lại không đổi', () => thu(() => {
+    const L = lop(); const a = emThiXong(L);
+    bt.chonBuocTiep(QL, a.cy, { chon: 'lo_trinh_moi' });
+    const truoc = get('SELECT COUNT(*) n FROM sos_cases WHERE student_id = ?', a.sid).n;
+    const mt = get('SELECT * FROM assessment_attempts WHERE id = ?', a.mt1);
+    assert(sosM.raiseSignalsForResult(QL, mt, { sosLevel: 3, kckDuoi: false, expectation: 6, skills: [] }) === null
+      && get('SELECT COUNT(*) n FROM sos_cases WHERE student_id = ?', a.sid).n === truoc, '(2) lượt của lộ trình đã đóng: không tín hiệu / Case');
+    /* (1) dữ liệu cũ: Case kẹt ở lộ trình completed (không qua Bước tiếp) · Case của lộ trình đang chạy (chuyển lớp trong lộ trình — N140) giữ. */
+    const b = emThiXong(L), c = emThiXong(L);
+    conn.prepare(`UPDATE learning_cycles SET status = 'completed', ended_at = ? WHERE id = ?`).run(TODAY, b.cy);
+    const dong = n182.dongCaseLoTrinhCu(conn);
+    assert(dong.includes(b.caseId) && !dong.includes(c.caseId), `đóng: ${JSON.stringify(dong)}`);
+    const cb = get('SELECT status, system_close_reason FROM sos_cases WHERE id = ?', b.caseId), pb = get('SELECT status, closed_reason FROM case_interventions WHERE id = ?', b.paId);
+    assert(cb.status === 'done' && cb.system_close_reason === 'ket_thuc_lo_trinh' && pb.status === 'cancelled' && pb.closed_reason === 'ket_thuc_lo_trinh', JSON.stringify({ cb, pb }));
+    assert(get('SELECT status FROM sos_cases WHERE id = ?', c.caseId).status === 'open' && get('SELECT status FROM case_interventions WHERE id = ?', c.paId).status === 'started', 'N140: lộ trình đang chạy giữ Case + PA');
+    assert(n182.dongCaseLoTrinhCu(conn).length === 0, 'chạy lại không đổi');
+  }));
+
   check('SV-7b · Lộ trình mới RF ở lớp RF (HV đang học → đường Chuyển lớp "Ngay bây giờ"): MT1–MT2, không ngày thi cũ, đầu vào thi thật, Case đóng "Kết thúc lộ trình"', () => thu(() => {
     const L = lop(); const RF = lop('RF'); const a = emThiXong(L);
     bt.chonBuocTiep(QL, a.cy, { chon: 'lo_trinh_moi', route: 'RF', lopMoiId: RF });

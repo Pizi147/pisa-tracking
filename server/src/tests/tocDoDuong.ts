@@ -2411,6 +2411,7 @@ export const TRAN_GHI_LO = {
   /* TOC-PUT (chủ SP 30/11, giảm compute): request ghi dùng lại bảng tham chiếu / điểm / lịch kỹ năng đã nhớ (`chuaGhiBang`, `nhoTheoBang`, `nhoTheoId` theo bảng) —
      đo seed KÈM hàng lưới (`?hang=`, web khỏi tải lại lưới), trước → sau: R 91 → 76 · L 88 → 74 · W1 68 → 56 · S 96 → 81 (106 dòng) · W2 chốt lượt (N91, sinh việc con) 206 → 189 (177 dòng) · W2 lưu lại 103 → 84 (131 dòng) ·
      thường L 54 → 48 · R 54 → 48 · W 69 → 67 · S 79 → 76 (96 dòng). Trần đo + 10, dòng ⌈đo × 1,3⌉. */
+  /* N182 (09/12): + 1 câu `loTrinhDaDong` (trạng thái lộ trình của lượt, theo khoá chính) khi lượt có điểm dưới kỳ vọng — chỉ đường sinh Case FT / Giữa khoá; trần giữ (trong phần + 10). */
   luuDiemFt: 91, luuDiemFtDong: 138,
   /* N91 (PTA 30/11): chốt lượt LÊN SOS thật sinh ngay việc con — việc TVV Trao đổi gia đình (~7 câu, trước chạy lúc GVCN xác nhận) + hai phần Meeting
      (người nhận + theo dõi theo lô, `sinhPhanMeetingMoi`): đo 189 → 206 câu (trước gộp lô 226), trần đo + 2. Sự kiện hiếm (một lần mỗi lượt lên SOS). */

@@ -13,6 +13,7 @@ import { KHOA_PR_VAN_HANH, dienNhomKhoiDau } from '../migrate/prVanHanh.ts';
 import { KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_TRA_LAI_MOC, KHOA_YT3 } from '../../../shared/domain/index.ts';
 import { KHOA_CHU_CASE_LOP_MOI } from '../migrate/prChuCaseLopMoi.ts';
 import { KHOA_N134 } from '../migrate/prN134.ts';
+import { KHOA_N182 } from '../migrate/prN182.ts';
 import { KHOA_N166 } from '../migrate/prN166.ts';
 import { KHOA_N170 } from '../migrate/prN170.ts';
 import { ngayTheoGioVN } from '../../../shared/domain/index.ts';
@@ -131,6 +132,7 @@ export function napDuLieuNen(conn: any, now: string): { roleId: Map<string, numb
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_YT3, '', now);   // YT-3: DB mới — mọi việc Phối hợp xong mang khoá việc con   // PR-B: DB mới — không việc cũ để dời hạn ('' = không mốc lên bản)
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_CHU_CASE_LOP_MOI, '', now);   // rà soát 03/12 (N83): DB mới — chủ Case theo luật mới từ đầu, không đổi chủ một lần
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N134, '', now);   // N134: DB mới — lượt chốt SOS theo luật đủ điểm từ đầu
+  conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N182, '', now);   // N182: DB mới — không sinh Case trên lộ trình đã đóng từ đầu
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N166, '', now);   // N166: DB mới — không việc Phối hợp cũ để xoá
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N170, '', now);   // N170: DB mới — không bước Chọn phối hợp
   /* DẤU DB MỚI (DEP-2): database dựng bằng mã hiện hành (init / seed) không có dữ liệu kiểu cũ — các bước CHUYỂN DỮ LIỆU CŨ của migrate bỏ qua. */

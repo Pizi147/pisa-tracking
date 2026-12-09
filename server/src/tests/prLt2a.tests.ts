@@ -118,6 +118,17 @@ export async function runPrLt2aTests(t: YThucTestKit) {
   const paCua = (caseId: number) => all(`SELECT * FROM case_interventions WHERE case_id = ? AND kind = 'bo_tro' ORDER BY id`, caseId);
   const gvcnFou = P.normalCoreTeacher.userId;
 
+  check('N182 · Progress khoá đã kết thúc (em đã lên / sang FT) nhập muộn trượt → không Case / PA Bổ trợ; mở lại lộ trình → nhập lại sinh như thường', () => {
+    const em = taoEm('N182 FOU muon', 'MB FOU 12');
+    const cy = get('SELECT cycle_id FROM assessment_attempts WHERE id = ?', em.pt).cycle_id;
+    conn.prepare(`UPDATE learning_cycles SET status = 'completed' WHERE id = ?`).run(cy);
+    nhap(em.pt!, { listening: 18, reading: 18, writing: 11, speaking: 12 });
+    assert(caseCua(em.id).length === 0, `lộ trình đã đóng: ${caseCua(em.id).length} Case`);
+    conn.prepare(`UPDATE learning_cycles SET status = 'active' WHERE id = ?`).run(cy);
+    nhap(em.pt!, { writing: 10 });
+    assert(caseCua(em.id).length >= 1, 'lộ trình đang chạy: vẫn sinh Case');
+  });
+
   check('LT2a (3) · FOU Progress Test trượt G+V, P → 2 Case nhãn SOS 2 (OV-12c: số môn trượt), mỗi Case một PA bổ trợ chờ cùng nhóm, người dạy GVCN; chạy lặp không nhân đôi', () => {
     const em = taoEm('LT2a FOU A', 'MB FOU 12');
     nhap(em.pt!, { listening: 18, reading: 18, writing: 11, speaking: 12 });
