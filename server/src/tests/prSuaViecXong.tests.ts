@@ -136,4 +136,33 @@ export async function runPrSuaViecXongTests(t: YThucTestKit) {
     const m = vx.daXongCua(P.admin, { khoa: khoaMp }).ds;
     assert(m.length === 1 && m[0].phoiHopId === mp.phoi_hop_id, `Meeting đã xong thiếu phoiHopId: ${JSON.stringify(m.map((x: any) => ({ key: x.key, ph: x.phoiHopId })))}`);
   }));
+
+  /* S9 PR 1 (PTA chốt 09/12): hạng mục việc chính · GĐCN theo dõi việc giao tay (L04) · Mô tả việc tay = trường `note`. */
+  const tc: any = await import('../worklist/tuyenChinh.ts');
+  check('S9-1 · hạng mục việc chính: HV mới → Phân công · lộ trình mới → Lộ trình · lớp mới Phân công · chuyển / quay lại / tạm dừng / dừng học → Chuyển lớp', () => {
+    const h = tc.HANG_MUC;
+    assert(h.hv_moi === 'phan-cong' && h.lo_trinh_moi === 'lo-trinh' && h.lop_moi === 'phan-cong' && h.doi_gv === 'phan-cong', `hạng mục: ${JSON.stringify(h)}`);
+    assert(['chuyen_lop', 'quay_lai', 'tam_dung', 'dung_hoc'].every((k) => h[k] === 'chuyen-lop'), `hạng mục Chuyển lớp: ${JSON.stringify(h)}`);
+  });
+  const gvMb = () => all(`SELECT DISTINCT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
+    WHERE ur.status = 'active' AND u.status = 'active' AND u.deleted_at IS NULL AND ur.branch_id = ? AND r.key = 'teacher' AND ur.user_id != ? ORDER BY ur.user_id LIMIT 2`, MB, P.admin.userId).map((r) => r.id as number);
+  const lamGdcn = (u: number) => conn.prepare(`INSERT INTO user_roles (user_id, role_id, branch_id, status, created_at) SELECT ?, id, ?, 'active', '2099-01-01T00:00:00Z' FROM roles WHERE key = 'branch_director'`).run(u, MB);
+  check('S9-2 · việc giao tay: GĐCN chi nhánh người phụ trách vào Theo dõi (không chuông giao), bỏ được như người khác', () => thu(() => {
+    const [pt, gd] = gvMb();
+    assert(pt && gd, 'seed: cần 2 GV ở MB');
+    lamGdcn(gd); xoaNho();
+    const v = mg.createMgmtTask(P.admin, { title: 'S9-2 việc tay', branchId: MB, assigneeUserId: pt });
+    const td = (x: any) => x.theoDoi.map((y: any) => y.id) as number[];
+    assert(td(v).includes(gd) && td(v).includes(P.admin.userId), `GĐCN chưa theo dõi: ${JSON.stringify(v.theoDoi)}`);
+    assert(all(`SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key GLOB ?`, gd, `gv:van_hanh:${v.id}:*`).length === 0, 'GĐCN nhận chuông giao việc');
+    const sau = mg.editMgmtTask(P.admin, v.id, { theoDoiIds: td(v).filter((u) => u !== gd), phienBan: v.updatedAt });
+    assert(!td(sau).includes(gd), `bỏ GĐCN không được: ${JSON.stringify(sau.theoDoi)}`);
+    /* GĐCN tự là người phụ trách: không tự theo dõi việc của mình. */
+    const v2 = mg.createMgmtTask(P.admin, { title: 'S9-2 GĐCN phụ trách', branchId: MB, assigneeUserId: gd });
+    assert(!td(v2).includes(gd), 'GĐCN phụ trách vẫn vào Theo dõi');
+  }));
+  check('S9-3 · Mô tả việc tay qua API = trường `note` (không phải `description`) — lưu và đọc lại', () => thu(() => {
+    const v = mg.createMgmtTask(P.admin, { title: 'S9-3 việc tay', branchId: MB, note: 'Gọi PH trước thứ Sáu' });
+    assert(mg.mgmtTaskDetail(P.admin, v.id).note === 'Gọi PH trước thứ Sáu', `note: ${v.note}`);
+  }));
 }
