@@ -34,6 +34,7 @@ import { coKetQuaThi, trangThaiBuocTiep } from '../loTrinh/buocTiep.ts';
 import { coTheNhapThiThat, sauThiCuaEm } from '../loTrinh/thiThat.ts';
 import { thiThatCuaCycle } from '../loTrinh/banChup.ts';
 import { coDauVao, dsTvv } from './students.ts';
+import { dauVaoCua } from '../loTrinh/dauVao.ts';
 import { laGvLopDangHoc } from '../duyet/deXuatSua.ts';
 import { trangThaiYThuc } from '../yThuc/trangThai.ts';
 
@@ -696,6 +697,9 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
       };
     }
   }
+
+  /* N153 ④: hàng "Đầu vào" tab Học thuật — CÙNG hàm `dauVaoCua` với danh sách lớp (điểm MT liên kết trước, không thì cột `baseline_*`). */
+  if (baseline && selected) baseline.dauVao = dauVaoCua(selected, selected.baseline_attempt_id ? entryBandsOf(scoresOf(selected.baseline_attempt_id)) : undefined);
 
   const per = currentBands(attemptRows);
   const target = selected?.target_score ?? null;

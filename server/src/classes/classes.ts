@@ -13,7 +13,8 @@ import {
 import { writeAudit } from '../platform/audit.ts';
 import { CON_O_SQL, loadBundle, pendingInputOf, regularSkillViews, resultOf, skillCells, tuanVangCu } from '../fasttrack/attempts.ts';
 import { examPlanOf } from '../fasttrack/cycles.ts';
-import { assessedBands, evaluateAttempt } from '../fasttrack/scoring.ts';
+import { dauVaoCua, type DauVaoFt } from '../loTrinh/dauVao.ts';
+export type { DauVaoFt };
 import { dotHoanTatMany, type HoanTatInfo } from '../fasttrack/hoanTat.ts';
 import { caseMoTheoEm, standingFor, standingLine } from '../students/standing.ts';
 import { allProgrammes, evaluateRegular, nguongDatLop, programmeOfClass } from '../normal/regular.ts';
@@ -415,7 +416,7 @@ export function classRoster(p: Principal, classId: number, q?: string) {
 
   const dauTuanNay = mondayOf(demoToday());   // MỘT lần — không tính lại theo từng em (N+1)
   /* N153 ④: đầu vào lấy từ MT lộ trình trước (`baseline_attempt_id`, cột điểm trống) → điểm bài đó. Một câu cho cả lớp, chỉ khi có em như vậy. */
-  const idDv = [...new Set(students.filter((s) => s.baseline_attempt_id && !dauVaoCua(s)).map((s) => s.baseline_attempt_id as number))];
+  const idDv = [...new Set(students.filter((s) => s.baseline_attempt_id).map((s) => s.baseline_attempt_id as number))];
   const diemDv = new Map<number, Record<string, number | null>>();
   if (idDv.length) {
     for (const r of conn.prepare(`SELECT attempt_id, skill, band FROM assessment_scores WHERE attempt_id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(idDv)) as any[]) {
@@ -693,28 +694,6 @@ export function classRoster(p: Principal, classId: number, q?: string) {
       dauVao: timeline.some((t) => t.kind === 'mt0' && t.status !== 'cancelled') ? null : dauVaoCua(s, diemDv.get(s.baseline_attempt_id)),
     };
   });
-}
-
-/** F09: `writing` = band W (tính từ W1 + W2, hoặc W gộp cũ khi W1 / W2 trống); `grammar` chữ tự do, không phải band. */
-export type DauVaoFt = {
-  overall: number | null; listening: number | null; reading: number | null; writing: number | null; speaking: number | null;
-  writing1: number | null; writing2: number | null; grammar: string | null;
-};
-function dauVaoCua(s: any, mt?: Record<string, number | null>): DauVaoFt | null {
-  /* N153 ④: cột đầu vào trống mà có bài căn cứ (MT gần nhất của lộ trình trước) → band kỹ năng + Overall của bài đó (cùng hàm `banChup`). */
-  if (mt && ![s.baseline_score, s.baseline_listening, s.baseline_reading, s.baseline_writing, s.baseline_speaking, s.baseline_writing1, s.baseline_writing2, s.baseline_grammar]
-    .some((v) => v != null)) {
-    const b = assessedBands(mt);
-    const d: DauVaoFt = { overall: evaluateAttempt(null, 1, mt).overall, listening: b.listening, reading: b.reading, writing: b.writing, speaking: b.speaking,
-      writing1: mt.writing1 ?? null, writing2: mt.writing2 ?? null, grammar: null };
-    return Object.values(d).some((v) => v !== null) ? d : null;
-  }
-  const d: DauVaoFt = {
-    overall: s.baseline_score ?? null, listening: s.baseline_listening ?? null, reading: s.baseline_reading ?? null,
-    writing: s.baseline_writing ?? null, speaking: s.baseline_speaking ?? null,
-    writing1: s.baseline_writing1 ?? null, writing2: s.baseline_writing2 ?? null, grammar: s.baseline_grammar ?? null,
-  };
-  return Object.values(d).some((v) => v !== null) ? d : null;
 }
 
 export type LoTrinhChot = { nhan: string; boTro: string | null; lopDich: string | null; tuan: string | null };

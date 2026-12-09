@@ -140,7 +140,7 @@ function BangLuot({ luot, ft, dauVao, thiThat }: { luot: Luot[]; ft: boolean; da
                   : <td className={`${tdSo} !text-center`} colSpan={2}>W {b1(dauVao!.w)}</td>}
                 <td className={tdSo}>{b1(dauVao!.s)}</td>
                 <td className={`${tdSo} font-semibold text-slate-100`}>{b1(dauVao!.ovr)}</td><td />
-                <td className="px-3 text-slate-400">{dauVao!.grammar && <>Grammar <b className="font-semibold text-slate-200">{dauVao!.grammar}</b></>}</td>
+                <td className="px-3 text-slate-400" />
               </tr>
             )}
             {luot.map((l) => {
@@ -185,7 +185,7 @@ function BangLuot({ luot, ft, dauVao, thiThat }: { luot: Luot[]; ft: boolean; da
         {ft && coDauVao && (
           <li className="px-3 py-2.5">
             <b className="text-slate-100">{t('Đầu vào')}</b>
-            <div className="mt-1 text-[13px] tabular-nums">L {b1(dauVao!.l)} · R {b1(dauVao!.r)} · {dauVao!.w1 != null || dauVao!.w2 != null ? `W1 ${b1(dauVao!.w1)} · W2 ${b1(dauVao!.w2)}` : `W ${b1(dauVao!.w)}`} · S {b1(dauVao!.s)} · OVR {b1(dauVao!.ovr)}{dauVao!.grammar ? ` · Grammar ${dauVao!.grammar}` : ''}</div>
+            <div className="mt-1 text-[13px] tabular-nums">L {b1(dauVao!.l)} · R {b1(dauVao!.r)} · {dauVao!.w1 != null || dauVao!.w2 != null ? `W1 ${b1(dauVao!.w1)} · W2 ${b1(dauVao!.w2)}` : `W ${b1(dauVao!.w)}`} · S {b1(dauVao!.s)} · OVR {b1(dauVao!.ovr)}</div>
           </li>
         )}
         {luot.map((l) => {
