@@ -1,0 +1,87 @@
+/* v37 · Tiến độ trên lớp (hồ sơ lớp + hồ sơ HV) — CHỈ phần mới; token + thành phần lấy từ v21.css, ho-so-lop.css, ho-so-hv.css, v26.css (chỉ đọc). Không màu mới. */
+.lk { border:0; background:none; padding:0; color:var(--accent); font:600 13px var(--phong); text-decoration:underline; text-underline-offset:3px; cursor:pointer; white-space:nowrap; }
+a.lk { font-size:14px; }
+.field { width:100%; min-height:34px; padding:6px 10px; border-radius:8px; border:1px solid var(--line-strong); background:var(--chim, var(--bg)); color:var(--text); font:400 14px var(--phong); }
+textarea.field { resize:vertical; line-height:1.45; }
+.field.so { width:56px; text-align:center; font-family:var(--phong-so); font-variant-numeric:tabular-nums; }
+.nut[disabled] { opacity:.4; cursor:default; }
+.nut-tron { width:30px; padding:0; }
+
+/* điều khiển tuần */
+.tuan-nav { display:inline-flex; align-items:center; gap:6px; }
+.o-tuan { display:inline-flex; align-items:center; gap:8px; height:30px; padding:0 10px; border:1px solid var(--line-strong); border-radius:8px; background:var(--chim, var(--bg));
+  font:600 14px var(--phong-so); font-variant-numeric:tabular-nums; white-space:nowrap; min-width:104px; justify-content:space-between; }
+.o-tuan .ic { width:15px; height:15px; fill:none; stroke:var(--text-dim); stroke-width:1.3; }
+.goi-rong { font-size:14px; color:var(--text-dim); display:inline-flex; gap:8px; align-items:center; }
+
+/* bảng em × kỹ năng */
+.td-t col:not(.c-hv) { width:auto; }
+.td-t .c-hv { width:230px; }
+.td-t th { text-align:left; padding-left:12px; }
+.td-t td { white-space:normal; text-align:left; vertical-align:top; padding:10px 12px; line-height:1.45; }
+.td-t td + td { border-left:1px solid var(--line); }
+.td-t td:first-child { vertical-align:top; padding-top:11px; }
+.td-t .trong { color:var(--text-faint); }
+.td-t .o-nd { overflow-wrap:anywhere; }
+.td-t .chip-kq { margin-right:6px; }
+.td-t td.sua-duoc { cursor:pointer; }
+.td-t td.sua-duoc:hover { background:var(--surface-2); box-shadow:inset 0 0 0 1px var(--line-strong); }
+.td-t td.mo { box-shadow:inset 0 0 0 2px var(--accent); background:var(--accent-soft); }
+
+/* hàng Cả lớp */
+.hang-lop td { background:var(--surface-2); border-bottom:1px solid var(--line-strong); }
+.hang-lop .nhan-lop { display:block; font-weight:700; }
+.hang-lop .phu-lop { display:block; font-size:13px; color:var(--text-faint); }
+.o-lop .o-nd { display:block; }
+.o-lop .o-ai { display:block; margin-top:4px; font-size:13px; color:var(--text-dim); }
+.ghi-lop { border:1px dashed var(--line-strong); background:none; color:var(--accent); font:600 13px var(--phong); border-radius:8px; height:30px; padding:0 10px; cursor:pointer; }
+.o-sua { box-shadow:inset 0 0 0 2px var(--accent); }
+.o-sua .field { min-height:66px; }
+.o-trang { display:block; margin-top:4px; font-size:13px; color:var(--text-dim); }
+.o-loi { display:flex; gap:6px; align-items:center; margin-top:4px; font:600 13px var(--phong); color:var(--bad); flex-wrap:wrap; }
+.loi .field, .o-nhap.loi .o-so { border-color:var(--bad); box-shadow:0 0 0 1px var(--bad); }
+.vua-luu { box-shadow:inset 0 0 0 2px var(--accent); }
+.o-xong { display:flex; gap:8px; align-items:center; margin-top:6px; font:600 13px var(--phong); color:var(--ok); }
+
+/* chế độ ghi bài cả lớp */
+.dai-ghi { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:10px 14px; border-bottom:1px solid var(--line); background:var(--accent-soft); font-size:14px; }
+.dai-ghi .kn-chip { display:inline-flex; height:22px; align-items:center; padding:0 8px; border-radius:6px; background:var(--surface-2); font-weight:700; font-size:13px; }
+.dai-ghi .dem-g { color:var(--text-dim); }
+.dai-ghi .dem-g b { color:var(--text); font-family:var(--phong-so); }
+.dai-ghi .vua { display:inline-flex; gap:8px; align-items:center; color:var(--ok); font-weight:600; font-size:13px; }
+.dai-ghi .phai { margin-left:auto; }
+.che-mo td:nth-child(n+3):not(.o-nhap) { opacity:.45; }
+.che-mo .hang-lop td:nth-child(n+3) { opacity:.45; }
+.o-nhap { background:var(--surface); }
+.o-dong { display:flex; align-items:center; gap:6px; }
+.o-so { width:48px; height:32px; text-align:center; border-radius:6px; border:1px solid var(--line-strong); background:var(--chim, var(--bg)); color:var(--text); font:600 14px var(--phong-so); font-variant-numeric:tabular-nums; }
+.o-nhap .thang { color:var(--text-faint); font-size:13px; font-family:var(--phong-so); }
+.o-nx { flex:1; min-width:0; height:32px; padding:0 8px; border-radius:6px; border:1px solid var(--line); background:transparent; color:var(--text); font:400 13px var(--phong); }
+.o-nx::placeholder { color:var(--text-faint); }
+.o-ok { color:var(--ok); font-weight:700; width:14px; }
+.o-nhap.dang .o-so { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+.o-nhap.dang::after { content:"Đang lưu…"; display:block; margin-top:4px; font-size:13px; color:var(--text-dim); }
+
+/* hộp nhỏ */
+.vung-hop { position:relative; }
+.hop { position:absolute; z-index:5; background:var(--surface); border:1px solid var(--line-strong); border-radius:12px; box-shadow:var(--bong, 0 12px 32px rgb(0 0 0 / .45)); padding:12px 14px; display:grid; gap:10px; }
+.hop-dau b { font-size:15px; }
+.hop .tr { display:grid; gap:6px; }
+.hop .nh { font:600 13px var(--phong); color:var(--text-dim); }
+.hop .nh i { color:var(--bad); font-style:normal; }
+.hop .tc { font-weight:400; color:var(--text-faint); }
+.hop .chon { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.nut-c { height:30px; padding:0 10px; border-radius:8px; border:1px solid var(--line-strong); background:var(--surface-2); color:var(--text); font:600 13px var(--phong); cursor:pointer; }
+.nut-c.on { border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
+.thang-o { display:inline-flex; gap:6px; align-items:center; margin-left:6px; font-size:13px; color:var(--text-dim); }
+.hop-chan { display:flex; gap:8px; align-items:center; border-top:1px solid var(--line); padding-top:10px; }
+.hop-chan .goi { flex:1; font-size:13px; color:var(--text-faint); }
+.nut-xoa { color:var(--bad); }
+
+.khoi-gap { margin-top:16px; padding:14px 16px; border:1px solid var(--line); border-radius:12px; background:var(--surface); font-weight:600; font-size:14px; }
+
+/* hồ sơ HV: dòng Cả lớp */
+.td-ds-d.lop { background:var(--surface-2); color:var(--text-dim); border-top-style:dashed; }
+.td-ds-d.lop .tuan { color:var(--text-faint); }
+.chip-lop { display:inline-block; margin-right:8px; padding:0 7px; border-radius:6px; border:1px solid var(--line-strong); font:600 13px var(--phong); color:var(--accent); text-decoration:none; white-space:nowrap; }
+.the-dau .phai .lk { margin-right:4px; }
