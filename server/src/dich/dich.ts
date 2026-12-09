@@ -73,6 +73,16 @@ export const NGUON_DICH: Record<string, Nguon> = {
   /* UI-HO-SO-HV-2: Tiến độ trên lớp + góp ý tuần cũ (hồ sơ HV) — quyền như `GET /students/:id/bai-tren-lop` (xem hồ sơ em). */
   bai_tren_lop: { cot: ['nhan_xet'], doc: theoHocVien('bai_tren_lop') },
   gop_y_tuan: { cot: ['noi_dung'], doc: theoHocVien('gop_y_tuan') },
+  /* S12: ô Tiến độ trên lớp của LỚP — quyền như `GET /classes/:id/tien-do` (xem lớp). */
+  tien_do_lop: {
+    cot: ['noi_dung'],
+    doc: (p, id, cot) => {
+      const r = mot(`SELECT class_id, ${cot} AS chu FROM tien_do_lop WHERE id = ?`, id);
+      if (!r) throw notFound();
+      require_(p, PERMISSIONS.ATTEMPT_VIEW, { classId: r.class_id }, 'Lớp này nằm ngoài phạm vi bạn được xem.');
+      return { chu: r.chu, studentId: null };
+    },
+  },
   case_interventions: { cot: ['description'], doc: theoCase('case_interventions') },
   case_followups: { cot: ['note', 'remaining_issue', 'decision_note'], doc: theoCase('case_followups') },
   ban_giao_mon: {

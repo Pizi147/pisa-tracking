@@ -27,7 +27,7 @@ function kyNangGhi(p: Principal, classId: number, today: string) {
   return { c, cot: cotCua(p, c, today) };
 }
 
-/** GET /students/:id/bai-tren-lop — mọi bài của em (mới trước) + góp ý tuần cũ `gopY` (chỉ đọc) + lớp của em và kỹ năng người xem ghi được. */
+/** GET /students/:id/bai-tren-lop — mọi bài của em (mới trước) + góp ý tuần cũ `gopY` (chỉ đọc) + ô của lớp `lopGhi` (chỉ đọc, S12) + lớp của em và kỹ năng người xem ghi được. */
 export function dsBaiTrenLop(p: Principal, studentId: number) {
   require_(p, PERMISSIONS.STUDENT_VIEW, { studentId }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
   const today = demoToday();
@@ -59,7 +59,16 @@ export function dsBaiTrenLop(p: Principal, studentId: number) {
     id: r.id as number, classId: r.class_id as number, lop: r.lop as string, skill: r.skill as string, noiDung: r.noi_dung as string,
     tuan: r.week_start as string, tuanMa: tuanLich(r.week_start, today), ghiBoi: (r.ghi_ten ?? null) as string | null, ghiLuc: r.ghi_luc as string,
   }));
-  return { bai, gopY, lop: lop.map(({ nhan: _n, ...l }) => l) };
+  /* S12: ô Tiến độ trên lớp của LỚP (các lớp em học) — dòng "Cả lớp ›" chỉ đọc ở khối Tiến độ; sửa ở hồ sơ lớp. Một câu. */
+  const lopGhi = lopIds.length ? (conn.prepare(
+    `SELECT t.id, t.class_id, c.code AS lop, t.skill, t.tuan, t.noi_dung, COALESCE(s.full_name, g.full_name) AS nguoi FROM tien_do_lop t JOIN classes c ON c.id = t.class_id
+       LEFT JOIN users g ON g.id = t.ghi_boi LEFT JOIN users s ON s.id = t.sua_boi
+      WHERE t.class_id IN (${lopIds.map(() => '?').join(',')}) ORDER BY t.tuan DESC, t.id DESC`,
+  ).all(...lopIds) as any[]).map((r) => ({
+    id: r.id as number, classId: r.class_id as number, lop: r.lop as string, skill: r.skill as string, tuan: r.tuan as string, tuanMa: tuanLich(r.tuan, today),
+    noiDung: r.noi_dung as string, nguoi: (r.nguoi ?? null) as string | null,
+  })) : [];
+  return { bai, gopY, lopGhi, lop: lop.map(({ nhan: _n, ...l }) => l) };
 }
 
 /** Đọc + kiểm thân yêu cầu (dùng cho thêm và sửa). Kết quả tuỳ chọn: điểm / thang của bài (không quy đổi band) HOẶC band; cần ít nhất một trong nhận xét / x/y / band. */

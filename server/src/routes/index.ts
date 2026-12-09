@@ -93,6 +93,7 @@ import * as cuoiKhoaSvc from '../normal/cuoiKhoa.ts';
 import * as kyVongSvc from '../normal/kyVong.ts';
 import * as viecDaXongSvc from '../phanTich/viecDaXong.ts';
 import * as gopYSvc from '../classes/gopYTuan.ts';
+import * as tienDoLopSvc from '../classes/tienDoLop.ts';
 import * as baiLopSvc from '../students/baiTrenLop.ts';
 import * as sExSvc from '../cham/sExpert.ts';
 import { viecTheoEmCuaLop } from '../classes/viecTheoEm.ts';
@@ -2110,6 +2111,15 @@ api.get('/classes/:id/ket-qua-dau-ra', requireAuth, wrap((req) => {
 api.get('/classes/:id/gop-y', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   return gopYSvc.gopYTuan(principalOf(req), pInt(req, 'id'), qStr(req, 'tuan'));
+}));
+/** S12: Tiến độ trên lớp ở hồ sơ lớp — một tuần (ô lớp + bài các em); ghi ô của lớp (chữ rỗng = xoá). Bài của em đi `/students/:id/bai-tren-lop`. */
+api.get('/classes/:id/tien-do', requireAuth, wrap((req) => {
+  maybeSimulateReadError();
+  return tienDoLopSvc.tienDoLop(principalOf(req), pInt(req, 'id'), qStr(req, 'tuan'));
+}));
+api.put('/classes/:id/tien-do', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return tienDoLopSvc.ghiTienDoLop(principalOf(req), pInt(req, 'id'), req.body ?? {});
 }));
 // R1-NO-NHO (D14, chủ SP 27/10): góp ý tuần chỉ đọc — ghi khoá với mọi vai, dữ liệu cũ + Lịch sử giữ.
 api.put('/classes/:id/gop-y', requireAuth, wrap(() => {

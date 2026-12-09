@@ -2337,6 +2337,22 @@ CREATE TABLE bai_tren_lop (
   sua_luc TEXT
 );
 CREATE INDEX idx_bai_tren_lop_hv ON bai_tren_lop(student_id, tuan);
+CREATE INDEX idx_bai_tren_lop_lop ON bai_tren_lop(class_id, tuan);
+
+-- S12 TIEN-DO-LOP (mockup v37, chủ SP 09/12): ô chữ của LỚP mỗi kỹ năng × tuần (tuần này học gì, lớp thế nào) — tuỳ chọn, không sinh việc.
+-- `tuan` = thứ Hai. Chữ rỗng = xoá dòng. Quyền = `cotCua`. Lịch sử ở `audit_logs` (tien_do_lop.ghi / .xoa, entity lớp).
+CREATE TABLE tien_do_lop (
+  id INTEGER PRIMARY KEY,
+  class_id INTEGER NOT NULL REFERENCES classes(id),
+  skill TEXT NOT NULL,
+  tuan TEXT NOT NULL,
+  noi_dung TEXT NOT NULL,
+  ghi_boi INTEGER REFERENCES users(id),
+  ghi_luc TEXT NOT NULL,
+  sua_boi INTEGER REFERENCES users(id),
+  sua_luc TEXT,
+  UNIQUE (class_id, skill, tuan)
+);
 
 -- SV-S-EXPERT (V5 `10` mục 2): LƯỢT SPEAKING VỚI CHUYÊN GIA (S Ex) — bổ sung riêng từng HV, chỉ QL / Admin thêm; KHÔNG phải lượt MT (không thay S MT,
 -- không vào S chấm chéo), điểm KHÔNG vào Overall / SOS / Case / KPI / Phân tích tới khi chủ SP chốt (XM-1). `tuan` = thứ Hai; `ngay` tuỳ chọn.

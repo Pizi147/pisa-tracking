@@ -89,7 +89,7 @@ const THOI_GIAN_MS: Record<string, number> = {
   prOv6b2: 100, prOv10a: 100, prOv1d: 100, prOv4c: 100, prOv11a: 100, prOv11i: 100, prOv12b: 100, prOv12g: 100, prHd: 100, prVn1: 100, prOv15a: 100,
   prOv15b: 100, prOv15i2: 100, prBang0: 100, prLuat5: 100, prSuaNoRa: 100, prKhungLoi: 100, caseLo: 100, prSvBaiLop: 100, prNenPanel: 100,
   prUiCongViec: 100, prUiLichTuan: 100, prLuatNxMt: 100, prUiHoSoGv: 100, prSuaChamLai: 100, prDiemTieuChi: 100, prUiChung: 100, prChonLop: 100,
-  prKhoaLich: 100, prMoSuaLichTest: 100, r1LuuTiep: 100, r1SuaNho: 100, r1NoNho: 100, tenChiSo: 100, r1NoCu: 100, uiChartD: 100, prSvBaiLop2: 100, prKhungNganXep: 100,
+  prKhoaLich: 100, prMoSuaLichTest: 100, r1LuuTiep: 100, r1SuaNho: 100, r1NoNho: 100, tenChiSo: 100, r1NoCu: 100, uiChartD: 100, prSvBaiLop2: 100, prTienDoLop: 100, prKhungNganXep: 100,
   prPilotViec: 100, pr6cPanelAp: 100, prHslMayChu: 100, prHslLt: 100, prLuotTenGv: 100, prLuotKhoiPhuc: 100, prQuyenLichMt: 100, prKhtGon: 100,
   prSuaNhoQuyen: 100, prSuaNhoUi: 100, donMa: 100, prTabA11y: 100, prSuaLichLop: 100, prYtGon: 100, prYtBaoPh: 100, prYtDeXuat: 100, prHead: 100, prN70: 300, prMatChu: 100,
 };
@@ -9779,6 +9779,9 @@ await runUiChartDTests({ check, assert, conn, P } as any);
 // ==================================================================== SV-BAI-LOP-2 (M5 PR ①: Tiến độ trên lớp band / nhận xét tuỳ chọn, gopY[], Hoàn tác thêm PA)
 const { runPrSvBaiLop2Tests } = bocTep('prSvBaiLop2', await import('./prSvBaiLop2.tests.ts'));
 await runPrSvBaiLop2Tests({ check, assert, conn, P, classId } as any);
+// ==================================================================== S12 TIEN-DO-LOP (Tiến độ trên lớp ở hồ sơ lớp: ô của lớp, bài cả lớp, lopGhi)
+const { runPrTienDoLopTests } = bocTep('prTienDoLop', await import('./prTienDoLop.tests.ts'));
+await runPrTienDoLopTests({ check, assert, conn, P, classId } as any);
 // ==================================================================== M6 6b-1 KHUNG-NGAN-XEP (ngăn xếp view ?xem=, ‹ lùi một view)
 const { runPrKhungNganXepTests } = bocTep('prKhungNganXep', await import('./prKhungNganXep.tests.ts'));
 await runPrKhungNganXepTests({ check, assert } as any);
