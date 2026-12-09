@@ -812,10 +812,13 @@ export function HoTroHocVienTab() {
   };
   const [locMo, setLocMo] = useState(false);
   const hopLocRef = useRef<HTMLSpanElement>(null);
+  const nutLocRef = useRef<HTMLButtonElement>(null);
   useBamNgoai(locMo, () => setLocMo(false), hopLocRef);
   useEffect(() => {
     if (!locMo) return undefined;
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setLocMo(false); } };
+    /* S9 (audit S8): hộp Lọc mở → focus vào điều khiển đầu tiên; Esc đóng → focus về nút Lọc. */
+    hopLocRef.current?.querySelector<HTMLElement>('[role="dialog"] :is(button, input, select, [tabindex]:not([tabindex="-1"])):not([disabled])')?.focus();
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setLocMo(false); nutLocRef.current?.focus(); } };
     document.addEventListener('keydown', esc, true);
     return () => document.removeEventListener('keydown', esc, true);
   }, [locMo]);
@@ -906,7 +909,7 @@ export function HoTroHocVienTab() {
   });
   const hopLoc = (
     <span ref={hopLocRef} className="relative inline-flex shrink-0 max-sm:static">
-      <button type="button" aria-haspopup="dialog" aria-expanded={locMo} onClick={() => setLocMo(!locMo)}
+      <button ref={nutLocRef} type="button" aria-haspopup="dialog" aria-expanded={locMo} onClick={() => setLocMo(!locMo)}
         className={`btn h-9 gap-1.5 px-3 text-[14px] font-semibold max-sm:h-[46px] ${soLocKhac ? 'border-[color:var(--accent)] text-[color:var(--text)]' : ''}`}>
         {t('Lọc')}{tt !== 'chua' && soLocKhac === 1 ? <><span className="max-sm:hidden"> · <b>{tt === 'da' ? t('Đã hoàn thành') : t('Tất cả')}</b></span><span className="sm:hidden"> · <b className="tabular-nums">1</b></span></> : soLocKhac > 0 && <> · <b className="tabular-nums">{soLocKhac}</b></>}
         <svg aria-hidden viewBox="0 0 16 16" className="h-3.5 w-3.5 fill-none stroke-current text-dim" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round"><path d="M4 6l4 4 4-4" /></svg>

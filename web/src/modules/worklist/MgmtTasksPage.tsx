@@ -215,6 +215,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
       phu: [h.old ? `${fmtDate(h.old)} → ${h.new ? fmtDate(h.new) : t('không hạn')}` : h.new ? fmtDate(h.new) : null, h.reason ? `"${h.reason}"` : null].filter(Boolean).join(' · '), nguoi: h.by })),
     ...(data.lichSu ?? []).map((l: any) => ({ luc: (l.luc ?? '').slice(0, 10), ...dongLichSu(l) })),
   ].sort((a, b) => (a.luc < b.luc ? 1 : a.luc > b.luc ? -1 : 0)) : [];
+  const lienQuan = data ? [data.classCode, ...(data.hocVien ?? []).map((h: any) => h.ten).filter((ten: string) => !String(data.title ?? '').includes(ten))].filter(Boolean).join(' · ') : '';
   /* R2 C8: giao nhầm → Xoá (chưa có cập nhật): Thùng rác + Hoàn tác; đã có cập nhật thì nút ẩn, còn Dừng hẳn. */
   const xoaViec = async () => {
     try {
@@ -266,11 +267,8 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
                   : <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0" onClick={() => void dungLap(true)}>{t('Dừng lặp')}</button>)}
               </DongBc>
             )}
-            {(data.classCode || data.hocVien?.length > 0) && (
-              <DongBc k={t('Liên quan')}>
-                {[data.classCode, ...(data.hocVien ?? []).map((h: any) => h.ten)].filter(Boolean).join(' · ')}
-              </DongBc>
-            )}
+            {/* S9 PR 2 (critique S8): tên HV đã ở tiêu đề panel thì dòng Liên quan không ghi lại. */}
+            {lienQuan && <DongBc k={t('Liên quan')}>{lienQuan}</DongBc>}
           </div>
           {/* CV-2 (N100, N97): Mô tả bấm-là-sửa (PATCH ghi chú việc — cùng đường Sửa công việc, so phiên bản). */}
           {(data.note || themMoTa) && <OChu thanhThem={nutTep} nhan={data.cha ? t('Mô tả việc con') : data.subtasks.length ? t('Mô tả việc chính') : t('Mô tả')} chu={data.note ?? null} suaDuoc={!!data.viewer.canEdit} tran={TRAN_MO_TA} moSan={themMoTa && !data.note}

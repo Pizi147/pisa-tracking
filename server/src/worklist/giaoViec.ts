@@ -2088,7 +2088,18 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
     co.add(it.key);
     items.push(it);
   }
+  chiTietChuyenLop(items, o.today);
   return items;
+}
+
+/** S9 PR 2 (mockup v30 b6): việc chính Chuyển lớp (tuyến `chuyen_lop`, khoá = lệnh) — ô Chi tiết "→ {lớp đích} · từ {tuần}" (`phu`). MỘT câu theo lô, chỉ khi có dòng hạng mục chuyen-lop. */
+export function chiTietChuyenLop(items: WorkItem[], today: string): void {
+  const ids = items.filter((it) => it.group === 'mgmt' && it.hangMuc === 'chuyen-lop').map((it) => Number(it.key.slice(5)));
+  if (!ids.length) return;
+  const ct = new Map((db().prepare(`SELECT t.id, cd.code AS dich, l.tuan_bat_dau AS tuan FROM tasks t JOIN lenh_chuyen_lop l ON l.id = t.tuyen_khoa JOIN classes cd ON cd.id = l.lop_dich_id
+    WHERE t.id IN (${DS_JSON}) AND t.tuyen_loai = 'chuyen_lop'`).all(JSON.stringify(ids)) as { id: number; dich: string; tuan: string | null }[])
+    .map((r) => [r.id, `→ ${r.dich}${r.tuan ? ` · từ ${tuanLich(r.tuan, today)}` : ''}`]));
+  for (const it of items) { const c = it.group === 'mgmt' ? ct.get(Number(it.key.slice(5))) : undefined; if (c) it.phu = c; }
 }
 
 /** VH-1 (8): một dòng "Việc được giao" Vận hành — nhóm (null = Không phân loại), việc cha, người giao. `/cong-viec?viec=mgmt:<id>` mở panel cập nhật tiến độ. */
@@ -2113,7 +2124,7 @@ function dongVanHanh(r: any, today: string, uid: number, giu: number | null = ui
  * MỘT câu (chỉ mục `idx_task_assignee`); `xongLuc` = `completed_at`.
  */
 export function viecTayXongCuaToi(uid: number, tu: string, today: string): (WorkItem & { xongLuc: string })[] {
-  return (db().prepare(`SELECT t.id, t.title AS nhan, t.parent_task_id AS ph_id, COALESCE(pt.group_id, t.group_id) AS th_id, COALESCE(t.class_id, pt.class_id, gt.class_id) AS bl,
+  const ds = (db().prepare(`SELECT t.id, t.title AS nhan, t.parent_task_id AS ph_id, COALESCE(pt.group_id, t.group_id) AS th_id, COALESCE(t.class_id, pt.class_id, gt.class_id) AS bl,
         t.progress AS kind, pt.title AS ten, t.branch_id AS pb, COALESCE(gt.hang_muc, t.hang_muc) AS phan, t.due_date AS han, t.completed_at,
         (SELECT GROUP_CONCAT(ten, ', ') FROM (SELECT DISTINCT s.full_name AS ten FROM task_students ts JOIN students s ON s.id = ts.student_id WHERE ts.task_id IN (t.id, pt.id, gt.id) AND ts.case_id IS NULL)) AS quay_lai,
         g.full_name AS giao_ten, tg.ten AS nhom_ten, tg.thu_tu AS nhom_thu_tu, vc.code AS vh_lop
@@ -2122,6 +2133,8 @@ export function viecTayXongCuaToi(uid: number, tu: string, today: string): (Work
       LEFT JOIN classes vc ON vc.id = COALESCE(t.class_id, pt.class_id, gt.class_id)
      WHERE t.assignee_user_id = ? AND t.progress = 'done' AND t.kind = 'branch_ops' AND t.completed_at >= ?`).all(uid, tu) as any[])
     .map((r) => ({ ...dongVanHanh(r, today, uid), xongLuc: r.completed_at as string }));
+  chiTietChuyenLop(ds, today);
+  return ds;
 }
 
 const urgencyOf = (han: string | null, today: string) => (!han ? 'normal' : han < today ? 'overdue' : han === today ? 'today' : 'normal') as WorkItem['urgency'];

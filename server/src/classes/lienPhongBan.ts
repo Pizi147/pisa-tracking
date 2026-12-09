@@ -95,7 +95,7 @@ function viecChinhLenh(ls: Lenh[], homNay: string, boi: number): void {
   taoViecChinh('chuyen_lop', rows.map((r) => {
     const l = theo.get(r.id)!;
     /* Mô tả theo ký hiệu N156 (`**đậm**`, dòng "- "): tóm tắt lệnh + ngày bắt đầu ở lớp mới (L30). */
-    const moTa = [`**${r.hv}** · ${r.nguon} → ${r.dich}`, `- Bắt đầu ở lớp mới: ${tuanLich(l.tuan_bat_dau, homNay)}`,
+    const moTa = [`**${r.nguon} → ${r.dich}**`, `- Bắt đầu ở lớp mới: ${tuanLich(l.tuan_bat_dau, homNay)}`,
       `- Hướng: ${NHAN_HUONG[r.huong] ?? r.huong}`, ...(r.ly_do?.trim() ? [`- Lý do: ${r.ly_do.trim()}`] : [])].join('\n');
     return { khoa: l.id, boi: l.nguoi_ra_lenh, tieuDe: `Chuyển lớp · ${r.hv}`, moTa, cn: r.cnn ?? null, lop: l.lop_nguon_id, hv: [l.student_id] };
   }));
