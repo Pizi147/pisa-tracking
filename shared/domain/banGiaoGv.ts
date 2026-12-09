@@ -18,6 +18,8 @@ export type PhieuBanGiaoGvDto = {
   /** `viet`: ghi góp ý / nhận xét chung · `xacNhan`: bấm Xác nhận · `thay`: QL điền thay (góp ý ghi `dien_thay`). */
   /** N64: `lamThay` = Head làm thay người được giao (panel hiện dải, không hỏi). */
   nguoiXem: { viet: boolean; xacNhan: boolean; thay: boolean; lamThay: { ten: string | null } | null };
+  /** S8 L4 (L16): việc chính "Đổi GV · {lớp}" (task tuyến `doi_gv`) — panel có "‹ Quay lại việc chính". */
+  viecChinh?: { id: number; ten: string } | null;
 };
 
 /** Trạng thái một em trên phiếu: "Đủ" · "Thiếu {cột}" (một cột còn trống) · "Chưa có" (chưa cột nào / thiếu nhiều cột). */

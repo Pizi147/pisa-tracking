@@ -263,6 +263,8 @@ export function phieuBanGiaoGv(p: Principal, id: number): PhieuBanGiaoGvDto {
       })),
     })),
     nguoiXem: { viet: q.viet, xacNhan: q.xacNhan, thay: q.viet && !q.laNguoiLam, lamThay: q.thay && b.trang_thai === 'mo' && b.ten_lam ? { ten: b.ten_lam } : null },
+    viecChinh: (conn.prepare(`SELECT t.id, t.title AS ten FROM ban_giao_gv_mon m JOIN viec_nhan_tin_dong d ON d.doi_id = m.doi_id
+        JOIN tasks t ON t.tuyen_loai = 'doi_gv' AND t.tuyen_khoa = d.viec_id WHERE m.ban_giao_id = ? ORDER BY t.id LIMIT 1`).get(id) as { id: number; ten: string } | undefined) ?? null,   // S8 L4 (L16): việc chính "Đổi GV · {lớp}"
   };
 }
 
