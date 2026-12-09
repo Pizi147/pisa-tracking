@@ -2178,7 +2178,8 @@ CREATE TABLE lenh_chuyen_lop (
   xac_nhan_boi INTEGER REFERENCES users(id), xac_nhan_luc TEXT, xac_nhan_thay INTEGER NOT NULL DEFAULT 0,
   tao_luc TEXT NOT NULL, sua_luc TEXT,
   thu_ngay TEXT,   -- PR-S5F-a: ngày thử thi hành gần nhất bị lỗi — lượt quét cùng ngày bỏ qua; Quản lý sửa lệnh thì xoá
-  reset_bac INTEGER NOT NULL DEFAULT 0   -- N36: 1 = lộ trình mới bắt đầu lại bậc vi phạm (chép sang learning_cycles.reset_bac_y_thuc khi thi hành)
+  reset_bac INTEGER NOT NULL DEFAULT 0,   -- N36: 1 = lộ trình mới bắt đầu lại bậc vi phạm (chép sang learning_cycles.reset_bac_y_thuc khi thi hành)
+  mon_bo TEXT   -- L05 c7: mảng JSON mã môn GVCN / QL đã bỏ khỏi bàn giao (NULL = không bỏ môn nào)
 );
 CREATE UNIQUE INDEX ux_lenh_cho_hv ON lenh_chuyen_lop (student_id) WHERE trang_thai = 'cho';
 CREATE INDEX ix_lenh_den_han ON lenh_chuyen_lop (trang_thai, tuan_bat_dau);

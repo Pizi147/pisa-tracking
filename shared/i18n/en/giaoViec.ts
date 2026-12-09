@@ -123,5 +123,12 @@ export const EN_GIAO_VIEC = {
   'Chỉ người vừa mở lại hoàn tác được — người khác dùng Xác nhận.': 'Only the person who just reopened it can undo — others use Confirm.',
   'Đã quá thời gian hoàn tác — dùng Xác nhận bàn giao.': 'The undo window has passed — use Confirm handover.',
   'Đã mở lại bàn giao {ten} — sửa xong thì Xác nhận lại': 'Handover for {ten} reopened — confirm again when done',
+  'Đã bỏ môn {mon} khỏi bàn giao {ten}': 'Removed {mon} from the handover for {ten}',
+  'Bỏ môn này khỏi bàn giao': 'Remove this subject from the handover',
+  'Bỏ môn {mon} khỏi bàn giao {ten}': 'Remove {mon} from the handover for {ten}',
+  'Đã bỏ khỏi bàn giao': 'Removed from handover',
+  'Khôi phục môn {mon} vào bàn giao {ten}': 'Restore {mon} to the handover for {ten}',
+  'Chỉ GVCN lớp nguồn hoặc Head bỏ được môn khỏi bàn giao.': 'Only the source class homeroom teacher or Head can remove a subject from the handover.',
+  'Môn này không có trong bàn giao của học viên.': "This subject is not part of the student's handover.",
   'Về chưa xác nhận — nhận xét giữ nguyên; việc GVBM không mở lại': 'Back to unconfirmed — the comment is kept; subject-teacher tasks are not reopened',
 } as const;

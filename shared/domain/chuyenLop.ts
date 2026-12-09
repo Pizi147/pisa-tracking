@@ -369,6 +369,8 @@ export type PhieuEm = {
   suaDuoc: boolean;
   /** Chủ SP 30/10 [PTA đoán]: GVCN lớp mới = GVCN lớp cũ → nhận xét chung không bắt buộc. */
   gvcnCung: boolean;
+  /** L05 c7 (PTA chốt 09/12): môn GVCN / QL đã bỏ khỏi bàn giao của em — dòng mờ "Khôi phục"; không trong `mon`, không đếm. */
+  monBo: { ma: string; ten: string; ngan: string }[];
 };
 export type PhieuBanGiaoDto = {
   lop: { id: number; code: string; ct: string | null; ft: boolean; mon: { ma: string; ten: string; ngan: string }[] };

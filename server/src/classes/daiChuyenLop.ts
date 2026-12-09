@@ -6,7 +6,7 @@ import { addDays } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { lopXemTam, type Principal } from '../permissions.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { MDK_SQL, cungGvTuPhanCong, type PhanCongLop } from './banGiao.ts';
+import { MDK_SQL, cungGvTuPhanCong, monBoCua, type PhanCongLop } from './banGiao.ts';
 import type { DaiHocVien, DaiLop } from '../../../shared/domain/index.ts';
 import { mocKetKhoa, type TienDoMoc } from './schedule.ts';
 import { demChotTheoLop, quyenLenh } from './lenhChuyen.ts';
@@ -41,7 +41,7 @@ function daiLopGoc(p: Principal, classId: number, o: { pr: TienDoMoc; ft: boolea
        FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active'
      UNION ALL SELECT 'ld', l.id, l.lop_dich_id, NULL, NULL, NULL, NULL, NULL, NULL
        FROM lenh_chuyen_lop l WHERE l.lop_nguon_id = ? AND l.trang_thai != 'huy' AND l.xac_nhan_luc IS NULL AND l.lop_dich_id IS NOT NULL
-     UNION ALL SELECT 'mdk', l.id, ${MDK_SQL('l')}, NULL, NULL, NULL, NULL, NULL, NULL
+     UNION ALL SELECT 'mdk', l.id, ${MDK_SQL('l')}, l.mon_bo, NULL, NULL, NULL, NULL, NULL
        FROM lenh_chuyen_lop l WHERE l.lop_nguon_id = ? AND l.trang_thai != 'huy' AND l.xac_nhan_luc IS NULL
      UNION ALL SELECT 'ta', ta.class_id, c.programme_code, ta.user_id, ta.skill, ta.is_core, NULL, NULL, NULL
        FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id
@@ -93,7 +93,8 @@ function daiLopGoc(p: Principal, classId: number, o: { pr: TienDoMoc; ft: boolea
   const cung = cungGvTuPhanCong(rows.filter((x) => x.k === 'ld').map((r) => ({ id: r.a as number, lop_nguon_id: classId, lop_dich_id: r.b as number })), pcLop);
   /* Audit 03/11 F05: W1 · W2 riêng; em không học môn (N13) không tính. Lệnh đã xác nhận không có dòng `mdk` — đủ môn như cũ. */
   const mdk = new Map(rows.filter((r) => r.k === 'mdk').map((r) => [r.a as number, (r.b ?? null) as string | null]));
-  const hoc = (lenhId: number, m: string) => boMonBanGiaoCt(o.ct, mdk.get(lenhId)).includes(m);
+  const bo = new Map(rows.filter((r) => r.k === 'mdk').map((r) => [r.a as number, monBoCua({ mon_bo: r.c })]));   // L05 c7: môn đã bỏ khỏi bàn giao
+  const hoc = (lenhId: number, m: string) => boMonBanGiaoCt(o.ct, mdk.get(lenhId)).includes(m) && !bo.get(lenhId)?.has(m);
   /* #8 (G4-06): GVCN dạy luôn môn → viết trong phiếu GVCN (dải "Bàn giao"), không thêm dải môn; GVBM nhiều môn → MỘT dải "Bàn giao môn L · R". */
   const banGiaoMon = gopMonDai(chuaXn.length && !pc.gvcn
     ? boMonBanGiaoCt(o.ct).filter((m) => kyNangPhuTrach(o.ct, m).some((k) => pc.kyNang.has(k))).map((m) => {
@@ -193,7 +194,7 @@ function daiHocVienGoc(p: Principal, studentId: number): DaiHocVien | null {
   for (const [classId, user_id, skill, is_core] of JSON.parse(l.pc_json ?? '[]') as any[][]) pcLop.get(classId)?.rows.push({ user_id, skill, is_core });
   const cung = cungGvTuPhanCong([l], pcLop).get(l.id);   // cùng câu, không thêm lượt — VH3: cả sau GVCN xác nhận (nút Bàn giao môn của GVBM còn sau đó)
   const daGhi = new Set<string>([...String(l.mon_da_ghi ?? '').split(',').filter(Boolean), ...(cung?.mon ?? [])]);
-  const mons = boMonBanGiaoCt(l.ct, l.mdk);
+  const mons = boMonBanGiaoCt(l.ct, l.mdk).filter((m) => !monBoCua(l).has(m));   // L05 c7
   const phieu = coPhieu(l.huong) && !!l.han_gvcn;   // N153 ②: tắt "Tạo Bàn giao" → hạn rỗng, không phiếu
   const qlThay = ra;   // VH3 (N64, chủ SP 22/11): QL lớp nguồn làm thay mọi lúc — như máy chủ `quyenBanGiao` (trước: chỉ khi quá hạn GVCN)
   const nut: DaiHocVien['nut'] = [];

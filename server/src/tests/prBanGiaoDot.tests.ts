@@ -293,4 +293,48 @@ export async function runPrBanGiaoDotTests(t: YThucTestKit) {
       assert(loi?.status === 403, `GVCN cũ xác nhận lệnh của GVCN mới phải 403: ${loi?.status}`);
     } finally { datNgay(TODAY); }
   }));
+  // ------------------------------------------------------------------ L05 c7 (PTA chốt 09/12): ✕ từng môn khỏi bàn giao của một em
+  check('L05c7 · ✕ môn: GVCN / QL bỏ được, GVBM 403; việc GVBM bớt đúng em, hết em thì hết việc, Khôi phục thì hiện lại; phiếu đã xác nhận vẫn ✕ (đếm lại "GVBM chưa bàn giao"); nhật ký; không chuông', () => thu(() => {
+    const x = dung();
+    try {
+      datNgay(bg.MOC_GVBM_SAU_XAC_NHAN);
+      conn.prepare(`UPDATE lenh_chuyen_lop SET han_gvbm = ?, han_gvcn = ? WHERE id IN (${x.moi.join(',')})`).run(addDays(bg.MOC_GVBM_SAU_XAC_NHAN, 3), addDays(bg.MOC_GVBM_SAU_XAC_NHAN, 5));
+      for (const id of x.moi) bg.xacNhanBanGiao(x.gvcn, id, NX);
+      xoaNho();
+      const sid = (id: number) => get('SELECT student_id FROM lenh_chuyen_lop WHERE id = ?', id).student_id as number;
+      const loiBo = (who: any, id: number, mon = 'listening', bo = true) => { try { bg.boMonBanGiao(who, id, mon, bo); return null; } catch (e: any) { return e?.status ?? 500; } };
+      assert(viecBm(x)[0]?.n === 3, `trước: ${JSON.stringify(viecBm(x))}`);
+      assert(loiBo(x.gvbm, x.moi[0]) === 403, 'GVBM không bỏ được môn');
+      assert(loiBo(x.gvcn, x.moi[0], 'khong-co') === 400, 'môn không có → 400');
+      const chuong0 = (get('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ?', x.gvbm.userId)).n as number;
+
+      bg.boMonBanGiao(x.gvcn, x.moi[0], 'listening', true);
+      bg.boMonBanGiao(x.gvcn, x.moi[0], 'listening', true);   // bấm lại: không đổi, không ghi thêm
+      xoaNho();
+      const v1 = viecBm(x);
+      assert(v1.length === 1 && v1[0].n === 2 && !v1[0].emIds.includes(sid(x.moi[0])), `✕ em 1 → còn 2 em: ${JSON.stringify(v1)}`);
+      const e1 = bg.phieuBanGiao(x.gvcn, { lenhId: x.moi[0] }).ds[0];
+      assert(!e1.mon.some((m: any) => m.ma === 'listening') && e1.monBo.map((m: any) => m.ma).join() === 'listening', `phiếu: ${JSON.stringify({ mon: e1.mon.map((m: any) => m.ma), bo: e1.monBo })}`);
+      assert(!JSON.parse(get('SELECT tu_dien FROM lenh_chuyen_lop WHERE id = ?', x.moi[0]).tu_dien).gvbmChuaBanGiao.includes(d.tenMonNgan('FOU', 'listening')), 'phiếu đã chụp: "GVBM chưa bàn giao" bỏ môn đã ✕');
+      const nk = all(`SELECT action FROM audit_logs WHERE entity_type = 'student' AND entity_id = ? AND action LIKE 'ban_giao.%_mon'`, sid(x.moi[0])).map((r) => r.action);
+      assert(nk.filter((a) => a === 'ban_giao.bo_mon').length === 1, `nhật ký một dòng: ${nk}`);
+      assert(!(dai.daiHocVien(x.gvbm, sid(x.moi[0]))?.nut ?? []).includes('ban-giao-mon'), 'hồ sơ HV: GVBM không còn nút Bàn giao môn của em đã ✕');
+
+      bg.boMonBanGiao(P.mbManager, x.moi[1], 'listening', true);   // QL bỏ được
+      bg.boMonBanGiao(x.gvcn, x.moi[2], 'listening', true);
+      xoaNho();
+      assert(!viecBm(x).length && !viecCv(x.gvbm, x.nguon).length, `hết em → hết việc GVBM: ${JSON.stringify(viecBm(x))}`);
+
+      bg.boMonBanGiao(x.gvcn, x.moi[1], 'listening', false);   // Khôi phục / Hoàn tác
+      xoaNho();
+      const v2 = viecBm(x);
+      assert(v2.length === 1 && v2[0].n === 1 && v2[0].emIds[0] === sid(x.moi[1]), `Khôi phục → việc hiện lại 1 em: ${JSON.stringify(v2)}`);
+      assert(all(`SELECT action FROM audit_logs WHERE entity_id = ? AND action = 'ban_giao.khoi_phuc_mon'`, sid(x.moi[1])).length === 1, 'nhật ký Khôi phục');
+      assert(get('SELECT mon_bo FROM lenh_chuyen_lop WHERE id = ?', x.moi[1]).mon_bo === null, 'khôi phục hết → mon_bo NULL');
+      assert((get('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ?', x.gvbm.userId)).n === chuong0, 'không chuông cho GVBM');
+
+      lenh.huyLenh(P.mbManager, x.moi[2], 'thử huỷ');
+      if (get('SELECT trang_thai FROM lenh_chuyen_lop WHERE id = ?', x.moi[2]).trang_thai === 'huy') assert(loiBo(x.gvcn, x.moi[2], 'listening', false) === 400, 'lệnh huỷ → 400');
+    } finally { datNgay(TODAY); }
+  }));
 }
