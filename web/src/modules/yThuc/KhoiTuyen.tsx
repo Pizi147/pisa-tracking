@@ -45,6 +45,11 @@ const truongThem = ({ them: x, khoa }: BuocTuyen, ngay: (s: string) => string): 
   [t('Lịch họp'), x?.lichHop ? [ngayGioHop(x.lichHop.ngayGio), x.lichHop.doi && !khoa.endsWith(':ket_qua') ? t('đổi {luc} từ {tu}', { luc: ngay(x.lichHop.doi.luc), tu: x.lichHop.doi.tu ? ngayGioHop(x.lichHop.doi.tu) : '—' }) : null].filter(Boolean).join(' · ') : null],
 ];
 
+/** L14 (mockup c1): nhãn nội dung theo loại bước (máy chủ `nhanNd`) — Kết quả họp / PH, Ghi chú (cùng tên "Ghi chú GVCN" của panel), Lý do từ chối / thu hồi… */
+const NHAN_ND: Record<NonNullable<BuocTuyen['nhanNd']>, string> = {
+  ket_qua: t('Kết quả'), ghi_chu: t('Ghi chú'), ly_do: t('Lý do'), tra_loi: t('Trả lời'), vi_pham: t('Vi phạm'),
+};
+
 function Dau({ tt }: { tt: TrangThaiBuoc }) {
   return (
     <span className="tb-dau" aria-hidden>
@@ -112,7 +117,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: 
        ("Tới lượt · sau khi Head duyệt"), hạn của bước tạm dừng (dòng ghi lý do dừng). Không lặp người / ngày / hạn của dòng; không còn gì → không ˅ (thay CV-2 "mọi bước bung được"). */
     const truong = ([
       ...truongThem(b, ngay),
-      [b.khoa === 'ghi' ? t('Vi phạm') : t('Nội dung'), b.noiDung ? <ChuNhe chu={b.noiDung} /> : null],
+      [b.nhanNd ? NHAN_ND[b.nhanNd] : t('Nội dung'), b.noiDung ? <ChuNhe chu={b.noiDung} /> : null],
       [t('Tới lượt'), b.trangThai === 'cho' ? b.chiTiet : null],
       [t('Hạn'), b.trangThai === 'tam_dung' && b.chiTiet && b.han ? ngay(b.han) : null],
     ] as [string, ReactNode][]).filter(([, v]) => v);

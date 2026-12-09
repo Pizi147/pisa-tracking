@@ -90,6 +90,8 @@ export type TrangThaiBuoc = 'xong' | 'dang' | 'cho' | 'bo' | 'tam_dung';
 export type BuocTuyen = {
   khoa: string; ten: string; trangThai: TrangThaiBuoc; chiTiet: string | null; nguoi: string | null; laToi: boolean;
   ngay: string | null; han: string | null; cha: string | null; cungLuc: boolean; coNoiDung: boolean; khongQuyen: boolean; noiDung?: string;
+  /** L14 (mockup c1): nhãn của `noiDung` theo loại bước — khớp `NhanNd` ở máy chủ; không có = "Nội dung". */
+  nhanNd?: 'ket_qua' | 'ghi_chu' | 'ly_do' | 'tra_loi' | 'vi_pham';
   /** Việc lưu sẵn của bước (máy chủ `ViecBuoc`) — TUYEN-3: panel Đang theo dõi mở nội dung việc đang ở. N152: `xem` = chỉ xem qua tuyến này (panel chỉ đọc). */
   viec?: { loai: string; id: number; xem?: string } | null;
   /** S11 (mockup v35 c1): trường riêng theo loại bước — khớp `TruongBuoc` ở `server/src/yThuc/tuyen.ts`. */

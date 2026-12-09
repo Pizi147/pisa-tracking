@@ -54,10 +54,13 @@ export type BuocTuyen = {
   cha: string | null; cungLuc: boolean;
   /** C3: `coNoiDung` = có nội dung VÀ người xem đọc được; `khongQuyen` = có nội dung nhưng ngoài quyền xem (web: "Không xem được nội dung"). */
   coNoiDung: boolean; khongQuyen: boolean; noiDung?: string;
+  /** L14 (mockup c1): nhãn của `noiDung` theo loại bước (Kết quả · Ghi chú · Lý do · Trả lời · Vi phạm) — chỉ gửi cùng `noiDung`; không có = "Nội dung". */
+  nhanNd?: NhanNd;
   viec: ViecBuoc | null;
   /** S11 (mockup v35 c1, L14): trường riêng theo loại bước — web hiện ở phần ˅ (chỉ điều dòng chưa ghi). Cùng quyền đọc nội dung của bước; không có thì không gửi. */
   them?: TruongBuoc;
 };
+export type NhanNd = 'ket_qua' | 'ghi_chu' | 'ly_do' | 'tra_loi' | 'vi_pham';
 /** "Máy báo SOS": Điểm (`diem`) · Thiếu (`thieu`, kỹ năng −x) · Xếp lịch họp / GĐCN ghi kết quả / TVV trao đổi với PH của lượt: Lịch họp (`lichHop`, `doi` = lần dời gần nhất). */
 export type TruongBuoc = {
   diem?: { overall: number | null; kyVong: number | null; mt: number; target: number | null; tam: boolean };
@@ -203,11 +206,11 @@ function buocBaoPh(t: TuyenNoi, b: any, o: { khoa: string; ten: string; cha?: st
   const ra: BuocNoi[] = [];
   const dau = lan.filter((l) => l.kq !== 'da_bao');
   dau.forEach((l, i) => ra.push(buoc({ khoa: `${o.khoa}:l${l.id}`, ten: o.ten, trangThai: 'xong', chiTiet: `Chưa liên hệ được · lần ${i + 1}`, nguoi: l.boiTen ?? null,
-    ngay: l.ngay, luc: l.luc ?? null, cha: o.cha ?? null, viec, ids: l.boi ? [l.boi] : [], lam: l.boi ? [l.boi] : [], nd: l.ghiChu ?? null })));   // PTA rà #2290 P1: người ghi thay "Chưa liên hệ được" đã làm bước
+    ngay: l.ngay, luc: l.luc ?? null, cha: o.cha ?? null, viec, ids: l.boi ? [l.boi] : [], lam: l.boi ? [l.boi] : [], nd: l.ghiChu ?? null, nhanNd: 'ghi_chu' })));   // PTA rà #2290 P1: người ghi thay "Chưa liên hệ được" đã làm bước
   const xong = lan.filter((l) => l.kq === 'da_bao').at(-1);
   if (b.tt === 'xong' && xong) {
     ra.push(buoc({ khoa: o.khoa, ten: o.ten, trangThai: 'xong', chiTiet: 'Đã báo PH', nguoi: phuTrachXong(giu, xong.boiTen), ngay: xong.ngay, luc: xong.luc ?? null, cha: o.cha ?? null, viec,
-      ids: xong.boi ? [xong.boi] : [], lam: xong.boi ? [xong.boi] : [], toi: toiXong(giu, xong.boi), nd: xong.ghiChu ?? null }));
+      ids: xong.boi ? [xong.boi] : [], lam: xong.boi ? [xong.boi] : [], toi: toiXong(giu, xong.boi), nd: xong.ghiChu ?? null, nhanNd: 'ket_qua' }));
   } else if (b.tt === 'bo') {
     ra.push(buoc({ khoa: o.khoa, ten: o.ten, trangThai: 'bo', chiTiet: b.bo === LUU_TRU ? DONG_LUU_TRU : (LY_DO_HE_THONG as Record<string, string>)[b.bo] ?? 'Đã bỏ',
       ...moc(b.boLuc), cha: o.cha ?? null, viec, ids: giu.ids, vai: giu.vai }));
@@ -267,7 +270,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
     const vp = ds(m.vp).sort((a, b) => a.ngay.localeCompare(b.ngay) || a.id - b.id);
     const nguoiGhi = [...new Set(vp.map((v) => v.boi as number))];
     t.buoc.push(buoc({ khoa: 'ghi', ten: `GV ghi ${vp.length} vi phạm`, trangThai: 'xong', nguoi: tenGop(vp.map((v) => v.boiTen)), ngay: vp.at(-1)?.ngay ?? null, ids: nguoiGhi,
-      nd: vp.map((v) => `- ${ngay(v.ngay)} · **${v.ten}**${v.boiTen ? ` · ${v.boiTen}` : ''}`).join('\n') || null }));   // N156: danh sách, tên vi phạm đậm
+      nd: vp.map((v) => `- ${ngay(v.ngay)} · **${v.ten}**${v.boiTen ? ` · ${v.boiTen}` : ''}`).join('\n') || null, nhanNd: 'vi_pham' }));   // N156: danh sách, tên vi phạm đậm
     const nhan = nhanLoaiXuLy(m.kind, m.custom_name);
     const the = ds(m.the).sort((a, b) => a.id - b.id);
     const de = the.filter((y) => y.loai === 'y_thuc').at(-1);
@@ -277,11 +280,11 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
     const xlCon = m.status !== 'thu_hoi' && m.status !== 'tu_choi' && m.status !== 'huy';
     if (de) {
       /* Khác mặc định (N1): GVCN gửi → Head duyệt (5 ngày, quá hạn tự chốt) → Đã thực hiện (GVCN). */
-      t.buoc.push(buoc({ khoa: 'xu_ly', ten: 'Xử lý vi phạm', trangThai: 'xong', chiTiet: `đề xuất ${nhan}`, ...tao, ...moc(de.tao), nd: m.note ?? null }));
+      t.buoc.push(buoc({ khoa: 'xu_ly', ten: 'Xử lý vi phạm', trangThai: 'xong', chiTiet: `đề xuất ${nhan}`, ...tao, ...moc(de.tao), nd: m.note ?? null, nhanNd: 'ghi_chu' }));
       const hd = head(t.cn);
       if (de.tt === 'cho') t.buoc.push(buoc({ khoa: 'duyet', ten: 'Head duyệt', trangThai: 'dang', ...theoVai(hd, 'Head chi nhánh'), han: de.han ?? null }));
       else if (de.tt === 'tu_choi') t.buoc.push(buoc({ khoa: 'duyet', ten: 'Head duyệt', trangThai: 'bo', chiTiet: 'Từ chối', nguoi: de.duyetTen ?? null, ...moc(de.xuLy),
-        ids: de.duyet ? [de.duyet] : [], lam: de.duyet ? [de.duyet] : [], nd: de.tuChoi ?? null }));
+        ids: de.duyet ? [de.duyet] : [], lam: de.duyet ? [de.duyet] : [], nd: de.tuChoi ?? null, nhanNd: 'ly_do' }));
       else if (luuTru) t.buoc.push(buoc({ khoa: 'duyet', ten: 'Head duyệt', trangThai: 'bo', chiTiet: DONG_LUU_TRU, ...moc(de.xuLy) }));
       else t.buoc.push(buoc({ khoa: 'duyet', ten: 'Head duyệt', trangThai: 'xong', chiTiet: de.tt === 'tu_dong' ? 'Tự chốt theo GVCN' : 'Đã duyệt', nguoi: de.duyetTen ?? null,
         ...moc(de.xuLy), ids: de.duyet ? [de.duyet] : [], lam: de.duyet ? [de.duyet] : [] }));
@@ -294,7 +297,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
       else if (m.performed_on && m.status !== 'tu_choi') t.buoc.push(buoc({ khoa: 'thuc_hien', ten: 'Đã thực hiện', trangThai: 'xong', nguoi: m.thuc_ten ?? null, ngay: m.performed_on,
         ids: m.confirmed_by ? [m.confirmed_by] : [], lam: m.confirmed_by ? [m.confirmed_by] : [] }));
     } else {
-      t.buoc.push(buoc({ khoa: 'xu_ly', ten: 'Xử lý vi phạm', trangThai: 'xong', chiTiet: nhan, ...tao, ngay: m.performed_on ?? ngay10(m.created_at), nd: m.note ?? null }));
+      t.buoc.push(buoc({ khoa: 'xu_ly', ten: 'Xử lý vi phạm', trangThai: 'xong', chiTiet: nhan, ...tao, ngay: m.performed_on ?? ngay10(m.created_at), nd: m.note ?? null, nhanNd: 'ghi_chu' }));
     }
     /* Trả lại (N61): một dòng mỗi lần trả, theo thời gian. Tuyến quá hạn (spec 02/12 4.2): là VIỆC CON của Trao đổi với PH — đặt sau bước Trao đổi với PH
        (`cha` = 'bao_ph') khi lần đã có việc đó; chưa có (trả lại trước khi sinh việc) thì đứng riêng như cũ. */
@@ -332,16 +335,16 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
     const th = the.filter((y) => y.loai === 'thu_hoi_y_thuc').at(-1);
     if (th?.tt === 'cho') {
       t.buoc.push(buoc({ khoa: 'thu_hoi', ten: 'Thu hồi · Head duyệt', trangThai: 'dang', chiTiet: `${th.xinTen ?? 'GVCN'} xin thu hồi`, ...theoVai(head(t.cn), 'Head chi nhánh'),
-        han: th.han ?? null, lam: th.xin ? [th.xin] : [], nd: th.lyDo ?? null }));
+        han: th.han ?? null, lam: th.xin ? [th.xin] : [], nd: th.lyDo ?? null, nhanNd: 'ly_do' }));
       t.buoc.at(-1)!.ids.push(...(th.xin ? [th.xin] : []));
     } else if (th?.tt === 'tu_choi') {
       t.buoc.push(buoc({ khoa: 'thu_hoi', ten: 'Thu hồi · Head duyệt', trangThai: 'bo', chiTiet: 'Từ chối thu hồi', nguoi: th.duyetTen ?? null, ...moc(th.xuLy),
-        ids: [th.xin, th.duyet].filter(Boolean), nd: th.tuChoi ?? null }));
+        ids: [th.xin, th.duyet].filter(Boolean), nd: th.tuChoi ?? null, nhanNd: 'ly_do' }));
     }
     if (m.status === 'thu_hoi') {
       if (luuTru && !th) t.buoc.push(buoc({ khoa: 'da_thu_hoi', ten: 'Đã đóng', trangThai: 'bo', chiTiet: DONG_LUU_TRU, ...moc(de.xuLy ?? m.updated_at) }));
       else t.buoc.push(buoc({ khoa: 'da_thu_hoi', ten: 'Đã thu hồi', trangThai: 'bo', nguoi: th?.duyetTen ?? th?.xinTen ?? null, ...moc(th?.xuLy ?? m.updated_at),
-        ids: [th?.xin, th?.duyet].filter(Boolean) as number[], lam: [th?.xin, th?.duyet].filter(Boolean) as number[], nd: th?.lyDo ?? null }));
+        ids: [th?.xin, th?.duyet].filter(Boolean) as number[], lam: [th?.xin, th?.duyet].filter(Boolean) as number[], nd: th?.lyDo ?? null, nhanNd: 'ly_do' }));
       const lai = bp.find((b) => b.baoLai === m.id && b.them == null);
       if (lai) t.buoc.push(...buocBaoPh(t, lai, { khoa: 'bao_lai', ten: 'Báo lại PH', tvvTen }));
     }
@@ -380,7 +383,7 @@ function dungChoXuLy(sids: number[], homNay: string): TuyenNoi[] {
     const t: TuyenNoi = { loai: 'vi_pham', khoa: `em${sid}`, tieuDe: 'Vi phạm · chờ xử lý', em: { id: sid, ten: e.em_ten, lop: e.lop ?? null }, chiXem: !!e.archived_at,
       buoc: [], luc: null, tvv: e.tvv ?? null, cn: e.cn ?? null };
     t.buoc.push(buoc({ khoa: 'ghi', ten: `GV ghi ${vp.length} vi phạm`, trangThai: 'xong', nguoi: tenGop(vp.map((v) => v.boi_ten)), ngay: vp.at(-1)?.ngay ?? null,
-      ids: [...new Set(vp.map((v) => v.boi as number))], nd: vp.map((v) => `${ngay(v.ngay)} · ${v.ten}${v.boi_ten ? ` · ${v.boi_ten}` : ''}`).join('\n') || null }));
+      ids: [...new Set(vp.map((v) => v.boi as number))], nd: vp.map((v) => `${ngay(v.ngay)} · ${v.ten}${v.boi_ten ? ` · ${v.boi_ten}` : ''}`).join('\n') || null, nhanNd: 'vi_pham' }));
     /* BAOPH-0 (N72 ⑥): "Xử lý vi phạm" giao được (`viec_xu_ly`, id = em) — người được giao thắng GVCN. */
     const giu = e.xl_pt ? { ids: [e.xl_pt], nguoi: e.xl_pt_ten ?? null, vai: false } : gv ? { ids: [gv[0]], nguoi: gv[1], vai: false, vaiTen: 'GVCN' } : theoVai(head(t.cn), 'Head chi nhánh');
     /* PTA rà #2231 P2-5: em Lưu trữ — không bước "đang" kèm hạn, không bước sau (tuyến chỉ để xem). */
@@ -460,7 +463,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         /* N179 ①: đề nghị bỏ chờ Head = bước TẠM DỪNG (dấu ‖, cột hạn "Chờ Head duyệt bỏ"), không hiện hạn tạm (`deNghiBo.ts` `dungHan`). */
         ? buoc({ khoa, ten: tenB, trangThai: x.dn_bo ? 'tam_dung' : 'dang', chiTiet: x.dn_bo ? DN_BO : null, ...giuGvcn(x), han: x.dn_bo ? null : hanPhoiHop(x.kind, x.created_at, x.han_chon, x.pb_moc ?? null), cungLuc: song, viec: vx })
         : x.status === 'done'
-          ? buoc({ khoa, ten: tenB, trangThai: 'xong', chiTiet: x.performed_by ? null : x.thuc_ten ?? null, nguoi: x.thuc_ten ?? null, ngay: x.performed_on, ids: lam, lam, cungLuc: song, nd: x.note ?? null, viec: vx })
+          ? buoc({ khoa, ten: tenB, trangThai: 'xong', chiTiet: x.performed_by ? null : x.thuc_ten ?? null, nguoi: x.thuc_ten ?? null, ngay: x.performed_on, ids: lam, lam, cungLuc: song, nd: x.note ?? null, nhanNd: 'ghi_chu', viec: vx })
           : buoc({ khoa, ten: tenB, trangThai: 'bo', chiTiet: luuTru(x) ? DONG_LUU_TRU : 'Đã bỏ', ...moc(x.removed_at), ...giuGvcn(x), cungLuc: song, viec: vx }));
       if (!laMeetingCx(x.kind)) t.buoc.at(-1)!.docRieng = (p) => t.buoc.find((b) => b.khoa === khoa)!.ids.includes(p.userId) || theoDoiTayCua(p).has(`phoi_hop:${x.id}`);
       const bp = ds(x.bp)[0];
@@ -496,6 +499,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         const vaiLuat = luat ? ('vai' in luat ? TEN_VAI_PHAN[luat.vai] ?? luat.vai : luat.ten) : laTvv ? 'TVV' : 'Head';
         const giu = { ...giu0, vaiTen: ph === 'ket_qua' ? 'GĐCN/CX' : vaiLuat };
         const kp = `${khoa}:${ph}`;
+        const nhanNd: NhanNd = ph === 'ket_qua' ? 'ket_qua' : 'ghi_chu';
         const nd = r ? [r.ngayGio ? `**Họp ${r.ngayGio}**` : null, r.kq].filter(Boolean).join('\n') || null : null;   // N156: mốc họp đậm
         if (!r) {
           if (x.status === 'pending') t.buoc.push(buoc({ khoa: kp, ten: tenP, trangThai: 'cho', chiTiet: 'chờ GVCN xác nhận', ...giu, cungLuc: song }));
@@ -503,9 +507,9 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         }
         const vm: ViecBuoc = { loai: 'meeting', id: r.id };
         t.buoc.push(r.tt === 'mo'
-          ? buoc({ khoa: kp, ten: tenP, trangThai: 'dang', ...giu, han: r.hanChon ?? hanPhanMeeting(ph, ngayMt(r)), cungLuc: song, nd, viec: vm })
+          ? buoc({ khoa: kp, ten: tenP, trangThai: 'dang', ...giu, han: r.hanChon ?? hanPhanMeeting(ph, ngayMt(r)), cungLuc: song, nd, nhanNd, viec: vm })
           : r.tt === 'xong'
-            ? buoc({ khoa: kp, ten: tenP, trangThai: 'xong', chiTiet: r.xongBoi ? null : 'tự xong', nguoi: r.xongBoi ? phuTrachXong(giu, r.xongTen) : r.xongTen ?? null, ...moc(r.xongLuc), cungLuc: song, nd,
+            ? buoc({ khoa: kp, ten: tenP, trangThai: 'xong', chiTiet: r.xongBoi ? null : 'tự xong', nguoi: r.xongBoi ? phuTrachXong(giu, r.xongTen) : r.xongTen ?? null, ...moc(r.xongLuc), cungLuc: song, nd, nhanNd,
               ids: [...new Set([...(giu.vai && !motNguoi(giu) ? [] : giu.ids), ...(r.xongBoi ? [r.xongBoi] : [])])], lam: r.xongBoi ? [r.xongBoi] : [], toi: r.xongBoi ? toiXong(giu, r.xongBoi) : [], viec: vm })
             : buoc({ khoa: kp, ten: tenP, trangThai: 'bo', chiTiet: luuTru(x) ? DONG_LUU_TRU : 'GVCN đưa Meeting về Cần xử lý', ...giu, cungLuc: song, viec: vm }));
         /* Đọc phần Meeting (`requireDoc` của khối giao việc): người giữ / làm phần · Head / Quản trị / CX của chi nhánh · người theo dõi phần. */
@@ -558,7 +562,7 @@ function dungTinhHinh(ids: number[], homNay: string): TuyenNoi[] {
     const vt: ViecBuoc = { loai: 'tinh_hinh', id: r.id };
     tt.buoc.push(r.trang_thai === 'xong'
       ? buoc({ khoa: 'tra_loi', ten: 'Tình hình học tập', trangThai: 'xong', chiTiet: 'GVCN trả lời', nguoi: r.tra_ten ?? null, ...moc(r.tra_loi_luc),
-        ids: [...new Set([...giu.ids, ...(r.tra_loi_boi ? [r.tra_loi_boi] : [])])], lam: r.tra_loi_boi ? [r.tra_loi_boi] : [], nd: r.tra_loi ?? null, viec: vt })
+        ids: [...new Set([...giu.ids, ...(r.tra_loi_boi ? [r.tra_loi_boi] : [])])], lam: r.tra_loi_boi ? [r.tra_loi_boi] : [], nd: r.tra_loi ?? null, nhanNd: 'tra_loi', viec: vt })
       : buoc({ khoa: 'tra_loi', ten: 'Tình hình học tập', trangThai: 'dang', chiTiet: 'GVCN trả lời', ...giu, han: r.han ?? null, viec: vt }));
     tt.buoc.at(-1)!.docRieng = (p) => tt.buoc.at(-1)!.ids.includes(p.userId) || theoDoiTayCua(p).has(`tinh_hinh:${r.id}`);
     return tt;
@@ -581,12 +585,12 @@ function dungCapBac(ids: number[], homNay: string): TuyenNoi[] {
       buoc: [], luc: y.tao_luc, tvv: y.tvv ?? null, cn: y.cn ?? null };
     const xin = y.nguoi_xin ? [y.nguoi_xin] : [];
     t.buoc.push(buoc({ khoa: 'sua', ten: 'Sửa cấp bậc', trangThai: 'xong', chiTiet: d.bac != null ? `bậc ${d.bacCu ?? '?'} → ${d.bac}` : null, nguoi: y.xin_ten ?? null,
-      ...moc(y.tao_luc), ids: xin, lam: xin, nd: y.ly_do ?? null }));
+      ...moc(y.tao_luc), ids: xin, lam: xin, nd: y.ly_do ?? null, nhanNd: 'ly_do' }));
     const duyet = y.nguoi_duyet ? [y.nguoi_duyet] : [];
     t.buoc.push(y.trang_thai === 'cho'
       ? buoc({ khoa: 'duyet', ten: 'Head duyệt', trangThai: 'dang', ...theoVai(head(t.cn), 'Head chi nhánh'), han: y.han_duyet ?? null })
       : y.trang_thai === 'tu_choi'
-        ? buoc({ khoa: 'duyet', ten: 'Head duyệt', trangThai: 'bo', chiTiet: 'Từ chối', nguoi: y.duyet_ten ?? null, ...moc(y.xu_ly_luc), ids: duyet, lam: duyet, nd: y.ly_do_tu_choi ?? null })
+        ? buoc({ khoa: 'duyet', ten: 'Head duyệt', trangThai: 'bo', chiTiet: 'Từ chối', nguoi: y.duyet_ten ?? null, ...moc(y.xu_ly_luc), ids: duyet, lam: duyet, nd: y.ly_do_tu_choi ?? null, nhanNd: 'ly_do' })
         : ['duyet', 'tu_dong'].includes(y.trang_thai)
           ? buoc({ khoa: 'duyet', ten: 'Head duyệt', trangThai: 'xong', chiTiet: y.trang_thai === 'tu_dong' ? 'Tự chốt theo GVCN' : 'Đã duyệt', nguoi: y.duyet_ten ?? null,
             ...moc(y.xu_ly_luc), ids: duyet, lam: duyet })
@@ -743,10 +747,10 @@ function xuat(p: Principal, t: TuyenNoi): Tuyen {
     const co = !!nd;
     const doc = xemEm || (hd && (b.docRieng ? b.docRieng(p) : b.ids.includes(p.userId)));
     const duoc = co && doc;
-    const { ids: _i, lam: _l, nd: _n, docRieng: _d, vai: _v, luc: _c, them, ...goc } = b;
+    const { ids: _i, lam: _l, nd: _n, docRieng: _d, vai: _v, luc: _c, them, nhanNd, ...goc } = b;
     const { toi: _t, ...goc2 } = goc as typeof goc & { toi?: number[] };
     return { ...goc2, ten: tenB(b), viec: viecMo(b), laToi: b.toi ? b.toi.includes(p.userId) : b.ids.includes(p.userId) && (b.trangThai === 'dang' || b.trangThai === 'tam_dung' || b.trangThai === 'cho' || b.lam.includes(p.userId)),
-      coNoiDung: duoc, khongQuyen: co && !duoc, ...(duoc ? { noiDung: nd! } : {}), ...(them && doc ? { them } : {}) };   // S11: trường riêng cùng quyền đọc nội dung
+      coNoiDung: duoc, khongQuyen: co && !duoc, ...(duoc ? { noiDung: nd!, ...(nhanNd ? { nhanNd } : {}) } : {}), ...(them && doc ? { them } : {}) };   // S11: trường riêng cùng quyền đọc nội dung
   });
   const dang = t.buoc.filter((b) => b.trangThai === 'dang' || b.trangThai === 'tam_dung');
   const cuaToi = dang.find((b) => b.ids.includes(p.userId));
