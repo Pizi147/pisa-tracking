@@ -38,7 +38,8 @@ body.trang36 { margin:0; padding:32px 40px 64px; background:#02050d; }
 .nhom36-xem { margin-left:auto; flex:none; }
 .t36 { appearance:none; margin:0; border:0; background:none; cursor:pointer; display:inline-flex; align-items:center; white-space:nowrap; font:600 var(--c14)/1 var(--phong); color:var(--text-dim); }
 .t36-chu { position:relative; display:inline-flex; align-items:center; gap:6px; height:100%; }
-.t36-so { font:600 var(--c14)/1 var(--phong-so); font-variant-numeric:tabular-nums; color:var(--text); }
+.t36-duoi { white-space:nowrap; }
+.t36-so { margin-left:6px; font:600 var(--c14)/1 var(--phong-so); font-variant-numeric:tabular-nums; color:var(--text); }
 .t36-so.do { color:var(--bad); font-weight:700; }
 .t36-so.rong { color:var(--text-faint); font-weight:500; }
 .t36-ic { width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
@@ -57,14 +58,14 @@ body.trang36 { margin:0; padding:32px 40px 64px; background:#02050d; }
 .kA .t36[aria-selected="true"] .t36-chu::after { content:""; position:absolute; left:0; right:0; bottom:0; height:3px; border-radius:3px 3px 0 0; background:var(--accent); }
 .kA .t36-xem[aria-selected="true"] { font-weight:600; }
 /* Hẹp (375, cột trái khi panel mở): nhóm việc xuống hàng, MỖI HÀNG có đường mảnh riêng suốt bề ngang → gạch chọn luôn nằm trên đường của hàng mình.
-   Hai chỗ xem nối cuối hàng chót, sát phải (như 1440); không đủ chỗ thì tự thành dòng riêng. */
-@container (max-width:719px) {
+   Hai chỗ xem nối cuối hàng chót, sát phải (như 1440). Khung < 1200 px (768, 1024, cột trái khi panel mở): tối đa 2 hàng. */
+@container (max-width:1199px) {
   .kA .nhom36 { flex-wrap:wrap; gap:0; margin:2px -10px 0; background:linear-gradient(to bottom, transparent 43px, var(--line) 43px) 10px 0 / calc(100% - 20px) 44px repeat-y; }
   .kA .nhom36-viec { display:contents; }
   .kA .nhom36-xem { margin:0 0 0 auto; }
 }
-/* Hẹp: vạch mảnh trước cặp chỗ xem — nối cuối hàng Vận hành vẫn đọc ra là loại khác. */
-@container (max-width:719px) {
+/* Hẹp: vạch mảnh trước cặp chỗ xem — nối cuối hàng nhóm vẫn đọc ra là loại khác. */
+@container (max-width:1199px) {
   .nhom36-xem { position:relative; }
   .nhom36-xem::before { content:""; position:absolute; left:-7px; top:50%; width:1px; height:20px; margin-top:-10px; background:var(--line-strong); }
   .kA .nhom36-xem::before { margin-top:-11px; }
@@ -83,7 +84,7 @@ body.trang36 { margin:0; padding:32px 40px 64px; background:#02050d; }
 .kB .t36[aria-selected="true"] .t36-so.rong { color:var(--accent-ink); }
 .kB .t36-xem { padding:0 12px; border-color:transparent; background:none; color:var(--text-dim); }
 .kB .t36-xem:hover { border-color:transparent; background:var(--surface); color:var(--text); }
-@container (max-width:719px) {
+@container (max-width:1199px) {
   .kB .nhom36 { flex-wrap:wrap; gap:8px 6px; }
   .kB .nhom36-viec { display:contents; }
   .kB .nhom36-xem { margin:0 -4px 0 auto; }
@@ -93,6 +94,38 @@ body.trang36 { margin:0; padding:32px 40px 64px; background:#02050d; }
 }
 .dt .kB .t36 { height:44px; }
 .dt .kB .nhom36-viec .t36 { padding:0 13px 0 14px; }
+
+/* ===== RẤT HẸP (khung < 560 px · 375) — chủ SP 09/12: "không muốn thành 3 hàng" → TỐI ĐA 2 HÀNG =====
+   5 nhóm việc: lưới đều 3 + 2 (hàng 2 chia đôi, không ô trống); tên dài xuống dòng sau "&", số luôn dính chữ cuối.
+   Đang theo dõi · Chờ duyệt: lên dòng đếm việc ở đầu trang, sát phải (vẫn có chữ + số, vẫn là tab của cùng danh sách). */
+.xem36-dau { display:none; }
+@container (max-width:559px) {
+  .k36 .nhom36-xem { display:none; }
+  .k36 .xem36-dau { display:flex; order:3; flex:none; align-items:center; margin-left:auto; }
+  /* Đầu trang: hàng 1 = tiêu đề · ? · + Giao việc; hàng 2 = dòng đếm (co, xuống dòng) · cặp chỗ xem sát phải. */
+  .k36 .dau-trang { align-items:center; gap:2px 8px; }
+  .k36 .dau-trang h1 { white-space:nowrap; }
+  .k36 .dau-trang .phai { order:1; }
+  .k36 .dau-trang::after { content:""; order:1; flex-basis:100%; }
+  .k36 .dau-trang .dem { order:2; flex:1 1 0; min-width:0; white-space:normal; line-height:20px; }
+  .k36 .dau-trang .dem .cham { display:none; }
+  .k36 .dau-trang .dem .qua { display:block; }
+  .k36 .nhom36-viec { display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); width:100%; margin:0; }
+  .k36 .nhom36-viec > .t36 { grid-column:span 2; }
+  .k36 .nhom36-viec > .t36:nth-child(n+4) { grid-column:span 3; }
+  .k36 .nhom36-viec .t36, .k36 .nhom36-viec .t36-ten { white-space:normal; }
+  .k36 .nhom36-viec .t36 { justify-content:center; text-align:center; line-height:18px; }
+  .k36.kA .nhom36 { background-image:linear-gradient(to bottom, transparent 51px, var(--line) 51px); background-size:calc(100% - 20px) 52px; }
+  .k36.kA .nhom36-viec { column-gap:0; }
+  .k36.kA .nhom36-viec .t36 { height:52px; padding:0 4px; }
+  .k36.kA .xem36-dau { margin-right:-6px; }
+  .k36.kA .xem36-dau .t36 { height:44px; padding:0 6px; }
+  .k36.kB .nhom36-viec { gap:6px; }
+  .k36.kB .nhom36-viec .t36 { height:52px; padding:0 6px; border-radius:14px; }
+  .k36.kB .xem36-dau { gap:6px; }
+  .k36.kB .xem36-dau .t36 { height:44px; padding:0 9px; border-color:var(--line); }
+  .k36 .xem36-dau .t36-ic { display:none; }
+}
 
 /* ===== HÀNG LỌC NGAY DƯỚI (chung A + B) — không hộp cuộn ngang → hết nền xám dưới chữ ===== */
 .loc36 { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin:14px 0 14px; }
@@ -182,14 +215,17 @@ const TEN = Object.fromEntries([...NHOM, ...XEM]);
 
 /* ---- DỰNG ---- */
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-function oTab(key, ten, so, chon, xem, ic, pid) {
+function oTab(key, ten, so, chon, xem, ic, pid, dau) {
   const [n, qua] = so ?? [null];
   const lopSo = qua ? 'do' : n === 0 ? 'rong' : '';
   const chuSo = n == null ? '' : `<span class="t36-so ${lopSo}" aria-hidden="true">${n || '–'}</span>`;
   const doc = n == null ? ten : `${ten} · ${n} ${key === 'duyet' ? 'yêu cầu' : 'việc'}${qua ? ` · ${qua} quá hạn` : ''}`;
-  return `<button type="button" role="tab" class="t36${xem ? ' t36-xem' : ''}" data-k="${key}" id="${pid}-t-${key}" aria-controls="${pid}-p" aria-selected="${chon}" tabindex="${chon ? 0 : -1}" aria-label="${esc(doc)}"${qua ? ` title="${qua} quá hạn"` : ''}>`
-    + `<span class="t36-chu">${ic ? `<svg class="t36-ic" aria-hidden="true"><use href="#${ic}"/></svg>` : ''}<span class="t36-ten">${esc(ten)}</span>${chuSo}</span></button>`;
+  return `<button type="button" role="tab" class="t36${xem ? ' t36-xem' : ''}" data-k="${key}" id="${pid}-${dau ? 'h' : 't'}-${key}" aria-controls="${pid}-p" aria-selected="${chon}" tabindex="${chon ? 0 : -1}" aria-label="${esc(doc)}"${qua ? ` title="${qua} quá hạn"` : ''}>`
+    + `<span class="t36-chu">${ic ? `<svg class="t36-ic" aria-hidden="true"><use href="#${ic}"/></svg>` : ''}<span class="t36-ten">${esc(dauTen(ten))}<span class="t36-duoi">${esc(duoiTen(ten))}${chuSo}</span></span></span></button>`;
 }
+const dauTen = (t) => (t.includes(' & ') ? t.slice(0, t.indexOf(' & ') + 2) + ' ' : '');
+const duoiTen = (t) => (t.includes(' & ') ? t.slice(t.indexOf(' & ') + 3) : t);
+const xemDau = (tt, pid) => `<div class="xem36-dau" role="tablist" aria-label="Chỗ xem">${XEM.map(([k, t, ic]) => oTab(k, t, TT[tt].so[k], k === TT[tt].chon, true, ic, pid, true)).join('')}</div>`;
 function hangTab(tt, pid) {
   const s = TT[tt];
   return `<div class="nhom36" role="tablist" aria-label="Nhóm việc">`
@@ -209,9 +245,9 @@ function danhSach(k, loi) {
   return `<div class="ds ds36"><div class="ds-dau"><b>${esc(TEN[k])}</b> ${ds.length} ${k === 'duyet' ? 'yêu cầu' : 'việc'}${qua ? ` · <span class="qua">${qua} quá hạn</span>` : ''}</div>`
     + ds.map(([t, p, h, m]) => `<div class="dong"><div class="chu"><span class="t">${esc(t)}</span><span class="p"><span class="cat">${esc(p)}</span></span></div><span class="han ${m}">${h}</span></div>`).join('') + `</div>`;
 }
-function dauTrang(tt) {
-  const tong = tt === 'loi' ? '<span class="qua">Chưa tải được số việc · bấm Thử lại bên dưới</span>' : tt === 'qua' ? '<b>14</b> việc đang làm · <span class="qua"><b>2</b> quá hạn</span>' : '<b>3</b> việc đang làm';
-  return `<div class="dau-trang"><h1>Công việc</h1><button type="button" class="nut-i" aria-label="Đọc danh sách" title="Đọc danh sách">?</button><span class="dem">${tong}</span><span class="phai"><button type="button" class="nut nut-chinh">+ Giao việc</button></span></div>`;
+function dauTrang(tt, xem = '') {
+  const tong = tt === 'loi' ? '<span class="qua">Chưa tải được số việc · bấm Thử lại bên dưới</span>' : tt === 'qua' ? '<b>14</b> việc đang làm<span class="cham"> · </span><span class="qua"><b>2</b> quá hạn</span>' : '<b>3</b> việc đang làm';
+  return `<div class="dau-trang"><h1>Công việc</h1><button type="button" class="nut-i" aria-label="Đọc danh sách" title="Đọc danh sách">?</button><span class="dem">${tong}</span><span class="phai"><button type="button" class="nut nut-chinh">+ Giao việc</button></span>${xem}</div>`;
 }
 const thanhTren = (dt) => dt
   ? `<div class="tt"><span class="logo"><b>PISA</b><span>TRACKING</span></span><span class="nut-tt"><svg class="ic" style="fill:none;stroke:currentColor;stroke-width:1.6"><use href="#i-chuong"/></svg></span><span class="nut-tt"><svg class="ic" style="fill:none;stroke:currentColor;stroke-width:1.6"><use href="#i-menu"/></svg></span></div>`
@@ -219,7 +255,7 @@ const thanhTren = (dt) => dt
 let soKhung = 0;
 function noiDung(kieu, tt, dt) {
   const pid = `k${++soKhung}`;
-  return `<div class="noi-dung k36 k${kieu}" data-kieu="${kieu}">${dauTrang(tt)}${hangTab(tt, pid)}${hangLoc(dt, TT[tt].loi)}`
+  return `<div class="noi-dung k36 k${kieu}" data-kieu="${kieu}">${dauTrang(tt, xemDau(tt, pid))}${hangTab(tt, pid)}${hangLoc(dt, TT[tt].loi)}`
     + `<div class="ds-cho" role="tabpanel" id="${pid}-p" aria-labelledby="${pid}-t-${TT[tt].chon}" tabindex="0">${danhSach(TT[tt].chon, TT[tt].loi)}</div></div>`;
 }
 function khung(kieu, tt, kb, panel) {
@@ -245,9 +281,15 @@ document.getElementById('ds375').innerHTML = [['A', 'qua'], ['A', 'rong'], ['B',
 document.querySelectorAll('[role="tablist"]').forEach((ds) => {
   const tabs = [...ds.querySelectorAll('[role="tab"]')];
   const chon = (b, focus) => {
-    tabs.forEach((x) => { x.setAttribute('aria-selected', String(x === b)); x.tabIndex = x === b ? 0 : -1; });
+    const nd = ds.closest('.noi-dung');
+    nd.querySelectorAll('[role="tablist"]').forEach((l) => {
+      const ts = [...l.querySelectorAll('[role="tab"]')];
+      ts.forEach((x) => x.setAttribute('aria-selected', String(x.dataset.k === b.dataset.k)));
+      const c = ts.find((x) => x.dataset.k === b.dataset.k) ?? ts[0];
+      ts.forEach((x) => { x.tabIndex = x === c ? 0 : -1; });
+    });
     if (focus) b.focus();
-    const pn = ds.closest('.noi-dung').querySelector('.ds-cho');
+    const pn = nd.querySelector('.ds-cho');
     pn.setAttribute('aria-labelledby', b.id);
     pn.innerHTML = danhSach(b.dataset.k, pn.querySelector('.loi36'));
   };
@@ -260,6 +302,13 @@ document.querySelectorAll('[role="tablist"]').forEach((ds) => {
     chon(tabs[(j + tabs.length) % tabs.length], true);
   });
 });
+/* Tab đang chọn bị ẩn theo bề rộng (chỗ xem ở hàng nhóm hay ở đầu trang) → ô đầu nhìn thấy nhận phím Tab. */
+const tabVao = () => document.querySelectorAll('[role="tablist"]').forEach((l) => {
+  const ts = [...l.querySelectorAll('[role="tab"]')].filter((x) => x.offsetParent);
+  if (ts.length && !ts.some((x) => x.tabIndex === 0)) ts[0].tabIndex = 0;
+});
+tabVao();
+addEventListener('resize', tabVao);
 document.querySelectorAll('.loc36 .doan').forEach((g) => g.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   g.querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
