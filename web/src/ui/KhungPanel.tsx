@@ -11,7 +11,7 @@ import { t } from '@shared/i18n/index.ts';
 import type { PanelHd } from '@shared/huongDan/kieu.ts';
 import { ghiQuyCheMo, moHuongDan } from '../lib/hdNgCanh.ts';
 import { NutLuat } from './NutLuat.tsx';
-import { NUT_DONG, panelDangSua } from './khungPanelChung.ts';
+import { NUT_DONG, panelDangSua, TrongKhung } from './khungPanelChung.ts';
 import { MenuDong, MucDauPanel, type MucMenu } from './MenuDong.tsx';
 
 /**
@@ -50,7 +50,6 @@ export { NUT_DONG, NUT_DONG_NHO, boChuRoi, coPanelDangSua } from './khungPanelCh
 type NhapPanel = { viec: string; coChu: boolean; bao: (o: string, coChu: boolean) => void; xoa: () => () => void };
 const NhapCuaPanel = createContext<NhapPanel | null>(null);
 /** Đã ở trong một `KhungPanel` — panel con (hộp mở đè) không tính nháp của việc là "đang sửa" của nó. */
-const TrongKhung = createContext(false);
 /** 6C-NHO (bảng kê lỗi 4): hộp mở từ ô nằm trong panel (lưới điểm trong Nhập điểm / panel việc) phải `longTrong` — không đóng panel cha. */
 export const useTrongKhung = () => useContext(TrongKhung);
 const khoNhap = (): KhoNhap | null => { try { return window.sessionStorage; } catch { return null; } };
@@ -259,7 +258,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
      *  (trạng thái lưu); 375: dòng trạng thái trên nút chính rộng hết khung, dính đáy. */
     v3?: boolean;
   };
-  /** Quy chế của việc (`shared/domain/quyChe.ts`) — NHẸ HƠN (bỏ hàng "Quy chế …"): ⓘ ở góc đầu panel; rê thấy câu, bấm mở Hướng dẫn đúng thẻ việc. */
+  /** Quy chế của việc (`shared/domain/quyChe.ts`) — L15 (chủ SP 07/12): không ⓘ — câu ghi vào thẻ việc của "?" Hướng dẫn; 375 tại chỗ (panel che thanh trên) có "?" ở đầu panel. */
   quyChe?: { chu: string; chiTiet?: string } | null;
   /** 6c (lỗi 5): như `chan.daSua` cho panel KHÔNG có chân (form + nút lưu nằm trong thân). */
   daSua?: boolean;
@@ -303,6 +302,8 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   /* NEN-PANEL (K12): panel ngoài cùng của việc — ô `useNhap` còn chữ → coi là đang sửa như `chan.daSua`. */
   const nhap = useContext(NhapCuaPanel);
   const trongKhung = useContext(TrongKhung);
+  /* L15 (chủ SP 07/12): không ⓘ ở đầu panel — câu quy chế vẫn ghi cho thẻ việc của "?" Hướng dẫn (nút "?" nổi cạnh panel / thanh trên). */
+  useEffect(() => { if (quyChe) ghiQuyCheMo({ chu: quyChe.chu, chiTiet: quyChe.chiTiet }); }, [quyChe?.chu, quyChe?.chiTiet]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* 6c (lỗi 5): form trong con báo qua `useBaoDangSua` — chữ chỉ ở state như `chan.daSua`. */
   const [conSua, baoSua] = useTapCoChu();
   const daSua = !!chan?.daSua || !!daSuaRieng || conSua || (!trongKhung && !!nhap?.coChu);
@@ -427,6 +428,8 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
       title={dem.nhan}><span className="sr-only">{dem.nhan}: </span>{dem.i} / {dem.n}</span>
   );
   /* GD-4a: ✕ một dáng `NUT_DONG` (36 / 44), cùng ô với ⋯ (`dau.ghim`) và ⓘ quy chế — cùng tâm dọc trong hàng đầu. */
+  /* L15: panel tại chỗ 375 phủ kín màn (che "?" thanh trên) → "?" Hướng dẫn trong đầu panel, chỉ khi việc có quy chế; ≥ 640 không có (thanh trên / "?" nổi). */
+  const hoi375 = quyChe && taiCho && !trongCot ? <button type="button" className={`${NUT_DONG} sm:hidden`} aria-label={t('Hướng dẫn việc này')} onClick={moHuongDan}>?</button> : null;
   const nutDong = trongCot ? null : <button type="button" className={NUT_DONG} onClick={dong} aria-label={t('Đóng')}>✕</button>;
   /* NHẸ HƠN (v23 `.pn-dau`): ĐẦU MỘT DÒNG ≥ 52 px — ‹ view trước · tên việc 16 / 700 · phần phụ (em · lớp · hạn, chữ phụ 14, "·" giữa) · góc ⓘ · i / n · ⋯ · ✕.
      Bỏ dòng loại "Việc · …". Thiếu chỗ thì phần phụ xuống dòng (375: tên + góc dòng 1, phần phụ dòng 2). Mỗi mục mang "·" ĐỨNG TRƯỚC, khung cắt ngang
@@ -481,8 +484,8 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
         </div>
       )}
       </div>
-      {(quyChe || oDem || (dau?.ghim ?? cvNgoai?.ghim) || mucThem.length > 0 || nutDong) && (
-        <span className="ml-auto flex shrink-0 items-center max-sm:self-start">{quyChe && <NutQuyChe qc={quyChe} />}{oDem}
+      {(hoi375 || oDem || (dau?.ghim ?? cvNgoai?.ghim) || mucThem.length > 0 || nutDong) && (
+        <span className="ml-auto flex shrink-0 items-center max-sm:self-start">{hoi375}{oDem}
           {/* N137: ⋯ của panel nối thêm mục thân panel gửi lên (`BaoMucDau`); panel chưa có ⋯ → ⋯ riêng chỉ các mục đó. */}
           {(dau?.ghim ?? cvNgoai?.ghim) ? <MucDauPanel.Provider value={mucThem}>{dau?.ghim ?? cvNgoai?.ghim}</MucDauPanel.Provider>
             : mucThem.length > 0 && <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={mucThem} />}{nutDong}</span>
@@ -600,14 +603,6 @@ function ChuLui({ nhan }: { nhan: string }) {
   })}</>;
 }
 
-function NutQuyChe({ qc }: { qc: { chu: string; chiTiet?: string } }) {
-  useEffect(() => ghiQuyCheMo({ chu: qc.chu, chiTiet: qc.chiTiet }), [qc.chu, qc.chiTiet]);
-  return (
-    <button type="button" className={NUT_DONG} title={qc.chu} aria-label={t('Hướng dẫn việc này')} onClick={moHuongDan}>
-      <span aria-hidden className="grid h-[18px] w-[18px] place-items-center rounded-full border-[1.5px] border-current text-[12px] font-bold leading-none">i</span>
-    </button>
-  );
-}
 const NutHdQuyChe = () => (
   <button type="button" className="-m-[15px] cursor-pointer border-0 bg-transparent p-[15px] text-sm font-normal leading-none text-slate-500 hover:text-slate-200 sm:m-0 sm:p-0"
     title={t('Hướng dẫn việc này')} aria-label={t('Hướng dẫn việc này')} onClick={moHuongDan}>ⓘ</button>
@@ -617,6 +612,7 @@ export function DongQuyChe({ qc, px = 'px-4', vien = true, nhanQuyChe = true, ki
   /** N126 ㉑ (bỏ chữ không ai đọc): 'i' = câu vào ⓘ cạnh tiêu đề / hàng nút, không dòng chữ riêng. */ kieu?: 'dong' | 'i' }) {
   /* HD3-1: "?" đọc câu quy chế đang hiện (dòng gắn sau cùng) cho đầu thẻ việc. */
   useEffect(() => ghiQuyCheMo({ chu: qc.chu, chiTiet: qc.chiTiet }), [qc.chu, qc.chiTiet]);
+  const trongPanel = useContext(TrongKhung);   // L15: trong panel không ⓘ — chi tiết ở thẻ việc của "?" Hướng dẫn
   if (kieu === 'i') {
     return <span data-quy-che className="inline-flex align-middle"><NutLuat label={nhanQuyChe ? t('Quy chế') : t('Lưu ý')}><span className="block">{qc.chu}</span>{qc.chiTiet && <span className="mt-1 block">{qc.chiTiet}</span>}</NutLuat></span>;
   }
@@ -626,7 +622,7 @@ export function DongQuyChe({ qc, px = 'px-4', vien = true, nhanQuyChe = true, ki
       {/* GD-20c (PTA rà #1738) + PANEL-GON (panel 720): câu xuống dòng đủ chữ, không "…" ở mọi bề rộng. HD3-1 (15 mục 8.1): ⓘ mở panel "?" chồng lên,
           đúng thẻ việc (thẻ có câu này + chi tiết ở đầu) — không còn hộp chữ riêng; ⓘ vẫn chỉ khi có chi tiết. */}
       <span className="min-w-0 flex-1">{qc.chu}</span>
-      {qc.chiTiet && <NutHdQuyChe />}
+      {qc.chiTiet && !trongPanel && <NutHdQuyChe />}
     </div>
   );
 }
