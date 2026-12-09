@@ -5,6 +5,7 @@ import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { KhoiGiaoViec, dongLichSuGiao, useGiaoViec, useHn, type LoaiKhung } from './KhoiGiaoViec.tsx';
 import { MucViecCon } from './MucViecCon.tsx';
 import { lucVn } from './gioVn.ts';
+import { useNgayHan } from '../../ui/hanNgan.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /**
@@ -25,9 +26,26 @@ export function CuoiThan({ children }: { children: ReactNode }) {
 export type KhungCuaViec = { loai: LoaiKhung; id: number | null; lopId?: number | null; mon?: string | null };
 
 /** N153 ③: `onXoa` — việc vừa xoá: đóng panel (danh sách Công việc tải lại khi đóng, T8). */
-export function BocThan({ k, onXoa, children }: { k: KhungCuaViec | null; onXoa?: () => void; children: ReactNode }) {
-  const boc = useMemo(() => (k ? (than: ReactNode) => <KhungViecChung k={k} onXoa={onXoa}>{than}</KhungViecChung> : null), [k, onXoa]);
+/** `dau`: hàng đầu thân panel, trên khối Phụ trách (XM-2: hàng Hoàn thành của việc đã xong) — có cả khi việc không có khung chung. */
+export function BocThan({ k, onXoa, dau = null, children }: { k: KhungCuaViec | null; onXoa?: () => void; dau?: ReactNode; children: ReactNode }) {
+  const boc = useMemo(() => (k ? (than: ReactNode) => <>{dau}<KhungViecChung k={k} onXoa={onXoa}>{than}</KhungViecChung></>
+    : dau ? (than: ReactNode) => <>{dau}{than}</> : null), [k, onXoa, dau]);
   return <BocThanPanel.Provider value={boc}>{children}</BocThanPanel.Provider>;
+}
+
+/**
+ * XM-2 (mockup v34 `.ht-tin`, v35 D): panel mở từ Đã hoàn thành — "Hoàn thành dd/mm · người lúc xong" + "Phụ trách nay {người}" khi việc nay người khác giữ.
+ * Mở lại / Hoàn tác giữ ở chỗ cũ trong từng panel (Bàn giao "Mở lại", Sau thi "Hoàn tác", Kết quả PA "Sửa") — không vẽ nút trùng.
+ */
+export function HangHoanThanh({ xong, nguoi, nay }: { xong: string; nguoi?: string | null; nay?: string | null }) {
+  const ngayHan = useNgayHan();
+  return (
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 border-b pb-2.5 pt-3 text-[14px]" style={{ borderColor: 'var(--line)' }}>
+      <span className="inline-flex items-center gap-2"><span className="text-[12px] font-semibold text-[color:var(--text-faint)]">{t('Hoàn thành')}</span>
+        <b className="font-semibold tabular-nums">{ngayHan(xong)}</b>{nguoi && <span className="text-[color:var(--text-dim)]">· {nguoi}</span>}</span>
+      {nay && <span className="inline-flex items-center gap-2"><span className="text-[12px] font-semibold text-[color:var(--text-faint)]">{t('Phụ trách nay')}</span><b className="font-semibold">{nay}</b></span>}
+    </div>
+  );
 }
 
 function KhungViecChung({ k, onXoa, children }: { k: KhungCuaViec; onXoa?: () => void; children: ReactNode }) {
