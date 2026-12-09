@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { t } from '@shared/i18n/index.ts';
 import { useBamNgoai } from './useBamNgoai.ts';
 import { NoiTren } from './NoiTren.tsx';
+import { TrongKhung } from './khungPanelChung.ts';
 
 /**
  * ⓘ LUẬT — hộp nổi nhỏ neo dưới nút, thay cho một khối chữ giải thích dưới bảng (G-5).
@@ -16,6 +17,8 @@ export function NutLuat({ children, label = t('Luật'), phai = false, hoi = fal
   /** UX-2 (6): neo mép phải (nút ở cột số căn phải của bảng) — hộp mở sang trái, không tràn khỏi bảng. */
   phai?: boolean;
 }) {
+  /* L15 (chủ SP 07/12): KHÔNG ⓘ trong panel — trợ giúp ở "?" đầu trang / "?" Hướng dẫn. Nút "?" (`hoi`) vẫn vẽ. */
+  const trongPanel = useContext(TrongKhung);
   const [mo, setMo] = useState(false);
   const [ghim, setGhim] = useState(false);
   const hen = useRef<number>(0);
@@ -36,6 +39,7 @@ export function NutLuat({ children, label = t('Luật'), phai = false, hoi = fal
     document.addEventListener('keydown', esc, true);
     return () => document.removeEventListener('keydown', esc, true);
   }, [mo]);
+  if (trongPanel && !hoi) return null;
   return (
     <span ref={hop} className="relative inline-flex" onMouseEnter={vao} onMouseLeave={ra}>
       <button ref={nut} type="button" className={hoi
@@ -46,7 +50,7 @@ export function NutLuat({ children, label = t('Luật'), phai = false, hoi = fal
       {/* SUA-2211-A: hộp vẽ ra lớp trên cùng (`NoiTren`) — bảng cuộn / thân panel / mép màn không cắt. */}
       {mo && (
         <NoiTren ref={noi} onMouseEnter={vao} onMouseLeave={ra} neo={nut} canh={phai ? 'phai' : 'trai'} cach={8} role="dialog" aria-label={label}
-          className="w-[22rem] surface-2 rounded-lg border shadow-xl p-3 space-y-2 text-left text-xs font-normal normal-case tracking-normal whitespace-normal text-slate-300 leading-relaxed"
+          className={`${hoi ? 'w-max max-w-[22rem]' : 'w-[22rem]'} surface-2 rounded-lg border shadow-xl p-3 space-y-2 text-left text-xs font-normal normal-case tracking-normal whitespace-normal text-slate-300 leading-relaxed`}
           style={{ borderColor: 'var(--line-strong)' }}>
           {children}
         </NoiTren>

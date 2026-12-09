@@ -1,9 +1,13 @@
+import { createContext } from 'react';
+
 /* TOC-DO-2511: phần nhẹ của KhungPanel mà gói đầu cần (Toast: nút ✕; lib/ngonNgu: hỏi bỏ chữ khi đổi ngôn ngữ) — tách để KhungPanel ra khỏi gói đầu. */
 /**
  * PR-EN: panel đang sửa dở (`chan.daSua` hoặc còn nháp) — đổi ngôn ngữ (tải lại trang) hỏi trước khi bỏ chữ đang gõ.
  * NEN-PANEL (T16): mỗi panel ghi kèm cách HỎI của nó (hộp "Bỏ chữ đang gõ?" vẽ trong panel) — `boChuRoi` dùng khi đổi việc.
  */
 export const panelDangSua = new Map<string, (tiep: () => void, o?: () => void, nut?: string) => void>();
+/** Đang ở trong một `KhungPanel` (đặt ở đây, không ở KhungPanel: `NutLuat` đọc mà không vòng import). L15: không ⓘ trong panel. */
+export const TrongKhung = createContext(false);
 export const coPanelDangSua = () => panelDangSua.size > 0;
 /** Đổi việc / "‹ Công việc" / mở việc khác: còn chữ chưa lưu thì panel hỏi (Ở lại = nút chính); bỏ chữ hoặc không có chữ → `tiep`. */
 export function boChuRoi(tiep: () => void, nut?: string) {

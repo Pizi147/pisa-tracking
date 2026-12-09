@@ -200,6 +200,39 @@ export async function runPrTuyenLeTests(t: any) {
     assert(td().some((x) => x.id === GV && x.nguon === 'mac_dinh') && tab() && !get(`SELECT 1 FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ?`, c.id), 'thêm lại: mặc định, không dòng');
   }));
 
+  check('TLE-11 · N177 Kết thúc học giữa chừng (chưa thi thật): mặc định chỉ chuông; tích → việc "Kết thúc học" + TVV báo PH · BPXL gỡ lịch MT (không thêm chuông Kết thúc học); '
+    + 'Hoàn tác → Dừng hẳn; đã thi thật → không ô, không việc', () => thu(() => {
+    const L = lop();
+    const sid = them(L, ['Tle Dung'], false).studentIds[0];
+    const TVV = get(`SELECT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'consultant' AND ur.status = 'active' AND ur.branch_id = ? ORDER BY ur.user_id LIMIT 1`, MB).u as number;
+    conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(TVV, sid);
+    const ktChuong = (u: number, tu: number) => get(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND kind = 'ket_thuc_hoc' AND id > ?`, u, tu).n as number;
+    const moc = () => get('SELECT COALESCE(MAX(id), 0) m FROM notifications').m as number;
+    assert(thv.xemTruocTrangThai(P.mbManager, sid, true).giuaChung === true && !thv.xemTruocTrangThai(P.mbManager, sid, false).giuaChung, 'xem trước: ô Tạo việc chỉ khi kết thúc giữa chừng');
+    let m = moc();
+    thv.doiTrangThai(P.mbManager, sid, { status: 'finished', date: TODAY, reason: 'Nghỉ', huyLenh: true });
+    assert(!chinh('dung_hoc', sid) && ktChuong(TVV, m) === 1 && ktChuong(GV, m) === 1, 'mặc định: chỉ chuông Kết thúc học');
+    xoaNho();
+    students.hoanTacKetThuc(P.mbManager, sid);
+    xoaNho();
+    m = moc();
+    thv.doiTrangThai(P.mbManager, sid, { status: 'finished', date: TODAY, reason: 'Nghỉ', huyLenh: true, taoViec: true });
+    const c = chinh('dung_hoc', sid);
+    const ds = c ? con(c.id) : [];
+    assert(c && c.title === 'Kết thúc học · Tle Dung' && /- Lý do: Nghỉ/.test(c.note ?? '') && ds.length === 2
+      && ds.some((x) => x.assignee_user_id === TVV && x.title === 'TVV báo PH · Tle Dung') && ds.some((x) => x.title === 'BPXL gỡ lịch MT còn lại · Tle Dung'), JSON.stringify({ c, ds }));
+    assert(ktChuong(TVV, m) === 0 && ktChuong(GV, m) === 1, 'TVV nhận việc thì không thêm chuông; GVCN vẫn chuông');
+    xoaNho();
+    students.hoanTacKetThuc(P.mbManager, sid);
+    assert(get('SELECT progress FROM tasks WHERE id = ?', c.id).progress === 'stopped' && ds.every((x) => get('SELECT progress FROM tasks WHERE id = ?', x.id).progress === 'stopped'), 'Hoàn tác: Dừng hẳn');
+    xoaNho();
+    const sid2 = them(L, ['Tle Thi'], false).studentIds[0];
+    conn.prepare(`UPDATE learning_cycles SET thi_that_khong_thi = 1 WHERE student_id = ?`).run(sid2);
+    assert(!thv.xemTruocTrangThai(P.mbManager, sid2, true).giuaChung, 'đã thi thật: không ô');
+    thv.doiTrangThai(P.mbManager, sid2, { status: 'finished', date: TODAY, huyLenh: true, taoViec: true });
+    assert(!chinh('dung_hoc', sid2), 'đã thi thật: không việc');
+  }));
+
   check('TLE-6 · tốc độ: thêm 1 HV có tích so với bỏ tích — số câu thêm ≤ trần', () => {
     const do_ = (tao: boolean) => {
       let n = 0;

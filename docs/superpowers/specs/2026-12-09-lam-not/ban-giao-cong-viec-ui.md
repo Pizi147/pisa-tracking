@@ -9,3 +9,4 @@
   Bộ A: commit gộp WIP → critique + audit impeccable → PR → chủ SP duyệt ảnh cặp. Sau bộ A: PR panel (Tuyến ✓ khi Hoàn thành; N167 Sửa nội dung · Xoá việc khi S3 merge).
 - 08/12 tối: mockup lô PH #2766 đã merge. Bộ A đã rebase lên 70a7615f6, gộp còn f9ab4e713 + một commit ghi rà; critique 29/40, audit 16/20. Đã xin PTA lượt check. Sau khi mở PR bộ A: code N171 lô + lẻ trên nhánh mới từ main (một PR; thứ tự trong prompt PTA 08/12).
 - Kế hoạch code N171 (lô + lẻ) đã soạn: thư mục ghi chú chung `s4-ke-hoach-n171-bao-ph-lo.md` (ngoài repo). Chờ lượt check bộ A.
+- 09/12: #2788 (N171) và #2794 (L13) đã merge. L15 (bỏ ⓘ trong panel) = PR #2800, nhánh `claude/v35-l15-bo-i`, ảnh `scratchpad\l15\`; đã xin PTA lượt check. Tiếp: L17 → L18 → L14 → L05 + XM-2 → L24 → tab 375, mỗi bộ một PR từ main. DB demo đã migrate tới N159.

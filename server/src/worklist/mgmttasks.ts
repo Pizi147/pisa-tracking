@@ -641,7 +641,8 @@ function quyenXem(p: Principal, t: any) {
     || (!!db().prepare(`${CAY_VH('?1')} SELECT 1 FROM cay_ JOIN tasks c ON c.id = cay_.id WHERE c.assignee_user_id = ?2 LIMIT 1`).get(t.id, p.userId) && laHieuLuc(p.userId, t.branch_id ?? null))
     /* PR ① (N167): người theo dõi mặc định của việc chính (không dòng) — kể cả người đã tự bỏ theo dõi: vẫn là người liên quan tới tuyến, chỉ thôi nhận tin. */
     || (!!t.tuyen_loai && macDinhVh(t, []).tat.some((x) => x.u === p.userId) && laHieuLuc(p.userId, t.branch_id ?? null));
-  return { quanLy, phuTrach, nguoiTao, xem };
+  let ng: boolean | undefined;
+  return { quanLy, phuTrach, nguoiTao, xem, /** N167: người giao (người đổi người gần nhất, `editMgmtTask` giuCha) — một câu, nhớ trong lượt; `nguoiTao` giữ quyền như cũ. */ nguoiGiao: () => (ng ??= laNguoiGiaoVh(p, t)) };
 }
 
 /**
@@ -801,18 +802,20 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
       .all(taskId) as any[],
     viewer: {
       canEdit: coQuyen,
-      /** N119 ①: đổi Phụ trách — Head / QT / CX · người giữ việc cha · người được giao (chuyển việc). Cùng điều kiện `editMgmtTask`. */
-      canDoiNguoi: !closed(t.progress) && (coQuyen || giuViecCha(p, t) || q.phuTrach),
+      /** N167: sửa tên + mô tả tại chỗ — Head / QT / CX / GĐCN · người giữ việc cha · người giao · người phụ trách (cùng điều kiện `editMgmtTask`). */
+      canSuaTen: coQuyen || q.phuTrach || q.nguoiGiao(),
+      /** N119 ①: đổi Phụ trách — Head / QT / CX · người giữ việc cha · người được giao (chuyển việc) · N167: người giao. Cùng điều kiện `editMgmtTask`. */
+      canDoiNguoi: !closed(t.progress) && (coQuyen || q.phuTrach || q.nguoiGiao()),
       canUpdate: coQuyen || q.phuTrach,
       /** VH-1 (N59): người phụ trách + người giao sửa hạn (lý do tuỳ chọn) và người theo dõi; Head / QT / CX sửa mọi thứ. */
-      canSuaHan: !closed(t.progress) && (coQuyen || q.phuTrach || q.nguoiTao) && !chiDeNghiHanVh(p, t),
+      canSuaHan: !closed(t.progress) && (coQuyen || q.phuTrach || q.nguoiTao || q.nguoiGiao()) && !chiDeNghiHanVh(p, t),
       /** N119: người được giao (không phải người giao / quản lý) bấm Hạn = "Đề nghị hạn mới"; thẻ đang chờ (mọi người xem thấy). */
       deNghiHan: chiDeNghiHanVh(p, t), hanDeNghi: docDeNghiHan(t.de_nghi, p.userId),
-      canSuaTheoDoi: coQuyen || q.phuTrach || q.nguoiTao,
+      canSuaTheoDoi: coQuyen || q.phuTrach || q.nguoiTao || q.nguoiGiao(),
       canTep: coQuyen || q.phuTrach || q.nguoiTao,
       canDungLap: !!goc?.lap_kieu && coQuyenViec(p, goc),
       /** KHAN (N84): bật / tắt Khẩn cấp — người giao · Head / Quản trị / CX / GĐCN của chi nhánh (cùng hàm `datKhanVh`). */
-      canKhan: !closed(t.progress) && coTheKhanVh(p, t),
+      canKhan: !closed(t.progress) && (coQuyen || q.phuTrach || quanKhanCn(p, t.branch_id ?? null) || q.nguoiGiao()),   // = `coTheKhanVh`, dùng lại `q` (0 câu)
       /** CHA-CON (chủ SP 30/11): "+ Việc con" — Head / Quản trị / CX của chi nhánh hoặc người phụ trách việc (đang mở); cùng điều kiện `createMgmtTask`. */
       canThemCon: !closed(t.progress) && (coQuyenViec(p, t) || q.phuTrach),
       /** R2 C8: Xoá (Thùng rác) — chưa có cập nhật; cùng hàm với `xoaViec`. */
@@ -821,14 +824,23 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
   };
 }
 
-/** KHAN (N84): người giao (`created_by`, còn hiệu lực) · Head / Quản trị / CX của việc (`coQuyenViec`) · GĐCN của chi nhánh. Người nhận chỉ thấy. */
+/** KHAN (N84): người giao · Head / Quản trị / CX của việc (`coQuyenViec`) · GĐCN của chi nhánh. N167: + người phụ trách (còn hiệu lực) · người giữ việc cha. */
 function coTheKhanVh(p: Principal, t: any): boolean {
-  return coQuyenViec(p, t) || quanKhanCn(p, t.branch_id ?? null) || (t.created_by === p.userId && laHieuLuc(p.userId, t.branch_id ?? null));
+  return coQuyenViec(p, t) || quanKhanCn(p, t.branch_id ?? null) || laNguoiGiaoVh(p, t)
+    || (t.assignee_user_id === p.userId && laHieuLuc(p.userId, t.branch_id ?? null)) || giuViecCha(p, t);
 }
+/**
+ * Người giao việc vận hành = người đổi người phụ trách GẦN NHẤT (N73 ④; rà bảo mật #2792 P3 — A tạo, giao B, B chuyển C: người giao là B, không còn A),
+ * chưa đổi lần nào → người tạo. Dòng máy gỡ người hết hiệu lực (`new_value` NULL) không phải lần giao. Còn hoạt động + còn vai ở chi nhánh việc (PTA mục 7). Một câu (chỉ mục task_history(task_id)).
+ */
+const laNguoiGiaoVh = (p: Principal, t: any): boolean => {
+  const doi = db().prepare(`SELECT actor_user_id AS u FROM task_history WHERE task_id = ? AND field = 'assignee_user_id' AND new_value IS NOT NULL ORDER BY id DESC LIMIT 1`).get(t.id) as { u: number | null } | undefined;
+  return (doi ? doi.u : t.created_by) === p.userId && laHieuLuc(p.userId, t.branch_id ?? null);
+};
 /** KHAN (N84): bật / tắt Khẩn cấp việc giao tay (`POST /giao-viec/van_hanh/:id/khan`) — việc đang mở; ghi chung `ghiKhan` (lịch sử, tin, 409). */
 export function datKhanVh(p: Principal, taskId: number, khan: boolean, khanCu: boolean) {
   const t = docTask(taskId);
-  if (!coTheKhanVh(p, t)) throw forbidden('Chỉ người giao, Head, Quản trị, CX hoặc GĐCN của chi nhánh bật / tắt được Khẩn cấp.');
+  if (!coTheKhanVh(p, t)) throw forbidden('Chỉ người giao, người phụ trách, người giữ việc chính, Head, Quản trị, CX hoặc GĐCN của chi nhánh bật / tắt được Khẩn cấp.');
   if (closed(t.progress)) throw badRequest('Việc đã kết thúc — mở lại việc trước khi đổi Khẩn cấp.');
   ghiKhan('van_hanh', taskId, khan, khanCu, p.userId, { tieuDe: t.title, studentId: null, nguoiNhan: t.assignee_user_id ? [t.assignee_user_id] : [], bang: 'tasks' });
   return mgmtTaskDetail(p, taskId);
@@ -1279,11 +1291,12 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
   kiemPhienBan(t, patch.phienBan);
   if (patch.hoanTacGiao === true) return hoanTacGiaoVh(p, t);
   const quanLyVh = coQuyenViec(p, t);
-  /* TUYEN-1 (PTA rà #2261 P1): người giữ việc cha (không quản lý Vận hành) chỉ sửa trường trong danh sách trắng. */
-  const giuCha = !quanLyVh && giuViecCha(p, t);
+  /* TUYEN-1 (PTA rà #2261 P1): người giữ việc cha (không quản lý Vận hành) chỉ sửa trường trong danh sách trắng. N167: + người giao (còn hiệu lực) — cùng danh sách. */
+  const giuChaThat = !quanLyVh && giuViecCha(p, t);
+  const giuCha = giuChaThat || (!quanLyVh && laNguoiGiaoVh(p, t));
   if (giuCha) {
     const ngoai = Object.keys(patch).filter((k) => !TRUONG_GIU_CHA.includes(k) && (patch as any)[k] !== undefined);
-    if (ngoai.length) throw forbidden('Việc con: người giữ việc chỉ sửa tên, mô tả, hạn, người phụ trách, người theo dõi.');
+    if (ngoai.length) throw forbidden('Người giao / người giữ việc chính chỉ sửa tên, mô tả, hạn, người phụ trách, người theo dõi.');
   }
   const quanLy = quanLyVh || giuCha;
   const conViec = !!(t.parent_task_id || t.cha_loai);   // việc con (Vận hành hoặc của việc Ý thức): không loại / nhóm / hạng mục / chi nhánh / lặp riêng
@@ -1292,8 +1305,9 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
   if (chuyenViec && !patch.assigneeUserId) throw badRequest('Chọn người nhận việc.');
   if (!quanLy) {
     const duoc = (t.assignee_user_id === p.userId || t.created_by === p.userId) && laHieuLuc(p.userId, t.branch_id ?? null);   // PTA mục 7
-    const ngoai = Object.keys(patch).filter((k) => !['due', 'lyDoDoiHan', 'theoDoiIds', 'phienBan', ...(chuyenViec ? ['assigneeUserId'] : [])].includes(k) && (patch as any)[k] !== undefined);
-    if (!duoc || ngoai.length) throw forbidden(duoc ? 'Người phụ trách chỉ sửa được hạn, người theo dõi và chuyển việc cho người khác.' : 'Chỉ Head, Quản trị hoặc CX mới sửa được công việc vận hành.');
+    /* N167: người phụ trách sửa tên, mô tả việc của mình (+ hạn, theo dõi, chuyển việc như cũ). */
+    const ngoai = Object.keys(patch).filter((k) => !['title', 'note', 'due', 'lyDoDoiHan', 'theoDoiIds', 'phienBan', ...(chuyenViec ? ['assigneeUserId'] : [])].includes(k) && (patch as any)[k] !== undefined);
+    if (!duoc || ngoai.length) throw forbidden(duoc ? 'Người phụ trách chỉ sửa được tên, mô tả, hạn, người theo dõi và chuyển việc cho người khác.' : 'Chỉ Head, Quản trị hoặc CX mới sửa được công việc vận hành.');
   }
 
   const sets: string[] = [];
@@ -1356,7 +1370,7 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
   let doiHan = false;
   if (patch.due !== undefined) {
     if (patch.due && !isIsoDate(patch.due)) throw badRequest('Hạn không hợp lệ.');
-    if (!quanLy && closed(t.progress)) throw badRequest('Việc đã khép — không sửa hạn.');
+    if (!quanLyVh && !giuChaThat && closed(t.progress)) throw badRequest('Việc đã khép — không sửa hạn.');   // rà #2792 P3: người giao (quyền mới N167) không sửa hạn việc đã khép; người giữ việc cha giữ như main (TUYEN-1)
     /*
      * VH-1 (N59, chủ SP 20/11): lý do dời hạn TUỲ CHỌN cho mọi người (trước PR-Ra Q9: bắt buộc) — lịch sử hạn giữ như cũ (hạn gốc, số lần dời).
      * Quá hạn vẫn tính theo hạn HIỆN TẠI. ĐỔI HẠN CHA KHÔNG DỜI HẠN CON (mục 8.6).

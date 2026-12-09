@@ -52,7 +52,7 @@ export const EN_GIAO_VIEC_2 = {
   'BPXL': 'Scheduler',
   'N58 · ngày xác nhận là ngày 1 · chi nhánh chưa có BPXL thì TVV của HV.': 'N58 · the confirmation day is day 1 · branch without a scheduler: the student\'s consultant.',
   'N58 · ngày xác nhận là ngày 1 · chi nhánh chưa có CX thì Head.': 'N58 · the confirmation day is day 1 · branch without CX: the Head.',
-  'Lên SOS {n}': 'Reached SOS {n}',
+  'Lên SOS {n}': 'Reached SOS {n}', 'Máy báo SOS {n}': 'System flagged SOS {n}',   // S11: bước đầu Tuyến SOS (mockup v35 c1)
   'GV ghi': 'Recording teacher', 'Head': 'Head', 'Người giao': 'Assigner',
   /* GV-3 (N62): dòng Mô tả trong khối giao việc. */
   'Đã lưu mô tả việc': 'Task description saved', 'Đã bỏ mô tả việc': 'Task description removed', 'Mô tả việc': 'Task description', 'Lưu mô tả việc': 'Save task description', 'Cần làm gì, lưu ý gì (tuỳ chọn)': 'What to do, what to note (optional)',
@@ -93,4 +93,6 @@ export const EN_GIAO_VIEC_2 = {
   'Đang bật trên trình duyệt này. Máy khác bật riêng.': 'On for this browser. Other devices are set separately.',
   'Mở lại: bấm <b>biểu tượng ổ khoá</b> cạnh địa chỉ trang → <b>Thông báo</b> → <b>Cho phép</b>, rồi tải lại trang.': 'To allow again: click the <b>lock icon</b> next to the address → <b>Notifications</b> → <b>Allow</b>, then reload the page.',
   'Trên iPhone / iPad: bấm <b>Chia sẻ</b> → <b>Thêm vào Màn hình chính</b>, mở PISA từ biểu tượng đó rồi bật ở đây.': 'On iPhone / iPad: tap <b>Share</b> → <b>Add to Home Screen</b>, open PISA from that icon, then turn it on here.',
+  /* XM-2: hàng Hoàn thành của việc đã xong */
+  'Phụ trách nay': 'Now in charge',
 } as const;

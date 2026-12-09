@@ -24,6 +24,7 @@ import { canManageDiscipline, requireManageDiscipline, requireViewClass, require
 import { LY_DO_MEETING_MO_LAI, NHAN_KET_QUA_BAO_PH, coTheGhi, coTheSuaHan, docSuaHan, doiHanChon, dongBoViecTvvLuot, chotLeadBaoPh } from './baoPhTvv.ts';
 import { HOAT_DONG_O, baoTheoDoi, conHieuLuc, dongPhanMeeting, laNguoiGiao, moPhanMeeting, nguoiMeeting } from '../worklist/giaoViec.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
+import { nho } from '../platform/nguCanhRequest.ts';
 
 /**
  * PHỐI HỢP SOS — việc của GVCN sau một lượt Mock Test Fast Track có SOS (rulebook v3, PR-T; `thiet-ke/SOS_VA_PHOI_HOP_V3.md` §5).
@@ -413,11 +414,27 @@ function theSosCuaLuot(ids: readonly number[]): Map<number, TheSosEm> {
  * N91 (chủ SP 30/11): MÔ TẢ LẬP SẴN của việc chính "SOS · {HV}" — lượt · mức SOS · Overall / kỳ vọng · kỹ năng thiếu bao nhiêu so mức cần, để bộ phận khác biết
  * cần làm gì. Cùng lô điểm với thẻ SOS (`theSosCuaLuot`): một câu lượt + `loadBundle`, 0 câu theo em.
  */
+/** S11 (mockup v35 c1): lượt + kết quả điểm của lượt — nhớ theo request, mô tả lập sẵn và bước "Máy báo SOS" của Tuyến (`diemSosLuot`) đọc chung, 0 câu thêm. */
+const ketQuaLuotSos = (ids: readonly number[]) => nho(`sos-kq:${[...ids].sort((x, y) => x - y).join(',')}`, () => {
+  const luot = docLuotTheoId(ids);
+  const bundle = loadBundle([...ids], { boCase: true });
+  return new Map([...luot].map(([id, a]) => [id, { a, r: resultOf(a, bundle.scores.get(id) ?? [], bundle.skips.get(id) ?? [], bundle.skillRows.get(id) ?? []) }]));
+});
+export type DiemSos = { sos: number; mt: number; overall: number | null; kyVong: number | null; target: number | null; tam: boolean; thieu: { kn: string; x: number }[] };
+/** S11 (mockup v35 c1, L14): trường "Điểm" · "Thiếu" của bước "Máy báo SOS" — CÙNG số với mô tả lập sẵn. Lượt không phải Mock / không SOS → null. */
+export function diemSosLuot(id: number): DiemSos | null {
+  const k = ketQuaLuotSos([id]).get(id);
+  if (!k || (k.a.kind ?? 'mock') !== 'mock' || !k.r.sosLevel) return null;
+  const { a, r } = k;
+  const thieu = r.expectation == null ? [] : r.verdicts.filter((v) => v.required && v.band != null && v.passed === false)
+    .sort((x, y) => x.band! - y.band!).map((v) => ({ kn: tenMon(a.programme_code, v.skill), x: Number(fmtBand(r.expectation! - v.band!)) }));
+  return { sos: r.sosLevel!, mt: a.attempt_no, overall: r.overall, kyVong: r.expectation, target: a.target_at_attempt ?? null, tam: r.provisional || !r.chot, thieu };
+}
+
 export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
   const out = new Map<number, string>();
   if (!ids.length) return out;
-  const luot = docLuotTheoId(ids);
-  const bundle = loadBundle([...ids], { boCase: true });
+  const kq = ketQuaLuotSos(ids);
   /* N103: việc con của lượt theo vai — MỘT câu cho mọi lượt. Nguồn TVV (`VIEC_TVV_BAO_PH`) → TVV; Meeting CX/GĐCN → CX/GĐCN (+ TVV báo gia đình khi có bước TVV); còn lại GVCN. */
   const viecTheoVai = new Map<number, Partial<Record<'GVCN' | 'TVV' | 'CX/GĐCN', Set<string>>>>();
   /* Chủ SP 03/12 (mockup v30 `MO_TA_SOS`): tuần thi của lượt + tuần lượt kế (cùng lộ trình) đi CÙNG câu (cột con) — 0 câu thêm. */
@@ -441,9 +458,9 @@ export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
   const homNay = demoToday();
   const ma = (w: string | null | undefined) => (w ? ` · ${tuanLich(w, homNay)}` : '');
   for (const id of ids) {
-    const a = luot.get(id);
-    if (!a) continue;
-    const r = resultOf(a, bundle.scores.get(id) ?? [], bundle.skips.get(id) ?? [], bundle.skillRows.get(id) ?? []);
+    const k = kq.get(id);
+    if (!k) continue;
+    const { a, r } = k;
     /* Mẫu (chủ SP 03/12, mockup v30 `MO_TA_SOS`): câu đầu "**HV** đang ở trạng thái **SOS n** sau **MTn · W…**." + danh sách: Overall **x:** kỹ năng thiếu "Reading **−1.5**",
        kỹ năng đạt "đạt kỳ vọng" · kỳ vọng tiếp theo (MT kế · tuần · **band** · Target **y**) · "**Vai:** việc." — ký hiệu nhẹ (`chuDinhDang`), web hiện đậm / danh sách, không lộ dấu. */
     const kn = r.verdicts.filter((v) => v.required && v.band != null && r.expectation != null)
@@ -882,11 +899,11 @@ export function viewOf(id: number, p?: Principal): CoordinationAction {
  * HAN-BAO-PH (chủ SP 03/11, 17.2): sửa hạn meeting CX / GĐCN đang Cần xử lý — GVCN lớp em + QL (cùng quyền xác nhận). Việc xong / bỏ không sửa
  * (không mở lại); việc không hạn (P10) không có hạn để sửa. Lịch sử chung bảng `viec_han_lan` (loại `phoi_hop`).
  */
-export function suaHanPhoiHop(p: Principal, id: number, body: { han?: unknown; hanCu?: unknown }): CoordinationAction {
+export function suaHanPhoiHop(p: Principal, id: number, body: { han?: unknown; hanCu?: unknown }, o: { daKiem?: boolean } = {}): CoordinationAction {
   const { han, hanCu } = docSuaHan(body);
   const r = loadAction(id);
-  /* GV-1 (N58): + người được giao, người giao; việc không hạn đặt hạn được (sửa N34 ②). */
-  if (!laNguoiGiao(p, r)) requireLam(p, r);   // AU-2111 P0-01: người giao còn hoạt động + còn vai
+  /* GV-1 (N58): + người được giao, người giao; việc không hạn đặt hạn được (sửa N34 ②). N167: `daKiem` = đường /giao-viec đã kiểm khung quyền tuyến. */
+  if (!o.daKiem && !laNguoiGiao(p, r)) requireLam(p, r);   // AU-2111 P0-01: người giao còn hoạt động + còn vai
   if (r.status !== 'pending') throw badRequest('Việc đã xong hoặc đã bỏ — không sửa hạn.');
   tx(() => {
     /* ponytail: bỏ hạn của việc không hạn ghi `han_moi` = '' (cột NOT NULL) — đọc lại là "không hạn"; tách cột nếu cần. */

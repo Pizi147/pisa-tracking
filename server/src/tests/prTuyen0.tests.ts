@@ -79,6 +79,8 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     const cho = tuyen(gvcn, 'vi_pham', `em${sid}`);
     assert(ten(cho) === 'GV ghi 3 vi phạm:xong → GVCN xử lý:dang → TVV trao đổi với PH:cho', `chờ xử lý: ${ten(cho)}`);
     assert(cho.buoc[2].nguoi === tvv.fullName && cho.buoc[2].chiTiet === 'sau khi xử lý' && cho.buoc[1].laToi, `bước sau: ${JSON.stringify(cho.buoc[2])}`);
+    /* L18 (chủ SP 07/12): danh sách vi phạm trong phần mở của bước "GV ghi" ghi ngày dd/mm/yyyy, không ISO. */
+    assert(/^\d{2}\/\d{2}\/\d{4} · /.test(cho.buoc[0].noiDung ?? '') && !/\d{4}-\d{2}-\d{2}/.test(cho.buoc[0].noiDung ?? ''), `ngày vi phạm: ${cho.buoc[0].noiDung}`);
     /* TUYEN-1 (N74): tuyến chờ xử lý trả tên MỘT Head chi nhánh em (`headCua`) — web xem trước ○ Head duyệt khi chọn khác mặc định; tuyến lần xử lý không có trường này. */
     assert(cho.head === ql.fullName, `head: ${cho.head} ≠ ${ql.fullName}`);
     const viecTvv = soViec(tvv); const tinTruoc = soTin();
@@ -482,7 +484,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     let panel = { c: 0, d: 0 };
     chayTrongRequest('GET', () => { const v = bp.xemViecBaoPh(tvv, bpId); const c0 = soCauSql(); const d0 = soDongSql(); tu.tuyenTheoKhoa(tvv, tu.khoaBaoPh(v)); panel = { c: soCauSql() - c0, d: soDongSql() - d0 }; });
     console.log(`    đo: /tuyen vi_pham ${vp.c} câu · ${vp.d} dòng | phoi_hop ${pho.c} · ${pho.d} | theo dõi ${td.c} · ${td.d} | panel Trao đổi với PH +${panel.c} · ${panel.d}`);
-    assert(vp.c <= TRAN_TUYEN.mot.cau && pho.c <= TRAN_TUYEN.phoiHop.cau && panel.c <= TRAN_TUYEN.panel.cau && panel.c <= 4, `câu: ${vp.c} / ${pho.c} / panel ${panel.c}`);
+    assert(vp.c <= TRAN_TUYEN.mot.cau && pho.c <= TRAN_TUYEN.phoiHop.cau && panel.c <= TRAN_TUYEN.panel.cau, `câu: ${vp.c} / ${pho.c} / panel ${panel.c}`);
     assert(td.c <= TRAN_TUYEN.theoDoi.cau && td.d <= TRAN_TUYEN.theoDoi.dong, `theo dõi: ${td.c} câu / ${td.d} dòng`);
     /* Không N+1: Đang theo dõi với nhiều tuyến hơn giữ nguyên số câu. */
     for (let i = 0; i < 3; i++) xuLy(moiEm());

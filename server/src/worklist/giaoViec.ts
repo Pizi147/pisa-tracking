@@ -24,6 +24,7 @@ import { notify, notifyLo, nguoiVaiCuaChiNhanh, quanLyCuaChiNhanh, writeAudit, t
 import { GhiDao, HOAN_TAC_PHUT, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung, khoangTuSuKien } from '../students/tamDung.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
+import { nhoThamChieu } from '../platform/mocHeThong.ts';
 import { canManageDiscipline, gvcnCuaEm, quanYThucNho, xemLienHePh, xemYThucHv } from '../yThuc/access.ts';
 import { chaCuaLuot, type ChaSos } from '../yThuc/sosCha.ts';
 import { CHI_NHANH_EM, CHO_GV_SUA, HOP_MEETING_SQL, chuHop, coTheGhi, coTheSuaHan as coTheSuaHanBaoPh, moTaViPham, suaHanBaoPh, viPhamXuLy, xuLyCon, type ViPhamXuLy } from '../yThuc/baoPhTvv.ts';
@@ -125,6 +126,8 @@ type Viec = {
   loai: LoaiGiao; id: number; row: any; /** null = việc của lớp (`nhan_tin`). */ studentId: number | null; tenEm: string; tvv: number | null; gvcn: number | null; branchId: number | null; mo: boolean; tieuDe: string;
   /** Người được giao CÒN hiệu lực (null = theo luật — kể cả khi người được giao đã hết vai / bị xoá). */
   pt: number | null;
+  /** N167: có tên riêng (`viec_ten`) → `tieuDe` đã thay, đây là tiêu đề máy đặt. */
+  tenMay?: string;
   /** Người phụ trách theo luật (có thể nhiều: QL chi nhánh / BPXL / CX). */
   macDinh: number[];
   /** Người đang phụ trách: người được giao, không có → theo luật. */
@@ -233,7 +236,21 @@ export const laNguoiGiao = (p: Principal, v: { giao_boi?: number | null; student
 const ngayMeeting = (taoLuc: string | null | undefined): string => ngayTheoGioVN(taoLuc) ?? demoToday();
 
 /** Đọc một việc + người theo luật (vài câu, chỉ ở đường panel / ghi — không ở /my-work). */
+/** N167 tên ghi đè: tên người dùng đặt lại theo `loai:id` (bảng nhỏ, nhớ theo tiến trình qua trigger `tham-chieu` — 0 câu trong request). Nơi gọi không sửa tại chỗ. */
+export const tenGhiDeMap = (): ReadonlyMap<string, string> => nhoThamChieu('viec-ten', () =>
+  new Map((db().prepare('SELECT loai, ref_id, ten FROM viec_ten').all() as { loai: string; ref_id: number; ten: string }[]).map((r) => [`${r.loai}:${r.ref_id}`, r.ten])));
+/** Tên hiện: tên riêng thay phần tên máy, giữ đuôi " · HV" khi tên máy có. */
+export const apTen = (may: string, rieng: string | null | undefined, hv: string | null | undefined): string =>
+  !rieng ? may : hv && may.endsWith(` · ${hv}`) ? `${rieng} · ${hv}` : rieng;
+const ganTen = (v: Viec, ten = tenGhiDeMap()): Viec => {
+  const rieng = ten.get(`${v.loai}:${v.id}`);
+  return rieng ? { ...v, tenMay: v.tieuDe, tieuDe: apTen(v.tieuDe, rieng, v.tenEm) } : v;
+};
+
 export function docViec(loai: LoaiGiao, id: number): Viec {
+  return ganTen(docViecMay(loai, id));
+}
+function docViecMay(loai: LoaiGiao, id: number): Viec {
   if (!Number.isInteger(id) || id <= 0) throw badRequest('Việc không hợp lệ.');
   if (loai === 'nhan_tin') return docViecNhanTin(id);
   if (laKhung(loai)) return ganKhung(loai, id, docViecKhung(loai, id));
@@ -317,7 +334,8 @@ const ganKhung = (loai: LoaiKhung, id: number, k: ViecKhung): Viec => {
 };
 /** Rà PTA #2280 (tốc độ): nhiều việc khung cùng loại một lượt (Đang theo dõi, quét ngày) — câu theo loại, không theo dòng. */
 export function docViecLo(loai: LoaiKhung, ids: readonly number[]): Map<number, Viec> {
-  return new Map([...docViecKhungLo(loai, ids)].map(([id, k]) => [id, ganKhung(loai, id, k)]));
+  const ten = tenGhiDeMap();
+  return new Map([...docViecKhungLo(loai, ids)].map(([id, k]) => [id, ganTen(ganKhung(loai, id, k), ten)]));
 }
 
 /**
@@ -429,15 +447,46 @@ const laXepLich = (v: Viec) => v.loai === 'meeting' && v.row.phan === 'xep_lich'
  * N73 ④ (chủ SP 26/11, sửa N58): đổi người / hạn — người đang giữ · NGƯỜI ĐÃ GIAO (người đổi gần nhất; A → B → C thì A chỉ còn theo dõi) · Head · Quản trị · CX của
  * chi nhánh việc (+ lead BPXL với việc Nhận thông tin). Người theo dõi chỉ xem.
  */
-const doiNguoiChung = (p: Principal, v: Viec) => v.phuTrach.includes(p.userId) || vaiQuanLy(p, v.branchId) || (v.pt != null && laNguoiGiao(p, v.row))
-  || ((v.loai === 'nhan_tin' || laXepLich(v)) && laLeadBpxl(p));   // N118: lead BPXL như với Nhận thông tin
+const doiNguoiChung = (p: Principal, v: Viec) => quyenTuyen(p, v) || ((v.loai === 'nhan_tin' || laXepLich(v)) && laLeadBpxl(p));   // N118: lead BPXL như với Nhận thông tin
 /** N164 ③ (chủ SP 08/12): phần Kết quả họp (GĐCN/CX ghi, mặc định GĐCN) — CHỈ GĐCN / Head / Quản trị của chi nhánh đổi người, và chỉ sang GĐCN / CX (`VAI_NHAN_KQ_HOP`). */
 const laKetQuaHop = (v: Viec) => v.loai === 'meeting' && v.row.phan === 'ket_qua';
 const VAI_NHAN_KQ_HOP = [VAI_GDCN, 'cx'];
 export const coTheDoiNguoi = (p: Principal, v: Viec) => laKetQuaHop(v)
   ? p.grants.some((g) => ['manager', 'system_admin', VAI_GDCN].includes(g.roleKey) && (g.branchId === null || g.branchId === v.branchId))
   : doiNguoiChung(p, v);
-const coTheSuaTheoDoi = (p: Principal, v: Viec) => doiNguoiChung(p, v) || laNguoiGiao(p, v.row);
+const coTheSuaTheoDoi = doiNguoiChung;
+/** N167: việc chính Chuyển lớp / Đổi GV còn mở chứa việc này — người phụ trách việc chính (`tasks` tuyến). Bàn giao chuyển lớp: id = lớp nguồn. */
+const MO_CHINH = `t.progress NOT IN ('done', 'stopped')`;
+const GC_SQL: Partial<Record<LoaiGiao, string>> = {
+  bao_ph: `SELECT t.assignee_user_id AS u FROM viec_bao_ph v JOIN tasks t ON t.tuyen_loai = 'chuyen_lop' AND t.tuyen_khoa = v.lenh_chuyen_id WHERE v.id = ? AND ${MO_CHINH}`,
+  nhan_tin: `SELECT t.assignee_user_id AS u FROM viec_nhan_tin v JOIN tasks t ON (v.loai = 'doi_gv' AND t.tuyen_loai = 'doi_gv' AND t.tuyen_khoa = v.id)
+    OR (t.tuyen_loai = 'chuyen_lop' AND t.tuyen_khoa IN (SELECT d.lenh_id FROM viec_nhan_tin_dong d WHERE d.viec_id = v.id)) WHERE v.id = ? AND ${MO_CHINH}`,
+  ban_giao: `SELECT t.assignee_user_id AS u FROM lenh_chuyen_lop l JOIN tasks t ON t.tuyen_loai = 'chuyen_lop' AND t.tuyen_khoa = l.id WHERE l.lop_nguon_id = ? AND ${MO_CHINH}`,
+  ban_giao_gv: `SELECT t.assignee_user_id AS u FROM ban_giao_gv_mon m JOIN viec_nhan_tin_dong d ON d.doi_id = m.doi_id JOIN tasks t ON t.tuyen_loai = 'doi_gv' AND t.tuyen_khoa = d.viec_id
+    WHERE m.ban_giao_id = ? AND ${MO_CHINH}`,
+};
+/**
+ * N167 (PTA chốt 08/12): người giữ việc chính của tuyến chứa việc — SOS (việc của lượt): GVCN / Head của HV (cùng cờ `chaCuaLuot.coTheSua`);
+ * Chuyển lớp / Đổi GV: người phụ trách việc chính còn mở (`GC_SQL`, +1 câu chỉ khi điều kiện rẻ hơn không đạt) còn hoạt động ở chi nhánh việc.
+ * Nhớ trên chính việc đã đọc (`docViec` mỗi thao tác một lần) — request ghi không nhớ `nho`, các cờ của khối gọi nhiều lần.
+ */
+const gcNho = new WeakMap<Viec, Map<number, boolean>>();
+const giuChinh = (p: Principal, v: Viec): boolean => {
+  const m = gcNho.get(v) ?? new Map<number, boolean>();
+  gcNho.set(v, m);
+  if (!m.has(p.userId)) {
+    const sql = v.loai === 'bao_ph' && v.row.lenh_chuyen_id == null ? undefined : GC_SQL[v.loai];   // Trao đổi với PH ngoài Chuyển lớp: 0 câu
+    m.set(p.userId, (v.loai === 'phoi_hop' || v.loai === 'meeting' || v.loai === 'bao_ph') && v.row.attempt_id && v.studentId != null ? quanYThucNho(p, v.studentId)
+      : !!sql && (db().prepare(sql).all(v.id) as { u: number | null }[]).some((r) => r.u === p.userId) && hoatDongO(p.userId, v.branchId));
+  }
+  return m.get(p.userId)!;
+};
+/**
+ * N167 — một khung quyền cho MỌI việc của tuyến: người giao · người giữ việc chính · Head / Quản trị / CX / GĐCN của chi nhánh việc (+ người phụ trách trên việc của mình)
+ * sửa mô tả, hạn, phụ trách, theo dõi, Khẩn; vai khác 403. Tính từ dòng đã đọc (người giữ việc chính Chuyển lớp / Đổi GV: một câu, cuối cùng). Luật riêng cũ giữ (OR).
+ */
+export const quyenTuyen = (p: Principal, v: Viec): boolean =>
+  v.phuTrach.includes(p.userId) || quanKhanCn(p, v.branchId) || laNguoiGiao(p, v.row) || giuChinh(p, v);
 const goc = (v: Viec) => ({ consultant_user_id: v.tvv, student_id: v.studentId!, em_branch: v.row.em_branch ?? null, phoi_hop_id: v.row.phoi_hop_id ?? null, phu_trach_id: v.pt, giao_boi: v.row.giao_boi ?? null });
 /** Nguồn theo dõi của người theo luật: TVV / GVCN chuyển theo khi đổi người; Head giữ. */
 const nguonLuat = (v: Viec, uid: number): Nguon => (uid === v.tvv ? 'tvv' : uid === v.gvcn ? 'gvcn' : 'head');
@@ -446,7 +495,7 @@ const nguonLuat = (v: Viec, uid: number): Nguon => (uid === v.tvv ? 'tvv' : uid 
 function coTheSuaHan(p: Principal, v: Viec): boolean {
   if (!v.mo) return false;
   if (v.loai === 'bao_ph' && xuLyCon(v.row) !== 'con') return false;
-  if (v.phuTrach.includes(p.userId) || laNguoiGiao(p, v.row)) return true;
+  if (quyenTuyen(p, v)) return true;   // N167
   if (v.loai === 'nhan_tin' || v.studentId == null || laKhung(v.loai)) return coTheDoiNguoi(p, v);   // LPB-0 / LPB-1 (N73 ④): cùng nhóm với đổi người
   if (v.loai === 'bao_ph') return coTheSuaHanBaoPh(p, goc(v));
   if (v.loai === 'phoi_hop' || v.loai === 'xu_ly' || v.loai === 'da_thuc_hien') return canManageDiscipline(p, v.studentId);
@@ -456,16 +505,15 @@ function coTheSuaHan(p: Principal, v: Viec): boolean {
 /**
  * N119 (chủ SP 02/12): NGƯỜI NHẬN việc qua giao tay KHÔNG tự đổi hạn — bấm Hạn = "Đề nghị hạn mới" (thẻ Chờ duyệt, Head chi nhánh duyệt). Người giao · người giữ việc theo luật ·
  * người giữ việc chính "SOS · {HV}" · Head / Quản trị / CX / GĐCN của chi nhánh việc đổi thẳng (không thêm quyền mới: vẫn cần `coTheSuaHan`). Vận hành: `chiDeNghiHanVh`.
- * Đổi Phụ trách (chuyển việc) của người nhận giữ như cũ (`coTheDoiNguoi`).
+ * N167 (chủ SP 08/12, thay N119 ② của PTA 02/12): việc MÁY sinh theo tuyến (việc con SOS của TVV / BPXL…) — người phụ trách theo luật sửa hạn thẳng (lịch sử + Hoàn tác,
+ * người theo dõi nhận chuông `baoTheoDoi`); chỉ người nhận qua giao tay mới phải đề nghị. Đổi Phụ trách (chuyển việc) của người nhận giữ như cũ (`coTheDoiNguoi`).
  */
 export function chiDeNghiHan(p: Principal, v: Viec): boolean {
-  const att = (v.loai === 'phoi_hop' || v.loai === 'meeting' || v.loai === 'bao_ph') ? v.row.attempt_id ?? null : null;
-  const nhanTay = v.pt === p.userId && !v.macDinh.includes(p.userId);
-  if (!nhanTay && att == null) return false;
+  if (v.pt !== p.userId || v.macDinh.includes(p.userId)) return false;   // không phải người nhận qua giao tay
   if (laNguoiGiao(p, v.row) || quanKhanCn(p, v.branchId) || !coTheSuaHan(p, v)) return false;
-  if (att && v.studentId != null && quanYThucNho(p, v.studentId)) return false;   // người giữ việc chính SOS (GVCN / Head — cùng cờ `chaCuaLuot.coTheSua`)
-  /* PTA 02/12 (N119 ②): việc con máy sinh của SOS — người nhận theo luật (TVV, BPXL…) cũng không tự đổi hạn. N133: Lead TVV / Lead BPXL vẫn đổi thẳng. */
-  return nhanTay || !(laLeadBpxl(p) || p.grants.some((g) => laVaiThat(g, VAI_LEAD_TVV) && g.branchId === v.branchId));   // vai từ phiên — 0 câu
+  if (giuChinh(p, v)) return false;   // N167: người giữ việc chính đổi thẳng
+  const att = (v.loai === 'phoi_hop' || v.loai === 'meeting' || v.loai === 'bao_ph') ? v.row.attempt_id ?? null : null;
+  return !(att && v.studentId != null && quanYThucNho(p, v.studentId));   // người giữ việc chính SOS (GVCN / Head — cùng cờ `chaCuaLuot.coTheSua`)
 }
 /* N119: thẻ "Đề nghị đổi hạn" đang chờ — ở đây (không ở `deNghiHan.ts`) để mgmttasks đọc được mà không thêm vòng import. */
 /** Thẻ đang chờ trên khối Hạn: hạn đề nghị · lý do · người gửi · `cuaToi` = người xem là người gửi (nút Rút). */
@@ -508,6 +556,7 @@ function requireDoc(p: Principal, v: Viec): void {
   if (laNguoiTheoDoi(v.loai, v.id, p.userId, v.branchId)) return;
   if (lucHanPhoiHop(p, v)) return;   // YT-3 rà PTA (2), N83: GVCN cũ giữ việc con quá hạn — dòng hiện ⇒ mở + làm được
   if (lucXongCuaToi(p, v)) return;   // XM-2 N142: người phụ trách lúc xong xem việc đã xong (Đã hoàn thành)
+  if (giuChinh(p, v)) return;   // N167 (rà bảo mật #2792 P2): người giữ việc chính của tuyến đọc + làm việc con (khung quyền tuyến)
   throw forbidden('Việc này ngoài phạm vi của bạn — nhờ Head chi nhánh của HV.');
 }
 
@@ -583,6 +632,7 @@ export function donViec(loai: LoaiTheoDoi, ids: readonly number[]): void {
       UNION ALL SELECT 1 FROM viec_giao_lan WHERE loai = ?1 AND ref_id IN (SELECT value FROM json_each(?2))
       UNION ALL SELECT 1 FROM viec_han_lan WHERE loai = ?1 AND viec_id IN (SELECT value FROM json_each(?2))
       UNION ALL SELECT 1 FROM viec_mo_ta WHERE loai = ?1 AND ref_id IN (SELECT value FROM json_each(?2))
+      UNION ALL SELECT 1 FROM viec_ten WHERE loai = ?1 AND ref_id IN (SELECT value FROM json_each(?2))
       UNION ALL SELECT 1 FROM viec_ket_qua WHERE loai = ?1 AND ref_id IN (SELECT value FROM json_each(?2))
       UNION ALL SELECT 1 FROM viec_khan WHERE loai = ?1 AND ref_id IN (SELECT value FROM json_each(?2))
       UNION ALL SELECT 1 FROM ghi_dao WHERE ((loai = ?3 AND bang = ?4) OR (loai = 'bo_theo_doi' AND bang LIKE ?5)) AND doi_tuong_id IN (SELECT value FROM json_each(?2))
@@ -591,6 +641,7 @@ export function donViec(loai: LoaiTheoDoi, ids: readonly number[]): void {
   db().prepare(`DELETE FROM viec_giao_lan WHERE loai = ? AND ref_id IN (${DS_JSON})`).run(loai, json);
   db().prepare(`DELETE FROM viec_han_lan WHERE loai = ? AND viec_id IN (${DS_JSON})`).run(loai, json);
   db().prepare(`DELETE FROM viec_mo_ta WHERE loai = ? AND ref_id IN (${DS_JSON})`).run(loai, json);   // VH-1b: mô tả của id cũ
+  db().prepare(`DELETE FROM viec_ten WHERE loai = ? AND ref_id IN (${DS_JSON})`).run(loai, json);   // N167: tên ghi đè của id cũ
   db().prepare(`DELETE FROM viec_ket_qua WHERE loai = ? AND ref_id IN (${DS_JSON})`).run(loai, json);   // CV-M2: Kết quả của id cũ
   db().prepare(`DELETE FROM viec_khan WHERE loai = ? AND ref_id IN (${DS_JSON})`).run(loai, json);   // KHAN (N84): cờ Khẩn cấp của id cũ
   db().prepare(`DELETE FROM ghi_dao WHERE loai = ? AND bang = ? AND doi_tuong_id IN (${DS_JSON})`).run(LOAI_GHI_DAO, BANG[loai], json);
@@ -698,6 +749,7 @@ export function themTheoDoi(p: Principal, loai: LoaiGiao, id: number, body: { us
   if (!v.mo) throw badRequest('Việc đã kết thúc — mở lại việc trước khi thêm người theo dõi.');
   const tho = (Array.isArray(body.userIds) ? body.userIds : [body.userIds]).slice(0, 20);
   const tuThemLai = !coTheSuaTheoDoi(p, v);
+  if (!tuThemLai) requireDoc(p, v);   // rà #2792 P2: cổng đọc TRƯỚC khi ghi (tự thêm lại chính mình trong cửa sổ Hoàn tác giữ đường cũ)
   const chinhMinh = tho.length === 1 && Number(tho[0]) === p.userId;
   const traKhoi = () => { try { return xemGiaoViec(p, loai, id); } catch { return { ok: true as const }; } };
   /* PTA rà #2166: bấm Hoàn tác hai lần — đang theo dõi rồi thì coi như xong, không 403. */
@@ -729,6 +781,7 @@ export function themTheoDoi(p: Principal, loai: LoaiGiao, id: number, body: { us
 /** Bỏ một người theo dõi — tự bỏ (ai cũng được), người khác: như thêm. */
 export function boTheoDoi(p: Principal, loai: LoaiGiao, id: number, uid: number): KhoiGiaoViec | { ok: true } {
   const v = docViec(loai, id);
+  if (uid !== p.userId) requireDoc(p, v);   // rà #2792 P2: cổng đọc TRƯỚC khi ghi (tự bỏ theo dõi chính mình giữ đường cũ)
   if (uid !== p.userId && !coTheSuaTheoDoi(p, v)) throw forbidden('Chỉ người phụ trách, người giao, Head hoặc CX bỏ được người theo dõi khác.');
   tx(() => {
     const g = new GhiDao(db());
@@ -753,6 +806,7 @@ export function boTheoDoi(p: Principal, loai: LoaiGiao, id: number, uid: number)
 export function doiPhuTrach(p: Principal, loai: LoaiGiao, id: number, body: { userId?: unknown; phuTrachCu?: unknown }): KhoiGiaoViec & { hoanTac: number | null } {
   if (!('phuTrachCu' in body)) throw badRequest('Thiếu người phụ trách đang xem — mở lại việc rồi đổi.');
   const v = docViec(loai, id);
+  requireDoc(p, v);   // rà #2792 P2: cổng đọc TRƯỚC khi ghi
   if (!v.mo) throw badRequest('Việc đã kết thúc — mở lại việc trước khi đổi người phụ trách.');
   if (!coTheDoiNguoi(p, v)) throw forbidden(laKetQuaHop(v) ? 'Chỉ GĐCN, Head hoặc Quản trị của chi nhánh đổi được người ghi kết quả họp.'
     : 'Chỉ người đang phụ trách, Head, Quản trị hoặc CX của chi nhánh đổi được người phụ trách.');
@@ -797,6 +851,7 @@ export function doiPhuTrach(p: Principal, loai: LoaiGiao, id: number, body: { us
 /** Hoàn tác lần đổi người gần nhất (người đã đổi, hoặc người đổi được) — 409 khi sau đó đã có thay đổi. */
 export function hoanTacGiao(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoViec | { ok: true } {
   const v = docViec(loai, id);
+  requireDoc(p, v);   // rà #2792 P2: cổng đọc TRƯỚC khi ghi
   const g = timGhiDao(db(), LOAI_GHI_DAO, BANG[loai], id);
   if (!g) throw conflict('Không có lần đổi người phụ trách nào để hoàn tác.');
   if (!coTheDoiNguoi(p, v) && !laNguoiGiao(p, { giao_boi: g.nguoi, student_id: v.studentId, branch_id: v.branchId, khung: laKhung(loai) })) throw forbidden('Chỉ người đã đổi, Head, Quản trị hoặc CX hoàn tác được.');
@@ -1032,9 +1087,13 @@ export function theoDoiVaiBaoPh(o: { userId?: number; studentIds?: readonly numb
  */
 export function suaHan(p: Principal, loai: LoaiGiao, id: number, body: { han?: unknown; hanCu?: unknown }): KhoiGiaoViec {
   /* AU-2111 P0-01: quyền đọc khối kiểm TRƯỚC khi ghi — không còn "403 nhưng đã ghi" (quyền ghi của đường riêng rộng hơn quyền đọc khi vai đã đổi). */
-  if (loai === 'bao_ph' || loai === 'phoi_hop') { const v0 = docViec(loai, id); requireDoc(p, v0); chanDeNghiHan(p, loai, id, v0); }
-  if (loai === 'bao_ph') { suaHanBaoPh(p, id, body); return xemGiaoViec(p, loai, id); }
-  if (loai === 'phoi_hop') { suaHanPhoiHop(p, id, body); return xemGiaoViec(p, loai, id); }
+  if (loai === 'bao_ph' || loai === 'phoi_hop') {
+    const v0 = docViec(loai, id); requireDoc(p, v0); chanDeNghiHan(p, loai, id, v0);
+    /* N167: khung quyền tuyến (`quyenTuyen`) mở thêm trên luật riêng của đường cũ — đã kiểm ở đây thì đường riêng không kiểm lại; không đạt → luật riêng như cũ. */
+    const daKiem = quyenTuyen(p, v0);
+    if (loai === 'bao_ph') suaHanBaoPh(p, id, body, { daKiem }); else suaHanPhoiHop(p, id, body, { daKiem });
+    return xemGiaoViec(p, loai, id);
+  }
   if (!('hanCu' in body)) throw badRequest('Thiếu hạn đang xem — mở lại việc rồi sửa.');
   const han = body.han == null || body.han === '' ? null : String(body.han);
   if (han !== null && !isIsoDate(han)) throw badRequest('Ngày hạn không hợp lệ.');
@@ -1074,7 +1133,7 @@ export function suaHan(p: Principal, loai: LoaiGiao, id: number, body: { han?: u
 const TRAN_MO_TA = TRAN_CHU_DAI;   // N138: không giới hạn chữ — chỉ trần kỹ thuật
 /** Sửa Mô tả: người phụ trách (người được giao còn hiệu lực / người theo luật) · người giao · Head / Quản trị / CX của chi nhánh. Người theo dõi chỉ đọc. */
 const coTheSuaMoTa = (p: Principal, v: Viec) => (v.loai === 'tinh_hinh' ? suaCauHoiDuoc(p, v.row)   // N137: Mô tả = câu hỏi — người hỏi / Head / QT, GVCN chỉ đọc
-  : v.phuTrach.includes(p.userId) || vaiQuanLy(p, v.branchId) || laNguoiGiao(p, v.row));
+  : quyenTuyen(p, v));   // N167
 /**
  * `moTa` ≤ `TRAN_CHU_DAI` (N138; rỗng = bỏ) · `moTaCu` BẮT BUỘC = nội dung đang thấy (null = chưa có) — khác → 409 (so-và-đổi). Lịch sử `viec_giao_lan` (truong mo_ta),
  * tin "Cập nhật" không gửi (mô tả không phải sự kiện của việc). Việc Vận hành dùng `tasks.note` (`/mgmt-tasks`), không đi đường này.
@@ -1083,6 +1142,7 @@ export function suaMoTa(p: Principal, loai: LoaiGiao, id: number, body: { moTa?:
   if (!('moTaCu' in body)) throw badRequest('Thiếu mô tả đang xem — mở lại việc rồi sửa.');
   if (!('moTa' in body)) throw badRequest('Thiếu mô tả mới (gửi chuỗi rỗng để bỏ).');
   const v = docViec(loai, id);
+  requireDoc(p, v);   // rà #2792 P2: cổng đọc TRƯỚC khi ghi
   /* N137: Tình hình học tập — Mô tả CHÍNH LÀ câu TVV hỏi (`tinh_hinh_hoc_tap.noi_dung`): sửa qua luật sửa câu hỏi (người hỏi / QL, chưa có trả lời), lịch sử `mo_ta`. */
   if (loai === 'tinh_hinh') {
     if (!coTheSuaMoTa(p, v)) throw forbidden('Chỉ người hỏi, Head hoặc Quản trị sửa được câu hỏi — trả lời ở ô Kết quả.');
@@ -1111,6 +1171,45 @@ export function suaMoTa(p: Principal, loai: LoaiGiao, id: number, body: { moTa?:
   return xemGiaoViec(p, loai, id);
 }
 
+// ---------------------------------------------------------------- tên ghi đè (N167, PTA 08/12)
+
+const TRAN_TEN = 200;
+/** Trường lịch sử là chữ tự do (không phải id người) — không tra tên. */
+const CHU_LICH_SU = new Set(['mo_ta', 'khan', 'ten']);
+const boDuoiHv = (s: string, hv: string | null | undefined) => (hv && s.endsWith(` · ${hv}`) ? s.slice(0, -` · ${hv}`.length) : s);
+const tenKhoi = (v: Viec) => ({ tenMay: boDuoiHv(v.tenMay ?? v.tieuDe, v.tenEm), tenRieng: v.tenMay ? boDuoiHv(v.tieuDe, v.tenEm) : null });
+/**
+ * `ten` ≤ 200 (rỗng hoặc đúng tên máy = về tên máy) · `tenCu` BẮT BUỘC = tên riêng đang thấy (null = đang theo máy) — khác → 409 (so-và-đổi; Hoàn tác = gửi lại tên cũ).
+ * Quyền = khung quyền tuyến (N167 `quyenTuyen`, như Mô tả). Sửa được cả khi việc đã kết thúc (như Mô tả). Lịch sử `viec_giao_lan` truong `ten` + nhật ký.
+ */
+export function suaTen(p: Principal, loai: LoaiGiao, id: number, body: { ten?: unknown; tenCu?: unknown }): KhoiGiaoViec {
+  if (!('tenCu' in body)) throw badRequest('Thiếu tên đang xem — mở lại việc rồi sửa.');
+  if (!('ten' in body)) throw badRequest('Thiếu tên mới (gửi chuỗi rỗng để về tên máy đặt).');
+  const v = docViec(loai, id);
+  requireDoc(p, v);   // rà #2792 P2: cổng đọc TRƯỚC khi ghi (cùng suaMoTa)
+  if (!quyenTuyen(p, v)) throw forbidden('Chỉ người phụ trách, người giao, Head, Quản trị hoặc CX đổi được tên việc.');
+  const go = chuTuDo(body.ten, 'Tên việc', TRAN_TEN);
+  if (go && /[\r\n]/.test(go)) throw badRequest('Tên việc: một dòng.');
+  const moi = go === tenKhoi(v).tenMay ? null : go;
+  const cuGui = body.tenCu == null || body.tenCu === '' ? null : String(body.tenCu);
+  const cu = (db().prepare('SELECT ten FROM viec_ten WHERE loai = ? AND ref_id = ?').get(loai, id) as any)?.ten ?? null;
+  const CHAM = 'Tên việc vừa được người khác sửa — mở lại việc để xem.';
+  if (cuGui !== cu) throw conflict(CHAM);
+  if (moi === cu) return xemGiaoViec(p, loai, id);
+  tx(() => {
+    damBaoDong(loai, id);
+    const doi = moi === null
+      ? db().prepare('DELETE FROM viec_ten WHERE loai = ? AND ref_id = ? AND ten = ?').run(loai, id, cu).changes
+      : cu === null
+        ? db().prepare('INSERT INTO viec_ten (loai, ref_id, ten, sua_boi, sua_luc) VALUES (?,?,?,?,?) ON CONFLICT(loai, ref_id) DO NOTHING').run(loai, id, moi, p.userId, nowIso()).changes
+        : db().prepare('UPDATE viec_ten SET ten = ?, sua_boi = ?, sua_luc = ? WHERE loai = ? AND ref_id = ? AND ten = ?').run(moi, p.userId, nowIso(), loai, id, cu).changes;
+    if (!doi) throw conflict(CHAM);
+    ghiLan(loai, id, 'ten', cu, moi, p.userId);
+    writeAudit({ actorUserId: p.userId, action: 'giao_viec.ten', entityType: BANG[loai], entityId: id, entityLabel: v.tenMay ?? v.tieuDe, before: { ten: cu }, after: { ten: moi } });
+  });
+  return xemGiaoViec(p, loai, id);
+}
+
 // ---------------------------------------------------------------- khẩn cấp (KHAN, N84)
 
 /** GĐCN có vai ở chi nhánh việc (hoặc toàn hệ thống). */
@@ -1118,7 +1217,8 @@ const laGdcnO = (p: Principal, branchId: number | null) => p.grants.some((g) => 
 /** KHAN (N84): quản lý bật / tắt Khẩn cấp — Head / Quản trị / CX (`vaiQuanLy`, như quyền đổi người N58 / N59) + GĐCN của chi nhánh việc. */
 export const quanKhanCn = (p: Principal, branchId: number | null) => vaiQuanLy(p, branchId) || laGdcnO(p, branchId);
 /** Người giao (người đổi gần nhất, còn hiệu lực) + quản lý chi nhánh. Người nhận chỉ thấy. */
-const coTheKhan = (p: Principal, v: Viec) => laNguoiGiao(p, v.row) || quanKhanCn(p, v.branchId);
+/** N167: + người phụ trách trên việc của mình · người giữ việc chính (khung quyền tuyến). */
+const coTheKhan = quyenTuyen;
 
 /**
  * Ghi cờ Khẩn cấp (đã kiểm quyền ở nơi gọi): so-và-đổi theo `khanCu` (409 khi người khác vừa đổi) · lịch sử `viec_giao_lan` (khan 0 / 1) · bật: MỘT tin "Khẩn cấp"
@@ -1153,7 +1253,8 @@ export function datKhan(p: Principal, loai: LoaiTheoDoi, id: number, body: { kha
   if (typeof body.khan !== 'boolean' || typeof body.khanCu !== 'boolean') throw badRequest('Thiếu trạng thái Khẩn cấp — mở lại việc rồi thử lại.');
   if (loai === 'van_hanh') return datKhanVh(p, id, body.khan, body.khanCu);
   const v = docViec(loai, id);
-  if (!coTheKhan(p, v)) throw forbidden('Chỉ người giao, Head, Quản trị, CX hoặc GĐCN của chi nhánh bật / tắt được Khẩn cấp.');
+  requireDoc(p, v);   // rà #2792 P2: cổng đọc TRƯỚC khi ghi
+  if (!coTheKhan(p, v)) throw forbidden('Chỉ người giao, người phụ trách, người giữ việc chính, Head, Quản trị, CX hoặc GĐCN của chi nhánh bật / tắt được Khẩn cấp.');
   if (!v.mo) throw badRequest('Việc đã kết thúc — mở lại việc trước khi đổi Khẩn cấp.');
   ghiKhan(loai, id, body.khan, body.khanCu, p.userId, { tieuDe: v.tieuDe, studentId: v.studentId, nguoiNhan: v.phuTrach, bang: BANG[loai] });
   return xemGiaoViec(p, loai, id);
@@ -1176,6 +1277,8 @@ export type KhoiGiaoViec = {
   /** VH-1b (N62): Mô tả tuỳ chọn (một chỗ chung theo loai × id) — `noiDung` gửi lại làm `moTaCu` khi sửa; người theo dõi chỉ đọc. */
   moTa: { noiDung: string; suaBoi: string | null; suaLuc: string } | null; coTheSuaMoTa: boolean;
   /** N174: Mô tả LẬP SẴN của việc vi phạm (`moTaViPham`) — hiện khi chưa có `moTa`, bấm là sửa (lưu thành mô tả). Không lưu. */ moTaTuDong?: string | null;
+  /** N167 tên ghi đè: `tenMay` phần tên máy (không " · HV") · `tenRieng` tên người dùng đặt (null = theo máy; gửi lại làm `tenCu`) · cùng quyền tuyến như Mô tả. */
+  tenMay: string; tenRieng: string | null; coTheSuaTen: boolean;
   /** KHAN (N84): cờ Khẩn cấp · người xem bật / tắt được (người giao · Head / Quản trị / CX / GĐCN của chi nhánh; việc đang mở). */
   khan: boolean; coTheKhan: boolean;
   /** N153 ③: Xoá việc (Thùng rác + Hoàn tác) — chỉ Bàn giao chuyển lớp / đổi GV đang mở; cùng nhóm quyền với Khẩn của chi nhánh (`xoaBanGiao.ts`). */
@@ -1300,7 +1403,7 @@ export function xemGiaoViecChiDoc(p: Principal, loai: LoaiGiao, id: number, o: {
   const g = dungKhoi(p, loai, id, docViec(loai, id));
   const nd = o.docNd;
   return { ...g, chiXem: true, tieuDe: o.ten,
-    coTheSuaHan: false, deNghiHan: false, coTheDoiNguoi: false, coTheSuaTheoDoi: false, hoanTacDuoc: false, coTheSuaMoTa: false, coTheKhan: false, quanViecCon: false,
+    coTheSuaHan: false, deNghiHan: false, coTheDoiNguoi: false, coTheSuaTheoDoi: false, hoanTacDuoc: false, coTheSuaMoTa: false, coTheSuaTen: false, coTheKhan: false, quanViecCon: false,
     coTheSuaKetQua: false, hoanThanh: g.hoanThanh && { ...g.hoanThanh, coThe: false },
     viecChinh: g.viecChinh && { ...g.viecChinh, coTheSua: false, ...(nd ? {} : { moTa: null, ketQua: null }) },
     viPham: nd ? g.viPham && g.viPham.map((x) => ({ ...x, coTheTraLai: false })) : null, moTaTuDong: nd ? g.moTaTuDong : null,
@@ -1373,10 +1476,11 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
     coTheDoiNguoi: doiDuoc, coTheSuaTheoDoi: v.mo && coTheSuaTheoDoi(p, v), hoanTacDuoc: !!gd,
     moTa: loai === 'tinh_hinh' ? { noiDung: r.noi_dung ?? '', suaBoi: null, suaLuc: r.sua_luc ?? r.tao_luc }   // N137: Mô tả = câu hỏi
       : mt.noi_dung != null ? { noiDung: mt.noi_dung, suaBoi: mt.full_name ?? null, suaLuc: mt.sua_luc } : null, coTheSuaMoTa: coTheSuaMoTa(p, v), viecCon: con,
+    ...tenKhoi(v), coTheSuaTen: quyenTuyen(p, v),
     khan: !!mt.khan && v.mo, coTheKhan: v.mo && coTheKhan(p, v),   // rà #2373: chỉ việc còn mở
     coTheXoa: v.mo && (loai === 'ban_giao' || loai === 'ban_giao_gv') && quanKhanCn(p, v.branchId),
     quanViecCon: v.mo && (v.phuTrach.includes(p.userId) || quanLyVanHanh(p, { branchId: v.branchId })),
-    lichSu: lan.map((l) => ({ truong: l.truong, cu: l.cu ?? null, moi: l.moi ?? null, cuTen: l.truong === 'mo_ta' || l.truong === 'khan' ? null : tenSo(l.cu), moiTen: l.truong === 'mo_ta' || l.truong === 'khan' ? null : tenSo(l.moi),   /* VH-1b: mô tả "12" không phải id người */ nguoi: l.nguoi ?? null, luc: l.luc })),
+    lichSu: lan.map((l) => ({ truong: l.truong, cu: l.cu ?? null, moi: l.moi ?? null, cuTen: CHU_LICH_SU.has(l.truong) ? null : tenSo(l.cu), moiTen: CHU_LICH_SU.has(l.truong) ? null : tenSo(l.moi),   /* VH-1b: mô tả "12" không phải id người */ nguoi: l.nguoi ?? null, luc: l.luc })),
     ...(loai === 'meeting' ? { meeting: {
       phan: r.phan, ten: TEN_PHAN[r.phan as PhanMeeting], phoiHopId: r.phoi_hop_id, coPh: r.kind === 'cx_meeting_family', trangThai: r.trang_thai, ngayGio: r.ngay_gio ?? null, ketQua: r.ket_qua ?? null,
       xongBoi: r.xong_boi ? tenCua.get(r.xong_boi) ?? null : null, xongLuc: r.xong_luc ?? null, nhapHoBoi: r.nhap_ho_boi ? tenCua.get(r.nhap_ho_boi) ?? null : null,
@@ -2003,9 +2107,10 @@ export function ganKhan(items: WorkItem[]): void {
   }
   const can = new Set<string>();
   const dong: string[] = [];
+  const ten = tenGhiDeMap();   // N167: tên ghi đè — 0 câu (nhớ theo tiến trình)
   for (const it of items) {
     const g = giaoCuaDong(it);
-    if (g) can.add(`${g[0]}:${g[1]}`); else if (!it.khungViec) dong.push(khoaCoKhan(it.key));
+    if (g) { can.add(`${g[0]}:${g[1]}`); if (ten.size) it.tieuDe = apTen(it.tieuDe, ten.get(`${g[0]}:${g[1]}`), it.studentName); } else if (!it.khungViec) dong.push(khoaCoKhan(it.key));
     if (it.chaId) can.add(`van_hanh:${it.chaId}`);
   }
   if (!can.size && !dong.length) return;
@@ -2304,6 +2409,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
   }
   const theoLoai = new Map<LoaiTheoDoi, { mo: DongTheoDoi[]; vuaXong: DongTheoDoi[] }>();
   const theoVai: [DongTheoDoi, number[]][] = [];
+  const tenRieng = tenGhiDeMap();   // N167: tên ghi đè (việc khung đã thay trong `docViecLo`) — 0 câu
   for (const g of macDinh) {
     const v = khung.get(`${g.loai}:${g.id}`);
     if (!v?.mo) continue;   // việc đã hết (người khác làm xong) — rời tab ngay, không chờ lượt quét
@@ -2377,7 +2483,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
     /* (11) việc tôi đang phụ trách (giao cho tôi / theo luật) nằm ở "Của tôi" — không lặp ở đây. */
     if (r.pt ? r.pt === p.userId : luatLaToi) continue;
     if (!r.pt && ptLuat === 'Head chi nhánh') ptIds = nho(`gv2:ql:${r.em_branch ?? 0}`, () => ql(r.em_branch ?? null));
-    const d: DongTheoDoi = { loai, refId: r.ref_id, tieuDe, studentId: r.sid, studentName: r.full_name, classCode: r.class_code ?? null,
+    const d: DongTheoDoi = { loai, refId: r.ref_id, tieuDe: apTen(tieuDe, tenRieng.get(`${loai}:${r.ref_id}`), r.full_name), studentId: r.sid, studentName: r.full_name, classCode: r.class_code ?? null,
       phuTrach: r.pt ? r.pt_ten ?? null : ptLuat, han, quaHan: tt === 'mo' && (loai === 'bao_ph' ? quaHanBaoPh(han, today, r.b_cho) : !!han && han < today), trangThai: tt, nhanTrangThai: nhan, xongLuc: tt === 'mo' ? null : luc, ...(r.khan && tt === 'mo' ? { khan: true } : {}) };
     if (!r.pt && ptIds?.length) theoVai.push([d, ptIds]);
     const g = theoLoai.get(loai) ?? theoLoai.set(loai, { mo: [], vuaXong: [] }).get(loai)!;

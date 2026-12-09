@@ -1010,12 +1010,12 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
   const khan = (p: any, loai: string, id: number, bat: boolean) => gv.datKhan(p, loai, id, { khan: bat, khanCu: !bat });
   const gdcn = taiKhoan('gdcn', dk.VAI_GDCN);
 
-  await checkAsync('KHAN-1 · N58 Trao đổi với PH: Head / người giao / GĐCN bật-tắt, người nhận 403; dòng "Của tôi" + Đang theo dõi + panel mang cờ; tin khi bật, gỡ khi tắt; lịch sử; 409; id dùng lại', () => thu(async () => {
+  await checkAsync('KHAN-1 · N58 Trao đổi với PH: Head / người giao / GĐCN / người phụ trách (N167) bật-tắt, người ngoài 403; dòng "Của tôi" + Đang theo dõi + panel mang cờ; tin khi bật, gỡ khi tắt; lịch sử; 409; id dùng lại', () => thu(async () => {
     const sid = moiEm(); const id = baoPhViPham(sid);
-    assert(await ma(() => khan(tvv, 'bao_ph', id, true)) === 403, 'người nhận theo luật (TVV) bật → 403');
+    assert(await ma(() => khan(gvbm, 'bao_ph', id, true)) === 403, 'người ngoài (GVBM) bật → 403');   // N167: người phụ trách (TVV) bật được — xem dưới
     const k = khan(ql, 'bao_ph', id, true);
     assert(k.khan === true && k.coTheKhan === true, `Head bật: ${k.khan} ${k.coTheKhan}`);
-    assert(gv.xemGiaoViec(tvv, 'bao_ph', id).khan === true && gv.xemGiaoViec(tvv, 'bao_ph', id).coTheKhan === false, 'TVV thấy cờ, không bật / tắt được');
+    assert(gv.xemGiaoViec(tvv, 'bao_ph', id).khan === true && gv.xemGiaoViec(tvv, 'bao_ph', id).coTheKhan === true, 'TVV thấy cờ + bật / tắt được (N167: người phụ trách việc của mình)');
     const dong = items(tvv, { chiNhom: NHOM_VIEC_TVV }).find((x) => x.key === `bao-ph:${id}`);
     assert(dong?.khan === true, `dòng luật của TVV mang cờ: ${JSON.stringify(dong?.khan)}`);
     assert(tin(`gv:bao_ph:${id}:khan:`).includes(tvv.userId), 'người nhận (theo luật) có MỘT tin khi bật');
@@ -1030,13 +1030,13 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     khan(ql, 'bao_ph', id, false);
     assert(!chuaDoc().length && !tin(`gv:bao_ph:${id}:khan:`).length, 'tắt: gỡ tin khẩn chưa đọc của người nhận lẫn người theo dõi, không gửi tin mới');
     assert(!items(tvv, { chiNhom: NHOM_VIEC_TVV }).find((x) => x.key === `bao-ph:${id}`)?.khan, 'tắt: dòng hết cờ');
-    /* người giao (TVV giao cho Admin) bật được; người nhận (Admin) 403; GĐCN chi nhánh bật được */
+    /* người giao (TVV giao cho Admin) bật được; người nhận (Admin) bật được (N167: người phụ trách việc của mình); GĐCN chi nhánh bật được */
     giao(tvv, 'bao_ph', id, admin.userId);
-    assert(await ma(() => khan(admin, 'bao_ph', id, true)) === 403, 'người được giao bật → 403');
+    assert(khan(admin, 'bao_ph', id, true).khan === true && khan(admin, 'bao_ph', id, false).khan === false, 'người được giao bật / tắt được (N167)');
     assert(khan(tvv, 'bao_ph', id, true).khan === true, 'người giao bật được');
     assert(items(admin).find((x) => x.key === `bao-ph:${id}`)?.khan === true, 'dòng giao cho Admin mang cờ');
     assert(khan(gdcn, 'bao_ph', id, false).khan === false, 'GĐCN chi nhánh tắt được');
-    assert(JSON.stringify(lanKhan('bao_ph', id).map((l) => l.moi)) === JSON.stringify(['1', '0', '1', '0']), `lịch sử: ${JSON.stringify(lanKhan('bao_ph', id))}`);
+    assert(JSON.stringify(lanKhan('bao_ph', id).map((l) => l.moi)) === JSON.stringify(['1', '0', '1', '0', '1', '0']), `lịch sử (Head · Admin được giao · người giao / GĐCN): ${JSON.stringify(lanKhan('bao_ph', id))}`);
     assert(gv.xemGiaoViec(ql, 'bao_ph', id).lichSu.some((l: any) => l.truong === 'khan'), 'lịch sử ở khối panel');
     khan(ql, 'bao_ph', id, true);
     gv.donViec('bao_ph', [id]);
@@ -1119,16 +1119,15 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     }
   });
 
-  await checkAsync('KHAN-2 · việc giao tay: người giao / Head bật, người nhận 403; bảng + "Của tôi" + panel mang cờ, khẩn lên đầu; con của việc khẩn chỉ "cha khẩn", không vào lọc Khẩn cấp; xoá việc dọn cờ', () => thu(async () => {
+  await checkAsync('KHAN-2 · việc giao tay: người giao / Head / người nhận (N167) bật, người ngoài 403; bảng + "Của tôi" + panel mang cờ, khẩn lên đầu; con của việc khẩn chỉ "cha khẩn", không vào lọc Khẩn cấp; xoá việc dọn cờ', () => thu(async () => {
     const cha = mg.createMgmtTask(ql, { title: 'KHAN việc tay', branchId: mbId, assigneeUserId: gvcn.userId, due: addDays(TODAY, 9) });
     const thuong = mg.createMgmtTask(ql, { title: 'KHAN việc thường', branchId: mbId, assigneeUserId: gvcn.userId, due: addDays(TODAY, 1) });
     const con = mg.createMgmtTask(ql, { title: 'KHAN việc con', parentTaskId: cha.id, assigneeUserId: gvbm.userId, due: addDays(TODAY, 3) });
-    assert(await ma(() => khan(gvcn, 'van_hanh', cha.id, true)) === 403, 'người nhận bật → 403');
     assert(await ma(() => khan(tvv, 'van_hanh', cha.id, true)) === 403, 'người ngoài bật → 403');
     const d = khan(ql, 'van_hanh', cha.id, true);
     assert(d.khan === true, 'người giao (Head) bật');
     assert(mg.mgmtTaskDetail(ql, cha.id).khan === true && mg.mgmtTaskDetail(ql, cha.id).viewer.canKhan === true, 'panel: cờ + quyền');
-    assert(mg.mgmtTaskDetail(gvcn, cha.id).viewer.canKhan === false, 'người nhận không có quyền bật / tắt');
+    assert(mg.mgmtTaskDetail(gvcn, cha.id).viewer.canKhan === true, 'N167: người nhận (phụ trách) bật / tắt được');
     const rows = mg.listMgmtTasks(ql, {}).rows;
     const i = rows.findIndex((r: any) => r.id === cha.id), j = rows.findIndex((r: any) => r.id === thuong.id);
     assert(rows[i].khan === true && i < j, `bảng: khẩn lên trước việc hạn sớm hơn (${i} < ${j})`);

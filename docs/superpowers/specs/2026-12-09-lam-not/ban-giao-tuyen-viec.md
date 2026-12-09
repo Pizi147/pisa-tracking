@@ -85,7 +85,11 @@ Khuyến nghị: chỉ #1 thành tuyến (ô mặc định TẮT, cùng mẫu L3
 
 - **Chủ SP chốt 08/12 (N177, plan.md #2786) ý 17.4 #1:** Kết thúc học bình thường → KHÔNG việc, chỉ chuông (S5 lo chuông). Dừng học GIỮA CHỪNG (chưa thi thật) → ô "Tạo việc" như L34 (việc chính + TVV báo PH + BPXL gỡ lịch MT còn lại); không tích → chỉ chuông. Làm SAU PR ① (cùng nhánh PR ② hoặc PR nhỏ riêng). #2 (kết luận FT) giao S5.
 
+  - **Máy chủ N177 xong 09/12 (nhánh `claude/n177-dung-hoc`):** giữa chừng = lộ trình đang chạy chưa có KQ thi thật (điều kiện của `cotSauThi`) VÀ lớp đang học chưa kết thúc (`trangThaiHv.ts` `dungGiuaChung`, một câu). Xem trước Kết thúc trả `giuaChung: true` → web hiện ô "Tạo việc" (mặc định TẮT, `TAO_VIEC_MAC_DINH.dung_hoc`). Tích → `tuyenLe('dung_hoc')` SAU khi ghi trạng thái: việc chính "Dừng học · HV" + con "TVV báo PH" (TVV của em) · "BPXL gỡ lịch MT còn lại"; người nhận việc không nhận thêm chuông Kết thúc học (`boChuongKetThuc` trong `gomKetThucHoc`), GVCN vẫn chuông. Hoàn tác Kết thúc → Dừng hẳn (`dungTuyenLe`). Hàng loạt không có ô (như L34). Kiểm TLE-11. Web (ô trong hộp Kết thúc) → S4.
+
 ## 6. Tiến độ
+- 09/12 đêm: #2797, #2802 đã merge. **Web N177 (S3, nhánh `claude/n177-web`)**: ô "Tạo việc" trong hộp Kết thúc học khi `giuaChung` (một em, tắt sẵn), `khop-khac-n177.md`, ảnh cặp ở scratchpad. Bấm thử lưu + Hoàn tác đạt; chờ chủ SP duyệt ảnh.
+- 09/12 (trạng thái, PTA nhắn): **máy chủ xong, web chờ S4** — #2797 tên ghi đè (gộp main daffac9ad, 515 phép + tốc độ đạt; đo: tự thêm lại theo dõi 40 câu, thêm 20 người 34 / 36) · #2802 N177 (TLE-11; nhóm liên quan 930 phép + tốc độ 93 đạt). Hàng check: #2797 trước, #2802 sau — chờ PTA nhắn lượt; lúc chạy check bỏ nháp, phần máy chủ merge trước. Web (ô sửa tên + lịch sử `ten`; ô "Tạo việc" hộp Kết thúc khi `giuaChung`) PTA giao S4.
 - 09/12: đọc hiện trạng, soạn thiết kế, nhắn PTA D1–D3 + XM-1 XM-2.
 - 09/12: D2 phần máy chủ xong (commit WIP): lệnh "Từ tuần" không hạn bàn giao = `tat` → không việc TVV / Nhận thông tin (đang mở thì đóng `system_khong_ban_giao`, bật lại mở lại), chỉ chuông. Kiểm `S3-L30` (prChuyenLopSuaSai) đạt. Chờ PTA chốt D1 D3 XM.
 - 08/12: D1 + L31 + L32/L34 máy chủ xong (commit 9a9464eaa, 43ebe0b4a, 33b1f2cc3); kiểm prTuyenLe + LPB-10 (L31) đạt, trần TRAN_TUYEN_LE (tích +18 câu). PTA: XM-2 tách PR sau; check lượt 4 (sau S2 → S1 → S9).
@@ -147,6 +151,24 @@ Lỗ hổng chính: không bước nào sửa tên được · NG / GC không s�
 6. Bỏ = Dừng hẳn cả tuyến + Mở lại; lệnh vẫn còn.
 
 Chia 2 PR máy chủ (①, ② như trên). **PR ① tách từ main SAU khi PR L30–L34 merge.** Mỗi PR: mục "Tốc độ + compute" (quyền tính từ dòng đã đọc, 0 câu thêm; đo trước / sau các đường /my-work) · test quyền từng đường · `/security-review` + `/code-review high`.
+
+### 7.5 N167 PR ① máy chủ — phần quyền đã làm (nhánh `claude/tuyen-quyen-n167`, chồng lên `claude/theo-doi-mac-dinh`, 08/12)
+- `giaoViec.quyenTuyen(p, v)` = người phụ trách · Head / QT / CX / GĐCN (`quanKhanCn`) · người giao · người giữ việc chính (`giuChinh`). Áp OR lên luật cũ cho đổi người, theo dõi, hạn, mô tả, Khẩn (không bớt quyền cũ nào).
+- Người giữ việc chính: việc của lượt SOS = GVCN / Head của HV (`quanYThucNho`, cùng cờ `chaCuaLuot.coTheSua`); Chuyển lớp / Đổi GV (Trao đổi PH của lệnh · Nhận thông tin · Bàn giao chuyển lớp · Bàn giao đổi GV) = người phụ trách việc chính `tasks` còn mở, còn hoạt động ở chi nhánh việc. +1 câu, chỉ khi các điều kiện rẻ hơn không đạt; nhớ trên đối tượng việc (request ghi không nhớ `nho`).
+- Đường hạn riêng (`suaHanBaoPh`, `suaHanPhoiHop`) nhận `daKiem` từ `/giao-viec/:loai/:id/han` (đã kiểm `quyenTuyen`); đường cũ `/y-thuc/bao-ph/:id/han`, `/phoi-hop-sos/:id/han` giữ luật riêng.
+- Việc vận hành / việc chính (`mgmttasks`): người giao (còn hiệu lực) sửa theo danh sách trắng như người giữ việc cha (tên, mô tả, hạn, người, theo dõi); người phụ trách + tên, mô tả; Khẩn + người phụ trách, người giữ việc cha. Cờ mới `viewer.canSuaTen` (web S4 nối); `canDoiNguoi` + người giao.
+- GĐCN mang `roleKey: 'manager'` (VAI_NHU) nên đã nằm trong `vaiQuanLy` / `quanLyVanHanh` — không cần thêm.
+- Test: `prN167Quyen` (4 ca); sửa test luật cũ theo N167: KHAN-1, KHAN-2 (người nhận bật Khẩn), prBaoPh0 TUYEN-1 (người giao việc con sửa được), prVanHanh VH1-3 + prN119 N119-5 (người phụ trách sửa tên → đổi sang trường quản lý 403).
+- Tốc độ + compute: đường đọc /my-work không đổi (quyền chỉ ở panel / ghi). GV1-HT tự thêm lại theo dõi 38 câu (= trước); `GET /mgmt-tasks/:id` TVV 18 câu (= trước, cờ Khẩn dùng lại `q`). tocDo 93/93 đạt.
+- **[XM] cho PTA:** (1) 7.4.1 "bước máy sinh → PT sửa hạn thẳng" trái N119 ② (TVV / BPXL nhận việc con SOS theo luật chỉ đề nghị hạn — test CVC-1/2). Chưa đổi, giữ N119 ②; chốt thì bỏ nhánh `att` trong `chiDeNghiHan`. (2) Tên ghi đè bước máy sinh: hiện ở danh sách (/my-work, tuyến, Đang theo dõi) cần JOIN bảng tên vào các câu đường nóng — đề xuất làm cùng PR ② hoặc PR riêng có số đo; Hoàn tác tên / mô tả / hạn / Khẩn = ghi ngược bằng so-và-đổi (`…Cu`), không cần `ghi_dao`. (3) Bàn giao môn (`ban_giao_mon`) chưa có người giữ việc chính (chưa rõ nối tuyến nào).
+- **PTA chốt 08/12:** (1) theo N167: việc / bước MÁY sinh theo tuyến (việc con SOS của TVV / BPXL) → người phụ trách sửa hạn thẳng (lịch sử, chuông người theo dõi); người nhận qua giao tay vẫn N119 ② Đề nghị hạn — ĐÃ LÀM (`chiDeNghiHan` bỏ nhánh `att`; CVC-1/2, N167-3 sửa theo, CVC-2 giữ một phép giao tay → chỉ đề nghị; 434 kiểm đạt). (2) Tên ghi đè tách PR riêng (hoặc gộp PR ②) có số đo trước / sau trên /my-work, tuyến, Đang theo dõi; PR ① chỉ quyền + lịch sử + Hoàn tác (so-và-đổi). (3) `ban_giao_mon` chưa hỏi lại — để PR sau.
+
+### 7.6 PR tên ghi đè (nhánh `claude/ten-ghi-de`, chồng lên `claude/tuyen-quyen-n167` #2792 nháp — 08/12)
+- Thiết kế S3: bảng `viec_ten (loai, ref_id, ten, sua_boi, sua_luc, PK(loai, ref_id))` — chỉ dòng ĐÃ đổi tên; `ten` = phần tên việc (không " · HV"); về tên máy = xoá dòng.
+- Đọc: `tenGhiDe()` nhớ theo tiến trình (`nhoThamChieu`, trigger `tg_tc_viec_ten_*` tăng phiên bản `tham-chieu`; thêm `viec_ten` vào `NGUON_THAM_CHIEU`) → 0 câu ở /my-work (`ganKhan` đổi `tieuDe`), tuyến (`dungLo` đổi `buoc.ten`), Đang theo dõi, panel (`docViec.tieuDe`), chuông.
+- Ghi: `PUT /giao-viec/:loai/:id/ten` `{ ten, tenCu }` so-và-đổi (409), quyền = `coTheSuaMoTa` (N167 `quyenTuyen`), lịch sử `viec_giao_lan` truong `ten`, audit; Hoàn tác = gửi lại tên cũ. Khối thêm `tenMay` · `tenRieng` · `coTheSuaTen`. Web: S4.
+- Dọn: thêm `viec_ten` vào mọi nơi dọn `viec_mo_ta` (donViec, xoaHocVien, xoaKetThucLop, thungRac, xoaTaiKhoan, prN166).
+- **09/12 xong:** #2792 sửa P2 (requireDoc trước mọi đường ghi + giuChinh) · P3 (người giao VH = lần đổi người gần nhất; việc khép chỉ QL VH sửa hạn), commit 9d2f8288c, test N167-5/6/7. PR tên ghi đè **#2797** (nháp, base #2792): suaTen có requireDoc; viec_ten trong schema.sql sau khối GV-1; prN166 KHÔNG thêm; trần tocDoDuong tuThemLaiTheoDoi 42, themTheoDoi20 38. Test riêng 443/443, tocDo 93/93; check đầy đủ chờ lượt. Tiếp: N177 (mục 5).
 
 ## 8. Ai tự vào theo dõi — loại việc × vai (PTA giao 08/12, chủ SP hỏi; làm ở PR ① N167, thay XM-2)
 Luật: L04 (Head CN + GĐCN; việc về một HV thêm GVBM) · L04a (người có việc con / bước phải làm theo dõi việc chính tới khi xong) · bảng L01a (`luat-cong-viec.md` 83–96).

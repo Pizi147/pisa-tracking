@@ -339,7 +339,7 @@ export async function runPrBaoPh0Tests(t: any) {
     assert(/403/.test(loi(() => mg.updateMgmtTask(loadPrincipal(xl.gvcn), c2.id, { progress: 'doing' }))), 'GVCN đã giao việc cha đi vẫn tick việc con không giao cho mình');
     mg.updateMgmtTask(loadPrincipal(ngoai.id), c2.id, { progress: 'doing' });
     mg.updateMgmtTask(loadPrincipal(xl.gvcn), c.id, { progress: 'doing' });   // người được giao việc con c vẫn tick việc của mình
-    assert(/403/.test(loi(() => mg.editMgmtTask(loadPrincipal(xl.gvcn), c2.id, { title: 'GVCN đã giao đi sửa' }))), 'GVCN đã giao việc cha đi vẫn sửa được việc con');
+    mg.editMgmtTask(loadPrincipal(xl.gvcn), c2.id, { title: 'GVCN đã giao đi sửa' });   // N167: GVCN là NGƯỜI GIAO việc con c2 — vẫn sửa tên / mô tả / hạn / người
   }));
 
   check('TUYEN-1 (PTA rà #2261) · việc con: người giữ việc cha chỉ sửa DANH SÁCH TRẮNG (lap / hangMuc / taskType / groupId / branchId 403); chaLoai sai 400; HV khác chi nhánh 403; cha kết thúc 400; đợt Xử lý trước không dính', () => thu('tuyen1vc2', () => {
