@@ -149,7 +149,9 @@ export function HoTroHocVienTab() {
   const hep = useManHinh('(max-width: 639px)');
   const loc: LocNhanh = (LOC_NHANH as readonly string[]).includes(params.get('loc') ?? '') ? (params.get('loc') as LocNhanh) : 'tat-ca';
   /* CV-TAB (chủ SP 06/11): tab hạng mục ở `nhom=` (tham số sẵn có — link Tổng quan / chuông / Quay lại cũ vẫn đúng); link `loai=` (một loại việc) → tab chứa loại đó. */
-  const tabUrl = params.get('nhom') ? tabTuThamSo(params.get('nhom')!) : params.get('loai') ? nhomViecCua(params.get('loai')!) : null;   // CV-M1: link tab cũ → nhóm mới
+  /* Chuông giao việc / sửa việc (máy chủ `duong: /cong-viec?theo-doi=loai:id`) → tab Đang theo dõi, mở đúng dòng (như `theo=`). */
+  const theoDoiUrl = params.get('theo-doi');
+  const tabUrl = params.get('nhom') ? tabTuThamSo(params.get('nhom')!) : theoDoiUrl ? 'theo-doi' : params.get('loai') ? nhomViecCua(params.get('loai')!) : null;   // CV-M1: link tab cũ → nhóm mới
   /* OV-11f (TQ-2): `loai=` (từ Tổng quan, vd "PA chưa có Kết quả") lọc ĐÚNG loại việc — số ở ô = số việc nơi mở; đổi nhóm / Xoá lọc thì bỏ. */
   const loai = !params.get('nhom') && params.get('loai') ? params.get('loai') : null;
   const viec = params.get('viec');
@@ -735,7 +737,7 @@ export function HoTroHocVienTab() {
   /* Tên nhóm cho thẻ "Hết việc" — cùng nhãn tab (QL: "Việc quản lý"). */
   const tenNhom = tenTab;
   /* GV-2: tab "Đang theo dõi" — việc đang mở ở panel chỉ đọc (`theo=loai:id`, cùng kiểu `viec=`); dòng chọn nhớ bản dòng (panel đứng khi tải lại). */
-  const theo = tab === 'theo-doi' ? params.get('theo') : null;
+  const theo = tab === 'theo-doi' ? params.get('theo') ?? theoDoiUrl : null;
   const [theoDong, setTheoDong] = useState<DongTd | null>(null);
   /* TUYEN-3: dòng tuyến khoá `tuyen:{loai}:{khoa}` (như `khoaTd`, không import để TabTheoDoi tải khi cần). */
   const khoaTheo = (d: DongTd) => (d.tuyen ? `tuyen:${d.tuyen.loai}:${d.tuyen.khoa}` : `${d.loai}:${d.refId}`);
@@ -1024,7 +1026,7 @@ export function HoTroHocVienTab() {
           {tab === 'duyet' && <HopChoDuyet branchId={branchId} khuPanel={khuDuyet} khuLoc={khuLocDuyet} />}
           {/* RA-LOI-0711i: tab đang hiện chính danh sách bài chấm chéo thì không ghi "không có việc" ngay trên danh sách đó. */}
           {chiCc && tab !== 'duyet' && !trongTab.some(laViecChamCheo) && <p className="m-0 mb-3 text-sm text-slate-400">{t('Bạn không có việc đang mở.')}</p>}
-          {tab === 'theo-doi' && <DsTheoDoi chon={theo} onMo={(d) => boChuRoi(() => moTheo(d))} onCo={setTheoDong} nho={uid != null ? `u${uid}:theo-doi` : undefined} />}
+          {tab === 'theo-doi' && <DsTheoDoi chon={theo} onMo={(d) => boChuRoi(() => moTheo(d))} onCo={(d) => { setTheoDong(d); if (khoaTheo(d) !== theo) setParam('theo', khoaTheo(d)); }} nho={uid != null ? `u${uid}:theo-doi` : undefined} />}
           {data && !data.scopeEmpty && tab !== 'duyet' && tab !== 'theo-doi' && mucHien.length === 0 && tt !== 'da' && (
             /* Tab "Việc quản lý" rỗng: một dòng + "Nhóm…" (N128 ④: bảng giao việc riêng đã bỏ); "+ Giao việc" đã ở đầu trang. */
             /* PTA 08/12 (v34 b6): hộp rỗng không viền — mẫu a6 / b6. v35 a4 (rà A): đang tìm — chỉ thẳng ô nhóm còn việc khớp, rồi việc đã hoàn thành khớp. */

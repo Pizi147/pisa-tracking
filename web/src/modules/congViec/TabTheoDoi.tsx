@@ -66,7 +66,9 @@ export function DsTheoDoi({ chon, onMo, onCo, nho }: { chon: string | null; onMo
   const nhomTuyen = [...new Set(tuyen.filter((x) => x.trangThai === 'mo').map((x) => tenTuyen(x.tuyen!)))].sort((a, b) => thuTu(a) - thuTu(b))
     .map((l) => ({ l, mo: tuyen.filter((x) => x.trangThai === 'mo' && tenTuyen(x.tuyen!) === l) }));
   useEffect(() => {
-    const d = chon ? [...tuyen, ...(data?.nhom ?? []).flatMap((g) => [...g.mo, ...g.vuaXong])].find((x) => khoaTd(x) === chon) : null;
+    const ds = chon ? [...tuyen, ...(data?.nhom ?? []).flatMap((g) => [...g.mo, ...g.vuaXong])] : [];
+    /* Link chuông `theo-doi=loai:id` — việc đã gộp vào tuyến thì khớp theo việc, panel mở tuyến chứa nó. */
+    const d = ds.find((x) => khoaTd(x) === chon) ?? ds.find((x) => `${x.loai}:${x.refId}` === chon) ?? null;
     if (d) onCo(d);
   }, [data, chon]);   // eslint-disable-line react-hooks/exhaustive-deps
   const khoa = nho ? `pisa.cv.gap.${nho}` : null;
