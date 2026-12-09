@@ -210,6 +210,23 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
     } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
   };
   /*
+   * L05 c7 (PTA chốt 09/12): GVCN lớp nguồn / QL bỏ (✕) môn chưa ghi khỏi bàn giao của em — cả phiếu đã xác nhận. Lui = Hoàn tác ngắn hoặc dòng mờ "Khôi phục"
+   * (câu đã ghi giữ nguyên). Việc GVBM của môn đó tự bớt em (hết em thì hết việc) — máy chủ tính lại, không chuông.
+   */
+  const boDuoc = !chiDoc && (ghi || dto.nguoiXem.ql) && !!em && em.trangThaiLenh !== 'huy';
+  const boMon = async (e: PhieuEm, m: { ma: string; ngan: string }, bo: boolean) => {
+    const goi = (b: boolean) => api.post(`/lenh-chuyen/${e.lenhId}/ban-giao-mon/bo`, { mon: m.ma, bo: b });
+    const lamMoi = () => { invalidate('/lenh-chuyen'); invalidate('/classes'); invalidate('/my-work'); invalidate('/students'); reload(); };
+    setBusy(true);
+    try {
+      await goi(bo);
+      lamMoi();
+      if (bo) toast.hoanTac(t('Đã bỏ môn {mon} khỏi bàn giao {ten}', { mon: m.ngan, ten: e.ten }), async () => {
+        try { await goi(false); lamMoi(); } catch (x: any) { toast.push('error', x.message); }
+      });
+    } catch (x: any) { toast.push('error', x.message); } finally { setBusy(false); }
+  };
+  /*
    * N126 ⑩ · N128 ② (chủ SP 02/12): câu từng môn = ô bấm là viết, tự lưu khi rời ô (như Bàn giao môn) — bỏ "Viết" + Lưu + Đóng. GVCN / Head viết thay phần GVBM
    * được: máy chủ ghi đúng người viết (`nguoi_ghi`, `dien_thay`, nhật ký) và việc GVBM tính xong (đếm theo câu đã có). Ô rỗng không lưu (máy chủ đòi một câu).
    */
@@ -374,9 +391,20 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
                           </span>
                         )}
                       </div>
+                      {boDuoc && !(m.noiDung && !m.lamLai) && !m.cungGv && s0?.tt !== 'xong' && (
+                        <button type="button" className="btn btn-sm btn-ghost bg-mon-bo-nut" disabled={busy} title={t('Bỏ môn này khỏi bàn giao')}
+                          aria-label={t('Bỏ môn {mon} khỏi bàn giao {ten}', { mon: m.ngan, ten: em.ten })} onClick={() => void boMon(em, m, true)}>✕</button>
+                      )}
                     </li>
                   );
                 })}
+                {em.monBo.map((m) => (
+                  <li key={`bo-${m.ma}`} className="bg-mon-hang bg-mon-da-bo">
+                    <abbr title={m.ten} className="no-underline">{m.ngan}</abbr>
+                    <span className="text-faint">{t('Đã bỏ khỏi bàn giao')}{boDuoc && <> · <button type="button" className="border-0 bg-transparent p-0 font-semibold text-[color:var(--accent)] hover:underline disabled:opacity-60"
+                      disabled={busy} aria-label={t('Khôi phục môn {mon} vào bàn giao {ten}', { mon: m.ngan, ten: em.ten })} onClick={() => void boMon(em, m, false)}>{t('Khôi phục')}</button></>}</span>
+                  </li>
+                ))}
                 {em.writingCu && (
                   <li className="bg-mon-hang">
                     <span className="text-slate-500">W</span>

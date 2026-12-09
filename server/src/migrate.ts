@@ -122,6 +122,7 @@ import { migratePrN170 } from './migrate/prN170.ts';
 import { migratePrTenGhiDe } from './migrate/prTenGhiDe.ts';
 import { migratePrN169 } from './migrate/prN169.ts';
 import { migratePrN163 } from './migrate/prN163.ts';
+import { migratePrL05c7 } from './migrate/prL05c7.ts';
 import { migratePrA3MoLaiPa } from './migrate/prA3DuLieu.ts';
 import { migratePrN172 } from './migrate/prN172.ts';
 import { migratePrN159 } from './migrate/prN159.ts';
@@ -697,6 +698,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrN159(conn, applied));
   /* N167 tên ghi đè (PTA 08/12, SAU TL-NEN): bảng viec_ten + trigger tham-chieu (chỉ thêm, chạy lặp được). */
   buoc(() => migratePrTenGhiDe(conn, applied));
+  /* L05 c7 (PTA chốt 09/12): lenh_chuyen_lop.mon_bo — môn bỏ khỏi bàn giao (chỉ thêm cột, chạy lặp được). */
+  buoc(() => migratePrL05c7(conn, applied));
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');
   return { applied, skipped };

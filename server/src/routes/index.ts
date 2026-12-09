@@ -2465,6 +2465,12 @@ api.post('/lenh-chuyen/:id/ban-giao-mon/go-chen', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return { ok: banGiaoSvc.goMonVuaChen(principalOf(req), pInt(req, 'id'), String(req.body?.mon ?? ''), String(req.body?.noiDung ?? '')) };
 }));
+/** L05 c7: GVCN lớp nguồn / QL bỏ (✕) hoặc khôi phục một môn khỏi bàn giao của một em — `{ mon, bo }`. */
+api.post('/lenh-chuyen/:id/ban-giao-mon/bo', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  banGiaoSvc.boMonBanGiao(principalOf(req), pInt(req, 'id'), String(req.body?.mon ?? ''), req.body?.bo !== false);
+  return { ok: true };
+}));
 api.post('/lenh-chuyen/:id/xac-nhan', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   banGiaoSvc.xacNhanBanGiao(principalOf(req), pInt(req, 'id'), String(req.body?.nhanXetChung ?? ''));

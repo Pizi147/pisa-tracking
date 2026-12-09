@@ -568,10 +568,15 @@
   .bg-mon-hang { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); align-items: baseline; gap: 0 12px; padding: 10px 14px; font-size: 14px; }
   .bg-mon-hang + .bg-mon-hang { border-top: 1px solid var(--line); }
   /* N126 ⑩ (d17 `.mon-bg`): lưới chung — cột môn rộng theo nhãn dài nhất ("L + R + G+V + P" một dòng), mọi hàng thẳng cột; ô chữ bấm là viết. */
-  .bg-mon.bg-mon-luoi { display: grid; grid-template-columns: max-content minmax(0, 1fr); }
+  .bg-mon.bg-mon-luoi { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto; }
   .bg-mon.bg-mon-luoi > .bg-mon-hang { grid-column: 1 / -1; grid-template-columns: subgrid; align-items: start; gap: 0 14px; padding: 8px 14px; }
   .bg-mon.bg-mon-luoi > .bg-mon-hang > :first-child { padding-top: 9px; font-weight: 600; white-space: nowrap; color: var(--text); }
-  .bg-mon.bg-mon-luoi > .bg-mon-hang > :last-child > span.text-faint:first-child { display: block; padding-top: 9px; }
+  .bg-mon.bg-mon-luoi > .bg-mon-hang > :nth-child(2) > span.text-faint:first-child { display: block; padding-top: 9px; }
+  /* L05 c7: ✕ bỏ môn ở cột cuối (hàng không có ✕ để trống cột); môn đã bỏ = hàng mờ + "Khôi phục". */
+  .bg-mon.bg-mon-luoi .bg-mon-bo-nut { margin-top: 4px; min-width: 32px; justify-content: center; padding-inline: 0; color: var(--text-faint); }
+  .bg-mon.bg-mon-luoi .bg-mon-bo-nut:hover { color: var(--text); }
+  .bg-mon.bg-mon-luoi > .bg-mon-hang.bg-mon-da-bo > :first-child { color: var(--text-faint); font-weight: 500; text-decoration: line-through; }
+  @media (max-width: 639px) { .bg-mon.bg-mon-luoi .bg-mon-bo-nut { min-width: 44px; min-height: 44px; margin-top: 0; } }
   .bg-mon.bg-mon-luoi > .bg-mon-hang > span:last-child { padding-top: 9px; }
   /* Critique (P1): hàng môn phẳng như d17 — ô không viền tới khi rê / gõ; chữ trong ô thẳng mép với chữ mờ dưới (bù padding ô). */
   .bg-mon.bg-mon-luoi textarea { min-height: 40px !important; padding: 8px 8px !important; margin-left: -9px; width: calc(100% + 9px) !important;
