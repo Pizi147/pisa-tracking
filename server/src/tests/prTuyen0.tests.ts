@@ -81,6 +81,8 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     assert(cho.buoc[2].nguoi === tvv.fullName && cho.buoc[2].chiTiet === 'sau khi xử lý' && cho.buoc[1].laToi, `bước sau: ${JSON.stringify(cho.buoc[2])}`);
     /* L18 (chủ SP 07/12): danh sách vi phạm trong phần mở của bước "GV ghi" ghi ngày dd/mm/yyyy, không ISO. */
     assert(/^\d{2}\/\d{2}\/\d{4} · /.test(cho.buoc[0].noiDung ?? '') && !/\d{4}-\d{2}-\d{2}/.test(cho.buoc[0].noiDung ?? ''), `ngày vi phạm: ${cho.buoc[0].noiDung}`);
+    /* L14 (mockup c1): nhãn phần mở theo loại bước — GV ghi = Vi phạm. */
+    assert(cho.buoc[0].nhanNd === 'vi_pham', `nhãn GV ghi: ${cho.buoc[0].nhanNd}`);
     /* TUYEN-1 (N74): tuyến chờ xử lý trả tên MỘT Head chi nhánh em (`headCua`) — web xem trước ○ Head duyệt khi chọn khác mặc định; tuyến lần xử lý không có trường này. */
     assert(cho.head === ql.fullName, `head: ${cho.head} ≠ ${ql.fullName}`);
     const viecTvv = soViec(tvv); const tinTruoc = soTin();
@@ -103,6 +105,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     bp.ghiKetQuaBaoPh(tvv, { viecIds: [x.buoc[2].viec.id], ketQua: 'da_bao', ghiChu: 'Đã gọi mẹ HV, mẹ hứa nhắc HV' });
     const xong = tuyen(gvcn, 'vi_pham', m.id);
     assert(xong.ketThuc && xong.buoc[2].trangThai === 'xong' && xong.buoc[2].noiDung === 'Đã gọi mẹ HV, mẹ hứa nhắc HV', `xong: ${JSON.stringify(xong.buoc[2])}`);
+    assert(xong.buoc[1].nhanNd === 'ghi_chu' && xong.buoc[2].nhanNd === 'ket_qua', `nhãn xử lý / PH: ${xong.buoc[1].nhanNd} · ${xong.buoc[2].nhanNd}`);   // L14
     assert(theoDoi(gvcn).find((r) => r.khoa === String(m.id))?.ketThuc === true, 'GVCN: tuyến xong vẫn ở Vừa xong (7 ngày)');
     assert(!theoDoi(tvv).some((r) => r.khoa === String(m.id)), 'TVV làm bước CUỐI → không theo dõi');
   }));
@@ -138,6 +141,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     const x = tuyen(gvcn, 'vi_pham', mid);
     assert(ten(x) === 'GV ghi 1 vi phạm:xong → GVCN xử lý:xong → TVV trao đổi với PH:xong → TVV trao đổi với PH:xong → Đã thu hồi:bo → TVV báo lại PH:dang', `thu hồi: ${ten(x)}`);
     assert(x.buoc[2].chiTiet === 'Chưa liên hệ được · lần 1' && x.buoc[3].chiTiet === 'Đã báo PH', 'vòng lặp "Chưa liên hệ được" thêm dòng, không ghi đè');
+    assert(x.buoc[2].nhanNd === 'ghi_chu' && x.buoc[4].nhanNd === 'ly_do' && x.buoc[4].noiDung === 'Ghi nhầm HV, thu hồi lần xử lý', `nhãn lần gọi / thu hồi: ${JSON.stringify([x.buoc[2], x.buoc[4]])}`);   // L14
     assert(x.dangO?.ten === 'TVV báo lại PH' && x.dangO.nguoi === tvv.fullName, `đang ở: ${JSON.stringify(x.dangO)}`);
   }));
 
@@ -223,6 +227,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     ph.confirmCoordination(gvcn, ids[0], { performedOn: TODAY, note: 'Đã nói chuyện với HV sau giờ' });
     const b = tuyen(gvcn, 'phoi_hop', att);
     assert(b.ketThuc && b.buoc[0].trangThai === 'xong' && b.buoc[0].noiDung === 'Đã nói chuyện với HV sau giờ', `xong: ${JSON.stringify(b.buoc[0])}`);
+    assert(b.buoc[0].nhanNd === 'ghi_chu', `nhãn phối hợp: ${b.buoc[0].nhanNd}`);   // L14
     assert(!theoDoi(gvcn).some((d) => d.loai === 'phoi_hop' && d.khoa === String(att)), 'GVCN làm bước cuối → không theo dõi');
   }));
 
@@ -251,6 +256,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     bp.ghiKetQuaBaoPh(tvv, { viecIds: [baoPhId], ketQua: 'da_bao', ghiChu: 'Đã báo mẹ HV lịch họp' });
     const c = tuyen(bpxl, 'phoi_hop', att);
     assert(c.buoc[1].trangThai === 'xong' && c.buoc[1].khongQuyen && !('noiDung' in c.buoc[1]) && !c.buoc[1].coNoiDung, `BPXL: Trao đổi với PH không noiDung: ${JSON.stringify(c.buoc[1])}`);
+    assert(!('nhanNd' in c.buoc[1]), 'BPXL: không nhận nhãn nội dung khi không đọc được nội dung');   // L14
     assert(c.buoc[0].laToi && c.dangO?.ten === 'BPXL xếp lịch họp', `BPXL: Xếp lịch là của mình: ${JSON.stringify(c.dangO)}`);
     /* BPXL ngoài tuyến (lượt khác) → 403. */
     const khac = luot(moiEm(), ['talk_student']);
@@ -260,6 +266,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     gv.xongPhanMeeting(ql, kq, { ketQua: 'HV hứa đi học đều' });
     const d = tuyen(gvcn, 'phoi_hop', att);
     assert(d.ketThuc && d.buoc[0].chiTiet === 'tự xong' && d.buoc[2].noiDung === 'HV hứa đi học đều', `sau Kết quả: ${ten(d)} · ${JSON.stringify(d.buoc[0])}`);
+    assert(d.buoc[2].nhanNd === 'ket_qua', `nhãn Kết quả họp: ${d.buoc[2].nhanNd}`);   // L14
   }));
 
   await checkAsync('TUYEN0-7 · HV SOS 3 (Trao đổi gia đình + Meeting GĐCN): ĐÚNG MỘT bước Trao đổi với PH (TVV, BAOPH-0 C8) · Meeting không Trao đổi với PH riêng · Kết quả meeting dưới cùng', () => thu(() => {
@@ -442,6 +449,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     th.traLoiTinhHinh(gvcn, b, { traLoi: 'HV học tốt, chăm làm bài tập' });
     const z = tuyen(tvv, 'tinh_hinh', b);
     assert(z.ketThuc && z.buoc[1].noiDung === 'HV học tốt, chăm làm bài tập', `trả lời: ${JSON.stringify(z.buoc[1])}`);
+    assert(z.buoc[1].nhanNd === 'tra_loi', `nhãn trả lời: ${z.buoc[1].nhanNd}`);   // L14
   }));
 
   await checkAsync('TUYEN0-9 · SỬA CẤP BẬC (N70): GVCN gửi → Head duyệt (đang); Head duyệt → xong', () => thu(() => {
