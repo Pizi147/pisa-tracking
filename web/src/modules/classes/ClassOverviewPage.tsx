@@ -47,7 +47,7 @@ export default function ClassOverviewPage() {
   const { homNay } = useNgayNghiepVu();
   const [params, setParams] = useSearchParams();
   const cheDoUrl = params.get('che-do');
-  const cheDo: CheDoHocVien = cheDoUrl === 'ket-qua' || cheDoUrl === 'thong-tin' ? cheDoUrl : 'diem';
+  const cheDo: CheDoHocVien = cheDoUrl === 'ket-qua' || cheDoUrl === 'tien-do' || cheDoUrl === 'thong-tin' ? cheDoUrl : 'diem';
   const { session } = useSession();
   const vai = vaiXemHocVien(session?.roles);
   const periods = usePeriods();
@@ -245,6 +245,7 @@ export default function ClassOverviewPage() {
       {tab === 'tong-ket' && <TabTongKetLop classId={data.id} />}
       {tab === 'hoc-vien' && (
         <TabHocVienLop lop={data} cheDo={cheDo} moChon={moChon} onCheDo={(m) => doiThamSo({ 'che-do': m === 'diem' ? null : m, em: null, tuan: null })}
+          tuan={params.get('tuan')} onTuan={(w) => doiThamSo({ tuan: w })}
           onDoi={xong} onThemHocVien={() => setViec('hoc-vien')} />
       )}
       {tab === 'y-thuc' && <PanelViec60.Provider value><ClassYThucCard classId={data.id} thuong={thuong} /></PanelViec60.Provider>}

@@ -1155,6 +1155,17 @@
      hàng cao theo nội dung, căn trên. Cột ngắn (dấu ✓ / ✗, số) giữ một dòng. Miễn do-khung g3 ở `scripts/mien-do.json`. */
   .bang-doc .bang > tbody > tr > td { height: auto !important; vertical-align: top; }
   .bang-doc .bang td:is([data-kieu="ten"], [data-linh]), .bang-doc .bang td .bang-phu { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
+  /* S12 (mockup v37 `v37.css`): Tiến độ trên lớp ở hồ sơ lớp — bảng đọc (`.bang-doc`) + vạch dọc giữa cột kỹ năng, hàng "Cả lớp" nền surface-2,
+     ô bấm được (rê: nền + viền trong), ô đang mở hộp / đang nhập viền nhấn; cột khác mờ khi đang ghi bài cả lớp. */
+  .td-lop .bang > tbody > tr > td + td { border-left: 1px solid var(--line); line-height: 1.45; }
+  .td-lop .bang > tbody > tr.hang-lop > td { background: var(--surface-2); border-bottom: 1px solid var(--line-strong); }
+  .td-lop td.sua-duoc { cursor: pointer; }
+  .td-lop td.sua-duoc:hover { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
+  .td-lop td.sua-duoc:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+  .td-lop td.mo { box-shadow: inset 0 0 0 2px var(--accent); background: var(--accent-soft); }
+  .td-lop td.o-nhap { background: var(--surface); }
+  .td-lop td.mo-nhat > * { opacity: .45; }
+  .td-lop .ghi-lop { border: 1px dashed var(--line-strong); background: none; color: var(--accent); font-weight: 600; font-size: 13px; border-radius: 8px; height: 30px; padding: 0 10px; cursor: pointer; }
   /* HTT-3: hàng bấm được nhận focus phím — vòng 2 px quanh cả hàng (vẽ trong ô, không bị khung cuộn cắt). */
   .bang > tbody > tr.bam:focus-visible { outline: none; }
   .bang > tbody > tr.bam:focus-visible > td { box-shadow: inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent); }

@@ -8,6 +8,7 @@ import { NoiDungThongTinLop } from './ThongTinLopPanel.tsx';
 import { BangHoSoLop } from './BangHoSoLop.tsx';
 import { BangDiemLopThuong } from './BangDiemLopThuong.tsx';
 import { BangKqdrLopFt } from './BangKqdrLopFt.tsx';
+import { TienDoLop } from './TienDoLop.tsx';
 import { ThanhChonNhieu, useChonNhieu } from '../students/chonNhieuHocVien.tsx';
 import { HopTamDungKetThuc } from '../students/HopTamDungKetThuc.tsx';
 import type { HoSoLop } from './DauTrangLop.tsx';
@@ -31,13 +32,14 @@ const XemTruocHangLoatPanel = lazyHop(() => import('../students/XemTruocHangLoat
  * PR-LUI-b (06/10): Quản lý / Quản trị có nút "Chọn nhiều học viên" ở cách xem Tổng hợp — ô chọn hiện ngay trên danh sách, thanh thao tác dính đáy
  * (Lưu trữ · Kết thúc học · Huỷ chuyển lớp · Bỏ chọn), bấm một việc ra panel xem trước rồi xác nhận.
  */
-export type CheDoHocVien = 'diem' | 'ket-qua' | 'thong-tin';
+export type CheDoHocVien = 'diem' | 'ket-qua' | 'tien-do' | 'thong-tin';
 /** Tên cách xem — cũng là chi tiết của nút "‹ Hồ sơ lớp …" khi đi từ hồ sơ lớp sang hồ sơ khác (PR-OV5b). */
 export const CHE_DO_NHAN: Record<CheDoHocVien, string> = {
-  diem: t('Tổng hợp'), 'ket-qua': t('Kết quả đầu ra'), 'thong-tin': t('Thông tin lớp'),
+  diem: t('Tổng hợp'), 'ket-qua': t('Kết quả đầu ra'), 'tien-do': t('Tiến độ trên lớp'), 'thong-tin': t('Thông tin lớp'),
 };
-export function TabHocVienLop({ lop, cheDo: cheDoUrl, moChon, onCheDo, onDoi, onThemHocVien }: {
+export function TabHocVienLop({ lop, cheDo: cheDoUrl, moChon, onCheDo, onDoi, onThemHocVien, tuan = null, onTuan = () => {} }: {
   lop: HoSoLop; cheDo: CheDoHocVien; moChon?: boolean; onCheDo: (m: CheDoHocVien) => void;
+  /** S12: tuần đang xem của cách xem Tiến độ trên lớp (`?tuan=`; null = tuần này). */ tuan?: string | null; onTuan?: (tuan: string | null) => void;
   onDoi: () => void; onThemHocVien: () => void;
 }) {
   /* OV-6b2: lớp liên tục (PET, KET…) — không cách xem Lộ trình tiếp theo. */
@@ -53,7 +55,9 @@ export function TabHocVienLop({ lop, cheDo: cheDoUrl, moChon, onCheDo, onDoi, on
     /* U03 (chủ SP 03/11) + lớp thường (04/11): bỏ hẳn bảng "Cần hỗ trợ" — Case xem ở mở rộng dưới hàng em. */
     'diem',
     /* KET-QUA-DAU-RA-b: việc QL "Kỳ vọng" mở `?che-do=ket-qua` — có em chưa chốt quá 4 tuần thì 0 đợt vẫn mở được (máy chủ trả em chưa chốt). */
-    ...((soDot || cheDoUrl === 'ket-qua') && vai !== 'admin' ? ['ket-qua' as const] : []), ...(vai ? ['thong-tin' as const] : []),
+    ...((soDot || cheDoUrl === 'ket-qua') && vai !== 'admin' ? ['ket-qua' as const] : []),
+    /* S12 (mockup v37, chủ SP 09/12): Tiến độ trên lớp — ai xem được lớp đều đọc (máy chủ `attempt.view`); Admin không xem học thuật. */
+    ...(vai !== 'admin' ? ['tien-do' as const] : []), ...(vai ? ['thong-tin' as const] : []),
   ];
   const cheDo: CheDoHocVien = cacCheDo.includes(cheDoUrl) ? cheDoUrl : 'diem';
   const quyen: QuyenDong = {
@@ -98,7 +102,7 @@ export function TabHocVienLop({ lop, cheDo: cheDoUrl, moChon, onCheDo, onDoi, on
     <button type="button" aria-pressed={chon.bat} onClick={chon.batTat}
       className={`btn h-[30px] px-2.5 text-[13px] max-sm:h-11 ${chon.bat ? 'bg-[color:var(--accent-soft)] text-[color:var(--accent)]' : ''}`}>{chon.bat ? '✓ ' : ''}{t('Chọn nhiều')}</button>
   ) : null;
-  const trongThe = cheDo === 'diem';
+  const trongThe = cheDo === 'diem' || cheDo === 'tien-do';
   /* HSL-LUU-TRU (chủ SP 10/11): lớp đã kết thúc hiện cả em đã lưu trữ (nhãn "Lưu trữ") — số dòng = "n HV" đầu trang = tab Tổng kết. */
   const daKetThuc = lop.status === 'finished';
   return (
@@ -115,6 +119,8 @@ export function TabHocVienLop({ lop, cheDo: cheDoUrl, moChon, onCheDo, onDoi, on
         )
         : cheDo === 'ket-qua'
         ? <BangKqdrLopFt classId={lop.id} />
+        : cheDo === 'tien-do'
+        ? <TienDoLop classId={lop.id} ct={lop.programme?.code ?? lop.kind} tuan={tuan} onTuan={onTuan} cachXem={cachXem} daKetThuc={daKetThuc} />
         : thuong
           ? <BangDiemLopThuong classId={lop.id} maLop={lop.code} quyen={quyen} onDoi={onDoi} chon={coTheChon ? chon : undefined}
               chuongTrinh={lop.programme?.code ?? null} moc={lop.programme?.checkpoints ?? null} lienTuc={!!lop.lienTuc} cachXem={cachXem} nutChon={nutChon} daKetThuc={daKetThuc} />
