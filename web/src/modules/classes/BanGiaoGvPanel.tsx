@@ -1,12 +1,13 @@
 import { MuiChev } from '../../ui/HangNhom.tsx';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { Han } from '../../ui/Han.tsx';
 import { Nhan } from '../../ui/Nhan.tsx';
-import { KhungPanel } from '../../ui/KhungPanel.tsx';
+import { BaoDuongCha, KhungPanel } from '../../ui/KhungPanel.tsx';
+import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import { addDaysIso, cauBanGiao, chuCuaPhan, mondayOfDate, ngay, quyCheBanGiaoGv, shortDate, trangThaiEmBg, tuanLich, type DuLieuChuDaGhi, type GopYGv, type PhieuBanGiaoGvDto } from '@shared/domain/index.ts';
 import { donViHv, t } from '@shared/i18n/index.ts';
 import { DsEmBanGiao, OGopY, TuDienEm, useHangLuu } from './banGiaoChung.tsx';
@@ -157,6 +158,7 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
             aria-disabled={thieu.length > 0} title={thieu.length ? t('Còn {n} HV thiếu góp ý', { n: thieu.length }) : undefined}>{busy ? t('Đang lưu…') : onTiep ? t('Xác nhận · việc tiếp ›') : t('Xác nhận bàn giao')}</button>
         ) : undefined,
       }}>
+      <BaoViecChinh v={dto.viecChinh ?? null} />
       <div className="space-y-4 pt-3">
         <section className="rounded-lg border" style={{ borderColor: 'var(--line)' }}>
           <button type="button" className="flex w-full items-center gap-2 border-0 bg-transparent px-3 py-2 text-left text-sm font-semibold text-slate-200" aria-expanded={moChung} onClick={() => setMoChung((x) => !x)}>
@@ -216,4 +218,16 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
       </div>
     </KhungPanel>
   );
+}
+
+/** S8 L4 (L16): bàn giao là bước của việc chính "Đổi GV · {lớp}" → báo khung panel để có "‹ Quay lại việc chính" (như việc con SOS). Ngoài Công việc (không `MoViecBuoc`) → chỉ chữ. */
+function BaoViecChinh({ v }: { v: { id: number; ten: string } | null }) {
+  const baoCha = useContext(BaoDuongCha);
+  const moViec = useContext(MoViecBuoc);
+  useEffect(() => {
+    if (!baoCha || !v) return undefined;
+    baoCha({ nhan: v.ten, onClick: moViec?.({ loai: 'mgmt', id: v.id }) ?? null, khoa: `mgmt:${v.id}` });
+    return () => baoCha(null);
+  }, [baoCha, v?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
 }

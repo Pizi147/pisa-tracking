@@ -13,6 +13,7 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
   const accounts: any = await import('../platform/accounts.ts');
   const pc: any = await import('../classes/phanCongGv.ts');
   const bg: any = await import('../classes/banGiaoGv.ts');
+  const require_cd: any = await import('../classes/chuDaGhi.ts');
   const mw: any = await import('../worklist/mywork.ts');
   const banGiao: any = await import('../classes/banGiao.ts');
   const standing: any = await import('../students/standing.ts');
@@ -458,5 +459,23 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
     assert(c && c.cotMo && c.cotMo.veLai === true && c.cotMo.nguoiCuViec === gC, JSON.stringify(c));
     const r2 = luu(X, { reading: gC });
     assert(r2.viec === 0 && !viecCua(X).some((v: any) => v.trang_thai === 'mo'), `${JSON.stringify(r2)} · ${JSON.stringify(viecCua(X).map((v: any) => v.trang_thai))}`);
+  }));
+
+  check('S8 L3 + L5 · GV cũ đã rời lớp đọc "Bạn đã ghi" theo khoảng ngày (cắt tới ngày đổi GV, chỉ cột của việc); Lead TVV đọc phiếu còn mở CHỈ ĐỌC; người ngoài 403', () => thu(() => {
+    const cd: any = require_cd;
+    luu(X, { reading: gB });
+    const v = viecCua(X).find((x: any) => x.trang_thai === 'mo' && x.nguoi_cu === gC);
+    assert(v, `việc của C: ${JSON.stringify(viecCua(X))}`);
+    xoaNho();
+    const c = loadPrincipal(gC);
+    const r = cd.chuDaGhiLop(c, X, { tu: addDays(TODAY, -30), den: TODAY });
+    assert(r.khoang.den <= v.hieu_luc && r.em.every((e: any) => Object.keys(e.kyNang).every((k) => k === 'reading') && !e.chung.length), JSON.stringify(r));
+    assert(/ngoài phạm vi/.test(maLoi(() => cd.chuDaGhiLop(loadPrincipal(gF), X, { tu: addDays(TODAY, -30), den: TODAY }))?.message ?? ''), 'GV không liên quan 403');
+    const lead = loadPrincipal(nguoi([{ role: 'lead_consultant', branches: ['MB'] }]));
+    const ph = bg.phieuBanGiaoGv(lead, v.id);
+    assert(ph.id === v.id && !ph.nguoiXem.viet && !ph.nguoiXem.xacNhan, JSON.stringify(ph.nguoiXem));
+    /* S8 L4 (L16): phiếu mang việc chính "Đổi GV · {lớp}" — panel có "‹ Quay lại việc chính". */
+    assert(ph.viecChinh && /^Đổi GV/.test(ph.viecChinh.ten) && one(`SELECT tuyen_loai l FROM tasks WHERE id = ?`, ph.viecChinh.id).l === 'doi_gv', `việc chính: ${JSON.stringify(ph.viecChinh)}`);
+    assert(maLoi(() => bg.ghiGopYGv(lead, v.id, { studentId: emX[0], mon: 'reading', noiDung: 'x' }))?.status === 403, 'Lead TVV ghi → 403');
   }));
 }

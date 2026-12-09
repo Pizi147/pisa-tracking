@@ -2479,6 +2479,10 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cvA-hn { grid-column: -2 / -1; justify-self: end; display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--text-dim); }
   .cvA-hn.sap { color: rgb(var(--soon-rgb)); }
   .cvA-hn.qua { color: rgb(var(--late-rgb)); }   /* L12: hạn đi theo token HẠN (trước `--danger` = màu lỗi) */
+  /* S8 (PTA 09/12, không chỉ màu): sắp = vòng rỗng · quá = chấm đặc, 6 px trước ngày. */
+  .cvA-hn.sap::before, .cvA-hn.qua::before { content: ''; width: 6px; height: 6px; border-radius: 50%; margin-right: -3px; flex: none; }
+  .cvA-hn.sap::before { box-shadow: inset 0 0 0 1.5px currentColor; }
+  .cvA-hn.qua::before { background: currentColor; }
   .cvA-v.cvA-xong .cvA-lop, .cvA-v.cvA-xong .cvA-ai { color: var(--text-faint); font-weight: 500; }
   /* N176 ① (chủ SP 08/12): việc đã xong (mục cuối + dòng vừa xong) mờ MỘT tông — chữ chính về màu phụ; ✓ + ngày xanh ở ô hạn giữ nguyên (không opacity cả dòng). */
   .cvA-v.cvA-dx:not(.cvA-xong) :is(.cvA-ai, .cv-ten-viec, .cv-luot, .cv-viec) { color: var(--text-faint); }

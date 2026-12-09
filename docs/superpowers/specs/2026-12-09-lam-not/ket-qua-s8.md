@@ -75,4 +75,26 @@ N180 xếp cột hồ sơ lớp, N181 khung tab; L40 / L46 trên bản chép DB 
 
 ## Không làm / không kiểm được
 - Lộ trình mới (tuyến `lo_trinh_moi`): không tạo được qua API. Chỉ dựa vào test máy chủ.
-- Quét 375: GV cùng kiểu timeout kịch bản như GVCN; TVV / Lead TVV không chạy (dừng để nhường RAM cho check). Bàn giao ✕ môn ở 375: kịch bản không mở được panel ở dòng đầu, còn bấm tay thì có ✕.
+- Quét 375: GV cùng kiểu timeout kịch bản như GVCN. Bàn giao ✕ môn ở 375: kịch bản không mở được panel ở dòng đầu, còn bấm tay thì có ✕.
+- Quét 375 TVV (23) / Lead TVV (35): đã chạy, không lỗi (TVV 3 tab · 1 panel; Lead TVV 3 tab · 5 panel · 3 việc con).
+
+## PR 2 `claude/s8-sua-loi-2` (PTA quyết 09/12)
+- L3: GV cũ còn giữ việc bàn giao đọc "Bạn đã ghi" theo khoảng ngày (cắt tới ngày đổi GV, chỉ cột của việc) — N83 / N140.
+- L5: vai quản lý HV (Lead TVV, TVV…) đọc phiếu bàn giao còn mở, chỉ đọc.
+- L4: panel Bàn giao đổi GV có "‹ Quay lại việc chính" → "Đổi GV · {lớp}" (phiếu trả `viecChinh`, một câu đọc). Bấm thử: GV cũ (9) mở phiếu → Quay lại → panel Đổi GV · MB FT 102.
+- Chỗ xấu:
+  - Nút xếp L / R / W / S / % trong thẻ hồ sơ lớp ở 375: vùng bấm 44 px (đo: nút 16 + vùng 44).
+  - "chưa gồm Speaking chấm chung" ở 375 xuống dòng riêng, không mở đầu bằng "·".
+  - "Lớp của tôi" (và dải chip hồ sơ lớp): chip "Chấm bài n" cùng tên + cùng đơn vị với tab (đếm dòng); số bài chỉ ở title.
+  - Hạn sắp = vòng rỗng, quá hạn = chấm đặc 6 px trước ngày (không chỉ màu).
+  - Ngày ở Tuyến + Nhật ký trong Công việc: dd/mm/yy (N176 ②); trang khác giữ dd/mm/yyyy.
+  - Chuông gộp 30 phút giữ đủ việc đã làm: "A đã sửa kết quả, sửa mô tả · việc" (trước: chữ mới đè chữ cũ).
+- [XM] Chấm bài "2 HV" KHÔNG thêm ▾: dòng Chấm bài mở thẳng lưới điểm, không có khay HV để bung — ▾ sẽ là mũi tên giả. Muốn giống Vi phạm thì phải thêm khay HV cho dòng chấm (đổi thao tác) → PTA quyết.
+- L2 (L40): chờ chủ SP, không làm.
+
+## Để sau
+- Phần còn lại của critique: panel việc chung lặp tên em 4 lần; viền ô Mô tả (chỉ đọc) sáng hơn ô Kết quả; viên "Đang làm" trông như nhãn; tiêu đề panel bẻ dòng ở 375; panel Nhập điểm 375 ba điều khiển ba dáng; cột thừa ở Head › Chuyển lớp.
+- Hạng mục "Chuyển lớp" ở việc chính HV mới (`tuyenChinh.ts:23-26`).
+- GĐCN theo dõi việc tay (L04 có áp cho việc tay không).
+- `description` của việc tay qua API (kiểm tên trường).
+- Hộp Lọc `role=dialog` chưa chuyển focus khi mở.

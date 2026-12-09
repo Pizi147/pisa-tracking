@@ -2,6 +2,7 @@ import { DS_JSON, db } from '../db.ts';
 import { type Principal } from '../permissions.ts';
 import { badRequest, forbidden, isIsoDate } from '../util.ts';
 import { chonDot, docLop, napChung, quyenBc } from './baoCaoPh.ts';
+import { banGiaoMoCuaToi } from './banGiaoGv.ts';
 import { addDaysIso, chuTron, dotTruoc, nhanDot, type ChuDaGhi, type ChuDaGhiEm, type DuLieuChuDaGhi } from '../../../shared/domain/index.ts';
 
 /** Khoảng đọc tối đa — một đợt tháng / Progress + bàn giao cả khoá ngắn; chặn đọc cả lịch sử. */
@@ -30,10 +31,14 @@ export function chuDaGhiLop(p: Principal, classId: number, q: { tu?: unknown; de
   const c = docLop(classId);
   const quyen = quyenBc(p, c);
   /* Rà #2353 P1-1: GV đã rời lớp — BẮT BUỘC `?dot=` đợt mình còn phải viết; chỉ trả khoá kỹ năng mình nhập (Chung chỉ khi nhập phần Chung). */
-  const gvCu = quyen.xem ? null : typeof q.dot === 'string' ? quyen.gvCu().get(q.dot) ?? null : null;
+  /* S8 L3: không `?dot=` → GV cũ của việc bàn giao còn mở (`banGiaoMoCuaToi`): khoảng cắt tới ngày đổi GV, chỉ cột của việc. */
+  const bg = quyen.xem || typeof q.dot === 'string' ? null : banGiaoMoCuaToi(p, classId);
+  const gvCu = quyen.xem ? null : typeof q.dot === 'string' ? quyen.gvCu().get(q.dot) ?? null : bg?.khoa ?? null;
   if (!quyen.xem && !gvCu) throw forbidden('Lớp này nằm ngoài phạm vi bạn được xem.');
-  const { tu, den } = typeof q.dot === 'string' && q.dot ? khoangDot(p, classId, q.dot) : { tu: q.tu, den: q.den };
-  if (!isIsoDate(tu) || !isIsoDate(den) || tu > den || den > addDaysIso(tu, TOI_DA_NGAY)) throw badRequest('Khoảng ngày không hợp lệ.');
+  const vao = typeof q.dot === 'string' && q.dot ? khoangDot(p, classId, q.dot) : { tu: q.tu, den: q.den };
+  if (!isIsoDate(vao.tu) || !isIsoDate(vao.den) || vao.tu > vao.den || vao.den > addDaysIso(vao.tu, TOI_DA_NGAY)) throw badRequest('Khoảng ngày không hợp lệ.');
+  const den: string = bg && vao.den > bg.hieuLuc ? bg.hieuLuc : vao.den;
+  const tu: string = den === vao.den ? vao.tu : [vao.tu, addDaysIso(den, -30)].sort()[0];
   const khoang = { tu, den };
   const conn = db();
   const ids = (conn.prepare(`SELECT DISTINCT student_id FROM enrollments WHERE class_id = ? AND status = 'active' ORDER BY student_id`).all(classId) as any[]).map((r) => r.student_id as number);

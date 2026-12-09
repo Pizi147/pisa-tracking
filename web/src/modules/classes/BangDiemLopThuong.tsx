@@ -355,7 +355,7 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
 }
 
 /** N180 375: chữ môn / % trong thẻ bấm để xếp — vùng chạm rộng hơn chữ (thẻ vẫn bấm được ở phần còn lại). */
-const NUT_XEP_THE = "relative justify-items-center !px-0.5 !py-0 after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-['']";
+const NUT_XEP_THE = "relative justify-items-center !px-0.5 !py-0 after:absolute after:-inset-x-1 after:-inset-y-3.5 after:content-['']";   // S8: vùng bấm 16 + 2×14 = 44 px (375)
 
 /** Một mốc của em trong phần mở rộng (cũ → mới do nơi gọi xếp): nhãn · tuần · ô theo môn · % (nếu mốc có). */
 type MocEm = { kind: string; nhan: string; tuan: string | null; o: Record<string, ODiem | null>; pt: number | null; coPt: boolean };

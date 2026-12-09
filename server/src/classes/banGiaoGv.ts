@@ -215,12 +215,30 @@ function emCuaPhieu(b: any): { ds: { id: number; ten: string }[]; chup: Record<s
   return { ds: ids.map((id) => ({ id, ten: ten.get(id) ?? '' })).sort((a, c) => soTenViet(a.ten, c.ten)), chup };
 }
 
+/**
+ * S8 L3 (PTA 09/12, N83 / N140): GV cũ / người viết của việc bàn giao CÒN MỞ ở lớp đọc "Bạn đã ghi" theo khoảng ngày (không có `?dot=`) — chỉ tới ngày đổi GV
+ * (`hieuLuc`, thời gian mình giữ lớp) và chỉ các cột của việc (`gvcn` → phần Chung). Không có việc → null. Hai câu.
+ */
+export function banGiaoMoCuaToi(p: Principal, classId: number): { hieuLuc: string; khoa: Set<string> } | null {
+  const r = db().prepare(`SELECT id FROM ban_giao_gv WHERE class_id = ?1 AND trang_thai = 'mo' AND (nguoi_cu = ?2 OR nguoi_lam = ?2 OR phu_trach_id = ?2) ORDER BY id DESC LIMIT 1`)
+    .get(classId, p.userId) as { id: number } | undefined;
+  if (!r) return null;
+  const b = docViec(r.id);
+  if (b.nguoi_cu !== p.userId && !quyenViec(p, b).viet) return null;
+  const khoa = new Set((db().prepare(`SELECT mon FROM ban_giao_gv_mon WHERE ban_giao_id = ? AND trang_thai = 'mo'`).all(r.id) as { mon: string }[]).map((m) => (m.mon === 'gvcn' ? 'chung' : m.mon)));
+  return { hieuLuc: b.hieu_luc as string, khoa };
+}
+
+/** S8 L5: vai không phải GV / BPXL (TVV, Lead TVV, GĐCN, Head…) — GV chưa xác nhận vẫn theo luật cũ (người mới đọc sau xác nhận). */
+const chiVaiQuanLyHv = (p: Principal): Principal => ({ ...p, roleKeys: p.roleKeys.filter((k) => k !== 'scheduler' && k !== 'teacher'), grants: p.grants.filter((g) => g.roleKey !== 'scheduler' && g.roleKey !== 'teacher') });
+
 /** ĐỌC PHIẾU (`GET /ban-giao-gv/:id`). Trước xác nhận: người viết + QL (+ GV cũ); sau: ai xem được học viên lớp đó. Số câu không theo số em. */
 export function phieuBanGiaoGv(p: Principal, id: number): PhieuBanGiaoGvDto {
   const b = docViec(id);
   const q = quyenViec(p, b);
   /* GV cũ chỉ đọc việc CÒN MỞ của mình — việc huỷ không có bản chụp, đọc sẽ lộ dữ liệu em hiện tại (rà sâu #731). */
-  const doc = q.viet || q.ql || (b.nguoi_cu === p.userId && b.trang_thai === 'mo') || (b.trang_thai === 'xong' && can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { classId: b.class_id }));   // RA-2511 (N57 / N63 ⑤): BPXL không đọc phiếu (Case / PA / Ý thức)
+  /* S8 L5 (PTA 09/12): việc CÒN MỞ cũng đọc được (chỉ đọc) cho ai xem được HV lớp — Lead TVV thấy dòng / bước tuyến thì mở được, không 403; ghi vẫn `quyenViec`. */
+  const doc = q.viet || q.ql || (b.nguoi_cu === p.userId && b.trang_thai === 'mo') || (b.trang_thai !== 'huy' && can(b.trang_thai === 'xong' ? boVaiBpxl(p) : chiVaiQuanLyHv(p), PERMISSIONS.STUDENT_VIEW, { classId: b.class_id }));   // RA-2511 (N57 / N63 ⑤): BPXL không đọc phiếu (Case / PA / Ý thức)
   if (!doc) throw forbidden('Bạn không có quyền đọc bàn giao này.');
   const conn = db();
   const ct = (b.ct ?? null) as string | null;
@@ -245,6 +263,8 @@ export function phieuBanGiaoGv(p: Principal, id: number): PhieuBanGiaoGvDto {
       })),
     })),
     nguoiXem: { viet: q.viet, xacNhan: q.xacNhan, thay: q.viet && !q.laNguoiLam, lamThay: q.thay && b.trang_thai === 'mo' && b.ten_lam ? { ten: b.ten_lam } : null },
+    viecChinh: (conn.prepare(`SELECT t.id, t.title AS ten FROM ban_giao_gv_mon m JOIN viec_nhan_tin_dong d ON d.doi_id = m.doi_id
+        JOIN tasks t ON t.tuyen_loai = 'doi_gv' AND t.tuyen_khoa = d.viec_id WHERE m.ban_giao_id = ? ORDER BY t.id LIMIT 1`).get(id) as { id: number; ten: string } | undefined) ?? null,   // S8 L4 (L16): việc chính "Đổi GV · {lớp}"
   };
 }
 

@@ -14,7 +14,7 @@ export type LopKetThuc = { classId: number; code: string; ketThuc: string; conXe
 
 /** Chủ SP 14/11 (lời 17, 20): chip "Việc cần làm" theo LOẠI việc, thứ tự cố định; không có Chấm Speaking (chỉ ở tab của nó); Báo cáo PH nằm trong Vận hành. */
 const LOAI_CHIP = [
-  ['cham-diem', t('Nhập điểm')], ['case-hoc-thuat', t('Case')], ['y-thuc', t('Ý thức')], ['van-hanh', t('Vận hành')],
+  ['cham-diem', t('Chấm bài')], ['case-hoc-thuat', t('Case')], ['y-thuc', t('Ý thức')], ['van-hanh', t('Vận hành')],
 ] as const;
 /** Lỗi cẩm nang 03/12 (#2606 lệch 13, N63 ⑤): BPXL không xem Ý thức — chip chỉ có Xếp lịch họp thì gọi đúng tên việc, không "Ý thức". */
 const nhanChip = (tab: string, nhan: string, ds: readonly WorkItem[]) => (tab === 'y-thuc' && ds.length && ds.every((x) => x.group === 'meeting_xep_lich') ? t('Xếp lịch họp') : nhan);
@@ -88,8 +88,9 @@ export function chipViecLop(viec: readonly WorkItem[], classId: number, caDong: 
     if (!laTab.length) return [];
     const bai = tab === 'cham-diem';
     const soViec = donViDem(dongTab(cuaToi.filter((x) => tabCuaViec(x) === tab), caDong).filter((x) => cuaLop(x) || !!x.con?.some(cuaLop))).length;   // CV-M1: đơn vị đếm như badge
-    const so = bai ? laTab.reduce((n, x) => n + (x.soBai ?? x.count ?? 1), 0) : soViec;
-    const doc = bai ? t('{n} bài · {m} việc', { n: so, m: soViec }) : t('{n} việc', { n: so });   // D-04: chip Nhập điểm đếm BÀI — title nói cả số việc (cùng đơn vị badge tab)
+    /* S8 (PTA 09/12): chip cùng tên + cùng số với tab "Chấm bài" (đếm DÒNG như badge) — số bài chỉ ở title. */
+    const so = soViec, soBai = bai ? laTab.reduce((n, x) => n + (x.soBai ?? x.count ?? 1), 0) : 0;
+    const doc = bai ? t('{n} bài · {m} việc', { n: soBai, m: soViec }) : t('{n} việc', { n: so });   // D-04: chip Nhập điểm đếm BÀI — title nói cả số việc (cùng đơn vị badge tab)
     return [{ tab, nhan: nhanChip(tab, nhan, laTab), so, viec: soViec, doc, quaHan: laTab.some((x) => x.urgency === 'overdue'), dau: laTab[0], ds: laTab }];
   });
 }
