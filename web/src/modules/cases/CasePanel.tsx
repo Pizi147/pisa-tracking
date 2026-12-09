@@ -70,6 +70,7 @@ export type CaseDetail = {
   closeBlockers: string[];
   /** N157: lý do khi Case đủ 3 PA đang chạy (nút + Thêm PA tắt) — null = thêm được. */
   themPaChan?: string | null;
+  paChay?: { n: number; toiDa: number };
   /** PR-SOS (K3-09): `an` = ẩn nút Hoàn thành (PA theo quy chế chưa khép), `dong` = câu mờ thay nút. */
   hoanThanh?: { an: boolean; dong: string | null; ly_do: string[] } | null;
   /** PR-SOS: trạng thái Case SOS, tên ba phần, MỘT nhãn + MỘT việc tiếp, thẻ Không cần theo dõi đang chờ. */
@@ -458,6 +459,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   ) : (
     <div className="muc cs-buoc" data-tt={ttPa}>
       <p className="muc-h max-sm:flex-wrap">{dsPa.length > 0 ? t('Phương án · {n}', { n: dsPa.length }) : t('Phương án')}
+        {!!data.paChay?.n && !data.themPaChan && <span className="muc-phu whitespace-nowrap">{t('{n} / {toiDa} PA đang chạy', data.paChay)}</span>}   {/* N157: đủ thì lý do tại nút đã nói "Đủ 3 PA đang chạy" — không lặp */}
         {paChoMoTa && <span className="muc-phu inline-flex items-center gap-1"><IconKhoa />{t('chờ Mô tả Case')}</span>}
         {themPaDuoc && !themPa && <>
           {/* N157: đủ 3 PA đang chạy → nút tắt, lý do + bước tiếp cạnh nút (375: dòng riêng dưới tiêu đề); máy chủ `themPaChan`, cũng chặn khi lưu. */}
