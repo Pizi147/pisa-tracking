@@ -2,7 +2,7 @@
 export const EN_S12_TIEN_DO_LOP = {
   '+ Ghi bài cả lớp': '+ Record for whole class',
   '+ Ghi cho lớp': '+ Note for class',
-  'Band {ten}': 'Band {ten}',
+  'Band {ten}': 'Band score {ten}',
   'Bắt đầu ghi điểm': 'Start entering scores',
   'Bắt đầu ghi': 'Start recording',
   'Bỏ ô đó': 'Skip that cell',
@@ -29,7 +29,6 @@ export const EN_S12_TIEN_DO_LOP = {
   'thang {n}': 'out of {n}',
   'thang': 'out of',
   'tuần này học gì, lớp thế nào': 'what the class did this week, how it went',
-  '{n} HV': '{n} students',
   '{n} ô chưa lưu ({ten})': '{n} cells not saved ({ten})',
   '{ten} · {kn} — ghi / sửa': '{ten} · {kn} — record / edit',
   'Ô bỏ trống = không ghi cho HV đó.': 'Leave a cell empty to skip that student.',

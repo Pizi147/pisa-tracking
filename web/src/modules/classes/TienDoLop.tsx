@@ -299,7 +299,7 @@ function HopChonBai({ code, cot, bai, dau, onHuy, onBatDau }: {
   const batDau = () => { if (!skill || loiThang) return; onBatDau({ skill, tenBai: tenBai.trim(), kieu, thang: kieu === 'diem' ? soThang : 10 }); };
   return (
     <div className="grid gap-3" onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); batDau(); } if (e.key === 'Escape') onHuy(); }}>
-      <h3 className="m-0 text-[15px] font-bold text-slate-100">{t('Ghi bài cả lớp · {tuan}', { tuan: code })}</h3>
+      <h3 className="m-0 text-[16px] font-bold text-slate-100">{t('Ghi bài cả lớp · {tuan}', { tuan: code })}</h3>
       <div className="grid gap-1.5">
         <span className="text-[13px] font-semibold text-slate-400">{t('Kỹ năng')} <span className="text-bad">*</span></span>
         <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('Kỹ năng')}>
