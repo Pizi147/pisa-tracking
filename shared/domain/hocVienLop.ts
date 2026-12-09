@@ -13,6 +13,7 @@ import type { NhanYThucEm } from './yThuc.ts';
 import { tuanKhoa, tuanLich } from './hienThiNgay.ts';
 import { CHU_CHUYEN_LOP } from './chuyenLop.ts';
 import { NHAN_TRANG_THAI, TONE_BADGE_TRANG_THAI } from './trangThai.ts';
+import { soTenViet } from './tenViet.ts';
 import { CLASS_PHASE_LABEL, type ClassPhase } from './fasttrack.ts';
 import { dich as dichChuoi, t } from '../i18n/index.ts';
 import { kyGhiKetQua } from './display.ts';
@@ -779,7 +780,7 @@ export function demQuaHan(ds: readonly { quaHan: boolean; studentId: number | nu
  */
 export const dongTabHocVien = <T extends { archived: boolean; fullName: string }>(ds: readonly T[], daKetThuc: boolean): T[] => ds
   .filter((r) => daKetThuc || !r.archived)
-  .sort((a, b) => Number(a.archived) - Number(b.archived) || a.fullName.localeCompare(b.fullName, 'vi'));
+  .sort((a, b) => Number(a.archived) - Number(b.archived) || soTenViet(a.fullName, b.fullName));   // N123 ① / N180: tên thật → tên đệm → họ
 
 export function tvvChinhCuaLop(ds: readonly { tvv?: string | null }[]): string | null {
   const dem = new Map<string, number>();

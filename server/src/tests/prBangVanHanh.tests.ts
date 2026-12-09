@@ -6,6 +6,7 @@
  *   VH-4  panel việc của người = số ở bảng (tab Đang quá hạn · Trễ · Đã xong).
  *   VH-5  N123: xếp A–Z kiểu Việt (tên → tên đệm → họ); bảng ra theo thứ tự đó.
  *   VH-6  quyền như tab Giáo viên: GV → 403; chi nhánh ngoài phạm vi → 403.
+ *   VH-8  N180 (chủ SP 09/12): hồ sơ lớp — mặc định tên kiểu Việt (`dongTabHocVien`), bấm chữ tiêu đề để xếp (FT + lớp thường, 375 bấm nhãn ô điểm).
  *   VH-7  PTA 02/12 A·B·C: MỘT hàm vai (`vaiNghiaVu.ts`) — vai tại chi nhánh, bài luôn GV, việc không lớp một khung, tab GV (FT + thường) = Bảng vai GV + GVCN.
  */
 import type { YThucTestKit } from './yThuc.tests.ts';
@@ -177,6 +178,18 @@ export async function runPrBangVanHanhTests(t: YThucTestKit) {
       for (const [id, x] of cong) if (x.some(Boolean)) assert(b.hang.some((h: any) => h.id === id && (h.vai.GV || h.vai.GVCN)), `cn ${cn} người ${id}: tab GV ${x}, Bảng vận hành không có phần GV`);
     }
     assert(soNguoi > 0, 'seed có người phần GV');
+  });
+
+  const fs = await import('node:fs'), path = await import('node:path'), { fileURLToPath } = await import('node:url');
+  const doc = (f: string) => fs.readFileSync(path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..'), f), 'utf8').replace(/\r\n/g, '\n');
+  const ft = doc('web/src/modules/classes/BangHoSoLop.tsx'), th = doc('web/src/modules/classes/BangDiemLopThuong.tsx');
+  check('VH-8 · N180 hồ sơ lớp: mặc định tên → tên đệm → họ, lưu trữ cuối; bấm tiêu đề Học viên · L R W S Overall · Kết quả (FT), môn + % từng mốc (lớp thường)', () => {
+    const ra = d.dongTabHocVien([{ fullName: 'Bùi Thảo Vy', archived: false }, { fullName: 'Nguyễn Minh An', archived: false }, { fullName: 'Lê Ánh', archived: true }, { fullName: 'Trịnh Gia Bảo', archived: false }], true);
+    assert(ra.map((r: any) => r.fullName).join(',') === 'Nguyễn Minh An,Trịnh Gia Bảo,Bùi Thảo Vy,Lê Ánh', ra.map((r: any) => r.fullName).join(','));
+    assert(ft.includes("useXepCot(['ten', 'l', 'r', 'w', 's', 'ovr', 'kq'])") && ft.includes('xep={xep}') && /<dt[^>]*><NutXep /.test(ft), 'FT: cột xếp + nhãn thẻ 375');
+    assert(ft.includes("v === 'sos' ? 10 + (r.standing?.sosLevel ?? 0)"), 'FT: Kết quả SOS (mức) → đạt → chưa đủ dữ liệu');
+    assert(th.includes('aria-sort={sapXep(`${b.kind}-${k}`)}') && th.includes("nutXep('ten', t('Học viên')") && th.includes('nutXep(`moi-${k}`'), 'lớp thường: tiêu đề môn / % / Học viên + thẻ 375');
+    assert(!/hang-?xep|hangXep/i.test(ft + th), 'không hàng nút xếp riêng (chủ SP: chỉ bấm tiêu đề)');
   });
 
   nv.MOC_TINH_TRE.ngay = mocCu;
