@@ -28,3 +28,6 @@ Scratchpad, không commit.
 
 ## Test
 `prDauVao` DV-6 (hồ sơ `baseline.dauVao` = danh sách lớp, MT thắng cột) · DV-10 (hàm `dauVaoCua` thuần).
+
+## N183 (chủ SP, plan.md #2836) — Grammar không hiện ở FT
+Bỏ Grammar khỏi hàng Đầu vào FT: Tổng kết lộ trình (`NganTongKet.tsx`, bảng 1440 cột Kết quả + dòng hẹp) và hàng Đầu vào mới của bảng Mock Test hồ sơ HV (1440 + thẻ hẹp). Lớp thường giữ Grammar ở chỗ W (N144); ô nhập Grammar không đổi; Excel danh sách giữ cột Grammar (không phải so sánh / tổng kết). Tổng kết lớp FT / hồ sơ lớp không có chỗ hiện Grammar.

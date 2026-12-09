@@ -697,12 +697,12 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, cycleId, t
     ? <OTuanDay kn={k} cycleId={cycleId} ten={ten} diem={thiKq.diem} target={thiKq.target} nhan={`${k.toUpperCase()} ${fmtBand(thiKq.diem[k])}`}>{diemThi(k)}</OTuanDay> : diemThi(k));
   const ngayThi = !thi || thi === 'khong' ? '—' : thi.loai === 'du-kien' ? t('dự kiến {thang}', { thang: thi.nhan }) : thi.nhan;
   const dienThoai = useDienThoai();
-  /* Hàng Đầu vào: W1 · W2 khi có, không thì W gộp cũ; Grammar là chữ (không phải band). */
+  /* Hàng Đầu vào: W1 · W2 khi có, không thì W gộp cũ; Grammar không hiện ở FT (N183, chủ SP: chỉ hợp lớp thường). */
   const wRieng = dauVao && (dauVao.writing1 != null || dauVao.writing2 != null);
   const dongDauVao = dauVao ? [
     ...(['listening', 'reading'] as const).map((k) => (dauVao[k] != null ? `${CHU_KY_NANG[k]} ${fmtBand(dauVao[k])}` : '')),
     wRieng ? `W1 ${fmtBand(dauVao.writing1)} · W2 ${fmtBand(dauVao.writing2)}` : dauVao.writing != null ? `W ${fmtBand(dauVao.writing)}` : '',
-    dauVao.speaking != null ? `S ${fmtBand(dauVao.speaking)}` : '', dauVao.overall != null ? `OVR ${fmtBand(dauVao.overall)}` : '', dauVao.grammar ? `Grammar ${dauVao.grammar}` : '',
+    dauVao.speaking != null ? `S ${fmtBand(dauVao.speaking)}` : '', dauVao.overall != null ? `OVR ${fmtBand(dauVao.overall)}` : '',
   ].filter(Boolean) : [];
   /* U02 dòng 14 (rỗng ≠ thiếu ≠ chưa tới): lượt chưa tới tuần, chưa điểm nào → một ô "Chưa tới tuần" thay sáu "—". */
   const chuaToi = (a: any) => !a.scored && !!a.weekStart && !!homNay && a.weekStart > homNay;
@@ -793,7 +793,7 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, cycleId, t
               <td className={so}>{fmtBand(dauVao.speaking)}</td>
               <td className={`${so} text-slate-100`}>{fmtBand(dauVao.overall)}</td>
               <td className={so} />
-              <td className="td td-phai text-slate-400">{dauVao.grammar && <>Grammar <b className="font-semibold text-slate-200">{dauVao.grammar}</b></>}</td>
+              <td className="td td-phai" />
             </tr>
           )}
           {attempts.map((a) => {
