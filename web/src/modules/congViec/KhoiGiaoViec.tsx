@@ -177,8 +177,8 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   const { session } = useSession();
   const toi = session?.user?.id;
   const toast = useToast();
-  /* A1-03: việc không còn mở → Phụ trách · Hạn chỉ đọc (việc giữ ở người đã làm, không "còn n ngày"). Chủ SP 09/12 trưa: Mô tả · Theo dõi vẫn sửa được (cờ máy chủ). */
-  const g: KhoiGv = gGoc.mo && mo ? gGoc : { ...gGoc, mo: false, coTheDoiNguoi: false, coTheSuaHan: false };
+  /* A1-03: panel biết việc vừa đóng mà khối chưa tải lại → chỉ đọc. Chủ SP 09/12 chiều: việc ĐÃ XONG sửa như lúc đang làm — Phụ trách · Hạn theo cờ máy chủ (việc đã bỏ: cờ tắt). */
+  const g: KhoiGv = gGoc.mo && !mo ? { ...gGoc, mo: false, coTheDoiNguoi: false, coTheSuaHan: false } : gGoc;
   const [hop, setHop] = useState(false);
   const nutDoi = useRef<HTMLButtonElement>(null);
   const [vuaGiao, setVuaGiao] = useState<{ chu: string; het: number } | null>(null);

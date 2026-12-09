@@ -182,16 +182,18 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     assert(!mot('SELECT 1 FROM viec_mo_ta WHERE loai = ? AND ref_id = ?', 'bao_ph', id), 'donViec dọn mô tả (id dùng lại không thừa hưởng)');
   }));
 
-  await checkAsync('R2-C13 · việc ĐÃ ĐÓNG: sửa Mô tả được (có lịch sử + 409 so-và-đổi); Hạn vẫn chặn', () => thu(async () => {
+  await checkAsync('R2-C13 · việc ĐÃ ĐÓNG: sửa Mô tả được (có lịch sử + 409 so-và-đổi); Hạn: đã xong sửa được (chủ SP 09/12 chiều), đã bỏ chặn', () => thu(async () => {
     const id = baoPh(moiEm());
     gv.suaMoTa(tvv, 'bao_ph', id, { moTa: 'Gọi bố, mẹ đi công tác', moTaCu: null });
     conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE id = ?`).run(id);
     const k0 = gv.xemGiaoViec(tvv, 'bao_ph', id);
-    assert(k0.mo === false && k0.coTheSuaMoTa === true && k0.coTheSuaHan === false, `cờ việc đóng: ${JSON.stringify([k0.mo, k0.coTheSuaMoTa, k0.coTheSuaHan])}`);
+    assert(k0.mo === false && k0.coTheSuaMoTa === true && k0.coTheSuaHan === true, `cờ việc đóng: ${JSON.stringify([k0.mo, k0.coTheSuaMoTa, k0.coTheSuaHan])}`);
     const k = gv.suaMoTa(tvv, 'bao_ph', id, { moTa: 'Gọi bố — mẹ đi công tác', moTaCu: 'Gọi bố, mẹ đi công tác' });
     assert(k.moTa?.noiDung === 'Gọi bố — mẹ đi công tác' && k.lichSu.some((l: any) => l.truong === 'mo_ta'), 'sửa + lịch sử');
     assert(await ma(() => gv.suaMoTa(tvv, 'bao_ph', id, { moTa: 'x', moTaCu: 'cũ' })) === 409, 'moTaCu lệch → 409');
     assert(await ma(() => gv.suaMoTa(tvv2, 'bao_ph', id, { moTa: 'x', moTaCu: 'Gọi bố — mẹ đi công tác' })) === 403, 'người theo dõi vẫn 403');
+    conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo' WHERE id = ?`).run(id);
+    assert(gv.xemGiaoViec(tvv, 'bao_ph', id).coTheSuaHan === false, 'việc đã bỏ: Hạn vẫn chặn');
   }));
 
   // ---------------------------------------------------------------- rà sâu PTA #1936

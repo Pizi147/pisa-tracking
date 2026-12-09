@@ -904,14 +904,14 @@ export function suaHanPhoiHop(p: Principal, id: number, body: { han?: unknown; h
   const r = loadAction(id);
   /* GV-1 (N58): + người được giao, người giao; việc không hạn đặt hạn được (sửa N34 ②). N167: `daKiem` = đường /giao-viec đã kiểm khung quyền tuyến. */
   if (!o.daKiem && !laNguoiGiao(p, r)) requireLam(p, r);   // AU-2111 P0-01: người giao còn hoạt động + còn vai
-  if (r.status !== 'pending') throw badRequest('Việc đã xong hoặc đã bỏ — không sửa hạn.');
+  if (r.status !== 'pending' && r.status !== 'done') throw badRequest('Việc đã bỏ — không sửa hạn.');   // chủ SP 09/12 chiều: việc đã xong sửa hạn được
   tx(() => {
     /* ponytail: bỏ hạn của việc không hạn ghi `han_moi` = '' (cột NOT NULL) — đọc lại là "không hạn"; tách cột nếu cần. */
     const cu = hanPhoiHop(r.kind, r.created_at, hanCu, r.pb_moc ?? null), moi = hanPhoiHop(r.kind, r.created_at, han, r.pb_moc ?? null) ?? '';
     if (doiHanChon({ loai: 'phoi_hop', bang: 'sos_coordination_actions', id, han, hanCu, cuHieuLuc: cu, moiHieuLuc: moi, boi: p.userId })) {
       const aid = writeAudit({ actorUserId: p.userId, action: 'sos_coordination.han', entityType: 'sos_coordination_action', entityId: id, entityLabel: r.kind,
         before: { han: cu, hanChon: hanCu }, after: { han: moi, hanChon: han } });
-      baoTheoDoi('phoi_hop', id, p.userId, { suKien: 'han', tieuDe: tieuDeViec(r), chiTiet: moi ? `Hạn mới: ${moi.slice(8, 10)}/${moi.slice(5, 7)}` : 'Bỏ hạn', khoa: aid, studentId: r.student_id });
+      if (r.status === 'pending') baoTheoDoi('phoi_hop', id, p.userId, { suKien: 'han', tieuDe: tieuDeViec(r), chiTiet: moi ? `Hạn mới: ${moi.slice(8, 10)}/${moi.slice(5, 7)}` : 'Bỏ hạn', khoa: aid, studentId: r.student_id });
     }
   });
   return viewOf(id);

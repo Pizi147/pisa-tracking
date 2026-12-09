@@ -805,10 +805,10 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
       /** N167: sửa tên + mô tả tại chỗ — Head / QT / CX / GĐCN · người giữ việc cha · người giao · người phụ trách (cùng điều kiện `editMgmtTask`). */
       canSuaTen: coQuyen || q.phuTrach || q.nguoiGiao(),
       /** N119 ①: đổi Phụ trách — Head / QT / CX · người giữ việc cha · người được giao (chuyển việc) · N167: người giao. Cùng điều kiện `editMgmtTask`. */
-      canDoiNguoi: !closed(t.progress) && (coQuyen || q.phuTrach || q.nguoiGiao()),
+      canDoiNguoi: t.progress !== 'stopped' && (coQuyen || q.phuTrach || q.nguoiGiao()),   // chủ SP 09/12 chiều: việc đã xong vẫn đổi người
       canUpdate: coQuyen || q.phuTrach,
       /** VH-1 (N59): người phụ trách + người giao sửa hạn (lý do tuỳ chọn) và người theo dõi; Head / QT / CX sửa mọi thứ. */
-      canSuaHan: !closed(t.progress) && (coQuyen || q.phuTrach || q.nguoiTao || q.nguoiGiao()) && !chiDeNghiHanVh(p, t),
+      canSuaHan: t.progress !== 'stopped' && (coQuyen || q.phuTrach || q.nguoiTao || q.nguoiGiao()) && !chiDeNghiHanVh(p, t),
       /** N119: người được giao (không phải người giao / quản lý) bấm Hạn = "Đề nghị hạn mới"; thẻ đang chờ (mọi người xem thấy). */
       deNghiHan: chiDeNghiHanVh(p, t), hanDeNghi: docDeNghiHan(t.de_nghi, p.userId),
       canSuaTheoDoi: coQuyen || q.phuTrach || q.nguoiTao || q.nguoiGiao(),
@@ -1383,7 +1383,7 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
   let doiHan = false;
   if (patch.due !== undefined) {
     if (patch.due && !isIsoDate(patch.due)) throw badRequest('Hạn không hợp lệ.');
-    if (!quanLyVh && !giuChaThat && closed(t.progress)) throw badRequest('Việc đã khép — không sửa hạn.');   // rà #2792 P3: người giao (quyền mới N167) không sửa hạn việc đã khép; người giữ việc cha giữ như main (TUYEN-1)
+    if (!quanLyVh && !giuChaThat && t.progress === 'stopped') throw badRequest('Việc đã dừng — không sửa hạn.');   // chủ SP 09/12 chiều: việc đã xong sửa hạn được   // rà #2792 P3: người giao (quyền mới N167) không sửa hạn việc đã khép; người giữ việc cha giữ như main (TUYEN-1)
     /*
      * VH-1 (N59, chủ SP 20/11): lý do dời hạn TUỲ CHỌN cho mọi người (trước PR-Ra Q9: bắt buộc) — lịch sử hạn giữ như cũ (hạn gốc, số lần dời).
      * Quá hạn vẫn tính theo hạn HIỆN TẠI. ĐỔI HẠN CHA KHÔNG DỜI HẠN CON (mục 8.6).
@@ -1522,10 +1522,13 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
       const moi = patch.assigneeUserId ?? null;
       /* N58: người giao + người phụ trách trước theo dõi tiếp (người trước nhận tin "chuyển sang …" qua dòng theo dõi). */
       themTheoDoiDong('van_hanh', taskId, [p.userId, t.assignee_user_id].filter((u) => u && u !== moi), 'tay', p.userId, cnMoi);
-      bao({ ...t, title: patch.title ?? t.title }, p.userId, 'giao', `Phụ trách: ${tenCua(moi)}`, aid);
+      if (!closed(t.progress)) bao({ ...t, title: patch.title ?? t.title }, p.userId, 'giao', `Phụ trách: ${tenCua(moi)}`, aid);
     }
-    if (doiHan) bao({ ...t, title: patch.title ?? t.title }, p.userId, 'han', `Hạn mới: ${ngayNgan(patch.due ?? null)}`, aid);
-    if (closed(t.progress) && patch.note !== undefined && ((patch.note ?? '').trim() || null) !== (t.note ?? null)) baoSuaVh(t, p, 'sửa mô tả');   // chủ SP 09/12 trưa
+    if (doiHan && !closed(t.progress)) bao({ ...t, title: patch.title ?? t.title }, p.userId, 'han', `Hạn mới: ${ngayNgan(patch.due ?? null)}`, aid);
+    /* Chủ SP 09/12: sửa việc ĐÃ XONG — MỘT chuông "A đã sửa …" (gộp 30 phút) thay chuông giao / hạn thường. */
+    const sua = closed(t.progress) ? [doiNguoi && `đổi phụ trách: ${tenCua(patch.assigneeUserId ?? null)}`, doiHan && 'sửa hạn',
+      patch.note !== undefined && ((patch.note ?? '').trim() || null) !== (t.note ?? null) && 'sửa mô tả'].filter(Boolean) : [];
+    if (sua.length) baoSuaVh(t, p, sua.join(', '));
     return mgmtTaskDetail(p, taskId);
   }
 }

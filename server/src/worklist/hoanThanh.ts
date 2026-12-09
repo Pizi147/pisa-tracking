@@ -41,6 +41,7 @@ export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { 
   const chu = phanHoanThanh(v).ketQua?.noiDung ?? '';
   const tu = nowIso();
   const homNay = demoToday();
+  let doiHan = false;
   /* PTA rà #2428: Trao đổi với PH cần Kết quả (ô Nội dung cũ đã bỏ) — câu chặn nói đúng khối trên panel. */
   if (body.xong && loai === 'bao_ph' && !chu.trim()) throw badRequest('Ghi Kết quả trước khi Hoàn thành.');
   if (body.xong) {
@@ -51,7 +52,7 @@ export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { 
     else if (loai === 'meeting') xongPhanMeeting(p, id, chu ? { ketQua: chu } : {}, { traVe: false });
     else if (loai === 'nhan_tin') xacNhanNhanTin(p, id, { traVe: false });
     else daThucHien(p, id, { performedOn: homNay, note: chu });
-  } else tx(() => {
+  } else doiHan = tx(() => {
     if (loai === 'bao_ph') moLaiBaoPh(p, id, { traVe: false });
     else if (loai === 'phoi_hop') moLaiCoordination(p, id);
     else if (loai === 'tinh_hinh') moLaiTinhHinh(p, id);
@@ -59,10 +60,11 @@ export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { 
     else if (loai === 'nhan_tin') moLaiNhanTin(p, id, { traVe: false });
     else chuaThucHien(p, id, { traVe: false });
     /* Chủ SP 09/12 trưa: bỏ hoàn thành = về đang làm — hạn đã qua → hôm nay + 3; chuông người theo dõi + người giữ việc. */
-    hanKhiBoXong(p, v);
+    const doi = hanKhiBoXong(p, v);
     baoSuaXong(v, p, 'bỏ hoàn thành');
+    return doi;
   });
-  return phanDoi(p, loai, id, tu, !body.xong);
+  return phanDoi(p, loai, id, tu, doiHan);   // hạn trả lại chỉ khi vừa dời (bớt một câu đọc tạm dừng)
 }
 
 /**

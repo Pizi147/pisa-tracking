@@ -235,6 +235,7 @@ export function suaHanCha(p: Principal, attemptId: number, body: { han?: unknown
     db().prepare(`INSERT INTO viec_sos_cha (attempt_id, han_chon) VALUES (?, ?) ON CONFLICT(attempt_id) DO UPDATE SET han_chon = excluded.han_chon`).run(attemptId, han);
     ghiLanSos(attemptId, 'han', c.han, han ?? c.hanMacDinh, p.userId);
     writeAudit({ actorUserId: p.userId, action: 'sos_cha.han', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten, before: { han: c.han }, after: { han: han ?? c.hanMacDinh } });
+    if (c.trangThai !== 'mo') baoSuaCha(c, p, 'sửa hạn');   // chủ SP 09/12 chiều: việc đã xong sửa hạn được
   });
   return chaCuaLuot([attemptId], p).get(attemptId)!;
 }

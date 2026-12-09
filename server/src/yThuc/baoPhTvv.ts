@@ -802,7 +802,7 @@ export function suaHanBaoPh(p: Principal, id: number, body: { han?: unknown; han
   const { han, hanCu } = docSuaHan(body);
   const x = loadViec(id);
   if (!o.daKiem && !coTheSuaHan(p, x)) throw forbidden('Chỉ TVV, GVCN lớp HV đang học, người phụ trách, người giao hoặc Head sửa được hạn báo phụ huynh.');
-  if (x.trang_thai !== 'mo') throw badRequest('Việc Trao đổi với PH đã kết thúc — không sửa hạn.');
+  if (x.trang_thai !== 'mo' && x.trang_thai !== 'xong') throw badRequest('Việc Trao đổi với PH đã bỏ — không sửa hạn.');   // chủ SP 09/12 chiều: việc đã xong sửa hạn được
   const xl = xuLyCon(x);
   if (xl !== 'con') throw badRequest(`${LY_DO_HE_THONG[`system_${xl}` as LyDoHeThong]} — việc Trao đổi với PH chỉ xem.`);
   const khoang = khoangTamDung([x.student_id])[x.student_id];
@@ -811,7 +811,8 @@ export function suaHanBaoPh(p: Principal, id: number, body: { han?: unknown; han
     if (doiHanChon({ loai: 'bao_ph', bang: 'viec_bao_ph', id, han, hanCu, cuHieuLuc: cu, moiHieuLuc: moi, boi: p.userId })) {
       const aid = writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph_han', entityType: 'discipline_measure', entityId: x.measure_id,
         entityLabel: `${x.student_code} · hạn Trao đổi với PH · ${x.nhan}`, before: { han: cu, hanChon: hanCu }, after: { han: moi, hanChon: han } });
-      baoTheoDoi('bao_ph', id, p.userId, { suKien: 'han', tieuDe: `Trao đổi với PH · ${veCua(x)} · ${x.full_name}`, chiTiet: `Hạn mới: ${moi.slice(8, 10)}/${moi.slice(5, 7)}`, khoa: aid, studentId: x.student_id,
+      if (x.trang_thai === 'mo') baoTheoDoi('bao_ph', id, p.userId, { suKien: 'han',   // đã xong: `suaHan` báo "A đã sửa hạn" (gộp 30 phút)
+        tieuDe: `Trao đổi với PH · ${veCua(x)} · ${x.full_name}`, chiTiet: `Hạn mới: ${moi.slice(8, 10)}/${moi.slice(5, 7)}`, khoa: aid, studentId: x.student_id,
         them: nhanMacDinhBaoPh(x) });   // PR ① (N167): người theo dõi mặc định (việc lẻ đứng một mình) nhận chuông đổi hạn — từ dòng đã đọc (HAN-6)
     }
   });

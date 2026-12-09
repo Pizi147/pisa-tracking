@@ -74,14 +74,27 @@ export async function runPrSuaViecXongTests(t: YThucTestKit) {
     assert(c.length === 1 && c[0].title.startsWith(`${P.admin.fullName} đã sửa mô tả · `) && c[0].read_at === null, `lần sửa thứ hai không gộp / không về chưa đọc: ${JSON.stringify(c)}`);
   }));
 
-  check('SVX-5 · việc đã xong: Theo dõi vẫn thêm được (cờ + đường thêm), Phụ trách / Hạn vẫn khoá', () => thu(() => {
+  check('SVX-5 · việc đã xong sửa như lúc đang làm (chủ SP 09/12 chiều): Theo dõi · Hạn · Phụ trách — việc vẫn xong, chuông "A đã sửa" gộp; việc đã bỏ thì không', () => thu(() => {
     const id = baoPhMo();
     xongVoiKq(id);
     const k = gv.xemGiaoViec(P.admin, 'bao_ph', id);
-    assert(!k.mo && k.coTheSuaTheoDoi === true && k.coTheSuaHan === false && k.coTheDoiNguoi === false, `cờ việc đã xong: ${JSON.stringify({ mo: k.mo, td: k.coTheSuaTheoDoi, han: k.coTheSuaHan, nguoi: k.coTheDoiNguoi })}`);
+    assert(!k.mo && k.coTheSuaTheoDoi && k.coTheSuaHan && k.coTheDoiNguoi, `cờ việc đã xong: ${JSON.stringify({ mo: k.mo, td: k.coTheSuaTheoDoi, han: k.coTheSuaHan, nguoi: k.coTheDoiNguoi })}`);
     const td = nguoiMb();
     const k2 = gv.themTheoDoi(P.admin, 'bao_ph', id, { userIds: [td] });
     assert(k2.theoDoi.some((x: any) => x.id === td), 'thêm theo dõi việc đã xong không lưu');
+    const moi = addDays(TODAY, 9);
+    gv.suaHan(P.admin, 'bao_ph', id, { han: moi, hanCu: k.hanChon });
+    const r = get('SELECT han_chon, trang_thai FROM viec_bao_ph WHERE id = ?', id);
+    assert(r.han_chon === moi && r.trang_thai === 'xong', `sửa hạn việc đã xong: ${JSON.stringify(r)}`);
+    let c = chuongSua('bao_ph', id, td);
+    assert(c.length === 1 && c[0].title.startsWith(`${P.admin.fullName} đã sửa hạn · `), `chuông sửa hạn: ${JSON.stringify(c)}`);
+    gv.doiPhuTrach(P.admin, 'bao_ph', id, { userId: td, phuTrachCu: get('SELECT phu_trach_id u FROM viec_bao_ph WHERE id = ?', id).u });
+    const r2 = get('SELECT phu_trach_id, trang_thai FROM viec_bao_ph WHERE id = ?', id);
+    assert(r2.phu_trach_id === td && r2.trang_thai === 'xong', `đổi phụ trách việc đã xong: ${JSON.stringify(r2)}`);
+    conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo' WHERE id = ?`).run(id);
+    let ma = 200; try { gv.suaHan(P.admin, 'bao_ph', id, { han: addDays(TODAY, 12), hanCu: moi }); } catch (e: any) { ma = e?.status ?? 500; }
+    assert(ma === 400, `sửa hạn việc đã bỏ: ${ma}`);
+    assert(gv.xemGiaoViec(P.admin, 'bao_ph', id).coTheSuaHan === false, 'việc đã bỏ vẫn bật Sửa hạn');
   }));
 
   check('SVX-4 · việc tay: Hoàn thành rồi về Đang làm — hạn đã qua → hôm nay + 3 · chuông "đã bỏ hoàn thành"', () => thu(() => {

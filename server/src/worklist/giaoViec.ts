@@ -493,7 +493,7 @@ const nguonLuat = (v: Viec, uid: number): Nguon => (uid === v.tvv ? 'tvv' : uid 
 
 /** Sửa hạn = N34 ① (theo loại) + người phụ trách + người giao. Cùng điều kiện với máy chủ ghi hạn (`suaHanBaoPh`, `suaHanPhoiHop`, `suaHan`). */
 function coTheSuaHan(p: Principal, v: Viec): boolean {
-  if (!v.mo) return false;
+  if (!conSua(v)) return false;
   if (v.loai === 'bao_ph' && xuLyCon(v.row) !== 'con') return false;
   if (quyenTuyen(p, v)) return true;   // N167
   if (v.loai === 'nhan_tin' || v.studentId == null || laKhung(v.loai)) return coTheDoiNguoi(p, v);   // LPB-0 / LPB-1 (N73 ④): cùng nhóm với đổi người
@@ -712,12 +712,14 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
  * Cùng người sửa cùng việc trong một khung 30 phút → MỘT chuông (khoá `gv:…:sua:{người}:{khung}` — `notifyLo` cập nhật chữ, đưa lên đầu, về chưa đọc).
  * ponytail: khung 30 phút theo đồng hồ (không trượt) — sửa lúc :29 rồi :31 thành hai chuông; đủ để không dội chuông khi sửa nhiều ô.
  */
-export function baoSuaXong(v: Viec, p: Principal, muc: string): void {
-  baoTheoDoiLo(v.loai, [{ id: v.id, suKien: 'sua', nhan: `${p.fullName ?? 'Ai đó'} đã ${muc}`, tieuDe: v.tieuDe, khoa: `${p.userId}:${Math.floor(Date.now() / 1_800_000)}`,
-    studentId: v.studentId, them: [...v.phuTrach, ...themMacDinh(v)] }], p.userId);
+export function baoSuaXong(v: Viec, p: Principal, muc: string): Set<number> {
+  return baoTheoDoiLo(v.loai, [{ id: v.id, suKien: 'sua', nhan: `${p.fullName ?? 'Ai đó'} đã ${muc}`, tieuDe: v.tieuDe, khoa: `${p.userId}:${Math.floor(Date.now() / 1_800_000)}`,
+    studentId: v.studentId, them: [...v.phuTrach, ...themMacDinh(v)] }], p.userId).get(v.id) ?? new Set();
 }
 /** Việc đã xong (khung: dòng đã đóng; việc có nút Hoàn thành: đã bấm). */
 export const daXong = (v: Viec): boolean => !v.mo || laXong(v);
+/** Chủ SP 09/12 chiều: việc đang làm hoặc ĐÃ XONG (không phải đã bỏ) — Phụ trách · Hạn sửa như lúc đang làm ("bấm chỗ nào sửa chỗ đấy"). */
+export const conSua = (v: Viec): boolean => v.mo || laXong(v) || v.row.trang_thai === 'xong';
 /** Một tin riêng (người vừa nhận / mất việc) — không gửi chính người thao tác. */
 const tinRieng = (uids: readonly number[], boi: number, v: Viec, title: string, khoa: string | number) => {
   for (const uid of new Set(uids)) if (uid !== boi && (v.loai === 'nhan_tin' ? (db().prepare(`SELECT ${HL_NHAN_TIN('?1', '?2')} AS ok`).get(uid, v.branchId) as any).ok === 1 : hoatDongO(uid, v.branchId))) {
@@ -818,7 +820,7 @@ export function doiPhuTrach(p: Principal, loai: LoaiGiao, id: number, body: { us
   if (!('phuTrachCu' in body)) throw badRequest('Thiếu người phụ trách đang xem — mở lại việc rồi đổi.');
   const v = docViec(loai, id);
   requireDoc(p, v);   // rà #2792 P2: cổng đọc TRƯỚC khi ghi
-  if (!v.mo) throw badRequest('Việc đã kết thúc — mở lại việc trước khi đổi người phụ trách.');
+  if (!conSua(v)) throw badRequest('Việc đã bỏ — khôi phục việc trước khi đổi người phụ trách.');
   if (!coTheDoiNguoi(p, v)) throw forbidden(laKetQuaHop(v) ? 'Chỉ GĐCN, Head hoặc Quản trị của chi nhánh đổi được người ghi kết quả họp.'
     : 'Chỉ người đang phụ trách, Head, Quản trị hoặc CX của chi nhánh đổi được người phụ trách.');
   const CHAM = 'Người phụ trách vừa được người khác đổi — mở lại việc để xem.';
@@ -829,12 +831,12 @@ export function doiPhuTrach(p: Principal, loai: LoaiGiao, id: number, body: { us
   if (moi === v.pt && (v.row.phu_trach_id ?? null) === moi) return { ...xemGiaoViec(p, loai, id), hoanTac: null };
   const bang = BANG[loai];
   const ghiDaoId = tx(() => {
-    damBaoDong(loai, id);
+    if (v.mo) damBaoDong(loai, id);   // chủ SP 09/12 chiều: việc đã xong đổi người tại chỗ — KHÔNG làm lại dòng khung (giữ người đã làm, lịch sử)
     const g = new GhiDao(db());
     g.sua(bang, 'id = ?', id);
     g.theoDoi('viec_theo_doi', 'loai = ? AND ref_id = ?', [loai, id], () => {
       /* Rà #2280 vòng 3: đổi người → bỏ dấu "người đã làm" của người trước (Hoàn tác ngắn không theo người cũ). */
-      if (!db().prepare(`UPDATE ${bang} SET phu_trach_id = ?, giao_boi = ?, giao_luc = ?${laKhung(loai) && loai !== 'ban_giao_gv' ? ', lam_boi = NULL, lam_truong = NULL' : ''} WHERE id = ? AND phu_trach_id IS ? AND ${MO[loai]}`)
+      if (!db().prepare(`UPDATE ${bang} SET phu_trach_id = ?, giao_boi = ?, giao_luc = ?${v.mo && laKhung(loai) && loai !== 'ban_giao_gv' ? ', lam_boi = NULL, lam_truong = NULL' : ''} WHERE id = ? AND phu_trach_id IS ?${v.mo ? ` AND ${MO[loai]}` : ''}`)
         .run(moi, moi === null ? null : p.userId, moi === null ? null : nowIso(), id, v.row.phu_trach_id ?? null).changes) throw conflict(CHAM);
       if (moi !== null) {
         /* Người phụ trách trước (một người) theo dõi tiếp: theo luật → nguồn theo vai (đổi TVV / GVCN thì chuyển theo), người được giao trước → `tay`.
@@ -849,7 +851,8 @@ export function doiPhuTrach(p: Principal, loai: LoaiGiao, id: number, body: { us
     const aid = writeAudit({ actorUserId: p.userId, action: moi === null ? 'giao_viec.mac_dinh' : 'giao_viec.giao', entityType: bang, entityId: id,
       entityLabel: v.tieuDe, before: { phuTrach: v.pt }, after: { phuTrach: moi } });
     const tenMoi = moi === null ? 'theo luật' : (db().prepare('SELECT full_name FROM users WHERE id = ?').get(moi) as any)?.full_name ?? '';
-    const daBao = baoTheoDoi(loai, id, p.userId, { suKien: 'giao', tieuDe: v.tieuDe, chiTiet: `Phụ trách: ${tenMoi}`, khoa: aid, studentId: v.studentId, them: themMacDinh(v) });
+    const daBao = v.mo ? baoTheoDoi(loai, id, p.userId, { suKien: 'giao', tieuDe: v.tieuDe, chiTiet: `Phụ trách: ${tenMoi}`, khoa: aid, studentId: v.studentId, them: themMacDinh(v) })
+      : baoSuaXong(v, p, `đổi phụ trách: ${tenMoi}`);   // chủ SP 09/12 chiều: việc đã xong — chuông "A đã sửa" gộp 30 phút
     /* (10) người vừa NHẬN (theo luật khi về mặc định) và người vừa MẤT việc — mỗi người một tin, không trùng tin theo dõi, không gửi chính người làm. */
     const nhanMoi = moi === null ? v.macDinh : [];
     tinRieng(nhanMoi.filter((u) => !daBao.has(u)), p.userId, v, 'Việc về lại bạn', aid);
@@ -1103,6 +1106,7 @@ export function suaHan(p: Principal, loai: LoaiGiao, id: number, body: { han?: u
     /* N167: khung quyền tuyến (`quyenTuyen`) mở thêm trên luật riêng của đường cũ — đã kiểm ở đây thì đường riêng không kiểm lại; không đạt → luật riêng như cũ. */
     const daKiem = quyenTuyen(p, v0);
     if (loai === 'bao_ph') suaHanBaoPh(p, id, body, { daKiem }); else suaHanPhoiHop(p, id, body, { daKiem });
+    if (!v0.mo && (body.han || null) !== (body.hanCu || null)) baoSuaXong(v0, p, 'sửa hạn');   // chủ SP 09/12 chiều: việc đã xong
     return xemGiaoViec(p, loai, id);
   }
   if (!('hanCu' in body)) throw badRequest('Thiếu hạn đang xem — mở lại việc rồi sửa.');
@@ -1111,7 +1115,7 @@ export function suaHan(p: Principal, loai: LoaiGiao, id: number, body: { han?: u
   const hanCu = body.hanCu == null || body.hanCu === '' ? null : String(body.hanCu);
   const v = docViec(loai, id);
   requireDoc(p, v);
-  if (!v.mo) throw badRequest('Việc đã kết thúc — mở lại việc trước khi sửa hạn.');
+  if (!conSua(v)) throw badRequest('Việc đã bỏ — khôi phục việc trước khi sửa hạn.');
   if (!coTheSuaHan(p, v)) throw forbidden('Bạn không sửa được hạn của việc này — nhờ người giao hoặc Head đổi hạn.');
   chanDeNghiHan(p, loai, id, v);
   const macDinh = loai === 'tinh_hinh' ? hanHoiTinhHinh(ngayTheoGioVN(v.row.tao_luc) ?? demoToday()) : null;
@@ -1127,14 +1131,14 @@ export function suaHan(p: Principal, loai: LoaiGiao, id: number, body: { han?: u
   if (hanCu !== hienTai) throw conflict('Hạn vừa được người khác sửa — mở lại việc để xem hạn mới.');
   if (ganMoi === hienTai) return xemGiaoViec(p, loai, id);
   tx(() => {
-    damBaoDong(loai, id);
-    if (!db().prepare(`UPDATE ${BANG[loai]} SET ${cot} = ? WHERE id = ? AND ${cot} IS ? AND ${MO[loai]}`).run(ganMoi, id, hienTai).changes) throw conflict('Hạn vừa được người khác sửa — mở lại việc để xem hạn mới.');
+    if (v.mo) damBaoDong(loai, id);
+    if (!db().prepare(`UPDATE ${BANG[loai]} SET ${cot} = ? WHERE id = ? AND ${cot} IS ?${v.mo ? ` AND ${MO[loai]}` : ''}`).run(ganMoi, id, hienTai).changes) throw conflict('Hạn vừa được người khác sửa — mở lại việc để xem hạn mới.');
     /* `han_moi` NOT NULL: bỏ hạn (việc không hạn) ghi chuỗi rỗng. ponytail: '' = "không hạn" trong lịch sử; tách cột nếu cần. */
     db().prepare('INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc) VALUES (?,?,?,?,?,?,?)')
       .run(loai, id, hl(hienTai), hl(ganMoi) ?? '', han === null ? 1 : 0, p.userId, nowIso());
     const aid = writeAudit({ actorUserId: p.userId, action: 'giao_viec.han', entityType: BANG[loai], entityId: id, entityLabel: v.tieuDe, before: { han: hienTai }, after: { han: ganMoi } });
     const moi = hl(ganMoi);
-    baoTheoDoi(loai, id, p.userId, { suKien: 'han', tieuDe: v.tieuDe, chiTiet: moi ? `Hạn mới: ${moi.slice(8, 10)}/${moi.slice(5, 7)}` : 'Bỏ hạn', khoa: aid, studentId: v.studentId, them: themMacDinh(v) });
+    if (!v.mo) baoSuaXong(v, p, 'sửa hạn'); else baoTheoDoi(loai, id, p.userId, { suKien: 'han', tieuDe: v.tieuDe, chiTiet: moi ? `Hạn mới: ${moi.slice(8, 10)}/${moi.slice(5, 7)}` : 'Bỏ hạn', khoa: aid, studentId: v.studentId, them: themMacDinh(v) });
   });
   return xemGiaoViec(p, loai, id);
 }
@@ -1142,18 +1146,19 @@ export function suaHan(p: Principal, loai: LoaiGiao, id: number, body: { han?: u
 /**
  * Chủ SP 09/12 trưa: BỎ hoàn thành → hạn giữ như cũ; hạn đã qua → hôm nay + 3 (cùng cột + lịch sử hạn như `suaHan`). Gọi sau đường mở lại của luồng, trong tx của nơi gọi.
  */
-export function hanKhiBoXong(p: Principal, v: Viec): void {
+export function hanKhiBoXong(p: Principal, v: Viec): boolean {
   const { loai, id } = v;
   const { han } = hanCua(v);   // cột hạn không đổi khi mở lại — việc đọc TRƯỚC khi mở lại dùng được
   const homNay = demoToday();
-  if (!han || han >= homNay) return;
+  if (!han || han >= homNay) return false;
   const moi = addDays(homNay, 3);
-  if (loai === 'ban_giao_mon' || loai === 'ban_giao_gv') return;   // ponytail: hai việc này chưa có đường bỏ hoàn thành
+  if (loai === 'ban_giao_mon' || loai === 'ban_giao_gv') return false;   // ponytail: hai việc này chưa có đường bỏ hoàn thành
   /* Việc khung: dòng cũ (`xong`) mở lại GIỮ người giao / theo dõi (việc giữ ở người cũ) — không làm dòng mới như `damBaoDong`. */
   if (laKhung(loai)) db().prepare(`INSERT INTO ${BANG[loai]} (id, trang_thai, tao_luc, han_chon) VALUES (?1, 'mo', ?2, ?3)
       ON CONFLICT(id) DO UPDATE SET trang_thai = 'mo', han_chon = ?3, xong_luc = NULL`).run(id, mocNghiepVu(), moi);
   else db().prepare(`UPDATE ${BANG[loai]} SET ${loai === 'tinh_hinh' ? 'han' : 'han_chon'} = ? WHERE id = ?`).run(moi, id);
   db().prepare('INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc) VALUES (?,?,?,?,?,?,?)').run(loai, id, han, moi, 0, p.userId, nowIso());
+  return true;
 }
 
 // ---------------------------------------------------------------- mô tả (VH-1b, N62)
@@ -1468,11 +1473,11 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
   const tenSo = (s: string | null) => (s && /^\d+$/.test(s) ? tenCua.get(Number(s)) ?? null : null);
   const h = hanCua(v);
   const deNghi = chiDeNghiHan(p, v);
-  const doiDuoc = v.mo && coTheDoiNguoi(p, v);
+  const doiDuoc = conSua(v) && coTheDoiNguoi(p, v);   // chủ SP 09/12 chiều: việc đã xong vẫn đổi người
   /* TUYEN-1: Xử lý vi phạm — việc con chỉ của ĐỢT đang mở (dòng `viec_xu_ly` 'mo'); đợt trước / chưa có dòng → không hiện việc con cũ. */
   const con = ((loai === 'xu_ly' || laKhung(loai)) && r.trang_thai !== 'mo' ? [] : db().prepare(`SELECT t.id, t.title, t.due_date, t.progress, u.full_name FROM tasks t LEFT JOIN users u ON u.id = t.assignee_user_id
       WHERE t.cha_loai = ? AND t.cha_id = ? ORDER BY t.id`).all(loai, id) as any[]).map((t) => ({ id: t.id as number, ten: t.title as string, nguoi: t.full_name ?? null, han: t.due_date ?? null, tienDo: t.progress as string }));
-  const gd = v.mo && doiDuoc ? timGhiDao(db(), LOAI_GHI_DAO, BANG[loai], id) : null;
+  const gd = doiDuoc ? timGhiDao(db(), LOAI_GHI_DAO, BANG[loai], id) : null;
   const coHt = LOAI_HOAN_THANH.has(loai);
   const htDuoc = coHt && coTheHoanThanh(p, v);
   const kqCu = coHt ? ketQuaCu(loai, { ...r, kq_cu: mt.kq_cu }) : null;
