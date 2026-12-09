@@ -36,6 +36,7 @@ import { mondayOf } from '../platform/week.ts';
 import { thongBaoTrangThai } from '../students/trangThaiHv.ts';
 import { closeCasesBySystem, dongPhoiHopLoTrinh, moLaiCaseHeThongDong, moLaiPhoiHopLoTrinh, type ChupCaseDong } from '../cases/systemClose.ts';
 import { ghiBanChup } from './banChup.ts';
+import { moLaiMtLoTrinh } from '../fasttrack/mt0.ts';
 import { docTarget, updateCycle } from '../fasttrack/cycles.ts';
 import { apMonDangKy } from '../fasttrack/monDangKy.ts';
 import { henDienMoc } from '../cases/sosAuto.ts';
@@ -354,7 +355,7 @@ function hoanTac(p: Principal, c: any) {
       else if (g.luuTru) unarchiveStudent(p, c.student_id);
     } else if (c.buoc_tiep === 'tam_dung') {
       if (g.tamDung) hoanTacTamDung(p, c.student_id);
-      if (g.dongLoTrinh) conn.prepare(`UPDATE learning_cycles SET status = 'active', ended_at = NULL WHERE id = ? AND status = 'completed'`).run(c.id);
+      if (g.dongLoTrinh && conn.prepare(`UPDATE learning_cycles SET status = 'active', ended_at = NULL WHERE id = ? AND status = 'completed'`).run(c.id).changes) moLaiMtLoTrinh(p.userId, [c.id], 'Hoàn tác Tạm dừng');
     } else if (c.buoc_tiep === 'hoc_tiep' && g.hocTiep) {
       /* N51: Target về như trước, KQ lần thi + dự kiến thi trả nguyên từ lịch sử. Lớp đã chuyển (đường Chuyển lớp) giữ — đổi lại bằng Chuyển lớp (web ẩn Hoàn tác). */
       /* Target: chỉ trả khi vẫn là Target Học tiếp đặt (người khác đã Sửa Target sau đó → giữ). */

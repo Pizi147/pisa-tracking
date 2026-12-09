@@ -21,6 +21,7 @@ import {
 } from '../classes/luatLoTrinh.ts';
 import { moLaiLop } from '../classes/xoaKetThucLop.ts';
 import { ghiBanChup } from '../loTrinh/banChup.ts';
+import { moLaiMtLoTrinh } from '../fasttrack/mt0.ts';
 import { cauEmailTrung, emailDangDung } from './emailHocVien.ts';
 
 import { LUOT_HIEN_TAI_SQL, LUOT_LO_TRINH_CUOI_SQL } from './tamDung.ts';
@@ -505,6 +506,7 @@ export function hocLai(p: Principal, studentId: number, o: {
         : conn.prepare(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'abandoned' AND ended_at IS ?`).all(studentId, s.finished_at ?? null)) as any[];
       loTrinhKhoiPhuc = dongLanNay.map((r) => r.id as number);
       for (const id of loTrinhKhoiPhuc) conn.prepare(`UPDATE learning_cycles SET status = 'active', ended_at = NULL WHERE id = ?`).run(id);
+      moLaiMtLoTrinh(p.userId, loTrinhKhoiPhuc, 'Học lại — lộ trình chạy tiếp');   // N182 mở rộng
       /* Lộ trình đã đóng bằng Kết luận (`completed`) thì không có gì chạy tiếp → mở lộ trình MỚI ở lớp cũ (như vào lớp lần đầu), giữ Target / Dự kiến thi theo luật PR-NT. */
       if (!conn.prepare(`SELECT 1 FROM learning_cycles WHERE student_id = ? AND status = 'active'`).get(studentId)) {
         const lopCu = conn.prepare('SELECT * FROM classes WHERE id = ?').get(enr.class_id) as any;
@@ -635,7 +637,8 @@ export function hoanTacKetThuc(p: Principal, studentId: number) {
       const l = conn.prepare(`SELECT c.id FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.id = ? AND c.status = 'finished'`).get(e.id) as any;
       if (l) moLaiLop(p, l.id, { lyDo: `Hoàn tác Kết thúc học: ${s.full_name}`, heQua: true });
     }
-    for (const id of nk.loTrinhDong) conn.prepare(`UPDATE learning_cycles SET status = 'active', ended_at = NULL WHERE id = ? AND student_id = ? AND status = 'abandoned'`).run(id, studentId);
+    const moLaiLt = nk.loTrinhDong.filter((id) => conn.prepare(`UPDATE learning_cycles SET status = 'active', ended_at = NULL WHERE id = ? AND student_id = ? AND status = 'abandoned'`).run(id, studentId).changes);
+    moLaiMtLoTrinh(p.userId, moLaiLt, 'Hoàn tác Kết thúc học');   // N182 mở rộng: MT đã huỷ "Kết thúc lộ trình" về như trước
     const cs = moLaiCaseHeThongDong({ actorUserId: p.userId, studentId, reason: 'course_ended', chup: nk.dongCase, tinHieu: nk.rutTinHieu });
     if (cs.moLai.length) datLaiHanCase(studentId, date);
     moLaiViecLuuTru(p.userId, studentId, nk.dongLuuTru, 'Hoàn tác Kết thúc học');

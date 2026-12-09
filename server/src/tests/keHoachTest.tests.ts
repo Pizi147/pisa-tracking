@@ -273,12 +273,13 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
    * chỗ trống quanh MỘT MỐC THẬT (tuần của MT1/MT3…) thay vì đoán từ "hôm nay", vì khoảng cách từ hôm nay tới
    * lịch MT của một lộ trình demo không cố định (có thể đã quá hoặc còn rất xa).
    */
-  function tuanSachTu(cycleId: number, attemptNo: number, anchorWeekStart: string, huong: 1 | -1 = 1): string {
+  function tuanSachTu(cycleId: number, attemptNo: number, anchorWeekStart: string, huong: 1 | -1 = 1, kind?: string): string {
     for (let i = 0; i <= 40; i++) {
       const candidate = addDays(anchorWeekStart, huong * i * 7);
-      const clean = skillSchedule.checkWeekVsNeighbours({
-        cycleId, attemptNo, excludeAttemptId: null, newWeekStart: candidate,
-      }).blockers.length === 0;
+      const kq = skillSchedule.checkWeekVsNeighbours({
+        cycleId, attemptNo, excludeAttemptId: null, newWeekStart: candidate, kind,
+      });
+      const clean = kq.blockers.length === 0 && (!kind || !kq.thuTu.length);
       if (clean) return candidate;
     }
     return anchorWeekStart;
@@ -398,7 +399,7 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
     const { mt3 } = found!;
 
     const mt3Week = week.periodById(mt3.planned_period_id)!.week_start;
-    const rlwWeek = tuanSachTu(mt3.cycle_id, mt3.attempt_no + 1, addDays(mt3Week, 7), 1);
+    const rlwWeek = tuanSachTu(mt3.cycle_id, mt3.attempt_no + 1, addDays(mt3Week, 7), 1, 'mock');   // N130: tuần sạch theo đúng luật `xepMoi` (lượt MT)
     const rlwPer = week.ensurePeriod(rlwWeek);
     const sPer = week.ensurePeriod(addDays(rlwWeek, 7));
     const created = keHoachMod.xepMoi(P.mbManager, {
