@@ -778,7 +778,7 @@ const EN_D_LOI = {
   'Việc này đã có ở lượt này — mở việc đó; đã bỏ thì bấm Khôi phục.': 'This task already exists for this attempt — open it; if it was removed, click Restore.',
   'Việc này đã bỏ — bấm Khôi phục trước khi xác nhận.': 'This task was removed — restore it before confirming.',
   'Việc này không có hạn.': 'This task has no deadline.',
-  'Việc đã xong hoặc đã bỏ — không sửa hạn.': 'This task is done or removed — its deadline cannot be changed.',
+  'Việc đã bỏ — không sửa hạn.': 'This task was removed — its deadline cannot be changed.',
   'Thiếu hạn đang xem — mở lại việc rồi sửa.': 'Missing the deadline you saw — reopen the task and try again.',
   'Ngày hạn không hợp lệ.': 'Invalid deadline.',
   'Hạn vừa được người khác sửa — mở lại việc để xem hạn mới.': 'Someone else just changed the deadline — reopen the task to see it.',
