@@ -910,9 +910,13 @@ function kiemPhienBan(t: any, phienBan: unknown) {
 
 /** Tin "Cập nhật" của việc Vận hành (người phụ trách + người theo dõi còn hiệu lực, trừ người làm). */
 /* PR ① (N167): việc chính — người theo dõi mặc định (trừ người đã bỏ) nhận tin như dòng lưu trước đây; +2 câu chỉ ở việc chính. */
-const bao = (t: any, boi: number, suKien: SuKien, chiTiet: string | null, khoa: number) =>
-  baoTheoDoi('van_hanh', t.id, boi, { suKien, tieuDe: t.title, chiTiet, khoa, them: t.tuyen_loai ? macDinhVh(t, db().prepare(`SELECT truong, cu, moi FROM viec_giao_lan
+const bao = (t: any, boi: number, suKien: SuKien, chiTiet: string | null, khoa: number | string, nhan?: string) =>
+  baoTheoDoi('van_hanh', t.id, boi, { suKien, tieuDe: t.title, chiTiet, khoa, nhan, them: t.tuyen_loai ? macDinhVh(t, db().prepare(`SELECT truong, cu, moi FROM viec_giao_lan
     WHERE loai = 'van_hanh' AND ref_id = ? AND truong = 'theo_doi' ORDER BY id`).all(t.id) as any[]).con.map((x) => x.u) : [] });
+/** Chủ SP 09/12 trưa: sửa việc tay ĐÃ XONG / bỏ hoàn thành → chuông "A đã sửa … · việc", gộp 30 phút như `baoSuaXong` (giaoViec). */
+export const baoSuaVh = (t: any, p: Principal, muc: string) =>
+  bao(t, p.userId, 'sua', null, `${p.userId}:${Math.floor(Date.now() / 1_800_000)}`, `${p.fullName ?? 'Ai đó'} đã ${muc}`);
+export const vhDaXong = (taskId: number): any | null => { const t = docTask(taskId); return closed(t.progress) ? t : null; };
 const ngayNgan = (d: string | null) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : 'không hạn');
 
 /** A2-10 (AUDIT-2111): Mô tả việc Vận hành cùng trần với Mô tả việc của khối N58 (`TRAN_MO_TA` giaoViec). */
@@ -1256,7 +1260,16 @@ export function updateMgmtTask(p: Principal, taskId: number, input: {
     }
     /* VH-1 (N59): chuông "Cập nhật" — xong / dừng hẳn / tiến độ. */
     const suKien: SuKien = input.progress === 'done' ? 'xong' : input.progress === 'stopped' ? 'dung' : 'tien_do';
-    bao(t, p.userId, suKien, [TASK_PROGRESS_LABEL[input.progress as TaskProgress], note].filter(Boolean).join(' · '), uid);
+    /* Chủ SP 09/12 trưa: BỎ hoàn thành (đã xong / dừng → đang làm) — hạn đã qua → hôm nay + 3 (lịch sử hạn) · chuông "A đã bỏ hoàn thành". */
+    if (closed(before) && !closed(input.progress)) {
+      if (t.due_date && t.due_date < demoToday()) {
+        const hanMoi = addDays(demoToday(), 3);
+        conn.prepare('UPDATE tasks SET due_date = ? WHERE id = ?').run(hanMoi, taskId);
+        conn.prepare(`INSERT INTO task_history (task_id, field, old_value, new_value, reason, actor_user_id, created_at) VALUES (?, 'due_date', ?, ?, NULL, ?, ?)`)
+          .run(taskId, t.due_date, hanMoi, p.userId, nowIso());
+      }
+      baoSuaVh(t, p, 'bỏ hoàn thành');
+    } else bao(t, p.userId, suKien, [TASK_PROGRESS_LABEL[input.progress as TaskProgress], note].filter(Boolean).join(' · '), uid);
     dongBoViecChinh({ task: [taskId] , boi: p.userId });   // S3 D1: việc con giao tay của việc chính tuyến → việc chính tự xong / mở lại
     return mgmtTaskDetail(p, taskId);
   });
@@ -1512,6 +1525,7 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
       bao({ ...t, title: patch.title ?? t.title }, p.userId, 'giao', `Phụ trách: ${tenCua(moi)}`, aid);
     }
     if (doiHan) bao({ ...t, title: patch.title ?? t.title }, p.userId, 'han', `Hạn mới: ${ngayNgan(patch.due ?? null)}`, aid);
+    if (closed(t.progress) && patch.note !== undefined && ((patch.note ?? '').trim() || null) !== (t.note ?? null)) baoSuaVh(t, p, 'sửa mô tả');   // chủ SP 09/12 trưa
     return mgmtTaskDetail(p, taskId);
   }
 }

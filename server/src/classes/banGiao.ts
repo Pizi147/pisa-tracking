@@ -2,10 +2,11 @@ import { nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { boMonBanGiaoCt, boMonCt } from '../normal/regular.ts';
 import { DS_JSON, db, theoLo, theoLoJson, tx } from '../db.ts';
 import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
+import { baoSuaXong, docViec } from '../worklist/giaoViec.ts';
 import {
-  NHAN_XET_TOI_THIEU, PERMISSIONS, dotBanGiao, ngayTheoGioVN, tuanDotBanGiao, duongHoSoHocVien, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, CO_PHIEU_SQL, hanBanGiao, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
+  NHAN_XET_TOI_THIEU, PERMISSIONS, dotBanGiao, ngayTheoGioVN, tuanDotBanGiao, duongHoSoHocVien, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, CO_PHIEU_SQL, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
 } from '../../../shared/domain/index.ts';
-import { badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
+import { addDays, badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { GV_CON_DAY_SQL, bangLop, boVaiBpxl, boVaiCx, can, phanCongDaNap, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
@@ -576,9 +577,8 @@ export function moLaiBanGiao(p: Principal, lenhId: number): void {
   if (!l.xac_nhan_luc) throw conflict('Phiếu chưa xác nhận — viết nhận xét chung rồi Xác nhận bàn giao.');
   /* N128 ①: HV đã tạm dừng / nghỉ → không còn việc Bàn giao (viecBanGiao lọc `s.status = 'active'`) — mở lại sẽ thành phiếu chờ không ai thấy. */
   if (l.hv_status !== 'active') throw loi(400, '{ten} không còn học — không mở lại bàn giao được; HV quay lại học thì mở lại.', { ten: l.full_name });
-  /* Rà PTA #2578 ②: hạn GVCN cũ đã qua → việc hiện lại thành quá hạn; cho lại hạn như lúc ra lệnh, tính từ hôm nay (không rút ngắn hạn còn dài hơn). */
-  const hanMoi = hanBanGiao(demoToday()).gvcn;
-  const han = l.han_gvcn && l.han_gvcn > hanMoi ? l.han_gvcn : hanMoi;
+  /* Chủ SP 09/12 trưa (thay rà #2578 ②): bỏ xác nhận = về đang làm — hạn giữ; đã qua → hôm nay + 3. */
+  const han = l.han_gvcn && l.han_gvcn >= demoToday() ? l.han_gvcn : addDays(demoToday(), 3);
   tx(() => {
     const conn = db();
     const luc = mocNghiepVu();
@@ -594,6 +594,7 @@ export function moLaiBanGiao(p: Principal, lenhId: number): void {
       before: { lenhId, xacNhanLuc: l.xac_nhan_luc, xacNhanBoi: l.xac_nhan_boi, thay: !!l.xac_nhan_thay, hanGvcn: l.han_gvcn, nhanXetChung: l.nhan_xet_chung, tuDien: l.tu_dien },
       after: { lenhId, xacNhanLuc: null, hanGvcn: han } });
     dongBoViecChinh({ lenh: [lenhId] , boi: p.userId });   // S3 D1
+    baoSuaXong(docViec('ban_giao', l.lop_nguon_id), p, `bỏ xác nhận bàn giao ${l.full_name}`);   // chủ SP 09/12 trưa
   });
 }
 
@@ -657,6 +658,7 @@ export function suaBanGiao(p: Principal, lenhId: number, nhanXetChung: string): 
     if (nx !== (l.nhan_xet_chung ?? '')) {
       conn.prepare(`UPDATE journey_events SET dedup_key = dedup_key || ? WHERE dedup_key = ?`).run(`:sua:${nowIso()}`, `ban_giao:${lenhId}`);
       baoBanGiao(p, l, nx);
+      baoSuaXong(docViec('ban_giao', l.lop_nguon_id), p, `sửa bàn giao ${l.full_name}`);   // chủ SP 09/12 trưa
     }
     writeAudit({ actorUserId: p.userId, action: 'ban_giao.sua', entityType: 'student', entityId: l.student_id, entityLabel: l.full_name,
       before: { lenhId, nhanXetChung: l.nhan_xet_chung }, after: { lenhId, nhanXetChung: nx } });

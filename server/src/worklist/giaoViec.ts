@@ -656,11 +656,11 @@ export function donViec(loai: LoaiTheoDoi, ids: readonly number[]): void {
   }
 }
 
-export type SuKien = 'giao' | 'han' | 'ket_qua' | 'bo' | 'tien_do' | 'xong' | 'dung' | 'khan' | 'lich_hop' | 'huy_hop' | 'khoi_phuc_hop' | 'huy_cha';
+export type SuKien = 'giao' | 'han' | 'ket_qua' | 'bo' | 'tien_do' | 'xong' | 'dung' | 'khan' | 'lich_hop' | 'huy_hop' | 'khoi_phuc_hop' | 'huy_cha' | 'sua';
 const NHAN_SU_KIEN: Record<SuKien, string> = { giao: 'Đổi người phụ trách', han: 'Đổi hạn', ket_qua: 'Có kết quả', bo: 'Đã bỏ việc',
   tien_do: 'Cập nhật tiến độ', xong: 'Xong', dung: 'Dừng hẳn', khan: 'Khẩn cấp',   // VH-1: ba sự kiện của việc Vận hành
   lich_hop: 'Lịch họp đổi', huy_hop: 'Huỷ họp', khoi_phuc_hop: 'Khôi phục họp',
-  huy_cha: 'Việc chính đã huỷ' };   // PTA 02/12: lượt SOS huỷ → báo người nhận việc con tay (không tự dừng — N86 giữ con)   // PTA 30/11 (kiểm kê 2 L4): Meeting đổi lịch / huỷ sau khi đã xếp
+  huy_cha: 'Việc chính đã huỷ', sua: 'Đã sửa' };   // PTA 02/12: lượt SOS huỷ → báo người nhận việc con tay (không tự dừng — N86 giữ con)   // PTA 30/11 (kiểm kê 2 L4): Meeting đổi lịch / huỷ sau khi đã xếp
 
 /**
  * TRONG tx của thao tác: tin "Cập nhật" cho người được giao + người theo dõi còn hoạt động (trừ người làm). MỘT câu đọc người nhận.
@@ -668,7 +668,8 @@ const NHAN_SU_KIEN: Record<SuKien, string> = { giao: 'Đổi người phụ trá
  */
 export function baoTheoDoi(loai: LoaiTheoDoi, refId: number, boi: number, o: { suKien: SuKien; tieuDe: string; chiTiet?: string | null; khoa: string | number; duong?: string | null; studentId?: number | null;
   /** Người đã nhận tin riêng của luật cũ cho cùng sự kiện (N41: GVCN; người gửi tình hình) — không gửi lần hai. */ boQua?: readonly (number | null)[];
-  /** PR ① (N167): người theo dõi MẶC ĐỊNH (tính khi đọc, không dòng) — nơi gọi đã trừ người đã bỏ. */ them?: readonly number[] }): Set<number> {
+  /** PR ① (N167): người theo dõi MẶC ĐỊNH (tính khi đọc, không dòng) — nơi gọi đã trừ người đã bỏ. */ them?: readonly number[];
+  /** Chữ đầu tin thay nhãn sự kiện ("A đã sửa kết quả" — `baoSuaXong`). */ nhan?: string }): Set<number> {
   return baoTheoDoiLo(loai, [{ ...o, id: refId }], boi).get(refId) ?? new Set();
 }
 export type TinTheoDoi = Parameters<typeof baoTheoDoi>[3] & { id: number };
@@ -698,7 +699,7 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
     nhan.delete(boi);
     for (const u of o.boQua ?? []) if (u) nhan.delete(u);
     for (const uid of nhan) {
-      tin.push({ userId: uid, kind: 'giao_viec', title: `${NHAN_SU_KIEN[o.suKien]} · ${o.tieuDe}`, body: o.chiTiet?.slice(0, 160) ?? null,
+      tin.push({ userId: uid, kind: 'giao_viec', title: `${o.nhan ?? NHAN_SU_KIEN[o.suKien]} · ${o.tieuDe}`, body: o.chiTiet?.slice(0, 160) ?? null,
         entityType: o.studentId ? 'student' : null, entityId: o.studentId ?? null, dedupKey: `gv:${loai}:${o.id}:${o.suKien}:${o.khoa}`,
         duong: o.duong ?? (loai === 'van_hanh' ? `/cong-viec?viec=mgmt:${o.id}` : `/cong-viec?theo-doi=${loai}:${o.id}`) });
     }
@@ -706,6 +707,17 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
   notifyLo(tin);
   return ra;
 }
+/**
+ * Chủ SP 09/12 trưa (PTA #2817): sửa việc ĐÃ XONG / bỏ hoàn thành → chuông người theo dõi + người giữ việc (trừ người sửa): "A đã sửa <mục> · <việc>".
+ * Cùng người sửa cùng việc trong một khung 30 phút → MỘT chuông (khoá `gv:…:sua:{người}:{khung}` — `notifyLo` cập nhật chữ, đưa lên đầu, về chưa đọc).
+ * ponytail: khung 30 phút theo đồng hồ (không trượt) — sửa lúc :29 rồi :31 thành hai chuông; đủ để không dội chuông khi sửa nhiều ô.
+ */
+export function baoSuaXong(v: Viec, p: Principal, muc: string): void {
+  baoTheoDoiLo(v.loai, [{ id: v.id, suKien: 'sua', nhan: `${p.fullName ?? 'Ai đó'} đã ${muc}`, tieuDe: v.tieuDe, khoa: `${p.userId}:${Math.floor(Date.now() / 1_800_000)}`,
+    studentId: v.studentId, them: [...v.phuTrach, ...themMacDinh(v)] }], p.userId);
+}
+/** Việc đã xong (khung: dòng đã đóng; việc có nút Hoàn thành: đã bấm). */
+export const daXong = (v: Viec): boolean => !v.mo || laXong(v);
 /** Một tin riêng (người vừa nhận / mất việc) — không gửi chính người thao tác. */
 const tinRieng = (uids: readonly number[], boi: number, v: Viec, title: string, khoa: string | number) => {
   for (const uid of new Set(uids)) if (uid !== boi && (v.loai === 'nhan_tin' ? (db().prepare(`SELECT ${HL_NHAN_TIN('?1', '?2')} AS ok`).get(uid, v.branchId) as any).ok === 1 : hoatDongO(uid, v.branchId))) {
@@ -746,7 +758,6 @@ function vuaBo(loai: LoaiGiao, id: number, uids: readonly number[], boi: number)
 /** Thêm người theo dõi (chọn nhiều) — người phụ trách, người giao, Head / Quản trị / CX; hoặc chính mình ngay sau khi tự bỏ (`vuaBo`). Người vừa bị bỏ → thêm lại đúng dòng cũ. */
 export function themTheoDoi(p: Principal, loai: LoaiGiao, id: number, body: { userIds?: unknown }): KhoiGiaoViec | { ok: true } {
   const v = docViec(loai, id);
-  if (!v.mo) throw badRequest('Việc đã kết thúc — mở lại việc trước khi thêm người theo dõi.');
   const tho = (Array.isArray(body.userIds) ? body.userIds : [body.userIds]).slice(0, 20);
   const tuThemLai = !coTheSuaTheoDoi(p, v);
   if (!tuThemLai) requireDoc(p, v);   // rà #2792 P2: cổng đọc TRƯỚC khi ghi (tự thêm lại chính mình trong cửa sổ Hoàn tác giữ đường cũ)
@@ -759,7 +770,7 @@ export function themTheoDoi(p: Principal, loai: LoaiGiao, id: number, body: { us
   if (tuThemLai && !bo.has(p.userId)) throw forbidden('Chỉ người phụ trách, người giao, Head hoặc CX thêm được người theo dõi.');
   if (!ds.length) throw badRequest('Chọn người theo dõi.');
   tx(() => {
-    damBaoDong(loai, id);
+    if (v.mo) damBaoDong(loai, id);   // chủ SP 09/12 trưa: việc đã xong vẫn thêm theo dõi được — KHÔNG làm lại dòng khung (giữ người giao / lịch sử)
     /* Rà 25/11 (việc 4): MỘT câu thêm + MỘT câu lịch sử cho cả lô (trước: 2–3 câu mỗi người). Người vừa bỏ trong cửa sổ Hoàn tác về đúng nguồn cũ (`vuaBo`);
        còn lại `tay`. Người nhận đã kiểm ở trên (`kiemNguoiNhanLo`; tự thêm lại = chính mình có trong `bo`). */
     const luc = nowIso();
@@ -1128,6 +1139,23 @@ export function suaHan(p: Principal, loai: LoaiGiao, id: number, body: { han?: u
   return xemGiaoViec(p, loai, id);
 }
 
+/**
+ * Chủ SP 09/12 trưa: BỎ hoàn thành → hạn giữ như cũ; hạn đã qua → hôm nay + 3 (cùng cột + lịch sử hạn như `suaHan`). Gọi sau đường mở lại của luồng, trong tx của nơi gọi.
+ */
+export function hanKhiBoXong(p: Principal, v: Viec): void {
+  const { loai, id } = v;
+  const { han } = hanCua(v);   // cột hạn không đổi khi mở lại — việc đọc TRƯỚC khi mở lại dùng được
+  const homNay = demoToday();
+  if (!han || han >= homNay) return;
+  const moi = addDays(homNay, 3);
+  if (loai === 'ban_giao_mon' || loai === 'ban_giao_gv') return;   // ponytail: hai việc này chưa có đường bỏ hoàn thành
+  /* Việc khung: dòng cũ (`xong`) mở lại GIỮ người giao / theo dõi (việc giữ ở người cũ) — không làm dòng mới như `damBaoDong`. */
+  if (laKhung(loai)) db().prepare(`INSERT INTO ${BANG[loai]} (id, trang_thai, tao_luc, han_chon) VALUES (?1, 'mo', ?2, ?3)
+      ON CONFLICT(id) DO UPDATE SET trang_thai = 'mo', han_chon = ?3, xong_luc = NULL`).run(id, mocNghiepVu(), moi);
+  else db().prepare(`UPDATE ${BANG[loai]} SET ${loai === 'tinh_hinh' ? 'han' : 'han_chon'} = ? WHERE id = ?`).run(moi, id);
+  db().prepare('INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc) VALUES (?,?,?,?,?,?,?)').run(loai, id, han, moi, 0, p.userId, nowIso());
+}
+
 // ---------------------------------------------------------------- mô tả (VH-1b, N62)
 
 const TRAN_MO_TA = TRAN_CHU_DAI;   // N138: không giới hạn chữ — chỉ trần kỹ thuật
@@ -1167,6 +1195,7 @@ export function suaMoTa(p: Principal, loai: LoaiGiao, id: number, body: { moTa?:
     if (!doi) throw conflict(CHAM);
     ghiLan(loai, id, 'mo_ta', cu, moi, p.userId);
     writeAudit({ actorUserId: p.userId, action: 'giao_viec.mo_ta', entityType: BANG[loai], entityId: id, entityLabel: v.tieuDe, before: { moTa: cu }, after: { moTa: moi } });
+    if (daXong(v)) baoSuaXong(v, p, 'sửa mô tả');
   });
   return xemGiaoViec(p, loai, id);
 }
@@ -1306,7 +1335,7 @@ export type KhoiGiaoViec = {
     /** PTA 30/11: họp đã huỷ (lý do · ai · lúc) · được Huỷ họp / Khôi phục họp. */ huy: { lyDo: string | null; nguoi: string | null; luc: string } | null; coTheHuy: boolean; coTheKhoiPhuc: boolean };
 };
 
-function hanCua(v: Viec): { han: string | null; macDinh: string | null; chon: string | null } {
+export function hanCua(v: Viec): { han: string | null; macDinh: string | null; chon: string | null } {
   const r = v.row;
   if (v.loai === 'nhan_tin') return { han: r.han_chon ?? r.han, macDinh: r.han, chon: r.han_chon ?? null };   // LPB-0: hạn Chủ nhật lúc sinh
   if (v.loai === 'bao_ph') {
@@ -1473,7 +1502,7 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
     theoDoi: [...td.filter((t) => !v.phuTrach.includes(t.user_id)).map((t) => ({ id: t.user_id, ten: t.full_name ?? null, nguon: t.nguon, vai: vaiTheoDoi(v, t) })),
       ...md.map((x) => ({ id: x.u, ten: tenCua.get(x.u) ?? null, nguon: 'mac_dinh', vai: x.k as VaiTheoDoi }))],
     toiTheoDoi: (td.some((t) => t.user_id === p.userId) || md.some((x) => x.u === p.userId)) && !v.phuTrach.includes(p.userId),
-    coTheDoiNguoi: doiDuoc, coTheSuaTheoDoi: v.mo && coTheSuaTheoDoi(p, v), hoanTacDuoc: !!gd,
+    coTheDoiNguoi: doiDuoc, coTheSuaTheoDoi: coTheSuaTheoDoi(p, v), hoanTacDuoc: !!gd,
     moTa: loai === 'tinh_hinh' ? { noiDung: r.noi_dung ?? '', suaBoi: null, suaLuc: r.sua_luc ?? r.tao_luc }   // N137: Mô tả = câu hỏi
       : mt.noi_dung != null ? { noiDung: mt.noi_dung, suaBoi: mt.full_name ?? null, suaLuc: mt.sua_luc } : null, coTheSuaMoTa: coTheSuaMoTa(p, v), viecCon: con,
     ...tenKhoi(v), coTheSuaTen: quyenTuyen(p, v),
@@ -1606,7 +1635,7 @@ export function xongPhanMeeting(p: Principal, id: number, body: { ngayGio?: unkn
     if (sua && v.row.phan === 'ket_qua') dongBoPhoiHopTheoKetQuaMeeting(v.row.phoi_hop_id, 'sua', { ngay: ngayGio ?? v.row.ngay_gio ?? null, ketQua, boi: p.userId });   // PR-B (rà #2505 (4))
     if (sua && v.row.phan === 'xep_lich' && (v.row.ngay_gio ?? null) !== ngayGio) {
       baoTheoDoi('meeting', id, p.userId, { suKien: 'lich_hop', tieuDe: v.tieuDe, chiTiet: `${chuNgayGio(v.row.ngay_gio)} → ${chuNgayGio(ngayGio)}`, khoa: aid, studentId: v.studentId });
-    }
+    } else if (sua) baoSuaXong(v, p, v.row.phan === 'xep_lich' ? 'sửa lịch họp' : 'sửa kết quả họp');   // chủ SP 09/12 trưa
     if (!sua) {
       baoTheoDoi('meeting', id, p.userId, { suKien: 'ket_qua', tieuDe: v.tieuDe, chiTiet: [ngayGio ? `Họp ${ngayGio.slice(8, 10)}/${ngayGio.slice(5, 7)}${ngayGio.slice(10)}` : null, ketQua].filter(Boolean).join(' · ') || 'Hoàn thành',
         khoa: aid, studentId: v.studentId });

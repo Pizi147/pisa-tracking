@@ -2365,7 +2365,7 @@ export const TRAN_KHAN_DONG = { bat: { cau: 39 }, tat: { cau: 37 } };   // đo 0
  */
 /** XM-2 N142 (rà PTA 5): đường đổi người + chốt (b) `chotTruocDoiNguoi` (đo trong prV34DaXong). */
 export const TRAN_DOI_NGUOI = { chot: 23, doiChuCase: 33, giaoChuCase: 34, doiTvv: 36 };   // đo 08/12: chốt (b) 17 câu (`viecXongCn` một chi nhánh + tìm chi nhánh + ghi) · đổi chủ Case 27 (trước 10) · nhận Case 28 (trước 11) · đổi TVV 30 (trước 13) → đo + 6
-export const TRAN_HOAN_THANH = { xem: 28, xemSos: 26, chu: 31, xong: 32, moLai: 28, chuRieng: 22 };   // CV-M2b chuRieng: Kết quả việc chính SOS · việc tay (`PUT /giao-viec/sos|van_hanh/:id/chu`) đo 12 · 5 câu → đo + 10
+export const TRAN_HOAN_THANH = { xem: 28, xemSos: 26, chu: 31, xong: 32, moLai: 38, chuRieng: 22 };   // chủ SP 09/12 trưa: bỏ hoàn thành + dời hạn đã qua + chuông người theo dõi → mở lại đo 28 câu (trước 18) → đo + 10   // CV-M2b chuRieng: Kết quả việc chính SOS · việc tay (`PUT /giao-viec/sos|van_hanh/:id/chu`) đo 12 · 5 câu → đo + 10
 /**
  * CHA-CON (chủ SP 30/11): TVV phụ trách chia việc cháu (`POST /mgmt-tasks` parentTaskId, qua cổng) · mở việc cháu (quyền theo cây con một câu, hạng mục theo
  * việc gốc cùng câu đọc việc cha) · hoàn thành cha còn con mở (không hỏi, không ghi gì ở con). Đo 30/11: 32 · 20 câu 11 dòng · 27 → câu đo + 6, dòng max(đo + 50, ⌈đo × 1,3⌉).

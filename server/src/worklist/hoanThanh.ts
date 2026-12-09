@@ -9,24 +9,27 @@ import type { Principal } from '../permissions.ts';
 import { badRequest, chuTuDo, conflict, forbidden, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { writeAudit } from '../platform/audit.ts';
-import { LOAI_HOAN_THANH, coTheHoanThanh, docViec, laXong, phanHoanThanh, moLaiPhanMeeting, suaMoTa, xemGiaoViec, xongPhanMeeting, type KhoiGiaoViec, type LoaiGiao } from './giaoViec.ts';
+import { LOAI_HOAN_THANH, baoSuaXong, coTheHoanThanh, daXong, docViec, hanCua, hanKhiBoXong, laXong, phanHoanThanh, moLaiPhanMeeting, suaMoTa, xemGiaoViec, xongPhanMeeting, type KhoiGiaoViec, type LoaiGiao } from './giaoViec.ts';
 import { ghiKetQuaBaoPh, moLaiBaoPh } from '../yThuc/baoPhTvv.ts';
 import { confirmCoordination, moLaiCoordination } from '../yThuc/phoiHop.ts';
 import { moLaiTinhHinh, traLoiTinhHinh } from '../yThuc/tinhHinh.ts';
 import { chuaThucHien, daThucHien } from '../yThuc/xuLy.ts';
 import { moLaiNhanTin, xacNhanNhanTin } from '../classes/lienPhongBan.ts';
-import { chaSua, suaMoTaCha } from '../yThuc/sosCha.ts';
-import { ketQuaVh } from './mgmttasks.ts';
+import { baoSuaCha, chaSua, suaMoTaCha } from '../yThuc/sosCha.ts';
+import { baoSuaVh, ketQuaVh, vhDaXong } from './mgmttasks.ts';
 import { TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
 
 /** N138: Kết quả không giới hạn chữ — trần kỹ thuật chung, cùng trần với mọi luồng nhận nó (báo PH, tình hình, Phối hợp, họp). */
 export const TRAN_KET_QUA = TRAN_CHU_DAI;
 
 /** CV-M2b (PTA rà #2427, compute): nút trạng thái trả PHẦN ĐỔI — web gộp vào khối đang mở (không dựng lại cả khối). `lichSuMoi` = dòng lịch sử của lần bấm. */
-export type DoiHoanThanh = Pick<KhoiGiaoViec, 'loai' | 'id' | 'mo' | 'ketQua' | 'conMo'> & { hoanThanh: NonNullable<KhoiGiaoViec['hoanThanh']>; lichSuMoi: KhoiGiaoViec['lichSu'] };
-const phanDoi = (p: Principal, loai: LoaiGiao, id: number, tu?: string): DoiHoanThanh => {
+export type DoiHoanThanh = Pick<KhoiGiaoViec, 'loai' | 'id' | 'mo' | 'ketQua' | 'conMo'> & { hoanThanh: NonNullable<KhoiGiaoViec['hoanThanh']>; lichSuMoi: KhoiGiaoViec['lichSu'] }
+  & Partial<Pick<KhoiGiaoViec, 'han' | 'hanChon'>>;
+/** Bỏ hoàn thành (`han`): hạn có thể vừa dời (đã qua → hôm nay + 3) — trả hạn mới để panel không đọc lại cả khối. */
+const phanDoi = (p: Principal, loai: LoaiGiao, id: number, tu?: string, han = false): DoiHoanThanh => {
   const v = docViec(loai, id);
-  return { loai, id, mo: v.mo, hoanThanh: { xong: laXong(v), coThe: coTheHoanThanh(p, v) }, ...phanHoanThanh(v, tu) };
+  const h = han ? hanCua(v) : null;
+  return { loai, id, mo: v.mo, hoanThanh: { xong: laXong(v), coThe: coTheHoanThanh(p, v) }, ...phanHoanThanh(v, tu), ...(h && { han: h.han, hanChon: h.chon }) };
 };
 
 export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { xong?: unknown; ngay?: unknown }): DoiHoanThanh {
@@ -48,15 +51,18 @@ export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { 
     else if (loai === 'meeting') xongPhanMeeting(p, id, chu ? { ketQua: chu } : {}, { traVe: false });
     else if (loai === 'nhan_tin') xacNhanNhanTin(p, id, { traVe: false });
     else daThucHien(p, id, { performedOn: homNay, note: chu });
-  } else {
+  } else tx(() => {
     if (loai === 'bao_ph') moLaiBaoPh(p, id, { traVe: false });
     else if (loai === 'phoi_hop') moLaiCoordination(p, id);
     else if (loai === 'tinh_hinh') moLaiTinhHinh(p, id);
     else if (loai === 'meeting') moLaiPhanMeeting(p, id, { traVe: false });
     else if (loai === 'nhan_tin') moLaiNhanTin(p, id, { traVe: false });
     else chuaThucHien(p, id, { traVe: false });
-  }
-  return phanDoi(p, loai, id, tu);
+    /* Chủ SP 09/12 trưa: bỏ hoàn thành = về đang làm — hạn đã qua → hôm nay + 3; chuông người theo dõi + người giữ việc. */
+    hanKhiBoXong(p, v);
+    baoSuaXong(v, p, 'bỏ hoàn thành');
+  });
+  return phanDoi(p, loai, id, tu, !body.xong);
 }
 
 /**
@@ -82,6 +88,7 @@ export function suaKhoiChu(p: Principal, loai: LoaiGiao, id: number, body: { kho
   if (cuGui !== cuHien) throw conflict('Kết quả vừa được người khác sửa — mở lại việc để xem.');
   if (moi === cuHien) return dang;
   const luc = ghiKetQua(p, loai, id, cuHien, moi, dang.tieuDe);
+  if (!dang.mo || dang.hoanThanh?.xong) { const v = docViec(loai, id); if (daXong(v)) baoSuaXong(v, p, 'sửa kết quả'); }   // chủ SP 09/12 trưa
   /* Tốc độ: chỉ phần vừa đổi (Kết quả + một dòng lịch sử) — không đọc lại cả khối; xoá chữ thì đọc lại (về chữ của luồng cũ). */
   if (!moi) return xemGiaoViec(p, loai, id);
   return { ...dang, ketQua: { noiDung: moi, suaBoi: p.fullName ?? null, suaLuc: luc },
@@ -109,7 +116,7 @@ function ghiKetQua(p: Principal, loai: LoaiGiao | 'sos' | 'van_hanh', id: number
 export function suaKetQuaRieng(p: Principal, loai: 'sos' | 'van_hanh', id: number, body: { khoi?: unknown; noiDung?: unknown; noiDungCu?: unknown }) {
   if (!('noiDungCu' in body)) throw badRequest('Thiếu chữ đang xem — mở lại việc rồi sửa.');
   if (body.khoi !== 'ket_qua') throw badRequest('Khối chữ không hợp lệ (mo_ta · ket_qua · mo_ta_chinh).');
-  const dang = loai === 'sos' ? (() => { const c = chaSua(p, id); return { ten: c.ten, ketQua: c.ketQua }; })()
+  const dang = loai === 'sos' ? (() => { const c = chaSua(p, id); return { ten: c.ten, ketQua: c.ketQua, cha: c }; })()
     : (() => { const v = ketQuaVh(p, id); if (!v.coThe) throw forbidden('Bạn không ghi Kết quả được việc này.'); return v; })();
   const moi = chuTuDo(body.noiDung, 'Kết quả', TRAN_KET_QUA)?.trim() || null;
   const cuHien = dang.ketQua?.noiDung ?? null;
@@ -117,6 +124,8 @@ export function suaKetQuaRieng(p: Principal, loai: 'sos' | 'van_hanh', id: numbe
   if (cuGui !== cuHien) throw conflict('Kết quả vừa được người khác sửa — mở lại việc để xem.');
   if (moi === cuHien) return { loai, id, ketQua: dang.ketQua, lichSuMoi: [] };
   const luc = ghiKetQua(p, loai, id, cuHien, moi, dang.ten);
+  /* Chủ SP 09/12 trưa: việc đã xong → chuông "A đã sửa kết quả". */
+  if ('cha' in dang) { if (dang.cha.trangThai !== 'mo') baoSuaCha(dang.cha, p, 'sửa kết quả'); } else { const t = vhDaXong(id); if (t) baoSuaVh(t, p, 'sửa kết quả'); }
   return { loai, id, ketQua: moi ? { noiDung: moi, suaBoi: p.fullName ?? null, suaLuc: luc } : null,
     lichSuMoi: [{ truong: 'ket_qua', cu: cuHien, moi, cuTen: null, moiTen: null, nguoi: p.fullName ?? null, luc }] };
 }

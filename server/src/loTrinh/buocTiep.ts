@@ -45,6 +45,7 @@ import { addJourney, notify, writeAudit } from '../platform/audit.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { CO_KET_QUA_THI_SQL } from '../students/tamDung.ts';
 import { chuKhung, duocGiao, ghiNguoiLam, giaoChoNguoi } from '../worklist/khungViec.ts';
+import { baoSuaXong, docViec, hanKhiBoXong } from '../worklist/giaoViec.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
 
 /** Lộ trình FT có kết quả thi thật (cùng nghĩa `!canChoThiThat`): đủ 4 kỹ năng, "Không thi", hoặc kết quả CŨ (Overall / kết luận chọn tay). */
@@ -680,6 +681,10 @@ export function boChonBuocTiep(p: Principal, cycleId: number) {
     const sau = db().prepare('SELECT buoc_tiep FROM learning_cycles WHERE id = ?').get(cycleId) as any;
     writeAudit({ actorUserId: p.userId, action: 'cycle.buoc_tiep', entityType: 'learning_cycle', entityId: cycleId,
       before: { buocTiep: c.buoc_tiep, buocTiepHen: c.buoc_tiep_hen ?? null }, after: { buocTiep: sau?.buoc_tiep ?? null, buocTiepHen: null } });
+    /* Chủ SP 09/12 trưa: bỏ chọn = về chờ chọn — hạn đã qua → hôm nay + 3 · chuông người theo dõi. */
+    const v = docViec('buoc_tiep', cycleId);
+    hanKhiBoXong(p, v);
+    baoSuaXong(v, p, 'bỏ chọn bước tiếp');
     return trangThaiBuocTiep(p, cycleId);
   });
 }
