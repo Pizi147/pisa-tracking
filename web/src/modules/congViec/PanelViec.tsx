@@ -50,7 +50,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 import { DsEmBanGiao } from '../classes/banGiaoChung.tsx';
 import { ghiViecMo } from '../../lib/hdNgCanh.ts';
 import { useGiaoViec } from './KhoiGiaoViec.tsx';
-import { BocThan, type KhungCuaViec } from './KhungViecChung.tsx';
+import { BocThan, HangHoanThanh, type KhungCuaViec } from './KhungViecChung.tsx';
 import { KhoiDauCham, PanelNhapDiemTuan, chanViecTiep, hetViec, useXongViecCham } from './PanelNhapDiemTuan.tsx';
 import { KhoiTheoDoiCase, caseCuaViec } from './KhoiTheoDoiCase.tsx';
 import { khoaChamTheoDoi, useTheoDoiViec } from './theoDoiViec.tsx';
@@ -114,6 +114,8 @@ export function PanelViec(p: PropsViec) {
   /* Nút vừa bấm ("Xem Case" / ‹) ẩn theo lớp của nó — focus sang lớp vừa hiện, người dùng bàn phím không mất chỗ. */
   const lopViec = useRef<HTMLDivElement>(null);
   const lopCase = useRef<HTMLDivElement>(null);
+  const { xong, nguoiXong, phuTrachNay } = p.it;
+  const dauXong = useMemo(() => (xong ? <HangHoanThanh xong={xong} nguoi={nguoiXong} nay={phuTrachNay} /> : null), [xong, nguoiXong, phuTrachNay]);
   const truoc = useRef(dangXemCase);
   useEffect(() => {
     if (truoc.current === dangXemCase) return;   // chỉ khi đổi lớp — mở panel (kể cả StrictMode chạy effect hai lần) không giành focus (CV-09)
@@ -125,7 +127,7 @@ export function PanelViec(p: PropsViec) {
       <HienLaiPanel.Provider value={dangXemCase ? xem.lui : null}>
         <XemCaseViec.Provider value={caseViec !== null ? () => xem.vao('case') : null}><MoCaseTaiCho.Provider value={(id) => xem.vao(`case-${id}`)}>
           <div ref={lopViec} hidden={dangXemCase}>
-            <BocThan k={khungCua(p.it)} onXoa={p.onDong}><KhoiTheoDoiCase caseId={caseCuaViec(p.it)}><PanelMotViec {...p} /></KhoiTheoDoiCase></BocThan>
+            <BocThan k={khungCua(p.it)} onXoa={p.onDong} dau={dauXong}><KhoiTheoDoiCase caseId={caseCuaViec(p.it)}><PanelMotViec {...p} /></KhoiTheoDoiCase></BocThan>
           </div>
         </MoCaseTaiCho.Provider></XemCaseViec.Provider>
       </HienLaiPanel.Provider>
@@ -203,7 +205,7 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
       /* CV-3b (N106 PTA chốt, d5c): dòng gộp cùng lớp + cùng kỳ → khung lô; tick HV → Ghi nhanh (thay lưới `LuoiKetQuaPa`). */
       if (it.con) return <CaseLo key={it.key} it={it} loai="ghi-ket-qua" onDong={onDong} onDaLam={onDaLam} onTiep={onTiep} />;
       /* CASE-PA-UI b (v16 a · e1): mọi việc Kết quả PA mở CÙNG panel Case — thẻ PA đích mở sẵn form Ghi kết quả (thay panel ghi nhanh riêng). */
-      return <NganCase key={it.key} caseId={it.caseId!} paId={it.paId} viec="ghi-ket-qua" hocVien={hv} lop={lop} onClose={onDong} onChanged={onDaLam} onTiep={onTiep} />;
+      return <NganCase key={it.key} caseId={it.caseId!} paId={it.paId} viec={it.xong ? 'sua-ket-qua' : 'ghi-ket-qua'} hocVien={hv} lop={lop} onClose={onDong} onChanged={onDaLam} onTiep={onTiep} />;
     case 'no_plan':
       if (it.con) return <CaseLo key={it.key} it={it} loai="xac-nhan-pa" onDong={onDong} onDaLam={onDaLam} onTiep={onTiep} />;
       return <NganCase key={it.key} caseId={it.caseId!} viec="them-pa" hocVien={hv} lop={lop} onClose={onDong} onChanged={onDaLam} onTiep={onTiep} />;
@@ -220,7 +222,10 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
     case 'ban_giao':
       /* PR-B: bàn giao khi đổi GV — `ban_giao_gv:{id}`. */
       if (it.key.startsWith('ban_giao_gv:')) return <BanGiaoGvPanel key={it.key} id={Number(it.key.split(':')[1])} onClose={onDong} onDone={doi} onTiep={onTiep} />;
-      return <BanGiaoPanel key={it.key} classId={it.classId!} mon={it.key.startsWith('ban_giao_mon:') ? it.key.split(':')[2] ?? null : null} lenhId={it.lenhId ?? null} onClose={onDong} onDone={doi} onTiep={onTiep} />;
+      /* XM-2: dòng đã xong `ban-giao-xong:{gvcn|gvbm|gv}:{id}[:môn]` — Đổi GV mở phiếu Đổi GV; GVBM mở đúng môn của phiếu (`lenhId` máy chủ). */
+      if (it.key.startsWith('ban-giao-xong:gv:')) return <BanGiaoGvPanel key={it.key} id={Number(it.key.split(':')[2])} onClose={onDong} onDone={doi} onTiep={onTiep} />;
+      return <BanGiaoPanel key={it.key} classId={it.classId!} mon={it.key.startsWith('ban_giao_mon:') ? it.key.split(':')[2] ?? null : it.key.startsWith('ban-giao-xong:gvbm:') ? it.key.split(':')[3] ?? null : null}
+        lenhId={it.lenhId ?? null} onClose={onDong} onDone={doi} onTiep={onTiep} />;
     case 'yt_xu_ly':
       if (laLo(it)) {
         return <LoYThucPanel key={it.key} classId={it.classId!} lop={lop} viec="xu-ly"

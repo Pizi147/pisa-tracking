@@ -1,5 +1,5 @@
 import { TheChoGv } from '../yThuc/TraLai.tsx';
-import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ErrorState, Level } from '../../ui/ui.tsx';
 import { DauQuaHan, NhanChoGv, lopSos } from '../../ui/Nhan.tsx';
@@ -196,7 +196,7 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
           ))}</Fragment>;
         }
         return (
-          <section key={m.key} data-muc={m.key} className="card cvA-sub overflow-clip p-0" aria-label={m.label}>
+          <section key={m.key} data-muc={m.key} className="card cvA-sub overflow-clip p-0" aria-label={m.label} style={{ '--lop-ch': lopCh(tatCa) } as CSSProperties}>
             {/* v35 (rà A a2 · a3): mục có việc xong — đầu mục đếm việc đang làm, ghi riêng "m xong"; mục chỉ còn việc xong (lọc Đã hoàn thành) chỉ "m xong", không quá hạn. */}
             <DaiNhom nhan={m.label} chip={oLaiCuoi.length ? (items.length && d.n ? t('{n} việc · {x} xong', { n: d.n, x: oLaiCuoi.length }) : t('{x} xong', { x: oLaiCuoi.length }))
               : soHvMuc(items) > d.n ? t('{n} việc · {h} HV', { n: d.n, h: soHvMuc(items) }) : t('{n} việc', { n: d.n })} mo={!dongGap} onMo={() => datGap(m.key, !dongGap)}
@@ -400,6 +400,8 @@ export function NguoiGiu({ ten, vai }: { ten: string; vai?: string | null }) {
 }
 
 /** Tên việc bỏ tên em (máy chủ ghép "Xác nhận Case R · {em}") — tên em đã ở tầng ②. */
+/** XM-O-TAB-375: < 720 px cột Lớp của mục rộng theo mã lớp dài nhất trong mục (mã 13 ký tự không gãy hai dòng; mục mã ngắn giữ 84 px cho tên HV). */
+const lopCh = (ds: readonly WorkItem[]) => Math.max(0, ...ds.flatMap((x) => [x, ...(x.con ?? [])]).map((x) => x.classCode?.length ?? 0));
 const tenBoEmGoc = (it: WorkItem) => {
   const vi = it.group === 'bao_ph_yt' && it.phu ? it.phu : it.tieuDe;
   return vi.split(' · ').filter((x) => !x.startsWith(it.studentName)).join(' · ') || vi;
@@ -707,7 +709,8 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
   const kt = daXong ? null : chuKhongTvv(it);
   /* PTA rà #2326: có lý do TVV → ô chi tiết giữ cụm đầu để dòng một tầng; đủ chữ ở title + panel. CV-1: bỏ "{tên} giao" (N94), "Có nháp" / "việc chính khẩn" (N98 — dấu nhìn). */
   const chu = ghepChu([...(kt ? ct.slice(0, 1) : ct), tvv]);
-  const tenNut = tenViecKl ? tenViec(tenBoEmGoc(it)) : motBs ? motBs.ten : aiChu ?? '';
+  /* Việc Vận hành có lớp (vd Chuyển lớp): ô HV = HV liên quan, không có thì tên việc (trước: ô trống). */
+  const tenNut = tenViecKl ? tenViec(tenBoEmGoc(it)) : motBs ? motBs.ten : aiChu ?? (it.group === 'mgmt' ? it.hocVienLienQuan ?? tenViec(tenBoEmGoc(it)) : '');
   return (
     <div className="cvA-sub">
       <div data-hd="cv-dong" data-khoa={it.key} onClick={bam} title={bacNgan(dich(it.reason))}

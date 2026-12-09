@@ -211,6 +211,58 @@ export async function runPrN91Tests(t: any) {
     assert(n <= TRAN_TUYEN.phoiHopCase.cau, `câu ${n} > ${TRAN_TUYEN.phoiHopCase.cau}`);
   }));
 
+  check('N91-S11 (mockup v35 c1, L14) · Tuyến SOS: bước đầu "Máy báo SOS n" mang Điểm · Thiếu CÙNG số mô tả lập sẵn, chỉ người xem được điểm lượt; Xếp lịch họp · GĐCN ghi kết quả · TVV mang Lịch họp + lần dời; không thêm câu', () => thu(() => {
+    /* (1) Lượt Mock SOS thật của seed (có điểm) — bước đầu + trường Điểm / Thiếu. */
+    const ds = all(`SELECT DISTINCT x.attempt_id AS a FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id AND COALESCE(a.kind, 'mock') = 'mock'
+      JOIN students s ON s.id = x.student_id AND s.archived_at IS NULL WHERE x.status != 'removed' ORDER BY x.attempt_id`);
+    let aId = 0; let dd: any = null;
+    for (const r of ds) { xoaNho(); dd = ph.diemSosLuot(r.a); if (dd) { aId = r.a; break; } }
+    assert(aId, 'seed: cần lượt Mock SOS có điểm');
+    xoaNho();
+    const t = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(aId) });
+    const b0 = t.buoc[0];
+    assert(b0.khoa === 'len_sos' && b0.ten === `Máy báo SOS ${dd.sos}` && b0.trangThai === 'xong' && b0.nguoi === null && !b0.viec, `bước đầu: ${JSON.stringify(b0)}`);
+    assert(b0.them?.diem?.overall === dd.overall && b0.them.diem.kyVong === dd.kyVong && b0.them.diem.mt === dd.mt, `Điểm: ${JSON.stringify(b0.them)}`);
+    assert(JSON.stringify(b0.them.thieu ?? []) === JSON.stringify(dd.thieu) && dd.thieu.every((k: any) => k.x > 0), `Thiếu: ${JSON.stringify(b0.them.thieu)}`);
+    /* PTA 09/12: bước máy không tính vào "Xong a/b" — panel = danh sách / chuỗi chấm (`dungTuyenLo`) khi không việc chính; = dòng "SOS · HV" (`conTong`) khi có. */
+    xoaNho();
+    const lo = tuyen.dungTuyenLo(P.admin, [{ loai: 'phoi_hop', khoa: String(aId) }])[0];
+    assert(!lo.buoc.some((x: any) => x.khoa === 'len_sos') && t.buoc.length === lo.buoc.length + 1, 'bước máy chỉ ở đường một tuyến');
+    assert(t.cha ? t.xong === t.cha.conTong - t.cha.conMo && t.tong === t.cha.conTong : t.xong === lo.xong && t.tong === lo.tong, `Xong ${t.xong}/${t.tong} lệch (danh sách ${lo.xong}/${lo.tong})`);
+    {   // N134: hệ thống bỏ mọi việc con (mức SOS đổi) → không việc chính — panel vẫn cùng số danh sách, bước máy vẫn có
+      conn.prepare(`UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = 'system_sos_doi' WHERE attempt_id = ?`).run(aId);
+      xoaNho(); const t0 = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(aId) });
+      xoaNho(); const l0 = tuyen.dungTuyenLo(P.admin, [{ loai: 'phoi_hop', khoa: String(aId) }])[0];
+      assert(t0.cha === null && t0.buoc[0]?.khoa === 'len_sos' && t0.xong === (l0?.xong ?? 0) && t0.tong === (l0?.tong ?? 0), `không việc chính: ${t0.xong}/${t0.tong} ≠ danh sách ${l0?.xong}/${l0?.tong}`);
+      conn.exec('ROLLBACK'); conn.exec('BEGIN IMMEDIATE'); xoaNho();
+    }
+    if (t.cha?.moTaTuDong && dd.overall != null) assert(t.cha.moTa.includes(`Overall **${d.fmtBand(dd.overall)}`), 'Điểm khác mô tả lập sẵn');
+    for (const k of dd.thieu) if (t.cha?.moTaTuDong) assert(t.cha.moTa.includes(`${k.kn} **−${d.fmtBand(k.x)}**`), `Thiếu ${k.kn} khác mô tả lập sẵn`);
+    /* Người xem được tuyến nhưng không xem được điểm lượt (BPXL thuần) → bước có, không trường điểm. */
+    const bpxl = get(`SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id WHERE r.key = 'scheduler'
+        AND NOT EXISTS (SELECT 1 FROM user_roles u2 JOIN roles r2 ON r2.id = u2.role_id WHERE u2.user_id = u.id AND r2.key != 'scheduler') LIMIT 1`);
+    if (bpxl) { xoaNho(); let tb: any = null; try { tb = tuyen.dungTuyen(loadPrincipal(bpxl.id), { loai: 'phoi_hop', khoa: String(aId) }); } catch { /* không xem tuyến */ }
+      assert(!tb || !tb.buoc.some((x: any) => x.them?.diem || x.them?.thieu), 'BPXL thấy điểm lượt'); }
+    /* (2) Lịch họp: BPXL xếp 03/12 17:30 rồi dời 04/12 18:00 → bước Xếp lịch · Kết quả · TVV cùng "Lịch họp 04/12 18:00 · đổi từ 03/12 17:30". */
+    const l = lenSos();
+    const xep = get(`SELECT id FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'xep_lich'`, l.cx.id);
+    xoaNho(); giao.xongPhanMeeting(P.admin, xep.id, { ngayGio: '2026-12-03 17:30' });
+    xoaNho(); let lh = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(l.id) }).buoc;
+    assert(lh.find((x: any) => x.khoa.endsWith(':xep_lich'))?.them?.lichHop?.ngayGio === '2026-12-03 17:30' && lh.find((x: any) => x.khoa.endsWith(':xep_lich')).them.lichHop.doi === null, 'xếp lần đầu: không "đổi"');
+    xoaNho(); giao.xongPhanMeeting(P.admin, xep.id, { ngayGio: '2026-12-04 18:00', ketQua: null });
+    xoaNho(); giao.xongPhanMeeting(P.admin, xep.id, { ngayGio: '2026-12-04 18:00', ketQua: 'ghi chú' });   // sửa không đổi ngày giờ → lần dời vẫn là lần trước
+    xoaNho(); lh = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(l.id) }).buoc;
+    const co = lh.filter((x: any) => x.them?.lichHop);
+    assert(co.some((x: any) => x.khoa.endsWith(':xep_lich')) && co.some((x: any) => x.khoa.endsWith(':ket_qua')) && co.some((x: any) => x.viec?.loai === 'bao_ph'), `bước có Lịch họp: ${JSON.stringify(co.map((x: any) => x.ten))}`);
+    assert(co.every((x: any) => x.them.lichHop.ngayGio === '2026-12-04 18:00' && x.them.lichHop.doi?.tu === '2026-12-03 17:30' && !!x.them.lichHop.doi.luc), `Lịch họp: ${JSON.stringify(co[0].them)}`);
+    assert(!lh.some((x: any) => x.them?.lichHop && x.viec?.loai === 'phoi_hop'), 'bước GVCN không mang Lịch họp');
+    /* (3) Số câu: trường mới đọc cùng câu / cùng lô điểm — GET /tuyen/phoi_hop vẫn dưới trần. */
+    let n = 0;
+    xoaNho(); chayTrongRequest('GET', () => { const c0 = soCauSql(); tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(aId) }); n = soCauSql() - c0; });
+    console.log(`    đo: /tuyen/phoi_hop (bước Máy báo SOS + Lịch họp): ${n} câu`);
+    assert(n <= TRAN_TUYEN.phoiHopCase.cau, `câu ${n} > ${TRAN_TUYEN.phoiHopCase.cau}`);
+  }));
+
   check('N139 · gộp: dòng SOS của HV nuốt việc con của người khác (Meeting, việc có phoiHopId, việc con đã giao) — MỘT dòng mỗi HV; không có dòng SOS thì việc đứng riêng; việc khác của HV giữ', () => {
     const v = (key: string, o: Record<string, unknown> = {}) => ({ key, ownerId: 9, tieuDe: key, studentId: 5, attemptId: null, ...o });
     const ds = [v('sos_cha:11', { attemptId: 11, ownerId: 7 }), v('meeting_xep_lich:3', { phoiHopId: 30 }), v('bao-ph:4', { phoiHopId: 31 }), v('phoi_hop_viec:2', { chaSos: 11, ownerId: 7 }), v('vi_pham:1')];

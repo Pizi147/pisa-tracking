@@ -2,7 +2,6 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { useApi } from '../../lib/useApi.ts';
 import { Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { t } from '@shared/i18n/index.ts';
-import { NutLuat } from '../../ui/NutLuat.tsx';
 import { TinLop } from './TinLop.tsx';
 import { type DuLieu, type Lop, duongChamSpeaking, dsTuanCuaLop, gom, hanSom, locQ, soCho, soQua, tuanGon } from './chamSpeakingChung.ts';
 
@@ -109,7 +108,7 @@ export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, h
       <section data-muc="cham-cheo-khac" className="card cvA-sub overflow-clip p-0" aria-label={t('Speaking CN khác')}>
         {veDai({ nhan: t('Speaking CN khác'), chip: khac.data ? t('{n} việc', { n: dk.viec }) : undefined,
           phu: <>
-            {/* 375: hàng 2 dưới tên nhóm, thẳng mép chữ tên (mũi tên 28 + khe 10), ⓘ theo sau; "quá hạn" ở lại hàng tên như nhóm Speaking (PTA 08/12). */}
+            {/* 375: hàng 2 dưới tên nhóm, thẳng mép chữ tên (mũi tên 28 + khe 10), "quá hạn" ở lại hàng tên như nhóm Speaking (PTA 08/12). */}
             {dsCn.length > 1 && (
               <span className="contents max-sm:relative max-sm:z-[1] max-sm:order-[98] max-sm:block max-sm:pl-[38px]"><select className="field h-8 min-h-0 w-auto py-0 pl-2 pr-7 text-[13px] max-sm:min-h-[44px]" aria-label={t('Chi nhánh')} value={cn} onChange={(e) => setCn(e.target.value)}>
                 <option value="">{t('Mọi chi nhánh')}</option>
@@ -118,7 +117,6 @@ export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, h
             )}
             {khac.data && dk.qua > 0 && <span className="font-bold tabular-nums text-late">{dk.qua} {t('quá hạn')}</span>}
           </>,
-          luat: <NutLuat label={t('Speaking CN khác')}>{t('Bài S chờ chấm ở chi nhánh khác · quá hạn > 30 ngày không vào · không tính vào số việc.')}</NutLuat>,
           mo: moKhac, onMo: () => setMoKhac((x) => !x), dk: `${id}-khac` })}
         {moKhac && (
           <div id={`${id}-khac`} className="cvA-sub">

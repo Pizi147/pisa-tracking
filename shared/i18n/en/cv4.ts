@@ -8,5 +8,4 @@ export const EN_CV_4 = {
   'Điểm đã có người chấm': 'Score already entered by someone else',
   'Speaking': 'Speaking',
   'Speaking CN khác': 'Speaking · other branches',
-  'Bài S chờ chấm ở chi nhánh khác · quá hạn > 30 ngày không vào · không tính vào số việc.': 'S tests waiting at other branches · over 30 days overdue excluded · not counted as tasks.',
 };
