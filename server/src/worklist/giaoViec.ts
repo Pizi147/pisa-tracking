@@ -715,7 +715,13 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
  * ponytail: khung 30 phút theo đồng hồ (không trượt) — sửa lúc :29 rồi :31 thành hai chuông; đủ để không dội chuông khi sửa nhiều ô.
  */
 export function baoSuaXong(v: Viec, p: Principal, muc: string): Set<number> {
-  return baoTheoDoiLo(v.loai, [{ id: v.id, suKien: 'sua', nhan: `${p.fullName ?? 'Ai đó'} đã ${muc}`, tieuDe: v.tieuDe, khoa: `${p.userId}:${Math.floor(Date.now() / 1_800_000)}`,
+  const khoa = `${p.userId}:${Math.floor(Date.now() / 1_800_000)}`, dau = `${p.fullName ?? 'Ai đó'} đã `;
+  /* S8 (PTA 09/12): chuông gộp GIỮ đủ việc đã làm trong khung — "A đã sửa kết quả, bỏ hoàn thành · việc" (trước: chữ mới đè chữ cũ). MỘT câu đọc. */
+  const cu = (db().prepare(`SELECT title FROM notifications WHERE dedup_key = ? LIMIT 1`).get(`gv:${v.loai}:${v.id}:sua:${khoa}`) as { title: string } | undefined)?.title;
+  const duoi = ` · ${v.tieuDe}`;
+  const ds = cu?.startsWith(dau) && cu.endsWith(duoi) ? cu.slice(dau.length, -duoi.length).split(', ') : [];
+  if (!ds.includes(muc)) ds.push(muc);
+  return baoTheoDoiLo(v.loai, [{ id: v.id, suKien: 'sua', nhan: `${dau}${ds.join(', ')}`, tieuDe: v.tieuDe, khoa,
     studentId: v.studentId, them: [...v.phuTrach, ...themMacDinh(v)] }], p.userId).get(v.id) ?? new Set();
 }
 /** Việc đã xong (khung: dòng đã đóng; việc có nút Hoàn thành: đã bấm). */

@@ -474,6 +474,8 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
     const lead = loadPrincipal(nguoi([{ role: 'lead_consultant', branches: ['MB'] }]));
     const ph = bg.phieuBanGiaoGv(lead, v.id);
     assert(ph.id === v.id && !ph.nguoiXem.viet && !ph.nguoiXem.xacNhan, JSON.stringify(ph.nguoiXem));
+    /* S8 L4 (L16): phiếu mang việc chính "Đổi GV · {lớp}" — panel có "‹ Quay lại việc chính". */
+    assert(ph.viecChinh && /^Đổi GV/.test(ph.viecChinh.ten) && one(`SELECT tuyen_loai l FROM tasks WHERE id = ?`, ph.viecChinh.id).l === 'doi_gv', `việc chính: ${JSON.stringify(ph.viecChinh)}`);
     assert(maLoi(() => bg.ghiGopYGv(lead, v.id, { studentId: emX[0], mon: 'reading', noiDung: 'x' }))?.status === 403, 'Lead TVV ghi → 403');
   }));
 }

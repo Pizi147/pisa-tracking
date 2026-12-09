@@ -35,9 +35,10 @@ export function chuDaGhiLop(p: Principal, classId: number, q: { tu?: unknown; de
   const bg = quyen.xem || typeof q.dot === 'string' ? null : banGiaoMoCuaToi(p, classId);
   const gvCu = quyen.xem ? null : typeof q.dot === 'string' ? quyen.gvCu().get(q.dot) ?? null : bg?.khoa ?? null;
   if (!quyen.xem && !gvCu) throw forbidden('Lớp này nằm ngoài phạm vi bạn được xem.');
-  let { tu, den } = typeof q.dot === 'string' && q.dot ? khoangDot(p, classId, q.dot) : { tu: q.tu, den: q.den };
-  if (!isIsoDate(tu) || !isIsoDate(den) || tu > den || den > addDaysIso(tu, TOI_DA_NGAY)) throw badRequest('Khoảng ngày không hợp lệ.');
-  if (bg && den > bg.hieuLuc) { den = bg.hieuLuc; tu = [tu, addDaysIso(den, -30)].sort()[0]; }
+  const vao = typeof q.dot === 'string' && q.dot ? khoangDot(p, classId, q.dot) : { tu: q.tu, den: q.den };
+  if (!isIsoDate(vao.tu) || !isIsoDate(vao.den) || vao.tu > vao.den || vao.den > addDaysIso(vao.tu, TOI_DA_NGAY)) throw badRequest('Khoảng ngày không hợp lệ.');
+  const den: string = bg && vao.den > bg.hieuLuc ? bg.hieuLuc : vao.den;
+  const tu: string = den === vao.den ? vao.tu : [vao.tu, addDaysIso(den, -30)].sort()[0];
   const khoang = { tu, den };
   const conn = db();
   const ids = (conn.prepare(`SELECT DISTINCT student_id FROM enrollments WHERE class_id = ? AND status = 'active' ORDER BY student_id`).all(classId) as any[]).map((r) => r.student_id as number);

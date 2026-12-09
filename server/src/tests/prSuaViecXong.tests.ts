@@ -71,7 +71,11 @@ export async function runPrSuaViecXongTests(t: YThucTestKit) {
     conn.prepare(`UPDATE notifications SET read_at = ? WHERE user_id = ? AND dedup_key GLOB ?`).run(TODAY, td, `gv:bao_ph:${id}:sua:*`);
     gv.suaMoTa(P.admin, 'bao_ph', id, { moTa: 'Mô tả sửa sau khi xong.', moTaCu: gv.xemGiaoViec(P.admin, 'bao_ph', id).moTa?.noiDung ?? null });
     c = chuongSua('bao_ph', id, td);
-    assert(c.length === 1 && c[0].title.startsWith(`${P.admin.fullName} đã sửa mô tả · `) && c[0].read_at === null, `lần sửa thứ hai không gộp / không về chưa đọc: ${JSON.stringify(c)}`);
+    /* S8 (PTA 09/12): chuông gộp giữ đủ việc đã làm trong khung, không đè chữ cũ; lặp lại một việc không ghi hai lần. */
+    assert(c.length === 1 && c[0].title.startsWith(`${P.admin.fullName} đã sửa kết quả, sửa mô tả · `) && c[0].read_at === null, `lần sửa thứ hai không gộp / không về chưa đọc: ${JSON.stringify(c)}`);
+    ht.suaKhoiChu(P.admin, 'bao_ph', id, { khoi: 'ket_qua', noiDung: 'Sửa lần ba.', noiDungCu: 'Sửa sau khi xong lần một.' });
+    c = chuongSua('bao_ph', id, td);
+    assert(c.length === 1 && c[0].title.startsWith(`${P.admin.fullName} đã sửa kết quả, sửa mô tả · `), `lặp "sửa kết quả" ghi hai lần: ${JSON.stringify(c)}`);
   }));
 
   check('SVX-5 · việc đã xong sửa như lúc đang làm (chủ SP 09/12 chiều): Theo dõi · Hạn · Phụ trách — việc vẫn xong, chuông "A đã sửa" gộp; việc đã bỏ thì không', () => thu(() => {
