@@ -610,7 +610,7 @@ export const HD_GV: HuongDan = {
       id: 'luu-tru', ten: 'Lưu trữ', duong: ['/hoc-vien/luu-tru'],
       dangO: { cau: 'Lớp đã kết thúc và HV đã tạm dừng / kết thúc học — để xem lại.', truoc: { chu: 'Học viên & Lớp', duong: '/hoc-vien' } },
       khongLam: [{ ten: 'Khôi phục thứ đã xoá', cua: 'việc của Head' }],
-      muc: [{ id: 'lt-xem', ten: 'Xem lớp, HV đã lưu trữ', buoc: ['Tab <b>Lớp đã kết thúc</b> · <b>Học viên đã lưu trữ</b> (theo lớp cuối); chỉ lớp bạn từng dạy.', 'Bấm HV mở hồ sơ; HV tạm dừng quay lại: hồ sơ › <b>⋯ › Quay lại học</b> (GVCN).'] }],
+      muc: [{ id: 'lt-xem', ten: 'Xem lớp, HV đã lưu trữ', buoc: ['Tab <b>Lớp đã kết thúc</b> · <b>Học viên đã lưu trữ</b> (theo lớp cuối); chỉ lớp bạn từng dạy.', 'Bấm HV mở hồ sơ; HV tạm dừng quay lại: hồ sơ › <b>⋯ › Quay lại học</b> (GVCN).'] }, { id: 'lt-viec', ten: 'Việc đã xong hơn 30 ngày', buoc: ['Tab <b>Công việc</b>: theo nhóm việc · đợt MT · HV · lớp · tháng.', '<b>Tìm trong Lưu trữ…</b> · <b>Ngày hoàn thành</b> · bấm dòng mở việc.'] }],
     },
     {
       id: 'ho-so-lop', ten: 'Hồ sơ lớp', duong: ['/hoc-vien/lop'],

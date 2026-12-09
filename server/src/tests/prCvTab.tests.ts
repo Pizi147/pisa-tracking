@@ -140,4 +140,21 @@ export async function runPrCvTabTests(t: { check: any; assert: any; P: any; TODA
     assert(gv.every((x) => !conXa.includes(x)), 'hai tập rời');
     assert(d.demDongViec(gv).quaHan === d.demDongViec((w.dong as any[]).filter((x) => d.khopNguoiViec(x, 'gv'))).quaHan, 'lọc sắp đến không làm mất việc quá hạn');
   });
+
+  /* L24 (XM-10, mockup v35 f0–f4): Lưu trữ › Công việc gộp tầng 2 trong mục — thứ tự nhóm theo dòng máy chủ (xong ↓), trong nhóm khoá phụ rồi xong ↓. */
+  check('L24 · gopLuuTru: Chấm theo MT# (đợt mới trước) / Progress, Case theo HV xếp kỹ năng, SOS theo HV xếp MT#, Hồ sơ theo lớp, Vận hành theo tháng', () => {
+    const v = (key: string, group: string, xong: string, o: any = {}) => ({ key, group, xong, urgency: 'normal', due: null, studentId: 1, studentName: 'An', classId: 1, classCode: 'FT1', tieuDe: '', contextLabel: null, ...o });
+    const ds = [v('s1', 'score', '2026-08-20', { kind: 'mock', attemptNo: 3 }), v('s2', 'score', '2026-08-10', { kind: 'final' }), v('s3', 'score', '2026-08-05', { kind: 'mock', attemptNo: 3 }), v('s4', 'score', '2026-08-25', { kind: 'mock', attemptNo: 1 }),
+      v('c1', 'cause', '2026-08-19', { kyNang: ['W'] }), v('c2', 'no_plan', '2026-08-01', { studentName: 'Bình' }), v('c3', 'cause', '2026-08-02', { kyNang: ['L'] }),
+      v('p1', 'phoi_hop_sos', '2026-08-18', { contextLabel: 'MT4' }), v('p2', 'phoi_hop_sos', '2026-08-17', { contextLabel: 'MT2' }),
+      v('h1', 'thi_that', '2026-08-15', { classCode: 'FT2' }), v('m1', 'mgmt', '2026-07-30')];
+    const m = d.gopLuuTru(ds);
+    const tom = (k: string) => m.find((x: any) => x.key === k).nhom.map((n: any) => `${n.khoa}:${n.items.map((x: any) => x.key).join('')}`).join(' ');
+    assert(tom('mock') === 'MT3:s1s3 MT1:s4' && tom('pf') === 'Final Test:s2', tom('mock') + ' / ' + tom('pf'));
+    assert(tom('mo-ta') === 'An:c3c1', 'Case: trong HV xếp theo kỹ năng — ' + tom('mo-ta'));
+    assert(tom('pa') === 'Bình:c2', tom('pa'));
+    assert(tom('phoi-hop') === 'An:p2p1', 'SOS: theo MT# — ' + tom('phoi-hop'));
+    assert(tom('thi-that') === 'FT2:h1' && tom('giao') === 'Tháng 7/2026:m1', tom('thi-that') + ' / ' + tom('giao'));
+    assert(m.reduce((n: number, x: any) => n + x.nhom.reduce((k: number, g: any) => k + g.items.length, 0), 0) === ds.length, 'không mất dòng');
+  });
 }

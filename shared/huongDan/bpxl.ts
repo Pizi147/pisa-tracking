@@ -123,7 +123,7 @@ export const HD_BPXL: HuongDan = {
     {
       id: 'luu-tru', ten: 'Lưu trữ', duong: ['/hoc-vien/luu-tru'],
       dangO: { cau: 'Lớp đã kết thúc, học viên đã lưu trữ (chỉ xem).', truoc: { chu: 'Học viên & Lớp', duong: HV } },
-      muc: [{ id: 'xl-luu-tru', ten: 'Xem Lưu trữ', buoc: ['Bấm tên HV hoặc lớp mở hồ sơ.'] }],
+      muc: [{ id: 'xl-luu-tru', ten: 'Xem Lưu trữ', buoc: ['Bấm tên HV hoặc lớp mở hồ sơ.'] }, { id: 'xl-lt-viec', ten: 'Việc đã xong hơn 30 ngày', buoc: ['Tab <b>Công việc</b>: theo nhóm việc · đợt MT · HV · lớp · tháng.', '<b>Tìm trong Lưu trữ…</b> · <b>Ngày hoàn thành</b> · bấm dòng mở việc.'] }],
     },
     {
       id: 'cong-viec', ten: 'Công việc', duong: [CV],

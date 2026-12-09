@@ -2451,6 +2451,11 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cvA-v { position: relative; display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; grid-template-rows: minmax(47px, auto); padding: 0 20px; border-top: 1px solid var(--line); cursor: pointer; font-size: 14px; line-height: 1.35; }
   .cvA-v > * { min-width: 0; }
   .cvA-nhom > h2 + * > .cvA-v, .cvA-nhom > h2 + .cvA-v, h2 + ul > li:first-child > .cvA-sub > .cvA-v, h2 + ul > li:first-child > .cvA-v { border-top: 0; }
+  /* L24 (mockup v35 f0): nhóm tầng 2 trong mục Lưu trữ › Công việc — đợt MT / HV / lớp / tháng · "n việc". */
+  .lt-nhom { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 10px 20px 4px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--text-dim); }
+  .lt-nhom > span { font-size: 12px; font-weight: 400; color: var(--text-faint); }
+  .lt-nhom b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-dim); }
+  .cvA-sub > .cvA-sub:first-child > .lt-nhom { border-top: 0; }
   .cvA-v:hover { background-image: linear-gradient(var(--phu-re), var(--phu-re)); }
   .cvA-v:has(:focus-visible) { box-shadow: inset 0 0 0 2px var(--accent); }
   .cvA-lop { font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: .01em; color: var(--text-dim); }
@@ -2514,6 +2519,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     /* Chủ SP 03/12 (mockup v30 cuối `.lg5 .v.co-pt`): HAI tầng — Lớp · HV ｜ Phụ trách  /  chi tiết ｜ hạn (trước: ba tầng, dòng cao). */
     .cvA-v:has(.cvA-pt) { grid-template-areas: 'lop ai hn' '. ct pt'; }
     .cvA-v:has(.cvA-pt) .cvA-pt { justify-self: end; padding-left: 12px; max-width: 45cqi; }
+    /* L24 (mockup v35 g5): dòng đã xong có ✓ trước mã lớp — cột lớp rộng thêm để "✓ MB FT 101" một dòng (Lưu trữ, cụm Hoàn thành hơn 1 tuần). */
+    .cvA-v.cvA-xong { grid-template-columns: 104px minmax(0, 1fr) max-content; }
     /* XM-O-TAB-375: chi tiết rỗng (tên việc đã ở đầu mục, vd Chuyển lớp) → một tầng, không để tầng dưới trống. */
     .cvA-v:not(:has(.cvA-pt)):has(> .cvA-ct > .cv-kt:only-child:empty) { grid-template-areas: 'lop ai hn'; } .cvA-v:not(:has(.cvA-pt)) > .cvA-ct:has(> .cv-kt:only-child:empty) { display: none; }
     .cvA-v .cvA-lop { grid-area: lop; white-space: normal; margin-right: 8px; } .cvA-v .cvA-ai { grid-area: ai; display: block; white-space: normal; } .cvA-v .cvA-hn { grid-area: hn; padding-left: 12px; }

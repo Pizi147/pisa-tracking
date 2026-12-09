@@ -15,7 +15,11 @@ import { DaXoaAdmin } from '../platform/DaXoaAdmin.tsx';
 import { OChon, ThanhChonNhieu, useChonNhieu } from './chonNhieuHocVien.tsx';
 import { useQuayLaiHoc } from './QuayLaiHoc.tsx';
 import { danhDauXong, quayLaiLo, type KetQuaEm } from './quayLaiLo.ts';
-import { NHAN_VIEC_QUAN_LY, duongHoSoHocVien, ngay } from '@shared/domain/index.ts';
+import { NHAN_VIEC_QUAN_LY, NHOM_VIEC, NHOM_VIEC_LABEL, duongHoSoHocVien, ngay, type NhomViec } from '@shared/domain/index.ts';
+import { ONgay } from '../../ui/ONgay.tsx';
+import { BangNhom } from '../congViec/BangNhom.tsx';
+import { DanhSachLuuTru } from '../congViec/DanhSachViec.tsx';
+import { useDaXong } from '../congViec/useDaXong.ts';
 import { t } from '@shared/i18n/index.ts';
 const SuaThongTinMotEm = lazyHop(() => import('./StudentManagePanel.tsx').then((x) => x.SuaThongTinMotEm));
 
@@ -37,7 +41,7 @@ type HocVienLuuTru = {
 };
 type DuLieuLuuTru = { lop: LopLuuTru[]; hocVien: HocVienLuuTru[]; phamVi: { chiNhanh: number | null } };
 
-type TabLuuTru = 'lop' | 'hv' | 'xoa';
+type TabLuuTru = 'lop' | 'hv' | 'xoa' | 'viec';
 /** GD-16 (mockup ⑩ L1, L2): hàng dải nhóm trong bảng (Fast Track / Lớp thường, hoặc lớp cuối) — dòng giả của `Bang` (`hang-nhom-lop`, mẫu BangLuotPanel). */
 type DaiNhom = { dai: string; n: number; khoa: string; href?: string; donVi: 'lop' | 'em' };
 const laDai = (h: object): h is DaiNhom => 'dai' in h;
@@ -52,7 +56,7 @@ export default function LuuTruPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
-  const tab: TabLuuTru = params.get('tab') === 'hv' ? 'hv' : params.get('tab') === 'xoa' ? 'xoa' : 'lop';
+  const tab: TabLuuTru = (['hv', 'xoa', 'viec'] as const).find((k) => k === params.get('tab')) ?? 'lop';
   const cnUrl = params.get('cn') ?? params.get('branchId');
   const macDinh = useChiNhanhMacDinh();
   const branchId = cnUrl ? Number(cnUrl) : macDinh;
@@ -93,6 +97,30 @@ export default function LuuTruPage() {
   const { data, loading, error, reload, cu } = useApi<DuLieuLuuTru>(qs, [], { giuCu: true });
   /* GD-16: số tab "Đã xoá" khi mở trang (+1 câu); danh sách thùng rác chỉ nạp khi bấm tab (`DaXoaAdmin` gắn ở tab đó). */
   const demXoa = useApi<{ n: number }>('/thung-rac/dem?loai=hoc_vien');
+
+  /* L24 (XM-10, mockup v35 f0 – f4): tab Công việc — việc ĐÃ XONG cũ hơn 30 ngày của tôi (hoặc GV `nguoi` từ Công việc), chỉ tải khi mở tab. Tìm (ô chung)
+     + Ngày hoàn thành Từ – Đến lọc ở máy chủ; `dem` = số khớp từng nhóm (ô nhóm); danh sách chỉ của nhóm đang chọn, "Xem thêm" theo lượt. */
+  const tu = params.get('tu') ?? '', den = params.get('den') ?? '';
+  const nhomUrl = NHOM_VIEC.find((k) => k === params.get('nhom')) ?? null;
+  const [nhomTu, setNhomTu] = useState<NhomViec | null>(null);
+  const nhom: NhomViec = nhomUrl ?? nhomTu ?? NHOM_VIEC[0];
+  const qsViec = (() => {
+    const s = new URLSearchParams({ cu: '1', nhom });
+    if (q.trim()) s.set('q', q.trim());
+    if (tu) s.set('tu', tu);
+    if (den) s.set('den', den);
+    if (params.get('nguoi')) s.set('nguoi', params.get('nguoi')!);
+    return `/my-work/da-xong?${s}`;
+  })();
+  const viec = useDaXong(tab === 'viec' ? qsViec : null);
+  /* Chưa chọn nhóm: nhóm đầu CÓ việc (mockup f0) — lượt đầu đếm cả năm nhóm, chỉ đổi nhóm (thêm một lượt) khi nhóm đầu rỗng. */
+  useEffect(() => {
+    if (nhomUrl || !viec.dem || (viec.dem[nhom] ?? 0) > 0) return;
+    const k = NHOM_VIEC.find((x) => (viec.dem![x] ?? 0) > 0);
+    if (k) setNhomTu(k);
+  }, [viec.dem]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const tongViec = viec.dem ? Object.values(viec.dem).reduce((a, b) => a + b, 0) : null;
+  const tuCv = params.get('nguon') === 'cv';
 
   /*
    * U02 (SUA-RA-1311, đề bài 13/11): kết quả "Quay lại học · n em" TỪNG EM nằm lại ở thanh chọn (khe `dongTren`, mẫu OV-13d) sau khi toast tắt:
@@ -238,27 +266,50 @@ export default function LuuTruPage() {
     <div className="page space-y-3">
       <div>
         {/* AUDIT-1611 A2-17 (mockup ⑩ L1): cùng dáng nút "‹ nguồn" có viền (`nut-ve`) như hồ sơ GV / HV. */}
-        <button type="button" className="nut-ve" onClick={() => navigate('/hoc-vien')}><span aria-hidden>‹</span><span>{t('Học viên & Lớp')}</span></button>
+        {/* L24: đến từ Công việc ("Tìm trong Lưu trữ ›") → quay lại đúng nguồn (bộ lọc, nhóm, vị trí cuộn) bằng lịch sử; mở thẳng link thì về Công việc. */}
+        {tuCv
+          ? <button type="button" className="nut-ve" onClick={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate('/cong-viec'))}><span aria-hidden>‹</span><span>{t('Công việc')}</span></button>
+          : <button type="button" className="nut-ve" onClick={() => navigate('/hoc-vien')}><span aria-hidden>‹</span><span>{t('Học viên & Lớp')}</span></button>}
       </div>
       {/* GD-16 (mockup ⑩ L1): một hàng — "Lưu trữ" · Xem (ô chi nhánh; tự ẩn khi chỉ một chi nhánh) · ô tìm bên phải; 375 một cột. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1 className="m-0 text-xl font-bold text-slate-100">{t('Lưu trữ')}</h1>
         {/* Ô chi nhánh chung (D3 `OChiNhanh`: nhãn trong ô, tự ẩn khi chỉ một chi nhánh) — mockup ghi "Xem"; giữ một mẫu mọi trang. */}
-        <BranchFilter branchId={branchId} onBranch={(id) => setParam({ cn: id ? String(id) : null, branchId: null })} />
-        <input className="field w-full sm:ml-auto sm:w-80" aria-label={t('Tìm')} placeholder={t('Tìm tên, mã học viên hoặc mã lớp…')}
-          value={draftQ} onChange={(e) => setDraftQ(e.target.value)} />
+        {/* L24: tab Công việc là việc của một người (máy chủ không lọc chi nhánh) — không ô chi nhánh. */}
+        {tab !== 'viec' && <BranchFilter branchId={branchId} onBranch={(id) => setParam({ cn: id ? String(id) : null, branchId: null })} />}
+        {/* L24 (mockup v35 f0): kính lúp trong ô như ô tìm Công việc. */}
+        <label className="relative w-full sm:ml-auto sm:w-80">
+          <svg aria-hidden viewBox="0 0 16 16" className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 fill-none stroke-current text-dim" strokeWidth={1.6} strokeLinecap="round"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg>
+          <input type="search" className="field w-full pl-8" aria-label={t('Tìm')} placeholder={tab === 'viec' ? t('Tìm trong Lưu trữ…') : t('Tìm tên, mã học viên hoặc mã lớp…')}
+            value={draftQ} onChange={(e) => setDraftQ(e.target.value)} />
+        </label>
       </div>
 
       <HangTab panelId="luu-tru-ds" ariaLabel={t('Lưu trữ')} value={tab} onChange={(k) => setParam({ tab: k === 'lop' ? null : k })}
         tabs={[
           { key: 'lop', label: t('Lớp đã kết thúc'), so: data?.lop.length },
           { key: 'hv', label: t('Học viên đã lưu trữ'), so: data?.hocVien.length },
-          /* GD-16 (mockup ⑩ L4): "Đã xoá" là tab thứ ba có số; rỗng vẫn hiện số 0. */
+          /* L24 (mockup v35 f0): Công việc trước Đã xoá; số chỉ khi đã mở tab (không gọi thêm lượt khi vào trang). */
+          { key: 'viec', label: t('Công việc'), so: tongViec },
+          /* GD-16 (mockup ⑩ L4): "Đã xoá" có số; rỗng vẫn hiện số 0. */
           { key: 'xoa', label: t('Đã xoá'), so: demXoa.data?.n ?? null },
         ]} />
 
-      {error && tab !== 'xoa' && <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />}
-      {loading && !data && tab !== 'xoa' && <Skeleton rows={6} />}
+      {tab === 'viec' && (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+          <span className="text-[13px] font-semibold text-dim max-sm:basis-full">{t('Ngày hoàn thành')}</span>
+          <span className="min-w-0 flex-1 sm:w-[150px] sm:flex-none"><ONgay kieu="ngay" value={tu} toiDa={den || null} ariaLabel={t('Hoàn thành từ ngày')} gon nutTrong onChange={(v) => setParam({ tu: v || null })} /></span>
+          <span aria-hidden className="text-faint">–</span>
+          <span className="min-w-0 flex-1 sm:w-[150px] sm:flex-none"><ONgay kieu="ngay" value={den} toiThieu={tu || null} ariaLabel={t('Hoàn thành đến ngày')} gon nutTrong onChange={(v) => setParam({ den: v || null })} /></span>
+          {(tu || den) && <button type="button" className="btn btn-sm btn-ghost min-h-[44px] sm:min-h-0" onClick={() => setParam({ tu: null, den: null })}>{t('Bỏ ngày')}</button>}
+        </div>
+      )}
+      {tab === 'viec' && (
+        <BangNhom panelId="luu-tru-viec" value={nhom} onChange={(k) => setParam({ nhom: k })} xem={[]}
+          nhom={NHOM_VIEC.map((k) => ({ key: k, nhan: NHOM_VIEC_LABEL[k], so: viec.dem ? viec.dem[k] ?? 0 : null, mo: !!viec.dem && !viec.dem[k] }))} />
+      )}
+      {error && tab !== 'xoa' && tab !== 'viec' && <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />}
+      {loading && !data && tab !== 'xoa' && tab !== 'viec' && <Skeleton rows={6} />}
       <div id="luu-tru-ds" role="tabpanel" aria-label={t('Lưu trữ')} className={cu ? 'dang-tai-lai space-y-4' : 'space-y-4'} aria-busy={cu || undefined}>
       {data && tab === 'lop' && (
         data.lop.length === 0
@@ -322,6 +373,7 @@ export default function LuuTruPage() {
               ))}
             </>
       )}
+      {tab === 'viec' && <div id="luu-tru-viec" role="tabpanel" aria-label={NHOM_VIEC_LABEL[nhom]}><DanhSachLuuTru tai={viec} tim={loc} onOpen={(it) => navigate(it.href)} /></div>}
       {tab === 'xoa' && <DaXoaAdmin loai="hoc_vien" loc={loc} branchId={branchId} onDoi={() => { demXoa.reload(); reload(); }} />}
       {data && tab === 'hv' && (
         <ThanhChonNhieu chon={chon} viec={[{ key: 'quay-lai', nhan: t('Quay lại học') }]} dangChay={dangChay} dongTren={dongKetQua} onViec={() => void quayLaiNhieu([...chon.chon])} />

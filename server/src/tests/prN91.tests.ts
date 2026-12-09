@@ -221,7 +221,7 @@ export async function runPrN91Tests(t: any) {
     xoaNho();
     const t = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(aId) });
     const b0 = t.buoc[0];
-    assert(b0.khoa === 'len_sos' && b0.ten === `Máy báo SOS ${dd.sos}` && b0.trangThai === 'xong' && b0.nguoi === null && !b0.viec, `bước đầu: ${JSON.stringify(b0)}`);
+    assert(b0.khoa === 'len_sos' && b0.ten === `Máy báo SOS ${dd.sos}` && b0.trangThai === 'xong' && b0.nguoi === null && !b0.viec && b0.chiTiet === (dd.overall != null ? `Overall ${d.fmtBand(dd.overall)}` : null), `bước đầu: ${JSON.stringify(b0)}`);
     assert(b0.them?.diem?.overall === dd.overall && b0.them.diem.kyVong === dd.kyVong && b0.them.diem.mt === dd.mt, `Điểm: ${JSON.stringify(b0.them)}`);
     assert(JSON.stringify(b0.them.thieu ?? []) === JSON.stringify(dd.thieu) && dd.thieu.every((k: any) => k.x > 0), `Thiếu: ${JSON.stringify(b0.them.thieu)}`);
     /* PTA 09/12: bước máy không tính vào "Xong a/b" — panel = danh sách / chuỗi chấm (`dungTuyenLo`) khi không việc chính; = dòng "SOS · HV" (`conTong`) khi có. */
@@ -242,7 +242,7 @@ export async function runPrN91Tests(t: any) {
     const bpxl = get(`SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id WHERE r.key = 'scheduler'
         AND NOT EXISTS (SELECT 1 FROM user_roles u2 JOIN roles r2 ON r2.id = u2.role_id WHERE u2.user_id = u.id AND r2.key != 'scheduler') LIMIT 1`);
     if (bpxl) { xoaNho(); let tb: any = null; try { tb = tuyen.dungTuyen(loadPrincipal(bpxl.id), { loai: 'phoi_hop', khoa: String(aId) }); } catch { /* không xem tuyến */ }
-      assert(!tb || !tb.buoc.some((x: any) => x.them?.diem || x.them?.thieu), 'BPXL thấy điểm lượt'); }
+      assert(!tb || !tb.buoc.some((x: any) => x.them?.diem || x.them?.thieu || /Overall/.test(x.chiTiet ?? '')), 'BPXL thấy điểm lượt'); }
     /* (2) Lịch họp: BPXL xếp 03/12 17:30 rồi dời 04/12 18:00 → bước Xếp lịch · Kết quả · TVV cùng "Lịch họp 04/12 18:00 · đổi từ 03/12 17:30". */
     const l = lenSos();
     const xep = get(`SELECT id FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'xep_lich'`, l.cx.id);
@@ -256,6 +256,9 @@ export async function runPrN91Tests(t: any) {
     assert(co.some((x: any) => x.khoa.endsWith(':xep_lich')) && co.some((x: any) => x.khoa.endsWith(':ket_qua')) && co.some((x: any) => x.viec?.loai === 'bao_ph'), `bước có Lịch họp: ${JSON.stringify(co.map((x: any) => x.ten))}`);
     assert(co.every((x: any) => x.them.lichHop.ngayGio === '2026-12-04 18:00' && x.them.lichHop.doi?.tu === '2026-12-03 17:30' && !!x.them.lichHop.doi.luc), `Lịch họp: ${JSON.stringify(co[0].them)}`);
     assert(!lh.some((x: any) => x.them?.lichHop && x.viec?.loai === 'phoi_hop'), 'bước GVCN không mang Lịch họp');
+    /* S11 web: Lịch họp đã là trường riêng → nội dung bước không lặp dòng "**Họp …**" cùng ngày giờ (chỉ còn ghi chú). */
+    const nx = lh.find((x: any) => x.khoa.endsWith(':xep_lich'));
+    assert(nx.noiDung === 'ghi chú' && !co.some((x: any) => x.noiDung?.includes('**Họp 2026-12-04 18:00**')), `nội dung Xếp lịch: ${JSON.stringify(nx.noiDung)}`);
     /* (3) Số câu: trường mới đọc cùng câu / cùng lô điểm — GET /tuyen/phoi_hop vẫn dưới trần. */
     let n = 0;
     xoaNho(); chayTrongRequest('GET', () => { const c0 = soCauSql(); tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(aId) }); n = soCauSql() - c0; });
@@ -346,6 +349,9 @@ export async function runPrN91Tests(t: any) {
     const y = (viecXongCn({ cns: [cn], khung: 'ft', tu: '2000-01-01', cuoi: '2100-12-31', homNay: TODAY }).get(cn) ?? []).filter((v: any) => /^phoi-hop-(?:giao-)?xong:/.test(String(v.key)) && String(v.key).split(':')[1] === String(l.gm.id));
     assert(y.length === 1 && y[0].key === `phoi-hop-giao-xong:${l.gm.id}`, `xong từ mốc YT-3: ${JSON.stringify(y)}`);
     assert(khoaDonVi(y[0].key, y[0]) === khoaDonVi(`phoi_hop_viec:${l.gm.id}`, y[0]), `khoá xong ≠ khoá mở: ${khoaDonVi(y[0].key, y[0])}`);
+    /* L24 XM 9: dòng SOS đã xong có tên HV + MT# (Lưu trữ gộp theo HV rồi MT#); `studentId` vẫn null — sổ nghĩa vụ giữ đơn vị. */
+    const tenHv = get('SELECT full_name t FROM students WHERE id = ?', l.student_id).t, mtHv = `MT${get('SELECT attempt_no n FROM assessment_attempts WHERE id = ?', l.id).n}`;
+    for (const v of [x[0], y[0]]) assert(v.studentName === tenHv && v.contextLabel === mtHv && v.studentId == null, `SOS xong thiếu tên HV / MT#: ${JSON.stringify({ t: v.studentName, c: v.contextLabel, s: v.studentId })}`);
   }));
 
   /* N83 (PTA 03/12 việc 2): hồ sơ HV tách việc con Phối hợp QUÁ HẠN theo người giữ lúc hạn — CÙNG hàm với Công việc (`chiaPhoiHopTheoNguoiGiu`). */

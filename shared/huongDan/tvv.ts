@@ -325,7 +325,7 @@ const MAN_LUU_TRU: ManHd = {
   dangO: { cau: 'Lớp đã kết thúc và HV đã Tạm dừng / Kết thúc học — để xem lại, sửa thông tin, cho HV Tạm dừng quay lại học.', truoc: { chu: 'Học viên & Lớp', duong: HV } },
   khongLam: [{ ten: 'Mở lại lớp, khôi phục thứ đã xoá', cua: 'việc của Head' }],
   muc: [{ id: 'lt-xem', ten: 'Xem HV, lớp đã lưu trữ', buoc: ['Tab <b>Lớp đã kết thúc</b> (nút <b>Tổng kết</b>) · <b>Học viên đã lưu trữ</b> (<b>Sửa thông tin</b> · <b>Quay lại học</b> · <b>Tổng kết</b>).',
-    'HV Tạm dừng quay lại học được (cả nhiều HV: <b>Chọn nhiều học viên</b>); HV Kết thúc học do Head mở lại.', 'Kết quả thi thật nhập ở hồ sơ HV, kể cả khi đã lưu trữ.'] }],
+    'HV Tạm dừng quay lại học được (cả nhiều HV: <b>Chọn nhiều học viên</b>); HV Kết thúc học do Head mở lại.', 'Kết quả thi thật nhập ở hồ sơ HV, kể cả khi đã lưu trữ.'] }, { id: 'tvv-lt-viec', ten: 'Việc đã xong hơn 30 ngày', buoc: ['Tab <b>Công việc</b>: theo nhóm việc · đợt MT · HV · lớp · tháng.', '<b>Tìm trong Lưu trữ…</b> · <b>Ngày hoàn thành</b> · bấm dòng mở việc.'] }],
 };
 
 const MAN_LUOT_TEST: ManHd = {
