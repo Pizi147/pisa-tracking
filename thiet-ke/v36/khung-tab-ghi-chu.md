@@ -3,6 +3,10 @@
 Mockup: `khung-tab-cong-viec.html` (dùng lại token + khung v23 → v35, phông Be Vietnam Pro, chữ số Inter). Chỉ đổi **hàng tab nhóm** và **hàng lọc ngay dưới**;
 đầu trang ("Công việc · n việc đang làm · m quá hạn" + "+ Giao việc"), danh sách, panel giữ như v35. Chủ SP chọn **A** hoặc **B** trước khi code.
 
+> **CHỐT (chủ SP 09/12, N181):** "Chọn A nhưng đang theo dõi và chờ duyệt thì giống B" → 5 nhóm việc kiểu **A** (gạch chân);
+> Đang theo dõi · Chờ duyệt kiểu **viên bo tròn của B**, ở đúng vị trí của A (sát phải; khung < 560 lên dòng đếm việc). Kiểu B cho cả 5 nhóm **không chọn**, mockup không vẽ nữa.
+> Viên chỗ xem: ≥ 1200 không viền, chữ 13 / 500 nhạt + biểu tượng, chọn = nền accent đặc chữ 700 · < 1200 viền `--line` mảnh, bỏ biểu tượng · 375 cao 44. Các mục dưới giữ để truy vết.
+
 ## 1. Lời chủ SP (09/12, nguyên văn)
 
 - "tôi cần bạn sửa lại giao diện của các nút hạng mục trên này, hơi xấu quá, dùng skills phù hợp và sáng tạo lên nào"

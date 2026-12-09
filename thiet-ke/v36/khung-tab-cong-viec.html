@@ -71,7 +71,7 @@ body.trang36 { margin:0; padding:32px 40px 64px; background:#02050d; }
   .kA .nhom36-xem::before { margin-top:-11px; }
 }
 
-/* ===== B · VIÊN BO TRÒN ===== */
+/* ===== B · VIÊN BO TRÒN — KHÔNG CHỌN (chủ SP 09/12, N181); khung B không còn vẽ, CSS giữ làm gốc cho chỗ xem dạng viên ở dưới ===== */
 .kB .nhom36-viec { gap:8px; }
 .kB .nhom36-xem { gap:4px; margin-right:-4px; }
 .kB .t36 { height:40px; padding:0 15px 0 16px; border:1px solid var(--line-strong); border-radius:999px; background:var(--surface); color:var(--text); }
@@ -118,14 +118,30 @@ body.trang36 { margin:0; padding:32px 40px 64px; background:#02050d; }
   .k36.kA .nhom36 { background-image:linear-gradient(to bottom, transparent 51px, var(--line) 51px); background-size:calc(100% - 20px) 52px; }
   .k36.kA .nhom36-viec { column-gap:0; }
   .k36.kA .nhom36-viec .t36 { height:52px; padding:0 4px; }
-  .k36.kA .xem36-dau { margin-right:-6px; }
-  .k36.kA .xem36-dau .t36 { height:44px; padding:0 6px; }
+  .k36.kA .xem36-dau { gap:6px; }
+  .k36.kA .xem36-dau .t36 { height:44px; padding:0 9px; border-color:var(--line); }
   .k36.kB .nhom36-viec { gap:6px; }
   .k36.kB .nhom36-viec .t36 { height:52px; padding:0 6px; border-radius:14px; }
   .k36.kB .xem36-dau { gap:6px; }
   .k36.kB .xem36-dau .t36 { height:44px; padding:0 9px; border-color:var(--line); }
   .k36 .xem36-dau .t36-ic { display:none; }
 }
+
+/* ===== PHƯƠNG ÁN CHỐT (chủ SP 09/12, N181): "Chọn A nhưng đang theo dõi và chờ duyệt thì giống B" =====
+   5 nhóm việc = A (gạch chân). Đang theo dõi · Chờ duyệt = viên bo tròn của B, đúng vị trí của A (sát phải; khung < 560 lên dòng đếm việc).
+   ≥ 1200: viên không viền, chữ nhạt + biểu tượng, chọn = nền accent đặc · < 1200: viên viền mảnh, bỏ biểu tượng · 375: cao 44. */
+.kA .nhom36-xem { gap:4px; margin-right:-4px; }
+.kA .t36.t36-xem { height:40px; padding:0 12px; border:1px solid transparent; border-radius:999px; background:none; color:var(--text-dim); font-weight:500; }
+.kA .t36.t36-xem:hover { background:var(--surface); color:var(--text); }
+.kA .t36.t36-xem[aria-selected="true"] { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-weight:700; }
+.kA .t36.t36-xem[aria-selected="true"] .t36-so { color:var(--accent-ink); }
+.kA .t36.t36-xem[aria-selected="true"] .t36-so.do { min-width:22px; height:22px; margin-right:-6px; padding:0 6px; display:inline-grid; place-items:center; border-radius:999px; background:var(--bad-nen); color:var(--bad); }
+.kA .t36.t36-xem[aria-selected="true"] .t36-chu::after { content:none; }
+@container (max-width:1199px) {
+  .kA .t36.t36-xem { padding:0 11px; border-color:var(--line); }
+  .kA .t36-xem .t36-ic { display:none; }
+}
+.dt .kA .t36.t36-xem { height:44px; }
 
 /* ===== HÀNG LỌC NGAY DƯỚI (chung A + B) — không hộp cuộn ngang → hết nền xám dưới chữ ===== */
 .loc36 { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin:14px 0 14px; }
@@ -176,12 +192,13 @@ body.trang36 { margin:0; padding:32px 40px 64px; background:#02050d; }
 </svg>
 
 <header class="gioi">
-  <h1>v36 · Công việc · khung tab nhóm — A gạch chân · B viên</h1>
-  <p>Head · Nguyễn Khánh Vy · dữ liệu demo, hôm nay thứ Ba 08/12/2026. Hai kiểu dùng CHUNG bố cục: 5 nhóm việc bên trái, số sát chữ, không hộp, không vạch ngăn ô; Đang theo dõi · Chờ duyệt tách sang mép phải, nhẹ hơn. Bấm thử được: nhóm đổi danh sách, ← → chuyển nhóm. Chi tiết: <code>khung-tab-ghi-chu.md</code>.</p>
+  <h1>v36 · Công việc · khung tab nhóm — phương án chốt: A gạch chân + chỗ xem dạng viên</h1>
+  <p>Head · Nguyễn Khánh Vy · dữ liệu demo, hôm nay thứ Ba 08/12/2026. 5 nhóm việc bên trái kiểu gạch chân, số sát chữ, không hộp, không vạch ngăn ô; Đang theo dõi · Chờ duyệt dạng viên bo tròn ở mép phải. Mọi bề rộng tối đa 2 hàng. Bấm thử được: nhóm đổi danh sách, ← → chuyển nhóm. Chi tiết: <code>khung-tab-ghi-chu.md</code>.</p>
   <div class="gc36">
-    <b>Chủ SP 09/12:</b> “sửa lại giao diện của các nút hạng mục… hơi xấu quá” · “xấu cả hết cả khung ấy, bố cục cũng hơi buồn cười” · “không nên làm C” (thẻ số to — không vẽ).
+    <b>Chủ SP 09/12 chốt (N181):</b> “Chọn A nhưng đang theo dõi và chờ duyệt thì giống B” — kiểu B (viên cho cả 5 nhóm) không chọn, không vẽ nữa.<br>
+    <b>Lời gốc:</b> “sửa lại giao diện của các nút hạng mục… hơi xấu quá” · “xấu cả hết cả khung ấy, bố cục cũng hơi buồn cười” · “không nên làm C” (thẻ số to — không vẽ).
     <ul>
-      <li>Ghi chú vàng nằm NGOÀI giao diện. Mỗi kiểu: 1440 có quá hạn · 1440 nhóm 0 việc · 1440 panel mở (cột trái hẹp) · 375 hai trạng thái.</li>
+      <li>Ghi chú vàng nằm NGOÀI giao diện. Đã vẽ: 1440 có quá hạn · 1440 nhóm 0 việc (đang ở Đang theo dõi) · 1440 panel mở · 1440 tải lỗi · 375 hai trạng thái. Khung tab tối đa 2 hàng (“không muốn thành 3 hàng”).</li>
       <li>Hàng lọc ngay dưới (Của tôi · Của GV · Tất cả · Chi nhánh) sửa luôn lỗi nền xám dưới chữ ở bề rộng hẹp.</li>
     </ul>
   </div>
@@ -265,16 +282,16 @@ function khung(kieu, tt, kb, panel) {
     : noiDung(kieu, tt, dt);
   return `<div class="${dt ? 'dt' : 'man'} cao36 toi" data-khung="${kieu}-${tt}-${kb}${panel ? '-panel' : ''}">${thanhTren(dt)}${than}</div>`;
 }
-const MO_TA = { A: 'gạch chân', B: 'viên bo tròn' };
+const MO_TA = { A: 'chốt · nhóm gạch chân · chỗ xem dạng viên', B: 'viên bo tròn' };
 const TT_TEN = { qua: 'có việc quá hạn (số đỏ) · đang ở Ý thức', rong: 'nhóm 0 việc · đang ở Đang theo dõi', panel: 'panel việc mở · cột trái 40 %', loi: 'tải lỗi · nhóm vẫn bấm được, số ẩn' };
 const nhan = (kieu, chu) => `<div class="nhan36"><span class="kieu">${kieu}</span>${MO_TA[kieu]} <small>${chu}</small></div>`;
 
-document.getElementById('ds1440').innerHTML = ['A', 'B'].map((k) =>
+document.getElementById('ds1440').innerHTML = ['A'].map((k) =>
   nhan(k, '1440 · ' + TT_TEN.qua) + khung(k, 'qua', 1440)
   + nhan(k, '1440 · ' + TT_TEN.rong) + khung(k, 'rong', 1440)
   + nhan(k, '1440 · ' + TT_TEN.panel) + khung(k, 'qua', 1440, true)
   + nhan(k, '1440 · ' + TT_TEN.loi) + khung(k, 'loi', 1440)).join('');
-document.getElementById('ds375').innerHTML = [['A', 'qua'], ['A', 'rong'], ['B', 'qua'], ['B', 'rong']].map(([k, tt]) =>
+document.getElementById('ds375').innerHTML = [['A', 'qua'], ['A', 'rong']].map(([k, tt]) =>
   `<div>${nhan(k, '375 · ' + TT_TEN[tt])}${khung(k, tt, 375)}</div>`).join('');
 
 /* ---- BẤM THỬ: nhóm đổi danh sách · ← → Home End (WAI-ARIA tablist) ---- */
