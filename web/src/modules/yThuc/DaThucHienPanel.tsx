@@ -152,7 +152,7 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
         <p className="m-0 text-xs text-slate-400">{m.viPham.map((v) => `${ngay(v.occurredOn, homNay)} ${dich(v.categoryLabel)}`).join(' · ') || '—'}</p>
       </Khoi>}
       {gv.g && <div className="flex flex-col gap-4 pt-4"><MucViecCon g={gv.g} onDoi={gv.reload} coTuyen={!!m.tuyen} />
-        {(() => { const ls = dongLichSuGiao(gv.g, homNay ?? ''); return <LichSuGap so={ls.length}><DsLichSu dong={ls.reverse().map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} /></LichSuGap>; })()}
+        {(() => { const ls = dongLichSuGiao(gv.g, homNay ?? ''); return <LichSuGap menu so={ls.length}><DsLichSu dong={ls.reverse().map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} /></LichSuGap>; })()}
       </div>}
     </KhungPanel>
   );

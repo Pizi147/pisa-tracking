@@ -47,7 +47,7 @@ export function useTheoDoiViec(loai: LoaiTheoDoiViec, khoa: string | null) {
   const o = g ? <DongTheoDoi gon ds={[g]} dat={() => {}} reload={reload} thaoTac={thaoTac} /> : null;
   const lichSu = dongLichSuGiao(g, homNay ?? '').sort((a, b) => b.luc.localeCompare(a.luc));
   const nhatKy = g ? (
-    <LichSuGap so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
+    <LichSuGap menu so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
       <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
     </LichSuGap>
   ) : null;

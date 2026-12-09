@@ -628,4 +628,16 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     const sc =doc('server/src/yThuc/sosCha.ts');
     assert(/a\.attempt_no AS mt_so/.test(sc) && /AS sos_muc/.test(sc) && /AS tuan_thi/.test(sc) && /attemptNo: r\.mt_so/.test(sc), 'chaCuaLuot trả số MT · cấp SOS · tuần (cùng câu)');
   });
+  check('L05 (chủ SP 07/12, mockup v35 c4) · ⋯ cùng mục ở mọi việc: "Sửa nội dung" (mở ô Mô tả; chủ SP 09/12: không ô Tên việc) · "Lịch sử" mở Nhật ký · Xoá luôn cuối', () => {
+    const kg = doc('web/src/modules/congViec/KhoiGiaoViec.tsx');
+    assert(/baoMucDau\('sua-nd', \{ key: 'sua-nd', nhan: t\('Sửa nội dung'\)/.test(kg) && !/baoMucDau\('mo-ta'/.test(kg), 'khối giao việc: "Thêm mô tả" gộp vào "Sửa nội dung"');
+    assert(!/OTenViec|\/ten`|coTheSuaTen/.test(kg) && /nhan: t\('Sửa nội dung'\), onChon: \(\) => setThemMoTa\(true\) \}/.test(kg), 'chủ SP 09/12: không ô Tên việc trong panel — "Sửa nội dung" chỉ mở ô Mô tả');
+    const ls = doc('web/src/ui/LichSuThayDoi.tsx');
+    assert(/baoMucDau!\('lich-su', \{ key: 'lich-su', nhan: t\('Lịch sử'\)/.test(ls) && /el\.open = true; el\.scrollIntoView/.test(ls), 'LichSuGap menu: ⋯ "Lịch sử" mở + cuộn tới');
+    assert(/\[\.\.\.mucGoc, \.\.\.mucThem\]\.sort\(\(a, b\) => Number\(!!a\.nguyHiem\) - Number\(!!b\.nguyHiem\)\)/.test(doc('web/src/ui/MenuDong.tsx')), 'mục thân panel chen trước mục nguy hiểm (Xoá cuối)');
+    const thieu = ['congViec/KhungViecChung', 'congViec/PanelViec', 'congViec/PanelMeeting', 'congViec/PanelTraLai', 'congViec/PanelNhanTin', 'worklist/MgmtTasksPage', 'yThuc/XacNhanXuLyPanel']
+      .filter((f) => !/<LichSuGap menu /.test(doc(`web/src/modules/${f}.tsx`)));
+    assert(!thieu.length, `Nhật ký panel việc chưa vào ⋯: ${thieu.join(', ')}`);
+    assert(/nhan: t\('Sửa nội dung'\), onChon: \(\) => setEditing\(true\)/.test(doc('web/src/modules/worklist/MgmtTasksPage.tsx')), 'việc giao tay: cùng chữ "Sửa nội dung"');
+  });
 }

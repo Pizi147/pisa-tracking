@@ -393,11 +393,13 @@ function KhoiChu({ g, moTaMacDinh, sauMoTa, daDoi, reload, onXoa, moKq = 0, chan
   /* N137 (PTA 03/12): panel việc đơn không còn link "+ Thêm mô tả" — việc chưa có mô tả thì "Thêm mô tả" nằm ở ⋯ đầu panel. */
   const baoMucDau = useContext(BaoMucDau);
   const canThem = !moTa && !moTaMacDinh && !themMoTa && !!g.coTheSuaMoTa && g.mo;
+  /* L05: "Thêm mô tả" (N137) mang chữ "Sửa nội dung" — cùng chữ ở mọi việc; chỉ mở ô Mô tả tại chỗ. Chủ SP 09/12: không sửa tên việc trong panel (API N167 giữ ở máy chủ). */
+  const suaNd = canThem && g.loai !== 'van_hanh';
   useEffect(() => {
-    if (!baoMucDau || !canThem) return undefined;
-    baoMucDau('mo-ta', { key: 'mo-ta', nhan: t('Thêm mô tả'), onChon: () => setThemMoTa(true) });
-    return () => baoMucDau('mo-ta', null);
-  }, [baoMucDau, canThem]);
+    if (!baoMucDau || !suaNd) return undefined;
+    baoMucDau('sua-nd', { key: 'sua-nd', nhan: t('Sửa nội dung'), onChon: () => setThemMoTa(true) });
+    return () => baoMucDau('sua-nd', null);
+  }, [baoMucDau, suaNd]);
   /* N153 ③: Xoá ở ⋯ đầu panel (cùng chỗ Xoá việc giao tay) — Hoàn tác trên thông báo, khôi phục cả Thùng rác. */
   const toast = useToast();
   const xoaDuoc = !!g.coTheXoa && g.mo;
@@ -872,6 +874,8 @@ export function dongLichSuGiao(g: KhoiGv | null | undefined, hn: string, ten?: s
       const chu = (l.moi ?? l.cu ?? '').replace(/\s+/g, ' ');
       return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${!l.cu ? t('Thêm mô tả việc') : l.moi ? t('Sửa mô tả việc') : t('Bỏ mô tả việc')}`, phu: [chu.length > 160 ? `${chu.slice(0, 160)}…` : chu] };
     }
+    /* N167 (L05): đổi tên việc — cũ → mới (null = tên máy đặt). */
+    if (l.truong === 'ten') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${t('Đổi tên việc')}`, phu: [`${l.cu ?? md} → ${l.moi ?? md}`] };
     /* PTA 30/11: Huỷ họp (lý do) · Khôi phục họp · Báo lại PH theo lịch họp mới (+ Hoàn tác). */
     if (l.truong === 'huy_hop') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${t('Huỷ họp')}`, phu: l.moi ? [l.moi] : [] };
     if (l.truong === 'khoi_phuc_hop') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${t('Khôi phục họp')}`, phu: [] };
