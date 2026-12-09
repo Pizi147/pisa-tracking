@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Công việc · khung tab nhóm · v36</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../v23/v23.css">
+<link rel="stylesheet" href="../v27/v24-chep.css">
+<link rel="stylesheet" href="../v27/v27.css">
+<link rel="stylesheet" href="../v30/v30.css">
+<link rel="stylesheet" href="../v34/v34.css">
+<link rel="stylesheet" href="../v35/v35.css">
+<style>
+/* ===== Trang mockup (NGOÀI giao diện) ===== */
+body.trang36 { margin:0; padding:32px 40px 64px; background:#02050d; }
+.gioi { max-width:1440px; margin:0 0 28px; color:var(--text); }
+.gioi h1 { margin:0 0 6px; font:700 22px var(--phong); }
+.gioi p { margin:0; max-width:92ch; font:400 14px/1.55 var(--phong); color:var(--text-dim); }
+.gc36 { margin:12px 0 0; padding:10px 14px; max-width:1100px; border:1px dashed #d9a93a; border-radius:8px; background:#1d1706; color:#f3e2b3; font:500 13px/1.55 var(--phong); }
+.gc36 b { color:#ffefc2; }
+.gc36 ul { margin:4px 0 0; padding-left:18px; }
+.muc36 { margin:40px 0 12px; font:700 18px var(--phong); color:var(--text); }
+.nhan36 { display:flex; align-items:baseline; gap:10px; margin:22px 0 8px; font:600 14px var(--phong); color:var(--text); }
+.nhan36 .kieu { display:inline-grid; place-items:center; width:26px; height:26px; border-radius:6px; background:#d9a93a; color:#1d1706; font:800 14px var(--phong); }
+.nhan36 small { font:500 13px var(--phong); color:var(--text-faint); }
+.hang375 { display:flex; flex-wrap:wrap; gap:28px; align-items:flex-start; }
+.hang375 > div { width:375px; }
+.hang375 .nhan36 { margin-top:0; min-height:44px; align-items:flex-start; }
+.man.cao36, .dt.cao36 { height:auto; min-height:0; box-shadow:0 0 0 1px #1c2740; }
+
+/* ===== KHUNG TAB NHÓM v36 — phần CHUNG A + B ===== */
+.k36 { container-type:inline-size; }
+.nhom36 { display:flex; align-items:center; gap:8px 24px; margin:2px 0 0; }
+.nhom36-viec, .nhom36-xem { display:flex; flex-wrap:wrap; align-items:center; min-width:0; }
+.nhom36-xem { margin-left:auto; flex:none; }
+.t36 { appearance:none; margin:0; border:0; background:none; cursor:pointer; display:inline-flex; align-items:center; white-space:nowrap; font:600 var(--c14)/1 var(--phong); color:var(--text-dim); }
+.t36-chu { position:relative; display:inline-flex; align-items:center; gap:6px; height:100%; }
+.t36-so { font:600 var(--c14)/1 var(--phong-so); font-variant-numeric:tabular-nums; color:var(--text); }
+.t36-so.do { color:var(--bad); font-weight:700; }
+.t36-so.rong { color:var(--text-faint); font-weight:500; }
+.t36-ic { width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.t36-xem { font-weight:500; font-size:var(--c13); color:var(--text-faint); }
+.t36-xem .t36-so { font-size:var(--c13); font-weight:600; color:var(--text-dim); }
+.t36:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.t36.mo36 .t36-ten { color:var(--text-faint); }
+
+/* ===== A · GẠCH CHÂN ===== */
+.kA .nhom36 { gap:0 24px; background:linear-gradient(var(--line), var(--line)) bottom / 100% 1px no-repeat; }
+.kA .nhom36-viec { margin-left:-10px; column-gap:4px; }
+.kA .nhom36-xem { margin-right:-10px; column-gap:2px; }
+.kA .t36 { height:44px; padding:0 10px; border-radius:6px 6px 0 0; }
+.kA .t36:hover { color:var(--text); background:color-mix(in srgb, var(--surface) 70%, transparent); }
+.kA .t36[aria-selected="true"] { color:var(--text); }
+.kA .t36[aria-selected="true"] .t36-chu::after { content:""; position:absolute; left:0; right:0; bottom:0; height:3px; border-radius:3px 3px 0 0; background:var(--accent); }
+.kA .t36-xem[aria-selected="true"] { font-weight:600; }
+/* Hẹp (375, cột trái khi panel mở): nhóm việc xuống hàng, MỖI HÀNG có đường mảnh riêng suốt bề ngang → gạch chọn luôn nằm trên đường của hàng mình.
+   Hai chỗ xem nối cuối hàng chót, sát phải (như 1440); không đủ chỗ thì tự thành dòng riêng. */
+@container (max-width:719px) {
+  .kA .nhom36 { flex-wrap:wrap; gap:0; margin:2px -10px 0; background:linear-gradient(to bottom, transparent 43px, var(--line) 43px) 10px 0 / calc(100% - 20px) 44px repeat-y; }
+  .kA .nhom36-viec { display:contents; }
+  .kA .nhom36-xem { margin:0 0 0 auto; }
+}
+/* Hẹp: vạch mảnh trước cặp chỗ xem — nối cuối hàng Vận hành vẫn đọc ra là loại khác. */
+@container (max-width:719px) {
+  .nhom36-xem { position:relative; }
+  .nhom36-xem::before { content:""; position:absolute; left:-7px; top:50%; width:1px; height:20px; margin-top:-10px; background:var(--line-strong); }
+  .kA .nhom36-xem::before { margin-top:-11px; }
+}
+
+/* ===== B · VIÊN BO TRÒN ===== */
+.kB .nhom36-viec { gap:8px; }
+.kB .nhom36-xem { gap:4px; margin-right:-4px; }
+.kB .t36 { height:40px; padding:0 15px 0 16px; border:1px solid var(--line-strong); border-radius:999px; background:var(--surface); color:var(--text); }
+.kB .t36 .t36-so { padding-left:1px; }
+.kB .t36:hover { border-color:var(--accent); }
+.kB .t36[aria-selected="true"] { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-weight:700; }
+.kB .t36[aria-selected="true"] .t36-so { color:var(--accent-ink); }
+/* Viên đang chọn (nền accent): số quá hạn vẫn ĐỎ — chip nhỏ nền đỏ sẫm `--bad-nen` chữ `--bad` (cùng cặp màu "quá hạn" ở mọi nơi); 0 việc = "–" màu mực. */
+.kB .t36[aria-selected="true"] .t36-so.do { min-width:22px; height:22px; margin-right:-6px; padding:0 6px; display:inline-grid; place-items:center; border-radius:999px; background:var(--bad-nen); color:var(--bad); }
+.kB .t36[aria-selected="true"] .t36-so.rong { color:var(--accent-ink); }
+.kB .t36-xem { padding:0 12px; border-color:transparent; background:none; color:var(--text-dim); }
+.kB .t36-xem:hover { border-color:transparent; background:var(--surface); color:var(--text); }
+@container (max-width:719px) {
+  .kB .nhom36 { flex-wrap:wrap; gap:8px 6px; }
+  .kB .nhom36-viec { display:contents; }
+  .kB .nhom36-xem { margin:0 -4px 0 auto; }
+  /* B hẹp: hai chỗ xem bỏ biểu tượng để nối cuối hàng chót (không để Vận hành đứng lẻ một hàng). */
+  .kB .t36-xem { padding:0 11px; border-color:var(--line); }
+  .kB .t36-xem .t36-ic { display:none; }
+}
+.dt .kB .t36 { height:44px; }
+.dt .kB .nhom36-viec .t36 { padding:0 13px 0 14px; }
+
+/* ===== HÀNG LỌC NGAY DƯỚI (chung A + B) — không hộp cuộn ngang → hết nền xám dưới chữ ===== */
+.loc36 { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin:14px 0 14px; }
+.kA .loc36 { margin-top:12px; }
+.kB .loc36 { margin-top:18px; }
+.loc36 .doan { padding:2px; }
+.loc36 .doan button { height:30px; padding:0 12px; font-size:var(--c13); display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
+.loc36 .doan button .so-gv { font:600 var(--c12) var(--phong-so); color:var(--bad); }
+.cn36 { display:inline-flex; align-items:center; gap:8px; height:36px; padding:0 0 0 12px; border:1px solid var(--o-vien); border-radius:8px; background:var(--o-nen); font:600 var(--c13) var(--phong); color:var(--text-dim); }
+.cn36 select { appearance:none; height:100%; padding:0 30px 0 0; border:0; background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239aa8c2' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 11px center; color:var(--text); font:500 var(--c14) var(--phong); cursor:pointer; }
+.cn36 select:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:6px; }
+.cn36 option { background:var(--surface); color:var(--text); }
+.loc36 .tim36 { flex:0 1 360px; margin-left:auto; display:flex; align-items:center; gap:8px; height:36px; padding:0 12px; border:1px solid var(--o-vien); border-radius:8px; background:var(--o-nen); font:400 var(--c14) var(--phong); color:var(--text-faint); }
+.loc36 .tim36 svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; }
+@container (max-width:719px) { .loc36 .tim36 { margin-left:0; flex:1 1 220px; } }
+.dt .loc36 { gap:8px; }
+.dt .loc36 .doan { display:flex; width:100%; }
+.dt .loc36 .doan button { flex:1 1 0; justify-content:center; height:44px; padding:0 6px; }
+.dt .loc36 .cn36 { flex:1 1 0; height:44px; }
+.dt .loc36 .cn36 select { flex:1; height:44px; margin:-1px 0; }
+.dt .loc36 .tim36 { flex:none; width:44px; height:44px; padding:0; justify-content:center; margin:0; }
+.dt .loc36 .tim36 span { display:none; }
+
+/* Danh sách bên dưới — chỉ để thấy bối cảnh (giữ v35) */
+.ds36 .ds-dau .qua { color:var(--bad); font-weight:600; }
+.ds36 .dong { grid-template-columns:minmax(0,1fr) 120px; }
+.ds36 .han { justify-self:end; }
+.ds36 .han.qua { color:var(--bad); font-weight:600; }
+.ds36 .han.sap { color:var(--soon); font-weight:600; }
+.dt .ds36 .dong { grid-template-columns:minmax(0,1fr) auto; }
+.loi36 { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:12px; }
+.rong36 { padding:28px 16px; text-align:center; font:500 var(--c14) var(--phong); color:var(--text-dim); }
+/* 1440 · panel mở: cột trái 40 % + panel 60 % */
+.chia36 { display:grid; grid-template-columns:minmax(0, 40fr) minmax(0, 60fr); flex:1; min-height:0; }
+.chia36 > .noi-dung { min-width:0; }
+.pn36 { border-left:1px solid var(--line); background:var(--surface); padding:16px 24px; display:grid; align-content:start; gap:14px; }
+.pn36 h2 { margin:0; font:700 var(--c16) var(--phong); color:var(--text); }
+.pn36 .gia { height:14px; border-radius:4px; background:var(--surface-2); }
+</style>
+</head>
+<body class="toi trang36">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mat" viewBox="0 0 16 16"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></symbol>
+  <symbol id="i-duyet" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" rx="2.5"/><path d="M5.5 8.2 7.2 10l3.3-3.8"/></symbol>
+  <symbol id="i-tim" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.4 10.4 14 14"/></symbol>
+  <symbol id="i-chuong" viewBox="0 0 16 16"><path d="M4 11.5V7a4 4 0 0 1 8 0v4.5l1 1H3zM6.8 14h2.4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 16 16"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></symbol>
+</svg>
+
+<header class="gioi">
+  <h1>v36 · Công việc · khung tab nhóm — A gạch chân · B viên</h1>
+  <p>Head · Nguyễn Khánh Vy · dữ liệu demo, hôm nay thứ Ba 08/12/2026. Hai kiểu dùng CHUNG bố cục: 5 nhóm việc bên trái, số sát chữ, không hộp, không vạch ngăn ô; Đang theo dõi · Chờ duyệt tách sang mép phải, nhẹ hơn. Bấm thử được: nhóm đổi danh sách, ← → chuyển nhóm. Chi tiết: <code>khung-tab-ghi-chu.md</code>.</p>
+  <div class="gc36">
+    <b>Chủ SP 09/12:</b> “sửa lại giao diện của các nút hạng mục… hơi xấu quá” · “xấu cả hết cả khung ấy, bố cục cũng hơi buồn cười” · “không nên làm C” (thẻ số to — không vẽ).
+    <ul>
+      <li>Ghi chú vàng nằm NGOÀI giao diện. Mỗi kiểu: 1440 có quá hạn · 1440 nhóm 0 việc · 1440 panel mở (cột trái hẹp) · 375 hai trạng thái.</li>
+      <li>Hàng lọc ngay dưới (Của tôi · Của GV · Tất cả · Chi nhánh) sửa luôn lỗi nền xám dưới chữ ở bề rộng hẹp.</li>
+    </ul>
+  </div>
+</header>
+
+<h2 class="muc36">1440 · nền tối</h2>
+<div id="ds1440"></div>
+
+<h2 class="muc36">375 · nền tối</h2>
+<div class="hang375" id="ds375"></div>
+
+<script>
+/* ---- DỮ LIỆU DEMO ---- */
+const NHOM = [['cham', 'Chấm bài'], ['case', 'Case & phương án'], ['ythuc', 'Ý thức & phối hợp'], ['hoso', 'Hồ sơ & lộ trình'], ['vanhanh', 'Vận hành']];
+const XEM = [['theo-doi', 'Đang theo dõi', 'i-mat'], ['duyet', 'Chờ duyệt', 'i-duyet']];
+const TT = {
+  qua: { so: { cham: [5], case: [3, 1], ythuc: [4, 1], hoso: [2], vanhanh: [0], 'theo-doi': [null], duyet: [2] }, chon: 'ythuc' },
+  rong: { so: { cham: [2], case: [0], ythuc: [1], hoso: [0], vanhanh: [0], 'theo-doi': [null], duyet: [0] }, chon: 'theo-doi' },
+  loi: { so: {}, chon: 'case', loi: true },
+};
+const VIEC = {
+  cham: [['Chấm Writing MT3 · MB FT 101', '8 bài · W1 DEC', 'hạn 07/12', 'qua'], ['Chấm Speaking MT3 · MB FT 104', '6 bài · W1 DEC', 'hạn 09/12', 'sap'], ['Nhập điểm Progress Test · MB 203', '12 HV', 'hạn 12/12', '']],
+  case: [['Kết quả PA · Tô Gia Hân', 'MB FT 101 · Writing', 'hạn 06/12', 'qua'], ['Mô tả Case · Lê Quang Vinh', 'MB FT 104 · Reading', 'hạn 10/12', '']],
+  ythuc: [['Phối hợp SOS · Nguyễn Minh An', 'MB FT 101 · SOS 3', 'hạn 05/12', 'qua'], ['Trao đổi với PH · Phạm Bảo Ngọc', 'MB FT 104', 'hạn 09/12', 'sap'], ['Vi phạm · Đỗ Gia Huy', 'MB 203 · đi muộn 3 lần', 'hạn 11/12', ''], ['Tình hình học tập · Vũ Hà My', 'MB FT 101', 'hạn 14/12', '']],
+  hoso: [['Bàn giao · MB FT 101 → MB FT 106', '3 môn', 'hạn 15/12', ''], ['Chốt lộ trình · Trịnh Khánh Linh', 'MB FT 104', 'hạn 18/12', '']],
+  vanhanh: [],
+  'theo-doi': [['Phối hợp SOS · Hoàng Anh Thư', 'GVCN Trần Ngọc Hà · MB FT 102', 'hạn 10/12', ''], ['Chuyển lớp · Ngô Đức Minh', 'BPXL Lương Thu Trang', 'hạn 11/12', '']],
+  duyet: [['Gia hạn Case · Lý Thảo Vy', 'Bùi Thu Ninh gửi', 'hạn 09/12', 'sap'], ['Đổi lịch Test · MB 203', 'Trần Ngọc Hà gửi', 'hạn 10/12', '']],
+};
+const TEN = Object.fromEntries([...NHOM, ...XEM]);
+
+/* ---- DỰNG ---- */
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+function oTab(key, ten, so, chon, xem, ic, pid) {
+  const [n, qua] = so ?? [null];
+  const lopSo = qua ? 'do' : n === 0 ? 'rong' : '';
+  const chuSo = n == null ? '' : `<span class="t36-so ${lopSo}" aria-hidden="true">${n || '–'}</span>`;
+  const doc = n == null ? ten : `${ten} · ${n} ${key === 'duyet' ? 'yêu cầu' : 'việc'}${qua ? ` · ${qua} quá hạn` : ''}`;
+  return `<button type="button" role="tab" class="t36${xem ? ' t36-xem' : ''}" data-k="${key}" id="${pid}-t-${key}" aria-controls="${pid}-p" aria-selected="${chon}" tabindex="${chon ? 0 : -1}" aria-label="${esc(doc)}"${qua ? ` title="${qua} quá hạn"` : ''}>`
+    + `<span class="t36-chu">${ic ? `<svg class="t36-ic" aria-hidden="true"><use href="#${ic}"/></svg>` : ''}<span class="t36-ten">${esc(ten)}</span>${chuSo}</span></button>`;
+}
+function hangTab(tt, pid) {
+  const s = TT[tt];
+  return `<div class="nhom36" role="tablist" aria-label="Nhóm việc">`
+    + `<div class="nhom36-viec" role="none">${NHOM.map(([k, t]) => oTab(k, t, s.so[k], k === s.chon, false, null, pid)).join('')}</div>`
+    + `<div class="nhom36-xem" role="none">${XEM.map(([k, t, ic]) => oTab(k, t, s.so[k], k === s.chon, true, ic, pid)).join('')}</div></div>`;
+}
+const hangLoc = (dt, loi) => `<div class="loc36">
+  <div class="doan" role="group" aria-label="Việc của ai"><button type="button" class="on" aria-pressed="true">Của tôi</button><button type="button" aria-pressed="false" ${loi ? '>Của GV' : ' title="3 quá hạn">Của GV <span class="so-gv">3</span>'}</button><button type="button" aria-pressed="false">Tất cả</button></div>
+  <label class="cn36">Chi nhánh<select aria-label="Chi nhánh"><option>${dt ? 'Tất cả CN' : 'Tất cả chi nhánh'}</option><option>Mỹ Đình</option><option>Cầu Giấy</option></select></label>
+  <span class="tim36" role="search"><svg aria-hidden="true"><use href="#i-tim"/></svg><span>Tìm HV, mã HV, lớp, tên việc</span></span>
+</div>`;
+function danhSach(k, loi) {
+  const ds = VIEC[k] ?? [];
+  const qua = ds.filter((v) => v[3] === 'qua').length;
+  if (loi) return `<div class="ds ds36"><div class="ds-dau"><b>${esc(TEN[k])}</b></div><div class="rong36 loi36" role="alert">Chưa tải được việc · số trên nhóm tạm ẩn. <button type="button" class="nut">Thử lại</button></div></div>`;
+  if (!ds.length) return `<div class="ds ds36"><div class="ds-dau"><b>${esc(TEN[k])}</b></div><div class="rong36">Không có việc ${esc(TEN[k].toLowerCase())} đang chờ bạn.</div></div>`;
+  return `<div class="ds ds36"><div class="ds-dau"><b>${esc(TEN[k])}</b> ${ds.length} ${k === 'duyet' ? 'yêu cầu' : 'việc'}${qua ? ` · <span class="qua">${qua} quá hạn</span>` : ''}</div>`
+    + ds.map(([t, p, h, m]) => `<div class="dong"><div class="chu"><span class="t">${esc(t)}</span><span class="p"><span class="cat">${esc(p)}</span></span></div><span class="han ${m}">${h}</span></div>`).join('') + `</div>`;
+}
+function dauTrang(tt) {
+  const tong = tt === 'loi' ? '<span class="qua">Chưa tải được số việc · bấm Thử lại bên dưới</span>' : tt === 'qua' ? '<b>14</b> việc đang làm · <span class="qua"><b>2</b> quá hạn</span>' : '<b>3</b> việc đang làm';
+  return `<div class="dau-trang"><h1>Công việc</h1><button type="button" class="nut-i" aria-label="Đọc danh sách" title="Đọc danh sách">?</button><span class="dem">${tong}</span><span class="phai"><button type="button" class="nut nut-chinh">+ Giao việc</button></span></div>`;
+}
+const thanhTren = (dt) => dt
+  ? `<div class="tt"><span class="logo"><b>PISA</b><span>TRACKING</span></span><span class="nut-tt"><svg class="ic" style="fill:none;stroke:currentColor;stroke-width:1.6"><use href="#i-chuong"/></svg></span><span class="nut-tt"><svg class="ic" style="fill:none;stroke:currentColor;stroke-width:1.6"><use href="#i-menu"/></svg></span></div>`
+  : `<div class="tt"><span class="logo"><b>PISA</b><span>TRACKING</span></span><span class="m">Tổng quan</span><span class="m dang">Công việc <span class="so-nav">2</span></span><span class="m">Lịch Test</span><span class="m">Học viên &amp; Lớp</span><span class="m">Phân tích</span><span class="phai"><span class="tim-tt">Tìm HV, lớp, GV…  /</span><span class="ten-tt"><span class="av-tt">KV</span>Nguyễn Khánh Vy</span></span></div>`;
+let soKhung = 0;
+function noiDung(kieu, tt, dt) {
+  const pid = `k${++soKhung}`;
+  return `<div class="noi-dung k36 k${kieu}" data-kieu="${kieu}">${dauTrang(tt)}${hangTab(tt, pid)}${hangLoc(dt, TT[tt].loi)}`
+    + `<div class="ds-cho" role="tabpanel" id="${pid}-p" aria-labelledby="${pid}-t-${TT[tt].chon}" tabindex="0">${danhSach(TT[tt].chon, TT[tt].loi)}</div></div>`;
+}
+function khung(kieu, tt, kb, panel) {
+  const dt = kb === 375;
+  const than = panel
+    ? `<div class="chia36">${noiDung(kieu, tt, false)}<aside class="pn36" aria-label="Panel việc"><h2>Phối hợp SOS · Nguyễn Minh An</h2><div class="gia" style="width:62%"></div><div class="gia" style="width:88%"></div><div class="gia" style="width:74%"></div><div class="gia" style="width:40%"></div></aside></div>`
+    : noiDung(kieu, tt, dt);
+  return `<div class="${dt ? 'dt' : 'man'} cao36 toi" data-khung="${kieu}-${tt}-${kb}${panel ? '-panel' : ''}">${thanhTren(dt)}${than}</div>`;
+}
+const MO_TA = { A: 'gạch chân', B: 'viên bo tròn' };
+const TT_TEN = { qua: 'có việc quá hạn (số đỏ) · đang ở Ý thức', rong: 'nhóm 0 việc · đang ở Đang theo dõi', panel: 'panel việc mở · cột trái 40 %', loi: 'tải lỗi · nhóm vẫn bấm được, số ẩn' };
+const nhan = (kieu, chu) => `<div class="nhan36"><span class="kieu">${kieu}</span>${MO_TA[kieu]} <small>${chu}</small></div>`;
+
+document.getElementById('ds1440').innerHTML = ['A', 'B'].map((k) =>
+  nhan(k, '1440 · ' + TT_TEN.qua) + khung(k, 'qua', 1440)
+  + nhan(k, '1440 · ' + TT_TEN.rong) + khung(k, 'rong', 1440)
+  + nhan(k, '1440 · ' + TT_TEN.panel) + khung(k, 'qua', 1440, true)
+  + nhan(k, '1440 · ' + TT_TEN.loi) + khung(k, 'loi', 1440)).join('');
+document.getElementById('ds375').innerHTML = [['A', 'qua'], ['A', 'rong'], ['B', 'qua'], ['B', 'rong']].map(([k, tt]) =>
+  `<div>${nhan(k, '375 · ' + TT_TEN[tt])}${khung(k, tt, 375)}</div>`).join('');
+
+/* ---- BẤM THỬ: nhóm đổi danh sách · ← → Home End (WAI-ARIA tablist) ---- */
+document.querySelectorAll('[role="tablist"]').forEach((ds) => {
+  const tabs = [...ds.querySelectorAll('[role="tab"]')];
+  const chon = (b, focus) => {
+    tabs.forEach((x) => { x.setAttribute('aria-selected', String(x === b)); x.tabIndex = x === b ? 0 : -1; });
+    if (focus) b.focus();
+    const pn = ds.closest('.noi-dung').querySelector('.ds-cho');
+    pn.setAttribute('aria-labelledby', b.id);
+    pn.innerHTML = danhSach(b.dataset.k, pn.querySelector('.loi36'));
+  };
+  ds.addEventListener('click', (e) => { const b = e.target.closest('[role="tab"]'); if (b) chon(b); });
+  ds.addEventListener('keydown', (e) => {
+    const i = tabs.indexOf(document.activeElement);
+    const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (i < 0 || j == null) return;
+    e.preventDefault();
+    chon(tabs[(j + tabs.length) % tabs.length], true);
+  });
+});
+document.querySelectorAll('.loc36 .doan').forEach((g) => g.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  g.querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+}));
+</script>
+</body>
+</html>
