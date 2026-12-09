@@ -7,6 +7,7 @@ export const EN_R1_EN_LOI = {
   /* Câu có biến (máy chủ gửi qua loi()) */
   'Bạn không có quyền sửa học viên {full_name}.': 'You cannot edit student {full_name}.',
   'Bạn không ghi được bài {nhan} của lớp {code} — chỉ GV dạy {nhan2}, GVCN hoặc Head.': 'You cannot record {nhan} for class {code} — only the {nhan2} teacher, the core teacher or a Head.',
+  'Bạn không ghi được tiến độ {nhan} của lớp {code} — chỉ GV dạy {nhan2}, GVCN hoặc Head.': 'You cannot record {nhan} class progress for {code} — only the {nhan2} teacher, the core teacher or a Head.',
   'Chưa chuyển được {ten}: {x}': 'Could not transfer {ten}: {x}',
   'Chưa tới tuần Test {x} — chưa ghi "-" được.': 'Test week {x} has not started — "-" cannot be recorded yet.',
   'Chưa tới tuần Test {x} — chưa nhập điểm được.': 'Test week {x} has not started — scores cannot be entered yet.',
@@ -111,6 +112,7 @@ export const EN_R1_EN_LOI = {
   'Chưa khai tuần bắt đầu học nên chưa đề xuất được lịch MT.': 'No start week yet, so no MT schedule can be suggested.',
   'Chưa tới tuần của lượt S Expert — chưa nhập điểm được.': 'The Expert S week has not started — scores cannot be entered yet.',
   'Chưa tới tuần này — chỉ ghi bài từ tuần này trở về trước.': 'This week has not started — you can only record work up to the current week.',
+  'Chưa tới tuần này — chỉ ghi từ tuần này trở về trước.': 'This week has not started — you can only record up to the current week.',
   'Chương trình này không có bài Progress Test.': 'This programme has no Progress Test.',
   'Chỉ GVCN hoặc Head của lớp ghi được Đánh giá đầu ra.': 'Only the class\'s core teacher or a Head can record the exit assessment.',
   'Chỉ GVCN lớp mới của HV ghi được nhận xét này.': 'Only the core teacher of the student\'s new class can write this comment.',

@@ -2,7 +2,7 @@
  * OV-15g — LỊCH SỬ THAY ĐỔI (C22): MỘT đường đọc `GET /lich-su?loai=&id=&loc=&tiep=` cho mọi đối tượng, cùng một dạng mục
  * `{id, luc, nguoi, nguon, lyDo, truong[{ten, cu, moi, doiTuong?}]}` (mới nhất trước, 20 mục / trang). Chỉ đọc — Lịch sử ≠ Hoàn tác ≠ Thông báo.
  *  · hv        — hồ sơ HV: `lichSuSua` (OV-13j) + lịch thi (OV-15f).
- *  · lop       — thông tin lớp · tiến độ (mốc, tuần) · phân công GV (`audit_logs` entity `class`); `phan-cong` = lop lọc sẵn phân công.
+ *  · lop       — thông tin lớp · tiến độ (mốc, tuần, Tiến độ trên lớp `tien_do_lop.*`) · phân công GV (`audit_logs` entity `class`); `phan-cong` = lop lọc sẵn phân công.
  *  · gop-y     — góp ý tuần của lớp (`gop_y_tuan.*`, entity HV, nhãn bắt đầu bằng mã lớp).
  *  · bai-lop   — bài trên lớp của MỘT HV (`bai_tren_lop.*`, SV-BAI-LOP); quyền = xem hồ sơ HV.
  *  · s-ex     — lượt S Expert của MỘT HV (`s_expert.*`, SV-S-EXPERT); quyền = xem hồ sơ HV.
@@ -180,7 +180,8 @@ function sEx(p: Principal, studentId: number, tiep: number | null): TrangLs {
 // ------------------------------------------------------------------ lớp: thông tin · tiến độ · phân công · góp ý · nhập HV
 
 const VIEC_LOP = ['class.create', 'class.info', 'class.progress', 'class.progress.doi_bai', 'class.assign', 'class.finished', 'class.reopened',
-  'class.sua_ca_lop', 'score.dan_excel', 'score.dan_excel_hoan_tac'];
+  'class.sua_ca_lop', 'score.dan_excel', 'score.dan_excel_hoan_tac',
+  'tien_do_lop.ghi', 'tien_do_lop.xoa'];
 /** OV-15i1: góp ý tuần của lớp — đi chỉ mục `idx_audit_viec` (loại, việc, em) và so ĐẦU nhãn bằng `substr` (mã lớp có `_` / `%` không thành ký tự đại diện). */
 export const DK_GOP_Y = `a.entity_type = 'student' AND a.action IN ('gop_y_tuan.ghi', 'gop_y_tuan.xoa')
   AND a.entity_id IN (SELECT student_id FROM enrollments WHERE class_id = ?) AND substr(a.entity_label, 1, ?) = ?`;
@@ -256,6 +257,9 @@ function truongLop(r: DongNk, ct: string | null): { nguon: string | null; lyDo: 
       if ('finalWeek' in f) ds.push({ ten: 'Tuần Final Test', cu: TUAN_HOC(b.finalWeek), moi: TUAN_HOC(f.finalWeek), n: 'tien-do' });
       return { nguon: null, lyDo: null, truong: ds };
     }
+    case 'tien_do_lop.ghi': case 'tien_do_lop.xoa':
+      /* S12: ô Tiến độ trên lớp của lớp — nhãn "W2 DEC · Listening". */
+      return { nguon: null, lyDo: null, truong: [{ ten: `Tiến độ trên lớp · ${r.label}`, cu: chu(b.noiDung), moi: chu(f.noiDung), n: 'tien-do' }] };
     case 'class.progress.doi_bai':
       /* Cùng lần lưu đổi mốc: bài chưa thi của các em dời theo (PR-LTGON luật 6). */
       return { nguon: null, lyDo: null, truong: [{ ten: `Bài ${r.label === 'final' ? 'Final' : 'Progress'} Test chưa làm`, cu: chu(b.week), moi: chu(f.week), n: 'tien-do' }] };

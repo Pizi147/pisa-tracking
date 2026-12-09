@@ -137,7 +137,8 @@ export function xoaLop(p: Principal, classId: number) {
     chup.chay('DELETE FROM doi_phan_cong WHERE class_id = ?', classId);   // PC-GV-A: lịch / lần đổi phân công của lớp trống
     chup.chay('DELETE FROM teacher_assignments WHERE class_id = ?', classId);
     chup.chay('DELETE FROM class_skills WHERE class_id = ?', classId);
-    chup.chay('DELETE FROM ghi_chu_lich_thi WHERE class_id = ?', classId);   // OV-15c: ghi chú lớp của lớp trống
+    chup.chay('DELETE FROM ghi_chu_lich_thi WHERE class_id = ?', classId);
+    chup.chay('DELETE FROM tien_do_lop WHERE class_id = ?', classId);   // S12: ô Tiến độ trên lớp của lớp trống   // OV-15c: ghi chú lớp của lớp trống
     chup.chay('DELETE FROM bao_cao_ph_dot WHERE class_id = ?', classId);
     chup.chay('DELETE FROM bao_cao_ph_ls WHERE class_id = ?', classId);   // N172: lịch sử còn lại sau Hoàn tác đặt nhanh (bài đã xoá dòng)
     chup.chay('DELETE FROM bao_cao_ph_bo_em WHERE class_id = ?', classId);   // BO-BAO-CAO-PH: em đã rời lớp trống từng được bỏ báo cáo ở lớp này   // BC-DOT-QL: đợt báo cáo PH bỏ / thêm của lớp trống (cấu hình)

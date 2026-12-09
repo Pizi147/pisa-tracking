@@ -262,6 +262,8 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Hồ sơ lớp FT', vai: MOI_VAI, url: '/classes/{lopFT}/ket-qua-dau-ra' },
   /* OV-12g: cách xem Góp ý hàng tuần — 4 tuần một câu + cột / GV phân công một câu. */
   { trang: 'Hồ sơ lớp FT', vai: MOI_VAI, url: '/classes/{lopFT}/gop-y' },
+  /* S12: cách xem Tiến độ trên lớp — MỘT GET mỗi tuần (ô lớp + bài các em); danh sách em dùng lại roster đã tải. */
+  { trang: 'Hồ sơ lớp FT', vai: MOI_VAI, url: '/classes/{lopFT}/tien-do' },
   { trang: 'Hồ sơ lớp FT', vai: MOI_VAI, url: '/classes/{lopFT}/y-thuc' },
   { trang: 'Hồ sơ lớp FT', vai: MOI_VAI, url: '/classes/{lopFT}/violations' },
   { trang: 'Hồ sơ lớp FT', vai: MOI_VAI, url: '/classes/{lopFT}/cham' },
@@ -288,6 +290,7 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Hồ sơ lớp thường', vai: ['QL', 'QT', 'GVCN_THUONG'], url: '/classes/{lopThuong}/phan-tich-lop' },
   { trang: 'Hồ sơ lớp thường', vai: ['QL', 'QT', 'GVCN_THUONG'], url: '/classes/{lopThuong}/can-ho-tro' },
   { trang: 'Hồ sơ lớp thường', vai: ['QL', 'QT', 'GVCN_THUONG'], url: '/classes/{lopThuong}/gop-y' },
+  { trang: 'Hồ sơ lớp thường', vai: ['QL', 'QT', 'GVCN_THUONG'], url: '/classes/{lopThuong}/tien-do' },
   { trang: 'Hồ sơ lớp thường', vai: ['QL', 'QT', 'GVCN_THUONG'], url: '/classes/{lopThuong}/y-thuc' },
   { trang: 'Hồ sơ lớp thường', vai: ['QL', 'QT', 'GVCN_THUONG'], url: '/classes/{lopThuong}/cham' },
   /* PR-LT, Task 5: GVCN_THUONG đọc được kế hoạch Chuyển tiếp lớp (canEdit=false ở đó), không sửa được (chỉ QL/QT gọi POST). */
@@ -978,6 +981,9 @@ export const TRAN: Record<string, number> = {
   'QL /lich-su?loai=bai-lop&id=1': 9, 'QT /lich-su?loai=bai-lop&id=1': 6, 'GVCN /lich-su?loai=bai-lop&id=1': 10, 'GVBM /lich-su?loai=bai-lop&id=1': 10,
   'QL /classes/3/gop-y': 19, 'GVCN /classes/3/gop-y': 19, 'GVBM /classes/3/gop-y': 19, 'GVCN_THUONG /classes/3/gop-y': 19, 'QT /classes/3/gop-y': 18,
   'QL /classes/6/gop-y': 19, 'GVCN_THUONG /classes/6/gop-y': 19, 'QT /classes/6/gop-y': 18,
+  /* S12: Tiến độ trên lớp của lớp — đo 7 câu (09/12), trần 9. */
+  'QL /classes/3/tien-do': 9, 'GVCN /classes/3/tien-do': 9, 'GVBM /classes/3/tien-do': 9, 'GVCN_THUONG /classes/3/tien-do': 9, 'QT /classes/3/tien-do': 9,
+  'QL /classes/6/tien-do': 9, 'GVCN_THUONG /classes/6/tien-do': 9, 'QT /classes/6/tien-do': 9,
   /* XM-K6: lớp thường + MỘT câu Kết quả PA / buổi / Mini Test theo lô Case (bản chép thật 15/11: 8 → 9 câu, 111–132 → 125–148 dòng, không thêm quét cả bảng); FT không đổi. */
   'QL /classes/6/can-ho-tro': 26,
   'GVCN_THUONG /classes/6/can-ho-tro': 26,
@@ -1922,6 +1928,11 @@ export const TRAN_DONG: Record<string, number> = {
   'GVBM /classes/{lopFT}/gop-y': 57,   // đo 7
   'GVCN_THUONG /classes/{lopFT}/gop-y': 57,   // đo 7
   'QT /classes/{lopFT}/gop-y': 57,   // đo 7
+  'QL /classes/{lopFT}/tien-do': 16,   // S12: đo 7–8 dòng (09/12)
+  'GVCN /classes/{lopFT}/tien-do': 16,   // S12: đo 7–8 dòng (09/12)
+  'GVBM /classes/{lopFT}/tien-do': 16,   // S12: đo 7–8 dòng (09/12)
+  'GVCN_THUONG /classes/{lopFT}/tien-do': 16,   // S12: đo 7–8 dòng (09/12)
+  'QT /classes/{lopFT}/tien-do': 16,   // S12: đo 7–8 dòng (09/12)
   'GVCN_THUONG /classes/{lopFT}/y-thuc': 435,   // đo 334
   'QT /classes/{lopFT}/y-thuc': 435,   // đo 334
   'QL /classes/{lopFT}/violations': 188,   // đo 138
@@ -1975,6 +1986,9 @@ export const TRAN_DONG: Record<string, number> = {
   'QL /classes/{lopThuong}/gop-y': 56,   // đo 6
   'QT /classes/{lopThuong}/gop-y': 56,   // đo 6
   'GVCN_THUONG /classes/{lopThuong}/gop-y': 56,   // đo 6
+  'QL /classes/{lopThuong}/tien-do': 16,   // S12: đo 7–8 dòng (09/12)
+  'QT /classes/{lopThuong}/tien-do': 16,   // S12: đo 7–8 dòng (09/12)
+  'GVCN_THUONG /classes/{lopThuong}/tien-do': 16,   // S12: đo 7–8 dòng (09/12)
   'QL /classes/{lopThuong}/y-thuc': 87,   // đo 37
   'QT /classes/{lopThuong}/y-thuc': 87,   // đo 37
   'GVCN_THUONG /classes/{lopThuong}/y-thuc': 87,   // đo 37
