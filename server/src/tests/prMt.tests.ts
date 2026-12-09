@@ -118,7 +118,7 @@ export async function runPrMtTests(t: YThucTestKit) {
       VALUES (?,?,?, 'mock', ?, ?)`).run(cid, sid, n, status, now);
     them(1, 'done'); them(2, 'cancelled'); them(3, 'planned');
     /* CN-2: lộ trình đóng phải có bản chụp (bất biến PR-TK) — dựng thẳng thì ghi luôn, như mọi đường đóng thật. */
-    banChup.ghiBanChup(t.conn, [cid], { lyDo: 'sua_tay', ngay: now });
+    banChup.ghiBanChup(t.conn, [cid], { lyDo: 'sua_tay', ngay: now, nguon: 'dien_nguoc' });   // dữ liệu cũ: không huỷ MT (N182 mở rộng)
     const nhay = mig.lotrinhNhaySo(t.conn).find((x: any) => x.hv === 'PRMT-NHAY');
     assert(nhay?.so === 'MT1, MT3', JSON.stringify(nhay));
     const huy = mig.luotHuyGiua(t.conn).filter((x: any) => x.hv === 'PRMT-NHAY');

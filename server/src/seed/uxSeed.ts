@@ -20,6 +20,7 @@ import { ensurePeriod, mondayOf } from '../platform/week.ts';
 import { loadPrincipal } from '../permissions.ts';
 import { commitIntake, createClass } from '../classes/intake.ts';
 import { saveScore } from '../fasttrack/attempts.ts';
+import { LY_DO_HUY_KET_THUC_LT } from '../fasttrack/mt0.ts';
 import { LISTENING_BY_RAW, READING_BY_RAW } from '../fasttrack/scoring.ts';
 import { planRegularTests, saveRegularScore } from '../normal/regular.ts';
 import { baoXongNguonTvv, ghiKetQuaBaoPh } from '../yThuc/baoPhTvv.ts';
@@ -95,9 +96,11 @@ export function buildUxDemo(conn: any, adminId: number): { tvv: number; soHvTvv:
     ['Ngô Bảo Châu', false], ['Lý Thanh Tâm', false], ['Phạm Khánh Linh', false], ['Kiều Thảo Nhi', false],
   ];
   for (const [ten, dat] of BU_MT2) {
-    const a = conn.prepare(`SELECT a.id, a.target_at_attempt AS t, s.id AS sid, s.archived_at FROM assessment_attempts a JOIN students s ON s.id = a.student_id
-                             WHERE s.full_name = ? AND a.attempt_no = 2 AND a.kind = 'mock' AND a.status != 'cancelled'`).get(ten) as any;
+    const a = conn.prepare(`SELECT a.id, a.target_at_attempt AS t, a.status, s.id AS sid, s.archived_at FROM assessment_attempts a JOIN students s ON s.id = a.student_id
+                             WHERE s.full_name = ? AND a.attempt_no = 2 AND a.kind = 'mock' AND (a.status != 'cancelled' OR a.cancel_reason = ?)`).get(ten, LY_DO_HUY_KET_THUC_LT) as any;
     if (!a?.t) continue;
+    /* N182 mở rộng: Kết thúc học (bộ Duyệt, chạy trước) đã huỷ MT2 chưa điểm "Kết thúc lộ trình" — điểm tháng 8 có TRƯỚC ngày kết thúc nên trả lượt về như lúc thi. */
+    if (a.status === 'cancelled') conn.prepare(`UPDATE assessment_attempts SET status = 'planned', cancel_reason = NULL, cancelled_at = NULL WHERE id = ?`).run(a.id);
     conn.prepare('UPDATE assessment_attempts SET planned_period_id = ? WHERE id = ?').run(w3Aug, a.id);
     conn.prepare('UPDATE attempt_skills SET planned_period_id = ? WHERE attempt_id = ?').run(w3Aug, a.id);
     const b = a.t - 0.5 - (dat ? 0 : 0.5);
