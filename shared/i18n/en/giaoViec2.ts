@@ -83,4 +83,6 @@ export const EN_GIAO_VIEC_2 = {
   'dời sang {x}': 'moved to {x}', '{x} đổi lịch.': '{x} changed the schedule.', 'HV mới': 'New student', 'Mở lại theo việc con': 'Reopened with its sub-tasks',
   'Đổi TVV': 'Consultant changed', '{x}: bạn là TVV mới.': '{x}: you are the new consultant.', '{x}: đã chuyển cho TVV khác.': '{x}: moved to another consultant.',
   'Lớp {x} đã kết thúc': 'Class {x} has ended', '{x} kết thúc lớp.': '{x} ended the class.',
+  /* XM-2: hàng Hoàn thành của việc đã xong */
+  'Phụ trách nay': 'Now in charge',
 } as const;

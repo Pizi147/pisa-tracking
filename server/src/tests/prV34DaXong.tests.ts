@@ -274,6 +274,22 @@ export async function runPrV34DaXongTests(t: YThucTestKit) {
     for (const [k, n] of Object.entries(o)) assert(n <= (TRAN_DOI_NGUOI as any)[k], `${k}: ${n} > trần ${(TRAN_DOI_NGUOI as any)[k]}`);
   });
 
+  check('XM-2 · dòng đã xong mở đúng panel: Bàn giao GVCN / GVBM có lenhId · Xác nhận PA có paId · Mini Test có caseId + paId; hàng Hoàn thành: người lúc xong + Phụ trách nay', () => {
+    const dem: Record<string, number> = {};
+    for (const { ten, p } of theoVai) {
+      for (const v of het(p)) {
+        const loai = /^ban-giao-xong:(gvcn|gvbm):/.test(v.key) ? 'bg' : v.key.startsWith('xnpa-case:') ? 'xnpa' : v.key.startsWith('minitest:') ? 'mt' : null;
+        if (loai) dem[loai] = (dem[loai] ?? 0) + 1;
+        if (loai === 'bg') assert(v.lenhId > 0, `${ten} ${v.key}: thiếu lenhId`);
+        if (loai === 'xnpa') assert(v.paId > 0 && v.caseId > 0, `${ten} ${v.key}: thiếu paId`);
+        if (loai === 'mt' && v.paId) assert(v.caseId > 0, `${ten} ${v.key}: có paId mà thiếu caseId`);
+        assert(v.nguoiXong === p.fullName, `${ten} ${v.key}: nguoiXong ${v.nguoiXong}`);
+        assert(!!v.phuTrachNay === (v.ownerId !== p.userId), `${ten} ${v.key}: phuTrachNay ${v.phuTrachNay} · owner ${v.ownerId}`);
+      }
+    }
+    console.log(`    dòng soi: ${JSON.stringify(dem)}`);
+  });
+
   const may = createApp().listen(0);
   const cong = (may.address() as any).port as number;
   const goi = async (url: string, cookie: string) => {
