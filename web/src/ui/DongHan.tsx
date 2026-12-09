@@ -29,7 +29,7 @@ export function DongHan({ han, hanMacDinh, hanChon, xong, suaDuoc: suaDuocGoc, o
   /** null = việc không có hạn theo luật (Meeting, việc không hạn) — không "mặc định", không "Về mặc định". */
   hanMacDinh: string | null;
   hanChon: string | null;
-  /** Việc đã xong / đã bỏ — chỉ hiện ngày, không đếm ngày, không Sửa hạn. */
+  /** Việc đã xong / đã bỏ — không đếm ngày, không tô quá hạn. Sửa hạn theo `suaDuoc` (chủ SP 09/12 chiều: việc đã xong sửa được; máy chủ tắt cờ khi đã bỏ). */
   xong?: boolean;
   suaDuoc: boolean;
   /** `han` null = về mặc định; `hanCu` = hạn chọn đang thấy (máy chủ so để báo 409). */
@@ -138,15 +138,15 @@ export function DongHan({ han, hanMacDinh, hanChon, xong, suaDuoc: suaDuocGoc, o
         const muc = xong || tamDung || !hn ? 'xa' : mucHan(han, hn);
         const ngayVe = <span className={`whitespace-nowrap tabular-nums ${LOP_MUC_HAN[muc]} ${khoi || gon ? 'text-sm' : 'text-base'}`}>{muc === 'qua' && <DauQuaHan />}{ngay(han)}</span>;
         /* TUYEN-1 (C7): trong khối, ngày nằm trong ô bấm cùng kiểu ô Phụ trách. */
-        return suaDuoc && !xong ? <HanBam ref={nutSua} ten={ngay(han)} onClick={moSua}>{ngayVe}</HanBam> : ngayVe;
+        return suaDuoc ? <HanBam ref={nutSua} ten={ngay(han)} onClick={moSua}>{ngayVe}</HanBam> : ngayVe;
       })()
-        : suaDuoc && !xong
+        : suaDuoc
           ? khoi ? <button ref={nutSua} type="button" aria-label={t('Đặt hạn')} title={t('Đặt hạn')} onClick={moSua} className="o-bam" style={{ color: 'var(--text-faint)' }}>{t('Chưa có hạn')}</button>
           : <button ref={nutSua} type="button" aria-label={t('Đặt hạn')} title={t('Đặt hạn')} onClick={moSua}
             className="inline-flex min-h-[44px] cursor-pointer items-center appearance-none border-0 bg-transparent p-0 text-sm text-faint underline decoration-dotted decoration-1 underline-offset-4 hover:decoration-solid sm:min-h-0">{t('Chưa có hạn')}</button>
           : <span className="text-sm text-faint">{t('Chưa có hạn')}</span>}
       {tinh && <span className="text-[13px] tabular-nums">{tinh}</span>}
-      {vua && !xong && (
+      {vua && (
         <span role="status" className="inline-flex items-center gap-2 whitespace-nowrap text-[13px] text-slate-400">
           <span><span aria-hidden="true" className="text-ok">✓ </span>{t('Đã lưu')}</span>
           <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" disabled={dang}

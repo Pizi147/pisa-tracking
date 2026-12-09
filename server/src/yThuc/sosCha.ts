@@ -11,8 +11,8 @@ import { db, tx } from '../db.ts';
 import { HAN_SOS_CON_NGAY, TRAN_CHU_DAI, KHOA_QUA_HAN_CHUNG, KHONG_VIEC_GVCN_SOS, addDaysIso, issueLabel, ngayTheoGioVN } from '../../../shared/domain/index.ts';
 import type { Principal } from '../permissions.ts';
 import type { ViecTiepNguoi } from '../cases/caseLop.ts';
-import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
-import { writeAudit } from '../platform/audit.ts';
+import { addDays, badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
+import { notifyLo, writeAudit } from '../platform/audit.ts';
 import { demoToday } from '../demoConfig.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { quanYThucNho } from './access.ts';
@@ -197,6 +197,12 @@ export function chaSua(p: Principal, attemptId: number): ChaSos {
 }
 const ghiLanSos = (id: number, truong: string, cu: string | null, moi: string | null, boi: number) =>
   db().prepare('INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES (?,?,?,?,?,?,?)').run('sos', id, truong, cu, moi, boi, nowIso());
+/** Chủ SP 09/12 trưa: sửa việc chính ĐÃ XONG / bỏ hoàn thành → chuông GVCN + người theo dõi (trừ người sửa), gộp 30 phút như `baoSuaXong` (khoá `gv:sos:…:sua:…`). */
+export function baoSuaCha(c: ChaSos, p: Principal, muc: string): void {
+  const nhan = new Set([c.phuTrach?.id, ...c.theoDoi.map((t) => t.id)].filter((u): u is number => !!u && u !== p.userId));
+  notifyLo([...nhan].map((u) => ({ userId: u, kind: 'giao_viec', title: `${p.fullName ?? 'Ai đó'} đã ${muc} · ${c.ten}`, entityType: 'student', entityId: c.studentId,
+    dedupKey: `gv:sos:${c.attemptId}:sua:${p.userId}:${Math.floor(Date.now() / 1_800_000)}`, duong: `/cong-viec?viec=sos_cha:${c.attemptId}` })));
+}
 
 /** GVCN sửa mô tả việc chính (trống = về mô tả lập sẵn). So-và-đổi: `moTaCu` khác bản đang lưu → 409. */
 export function suaMoTaCha(p: Principal, attemptId: number, body: { moTa?: unknown; moTaCu?: unknown }): ChaSos {
@@ -212,6 +218,7 @@ export function suaMoTaCha(p: Principal, attemptId: number, body: { moTa?: unkno
     else db().prepare(`DELETE FROM viec_mo_ta WHERE loai = 'sos' AND ref_id = ?`).run(attemptId);
     ghiLanSos(attemptId, 'mo_ta', dangLuu, moi, p.userId);
     writeAudit({ actorUserId: p.userId, action: 'sos_cha.mo_ta', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten, before: { moTa: dangLuu }, after: { moTa: moi } });
+    if (c.trangThai !== 'mo') baoSuaCha(c, p, 'sửa mô tả');
   });
   return chaCuaLuot([attemptId], p).get(attemptId)!;
 }
@@ -228,6 +235,7 @@ export function suaHanCha(p: Principal, attemptId: number, body: { han?: unknown
     db().prepare(`INSERT INTO viec_sos_cha (attempt_id, han_chon) VALUES (?, ?) ON CONFLICT(attempt_id) DO UPDATE SET han_chon = excluded.han_chon`).run(attemptId, han);
     ghiLanSos(attemptId, 'han', c.han, han ?? c.hanMacDinh, p.userId);
     writeAudit({ actorUserId: p.userId, action: 'sos_cha.han', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten, before: { han: c.han }, after: { han: han ?? c.hanMacDinh } });
+    if (c.trangThai !== 'mo') baoSuaCha(c, p, 'sửa hạn');   // chủ SP 09/12 chiều: việc đã xong sửa hạn được
   });
   return chaCuaLuot([attemptId], p).get(attemptId)!;
 }
@@ -241,6 +249,13 @@ export function hoanThanhCha(p: Principal, attemptId: number, body: { hoanTac?: 
     db().prepare(`INSERT INTO viec_sos_cha (attempt_id, xong_luc, xong_boi) VALUES (?1, ?2, ?3) ON CONFLICT(attempt_id) DO UPDATE SET xong_luc = ?2, xong_boi = ?3`)
       .run(attemptId, lai ? null : nowIso(), lai ? null : p.userId);
     ghiLanSos(attemptId, lai ? 'mo_lai' : 'xong', null, lai ? null : String(c.conMo), p.userId);
+    /* Chủ SP 09/12 trưa: bỏ hoàn thành — hạn đã qua → hôm nay + 3 (như `suaHanCha`) · chuông người theo dõi. */
+    if (lai && c.han && c.han < demoToday()) {
+      const moi = addDays(demoToday(), 3);
+      db().prepare('UPDATE viec_sos_cha SET han_chon = ? WHERE attempt_id = ?').run(moi, attemptId);
+      ghiLanSos(attemptId, 'han', c.han, moi, p.userId);
+    }
+    if (lai) baoSuaCha(c, p, 'bỏ hoàn thành');
     writeAudit({ actorUserId: p.userId, action: lai ? 'sos_cha.mo_lai' : 'sos_cha.xong', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten, after: { conMo: c.conMo } });
   });
   return chaCuaLuot([attemptId], p).get(attemptId)!;

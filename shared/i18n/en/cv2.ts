@@ -1,8 +1,8 @@
 /** CV-2 (N100, N112, N113 — mockup v30): khung panel việc chung — nút trạng thái, ba khối chữ, Theo dõi gọn. Khoá = chữ Việt trên web. */
 export const EN_CV_2 = {
-  'Đã mở lại việc': 'Task reopened',
+  'Bỏ hoàn thành': 'Marked not done',
+  'Bấm để bỏ hoàn thành': 'Click to mark not done',
   'Trạng thái, phụ trách, hạn, theo dõi': 'Status, owner, due date, followers',
-  'Bấm để mở lại việc': 'Click to reopen the task',
   'Bấm khi xong việc': 'Click when the task is done',
   'còn {n} việc con': '{n} subtask(s) still open',
   'Mô tả việc con': 'Subtask description',

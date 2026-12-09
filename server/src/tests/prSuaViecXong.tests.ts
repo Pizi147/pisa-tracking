@@ -1,0 +1,135 @@
+/**
+ * PHÉP KIỂM sửa việc ĐÃ XONG (chủ SP 09/12 trưa, PTA #2816 #2817):
+ *  · bỏ hoàn thành = về đang làm — hạn còn thì giữ, đã qua → hôm nay + 3 (cột hạn + lịch sử hạn);
+ *  · sửa việc đã xong / bỏ hoàn thành → chuông người theo dõi + người giữ việc (trừ người sửa) "A đã sửa … · việc";
+ *    cùng người cùng việc trong khung 30 phút → MỘT chuông (cập nhật chữ, về chưa đọc); việc đang làm thì không chuông "sửa".
+ */
+import type { YThucTestKit } from './yThuc.tests.ts';
+
+export async function runPrSuaViecXongTests(t: YThucTestKit) {
+  const { check, assert, conn, P, TODAY, addDays } = t as any;
+  const gv: any = await import('../worklist/giaoViec.ts');
+  const ht: any = await import('../worklist/hoanThanh.ts');
+  const mg: any = await import('../worklist/mgmttasks.ts');
+  const vx: any = await import('../phanTich/viecDaXong.ts');
+  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  console.log('\nSửa việc đã xong: bỏ hoàn thành dời hạn đã qua, chuông "A đã sửa … · việc" gộp 30 phút');
+
+  const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  const MB = get(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
+  const CN_EM = `COALESCE((SELECT c.branch_id FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1), s.branch_id)`;
+  const baoPhMo = () => get(`SELECT v.id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND s.archived_at IS NULL AND v.tra_lai_id IS NULL
+    AND ${CN_EM} = ? ORDER BY v.id LIMIT 1`, MB)?.id as number;
+  /* Người theo dõi: GV đang có vai ở MB (khác Admin). */
+  const nguoiMb = () => get(`SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
+    WHERE ur.status = 'active' AND u.status = 'active' AND u.deleted_at IS NULL AND ur.branch_id = ? AND r.key = 'teacher' AND ur.user_id != ? ORDER BY ur.user_id LIMIT 1`, MB, P.admin.userId).id as number;
+  const chuongSua = (loai: string, id: number, uid: number) => all(`SELECT title, read_at FROM notifications WHERE user_id = ? AND dedup_key GLOB ?`, uid, `gv:${loai}:${id}:sua:*`);
+  const xongVoiKq = (id: number) => {
+    ht.suaKhoiChu(P.admin, 'bao_ph', id, { khoi: 'ket_qua', noiDung: 'Đã gọi mẹ HV, mẹ hứa nhắc HV nộp bài.', noiDungCu: gv.xemGiaoViec(P.admin, 'bao_ph', id).ketQua?.noiDung ?? null });
+    ht.hoanThanhViec(P.admin, 'bao_ph', id, { xong: true });
+  };
+
+  check('SVX-1 · bỏ hoàn thành: hạn đã qua → hôm nay + 3 (+ lịch sử hạn) · chuông "A đã bỏ hoàn thành" cho người theo dõi', () => thu(() => {
+    const id = baoPhMo();
+    assert(id, 'seed: cần việc Trao đổi với PH mở ở MB');
+    const td = nguoiMb();
+    gv.themTheoDoiDong('bao_ph', id, [td], 'tay', P.admin.userId, MB);
+    xongVoiKq(id);
+    conn.prepare('UPDATE viec_bao_ph SET han_chon = ? WHERE id = ?').run(addDays(TODAY, -5), id);
+    const k = ht.hoanThanhViec(P.admin, 'bao_ph', id, { xong: false });
+    assert(k.hoanThanh.xong === false && k.mo, 'bỏ hoàn thành không về đang làm');
+    const han = get('SELECT han_chon FROM viec_bao_ph WHERE id = ?', id).han_chon;
+    assert(han === addDays(TODAY, 3), `hạn đã qua chưa dời về hôm nay + 3: ${han}`);
+    assert(k.han === han && k.hanChon === han, `panel không nhận hạn mới: ${k.han}`);
+    assert(get(`SELECT 1 c FROM viec_han_lan WHERE loai = 'bao_ph' AND viec_id = ? AND han_moi = ?`, id, addDays(TODAY, 3)), 'thiếu lịch sử hạn');
+    const c = chuongSua('bao_ph', id, td);
+    assert(c.length === 1 && c[0].title.startsWith(`${P.admin.fullName} đã bỏ hoàn thành · `), `chuông bỏ hoàn thành: ${JSON.stringify(c)}`);
+    assert(chuongSua('bao_ph', id, P.admin.userId).length === 0, 'người sửa nhận chuông của chính mình');
+  }));
+
+  check('SVX-2 · bỏ hoàn thành: hạn còn thì giữ nguyên', () => thu(() => {
+    const id = baoPhMo();
+    xongVoiKq(id);
+    const con = addDays(TODAY, 6);
+    conn.prepare('UPDATE viec_bao_ph SET han_chon = ? WHERE id = ?').run(con, id);
+    ht.hoanThanhViec(P.admin, 'bao_ph', id, { xong: false });
+    assert(get('SELECT han_chon FROM viec_bao_ph WHERE id = ?', id).han_chon === con, 'hạn còn bị đổi');
+  }));
+
+  check('SVX-3 · sửa Kết quả việc đã xong → chuông; sửa lần hai trong 30 phút gộp MỘT chuông (chữ mới, về chưa đọc); việc đang làm không chuông "sửa"', () => thu(() => {
+    const id = baoPhMo();
+    const td = nguoiMb();
+    gv.themTheoDoiDong('bao_ph', id, [td], 'tay', P.admin.userId, MB);
+    ht.suaKhoiChu(P.admin, 'bao_ph', id, { khoi: 'ket_qua', noiDung: 'Ghi dở lúc đang làm.', noiDungCu: gv.xemGiaoViec(P.admin, 'bao_ph', id).ketQua?.noiDung ?? null });
+    assert(chuongSua('bao_ph', id, td).length === 0, 'việc đang làm mà có chuông "sửa"');
+    ht.hoanThanhViec(P.admin, 'bao_ph', id, { xong: true });
+    ht.suaKhoiChu(P.admin, 'bao_ph', id, { khoi: 'ket_qua', noiDung: 'Sửa sau khi xong lần một.', noiDungCu: 'Ghi dở lúc đang làm.' });
+    let c = chuongSua('bao_ph', id, td);
+    assert(c.length === 1 && c[0].title.startsWith(`${P.admin.fullName} đã sửa kết quả · `), `chuông sửa kết quả: ${JSON.stringify(c)}`);
+    conn.prepare(`UPDATE notifications SET read_at = ? WHERE user_id = ? AND dedup_key GLOB ?`).run(TODAY, td, `gv:bao_ph:${id}:sua:*`);
+    gv.suaMoTa(P.admin, 'bao_ph', id, { moTa: 'Mô tả sửa sau khi xong.', moTaCu: gv.xemGiaoViec(P.admin, 'bao_ph', id).moTa?.noiDung ?? null });
+    c = chuongSua('bao_ph', id, td);
+    assert(c.length === 1 && c[0].title.startsWith(`${P.admin.fullName} đã sửa mô tả · `) && c[0].read_at === null, `lần sửa thứ hai không gộp / không về chưa đọc: ${JSON.stringify(c)}`);
+  }));
+
+  check('SVX-5 · việc đã xong sửa như lúc đang làm (chủ SP 09/12 chiều): Theo dõi · Hạn · Phụ trách — việc vẫn xong, chuông "A đã sửa" gộp; việc đã bỏ thì không', () => thu(() => {
+    const id = baoPhMo();
+    xongVoiKq(id);
+    const k = gv.xemGiaoViec(P.admin, 'bao_ph', id);
+    assert(!k.mo && k.coTheSuaTheoDoi && k.coTheSuaHan && k.coTheDoiNguoi, `cờ việc đã xong: ${JSON.stringify({ mo: k.mo, td: k.coTheSuaTheoDoi, han: k.coTheSuaHan, nguoi: k.coTheDoiNguoi })}`);
+    const td = nguoiMb();
+    const k2 = gv.themTheoDoi(P.admin, 'bao_ph', id, { userIds: [td] });
+    assert(k2.theoDoi.some((x: any) => x.id === td), 'thêm theo dõi việc đã xong không lưu');
+    const moi = addDays(TODAY, 9);
+    gv.suaHan(P.admin, 'bao_ph', id, { han: moi, hanCu: k.hanChon });
+    const r = get('SELECT han_chon, trang_thai FROM viec_bao_ph WHERE id = ?', id);
+    assert(r.han_chon === moi && r.trang_thai === 'xong', `sửa hạn việc đã xong: ${JSON.stringify(r)}`);
+    let c = chuongSua('bao_ph', id, td);
+    assert(c.length === 1 && c[0].title.startsWith(`${P.admin.fullName} đã sửa hạn · `), `chuông sửa hạn: ${JSON.stringify(c)}`);
+    gv.doiPhuTrach(P.admin, 'bao_ph', id, { userId: td, phuTrachCu: get('SELECT phu_trach_id u FROM viec_bao_ph WHERE id = ?', id).u });
+    const r2 = get('SELECT phu_trach_id, trang_thai FROM viec_bao_ph WHERE id = ?', id);
+    assert(r2.phu_trach_id === td && r2.trang_thai === 'xong', `đổi phụ trách việc đã xong: ${JSON.stringify(r2)}`);
+    conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo' WHERE id = ?`).run(id);
+    let ma = 200; try { gv.suaHan(P.admin, 'bao_ph', id, { han: addDays(TODAY, 12), hanCu: moi }); } catch (e: any) { ma = e?.status ?? 500; }
+    assert(ma === 400, `sửa hạn việc đã bỏ: ${ma}`);
+    assert(gv.xemGiaoViec(P.admin, 'bao_ph', id).coTheSuaHan === false, 'việc đã bỏ vẫn bật Sửa hạn');
+  }));
+
+  check('SVX-4 · việc tay: Hoàn thành rồi về Đang làm — hạn đã qua → hôm nay + 3 · chuông "đã bỏ hoàn thành"', () => thu(() => {
+    const t0 = get(`SELECT id, updated_at FROM tasks WHERE progress NOT IN ('done','stopped') AND kind = 'branch_ops' AND branch_id = ? AND assignee_user_id IS NOT NULL ORDER BY id LIMIT 1`, MB);
+    assert(t0, 'seed: cần việc Vận hành đang mở ở MB');
+    const td = nguoiMb();
+    gv.themTheoDoiDong('van_hanh', t0.id, [td], 'tay', P.admin.userId, MB);
+    conn.prepare('UPDATE tasks SET due_date = ? WHERE id = ?').run(addDays(TODAY, -4), t0.id);
+    mg.updateMgmtTask(P.admin, t0.id, { progress: 'done' });
+    mg.updateMgmtTask(P.admin, t0.id, { progress: 'doing' });
+    assert(get('SELECT due_date FROM tasks WHERE id = ?', t0.id).due_date === addDays(TODAY, 3), 'hạn việc tay đã qua chưa dời về hôm nay + 3');
+    const c = chuongSua('van_hanh', t0.id, td);
+    assert(c.length === 1 && c[0].title.startsWith(`${P.admin.fullName} đã bỏ hoàn thành · `), `chuông việc tay: ${JSON.stringify(c)}`);
+  }));
+  check('SVX-6 · dòng "Trao đổi với PH" đã xong mang viecId → bấm mở panel tại chỗ (không sang hồ sơ HV)', () => thu(() => {
+    const id = get(`SELECT v.id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND v.phoi_hop_id IS NULL AND s.archived_at IS NULL AND v.tra_lai_id IS NULL
+      AND ${CN_EM} = ? ORDER BY v.id LIMIT 1`, MB)?.id as number;
+    assert(id, 'seed: cần việc Trao đổi với PH (không từ Phối hợp SOS) mở ở MB');
+    xongVoiKq(id);
+    conn.prepare(`INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_luc) SELECT ?, 'da_bao', ?, ? WHERE NOT EXISTS (SELECT 1 FROM viec_bao_ph_lan WHERE viec_id = ? AND ket_qua = 'da_bao')`).run(id, TODAY, `${TODAY}T03:00:00.000Z`, id);
+    const cn = get('SELECT s.branch_id b FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.id = ?', id).b;
+    const x = ((vx.viecXongCn({ cns: [cn], khung: 'ft', tu: '2000-01-01', cuoi: '2100-01-01', homNay: TODAY }).get(cn) ?? []) as any[]).find((r) => r.key === `bao-ph:${id}`);
+    assert(x && x.group === 'bao_ph_yt' && x.viecId === id, `dòng đã xong: ${JSON.stringify(x && { group: x.group, viecId: x.viecId })}`);
+  }));
+  check('SVX-7 · việc chính "SOS · HV" tôi Hoàn thành có trong Đã hoàn thành · `khoa=` tra đúng một việc (link chuông / F5 tới việc đã xong)', () => thu(() => {
+    const a = get(`SELECT a.id FROM assessment_attempts a JOIN students s ON s.id = a.student_id WHERE COALESCE(a.kind, 'mock') = 'mock' AND s.archived_at IS NULL ORDER BY a.id LIMIT 1`).id as number;
+    conn.prepare(`INSERT INTO viec_sos_cha (attempt_id, xong_luc, xong_boi) VALUES (?1, ?2, ?3) ON CONFLICT(attempt_id) DO UPDATE SET xong_luc = ?2, xong_boi = ?3`).run(a, `${TODAY}T03:00:00.000Z`, P.admin.userId);
+    const r = vx.daXongCua(P.admin, { khoa: `sos_cha:${a}` });
+    assert(r.ds.length === 1 && r.ds[0].group === 'phoi_hop_sos' && r.ds[0].attemptId === a && r.ds[0].xong === TODAY, `việc chính đã xong: ${JSON.stringify(r.ds)}`);
+    assert(vx.daXongCua(P.admin, { khoa: 'sos_cha:999999999' }).ds.length === 0, '`khoa` lạ vẫn trả việc');
+    /* Meeting đã xong mang phoiHopId → panel Meeting tại chỗ (không sang hồ sơ HV). */
+    const mp = get(`SELECT id, phan, phoi_hop_id FROM meeting_phan ORDER BY id LIMIT 1`);
+    conn.prepare(`UPDATE meeting_phan SET trang_thai = 'xong', xong_luc = ?, phu_trach_id = ?, han_chon = ? WHERE id = ?`).run(`${TODAY}T03:00:00.000Z`, P.admin.userId, TODAY, mp.id);
+    const khoaMp = `${mp.phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua'}:${mp.id}`;
+    const m = vx.daXongCua(P.admin, { khoa: khoaMp }).ds;
+    assert(m.length === 1 && m[0].phoiHopId === mp.phoi_hop_id, `Meeting đã xong thiếu phoiHopId: ${JSON.stringify(m.map((x: any) => ({ key: x.key, ph: x.phoiHopId })))}`);
+  }));
+}

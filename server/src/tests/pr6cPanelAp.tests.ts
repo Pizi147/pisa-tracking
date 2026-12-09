@@ -39,7 +39,7 @@ export async function runPr6cPanelApTests(t: { check: (ten: string, f: () => voi
       ['duyet/TheYeuCau.tsx', /useBaoDangSua\(!!o && /],
       ['students/KetLuanKhoa.tsx', /daSua: nn !== /],
       ['yThuc/KhaiBacPanel.tsx', /daSua: !daLuu && \(bac !== /],
-      ['yThuc/DaThucHienPanel.tsx', /daSua: !daLuu && !!ghiChu\.trim\(\)/],
+      ['yThuc/DaThucHienPanel.tsx', /daSua: suaXong \? doiXong : !daLuu && !!ghiChu\.trim\(\)/],
       ['yThuc/XemXuLyPanel.tsx', /daSua: sua \|\| !!tt/],
       ['yThuc/RecordViolationPanel.tsx', /const daSua = editing && violation\n[\s\S]*chan=\{\{[\s\S]*daSua, huyPhai/],
     ];

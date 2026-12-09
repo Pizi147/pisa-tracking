@@ -56,7 +56,8 @@ const tuDongTuyen = (x: DongTuyen): DongTd => ({ loai: 'tuyen', refId: 0, tieuDe
  * Mục theo loại (dải `DaiNhom`, gập / mở nhớ như GAP-MO) · trong mục: vạch "Quá hạn" · "Còn hạn" (máy chủ đã xếp quá hạn trước) · "Vừa xong 7 ngày" một mục
  * cuối GẬP SẴN. Dòng: mắt · tên việc · em | Phụ trách {tên} · hạn · trạng thái bằng chữ (không nút). Bấm dòng = panel CHỈ ĐỌC (`PanelTheoDoi`).
  */
-export function DsTheoDoi({ chon, onMo, onCo, nho }: { chon: string | null; onMo: (d: DongTd) => void; nho?: string;
+export function DsTheoDoi({ chon, onMo, onCo, onThieu, nho }: { chon: string | null; onMo: (d: DongTd) => void; nho?: string;
+  /** XM SVX: link chuông `theo-doi=loai:id` không có dòng (việc tôi giữ, tuyến đã xong quá 7 ngày) → trang mở việc như việc thường. */ onThieu?: (khoa: string) => void;
   /** Mở từ đường dẫn (`theo=`, F5, Quay lại): dòng đang chọn tìm thấy trong danh sách vừa nạp → panel dựng lại, không request thêm. */ onCo: (d: DongTd) => void }) {
   const { data, error, loading, reload } = useApi<TheoDoi>('/my-work/theo-doi');
   /* TUYEN-3 (N72 ①): MỘT dòng một tuyến — việc N58 thuộc tuyến (`viec`) gom vào dòng tuyến, bỏ khỏi mục theo loại việc. */
@@ -66,8 +67,11 @@ export function DsTheoDoi({ chon, onMo, onCo, nho }: { chon: string | null; onMo
   const nhomTuyen = [...new Set(tuyen.filter((x) => x.trangThai === 'mo').map((x) => tenTuyen(x.tuyen!)))].sort((a, b) => thuTu(a) - thuTu(b))
     .map((l) => ({ l, mo: tuyen.filter((x) => x.trangThai === 'mo' && tenTuyen(x.tuyen!) === l) }));
   useEffect(() => {
-    const d = chon ? [...tuyen, ...(data?.nhom ?? []).flatMap((g) => [...g.mo, ...g.vuaXong])].find((x) => khoaTd(x) === chon) : null;
+    const ds = chon ? [...tuyen, ...(data?.nhom ?? []).flatMap((g) => [...g.mo, ...g.vuaXong])] : [];
+    /* Link chuông `theo-doi=loai:id` — việc đã gộp vào tuyến thì khớp theo việc, panel mở tuyến chứa nó. */
+    const d = ds.find((x) => khoaTd(x) === chon) ?? ds.find((x) => `${x.loai}:${x.refId}` === chon) ?? null;
     if (d) onCo(d);
+    else if (data && chon && !chon.startsWith('tuyen:')) onThieu?.(chon);
   }, [data, chon]);   // eslint-disable-line react-hooks/exhaustive-deps
   const khoa = nho ? `pisa.cv.gap.${nho}` : null;
   /* "Vừa xong 7 ngày" gập sẵn: nhớ là MỞ (khoá `+vua-xong`), không nhớ thì gập. */

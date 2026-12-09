@@ -422,7 +422,7 @@ function PanelViecChinhSos({ it, onDong, onTiep }: { it: WorkItem; onDong: () =>
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !data ? <Skeleton rows={5} /> : <>
           {hetCha && <p className="rounded-[10px] border px-4 py-3 text-sm leading-relaxed text-slate-200">{t('Không còn việc chính · SOS đã đổi')}</p>}
           {cha && <KhoiGiaoViec g={khoiCuaCha(cha)} dat={() => {}} reload={reload} thaoTac={thaoTac} anChu />}
-          {cha && <OChu nhan={t('Mô tả việc chính')} chu={cha.moTa} suaDuoc={cha.coTheSua && cha.trangThai !== 'xong'} tran={TRAN_CHU_DAI} placeholder={t('Cần làm gì, lưu ý gì')}
+          {cha && <OChu nhan={t('Mô tả việc chính')} chu={cha.moTa} suaDuoc={cha.coTheSua} tran={TRAN_CHU_DAI} placeholder={t('Cần làm gì, lưu ý gì')}
             onLuu={async (moTa) => { sau(await api.post<ChaSos>(duong('mo-ta'), { moTa: moTa || null, moTaCu: cha.moTaTuDong ? null : cha.moTa })); }} onTaiLai={reload} />}
           {/* E1 (mockup v33 e1): Case & phương án theo kỹ năng — sau Mô tả, trước Kết quả. */}
           {cha?.cases && <KhoiCasePa cases={cha.cases} nhanLuot={data?.tieuDe.replace(/^Phối hợp SOS · /, '') ?? null} gapSan />}

@@ -330,7 +330,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     assert(hang("SELECT 1 FROM audit_logs WHERE action = 'discipline.bao_ph_han' AND entity_id = ?", v.measure_id).length === 3, 'nhật ký');
   }));
 
-  await checkAsync('HAN-3 · hạn đã chọn không trượt khi Tạm dừng → Quay lại; việc xong / bỏ không sửa hạn (không mở lại)', () => thu(() => {
+  await checkAsync('HAN-3 · hạn đã chọn không trượt khi Tạm dừng → Quay lại; việc xong sửa hạn được, không mở lại (SVX)', () => thu(() => {
     const tvv = tvvMoi(); const sid = moiEm(tvv); const [v1] = nVp(sid, 1);
     xuLy(gvcn, sid, [v1]);
     const [v] = viecCua(sid);
@@ -341,7 +341,8 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     conn.prepare("INSERT INTO journey_events (student_id, event_type, event_date, title, created_at) VALUES (?, 'resume', ?, 'Quay lại', ?)").run(sid, addDays(TODAY, 3), now);
     assert(viecToi(tvv, sid)[0]?.due === chon && bp.xemViecBaoPh(tvv, v.id).han === chon, 'giữ đúng ngày chọn');
     ghi(tvv, [v.id], 'da_bao');
-    assert(ma(() => suaHan(tvv, v.id, TODAY, chon)) === 400 && bp.xemViecBaoPh(tvv, v.id).coTheSuaHan === false && viecCua(sid)[0].trang_thai === 'xong', 'xong: không sửa, không mở lại');
+    /* SVX (chủ SP 09/12 chiều): việc đã xong sửa hạn như lúc đang làm — việc vẫn xong (không mở lại). */
+    assert(bp.xemViecBaoPh(tvv, v.id).coTheSuaHan === true && ma(() => suaHan(tvv, v.id, TODAY, chon)) === null && viecCua(sid)[0].trang_thai === 'xong', 'xong: sửa được hạn, không mở lại');
   }));
 
   await checkAsync('HAN-4 (17.3) · Tổng quan TVV "đúng hạn" so với hạn hiệu lực — báo sau hạn mặc định nhưng trước hạn chọn = đúng hạn', () => thu(async () => {

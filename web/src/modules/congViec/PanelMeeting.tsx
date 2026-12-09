@@ -154,7 +154,7 @@ const TheTrangThai = ({ xong, chu }: { xong: boolean; chu: string }) => (
 /**
  * MỘT PHẦN MEETING (G8): đầu "Tên · trạng thái · ai · lúc" · phần của mình (máy chủ `coTheLam`) chưa xong → khối Phụ trách · Hạn + ô (Xếp lịch: Ngày giờ họp
  * tuỳ chọn = ô ngày gõ được + lịch + ô giờ, Kết quả tuỳ chọn; Kết quả meeting: Kết quả tuỳ chọn) + Hoàn thành. Người bấm không phải người phụ trách (TVV nhập hộ
- * CX) → dòng "Phụ trách {tên}" (bcph 30/11). Xong → dải "✓ {phần} · Xong · Hoàn tác" 10 giây; "Sửa" mở lại ô (lưu = sửa, có lịch sử). Phần đã bỏ (Meeting đưa về Cần xử lý) chỉ đọc.
+ * CX) → dòng "Phụ trách {tên}" (bcph 30/11). Xong → dải "✓ {phần} · Xong · Hoàn tác" 10 giây; đã xong vẫn sửa thẳng ô — "Lưu" khi đổi + Hoàn tác (XM SVX A2; lưu = sửa, có lịch sử). Phần đã bỏ (Meeting đưa về Cần xử lý) chỉ đọc.
  */
 /** N168 (chủ SP 08/12): Huỷ họp như Xoá việc — huỷ NGAY (không ô lý do), thông báo "Đã huỷ họp · Hoàn tác" (= Khôi phục họp, máy chủ giữ trạng thái cũ). */
 type DatPhan = (g: KhoiGv, doiTrangThai?: boolean) => void;
@@ -182,7 +182,6 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai, chi
   const toast = useToast();
   const m = g.meeting!;
   const xep = m.phan === 'xep_lich';
-  const [sua, setSua] = useState(false);
   const [ngay, setNgay] = useState(m.ngayGio?.slice(0, 10) ?? '');
   const [gio, setGio] = useState(m.ngayGio?.slice(11, 16) ?? '');
   const [kq, setKq] = useState(m.ketQua ?? '');
@@ -195,24 +194,34 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai, chi
     return () => clearTimeout(h);
   }, [vuaXong]);
   const xong = m.trangThai === 'xong';
-  const mo = m.coTheLam && (m.trangThai === 'mo' || sua);
+  /* XM SVX A2 (chủ SP 09/12 "bấm vào chỗ nào thì sửa chỗ đấy"): phần đã xong sửa THẲNG ô (không nút "Sửa" / "Huỷ sửa") — "Lưu" hiện khi đổi, Hoàn tác về bản trước. */
+  const suaXong = xong && m.coTheLam;
+  const mo = m.coTheLam && (m.trangThai === 'mo' || suaXong);
+  const doi = (!chiNgayGio && kq.trim() !== (m.ketQua ?? '').trim()) || ngay !== (m.ngayGio?.slice(0, 10) ?? '') || gio !== (m.ngayGio?.slice(11, 16) ?? '');
   /* C-1 (bảng kê 25/11): Kết quả / ngày giờ họp gõ chưa lưu → Đóng panel / đổi việc hỏi "Bỏ chữ đang gõ?" (cùng cách `KhoiGiaoViec`, B3-05). */
-  useBaoDangSua(!!mo && (kq.trim() !== (m.ketQua ?? '').trim() || ngay !== (m.ngayGio?.slice(0, 10) ?? '') || gio !== (m.ngayGio?.slice(11, 16) ?? '')));
+  useBaoDangSua(!!mo && doi);
   const laPt = g.phuTrach.some((x) => x.id === session?.user?.id);
   const tenPt = g.phuTrach.map((x) => x.ten).filter(Boolean).join(', ') || t('Head chi nhánh');
   const hoanThanh = async () => {
     if (gio && !ngay) { setLoi(t('Chọn ngày họp trước khi ghi giờ.')); return; }
     setDang(true); setLoi(null);
+    const cu = { ngayGio: m.ngayGio ?? null, ketQua: m.ketQua ?? null };
     try {
-      const moi = await api.post<KhoiGv>(`${duongGiaoViec('meeting', g.id)}/xong`, { ngayGio: xep && ngay ? `${ngay}${gio ? ` ${gio}` : ''}` : null, ketQua: kq.trim() || null });
-      setSua(false); dat(moi, true); lamMoiGiaoViec(g.studentId); if (!xep && !xong) reload();   // N67: Xếp lịch họp tự xong theo Kết quả
-      if (!xong) setVuaXong(Date.now() + 10_000); else toast.push('ok', t('Đã lưu'));
+      const moi = await api.post<KhoiGv>(`${duongGiaoViec('meeting', g.id)}/xong`, { ngayGio: xep && ngay ? `${ngay}${gio ? ` ${gio}` : ''}` : null, ketQua: (chiNgayGio ? g.ketQua?.noiDung : kq)?.trim() || null });   // panel kiểu mới: Kết quả ở ô Kết quả / ghi chú của panel
+      dat(moi, true); lamMoiGiaoViec(g.studentId); if (!xep && !xong) reload();   // N67: Xếp lịch họp tự xong theo Kết quả
+      if (!xong) setVuaXong(Date.now() + 10_000);
+      else toast.hoanTac(t('Đã lưu'), async () => {
+        try {
+          dat(await api.post<KhoiGv>(`${duongGiaoViec('meeting', g.id)}/xong`, cu), true);
+          setNgay(cu.ngayGio?.slice(0, 10) ?? ''); setGio(cu.ngayGio?.slice(11, 16) ?? ''); setKq(cu.ketQua ?? ''); lamMoiGiaoViec(g.studentId);
+        } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); reload(); }
+      });
     } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); if (e?.status === 409) reload(); } finally { setDang(false); }
   };
   /* TUYEN-2: chân panel giữ nút Hoàn thành — báo hàm lưu MỚI NHẤT (đọc ô đang gõ) mỗi lần ô / trạng thái đổi. */
   const lamRef = useRef(hoanThanh);
   lamRef.current = hoanThanh;
-  useEffect(() => { baoChan?.({ mo: !!mo, dang, loi, lam: () => void lamRef.current() }); }, [mo, dang, loi]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { baoChan?.({ mo: !!mo && !xong, dang, loi, lam: () => void lamRef.current() }); }, [mo, xong, dang, loi]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => baoChan?.(null), []);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { chiNgayGio?.(ngay, gio); }, [ngay, gio]);   // eslint-disable-line react-hooks/exhaustive-deps
   const hoanTac = async () => {
@@ -233,12 +242,11 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai, chi
         </div>
       )}
       <div className="flex min-h-[28px] flex-wrap items-center gap-x-2.5 gap-y-1">
-        <h3 className="m-0 text-[14px] font-bold">{trongPanel && mo && laPt ? t('{phan} · phần của bạn', { phan: m.ten }) : m.ten}</h3>
-        {!(trongPanel && mo) && <TheTrangThai xong={xong} chu={xong ? t('Hoàn thành') : m.huy ? t('Huỷ họp') : m.trangThai === 'bo' ? t('Đã bỏ') : t('Chưa xong')} />}
-        {!mo && ai && <span className="min-w-0 text-[13px] text-dim">{ai}{xong && xep && m.ngayGio ? <> · {t('họp')} <b className="font-semibold text-[color:var(--text)]">{ngayGioDoc(m.ngayGio, hn)}</b></> : null}</span>}
-        {(xep && m.coTheHuy && !huyNgoai) || (xong && !mo && m.coTheLam && !chiNgayGio) || m.coTheKhoiPhuc ? <span className="ml-auto flex flex-wrap gap-2">
+        <h3 className="m-0 text-[14px] font-bold">{trongPanel && mo && !xong && laPt ? t('{phan} · phần của bạn', { phan: m.ten }) : m.ten}</h3>
+        {!(trongPanel && mo && !xong) && <TheTrangThai xong={xong} chu={xong ? t('Hoàn thành') : m.huy ? t('Huỷ họp') : m.trangThai === 'bo' ? t('Đã bỏ') : t('Chưa xong')} />}
+        {(!mo || xong) && ai && <span className="min-w-0 text-[13px] text-dim">{ai}{xong && xep && m.ngayGio ? <> · {t('họp')} <b className="font-semibold text-[color:var(--text)]">{ngayGioDoc(m.ngayGio, hn)}</b></> : null}</span>}
+        {(xep && m.coTheHuy && !huyNgoai) || m.coTheKhoiPhuc ? <span className="ml-auto flex flex-wrap gap-2">
           {xep && m.coTheHuy && !huyNgoai && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => void huyHopNgay(g, dat, reload, toast)}>{t('Huỷ họp')}</button>}
-          {xong && !mo && m.coTheLam && !chiNgayGio && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => { setNgay(m.ngayGio?.slice(0, 10) ?? ''); setGio(m.ngayGio?.slice(11, 16) ?? ''); setKq(m.ketQua ?? ''); setSua(true); }}>{t('Sửa')}</button>}
           {m.coTheKhoiPhuc && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => void khoiPhucHop(g, dat, reload, toast)}>{t('Khôi phục họp')}</button>}
         </span> : null}
       </div>
@@ -267,9 +275,8 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai, chi
           </label>}
         </div>
         {loi && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loi}</p>}
-        {(!baoChan || sua) && !chiNgayGio && <span className="flex flex-wrap gap-2 max-sm:grid">
-          {!baoChan && <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" disabled={dang} onClick={() => void hoanThanh()}>{dang ? t('Đang lưu…') : t('Hoàn thành')}</button>}
-          {sua && <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" disabled={dang} onClick={() => setSua(false)}>{t('Huỷ sửa')}</button>}
+        {(xong ? doi : !baoChan && !chiNgayGio) && <span className="flex flex-wrap gap-2 max-sm:grid">
+          <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" disabled={dang} onClick={() => void hoanThanh()}>{dang ? t('Đang lưu…') : xong ? t('Lưu') : t('Hoàn thành')}</button>
         </span>}
       </>}
     </section>

@@ -18,7 +18,7 @@ export async function runPrMatChuTests(t: any) {
   check('MC-1 · PanelMeeting: chữ Kết quả / ngày giờ chưa lưu → useBaoDangSua', () => {
     const s = doc('web/src/modules/congViec/PanelMeeting.tsx');
     assert(/import \{ KhungPanel, useBaoDangSua \}/.test(s), 'chưa nhập useBaoDangSua');
-    assert(/useBaoDangSua\(!!mo && \(kq\.trim\(\) !== \(m\.ketQua \?\? ''\)\.trim\(\)/.test(s), 'chưa báo chữ chưa lưu của Kết quả');
+    assert(/const doi = \(!chiNgayGio && kq\.trim\(\) !== \(m\.ketQua \?\? ''\)\.trim\(\)\)/.test(s) && /useBaoDangSua\(!!mo && doi\)/.test(s), 'chưa báo chữ chưa lưu của Kết quả');
     assert(/ngay !== \(m\.ngayGio\?\.slice\(0, 10\)/.test(s) && /gio !== \(m\.ngayGio\?\.slice\(11, 16\)/.test(s), 'chưa tính ngày / giờ họp');
   });
   check('MC-2 · Chờ duyệt mở tại dòng: đổi bộ lọc có ô lý do đang mở thì hỏi HopBoChu', () => {

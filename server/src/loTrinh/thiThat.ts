@@ -17,6 +17,7 @@ import { cycleById, examPlanOf } from '../fasttrack/cycles.ts';
 import { thiThatCuaCycle } from './banChup.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
 import { chuKhung, duocGiao, ghiNguoiLam, giaoChoNguoi } from '../worklist/khungViec.ts';
+import { baoSuaXong, docViec } from '../worklist/giaoViec.ts';
 
 const DIEM = ['l', 'r', 'w', 's'] as const;
 type Diem = Record<(typeof DIEM)[number], number | null>;
@@ -146,6 +147,7 @@ export function datKetQuaThiThat(p: Principal, cycleId: number, input: NhapThiTh
       detail: `${tom(cu, !!c.thi_that_khong_thi, c.outcome_score ?? null)} → ${tom(ghi, khongThi, kq.ovr)}${lay.length ? ` · ${lay.map((k) => k.toUpperCase()).join(' ')}: điểm lần trước` : ''}`,
       refTable: 'learning_cycles', refId: cycleId, createdBy: p.userId,
     });
+    if (c.thi_that_nhap_luc) baoSuaXong(docViec('thi_that', cycleId), p, 'sửa kết quả thi thật');   // chủ SP 09/12 trưa: việc đã xong
     /* OV-15g: kèm ghi chú; lưu lại nguyên giá trị thì không ghi nhật ký (Lịch sử thay đổi không có mục rỗng). */
     const truocNk = { ...cu, ngayThi: c.thi_that_ngay ?? null, khongThi: !!c.thi_that_khong_thi, ghiChu: c.outcome_note ?? null,
       layLai: docLayLai(c.thi_that_lay_lai)?.kn.join(' ') ?? null, ovr: c.outcome_score ?? null, ketLuan: c.outcome ?? null };

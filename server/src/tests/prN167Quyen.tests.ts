@@ -150,13 +150,16 @@ export async function runPrN167QuyenTests(t: any) {
     assert(get('SELECT assignee_user_id AS u FROM tasks WHERE id = ?', id).u === d, 'B đổi người được');
   }));
 
-  check('N167-7 · rà #2792 P3: việc Vận hành đã khép — người giao sửa hạn 400; quản lý Vận hành vẫn sửa được', () => thu(() => {
+  check('N167-7 · rà #2792 P3: việc Vận hành đã DỪNG — người giao sửa hạn 400; quản lý Vận hành vẫn sửa được (đã xong: sửa được — chủ SP 09/12 chiều)', () => thu(() => {
     const MB = get(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
     const [a, b] = gvThuong(MB, []);
     const id = mgmt.createMgmtTask(P.mbManager, { title: 'N167 đã khép', branchId: MB, assigneeUserId: b }).id as number;
     conn.prepare(`UPDATE tasks SET created_by = ?, progress = 'done' WHERE id = ?`).run(a, id);
     xoaNho();
-    assert(ma(() => mgmt.editMgmtTask(nguoi(a), id, { due: '2026-12-31' })) === 400, 'người giao sửa hạn việc đã khép: 400');
+    assert(ma(() => mgmt.editMgmtTask(nguoi(a), id, { due: '2026-12-30' })) === 200, 'người giao sửa hạn việc đã xong: 200');
+    conn.prepare(`UPDATE tasks SET progress = 'stopped' WHERE id = ?`).run(id);
+    xoaNho();
+    assert(ma(() => mgmt.editMgmtTask(nguoi(a), id, { due: '2026-12-31' })) === 400, 'người giao sửa hạn việc đã dừng: 400');
     assert(ma(() => mgmt.editMgmtTask(P.mbManager, id, { due: '2026-12-31' })) === 200, 'quản lý Vận hành sửa hạn việc đã khép: 200');
   }));
 }

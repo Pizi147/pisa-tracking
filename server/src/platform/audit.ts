@@ -65,6 +65,9 @@ export function addJourney(e: {
   return Number(info.lastInsertRowid);
 }
 
+/** Chủ SP 09/12 trưa: chuông "A đã sửa … · việc" gộp 30 phút (`baoSuaXong`, khoá `gv:…:sua:…`) — lần sửa sau đưa chuông lên đầu + về chưa đọc. */
+const LAM_MOI = `, created_at = CASE WHEN excluded.dedup_key GLOB 'gv:*:sua:*' THEN excluded.created_at ELSE notifications.created_at END,
+       read_at = CASE WHEN excluded.dedup_key GLOB 'gv:*:sua:*' THEN NULL ELSE notifications.read_at END`;
 /** Thông báo có dedup theo (user, dedup_key) nên render lại không tạo bản sao. N126 ②: thân tin = chữ trơn (Mô tả / Kết quả có định dạng bỏ ký hiệu — `chuTron`). */
 export function notify(n: {
   userId: number; kind: string; title: string; body?: string | null;
@@ -78,7 +81,7 @@ export function notify(n: {
     .prepare(
       `INSERT INTO notifications (user_id, kind, title, body, entity_type, entity_id, dedup_key, created_at, duong, han)
        VALUES (?,?,?,?,?,?,?,?,?,?)
-       ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, duong = excluded.duong, han = excluded.han`,   /* OV-15d: thông báo cũ mở đúng việc mới */
+       ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, duong = excluded.duong, han = excluded.han${LAM_MOI}`,   /* OV-15d: thông báo cũ mở đúng việc mới */
     )
     .run(n.userId, n.kind, n.title, n.body ? chuTron(n.body) : null, n.entityType ?? null, n.entityId ?? null, n.dedupKey, nowIso(), n.duong ?? null, n.han ?? null);
   choDay([tinDay(n)]);
@@ -99,7 +102,7 @@ export function notifyLo(ds: readonly TinMoi[]): void {
     `INSERT INTO notifications (user_id, kind, title, body, entity_type, entity_id, dedup_key, created_at, duong, han)
      SELECT json_extract(j.value, '$[0]'), json_extract(j.value, '$[1]'), json_extract(j.value, '$[2]'), json_extract(j.value, '$[3]'), json_extract(j.value, '$[4]'),
             json_extract(j.value, '$[5]'), json_extract(j.value, '$[6]'), ?, json_extract(j.value, '$[7]'), json_extract(j.value, '$[8]') FROM json_each(?) j WHERE true
-     ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, duong = excluded.duong, han = excluded.han`,
+     ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, duong = excluded.duong, han = excluded.han${LAM_MOI}`,
   ).run(luc, JSON.stringify(ds.map((n) => [n.userId, n.kind, n.title, n.body ? chuTron(n.body) : null, n.entityType ?? null, n.entityId ?? null, n.dedupKey, n.duong ?? null, n.han ?? null])));
   choDay(ds.map(tinDay));
 }

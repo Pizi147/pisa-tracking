@@ -2631,6 +2631,16 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .kgv-pt { order: 1; } .kgv-han { order: 2; } .kgv-theo { order: 3; }
     .nut-ht, .nut-khan { height: 44px; }
   }
+  /* Chủ SP 09/12 (ảnh panel 1024: tên Phụ trách đè nhãn Theo dõi): xếp theo bề rộng PANEL, không theo cửa sổ — panel < 720 px (hai cột chỉ còn ~90 px cho giá trị)
+     thì mỗi cụm một hàng như 375 (ô bấm giữ cao 30). Tên rất dài ở panel rộng vẫn không tràn: ô bấm xuống dòng trong khung. */
+  @container pn (max-width: 719px) {
+    .kgv, .kgv.co-ht { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding: 4px 12px; }
+    .kgv-ht { flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+    .kgv-ht, .kgv-o { flex-basis: 100%; }
+    .kgv-o { flex-direction: row; align-items: center; gap: 6px; padding: 0; min-height: 40px; }
+    .kgv-pt { order: 1; } .kgv-han { order: 2; } .kgv-theo { order: 3; }
+  }
+  .kgv .o-bam { max-width: 100%; height: auto; min-height: 30px; padding-block: 3px; white-space: normal; text-align: left; line-height: 1.3; }
   /* CV-2 (N100, N97, mockup v30 `.vb`): khối chữ bấm-là-sửa — nhãn 13 / 600 + trạng thái lưu; khung viền nhạt bo 8; rỗng = chữ gợi ý mờ. */
   /* CV-2: thân panel đã có khối Phụ trách (N113) → đầu panel không lặp "Phụ trách …" (mục `.pn-pt` của phần phụ). */
   [role='dialog']:has(.kgv) span:has(> span > .pn-pt), .card:has(.kgv) span:has(> span > .pn-pt) { display: none; }
@@ -3057,7 +3067,7 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
 .o-bam.han { font-weight: 600; font-variant-numeric: tabular-nums; }
 .o-bam.khoa { border-color: transparent; background: none; padding: 0; cursor: default; }
 .o-bam.nho { height: 28px; padding: 0 8px; font-size: 13px; }
-@media (max-width: 639px) { .o-bam { height: 40px; } .o-bam.khoa { height: auto; } }
+@media (max-width: 639px) { .o-bam { height: 40px; } .o-bam.khoa { height: auto; } .kgv .o-bam:not(.khoa) { min-height: 40px; } }
 
 /* N55 (chủ SP 19/11): tên học viên KHÔNG BAO GIỜ bị cắt "…" — hết chỗ thì xuống dòng ở chỗ cách. Ngoài @layer để thắng `truncate` /
    `whitespace-nowrap` / `line-clamp` và luật cắt chung của ô bảng (`.bang td[data-kieu="ten"]`). Phép kiểm nguồn: `scripts/kiem-ten-hv.mjs`. */
