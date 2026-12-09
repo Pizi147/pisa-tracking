@@ -21,8 +21,8 @@ export type LoaiTuyenDung = 'chuyen_lop' | 'doi_gv';
 export type LoaiTuyenLe = 'hv_moi' | 'lo_trinh_moi' | 'quay_lai' | 'tam_dung' | 'lop_moi' | 'dung_hoc';
 export type LoaiTuyenChinh = LoaiTuyenDung | LoaiTuyenLe;
 export const coTuyenDung = (l: string): l is LoaiTuyenDung => l === 'chuyen_lop' || l === 'doi_gv';
-/** Hạng mục của việc chính (`MUC_CV`). [XM] HV mới / lộ trình mới / quay lại / tạm dừng / lớp mới chưa có mục riêng — tạm "Chuyển lớp" / "Phân công", hỏi PTA. */
-const HANG_MUC: Record<LoaiTuyenChinh, string> = { chuyen_lop: 'chuyen-lop', doi_gv: 'phan-cong', hv_moi: 'chuyen-lop', lo_trinh_moi: 'chuyen-lop',
+/** Hạng mục của việc chính (`MUC_CV`, PTA chốt 09/12): HV mới / lớp mới / đổi GV → Phân công · lộ trình mới → Lộ trình · còn lại → Chuyển lớp. */
+export const HANG_MUC: Record<LoaiTuyenChinh, string> = { chuyen_lop: 'chuyen-lop', doi_gv: 'phan-cong', hv_moi: 'phan-cong', lo_trinh_moi: 'lo-trinh',
   quay_lai: 'chuyen-lop', tam_dung: 'chuyen-lop', lop_moi: 'phan-cong', dung_hoc: 'chuyen-lop' };
 /** Lý do trong `task_history.reason` của thay đổi do máy. */
 export const LY_DO_TU_XONG = 'tu_xong';

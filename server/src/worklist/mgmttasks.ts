@@ -16,6 +16,7 @@ import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { caseAccess } from '../cases/cases.ts';
 import { CHI_DE_NGHI_HAN, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, baoTheoDoi, ghiKhan, quanKhanCn, damBaoDong, docLoai, docViec, ghiLan, laNguoiTheoDoi, themTheoDoiDong, type SuKien } from './giaoViec.ts';
 import { laKhung } from './khungViec.ts';
+import { headGdcnO } from './nguoiNhan.ts';
 import { GhiDao, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
@@ -871,6 +872,15 @@ function kiemNguoiVh(label: string, userId: number | null | undefined, branchId:
     throw loi(400, '{label} phải là tài khoản đang hoạt động có vai ở chi nhánh của công việc — chọn lại người.', { label });
   }
 }
+/**
+ * L04 (PTA chốt 09/12): GĐCN của chi nhánh người phụ trách — chi nhánh của việc; việc Toàn hệ thống: các chi nhánh người phụ trách có vai (một câu, chỉ khi đó).
+ * ponytail: ghi dòng lúc tạo (không tính khi đọc như việc chính) — đổi GĐCN sau thì việc cũ giữ người cũ; tính khi đọc nếu chủ SP cần.
+ */
+function gdcnTheoDoi(pt: number | null | undefined, cn: number | null): number[] {
+  const cns = cn != null ? [cn] : pt ? (db().prepare(`SELECT DISTINCT branch_id AS b FROM user_roles WHERE user_id = ? AND branch_id IS NOT NULL AND status = 'active'`)
+    .all(pt) as { b: number }[]).map((r) => r.b) : [];
+  return cns.flatMap((c) => headGdcnO(c).filter((x) => x.k === 'branch_director').map((x) => x.u));
+}
 const TRAN_THEO_DOI = 20;
 /** Người theo dõi gửi lên: người MỚI phải hợp lệ (400); người đã theo dõi (`cu`) mà nay hết hiệu lực thì lọc bỏ, không từ chối cả danh sách. */
 function docTheoDoi(v: unknown, branchId: number | null, cu: readonly number[] = []): number[] | undefined {
@@ -1132,6 +1142,8 @@ export function createMgmtTask(p: Principal, input: {
       entityLabel: title,
     });
     if (input.assigneeUserId) bao({ id, title }, p.userId, 'giao', `Được giao cho ${tenCua(input.assigneeUserId)} · hạn ${ngayNgan(input.due ?? null)}`, aid);
+    /* L04 (PTA chốt 09/12): GĐCN chi nhánh người phụ trách theo dõi mặc định — ghi SAU chuông giao (không chuông thêm); dòng 'tay', bỏ được như người khác. */
+    themTheoDoiDong('van_hanh', id, gdcnTheoDoi(input.assigneeUserId, taskBranchId).filter((u) => u !== input.assigneeUserId), 'tay', p.userId, taskBranchId);
     return mgmtTaskDetail(p, id);
   });
   try { return taoMoi(); }
@@ -1535,7 +1547,7 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
 
 /**
  * PR ① (N167): người theo dõi mặc định của việc chính tuyến (`theoDoiViecChinh`, tính khi đọc). `lan` = lịch sử theo dõi CŨ → MỚI; `con` = trừ người đã bỏ (T1).
- * Việc giao tay thường (T4): không ai mặc định — người giao tự chọn.
+ * Việc giao tay thường (T4): người giao tự chọn + GĐCN ghi dòng lúc tạo (`gdcnTheoDoi`, L04 PTA 09/12).
  */
 function macDinhVh(t: any, lan: readonly { truong: string; cu: string | null; moi: string | null }[]): { tat: NguoiMacDinh[]; con: NguoiMacDinh[] } {
   if (!t.tuyen_loai) return { tat: [], con: [] };
