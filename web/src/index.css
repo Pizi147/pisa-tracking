@@ -2916,7 +2916,6 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
 .tn { container-type: inline-size; }
 .tn-dau { display: flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 0 4px; }
 .tn-dau h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-dim); white-space: nowrap; }
-.tn-dau .ten-tn { font-size: 13px; color: var(--text-faint); min-width: 0; overflow-wrap: anywhere; }
 .tn-dau .phai { margin-left: auto; display: flex; align-items: center; gap: 6px; flex: none; }
 .tn-dau .tien { font-size: 13px; font-weight: 500; color: var(--text-dim); white-space: nowrap; margin-right: 2px; }
 .tn-dau .tien b { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
@@ -2967,7 +2966,8 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
 .tn-ds > li.nhom { min-height: 28px; padding-top: 4px; }
 .tn-ds > li.nhom span { grid-column: 2 / -1; font-size: 12px; font-weight: 600; color: var(--text-faint); }
 .tn-ds > li.nd { min-height: 0; padding-bottom: 8px; }
-.nd-than { grid-column: 2 / -1; contain: inline-size; padding: 8px 12px; border-radius: 8px; background: var(--surface-2); font-size: 13px; color: var(--text); white-space: pre-line; overflow-wrap: anywhere; }
+.nd-than { grid-column: 2 / -1; contain: inline-size; display: grid; grid-template-columns: 96px minmax(0,1fr); gap: 4px 12px; padding: 8px 12px; border-radius: 8px; background: var(--surface-2); font-size: 13px; color: var(--text); white-space: pre-line; overflow-wrap: anywhere; }
+.nd-than > .k { color: var(--text-dim); }   /* L18 (mockup v35 c1 · v27): trường ngắn nhãn | giá trị */
 .nd-rieng { grid-column: 2 / -1; contain: inline-size; min-width: 0; }
 .tn-ds > li.xem { min-height: 36px; }
 .tn-ds > li.xem button { grid-column: 2 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 8px; margin-left: -8px; border: 0; border-radius: 6px; background: none; font-size: 13px; font-weight: 600; color: var(--accent); cursor: pointer; }
@@ -2991,6 +2991,8 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
   .tb-ngay2.qua { color: rgb(var(--late-rgb)); font-weight: 600; }
   .tb.cho .tb-ngay2 { color: var(--text-faint); font-weight: 400; }
   .tb.tam .tb-ngay2 { color: rgb(var(--soon-rgb)); font-weight: 600; }
+  .nd-than { grid-template-columns: minmax(0,1fr); gap: 2px; }
+  .nd-than > .k:not(:first-child) { margin-top: 4px; }
   .tn-ds > li.tb.con .tb-phu2 { padding-left: 20px; }
   .tn-ds > li.tb.con::after { left: 22px; top: 17px; }
   .tn-ds > li.tb.con .tb-dau { margin-top: 3px; }
