@@ -269,4 +269,15 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     assert(ngoai && ma(() => ht.suaKetQuaRieng(ngoai, 'van_hanh', tid, { khoi: 'ket_qua', noiDung: 'x', noiDungCu: 'Đã nộp bảng tổng hợp cho Head' })) === 403, 'người không cập nhật được → 403');
     console.log(`    ghi Kết quả việc tay: ${n} câu`);
   }));
+
+  check('S8 · chuông việc tay: người phụ trách mở `?viec=mgmt:<id>`, người theo dõi / người giao mở `?theo-doi=van_hanh:<id>` (không "đã xong hoặc không còn")', () => thu(() => {
+    const v = conn.prepare(`SELECT id, assignee_user_id AS u FROM tasks WHERE assignee_user_id IS NOT NULL AND cha_loai IS NULL ORDER BY id LIMIT 1`).get() as any;
+    assert(v, 'seed: không có việc tay có người phụ trách');
+    const khac = (Object.values(P) as any[]).find((p) => p.userId !== v.u)!.userId;
+    const ra = gvMod.baoTheoDoiLo('van_hanh', [{ id: v.id, suKien: 'sua', tieuDe: 'S8', khoa: 's8', them: [khac] }], 0).get(v.id);
+    assert(ra?.has(v.u) && ra.has(khac), `người nhận: ${JSON.stringify([...(ra ?? [])])}`);
+    const duong = (u: number) => (conn.prepare(`SELECT duong FROM notifications WHERE user_id = ? AND dedup_key = ?`).get(u, `gv:van_hanh:${v.id}:sua:s8`) as any)?.duong;
+    assert(duong(v.u) === `/cong-viec?viec=mgmt:${v.id}`, `người phụ trách: ${duong(v.u)}`);
+    assert(duong(khac) === `/cong-viec?theo-doi=van_hanh:${v.id}`, `người khác: ${duong(khac)}`);
+  }));
 }

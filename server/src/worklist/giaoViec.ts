@@ -684,12 +684,14 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
   const cn = loai === 'van_hanh' ? 'v.branch_id' : CN_VIEC(loai, 'v');   // LPB-0: việc của lớp — chi nhánh lớp
   const pt = loai === 'van_hanh' ? 'v.assignee_user_id' : 'v.phu_trach_id';
   /* Tuyến quá hạn PR-B: người theo dõi nguồn `qua_han` (Head / Lead được báo quá hạn) không nhận tin sự kiện sau đó. */
-  for (const r of db().prepare(`SELECT t.ref_id AS id, t.user_id AS u FROM viec_theo_doi t JOIN ${BANG[loai]} v ON v.id = t.ref_id
+  const giu = new Set<string>();   // S8: "id:người" phụ trách — việc Vận hành `?viec=mgmt:` chỉ mở được cho họ; người theo dõi / người giao mở ở Đang theo dõi
+  for (const r of db().prepare(`SELECT t.ref_id AS id, t.user_id AS u, 0 AS la FROM viec_theo_doi t JOIN ${BANG[loai]} v ON v.id = t.ref_id
       WHERE t.loai = ?1 AND t.ref_id IN (SELECT value FROM json_each(?2)) AND t.nguon != 'qua_han' AND ${HD_VIEC(loai, 't.user_id', cn, 't.ref_id')}
-      UNION SELECT v.id, ${pt} FROM ${BANG[loai]} v WHERE v.id IN (SELECT value FROM json_each(?2)) AND ${pt} IS NOT NULL AND ${HD_VIEC(loai, pt, cn)}`)
-    .all(loai, JSON.stringify(ds.map((o) => o.id))) as { id: number; u: number }[]) {
+      UNION SELECT v.id, ${pt}, 1 FROM ${BANG[loai]} v WHERE v.id IN (SELECT value FROM json_each(?2)) AND ${pt} IS NOT NULL AND ${HD_VIEC(loai, pt, cn)}`)
+    .all(loai, JSON.stringify(ds.map((o) => o.id))) as { id: number; u: number; la: number }[]) {
     if (!ra.has(r.id)) ra.set(r.id, new Set());
     ra.get(r.id)!.add(r.u);
+    if (r.la) giu.add(`${r.id}:${r.u}`);
   }
   const tin: TinMoi[] = [];
   for (const o of ds) {
@@ -701,7 +703,7 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
     for (const uid of nhan) {
       tin.push({ userId: uid, kind: 'giao_viec', title: `${o.nhan ?? NHAN_SU_KIEN[o.suKien]} · ${o.tieuDe}`, body: o.chiTiet?.slice(0, 160) ?? null,
         entityType: o.studentId ? 'student' : null, entityId: o.studentId ?? null, dedupKey: `gv:${loai}:${o.id}:${o.suKien}:${o.khoa}`,
-        duong: o.duong ?? (loai === 'van_hanh' ? `/cong-viec?viec=mgmt:${o.id}` : `/cong-viec?theo-doi=${loai}:${o.id}`) });
+        duong: o.duong ?? (loai === 'van_hanh' && giu.has(`${o.id}:${uid}`) ? `/cong-viec?viec=mgmt:${o.id}` : `/cong-viec?theo-doi=${loai}:${o.id}`) });
     }
   }
   notifyLo(tin);

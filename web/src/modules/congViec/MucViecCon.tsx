@@ -4,7 +4,7 @@ import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
-import { BaoMucDau } from '../../ui/KhungPanel.tsx';
+import { BaoMucDau, useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { TRAN_CHU_DAI, moiKhoaGui, type NguoiChon } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -90,6 +90,8 @@ function ThemViecCon({ g, chaLoai, onHuy, onXong }: { g: KhoiGv; chaLoai?: strin
   const [loi, setLoi] = useState<string | null>(null);
   const khoa = useRef(moiKhoaGui('viec-con'));
   const id = useId();
+  const coChu = !!(ten.trim() || moTa.trim());
+  useBaoDangSua(coChu);   // S8: còn chữ → Đóng panel / Việc tiếp hỏi "Bỏ chữ đang gõ?"
   const gui = async () => {
     if (!ten.trim() || busy) return;
     setBusy(true); setLoi(null);
@@ -102,7 +104,7 @@ function ThemViecCon({ g, chaLoai, onHuy, onXong }: { g: KhoiGv; chaLoai?: strin
   };
   return (
     <div className="grid gap-2 rounded-lg border p-3" style={{ borderColor: 'var(--line-strong)', background: 'var(--surface-2)' }} role="group" aria-label={t('Thêm việc con')}
-      onKeyDown={(e) => { if (e.key === 'Escape' && !busy) { e.preventDefault(); onHuy(); } }}>
+      onKeyDown={(e) => { if (e.key === 'Escape' && !busy && !coChu) { e.preventDefault(); onHuy(); } }}>
       <label htmlFor={id} className="text-[13px] font-semibold">{t('Tên việc con')}</label>
       <input id={id} name="ten-viec-con" className="field w-full" autoFocus maxLength={200} autoComplete="off" value={ten} readOnly={busy} onChange={(e) => setTen(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void gui(); } }} />
