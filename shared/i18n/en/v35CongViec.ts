@@ -17,4 +17,6 @@ export const EN_V35_CONG_VIEC = {
   "việc đã hoàn thành · 30 ngày": "tasks done · 30 days",
   "Việc gấp": "Urgent",
   "{n} việc ở {nhom}": "{n} tasks in {nhom}",
+  /* N181 (mockup v36): tablist Đang theo dõi · Chờ duyệt. */
+  "Chỗ xem": "Views",
 } as const;

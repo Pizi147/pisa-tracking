@@ -564,7 +564,7 @@ export function BoLocDoan<K extends string>({ muc, value, onChange, ariaLabel, t
      mục chọn phân biệt không chỉ bằng màu: nền accent-soft + viền trong + chữ 600 + aria-pressed. */
   const lien = muc.length <= 3;
   return (
-    <div className="inline-flex max-w-full sm:overflow-x-auto">
+    <div className="inline-flex max-w-full">
     <div role="group" aria-label={ariaLabel} aria-disabled={tat ? true : undefined} title={tat}
       className={`inline-flex shrink-0 rounded-lg border max-sm:shrink ${lien ? '' : 'max-sm:flex-wrap max-sm:gap-1.5 max-sm:border-0'} ${tat ? 'opacity-40' : ''}`} style={{ borderColor: 'var(--line-strong)' }}>
       {muc.map((m, i) => {
