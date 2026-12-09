@@ -298,6 +298,42 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
     assert(n182.dongCaseLoTrinhCu(conn).length === 0, 'chạy lại không đổi');
   }));
 
+  const n182b: any = await import('../migrate/prN182b.ts');
+  const lich: any = await import('../fasttrack/skillSchedule.ts');
+  check('N182 mở rộng · ca HV 479: Lộ trình mới → MT chưa điểm của lộ trình cũ huỷ "Kết thúc lộ trình", MT1 mới vào tuần MT2 cũ không bị N130 chặn (MT cũ có điểm cũng không chặn); Hoàn tác mở lại; migrate dữ liệu cũ, chạy lại 0', () => thu(() => {
+    const L = lop(); const a = emThiXong(L);
+    const W = t.addDays(T2, 7);
+    const mtCu = (no: number, coDiem: boolean) => {
+      const id = Number(conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, planned_period_id, status, created_at) VALUES (?,?,?,'mock',?,?,'planned',?)`)
+        .run(a.cy, a.sid, no, L, week.ensurePeriod(W).id, NOW).lastInsertRowid);
+      lich.ensureSkillRows(id);
+      if (coDiem) conn.prepare(`INSERT INTO assessment_scores (attempt_id, skill, band, entered_at) VALUES (?, 'listening', 6, ?)`).run(id, NOW);
+      return id;
+    };
+    const mt2 = mtCu(2, false), mt3 = mtCu(3, true);
+    bt.chonBuocTiep(QL, a.cy, { chon: 'lo_trinh_moi' });
+    const h2 = get('SELECT status, cancel_reason FROM assessment_attempts WHERE id = ?', mt2);
+    assert(h2.status === 'cancelled' && h2.cancel_reason === 'Kết thúc lộ trình', `MT2 cũ chưa điểm: ${JSON.stringify(h2)}`);
+    assert(get('SELECT status FROM assessment_attempts WHERE id = ?', mt3).status === 'planned', 'MT cũ đã có điểm giữ');
+    const m = cyMoi(a.sid);
+    const moi1 = get(`SELECT id FROM assessment_attempts WHERE cycle_id = ? AND attempt_no = 1`, m.id).id;
+    lich.ensureSkillRows(moi1);
+    const chan = lich.checkSkillWeekMove({ attemptId: moi1, skill: 'listening', newWeekStart: W }).blockers;
+    assert(chan.length === 0, `N130 chỉ tính lộ trình đang chạy: ${JSON.stringify(chan)}`);
+    assert(lich.mtKhacCungTuan(m.id, moi1, W).length === 0, 'mtKhacCungTuan bỏ lộ trình đã kết thúc');
+    bt.boChonBuocTiep(QL, a.cy);
+    const h2b = get('SELECT status, cancel_reason FROM assessment_attempts WHERE id = ?', mt2);
+    assert(h2b.status === 'planned' && h2b.cancel_reason === null, `Hoàn tác mở lại MT: ${JSON.stringify(h2b)}`);
+    /* Dữ liệu cũ (lộ trình đóng trước luật): migrate huỷ một lần; lộ trình đang chạy (vừa Hoàn tác) giữ. */
+    const b = emThiXong(L);
+    const mtB = Number(conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, planned_period_id, status, created_at) VALUES (?,?,2,'mock',?,?,'planned',?)`)
+      .run(b.cy, b.sid, L, week.ensurePeriod(W).id, NOW).lastInsertRowid);
+    conn.prepare(`UPDATE learning_cycles SET status = 'completed', ended_at = ? WHERE id = ?`).run(TODAY, b.cy);
+    const huy = n182b.huyMtLoTrinhCu(conn);
+    assert(huy.includes(mtB) && !huy.includes(mt2), `migrate: ${JSON.stringify(huy)}`);
+    assert(n182b.huyMtLoTrinhCu(conn).length === 0, 'chạy lại không đổi');
+  }));
+
   check('SV-7b · Lộ trình mới RF ở lớp RF (HV đang học → đường Chuyển lớp "Ngay bây giờ"): MT1–MT2, không ngày thi cũ, đầu vào thi thật, Case đóng "Kết thúc lộ trình"', () => thu(() => {
     const L = lop(); const RF = lop('RF'); const a = emThiXong(L);
     bt.chonBuocTiep(QL, a.cy, { chon: 'lo_trinh_moi', route: 'RF', lopMoiId: RF });

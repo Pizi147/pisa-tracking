@@ -546,6 +546,18 @@ export async function runLenLopTests(t: YThucTestKit) {
     assert(r.endKind === 'chuyen_lop', `endKind: ${r.endKind}`);
   });
 
+  check('N182 mở rộng · FT → FT (lộ trình giữ, N140): MT chưa điểm của lộ trình KHÔNG huỷ', () => {
+    const from = taoLop4({ branchId: MB3, kind: 'FT', ft: true });
+    const to = taoLop4({ branchId: MB3, kind: 'FT', ft: true });
+    const { sid, cycleId } = taoHV4({ clsId: from, ma: 'FT', ft: true, target: 6.5 });
+    const mt = Number(conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, planned_period_id, status, created_at) VALUES (?,?,1,'mock',?,?,'planned',?)`)
+      .run(cycleId, sid, from, week.ensurePeriod(addDays3(TODAY3, 14)).id, new Date().toISOString()).lastInsertRowid);
+    ganGVCN3(from, P.normalCoreTeacher.userId);
+    studentsSvc4.transferStudent(P.admin, sid, to, TODAY3, 'Đổi lịch học', { noNote: true });
+    const a = conn.prepare('SELECT status, cancel_reason FROM assessment_attempts WHERE id = ?').get(mt) as any;
+    assert(cycleStatus(cycleId) === 'active' && a.status === 'planned' && a.cancel_reason === null, `MT giữ: ${JSON.stringify(a)}`);
+  });
+
   check('PR-LT (4) · Lớp thường cùng chương trình, Progress Test: khoá GIỮ, lượt chưa làm chuyển sang lớp mới (Q12)', () => {
     const from = taoLop4({ branchId: MB3, kind: 'FOU', ft: false, tuanHienTai: 3 });
     const to = taoLop4({ branchId: MB3, kind: 'FOU', ft: false, tuanHienTai: 3 });

@@ -126,7 +126,7 @@ export function dongBoMt0(actorUserId: number, dongs: readonly DongMt0[]): void 
 }
 
 /** Huỷ các lượt (MT0, Mock — chưa điểm, nơi gọi đã lọc) với lý do; ghi lịch sử. Trong `tx`. Không xoá gì. */
-export function huyLuotChuaDiem(actorUserId: number, ids: readonly number[], lyDo: string): void {
+export function huyLuotChuaDiem(actorUserId: number | null, ids: readonly number[], lyDo: string): void {
   if (!ids.length) return;
   const now = nowIso();
   theoLo(ids, (lo, ph) => {
@@ -135,6 +135,41 @@ export function huyLuotChuaDiem(actorUserId: number, ids: readonly number[], lyD
   });
   chenNhieuDong('INSERT INTO attempt_schedule_history (attempt_id, action, reason, actor_user_id, created_at)',
     ids.map((id) => [id, 'cancelled', lyDo, actorUserId, now]));
+}
+
+/** N182 mở rộng (chủ SP 09/12, ca HV 479): lý do huỷ MT khi lộ trình kết thúc — `moLaiMtLoTrinh` chỉ mở lại lượt mang đúng lý do này. */
+export const LY_DO_HUY_KET_THUC_LT = 'Kết thúc lộ trình';
+const CHUA_DIEM_SQL = `NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL))`;
+
+/**
+ * N182 mở rộng: lộ trình kết thúc (mọi đường — `ghiBanChup`) → MT (Mock / MT0) chưa có điểm nào của nó huỷ "Kết thúc lộ trình": không còn chiếm tuần
+ * (N130) hay sinh việc ở lộ trình mới. Lượt có điểm giữ (là kết quả của lộ trình cũ). Trong `tx`; theo lô. Trả id đã huỷ.
+ */
+export function huyMtLoTrinhDong(actorUserId: number | null, cycleIds: readonly number[]): number[] {
+  const ids: number[] = [];
+  theoLo(cycleIds, (lo, ph) => {
+    for (const r of db().prepare(`SELECT a.id FROM assessment_attempts a WHERE a.cycle_id IN (${ph}) AND a.kind IN ('mock', 'mt0') AND a.status = 'planned' AND ${CHUA_DIEM_SQL}`)
+      .all(...lo) as any[]) ids.push(r.id as number);
+  });
+  huyLuotChuaDiem(actorUserId, ids, LY_DO_HUY_KET_THUC_LT);
+  return ids;
+}
+
+/** Lộ trình mở lại (Hoàn tác Bước tiếp / Kết thúc học, Học lại chạy tiếp) → MT đã huỷ "Kết thúc lộ trình" của nó về như trước. Trong `tx`. */
+export function moLaiMtLoTrinh(actorUserId: number | null, cycleIds: readonly number[], lyDo: string): number[] {
+  const ids: number[] = [];
+  theoLo(cycleIds, (lo, ph) => {
+    for (const r of db().prepare(`SELECT id FROM assessment_attempts WHERE cycle_id IN (${ph}) AND status = 'cancelled' AND cancel_reason = ?`)
+      .all(...lo, LY_DO_HUY_KET_THUC_LT) as any[]) ids.push(r.id as number);
+  });
+  if (!ids.length) return ids;
+  const now = nowIso();
+  theoLo(ids, (lo, ph) => {
+    db().prepare(`UPDATE assessment_attempts SET status = 'planned', cancel_reason = NULL, cancelled_at = NULL, updated_at = ? WHERE id IN (${ph})`).run(now, ...lo);
+  });
+  chenNhieuDong('INSERT INTO attempt_schedule_history (attempt_id, action, reason, actor_user_id, created_at)',
+    ids.map((id) => [id, 'reopened', lyDo, actorUserId, now]));
+  return ids;
 }
 
 /**

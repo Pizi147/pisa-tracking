@@ -14,6 +14,7 @@ import { boTaskCuaDong, monLuotSql } from '../fasttrack/skillSchedule.ts';
 import { evaluateRegular, nguongDatKhacMacDinh, nguongDatLop, programmeByCode } from '../normal/regular.ts';
 import { examPlanOf } from '../fasttrack/cycles.ts';
 import { nowIso } from '../util.ts';
+import { huyMtLoTrinhDong } from '../fasttrack/mt0.ts';
 
 /** `lopId`: lớp lúc đóng, khi nơi gọi đã đổi ghi danh (Chuyển lớp, Lên lớp cả lớp) — không suy từ ghi danh nữa. `routeMoi`: route của lộ trình mở ngay sau (Lên LT2). */
 export type BanChupVao = { lyDo: LyDoDong; ngay: string; nguon?: 'luc_dong' | 'dien_nguoc'; routeMoi?: string | null; lopId?: number | null };
@@ -107,6 +108,8 @@ export function thiThatCuaCycle(c: {
 
 export function ghiBanChup(conn: any, cycleIds: number[], o: BanChupVao): number[] {
   const ids = [...new Set(cycleIds)];
+  /* N182 mở rộng: mọi đường đóng lộ trình đi qua đây — MT chưa điểm huỷ "Kết thúc lộ trình" TRƯỚC bản chụp (như FT → thường, PR-CL B4). Điền ngược (prTk) không đổi dữ liệu. */
+  if (o.nguon !== 'dien_nguoc') huyMtLoTrinhDong(null, ids);
   const out: number[] = [];
   for (let i = 0; i < ids.length; i += LO) out.push(...ghiMotLo(conn, ids.slice(i, i + LO), o));
   return out;

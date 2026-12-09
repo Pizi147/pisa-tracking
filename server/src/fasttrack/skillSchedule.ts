@@ -711,7 +711,7 @@ export function checkWeekVsNeighbours(input: {
      (`laTuanBanMt`) so mọi lộ trình. */
   const tatCaRows = conn
     .prepare(
-      `SELECT a.id, a.attempt_no, a.kind, a.cycle_id, ask.skill, pr.week_start, cy.route
+      `SELECT a.id, a.attempt_no, a.kind, a.cycle_id, ask.skill, pr.week_start, cy.route, cy.status AS cy_status
          FROM assessment_attempts a
          JOIN learning_cycles cy ON cy.id = a.cycle_id
          JOIN attempt_skills ask ON ask.attempt_id = a.id AND ${TUAN_BAN_KN_SQL('ask')}
@@ -780,10 +780,11 @@ export function checkWeekVsNeighbours(input: {
       }
     }
   }
-  /* N130 (chủ SP 02/12 khuya): mỗi tuần tối đa MỘT lượt MT cho một HV — tuần đã có lượt MT khác (mọi lộ trình của HV, chưa huỷ) → CHẶN, lý do tại ô. */
+  /* N130 (chủ SP 02/12 khuya): mỗi tuần tối đa MỘT lượt MT cho một HV — tuần đã có lượt MT khác (chưa huỷ) → CHẶN, lý do tại ô.
+     N182 mở rộng (ca HV 479): chỉ lượt của lộ trình này hoặc lộ trình ĐANG CHẠY — MT còn lại của lộ trình đã kết thúc không chặn lộ trình mới. */
   const blockers = laLuotMt(input.kind)
     /* `boQua` cũng bỏ ở đây (GÓP Ý GV F: lượt sau dời theo cùng lần lưu — nơi gọi tự kiểm N130 trên lịch SAU khi dời). */
-    ? [...new Set(tatCaRows.filter((r) => laLuotMt(r.kind) && r.week_start === input.newWeekStart && !input.boQua?.includes(r.id)).map((r) => r.attempt_no as number))].sort((a, b) => a - b)
+    ? [...new Set(tatCaRows.filter((r) => laLuotMt(r.kind) && (r.cycle_id === input.cycleId || r.cy_status === 'active') && r.week_start === input.newWeekStart && !input.boQua?.includes(r.id)).map((r) => r.attempt_no as number))].sort((a, b) => a - b)
       .map((n) => `${tuanLich(input.newWeekStart)} đã có MT${n}`)
     : [];
   /* RKC: thứ tự lượt thành cảnh báo (xem trên). */
@@ -807,9 +808,11 @@ export function mtKhacCungTuan(cycleId: number, boLuot: number | null, weekStart
 /**
  * N130 — MỘT bộ lọc "tuần bận" cho mọi nơi (rà #2573 ⑤; chặn `checkWeekVsNeighbours`, `mtKhacCungTuan`, việc QL "Xếp lại MT trùng tuần"):
  * lượt MT (Mock + MT0 — chủ SP 15/11 "MT0 là MT"; S Ex không phải lượt MT) chưa huỷ, kỹ năng BẮT BUỘC chưa huỷ (bỏ kỹ năng = required 0; đã thi vẫn bận).
+ * N182 mở rộng: chỉ lượt của lộ trình ĐANG CHẠY (lộ trình đã kết thúc không chiếm tuần của lộ trình mới) — một lần tra khoá chính / lượt.
  */
 export const laLuotMt = (kind: string | null | undefined) => kind === 'mock' || kind === 'mt0';
-export const TUAN_BAN_LUOT_SQL = (a: string) => `${a}.kind IN ('mock', 'mt0') AND ${a}.status != 'cancelled'`;
+export const TUAN_BAN_LUOT_SQL = (a: string) => `${a}.kind IN ('mock', 'mt0') AND ${a}.status != 'cancelled'
+  AND EXISTS (SELECT 1 FROM learning_cycles lc_ban WHERE lc_ban.id = ${a}.cycle_id AND lc_ban.status = 'active')`;
 export const TUAN_BAN_KN_SQL = (ask: string) => `${ask}.required = 1 AND ${ask}.sit_status != 'cancelled'`;
 
 export function checkSkillWeekMove(input: {
