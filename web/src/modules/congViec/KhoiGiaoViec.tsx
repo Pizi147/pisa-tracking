@@ -254,7 +254,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
     setDangHt(true); setLoi(null);
     try {
       daDoi(await (thaoTac.hoanThanh ?? thaoTacChung.hoanThanh!)(g, xong), true);
-      if (choHoanTac) toast.hoanTac(xong ? `${t('Hoàn thành')} · ${g.tieuDe.split(' · ')[0]}` : t('Đã mở lại việc'),   /* v35 b1: "✓ Hoàn thành · {việc} · Hoàn tác" */
+      if (choHoanTac) toast.hoanTac(xong ? `${t('Hoàn thành')} · ${g.tieuDe.split(' · ')[0]}` : `${t('Bỏ hoàn thành')} · ${g.tieuDe.split(' · ')[0]}`,   /* v35 b1: "✓ Hoàn thành · {việc} · Hoàn tác" · chủ SP 09/12 trưa: không có "Mở lại" */
         () => void doiHoanThanh(!xong, false), { key: `ht:${g.loai}:${g.id}` });
     } catch (e: any) {
       /* YT-3 (N129 cùng mẫu): việc con Phối hợp SOS — máy chủ đòi Nội dung (`toiThieuGhiChu` theo cấu hình mốc) mà Kết quả trống → lý do dưới nút + mở ô Kết quả. */
@@ -295,7 +295,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
             {/* PTA soi #2719 (N152): không quyền Hoàn thành → nhãn trạng thái tĩnh (như `.nut-khan.tinh`), không nút khoá trông như bấm được. */}
             {ht.coThe ? (
               <button type="button" className="nut-ht" aria-pressed={ht.xong} aria-disabled={dangHt || undefined} onClick={() => void doiHoanThanh(!ht.xong)}
-                title={ht.xong ? t('Bấm để mở lại việc') : t('Bấm khi xong việc')}>
+                title={ht.xong ? t('Bấm để bỏ hoàn thành') : t('Bấm khi xong việc')}>
                 {ht.xong ? <svg aria-hidden viewBox="0 0 16 16" className="vong vong-xong"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg> : <i aria-hidden className="vong" />}
                 {ht.xong ? t('Hoàn thành') : t('Đang làm')}
               </button>

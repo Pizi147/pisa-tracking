@@ -11,6 +11,7 @@ export async function runPrSuaViecXongTests(t: YThucTestKit) {
   const gv: any = await import('../worklist/giaoViec.ts');
   const ht: any = await import('../worklist/hoanThanh.ts');
   const mg: any = await import('../worklist/mgmttasks.ts');
+  const vx: any = await import('../phanTich/viecDaXong.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   console.log('\nSửa việc đã xong: bỏ hoàn thành dời hạn đã qua, chuông "A đã sửa … · việc" gộp 30 phút');
 
@@ -94,5 +95,15 @@ export async function runPrSuaViecXongTests(t: YThucTestKit) {
     assert(get('SELECT due_date FROM tasks WHERE id = ?', t0.id).due_date === addDays(TODAY, 3), 'hạn việc tay đã qua chưa dời về hôm nay + 3');
     const c = chuongSua('van_hanh', t0.id, td);
     assert(c.length === 1 && c[0].title.startsWith(`${P.admin.fullName} đã bỏ hoàn thành · `), `chuông việc tay: ${JSON.stringify(c)}`);
+  }));
+  check('SVX-6 · dòng "Trao đổi với PH" đã xong mang viecId → bấm mở panel tại chỗ (không sang hồ sơ HV)', () => thu(() => {
+    const id = get(`SELECT v.id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND v.phoi_hop_id IS NULL AND s.archived_at IS NULL AND v.tra_lai_id IS NULL
+      AND ${CN_EM} = ? ORDER BY v.id LIMIT 1`, MB)?.id as number;
+    assert(id, 'seed: cần việc Trao đổi với PH (không từ Phối hợp SOS) mở ở MB');
+    xongVoiKq(id);
+    conn.prepare(`INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_luc) SELECT ?, 'da_bao', ?, ? WHERE NOT EXISTS (SELECT 1 FROM viec_bao_ph_lan WHERE viec_id = ? AND ket_qua = 'da_bao')`).run(id, TODAY, `${TODAY}T03:00:00.000Z`, id);
+    const cn = get('SELECT s.branch_id b FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.id = ?', id).b;
+    const x = ((vx.viecXongCn({ cns: [cn], khung: 'ft', tu: '2000-01-01', cuoi: '2100-01-01', homNay: TODAY }).get(cn) ?? []) as any[]).find((r) => r.key === `bao-ph:${id}`);
+    assert(x && x.group === 'bao_ph_yt' && x.viecId === id, `dòng đã xong: ${JSON.stringify(x && { group: x.group, viecId: x.viecId })}`);
   }));
 }

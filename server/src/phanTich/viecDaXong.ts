@@ -58,7 +58,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
   const json = JSON.stringify([...new Set(c.cns)]);
   const trong = (han: string | null | undefined): han is string => !!han && han >= c.tu && han <= c.cuoi;
   const them = (r: { cn: number; owner: number | null; han: string | null; xong: string | null; lop: number | null; ma: string | null; ft: number | null; hv?: number | null; ten?: string | null; daXong?: boolean },
-    x: { key: string; group: string; tieuDe: string; href: string; caseSos?: boolean; sos?: number | null; caseId?: number; paId?: number | null; lenhId?: number | null; contextLabel?: string | null; tuanThi?: string | null; kyNang?: string[]; luot?: string; kn?: string }) => {
+    x: { key: string; group: string; tieuDe: string; href: string; caseSos?: boolean; sos?: number | null; caseId?: number; paId?: number | null; lenhId?: number | null; viecId?: number; contextLabel?: string | null; tuanThi?: string | null; kyNang?: string[]; luot?: string; kn?: string }) => {
     /* Ngày xong sau hôm nay nghiệp vụ (bản demo: dấu giờ máy đi trước ngày demo) — không tính. */
     if (!r.owner || r.owner <= 0 || !trong(r.han) || (r.xong ? r.xong > c.homNay : !(kemThieuNgay && r.daXong))) return;
     out.get(r.cn)!.push({ contextLabel: null, ...x, urgency: 'normal', due: r.han, studentId: r.hv ?? null, studentName: r.ten ?? (r.ma ? `Lớp ${r.ma}` : ''), classId: r.lop, classCode: r.ma,
@@ -124,7 +124,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
       r.phoi_hop_id != null && !laViecTvvBaoPh(r.ph_kind ?? '')
         ? { key: `bao-ph:${r.id}`, group: 'phoi_hop_tvv', tieuDe: 'Trao đổi với PH · Meeting CX/GĐCN', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc', sub: 'phoi-hop' }) }
         /* N126 ⑰b: MỌI nhánh ghi "về gì" cùng hàm Công việc (`veGiBaoPh`) — SOS có lượt, vi phạm có bậc, tình hình / chuyển lớp theo nhãn máy ghi. */
-        : { key: `bao-ph:${r.id}`, group: 'bao_ph_yt', tieuDe: `Trao đổi với PH · ${veGiBaoPh({ phKind: r.ph_kind, phLuot: r.ph_luot, nhan: r.nhan, viPham: r.measure_id != null || r.bao_lai_cua != null })}`,
+        : { key: `bao-ph:${r.id}`, group: 'bao_ph_yt', viecId: r.id, tieuDe: `Trao đổi với PH · ${veGiBaoPh({ phKind: r.ph_kind, phLuot: r.ph_luot, nhan: r.nhan, viPham: r.measure_id != null || r.bao_lai_cua != null })}`,
           href: duongHoSoHocVien(r.hv, r.phoi_hop_id != null ? { tab: 'y-thuc', sub: 'phoi-hop' } : { tab: 'y-thuc' }) });
   }
 

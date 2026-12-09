@@ -553,6 +553,8 @@ export function HoTroHocVienTab() {
     const khop = phang(dsGoc).filter((y) => giaoCuaDong(y)?.join(':') === k).map((y) => y.key);
     setDoiTam((m) => new Map(m).set(khop.length || !chon ? k : `dong:${chon.key}`, { ...v, ban: data }));
     if (!v.moLai) return;
+    /* Chủ SP 09/12 trưa: bỏ hoàn thành việc mở từ "Đã hoàn thành" — đầu panel thôi ghi "Hoàn thành {ngày}". */
+    const n = chon && ngoai.current.get(chon.key); if (n?.xong) ngoai.current.set(n.key, { ...n, xong: '' });
     for (const r of khop.length ? khop : chon ? [chon.key] : []) {
       boAnCho(r);
       setGiu((m) => { if (!m.has(r)) return m; const n = new Map(m); n.delete(r); return n; });

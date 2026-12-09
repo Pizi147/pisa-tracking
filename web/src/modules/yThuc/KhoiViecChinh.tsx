@@ -54,7 +54,7 @@ export function KhoiViecChinh({ cha: goc }: { cha: ChaSos }) {
             <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" disabled={dang} onClick={() => setSua(false)}>{t('Đóng')}</button>
           </span>
         </div>
-      ) : sua0 ? (
+      ) : cha.coTheSua ? (   /* chủ SP 09/12 trưa: Mô tả sửa được cả khi đã xong; hạn vẫn khoá */
         <button type="button" className="m-0 whitespace-pre-line break-words border-0 bg-transparent p-0 text-left text-sm" title={t('Bấm để sửa mô tả việc chính')}
           onClick={() => { setNd(cha.moTa ?? ''); setSua(true); }}>{cha.moTa ? <ChuNhe chu={cha.moTa} /> : t('Chưa có mô tả')}</button>
       ) : <p className="m-0 whitespace-pre-line break-words text-sm">{cha.moTa ? <ChuNhe chu={cha.moTa} /> : t('Chưa có mô tả')}</p>}
