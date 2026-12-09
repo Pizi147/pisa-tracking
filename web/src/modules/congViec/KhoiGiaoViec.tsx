@@ -48,8 +48,6 @@ export type KhoiGv = {
   theoDoi: (Nguoi & { nguon: string; vai: string | null })[]; toiTheoDoi: boolean; coTheDoiNguoi: boolean; coTheSuaTheoDoi: boolean; hoanTacDuoc: boolean;
   /** GV-3 (N62): Mô tả tuỳ chọn — `noiDung` gửi lại làm `moTaCu` khi sửa (so-và-đổi); người theo dõi chỉ đọc (`coTheSuaMoTa` của máy chủ). */
   moTa: { noiDung: string; suaBoi: string | null; suaLuc: string } | null; coTheSuaMoTa: boolean;
-  /** N167 (#2797): tên máy (không " · HV") · tên người dùng đặt (null = theo máy; gửi lại làm `tenCu`) · sửa được (quyền tuyến). */
-  tenMay?: string; tenRieng?: string | null; coTheSuaTen?: boolean;
   /** N174: Mô tả lập sẵn của việc vi phạm (máy chủ `moTaViPham`) — chữ điền sẵn khi chưa có mô tả, như `moTaMacDinh`. */ moTaTuDong?: string | null;
   /** L61: vi phạm của việc Ý thức (việc chính · Thực hiện · Trao đổi với PH · trả lại) + Trả lại từng dòng (máy chủ `viPhamCuaViec`); việc khác / không quyền xem: null. */
   viPham?: ViPhamCuaViecDong[] | null;
@@ -386,19 +384,6 @@ function NoiViecChinh({ g, tenHv, daDoi, reload }: { g: KhoiGv; tenHv?: string; 
 function KhoiChu({ g, moTaMacDinh, sauMoTa, daDoi, reload, onXoa, moKq = 0, chanKq }: { g: KhoiGv; moTaMacDinh?: string | null; sauMoTa?: ReactNode; daDoi: (g: KhoiGv) => void; reload: () => void; onXoa?: () => void;
   /** N129: tăng = mở sẵn ô Kết quả (bấm Hoàn thành khi Kết quả trống). */ moKq?: number; /** N129: id câu chặn dưới nút — ô Kết quả báo lỗi (aria-invalid). */ chanKq?: string }) {
   const [themMoTa, setThemMoTa] = useState(false);
-  /* L05 (mockup v35 c4): ⋯ "Sửa nội dung" — ô Tên việc (N167) + mở ô Mô tả tại chỗ; rời ô = lưu như mọi ô chữ của khối. */
-  const [suaTen, setSuaTen] = useState(false);
-  const toast = useToast();
-  const guiTen = async (ten: string, tenCu: string | null) => {
-    const moi = await api.put<KhoiGv>(`${duongGiaoViec(g.loai, g.id)}/ten`, { ten, tenCu: tenCu ?? '' });
-    daDoi(moi); invalidate('/my-work');
-    return moi;
-  };
-  const luuTen = async (ten: string) => {
-    const cu = g.tenRieng ?? null;
-    const moi = await guiTen(ten, cu);
-    toast.hoanTac(t('Đã đổi tên việc'), () => void guiTen(cu ?? '', moi.tenRieng ?? null).catch((e) => toast.push('error', loiCua(e).chu)), { key: `ten:${g.loai}:${g.id}` });
-  };
   const luu = (khoi: KhoiChuKey, cu: string | null) => async (noiDung: string) => {
     const moi = await api.put<KhoiGv>(`${duongGiaoViec(g.loai, g.id)}/chu`, { khoi, noiDung, noiDungCu: cu ?? '' });
     daDoi(moi);
@@ -408,14 +393,15 @@ function KhoiChu({ g, moTaMacDinh, sauMoTa, daDoi, reload, onXoa, moKq = 0, chan
   /* N137 (PTA 03/12): panel việc đơn không còn link "+ Thêm mô tả" — việc chưa có mô tả thì "Thêm mô tả" nằm ở ⋯ đầu panel. */
   const baoMucDau = useContext(BaoMucDau);
   const canThem = !moTa && !moTaMacDinh && !themMoTa && !!g.coTheSuaMoTa && g.mo;
-  /* L05: "Thêm mô tả" (N137) gộp vào "Sửa nội dung" — một mục cho tên + mô tả, cùng chỗ ở mọi việc có khối giao việc. */
-  const suaNd = (!!g.coTheSuaTen || canThem) && g.loai !== 'van_hanh';
+  /* L05: "Thêm mô tả" (N137) mang chữ "Sửa nội dung" — cùng chữ ở mọi việc; chỉ mở ô Mô tả tại chỗ. Chủ SP 09/12: không sửa tên việc trong panel (API N167 giữ ở máy chủ). */
+  const suaNd = canThem && g.loai !== 'van_hanh';
   useEffect(() => {
     if (!baoMucDau || !suaNd) return undefined;
-    baoMucDau('sua-nd', { key: 'sua-nd', nhan: t('Sửa nội dung'), onChon: () => (g.coTheSuaTen ? setSuaTen(true) : setThemMoTa(true)) });
+    baoMucDau('sua-nd', { key: 'sua-nd', nhan: t('Sửa nội dung'), onChon: () => setThemMoTa(true) });
     return () => baoMucDau('sua-nd', null);
-  }, [baoMucDau, suaNd, g.coTheSuaTen]);
+  }, [baoMucDau, suaNd]);
   /* N153 ③: Xoá ở ⋯ đầu panel (cùng chỗ Xoá việc giao tay) — Hoàn tác trên thông báo, khôi phục cả Thùng rác. */
+  const toast = useToast();
   const xoaDuoc = !!g.coTheXoa && g.mo;
   useEffect(() => {
     if (!baoMucDau || !xoaDuoc) return undefined;
@@ -432,8 +418,7 @@ function KhoiChu({ g, moTaMacDinh, sauMoTa, daDoi, reload, onXoa, moKq = 0, chan
   }, [baoMucDau, xoaDuoc, g.loai, g.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      {suaTen && g.coTheSuaTen && <OTenViec ten={g.tenRieng ?? g.tenMay ?? ''} tenMay={g.tenMay ?? ''} onLuu={luuTen} onTaiLai={reload} onXong={() => setSuaTen(false)} />}
-      {(moTa || themMoTa || moTaMacDinh || (suaTen && canThem))
+      {(moTa || themMoTa || moTaMacDinh)
         ? <OChu nhan={vc ? t('Mô tả việc con') : g.viecCon?.length ? t('Mô tả việc chính') : t('Mô tả')} chu={moTa} macDinh={moTaMacDinh} suaDuoc={g.coTheSuaMoTa} tran={TRAN_CHU_DAI} moSan={themMoTa && !moTa}
             placeholder={t('Cần làm gì, lưu ý gì')} onLuu={luu('mo_ta', moTa)} onTaiLai={reload} onXong={() => setThemMoTa(false)} />
         : canThem && !baoMucDau && <button type="button" className="link w-fit min-h-[44px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0" onClick={() => setThemMoTa(true)}>{t('+ Thêm mô tả')}</button>}
@@ -450,36 +435,6 @@ function KhoiChu({ g, moTaMacDinh, sauMoTa, daDoi, reload, onXoa, moKq = 0, chan
  * MỘT Ô CHỮ bấm-là-sửa (N97): xem = khối chữ viền nhạt (giữ xuống dòng); bấm → ô gõ tại chỗ; rời ô hoặc Ctrl + Enter = lưu, Esc = thôi. Trạng thái cạnh nhãn:
  * trống → Nháp → Đang lưu… → ✓ Đã lưu hh:mm; lỗi giữ nguyên chữ + Thử lại (không báo xong khi chưa lưu). Không quyền → chữ trơn.
  */
-/** L05: ô Tên việc một dòng (N167 — tên không định dạng): rời ô / Enter = lưu, Esc = thôi; xoá trống = về tên máy đặt. */
-function OTenViec({ ten, tenMay, onLuu, onTaiLai, onXong }: { ten: string; tenMay: string; onLuu: (ten: string) => Promise<void>; onTaiLai: () => void; onXong: () => void }) {
-  const id = useId();
-  const [nhap, setNhap] = useState(ten);
-  const [tt, setTt] = useState<{ k: 'dang' } | { k: 'loi'; chu: string } | null>(null);
-  const ref = useRef<HTMLInputElement>(null);
-  useEffect(() => { ref.current?.focus(); ref.current?.select(); ref.current?.scrollIntoView({ block: 'center' }); }, []);
-  const ghi = async () => {
-    const v = nhap.replace(/\s+/g, ' ').trim();
-    if (v === ten.trim() || (!v && ten === tenMay)) { onXong(); return; }
-    if (tt?.k === 'dang') return;
-    setTt({ k: 'dang' });
-    try { await onLuu(v); onXong(); } catch (e: any) { const l = loiCua(e); setTt({ k: 'loi', chu: l.xungDot ? t('Người khác vừa sửa — đã tải lại. Chữ bạn gõ vẫn ở ô.') : l.chu }); if (l.xungDot) onTaiLai(); }
-  };
-  useBaoDangSua(nhap.trim() !== ten.trim());
-  return (
-    <div className="vb sua">
-      <div className="vb-dau"><label htmlFor={id} className="vb-nhan">{t('Tên việc')}</label>{tt?.k === 'dang' ? <span role="status" className="vb-tt">{t('Đang lưu…')}</span> : nhap.trim() !== ten.trim() ? <span className="vb-tt nhap">{t('Nháp')}</span> : null}</div>
-      <input ref={ref} id={id} className="field w-full" value={nhap} maxLength={200} placeholder={tenMay} readOnly={tt?.k === 'dang'} aria-invalid={tt?.k === 'loi' || undefined}
-        aria-describedby={tt?.k === 'loi' ? `${id}-loi` : undefined}
-        onChange={(e) => { setNhap(e.target.value); if (tt?.k === 'loi') setTt(null); }} onBlur={() => void ghi()}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); void ghi(); }
-          if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onXong(); }
-        }} />
-      {tt?.k === 'loi' && <span id={`${id}-loi`} role="alert" className="text-[13px] font-semibold text-late">{tt.chu}</span>}
-    </div>
-  );
-}
-
 export function OChu({ nhan, anNhan, chu, macDinh, suaDuoc, tran, placeholder, luc, moSan, loiTu, thanhThem, onLuu, onTaiLai, onXong }: {
   /** Nút thêm trên thanh định dạng khi soạn (📎 đính tệp — chủ SP 03/12). */ thanhThem?: ReactNode;
   /** N129: id câu báo lỗi ở nơi khác (câu chặn dưới nút Hoàn thành) — ô mang aria-invalid + aria-describedby. */ loiTu?: string;

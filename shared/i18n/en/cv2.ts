@@ -52,5 +52,4 @@ export const EN_CV_2 = {
   'Không còn việc chính · SOS đã đổi': 'No main task · SOS changed',
   'Chỉ xem · {ai} làm': 'View only · {ai} acts',   // N152: bước người khác trong tuyến
   'Sửa nội dung': 'Edit content',   // L05: ⋯ đầu panel
-  'Đã đổi tên việc': 'Task renamed',
 };
