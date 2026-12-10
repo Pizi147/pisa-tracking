@@ -219,7 +219,7 @@ export const COORDINATION_STATUS_LABEL: Record<CoordinationStatus, string> = {
 /** BỐN lý do người dùng chọn nhanh khi bỏ một việc (P06) — chỉ `Khác` hiện ô chữ. */
 export const COORDINATION_USER_REMOVE_REASONS = ['not_needed', 'handled_otherwise', 'duplicate_measure', 'other'] as const;
 /** Mã chỉ HỆ THỐNG ghi: sửa điểm làm mức SOS đổi (P03) · lượt bị "Huỷ cả lượt" (PR-MT, T67) · kết quả MT huỷ do dời vượt (PR-MTa T2) · bảng §5.3 đổi (migrate OV-13n). */
-export const COORDINATION_REMOVE_REASONS = [...COORDINATION_USER_REMOVE_REASONS, 'system_sos_changed', 'system_luot_huy', 'system_ket_qua_huy', 'system_bang_doi', 'system_ket_thuc_lo_trinh', 'system_luu_tru', 'system_huy_hop', 'system_thi_gan'] as const;
+export const COORDINATION_REMOVE_REASONS = [...COORDINATION_USER_REMOVE_REASONS, 'system_sos_changed', 'system_luot_huy', 'system_ket_qua_huy', 'system_bang_doi', 'system_ket_thuc_lo_trinh', 'system_luu_tru', 'system_huy_hop', 'system_thi_gan', 'system_qua_han_30', 'system_don_qua_han'] as const;
 /** Lý do hệ thống mà `syncSosCoordination` được HỒI LẠI khi bảng lại cần việc đó (mức SOS đổi). */
 export const COORDINATION_SYNC_REVIVE_REASONS: readonly string[] = ['system_sos_changed', 'system_bang_doi'];
 export type CoordinationRemoveReason = (typeof COORDINATION_REMOVE_REASONS)[number];
@@ -236,6 +236,8 @@ export const COORDINATION_REMOVE_REASON_LABEL: Record<CoordinationRemoveReason, 
   system_luu_tru: t('Học viên vào Lưu trữ'),   // chủ SP 26/11
   system_huy_hop: t('Huỷ họp'),   // PR-B: Meeting CX/GĐCN — khung theo hai phần Meeting
   system_thi_gan: t('Thi thật trong 21 ngày'),   // N165 + N170: GVCN Khôi phục = thêm tay
+  system_qua_han_30: t('Quá hạn > 30 ngày — tự đóng'),   // N203
+  system_don_qua_han: t('Dọn quá hạn > 30 ngày (10/12)'),   // N203
 };
 
 /** BA lý do chọn nhanh khi GVBM bấm `Không cần theo dõi` (S05). */

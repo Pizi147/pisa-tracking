@@ -268,7 +268,7 @@ const HD_QL_DAY: HuongDan = {
       id: 'buoc-tiep', ten: 'Chọn bước tiếp sau thi', nhom: 'hv', tab: 'van-hanh',
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Hồ sơ & lộ trình › Thi thật', duong: CV },
       loiTat: ['ho-so-hv', 'p-lo-trinh', 'p-sau-thi'], tatThem: ['Hồ sơ HV › ⋯ › Bước tiếp…'], cung: 'mở cùng chỗ.',
-      buoc: ['HV FT đã thi: tab <b>Hồ sơ & lộ trình</b>, mục Thi thật, dòng <b>Cập nhật kết quả thi thật</b>, rồi <b>Chọn bước tiếp</b> (Head hoặc TVV chọn).', 'Panel <b>Sau thi</b>: ô <b>Bước tiếp</b> chọn Tạm dừng / Kết thúc học, Học tiếp hoặc Lộ trình mới, ghi chú, lưu.', 'Hạn {han:buoc_tiep_sau_thi} từ ngày có kết quả, <b>Gia hạn</b> được.'],
+      buoc: ['HV FT đã thi: tab <b>Hồ sơ & lộ trình</b>, mục Thi thật, dòng <b>Cập nhật kết quả thi thật</b>, rồi <b>Chọn bước tiếp</b> (TVV của HV hoặc quản lý chọn).', 'Panel <b>Sau thi</b>: ô <b>Bước tiếp</b> chọn Tạm dừng / Kết thúc học, Học tiếp hoặc Lộ trình mới, ghi chú, lưu.', 'Hạn {han:buoc_tiep_sau_thi} từ ngày có kết quả, <b>Gia hạn</b> được.'],
       tuKhac: ['thi thật', 'kết quả thi', 'tạm dừng', 'thôi học', 'lộ trình mới', 'next step', 'sau thi'],
     },
     /* ---------------------------------------------------------------- Lịch Test */
@@ -429,7 +429,7 @@ const HD_QL_DAY: HuongDan = {
       id: 'em-thi-xong', ten: 'HV thi thật xong', the: 'buoc-tiep',
       may: ['Hôm sau ngày thi có việc Cập nhật kết quả thi thật; có kết quả thì Chọn bước tiếp.'],
       ban: 'HV chưa có TVV: bạn làm ở tab <b>Hồ sơ & lộ trình</b>, mục Thi thật; có TVV: bạn sửa được.',
-      ai: ['GVCN, CX chỉ xem.'],
+      ai: ['GVCN chỉ xem; CX chọn được bước tiếp.'],
       tuKhac: ['thi thật', 'kết quả thi', 'bước tiếp', 'exam result'],
     },
     {
@@ -751,7 +751,7 @@ const HD_QL_DAY: HuongDan = {
     { id: 'ql-sua-diem', ten: 'Sửa · Huỷ điểm', buoc: ['Sửa ô điểm lúc nào cũng được, kể cả trước tuần Test. Xoá trống ô + Lưu = bỏ điểm (Hoàn tác được).', '<b>⋯</b> › <b>Huỷ điểm</b> = bỏ một kỹ năng khỏi lượt, coi như không làm (hết việc, hết quá hạn); <b>Khôi phục</b> trả lại đủ.', 'Gỡ "-" lúc nào cũng được.'] },
     { id: 'ql-target', ten: 'Đổi Target', buoc: ['Head, TVV, CX sửa thẳng, ghi <b>Lý do đổi Target</b>.', 'GVCN sửa → thành Đề xuất sửa, Head duyệt rồi mới đổi.', 'Target mới tính từ hôm nay; kỳ vọng các lượt đã làm bài giữ nguyên.'] },
     { id: 'ql-lo-trinh-hv', ten: 'Lộ trình theo học viên', buoc: ['Lộ trình (LT1 · LT2 · RF) là của từng HV, không theo lớp: một lớp có HV LT1 lẫn LT2.', 'Luật MT theo lộ trình của HV; Head, Quản trị, GVCN lớp đang học, TVV, Admin đổi được ở <b>Sửa thông tin</b>.'] },
-    { id: 'ql-buoc-tiep', ten: 'Bước tiếp sau thi', buoc: ['Đã thi → <b>Cập nhật kết quả thi thật</b> → <b>Chọn bước tiếp</b>; hạn {han:buoc_tiep_sau_thi} từ ngày thi, <b>Gia hạn</b> được.', 'Head hoặc TVV chọn; GVCN, CX chỉ xem ("Chờ chọn bước tiếp").', 'Lộ trình mới bắt đầu ngay: tuần này là tuần 1; lớp khác thì GV lớp cũ làm phiếu bàn giao.', 'Tạm dừng: đóng lộ trình, mọi hạn dừng; sau này <b>Quay lại học</b> mở Lộ trình mới.', 'Học tiếp: cùng lộ trình học tiếp, giữ lớp, Target, Case; đổi Target / lớp được. Lần thi sau ghi như thường, KQ lần này vào lịch sử.'] },
+    { id: 'ql-buoc-tiep', ten: 'Bước tiếp sau thi', buoc: ['Đã thi → <b>Cập nhật kết quả thi thật</b> → <b>Chọn bước tiếp</b>; hạn {han:buoc_tiep_sau_thi} từ ngày thi, <b>Gia hạn</b> được.', 'TVV của HV hoặc quản lý (Head, GĐCN, Quản trị, CX, Lead TVV) chọn; GVCN chỉ xem ("Chờ chọn bước tiếp").', 'Lộ trình mới bắt đầu ngay: tuần này là tuần 1; lớp khác thì GV lớp cũ làm phiếu bàn giao.', 'Tạm dừng: đóng lộ trình, mọi hạn dừng; sau này <b>Quay lại học</b> mở Lộ trình mới.', 'Học tiếp: cùng lộ trình học tiếp, giữ lớp, Target, Case; đổi Target / lớp được. Lần thi sau ghi như thường, KQ lần này vào lịch sử.'] },
     { id: 'ql-y-thuc-bao', ten: 'Ý thức: Head nhận gì', buoc: ['Cần Head duyệt: WL3, Meeting CX/GĐCN, Đình chỉ học tạm thời, Khác.', 'Để biết: GVCN xử lý WL1, RP4+M, WL2; HV chưa có bậc không có Không nâng.'] },
     { id: 'ql-phoi-hop', ten: 'Phối hợp SOS: ai làm', buoc: ['Chỉ GVCN làm; Head theo dõi và sửa được (bấm dòng, không cần nút riêng).', 'TVV chỉ báo PH khi có Meeting CX / GĐCN.'] },
   ],

@@ -258,7 +258,8 @@ function tinhStanding(studentIds: number[], lopKetThuc?: number): Map<number, St
   const cycleOf = new Map<number, any>();
   for (const r of conn
     .prepare(
-      `SELECT * FROM learning_cycles
+      /* N201: chỉ cột hàm này đọc (bảng 63 cột — Turso trả từng ô kèm vỏ, `*` là câu nặng nhất của Học viên & Lớp sau lượt / điểm). */
+      `SELECT id, student_id, programme_code, route, target_score, khong_cam_ket FROM learning_cycles
         WHERE student_id IN (${ph})${lopKetThuc ? ' AND id IN (SELECT cycle_id FROM assessment_attempts WHERE class_id = ?)' : ''}
         ORDER BY (status = 'active') ASC, seq ASC`,
     )

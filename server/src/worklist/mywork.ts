@@ -1,6 +1,6 @@
 import { boLeadTvv, cnLuatChon, coBoChonNguoi, nguoiChonDuoc, nhinNhuQl, phamViXemViec } from './xemViec.ts';
 import { t } from '../../../shared/i18n/index.ts';
-import { ENTRY_SKILLS, HAN_HANG, chenHan, hanKqPaHieuLuc, hanTai, quaHan30, LUAT_QUA_HAN, HAN_KHAI_BAC_NGAY, KHOA_QUA_HAN_CHUNG, hanTheoNgay } from '../../../shared/domain/index.ts';
+import { ENTRY_SKILLS, HAN_HANG, chenHan, hanKqPaHieuLuc, hanTai, quaHan30, HAN_KHAI_BAC_NGAY, KHOA_QUA_HAN_CHUNG, hanTheoNgay } from '../../../shared/domain/index.ts';
 import { coKhoa, coNho, nho } from '../platform/nguCanhRequest.ts';
 import { COT_THIEU_GVCN, COT_THIEU_GV_MON, KHONG_CHU_SQL, caseChuaCoNguoi } from '../cases/owner.ts';
 import { DS_JSON, db, docNho, tx } from '../db.ts';
@@ -43,7 +43,7 @@ import { giuViecQl, laLeadTvv, viecHoSoTvv } from './viecTvv.ts';
 import { khaiDuoc } from '../yThuc/xuLy.ts';
 import { viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
 import { viecHoiTinhHinhCuaToi } from '../yThuc/tinhHinh.ts';
-import { dongViecGiao, dongXuLyHetDot, ganKhan, laLeadBpxl, vaiQuanLy, viecGiaoChoToi } from './giaoViec.ts';
+import { dongViecGiao, dongXuLyHetDot, ganKhan, laLeadBpxl, vaiQuanLyLam, viecGiaoChoToi } from './giaoViec.ts';
 import { chuKhung, giaoChoNguoi, type LoaiKhung } from './khungViec.ts';
 import { SQL_MOC, viecMoc } from './mocQuyChe.ts';
 import { headCua, nguoiQuanLy } from './nguoiNhan.ts';
@@ -262,11 +262,10 @@ export type WorkGroupKey =
   /* N140 PR-A2: người nhận chọn Tiếp tục / Dừng hẳn Case bàn giao sau kỳ cuối của GV cũ (`viec_han_lan` `cho_nhan`). */
   | 'nhan_case';
 
-/** N90 (chủ SP 30/11): bước chặn cả Case — quá hạn > 30 ngày vẫn hiện (N81 không ẩn); Head đã có thẻ Báo QL. */
 /* Kết quả PA: hạn đã sang kỳ kế (`hanKqPaHieuLuc`) — PA bổ trợ miễn phí hạn cố định cũng không ẩn (việc biến thì không ai ghi Kết quả cuối). */
-/* Tuyến quá hạn PR-B (spec 5.2): + các tuyến của bảng luật quá hạn (`LUAT_QUA_HAN.khongAn30`) — Head / Lead đã được báo, việc vẫn của người giữ, không ẩn. */
-const KHONG_AN_30: ReadonlySet<WorkGroupKey> = new Set<WorkGroupKey>(['cause', 'ghi_nhan_xet', 'xem_nx_s', 'xac_nhan_pa', 'ghi_ket_qua_pa',
-  ...(Object.keys(LUAT_QUA_HAN).filter((k) => LUAT_QUA_HAN[k].khongAn30) as WorkGroupKey[])]);
+/* N203 (chủ SP 10/12, THAY phần "không ẩn" của N90 + PR-B): mọi việc quá hạn > 30 ngày rời Công việc — việc có dòng / Case thì hàm đêm ĐÓNG
+   (`worklist/dongQuaHan30.ts`), việc tính khi đọc thì ẩn ở đây. Chỉ còn Kết quả PA: không bao giờ quá 30 ngày (tự sang kỳ kế — `hanKqPaHieuLuc`). */
+const KHONG_AN_30: ReadonlySet<WorkGroupKey> = new Set<WorkGroupKey>(['ghi_ket_qua_pa']);
 
 /**
  * Mỗi nhóm có MỘT DÒNG nói rõ nhóm đó nghĩa là gì.
@@ -945,7 +944,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   /* N81: việc quá hạn > 30 ngày thôi hiện (hạn tạm dừng — Chờ GV sửa — không quá hạn nên giữ) — MỘT chỗ lọc cho mọi nơi đọc `myWork` (tab, nhóm, chuông, badge, Tổng quan, hồ sơ).
      Việc CHẤM (`score`: dòng gộp nhiều bài, hạn = bài sớm nhất) không lọc ở đây: lớp đang chạy — hàm đêm huỷ từng ô quá hạn (`huyQuaHan30`); lớp KHÔNG còn chạy
      (hàm đêm không huỷ ô — giữ dữ liệu Cuối khoá) — bỏ TỪNG BÀI quá hạn > 30 ngày trước khi gom (`gomBaiChuaCham`), bài còn hạn giữ dòng (PTA 30/11).
-     N90: bước chặn cả Case (Mô tả / Xác nhận Case, Xác nhận PA) KHÔNG ẩn; Kết quả PA không ẩn mà sang kỳ kế (`hanKqPaHieuLuc` ở nhánh dựng việc). */
+     N203 (thay N90 "không ẩn"): mọi loại ẩn, việc có dòng / Case hàm đêm đóng; Kết quả PA không ẩn mà sang kỳ kế (`hanKqPaHieuLuc` ở nhánh dựng việc). */
   const boQua30 = (ds: WorkItem[]) => {
     if (f.kemQuaHan30) return;
     const h = demoToday();
@@ -1879,12 +1878,12 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     /* Rà #2573 ⑤⑥: cùng bộ lọc tuần bận với chặn xếp lịch (`TUAN_BAN_*`); quét theo phạm vi QL (lớp hiện tại của HV) + chi nhánh đang lọc trong CÂU;
        `can()` từng dòng đọc phạm vi đã nạp một lần (`napTruocPhamVi`). */
     const pv = classScopeSql(phamViQl, 'c');
+    /* N201: CROSS JOIN giữ thứ tự — đi từ tuần ≥ tuần này (chỉ mục `planned_period_id`), không quét cả `attempt_skills`. */
     const trung = docNho(`SELECT t.*, c.code ma_lop, c.branch_id cn FROM (
         SELECT a.student_id sid, s.full_name, pr.week_start w, MIN(a.cycle_id) cy, GROUP_CONCAT(DISTINCT a.attempt_no) mt,
                (SELECT e.class_id FROM enrollments e WHERE e.student_id = a.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) lop
-          FROM assessment_attempts a JOIN students s ON s.id = a.student_id AND ${HV_DANG_HOC_SQL('s')}
-          JOIN attempt_skills ask ON ask.attempt_id = a.id AND ${TUAN_BAN_KN_SQL('ask')}
-          JOIN report_periods pr ON pr.id = ask.planned_period_id
+          FROM report_periods pr CROSS JOIN attempt_skills ask ON ask.planned_period_id = pr.id AND ${TUAN_BAN_KN_SQL('ask')}
+          JOIN assessment_attempts a ON a.id = ask.attempt_id JOIN students s ON s.id = a.student_id AND ${HV_DANG_HOC_SQL('s')}
          WHERE ${TUAN_BAN_LUOT_SQL('a')} AND pr.week_start >= ?
          GROUP BY a.student_id, pr.week_start HAVING COUNT(DISTINCT a.id) > 1) t
        JOIN classes c ON c.id = t.lop
@@ -2534,12 +2533,12 @@ export function lamThayCua(p: Principal, items: readonly WorkItem[]): (it: WorkI
     if (it.group === 'mini_test') return !!lop && (can(p, PERMISSIONS.REQUEST_APPROVE, lop) || isCoreTeacherOf(p, lop.classId));
     /* KC-2 (N88, N118, N126 ⑬ — chủ SP 02/12 "hiện thì làm được"): cùng quyền máy chủ khi lưu, 0 câu (vai nạp sẵn).
        · Nhận thông tin: người giữ · Head / Quản trị / CX chi nhánh · lead BPXL (= `coTheHoanThanh` / `coTheDoiNguoi` nhan_tin).
-       · Trao đổi với PH · Meeting phía TVV (cả dòng gộp n HV): Head / Quản trị / CX chi nhánh (Lead TVV = quyền CX, đã gồm trong `vaiQuanLy` — rà bảo mật #2551).
+       · Trao đổi với PH · Meeting phía TVV (cả dòng gộp n HV): Head / Quản trị / CX chi nhánh (N203: Lead TVV chỉ khi người giữ là TVV cùng chi nhánh — `vaiQuanLyLam`).
        · Bổ sung hồ sơ thiếu: STUDENT_EDIT / STUDENT_EDIT_INFO theo lớp (như `chot-ngay-thi`). */
-    if (it.group === 'nhan_tin') return vaiQuanLy(p, it.cn ?? null) || laLeadBpxl(p);
+    if (it.group === 'nhan_tin') return vaiQuanLyLam(p, it.cn ?? null, [it.ownerId]) || laLeadBpxl(p);   // N203: Lead TVV chỉ việc TVV cùng chi nhánh
     /* N141 XM-1: Xếp lịch họp của BPXL — lead BPXL / người quản lý chi nhánh làm thay (= `coTheHoanThanh` giaoViec: meeting → vaiQuanLy, xếp lịch → laLeadBpxl). */
-    if (it.group === 'meeting_xep_lich') return vaiQuanLy(p, it.cn ?? null) || laLeadBpxl(p);
-    if (it.group === 'bao_ph_yt' || it.group === 'phoi_hop_tvv') return vaiQuanLy(p, it.cn ?? null);
+    if (it.group === 'meeting_xep_lich') return vaiQuanLyLam(p, it.cn ?? null, [it.ownerId]) || laLeadBpxl(p);
+    if (it.group === 'bao_ph_yt' || it.group === 'phoi_hop_tvv') return vaiQuanLyLam(p, it.cn ?? null, [it.ownerId]);
     if (it.group === 'bo_sung_ho_so') return !!lop && (can(p, PERMISSIONS.STUDENT_EDIT, lop) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, lop));
     if (it.key.startsWith('chot-ngay-thi:')) return !!lop && (can(p, PERMISSIONS.STUDENT_EDIT, lop) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, lop));
     /* Lỗi cẩm nang 03/12 (N74): việc Head tính lúc đọc nay đứng tên `headCua` — người khác làm thay theo cùng quyền khi lưu (Chốt lộ trình: class.edit · Xếp lịch MT: case.approve). */

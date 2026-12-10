@@ -28,7 +28,7 @@ import { CON_VAI_BPXL, chonLanLuot, headCua, nhomVaiCn } from '../worklist/nguoi
 import { leadTvvCua, tvvConVai } from '../worklist/viecTvv.ts';
 import { chotLeadBaoPh } from '../yThuc/baoPhTvv.ts';
 import { datTheoCon, docViecChinh, dongBoViecChinh, dungViecChinh, moLaiViecChinh, taoViecChinh } from '../worklist/tuyenChinh.ts';
-import { GVCN_NGUON_NT, HL_NHAN_TIN, baoTheoDoi, docViec, ghiLan, laLeadBpxl, theoDoiVaiBaoPh, vaiQuanLy, xemGiaoViec, type KhoiGiaoViec } from '../worklist/giaoViec.ts';
+import { GVCN_NGUON_NT, HL_NHAN_TIN, baoTheoDoi, docViec, ghiLan, laLeadBpxl, theoDoiVaiBaoPh, vaiQuanLyLam, xemGiaoViec, type KhoiGiaoViec } from '../worklist/giaoViec.ts';
 
 export const LOAI_NHAN_TIN = ['chuyen_lop', 'doi_gv'] as const;
 export type LoaiNhanTin = (typeof LOAI_NHAN_TIN)[number];
@@ -511,7 +511,7 @@ export function dongBoNhanTinDoi(doiIds: readonly number[], boi: number | null, 
 // ---------------------------------------------------------------- panel · Xác nhận · Mở lại
 
 /** Làm được (Xác nhận / Mở lại): người đang giữ · lead BPXL (toàn hệ thống — N77) · Head / Quản trị / CX của chi nhánh lớp (làm hộ). */
-const coTheLam = (p: Principal, v: ReturnType<typeof docViec>) => v.phuTrach.includes(p.userId) || laLeadBpxl(p) || vaiQuanLy(p, v.branchId);
+const coTheLam = (p: Principal, v: ReturnType<typeof docViec>) => v.phuTrach.includes(p.userId) || laLeadBpxl(p) || vaiQuanLyLam(p, v.branchId, v.phuTrach);   // N203: Lead TVV không làm thay việc BPXL
 
 export type DongEmNhanTin = { lenhId: number; studentId: number; ten: string; lopCu: { id: number; code: string }; lopMoi: { id: number; code: string } | null;
   tuan: string; huong: string | null; trangThai: 'cho' | 'da_chuyen' | 'huy' | 'roi';

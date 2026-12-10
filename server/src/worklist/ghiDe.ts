@@ -91,7 +91,7 @@ export function lamDuoc(q: Principal, c: NguCanh): boolean {
 
 /** Ai đổi được (N142): Head / GĐCN / Quản trị của chi nhánh việc. 0 câu. */
 export const doiDuoc = (p: Principal, branchId: number | null): boolean =>
-  p.grants.some((g) => (g.roleKey === 'manager' || g.roleKey === 'system_admin' || g.roleKey === VAI_GDCN) && (g.branchId === null || g.branchId === branchId));
+  p.grants.some((g) => (g.roleKey === 'manager' || g.roleKey === 'system_admin') && (g.branchId === null || g.branchId === branchId));   // GĐCN mang roleKey 'manager' (VAI-0)
 
 type GhiDe = { id: number; loai: LoaiGhiDe; khoa: string; pt: number; ten: string | null; giaoBoi: string | null; branchId: number | null };
 /** Mọi ghi đè CÒN hiệu lực — MỘT câu mỗi request (chỉ mục một phần `phu_trach_id`). Khoá `loai|khoa`. */
@@ -122,7 +122,7 @@ export function apDungGhiDe(p: Principal, items: WorkItem[], o: { tatCa: boolean
       if (g.pt !== p.userId && !o.tatCa) { items.splice(i, 1); continue; }
       it.ownerId = g.pt; it.owner = g.ten; it.mine = g.pt === p.userId; it.giaoBoi = g.giaoBoi;
       if (doiDuoc(p, g.branchId)) it.doiNguoi = { loai, khoa: it.key };
-    } else if (it.classId ? doiDuoc(p, cn) : p.grants.some((x) => x.roleKey === 'manager' || x.roleKey === 'system_admin' || x.roleKey === VAI_GDCN)) {
+    } else if (it.classId ? doiDuoc(p, cn) : p.grants.some((x) => x.roleKey === 'manager' || x.roleKey === 'system_admin')) {
       /* Việc theo HV (không lớp): cờ thô theo vai — máy chủ kiểm lại đúng chi nhánh khi mở hộp / lưu. */
       it.doiNguoi = { loai, khoa: it.key };
     }

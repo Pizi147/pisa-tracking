@@ -83,7 +83,8 @@ export function DeXuatSuaPanel({ studentId, studentName, lop, truongDau, hienTai
         <Truong nhan={t('Thông tin cần sửa')} batBuoc loi={lf.loiCua(loi, 'truong')}>
           <div className="flex flex-wrap gap-1.5" {...lf.o(loi, 'truong')}>
             {TRUONG.filter((x) => !(boLoTrinh && x.key === 'lo-trinh' && sua?.truong !== 'lo-trinh')).map((x) => (
-              <NutChon key={x.key} nho chon={truong === x.key} disabled={!!sua && sua.truong !== x.key} onClick={() => { setTruong(x.key); setMoi(''); }}>{dich(x.nhan)}</NutChon>
+              <NutChon key={x.key} nho chon={truong === x.key} disabled={!!sua && sua.truong !== x.key}
+                title={sua && sua.truong !== x.key ? t('Đề xuất này sửa {truong} — gửi đề xuất mới cho thông tin khác', { truong: dich(TRUONG.find((y) => y.key === sua.truong)?.nhan ?? '') }) : undefined} onClick={() => { setTruong(x.key); setMoi(''); }}>{dich(x.nhan)}</NutChon>
             ))}
           </div>
         </Truong>

@@ -24,7 +24,7 @@ import { luotTheoLoTrinh, luotTruocCoOverall } from '../fasttrack/overallLuot.ts
 import { listCases, type MappedCase } from '../cases/cases.ts';
 import type { CaseChiTiet } from '../cases/caseLop.ts';
 import { allProgrammes } from '../normal/regular.ts';
-import { danhSachLuuTru } from './luuTru.ts';
+import { demLuuTru as demLuuTruChiDem } from './luuTru.ts';
 import { nhapDiemTheoEm, viecHocVienTheoLop } from './dongHocVien.ts';
 import { coTheNhapThiThat, loTrinhChoKetQuaThi } from '../loTrinh/thiThat.ts';
 import { dsTvv } from '../students/students.ts';
@@ -220,8 +220,7 @@ export function danhSachHocVienLop(
   const coTheTaoLop = chiNhanhTaoLop(p).length > 0;
   /* HV-LOC-TVV: ô "TVV ▾" — đang chọn + TVV của chi nhánh (`dsTvv`, cùng ô Lịch Test); MỘT câu. */
   const phamVi = { coThe, dangDung, chiNhanh, tvv: { dang: tvvDang, ds: dsTvv(null, cnTvv).map(({ id, ten }) => ({ id, ten })) } };
-  const dl = danhSachLuuTru(p, {});
-  const demLuuTru = { lop: dl.lop.length, hv: dl.hocVien.length };
+  const demLuuTru = demLuuTruChiDem(p);   // N201: chỉ đếm (trước: dựng cả danh sách Lưu trữ để lấy hai độ dài)
   const xt = lopXemTam(p, today);
   const maLopXt = new Map(xt.length ? (conn.prepare(`SELECT id, code FROM classes WHERE id IN (${xt.map(() => '?').join(',')})`).all(...xt.map((x) => x.classId)) as any[])
     .map((r) => [r.id as number, r.code as string]) : []);

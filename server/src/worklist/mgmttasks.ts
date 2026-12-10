@@ -119,7 +119,8 @@ function coQuyenViec(p: Principal, t: { branch_id: number | null }): boolean {
  * việc của chính mình (đường người được giao sẵn có). Người theo dõi việc cha chỉ xem. Nhớ theo request (cha × người) — một lần đọc việc cha.
  */
 function giuViecCha(p: Principal, t: { cha_loai?: string | null; cha_id?: number | null; parent_task_id?: number | null }): boolean {
-  /* CHA-CON (chủ SP 30/11): việc con Vận hành — người PHỤ TRÁCH việc cha (còn hiệu lực, cha chưa khép) quản việc con như người giữ việc Ý thức. */
+  /* CHA-CON (chủ SP 30/11): việc con Vận hành — người PHỤ TRÁCH việc cha (còn hiệu lực, cha chưa Dừng hẳn) quản việc con như người giữ việc Ý thức. N203: cha đã xong vẫn sửa
+     được việc con cũ; TẠO việc con mới dưới việc đã khép chặn ở `createMgmtTask` (`closed(parent.progress)`). */
   if (t.parent_task_id) {
     const cha = t.parent_task_id;
     return nho(`giu-cha:vh:${cha}:${p.userId}`, () => {
@@ -145,7 +146,7 @@ function giuViecCha(p: Principal, t: { cha_loai?: string | null; cha_id?: number
  */
 export function chiDeNghiHanVh(p: Principal, t: any): boolean {
   return !closed(t.progress) && t.assignee_user_id === p.userId && t.created_by !== p.userId && laHieuLuc(p.userId, t.branch_id ?? null)
-    && !coQuyenViec(p, t) && !quanKhanCn(p, t.branch_id ?? null) && !giuViecCha(p, t);
+    && !coQuyenViec(p, t) && !quanKhanCn(p, t.branch_id ?? null, [t.assignee_user_id]) && !giuViecCha(p, t);
 }
 /** Trường người giữ việc cha (không quản lý Vận hành) được sửa ở việc con — trường khác 403 (P1 PTA: không đường vòng lặp / nhóm / hạng mục / chi nhánh). */
 const TRUONG_GIU_CHA = ['title', 'note', 'due', 'lyDoDoiHan', 'assigneeUserId', 'assigneeName', 'theoDoiIds', 'watcherUserId', 'phienBan', 'hoanTacGiao'];
@@ -641,7 +642,8 @@ function quyenXem(p: Principal, t: any) {
   const xem = quanLy || xemQuanLy(p, t) || phuTrach || nguoiTao || laNguoiTheoDoi('van_hanh', t.id, p.userId, t.branch_id ?? null)
     || (!!db().prepare(`${CAY_VH('?1')} SELECT 1 FROM cay_ JOIN tasks c ON c.id = cay_.id WHERE c.assignee_user_id = ?2 LIMIT 1`).get(t.id, p.userId) && laHieuLuc(p.userId, t.branch_id ?? null))
     /* PR ① (N167): người theo dõi mặc định của việc chính (không dòng) — kể cả người đã tự bỏ theo dõi: vẫn là người liên quan tới tuyến, chỉ thôi nhận tin. */
-    || (!!t.tuyen_loai && macDinhVh(t, []).tat.some((x) => x.u === p.userId) && laHieuLuc(p.userId, t.branch_id ?? null));
+    || (!!t.tuyen_loai && macDinhVh(t, []).tat.some((x) => x.u === p.userId) && laHieuLuc(p.userId, t.branch_id ?? null))
+    || (t.progress === 'done' && nguoiLucXongVh(t.id) === p.userId && laHieuLuc(p.userId, t.branch_id ?? null));   // N203 #4 (N142): người phụ trách lúc xong
   let ng: boolean | undefined;
   return { quanLy, phuTrach, nguoiTao, xem, /** N167: người giao (người đổi người gần nhất, `editMgmtTask` giuCha) — một câu, nhớ trong lượt; `nguoiTao` giữ quyền như cũ. */ nguoiGiao: () => (ng ??= laNguoiGiaoVh(p, t)) };
 }
@@ -657,7 +659,17 @@ export function coQuyenTheoViec(p: Principal, taskId: number): boolean {
 
 /** Người cập nhật được việc (tiến độ, Kết quả): Head / Quản trị / CX · người được giao (còn vai — PTA mục 7) · người giữ việc cha. Người theo dõi thì không (mục 8.3). */
 const coTheCapNhat = (p: Principal, t: any): boolean =>
-  coQuyenViec(p, t) || (t.assignee_user_id === p.userId && laHieuLuc(p.userId, t.branch_id ?? null)) || giuViecCha(p, t);
+  coQuyenViec(p, t) || (t.assignee_user_id === p.userId && laHieuLuc(p.userId, t.branch_id ?? null)) || giuViecCha(p, t)
+  /* N203 #4 (N142): người giao (người tạo) + người phụ trách LÚC XONG (việc đang xong, nay người khác giữ) — còn hoạt động + còn vai ở chi nhánh việc.
+     Việc con: quyền theo người ĐANG giữ việc cha (`giuViecCha`), người tạo đã giao cha đi thì thôi (TUYEN-1). */
+  || (((t.created_by === p.userId && !t.parent_task_id && !t.cha_loai) || (t.progress === 'done' && nguoiLucXongVh(t.id) === p.userId)) && laHieuLuc(p.userId, t.branch_id ?? null));
+/** Người phụ trách lúc việc Vận hành xong (lần xong gần nhất): đổi người SAU đó → người cũ của lần đổi đầu tiên, không đổi → người hiện tại. Một câu, chỉ khi việc đang xong. */
+const nguoiLucXongVh = (taskId: number): number | null => {
+  const r = db().prepare(`SELECT COALESCE((SELECT CAST(h.old_value AS INTEGER) FROM task_history h WHERE h.task_id = ?1 AND h.field = 'assignee_user_id' AND h.id > d.id ORDER BY h.id LIMIT 1),
+      (SELECT assignee_user_id FROM tasks WHERE id = ?1)) AS u
+    FROM (SELECT MAX(id) AS id FROM task_history WHERE task_id = ?1 AND field = 'progress' AND new_value = 'done') d WHERE d.id IS NOT NULL`).get(taskId) as { u: number | null } | undefined;
+  return r?.u ?? null;
+};
 
 /** CV-M2b (PTA 02/12): khối Kết quả / ghi chú của việc tay — chữ đang lưu + quyền ghi (`PUT /giao-viec/van_hanh/:id/chu`). */
 export function ketQuaVh(p: Principal, taskId: number): { ten: string; ketQua: { noiDung: string; suaBoi: string | null; suaLuc: string | null } | null; coThe: boolean } {
@@ -816,7 +828,7 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
       canTep: coQuyen || q.phuTrach || q.nguoiTao,
       canDungLap: !!goc?.lap_kieu && coQuyenViec(p, goc),
       /** KHAN (N84): bật / tắt Khẩn cấp — người giao · Head / Quản trị / CX / GĐCN của chi nhánh (cùng hàm `datKhanVh`). */
-      canKhan: !closed(t.progress) && (coQuyen || q.phuTrach || quanKhanCn(p, t.branch_id ?? null) || q.nguoiGiao()),   // = `coTheKhanVh`, dùng lại `q` (0 câu)
+      canKhan: !closed(t.progress) && (coQuyen || q.phuTrach || quanKhanCn(p, t.branch_id ?? null, [t.assignee_user_id]) || q.nguoiGiao()),   // = `coTheKhanVh`, dùng lại `q` (0 câu)
       /** CHA-CON (chủ SP 30/11): "+ Việc con" — Head / Quản trị / CX của chi nhánh hoặc người phụ trách việc (đang mở); cùng điều kiện `createMgmtTask`. */
       canThemCon: !closed(t.progress) && (coQuyenViec(p, t) || q.phuTrach),
       /** R2 C8: Xoá (Thùng rác) — chưa có cập nhật; cùng hàm với `xoaViec`. */
@@ -827,7 +839,7 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
 
 /** KHAN (N84): người giao · Head / Quản trị / CX của việc (`coQuyenViec`) · GĐCN của chi nhánh. N167: + người phụ trách (còn hiệu lực) · người giữ việc cha. */
 function coTheKhanVh(p: Principal, t: any): boolean {
-  return coQuyenViec(p, t) || quanKhanCn(p, t.branch_id ?? null) || laNguoiGiaoVh(p, t)
+  return coQuyenViec(p, t) || quanKhanCn(p, t.branch_id ?? null, [t.assignee_user_id]) || laNguoiGiaoVh(p, t)
     || (t.assignee_user_id === p.userId && laHieuLuc(p.userId, t.branch_id ?? null)) || giuViecCha(p, t);
 }
 /**

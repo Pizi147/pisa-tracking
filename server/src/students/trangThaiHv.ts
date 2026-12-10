@@ -76,7 +76,7 @@ function dongTomTat(em: { status: string; lop: string | null; loTrinh: string | 
     return [
       `Đưa ${ten(dung.length)} vào Lưu trữ · Tạm dừng`,
       mot ? `Giữ chỗ ở ${mot.lop ?? '—'}${mot.loTrinh ? ` · lộ trình ${mot.loTrinh} đứng yên` : ''}` : 'Giữ chỗ ở lớp · lộ trình đứng yên',
-      ...(soCase ? [`${soCase} Case dừng hạn`] : []),
+      ...(soCase ? [`Đóng ${soCase} Case${soPa ? ` · huỷ ${soPa} PA đang chạy` : ''}`] : []),   // N203 (C): Tạm dừng ĐÓNG Case + PA (26/11), Quay lại học không mở lại
     ];
   }
   return [

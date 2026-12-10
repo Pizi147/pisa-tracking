@@ -332,13 +332,13 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     assert(mg.editMgmtTask(cx, v.id, { title: 'Không gửi phiên bản' }).title === 'Không gửi phiên bản', 'web cũ không gửi → như cũ');
   }));
 
-  await checkAsync('VH1-16 (PTA 11 + tệp thật) · /tasks giữ người theo dõi trong danh sách gửi, bớt có lịch sử; hết vai không gỡ người của teacher_task; tệp tải lên / tải xuống', () => thu(async () => {
+  await checkAsync('VH1-16 (PTA 11 + tệp thật) · /tasks giữ người theo dõi trong danh sách gửi, bớt có lịch sử; hết vai: teacher_task về Chưa giao (N203 #3); tệp tải lên / tải xuống', () => thu(async () => {
     const v = tao(ql, { theoDoiIds: [tvv.userId] });
     const gvTam = taiKhoan('gvtam', 'teacher');
     const tt = Number(conn.prepare(`INSERT INTO tasks (code, title, kind, branch_id, assignee_user_id, progress, created_by, created_at) VALUES (?, 'Giao GV VH1-16', 'teacher_task', ?, ?, 'not_started', ?, ?)`)
       .run(mg.nextCode(conn), MB, gvTam.userId, ql.userId, new Date().toISOString()).lastInsertRowid);
     accounts.setRoles(P.admin, gvTam.userId, [{ role: 'teacher', branches: ['CP'] }]);
-    assert(mot('SELECT assignee_user_id u FROM tasks WHERE id = ?', tt).u === gvTam.userId, 'teacher_task giữ người');
+    assert(mot('SELECT assignee_user_id u FROM tasks WHERE id = ?', tt).u === null, 'N203 #3: teacher_task của người hết vai về Chưa giao (như branch_ops)');
     const w = tao(cx, { assigneeUserId: gvcn.userId });
     const duLieu = Buffer.from('%PDF-1.4 bao gia VH1-16');
     const f = await att.addFile(gvcn, { ownerType: 'task', ownerId: w.id, fileName: 'bao-gia.pdf', data: duLieu, mimeType: 'application/pdf' });

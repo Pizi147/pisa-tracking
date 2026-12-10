@@ -3235,7 +3235,9 @@ function caseTrongPhamVi(p: Principal, f: CaseFilters): MappedCase[] {
 
   const rows = conn
     .prepare(
-      `SELECT sc.*,
+      /* N201: chỉ cột sos_cases mà phần dựng dòng dưới đọc (bảng 47 cột — Turso trả từng ô kèm vỏ; `sc.*` từng là câu nặng thứ hai của Học viên & Lớp CX). */
+      `SELECT sc.id, sc.origin_kind, sc.attempt_id, sc.sos_level, sc.kck, sc.urgency, sc.summary, sc.title, sc.category, sc.topic, sc.status,
+              sc.disposition, sc.detected_at, sc.created_at, sc.owner_user_id, sc.parallel, sc.tam, sc.previous_case_id,
               COALESCE(sc.student_id, a.student_id) AS eff_student_id,
               COALESCE(sc.cycle_id, a.cycle_id) AS eff_cycle_id,
               COALESCE(a.class_id, cur.class_id) AS eff_class_id,

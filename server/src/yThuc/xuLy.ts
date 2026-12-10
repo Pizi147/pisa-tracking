@@ -95,6 +95,8 @@ function viPhamChon(em: EmYThuc, ids: unknown): number[] {
     const t = em.viPham.get(id);
     if (!t) throw badRequest('Một vi phạm đã chọn không thuộc học viên này (hoặc đã bị xoá) — mở lại panel.');
     if (t.t === 'da_xu_ly' || t.t === 'cho_duyet') throw badRequest('Một vi phạm đã chọn đã được xử lý hoặc đang chờ Head duyệt — mở lại panel.');
+    const cy = em.dsViPham.find((v) => v.id === id)?.cycleId;
+    if (cy != null && em.chuoi.length && !em.chuoi.includes(cy)) throw badRequest('Một vi phạm đã chọn thuộc lộ trình đã kết thúc — chỉ xem, không xử lý ở lộ trình mới.');   // N203
   }
   return list;
 }

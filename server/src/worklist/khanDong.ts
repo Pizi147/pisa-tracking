@@ -9,9 +9,9 @@ import { db, tx } from '../db.ts';
 import type { Principal } from '../permissions.ts';
 import { badRequest, conflict, forbidden, notFound, nowIso } from '../util.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
-import { GROUP_META, myWork, type WorkGroupKey, type WorkItem } from './mywork.ts';
+import { GROUP_META, NHOM_VIEC_TVV, myWork, type WorkGroupKey, type WorkItem } from './mywork.ts';
 import { phamViXemViec } from './xemViec.ts';
-import { giaoCuaDong, quanKhanCn } from './giaoViec.ts';
+import { giaoCuaDong, quanKhanCn, vaiHeadQt } from './giaoViec.ts';
 import { khoaCoKhan } from '../../../shared/domain/index.ts';
 import { MINI_TEST_CHO_SQL, MINI_TEST_TOI_LUOT_SQL } from '../normal/cuoiKhoa.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -21,10 +21,13 @@ const TRAN_KHOA = 300;
 /** Việc theo luật (đi `viec_khan_dong`): không giao được, không phải việc khung (khung chưa có id vẫn đi khối giao), không phải dòng gộp. */
 /* YT-3 rà PTA (6): việc chính "SOS · {HV}" (`sos_cha:`) là MỘT việc dù lồng việc con — Khẩn của chính nó (không lan việc con). */
 export const laViecLuat = (x: WorkItem & { con?: readonly unknown[] | null }) => !giaoCuaDong(x) && !x.khungViec && (!x.con?.length || x.key.startsWith('sos_cha:'));
+/** N203 ② (chủ SP 10/12): việc theo luật phía TVV (+ Chốt ngày thi) — Head / Quản trị / CX / GĐCN; việc học thuật của GV (Case, chấm, Mini Test…) — Head / GĐCN / Quản trị. */
+const quanKhanViecLuat = (p: Principal, it: WorkItem): boolean =>
+  NHOM_VIEC_TVV.has(it.group) || it.key.startsWith('chot-ngay-thi:') ? quanKhanCn(p, it.cn ?? null, [it.ownerId]) : vaiHeadQt(p, it.cn ?? null);
 /** `khanDuoc` cho việc theo luật (0 câu — vai nạp sẵn): người xem bật / tắt được Khẩn ở panel. Dòng gộp: theo từng việc bên trong. */
 export function ganKhanDuoc(p: Principal, dong: readonly (WorkItem & { con?: readonly WorkItem[] | null })[] | undefined): void {
   for (const it of dong ?? []) {
-    for (const x of [it, ...(it.con ?? [])]) if (laViecLuat(x) && quanKhanCn(p, x.cn ?? null)) (x as WorkItem & { khanDuoc?: boolean }).khanDuoc = true;
+    for (const x of [it, ...(it.con ?? [])]) if (laViecLuat(x) && quanKhanViecLuat(p, x)) (x as WorkItem & { khanDuoc?: boolean }).khanDuoc = true;
   }
 }
 
@@ -43,7 +46,7 @@ export function datKhanDong(p: Principal, body: { khoa?: unknown; khan?: unknown
   const it = myWork(p, { nguoi: 'tat-ca', chiNhom: new Set([body.nhom as WorkGroupKey]) }).items?.find((x: WorkItem) => x.key === khoa);
   if (!it) throw notFound('Việc này không còn — có thể đã xong. Tải lại danh sách.');
   if (!laViecLuat(it)) throw badRequest('Việc này bật Khẩn cấp ở khối Phụ trách · Hạn của việc.');
-  if (!quanKhanCn(p, it.cn ?? null)) throw forbidden('Chỉ Head, Quản trị, CX hoặc GĐCN của chi nhánh bật / tắt được Khẩn cấp.');
+  if (!quanKhanViecLuat(p, it)) throw forbidden(NHOM_VIEC_TVV.has(it.group) ? 'Chỉ Head, Quản trị, CX hoặc GĐCN của chi nhánh bật / tắt được Khẩn cấp.' : 'Việc học thuật: chỉ Head, GĐCN hoặc Quản trị của chi nhánh bật / tắt được Khẩn cấp.');
   const khan = body.khan;
   const CHAM = 'Khẩn cấp vừa được người khác đổi — mở lại việc để xem.';
   /* Rà bảo mật #2558: cờ theo khoá CỜ (`khoaCoKhan` — bỏ |q, |u{người}) + HẠN lúc bật; dòng cũ khác hạn = cờ của việc đã xong → coi như chưa bật, bật lại ghi đè. */
@@ -86,5 +89,5 @@ export function khanViecCase(p: Principal, caseId: number, k: string | null | un
       WHERE iv.id = ? AND ${MINI_TEST_CHO_SQL()} AND ${MINI_TEST_TOI_LUOT_SQL()} ORDER BY m.id LIMIT 1`).get(vt.paId, demoToday()) as { id: number; han: string | null } | undefined : undefined;
   const [k2, n2, han] = mt ? [`minitest:${mt.id}`, 'mini_test', mt.han ?? null] : [khoa, nhom, vt.han ?? null];
   const r = db().prepare('SELECT han FROM viec_khan_dong WHERE khoa = ?').get(khoaCoKhan(k2)) as { han: string | null } | undefined;
-  return { khoa: k2, nhom: n2, khan: !!r && (r.han ?? null) === han, duoc: quanKhanCn(p, cn) };
+  return { khoa: k2, nhom: n2, khan: !!r && (r.han ?? null) === han, duoc: vaiHeadQt(p, cn) };   // N203 ②: Case = học thuật
 }
