@@ -11,6 +11,7 @@ import { BranchFilter, useChiNhanhMacDinh } from '../../ui/Filters.tsx';
 import { NganXepHangLoat } from './keHoach/NganXepHangLoat.tsx';
 import { NganXepLichMt } from './keHoach/NganXepLichMt.tsx';
 import { LopKeHoach } from './keHoach/LopKeHoach.tsx';
+import { taiTruocLuoiFT, useGopTaiLaiLuoiFT } from './keHoach/luoiNhieuLop.ts';
 import { boMonLich, chuanHoaMaLop, kyHieuLop, mondayOfDate, tenMon, tenMonNgan, tuanLich } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import type { Data as LichSapToiData } from '../worklist/Highlights.tsx';
@@ -72,6 +73,7 @@ export function KeHoachTestTab() {
   useEffect(() => { setChoNut(document.getElementById('test-nut-trang')); }, []);
 
   const lopFT = useMemo(() => (data?.lop ?? []).filter((l) => l.loai === 'ft'), [data]);
+  useGopTaiLaiLuoiFT(moList.filter((id) => lopFT.some((l) => l.id === id)));   // N201: ghi xong, các lớp FT đang mở tải lại bằng GET lô
   const lopThuong = useMemo(() => (data?.lop ?? []).filter((l) => l.loai === 'thuong'), [data]);
   const coCaHai = lopFT.length > 0 && lopThuong.length > 0;
   const loaiTheoLop = classIdParam ? data?.lop.find((l) => l.id === classIdParam)?.loai : undefined;
@@ -151,6 +153,7 @@ export function KeHoachTestTab() {
     if (!k) return;
     const khop = lopFT.filter((l) => (opts.lop === undefined || l.id === opts.lop) && khopSo[k](l));
     const mo = opts.moHet ? khop : khop.slice(0, 1);
+    taiTruocLuoiFT(mo.filter((l) => !moList.includes(l.id)).map((l) => l.id));   // N201: mở nhiều lớp = GET lô
     setMoList((m) => [...m.filter((id) => !mo.some((l) => l.id === id)), ...mo.map((l) => l.id)]);
   };
   const boLopLoc = () => {
@@ -183,7 +186,10 @@ export function KeHoachTestTab() {
   const nutMoHet = !!session?.nav?.testPlan && danhSach.length > 0 && (
     /* GD-11b (mockup ⑦ B1, G2 "nút là nút"): nút nhỏ, không chữ link. */
     <button type="button" className="btn btn-sm max-sm:min-h-[44px]" aria-pressed={moHet}
-      onClick={() => setMoList((m) => [...m.filter((id) => !danhSach.some((l) => l.id === id)), ...(moHet ? [] : danhSach.map((l) => l.id))])}>{moHet ? t('Thu gọn tất cả') : t('Mở tất cả lớp')}</button>
+      onClick={() => {
+        if (!moHet) taiTruocLuoiFT(danhSach.filter((l) => l.loai === 'ft' && !moList.includes(l.id)).map((l) => l.id));   // N201: mở tất cả = GET lô, không mỗi lớp một GET
+        setMoList((m) => [...m.filter((id) => !danhSach.some((l) => l.id === id)), ...(moHet ? [] : danhSach.map((l) => l.id))]);
+      }}>{moHet ? t('Thu gọn tất cả') : t('Mở tất cả lớp')}</button>
   );
   const lopChon = [...moList].reverse().map((id) => data?.lop.find((l) => l.id === id)).find((l) => l && l.loai === loai) ?? null;
   const lyDoTat = hopMo ? t('Đóng hộp kỹ năng trước') : undefined;

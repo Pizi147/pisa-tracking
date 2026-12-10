@@ -799,6 +799,23 @@ api.get('/ke-hoach-test/lop', requireAuth, wrap((req) =>
 
 api.get('/ke-hoach-test/ft/:classId', requireAuth, wrap((req) =>
   keHoachSvc.chiLich(principalOf(req), pInt(req, 'classId'), keHoachSvc.luoiFT(principalOf(req), pInt(req, 'classId')))));
+/**
+ * N201: lưới NHIỀU lớp FT một request (`?phan=3,4,…` — quy ước `taiTruocGop` như `/classes/:id/ho-so`): "Mở tất cả lớp", ngăn Xếp lịch MT, tải lại sau lưu.
+ * Cùng `luoiFT` + `chiLich` như route lẻ; lớp lỗi (403 / 404) trả phần lỗi của nó, web tự gọi lẻ lớp đó. Web gửi ≤ 8 lớp / request (~11 câu mỗi lớp, trần 100 câu).
+ */
+api.get('/ke-hoach-test/ft', requireAuth, wrap((req) => {
+  const p = principalOf(req);
+  const ids = [...new Set((qStr(req, 'phan') ?? '').split(','))].map(Number);
+  if (!ids.length || ids.length > 8 || ids.some((id) => !Number.isInteger(id) || id <= 0)) throw badRequest('Danh sách lớp không hợp lệ.');
+  const out: Record<string, unknown> = {};
+  for (const id of ids) {
+    try { out[id] = { status: 200, data: keHoachSvc.chiLich(p, id, keHoachSvc.luoiFT(p, id)) }; } catch (e) {
+      if (!(e instanceof HttpError)) throw e;
+      out[id] = { status: e.status, error: e.message };
+    }
+  }
+  return out;
+}));
 
 /** Đọc object tuần `{ listening: periodId, … }` — từng giá trị qua `toInt`, kỹ năng lạ bị bỏ. */
 function tuanTheoKyNang(v: any): Record<string, number> {

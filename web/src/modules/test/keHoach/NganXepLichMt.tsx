@@ -89,7 +89,7 @@ function XepTheoTuan({ chiNhanhDau, lopDs, lopMoSan, onClose, onDone, tabs }: Ng
   });
   const [tim, setTim] = useState('');
 
-  /* Lưới từng lớp đã chọn — route GET có sẵn (Q4), không route mới. */
+  /* Lưới từng lớp đã chọn — N201: một GET lô `/ke-hoach-test/ft?lop=` (cùng `luoiFT` từng lớp như route lẻ Q4). */
   const [taiLai, setTaiLai] = useState(0);
   const luoi = useLuoiNhieuLop(lopChon, taiLai, (e) => toast.push('error', e.message ?? t('Không tải được lớp.')));   // N201: chỉ tải lớp mới chọn
 
