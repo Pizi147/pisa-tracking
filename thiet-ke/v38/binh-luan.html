@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bình luận trong việc · v38</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../v23/v23.css">
+<link rel="stylesheet" href="../v27/v24-chep.css">
+<link rel="stylesheet" href="../v27/v27.css">
+<link rel="stylesheet" href="../v30/v30.css">
+<link rel="stylesheet" href="../v34/v34.css">
+<link rel="stylesheet" href="../v35/v35.css">
+<link rel="stylesheet" href="v38.css">
+<style>.nut-mk { font:600 13px 'Be Vietnam Pro'; padding:5px 10px; border-radius:6px; border:1px solid #7f8aa6; background:#fff; color:#141a2b; cursor:pointer; } #mk-bao { min-height:20px; font:600 13px 'Be Vietnam Pro'; color:#4a3a06; } #mk-bao:not(:empty) { background:#fffbea; border:1px dashed #d9a93a; border-radius:6px; padding:3px 8px; justify-self:start; }</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chev" viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+  <symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.75M8 4.9v.2"/></symbol>
+  <symbol id="i-them" viewBox="0 0 16 16"><path d="M3.5 8h.01M8 8h.01M12.5 8h.01" stroke-width="2.4"/></symbol>
+  <symbol id="i-khan" viewBox="0 0 16 16"><path d="M9.2 1 3 9.2h4L6.3 15 13 6.4H8.8z"/></symbol>
+  <symbol id="i-lui" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></symbol>
+  <symbol id="i-link" viewBox="0 0 16 16"><path d="M6.8 9.2a2.8 2.8 0 0 0 4 0l2-2a2.8 2.8 0 0 0-4-4l-.8.8M9.2 6.8a2.8 2.8 0 0 0-4 0l-2 2a2.8 2.8 0 0 0 4 4l.8-.8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></symbol>
+  <symbol id="i-tep" viewBox="0 0 16 16"><path d="M12.5 7.5 8 12a2.8 2.8 0 0 1-4-4l5-5a1.9 1.9 0 0 1 2.7 2.7l-4.8 4.8a1 1 0 0 1-1.4-1.4L9.6 5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 16 16"><path d="M6 4.5h7M6 8h7M6 11.5h7M3 4.5h.01M3 8h.01M3 11.5h.01"/></symbol>
+  <symbol id="i-tam" viewBox="0 0 16 16"><path d="M6 4v8M10 4v8"/></symbol>
+  <symbol id="i-chuong" viewBox="0 0 16 16"><path d="M4 11.5V7a4 4 0 0 1 8 0v4.5l1 1H3zM6.8 14h2.4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 16 16"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></symbol>
+  <symbol id="i-canh" viewBox="0 0 16 16"><path d="M8 2.2 14.2 13H1.8zM8 6.5v3M8 11.3v.2"/></symbol>
+  <symbol id="i-nguoi" viewBox="0 0 16 16"><circle cx="8" cy="5.5" r="2.75"/><path d="M2.75 14c.6-2.9 2.7-4.4 5.25-4.4s4.65 1.5 5.25 4.4"/></symbol>
+  <symbol id="i-tim" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.4 10.4 14 14"/></symbol>
+  <symbol id="i-gui" viewBox="0 0 16 16"><path d="M2.5 8 13.5 2.5 10.5 13.5 7.5 9z M7.5 9 13.5 2.5"/></symbol>
+  <symbol id="i-tra" viewBox="0 0 16 16"><path d="M6.5 4 2.5 8l4 4M2.5 8h7a4 4 0 0 1 4 4v1"/></symbol>
+</svg>
+
+<div class="vo">
+  <aside class="ben" aria-label="Mục lục mockup">
+    <div>
+      <h1>v38 · Bình luận trong việc (N194)</h1>
+      <p class="nho">Khối <b>Bình luận</b> ở MỌI panel việc (khung chung + panel lô), ngay trên Nhật ký. Ai mở được việc thì đọc + viết; trả lời một tầng. Dựng trên khung v30 → v35. Dữ liệu demo, hôm nay thứ Hai 30/11/2026. Ghi chú vàng nằm NGOÀI giao diện. Chi tiết: <code>binh-luan-ghi-chu.md</code></p>
+    </div>
+    <section class="gc" id="ghi-chu" aria-live="polite"></section>
+    <nav class="ml" id="muc-luc" aria-label="Mục lục"></nav>
+  </aside>
+  <main class="chinh">
+    <div class="dk" id="dieu-khien" aria-label="Điều khiển mockup"></div>
+    <div id="mk-bao" role="status"></div>
+    <div id="khung"></div>
+  </main>
+</div>
+
+<script src="../v30/v30-du-lieu.js"></script>
+<script>
+/* MỤC LỤC: s = trạng thái · g = ghi chú NGOÀI giao diện [trang, vai, thử, khác hiện trạng, nhãn] */
+const V = { nhom: 'ythuc', viec: 'gt1' };
+const MUC_LUC = [
+  ['A · Việc lẻ · 1440', [
+    { id: 'a1', t: 'Rỗng · chưa ai bình luận', s: { ...V, vai: 'bpxl', bl: 'rong' }, g: ['Công việc › Ý thức › Hẹn PH gặp GVCN', 'BPXL · Lương Thu Trang (phụ trách)', 'Bấm ô “Viết bình luận…”, gõ, Ctrl + Enter.', 'Trước: việc chỉ có Mô tả · Kết quả · Tuyến · Nhật ký, trao đổi phải nhắn ngoài. Nay: khối Bình luận ngay trên Nhật ký; rỗng chỉ là một ô, không câu giải thích.', []] },
+    { id: 'a2', t: 'Có 3 bình luận · một luồng 2 trả lời', s: { ...V, vai: 'head', pv: 'tat', bl: 'co' }, g: ['Hẹn PH gặp GVCN', 'Head · Nguyễn Khánh Vy (người giao)', 'Bấm “Trả lời” ở bất kỳ dòng nào. Bấm ⋯ ở bình luận của mình.', 'Cũ trên, mới dưới (đọc như hội thoại). Trả lời thụt MỘT tầng; trả lời một trả lời vẫn vào cùng luồng. “đã sửa” sau giờ.', []] },
+    { id: 'a3', t: 'Đang viết trả lời', s: { ...V, vai: 'gv', bl: 'co', blTra: 1, blNhapTra: 'Thứ Năm chị dạy tới 17:15, 17:30 được. Chị mang bảng điểm MT2 của em' }, g: ['Hẹn PH gặp GVCN', 'GVCN · Trần Ngọc Hà (theo dõi)', 'Gõ tiếp, Ctrl + Enter. Bấm ✕ (nháp giữ, chấm vàng ở “Trả lời”).', 'Ô trả lời mở NGAY dưới luồng, ghi rõ trả lời ai. Người theo dõi chỉ đọc việc vẫn bình luận được (quyền = quyền đọc việc).', []] },
+    { id: 'a4', t: 'Đang viết bình luận mới', s: { ...V, vai: 'tvv', bl: 'co', blNhap: 'PH nhắn lại: chị Thu Hà muốn hỏi thêm về lần trả lại vi phạm thứ 2, nhờ GVCN mang theo lịch sử vi phạm.' }, g: ['Hẹn PH gặp GVCN', 'TVV · Phan Mai (theo dõi)', 'Bấm Gửi.', 'Ô soạn = OSoan sẵn có (B · I · U · • · 🔗), Gửi ở cuối thanh. Chữ đang gõ giữ khi đóng panel (useNhap).', []] },
+    { id: 'a5', t: 'Gửi lỗi · chữ giữ nguyên', s: { ...V, vai: 'tvv', bl: 'co', blNhap: 'PH nhắn lại: chị Thu Hà muốn hỏi thêm về lần trả lại vi phạm thứ 2, nhờ GVCN mang theo lịch sử vi phạm.', blTt: 'loi' }, g: ['Hẹn PH gặp GVCN', 'TVV', 'Bấm Gửi lại.', 'Không báo đã gửi khi máy chủ chưa nhận; ô viền đỏ, chữ còn nguyên, lý do + Gửi lại ngay dưới ô.', []] },
+    { id: 'a6', t: 'Menu ⋯ · bình luận của mình', s: { ...V, vai: 'head', pv: 'tat', bl: 'co', blMenu: 1 }, g: ['Hẹn PH gặp GVCN', 'Head (người viết)', 'Bấm Sửa / Xoá.', '⋯ chỉ hiện ở bình luận của mình (QT / Admin: thêm Xoá ở mọi bình luận). Không Sửa bình luận người khác.', []] },
+    { id: 'a7', t: 'Đang sửa · rời ô là lưu', s: { ...V, vai: 'head', pv: 'tat', bl: 'co', blSua: 1 }, g: ['Hẹn PH gặp GVCN', 'Head', 'Sửa chữ, bấm ra ngoài: lưu + “đã sửa” + Hoàn tác. Esc: bỏ thay đổi.', 'Như Mô tả / Kết quả: không nút Huỷ (luật không Huỷ sửa); đường lui = Hoàn tác ở thông báo.', []] },
+    { id: 'a8', t: 'Đã xoá · Hoàn tác', s: { ...V, vai: 'head', pv: 'tat', bl: 'co', blXoa: [1], blToast: 'xoa' }, g: ['Hẹn PH gặp GVCN', 'Head', 'Bấm Hoàn tác ở thông báo.', 'Xoá mềm. Bình luận có trả lời → giữ chỗ mờ “Bình luận đã xoá” để luồng còn đọc được; không trả lời → dòng biến mất sau khi thông báo hết.', []] },
+    { id: 'a9', t: 'Mở từ chuông · bình luận được tô', s: { ...V, vai: 'bpxl', bl: 'co', blTo: 4 }, g: ['Chuông › Cập nhật › “Phan Mai bình luận · Hẹn PH gặp GVCN”', 'BPXL (phụ trách)', '—', 'Chuông báo phụ trách · người giao · người theo dõi (trừ người viết); trả lời báo thêm người viết bình luận gốc. Mở tin = mở panel, cuộn tới bình luận, viền nhấn 3 giây.', []] },
+    { id: 'a10', t: 'Bình luận tiếng Anh · Dịch', s: { ...V, vai: 'head', pv: 'tat', bl: 'co', blDich: [3] }, g: ['Hẹn PH gặp GVCN', 'Head', 'Bấm “Xem bản gốc”.', 'Nút Dịch = ChuDich sẵn có: chỉ hiện khi chữ khác ngôn ngữ giao diện; bản dịch tại chỗ, chữ gốc không đổi.', []] },
+  ]],
+  ['B · Loại việc khác', [
+    { id: 'b1', t: 'Case › Kết quả PA', s: { vai: 'gv', nhom: 'case', viec: 'k7', bl: 'case' }, g: ['Công việc › Case & phương án', 'GVCN', '—', 'Cùng khối, cùng chỗ (trên Nhật ký) ở mọi loại việc của khung chung.', []] },
+    { id: 'b2', t: 'Trao đổi với PH theo lô', s: { vai: 'tvv', nhom: 'ythuc', viec: 'b5', bl: 'lo' }, g: ['Công việc › Trao đổi với PH (lô)', 'TVV · Phan Mai', 'Gõ bình luận.', 'Panel lô: bình luận của CẢ lô, dưới danh sách HV, trên Nhật ký. Bình luận riêng một HV → mở việc lẻ qua “Tuyến · Nhật ký ›”.', []] },
+  ]],
+  ['C · 1280 · 375 · sáng', [
+    { id: 'k1', t: '1280 · có luồng', s: { ...V, vai: 'head', pv: 'tat', kb: '1280', bl: 'co' }, g: ['Hẹn PH gặp GVCN', 'Head', '—', 'Nửa màn: không cuộn ngang, tên + vai + giờ xuống dòng gọn.', []] },
+    { id: 'k2', t: '375 · có luồng', s: { ...V, vai: 'head', kb: '375', bl: 'co' }, g: ['Hẹn PH gặp GVCN', 'Head', '—', 'Trả lời thụt nhỏ hơn (28 px); Trả lời · ⋯ vùng bấm ≥ 44 px.', []] },
+    { id: 'k3', t: '375 · đang trả lời', s: { ...V, vai: 'gv', kb: '375', bl: 'co', blTra: 1, blNhapTra: 'Thứ Năm chị dạy tới 17:15, 17:30 được.' }, g: ['Hẹn PH gặp GVCN', 'GVCN', '—', 'Gửi rộng hết hàng, cao 44.', []] },
+    { id: 'k4', t: '375 · rỗng', s: { ...V, vai: 'bpxl', kb: '375', bl: 'rong' }, g: ['Hẹn PH gặp GVCN', 'BPXL', '—', '—', []] },
+    { id: 'k5', t: 'Sáng · có luồng', s: { ...V, vai: 'head', pv: 'tat', mau: 'sang', bl: 'co' }, g: ['Hẹn PH gặp GVCN', 'Head', '—', '—', []] },
+  ]],
+];
+</script>
+<script src="../v30/v30-panel.js"></script>
+<script src="../v30/v30.js"></script>
+<script src="../v34/v34.js"></script>
+<script src="../v35/v35-dau-trang.js"></script>
+<script src="../v35/v35-bao-ph-lo.js"></script>
+<script src="v38-binh-luan.js"></script>
+</body>
+</html>

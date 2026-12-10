@@ -108,7 +108,7 @@ function vaoThungRac(m: any, cn: number): void {
   const bp = ids('SELECT id FROM viec_bao_ph WHERE measure_id = ? OR bao_lai_cua = ?', m.id, m.id);
   const tl = ids('SELECT id FROM vi_pham_tra_lai WHERE measure_id = ?', m.id);
   for (const [loai, ds, bang] of [['bao_ph', bp, 'viec_bao_ph'], ['tra_lai', tl, 'vi_pham_tra_lai']] as const) {
-    for (const [b, cot] of [['viec_theo_doi', 'ref_id'], ['viec_giao_lan', 'ref_id'], ['viec_han_lan', 'viec_id'], ['viec_mo_ta', 'ref_id'], ['viec_ten', 'ref_id'], ['viec_ket_qua', 'ref_id'], ['viec_khan', 'ref_id']] as const) {
+    for (const [b, cot] of [['viec_theo_doi', 'ref_id'], ['viec_giao_lan', 'ref_id'], ['viec_han_lan', 'viec_id'], ['viec_mo_ta', 'ref_id'], ['viec_ten', 'ref_id'], ['viec_binh_luan', 'ref_id'], ['viec_ket_qua', 'ref_id'], ['viec_khan', 'ref_id']] as const) {
       chup.chay(`DELETE FROM ${b} WHERE loai = '${loai}' AND ${cot} IN (${DS_JSON})`, ds);
     }
     chup.chay(`DELETE FROM ghi_dao WHERE loai = 'giao_viec' AND bang = '${bang}' AND doi_tuong_id IN (${DS_JSON})`, ds);

@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
+import { DauMuc } from '../../ui/DauMuc.tsx';
 import { bacNgan, fmtBand, ngayGioHop, mucHan } from '@shared/domain/index.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -164,10 +165,10 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: 
   });
 
   return (
-    <section className={`tn ${className ?? ''}`} aria-label={t('Tuyến · {ten}', { ten: tuyen.tieuDe })}>
+    <section className={`tn muc-pn ${className ?? ''}`} aria-label={t('Tuyến · {ten}', { ten: tuyen.tieuDe })}>
       <div className="tn-dau">
         {/* L14 (chủ SP 07/12): không lặp tên tuyến — panel / dòng / thẻ chứa khối đã ghi; tên vẫn đọc qua aria-label của khối. */}
-        <h3>{t('Tuyến')}</h3>
+        <DauMuc chu={t('Tuyến')} />
         <span className="phai">
           <span className="tien">{t('Xong')} <b>{tuyen.xong}/{tuyen.tong}</b></span>
           <NutLuat label={t('Về tuyến')} phai>

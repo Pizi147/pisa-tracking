@@ -22,6 +22,7 @@ import type { Tuyen } from '../yThuc/kieu.ts';
 import { MucViecCon, TuyenViec } from './MucViecCon.tsx';
 import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
 
+import { BinhLuanViec } from './BinhLuanViec.tsx';
 /** `GET /phoi-hop-sos/:id/meeting` — hai phần (Xếp lịch họp · Kết quả meeting) + id việc Trao đổi với PH sau Meeting của TVV. */
 export type MeetingBaPhan = { phoiHopId: number; phan: KhoiGv[]; baoPhId: number | null;
   /** Bối cảnh đầu panel (G8a): SOS của lượt · ngày + GVCN xác nhận · ghi chú GVCN · PH (null = người xem không được thấy liên hệ). */
@@ -104,7 +105,8 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
         {/* Chủ SP 03/12: việc con SOS không dòng Phụ huynh / SĐT (hồ sơ HV vẫn có). */}
         {!htMoi && <PhanMeeting g={minh} dat={datPhan} reload={reload} trongPanel baoChan={setNutPhan} huyNgoai={coHuy} />}
         <MucViecCon g={minh} onDoi={reload} coTuyen />
-        <LichSuGap menu so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
+        <BinhLuanViec loai={minh.loai} id={minh.id} />
+        <LichSuGap menu muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
           <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
         </LichSuGap>
       </div>
@@ -124,7 +126,8 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
         ]} />}
         {phan.map((g) => <PhanMeeting key={g.id} g={g} dat={datPhan} reload={reload} />)}
         {bp.g && <DongBaoPh g={bp.g} />}
-        <LichSuGap menu so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
+        <BinhLuanViec loai="phoi_hop" id={it.phoiHopId} />
+        <LichSuGap menu muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
           <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
         </LichSuGap>
       </div>

@@ -8,6 +8,7 @@ import { lucVn } from './gioVn.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { t } from '@shared/i18n/index.ts';
 
+import { BinhLuanViec } from './BinhLuanViec.tsx';
 /**
  * LPB-3 (N73 ⑤, mockup v28 L6a–L6d): KHUNG VIỆC CHUNG trên panel SẴN CÓ của việc TVV (Chốt ngày thi · Bước tiếp · KQ thi thật), Bàn giao (lớp · môn · đổi GV) và
  * việc Head (Chốt lộ trình · Xét lại · Xếp lịch MT). Dòng Công việc mang `khungViec` (máy chủ LPB-1) → `BocThan` → `KhungPanel` bọc thân panel chính:
@@ -63,20 +64,20 @@ function KhungViecChung({ k, onXoa, children }: { k: KhungCuaViec; onXoa?: () =>
   const g = gv.g;
   if (!g) return <KheCuoi.Provider value={null}>{children}</KheCuoi.Provider>;
   const lichSu = dongLichSuGiao(g, hn).sort((a, b) => b.luc.localeCompare(a.luc));
-  const conDuoc = g.mo && (!!g.viecCon?.length || !!g.quanViecCon);
   return (
     <>
       <div className="pt-4"><KhoiGiaoViec g={g} dat={gv.dat} reload={gv.reload} onDaDoi={() => invalidate('/my-work')} onXoa={onXoa} /></div>
-      <KheCuoi.Provider value={setCuoi}>{children}</KheCuoi.Provider>
-      {(conDuoc || lichSu.length > 0 || cuoi) && (
-        <div className="flex flex-col gap-4 pt-4">
-          <MucViecCon g={g} onDoi={gv.reload} />
-          <LichSuGap menu so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
-            <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
-          </LichSuGap>
-          {cuoi}
-        </div>
-      )}
+      {/* N196: thân riêng của panel — khối nào chưa là mục (`.muc-pn`) vẫn được kẻ ngăn như một mục. */}
+      <div className="than-rieng"><KheCuoi.Provider value={setCuoi}>{children}</KheCuoi.Provider></div>
+      {/* N194: Bình luận luôn có (ô viết) → khối dưới luôn vẽ. */}
+      <div className="flex flex-col gap-4 pt-4">
+        <MucViecCon g={g} onDoi={gv.reload} />
+        <BinhLuanViec loai={g.loai} id={g.id} />
+        <LichSuGap menu muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
+          <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
+        </LichSuGap>
+        {cuoi}
+      </div>
     </>
   );
 }

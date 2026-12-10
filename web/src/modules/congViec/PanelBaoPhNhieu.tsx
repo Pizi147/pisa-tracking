@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { DauMuc } from '../../ui/DauMuc.tsx';
 import { api } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
@@ -15,6 +16,7 @@ import { PanelBaoPhTvv } from './PanelBaoPhTvv.tsx';
 import { KhoiGiaoViec, dongLichSuGiao, thaoTacChung, useGiaoViec, type KhoiGv, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
 import { DauEmBaoPh, chiXemAi, ThanEmBaoPh, useEmBaoPh, type EmLo } from './KhoiEmBaoPh.tsx';
 
+import { BinhLuanViec } from './BinhLuanViec.tsx';
 type Con = NonNullable<WorkItem['con']>[number];
 /** Chữ nguồn của lô (dòng việc) → tiêu đề nói rõ việc (mockup v35: "Gọi PH báo kết quả Progress · 3 HV"). */
 const nguonCua = (it: WorkItem) => (it.con?.[0]?.contextLabel ?? it.contextLabel ?? '').split(' · ').map((x) => dich(x));
@@ -103,14 +105,16 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
       <div className="flex flex-col gap-4 pt-4">
         {gv.g && <KhoiGiaoViec g={gv.g as KhoiGv} dat={gv.dat} reload={gv.reload} onDaDoi={reload} anChu thaoTac={thaoTac} oHt={tien}
           sauHan={hanKhac ? <span className="text-[13px] text-dim">· {t('{n} HV khác', { n: hanKhac })}</span> : null} />}
-        {!lo ? <Skeleton rows={4} /> : (
+        {!lo ? <Skeleton rows={4} /> : <div className="muc-pn">
+          <DauMuc chu={t('Học viên')} so={ds.length} />
           <ul className="lo-ds" aria-label={t('Học viên trong lô')}>
             {ds.map((c) => lo[c.viecId!] && <DongEm key={c.viecId} c={c} em={lo[c.viecId!]} mo={moThat === c.viecId} tuanChinh={tuanChinh} nguon={laChuyenLop ? t('Chuyển lớp') : nguon[0] ?? ''} goiY={goiY}
               onMo={(m) => setMo(m ? c.viecId! : null)} onDoi={sauDoi(c.viecId!)} onLe={() => setLe(c)} />)}
           </ul>
-        )}
+        </div>}
         {/* PTA chốt 09/12 (XM ⋯ mockup p1): không ⋯ một mục — Nhật ký gập cuối lô, cùng kiểu panel lẻ (đổi người / hạn / theo dõi của lô). */}
-        <LichSuGap menu so={gv.g?.lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
+        <BinhLuanViec loai="bao_ph" id={gv.g?.id} />
+        <LichSuGap menu muc so={gv.g?.lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
           <DsLichSu dong={dongLichSuGiao(gv.g, hn).sort((a, b) => b.luc.localeCompare(a.luc)).map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
         </LichSuGap>
       </div>

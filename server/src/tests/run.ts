@@ -9539,6 +9539,8 @@ await runPrN184Tests({ check, assert, conn, TODAY, P, addDays, classId } as any)
 // N187 (chủ SP 10/12): quyết định bậc trong Mô tả · Dịch Mô tả · trả lại cả lần sửa tại chỗ
 const { runPrN187Tests } = bocTep('prN187', await import('./prN187.tests.ts'));
 await runPrN187Tests({ check, checkAsync, assert, conn, TODAY, P, addDays, classId } as any);
+const { runPrN194Tests } = bocTep('prN194', await import('./prN194.tests.ts'));
+await runPrN194Tests({ check, checkAsync, assert, conn, TODAY, P, addDays, classId } as any);
 const { runPrN174Tests } = bocTep('prN174', await import('./prN174.tests.ts'));
 await runPrN174Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 const { runPrTuyenQuaHanTests } = bocTep('prTuyenQuaHan', await import('./prTuyenQuaHan.tests.ts'));

@@ -151,7 +151,7 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
         sauMoTa={gv.g.viPham?.length ? <ViPhamCuaViec ds={gv.g.viPham} hn={homNay ?? ''} onDoi={() => { gv.reload(); onDone?.(); }} /> : null} /></div>}
       <div className="pt-4 empty:hidden"><GopViPham m={m} tickThem={goiGop} onDoi={() => { onDone?.(); lamMoiYThucCua({ studentIds: [m.studentId] }); reload(); gv.reload(); }} /></div>
       <div className="pt-4"><TuyenViec g={gv.g} tuyen={m.tuyen} /></div>
-      <div className="space-y-3 pt-4">
+      <div className="muc-pn space-y-3">
         {m.status !== 'da_duyet' && m.status !== 'done' && <p className="m-0 text-sm text-slate-400">{t('Lần xử lý này không còn chờ "Đã thực hiện" ({statusLabel}).', { statusLabel: m.statusLabel })}</p>}
         {(m.status === 'da_duyet' || m.status === 'done') && <Truong nhan={t('Kết quả')} as="div">
           <ChipRadio nhan={t('Kết quả')} value={m.status === 'done' && ketQua === 'da' ? 'da' : ketQua} onChange={setKetQua} disabled={busy}

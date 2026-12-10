@@ -29,6 +29,7 @@ import * as deNghiBoSvc from '../yThuc/deNghiBo.ts';
 import * as hoanThanhSvc from '../worklist/hoanThanh.ts';
 import * as baoPhSvc from '../yThuc/baoPhTvv.ts';
 import * as giaoViecSvc from '../worklist/giaoViec.ts';
+import * as binhLuanSvc from '../worklist/binhLuan.ts';
 import { laXoaBanGiao, xoaBanGiao } from '../classes/xoaBanGiao.ts';
 import * as ghiDeSvc from '../worklist/ghiDe.ts';
 import * as deNghiHanSvc from '../worklist/deNghiHan.ts';
@@ -2925,6 +2926,30 @@ api.get('/giao-viec/:loai/:id', requireAuth, wrap((req) => {
   }
   /* TUYEN-0: Tình hình học tập (TVV hỏi → GVCN trả lời) không có đường panel riêng · BAOPH-0 Xử lý vi phạm / Đã thực hiện — tuyến đi cùng khối giao việc. */
   return kemTuyen(p, loai, g.id, g);
+}));
+/* N194 (chủ SP 10/12): bình luận + trả lời trong việc — `:loai` = LOAI_GIAO · van_hanh · case; quyền = quyền đọc việc (dịch vụ kiểm). */
+api.get('/binh-luan/:loai/:id', requireAuth, wrap((req) => {
+  maybeSimulateReadError();
+  return binhLuanSvc.dsBinhLuan(principalOf(req), binhLuanSvc.docLoaiBinhLuan(req.params.loai), pInt(req, 'id'));
+}));
+/* { noiDung, traLoiId? } → dòng vừa lưu. */
+api.post('/binh-luan/:loai/:id', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return binhLuanSvc.vietBinhLuan(principalOf(req), binhLuanSvc.docLoaiBinhLuan(req.params.loai), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+}));
+/* { noiDung } — chỉ người viết; Hoàn tác = gửi lại chữ cũ. */
+api.patch('/binh-luan/:id', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return binhLuanSvc.suaBinhLuan(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+}));
+/* Xoá mềm (người viết · Quản trị) · khôi phục = Hoàn tác. */
+api.delete('/binh-luan/:id', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return binhLuanSvc.xoaBinhLuan(principalOf(req), pInt(req, 'id'), true);
+}));
+api.post('/binh-luan/:id/khoi-phuc', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return binhLuanSvc.xoaBinhLuan(principalOf(req), pInt(req, 'id'), false);
 }));
 /* LPB-1 (N73 ⑤): Bàn giao môn (lớp × môn) — id khung (tạo dòng lần đầu) { lopId, mon } → { id }. */
 api.post('/giao-viec/ban_giao_mon/mo', requireAuth, wrap((req) => {

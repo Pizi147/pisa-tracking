@@ -33,6 +33,7 @@ import { KhoiTraLai, useTraLaiViPham } from './TraLai.tsx';
 import { DaThucHienPanel } from './DaThucHienPanel.tsx';
 import { XemXuLyPanel } from './XemXuLyPanel.tsx';
 
+import { BinhLuanViec } from '../congViec/BinhLuanViec.tsx';
 /**
  * TUYEN-1 (mockup v27 T1-375): GVCN chọn cách KHÁC mặc định (chưa lưu) → Tuyến xem trước thêm bước ○ "Head duyệt" (N1) sau bước Xử lý đang ở; các bước sau
  * chờ "sau khi duyệt". Chỉ là bước chưa tới lượt (không việc, không số — N72 ③); người = tên Head máy chủ trả (`tuyen.head`, `headCua` N74) — web không tự đoán.
@@ -590,8 +591,9 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
         {gv.g ? <KhoiGiaoViec g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={onDone} tenHv={d.ten} moTaMacDinh={moTaMd} sauMoTa={khoiVp} /> : khoiVp}
         <TuyenViec g={gv.g} tuyen={xl && cach !== 'nang' && !d.qlApThang ? quaHeadDuyet(d.tuyen, soNgayQl) : d.tuyen} />
         {gv.g && <MucViecCon g={gv.g} onDoi={gv.reload} coTuyen={!!d.tuyen} />}
+        <BinhLuanViec loai="xu_ly" id={gv.g?.id} />
         {gv.g && (() => { const ls = dongLichSuGiao(gv.g, homNay ?? ''); return (
-          <LichSuGap menu so={ls.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}><DsLichSu dong={ls.reverse().map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} /></LichSuGap>
+          <LichSuGap menu muc so={ls.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}><DsLichSu dong={ls.reverse().map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} /></LichSuGap>
         ); })()}
       </div>
     </KhungPanel>

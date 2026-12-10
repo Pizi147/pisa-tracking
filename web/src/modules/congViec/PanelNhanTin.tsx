@@ -17,6 +17,7 @@ import { MuiChev } from '../../ui/HangNhom.tsx';
 import type { TomTuyen, Tuyen } from '../yThuc/kieu.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 
+import { BinhLuanViec } from './BinhLuanViec.tsx';
 /** `GET /giao-viec/nhan_tin/:id` — khối giao việc + bảng em / cặp GV (`xemNhanTin`, máy chủ LPB-0) + tuyến (Đổi GV: một tuyến · Chuyển lớp: chuỗi chấm từng em). */
 type DongEm = { lenhId: number; studentId: number; ten: string; lopCu: { id: number; code: string }; lopMoi: { id: number; code: string } | null; tuan: string;
   trangThai: 'cho' | 'da_chuyen' | 'huy' | 'roi'; lichMock: { ten: string; kieu: 'di_theo' | 'o_lai' | 'huy' }[] };
@@ -104,7 +105,8 @@ export function PanelNhanTin({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
         {nt.loai === 'doi_gv'
           ? <BangDoi doi={nt.doi} hn={hn} />
           : <BangEm em={nt.em} chuoi={g.chuoiTuyen ?? []} hn={hn} />}
-        <LichSuGap menu so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
+        <BinhLuanViec loai={g.loai} id={g.id} />
+        <LichSuGap menu muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
           <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
         </LichSuGap>
       </div>

@@ -47,6 +47,7 @@ import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { NutKhanDong } from '../../ui/NutKhanDong.tsx';
 import { KhoiBanGiao, type BanGiaoCase } from './BanGiaoCase.tsx';
 
+import { BinhLuanViec } from '../congViec/BinhLuanViec.tsx';
 /**
  * MỘT VẤN ĐỀ HỌC VỤ (PR-UX3, N-4, mockup 15 §3) — kể theo hai câu người đọc cần: VẤN ĐỀ gì, và ĐÃ LÀM GÌ (các PA, mỗi PA một
  * thẻ; kết quả các tuần trước ở "Lịch sử cập nhật" thu gọn).
@@ -583,6 +584,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
         {(dsPa.length > 0 || themPaDuoc || !choXacNhan || boTroXn) && paMuc}
         {ketLuan}
       </div>
+      <div className="muc !pt-2"><BinhLuanViec loai="case" id={data.id} /></div>
       <div className="muc !pt-2">
         {/* GD-7 (GD-4c H4 — một kiểu lịch sử): gập "Lịch sử · n" chung; dòng giữ nội dung riêng của Case (điểm, SOS, Xoá kết quả, sửa xem lại). */}
         <LichSuGap so={lichSu.length} className="mb-2">

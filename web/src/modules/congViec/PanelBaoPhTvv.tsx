@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
+import { DauMuc } from '../../ui/DauMuc.tsx';
 import { Link } from 'react-router-dom';
 import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
@@ -29,6 +30,7 @@ import { MucViecCon, TuyenViec } from './MucViecCon.tsx';
 import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
 import { BoViec, DauEmBaoPh, chiXemAi, KHOA_BAO_PH, ThanEmBaoPh, khoiPhucBaoPh, useEmBaoPh, type EmLo } from './KhoiEmBaoPh.tsx';
 
+import { BinhLuanViec } from './BinhLuanViec.tsx';
 /** `GET /y-thuc/bao-ph/:id` (máy chủ `xemViecBaoPh`). */
 type ViecBaoPh = {
   id: number; studentId: number; ten: string; nhan: string; /** N126 ⑰: trao đổi về gì. */ ve: string; han: string; quaHan: boolean; trangThai: 'mo' | 'xong' | 'bo'; nhanTrangThai: string;
@@ -85,8 +87,8 @@ function KhoiChuyenLop({ c }: { c: NonNullable<ViecBaoPh['chuyenLop']> }) {
  */
 function KhoiKhongTvv({ loai, studentId }: { loai: NonNullable<WorkItem['khongTvv']>; studentId: number }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <h3 className="m-0 text-[14px] font-bold">{loai === 'chua_co' ? t('HV chưa có TVV') : t('TVV của HV đã nghỉ')}</h3>
+    <div className="muc-pn flex flex-col gap-1.5">
+      <DauMuc chu={loai === 'chua_co' ? t('HV chưa có TVV') : t('TVV của HV đã nghỉ')} />
       <BoiCanh dong={[[t('TVV'), <span className="font-normal"><span className="text-dim">{loai === 'chua_co' ? t('Chưa gán') : t('Đã nghỉ')}</span> · <Link className="link whitespace-nowrap"
         to={duongHoSoHocVien(studentId, { viec: 'bo-sung' })}>{t('Gán TVV cho HV ›')}</Link></span>]]} />
     </div>
@@ -381,7 +383,8 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
         )}
         {gv.g && !laMeeting && <MucViecCon g={gv.g} onDoi={gv.reload} coTuyen={!!v.tuyen} />}
         {/* GD-4c (H4): một kiểu lịch sử — "Lịch sử · n"; chưa có lần ghi thì không vẽ (lời 40). Chủ SP 22/11 ý 12: luôn gập sẵn. */}
-        <LichSuGap menu so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
+        <BinhLuanViec loai="bao_ph" id={gv.g?.id} />
+        <LichSuGap menu muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
           <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
         </LichSuGap>
       </div>
