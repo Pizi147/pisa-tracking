@@ -3,8 +3,8 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 10/12 ~02:00 — **ĐÃ DEPLOY 10/12 01:47**, DB `pisatracking-261210` (main 05da954f2, tới #2849). Chủ SP: "chạy khá ổn định, mọi thứ khá ok".
-Đợt LÀM NỐT xong hết: 0 PR mở, 0 session con. DB cũ `pisatracking-261202` giữ tới ~17/12 rồi chủ SP xoá.
+Cập nhật: 10/12 chiều — đợt SAU DEPLOY (đề bài `docs/superpowers/specs/2026-12-10-sau-deploy/de-bai.md`, luật N184–N193).
+Đã merge 10/12: #2853 N184 · #2854 N185+N186 · #2855 N188 · #2856 N189+N192 · #2857 N187+N190. Deploy lần trước: 10/12 01:47 DB `pisatracking-261210`.
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -18,10 +18,11 @@ Cập nhật: 10/12 ~02:00 — **ĐÃ DEPLOY 10/12 01:47**, DB `pisatracking-261
 | Đợt vừa xong | `docs/superpowers/specs/2026-12-09-lam-not/` (khop-khac-*) |
 | PR / CI | `gh pr list` |
 
-## Việc tiếp (chờ chủ SP giao)
-- Theo dõi lỗi sau deploy (chủ SP gửi ảnh).
-- pisa-lms (Phong: Task + TVV) — memory `chuyen-giao-lms`, `lms-*`; không push / deploy / migrate, gói gửi PO.
-- Đã dọn 10/12 (session PTA Plan mới): 0 worktree phụ, xoá nhánh đã merge, pisa-mig chỉ còn `mig.sqlite`, npm cache + scratchpad cũ + Temp > 3 ngày. C trống 54 → 56 GB, D 95 → 99 GB. Session "PTA Plan" cũ (local_2f2b0098) app giữ → chủ SP tự archive. "Tracking - LMS Plan" là việc riêng, KHÔNG archive (đã unarchive).
+## Việc đang dở
+- #2858 N191 (bước tiếp đổi được sau thi thật): chủ SP duyệt, chỉ bắt cân chỉnh 3 nút Kết thúc · Học tiếp · Lộ trình mới → session "N188 ô soạn" (local_9f52622f…, worktree bold-maxwell-92be46) đang sửa; xong gửi ảnh mới, chờ "Merge #2858".
+- N193 (TVV báo PH chuyển lớp gộp): hiện trạng đã chụp (đã gộp theo lớp cũ × người phụ trách); đề xuất gộp theo LỚP MỚI + tuần vào — chờ chủ SP quyết.
+- Session "PR N184/N185/N186" (local_bdb4c7dd…) xong hết PR; auto mode chặn archive → chủ SP tự archive.
+- pisa-lms (Phong: Task + TVV) — memory `chuyen-giao-lms`, `lms-*`; "Tracking - LMS Plan" là việc riêng, KHÔNG archive.
 
 ## Ghi chép PTA
 - Sửa plan.md: script Python UTF-8; TRƯỚC merge `git diff --cached --numstat` (đổi hàng nghìn dòng = hỏng CRLF → dừng).
