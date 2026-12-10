@@ -818,7 +818,7 @@ export const TRAN: Record<string, number> = {
   'TVV /hoc-vien-lop/theo-vai?phamVi=chi-nhanh': 31,   // TL-NEN: đo 60 (trước 72); TL-HVL: đo 52 (trước 56); RA-DOC-0611: đo 48; GIAM-DOC-0611: đo 21 (trước 48) — cờ Thiếu thông tin không dựng cả danh sách
   'CX /hoc-vien-lop/theo-vai': 28,   // TL-NEN: đo 73 (trước 84); TL-HVL: đo 64 (trước 70); RA-DOC-0611: đo 62; GIAM-DOC-0611: đo 20 (trước 62) — cờ Thiếu thông tin không dựng cả danh sách
   'CX /hoc-vien-lop/theo-vai?branchId=1': 30,   // TL-NEN: đo 67 (trước 79); TL-HVL: đo 58 (trước 62); RA-DOC-0611: đo 56; GIAM-DOC-0611: đo 20 (trước 56) — cờ Thiếu thông tin không dựng cả danh sách
-  'ADMIN /hoc-vien-lop': 60,   // TL-NEN: đo 52 (trước 69); TL-HVL: đo 48 (trước 51)
+  'ADMIN /hoc-vien-lop': 58,   // TL-NEN: đo 52 (trước 69); TL-HVL: đo 48 (trước 51)
   'CX /students/1': 82,   // TL-NEN: đo 73 (trước 82); GIAM-COMPUTE: đo 67 (trước 79); TURSO-LOG-1311: đo 65 (checkpoint dùng lại kết quả lượt, tên Case theo lô)
   'ADMIN /students/1': 82,   // GIAM-COMPUTE: đo 64 (trước 79); TURSO-LOG-1311: đo 65
   'ADMIN /tong-quan/mock-test': 35,   // TL-NEN: đo 25 (trước 42)
@@ -941,16 +941,16 @@ export const TRAN: Record<string, number> = {
   /* PR-S4F #5: +3 câu — `quetYeuCau` trước khi đếm thẻ chờ duyệt (badge = hộp); nhớ theo request nên chỉ một lần. */
   /* PR-LT2a (Task 7): +1 câu `emCoBaoPhChuaLam` (việc Trao đổi với PH về kết quả Test của GVCN, MỘT câu theo lô) — đo 67; trần 66 → 72 (+9%, < 30%). */
   /* TURSO-1211: danh sách + Đang SOS CÙNG request — đo QL 68 · GVCN / GVBM / GVCN_THUONG 70 · QT 69 · TVV 49 · CX 73 · Admin 52 (riêng: QL 52 + 22) → max(đo + 10, ⌈đo × 1,3⌉). */
-  'QL /hoc-vien-lop?kem=sos': 89, 'GVCN /hoc-vien-lop?kem=sos': 91, 'GVBM /hoc-vien-lop?kem=sos': 91, 'GVCN_THUONG /hoc-vien-lop?kem=sos': 91,
-  'QT /hoc-vien-lop?kem=sos': 90, 'TVV /hoc-vien-lop?kem=sos': 90, 'CX /hoc-vien-lop?kem=sos': 95, 'ADMIN /hoc-vien-lop?kem=sos': 68,
-  'QL /hoc-vien-lop': 60,   // SV-SO3: +2 câu (hàng HV khu d: tuần thi + lượt trước có Overall, một lần / trang): đo 70, trần đo+10; TL-NEN: đo 55 (trước 69); TL-HVL: đo 48 (trước 51)
-  'GVCN /hoc-vien-lop': 61,   // PR-UXF-a VN29: +4 câu (listAttempts một lần/trang cho việc nhập điểm của GV — chỉ lớp người xem dạy): đo 72, trần min(max(đo+10, ⌈đo×1.3⌉), ⌊cũ×1.3⌋); TL-NEN: đo 57 (trước 71); TL-HVL: đo 50 (trước 53)
-  'GVBM /hoc-vien-lop': 62,   // PR-UXF-a VN29: +4 câu (listAttempts một lần/trang cho việc nhập điểm của GV — chỉ lớp người xem dạy): đo 73, trần min(max(đo+10, ⌈đo×1.3⌉), ⌊cũ×1.3⌋); TL-NEN: đo 57 (trước 71); TL-HVL: đo 50 (trước 53)
-  'GVCN_THUONG /hoc-vien-lop': 61,   // PR-UXF-a VN29: +4 câu (listAttempts một lần/trang cho việc nhập điểm của GV — chỉ lớp người xem dạy): đo 72, trần min(max(đo+10, ⌈đo×1.3⌉), ⌊cũ×1.3⌋); TL-NEN: đo 57 (trước 71); TL-HVL: đo 50 (trước 53)
-  'QT /hoc-vien-lop': 60,   // TL-NEN: đo 52 (trước 69); TL-HVL: đo 48 (trước 51)
-  'QL /hoc-vien-lop?phamVi=chi-nhanh&branchId=1': 63,   // SV-SO3: +2 câu (hàng HV khu d: tuần thi + lượt trước có Overall, một lần / trang): đo 73, trần đo+10; TL-NEN: đo 55 (trước 69); TL-HVL: đo 48 (trước 51)
-  'QT /hoc-vien-lop?phamVi=chi-nhanh&branchId=1': 63,   // SV-SO3: +2 câu (hàng HV khu d: tuần thi + lượt trước có Overall, một lần / trang): đo 73, trần đo+10; TL-NEN: đo 55 (trước 69); TL-HVL: đo 48 (trước 51)
-  'QL /hoc-vien-lop?phamVi=chi-nhanh&branchId=1&them=1': 64,   // OV-15h2: đo 77 (= trang 71 + `chiTietCaseMo` Case đang mở + một câu tuần thi) → đo + 10; TL-NEN: đo 61 (trước 75); TL-HVL: đo 49 (trước 57)
+  'QL /hoc-vien-lop?kem=sos': 87, 'GVCN /hoc-vien-lop?kem=sos': 89, 'GVBM /hoc-vien-lop?kem=sos': 89, 'GVCN_THUONG /hoc-vien-lop?kem=sos': 89,
+  'QT /hoc-vien-lop?kem=sos': 88, 'TVV /hoc-vien-lop?kem=sos': 88, 'CX /hoc-vien-lop?kem=sos': 93, 'ADMIN /hoc-vien-lop?kem=sos': 66,
+  'QL /hoc-vien-lop': 58,   // SV-SO3: +2 câu (hàng HV khu d: tuần thi + lượt trước có Overall, một lần / trang): đo 70, trần đo+10; TL-NEN: đo 55 (trước 69); TL-HVL: đo 48 (trước 51)
+  'GVCN /hoc-vien-lop': 59,   // PR-UXF-a VN29: +4 câu (listAttempts một lần/trang cho việc nhập điểm của GV — chỉ lớp người xem dạy): đo 72, trần min(max(đo+10, ⌈đo×1.3⌉), ⌊cũ×1.3⌋); TL-NEN: đo 57 (trước 71); TL-HVL: đo 50 (trước 53)
+  'GVBM /hoc-vien-lop': 60,   // PR-UXF-a VN29: +4 câu (listAttempts một lần/trang cho việc nhập điểm của GV — chỉ lớp người xem dạy): đo 73, trần min(max(đo+10, ⌈đo×1.3⌉), ⌊cũ×1.3⌋); TL-NEN: đo 57 (trước 71); TL-HVL: đo 50 (trước 53)
+  'GVCN_THUONG /hoc-vien-lop': 59,   // PR-UXF-a VN29: +4 câu (listAttempts một lần/trang cho việc nhập điểm của GV — chỉ lớp người xem dạy): đo 72, trần min(max(đo+10, ⌈đo×1.3⌉), ⌊cũ×1.3⌋); TL-NEN: đo 57 (trước 71); TL-HVL: đo 50 (trước 53)
+  'QT /hoc-vien-lop': 58,   // TL-NEN: đo 52 (trước 69); TL-HVL: đo 48 (trước 51)
+  'QL /hoc-vien-lop?phamVi=chi-nhanh&branchId=1': 61,   // SV-SO3: +2 câu (hàng HV khu d: tuần thi + lượt trước có Overall, một lần / trang): đo 73, trần đo+10; TL-NEN: đo 55 (trước 69); TL-HVL: đo 48 (trước 51)
+  'QT /hoc-vien-lop?phamVi=chi-nhanh&branchId=1': 61,   // SV-SO3: +2 câu (hàng HV khu d: tuần thi + lượt trước có Overall, một lần / trang): đo 73, trần đo+10; TL-NEN: đo 55 (trước 69); TL-HVL: đo 48 (trước 51)
+  'QL /hoc-vien-lop?phamVi=chi-nhanh&branchId=1&them=1': 62,   // OV-15h2: đo 77 (= trang 71 + `chiTietCaseMo` Case đang mở + một câu tuần thi) → đo + 10; TL-NEN: đo 61 (trước 75); TL-HVL: đo 49 (trước 57)
   'QL /classes/3/overview': 41,   // PR-CT gộp LT2b: 61 → 62; TL-NEN: đo 37 (trước 55); TL-HVL: đo 33 (trước 37)
   'GVCN /classes/3/overview': 44,   // PR-UXF-a VN29: +6 câu (listAttempts một lần/trang cho việc nhập điểm của GV — chỉ lớp người xem dạy): đo 66, trần min(max(đo+10, ⌈đo×1.3⌉), ⌊cũ×1.3⌋)   // PR-CT gộp LT2b: 61 → 62; TL-NEN: đo 41 (trước 57); TL-HVL: đo 35 (trước 39)
   'GVBM /classes/3/overview': 44,   // PR-UXF-a VN29: +6 câu (listAttempts một lần/trang cho việc nhập điểm của GV — chỉ lớp người xem dạy): đo 66, trần min(max(đo+10, ⌈đo×1.3⌉), ⌊cũ×1.3⌋)   // PR-CT gộp LT2b: 61 → 62; TL-NEN: đo 41 (trước 57); TL-HVL: đo 35 (trước 39)
@@ -1460,14 +1460,14 @@ export const TRAN: Record<string, number> = {
   /* TD-QUET (17/11, đề xuất 2): hồ sơ lớp một GET — max(đo + 10, ⌈đo × 1,3⌉). QL / QT (đo 112–122 = bảy GET lẻ trong một request) vượt trần cứng 100 của
      phép kiểm chung → không khoá ở đây; khoá bằng "gộp ≤ tổng các GET lẻ" (tocDo.run, TD-QUET hồ sơ lớp). */
   /* TD-QUET (17/11): Học viên & Lớp mở với số tab Đang SOS (`kem=sos-dem`) — max(đo + 10, ⌈đo × 1,3⌉). */
-  'QL /hoc-vien-lop?kem=sos-dem': 75,   // đo 57
-  'GVCN /hoc-vien-lop?kem=sos-dem': 77,   // đo 59
-  'GVBM /hoc-vien-lop?kem=sos-dem': 77,   // đo 59
-  'GVCN_THUONG /hoc-vien-lop?kem=sos-dem': 77,   // đo 59
-  'QT /hoc-vien-lop?kem=sos-dem': 76,   // đo 58
-  'TVV /hoc-vien-lop?kem=sos-dem': 65,   // đo 50
-  'CX /hoc-vien-lop?kem=sos-dem': 82,   // đo 63
-  'ADMIN /hoc-vien-lop?kem=sos-dem': 68,   // đo 52
+  'QL /hoc-vien-lop?kem=sos-dem': 73,   // đo 57
+  'GVCN /hoc-vien-lop?kem=sos-dem': 75,   // đo 59
+  'GVBM /hoc-vien-lop?kem=sos-dem': 75,   // đo 59
+  'GVCN_THUONG /hoc-vien-lop?kem=sos-dem': 75,   // đo 59
+  'QT /hoc-vien-lop?kem=sos-dem': 74,   // đo 58
+  'TVV /hoc-vien-lop?kem=sos-dem': 63,   // đo 50
+  'CX /hoc-vien-lop?kem=sos-dem': 80,   // đo 63
+  'ADMIN /hoc-vien-lop?kem=sos-dem': 66,   // đo 52
 };
 
 /**
@@ -1631,7 +1631,7 @@ export const TRAN_DONG: Record<string, number> = {
   'QL /hoc-vien-lop/lich-thi?thang=2026-10,2026-11': 1154,   // OV-15f: đo 593 (FT + lớp thường; ×3 → 1 659); trần = max(đo + 50, ⌈đo × 1,3⌉). UI-HV-LOP: + chi tiết dưới hàng (lượt sắp tới, nhật ký, điểm, Case mở qua `listCases`) đo 1 104 (×3 → 2 936) → đo + 50
   /* LICH-THI-UI (dải mở hàng bản 3): + 3 cột thi thật trên cùng hàng lộ trình (không thêm dòng), + so MT trước (`luotTheoLoTrinh` 1 câu + `diemCuaLuot` lượt trước, nhớ theo lượt) + đếm PA theo Case (1 câu theo lô);
      đo 20 câu / 946 dòng (×3 → 2 704) — dưới trần cũ, giữ nguyên trần. */
-  'QL /hoc-vien-lop?phamVi=chi-nhanh&branchId=1&them=1': 3469,   // OV-15h2: đo 2816 (×3 → 7094; trang không them ~2545) → max(đo + 50, ⌈đo × 1,3⌉); TL-HVL: đo 2668 (trước 3023)
+  'QL /hoc-vien-lop?phamVi=chi-nhanh&branchId=1&them=1': 3462,   // OV-15h2: đo 2816 (×3 → 7094; trang không them ~2545) → max(đo + 50, ⌈đo × 1,3⌉); TL-HVL: đo 2668 (trước 3023)
   /* TU-a: ô chọn tutor — trần = max(đo+50, ⌈đo×1,3⌉), đo 20/10 (13 · 11 · 17 · 17 · 44 · 12 · 45 dòng). */
   'QL /tutors/chon?paId=7': 94, 'QT /tutors/chon?paId=7': 62, 'GVCN /tutors/chon?paId=7': 95,
   'QL /my-work?nguoi=tat-ca&branchId={cn}': 1420, 'QT /my-work?nguoi=tat-ca&branchId={cn}': 1427,   // DOC-THUA: đo QL 1092 · QT 1097 (trước 1093 · 1098 — seed chỉ 1 dòng Trao đổi với PH ở chi nhánh khác; DB thật bớt mọi dòng Trao đổi với PH chờ của chi nhánh khác)
@@ -1674,14 +1674,14 @@ export const TRAN_DONG: Record<string, number> = {
   'GVCN_THUONG /tong-quan/lop-toi-day?ct=ft': 1827,   // đo 2079 · DOC-IT-3: đo 1405
   'QL /metrics/hv-duoi-ky-vong-mon': 2093,   // đo 1610
   'QT /metrics/hv-duoi-ky-vong-mon': 3040,   // đo 2338
-  'QL /hoc-vien-lop?kem=sos': 4428,   // TD-HVL: đo 3406 (lượt nhớ theo em — Đang SOS không đọc lại) · TURSO-1211: đo 3541 (riêng: 2636 + 1864 = 4500) → max(đo + 50, ⌈đo × 1,3⌉)
-  'QL /hoc-vien-lop': 3374,   // TD3-b: đo 2627 (68 câu); TL-HVL: đo 2595 (trước 2648)
+  'QL /hoc-vien-lop?kem=sos': 4421,   // TD-HVL: đo 3406 (lượt nhớ theo em — Đang SOS không đọc lại) · TURSO-1211: đo 3541 (riêng: 2636 + 1864 = 4500) → max(đo + 50, ⌈đo × 1,3⌉)
+  'QL /hoc-vien-lop': 3367,   // TD3-b: đo 2627 (68 câu); TL-HVL: đo 2595 (trước 2648)
   /* DOC-IT-4: lọc phạm vi trong SQL — đo 23 · 11 · 18 · 11 · 33 (trước 33 mọi vai) → ⌈đo × 1,3⌉. */
   'QL /ref/classes': 30, 'GVCN /ref/classes': 15, 'GVBM /ref/classes': 24, 'GVCN_THUONG /ref/classes': 15, 'QT /ref/classes': 43, 'QL /ref/classes?branchId={cn}': 30,
-  'GVCN /hoc-vien-lop': 2519,   // TD3-b: đo 2001 (72 câu); TL-HVL: đo 1965 (trước 1991); DOC-IT-3: đo 1937
-  'GVBM /hoc-vien-lop': 2929,   // TD3-b: đo 2288 (72 câu); TL-HVL: đo 2253 (trước 2295)
-  'GVCN_THUONG /hoc-vien-lop': 2555,   // TD3-b: đo 2001 (72 câu); TL-HVL: đo 1965 (trước 1991)
-  'QT /hoc-vien-lop': 3305,   // TD3-b: đo 2542 (67 câu); TL-HVL: đo 2549 (trước 2602)
+  'GVCN /hoc-vien-lop': 2512,   // TD3-b: đo 2001 (72 câu); TL-HVL: đo 1965 (trước 1991); DOC-IT-3: đo 1937
+  'GVBM /hoc-vien-lop': 2922,   // TD3-b: đo 2288 (72 câu); TL-HVL: đo 2253 (trước 2295)
+  'GVCN_THUONG /hoc-vien-lop': 2548,   // TD3-b: đo 2001 (72 câu); TL-HVL: đo 1965 (trước 1991)
+  'QT /hoc-vien-lop': 3298,   // TD3-b: đo 2542 (67 câu); TL-HVL: đo 2549 (trước 2602)
   'QL /classes/3/overview': 883,   // TD3-b: đo 886 (56 câu)   // V5 SV-SO1 sau gộp main: đo 1234 (trần cũ 1152) — ô có band thiếu nhận xét bắt buộc (seed 385 ô) là việc / bài chờ thật → đọc thêm lượt còn ô chờ; TL-NEN: đo 713 (trước 808); TL-HVL: đo 679 (trước 711)
   'GVCN /classes/3/overview': 918,   // TD3-b: đo 931 (60 câu)   // V5 SV-SO1 sau gộp main: đo 1288 (trần cũ 1211) — ô có band thiếu nhận xét bắt buộc (seed 385 ô) là việc / bài chờ thật → đọc thêm lượt còn ô chờ; TL-NEN: đo 743 (trước 838); TL-HVL: đo 706 (trước 741)
   'GVBM /classes/3/overview': 918,   // TD3-b: đo 929 (60 câu)   // V5 SV-SO1 sau gộp main: đo 1286 (trần cũ 1208) — ô có band thiếu nhận xét bắt buộc (seed 385 ô) là việc / bài chờ thật → đọc thêm lượt còn ô chờ; TL-HVL: đo 706 (trước 739)
@@ -1815,7 +1815,7 @@ export const TRAN_DONG: Record<string, number> = {
   'CX /hoc-vien-lop/theo-vai': 3026,   // đo 2327
   'TVV /hoc-vien-lop/theo-vai?phamVi=chi-nhanh': 2435,   // đo 573 · B2-14: TVV MB 49 em đo 1873 (trần cũ 745, TVV Cẩm Phả 4 em)
   'CX /hoc-vien-lop/theo-vai?branchId={cn}': 2296,   // đo 1766
-  'ADMIN /hoc-vien-lop': 3388,   // đo 2606
+  'ADMIN /hoc-vien-lop': 3381,   // đo 2606
   'QL /hoc-vien-lop?goc=sos': 2274,   // đo 1749
   'GVCN /hoc-vien-lop?goc=sos': 1675,   // đo 1288
   'GVBM /hoc-vien-lop?goc=sos': 1896,   // đo 1458
@@ -1827,13 +1827,13 @@ export const TRAN_DONG: Record<string, number> = {
   'QT /hoc-vien-lop?goc=sos&tuan=tat-ca': 2213,   // đo 1702
   'CX /hoc-vien-lop?goc=sos&tuan=tat-ca': 3039,   // đo 2337
   'ADMIN /hoc-vien-lop?goc=sos': 51,   // đo 1
-  'GVCN /hoc-vien-lop?kem=sos': 3301,   // đo 2539
-  'GVBM /hoc-vien-lop?kem=sos': 3769,   // đo 2899
-  'GVCN_THUONG /hoc-vien-lop?kem=sos': 3301,   // đo 2539
-  'QT /hoc-vien-lop?kem=sos': 4375,   // đo 3365
-  'TVV /hoc-vien-lop?kem=sos': 3318,   // đo 290 · B2-14: TVV MB 49 em đo 2552 (trần cũ 377, TVV Cẩm Phả 4 em)
-  'CX /hoc-vien-lop?kem=sos': 5990,   // đo 4607
-  'ADMIN /hoc-vien-lop?kem=sos': 3388,   // đo 2606
+  'GVCN /hoc-vien-lop?kem=sos': 3294,   // đo 2539
+  'GVBM /hoc-vien-lop?kem=sos': 3762,   // đo 2899
+  'GVCN_THUONG /hoc-vien-lop?kem=sos': 3294,   // đo 2539
+  'QT /hoc-vien-lop?kem=sos': 4368,   // đo 3365
+  'TVV /hoc-vien-lop?kem=sos': 3311,   // đo 290 · B2-14: TVV MB 49 em đo 2552 (trần cũ 377, TVV Cẩm Phả 4 em)
+  'CX /hoc-vien-lop?kem=sos': 5983,   // đo 4607
+  'ADMIN /hoc-vien-lop?kem=sos': 3381,   // đo 2606
   'QL /hoc-vien-lop/em/{hv}': 95,   // đo 45
   'GVCN /hoc-vien-lop/em/{hv}': 98,   // đo 48
   'GVBM /hoc-vien-lop/em/{hv}': 98,   // đo 48
@@ -2339,14 +2339,14 @@ export const TRAN_DONG: Record<string, number> = {
   'QT /admin/bang-quy-doi': 51,   // đo 1
   /* TD-QUET (17/11, đề xuất 2): hồ sơ lớp một GET — max(đo + 50, ⌈đo × 1,3⌉). */
   /* TD-QUET (17/11): `kem=sos-dem` — max(đo + 50, ⌈đo × 1,3⌉). */
-  'QL /hoc-vien-lop?kem=sos-dem': 3778,   // đo 2906
-  'GVCN /hoc-vien-lop?kem=sos-dem': 2781,   // đo 2139
-  'GVBM /hoc-vien-lop?kem=sos-dem': 3209,   // đo 2468
-  'GVCN_THUONG /hoc-vien-lop?kem=sos-dem': 2781,   // đo 2139
-  'QT /hoc-vien-lop?kem=sos-dem': 3725,   // đo 2865
-  'TVV /hoc-vien-lop?kem=sos-dem': 3124,   // đo 274 · B2-14: TVV MB 49 em đo 2403 (trần cũ 357, TVV Cẩm Phả 4 em)
-  'CX /hoc-vien-lop?kem=sos-dem': 5145,   // đo 3957
-  'ADMIN /hoc-vien-lop?kem=sos-dem': 3406,   // đo 2620
+  'QL /hoc-vien-lop?kem=sos-dem': 3771,   // đo 2906
+  'GVCN /hoc-vien-lop?kem=sos-dem': 2774,   // đo 2139
+  'GVBM /hoc-vien-lop?kem=sos-dem': 3202,   // đo 2468
+  'GVCN_THUONG /hoc-vien-lop?kem=sos-dem': 2774,   // đo 2139
+  'QT /hoc-vien-lop?kem=sos-dem': 3718,   // đo 2865
+  'TVV /hoc-vien-lop?kem=sos-dem': 3117,   // đo 274 · B2-14: TVV MB 49 em đo 2403 (trần cũ 357, TVV Cẩm Phả 4 em)
+  'CX /hoc-vien-lop?kem=sos-dem': 5138,   // đo 3957
+  'ADMIN /hoc-vien-lop?kem=sos-dem': 3399,   // đo 2620
 };
 
 /** AU-2111 P1-01: TVV mở MỘT việc Vận hành được giao (`GET /mgmt-tasks/:id`, cổng khu Công việc + chi tiết) — đo trên seed có dữ liệu (tocDo.run.ts). */

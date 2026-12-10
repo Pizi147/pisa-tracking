@@ -142,3 +142,19 @@ export function danhSachLuuTru(p: Principal, f: { branchId?: number | null; q?: 
 }
 
 const sapLop = (r: { code: string; branch_id: number; is_fast_track: number }) => ({ code: r.code, branchId: r.branch_id, ft: !!r.is_fast_track });
+
+/**
+ * N201: chỉ hai số đếm của menu ⋯ Học viên & Lớp — CÙNG phạm vi `danhSachLuuTru(p, {})` (phép kiểm PR-LT (9) so hai đường), không đọc phần hiển thị
+ * (cột lớp, ghi danh, bản chụp lộ trình): lớp một dòng đếm thay mọi lớp đã kết thúc, em chỉ đọc id rồi lọc theo `can`.
+ */
+export function demLuuTru(p: Principal): { lop: number; hv: number } {
+  const conn = db();
+  const scope = scopeFor(p, PERMISSIONS.ATTEMPT_VIEW);
+  const cs = classScopeSql(scope);
+  const lop = scope.none ? 0 : (conn.prepare(`SELECT COUNT(*) AS n FROM classes c JOIN branches b ON b.id = c.branch_id
+      WHERE ${cs.sql} AND c.status = 'finished'`).get(...cs.params) as { n: number }).n;
+  const ids = (conn.prepare(`SELECT id FROM students s WHERE s.archived_at IS NOT NULL`).all() as { id: number }[]).map((r) => r.id);
+  if (!ids.length) return { lop, hv: 0 };
+  napTruocPhamVi(ids);
+  return { lop, hv: ids.filter((id) => can(boLopCu(p), PERMISSIONS.STUDENT_VIEW, { studentId: id })).length };
+}
