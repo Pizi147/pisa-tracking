@@ -24,6 +24,7 @@ import {
   TUAN_BAN_KN_SQL, TUAN_BAN_LUOT_SQL, baoDoiLichMt, baoDoiLichMtLop, baoGvcnDoiLichThuongLop, chanCuoiTuan, recomputeCompletionWeek, checkWeekVsNeighbours, kiemVuot, laLuotMt, loadSkillRows, scoringModeOf, setSitStatus, setSkillWeek, tinhLaiMtCu, tuanCuoiSauKhiDoi,
 } from '../fasttrack/skillSchedule.ts';
 import { mt0TheoHocVien } from '../fasttrack/mt0.ts';
+import { chanLuotLtDong } from '../fasttrack/loTrinhDong.ts';
 import { pendingMovesFor, rutDeNghiDoi } from '../fasttrack/absence.ts';
 import { ketQuaHuyCua } from '../fasttrack/ketQuaHuy.ts';
 import { effectiveSkillDeadline, ensurePeriod, ensurePeriods, mondayOf } from '../platform/week.ts';
@@ -817,6 +818,7 @@ export function luuDot(p: Principal, i: {
 }): { ok: true; doi: KyNangKH[]; keoTheo?: string[] } {
   const a = docDot(i.attemptId);
   requireSuaLichTest(p, { classId: a.class_id, studentId: a.student_id }, PLAN_MSG);
+  chanLuotLtDong(p, i.attemptId);   // N198
   for (const k of i.kyNang) chonKyNang(k.skill);
 
   const duaLai = new Set(i.kyNang.filter((k) => k.bo === false).map((k) => k.skill));
@@ -893,6 +895,7 @@ export const THI_LAI_MSG = 'Thi lại huỷ điểm đã có — Head hoặc GV 
 export function thiLai(p: Principal, i: { attemptId: number; skills: string[]; periodId: number; lyDo?: string | null; force?: boolean }) {
   const a = docDot(i.attemptId);
   requireSuaLichTest(p, { classId: a.class_id, studentId: a.student_id }, PLAN_MSG);
+  chanLuotLtDong(p, i.attemptId);   // N198
   if (a.kind !== 'mock' || a.lich_su || a.status === 'cancelled') throw badRequest('Chỉ thi lại được ở lượt Mock đang chạy.');
   if (!i.skills?.length) throw badRequest('Chưa chọn kỹ năng thi lại.');
   /* RKC (PTA quyết định 4 — thay T4 "thi lại cần tuần từ tuần này"): thi lại vào tuần đã qua được (ghi bù buổi thi lại đã diễn ra), có nhật ký. */

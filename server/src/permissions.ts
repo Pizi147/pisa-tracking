@@ -987,6 +987,9 @@ export function moveableSkills(p: Principal, classId: number, skills: readonly s
  */
 /** N65 (chủ SP 22/11): trang XEM chung — Head / Quản trị (kể cả kiêm GV) luôn thấy cả phạm vi theo quyền, không có "Lớp tôi dạy". CX / BPXL / Admin giữ như cũ. */
 export const laHeadHoacQt = (p: Principal): boolean => p.roleKeys.some((k) => k === 'manager' || k === 'system_admin');
+/** N198: Head (vai như Head — GĐCN) hoặc Quản trị có grant phủ ngữ cảnh — người duy nhất sửa MT của lộ trình đã kết thúc. */
+export const laHeadQtCua = (p: Principal, ctx: Ctx): boolean =>
+  p.grants.some((g) => (g.roleKey === 'manager' || g.roleKey === 'system_admin') && grantCovers(g, ctx));
 
 export function defaultWorkScope(p: Principal): WorkScope {
   const today = demoToday();

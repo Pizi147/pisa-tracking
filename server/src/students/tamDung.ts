@@ -42,12 +42,13 @@ export const LUOT_HIEN_TAI_SQL = (a: string, s: string, kemTamDung = false) =>
 /** Phần "lộ trình mới nhất" của `LUOT_HIEN_TAI_SQL` — cho câu đã lọc em đang học bằng ghi danh (LEFT JOIN lượt, không có `students`).
  *  Lượt bị thay khi em có lộ trình `seq` lớn hơn CÙNG LOẠI (FT / lớp thường — em học FT vẫn có thể có khoá lớp thường mở song song, `regular.ts`).
  *  LOP-CU (chủ SP 11/11): lượt khoá LỚP THƯỜNG cũ còn ô chờ điểm từ trước ngày khoá mới bắt đầu (`o_cho_tu` ≤ `started_at`) KHÔNG bị thay — Final /
- *  Progress chưa nhập vẫn là việc của GV lớp lúc thi tới khi nhập xong. Lượt xếp sau ngày đó, khoá FT cũ (học lại = reset) vẫn bị thay như trước.
+ *  Progress chưa nhập vẫn là việc của GV lớp lúc thi tới khi nhập xong. Lượt xếp sau ngày đó vẫn bị thay như trước. N199 (chủ SP 10/12): lộ trình FT cũ cùng luật —
+ *  MT đã tới tuần test, chờ điểm, ở lại lộ trình cũ và vẫn là việc (trước: bị thay ngay → GV gõ điểm nhầm vào MT1 lộ trình mới).
  *  `chat`: chỉ lộ trình mới nhất, không ngoại lệ — nơi hỏi "bài của khoá hiện tại" (MT sắp tới, em chưa có bài ở Kế hoạch Test). */
 export const LUOT_LO_TRINH_CUOI_SQL = (a: string, chat = false) =>
   `NOT EXISTS (SELECT 1 FROM learning_cycles cyo JOIN learning_cycles cyn ON cyn.student_id = cyo.student_id AND cyn.seq > cyo.seq
      AND (cyn.route IS NULL) = (cyo.route IS NULL) WHERE cyo.id = ${a}.cycle_id${chat ? '' : `
-     AND (cyo.route IS NOT NULL OR ${a}.o_cho_tu IS NULL OR ${a}.o_cho_tu > cyn.started_at)`})`;
+     AND (${a}.o_cho_tu IS NULL OR ${a}.o_cho_tu > cyn.started_at)`})`;
 /**
  * LOP-CU (chủ SP 11/11): lớp của lượt còn sinh việc nhập điểm — lớp đang học, HOẶC lớp đã kết thúc (em cuối chuyển đi) mà lượt còn ô chờ điểm từ
  * trước ngày kết thúc (`o_cho_tu` < ngày `finished_at` — N71: bản chép 25/11: 0 lượt đúng bằng ngày): việc thuộc GV lớp lúc thi

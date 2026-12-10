@@ -54,6 +54,7 @@ const qScope = (req: Request): WorkScope | undefined => {
   return (WORK_SCOPES as readonly string[]).includes(raw ?? '') ? (raw as WorkScope) : undefined;
 };
 import * as attemptSvc from '../fasttrack/attempts.ts';
+import { chanLuotLtDong } from '../fasttrack/loTrinhDong.ts';
 import * as skillScheduleSvc from '../fasttrack/skillSchedule.ts';
 import * as hoanTacDiemSvc from '../fasttrack/hoanTacDiem.ts';
 import * as absenceSvc from '../fasttrack/absence.ts';
@@ -217,6 +218,21 @@ api.use((req, _res, next) => {
     return;
   }
   next();
+});
+
+/*
+ * N198 (chủ SP 10/12): MỘT cổng cho mọi đường GHI vào một lượt (`/attempts/:id/…` — điểm, xoá / huỷ điểm, dời, "-", bỏ kỹ năng, hạn, khôi phục): lượt của
+ * lộ trình FT đã kết thúc → 403 trừ Head / Quản trị. Phối hợp SOS (việc theo Case, không sửa MT) không qua cổng. Đường theo body (`/ke-hoach-test/dot`,
+ * `/thi-lai`, Xếp hàng loạt) chặn trong hàm nghiệp vụ (`luuDot`, `thiLai`) — cùng `chanLuotLtDong`.
+ */
+api.use((req, _res, next) => {
+  if (req.method === 'GET' || !req.principal) { next(); return; }
+  /* Express khớp route trên đường THÔ rồi giải mã `:id` và `pInt` đọc bằng `toInt` (`%31%32`, `0x0c`, `12.0` → 12) — cổng đọc id ĐÚNG như vậy, không `\d+`. */
+  const m = /^\/attempts\/([^/]+)\/(?!phoi-hop-sos(\/|$))/i.exec(req.path);
+  let id: number | null = null;
+  try { id = m ? toInt(decodeURIComponent(m[1])) : null; } catch { id = null; }   // giải mã hỏng → route cũng 400, không tới hàm ghi
+  if (id === null) { next(); return; }
+  try { chanLuotLtDong(req.principal, id); next(); } catch (e) { next(e); }
 });
 
 /*

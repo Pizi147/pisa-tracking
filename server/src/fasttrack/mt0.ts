@@ -3,7 +3,7 @@
  * MT0 = `assessment_attempts` `kind = 'mt0'`, `attempt_no = 0`, gắn khoá lớp thường đang chạy (`route IS NULL`). Không bao giờ xoá dòng
  * hay điểm: huỷ = `status = 'cancelled'`, mở lại được. Mọi hàm ghi chạy TRONG `tx` của thao tác gây ra nó; số câu SQL không tăng theo số em.
  */
-import { capNhatConOCho } from './conOCho.ts';
+import { O_CHO_TU_SQL, capNhatConOCho } from './conOCho.ts';
 import { chenNhieuDong, db, theoLo } from '../db.ts';
 import {
   ASSESSED_SKILLS, coMt0, skillShort, hanChamMt0, kyNangHuy, kyNangSosMt0, trangThaiMt0, tuanLich,
@@ -144,11 +144,16 @@ const CHUA_DIEM_SQL = `NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.att
 /**
  * N182 mở rộng: lộ trình kết thúc (mọi đường — `ghiBanChup`) → MT (Mock / MT0) chưa có điểm nào của nó huỷ "Kết thúc lộ trình": không còn chiếm tuần
  * (N130) hay sinh việc ở lộ trình mới. Lượt có điểm giữ (là kết quả của lộ trình cũ). Trong `tx`; theo lô. Trả id đã huỷ.
+ * N199 (chủ SP 10/12): chỉ lượt tuần test CHƯA TỚI (ô chờ sớm nhất sau ngày kết thúc, hoặc chưa xếp tuần) — lượt đã tới tuần là "đã test, chờ điểm",
+ * giữ ở lộ trình cũ (GV vẫn nhập, `choDiemLtDong`). Gọi sau khi `ended_at` đã ghi (thiếu thì huỷ như trước N199) — không đọc thêm ngày.
  */
 export function huyMtLoTrinhDong(actorUserId: number | null, cycleIds: readonly number[]): number[] {
   const ids: number[] = [];
+  /* Cờ chưa tính (`''`) → tính tại chỗ (`O_CHO_TU_SQL`), không đoán: đoán "chưa tới" là huỷ bài đã test. */
   theoLo(cycleIds, (lo, ph) => {
-    for (const r of db().prepare(`SELECT a.id FROM assessment_attempts a WHERE a.cycle_id IN (${ph}) AND a.kind IN ('mock', 'mt0') AND a.status = 'planned' AND ${CHUA_DIEM_SQL}`)
+    for (const r of db().prepare(`SELECT a.id FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id
+        WHERE a.cycle_id IN (${ph}) AND a.kind IN ('mock', 'mt0') AND a.status = 'planned' AND ${CHUA_DIEM_SQL}
+          AND COALESCE(CASE WHEN a.o_cho_tu = '' THEN ${O_CHO_TU_SQL} ELSE a.o_cho_tu END > COALESCE(cy.ended_at, ''), 1)`)
       .all(...lo) as any[]) ids.push(r.id as number);
   });
   huyLuotChuaDiem(actorUserId, ids, LY_DO_HUY_KET_THUC_LT);

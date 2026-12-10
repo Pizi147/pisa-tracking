@@ -76,6 +76,16 @@ export function lopChonLoTrinhMoi(route: string, lop: readonly LopLoTrinhMoi[]):
 export const tenRoute = (c: { route?: string | null; route_ten?: string | null; routeTen?: string | null }): string | null =>
   c.route === ROUTE_KHAC ? (c.route_ten ?? c.routeTen ?? '').trim() || t('Khác') : c.route ?? null;
 
+/**
+ * N198 (chủ SP 10/12): nhãn lộ trình kèm MT — "LT1 · MT2", "RF · MT1", "{tên Khác} · MT1"; cùng loại lặp lại thêm số ("RF 2 · MT1", `thuTu` = lần thứ mấy
+ * em học loại đó, đếm theo `seq`). CHỈ ở chỗ rộng (hồ sơ HV, tiêu đề hồ sơ lượt, lịch sử) — dòng Công việc, ô lưới, chip giữ "MT2". Không route (lớp thường) → `mt`.
+ */
+export function nhanLoTrinhMt(c: { route?: string | null; routeTen?: string | null; thuTu?: number | null }, mt?: string | null): string {
+  const ten = tenRoute(c);
+  const lt = ten ? `${ten}${(c.thuTu ?? 1) > 1 ? ` ${c.thuTu}` : ''}` : null;
+  return [lt, mt].filter(Boolean).join(' · ');
+}
+
 export const CYCLE_STATUSES = ['active', 'completed', 'abandoned'] as const;
 
 

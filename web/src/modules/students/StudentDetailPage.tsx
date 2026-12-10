@@ -610,7 +610,7 @@ function KhoiMockTest({ cy, ten, attempts: tatCa, dotId, homNay, ketThuc, onOpen
     <>
       {attempts.length === 0 && !th && !cy.baseline?.dauVao ? <div className="p-4"><Empty title={t('Chưa có lượt đánh giá nào trong lộ trình này')} /></div> : <>
         {/* Tăng dần như mockup M5: đọc cùng chiều chart, Thi thật là hàng cuối (kết quả cuối của lộ trình). */}
-        <IeltsAttempts attempts={[...attempts].sort((x, y) => (x.weekStart ?? '9999').localeCompare(y.weekStart ?? '9999') || x.attemptNo - y.attemptNo)} dotId={dotId} homNay={homNay} onOpen={onOpen} thi={th} cycleId={cy.id} ten={ten} dauVao={cy.baseline?.dauVao ?? null} />
+        <IeltsAttempts attempts={[...attempts].sort((x, y) => (x.weekStart ?? '9999').localeCompare(y.weekStart ?? '9999') || x.attemptNo - y.attemptNo)} dotId={dotId} homNay={homNay} onOpen={onOpen} thi={th} cycleId={cy.id} ten={ten} nhanLt={cy.nhanLt ?? null} dauVao={cy.baseline?.dauVao ?? null} />
       </>}
       <GhiChuLoTrinh cy={cy} homNay={homNay} />
     </>
@@ -682,8 +682,10 @@ const KN_MOCK = ['listening', 'reading', 'writing1', 'writing2', 'speaking'] as 
  * phải. Ô MT{n} là liên kết (Tab vào được); cả hàng vẫn bấm được. Nhãn nhỏ cạnh MT: lịch sử · đã huỷ · huỷ phần · dời S —
  * tối đa hai, còn lại "+n" có tooltip.
  */
-function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, cycleId, ten, dauVao = null }: {
+function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, cycleId, ten, nhanLt = null, dauVao = null }: {
   attempts: any[]; dotId?: number; homNay: string | null; onOpen: (a: any) => void; cycleId: number; ten: string;
+  /** N198: "LT1" / "RF 2" của lộ trình FT — link lượt đọc "LT1 · MT2 ›" (chỗ rộng, phân biệt MT cùng số của hai lộ trình); lớp thường null. */
+  nhanLt?: string | null;
   /** N153 ④: điểm đầu vào của lộ trình (máy chủ `dauVaoCua`, cùng danh sách lớp) — hàng đầu bảng, trước MT1. */
   dauVao?: { overall: number | null; listening: number | null; reading: number | null; writing: number | null; speaking: number | null; writing1: number | null; writing2: number | null; grammar: string | null } | null;
   /** UI-CHART-D: hàng Thi thật cuối bảng (null = chưa có kế hoạch thi). */
@@ -734,7 +736,7 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, cycleId, t
         {attempts.map((a) => (
           <div key={a.id} id={`dot-${a.id}`} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 border-t px-3 py-1.5 text-[14px] first:border-t-0 ${a.id === dotId ? 'bg-[color:var(--accent-soft)]' : ''}`}
             style={{ borderColor: 'var(--line)' }}>
-            <span className="flex min-w-0 items-center gap-2 whitespace-nowrap"><Link to={attemptHref(a)} className="link inline-flex min-h-[44px] items-center font-semibold tabular-nums">MT{a.attemptNo} ›</Link><NhanDot a={a} />
+            <span className="flex min-w-0 items-center gap-2 whitespace-nowrap"><Link to={attemptHref(a)} className="link inline-flex min-h-[44px] items-center font-semibold tabular-nums">{nhanLt ? `${nhanLt} · ` : ''}MT{a.attemptNo} ›</Link><NhanDot a={a} />
               <span className="text-[13px] font-medium tabular-nums text-slate-400">{a.weekStart ? tuanLich(a.weekStart, homNay) : t('Chưa có tuần')}</span></span>
             <span className="justify-self-end">{chuaToi(a)
               ? <span className="text-[13px] tabular-nums text-faint">{t('kỳ vọng {kv}', { kv: fmtBand(a.expectation) })}</span>
@@ -801,7 +803,7 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, cycleId, t
               <tr key={a.id} id={`dot-${a.id}`} className="bam cursor-pointer" onClick={() => onOpen(a)}
                 style={a.id === dotId ? { background: 'var(--accent-soft)' } : undefined}>
                 <td className="td whitespace-nowrap">
-                  <Link to={attemptHref(a)} className="link tabular-nums" onClick={(e) => e.stopPropagation()}>MT{a.attemptNo} ›</Link>
+                  <Link to={attemptHref(a)} className="link tabular-nums" onClick={(e) => e.stopPropagation()}>{nhanLt ? `${nhanLt} · ` : ''}MT{a.attemptNo} ›</Link>
                   <NhanDot a={a} />
                 </td>
                 {coCotLop && <td className="td text-slate-300">{a.classCode ?? '—'}</td>}

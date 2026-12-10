@@ -71,9 +71,10 @@ export function apDoiLoTrinh(actorUserId: number | null, cycleId: number, route:
   const now = nowIso();
   const lyDo = `Đổi lộ trình ${cu} → ${moi}`;
 
-  /* Lượt đã có điểm / đã xong giữ lộ trình lúc thi — kỳ vọng, SOS, hỗ trợ học thuật không đổi theo lộ trình mới. */
+  /* Lượt đã có điểm / đã xong giữ lộ trình lúc thi — kỳ vọng, SOS, hỗ trợ học thuật không đổi theo lộ trình mới. N199: lượt đã tới tuần test (chờ điểm,
+     `o_cho_tu` trước tuần này) cũng là bài của lộ trình cũ — lõi lịch bên dưới đã không dời nó (`khongVeQua`). */
   conn.prepare(`UPDATE assessment_attempts AS a SET route_at_attempt = ? WHERE a.cycle_id = ? AND a.route_at_attempt IS NULL AND a.status != 'cancelled'
-                  AND (a.status = 'done' OR ${CO_DIEM_SQL('a')})`).run(cu, cycleId);
+                  AND (a.status = 'done' OR ${CO_DIEM_SQL('a')} OR (a.o_cho_tu > '' AND a.o_cho_tu < ?))`).run(cu, cycleId, tuanNay);
   const giu = (conn.prepare(`SELECT COUNT(*) n FROM assessment_attempts WHERE cycle_id = ? AND kind = 'mock' AND status != 'cancelled' AND route_at_attempt IS NOT NULL`)
     .get(cycleId) as any).n as number;
   conn.prepare(`UPDATE learning_cycles SET route = ?, route_ten = NULL WHERE id = ?`).run(moi, cycleId);
