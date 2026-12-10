@@ -97,7 +97,7 @@ qua bước đó thì cột Hạn trên Công việc là hạn việc đang mở
 5. Head tutor chỉ một vai bị 403 `/my-work` (N202 P3): KHÔNG sửa máy chủ — LG-7 (chủ SP 14/11, 20/11) chốt vai này không có khu dữ liệu, 403 là đúng. Lỗi thật ở web: `useDuongViecCuaToi` vẫn gọi `/my-work` khi `nav.workSupport` bật cho vai này → PR riêng (web không gọi khi vai không có Công việc). Bản chép thật: 0 người.
 6. Còn dò: hộp Chọn người của Lead TVV (`routes/index.ts:704`); 4 vi phạm chưa xử lý của em Lưu trữ có còn vào badge không.
 7. Case 822: cột trạng thái bảng Case (Chờ nhận xét, quá hạn) lệch Công việc (việc đó đã xoá khỏi sổ, chỉ còn KQ PA) — một số liệu hai nguồn; cần PR riêng soát `sosState` vs sổ việc.
-8. BPXL mở Lịch thi vẫn thấy nút "Chọn bước tiếp" (bấm vào mới báo "Chỉ Head hoặc TVV của HV chọn Bước tiếp.") — nên ẩn nút với vai không chọn được? Chưa sửa (ngoài phạm vi).
+8. ~~BPXL thấy nút "Chọn bước tiếp"~~ — PTA 11/12: không ẩn; chữ lý do đổi "Chỉ TVV của HV hoặc quản lý chọn Bước tiếp." (quản lý = Head / GĐCN / QT / CX / Lead TVV) và ba nút hiện rõ khoá (mờ .45, con trỏ not-allowed — sửa ở `LuaChonRadio` dùng chung). Chữ 403 máy chủ `CHI_QL` (`loTrinh/buocTiep.ts:214`) vẫn "Chỉ Head hoặc TVV của chi nhánh…" — chưa sửa.
 9. Nút "+ Thêm việc" của `PhoiHopSosSection` (chỗ D) không tới được trên dữ liệu bản chép: chỉ còn ở lượt phối hợp kiểu cũ theo lớp; mọi phối hợp mới đi qua Tuyến → không chụp được ảnh, đã kiểm bằng phép kiểm.
 
 ## Phép kiểm
