@@ -33,6 +33,7 @@ Số việc đầu trang giảm theo dòng gộp (seed TVV Lê Thu: 11 → 10; H
 | TVV báo PH nhiều em cùng sang một lớp | mở 2–3 dòng lẻ theo lớp cũ | mở MỘT dòng lớp mới → panel lô ghi từng em |
 | Chốt Lộ trình mới Giữ lớp | tự sinh 2 việc | tích "Tạo việc" khi cần; mặc định chỉ chuông GVCN |
 | Nút lùi panel ("‹ Thi thật"…) | chữ ngắn bị bẻ hai dòng ở 1440 (max-width % trong nút co theo chữ) | một dòng; tên dài ở 375 vẫn xuống dòng trong nút, không tràn (`KhungPanel` `ChuLui`) |
+| Chữ "Khi lưu" cuối khối Học tiếp / Lộ trình mới | chữ mồ côi (ⓘ đã ẩn trong panel theo L15) | bỏ — hậu quả đã nằm ở nhãn nút / ô ("Mở lộ trình LT2", "Tạo việc · …") |
 | Mọi thao tác cũ (Ghi báo PH, Bỏ việc, Tuyến, Giao lại, Hoàn tác) | có | giữ nguyên — không mất thao tác |
 
 ## Tốc độ + compute

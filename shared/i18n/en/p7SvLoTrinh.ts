@@ -3,12 +3,6 @@ export const EN_P7_SV_LO_TRINH = {
   /* HOC-TIEP (N51, chủ SP 18/11): hướng thứ ba của Bước tiếp. */
   'Học tiếp': 'Continue studying',
   'Giữ lộ trình, lớp, Target': 'Keeps route, class, Target',
-  'Giữ lộ trình {lt} · Case, PA, MT giữ nguyên': 'Keeps route {lt} · Cases, plans, MTs unchanged',
-  'Giữ lộ trình · Case, PA, MT giữ nguyên': 'Keeps the route · Cases, plans, MTs unchanged',
-  'KQ thi {ngay} vào lịch sử · chờ lần thi sau': 'Exam result {ngay} goes to history · waits for the next exam',
-  'KQ thi vào lịch sử · chờ lần thi sau': 'Exam result goes to history · waits for the next exam',
-  'Target {cu} → {moi}': 'Target changes {cu} → {moi}',
-  'Chuyển sang {lop} ngay · đường Chuyển lớp': 'Moves to {lop} now · via class change',
   'Đã có dữ liệu lần thi sau ({ds}) — Hoàn tác / Đổi giữ nguyên phần này.': 'The next exam already has data ({ds}) — Undo / Change keeps it.',
   'KQ thi': 'exam result',
   'lịch thi': 'exam schedule',
