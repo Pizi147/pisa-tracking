@@ -7,7 +7,7 @@ import { LichSuThayDoi } from '../../ui/LichSuThayDoi.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { CanLam, KhoiDaLuu, NutChu, TrangThaiLuu, dauViec, type DaLuuPanel } from '../../ui/KhuonViec.tsx';
-import { LuaChonRadio } from '../congViec/PanelBaoPhTvv.tsx';
+import { DongDangDoi, LuaChonRadio } from '../congViec/PanelBaoPhTvv.tsx';
 import { HOC_TIEP_TRONG, KhoiDung, KhoiHocTiep, PanelLoTrinhMoi, loiHocTiep, thanHocTiep, type GiaTriDung, type GiaTriHocTiep } from './PanelLoTrinhMoi.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -214,10 +214,7 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
       <div className="pt-3">
         <CanLam>
           {bt.chon && (
-            <p className="m-0 mb-2 flex flex-wrap items-center gap-x-2 text-sm text-slate-300">
-              <span>{t('Đang đổi từ: {chon}', { chon: NHAN_SAU_THI[bt.chon] })}</span>
-              <NutChu onClick={() => { setDoi(false); setChon(null); setTt(null); setLoi(null); }}>{t('Giữ lựa chọn cũ')}</NutChu>
-            </p>
+            <div className="mb-2"><DongDangDoi tu={NHAN_SAU_THI[bt.chon]} onGiu={() => { setDoi(false); setChon(null); setTt(null); setLoi(null); }} /></div>
           )}
           {/* N191 (chủ SP 10/12 "3 nút xấu"): cùng nhóm nút đoạn đều bề ngang với panel Thi thật (`LuaChonRadio doan deu`) — mô tả từng hướng đã có ở khối "Khi lưu, web sẽ". */}
           <LuaChonRadio doan deu ten={`bt-doi-${cycleId}`} nhan={tieuDe} value={chon}

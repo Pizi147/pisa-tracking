@@ -4,7 +4,7 @@ import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { fmtBand } from '../../lib/format.ts';
 import { KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
-import { ChuLuu, LOP_DA_LUU, NutChu, NutDongPanel, dauViec, type TtLuu } from '../../ui/KhuonViec.tsx';
+import { ChuLuu, LOP_DA_LUU, NutDongPanel, dauViec, type TtLuu } from '../../ui/KhuonViec.tsx';
 import { LichSuThayDoi, NutLichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { CuoiThan } from './KhungViecChung.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
@@ -20,7 +20,7 @@ import { PanelBuocTiep, useKhoiPhucThiThat, type TrangThaiBuocTiep } from '../st
 import { duongHoSoHocVien, HUONG_SAU_THI, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, chuGradeKyThi, ketQuaKyThi, ketQuaThiThat, kiemDiemKyThi, kyThiCuaChuongTrinh, ngay, quyCheChotNgayThi, quyCheDungHoc, quyCheKqThiThat, shortDate, luuRoiTiep, thangKe, type HuongSauThi } from '@shared/domain/index.ts';
 import { HOC_TIEP_TRONG, KhoiDung, KhoiHocTiep, PanelLoTrinhMoi, loiHocTiep, thanHocTiep, type GiaTriDung, type GiaTriHocTiep } from '../students/PanelLoTrinhMoi.tsx';
 import { t } from '@shared/i18n/index.ts';
-import { LuaChonRadio } from './PanelBaoPhTvv.tsx';
+import { DongDangDoi, LuaChonRadio } from './PanelBaoPhTvv.tsx';
 import { gioVnNay } from './gioVn.ts';
 import { DongLanTruoc, diemBanDau, layLaiBanDau, type KyNangThi } from '../students/diemLanTruoc.tsx';
 
@@ -316,10 +316,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
               {lf.loiCua(loiB, 'chon') && !(chon === 'hoc_tiep' && b.hocTiepDuoc === false && !khoaBuoc2 && !moDiem) && <p role="alert" className="m-0 mt-1.5 text-[13px] text-bad">{lf.loiCua(loiB, 'chon')}</p>}
               {/* N191: đang đổi → nói đổi từ đâu + lui một bấm; bị khoá → lý do + bước kế tại nhóm nút. */}
               {doiChon && b.chon && (
-                <p className="m-0 mt-1.5 flex flex-wrap items-center gap-x-2 text-[13px] text-slate-300">
-                  <span>{t('Đang đổi từ: {chon}', { chon: NHAN_SAU_THI[b.chon] })}</span>
-                  <NutChu onClick={() => { setChon(null); lf.datLai(); if (tt === 'loi') setTt(null); }}>{t('Giữ lựa chọn cũ')}</NutChu>
-                </p>
+                <div className="mt-1.5"><DongDangDoi tu={NHAN_SAU_THI[b.chon]} onGiu={() => { setChon(null); lf.datLai(); if (tt === 'loi') setTt(null); }} /></div>
               )}
               {!moDiem && !b.coTheChon && b.chon && b.luuTru && (
                 <p className="m-0 mt-1.5 text-[13px] text-slate-400">
