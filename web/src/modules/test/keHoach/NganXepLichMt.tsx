@@ -18,7 +18,7 @@ import {
 import { moiKhoaGui } from '@shared/domain/khoaGui.ts';
 import { dich as dichMay, t } from '@shared/i18n/index.ts';
 import { useLuoiNhieuLop } from './luoiNhieuLop.ts';
-import type { DanhSachLop, HangFT, LopKH, LuoiFTData } from './kieu.ts';
+import type { DanhSachLop, HangFT, LopKH } from './kieu.ts';
 import { TuanNho, resolveTuan, type Tuan } from './TuanNho.tsx';
 import { XepTheoHocVien } from './XepTheoHocVien.tsx';
 

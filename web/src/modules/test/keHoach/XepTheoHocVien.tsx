@@ -15,7 +15,7 @@ import {
   KY_NANG_KE_HOACH, mondayOfDate, tenMon, tenMonNgan, thuTuLuuLuot, tuanLich,
   type BaiXemTruoc, type DongHangLoat, type KyNangKH, type LoiTruong, type OKyNang, soTenViet } from '@shared/domain/index.ts';
 import { useLuoiNhieuLop } from './luoiNhieuLop.ts';
-import type { HangFT, KnO, LopKH, LuoiFTData } from './kieu.ts';
+import type { HangFT, KnO, LopKH } from './kieu.ts';
 import { TuanNho, resolveTuan, type Tuan } from './TuanNho.tsx';
 /* `t` trùng tên biến tuần / hẹn giờ trong tệp → đặt tên khác. */
 import { t as tChu } from '@shared/i18n/index.ts';
