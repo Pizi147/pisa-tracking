@@ -18,13 +18,16 @@ import { MucViecCon, TuyenViec } from '../congViec/MucViecCon.tsx';
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { lucVn } from '../congViec/gioVn.ts';
 import { ChipRadio } from '../../ui/ChipRadio.tsx';
+import { GopViPham } from './GopViPham.tsx';
 
 /**
  * ĐÃ THỰC HIỆN (V4-10) — QL đã duyệt đề xuất (WL 3 · Meeting CX/GĐCN · Đình chỉ · Khác), GVCN ghi ngày đã làm (hạn 5 ngày từ ngày
  * duyệt). Ngày từ ngày duyệt tới hôm nay; người thực hiện nhận tên ngoài; ghi chú tuỳ chọn (nối vào mô tả đề xuất).
  */
-export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null }: {
+export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null, goiGop }: {
   measureId: number | null; onClose: () => void; onDone?: () => void;
+  /** N184: mở từ "Xử lý vi phạm" khi em đang có lần này — vi phạm (ngoài cụm chờ) tích sẵn để gộp. */
+  goiGop?: readonly number[];
   /** R4 P1 / P10: đầu panel từ dòng việc (hạn · tên em link · lớp) — có ngay lúc tải, lúc lỗi, lúc đã lưu. */
   dau?: Parameters<typeof KhungPanel>[0]['dau'];
   /** Việc kế ở danh sách Công việc (GD-4d) — có thì chân thêm "Lưu · việc tiếp ›". */
@@ -146,6 +149,7 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
       {/* L61 (mockup v35 w1): vi phạm của lần xử lý ngay dưới Mô tả — đọc nội dung + Trả lại tại chỗ (người có quyền). */}
       {gv.g && <div className="pt-4"><KhoiGiaoViec g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={onDone}
         sauMoTa={gv.g.viPham?.length ? <ViPhamCuaViec ds={gv.g.viPham} hn={homNay ?? ''} onDoi={() => { gv.reload(); onDone?.(); }} /> : null} /></div>}
+      <div className="pt-4 empty:hidden"><GopViPham m={m} tickThem={goiGop} onDoi={() => { onDone?.(); lamMoiYThucCua({ studentIds: [m.studentId] }); reload(); gv.reload(); }} /></div>
       <div className="pt-4"><TuyenViec g={gv.g} tuyen={m.tuyen} /></div>
       <div className="space-y-3 pt-4">
         {m.status !== 'da_duyet' && m.status !== 'done' && <p className="m-0 text-sm text-slate-400">{t('Lần xử lý này không còn chờ "Đã thực hiện" ({statusLabel}).', { statusLabel: m.statusLabel })}</p>}

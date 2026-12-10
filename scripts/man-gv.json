@@ -214,6 +214,7 @@
  "web/src/modules/yThuc/DongTuyenHs.tsx",
  "web/src/modules/yThuc/DongViPham.tsx",
  "web/src/modules/yThuc/DongYt31.tsx",
+ "web/src/modules/yThuc/GopViPham.tsx",
  "web/src/modules/yThuc/KhaiBacLoPanel.tsx",
  "web/src/modules/yThuc/KhaiBacPanel.tsx",
  "web/src/modules/yThuc/KhoiDuyetYThuc.tsx",

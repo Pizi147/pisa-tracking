@@ -99,6 +99,14 @@ function viPhamChon(em: EmYThuc, ids: unknown): number[] {
   return list;
 }
 
+/** N184: câu khi chặn tạo lần mới — web nhận `details.lanDangDi` và mở lần đó với vi phạm mới chọn sẵn. */
+export const CHU_DANG_DI = 'Học viên đang có lần xử lý chưa xong — vi phạm mới gộp vào lần đó.';
+/** N184 (chủ SP 10/12): em đã có lần đang đi (`EmYThuc.lanDangDi`) → không tạo lần mới (409 kèm id lần đó). `tru`: chính lần đang gửi. */
+function chanLanMoi(em: EmYThuc, tru?: number): void {
+  const d = em.lanDangDi;
+  if (d && d.id !== tru) throw conflict(CHU_DANG_DI, { lanDangDi: d.id });
+}
+
 export function nguoiThucHien(p: Principal, v: { performerUserId?: unknown; performerName?: unknown }): { by: number | null; ten: string | null } {
   const ten = String(v.performerName ?? '').trim().slice(0, 120) || null;
   const id = v.performerUserId == null || v.performerUserId === '' ? null : Number(v.performerUserId);
@@ -210,6 +218,7 @@ export function luuXuLy(p: Principal, hv: { full_name: string; student_code: str
   return tx(() => {
     /* Tính lại TRONG giao dịch (BEGIN IMMEDIATE): bậc là của máy chủ, không tin client. */
     const em = trangThaiYThuc([studentId], homNay).get(studentId)!;
+    chanLanMoi(em);   // N184
     const ids = viPhamChon(em, v.violationIds);
     if (v.bacDaThay !== undefined && v.bacDaThay !== null && Number(v.bacDaThay) !== em.bac) {
       throw conflict('Bậc đã đổi, mở lại panel.', { bac: em.bac });
@@ -712,6 +721,8 @@ export type YThucHocVien = {
   khai: EmYThuc['khai'];
   nhom: EmYThuc['nhom']; han: string | null; hanXem: string | null; soBatBuoc: number; soMoi: number; quaHanNgay: number | null;
   deXuat: { id: number; nhan: string; status: 'cho_duyet' | 'da_duyet'; han: string | null; quaHan: boolean } | null;
+  /** N184: lần xử lý đang đi (`EmYThuc.lanDangDi`) — có thì "Xử lý vi phạm" mở lần này, vi phạm chờ gộp vào (không tạo lần mới). */
+  lanDangDi: { id: number; nhan: string; status: 'cho_duyet' | 'da_duyet' } | null;
   /** Đã có thẻ Báo QL đang chờ cho em (thanh cam "đã báo QL"). */
   daBaoQl: boolean;
   gvcn: string | null;
@@ -775,6 +786,7 @@ export function yThucHocVien(p: Principal, studentId: number, o: { phamVi?: 'chu
     khai: em.khai,
     nhom: em.nhom, han: em.han, hanXem: em.hanXem, soBatBuoc: em.soBatBuoc, soMoi: em.soMoi, quaHanNgay: quaHan,
     deXuat: em.deXuat ? { id: em.deXuat.id, nhan: nhanLoaiXuLy(em.deXuat.kind, em.deXuat.customName), status: em.deXuat.status, han: em.deXuat.han, quaHan: em.deXuat.quaHan } : null,
+    lanDangDi: em.lanDangDi ? { id: em.lanDangDi.id, nhan: nhanLoaiXuLy(em.lanDangDi.kind, em.lanDangDi.customName), status: em.lanDangDi.status } : null,
     daBaoQl, phamVi, viPham: viPham.map((v) => ({ ...v, soTep: soTep.get(v.id) ?? 0 })),
     /* UI-3 (mockup U10 K3): "Người xử lý" — GVCN lớp em đang học (một câu, chỉ khi có). */
     gvcn: mot.gvcn ?? null,
@@ -982,6 +994,7 @@ export function deXuat(p: Principal, studentId: number, v: { kind?: unknown; cus
   requireLamViecYThuc(p, studentId, MANAGE_MESSAGE, ptXuLy(studentId), 'xu_ly');   // BAOPH-0 (4.6)
   const kind = String(v.kind ?? '') as MeasureKind;
   const em = emCua(studentId);
+  chanLanMoi(em);   // N184
   if (!deXuatHopLe(kind, em.bac)) {
     throw badRequest('Chọn cách cần Head duyệt: Không nâng (bậc hiện tại hoặc thấp hơn) · Vượt bậc (cao hơn bậc kế) · Ngoài thang (WL 3 · Meeting CX/GĐCN · Đình chỉ học tạm thời · Khác).');
   }
@@ -1040,6 +1053,7 @@ export function guiDeXuat(p: Principal, measureId: number) {
   if (duyetYThuc(p, { studentId: m.student_id })) {
     tx(() => {
       const em = emCua(m.student_id);
+      chanLanMoi(em, measureId);   // N184: nháp lập trước khi lần khác được gửi
       const vIds = (db().prepare('SELECT violation_id FROM measure_violations WHERE measure_id = ?').all(measureId) as any[]).map((r) => r.violation_id);
       viPhamChon(em, vIds);
       if (!deXuatHopLe(m.kind, em.bac)) throw badRequest('Bậc đã đổi — mở lại panel.');
@@ -1058,6 +1072,7 @@ export function guiDeXuat(p: Principal, measureId: number) {
   }
   tx(() => {
     const em = emCua(m.student_id);
+    chanLanMoi(em, measureId);   // N184
     const vIds = (db().prepare('SELECT violation_id FROM measure_violations WHERE measure_id = ?').all(measureId) as any[]).map((r) => r.violation_id);
     viPhamChon(em, vIds);
     const doi = db().prepare(`UPDATE discipline_measures SET status = 'cho_duyet', updated_at = ? WHERE id = ? AND status = 'nhap'`).run(nowIso(), measureId).changes;

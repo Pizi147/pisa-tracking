@@ -191,7 +191,14 @@ export async function runPrS3fTests(t: YThucTestKit) {
     const ids = [-3, -2, -1].map((n) => ghiVp(gvbm, sid, addDays(TODAY, n)));
     const m1 = deXuatGui(sid, 'meeting_cx', ids);
     yc.duyetYeuCau(P.mbManager, theCho('y_thuc', m1.id).id);
-    const m2 = deXuatGui(sid, 'suspension', [ghiVp(gvbm, sid, TODAY)]);
+    /* N184: Meeting đã duyệt chưa thực hiện = lần đang đi → gửi thêm Đình chỉ bị chặn (409). Hai lần cùng đi chỉ còn ở DỮ LIỆU CŨ (vd HV 79) —
+       dựng bằng cách tạm cho Meeting "xong" lúc gửi Đình chỉ, để vẫn kiểm việc / quá hạn đúng với dữ liệu đó. */
+    const vMoi = ghiVp(gvbm, sid, TODAY);
+    let ma409 = 0; try { deXuatGui(sid, 'suspension', [vMoi]); } catch (x: any) { ma409 = x.status; }
+    assert(ma409 === 409, `N184: gửi lần mới khi Meeting đang đi → 409 (${ma409})`);
+    conn.prepare(`UPDATE discipline_measures SET status = 'done' WHERE id = ?`).run(m1.id);
+    const m2 = deXuatGui(sid, 'suspension', [vMoi]);
+    conn.prepare(`UPDATE discipline_measures SET status = 'da_duyet' WHERE id = ?`).run(m1.id);
     const e = emYt(sid);
     assert(e.deXuat.id === m1.id && e.deXuat.status === 'da_duyet' && e.coChoDuyet, JSON.stringify(e.deXuat));
     const keys = () => (mywork.myWork(gvcn, {}).items as any[]).map((i: any) => i.key as string);

@@ -15,6 +15,7 @@ import { lamMoiYThuc, type XuLyView } from './kieu.ts';
 import { DongViPham } from './DongViPham.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
+import { GopViPham } from './GopViPham.tsx';
 
 /**
  * XEM MỘT LẦN XỬ LÝ — `GET /y-thuc/xu-ly/:id`. Lần xử lý đã xong, đề xuất đang chờ / đã duyệt / bị từ chối (lý do từ chối nằm ở thẻ — Q13). Tệp/liên kết vẫn
@@ -27,8 +28,10 @@ import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
  * LUAT-5 (luật 5): `Xoá lần xử lý` → `Thu hồi…` (cùng chỗ, cùng hộp hỏi + ô Lý do *): GVCN gửi QL duyệt, QL thu hồi thẳng; dòng trạng thái thu hồi
  * (chờ / QL từ chối + lý do / đã thu hồi) — người gửi `Rút yêu cầu thu hồi` khi QL chưa quyết. Lần "Đã thu hồi" chỉ xem.
  */
-export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone }: {
+export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone, goiGop }: {
   measureId: number | null; onClose: () => void;
+  /** N184: mở từ "Xử lý vi phạm" khi em đang có lần này — vi phạm (ngoài cụm chờ) tích sẵn để gộp. */
+  goiGop?: readonly number[];
   /** Đề xuất đã duyệt, chờ "Đã thực hiện" → nút mở panel Đã thực hiện. */
   onDaThucHien?: (id: number) => void;
   /** Sau khi sửa / xoá: nơi gọi làm mới thang + danh sách. */
@@ -214,6 +217,7 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone }: {
                 )}
               </Khoi>
             )}
+            {!sua && <GopViPham m={d} tickThem={goiGop} onDoi={() => { lamMoiYThuc(); onDone?.(); reload(); }} />}
             <Khoi tieuDe={t('{n} vi phạm', { n: d.viPham.length })}>
               {d.coTheSua && !sua && <button type="button" className="btn btn-sm self-start" onClick={moSua}>{t('Sửa vi phạm')}</button>}
               {sua ? (
