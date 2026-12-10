@@ -144,6 +144,22 @@ export async function runPrOv13mTests(t: YThucTestKit) {
     });
   });
 
+  await checkAsync('N191 · Kết thúc (HV vào Lưu trữ do chính bước này) → vẫn Đổi được: coTheChon; Đổi sang Học tiếp → HV ra Lưu trữ, đang học; HV Lưu trữ vì lý do khác → khoá', async () => {
+    await voiMayChu(TODAY, async (goi) => {
+      const x = await coKetQua(goi);
+      const r = await json(await goi(QL, `/cycles/${x.cy}/buoc-tiep`, post({ chon: 'ket_thuc' })));
+      assert(r.chon === 'ket_thuc' && r.luuTru && r.coTheChon && r.hoanTacDuoc, `sau Kết thúc vẫn đổi được: ${JSON.stringify(r).slice(0, 300)}`);
+      const d = await goi(QL, `/cycles/${x.cy}/buoc-tiep`, post({ chon: 'hoc_tiep' }));
+      const dj = await json(d);
+      assert(d.status === 200 && dj.chon === 'hoc_tiep' && hs(x.sid).status === 'active' && !hs(x.sid).archived_at, `Đổi sang Học tiếp: ${d.status} ${JSON.stringify([dj.chon, hs(x.sid)])}`);
+      const h1 = await json(await goi(QL, `/cycles/${x.cy}/buoc-tiep`, { method: 'DELETE' }));   // Hoàn tác lần Đổi → về Kết thúc (chuỗi lùi)
+      assert(h1.chon === 'ket_thuc' && !!hs(x.sid).archived_at && h1.coTheChon, `Hoàn tác Đổi về Kết thúc: ${JSON.stringify([h1.chon, h1.coTheChon])}`);
+      assert((await json(await goi(QL, `/cycles/${x.cy}/buoc-tiep`, { method: 'DELETE' }))).chon === null && !hs(x.sid).archived_at, 'Hoàn tác Kết thúc → chờ chọn');
+      conn.prepare(`UPDATE students SET archived_at = ? WHERE id = ?`).run(TODAY, x.sid);   // vào Lưu trữ đường khác, chưa chọn bước tiếp
+      assert((await json(await goi(QL, `/cycles/${x.cy}/buoc-tiep`))).coTheChon === false, 'Lưu trữ vì lý do khác → khoá (Quay lại học)');
+    });
+  });
+
   await checkAsync('M13-4 · Tạm dừng (TVV): đóng lộ trình + HV Tạm dừng; Quay lại học = Lộ trình mới lớp này → HV đang học, lộ trình MỚI tuần này là tuần 1, Target giữ', async () => {
     await voiMayChu(TODAY, async (goi) => {
       const x = await coKetQua(goi);

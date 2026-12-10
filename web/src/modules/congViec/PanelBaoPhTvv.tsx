@@ -417,7 +417,8 @@ export function LuaChonRadio<K extends string>({ ten, nhan, muc, value, onChange
   doan?: boolean;
 }) {
   if (doan) return (
-    <div className="doan max-w-full" role="radiogroup" aria-label={nhan}>
+    /* N191: `doan` + `deu` = đoạn hết bề ngang, các ô đều nhau (ba nút Bước tiếp cân hàng). */
+    <div className="doan max-w-full" role="radiogroup" aria-label={nhan} style={deu ? { display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(0, 1fr)', width: '100%' } : undefined}>
       {muc.map(([k, chu]) => (
         <label key={k} className={`relative inline-flex items-center justify-center whitespace-nowrap px-3 text-sm has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-[color:var(--accent)] max-sm:flex-1 [&+label]:border-l ${disabled ? 'cursor-default' : 'cursor-pointer'} ${value === k ? 'font-bold text-[color:var(--text)]' : 'font-medium text-dim'}`}
           style={{ borderColor: 'var(--line-strong)', ...(value === k ? { background: 'var(--accent-soft)', boxShadow: 'inset 0 -2px 0 var(--accent)' } : null) }}>
