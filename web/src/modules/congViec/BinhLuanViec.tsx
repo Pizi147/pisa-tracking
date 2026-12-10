@@ -3,8 +3,12 @@
  * Ai mở được việc thì đọc + viết (máy chủ cùng cổng đọc việc). Trả lời MỘT tầng. Sửa: chỉ của mình, rời ô là lưu + Hoàn tác (không nút Huỷ).
  * Xoá mềm + Hoàn tác (người viết · Quản trị). Gửi lỗi → chữ còn nguyên, "Gửi lại". `?bl=<id>` (chuông) → cuộn tới + tô nhẹ.
  * Tốc độ: MỘT GET khi mở panel; gửi / sửa / xoá chỉ thay dòng vừa đổi (không tải lại danh sách, không đụng `/my-work`).
+ * N197: gõ "@" (ô mới · trả lời · sửa) → danh sách người nhắc được (MỘT GET lần đầu gõ "@", lọc không dấu ở web); ↑↓ Enter chọn, Esc đóng. Tên chèn ĐẬM
+ * ("**@Tên**" — đọc lại tự đậm). Gửi kèm `nhac`; người chưa xem được việc vào Theo dõi → "Đã thêm {tên} vào theo dõi · Hoàn tác" dưới ô.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { boDau } from '@shared/huongDan/kieu.ts';
+import { NoiTren } from '../../ui/NoiTren.tsx';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { useSearchParams } from 'react-router-dom';
 import { ROLE_LABEL, TRAN_CHU_DAI, type Role } from '@shared/domain/index.ts';
@@ -34,6 +38,23 @@ const luc = (iso: string) => {
 };
 const trong = (s: string) => !s.trim();
 
+type Nguoi = { id: number; ten: string | null; vai?: string | null };
+type O = 'moi' | 'tra' | 'sua';
+/** Chữ ngay trước con trỏ có dạng "…@abc" (đầu ô / sau khoảng trắng)? → { nút chữ, vị trí "@", chữ lọc }. */
+function timAt(): { node: Text; tu: number; q: string } | null {
+  const s = window.getSelection();
+  if (!s?.isCollapsed || s.anchorNode?.nodeType !== Node.TEXT_NODE) return null;
+  const node = s.anchorNode as Text;
+  const m = /(?:^|\s)@([^@\n]{0,30})$/.exec(node.data.slice(0, s.anchorOffset));
+  return m ? { node, tu: s.anchorOffset - m[1].length - 1, q: m[1] } : null;
+}
+const loc = (ds: readonly Nguoi[], q: string) => {
+  const k = boDau(q).toLowerCase().trim();
+  return ds.filter((n) => !k || boDau(n.ten ?? '').toLowerCase().includes(k)).slice(0, 8);
+};
+/** Người đã chọn mà tên còn trong chữ → id gửi máy chủ. */
+const nhacCua = (chu: string, chon: readonly Nguoi[]) => [...new Set(chon.filter((n) => n.ten && chu.includes(`@${n.ten}`)).map((n) => n.id))];
+
 /** `id` null (việc chưa có / đang tải) → không vẽ. */
 export function BinhLuanViec({ loai, id }: { loai: LoaiBinhLuan; id: number | null | undefined }) {
   return id ? <KhoiBinhLuan key={`${loai}:${id}`} loai={loai} id={id} /> : null;
@@ -51,6 +72,12 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
   const [loi, setLoi] = useState<{ o: 'moi' | 'tra'; chu: string } | null>(null);
   const [sua, setSua] = useState<{ id: number; chu: string; goc: string } | null>(null);
   const khoi = useRef<HTMLElement>(null);
+  /* N197: danh sách "@" (tải một lần) · ô đang gợi ý · người đã chọn theo ô · người vừa vào Theo dõi (dòng Hoàn tác dưới ô). */
+  const [nguoi, setNguoi] = useState<Nguoi[] | 'dang' | 'loi' | null>(null);
+  const [goi, setGoi] = useState<{ o: O; q: string; i: number } | null>(null);
+  const chon = useRef<Record<O, Nguoi[]>>({ moi: [], tra: [], sua: [] });
+  const [daThem, setDaThem] = useState<{ o: O; blId: number; ds: Nguoi[] } | null>(null);
+  const neo = useRef<HTMLDivElement | null>(null);
   useEffect(() => ngheBanMoi(`/binh-luan/${loai}/${id}`, (d) => setData(d as Dong[])), [loai, id, setData]);
 
   /* `true`: khối khác cùng việc đang mở (Case ở thân trang + panel) nhận luôn bản mới, không gọi thêm. */
@@ -64,13 +91,62 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
     return () => clearTimeout(h);
   }, [to, !!data]);   // eslint-disable-line react-hooks/exhaustive-deps
 
+  /* N197: gõ trong ô `o` → mở / lọc / đóng gợi ý "@"; tải danh sách lần đầu. */
+  const xetAt = (o: O) => {
+    const a = timAt();
+    if (!a) { if (goi) setGoi(null); return; }
+    if (nguoi === null) {
+      setNguoi('dang');
+      api.get<Nguoi[]>(`/binh-luan/${loai}/${id}/nguoi`).then(setNguoi, () => setNguoi('loi'));
+    }
+    setGoi((g) => (g?.o === o && g.q === a.q ? g : { o, q: a.q, i: 0 }));
+  };
+  const dsGoi = goi && Array.isArray(nguoi) ? loc(nguoi, goi.q) : [];
+  const chonNguoi = (n: Nguoi) => {
+    const a = timAt();
+    if (!a || !goi) return;
+    const r = document.createRange();
+    r.setStart(a.node, a.tu); r.setEnd(a.node, a.tu + a.q.length + 1);
+    const s = window.getSelection()!;
+    s.removeAllRanges(); s.addRange(r);
+    const ten = (n.ten ?? '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+    document.execCommand('insertHTML', false, `<b>@${ten}</b>&nbsp;`);   // bắn input → ô đọc lại chữ ("**@Tên** ")
+    chon.current[goi.o] = [...chon.current[goi.o].filter((x) => x.id !== n.id), n];
+    setGoi(null);
+  };
+  /* ↑↓ Enter / Tab chọn · Esc đóng — chỉ khi danh sách đang mở; còn lại để ô xử lý (Ctrl + Enter gửi…). Trả true = đã xử lý. */
+  const phimGoi = (o: O, e: KeyboardEvent<HTMLDivElement>): boolean => {
+    if (goi?.o !== o || e.nativeEvent.isComposing) return false;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setGoi(null); return true; }
+    if (!dsGoi.length) return false;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      setGoi({ ...goi, i: (goi.i + (e.key === 'ArrowDown' ? 1 : dsGoi.length - 1)) % dsGoi.length });
+      return true;
+    }
+    if ((e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.shiftKey) || e.key === 'Tab') { e.preventDefault(); chonNguoi(dsGoi[Math.min(goi.i, dsGoi.length - 1)]); return true; }
+    return false;
+  };
+  const boThem = async () => {
+    if (!daThem) return;
+    const x = daThem;
+    setDaThem(null);
+    try {
+      await api.post(`/binh-luan/${x.blId}/bo-nhac`, { userIds: x.ds.map((n) => n.id) });
+      toast.push('ok', t('Đã bỏ {ten} khỏi theo dõi', { ten: x.ds.map((n) => n.ten ?? '').join(', ') }));
+    } catch (e) { setDaThem(x); toast.push('error', (e as Error).message || t('Chưa hoàn tác được.')); }
+  };
+
   const gui = async (o: 'moi' | 'tra') => {
     const chu = o === 'moi' ? moi : chuTra;
     if (trong(chu) || dang) return;
-    setDang(o); setLoi(null);
+    setDang(o); setLoi(null); setGoi(null);
     try {
-      const d = await api.post<Dong>(`/binh-luan/${loai}/${id}`, { noiDung: chu, traLoiId: o === 'tra' ? tra?.dong : undefined });
+      const nhac = nhacCua(chu, chon.current[o]);
+      const d = await api.post<Dong & { daThem?: Nguoi[] }>(`/binh-luan/${loai}/${id}`, { noiDung: chu, traLoiId: o === 'tra' ? tra?.dong : undefined, ...(nhac.length && { nhac }) });
       thay(d); setTo(d.id);
+      chon.current[o] = [];
+      setDaThem(d.daThem?.length ? { o: 'moi', blId: d.id, ds: d.daThem } : null);
       if (o === 'moi') { daGuiMoi(chu); setMoi(''); } else { daGuiTra(chu); setChuTra(''); setTra(null); }
     } catch (e) {
       setLoi({ o, chu: (e as Error).message || t('Chưa gửi được — chữ còn nguyên.') });
@@ -80,10 +156,14 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
   const luuSua = async () => {
     if (!sua) return;
     const { id: blId, chu, goc } = sua;
-    setSua(null);
+    setSua(null); setGoi(null);
     if (trong(chu) || chu === goc) return;
     try {
-      thay(await api.patch<Dong>(`/binh-luan/${blId}`, { noiDung: chu }));
+      const nhac = nhacCua(chu, chon.current.sua);
+      chon.current.sua = [];
+      const d = await api.patch<Dong & { daThem?: Nguoi[] }>(`/binh-luan/${blId}`, { noiDung: chu, ...(nhac.length && { nhac }) });
+      thay(d);
+      if (d.daThem?.length) setDaThem({ o: 'moi', blId, ds: d.daThem });
       toast.hoanTac(t('Đã lưu sửa bình luận'), async () => { thay(await api.patch<Dong>(`/binh-luan/${blId}`, { noiDung: goc })); }, { key: `bl-sua-${blId}` });
     } catch (e) {
       setSua({ id: blId, chu, goc });   // lỗi: mở lại ô với chữ đang gõ
@@ -109,18 +189,45 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
   const con = (cha: number) => ds.filter((d) => d.chaId === cha && d.noiDung != null);
   const n = ds.filter((d) => d.noiDung != null).length;
 
+  /* N197: danh sách "@" nổi dưới ô `o` (cùng kiểu danh sách chọn người `oc-ds`). */
+  const goiY = (o: O) => goi?.o === o && (
+    <NoiTren neo={neo} rongNeo cach={4} role="listbox" id={`bl-goi-${o}`} aria-label={t('Nhắc người')} className="oc-ds bl-goi-y"
+      onMouseDown={(e) => e.preventDefault()}>
+      {nguoi === 'dang' || nguoi === null ? <div className="oc-rong" role="status">{t('Đang tải…')}</div>
+        : nguoi === 'loi' ? <div className="oc-rong" role="alert">{t('Chưa tải được danh sách người.')}</div>
+        : !dsGoi.length ? <div className="oc-rong" role="status">{t('Không thấy ai tên "{q}" ở chi nhánh của việc', { q: goi.q })}</div>
+        : dsGoi.map((n, i) => (
+          <button key={n.id} id={`bl-goi-${o}-${i}`} type="button" role="option" aria-selected={i === goi.i} tabIndex={-1}
+            className={`oc-muc${i === goi.i ? ' re' : ''}`} onMouseEnter={() => setGoi({ ...goi, i })} onClick={() => chonNguoi(n)}>
+            <span className="t">{n.ten ?? '?'}</span>{vaiNgan(n.vai ?? null) && <span className="p">{vaiNgan(n.vai ?? null)}</span>}
+          </button>
+        ))}
+    </NoiTren>
+  );
+  const dongThem = (o: O) => daThem?.o === o && (
+    <p className="bl-them-td" role="status">
+      {t('Đã thêm {ten} vào theo dõi', { ten: daThem.ds.map((n) => n.ten ?? '').join(', ') })} · <button type="button" className="link" onClick={() => void boThem()}>{t('Hoàn tác')}</button>
+    </p>
+  );
+  const ganNeo = (o: O) => (el: HTMLDivElement | null) => { if (el && goi?.o === o) neo.current = el; };
+
   const oSoan = (o: 'moi' | 'tra', nhan: string) => {
     const chu = o === 'moi' ? moi : chuTra;
     const doi = o === 'moi' ? setMoi : setChuTra;
     const l = loi?.o === o ? loi.chu : null;
     return (
-      <div className={`bl-o${trong(chu) ? '' : ' mo'}`}>
-        <OSoan value={chu} onChange={(v) => { doi(v); if (l) setLoi(null); }} ariaLabel={nhan} placeholder={`${nhan}…`} thap toiDa={TRAN_CHU_DAI}
-          invalid={!!l} describedBy={l ? `bl-loi-${o}` : undefined}
-          onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) { e.preventDefault(); void gui(o); } }}
+      <div className={`bl-o${trong(chu) ? '' : ' mo'}`} ref={ganNeo(o)}>
+        <OSoan value={chu} onChange={(v) => { doi(v); if (l) setLoi(null); xetAt(o); }} ariaLabel={nhan} placeholder={`${nhan}…`} thap toiDa={TRAN_CHU_DAI}
+          invalid={!!l} describedBy={l ? `bl-loi-${o}` : undefined} onBlur={() => { if (goi?.o === o) setGoi(null); }}
+          onKeyDown={(e) => {
+            if (phimGoi(o, e)) return;
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) { e.preventDefault(); void gui(o); }
+          }}
           cuoiThanh={<button type="button" className="btn btn-primary btn-sm" disabled={trong(chu) || !!dang} aria-busy={dang === o || undefined} onClick={() => void gui(o)}>
             {dang === o ? t('Đang gửi…') : l ? t('Gửi lại') : t('Gửi')}</button>} />
         {l && <p className="bl-loi" id={`bl-loi-${o}`} role="alert">{l} {t('Chữ còn nguyên.')}</p>}
+        {goiY(o)}
+        {dongThem(o)}
       </div>
     );
   };
@@ -146,12 +253,14 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
             {!dangSua && muc.length > 0 && <span className="bl-them"><MenuDong muc={muc} giuMenu nhan={t('Thao tác với bình luận')} /></span>}
           </div>
           {dangSua
-            ? <div className="bl-o mo dang-sua">
-                <OSoan value={sua.chu} onChange={(v) => setSua((s) => (s ? { ...s, chu: v } : s))} ariaLabel={t('Sửa bình luận')} thap toiDa={TRAN_CHU_DAI}
+            ? <div className="bl-o mo dang-sua" ref={ganNeo('sua')}>
+                <OSoan value={sua.chu} onChange={(v) => { setSua((s) => (s ? { ...s, chu: v } : s)); xetAt('sua'); }} ariaLabel={t('Sửa bình luận')} thap toiDa={TRAN_CHU_DAI}
                   onBlur={() => void luuSua()} onKeyDown={(e) => {
+                    if (phimGoi('sua', e)) return;
                     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setSua(null); }
                     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); (e.currentTarget as HTMLElement).blur(); }
                   }} />
+                {goiY('sua')}
               </div>
             : <div className="bl-nd"><ChuDich chu={d.noiDung} nguon={{ bang: 'viec_binh_luan', id: d.id, cot: 'noi_dung' }} /></div>}
           {!dangSua && <div className="bl-duoi">

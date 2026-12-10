@@ -19,3 +19,11 @@ export function migratePrBinhLuan(conn: any, applied: string[]) {
   conn.exec(CHI_MUC_BINH_LUAN);
   applied.push('N194: bảng viec_binh_luan (bình luận + trả lời trong việc).');
 }
+
+/** N197 (chủ SP 10/12): cột `nhac` — JSON id người được nhắc ("@") trong bình luận. Chỉ thêm cột, chạy lặp được. */
+export function migratePrN197(conn: any, applied: string[]) {
+  if (!conn.prepare(`SELECT 1 FROM sqlite_master WHERE name = 'viec_binh_luan'`).get()) return;
+  if ((conn.prepare(`PRAGMA table_info(viec_binh_luan)`).all() as { name: string }[]).some((c) => c.name === 'nhac')) return;
+  conn.exec('ALTER TABLE viec_binh_luan ADD COLUMN nhac TEXT');
+  applied.push('N197: cột viec_binh_luan.nhac (người được nhắc trong bình luận).');
+}
