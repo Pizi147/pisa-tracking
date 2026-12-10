@@ -403,10 +403,22 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   );
 }
 
+/** N191: dòng "Đang đổi từ … · Giữ lựa chọn cũ" (Bước tiếp — panel Thi thật + panel Bước tiếp): một dòng nếu vừa; hẹp thì nút xuống dòng, thẳng mép trái. */
+export function DongDangDoi({ tu, onGiu }: { tu: string; onGiu: () => void }) {
+  return (
+    <p className="m-0 flex flex-wrap items-center gap-x-3 text-[13px] text-slate-300">
+      <span>{t('Đang đổi từ: {chon}', { chon: tu })}</span>
+      <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0" onClick={onGiu}>{t('Giữ lựa chọn cũ')}</button>
+    </p>
+  );
+}
+
 /**
  * NHÓM NÚT RADIO (mockup V5 `.lua-chon`, bảng mẫu mục 7): radio thật (↑ ↓ đổi), mục chọn viền + nền nhấn; `disabled` = bước chưa mở.
  * Dùng chung panel Trao đổi với PH (Kết quả) và Sau thi (Bước tiếp, Lớp).
  */
+/* Ô radio ẩn phủ cả nút đoạn — inline vì luật chung `input[type='radio']` (index.css: position relative, 16 px) thắng lớp Tailwind, đẩy chữ lệch phải (N191). */
+const O_AN = { position: 'absolute', inset: 0, width: '100%', height: '100%' } as const;
 export function LuaChonRadio<K extends string>({ ten, nhan, muc, value, onChange, disabled, khungRo, deu, doan }: {
   ten: string; nhan: string; muc: readonly (readonly [K, string])[]; value: K | null; onChange: (k: K) => void; disabled?: boolean;
   /** Chủ SP 18/11 (Bước tiếp #1839) "khung rõ": ô nền surface-2 + viền mạnh, ô đang chọn nền nhấn nhạt. Mặc định giữ kiểu cũ. */
@@ -416,12 +428,24 @@ export function LuaChonRadio<K extends string>({ ten, nhan, muc, value, onChange
   /** NHẸ HƠN PR-2b (v23 P1 `.doan`): nút đoạn liền (lớp `.doan` sẵn có) — vẫn là radio thật (mũi tên, Tab, trình đọc màn hình), ô radio ẩn. */
   doan?: boolean;
 }) {
+  /* N191 (chủ SP 10/12 "3 ô cân chỉnh lại"): `doan` + `deu` = đoạn hết bề ngang, ô đều nhau, cao bằng ô nhập (40; 44 ở < 640), vạch ngăn 1 px;
+     ô chọn = nền nhấn phủ kín + viền trong 1 px bo theo khung + chữ đậm (như BoLocDoan thường "Cách xử lý") — không gạch đáy. */
+  if (doan && deu) return (
+    <div className="grid h-10 w-full grid-flow-col overflow-hidden rounded-lg border [grid-auto-columns:minmax(0,1fr)] max-sm:h-11" role="radiogroup" aria-label={nhan} style={{ borderColor: 'var(--o-nhap-vien)' }}>
+      {muc.map(([k, chu], i) => (
+        <label key={k} className={`relative flex min-w-0 items-center justify-center whitespace-nowrap px-2 text-sm max-sm:px-1 max-sm:text-[13px] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-[color:var(--accent)] ${i ? 'border-l' : ''} ${i === 0 ? 'rounded-l-[7px]' : ''} ${i === muc.length - 1 ? 'rounded-r-[7px]' : ''} ${disabled ? 'cursor-default' : 'cursor-pointer'} ${value === k ? 'bg-[color:color-mix(in_srgb,var(--accent)_22%,transparent)] font-bold text-[color:var(--text)] shadow-[inset_0_0_0_1px_var(--accent)]' : 'font-medium text-dim hover:text-[color:var(--text)]'}`}
+          style={{ borderColor: 'var(--line-strong)' }}>
+          <input type="radio" name={ten} checked={value === k} disabled={disabled} onChange={() => onChange(k)} className="pointer-events-none m-0 appearance-none opacity-0" style={O_AN} />{chu}
+        </label>
+      ))}
+    </div>
+  );
   if (doan) return (
     <div className="doan max-w-full" role="radiogroup" aria-label={nhan}>
       {muc.map(([k, chu]) => (
         <label key={k} className={`relative inline-flex items-center justify-center whitespace-nowrap px-3 text-sm has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-[color:var(--accent)] max-sm:flex-1 [&+label]:border-l ${disabled ? 'cursor-default' : 'cursor-pointer'} ${value === k ? 'font-bold text-[color:var(--text)]' : 'font-medium text-dim'}`}
           style={{ borderColor: 'var(--line-strong)', ...(value === k ? { background: 'var(--accent-soft)', boxShadow: 'inset 0 -2px 0 var(--accent)' } : null) }}>
-          <input type="radio" name={ten} checked={value === k} disabled={disabled} onChange={() => onChange(k)} className="pointer-events-none absolute inset-0 m-0 h-full w-full appearance-none opacity-0" />{chu}
+          <input type="radio" name={ten} checked={value === k} disabled={disabled} onChange={() => onChange(k)} className="pointer-events-none m-0 appearance-none opacity-0" style={O_AN} />{chu}
         </label>
       ))}
     </div>

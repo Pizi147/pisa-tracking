@@ -7,6 +7,7 @@ import { LichSuThayDoi } from '../../ui/LichSuThayDoi.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { CanLam, KhoiDaLuu, NutChu, TrangThaiLuu, dauViec, type DaLuuPanel } from '../../ui/KhuonViec.tsx';
+import { DongDangDoi, LuaChonRadio } from '../congViec/PanelBaoPhTvv.tsx';
 import { HOC_TIEP_TRONG, KhoiDung, KhoiHocTiep, PanelLoTrinhMoi, loiHocTiep, thanHocTiep, type GiaTriDung, type GiaTriHocTiep } from './PanelLoTrinhMoi.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -172,7 +173,7 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
         {/* SUA-LUU-TRU (việc 5): kết quả thi thật đổi sau khi chọn — nhắc nhẹ, không chặn. */}
         {bt.chon && bt.kqDaDoi && <p className="m-0 mt-2 text-sm text-soon">{t('Kết quả đã đổi — xem lại bước tiếp?')}</p>}
         {bt.chon === 'hoc_tiep' && !!bt.lanSauGiu?.length && <p className="m-0 mt-2 text-sm text-slate-400">{t('Đã có dữ liệu lần thi sau ({ds}) — Hoàn tác / Đổi giữ nguyên phần này.', { ds: bt.lanSauGiu.map((x) => dich(x)).join(', ') })}</p>}
-        {/* VH3 (#1, luật 26/11 giữ): HV đã vào Lưu trữ → không Đổi / Hoàn tác ở đây; chỉ bước thật: Quay lại học ở hồ sơ HV. */}
+        {/* VH3 (#1) + N191: HV vào Lưu trữ vì lý do khác (không do chính bước này) → không Đổi / Hoàn tác ở đây; chỉ bước thật: Quay lại học ở hồ sơ HV. */}
         {bt.chon && bt.luuTru && !bt.coTheChon && (
           <p className="m-0 mt-2 text-sm text-slate-400">{t('HV đang ở Lưu trữ — học lại:')} <Link className="link font-semibold" to={duongHoSoHocVien(bt.studentId)}>{t('Quay lại học ở hồ sơ HV ›')}</Link></p>
         )}
@@ -213,23 +214,12 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
       <div className="pt-3">
         <CanLam>
           {bt.chon && (
-            <p className="m-0 mb-2 flex flex-wrap items-center gap-x-2 text-sm text-slate-300">
-              <span>{t('Đang đổi từ: {chon}', { chon: NHAN_SAU_THI[bt.chon] })}</span>
-              <NutChu onClick={() => { setDoi(false); setChon(null); setTt(null); setLoi(null); }}>{t('Giữ lựa chọn cũ')}</NutChu>
-            </p>
+            <div className="mb-2"><DongDangDoi tu={NHAN_SAU_THI[bt.chon]} onGiu={() => { setDoi(false); setChon(null); setTt(null); setLoi(null); }} /></div>
           )}
-          <div role="group" aria-label={tieuDe} className="grid grid-cols-1 gap-2.5">
-            {HUONG_SAU_THI.map((k) => (
-              <button key={k} type="button" aria-pressed={chon === k} onClick={() => setChon(k)}
-                /* Chủ SP 18/11 "khung rõ": ô nền surface + viền mạnh trên nền nhấn của khối; ô đang chọn viền nhấn 2 px + nền nhấn nhạt. */
-                className={`flex min-h-[44px] flex-col gap-0.5 rounded-[10px] border px-3.5 py-3 text-left text-[14px] font-bold ${chon === k ? 'border-[color:var(--accent)] bg-[color:var(--accent-soft)] text-[color:var(--accent)] shadow-[inset_0_0_0_1px_var(--accent)]' : 'border-[color:var(--line-strong)] bg-[color:var(--surface)] text-slate-100 hover:border-[color:var(--accent)]'}`}>
-                {NHAN_HUONG_SAU_THI[k]}
-                <span className="text-[13px] font-normal text-slate-400">
-                  {k === 'dung' ? t('HV vào Lưu trữ') : k === 'hoc_tiep' ? t('Giữ lộ trình, lớp, Target') : t('LT1 · LT2 · RF · Khác')}{bt.goiY === k ? ` · ${t('gợi ý')}` : ''}
-                </span>
-              </button>
-            ))}
-          </div>
+          {/* N191 (chủ SP 10/12 "3 nút xấu"): cùng nhóm nút đoạn đều bề ngang với panel Thi thật (`LuaChonRadio doan deu`) — mô tả từng hướng đã có ở khối "Khi lưu, web sẽ". */}
+          <LuaChonRadio doan deu ten={`bt-doi-${cycleId}`} nhan={tieuDe} value={chon}
+            muc={HUONG_SAU_THI.map((k) => [k, k === 'dung' ? t('Kết thúc') : NHAN_HUONG_SAU_THI[k]] as const)} onChange={(k) => setChon(k)} />
+          {bt.goiY && <p className="m-0 mt-1.5 text-[13px] text-slate-400">{t('gợi ý')}: {bt.goiY === 'dung' ? t('Kết thúc') : NHAN_HUONG_SAU_THI[bt.goiY]}</p>}
           {chon === 'dung' && <KhoiDung v={dung} onChange={setDung} loTrinh={null} disabled={tt === 'dang'} />}
           {chon === 'hoc_tiep' && <KhoiHocTiep bt={bt} v={hocTiep} onChange={setHocTiep} loTrinh={null} bamLuu={bamHt} disabled={tt === 'dang'} />}
           {(chon === 'dung' || chon === 'hoc_tiep') && <div className="hidden flex-wrap items-center gap-2 sm:flex">{nut}</div>}

@@ -150,8 +150,10 @@ export function trangThaiBuocTiep(p: Principal, cycleId: number): TrangThaiBuocT
   if (!coMuc(c0)) return null;
   const c = kemKqHocTiep(c0);   // N51: Học tiếp — nhãn "Đã xong", gợi ý, Target gợi ý theo KQ lần thi đã chọn
   const g = JSON.parse(c.buoc_tiep_json ?? '{}') as GhiBuocTiep;
-  /* Chủ SP 26/11 (rà #2219 P2-7): em trong Lưu trữ không còn Chọn bước tiếp — dùng Quay lại học. */
-  const coTheChon = chonDuoc(p, c) && !c.em_archived;
+  /* Chủ SP 26/11 (rà #2219 P2-7): em trong Lưu trữ không còn Chọn bước tiếp — dùng Quay lại học. N191 (chủ SP 10/12, không khoá cứng): em vào Lưu trữ DO CHÍNH
+     lựa chọn này (Kết thúc / Tạm dừng) → vẫn Đổi / Hoàn tác được (đường Đổi gỡ lựa chọn cũ — đưa em ra Lưu trữ — rồi áp lựa chọn mới, một giao dịch). */
+  const luuTruDoBuocNay = (c.buoc_tiep === 'ket_thuc' || c.buoc_tiep === 'tam_dung') && !!(g.luuTru || g.ketThucHoc || g.tamDung || g.giuKetThuc?.luuTru);
+  const coTheChon = chonDuoc(p, c) && (!c.em_archived || luuTruDoBuocNay);
   const daChuyen = (c.buoc_tiep === 'lo_trinh_moi' || c.buoc_tiep === 'hoc_tiep') && !!g.lenhId && (db().prepare('SELECT trang_thai FROM lenh_chuyen_lop WHERE id = ?').get(g.lenhId) as any)?.trang_thai === 'da_chuyen';
   return {
     chon: (c.buoc_tiep ?? null) as LuaChonSauThi | null, luc: c.buoc_tiep_luc ?? null, boi: c.boi_ten ?? null,
