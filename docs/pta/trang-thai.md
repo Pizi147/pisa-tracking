@@ -19,9 +19,7 @@ Cập nhật: 10/12 chiều — đợt SAU DEPLOY (đề bài `docs/superpowers/
 | PR / CI | `gh pr list` |
 
 ## Việc đang dở
-- N198 + N199 (test lộ trình đã kết thúc chỉ xem trừ Head/QT · huỷ test chưa tới tuần · tạm dừng / học lại tự xếp lại · test đã qua tuần chờ điểm giữ ở lộ trình cũ · kịch bản CHỈ ĐỌC liệt kê HV bị test RF kéo sang lộ trình mới) → session "N198" (local_7bbd0b41…), một PR; chỉ áp FT (lớp thường giữ LOP-CU). Danh sách HV bị → gửi chủ SP duyệt, sửa dữ liệu lúc deploy.
-- N193 (TVV báo PH chuyển lớp gộp theo LỚP MỚI + tuần vào): chờ chủ SP quyết.
-- Bản Word chuyển tiếp lộ trình đã giao (scratchpad session đã archive); 4 chỗ lệch cần chủ SP quyết (Chờ Head/TVV chọn bước tiếp · Lộ trình mới Giữ lớp luôn tạo việc L32 · tên lý do kết thúc · Chuyển lớp dùng Head thay N76b) — chưa trả lời.
+- Đã merge 10/12 tối: #2865 N193+N200 · #2864 N198+N199. Chờ deploy. Lúc deploy: migrate `prBinhLuan` (bảng `viec_binh_luan`) + cột `nhac` (N197) + `migratePrN199` (ghi mốc `demo_config.pr_n199_moc_cho_diem`; lộ trình FT kết thúc trước mốc không "chờ điểm"); sau deploy chạy `scripts/n199-liet-ke.mjs` (CHỈ ĐỌC) gửi Head 4 lượt / 3 HV nghi gõ nhầm.
 - pisa-lms (Phong: Task + TVV) — memory `chuyen-giao-lms`, `lms-*`; "Tracking - LMS Plan" là việc riêng, KHÔNG archive.
 
 ## Ghi chép PTA
