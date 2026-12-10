@@ -20,7 +20,7 @@ Cập nhật: 10/12 chiều — đợt SAU DEPLOY (đề bài `docs/superpowers/
 
 ## Việc đang dở
 - Đã merge 10/12 tối: #2865 N193+N200 · #2864 N198+N199. Chờ deploy. Lúc deploy: migrate `prBinhLuan` (bảng `viec_binh_luan`) + cột `nhac` (N197) + `migratePrN199` (ghi mốc `demo_config.pr_n199_moc_cho_diem`; lộ trình FT kết thúc trước mốc không "chờ điểm"); sau deploy chạy `scripts/n199-liet-ke.mjs` (CHỈ ĐỌC) gửi Head 4 lượt / 3 HV nghi gõ nhầm.
- · 11/12: #2867 #2868 #2871 (N201 tốc độ) · #2866 (báo cáo N202) · #2870 (N203). Lúc deploy thêm: chạy `scripts/n203-don.mjs` (chạy thử trước, `--ghi` sau khi chủ SP xem danh sách: 6 Case quá hạn + 3 Case HV Tạm dừng + 5 Trao đổi PH). Còn mở: #2869 (N201 việc 3, Xếp lịch MT).
+ · 11/12: #2867 #2868 #2871 (N201 tốc độ) · #2866 (báo cáo N202) · #2870 (N203). Lúc deploy thêm: chạy `scripts/n203-don.mjs` (chạy thử trước, `--ghi` sau khi chủ SP xem danh sách: 6 Case quá hạn + 3 Case HV Tạm dừng + 5 Trao đổi PH). · #2869 #2872 (N201 xong, ước −10 % compute; việc 5 Turso + 6 khởi động lạnh không đáng làm). Đợt tốc độ tiếp: chờ log 24h SAU deploy (còn lại: /my-work 52 câu, số dòng /hoc-vien-lop + /tong-quan/v5).
 - pisa-lms (Phong: Task + TVV) — memory `chuyen-giao-lms`, `lms-*`; "Tracking - LMS Plan" là việc riêng, KHÔNG archive.
 
 ## Ghi chép PTA
