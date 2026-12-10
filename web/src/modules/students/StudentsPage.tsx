@@ -14,8 +14,7 @@ import { MenuDong, type MucMenu } from '../../ui/MenuDong.tsx';
 import { CHIP_SOS, ChipBadgeLop, Nhan, lopSos } from '../../ui/Nhan.tsx';
 import { BoChonThoiGian } from '../phanTich/BoChonThoiGian.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
-import { NutChipViec, chipViecLop, type ChipViec } from '../congViec/LopCuaToi.tsx';
-import { lamTaiCho, moCaDong } from '../congViec/lamTaiCho.ts';
+import { lamTaiCho } from '../congViec/lamTaiCho.ts';
 import { TenGiaoVien } from '../classes/TenGiaoVien.tsx';
 import { PhanTrang, usePhanTrang } from '../../ui/PhanTrang.tsx';
 import { ChonLop, nhomLopToi, phuLop } from '../../ui/ChonLop.tsx';
@@ -33,7 +32,7 @@ import {
   khoangMacDinh, khopLocThem, locThemBat, nhanKhoang, type BadgeLop, type KieuKhoang,
   PHAM_VI_NHAN, coDichLienKet, laVaiQuanLy, docGoc, docThamSoLoc, duongHocVienLop, khungCua, vaiXemHocVien,
   type HangHv, type KhoaCotXuatDs, type LichThi, type LocHocVien, type NguCanhDs, type PhamVi, type ThemEm, type WorkScope, type VaiXemHocVien,
-  type ChipVai, dongCuaToi, soTenViet } from '@shared/domain/index.ts';
+  type ChipVai, soTenViet } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
 const IntakePanel = lazyHop(() => import('./IntakePanel.tsx').then((x) => x.IntakePanel));
@@ -271,11 +270,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
     return em;
   }, [viec]);
 
-  /* PTA rà #1685 (⑥ K1, K8a): chip "Việc cần làm" của LỚP ở hàng lớp — việc CỦA TÔI (lá `mine`, cả việc cấp lớp như Nhập điểm), cùng `chipViecLop`
-     của Công việc / hồ sơ lớp GD-6. Dữ liệu `/my-work` đã nạp, không request. */
-  /* AUDIT-1611 P1-01: truyền DÒNG của tôi (giữ `con`) như "Lớp của tôi" — chip đếm dòng gộp, không đếm từng em. */
-  const viecToi = useMemo(() => dongCuaToi(work.data?.dong ?? []), [work.data]);
-  const bamChipLop = (c: ChipViec) => moViec(c.dau, c.ds);
+  /* N186 (chủ SP 10/12): bỏ chip "Case · n / Ý thức · n" ở hàng lớp — chỉ mở được việc đầu, không bao quát; việc của lớp ở Công việc + dải Việc cần làm trong hồ sơ lớp. */
 
   /* Chương trình (Fast Track · Lớp thường) chỉ có nghĩa khi phạm vi có cả hai loại lớp. */
   const soLopTheoKhung = { ft: 0, thuong: 0 };
@@ -478,7 +473,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
     const l = lop.get(g.id);
     return {
       id: g.id, hv: g.hv, mo: moSet.has(g.id), onMo: () => doiMo(g.id), nhan: l?.code ?? t('Chưa xếp lớp'),
-      dau: <DauLop lop={l} hv={g.hv} vai={vai} dangLoc={anLopRong} cuaToi={tvvDang === 'toi'} chip={l ? chipViecLop(viecToi, l.id, moCaDong) : []} onChip={bamChipLop}
+      dau: <DauLop lop={l} hv={g.hv} vai={vai} dangLoc={anLopRong} cuaToi={tvvDang === 'toi'}
         onSos={(m) => setParam({ view: 'sos', classId: String(g.id), muc: String(m), mo: null })}
         dsLop={{ loai: 'lop', nhan: t('Lớp'), ids: (data?.rows ?? []).map((c) => c.id) }} onThemHocVien={(x) => setThem(x)} />,
     };
@@ -799,10 +794,9 @@ function nhoKhung(k: 'ft' | 'thuong') { try { sessionStorage.setItem(KHOA_KHUNG,
 /** "Nguyễn Hoàng Dũng" → "N. H. Dũng" (hàng lớp 375). */
 const tenNgan = (ten: string) => { const w = ten.trim().split(/\s+/); return w.length < 2 ? ten : `${w.slice(0, -1).map((x) => `${x[0]}.`).join(' ')} ${w[w.length - 1]}`; };
 
-function DauLop({ lop, hv, vai, dsLop, onThemHocVien, onSos, dangLoc, cuaToi, chip, onChip }: {
+function DauLop({ lop, hv, vai, dsLop, onThemHocVien, onSos, dangLoc, cuaToi }: {
   lop: (LopGon & Partial<LopTrenTrang>) | undefined; hv: HvGon[]; vai: VaiXemHocVien | null;
   dsLop: NguCanhDs; onThemHocVien: (lop: { id: number; code: string }) => void; onSos: (muc: number) => void; dangLoc: boolean; cuaToi: boolean;
-  chip: ChipViec[]; onChip: (c: ChipViec, lop: { id: number; code: string }) => void;
 }) {
   const day = lop && 'phase' in lop ? (lop as LopTrenTrang) : null;
   const sos = [1, 2, 3].map((m) => new Set(hv.filter((h) => h.hang?.hoTro.sos === m).map((h) => h.id)).size);
@@ -824,7 +818,6 @@ function DauLop({ lop, hv, vai, dsLop, onThemHocVien, onSos, dangLoc, cuaToi, ch
       {/* Chủ SP 29/11: hàng lớp không còn "Chờ chấm" / "Nhập điểm · n" (việc chấm ở Công việc; ⋯ vẫn có Nhập điểm). */}
       <span className="hl-o flex flex-wrap items-center gap-1.5">
         {day && <NhanLop lop={day} vai={vai} soViecQuaHan={0} bo={(k) => k === 'qua-han'} />}
-        {lop && chip.filter((c) => c.tab !== 'cham-diem').map((c) => <NutChipViec key={c.tab} c={c} ngu={lop.code} onBam={() => onChip(c, { id: lop.id, code: lop.code })} />)}
       </span>
       <span className="hl-o hl-nut">{day && <MenuLop lop={day} dsLop={dsLop} onThemHocVien={() => onThemHocVien({ id: day.id, code: day.code })} />}</span>
     </>

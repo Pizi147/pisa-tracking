@@ -23,6 +23,18 @@ export async function runPrHvLopViecTests(t: YThucTestKit) {
   const ds = doc('web/src/modules/students/DanhSachHvLop.tsx');
   const trang = doc('web/src/modules/students/StudentsPage.tsx');
 
+  /* N186 (chủ SP 10/12): hàng lớp không còn nút "Case · n / Ý thức · n" (chỉ mở việc đầu); dải Việc cần làm của hồ sơ lớp giữ.
+     N185: khối đầu panel việc cùng một kiểu — panel hộp 720 dùng lưới như Công việc; thân 560–639 giữ ô trạng thái bên trái. */
+  check('N185 + N186 · hàng lớp không chip việc · khối đầu panel việc một kiểu theo bề rộng panel', () => {
+    const dau = than(trang, 'function DauLop');
+    assert(dau && !/NutChipViec|onChip/.test(dau) && !/chipViecLop/.test(trang), 'hàng lớp còn chip việc');
+    assert(/<NutChipViec /.test(doc('web/src/modules/classes/ThanhViecLop.tsx')), 'dải Việc cần làm hồ sơ lớp phải giữ');
+    const css = doc('web/src/index.css');
+    assert(!css.includes('@container pn (max-width: 719px)'), 'panel 720 lại xếp dọc');
+    const giua = /@container pn \(max-width: 639px\) \{([\s\S]*?)\n  \}/.exec(css)?.[1] ?? '';
+    assert(/\.kgv\.co-ht \{ grid-template-columns: max-content minmax\(0, 1fr\); \}/.test(giua) && /\.kgv-ht \{ grid-row: 1 \/ span 3; \}/.test(giua), 'panel 560–639: ô trạng thái phải ở bên trái');
+  });
+
   /* U04 (mockup V11 duyệt 03/11, chủ SP "vừa 1280"): ⋯ cột cuối, Việc của tôi giãn, các cột khác cố định — thay H1 cũ (Việc 300 mép phải). */
   check('U04 · COT_HV: Việc của tôi giãn ngay trước ⋯ (cột cuối); cột cố định cộng ≤ 960 (vừa 1280)', () => {
     const m = /const COT_HV: CotBang\[\] = \[([\s\S]*?)\n\];/.exec(ds);
