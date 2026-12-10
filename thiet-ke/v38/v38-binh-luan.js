@@ -66,9 +66,9 @@ function dongBl(c, cha) {
   return `<div class="bl-dong ${S.blTo === c.id ? 'to' : ''} ${sua ? 'dang-sua' : ''}" id="bl-${c.id}">
     <span class="bl-av" aria-hidden="true">${chuDau(c.ai)}</span>
     <div class="bl-than">
-      <div class="bl-tren"><b class="bl-ten">${ai.ten}</b><span class="bl-vai">${ai.vai}</span>${c.traAi ? `<span class="bl-vai">↳ ${ten(c.traAi)}</span>` : ''}<span class="bl-luc"><time>${c.luc}</time>${daSua ? ' · đã sửa' : ''}</span>${xoaDuoc(c) && !sua ? `<button type="button" class="vuong bl-them" data-bl="menu" data-k="${c.id}" aria-haspopup="menu" aria-expanded="${S.blMenu === c.id}" aria-label="Thao tác với bình luận">${ic('them')}</button>` : ''}${menu}</div>
+      <div class="bl-tren"><b class="bl-ten">${ai.ten}</b><span class="bl-vai">${ai.vai}</span>${cha ? `<span class="bl-tra-ai"><span class="bl-mui" aria-hidden="true">↳</span> trả lời <b>${ten(c.traAi || c.chaAi)}</b></span>` : ''}<span class="bl-luc"><time>${c.luc}</time>${daSua ? ' · đã sửa' : ''}</span>${xoaDuoc(c) && !sua ? `<button type="button" class="vuong bl-them" data-bl="menu" data-k="${c.id}" aria-haspopup="menu" aria-expanded="${S.blMenu === c.id}" aria-label="Thao tác với bình luận">${ic('them')}</button>` : ''}${menu}</div>
       ${nd}
-      ${sua ? '' : `<div class="bl-duoi"><button type="button" class="link" data-bl="tra" data-k="${cha || c.id}" data-ai="${c.ai}">Trả lời${nhapTra}</button>${nutDich}${dich ? '<span class="bl-da-dich">Đã dịch</span>' : ''}</div>`}
+      ${sua ? '' : `<div class="bl-duoi"><button type="button" class="link" data-bl="tra" data-k="${cha || c.id}" data-ai="${c.ai}">Trả lời${nhapTra}</button>${nutDich}${dich ? '<span class="bl-da-dich">Đã dịch</span>' : ''}${!cha && c.nCon ? `<span class="bl-dem">${c.nCon} trả lời</span>` : ''}</div>`}
     </div>
   </div>`;
 }
@@ -76,14 +76,15 @@ function dongBl(c, cha) {
 function khoiBl() {
   const ds = dsBl(); const n = demBl(ds);
   const luong = ds.map((c) => {
-    const con = c.con.map((x) => dongBl(x, c.id)).filter(Boolean);
+    const con = c.con.map((x) => dongBl({ chaAi: c.ai, ...x }, c.id)).filter(Boolean);
+    c.nCon = con.length;
     const tra = S.blTra === c.id ? `<div class="bl-tra"><div class="bl-tra-dau"><span>Trả lời <b>${ten(S.blTraAi || c.ai)}</b></span><button type="button" class="vuong" data-bl="dong-tra" aria-label="Đóng ô trả lời (giữ nháp)">${ic('x')}</button></div>${oSoan({ k: 'tra', nhap: S.blNhapTra, nhan: `Trả lời ${ten(S.blTraAi || c.ai)}` })}</div>` : '';
     const goc = dongBl(c);
     if (!goc && !con.length) return '';
     return `<li class="bl-luong">${goc}${con.length || tra ? `<div class="bl-con">${con.join('')}${tra}</div>` : ''}</li>`;
   }).join('');
   return `<section class="bl" aria-labelledby="bl-dau" data-bl-khoi>
-    <h4 class="bl-dau" id="bl-dau">Bình luận${n ? `<span class="bl-so">${n}</span>` : ''}</h4>
+    <div class="muc-dau"><h4 class="muc-h" id="bl-dau">Bình luận</h4>${n ? `<span class="muc-so">${n}</span>` : ''}</div>
     ${luong ? `<ol class="bl-ds">${luong}</ol>` : ''}
     ${oSoan({ k: 'moi', nhap: S.blNhap, nhan: 'Viết bình luận', loi: S.blTt === 'loi' })}
   </section>`;
@@ -98,6 +99,10 @@ khungPanel = function () {
   const than = t.content.querySelector('.pn-than'); if (!than) return h;
   const nk = than.querySelector('details.gap[data-nho^="ct"]');
   if (nk) nk.insertAdjacentHTML('beforebegin', khoiBl()); else than.insertAdjacentHTML('beforeend', khoiBl());
+  /* N196: mọi mục dùng chung tiêu đề `.muc-h` */
+  than.querySelectorAll(':scope > .vb > .vb-dau > h4, :scope > .tn > .tn-dau > h3, :scope > details.gap > summary > .ten-gap').forEach((h) => h.classList.add('muc-h'));
+  const lo = than.querySelector(':scope > .lo-ds');
+  if (lo) lo.insertAdjacentHTML('beforebegin', `<div class="muc-dau"><h4 class="muc-h">Học viên</h4><span class="muc-so">${lo.children.length}</span></div>`);
   return t.innerHTML;
 };
 

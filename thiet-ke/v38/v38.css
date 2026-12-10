@@ -75,3 +75,36 @@
 
 /* PTA 10/12: thân panel cuộn tới Bình luận — chữ bị cắt sát khối đầu trông như chồng; đường ngăn rõ mép cuộn (web: khối đầu cuộn cùng nội dung, không cần). */
 .pn .kgv + .pn-than { border-top: 1px solid var(--line); }
+
+/* ===== N196 (chủ SP 10/12: "phân loại rõ hơn" — gốc vs trả lời + tách khối panel rõ hơn ở MỌI panel) =====
+   Một tiêu đề mục `.muc-h` cho mọi mục của thân panel (Mô tả · Kết quả · Học viên · Tuyến · Bình luận · Nhật ký):
+   15 / 700 `--text` + vạch nhấn 3 × 16 `--accent` (V21 `DauMuc`). Mục cách mục đều: đường kẻ `--line` + 20 trên / 20 dưới.
+   Không khung lồng khung: Nhật ký bỏ viền hộp, thành một mục như các mục khác. */
+.pn-than { row-gap:0; }
+.pn-than > * + * { margin-top:20px; padding-top:20px; border-top:1px solid var(--line); }
+.pn-than > .hang-con34 { margin-top:10px; padding-top:0; border-top:0; }
+.pn-than > .bl { padding-top:20px; }
+.pn-than .muc-h { display:inline-flex; align-items:center; gap:8px; margin:0; font:700 15px var(--phong); color:var(--text); }
+.pn-than .muc-h::before { content:""; flex:none; width:3px; height:16px; border-radius:2px; background:var(--accent); }
+.vb-dau:has(.muc-h), .tn-dau:has(.muc-h) { margin-bottom:10px; }
+.tn-dau:has(.muc-h) .ten-tn { font-size:var(--c13); color:var(--text-dim); }
+.muc-dau { display:flex; align-items:center; gap:8px; margin:0 0 10px; }
+.muc-so { min-width:22px; height:22px; padding:0 6px; display:inline-grid; place-items:center; border:1px solid var(--line-strong); border-radius:4px; font:600 var(--c13) var(--phong-so); font-variant-numeric:tabular-nums; color:var(--text-dim); }
+.pn-than > details.gap { border:0; border-top:1px solid var(--line); border-radius:0; background:none; }
+.pn-than > details.gap > summary { padding:0; min-height:28px; }
+.pn-than > details.gap > summary:hover { background:none; }
+.pn-than > details.gap > summary:hover .ten-gap { color:var(--accent); }
+.pn-than > details.gap > .gap-than { padding:10px 0 0; }
+
+/* Bình luận: trả lời KHÁC gốc rõ — khối trả lời nền `surface-2` + vạch trái, mỗi trả lời ghi "↳ trả lời {tên}"; gốc ghi "n trả lời". */
+.bl-con { margin:2px 0 8px 38px; padding:4px 12px 6px; border-left:2px solid var(--line-strong); border-radius:0 8px 8px 0; background:var(--surface-2); }
+.bl-con .bl-dong { margin:0 -4px; padding:8px 4px 2px; }
+.bl-con .bl-av { width:24px; height:24px; font-size:11px; }
+.bl-con .bl-dong { grid-template-columns:24px minmax(0, 1fr); gap:0 8px; }
+.bl-tra-ai { font:500 var(--c13) var(--phong); color:var(--text-dim); }
+.bl-tra-ai b { font-weight:600; color:var(--text); }
+.bl-dem { font:500 var(--c13) var(--phong); color:var(--text-faint); }
+.dt .bl-con { margin-left:16px; padding:4px 8px 6px; }
+.sang .bl-con { background:var(--surface-2); }
+.pn-than > .muc-dau + * { margin-top:0; padding-top:0; border-top:0; }
+.bl-mui { font-family:'Segoe UI Symbol', system-ui, sans-serif; font-weight:400; }
