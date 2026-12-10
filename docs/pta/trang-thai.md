@@ -21,7 +21,7 @@ Cập nhật: 10/12 ~02:00 — **ĐÃ DEPLOY 10/12 01:47**, DB `pisatracking-261
 ## Việc tiếp (chờ chủ SP giao)
 - Theo dõi lỗi sau deploy (chủ SP gửi ảnh).
 - pisa-lms (Phong: Task + TVV) — memory `chuyen-giao-lms`, `lms-*`; không push / deploy / migrate, gói gửi PO.
-- Dọn ổ C / D + archive session cũ (session mới làm đầu tiên).
+- Đã dọn 10/12 (session PTA Plan mới): 0 worktree phụ, xoá nhánh đã merge, pisa-mig chỉ còn `mig.sqlite`, npm cache + scratchpad cũ + Temp > 3 ngày. C trống 54 → 56 GB, D 95 → 99 GB. Session "PTA Plan" cũ (local_2f2b0098) app giữ → chủ SP tự archive. "Tracking - LMS Plan" là việc riêng, KHÔNG archive (đã unarchive).
 
 ## Ghi chép PTA
 - Sửa plan.md: script Python UTF-8; TRƯỚC merge `git diff --cached --numstat` (đổi hàng nghìn dòng = hỏng CRLF → dừng).
