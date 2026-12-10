@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { DauMuc } from '../../ui/DauMuc.tsx';
 import { ApiError, api, invalidate } from '../../lib/api.ts';
 import { lamMoiYThucTheo } from '../yThuc/kieu.ts';
 import { useApi } from '../../lib/useApi.ts';
@@ -474,8 +475,8 @@ export function OChu({ nhan, anNhan, chu, macDinh, suaDuoc, tran, placeholder, l
     : tt?.k === 'da' ? <span role="status" className="vb-tt da">{t('✓ Đã lưu {gio}', { gio: tt.luc })}</span>
       : sua && doi ? <span className="vb-tt nhap">{t('Nháp')}</span> : null;
   return (
-    <div className={sua ? 'vb sua' : 'vb'} onBlur={(e) => { if (sua && !e.currentTarget.contains(e.relatedTarget as Node | null) && !(e.relatedTarget as HTMLElement | null)?.closest?.('[data-bang-chung]')) void ghi(); }}>   {/* chip tệp ngay dưới ô (✕ gỡ) không tính là rời ô — bấm không bị nuốt */}
-      {!anNhan && <div className="vb-dau"><span className="vb-nhan">{nhan}</span>{nhanTt}{luc && !tt && <span className="sr-only">{luc}</span>}</div>}
+    <div className={`vb${sua ? ' sua' : ''}${anNhan ? '' : ' muc-pn'}`} onBlur={(e) => { if (sua && !e.currentTarget.contains(e.relatedTarget as Node | null) && !(e.relatedTarget as HTMLElement | null)?.closest?.('[data-bang-chung]')) void ghi(); }}>   {/* chip tệp ngay dưới ô (✕ gỡ) không tính là rời ô — bấm không bị nuốt */}
+      {!anNhan && <div className="vb-dau"><DauMuc chu={nhan} />{nhanTt}{luc && !tt && <span className="sr-only">{luc}</span>}</div>}
       {sua ? (
         <>
           {/* N126 ② (mockup v30 `vb()`): soạn trực quan — thanh B · I · U · • · link dưới ô, Huỷ · Lưu bên phải; rời CẢ khối = lưu (bấm thanh / ô link không tính). */}

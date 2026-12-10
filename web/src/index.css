@@ -412,7 +412,8 @@
     --cs-soon: rgb(var(--soon-rgb)); --cs-soon-nen: rgb(var(--soon-bg-rgb)); --cs-soon-vien: rgb(var(--soon-line-rgb)); }
   .cs-than .muc { padding-top: 20px; }
   .cs-than .muc + .muc { border-top: 1px solid var(--line); margin-top: 14px; }
-  .muc-h { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 14px; font-weight: 700; line-height: 1.3; color: var(--text); }
+  /* N196: `.muc-h` = tiêu đề mục chung (`ui/DauMuc.tsx`) của mọi panel việc — 16 / 700 (thang chữ K-CHU-1 không có 15). */
+  .muc-h { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 16px; font-weight: 700; line-height: 1.3; color: var(--text); }
   .muc-h::before { content: ""; width: 3px; height: 18px; border-radius: 2px; background: var(--accent); flex: none; }
   .muc-h .phai-h { margin-left: auto; display: inline-flex; gap: 8px; align-items: center; }
   .muc-h .dem { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 4px;
@@ -3141,10 +3142,8 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
 
 /* N194 (mockup v38 `binh-luan.html`): khối Bình luận trong panel việc — trên Nhật ký; trả lời thụt MỘT tầng; ô soạn gọn một hàng, gõ / focus thì mở thanh định dạng + Gửi. */
 @layer components {
-  .bl { display: grid; gap: 12px; padding-top: 18px; border-top: 1px solid var(--line); min-width: 0; }
-  .bl-dau { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 600; color: var(--text); }
-  .bl-so { min-width: 22px; height: 22px; padding: 0 6px; display: inline-grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 4px;
-    font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-dim); }
+  .bl { display: grid; gap: 12px; min-width: 0; }
+  .bl > .muc-h { margin: 0; }
   .bl-ds { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
   .bl-luong + .bl-luong { border-top: 1px solid var(--line); padding-top: 4px; }
   .bl-dong { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0 10px; padding: 8px 8px 2px; margin: 0 -8px; border-radius: 8px; }
@@ -3167,7 +3166,15 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
   .bl-dong.to { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); transition: background 1.2s ease 1.5s; }
   .bl-dong.xoa { padding-top: 8px; padding-bottom: 8px; align-items: center; }
   .bl-xoa { margin: 0; font-size: 13px; font-style: italic; color: var(--text-faint); }
-  .bl-con { margin-left: 14px; padding-left: 24px; border-left: 1px solid var(--line-strong); display: grid; gap: 2px; margin-bottom: 6px; }
+  /* N196: trả lời KHÁC gốc rõ — khối nền `surface-2` + vạch trái, thụt dưới gốc; mỗi trả lời "↳ trả lời {tên}", gốc "n trả lời". */
+  .bl-con { margin: 2px 0 8px 38px; padding: 4px 12px 6px; border-left: 2px solid var(--line-strong); border-radius: 0 8px 8px 0; background: var(--surface-2);
+    display: grid; gap: 2px; }
+  .bl-con .bl-dong { margin: 0 -4px; padding: 8px 4px 2px; grid-template-columns: 24px minmax(0, 1fr); gap: 0 8px; }
+  .bl-con .bl-av { width: 24px; height: 24px; }
+  .bl-tra-ai { font-size: 13px; font-weight: 500; color: var(--text-dim); }
+  .bl-tra-ai b { font-weight: 600; color: var(--text); }
+  .bl-mui { font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", system-ui, sans-serif; }
+  .bl-dem { font-size: 13px; font-weight: 500; color: var(--text-faint); }
   .bl-tra { display: grid; gap: 6px; padding: 8px 0 6px; }
   .bl-tra-dau { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 500; color: var(--text-dim); }
   .bl-tra-dau b { color: var(--text); font-weight: 600; }
@@ -3181,7 +3188,7 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
   .bl-goi { margin: 0; font-size: 13px; color: var(--text-faint); }
   .bl :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   @media (max-width: 639px) {
-    .bl-con { margin-left: 13px; padding-left: 15px; }
+    .bl-con { margin-left: 16px; padding: 4px 8px 6px; }
     .bl-dong { grid-template-columns: 24px minmax(0, 1fr); gap: 0 8px; }
     .bl-av { width: 24px; height: 24px; }
     .bl-them { right: -10px; top: -8px; }
@@ -3190,6 +3197,21 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
     .bl-o .vb-thanh-phai { flex: 1; justify-content: flex-end; }
     .bl-o .vb-thanh-phai .btn { height: 40px; padding: 0 18px; }
   }
+
+  /* N196 (mockup v38, chủ SP duyệt 10/12): mục của panel việc (`.muc-pn`) cách nhau đều — đường kẻ `--line` + 20 trên / 20 dưới;
+     mục ngay dưới khối đầu (`.kgv`, có khung riêng) không kẻ. Nhật ký là một mục: bỏ viền hộp (không khung lồng khung). */
+  .pn-than .muc-pn { border-top: 1px solid var(--line); padding-top: 20px; margin-top: 4px; min-width: 0; }
+  .pn-than .kgv + .muc-pn, .pn-than .kgv + .contents > .muc-pn { border-top: 0; padding-top: 4px; }
+  .vb.muc-pn { gap: 10px; }
+  .vb-dau > .muc-h { margin: 0; }
+  .tn-dau > .muc-h { margin: 0; font-size: 16px; font-weight: 700; color: var(--text); }
+  .pn-than .than-rieng > :not(:empty):not(.muc-pn):not(:has(> .muc-pn:first-child)) { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 20px; }
+  .muc-pn > .muc-h + .lo-ds { margin-top: 10px; }
+  details.ls.muc-pn { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; overflow: visible; }
+  details.ls.muc-pn > summary { padding: 0; min-height: 32px; color: var(--text); }
+  details.ls.muc-pn > summary > .muc-h { margin: 0; }
+  details.ls.muc-pn > summary:hover .muc-h { color: var(--accent); }
+  details.ls.muc-pn[open] > summary { border-bottom: 0; margin-bottom: 8px; }
 }
 
 /* N55 (chủ SP 19/11): tên học viên KHÔNG BAO GIỜ bị cắt "…" — hết chỗ thì xuống dòng ở chỗ cách. Ngoài @layer để thắng `truncate` /

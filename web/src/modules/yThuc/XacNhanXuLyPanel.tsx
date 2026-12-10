@@ -593,7 +593,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
         {gv.g && <MucViecCon g={gv.g} onDoi={gv.reload} coTuyen={!!d.tuyen} />}
         <BinhLuanViec loai="xu_ly" id={gv.g?.id} />
         {gv.g && (() => { const ls = dongLichSuGiao(gv.g, homNay ?? ''); return (
-          <LichSuGap menu so={ls.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}><DsLichSu dong={ls.reverse().map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} /></LichSuGap>
+          <LichSuGap menu muc so={ls.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}><DsLichSu dong={ls.reverse().map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} /></LichSuGap>
         ); })()}
       </div>
     </KhungPanel>

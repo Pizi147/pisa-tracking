@@ -1,4 +1,5 @@
 import { Fragment, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { DauMuc } from './DauMuc.tsx';
 import { api } from '../lib/api.ts';
 import { useApi } from '../lib/useApi.ts';
 import { BaoMucDau, KhungPanel } from './KhungPanel.tsx';
@@ -133,9 +134,10 @@ export function DsLichSu({ dong, gioiHan, rong }: { dong: DongLs[]; gioiHan?: nu
  * GẬP "Lịch sử · n" (GD-4c, H4) — vỏ chung quanh `DsLichSu`. `so` = 0: không vẽ (lời 40); `null` = chưa biết số (đọc khi mở) → chỉ "Lịch sử".
  * `onMo`: báo mở / gập (nơi đọc lười gọi API khi mở).
  */
-export function LichSuGap({ so, tieuDe, phu, moSan, onMo, menu, className, children }: {
+export function LichSuGap({ so, tieuDe, phu, moSan, onMo, menu, muc, className, children }: {
   so: number | null; tieuDe?: string; /** chữ mờ sau tên (CV-2 v30: "Người giao · Theo dõi · Lịch sử") */ phu?: string; moSan?: boolean; onMo?: (mo: boolean) => void; className?: string; children: ReactNode;
   /** L05 (mockup v35 c4): thêm "Lịch sử" vào ⋯ đầu panel — chọn = mở khối này + cuộn tới. Một khối mỗi panel. */ menu?: boolean;
+  /** N196: Nhật ký là MỘT MỤC của panel việc — tiêu đề mục chung (`DauMuc`), không viền hộp. */ muc?: boolean;
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
   const baoMucDau = useContext(BaoMucDau);
@@ -151,8 +153,11 @@ export function LichSuGap({ so, tieuDe, phu, moSan, onMo, menu, className, child
   if (so === 0) return null;
   const ten = tieuDe ?? t('Lịch sử');
   return (
-    <details ref={ref} className={`ls${className ? ` ${className}` : ''}`} open={moSan} onToggle={onMo ? (e) => onMo(e.currentTarget.open) : undefined}>
-      <summary><DauLs chu={so === null ? ten : `${ten} · ${so}`} phu={phu} /></summary>
+    <details ref={ref} className={`ls${muc ? ' muc-pn' : ''}${className ? ` ${className}` : ''}`} open={moSan} onToggle={onMo ? (e) => onMo(e.currentTarget.open) : undefined}>
+      <summary>{muc
+        ? <><DauMuc cap="span" chu={ten} so={so} />{phu && <span className="truncate text-[13px] font-normal text-faint">{phu}</span>}
+          <svg className="ls-chev" viewBox="0 0 16 16" aria-hidden><path d="M6 3.5L10.5 8 6 12.5" /></svg></>
+        : <DauLs chu={so === null ? ten : `${ten} · ${so}`} phu={phu} />}</summary>
       {children}
     </details>
   );

@@ -5,6 +5,7 @@
  * Tốc độ: MỘT GET khi mở panel; gửi / sửa / xoá chỉ thay dòng vừa đổi (không tải lại danh sách, không đụng `/my-work`).
  */
 import { useEffect, useRef, useState } from 'react';
+import { DauMuc } from '../../ui/DauMuc.tsx';
 import { useSearchParams } from 'react-router-dom';
 import { ROLE_LABEL, TRAN_CHU_DAI, type Role } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -98,8 +99,8 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
   };
 
   if (error && !data) return (
-    <section className="bl" aria-label={t('Bình luận')}>
-      <h4 className="bl-dau">{t('Bình luận')}</h4>
+    <section className="bl muc-pn" aria-label={t('Bình luận')}>
+      <DauMuc cap={4} chu={t('Bình luận')} />
       <p className="bl-goi" role="alert">{t('Chưa tải được bình luận.')} <button type="button" className="link" onClick={reload}>{t('Thử lại')}</button></p>
     </section>
   );
@@ -140,7 +141,7 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
           <div className="bl-tren">
             <b className="bl-ten">{d.nguoi.ten ?? t('Tài khoản đã xoá')}</b>
             {vaiNgan(d.nguoi.vai) && <span className="bl-vai">{vaiNgan(d.nguoi.vai)}</span>}
-            {d.traLoi && <span className="bl-vai">↳ {d.traLoi}</span>}
+            {d.chaId != null && <span className="bl-tra-ai"><span className="bl-mui" aria-hidden="true">↳</span> {t('trả lời')} <b>{d.traLoi ?? ds.find((x) => x.id === d.chaId)?.nguoi.ten ?? ''}</b></span>}
             <span className="bl-luc"><time dateTime={d.taoLuc}>{luc(d.taoLuc)}</time>{d.suaLuc ? ` · ${t('đã sửa')}` : ''}</span>
             {!dangSua && muc.length > 0 && <span className="bl-them"><MenuDong muc={muc} giuMenu nhan={t('Thao tác với bình luận')} /></span>}
           </div>
@@ -155,6 +156,7 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
             : <div className="bl-nd"><ChuDich chu={d.noiDung} nguon={{ bang: 'viec_binh_luan', id: d.id, cot: 'noi_dung' }} /></div>}
           {!dangSua && <div className="bl-duoi">
             <button type="button" className="link" onClick={() => { setTra({ luong, dong: d.id, ten: d.nguoi.ten }); setLoi(null); requestAnimationFrame(() => khoi.current?.querySelector<HTMLElement>('.bl-tra [role=textbox]')?.focus()); }}>{t('Trả lời')}</button>
+            {d.chaId == null && con(d.id).length > 0 && <span className="bl-dem">{t('{n} trả lời', { n: con(d.id).length })}</span>}
           </div>}
         </div>
       </div>
@@ -164,9 +166,9 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
   return (
     <MucDauPanel.Provider value={[]}>
       {/* Bấm nút không cướp focus của ô đang gõ: ô rỗng mất focus thì co lại → panel đang cuộn đáy dịch, cú bấm trượt (bấm thử 10/12). */}
-      <section ref={khoi} className="bl" aria-labelledby={`bl-dau-${loai}-${id}`} data-bl-khoi=""
+      <section ref={khoi} className="bl muc-pn" aria-labelledby={`bl-dau-${loai}-${id}`} data-bl-khoi=""
         onMouseDown={(e) => { if ((e.target as HTMLElement).closest('button')) e.preventDefault(); }}>
-        <h4 className="bl-dau" id={`bl-dau-${loai}-${id}`}>{t('Bình luận')}{n > 0 && <span className="bl-so">{n}</span>}</h4>
+        <DauMuc cap={4} id={`bl-dau-${loai}-${id}`} chu={t('Bình luận')} so={n} />
         {goc.length > 0 && <ol className="bl-ds">
           {goc.map((g) => {
             const cs = con(g.id);

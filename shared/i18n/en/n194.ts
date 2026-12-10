@@ -27,4 +27,7 @@ export const EN_N194 = {
   'Chỉ người viết hoặc Quản trị xoá được bình luận này.': 'Only the author or a system admin can delete this comment.',
   'Chỉ người viết sửa được bình luận này.': 'Only the author can edit this comment.',
   'Bình luận này đã bị xoá.': 'This comment has been deleted.',
+  /* N196 */
+  'trả lời': 'replied to',
+  '{n} trả lời': '{n} replies',
 } satisfies Record<string, Dich>;

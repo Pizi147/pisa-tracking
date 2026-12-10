@@ -35,7 +35,7 @@ export function PanelXemViec({ it, onDong }: { it: WorkItem; onDong: () => void 
           <KhoiGiaoViec g={g} dat={() => {}} reload={reload} tenHv={it.studentName || undefined} moTaMacDinh={g.loai === 'phoi_hop' ? `${g.tieuDe}.` : undefined} />
           {g.tuyen ? <TuyenViec g={g} tuyen={g.tuyen} anCha /> : <MucViecCon g={g} onDoi={reload} />}
           <BinhLuanViec loai={g.loai} id={g.id} />
-          {lichSu.length > 0 && <LichSuGap menu so={lichSu.length} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
+          {lichSu.length > 0 && <LichSuGap menu muc so={lichSu.length} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
             <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
           </LichSuGap>}
         </>}

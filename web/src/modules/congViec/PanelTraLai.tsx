@@ -279,7 +279,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
         <TuyenViec g={gv.g} tuyen={d.tuyen} />
         {gv.g && <MucViecCon g={gv.g} onDoi={gv.reload} coTuyen={!!d.tuyen} />}
         <BinhLuanViec loai="tra_lai" id={gv.g?.id} />
-        <LichSuGap menu so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
+        <LichSuGap menu muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
           <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
         </LichSuGap>
       </div>

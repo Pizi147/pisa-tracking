@@ -253,7 +253,7 @@ function PanelTheoDoiChung({ d, onDong }: { d: DongTd; onDong: () => void }) {
           {g.meeting && <PhanMeeting g={g} dat={dat} reload={reload} />}
           <KhoiGiaoViec g={g} dat={dat} reload={reload} />
           <BinhLuanViec loai={g.loai} id={g.id} />
-          <LichSuGap so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
+          <LichSuGap muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
             <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
           </LichSuGap>
         </>}

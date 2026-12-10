@@ -67,12 +67,13 @@ function KhungViecChung({ k, onXoa, children }: { k: KhungCuaViec; onXoa?: () =>
   return (
     <>
       <div className="pt-4"><KhoiGiaoViec g={g} dat={gv.dat} reload={gv.reload} onDaDoi={() => invalidate('/my-work')} onXoa={onXoa} /></div>
-      <KheCuoi.Provider value={setCuoi}>{children}</KheCuoi.Provider>
+      {/* N196: thân riêng của panel — khối nào chưa là mục (`.muc-pn`) vẫn được kẻ ngăn như một mục. */}
+      <div className="than-rieng"><KheCuoi.Provider value={setCuoi}>{children}</KheCuoi.Provider></div>
       {/* N194: Bình luận luôn có (ô viết) → khối dưới luôn vẽ. */}
       <div className="flex flex-col gap-4 pt-4">
         <MucViecCon g={g} onDoi={gv.reload} />
         <BinhLuanViec loai={g.loai} id={g.id} />
-        <LichSuGap menu so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
+        <LichSuGap menu muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
           <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
         </LichSuGap>
         {cuoi}

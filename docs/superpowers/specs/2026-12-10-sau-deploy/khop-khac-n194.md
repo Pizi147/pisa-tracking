@@ -47,3 +47,20 @@ TabTheoDoi (Đang theo dõi), PanelViec (việc chính SOS), Vận hành (`MgmtT
 ## [XM] / để sau
 
 - **[XM] Panel chấm** (`PanelNhapDiemTuan`, theo dõi 'cham') và **Báo cáo PH lớp** (`TabBaoCaoPh`) chưa có Bình luận: khoá việc là chuỗi, không vừa cột `ref_id INTEGER`. Cần một PR riêng (đổi khoá hoặc thêm cột) — chép vào Việc để sau.
+
+## N196 — phân loại mục rõ hơn ở mọi panel việc (mockup v38, chủ SP duyệt 10/12)
+
+| Khung v38 | Thành phần web | Ảnh | Ghi |
+|---|---|---|---|
+| Tiêu đề mục chung (vạch 3 px nhấn + 16/700 + chip số) | `ui/DauMuc.tsx` dùng lại `.muc-h` (14 → 16 px; mockup 15 nhưng thang chữ K-CHU-1 chỉ 12·13·14·16·20·26) | sau-1440-*, sau-375-* | KHỚP |
+| Mô tả · Kết quả / ghi chú | `OChu` (KhoiGiaoViec) → `DauMuc`, gốc `.muc-pn` | sau-1440-yt_thuc_hien_5 | KHỚP |
+| Tuyến | `KhoiTuyen` → `DauMuc`, `.muc-pn` | sau-1440-yt_xu_ly_93-duoi | KHỚP |
+| Học viên (lô báo PH) | `PanelBaoPhNhieu` thêm `DauMuc` "Học viên" + số HV | sau-1440-bao-ph_46 | KHỚP |
+| Bình luận: gốc vs trả lời | khối trả lời nền `surface-2` + vạch trái, thụt 38 (16 ở 375); "↳ trả lời {tên}"; gốc ghi "n trả lời" | bl2-1440-…-duoi, sau-375-meeting_ket_qua_2-duoi | KHỚP |
+| Nhật ký là một mục | `LichSuGap muc` (mọi panel việc): bỏ viền hộp, tiêu đề mục chung | các ảnh -duoi | KHỚP |
+| Ngăn mục | `.pn-than .muc-pn` kẻ `--line` + 20 px; mục ngay dưới khối đầu không kẻ; thân riêng của panel (`.than-rieng`) cũng được kẻ | các ảnh | KHỚP |
+| GIỮ khối đầu (Trạng thái / Phụ trách / Hạn) | khung cũ, không tiêu đề | — | GIỮ (báo PTA) |
+| GIỮ Case | bước có số Case / Phương án / Kết luận | sau-1440-cause_56-duoi | GIỮ (báo PTA) |
+
+Thao tác TRƯỚC → SAU: không đổi (chỉ hình ảnh). Thêm chữ "n trả lời" (không bấm được) và "↳ trả lời {tên}".
+Tốc độ + compute: không thêm request, không đổi máy chủ.

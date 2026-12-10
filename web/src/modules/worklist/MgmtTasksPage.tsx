@@ -310,7 +310,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
           )}
 
           <BinhLuanViec loai="van_hanh" id={data.id} />
-          <LichSuGap menu so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
+          <LichSuGap menu muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
             {lichSu.length === 0 ? <p className="m-0 text-xs text-faint">{t('Chưa có cập nhật nào.')}</p> : (
               <ul className="m-0 mt-1 list-none space-y-2 p-0">
                 {lichSu.map((l, i) => (
