@@ -195,7 +195,7 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
       onMouseDown={(e) => e.preventDefault()}>
       {nguoi === 'dang' || nguoi === null ? <div className="oc-rong" role="status">{t('Đang tải…')}</div>
         : nguoi === 'loi' ? <div className="oc-rong" role="alert">{t('Chưa tải được danh sách người.')}</div>
-        : !dsGoi.length ? <div className="oc-rong" role="status">{t('Không thấy ai tên "{q}" ở chi nhánh của việc', { q: goi.q })}</div>
+        : !dsGoi.length ? <div className="oc-rong" role="status">{goi.q ? t('Không thấy ai tên "{q}" ở chi nhánh của việc', { q: goi.q }) : t('Chưa có người khác xem được việc này')}</div>
         : dsGoi.map((n, i) => (
           <button key={n.id} id={`bl-goi-${o}-${i}`} type="button" role="option" aria-selected={i === goi.i} tabIndex={-1}
             className={`oc-muc${i === goi.i ? ' re' : ''}`} onMouseEnter={() => setGoi({ ...goi, i })} onClick={() => chonNguoi(n)}>

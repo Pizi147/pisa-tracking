@@ -13,7 +13,7 @@ import { loadPrincipal, type Principal } from '../permissions.ts';
 import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso } from '../util.ts';
 import { TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
 import { notifyLo } from '../platform/audit.ts';
-import { HD_VIEC, LOAI_GIAO, baoTheoDoiLo, docViecBinhLuan, ghiLan, themTheoDoiDong, type LoaiGiao, type LoaiTheoDoi } from './giaoViec.ts';
+import { HD_VIEC, LOAI_GIAO, baoTheoDoiLo, kiemNguoiNhanLo, docViecBinhLuan, ghiLan, themTheoDoiDong, type LoaiGiao, type LoaiTheoDoi } from './giaoViec.ts';
 import { coQuyenTheoViec } from './mgmttasks.ts';
 import { caseTitleOf, kiemXemCase } from '../cases/cases.ts';
 import { kiemXemTuyen } from '../yThuc/tuyen.ts';
@@ -139,6 +139,8 @@ function kiemNhac(loai: LoaiBinhLuan, id: number, v: Cong, ids: number[]): KiemN
   const ngoai = ids.filter((u) => !ok.has(u));
   if (ngoai.length) throw loi(400, '{ten} không có tài khoản đang hoạt động ở chi nhánh của việc — bỏ nhắc người này rồi gửi lại.', { ten: tenCua(ngoai).map((n) => n.ten ?? '?').join(', ') });
   const chuaXem = ids.filter((u) => !xemDuoc(u, loai, id));
+  /* security-review: vào Theo dõi = được đọc việc → người nhận qua cùng luật chọn người theo dõi (`kiemNguoiNhanLo`: vai nhận việc ở chi nhánh). */
+  if (chuaXem.length && coTheoDoi(loai)) kiemNguoiNhanLo(chuaXem, v.cn!(), loai === 'nhan_tin');
   if (chuaXem.length && !coTheoDoi(loai)) {
     throw loi(400, loai === 'case' ? '{ten} chưa xem được Case này — chỉ nhắc được người đã xem được việc.' : '{ten} chưa xem được việc SOS này — chỉ nhắc được người đã xem được việc.', { ten: tenCua(chuaXem).map((n) => n.ten ?? '?').join(', ') });
   }
@@ -176,7 +178,12 @@ export function nguoiNhac(p: Principal, loai: LoaiBinhLuan, id: number): NguoiNh
         ORDER BY u.full_name, u.id`).all(...l.args, p.userId) as NguoiNhac[];
   }
   const viet = (db().prepare('SELECT DISTINCT nguoi_id AS u FROM viec_binh_luan WHERE loai = ? AND ref_id = ?').all(loai, id) as { u: number }[]).map((r) => r.u);
-  const ung = [...new Set([...v.them(), ...viet])].filter((u) => u !== p.userId);
+  /* + TVV và GV đang dạy lớp hiện tại của em (người thường xem được Case / SOS của em) — vẫn lọc `xemDuoc` bên dưới. */
+  const them = v.them();
+  const quanHv = v.studentId ? (db().prepare(`SELECT consultant_user_id AS u FROM students WHERE id = ?1 AND consultant_user_id IS NOT NULL
+      UNION SELECT ta.user_id FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.status = 'active' AND ta.effective_to IS NULL
+      WHERE e.student_id = ?1 AND e.status = 'active'`).all(v.studentId) as { u: number }[]).map((r) => r.u) : [];
+  const ung = [...new Set([...them, ...viet, ...quanHv])].filter((u) => u !== p.userId);
   if (!ung.length) return [];
   const ds = db().prepare(`SELECT u.id, u.full_name AS ten, ${VAI_SQL('u.id')} AS vai FROM users u WHERE u.id IN (${DS_JSON}) AND u.status = 'active' AND u.deleted_at IS NULL
       ORDER BY u.full_name, u.id`).all(JSON.stringify(ung)) as NguoiNhac[];

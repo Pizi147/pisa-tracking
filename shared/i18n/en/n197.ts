@@ -6,6 +6,7 @@ export const EN_N197 = {
   'được nhắc': 'mentioned',
   'Chưa tải được danh sách người.': 'Could not load the people list.',
   'Không thấy ai tên "{q}" ở chi nhánh của việc': 'No one named "{q}" in this task\'s branch',
+  'Chưa có người khác xem được việc này': 'No one else can view this task yet',
   'Đã thêm {ten} vào theo dõi': 'Added {ten} as follower',
   'Đã bỏ {ten} khỏi theo dõi': 'Removed {ten} from followers',
   'Chưa hoàn tác được.': 'Could not undo.',
