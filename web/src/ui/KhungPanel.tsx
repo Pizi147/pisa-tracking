@@ -599,7 +599,7 @@ function ChuLui({ nhan }: { nhan: string }) {
     const chu = `${i ? '· ' : ''}${p}`;
     if (MA_PHU.test(p)) return <span key={i} className="min-w-0 truncate" style={{ flexShrink: 10 }}>{chu}</span>;
     if (i === 0 && phan.length > 1) return <span key={i} className="min-w-0 truncate">{chu}</span>;
-    return <span key={i} className="ten-hv shrink-0" style={{ maxWidth: 'calc(100% - 1rem)' }}>{chu}</span>;   // tên quá dài cho cả hàng (375, > ~25 chữ) → xuống dòng trong nút, không tràn, không cắt
+    return <span key={i} className="ten-hv min-w-0">{chu}</span>;   // tên quá dài cho cả hàng (375, > ~25 chữ) → xuống dòng trong nút, không tràn, không cắt · N200: bỏ max-width % (nút co theo chữ → "‹ Thi thật" bị bẻ hai dòng ở 1440)
   })}</>;
 }
 

@@ -3,12 +3,6 @@ export const EN_P7_SV_LO_TRINH = {
   /* HOC-TIEP (N51, chủ SP 18/11): hướng thứ ba của Bước tiếp. */
   'Học tiếp': 'Continue studying',
   'Giữ lộ trình, lớp, Target': 'Keeps route, class, Target',
-  'Giữ lộ trình {lt} · Case, PA, MT giữ nguyên': 'Keeps route {lt} · Cases, plans, MTs unchanged',
-  'Giữ lộ trình · Case, PA, MT giữ nguyên': 'Keeps the route · Cases, plans, MTs unchanged',
-  'KQ thi {ngay} vào lịch sử · chờ lần thi sau': 'Exam result {ngay} goes to history · waits for the next exam',
-  'KQ thi vào lịch sử · chờ lần thi sau': 'Exam result goes to history · waits for the next exam',
-  'Target {cu} → {moi}': 'Target changes {cu} → {moi}',
-  'Chuyển sang {lop} ngay · đường Chuyển lớp': 'Moves to {lop} now · via class change',
   'Đã có dữ liệu lần thi sau ({ds}) — Hoàn tác / Đổi giữ nguyên phần này.': 'The next exam already has data ({ds}) — Undo / Change keeps it.',
   'KQ thi': 'exam result',
   'lịch thi': 'exam schedule',
@@ -18,7 +12,6 @@ export const EN_P7_SV_LO_TRINH = {
   'Tạm dừng / Kết thúc học': 'Pause / End study',
   'HV vào Lưu trữ · tạm dừng giữ lớp': 'student goes to Archive · pausing keeps the class seat',
   'Kết thúc lộ trình': 'Route ended',
-  'Dừng — kết thúc lộ trình': 'Stopped — route ended',
   'HV đã lưu trữ — Quay lại học trước khi nhập điểm.': 'The student is archived — use Back to study before entering scores.',
   'Đã lưu trữ — Quay lại học trước rồi sửa.': 'Archived — use Back to study first, then edit.',
   'Bỏ lưu trữ · HV đang học ở {lop}': 'Leaves Archive · studying in {lop}',
@@ -80,4 +73,5 @@ export const EN_P7_SV_LO_TRINH = {
   'Đã vào Lưu trữ · Kết thúc học': 'Moved to Archive · Ended study',
   /* N177: Kết thúc học giữa chừng — ô "Tạo việc". */
   'Tạo việc · TVV báo PH, BPXL gỡ lịch MT': 'Create tasks · advisor tells parents, scheduler removes MTs',
+  'Tạo việc · GVCN, BPXL nhận thông tin': 'Create tasks · core teacher, scheduler get notified',
 };

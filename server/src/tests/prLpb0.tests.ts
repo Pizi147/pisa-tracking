@@ -283,7 +283,7 @@ export async function runPrLpb0Tests(t: any) {
     assert(ntCua(dich)[0].trang_thai === 'bo', 'Hoàn tác lưu → tự đóng');
   }));
 
-  check('LPB-11 · /my-work: BPXL có nhóm "Nhận thông tin"; TVV có dòng Trao đổi với PH · Chuyển lớp (nhomChuyenLop = lớp nguồn); tuyến Chuyển lớp đủ bước, phụ trách chính = GVCN lớp cũ', () => thu(() => {
+  check('LPB-11 · /my-work: BPXL có nhóm "Nhận thông tin"; TVV có dòng Trao đổi với PH · Chuyển lớp (N193: nhomChuyenLop = lớp mới); tuyến Chuyển lớp đủ bước, phụ trách chính = GVCN lớp cũ', () => thu(() => {
     const { nguon, dich } = dung();
     const [la] = ra(nguon, dich, [em(nguon), em(nguon)]);
     const nt = ntCua(dich)[0];
@@ -294,10 +294,15 @@ export async function runPrLpb0Tests(t: any) {
     const wt = myWork(loadPrincipal(TVV), {}) as any;
     const dt = (wt.items ?? wt.groups?.flatMap((g: any) => g.items) ?? []) as any[];
     const v = tvvCua(la)[0];
-    assert(dt.some((i) => i.key === `bao-ph:${v.id}` && i.nhomChuyenLop?.lopId === nguon), 'TVV dòng chuyển lớp');
-    /* TUYEN-2 (mockup v27 T11c): hai em cùng lệnh → MỘT dòng gộp "Chuyển lớp · {lớp cũ} · n em" (lớp của dòng = lớp nguồn, `gopNguon`). */
-    const cl = dt.filter((i) => i.nhomChuyenLop?.lopId === nguon);
-    assert(cl.length === 2 && cl.every((i) => i.classId === nguon && i.gopNguon) && new Set(cl.map((i) => d.khoaGopCua(i))).size === 1, `TUYEN-2 gộp: ${JSON.stringify(cl.map((i) => [i.classId, i.gopNguon]))}`);
+    assert(dt.some((i) => i.key === `bao-ph:${v.id}` && i.nhomChuyenLop?.lopId === dich), 'TVV dòng chuyển lớp');
+    /* N193 (chủ SP 10/12): em cùng sang một lớp, cùng tuần → MỘT dòng gộp theo LỚP MỚI × tuần vào (lớp của dòng = lớp đích, `gopNguon` có tuần); dòng em ghi lớp cũ. */
+    const cl = dt.filter((i) => i.nhomChuyenLop?.lopId === dich);
+    assert(cl.length === 2 && cl.every((i) => i.classId === dich && i.gopNguon && / từ /i.test(` ${i.nhomChuyenLop.chiTiet ?? ''}`)) && new Set(cl.map((i) => d.khoaGopCua(i))).size === 1,
+      `N193 gộp: ${JSON.stringify(cl.map((i) => [i.classId, i.gopNguon, i.nhomChuyenLop.chiTiet]))}`);
+    /* N193: lớp cũ khác nhau cùng lớp mới + tuần → cùng khoá; khác tuần → khác khoá. */
+    const ng = (tuan: string) => d.nguonBaoPh({ nhan: 'Chuyển lớp', lenh: true, tuan, lopMoi: { id: 9, code: 'MB BE 09' } });
+    assert(ng('2026-09-21').gopNguon === ng('2026-09-21').gopNguon && ng('2026-09-21').gopNguon !== ng('2026-09-14').gopNguon && ng('2026-09-21').lop.id === 9, 'N193 khoá lớp mới × tuần');
+
     const tu = tuyen.dungTuyen(P.mbManager, { loai: 'chuyen_lop', khoa: String(la) });
     const k = tu.buoc.map((b: any) => b.khoa);
     assert(k[0] === 'lenh' && k.includes('ban_giao') && k.some((x: string) => x.startsWith('bao_ph:')) && k.some((x: string) => x.startsWith('nhan_tin:')) && k.at(-1) === 'vao_lop', k.join());

@@ -46,7 +46,6 @@ export const EN_THI_THAT = {
   'mở Lộ trình mới ở hồ sơ HV ›': 'open New route in the student profile ›',
   'HV đang ở Lưu trữ — học lại:': 'Student is archived — to resume:',
   'Quay lại học ở hồ sơ HV ›': 'Resume from the student profile ›',
-  'Khi lưu': 'On save',
   'Kỹ năng học': 'Skills to study',
   'Thi tiếp: {x}': 'Next exam: {x}',
   'Thi tiếp không được trước hôm nay.': 'The next exam cannot be before today.',

@@ -69,6 +69,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
   const tuanChinh = tuan.length ? [...tuan].sort((a, b) => tuan.filter((x) => x === b).length - tuan.filter((x) => x === a).length)[0] : null;
   const tieu = laChuyenLop
     ? motLop('lopCu') && motLop('lopMoi') ? t('Gọi PH báo chuyển lớp · {cu} → {moi}', { cu: motLop('lopCu')!, moi: motLop('lopMoi')! }) : t('Gọi PH báo chuyển lớp')
+
     : nguon[0] ? t('Gọi PH báo {bac}', { bac: nguon[0].charAt(0).toLocaleLowerCase('vi') + nguon[0].slice(1) }) : t('Trao đổi với PH');
   const tieuDe = `${tieu} · ${t('{n} HV', { n: ds.length })}`;
   const soBo = ds.filter((c) => lo?.[c.viecId!]?.trangThai === 'bo').length;
@@ -108,7 +109,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
         {!lo ? <Skeleton rows={4} /> : <div className="muc-pn">
           <DauMuc chu={t('Học viên')} so={ds.length} />
           <ul className="lo-ds" aria-label={t('Học viên trong lô')}>
-            {ds.map((c) => lo[c.viecId!] && <DongEm key={c.viecId} c={c} em={lo[c.viecId!]} mo={moThat === c.viecId} tuanChinh={tuanChinh} nguon={laChuyenLop ? t('Chuyển lớp') : nguon[0] ?? ''} goiY={goiY}
+            {ds.map((c) => lo[c.viecId!] && <DongEm key={c.viecId} c={c} em={lo[c.viecId!]} mo={moThat === c.viecId} tuanChinh={tuanChinh} tuCu={laChuyenLop && !motLop('lopCu')} nguon={laChuyenLop ? t('Chuyển lớp') : nguon[0] ?? ''} goiY={goiY}
               onMo={(m) => setMo(m ? c.viecId! : null)} onDoi={sauDoi(c.viecId!)} onLe={() => setLe(c)} />)}
           </ul>
         </div>}
@@ -123,8 +124,8 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
 }
 
 /** Một HV của lô: dấu (nút) · dòng bấm mở / gập · thân (Mô tả + Kết quả + Xong). Hook trạng thái nằm ở dòng — gập lại không mất chữ đang gõ. */
-function DongEm({ c, em, mo, tuanChinh, nguon, goiY, onMo, onDoi, onLe }: {
-  c: Con; em: EmLo; mo: boolean; tuanChinh: string | null; nguon: string; goiY: string;
+function DongEm({ c, em, mo, tuanChinh, tuCu, nguon, goiY, onMo, onDoi, onLe }: {
+  c: Con; em: EmLo; mo: boolean; tuanChinh: string | null; tuCu: boolean; nguon: string; goiY: string;
   onMo: (mo: boolean) => void; onDoi: (doi: boolean, xong?: boolean, ngay?: string | null) => void; onLe: () => void;
 }) {
   const e = useEmBaoPh(c.viecId!, c.studentId, c.studentName, em, onDoi);
@@ -135,7 +136,9 @@ function DongEm({ c, em, mo, tuanChinh, nguon, goiY, onMo, onDoi, onLe }: {
   const ngan = chanDau && e.chan && !e.xong ? <span role="alert" className="lo-ngan lo-khac">{e.chan}</span>
     : bo ? <span className="lo-ngan">{t('Đã bỏ việc')}</span>
       : e.xong ? <span className="lo-ngan"><span className="text-dim">{e.ngayBao ? t('Đã báo {ngay}', { ngay: shortDate(e.ngayBao, e.homNay) }) : t('Đã báo PH')} ·</span> {e.chu}</span>
-        : em.lopMoi ? <span className="lo-ngan">{em.tuan ? <b className={em.tuan !== tuanChinh ? 'lo-khac' : 'font-normal'}>{t('vào {tuan}', { tuan: em.tuan })}</b> : em.lopMoi}</span>
+        : tuCu && em.lopCu ? <span className="lo-ngan">{t('từ {lop}', { lop: em.lopCu })}</span>   // N193: lô nhiều lớp cũ — dòng em ghi lớp cũ
+        : em.lopMoi ? <span className="lo-ngan">{em.tuan ? <b
+ className={em.tuan !== tuanChinh ? 'lo-khac' : 'font-normal'}>{t('vào {tuan}', { tuan: em.tuan })}</b> : em.lopMoi}</span>
           : m ? <span className="lo-ngan"><span className="so">{m.dat}/{m.tong}<span className="font-normal text-dim"> {t('môn đạt')}</span></span>{m.truot.map((k) => <span key={k} className="lo-kn" title={t('chưa đạt')}>{k}</span>)}</span>
             : <span className="lo-ngan text-dim">{c.statusLabel}</span>;
   return (

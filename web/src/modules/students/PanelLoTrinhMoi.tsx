@@ -9,10 +9,9 @@ import { LoiTaiNho, NutChon } from '../../ui/ui.tsx';
 import { NutMon } from '../../ui/NutMon.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { ENTRY_SKILLS, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, ROUTE_NAME, kiemLopLoTrinhMoi, lopChonLoTrinhMoi, ngay, thuNgay, tuanChonDuoc, tuanLich, quyCheLoTrinhMoi } from '@shared/domain/index.ts';
+import { ENTRY_SKILLS, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, ROUTE_NAME, kiemLopLoTrinhMoi, lopChonLoTrinhMoi, thuNgay, tuanChonDuoc, tuanLich, quyCheLoTrinhMoi } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { KhoiKhiLuu } from './HopTamDungKetThuc.tsx';
-import { NutLuat } from '../../ui/NutLuat.tsx';
 import type { TrangThaiBuocTiep } from './PanelBuocTiep.tsx';
 
 type LopDich = { id: number; code: string; ft: boolean; route: string | null; tenChuongTrinh: string | null; branchCode: string; siSo?: number };
@@ -52,10 +51,6 @@ export function KhoiDung({ v, onChange, loTrinh, disabled }: { v: GiaTriDung; on
  * hai ô tuỳ chọn Target (Sửa) · Lớp (Giữ / Lớp khác — máy chủ đi đúng đường Chuyển lớp). `thanHocTiep` = thân POST; `loiHocTiep` = ô còn thiếu.
  */
 /** N126 ⑫: `thi` = "Thi tiếp" (ngày `YYYY-MM-DD` HOẶC tháng `YYYY-MM`, '' = không đổi) · `mon` = kỹ năng học (undefined = giữ môn đang học). */
-/** "Khi lưu, web sẽ" gọn: chữ nhỏ + ⓘ (rê / chạm mở danh sách) — không hộp chữ trong thân (Học tiếp · Lộ trình mới). */
-const KhiLuuI = ({ dong }: { dong: readonly string[] }) => (
-  <span className="inline-flex items-center gap-1.5 text-[12px] text-slate-500">{t('Khi lưu')}<NutLuat label={t('Khi lưu, web sẽ')} phai>{dong.join(' · ')}</NutLuat></span>
-);
 export type GiaTriHocTiep = { tg: string | null; lopKhac: boolean; lopMoiId: number | null; thi: string; mon?: string[] | null };
 export const HOC_TIEP_TRONG: GiaTriHocTiep = { tg: null, lopKhac: false, lopMoiId: null, thi: '' };
 export const thanHocTiep = (v: GiaTriHocTiep) => ({
@@ -78,17 +73,8 @@ export function KhoiHocTiep({ bt, v, onChange, loTrinh, bamLuu, disabled, nen = 
   /** Chủ SP 18/11 "khung rõ": nền khối khác nền chỗ đặt (panel hồ sơ: trên nền nhấn `CanLam` → surface; panel Sau thi: trên surface → surface-2). */
   nen?: string;
 }) {
-  const { homNay } = useNgayNghiepVu();
   const dsLop = useApi<{ lop: LopDich[] }>(v.lopKhac ? `/students/${bt.studentId}/hoc-lai/lop-dich` : null, [v.lopKhac, bt.studentId]);
   const ds = lopChonLoTrinhMoi(loTrinh ?? 'LT1', dsLop.data?.lop ?? []).filter((l) => l.id !== bt.lopNay?.id);
-  const lopMoi = v.lopKhac ? ds.find((l) => l.id === v.lopMoiId)?.ma ?? null : null;
-  const tg = v.tg?.trim() || null;
-  const dong = [
-    loTrinh ? t('Giữ lộ trình {lt} · Case, PA, MT giữ nguyên', { lt: loTrinh }) : t('Giữ lộ trình · Case, PA, MT giữ nguyên'),
-    bt.ngayThi ? t('KQ thi {ngay} vào lịch sử · chờ lần thi sau', { ngay: ngay(bt.ngayThi, homNay ?? '') }) : t('KQ thi vào lịch sử · chờ lần thi sau'),
-    ...(tg && tg !== bt.target ? [t('Target {cu} → {moi}', { cu: bt.target || '—', moi: tg })] : []),
-    ...(lopMoi ? [t('Chuyển sang {lop} ngay · đường Chuyển lớp', { lop: lopMoi })] : []),
-  ];
   /* Lộ trình đã đóng / em tạm dừng, đã nghỉ: không có gì để "học tiếp" — nói lý do + bước kế, không bày ô. */
   if (bt.hocTiepDuoc === false) return <p role="alert" className="m-0 text-[13px] text-soon">{CHU_KHONG_HOC_TIEP()}</p>;
   return (
@@ -124,8 +110,6 @@ export function KhoiHocTiep({ bt, v, onChange, loTrinh, bamLuu, disabled, nen = 
           </Truong>
         )}
       </div>
-      {/* N126 ⑫ ("Bỏ chú thích"): "Khi lưu, web sẽ" vào ⓘ — không hộp chữ trong thân. */}
-      <span className="self-end"><KhiLuuI dong={dong} /></span>
     </div>
   );
 }
@@ -155,6 +139,7 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
   const [thi, setThi] = useState('');   // N126 ⑫: "Thi tiếp" (ngày HOẶC tháng)
   const [lopKhac, setLopKhac] = useState(false);
   const [lopMoiId, setLopMoiId] = useState<number | null>(null);
+  const [taoViec, setTaoViec] = useState(false);   // N200 ② (L32): Giữ lớp — ô "Tạo việc" mặc định tắt (tắt → chỉ chuông GVCN)
   const [tt, setTt] = useState<'dang' | 'loi' | null>(null);
   const [loi, setLoi] = useState<string | null>(null);
   const [bamLuu, setBamLuu] = useState(false);
@@ -188,7 +173,7 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
     try {
       const kq = await api.post<{ dao?: number }>(`/cycles/${bt.cycleId}/buoc-tiep`, {
         chon: 'lo_trinh_moi', route: r, batDau, ...(khac ? { routeTen: ten.trim(), boTarget } : {}), ...(lopKhac && lopMoiId ? { lopMoiId } : {}), ...(tgMoi ? { mucTieu: tgMoi } : {}),
-        ...(mon !== undefined ? { monDangKy: mon } : {}), ...(thi ? { thiTiep: thi } : {}),
+        ...(mon !== undefined ? { monDangKy: mon } : {}), ...(thi ? { thiTiep: thi } : {}), ...(!lopKhac ? { taoViec } : {}),
       });
       setTt(null);
       const lopDich = lopKhac ? lopDung.find((l) => l.id === lopMoiId)?.code ?? null : xem.data?.lopGiu?.code ?? null;
@@ -272,10 +257,15 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
                 ds={r ? lopChonLoTrinhMoi(r, dsLop.data?.lop ?? []) : []} />
             )}
             {loiLop && !(lopKhac && !lopMoiId && !bamLuu) && <p role="alert" className="m-0 text-[13px] text-bad">{loiLop}</p>}
+            {!lopKhac && (
+              <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm sm:min-h-0">
+                <input type="checkbox" className="h-4 w-4" checked={taoViec} disabled={tt === 'dang'} onChange={(e) => setTaoViec(e.target.checked)} />
+                <span className="font-semibold text-slate-100">{t('Tạo việc · GVCN, BPXL nhận thông tin')}</span>
+              </label>
+            )}
+
           </>
         ))}
-        {/* VH3 ("Bỏ chú thích", như Học tiếp): "Khi lưu, web sẽ" (máy chủ tính) vào ⓘ — không hộp chữ trong thân. */}
-        {!!xem.data?.dong?.length && <span className="self-end"><KhiLuuI dong={xem.data.dong} /></span>}
       </div>
     </KhungPanel>
   );

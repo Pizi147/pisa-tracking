@@ -25,7 +25,7 @@ import { badRequest, conflict, forbidden, nowIso } from '../util.ts';
 import { can, type Principal } from '../permissions.ts';
 import { HOAT_DONG_O } from '../worklist/hieuLuc.ts';
 import { CON_VAI_BPXL, chonLanLuot, headCua, nhomVaiCn } from '../worklist/nguoiNhan.ts';
-import { tvvConVai } from '../worklist/viecTvv.ts';
+import { leadTvvCua, tvvConVai } from '../worklist/viecTvv.ts';
 import { chotLeadBaoPh } from '../yThuc/baoPhTvv.ts';
 import { datTheoCon, docViecChinh, dongBoViecChinh, dungViecChinh, moLaiViecChinh, taoViecChinh } from '../worklist/tuyenChinh.ts';
 import { GVCN_NGUON_NT, HL_NHAN_TIN, baoTheoDoi, docViec, ghiLan, laLeadBpxl, theoDoiVaiBaoPh, vaiQuanLy, xemGiaoViec, type KhoiGiaoViec } from '../worklist/giaoViec.ts';
@@ -103,7 +103,7 @@ function viecChinhLenh(ls: Lenh[], homNay: string, boi: number): void {
 
 /**
  * S3 L30 / L34 (chủ SP 07/12: "nếu không sinh việc thì sẽ sinh thông báo thôi"): lệnh "Từ tuần …" bỏ tích "Cần bàn giao" → CHUÔNG cho người lẽ ra nhận việc của tuyến:
- * GVCN lớp nguồn (không có → Head) · TVV của em (không còn vai → Head) · BPXL lớp đích (người nhận Nhận thông tin). Khoá chống trùng theo lệnh — sửa lệnh không báo lại.
+ * GVCN lớp nguồn (không có → Head) · TVV của em (không còn vai → Lead TVV → Head, N76b) · BPXL lớp đích (người nhận Nhận thông tin). Khoá chống trùng theo lệnh — sửa lệnh không báo lại.
  * Theo LÔ: một câu đọc lệnh + câu của các hàm chọn người (một lần cho cả lô). Không gì khi lô không có lệnh tắt.
  */
 function baoKhongBanGiao(lenhIds: readonly number[], boi: number | null): void {
@@ -115,7 +115,8 @@ function baoKhongBanGiao(lenhIds: readonly number[], boi: number | null): void {
   const chon = boChonNhanTin(cvxlCacLop(rows.map((r) => r.lop_dich_id)));
   const homNay = demoToday();
   for (const r of rows) {
-    const nhan = new Set([chinh.get(r.lop_nguon_id)?.id, r.tvv && tvvConVai(r.tvv, r.cnn) ? r.tvv : headCua(r.cnn), chon(r.lop_dich_id, r.cnd)]
+    /* N200 ④ (N76b): em chưa có TVV → Lead TVV chi nhánh → Head, như lúc sinh việc thật (`chotLeadBaoPh`). */
+    const nhan = new Set([chinh.get(r.lop_nguon_id)?.id, r.tvv && tvvConVai(r.tvv, r.cnn) ? r.tvv : leadTvvCua(r.cnn) ?? headCua(r.cnn), chon(r.lop_dich_id, r.cnd)]
       .filter((u): u is number => u != null && u !== boi));
     for (const u of nhan) notify({ userId: u, kind: 'giao_viec', title: `Chuyển lớp · ${r.hv} · ${r.nguon} → ${r.dich}`,
       body: `${tuanLich(r.tuan_bat_dau, homNay)} · không cần bàn giao`, entityType: 'class', entityId: r.lop_dich_id, dedupKey: `cl-khong-bg:${r.id}` });
@@ -304,18 +305,22 @@ export function phuTrachChinh(ids: readonly number[]): Map<number, { id: number;
 
 /**
  * LPB-2b (mockup v28 L1a): khối "Sau khi lưu · việc tự giao" ở panel Chuyển lớp — AI nhận ba việc nếu lưu lệnh này (cùng luật với lúc sinh việc, không câu mới theo em):
- * Bàn giao → GVCN lớp nguồn (không GVCN → Head) · Trao đổi với PH → TVV của em còn vai ở chi nhánh em, không thì Head · Nhận thông tin → người nhận của lớp đích (`boChonNhanTin`).
+ * Bàn giao → GVCN lớp nguồn (không GVCN → Head) · Trao đổi với PH → TVV của em còn vai ở chi nhánh em, không thì Lead TVV, rồi Head (N76b) · Nhận thông tin → người nhận của lớp đích (`boChonNhanTin`).
  * Hạn Trao đổi với PH / Nhận thông tin: Chủ nhật từ hôm nay (`hanChuNhat`); hạn Bàn giao do web tính bằng `hanBanGiaoLenh` (đã có `tuanFinal`, `boiCanh` trong cùng GET).
  */
-export function seGiaoChuyenLop(sid: number, lopNguonId: number, lopDich: { id: number; branch_id: number | null }): { banGiao: string | null; baoPh: { ten: string | null; laHead: boolean }; nhanTin: string | null; han: string } {
+export function seGiaoChuyenLop(sid: number, lopNguonId: number, lopDich: { id: number; branch_id: number | null }): { banGiao: string | null; baoPh: { ten: string | null; vai: 'TVV' | 'Lead TVV' | 'Head' }; nhanTin: string | null; han: string } {
   const s = db().prepare(`SELECT s.consultant_user_id AS tvv, c.branch_id AS cn FROM students s JOIN classes c ON c.id = ?2 WHERE s.id = ?1`).get(sid, lopNguonId) as { tvv: number | null; cn: number | null } | undefined;
   const tvv = s?.tvv && tvvConVai(s.tvv, s.cn) ? s.tvv : null;
+  /* N200 ④ (N76b): em chưa có TVV → Lead TVV chi nhánh → Head, như lúc sinh việc (`chotLeadBaoPh`).
+     ponytail: chi nhánh nhiều Lead TVV → xem trước ghi Lead gán sớm nhất (`leadTvvCua`); lúc sinh chia người ít việc nhất — đổi khi cần đúng từng người. */
+  const lead = tvv ? null : leadTvvCua(s?.cn);
   const head = headCua(s?.cn);
   const bpxl = boChonNhanTin(cvxlCacLop([lopDich.id]))(lopDich.id, lopDich.branch_id);
-  const ten = new Map((db().prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`).all(J([tvv, head, bpxl].filter((x): x is number => x != null))) as { id: number; full_name: string }[]).map((u) => [u.id, u.full_name]));
+  const ten = new Map((db().prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`).all(J([tvv, lead, head, bpxl].filter((x): x is number => x != null))) as { id: number; full_name: string }[]).map((u) => [u.id, u.full_name]));
   return {
     banGiao: phuTrachChinh([lopNguonId]).get(lopNguonId)?.ten ?? null,
-    baoPh: { ten: ten.get(tvv ?? head ?? 0) ?? null, laHead: !tvv },
+    baoPh: { ten: ten.get(tvv ?? lead ?? head ?? 0) ?? null, vai: tvv ? 'TVV' : lead ? 'Lead TVV' : 'Head' },
+
     nhanTin: bpxl != null ? ten.get(bpxl) ?? null : null,
     han: hanChuNhat(demoToday()),
   };
