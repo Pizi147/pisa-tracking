@@ -121,7 +121,20 @@ export function henChuyenCase(ds: readonly { caseId: number; nguoiCu: number; mo
  */
 export function ctxLopNhan(studentId: number | null | undefined): Ctx {
   if (studentId == null) return {};
-  const lop = nhoTheoBang(['enrollments'], 'n140-lop-nhan:' + studentId, () => (db().prepare(
+  /* N201: lần đầu trong request đọc lớp của MỌI em có Case giữ / chờ nhận — một câu, thay một câu mỗi Case (/my-work gọi theo từng dòng). Lô chỉ là tập em:
+     lệch (Case mới chưa thấy) thì rơi về câu đơn; lớp lấy từ ghi danh nên khoá theo `enrollments` vẫn đúng. */
+  const lo = nhoTheoBang(['enrollments', 'viec_han_lan'], 'n201-lop-nhan-giu', () => {
+    const giu = caseDangGiu();
+    const ids = [...new Set([...giu.theoCase.keys(), ...giu.choNhan.keys()])];
+    const m = new Map<number, number | null>();
+    if (!ids.length) return m;
+    for (const r of db().prepare(`SELECT st.sid, (SELECT e.class_id FROM enrollments e WHERE e.student_id = st.sid AND e.status IN ('active', 'paused')
+          ORDER BY e.id DESC LIMIT 1) AS cid
+        FROM (SELECT DISTINCT COALESCE(sc.student_id, a.student_id) AS sid FROM sos_cases sc LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
+              WHERE sc.id IN (SELECT value FROM json_each(?))) st WHERE st.sid IS NOT NULL`).all(JSON.stringify(ids)) as any[]) m.set(r.sid, r.cid ?? null);
+    return m;
+  });
+  const lop = lo.has(studentId) ? lo.get(studentId)! : nhoTheoBang(['enrollments'], 'n140-lop-nhan:' + studentId, () => (db().prepare(
     `SELECT class_id FROM enrollments WHERE student_id = ? AND status IN ('active', 'paused') ORDER BY id DESC LIMIT 1`).get(studentId) as any)?.class_id ?? null);
   return lop != null ? { classId: lop } : { studentId };
 }

@@ -1518,7 +1518,7 @@ export const TRAN_DONG: Record<string, number> = {
   'QL /my-work/vua-xong': 325, 'QT /my-work/vua-xong': 395, 'GVCN /my-work/vua-xong': 480, 'GVBM /my-work/vua-xong': 460, 'TVV /my-work/vua-xong': 325, 'CX /my-work/vua-xong': 395, 'ADMIN /my-work/vua-xong': 325,   // CV-M2b: đo 135–169 dòng (việc đã xong ±60 ngày hạn của chi nhánh, lọc của tôi ở JS) → max(đo + 50, ⌈đo × 1,3⌉) + đệm của bộ đo · VX-DU: GVCN 368 · GVBM 351 (+ ô bài của tôi hạn ≥ −60 ngày, kỳ Kết quả PA 7 ngày) → ⌈đo × 1,3⌉
   'QL /my-work/theo-doi': 390, 'QT /my-work/theo-doi': 100, 'GVCN /my-work/theo-doi': 330, 'GVBM /my-work/theo-doi': 180, 'TVV /my-work/theo-doi': 100, 'CX /my-work/theo-doi': 280, 'ADMIN /my-work/theo-doi': 125,   // PR ① (N167, N173): đo QL 246 → 356 · GVCN 225 → 300 · GVBM 85 → 162 · CX 227 → 256 · ADMIN 25 → 112 · QT / TVV 1 → 70 → trần đo + ~10 % — việc chính tuyến ứng viên của chi nhánh + dựng tuyến một lô (bước / người giữ) để tính người theo dõi mặc định khi đọc (không ghi dòng) · N91: GVCN 220 → 227, CX 225 → 227 (việc con SOS có ngay khi lên SOS → thêm tuyến đang chạy) · LPB-0: QL 225 → 250, CX 200 → 225, GVCN 185 → 200 — đo 235 · 210 · 191 (GVCN = phụ trách chính, theo dõi tuyến Chuyển lớp) (+10 dòng: tra việc Nhận thông tin theo dòng theo dõi + vế phụ trách chính tuyến Chuyển lớp; chủ SP 23/11 bỏ lo dòng đọc) · RA-2711 (LOI-2, rà #2290): GVCN 200 → 220 — đo 198 → đo + ~10 % (vế người ghi Trao đổi với PH · người xác nhận Đã thực hiện)
   /* N52: CX Công việc "Tất cả" đo 1 198 · một chi nhánh 925 dòng → ⌈đo × 1,3⌉. */
-  'CX /my-work?nguoi=tat-ca': 1558, 'CX /my-work?nguoi=tat-ca&branchId={cn}': 1203,
+  'CX /my-work?nguoi=tat-ca': 1541, 'CX /my-work?nguoi=tat-ca&branchId={cn}': 1203,
   /* TQ-SOS-CN: đo 477 / 477 / 476 dòng (×3: chi nhánh đo 36 em, cả hệ thống 36 em) → max(đo + 50, ⌈đo × 1,3⌉). */
   'QL /tong-quan/chi-nhanh/sos23?branchId={cn}&ids={sos23}': 621, 'QT /tong-quan/chi-nhanh/sos23?branchId={cn}&ids={sos23}': 621, 'QT /tong-quan/chi-nhanh/sos23?ids={sos23}': 619,
   /* MYWORK-TVV: đo 13 dòng (seed, không kèm quét nền) → max(đo + 50, ⌈đo × 1,3⌉). Bản chép 12/11, TVV 66 (109 em): 920–1 121 dòng (14–21 câu); lượt quét nền đầu ngày ~200 câu chạy một lần cho cả hệ thống, không thuộc TVV. */
@@ -1548,10 +1548,10 @@ export const TRAN_DONG: Record<string, number> = {
   /* GIAM-DOC-TQGV: Tổng quan GV — max(đo + 50, ⌈đo × 1,3⌉), đo 07/11 ×1 (GVCN 1 839, GVBM 2 101; hai vai đều có lớp chủ nhiệm nên số không đổi — GV không chủ nhiệm khoá ở prSvTqGv). */
   'GVCN /tong-quan/lop-toi-day/hai-khoi': 2269, 'GVBM /tong-quan/lop-toi-day/hai-khoi': 2606, 'GVCN_THUONG /tong-quan/lop-toi-day/hai-khoi': 2269,   // TD-HVL: đo 1745 · 2004 · 1745 → max(đo + 50, ⌈đo × 1,3⌉)
   /* GIAM-DOC-0711a: napCaseMo tập cha theo chi nhánh (QL "Tất cả", lọc chi nhánh, Phân tích GV / hồ sơ GV — DEM-QUA-HAN) — trần dòng mới = max(đo + 50, ⌈đo × 1,3⌉), đo 07/11 ×1. */
-  'QL /my-work?nguoi=7': 731, 'QL /my-work?nguoi=tat-ca&branchId=1': 1159, 'QT /my-work?nguoi=tat-ca&branchId=1': 1165,   /* TD-VIEC-2: đo 562 · 891 · 896 (trước 604 · 988 · 993) → ⌈đo × 1,3⌉ · GIAM-DOC-1011 (12b): phân công nhớ theo tiến trình — đo 652 · 943 · 948 (trước 818 · 1 109 · 1 114) */
+  'QL /my-work?nguoi=7': 721, 'QL /my-work?nguoi=tat-ca&branchId=1': 1149, 'QT /my-work?nguoi=tat-ca&branchId=1': 1155,   /* TD-VIEC-2: đo 562 · 891 · 896 (trước 604 · 988 · 993) → ⌈đo × 1,3⌉ · GIAM-DOC-1011 (12b): phân công nhớ theo tiến trình — đo 652 · 943 · 948 (trước 818 · 1 109 · 1 114) */
   /* GIAM-DOC-HSGV: đường hồ sơ GV = min(trần cũ, max(đo + 50, ⌈đo × 1,3⌉)), đo 09/11 ×1 — chỉ số 1 267–1 885, việc 651–652, `/giao-vien/9/chi-so` QL 1 332 · QT 1 431
      (SỔ NGHĨA VỤ PR-2 đo QL 2 385 khi lượt ghi lại sổ việc MB rơi vào đường này; nay lượt đo chạm sổ MB ở đường trước đó). */
-  'QL /giao-vien/7/viec': 848, 'QT /giao-vien/7/viec': 847, 'QL /giao-vien/9/chi-so': 1732, 'QT /giao-vien/9/chi-so': 1861, 'QL /giao-vien/7/chi-so': 1648, 'GVCN /giao-vien/7/chi-so': 1657, 'GVCN_THUONG /giao-vien/7/chi-so': 1657, 'QT /giao-vien/7/chi-so': 1658, 'QL /giao-vien/7/chi-so?tu=2026-03-02&den=2026-09-14': 2441, 'GVCN /giao-vien/7/chi-so?tu=2026-03-02&den=2026-09-14': 2450, 'GVCN_THUONG /giao-vien/7/chi-so?tu=2026-03-02&den=2026-09-14': 2450, 'QT /giao-vien/7/chi-so?tu=2026-03-02&den=2026-09-14': 2451,
+  'QL /giao-vien/7/viec': 838, 'QT /giao-vien/7/viec': 837, 'QL /giao-vien/9/chi-so': 1732, 'QT /giao-vien/9/chi-so': 1861, 'QL /giao-vien/7/chi-so': 1648, 'GVCN /giao-vien/7/chi-so': 1657, 'GVCN_THUONG /giao-vien/7/chi-so': 1657, 'QT /giao-vien/7/chi-so': 1658, 'QL /giao-vien/7/chi-so?tu=2026-03-02&den=2026-09-14': 2441, 'GVCN /giao-vien/7/chi-so?tu=2026-03-02&den=2026-09-14': 2450, 'GVCN_THUONG /giao-vien/7/chi-so?tu=2026-03-02&den=2026-09-14': 2450, 'QT /giao-vien/7/chi-so?tu=2026-03-02&den=2026-09-14': 2451,
   /* DEM-QUA-HAN b: panel Chấm Test đúng hạn (số chung) — ⌈đo × 1,3⌉, đo 285 · 285. */
   'QL /phan-tich/giao-vien/o?cn=1&ct=ft&gv=7&cot=cham-diem': 371, 'QT /phan-tich/giao-vien/o?cn=1&ct=ft&gv=7&cot=cham-diem': 371,
   /* DEM-QUA-HAN: Phân tích GV + panel Việc đúng hạn — trần = ⌈đo × 1,3⌉, đo bảng FT 2 349 · 2 347, thường 2 168 · 2 166, khoảng dài 2 702 · 2 700, panel 1 192 · 1 190. */
@@ -1589,8 +1589,8 @@ export const TRAN_DONG: Record<string, number> = {
   'QT /classes/3/issue-board/o?category=overall&cot=overall&kind=mt1': 360,
   /* LOP-1-LOP: hồ sơ lớp chỉ đọc lượt của lớp (`myWork({ classIds })`) — đo QL / QT 1 278 (trước 1 448), GVCN / GVCN_THUONG 854 (trước 935), GVBM 850 (trước 958);
      badge quá hạn nay trong cùng đường (trước thêm `/my-work` QL 1 414 · GV 921–944 dòng). Trần = max(đo + 50, ⌈đo × 1,3⌉). */
-  'QL /classes/3/viec-theo-em?chi=toi': 891, 'QT /classes/3/viec-theo-em?chi=toi': 891,   // TD-VIEC `chiLop`: đo 680 · 685 → ⌈đo × 1,3⌉ · TL-NEN: đo 1155 · 1155 (trước 1245 · 1245); TL-VIEC: đo 1003 · 1003 (trước 1155 · 1155)
-  'GVCN /classes/3/viec-theo-em?chi=toi': 652, 'GVBM /classes/3/viec-theo-em?chi=toi': 522, 'GVCN_THUONG /classes/3/viec-theo-em?chi=toi': 652,   // TD-VIEC `chiLop`: đo 501 · 401 · 501 → ⌈đo × 1,3⌉ · TL-NEN: đo 731 (trước 821); TL-VIEC: đo 759 · 745 · 759 (trước 731 · 727 · 731 — nạp mọi phân công đổi lấy −13 câu; ×3 giảm 1601 → 1537)   // RA-DOC-0611b: đo 715 · 707 · 715 (trước 779 · 765 · 779)
+  'QL /classes/3/viec-theo-em?chi=toi': 881, 'QT /classes/3/viec-theo-em?chi=toi': 881,   // TD-VIEC `chiLop`: đo 680 · 685 → ⌈đo × 1,3⌉ · TL-NEN: đo 1155 · 1155 (trước 1245 · 1245); TL-VIEC: đo 1003 · 1003 (trước 1155 · 1155)
+  'GVCN /classes/3/viec-theo-em?chi=toi': 642, 'GVBM /classes/3/viec-theo-em?chi=toi': 517, 'GVCN_THUONG /classes/3/viec-theo-em?chi=toi': 642,   // TD-VIEC `chiLop`: đo 501 · 401 · 501 → ⌈đo × 1,3⌉ · TL-NEN: đo 731 (trước 821); TL-VIEC: đo 759 · 745 · 759 (trước 731 · 727 · 731 — nạp mọi phân công đổi lấy −13 câu; ×3 giảm 1601 → 1537)   // RA-DOC-0611b: đo 715 · 707 · 715 (trước 779 · 765 · 779)
   /* CHUONG-V2 (XM-3): không đồng bộ, không đọc thông báo tự động cũ — trần = max(đo+50, ⌈đo×1,3⌉), đo 12/11 QL 19 · GVCN 39 · GVBM 10 · GVCN_THUONG 39 · QT 18 (trước 25 · 45 · 14 · 45 · 26; QT đồng bộ khi vừa ghi ~241). */
   'QL /notifications': 69, 'GVCN /notifications': 89, 'GVBM /notifications': 60, 'GVCN_THUONG /notifications': 89, 'QT /notifications': 68,
   /* QUET-THEO-KY Q3: Báo cáo HV một GET — trần = max(đo+50, ⌈đo×1,3⌉), đo 30/10 (trước hai GET: QL ft 2 629 + 2 443, QT 3 419 + 3 310 dòng). */
@@ -1639,12 +1639,12 @@ export const TRAN_DONG: Record<string, number> = {
   'BPXL /demo/session': 53, 'BPXL /ke-hoach-test/lop': 325, 'BPXL /ke-hoach-test/ft/{lopFT}': 978, 'BPXL /my-work': 64, 'BPXL /tong-quan/mock-test': 366,   // đo 3 · 250 · 752 · 1 · 281 · N91: BPXL /my-work 51 → 56 (phần Xếp lịch Meeting có ngay khi lên SOS) · lỗi cẩm nang 03/12: 56 → 60 (seed: BPXL giữ thêm 3 Nhận thông tin · tên người phụ trách + vai quản lý, một câu mỗi loại)
   'ADMIN /my-work': 423,   // AUDIT-1611 PR 5: đo 325 (trước 449 — lượt chỉ lớp nhập điểm được) → max(đo + 50, ⌈đo × 1,3⌉) · RA-DOC-0611: đo 449 (việc Xuất báo cáo PH: ghi danh lớp có đợt ~100) → max(đo + 50, ⌈đo × 1,3⌉)
   'QL /my-work': 292,   // N91: 288 → 292 (dòng việc chính SOS + việc con có ngay) · TD-VIEC-2: đo 221 (trước 379 — MT cũ "Của tôi" chỉ lớp chưa có GVCN khác · Case mở chỉ dòng thành việc · em Ý thức theo GVCN) → ⌈đo × 1,3⌉ · TD-VIEC: đo 379 (Xác nhận PA theo tập cha Case mở · QL / QT "Của tôi" chỉ Case cần · Ý thức em lớp GVCN) → ⌈đo × 1,3⌉ · AUDIT-1611 PR 5: đo 921 (trước 1089 — "Của tôi" đọc lượt chỉ lớp nhập điểm được, em TVV lọc trong SQL; bản chép QL 33: 9 260 → 4 998) → ⌈đo × 1,3⌉ · TD4: đo 849 (trước 2155); V5 SV-SO1: đo 1193 (trước 1104) — ô có band thiếu nhận xét bắt buộc (seed: 327 ô) là việc thật → đọc thêm lượt còn ô chờ; TL-NEN: đo 1089 (trước 1147)
-  'GVCN /my-work': 987,   // TD-VIEC-2: đo 759 (trước 820 — Case mở chỉ dòng thành việc · tiến độ lớp nhớ theo lớp) → ⌈đo × 1,3⌉ · TD4: đo 822 (trước 1784)   // V5 SV-SO1 sau gộp main: đo 1139 (trần cũ 1069) — ô có band thiếu nhận xét bắt buộc (seed 385 ô) là việc / bài chờ thật → đọc thêm lượt còn ô chờ; TL-NEN: đo 830 (trước 888)   // RA-DOC-0611b: đo 789 (trước 852) — Case mở tập cha theo lớp
-  'GVBM /my-work': 689,   // TD-VIEC-2: đo 530 (trước 609) → ⌈đo × 1,3⌉ · TD-VIEC: đo 672 (Xác nhận PA theo tập cha Case mở · QL / QT "Của tôi" chỉ Case cần · Ý thức em lớp GVCN) → ⌈đo × 1,3⌉ · TD4: đo 847 (trước 2016)   // V5 SV-SO1 sau gộp main: đo 1194 (trần cũ 1102) — ô có band thiếu nhận xét bắt buộc (seed 385 ô) là việc / bài chờ thật → đọc thêm lượt còn ô chờ; TL-NEN: đo 853 (trước 911); TL-VIEC: đo 834 (trước 853)   // RA-DOC-0611b: đo 798 (trước 855)
-  'GVCN_THUONG /my-work': 773,   // TD-VIEC-2: đo 594 (trước 655) → ⌈đo × 1,3⌉ · TD4: đo 822 (trước 1784)   // V5 SV-SO1 sau gộp main: đo 1139 (trần cũ 1069) — ô có band thiếu nhận xét bắt buộc (seed 385 ô) là việc / bài chờ thật → đọc thêm lượt còn ô chờ; TL-NEN: đo 830 (trước 888)   // RA-DOC-0611b: đo 789 (trước 852)
+  'GVCN /my-work': 977,   // TD-VIEC-2: đo 759 (trước 820 — Case mở chỉ dòng thành việc · tiến độ lớp nhớ theo lớp) → ⌈đo × 1,3⌉ · TD4: đo 822 (trước 1784)   // V5 SV-SO1 sau gộp main: đo 1139 (trần cũ 1069) — ô có band thiếu nhận xét bắt buộc (seed 385 ô) là việc / bài chờ thật → đọc thêm lượt còn ô chờ; TL-NEN: đo 830 (trước 888)   // RA-DOC-0611b: đo 789 (trước 852) — Case mở tập cha theo lớp
+  'GVBM /my-work': 684,   // TD-VIEC-2: đo 530 (trước 609) → ⌈đo × 1,3⌉ · TD-VIEC: đo 672 (Xác nhận PA theo tập cha Case mở · QL / QT "Của tôi" chỉ Case cần · Ý thức em lớp GVCN) → ⌈đo × 1,3⌉ · TD4: đo 847 (trước 2016)   // V5 SV-SO1 sau gộp main: đo 1194 (trần cũ 1102) — ô có band thiếu nhận xét bắt buộc (seed 385 ô) là việc / bài chờ thật → đọc thêm lượt còn ô chờ; TL-NEN: đo 853 (trước 911); TL-VIEC: đo 834 (trước 853)   // RA-DOC-0611b: đo 798 (trước 855)
+  'GVCN_THUONG /my-work': 763,   // TD-VIEC-2: đo 594 (trước 655) → ⌈đo × 1,3⌉ · TD4: đo 822 (trước 1784)   // V5 SV-SO1 sau gộp main: đo 1139 (trần cũ 1069) — ô có band thiếu nhận xét bắt buộc (seed 385 ô) là việc / bài chờ thật → đọc thêm lượt còn ô chờ; TL-NEN: đo 830 (trước 888)   // RA-DOC-0611b: đo 789 (trước 852)
   'QT /my-work': 329,   // TD-VIEC-2: đo 253 (trước 416) → ⌈đo × 1,3⌉ · TD-VIEC: đo 416 (Xác nhận PA theo tập cha Case mở · QL / QT "Của tôi" chỉ Case cần · Ý thức em lớp GVCN) → ⌈đo × 1,3⌉ · AUDIT-1611 PR 5: đo 1058 (trước 1249) → ⌈đo × 1,3⌉ · TD4: đo 971 (trước 2889); V5 SV-SO1: đo 1741 (trước 1263) — ô có band thiếu nhận xét bắt buộc (seed: 327 ô) là việc thật → đọc thêm lượt còn ô chờ; TL-NEN: đo 1271 (trước 1329); TL-VIEC: đo 1249 (trước 1271)
-  'QL /my-work?nguoi=tat-ca': 1221,   // TD-VIEC-2: đo 939 (trước 1007) → ⌈đo × 1,3⌉ · TD4: đo 1119 (trước 2793); V5 SV-SO1: đo 1494 (trước 1455) — ô có band thiếu nhận xét bắt buộc (seed: 327 ô) là việc thật → đọc thêm lượt còn ô chờ; TL-NEN: đo 1446 (trước 1504); TL-VIEC: đo 1183 (trước 1446)
-  'QT /my-work?nguoi=tat-ca': 1520,   // TD-VIEC-2: đo 1169 (trước 1266) → ⌈đo × 1,3⌉ · TD4: đo 1254 (trước 3688); V5 SV-SO1: đo 2062 (trước 1631) — ô có band thiếu nhận xét bắt buộc (seed: 327 ô) là việc thật → đọc thêm lượt còn ô chờ; TL-NEN: đo 1655 (trước 1713); TL-VIEC: đo 1346 (trước 1655)
+  'QL /my-work?nguoi=tat-ca': 1204,   // TD-VIEC-2: đo 939 (trước 1007) → ⌈đo × 1,3⌉ · TD4: đo 1119 (trước 2793); V5 SV-SO1: đo 1494 (trước 1455) — ô có band thiếu nhận xét bắt buộc (seed: 327 ô) là việc thật → đọc thêm lượt còn ô chờ; TL-NEN: đo 1446 (trước 1504); TL-VIEC: đo 1183 (trước 1446)
+  'QT /my-work?nguoi=tat-ca': 1503,   // TD-VIEC-2: đo 1169 (trước 1266) → ⌈đo × 1,3⌉ · TD4: đo 1254 (trước 3688); V5 SV-SO1: đo 2062 (trước 1631) — ô có band thiếu nhận xét bắt buộc (seed: 327 ô) là việc thật → đọc thêm lượt còn ô chờ; TL-NEN: đo 1655 (trước 1713); TL-VIEC: đo 1346 (trước 1655)
   'QL /classes/3/roster': 1931,   // đo 1712; TL-HVL: đo 1485 (trước 1734)
   'GVCN /classes/3/roster': 1931,   // đo 1882; TL-NEN: đo 1735 (trước 1778); TL-HVL: đo 1485 (trước 1734)
   'GVBM /classes/3/roster': 1931,   // đo 1894; TL-HVL: đo 1485 (trước 1734)
@@ -1691,7 +1691,7 @@ export const TRAN_DONG: Record<string, number> = {
   'QT /classes/6/overview': 279,   // TD3-b: đo 581 (65 câu); TL-HVL: đo 218 (trước 227); RA-DOC-0611: đo 214
   'GVCN_THUONG /classes/6/overview': 296,   // TD3-b: đo 630 (72 câu); TL-HVL: đo 229 (trước 241); RA-DOC-0611: đo 227
   'ADMIN /my-work?nguoi=tat-ca&branchId={cn}': 752, 'CX /tong-quan/chi-nhanh/sos23?ids={sos23}': 213,   // NHẸ HƠN PR-3: seed đo 2218 · 578 · 163 → max(đo + 50, ⌈đo × 1,3⌉)
-  'QL /tong-quan/v5?ct=ft&gon=1&kemViec=1': 3122, 'QT /tong-quan/v5?ct=ft&gon=1&kemViec=1': 4150, 'ADMIN /tong-quan/v5?ct=ft&gon=1&kemViec=1': 2318, 'CX /tong-quan/v5?ct=ft&gon=1': 2964,   // NHẸ HƠN PR-3: đo 2401 · 3192 · 1783 · 2280 → max(đo + 50, ⌈đo × 1,3⌉)
+  'QL /tong-quan/v5?ct=ft&gon=1&kemViec=1': 3112, 'QT /tong-quan/v5?ct=ft&gon=1&kemViec=1': 4133, 'ADMIN /tong-quan/v5?ct=ft&gon=1&kemViec=1': 2318, 'CX /tong-quan/v5?ct=ft&gon=1': 2964,   // NHẸ HƠN PR-3: đo 2401 · 3192 · 1783 · 2280 → max(đo + 50, ⌈đo × 1,3⌉)
   'QL /tong-quan/v5?ct=ft': 2905,   // TD-HVL: đo 2234 (nợ điểm chỉ đếm — bỏ câu "MT mới nhất") · DOC-PT: đo 2270 (trước 2449)
   'QT /tong-quan/v5?ct=ft': 4128,   // TD-HVL: đo 3175 · TL-TQ: đo 3230 (trước 3381)
   'GVCN /my-work?nguoi=tat-ca': 51,   // TL-NEN: đo 1 (trước 3)
@@ -1699,8 +1699,8 @@ export const TRAN_DONG: Record<string, number> = {
   'QT /tong-quan/v5?ct=thuong': 3435,   // TD-HVL: đo 2642 · TL-TQ: đo 2676 (trước 2659)
   'QT /tong-quan/v5?ct=ft&branchId={cn}': 2884,   // DOC-PT: đo 2218 (trước 2397)
   'CX /tong-quan/v5?ct=ft': 4098,   // TL-TQ: đo 3152 (trước 3303)
-  'QL /tong-quan/chi-nhanh/o?cot=caseMo&khoa=tong': 2728,   // TL-TQ: đo 2098 (trước 2076)
-  'QT /tong-quan/chi-nhanh/o?cot=caseMo&khoa=tong': 3711,   // TL-TQ: đo 2854 (trước 2832)
+  'QL /tong-quan/chi-nhanh/o?cot=caseMo&khoa=tong': 2723,   // TL-TQ: đo 2098 (trước 2076)
+  'QT /tong-quan/chi-nhanh/o?cot=caseMo&khoa=tong': 3701,   // TL-TQ: đo 2854 (trước 2832)
   'QL /phan-tich/bao-cao/o?ct=ft&o=bai-qua-han': 995,   // TL-TQ: đo 765 (trước 787)
   'QT /phan-tich/bao-cao/o?ct=ft&o=bai-qua-han': 1386,   // TL-TQ: đo 1066 (trước 1088)
   'QL /phan-tich/bao-cao/o?ct=ft&o=dat-mt': 1185,   // TL-TQ: đo 911 (trước 1023)
@@ -1727,8 +1727,8 @@ export const TRAN_DONG: Record<string, number> = {
   'QL /tim/hoc-vien?q=ng&lop=toi': 91,   // đo 41
   'GVCN /tim/hoc-vien?q=ng&lop=toi': 82,   // đo 32
   'GVBM /tim/hoc-vien?q=ng&lop=toi': 91,   // đo 41
-  'QL /tong-quan/quan-ly': 1209,   // đo 930
-  'QT /tong-quan/quan-ly': 1659,   // đo 1276
+  'QL /tong-quan/quan-ly': 1204,   // đo 930
+  'QT /tong-quan/quan-ly': 1647,   // đo 1276
   'GVCN /tong-quan/quan-ly': 51,   // đo 1
   'GVBM /tong-quan/quan-ly': 51,   // đo 1
   'QL /highlights': 135,   // đo 85
@@ -1748,8 +1748,8 @@ export const TRAN_DONG: Record<string, number> = {
   'QL /interventions/luoi-ket-qua?ids={paLuoi}': 86,   // đo 36
   'GVCN /interventions/luoi-ket-qua?ids={paLuoi}': 86,   // đo 36
   'GVBM /interventions/luoi-ket-qua?ids={paLuoi}': 86,   // đo 36
-  'QL /signals': 910,   // đo 700
-  'QT /signals': 1207,   // đo 928
+  'QL /signals': 905,   // đo 700
+  'QT /signals': 1195,   // đo 928
   'QL /metrics/case-mo': 387,   // đo 297
   'QT /metrics/case-mo': 419,   // đo 322
   'QL /metrics/bai-qua-han-nhap-diem?rows=1': 504,   // đo 387
