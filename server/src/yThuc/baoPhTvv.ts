@@ -843,6 +843,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
             ph.kind AS ph_kind, pa.kind AS ph_a_kind, pa.attempt_no AS ph_luot,   -- BAOPH-0: nguồn của việc TVV (Trao đổi gia đình · kết quả Progress / Final)
             v.lenh_chuyen_id, (SELECT l.lop_nguon_id FROM lenh_chuyen_lop l WHERE l.id = v.lenh_chuyen_id) AS lc_nguon_id,   -- LPB-0
             (SELECT c2.code FROM lenh_chuyen_lop l JOIN classes c2 ON c2.id = l.lop_nguon_id WHERE l.id = v.lenh_chuyen_id) AS lc_nguon,
+            (SELECT l.lop_dich_id FROM lenh_chuyen_lop l WHERE l.id = v.lenh_chuyen_id) AS lc_dich_id,   -- N193: dòng gộp theo lớp mới
             (SELECT c3.code FROM lenh_chuyen_lop l JOIN classes c3 ON c3.id = l.lop_dich_id WHERE l.id = v.lenh_chuyen_id) AS lc_dich,
             (SELECT l.tuan_bat_dau FROM lenh_chuyen_lop l WHERE l.id = v.lenh_chuyen_id) AS lc_tuan,   -- LPB-2b: dòng danh sách ghi "vào {tuần}" + dòng HV "Lên MB ELE 02"
             (SELECT l.huong FROM lenh_chuyen_lop l WHERE l.id = v.lenh_chuyen_id) AS lc_huong
@@ -913,9 +914,9 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
       continue;
     }
     if (r.lenh_chuyen_id != null) {
-      /* LPB-0 (N73 ①): Trao đổi với PH · Chuyển lớp — cùng nhóm Trao đổi với PH; web gom một dòng "Chuyển lớp · {lớp cũ} · n em" theo `nhomChuyenLop` (lớp nguồn của lệnh).
-         TUYEN-2 (mockup v27 T11c, khuôn A): dòng gộp theo LỚP CŨ × nguồn (`gopNguon` + lớp của dòng = lớp nguồn lệnh; lệnh thiếu lớp nguồn → lớp hiện tại). */
-      const g = nguonBaoPh({ nhan: r.nhan, lenh: true, lopNguon: r.lc_nguon_id ? { id: r.lc_nguon_id, code: r.lc_nguon } : null })!;
+      /* LPB-0 (N73 ①): Trao đổi với PH · Chuyển lớp — cùng nhóm Trao đổi với PH. N193 (chủ SP 10/12): dòng gộp theo LỚP MỚI × tuần vào (`gopNguon` + lớp của dòng
+         = lớp đích lệnh; thiếu → lớp hiện tại); dòng em ghi "Lên lớp từ {lớp cũ}". Máy chủ vẫn một việc mỗi HV. */
+      const g = nguonBaoPh({ nhan: r.nhan, lenh: true, tuan: r.lc_tuan, lopMoi: r.lc_dich_id ? { id: r.lc_dich_id, code: r.lc_dich } : null })!;
       items.push({
         key: `bao-ph:${r.id}`, group: 'bao_ph_yt', urgency,
         studentId: r.student_id, studentName: r.full_name, classId: g.lop?.id ?? r.class_id ?? null, classCode: g.lop?.code ?? r.class_code ?? null,
@@ -925,8 +926,10 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
         tieuDe: `Trao đổi với PH · ${r.nhan} · ${r.full_name}`, phu: `Trao đổi với PH · ${r.nhan}`, actionLabel: 'Ghi báo PH',
         href: duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }), ownerId, owner: null, mine: ownerId === p.userId,
         due: han, statusLabel: 'Chưa báo', viecId: r.id, ...kt,
-        nhomChuyenLop: r.lc_nguon_id ? { lopId: r.lc_nguon_id, ma: r.lc_nguon, vao: r.lc_tuan ? tuanLich(r.lc_tuan, o.today) : null,
-          chiTiet: r.lc_dich ? (({ len_lop: `Lên ${r.lc_dich}`, fast_track: `Lên FT · ${r.lc_dich}`, hoc_lai: `Học lại · ${r.lc_dich}` } as Record<string, string>)[r.lc_huong] ?? r.lc_dich) : null } : null,
+        nhomChuyenLop: r.lc_dich_id ? { lopId: r.lc_dich_id, ma: r.lc_dich, vao: r.lc_tuan ? tuanLich(r.lc_tuan, o.today) : null,
+          chiTiet: r.lc_nguon ? `${({ len_lop: 'Lên lớp từ', fast_track: 'Lên FT từ', hoc_lai: 'Học lại từ' } as Record<string, string>)[r.lc_huong] ?? 'Từ'} ${r.lc_nguon}` : null } : null,
+
+
       });
       continue;
     }

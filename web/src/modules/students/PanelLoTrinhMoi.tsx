@@ -155,6 +155,7 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
   const [thi, setThi] = useState('');   // N126 ⑫: "Thi tiếp" (ngày HOẶC tháng)
   const [lopKhac, setLopKhac] = useState(false);
   const [lopMoiId, setLopMoiId] = useState<number | null>(null);
+  const [taoViec, setTaoViec] = useState(false);   // N200 ② (L32): Giữ lớp — ô "Tạo việc" mặc định tắt (tắt → chỉ chuông GVCN)
   const [tt, setTt] = useState<'dang' | 'loi' | null>(null);
   const [loi, setLoi] = useState<string | null>(null);
   const [bamLuu, setBamLuu] = useState(false);
@@ -188,7 +189,7 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
     try {
       const kq = await api.post<{ dao?: number }>(`/cycles/${bt.cycleId}/buoc-tiep`, {
         chon: 'lo_trinh_moi', route: r, batDau, ...(khac ? { routeTen: ten.trim(), boTarget } : {}), ...(lopKhac && lopMoiId ? { lopMoiId } : {}), ...(tgMoi ? { mucTieu: tgMoi } : {}),
-        ...(mon !== undefined ? { monDangKy: mon } : {}), ...(thi ? { thiTiep: thi } : {}),
+        ...(mon !== undefined ? { monDangKy: mon } : {}), ...(thi ? { thiTiep: thi } : {}), ...(!lopKhac ? { taoViec } : {}),
       });
       setTt(null);
       const lopDich = lopKhac ? lopDung.find((l) => l.id === lopMoiId)?.code ?? null : xem.data?.lopGiu?.code ?? null;
@@ -272,6 +273,13 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
                 ds={r ? lopChonLoTrinhMoi(r, dsLop.data?.lop ?? []) : []} />
             )}
             {loiLop && !(lopKhac && !lopMoiId && !bamLuu) && <p role="alert" className="m-0 text-[13px] text-bad">{loiLop}</p>}
+            {!lopKhac && (
+              <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm sm:min-h-0">
+                <input type="checkbox" className="h-4 w-4" checked={taoViec} disabled={tt === 'dang'} onChange={(e) => setTaoViec(e.target.checked)} />
+                <span className="font-semibold text-slate-100">{t('Tạo việc · GVCN, BPXL nhận thông tin')}</span>
+              </label>
+            )}
+
           </>
         ))}
         {/* VH3 ("Bỏ chú thích", như Học tiếp): "Khi lưu, web sẽ" (máy chủ tính) vào ⓘ — không hộp chữ trong thân. */}

@@ -14,7 +14,8 @@ export const ngayCongBaoPh = (moc?: string | null) => hanTai('bao_ph_vi_pham', m
 export const ngayCongBaoPhLonNhat = () => Math.max(...cacBanHan().map((b) => b.v.bao_ph_vi_pham.ngay)) - 1;
 /**
  * TUYEN-2 (mockup v27 T11c, N72 ⑤ — rà PTA #2273 P2-1): MỘT nguồn cho dòng Trao đổi với PH theo nguồn × đợt ở MỌI đường (/my-work theo luật · việc được giao · Tất cả):
- * nhãn nguồn + khoá gộp lớp × nguồn (`gopNguon`) + lớp của dòng (Chuyển lớp: lớp NGUỒN của lệnh). Việc không theo nguồn (vi phạm, tình hình, Meeting) → null.
+ * nhãn nguồn + khoá gộp lớp × nguồn (`gopNguon`) + lớp của dòng. Việc không theo nguồn (vi phạm, tình hình, Meeting) → null.
+ * N193 (chủ SP 10/12): Chuyển lớp gộp theo LỚP MỚI × tuần vào (em từ nhiều lớp cũ cùng sang một lớp = một dòng); lệnh thiếu lớp mới → lớp hiện tại.
  * Nguồn TVV (Phối hợp SOS · Kết quả Progress / Final) trước Chuyển lớp (dòng gộp Final + Chuyển lớp mang nguồn Final).
  */
 /**
@@ -27,13 +28,14 @@ export function veGiBaoPh(r: { phKind?: string | null; phLuot?: number | null; n
   if (r.viPham) return `Vi phạm · ${r.nhan}`;
   return r.nhan;   // Kết quả Progress / Final · Chuyển lớp · Tình hình học tập (nhãn máy ghi lúc sinh việc)
 }
-export function nguonBaoPh(r: { phKind?: string | null; phLuot?: number | null; nhan: string; lenh?: boolean; lopNguon?: { id: number; code: string } | null }):
+export function nguonBaoPh(r: { phKind?: string | null; phLuot?: number | null; nhan: string; lenh?: boolean; lopMoi?: { id: number; code: string } | null; tuan?: string | null }):
   { nguon: string; gopNguon: string; lop: { id: number; code: string } | null } | null {
   if (r.phKind && laViecTvvBaoPh(r.phKind)) {
     const nguon = veGiBaoPh(r);
     return { nguon, gopNguon: `${r.phKind}:${r.phLuot ?? ''}:${nguon}`, lop: null };
   }
-  if (r.lenh) return { nguon: r.nhan, gopNguon: `chuyen_lop:${r.nhan}`, lop: r.lopNguon ?? null };
+  if (r.lenh) return { nguon: r.nhan, gopNguon: `chuyen_lop:${r.nhan}:${r.tuan ?? ''}`, lop: r.lopMoi ?? null };
+
   return null;
 }
 export const hanBaoPh = (luu: string): string => { const d = ngayTheoGioVN(luu) ?? luu.slice(0, 10); return addDaysIso(d, ngayCongBaoPh(d)); };

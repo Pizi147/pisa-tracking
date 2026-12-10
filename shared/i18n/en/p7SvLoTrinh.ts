@@ -18,7 +18,6 @@ export const EN_P7_SV_LO_TRINH = {
   'Tạm dừng / Kết thúc học': 'Pause / End study',
   'HV vào Lưu trữ · tạm dừng giữ lớp': 'student goes to Archive · pausing keeps the class seat',
   'Kết thúc lộ trình': 'Route ended',
-  'Dừng — kết thúc lộ trình': 'Stopped — route ended',
   'HV đã lưu trữ — Quay lại học trước khi nhập điểm.': 'The student is archived — use Back to study before entering scores.',
   'Đã lưu trữ — Quay lại học trước rồi sửa.': 'Archived — use Back to study first, then edit.',
   'Bỏ lưu trữ · HV đang học ở {lop}': 'Leaves Archive · studying in {lop}',
@@ -80,4 +79,5 @@ export const EN_P7_SV_LO_TRINH = {
   'Đã vào Lưu trữ · Kết thúc học': 'Moved to Archive · Ended study',
   /* N177: Kết thúc học giữa chừng — ô "Tạo việc". */
   'Tạo việc · TVV báo PH, BPXL gỡ lịch MT': 'Create tasks · advisor tells parents, scheduler removes MTs',
+  'Tạo việc · GVCN, BPXL nhận thông tin': 'Create tasks · core teacher, scheduler get notified',
 };

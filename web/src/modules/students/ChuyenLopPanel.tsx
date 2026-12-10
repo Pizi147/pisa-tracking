@@ -37,7 +37,7 @@ export type XemChuyenLopData = {
   /** Rà #1879: lớp đang chọn KHÁC gợi ý Cuối khoá → Lý do bắt buộc (máy chủ tính như lúc ra lệnh); còn lại Lý do tuỳ chọn (N56 ②). */
   canLyDo?: boolean;
   /** LPB-2b: người nhận ba việc tự giao khi lưu lệnh (máy chủ, cùng GET). */
-  seGiao?: { banGiao: string | null; baoPh: { ten: string | null; laHead: boolean }; nhanTin: string | null; han: string } | null;
+  seGiao?: { banGiao: string | null; baoPh: { ten: string | null; vai: 'TVV' | 'Lead TVV' | 'Head' }; nhanTin: string | null; han: string } | null;
 };
 
 /**
@@ -48,7 +48,7 @@ function SeGiao({ g, hanBanGiao, ngayNay, tao, onTao, disabled }: { g: NonNullab
   const hang: [string, string | null, string | null][] = [
     [t('Bàn giao'), tao ? (g.banGiao ? t('GVCN {ten} + GV bộ môn', { ten: g.banGiao }) : t('GV bộ môn')) : t('Không tạo'), tao ? hanBanGiao : null],
     ...(ngayNay ? [] : [
-      [t('Trao đổi với PH'), g.baoPh.ten ? `${g.baoPh.laHead ? 'Head' : 'TVV'} ${g.baoPh.ten}` : null, g.han],
+      [t('Trao đổi với PH'), g.baoPh.ten ? `${g.baoPh.vai} ${g.baoPh.ten}` : null, g.han],
       [t('Nhận thông tin'), g.nhanTin ? `BPXL ${g.nhanTin}` : null, g.han],
     ] as [string, string | null, string | null][]),
   ];

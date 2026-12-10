@@ -212,7 +212,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
   } : kt ? {
     huy: null, trai: gioDiem ? <ChuLuu tt="da" luc={gioDiem} /> : null, chinh: nutDong,
   } : (daChonTruoc && !doiChon) || !b.coTheChon ? {
-    huy: null, trai: <span className="text-slate-300">{b.chon ? t('Đã chọn: {chon}', { chon: NHAN_SAU_THI[b.chon] }) : t('Chờ Head / TVV chọn bước tiếp')}</span>,
+    huy: null, trai: <span className="text-slate-300">{b.chon ? t('Đã chọn: {chon}', { chon: NHAN_SAU_THI[b.chon] }) : t('Chờ chọn bước tiếp')}</span>,
     phu: b.chon && b.coTheChon && (b.hen || b.hoanTacDuoc) ? <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => void hoanTac()}>{b.hen ? t('Huỷ hẹn') : t('Hoàn tác')}</button> : null,
     chinh: <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={onDong}>{t('Đóng')}</button>,
   } : {

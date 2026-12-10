@@ -127,7 +127,7 @@ export function closeCasesBySystem(input: {
     });
     for (const c of open) {
       const truocPa = paTheoCase.get(c.id) ?? [];
-      /* P7 (N12, Q2): PA dừng vì mở Lộ trình mới → nhãn "Dừng — kết thúc lộ trình" (`ket_thuc_lo_trinh`); P8: bỏ môn → "Dừng — không còn học môn".
+      /* P7 (N12, Q2): PA dừng vì mở Lộ trình mới → nhãn "Kết thúc lộ trình" (N200 ③) (`ket_thuc_lo_trinh`); P8: bỏ môn → "Dừng — không còn học môn".
          Vẫn `cancelled` nên không vào Hiệu quả PA. */
       const cancelled = conn
         .prepare(
