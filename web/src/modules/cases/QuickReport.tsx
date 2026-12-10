@@ -580,7 +580,7 @@ export function QuickReport({
           ) : (
             <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(topics.length, 1)}, minmax(0, 1fr))` }}>
               {topics.map((k) => (
-                <NutChon key={k} chon={chon.includes(k)} title={topicLabel(k)} disabled={khongGhiBu(k)}
+                <NutChon key={k} chon={chon.includes(k)} title={khongGhiBu(k) ? t('Chỉ ghi bù được kỹ năng bạn dạy') : topicLabel(k)} disabled={khongGhiBu(k)}
                   className={`justify-center px-1 ${khongGhiBu(k) ? 'opacity-40' : ''}`}
                   onClick={() => chonChip(k)}>
                   {topicShort(k)}

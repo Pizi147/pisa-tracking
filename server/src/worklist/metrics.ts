@@ -780,7 +780,8 @@ function effectivenessScopes(p: Principal, branchId: number | null): Array<{ bra
  */
 /** N81: chỉ số "Cần xử lý" là VIỆC có hạn — mục quá hạn > 30 ngày bỏ như Công việc (Phân tích: `kemQuaHan30`). Chốt lộ trình lọc trong nhánh của nó; bài chấm: hàm đêm huỷ ô. */
 /* N90 (chủ SP 30/11): "Case chưa chốt PA quá hạn" (bước chặn cả Case) và "PA cần cập nhật" (hạn hiệu lực = kỳ kế, như Công việc) không bỏ mục > 30 ngày. */
-const BO_QUA_HAN_30: ReadonlySet<string> = new Set(['phoi-hop-qua-han']);
+/* N203 (chủ SP 10/12, thay "không ẩn" của N90): Case chưa chốt PA quá hạn > 30 ngày cũng bỏ — hàm đêm đóng Case (`dongQuaHan30`); PA cần cập nhật vẫn giữ (kỳ kế). */
+const BO_QUA_HAN_30: ReadonlySet<string> = new Set(['phoi-hop-qua-han', 'case-xac-dinh-nguyen-nhan-qua-han']);
 
 export function metricSet(
   p: Principal, id: string,

@@ -300,11 +300,17 @@ export function xoaHocVien(p: Principal, studentId: number, _input: { maXacNhan?
     if (con !== null && con < XOA_CAN_CON_MS) throw new HttpError(503, 'Máy chủ đang bận, chưa xoá gì. Thử lại sau ít phút.');
     const conn = db();
     const dem = demMat(studentId).soDong;
-    /* LPB-0 (rà PTA #2266): việc BPXL Nhận thông tin còn mở mà em này là em cuối → đóng (hết em) — một câu, TRƯỚC khi xoá dòng (câu UPDATE này ngoài bản chụp thùng
-       rác: khôi phục em thì dòng em về, việc giữ đã đóng). */
-    conn.prepare(`UPDATE viec_nhan_tin SET trang_thai = 'bo', bo_ly_do = 'het_em', bo_luc = ?2 WHERE trang_thai = 'mo'
-        AND id IN (SELECT viec_id FROM viec_nhan_tin_dong WHERE lenh_id IN (${LE}))
-        AND NOT EXISTS (SELECT 1 FROM viec_nhan_tin_dong d WHERE d.viec_id = viec_nhan_tin.id AND COALESCE(d.mau, '') != 'x' AND d.lenh_id NOT IN (${LE}))`).run(studentId, new Date().toISOString());
+    /* LPB-0 (rà PTA #2266): việc BPXL Nhận thông tin còn mở mà em này là em cuối → đóng (hết em), TRƯỚC khi xoá dòng. N203 (C): chụp vào thùng rác —
+       khôi phục em thì việc mở lại như cũ. */
+    const hetEm = `trang_thai = 'mo' AND id IN (SELECT viec_id FROM viec_nhan_tin_dong WHERE lenh_id IN (${LE}))
+        AND NOT EXISTS (SELECT 1 FROM viec_nhan_tin_dong d WHERE d.viec_id = viec_nhan_tin.id AND COALESCE(d.mau, '') != 'x' AND d.lenh_id NOT IN (${LE}))`;
+    chup.chupSua('viec_nhan_tin', hetEm, studentId);
+    conn.prepare(`UPDATE viec_nhan_tin SET trang_thai = 'bo', bo_ly_do = 'het_em', bo_luc = ?2 WHERE ${hetEm}`).run(studentId, new Date().toISOString());
+    /* N203 (C, N12): việc tay (không phải việc chính tuyến / việc con — chúng theo việc chính) còn mở CHỈ gắn em này → Dừng hẳn (không để việc mở mất tên HV, vẫn quá hạn); chụp → khôi phục em thì việc về như cũ. */
+    const viecTay = `progress NOT IN ('done', 'stopped') AND tuyen_loai IS NULL AND parent_task_id IS NULL AND cha_loai IS NULL AND id IN (SELECT task_id FROM task_students WHERE student_id = ?1)
+        AND NOT EXISTS (SELECT 1 FROM task_students ts WHERE ts.task_id = tasks.id AND ts.student_id != ?1)`;
+    chup.chupSua('tasks', viecTay, studentId);
+    conn.prepare(`UPDATE tasks SET progress = 'stopped', stop_reason = 'Học viên đã bị xoá', review_on = NULL, updated_at = ?2 WHERE ${viecTay}`).run(studentId, new Date().toISOString());
     /* Rà PTA #2777 (2): việc chính Chuyển lớp còn mở của lệnh em → Dừng hẳn (máy) TRƯỚC khi gỡ khoá / xoá lệnh — không để lưới đêm đánh "tự xong". */
     dungViecChinhLenh(LE, 'Học viên đã bị xoá', studentId);
     for (const c of CAU_XOA_HOC_VIEN) {

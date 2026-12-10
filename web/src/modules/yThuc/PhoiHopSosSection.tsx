@@ -436,7 +436,8 @@ export function AddCoordinationForm({ attemptId, existing, onClose, onChanged }:
     <div className="rounded-lg p-2.5 space-y-2" style={{ background: 'var(--surface-2)' }}>
       <div className="flex flex-wrap gap-1.5">
         {COORDINATION_KINDS.map((k) => (
-          <NutChon key={k} nho chon={kind === k} disabled={k !== 'other' && existing.includes(k)} onClick={() => setKind(k)}>
+          <NutChon key={k} nho chon={kind === k} disabled={k !== 'other' && existing.includes(k)} onClick={() => setKind(k)}
+            title={k !== 'other' && existing.includes(k) ? t('Đã có việc {loai} — mở việc đó để sửa', { loai: COORDINATION_KIND_LABEL[k as CoordinationKind] }) : undefined}>
             {COORDINATION_KIND_LABEL[k as CoordinationKind]}
           </NutChon>
         ))}

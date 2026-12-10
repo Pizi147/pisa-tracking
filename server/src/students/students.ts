@@ -307,7 +307,7 @@ export function setStudentStatus(
   if (!s) throw notFound('Không tìm thấy học viên');
   if (s.status === status) return s;
   /* RKC (chủ SP 07/11): em KẾT THÚC học → Tạm dừng đi THẲNG (`ketThucSangTamDung`, nhật ký); → đang học = Quay lại học (`hocLai`, chọn lớp) — chỉ đường. */
-  if (s.status === 'finished' && status === 'inactive') return tx(() => { const kq = ketThucSangTamDung(p, studentId, date, String(reason ?? '').trim() || 'Tạm dừng'); ghiSoHocVien([studentId]); return kq; });
+  if (s.status === 'finished' && status === 'inactive') return tx(() => ketThucSangTamDung(p, studentId, date, String(reason ?? '').trim() || 'Tạm dừng'));
   if (s.status === 'finished' && status === 'active') throw badRequest('HV đã kết thúc học — dùng Quay lại học (về lớp cũ hoặc chọn lớp mới).');
   if (status === 'active' && s.status === 'inactive') {
     const tamDung = (conn.prepare(`SELECT MAX(event_date) d FROM journey_events WHERE student_id = ? AND event_type = 'pause'`).get(studentId) as any)?.d as string | null;
@@ -677,6 +677,7 @@ export function ketThucSangTamDung(p: Principal, studentId: number, date: string
   const journeyId = addJourney({ studentId, eventType: 'pause', eventDate: date, title: 'Tạm dừng học', detail: reason, createdBy: p.userId });
   writeAudit({ actorUserId: p.userId, action: 'student.status', entityType: 'student', entityId: studentId, entityLabel: s.student_code,
     before: { status: 'finished', finishedAt: s.finished_at ?? null, archivedAt: s.archived_at ?? null }, after: { status: 'inactive', date, reason, archivedAt, ghiDanhDung: ids, journeyId, tuKetThuc: true } });
+  ghiSoHocVien([studentId]);   // N203 (C): mọi đường gọi (cả Bước tiếp sau thi) — trước chỉ nơi gọi ở setStudentStatus ghi
   return conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId);
 }
 
@@ -737,8 +738,10 @@ export function hoanTacQuayLai(p: Principal, studentId: number) {
     conn.prepare(`UPDATE enrollments SET status = 'paused', end_kind = 'bao_luu' WHERE student_id = ? AND status = 'active'`).run(studentId);
     if (cuoi.after?.journeyId) conn.prepare(`DELETE FROM journey_events WHERE id = ? AND student_id = ? AND event_type = 'resume'`).run(cuoi.after.journeyId, studentId);
     traLichSauNghi(p.userId, cuoi.after?.dichLich);   // N198 ⑧
+    /* N203 (C, N11): em về Lưu trữ → việc sinh sau lần Quay lại học đóng như lúc Tạm dừng (nhật ký giữ để biết đã đóng gì). */
+    const dongLuuTru = dongViecLuuTru(p.userId, studentId, demoToday(), 'luu_tru');
     writeAudit({ actorUserId: p.userId, action: 'student.resume_undo', entityType: 'student', entityId: studentId, entityLabel: s.student_code,
-      before: { status: 'active' }, after: { status: 'inactive', archivedAt: archivedCu } });
+      before: { status: 'active' }, after: { status: 'inactive', archivedAt: archivedCu, dongLuuTru } });
     dungTuyenLe('quay_lai', studentId, 'Hoàn tác Quay lại học', cuoi.luc, p.userId);   // S3 L34
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em về Lưu trữ (rà #2217 P2-2)
     return conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId);

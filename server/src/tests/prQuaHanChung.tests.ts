@@ -166,12 +166,16 @@ export async function runPrQuaHanChungTests(t: YThucTestKit) {
     assert(!ghi2.length, 'chạy lại không đổi');
   }));
 
-  await checkAsync('QHC-7 · N81: Trao đổi với PH quá hạn > 30 ngày (tuyến trong bảng luật quá hạn) vẫn hiện ở Công việc của người giữ', () => thu(() => {
+  await checkAsync('QHC-7 · N203 (chủ SP 10/12, thay N81): Trao đổi với PH quá hạn > 30 ngày thôi hiện ở Công việc (hàm đêm đóng); 30 ngày vẫn hiện', () => thu(() => {
     const sid = moiEm(); const { bp } = xuLy(sid);
     conn.prepare('UPDATE viec_bao_ph SET han = ? WHERE id = ?').run(addDays(TODAY, -40), bp);
     xoaNho();
     const it = ((myWork(tvv, {}) as any).items as any[]).find((x) => x.key === `bao-ph:${bp}`);
-    assert(it && it.urgency === 'overdue', `vẫn hiện: ${JSON.stringify(it)}`);
+    assert(!it, `> 30 ngày vẫn hiện: ${JSON.stringify(it)}`);
+    conn.prepare('UPDATE viec_bao_ph SET han = ? WHERE id = ?').run(addDays(TODAY, -30), bp);
+    xoaNho();
+    const it30 = ((myWork(tvv, {}) as any).items as any[]).find((x) => x.key === `bao-ph:${bp}`);
+    assert(it30 && it30.urgency === 'overdue', `30 ngày: ${JSON.stringify(it30)}`);
   }));
   await checkAsync('QHC-8 · Khai bậc HV cũ có hạn 7 ngày tính cả ngày tạo hồ sơ (DB mới: không mốc lên bản); việc của GVCN lớp em', () => thu(() => {
     xoaNho();

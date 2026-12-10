@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { api } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
+import { useToast } from '../../ui/Toast.tsx';
+import { t } from '@shared/i18n/index.ts';
 
 /** N142: một lượt `GET /my-work/da-xong` — dòng gọn (khoá, nhóm, tên, lớp, HV, `xong`), `dem` số khớp theo nhóm (tab), `tiep` con trỏ lượt sau. */
 type TrangDx = { ds: Partial<WorkItem>[]; dem: Record<string, number>; tiep: string | null };
@@ -15,6 +17,7 @@ export function useDaXong(duong: string | null): DaXongTai {
   const dau = useApi<TrangDx>(duong, [duong]);
   const [them, setThem] = useState<{ duong: string; ds: Partial<WorkItem>[]; tiep: string | null } | null>(null);
   const [dangThem, setDangThem] = useState(false);
+  const toast = useToast();
   useEffect(() => { setThem(null); }, [duong, dau.data]);
   const cuaDuong = them && them.duong === duong ? them : null;
   const tiep = cuaDuong ? cuaDuong.tiep : dau.data?.tiep ?? null;
@@ -25,7 +28,7 @@ export function useDaXong(duong: string | null): DaXongTai {
     setDangThem(true);
     api.get<TrangDx>(`${duong}${duong.includes('?') ? '&' : '?'}sau=${encodeURIComponent(tiep)}`)
       .then((r) => setThem((c) => ({ duong, ds: [...(c && c.duong === duong ? c.ds : []), ...r.ds], tiep: r.tiep })))
-      .catch(() => { /* lỗi lượt sau: nút Xem thêm còn đó, bấm lại */ })
+      .catch(() => toast.push('error', t('Chưa tải được — bấm Xem thêm lại.')))   // N203 (P3): nút Xem thêm còn đó, bấm lại
       .finally(() => setDangThem(false));
   };
   return { ds, dem: dau.data?.dem ?? null, tiep, loi: !!dau.error, dangThem, xemThem, reload: dau.reload };

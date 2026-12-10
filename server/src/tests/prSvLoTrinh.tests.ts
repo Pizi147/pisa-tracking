@@ -152,12 +152,12 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
     assert(JSON.stringify(ngungHocCua('finished', TODAY)) === '{"nhan":"Lưu trữ"}', 'RKC: HV kết thúc + lưu trữ hàng mờ, vẫn sửa điểm');
   }));
 
-  check('SV-4c · "Khi lưu, web sẽ" do máy chủ tính: tạm dừng (Lưu trữ · giữ chỗ · Case dừng hạn) / kết thúc (rời lớp · đóng Case); RKC: lệnh chuyển lớp chờ → dòng "Huỷ quyết định…", lưu = huỷ luôn (API khác: hỏi)', () => thu(() => {
+  check('SV-4c · "Khi lưu, web sẽ" do máy chủ tính: tạm dừng (Lưu trữ · giữ chỗ · đóng Case) / kết thúc (rời lớp · đóng Case); RKC: lệnh chuyển lớp chờ → dòng "Huỷ quyết định…", lưu = huỷ luôn (API khác: hỏi)', () => thu(() => {
     const L = lop(); const { sid, cy } = em(L);
     conn.prepare(`INSERT INTO sos_cases (student_id, cycle_id, category, topic, title, status, created_at, updated_at) VALUES (?,?,'reading','reading','Case P7','open',?,?)`).run(sid, cy, NOW, NOW);
     const td = thv.xemTruocTrangThai(QL, sid, false);
     assert(td.chan === null && td.dong[0] === 'Đưa HV vào Lưu trữ · Tạm dừng' && td.dong.some((x: string) => /Giữ chỗ ở MB P7-\d+ · lộ trình LT1 đứng yên/.test(x))
-      && td.dong.some((x: string) => x === '1 Case dừng hạn'), JSON.stringify(td));
+      && td.dong.some((x: string) => x === 'Đóng 1 Case'), JSON.stringify(td));
     const kt = thv.xemTruocTrangThai(QL, sid, true);
     assert(kt.dong.some((x: string) => /Rời MB P7-\d+ · kết thúc lộ trình LT1/.test(x)) && kt.dong.some((x: string) => /^Đóng 1 Case/.test(x)), JSON.stringify(kt));
     const L2 = lop();
@@ -552,12 +552,12 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
     const lopHn = intake.createClass(P.admin, { code: `${cnKhac.code} P7-${++seq}`, branchId: cnKhac.id, kind: 'FT', isFastTrack: true, route: 'LT1', startDate: start, startPeriodId: week.ensurePeriod(start).id }).id;
     assert(loi(() => bt.xemTruocLoTrinhMoi(QL, x.cy, { lopMoiId: lopHn }))?.status === 403, 'lớp chi nhánh khác → 403');
     assert(loi(() => bt.xemTruocLoTrinhMoi(QL, x.cy, { batDau: 'abc' }))?.status === 400, 'tuần sai → 400');
-    /* Case của em đã tạm dừng không tính vào "n Case dừng hạn" khi tạm dừng cả lô */
+    /* Case của em đã tạm dừng không tính vào "Đóng n Case" khi tạm dừng cả lô */
     const c = emThiXong(lop());
     students.setStudentStatus(QL, c.sid, 'inactive', TODAY);
     const d2 = emThiXong(lop());
     const tt = thv.tomTatTrangThai([c.sid, d2.sid], false);
-    assert(tt.soCase === 1 && tt.dong.includes('1 Case dừng hạn'), JSON.stringify(tt));
+    assert(tt.soCase === 1 && tt.dong.includes('Đóng 1 Case'), JSON.stringify(tt));
   }));
 
   // ------------------------------------------------------------------ HOC-TIEP (N51, chủ SP 18/11): hướng thứ ba "Học tiếp"

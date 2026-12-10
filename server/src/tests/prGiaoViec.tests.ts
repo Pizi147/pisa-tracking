@@ -708,10 +708,10 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
   const { themCotPrVaiMoi } = await import('../migrate/prVaiMoi.ts');
   await checkAsync('AU-2111 P0-01 (B1-01) · người giao mất vai ở chi nhánh → xem / sửa hạn / theo dõi / Hoàn tác / mô tả 403 và DB KHÔNG đổi (Trao đổi với PH · Phối hợp · đường riêng)', () => thu(async () => {
     const sid = moiEm(); const id = baoPhViPham(sid); const phId = phoiHopViec(sid);
-    const cxRoi = taiKhoan('cxroi', 'cx');
+    const cxRoi = taiKhoan('cxroi', 'manager');   // N203 (N52): Phối hợp là việc học thuật — người giao là Head (CX không giao được)
     giao(cxRoi, 'bao_ph', id, tvv2.userId);
     giao(cxRoi, 'phoi_hop', phId, admin.userId);
-    accounts.setRoles(P.admin, cxRoi.userId, [{ role: 'cx', branches: ['CP'] }]);
+    accounts.setRoles(P.admin, cxRoi.userId, [{ role: 'manager', branches: ['CP'] }]);
     const roi = loadPrincipal(cxRoi.userId);
     const anh = () => JSON.stringify([
       hang('SELECT han_chon, phu_trach_id, giao_boi FROM viec_bao_ph WHERE id = ?', id), hang('SELECT han_chon, phu_trach_id, giao_boi FROM sos_coordination_actions WHERE id = ?', phId),

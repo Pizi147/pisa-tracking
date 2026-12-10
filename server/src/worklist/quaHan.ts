@@ -124,8 +124,18 @@ function baoQuaHan(cn: number, homNay: string): number {
   /* Việc tay (Vận hành) có hạn của chi nhánh — không ở sổ; MỘT câu theo chi nhánh. */
   for (const t of db().prepare(`SELECT id, assignee_user_id AS nguoi FROM tasks WHERE branch_id = ? AND due_date IS NOT NULL AND substr(due_date, 1, 10) <= ?
       AND progress NOT IN ('done', 'stopped')`).all(cn, moc) as any[]) ds.push({ loai: 'van_hanh', id: t.id, vai: 'head', nguoi: t.nguoi ?? null, hv: null });
-  if (!ds.length) return 0;
-  const ai = nguoiBaoCua(cn);
+  return ds.length ? guiBao(ds, nguoiBaoCua(cn)) : 0;
+}
+
+/** N203 (P3, N81): việc tay Toàn hệ thống (`branch_id IS NULL`) quá hạn ≥ 7 ngày — không thuộc lượt chi nhánh nào → Head toàn hệ thống → Quản trị (`headCua(null)`). Một câu, mỗi đêm. */
+export function baoQuaHanToanHt(homNay = demoToday()): number {
+  const ds: Parameters<typeof guiBao>[0] = (db().prepare(`SELECT id, assignee_user_id AS nguoi FROM tasks WHERE branch_id IS NULL AND due_date IS NOT NULL AND substr(due_date, 1, 10) <= ?
+      AND progress NOT IN ('done', 'stopped')`).all(addDays(homNay, -BAO_QUA_HAN_NGAY)) as any[]).map((t) => ({ loai: 'van_hanh' as const, id: t.id, vai: 'head' as const, nguoi: t.nguoi ?? null, hv: null }));
+  return ds.length ? guiBao(ds, () => headCua(null)) : 0;
+}
+
+/** Theo dõi `qua_han` + một chuông lần đầu cho người nhận báo theo vai (`ai`). */
+function guiBao(ds: { loai: LoaiTheoDoi; id: number; vai: VaiBaoQuaHan; nguoi: number | null; hv: number | null; han?: string | null }[], ai: (vai: VaiBaoQuaHan) => number | null): number {
   const ten = new Map((db().prepare(`SELECT id, full_name FROM students WHERE id IN (SELECT value FROM json_each(?))`)
     .all(JSON.stringify([...new Set(ds.map((d) => d.hv).filter(Boolean))])) as any[]).map((s) => [s.id as number, s.full_name as string]));
   const luc = nowIso();

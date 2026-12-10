@@ -101,8 +101,8 @@ export async function runPrQuaHan30Tests(t: YThucTestKit) {
     assert(absence.huyQuaHan30(HN) === 0 && ky(aid, 'listening').sit_status === 'sat', 'quét sau không huỷ lại');
   }));
 
-  /* Tuyến quá hạn PR-B (spec 5.2): tuyến trong bảng luật quá hạn (`LUAT_QUA_HAN.khongAn30` — Trao đổi với PH…) KHÔNG ẩn sau 30 ngày; loại khác vẫn ẩn. */
-  check('QH-3 · Trao đổi với PH (tuyến trong bảng luật quá hạn) quá hạn 31 ngày → VẪN hiện (PR-B); loại ngoài bảng luật quá hạn > 30 ngày thôi hiện; Phân tích (kemQuaHan30) có cả', () => thu(() => {
+  /* N203 (chủ SP 10/12, thay PR-B "không ẩn"): mọi loại quá hạn > 30 ngày thôi hiện (hàm đêm đóng việc có dòng — prN203); chỉ Kết quả PA sang kỳ kế. */
+  check('QH-3 · Trao đổi với PH quá hạn 31 ngày → thôi hiện (N203); mọi loại > 30 ngày thôi hiện trừ Kết quả PA; Phân tích (kemQuaHan30) có cả', () => thu(() => {
     const v = one(`SELECT b.id FROM viec_bao_ph b JOIN students s ON s.id = b.student_id AND s.status = 'active' WHERE b.trang_thai = 'mo' AND b.tra_lai_id IS NULL ORDER BY b.id LIMIT 1`);
     assert(v, 'seed có việc Trao đổi với PH mở');
     const khoa = `bao-ph:${v.id}`;
@@ -111,17 +111,17 @@ export async function runPrQuaHan30Tests(t: YThucTestKit) {
     const ai = Object.values(P).find((p: any) => viec(p).some((it) => it.key === khoa));
     assert(ai, 'có người thấy việc Trao đổi với PH quá hạn 30 ngày');
     dat(31);
-    assert(viec(ai).some((it) => it.key === khoa), '31 ngày: vẫn hiện (bảng luật quá hạn)');
+    assert(!viec(ai).some((it) => it.key === khoa), '31 ngày: thôi hiện (N203)');
     assert(viec(ai, true).some((it) => it.key === khoa), 'Phân tích (kemQuaHan30) vẫn có');
     /* Chung mọi loại việc: danh sách mặc định = danh sách Phân tích trừ đúng việc quá hạn > 30 ngày. */
     const kem = viec(QL, true), mac = new Set(viec(QL).map((it) => it.key));
-    const khongAn = new Set(['cause', 'ghi_nhan_xet', 'xem_nx_s', 'xac_nhan_pa', 'ghi_ket_qua_pa', ...Object.keys(d.LUAT_QUA_HAN).filter((k) => d.LUAT_QUA_HAN[k].khongAn30)]);
+    const khongAn = new Set(['ghi_ket_qua_pa']);
     const bo = kem.filter((it) => it.group !== 'score' && !khongAn.has(it.group) && it.urgency === 'overdue' && d.quaHan30(it.due, HN));
     assert(!bo.some((it) => mac.has(it.key)) && kem.filter((it) => !bo.includes(it)).every((it) => mac.has(it.key)), `QL: chỉ bỏ việc > 30 ngày (${bo.length} việc)`);
   }));
 
   check('QH-4 · Tổng quan QL "Cần xử lý": chỉ số việc có hạn bỏ mục quá hạn > 30 ngày (cùng quaHan30); Phân tích (kemQuaHan30) vẫn đếm', () => {
-    for (const id of ['pa-can-cap-nhat', 'phoi-hop-qua-han']) {   // N90: 'case-xac-dinh-nguyen-nhan-qua-han' không bỏ (prChamTrung N90-2)
+    for (const id of ['pa-can-cap-nhat', 'phoi-hop-qua-han', 'case-xac-dinh-nguyen-nhan-qua-han']) {   // N203: Case chưa chốt PA cũng bỏ (prChamTrung N90-2)
       xoaNho();
       const kem = metrics.metricSet(QL, id, { kemQuaHan30: true }), mac = metrics.metricSet(QL, id, {});
       const bo = kem.ids.filter((x: number) => !mac.ids.includes(x));

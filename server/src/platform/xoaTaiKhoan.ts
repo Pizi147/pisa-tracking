@@ -266,6 +266,9 @@ export function xoaTaiKhoan(p: Principal, userId: number): { ok: true; cach: 'me
     const emailPhu = (conn.prepare('SELECT email, created_at FROM user_emails WHERE user_id = ?1').all(userId) as any[]);
     const quyenRieng = (conn.prepare('SELECT permission_id, branch_id, note, granted_by, created_at FROM user_permissions WHERE user_id = ?1').all(userId) as any[]);
     const phanCong = (conn.prepare(`SELECT id, effective_to AS den FROM teacher_assignments WHERE user_id = ?1 AND status = 'active'`).all(userId) as any[]);
+    /* N203 (C, N69): HV người này phụ trách (TVV) → không còn TVV (đúng câu cảnh báo); id nhớ ở nhật ký để Khôi phục trả lại. */
+    const hvTvv = (conn.prepare('SELECT id FROM students WHERE consultant_user_id = ?1').all(userId) as any[]).map((r) => r.id as number);
+    if (hvTvv.length) conn.prepare('UPDATE students SET consultant_user_id = NULL WHERE consultant_user_id = ?1').run(userId);
     conn.prepare(
       `UPDATE users SET status = 'deleted', deleted_at = ?2, full_name = full_name || ' (đã xoá)', email = 'da-xoa-' || id || '@invalid'
         WHERE id = ?1`,
@@ -282,7 +285,7 @@ export function xoaTaiKhoan(p: Principal, userId: number): { ok: true; cach: 'me
     const chuyen = chuyenViecNguoiNghi(userId, p.userId);   // N69: Case / PA / tín hiệu / lần xử lý người này đứng tên → người theo luật (Khôi phục không trả lại)
     writeAudit({
       actorUserId: p.userId, action: 'user.delete', entityType: 'users', entityId: userId, entityLabel: u.full_name,
-      before: { email: u.email, vai: u.vai ? u.vai.split(',') : [], roleIds, emailPhu, quyenRieng, phanCong }, after: { cach, soDauVet, chuyen },
+      before: { email: u.email, vai: u.vai ? u.vai.split(',') : [], roleIds, emailPhu, quyenRieng, phanCong, hvTvv }, after: { cach, soDauVet, chuyen },
     });
     return { ok: true as const, cach, chuyen };   // E-5: web báo "Đã chuyển n Case · m PA"
   });
@@ -302,7 +305,7 @@ export function khoiPhucTaiKhoan(p: Principal, userId: number): { ok: true; canh
   if (u.status !== 'deleted') throw badRequest('Tài khoản này chưa bị xoá.');
   const nk = conn.prepare(`SELECT before_json, after_json, created_at FROM audit_logs WHERE action = 'user.delete' AND entity_id = ? ORDER BY id DESC LIMIT 1`).get(userId) as any;
   let truoc: { email?: string | null; vai?: string[]; roleIds?: number[]; emailPhu?: { email: string; created_at: string }[];
-    quyenRieng?: { permission_id: number; branch_id: number | null; note: string | null; granted_by: number | null; created_at: string }[]; phanCong?: { id: number; den: string | null }[] } = {};
+    quyenRieng?: { permission_id: number; branch_id: number | null; note: string | null; granted_by: number | null; created_at: string }[]; phanCong?: { id: number; den: string | null }[]; hvTvv?: number[] } = {};
   try { truoc = JSON.parse(nk?.before_json ?? '{}'); } catch { truoc = {}; }
   const canhBao: string[] = [];
   return tx(() => {
@@ -350,6 +353,10 @@ export function khoiPhucTaiKhoan(p: Principal, userId: number): { ok: true; canh
       if (coNguoi) { canhBao.push(`Lớp ${a.code}: ${a.is_core ? 'GVCN' : a.skill} đã có người khác — phân công lại ở hồ sơ lớp nếu cần.`); continue; }
       soPc += conn.prepare(`UPDATE teacher_assignments SET status = 'active', effective_to = ? WHERE id = ?`).run(pc.den ?? null, a.id).changes;
     }
+    /* N203 (C): HV lúc xoá bỏ trống TVV → trả lại người này (em đã có TVV khác thì giữ). */
+    const soHv = truoc.hvTvv?.length ? conn.prepare(`UPDATE students SET consultant_user_id = ? WHERE consultant_user_id IS NULL AND id IN (SELECT value FROM json_each(?))`)
+      .run(userId, JSON.stringify(truoc.hvTvv)).changes : 0;
+    if (truoc.hvTvv && soHv < truoc.hvTvv.length) canhBao.push(`${truoc.hvTvv.length - soHv} học viên đã có TVV khác — giữ nguyên.`);
     /* E-7 (N69): trong 15 phút trả lại việc đã chuyển mà chưa ai sửa tiếp; quá hạn thì nói rõ việc giữ nguyên cho ai. */
     let dsChuyen: MucChuyen[] = [];
     try { dsChuyen = (JSON.parse(nk?.after_json ?? '{}')?.chuyen?.ds ?? []) as MucChuyen[]; } catch { dsChuyen = []; }

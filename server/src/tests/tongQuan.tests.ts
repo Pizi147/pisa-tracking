@@ -221,8 +221,8 @@ export async function runTongQuanTests(t: YThucTestKit) {
     const { xuLyCaseMany } = await import('../cases/sosState.ts');
     const cho = ids('case-cho-xac-dinh-nguyen-nhan');
     const xl = xuLyCaseMany(cho, TODAY);
-    /* N90 (chủ SP 30/11, sửa N81): Case chờ nguyên nhân là bước chặn cả Case — quá hạn > 30 ngày VẪN hiện. */
-    const quaHan = cho.filter((id) => xl.get(id)?.quaHan).sort((a, b) => a - b);
+    /* N203 (chủ SP 10/12, thay N90): quá hạn > 30 ngày bỏ như Công việc (`quaHan30`) — hàm đêm đóng Case; ⚠ Tổng hợp còn tới lúc đóng. */
+    const quaHan = cho.filter((id) => { const x = xl.get(id); return x?.quaHan && !(x.han && d.quaHan30(x.han, TODAY)); }).sort((a, b) => a - b);
     assert(quaHan.length > 0, 'bộ demo phải có Case chờ duyệt quá hạn');
     eq(ids('case-xac-dinh-nguyen-nhan-qua-han'), quaHan, 'Lệch tập');
   });

@@ -218,17 +218,19 @@ export async function runPrChamTrungTests(t: YThucTestKit) {
     assert(d.hanKqPaHieuLuc({ action_due: d.addDaysIso(HN, -60), kind: 'bo_tro_mien_phi' }, HN) === d.addDaysIso(HN, -60), 'bổ trợ miễn phí: hạn cố định');
   }));
 
-  check('N90-2 · Mô tả / Xác nhận Case, Xác nhận PA quá hạn > 30 ngày KHÔNG ẩn (Công việc + Tổng quan)', () => thu(() => {
+  check('N90-2 (N203 thay "không ẩn") · Mô tả / Xác nhận Case, Xác nhận PA quá hạn > 30 ngày thôi hiện (Công việc + Tổng quan), Phân tích vẫn có', () => thu(() => {
     const NHOM = new Set(['cause', 'ghi_nhan_xet', 'xem_nx_s', 'xac_nhan_pa']);
     xoaNho();
     const it = (((mw.myWork(QL, { nguoi: 'tat-ca' }) as any).items ?? []) as any[]).find((y) => NHOM.has(y.group) && y.caseId);
     assert(it, 'seed: có việc Mô tả / Xác nhận Case / PA');
     conn.prepare('UPDATE sos_cases SET han_xac_nhan = ? WHERE id = ?').run(d.addDaysIso(HN, -40), it.caseId);
     xoaNho();
-    const sau = (((mw.myWork(QL, { nguoi: 'tat-ca' }) as any).items ?? []) as any[]).find((y) => y.key === it.key);
-    assert(sau && sau.urgency === 'overdue' && d.quaHan30(sau.due, HN), `vẫn hiện, quá hạn: ${JSON.stringify(sau && { due: sau.due, u: sau.urgency })}`);
+    assert(!(((mw.myWork(QL, { nguoi: 'tat-ca' }) as any).items ?? []) as any[]).some((y) => y.key === it.key), 'thôi hiện ở Công việc');
+    xoaNho();
+    const sau = (((mw.myWork(QL, { nguoi: 'tat-ca', kemQuaHan30: true }) as any).items ?? []) as any[]).find((y) => y.key === it.key);
+    assert(sau && sau.urgency === 'overdue' && d.quaHan30(sau.due, HN), `Phân tích vẫn có, quá hạn: ${JSON.stringify(sau && { due: sau.due, u: sau.urgency })}`);
     xoaNho();
     const kem = metrics.metricSet(QL, 'case-xac-dinh-nguyen-nhan-qua-han', { kemQuaHan30: true }), mac = metrics.metricSet(QL, 'case-xac-dinh-nguyen-nhan-qua-han', {});
-    assert(JSON.stringify(kem.ids) === JSON.stringify(mac.ids), 'Tổng quan "Case chưa chốt PA quá hạn" không bỏ mục > 30 ngày');
+    assert(kem.ids.includes(it.caseId) && !mac.ids.includes(it.caseId), 'Tổng quan "Case chưa chốt PA quá hạn" bỏ mục > 30 ngày'); 
   }));
 }
