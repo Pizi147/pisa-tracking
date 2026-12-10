@@ -26,7 +26,7 @@ import { mucPaCua, maNhomHopLe, cauHinh, mondayOfDate,
 import { HttpError, addDays, badRequest, canXacNhan, conflict, loi, chuTuDo, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
 import { boLopCu, boVaiBpxl, can, coVaiPhu, isCoreTeacherOf, khongQuyenTam, napTruocPhamVi, require_, scopeFor, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
-import { coNho, daXacNhan, nho, nhoTheoId, trongBoNho } from '../platform/nguCanhRequest.ts';
+import { coNho, daXacNhan, datNho, nho, nhoTheoId, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { addJourney, notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { currentCycle, cyclesOf } from '../fasttrack/cycles.ts';
 import { expectationFor } from '../fasttrack/scoring.ts';
@@ -3671,6 +3671,8 @@ export function skillSupportBoard(p: Principal, studentId: number, cycleId?: num
       paChan: caseRows.filter((c) => c.status !== 'done').map((c) => c.id as number),
     };
     for (const [k, [tienTo, sql]] of Object.entries(NAP_CASE)) docNhoTheoId(tienTo, chiCase[k as keyof typeof NAP_CASE] ?? idCase, sql);
+    /* N201: lộ trình của Case cho `chanHoanThanhCua` (PA quy chế "tới kỳ thi") — lấy từ dòng Case vừa đọc, không câu riêng mỗi Case. */
+    for (const c of caseRows) if (c.status !== 'done') datNho(CASE_CYCLE[0] + c.id, [{ case_id: c.id, cycle_id: c.cycle_id }]);
     docNhoTheoId(NAP_DIEU_CHINH[0], idCase, NAP_DIEU_CHINH[1]);
   }
   const sosCua = sosCaseStateMany(idCase);
@@ -5507,11 +5509,13 @@ export function closeBlockers(caseId: number): string[] {
   return r.an ? [r.dong!] : r.ly_do;
 }
 
+/** N201: lộ trình của Case — nhớ theo request (bảng kỹ năng hồ sơ HV nạp sẵn từ dòng Case, trước: một câu mỗi Case có PA "tới kỳ thi"). */
+const CASE_CYCLE = ['case-cycle:', `SELECT id AS case_id, cycle_id FROM sos_cases WHERE id IN (${DS_JSON})`] as const;
 /** PR-SOS (K3 §4a, K3-09): chặn Hoàn thành — PA theo quy chế chưa khép thì ẨN nút (`an`) + một dòng; còn lại lý do như cũ. */
 export function chanHoanThanhCua(caseId: number) {
   const rows = docNhoTheoId(NAP_CASE.paChan[0], [caseId], NAP_CASE.paChan[1]).get(caseId) ?? [];
   const mtKe = mtKeTheoPa(caseId);
-  const mtCuoi = rows.some((r) => r.preset === 1 && r.moc_quy_che === 'until_exam') ? mtCuoiNho((db().prepare('SELECT cycle_id FROM sos_cases WHERE id = ?').get(caseId) as any)?.cycle_id) : null;
+  const mtCuoi = rows.some((r) => r.preset === 1 && r.moc_quy_che === 'until_exam') ? mtCuoiNho(docNhoTheoId(CASE_CYCLE[0], [caseId], CASE_CYCLE[1]).get(caseId)?.[0]?.cycle_id) : null;
   return chanHoanThanh(rows.map((r) => ({
     batBuoc: r.preset === 1, xong: r.status === 'completed', choDuyet: r.approval_state === 'pending', followupDue: r.followup_due ?? null,
     mocChu: r.preset === 1 ? mocChuPa({ span: r.moc_quy_che ?? null, followupDue: r.followup_due ?? null, mtKe: mtKe(r), daXacNhan: !!r.confirmed_at, mtCuoi }, demoToday()) : '',

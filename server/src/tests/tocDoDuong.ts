@@ -405,6 +405,8 @@ export const DUONG_DO: MucDo[] = [
     /* QUYEN-LICH-MT (chủ SP 28/10): GV xem Kế hoạch Test lớp mình dạy / chấm S chéo → 200 (chỉ xem); TVV không dạy lớp nào → vẫn 403. */
     maChuDich: { TVV: 403 },
   },
+  /* N201: ngăn Xếp lịch MT — lưới nhiều lớp một request (cùng `luoiFT` từng lớp). */
+  { trang: 'Kế hoạch Test · Xếp lịch MT', vai: ['QL'], url: '/ke-hoach-test/ft?phan={lopFT}' },
   {
     trang: 'Kế hoạch Test', vai: ['QL', 'QT', 'GVCN', 'GVBM', 'GVCN_THUONG', 'TVV'], url: '/ke-hoach-test/thuong/{lopThuong}',
     maChuDich: { TVV: 403 },   // QUYEN-LICH-MT: GV dạy lớp → 200 chỉ xem; TVV → 403
@@ -1173,6 +1175,7 @@ export const TRAN: Record<string, number> = {
   'QL /ke-hoach-test/tim?q=minh&branchId=1': 15, 'QT /ke-hoach-test/tim?q=minh&branchId=1': 14,   // OV-15c: đo 5 / 4 → đo + 10
   'QL /ke-hoach-test/ghi-chu/lich-su?classId=3': 15, 'QT /ke-hoach-test/ghi-chu/lich-su?classId=3': 14,   // OV-15c: đo 5 / 4 → đo + 10
   'QL /ke-hoach-test/ft/3': 22,   // TD2-a: đo 17 → max(đo+10, ⌈đo×1,3⌉), cũ 30   // PR-XLMT: +1 câu đề nghị dời chờ duyệt (chip chờ Quản lý duyệt)
+  'QL /ke-hoach-test/ft?phan={lopFT}': 22,   // N201: lô một lớp = lượt lẻ (đo 12)
   'QT /ke-hoach-test/ft/3': 21,   // TD2-a: đo 16 → max(đo+10, ⌈đo×1,3⌉), cũ 30   // PR-XLMT: +1 câu đề nghị dời chờ duyệt (chip chờ Quản lý duyệt)
   // PR-UX2: lưới lớp thường theo HV × kỹ năng — đo 25/24 câu, trần = max(đo+10, ⌈đo×1.3⌉).
   // PR-LT (rà PR #86) — mốc chốt trên số đo sau khi rà, giống công thức chung: max(sau+10, ⌈sau×1.3⌉).
@@ -2123,6 +2126,7 @@ export const TRAN_DONG: Record<string, number> = {
   'GVCN_THUONG /ke-hoach-test/lop?branchId={cn}': 234,   // đo 180
   'QT /ke-hoach-test/lop?branchId={cn}': 312,   // đo 240
   'QL /ke-hoach-test/ft/{lopFT}': 978,   // đo 752
+  'QL /ke-hoach-test/ft?phan={lopFT}': 978,   // N201: lô một lớp = lượt lẻ (đo 726)
   'QT /ke-hoach-test/ft/{lopFT}': 978,   // đo 752
   'GVCN /ke-hoach-test/ft/{lopFT}': 978,   // đo 752
   'GVBM /ke-hoach-test/ft/{lopFT}': 978,   // đo 752
