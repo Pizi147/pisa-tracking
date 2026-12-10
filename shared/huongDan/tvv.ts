@@ -421,14 +421,14 @@ export const TINH_HUONG_CX: TinhHuongHd[] = [
     id: 'cx-chi-xem', ten: 'Không thấy nút / chỉ xem',
     may: ['Học thuật (điểm, Case, PA) và Cuối khoá: CX chỉ xem, Head chốt.'],
     ban: 'Việc của người khác thì nhờ TVV, GV, GVCN hoặc Head.',
-    ai: ['Chọn bước tiếp sau thi: Head hoặc TVV.'],
+    ai: ['Chọn bước tiếp sau thi: CX chọn được, như TVV của HV hoặc quản lý.'],
     tuKhac: ['quyền', 'chỉ xem', 'permission'],
   },
   {
     id: 'cx-thi-that', ten: 'HV thi thật xong', the: 'thi-that',
     may: ['Thi thật không tự kết thúc lộ trình.'],
     ban: 'Hồ sơ HV: <b>Kết quả thi thật</b>, gõ ngày thi và điểm, bấm <b>Lưu điểm</b> (hoặc <b>Không thi</b>); được cả khi HV đã Lưu trữ.',
-    ai: ['Head hoặc TVV chọn bước tiếp.'],
+    ai: ['TVV của HV hoặc quản lý chọn bước tiếp; CX chọn được.'],
     tuKhac: ['thi thật', 'ielts', 'kết quả thi', 'exam'],
   },
   TINH_HUONG_TVV[6],
@@ -459,7 +459,7 @@ export const manPanelTvvCx = (cx: boolean): ManHd[] => [
   ]),
   {
     id: 'p-sau-thi', ten: cx ? 'Kết quả thi thật đang mở' : 'Sau thi đang mở', duong: [], panel: 'sau-thi', the: 'thi-that',
-    dangO: { cau: cx ? 'Ghi kết quả thi thật của một HV; bước tiếp do Head hoặc TVV chọn.' : 'Kết quả thi thật rồi tới bước tiếp của một HV, trong cùng panel.' },
+    dangO: { cau: cx ? 'Ghi kết quả thi thật của một HV; bước tiếp do TVV của HV hoặc quản lý chọn, CX chọn được.' : 'Kết quả thi thật rồi tới bước tiếp của một HV, trong cùng panel.' },
     khongLam: [KHONG_QL],
     muc: cx ? [{ id: 'pst-kq', viec: 'thi-that', ten: 'Ghi kết quả thi thật', buoc: ['<b>Ngày thi</b>, điểm L R W S (hoặc <b>Không thi</b>), <b>Lưu</b>.', 'Bước tiếp: bạn chỉ xem.'] }]
       : [{ id: 'pst-kq', viec: 'thi-that', ten: 'Ghi kết quả thi thật', buoc: ['Gõ điểm L R W S (hoặc <b>Không thi</b>), <b>Lưu điểm</b>.', 'Sai điểm: <b>Sửa điểm</b>.'] },
@@ -505,7 +505,7 @@ export const manHoSoVai = (cx: boolean): ManHd[] => [manHoSoLop(cx), manHoSoHv(c
 export const LUAT_TVV: MucHd[] = [
   { id: 'tvv-luat-target', ten: 'Đổi Target', buoc: ['TVV, CX, Head sửa thẳng; <b>Lý do đổi Target</b> bắt buộc.', 'Target mới tính từ hôm nay; kỳ vọng các lượt đã làm bài giữ nguyên.'] },
   { id: 'tvv-luat-tam-dung', ten: 'Tạm dừng', buoc: ['HV Tạm dừng: mọi hạn của HV dừng, việc ẩn, không quá hạn.', 'Bấm nhầm: <b>Hoàn tác</b> ngay trên thông báo.'] },
-  { id: 'tvv-luat-thi-that', ten: 'Kết quả thi thật', buoc: ['Nhập được cả khi HV đã Lưu trữ.', 'Có kết quả → việc <b>Chọn bước tiếp</b>; Head hoặc TVV chọn. Hạn {han:buoc_tiep_sau_thi} từ ngày có kết quả (hoặc từ ngày thi nếu muộn hơn), <b>Gia hạn</b> được.'] },
+  { id: 'tvv-luat-thi-that', ten: 'Kết quả thi thật', buoc: ['Nhập được cả khi HV đã Lưu trữ.', 'Có kết quả → việc <b>Chọn bước tiếp</b>; TVV của HV hoặc quản lý chọn. Hạn {han:buoc_tiep_sau_thi} từ ngày có kết quả (hoặc từ ngày thi nếu muộn hơn), <b>Gia hạn</b> được.'] },
   { id: 'tvv-luat-bao-ph', ten: 'Trao đổi với PH về vi phạm', buoc: ['GVCN lưu Nâng 1 bậc → có việc ngay; cách khác → có việc khi Head duyệt / máy chốt. Hạn {han:bao_ph_vi_pham}, tính cả ngày lưu.',
     'Chưa liên hệ được: việc vẫn mở, giữ hạn. Sửa hạn: TVV, GVCN lớp HV, Head; không trần, không xin duyệt.', 'GVCN thu hồi lần xử lý: lần báo của bạn giữ trong lịch sử; Head nhờ báo lại thì có việc mới.'] },
   { id: 'tvv-luat-phoi-hop', ten: 'Phối hợp SOS', buoc: ['Phối hợp SOS chỉ GVCN làm; Head theo dõi và sửa được. TVV chỉ xem; CX sửa được phần TVV.',
