@@ -8,7 +8,7 @@ export async function runPrDinhDangTests(t: any) {
   const { notify } = await import('../platform/audit.ts');
   const d: any = await import('../../../shared/domain/index.ts');
   console.log('\nN126 ② · Mô tả / Kết quả có định dạng');
-  const lai = (s: string) => c.phanTichChu(s).map((k: any) => (k.k === 'dong' ? c.kyHieuDoan(k.doan) : k.muc.map((m: any) => `- ${c.kyHieuDoan(m)}`).join('\n'))).join('\n');
+  const lai = (s: string) => c.phanTichChu(s).map((k: any) => (k.k === 'dong' ? c.dauTang(k.tang) + c.kyHieuDoan(k.doan) : k.muc.map((m: any) => `${c.dauTang(m.tang)}- ${c.kyHieuDoan(m.doan)}`).join('\n'))).join('\n');
 
   check('N126②-1 · đọc / ghi lại giữ nguyên (đậm, nghiêng, gạch chân, lồng, link, danh sách, chữ cũ)', () => {
     for (const s of ['**đậm** thường', '***x***', '*nghiêng* và __gạch__', '**__x__**', '[PISA](https://pisa.vn) x', '- a\n- **b**\nc', 'Chữ trơn cũ\nhai dòng', '5*3 = 15', 'a ** b'])
@@ -45,10 +45,19 @@ export async function runPrDinhDangTests(t: any) {
   check('N156-2 · mô tả Trao đổi với PH tự sinh: danh sách, nhãn đậm, nhấn nghiêng; chữ trơn sạch ký hiệu', () => {
     const mt = d.dsNoiDung(d.noiDungBaoPh({ ketQua: '2/4 môn đạt', monTruot: ['G+V', 'P'], nguyenNhan: [], boTro: 'Bổ trợ 2 buổi/tuần' }));
     const ks = c.phanTichChu(mt);
-    assert(ks.length === 1 && ks[0].k === 'ds' && ks[0].muc.length === 4 && ks[0].muc.every((m: any) => m[0].k === 'b'), `4 gạch đầu dòng nhãn đậm: ${mt}`);
-    assert(ks[0].muc[2].some((x: any) => x.k === 'i') && ks[0].muc[3].some((x: any) => x.k === 'i'), 'GVBM chưa xác nhận + khả năng học lại in nghiêng');
+    assert(ks.length === 1 && ks[0].k === 'ds' && ks[0].muc.length === 4 && ks[0].muc.every((m: any) => m.doan[0].k === 'b'), `4 gạch đầu dòng nhãn đậm: ${mt}`);
+    assert(ks[0].muc[2].doan.some((x: any) => x.k === 'i') && ks[0].muc[3].doan.some((x: any) => x.k === 'i'), 'GVBM chưa xác nhận + khả năng học lại in nghiêng');
     const tron = c.chuTron(mt);
     assert(!/[*_]/.test(tron) && tron.startsWith('• Thực trạng kết quả học tập: 2/4 môn đạt'), tron);
     assert(d.dsNoiDung(['Chữ cũ trơn']) === '- Chữ cũ trơn', 'bản chụp cũ chữ trơn vẫn thành một mục');
+  });
+  check('N188-1 · Tab thụt tầng: 2 dấu cách / tab đầu dòng = 1 tầng, đọc / ghi lại giữ tầng; dữ liệu cũ không đổi', () => {
+    for (const s of ['- a\n  - b\n    - **c**\n- d', 'Mục\n  chi tiết *thụt*\n    sâu hơn', '**Nhãn:** x\n  - con'])
+      assert(lai(s) === s, `ghi lại lệch: ${JSON.stringify(s)} → ${JSON.stringify(lai(s))}`);
+    const ks = c.phanTichChu('- a\n  - b\n\t- c\n          - quá sâu\n x');
+    assert(ks[0].k === 'ds' && ks[0].muc.map((m: any) => m.tang).join() === '0,1,1,4', `tầng mục: ${JSON.stringify(ks[0])}`);
+    assert(ks[1].k === 'dong' && ks[1].tang === 0 && ks[1].doan[0].chu === 'x', 'một dấu cách cũ = tầng 0, chữ giữ');
+    assert(c.chuTron('- a\n  - b\n  ghi chú') === '• a\n  • b\n  ghi chú', 'chữ trơn giữ thụt');
+    assert(c.chuMotDong('- a\n  - b') === 'a · b', 'một dòng bỏ thụt');
   });
 }

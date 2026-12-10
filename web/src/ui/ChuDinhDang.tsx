@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { kyHieuDoan, lienKetAnToan, phanTichChu, type Doan } from '@shared/domain/index.ts';
+import { dauTang, kyHieuDoan, lienKetAnToan, phanTichChu, TANG_TOI_DA, type Doan } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /**
@@ -19,10 +19,10 @@ function DoanChu({ ds }: { ds: Doan[] }) {
 /** Hiện chữ đã định dạng (giữ xuống dòng). Dòng `- ` liền nhau = một danh sách. Một dòng = phần tử trong dòng. */
 export function ChuNhe({ chu }: { chu: string }) {
   const ks = phanTichChu(chu);
-  if (ks.length === 1 && ks[0].k === 'dong') return <DoanChu ds={ks[0].doan} />;   // một dòng: giữ trong dòng (chỗ hiện chữ ngắn không đổi bố cục)
+  if (ks.length === 1 && ks[0].k === 'dong' && !ks[0].tang) return <DoanChu ds={ks[0].doan} />;   // một dòng: giữ trong dòng (chỗ hiện chữ ngắn không đổi bố cục)
   return <>{ks.map((k, i) => (k.k === 'ds'
-    ? <ul key={i} className="chu-ds">{k.muc.map((m, j) => <li key={j}><DoanChu ds={m} /></li>)}</ul>
-    : <span key={i} className="block">{k.doan.length ? <DoanChu ds={k.doan} /> : ' '}</span>))}</>;
+    ? <ul key={i} className="chu-ds">{k.muc.map((m, j) => <li key={j} data-tang={m.tang || undefined}><DoanChu ds={m.doan} /></li>)}</ul>
+    : <span key={i} className="block" data-tang={k.tang || undefined}>{k.doan.length ? <DoanChu ds={k.doan} /> : ' '}</span>))}</>;
 }
 
 /* ---- ô soạn: chuỗi ký hiệu ⇄ DOM ---- */
@@ -42,10 +42,11 @@ function dungDom(chu: string, goc: HTMLElement) {
   for (const k of phanTichChu(chu)) {
     if (k.k === 'ds') {
       const ul = document.createElement('ul');
-      for (const m of k.muc) { const li = document.createElement('li'); dungDoan(m, li); if (!m.length) li.appendChild(document.createElement('br')); ul.appendChild(li); }
+      for (const m of k.muc) { const li = document.createElement('li'); datTang(li, m.tang); dungDoan(m.doan, li); if (!m.doan.length) li.appendChild(document.createElement('br')); ul.appendChild(li); }
       goc.appendChild(ul);
     } else {
       const div = document.createElement('div');
+      datTang(div, k.tang);
       dungDoan(k.doan, div);
       if (!k.doan.length) div.appendChild(document.createElement('br'));
       goc.appendChild(div);
@@ -66,16 +67,19 @@ function docDoan(n: Node): Doan[] {
   if (tag === 'A') { const h = lienKetAnToan(n.getAttribute('href') ?? ''); return h ? [{ k: 'a', href: h, con }] : con; }
   return con;
 }
-type Dong = { ds: boolean; doan: Doan[] };
-function docKhoi(el: Element, out: Dong[]) {
+type Dong = { ds: boolean; tang: number; doan: Doan[] };
+/** N188: tầng thụt của một dòng nằm ở `data-tang` của khối (div / li) — Enter tách khối thì dòng mới giữ tầng. */
+function datTang(el: HTMLElement, tang: number) { if (tang > 0) el.dataset.tang = String(Math.min(TANG_TOI_DA, tang)); else delete el.dataset.tang; }
+const tangCua = (el: Element, md = 0) => (el instanceof HTMLElement && el.dataset.tang != null ? Math.min(TANG_TOI_DA, Number(el.dataset.tang) || 0) : md);
+function docKhoi(el: Element, out: Dong[], tang = 0) {
   let dong: Doan[] = [];
   let co = false;
-  const day = () => { out.push({ ds: false, doan: dong }); dong = []; co = false; };
+  const day = () => { out.push({ ds: false, tang, doan: dong }); dong = []; co = false; };
   for (const n of el.childNodes) {
-    if (n instanceof HTMLElement && KHOI.has(n.tagName)) { if (co) day(); docKhoi(n, out); continue; }
+    if (n instanceof HTMLElement && KHOI.has(n.tagName)) { if (co) day(); docKhoi(n, out, tangCua(n, tang)); continue; }
     if (n instanceof HTMLElement && (n.tagName === 'UL' || n.tagName === 'OL')) {
       if (co) day();
-      for (const li of n.children) out.push({ ds: true, doan: [...li.childNodes].flatMap(docDoan) });
+      for (const li of n.children) out.push({ ds: true, tang: tangCua(li), doan: [...li.childNodes].flatMap(docDoan) });
       continue;
     }
     if (n instanceof HTMLElement && n.tagName === 'BR') { day(); continue; }
@@ -87,7 +91,10 @@ function docKhoi(el: Element, out: Dong[]) {
 function docDom(goc: HTMLElement): string {
   const out: Dong[] = [];
   docKhoi(goc, out);
-  const dong = out.map((d) => `${d.ds ? '- ' : ''}${kyHieuDoan(d.doan)}`.replace(/\s+$/, ''));
+  const dong = out.map((d) => {
+    const chu = kyHieuDoan(d.doan).replace(/^\s+|\s+$/g, '');   // dấu cách đầu dòng là tầng thụt — chữ gõ đầu dòng không đổi tầng
+    return d.ds ? `${dauTang(d.tang)}- ${chu}`.trimEnd() : chu && dauTang(d.tang) + chu;
+  });
   while (dong.length && !dong[dong.length - 1]) dong.pop();
   return dong.join('\n');
 }
@@ -99,6 +106,59 @@ const nutDinhDang = (): readonly { lenh: 'bold' | 'italic' | 'underline' | 'inse
   { lenh: 'underline', nhan: t('Gạch chân'), hien: <u>U</u>, phim: 'Ctrl+U' },
   { lenh: 'insertUnorderedList', nhan: t('Danh sách'), hien: <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth={1.6}><path d="M6 4h7M6 8h7M6 12h7" /><circle cx="3" cy="4" r=".9" fill="currentColor" /><circle cx="3" cy="8" r=".9" fill="currentColor" /><circle cx="3" cy="12" r=".9" fill="currentColor" /></svg> },
 ];
+/**
+ * N188 ② (chủ SP 10/12): con trỏ đặt bằng chuột / lúc mở ô / sau Enter → chữ gõ tiếp KHÔNG mang đậm · nghiêng · gạch chân của chữ bên cạnh.
+ * Gốc lỗi: trình duyệt đặt con trỏ ở mép `<b>` (cuối dòng đậm — Mô tả lập sẵn "**Nhãn:** …", ô mở đặt con trỏ cuối chữ) nên gõ tiếp thành đậm.
+ * Định dạng chỉ bật bằng B · I · U / Ctrl + B · I · U. Chữ đã có không đổi: chỉ tắt kiểu gõ tại con trỏ.
+ */
+function boKieuGo(goc: HTMLElement) {
+  const s = window.getSelection();
+  if (!s?.rangeCount || !s.isCollapsed || !goc.contains(s.anchorNode)) return;
+  try {
+    document.execCommand('styleWithCSS', false, 'false');
+    for (const k of ['bold', 'italic', 'underline']) if (document.queryCommandState(k)) document.execCommand(k);
+  } catch { /* trình duyệt không hỗ trợ */ }
+}
+const laKhoi = (n: Node): n is HTMLElement => n instanceof HTMLElement && (KHOI.has(n.tagName) || n.tagName === 'UL' || n.tagName === 'OL');
+/** Chữ gõ thẳng vào ô (chưa nằm trong khối dòng) → bọc từng dòng vào div để gắn được tầng; giữ nguyên chỗ chọn. */
+function bocDong(goc: HTMLElement) {
+  if (![...goc.childNodes].some((n) => !laKhoi(n))) return;
+  const s = window.getSelection()!;
+  const [a, ao, f, fo] = [s.anchorNode, s.anchorOffset, s.focusNode, s.focusOffset];
+  let div: HTMLElement | null = null;
+  for (const n of [...goc.childNodes]) {
+    if (laKhoi(n)) { div = null; continue; }
+    if (!div) { div = document.createElement('div'); goc.insertBefore(div, n); }
+    div.appendChild(n);
+    if (n.nodeName === 'BR') div = null;
+  }
+  if (a && f && a !== goc && f !== goc) s.setBaseAndExtent(a, ao, f, fo);
+}
+/**
+ * N188 ①: Tab = thụt dòng vào một tầng, Shift + Tab = lùi ra (dòng thường và mục danh sách). Tab giữa / cuối dòng (không chọn chữ) KHÔNG thụt
+ * → focus đi tiếp như thường: người dùng bàn phím vẫn thoát ô bằng Tab; Shift + Tab ở dòng tầng 0 cũng đi lùi như thường.
+ * Trả về true khi đã thụt / lùi (nơi gọi chặn Tab mặc định).
+ */
+function thut(goc: HTMLElement, buoc: 1 | -1): boolean {
+  const s = window.getSelection();
+  if (!s?.rangeCount || !goc.contains(s.anchorNode)) return false;
+  if (!goc.childNodes.length) { const d = document.createElement('div'); d.appendChild(document.createElement('br')); goc.appendChild(d); s.collapse(d, 0); }
+  bocDong(goc);
+  const r = s.getRangeAt(0);
+  const la = (b: HTMLElement) => !b.querySelector('div, p, li');
+  let ds: HTMLElement[];
+  if (r.collapsed) {
+    const n = r.startContainer === goc ? goc.childNodes[Math.min(r.startOffset, goc.childNodes.length - 1)] : r.startContainer;
+    const b = (n instanceof Element ? n : n.parentElement)?.closest<HTMLElement>('div, p, li');
+    if (!b || b === goc || !goc.contains(b)) return false;
+    if (buoc > 0) { const truoc = document.createRange(); truoc.setStart(b, 0); truoc.setEnd(r.startContainer, r.startOffset); if (truoc.toString()) return false; }
+    ds = [b];
+  } else ds = [...goc.querySelectorAll<HTMLElement>('div, p, li')].filter((b) => la(b) && r.intersectsNode(b));
+  const doi = ds.filter((b) => (buoc > 0 ? tangCua(b) < TANG_TOI_DA : tangCua(b) > 0));
+  doi.forEach((b) => datTang(b, tangCua(b) + buoc));
+  return doi.length > 0;
+}
+
 const ICON_LINK = <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth={1.6} strokeLinecap="round"><path d="M6.8 9.2a2.6 2.6 0 0 0 3.7 0l2.2-2.2a2.6 2.6 0 0 0-3.7-3.7l-.9.9" /><path d="M9.2 6.8a2.6 2.6 0 0 0-3.7 0L3.3 9a2.6 2.6 0 0 0 3.7 3.7l.9-.9" /></svg>;
 
 /**
@@ -114,6 +174,8 @@ export function OSoan({ id, value, onChange, placeholder, ariaLabel, invalid, de
   const ref = useRef<HTMLDivElement>(null);
   const cuoi = useRef<string | null>(null);
   const vung = useRef<Range | null>(null);
+  /** N188 ②: con trỏ vừa do bàn phím / nút định dạng đặt → giữ kiểu gõ (B rồi gõ = đậm); chuột / mở ô → bỏ kiểu gõ (`boKieuGo`). */
+  const giuKieu = useRef(false);
   const [bat, setBat] = useState<ReadonlySet<string>>(new Set());
   const [link, setLink] = useState<{ url: string; loi: boolean } | null>(null);
   useLayoutEffect(() => { const el = ref.current; if (el && value !== cuoi.current) { dungDom(value, el); cuoi.current = value; } }, [value]);
@@ -129,6 +191,7 @@ export function OSoan({ id, value, onChange, placeholder, ariaLabel, invalid, de
       const el = ref.current; const sl = window.getSelection();
       if (!el || document.activeElement !== el) return;
       if (sl?.rangeCount && el.contains(sl.anchorNode)) vung.current = sl.getRangeAt(0).cloneRange();
+      if (!giuKieu.current) boKieuGo(el);
       trangThai();
     };
     document.addEventListener('selectionchange', f);
@@ -137,6 +200,7 @@ export function OSoan({ id, value, onChange, placeholder, ariaLabel, invalid, de
   const lenh = (l: string, gt?: string) => {
     if (readOnly) return;
     ref.current?.focus();
+    giuKieu.current = true;
     document.execCommand('styleWithCSS', false, 'false');
     document.execCommand(l, false, gt);
     doc(); trangThai();
@@ -164,13 +228,20 @@ export function OSoan({ id, value, onChange, placeholder, ariaLabel, invalid, de
   };
   const trong = !value;
   return (
-    <div className={`vb-soan ${thap ? 'thap' : ''}`} onBlur={onBlur && ((e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onBlur(); })}>
+    /* N188 ② gốc lỗi chính: ô nằm trong <label> (Field, form Giao việc…) → bấm chuột vào ô thì trình duyệt "kích hoạt nhãn" = bấm hộ nút đầu tiên
+       trong nhãn = nút B → mỗi cú bấm bật / tắt đậm. Huỷ hành vi mặc định của click (trừ nút, ô nhập) để bấm chuột chỉ đặt con trỏ. */
+    <div className={`vb-soan ${thap ? 'thap' : ''}`} onClick={(e) => { const x = (e.target as Element).closest('button, input, select, textarea, label'); if (!x || !e.currentTarget.contains(x)) e.preventDefault(); }} onBlur={onBlur && ((e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onBlur(); })}>
       <div ref={ref} id={id} role="textbox" aria-multiline="true" aria-label={ariaLabel} aria-invalid={invalid || undefined} aria-describedby={describedBy} aria-readonly={readOnly || undefined}
         contentEditable={!readOnly} suppressContentEditableWarning tabIndex={0} className={`vb-soan-o ${trong ? 'trong' : ''}`} data-goi-y={placeholder}
-        onInput={doc} onKeyUp={trangThai} onMouseUp={trangThai}
+        onInput={(e) => { if ((e.nativeEvent as InputEvent).inputType === 'insertParagraph') boKieuGo(e.currentTarget); doc(); }} onKeyUp={trangThai} onMouseUp={trangThai}
+        onMouseDown={() => { giuKieu.current = false; }} onFocus={() => { giuKieu.current = false; }}
         onPaste={(e) => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); }}
         onDrop={(e) => e.preventDefault()}
-        onKeyDown={onKeyDown} />
+        onKeyDown={(e) => {
+          giuKieu.current = true;
+          if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey && !readOnly && thut(e.currentTarget, e.shiftKey ? -1 : 1)) { e.preventDefault(); doc(); return; }
+          onKeyDown?.(e);
+        }} />
       <div className="vb-thanh" role="toolbar" aria-label={t('Định dạng')} onMouseDown={(e) => { if (!(e.target as HTMLElement).closest('input, .vb-thanh-phai')) e.preventDefault(); }}>
         {nutDinhDang().map((n) => (
           <button key={n.lenh} type="button" aria-label={n.nhan} title={n.phim ? `${n.nhan} (${n.phim})` : n.nhan} aria-pressed={bat.has(n.lenh)} disabled={readOnly}

@@ -268,11 +268,13 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai, chi
               </div>
             </div>
           )}
-          {!chiNgayGio && <label className="grid gap-1.5">
+          {!chiNgayGio && (xep ? <label className="grid gap-1.5">
             <span className="text-sm font-bold">{t('Kết quả')} <span className="font-normal text-faint text-[13px]">{t('tuỳ chọn')}</span></span>
-            {xep ? <input className="field" name="ket-qua" autoComplete="off" value={kq} placeholder={t('Ghi chú nếu cần')} onChange={(e) => setKq(e.target.value)} />
-              : <OSoan toiDa={TRAN_CHU_DAI} thap ariaLabel={t('Kết quả')} value={kq} onChange={setKq} />}
-          </label>}
+            <input className="field" name="ket-qua" autoComplete="off" value={kq} placeholder={t('Ghi chú nếu cần')} onChange={(e) => setKq(e.target.value)} />
+          </label> : <div className="grid gap-1.5">   {/* N188: ô soạn không nằm trong <label> (nhãn bấm hộ nút B) */}
+            <span className="text-sm font-bold">{t('Kết quả')} <span className="font-normal text-faint text-[13px]">{t('tuỳ chọn')}</span></span>
+            <OSoan toiDa={TRAN_CHU_DAI} thap ariaLabel={t('Kết quả')} value={kq} onChange={setKq} />
+          </div>)}
         </div>
         {loi && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loi}</p>}
         {(xong ? doi : !baoChan && !chiNgayGio) && <span className="flex flex-wrap gap-2 max-sm:grid">

@@ -565,7 +565,7 @@ function SuaViec({ onClose, dongCa, task, onDone, nhom: nhomSan }: {
           </>
         )}
         {goc && <Field label={t('Lặp lại')} as="div" loi={lf.loiCua(loi, 'lap')}><OLap value={lap} onChange={setLap} id={lf.oId('lap')} /></Field>}
-        <Field label={t('Mô tả việc')}>
+        <Field label={t('Mô tả việc')} as="div">
           <OSoan thap toiDa={TRAN_MO_TA} ariaLabel={t('Mô tả việc')} value={note} onChange={setNote} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} />
         </Field>
       </div>
@@ -815,7 +815,7 @@ function CreateTaskForm({ onClose, onDone, branchId, parent, defaultGroup, unitR
               )}
             </Field>
             {cls && <p className="m-0 text-xs text-slate-400">{t('Hiện ở hồ sơ {n} HV lớp {lop} · HV chưa có Case kỹ năng này được mở Case mới', { n: cls.studentCount, lop: cls.code })}</p>}
-            <Field label={t('Mô tả việc')}><OSoan thap toiDa={TRAN_MO_TA} ariaLabel={t('Mô tả việc')} value={note} onChange={setNote} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} /></Field>
+            <Field label={t('Mô tả việc')} as="div"><OSoan thap toiDa={TRAN_MO_TA} ariaLabel={t('Mô tả việc')} value={note} onChange={setNote} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} /></Field>
           </>
         ) : (
           <fieldset disabled={!!daTao} className="m-0 min-w-0 space-y-3.5 border-0 p-0">
@@ -888,7 +888,7 @@ function CreateTaskForm({ onClose, onDone, branchId, parent, defaultGroup, unitR
         )}
         {!giaoGv && !parent && <Field label={t('Tệp')} as="div"><TepCho value={tep} onChange={setTep} khoa={busy} /></Field>}
         {!giaoGv && (
-          <Field label={t('Mô tả việc')}>
+          <Field label={t('Mô tả việc')} as="div">
             <OSoan thap toiDa={TRAN_MO_TA} ariaLabel={t('Mô tả việc')} value={note} onChange={setNote} readOnly={!!daTao} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} />
           </Field>
         )}
