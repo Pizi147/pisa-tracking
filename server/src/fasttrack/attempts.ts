@@ -19,7 +19,7 @@ import {
   boTaskTrong, oNhapHoc, expectationFor, failingEntrySkills, isCriteriaSkill, isRawSkill, type AttemptResult,
 } from './scoring.ts';
 import { mondayOf, quaHanNhapDiem, weekInfo } from '../platform/week.ts';
-import { nho, nhoTheoBang, nhoTheoId } from '../platform/nguCanhRequest.ts';
+import { coKhoa, datNho, nho, nhoTheoBang, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { batDauChupDiem, ketThucChupDiem } from './hoanTacDiem.ts';
 import {
   boMonCuaLuot, checkWeekVsNeighbours, completionWeekOf, ensureSkillRows, kiemDaToiTuanThi, kiemVuot, tuanCuoiSauKhiDoi, loadSkillRows, logSchedule, recomputeCompletionWeek, scoringModeOf, tinhLaiMtCu,
@@ -102,13 +102,17 @@ export function scoresOf(attemptId: number): ScoreRow[] {
  * `loadBundle`, hồ sơ HV và `scoresOf` dùng chung một lần đọc. Chỉ lượt có điểm mới có trong Map.
  */
 export function diemCuaLuot(attemptIds: number[]): Map<number, ScoreRow[]> {
-  return nhoTheoId('diem:', attemptIds, (ids) => {
+  const gon = coKhoa(DIEM_GON);
+  return nhoTheoId(gon ? 'diem-gon:' : 'diem:', attemptIds, (ids) => {
     const out = new Map<number, ScoreRow[]>();
     const conn = db();
     theoLoJson(ids, (json) => {
       for (const r of conn
-        .prepare(
-          `SELECT s.*, u.full_name AS entered_by_name, g.full_name AS examiner_user_name, ns.week_start AS no_show_week_start,
+        .prepare(gon
+          ? `SELECT s.attempt_id, s.skill, s.raw_score, s.raw_total, s.c1, s.c2, s.c3, s.c4, s.band, s.comment, s.nhap_dau_ngay, s.nhom_nguyen_nhan,
+                    s.cho_phu_trach_xem, s.no_show_period_id, s.no_show_late, s.no_show_settled_at, s.no_show_cu, ns.week_start AS no_show_week_start,
+                    ${DIEM_HUY_SQL} FROM assessment_scores s LEFT JOIN report_periods ns ON ns.id = s.no_show_period_id WHERE s.attempt_id IN (${DS_JSON})`
+          : `SELECT s.*, u.full_name AS entered_by_name, g.full_name AS examiner_user_name, ns.week_start AS no_show_week_start,
                   nb.full_name AS no_show_by_name, pt.full_name AS nhan_xet_phu_trach_by_name, ${DIEM_HUY_SQL} FROM assessment_scores s
              LEFT JOIN users u ON u.id = s.entered_by LEFT JOIN users g ON g.id = s.examiner_user_id LEFT JOIN users nb ON nb.id = s.no_show_by
              LEFT JOIN users pt ON pt.id = s.nhan_xet_phu_trach_by LEFT JOIN report_periods ns ON ns.id = s.no_show_period_id WHERE s.attempt_id IN (${DS_JSON})`,
@@ -121,6 +125,13 @@ export function diemCuaLuot(attemptIds: number[]): Map<number, ScoreRow[]> {
     return out;
   }, NGUON_DIEM);
 }
+/**
+ * N201 (cắt cột): ĐIỂM GỌN cho màn danh sách (Học viên & Lớp, Tổng quan — route gọi `batDiemGon()` đầu request GET). `diemCuaLuot` chỉ đọc cột tính
+ * kết quả / việc (điểm, vắng, nhận xét để nhắc, nhóm nguyên nhân, ngày nhập đầu, điểm đã huỷ); bỏ cột chỉ ô điểm hiển thị đọc (id, ghi chú, ngày KQ, người
+ * nhập / chấm / ghi vắng / phụ trách + 4 phép nối `users`). Khoá nhớ riêng `diem-gon:` → `scoresOf` và màn cần đủ cột vẫn đọc câu đủ, không nhận dòng gọn.
+ */
+const DIEM_GON = 'che-do:diem-gon';
+export const batDiemGon = (): void => datNho(DIEM_GON, true);
 /** TOC-PUT: bảng nguồn của câu đọc điểm (`scoresOf`, `diemCuaLuot` — cùng khoá `diem:`). */
 const NGUON_DIEM = ['assessment_scores', 'users', 'report_periods', 'ket_qua_huy'] as const;
 
