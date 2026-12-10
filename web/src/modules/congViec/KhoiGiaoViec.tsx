@@ -406,7 +406,8 @@ function KhoiChu({ g, moTaMacDinh, sauMoTa, daDoi, reload, onXoa, moKq = 0, chan
   const xoaDuoc = !!g.coTheXoa && g.mo;
   useEffect(() => {
     if (!baoMucDau || !xoaDuoc) return undefined;
-    const lamMoi = () => { invalidate('/my-work'); invalidate('/lenh-chuyen'); reload(); };
+    /* N189: + `/classes` — xoá / Hoàn tác từ hồ sơ lớp: dải Bàn giao tắt / hiện lại ngay (panel đã đóng, chỉ trang lớp còn nghe). */
+    const lamMoi = () => { invalidate('/my-work'); invalidate('/lenh-chuyen'); invalidate('/classes'); reload(); };
     baoMucDau('xoa', { key: 'xoa', nhan: t('Xoá việc'), nguyHiem: true, keTruoc: 'do', onChon: () => void (async () => {
       try {
         const r = await api.del<{ thungRacId?: number }>(duongGiaoViec(g.loai, g.id));

@@ -423,7 +423,7 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
 
 // ==================================================================== ghi
 
-function docLenhPhieu(id: number): any {
+export function docLenhPhieu(id: number): any {
   const l = db().prepare(
     `SELECT l.*, c.programme_code AS ct, c.code AS nguon_code, s.full_name, s.status AS hv_status, ${MDK_SQL('l')} AS mdk, ${XAC_NHAN_CU_SQL('l')} FROM lenh_chuyen_lop l
        JOIN classes c ON c.id = l.lop_nguon_id JOIN students s ON s.id = l.student_id WHERE l.id = ?`,
@@ -508,17 +508,24 @@ export function boMonBanGiao(p: Principal, lenhId: number, mon: string, bo: bool
   if (!coPhieu(l.huong) || !l.han_gvcn) throw badRequest('Quyết định này không có phiếu bàn giao.');
   if (!boMonBanGiaoCt(l.ct, l.mdk).includes(mon)) throw badRequest('Môn này không có trong bàn giao của học viên.');
   tx(() => {
-    const cu = monBoCua((db().prepare('SELECT mon_bo FROM lenh_chuyen_lop WHERE id = ?').get(lenhId) as any));   // đọc trong tx: không đè lần bỏ môn khác vừa lưu
-    if (cu.has(mon) === bo) return;   // bấm lại / Hoàn tác hai lần: không đổi, không ghi thêm
-    if (bo) cu.add(mon); else cu.delete(mon);
-    const monBo = cu.size ? JSON.stringify([...cu].sort()) : null;
-    db().prepare('UPDATE lenh_chuyen_lop SET mon_bo = ?, sua_luc = ? WHERE id = ?').run(monBo, mocNghiepVu(), lenhId);
-    const tuDien = (db().prepare('SELECT tu_dien FROM lenh_chuyen_lop WHERE id = ?').get(lenhId) as any).tu_dien as string | null;
-    if (tuDien) db().prepare('UPDATE lenh_chuyen_lop SET tu_dien = ? WHERE id = ?').run(JSON.stringify({ ...JSON.parse(tuDien), gvbmChuaBanGiao: chuaBanGiaoCua({ ...l, mon_bo: monBo }) }), lenhId);
-    writeAudit({ actorUserId: p.userId, action: bo ? 'ban_giao.bo_mon' : 'ban_giao.khoi_phuc_mon', entityType: 'student', entityId: l.student_id, entityLabel: l.full_name,
-      before: { lenhId, mon, bo: !bo }, after: { lenhId, mon, bo } });
+    if (!apBoMon(p, l, mon, bo, mocNghiepVu())) return;   // bấm lại / Hoàn tác hai lần: không đổi, không ghi thêm
     dongBoViecChinh({ lenh: [lenhId], boi: p.userId });   // việc con Bàn giao môn cuối hết → việc chính Chuyển lớp tự xong (như xác nhận)
   });
+}
+
+/** Thân bỏ / khôi phục MỘT môn của MỘT lệnh (`l` = `docLenhPhieu`), gọi trong `tx` — cũng là đường Xoá việc Bàn giao môn (N189, `xoaBanGiao.ts`). false = không đổi. */
+export function apBoMon(p: Principal, l: any, mon: string, bo: boolean, luc: string): boolean {
+  const lenhId = l.id as number;
+  const cu = monBoCua((db().prepare('SELECT mon_bo FROM lenh_chuyen_lop WHERE id = ?').get(lenhId) as any));   // đọc trong tx: không đè lần bỏ môn khác vừa lưu
+  if (cu.has(mon) === bo) return false;
+  if (bo) cu.add(mon); else cu.delete(mon);
+  const monBo = cu.size ? JSON.stringify([...cu].sort()) : null;
+  db().prepare('UPDATE lenh_chuyen_lop SET mon_bo = ?, sua_luc = ? WHERE id = ?').run(monBo, luc, lenhId);
+  const tuDien = (db().prepare('SELECT tu_dien FROM lenh_chuyen_lop WHERE id = ?').get(lenhId) as any).tu_dien as string | null;
+  if (tuDien) db().prepare('UPDATE lenh_chuyen_lop SET tu_dien = ? WHERE id = ?').run(JSON.stringify({ ...JSON.parse(tuDien), gvbmChuaBanGiao: chuaBanGiaoCua({ ...l, mon_bo: monBo }) }), lenhId);
+  writeAudit({ actorUserId: p.userId, action: bo ? 'ban_giao.bo_mon' : 'ban_giao.khoi_phuc_mon', entityType: 'student', entityId: l.student_id, entityLabel: l.full_name,
+    before: { lenhId, mon, bo: !bo }, after: { lenhId, mon, bo } });
+  return true;
 }
 
 /** GVCN lớp nguồn (hoặc Quản lý xác nhận thay) chốt phiếu: nhận xét chung ≥ 15 ký tự, chụp phần tự điền, một sự kiện Hành trình. Được cả SAU khi lệnh đã chuyển. */

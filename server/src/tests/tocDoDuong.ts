@@ -2367,7 +2367,7 @@ export const TRAN_THU_HOI = { thuHoi: 53, hoanTac: 44 };   // đo 02/12: thu h�
 /** N159: GVCN Sửa cả lần xử lý (`PUT /discipline-measures/:id/lan`, + Báo PH bổ sung) · Hoàn tác (`…/lan/hoan-tac`) · TVV ghi Trao đổi với PH (`POST /y-thuc/bao-ph/ghi`, kiểm mốc `xuLyLuc`) — đo ở prN159 N159-7. */
 export const TRAN_SUA_LAN = { sua: 74, hoanTac: 55, ghiBaoPh: 27, doiBac: 51, duyetDoiBac: 67 };   // đo 08/12 (sau x4): sửa lần 68 câu (Báo PH bổ sung + ảnh chụp Hoàn tác ~19 + trả chi tiết lần ~15 + rút đề xuất đổi bậc ~6) · Hoàn tác 49 · TVV ghi 21 (mốc đọc trong câu sẵn có) · đổi bậc gửi Head 45 · Head duyệt đổi bậc 61 → đo + 6
 /** N153 ③: Xoá việc Bàn giao (`DELETE /giao-viec/ban_giao/:lop`) · khôi phục (`POST /thung-rac/:id/khoi-phuc`) — đo trong prChuyenLopSuaSai CLSS-N153 ③. */
-export const TRAN_XOA_BAN_GIAO = { xoa: 11, khoiPhuc: 17 };   // đo 08/12: xoá 5 · khôi phục 11 câu → đo + 6
+export const TRAN_XOA_BAN_GIAO = { xoa: 11, khoiPhuc: 17, xoaMon: 30 };   // đo 08/12: xoá 5 · khôi phục 11 câu → đo + 6 · N189 (10/12) xoá Bàn giao môn một em một môn: 24 câu (tính lại việc `viecBanGiao` ~8 + chụp + bỏ môn) → đo + 6
 export const TRAN_KHAN = { bat: { cau: 30 }, tat: { cau: 29 } };
 /** KC-1b (N127): bật / tắt Khẩn việc THEO LUẬT (`POST /viec-khan`, khoá dòng) — kiểm việc bằng hàm danh sách thu hẹp theo nhóm (`nhom`). Trần = đo + 6 (ghi số đo ở tocDo.run KC1B). */
 export const TRAN_KHAN_DONG = { bat: { cau: 39 }, tat: { cau: 37 } };   // đo 02/12 (QT, việc chấm): bật 33 · tắt 31 câu → đo + 6 (không `nhom` = 1306 câu → nay 400)

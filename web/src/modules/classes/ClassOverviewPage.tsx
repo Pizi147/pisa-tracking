@@ -25,6 +25,7 @@ import { useSession } from '../../lib/session.tsx';
 import { TabTongKetLop } from './TabTongKetLop.tsx';
 import { ThanhViecLop, duongViecLop, laGvThuan, useViecLop } from './ThanhViecLop.tsx';
 import { moCaDong } from '../congViec/lamTaiCho.ts';
+import { BocThan } from '../congViec/KhungViecChung.tsx';
 import { chipViecLop } from '../congViec/LopCuaToi.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { CuoiKhoaLop } from './CuoiKhoaLop.tsx';
@@ -260,10 +261,21 @@ export default function ClassOverviewPage() {
       {viec === 'lich-su-gop-y' && <LichSuThayDoi loai="gop-y" id={data.id} dong2={[t('Góp ý hàng tuần'), data.code]} onClose={dong} />}
       {/* ĐB-2 (N115): panel việc Bàn giao rộng 60 % như Công việc. */}
       <PanelViec60.Provider value>
-      {viec === 'ban-giao' && <BanGiaoPanel classId={bg.lop ?? data.id} mon={bg.mon} lenhId={bg.lenhId} onClose={dong} onDone={xong} />}
+      {/* N189 (chủ SP 10/12): dải / `?viec=ban-giao` mở việc Bàn giao CÙNG khung Công việc (Phụ trách · Hạn · Theo dõi · Tuyến · ⋯ Xoá việc) — khung id như
+          máy chủ (`mywork` 2e): lớp nguồn · lớp × môn (gộp: môn đầu) · phiếu đổi GV. "Sắp nhận" (phiếu lớp khác, chỉ đọc) và đọc theo lệnh: không phải việc → không khung. */}
+      {viec === 'ban-giao' && (
+        <BocThan k={bg.lop && bg.lop !== data.id ? null : bg.mon ? { loai: 'ban_giao_mon', id: null, lopId: data.id, mon: bg.mon.split(',')[0] } : { loai: 'ban_giao', id: data.id }}
+          onXoa={() => { dong(); xong(); }}>
+          <BanGiaoPanel classId={bg.lop ?? data.id} mon={bg.mon} lenhId={bg.lenhId} onClose={dong} onDone={xong} />
+        </BocThan>
+      )}
       {/* BAN-GIAO-2: chuông "Đã có bàn giao" khi em chưa vào lớp (GV lớp mới chưa xem được hồ sơ em) — đọc phiếu theo lệnh tại trang lớp. */}
       {bgLenh > 0 && <BanGiaoPanel docLenh={bgLenh} onClose={() => doiThamSo({ 'ban-giao': null })} onDone={() => {}} />}
-      {bgGv !== null && <BanGiaoGvPanel id={bgGv} onClose={() => setBgGv(null)} onDone={xong} />}
+      {bgGv !== null && (
+        <BocThan k={{ loai: 'ban_giao_gv', id: bgGv }} onXoa={() => { setBgGv(null); xong(); }}>
+          <BanGiaoGvPanel id={bgGv} onClose={() => setBgGv(null)} onDone={xong} />
+        </BocThan>
+      )}
       </PanelViec60.Provider>
       {(viec === 'thong-tin' || viec === 'phan-cong') && (
         <ThongTinLopPanel lop={data} phan={viec === 'phan-cong' ? 'phan-cong' : null} onClose={dong} onDone={xong} oMo={viec === 'phan-cong' ? oPc : null}
