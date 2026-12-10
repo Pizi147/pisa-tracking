@@ -2055,6 +2055,7 @@ api.get('/hoc-vien-lop', requireAuth, wrap((req, res) => {
   return nhoDoc(`${JSON.stringify(p)}|${req.originalUrl}|${req.get('x-lu-ghi') ?? ''}`, () => trangHocVienLop(req, p));
 }));
 function trangHocVienLop(req: Request, p: Principal) {
+  attemptSvc.batDiemGon();   // N201: câu điểm lô chỉ đọc cột tính toán (trang không có ô điểm chi tiết)
   /* OV-12f + SL2: góc "Đang SOS" = SOS hiện tại (`hv-sos-hien-tai`) trong phạm vi trang — không lọc tuần (link cũ `tuan=` bỏ qua). */
   const fSos = { phamVi: qStr(req, 'phamVi') ?? null, branchId: qInt(req, 'branchId') ?? null, cnNho: qInt(req, 'cnNho') ?? null, q: qStr(req, 'q') ?? null, tvv: qStr(req, 'tvv') ?? null };
   if (qStr(req, 'goc') === 'sos') return hocVienSosSvc.dangSos(p, fSos);
@@ -2082,6 +2083,7 @@ api.get('/hoc-vien-lop/ids', requireAuth, wrap((req) => hocVienLopSvc.idsHocVien
 /* OV-10b: Học viên & Lớp của TVV / CX — mỗi em một dòng theo việc của vai, chip = `chipHocVien` (cùng ô Tổng quan). */
 api.get('/hoc-vien-lop/theo-vai', requireAuth, wrap((req) => {
   const p = principalOf(req);
+  attemptSvc.batDiemGon();   // N201: như Học viên & Lớp (chỉ cờ / số của em, không ô điểm chi tiết)
   if (qStr(req, 'theoTrang') !== '1') return hocVienTheoVai(p, { phamVi: qStr(req, 'phamVi'), branchId: qInt(req, 'branchId') });
   /* TD-NGUOI: trang Học viên gửi CÙNG tham số phạm vi của `/hoc-vien-lop` → chọn phạm vi bằng chính `phamViTrang` (như trang trả về), để web gọi song song
      thay vì chờ `/hoc-vien-lop` về rồi mới gọi (bớt một lượt mạng). Kết quả như cũ: chi nhánh đang xem → `chi-nhanh`, còn lại mặc định của vai. */
@@ -2763,6 +2765,7 @@ api.get('/tong-quan/v5', requireAuth, wrap((req) => {
     const k = khoangOf(req) ?? khoangChiNhanhMacDinh(demoToday());
     return chiNhanhSvc.chiNhanhV2(principalOf(req), { branchId: qInt(req, 'branchId') ?? null, ct: chuongTrinhTuThamSo(qStr(req, 'ct')), tu: k.tu, den: k.den });
   }
+  attemptSvc.batDiemGon();   // N201: như Học viên & Lớp
   const tq = tongQuanV5Svc.tongQuanV5(principalOf(req), { branchId: qInt(req, 'branchId') ?? null, ct: chuongTrinhTuThamSo(qStr(req, 'ct')), ky: khoangOf(req), gon: qStr(req, 'gon') === '1' });
   /* D-03: bỏ `kemBaoCao` + `GET /phan-tich/bao-cao` (không client nào gọi; web Báo cáo dùng `baoCao=chi-nhanh` + `/phan-tich/bao-cao/o`). */
   /* NHẸ HƠN PR-3 (PTA rà #2002, Turso): Tổng quan Head / Quản trị / Admin — kèm CHÍNH `dong` Công việc "Tất cả" (`myWork` nguoi=tat-ca, cùng hàm, cùng quyền
