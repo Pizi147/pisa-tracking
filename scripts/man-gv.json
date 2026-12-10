@@ -62,6 +62,7 @@
  "web/src/modules/classes/thaoTacDongHocVien.tsx",
  "web/src/modules/classes/xuatPdfBaoCaoPh.ts",
  "web/src/modules/congViec/BangNhom.tsx",
+ "web/src/modules/congViec/BinhLuanViec.tsx",
  "web/src/modules/congViec/CaseLo.tsx",
  "web/src/modules/congViec/ChamSpeakingMuc.tsx",
  "web/src/modules/congViec/ChonNguoiXem.tsx",

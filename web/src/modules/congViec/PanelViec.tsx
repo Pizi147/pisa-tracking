@@ -56,6 +56,7 @@ import { KhoiTheoDoiCase, caseCuaViec } from './KhoiTheoDoiCase.tsx';
 import { khoaChamTheoDoi, useTheoDoiViec } from './theoDoiViec.tsx';
 import { dauTuViec } from './dauPanelViec.tsx';
 import { PanelXemViec } from './PanelXemViec.tsx';
+import { BinhLuanViec } from './BinhLuanViec.tsx';
 const PanelChotNgayThi = lazyHop(() => import('./PanelSauThi.tsx').then((x) => x.PanelChotNgayThi));
 const PanelSauThi = lazyHop(() => import('./PanelSauThi.tsx').then((x) => x.PanelSauThi));
 const PanelBaoPhTvv = lazyHop(() => import('./PanelBaoPhTvv.tsx').then((x) => x.PanelBaoPhTvv));
@@ -435,6 +436,7 @@ function PanelViecChinhSos({ it, onDong, onTiep }: { it: WorkItem; onDong: () =>
           <TuyenViec g={cha ? khoiCuaCha(cha) : null} tuyen={data} anCha anCase />
           {/* PR SOS-chính (mockup v30 d9, N87): "+ Thêm việc con" dưới Tuyến — việc tay gắn việc chính (`chaLoai` 'sos'). */}
           {cha && <MucViecCon g={khoiCuaCha(cha)} chaLoai="sos" onDoi={reload} coTuyen />}
+          {cha && <BinhLuanViec loai="sos" id={cha.attemptId} />}
           {cha && (() => { const ls = dongLichSuGiao(khoiCuaCha(cha), hn).sort((a, b) => b.luc.localeCompare(a.luc)); return (
             <LichSuGap menu so={ls.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
               <DsLichSu dong={ls.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />

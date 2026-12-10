@@ -77,6 +77,7 @@ export const COT_TRO_TAI_KHOAN: readonly { bang: string; cot: string; loai: Loai
   c('task_groups', 'tao_boi', DV, 'nhóm công việc'),   // VH-1
   c('viec_mo_ta', 'sua_boi', DV, 'mô tả việc'),   // VH-1b
   c('viec_ten', 'sua_boi', DV, 'tên việc'),   // N167 tên ghi đè
+  c('viec_binh_luan', 'nguoi_id', DV, 'bình luận việc'),   // N194
   c('viec_ket_qua', 'sua_boi', DV, 'kết quả việc'),   // CV-M2
   c('viec_khan', 'boi', DV, 'giao việc'), c('viec_khan_dong', 'boi', DV, 'giao việc'),   // KHAN (N84) · KC-1b (N127)
   c('viec_theo_doi', 'user_id', DV, 'giao việc'), c('viec_theo_doi', 'them_boi', DV, 'giao việc'), c('viec_giao_lan', 'boi', DV, 'giao việc'),

@@ -9,6 +9,7 @@ import { MucViecCon, TuyenViec } from './MucViecCon.tsx';
 import { dauTuViec } from './dauPanelViec.tsx';
 import { lucVn } from './gioVn.ts';
 
+import { BinhLuanViec } from './BinhLuanViec.tsx';
 /** N152: khoá dòng `xem_viec:{tuyến loai:khoa}|{việc loai:id}` (`moBuocChung`) → đường đọc chỉ xem qua tuyến. */
 export const duongXemViec = (key: string): string => {
   const [tuyen, viec] = key.slice('xem_viec:'.length).split('|');
@@ -33,6 +34,7 @@ export function PanelXemViec({ it, onDong }: { it: WorkItem; onDong: () => void 
               việc, máy chủ gửi kèm) — chỉ khác: máy chủ tắt mọi cờ làm / sửa. */}
           <KhoiGiaoViec g={g} dat={() => {}} reload={reload} tenHv={it.studentName || undefined} moTaMacDinh={g.loai === 'phoi_hop' ? `${g.tieuDe}.` : undefined} />
           {g.tuyen ? <TuyenViec g={g} tuyen={g.tuyen} anCha /> : <MucViecCon g={g} onDoi={reload} />}
+          <BinhLuanViec loai={g.loai} id={g.id} />
           {lichSu.length > 0 && <LichSuGap menu so={lichSu.length} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
             <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
           </LichSuGap>}

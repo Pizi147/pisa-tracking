@@ -15,6 +15,7 @@ import { PanelBaoPhTvv } from './PanelBaoPhTvv.tsx';
 import { KhoiGiaoViec, dongLichSuGiao, thaoTacChung, useGiaoViec, type KhoiGv, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
 import { DauEmBaoPh, chiXemAi, ThanEmBaoPh, useEmBaoPh, type EmLo } from './KhoiEmBaoPh.tsx';
 
+import { BinhLuanViec } from './BinhLuanViec.tsx';
 type Con = NonNullable<WorkItem['con']>[number];
 /** Chữ nguồn của lô (dòng việc) → tiêu đề nói rõ việc (mockup v35: "Gọi PH báo kết quả Progress · 3 HV"). */
 const nguonCua = (it: WorkItem) => (it.con?.[0]?.contextLabel ?? it.contextLabel ?? '').split(' · ').map((x) => dich(x));
@@ -110,6 +111,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
           </ul>
         )}
         {/* PTA chốt 09/12 (XM ⋯ mockup p1): không ⋯ một mục — Nhật ký gập cuối lô, cùng kiểu panel lẻ (đổi người / hạn / theo dõi của lô). */}
+        <BinhLuanViec loai="bao_ph" id={gv.g?.id} />
         <LichSuGap menu so={gv.g?.lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
           <DsLichSu dong={dongLichSuGiao(gv.g, hn).sort((a, b) => b.luc.localeCompare(a.luc)).map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
         </LichSuGap>

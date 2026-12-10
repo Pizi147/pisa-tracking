@@ -819,6 +819,12 @@ export function dungTuyenLo(p: Principal, keys: readonly KhoaTuyen[]): Tuyen[] {
  * `GET /tuyen/:loai/:khoa` — Đang theo dõi, Chờ duyệt mở dòng. PTA rà #2231 P2-10: không có tuyến và ngoài quyền cùng MỘT mã 404, cùng chữ
  * (không đoán được em có đang bị xử lý vi phạm / có lượt SOS hay không).
  */
+/** N194: cổng ĐỌC của `dungTuyen` (cùng 404), không dựng phần xuất — bình luận việc chính SOS (panel mở qua tuyến). */
+export function kiemXemTuyen(p: Principal, k: KhoaTuyen): void {
+  const t = dungLo([k])[0];
+  if (!t || !xemKhung(p, t)) throw notFound('Không tìm thấy tuyến việc.');
+}
+
 export function dungTuyen(p: Principal, k: KhoaTuyen): Tuyen {
   const t = dungLo([k])[0];
   if (!t || !xemKhung(p, t)) throw notFound('Không tìm thấy tuyến việc.');

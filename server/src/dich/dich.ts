@@ -16,6 +16,7 @@ import { quyenBc, type LopBc } from '../classes/baoCaoPh.ts';
 import { HttpError, badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { LOAI_GIAO, xemGiaoViec, type LoaiGiao } from '../worklist/giaoViec.ts';
 import { xemViecBaoPh } from '../yThuc/baoPhTvv.ts';
+import { congBinhLuan, docLoaiBinhLuan } from '../worklist/binhLuan.ts';
 import { ENTRY_SKILLS, PERMISSIONS, canDich, tachTenMoTa } from '../../../shared/domain/index.ts';
 
 type Dong = { chu: string | null; studentId: number | null };
@@ -77,6 +78,16 @@ export const NGUON_DICH: Record<string, Nguon> = {
       /* Trao đổi với PH vi phạm đang mở: panel TVV in bối cảnh đủ (kèm ghi chú GVCN — `PanelBaoPhTvv` moTaMd) → dịch đúng chữ đó. */
       const bc = cot === 'bao_ph' && !g.moTa?.noiDung && g.hoanThanh ? xemViecBaoPh(p, id).boiCanh : null;
       return { chu: g.moTa?.noiDung || (bc?.viPham.length ? bc.noiDung : null) || g.moTaTuDong || null, studentId: g.studentId };
+    },
+  },
+  /* N194: bình luận trong việc — quyền = đọc việc (`dsBinhLuan` cùng cổng); dòng đã xoá không dịch. */
+  viec_binh_luan: {
+    cot: ['noi_dung'],
+    doc: (p, id) => {
+      const r = mot('SELECT loai, ref_id, noi_dung, xoa_luc FROM viec_binh_luan WHERE id = ?', id);
+      if (!r || r.xoa_luc) throw notFound();
+      congBinhLuan(p, docLoaiBinhLuan(r.loai), r.ref_id);
+      return { chu: r.noi_dung, studentId: null };
     },
   },
   /* Ghi chú GVCN của lần xử lý (panel Trao đổi với PH). */

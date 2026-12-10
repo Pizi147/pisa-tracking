@@ -743,6 +743,7 @@ export async function runPrDonATests(t: YThucTestKit) {
     '/students/': 'PanelViec (OV-13b) — panel Trao đổi với PH về kết quả Test, chỉ khi bấm việc ở Tổng quan GV',
     /* OV-13b: Tổng quan GV mở việc tại chỗ (`PanelViec`) — cây panel việc chỉ gọi khi bấm một việc, không lúc mở trang. */
     '/attachments': 'PanelViec (OV-13b) — chỉ khi bấm việc',
+    '/binh-luan/': 'N194: khối Bình luận trong panel việc — chỉ khi bấm mở việc',
     '/giao-viec/meeting/': 'KC-3 (N126 ①): bấm tên bước Meeting ở Tuyến — đọc khối việc để biết lượt Phối hợp (moBuocChung), chỉ khi bấm',
     '/tuyen/phoi_hop/': 'BangPhoiHop (TUYEN-2) — khay một HV, chỉ khi bấm mở tuyến của HV',
     '/tuyen/': 'TheYeuCau (TUYEN-3) — khối Tuyến của thẻ Ý thức, chỉ khi mở dòng Chờ duyệt',

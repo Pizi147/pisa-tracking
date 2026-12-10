@@ -27,6 +27,7 @@ import { buocDaiDien } from '../yThuc/viecCuaBuoc.ts';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
 import { KhoiTheoDoiCase } from './KhoiTheoDoiCase.tsx';
 
+import { BinhLuanViec } from './BinhLuanViec.tsx';
 /** `GET /my-work/theo-doi` (máy chủ `viecTheoDoi`). */
 /** VH-1: việc Vận hành (`van_hanh`) cũng có người theo dõi — không gắn học viên (`studentId` null), panel = panel Vận hành sẵn có. */
 /** PR Theo dõi việc: + việc chấm / Báo cáo PH / Case (máy chủ `nhomTheoDoiViec`, câu riêng). */
@@ -251,6 +252,7 @@ function PanelTheoDoiChung({ d, onDong }: { d: DongTd; onDong: () => void }) {
           <DaiChiXem g={g} onBo={onDong} />
           {g.meeting && <PhanMeeting g={g} dat={dat} reload={reload} />}
           <KhoiGiaoViec g={g} dat={dat} reload={reload} />
+          <BinhLuanViec loai={g.loai} id={g.id} />
           <LichSuGap so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
             <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
           </LichSuGap>

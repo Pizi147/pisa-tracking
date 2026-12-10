@@ -121,7 +121,7 @@ export function xoaLop(p: Principal, classId: number) {
        bản ghi đảo / việc con (cha_id NULL — giữ cha_loai: không lên bảng Vận hành) rồi dòng bảng phụ. TRƯỚC khi xoá ban_giao_gv (tập id đọc từ nó). */
     const KHUNG_LOP = (l: string, r: string) => `((${l} IN ('ban_giao', 'chot_lo_trinh', 'xet_lai') AND ${r} = ?1)
       OR (${l} = 'ban_giao_mon' AND ${r} IN (SELECT id FROM viec_ban_giao_mon WHERE lop_id = ?1)) OR (${l} = 'ban_giao_gv' AND ${r} IN (SELECT id FROM ban_giao_gv WHERE class_id = ?1)))`;
-    for (const b of ['viec_theo_doi', 'viec_giao_lan', 'viec_mo_ta', 'viec_ten', 'viec_ket_qua', 'viec_khan']) chup.chay(`DELETE FROM ${b} WHERE ${KHUNG_LOP('loai', 'ref_id')}`, classId);
+    for (const b of ['viec_theo_doi', 'viec_giao_lan', 'viec_mo_ta', 'viec_ten', 'viec_binh_luan', 'viec_ket_qua', 'viec_khan']) chup.chay(`DELETE FROM ${b} WHERE ${KHUNG_LOP('loai', 'ref_id')}`, classId);
     chup.chay(`DELETE FROM viec_han_lan WHERE ${KHUNG_LOP('loai', 'viec_id')}`, classId);
     chup.chay(`DELETE FROM ghi_dao WHERE loai = 'giao_viec' AND ${KHUNG_LOP(`CASE bang WHEN 'viec_ban_giao' THEN 'ban_giao' WHEN 'viec_chot_lo_trinh' THEN 'chot_lo_trinh'
       WHEN 'viec_xet_lai' THEN 'xet_lai' WHEN 'viec_ban_giao_mon' THEN 'ban_giao_mon' WHEN 'ban_giao_gv' THEN 'ban_giao_gv' END`, 'doi_tuong_id')}`, classId);

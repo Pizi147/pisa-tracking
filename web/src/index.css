@@ -3139,6 +3139,59 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
 .o-bam.nho { height: 28px; padding: 0 8px; font-size: 13px; }
 @media (max-width: 639px) { .o-bam { height: 40px; } .o-bam.khoa { height: auto; } .kgv .o-bam:not(.khoa) { min-height: 40px; } }
 
+/* N194 (mockup v38 `binh-luan.html`): khối Bình luận trong panel việc — trên Nhật ký; trả lời thụt MỘT tầng; ô soạn gọn một hàng, gõ / focus thì mở thanh định dạng + Gửi. */
+@layer components {
+  .bl { display: grid; gap: 12px; padding-top: 18px; border-top: 1px solid var(--line); min-width: 0; }
+  .bl-dau { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 600; color: var(--text); }
+  .bl-so { min-width: 22px; height: 22px; padding: 0 6px; display: inline-grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 4px;
+    font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-dim); }
+  .bl-ds { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .bl-luong + .bl-luong { border-top: 1px solid var(--line); padding-top: 4px; }
+  .bl-dong { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0 10px; padding: 8px 8px 2px; margin: 0 -8px; border-radius: 8px; }
+  .bl-av { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line-strong);
+    font-size: 12px; font-weight: 600; color: var(--text-dim); letter-spacing: .02em; }
+  .bl-av.rong { background: none; border-style: dashed; }
+  .bl-than { min-width: 0; display: grid; gap: 2px; }
+  .bl-tren { position: relative; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; min-height: 26px; padding-right: 36px; }
+  .bl-ten { font-size: 14px; font-weight: 600; color: var(--text); }
+  .bl-vai { font-size: 13px; font-weight: 500; color: var(--text-dim); }
+  .bl-luc { font-size: 13px; color: var(--text-faint); white-space: nowrap; }
+  .bl-luc time { font-variant-numeric: tabular-nums; }
+  .bl-them { position: absolute; right: -4px; top: -2px; }
+  .bl-them > button { width: 32px; height: 32px; }
+  .bl-nd { font-size: 14px; line-height: 1.55; color: var(--text); overflow-wrap: anywhere; }
+  .bl-duoi { display: flex; align-items: center; gap: 16px; min-height: 28px; }
+  .bl-duoi .link, .bl-goi .link { position: relative; font-size: 13px; font-weight: 600; color: var(--text-dim); background: none; border: 0; padding: 0; cursor: pointer; }
+  .bl-duoi .link::after { content: ""; position: absolute; inset: -8px -6px; }
+  .bl-duoi .link:hover, .bl-goi .link:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+  .bl-dong.to { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); transition: background 1.2s ease 1.5s; }
+  .bl-dong.xoa { padding-top: 8px; padding-bottom: 8px; align-items: center; }
+  .bl-xoa { margin: 0; font-size: 13px; font-style: italic; color: var(--text-faint); }
+  .bl-con { margin-left: 14px; padding-left: 24px; border-left: 1px solid var(--line-strong); display: grid; gap: 2px; margin-bottom: 6px; }
+  .bl-tra { display: grid; gap: 6px; padding: 8px 0 6px; }
+  .bl-tra-dau { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 500; color: var(--text-dim); }
+  .bl-tra-dau b { color: var(--text); font-weight: 600; }
+  .bl-o { display: grid; min-width: 0; }
+  /* gọn: một hàng 44, không thanh — có chữ (`.mo`) hoặc đang gõ thì mở */
+  .bl-o:not(.mo):not(:focus-within) .vb-soan-o { min-height: 44px; border-radius: 8px; }
+  .bl-o:not(.mo):not(:focus-within) .vb-thanh { display: none; }
+  .bl-o .vb-thanh-phai .btn { height: 32px; padding: 0 16px; }
+  .bl-o.dang-sua .vb-soan-o { min-height: 60px; }
+  .bl-loi { margin: 6px 0 0; font-size: 13px; font-weight: 500; color: rgb(var(--late-rgb)); }
+  .bl-goi { margin: 0; font-size: 13px; color: var(--text-faint); }
+  .bl :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 639px) {
+    .bl-con { margin-left: 13px; padding-left: 15px; }
+    .bl-dong { grid-template-columns: 24px minmax(0, 1fr); gap: 0 8px; }
+    .bl-av { width: 24px; height: 24px; }
+    .bl-them { right: -10px; top: -8px; }
+    .bl-them > button { width: 44px; height: 44px; }
+    .bl-duoi { min-height: 36px; }
+    .bl-o .vb-thanh-phai { flex: 1; justify-content: flex-end; }
+    .bl-o .vb-thanh-phai .btn { height: 40px; padding: 0 18px; }
+  }
+}
+
 /* N55 (chủ SP 19/11): tên học viên KHÔNG BAO GIỜ bị cắt "…" — hết chỗ thì xuống dòng ở chỗ cách. Ngoài @layer để thắng `truncate` /
    `whitespace-nowrap` / `line-clamp` và luật cắt chung của ô bảng (`.bang td[data-kieu="ten"]`). Phép kiểm nguồn: `scripts/kiem-ten-hv.mjs`. */
 .ten-hv { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; -webkit-line-clamp: none; }

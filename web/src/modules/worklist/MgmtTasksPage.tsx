@@ -30,6 +30,7 @@ import { fmtDate } from '../../lib/format.ts';
 import { HOP_DON_VI_BAT, TRAN_CHU_DAI, nhanTienDoVh } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
+import { BinhLuanViec } from '../congViec/BinhLuanViec.tsx';
 import {
   ENTRY_SKILLS, ENTRY_SKILL_LABEL, TASK_PROGRESS, TASK_PROGRESS_LABEL,
   TASK_PROGRESS_NEEDS_REASON, dsLoi, duocGiao, giaTriDauGiaoViec, moiKhoaGui,
@@ -308,6 +309,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
             </section>
           )}
 
+          <BinhLuanViec loai="van_hanh" id={data.id} />
           <LichSuGap menu so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
             {lichSu.length === 0 ? <p className="m-0 text-xs text-faint">{t('Chưa có cập nhật nào.')}</p> : (
               <ul className="m-0 mt-1 list-none space-y-2 p-0">
