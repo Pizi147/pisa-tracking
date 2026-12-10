@@ -606,6 +606,9 @@
   .bg-o-mon { display: flex; align-items: flex-start; gap: 8px; min-height: 40px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--o-nhap-nen, var(--surface)); }
   .bg-o-mon:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
   .bg-o-mon > textarea { flex: 1; min-width: 0; min-height: 38px !important; padding: 9px 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; outline: none; }
+  .bg-o-mon > .bg-o-mon-bo { flex: none; align-self: flex-start; margin: 4px -6px 0 0; min-width: 32px; justify-content: center; padding-inline: 0; color: var(--text-faint); }
+  .bg-o-mon > .bg-o-mon-bo:hover { color: var(--text); }
+  @media (max-width: 639px) { .bg-o-mon > .bg-o-mon-bo { min-width: 44px; min-height: 44px; margin-top: 0; } }
   .bg-o-mon-nhan { flex: none; padding-top: 10px; font-size: 13px; font-weight: 700; line-height: 20px; color: var(--text-dim); }
   /* CV-5c (mockup v30 d20 `.can-cu` · `.lc`): panel Thi thật — dải căn cứ (nhãn mờ + giá trị đậm) và bảng điểm một hàng (L R W S ô 68×44, Overall mép phải). */
   .tt-can-cu { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; min-height: 42px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; }

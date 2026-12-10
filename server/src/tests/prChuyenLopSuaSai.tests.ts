@@ -12,6 +12,7 @@ export async function runPrChuyenLopSuaSaiTests(t: any) {
   const banGiao: any = await import('../classes/banGiao.ts');
   const dai: any = await import('../classes/daiChuyenLop.ts');
   const xbg: any = await import('../classes/xoaBanGiao.ts');
+  const giaoViecSvc: any = await import('../worklist/giaoViec.ts');
   const rac: any = await import('../platform/khoiPhucRac.ts');
   const hl: any = await import('../students/hangLoat.ts');
   const yeuCau: any = await import('../duyet/yeuCau.ts');
@@ -292,5 +293,33 @@ export async function runPrChuyenLopSuaSaiTests(t: any) {
     assert(tt() === 'huy', 'đổi GV: xoá → huy');
     rac.khoiPhucRac(P.mbManager, t3);
     assert(tt() === 'mo', 'đổi GV: khôi phục → mo');
+  }));
+
+  check('CLSS-N189 · Xoá việc Bàn giao môn (chủ SP 10/12): bỏ các môn của việc khỏi phiếu em chưa ghi (việc GVCN giữ), chỉ Head / QT, Hoàn tác trả lại, sửa sau khi xoá → 409', () => thu(() => {
+    const ft = lop('MB FT 101');
+    const sid = emCua('MB FT 101');
+    lenh.raLenh(P.mbManager, { lopNguonId: ft, boiCanh: 'giua-khoa', tuanChung: llt.xemChuyenLop(P.mbManager, sid).tuanChon[1],
+      dongs: [lenh.dongTuBody({ studentId: sid, huong: 'chuyen_lop', toClassId: lop('MB FT 102'), lyDo: 'Thử' })] });
+    const ds = () => { xoaNho(); return banGiao.viecBanGiao(null, null, [ft]).filter((v: any) => v.emIds.includes(sid)); };
+    const mon = () => ds().filter((v: any) => v.loai === 'gvbm');
+    const v0 = mon()[0];
+    assert(!!v0 && ds().some((v: any) => v.loai === 'gvcn'), `có việc GVBM + GVCN trước khi xoá: ${JSON.stringify(ds())}`);
+    const m0 = v0.mon.split(',')[0];
+    const khung = giaoViecSvc.moBanGiaoMon(P.mbManager, { lopId: ft, mon: m0 }).id as number;
+    const gv = loadPrincipal(v0.userId);
+    assert(ma(() => xbg.xoaBanGiao(gv, 'ban_giao_mon', khung)) === 403, 'GV không xoá được');
+    const conMon = mon().filter((v: any) => !v.mon.split(',').includes(m0)).length;
+    xoaNho(); const c0 = soCauSql();
+    const { thungRacId } = xbg.xoaBanGiao(P.mbManager, 'ban_giao_mon', khung);
+    const cauXoa = soCauSql() - c0;
+    console.log(`    đo N189: xoá Bàn giao môn ${cauXoa} câu`);
+    assert(cauXoa <= TRAN_XOA_BAN_GIAO.xoaMon, `xoá Bàn giao môn ${cauXoa} câu > trần`);
+    assert(mon().length === conMon && ds().some((v: any) => v.loai === 'gvcn'), `xoá → hết việc môn ${v0.mon}, GVCN còn: ${JSON.stringify(ds())}`);
+    assert(ma(() => xbg.xoaBanGiao(P.mbManager, 'ban_giao_mon', khung)) === 400, 'xoá lần hai → 400');
+    rac.khoiPhucRac(P.mbManager, thungRacId);
+    assert(mon().some((v: any) => v.mon === v0.mon), `Hoàn tác → việc môn trở lại: ${JSON.stringify(mon())}`);
+    const t2 = xbg.xoaBanGiao(P.admin, 'ban_giao_mon', khung).thungRacId;
+    conn.prepare(`UPDATE lenh_chuyen_lop SET sua_luc = ? WHERE student_id = ? AND trang_thai = 'cho'`).run('2099-01-01', sid);
+    assert(ma(() => rac.khoiPhucRac(P.mbManager, t2)) === 409, 'đã sửa phiếu sau khi xoá → 409');
   }));
 }

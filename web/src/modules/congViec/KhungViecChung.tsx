@@ -11,7 +11,7 @@ import { t } from '@shared/i18n/index.ts';
 /**
  * LPB-3 (N73 ⑤, mockup v28 L6a–L6d): KHUNG VIỆC CHUNG trên panel SẴN CÓ của việc TVV (Chốt ngày thi · Bước tiếp · KQ thi thật), Bàn giao (lớp · môn · đổi GV) và
  * việc Head (Chốt lộ trình · Xét lại · Xếp lịch MT). Dòng Công việc mang `khungViec` (máy chủ LPB-1) → `BocThan` → `KhungPanel` bọc thân panel chính:
- * khối Phụ trách · Hạn · Theo dõi trên cùng, thân panel giữ nguyên, rồi Việc con + Lịch sử giao. Panel mở ở chỗ khác (hồ sơ lớp / HV) → không bọc.
+ * khối Phụ trách · Hạn · Theo dõi trên cùng, thân panel giữ nguyên, rồi Việc con + Lịch sử giao. N189: hồ sơ lớp (dải Bàn giao) bọc cùng khung; phiếu chỉ đọc thì không.
  * Bàn giao môn chưa có dòng (`id` null) → `POST /giao-viec/ban_giao_mon/mo` một lần khi mở (máy chủ kiểm quyền; lỗi → không vẽ khối, thân panel vẫn dùng được).
  */
 /** Khe cuối khung: phần cuối riêng của panel (link Lịch sử của panel) nằm SAU Việc con (mockup L6a: Việc con → Lịch sử). */

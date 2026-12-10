@@ -1323,7 +1323,7 @@ export type KhoiGiaoViec = {
   tenMay: string; tenRieng: string | null; coTheSuaTen: boolean;
   /** KHAN (N84): cờ Khẩn cấp · người xem bật / tắt được (người giao · Head / Quản trị / CX / GĐCN của chi nhánh; việc đang mở). */
   khan: boolean; coTheKhan: boolean;
-  /** N153 ③: Xoá việc (Thùng rác + Hoàn tác) — chỉ Bàn giao chuyển lớp / đổi GV đang mở; cùng nhóm quyền với Khẩn của chi nhánh (`xoaBanGiao.ts`). */
+  /** N153 ③ + N189: Xoá việc (Thùng rác + Hoàn tác) — chỉ Bàn giao chuyển lớp / môn / đổi GV đang mở; cùng nhóm quyền với Khẩn của chi nhánh (`xoaBanGiao.ts`). */
   coTheXoa: boolean;
   /** Mỗi lần đổi người / theo dõi / hạn / phần Meeting, cũ trước: `truong` phu_trach | theo_doi | han | xong | sua | mo_lai. */
   lichSu: { truong: string; cu: string | null; moi: string | null; cuTen: string | null; moiTen: string | null; nguoi: string | null; luc: string }[];
@@ -1520,7 +1520,7 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
       : mt.noi_dung != null ? { noiDung: mt.noi_dung, suaBoi: mt.full_name ?? null, suaLuc: mt.sua_luc } : null, coTheSuaMoTa: coTheSuaMoTa(p, v), viecCon: con,
     ...tenKhoi(v), coTheSuaTen: quyenTuyen(p, v),
     khan: !!mt.khan && v.mo, coTheKhan: v.mo && coTheKhan(p, v),   // rà #2373: chỉ việc còn mở
-    coTheXoa: v.mo && (loai === 'ban_giao' || loai === 'ban_giao_gv') && quanKhanCn(p, v.branchId),
+    coTheXoa: v.mo && (loai === 'ban_giao' || loai === 'ban_giao_mon' || loai === 'ban_giao_gv') && quanKhanCn(p, v.branchId),   // N189: + Bàn giao môn
     quanViecCon: v.mo && (v.phuTrach.includes(p.userId) || quanLyVanHanh(p, { branchId: v.branchId })),
     lichSu: lan.map((l) => ({ truong: l.truong, cu: l.cu ?? null, moi: l.moi ?? null, cuTen: CHU_LICH_SU.has(l.truong) ? null : tenSo(l.cu), moiTen: CHU_LICH_SU.has(l.truong) ? null : tenSo(l.moi),   /* VH-1b: mô tả "12" không phải id người */ nguoi: l.nguoi ?? null, luc: l.luc })),
     ...(loai === 'meeting' ? { meeting: {

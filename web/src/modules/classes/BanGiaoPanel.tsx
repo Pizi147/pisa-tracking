@@ -215,16 +215,8 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
    */
   const boDuoc = !chiDoc && (ghi || dto.nguoiXem.ql) && !!em && em.trangThaiLenh !== 'huy';
   const boMon = async (e: PhieuEm, m: { ma: string; ngan: string }, bo: boolean) => {
-    const goi = (b: boolean) => api.post(`/lenh-chuyen/${e.lenhId}/ban-giao-mon/bo`, { mon: m.ma, bo: b });
-    const lamMoi = () => { invalidate('/lenh-chuyen'); invalidate('/classes'); invalidate('/my-work'); invalidate('/students'); reload(); };
     setBusy(true);
-    try {
-      await goi(bo);
-      lamMoi();
-      if (bo) toast.hoanTac(t('Đã bỏ môn {mon} khỏi bàn giao {ten}', { mon: m.ngan, ten: e.ten }), async () => {
-        try { await goi(false); lamMoi(); } catch (x: any) { toast.push('error', x.message); }
-      });
-    } catch (x: any) { toast.push('error', x.message); } finally { setBusy(false); }
+    try { await boMonPhieu(toast, e, m, bo, reload); } finally { setBusy(false); }
   };
   /*
    * N126 ⑩ · N128 ② (chủ SP 02/12): câu từng môn = ô bấm là viết, tự lưu khi rời ô (như Bàn giao môn) — bỏ "Viết" + Lưu + Đóng. GVCN / Head viết thay phần GVBM
@@ -508,6 +500,19 @@ function monMo(mon: string | null | undefined, monToi: readonly string[]): strin
 
 type TtO = 'idle' | 'go' | 'dang' | 'xong' | 'loi';
 
+/** L05 c7: bỏ / khôi phục MỘT môn khỏi bàn giao của em, Hoàn tác ngắn — phiếu GVCN và bảng Bàn giao môn (N192) dùng chung. */
+async function boMonPhieu(toast: ReturnType<typeof useToast>, e: PhieuEm, m: { ma: string; ngan: string }, bo: boolean, reload: () => void) {
+  const goi = (b: boolean) => api.post(`/lenh-chuyen/${e.lenhId}/ban-giao-mon/bo`, { mon: m.ma, bo: b });
+  const lamMoi = () => { invalidate('/lenh-chuyen'); invalidate('/classes'); invalidate('/my-work'); invalidate('/students'); reload(); };
+  try {
+    await goi(bo);
+    lamMoi();
+    if (bo) toast.hoanTac(t('Đã bỏ môn {mon} khỏi bàn giao {ten}', { mon: m.ngan, ten: e.ten }), async () => {
+      try { await goi(false); lamMoi(); } catch (x: any) { toast.push('error', x.message); }
+    });
+  } catch (x: any) { toast.push('error', x.message); }
+}
+
 function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep = null }: Chung & { mons: string[] }) {
   const toast = useToast();
   const { homNay } = useNgayNghiepVu();
@@ -599,6 +604,13 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
       reload();
     } catch (er: any) { setTt((x) => ({ ...x, [k(e, m)]: { tt: 'loi', loi: er.message } })); }
   };
+  /* N192 (chủ SP 10/12): GVCN lớp nguồn / QL bỏ (✕) từng môn chưa ghi ngay trong bảng Bàn giao môn — cùng đường L05 c7 của phiếu GVCN; lui = Hoàn tác / "Khôi phục". */
+  const boDuoc = (e: PhieuEm) => ((dto.nguoiXem.xemTuNguon && dto.nguoiXem.xacNhan) || dto.nguoiXem.ql) && e.trangThaiLenh !== 'huy';
+  const [boBan, setBoBan] = useState(false);
+  const boMon = async (e: PhieuEm, m: { ma: string; ngan: string }, bo: boolean) => {
+    setBoBan(true);
+    try { await boMonPhieu(toast, e, m, bo, reload); } finally { setBoBan(false); }
+  };
   const conThieu = dem.filter((x) => x.can > x.da);
   /* PTA rà #2449: HV còn ô trống lên đầu (thay "Còn n HV ↑"). */
   const dsHang = useXepThieuDau(dto.ds, (e) => e.lenhId, (e) => Number(mons.every((m) => !can(e, m) || daCo(e, m))));
@@ -659,7 +671,13 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
                 const s0 = tt[k(e, m)];
                 return (
                   <span key={m} className="min-w-0">
-                    {!om ? oTrong(`${mDs[i].ngan}  ${t('Không học {mon} · không cần bàn giao', { mon: mDs[i].ngan })}`)
+                    {!om && e.monBo.some((x) => x.ma === m) ? (
+                      <span className="flex min-h-[44px] items-center gap-1 rounded-lg border border-dashed px-2.5 text-[13px] text-slate-500 sm:min-h-[40px]" style={{ borderColor: 'var(--line-strong)' }}>
+                        <s className="mr-1 font-semibold">{mDs[i].ngan}</s>{t('Đã bỏ khỏi bàn giao')}
+                        {boDuoc(e) && <> · <button type="button" className="min-h-[44px] border-0 bg-transparent p-0 font-semibold text-[color:var(--accent)] hover:underline disabled:opacity-60 sm:min-h-0"
+                          disabled={boBan} aria-label={t('Khôi phục môn {mon} vào bàn giao {ten}', { mon: mDs[i].ngan, ten: e.ten })} onClick={() => void boMon(e, mDs[i], false)}>{t('Khôi phục')}</button></>}
+                      </span>
+                    ) : !om ? oTrong(`${mDs[i].ngan}  ${t('Không học {mon} · không cần bàn giao', { mon: mDs[i].ngan })}`)
                       : om.cungGv && !cu ? oTrong(`${mDs[i].ngan}  ${t('Cùng GV · không cần bàn giao')}`) : <>
                       <span className="bg-o-mon"><span className="bg-o-mon-nhan" aria-hidden>{mDs[i].ngan}</span>
                       {/* GD-20b (chủ SP duyệt #1745): ô tự giãn theo chữ, xuống dòng — không cắt câu. Một câu: Enter không xuống dòng. */}
@@ -674,7 +692,11 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
                           oCua(e, m).go(ev.target.value);
                           setTt((x) => ({ ...x, [k(e, m)]: { tt: x[k(e, m)]?.tt === 'dang' ? 'dang' : 'go' } }));
                         }}
-                        onBlur={() => void ghi(e, m)} /></span>
+                        onBlur={() => void ghi(e, m)} />
+                      {boDuoc(e) && !khoa && !(cu && !om.lamLai) && s0?.tt !== 'xong' && !(chu[k(e, m)] ?? '').trim() && (
+                        <button type="button" className="btn btn-sm btn-ghost bg-o-mon-bo" disabled={boBan} title={t('Bỏ môn này khỏi bàn giao')}
+                          aria-label={t('Bỏ môn {mon} khỏi bàn giao {ten}', { mon: mDs[i].ngan, ten: e.ten })} onClick={() => void boMon(e, mDs[i], true)}>✕</button>
+                      )}</span>
                       {!khoa && oTrongChen(e, m) && (() => {
                         const x = goiY(e, m);
                         if (!x) return null;
