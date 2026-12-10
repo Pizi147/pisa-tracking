@@ -11,7 +11,7 @@ import { demoToday } from '../demoConfig.ts';
 import { coNho, coKhoa, datNho, nho, xoaNho } from '../platform/nguCanhRequest.ts';
 import { QUAY_LAI_SQL } from '../students/tamDung.ts';
 import {
-  bacHienTai, bacKeTiep, batBuocTu, chuoiThang, nhomEm, trangThaiViPham, hanTheoNgay, hanTai, ngayTheoGioVN,
+  NGOAI_THANG, bacCuaLoai, bacHienTai, bacKeTiep, batBuocTu, chuoiThang, nhomEm, trangThaiViPham, hanTheoNgay, hanTai, ngayTheoGioVN,
   type MeasureStatus, type NhanYThucEm, type NhomEm, type TrangThaiViPhamKq, type TrangThaiVp, type ViPhamVao,
   nhomViPham,
 } from '../../../shared/domain/index.ts';
@@ -401,3 +401,22 @@ export function nhanNhomEm(em: EmYThuc | undefined): NhanYThucEm | null {
     ? { nhom: 'qua_han', so: em.soBatBuoc || em.soMoi || 1, han: em.han ?? em.hanXem ?? em.deXuat?.han ?? null, quaHanNgay: quaHan }
     : { nhom: 'bat_buoc', so: em.soBatBuoc, han: em.han, quaHanNgay: null };
 }
+
+/**
+ * N187 (chủ SP 10/12): quyết định bậc của lần xử lý `m` so với bậc NGAY TRƯỚC nó (lần đã thực hiện có id nhỏ hơn trong chuỗi + bậc khai, như `bacSauThuHoi`)
+ * — chữ trong ngoặc ở dòng Bậc của Mô tả việc. Một lần đọc trạng thái (nhớ theo request).
+ */
+export function quyetBac(m: { id: number; student_id: number; kind: string; status: string }): string {
+  if (m.status === 'thu_hoi') return 'Thu hồi';
+  if ((NGOAI_THANG as readonly string[]).includes(m.kind)) return 'Ngoài thang';
+  const em = trangThaiYThuc([m.student_id]).get(m.student_id);
+  const truoc = !em ? 0 : bacHienTai(em.xuLy.filter((x) => x.id < m.id && x.status === 'done' && (!em.chuoi.length || (x.cycleId != null && em.chuoi.includes(x.cycleId)))),
+    em.khai?.bac ?? null, em.khai?.moc ?? null);
+  const b = bacCuaLoai(m.kind);
+  return b <= truoc ? 'Không nâng bậc' : b > truoc + 1 ? 'Vượt bậc' : 'Nâng bậc';
+}
+/** N187: "{nhãn} ({quyết định})" — nhãn đã nói thu hồi (việc báo lại) thì không lặp. */
+export const nhanCoQuyetBac = (nhan: string, m: Parameters<typeof quyetBac>[0]): string => {
+  const q = quyetBac(m);
+  return nhan.toLowerCase().includes(q.toLowerCase()) ? nhan : `${nhan} (${q})`;
+};

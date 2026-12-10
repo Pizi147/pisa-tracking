@@ -14,6 +14,8 @@ import { kiemXemCase } from '../cases/cases.ts';
 import { phieuBanGiao } from '../classes/banGiao.ts';
 import { quyenBc, type LopBc } from '../classes/baoCaoPh.ts';
 import { HttpError, badRequest, forbidden, notFound, nowIso } from '../util.ts';
+import { LOAI_GIAO, xemGiaoViec, type LoaiGiao } from '../worklist/giaoViec.ts';
+import { xemViecBaoPh } from '../yThuc/baoPhTvv.ts';
 import { ENTRY_SKILLS, PERMISSIONS, canDich, tachTenMoTa } from '../../../shared/domain/index.ts';
 
 type Dong = { chu: string | null; studentId: number | null };
@@ -65,6 +67,16 @@ export const NGUON_DICH: Record<string, Nguon> = {
       require_(p, PERMISSIONS.STUDENT_VIEW, { studentId: r.student_id }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
       const tm = tachTenMoTa(r.ten, r.description, r.category);
       return { chu: cot === 'ten' ? tm.ten : tm.moTa, studentId: r.student_id };
+    },
+  },
+  /* N187 (chủ SP 10/12): Mô tả của việc (đã lưu, không thì Mô tả lập sẵn) — `cot` = loại việc, `id` = id việc. Quyền = đọc việc (`xemGiaoViec`, `requireDoc`). */
+  giao_viec_mo_ta: {
+    get cot() { return LOAI_GIAO; },   // đọc lúc gọi: giaoViec ↔ dich nạp vòng (TDZ lúc nạp module)
+    doc: (p, id, cot) => {
+      const g = xemGiaoViec(p, cot as LoaiGiao, id);
+      /* Trao đổi với PH vi phạm đang mở: panel TVV in bối cảnh đủ (kèm ghi chú GVCN — `PanelBaoPhTvv` moTaMd) → dịch đúng chữ đó. */
+      const bc = cot === 'bao_ph' && !g.moTa?.noiDung && g.hoanThanh ? xemViecBaoPh(p, id).boiCanh : null;
+      return { chu: g.moTa?.noiDung || (bc?.viPham.length ? bc.noiDung : null) || g.moTaTuDong || null, studentId: g.studentId };
     },
   },
   /* Ghi chú GVCN của lần xử lý (panel Trao đổi với PH). */

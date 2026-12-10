@@ -228,6 +228,7 @@ export async function runPrDichTests(t: any) {
     await checkAsync('DICH-6b · mọi (bảng, cột) trong danh sách đọc được chữ của dòng có chữ (Quản trị) — không lỗi SQL', async () => {
       let thu = 0;
       for (const [bang, n] of Object.entries(svc.NGUON_DICH) as [string, any][]) {
+        if (bang === 'giao_viec_mo_ta') continue;   // N187: nguồn ảo (Mô tả việc, không phải bảng) — prN187 N187-3 kiểm
         for (const cot of n.cot) {
           const cotSql = bang === 'violations' ? 'description' : cot;   // VI-PHAM-MO: `ten` / `mo_ta` = chữ sau tachTenMoTa (cột thật: ten · description)
           const { tachTenMoTa }: any = await import('../../../shared/domain/index.ts');
