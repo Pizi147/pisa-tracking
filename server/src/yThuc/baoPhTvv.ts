@@ -61,7 +61,11 @@ export const LY_DO_HE_THONG = { system_thu_hoi: 'Xử lý đã thu hồi', syste
   /* N159: việc Báo PH bổ sung hết vi phạm (GVCN bỏ các vi phạm thêm ra khỏi lần xử lý trước khi TVV báo). */
   system_bo_sung_rut: 'GVCN đã bỏ vi phạm thêm',
   /* N159 x4: Head duyệt đề xuất đổi bậc — việc của lần cũ đóng, TVV nhận việc báo PH bậc mới. */
-  system_thay_the: 'Lần xử lý đã đổi bậc (Head duyệt)' } as const;
+  system_thay_the: 'Lần xử lý đã đổi bậc (Head duyệt)',
+  /* N203 (chủ SP 10/12): việc quá hạn > 30 ngày tự đóng (hàm đêm) · kịch bản dọn lúc deploy (`worklist/dongQuaHan30.ts`). */
+  system_qua_han_30: 'Quá hạn > 30 ngày — tự đóng', system_don_qua_han: 'Dọn quá hạn > 30 ngày (10/12)' } as const;
+/** Phối hợp đóng vì lý do riêng của chính nó (Lưu trữ, quá hạn > 30 ngày) — việc Trao đổi với PH của TVV KHÔNG đóng theo. */
+const KHONG_THEO_PHOI_HOP: ReadonlySet<string> = new Set(['system_luu_tru', 'system_qua_han_30', 'system_don_qua_han']);
 /** PHOI-HOP-V2: việc TVV sau Meeting CX đóng vì GVCN đưa Meeting về Cần xử lý / bỏ — xác nhận lại thì mở lại (`phoiHop.ts dongBoViecTvv`). */
 export const LY_DO_MEETING_MO_LAI = 'system_meeting_mo_lai';
 type LyDoHeThong = keyof typeof LY_DO_HE_THONG;
@@ -312,9 +316,9 @@ export function dongBoViecTvvLuot(attemptIds: readonly number[], nguoiTao: numbe
     } else if (r.status === 'pending' && r.trang_thai === 'bo' && NGUON_GO.has(r.bo_ly_do)) {   // rà #2233 P1-1 / P1-2: cả huỷ lượt, kết thúc lộ trình
       db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo', bo_ly_do = NULL, bo_ly_do_chu = NULL, bo_boi = NULL, bo_luc = NULL, han = ?, han_chon = NULL WHERE id = ?`).run(hanBaoPh(homNay), r.viec);
       if (r.kind === 'talk_family') gopMeeting.push(r.id);
-    } else if (r.status === 'removed' && r.trang_thai === 'mo' && r.ly_do !== 'system_luu_tru' && !laLyDoNguoiDung(r.ly_do) && r.lenh) {
+    } else if (r.status === 'removed' && r.trang_thai === 'mo' && !KHONG_THEO_PHOI_HOP.has(r.ly_do) && !laLyDoNguoiDung(r.ly_do) && r.lenh) {
       tachFinal(r.viec);
-    } else if (r.status === 'removed' && r.trang_thai === 'mo' && r.ly_do !== 'system_luu_tru' && !laLyDoNguoiDung(r.ly_do)) {
+    } else if (r.status === 'removed' && r.trang_thai === 'mo' && !KHONG_THEO_PHOI_HOP.has(r.ly_do) && !laLyDoNguoiDung(r.ly_do)) {
       db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = ?, bo_boi = NULL, bo_luc = ? WHERE id = ? AND trang_thai = 'mo'`)
         .run(NGUON_GO.has(r.ly_do) ? r.ly_do : 'system_nguon_go', luc, r.viec);
     }

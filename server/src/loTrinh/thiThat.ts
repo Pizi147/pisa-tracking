@@ -345,7 +345,7 @@ export function datHanSauThi(p: Principal, cycleId: number, input: { han?: unkno
   const dong = dongSauThi(cycleId);
   const st = trangThaiSauThi(dong, homNay);
   if (st.giaiDoan !== 'cho_buoc_tiep') throw badRequest('Chỉ gia hạn Chọn bước tiếp (đã có kết quả, chưa chọn) — nhập kết quả thi thật không tính hạn.');
-  if (!coTheGiaHanSauThi(p, c, st.giaiDoan)) throw forbidden('Đã có kết quả — chỉ Head hoặc TVV của chi nhánh gia hạn được.');
+  if (!coTheGiaHanSauThi(p, c, st.giaiDoan)) throw forbidden('Đã có kết quả — chỉ TVV của HV hoặc quản lý gia hạn được.');
   const vao = input.han === null || input.han === undefined || input.han === '' ? null : docNgayNhap(input.han, homNay, canNamGan(homNay));
   if (vao && !vao.iso) throw badRequest(`Hạn mới: ${vao.loi ?? 'không hợp lệ'}`);   // rà #436: ngày không có thật (31/09) → 400
   const han = vao?.iso ?? null;

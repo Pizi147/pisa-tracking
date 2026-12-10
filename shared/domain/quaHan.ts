@@ -12,25 +12,23 @@ export type VaiBaoQuaHan = 'lead_tvv' | 'gdcn' | 'lead_bpxl' | 'head';
 export type LuatQuaHan = {
   /** Vai nhận báo khi quá hạn ≥ BAO_QUA_HAN_NGAY (chỉ loại có dòng việc lưu — PTA mục 9). */
   bao?: VaiBaoQuaHan;
-  /** N81: quá hạn > 30 ngày vẫn hiện ở Công việc (không ẩn). */
-  khongAn30?: true;
   /** Máy tự chốt: sau `sauNgay` ngày (tính cả ngày đầu) từ mốc `tu` → kết quả `ketQua` (tính "xong muộn" cho người giữ — tự chốt KHÔNG xoá trễ). */
   tuChot?: { sauNgay: number; tu: 'tao' | 'vao_lop'; ketQua: string };
 };
 
 export const LUAT_QUA_HAN: Readonly<Record<string, LuatQuaHan>> = {
-  yt_tra_lai: { bao: 'head', khongAn30: true },
-  bao_ph_yt: { bao: 'lead_tvv', khongAn30: true },
-  phoi_hop_tvv: { bao: 'lead_tvv', khongAn30: true },
-  yt_hoi_tinh_hinh: { bao: 'head', khongAn30: true, tuChot: { sauNgay: 7, tu: 'tao', ketQua: 'Không có trả lời' } },
-  nhan_tin: { bao: 'lead_bpxl', khongAn30: true, tuChot: { sauNgay: 7, tu: 'vao_lop', ketQua: 'Máy chốt · HV đã vào lớp' } },
-  meeting_xep_lich: { bao: 'lead_bpxl', khongAn30: true },
-  meeting_ket_qua: { bao: 'gdcn', khongAn30: true },
-  phoi_hop_sos: { bao: 'head', khongAn30: true },
-  yt_xu_ly: { bao: 'head', khongAn30: true },
-  yt_thuc_hien: { bao: 'head', khongAn30: true },
-  khai_bac: { khongAn30: true },
-  thi_that: { khongAn30: true },
+  yt_tra_lai: { bao: 'head' },
+  bao_ph_yt: { bao: 'lead_tvv' },
+  phoi_hop_tvv: { bao: 'lead_tvv' },
+  yt_hoi_tinh_hinh: { bao: 'head', tuChot: { sauNgay: 7, tu: 'tao', ketQua: 'Không có trả lời' } },
+  nhan_tin: { bao: 'lead_bpxl', tuChot: { sauNgay: 7, tu: 'vao_lop', ketQua: 'Máy chốt · HV đã vào lớp' } },
+  meeting_xep_lich: { bao: 'lead_bpxl' },
+  meeting_ket_qua: { bao: 'gdcn' },
+  phoi_hop_sos: { bao: 'head' },
+  yt_xu_ly: { bao: 'head' },
+  yt_thuc_hien: { bao: 'head' },
+  khai_bac: {},
+  thi_that: {},
 };
 
 /** KQ thi thật: hạn 14 ngày tính cả ngày thi (`hanTheoNgay(ngày thi, 14)`); hạn đặt tay (gia hạn N119) thắng. */

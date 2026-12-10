@@ -16,6 +16,8 @@ import { badRequest, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { boChonNhanTin, cvxlCacLop, phuTrachChinh } from '../classes/lienPhongBan.ts';
 import { baoTheoDoi } from './giaoViec.ts';
+import { headCua } from './nguoiNhan.ts';
+import { leadTvvCua, tvvConVai } from './viecTvv.ts';
 import { dungViecChinh, maMoi, taoViecChinh, type DongChinh, type LoaiTuyenLe } from './tuyenChinh.ts';
 
 /** PTA 09/12 (D3): L32 BẬT, L34 TẮT. Chủ SP đổi ý → sửa ở đây. */
@@ -51,7 +53,9 @@ export function tuyenLe(p: Principal, loai: LoaiTuyenLe, e: SuKienLe): number[] 
   const lop = db().prepare('SELECT id, code, branch_id FROM classes WHERE id = ?').get(e.lop) as { id: number; code: string; branch_id: number | null } | undefined;
   if (!lop) return [];
   const bpxl = boChonNhanTin(cvxlCacLop([lop.id]))(lop.id, lop.branch_id);
-  const vai: [string, number | null][] = loai === 'dung_hoc' ? [['TVV báo PH', e.tvv ?? null], ['BPXL gỡ lịch MT còn lại', bpxl]]
+  /* N203 #5: em chưa có TVV / TVV hết vai → Lead TVV chi nhánh lớp → Head (như mọi việc TVV — `nguoiGiuBaoPh`), không mất việc báo PH. */
+  const tvv = loai !== 'dung_hoc' ? null : e.tvv && tvvConVai(e.tvv, lop.branch_id) ? e.tvv : leadTvvCua(lop.branch_id) ?? headCua(lop.branch_id);
+  const vai: [string, number | null][] = loai === 'dung_hoc' ? [['TVV báo PH', tvv], ['BPXL gỡ lịch MT còn lại', bpxl]]
     : [['GVCN nhận thông tin', phuTrachChinh([lop.id]).get(lop.id)?.id ?? null], ['BPXL nhận thông tin', bpxl]];
   const con: [string, number][] = [];
   for (const [ten, u] of vai) {

@@ -434,9 +434,9 @@ export function LuaChonRadio<K extends string>({ ten, nhan, muc, value, onChange
   /* N191 (chủ SP 10/12 "3 ô cân chỉnh lại"): `doan` + `deu` = đoạn hết bề ngang, ô đều nhau, cao bằng ô nhập (40; 44 ở < 640), vạch ngăn 1 px;
      ô chọn = nền nhấn phủ kín + viền trong 1 px bo theo khung + chữ đậm (như BoLocDoan thường "Cách xử lý") — không gạch đáy. */
   if (doan && deu) return (
-    <div className="grid h-10 w-full grid-flow-col overflow-hidden rounded-lg border [grid-auto-columns:minmax(0,1fr)] max-sm:h-11" role="radiogroup" aria-label={nhan} style={{ borderColor: 'var(--o-nhap-vien)' }}>
+    <div className={`grid h-10 w-full grid-flow-col overflow-hidden rounded-lg border [grid-auto-columns:minmax(0,1fr)] max-sm:h-11 ${disabled ? 'cursor-not-allowed opacity-[.45]' : ''}`} role="radiogroup" aria-label={nhan} style={{ borderColor: 'var(--o-nhap-vien)' }}>
       {muc.map(([k, chu], i) => (
-        <label key={k} className={`relative flex min-w-0 items-center justify-center whitespace-nowrap px-2 text-sm max-sm:px-1 max-sm:text-[13px] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-[color:var(--accent)] ${i ? 'border-l' : ''} ${i === 0 ? 'rounded-l-[7px]' : ''} ${i === muc.length - 1 ? 'rounded-r-[7px]' : ''} ${disabled ? 'cursor-default' : 'cursor-pointer'} ${value === k ? 'bg-[color:color-mix(in_srgb,var(--accent)_22%,transparent)] font-bold text-[color:var(--text)] shadow-[inset_0_0_0_1px_var(--accent)]' : 'font-medium text-dim hover:text-[color:var(--text)]'}`}
+        <label key={k} className={`relative flex min-w-0 items-center justify-center whitespace-nowrap px-2 text-sm max-sm:px-1 max-sm:text-[13px] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-[color:var(--accent)] ${i ? 'border-l' : ''} ${i === 0 ? 'rounded-l-[7px]' : ''} ${i === muc.length - 1 ? 'rounded-r-[7px]' : ''} ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'} ${value === k ? 'bg-[color:color-mix(in_srgb,var(--accent)_22%,transparent)] font-bold text-[color:var(--text)] shadow-[inset_0_0_0_1px_var(--accent)]' : `font-medium text-dim ${disabled ? '' : 'hover:text-[color:var(--text)]'}`}`}
           style={{ borderColor: 'var(--line-strong)' }}>
           <input type="radio" name={ten} checked={value === k} disabled={disabled} onChange={() => onChange(k)} className="pointer-events-none m-0 appearance-none opacity-0" style={O_AN} />{chu}
         </label>
@@ -444,9 +444,9 @@ export function LuaChonRadio<K extends string>({ ten, nhan, muc, value, onChange
     </div>
   );
   if (doan) return (
-    <div className="doan max-w-full" role="radiogroup" aria-label={nhan}>
+    <div className={`doan max-w-full ${disabled ? 'cursor-not-allowed opacity-[.45]' : ''}`} role="radiogroup" aria-label={nhan}>
       {muc.map(([k, chu]) => (
-        <label key={k} className={`relative inline-flex items-center justify-center whitespace-nowrap px-3 text-sm has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-[color:var(--accent)] max-sm:flex-1 [&+label]:border-l ${disabled ? 'cursor-default' : 'cursor-pointer'} ${value === k ? 'font-bold text-[color:var(--text)]' : 'font-medium text-dim'}`}
+        <label key={k} className={`relative inline-flex items-center justify-center whitespace-nowrap px-3 text-sm has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-[color:var(--accent)] max-sm:flex-1 [&+label]:border-l ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'} ${value === k ? 'font-bold text-[color:var(--text)]' : 'font-medium text-dim'}`}
           style={{ borderColor: 'var(--line-strong)', ...(value === k ? { background: 'var(--accent-soft)', boxShadow: 'inset 0 -2px 0 var(--accent)' } : null) }}>
           <input type="radio" name={ten} checked={value === k} disabled={disabled} onChange={() => onChange(k)} className="pointer-events-none m-0 appearance-none opacity-0" style={O_AN} />{chu}
         </label>
@@ -456,7 +456,7 @@ export function LuaChonRadio<K extends string>({ ten, nhan, muc, value, onChange
   return (
     <div className={deu ? 'grid gap-2 sm:auto-cols-fr sm:grid-flow-col' : 'flex flex-wrap gap-2'} role="radiogroup" aria-label={nhan}>
       {muc.map(([k, chu]) => (
-        <label key={k} className={`inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-sm max-sm:min-h-[44px] ${disabled ? 'cursor-default' : 'cursor-pointer'} ${value === k ? 'font-semibold text-[color:var(--accent)] shadow-[inset_0_0_0_1px_var(--accent)]' : ''}`}
+        <label key={k} className={`inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-sm max-sm:min-h-[44px] ${disabled ? 'cursor-not-allowed opacity-[.45]' : 'cursor-pointer'} ${value === k ? 'font-semibold text-[color:var(--accent)] shadow-[inset_0_0_0_1px_var(--accent)]' : ''}`}
           style={value === k ? { borderColor: 'var(--accent)', background: 'var(--accent-soft)' } : khungRo ? { borderColor: 'var(--line-strong)', background: 'var(--surface-2)' } : { borderColor: 'var(--o-nhap-vien)' }}>
           <input type="radio" name={ten} checked={value === k} disabled={disabled} onChange={() => onChange(k)} className="accent-[color:var(--accent)]" />{chu}
         </label>

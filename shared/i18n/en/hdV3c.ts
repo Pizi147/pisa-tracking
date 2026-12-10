@@ -220,7 +220,7 @@ export const EN_HD_V3C = {
   'Xuất danh sách học viên hoặc báo cáo PH theo tháng.': 'Export the student list or the parent report by month.',
   'Bấm nút xuất.': 'Tap the export button.',
   'Thêm một hoặc nhiều học viên vào lớp.': 'Add one or many students to a class.',
-  'Ghi kết quả thi thật của một HV; bước tiếp do Head hoặc TVV chọn.': 'Record the real exam result of one student; the Head or consultant chooses the next step.',
+  'Ghi kết quả thi thật của một HV; bước tiếp do TVV của HV hoặc quản lý chọn, CX chọn được.': "Record the real exam result of one student; the student's consultant or a manager chooses the next step, CX can too.",
   'Kết quả thi thật rồi tới bước tiếp của một HV, trong cùng panel.': 'The real exam result then the next step of one student, in the same panel.',
   'Khối <b>Mẫu</b>: <b>Danh sách</b> hoặc <b>Báo cáo PH</b> (chọn <b>Tháng</b>).': 'The <b>Template</b> block: <b>List</b> or <b>Parent report</b> (pick the <b>Month</b>).',
 } as const;

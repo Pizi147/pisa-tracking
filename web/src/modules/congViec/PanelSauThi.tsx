@@ -318,7 +318,9 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
               {doiChon && b.chon && (
                 <div className="mt-1.5"><DongDangDoi tu={NHAN_SAU_THI[b.chon]} onGiu={() => { setChon(null); lf.datLai(); if (tt === 'loi') setTt(null); }} /></div>
               )}
-              {!moDiem && !b.coTheChon && b.chon && b.luuTru && (
+              {/* N203 (D): khoá vì không quyền → nói ai chọn (máy chủ: `coQuyenBuocTiep` — TVV của em, quản lý Head / GĐCN / QT / CX / Lead TVV, người được giao). */}
+              {!moDiem && !b.coTheChon && !b.luuTru && <p className="m-0 mt-1.5 text-[13px] text-slate-400">{t('Chỉ TVV của HV hoặc quản lý chọn Bước tiếp.')}</p>}
+              {!moDiem && !b.coTheChon && b.luuTru && (
                 <p className="m-0 mt-1.5 text-[13px] text-slate-400">
                   {b.luuTru ? <>{t('HV đang ở Lưu trữ — học lại:')} <Link className="link font-semibold" to={duongHoSoHocVien(em.id)}>{t('Quay lại học ở hồ sơ HV ›')}</Link></> : null}
                 </p>

@@ -584,7 +584,7 @@ export type Disposition = (typeof DISPOSITIONS)[number];
  * không tính. PA đã xong có kết quả thật trước đó VẪN tính hiệu quả (planning review 22/09, Q7). Lịch sử giữ nguyên.
  * Chữ "lớp thường" thay "Normal" theo đặc tả §2 (không viết "Normal" trên màn).
  */
-export const SYSTEM_CLOSE_REASONS = ['course_ended', 'moved_to_normal', 'moved_to_ft', 'luot_da_huy', 'ket_qua_huy', 'doi_quyet_dinh', 'overall_dat', 'cho_chot_sos', 'ket_thuc_lo_trinh', 'khong_con_hoc_mon', 'luu_tru', 'ky_vong_doi'] as const;
+export const SYSTEM_CLOSE_REASONS = ['course_ended', 'moved_to_normal', 'moved_to_ft', 'luot_da_huy', 'ket_qua_huy', 'doi_quyet_dinh', 'overall_dat', 'cho_chot_sos', 'ket_thuc_lo_trinh', 'khong_con_hoc_mon', 'luu_tru', 'ky_vong_doi', 'qua_han_30', 'don_qua_han'] as const;
 export type SystemCloseReason = (typeof SYSTEM_CLOSE_REASONS)[number];
 export const SYSTEM_CLOSE_REASON_LABEL: Record<SystemCloseReason, string> = {
   course_ended: t('Học viên kết thúc khoá'),
@@ -608,6 +608,9 @@ export const SYSTEM_CLOSE_REASON_LABEL: Record<SystemCloseReason, string> = {
   luu_tru: t('Học viên vào Lưu trữ'),
   /* VH3 #5 (PTA chốt 02/12): Kỳ vọng đầu ra đổi (Không đạt · Trung tâm → Đạt / Học viên / bớt kỹ năng) — Case + PA máy tạo chưa có ghi nhận huỷ theo. */
   ky_vong_doi: t('Kỳ vọng đầu ra đã đổi'),
+  /* N203 (chủ SP 10/12): việc / Case quá hạn > 30 ngày tự đóng (hàm đêm) · kịch bản dọn lúc deploy. Mở lại được (`worklist/dongQuaHan30.ts`). */
+  qua_han_30: t('Quá hạn > 30 ngày — tự đóng'),
+  don_qua_han: t('Dọn quá hạn > 30 ngày (10/12)'),
 };
 
 /**

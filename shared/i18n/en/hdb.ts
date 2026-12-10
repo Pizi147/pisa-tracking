@@ -117,7 +117,7 @@ export const EN_HDB = {
   'Target mới tính từ hôm nay; kỳ vọng các lượt đã làm bài giữ nguyên.': 'The new Target counts from today; expected bands of past rounds stay.',
   'Bước tiếp sau thi': 'Next step after the exam',
   'Đã thi (từ hôm sau ngày thi) → <b>Cập nhật kết quả thi thật</b>; có kết quả → <b>Chọn bước tiếp</b>. Cùng hạn: ngày thi + <b>7 ngày</b>, <b>Gia hạn</b> được.': 'After the exam day → <b>Update real exam result</b>; with a result → <b>Choose next step</b>. Same deadline: exam date + <b>7 days</b>, can be <b>Extended</b>.',
-  'Head hoặc TVV chọn; GVCN, CX chỉ xem ("Chờ chọn bước tiếp").': 'Head or counsellor chooses; core teacher, CX only view ("Next step not chosen").',
+  'TVV của HV hoặc quản lý (Head, GĐCN, Quản trị, CX, Lead TVV) chọn; GVCN chỉ xem ("Chờ chọn bước tiếp").': "The student's consultant or a manager (Head, branch director, Admin, CX, Lead consultant) chooses; core teachers only view (\"Next step not chosen\").",
   'Ý thức: Head nhận gì': 'Conduct: what the Head gets',
   'Cần Head duyệt: WL3, Meeting CX/GĐCN, Đình chỉ học tạm thời, Khác.': 'Needs Head approval: WL3, CX/Branch director meeting, Temporary suspension, Other.',
   'Để biết: GVCN xử lý WL1, RP4+M, WL2; HV chưa có bậc không có Không nâng.': 'For information: homeroom teacher handles WL1, RP4+M, WL2; a student with no level has no Keep level.',

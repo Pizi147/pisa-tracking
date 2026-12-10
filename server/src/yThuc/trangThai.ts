@@ -215,19 +215,24 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
       const xem = v.ghiNhanLuc && !v.khoiPhucLuc ? v.ghiNhanLuc.slice(0, 10) : null;
       return [m ? ngayTheoGioVN(m.createdAt) ?? m.createdAt.slice(0, 10) : null, xem].filter((x): x is string => !!x).sort()[0] ?? null;
     };
-    const vao: ViPhamVao[] = dsVp.map((v) => ({ id: v.id, occurredOn: v.occurredOn, reportedOn: v.reportedOn, boRaTu: boRaTu(v), yeuCau: v.yeuCau, khongXuLy: v.khongXuLy, vuotLuat: v.vuotLuat,
-      dungLuuTru: !!g.ketThuc || (truocQl(v.reportedOn) && !coXuLySau.has(v.id)), xuLy: theoVp.get(v.id) ?? [] }));
-    const bb = batBuocTu(vao);
-    const mocLop = [g.batDau?.slice(0, 10), quayLai.get(sid)?.slice(0, 10)].filter((x): x is string => !!x).sort().pop() ?? null;
-    const n = { homNay, mocLop, tamDung: g.tamDung };
-    const viPham = new Map(vao.map((v) => [v.id, trangThaiViPham(v, bb.get(v.id) ?? null, n)]));
-
+    /* N203 (chủ SP 10/12): Ý thức tính RIÊNG theo lộ trình — cùng chuỗi với bậc (`chuoiThang`). Vi phạm / lần xử lý của lộ trình đã kết thúc: không chặn,
+       không đếm, không sinh việc ở lộ trình mới; chỉ xem (vi phạm "Lộ trình cũ"). Vi phạm không gắn lộ trình (dữ liệu cũ) vẫn tính như trước. */
     const cycles = lt.get(sid) ?? [];
     const hienTai = [...cycles].sort((a, b) => Number(b.status === 'active') - Number(a.status === 'active') || b.seq - a.seq)[0] ?? null;
     const chuoi = hienTai ? chuoiThang(cycles, hienTai.id) : [];
     const trongChuoi = new Set(chuoi);
     /* Em chưa có lộ trình nào (dữ liệu dựng tay): mọi lần xử lý tính vào một chuỗi. */
     const xlChuoi = chuoi.length ? dsXl.filter((m) => m.cycleId != null && trongChuoi.has(m.cycleId)) : dsXl;
+    /* Việc / hạn / chặn: lần xử lý của chuỗi đang tính + lần không gắn lộ trình (dữ liệu cũ — như vi phạm). */
+    const xlTinh = chuoi.length ? dsXl.filter((m) => m.cycleId == null || trongChuoi.has(m.cycleId)) : dsXl;
+    const vao: ViPhamVao[] = dsVp.map((v) => ({ id: v.id, occurredOn: v.occurredOn, reportedOn: v.reportedOn, boRaTu: boRaTu(v), yeuCau: v.yeuCau, khongXuLy: v.khongXuLy, vuotLuat: v.vuotLuat,
+      dungLuuTru: !!g.ketThuc || (truocQl(v.reportedOn) && !coXuLySau.has(v.id)),
+      ...(chuoi.length && v.cycleId != null && !trongChuoi.has(v.cycleId) ? { loTrinhCu: true } : {}), xuLy: theoVp.get(v.id) ?? [] }));
+    const bb = batBuocTu(vao);
+    const mocLop = [g.batDau?.slice(0, 10), quayLai.get(sid)?.slice(0, 10)].filter((x): x is string => !!x).sort().pop() ?? null;
+    const n = { homNay, mocLop, tamDung: g.tamDung };
+    const viPham = new Map(vao.map((v) => [v.id, trangThaiViPham(v, bb.get(v.id) ?? null, n)]));
+
     /* Khai trỏ lộ trình đầu chuỗi lúc khai. N36: lớp thường → FT nay nối chuỗi — dòng khai ở lộ trình FT (đầu chuỗi theo luật cũ) vẫn tính; nhiều dòng
        trong một chuỗi (dữ liệu cũ) → dòng ở lộ trình MỚI nhất, đúng bậc em đang thấy trước N36. */
     const khaiRow = (kb.get(sid) ?? []).filter((k) => trongChuoi.has(k.chuoi_cycle_id))
@@ -239,14 +244,14 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
 
     /* PR-S3F #7: V4-9 cho đề xuất bất cứ lúc nào nên có thể hai đề xuất cùng lúc — đã duyệt (sớm nhất) thắng, rồi mới tới chờ duyệt (mới nhất). */
     const hanThucHien = (m: XuLyEm) => (m.quyetLuc && !g.tamDung ? hanTheoNgay(m.quyetLuc.slice(0, 10), hanTai('xu_ly_vi_pham', m.quyetLuc.slice(0, 10)).ngay) : null);
-    const daDuyet = dsXl.filter((m) => m.status === 'da_duyet' && !truocQl(m.quyetLuc ?? m.createdAt))
+    const daDuyet = xlTinh.filter((m) => m.status === 'da_duyet' && !truocQl(m.quyetLuc ?? m.createdAt))
       .sort((a, b) => (a.quyetLuc ?? '').localeCompare(b.quyetLuc ?? '') || a.id - b.id)
       .map((m) => { const han = hanThucHien(m); return { id: m.id, kind: m.kind, customName: m.customName, han, quaHan: !!han && homNay > han }; });
-    const choDuyet = dsXl.filter((m) => m.status === 'cho_duyet' && !truocQl(m.createdAt)).sort((a, b) => b.id - a.id)[0] ?? null;
+    const choDuyet = xlTinh.filter((m) => m.status === 'cho_duyet' && !truocQl(m.createdAt)).sort((a, b) => b.id - a.id)[0] ?? null;
     const dx = daDuyet[0] ? { ...daDuyet[0], status: 'da_duyet' as const } : choDuyet ? { id: choDuyet.id, kind: choDuyet.kind, customName: choDuyet.customName, status: 'cho_duyet' as const } : null;
     const hanDx = daDuyet[0] ? daDuyet[0].han : choDuyet ? choDuyet.hanDuyet : null;
     const dxQuaHan = daDuyet.some((x) => x.quaHan);
-    const dd = dsXl.filter((m) => (m.status === 'cho_duyet' || m.status === 'da_duyet') && !m.thayCho
+    const dd = xlTinh.filter((m) => (m.status === 'cho_duyet' || m.status === 'da_duyet') && !m.thayCho
       && !truocQl(m.status === 'da_duyet' ? m.quyetLuc ?? m.createdAt : m.createdAt)).sort((a, b) => a.id - b.id)[0];
     const lanDangDi = dd ? { id: dd.id, kind: dd.kind, customName: dd.customName, status: dd.status as 'cho_duyet' | 'da_duyet' } : null;
 

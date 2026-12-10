@@ -15,7 +15,8 @@ import { taoViecLap } from '../worklist/mgmttasks.ts';
 import { huyQuaHan30 } from '../fasttrack/absence.ts';
 import { dienMocQuyChe } from '../cases/sosAuto.ts';
 import { tuyenQuaHanChiNhanh } from '../yThuc/tuyenQuaHan.ts';
-import { goQuaHanDaXong, quaHanChiNhanh } from '../worklist/quaHan.ts';
+import { baoQuaHanToanHt, goQuaHanDaXong, quaHanChiNhanh } from '../worklist/quaHan.ts';
+import { dongQuaHan30, viecQuaHan30TuSo } from '../worklist/dongQuaHan30.ts';
 
 const COT = 'khoa, loai, kieu, chi_nhanh, lop, hoc_vien, nguoi, s_cheo, pc_nhap_sau, han_goc, han, tuan, xong_luc, nguoi_lam, khong_tinh';
 const BAI_CUA = `SELECT ${COT} FROM json_each(?) j JOIN nghia_vu n ON n.khoa >= 'bai:' || j.value || ':' AND n.khoa < 'bai:' || j.value || ';'`;
@@ -50,6 +51,9 @@ export function doiChieuSo(homNay = demoToday(), viecCn?: readonly number[], coL
     try { dienMocQuyChe({ tatCa: true }); } catch (e) { console.error('[doi-chieu-so] điền mốc PA quy chế lỗi', e); }
     /* PR-B: dòng theo dõi "quá hạn" của việc đã đóng tự gỡ — một lần mỗi đêm. */
     try { goQuaHanDaXong(); } catch (e) { console.error('[doi-chieu-so] gỡ theo dõi quá hạn lỗi', e); }
+    try { baoQuaHanToanHt(homNay); } catch (e) { console.error('[doi-chieu-so] báo quá hạn việc Toàn hệ thống lỗi', e); }   // N203 (P3)
+    /* N203: việc Vận hành Toàn hệ thống quá hạn > 30 ngày tự đóng (việc của chi nhánh: trong lượt chi nhánh, sau sổ). */
+    try { dongQuaHan30([], { homNay, lyDo: 'qua_han_30', ghi: true, viecTayCn: null, chuong: true }); } catch (e) { console.error('[doi-chieu-so] tự đóng quá hạn Toàn hệ thống lỗi', e); }
     /* S3 D1: lưới an toàn — việc chính của tuyến tự xong theo việc con (đường ghi nào lỡ không đồng bộ). */
     try { tx(quetViecChinh); } catch (e) { console.error('[doi-chieu-so] việc chính tuyến lỗi', e); }
   }
@@ -74,6 +78,10 @@ export function doiChieuSo(homNay = demoToday(), viecCn?: readonly number[], coL
     try { tuyenQuaHanChiNhanh(b.id, homNay); } catch (e) { console.error('[doi-chieu-so] tuyến quá hạn lỗi', e); }
     /* PR-B (spec 5.2): tự chốt Hỏi tình hình / Nhận thông tin + báo quá hạn ≥ 7 ngày (đọc sổ vừa ghi) — mỗi phần tự bắt lỗi. */
     quaHanChiNhanh(b.id, homNay);
+    /* N203 (chủ SP 10/12): việc / Case quá hạn > 30 ngày TỰ ĐÓNG — đọc sổ vừa ghi (hạn mới nhất), chuông cho người phụ trách. Lỗi không làm hỏng đối chiếu. */
+    try {
+      if (dongQuaHan30(viecQuaHan30TuSo(homNay, b.id), { homNay, lyDo: 'qua_han_30', ghi: true, viecTayCn: b.id, chuong: true }).auditId) ghiSoViecChiNhanh(b.id);
+    } catch (e) { console.error('[doi-chieu-so] tự đóng quá hạn > 30 ngày lỗi', b.id, e); }
     const sau = chup(BAI_CUA, JSON.stringify(ids));
     const luc = new Date().toISOString();
     for (const [k, v] of sau) {
