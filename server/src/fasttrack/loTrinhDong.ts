@@ -8,21 +8,26 @@ import { nhanLoTrinhMt } from '../../../shared/domain/index.ts';
  * (trong phạm vi) sửa như cũ (nhật ký như cũ). Lớp thường (route NULL) giữ như cũ (LOP-CU, chủ SP 11/11 — PTA đồng ý 10/12).
  * N199 (chủ SP 10/12): lượt có ô chờ mà tuần test ĐÃ TỚI lúc lộ trình kết thúc (`o_cho_tu <= ended_at`) = "đã test, chờ điểm" — vẫn là việc, GV nhập được
  * như lộ trình đang chạy tới khi đủ điểm (cờ `o_cho_tu` hết), rồi mới chỉ xem. Lượt chưa tới tuần đã huỷ lúc kết thúc (`huyMtLoTrinhDong`).
+ * Dữ liệu cũ (chủ SP 10/12, "Theo đề xuất" PTA): lộ trình kết thúc TRƯỚC ngày deploy (`ended_at` < mốc) không có "chờ điểm" — lượt dở của nó không hiện lại là việc,
+ * Head / QT vẫn nhập tay. Mốc = ngày migrate chạy lần đầu (`migratePrN199`), DB mới '' (luật áp từ đầu); thiếu khoá cũng coi như ''.
  */
+
+import { KHOA_MOC_N199, MOC_N199_SQL } from './mocN199.ts';
+export { KHOA_MOC_N199, MOC_N199_SQL };
 
 /** Mảnh SQL: lượt `a` thuộc lộ trình FT đã kết thúc và KHÔNG còn chờ điểm (N199) — chỉ xem, không là việc. Một lần đọc theo khoá chính. */
 export const LT_DONG_SQL = (a: string) =>
   `EXISTS (SELECT 1 FROM learning_cycles ltd WHERE ltd.id = ${a}.cycle_id AND ltd.route IS NOT NULL AND ltd.status != 'active'
-             AND NOT (${a}.status != 'cancelled' AND ${a}.o_cho_tu <= COALESCE(ltd.ended_at, '')))`;
+             AND NOT (${a}.status != 'cancelled' AND ${a}.o_cho_tu <= COALESCE(ltd.ended_at, '') AND COALESCE(ltd.ended_at, '') >= ${MOC_N199_SQL}))`;
 
-type LuotLt = { cycle_status?: string | null; route?: string | null; cycle_ended_at?: string | null; status?: string | null; o_cho_tu?: string | null };
+type LuotLt = { cycle_status?: string | null; route?: string | null; cycle_ended_at?: string | null; status?: string | null; o_cho_tu?: string | null; moc_n199?: string | null };
 
 /** Lượt của lộ trình FT đã kết thúc (cột `cycle_status` + `route` kèm sẵn ở `ATTEMPT_SELECT`; thiếu cột thì coi như đang chạy — máy chủ vẫn chặn lúc ghi). */
 export const luotLtDong = (a: LuotLt): boolean => !!a.route && !!a.cycle_status && a.cycle_status !== 'active';
 
 /** N199: lượt đó còn chờ điểm của tuần đã tới lúc kết thúc — sửa như lộ trình đang chạy (cùng điều kiện `LT_DONG_SQL`). */
 export const choDiemLtDong = (a: LuotLt): boolean =>
-  luotLtDong(a) && a.status !== 'cancelled' && !!a.o_cho_tu && a.o_cho_tu <= (a.cycle_ended_at ?? '');
+  luotLtDong(a) && a.status !== 'cancelled' && !!a.o_cho_tu && a.o_cho_tu <= (a.cycle_ended_at ?? '') && (a.cycle_ended_at ?? '') >= (a.moc_n199 ?? '');
 
 /** Lượt chỉ xem: lộ trình đã kết thúc, không còn chờ điểm. */
 export const luotLtChiXem = (a: LuotLt): boolean => luotLtDong(a) && !choDiemLtDong(a);
@@ -46,7 +51,7 @@ const chuChan = (nhan: string) => loi(403, 'Lộ trình {lt} đã kết thúc �
 /** Chặn ghi vào lượt `attemptId` (mọi đường ghi điểm / xoá điểm / dời / "-" / bỏ kỹ năng). Một câu; lượt không có → bỏ qua (đường gọi tự 404). */
 export function chanLuotLtDong(p: Principal, attemptId: number): void {
   const a = db().prepare(
-    `SELECT a.class_id, a.student_id, a.cycle_id, a.status, a.o_cho_tu, cy.route, cy.status AS cycle_status, cy.ended_at AS cycle_ended_at
+    `SELECT a.class_id, a.student_id, a.cycle_id, a.status, a.o_cho_tu, cy.route, cy.status AS cycle_status, cy.ended_at AS cycle_ended_at, ${MOC_N199_SQL} AS moc_n199
        FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id WHERE a.id = ?`,
   ).get(attemptId) as any;
   if (a && khoaLtDong(p, a)) throw chuChan(nhanLoTrinhCua(a.cycle_id));

@@ -4,7 +4,9 @@
  */
 export async function runPrN198Tests(t: { check: any; checkAsync: any; assert: any; conn: any; P: any; TODAY: string; classId: (c: string) => number }) {
   const { check, checkAsync, assert, conn, P, TODAY, classId } = t;
-  const { chanLuotLtDong, nhanLoTrinhCua } = await import('../fasttrack/loTrinhDong.ts');
+  const { chanLuotLtDong, nhanLoTrinhCua, KHOA_MOC_N199 } = await import('../fasttrack/loTrinhDong.ts');
+  const { migratePrN199 } = await import('../migrate/prN199.ts');
+  const { demoToday } = await import('../demoConfig.ts');
   const { attemptDetail } = await import('../fasttrack/attempts.ts');
   const { scoreDebtCells } = await import('../worklist/scoreDebt.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
@@ -71,6 +73,33 @@ export async function runPrN198Tests(t: { check: any; checkAsync: any; assert: a
     xoaNho();
     assert(loi(() => chanLuotLtDong(P.lrTeacher, luot.id))?.status === 403, 'đủ điểm rồi: GV chỉ xem');
     assert(loi(() => chanLuotLtDong(P.mbManager, luot.id)) === null, 'Head vẫn sửa');
+  }));
+
+  check('N199 dữ liệu cũ · lộ trình kết thúc TRƯỚC mốc deploy: không "chờ điểm" (GV chỉ xem, không nợ điểm, bị lộ trình mới thay), Head / QT vẫn nhập; từ mốc thì chờ điểm', () => thu(() => {
+    const datMoc = (v: string) => conn.prepare('INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_MOC_N199, v, TODAY);
+    conn.prepare(`UPDATE learning_cycles SET status = 'completed', ended_at = ? WHERE id = ?`).run(TODAY, luot.cycle_id);
+    const seq = (conn.prepare('SELECT MAX(seq) m FROM learning_cycles WHERE student_id = ?').get(luot.student_id) as any).m + 1;
+    conn.prepare(`INSERT INTO learning_cycles (student_id, seq, route, programme_code, status, started_at, created_at) VALUES (?, ?, 'LT2', 'FT', 'active', ?, ?)`)
+      .run(luot.student_id, seq, TODAY, TODAY);
+    const hienTai = () => !!conn.prepare(`SELECT 1 FROM assessment_attempts a WHERE a.id = ? AND ${LUOT_LO_TRINH_CUOI_SQL('a')}`).get(luot.id);
+    const no = () => scoreDebtCells(P.admin, TODAY, null, [L]).some((c: any) => c.attemptId === luot.id);
+    datMoc((conn.prepare(`SELECT date(?, '+1 day') v`).get(TODAY) as any).v);   // kết thúc hôm nay < mốc ngày mai = trước deploy
+    xoaNho();
+    assert(loi(() => chanLuotLtDong(P.lrTeacher, luot.id))?.status === 403, 'trước mốc: GV chỉ xem');
+    assert(attemptDetail(P.lrTeacher, luot.id).loTrinh?.choDiem === false, 'trước mốc: không cờ chờ điểm');
+    assert(!no(), 'trước mốc: không nợ điểm');
+    assert(!hienTai(), 'trước mốc: lượt cũ bị lộ trình mới thay như trước N199');
+    for (const p of [P.mbManager, P.admin]) assert(loi(() => chanLuotLtDong(p, luot.id)) === null, `trước mốc: Head / QT vẫn nhập (${p.userId})`);
+    datMoc(TODAY);   // kết thúc đúng ngày mốc = sau deploy
+    xoaNho();
+    assert(loi(() => chanLuotLtDong(P.lrTeacher, luot.id)) === null && no() && hienTai(), 'từ mốc: chờ điểm như N199');
+    /* migrate: ghi mốc = hôm nay khi chưa có, lần hai không ghi đè. */
+    conn.prepare('DELETE FROM demo_config WHERE key = ?').run(KHOA_MOC_N199);
+    const ap: string[] = [];
+    migratePrN199(conn, ap);
+    assert(ap.length === 1 && (conn.prepare('SELECT value FROM demo_config WHERE key = ?').get(KHOA_MOC_N199) as any).value === demoToday(), JSON.stringify(ap));
+    datMoc('2000-01-01'); migratePrN199(conn, ap);
+    assert(ap.length === 1 && (conn.prepare('SELECT value FROM demo_config WHERE key = ?').get(KHOA_MOC_N199) as any).value === '2000-01-01', 'lần hai không ghi đè mốc');
   }));
 
   check('N198 ④ / N199 · kết thúc lộ trình: MT chưa điểm tuần chưa tới huỷ, MT đã tới tuần (chờ điểm) giữ', () => thu(() => {

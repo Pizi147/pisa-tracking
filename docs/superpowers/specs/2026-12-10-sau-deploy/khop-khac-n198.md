@@ -16,7 +16,7 @@ Nguồn: `de-bai-n198.md` (PTA Plan 10/12) + dòng N198 trong `plan.md`. Đây l
 
 ## [XM] — chờ PTA / chủ SP
 - **Lớp thường giữ như cũ — PTA đồng ý 10/12.** Khoá lớp thường đóng lúc chuyển lớp, nhưng luật LOP-CU (chủ SP 11/11) còn coi Final chờ điểm là việc của GV lớp cũ. N198 chỉ áp cho lộ trình FT (LT1 / LT2 / RF / Khác, `route` khác NULL); Test lớp thường theo LOP-CU.
-- **Tự chọn, báo PTA:** "chờ điểm" xét ở mức LƯỢT (còn một ô chờ thì GV sửa mọi ô của lượt). Lượt chờ điểm của lộ trình đã đóng vẫn là việc / nợ điểm (N198 ② chỉ nói ô "chưa thi"). Trên bản chép có khoảng 21 lượt có điểm dở ở lộ trình FT cũ sẽ hiện lại là việc.
+- **Tự chọn, báo PTA:** "chờ điểm" xét ở mức LƯỢT (còn một ô chờ thì GV sửa mọi ô của lượt). Lượt chờ điểm của lộ trình đã đóng vẫn là việc / nợ điểm (N198 ② chỉ nói ô "chưa thi"). ~~Khoảng 21 lượt có điểm dở ở lộ trình FT cũ hiện lại là việc~~ → không còn: xem mốc deploy bên dưới.
 - Không chặn: Phối hợp SOS (`/attempts/:id/phoi-hop-sos`), `canEditSos`, `/diem/hoan-tac`. Hoàn tác trong 15 phút chỉ áp cho lần sửa vừa được phép.
 
 ## Thao tác TRƯỚC → SAU
@@ -46,10 +46,11 @@ Không thao tác nào bị bỏ. Thứ duy nhất mất là quyền sửa của 
   - GV 18 không mở được lượt 3126 do phạm vi xem có sẵn (không còn dạy lượt đó). Đây không phải thay đổi của N198.
 - Không lần ghi nào thành công với vai bị chặn. Head / QT không gửi lần ghi nào, nên bản chép không đổi.
 
-## Dữ liệu cũ — N199 ③ (bản chép `n198.sqlite`, chỉ đọc)
-- `scripts/n199-liet-ke.mjs` (chỉ đọc) · `scripts/n199-sua.mjs` (mặc định chạy thử, `--ghi` mới ghi; mở lại lượt huỷ "Kết thúc lộ trình" đã tới tuần). Chưa chạy trên bản chính — chờ chủ SP duyệt.
+## Dữ liệu cũ — N199 ③ (chủ SP 10/12 chốt "Theo đề xuất" PTA)
+- **Mốc deploy:** lộ trình FT kết thúc TRƯỚC ngày deploy (`ended_at` < mốc) không có "chờ điểm": lượt dở không thành việc / nợ điểm, GV chỉ xem, lộ trình mới thay lượt như trước; Head / QT vẫn nhập tay. Mốc = ngày migrate chạy lần đầu (`migratePrN199`, khoá `demo_config` `pr_n199_moc_cho_diem`); DB mới '' (luật áp từ đầu). Không đổi dữ liệu nào. Đọc mốc trong cùng câu (`MOC_N199_SQL`), không thêm câu.
+- `scripts/n199-liet-ke.mjs` CHỈ ĐỌC, chỉ in danh sách ① cho Head xem. Bỏ kịch bản sửa `n199-sua.mjs`.
 - ① Nghi gõ nhầm điểm sang lộ trình mới: **4 lượt / 3 HV** (PISA-000115 lượt 2908, 2909 · PISA-000381 lượt 3387 · PISA-000596 lượt 3092); kèm SOS / tín hiệu / PA. Ngày kết quả không phân biệt được, nên cần người xem từng ca và sửa trên web. Ca "RF test 17/11" chủ SP kể không có trong bản chép.
-- ② Đã tới tuần mà bị huỷ "Kết thúc lộ trình": **224 lượt / 99 HV / 28 lớp** (LT1 144, LT2 57, RF 23). Thử `--ghi` trên bản chép thứ hai (đã xoá): mở lại đủ 224 lượt; chỉ **19** lượt còn ô chờ (thành việc nợ điểm, tuần 09–11/2026), 205 lượt không còn ô chờ nên không thành việc.
+- ② Đã tới tuần mà bị huỷ "Kết thúc lộ trình": **224 lượt / 99 HV / 28 lớp** (LT1 144, LT2 57, RF 23) — **KHÔNG mở lại** (chủ SP 10/12).
 
 ## Rà
 - `/ponytail-review`: bỏ `ltDong` và `cycles[].nhanLt` khỏi profile vì không có nơi đọc. Phần còn lại gọn.
