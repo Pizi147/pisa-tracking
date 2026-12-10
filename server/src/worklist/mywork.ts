@@ -1879,12 +1879,12 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     /* Rà #2573 ⑤⑥: cùng bộ lọc tuần bận với chặn xếp lịch (`TUAN_BAN_*`); quét theo phạm vi QL (lớp hiện tại của HV) + chi nhánh đang lọc trong CÂU;
        `can()` từng dòng đọc phạm vi đã nạp một lần (`napTruocPhamVi`). */
     const pv = classScopeSql(phamViQl, 'c');
+    /* N201: CROSS JOIN giữ thứ tự — đi từ tuần ≥ tuần này (chỉ mục `planned_period_id`), không quét cả `attempt_skills`. */
     const trung = docNho(`SELECT t.*, c.code ma_lop, c.branch_id cn FROM (
         SELECT a.student_id sid, s.full_name, pr.week_start w, MIN(a.cycle_id) cy, GROUP_CONCAT(DISTINCT a.attempt_no) mt,
                (SELECT e.class_id FROM enrollments e WHERE e.student_id = a.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) lop
-          FROM assessment_attempts a JOIN students s ON s.id = a.student_id AND ${HV_DANG_HOC_SQL('s')}
-          JOIN attempt_skills ask ON ask.attempt_id = a.id AND ${TUAN_BAN_KN_SQL('ask')}
-          JOIN report_periods pr ON pr.id = ask.planned_period_id
+          FROM report_periods pr CROSS JOIN attempt_skills ask ON ask.planned_period_id = pr.id AND ${TUAN_BAN_KN_SQL('ask')}
+          JOIN assessment_attempts a ON a.id = ask.attempt_id JOIN students s ON s.id = a.student_id AND ${HV_DANG_HOC_SQL('s')}
          WHERE ${TUAN_BAN_LUOT_SQL('a')} AND pr.week_start >= ?
          GROUP BY a.student_id, pr.week_start HAVING COUNT(DISTINCT a.id) > 1) t
        JOIN classes c ON c.id = t.lop
