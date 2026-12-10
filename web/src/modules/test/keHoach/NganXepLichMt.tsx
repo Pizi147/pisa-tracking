@@ -17,6 +17,7 @@ import {
   type DongHangLoat, type KyNangKH, type ToneSeXep, soTenViet } from '@shared/domain/index.ts';
 import { moiKhoaGui } from '@shared/domain/khoaGui.ts';
 import { dich as dichMay, t } from '@shared/i18n/index.ts';
+import { useLuoiNhieuLop } from './luoiNhieuLop.ts';
 import type { DanhSachLop, HangFT, LopKH, LuoiFTData } from './kieu.ts';
 import { TuanNho, resolveTuan, type Tuan } from './TuanNho.tsx';
 import { XepTheoHocVien } from './XepTheoHocVien.tsx';
@@ -89,15 +90,8 @@ function XepTheoTuan({ chiNhanhDau, lopDs, lopMoSan, onClose, onDone, tabs }: Ng
   const [tim, setTim] = useState('');
 
   /* Lưới từng lớp đã chọn — route GET có sẵn (Q4), không route mới. */
-  const [luoi, setLuoi] = useState<Map<number, LuoiFTData>>(new Map());
   const [taiLai, setTaiLai] = useState(0);
-  useEffect(() => {
-    let huy = false;
-    Promise.all(lopChon.map((id) => api.get<LuoiFTData>(`/ke-hoach-test/ft/${id}`).then((d) => [id, d] as const)))
-      .then((ds) => { if (!huy) setLuoi(new Map(ds)); })
-      .catch((e) => { if (!huy) toast.push('error', e.message ?? t('Không tải được lớp.')); });
-    return () => { huy = true; };
-  }, [lopChon.join(','), taiLai]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const luoi = useLuoiNhieuLop(lopChon, taiLai, (e) => toast.push('error', e.message ?? t('Không tải được lớp.')));   // N201: chỉ tải lớp mới chọn
 
   /* Một danh sách: thứ tự lớp rồi tên (không còn nhóm "đã chọn / chưa chọn"). */
   const hangs: Hang[] = useMemo(() => lopChon.flatMap((id) => {
