@@ -16,7 +16,7 @@ Skill: karpathy-guidelines, ponytail (full; phần web chỉ thêm chữ lý do 
 | A | `laGdcnO` / `ghiDe` so `roleKey === gdcn` (mã chết) | `laVaiThat` / bỏ vế | `giaoViec.ts`, `ghiDe.ts` |
 | A | Việc Giao GV theo lớp của người hết vai (#3) | Về "Chưa giao" như việc Vận hành (phép kiểm VH1-16 sửa theo) | `giaoViec.ts` |
 | A | Việc tay Toàn hệ thống không vào báo quá hạn | `baoQuaHanToanHt` → Head toàn hệ thống → QT, mỗi đêm | `worklist/quaHan.ts`, `ops/doiChieuSo.ts` |
-| A | "Xem thêm" Đã hoàn thành nuốt lỗi | Toast "Chưa tải được — bấm lại" | `web/.../useDaXong.ts` |
+| A | "Xem thêm" Đã hoàn thành nuốt lỗi | Dòng lỗi "Chưa tải được — bấm Xem thêm lại." ngay dưới nút (toast che nút ở cuối trang) | `useDaXong.ts`, `DanhSachViec.tsx` |
 | C | Xoá tài khoản giữ TVV cũ trên HV | Đặt trống, nhớ ở nhật ký; Khôi phục trả lại (em đã có TVV khác thì giữ + cảnh báo) | `platform/xoaTaiKhoan.ts` |
 | C | Lưu trữ không đóng việc tay | Việc tay mà mọi em gắn đều rời lớp → Dừng hẳn; Hoàn tác trả tiến độ. Việc chính tuyến / việc con không đụng (theo việc chính) | `students/dongLuuTru.ts` |
 | C | Chữ "n Case dừng hạn" | "Đóng n Case · huỷ m PA đang chạy" | `students/trangThaiHv.ts` |
@@ -43,7 +43,7 @@ Skill: karpathy-guidelines, ponytail (full; phần web chỉ thêm chữ lý do 
 
 ## Dọn dữ liệu lúc deploy — `scripts/n203-don.mjs`
 
-Mặc định chạy thử, `--ghi` mới ghi, không chuông. Cần `npm run build:server`, `$env:PISA_DB`. Thử trên bản chép `mig.sqlite` 10/12 (hôm nay 10/12):
+Mặc định chạy thử, `--ghi` mới ghi, không chuông. Cần `npm run build:server`, `$env:PISA_DB`. Thử trên bản chép `mig.sqlite` 10/12 (hôm nay 10/12; chạy lại hôm nay 11/12 → (b) Case thành 6: thêm 640, 856):
 
 | Phần | Số | Mã |
 |---|---|---|
@@ -54,7 +54,16 @@ Mặc định chạy thử, `--ghi` mới ghi, không chuông. Cần `npm run bu
 | Tính khi đọc, chỉ ẩn | 4 | Bàn giao 77 · Bước tiếp 501, 528, 529 |
 
 Đã thử `--ghi` rồi `--mo-lai` trên bản chép: mở lại 9 dòng, Case / PA / Trao đổi PH về đúng trạng thái cũ.
-Ghi chú: N202 đếm 100 Case có `han_xac_nhan` > 30 ngày — 95 đã xác nhận (hạn này hết là việc), chỉ 4 còn việc chặn quá hạn.
+Đối chiếu với N202 ("100 Case `han_xac_nhan` quá > 30 ngày"; hôm 11/12 là 110). `han_xac_nhan` chỉ là hạn bước Xác nhận Case / PA (`sosState.ts:130`);
+qua bước đó thì cột Hạn trên Công việc là hạn việc đang mở (`myWork` / `tinhViecChiNhanh`) — kịch bản lấy mốc theo hạn đó:
+
+| Nhóm (11/12) | Ca | Hạn đang hiện | Xử lý |
+|---|---|---|---|
+| PA đang chạy (`dangLam`) | 72 | không quá hạn (66 không việc; 4 Nguyên nhân, 1 KQ PA, 1 Xác nhận PA còn hạn); PA mở sớm nhất hạn 21/11 | giữ |
+| Cột chờ duyệt nhưng trạng thái `dang-lam` | 31 | không việc mở, không quá hạn | giữ |
+| Chờ Xác nhận PA, quá > 30 ngày | 3 | 27, 640, 814 | đóng |
+| Chờ Mô tả, quá > 30 ngày | 3 | 819, 828, 856 | đóng |
+| Case 822 | 1 | bảng Case báo "Chờ nhận xét" quá hạn 08/11, nhưng việc đó trong sổ đã `da-xoa`; việc sống là KQ PA hạn 08/12 | giữ, [XM] 7 |
 
 ## Thao tác trước → sau
 
@@ -87,6 +96,9 @@ Ghi chú: N202 đếm 100 Case có `han_xac_nhan` > 30 ngày — 95 đã xác nh
 4. Meeting Xếp lịch lùi về TVV trước Head (N74) · Lead BPXL ngoài `quanLyVanHanh` · N179 lệch ~1 ngày · xoá tài khoản chưa chuyển `ban_giao_gv.nguoi_cu`: chưa sửa (nghi, P3).
 5. Head tutor chỉ một vai bị 403 `/my-work` (N202 P3): KHÔNG sửa máy chủ — LG-7 (chủ SP 14/11, 20/11) chốt vai này không có khu dữ liệu, 403 là đúng. Lỗi thật ở web: `useDuongViecCuaToi` vẫn gọi `/my-work` khi `nav.workSupport` bật cho vai này → PR riêng (web không gọi khi vai không có Công việc). Bản chép thật: 0 người.
 6. Còn dò: hộp Chọn người của Lead TVV (`routes/index.ts:704`); 4 vi phạm chưa xử lý của em Lưu trữ có còn vào badge không.
+7. Case 822: cột trạng thái bảng Case (Chờ nhận xét, quá hạn) lệch Công việc (việc đó đã xoá khỏi sổ, chỉ còn KQ PA) — một số liệu hai nguồn; cần PR riêng soát `sosState` vs sổ việc.
+8. BPXL mở Lịch thi vẫn thấy nút "Chọn bước tiếp" (bấm vào mới báo "Chỉ Head hoặc TVV của HV chọn Bước tiếp.") — nên ẩn nút với vai không chọn được? Chưa sửa (ngoài phạm vi).
+9. Nút "+ Thêm việc" của `PhoiHopSosSection` (chỗ D) không tới được trên dữ liệu bản chép: chỉ còn ở lượt phối hợp kiểu cũ theo lớp; mọi phối hợp mới đi qua Tuyến → không chụp được ảnh, đã kiểm bằng phép kiểm.
 
 ## Phép kiểm
 

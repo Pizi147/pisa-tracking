@@ -305,6 +305,7 @@ function CumXong({ dx, dong }: { dx: DxMuc; dong: ChungDong }) {
         {dx.tai.tiep ? (
           <div className="border-t px-5 py-2.5" style={{ borderColor: 'var(--line)' }}>
             <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" disabled={dx.tai.dangThem} onClick={dx.tai.xemThem}>{dx.tai.dangThem ? t('Đang tải…') : t('Xem thêm')}</button>
+            {dx.tai.loiThem && <p role="alert" className="m-0 mt-1.5 text-[13px] text-bad">{t('Chưa tải được — bấm Xem thêm lại.')}</p>}
           </div>
         ) : daTai && dx.luuTru && (
           /* mockup v35 b2 (L24): hết lượt 30 ngày — việc cũ hơn ở Lưu trữ, không kèm số (không gọi thêm máy chủ). */
@@ -353,8 +354,9 @@ export function DanhSachLuuTru({ tai, tim, onOpen }: { tai: DaXongTai; tim: stri
         );
       })}
       {tai.tiep && (
-        <div className="flex justify-center">
+        <div className="flex flex-col items-center">
           <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" disabled={tai.dangThem} onClick={tai.xemThem}>{tai.dangThem ? t('Đang tải…') : t('Xem thêm')}</button>
+          {tai.loiThem && <p role="alert" className="m-0 mt-1.5 text-[13px] text-bad">{t('Chưa tải được — bấm Xem thêm lại.')}</p>}
         </div>
       )}
     </div></div>
