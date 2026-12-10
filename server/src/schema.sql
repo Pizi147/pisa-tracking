@@ -2653,7 +2653,8 @@ CREATE TABLE IF NOT EXISTS viec_binh_luan (
   loai TEXT NOT NULL, ref_id INTEGER NOT NULL,
   cha_id INTEGER REFERENCES viec_binh_luan(id), tra_loi_id INTEGER REFERENCES viec_binh_luan(id),
   nguoi_id INTEGER NOT NULL REFERENCES users(id),
-  noi_dung TEXT NOT NULL, tao_luc TEXT NOT NULL, sua_luc TEXT, xoa_luc TEXT
+  noi_dung TEXT NOT NULL, tao_luc TEXT NOT NULL, sua_luc TEXT, xoa_luc TEXT,
+  nhac TEXT  -- N197: JSON id người được nhắc ("@")
 );
 CREATE INDEX IF NOT EXISTS idx_viec_binh_luan ON viec_binh_luan(loai, ref_id, id);
 -- TL-1 (N61, chủ SP 20/11): TRẢ LẠI VI PHẠM — TVV của em / TVV cùng chi nhánh / CX / Head trả MỘT vi phạm (về người ghi; người ghi hết vai → GVCN → Head)

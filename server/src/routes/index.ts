@@ -2932,7 +2932,17 @@ api.get('/binh-luan/:loai/:id', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   return binhLuanSvc.dsBinhLuan(principalOf(req), binhLuanSvc.docLoaiBinhLuan(req.params.loai), pInt(req, 'id'));
 }));
-/* { noiDung, traLoiId? } → dòng vừa lưu. */
+/* N197: danh sách "@" (người nhắc được) — tải một lần khi gõ "@" lần đầu, web lọc. */
+api.get('/binh-luan/:loai/:id/nguoi', requireAuth, wrap((req) => {
+  maybeSimulateReadError();
+  return binhLuanSvc.nguoiNhac(principalOf(req), binhLuanSvc.docLoaiBinhLuan(req.params.loai), pInt(req, 'id'));
+}));
+/* N197: Hoàn tác "Đã thêm {tên} vào theo dõi" { userIds } — người viết bỏ dòng Theo dõi 'tag' mình vừa thêm. */
+api.post('/binh-luan/:id/bo-nhac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return binhLuanSvc.boNhac(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+}));
+/* { noiDung, traLoiId?, nhac? } → dòng vừa lưu + `daThem` (N197). */
 api.post('/binh-luan/:loai/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return binhLuanSvc.vietBinhLuan(principalOf(req), binhLuanSvc.docLoaiBinhLuan(req.params.loai), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);

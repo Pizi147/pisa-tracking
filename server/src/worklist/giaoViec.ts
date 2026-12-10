@@ -88,7 +88,7 @@ export const VAI_BPXL = 'scheduler';
 export const PHAN_MEETING = ['xep_lich', 'ket_qua'] as const;
 export type PhanMeeting = (typeof PHAN_MEETING)[number];
 const TEN_PHAN: Record<PhanMeeting, string> = { xep_lich: 'Xếp lịch họp', ket_qua: 'GĐCN/CX ghi kết quả họp' };   // N164 ③ (chủ SP 08/12): tên bước ở mọi nơi
-export type Nguon = 'gvcn' | 'tvv' | 'gv_ghi' | 'head' | 'cx' | 'tay';
+export type Nguon = 'gvcn' | 'tvv' | 'gv_ghi' | 'head' | 'cx' | 'tay' | 'tag';   // N197: 'tag' = được nhắc trong bình luận
 
 import { CN_EM, HOAT_DONG_O, conHieuLuc } from './hieuLuc.ts';
 export { HOAT_DONG_O, conHieuLuc };   // rà #2233 P1-6: định nghĩa ở tệp lá hieuLuc.ts
@@ -113,7 +113,7 @@ export const GVCN_NGUON_NT = (u: string, viec: string) => `EXISTS (SELECT 1 FROM
   AND ta_.effective_from <= '${demoToday()}' AND (ta_.effective_to IS NULL OR ta_.effective_to >= '${demoToday()}')
   AND ${HOAT_DONG_O(u, '(SELECT c_.branch_id FROM classes c_ WHERE c_.id = l_.lop_nguon_id)')})`;
 /** Câu SQL "còn hoạt động + còn vai ở chi nhánh của việc" theo loại. `viec` (id việc) có → người THEO DÕI việc Nhận thông tin gồm cả GVCN lớp nguồn (`GVCN_NGUON_NT`). */
-const HD_VIEC = (loai: LoaiTheoDoi, u: string, cn: string, viec?: string) => (loai === 'nhan_tin'
+export const HD_VIEC = (loai: LoaiTheoDoi, u: string, cn: string, viec?: string) => (loai === 'nhan_tin'
   ? (viec ? `(${HL_NHAN_TIN(u, cn)} OR ${GVCN_NGUON_NT(u, viec)})` : HL_NHAN_TIN(u, cn)) : HOAT_DONG_O(u, loai === 'van_hanh' ? CN_VH(cn) : cn));
 
 export function docLoai(v: unknown): LoaiGiao {
@@ -137,7 +137,7 @@ type Viec = {
 const ten = (r: any) => r.full_name as string;
 /** GV-3 (PTA chốt): nhãn vai của người theo dõi — vai cao nhất LIÊN QUAN tới việc: Head · CX (vai ở chi nhánh việc / toàn hệ thống) > GVCN · TVV của em > GV ghi vi phạm > vai TVV
  * > Admin · Quản trị > GV. Không vai nào → null (web không gắn nhãn). `t.vai` = các khoá vai (group_concat) đọc cùng câu theo dõi. */
-export type VaiTheoDoi = 'head' | 'gdcn' | 'cx' | 'gvcn' | 'tvv' | 'gv_ghi' | 'admin' | 'qt' | 'gv' | 'giao' | 'viec_con';
+export type VaiTheoDoi = 'nhac' | 'head' | 'gdcn' | 'cx' | 'gvcn' | 'tvv' | 'gv_ghi' | 'admin' | 'qt' | 'gv' | 'giao' | 'viec_con';
 /** PR ① (bảng L01a + N173): nhóm luật theo dõi của từng loại khung — vận hành lớp có Admin CN; bước tiếp (học thuật, về một em) Head · GĐCN · GVBM; chốt lộ trình Head · GĐCN. */
 const NHOM_KHUNG: Record<LoaiKhung, NhomTheoDoi> = {
   buoc_tiep: 'buoc_tiep', thi_that: 'van_hanh_lop', bo_sung_ho_so: 'van_hanh_lop', xep_lich_mt: 'van_hanh_lop',
@@ -218,6 +218,7 @@ const themMacDinh = (v: Viec): number[] => {
 
 const vaiTheoDoi = (v: Viec, t: { user_id: number; nguon: string; vai: string | null }): VaiTheoDoi | null => {
   const k = new Set((t.vai ?? '').split(',').filter(Boolean));
+  if (t.nguon === 'tag') return 'nhac';   // N197: được nhắc trong bình luận
   return k.has('manager') ? 'head' : k.has(VAI_GDCN) ? 'gdcn' : k.has('cx') ? 'cx' : t.user_id === v.gvcn ? 'gvcn' : t.user_id === v.tvv ? 'tvv' : t.nguon === 'gv_ghi' ? 'gv_ghi' : k.has('consultant') ? 'tvv'
     : k.has('office_admin') ? 'admin' : k.has('system_admin') ? 'qt' : k.has('teacher') ? 'gv' : null;
 };
@@ -564,7 +565,7 @@ function requireDoc(p: Principal, v: Viec): void {
 export function docViecBinhLuan(p: Principal, loai: LoaiGiao, id: number) {
   const v = docViec(loai, id);
   requireDoc(p, v);
-  return { tieuDe: v.tieuDe, studentId: v.studentId, them: () => [...v.phuTrach, ...themMacDinh(v), ...(v.row.giao_boi ? [v.row.giao_boi as number] : [])] };
+  return { tieuDe: v.tieuDe, studentId: v.studentId, cn: () => v.branchId, damBao: () => { if (v.mo) damBaoDong(loai, id); }, them: () => [...v.phuTrach, ...themMacDinh(v), ...(v.row.giao_boi ? [v.row.giao_boi as number] : [])] };
 }
 
 /** Tài khoản đang hoạt động có vai NHẬN được việc (`VAI_GIAO_VIEC` — cùng danh sách ô chọn) ở chi nhánh của việc hoặc toàn hệ thống. */

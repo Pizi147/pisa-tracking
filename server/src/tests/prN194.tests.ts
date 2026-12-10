@@ -16,6 +16,8 @@ export async function runPrN194Tests(t: YThucTestKit) {
   const viol: any = await import('../yThuc/violations.ts');
   const xu: any = await import('../yThuc/xuLy.ts');
   const bl: any = await import('../worklist/binhLuan.ts');
+  const cases: any = await import('../cases/cases.ts');
+  const d: any = await import('../../../shared/domain/index.ts');
   const { TRAN_BINH_LUAN } = await import('./tocDoDuong.ts');
   const { TRAN_CHU_DAI }: any = await import('../../../shared/domain/index.ts');
   const { xoaNho, soCauSql } = await import('../platform/nguCanhRequest.ts');
@@ -89,5 +91,92 @@ export async function runPrN194Tests(t: YThucTestKit) {
     assert(kp.noiDung === 'PH chỉ nghe máy sau 20:30.', 'khôi phục trả chữ');
     bl.xoaBinhLuan(gvcn, tra1.id, true); xoaNho();
     assert(ds(tvv).length === 2, 'trả lời đã xoá không còn trong danh sách');
+  });
+
+  /* ---------------- N197: nhắc người ("@") ---------------- */
+  const nhacBao = (uid: number) => (mot(`SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND dedup_key LIKE 'bl:nhac:%' AND title LIKE '%nhắc bạn trong bình luận%'`, uid)).n as number;
+  const theoDoi = (uid: number) => mot(`SELECT nguon, them_boi FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND user_id = ?`, id, uid);
+  const cp = loadPrincipal(accounts.createAccount(P.admin, {
+    email: `n197.cp${accounts.EMAIL_SUFFIX}`, password: 'matkhau-n197-cp', fullName: 'N197 GV CP', roles: [{ role: 'teacher', branches: ['CP'] }],
+  }).userId as number);
+  const khoa = loadPrincipal(accounts.createAccount(P.admin, {
+    email: `n197.khoa${accounts.EMAIL_SUFFIX}`, password: 'matkhau-n197-khoa', fullName: 'N197 GV khoá', roles: [{ role: 'teacher', branches: ['MB'] }],
+  }).userId as number);
+  conn.prepare(`UPDATE users SET status = 'disabled' WHERE id = ?`).run(khoa.userId);
+  xoaNho();
+  let blNhac: any;
+
+  check('N197-1 · danh sách "@": tài khoản hoạt động ở chi nhánh việc, trừ mình — có GV MB chưa xem được, không có GV CP / tài khoản khoá; trần câu', () => {
+    xoaNho(); const c0 = soCauSql();
+    const ns = bl.nguoiNhac(tvv, 'bao_ph', id);
+    const cau = soCauSql() - c0; xoaNho();
+    const co = (u: number) => ns.some((n: any) => n.id === u);
+    assert(co(ngoai.userId) && co(gvcn.userId) && !co(tvv.userId) && !co(cp.userId) && !co(khoa.userId), JSON.stringify(ns.map((n: any) => n.id)));
+    console.log(`    đo N197: danh sách "@" ${cau} câu`);
+    assert(cau <= TRAN_BINH_LUAN.nguoi, `danh sách "@" ${cau} câu > trần`);   // cổng đọc việc + MỘT câu danh sách
+    assert(ma(() => bl.nguoiNhac(cp, 'bao_ph', id)) === 403, 'người ngoài không lấy được danh sách');
+  });
+
+  check('N197-2 · nhắc người xem được (GVCN): chỉ chuông "nhắc bạn", không thêm theo dõi, không chuông bình luận thường trùng', () => {
+    const n0 = nhacBao(gvcn.userId);
+    const r = viet(tvv, '@GVCN xem giúp em lịch học bù.') as any;
+    const c0 = chuong(gvcn.userId);
+    const r2 = bl.vietBinhLuan(tvv, 'bao_ph', id, { noiDung: '<b>@GVCN</b> nhắc lại ạ', nhac: [gvcn.userId] }); xoaNho();
+    assert(r.daThem.length === 0 && r2.daThem.length === 0, 'không ai vào theo dõi');
+    assert(nhacBao(gvcn.userId) === n0 + 1, 'GVCN nhận một chuông nhắc');
+    assert(chuong(gvcn.userId) === c0, `GVCN: dòng có nhắc không thêm chuông thường (+${chuong(gvcn.userId) - c0})`);
+    assert(!theoDoi(gvcn.userId) || theoDoi(gvcn.userId).nguon !== 'tag', 'không dòng theo dõi tag');
+  });
+
+  check('N197-3 · nhắc người CHƯA xem được → vào Theo dõi (tag) + xem được việc + Nhật ký; Hoàn tác bỏ đúng dòng, giữ bình luận', () => {
+    assert(ma(() => bl.dsBinhLuan(ngoai, 'bao_ph', id)) === 403, 'trước: chưa xem được');
+    blNhac = bl.vietBinhLuan(tvv, 'bao_ph', id, { noiDung: '<b>@N194 GV ngoài</b> nhờ thầy dạy bù', nhac: [ngoai.userId] }); xoaNho();
+    assert(blNhac.daThem.length === 1 && blNhac.daThem[0].id === ngoai.userId && blNhac.daThem[0].ten === 'N194 GV ngoài', JSON.stringify(blNhac.daThem));
+    const td = theoDoi(ngoai.userId);
+    assert(td?.nguon === 'tag' && td.them_boi === tvv.userId, JSON.stringify(td));
+    assert(ds(ngoai).length > 0, 'sau: người được nhắc xem được bình luận');
+    assert(nhacBao(ngoai.userId) === 1, 'người được nhắc nhận chuông');
+    const duong = mot(`SELECT duong FROM notifications WHERE user_id = ? AND dedup_key = ?`, ngoai.userId, `bl:nhac:${blNhac.id}:${ngoai.userId}`).duong;
+    assert(duong === `/cong-viec?theo-doi=bao_ph:${id}&bl=${blNhac.id}`, duong);
+    assert(mot(`SELECT COUNT(*) AS n FROM viec_giao_lan WHERE loai = 'bao_ph' AND ref_id = ? AND truong = 'theo_doi' AND moi = ? AND boi = ?`, id, String(ngoai.userId), tvv.userId).n === 1, 'Nhật ký: thêm theo dõi');
+    assert(ma(() => bl.boNhac(gvcn, blNhac.id, { userIds: [ngoai.userId] })) === 403, 'người khác không Hoàn tác được');
+    bl.boNhac(tvv, blNhac.id, { userIds: [ngoai.userId] }); xoaNho();
+    assert(!theoDoi(ngoai.userId), 'Hoàn tác: bỏ dòng theo dõi');
+    assert(ma(() => bl.dsBinhLuan(ngoai, 'bao_ph', id)) === 403, 'Hoàn tác: hết xem được');
+    assert(ds(tvv).some((d: any) => d.id === blNhac.id), 'bình luận giữ nguyên');
+    bl.boNhac(tvv, blNhac.id, { userIds: [ngoai.userId] }); xoaNho();   // lặp lại không lỗi
+  });
+
+  check('N197-4 · khác chi nhánh / tài khoản khoá → 400 (không lưu gì); sửa thêm người MỚI → áp cho người mới; người theo dõi nhắc được', () => {
+    const n0 = (mot(`SELECT COUNT(*) AS n FROM viec_binh_luan WHERE loai = 'bao_ph' AND ref_id = ?`, id)).n;
+    assert(ma(() => bl.vietBinhLuan(tvv, 'bao_ph', id, { noiDung: 'x', nhac: [cp.userId] })) === 400, 'khác chi nhánh → 400');
+    assert(ma(() => bl.vietBinhLuan(tvv, 'bao_ph', id, { noiDung: 'x', nhac: [khoa.userId] })) === 400, 'tài khoản khoá → 400');
+    assert(ma(() => bl.vietBinhLuan(tvv, 'bao_ph', id, { noiDung: 'x', nhac: 'abc' })) === 400 && ma(() => bl.vietBinhLuan(tvv, 'bao_ph', id, { noiDung: 'x', nhac: [0] })) === 400, 'nhac sai → 400');
+    assert((mot(`SELECT COUNT(*) AS n FROM viec_binh_luan WHERE loai = 'bao_ph' AND ref_id = ?`, id)).n === n0, 'không lưu bình luận');
+    const s = bl.suaBinhLuan(tvv, blNhac.id, { noiDung: '<b>@N194 GV ngoài</b> nhờ thầy dạy bù thứ Bảy', nhac: [ngoai.userId] }); xoaNho();
+    assert(s.daThem.length === 0, 'sửa: người đã nhắc trước không áp lại');
+    const g = loadPrincipal(accounts.createAccount(P.admin, {
+      email: `n197.gv2${accounts.EMAIL_SUFFIX}`, password: 'matkhau-n197-gv2', fullName: 'N197 GV hai', roles: [{ role: 'teacher', branches: ['MB'] }],
+    }).userId as number);
+    xoaNho();
+    const s2 = bl.suaBinhLuan(tvv, blNhac.id, { noiDung: s.noiDung + ' <b>@N197 GV hai</b>', nhac: [ngoai.userId, g.userId] }); xoaNho();
+    assert(s2.daThem.length === 1 && s2.daThem[0].id === g.userId && theoDoi(g.userId)?.nguon === 'tag', 'sửa: người mới vào theo dõi');
+    assert(nhacBao(ngoai.userId) === 1 && nhacBao(g.userId) === 1, 'không chuông lại người cũ');
+    const r = bl.vietBinhLuan(g, 'bao_ph', id, { noiDung: 'Người theo dõi nhắc GVCN', nhac: [gvcn.userId] }); xoaNho();
+    assert(r.id > 0, 'người theo dõi viết + nhắc được');
+  });
+
+  check('N197-5 · Case: chỉ nhắc người đã xem được Case — người ngoài 400, không thêm theo dõi', () => {
+    const c = cases.reportIssue(gvcn, { studentId: sid, idempotencyKey: `n197-case-${sid}`, topic: 'listening', primaryCode: d.issuesForTopic('listening')[0].code,
+      title: 'Case N197', summary: 'HV nghe sai nhiều câu ở bài tuần này.' }); xoaNho();
+    const cid = c.id ?? c.case?.id;
+    assert(ma(() => bl.vietBinhLuan(gvcn, 'case', cid, { noiDung: 'x', nhac: [cp.userId] })) === 400, 'người không xem được Case → 400');
+    const ns = bl.nguoiNhac(gvcn, 'case', cid); xoaNho();
+    assert(!ns.some((n: any) => n.id === cp.userId || n.id === gvcn.userId), JSON.stringify(ns));
+    const nguoiXem = ns[0];
+    if (nguoiXem) {
+      const r = bl.vietBinhLuan(gvcn, 'case', cid, { noiDung: 'nhờ xem', nhac: [nguoiXem.id] }); xoaNho();
+      assert(r.daThem.length === 0, 'Case: không thêm theo dõi');
+    }
   });
 }

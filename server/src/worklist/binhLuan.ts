@@ -4,13 +4,16 @@
  * Ai đọc được việc thì đọc + viết + trả lời (người chỉ xem cũng vậy — bình luận không đổi việc). Sửa: chỉ người viết. Xoá mềm + khôi phục: người viết, Quản trị.
  * Trả lời một tầng: `cha_id` = gốc luồng; trả lời một trả lời vẫn vào luồng đó, `tra_loi_id` giữ dòng được trả lời ("↳ tên").
  * Chuông (tin "Cập nhật", không vào số việc): phụ trách · người giao · người theo dõi trừ người viết; trả lời báo thêm người viết dòng gốc + dòng được trả lời.
+ * N197 (chủ SP 10/12): NHẮC người ("@") — `nhac: number[]` (cột JSON `nhac`). Người được nhắc: tài khoản hoạt động ở chi nhánh của việc (`HD_VIEC`, cùng luật
+ * người theo dõi); chưa xem được việc → vào Theo dõi (nguồn 'tag'; Hoàn tác = `boNhac`). Case / SOS (không có Theo dõi kiểu khung): chỉ nhắc người đã xem được,
+ * không thì 400 — không mở quyền mới. Chuông "nhắc bạn" THAY chuông bình luận thường của người đó (một chuông). Sửa thêm người mới → áp cho người mới.
  */
-import { db, tx } from '../db.ts';
-import type { Principal } from '../permissions.ts';
-import { badRequest, chuTuDo, conflict, forbidden, notFound, nowIso } from '../util.ts';
+import { DS_JSON, db, tx } from '../db.ts';
+import { loadPrincipal, type Principal } from '../permissions.ts';
+import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso } from '../util.ts';
 import { TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
 import { notifyLo } from '../platform/audit.ts';
-import { LOAI_GIAO, baoTheoDoiLo, docViecBinhLuan, type LoaiGiao } from './giaoViec.ts';
+import { HD_VIEC, LOAI_GIAO, baoTheoDoiLo, kiemNguoiNhanLo, docViecBinhLuan, ghiLan, themTheoDoiDong, type LoaiGiao, type LoaiTheoDoi } from './giaoViec.ts';
 import { coQuyenTheoViec } from './mgmttasks.ts';
 import { caseTitleOf, kiemXemCase } from '../cases/cases.ts';
 import { kiemXemTuyen } from '../yThuc/tuyen.ts';
@@ -22,6 +25,9 @@ export type DongBinhLuan = {
   /** null = đã xoá (chỉ còn khi luồng còn trả lời — chỗ mờ "Bình luận đã xoá"). */ noiDung: string | null;
   taoLuc: string; suaLuc: string | null; traLoi: string | null; cuaToi: boolean; xoaDuoc: boolean;
 };
+export type NguoiNhac = { id: number; ten: string | null; vai?: string | null };
+/** Kết quả gửi / sửa: dòng + người vừa được thêm vào Theo dõi (web: "Đã thêm {tên} vào theo dõi · Hoàn tác"). */
+export type DongGui = DongBinhLuan & { daThem: NguoiNhac[] };
 
 export function docLoaiBinhLuan(v: unknown): LoaiBinhLuan {
   if (v === 'van_hanh' || v === 'case' || v === 'sos' || (LOAI_GIAO as readonly unknown[]).includes(v)) return v as LoaiBinhLuan;
@@ -29,15 +35,20 @@ export function docLoaiBinhLuan(v: unknown): LoaiBinhLuan {
 }
 
 const laQt = (p: Principal) => p.roleKeys.includes('system_admin');
+/** Việc có danh sách Theo dõi (`viec_theo_doi`) — Case / SOS thì không (N197: chỉ nhắc người đã xem được). */
+const coTheoDoi = (loai: LoaiBinhLuan): loai is LoaiTheoDoi => loai !== 'case' && loai !== 'sos';
 
+type Cong = { tieuDe: string; studentId: number | null; them: () => number[]; /** Chi nhánh của việc (việc có Theo dõi). */ cn?: () => number | null; damBao?: () => void };
 /** Cổng đọc việc + (khi gửi) tiêu đề / người nhận chuông ngoài dòng theo dõi. 403 / 404 như đường đọc việc đó. */
-export function congBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number): { tieuDe: string; studentId: number | null; them: () => number[] } {
+export function congBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number): Cong {
   if (loai === 'van_hanh') {
     if (!coQuyenTheoViec(p, id)) throw forbidden('Công việc này không được giao cho bạn.');
-    return { tieuDe: '', studentId: null, them: () => {
-      const t = db().prepare('SELECT created_by FROM tasks WHERE id = ?').get(id) as { created_by: number | null } | undefined;
-      return t?.created_by ? [t.created_by] : [];
-    } };
+    return { tieuDe: '', studentId: null,
+      cn: () => (db().prepare('SELECT branch_id FROM tasks WHERE id = ?').get(id) as { branch_id: number | null } | undefined)?.branch_id ?? null,
+      them: () => {
+        const t = db().prepare('SELECT created_by FROM tasks WHERE id = ?').get(id) as { created_by: number | null } | undefined;
+        return t?.created_by ? [t.created_by] : [];
+      } };
   }
   if (loai === 'sos') {   // việc chính SOS (id = lần thi) — panel mở qua tuyến Phối hợp của lượt: cùng cổng đọc
     kiemXemTuyen(p, { loai: 'phoi_hop', khoa: String(id) });
@@ -55,11 +66,12 @@ export function congBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number): { ti
   return docViecBinhLuan(p, loai, id);
 }
 
-/* Vai ngắn cạnh tên (mockup): vai đang hoạt động "cao" nhất của người viết — một câu con trong câu đọc, không câu thêm. */
-const CHON = `SELECT b.id, b.loai, b.ref_id, b.cha_id, b.nguoi_id, u.full_name AS ten, b.noi_dung, b.tao_luc, b.sua_luc, b.xoa_luc, tu.full_name AS tra_loi_ten,
-    (SELECT r.key FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = b.nguoi_id AND ur.status = 'active'
+/* Vai ngắn cạnh tên (mockup): vai đang hoạt động "cao" nhất — một câu con trong câu đọc, không câu thêm. */
+const VAI_SQL = (u: string) => `(SELECT r.key FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ${u} AND ur.status = 'active'
       ORDER BY CASE r.key WHEN 'system_admin' THEN 0 WHEN 'manager' THEN 1 WHEN 'branch_director' THEN 2 WHEN 'cx' THEN 3 WHEN 'lead_consultant' THEN 4
-        WHEN 'consultant' THEN 5 WHEN 'teacher' THEN 6 WHEN 'scheduler' THEN 7 ELSE 8 END LIMIT 1) AS vai
+        WHEN 'consultant' THEN 5 WHEN 'teacher' THEN 6 WHEN 'scheduler' THEN 7 ELSE 8 END LIMIT 1)`;
+const CHON = `SELECT b.id, b.loai, b.ref_id, b.cha_id, b.nguoi_id, u.full_name AS ten, b.noi_dung, b.tao_luc, b.sua_luc, b.xoa_luc, tu.full_name AS tra_loi_ten,
+    ${VAI_SQL('b.nguoi_id')} AS vai
   FROM viec_binh_luan b LEFT JOIN users u ON u.id = b.nguoi_id
   LEFT JOIN viec_binh_luan tl ON tl.id = b.tra_loi_id AND tl.id != b.cha_id LEFT JOIN users tu ON tu.id = tl.nguoi_id`;
 
@@ -85,10 +97,123 @@ const docChu = (v: unknown): string => {
   return s;
 };
 
-/** Viết bình luận / trả lời (`traLoiId`) → dòng vừa lưu (web chỉ thêm dòng này). Chuông trong cùng tx. */
-export function vietBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number, body: { noiDung?: unknown; traLoiId?: unknown }): DongBinhLuan {
+// ---------------------------------------------------------------- N197: nhắc người
+
+/** `nhac` từ web: ≤ 20 id nguyên dương, bỏ trùng, bỏ chính mình. */
+function docNhac(v: unknown, p: Principal): number[] {
+  if (v == null) return [];
+  if (!Array.isArray(v) || v.length > 20) throw badRequest('Danh sách người được nhắc không hợp lệ (tối đa 20 người).');
+  const ids = [...new Set(v.map(Number))];
+  if (ids.some((u) => !Number.isInteger(u) || u <= 0)) throw badRequest('Danh sách người được nhắc không hợp lệ.');
+  return ids.filter((u) => u !== p.userId);
+}
+
+const tenCua = (ids: readonly number[]): NguoiNhac[] => ids.length
+  ? db().prepare(`SELECT id, full_name AS ten FROM users WHERE id IN (${DS_JSON}) ORDER BY id`).all(JSON.stringify(ids)) as NguoiNhac[] : [];
+
+/** Người `uid` có mở được việc không — cùng cổng đọc của bình luận (403 / 404 = không). */
+function xemDuoc(uid: number, loai: LoaiBinhLuan, id: number): boolean {
+  try { congBinhLuan(loadPrincipal(uid), loai, id); return true; } catch (e: any) { if (e?.status === 403 || e?.status === 404) return false; throw e; }
+}
+
+/**
+ * Câu lọc tài khoản ĐANG HOẠT ĐỘNG ở chi nhánh của việc (cùng luật người theo dõi), `u` = biểu thức id. Tham số: ?1 = chi nhánh, ?2 = id việc (chỉ `nhan_tin`);
+ * `tiep` = số của tham số kế tiếp nơi gọi dùng.
+ */
+function locHoatDong(loai: LoaiTheoDoi, u: string, v: Cong, id: number): { sql: string; args: unknown[]; tiep: number } {
+  const nt = loai === 'nhan_tin';
+  return { sql: HD_VIEC(loai, u, '?1', nt ? '?2' : undefined), args: nt ? [v.cn!(), id] : [v.cn!()], tiep: nt ? 3 : 2 };
+}
+
+type KiemNhac = { ids: number[]; chuaXem: number[] };
+/** NGOÀI tx, trước khi ghi: người được nhắc hợp lệ? → ai chưa xem được việc (sẽ vào Theo dõi). Một câu kiểm + mỗi người một lần kiểm quyền đọc (≤ 20). */
+function kiemNhac(loai: LoaiBinhLuan, id: number, v: Cong, ids: number[]): KiemNhac {
+  if (!ids.length) return { ids, chuaXem: [] };
+  const json = JSON.stringify(ids);
+  let rows: { u: number }[];
+  if (coTheoDoi(loai)) {
+    const l = locHoatDong(loai, 'j.value', v, id);
+    rows = db().prepare(`SELECT CAST(j.value AS INTEGER) AS u FROM json_each(?${l.tiep}) j WHERE ${l.sql}`).all(...l.args, json) as { u: number }[];
+  } else rows = db().prepare(`SELECT id AS u FROM users WHERE id IN (${DS_JSON}) AND status = 'active' AND deleted_at IS NULL`).all(json) as { u: number }[];
+  const ok = new Set(rows.map((r) => r.u));
+  const ngoai = ids.filter((u) => !ok.has(u));
+  if (ngoai.length) throw loi(400, '{ten} không có tài khoản đang hoạt động ở chi nhánh của việc — bỏ nhắc người này rồi gửi lại.', { ten: tenCua(ngoai).map((n) => n.ten ?? '?').join(', ') });
+  const chuaXem = ids.filter((u) => !xemDuoc(u, loai, id));
+  /* security-review: vào Theo dõi = được đọc việc → người nhận qua cùng luật chọn người theo dõi (`kiemNguoiNhanLo`: vai nhận việc ở chi nhánh). */
+  if (chuaXem.length && coTheoDoi(loai)) kiemNguoiNhanLo(chuaXem, v.cn!(), loai === 'nhan_tin');
+  if (chuaXem.length && !coTheoDoi(loai)) {
+    throw loi(400, loai === 'case' ? '{ten} chưa xem được Case này — chỉ nhắc được người đã xem được việc.' : '{ten} chưa xem được việc SOS này — chỉ nhắc được người đã xem được việc.', { ten: tenCua(chuaXem).map((n) => n.ten ?? '?').join(', ') });
+  }
+  return { ids, chuaXem };
+}
+
+/** TRONG tx: người chưa xem được → Theo dõi (nguồn 'tag') + Nhật ký; chuông "nhắc bạn" cho mọi người được nhắc. Trả người vừa vào Theo dõi. */
+function apNhac(p: Principal, loai: LoaiBinhLuan, id: number, v: Cong, blId: number, k: KiemNhac, noiDung: string, tieuDe: string, duong: string | null): NguoiNhac[] {
+  if (!k.ids.length) return [];
+  const them: number[] = [];
+  if (k.chuaXem.length && coTheoDoi(loai)) {
+    v.damBao?.();
+    const cn = v.cn!();
+    for (const u of k.chuaXem) if (themTheoDoiDong(loai, id, [u], 'tag', p.userId, cn)) { ghiLan(loai, id, 'theo_doi', null, u, p.userId); them.push(u); }
+  }
+  const ten = p.fullName ?? 'Ai đó';
+  notifyLo(k.ids.map((u) => ({ userId: u, kind: 'giao_viec', title: `${ten} nhắc bạn trong bình luận · ${tieuDe}`, body: noiDung.slice(0, 160),
+    entityType: v.studentId ? 'student' : null, entityId: v.studentId, dedupKey: `bl:nhac:${blId}:${u}`, duong })));
+  return tenCua(them);
+}
+
+/** Đường chuông của một dòng bình luận. */
+const duongBl = (loai: LoaiBinhLuan, id: number, v: Cong, blId: number): string | null => loai === 'sos' ? `/cong-viec?viec=sos_cha:${id}&bl=${blId}`
+  : loai === 'case' ? (v.studentId ? `/hoc-vien/${v.studentId}?case=${id}&bl=${blId}` : null) : `/cong-viec?theo-doi=${loai}:${id}&bl=${blId}`;
+
+/**
+ * Danh sách "@" — tải MỘT lần khi gõ "@" lần đầu (web lọc). Việc có Theo dõi: MỘT câu (tài khoản hoạt động ở chi nhánh của việc, trừ mình).
+ * Case / SOS: người liên quan (phụ trách · người giữ việc · theo dõi · người đã bình luận) mà XEM ĐƯỢC việc — không lộ người ngoài.
+ */
+export function nguoiNhac(p: Principal, loai: LoaiBinhLuan, id: number): NguoiNhac[] {
+  const v = congBinhLuan(p, loai, id);
+  if (coTheoDoi(loai)) {
+    const l = locHoatDong(loai, 'u.id', v, id);
+    return db().prepare(`SELECT u.id, u.full_name AS ten, ${VAI_SQL('u.id')} AS vai FROM users u WHERE u.id != ?${l.tiep} AND ${l.sql}
+        ORDER BY u.full_name, u.id`).all(...l.args, p.userId) as NguoiNhac[];
+  }
+  const viet = (db().prepare('SELECT DISTINCT nguoi_id AS u FROM viec_binh_luan WHERE loai = ? AND ref_id = ?').all(loai, id) as { u: number }[]).map((r) => r.u);
+  /* + TVV và GV đang dạy lớp hiện tại của em (người thường xem được Case / SOS của em) — vẫn lọc `xemDuoc` bên dưới. */
+  const them = v.them();
+  const quanHv = v.studentId ? (db().prepare(`SELECT consultant_user_id AS u FROM students WHERE id = ?1 AND consultant_user_id IS NOT NULL
+      UNION SELECT ta.user_id FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.status = 'active' AND ta.effective_to IS NULL
+      WHERE e.student_id = ?1 AND e.status = 'active'`).all(v.studentId) as { u: number }[]).map((r) => r.u) : [];
+  const ung = [...new Set([...them, ...viet, ...quanHv])].filter((u) => u !== p.userId);
+  if (!ung.length) return [];
+  const ds = db().prepare(`SELECT u.id, u.full_name AS ten, ${VAI_SQL('u.id')} AS vai FROM users u WHERE u.id IN (${DS_JSON}) AND u.status = 'active' AND u.deleted_at IS NULL
+      ORDER BY u.full_name, u.id`).all(JSON.stringify(ung)) as NguoiNhac[];
+  return ds.filter((n) => xemDuoc(n.id, loai, id));
+}
+
+/** Hoàn tác "Đã thêm {tên} vào theo dõi": người viết bỏ đúng dòng Theo dõi nguồn 'tag' do chính mình thêm; bình luận giữ nguyên. Lặp lại không lỗi. */
+export function boNhac(p: Principal, blId: number, body: { userIds?: unknown }): { ok: true } {
+  const { r } = dongCuaToi(p, blId, false);
+  const loai = docLoaiBinhLuan(r.loai);
+  const ids = docNhac(body.userIds, p);
+  const nhac = JSON.parse(r.nhac ?? '[]') as number[];
+  if (!coTheoDoi(loai) || !ids.length || ids.some((u) => !nhac.includes(u))) throw badRequest('Người này không được nhắc trong bình luận này.');
+  tx(() => {
+    for (const u of ids) {
+      if (db().prepare(`DELETE FROM viec_theo_doi WHERE loai = ? AND ref_id = ? AND user_id = ? AND nguon = 'tag' AND them_boi = ?`).run(loai, r.ref_id, u, p.userId).changes) {
+        ghiLan(loai, r.ref_id, 'theo_doi', u, null, p.userId);
+      }
+    }
+  });
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------- viết · sửa · xoá
+
+/** Viết bình luận / trả lời (`traLoiId`, `nhac`) → dòng vừa lưu (web chỉ thêm dòng này). Chuông + Theo dõi trong cùng tx. */
+export function vietBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number, body: { noiDung?: unknown; traLoiId?: unknown; nhac?: unknown }): DongGui {
   const v = congBinhLuan(p, loai, id);
   const noiDung = docChu(body.noiDung);
+  const k = kiemNhac(loai, id, v, docNhac(body.nhac, p));
   let tl: any = null;
   if (body.traLoiId != null) {
     const tid = Number(body.traLoiId);
@@ -99,48 +224,60 @@ export function vietBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number, body:
   }
   const cha: number | null = tl ? tl.cha_id ?? tl.id : null;
   return tx(() => {
-    const moi = Number(db().prepare(`INSERT INTO viec_binh_luan (loai, ref_id, cha_id, tra_loi_id, nguoi_id, noi_dung, tao_luc) VALUES (?, ?, ?, ?, ?, ?, ?)`)
-      .run(loai, id, cha, tl?.id ?? null, p.userId, noiDung, nowIso()).lastInsertRowid);
+    const moi = Number(db().prepare(`INSERT INTO viec_binh_luan (loai, ref_id, cha_id, tra_loi_id, nguoi_id, noi_dung, tao_luc, nhac) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(loai, id, cha, tl?.id ?? null, p.userId, noiDung, nowIso(), k.ids.length ? JSON.stringify(k.ids) : null).lastInsertRowid);
     /* Trả lời: + người viết dòng gốc + người viết dòng được trả lời. */
     const goc = cha != null && cha !== tl.id ? (db().prepare('SELECT nguoi_id FROM viec_binh_luan WHERE id = ?').get(cha) as { nguoi_id: number } | undefined)?.nguoi_id : null;
     const them = [...v.them(), ...(tl ? [tl.nguoi_id] : []), ...(goc ? [goc] : [])];
     const ten = p.fullName ?? 'Ai đó';
     const nhan = tl ? `${ten} trả lời bình luận` : `${ten} bình luận`;
+    const duong = duongBl(loai, id, v, moi);
+    let tieuDe = v.tieuDe;
     if (loai === 'case' || loai === 'sos') {
-      const ds = [...new Set(them)].filter((u) => u !== p.userId);
+      const ds = [...new Set(them)].filter((u) => u !== p.userId && !k.ids.includes(u));   // N197: người được nhắc nhận chuông "nhắc bạn" thay chuông này
       notifyLo(ds.map((u) => ({ userId: u, kind: 'giao_viec', title: `${nhan} · ${v.tieuDe}`, body: noiDung.slice(0, 160), entityType: 'student', entityId: v.studentId,
-        dedupKey: `bl:${loai}:${id}:${moi}`,
-        duong: loai === 'sos' ? `/cong-viec?viec=sos_cha:${id}&bl=${moi}` : v.studentId ? `/hoc-vien/${v.studentId}?case=${id}&bl=${moi}` : null })));
+        dedupKey: `bl:${loai}:${id}:${moi}`, duong })));
     } else {
-      const tieuDe = v.tieuDe || (db().prepare('SELECT title FROM tasks WHERE id = ?').get(id) as { title: string } | undefined)?.title || '';
-      baoTheoDoiLo(loai, [{ id, suKien: 'binh_luan', nhan, tieuDe, chiTiet: noiDung, khoa: moi, studentId: v.studentId, them,
-        ...(loai !== 'van_hanh' && { duong: `/cong-viec?theo-doi=${loai}:${id}&bl=${moi}` }) }], p.userId);
+      tieuDe = v.tieuDe || (db().prepare('SELECT title FROM tasks WHERE id = ?').get(id) as { title: string } | undefined)?.title || '';
+      baoTheoDoiLo(loai, [{ id, suKien: 'binh_luan', nhan, tieuDe, chiTiet: noiDung, khoa: moi, studentId: v.studentId, them, boQua: k.ids,
+        ...(loai !== 'van_hanh' && { duong }) }], p.userId);
     }
-    return raDong(p, motDong(moi));
+    const daThem = apNhac(p, loai, id, v, moi, k, noiDung, tieuDe, duong);
+    return { ...raDong(p, motDong(moi)), daThem };
   });
 }
 
 /** Dòng của chính người gọi (hoặc Quản trị khi `qt`) + cổng đọc việc của nó. */
-function dongCuaToi(p: Principal, blId: number, qt: boolean): any {
-  const r = db().prepare('SELECT id, loai, ref_id, nguoi_id, noi_dung, xoa_luc FROM viec_binh_luan WHERE id = ?').get(blId) as any;
+function dongCuaToi(p: Principal, blId: number, qt: boolean): { r: any; v: Cong } {
+  const r = db().prepare('SELECT id, loai, ref_id, nguoi_id, noi_dung, xoa_luc, nhac FROM viec_binh_luan WHERE id = ?').get(blId) as any;
   if (!r) throw notFound('Không thấy bình luận.');
-  congBinhLuan(p, docLoaiBinhLuan(r.loai), r.ref_id);
+  const v = congBinhLuan(p, docLoaiBinhLuan(r.loai), r.ref_id);
   if (r.nguoi_id !== p.userId && !(qt && laQt(p))) throw forbidden(qt ? 'Chỉ người viết hoặc Quản trị xoá được bình luận này.' : 'Chỉ người viết sửa được bình luận này.');
-  return r;
+  return { r, v };
 }
 
-/** Sửa chữ (rời ô là lưu; Hoàn tác = gửi lại chữ cũ). Dòng đã xoá: 409. */
-export function suaBinhLuan(p: Principal, blId: number, body: { noiDung?: unknown }): DongBinhLuan {
-  const r = dongCuaToi(p, blId, false);
+/** Sửa chữ (rời ô là lưu; Hoàn tác = gửi lại chữ cũ, không kèm `nhac`). Thêm người nhắc MỚI → áp như viết mới cho người đó. Dòng đã xoá: 409. */
+export function suaBinhLuan(p: Principal, blId: number, body: { noiDung?: unknown; nhac?: unknown }): DongGui {
+  const { r, v } = dongCuaToi(p, blId, false);
   if (r.xoa_luc) throw conflict('Bình luận này đã bị xoá.');
   const noiDung = docChu(body.noiDung);
-  if (noiDung !== r.noi_dung) db().prepare('UPDATE viec_binh_luan SET noi_dung = ?, sua_luc = ? WHERE id = ?').run(noiDung, nowIso(), blId);
-  return raDong(p, motDong(blId));
+  const loai = docLoaiBinhLuan(r.loai);
+  const cu = JSON.parse(r.nhac ?? '[]') as number[];
+  const k = kiemNhac(loai, r.ref_id, v, docNhac(body.nhac, p).filter((u) => !cu.includes(u)));
+  if (noiDung === r.noi_dung && !k.ids.length) return { ...raDong(p, motDong(blId)), daThem: [] };
+  return tx(() => {
+    db().prepare('UPDATE viec_binh_luan SET noi_dung = ?, sua_luc = ?, nhac = ? WHERE id = ?')
+      .run(noiDung, noiDung !== r.noi_dung ? nowIso() : r.sua_luc ?? null, cu.length || k.ids.length ? JSON.stringify([...cu, ...k.ids]) : null, blId);
+    if (k.ids.length && loai === 'sos') v.them();   // SOS: tên việc chính nạp khi gọi `them()`
+    const tieuDe = v.tieuDe || (loai === 'van_hanh' ? (db().prepare('SELECT title FROM tasks WHERE id = ?').get(r.ref_id) as { title: string } | undefined)?.title ?? '' : '');
+    const daThem = apNhac(p, loai, r.ref_id, v, blId, k, noiDung, tieuDe, duongBl(loai, r.ref_id, v, blId));
+    return { ...raDong(p, motDong(blId)), daThem };
+  });
 }
 
 /** Xoá mềm (`xoa = true`) / khôi phục (Hoàn tác). Lặp lại không lỗi. */
 export function xoaBinhLuan(p: Principal, blId: number, xoa: boolean): DongBinhLuan {
-  const r = dongCuaToi(p, blId, true);
+  const { r } = dongCuaToi(p, blId, true);
   if (!!r.xoa_luc !== xoa) db().prepare('UPDATE viec_binh_luan SET xoa_luc = ? WHERE id = ?').run(xoa ? nowIso() : null, blId);
   return raDong(p, motDong(blId));
 }
