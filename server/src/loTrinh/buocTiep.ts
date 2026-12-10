@@ -211,7 +211,7 @@ const chupLichThi = (cycleId: number): Record<string, unknown> => {
 /** N126 ⑫: lộ trình mới nhất của HV (Lộ trình mới vừa mở) — nơi ghi "Thi tiếp". */
 const loTrinhCuoiCua = (sid: number): number | null => (db().prepare('SELECT id FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC, id DESC LIMIT 1').get(sid) as any)?.id ?? null;
 
-const CHI_QL = 'Chỉ Head hoặc TVV của chi nhánh chọn được bước tiếp sau thi.';
+const CHI_QL = 'Chỉ TVV của HV hoặc quản lý chọn được bước tiếp sau thi.';   // N203: quản lý = Head / GĐCN / QT / CX / Lead TVV (`coQuyenBuocTiep`)
 const LY_DO_MOI = 'Lộ trình mới sau thi';
 
 /** Ngày của hộp "Tạm dừng / Kết thúc học" trong panel Bước tiếp: trống → hôm nay; sai dạng / sau hôm nay → 400. */
