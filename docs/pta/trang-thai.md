@@ -12,16 +12,16 @@ Cập nhật: 10/12 chiều — đợt SAU DEPLOY (đề bài `docs/superpowers/
 | Nhật ký deploy lần này | `grep -n "ĐÃ DEPLOY 10/12" plan.md` (đọc 3 dòng) |
 | Cách deploy | `DEPLOY_2026-10.md` 15 dòng đầu + memory `cach-deploy` |
 | Luật một mã | `grep -n "^| N182 \|^| N183 \|^| N157 " plan.md` (đổi số) |
-| Lời chủ SP gần nhất | `grep -n "Chủ SP 09/12" plan.md` |
+| Lời chủ SP gần nhất | `grep -n "^| N19[0-9] " plan.md` |
 | Việc để sau | `grep -n "Việc để sau (09/12" plan.md` — ngoài 375 (chủ SP bỏ) đã làm hết |
 | Tiến độ trên lớp (mới) | `server/src/classes/tienDoLop.ts` · `web/src/modules/classes/TienDoLop.tsx` · mockup `thiet-ke/v37/` |
 | Đợt vừa xong | `docs/superpowers/specs/2026-12-09-lam-not/` (khop-khac-*) |
 | PR / CI | `gh pr list` |
 
 ## Việc đang dở
-- #2858 N191 (bước tiếp đổi được sau thi thật): chủ SP duyệt, chỉ bắt cân chỉnh 3 nút Kết thúc · Học tiếp · Lộ trình mới → session "N188 ô soạn" (local_9f52622f…, worktree bold-maxwell-92be46) đang sửa; xong gửi ảnh mới, chờ "Merge #2858".
-- N193 (TVV báo PH chuyển lớp gộp): hiện trạng đã chụp (đã gộp theo lớp cũ × người phụ trách); đề xuất gộp theo LỚP MỚI + tuần vào — chờ chủ SP quyết.
-- Session "PR N184/N185/N186" (local_bdb4c7dd…) xong hết PR; auto mode chặn archive → chủ SP tự archive.
+- N198 + N199 (test lộ trình đã kết thúc chỉ xem trừ Head/QT · huỷ test chưa tới tuần · tạm dừng / học lại tự xếp lại · test đã qua tuần chờ điểm giữ ở lộ trình cũ · kịch bản CHỈ ĐỌC liệt kê HV bị test RF kéo sang lộ trình mới) → session "N198" (local_7bbd0b41…), một PR; chỉ áp FT (lớp thường giữ LOP-CU). Danh sách HV bị → gửi chủ SP duyệt, sửa dữ liệu lúc deploy.
+- N193 (TVV báo PH chuyển lớp gộp theo LỚP MỚI + tuần vào): chờ chủ SP quyết.
+- Bản Word chuyển tiếp lộ trình đã giao (scratchpad session đã archive); 4 chỗ lệch cần chủ SP quyết (Chờ Head/TVV chọn bước tiếp · Lộ trình mới Giữ lớp luôn tạo việc L32 · tên lý do kết thúc · Chuyển lớp dùng Head thay N76b) — chưa trả lời.
 - pisa-lms (Phong: Task + TVV) — memory `chuyen-giao-lms`, `lms-*`; "Tracking - LMS Plan" là việc riêng, KHÔNG archive.
 
 ## Ghi chép PTA
