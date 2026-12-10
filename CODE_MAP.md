@@ -226,6 +226,8 @@ Dựng **từ hành trình học viên**, viết tay, không sinh ngẫu nhiên.
 | MT cũ (lịch sử): không nợ, nhắc chưa nhập | `server/src/fasttrack/skillSchedule.ts` → `viewSkill` · `server/src/cham/canCham.ts` → `mtLichSuChuaNhap` |
 | Đợt hoàn tất, ai sửa sau | `server/src/fasttrack/hoanTat.ts` (`dotHoanTat`, `quyenSuaSauHoanTat`) |
 | SOS tạm thời → chốt; KCK của lượt | `shared/domain/fasttrack.ts` (`kyNangXongThieu`) · `server/src/fasttrack/attempts.ts` (`refreshOutcome`, `kckCuaLuot`) |
+| MT lộ trình FT đã kết thúc: chỉ Head / QT sửa (N198), không còn nợ điểm; lượt chờ điểm giữ ở lộ trình cũ (N199) · nhãn "LT1 · MT2" | `server/src/fasttrack/loTrinhDong.ts` (`LT_DONG_SQL`, `choDiemLtDong`, `chanLuotLtDong`, `chanLtDong`, `nhanLoTrinhCua`) · mốc deploy `MOC_N199_SQL` (`server/src/migrate/prN199.ts`) · danh sách nghi gõ nhầm `scripts/n199-liet-ke.mjs` (chỉ đọc) · cổng `/attempts/:id` ở `server/src/routes/index.ts` · `shared/domain/students.ts` (`nhanLoTrinhMt`) |
+| Quay lại học / Học lại: MT chưa test dời đúng số tuần nghỉ (N198 ⑧) | `server/src/fasttrack/dichLichNghi.ts` (`dichLichSauNghi`, `traLichSauNghi`) · gọi ở `server/src/students/students.ts` |
 | MT0 (em lớp thường lên FT) | `shared/domain/mt0.ts` · `server/src/fasttrack/mt0.ts` (`dongBoMt0`, `noiMt0VaoFt`, `keHoachVeThuong`) |
 | Đổi LT ↔ RF: Case theo lộ trình mới | `server/src/cases/systemClose.ts` → `chuyenCaseSangLoTrinh` · `server/src/fasttrack/attempts.ts` → `routeCuaLuot` |
 | Lượt S Expert (không vào Overall / SOS) | `server/src/cham/sExpert.ts` (`themSEx`, `xoaSEx`) · `web/src/modules/test/keHoach/HopSEx.tsx` |

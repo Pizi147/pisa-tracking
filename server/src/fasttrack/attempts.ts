@@ -48,6 +48,7 @@ import { lichMtCua } from '../classes/schedule.ts';
 import { moLaiLop } from '../classes/xoaKetThucLop.ts';
 import { sExCuaHv } from '../cham/sExpert.ts';
 import { MT0_THEO_EM_SQL, MT_THEO_EM_SQL } from './mt0.ts';
+import { LT_DONG_SQL, MOC_N199_SQL, chanLtDong, choDiemLtDong, khoaLtDong, luotLtChiXem, luotLtDong, nhanLoTrinhCua } from './loTrinhDong.ts';
 import { fmtBand, thoiGianThongBao } from '../../../shared/domain/display.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 
@@ -470,6 +471,9 @@ export function skillCells(
   /* N71 · Q2: + GV cũ còn ô ở lớp (`giuOCu`) — ô của họ sửa được thì cũng được nhắc nhận xét. */
   const nhacNx = !chiDem && (editable.length > 0 || (!!attempt.class_id && giuOCu(p, attempt.class_id))) && nhacNhanXetCua(attempt);   // LUAT-NX-MT: chỉ nhắc, không bắt buộc
   const kyVong = kyVongCuaLuot(attempt);
+  /* N198: lộ trình FT đã kết thúc — ô không còn là việc / quá hạn của ai; chỉ Head / Quản trị sửa (máy chủ chặn lúc ghi). N199: còn chờ điểm thì như cũ. */
+  const ltDong = luotLtChiXem(attempt);
+  const khoaLt = ltDong && khoaLtDong(p, attempt);
 
   const { thieuNx: thieuNxCua, xong: xongO } = oXongCua(attempt, rows);
   /* Một kỹ năng đánh giá coi là ĐÃ CÓ ĐIỂM khi mọi ô nhập của nó đã xong (W cần cả W1 và W2; P8: trừ task không học). */
@@ -558,7 +562,7 @@ export function skillCells(
     /* NHAP-DIEM-a: chưa tới tuần thi / chưa xếp tuần không còn khoá ô — lưu thì máy tự dời về tuần này (`doiVeTuanNayNeuChua`). */
     const canEdit = required && (!cancelled || khoiPhucDuoc)
       /* LUAT-34 (L3): "Đủ điểm" không còn khoá — GV đúng ô sửa mọi lúc (cùng `saveScore`). */
-      && suaDuoc;
+      && suaDuoc && !khoaLt;
     const noShow = ns.state === 'none' ? null : {
       /* Tuần viết bằng `tuanLich` (G-6): "W3 SEP", chỉ kèm năm khi khác năm hôm nay — không in mã tuần có năm. */
       state: ns.state, text: noShowText(ns, view.weekStart ? tuanLich(view.weekStart, today) : view.periodCode, today) ?? '',
@@ -586,11 +590,12 @@ export function skillCells(
       overdue: required && !cellScored && quaHanNhapDiem(view.deadline, view.weekStart, today)   // PR-UXF-a Q10: cùng luật `viewSkill`
         && progress !== 'absent' && progress !== 'cancelled' && !attempt.lich_su
         /* Đã báo "không có bài" thì không nợ điểm ở ô này — hạn nhập điểm chỉ áp cho bài CÓ thực hiện. */
-        && noShow === null,
+        && noShow === null && !ltDong,
       progress,
       canEdit,
+      ...(khoaLt ? { ltDong: true } : {}),   // N198: ô chỉ xem vì lộ trình đã kết thúc (web nói đúng lý do)
       /* Việc nhập điểm của người xem (bảng lớp "Nhập điểm …") — như `canEdit` nhưng trước hoàn tất bỏ quyền sửa mọi lúc của Quản lý. */
-      viec: required && !cancelled && !chamCheo && view.sitStatus !== 'cancelled' && view.sitStatus !== 'absent'
+      viec: required && !cancelled && !chamCheo && !ltDong && view.sitStatus !== 'cancelled' && view.sitStatus !== 'absent'
         && (hoanTat.hoanTat ? suaSauHoanTat : viecList.includes(skill) || giuCu),
       /* LUAT-34: "Đủ điểm" — chỉ là trạng thái của đợt (tên trường giữ từ R11), không còn khoá ô. */
       khoa: hoanTat.hoanTat,
@@ -601,7 +606,7 @@ export function skillCells(
        * Người có quyền sửa hộ vẫn bấm vào ô được, nhưng không vì thế mà nợ việc đó.
        */
       /* N71 · Q2: ô đã thi là việc của người được phân công LÚC THI (`oCuaToi`) — GV cũ giữ, GV mới không nhận bài cũ. */
-      mine: required && !cancelled && !chamCheo && view.sitStatus !== 'cancelled' && oCuaToi(p, attempt.class_id, skill, view.weekStart, today, mine.includes(skill)),
+      mine: required && !cancelled && !chamCheo && !ltDong && view.sitStatus !== 'cancelled' && oCuaToi(p, attempt.class_id, skill, view.weekStart, today, mine.includes(skill)),
       periodId: view.periodId,
       periodCode: view.periodCode,
       weekStart: view.weekStart,
@@ -745,7 +750,7 @@ export type AttemptFilters = {
  * bản chính 07/11 ~650 lượt, Công việc QL đọc lịch + điểm của chúng mỗi lần mở. Lượt lịch sử ở chương trình tỷ lệ (`regularSkillViews` không xét `lich_su`) giữ.
  * Vế "Chốt tuần MT" (`kemChuaTuan`) cũng bỏ lượt lịch sử — `myWork` không tạo việc cho chúng. */
 /* `c` = lớp của lượt (JOIN sẵn ở mọi câu dùng hằng này) — chương trình chấm như `maCtCuaLuot`; chỉ lượt không lớp mới hỏi lộ trình. */
-export const CON_O_SQL = `a.status != 'cancelled' AND a.o_cho_tu <= ?
+export const CON_O_SQL = `a.status != 'cancelled' AND a.o_cho_tu <= ? AND NOT ${LT_DONG_SQL('a')}
   AND (a.lich_su = 0 OR (CASE WHEN a.class_id IS NOT NULL THEN c.programme_code ELSE (SELECT y.programme_code FROM learning_cycles y WHERE y.id = a.cycle_id) END)
     IN (SELECT pg.code FROM programmes pg WHERE pg.scoring_mode = 'ratio' AND pg.code != 'FT'))`;
 
@@ -779,6 +784,7 @@ export const listAttemptsOrKhiKiem = { bat: false };
 const ATTEMPT_SELECT = `
   SELECT a.*,  s.full_name, s.student_code, s.email AS student_email, s.status AS student_status, s.archived_at AS student_archived_at, ${QUAY_LAI_SQL('s.id')} AS hv_quay_lai,
          cy.route, cy.target_score, cy.khong_cam_ket, cy.programme_code AS cy_programme_code, cy.exam_month, cy.exam_period_id, cy.exam_date, cy.seq AS cycle_seq,
+         cy.status AS cycle_status, cy.route_ten, cy.ended_at AS cycle_ended_at, ${MOC_N199_SQL} AS moc_n199,   -- N198 / N199: lộ trình đã kết thúc → chỉ xem (khoaLtDong)
          c.code AS class_code, c.programme_code, c.lich_mt AS lop_lich_mt, c.route AS lop_route, c.branch_id, b.name AS branch_name, b.code AS branch_code,
          pr.code AS period_code, pr.week_start AS period_start, pr.week_end AS period_end
     FROM assessment_attempts a
@@ -1212,6 +1218,8 @@ export function attemptDetail(p: Principal, attemptId: number) {
   const today = demoToday();
   /* R11 (Z2c-c, A3): đợt đã hoàn tất thì ô chỉ sửa được bởi Quản lý — thiếu dòng này GVBM thấy nút "Sửa điểm" rồi bị máy chủ chặn. */
   const cells = skillCells(p, a, scores, skips, today, skillRows, dotHoanTat(attemptId, today, skillRows), tuanVangCu([attemptId]));   // TD-QUET: lịch đã đọc ở trên
+  const khoaLt = khoaLtDong(p, a);
+  const viewer = viewerLuot(p, a, skillRows);
   const mode = scoringModeOf(a);
   const completion = completionWeekOf(skillRows);
   /* FIX-DTL: bài lớp thường bộ môn khác (PREFOU `tong_hop`) không có dòng L/R/W/S — bỏ qua thay vì 500, để màn nhận `kind` rồi chuyển trang. */
@@ -1326,7 +1334,20 @@ export function attemptDetail(p: Principal, attemptId: number) {
      * Điểm sửa được ai, lúc nào thì có ở `scoreHistory`.
      */
     scoreHistory: scoreHistoryOf(attemptId),
-    viewer: {
+    /** N198: nhãn lộ trình ("LT1", "RF 2") cho tiêu đề hồ sơ lượt (chỗ rộng) · `dong` = lộ trình đã kết thúc · `chiXem` = người xem chỉ xem vì vậy. */
+    loTrinh: a.route ? { nhan: nhanLoTrinhCua(a.cycle_id), dong: luotLtDong(a), choDiem: choDiemLtDong(a), chiXem: khoaLt } : null,
+    viewer: khoaLt ? viewerChiXem(viewer) : viewer,
+  };
+}
+
+/** N198: người xem không sửa được lượt của lộ trình đã kết thúc — tắt mọi cờ thao tác (máy chủ vẫn chặn lúc ghi). */
+function viewerChiXem<T extends Record<string, unknown>>(v: T): T {
+  /* `canEditSos`: Báo SOS là việc theo Case, không sửa MT — giữ. */
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'canEditSos' ? x : typeof x === 'boolean' ? false : Array.isArray(x) ? [] : x])) as T;
+}
+
+function viewerLuot(p: Principal, a: any, skillRows: SkillRow[]) {
+  return {
       canPlanWeek: choSuaLichTest(p, { classId: a.class_id }),
       /** PR-XLMT (T38): GVCN của lớp — Báo vắng / Xếp lại bài vắng theo bảng thao tác `thaoTacKyNang`. */
       laGvcn: !!a.class_id && isCoreTeacherOf(p, a.class_id),
@@ -1342,7 +1363,6 @@ export function attemptDetail(p: Principal, attemptId: number) {
       /* Không có kỹ năng cụ thể ở mức cả đợt — dùng SOS_REPORT (rộng), đúng nghĩa "báo được". */
       canEditSos: can(p, PERMISSIONS.SOS_REPORT, { classId: a.class_id, studentId: a.student_id }),
       editableSkills: a.class_id ? editableSkills(p, a.class_id, ENTRY_SKILLS, luotQuyen(a)) : [],
-    },
   };
 }
 
@@ -1411,6 +1431,7 @@ export function createAttempt(p: Principal, input: {
   if (!cycle) throw badRequest('Học viên chưa có lộ trình nào. Mở lộ trình trước khi lên lịch MT.');
   /* Q26 (lỗi mức Cao): lộ trình phải của ĐÚNG em — không thì hồi sinh / ghi đè lượt của em khác (chi nhánh khác) qua `hoiSinhLuot`. */
   if (cycle.student_id !== student.id) throw badRequest('Lộ trình không thuộc học viên này.');
+  chanLtDong(p, cycle, classId);   // N198: em không còn lộ trình đang chạy → `currentCycle` trả lộ trình đã kết thúc
   const period = conn.prepare('SELECT * FROM report_periods WHERE id = ?').get(input.periodId) as any;
   if (!period) throw notFound('Không tìm thấy tuần kế hoạch');
   chanCuoiTuan(p, { kind: 'mock', class_id: classId, student_id: student.id }, [period.week_start]);

@@ -3,6 +3,7 @@ import { LUOT_TINH_NO_SQL, boMonLich, conPhaiNhap, laChamCheo, boMonTheoLuot, da
 import { GV_CON_DAY_SQL, activeAt, khopMon, phanCongDaNap, type Principal } from '../permissions.ts';
 import { loadBundle, regularSkillViews, skillCells } from '../fasttrack/attempts.ts';
 import { scoringModeOf } from '../fasttrack/skillSchedule.ts';
+import { LT_DONG_SQL } from '../fasttrack/loTrinhDong.ts';
 import { allProgrammes } from '../normal/regular.ts';
 import { LOP_CON_VIEC_SQL, LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
 import { nho, nhoTheoBang, nhoTheoId } from '../platform/nguCanhRequest.ts';
@@ -173,7 +174,7 @@ function tinhNoDiem(p: Principal, today: string, branchIds: number[] | null, cla
            * idx_attempt_o_cho) thay cho hai câu con tương quan trên điểm + lịch của MỌI lượt (trước: mọi lượt chưa đủ điểm từ đầu khoá đều bị nạp mỗi lần mở bảng chi nhánh).
            * Luật "còn nợ" vẫn nằm ở skillCells / regularSkillViews bên dưới — đây chỉ là tập cha an toàn (ô chờ ⊇ ô nợ).
            */
-          AND a.o_cho_tu <= ?
+          AND a.o_cho_tu <= ? AND NOT ${LT_DONG_SQL('a')}   -- N198: lộ trình FT đã kết thúc không còn nợ điểm
         ORDER BY a.id`,   // thứ tự cố định (trước không có ORDER BY: phụ thuộc kế hoạch truy vấn, đổi theo chỉ mục)
     )
     .all(...args, today) as any[];

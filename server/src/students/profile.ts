@@ -1,7 +1,7 @@
 import { db, theoLo } from '../db.ts';
 import { tachMaNhom } from '../cases/cases.ts';
 import { datNho } from '../platform/nguCanhRequest.ts';
-import { ASSESSED_SKILLS, BASELINE_SOURCE_LABEL, CYCLE_OUTCOME_LABEL, ENTRY_SKILLS, kyNangHuy, kyNangSosMt0, ketLuanKyVong, ASSESSED_SKILL_LABEL, INTERVENTION_KIND_LABEL, PERMISSIONS, caseHeadline, issueLabel, caseCategoryLabel, categoryOf, cauTomTat, ketQuaTestGanNhat, oHocThuat, oSapToi, oYThuc, trangThaiLichThi, tachNhanLichThi, bacHoacNgoaiThang, nhanLoaiXuLy, programmeOf, tenBacKe, tenMonNgan, mocKeTiep, LUOT_HUY_HET_SQL, studyWeekOf, tenMon, tuanHocTai, tuanLich, type AssessedSkill, type InterventionKind, kyNangXongThieu, kyThiCuaChuongTrinh, ketQuaKyThi, nhanBaiThuong, ATTEMPT_KIND_SHORT, laChuongTrinhGoc, laLienTuc, type ProgrammeCode, coONhapLienHe, docLayLai, duocDoiKck, chuMon, chuMonCt, type LienHe, boMonTheoLuot, daGhiLuot } from '../../../shared/domain/index.ts';
+import { ASSESSED_SKILLS, BASELINE_SOURCE_LABEL, CYCLE_OUTCOME_LABEL, ENTRY_SKILLS, kyNangHuy, kyNangSosMt0, ketLuanKyVong, ASSESSED_SKILL_LABEL, INTERVENTION_KIND_LABEL, PERMISSIONS, caseHeadline, issueLabel, caseCategoryLabel, categoryOf, nhanLoTrinhMt, cauTomTat, ketQuaTestGanNhat, oHocThuat, oSapToi, oYThuc, trangThaiLichThi, tachNhanLichThi, bacHoacNgoaiThang, nhanLoaiXuLy, programmeOf, tenBacKe, tenMonNgan, mocKeTiep, LUOT_HUY_HET_SQL, studyWeekOf, tenMon, tuanHocTai, tuanLich, type AssessedSkill, type InterventionKind, kyNangXongThieu, kyThiCuaChuongTrinh, ketQuaKyThi, nhanBaiThuong, ATTEMPT_KIND_SHORT, laChuongTrinhGoc, laLienTuc, type ProgrammeCode, coONhapLienHe, docLayLai, duocDoiKck, chuMon, chuMonCt, type LienHe, boMonTheoLuot, daGhiLuot } from '../../../shared/domain/index.ts';
 import { outcomeGroup } from '../cases/effectiveness.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays, diffDays, notFound } from '../util.ts';
@@ -542,6 +542,10 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
   require_(p, PERMISSIONS.STUDENT_VIEW, { studentId }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
 
   const allCycles = cyclesOf(studentId);
+  /* N198: nhãn lộ trình FT theo thứ tự cùng loại (đếm trên danh sách đã nạp, không thêm câu). */
+  const nhanLtCua = (c: any): string | null => c.route
+    ? nhanLoTrinhMt({ route: c.route, routeTen: c.route_ten, thuTu: allCycles.filter((x: any) => x.route === c.route && x.seq <= c.seq).length }) || null
+    : null;
   /*
    * R7 (PR-Qb): mở đúng đợt — `?dot=` chỉ ĐỔI lộ trình khi chưa ai chỉ định `cycleId` tường minh.
    * Đợt của học viên KHÁC bị bỏ qua thay vì lộ dữ liệu của em đó (không throw — về lộ trình đang chạy như bình thường).
@@ -971,6 +975,8 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
         lichMt: lichMtCua(enrollments.find((e) => e.status === 'active'), selected.route),
         target, khongCamKet: !!selected.khong_cam_ket, examPlan, startedAt: selected.started_at, endedAt: selected.ended_at,
         status: selected.status,
+        /* N198: "LT1" / "RF 2" — nhãn đặt trước MT ở bảng MT hồ sơ HV ("LT1 · MT2"); lớp thường = null. */
+        nhanLt: nhanLtCua(selected),
         /*
          * ĐẾM NGƯỢC CHỈ KHI ĐÃ CÓ TUẦN THI. Biết mỗi tháng mà vẫn hiện "còn 134 ngày" là
          * bịa ra một độ chính xác không có thật, và người đọc sẽ tin con số đó.

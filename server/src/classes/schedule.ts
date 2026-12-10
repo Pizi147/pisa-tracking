@@ -13,6 +13,7 @@ import { can, duocSuaLichLop, lopDayDu, phanCongDaNap, type Principal } from '..
 import { notifyLo, writeAudit } from '../platform/audit.ts';
 import { XEP_LICH_SQL } from '../worklist/nguoiNhan.ts';
 import { requireSuaLichTest } from '../platform/moSuaLichTest.ts';
+import { chanLtDong } from '../fasttrack/loTrinhDong.ts';
 import { ensurePeriod, ensurePeriods, mondayOf, periodById, weekInfo } from '../platform/week.ts';
 import { TUAN_BAN_KN_SQL, TUAN_BAN_LUOT_SQL, apMonChoLuotMoi, recomputeCompletionWeek, tinhLaiMtCu, tuanTheoId } from '../fasttrack/skillSchedule.ts';
 import { allProgrammes, programmeByCode, type ProgrammeInfo } from '../normal/regular.ts';
@@ -362,6 +363,7 @@ export function applySuggestedMockWeeks(p: Principal, cycleId: number): { create
   if (!cy) throw notFound('Không tìm thấy lộ trình');
   requireSuaLichTest(p, { studentId: cy.student_id },
     'Bạn không có quyền xếp tuần MT cho học viên này.');
+  chanLtDong(p, cy);   // N198
   if (!suggestedMockWeeks(cycleId).length) {
     throw badRequest('Chưa khai tuần bắt đầu học nên chưa đề xuất được lịch MT.');
   }

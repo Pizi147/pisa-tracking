@@ -10295,6 +10295,9 @@ await runPrN167TenTests({ check, assert, conn, P } as any);
 /* Chủ SP 09/12 trưa (PTA #2816 #2817): sửa việc đã xong — bỏ hoàn thành dời hạn đã qua; chuông "A đã sửa … · việc" gộp 30 phút. */
 const { runPrSuaViecXongTests } = bocTep('prSuaViecXong', await import('./prSuaViecXong.tests.ts'));
 await runPrSuaViecXongTests({ check, assert, conn, TODAY, P, addDays } as any);
+/* N198 (NV báo, chủ SP 10/12): MT lộ trình FT đã kết thúc chỉ xem (trừ Head / QT), ô chưa thi không còn nợ điểm. */
+const { runPrN198Tests } = bocTep('prN198', await import('./prN198.tests.ts'));
+await runPrN198Tests({ check, checkAsync, assert, conn, P, TODAY, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

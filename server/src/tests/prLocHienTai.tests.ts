@@ -174,8 +174,8 @@ export async function runPrLocHienTaiTests(t: any) {
     const a = get(`SELECT a.id, a.student_id, a.attempt_no, cy.route, cy.target_score FROM assessment_attempts a
        JOIN learning_cycles cy ON cy.id = a.cycle_id AND cy.status = 'active' AND cy.route IS NOT NULL
        JOIN students s ON s.id = a.student_id AND s.status = 'active' AND s.archived_at IS NULL
-      WHERE a.class_id = ? AND a.kind = 'mock' AND a.status = 'planned'
-        AND NOT EXISTS (SELECT 1 FROM learning_cycles x WHERE x.student_id = a.student_id AND x.seq > cy.seq) ORDER BY a.id LIMIT 1`, lop);
+      WHERE a.class_id = ? AND a.kind = 'mock' AND a.status = 'planned' AND a.o_cho_tu > ?   -- N199: lượt tuần đã tới (chờ điểm) giữ ở lộ trình cũ — prN198
+        AND NOT EXISTS (SELECT 1 FROM learning_cycles x WHERE x.student_id = a.student_id AND x.seq > cy.seq) ORDER BY a.id LIMIT 1`, lop, TODAY);
     assert(a, 'MB FT 101 phải có lượt planned của HV FT');
     const coO = () => bangMt(lop, a.attempt_no).some((r) => r.attemptId === a.id);
     assert(coO(), 'tiền đề: lượt FT ở bảng điểm');

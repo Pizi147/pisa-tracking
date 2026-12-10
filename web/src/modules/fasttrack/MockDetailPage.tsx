@@ -99,6 +99,8 @@ type Detail = {
   sEx?: { id: number; tuan: string; diem: number | null; nguoiCham: string | null }[];
   /** HSL-FT: Case mở · PA thêm của các Case trên — Lịch sử kỹ năng / Lịch sử lượt. */
   lichSuCase?: LichSuCase[];
+  /** N198: nhãn lộ trình ("LT1", "RF 2") · `dong` = lộ trình đã kết thúc · `chiXem` = người xem chỉ xem (không phải Head / Quản trị). */
+  loTrinh?: { nhan: string; dong: boolean; choDiem: boolean; chiXem: boolean } | null;
   viewer: {
     canPlanWeek: boolean; canCancel: boolean; canHandleAbsence: boolean;
     /** PR-XLMT: GVCN của lớp — Vắng / Dời lịch (`thaoTacKyNang`). */
@@ -347,6 +349,17 @@ export default function MockDetailPage() {
         </div>
       )}
 
+      {/* N198: lộ trình đã kết thúc — dải mảnh như "Đã huỷ": MT chỉ xem, trừ Head / Quản trị (máy chủ chặn lúc ghi). */}
+      {d.loTrinh?.dong && !cancelled && !daXoa && (
+        <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-sm"
+          style={{ borderColor: 'var(--line-strong)' }}>
+          <span className="font-semibold text-slate-100">{t('Lộ trình {lt} đã kết thúc', { lt: d.loTrinh.nhan })}</span>
+          <span className="min-w-0 break-words text-slate-400">
+            {d.loTrinh.choDiem ? t('Còn chờ điểm — nhập đủ thì chỉ Head hoặc Quản trị sửa.') : d.loTrinh.chiXem ? t('Chỉ Head hoặc Quản trị sửa được.') : t('Sửa có ghi nhật ký.')}
+          </span>
+        </div>
+      )}
+
       {/* ① ĐẦU HỒ SƠ — ai (link hồ sơ HV) · lượt nào · lớp lúc Test · lịch · Target · kỳ vọng; việc làm (Nhập điểm lớp ›, Chỉnh lịch) bên phải. */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -377,6 +390,7 @@ export default function MockDetailPage() {
             {d.lichSu && <Tag>{t('Nhập bù, không tính hạn')}</Tag>}
           </div>
           <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1.5">
+            {d.loTrinh && <NhanGt n={t('Lộ trình')} g={<span className="tabular-nums">{d.mt0 ? d.loTrinh.nhan : `${d.loTrinh.nhan} · MT${d.attemptNo}`}</span>} />}
             <NhanGt n={t('Lớp lúc Test')} g={<LopLucTest lop={d.classId !== null && d.classCode ? { id: d.classId, code: d.classCode } : null} nay={d.lopHienTai ?? null} />} />
             {!d.period && <NhanGt n={t('Lịch')} g={<span className="tabular-nums">{t('Chưa chốt tuần')}</span>} />}
             {!d.mt0 && <NhanGt n="Target" g={<TargetText band={d.targetAtAttempt} kck={d.cycle.khongCamKet} />} />}

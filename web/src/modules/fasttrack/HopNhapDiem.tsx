@@ -67,9 +67,10 @@ export function LichSuO({ attemptId, skill }: { attemptId: number; skill: string
 }
 
 /** Đầu hộp của trang một lượt (hồ sơ MT, Lộ trình — `GET /attempts/:id`): em · lớp · MT{n}; MT0 một ô Band. */
-export const nguCanhChiTiet = (d: { id: number; student: { name: string }; classCode: string | null; kind: string; attemptNo: number; result?: any }) => ({
-  /* N120: `attemptId` — nút Dịch nhận xét + Lịch sử ô trong hộp. */
-  attemptId: d.id, tenHv: d.student.name, lop: d.classCode, luot: d.kind === 'mt0' ? 'MT0' : `MT${d.attemptNo}`,
+export const nguCanhChiTiet = (d: { id: number; student: { name: string }; classCode: string | null; kind: string; attemptNo: number; result?: any; loTrinh?: { nhan: string } | null }) => ({
+  /* N120: `attemptId` — nút Dịch nhận xét + Lịch sử ô trong hộp. N198: đầu hộp ghi "LT1 · MT2" (lộ trình FT) — chỗ rộng, phân biệt MT cùng số của hai lộ trình. */
+  attemptId: d.id, tenHv: d.student.name, lop: d.classCode,
+  luot: [d.loTrinh?.nhan, d.kind === 'mt0' ? 'MT0' : `MT${d.attemptNo}`].filter(Boolean).join(' · '),
   kyVong: d.result?.expectation ?? null, mt0: d.kind === 'mt0', khongCheo: !laChamCheo(d.kind, 'speaking'),
 });
 

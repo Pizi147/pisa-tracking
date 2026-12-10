@@ -20,6 +20,8 @@ export type Cell = {
   khongHoc?: boolean;
   /** NHAP-DIEM-b: lượt đã huỷ (máy chủ chỉ gửi khi có) — ô chỉ đọc ghi "Lượt đã huỷ". */
   luotHuy?: boolean;
+  /** N198: lộ trình đã kết thúc — người xem chỉ xem (Head / Quản trị sửa được; máy chủ chỉ gửi khi có). */
+  ltDong?: boolean;
   assessedSkill: string;
   /** false khi Quản lý đã chốt trước là đợt này không yêu cầu kỹ năng đó. */
   required: boolean;
@@ -137,7 +139,10 @@ export const bandBanDau = (cell: Cell) => (cell.band !== null && cell.criteria.e
 /** Vì sao ô này chỉ đọc — MỘT câu cho ô số câu và ô tiêu chí (RKC: chỉ còn lý do quyền). */
 export const LY_DO_CHI_DOC = t('Bạn không được phân công kỹ năng này');
 /** NHAP-DIEM-b (đặc tả 5.5 "ô chỉ đọc nói đúng lý do"): lượt đã huỷ · kỹ năng ngoài đợt · chưa phân công. */
-export const lyDoChiDoc = (c: { required: boolean; luotHuy?: boolean }) => (c.luotHuy ? t('Lượt đã huỷ') : c.required ? LY_DO_CHI_DOC : t('Không có trong đợt này'));
+export const lyDoChiDoc = (c: { required: boolean; luotHuy?: boolean; ltDong?: boolean }) => (c.luotHuy ? t('Lượt đã huỷ') : c.ltDong ? LY_DO_LT_DONG
+  : c.required ? LY_DO_CHI_DOC : t('Không có trong đợt này'));
+/** N198: ô / lượt của lộ trình đã kết thúc. */
+export const LY_DO_LT_DONG = t('Lộ trình đã kết thúc — chỉ Head hoặc Quản trị sửa được');
 
 /**
  * HOTFIX-3 (OV-13o): điểm vừa lưu (dòng `score` máy chủ trả về) đè lên ô cũ tới khi bảng tải lại được — tải lại hỏng thì ô vẫn hiện

@@ -15,6 +15,7 @@ import { KHOA_CHU_CASE_LOP_MOI } from '../migrate/prChuCaseLopMoi.ts';
 import { KHOA_N134 } from '../migrate/prN134.ts';
 import { KHOA_N182 } from '../migrate/prN182.ts';
 import { KHOA_N182B } from '../migrate/prN182b.ts';
+import { KHOA_MOC_N199 } from '../fasttrack/loTrinhDong.ts';
 import { KHOA_N166 } from '../migrate/prN166.ts';
 import { KHOA_N170 } from '../migrate/prN170.ts';
 import { ngayTheoGioVN } from '../../../shared/domain/index.ts';
@@ -135,6 +136,7 @@ export function napDuLieuNen(conn: any, now: string): { roleId: Map<string, numb
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N134, '', now);   // N134: DB mới — lượt chốt SOS theo luật đủ điểm từ đầu
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N182, '', now);   // N182: DB mới — không sinh Case trên lộ trình đã đóng từ đầu
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N182B, '', now);   // N182 mở rộng: DB mới — lộ trình đóng từ đầu đã tự huỷ MT
+  conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_MOC_N199, '', now);   // N199: DB mới — "chờ điểm" áp từ đầu
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N166, '', now);   // N166: DB mới — không việc Phối hợp cũ để xoá
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N170, '', now);   // N170: DB mới — không bước Chọn phối hợp
   /* DẤU DB MỚI (DEP-2): database dựng bằng mã hiện hành (init / seed) không có dữ liệu kiểu cũ — các bước CHUYỂN DỮ LIỆU CŨ của migrate bỏ qua. */
