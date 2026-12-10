@@ -27,8 +27,11 @@ async function bamChu(chu: string): Promise<string> {
 /* Vùng bấm ~44 px bằng `::after` (mẫu `DauTrangLop`) — không giãn dòng chữ đang đọc. */
 const NUT = "link relative ml-1.5 appearance-none border-0 bg-transparent p-0 text-xs after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-['']";
 
-/** `anGoc`: chỗ đã có chữ gốc ngay cạnh (ô nhập) — chỉ in nút, và bản dịch khi đã dịch. */
-export function ChuDich({ chu, nguon, anGoc = false }: { chu: string | null | undefined; nguon: NguonDich | null | undefined; anGoc?: boolean }) {
+/**
+ * `anGoc`: chỗ đã có chữ gốc ngay cạnh (ô nhập) — chỉ in nút, và bản dịch khi đã dịch. `doan` (N187): phần GV ghi trong một đoạn máy lập sẵn — một phần
+ * khác ngôn ngữ giao diện cũng hiện nút (cả đoạn có khung chữ Việt của máy thì đoán ra "vi").
+ */
+export function ChuDich({ chu, nguon, anGoc = false, doan }: { chu: string | null | undefined; nguon: NguonDich | null | undefined; anGoc?: boolean; doan?: readonly string[] }) {
   const { session } = useSession();
   const goc = chu ?? '';
   const khoa = nguon ? khoaCua(nguon, goc) : '';
@@ -41,7 +44,7 @@ export function ChuDich({ chu, nguon, anGoc = false }: { chu: string | null | un
 
   /* DON-CHU: chữ hệ thống sinh đã lưu (mô tả PA quy chế…) từ điển dịch trọn câu → in bản dịch, không cần nút Dịch. */
   const tuDien = dichDu(goc);
-  if (tuDien !== goc || !nguon || !session?.dichBat || !canDich(goc, NGON_NGU)) return anGoc ? null : <ChuNhe chu={tuDien} />;
+  if (tuDien !== goc || !nguon || !session?.dichBat || !(canDich(goc, NGON_NGU) || doan?.some((x) => canDich(x, NGON_NGU)))) return anGoc ? null : <ChuNhe chu={tuDien} />;
   const ban = daDich.get(khoa);
 
   const goi = async () => {

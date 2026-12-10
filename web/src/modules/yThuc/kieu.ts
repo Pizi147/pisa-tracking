@@ -210,6 +210,8 @@ export type XuLyView = {
   thuHoiThang: boolean;
   /** YT-BAO-PH: TVV đã báo PH lần này — hộp Thu hồi (QL thẳng) hiện ô "Nhờ TVV báo lại PH". */
   daBaoPh?: boolean;
+  /** N159: mốc sửa gần nhất — gửi lại khi Sửa cả lần (`PUT /discipline-measures/:id/lan`); lệch → 409. */
+  capNhatLuc: string;
 };
 
 export type DongEm = {

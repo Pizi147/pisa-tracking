@@ -2441,15 +2441,16 @@ export const TRAN_GHI_LO = {
    *  với 4 em đã khai (web chia lô 4 khi có em gửi duyệt); đo trong prN70 N70-9. */
   /** Rà Hoàn tác 25/11: POST /yeu-cau/:id/rut/hoan-tac (đo trong prOv7a OV7a-5a) · POST /giao-viec/:loai/:id/theo-doi tự thêm lại chính mình (prGiaoViec GV1-HT) ·
    *  POST /classes/:id/y-thuc/lo/cap-bac/hoan-tac Head 2 em (1 về bậc trước đọc nhật ký máy chủ, 1 xoá dòng vừa khai; prOv13d KHAI-BAC-LO). */
-  boRutYeuCau: 18, tuThemLaiTheoDoi: 42, loHoanTacCapBac2Em: 33,   // đo 25/11 (seed, ngoài request, sau rà PTA #2166 lần 2): 8 · 28 · 23 câu → max(đo + 10, ⌈đo × 1,3⌉); tự thêm lại đo lại 09/12: 40 câu (N167 khung quyền ≤ 38 + tên ghi đè `viec_ten` đọc 2 lần ngoài request — trong request nhớ theo bảng, +1) → 42 (chặt như PR ①)
+  boRutYeuCau: 18, tuThemLaiTheoDoi: 44, loHoanTacCapBac2Em: 33,   // đo 25/11 (seed, ngoài request, sau rà PTA #2166 lần 2): 8 · 28 · 23 câu → max(đo + 10, ⌈đo × 1,3⌉); tự thêm lại đo lại 09/12: 40 câu (N167 khung quyền ≤ 38 + tên ghi đè `viec_ten` đọc 2 lần ngoài request — trong request nhớ theo bảng, +1) → 42 (chặt như PR ①); N187 10/12: 44 câu (dòng Bậc kèm quyết định — `quyetBac` đọc trạng thái ý thức của em, ngoài request không nhớ; GET /giao-viec/bao_ph trong request không đổi) → 44
   /** RA-2511 (N66): POST /students/:id/y-thuc/khai-bac/hoan-tac — GVCN hoàn tác khai mới một em (cùng lõi lô + một câu tìm lớp em); đo trong prSuaQuyen SQ-5. */
   hoanTacCapBacEm: 22,   // đo 25/11 (seed, ngoài request): 12 câu → max(đo + 10, ⌈đo × 1,3⌉)
   /** PTA rà #2166 → rà 25/11 (việc 4): POST …/theo-doi Head thêm 20 người một lần — kiểm người nhận, thêm, lịch sử mỗi thứ MỘT câu cho cả lô (`json_each`).
    *  Đo 25/11 (seed, ngoài request): thêm mới 97 → 20 câu · thêm lại 20 người vừa bỏ 99 → 22 câu → max(22 + 10, ⌈22 × 1,3⌉).
    *  PR ① (N167, 08/12): đọc lại panel tính người theo dõi MẶC ĐỊNH của việc lẻ (vi phạm: Head · GĐCN · GVCN · GVBM lớp em) — ngoài request tập vai (`giuVai`) +
    *  phân công (`pc-active`) đọc lại mỗi lần gọi: 30 / 32 → 33 / 35 câu; TRONG request hai tập đó đã nhớ → +1 câu (`giuVai`, đo tocDo panel /giao-viec 19 → 20).
-   *  N167 tên ghi đè (09/12): `viec_ten` đọc ở `docViec` đầu hàm + panel trả về — ngoài request +2 (34 / 36 câu); TRONG request nhớ theo bảng → +1. */
-  themTheoDoi20: 38,
+   *  N167 tên ghi đè (09/12): `viec_ten` đọc ở `docViec` đầu hàm + panel trả về — ngoài request +2 (34 / 36 câu); TRONG request nhớ theo bảng → +1.
+   *  N187 (10/12): dòng Bậc kèm quyết định (`quyetBac` đọc trạng thái ý thức của em, ngoài request không nhớ) — 38 / 40 câu; GET panel trong request không đổi. */
+  themTheoDoi20: 40,
   guiSuaKhai: 30, loGuiSuaKhai4Em: 71,   // đo 24/11 (seed, ngoài request): 20 câu · 61 câu / 4 em (15,3 / em) → đo + 10
   /** LG-12: POST /violations/:id/khong-xu-ly — đọc vi phạm + trạng thái Ý thức em (trước + sau, trong giao dịch) + ghi cột, phản hồi, hạn, lịch sử, nhật ký, tin; đo trong prYt4 LG-12 (3). */
   khongXuLy: 37,   // đo 15/11 (seed, ngoài request — không bộ nhớ request): 27 câu → max(27 + 10, ⌈27 × 1,3⌉)

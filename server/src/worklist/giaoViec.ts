@@ -32,7 +32,7 @@ import { traLaiNhieuViPham, type TraLaiMo } from '../yThuc/traLai.ts';
 import { dongBoPhoiHopTheoKetQuaMeeting, lucHanCuaToi, suaHanPhoiHop } from '../yThuc/phoiHop.ts';
 import { hanHoiTinhHinh, suaCauHoiDuoc, suaTinhHinh } from '../yThuc/tinhHinh.ts';
 import { giuViecQl, tvvConVai } from './viecTvv.ts';
-import { trangThaiYThuc } from '../yThuc/trangThai.ts';
+import { nhanCoQuyetBac, trangThaiYThuc } from '../yThuc/trangThai.ts';
 import type { WorkItem } from './mywork.ts';
 import { VAI_GIAO_VIEC } from '../platform/timNguoi.ts';
 import { CON_VAI_BPXL, KHONG_TVV_SQL, conVaiO, headCua, nguoiNhanTuDong } from './nguoiNhan.ts';
@@ -268,6 +268,7 @@ function docViecMay(loai: LoaiGiao, id: number): Viec {
         FROM students s LEFT JOIN viec_xu_ly x ON x.id = s.id WHERE s.id = ?`).get(id);
   } else if (loai === 'bao_ph') {
     r = db().prepare(`SELECT v.*, s.full_name, s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS em_branch, m.status AS xu_ly_status,
+        (SELECT json_array(q.kind, q.status) FROM discipline_measures q WHERE q.id = COALESCE(v.measure_id, v.bao_lai_cua)) AS q_bac,
         (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id) AS attempt_id, (SELECT x.kind FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id) AS ph_kind,
         (SELECT a.attempt_no FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.id = v.phoi_hop_id) AS ph_luot,
         ${LOP_EM_SQL('v.student_id')} AS md_lop, ${LENH_LOP_SQL('v.lenh_chuyen_id')} AS md_lenh, ${CHINH_CL_SQL('v.lenh_chuyen_id')} AS md_chinh FROM viec_bao_ph v
@@ -1319,6 +1320,7 @@ export type KhoiGiaoViec = {
   /** VH-1b (N62): Mô tả tuỳ chọn (một chỗ chung theo loai × id) — `noiDung` gửi lại làm `moTaCu` khi sửa; người theo dõi chỉ đọc. */
   moTa: { noiDung: string; suaBoi: string | null; suaLuc: string } | null; coTheSuaMoTa: boolean;
   /** N174: Mô tả LẬP SẴN của việc vi phạm (`moTaViPham`) — hiện khi chưa có `moTa`, bấm là sửa (lưu thành mô tả). Không lưu. */ moTaTuDong?: string | null;
+  /** N187: chữ GV ghi trong Mô tả lập sẵn — chỉ để web đoán ngôn ngữ (nút Dịch). */ chuGv?: string[];
   /** N167 tên ghi đè: `tenMay` phần tên máy (không " · HV") · `tenRieng` tên người dùng đặt (null = theo máy; gửi lại làm `tenCu`) · cùng quyền tuyến như Mô tả. */
   tenMay: string; tenRieng: string | null; coTheSuaTen: boolean;
   /** KHAN (N84): cờ Khẩn cấp · người xem bật / tắt được (người giao · Head / Quản trị / CX / GĐCN của chi nhánh; việc đang mở). */
@@ -1492,13 +1494,20 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
   /* Việc con của "SOS · {HV}" (Phối hợp GVCN · phần Meeting · Trao đổi với PH của lượt): mô tả việc chính đọc khi mở panel (một việc, `chaCuaLuot`). */
   const cha = (loai === 'phoi_hop' || loai === 'meeting' || loai === 'bao_ph') && r.attempt_id ? chaCuaLuot([r.attempt_id], p).get(r.attempt_id) : undefined;
   const viPham = viPhamCuaViec(p, loai, v);
+  /* N187: Trao đổi với PH — tên lưu lúc sinh + quyết định của lần xử lý nguồn (một câu, chỉ khi mở panel). */
+  const bacBaoPh = (b: any): string | null => {
+    const q = b.q_bac ? JSON.parse(b.q_bac) as [string, string] : null;   // cột `q_bac` của câu đọc việc — không câu thêm
+    return b.nhan ? (q ? nhanCoQuyetBac(b.nhan, { id: b.measure_id ?? b.bao_lai_cua, student_id: b.student_id, kind: q[0], status: q[1] }) : b.nhan) : null;
+  };
   /* N174: bậc — Xử lý vi phạm: bậc kế · Đã thực hiện: lần này · Trao đổi với PH: tên lưu lúc sinh · lần xử lý bị trả lại: một câu (chỉ khi mở panel). */
   const bac = !viPham?.length ? null : loai === 'xu_ly' ? (r.bac_ke ? `${nhanLoaiXuLy(r.bac_ke, null)} (bậc kế)` : null)
-    : loai === 'da_thuc_hien' ? nhanLoaiXuLy(r.kind, r.custom_name ?? null) : loai === 'bao_ph' ? r.nhan ?? null
-      : loai === 'tra_lai' && r.measure_id ? ((m) => (m ? nhanLoaiXuLy(m.kind, m.custom_name ?? null) : null))(db().prepare('SELECT kind, custom_name FROM discipline_measures WHERE id = ?').get(r.measure_id) as any) : null;
+    : loai === 'da_thuc_hien' ? nhanCoQuyetBac(nhanLoaiXuLy(r.kind, r.custom_name ?? null), r) : loai === 'bao_ph' ? bacBaoPh(r)
+      : loai === 'tra_lai' && r.measure_id ? ((m) => (m ? nhanCoQuyetBac(nhanLoaiXuLy(m.kind, m.custom_name ?? null), m) : null))(db().prepare('SELECT id, student_id, kind, custom_name, status FROM discipline_measures WHERE id = ?').get(r.measure_id) as any) : null;
   const moTaTuDong = viPham?.length ? moTaViPham(ten(r), viPham, bac, loai === 'da_thuc_hien' ? r.note ?? null : null) : null;
   return {
     moTaTuDong,
+    /* N187: chữ GV ghi trong Mô tả lập sẵn (tên + mô tả vi phạm) — web đoán ngôn ngữ trên phần này để hiện nút Dịch (cả đoạn có khung chữ Việt của máy). */
+    chuGv: viPham?.length ? viPham.flatMap((x) => [x.ten, x.moTa]).filter(Boolean) : undefined,
     hoanThanh: coHt ? { xong: laXong(v), coThe: htDuoc } : null,
     ketQua: mt.kq != null ? { noiDung: mt.kq, suaBoi: mt.kq_ten ?? null, suaLuc: mt.kq_luc ?? null } : kqCu ? { noiDung: kqCu, suaBoi: null, suaLuc: null } : null,
     coTheSuaKetQua: htDuoc,
