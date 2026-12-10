@@ -14,7 +14,8 @@ import { useBamNgoai } from '../../../ui/useBamNgoai.ts';
 import {
   KY_NANG_KE_HOACH, mondayOfDate, tenMon, tenMonNgan, thuTuLuuLuot, tuanLich,
   type BaiXemTruoc, type DongHangLoat, type KyNangKH, type LoiTruong, type OKyNang, soTenViet } from '@shared/domain/index.ts';
-import type { HangFT, KnO, LopKH, LuoiFTData } from './kieu.ts';
+import { useLuoiNhieuLop } from './luoiNhieuLop.ts';
+import type { HangFT, KnO, LopKH } from './kieu.ts';
 import { TuanNho, resolveTuan, type Tuan } from './TuanNho.tsx';
 /* `t` trùng tên biến tuần / hẹn giờ trong tệp → đặt tên khác. */
 import { t as tChu } from '@shared/i18n/index.ts';
@@ -63,15 +64,8 @@ export function XepTheoHocVien({ lopDs, lopMoSan, tabs, onClose, onDone }: {
   });
   const [tim, setTim] = useState('');
   const [loc, setLoc] = useState<Loc>('tat');
-  const [luoi, setLuoi] = useState<Map<number, LuoiFTData>>(new Map());
   const [taiLai, setTaiLai] = useState(0);
-  useEffect(() => {
-    let huy = false;
-    Promise.all(lopChon.map((id) => api.get<LuoiFTData>(`/ke-hoach-test/ft/${id}`).then((d) => [id, d] as const)))
-      .then((ds) => { if (!huy) setLuoi(new Map(ds)); })
-      .catch((e) => { if (!huy) toast.push('error', e.message ?? tChu('Không tải được lớp.')); });
-    return () => { huy = true; };
-  }, [lopChon.join(','), taiLai]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const luoi = useLuoiNhieuLop(lopChon, taiLai, (e) => toast.push('error', e.message ?? tChu('Không tải được lớp.')));   // N201: chỉ tải lớp mới chọn
 
   const hangs: Hang[] = useMemo(() => lopChon.flatMap((id) => {
     const l = luoi.get(id);
