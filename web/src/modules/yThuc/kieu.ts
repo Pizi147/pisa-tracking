@@ -153,6 +153,8 @@ export type YThucHocVien = {
     cho?: { id: number; bac: number; thang: string | null; ghiChu: string; han: string | null; nguoiXin: number | null } | null } | null;
   nhom: NhomEm | null; han: string | null; hanXem: string | null; soBatBuoc: number; soMoi: number; quaHanNgay: number | null;
   deXuat: { id: number; nhan: string; status: 'cho_duyet' | 'da_duyet'; han: string | null; quaHan: boolean } | null;
+  /** N184: lần xử lý đang đi — có thì "Xử lý vi phạm" mở lần này, vi phạm mới gộp vào (không tạo lần mới). Máy chủ cũ không trả → undefined. */
+  lanDangDi?: { id: number; nhan: string; status: 'cho_duyet' | 'da_duyet' } | null;
   daBaoQl: boolean;
   /** UI-3: GVCN lớp em đang học — "Người xử lý" cho người chỉ xem. */
   gvcn: string | null;

@@ -25,4 +25,15 @@ export const EN_VI_PHAM_B = {
   '**{ten}** chưa có bậc. Không còn vi phạm chờ xử lý.': '**{ten}** has no level yet. No violations pending.',
   /* L62: chữ dưới dòng việc chính (máy chủ `mywork.ts`) — dịch theo mẫu. */
   'GV ghi {n} vi phạm': 'Teachers logged {n} violations',
+  /* N184: một em một lần xử lý đang đi — vi phạm mới gộp vào lần đó. */
+  'có lần {nhan} chưa thực hiện — gộp vi phạm vào lần đó': 'has {nhan} not carried out yet — add the violations to it',
+  'Học viên đang có lần xử lý chưa xong — vi phạm mới gộp vào lần đó.': 'The student has an unfinished action — add new violations to it.',
+  'Vi phạm mới': 'New violations',
+  'Vi phạm mới · {n}': 'New violations · {n}',
+  '{ten} đang có {nhan} chưa thực hiện — gộp vào lần này, không tạo lần mới.': '{ten} has {nhan} not carried out yet — add to this action, no new one.',
+  '{ten} đang có {nhan} chờ Head duyệt — gộp vào lần này, không tạo lần mới.': '{ten} has {nhan} awaiting Head approval — add to this action, no new one.',
+  'TVV nhận việc Trao đổi với PH bổ sung.': 'The counsellor gets a follow-up parent call task.',
+  'Gộp vào lần này: {ten} {ngay}': 'Add to this action: {ten} {ngay}',
+  'Gộp vào lần này · {n}': 'Add to this action · {n}',
+  'Đã gộp {n} vi phạm vào {nhan}': 'Added {n} violations to {nhan}',
 } as const;

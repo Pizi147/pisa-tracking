@@ -67,6 +67,10 @@ const viPhamXuLy = (em: EmYThuc, homNay: string) =>
   macDinhTick(em.dsViPham.map((v) => ({ id: v.id, t: em.viPham.get(v.id)!.t, occurredOn: v.occurredOn })), homNay).tick;
 
 function lyDoXuLy(em: EmYThuc): ChuKhoa | null {
+  /* N184: một em một lần đang đi — vi phạm mới gộp vào lần đó ở hồ sơ HV / Công việc, lô không tạo lần mới. */
+  const d = em.lanDangDi;
+  if (d) return kem(d.status === 'da_duyet' ? 'có lần {nhan} chưa thực hiện — gộp vi phạm vào lần đó' : 'có đề xuất {nhan} chờ Head duyệt',
+    { nhan: nhanLoaiXuLy(d.kind, d.customName) });
   if (em.coChoDuyet) {
     const cho = em.xuLy.filter((m) => m.status === 'cho_duyet').sort((a, b) => b.id - a.id)[0];
     return kem('có đề xuất {nhan} chờ Head duyệt', { nhan: cho ? nhanLoaiXuLy(cho.kind, cho.customName) : '' });

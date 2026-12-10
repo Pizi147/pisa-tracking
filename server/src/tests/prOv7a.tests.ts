@@ -162,6 +162,8 @@ export async function runPrOv7aTests(t: YThucTestKit) {
     assert(xu.yThucHocVien(P.mbManager, sid).deXuat?.status === 'da_duyet', 'thẻ Ý thức: đã duyệt, chờ thực hiện');
     assertThrows(() => xu.chuaThucHien(gvcn, g.measureId), /chưa ghi "Đã thực hiện"|không ở trạng thái/, 'bấm lần hai');
     assert(maLoi(() => xu.chuaThucHien(gvbm, g.measureId)) === 403, 'GVBM 403');
+    /* N184: lần đã duyệt chưa thực hiện là lần đang đi — ghi lại "Đã thực hiện" rồi mới tạo lần xác nhận thẳng. */
+    xu.daThucHien(gvcn, g.measureId, { performedOn: TODAY, performerName: 'Cô Thu', note: 'Đã họp PH' });
     const thang = xu.xacNhanXuLy(gvcn, sid, { violationIds: [v2], performedOn: TODAY, performerName: 'Cô Thu', note: 'Đã gọi điện và gửi report cho gia đình' });
     assertThrows(() => xu.chuaThucHien(gvcn, thang.id), /Head duyệt|Xoá/, 'lần xác nhận thẳng');
   }));

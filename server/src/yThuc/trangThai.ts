@@ -21,6 +21,8 @@ export type XuLyEm = {
   cycleId: number | null; createdAt: string; violationIds: number[]; hanDuyet: string | null;
   /** N159: lúc GVCN mở panel xử lý (null = dữ liệu cũ → `createdAt`) — vi phạm ghi sau mốc này không bị lần đó "bỏ ra". */
   moLuc: string | null;
+  /** N159 x4: đề xuất đổi bậc của lần này (sửa lần đã xong, không phải lần mới). */
+  thayCho: number | null;
   /** N66: mốc ghi "xong" (`confirmed_at`, thiếu thì `created_at`) — so với mốc khai / sửa cấp bậc. */
   moc: string | null;
 };
@@ -67,6 +69,12 @@ export type EmYThuc = {
   daDuyet: { id: number; kind: string; customName: string | null; han: string | null; quaHan: boolean }[];
   /** Có đề xuất đang chờ QL duyệt (kể cả khi đề xuất đại diện là một đề xuất đã duyệt). */
   coChoDuyet: boolean;
+  /**
+   * N184 (chủ SP 10/12, PTA chốt): LẦN XỬ LÝ ĐANG ĐI — chờ Head duyệt hoặc đã duyệt chưa "Đã thực hiện" (phần GVCN chưa xong; không tính đề xuất đổi bậc
+   * của lần đã xong). Một em chỉ một lần đang đi: có thì không tạo lần mới — vi phạm mới gộp vào lần này. Lần `done` còn Trao đổi với PH mở KHÔNG tính.
+   * Dữ liệu cũ có hai lần → lần cũ nhất.
+   */
+  lanDangDi: { id: number; kind: string; customName: string | null; status: 'cho_duyet' | 'da_duyet' } | null;
   /** Ngày lần xử lý xong gần nhất (mọi chuỗi) — nhóm "Đã xử lý (7 ngày)". */
   xuLyGanNhat: string | null;
 };
@@ -127,7 +135,7 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
      UNION ALL
      SELECT 1, m.id, m.student_id, m.cycle_id, m.kind, m.status, m.performed_on, m.quyet_luc, mv.violation_id, m.custom_name, m.created_at,
             (SELECT y.han_duyet FROM yeu_cau_duyet y WHERE y.loai = 'y_thuc' AND y.doi_tuong_loai = 'discipline_measure'
-                AND y.doi_tuong_id = m.id AND y.trang_thai = 'cho'), m.confirmed_at, m.mo_luc, NULL
+                AND y.doi_tuong_id = m.id AND y.trang_thai = 'cho'), m.confirmed_at, m.mo_luc, m.thay_cho
        FROM discipline_measures m LEFT JOIN measure_violations mv ON mv.measure_id = m.id
       WHERE m.student_id IN (${ph}) AND m.status NOT IN ('nhap', 'rut')
      ORDER BY 1, 6, 2`).all(json, json) as any[]) {
@@ -141,7 +149,7 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
     let m = theoEm.get(r.id);
     if (!m) {
       m = { id: r.id, kind: r.a, customName: r.f ?? null, status: r.b, performedOn: r.c ?? null,
-        quyetLuc: r.d ?? null, cycleId: r.cycle_id ?? null, createdAt: r.g, violationIds: [], hanDuyet: r.h ?? null, moc: r.i ?? r.g ?? null, moLuc: r.j ?? null };
+        quyetLuc: r.d ?? null, cycleId: r.cycle_id ?? null, createdAt: r.g, violationIds: [], hanDuyet: r.h ?? null, moc: r.i ?? r.g ?? null, moLuc: r.j ?? null, thayCho: r.k ?? null };
       theoEm.set(r.id, m);
     }
     if (r.e != null) m.violationIds.push(r.e);
@@ -238,6 +246,9 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
     const dx = daDuyet[0] ? { ...daDuyet[0], status: 'da_duyet' as const } : choDuyet ? { id: choDuyet.id, kind: choDuyet.kind, customName: choDuyet.customName, status: 'cho_duyet' as const } : null;
     const hanDx = daDuyet[0] ? daDuyet[0].han : choDuyet ? choDuyet.hanDuyet : null;
     const dxQuaHan = daDuyet.some((x) => x.quaHan);
+    const dd = dsXl.filter((m) => (m.status === 'cho_duyet' || m.status === 'da_duyet') && !m.thayCho
+      && !truocQl(m.status === 'da_duyet' ? m.quyetLuc ?? m.createdAt : m.createdAt)).sort((a, b) => a.id - b.id)[0];
+    const lanDangDi = dd ? { id: dd.id, kind: dd.kind, customName: dd.customName, status: dd.status as 'cho_duyet' | 'da_duyet' } : null;
 
     const ds: TrangThaiVp[] = [...viPham.values()].map((x) => x.t);
     if (dxQuaHan) ds.push('qua_han');
@@ -269,7 +280,7 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
       nhom: nhomEm({ ds, coDeXuatCho: !!dx, xuLyGanNhat: xong }, homNay),
       han: minHan(batBuoc), soMoi: moi.length, soBatBuoc: batBuoc.length, hanXem: minHan(moi), soYeuCau, theoLuat, batBuocLuat: new Set(luat.keys()),
       deXuat: dx ? { id: dx.id, kind: dx.kind, customName: dx.customName, status: dx.status, han: hanDx, quaHan: dxQuaHan } : null,
-      daDuyet, coChoDuyet: !!choDuyet,
+      daDuyet, coChoDuyet: !!choDuyet, lanDangDi,
       xuLyGanNhat: xong,
     });
   }

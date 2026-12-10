@@ -9534,6 +9534,9 @@ await runPrTraLaiTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P
 // N159 (chủ SP 09/12): sửa cả lần xử lý · trả lại cả lần (gửi lại) · Báo PH bổ sung · mốc mở panel
 const { runPrN159Tests } = bocTep('prN159', await import('./prN159.tests.ts'));
 await runPrN159Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+// N184 (chủ SP 10/12): một em một lần xử lý đang đi — vi phạm mới gộp vào lần đó
+const { runPrN184Tests } = bocTep('prN184', await import('./prN184.tests.ts'));
+await runPrN184Tests({ check, assert, conn, TODAY, P, addDays, classId } as any);
 const { runPrN174Tests } = bocTep('prN174', await import('./prN174.tests.ts'));
 await runPrN174Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 const { runPrTuyenQuaHanTests } = bocTep('prTuyenQuaHan', await import('./prTuyenQuaHan.tests.ts'));

@@ -30,6 +30,8 @@ import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { lucVn } from '../congViec/gioVn.ts';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { KhoiTraLai, useTraLaiViPham } from './TraLai.tsx';
+import { DaThucHienPanel } from './DaThucHienPanel.tsx';
+import { XemXuLyPanel } from './XemXuLyPanel.tsx';
 
 /**
  * TUYEN-1 (mockup v27 T1-375): GVCN chọn cách KHÁC mặc định (chưa lưu) → Tuyến xem trước thêm bước ○ "Head duyệt" (N1) sau bước Xử lý đang ở; các bước sau
@@ -147,11 +149,27 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d?.studentId]);
 
+  /** Đóng: đề xuất dở (tệp tải lỗi, chưa gửi) thì xoá nháp máy chủ — chữ đang gõ vẫn ở nháp của panel. */
+  const dong = async () => {
+    if (nhapDo.current) {
+      try { await api.del(`/y-thuc/xu-ly/${nhapDo.current}`); } catch { /* nháp đã gửi hoặc đã xoá — không có gì để dọn */ }
+    }
+    onClose();
+  };
+
   if (!studentId) return null;
   /* TUYEN-1 (N72 · 4.4, mockup v27 T1): một khái niệm một tên — đầu panel = tên nhóm việc / tên bước trong Tuyến. */
   const tieuDe = t('Xử lý vi phạm');
   if (loiTai) return <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} dau={dauTai} onDong={onClose}><ErrorState message={loiTai.message} hint={loiTai.hint} status={loiTai.status} onRetry={reload} /></KhungPanel>;
   if (!d) return <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} dau={dauTai} onDong={onClose}><p className="mt-3 text-sm text-slate-400">{t('Đang tải…')}</p></KhungPanel>;
+  /* N184 (chủ SP 10/12): em đang có lần xử lý chưa xong → không tạo lần mới; mở thẳng lần đó, vi phạm mới tích sẵn ở khối "Gộp vào lần này". */
+  if (d.lanDangDi && !daLuu) {
+    const di = d.lanDangDi;
+    const dongDi = () => void dong();
+    return di.status === 'da_duyet'
+      ? <DaThucHienPanel measureId={di.id} dau={dauTai} onClose={dongDi} onDone={onDone} onTiep={onTiep} goiGop={tickThem} />
+      : <XemXuLyPanel measureId={di.id} onClose={dongDi} onDone={onDone} goiGop={tickThem} />;
+  }
   /* Mockup v20 D1: dòng loại "Việc · Ý thức & Phối hợp"; dòng 2 tên em · lớp · chip hạn (chỉ khi Xác nhận — việc có hạn). */
   const dau = (han: boolean) => {
     const x = dauViec({ em: { id: d.studentId, ten: d.ten }, lop });
@@ -203,14 +221,6 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
       : canBangChung && !tep.length ? [{ khoa: 'tep', nhan: t('Tệp'), lyDo: CHU_WL_CAN_BANG_CHUNG }] : []);
   const loiNguoi = cheDo === 'xu-ly' ? nguoiThieu(nguoi, true) : null;
 
-  /** Đóng: đề xuất dở (tệp tải lỗi, chưa gửi) thì xoá nháp máy chủ — chữ đang gõ vẫn ở nháp của panel. */
-  const dong = async () => {
-    if (nhapDo.current) {
-      try { await api.del(`/y-thuc/xu-ly/${nhapDo.current}`); } catch { /* nháp đã gửi hoặc đã xoá — không có gì để dọn */ }
-    }
-    onClose();
-  };
-
   /** `diTiep`: lưu xong sang việc kế (nơi gọi thay nội dung panel) — không tự đóng. Trả `false` khi chưa xong (lỗi / tệp lỗi) để `luuRoiTiep` ở lại. */
   const luuXuLy = async (diTiep = false): Promise<boolean> => {
     lf.bam();
@@ -240,7 +250,9 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
       lamMoi();
       return await xongTep(m.id, m.nhan, dsTep, traNhap, diTiep);
     } catch (e: any) {
-      if (e instanceof ApiError && e.status === 409) {
+      /* N184: vừa có lần khác đang đi (người khác lưu / gửi) → tải lại = mở lần đó với vi phạm tích sẵn, không báo lỗi suông. */
+      if (e instanceof ApiError && e.status === 409 && e.details?.lanDangDi) reload();
+      else if (e instanceof ApiError && e.status === 409) {
         toast.push('error', t('Bậc vừa đổi — đã mở lại với bậc mới.'));
         reload();
       } else setLoiLuu(e.message);
@@ -295,7 +307,11 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
       toast.push('ok', d.qlApThang ? cauXong(m.nhan) : t('Đã gửi Head duyệt {nhan} cho {ten}. Head trả lời trong {n} ngày.', { nhan: bacDu(dich(m.nhan)), ten: d.ten, n: hanDuyetNgay(homNay) }));
       if (!diTiep) setTimeout(onClose, 0);
       return true;
-    } catch (e: any) { setLoiLuu(e.message); return false; } finally { setBusy(false); }
+    } catch (e: any) {
+      if (e instanceof ApiError && e.status === 409 && e.details?.lanDangDi) reload();   // N184: như `luuXuLy`
+      else setLoiLuu(e.message);
+      return false;
+    } finally { setBusy(false); }
   };
 
   /* ---------------------------------------------------------------- bước 2: đã lưu */
