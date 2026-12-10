@@ -19,7 +19,7 @@ import { MissingBadge } from '../students/MissingBadge.tsx';
 import { CanhBaoYThuc } from './CanhBaoYThuc.tsx';
 import { nhapDiemCua, useThaoTacDongHocVien, type QuyenDong } from './thaoTacDongHocVien.tsx';
 import { OChon, OChonTatCa, type ChonNhieu } from '../students/chonNhieuHocVien.tsx';
-import { HIEN_PH, ATTEMPT_KIND_SHORT, CHUONG_TRINH_KHONG_CHIA_MON, kyThiCuaChuongTrinh, OUTCOME_TONE, outcomeLabelFor, GIAI_THICH_KCK, KCK, duongHoSoHocVien, dongTabHocVien, khoaBai, locCanHoTro, nhanBai, oChuanMon, tenMon, tenMonNgan, tuanLich, type AttemptKind, type LienHe } from '@shared/domain/index.ts';
+import { HIEN_PH, ATTEMPT_KIND_SHORT, CHUONG_TRINH_KHONG_CHIA_MON, kyThiCuaChuongTrinh, OUTCOME_TONE, outcomeLabelFor, GIAI_THICH_KCK, KCK, duongHoSoHocVien, dongTabHocVien, khoaBai, locCanHoTro, nhanBai, oChuanMon, oWDauVao, chuWDauVao, tenMon, tenMonNgan, tuanLich, type AttemptKind, type LienHe } from '@shared/domain/index.ts';
 import { OPhuHuynh } from '../students/HocVienTheoVai.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -36,8 +36,8 @@ type DongThuong = {
   canhBaoYThuc: NhanYThucEm | null;
   /** PR-DH (04/10): Target của lớp thường (PR-NT) — chỉ để theo dõi, không so với điểm. PR-OV3a: bỏ cột Dự kiến thi. */
   cycle: { target: number | null; khongCamKet?: boolean } | null;
-  /** F09 / N144: điểm đầu vào L · R · Grammar · S (máy chủ `DauVaoFt`; lớp thường không W) — dòng "Đầu vào" cuối bảng Điểm theo lượt. */
-  dauVao?: { listening: number | null; reading: number | null; speaking: number | null; grammar: string | null } | null;
+  /** F09 / N195: điểm đầu vào (máy chủ `DauVaoFt`) — dòng "Đầu vào" cuối bảng Điểm theo lượt. */
+  dauVao?: { listening: number | null; reading: number | null; writing?: number | null; writing1?: number | null; writing2?: number | null; speaking: number | null; grammar: string | null } | null;
   timeline: LuotThuong[];
   /** "Kết thúc vì" (Q18/Q22) — chỉ có ở bảng lớp ĐÃ KẾT THÚC. */
   ketThucVi?: string | null;
@@ -430,9 +430,11 @@ function MoRongThuong({ s, moc, mon, chot, ct, ds, homNay, coTheBaoCase, onThemC
                   {mon.map((k) => {
                     const o = oChuanMon(k);
                     const b = (x: number | null) => (x == null ? null : fmtBand(x));
-                    const v = o === 'listening' ? b(s.dauVao!.listening) : o === 'reading' ? b(s.dauVao!.reading)
-                      : o === 'speaking' ? b(s.dauVao!.speaking) : o === 'writing' ? s.dauVao!.grammar : null;
-                    return <td key={k} className="py-2 text-center tabular-nums text-slate-100">{v || <span className="text-faint">–</span>}</td>;
+                    /* N195: ô W theo `oWDauVao` — W1 · W2 › W gộp › Grammar ở chỗ W khi không có W (cột đã ghi tên môn nên bỏ chữ "W" / "Grammar"). */
+                    const w = o === 'writing' ? oWDauVao(s.dauVao) : null;
+                    const v = o === 'listening' ? b(s.dauVao!.listening) : o === 'reading' ? b(s.dauVao!.reading) : o === 'speaking' ? b(s.dauVao!.speaking)
+                      : w?.kieu === 'w12' ? `${b(w.w1) ?? '–'} · ${b(w.w2) ?? '–'}` : w?.kieu === 'w' ? b(w.w) : w?.kieu === 'grammar' ? w.chu : null;
+                    return <td key={k} className="py-2 text-center tabular-nums text-slate-100" title={w ? chuWDauVao(w) || undefined : undefined}>{v || <span className="text-faint">–</span>}</td>;
                   })}
                   {coPt && <td className="py-2 text-center text-faint">–</td>}
                   <td className="py-2 text-center text-faint max-sm:hidden">–</td>

@@ -52,7 +52,7 @@ const BAND = new Set<CotNhap>(['entryListening', 'entryReading', 'entryWriting1'
 const DEM_TH = '!px-1.5';
 const GOI_Y_COT: Partial<Record<CotNhap, string>> = {
   fullName: t('HV đã có hồ sơ thì dùng Chuyển lớp, không tạo mới.'),
-  baselineScore: t('Con số trên phiếu điểm chính thức. Nhập độc lập với bốn môn — không phải trung bình cộng.'),
+  baselineScore: t('Đủ L R W S thì Overall tự tính'),   // N195: đủ ô thì máy chủ tự tính (`docDauVao`)
   entryWriting: t('W gộp trên phiếu IELTS. Có đủ W1 + W2 thì W tính từ hai bài, ô này bỏ qua.'),
   entryGrammar: t('Chữ tự do, tối đa 20 ký tự — vd 35/50, 70%. Không tính vào Overall.'),
   target: t('Band 0–9, bước 0,5. Không cam kết đầu ra: thêm KCK (vd 6.5 KCK) — có kỳ vọng MT, không SOS. Trống = chưa có Target. Lớp thường: chỉ theo dõi.'),

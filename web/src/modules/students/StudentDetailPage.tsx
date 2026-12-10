@@ -18,7 +18,7 @@ import { CacLoTrinh } from './CacLoTrinh.tsx';
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { NhanSauThi } from './HopGiaHan.tsx';
 import { Nhan, NhanLich } from '../../ui/Nhan.tsx';
-import { CHU_DA_XONG, chuSauThi, bacNgan, diemW12, mucQuanLyHocVien, xemYThucTheoVai, soTenViet } from '@shared/domain/index.ts';
+import { CHU_DA_XONG, chuSauThi, bacNgan, diemW12, mucQuanLyHocVien, xemYThucTheoVai, soTenViet, oWDauVao, chuWDauVao } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { DaiChoDuyet, DaiTamDung, DongLienHe, DongThongTin, ThanhViec, viecSangPanel, type Viec } from './DauHoSo.tsx';
 import { NutTask } from '../congViec/NutTask.tsx';
@@ -697,11 +697,11 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, cycleId, t
     ? <OTuanDay kn={k} cycleId={cycleId} ten={ten} diem={thiKq.diem} target={thiKq.target} nhan={`${k.toUpperCase()} ${fmtBand(thiKq.diem[k])}`}>{diemThi(k)}</OTuanDay> : diemThi(k));
   const ngayThi = !thi || thi === 'khong' ? '—' : thi.loai === 'du-kien' ? t('dự kiến {thang}', { thang: thi.nhan }) : thi.nhan;
   const dienThoai = useDienThoai();
-  /* Hàng Đầu vào: W1 · W2 khi có, không thì W gộp cũ; Grammar không hiện ở FT (N183, chủ SP: chỉ hợp lớp thường). */
-  const wRieng = dauVao && (dauVao.writing1 != null || dauVao.writing2 != null);
+  /* Hàng Đầu vào — N195 (thay N183): ô W theo `oWDauVao` (W1 · W2 › W gộp › Grammar ở chỗ W khi không có W). */
+  const oW = oWDauVao(dauVao);
   const dongDauVao = dauVao ? [
     ...(['listening', 'reading'] as const).map((k) => (dauVao[k] != null ? `${CHU_KY_NANG[k]} ${fmtBand(dauVao[k])}` : '')),
-    wRieng ? `W1 ${fmtBand(dauVao.writing1)} · W2 ${fmtBand(dauVao.writing2)}` : dauVao.writing != null ? `W ${fmtBand(dauVao.writing)}` : '',
+    chuWDauVao(oW),
     dauVao.speaking != null ? `S ${fmtBand(dauVao.speaking)}` : '', dauVao.overall != null ? `OVR ${fmtBand(dauVao.overall)}` : '',
   ].filter(Boolean) : [];
   /* U02 dòng 14 (rỗng ≠ thiếu ≠ chưa tới): lượt chưa tới tuần, chưa điểm nào → một ô "Chưa tới tuần" thay sáu "—". */
@@ -788,8 +788,8 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, cycleId, t
             <tr>
               <td className="td whitespace-nowrap font-semibold text-slate-100" colSpan={coCotLop ? 3 : 2}>{t('Đầu vào')}</td>
               <td className={so}>{fmtBand(dauVao.listening)}</td><td className={so}>{fmtBand(dauVao.reading)}</td>
-              {wRieng ? <><td className={so}>{fmtBand(dauVao.writing1)}</td><td className={so}>{fmtBand(dauVao.writing2)}</td></>
-                : <td className={so} colSpan={2}>{dauVao.writing != null ? `W ${fmtBand(dauVao.writing)}` : fmtBand(null)}</td>}
+              {oW.kieu === 'w12' ? <><td className={so}>{fmtBand(oW.w1)}</td><td className={so}>{fmtBand(oW.w2)}</td></>
+                : <td className={so} colSpan={2}>{chuWDauVao(oW) || fmtBand(null)}</td>}
               <td className={so}>{fmtBand(dauVao.speaking)}</td>
               <td className={`${so} text-slate-100`}>{fmtBand(dauVao.overall)}</td>
               <td className={so} />

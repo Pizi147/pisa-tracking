@@ -5,7 +5,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { Nhan, type ToneNhan } from '../../ui/Nhan.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { NHAN_SAU_THI, chuGradeKyThi, diemW12, duongHoSoHocVien, hienTargetKck, ngay, tenKyNang, tuanLich, type KetQuaKyThi } from '@shared/domain/index.ts';
+import { NHAN_SAU_THI, chuGradeKyThi, chuWDauVao, oWDauVao, diemW12, duongHoSoHocVien, hienTargetKck, ngay, tenKyNang, tuanLich, type KetQuaKyThi } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { toneHuong } from './CacLoTrinh.tsx';
 import { OTuanDay } from '../../ui/TuanDayGv.tsx';
@@ -44,10 +44,13 @@ const nhanGhiNhan = (k: TongKet['ghiNhan'][number]['ds'][number]['loai']) => (k 
   : k === 'tinh-hinh' ? t('Tình hình học tập') : k === 'phoi-hop' ? t('Phối hợp') : t('Trao đổi với PH'));   // N126 ⑰: một tên
 
 const b1 = (v: number | null | undefined) => (v === null || v === undefined ? '—' : fmtBand(v));
-/** F09 / N144: đầu vào lớp thường L · R · Grammar · S (Grammar ở chỗ W) — ô trống bỏ; không có gì → null (dòng không hiện). */
+/** N195 (thay N183): chữ ô W của đầu vào — cùng luật `oWDauVao` mọi nơi (W1 · W2 › W gộp › Grammar ở chỗ W). */
+const chuW = (d: { w?: number | null; w1?: number | null; w2?: number | null; grammar?: string | null } | null | undefined) =>
+  chuWDauVao(oWDauVao(d && { writing: d.w, writing1: d.w1, writing2: d.w2, grammar: d.grammar }));
+/** Đầu vào lớp thường một dòng: L · R · W · S — ô trống bỏ; không có gì → null (dòng không hiện). */
 const dauVaoThuong = (d: TongKet['dauVaoKn']) => {
-  const ds = d ? ([['L', d.l], ['R', d.r], ['Grammar', d.grammar], ['S', d.s]] as const).filter(([, v]) => v != null && v !== '') : [];
-  return ds.length ? ds.map(([k, v]) => `${k} ${typeof v === 'number' ? fmtBand(v) : v}`).join(' · ') : null;
+  const ds = d ? [d.l != null ? `L ${fmtBand(d.l)}` : '', d.r != null ? `R ${fmtBand(d.r)}` : '', chuW(d), d.s != null ? `S ${fmtBand(d.s)}` : ''].filter(Boolean) : [];
+  return ds.length ? ds.join(' · ') : null;
 };
 const NGAN_KN: Record<string, string> = { listening: 'L', reading: 'R', writing: 'W', speaking: 'S' };
 const chuKqdr = (k: { dat: boolean; nguyenNhan: string | null; mon: string[] }) => (k.dat ? t('Đạt')
@@ -137,7 +140,7 @@ function BangLuot({ luot, ft, dauVao, thiThat }: { luot: Luot[]; ft: boolean; da
                 <td className={tdSo}>{b1(dauVao!.l)}</td><td className={tdSo}>{b1(dauVao!.r)}</td>
                 {dauVao!.w1 != null || dauVao!.w2 != null
                   ? <><td className={tdSo}>{b1(dauVao!.w1)}</td><td className={tdSo}>{b1(dauVao!.w2)}</td></>
-                  : <td className={`${tdSo} !text-center`} colSpan={2}>W {b1(dauVao!.w)}</td>}
+                  : <td className={`${tdSo} !text-center`} colSpan={2}>{chuW(dauVao) || '—'}</td>}
                 <td className={tdSo}>{b1(dauVao!.s)}</td>
                 <td className={`${tdSo} font-semibold text-slate-100`}>{b1(dauVao!.ovr)}</td><td />
                 <td className="px-3 text-slate-400" />
@@ -185,7 +188,7 @@ function BangLuot({ luot, ft, dauVao, thiThat }: { luot: Luot[]; ft: boolean; da
         {ft && coDauVao && (
           <li className="px-3 py-2.5">
             <b className="text-slate-100">{t('Đầu vào')}</b>
-            <div className="mt-1 text-[13px] tabular-nums">L {b1(dauVao!.l)} · R {b1(dauVao!.r)} · {dauVao!.w1 != null || dauVao!.w2 != null ? `W1 ${b1(dauVao!.w1)} · W2 ${b1(dauVao!.w2)}` : `W ${b1(dauVao!.w)}`} · S {b1(dauVao!.s)} · OVR {b1(dauVao!.ovr)}</div>
+            <div className="mt-1 text-[13px] tabular-nums">L {b1(dauVao!.l)} · R {b1(dauVao!.r)} · {chuW(dauVao) || 'W —'} · S {b1(dauVao!.s)} · OVR {b1(dauVao!.ovr)}</div>
           </li>
         )}
         {luot.map((l) => {

@@ -34,8 +34,9 @@ export async function runPrSlTests(t: YThucTestKit) {
       assert(r.rows.length === 1 && !r.cach.coTieuDe && r.cach.thua === 0 && x.fullName === 'Lê An' && x.dob === '12/05/2008' && x.email === 'an@x.vn'
         && x.target === '6.5' && x.examDate === '05/2027' && x.startWeek === '2026-10-05', `${ten}: ${JSON.stringify(r)}`);
     }
-    assert(b.cach.boQua.join(', ') === 'Overall, W, Đã thi tới MT, W1, W2' && b.rows[0].entryListening === '5' && b.rows[0].baselineScore === undefined && b.rows[0].daThiToiMt === undefined,
-      `lớp thường bỏ qua cột band: ${JSON.stringify(b.cach)}`);
+    /* N195: lớp thường cùng ô band với FT (L R W1 W2 W S Grammar) — chỉ bỏ Overall + Đã thi tới MT. */
+    assert(b.cach.boQua.join(', ') === 'Overall, Đã thi tới MT' && b.rows[0].entryListening === '5' && b.rows[0].baselineScore === undefined && b.rows[0].daThiToiMt === undefined,
+      `lớp thường bỏ qua cột: ${JSON.stringify(b.cach)}`);
     assert(a.cach.boQua.length === 0 && a.rows[0].baselineScore === '5', 'lớp FT giữ cột band');
     const ngan = intake.parsePaste('An\t\ta@x.vn', { classId: t.classId('MB FOU 12') });
     assert(ngan.rows[0].fullName === 'An' && ngan.rows[0].email === 'a@x.vn', JSON.stringify(ngan.rows));
@@ -264,7 +265,7 @@ export async function runPrSlTests(t: YThucTestKit) {
       assert(r.status === 200 && cy.target_score === 6.5 && cy.exam_month === '2027-05' && cy.tuan === tuan, `${r.status} ${JSON.stringify(r.json)} ${JSON.stringify(cy)}`);
     });
 
-    await checkAsync('SL-1 (9b) · #2699 (chủ SP 08/12): Sửa cả lớp ở lớp thường có ô đầu vào L · R · Grammar · S — ô chưa gửi giữ nguyên; band sai báo tại ô; lớp FT không nhận', async () => {
+    await checkAsync('SL-1 (9b) · N195 (thay #2699): Sửa cả lớp ở lớp thường có ô đầu vào như FT — ô chưa gửi giữ nguyên; band sai báo tại ô', async () => {
       const b = emCua(thuong)[2];
       conn.prepare('UPDATE learning_cycles SET baseline_listening = 4.5, baseline_speaking = 5 WHERE id = ?').run(b.cid);
       const sai = await xemTruoc(QL, thuong, { rows: [{ studentId: b.sid, dvR: 9.5, dvGrammar: 'x'.repeat(21) }] });
@@ -273,10 +274,8 @@ export async function runPrSlTests(t: YThucTestKit) {
       const r = await luu(QL, thuong, { idempotencyKey: khoa(), rows: [{ studentId: b.sid, dvR: '5.5', dvGrammar: '35/50' }] });
       const cy = get('SELECT baseline_listening l, baseline_reading r, baseline_speaking s, baseline_grammar g, baseline_writing w FROM learning_cycles WHERE id = ?', b.cid);
       assert(r.status === 200 && cy.l === 4.5 && cy.r === 5.5 && cy.s === 5 && cy.g === '35/50' && cy.w === null, `${r.status} ${JSON.stringify(r.json)} ${JSON.stringify(cy)}`);
-      const ft1 = await xemTruoc(QL, ft, { rows: [{ studentId: emCua(ft)[0].sid, dvL: 6 }] });
-      assert(ft1.json.rows[0].issues.some((i: any) => i.field === 'dvL'), JSON.stringify(ft1.json));
       const panel = doc('web/src/modules/students/SuaCaLopPanel.tsx');
-      assert(/d\?\.lopThuong \? c\.key !== 'baseline' : !DV_THUONG\.has\(c\.key\)/.test(panel), 'panel: lớp thường hiện 4 ô đầu vào, FT một ô');
+      assert(panel.includes("(!d?.lopThuong || c.key !== 'baseline')"), 'panel: mọi lớp cùng ô đầu vào, chỉ FT có Overall');
     });
 
     await checkAsync('SL-2 · GET /classes/:id/sua-ca-lop: mọi HV đang học A→Z, giá trị hiện tại; Target khoá với GVCN; GVBM → 403', async () => {

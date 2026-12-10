@@ -188,16 +188,17 @@ const COT_DAU: CotLuoi[] = [
   { key: 'fullName', nhan: 'Họ và tên', batBuoc: true }, { key: 'dob', nhan: 'Ngày sinh' }, { key: 'email', nhan: 'Email', batBuoc: true },
 ];
 const C = (key: CotNhap, nhan: string, so = true): CotLuoi => ({ key, nhan, so });
-/* F09 / N144 (PTA 07/12): FT ghi W1 · W2 (W tính như MT); cột W giữ cho phiếu IELTS (W gộp). Lớp thường: L · R · Grammar · S (Grammar ở chỗ W), không Overall. */
-const COT_BAND: CotLuoi[] = [C('baselineScore', 'Overall'), C('entryListening', 'L'), C('entryReading', 'R'), C('entryWriting1', 'W1'), C('entryWriting2', 'W2'),
+/* F09 / N144 → N195 (chủ SP 10/12): MỘT bộ ô đầu vào cho mọi lớp — L · R · W1 · W2 · W · S · Grammar (W1 + W2 → W tính như MT; cột W cho phiếu IELTS = W gộp).
+   FT thêm Overall đầu; lớp thường không Overall (tính theo tỉ lệ). */
+const COT_BAND_THUONG: CotLuoi[] = [C('entryListening', 'L'), C('entryReading', 'R'), C('entryWriting1', 'W1'), C('entryWriting2', 'W2'),
   C('entryWriting', 'W'), C('entrySpeaking', 'S'), C('entryGrammar', 'Grammar', false)];
-const COT_BAND_THUONG: CotLuoi[] = [C('entryListening', 'L'), C('entryReading', 'R'), C('entryGrammar', 'Grammar', false), C('entrySpeaking', 'S')];
+const COT_BAND: CotLuoi[] = [C('baselineScore', 'Overall'), ...COT_BAND_THUONG];
 const COT_MUC_TIEU: CotLuoi[] = [{ key: 'target', nhan: 'Target', so: true }, { key: 'examDate', nhan: 'Dự kiến thi' }];
 const COT_DA_THI: CotLuoi = { key: 'daThiToiMt', nhan: 'Đã thi tới MT', so: true };
 const COT_TUAN: CotLuoi = { key: 'startWeek', nhan: 'Tuần bắt đầu', batBuoc: true };
 /** YC-5.2 thứ tự cột — quyết định chủ sản phẩm 04/10 (thay K2-41): lớp thường cũng có Target + Dự kiến thi.
  *  FT: Họ tên · Ngày sinh · Email · OVR · L · R · W1 · W2 · W · S · Grammar · Target · Dự kiến thi · Đã thi tới MT (K2-33) · Tuần bắt đầu.
- *  Lớp thường (Pre FOU · FOU · BE · ELE): Họ tên · Ngày sinh · Email · L · R · Grammar · S · Target · Dự kiến thi · Tuần bắt đầu. Cột Tình trạng do giao diện vẽ. */
+ *  Lớp thường (Pre FOU · FOU · BE · ELE): Họ tên · Ngày sinh · Email · L · R · W1 · W2 · W · S · Grammar · Target · Dự kiến thi · Tuần bắt đầu (N195). Cột Tình trạng do giao diện vẽ. */
 export const cotLuoiNhap = (lopThuong: boolean): CotLuoi[] =>
   lopThuong ? [...COT_DAU, ...COT_BAND_THUONG, ...COT_MUC_TIEU, COT_TUAN] : [...COT_DAU, ...COT_BAND, ...COT_MUC_TIEU, COT_DA_THI, COT_TUAN];
 const NHAN_KHAC: Record<string, string> = { classCode: 'Lớp', route: 'Lộ trình', consultant: 'Tư vấn viên', consultantUserId: 'TVV' };
@@ -236,7 +237,7 @@ export type CachDoc = { coTieuDe: boolean; daDoan: boolean; thuTu: CotNhap[]; bo
 /**
  * `coTieuDe`: undefined = tự đoán (`laDongTieuDe`); true/false = người dùng chọn. Có tiêu đề → khớp theo tên.
  * MỘT MẪU EXCEL CHUNG (chủ sản phẩm 04/10, PR-SL): không tiêu đề → MỌI lớp đọc theo thứ tự cột Fast Track `cotLuoiNhap(false)`. Lớp thường
- * bỏ cột không dùng (Overall, W, W1, W2, Đã thi tới MT) — tên cột vào `boQua`, một lưu ý cho cả lô.
+ * bỏ cột không dùng (Overall, Đã thi tới MT — N195: W1 · W2 · W lớp thường dùng) — tên cột vào `boQua`, một lưu ý cho cả lô.
  */
 const MOI_F09 = new Set<CotNhap>(['entryWriting1', 'entryWriting2', 'entryGrammar']);
 export function docDongDan(dong: string[][], lopThuong: boolean, coTieuDe?: boolean): { cot: (CotNhap | null)[]; batDau: 0 | 1; cach: CachDoc } {

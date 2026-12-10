@@ -1635,7 +1635,7 @@ check('[12.1] Lớp là quyết định của cả lô, cột "Lớp" trong file
     'Bỏ qua cột lớp mà không nói — người nhập tưởng HV vào lớp ghi trong file');
 });
 
-check('[12.1] Lớp Normal: nhận L R S + Grammar đầu vào (F09 / N144), không nhận W; Target nhận (chủ sản phẩm 04/10, PR-NT)', () => {
+check('[12.1] Lớp Normal: nhận L R W S + Grammar đầu vào (N195 — cùng ô với FT); Target nhận (chủ sản phẩm 04/10, PR-NT)', () => {
   const normal = conn
     .prepare(`SELECT c.id FROM classes c JOIN programmes pg ON pg.code = c.programme_code
                WHERE pg.scoring_mode = 'ratio' LIMIT 1`)
@@ -1646,12 +1646,11 @@ check('[12.1] Lớp Normal: nhận L R S + Grammar đầu vào (F09 / N144), kh�
     rows: [{ fullName: 'HV Lớp Thường', target: '6.5', entryListening: '5.0', entryWriting: '5.0', entryGrammar: '35/50' }],
   });
   assert(pv.ratio === true, 'Không nhận ra đây là lớp Normal');
-  /* Q4: file trộn — cột W (FT) dán vào lớp thường bị BỎ QUA có báo (lưu ý), không chặn dòng. */
+  /* N195 (chủ SP 10/12): lớp thường nhận W như FT — không còn "bỏ qua có báo". */
   assert(!pv.rows[0].issues.some((i) => i.field === 'target'), 'Lớp Normal nay nhận Target (04/10)');
-  assert(pv.rows[0].issues.some((i) => i.field === 'entryWriting' && i.muc === 'luu_y') && !pv.rows[0].issues.some((i) => i.field === 'entryListening'),
-    'Lớp Normal: W phải bỏ qua có báo, L nhận');
-  assert(pv.rows[0].target === 6.5 && pv.rows[0].entryListening === 5 && pv.rows[0].entryWriting === null && (pv.rows[0] as any).entryGrammar === '35/50',
-    'Lớp thường: target, L, Grammar nhận; W bỏ qua');
+  assert(!pv.rows[0].issues.some((i) => i.field === 'entryWriting' || i.field === 'entryListening'), 'Lớp Normal: W, L nhận');
+  assert(pv.rows[0].target === 6.5 && pv.rows[0].entryListening === 5 && pv.rows[0].entryWriting === 5 && (pv.rows[0] as any).entryGrammar === '35/50',
+    'Lớp thường: target, L, W, Grammar nhận');
 });
 check('Nhập ngoài phạm vi quyền bị chặn ở server', () => {
   const pv = intake.previewIntake(P.mbManager, {

@@ -16,6 +16,8 @@ export async function runPrDauVaoTests(t: YThucTestKit) {
   const { migratePrDauVao } = await import('../migrate/prDauVao.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const { dauVaoCua } = await import('../loTrinh/dauVao.ts');
+  const suaCaLop: any = await import('../classes/suaCaLop.ts');
+  const { oWDauVao, chuWDauVao } = await import('../../../shared/domain/display.ts');
   console.log('\nF09 / N144 · điểm đầu vào: Grammar, W1 / W2, W gộp cũ, lớp thường');
 
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -103,7 +105,7 @@ export async function runPrDauVaoTests(t: YThucTestKit) {
     });
   });
 
-  check('DV-4 · Lớp thường: có đầu vào L · R · Grammar · S (không Overall bắt buộc); W / W1 / W2 → 400; roster + hồ sơ trả về', () => {
+  check('DV-4 · N195 lớp thường: cùng ô L · R · W1 · W2 · W · S · Grammar như FT (không Overall bắt buộc); roster + hồ sơ trả về', () => {
     thu(() => {
       const QL = loadPrincipal(qlCua(thuong.cn));
       xoaDv(thuong.cycleId);
@@ -112,17 +114,20 @@ export async function runPrDauVaoTests(t: YThucTestKit) {
       students.updateStudent(QL, thuong.id, { dauVao: { listening: 4.5, reading: 5 } });
       const c = cy(thuong.cycleId);
       assert(c.baseline_listening === 4.5 && c.baseline_reading === 5 && c.baseline_score === null && c.baseline_grammar === '35/50', `lớp thường L R: ${JSON.stringify(c)}`);
-      assert(loi(() => students.updateStudent(QL, thuong.id, { dauVao: { writing1: 5 } }))?.status === 400, 'lớp thường W1 phải 400');
-      assert(loi(() => students.updateStudent(QL, thuong.id, { dauVao: { writing: 5 } }))?.status === 400, 'lớp thường W phải 400');
+      assert(loi(() => students.updateStudent(QL, thuong.id, { dauVao: { writing: 5.3 } }))?.status === 400, 'lớp thường W không bước 0.5 phải 400');
+      students.updateStudent(QL, thuong.id, { dauVao: { listening: 4.5, reading: 5, writing: 5 } });
       const r = (classes.classRoster(QL, thuong.lop) as any[]).find((x) => x.id === thuong.id);
-      assert(r?.dauVao?.grammar === '35/50' && r.dauVao.listening === 4.5 && r.dauVao.writing === null, `roster lớp thường: ${JSON.stringify(r?.dauVao)}`);
+      assert(r?.dauVao?.grammar === '35/50' && r.dauVao.listening === 4.5 && r.dauVao.writing === 5 && r.dauVao.writing1 === null, `roster lớp thường W gộp: ${JSON.stringify(r?.dauVao)}`);
+      students.updateStudent(QL, thuong.id, { dauVao: { listening: 4.5, reading: 5, writing1: 5, writing2: 6 } });
+      const c2 = cy(thuong.cycleId);
+      assert(c2.baseline_writing1 === 5 && c2.baseline_writing2 === 6 && c2.baseline_writing === 5.5 && c2.baseline_score === null, `lớp thường W1 W2: ${JSON.stringify(c2)}`);
       const hs = profile.studentProfile(QL, thuong.id);
       const b = hs.cycle?.baseline ?? hs.cycles?.find?.((x: any) => x.id === thuong.cycleId)?.baseline;
       assert(b?.grammar === '35/50' && b.score === null && b.bands?.listening === 4.5, `hồ sơ lớp thường: ${JSON.stringify(b)}`);
     });
   });
 
-  check('DV-5 · Thêm HV: cột W1 / W2 / Grammar; W1 + W2 thì cột W cùng dòng bỏ qua (lưu ý); lớp thường nhận L R S Grammar, W bỏ qua; Grammar quá dài → lỗi ô', () => {
+  check('DV-5 · Thêm HV: cột W1 / W2 / Grammar; W1 + W2 thì cột W cùng dòng bỏ qua (lưu ý); lớp thường (N195) nhận cả W; Grammar quá dài → lỗi ô', () => {
     thu(() => {
       const QLf = loadPrincipal(qlCua(ft.cn));
       const pv = intake.previewIntake(QLf, { classId: ft.lop, rows: [
@@ -141,10 +146,10 @@ export async function runPrDauVaoTests(t: YThucTestKit) {
       assert(c3.baseline_writing === 5.5 && c3.baseline_writing1 === null && c3.baseline_writing2 === null, `DV Ba W gộp: ${JSON.stringify(c3)}`);
       const QLt = loadPrincipal(qlCua(thuong.cn));
       const pt = intake.previewIntake(QLt, { classId: thuong.lop, rows: [{ fullName: 'DV Bốn', email: 'dv.bon@gmail.com', entryListening: 4, entryWriting: 5, entryGrammar: '70%' }] });
-      assert(pt.issues.some((i: any) => i.field === 'entryWriting' && i.muc === 'luu_y') && !pt.issues.some((i: any) => i.muc === 'loi'), `lớp thường: ${JSON.stringify(pt.issues)}`);
+      assert(!pt.issues.some((i: any) => i.field === 'entryWriting') && !pt.issues.some((i: any) => i.muc === 'loi'), `lớp thường (N195 nhận W): ${JSON.stringify(pt.issues)}`);
       intake.commitIntake(QLt, { classId: thuong.lop, rows: [{ fullName: 'DV Bốn', email: 'dv.bon@gmail.com', entryListening: 4, entryWriting: 5, entryGrammar: '70%' }] });
       const c4 = one(`SELECT cy.* FROM learning_cycles cy JOIN students s ON s.id = cy.student_id WHERE s.full_name = 'DV Bốn'`);
-      assert(c4.baseline_listening === 4 && c4.baseline_writing === null && c4.baseline_grammar === '70%', `DV Bốn: ${JSON.stringify(c4)}`);
+      assert(c4.baseline_listening === 4 && c4.baseline_writing === 5 && c4.baseline_grammar === '70%', `DV Bốn: ${JSON.stringify(c4)}`);
     });
   });
 
@@ -207,6 +212,40 @@ export async function runPrDauVaoTests(t: YThucTestKit) {
     const b = dauVaoCua({ baseline_attempt_id: 1, baseline_listening: 3 }, {})!;
     assert(b.listening === 3, `MT chưa điểm → cột: ${JSON.stringify(b)}`);
     assert(dauVaoCua({ baseline_attempt_id: 1 }) === null && dauVaoCua({ baseline_reading: 4 })!.reading === 4, 'không MT: theo cột / null');
+  });
+
+  check('DV-11 · N195 `oWDauVao`: W1 · W2 › W gộp › Grammar ở chỗ W › trống — một luật mọi nơi', () => {
+    const a = oWDauVao({ writing: 5.5, writing1: 5, writing2: 6, grammar: '35/50' });
+    assert(a.kieu === 'w12' && chuWDauVao(a) === 'W1 5.0 · W2 6.0', JSON.stringify(a));
+    const b = oWDauVao({ writing: 6, writing1: null, writing2: null, grammar: '35/50' });
+    assert(b.kieu === 'w' && chuWDauVao(b) === 'W 6.0', `có W thì Grammar không ở chỗ W: ${JSON.stringify(b)}`);
+    const c = oWDauVao({ writing: null, grammar: '70%' });
+    assert(c.kieu === 'grammar' && chuWDauVao(c) === 'Grammar 70%', JSON.stringify(c));
+    assert(oWDauVao(null).kieu === 'trong' && chuWDauVao(oWDauVao({ grammar: '' })) === '', 'trống');
+  });
+
+  check('DV-12 · N195 Sửa cả lớp: FT đủ L R W1 W2 S → Overall tự tính (lưu ý ở xem trước); lớp thường nhận W gộp; band sai → lỗi đúng ô', () => {
+    thu(() => {
+      xoaDv(ft.cycleId); xoaDv(thuong.cycleId);
+      const QLf = loadPrincipal(qlCua(ft.cn));
+      const dongFt = { studentId: ft.id, dvL: 6, dvR: 6, dvW1: 5, dvW2: 6, dvS: 5.5 };
+      const xt = suaCaLop.xemTruocSuaCaLop(QLf, ft.lop, { rows: [dongFt] }).rows[0].issues;
+      assert(xt.some((i: any) => i.field === 'baseline' && i.muc === 'luu_y' && i.message === 'Overall tự tính 6.0') && !xt.some((i: any) => i.muc === 'loi'), JSON.stringify(xt));
+      suaCaLop.luuSuaCaLop(QLf, ft.lop, { rows: [dongFt] });
+      const c = cy(ft.cycleId);
+      assert(c.baseline_writing1 === 5 && c.baseline_writing2 === 6 && c.baseline_writing === 5.5 && c.baseline_score === 6 && c.baseline_listening === 6, `FT: ${JSON.stringify(c)}`);
+      /* Sửa một ô: các ô khác giữ nguyên, Overall tính lại. */
+      suaCaLop.luuSuaCaLop(QLf, ft.lop, { rows: [{ studentId: ft.id, dvS: 7.5 }] });
+      assert(cy(ft.cycleId).baseline_speaking === 7.5 && cy(ft.cycleId).baseline_writing1 === 5 && cy(ft.cycleId).baseline_score === 6.5, `FT sửa một ô: ${JSON.stringify(cy(ft.cycleId))}`);
+      const sai = suaCaLop.xemTruocSuaCaLop(QLf, ft.lop, { rows: [{ studentId: ft.id, dvW2: 5.3 }] }).rows[0].issues;
+      assert(sai.some((i: any) => i.field === 'dvW2' && i.muc === 'loi'), `W2 sai bước: ${JSON.stringify(sai)}`);
+      const QLt = loadPrincipal(qlCua(thuong.cn));
+      suaCaLop.luuSuaCaLop(QLt, thuong.lop, { rows: [{ studentId: thuong.id, dvL: 4.5, dvW: 5, dvGrammar: '70%' }] });
+      const t2 = cy(thuong.cycleId);
+      assert(t2.baseline_listening === 4.5 && t2.baseline_writing === 5 && t2.baseline_grammar === '70%' && t2.baseline_score === null, `lớp thường: ${JSON.stringify(t2)}`);
+      const g = suaCaLop.duLieuSuaCaLop(QLt, thuong.lop).rows.find((x: any) => x.studentId === thuong.id);
+      assert(g.dvL === 4.5 && g.dvW === 5 && g.dvW1 === null && g.dvGrammar === '70%', `đọc lại: ${JSON.stringify(g)}`);
+    });
   });
 
   check('DV-7 · migrate chỉ thêm cột, chạy lặp không báo; dòng cũ giữ nguyên', () => {

@@ -477,3 +477,17 @@ export function fmtBand(n: number | string | null | undefined): string {
   if (!Number.isFinite(x)) return String(n);
   return x > 9 ? String(n).trim() : x.toFixed(1);
 }
+
+/**
+ * N195 (chủ SP 10/12, thay N183): ô W của ĐIỂM ĐẦU VÀO — MỘT luật cho mọi nơi hiện (hồ sơ HV, bảng lớp FT + lớp thường, tổng kết), FT và lớp thường như nhau:
+ * có W1 / W2 → W1 · W2; không thì W gộp; không có W mà có Grammar → Grammar ở chỗ W; không gì → trống.
+ */
+export type OWDauVao = { kieu: 'w12'; w1: number | null; w2: number | null } | { kieu: 'w'; w: number } | { kieu: 'grammar'; chu: string } | { kieu: 'trong' };
+export function oWDauVao(d: { writing?: number | null; writing1?: number | null; writing2?: number | null; grammar?: string | null } | null | undefined): OWDauVao {
+  if (d?.writing1 != null || d?.writing2 != null) return { kieu: 'w12', w1: d.writing1 ?? null, w2: d.writing2 ?? null };
+  if (d?.writing != null) return { kieu: 'w', w: d.writing };
+  return d?.grammar ? { kieu: 'grammar', chu: d.grammar } : { kieu: 'trong' };
+}
+/** Chữ một dòng của ô W: "W1 6.0 · W2 6.5" · "W 6.0" · "Grammar 35/50" · "". */
+export const chuWDauVao = (o: OWDauVao): string => (o.kieu === 'w12' ? `W1 ${fmtBand(o.w1)} · W2 ${fmtBand(o.w2)}`
+  : o.kieu === 'w' ? `W ${fmtBand(o.w)}` : o.kieu === 'grammar' ? `Grammar ${o.chu}` : '');

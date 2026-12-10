@@ -310,8 +310,8 @@ export function previewIntake(
     }
 
     /*
-     * OVR, BAND ĐẦU VÀO, ĐÃ THI TỚI MT. F09 / N144 (chủ SP 06/12): lớp thường CÓ đầu vào L · R · Grammar · S; cột Overall / W / W1 / W2
-     * của lớp thường là do file trộn: bỏ qua có báo (Q4), không chặn cả dòng — cùng cách với cột Lớp/Lộ trình. FT: đủ W1 + W2 thì W tính
+     * OVR, BAND ĐẦU VÀO, ĐÃ THI TỚI MT. F09 / N144 → N195 (chủ SP 10/12): lớp thường cùng bộ ô với FT (L · R · W1 · W2 · W · S · Grammar); cột Overall
+     * của lớp thường là do file trộn: bỏ qua có báo (Q4), không chặn cả dòng — cùng cách với cột Lớp/Lộ trình. Mọi lớp: đủ W1 + W2 thì W tính
      * như MT (`wDauVao`), cột W cùng dòng bỏ qua có báo; chỉ W (phiếu IELTS) thì ghi W gộp. Target, Dự kiến thi — mọi lớp (chủ sản phẩm 04/10).
      */
     const band: Record<string, number | null> = {};
@@ -319,7 +319,7 @@ export function previewIntake(
     for (const key of COT_BAND) {
       const v = bandOf(r[key] as any);
       band[key] = null;
-      if (ratio && /^(entryWriting|baselineScore)/.test(key)) { if (coDuLieu(r[key])) luuY(key, key === 'baselineScore' ? 'Bỏ qua — lớp thường không có Overall đầu vào' : 'Bỏ qua — lớp thường không có W đầu vào, ghi Grammar'); }
+      if (ratio && key === 'baselineScore') { if (coDuLieu(r[key])) luuY(key, 'Bỏ qua — lớp thường không có Overall đầu vào'); }
       else if (v === 'invalid') loi(key, 'Gõ band 0–9, bước 0,5 — ví dụ 5.5');
       else band[key] = v;
     }
