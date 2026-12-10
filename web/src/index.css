@@ -2822,6 +2822,9 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .vb-link .field { flex: 1 1 220px; min-width: 0; }
   @media (max-width: 639px) { .vb-thanh > button { width: 44px; height: 44px; } }
   .chu-ds { margin: 2px 0; padding-left: 20px; list-style: disc; }
+  /* N188: tầng thụt (Tab) — cùng bước 20px với lề danh sách, ô soạn và chỗ hiện như nhau; mục tầng lẻ chấm rỗng để phân biệt tầng. */
+  [data-tang='1'] { margin-left: 20px; } [data-tang='2'] { margin-left: 40px; } [data-tang='3'] { margin-left: 60px; } [data-tang='4'] { margin-left: 80px; }
+  li[data-tang='1'], li[data-tang='3'] { list-style-type: circle; } li[data-tang='2'], li[data-tang='4'] { list-style-type: square; }
   .vb-nd { white-space: normal; }
   .vb-o { min-height: 88px; padding: 10px 14px; font-size: 14px; line-height: 1.5; resize: vertical; }
   /* L13 (mockup v35 `.vp-noi.noi-cha`): Mô tả việc chính nổi ở việc con — nền + viền, mở sẵn, ngay dưới hàng Phụ trách / Hạn. */

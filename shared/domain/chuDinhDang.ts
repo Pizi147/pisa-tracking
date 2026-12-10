@@ -8,8 +8,9 @@ export type Doan =
   | { k: 'chu'; chu: string }
   | { k: 'b' | 'i' | 'u'; con: Doan[] }
   | { k: 'a'; href: string; con: Doan[] };
-/** Một dòng chữ hoặc một danh sách (các dòng `- ` liền nhau). */
-export type KhoiDinhDang = { k: 'dong'; doan: Doan[] } | { k: 'ds'; muc: Doan[][] };
+/** Một dòng chữ hoặc một danh sách (các dòng `- ` liền nhau). `tang` = tầng thụt (N188: Tab), lưu là 2 dấu cách đầu dòng mỗi tầng. */
+export type KhoiDinhDang = { k: 'dong'; tang: number; doan: Doan[] } | { k: 'ds'; muc: { tang: number; doan: Doan[] }[] };
+export const TANG_TOI_DA = 4;
 
 /** Link được dựng: http(s) / mailto, không khoảng trắng. Trả về href đã chuẩn hoá hoặc null. */
 export function lienKetAnToan(url: string): string | null {
@@ -50,15 +51,25 @@ export function phanTichDong(s: string): Doan[] {
   return out;
 }
 
-const DONG_DS = /^\s*[-•]\s+(.*)$/;
+const DONG_DS = /^[-•]\s+(.*)$/;
+
+/** Tầng thụt từ khoảng trắng đầu dòng: 2 dấu cách hoặc 1 tab = 1 tầng (dòng cũ 1 dấu cách = tầng 0). */
+function tachTang(l: string): [number, string] {
+  const dau = /^[ \t]*/.exec(l)![0];
+  const tab = dau.split('\t').length - 1;
+  return [Math.min(TANG_TOI_DA, tab + Math.floor((dau.length - tab) / 2)), l.slice(dau.length)];
+}
+/** Khoảng trắng đầu dòng ghi tầng thụt (ô soạn dùng khi lưu). */
+export const dauTang = (tang: number) => '  '.repeat(tang);
 
 export function phanTichChu(chu: string): KhoiDinhDang[] {
   const out: KhoiDinhDang[] = [];
-  for (const l of chu.replace(/\r\n?/g, '\n').split('\n')) {
+  for (const goc of chu.replace(/\r\n?/g, '\n').split('\n')) {
+    const [tang, l] = tachTang(goc);
     const m = DONG_DS.exec(l);
     const cuoi = out[out.length - 1];
-    if (m) { if (cuoi?.k === 'ds') cuoi.muc.push(phanTichDong(m[1])); else out.push({ k: 'ds', muc: [phanTichDong(m[1])] }); }
-    else out.push({ k: 'dong', doan: phanTichDong(l) });
+    if (m) { const muc = { tang, doan: phanTichDong(m[1]) }; if (cuoi?.k === 'ds') cuoi.muc.push(muc); else out.push({ k: 'ds', muc: [muc] }); }
+    else out.push({ k: 'dong', tang, doan: phanTichDong(l) });
   }
   return out;
 }
@@ -68,12 +79,12 @@ const tronDoan = (ds: Doan[]): string => ds.map((d) => (d.k === 'chu' ? d.chu : 
 /** Chữ trơn cho chuông / Excel / PDF / Dịch: bỏ ký hiệu, link = "chữ (url)", danh sách = "• ". */
 export function chuTron(chu: string | null | undefined): string {
   if (!chu) return '';
-  return phanTichChu(chu).map((k) => (k.k === 'dong' ? tronDoan(k.doan) : k.muc.map((m) => `• ${tronDoan(m)}`).join('\n'))).join('\n');
+  return phanTichChu(chu).map((k) => (k.k === 'dong' ? dauTang(k.tang) + tronDoan(k.doan) : k.muc.map((m) => `${dauTang(m.tang)}• ${tronDoan(m.doan)}`).join('\n'))).join('\n');
 }
 
 /** N174: chữ trơn MỘT dòng cho dòng danh sách / bảng / hộp rê chuột — các dòng (và mục danh sách) nối bằng " · ", không vỡ bố cục. */
 export function chuMotDong(chu: string | null | undefined): string {
-  return chuTron(chu).split('\n').map((l) => l.replace(/^• /, '').trim()).filter(Boolean).join(' · ');
+  return chuTron(chu).split('\n').map((l) => l.trim().replace(/^• /, '')).filter(Boolean).join(' · ');
 }
 
 /** Ghi lại ký hiệu từ đoạn (dùng khi ô soạn chuyển nội dung đã định dạng về chuỗi lưu). */
