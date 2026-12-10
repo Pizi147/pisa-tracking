@@ -2699,9 +2699,19 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .kgv-pt { order: 1; } .kgv-han { order: 2; } .kgv-theo { order: 3; }
     .nut-ht, .nut-khan { height: 44px; }
   }
-  /* Chủ SP 09/12 (ảnh panel 1024: tên Phụ trách đè nhãn Theo dõi): xếp theo bề rộng PANEL, không theo cửa sổ — panel < 720 px (hai cột chỉ còn ~90 px cho giá trị)
-     thì mỗi cụm một hàng như 375 (ô bấm giữ cao 30). Tên rất dài ở panel rộng vẫn không tràn: ô bấm xuống dòng trong khung. */
-  @container pn (max-width: 719px) {
+  /* Chủ SP 09/12 (ảnh panel 1024: tên Phụ trách đè nhãn Theo dõi): xếp theo bề rộng PANEL, không theo cửa sổ.
+     N185 (chủ SP 10/12: cùng việc mở ở chỗ khác ra kiểu khác, nút trạng thái "thò lò lên trên"): panel hộp 720 (thân ~680) dùng lưới như Công việc;
+     thân 560–639 px (Công việc ở cửa sổ 1024–1279) GIỮ ô trạng thái bên trái, các ô bên phải một cột (hai cột chỉ còn ~100 px → tên xuống dòng);
+     < 560 px mới xếp như 375. Tên rất dài vẫn không tràn: ô bấm xuống dòng trong khung. */
+  @container pn (max-width: 639px) {
+    .kgv { grid-template-columns: minmax(0, 1fr); }
+    .kgv.co-ht { grid-template-columns: max-content minmax(0, 1fr); }
+    .kgv-ht { grid-row: 1 / span 3; }
+    .kgv .kgv-o, .kgv.chi-han .kgv-han { grid-column: auto; }
+    .kgv.co-ht .kgv-o { grid-column: 2; }
+    .kgv-pt { order: 1; } .kgv-han { order: 2; } .kgv-theo { order: 3; }
+  }
+  @container pn (max-width: 559px) {
     .kgv, .kgv.co-ht { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding: 4px 12px; }
     .kgv-ht { flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
     .kgv-ht, .kgv-o { flex-basis: 100%; }
