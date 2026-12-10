@@ -27,7 +27,7 @@ import type { CaseDetail } from '../cases/CasePanel.tsx';
 import {
   CASE_CATEGORY_LABEL, GIAI_THICH_KCK, INTERVENTION_KIND_LABEL, KCK, OUTCOME_TONE, chipSosTuKetQua, dangChay, dongTieuChi, duongDotTest, duongHoSoHocVien, ketQuaGanNhat,
   lyDoChuaDu, maLoTrinhNgan, nhanThang, outcomeLabelFor, soKyVong, tuanLich, dongTabHocVien, type DinhNghiaCot, type EntrySkill, type KetQuaVao, type LichThi, type NguCanhDs, ngay,
-  HIEN_PH,
+  HIEN_PH, oWDauVao,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { NutDiemMt } from '../fasttrack/NutDiemMt.tsx';
@@ -378,13 +378,16 @@ function MoRongEm({ r, kn, ca, ds, classId, coTheBaoCase, quaHan, onKn, onChiTie
           <div className="[&_tbody_tr:last-child>td]:!border-b-0 [&_th]:!bg-transparent [&_th]:!text-xs [&_th]:!text-faint max-sm:[&_td]:!px-1 max-sm:[&_th]:!px-1"><Bang chat deu khung={false} the375={false} ten={t('Điểm theo lượt')} cot={cotLuot} hang={[...ls.map((h) => ({ h, dv: null })), ...(dv ? [{ h: null, dv }] : [])]}
             khoa={(x) => x.h?.id ?? 'dv'} hangRieng={(x) => {
               const c = new Map(cotLuot.map((k) => [k.key, k]));
+              /* N195: ô W theo `oWDauVao` — W1 · W2 › W gộp › Grammar ở chỗ W khi không có W. */
+              const oW = oWDauVao(dv);
+              const chuW = oW.kieu === 'w12' ? fmtBand(dv!.writing) : oW.kieu === 'w' ? fmtBand(oW.w) : oW.kieu === 'grammar' ? `Grammar ${oW.chu}` : fmtBand(null);
               if (!x.h) return (
                 <tr>
                   <OBang c={c.get('luot')!}>{t('Đầu vào')}</OBang>
                   <OBang c={c.get('l')!}>{fmtBand(dv!.listening)}</OBang><OBang c={c.get('r')!}>{fmtBand(dv!.reading)}</OBang>
-                  {dienThoai ? <OBang c={c.get('w')!}>{fmtBand(dv!.writing)}</OBang>
-                    : dv!.writing1 != null || dv!.writing2 != null ? <><OBang c={c.get('w1')!}>{fmtBand(dv!.writing1)}</OBang><OBang c={c.get('w2')!}>{fmtBand(dv!.writing2)}</OBang></>
-                    : <OBang c={c.get('w1')!} colSpan={2}>{fmtBand(dv!.writing)}</OBang>}
+                  {dienThoai ? <OBang c={c.get('w')!}>{oW.kieu === 'grammar' ? <span title={chuW}>G {oW.chu}</span> : chuW}</OBang>
+                    : oW.kieu === 'w12' ? <><OBang c={c.get('w1')!}>{fmtBand(oW.w1)}</OBang><OBang c={c.get('w2')!}>{fmtBand(oW.w2)}</OBang></>
+                    : <OBang c={c.get('w1')!} colSpan={2}>{chuW}</OBang>}
                   <OBang c={c.get('s')!}>{fmtBand(dv!.speaking)}</OBang><OBang c={c.get('ovr')!}>{fmtBand(dv!.overall)}</OBang>
                   {!dienThoai && <OBang c={c.get('kv')!}>–</OBang>}
                 </tr>

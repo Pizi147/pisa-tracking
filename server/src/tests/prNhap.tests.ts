@@ -40,9 +40,9 @@ export async function runPrNhapTests(t: YThucTestKit) {
     assert(JSON.stringify(r.boQua) === JSON.stringify(['Ghi chú', 'Họ tên']), JSON.stringify(r.boQua));
   });
 
-  check('NHAP (1) · cotLuoiNhap: lớp thường 10 cột (L R Grammar S — F09), FT 15 cột (… Dự kiến thi · Đã thi tới MT · Tuần bắt đầu)', () => {
+  check('NHAP (1) · cotLuoiNhap: lớp thường 13 cột (L R W1 W2 W S Grammar — N195), FT 15 cột (… Dự kiến thi · Đã thi tới MT · Tuần bắt đầu)', () => {
     const thuong = d.cotLuoiNhap(true).map((c) => c.key).join(',');
-    assert(thuong === 'fullName,dob,email,entryListening,entryReading,entryGrammar,entrySpeaking,target,examDate,startWeek', thuong);
+    assert(thuong === 'fullName,dob,email,entryListening,entryReading,entryWriting1,entryWriting2,entryWriting,entrySpeaking,entryGrammar,target,examDate,startWeek', thuong);
     const ft = d.cotLuoiNhap(false).map((c) => c.key);
     assert(ft.length === 15 && ft[12] === 'examDate' && ft[13] === 'daThiToiMt' && ft[14] === 'startWeek', ft.join(','));
   });
@@ -108,11 +108,11 @@ export async function runPrNhapTests(t: YThucTestKit) {
     assert(pv.issues.every((i: any) => i.muc === 'loi' || i.muc === 'luu_y'), 'mọi vấn đề phải có muc');
   });
 
-  check('NHAP (3) · lớp thường: cột Overall / W dán vào chỉ là lưu ý, không lỗi (Q4); L / Target / Dự kiến thi được nhận (F09 06/12)', () => {
+  check('NHAP (3) · lớp thường: cột Overall dán vào chỉ là lưu ý, không lỗi (Q4); L / W / Target / Dự kiến thi được nhận (F09 06/12, N195)', () => {
     const pv = intake.previewIntake(P.admin, { classId: thuong, rows: [{ fullName: 'E', dob: '2010-01-01', email: 'e@f.vn', target: '6.5', baselineScore: '5', entryListening: '5', entryWriting: '5', examDate: '05/2027' }] });
     const is = pv.rows[0].issues;
-    assert(is.some((i: any) => i.field === 'entryWriting') && is.some((i: any) => i.field === 'baselineScore') && is.every((i: any) => i.muc === 'luu_y'), JSON.stringify(is));
-    assert(pv.rows[0].baselineScore === null && pv.rows[0].entryListening === 5 && pv.rows[0].entryWriting === null && pv.rows[0].target === 6.5 && pv.rows[0].examDate === '2027-05', 'OVR / W bỏ qua, L / target / thi nhận');
+    assert(!is.some((i: any) => i.field === 'entryWriting') && is.some((i: any) => i.field === 'baselineScore') && is.every((i: any) => i.muc === 'luu_y'), JSON.stringify(is));
+    assert(pv.rows[0].baselineScore === null && pv.rows[0].entryListening === 5 && pv.rows[0].entryWriting === 5 && pv.rows[0].target === 6.5 && pv.rows[0].examDate === '2027-05', 'OVR bỏ qua, L / W / target / thi nhận');
   });
 
   check('NHAP (3) · Mâu thuẫn #1: dòng chỉ có cảnh báo trùng hồ sơ vẫn được thêm', () => {

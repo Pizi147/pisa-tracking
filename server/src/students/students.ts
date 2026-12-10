@@ -908,7 +908,7 @@ export function dsTvv(studentId: number | null, branchId?: number | null): { id:
 /**
  * ĐIỂM ĐẦU VÀO ở Sửa thông tin (PR-OV2b; F09 / N144 chủ SP 06/12). FT: L R W1 W2 S — đủ W1 + W2 thì W = `writingBand` (1:2, cùng hàm MT);
  * `writing` (W gộp cũ / phiếu IELTS) chỉ dùng khi không đủ W1 + W2 — không tự chia. Đủ L R W S → Overall tự tính (TB, làm tròn 0.5 như IELTS),
- * thiếu → phải có Overall. Lớp thường (`thuong`): L · R · S band tuỳ chọn, không W, Overall tuỳ chọn (Grammar ghi qua `dauVaoGrammar`).
+ * thiếu → phải có Overall. Lớp thường (`thuong`, N195): cùng ô L · R · W1 · W2 · W gộp · S, mọi ô tuỳ chọn, Overall tuỳ chọn (Grammar ghi qua `dauVaoGrammar`).
  * `null` → xoá. Ghi vào `learning_cycles.baseline_*` của lộ trình hiện tại (cùng chỗ dòng "Đầu vào" đọc).
  */
 export function docDauVao(v: any, thuong: boolean): { overall: number | null; bands: (number | null)[]; w1: number | null; w2: number | null } | null {
@@ -921,16 +921,15 @@ export function docDauVao(v: any, thuong: boolean): { overall: number | null; ba
     return n;
   };
   const [w1, w2, wGop] = [band(v.writing1, 'W1'), band(v.writing2, 'W2'), band(v.writing, 'W')];
-  if (thuong) {
-    if (w1 !== null || w2 !== null || wGop !== null) throw badRequest('Lớp thường không có W đầu vào — ghi Grammar.');
-    const bands = [band(v.listening, 'L'), band(v.reading, 'R'), null, band(v.speaking, 'S')];
-    const overall = band(v.overall, 'Overall');
-    return bands.some((b) => b !== null) || overall !== null ? { overall, bands, w1: null, w2: null } : null;
-  }
   const bands = [band(v.listening, 'L'), band(v.reading, 'R'), wDauVao(w1, w2, wGop), band(v.speaking, 'S')];
+  /* N195 (chủ SP 10/12): lớp thường cùng bộ ô với FT — W1 · W2 · W gộp như FT; không Overall band bắt buộc (lớp thường tính theo tỉ lệ). */
+  if (thuong) {
+    const overall = band(v.overall, 'Overall');
+    return [...bands, w1, w2].some((b) => b !== null) || overall !== null ? { overall, bands, w1, w2 } : null;
+  }
   const du = bands.every((b) => b !== null);
   const overall = du ? roundToHalf((bands as number[]).reduce((a, b) => a + b, 0) / 4) : band(v.overall, 'Overall');
-  if (overall === null) throw badRequest('Điểm đầu vào: nhập đủ L R W1 W2 S hoặc nhập Overall.');
+  if (overall === null) throw badRequest('Điểm đầu vào: nhập đủ L R W S hoặc nhập Overall.');
   return { overall, bands, w1, w2 };
 }
 

@@ -11,14 +11,14 @@ export async function runPrNtTests(t: YThucTestKit) {
   const lt = conn.prepare(`SELECT c.status, c.start_date, pg.scoring_mode FROM classes c JOIN programmes pg ON pg.code = c.programme_code WHERE c.id = ?`).get(thuong) as any;
   assert(lt?.scoring_mode === 'ratio' && lt.status === 'active' && lt.start_date, `seed: MB FOU 12 phải là lớp thường đang chạy: ${JSON.stringify(lt)}`);
 
-  check('NT-1 · cotLuoiNhap: lớp thường có L R Grammar S + Target + Dự kiến thi; FT thêm W1 W2 Grammar (F09)', () => {
+  check('NT-1 · cotLuoiNhap: lớp thường có L R W1 W2 W S Grammar + Target + Dự kiến thi (N195 — cùng bộ ô FT, không Overall); FT thêm Overall + Đã thi tới MT', () => {
     const th = d.cotLuoiNhap(true).map((c) => c.key).join(',');
-    assert(th === 'fullName,dob,email,entryListening,entryReading,entryGrammar,entrySpeaking,target,examDate,startWeek', th);
+    assert(th === 'fullName,dob,email,entryListening,entryReading,entryWriting1,entryWriting2,entryWriting,entrySpeaking,entryGrammar,target,examDate,startWeek', th);
     const f = d.cotLuoiNhap(false).map((c) => c.key).join(',');
     assert(f === 'fullName,dob,email,baselineScore,entryListening,entryReading,entryWriting1,entryWriting2,entryWriting,entrySpeaking,entryGrammar,target,examDate,daThiToiMt,startWeek', f);
   });
 
-  check('NT-1 · previewIntake lớp thường: nhận Target/KCK/ngày/tháng thi; L R S + Grammar nhận (F09); W + Đã thi tới MT vẫn "Bỏ qua"', () => {
+  check('NT-1 · previewIntake lớp thường: nhận Target/KCK/ngày/tháng thi; L R W S + Grammar nhận (N195); Overall + Đã thi tới MT vẫn "Bỏ qua"', () => {
     const pv = intake.previewIntake(P.admin, { classId: thuong, rows: [
       { fullName: 'NT A', dob: '2010-01-01', email: 'nt-a@demo.test', target: '6.5', examDate: '05/2027', baselineScore: '5', entryListening: '5.5', entryWriting: '5', entryGrammar: '14', daThiToiMt: '2' },
       { fullName: 'NT B', dob: '2010-01-01', email: 'nt-b@demo.test', target: 'KCK', examDate: '15/06/2027' },
@@ -27,7 +27,7 @@ export async function runPrNtTests(t: YThucTestKit) {
     ] });
     const [a, b, c, dd] = pv.rows;
     assert(a.target === 6.5 && a.examDate === '2027-05', JSON.stringify(a));
-    assert(a.baselineScore === null && a.entryListening === 5.5 && a.entryWriting === null && a.issues.some((i: any) => i.field === 'entryWriting' && i.muc === 'luu_y'), 'L nhận, W bỏ qua');
+    assert(a.baselineScore === null && a.entryListening === 5.5 && a.entryWriting === 5 && !a.issues.some((i: any) => i.field === 'entryWriting'), 'L, W nhận (N195); Overall bỏ qua');
     assert(a.issues.some((i: any) => i.field === 'daThiToiMt' && i.muc === 'luu_y'), 'daThiToiMt vẫn bỏ qua');
     assert(!a.issues.some((i: any) => i.field === 'target' || i.field === 'examDate'), JSON.stringify(a.issues));
     assert(b.target === 'KCK' && b.examDate === '2027-06-15', JSON.stringify(b));
@@ -133,10 +133,10 @@ export async function runPrNtTests(t: YThucTestKit) {
     assert(x.fullName === 'Lê An' && x.email === 'an@x.vn' && x.baselineScore === '5' && x.entryReading === '5.5' && x.target === '6.5'
       && x.examDate === '05/2027' && x.daThiToiMt === '0', JSON.stringify(x));
   });
-  check('NT-3 · không tiêu đề, lớp thường: mẫu Excel chung (thứ tự FT, PR-SL 04/10) — bỏ Overall / W / Đã thi tới MT, đọc Họ tên · Ngày sinh · Email · L · R · S · Target · Dự kiến thi · Tuần (+ Grammar sau cùng, F09)', () => {
+  check('NT-3 · không tiêu đề, lớp thường: mẫu Excel chung (thứ tự FT, PR-SL 04/10) — bỏ Overall / Đã thi tới MT, đọc Họ tên · Ngày sinh · Email · L · R · W · S · Target · Dự kiến thi · Tuần (+ W1 · W2 · Grammar sau cùng, F09 / N195)', () => {
     const r = intake.parsePaste('Trần Bình\t01/02/2012\tb@x.vn\t\t\t\t\t\t5.5\t06/2027\nĐỗ Chi\t\tc@x.vn\t\t\t\t\t\tKCK\t', { classId: thuong });
     assert(r.rows.length === 2 && r.rows[0].target === '5.5' && r.rows[0].examDate === '06/2027' && r.rows[1].target === 'KCK', JSON.stringify(r.rows));
-    assert(r.cach.thuTu.join(',') === 'fullName,dob,email,entryListening,entryReading,entrySpeaking,target,examDate,startWeek,entryGrammar', r.cach.thuTu.join(','));
+    assert(r.cach.thuTu.join(',') === 'fullName,dob,email,entryListening,entryReading,entryWriting,entrySpeaking,target,examDate,startWeek,entryWriting1,entryWriting2,entryGrammar', r.cach.thuTu.join(','));
   });
   check('NT-3 · dòng đầu là tên người (kể cả "Họ Thị Tên", "Email Nguyễn", "Tên") không bị nuốt làm tiêu đề', () => {
     for (const ten of ['Nguyễn Văn An', 'Họ Thị Tên', 'Email Nguyễn', 'Tên']) {
@@ -162,7 +162,7 @@ export async function runPrNtTests(t: YThucTestKit) {
     const thua = intake.parsePaste('An\t\ta@x.vn\t\t\t\t\t\t6\t05/2027\t\t2026-10-05\t\t\t\tô lạ\tô lạ 2', { classId: thuong });   // F09: 12 cột cũ + W1 · W2 · Grammar
     assert(thua.cach.thua === 2 && thua.rows[0].fullName === 'An', JSON.stringify(thua.cach));
     const thieu = intake.parsePaste('An\t\ta@x.vn\t\t', { classId: thuong });
-    assert(thieu.cach.thieu === 6 && thieu.rows[0].email === 'a@x.vn', JSON.stringify(thieu.cach));
+    assert(thieu.cach.thieu === 7 && thieu.rows[0].email === 'a@x.vn', JSON.stringify(thieu.cach));
   });
   check('NT-3 · không tiêu đề và không có classId: báo rõ "Chọn lớp trước…"', () => {
     assertThrows(() => intake.parsePaste('An\t\ta@x.vn'), /Chọn lớp/, 'phải báo chọn lớp');
