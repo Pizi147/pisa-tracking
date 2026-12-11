@@ -24,7 +24,7 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
   const bp: any = await import('../yThuc/baoPhTvv.ts');
   const att: any = await import('../platform/attachments.ts');
   const { myWork } = await import('../worklist/mywork.ts');
-  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, soCauSql, trongBoNho } = await import('../platform/nguCanhRequest.ts');
   const chuong: any = await import('../../../shared/domain/chuong.ts');
   const hang = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const gvbm = P.w1Teacher; const gvcn = P.coreTeacher; const ql = P.mbManager;
@@ -111,6 +111,11 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
     bp.moLaiBaoPh(tvv, v.id); xoaNho();
     assert(tt(mid) === 'da_duyet' && kqChinh(mid) === undefined, 'mở lại Trao đổi với PH mà việc chính không mở lại / còn Kết quả máy chép');
     assert(gv.xemGiaoViec(gvcn, 'da_thuc_hien', mid).lichSu.some((l: any) => l.truong === 'tu_mo_lai'), 'Nhật ký việc chính thiếu dòng mở lại');
+    /* Tốc độ: phần thêm của N204 ⑤ (chỉ khi Trao đổi với PH có lần xử lý) — đếm thẳng hai hàm. */
+    const demCau = (fn: () => unknown) => { xoaNho(); const s0 = soCauSql(); trongBoNho(fn); return soCauSql() - s0; };
+    const nXong = demCau(() => xu.tuXongTheoBaoPh(mid, TODAY, kq, tvv.userId)); const nMo = demCau(() => xu.moLaiTheoBaoPh(mid, tvv.userId));
+    console.log(`    (N204 ⑤: tự xong +${nXong} câu · mở lại +${nMo} câu)`);
+    assert(nXong <= 8 && nMo <= 10, `N204 ⑤ thêm quá nhiều câu: ${nXong} / ${nMo}`);
     /* Kết quả GVCN đã ghi dở ở việc chính → giữ chữ GVCN. */
     const mid2 = wl3(); const v2 = viecCuaXl(mid2);
     ht.suaKhoiChu(gvcn, 'da_thuc_hien', mid2, { khoi: 'ket_qua', noiDung: 'GVCN đã gặp HV, HV hứa sửa.', noiDungCu: null });
