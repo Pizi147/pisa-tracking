@@ -118,7 +118,7 @@ Cách làm: đọc `mywork.ts` (28 nhóm việc trong `WorkGroupKey` + `GROUP_ME
 | 3 | **"GĐCN/CX ghi kết quả họp" sinh trước khi có lịch họp** (N91: hai phần Meeting sinh ngay lúc lên SOS). 35 việc mở, **0 xong**. Trong đó 22 việc chưa có lịch họp (Xếp lịch còn mở), 13 việc có lịch nhưng không ghi ngày giờ. Một người giữ 27 việc. | `meeting_phan` | SỬA [Q2] |
 | 4 | **Việc chính "SOS · {HV}" nằm ở danh sách đang làm của GVCN kể cả khi GVCN hết việc** (cùng kiểu lỗi chuyển lớp). Mỗi HV một dòng, không gộp theo lớp. Demo: GVCN lớp MB FT 101 có 10 dòng SOS. Bản thật: 44 lượt SOS mở, trong đó 6 lượt GVCN không còn việc con nào. | `sos_coordination_actions`, `viec_sos_cha` | SỬA [Q3] |
 | 5 | **Case không có PA đang chạy mà vẫn "đang theo dõi".** 193 Case `in_progress` không còn PA mở: 143 Case chưa từng có PA, 50 Case chỉ còn PA đã xong. Ngoài ra 135 Case cũ thuộc nhóm này. | `sos_cases` | SỬA (kiểm luật đóng Case) |
-| 6 | **Mô tả Case chặn PA quy chế** (N8). 55 PA `planned` nằm trong Case `open` chưa có mô tả. 150 / 187 Case mở > 14 ngày thiếu mô tả; 74 Case trong số đó **không có hạn** (`han_xac_nhan` trống), nên không bao giờ quá hạn và hàm đêm N203 không đóng. | `case_interventions`, `sos_cases` | [Q6] |
+| 6 | **Mô tả Case chặn PA quy chế** (N8). Theo định nghĩa trong mã (Case chưa có `case_issues` vai `primary`): 237 Case mở chưa mô tả. Trong đó 128 Case quá 14 ngày, không PA chạy, kèm 57 PA `planned` đang chờ; 71 Case trong số đó **không có hạn** (`han_xac_nhan` trống). *(Bản đầu vòng 2 đếm theo `mo_ta_luc` ra 150 / 74 — đã sửa.)* | `case_issues`, `sos_cases` | [Q6] — GIỮ N8 |
 | 7 | **Trao đổi với PH không gộp theo em.** 22 em có 2–4 việc mở cùng lúc (chuyển lớp, vi phạm, Kết quả Progress, Phối hợp SOS). 19 việc cũ đều là vi phạm, 13 việc trong đó của một TVV; 5 em đã có việc mới hơn. | `viec_bao_ph` | GỘP [Q4] |
 | 8 | **"Trao đổi với PH · Kết quả Progress" (TVV) và "Viết Báo cáo PH" (GV) cùng đầu ra "PH biết kết quả Progress".** Việc TVV có 47 mở / 16 xong; 39 việc mở > 14 ngày (đây chính là "39 Phối hợp cũ"). | `viec_bao_ph`, `bao_cao_ph` | [Q7] |
 
@@ -249,7 +249,7 @@ Phần "Có kết quả" gắn với theo dõi; session A đang làm theo dõi C
 - **Q3. Việc chính "SOS · {HV}" rời danh sách đang làm của GVCN khi GVCN hết việc con, chỉ còn ở Đang theo dõi?** Khuyến nghị: **Có**, cùng kiểu H1. GVCN vẫn sửa mô tả / gia hạn / Hoàn thành từ Đang theo dõi.
 - **Q4. Trao đổi với PH: một em một việc đang mở, nguồn mới cộng vào?** Khuyến nghị: **Có.** TVV gọi một lần, ghi một kết quả cho mọi nguồn. Mỗi nguồn vẫn đánh dấu đã báo.
 - **Q5. Chuông chỉ cho việc mới giao cho mình / bị trả lại / khẩn?** Khuyến nghị: **Có.** Bỏ chuông trùng với việc hoặc thẻ: "Chờ duyệt", "Báo Head", "Đổi hạn", "SOS n", "đã đóng Case". Riêng "Có kết quả" theo dõi để session A quyết.
-- **Q6. Mô tả Case (N8) có còn chặn PA quy chế bắt đầu?** Khuyến nghị: **Không chặn.** PA quy chế chạy ngay khi Case sinh; mô tả ghi sau, có hạn riêng. Lý do: 55 PA đang chờ chỉ vì thiếu mô tả, và 74 Case thiếu mô tả không có hạn nên nằm im mãi.
+- **Q6. Mô tả Case (N8) có còn chặn PA quy chế bắt đầu?** Khuyến nghị: **Không chặn.** PA quy chế chạy ngay khi Case sinh; mô tả ghi sau, có hạn riêng. Lý do: 57 PA đang chờ chỉ vì thiếu mô tả, và 71 Case thiếu mô tả không có hạn nên nằm im mãi. → **Đã chốt: GIỮ N8, dọn Case quá cũ (V2.6).**
 - **Q7. "Trao đổi với PH · Kết quả Progress" (TVV) có cần khi đã có "Viết Báo cáo PH" (GV) cùng đợt?** Khuyến nghị: **Giữ việc TVV nhưng chỉ sinh khi Báo cáo PH của em đã đủ**, và TVV mở báo cáo đó trong panel. Như vậy TVV báo đúng nội dung GV viết, không báo hai lần. Nếu chủ SP xác nhận Báo cáo PH đã gửi PH bằng đường khác thì BỎ việc TVV này.
 
 ## V2.4 Ước giảm + compute
@@ -268,10 +268,35 @@ Phần "Có kết quả" gắn với theo dõi; session A đang làm theo dõi C
 | 515 PA "cũ" | Phần lớn là PA đang chạy theo kỳ, không phải tồn | Không làm gì. Đổi cách đếm "cũ" = quá hạn KQ, không theo ngày tạo |
 | 44 PA quá hạn KQ chưa ghi lần nào | Người dạy chưa ghi | Đã có trong Công việc; N203 đóng khi quá 30 ngày → giữ |
 | 26 PA không có hạn KQ · 84 PA thiếu người dạy | Dữ liệu thiếu → không ai làm được | Migration gán hạn theo kỳ; thiếu người dạy → GV môn gán người dạy (PR kiểm xem đã có dòng việc nào nhắc chưa) |
-| 187 Case mở > 14 ngày | 150 Case thiếu mô tả (74 Case không hạn) | Theo Q6; nếu giữ N8 thì gán hạn cho 74 Case không hạn |
+| 187 Case mở > 14 ngày | 128 Case chưa mô tả, không PA chạy (71 Case không hạn) | Q6 chốt: Case thiếu mô tả quá cũ → Thùng rác (V2.6) |
 | 193 Case `in_progress` không PA mở | 143 Case chưa từng có PA | Kiểm vào nhóm Thiếu PA; không vào thì sửa luật |
 | 39 Phối hợp cũ | = 39 việc TVV Kết quả Progress chưa làm, 7 TVV | Theo Q7; trong lúc chờ, báo Lead TVV |
 | 19 Trao đổi PH cũ | Vi phạm; 13 việc thuộc một TVV | Không đổi luật; báo Lead TVV / Head |
 | 35 Kết quả họp mở, 0 xong | Sinh trước lịch họp | Theo Q2: việc chưa có lịch về ○ |
 | 35 thẻ Báo Head đang chờ | Không ai xử lý | Theo Q1: đóng `tu_dong` lý do "Bỏ thẻ báo lên" |
 | 1 cặp Phối hợp lệch (nguồn pending, việc bỏ) | Ghi hai nơi | Đồng bộ trong PR sửa |
+
+## V2.6 Chủ SP chốt Q1–Q7 (11/12, qua PTA Plan — plan.md N206)
+
+| Câu | Chốt |
+|---|---|
+| Q1 | **Bỏ** thẻ "Báo Head" quá hạn (cùng chuông kèm thẻ). |
+| Q2 | **Có**: Ghi kết quả họp chỉ sinh khi đã xếp lịch. |
+| Q3 | **Có**: "SOS · HV" rời danh sách đang làm khi GVCN hết việc con, chỉ còn ở Đang theo dõi. |
+| Q4 | **Có**: Trao đổi với PH, một em một việc mở, nguồn mới cộng vào. |
+| Q5 | **Có**: chuông chỉ cho việc mới giao / bị trả lại / khẩn. |
+| Q6 | **GIỮ N8**: "Phải case có mô tả mới được xác nhận PA nhé, xóa mấy trường hợp quá cũ đi thôi". Case thiếu mô tả quá cũ → Thùng rác. |
+| Q7 | **Có**: việc TVV Kết quả Progress chỉ sinh khi Báo cáo PH của em đã đủ. |
+
+**Đếm cho Q6** (bản chép thật 11/12, chỉ đọc). Ngưỡng PTA đề: Case `open` / `in_progress`, chưa mô tả (không có `case_issues` vai `primary` — cùng định nghĩa `cases/hanChuyenLop.ts:180`), không có PA `started`, tạo quá N ngày.
+
+| Ngưỡng | Case | HV | Lớp | PA `planned` đi kèm | Theo nguồn |
+|---|---|---|---|---|---|
+| > 14 ngày | 128 | 92 | 35 | 57 | Mock 113 · Progress 15 (đều `open`) |
+| **> 30 ngày (đề xuất)** | **29** | **17** | **9** | **29** | Mock 16 · Progress 13 (đều `open`, đều có hạn xác nhận) |
+| > 60 ngày | 0 | 0 | 0 | 0 | — (Case mở cũ nhất tạo 06/10) |
+
+Ghi chú:
+- Case mở chưa mô tả, mọi tuổi: 237.
+- Ở ngưỡng 14 ngày, 71 / 128 Case không có hạn xác nhận. Ở ngưỡng 30 ngày không còn Case nào thiếu hạn.
+- Đưa vào Thùng rác thì 29 PA `planned` đi kèm phải đi theo (huỷ cùng Case), không để PA mồ côi.
