@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 11/12 03:00 — ĐÃ DEPLOY 11/12 02:46 DB `pisatracking-261211` (main tới #2873, N184–N203). Không còn PR / session con / worktree mở.
+Cập nhật: 11/12 14:10 — ĐÃ DEPLOY 11/12 02:46 DB `pisatracking-261211` (main tới #2874). Đợt mới **N204** (gọn tuyến việc): đề bài `docs/superpowers/specs/2026-12-11-gon-tuyen-viec/de-bai-n204.md` · session con PR A (sửa nhanh ①②③⑤) + rà soát B (mọi tuyến + việc lẻ) · PR C chờ chủ SP duyệt B.
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -18,6 +18,8 @@ Cập nhật: 11/12 03:00 — ĐÃ DEPLOY 11/12 02:46 DB `pisatracking-261211` (
 | PR / CI | `gh pr list` |
 
 ## Việc đang dở
+- N204: PR A + rà soát B ở session con → rà diff + ảnh; B xong → chủ SP chốt (BPXL Nhận thông tin giữ / bỏ, việc chính một / lần chuyển) → soạn prompt PR C.
+- Log Netlify trong máy là bản 10/12 22:20 (TRƯỚC deploy) — chờ bản sau 12/12 03:00.
 - Chờ chủ SP: gửi Head danh sách N199 (4 lượt / 3 HV nghi gõ nhầm điểm sang lộ trình mới, sửa tay trên web) · kiểm web sau khi đăng nhập lại.
 - ~18/12: xoá DB Turso `pisatracking-261210` (đường lùi) — chủ SP tự làm.
 - Đợt tốc độ tiếp (N201 xong, ước −10 % compute, mục tiêu −30 %): chờ log Netlify 24h SAU deploy → đo lại → chọn: /my-work 52 câu · số dòng /hoc-vien-lop (Case, Ý thức, PA, lịch kỹ năng) + /tong-quan/v5. Không làm: Turso rớt kết nối, minify gói máy chủ.
