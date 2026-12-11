@@ -1497,9 +1497,9 @@ export function createAttempt(p: Principal, input: {
 function hoiSinhLuot(p: Principal, cu: any, o: { classId: number | null; period: any; targetScore: number | null; note: string | null; studentCode: string }) {
   const conn = db();
   conn.prepare(
-    `UPDATE assessment_attempts SET status = 'planned', cancel_reason = NULL, cancelled_at = NULL, class_id = ?, planned_period_id = ?,
+    `UPDATE assessment_attempts SET status = 'planned', cancel_reason = NULL, cancelled_at = NULL, class_id = ?, planned_period_id = ?, tuan_goc_id = ?,
             plan_source = 'manual', target_at_attempt = ?, note = ?, lich_su = ?, created_at = ?, updated_at = ? WHERE id = ?`,
-  ).run(o.classId, o.period.id, o.targetScore, o.note, laMtCu(o.period.week_end, demoToday()) ? 1 : 0, nowIso(), nowIso(), cu.id);
+  ).run(o.classId, o.period.id, o.period.id, o.targetScore, o.note, laMtCu(o.period.week_end, demoToday()) ? 1 : 0, nowIso(), nowIso(), cu.id);
   rutDeNghiDoi(cu.id);   // phòng dữ liệu cũ: đề nghị của lượt đã huỷ không được sống lại cùng lượt
   conn.prepare('DELETE FROM assessment_scores WHERE attempt_id = ? AND band IS NULL AND raw_score IS NULL').run(cu.id);
   /* PR-OV4a: bản cất (`ket_qua_huy`, cả huỷ lượt lẫn dời vượt) GIỮ khi xếp lại — huỷ lượt mới này rồi Khôi phục lượt cũ vẫn đưa điểm về. */
@@ -1567,7 +1567,7 @@ export function setPlanningWeek(p: Principal, attemptId: number, periodId: numbe
     const warnings: string[] = [];
     const kept: string[] = [];
     for (const r of movable) {
-      const res = setSkillWeek(p, attemptId, r.skill, periodId, { reason, force: opts.force });
+      const res = setSkillWeek(p, attemptId, r.skill, periodId, { reason, force: opts.force, nguon: 'dat-tuan' });
       warnings.push(...res.warnings);
       kept.push(r.skill);
     }

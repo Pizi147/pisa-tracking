@@ -594,6 +594,7 @@ CREATE TABLE assessment_attempts (
   lich_su INTEGER NOT NULL DEFAULT 0, -- MT lịch sử: tuần thi đã qua trước ngày tạo lượt, lưu lúc tạo (T34)
   o_cho_tu TEXT DEFAULT '',           -- TD7b: week_start sớm nhất của ô đang chờ điểm; NULL = hết ô chờ; '' = chưa tính (luôn được đọc). Tính ở fasttrack/conOCho.ts
   bo_mon TEXT,                        -- MON-CT-1311: bộ môn lượt đã ghi giữ khi Quản trị đổi môn chương trình (mảng JSON); NULL = theo chương trình
+  tuan_goc_id INTEGER REFERENCES report_periods(id), -- N204 ①: tuần người xếp lịch chọn (chỉ để HIỆN "dời → W…"); mọi chỗ tính vẫn đọc planned_period_id. Đổi chỉ ở recomputeCompletionWeek (DOI_TUAN_GOC)
   UNIQUE (cycle_id, attempt_no)
 );
 CREATE INDEX idx_attempt_student ON assessment_attempts(student_id);
@@ -737,6 +738,11 @@ END;
 CREATE TRIGGER trg_attempt_moi_cn AFTER INSERT ON assessment_attempts
 BEGIN
   UPDATE attempt_skills SET branch_id = (SELECT c.branch_id FROM classes c WHERE c.id = NEW.class_id) WHERE attempt_id = NEW.id;
+END;
+/* N204 ①: tuần gốc = tuần lúc tạo, mọi đường INSERT (prN204TuanGoc.ts). */
+CREATE TRIGGER trg_attempt_tuan_goc AFTER INSERT ON assessment_attempts WHEN NEW.tuan_goc_id IS NULL AND NEW.planned_period_id IS NOT NULL
+BEGIN
+  UPDATE assessment_attempts SET tuan_goc_id = NEW.planned_period_id WHERE id = NEW.id;
 END;
 CREATE TRIGGER trg_attempt_skills_doi_luot_cn AFTER UPDATE OF attempt_id ON attempt_skills WHEN NEW.attempt_id IS NOT OLD.attempt_id
 BEGIN

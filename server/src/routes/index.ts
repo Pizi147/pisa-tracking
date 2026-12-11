@@ -1166,6 +1166,7 @@ api.post('/attempts/:id/skills/:skill/week', requireAuth, wrap((req) => {
     reason: req.body?.reason ?? null,
     /* Chỉ vượt được CẢNH BÁO (hai đợt cách nhau một tuần), không vượt được ràng buộc thứ tự. */
     force: req.body?.force === true,
+    nguon: 'dat-tuan',
   });
 }));
 

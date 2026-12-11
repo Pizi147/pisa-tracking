@@ -779,7 +779,7 @@ function ghiDoiTheoLo(p: Principal, dong: readonly DongDoiLo[], homNay: string):
   ).run(p.userId, luc, JSON.stringify(dong.map((d) => ({ a: d.a, k: d.k, tu: d.tuMa, den: d.denMa, ly: d.ly ?? (xepLai.has(d.a) ? 'Xếp lại từ đầu' : null) }))));
   henDienMoc({ luot });
   for (const id of luot) {
-    recomputeCompletionWeek(id, p.userId);
+    recomputeCompletionWeek(id, p.userId, 'ke-hoach');
     tinhLaiMtCu(id, homNay);
     if (xepLai.has(id)) refreshOutcome(p, id);
   }
@@ -879,7 +879,7 @@ export function luuDot(p: Principal, i: {
         setSkillSkip(p, i.attemptId, b.skill, false);
         if (loadSkillRows([i.attemptId]).get(i.attemptId)!.find((r: any) => r.skill === b.skill)?.planned_period_id === periodId) continue;
       }
-      setSkillWeek(p, i.attemptId, b.skill, periodId, { reason: i.reason ?? null, force: true, khiTao: i.khiTao, khongBaoGvcn: i.khongBaoGvcn, khongBaoMt: true });
+      setSkillWeek(p, i.attemptId, b.skill, periodId, { reason: i.reason ?? null, force: true, nguon: 'ke-hoach', khiTao: i.khiTao, khongBaoGvcn: i.khongBaoGvcn, khongBaoMt: true });
     }
     baoDot();
     return { ok: true as const, doi: doi.map((b) => b.skill) };
@@ -918,7 +918,7 @@ export function thiLai(p: Principal, i: { attemptId: number; skills: string[]; p
         }
       }
       setSitStatus(p, i.attemptId, k, 'scheduled', lyDo);
-      setSkillWeek(p, i.attemptId, k, i.periodId, { reason: lyDo, force: !!i.force });
+      setSkillWeek(p, i.attemptId, k, i.periodId, { reason: lyDo, force: !!i.force, nguon: 'thi-lai' });
     }
     return { ok: true as const };
   });
@@ -1001,7 +1001,7 @@ export function xepMoi(p: Principal, i: {
     const created = createAttempt(p, { studentId: i.studentId, cycleId: cycle.id, attemptNo, periodId: som.id }) as any;
     conn.prepare(`UPDATE assessment_attempts SET plan_source = 'manual' WHERE id = ?`).run(created.id);
     for (const k of dungTuan) {
-      if (tuan[k] !== som.id) setSkillWeek(p, created.id, k, tuan[k]!, { force: true, khiTao: true });
+      if (tuan[k] !== som.id) setSkillWeek(p, created.id, k, tuan[k]!, { force: true, khiTao: true, nguon: 'ke-hoach' });
     }
     for (const k of bo) setSkillSkip(p, created.id, k, true, i.lyDoBo ?? undefined, { khiTao: true });
     tinhLaiMtCu(created.id, demoToday());

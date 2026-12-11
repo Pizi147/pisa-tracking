@@ -173,6 +173,7 @@ import { migrateDonLuong } from './migrate/donLuong.ts';
 import { migratePrBanGiaoGv } from './migrate/prBanGiaoGv.ts';
 import { migratePrTlNen } from './migrate/prTlNen.ts';
 import { migratePrTlNapBai } from './migrate/prTlNapBai.ts';
+import { migratePrN204TuanGoc } from './migrate/prN204TuanGoc.ts';
 import { migratePrGiamDoc0611h } from './migrate/prGiamDoc0611h.ts';
 import { migratePrNgayXong0711 } from './migrate/prNgayXong0711.ts';
 import { migratePrNghiaVu } from './migrate/prNghiaVu.ts';
@@ -715,6 +716,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrBinhLuan(conn, applied));
   /* N197 (chủ SP 10/12): cột viec_binh_luan.nhac — người được nhắc ("@") trong bình luận (chỉ thêm cột). */
   buoc(() => migratePrN197(conn, applied));
+  /* N204 ① (chủ SP 11/12): assessment_attempts.tuan_goc_id + trigger (điền ngược từ lịch sử lịch chỉ khi vừa thêm cột; chạy lặp được). */
+  buoc(() => migratePrN204TuanGoc(conn, applied));
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');
   return { applied, skipped };
