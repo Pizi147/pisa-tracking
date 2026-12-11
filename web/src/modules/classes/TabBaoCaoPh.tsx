@@ -986,7 +986,7 @@ function FormEm({ em, phan, form, dotTruoc, thang, homNay, du, nhap, onDoi, onRo
       </fieldset>
       <div className="mt-4">
         <label htmlFor={`bc-chu-${em.id}`} className="mb-1.5 block text-[14px] font-bold text-slate-100">{nhanOChu(phan)}</label>
-        <textarea id={`bc-chu-${em.id}`} className="field min-h-[132px] w-full leading-normal" rows={4} value={form.chu} readOnly={chiDoc}
+        <textarea id={`bc-chu-${em.id}`} className="field !min-h-[132px] w-full leading-normal" rows={4} value={form.chu} readOnly={chiDoc}
           placeholder={chiDoc ? t('Chưa viết') : phan.khoa === 'chung' ? t('Viết cho phụ huynh: tình hình chung, ý thức, điều gia đình cần phối hợp') : t('Viết cho phụ huynh: HV cần cải thiện gì, ở nhà giúp thế nào')} onChange={(ev) => { const chu = ev.target.value; onDoi((f) => ({ ...f, chu })); }} onBlur={onRoiChu} />
         {/* N120: nút Dịch cho chữ ĐÃ LƯU (máy chủ đọc chữ trong DB) — đang gõ khác bản lưu thì ẩn, không dịch chữ cũ. */}
         {em.banGhi?.id && form.chu === em.banGhi.chu && (
