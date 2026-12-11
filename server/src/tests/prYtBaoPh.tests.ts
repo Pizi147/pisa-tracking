@@ -90,6 +90,38 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
     assert(viecCuaXl(nhap.id).trang_thai === 'mo', 'WL 3: TVV vẫn báo');
   }));
 
+  const ht: any = await import('../worklist/hoanThanh.ts'); const gv: any = await import('../worklist/giaoViec.ts');
+  await checkAsync('N204-5 · WL 3 Head đã duyệt: Trao đổi với PH Hoàn thành → việc chính "Thực hiện xử lý" nhận Kết quả + tự Hoàn thành; mở lại → mở lại theo; Kết quả có sẵn giữ; người tự bấm lại thì không đụng', () => thu(() => {
+    const wl3 = (): number => {
+      const sid = moiEm();
+      const nhap = xu.deXuat(gvcn, sid, { kind: 'wl_3', violationIds: [vp(sid)], note: 'Vi phạm lặp lại, cần WL 3' });
+      att.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/wl3', displayName: 'Biên bản' });
+      xu.guiDeXuat(gvcn, nhap.id); yc.duyetYeuCau(ql, theYc('y_thuc', nhap.id));
+      return nhap.id;
+    };
+    const tt = (mid: number) => hang('SELECT status FROM discipline_measures WHERE id = ?', mid)[0].status;
+    const kqChinh = (mid: number) => hang(`SELECT noi_dung FROM viec_ket_qua WHERE loai = 'da_thuc_hien' AND ref_id = ?`, mid)[0]?.noi_dung;
+    const mid = wl3(); const v = viecCuaXl(mid);
+    const kq = 'Đã gọi bố HV, bố hứa nhắc HV không dùng điện thoại trong giờ.';
+    bp.ghiKetQuaBaoPh(tvv, { viecIds: [v.id], ketQua: 'da_bao', ngay: TODAY, ghiChu: kq });
+    xoaNho();
+    const c = gv.xemGiaoViec(gvcn, 'da_thuc_hien', mid);
+    assert(tt(mid) === 'done' && c.hoanThanh?.xong === true && c.ketQua?.noiDung === kq, `việc chính chưa tự xong / chưa nhận Kết quả: ${tt(mid)} · ${c.ketQua?.noiDung}`);
+    assert(c.lichSu.some((l: any) => l.truong === 'tu_xong'), 'Nhật ký việc chính thiếu dòng tự xong');
+    bp.moLaiBaoPh(tvv, v.id); xoaNho();
+    assert(tt(mid) === 'da_duyet' && kqChinh(mid) === undefined, 'mở lại Trao đổi với PH mà việc chính không mở lại / còn Kết quả máy chép');
+    assert(gv.xemGiaoViec(gvcn, 'da_thuc_hien', mid).lichSu.some((l: any) => l.truong === 'tu_mo_lai'), 'Nhật ký việc chính thiếu dòng mở lại');
+    /* Kết quả GVCN đã ghi dở ở việc chính → giữ chữ GVCN. */
+    const mid2 = wl3(); const v2 = viecCuaXl(mid2);
+    ht.suaKhoiChu(gvcn, 'da_thuc_hien', mid2, { khoi: 'ket_qua', noiDung: 'GVCN đã gặp HV, HV hứa sửa.', noiDungCu: null });
+    bp.ghiKetQuaBaoPh(tvv, { viecIds: [v2.id], ketQua: 'da_bao', ngay: TODAY, ghiChu: kq }); xoaNho();
+    assert(tt(mid2) === 'done' && kqChinh(mid2) === 'GVCN đã gặp HV, HV hứa sửa.', `đè Kết quả GVCN: ${kqChinh(mid2)}`);
+    /* GVCN tự bấm lại việc chính (bỏ rồi Hoàn thành) → mở lại Trao đổi với PH không đụng việc chính. */
+    ht.hoanThanhViec(gvcn, 'da_thuc_hien', mid2, { xong: false }); ht.hoanThanhViec(gvcn, 'da_thuc_hien', mid2, { xong: true });
+    bp.moLaiBaoPh(tvv, v2.id); xoaNho();
+    assert(tt(mid2) === 'done', 'việc chính GVCN tự Hoàn thành bị mở lại theo Trao đổi với PH');
+  }));
+
   const daXuLyDaBao = (sid: number): number => {
     const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: [vp(sid)], performedOn: TODAY, performerName: 'Cô Hà', note: 'Gặp HV sau giờ học, ký Report 1' });
     bp.ghiKetQuaBaoPh(tvv, { viecIds: [viecCuaXl(m.id).id], ketQua: 'da_bao', ghiChu: 'Đã báo mẹ HV về Report 1' });

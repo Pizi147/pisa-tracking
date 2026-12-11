@@ -471,6 +471,38 @@ export function daThucHien(p: Principal, measureId: number, v: { performedOn?: u
   return xemXuLy(p, measureId);
 }
 
+/**
+ * TRONG tx — N204 ⑤ (chủ SP 11/12): Trao đổi với PH của lần xử lý cần Head duyệt "Đã báo PH" → kết quả đó là Kết quả của việc chính "Thực hiện xử lý"
+ * (`da_thuc_hien`, ô Kết quả còn trống) và việc chính tự Hoàn thành (lịch sử `tu_xong`, cùng giờ `confirmed_at` = dấu tự xong). Đề xuất đổi bậc đang chờ / bậc
+ * đổi sau đề xuất (`daThucHien` chặn 409) → không tự xong, GVCN làm như cũ. Lần không qua duyệt không có bước này — không đổi.
+ */
+export function tuXongTheoBaoPh(measureId: number, ngay: string, ketQua: string, boi: number): void {
+  const m = db().prepare('SELECT id, student_id, kind, custom_name, status, created_at, phu_trach_id FROM discipline_measures WHERE id = ?').get(measureId) as any;
+  if (m?.status !== 'da_duyet' || m.kind === 'meeting_cx' || thayTheCho(m.id)) return;   // Meeting CX/GĐCN: Báo PH = hẹn PH đi họp; chiều ngược đã có (Đã thực hiện → Báo PH xong)
+  if ((THANG as readonly string[]).includes(m.kind)) { const em = emCua(m.student_id); if (em.khai && em.khai.moc > String(m.created_at ?? '')) return; }
+  const luc = nowIso();
+  if (!db().prepare(`UPDATE discipline_measures SET status = 'done', performed_on = ?, performed_by = ?, confirmed_at = ?, updated_at = ? WHERE id = ? AND status = 'da_duyet'`)
+    .run(ngay, m.phu_trach_id ?? null, luc, luc, measureId).changes) return;
+  db().prepare(`INSERT INTO viec_ket_qua (loai, ref_id, noi_dung, sua_boi, sua_luc) VALUES ('da_thuc_hien', ?, ?, ?, ?) ON CONFLICT(loai, ref_id) DO NOTHING`).run(measureId, ketQua, boi, luc);
+  db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES ('da_thuc_hien', ?, 'tu_xong', NULL, 'Trao đổi với PH', ?, ?)`).run(measureId, boi, luc);
+  writeAudit({ actorUserId: boi, action: 'discipline.performed', entityType: 'discipline_measure', entityId: measureId,
+    entityLabel: `${hocVien(m.student_id).student_code} · ${nhanLoaiXuLy(m.kind, m.custom_name)} · tự xong theo Trao đổi với PH`, after: { performedOn: ngay } });
+}
+
+/** TRONG tx — N204 ⑤: Trao đổi với PH mở lại → việc chính tự xong theo nó (còn đúng dấu `tu_xong`) về chờ thực hiện; Kết quả máy chép (chưa ai sửa) gỡ. */
+export function moLaiTheoBaoPh(measureId: number, boi: number): void {
+  const m = db().prepare(`SELECT m.student_id, m.confirmed_at FROM discipline_measures m WHERE m.id = ? AND m.status = 'done' AND EXISTS (SELECT 1 FROM viec_giao_lan l
+      WHERE l.loai = 'da_thuc_hien' AND l.ref_id = m.id AND l.truong = 'tu_xong' AND l.luc = m.confirmed_at)`).get(measureId) as any;
+  if (!m) return;
+  const luc = nowIso();
+  db().prepare(`UPDATE discipline_measures SET status = 'da_duyet', performed_on = NULL, performed_by = NULL, performer_name = NULL, confirmed_by = NULL, confirmed_at = NULL,
+      updated_at = ? WHERE id = ? AND status = 'done'`).run(luc, measureId);
+  db().prepare(`DELETE FROM viec_ket_qua WHERE loai = 'da_thuc_hien' AND ref_id = ? AND sua_luc = ?`).run(measureId, m.confirmed_at);
+  db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES ('da_thuc_hien', ?, 'tu_mo_lai', NULL, 'Trao đổi với PH', ?, ?)`).run(measureId, boi, luc);
+  chotHanXuLy([m.student_id]);
+  boNguoiLucXong(`yt_thuc_hien:${measureId}`);
+}
+
 /** OV-7a: "Đã thực hiện" bấm nhầm → "Chưa thực hiện": lần xử lý về QL đã duyệt, chờ thực hiện. Ghi chú giữ (không mất chữ); chỉ lần đã qua QL duyệt. */
 export function chuaThucHien(p: Principal, measureId: number): XuLyView;
 export function chuaThucHien(p: Principal, measureId: number, o: { traVe: false }): null;
