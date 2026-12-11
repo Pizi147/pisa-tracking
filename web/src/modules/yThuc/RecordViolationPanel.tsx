@@ -21,6 +21,7 @@ import {
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
+import { xungDotCua } from '../congViec/traLaiNhap.ts';
 
 /**
  * PANEL `GHI VI PHẠM` (PR-LUI-a1, mockup 06/10) — MỘT bước: nhập, đính bằng chứng, bấm Lưu một lần. Không còn bước "Đã ghi" + Hoàn tác (đã có Sửa / Xoá).
@@ -57,6 +58,7 @@ export function RecordViolationPanel({
   /** Có giá trị = đang SỬA vi phạm này, không phải ghi mới. */
   violation?: {
     id: number; category: string; skill: string | null; categories?: string[]; skills?: string[]; occurredOn: string; ten: string; moTa: string; chiNhac?: boolean;
+    /** N205 A04: phiên bản lúc mở — gửi kèm PATCH, lệch → 409. */ createdAt: string; updatedAt: string | null;
   } | null;
   /** Xoá vi phạm đang SỬA (PR-HV, spec §4.3: xoá nằm trong form sửa) — nơi gọi mở hộp xác nhận một dòng. Chỉ hiện khi đang sửa. */
   onDelete?: (violationId: number) => void;
@@ -78,6 +80,8 @@ export function RecordViolationPanel({
   const [daGhi, setDaGhi] = useState<{ ids: number[]; cau: string } | null>(null);
   /** TINH-HINH (mockup v20 B): "Chỉ nhắc nhở" — một lựa chọn cho cả lần lưu; ngoài luật 3 vi phạm / 2 tuần, bậc, việc. Sửa đổi được hai chiều. */
   const [chiNhac, setChiNhac] = useState(false);
+  /** N205 A04: phiên bản vi phạm đang sửa (lúc mở; sau 409 = bản người dùng vừa được xem). */
+  const [ban, setBan] = useState<string | null>(null);
   useEffect(() => { if (open) setChiNhac(!!violation?.chiNhac); }, [open, violation?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   /** GD-19 (mockup ⑪ K5): "Yêu cầu GVCN xử lý" — mặc định tắt, mỗi lần mở form tắt lại. */
   const [yeuCau, setYeuCau] = useState(false);
@@ -93,7 +97,7 @@ export function RecordViolationPanel({
   useEffect(() => {
     if (!open) return;
     if (violation) {
-      setHocVien([studentId]); setMoTaRieng({}); setTep([]); setLuu(null); setDaGhi(null);
+      setHocVien([studentId]); setMoTaRieng({}); setTep([]); setLuu(null); setDaGhi(null); setBan(violation.updatedAt ?? violation.createdAt);
       setDong([{ key: 1, ngay: violation.occurredOn, mon: violation.skills ?? (violation.skill ? [violation.skill] : []), daChonMon: true, nhom: violation.categories ?? [violation.category], ten: violation.ten, moTa: violation.moTa }]);
     } else {
       reset();
@@ -186,7 +190,8 @@ export function RecordViolationPanel({
     try {
       if (editing && violation) {
         const d = dong[0];
-        await api.patch(`/violations/${violation.id}`, { categories: d.nhom, skills: d.mon, occurredOn: d.ngay || undefined, ten: d.ten.trim(), description: d.moTa.trim(), chiNhac });
+        await api.patch(`/violations/${violation.id}`, { categories: d.nhom, skills: d.mon, occurredOn: d.ngay || undefined, ten: d.ten.trim(), description: d.moTa.trim(), chiNhac,
+          capNhatLuc: ban ?? undefined });
         lamMoiCache();
         toast.push('ok', t('Đã lưu vi phạm'));
         onDone?.(); onClose();
@@ -195,7 +200,13 @@ export function RecordViolationPanel({
       const kq = await guiLo();
       if (Object.keys(kq.loi).length) { lamMoiCache(); setLuu({ ...kq, tien: null }); return; }
       await taiTep(kq.ids, tomTat, tep);
-    } catch (e: any) { toast.push('error', e.message); setLuu(null); } finally { setBusy(false); }
+    } catch (e: any) {
+      /* N205 A04: người khác vừa sửa — form giữ nguyên chữ, báo bản mới; Lưu lần nữa (theo phiên bản vừa xem) = ghi bản của bạn. */
+      const x = xungDotCua(e);
+      if (x) { setBan(x.capNhatLuc); lamMoiCache(); toast.push('error', t('Vừa có người sửa thành «{ten}» — chữ của bạn còn nguyên; bấm Lưu lần nữa để ghi bản của bạn', { ten: x.ten })); }
+      else toast.push('error', e.message);
+      setLuu(null);
+    } finally { setBusy(false); }
   };
 
   const thuLaiTep = async () => {

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { chenNhieuDong, db, theoLo, tx } from '../db.ts';
 import {
   CHO_TAO_PRE_FOU, ENTRY_SKILLS, PERMISSIONS, PROGRAMME_TEMPLATES, chuanHoaMaLop, ghepMaLop, khoaMaLopSql, kiemSoLop,
@@ -567,9 +568,24 @@ export function commitIntake(
    * trình duyệt sinh, người khác gửi lại đúng chuỗi đó không được đọc kết quả (mã HV, id) của lô người khác.
    */
   const key = input.idempotencyKey?.trim() ? `intake:${p.userId}:${cls.id}:${input.idempotencyKey.trim()}` : null;
-  const daGhi = () => (key ? (conn.prepare('SELECT value FROM demo_config WHERE key = ?').get(key) as any) : null);
+  /*
+   * N205 A05 (rà ngoài sau #2857): khoá gắn ĐÚNG MỘT lô — lưu kèm dấu vân tay (dòng theo thứ tự, tuần, môn, Tạo việc). Thử lại cùng lô → kết quả cũ;
+   * cùng khoá mà dữ liệu đã khác (lô trước mất phản hồi, người dùng sửa lưới rồi bấm lại) → 409 kèm kết quả lô trước, không trả nó như kết quả lô mới.
+   * Bản ghi trước N205 (không có dấu) giữ cách cũ. Khoá chưa có = lô trước chưa ghi gì (ghi khoá cùng giao dịch) → ghi lô mới dưới khoá đó là đúng.
+   */
+  const vanTay = createHash('sha256').update(JSON.stringify([
+    (Array.isArray(input.rows) ? input.rows : []).map((r) => Object.fromEntries(Object.entries(r ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)))),
+    input.defaultStartWeek ?? null, input.monDangKy ?? null, input.taoViec ?? null,
+  ])).digest('base64url').slice(0, 22);
+  const daGhi = (): IntakeResult | null => {
+    const r = key ? (conn.prepare('SELECT value FROM demo_config WHERE key = ?').get(key) as any) : null;
+    if (!r) return null;
+    const { vanTay: cu, ...kq } = JSON.parse(r.value);
+    if (cu && cu !== vanTay) throw conflict('Lô gửi trước đã được lưu — dữ liệu trong lưới đã khác lô đó. Kiểm lại lưới rồi bấm Thêm lần nữa.', { loTruoc: kq });
+    return kq as IntakeResult;
+  };
   const seen = daGhi();
-  if (seen) return JSON.parse(seen.value) as IntakeResult;
+  if (seen) return seen;
 
   const preview = previewIntake(p, input);
   const failed: RowIssue[] = [];
@@ -581,7 +597,7 @@ export function commitIntake(
   const result = tx((): IntakeResult => {
     /* Đọc lại khoá TRONG giao dịch (đã giữ khoá ghi): hai lời gọi song song cùng khoá — lời gọi sau thấy kết quả của lời gọi trước. */
     const vuaGhi = daGhi();
-    if (vuaGhi) return JSON.parse(vuaGhi.value) as IntakeResult;
+    if (vuaGhi) return vuaGhi;
     const ok: typeof preview.rows = [];
     for (const r of preview.rows) {
       /* Chỉ LỖI chặn dòng; lưu ý (trùng hồ sơ, cột bị bỏ qua, thiếu target) không chặn. */
@@ -715,7 +731,7 @@ export function commitIntake(
     if (key) {
       donKhoaGuiCu(conn, nowIso());
       conn.prepare('INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES (?,?,?)')
-        .run(key, JSON.stringify(out), nowIso());
+        .run(key, JSON.stringify({ ...out, vanTay }), nowIso());
     }
     return out;
   });

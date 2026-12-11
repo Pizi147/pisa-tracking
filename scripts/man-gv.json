@@ -101,6 +101,7 @@
  "web/src/modules/congViec/gioVn.ts",
  "web/src/modules/congViec/lamTaiCho.ts",
  "web/src/modules/congViec/theoDoiViec.tsx",
+ "web/src/modules/congViec/traLaiNhap.ts",
  "web/src/modules/congViec/useDaXong.ts",
  "web/src/modules/congViec/vuaXong.ts",
  "web/src/modules/duyet/DeXuatSuaPanel.tsx",

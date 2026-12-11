@@ -99,6 +99,8 @@ type Ctx = {
 const SessionCtx = createContext<Ctx>(null as unknown as Ctx);
 export const useSession = () => useContext(SessionCtx);
 
+const KHOA_CHU_PHIEN = 'pisa:chu-phien';
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSessionState] = useState<Session | null>(null);
   /* LUU-HET-PHIEN: `reload` so phiên mới với phiên ĐANG dùng — ref đặt cùng lúc (đăng xuất / đổi tài khoản đặt null trước khi tải lại). */
@@ -136,6 +138,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [setSession]);
 
   useEffect(() => { void reload(); }, [reload]);
+  useEffect(() => {
+    const f = (e: StorageEvent) => { if (e.key === KHOA_CHU_PHIEN) void reload(); };
+    window.addEventListener('storage', f);
+    return () => window.removeEventListener('storage', f);
+  }, [reload]);
   /* CAU-HINH-CASE-SOS: chọn nhóm / loại PA vừa bị Quản trị ẩn → tải lại phiên (mang cấu hình mới); câu lỗi "Danh mục vừa đổi, đã tải lại". */
   useEffect(() => datKhiDanhMucDoi(() => void reload()), [reload]);
   /* PR-EN: mỗi lần vào một tài khoản — đồng bộ ngôn ngữ máy ↔ tài khoản (có thể tải lại trang một lần). */
@@ -149,7 +156,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   /* Q7: khung đã nhớ (CongTacKhung) theo người — đặt trước khi trang con đọc. */
   datNguoiDungKhung(session?.user?.id ?? null, session?.gocNhin?.dangChon ?? null, session?.khungPhamVi ?? null);
   /* NEN-PANEL (rà #530): nháp panel thuộc một người + góc nhìn — phiên đã tải (không phải lỗi mạng) mà đổi chủ thì xoá hết nháp, trước khi trang con đọc. */
-  if (session && !session.loiKetNoi) datChuNhap(khoPhien(), session.authenticated ? `${session.user?.id}|${session.gocNhin?.dangChon ?? ''}` : 'khach');
+  const chuPhien = session && !session.loiKetNoi ? (session.authenticated ? `${session.user?.id}|${session.gocNhin?.dangChon ?? ''}` : 'khach') : null;
+  if (chuPhien) datChuNhap(khoPhien(), chuPhien);
+  /* N205 A07: các tab cùng cookie — tab này đổi chủ phiên thì ghi một khoá; tab khác nhận sự kiện `storage` (chỉ khi giá trị đổi, không thêm request lúc thường)
+     rồi tải lại phiên → người / góc nhìn khác = tải lại cả trang (`phienSauKhiTai`), hết phiên = hộp đăng nhập lại. */
+  useEffect(() => { if (chuPhien) try { localStorage.setItem(KHOA_CHU_PHIEN, chuPhien); } catch { /* trình duyệt chặn bộ nhớ: thôi đồng bộ tab */ } }, [chuPhien]);
 
   const switchAccount = useCallback((userId: number) => quaRoiNhap(async () => {
     await api.post('/demo/session', { userId });

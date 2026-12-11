@@ -5,6 +5,7 @@
  */
 import { useEffect, useSyncExternalStore } from 'react';
 import { api, cachedGet } from './api.ts';
+import { boDangKyMay } from './boDangKy.ts';
 
 export type TrangThaiDay = 'an' | 'ios' | 'chan' | 'chua' | 'dang' | 'bat' | 'loi';
 
@@ -79,15 +80,15 @@ export async function batDay(uid: number): Promise<TrangThaiDay> {
   return trangThai;
 }
 
-/** Tắt ở trình duyệt này. Bỏ đăng ký tại máy là đủ chặn tin; báo máy chủ xoá dòng (lỗi mạng thì lần gửi sau máy chủ tự xoá khi dịch vụ đẩy trả 410). */
-export async function tatDay(): Promise<void> {
-  const dk = await dangKyHienCo();
-  if (dk) {
-    await api.post('/push/huy', { endpoint: dk.endpoint }).catch(() => {});
-    await dk.unsubscribe().catch(() => false);
-  }
+/**
+ * Tắt ở trình duyệt này. Bỏ đăng ký tại máy là đủ chặn tin; báo máy chủ xoá dòng (lỗi mạng thì lần gửi sau máy chủ tự xoá khi dịch vụ đẩy trả 410).
+ * N205 A08: bỏ tại máy lỗi → trả false, giữ "đang bật" + dấu người đăng ký (máy vẫn nhận tin — nơi gọi báo "chưa tắt được").
+ */
+export async function tatDay(): Promise<boolean> {
+  if (!(await boDangKyMay(await dangKyHienCo(), (endpoint) => api.post('/push/huy', { endpoint })))) return false;
   ghiMay(KHOA_UID, null);
   dat('chua');
+  return true;
 }
 
 /** Đăng xuất: máy dùng chung không được nhận tiếp chuông của người vừa ra. Chỉ bỏ tại máy — không thêm request. */

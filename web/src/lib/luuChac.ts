@@ -104,9 +104,29 @@ type PhienGon = { authenticated: boolean; user?: { id: number }; gocNhin?: { dan
  * LUU-HET-PHIEN (GV báo 03/12): phiên vừa tải so với phiên đang dùng. Đang dùng mà máy chủ báo chưa đăng nhập (deploy sang DB mới, 30 ngày không dùng)
  * → GIỮ phiên cũ + `hetPhien`: trang, ô đang gõ, nháp (chủ nháp không đổi) còn nguyên, App hiện hộp đăng nhập lại. Đăng nhập lại cùng người + góc nhìn → phiên mới;
  * người / góc nhìn khác → 'doi-nguoi' (nơi gọi tải lại cả trang: không lộ dữ liệu, chữ của người trước).
+ * N205 A07: phiên CHƯA hết mà máy chủ trả người / góc nhìn khác (tab khác cùng cookie vừa đăng nhập / đổi) cũng là 'doi-nguoi' — đổi trong tab này
+ * (đổi tài khoản, góc nhìn, đăng xuất) đặt phiên null trước khi tải nên không vào đây.
  */
 export function phienSauKhiTai<S extends PhienGon>(cu: S | null, moi: S): S | 'doi-nguoi' {
   if (cu?.authenticated && !moi.authenticated) return { ...cu, hetPhien: true };
-  if (cu?.hetPhien && (moi.user?.id !== cu.user?.id || (moi.gocNhin?.dangChon ?? null) !== (cu.gocNhin?.dangChon ?? null))) return 'doi-nguoi';
+  if (cu?.authenticated && (moi.user?.id !== cu.user?.id || (moi.gocNhin?.dangChon ?? null) !== (cu.gocNhin?.dangChon ?? null))) return 'doi-nguoi';
   return moi;
+}
+
+/**
+ * N205 A06 (rà ngoài sau #2857): xem trước tự chạy `ms` sau lần đổi cuối. Đổi đầu vào — kể cả trong lúc chờ, trước khi lượt mới gọi máy chủ — hay `huy()`
+ * (đóng panel) là bỏ ngay phản hồi / lỗi của mọi lượt trước (`taoLuot`): kết quả hiện ra luôn của đúng đầu vào đang thấy.
+ */
+export function taoXemTruoc<I, R>(goi: (x: I) => Promise<R>, nhan: (r: R, x: I) => void, baoLoi: (e: unknown) => void, ms = 400) {
+  const bat = taoLuot();
+  let hen: ReturnType<typeof setTimeout> | undefined;
+  const huy = () => { clearTimeout(hen); bat(); };
+  return {
+    huy,
+    doi(x: I) {
+      clearTimeout(hen);
+      const conMoi = bat();
+      hen = setTimeout(() => { goi(x).then((r) => { if (conMoi()) nhan(r, x); }, (e) => { if (conMoi()) baoLoi(e); }); }, ms);
+    },
+  };
 }

@@ -206,6 +206,7 @@ function TheDay() {
   const { session } = useSession();
   const uid = session?.authenticated ? session.user?.id : undefined;
   const tt = useDayTin(uid);
+  const toast = useToast();
   if (!uid || tt === 'an') return null;
   const bat = tt === 'dang' || tt === 'bat';
   return (
@@ -224,7 +225,7 @@ function TheDay() {
           {tt === 'ios' && <p className="day-huong-dan"><ChuDam chu={t('Trên iPhone / iPad: bấm <b>Chia sẻ</b> → <b>Thêm vào Màn hình chính</b>, mở PISA từ biểu tượng đó rồi bật ở đây.')} /></p>}
         </div>
         <button type="button" className="day-cong-tac" role="switch" aria-checked={bat} aria-label={t('Thông báo đẩy trên máy này')}
-          disabled={tt === 'dang' || tt === 'chan' || tt === 'ios'} onClick={() => { void (tt === 'bat' ? tatDay() : batDay(uid)); }} />
+          disabled={tt === 'dang' || tt === 'chan' || tt === 'ios'} onClick={() => { void (tt === 'bat' ? tatDay().then((ok) => { if (!ok) toast.push('error', t('Chưa tắt được trên máy này — thử lại.')); }) : batDay(uid)); }} />
       </div>
     </Card>
   );
