@@ -56,16 +56,15 @@ export async function runPrTheoDoiViecTests(t: YThucTestKit) {
     } else console.log('    (seed không có việc Báo cáo PH của GVCN MB FT 101 — bỏ phần BC)');
     assert(caseId, 'seed: cần Case mở của MB FT 101');
     assert(ma(() => td.docTheoDoiViec(P.cpManager, 'case', String(caseId))) === 403, 'Head chi nhánh khác đọc được người theo dõi Case');
-    /* PR ① (N167): GVCN lớp (ai) theo dõi Case MẶC ĐỊNH — không dòng; thêm lại là thừa; tự bỏ / tự thêm lại = lịch sử theo id Case. */
+    /* N204 ② (chủ SP 11/12, thay PR ① N167): Case / PA / KQ PA KHÔNG có người theo dõi mặc định — GVCN lớp (ai) không tự có; thêm tay = dòng + lịch sử; tự bỏ = xoá dòng. */
     const k = String(caseId);
-    assert(td.docTheoDoiViec(P.mbManager, 'case', k).theoDoi.some((x: any) => x.id === ai && x.nguon === 'mac_dinh'), 'GVCN không theo dõi Case mặc định');
-    assert(td.themTheoDoiViec(P.mbManager, 'case', k, { userIds: [ai] }).lichSu.length === 0, 'thêm người đang theo dõi mặc định ghi lịch sử thừa');
+    const dau = td.docTheoDoiViec(P.mbManager, 'case', k).theoDoi;
+    assert(!dau.length && !dau.some((x: any) => x.nguon === 'mac_dinh'), `Case còn người theo dõi mặc định: ${JSON.stringify(dau)}`);
+    assert(!td.nhomTheoDoiViec(P.lrTeacher).some((g: any) => g.loai === 'case' && g.mo.concat(g.vuaXong).some((d: any) => d.khoa === k)), 'tab Đang theo dõi của GVCN còn Case mặc định');
+    const them = td.themTheoDoiViec(P.mbManager, 'case', k, { userIds: [ai] });
+    assert(them.theoDoi.some((x: any) => x.id === ai) && them.lichSu.length === 1, `thêm tay: ${JSON.stringify(them)}`);
     const bo = td.boTheoDoiViec(P.lrTeacher, 'case', k, ai);
-    assert(!bo.theoDoi.some((x: any) => x.id === ai) && bo.lichSu.length === 1, `tự bỏ mặc định: ${JSON.stringify(bo)}`);
-    const lai = td.themTheoDoiViec(P.lrTeacher, 'case', k, { userIds: [ai] });
-    assert(lai.theoDoi.some((x: any) => x.id === ai) && lai.lichSu.length === 2, `tự thêm lại: ${JSON.stringify(lai)}`);
-    assert(!conn.prepare(`SELECT 1 FROM viec_theo_doi WHERE loai = 'case' AND ref_id = ?`).get(caseId)
-      && (conn.prepare(`SELECT COUNT(*) AS n FROM viec_giao_lan WHERE loai = 'case' AND ref_id = ?`).get(caseId) as any).n === 2, 'Case: người mặc định thêm dòng / lịch sử không theo id Case');
+    assert(!bo.theoDoi.some((x: any) => x.id === ai) && !conn.prepare(`SELECT 1 FROM viec_theo_doi WHERE loai = 'case' AND ref_id = ? AND user_id = ?`).get(caseId, ai), `tự bỏ: ${JSON.stringify(bo)}`);
   }));
 
   check('TDV-3 · số câu: đọc 1 câu + kiểm việc; thêm có trần; /my-work không đổi số câu khi có người theo dõi', () => thu(() => {
@@ -132,7 +131,7 @@ export async function runPrTheoDoiViecTests(t: YThucTestKit) {
     conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('cham', ?, ?, 'tay', ?, ?)`).run(id, ngoai.userId, P.coreTeacher.userId, luc);
     conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('case', ?, ?, 'tay', ?, ?)`).run(caseId, ngoai.userId, P.mbManager.userId, luc);
     xoaNho();
-    /* GV `ngoai` vẫn theo dõi mặc định Case lớp mình dạy (PR ①) — chỉ kiểm việc của MB FT 101 không lộ. */
+    /* Chỉ kiểm việc của MB FT 101 không lộ. */
     const r = td.nhomTheoDoiViec(ngoai), lo = r.flatMap((g: any) => g.mo.concat(g.vuaXong)).filter((d: any) => d.khoa === kChamMo || d.khoa === String(caseId));
     assert(!lo.length, `tab lộ việc người xem không xem được: ${JSON.stringify(lo)}`);
     assert(ma(() => td.docTheoDoiViec(ngoai, 'cham', kChamMo)) === 403, 'GV lớp khác đọc được người theo dõi việc chấm');
