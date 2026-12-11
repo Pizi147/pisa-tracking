@@ -344,7 +344,7 @@ export default function App() {
    */
   const [lanDem, setLanDem] = useState(() => Date.now());
   useEffect(() => { if (Date.now() - lanDem > MOI_MY_WORK_MS) setLanDem(Date.now()); }, [location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
-  const dem = useApi<DemYeuCau>(session?.authenticated && session.nav?.workApprove ? '/yeu-cau/dem' : null, [lanDem]).data;
+  const dem = useApi<DemYeuCau>(session?.authenticated && session.nav?.workApprove ? '/yeu-cau/dem?cuaToi=1' : null, [lanDem]).data;   // N210: "Chờ bạn duyệt" = chi nhánh mình là Head
   /*
    * Q16: giáo viên đọc MỘT lần — tải lại khi đổi trang sau một lần vô hiệu `/my-work` (`lanViec`, GIAM-COMPUTE ở trên). D14: chính `/my-work` (Tổng quan,
    * Công việc cũng đọc — `useApi` gộp GET đang bay, máy chủ tính `myWork` một lần; badge nhận bản của trang qua `chiNghe`).

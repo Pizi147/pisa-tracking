@@ -24,5 +24,5 @@ export type SoViecCuaToi = { viec: number; viecQuaHan: number; canLamNgay: numbe
 export const ViecCuaToiCtx = createContext<SoViecCuaToi | null>(null);
 export const useSoViecCuaToi = () => useContext(ViecCuaToiCtx);
 /** GD-14: số thẻ chờ bạn duyệt (`/yeu-cau/dem` khung App đã tải cho badge / chuông) — ô "Chờ duyệt ›" Tổng quan Quản trị đọc từ đây, không GET lần nữa. */
-export const DemYeuCauCtx = createContext<{ cho: number; quaHan: number } | null>(null);
+export const DemYeuCauCtx = createContext<{ cho: number; quaHan: number; choPhamVi?: number } | null>(null);
 export const useDemYeuCau = () => useContext(DemYeuCauCtx);

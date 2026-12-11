@@ -326,6 +326,21 @@ export async function runPrVaiATests(t: YThucTestKit) {
     assert(Array.isArray(d.chipChoDuyet(co)), 'hàng chip (PR-GVb J5 thay dòng phụ)');
   });
 
+  check('N210 · "Chờ bạn duyệt" của chuông / badge (`cuaToi`) chỉ đếm chi nhánh mình là Head / GĐCN: QT + Head CP = số hộp CP; QT thuần = 0; QL một chi nhánh = như cũ', () => {
+    const CP = branchOf('CP');
+    const qtHeadCp = { ...P.admin, grants: [...P.admin.grants, ...P.cpManager.grants.filter((g: any) => g.roleKey === 'manager')] };
+    const cua = yc.demYeuCau(qtHeadCp, { cuaToi: true });
+    const cp = yc.demYeuCau(qtHeadCp, { branchId: CP });
+    eq([cua.cho, cua.quaHan, cua.deBiet, cua.chip], [cp.cho, cp.quaHan, cp.deBiet, cp.chip], 'QT + Head CP: chuông = hộp CP');
+    eq(cua.cho, yc.hopChoDuyet(qtHeadCp, { branchId: CP }).dem['tat-ca'], 'chuông = chip Tất cả của trang chi nhánh CP');
+    const tatCa = yc.demYeuCau(qtHeadCp);
+    eq(cua.choPhamVi, tatCa.cho, '`choPhamVi` = mọi thẻ trong quyền (công tắc tải hộp Tổng quan chi nhánh khác)');
+    assert(tatCa.cho > cua.cho, `demo cần thẻ ngoài CP để phép kiểm có nghĩa: ${tatCa.cho} / ${cua.cho}`);
+    eq(yc.demYeuCau(P.admin, { cuaToi: true }).cho, 0, 'QT thuần: không có thẻ "của bạn"');
+    eq(yc.demYeuCau(P.mbManager, { cuaToi: true }).cho, yc.demYeuCau(P.mbManager).cho, 'Head một chi nhánh: như cũ');
+    eq(yc.demYeuCau(qtHeadCp, { cuaToi: true, branchId: MB }).cho, yc.demYeuCau(qtHeadCp, { branchId: MB }).cho, 'có branchId thì theo chi nhánh trang (cuaToi bỏ qua)');
+  });
+
   check('VAI-a (4b) · phủ định: QL MB hỏi chi nhánh CP → 403; GV không có phần hộp (chỉ cuaToi*)', () => {
     assertThrows(() => yc.demYeuCau(P.mbManager, { branchId: branchOf('CP') }), /ngoài phạm vi/, 'Head MB hỏi CP');
     const gv = yc.demYeuCau(P.coreTeacher, { branchId: MB });

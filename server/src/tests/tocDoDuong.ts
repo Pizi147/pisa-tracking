@@ -167,6 +167,7 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Công việc · panel duyệt', vai: ['QL', 'QT'], url: '/yeu-cau?hop=cho-duyet&boiCanh=1' },   // PANEL-MC: + chip SOS, điểm, Lịch sử · n
   { trang: 'Công việc', vai: ['GVCN', 'GVBM'], url: '/yeu-cau?hop=cua-toi' },
   { trang: 'Công việc', vai: MOI_VAI, url: '/yeu-cau/dem' },
+  { trang: 'Công việc · chuông', vai: ['QL', 'QT'], url: '/yeu-cau/dem?cuaToi=1' },   // N210: badge / chuông — chi nhánh mình là Head
   /* PR-VAI-a (Q12, Q16): Lớp tôi dạy thay Học viên cần hỗ trợ; badge việc quá hạn của GV. */
   { trang: 'Tổng quan GV', vai: ['GVCN', 'GVBM', 'GVCN_THUONG'], url: '/tong-quan/lop-toi-day?ct=ft' },
   { trang: 'Tổng quan GV', vai: ['GVCN_THUONG'], url: '/tong-quan/lop-toi-day?ct=thuong' },
@@ -917,6 +918,7 @@ export const TRAN: Record<string, number> = {
   'GVBM /yeu-cau/dem': 13,   // TL-NEN: đo 3 (trước 13)
   'GVCN_THUONG /yeu-cau/dem': 13,   // TL-NEN: đo 3 (trước 13)
   'QT /yeu-cau/dem': 15,   // TL-NEN: đo 5 (trước 15)
+  'QL /yeu-cau/dem?cuaToi=1': 15, 'QT /yeu-cau/dem?cuaToi=1': 15,   // N210: cùng câu với không lọc (lọc chi nhánh Head trong JS)
   'QL /mgmt-tasks': 17,
   'QT /mgmt-tasks': 17,
   'CX /mgmt-tasks': 17,   // VH-1: đo 8 (main QL / QT 6: +1 người theo dõi, +1 nhóm)
@@ -1798,6 +1800,7 @@ export const TRAN_DONG: Record<string, number> = {
   'GVBM /yeu-cau/dem': 51,   // đo 1
   'GVCN_THUONG /yeu-cau/dem': 53,   // đo 3
   'QT /yeu-cau/dem': 80,   // đo 30
+  'QL /yeu-cau/dem?cuaToi=1': 81, 'QT /yeu-cau/dem?cuaToi=1': 80,   // N210: như không lọc
   'GVCN_THUONG /tong-quan/lop-toi-day?ct=thuong': 1707,   // đo 1313
   'GVCN /tong-quan/lop-toi-day/o?ct=ft&classId={lopFT}&cot=duoiKyVong': 1709,   // đo 1314
   'GVCN /tong-quan/lop-toi-day/o?ct=ft&classId={lopFT}&cot=bai-qua-han': 1736,   // đo 1335
@@ -2593,7 +2596,7 @@ export const TAI_TRANG: Record<string, { vai: Vai; urls: string[]; tran: number 
      (hai GET đó nay chỉ ở Hồ sơ GV của chính mình). LG-7: bỏ mục 'GV trang Tổng quan' (đo 109 câu / 5 GET) — Head tutor (không Công việc) mở trang đầu = khung 'Lớp của tôi' rỗng, chỉ /demo/session (0 GET thêm). */
   'GV trang đầu Công việc': {
     vai: 'GVCN', tran: 56,   // GD-1: đo 43 câu / 3 GET (Tổng quan GV cũ đo 109 câu / 5 GET) → max(43 + 10, ⌈43 × 1,3⌉)
-    urls: ['/demo/session', '/my-work', '/yeu-cau/dem'],
+    urls: ['/demo/session', '/my-work', '/yeu-cau/dem?cuaToi=1'],
   },
   /* GD-8a: trang đầu TVV = Công việc + HV của tôi — `/tong-quan/tvv/em` (em + chỉ số) thay `/tong-quan/tvv` + `/tong-quan/hoc-vien`; việc từng em từ `/my-work` đã nạp. */
   'TVV trang đầu Công việc': {
@@ -2608,11 +2611,11 @@ export const TAI_TRANG: Record<string, { vai: Vai; urls: string[]; tran: number 
     /* OV-15h1: GET dữ liệu 4 → 2 — Lớp cần chú ý + Tuần này + Trễ chấm thành một `/tong-quan/ql`; Cần bạn quyết giữ `/tong-quan/quan-ly` (gộp khung). */
     /* UI-TONG-QUAN: Tổng quan V5 — một `/tong-quan/v5` (chỉ số + Lớp cần chú ý + Trễ chấm) · Chờ bạn duyệt dòng gọn · GV cần chú ý (bảng Phân tích GV). */
     /* NHẸ HƠN PR-3: khối Giáo viên + Lớp cần chú ý đọc Công việc "Tất cả" (`/my-work?branchId&nguoi=tat-ca`, chính URL trang Công việc) THAY `/phan-tich/giao-vien`. */
-    urls: ['/demo/session', '/ref/branches', '/yeu-cau/dem', '/tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0', '/yeu-cau?hop=cho-duyet&branchId={cn}'],
+    urls: ['/demo/session', '/ref/branches', '/yeu-cau/dem?cuaToi=1', '/tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0', '/yeu-cau?hop=cho-duyet&branchId={cn}'],
   },
   'QT trang Tổng quan (Toàn hệ thống)': {
     vai: 'QT', tran: 151,   // TQ-QT-NHE A2: như QL — đo 116; trang + badge 132 → 116 · TQ-QT-NHE: đo 100 (trước 101) → max(100 + 10, ⌈100 × 1,3⌉) · NHẸ HƠN PR-3 (PTA #1994, rà #2002): Tổng quan Quản trị Toàn hệ thống — đo 101 → max(101 + 10, ⌈101 × 1,3⌉)
-    urls: ['/demo/session', '/ref/branches', '/yeu-cau/dem', '/tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0', '/yeu-cau?hop=cho-duyet'],
+    urls: ['/demo/session', '/ref/branches', '/yeu-cau/dem?cuaToi=1', '/tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0', '/yeu-cau?hop=cho-duyet'],
   },
   'CX trang Tổng quan': {
     vai: 'CX', tran: 80,   // NHẸ HƠN PR-3: `gon=1` + "Em cần chú ý" (sos23) — đo 61 (không đổi) ·   // CHUONG-V2: bỏ /notifications khỏi lượt mở trang — đo 61 → max(61 + 10, ⌈61 × 1,3⌉) ·   // RA-DOC-0611: đo 109 (trước 111) → max(109 + 10, ⌈109 × 1,3⌉)
