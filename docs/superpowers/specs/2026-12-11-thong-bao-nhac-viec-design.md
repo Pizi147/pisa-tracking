@@ -1,6 +1,6 @@
 # Thiết kế: Thông báo + Nhắc việc (N209 · N210 · N211)
 
-Ngày 11/12/2026 · PTA Plan brainstorm với chủ SP · trạng thái: **chờ chủ SP duyệt**
+Ngày 11/12/2026 · PTA Plan brainstorm với chủ SP · trạng thái: **chủ SP duyệt 11/12** ("không thì làm đi") — PTA rà lại một vòng, bổ sung mục 4.4–4.6
 
 ## 1. Vì sao (lời chủ SP 11/12)
 
@@ -31,20 +31,21 @@ Push: mỗi tin chuông đều đẩy bản sao (`server/src/platform/dayTin.ts`
 ## 4. Thiết kế
 
 ### 4.1 Nhắc việc (mới)
-- Nút tròn góc **dưới trái**, mọi trang, badge số = **Hôm nay + Muộn** (0 thì không badge). 375: cùng góc, không che chân lưu / thanh nút (builder kiểm).
+- Nút tròn góc **dưới trái**, mọi trang, badge số = **số việc khác nhau trong 3 tab** (Khẩn chưa tới hạn vẫn đếm; một việc ở 2 tab đếm 1; 0 thì không badge). 375: cùng góc, không che chân lưu / thanh nút (builder kiểm).
 - Bấm → hộp 3 tab: **Quan trọng** (Khẩn + bị trả lại) · **Hôm nay** (hạn hôm nay) · **Muộn** (quá hạn). Trong tab xếp theo hạn, gấp nhất trên.
 - Mỗi dòng **một việc cụ thể**: hành động + tên em · lớp · kỹ năng · hạn (ngày cụ thể vì là hạn). Việc gom nhiều HV ("Phương án · 3 HV") → dòng ghi rõ "3 HV: Thiên, Hà Linh, Minh".
 - Bấm dòng → mở **panel việc tại chỗ** (cùng panel Công việc). Chân hộp: "Mở Công việc ›".
 - Nguồn: **bản `/my-work` App đã tải** cho badge (0 request thêm) — cùng hàm phân loại hạn với Công việc; xong việc ở đâu thì ở đây mất theo.
+- Chuông **bỏ khối "Việc cần làm"** (GD-19) — việc chỉ còn ở Nhắc việc + Công việc, không hai chỗ cùng báo việc.
 - Head: thẻ **Chờ bạn duyệt** của chi nhánh mình là Head vào tab theo hạn duyệt (N210).
 
 ### 4.2 Thông báo (chuông) — chỉ những gì liên quan tới mình
 - Giữ: **việc mới giao cho mình · việc bị trả lại · Khẩn / SOS · được tag · được thêm vào theo dõi · việc mình giao / theo dõi đã xong · yêu cầu của mình được duyệt / từ chối**.
 - Bỏ: nhắc hạn / quá hạn (đã ở Nhắc việc), tin "để biết" chỉ là nhật ký (xem ở hồ sơ HV / nhật ký Case). Bảng phân loại: mục 5.
 - Mỗi tin đọc là hiểu: **[loại] · tên em · lớp · việc · (hạn)**, bấm mở đúng việc / hồ sơ tại chỗ.
-- **Pop-up góc trái** khi tin mới đến (lúc đang mở PISA): 1 ô, ~6 giây rồi mờ tắt; rê chuột thì giữ; nhiều tin cùng lúc → một ô "5 tin mới" (bấm mở chuông).
+- **Pop-up góc trái** khi tin mới đến (lúc đang mở PISA): 1 ô ngay TRÊN nút Nhắc việc (không che nút), ~6 giây rồi mờ tắt; rê chuột thì giữ; nhiều tin cùng lúc → một ô "5 tin mới" (bấm mở chuông).
 - **Tab trình duyệt "(n)"** = số tin chuông chưa đọc; mở chuông xem / "Đã xem hết" thì hết.
-- **Push** dùng đúng các loại giữ lại, câu chữ như tin; một người một lần một tin gộp (giữ `gopTheoNguoi`).
+- **Push chỉ cho nhóm "việc cho mình"** (gồm Khẩn / SOS, tag); nhóm "để biết" chỉ vào chuông, không đẩy. Câu chữ như tin; một người một lần một tin gộp (giữ `gopTheoNguoi`).
 - Sửa bố cục "Xem tất cả" vỡ (N211): một cột, nhóm theo ngày, giờ không đè chữ.
 
 ### 4.3 Số khớp nhau (N210)
@@ -61,6 +62,20 @@ Push: mỗi tin chuông đều đẩy bản sao (`server/src/platform/dayTin.ts`
 | **Bỏ — chỉ nhật ký** | huy_vang, tu_doi_lich, discipline_de_biet, case_dong_gv, schedule_move, vang_lop, doi_lich_mt, doi_lich_thuong, doi_lich_lop, duyet_tu_duyet, huy_lenh, phan_cong_gvcn, doi_tvv, bc_ph_du, bao_ph_xu_ly, phoi_hop, ket_thuc_lop | builder rà từng loại: loại nào thực ra sinh việc thì chuyển lên "Giữ" và báo PTA |
 
 Ước 14 ngày: giữ ~2 800 / 3 807 tin, nhưng push + pop-up gộp theo lô; "Có kết quả" chỉ tới người giao / theo dõi.
+
+### 4.4 Phân loại theo TỪNG chỗ gửi, không theo `kind`
+`kind` hiện gom nhiều ý (vd `giao_viec` = việc mới, chuyển lớp, "nhắc bạn trong bình luận", "Có kết quả", cập nhật nhận tin). Builder rà **88 chỗ gọi `notify` / `notifyLo`**
+(`grep -rn "notify\(Lo\)\?(" server/src`), gắn mỗi chỗ một nhóm `viec | biet | bo` (một hằng ở `notify`, không cột DB mới nếu `kind` + nhóm đủ), lập bảng chỗ gọi → nhóm → người nhận
+trong `khop-khac.md`. Chỗ không chắc → ghi [XM], PTA hỏi chủ SP, không tự xếp.
+
+### 4.5 Ngày chuyển (deploy)
+Tin cũ không đổi trong DB; số "(n)" và chuông **chỉ đếm tin nhóm viec / biet tạo sau ngày chuyển** (hoặc đánh dấu đã đọc mọi tin cũ lúc deploy — builder chọn cách ít câu hơn), để ngày đầu GV không thấy "(50)".
+
+### 4.6 Tách PR (thứ tự)
+1. **PR-TB1 N210** (máy chủ + số, không đổi bố cục): "Chờ bạn duyệt" theo chi nhánh Head — làm ngay, không cần mockup.
+2. **PR-TB2 phân loại tin** (máy chủ): bảng 4.4, dừng tạo nhóm `bo`, push chỉ nhóm `viec`, câu chữ tin rõ (em · lớp · việc · hạn), ngày chuyển 4.5. Không cần mockup (chữ đổi theo mẫu sẵn).
+3. **Mockup** `thiet-ke/2026-12-1x-nhac-viec/`: nút + hộp Nhắc việc, pop-up, chuông mới + "Xem tất cả" (N211) — 1440 + 375, tối, trạng thái 0 / nhiều / tin mới / nhiều tin. Chủ SP duyệt.
+4. **PR-TB3 giao diện** theo mockup đã duyệt (một màn một PR nếu tách được: Nhắc việc · chuông).
 
 ## 6. Ràng buộc
 
