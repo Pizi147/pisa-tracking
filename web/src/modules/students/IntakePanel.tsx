@@ -1,6 +1,7 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { api } from '../../lib/api.ts';
+import { taoXemTruoc } from '../../lib/luuChac.ts';
 import { hoanTacXoaLo, lamMoiHocVien } from '../../lib/thungRac.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { useToast } from '../../ui/Toast.tsx';
@@ -118,6 +119,8 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
   const [daDan, setDaDan] = useState<{ text: string; cach: CachDoc | null } | null>(null);
   // Khoá idempotency giữ nguyên trong một lần thêm (bấm hai lần / thử lại sau lỗi mạng không tạo trùng); thêm xong thì đổi khoá.
   const idempotencyKey = useRef(moiKhoa());
+  /** N205 A05: các dòng ĐẦU TIÊN gửi theo khoá đang giữ — máy chủ báo lô đó đã lưu (409 `loTruoc`) thì bỏ đúng các dòng ấy khỏi lưới. */
+  const loDaGui = useRef<Row[] | null>(null);
 
   const pv = preview;
   /* TVV-THEM: danh sách TVV chi nhánh lớp (từ xem trước) giữ qua lúc gõ — xem trước về null mỗi lần sửa, ô không được nháy trống. */
@@ -149,21 +152,21 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
   };
   const cach = daDan?.cach ?? null;
 
-  const runPreview = useCallback(async () => {
-    if (!classId) { setPreview(null); return; }
-    try {
-      const r = await api.post<Preview>('/intake/preview', { rows, classId, defaultStartWeek: tuanChung || null });
+  /* Xem trước chạy TỰ ĐỘNG: người nhập thấy dòng nào cần sửa ngay khi vừa dán hoặc gõ xong, không đợi bấm Thêm.
+     N205 A06: phản hồi / lỗi của lưới, lớp, tuần cũ bị bỏ ngay khi đầu vào đổi (kể cả trong 400 ms chờ) hay panel đóng. */
+  const xemTruoc = useMemo(() => taoXemTruoc<{ rows: Row[]; classId: number; tuan: string }, Preview>(
+    (x) => api.post<Preview>('/intake/preview', { rows: x.rows, classId: x.classId, defaultStartWeek: x.tuan || null }),
+    (r, x) => {
       setPreview(r);
-      setTvv({ ds: r.tvv ?? [], macDinh: r.tvvMacDinh ?? null, dong: rows.map((_, i) => r.rows.find((x) => x.row === i + 1)?.consultantUserId) });
+      setTvv({ ds: r.tvv ?? [], macDinh: r.tvvMacDinh ?? null, dong: x.rows.map((_, i) => r.rows.find((y) => y.row === i + 1)?.consultantUserId) });
       setMonCfg({ ds: r.monLop ?? null, co: !!r.coTheDoiMon });
-    } catch (e: any) { toast.push('error', e.message); }
-  }, [rows, classId, tuanChung, toast]);
-
-  /* Xem trước chạy TỰ ĐỘNG: người nhập thấy dòng nào cần sửa ngay khi vừa dán hoặc gõ xong, không đợi bấm Thêm. */
+    },
+    (e: any) => toast.push('error', e?.message)), [toast]);
+  useEffect(() => xemTruoc.huy, [xemTruoc]);
   useEffect(() => {
-    const t = setTimeout(() => { void runPreview(); }, 400);
-    return () => clearTimeout(t);
-  }, [runPreview]);
+    if (!classId) { xemTruoc.huy(); setPreview(null); return; }
+    xemTruoc.doi({ rows, classId, tuan: tuanChung });
+  }, [rows, classId, tuanChung, xemTruoc]);
 
   const vanDe = (i: number) => (dongTrong(rows[i]) ? [] : pv?.rows.find((x) => x.row === i + 1)?.issues ?? []);
   const coLoi = (i: number) => vanDe(i).some((x) => x.muc === 'loi');
@@ -177,12 +180,13 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
     setBusy(true);
     /* RA-LUONG-13: chụp đúng các dòng đã gửi — trong lúc chờ người dùng có thể sửa / dán đè lưới; bỏ dòng theo ĐỐI TƯỢNG đã gửi, không theo chỉ số lưới hiện tại. */
     const gui = rows;
+    loDaGui.current ??= gui;
     try {
       const r = await api.post<KetQua>('/intake/commit', {
         rows: gui, classId, defaultStartWeek: tuanChung || null, idempotencyKey: idempotencyKey.current, monDangKy: monCfg?.co ? mon : null,
       });
       /* K2-21: panel Ở LẠI — bỏ các dòng đã thêm, giữ dòng còn lỗi để sửa rồi thêm tiếp (khoá mới, không trả lại kết quả cũ). */
-      idempotencyKey.current = moiKhoa();
+      idempotencyKey.current = moiKhoa(); loDaGui.current = null;
       const daThem = new Set(gui.filter((_, j) => r.hangDaThem.includes(j + 1)));
       doiLuoi((rs) => { const con = rs.filter((x) => !daThem.has(x)); return con.length ? con : [{}]; });
       setMoDong(null);
@@ -203,7 +207,15 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
       }
       else toast.push('info', t('Chưa thêm được dòng nào — xem cột Trạng thái.'));
     } catch (e: any) {
-      toast.push('error', e.message);        // giữ nguyên lưới đang nhập để thử lại
+      const truoc: KetQua | undefined = e?.status === 409 ? e.details?.loTruoc : undefined;
+      if (truoc && loDaGui.current) {
+        /* N205 A05: lô gửi trước (mất phản hồi) ĐÃ lưu, lưới đã khác lô đó — bỏ đúng các dòng lô đó đã thêm (dòng sửa sau vẫn ở lại), khoá mới cho lần Thêm sau. */
+        const daThem = new Set(loDaGui.current.filter((_, j) => truoc.hangDaThem.includes(j + 1)));
+        idempotencyKey.current = moiKhoa(); loDaGui.current = null;
+        doiLuoi((rs) => { const con = rs.filter((x) => !daThem.has(x)); return con.length ? con : [{}]; });
+        if (truoc.added > 0) { onDone(); classes.reload(); }
+        toast.push('info', t('Lô gửi trước đã lưu {n} học viên — kiểm lại lưới rồi bấm Thêm lần nữa.', { n: truoc.added }));
+      } else toast.push('error', e.message);        // giữ nguyên lưới + khoá (lô có thể đã lưu): thử lại không tạo trùng
     } finally { setBusy(false); }
   };
 

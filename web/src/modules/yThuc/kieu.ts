@@ -24,6 +24,8 @@ export type ViPhamV4 = {
   vaoLichSu?: string;
   /** UI-3: số tệp bằng chứng (chỉ tab HV — `yThucHocVien`). */
   soTep?: number;
+  /** N205 A04: phiên bản (`updatedAt ?? createdAt`) gửi kèm khi sửa — lệch → 409. */
+  createdAt: string; updatedAt: string | null;
 };
 
 /**

@@ -95,7 +95,8 @@ export async function runPrNenPanelTests(t: YThucTestKit) {
     assert(d.docNhap(k, 'v', 'o') === undefined, 'đăng xuất phải xoá nháp');
     d.datChuNhap(khoGia(true), 'x'); d.datChuNhap(null, 'x');
     const ss = docSach('web/src/lib/session.tsx');
-    assert(/if \(session && !session\.loiKetNoi\) datChuNhap\(khoPhien\(\), session\.authenticated \? `\$\{session\.user\?\.id\}\|\$\{session\.gocNhin\?\.dangChon \?\? ''\}` : 'khach'\)/.test(ss),
+    /* N205 A07: chủ nháp tính một lần (`chuPhien`) — cũng là khoá báo đổi phiên giữa các tab. */
+    assert(/const chuPhien = session && !session\.loiKetNoi \? \(session\.authenticated \? `\$\{session\.user\?\.id\}\|\$\{session\.gocNhin\?\.dangChon \?\? ''\}` : 'khach'\) : null;\s+if \(chuPhien\) datChuNhap\(khoPhien\(\), chuPhien\)/.test(ss),
       'session.tsx phải đặt chủ nháp = người + góc nhìn khi phiên đã tải (không khi lỗi mạng — mất mạng không được xoá chữ)');
   });
 

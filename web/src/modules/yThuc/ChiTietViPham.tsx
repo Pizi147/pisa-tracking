@@ -17,6 +17,7 @@ export type ViolationDetail = {
   category: string; skill: string | null; occurredOn: string; ten: string; moTa: string; description: string;
   /** N82: mọi nhóm / kỹ năng (`category` / `skill` = giá trị đầu). */ categories: string[]; skills: string[];
   /** TINH-HINH: "Chỉ nhắc nhở". */ chiNhac?: boolean;
+  /** N205 A04: phiên bản (`updatedAt ?? createdAt`) gửi kèm khi sửa. */ createdAt: string; updatedAt: string | null;
   canEdit: boolean; attachmentCount: number;
   measures: { id: number; kindLabel: string; status: string; statusLabel: string }[];
   history: { id: number; field: string; oldValue: string | null; newValue: string | null; actorUserId: number | null; actorName: string | null; createdAt: string }[];

@@ -10,7 +10,7 @@ const KhaiBacPanel = lazyHop(() => import('./KhaiBacPanel.tsx').then((x) => x.Kh
 const XacNhanXuLyPanel = lazyHop(() => import('./XacNhanXuLyPanel.tsx').then((x) => x.XacNhanXuLyPanel));
 const RecordViolationPanel = lazyHop(() => import('./RecordViolationPanel.tsx').then((x) => x.RecordViolationPanel));
 
-export type ViolationChoSua = Pick<ViolationDetail, 'id' | 'studentId' | 'category' | 'skill' | 'categories' | 'skills' | 'occurredOn' | 'ten' | 'moTa' | 'chiNhac'>;
+export type ViolationChoSua = Pick<ViolationDetail, 'id' | 'studentId' | 'category' | 'skill' | 'categories' | 'skills' | 'occurredOn' | 'ten' | 'moTa' | 'chiNhac' | 'createdAt' | 'updatedAt'>;
 
 /** Một state duy nhất cho MỌI panel Ý thức — mở mới thay cũ, không bao giờ chồng hai panel cùng lúc (G-8, YT-13). */
 export type PanelYThuc =

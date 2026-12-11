@@ -1676,18 +1676,20 @@ check('Nhập ngoài phạm vi quyền bị chặn ở server', () => {
 });
 /* N47 (chủ SP 16/11): mặc định tuần bắt đầu của lớp đã chạy nay là tuần này — các phép kiểm chuỗi dưới đây ghi tuần khai giảng tường minh (dữ liệu sau dựa vào). */
 const kgMb101 = (conn.prepare('SELECT start_date FROM classes WHERE id = ?').get(classId('MB FT 101')) as any).start_date as string;
+/* N205 A05: lần thử lại gửi Y NGUYÊN lô (cùng khoá = cùng dữ liệu) — giữ đối tượng này cho phép kiểm "Bấm hai lần" bên dưới. */
+const loIntake1 = {
+  classId: classId('MB FT 101'), defaultStartWeek: kgMb101,
+  rows: [
+    { fullName: 'Học Viên Nhập Một', target: 6.5, dob: '01/02/2009', email: emailThu(),
+      entryListening: 5, entryReading: '5.5', entryWriting: '-', baselineScore: '5.0' },
+    { fullName: '' },
+    { fullName: 'Học Viên Nhập Hai', email: emailThu(), dob: '2010-01-01' },
+  ],
+  idempotencyKey: 'test-intake-1',
+};
 check('Ghi thật: tạo học viên, enrollment và lộ trình; bỏ qua dòng lỗi', () => {
   const before = (conn.prepare('SELECT COUNT(*) n FROM students').get() as any).n;
-  const r = intake.commitIntake(P.admin, {
-    classId: classId('MB FT 101'), defaultStartWeek: kgMb101,
-    rows: [
-      { fullName: 'Học Viên Nhập Một', target: 6.5, dob: '01/02/2009', email: emailThu(),
-        entryListening: 5, entryReading: '5.5', entryWriting: '-', baselineScore: '5.0' },
-      { fullName: '' },
-      { fullName: 'Học Viên Nhập Hai', email: emailThu(), dob: '2010-01-01' },
-    ],
-    idempotencyKey: 'test-intake-1',
-  });
+  const r = intake.commitIntake(P.admin, loIntake1);
   const after = (conn.prepare('SELECT COUNT(*) n FROM students').get() as any).n;
   assert(r.added === 2 && r.skipped === 1, `Kỳ vọng thêm 2 bỏ 1, thực tế thêm ${r.added} bỏ ${r.skipped}`);
   assert(after === before + 2, 'Số học viên trong database không khớp');
@@ -1724,15 +1726,7 @@ check('Ghi thật: tạo học viên, enrollment và lộ trình; bỏ qua dòng
 });
 check('Bấm hai lần hoặc thử lại không tạo học viên trùng', () => {
   const before = (conn.prepare('SELECT COUNT(*) n FROM students').get() as any).n;
-  const again = intake.commitIntake(P.admin, {
-    classId: classId('MB FT 101'), defaultStartWeek: kgMb101,
-    rows: [
-      { fullName: 'Học Viên Nhập Một', target: 6.5, dob: '01/02/2009', email: emailThu() },
-      { fullName: '' },
-      { fullName: 'Học Viên Nhập Hai', email: emailThu(), dob: '2010-01-01' },
-    ],
-    idempotencyKey: 'test-intake-1',
-  });
+  const again = intake.commitIntake(P.admin, loIntake1);
   const after = (conn.prepare('SELECT COUNT(*) n FROM students').get() as any).n;
   assert(after === before, `Gửi lại cùng khoá đã tạo thêm ${after - before} học viên`);
   assert(again.added === 2, 'Kết quả lần gửi lại phải giống lần đầu');
@@ -10301,6 +10295,9 @@ await runPrN198Tests({ check, checkAsync, assert, conn, P, TODAY, classId } as a
 /* N203 (chủ SP 10/12): việc / Case quá hạn > 30 ngày tự đóng (thử · ghi · mở lại); việc học thuật không cho CX. */
 const { runPrN203Tests } = bocTep('prN203', await import('./prN203.tests.ts'));
 await runPrN203Tests({ check, assert, conn, P, TODAY } as any);
+/* N205 (báo cáo rà soát ngoài sau #2857, chủ SP 11/12): nháp Trả lại cả lần · phiên bản sửa vi phạm · khoá nhập HV · xem trước nhập HV. */
+const { runPrN205Tests } = bocTep('prN205', await import('./prN205.tests.ts'));
+await runPrN205Tests({ check, checkAsync, assert, conn, TODAY, P, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

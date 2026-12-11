@@ -9,7 +9,7 @@ import { TRAN_CHU_DAI, hanTai, hanTheoNgay } from '../../../shared/domain/index.
 import { xoaNho } from '../platform/nguCanhRequest.ts';
 import { baoKhiGhiViPham, dangBatBuoc, laGvcnDangHoc } from './xuLy.ts';
 import type { Principal } from '../permissions.ts';
-import { badRequest, loi, chuTuDo, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
+import { badRequest, conflict, loi, chuTuDo, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { currentCycle } from '../fasttrack/cycles.ts';
@@ -466,16 +466,27 @@ export function noteMeasureChange(violationId: number, oldMeasureId: number | nu
  * V09 — sửa mô tả · nhóm · môn · ngày xảy ra. Mỗi trường ĐỔI ghi một dòng lịch sử (cũ → mới); không đổi gì thì không ghi.
  * V10 — người sửa: người ghi (vi phạm của chính mình), GVCN của lớp, Quản lý trong phạm vi.
  */
+/** N205 A04 (rà ngoài sau #2857): sửa trên bản cũ — câu 409 + bản đang có (web giữ nháp, hiện bản mới; lưu lại theo `capNhatLuc` mới = người dùng đã xem). */
+const VUA_SUA_VP = 'Vi phạm vừa được người khác sửa — xem bản mới rồi lưu lại.';
+const banMoiVp = (r: any) => {
+  const tm = tachTenMoTa(r.ten, r.description, r.category);
+  return { capNhatLuc: (r.updated_at ?? r.created_at) as string, ten: tm.ten, moTa: tm.moTa, occurredOn: r.occurred_on as string, skills: kyNangViPham(r) };
+};
+
 export function editViolation(p: Principal, id: number, patch: {
   ten?: string | null; description?: string; category?: string; skill?: string | null; occurredOn?: string | null;
   /** N82: nhiều nhóm / kỹ năng (thay `category` / `skill`; `skills: []` = để trống). */
   categories?: string[]; skills?: string[];
   /** TINH-HINH: đổi Vi phạm ↔ Nhắc nhở (ngày ghi giữ — luật tự tính lại). */
   chiNhac?: boolean;
+  /** N205 A04: phiên bản lúc mở form (`updatedAt ?? createdAt`) — khác bản đang có → 409 kèm bản mới, không ghi gì; `undefined` (máy cũ) = không so trước. */
+  capNhatLuc?: string;
 }): ViolationView {
   const row = loadRow(id);
   /* TL-1 (N61): người nhận việc "Vi phạm bị trả lại" sửa / xoá được đúng vi phạm đó dù không xem được cả hồ sơ em — quyền theo việc trước, xem sau. */
   if (!canEditViolation(p, row)) { requireViewStudent(p, row.student_id); throw forbidden(EDIT_VIOLATION_MESSAGE); }
+  const ban = row.updated_at ?? row.created_at;
+  if (patch.capNhatLuc !== undefined && patch.capNhatLuc !== ban) throw conflict(VUA_SUA_VP, banMoiVp(row));
 
   const nhomCu = nhomViPham(row), knCu = kyNangViPham(row);
   const categories = patch.categories === undefined && patch.category === undefined ? nhomCu as ViolationCategory[] : checkCategories(patch);
@@ -505,12 +516,18 @@ export function editViolation(p: Principal, id: number, patch: {
   if (!changes.length) return shapeViolation(row);
 
   tx(() => {
-    db()
+    /* N205 A04: phiên bản tăng ngặt (hai lần sửa trong cùng mili giây vẫn khác nhau) và so NGAY trong câu ghi — lời ghi khác chen giữa lúc đọc và lúc ghi
+       → 409, không ghi đè (lịch sử, nhật ký, tin chưa ghi gì). */
+    const luc = nowIso();
+    const banSau = luc > ban ? luc : new Date(Date.parse(ban) + 1).toISOString();
+    if (!db()
       /* Thành nhắc nhở: gỡ hạn xử lý đã chốt (chưa phản hồi) — nhắc nhở ngoài cửa trạng thái nên `chotHanXuLy` không tự gỡ. */
       .prepare(`UPDATE violations SET ten = ?, description = ?, category = ?, nhom_ds = ?, skill = ?, ky_nang_ds = ?, occurred_on = ?, chi_nhac = ?, updated_at = ?,
                   han_xu_ly = CASE WHEN ? = 1 AND phan_hoi_ngay IS NULL THEN NULL ELSE han_xu_ly END,
-                  rut_luc = CASE WHEN ? = 0 THEN NULL ELSE rut_luc END WHERE id = ?`)   // N125: vi phạm máy rút đổi lại thành vi phạm thường = ghi lại → tính
-      .run(ten, moTa, ...cotViPham(categories), ...cotViPham(skills), occurredOn, chiNhac ? 1 : 0, nowIso(), chiNhac ? 1 : 0, chiNhac ? 1 : 0, id);
+                  rut_luc = CASE WHEN ? = 0 THEN NULL ELSE rut_luc END WHERE id = ? AND COALESCE(updated_at, created_at) = ?`)   // N125: vi phạm máy rút đổi lại thành vi phạm thường = ghi lại → tính
+      .run(ten, moTa, ...cotViPham(categories), ...cotViPham(skills), occurredOn, chiNhac ? 1 : 0, banSau, chiNhac ? 1 : 0, chiNhac ? 1 : 0, id, ban).changes) {
+      throw conflict(VUA_SUA_VP, banMoiVp(loadRow(id)));
+    }
     for (const [field, from, to] of changes) addHistory(id, field, from, to, p.userId);
     chotHanXuLy([row.student_id]);
     writeAudit({
