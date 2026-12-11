@@ -34,7 +34,7 @@ Làm:
    - Việc chính nên là **một việc cho cả lần chuyển** (lớp nguồn → lớp đích, cùng tuần) hay mỗi HV một việc? Khuyến nghị một phương án kèm tình huống thật (15 HV chuyển cùng lớp).
    - Việc chính có nên nằm trong danh sách "đang làm" của người ra lệnh không, khi người đó không còn gì phải làm? (gợi ý: việc chính chỉ là khung tuyến, tự xong theo việc con, không là việc cần làm của ai; người ra lệnh thấy ở Đang theo dõi.)
    - Vì sao panel việc chính chỉ hiện "Giao việc · Thực hiện" mà không hiện việc con — lỗi nối tuyến hay hiển thị? (tái hiện trên demo + bản chép thật).
-   - Việc **BPXL Nhận thông tin** (N73, L30) không có trong luồng chủ SP vừa nói → nêu rõ đầu ra của nó, đếm số việc thật, đề xuất GIỮ / BỎ để chủ SP chốt (không tự bỏ).
+   - Việc **BPXL Nhận thông tin** (N73, L30): **GIỮ** — chủ SP 11/12: "BPXL vẫn cần nhận thông tin khi chuyển lớp nhé". Tuyến tối giản = Head xác nhận → GVCN / GVBM bàn giao · TVV báo PH · BPXL nhận thông tin.
    - Mọi việc con có nút Quay lại việc chính (④) — liệt kê loại nào đang thiếu.
 4. Ước số việc / số dòng danh sách giảm được + tác động compute `/my-work`.
 
