@@ -34,6 +34,7 @@ import { banChupBaoPh, noiDungNguonTvv } from './phoiHop.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
 import { coTheTraLai, dongTheoDuongSanCo, traLaiDangMo } from './traLai.ts';
 import { gopFinalVaoChuyenLop } from '../classes/lienPhongBan.ts';
+import { moLaiTheoBaoPh, tuXongTheoBaoPh } from './xuLy.ts';
 /** LPB-0: tên việc nguồn chuyển lớp (khớp `NHAN_BAO_PH_CL.moi`, lienPhongBan — hằng chữ để không đọc vòng import lúc nạp). */
 const NHAN_CHUYEN_LOP = 'Chuyển lớp';
 
@@ -540,6 +541,7 @@ export function moLaiBaoPh(p: Principal, id: number, o: { traVe?: boolean } = {}
   tx(() => {
     if (!db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo' WHERE id = ? AND trang_thai = 'xong'`).run(id).changes) throw conflict('Việc vừa được cập nhật — mở lại.');
     nguonTheoViecTvv(p, v, 'mo');   // BAOPH-0: dòng nguồn (Trao đổi gia đình / kết quả Test) mở theo — như ghi "Chưa liên hệ được" trước CV-M2
+    if (v.measure_id != null) moLaiTheoBaoPh(v.measure_id, p.userId);   // N204 ⑤: việc chính tự xong theo việc này → mở lại
     ghiLan('bao_ph', id, 'mo_lai', null, null, p.userId);
     boNguoiLucXong(`bao-ph:${id}`);   // XM-2
     writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph_mo_lai', entityType: 'viec_bao_ph', entityId: id, entityLabel: `${v.student_code} · Mở lại Trao đổi với PH · ${v.nhan}` });
@@ -686,6 +688,8 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
       /* B-6 (N24 ②): ghi lại lần liên hệ trên việc đã bỏ = việc mở lại / xong → xoá dấu "bỏ" (không vừa xong vừa mang lý do bỏ). */
       db().prepare('UPDATE viec_bao_ph SET trang_thai = ?, bo_ly_do = NULL, bo_ly_do_chu = NULL, bo_boi = NULL, bo_luc = NULL WHERE id = ?').run(sau, id);
       nguonTheoViecTvv(p, x, sau, { ngay, ghiChu });   // BAOPH-0: lượt Phối hợp / Xét lại đọc kết quả TVV
+      /* N204 ⑤: việc con cuối của tuyến vi phạm cần duyệt xong → việc chính "Thực hiện xử lý" nhận kết quả + tự Hoàn thành. */
+      if (sau === 'xong' && x.measure_id != null && x.tinh_hinh_id == null && x.phoi_hop_id == null) tuXongTheoBaoPh(x.measure_id, ngay, ghiChu, p.userId);
       if (x.tinh_hinh_id != null) {
         /* TINH-HINH: kết quả về GV đã báo (chuông khi Đã báo PH). */
         db().prepare(`UPDATE tinh_hinh_hoc_tap SET trang_thai = ? WHERE id = ? AND trang_thai != 'rut'`).run(sau, x.tinh_hinh_id);

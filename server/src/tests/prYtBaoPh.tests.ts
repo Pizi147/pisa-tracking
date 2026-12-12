@@ -24,7 +24,7 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
   const bp: any = await import('../yThuc/baoPhTvv.ts');
   const att: any = await import('../platform/attachments.ts');
   const { myWork } = await import('../worklist/mywork.ts');
-  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, soCauSql, trongBoNho } = await import('../platform/nguCanhRequest.ts');
   const chuong: any = await import('../../../shared/domain/chuong.ts');
   const hang = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const gvbm = P.w1Teacher; const gvcn = P.coreTeacher; const ql = P.mbManager;
@@ -88,6 +88,43 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
     xu.guiDeXuat(gvcn, nhap.id); yc.duyetYeuCau(ql, theYc('y_thuc', nhap.id));
     thucHien(nhap.id);
     assert(viecCuaXl(nhap.id).trang_thai === 'mo', 'WL 3: TVV vẫn báo');
+  }));
+
+  const ht: any = await import('../worklist/hoanThanh.ts'); const gv: any = await import('../worklist/giaoViec.ts');
+  await checkAsync('N204-5 · WL 3 Head đã duyệt: Trao đổi với PH Hoàn thành → việc chính "Thực hiện xử lý" nhận Kết quả + tự Hoàn thành; mở lại → mở lại theo; Kết quả có sẵn giữ; người tự bấm lại thì không đụng', () => thu(() => {
+    const wl3 = (): number => {
+      const sid = moiEm();
+      const nhap = xu.deXuat(gvcn, sid, { kind: 'wl_3', violationIds: [vp(sid)], note: 'Vi phạm lặp lại, cần WL 3' });
+      att.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/wl3', displayName: 'Biên bản' });
+      xu.guiDeXuat(gvcn, nhap.id); yc.duyetYeuCau(ql, theYc('y_thuc', nhap.id));
+      return nhap.id;
+    };
+    const tt = (mid: number) => hang('SELECT status FROM discipline_measures WHERE id = ?', mid)[0].status;
+    const kqChinh = (mid: number) => hang(`SELECT noi_dung FROM viec_ket_qua WHERE loai = 'da_thuc_hien' AND ref_id = ?`, mid)[0]?.noi_dung;
+    const mid = wl3(); const v = viecCuaXl(mid);
+    const kq = 'Đã gọi bố HV, bố hứa nhắc HV không dùng điện thoại trong giờ.';
+    bp.ghiKetQuaBaoPh(tvv, { viecIds: [v.id], ketQua: 'da_bao', ngay: TODAY, ghiChu: kq });
+    xoaNho();
+    const c = gv.xemGiaoViec(gvcn, 'da_thuc_hien', mid);
+    assert(tt(mid) === 'done' && c.hoanThanh?.xong === true && c.ketQua?.noiDung === kq, `việc chính chưa tự xong / chưa nhận Kết quả: ${tt(mid)} · ${c.ketQua?.noiDung}`);
+    assert(c.lichSu.some((l: any) => l.truong === 'tu_xong'), 'Nhật ký việc chính thiếu dòng tự xong');
+    bp.moLaiBaoPh(tvv, v.id); xoaNho();
+    assert(tt(mid) === 'da_duyet' && kqChinh(mid) === undefined, 'mở lại Trao đổi với PH mà việc chính không mở lại / còn Kết quả máy chép');
+    assert(gv.xemGiaoViec(gvcn, 'da_thuc_hien', mid).lichSu.some((l: any) => l.truong === 'tu_mo_lai'), 'Nhật ký việc chính thiếu dòng mở lại');
+    /* Tốc độ: phần thêm của N204 ⑤ (chỉ khi Trao đổi với PH có lần xử lý) — đếm thẳng hai hàm. */
+    const demCau = (fn: () => unknown) => { xoaNho(); const s0 = soCauSql(); trongBoNho(fn); return soCauSql() - s0; };
+    const nXong = demCau(() => xu.tuXongTheoBaoPh(mid, TODAY, kq, tvv.userId)); const nMo = demCau(() => xu.moLaiTheoBaoPh(mid, tvv.userId));
+    console.log(`    (N204 ⑤: tự xong +${nXong} câu · mở lại +${nMo} câu)`);
+    assert(nXong <= 8 && nMo <= 10, `N204 ⑤ thêm quá nhiều câu: ${nXong} / ${nMo}`);
+    /* Kết quả GVCN đã ghi dở ở việc chính → giữ chữ GVCN. */
+    const mid2 = wl3(); const v2 = viecCuaXl(mid2);
+    ht.suaKhoiChu(gvcn, 'da_thuc_hien', mid2, { khoi: 'ket_qua', noiDung: 'GVCN đã gặp HV, HV hứa sửa.', noiDungCu: null });
+    bp.ghiKetQuaBaoPh(tvv, { viecIds: [v2.id], ketQua: 'da_bao', ngay: TODAY, ghiChu: kq }); xoaNho();
+    assert(tt(mid2) === 'done' && kqChinh(mid2) === 'GVCN đã gặp HV, HV hứa sửa.', `đè Kết quả GVCN: ${kqChinh(mid2)}`);
+    /* GVCN tự bấm lại việc chính (bỏ rồi Hoàn thành) → mở lại Trao đổi với PH không đụng việc chính. */
+    ht.hoanThanhViec(gvcn, 'da_thuc_hien', mid2, { xong: false }); ht.hoanThanhViec(gvcn, 'da_thuc_hien', mid2, { xong: true });
+    bp.moLaiBaoPh(tvv, v2.id); xoaNho();
+    assert(tt(mid2) === 'done', 'việc chính GVCN tự Hoàn thành bị mở lại theo Trao đổi với PH');
   }));
 
   const daXuLyDaBao = (sid: number): number => {

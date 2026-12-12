@@ -20,7 +20,6 @@ import { OChon, ThanhChonNhieu, useChonNhieu } from '../students/chonNhieuHocVie
 import { ChipHan, Nhan } from '../../ui/Nhan.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { DuoiOChu, KhoiDaGhi, useChen } from '../../ui/KhoiDaGhi.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { ghiQuyCheMo } from '../../lib/hdNgCanh.ts';
 import { KhoiPtHan } from '../../ui/KhoiPtHan.tsx';
@@ -30,7 +29,7 @@ import { ChuDich } from '../../ui/ChuDich.tsx';
 import { CacTruong, LichSuGap, lucNgan, type Truong } from '../../ui/LichSuThayDoi.tsx';
 import {
   MUC_BC, DIEM_CHU_TOI_DA, boPhanBc, chuBc, docDiemSua, kqDiemBc, nhanMucBc, nhanOChu, ngay, phanDu, quyCheBaoCaoPh, tieuChiPhan, tieuChiTrong, tuanLich,
-  chuCuaPhan, phanCuaViecBc, type BanGhiBc, type ChuDaGhi, type DiemGocBc, type DuLieuChuDaGhi, type MucBc, type PhanBc,
+  phanCuaViecBc, type BanGhiBc, type DiemGocBc, type MucBc, type PhanBc,
 } from '@shared/domain/index.ts';
 import { dich, donViHv, t } from '@shared/i18n/index.ts';
 
@@ -741,9 +740,6 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep
   const { homNay } = useNgayNghiepVu();
   const dt = useDienThoai();
   const { data, loading, error, reload } = useApi<DuLieuPhan>(`/classes/${lopId}/bao-cao-ph/phan?dot=${encodeURIComponent(dot)}&phan=${phan.khoa}`, [lopId, dot, phan.khoa]);
-  /* GD-20a (H1): "Bạn đã ghi" — MỘT lần cho cả lớp × đợt khi mở panel (đổi em / đổi phần không gọi lại); lỗi không chặn viết. */
-  const daGhi = useApi<DuLieuChuDaGhi>(chiDoc ? null : `/classes/${lopId}/chu-da-ghi?dot=${encodeURIComponent(dot)}`, [lopId, dot, chiDoc]);
-  const toiId = useSession().session?.user?.id ?? null;
   const [chon, setChon] = useState(emDau);
   const [xong, setXong] = useState(false);
   const [, ve] = useState(0);
@@ -895,9 +891,6 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep
             <div className="grid min-w-0 gap-4">
             <FormEm key={em.id} chiDoc={!!chiDoc} em={em} phan={phan} form={b!.form} dotTruoc={data.dotTruoc && dich(data.dotTruoc)} thang={data.ft} homNay={homNay} du={duCua(em)} nhap={!!em.banGhi || !!b!.luc || b!.o.chuaLuu()}
               onDoi={doiForm} onRoiChu={() => void luuNgayEm(em.id)}
-              /* H1: Báo cáo PH lấy nhận xét Test + kết quả PA (phần Chung: vi phạm · xử lý · tình hình) — mô tả Case để cho bàn giao. */
-              daGhi={{ ds: chuCuaPhan(daGhi.data?.em.find((x) => x.id === em.id), phan.khoa).filter((x) => x.loai !== 'case'), tai: daGhi.loading, loi: !!daGhi.error, thuLai: daGhi.reload, toiId,
-                nhan: data.ft ? t('Bạn đã ghi tháng này') : t('Bạn đã ghi đợt này') }}
               tabs={tabs && <TabPhan tabs={tabs} dang={phan.khoa} onTab={(k) => { xaHet(); onTab?.(k); }} />} />
             <LichSuO key={`${phan.khoa}:${em.id}`} lopId={lopId} dot={dot} phan={phan} emId={em.id} luc={b?.luc ?? null} />
             </div>
@@ -942,14 +935,12 @@ function HetEm({ lopMa, phan, dotNhan, so, phanTiep, onPhanTiep, onDong }: {
 }
 
 /** Form MỘT em: Điểm → tiêu chí → ô chữ (ghi chú mockup mục 5). */
-function FormEm({ em, phan, form, dotTruoc, thang, homNay, du, nhap, onDoi, onRoiChu, daGhi, tabs, chiDoc = false }: {
+function FormEm({ em, phan, form, dotTruoc, thang, homNay, du, nhap, onDoi, onRoiChu, tabs, chiDoc = false }: {
   em: EmPhan; phan: PhanBc; form: Form; dotTruoc: string | null; thang: boolean; homNay: string; du: boolean; nhap: boolean; tabs?: ReactNode;
   /** N172: form khoá — mọi ô `disabled` (fieldset gốc), ô chữ chỉ đọc; không "Cả n tiêu chí", không "Bạn đã ghi" / Chèn. */ chiDoc?: boolean;
   onDoi: (doi: (f: Form) => Form) => void; onRoiChu: () => void;
-  daGhi: { ds: ChuDaGhi[]; tai: boolean; loi: boolean; thuLai: () => void; toiId: number | null; nhan: string };
 }) {
   /* GD-20a (A2): Chèn = thêm câu vào cuối ô rồi lưu như gõ; Hoàn tác chèn 10 giây gỡ đúng đoạn đó. Ô KHÔNG tự điền (đặc tả §6). */
-  const chen = useChen(form.chu, (chu) => onDoi((f) => ({ ...f, chu })), homNay, daGhi.toiId);
   const chonMuc = (k: string, m: MucBc) => onDoi((f) => ({ ...f, muc: { ...f.muc, [k]: m }, datSan: f.datSan.filter((x) => x !== k) }));
   /* Chủ SP 15/11: "Cả n tiêu chí" — một bấm đặt mọi tiêu chí của em này một mức (một lần lưu), rồi sửa lẻ từng hàng như cũ.
      Ghi đè mức đã chọn khác → toast Hoàn tác trả đúng bản trước (`onDoi` giữ bản ghi của em này kể cả khi đã sang em khác). */
@@ -995,21 +986,12 @@ function FormEm({ em, phan, form, dotTruoc, thang, homNay, du, nhap, onDoi, onRo
       </fieldset>
       <div className="mt-4">
         <label htmlFor={`bc-chu-${em.id}`} className="mb-1.5 block text-[14px] font-bold text-slate-100">{nhanOChu(phan)}</label>
-        {/* BC-PH-KY-NANG (chủ SP 28/11 "để hẳn dưới ô đề xuất cải thiện, đừng để chật chội ở bên phải"): khối "Bạn đã ghi" NGAY DƯỚI ô chữ, hết bề ngang;
-            ô đã có chữ / em đã đủ → khối gập (GD-20a A3 · A6 giữ). */}
-        <div className="viet-ghi mot">
-          <div className="o-chu">
-            <textarea id={`bc-chu-${em.id}`} className="field w-full" rows={4} value={form.chu} readOnly={chiDoc}
-              placeholder={chiDoc ? t('Chưa viết') : phan.khoa === 'chung' ? t('Viết cho phụ huynh: tình hình chung, ý thức, điều gia đình cần phối hợp') : t('Viết cho phụ huynh: HV cần cải thiện gì, ở nhà giúp thế nào')} onChange={(ev) => { const chu = ev.target.value; onDoi((f) => ({ ...f, chu })); }} onBlur={onRoiChu} />
-            {/* N120: nút Dịch cho chữ ĐÃ LƯU (máy chủ đọc chữ trong DB) — đang gõ khác bản lưu thì ẩn, không dịch chữ cũ. */}
-            {em.banGhi?.id && form.chu === em.banGhi.chu && (
-              <div className="mt-1 text-sm text-slate-300"><ChuDich anGoc chu={em.banGhi.chu} nguon={{ bang: 'bao_cao_ph', id: em.banGhi.id, cot: 'chu' }} /></div>
-            )}
-            {!chiDoc && <DuoiOChu tai={daGhi.tai} loi={daGhi.loi} onThuLai={daGhi.thuLai} chen={chen.gan} onHoanTac={chen.hoanTac} />}
-          </div>
-          {!chiDoc && <KhoiDaGhi nhan={daGhi.nhan} ds={daGhi.ds} toiId={daGhi.toiId} homNay={homNay} mon={phan.khoa === 'chung' ? null : phan.khoa}
-            daChen={chen.daChen} onChen={chen.chen} gapDau={!!form.chu.trim() || du} chu={form.chu} />}
-        </div>
+        <textarea id={`bc-chu-${em.id}`} className="field !min-h-[132px] w-full leading-normal" rows={4} value={form.chu} readOnly={chiDoc}
+          placeholder={chiDoc ? t('Chưa viết') : phan.khoa === 'chung' ? t('Viết cho phụ huynh: tình hình chung, ý thức, điều gia đình cần phối hợp') : t('Viết cho phụ huynh: HV cần cải thiện gì, ở nhà giúp thế nào')} onChange={(ev) => { const chu = ev.target.value; onDoi((f) => ({ ...f, chu })); }} onBlur={onRoiChu} />
+        {/* N120: nút Dịch cho chữ ĐÃ LƯU (máy chủ đọc chữ trong DB) — đang gõ khác bản lưu thì ẩn, không dịch chữ cũ. */}
+        {em.banGhi?.id && form.chu === em.banGhi.chu && (
+          <div className="mt-1 text-sm text-slate-300"><ChuDich anGoc chu={em.banGhi.chu} nguon={{ bang: 'bao_cao_ph', id: em.banGhi.id, cot: 'chu' }} /></div>
+        )}
       </div>
     </div>
   );
