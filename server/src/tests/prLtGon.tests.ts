@@ -110,6 +110,23 @@ export async function runPrLtGonTests(t: YThucTestKit) {
     assert(get(`SELECT COUNT(*) n FROM attempt_schedule_history WHERE attempt_id = ? AND reason LIKE 'Đổi mốc%'`, e.final).n === 1, 'lịch sử đổi lịch');
   });
 
+  check('N204-6 · đổi mốc Final = kế hoạch mới: tuần gốc ở mốc cũ → mốc mới (cả bài có kỹ năng dời vắng); gốc đã xếp tay khác mốc thì giữ', () => {
+    const cp = datMoc();
+    const [e, v, tay] = [emMoi(), emMoi(), emMoi()];
+    const goc = (aid: number) => get('SELECT p.week_start w FROM assessment_attempts a JOIN report_periods p ON p.id = a.tuan_goc_id WHERE a.id = ?', aid)?.w;
+    assert(goc(e.final) === cp.finalWeekStart, `tiền đề gốc = mốc lúc tạo: ${goc(e.final)}`);
+    const sau = week.ensurePeriod(t.addDays(cp.finalWeekStart, 7)).id;
+    conn.prepare(`UPDATE attempt_skills SET planned_period_id = ? WHERE attempt_id = ? AND skill = 'speaking'`).run(sau, v.final);
+    conn.prepare('UPDATE assessment_attempts SET planned_period_id = ? WHERE id = ?').run(sau, v.final);
+    const khac = t.addDays(cp.finalWeekStart, 14);
+    conn.prepare('UPDATE assessment_attempts SET tuan_goc_id = ? WHERE id = ?').run(week.ensurePeriod(khac).id, tay.final);
+    schedule.setClassProgress(P.mbManager, LOP, { finalWeek: cp.finalWeek - 1 });
+    const moi = schedule.classProgress(LOP).finalWeekStart;
+    assert(goc(e.final) === moi && goc(v.final) === moi, `gốc theo mốc mới: ${goc(e.final)} / ${goc(v.final)}`);
+    assert(tuanLuot(v.final) === t.addDays(cp.finalWeekStart, 7), 'bài dời vắng vẫn ở tuần muộn nhất (hiện "dời →")');
+    assert(goc(tay.final) === khac, `gốc xếp tay giữ: ${goc(tay.final)}`);
+  });
+
   check('LTG-e · chỉ đổi Progress sang tuần bằng/sau Final → 400, không bài nào bị dời', () => {
     const cp = datMoc();
     const e = emMoi();

@@ -590,8 +590,9 @@ export function completionWeekOf(rows: SkillRow[]): CompletionWeek {
 /**
  * N204 ① (chủ SP 11/12) — MỘT chỗ quyết TUẦN GỐC (`assessment_attempts.tuan_goc_id`, chỉ để hiện "dời → W…"; mọi chỗ tính vẫn đọc `planned_period_id`).
  * Gốc = tuần lúc tạo lượt (trigger `trg_attempt_tuan_goc`), rồi theo tuần mới CHỈ khi nguồn đổi lịch nằm trong tập dưới: người xếp ở Kế hoạch Test
- * (kể cả lượt kéo theo đã xem trước) · đặt / dời tuần ở panel (`/attempts/:id/skills/:skill/week`, dời cả đợt). Các nguồn khác GIỮ gốc: thi lại, báo vắng / dấu "-"
- * lớp thường, mọi đường dời vắng (absence.ts), nghỉ (dichLichNghi), nhập điểm sớm, lùi lịch lớp (schedule.ts), MT0 theo Final, Quay lại học, đổi lộ trình
+ * (kể cả lượt kéo theo đã xem trước) · đặt / dời tuần ở panel (`/attempts/:id/skills/:skill/week`, dời cả đợt) · đổi mốc Progress / Final của lớp
+ * (`doiBaiTheoMoc` trong schedule.ts — câu loạt riêng, gốc ở mốc cũ → mốc mới). Các nguồn khác GIỮ gốc: thi lại, báo vắng / dấu "-"
+ * lớp thường, mọi đường dời vắng (absence.ts), nghỉ (dichLichNghi), nhập điểm sớm, MT0 theo Final, Quay lại học, đổi lộ trình
  * (không truyền nguồn = giữ). Muốn đổi luật: sửa `DOI_TUAN_GOC` (và gắn nguồn cho đường chưa gắn).
  */
 export type NguonDoiTuan = 'ke-hoach' | 'dat-tuan' | 'thi-lai' | 'vang';

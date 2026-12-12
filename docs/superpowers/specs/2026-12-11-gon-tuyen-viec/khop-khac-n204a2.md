@@ -9,10 +9,11 @@ Không đổi bố cục, không mockup mới (thêm chữ theo mẫu sẵn có)
   vẫn đọc cột này — không viết lại 86 câu SQL tính toán. `tuan_goc_id` chỉ để HIỆN.
 - Ghi gốc: trigger `trg_attempt_tuan_goc` (mọi đường tạo lượt: gốc = tuần lúc tạo). Đổi gốc chỉ ở MỘT chỗ — `recomputeCompletionWeek(..., nguon)`:
   nguồn trong `DOI_TUAN_GOC` = {`ke-hoach`, `dat-tuan`} (người xếp lịch chọn tuần) thì gốc theo tuần mới; mọi nguồn khác giữ gốc.
-- Điền ngược khi chạy migration: từ `attempt_schedule_history` (lần xếp tay cuối sau lần tạo → tuần sau lần đó; không ai xếp tay → tuần lúc tạo; không lịch sử → tuần hiện tại).
+  Riêng đổi mốc Progress / Final của lớp (`doiBaiTheoMoc`, câu loạt) cũng là kế hoạch mới (PTA chốt 12/12): bài có gốc ở mốc cũ → gốc sang mốc mới.
+- Điền ngược khi chạy migration: từ `attempt_schedule_history` (lần xếp tay / đổi mốc lớp cuối sau lần tạo → tuần sau lần đó; không ai xếp → tuần lúc tạo; không lịch sử → tuần hiện tại).
 
-Thử trên bản chép DB thật (`mig.sqlite`, 11/12): điền **3 460** lượt; **287** lượt còn hiệu lực có gốc khác tuần đang xếp — mock 148 (132 do dời vắng),
-final 83 (76 do đổi mốc lớp), progress 54 (28 đổi mốc lớp, 25 vắng), MT0 2. Chạy migration lần 2: "Không có gì để nâng cấp". DB demo: 342 lượt, 11 khác.
+Thử trên bản chép DB thật (`mig.sqlite`, 12/12, sau chốt XM-1): điền **3 460** lượt; **193** lượt còn hiệu lực có gốc khác tuần đang xếp — mock 148,
+final 12 + progress 31 (đều có dời vắng / dấu "-"; trước chốt là 83 + 54 vì đổi mốc lớp), MT0 2. Chạy migration lần 2: "Không có gì để nâng cấp". DB demo: 342 lượt, 11 khác.
 
 ## Thao tác TRƯỚC → SAU
 
@@ -25,7 +26,8 @@ final 83 (76 do đổi mốc lớp), progress 54 (28 đổi mốc lớp, 25 vắ
 | Hồ sơ HV / Ngăn xếp lịch MT — ô MT (`OMt`) | Chip `W1 SEP` | Chip `W4 AUG → W1 SEP`; câu đọc màn hình "tuần gốc W4 AUG, dời sang W1 SEP" | ① |
 | Kế hoạch Test FT / lớp thường — ô đợt (`ODotGon`) | Dòng tuần từng nhóm kỹ năng | Thêm dòng đầu `W4 AUG · dời →` khi **không** nhóm nào còn ở tuần gốc; các dòng tuần thật giữ bên dưới | Ô hẹp (ellipsis) — không đổi dòng tuần đang có, chỉ thêm |
 | Xếp / dời ở Kế hoạch Test, đặt tuần kỹ năng (panel MT, dời cả đợt) | Đổi tuần | Đổi tuần **và** gốc | Người xếp lịch chọn = kế hoạch mới |
-| Báo vắng / dấu "-" / gỡ dấu, thi lại, nhập điểm sớm, đổi mốc lớp, dịch lịch nghỉ, tính lại lịch tự động | Đổi tuần | Đổi tuần, **giữ gốc** (hiện "dời →") | ① "lùi / dời buổi / dời lớp chỉ đổi ngày làm" |
+| Đổi mốc Progress / Final của lớp | Bài chưa điểm dời theo mốc | Dời theo **và** gốc sang mốc mới (gốc đã xếp tay khác mốc thì giữ) | PTA chốt 12/12 (XM-1): người lập kế hoạch chọn mốc mới |
+| Báo vắng / dấu "-" / gỡ dấu, thi lại, nhập điểm sớm, dịch lịch nghỉ, tính lại lịch tự động | Đổi tuần | Đổi tuần, **giữ gốc** (hiện "dời →") | ① "lùi / dời buổi / dời lớp chỉ đổi ngày làm" |
 
 Không mất thao tác nào. Không thêm nút / bước.
 
@@ -34,10 +36,10 @@ Không mất thao tác nào. Không thêm nút / bước.
 Không thêm câu SQL ở đường nào: tuần gốc lấy bằng `LEFT JOIN report_periods` (khoá chính) ngay trong câu đang có — `ATTEMPT_SELECT` (panel MT, danh sách lượt),
 `luoiFT` / lớp thường (Kế hoạch Test), `lichMtLoTrinh` (Ngăn xếp / hồ sơ), câu lượt của hồ sơ HV (truy vấn con theo khoá chính). `/my-work`, panel Công việc không đụng.
 
-## [XM] cho PTA
+## [XM] — PTA đã chốt 12/12 (XM-1 đổi như dưới; XM-2..7 đồng ý; XM-4 vào Việc để sau)
 
-1. **Đổi mốc Progress / Final của lớp** (`doiBaiTheoMoc`) coi là "dời lớp" → **giữ gốc**: trên DB thật ~104 bài Progress / Final sẽ hiện "dời →". Nếu chủ SP coi đổi mốc
-   là "kế hoạch mới" thì thêm nguồn `ke-hoach` ở đó (một dòng).
+1. ~~Đổi mốc lớp giữ gốc~~ → **ĐÃ ĐỔI**: đổi mốc Progress / Final = kế hoạch mới, gốc theo mốc mới (`doiBaiTheoMoc` + điền ngược dòng `Đổi mốc …`).
+   Lùi lịch do nghỉ / dịch lịch nghỉ vẫn giữ gốc.
 2. **Tính lại lịch tự động** khi đổi tuần bắt đầu học: giữ gốc. Có ca lạ trên bản chép: lượt 2014 gốc W3 JUL 2026 nhưng đang ở W2 FEB 2026 (dữ liệu cũ).
 3. **Lượt kéo theo** khi dời ở Kế hoạch Test ("Dời theo MT1"): đổi gốc (cùng lần người xếp).
 4. **Lịch Test tuần, lưới nhập điểm, việc Nhập điểm / Chấm (panel Công việc)**: CHƯA thêm tuần gốc — các màn này lọc theo tuần làm bài thật (tuần đang xem),
@@ -48,7 +50,8 @@ Không thêm câu SQL ở đường nào: tuần gốc lấy bằng `LEFT JOIN r
 
 ## Phép kiểm
 
-`server/src/tests/prN204TuanGoc.tests.ts` — N204-1 trigger tạo lượt · N204-2 người xếp đổi gốc · N204-3 vắng / thi lại / tự động giữ gốc · N204-4 điền ngược · N204-5 hiển thị.
+`server/src/tests/prN204TuanGoc.tests.ts` — N204-1 trigger tạo lượt · N204-2 người xếp đổi gốc · N204-3 vắng / thi lại / tự động giữ gốc · N204-4 điền ngược (cả dòng đổi mốc) · N204-5 hiển thị.
+`prLtGon.tests.ts` N204-6 — đổi mốc Final: gốc ở mốc cũ → mốc mới (cả bài dời vắng), gốc xếp tay khác mốc giữ.
 
 ## Bấm thử (Playwright tự viết, DB demo, vai Quản trị + GVCN Trần Ngọc Hà, 1440 + 375)
 
