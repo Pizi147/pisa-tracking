@@ -701,7 +701,7 @@ const NHAN_SU_KIEN: Record<SuKien, string> = { giao: 'Đổi người phụ trá
  * PR-TB2 (N209 mục 4.4): nhóm tin theo sự kiện — [người phụ trách, người theo dõi / người giao]. Đổi hạn / tiến độ chỉ là nhật ký với người theo dõi.
  * `giao` giữ "để biết" với người theo dõi: người phụ trách trước nhận tin "chuyển sang …" qua dòng theo dõi (N58).
  */
-const NHOM_SU_KIEN: Record<SuKien, readonly [NhomTin, NhomTin]> = { giao: ['viec', 'biet'], han: ['biet', 'bo'], ket_qua: ['biet', 'biet'], bo: ['biet', 'biet'],
+const NHOM_SU_KIEN: Record<SuKien, readonly [NhomTin, NhomTin]> = { giao: ['viec', 'biet'], han: ['bo', 'bo'] /* N206 Q5 */, ket_qua: ['biet', 'biet'], bo: ['biet', 'biet'],
   tien_do: ['bo', 'bo'], xong: ['biet', 'biet'], dung: ['biet', 'biet'], khan: ['viec', 'biet'], lich_hop: ['biet', 'biet'], huy_hop: ['biet', 'biet'],
   khoi_phuc_hop: ['biet', 'biet'], huy_cha: ['biet', 'biet'], sua: ['biet', 'biet'], binh_luan: ['biet', 'bo'] };   // PTA 02/12: lượt SOS huỷ → báo người nhận việc con tay (không tự dừng — N86 giữ con)   // PTA 30/11 (kiểm kê 2 L4): Meeting đổi lịch / huỷ sau khi đã xếp
 

@@ -89,7 +89,7 @@ export async function runPrDuyetTests(t: YThucTestKit) {
     loai: GIA, doiTuongLoai: 'thu', doiTuongId: ++seq, hocVienId: hvMb, nguoiXin: P.coreTeacher.userId, lyDo: 'Lý do thử', ...o });
   const docThe = (id: number) => conn.prepare('SELECT * FROM yeu_cau_duyet WHERE id = ?').get(id) as any;
   try {
-    check('DUYET (3) · tạo thẻ: QL MB thấy, QL CP không, GVCN mở hộp → 403; trùng (loại, đối tượng) không tạo đôi; báo duyet_moi', () => {
+    check('DUYET (3) · tạo thẻ: QL MB thấy, QL CP không, GVCN mở hộp → 403; trùng (loại, đối tượng) không tạo đôi; không chuông duyet_moi (N206 Q5)', () => {
       const id = tao();
       assert(id && docThe(id).lop_id === mb && docThe(id).chi_nhanh_id && docThe(id).han_duyet, JSON.stringify(docThe(id)));
       assert(yc.taoYeuCau(conn, { loai: GIA, doiTuongLoai: 'thu', doiTuongId: seq, hocVienId: hvMb, nguoiXin: null }) === null, 'tạo đôi');
@@ -97,11 +97,8 @@ export async function runPrDuyetTests(t: YThucTestKit) {
       assert(!yc.hopChoDuyet(P.cpManager).the.some((x: any) => x.id === id), 'QL CP thấy thẻ MB');
       assert(maLoi(() => yc.hopChoDuyet(P.coreTeacher)) === 403, 'GVCN mở được hộp');
       assert(yc.yeuCauCuaToi(P.coreTeacher).the.some((x: any) => x.id === id && x.tieuDe.startsWith('Thử')), 'Yêu cầu của tôi');
-      assert(!!conn.prepare(`SELECT 1 FROM notifications WHERE user_id = ? AND kind = 'duyet_moi' AND entity_id = ?`).get(P.mbManager.userId, id), 'thiếu duyet_moi');
-      /* PR-TB2 XM-8 (cùng luật N210): chỉ Head chi nhánh của thẻ (+ Head toàn hệ thống) nhận — Quản trị thuần, Head chi nhánh khác không. */
-      const nhanMoi = (conn.prepare(`SELECT user_id u FROM notifications WHERE kind = 'duyet_moi' AND entity_id = ?`).all(id) as any[]).map((r) => r.u);
-      const laHead = (u: number) => !!conn.prepare(`SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND r.key = 'manager' AND ur.status = 'active'`).get(u);
-      assert(!nhanMoi.includes(P.cpManager.userId) && nhanMoi.every(laHead) && (laHead(P.admin.userId) || !nhanMoi.includes(P.admin.userId)), `người nhận duyet_moi: ${nhanMoi}`);
+      /* N206 Q5 (PTA 13/12): thẻ đã ở Công việc (N210 đếm "Chờ bạn duyệt" ở chuông) — không tin duyet_moi cho ai. */
+      assert(!conn.prepare(`SELECT 1 FROM notifications WHERE kind IN ('duyet_moi', 'bao_len') AND entity_id = ?`).get(id), 'còn chuông Chờ duyệt');
       const dem = yc.demYeuCau(P.mbManager);
       assert(dem.cho >= 1 && yc.demYeuCau(P.coreTeacher).cuaToiCho >= 1 && yc.demYeuCau(P.coreTeacher).cho === 0, JSON.stringify(dem));
     });
@@ -425,8 +422,7 @@ export async function runPrDuyetTests(t: YThucTestKit) {
     const fu = (conn.prepare('SELECT id FROM case_followups WHERE intervention_id = ? ORDER BY id DESC LIMIT 1').get(ivId) as any).id;
     assert(ds.length === 1 && ds[0].id === lan1.id && ds[0].ly_do.includes('tutor') && ds[0].ly_do.includes('buổi tối')
       && JSON.parse(ds[0].du_lieu).followupId === fu, JSON.stringify(ds));
-    assert(!!conn.prepare(`SELECT 1 FROM notifications WHERE user_id = ? AND kind = 'duyet_moi' AND entity_id = ? AND dedup_key LIKE 'bo_sung:%'`)
-      .get(P.mbManager.userId, lan1.id), 'QL không được báo lại');
+    assert(!conn.prepare(`SELECT 1 FROM notifications WHERE kind = 'duyet_moi' AND entity_id = ?`).get(lan1.id), 'N206 Q5: bổ sung không chuông');
   });
   check('DUYET (R2) · một hàm đếm: số badge/dải = chip "Tất cả" của hộp; quá hạn = số thẻ đỏ (PR-GVb: không gồm Báo QL)', () => {
     const hop = yc.hopChoDuyet(P.mbManager);

@@ -168,13 +168,9 @@ export async function runPrBanGiaoDotTests(t: YThucTestKit) {
       bg.ghiMon(x.gvbm, x.moi[0], 'listening', 'Nghe ổn, sửa lại câu.');   // sửa câu sau đó không báo lại
       xoaNho();
       assert(!viecBm(x).length && !viecCv(x.gvbm, x.nguon).length, 'ghi đủ → việc GVBM rời');
-      /* PTA 30/11: câu GVBM sau xác nhận = "bổ sung" (phiếu GVCN không mở lại); người xác nhận + GV lớp mới MỘT tin "Cập nhật" mỗi (lệnh, môn). */
+      /* PTA 30/11: câu GVBM sau xác nhận = "bổ sung" (phiếu GVCN không mở lại). N206 Q5 (PTA 13/12): không tin "Cập nhật bàn giao". */
       assert(x.moi.every((id) => get('SELECT xac_nhan_luc FROM lenh_chuyen_lop WHERE id = ?', id).xac_nhan_luc), 'phiếu vẫn đã xác nhận');
-      for (const u of [x.gvcn.userId, x.gvDich.userId]) {
-        const tb = all(`SELECT dedup_key, title FROM notifications WHERE user_id = ? AND dedup_key LIKE 'ban_giao_bo_sung:%'`, u);
-        assert(tb.length === 3 && tb.every((r) => /^Cập nhật bàn giao · /.test(r.title)) && new Set(tb.map((r) => r.dedup_key)).size === 3, `tin Cập nhật của ${u}: ${JSON.stringify(tb)}`);
-      }
-      assert(!all(`SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key LIKE 'ban_giao_bo_sung:%'`, x.gvbm.userId).length, 'người ghi không tự nhận tin');
+      assert(!all(`SELECT 1 FROM notifications WHERE dedup_key LIKE 'ban_giao_bo_sung:%'`).length, 'còn tin Cập nhật bàn giao');
       const xong = soBm(x);
       assert(xong.length === 1 && !!xong[0].xongLuc && xong[0].nguoi === x.gvbm.userId, `sổ sau khi ghi: ${JSON.stringify(xong)}`);
     } finally { datNgay(TODAY); }

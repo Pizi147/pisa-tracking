@@ -1521,7 +1521,7 @@ export function thuHoiXuLy(p: Principal, measureId: number, v: { lyDo?: unknown;
     hoiLanSau(m, true);
     const em = emCua(m.student_id);
     const id = taoYeuCau(db(), {
-      ...theThuHoi(measureId), hocVienId: m.student_id, lopId: em.lopId, nguoiXin: p.userId, lyDo, khongBao: true,
+      ...theThuHoi(measureId), hocVienId: m.student_id, lopId: em.lopId, nguoiXin: p.userId, lyDo,
       duLieu: { kind: m.kind, customName: m.custom_name ?? null, bacVe: bacSauThuHoi(em, measureId), soViPham: viPhamCua(measureId).length },
     });
     if (id === null) throw badRequest('Lần xử lý này đang có yêu cầu thu hồi — mở lại để xem.');

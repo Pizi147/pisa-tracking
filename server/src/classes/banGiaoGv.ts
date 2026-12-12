@@ -11,7 +11,7 @@ import {
   type PhieuBanGiaoGvDto, type SlotPhanCong, type TuDien, soTenViet } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { boVaiBpxl, boVaiCx, can, type Principal } from '../permissions.ts';
-import { notify, writeAudit } from '../platform/audit.ts';
+import { writeAudit } from '../platform/audit.ts';
 import type { GhiDao } from '../platform/ghiDao.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { HOAT_DONG_O } from '../worklist/hieuLuc.ts';
@@ -336,12 +336,7 @@ export function xacNhanBanGiaoGv(p: Principal, id: number): void {
     const r = conn.prepare(`UPDATE ban_giao_gv SET trang_thai = 'xong', tu_dien = ?, xong_luc = ?, xong_boi = ?, xong_thay = ? WHERE id = ? AND trang_thai = 'mo'`)
       .run(JSON.stringify(Object.fromEntries(em.map((e) => [e.id, td.get(e.id) ?? null]))), luc, p.userId, q.laNguoiLam ? 0 : 1, id);
     if (!r.changes) throw conflict('Bàn giao vừa được xác nhận.');
-    const nhan = cot.map((c) => nhanCotBg(b.ct ?? null, c.mon)).join(', ');
-    for (const u of new Set(cot.map((c) => c.nguoi_moi as number))) {
-      if (u === p.userId) continue;
-      notify({ nhom: 'biet', userId: u, kind: 'ban_giao_gv', title: `Đã có bàn giao ${b.code} · ${nhan}`, body: `Từ ${b.ten_cu}`,
-        entityType: 'class', entityId: b.class_id, dedupKey: `ban_giao_gv:${id}`, duong: `/hoc-vien/lop/${b.class_id}?viec=ban-giao-gv&id=${id}` });
-    }
+    /* N206 Q5 (PTA 13/12): không chuông "Đã có bàn giao" cho GV mới — bàn giao đọc ở trang lớp. */
     writeAudit({ actorUserId: p.userId, action: 'ban_giao_gv.xac_nhan', entityType: 'class', entityId: b.class_id, after: { banGiaoId: id, thay: !q.laNguoiLam, soEm: em.length } });
     dongBoViecChinh({ banGiaoGv: [id] , boi: p.userId });   // S3 D1: việc con cuối xong → việc chính Đổi GV tự xong
   });

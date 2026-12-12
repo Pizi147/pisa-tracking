@@ -4592,7 +4592,7 @@ export function updateResult(p: Principal, interventionId: number, input: {
     if (mucDong) {
       closeCaseOutcome(p, iv.case_id, { outcome: mucDong, note, closedOn: observedOn }, { gvCu: true });
       if (c.owner_user_id && c.owner_user_id !== p.userId) {
-        notify({ nhom: 'bo', userId: c.owner_user_id, kind: 'case_dong_gv', title: `${p.fullName} ghi kết quả cuối, Case ${caseTitleOf(c)} đã hoàn thành`,
+        notify({ nhom: 'biet' /* chủ SP 11/12: việc mình phụ trách đã hoàn thành */, userId: c.owner_user_id, kind: 'case_dong_gv', title: `${p.fullName} ghi kết quả cuối, Case ${caseTitleOf(c)} đã hoàn thành`,
           entityType: 'sos_case', entityId: iv.case_id, dedupKey: `case_dong_gv_cu:${iv.case_id}` });
       }
     }

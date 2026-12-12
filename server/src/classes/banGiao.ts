@@ -4,12 +4,12 @@ import { DS_JSON, db, theoLo, theoLoJson, tx } from '../db.ts';
 import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import { baoSuaXong, docViec } from '../worklist/giaoViec.ts';
 import {
-  NHAN_XET_TOI_THIEU, PERMISSIONS, dotBanGiao, ngayTheoGioVN, tuanDotBanGiao, duongHoSoHocVien, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, CO_PHIEU_SQL, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
+  NHAN_XET_TOI_THIEU, PERMISSIONS, dotBanGiao, ngayTheoGioVN, tuanDotBanGiao, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, CO_PHIEU_SQL, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { GV_CON_DAY_SQL, bangLop, boVaiBpxl, boVaiCx, can, phanCongDaNap, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
-import { addJourney, notify, writeAudit } from '../platform/audit.ts';
+import { addJourney, writeAudit } from '../platform/audit.ts';
 import { soTenViet } from '../../../shared/domain/tenViet.ts';
 import type { DiemHv, PhieuBanGiaoDto, PhieuEm, PhieuMon, TuDien } from '../../../shared/domain/index.ts';
 import { standingFor, standingLine, type Standing } from '../students/standing.ts';
@@ -472,7 +472,6 @@ export function ghiMon(p: Principal, lenhId: number, mon: string, noiDung: strin
     }
     writeAudit({ actorUserId: p.userId, action: 'ban_giao.ghi_mon', entityType: 'student', entityId: l.student_id, entityLabel: l.full_name,
       before: cu ? { lenhId, mon, noiDung: cu.noi_dung } : undefined, after: { lenhId, mon, noiDung: text, dienThay: !q.gvbmDungMon } });
-    if (l.xac_nhan_luc && !cu) baoBoSung(p, l, mon);
   });
 }
 
@@ -557,49 +556,12 @@ export function xacNhanBanGiao(p: Principal, lenhId: number, nhanXetChung: strin
   });
 }
 
-/**
- * Hành trình + chuông lớp chuyển đến (khoá `ban_giao:{lệnh}` — lưu lại không báo lại người đã nhận, chỉ người mới của lớp đích).
- * BAN-GIAO-NHAN (chủ SP 05/11): người nhận = GVCN + GVBM các môn em học ở lớp mới (một câu); chuông mở hồ sơ HV (lệnh còn chờ: trang lớp mới), panel đọc bàn giao mở sẵn.
- */
+/** Hành trình bàn giao (khoá `ban_giao:{lệnh}`). Không chuông — N206 Q5 (PTA 13/12): bỏ chuông "Đã có bàn giao" / "Cập nhật bàn giao"; GV lớp mới đọc ở hồ sơ HV / trang lớp. */
 function baoBanGiao(p: Principal, l: any, nx: string) {
   addJourney({
     studentId: l.student_id, eventType: 'handover', eventDate: demoToday(), title: `Bàn giao từ ${l.nguon_code}`,
     detail: nx, refTable: 'lenh_chuyen_lop', refId: l.id, createdBy: p.userId, dedupKey: `ban_giao:${l.id}`,
   });
-  for (const userId of nguoiNhanLopMoi(l)) {
-    if (userId === p.userId) continue;
-    notify({ nhom: 'biet',
-      userId, kind: 'ban_giao', title: `Đã có bàn giao · ${l.full_name}`, body: `Từ ${l.nguon_code}`,
-      entityType: 'student', entityId: l.student_id, dedupKey: `ban_giao:${l.id}`, duong: duongLopMoi(l),
-    });
-  }
-}
-/** GV lớp chuyển đến nhận tin bàn giao: GVCN + GVBM các môn em học (N13). RA-LOI-0611 (PTA 06/11): chỉ phân công HIỆU LỰC hôm gửi. Một câu. */
-function nguoiNhanLopMoi(l: any): Set<number> {
-  if (!l.lop_dich_id) return new Set();
-  const homNay = demoToday();
-  const gv = db().prepare(
-    `SELECT ta.user_id, ta.is_core, ta.skill, c.programme_code AS ct FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id
-      WHERE ta.class_id = ? AND ta.status = 'active' AND ta.effective_from <= ? AND (ta.effective_to IS NULL OR ta.effective_to >= ?)`,
-  ).all(l.lop_dich_id, homNay, homNay) as { user_id: number; is_core: number; skill: string | null; ct: string | null }[];
-  const hoc = boMonBanGiaoCt(gv[0]?.ct ?? null, l.mdk);   // môn em học ở lớp mới (N13), dạng kỹ năng GV (FT: W1 · W2)
-  return new Set(gv.filter((r) => r.is_core || (!!r.skill && hoc.includes(r.skill))).map((r) => r.user_id));
-}
-/** BAN-GIAO-2: lệnh còn chờ → GV lớp mới chưa xem được hồ sơ em → trang lớp mới, phiếu mở sẵn. */
-const duongLopMoi = (l: any) => (l.trang_thai === 'da_chuyen' ? duongHoSoHocVien(l.student_id, { banGiao: l.id }) : `/hoc-vien/lop/${l.lop_dich_id}?ban-giao=${l.id}`);
-/**
- * N80 (PTA 30/11): GVBM ghi môn SAU khi GVCN đã xác nhận → câu "bổ sung" (phần GVCN không mở lại); người đã xác nhận phiếu + GV lớp mới nhận MỘT tin "Cập nhật"
- * mỗi (lệnh, môn) — sửa câu sau đó không báo lại.
- */
-function baoBoSung(p: Principal, l: any, mon: string) {
-  for (const userId of new Set([l.xac_nhan_boi as number | null, ...nguoiNhanLopMoi(l)])) {
-    if (!userId || userId === p.userId) continue;
-    notify({ nhom: 'biet',
-      userId, kind: 'ban_giao', title: `Cập nhật bàn giao · ${l.full_name}`, body: `Môn ${tenMonNgan(l.ct, mon)} · từ ${l.nguon_code}`,
-      entityType: 'student', entityId: l.student_id, dedupKey: `ban_giao_bo_sung:${l.id}:${mon}`,
-      duong: userId === l.xac_nhan_boi ? duongHoSoHocVien(l.student_id, { banGiao: l.id }) : duongLopMoi(l),
-    });
-  }
 }
 
 /**

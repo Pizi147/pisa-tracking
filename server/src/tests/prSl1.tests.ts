@@ -241,7 +241,7 @@ export async function runPrSl1Tests(t: YThucTestKit) {
       });
     });
 
-    check('SL1-10d · số chuông giảm được: đăng ký đã duyệt, đề nghị dời đã xử lý, Ý thức đã xử lý → Để biết; "Đã có bàn giao" là tin; dòng không biết trạng thái đã đọc → Để biết', () => {
+    check('SL1-10d · số chuông giảm được: đăng ký đã duyệt, đề nghị dời đã xử lý, Ý thức đã xử lý → Để biết; "Đã có bàn giao" cũ không hiện (N206 Q5); dòng không biết trạng thái đã đọc → Để biết', () => {
       const tb: any = await_tb;
       thu(() => {
         /* Tài khoản chưa có thông báo nào — chuông chỉ trả 50 dòng, người nhiều thông báo có thể đẩy dòng thử ra ngoài. */
@@ -261,7 +261,9 @@ export async function runPrSl1Tests(t: YThucTestKit) {
         /* discipline: em không còn vi phạm mới / bắt buộc xử lý → rời Cần làm. */
         const em = one(`SELECT s.id FROM students s WHERE NOT EXISTS (SELECT 1 FROM violations v WHERE v.student_id = s.id) LIMIT 1`).id;
         assert(nhom(them('discipline', 'student', em)) === 'de-biet', 'Ý thức đã xử lý (không còn việc) phải rời Cần làm');
-        assert(nhom(them('ban_giao', 'student', em)) === 'de-biet', '"Đã có bàn giao" là tin');
+        /* N206 Q5: tin "Đã có bàn giao" cũ không còn hiện ở chuông (KIND_DA_BO_CHUONG). */
+        const bgCu = them('ban_giao', 'student', em);
+        assert(!(tb.thongBaoCua(qt) as any[]).some((n) => n.id === bgCu), '"Đã có bàn giao" cũ vẫn hiện');
         const loi = them('lenh_loi', 'student', em);
         assert(nhom(loi) === 'can-lam', 'chưa đọc: còn ở Cần làm');
         assert(nhom(them('lenh_loi', 'student', em, true)) === 'de-biet', 'không biết trạng thái mà đã đọc → Để biết');

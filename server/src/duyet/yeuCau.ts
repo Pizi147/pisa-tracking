@@ -56,21 +56,12 @@ function metaCua(loai: string): LoaiYcMeta {
 type DongThe = { loai: string; lop_id: number | null; hoc_vien_id: number | null; chi_nhanh_id: number | null };
 const theoEm = (y: DongThe) => y.hoc_vien_id != null && !dinhNghiaCua(y.loai)?.theoLopTao;
 const ctxThe = (y: DongThe) => (theoEm(y) ? { studentId: y.hoc_vien_id } : { classId: y.lop_id, branchId: y.chi_nhanh_id });
-/** Chi nhánh của thẻ (lọc hộp, dải đếm, người nhận tin) — cùng luật `ctxThe`. Chi nhánh em nhớ theo request. */
+/** Chi nhánh của thẻ (lọc hộp, dải đếm) — cùng luật `ctxThe`. Chi nhánh em nhớ theo request. */
 const cnCuaThe = (y: DongThe): (number | null)[] => (theoEm(y) ? branchesOfStudent(y.hoc_vien_id!) : [y.chi_nhanh_id]);
 const theOChiNhanh = (y: DongThe, cn: number) => cnCuaThe(y).includes(cn);
-/** Người nhận tin của hộp cho thẻ — QL mọi chi nhánh của thẻ (thường một). */
-const nguoiNhanThe = (conn: any, y: DongThe) => [...new Set(cnCuaThe(y).flatMap((cn) => nguoiNhanHop(conn, cn)))];
 const tenHocVien = (conn: any, id: number | null) =>
   id == null ? null : ((conn.prepare('SELECT full_name FROM students WHERE id = ?').get(id) as any)?.full_name ?? null) as string | null;
 
-/** Người nhận thông báo của hộp: Head chi nhánh của thẻ + Head toàn hệ thống (PR-TB2 XM-8, cùng luật N210 `cnLamHead`: Quản trị không nhận). Tài khoản đã xoá thì bỏ. */
-function nguoiNhanHop(conn: any, chiNhanhId: number | null): number[] {
-  return (conn.prepare(
-    `SELECT DISTINCT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
-      WHERE u.deleted_at IS NULL AND ur.status = 'active' AND r.key = 'manager' AND (ur.branch_id IS NULL OR ur.branch_id = ?)`,
-  ).all(chiNhanhId ?? -1) as any[]).map((r) => r.id as number);
-}
 
 // ------------------------------------------------------------------------------------------------ tạo, chốt
 
@@ -79,13 +70,11 @@ export type TaoYeuCauVao = {
   lopId?: number | null; chiNhanhId?: number | null; nguoiXin: number | null; lyDo?: string | null; bangChung?: unknown; duLieu?: unknown;
   /** Không truyền = hạn mặc định của loại; `null` = không hạn. */
   hanDuyet?: string | null;
-  /** LUAT-5: thẻ tạo rồi QL tự chốt ngay trong cùng giao dịch (QL thu hồi thẳng) — không chuông "Chờ duyệt" cho QL khác. */
-  khongBao?: boolean;
 };
 
 /**
  * Tạo MỘT thẻ đang chờ. Đã có thẻ chờ cho (loại, đối tượng) → `null`, không tạo, không báo lại (`ux_ycd_dang_cho` + ON CONFLICT —
- * không SELECT rồi INSERT: hai request cùng lúc sẽ tạo đôi). Gửi `duyet_moi` (Báo QL: `bao_len`) cho người duyệt, trừ người xin.
+ * không SELECT rồi INSERT: hai request cùng lúc sẽ tạo đôi). Không chuông (N206 Q5: thẻ đã ở Công việc, N210 đếm "Chờ bạn duyệt" ở chuông).
  */
 export function taoYeuCau(conn: any, v: TaoYeuCauVao): number | null {
   const meta = metaCua(v.loai);
@@ -112,33 +101,18 @@ export function taoYeuCau(conn: any, v: TaoYeuCauVao): number | null {
   ).run(v.loai, meta.phanLoai, v.doiTuongLoai, v.doiTuongId, hocVienId, lopId, chiNhanhId, v.nguoiXin,
     v.lyDo?.trim() || null, json(v.bangChung), json(v.duLieu), han, mocNghiepVu());
   if (!info.changes) return null;
-  const id = Number(info.lastInsertRowid);
-  if (v.khongBao) return id;
-  /* OV-11c (CA1-4): thẻ của lớp (không học viên) nói tên lớp trong thông báo — ba chuông "Lớp hết khoá" không còn giống hệt nhau. */
-  const hv = tenHocVien(conn, hocVienId) ?? (lopId ? (conn.prepare('SELECT code FROM classes WHERE id = ?').get(lopId) as any)?.code ?? null : null);
-  const baoLen = meta.kieuNut === 'nhac';
-  for (const uid of nguoiNhanHop(conn, chiNhanhId)) {
-    if (uid === v.nguoiXin) continue;
-    notify({ nhom: 'viec',
-      userId: uid, kind: baoLen ? 'bao_len' : 'duyet_moi',
-      title: `${baoLen ? 'Báo Head' : 'Chờ duyệt'} · ${meta.nhan}${hv ? ` · ${hv}` : ''}`,
-      body: v.lyDo?.trim().slice(0, 120) || null,
-      entityType: 'yeu_cau_duyet', entityId: id, dedupKey: `duyet_moi:${id}`,
-    });
-  }
-  return id;
+  return Number(info.lastInsertRowid);
 }
 
 /**
  * BỔ SUNG vào thẻ ĐANG CHỜ của (loại, đối tượng) — khi luồng nguồn gửi lại lúc thẻ cũ chưa được quyết (ví dụ GV bấm "Xin hỗ trợ QL"
- * lần 2 trên cùng PA). Nối lý do mới vào thẻ (giữ câu cũ), trộn `duLieu`, báo lại người duyệt (thông báo trỏ thẻ). Không có thẻ
+ * lần 2 trên cùng PA). Nối lý do mới vào thẻ (giữ câu cũ), trộn `duLieu` (không chuông — N206 Q5). Không có thẻ
  * chờ → `null` (nơi gọi dùng `taoYeuCau`).
  */
 export function boSungYeuCau(conn: any, doiTuong: { loai: LoaiYeuCau; doiTuongLoai: string; doiTuongId: number },
   v: { lyDo: string | null; duLieu?: Record<string, unknown>; ngay: string }): number | null {
   const r = conn.prepare(
-    `SELECT y.id, y.loai, y.lop_id, y.hoc_vien_id, y.ly_do, y.du_lieu, y.chi_nhanh_id, y.nguoi_xin, s.full_name AS hv FROM yeu_cau_duyet y
-       LEFT JOIN students s ON s.id = y.hoc_vien_id
+    `SELECT y.id, y.ly_do, y.du_lieu FROM yeu_cau_duyet y
       WHERE y.trang_thai = 'cho' AND y.loai = ? AND y.doi_tuong_loai = ? AND y.doi_tuong_id = ?`,
   ).get(doiTuong.loai, doiTuong.doiTuongLoai, doiTuong.doiTuongId) as any;
   if (!r) return null;
@@ -147,14 +121,6 @@ export function boSungYeuCau(conn: any, doiTuong: { loai: LoaiYeuCau; doiTuongLo
   const them = v.lyDo?.trim();
   const lyDo = them ? (r.ly_do ? `${r.ly_do}\nBổ sung ${v.ngay.slice(8, 10)}/${v.ngay.slice(5, 7)}: ${them}` : them) : r.ly_do;
   conn.prepare('UPDATE yeu_cau_duyet SET ly_do = ?, du_lieu = ? WHERE id = ?').run(lyDo, JSON.stringify({ ...cu, ...(v.duLieu ?? {}) }), r.id);
-  const meta = metaCua(doiTuong.loai);
-  for (const uid of nguoiNhanThe(conn, r)) {
-    if (uid === r.nguoi_xin) continue;
-    notify({ nhom: 'viec',
-      userId: uid, kind: 'duyet_moi', title: `Bổ sung · ${meta.nhan}${r.hv ? ` · ${r.hv}` : ''}`, body: them?.slice(0, 120) ?? null,
-      entityType: 'yeu_cau_duyet', entityId: r.id, dedupKey: `bo_sung:${r.id}:${JSON.stringify(v.duLieu ?? {})}`,
-    });
-  }
   return r.id as number;
 }
 
