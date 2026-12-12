@@ -95,7 +95,15 @@ hanChuyenLop (case_giao) · cuoiKhoa (bo_tro_mien_phi) · tinVang `capNhatTinVan
 | prN194 (mới) | — | người theo dõi không chuông bình luận thường; được trả lời thì có |
 | prDayTin TB2-1…3 (mới) | — | `bo` không ghi · lô lẫn nhóm · push chỉ `viec` · ngày chuyển một lần |
 
-Luật L43 / L44 / L44a / LG-11 / K5-16 ở tài liệu cũ (`docs/chuyen-giao-lms/luat-cong-viec.md`…) nay bị N209 thay (chủ SP 11/12) — chưa sửa các tài liệu đó, để PTA quyết.
+### Dòng luật cũ cần sửa (PTA sửa plan.md / tài liệu lúc merge — N209 thay, chủ SP 11/12)
+| Tệp:dòng | Luật | Cũ | Theo N209 |
+|---|---|---|---|
+| `docs/chuyen-giao-lms/luat-cong-viec.md:126` | L43 | Đổi lịch MT → báo Head + BPXL | nhật ký, không chuông |
+| `docs/chuyen-giao-lms/luat-cong-viec.md:80` | L44a | người theo dõi nhận tin mọi thay đổi (cả đổi hạn, đổi người) | đổi hạn / tiến độ / bình luận thường: không; giao · xong · có kết quả · bỏ / dừng: biết |
+| `docs/chuyen-giao-lms/luat-cong-viec.md:127` | L44 | push mọi tin theo dõi · HV mới · chuyển lớp | push chỉ nhóm việc; HV mới / chuyển lớp = biết (chỉ chuông) |
+| `docs/superpowers/specs/2026-11-13-overhaul-v6/13-thiet-ke-dot-4.md:90` | LG-11 | vi phạm người khác ghi (kể cả "Chỉ nhắc nhở") → MỘT tin GVCN | Vi phạm mới: biết; Chỉ nhắc nhở: không tin |
+| `thiet-ke/ra-27-09/K5.md:43` | K5-16 | báo QL "để biết" khi WL / Report 4 / đình chỉ | không tin (nhật ký) |
+| `plan.md` 1.6 | — | chưa có dòng N209 | thêm một dòng: tin chia việc · biết · bỏ theo từng chỗ gửi, push chỉ việc (bảng này) |
 
 ## Tốc độ + compute
 Đường đọc `/notifications` không đổi (trần 13 câu giữ). Tin `bo` bớt một câu ghi mỗi chỗ gửi; `quetYeuCau` bỏ câu NOT EXISTS + vòng gửi; duyệt tự duyệt bớt một câu đọc QT.
