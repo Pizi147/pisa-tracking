@@ -65,6 +65,8 @@ export async function runPrN204cTests(t: any) {
     ra(nguon, dich, ss);
     const k = khung(nguon);
     assert(k.length === 1 && k[0].so_hv === 15 && k[0].assignee_user_id === P.mbManager.userId && / · 15 HV$/.test(k[0].title), JSON.stringify(k.map((x) => [x.title, x.so_hv])));
+    /* Cả lô cùng lớp đích · tuần · hướng → mô tả mẫu một lệnh, không liệt kê em / số HV (huỷ một em không làm mô tả lệch). */
+    assert(/^\*\*.+ → .+\*\*\n- Bắt đầu ở lớp mới: /.test(k[0].note ?? '') && !/HV/.test(k[0].note ?? ''), String(k[0].note));
     const ds = gv.viecGiaoChoToi(P.mbManager, { today: TODAY }) as any[];
     assert(!ds.some((i) => String(i.key ?? '').endsWith(`:${k[0].id}`) || i.id === k[0].id), 'khung không ở danh sách đang làm');
     const td = gv.viecTheoDoi(P.mbManager).nhom.flatMap((g: any) => g.mo);
