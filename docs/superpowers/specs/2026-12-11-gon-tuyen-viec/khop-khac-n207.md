@@ -67,6 +67,13 @@ SELECT COUNT(*) FROM audit_logs WHERE action = 'case.owner_assign' AND json_extr
 
 - **Q2 · Đã hoàn thành:** kỳ Kết quả PA do GVBM khác chủ Case giữ tính cho GVBM LÚC HẠN kỳ (`nguoiLucHan` theo `cycle_due`), không phải GVBM hôm nay. Chỉ đổi danh sách đã xong / số Phân tích, không đổi quyền.
 
+## Sửa sau check đầu (13/12)
+
+- **Chủ tạm không chen vào đổi GV:** Case lần lưu này đang chuyển theo đổi GV (PC-GV-A, giữ N140 — lô ghi giữ sau vòng lớp) → chủ tạm bỏ qua (`boQua`). Trước: lưu nhiều lớp đổi chủ thẳng, khác lưu lẻ (PC-LO).
+- **Head đã chọn tay giữ nguyên:** Case có nhật ký `case.owner_change` (`doiChuCase`) không phải chủ tạm. Bản chép: 5 Case migrate không Case nào bị chọn tay → danh sách không đổi.
+- DB dựng mới ghi sẵn khoá `pr_n207_chu_tam_case_at` (`duLieuNen`, `kiemSauInit`) như các migrate một lần khác.
+- `prPhanCongGv` A3: Case thứ hai đổi sang kỹ năng A còn dạy (S) — Case R của GVCN không dạy R ở lớp có GV R nay là chủ tạm (N207).
+
 ## Đã kiểm
 
 - `prN207` 7 phép kiểm (N207-1..5, N208, N208 Q2 — Q2 đỏ khi bỏ sửa `viecDaXong`). N207-1, 3, 4 đỏ trên main; N207-5 = migrate (đúng Case, việc mở theo chủ mới, PA không đụng, nhật ký nguồn, chạy lần 2 không đổi gì).

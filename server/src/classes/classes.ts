@@ -1119,7 +1119,9 @@ export function ghiPhanCong(p: Principal, classId: number, slots: SlotPhanCong[]
   /** PC-GV-A: mã lớp đã đọc (lưu nhiều lớp) — khỏi đọc lại cho nhật ký. */
   maLop?: string,
   /** Lưu nhiều lớp: dòng đang chạy của lớp + môn gộp còn cần, đã đọc cho cả lô — khỏi đọc lại từng lớp. */
-  san?: { active: readonly any[]; gopCan: ReadonlySet<string>; caseThieu?: Parameters<typeof ganChuCaseThieu>[0]['caseThieu'] }): { added: number; ended: number } {
+  san?: { active: readonly any[]; gopCan: ReadonlySet<string>; caseThieu?: Parameters<typeof ganChuCaseThieu>[0]['caseThieu'] },
+  /** N207: Case đang chuyển theo đổi GV của lần lưu này — chủ tạm không đụng (`ganChuCaseThieu`). */
+  boQua?: readonly number[]): { added: number; ended: number } {
   const conn = db();
   const keyOf = (userId: number, skill: string | null, isCore: boolean | number) => `${userId}|${skill ?? ''}|${isCore ? 1 : 0}`;
   const wanted = new Map(slots.map((s) => [keyOf(s.userId, s.skill, s.isCore), s] as const));
@@ -1152,7 +1154,7 @@ export function ghiPhanCong(p: Principal, classId: number, slots: SlotPhanCong[]
   /* GV-1 (N58, 7): đổi GVCN → người theo dõi nguồn `gvcn` của việc còn mở của em lớp này theo GVCN HIỆN TẠI (sau khi ghi dòng mới). */
   if (doiGvcn) theoGvcnCuaLop(classId);
   /* CV-LOI (A13): phân công vừa có người cho môn / GVCN → Case mở chưa có người phụ trách của lớp tự có chủ, cùng giao dịch, có lịch sử. */
-  if (added) ganChuCaseThieu({ classId, actorId: p.userId, luc: nowIso(), ...(san?.caseThieu ? { caseThieu: san.caseThieu } : {}) });
+  if (added) ganChuCaseThieu({ classId, actorId: p.userId, luc: nowIso(), boQua, ...(san?.caseThieu ? { caseThieu: san.caseThieu } : {}) });
   if (added || ended) ghiSoTheoLop(classId);   // SỔ NGHĨA VỤ: người chịu trách nhiệm bài của lớp đổi theo phân công
   if (added || ended) {
     const code = maLop ?? (conn.prepare('SELECT code FROM classes WHERE id = ?').get(classId) as any)?.code ?? null;

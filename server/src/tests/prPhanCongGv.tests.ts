@@ -252,8 +252,8 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
   const nhanSvc: any = await import('../cases/nhanCase.ts');
   const tiepTuc = (u: number, cid: number) => { xoaNho(); nhanSvc.nhanCase(loadPrincipal(u), cid, { chon: 'tiep_tuc' }); xoaNho(); };
 
-  check('A3 · đổi L ngay: Case L mở của A → B (có lịch sử); Case R của A giữ A; PA L A thực hiện → B', giuaTuan(() => {
-    const cL = caseMoi(emX, 'listening', gA), cR = caseMoi(emX, 'reading', gA), pa = paMoi(cL, gA);
+  check('A3 · đổi L ngay: Case L mở của A → B (có lịch sử); Case S của A (A còn dạy S) giữ A; PA L A thực hiện → B', giuaTuan(() => {
+    const cL = caseMoi(emX, 'listening', gA), cR = caseMoi(emX, 'speaking', gA), pa = paMoi(cL, gA);   // N207: Case R của GVCN không dạy R ở lớp có GV R = chủ tạm → GV R (prN207)
     pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gB) }] });
     assert(chu(cL) === gA && one(`SELECT nguoi_moi u FROM viec_han_lan WHERE loai = 'cho_nhan' AND viec_id = ?`, cL)?.u === gB, 'N140 PR-A2: thả ngay → chờ B nhận');
     tiepTuc(gB, cL);

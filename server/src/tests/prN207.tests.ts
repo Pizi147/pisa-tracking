@@ -10,6 +10,7 @@ export async function runPrN207Tests(t: { check: any; assert: any; conn: any; P:
   const week: any = await import('../platform/week.ts');
   const util: any = await import('../util.ts');
   const own: any = await import('../cases/owner.ts');
+  const { writeAudit } = await import('../platform/audit.ts');
   const sos: any = await import('../cases/sos.ts');
   const cases: any = await import('../cases/cases.ts');
   const { myWork } = await import('../worklist/mywork.ts');
@@ -78,7 +79,9 @@ export async function runPrN207Tests(t: { check: any; assert: any; conn: any; P:
     conn.prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_moi, luc) VALUES ('cho_chuyen', ?, ?, ?)`).run(giu.cid, HOM_NAY, NOW);
     const dayLuon = dung({ chu: C });
     pc(C, X, 'writing');   // C cũng dạy Writing ở lớp (không phải GVCN) → không phải chủ tạm
-    assert(gan() === 0 && chuCua(giu.cid) === A && chuCua(dayLuon.cid) === C, `không đụng: ${chuCua(giu.cid)} · ${chuCua(dayLuon.cid)}`);
+    const tay = dung({ chu: A });   // Head đã chọn tay GVCN (`doiChuCase` ghi nhật ký `case.owner_change`) → không phải chủ tạm
+    writeAudit({ actorUserId: P.admin.userId, action: 'case.owner_change', entityType: 'sos_case', entityId: tay.cid, before: { ownerUserId: B }, after: { ownerUserId: A } });
+    assert(gan() === 0 && chuCua(giu.cid) === A && chuCua(dayLuon.cid) === C && chuCua(tay.cid) === A, `không đụng: ${chuCua(giu.cid)} · ${chuCua(dayLuon.cid)} · ${chuCua(tay.cid)}`);
   }));
 
   check('N207-3 · Case tái phát: chủ cũ là GVCN không dạy Writing → Case mới về GV Writing; chủ cũ dạy Writing → thừa kế', thu(() => {
