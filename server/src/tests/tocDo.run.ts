@@ -1745,7 +1745,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* N193 (chủ SP 10/12): chụp lại 'QL toi' / 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý: Trao đổi với PH · Chuyển lớp gộp theo LỚP MỚI × tuần vào
        (lớp của dòng = lớp đích, `gopNguon` thêm tuần, `nhomChuyenLop` = lớp mới, chi tiết em "Lên lớp từ {lớp cũ}"). 7 góc kia trùng (GV không có việc này).
        Trước: QL toi 691e1b58a8d46d84 · QL tat-ca acfe071b6ad3080a · QT tat-ca 83aa6d2e9a0475aa · QT tat-ca cn 8d88bc4e519aec7b */
-    'QL toi': 'ccfdb5a8298a8255', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '13936140f631b39d', 'GVBM toi': 'd718a41624683d13',
+    'QL toi': '58016f3715022ed4', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '13936140f631b39d', 'GVBM toi': 'd718a41624683d13',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
@@ -1770,8 +1770,12 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Trước (main bdd445a83): QL toi 36d7894b284bd7d3 · QL tat-ca f7786b280a3363a7 · QT tat-ca 61de18435259775b · QT tat-ca cn 502be49a18b534b0.
        Ghép main 78097acef (S3 L30–L34 + chụp lại 8 băm): lại CHỈ 4 góc trên lệch; 7 góc kia giữ băm main.
        Trước (main 78097acef): QL toi 195c3cfc0bc2c0ca · QL tat-ca 776f34a29f9f3f95 · QT tat-ca 48b307e8ee0d5bf8 · QT tat-ca cn 7e3342d7c618f5ad */
-    'GVCN_THUONG toi': '13936140f631b39d', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': '9fe8a1258d6ab1b8', 'QT tat-ca': 'bc65fe0d97ae0bf2',
-    'QT tat-ca cn': '33afe92ceb08dae1', 'QL gvcn': '7698f8b0b7eef509', 'GVS toi': '33cd2a5714e91b68',
+    /* N204 H1 (chủ SP 11/12): chụp lại 'QL toi' / 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý: khung việc chính Chuyển lớp (một khung mỗi lần chuyển) không là việc
+       cần làm của ai → rời "Của tôi" / "Tất cả" (chỉ ở Đang theo dõi). Đã kiểm: xuất JSON 11 góc ở origin/main 0fcb9d376 ↔ nhánh, cùng dữ liệu ×3 → 7 góc trùng; 4 góc lệch CHỈ
+       13 dòng hạng mục chuyen-lop bị bỏ (+ summary total / mine −13); bỏ id ra thì mọi dòng khác trùng, 'QT tat-ca' đổi thứ tự hai dòng cùng hạn (id việc dời vì ít việc chính hơn).
+       Trước: QL toi ccfdb5a8298a8255 · QL tat-ca 9fe8a1258d6ab1b8 · QT tat-ca bc65fe0d97ae0bf2 · QT tat-ca cn 33afe92ceb08dae1 */
+    'GVCN_THUONG toi': '13936140f631b39d', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': 'dbce000859c93510', 'QT tat-ca': 'bebc2ead070b3c5f',
+    'QT tat-ca cn': '4bde1ab138bae256', 'QL gvcn': '7698f8b0b7eef509', 'GVS toi': '33cd2a5714e91b68',
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [

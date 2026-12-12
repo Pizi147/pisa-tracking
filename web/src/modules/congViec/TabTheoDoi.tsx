@@ -219,7 +219,7 @@ function DongTheoDoiViec({ d, chon, onMo }: { d: DongTd; chon: boolean; onMo: ()
 export function PanelTheoDoi({ d, onDong }: { d: DongTd; onDong: () => void }) {
   if (d.tuyen?.loai === 'phoi_hop' && !d.tuyen.khoaLo) return <PanelSosTheoDoi key={khoaTd(d)} x={d.tuyen} onDong={onDong} />;
   if (d.tuyen) return <PanelTuyenTheoDoi key={khoaTd(d)} x={d.tuyen} onDong={onDong} />;
-  if (d.loai === 'van_hanh') return <NganViecVanHanh key={khoaTd(d)} taskId={d.refId} onClose={onDong} onDone={() => {}} />;
+  if (d.loai === 'van_hanh') return <PanelVanHanhTheoDoi key={khoaTd(d)} d={d} onDong={onDong} />;
   /* PR Theo dõi việc: panel của chính việc (Nhập điểm · Viết Báo cáo PH · Case) — ô Theo dõi + Nhật ký ở khối đầu; ghi được hay không theo quyền máy chủ. */
   if (d.loai === 'cham' && d.viec) return <PanelViec key={khoaTd(d)} it={d.viec} onDong={onDong} onDaLam={() => {}} onTiep={null} />;
   if (d.loai === 'bc_ph' && d.khoa) {
@@ -300,6 +300,16 @@ function PanelSosTheoDoi({ x, onDong }: { x: DongTuyen; onDong: () => void }) {
   const it = { key: `sos_cha:${x.khoa}`, group: 'phoi_hop_sos', attemptId: Number(x.khoa), tieuDe: `SOS · ${x.studentName ?? ''}`, studentId: x.studentId, studentName: x.studentName,
     classId: null, classCode: x.classCode, due: null, mine: false, ownerId: null, owner: null, urgency: 'normal' } as unknown as WorkItem;
   return <BoTheoDoiTuyen x={x} onDong={onDong}><PanelViec it={it} onDong={onDong} onDaLam={() => {}} onTiep={null} /></BoTheoDoiTuyen>;
+}
+
+/** N204 H1: khung Chuyển lớp / Đổi GV chỉ ở Đang theo dõi — bấm bước của tuyến mở panel việc đó tại chỗ; "‹ Quay lại việc chính" về khung (cùng khoá `mgmt:` với nút của việc con → một nút). */
+function PanelVanHanhTheoDoi({ d, onDong }: { d: DongTd; onDong: () => void }) {
+  const [wKhoi, setWKhoi] = useState<WorkItem | null>(null);
+  const toast = useToast();
+  const moBuoc = (v: Parameters<typeof moBuocChung>[0], e?: EmTuyen | null) => moBuocChung(v, e ?? null, setWKhoi, (chu) => toast.push('error', chu));
+  if (wKhoi) return <MoViecBuoc.Provider value={moBuoc}><QuayLaiPanel.Provider value={{ nhan: d.tieuDe, khoa: `mgmt:${d.refId}`, cha: true, onClick: () => setWKhoi(null) }}>
+    <PanelViec key={wKhoi.key} it={wKhoi} onDong={onDong} onDaLam={() => {}} onTiep={null} /></QuayLaiPanel.Provider></MoViecBuoc.Provider>;
+  return <MoViecBuoc.Provider value={moBuoc}><NganViecVanHanh taskId={d.refId} onClose={onDong} onDone={() => {}} /></MoViecBuoc.Provider>;
 }
 
 /**

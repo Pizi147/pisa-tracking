@@ -1,5 +1,5 @@
 import { DS_JSON, db, laTrungKhoa, theoKhoaGui, tx } from '../db.ts';
-import { coTuyenDung, dongBoViecChinh, theoDoiViecChinh } from './tuyenChinh.ts';
+import { coTuyenDung, dongBoViecChinh, theoDoiViecChinh, tuyenCua } from './tuyenChinh.ts';
 import { daBoTheoLichSu, type NguoiMacDinh } from './theoDoiMacDinh.ts';
 import {
   PERMISSIONS, TRAN_CHU_DAI, TASK_PROGRESS, TASK_PROGRESS_CLOSED, TASK_PROGRESS_LABEL,
@@ -762,7 +762,8 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
     branchId: t.branch_id,
     parentTaskId: t.parent_task_id ?? null,
     /** S3 D1: việc chính của tuyến máy tạo — web hiện khối Tuyến (`GET /tuyen/:loai/:khoa`); L32 / L34 không có tuyến dựng sẵn (việc con giao tay). */
-    tuyen: t.tuyen_loai && coTuyenDung(t.tuyen_loai) ? { loai: t.tuyen_loai as string, khoa: String(t.tuyen_khoa) } : null,
+    /* N204 H1: Chuyển lớp = tuyến KHUNG một lần chuyển (`chuyen_lop_lo`), không tuyến một em. */
+    tuyen: t.tuyen_loai && coTuyenDung(t.tuyen_loai) ? tuyenCua(t.tuyen_loai, t.tuyen_khoa) : null,
     assigneeUserId: t.assignee_user_id, assigneeName: names.get(t.assignee_user_id) ?? t.assignee_name ?? null,
     assigneeNgoai: !t.assignee_user_id && !!t.assignee_name,
     ...watcherCu(theoDoi, t.created_by),
