@@ -49,8 +49,8 @@ Việc chính tuyến lẻ (4 "Lộ trình mới", mỗi việc 2 việc con GVC
 | `/my-work/theo-doi` QT · CX · GVBM · GVCN · TVV | 11 · 18 · 18 · 21 · 11 | 10 · 17 · 17 · 20 · 10 | −1 mỗi vai |
 | `/my-work/theo-doi` ADMIN | 12 | 12 | |
 | `/my-work?nguoi=tat-ca` | — | −1 | bỏ `chiTietChuyenLop` |
-| Huỷ 8 lệnh một lần (`huyNhieuLenh`) | 173 | 152 | đồng bộ khung một lần sau vòng lặp |
-| Huỷ một lệnh | 37 | 37 | |
+| Huỷ 8 lệnh một lần (`huyNhieuLenh`) | 173 | 151 | đồng bộ khung một lần sau vòng lặp |
+| Huỷ một lệnh | 37 | 36 | |
 | Ra lệnh cả lớp (PR-TOC) | 94 | 98 | +4: dựng / đặt tên khung (trần 97 → 101) |
 | Xác nhận nhận thông tin | 22 | 30 | +8: tự xong / mở lại khung (trần 33) |
 

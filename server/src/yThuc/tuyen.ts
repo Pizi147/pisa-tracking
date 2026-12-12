@@ -678,15 +678,12 @@ function dungChuyenLop(ids: number[], homNay: string, theoLo = false): TuyenNoi[
 function dungChuyenLopLo(ids: number[], homNay: string, mon = true): TuyenNoi[] {
   if (!ids.length) return [];
   const emLo = dungChuyenLop(ids, homNay, true);
-  const lo = emLo.map((t) => ({ neo: t.neo!, id: Number(t.khoa), sid: t.em!.id, han_gvbm: t.hanGvbm ?? null }));
-  const em = new Map(emLo.map((t) => [Number(t.khoa), t]));
   const lopNguon = [...new Set(emLo.map((t) => t.lop!.id))];
   const gvbm = mon && lopNguon.length ? viecBanGiao(null, null, lopNguon).filter((v): v is Extract<ViecBanGiao, { loai: 'gvbm' }> => v.loai === 'gvbm') : [];
   const tenGv = new Map(gvbm.length ? (db().prepare(`SELECT id, full_name AS ten FROM users WHERE id IN (SELECT value FROM json_each(?))`)
     .all(JSON.stringify([...new Set(gvbm.map((v) => v.userId))])) as { id: number; ten: string }[]).map((u) => [u.id, u.ten]) : []);
   return ids.flatMap((neo) => {
-    const cua = lo.filter((r) => r.neo === neo);
-    const ts = cua.map((r) => em.get(r.id)).filter((t): t is TuyenNoi => !!t);
+    const ts = emLo.filter((t) => t.neo === neo);
     if (!ts.length) return [];
     const con = ts.filter((t) => t.buoc[0]?.trangThai !== 'bo');   // lệnh chưa huỷ
     const g = con[0] ?? ts[0];
@@ -713,13 +710,13 @@ function dungChuyenLopLo(ids: number[], homNay: string, mon = true): TuyenNoi[] 
     const bg = tat.filter((b) => b.khoa === 'ban_giao');
     if (bg.length) t.buoc.push(gop(bg, { khoa: 'ban_giao', cungLuc: true }));
     /* H3: Bàn giao môn — việc GVBM còn mở có em của lô; hết việc mở mà lô cần bàn giao môn (`han_gvbm`) → một bước xong. */
-    const sids = new Set(cua.filter((r) => con.some((x) => x.khoa === String(r.id))).map((r) => r.sid));
+    const sids = new Set(con.map((x) => x.em!.id));
     const cuaMon = gvbm.filter((v) => v.lopId === g.lop!.id && v.emIds.some((s) => sids.has(s)));
     for (const v of cuaMon) {
       t.buoc.push(buoc({ khoa: `ban_giao_mon:${v.userId}:${v.mon}`, ten: `Bàn giao môn ${v.monNgan}`, vaiTen: 'GVBM', themVai: true, trangThai: 'dang', nguoi: tenGv.get(v.userId) ?? null,
         ids: [v.userId], han: v.han ?? null, cungLuc: true, chiTiet: `${v.emIds.filter((s) => sids.has(s)).length} HV chưa ghi`, viec: { loai: 'ban_giao_mon', id: v.lopId, mon: v.mon } }));
     }
-    if (mon && !cuaMon.length && bg.length && cua.some((r) => r.han_gvbm && con.some((x) => x.khoa === String(r.id))))
+    if (mon && !cuaMon.length && bg.length && con.some((x) => x.hanGvbm))
       t.buoc.push(buoc({ khoa: 'ban_giao_mon', ten: 'Bàn giao môn', vaiTen: 'GVBM', themVai: true, trangThai: 'xong', cungLuc: true }));
     /* Trao đổi với PH: một bước mỗi người giữ (dòng /my-work gộp theo người); chỉ bước chính của việc (không dòng "Chưa liên hệ được" lần trước). */
     for (const [, bs] of theo((b) => /^bao_ph:\d+$/.test(b.khoa), (b) => `${b.ten}|${b.ids[0] ?? b.nguoi}`)) t.buoc.push(gop(bs, { khoa: `bao_ph:${bs[0].viec!.id}`, cungLuc: true }));
