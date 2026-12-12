@@ -77,7 +77,7 @@ export async function runPrN204TuanGocTests(t: YThucTestKit) {
     assert(r.goc === W1, `gốc trống → ${JSON.stringify(r)}`);
   }));
 
-  check('N204-4 · điền ngược: không ai xếp tay → tuần lúc tạo; dời vắng không đổi gốc; lần xếp tay cuối → tuần sau lần đó', () => thu(() => {
+  check('N204-4 · điền ngược: không ai xếp tay → tuần lúc tạo; dời vắng không đổi gốc; lần xếp tay / đổi mốc lớp cuối → tuần sau lần đó', () => thu(() => {
     const ls = (action: string, field: string | null, cu: string | null, moi: string | null, luc: string, reason: string | null = null, actor: number | null = QL.userId) =>
       conn.prepare(`INSERT INTO attempt_schedule_history (attempt_id, action, field, old_value, new_value, reason, actor_user_id, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(aid, action, field, cu, moi, reason, actor, luc);
@@ -95,6 +95,11 @@ export async function runPrN204TuanGocTests(t: YThucTestKit) {
     ls('skill_week_set', 'listening', ma(W1), ma(W2), '2026-11-10 10:00:00', null);
     ls('week_set', 'planned_period', ma(W1), ma(W2), '2026-11-10 10:00:02');
     assert(goc() === W2, 'người xếp tay sau cùng → tuần sau lần đó');
+    ls('week_set', 'planned_period', ma(W2), ma(W1), '2026-11-12 08:00:00', 'Đổi mốc Final của lớp');
+    assert(goc() === W1, 'đổi mốc lớp (PTA 12/12) = kế hoạch mới → gốc theo mốc mới');
+    ls('skill_week_set', 'listening', ma(W1), ma(W2), '2026-11-13 08:00:00', 'Báo vắng · dời');
+    ls('week_set', 'planned_period', ma(W1), ma(W2), '2026-11-13 08:00:01');
+    assert(goc() === W1, 'dời vắng sau đổi mốc → giữ gốc mốc mới');
   }));
 
   check('N204-5 · hiển thị: chip "W1 NOV → W2 NOV", panel "· dời →", câu đọc "tuần gốc …, dời sang …"; trùng gốc / chưa có gốc → như cũ', () => {
