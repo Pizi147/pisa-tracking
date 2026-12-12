@@ -351,6 +351,8 @@ export type DotFT = {
   huy?: number;
   /** UI-CHAM-TEST: đợt xong — Overall + kỳ vọng của lượt (null: lượt không có kỳ vọng). */
   ovr?: number; kyVong?: number | null;
+  /** N204 ①: Thứ Hai tuần gốc của lượt (ô ghi "W3 NOV · dời →" khi không môn nào còn ở tuần gốc). */
+  goc?: string | null;
 };
 
 /** Ô MT0 (chỉ xem, mở hồ sơ Mock) của Kế hoạch Test — lớp thường cạnh Final, lớp FT trước MT1 (MT0-THEO-EM). */
@@ -387,9 +389,11 @@ export function luoiFT(p: Principal, classId: number, today: string = demoToday(
   let attempts = studentIds.length
     ? (conn
         .prepare(
-          `SELECT a.*, cy.route AS route, cy.khong_cam_ket AS cy_kck   -- V5 SV-SO1 / UI-CHAM-TEST: kỳ vọng + Overall (\`resultOf\`) không hỏi lộ trình lẻ từng lượt
+          `SELECT a.*, cy.route AS route, cy.khong_cam_ket AS cy_kck,   -- V5 SV-SO1 / UI-CHAM-TEST: kỳ vọng + Overall (\`resultOf\`) không hỏi lộ trình lẻ từng lượt
+                  pg.week_start AS goc_start   -- N204 ①: tuần gốc nối cùng câu
              FROM assessment_attempts a
              JOIN learning_cycles cy ON cy.id = a.cycle_id AND cy.status = 'active'
+             LEFT JOIN report_periods pg ON pg.id = a.tuan_goc_id
             WHERE a.kind IN ('mock', 'mt0') AND a.student_id IN (${phOf(studentIds.length)}) AND ${LUOT_CON_KE_HOACH_SQL('a')}   -- PTA 28/10: MT chưa làm sau thi thật không còn là kế hoạch
             ORDER BY a.attempt_no`,
         )
@@ -462,7 +466,7 @@ export function luoiFT(p: Principal, classId: number, today: string = demoToday(
       /* UI-CHAM-TEST (dieu-chinh-cuoi khu a): ô xong ghi Overall + kỳ vọng của lượt — cùng `resultOf` mọi màn, điểm đã nạp sẵn. */
       const kq = xongCa ? resultOf(a, bundle.scores.get(a.id) ?? [], bundle.skips.get(a.id) ?? [], skillRows.get(a.id) ?? []) : null;
       dot[n] = {
-        attemptId: a.id, trangThaiDot: a.status === 'done' || xongCa ? 'xong' : a.status, kn, lichSu: !!a.lich_su,
+        attemptId: a.id, trangThaiDot: a.status === 'done' || xongCa ? 'xong' : a.status, kn, lichSu: !!a.lich_su, goc: a.goc_start ?? null,
         ...(kq && kq.overall !== null ? { ovr: kq.overall, kyVong: kq.expectation ?? null } : {}),
         do: batBuoc.some((o) => o.trangThai === 'xong') && batBuoc.some((o) => o.trangThai !== 'xong' && o.trangThai !== 'da-huy'),
         huyPhan: batBuoc.some((o) => o.sit === 'cancelled'),
@@ -515,6 +519,8 @@ export type LuotLichMt = {
   kn: Partial<Record<KyNangKH, OKyNang>>;
   /** T2 (PR-MTa): kết quả đã huỷ do dời vượt, chưa khôi phục — Quản lý thấy nút Khôi phục (PR-MTb). */
   ketQuaHuy: KetQuaHuy | null;
+  /** N204 ①: Thứ Hai tuần gốc của lượt (ô MT ghi `W3 NOV → W1 DEC` khi khác). */
+  goc: string | null;
 };
 /** Một hàng: đề xuất của lịch mặc định (nếu lượt nằm trong lịch mặc định) + lượt thật (nếu đã có). */
 export type HangLichMt = Omit<SuggestedMock, 'studyWeek' | 'periodId' | 'weekStart' | 'code'> & {
@@ -537,7 +543,8 @@ export function lichMtLoTrinh(cycleId: number, today: string = demoToday()): {
   if (!cy) throw notFound('Không tìm thấy lộ trình');
   const goiY = suggestedMockWeeks(cycleId);
   /* PR-MT0 (mockup ⑦): MT0 đã nối vào lộ trình FT là hàng đầu (số 0) — khoá với Áp lịch gợi ý / Huỷ lịch hàng loạt; số MT kế tiếp chỉ đếm Mock. */
-  const tatCa = conn.prepare(`SELECT * FROM assessment_attempts WHERE cycle_id = ? AND kind IN ('mock', 'mt0') ORDER BY attempt_no`).all(cycleId) as any[];
+  const tatCa = conn.prepare(`SELECT a.*, pg.week_start AS goc_start FROM assessment_attempts a LEFT JOIN report_periods pg ON pg.id = a.tuan_goc_id
+                               WHERE a.cycle_id = ? AND a.kind IN ('mock', 'mt0') ORDER BY a.attempt_no`).all(cycleId) as any[];   // N204 ①: tuần gốc nối cùng câu
   const con = tatCa.filter((a) => a.status !== 'cancelled');
   const ids = con.map((a) => a.id as number);
   const rows = loadSkillRows(ids);
@@ -564,6 +571,7 @@ export function lichMtLoTrinh(cycleId: number, today: string = demoToday()): {
       attemptId: a.id, trangThai, lichSu: !!a.lich_su, kyNang, kn,
       kyVong: a.kind === 'mt0' ? null : expectationFor(a.target_at_attempt ?? null, a.attempt_no, a.route_at_attempt ?? cy.route ?? null, a.created_at),
       ketQuaHuy: daHuy.get(a.id) ?? null,
+      goc: a.goc_start ?? null,
     };
   };
 
@@ -1011,7 +1019,7 @@ export function xepMoi(p: Principal, i: {
 
 // ---------------------------------------------------------------- lớp thường: lưới theo học viên × kỹ năng
 
-export type DotThuong = { attemptId: number | null; kn: Partial<Record<KyNangKH, OKyNang>> };
+export type DotThuong = { attemptId: number | null; kn: Partial<Record<KyNangKH, OKyNang>>; /** N204 ①: Thứ Hai tuần gốc. */ goc?: string | null };
 /** Khoá cột của một bài lớp thường: `progress` / `final`; OV-6b2: Checkpoint n → `cp{n}`. */
 const cotCua = (a: { kind: string; attempt_no: number }) => (a.kind === 'checkpoint' ? `cp${a.attempt_no}` : a.kind);
 
@@ -1042,9 +1050,10 @@ export function luoiThuong(p: Principal, classId: number, today: string = demoTo
     .all(classId) as any[];
   const attempts = conn
     .prepare(
-      `SELECT a.* FROM assessment_attempts a
+      `SELECT a.*, pg.week_start AS goc_start FROM assessment_attempts a   -- N204 ①: tuần gốc nối cùng câu
          JOIN enrollments e ON e.student_id = a.student_id AND e.status = 'active' AND e.class_id = a.class_id
          JOIN students s ON s.id = a.student_id AND ${LUOT_HIEN_TAI_SQL('a', 's')}   -- lỗi chủ SP 28/10: chỉ lượt hiện tại
+         LEFT JOIN report_periods pg ON pg.id = a.tuan_goc_id
         WHERE a.class_id = ? AND a.kind IN ('progress', 'final', 'checkpoint') AND a.status != 'cancelled'
         ORDER BY a.attempt_no DESC`,
     )
@@ -1079,7 +1088,7 @@ export function luoiThuong(p: Principal, classId: number, today: string = demoTo
       kn[r.skill as KyNangKH] = oKyNangCua('thuong', a, r, scores, daDoi, daDoi ? tuanDau.get(sc.no_show_period_id as number) ?? null : null,
         { choDuyet: false, lichSu: false, homNay: today, chiTre: true });
     }
-    return { attemptId: a.id, kn };
+    return { attemptId: a.id, kn, goc: a.goc_start ?? null };
   };
 
   const theoEm = new Map<string, any>();

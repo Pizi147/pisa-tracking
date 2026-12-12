@@ -185,7 +185,7 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
                       const kq = loai === 'ft' && d.ovr !== undefined ? { ovr: d.ovr, dat: d.kyVong == null ? null : d.ovr >= d.kyVong, kyVong: d.kyVong ?? null } : null;
                       const tuanChinh = Object.values(dot.kn).map((x) => x?.tuan).filter((w): w is string => !!w).sort()[0] ?? null;
                       return (
-                        <ODotGon o={g} kn={dot.kn} ct={ct} nhan={nhanDot(c.dot)} ketQua={kq} anDiem={chiLich} onMo={moHop} href={trangLuot}
+                        <ODotGon o={g} kn={dot.kn} ct={ct} nhan={nhanDot(c.dot)} ketQua={kq} anDiem={chiLich} onMo={moHop} href={trangLuot} goc={(dot as { goc?: string | null }).goc ?? null}
                           khoa={loai === 'thuong' ? { khaiGiang, tongTuan, tuan: tuanChinh } : null}
                           chon={hop?.hang.studentId === h.studentId && hop.cot.key === c.key} />
                       );
