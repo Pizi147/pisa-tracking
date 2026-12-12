@@ -138,9 +138,9 @@ export function ganChuCaseThieu(o: {
   ).all(o.classId ?? null, o.classId ?? null, ...(o.studentIds ?? [])) as any[];
   if (theoEm) doiChuTheoLopMoi(tatCa.filter((r) => !r.khong_chu && r.lop_hien_tai !== null), o);
   const rows = tatCa.filter((r) => r.khong_chu);
-  let n = 0;
   /* PHEP-DO-LO: phân công đọc MỘT lần mỗi lớp (trước: một câu mỗi Case — lô 500 em nhiều lớp N+1). Cùng luật `suggestCaseOwner`. */
   const pc = new Map<number, PhanCong[]>();
+  const doi: { id: number; cu: number | null; chu: number }[] = [];
   for (const r of rows) {
     if (r.class_id && !pc.has(r.class_id)) pc.set(r.class_id, phanCongLop(r.class_id));
     const chon = r.class_id ? chonChuCase(pc.get(r.class_id)!, r.category ?? null) : null;
@@ -148,14 +148,20 @@ export function ganChuCaseThieu(o: {
     if (chu === null) continue;
     /* N207 ①: chủ tạm chỉ đổi sang GV ĐÚNG kỹ năng — lớp vẫn chưa ai dạy kỹ năng đó (luật rơi về GVCN, có thể là GVCN mới: đổi GVCN đi giữ / bàn giao N140) → giữ nguyên. */
     if (r.khong_chu === 2 && !oCuaHangMuc(r.category).includes(chon!.skill as string)) continue;
-    /* Chỉ ghi lịch sử khi thật sự gán (người khác vừa gán cùng lúc → 0 dòng đổi, không lịch sử giả). */
     /* L1: chủ cũ đã nghỉ → gán đè đúng người cũ đó (người khác vừa đổi → 0 dòng); lịch sử ghi người cũ. */
     const cu = (r.owner_user_id ?? null) as number | null;
-    if (cu === chu) continue;
-    if (conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ? AND owner_user_id IS ?').run(chu, o.luc, r.id, cu).changes !== 1) continue;
+    if (cu !== chu) doi.push({ id: r.id, cu, chu });
+  }
+  /* N207: đổi chủ tạm → việc đã xong của chủ cũ giữ người lúc xong (XM-2 N142, như `doiChuCase`). Chỉ khi có chủ cũ thật sự đổi (hiếm) — Case trống chủ không cần. */
+  const coChuCu = doi.filter((d) => d.cu !== null).map((d) => d.id);
+  if (coChuCu.length) chotTruocDoiNguoi({ caseIds: coChuCu });
+  let n = 0;
+  for (const { id, cu, chu } of doi) {
+    /* Chỉ ghi lịch sử khi thật sự gán (người khác vừa gán cùng lúc → 0 dòng đổi, không lịch sử giả). */
+    if (conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ? AND owner_user_id IS ?').run(chu, o.luc, id, cu).changes !== 1) continue;
     conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'owner_user_id', ?, ?, ?, ?)`)
-      .run(r.id, cu === null ? null : String(cu), String(chu), o.actorId, o.luc);
-    if (o.nguon) writeAudit({ actorUserId: o.actorId, action: 'case.owner_assign', entityType: 'case', entityId: r.id, after: { ownerUserId: chu, _nguon: o.nguon } });
+      .run(id, cu === null ? null : String(cu), String(chu), o.actorId, o.luc);
+    if (o.nguon) writeAudit({ actorUserId: o.actorId, action: 'case.owner_assign', entityType: 'case', entityId: id, after: { ownerUserId: chu, _nguon: o.nguon } });
     n += 1;
   }
   return n;

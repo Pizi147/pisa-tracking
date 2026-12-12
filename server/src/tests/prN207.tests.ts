@@ -16,6 +16,7 @@ export async function runPrN207Tests(t: { check: any; assert: any; conn: any; P:
   const { loadPrincipal } = await import('../permissions.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const mig: any = await import('../migrate/prN207.ts');
   if (!conn) return;
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -98,6 +99,38 @@ export async function runPrN207Tests(t: { check: any; assert: any; conn: any; P:
     assert(gan() === 1 && chuCua(x.cid) === B, `Case W2 về GV Writing: ${chuCua(x.cid)}`);
     xoaNho();
     assert(own.suggestCaseOwner({ classId: X, category: 'writing1', studentId: x.sid }) === B, 'Case W1 mới cũng về GV Writing');
+  }));
+
+  check('N207-5 · migrate prN207: Case chủ tạm → GV kỹ năng, việc mở theo chủ mới, PA không đụng, nhật ký nguồn; chạy lần 2 (cả khi mất khoá) không đổi gì', thu(() => {
+    pc(A, X, null); pc(B, X, 'writing');
+    const x = dung({ chu: A });
+    const coPa = dung({ chu: A, han: '2026-12-20' });
+    conn.prepare('UPDATE case_interventions SET performer_user_id = ? WHERE id = ?').run(A, coPa.pa);
+    const giu = dung({ chu: A });
+    conn.prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_moi, luc) VALUES ('cho_chuyen', ?, ?, ?)`).run(giu.cid, HOM_NAY, NOW);
+    const cy = get('SELECT id FROM learning_cycles WHERE student_id = ?', x.sid).id;
+    const aid = Number(conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, status, created_at) VALUES (?,?,1,'mock',?, 'done', ?)`).run(cy, x.sid, X, NOW).lastInsertRowid);
+    conn.prepare(`UPDATE sos_cases SET attempt_id = ?, status = 'open', sos_level = 2 WHERE id = ?`).run(aid, x.cid);   // Case chưa PA → việc "Thêm PA" của chủ
+    conn.prepare('DELETE FROM demo_config WHERE key = ?').run(mig.KHOA_PR_N207);
+    /* Việc "Thêm PA" của Case: GVCN tạm không dạy Writing không thấy (`coTheThemPa`); GV Writing thấy nhưng không phải việc của mình (`mine`) cho tới khi là chủ. */
+    const cua = (u: number) => { xoaNho(); return (myWork(loadPrincipal(u), {}).items as any[]).filter((it) => it.key === `support:${x.cid}`).map((it) => !!it.mine); };
+    assert(cua(B).join() === 'false', `trước: GV Writing chưa được giao (${cua(B)})`);
+    const ap: string[] = [];
+    xoaNho(); mig.migratePrN207(conn, ap); xoaNho();
+    assert(chuCua(x.cid) === B && chuCua(coPa.cid) === B && chuCua(giu.cid) === A, `chủ sau migrate: ${chuCua(x.cid)} · ${chuCua(coPa.cid)} · giữ ${chuCua(giu.cid)}`);
+    assert(get('SELECT performer_user_id u FROM case_interventions WHERE id = ?', coPa.pa).u === A, 'PA không đụng (người thực hiện giữ nguyên)');
+    assert(cua(B).join() === 'true' && !cua(A).includes(true), `sau: việc Thêm PA của chủ mới (${cua(B)} · ${cua(A)})`);
+    const ls = all(`SELECT case_id, old_value, new_value, actor_user_id FROM sos_case_history WHERE case_id IN (?,?,?) AND field = 'owner_user_id'`, x.cid, coPa.cid, giu.cid);
+    assert(ls.length === 2 && ls.every((r) => r.old_value === String(A) && r.new_value === String(B) && r.actor_user_id === null), `lịch sử: ${JSON.stringify(ls)}`);
+    const nk = all(`SELECT entity_id FROM audit_logs WHERE action = 'case.owner_assign' AND entity_id IN (?,?) AND json_extract(after_json, '$._nguon') = ?`, x.cid, coPa.cid, mig.NGUON_PR_N207);
+    assert(nk.length === 2, `nhật ký nguồn "migrate prN207": ${nk.length}`);
+    assert(ap.length === 1 && get('SELECT 1 x FROM demo_config WHERE key = ?', mig.KHOA_PR_N207), `có khoá + một dòng báo: ${JSON.stringify(ap)}`);
+    const dem = () => get(`SELECT COUNT(*) n FROM sos_case_history WHERE field = 'owner_user_id'`).n;
+    const truoc = dem();
+    mig.migratePrN207(conn, ap);
+    conn.prepare('DELETE FROM demo_config WHERE key = ?').run(mig.KHOA_PR_N207);
+    mig.migratePrN207(conn, ap);
+    assert(dem() === truoc && ap.length === 1 && chuCua(x.cid) === B, 'chạy lần 2 / mất khoá: không đổi gì');
   }));
 
   /** Tìm `ghiDuoc` của PA `pa` trong kết quả `caseDetail` (cây bất kỳ). */
