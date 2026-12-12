@@ -9500,6 +9500,9 @@ await runPrTubTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, a
 // ==================================================================== LUAT-34 (bảng chuyển trạng thái Mock Test T01–T31 · chuyenVang · Luật 3 sửa sau lưu)
 const { runMtTrangThaiTests } = bocTep('mtTrangThai', await import('./mtTrangThai.tests.ts'));
 await runMtTrangThaiTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+// N204 ① (chủ SP 11/12): tuần gốc của lượt — trigger · người xếp đổi gốc · dời vắng giữ gốc · điền ngược · hiển thị
+const { runPrN204TuanGocTests } = bocTep('prN204TuanGoc', await import('./prN204TuanGoc.tests.ts'));
+await runPrN204TuanGocTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 // ==================================================================== NEN-TYPO-MAU (thang chữ 12–28, 3 token kết quả: tương phản 9 nền + mù màu, hệ trạng thái HTT)
 const { runPrNenTypoMauTests } = bocTep('prNenTypoMau', await import('./prNenTypoMau.tests.ts'));
 await runPrNenTypoMauTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);

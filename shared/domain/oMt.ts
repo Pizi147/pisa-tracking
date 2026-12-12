@@ -28,6 +28,8 @@ export type OMtVao = {
   so: number; attemptId: number | null; kn: Partial<Record<KyNangKH, OKyNang>>; cu: boolean;
   /** PR-MT0: MT0 có điểm mà em không lên FT — ô mờ, tooltip thêm `MT0 · không dùng`. */
   khongDung?: boolean;
+  /** N204 ①: Thứ Hai TUẦN GỐC của lượt (`tuan_goc_id`) — khác tuần đang hiện thì chip ghi `W3 NOV → W1 DEC`. Trống = như cũ. */
+  goc?: string | null;
 };
 
 type Loai = 'xong' | 'khong-yeu-cau' | 'khong-du-thi' | 'da-huy' | 'vang' | 'het-tuan' | 'tuan-nay' | 'co-lich' | 'chua-lich';
@@ -91,10 +93,15 @@ const chuCham = (viec: string) => {
 };
 
 export function oMt(v: OMtVao, homNay: string, ct?: string | null): OMtRa {
-  const ra = (kieu: KieuOMt, tuan: string | null, viec: string | null, title: string): OMtRa => {
+  const ra = (kieu: KieuOMt, tuanDangXep: string | null, viec: string | null, title: string): OMtRa => {
+    /* N204 ①: tuần gốc đứng trước, tuần đang xếp sau mũi tên (chỉ khi khác). */
+    const goc = v.goc && tuanDangXep ? tuanLich(v.goc, homNay) : null;
+    const doi = goc && goc !== tuanDangXep;
+    const tuan = doi ? t('{goc} → {hien}', { goc, hien: tuanDangXep }) : tuanDangXep;
+    const tuanDoc = doi ? t('tuần gốc {goc}, dời sang {hien}', { goc, hien: tuanDangXep }) : tuanDangXep;
     const chu = [tuan, viec].filter(Boolean).join(' · ');
     const dai = viec ? chuCham(viec) : null;
-    const tt = kieu === 'xong' ? [t('xong'), tuan] : kieu === 'dang-thi' ? [t('đang làm bài'), tuan] : kieu === 'co-lich' ? [t('có lịch'), tuan] : [tuan, dai];
+    const tt = kieu === 'xong' ? [t('xong'), tuanDoc] : kieu === 'dang-thi' ? [t('đang làm bài'), tuanDoc] : kieu === 'co-lich' ? [t('có lịch'), tuanDoc] : [tuanDoc, dai];
     return { kieu, tuan, viec, chu, cu: v.cu, title, doc: [`MT${v.so}`, ...tt].filter(Boolean).join(', ') };
   };
   if (v.attemptId === null) return ra('chua-lich', null, t('chưa xếp'), t('Chưa có đợt'));

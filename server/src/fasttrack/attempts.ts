@@ -797,13 +797,14 @@ const ATTEMPT_SELECT = `
          cy.route, cy.target_score, cy.khong_cam_ket, cy.programme_code AS cy_programme_code, cy.exam_month, cy.exam_period_id, cy.exam_date, cy.seq AS cycle_seq,
          cy.status AS cycle_status, cy.route_ten, cy.ended_at AS cycle_ended_at, ${MOC_N199_SQL} AS moc_n199,   -- N198 / N199: lộ trình đã kết thúc → chỉ xem (khoaLtDong)
          c.code AS class_code, c.programme_code, c.lich_mt AS lop_lich_mt, c.route AS lop_route, c.branch_id, b.name AS branch_name, b.code AS branch_code,
-         pr.code AS period_code, pr.week_start AS period_start, pr.week_end AS period_end
+         pr.code AS period_code, pr.week_start AS period_start, pr.week_end AS period_end, pg.week_start AS goc_start
     FROM assessment_attempts a
     JOIN students s ON s.id = a.student_id
     JOIN learning_cycles cy ON cy.id = a.cycle_id
     LEFT JOIN classes c ON c.id = a.class_id
     LEFT JOIN branches b ON b.id = c.branch_id
-    LEFT JOIN report_periods pr ON pr.id = a.planned_period_id`;
+    LEFT JOIN report_periods pr ON pr.id = a.planned_period_id
+    LEFT JOIN report_periods pg ON pg.id = a.tuan_goc_id`;   // N204 ①: tuần gốc → `period.goc`
 
 export function listAttempts(p: Principal, f: AttemptFilters = {}) {
   const scope = f.phamViLich ? scopeLichTest(p) : f.phamViCham ? scopeXemLuotCham(p) : themLopCu(p, scopeFor(p, PERMISSIONS.ATTEMPT_VIEW));   // VAI-0: khối quá hạn Lịch Test cùng phạm vi hàng lớp   // N71 · Q2: + lớp GV cũ còn bài chưa chấm
@@ -937,7 +938,7 @@ export function listAttempts(p: Principal, f: AttemptFilters = {}) {
         attemptNo: a.attempt_no,
         target: null,
         period: a.planned_period_id
-          ? { id: a.planned_period_id, code: a.period_code, weekStart: a.period_start, weekEnd: a.period_end }
+          ? { id: a.planned_period_id, code: a.period_code, weekStart: a.period_start, weekEnd: a.period_end, goc: a.goc_start ?? null }
           : null,
         status: a.status,
         // Lớp thường không có kỳ vọng theo target, không có band, không có Overall.
@@ -1024,7 +1025,7 @@ export function listAttempts(p: Principal, f: AttemptFilters = {}) {
       target: a.target_at_attempt,
       /** TUẦN của lượt MT. Đây là thứ duy nhất định vị lượt này trên lịch. */
       period: a.planned_period_id
-        ? { id: a.planned_period_id, code: a.period_code, weekStart: a.period_start, weekEnd: a.period_end }
+        ? { id: a.planned_period_id, code: a.period_code, weekStart: a.period_start, weekEnd: a.period_end, goc: a.goc_start ?? null }
         : null,
       status: a.status,
       expectation: result.expectation,
@@ -1291,7 +1292,7 @@ export function attemptDetail(p: Principal, attemptId: number) {
      * Đây KHÔNG phải ngày thi và cũng không phải ngày hoàn thành thực tế (mục 10.7).
      */
     period: a.planned_period_id
-      ? { id: a.planned_period_id, code: a.period_code, weekStart: a.period_start, weekEnd: a.period_end,
+      ? { id: a.planned_period_id, code: a.period_code, weekStart: a.period_start, weekEnd: a.period_end, goc: a.goc_start ?? null,
           range: weekInfo(a.period_start).range }
       : null,
     completionWeek: {
@@ -1497,9 +1498,9 @@ export function createAttempt(p: Principal, input: {
 function hoiSinhLuot(p: Principal, cu: any, o: { classId: number | null; period: any; targetScore: number | null; note: string | null; studentCode: string }) {
   const conn = db();
   conn.prepare(
-    `UPDATE assessment_attempts SET status = 'planned', cancel_reason = NULL, cancelled_at = NULL, class_id = ?, planned_period_id = ?,
+    `UPDATE assessment_attempts SET status = 'planned', cancel_reason = NULL, cancelled_at = NULL, class_id = ?, planned_period_id = ?, tuan_goc_id = ?,
             plan_source = 'manual', target_at_attempt = ?, note = ?, lich_su = ?, created_at = ?, updated_at = ? WHERE id = ?`,
-  ).run(o.classId, o.period.id, o.targetScore, o.note, laMtCu(o.period.week_end, demoToday()) ? 1 : 0, nowIso(), nowIso(), cu.id);
+  ).run(o.classId, o.period.id, o.period.id, o.targetScore, o.note, laMtCu(o.period.week_end, demoToday()) ? 1 : 0, nowIso(), nowIso(), cu.id);
   rutDeNghiDoi(cu.id);   // phòng dữ liệu cũ: đề nghị của lượt đã huỷ không được sống lại cùng lượt
   conn.prepare('DELETE FROM assessment_scores WHERE attempt_id = ? AND band IS NULL AND raw_score IS NULL').run(cu.id);
   /* PR-OV4a: bản cất (`ket_qua_huy`, cả huỷ lượt lẫn dời vượt) GIỮ khi xếp lại — huỷ lượt mới này rồi Khôi phục lượt cũ vẫn đưa điểm về. */
@@ -1567,7 +1568,7 @@ export function setPlanningWeek(p: Principal, attemptId: number, periodId: numbe
     const warnings: string[] = [];
     const kept: string[] = [];
     for (const r of movable) {
-      const res = setSkillWeek(p, attemptId, r.skill, periodId, { reason, force: opts.force });
+      const res = setSkillWeek(p, attemptId, r.skill, periodId, { reason, force: opts.force, nguon: 'dat-tuan' });
       warnings.push(...res.warnings);
       kept.push(r.skill);
     }

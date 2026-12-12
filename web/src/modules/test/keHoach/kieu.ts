@@ -30,6 +30,8 @@ export type DotFT = {
   attemptId: number | null; trangThaiDot: string | null; kn: KnO; lichSu?: boolean; do?: boolean; huyPhan?: boolean; huy?: number;
   /** UI-CHAM-TEST: đợt xong — Overall + kỳ vọng của lượt. */
   ovr?: number; kyVong?: number | null;
+  /** N204 ①: Thứ Hai tuần gốc của lượt. */
+  goc?: string | null;
 };
 /** SV-S-EXPERT: một lượt S Expert của em (`server/src/cham/sExpert.ts` › `DongSEx`) — `sua` đổi ngày / xoá (QL / Admin), `cham` nhập điểm. */
 export type DongSEx = {
@@ -52,7 +54,7 @@ export type HangFT = {
 };
 export type LuoiFTData = { classId: number; classCode: string; chiXem?: boolean; /** RA-2511 (N57): false = chỉ xếp lịch nhờ vai BPXL ở lớp này — không Vắng / Huỷ điểm / thi lại / xoá MT có điểm (cờ theo lớp, không theo vai). */ diem: boolean; huy: boolean; han: boolean; cot: number[]; hang: HangFT[]; ghiChuLop?: GhiChuLich | null };
 
-export type DotThuong = { attemptId: number | null; kn: KnO };
+export type DotThuong = { attemptId: number | null; kn: KnO; /** N204 ①: Thứ Hai tuần gốc. */ goc?: string | null };
 /** `progress` | `final`; OV-6b2 lớp liên tục: `cp{n}` = Checkpoint n. */
 export type KindThuong = string;
 export type CotThuong = { kind: KindThuong; nhan: string; deXuat: string | null; nhanDeXuat: string | null };

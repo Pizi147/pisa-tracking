@@ -32,7 +32,7 @@ import {
   attemptHref, attemptStatusLabel, fmtBand, fmtDate, progressLabel, skillLabel,
 } from '../../lib/format.ts';
 import {
-  ATTEMPT_KIND_SHORT, canNhomNguyenNhan, CHU_THAO_TAC, CHU_THEM_PA, chipSosMt0, docTuanLich, mondayOfDate, nhanLuot, skillShort, soKyVong, thaoTacKyNang, trangThaiTT, tuanDaQua, tuanLich,
+  ATTEMPT_KIND_SHORT, canNhomNguyenNhan, CHU_THAO_TAC, CHU_THEM_PA, chipSosMt0, docTuanLich, mondayOfDate, nhanLuot, skillShort, soKyVong, thaoTacKyNang, trangThaiTT, tuanDaQua, tuanGocLich, tuanLich,
   type AssessedSkill, type AttemptKind, type TheYeuCauDto, type ThaoTac, type LoiTruong,
   docKnMock, docNguCanhDs, duongDotTest, keBen, vaiXemHocVien, KY_NANG_KE_HOACH, type KyNangKH, khongDuThiTuO, oKyNangTuLich, type KetQuaHuy, trangCha,
   TRAN_CHU,
@@ -67,7 +67,7 @@ type Detail = {
   /** LUOT-TEN-GV: người được phân công từng ô (`writing1` / `writing2` riêng; Speaking Mock = "GV chấm chéo", null = chưa phân công). */
   nguoiLam?: Record<string, string | null>;
   attemptNo: number; targetAtAttempt: number | null; studyWeekHint: number | null;
-  period: { id: number; code: string; weekStart: string; weekEnd: string; range: string } | null;
+  period: { id: number; code: string; weekStart: string; weekEnd: string; range: string; /** N204 ①: Thứ Hai tuần gốc. */ goc?: string | null } | null;
   /** Tuần kế hoạch hoàn tất đã đủ căn cứ chưa, và môn nào đang chặn. */
   completionWeek: { valid: boolean; blocking: string[]; blockingLabels: string[] };
   /** Lịch, phạm vi, trạng thái thi và hạn chấm của TỪNG kỹ năng. */
@@ -142,7 +142,7 @@ type SkillRow = {
 /** Một đợt của học viên trong `GET /attempts?studentId=` — đủ để dựng nhãn và đường dẫn của bộ chọn đợt (R15). */
 type DotCuaHv = {
   id: number; kind: string; classId: number | null; attemptNo: number; status: string;
-  period: { id: number; weekStart: string } | null;
+  period: { id: number; weekStart: string; goc?: string | null } | null;
 };
 
 /**
@@ -393,6 +393,8 @@ export default function MockDetailPage() {
             {d.loTrinh && <NhanGt n={t('Lộ trình')} g={<span className="tabular-nums">{d.mt0 ? d.loTrinh.nhan : `${d.loTrinh.nhan} · MT${d.attemptNo}`}</span>} />}
             <NhanGt n={t('Lớp lúc Test')} g={<LopLucTest lop={d.classId !== null && d.classCode ? { id: d.classId, code: d.classCode } : null} nay={d.lopHienTai ?? null} />} />
             {!d.period && <NhanGt n={t('Lịch')} g={<span className="tabular-nums">{t('Chưa chốt tuần')}</span>} />}
+            {/* N204 ①: lượt đã dời khỏi tuần gốc → "W3 NOV · dời → W1 DEC" (trùng gốc thì không hiện, như trước). */}
+            {d.period?.goc && d.period.goc !== d.period.weekStart && <NhanGt n={t('Lịch')} g={<span className="whitespace-nowrap tabular-nums">{tuanGocLich(d.period.goc, d.period.weekStart, homNay)}</span>} />}
             {!d.mt0 && <NhanGt n="Target" g={<TargetText band={d.targetAtAttempt} kck={d.cycle.khongCamKet} />} />}
             {!d.mt0 && <NhanGt n={t('Kỳ vọng MT{attemptNo}', { attemptNo: d.attemptNo })} g={<span className="tabular-nums">{fmtBand(d.result.expectation)}{laRf && d.result.expectation !== null ? ' = Target' : ''}</span>} />}
           </div>
@@ -627,7 +629,7 @@ export function ChonDot({ hienTai, ds, homNay, onChon }: {
     (a.period?.weekStart ?? '9999').localeCompare(b.period?.weekStart ?? '9999') || a.attemptNo - b.attemptNo || a.id - b.id);
   const nhan = (r: DotCuaHv) => {
     const ten = r.kind === 'mock' || !r.kind ? `MT${r.attemptNo}` : ATTEMPT_KIND_SHORT[r.kind as AttemptKind] ?? r.kind;
-    const tuan = r.period ? tuanLich(r.period.weekStart, homNay) : t('chưa chốt tuần');
+    const tuan = r.period ? tuanGocLich(r.period.goc, r.period.weekStart, homNay) : t('chưa chốt tuần');   // N204 ①: tuần gốc
     return `${ten} · ${tuan}${r.status === 'cancelled' ? ` · ${attemptStatusLabel(r.status)}` : ''}`;
   };
   return (

@@ -411,7 +411,7 @@ function HangEm({ h, homNay, cot, dot, d, chon, dangXem, rieng, thiLai, onTick, 
                 const o = h.dot[n];
                 const laDich = n === dich && seXep;
                 return (
-                  <OMt key={n} v={{ so: n, attemptId: o?.attemptId ?? null, kn: o?.kn ?? {}, cu: !!o?.lichSu }} homNay={homNay}
+                  <OMt key={n} v={{ so: n, attemptId: o?.attemptId ?? null, kn: o?.kn ?? {}, cu: !!o?.lichSu, goc: o?.goc ?? null }} homNay={homNay}
                     chon={laDich} chuChon={laDich ? chuTuan : undefined} onClick={() => onDot(n)}
                     ghiChu={rieng === n ? t('Đợt riêng của HV — bấm lại để bỏ') : t('Bấm để xếp đợt này cho riêng HV')} />
                 );
