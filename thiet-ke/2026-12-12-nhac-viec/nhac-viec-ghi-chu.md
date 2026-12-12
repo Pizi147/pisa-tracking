@@ -16,6 +16,7 @@ Nguồn: `docs/superpowers/specs/2026-12-11-thong-bao-nhac-viec-design.md` mục
 | Chuông | bỏ khối Việc cần làm; tin nhóm theo ngày; loại (biểu tượng + chữ) · giờ / câu đủ ý không cắt; ✓ từng tin, Đã xem hết + Hoàn tác giữ; hộp gọn 6 tin | đặc tả 4.2 |
 | Số chuông | = tin chưa đọc = "(n)" trên tab; nền trắng (đỏ dành cho việc muộn) | một số một nghĩa |
 | Xem tất cả | cùng hộp, rộng 480, cao hết màn, một cột, đầu nhóm ngày dính; lưới chấm 8 · thân 1fr · ✓ 32, giờ nowrap trong hàng loại | sửa N211 |
+| Đệm đáy | vùng cuộn trang `padding-bottom` = mép nút + cao nút + 16 (1440: 20+48+16 · 375: 12+56+16 → 88 px); trang có thanh dưới tính từ mép thanh. Khung ① 1440 và "Nút nghỉ" 375 vẽ ở vị trí cuộn tới cuối. Giữa chừng cuộn nút nổi vẫn đi qua dòng (như mọi nút nổi); pop-up che tạm ≤ 6 s, có ✕ | dòng cuối không bị nút che (PTA 12/12) |
 | 375 + thanh dưới | trang có chân lưu cố định → nút + pop-up đứng trên thanh; panel toàn màn → nút ẩn | không che chân lưu |
 
 ## [XM] chờ PTA / chủ SP
@@ -28,7 +29,7 @@ Nguồn: `docs/superpowers/specs/2026-12-11-thong-bao-nhac-viec-design.md` mục
 
 - Intent skill: **không có trong môi trường** session này → bỏ bước Intent, ghi lại để PTA biết.
 - Đánh giá thiết kế (agent riêng, xem ảnh): Nielsen **28/40**; không P0. Hai điểm thấp do luật đã chốt: trợ giúp (không ⓘ trong hộp — L15) và "xong nhanh ngay trong hộp" (bấm dòng = panel, không thêm nút — luật ít nút). Không sửa, chủ SP quyết nếu muốn.
-- P1 đã xử lý / không phải lỗi: nút che dòng cuối → trang có `padding-bottom: 88px`, dòng cuối cuộn lên trên nút (ảnh khung tĩnh chưa cuộn) · ba số 24 / 16 / 3 → ba khái niệm có nhãn riêng (trang "24 việc", hộp "16 việc", chuông = tin), XM-1 bỏ số thứ tư.
+- P1 đã xử lý / không phải lỗi: nút che dòng cuối → vùng cuộn có đệm đáy 88 px, khung ① và "Nút nghỉ" 375 vẽ ở cuối danh sách để thấy rõ · ba số 24 / 16 / 3 → ba khái niệm có nhãn riêng (trang "24 việc", hộp "16 việc", chuông = tin), XM-1 bỏ số thứ tư.
 - P2 đã sửa trong vòng này: chân hộp bỏ chữ "Xếp theo hạn" thừa; "hạn + ngày" không tách dòng; pop-up khung trạng thái cắt đúng cỡ; 375 Xem tất cả bỏ số chưa đọc ở đầu (đã có ở chuông) để tiêu đề một dòng; chuông lỗi / đang tải không còn số chưa đọc.
 - Bộ dò tự động: chỉ cảnh báo phần chú thích mockup (màu nền giấy, gạch ngang dài, font Inter = chữ số khoá) và vạch chọn dòng `.chon` (mẫu sẵn có ở Công việc) — không lỗi thành phần mới.
 

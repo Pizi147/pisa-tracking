@@ -14,7 +14,9 @@
 
 /* ---------- trang nền (Công việc rút gọn) ---------- */
 .man { height:860px; }
-.man .noi-dung { padding-bottom:88px; } /* chừa chỗ cho nút nổi — dòng cuối cuộn lên trên nút */
+/* vùng cuộn trang chừa đáy = mép nút + cao nút + 16 (1440: 20+48+16 · 375: 12+56+16 = 84 → 88) → dòng cuối cuộn lên trên nút */
+.man .noi-dung, .dt .noi-dung { overflow-y:auto; padding-bottom:88px; scrollbar-width:none; }
+[data-cuoi] .noi-dung { justify-content:flex-end; overflow:hidden; } /* khung tĩnh vẽ ở vị trí đã cuộn tới cuối */
 .tt .so-ve { position:absolute; top:3px; right:2px; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:#fff; color:#0a1a3a; font:700 11px/18px var(--phong-so); text-align:center; box-shadow:0 0 0 2px var(--dh-nen); }
 .tt .nut-tt.mo { background:rgb(255 255 255 / .14); color:#fff; }
 .nen-mo { opacity:1; }
