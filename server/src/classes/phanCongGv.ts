@@ -293,7 +293,7 @@ export function apDoiLop(p: Principal, classId: number, rows: DongDoi[], ngay: s
      không còn chuyển theo ngày. Case không còn gì của GV cũ thả ngay trong lần lưu này (`giuVaTha`). */
   const chon = chonViecChuyen(classId, ct, doi, conDay, gvcnSau, viec, ngay);
   const giuIds = [...chon.values()].flatMap((v) => (v.giu ?? []).map((x) => x.caseId));
-  const caseThieu = viec?.cases.filter((r) => r.__khong_chu)   // L1: chủ đã nghỉ = chưa có người;
+  const caseThieu = viec?.cases.filter((r) => r.__khong_chu && !giuIds.includes(r.id))   // L1: chủ đã nghỉ = chưa có người; N207 ①: chủ tạm — trừ Case GIỮ ở GV cũ (N140, giữ sau vòng lớp);
   if (o.g) {
     const caseIds = [...new Set([...[...chon.values()].flatMap((v) => v.caseIds), ...giuIds, ...(caseThieu ? caseThieu.map((r) => r.id as number) : caseThieuChuLop(classId))])];
     const paIds = [...chon.values()].flatMap((v) => v.paIds);

@@ -23,6 +23,24 @@ export const CHU_CON_LAM = (uid: string) => `EXISTS (SELECT 1 FROM users u_c JOI
 /* N140 PR-A2 (sửa L1 / N69 phần Case): Case đang GIỮ / CHỜ NHẬN (`cho_nhan`, chủ vẫn GV cũ đã nghỉ) không là "chưa có người" — người nhận chọn Tiếp tục / Dừng hẳn, không tự gán GV lớp. */
 export const KHONG_CHU_SQL = `((sc.owner_user_id IS NULL OR NOT ${CHU_CON_LAM('sc.owner_user_id')})
   AND NOT EXISTS (SELECT 1 FROM viec_han_lan h_g WHERE h_g.loai IN ('cho_chuyen', 'cho_khep', 'cho_nhan') AND h_g.viec_id = sc.id))`;
+/**
+ * N207 ① (chủ SP 11/12): "CHỦ TẠM" — Case kỹ năng đang ở GVCN chỉ vì lúc tạo lớp chưa phân công kỹ năng đó (luật mục 2.3 rơi về GVCN); phân công ghi
+ * SAU (kể cả lùi ngày hiệu lực) không đổi chủ → GV không dạy Writing nhận việc Case Writing. Em còn học đúng lớp của Case (em đã chuyển: `doiChuTheoLopMoi` lo),
+ * chủ là GVCN lớp mà không dạy kỹ năng của Case ở lớp, Case không đang GIỮ (N140). `ganChuCaseThieu` chỉ gán khi lớp ĐÃ có GV đúng kỹ năng. Bí danh `sc`, `a`, `cur`.
+ */
+/** Ô phân công dạy kỹ năng của hạng mục: đúng ô, hoặc ô Writing chung cho W1 / W2 khi lớp không tách (N208 — cùng `nguoiGiuKetQua`). */
+export const oCuaHangMuc = (category: string | null | undefined): string[] => {
+  const s = CASE_CATEGORY_SKILL[category as string];
+  return s === 'writing1' || s === 'writing2' ? [s, 'writing'] : s ? [s] : [];
+};
+/** `oCuaHangMuc` bằng SQL: cột ô `skill` dạy được hạng mục ở cột `cat`. */
+export const O_CUA_HANG_MUC_SQL = (skill: string, cat: string) => `(${skill} = ${cat} OR (${cat} IN ('writing1', 'writing2') AND ${skill} = 'writing'))`;
+const CHU_TAM_SQL = `(sc.category IN (${Object.keys(CASE_CATEGORY_SKILL).map((k) => `'${k}'`).join(', ')}) AND cur.class_id = COALESCE(a.class_id, cur.class_id)
+  AND EXISTS (SELECT 1 FROM teacher_assignments t_t WHERE t_t.class_id = cur.class_id AND t_t.status = 'active' AND t_t.is_core = 1 AND t_t.user_id = sc.owner_user_id)
+  AND NOT EXISTS (SELECT 1 FROM teacher_assignments t_t WHERE t_t.class_id = cur.class_id AND t_t.status = 'active' AND ${O_CUA_HANG_MUC_SQL('t_t.skill', 'sc.category')} AND t_t.user_id = sc.owner_user_id)
+  AND NOT EXISTS (SELECT 1 FROM viec_han_lan h_t WHERE h_t.loai IN ('cho_chuyen', 'cho_khep', 'cho_nhan') AND h_t.viec_id = sc.id))`;
+/** Tập `ganChuCaseThieu` gán lại: 1 = chưa có người (`KHONG_CHU_SQL`), 2 = chủ tạm (N207 ①), 0 = không. */
+const CAN_GAN_SQL = `(CASE WHEN ${KHONG_CHU_SQL} THEN 1 WHEN ${CHU_TAM_SQL} THEN 2 ELSE 0 END)`;
 /** L1: tên chủ Case `uid` cho hồ sơ — người không còn làm thêm " (đã nghỉ)" (tài khoản đã xoá sẵn có " (đã xoá)" trong tên). */
 export const TEN_CHU_SQL = (uid: string) =>
   `(SELECT u_n.full_name || CASE WHEN u_n.deleted_at IS NOT NULL OR ${CHU_CON_LAM('u_n.id')} THEN '' ELSE ' (đã nghỉ)' END FROM users u_n WHERE u_n.id = ${uid})`;
@@ -74,8 +92,9 @@ const phanCongLop = (classId: number) => nhoTheoBang(['teacher_assignments', 'us
 
 /** Luật mục 2.3 (một chỗ): GV dạy đúng kỹ năng của hạng mục; chưa phân công ai thì GVCN — vẫn là một người cụ thể, không phải cả lớp. */
 function chonChuCase(ds: PhanCong[], category: string | null): PhanCong | null {
-  const skill = CASE_CATEGORY_SKILL[category as keyof typeof CASE_CATEGORY_SKILL] ?? null;
-  return (skill ? ds.find((r) => r.skill === skill) : undefined) ?? ds.find((r) => r.is_core === 1) ?? null;
+  /* N208: W1 / W2 — lớp không tách ô thì GV ô Writing chung (cùng `nguoiGiuKetQua`); trước: rơi về GVCN. */
+  for (const s of oCuaHangMuc(category)) { const r = ds.find((x) => x.skill === s); if (r) return r; }
+  return ds.find((r) => r.is_core === 1) ?? null;
 }
 
 /** CASE-NHIEU: người phụ trách gợi ý cho từng kỹ năng (`case-topics` — đầu thẻ "phụ trách: …"), cùng luật `suggestCaseOwner`. */
@@ -98,7 +117,7 @@ export function ganChuCaseThieu(o: {
   /** SUA-NO-RA (CV-LOI-b): người gán không phải một tài khoản (migrate) → nhật ký mỗi Case một dòng ghi nguồn này. */
   nguon?: string;
   /** Lưu nhiều lớp: Case chưa chủ của `classId` đã đọc sẵn cho cả lô (`docViecLo`) — khỏi đọc lại từng lớp. */
-  caseThieu?: readonly { id: number; category: string | null; __cid: number }[];
+  caseThieu?: readonly { id: number; category: string | null; __cid: number; /** `CAN_GAN_SQL` (docViecLo) */ __khong_chu?: number }[];
   /** N83 (PTA rà #2475): ngày chuyển (mốc bước quá hạn + hạn tính lại) — không truyền = hôm nay. */
   ngay?: string;
 }): number {
@@ -106,14 +125,16 @@ export function ganChuCaseThieu(o: {
   /* Em đang học (không Tạm dừng / Lưu trữ), Case không tạm (Case tạm chưa là việc — OV-13a). `studentIds`: chỉ các em vừa xếp / chuyển lớp.
      DON-LUONG K8: với `studentIds` cùng câu đọc thêm Case CÓ chủ (đổi chủ theo lớp mới — `doiChuTheoLopMoi`), không thêm lượt. */
   const theoEm = o.studentIds?.length ? `AND s.id IN (${o.studentIds.map(() => '?').join(',')})` : '';
-  const tatCa = o.caseThieu?.map((r) => ({ ...r, class_id: r.__cid, khong_chu: 1 })) ?? conn.prepare(
+  /* N207 ①: không theo em (ghi phân công, migrate) → thêm "chủ tạm" (`CAN_GAN_SQL` = 2). Theo em (chuyển lớp) giữ như cũ — Case có chủ đi `doiChuTheoLopMoi`. */
+  const thieu = theoEm ? KHONG_CHU_SQL : CAN_GAN_SQL;
+  const tatCa = o.caseThieu?.map((r) => ({ ...r, class_id: r.__cid, khong_chu: r.__khong_chu ?? 1 })) ?? conn.prepare(
     `SELECT sc.id, sc.category, sc.topic, sc.goc_programme_code, sc.owner_user_id, COALESCE(a.class_id, cur.class_id) AS class_id, cur.class_id AS lop_hien_tai, s.full_name,
-            ${KHONG_CHU_SQL} AS khong_chu${theoEm ? `, ${CHU_THEO_LOP_SQL}` : ''}
+            ${thieu} AS khong_chu${theoEm ? `, ${CHU_THEO_LOP_SQL}` : ''}
        FROM sos_cases sc
        LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
        JOIN students s ON s.id = COALESCE(sc.student_id, a.student_id) AND ${HV_DANG_HOC_SQL('s')}
        LEFT JOIN enrollments cur ON cur.student_id = s.id AND cur.status = 'active'
-      WHERE sc.status != 'done' AND ${theoEm ? '1 = 1' : KHONG_CHU_SQL} AND sc.tam = 0 AND (? IS NULL OR COALESCE(a.class_id, cur.class_id) = ?) ${theoEm}`,
+      WHERE sc.status != 'done' AND ${theoEm ? '1 = 1' : `${thieu} != 0`} AND sc.tam = 0 AND (? IS NULL OR COALESCE(a.class_id, cur.class_id) = ?) ${theoEm}`,
   ).all(o.classId ?? null, o.classId ?? null, ...(o.studentIds ?? [])) as any[];
   if (theoEm) doiChuTheoLopMoi(tatCa.filter((r) => !r.khong_chu && r.lop_hien_tai !== null), o);
   const rows = tatCa.filter((r) => r.khong_chu);
@@ -122,8 +143,11 @@ export function ganChuCaseThieu(o: {
   const pc = new Map<number, PhanCong[]>();
   for (const r of rows) {
     if (r.class_id && !pc.has(r.class_id)) pc.set(r.class_id, phanCongLop(r.class_id));
-    const chu = r.class_id ? chonChuCase(pc.get(r.class_id)!, r.category ?? null)?.user_id ?? null : null;
+    const chon = r.class_id ? chonChuCase(pc.get(r.class_id)!, r.category ?? null) : null;
+    const chu = chon?.user_id ?? null;
     if (chu === null) continue;
+    /* N207 ①: chủ tạm chỉ đổi sang GV ĐÚNG kỹ năng — lớp vẫn chưa ai dạy kỹ năng đó (luật rơi về GVCN, có thể là GVCN mới: đổi GVCN đi giữ / bàn giao N140) → giữ nguyên. */
+    if (r.khong_chu === 2 && !oCuaHangMuc(r.category).includes(chon!.skill as string)) continue;
     /* Chỉ ghi lịch sử khi thật sự gán (người khác vừa gán cùng lúc → 0 dòng đổi, không lịch sử giả). */
     /* L1: chủ cũ đã nghỉ → gán đè đúng người cũ đó (người khác vừa đổi → 0 dòng); lịch sử ghi người cũ. */
     const cu = (r.owner_user_id ?? null) as number | null;
@@ -317,9 +341,9 @@ const NOI_CASE_MO = `LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
 const NOI_CASE_LOP = `${NOI_CASE_MO} AND COALESCE(a.class_id, cur.class_id) = ?`;
 const CASE_MO_CUA_LOP = `FROM sos_cases sc ${NOI_CASE_LOP}`;
 
-/** Id Case mở CHƯA có người phụ trách của lớp — tập `ganChuCaseThieu` có thể gán (chụp trước để Hoàn tác). */
+/** Id Case mở CHƯA có người phụ trách (hoặc chủ tạm — N207 ①) của lớp — tập `ganChuCaseThieu` có thể gán (chụp trước để Hoàn tác). */
 export function caseThieuChuLop(classId: number): number[] {
-  return [...new Set((db().prepare(`SELECT sc.id ${CASE_MO_CUA_LOP} AND ${KHONG_CHU_SQL}`).all(classId) as any[]).map((r) => r.id as number))];
+  return [...new Set((db().prepare(`SELECT sc.id ${CASE_MO_CUA_LOP} AND ${CAN_GAN_SQL} != 0`).all(classId) as any[]).map((r) => r.id as number))];
 }
 
 /**
@@ -335,8 +359,8 @@ export function docViecLo(classIds: readonly number[], nguoiCu: readonly number[
   const cid = 'COALESCE(a.class_id, cur.class_id)';
   const da = new Set<string>();
   for (const r of conn.prepare(
-    `SELECT sc.rowid AS __r, sc.*, ${cid} AS __cid, ${KHONG_CHU_SQL} AS __khong_chu FROM sos_cases sc ${NOI_CASE_MO} AND ${cid} IN (${lop})
-        AND (${KHONG_CHU_SQL}${nguoiCu.length ? ` OR sc.owner_user_id IN (${ph})` : ''}) ORDER BY sc.id`,
+    `SELECT sc.rowid AS __r, sc.*, ${cid} AS __cid, ${CAN_GAN_SQL} AS __khong_chu FROM sos_cases sc ${NOI_CASE_MO} AND ${cid} IN (${lop})
+        AND (${CAN_GAN_SQL} != 0${nguoiCu.length ? ` OR sc.owner_user_id IN (${ph})` : ''}) ORDER BY sc.id`,
   ).all(...classIds, ...nguoiCu) as any[]) {
     if (!da.has(`${r.id}|${r.__cid}`)) { da.add(`${r.id}|${r.__cid}`); kq.get(r.__cid)?.cases.push(r); }
   }
