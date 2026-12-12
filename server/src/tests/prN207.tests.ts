@@ -17,6 +17,7 @@ export async function runPrN207Tests(t: { check: any; assert: any; conn: any; P:
   const { getConfig, setConfig } = await import('../demoConfig.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const mig: any = await import('../migrate/prN207.ts');
+  const vxMod: any = await import('../phanTich/viecDaXong.ts');
   if (!conn) return;
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -131,6 +132,16 @@ export async function runPrN207Tests(t: { check: any; assert: any; conn: any; P:
     conn.prepare('DELETE FROM demo_config WHERE key = ?').run(mig.KHOA_PR_N207);
     mig.migratePrN207(conn, ap);
     assert(dem() === truoc && ap.length === 1 && chuCua(x.cid) === B, 'chạy lần 2 / mất khoá: không đổi gì');
+  }));
+
+  check('N208 Q2 · Đã hoàn thành: kỳ Kết quả PA do GVBM (khác chủ Case) giữ thuộc GVBM LÚC HẠN kỳ, không phải GVBM hôm nay', thu(() => {
+    pc(B, X, null); pc(A, X, 'writing'); pc(C, X, 'writing', T);
+    conn.prepare(`UPDATE teacher_assignments SET status = 'ended', effective_to = ? WHERE class_id = ? AND user_id = ? AND skill = 'writing'`).run('2026-11-22', X, A);
+    const x = dung({ chu: B, han: '2026-12-20' });
+    conn.prepare(`INSERT INTO case_followups (case_id, intervention_id, observed_on, outcome, cycle_no, cycle_due, created_at) VALUES (?,?, '2026-11-28', 'improved', 1, ?, ?)`)
+      .run(x.cid, x.pa, HQ, NOW);
+    const co = (u: number) => { xoaNho(); return (vxMod.viecXongCua(loadPrincipal(u), { tu: '2026-11-01', den: HOM_NAY }) as any[]).some((v) => v.key === `action:${x.pa}`); };
+    assert(co(A) && !co(C) && !co(B), `kỳ hạn ${HQ} của GV Writing lúc hạn: A ${co(A)} · C ${co(C)} · chủ ${co(B)}`);
   }));
 
   /** Tìm `ghiDuoc` của PA `pa` trong kết quả `caseDetail` (cây bất kỳ). */
