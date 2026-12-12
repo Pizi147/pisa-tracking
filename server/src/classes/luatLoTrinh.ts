@@ -215,7 +215,7 @@ export function thongBaoChuyenVao(i: {
   const body = `Từ ${i.tuMa} (${i.tuChiNhanh})${i.lyDo ? ` · ${i.lyDo}` : ''}${soYt > 0 ? ` · đang có ${soYt} vi phạm cần xử lý` : ''}`;
   for (const userId of nguoiNhan.keys()) {
     if (userId === i.actorUserId) continue;
-    notify({
+    notify({ nhom: 'viec',
       userId, kind: 'transfer_in', title: `${i.tenHocVien} chuyển vào lớp ${i.denLop.code}`, body,
       entityType: 'student', entityId: i.sid, dedupKey: `transfer:${i.enrollmentMoiId}`,
     });
@@ -223,7 +223,7 @@ export function thongBaoChuyenVao(i: {
   if (doiChiNhanh) {
     for (const q of ql) {
       if (q.user_id === i.actorUserId || nguoiNhan.has(q.user_id)) continue;
-      notify({
+      notify({ nhom: 'bo',
         userId: q.user_id, kind: 'transfer_in', title: `${i.tenHocVien} chuyển vào lớp ${i.denLop.code}`, body,
         entityType: 'student', entityId: i.sid, dedupKey: `transfer:${i.enrollmentMoiId}`,
       });

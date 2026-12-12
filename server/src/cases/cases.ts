@@ -452,7 +452,7 @@ function baoQuanLyCaseDong(p: Principal, caseId: number, c: { class_id?: number 
   const chuDe = c.topic ? `${tenMon(lop?.programme_code ?? null, c.topic)}` : 'Ý thức';
   for (const id of quanLyCuaChiNhanh(branchId)) {
     if (id === p.userId) continue;
-    notify({
+    notify({ nhom: 'bo',
       userId: id, kind: 'case_dong_gv', title: `${p.fullName} đã đóng Case ${chuDe} của ${hv?.full_name ?? 'học viên'}`,
       entityType: 'sos_case', entityId: caseId, dedupKey: `case_dong_gv:${caseId}:${ngayTheoGioVN(nowIso())}`,
     });
@@ -890,7 +890,7 @@ export function reportIssue(p: Principal, input: {
     });
     /* SL1 (02 4.7 C23): Case tạo tay cho kỹ năng người khác phụ trách → chuông Cần làm của người phụ trách (như Rb §20.11 "Case SOS mới"). */
     if (chuCase && chuCase !== p.userId && !input.backfill) {
-      notify({ userId: chuCase, kind: 'case_giao', title: `Thêm PA · Case ${caseTopicLabel(topic, ctCuaCase)} · ${student.full_name}`, body: summary.slice(0, 120),
+      notify({ nhom: 'viec', userId: chuCase, kind: 'case_giao', title: `Thêm PA · Case ${caseTopicLabel(topic, ctCuaCase)} · ${student.full_name}`, body: summary.slice(0, 120),
         entityType: 'sos_case', entityId: caseId, dedupKey: `case_giao:${caseId}`, han: xuLyCaseMany([caseId], demoToday()).get(caseId)?.han ?? null });
     }
     writeAudit({ actorUserId: p.userId, action: input.backfill ? 'case.backfill' : 'case.report',
@@ -1639,7 +1639,7 @@ export function suaCase(p: Principal, caseId: number, input: {
           ls.run(caseId, 'pa_performer', ten(cu!), `${ten(cu!)} → ${ten(moi)} (đổi kỹ năng Case · ${soPa} PA)`, p.userId, luc);
         }
         if (moi !== p.userId) {
-          notify({ userId: moi, kind: 'case_giao', title: `Phụ trách Case ${caseTopicLabel(topic, ct)} · ${(conn.prepare('SELECT full_name FROM students WHERE id = ?').get(c.eff_student_id) as any)?.full_name ?? ''}`,
+          notify({ nhom: 'viec', userId: moi, kind: 'case_giao', title: `Phụ trách Case ${caseTopicLabel(topic, ct)} · ${(conn.prepare('SELECT full_name FROM students WHERE id = ?').get(c.eff_student_id) as any)?.full_name ?? ''}`,
             entityType: 'sos_case', entityId: caseId, dedupKey: `case_giao:${caseId}` });
         }
       }
@@ -4592,7 +4592,7 @@ export function updateResult(p: Principal, interventionId: number, input: {
     if (mucDong) {
       closeCaseOutcome(p, iv.case_id, { outcome: mucDong, note, closedOn: observedOn }, { gvCu: true });
       if (c.owner_user_id && c.owner_user_id !== p.userId) {
-        notify({ userId: c.owner_user_id, kind: 'case_dong_gv', title: `${p.fullName} ghi kết quả cuối, Case ${caseTitleOf(c)} đã hoàn thành`,
+        notify({ nhom: 'biet' /* chủ SP 11/12: việc mình phụ trách đã hoàn thành */, userId: c.owner_user_id, kind: 'case_dong_gv', title: `${p.fullName} ghi kết quả cuối, Case ${caseTitleOf(c)} đã hoàn thành`,
           entityType: 'sos_case', entityId: iv.case_id, dedupKey: `case_dong_gv_cu:${iv.case_id}` });
       }
     }

@@ -89,7 +89,7 @@ export async function runPrDuyetTests(t: YThucTestKit) {
     loai: GIA, doiTuongLoai: 'thu', doiTuongId: ++seq, hocVienId: hvMb, nguoiXin: P.coreTeacher.userId, lyDo: 'Lý do thử', ...o });
   const docThe = (id: number) => conn.prepare('SELECT * FROM yeu_cau_duyet WHERE id = ?').get(id) as any;
   try {
-    check('DUYET (3) · tạo thẻ: QL MB thấy, QL CP không, GVCN mở hộp → 403; trùng (loại, đối tượng) không tạo đôi; báo duyet_moi', () => {
+    check('DUYET (3) · tạo thẻ: QL MB thấy, QL CP không, GVCN mở hộp → 403; trùng (loại, đối tượng) không tạo đôi; không chuông duyet_moi (N206 Q5)', () => {
       const id = tao();
       assert(id && docThe(id).lop_id === mb && docThe(id).chi_nhanh_id && docThe(id).han_duyet, JSON.stringify(docThe(id)));
       assert(yc.taoYeuCau(conn, { loai: GIA, doiTuongLoai: 'thu', doiTuongId: seq, hocVienId: hvMb, nguoiXin: null }) === null, 'tạo đôi');
@@ -97,7 +97,8 @@ export async function runPrDuyetTests(t: YThucTestKit) {
       assert(!yc.hopChoDuyet(P.cpManager).the.some((x: any) => x.id === id), 'QL CP thấy thẻ MB');
       assert(maLoi(() => yc.hopChoDuyet(P.coreTeacher)) === 403, 'GVCN mở được hộp');
       assert(yc.yeuCauCuaToi(P.coreTeacher).the.some((x: any) => x.id === id && x.tieuDe.startsWith('Thử')), 'Yêu cầu của tôi');
-      assert(!!conn.prepare(`SELECT 1 FROM notifications WHERE user_id = ? AND kind = 'duyet_moi' AND entity_id = ?`).get(P.mbManager.userId, id), 'thiếu duyet_moi');
+      /* N206 Q5 (PTA 13/12): thẻ đã ở Công việc (N210 đếm "Chờ bạn duyệt" ở chuông) — không tin duyet_moi cho ai. */
+      assert(!conn.prepare(`SELECT 1 FROM notifications WHERE kind IN ('duyet_moi', 'bao_len') AND entity_id = ?`).get(id), 'còn chuông Chờ duyệt');
       const dem = yc.demYeuCau(P.mbManager);
       assert(dem.cho >= 1 && yc.demYeuCau(P.coreTeacher).cuaToiCho >= 1 && yc.demYeuCau(P.coreTeacher).cho === 0, JSON.stringify(dem));
     });
@@ -137,12 +138,12 @@ export async function runPrDuyetTests(t: YThucTestKit) {
       const da = yc.yeuCauCuaToi(P.coreTeacher).the.find((x: any) => x.id === a);
       assert(da?.nguoiDuyet && da.vaiNguoiXin === 'GVCN' && da.nguoiXin, JSON.stringify(da));
     });
-    check('DUYET (3) · QL tự gửi rồi tự duyệt → tu_duyet = 1, Quản trị nhận một thông báo, QL không tự báo mình', () => {
+    check('DUYET (3) · QL tự gửi rồi tự duyệt → tu_duyet = 1, PR-TB2: không chuông tự duyệt (nhật ký), QL không tự báo mình', () => {
       const id = tao({ nguoiXin: P.mbManager.userId });
       const r = yc.duyetYeuCau(P.mbManager, id);
       assert(r.tuDuyet && docThe(id).tu_duyet === 1, JSON.stringify(docThe(id)));
       const n = conn.prepare(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND entity_id = ? AND kind = 'duyet_tu_duyet'`).get(P.admin.userId, id) as any;
-      assert(n.n === 1, `Quản trị nhận ${n.n} thông báo tự duyệt`);
+      assert(n.n === 0, `PR-TB2: Quản trị vẫn nhận ${n.n} thông báo tự duyệt`);
       assert(!conn.prepare(`SELECT 1 FROM notifications WHERE user_id = ? AND kind IN ('duyet_ket_qua', 'duyet_moi') AND entity_id = ?`).get(P.mbManager.userId, id), 'tự báo cho mình');
     });
     check('DUYET (3) · chủ SP 07/11 (mục 7): thẻ "chết" quét nền (≤ 15 s) chưa kịp đóng — Duyệt / Từ chối / hàng loạt: máy chủ đóng thẻ (tu_dong + lý do), báo 400 "đã được xử lý", khiDuyet KHÔNG chạy', () => {
@@ -161,14 +162,14 @@ export async function runPrDuyetTests(t: YThucTestKit) {
       assert(d.tomTatKetQuaHangLoat('duyet', r.ok.length, r.loi).includes('đã có người xử lý'), 'tóm tắt hàng loạt');
       assert(d.laDaXuLy({ status: 400, message: e }) && !d.laDaXuLy({ status: 403, message: e }) && !d.laDaXuLy(null), 'laDaXuLy (web báo trung tính)');
     });
-    check('DUYET (3) · quét: đối tượng "chết" → tu_dong + lý do; quá hạn → đúng MỘT thông báo cho QL và Quản trị sau hai lần quét', () => {
+    check('DUYET (3) · quét: đối tượng "chết" → tu_dong + lý do; quá hạn → PR-TB2 không chuông (đã ở Nhắc việc), vẫn đếm quá hạn', () => {
       const chet = tao({ doiTuongId: -(++seq) });
       yc.quetYeuCau(TODAY);
       assert(docThe(chet).trang_thai === 'tu_dong' && docThe(chet).ly_do_dong === 'Đối tượng thử đã mất', JSON.stringify(docThe(chet)));
       const qua = tao({ hanDuyet: t.addDays(TODAY, -2) });
       yc.quetYeuCau(TODAY); yc.quetYeuCau(TODAY);
       const dem = (uid: number) => (conn.prepare(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND kind = 'duyet_qua_han' AND entity_id = ?`).get(uid, qua) as any).n;
-      assert(dem(P.mbManager.userId) === 1 && dem(P.admin.userId) === 1 && dem(P.cpManager.userId) === 0, `${dem(P.mbManager.userId)} · ${dem(P.admin.userId)} · ${dem(P.cpManager.userId)}`);
+      assert(dem(P.mbManager.userId) === 0 && dem(P.admin.userId) === 0 && dem(P.cpManager.userId) === 0, `${dem(P.mbManager.userId)} · ${dem(P.admin.userId)} · ${dem(P.cpManager.userId)}`);
       assert(yc.demYeuCau(P.mbManager).quaHan >= 1, 'đếm quá hạn');
       const duong = (kind: string) => d.duongThongBao({ entity_type: 'yeu_cau_duyet', entity_id: qua, kind, student_id: null, attempt_id: null });
       assert(duong('duyet_qua_han') === `/cong-viec?nhom=duyet&the=${qua}` && duong('duyet_ket_qua') === `/cong-viec/yeu-cau?the=${qua}`, 'đường thông báo');
@@ -421,8 +422,7 @@ export async function runPrDuyetTests(t: YThucTestKit) {
     const fu = (conn.prepare('SELECT id FROM case_followups WHERE intervention_id = ? ORDER BY id DESC LIMIT 1').get(ivId) as any).id;
     assert(ds.length === 1 && ds[0].id === lan1.id && ds[0].ly_do.includes('tutor') && ds[0].ly_do.includes('buổi tối')
       && JSON.parse(ds[0].du_lieu).followupId === fu, JSON.stringify(ds));
-    assert(!!conn.prepare(`SELECT 1 FROM notifications WHERE user_id = ? AND kind = 'duyet_moi' AND entity_id = ? AND dedup_key LIKE 'bo_sung:%'`)
-      .get(P.mbManager.userId, lan1.id), 'QL không được báo lại');
+    assert(!conn.prepare(`SELECT 1 FROM notifications WHERE kind = 'duyet_moi' AND entity_id = ?`).get(lan1.id), 'N206 Q5: bổ sung không chuông');
   });
   check('DUYET (R2) · một hàm đếm: số badge/dải = chip "Tất cả" của hộp; quá hạn = số thẻ đỏ (PR-GVb: không gồm Báo QL)', () => {
     const hop = yc.hopChoDuyet(P.mbManager);

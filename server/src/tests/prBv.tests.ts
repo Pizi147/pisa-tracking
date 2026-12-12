@@ -459,13 +459,13 @@ export async function runPrBvTests(t: YThucTestKit) {
     assert(kyNang(c.m1, 'listening').sit_status === 'scheduled', 'QL 3 tuần sau');
   });
 
-  check('BV V8 (3) · xoá "-" sau tự dời: không thêm chuông nào, chuông tự dời cũ còn', () => {
+  check('BV V8 (3) · xoá "-" sau tự dời: không thêm chuông nào (PR-TB2: tự dời không còn chuông)', () => {
     const a = vangL(-1);
     const n = (get('SELECT COUNT(*) n FROM notifications').n) as number;
     const cu = get(`SELECT COUNT(*) n FROM notifications WHERE kind = 'tu_doi_lich' AND entity_id = ?`, a.m1).n as number;
     go(QL, a.m1, 'listening');
     assert(get('SELECT COUNT(*) n FROM notifications').n === n, 'có chuông mới');
-    assert(cu > 0 && get(`SELECT COUNT(*) n FROM notifications WHERE kind = 'tu_doi_lich' AND entity_id = ?`, a.m1).n === cu, 'chuông cũ bị đụng');
+    assert(cu === 0 && get(`SELECT COUNT(*) n FROM notifications WHERE kind = 'tu_doi_lich' AND entity_id = ?`, a.m1).n === 0, 'PR-TB2: vẫn chuông tự dời');
   });
 
   check('BV V9 (4) · nhật ký: lịch "skill_absence_undone" cũ → mới + người; audit score.no_show_cleared trước/sau đủ trường', () => {

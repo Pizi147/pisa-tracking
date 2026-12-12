@@ -417,12 +417,12 @@ export async function runPrS6fATests(t: YThucTestKit) {
     conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, status, created_at) VALUES (?, ?, 'bao_ph_tvv', 'pending', ?)`).run(aW.id, eW.sid, now());
     assert(coLop(P.coreTeacher, MB_FT), 'lượt Mock FT chưa xong phải còn dòng Phối hợp SOS');
   });
-  check('S6F-a (10b) · thông báo Báo QL: thẻ đang chờ → Cần làm; thẻ đã xử lý → Để biết', () => {
+  check('S6F-a (10b) · N206 Q5: tin Báo QL / Chờ duyệt cũ không hiện ở chuông (thẻ đã ở Công việc)', () => {
     const the = theMoi({ loai: 'khong_theo_doi', doiTuongLoai: 'sos_case', doiTuongId: 999001, hv: eW.sid, lop: MB_FT, nguoiXin: P.coreTeacher.userId, trangThai: 'cho' });
-    const id = tbMoi(P.mbManager.userId, 'bao_len', 'yeu_cau_duyet', the);
-    const cho = nhomCua(P.mbManager.userId, id);
-    conn.prepare(`UPDATE yeu_cau_duyet SET trang_thai = 'duyet' WHERE id = ?`).run(the);
-    assert(cho === 'can-lam' && nhomCua(P.mbManager.userId, id) === 'de-biet', `chờ: ${cho}`);
+    for (const k of ['bao_len', 'duyet_moi']) {
+      const id = tbMoi(P.mbManager.userId, k, 'yeu_cau_duyet', the);
+      assert(!(tb.thongBaoCua(P.mbManager.userId) as any[]).some((x) => x.id === id), `${k} cũ vẫn hiện`);
+    }
   });
   check('S6F-a (10c) · "Quản lý từ chối": thẻ còn bị từ chối → Cần làm; đã sửa gửi lại → Để biết; thẻ đóng → Để biết', () => {
     const o = { loai: 'y_thuc', doiTuongLoai: 'discipline_measure', hv: eW.sid, lop: MB_FT, nguoiXin: P.coreTeacher.userId };

@@ -737,7 +737,7 @@ function baoAdminLopDu(c: Lop, d: DotBc, bo: readonly PhanBc[], em: readonly { i
   if (em.some((e) => !emDuDot(bo, e.khong, (k) => du.has(`${e.id}|${k}`)))) return;
   const nhan = nhanDotBc(d, homNay);
   for (const userId of nguoiVaiCuaChiNhanh(c.branch_id, 'office_admin')) {
-    notify({ userId, kind: 'bc_ph_du', title: `Báo cáo PH đủ · ${c.code}`, body: `${nhan} · ${em.length} HV`, entityType: 'class', entityId: c.id,
+    notify({ nhom: 'viec' /* [XM-11] N108 bỏ việc Admin "Xuất báo cáo PH" — tin này là tín hiệu duy nhất để Admin xuất; bảng 5 xếp bỏ */, userId, kind: 'bc_ph_du', title: `Báo cáo PH đủ · ${c.code}`, body: `${nhan} · ${em.length} HV`, entityType: 'class', entityId: c.id,
       dedupKey: `bc_ph_du:${c.id}:${d.ma}`, duong: `/hoc-vien/lop/${c.id}?tab=bao-cao-ph&dot=${encodeURIComponent(d.ma)}` });
   }
 }

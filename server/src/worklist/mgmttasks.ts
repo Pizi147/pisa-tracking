@@ -358,7 +358,7 @@ export function taoViecLap(homNay = demoToday()): { goc: number; tao: number; lo
           conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT 'van_hanh', ?, t.user_id, t.nguon, t.them_boi, ? FROM viec_theo_doi t
               WHERE t.loai = 'van_hanh' AND t.ref_id = ? AND ${HOAT_DONG_O('t.user_id', CN_VH('?'))} ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(id, nowIso(), m.id, m.branch_id);
           if (ng.uid) {
-            notify({ userId: ng.uid, kind: 'giao_viec', title: `Việc lặp lại · ${m.title}`, body: han ? `Hạn ${han.slice(8, 10)}/${han.slice(5, 7)}` : null,
+            notify({ nhom: 'viec', userId: ng.uid, kind: 'giao_viec', title: `Việc lặp lại · ${m.title}`, body: han ? `Hạn ${han.slice(8, 10)}/${han.slice(5, 7)}` : null,
               dedupKey: `vh:lap:${id}`, duong: `/cong-viec?viec=mgmt:${id}`, han });
           }
           tao += 1;

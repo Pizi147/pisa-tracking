@@ -768,7 +768,7 @@ function baoGvDoiLich(p: Principal, c: any, tom: string) {
         WHERE e.class_id = ?1 AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')} AND s.consultant_user_id IS NOT NULL) AS tvv`).get(c.id, hn, c.branch_id) as any;
   const ds = new Set<number>([r?.gv, r?.xl, r?.tvv].flatMap((x) => JSON.parse(x ?? '[]') as number[]));
   ds.delete(p.userId);
-  notifyLo([...ds].map((userId) => ({ userId, kind: 'doi_lich_lop', title: `${p.fullName} đã đổi lịch lớp ${c.code}: ${tom}`.slice(0, 300), entityType: 'class', entityId: c.id,
+  notifyLo([...ds].map((userId) => ({ nhom: 'bo', userId, kind: 'doi_lich_lop', title: `${p.fullName} đã đổi lịch lớp ${c.code}: ${tom}`.slice(0, 300), entityType: 'class', entityId: c.id,
     dedupKey: `doi_lich_lop:${c.id}:${luc}`, duong: `/hoc-vien/lop/${c.id}` })));
 }
 

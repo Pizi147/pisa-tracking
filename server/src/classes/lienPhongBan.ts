@@ -118,7 +118,7 @@ function baoKhongBanGiao(lenhIds: readonly number[], boi: number | null): void {
     /* N200 ④ (N76b): em chưa có TVV → Lead TVV chi nhánh → Head, như lúc sinh việc thật (`chotLeadBaoPh`). */
     const nhan = new Set([chinh.get(r.lop_nguon_id)?.id, r.tvv && tvvConVai(r.tvv, r.cnn) ? r.tvv : leadTvvCua(r.cnn) ?? headCua(r.cnn), chon(r.lop_dich_id, r.cnd)]
       .filter((u): u is number => u != null && u !== boi));
-    for (const u of nhan) notify({ userId: u, kind: 'giao_viec', title: `Chuyển lớp · ${r.hv} · ${r.nguon} → ${r.dich}`,
+    for (const u of nhan) notify({ nhom: 'biet', userId: u, kind: 'giao_viec', title: `Chuyển lớp · ${r.hv} · ${r.nguon} → ${r.dich}`,
       body: `${tuanLich(r.tuan_bat_dau, homNay)} · không cần bàn giao`, entityType: 'class', entityId: r.lop_dich_id, dedupKey: `cl-khong-bg:${r.id}` });
   }
 }
@@ -339,7 +339,7 @@ function boTin(boi: number | null) {
     },
     gui: () => {
       for (const { v, chu, khoa } of theo.values()) {
-        notify({ userId: v.giu, kind: 'giao_viec', title: `Cập nhật · Nhận thông tin · ${TEN_NHAN_TIN[v.loai as LoaiNhanTin]} · ${v.lop}`,
+        notify({ nhom: 'biet', userId: v.giu, kind: 'giao_viec', title: `Cập nhật · Nhận thông tin · ${TEN_NHAN_TIN[v.loai as LoaiNhanTin]} · ${v.lop}`,
           body: (chu.length > 3 ? `${chu.slice(0, 3).join('; ')} (+${chu.length - 3})` : chu.join('; ')).slice(0, 160),
           entityType: 'class', entityId: null, dedupKey: `nt:${v.viec_id}:${khoa.join(',').slice(0, 200)}`, duong: `/cong-viec?theo-doi=nhan_tin:${v.viec_id}` });
       }

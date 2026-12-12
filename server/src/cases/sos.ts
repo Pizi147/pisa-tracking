@@ -877,7 +877,7 @@ function notifyTeachers(attempt: any, level: SosLevel) {
     .all(attempt.class_id) as any[];
   const student = db().prepare('SELECT full_name FROM students WHERE id = ?').get(attempt.student_id) as any;
   for (const t of teachers) {
-    notify({
+    notify({ nhom: 'viec',
       userId: t.user_id, kind: 'sos', title: `${SOS_LABEL[level]} · ${student.full_name}`,
       body: `MT${attempt.attempt_no}`,   // OV-13f: không hiện mã HV
       entityType: 'assessment_attempt', entityId: attempt.id, dedupKey: `sos:${attempt.id}:${level}`,

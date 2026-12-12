@@ -644,7 +644,7 @@ function notifyPlanners(
   const managers = quanLyCuaLop(attempt.class_id).map((user_id) => ({ user_id }));
   for (const m of managers) {
     if (!m.user_id || m.user_id === actor) continue;
-    notify({
+    notify({ nhom: 'biet',
       userId: m.user_id, kind: 'schedule_move', title: tieuDe,
       body: message, entityType: opts.entityType ?? 'skill_move_requests', entityId: refId,
       dedupKey: `${opts.dedupBase ?? `move:${refId}`}:${m.user_id}`,
@@ -726,7 +726,7 @@ export function settleGroup(
       )
       .all(attempt.class_id, ...entrySkillsOf(assessed as AssessedSkill)) as any[]) {
       if (t.user_id === actor) continue;   // OV-1b: người vừa gõ "-" đã thấy kết quả ngay ở ô
-      notify({
+      notify({ nhom: 'bo',
         userId: t.user_id, kind: 'tu_doi_lich', title: `Đã dời bài vắng · ${em}`,   // PR-VAI-a (Q19): tin để biết, tách khỏi schedule_move
         body: `Đã tự dời ${skillName(assessed)} của ${em} · MT${attempt.attempt_no} sang ${tuanMoi} (vắng lần ${kq.moveNo}).`,
         entityType: 'assessment_attempt', entityId: attemptId,

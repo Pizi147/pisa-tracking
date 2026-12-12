@@ -123,7 +123,7 @@ export function dongQuaHan30(ds: readonly ViecQuaHan[], o: { homNay: string; lyD
       for (const nhom of NHOM) chup[nhom].forEach((id) => cong(`${nhom}:${id}`));
       chup.viecTay.forEach((v) => cong(`viecTay:${v.id}`));
       for (const [uid, n] of dem) {
-        notify({ userId: uid, kind: 'qua_han', title: `${n} việc quá hạn > 30 ngày đã tự đóng`, body: 'Giữ lịch sử — mở lại ở chính việc / Case nếu còn cần.',
+        notify({ nhom: 'biet' /* [XM-12] việc đã tự đóng = rời Nhắc việc; tin này là chỗ duy nhất báo — bảng 5 xếp qua_han bỏ */, userId: uid, kind: 'qua_han', title: `${n} việc quá hạn > 30 ngày đã tự đóng`, body: 'Giữ lịch sử — mở lại ở chính việc / Case nếu còn cần.',
           dedupKey: `qua-han-30:${ngay}:${kq.auditId}:${uid}`, duong: '/cong-viec' });
         kq.chuong += 1;
       }

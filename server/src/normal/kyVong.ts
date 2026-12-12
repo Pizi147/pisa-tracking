@@ -494,7 +494,7 @@ export function viecPhKetLuanFt(p: Principal, classId: number, ds: readonly { si
   const luc = nowIso();
   for (const u of new Set(nhan.map((n) => n.u))) if (u && u !== p.userId) {
     const cua = nhan.filter((n) => n.u === u);
-    notify({ userId: u, kind: 'giao_viec', title: `Việc mới · ${cua.length === 1 ? cua[0].tieuDe : `Trao đổi với PH · kết luận FT · ${cua.length} HV`}`, entityType: 'task', entityId: cua[0].id,
+    notify({ nhom: 'viec', userId: u, kind: 'giao_viec', title: `Việc mới · ${cua.length === 1 ? cua[0].tieuDe : `Trao đổi với PH · kết luận FT · ${cua.length} HV: ${cua.map((n) => n.tieuDe.split(' · ').at(-1)).join(', ')}`}`.slice(0, 300), entityType: 'task', entityId: cua[0].id,
       dedupKey: `kl-ft:${cua[0].id}:${luc}`, duong: cua.length === 1 ? `/cong-viec?viec=mgmt:${cua[0].id}` : '/cong-viec' });
   }
   return { tao: nhan.length, dung: dung.length };
