@@ -473,6 +473,7 @@ export function ghiMon(p: Principal, lenhId: number, mon: string, noiDung: strin
     writeAudit({ actorUserId: p.userId, action: 'ban_giao.ghi_mon', entityType: 'student', entityId: l.student_id, entityLabel: l.full_name,
       before: cu ? { lenhId, mon, noiDung: cu.noi_dung } : undefined, after: { lenhId, mon, noiDung: text, dienThay: !q.gvbmDungMon } });
     if (l.xac_nhan_luc && !cu) baoBoSung(p, l, mon);
+    if (!cu) dongBoViecChinh({ lenh: [lenhId], boi: p.userId });   // N204 H3: Bàn giao môn là bước của khung chuyển lớp — môn cuối ghi xong → khung tự xong
   });
 }
 
