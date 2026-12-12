@@ -75,7 +75,7 @@ Nguồn: `../2026-12-11-thong-bao-nhac-viec-design.md` mục 4.4, 4.5, bảng m�
 | discipline_de_biet nhật ký — Nhắc nhở · bậc tính lại (tuyenQuaHan) · WL 1 / Report 4 để biết (xuLy 256) · thu hồi (xuLy 1532 · baoPhTvv 181/214) · luatLoTrinh 226 | GVCN · Head · TVV | bo | nhật ký, người nhận không phải làm gì |
 
 ### Chèn tin thẳng không qua `notify` (giữ, không push)
-hanChuyenLop (case_giao) · cuoiKhoa (bo_tro_mien_phi) · tinVang `capNhatTinVang` (vang_lop — XM-10, bảng 5 xếp bỏ nhưng là tính năng N57 riêng có phép kiểm + web HopChuong: chờ PTA).
+hanChuyenLop (case_giao) · cuoiKhoa (bo_tro_mien_phi) · tinVang `capNhatTinVang` (vang_lop — XM-10: để nguyên, N57 riêng, PTA ghi Việc để sau).
 
 ## Phép kiểm đổi theo luật mới (TRƯỚC → SAU)
 | Phép kiểm | Trước | Sau |
@@ -108,6 +108,6 @@ hanChuyenLop (case_giao) · cuoiKhoa (bo_tro_mien_phi) · tinVang `capNhatTinVan
 ## Tốc độ + compute
 Đường đọc `/notifications` không đổi (trần 13 câu giữ). Tin `bo` bớt một câu ghi mỗi chỗ gửi; `quetYeuCau` bỏ câu NOT EXISTS + vòng gửi; duyệt tự duyệt bớt một câu đọc QT.
 
-## Còn chờ PTA
-- XM-10 vang_lop (giữ như cũ).
-- XM-11 bc_ph_du giữ `viec` · XM-12 dongQuaHan30 giữ `biet` (khác bảng 5, lý do ở bảng trên).
+## PTA chốt 12/12
+- XM-11 bc_ph_du giữ `viec` (đúng N108) · XM-12 dongQuaHan30 `biet` ok.
+- XM-10 vang_lop để nguyên (N57 riêng) — PTA ghi Việc để sau.
