@@ -21,9 +21,9 @@ Phép kiểm: `server/src/tests/prN207.tests.ts` — N207-1, 3, 4 đỏ trên ma
 
 | # | Điểm | Hiện trạng | Khuyến nghị |
 |---|---|---|---|
-| Q1 | Case chưa có chủ của em ĐÃ chuyển lớp: `ganChuCaseThieu` chọn theo lớp của LƯỢT, còn Case mới (`lopChuCase`, N83) chọn theo lớp ĐANG học | Bản chép: 0 Case rơi vào trường hợp này (migrate thử chỉ đổi 5 Case chủ tạm) | Theo lớp đang học, như N83. Riêng Case đang giữ (N140) không đụng. Chưa sửa vì cần chốt cùng N140 (Case cũ thuộc GV cũ tới hết kỳ cuối) |
-| Q2 | "Đã hoàn thành" (`viecDaXong.ts`): kỳ Kết quả PA đã ghi do GVBM khác chủ Case giữ → tính theo GVBM HÔM NAY, không theo GVBM lúc hạn kỳ | Phần "người giữ = chủ Case" đã theo lúc hạn (A3 F05). Phần GVBM khác chủ thì chưa | Dùng `nguoiLucHan` theo hạn kỳ (`cycle_due`), như N83. Chỉ ảnh hưởng danh sách đã xong / số Phân tích, không ảnh hưởng quyền. Sửa nhỏ, có thể làm luôn trong PR này nếu PTA đồng ý |
-| Q3 | 6 Case lệch kỹ năng nhưng đang GIỮ ở GV cũ (N140): 366, 453, 699, 1103, 1513, 1517 | Không đụng. Khi GV cũ xong kỳ cuối, máy thả; lần phân công / chuyển kế gán lại | Giữ như luật N140 |
+| Q1 | Case chưa có chủ của em ĐÃ chuyển lớp: `ganChuCaseThieu` chọn theo lớp của LƯỢT, còn Case mới (`lopChuCase`, N83) chọn theo lớp ĐANG học | Bản chép: 0 Case rơi vào trường hợp này (migrate thử chỉ đổi 5 Case chủ tạm) | Theo lớp đang học, như N83. Riêng Case đang giữ (N140) không đụng. Chưa sửa vì cần chốt cùng N140 (Case cũ thuộc GV cũ tới hết kỳ cuối) **PTA 12/12: để sau** — [XM] trong `khop-khac-n207.md` |
+| Q2 | "Đã hoàn thành" (`viecDaXong.ts`): kỳ Kết quả PA đã ghi do GVBM khác chủ Case giữ → tính theo GVBM HÔM NAY, không theo GVBM lúc hạn kỳ | **PTA 12/12 đồng ý — ĐÃ SỬA trong PR này**: `nguoiLucHan` theo hạn kỳ (`cycle_due`); Bổ trợ miễn phí `mt:` (Người dạy) giữ như cũ. Một câu thêm, chỉ khi có dòng như vậy. Phép kiểm `N208 Q2` (đỏ trước sửa) |
+| Q3 | 6 Case lệch kỹ năng nhưng đang GIỮ ở GV cũ (N140): 366, 453, 699, 1103, 1513, 1517 | Không đụng. Khi GV cũ xong kỳ cuối, máy thả; lần phân công / chuyển kế gán lại | Giữ như luật N140 **PTA 12/12: giữ N140** |
 
 ## 3. Đã rà, không thấy lệch
 
@@ -31,6 +31,6 @@ Phép kiểm: `server/src/tests/prN207.tests.ts` — N207-1, 3, 4 đỏ trên ma
 - Xoá PA (`quyenXoaPa`) và quyền ghi (`kiemQuyenPa`) dùng dòng PA đầy đủ.
 - Việc Xác nhận Case / Mô tả Case / Xác nhận PA (`dongCase`) và Thêm PA (`support:`) chỉ hiện cho người `suaDuocCase` / `coTheThemPa` cho làm — cùng hàm máy chủ.
 
-## 4. Chưa rà tới trong đợt này
+## 4. CHƯA RÀ — để đợt sau (PTA 12/12)
 
 Tuyến Vi phạm, Báo PH, Bàn giao, việc TVV / BPXL (N73, N74, N76) — N202 / N203 đã rà tuyến vi phạm và việc TVV ngày 10/12 (`2026-12-10-sau-deploy/ra-soat-task-vi-pham.md`). Đợt này tập trung vào Case / PA, nơi có hai lỗi chủ SP báo.

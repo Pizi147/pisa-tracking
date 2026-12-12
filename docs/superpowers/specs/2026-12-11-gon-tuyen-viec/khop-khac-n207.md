@@ -58,7 +58,16 @@ Sau migrate: 5 dòng nhật ký.
 SELECT COUNT(*) FROM audit_logs WHERE action = 'case.owner_assign' AND json_extract(after_json, '$._nguon') = 'migrate prN207';
 ```
 
+## [XM] để sau (PTA 12/12 — PTA chép vào Việc để sau)
+
+- **[XM] Q1 · Case chưa có chủ của em ĐÃ chuyển lớp:** `ganChuCaseThieu` chọn chủ theo lớp của LƯỢT, còn Case mới (`lopChuCase`, N83) theo lớp ĐANG học. Bản chép 12/12: 0 Case bị. Đề xuất: theo lớp đang học, chốt cùng N140.
+- **Chưa rà (đợt sau):** tuyến Vi phạm, Báo PH, Bàn giao, việc TVV / BPXL — `ra-soat-n208.md` mục 4.
+
+## Thêm trong PR (PTA 12/12)
+
+- **Q2 · Đã hoàn thành:** kỳ Kết quả PA do GVBM khác chủ Case giữ tính cho GVBM LÚC HẠN kỳ (`nguoiLucHan` theo `cycle_due`), không phải GVBM hôm nay. Chỉ đổi danh sách đã xong / số Phân tích, không đổi quyền.
+
 ## Đã kiểm
 
-- `prN207` 5 phép kiểm (N207-1..5, N208). N207-1, 3, 4 đỏ trên main; N207-5 = migrate (đúng Case, việc mở theo chủ mới, PA không đụng, nhật ký nguồn, chạy lần 2 không đổi gì).
+- `prN207` 7 phép kiểm (N207-1..5, N208, N208 Q2 — Q2 đỏ khi bỏ sửa `viecDaXong`). N207-1, 3, 4 đỏ trên main; N207-5 = migrate (đúng Case, việc mở theo chủ mới, PA không đụng, nhật ký nguồn, chạy lần 2 không đổi gì).
 - Bấm thử panel Case trên bản chép: Liên (1440 tối, 375 sáng), Uyên (1440). Ảnh không commit.
