@@ -124,8 +124,12 @@ function viecChinhLenh(lenhIds: readonly number[], homNay: string, boi: number):
   if (!moi.length) return;
   taoViecChinh('chuyen_lop', moi.map((x) => {
     const l = x.sinh[0];
-    /* Mô tả theo ký hiệu N156 (`**đậm**`, dòng "- "): mỗi em một dòng — lớp đích · tuần bắt đầu · hướng (L30). */
-    const moTa = [`**${l.nguon} · ${x.sinh.length} HV**`, ...x.sinh.map((e) => `- ${e.hv} → ${e.dich} · ${tuanLich(e.tuan_bat_dau, homNay)} · ${NHAN_HUONG[e.huong] ?? e.huong}${e.ly_do?.trim() ? ` · ${e.ly_do.trim()}` : ''}`)].join('\n');
+    /* Mô tả theo ký hiệu N156 (`**đậm**`, dòng "- ", L30). Cả lô cùng lớp đích · tuần · hướng · lý do → mẫu một lệnh (không liệt kê em / số HV: danh sách em ở "Liên quan",
+       tự theo lô — mô tả người sửa được nên máy không ghi lại); lô lẫn → mỗi em một dòng. */
+    const nhan = (e: typeof l) => [e.dich, tuanLich(e.tuan_bat_dau, homNay), NHAN_HUONG[e.huong] ?? e.huong, e.ly_do?.trim() ?? ''];
+    const chung = x.sinh.every((e) => nhan(e).join('|') === nhan(l).join('|'));
+    const moTa = (chung ? [`**${l.nguon} → ${l.dich}**`, `- Bắt đầu ở lớp mới: ${nhan(l)[1]}`, `- Hướng: ${nhan(l)[2]}`, ...(nhan(l)[3] ? [`- Lý do: ${nhan(l)[3]}`] : [])]
+      : [`**${l.nguon} · ${x.sinh.length} HV**`, ...x.sinh.map((e) => `- ${e.hv} → ${nhan(e).filter(Boolean).join(' · ')}`)]).join('\n');
     return { khoa: x.ds[0].id, boi: l.nguoi_ra_lenh, tieuDe: ten(x), moTa, cn: l.cnn ?? null, lop: l.lop_nguon_id, hv: x.sinh.map((e) => e.student_id) };
   }));
 }

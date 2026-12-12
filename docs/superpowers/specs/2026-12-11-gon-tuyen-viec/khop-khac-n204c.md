@@ -27,6 +27,8 @@ Không bỏ thao tác nào. Đổi GV giữ một khung / lần lưu × lớp (�
 - Bàn giao môn: bước `{ loai: 'ban_giao_mon', id: lớp nguồn, mon }`; người ngoài lớp không bấm được (không có đường chỉ xem).
 - Bỏ `chiTietChuyenLop` (dòng phụ "→ lớp đích · từ tuần" của việc chính trên danh sách): khung không còn ở danh sách → −1 câu `/my-work?nguoi=tat-ca`.
 - Khung đã xong không vào "việc tôi đã làm".
+- Mô tả khung: cả lô cùng lớp đích · tuần · hướng · lý do → mẫu một lệnh cũ ("**nguồn → đích**", Bắt đầu ở lớp mới, Hướng), không liệt kê em / số HV — danh sách em ở "Liên quan" tự theo lô. Lô lẫn nhiều lớp đích → mỗi em một dòng.
+  Mô tả do người sửa được (ghi thẳng `tasks.note`, không dấu "đã sửa tay") nên máy KHÔNG ghi lại khi lô đổi; lô lẫn mà sửa / huỷ một em thì mô tả có thể cũ — [XM] nếu cần, thêm cột "mô tả máy" riêng.
 
 ## Dữ liệu thật (bản chép `mig.sqlite` 11/12, migration `prN204Khung`)
 
@@ -65,9 +67,10 @@ Head (2) · GVCN (7) · GVBM (9) · BPXL (33) · TVV (23):
 - Mở khung → bấm "GV cũ bàn giao", "TVV trao đổi với PH", "BPXL nhận thông tin" → mở đúng việc, có "‹ Quay lại việc chính" → bấm về đúng khung: đạt cả 4 vai × 2 bề rộng.
 - Mở việc con từ danh sách (Head: Trao đổi với PH; GVCN: Bàn giao; BPXL: Nhận thông tin) → có "Quay lại việc chính" về khung của lô: đạt.
 
-Lỗi bấm thử tìm ra, đã sửa:
+Lỗi bấm thử / rà ảnh tìm ra, đã sửa:
 1. Mở khung từ Đang theo dõi, bấm bước không mở việc (panel Vận hành ở Đang theo dõi không có `MoViecBuoc`) → `PanelVanHanhTheoDoi` (`TabTheoDoi.tsx`) mở bước tại chỗ, nút ‹ về khung.
 2. Mở bước từ khung, panel việc con hiện "‹ Chuyển lớp" và thêm nút việc chính của lệnh khác → `QuayLaiPanel.cha`: view trước chính là việc chính thì một nút "Quay lại việc chính".
+3. Mô tả khung lặp "→ lớp đích · tuần · hướng" ở mọi dòng em, 375 xuống dòng lạ → mẫu gọn khi cả lô chung (trên).
 
 Có sẵn từ main (không do PR này, ghi để PTA xếp): BPXL mở Bàn giao / Trao đổi với PH của người khác qua tuyến → `/api/binh-luan/{ban_giao|bao_ph}/{id}` trả 403 (khối bình luận báo lỗi).
 
