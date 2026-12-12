@@ -38,7 +38,8 @@ export const O_CUA_HANG_MUC_SQL = (skill: string, cat: string) => `(${skill} = $
 const CHU_TAM_SQL = `(sc.category IN (${Object.keys(CASE_CATEGORY_SKILL).map((k) => `'${k}'`).join(', ')}) AND cur.class_id = COALESCE(a.class_id, cur.class_id)
   AND EXISTS (SELECT 1 FROM teacher_assignments t_t WHERE t_t.class_id = cur.class_id AND t_t.status = 'active' AND t_t.is_core = 1 AND t_t.user_id = sc.owner_user_id)
   AND NOT EXISTS (SELECT 1 FROM teacher_assignments t_t WHERE t_t.class_id = cur.class_id AND t_t.status = 'active' AND ${O_CUA_HANG_MUC_SQL('t_t.skill', 'sc.category')} AND t_t.user_id = sc.owner_user_id)
-  AND NOT EXISTS (SELECT 1 FROM viec_han_lan h_t WHERE h_t.loai IN ('cho_chuyen', 'cho_khep', 'cho_nhan') AND h_t.viec_id = sc.id))`;
+  AND NOT EXISTS (SELECT 1 FROM viec_han_lan h_t WHERE h_t.loai IN ('cho_chuyen', 'cho_khep', 'cho_nhan') AND h_t.viec_id = sc.id)
+  AND NOT EXISTS (SELECT 1 FROM audit_logs l_t WHERE l_t.entity_type = 'sos_case' AND l_t.action = 'case.owner_change' AND l_t.entity_id = sc.id))`;   // Head đã chọn tay (`doiChuCase`) → giữ
 /** Tập `ganChuCaseThieu` gán lại: 1 = chưa có người (`KHONG_CHU_SQL`), 2 = chủ tạm (N207 ①), 0 = không. */
 const CAN_GAN_SQL = `(CASE WHEN ${KHONG_CHU_SQL} THEN 1 WHEN ${CHU_TAM_SQL} THEN 2 ELSE 0 END)`;
 /** L1: tên chủ Case `uid` cho hồ sơ — người không còn làm thêm " (đã nghỉ)" (tài khoản đã xoá sẵn có " (đã xoá)" trong tên). */
@@ -120,6 +121,8 @@ export function ganChuCaseThieu(o: {
   caseThieu?: readonly { id: number; category: string | null; __cid: number; /** `CAN_GAN_SQL` (docViecLo) */ __khong_chu?: number }[];
   /** N83 (PTA rà #2475): ngày chuyển (mốc bước quá hạn + hạn tính lại) — không truyền = hôm nay. */
   ngay?: string;
+  /** N207: Case lần lưu này đang chuyển theo đổi GV (PC-GV-A / giữ N140 — lô ghi giữ sau vòng lớp) → chủ tạm không đụng. */
+  boQua?: readonly number[];
 }): number {
   const conn = db();
   /* Em đang học (không Tạm dừng / Lưu trữ), Case không tạm (Case tạm chưa là việc — OV-13a). `studentIds`: chỉ các em vừa xếp / chuyển lớp.
@@ -137,7 +140,8 @@ export function ganChuCaseThieu(o: {
       WHERE sc.status != 'done' AND ${theoEm ? '1 = 1' : `${thieu} != 0`} AND sc.tam = 0 AND (? IS NULL OR COALESCE(a.class_id, cur.class_id) = ?) ${theoEm}`,
   ).all(o.classId ?? null, o.classId ?? null, ...(o.studentIds ?? [])) as any[];
   if (theoEm) doiChuTheoLopMoi(tatCa.filter((r) => !r.khong_chu && r.lop_hien_tai !== null), o);
-  const rows = tatCa.filter((r) => r.khong_chu);
+  const boQua = new Set(o.boQua ?? []);
+  const rows = tatCa.filter((r) => r.khong_chu && !(r.khong_chu === 2 && boQua.has(r.id)));
   /* PHEP-DO-LO: phân công đọc MỘT lần mỗi lớp (trước: một câu mỗi Case — lô 500 em nhiều lớp N+1). Cùng luật `suggestCaseOwner`. */
   const pc = new Map<number, PhanCong[]>();
   const doi: { id: number; cu: number | null; chu: number }[] = [];
