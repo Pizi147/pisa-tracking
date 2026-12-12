@@ -12,7 +12,7 @@ export type EmTuyen = { id: number; ten: string; lop: string | null };
  * 0 request khi vẽ; bấm = 0 request thêm (Meeting: MỘT GET khối việc để biết lượt Phối hợp + phần — panel Meeting đọc theo lượt).
  */
 /* T4: `em` null = tuyến không theo em (Đổi GV) — bước Bàn giao / Nhận thông tin vẫn mở được. */
-export function moBuocChung(v: { loai: string; id: number; lenh?: number; xem?: string; han?: string | null; ten?: string | null }, em: EmTuyen | null, mo: (w: WorkItem) => void,
+export function moBuocChung(v: { loai: string; id: number; mon?: string; lenh?: number; xem?: string; han?: string | null; ten?: string | null }, em: EmTuyen | null, mo: (w: WorkItem) => void,
   loi?: (chu: string) => void): (() => void) | null {
   /* N152: việc người khác, người xem chỉ thấy qua tuyến → panel CHỈ ĐỌC (`PanelXemViec`, khoá mang tuyến + việc — máy chủ kiểm việc thuộc tuyến). 0 request khi vẽ. */
   if (v.xem) {

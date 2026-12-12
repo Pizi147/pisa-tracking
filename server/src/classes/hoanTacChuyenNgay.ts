@@ -61,14 +61,15 @@ export function dongDaoChuyenNgay(sidVao: number | readonly number[], lopIds: re
     { bang: 'viec_theo_doi', dk: `loai = 'nhan_tin' AND ref_id IN (SELECT id FROM viec_nhan_tin WHERE class_id ${lop})`, args: [...lopIds], k: 'them' },
     { bang: 'lenh_chuyen_lop', dk: `student_id ${em}`, args: sids, k: 'ca' },
     { bang: 'ban_giao_mon', dk: `lenh_id IN (SELECT id FROM lenh_chuyen_lop WHERE student_id ${em})`, args: sids, k: 'ca' },
-    /* S3 D1 (L30): việc chính của tuyến Chuyển lớp (khoá = lệnh) sinh / dừng theo lệnh — Hoàn tác trả như trước. Việc chính MỚI bị xoá thì `donViec` dọn HV /
+    /* N204 H1: khung một lần chuyển neo ở một lệnh CÙNG LÔ. S3 D1 (L30): việc chính của tuyến Chuyển lớp (khoá = lệnh) sinh / dừng theo lệnh — Hoàn tác trả như trước. Việc chính MỚI bị xoá thì `donViec` dọn HV /
        lịch sử / người theo dõi của nó; lịch sử thêm vào việc chính CŨ (Dừng hẳn) chụp riêng. */
     ...((viecChinh: string): DongDao[] => [
       { bang: 'tasks', dk: `id IN (${viecChinh})`, args: [...sids, ...sids], k: 'ca' },
       { bang: 'task_history', dk: `task_id IN (${viecChinh})`, args: [...sids, ...sids], k: 'them' },
       { bang: 'notifications', dk: `entity_type = 'task' AND entity_id IN (${viecChinh})`, args: [...sids, ...sids], k: 'them' },
       /* N178: + việc "Trao đổi với PH · kết luận FT" (khoá = HV) sinh khi chốt Kỳ vọng kèm lần chuyển (`chotCaLop` → `luuKyVong`). */
-    ])(`SELECT id FROM tasks WHERE (tuyen_loai = 'chuyen_lop' AND tuyen_khoa IN (SELECT id FROM lenh_chuyen_lop WHERE student_id ${em})) OR (tuyen_loai = 'ket_luan_ft' AND tuyen_khoa ${em})`),
+    ])(`SELECT id FROM tasks WHERE (tuyen_loai = 'chuyen_lop' AND tuyen_khoa IN (SELECT l2.id FROM lenh_chuyen_lop l1 JOIN lenh_chuyen_lop l2 ON l2.lop_nguon_id = l1.lop_nguon_id
+      AND l2.ngay_ra_lenh = l1.ngay_ra_lenh WHERE l1.student_id ${em})) OR (tuyen_loai = 'ket_luan_ft' AND tuyen_khoa ${em})`),
     { bang: 'ban_chup_lo_trinh', dk: `student_id ${em}`, args: sids, k: 'them' },
     { bang: 'ban_chup_luot', dk: `ban_chup_id IN (SELECT id FROM ban_chup_lo_trinh WHERE student_id ${em})`, args: sids, k: 'them' },
     { bang: 'nghia_vu', dk: `hoc_vien ${em}`, args: sids, k: 'ca' },

@@ -95,7 +95,7 @@ export type BuocTuyen = {
   /** L14 (mockup c1): nhãn của `noiDung` theo loại bước — khớp `NhanNd` ở máy chủ; không có = "Nội dung". */
   nhanNd?: 'ket_qua' | 'ghi_chu' | 'ly_do' | 'tra_loi' | 'vi_pham';
   /** Việc lưu sẵn của bước (máy chủ `ViecBuoc`) — TUYEN-3: panel Đang theo dõi mở nội dung việc đang ở. N152: `xem` = chỉ xem qua tuyến này (panel chỉ đọc). */
-  viec?: { loai: string; id: number; xem?: string } | null;
+  viec?: { loai: string; id: number; xem?: string; /** N204 H3: Bàn giao môn (id = lớp nguồn). */ mon?: string } | null;
   /** S11 (mockup v35 c1): trường riêng theo loại bước — khớp `TruongBuoc` ở `server/src/yThuc/tuyen.ts`. */
   them?: {
     diem?: { overall: number | null; kyVong: number | null; mt: number; target: number | null; tam: boolean };

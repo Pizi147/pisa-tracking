@@ -22,7 +22,7 @@ import { batDauHenDenHan } from '../loTrinh/buocTiep.ts';
 import { quetLopTrong } from './xoaKetThucLop.ts';
 import { dongBoMt0 } from '../fasttrack/mt0.ts';
 import { quetDoiDenHan } from './phanCongGv.ts';
-import { dongBoLienPhongLenh, lenhVuaLuu } from './lienPhongBan.ts';
+import { dongBoKhungChuyenLop, dongBoLienPhongLenh, lenhVuaLuu } from './lienPhongBan.ts';
 import { gomChuongViecChinh } from '../worklist/tuyenChinh.ts';
 
 /**
@@ -458,13 +458,16 @@ export function huyNhieuLenh(p: Principal, ids: unknown, lyDo: unknown): KetQuaL
       l = docLenh(id);
       if (!quyenLenh(p, l)) { ngoaiQuyen += 1; throw forbidden(CUNG_LOP_CHI_NHANH); }   // N63 ①: lệnh Cuối khoá — CX không
       kiemConSuaDuoc(l);
-      tx(() => { huyMotLenh(p, l, why); dongBoLienPhongLenh([l.id], p.userId); });   // LPB-0 (rà PTA #2266): đồng bộ CÙNG giao dịch huỷ
+      tx(() => { huyMotLenh(p, l, why); dongBoLienPhongLenh([l.id], p.userId, false); });   // LPB-0 (rà PTA #2266): đồng bộ CÙNG giao dịch huỷ
       kq.ok.push(id); daHuy.push(l);
     } catch (e) {
       if (!(e instanceof HttpError)) throw e;
       kq.failed.push({ id, studentId: l?.student_id ?? 0, message: e.message });
     }
-  } });
+  }
+  /* N204 H1: khung một lần chuyển đồng bộ MỘT lần cho cả lượt (không dựng lại tuyến lô sau từng lệnh). Lỗi giữa chừng: khung tự khớp lại ở lần đổi lô kế tiếp. */
+  if (daHuy.length) tx(() => dongBoKhungChuyenLop(daHuy.map((x) => x.id), p.userId));
+  });
   if (ngoaiQuyen === ds.length) throw forbidden(CUNG_LOP_CHI_NHANH);
   guiChuongHuyNhieu(p, daHuy, why);
   return kq;

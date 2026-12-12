@@ -10,5 +10,12 @@ export const HOAT_DONG_O = (uid: string, cn: string) => `EXISTS (SELECT 1 FROM u
 /** Câu SQL: chi nhánh HIỆN TẠI của em `sid` (lớp đang học, không có → hồ sơ) — như `CHI_NHANH_EM`, theo biểu thức id em. */
 export const CN_EM = (sid: string) => `COALESCE((SELECT c_.branch_id FROM enrollments e_ JOIN classes c_ ON c_.id = e_.class_id WHERE e_.student_id = ${sid} AND e_.status = 'active'
   ORDER BY e_.id DESC LIMIT 1), (SELECT s_.branch_id FROM students s_ WHERE s_.id = ${sid}))`;
+/** N204 H1 (chủ SP 11/12): câu con — id mọi lệnh chuyển lớp CÙNG LÔ (lớp nguồn × ngày ra lệnh) với lệnh `l`. Việc chính Chuyển lớp = MỘT khung mỗi lô,
+    `tuyen_khoa` = một lệnh của lô (neo) → so `tuyen_khoa IN (lô)` thay `= l`. Chỉ mục `ix_lenh_nguon`. Ở tệp lá: `giaoViec.ts` dùng lúc nạp. */
+export const LO_LENH_SQL = (l: string) => `(SELECT l2_.id FROM lenh_chuyen_lop l1_ JOIN lenh_chuyen_lop l2_ ON l2_.lop_nguon_id = l1_.lop_nguon_id
+  AND l2_.ngay_ra_lenh = l1_.ngay_ra_lenh WHERE l1_.id = ${l})`;
+/** N204 H1: việc `t` là KHUNG tuyến (việc chính máy tạo: Chuyển lớp, Đổi GV, tuyến lẻ) — không là việc cần làm của ai: không ở danh sách đang làm / Vừa xong / badge,
+    người phụ trách thấy ở Đang theo dõi. Kết luận FT (`ket_luan_ft`) là việc thật của GVCN — không là khung. */
+export const KHUNG_SQL = (t: string) => `(${t}.tuyen_loai IS NOT NULL AND ${t}.tuyen_loai != 'ket_luan_ft')`;
 /** (2) Người được giao `uid` của việc của em `studentId` còn hiệu lực (còn hoạt động + còn vai ở chi nhánh hiện tại của em) — quyền ghi theo việc. */
 export const conHieuLuc = (uid: number, studentId: number) => (db().prepare(`SELECT ${HOAT_DONG_O('?', CN_EM('?'))} AS ok`).get(uid, studentId, studentId) as any).ok === 1;

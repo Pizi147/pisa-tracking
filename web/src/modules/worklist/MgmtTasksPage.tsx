@@ -1,5 +1,5 @@
 import { LichSuGap } from '../../ui/LichSuThayDoi.tsx';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { api, invalidate } from '../../lib/api.ts';
@@ -8,7 +8,7 @@ import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { Field, NhanTrangThai, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
-import { KhungPanel, NUT_DONG } from '../../ui/KhungPanel.tsx';
+import { BaoCha, KhungPanel, NUT_DONG } from '../../ui/KhungPanel.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { ConfirmDialog } from '../../ui/Drawer.tsx';
 import { TrangThaiLuu, type TtLuu } from '../../ui/KhuonViec.tsx';
@@ -24,7 +24,7 @@ import { DauKhan } from '../../ui/BieuTuong.tsx';
 import { TepCho, taiTepCho, type TepChoMuc } from '../../ui/TepCho.tsx';
 import { KhoiGiaoViec, OChu, type KhoiGv, type ThaoTacKhoi } from '../congViec/KhoiGiaoViec.tsx';
 import { gopViecCon, tuyenViecDon } from '../congViec/MucViecCon.tsx';
-import { KhoiTuyen, MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
+import { KhoiTuyen, MoViecBuoc, type Tuyen } from '../yThuc/KhoiTuyen.tsx';
 import { KHONG_PHAN_LOAI, OHangMuc, tenHangMuc, type NhomViec, type NoiViec } from './NhomViec.tsx';
 import { fmtDate } from '../../lib/format.ts';
 import { HOP_DON_VI_BAT, TRAN_CHU_DAI, nhanTienDoVh } from '@shared/domain/index.ts';
@@ -131,7 +131,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
   const toast = useToast();
   const dt = useDienThoai();
   /* CHA-CON (chủ SP 30/11): đi lại cha ↔ con trong CÙNG panel (không panel lồng) — "‹ {việc trước}" về đúng việc vừa xem. */
-  const [chuoi, setChuoi] = useState<{ id: number; ten: string }[]>([]);
+  const [chuoi, setChuoi] = useState<{ id: number; ten: string; truoc: number }[]>([]);
   useEffect(() => setChuoi([]), [taskId]);
   const idMo = chuoi.length ? chuoi[chuoi.length - 1].id : taskId;
   const { data: tai, loading, reload } = useApi<any>(idMo ? `/mgmt-tasks/${idMo}` : null, [idMo]);
@@ -139,6 +139,10 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
   const [ban, setBan] = useState<any>(null);
   useEffect(() => setBan(null), [tai]);
   const data = ban ?? tai;
+  /* N204 (chủ SP 11/12): việc chính của tuyến dựng sẵn (Chuyển lớp — khung một lần chuyển, Đổi GV) vẽ tuyến MÁY CHỦ (đủ nhánh + người + trạng thái), một GET khi mở. */
+  const khoaTuyen = data?.tuyen ? `/tuyen/${data.tuyen.loai}/${data.tuyen.khoa}` : null;
+  const tuyenMay = useApi<Tuyen>(khoaTuyen, [khoaTuyen]);
+  const moBuocNgoai = useContext(MoViecBuoc);   // bước Bàn giao / Trao đổi với PH / Nhận thông tin: nơi mở panel (Công việc) mở đúng việc
   const [updating, setUpdating] = useState(false);
   const [editing, setEditing] = useState(false);
   const [addingSub, setAddingSub] = useState(false);
@@ -155,10 +159,11 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
   if (taskId === null) return null;
   const xong = () => { invalidate('/mgmt-tasks'); onDone(); };
   /* Mở việc cha / việc con: nhớ việc đang xem để "‹" quay về (tên = tiêu đề việc vừa rời). */
-  const moViec = (id: number) => { if (data) setChuoi((c) => [...c, { id, ten: data.title }]); };
+  const moViec = (id: number) => { if (data) setChuoi((c) => [...c, { id, ten: data.title, truoc: data.id }]); };
   /* Nhãn "‹" một dòng: tên việc trước cắt gọn (375: ngắn hơn — tiêu đề panel không bị ép). */
   const ngan = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
-  const veTruoc = chuoi.length ? { nhan: ngan(chuoi[chuoi.length - 1].ten, dt ? 12 : 26), onClick: () => setChuoi((c) => c.slice(0, -1)) } : quayLai;
+  /* N204 ④: `khoa` của việc trước — trùng việc chính (`BaoCha`) thì khung gộp một nút "Quay lại việc chính". */
+  const veTruoc = chuoi.length ? { nhan: ngan(chuoi[chuoi.length - 1].ten, dt ? 12 : 26), khoa: `mgmt:${chuoi[chuoi.length - 1].truoc}`, onClick: () => setChuoi((c) => c.slice(0, -1)) } : quayLai;
   /* 6c (bảng kê lỗi 9): Sửa việc = view kế trong CÙNG panel (‹ về việc, ✕ đóng cả panel), không mở panel đè. */
   if (data && editing) return <SuaViec onClose={() => setEditing(false)} dongCa={onClose} task={data} nhom={nhom} onDone={(moi) => { setBan(moi); xong(); }} />;
 
@@ -240,6 +245,8 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
       {loading && !data && <div className="pt-3"><Skeleton rows={6} /></div>}
       {data && (
         <div className="space-y-4 pt-3.5">
+          {/* N204 ④ (L16): việc con giao tay → "‹ Quay lại việc chính" trên đầu panel (cùng kiểu việc con của tuyến). */}
+          <BaoCha d={data.cha ? { nhan: data.cha.title, onClick: () => moViec(data.cha.id), khoa: `mgmt:${data.cha.id}` } : null} />
           <KhoiGiaoViec g={khoiCua(data)} dat={() => {}} reload={reload} thaoTac={thaoTac} />
 
           {/* Khung thông tin: chỉ vẽ khi có dòng (Tạm ngưng / Dừng · Việc chính · Lặp lại · Liên quan) — việc thường không còn thanh xám rỗng (`empty:hidden`). */}
@@ -287,10 +294,12 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
           {data.viewer.canUpdate && updating && <UpdateDialog task={data} onClose={() => setUpdating(false)} onDone={() => { reload(); xong(); invalidate('/my-work'); }} />}
 
           {/* N137 bản sửa (chủ SP 03/12): Tuyến của việc — Giao việc ✓ · người làm · việc con thành bước (bấm tên mở việc con trong cùng panel — CHA-CON). Tick / hạn việc con ở panel việc con. */}
-          <MoViecBuoc.Provider value={(v) => (v.loai === 'mgmt' ? () => moViec(v.id) : null)}>
-            <KhoiTuyen tuyen={gopViecCon(tuyenViecDon({ loai: 'van_hanh', id: data.id, tieuDe: data.title, giaoBoi: data.createdByName ?? null, giaoLuc: data.createdAt ? String(data.createdAt).slice(0, 10) : null,
+          <MoViecBuoc.Provider value={(v, em) => (v.loai === 'mgmt' ? () => moViec(v.id) : moBuocNgoai?.(v, em) ?? null)}>
+            {data.tuyen && !tuyenMay.error ? (tuyenMay.data ? <KhoiTuyen tuyen={gopViecCon(tuyenMay.data, { loai: 'van_hanh', id: data.id },
+              data.subtasks.map((x: any) => ({ id: x.id, ten: x.title, nguoi: x.assigneeName ?? null, han: x.due ?? null, tienDo: x.progress })), session?.user?.fullName)} /> : <Skeleton rows={3} />)
+            : <KhoiTuyen tuyen={gopViecCon(tuyenViecDon({ loai: 'van_hanh', id: data.id, tieuDe: data.title, giaoBoi: data.createdByName ?? null, giaoLuc: data.createdAt ? String(data.createdAt).slice(0, 10) : null,
               lam: data.assigneeName ?? null, han: data.due ?? null, xong: dong(data.progress) }, session?.user?.fullName),
-              { loai: 'van_hanh', id: data.id }, data.subtasks.map((x: any) => ({ id: x.id, ten: x.title, nguoi: x.assigneeName ?? null, han: x.due ?? null, tienDo: x.progress })), session?.user?.fullName)} />
+              { loai: 'van_hanh', id: data.id }, data.subtasks.map((x: any) => ({ id: x.id, ten: x.title, nguoi: x.assigneeName ?? null, han: x.due ?? null, tienDo: x.progress })), session?.user?.fullName)} />}
           </MoViecBuoc.Provider>
           {/* chủ SP 03/12: "+ Việc con" = NÚT có viền, hàng riêng sau Tuyến (trước Nhật ký); việc mới thành bước Tuyến. Giữ mục ⋯. */}
           {data.viewer.canThemCon && <button type="button" className="btn btn-sm min-h-[44px] w-fit sm:min-h-[32px]" onClick={() => setAddingSub(true)}>{t('+ Việc con')}</button>}

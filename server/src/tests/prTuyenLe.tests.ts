@@ -142,8 +142,9 @@ export async function runPrTuyenLeTests(t: any) {
 
   check('TLE-P3b · rà PTA #2777 (2): xoá HV có lệnh chuyển lớp → việc chính Dừng hẳn + gỡ khoá tuyến (lưới đêm không "tự xong", lệnh mới dùng lại id không mở lại việc cũ); khôi phục HV → khoá về', () => thu(() => {
     const v = get(`SELECT t.id, l.id AS lenh, l.student_id AS sid FROM tasks t JOIN lenh_chuyen_lop l ON l.id = t.tuyen_khoa
-      WHERE t.tuyen_loai = 'chuyen_lop' AND t.progress NOT IN ('done', 'stopped') ORDER BY t.id LIMIT 1`);
-    assert(v, 'seed: không có việc chính Chuyển lớp đang mở');
+      WHERE t.tuyen_loai = 'chuyen_lop' AND t.progress NOT IN ('done', 'stopped')
+        AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop x WHERE x.lop_nguon_id = l.lop_nguon_id AND x.ngay_ra_lenh = l.ngay_ra_lenh AND x.id != l.id) ORDER BY t.id LIMIT 1`);   // N204 H1: khung một em (lô nhiều em: dời neo — prN204c)
+    assert(v, 'seed: không có việc chính Chuyển lớp một em đang mở');
     const rac = xoaHv.xoaHocVien(P.admin, v.sid).thungRacId;
     const t1 = get('SELECT progress, tuyen_loai, tuyen_khoa FROM tasks WHERE id = ?', v.id);
     assert(t1.progress === 'stopped' && t1.tuyen_loai === null && t1.tuyen_khoa === null, JSON.stringify(t1));

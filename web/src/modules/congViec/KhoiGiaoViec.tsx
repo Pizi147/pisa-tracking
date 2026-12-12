@@ -71,6 +71,8 @@ export type KhoiGv = {
   ketQua?: { noiDung: string; suaBoi: string | null; suaLuc: string | null } | null; coTheSuaKetQua?: boolean;
   /** CV-M2 (N91): mô tả việc chính "SOS · {HV}" cho việc con. */
   viecChinh?: { attemptId: number; moTa: string | null; tuDong: boolean; coTheSua: boolean; } | null;
+  /** N204 ④ (L16): việc chính Chuyển lớp (khung) chứa việc — Trao đổi với PH · Nhận thông tin · Bàn giao · Bàn giao môn. */
+  khungChinh?: { id: number; ten: string } | null;
   /** CV-M2 (N112): số việc con còn mở. */
   conMo?: number;
 };
@@ -270,11 +272,15 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   const baoCha = useContext(BaoDuongCha);
   const moViec = useContext(MoViecBuoc);
   const chinhId = gGoc.viecChinh?.attemptId ?? null;
+  const khung = gGoc.khungChinh ?? null;
   useEffect(() => {
-    if (!baoCha || chinhId == null || chiHan) return undefined;   // L16: khối gọn (Meeting của SOS) cũng là việc con — có nút Quay lại việc chính
-    baoCha({ nhan: gGoc.tuyen?.cha?.ten ?? (tenHv ? `SOS · ${tenHv}` : 'SOS'), onClick: moViec?.({ loai: 'sos_cha', id: chinhId }) ?? null, khoa: `sos_cha:${chinhId}` });
+    if (!baoCha || chiHan) return undefined;   // L16: khối gọn (Meeting của SOS) cũng là việc con — có nút Quay lại việc chính
+    if (chinhId != null) baoCha({ nhan: gGoc.tuyen?.cha?.ten ?? (tenHv ? `SOS · ${tenHv}` : 'SOS'), onClick: moViec?.({ loai: 'sos_cha', id: chinhId }) ?? null, khoa: `sos_cha:${chinhId}` });
+    /* N204 ④: việc con của khung Chuyển lớp — mở việc chính (panel Vận hành, tuyến khung). */
+    else if (khung) baoCha({ nhan: khung.ten, onClick: moViec?.({ loai: 'mgmt', id: khung.id }) ?? null, khoa: `mgmt:${khung.id}` });
+    else return undefined;
     return () => baoCha(null);
-  }, [baoCha, chinhId, tenHv]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [baoCha, chinhId, tenHv, khung?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   const nutKhan = !chiHan && g.coTheKhan && g.mo
     ? <button type="button" className="nut-khan" aria-pressed={!!g.khan} aria-disabled={dangKhan || undefined} onClick={() => void doiKhan(!g.khan)}
         title={g.khan ? t('Tắt Khẩn cấp') : t('Bật Khẩn cấp')}><span className={g.khan ? 'text-bad' : 'text-faint'}><IconKhan /></span>{t('Khẩn cấp')}</button>
