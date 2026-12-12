@@ -2496,7 +2496,9 @@ export function kiemXemCase(p: Principal, caseId: number) {
   const conn = db();
   const c = loadCase(caseId);
   /* PR-PA (§8): người giữ việc Kết quả của một PA trong Case xem được Case (vd. chủ Case khi lớp mới chưa phân công môn). */
-  const ivCuaCase = conn.prepare('SELECT id, nhom_bo_tro, status, closed_reason, performer_user_id FROM case_interventions WHERE case_id = ?').all(caseId) as any[];
+  /* N207 ②: kèm cột hạn kỳ (`hanKqPaHieuLuc`) — thiếu thì kỳ quá hạn không về người LÚC HẠN (N83) như Công việc: GV cũ có việc ở "Của tôi" mà Case báo không ghi được. */
+  const ivCuaCase = conn.prepare(`SELECT id, nhom_bo_tro, status, closed_reason, performer_user_id, kind, action_due, started_date, cycle_started_on, so_buoi
+    FROM case_interventions WHERE case_id = ?`).all(caseId) as any[];
   const giu = giuCuaCase(c, ivCuaCase);
   /* Chỉ PA đang chạy mở quyền xem — PA đã khép / huỷ thì người giữ việc (vd. chủ Case dự phòng) không còn việc ở đây. */
   /* Việc để sau 07/12 ④: em không còn lớp active (Tạm dừng) → xét thêm LỚP EM ĐANG HỌC (active / paused mới nhất, `ctxLopNhan` — cùng nguồn nút Nhận Case): Head CN mới
@@ -5374,13 +5376,12 @@ export function ghiDuocPaMany(p: Principal, rows: readonly {
   topic: string | null; class_id: number | null; eff_student_id: number | null; owner_user_id: number | null;
 }[]): Map<number, boolean> {
   const ngay = demoToday();
-  const giu = nguoiGiuKetQua(rows.map((r) => ({ id: r.id, topic: r.topic, nhomBoTro: r.nhom_bo_tro, classId: r.class_id, ownerUserId: r.owner_user_id, pa: r, studentId: r.eff_student_id })), ngay);
   /* Cổng xem của `caseDetail`: giữ việc một PA đang chạy của Case, hoặc ATTEMPT_VIEW — không qua thì Ngăn Case 403, nút "Ghi kết quả" vô ích
      (vd. người dạy PA bổ trợ khi em đã chuyển lớp). PA đang chạy của các Case: một câu mỗi lô. */
   const caseCua = new Map(rows.map((r) => [r.case_id, r]));
   const dangChay: (DongGiuKetQua & { caseId: number })[] = [];
   theoLo([...caseCua.keys()], (lo, ph) => {
-    for (const iv of db().prepare(`SELECT id, case_id, nhom_bo_tro, performer_user_id, kind, action_due, started_date, cycle_started_on FROM case_interventions WHERE case_id IN (${ph}) AND status IN ('planned', 'started')`)
+    for (const iv of db().prepare(`SELECT id, case_id, nhom_bo_tro, performer_user_id, kind, action_due, started_date, cycle_started_on, so_buoi FROM case_interventions WHERE case_id IN (${ph}) AND status IN ('planned', 'started')`)
       .all(...lo) as any[]) {
       const c = caseCua.get(iv.case_id)!;
       dangChay.push({ id: iv.id, caseId: iv.case_id, topic: c.topic, nhomBoTro: iv.nhom_bo_tro ?? null, classId: c.class_id, ownerUserId: c.owner_user_id, pa: iv, studentId: c.eff_student_id });
@@ -5388,6 +5389,12 @@ export function ghiDuocPaMany(p: Principal, rows: readonly {
   });
   const giuChay = nguoiGiuKetQua(dangChay, ngay);
   const giuCase = new Set(dangChay.filter((d) => giuChay.get(d.id) === p.userId).map((d) => d.caseId));
+  /* N207 ②: người giữ việc của PA đang chạy lấy từ `giuChay` (dòng đủ cột hạn — kỳ quá hạn về người LÚC HẠN, N83, như Công việc); nơi gọi (panel số liệu)
+     không gửi cột hạn. PA không chạy → tính từ dòng nơi gọi như cũ. */
+  const conLai = rows.filter((r) => !giuChay.has(r.id));
+  const giuKhac = conLai.length ? nguoiGiuKetQua(conLai.map((r) => ({ id: r.id, topic: r.topic, nhomBoTro: r.nhom_bo_tro, classId: r.class_id, ownerUserId: r.owner_user_id,
+    pa: r, studentId: r.eff_student_id })), ngay) : new Map<number, number | null>();
+  const giu = { get: (id: number) => (giuChay.has(id) ? giuChay.get(id) : giuKhac.get(id)) };
   const xem = (r: typeof rows[number]) => giuCase.has(r.case_id) || can(p, PERMISSIONS.ATTEMPT_VIEW, { classId: r.class_id, studentId: r.eff_student_id });
   return new Map(rows.map((r) => [r.id, xem(r) && (giu.get(r.id) === p.userId || quyenPaTheoVaiTro(p, r, r) || !!hanGvCuGhiPa(p, r))]));   // N71
 }

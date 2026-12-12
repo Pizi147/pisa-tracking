@@ -564,9 +564,9 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
 
   return (
     <div ref={box} className="cs-than">
-      {/* N71: GV cũ còn ghi được kết quả cuối PA của mình — không nói "chỉ người phụ trách làm được" (sai với nút đang có). */}
+      {/* N71 · N207 ②: người xem còn ghi được kết quả một PA (GV cũ ghi nốt, người giữ việc lúc hạn — N83) — không nói "chỉ người phụ trách làm được" (sai với nút đang có). */}
       {data.banGiao ? <KhoiBanGiao data={data} toi={toi} onDoi={(d) => nhan(d, true)} />
-        : !vw.canEdit && canDong && !s && !(data.interventions ?? []).some((x: any) => x.gvCuCuoi) && <p className="bao-chi-xem m-0 mt-4">{chuAiLamDuoc(data.owner)}</p>}
+        : !vw.canEdit && canDong && !s && !(data.interventions ?? []).some((x: any) => x.gvCuCuoi || x.ghiDuoc) && <p className="bao-chi-xem m-0 mt-4">{chuAiLamDuoc(data.owner)}</p>}
       {data.status !== 'done' && (() => { const od = [...(data.milestones ?? [])].reverse().find((m) => m.kind === 'overall_dat'); return od ? (
         <p className="m-0 mt-3 rounded-lg bg-ok-bg px-3 py-2 text-[13px] text-ok">{t('Overall {x} đã đạt — xem và Hoàn thành Case', { x: od.dot ?? (od.attemptNo ? `MT${od.attemptNo}` : '') })}</p>
       ) : null; })()}

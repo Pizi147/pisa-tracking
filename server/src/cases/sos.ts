@@ -1,4 +1,4 @@
-import { lopChuCase, suggestCaseOwner } from './owner.ts';
+import { O_CUA_HANG_MUC_SQL, lopChuCase, suggestCaseOwner } from './owner.ts';
 import { db } from '../db.ts';
 import {
   ENTRY_SKILL_LABEL,
@@ -251,9 +251,10 @@ export function upsertCategoryCase(
       )
       .run(attempt.id, attempt.student_id, attempt.cycle_id, topic, category,
            detectedAt, sosLevel, key, followUntil, existing.id,
-           /* Case tái phát thừa kế người phụ trách của Case cũ nếu người đó còn dạy lớp (RA-LUONG-7: trước đây không kiểm — GV đã thôi dạy vẫn giữ Case, việc "Mô tả Case" không tới GV mới). */
+           /* Case tái phát thừa kế người phụ trách của Case cũ nếu người đó còn dạy lớp (RA-LUONG-7: trước đây không kiểm — GV đã thôi dạy vẫn giữ Case, việc "Mô tả Case" không tới GV mới).
+              N207 ①: còn dạy ĐÚNG kỹ năng của Case — GVCN giữ Case cũ khi lớp chưa phân công kỹ năng đó (chủ tạm) không thừa kế sang Case mới khi đã có GV kỹ năng. */
            (existing.owner_user_id && attempt.class_id && conn.prepare(
-             `SELECT 1 FROM teacher_assignments WHERE user_id = ? AND class_id = ? AND status = 'active'`).get(existing.owner_user_id, lopChuCase(attempt.class_id, attempt.student_id))
+             `SELECT 1 FROM teacher_assignments WHERE user_id = ? AND class_id = ? AND status = 'active' AND ${O_CUA_HANG_MUC_SQL('skill', '?')}`).get(existing.owner_user_id, lopChuCase(attempt.class_id, attempt.student_id), category, category)
              ? existing.owner_user_id : null)
              ?? suggestCaseOwner({ classId: attempt.class_id ?? null, category, studentId: attempt.student_id }),
            nowIso());

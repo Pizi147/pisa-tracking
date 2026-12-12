@@ -127,6 +127,7 @@ import { migratePrL05c7 } from './migrate/prL05c7.ts';
 import { migratePrN182 } from './migrate/prN182.ts';
 import { migratePrN182b } from './migrate/prN182b.ts';
 import { migratePrN199 } from './migrate/prN199.ts';
+import { migratePrN207 } from './migrate/prN207.ts';
 import { migratePrBinhLuan, migratePrN197 } from './migrate/prBinhLuan.ts';
 import { migratePrA3MoLaiPa } from './migrate/prA3DuLieu.ts';
 import { migratePrN172 } from './migrate/prN172.ts';
@@ -715,6 +716,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrBinhLuan(conn, applied));
   /* N197 (chủ SP 10/12): cột viec_binh_luan.nhac — người được nhắc ("@") trong bình luận (chỉ thêm cột). */
   buoc(() => migratePrN197(conn, applied));
+  /* N207 (chủ SP 11/12): một lần — Case "chủ tạm" (GVCN không dạy kỹ năng) sang GV đúng kỹ năng của lớp; Case giữ N140 + PA không đụng. */
+  buoc(() => migratePrN207(conn, applied));
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');
   return { applied, skipped };

@@ -10298,6 +10298,9 @@ await runPrN203Tests({ check, assert, conn, P, TODAY } as any);
 /* N205 (báo cáo rà soát ngoài sau #2857, chủ SP 11/12): nháp Trả lại cả lần · phiên bản sửa vi phạm · khoá nhập HV · xem trước nhập HV. */
 const { runPrN205Tests } = bocTep('prN205', await import('./prN205.tests.ts'));
 await runPrN205Tests({ check, checkAsync, assert, conn, TODAY, P, addDays, classId } as any);
+/* N207 (chủ SP 11/12): người được giao việc làm được việc — chủ tạm GVCN → GV kỹ năng · kỳ quá hạn GV cũ ghi được ở chi tiết Case. */
+const { runPrN207Tests } = bocTep('prN207', await import('./prN207.tests.ts'));
+await runPrN207Tests({ check, assert, conn, P } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
