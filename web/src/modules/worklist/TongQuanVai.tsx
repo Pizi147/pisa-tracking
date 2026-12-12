@@ -359,9 +359,11 @@ export function TongQuanHead({ d, congTac }: { d: TongQuanV5Data; congTac: React
   /* MỘT SỐ "Chờ duyệt" (chủ SP 25/11: ô 12 ≠ panel 10): `dem` của khung App là mọi chi nhánh — Tổng quan một chi nhánh thì số đúng là `dem['tat-ca']` của CHÍNH
      hộp theo chi nhánh trang (cùng hàm `demHop` với tab Công việc). `dem.cho` chỉ làm công tắc tải hộp: 0 toàn hệ thống thì 0 ở chi nhánh, khỏi GET. */
   const dem = useDemYeuCau();
-  const hop = useHop(d.branchId, duyet && (dem?.cho ?? 0) > 0);
-  const choN = hop.data ? hop.data.dem['tat-ca'] : dem && !dem.cho ? 0 : null;
-  const coKhoiDuyet = duyet && (choN ?? dem?.cho ?? 0) > 0;   // chưa có hộp: theo công tắc → khối hiện Skeleton, không nhảy bố cục
+  /* N210: `dem.cho` của khung App chỉ là chi nhánh mình là Head — công tắc đọc `choPhamVi` (mọi chi nhánh trong quyền), QT xem chi nhánh khác vẫn tải hộp. */
+  const tongPhamVi = dem ? (dem.choPhamVi ?? dem.cho) : 0;
+  const hop = useHop(d.branchId, duyet && tongPhamVi > 0);
+  const choN = hop.data ? hop.data.dem['tat-ca'] : dem && !tongPhamVi ? 0 : null;
+  const coKhoiDuyet = duyet && (choN ?? tongPhamVi) > 0;   // chưa có hộp: theo công tắc → khối hiện Skeleton, không nhảy bố cục
   const viec = { data: d.viec ? { dong: d.viec as Dong[] } : null };
   const cn = useApi<{ id: number; name: string }[]>(d.branchId ? null : '/ref/branches').data;
   const [panel, setPanel] = useState<MoPanel | null>(null);

@@ -337,7 +337,7 @@ export function HoTroHocVienTab() {
   const khoaTim = `${tim}|${lopLoc ?? ''}|${nguoi}`;
   const [demTim, setDemTim] = useState<{ k: string; dem: Record<string, number> } | null>(null);
   const demDx = dangTim && coDaXong && demTim?.k === khoaTim ? demTim.dem : null;
-  const demDuyet = useApi<DemYeuCau>(session?.nav?.workApprove && !xemMotGv ? `/yeu-cau/dem${branchId ? `?branchId=${branchId}` : ''}` : null, [branchId, xemMotGv]).data;
+  const demDuyet = useApi<DemYeuCau>(session?.nav?.workApprove && !xemMotGv ? `/yeu-cau/dem${branchId ? `?branchId=${branchId}` : params.get('cn') === 'tat-ca' ? '' : '?cuaToi=1'}` : null, [branchId, xemMotGv]).data;
   /* V8-CV: panel duyệt (`?the=`, mở từ tab Chờ bạn duyệt) đứng ở cột phải như panel việc — `HopChoDuyet` vẽ vào ô này. */
   const theId = session?.nav?.workApprove && !xemMotGv ? Number(params.get('the')) || null : null;
   const coVanHanh = (!!session?.nav?.workOps || !!session?.nav?.vanHanh) && !chiChamDiem;

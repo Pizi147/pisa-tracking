@@ -494,7 +494,16 @@ export function yeuCauCuaToi(p: Principal) {
   return { the: [...sapThe(the.filter((x) => x.trangThai === 'cho')), ...the.filter((x) => x.trangThai !== 'cho').sort(xepDaXuLy)], homNay };
 }
 
-export function demYeuCau(p: Principal, f: { branchId?: number | null } = {}): DemYeuCau {
+/**
+ * N210 (chủ SP 11/12): chi nhánh người này là Head / GĐCN (grant `manager` — GĐCN mang `roleKey: 'manager'`); `null` = Head toàn hệ thống.
+ * Quyền Quản trị toàn hệ thống KHÔNG tính: QT vẫn xem / duyệt chi nhánh khác ở trang, nhưng thẻ đó không là "Chờ bạn duyệt" của QT.
+ */
+function cnLamHead(p: Principal): Set<number> | null {
+  const g = p.grants.filter((x) => x.roleKey === 'manager' && x.permissions.has(P_DUYET));
+  return g.some((x) => x.branchId === null) ? null : new Set(g.map((x) => x.branchId as number));
+}
+
+export function demYeuCau(p: Principal, f: { branchId?: number | null; cuaToi?: boolean } = {}): DemYeuCau {
   const homNay = demoToday();
   quetYeuCau(homNay);
   const conn = db();
@@ -505,6 +514,12 @@ export function demYeuCau(p: Principal, f: { branchId?: number | null } = {}): D
     let rows = trongPhamVi(p, conn.prepare(
       `SELECT loai, han_duyet, hoc_vien_id, lop_id, chi_nhanh_id FROM yeu_cau_duyet WHERE trang_thai = 'cho'`).all() as any[]);
     if (f.branchId) { const cn = f.branchId; rows = rows.filter((r) => theOChiNhanh(r, cn)); }
+    else if (f.cuaToi) {
+      /* N210: chuông / badge / ô Tổng quan "Chờ bạn duyệt" = chi nhánh mình là Head; `choPhamVi` giữ tổng trong quyền cho công tắc tải hộp (không câu thêm). */
+      kq.choPhamVi = rows.filter((r) => nhomCuaLoai(r.loai) === 'can-quyet').length;
+      const head = cnLamHead(p);
+      if (head) rows = rows.filter((r) => cnCuaThe(r).some((cn) => cn != null && head.has(cn)));
+    }
     /* CÙNG hàm đếm với chip của hộp — badge, dải Tổng quan và chip "Tất cả" luôn một số. */
     const d = demHop(rows.map((r) => ({ loai: r.loai, phanLoai: metaCua(r.loai).phanLoai, hanDuyet: r.han_duyet })), homNay);
     kq.cho = d.tong; kq.quaHan = d.quaHan; kq.baoLen = d.baoLen; kq.deBiet = d.deBiet; kq.deBietQuaHan = d.deBietQuaHan;

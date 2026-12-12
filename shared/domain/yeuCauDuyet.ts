@@ -264,6 +264,8 @@ export type DemYeuCau = {
   cho: number; quaHan: number; baoLen: number; deBiet: number; deBietQuaHan: number; cuaToiCho: number; cuaToiTuChoi: number;
   /** PR-VAI-a (Q17): chip từng phân loại (thẻ phải quyết) — chỉ người duyệt. */
   chip?: Record<KhoaChip, number>;
+  /** N210: chỉ khi hỏi `cuaToi` — số thẻ phải quyết MỌI chi nhánh trong quyền (công tắc tải hộp ở trang chi nhánh khác); `cho` chỉ đếm chi nhánh mình là Head. */
+  choPhamVi?: number;
 };
 
 export type ChipDem = { key: string; nhan: string; so: number; den: string; quaHan?: boolean };
