@@ -71,15 +71,12 @@ export function dongBoLienPhongLenh(lenhIds: readonly number[], boi: number | nu
   if (can('co_tvv')) dongBoBaoPh(ls, homNay);
   if (can('co_nt')) dongBoNhanTinLenh(ls, boi, homNay);
   baoKhongBanGiao(ls.filter((l) => trangLenh(l, homNay) === 'tat').map((l) => l.id), boi);
-  if (khung) viecChinhLenh(ls, homNay, boi ?? 0);
+  if (khung) viecChinhLenh(ls.map((l) => l.id), homNay, boi ?? 0);
 }
 
-/** N204 H1 (migration `prN204Khung`): đồng bộ khung việc chính của các lô chứa `lenhIds` — tên, HV, trạng thái. Câu: lệnh (1) + `viecChinhLenh`. */
+/** N204 H1 (migration `prN204Khung`): đồng bộ khung việc chính của các lô chứa `lenhIds` — tên, HV, trạng thái (câu: `viecChinhLenh`). */
 export function dongBoKhungChuyenLop(lenhIds: readonly number[], boi = 0): void {
-  if (!lenhIds.length) return;
-  const ls = db().prepare(`SELECT id, student_id, lop_nguon_id, lop_dich_id, tuan_bat_dau, trang_thai, nguoi_ra_lenh, han_gvcn FROM lenh_chuyen_lop WHERE id IN (${DS_JSON})`)
-    .all(J([...new Set(lenhIds)])) as Lenh[];
-  viecChinhLenh(ls, demoToday(), boi);
+  if (lenhIds.length) viecChinhLenh(lenhIds, demoToday(), boi);
 }
 
 /** Lý do Dừng hẳn việc chính khi lệnh thôi sinh việc (hiện ở việc). */
@@ -90,12 +87,12 @@ const DUNG_CHINH: Record<Exclude<TrangLenh, 'sinh'>, string> = { huy: 'Quyết �
  * tên + HV theo các em còn sinh việc; rồi tự xong / mở lại theo việc con. Lô hết lệnh sinh việc (huỷ / chuyển ngay / bỏ "Cần bàn giao") → Dừng hẳn, lý do theo lệnh vừa đổi.
  * Câu: lô + tên (1) · khung (1) · ghi khi đổi.
  */
-function viecChinhLenh(ls: Lenh[], homNay: string, boi: number): void {
+function viecChinhLenh(lenhIds: readonly number[], homNay: string, boi: number): void {
   const lo = db().prepare(`SELECT l.id, l.student_id, l.lop_nguon_id, l.lop_dich_id, l.tuan_bat_dau, l.trang_thai, l.nguoi_ra_lenh, l.han_gvcn, l.ngay_ra_lenh, l.huong, l.ly_do,
       s.full_name AS hv, cn.code AS nguon, cn.branch_id AS cnn, cd.code AS dich FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id
       JOIN classes cn ON cn.id = l.lop_nguon_id LEFT JOIN classes cd ON cd.id = l.lop_dich_id
      WHERE l.id IN (SELECT y.id FROM lenh_chuyen_lop x JOIN lenh_chuyen_lop y ON y.lop_nguon_id = x.lop_nguon_id AND y.ngay_ra_lenh = x.ngay_ra_lenh
-       WHERE x.id IN (SELECT value FROM json_each(?))) ORDER BY l.id`).all(J(ls.map((l) => l.id))) as (Lenh & { ngay_ra_lenh: string; huong: string; ly_do: string | null;
+       WHERE x.id IN (SELECT value FROM json_each(?))) ORDER BY l.id`).all(J(lenhIds)) as (Lenh & { ngay_ra_lenh: string; huong: string; ly_do: string | null;
          hv: string; nguon: string; cnn: number | null; dich: string | null })[];
   const theoLo = new Map<string, typeof lo>();
   for (const l of lo) { const k = `${l.lop_nguon_id}:${l.ngay_ra_lenh}`; (theoLo.get(k) ?? theoLo.set(k, []).get(k)!).push(l); }
@@ -103,7 +100,7 @@ function viecChinhLenh(ls: Lenh[], homNay: string, boi: number): void {
   const khung = (ds: typeof lo) => ds.map((l) => co.get(l.id)).filter((x): x is DongChinh => !!x).at(-1);
   const sinh = [...theoLo.values()].map((ds) => ({ ds, sinh: ds.filter((l) => trangLenh(l, homNay) === 'sinh'), kh: khung(ds) }));
   /* Lô hết lệnh sinh việc → Dừng hẳn, lý do theo lệnh vừa đổi của lô. */
-  const dung = sinh.filter((x) => !x.sinh.length && x.kh).map((x) => ({ kh: x.kh!, t: trangLenh(x.ds.find((d) => ls.some((l) => l.id === d.id)) ?? x.ds[0], homNay) as Exclude<TrangLenh, 'sinh'> }));
+  const dung = sinh.filter((x) => !x.sinh.length && x.kh).map((x) => ({ kh: x.kh!, t: trangLenh(x.ds.find((d) => lenhIds.includes(d.id)) ?? x.ds[0], homNay) as Exclude<TrangLenh, 'sinh'> }));
   for (const t of ['huy', 'ngay', 'tat'] as const) dungViecChinh(dung.filter((x) => x.t === t).map((x) => x.kh), DUNG_CHINH[t], boi);
   const con = sinh.filter((x) => x.sinh.length);
   const lai = new Map(moLaiViecChinh(con.flatMap((x) => (x.kh ? [x.kh] : [])), boi).map((r) => [r.id, r]));
