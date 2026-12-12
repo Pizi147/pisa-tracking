@@ -465,7 +465,7 @@ export async function runPrCtTests(t: YThucTestKit) {
     assert(kq.huy === 1 && kq.daChuyen === 1, JSON.stringify(kq));
     const l = lenhCua(c1);
     assert(l.trang_thai === 'huy' && /không còn học lớp nguồn/.test(l.ly_do_huy) && enrHienTai(c2).class_id === dC, JSON.stringify(l));
-    assert(get(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND dedup_key = ?`, P.mbManager.userId, `lenh_huy:${l.id}`).n === 1, 'người ra quyết định được báo');
+    assert(get(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND dedup_key = ?`, P.mbManager.userId, `lenh_huy:${l.id}`).n === 0, 'PR-TB2: huy_lenh là nhật ký — không chuông');
   });
   check('CT (4f) · lớp chuyển đến bị kết thúc trước Thứ Hai → lệnh giữ "cho" + ghi lỗi, HV khác cùng nhóm vẫn chuyển; quét lại không sập', () => {
     const nD = lopMoi({ kind: 'FOU', tuanHienTai: 9 });

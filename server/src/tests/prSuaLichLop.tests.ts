@@ -105,17 +105,14 @@ export async function runPrSuaLichLopTests(t: YThucTestKit) {
     assert(get('SELECT han_gvcn h FROM lenh_chuyen_lop WHERE id = ?', daXn).h === hanCu, 'lệnh đã xác nhận giữ hạn');
   });
 
-  check('SL-d · chuông doi_lich_lop: GV đang dạy lớp nhận, người sửa không tự nhận; không đổi gì → không chuông', () => {
+  check('SL-d · PR-TB2 (N209 bảng 5): đổi lịch lớp là nhật ký — không chuông doi_lich_lop cho ai', () => {
     schedule.setClassProgress(P.mbManager, LOP, { progressWeek: 3, finalWeek: 6 });
     const dem = (uid: number) => get(`SELECT COUNT(*) n FROM notifications WHERE kind = 'doi_lich_lop' AND user_id = ? AND entity_id = ?`, uid, LOP).n as number;
     const [bm0, cn0] = [dem(P.normalSubjectTeacher.userId), dem(P.normalCoreTeacher.userId)];
     schedule.setClassProgress(P.normalCoreTeacher, LOP, { finalWeek: 6 });   // không đổi
     assert(dem(P.normalSubjectTeacher.userId) === bm0, 'không đổi gì thì không báo');
     schedule.setClassProgress(P.normalCoreTeacher, LOP, { finalWeek: 7 });
-    assert(dem(P.normalSubjectTeacher.userId) === bm0 + 1, 'GV bộ môn của lớp phải nhận chuông');
-    assert(dem(P.normalCoreTeacher.userId) === cn0, 'người sửa không tự nhận');
-    const th = get(`SELECT title FROM notifications WHERE kind = 'doi_lich_lop' AND user_id = ? ORDER BY id DESC LIMIT 1`, P.normalSubjectTeacher.userId).title as string;
-    assert(/Final/.test(th) && /→/.test(th), `chuông phải nói mốc nào đổi: ${th}`);
+    assert(dem(P.normalSubjectTeacher.userId) === bm0 && dem(P.normalCoreTeacher.userId) === cn0, 'PR-TB2: vẫn có chuông đổi lịch lớp');
     assert(get(`SELECT COUNT(*) n FROM audit_logs WHERE action = 'class.progress' AND entity_id = ? AND actor_user_id = ?`, LOP, P.normalCoreTeacher.userId).n >= 1, 'nhật ký ghi người sửa');
   });
 

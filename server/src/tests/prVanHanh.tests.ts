@@ -90,7 +90,7 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     const v = tao(cx, { assigneeUserId: gvcn.userId, theoDoiIds: [tvv.userId], due: addDays(TODAY, 3) });
     assert(tin(gvcn.userId, v.id).length === 1 && tin(tvv.userId, v.id).length === 1 && tin(cx.userId, v.id).length === 0, 'giao: người phụ trách + người theo dõi, không người tạo');
     mg.updateMgmtTask(gvcn, v.id, { progress: 'doing', note: 'Đã liên hệ nhà cung cấp' });
-    assert(tin(cx.userId, v.id).some((k) => /:tien_do:/.test(k)) && tin(tvv.userId, v.id).some((k) => /:tien_do:/.test(k)), 'tiến độ: người tạo + người theo dõi');
+    assert(!tin(cx.userId, v.id).some((k) => /:tien_do:/.test(k)) && !tin(tvv.userId, v.id).some((k) => /:tien_do:/.test(k)), 'PR-TB2: tiến độ là nhật ký — không chuông');
     assert(!tin(gvcn.userId, v.id).some((k) => /:tien_do:/.test(k)), 'không gửi chính người cập nhật');
     /* N119 (chủ SP 02/12): người được giao không tự đổi hạn (403 → Đề nghị hạn mới); người giao (CX) dời hạn không lý do. */
     assert(await ma(() => mg.editMgmtTask(gvcn, v.id, { due: addDays(TODAY, 9) })) === 403, 'người được giao đổi hạn → 403 (N119)');

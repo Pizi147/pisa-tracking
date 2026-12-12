@@ -38,7 +38,7 @@ const laQt = (p: Principal) => p.roleKeys.includes('system_admin');
 /** Việc có danh sách Theo dõi (`viec_theo_doi`) — Case / SOS thì không (N197: chỉ nhắc người đã xem được). */
 const coTheoDoi = (loai: LoaiBinhLuan): loai is LoaiTheoDoi => loai !== 'case' && loai !== 'sos';
 
-type Cong = { tieuDe: string; studentId: number | null; them: () => number[]; /** Chi nhánh của việc (việc có Theo dõi). */ cn?: () => number | null; damBao?: () => void };
+type Cong = { tieuDe: string; studentId: number | null; them: () => number[]; /** SOS: người phụ trách việc chính (nạp cùng `them()`) — PR-TB2 XM-1. */ pt?: number[]; /** Chi nhánh của việc (việc có Theo dõi). */ cn?: () => number | null; damBao?: () => void };
 /** Cổng đọc việc + (khi gửi) tiêu đề / người nhận chuông ngoài dòng theo dõi. 403 / 404 như đường đọc việc đó. */
 export function congBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number): Cong {
   if (loai === 'van_hanh') {
@@ -52,9 +52,9 @@ export function congBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number): Cong
   }
   if (loai === 'sos') {   // việc chính SOS (id = lần thi) — panel mở qua tuyến Phối hợp của lượt: cùng cổng đọc
     kiemXemTuyen(p, { loai: 'phoi_hop', khoa: String(id) });
-    const o = { tieuDe: 'SOS', studentId: null as number | null, them: () => {   // chỉ khi gửi: đọc việc chính một lần (tên + người nhận chuông)
+    const o = { tieuDe: 'SOS', studentId: null as number | null, pt: [] as number[], them: () => {   // chỉ khi gửi: đọc việc chính một lần (tên + người nhận chuông)
       const c = chaCuaLuot([id], p).get(id);
-      if (c) { o.tieuDe = c.ten; o.studentId = c.studentId; }
+      if (c) { o.tieuDe = c.ten; o.studentId = c.studentId; o.pt = c.phuTrach?.id ? [c.phuTrach.id] : []; }
       return c ? [c.phuTrach?.id, ...c.theoDoi.map((t) => t.id)].filter((u): u is number => !!u) : [];
     } };
     return o;
@@ -157,7 +157,7 @@ function apNhac(p: Principal, loai: LoaiBinhLuan, id: number, v: Cong, blId: num
     for (const u of k.chuaXem) if (themTheoDoiDong(loai, id, [u], 'tag', p.userId, cn)) { ghiLan(loai, id, 'theo_doi', null, u, p.userId); them.push(u); }
   }
   const ten = p.fullName ?? 'Ai đó';
-  notifyLo(k.ids.map((u) => ({ userId: u, kind: 'giao_viec', title: `${ten} nhắc bạn trong bình luận · ${tieuDe}`, body: noiDung.slice(0, 160),
+  notifyLo(k.ids.map((u) => ({ nhom: 'viec', userId: u, kind: 'giao_viec', title: `${ten} nhắc bạn trong bình luận · ${tieuDe}`, body: noiDung.slice(0, 160),
     entityType: v.studentId ? 'student' : null, entityId: v.studentId, dedupKey: `bl:nhac:${blId}:${u}`, duong })));
   return tenCua(them);
 }
@@ -228,18 +228,20 @@ export function vietBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number, body:
       .run(loai, id, cha, tl?.id ?? null, p.userId, noiDung, nowIso(), k.ids.length ? JSON.stringify(k.ids) : null).lastInsertRowid);
     /* Trả lời: + người viết dòng gốc + người viết dòng được trả lời. */
     const goc = cha != null && cha !== tl.id ? (db().prepare('SELECT nguoi_id FROM viec_binh_luan WHERE id = ?').get(cha) as { nguoi_id: number } | undefined)?.nguoi_id : null;
-    const them = [...v.them(), ...(tl ? [tl.nguoi_id] : []), ...(goc ? [goc] : [])];
+    const traLoi: number[] = [...(tl ? [tl.nguoi_id] : []), ...(goc ? [goc] : [])];
+    const them = [...v.them(), ...traLoi];
     const ten = p.fullName ?? 'Ai đó';
     const nhan = tl ? `${ten} trả lời bình luận` : `${ten} bình luận`;
     const duong = duongBl(loai, id, v, moi);
     let tieuDe = v.tieuDe;
     if (loai === 'case' || loai === 'sos') {
       const ds = [...new Set(them)].filter((u) => u !== p.userId && !k.ids.includes(u));   // N197: người được nhắc nhận chuông "nhắc bạn" thay chuông này
-      notifyLo(ds.map((u) => ({ userId: u, kind: 'giao_viec', title: `${nhan} · ${v.tieuDe}`, body: noiDung.slice(0, 160), entityType: 'student', entityId: v.studentId,
+      /* PR-TB2 XM-1 (PTA 12/12): người phụ trách + người được trả lời `biet`; người theo dõi còn lại của SOS `bo` (Case: `them` chỉ gồm người phụ trách / giữ). */
+      notifyLo(ds.map((u) => ({ nhom: loai === 'sos' && !v.pt!.includes(u) && !traLoi.includes(u) ? 'bo' as const : 'biet' as const, userId: u, kind: 'giao_viec', title: `${nhan} · ${v.tieuDe}`, body: noiDung.slice(0, 160), entityType: 'student', entityId: v.studentId,
         dedupKey: `bl:${loai}:${id}:${moi}`, duong })));
     } else {
       tieuDe = v.tieuDe || (db().prepare('SELECT title FROM tasks WHERE id = ?').get(id) as { title: string } | undefined)?.title || '';
-      baoTheoDoiLo(loai, [{ id, suKien: 'binh_luan', nhan, tieuDe, chiTiet: noiDung, khoa: moi, studentId: v.studentId, them, boQua: k.ids,
+      baoTheoDoiLo(loai, [{ id, suKien: 'binh_luan', nhan, tieuDe, chiTiet: noiDung, khoa: moi, studentId: v.studentId, them, traLoi, boQua: k.ids,
         ...(loai !== 'van_hanh' && { duong }) }], p.userId);
     }
     const daThem = apNhac(p, loai, id, v, moi, k, noiDung, tieuDe, duong);

@@ -78,12 +78,12 @@ export async function runPrN119Tests(t: YThucTestKit) {
     const theHop = yc.hopChoDuyet(ql, {}).the.find((x: any) => x.id === the.id);
     assert(theHop && /Đổi hạn/.test(theHop.tieuDe) && theHop.coTheDuyet !== false, 'thẻ ở hộp của Head');
     assert(!yc.hopChoDuyet(P.cpManager, {}).the.some((x: any) => x.id === the.id), 'Head chi nhánh khác không thấy thẻ');
-    /* Head duyệt → hạn đổi + lịch sử + tin cho người theo dõi (TVV). */
+    /* Head duyệt → hạn đổi + lịch sử; PR-TB2: người theo dõi (TVV) không tin. */
     yc.duyetYeuCau(ql, the.id);
     assert(hanChon(id) === h1, `Head duyệt → hạn đổi (${hanChon(id)})`);
     assert(theMoi('bao_ph', id).trang_thai === 'duyet', 'thẻ đã duyệt');
     assert(gv.xemGiaoViec(admin, 'bao_ph', id).lichSu.some((l: any) => l.truong === 'han' && l.moi === h1), 'lịch sử hạn');
-    assert(tin(tvv.userId, 'Đổi hạn · %') >= 1, 'người theo dõi (TVV) nhận tin Đổi hạn');
+    assert(tin(tvv.userId, 'Đổi hạn · %') === 0, 'PR-TB2 (N209 4.4): đổi hạn là nhật ký với người theo dõi (TVV)');
     assert(tin(admin.userId, '%Đề nghị đổi hạn%Đã duyệt%') === 1, 'người đề nghị nhận kết quả');
     /* Người nhận vẫn chuyển việc cho người khác (N119 ①). */
     assert(await ma(() => gv.doiPhuTrach(admin, 'bao_ph', id, { userId: admin2.userId, phuTrachCu: admin.userId })) === 200, 'người nhận chuyển việc → 200');

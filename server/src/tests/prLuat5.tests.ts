@@ -177,7 +177,7 @@ export async function runPrLuat5Tests(t: YThucTestKit) {
     assert(ma(() => yc.huyQuyetDinh(P.cpManager, theThuHoi(r1.id)[0].id)) === 403 && trangThai(r1.id) === 'thu_hoi', 'QL chi nhánh khác huỷ quyết định');
     xu.hoanTacThuHoi(gvcn, r1.id);
     xu.thuHoiXuLy(ql, r1.id, { lyDo: 'Ghi nhầm HV' });
-    assert(hang("SELECT id FROM notifications WHERE user_id = ? AND dedup_key = ?", gvcn.userId, `yt-thu-hoi:${r1.id}`).length === 1, 'GVCN nhận chuông "để biết"');
+    assert(hang("SELECT id FROM notifications WHERE user_id = ? AND dedup_key = ?", gvcn.userId, `yt-thu-hoi:${r1.id}`).length === 0, 'PR-TB2: thu hồi là nhật ký — GVCN không chuông');
   }));
 
   await checkAsync('L5-11 · đã xác nhận cấp bậc sau khi thu hồi → không huỷ quyết định được (400, nói lý do); thu hồi giữ', () => thu(() => {

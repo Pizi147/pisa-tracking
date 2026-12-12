@@ -309,7 +309,7 @@ export function announceAutoCase(input: {
     /* PR-VAI-a (K1-42, Q20): tiêu đề = việc + em + lớp; thân nói Case sinh ra từ đợt nào và hạn. */
     const lop = (db().prepare(`SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = ? AND e.status = 'active' ORDER BY e.id DESC LIMIT 1`)
       .get(input.studentId) as any)?.code ?? null;
-    notify({
+    notify({ nhom: 'viec',
       userId: input.ownerUserId, kind: 'sos',
       title: `Xác nhận Case ${input.skillLabel} · ${[st?.full_name, lop].filter(Boolean).join(' · ')}`,
       body: `Case mới sau ${nhanBaiThuong('progress')}: ${ten}${input.hanXacNhan ? ` · hạn ${ngay(input.hanXacNhan, demoToday())}` : ' · KCK, không hạn'}`,
@@ -1134,7 +1134,7 @@ export function tuChoiKhongTheoDoi(conn: any, yc: { doi_tuong_id: number; nguoi_
   ghiMoc(caseId, 'ql_tu_choi_khong_theo_doi', today, lyDo, nguoiDuyet);
   /* Người xin đã nhận "Quản lý từ chối: …" từ hộp; GVBM phụ trách khác người xin thì báo riêng. */
   if (c.owner_user_id && c.owner_user_id !== yc.nguoi_xin && c.owner_user_id !== nguoiDuyet) {
-    notify({
+    notify({ nhom: 'viec',
       userId: c.owner_user_id, kind: 'sos', title: `Bị từ chối · Không cần theo dõi · ${c.hv ?? 'học viên'}`.slice(0, 200),
       body: `${lyDo.slice(0, 120)} — ${c.thuong ? 'xác nhận Case' : 'xác nhận PA'}${han ? ` trước hết ${ngay(han, today)}` : ' (KCK, không hạn)'}`,
       entityType: 'sos_case', entityId: caseId, dedupKey: `tu_choi_ktd:${caseId}:${today}`,

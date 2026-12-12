@@ -1053,7 +1053,7 @@ export function updateStudent(p: Principal, studentId: number, patch: any, email
     if (doiTvv) {
       theoTvvHienTai(studentId);
       /* S5 L44a (PTA 08/12): đổi TVV → chuông "để biết" cho TVV mới + TVV cũ (không người tự đổi) — một câu chèn theo lô. */
-      const tin = (u: number | null | undefined, body: string) => (u && u !== p.userId ? [{ userId: u, kind: 'doi_tvv', title: `Đổi TVV · ${s.full_name}`, body,
+      const tin = (u: number | null | undefined, body: string) => (u && u !== p.userId ? [{ nhom: 'bo' as const, userId: u, kind: 'doi_tvv', title: `Đổi TVV · ${s.full_name}`, body,
         entityType: 'student', entityId: studentId, dedupKey: `doi-tvv:${studentId}:${u}:${nowIso()}` }] : []);
       notifyLo([...tin(patch.consultantUserId, `${p.fullName}: bạn là TVV mới.`), ...tin(s.consultant_user_id, `${p.fullName}: đã chuyển cho TVV khác.`)]);
     }

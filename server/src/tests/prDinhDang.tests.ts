@@ -30,7 +30,7 @@ export async function runPrDinhDangTests(t: any) {
     conn.exec('BEGIN IMMEDIATE');
     try {
       const u = (conn.prepare('SELECT id FROM users ORDER BY id LIMIT 1').get() as any).id;
-      notify({ userId: u, kind: 'thu', title: 'Thử', body: '**Đã báo** PH:\n- hẹn *thứ Sáu*', dedupKey: 'n126-2-thu' });
+      notify({ nhom: 'biet', userId: u, kind: 'thu', title: 'Thử', body: '**Đã báo** PH:\n- hẹn *thứ Sáu*', dedupKey: 'n126-2-thu' });
       const b = (conn.prepare(`SELECT body FROM notifications WHERE dedup_key = 'n126-2-thu'`).get() as any).body;
       assert(b === 'Đã báo PH:\n• hẹn thứ Sáu', `thân tin còn ký hiệu: ${JSON.stringify(b)}`);
     } finally { conn.exec('ROLLBACK'); }

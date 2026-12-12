@@ -59,6 +59,7 @@ export async function runPrN194Tests(t: YThucTestKit) {
     assert(cauDoc <= TRAN_BINH_LUAN.doc && cauViet <= TRAN_BINH_LUAN.viet, `đọc ${cauDoc} · viết ${cauViet} câu > trần`);
     assert(doc.length === 1 && doc[0].noiDung.startsWith('PH chỉ nghe') && doc[0].nguoi.vai === 'consultant' && !doc[0].cuaToi && !doc[0].xoaDuoc, JSON.stringify(doc[0]));
     assert(goc.cuaToi && goc.xoaDuoc && goc.chaId === null, 'dòng vừa viết: của tôi, xoá được, gốc');
+    assert(chuong(gvcn.userId) === 0, 'PR-TB2 XM-1: người theo dõi (GVCN mặc định) không chuông bình luận thường — chỉ khi được trả lời (N194-2)');
   });
 
   check('N194-2 · trả lời MỘT tầng: trả lời một trả lời vẫn vào luồng gốc + "↳ tên"; chuông người viết gốc + dòng được trả lời, không báo chính mình', () => {

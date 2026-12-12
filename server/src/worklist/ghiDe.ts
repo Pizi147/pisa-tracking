@@ -15,7 +15,7 @@ import { nho } from '../platform/nguCanhRequest.ts';
 import { PERMISSIONS, VAI_GDCN } from '../../../shared/domain/index.ts';
 import { bangLop, can, isCoreTeacherOf, loadPrincipal, type Principal } from '../permissions.ts';
 import { HttpError, badRequest, forbidden, notFound, nowIso } from '../util.ts';
-import { notify, writeAudit } from '../platform/audit.ts';
+import { notify, writeAudit, type NhomTin } from '../platform/audit.ts';
 import { quyenBc } from '../classes/baoCaoPh.ts';
 import { CN_EM, HOAT_DONG_O } from './hieuLuc.ts';
 import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
@@ -201,12 +201,12 @@ export function doiGhiDe(p: Principal, loaiVao: unknown, body: { khoa?: unknown;
       .run(c.loai, id, ptNay == null ? null : String(ptNay), moi == null ? null : String(moi), p.userId, luc);
     const aid = writeAudit({ actorUserId: p.userId, action: moi === null ? 'ghi_de.mac_dinh' : 'ghi_de.giao', entityType: 'viec_khoa', entityId: id,
       entityLabel: TEN[c.loai], before: { khoa: c.khoa, phuTrach: ptNay }, after: { khoa: c.khoa, phuTrach: moi } });
-    const tin = (uid: number, title: string) => {
+    const tin = (uid: number, title: string, nhom: NhomTin) => {
       if (uid === p.userId) return;
-      notify({ userId: uid, kind: 'giao_viec', title, entityType: 'viec_khoa', entityId: id, dedupKey: `ghi-de:${id}:${aid}`, duong: '/cong-viec' });
+      notify({ nhom, userId: uid, kind: 'giao_viec', title, entityType: 'viec_khoa', entityId: id, dedupKey: `ghi-de:${id}:${aid}`, duong: '/cong-viec' });
     };
-    if (moi !== null) tin(moi, `Việc được giao cho bạn: ${TEN[c.loai]}`);
-    if (ptNay !== null && ptNay !== moi) tin(ptNay, `Việc chuyển sang ${tenMoi ?? 'người theo luật'}: ${TEN[c.loai]}`);
+    if (moi !== null) tin(moi, `Việc được giao cho bạn: ${TEN[c.loai]}`, 'viec');
+    if (ptNay !== null && ptNay !== moi) tin(ptNay, `Việc chuyển sang ${tenMoi ?? 'người theo luật'}: ${TEN[c.loai]}`, 'biet');
   });
   return xemHopGhiDe(p, c.loai, c.khoa);
 }

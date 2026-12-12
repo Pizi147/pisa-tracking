@@ -297,7 +297,7 @@ function phieuLamLai(p: Principal, nguon: any, sids: number[], han: { gvbm: stri
   const gv = conn.prepare(`SELECT DISTINCT user_id FROM teacher_assignments WHERE class_id = ? AND status = 'active'`).all(nguon.id) as any[];
   for (const { user_id: userId } of gv) {
     if (userId === p.userId) continue;
-    notify({
+    notify({ nhom: 'viec',
       userId, kind: 'lam_lai_ban_giao', title: `Cần làm lại bàn giao · ${ten} · ${nguon.code}`, body: 'Head đổi lộ trình — phiếu cũ đã điền sẵn',
       entityType: 'class', entityId: nguon.id, dedupKey: `lam_lai_ban_giao:${nguon.id}:${luc}`, duong: `/hoc-vien/lop/${nguon.id}?viec=ban-giao`,
     });
@@ -332,7 +332,7 @@ export function thongBaoSapNhan(p: Principal, nguon: any, lopDichIds: number[], 
       .run(`Đã nhận ${x.k} HV vào lớp ${ma}`, `Từ ${nguon.code} · vào lớp từ hôm nay`, `sap_nhan:${id}:${nguon.id}:%`);
     for (const userId of nhan.get(id) ?? []) {
       if (userId === p.userId) continue;
-      notify({
+      notify({ nhom: 'viec',
         userId, kind: 'sap_nhan', title: x.n ? `Sắp nhận ${x.n} HV vào lớp ${ma}` : `Đã nhận ${x.k} HV vào lớp ${ma}`,
         body: x.n ? `Từ ${nguon.code} · vào lớp từ ${tuanLich(x.tuan, homNay)}` : `Từ ${nguon.code} · vào lớp từ hôm nay`,
         entityType: 'class', entityId: id, dedupKey: `sap_nhan:${id}:${nguon.id}:${homNay}`, duong: `/hoc-vien/lop/${id}`,
@@ -422,7 +422,7 @@ export function huyLenh(p: Principal, id: number, lyDo?: string | null): void {
     const tatCa = new Set([...(nhan.get(l.lop_nguon_id) ?? []), ...(l.lop_dich_id ? nhan.get(l.lop_dich_id) ?? [] : [])]);
     for (const userId of tatCa) {
       if (userId === p.userId) continue;
-      notify({
+      notify({ nhom: 'bo',
         userId, kind: 'huy_lenh', title: `Đã huỷ quyết định chuyển lớp · ${hv?.full_name ?? 'học viên'}`,
         body: `${ma.get(l.lop_nguon_id)}${l.lop_dich_id ? ` → ${ma.get(l.lop_dich_id)}` : ''}${why ? ` · ${why}` : ''}`,
         entityType: 'student', entityId: l.student_id, dedupKey: `huy_lenh:${id}`,
@@ -484,7 +484,7 @@ function guiChuongHuyNhieu(p: Principal, ds: any[], why: string | null) {
     const tatCa = new Set([...(nhan.get(nguonId) ?? []), ...nhom.flatMap((l) => (l.lop_dich_id ? [...(nhan.get(l.lop_dich_id) ?? [])] : []))]);
     for (const userId of tatCa) {
       if (userId === p.userId) continue;
-      notify({
+      notify({ nhom: 'bo',
         userId, kind: 'huy_lenh', title: `Đã huỷ ${nhom.length} quyết định chuyển lớp · ${ma.get(nguonId)}`, body: why,
         entityType: 'class', entityId: nguonId, dedupKey: `huy_lenh_lo:${nhom[0].id}`, duong: `/hoc-vien/lop/${nguonId}`,
       });
@@ -724,7 +724,7 @@ function thongBaoNguoiRaLenh(ds: { l: any; vi: 'huy' | 'loi'; msg: string }[]) {
     for (const r of db().prepare(`SELECT id, full_name FROM students WHERE id IN (${ph})`).all(...lo) as any[]) ten.set(r.id, r.full_name);
   });
   for (const { l, vi, msg } of ds) {
-    notify({
+    notify({ nhom: vi === 'huy' ? 'bo' : 'viec',
       userId: l.nguoi_ra_lenh, kind: vi === 'huy' ? 'huy_lenh' : 'lenh_loi',
       title: vi === 'huy' ? `Đã huỷ quyết định chuyển lớp · ${ten.get(l.student_id) ?? 'học viên'}` : `Chưa chuyển được · ${ten.get(l.student_id) ?? 'học viên'}`,
       body: msg, entityType: 'student', entityId: l.student_id, dedupKey: `lenh_${vi}:${l.id}`,

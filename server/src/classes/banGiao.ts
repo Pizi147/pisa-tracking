@@ -568,7 +568,7 @@ function baoBanGiao(p: Principal, l: any, nx: string) {
   });
   for (const userId of nguoiNhanLopMoi(l)) {
     if (userId === p.userId) continue;
-    notify({
+    notify({ nhom: 'biet',
       userId, kind: 'ban_giao', title: `Đã có bàn giao · ${l.full_name}`, body: `Từ ${l.nguon_code}`,
       entityType: 'student', entityId: l.student_id, dedupKey: `ban_giao:${l.id}`, duong: duongLopMoi(l),
     });
@@ -594,7 +594,7 @@ const duongLopMoi = (l: any) => (l.trang_thai === 'da_chuyen' ? duongHoSoHocVien
 function baoBoSung(p: Principal, l: any, mon: string) {
   for (const userId of new Set([l.xac_nhan_boi as number | null, ...nguoiNhanLopMoi(l)])) {
     if (!userId || userId === p.userId) continue;
-    notify({
+    notify({ nhom: 'biet',
       userId, kind: 'ban_giao', title: `Cập nhật bàn giao · ${l.full_name}`, body: `Môn ${tenMonNgan(l.ct, mon)} · từ ${l.nguon_code}`,
       entityType: 'student', entityId: l.student_id, dedupKey: `ban_giao_bo_sung:${l.id}:${mon}`,
       duong: userId === l.xac_nhan_boi ? duongHoSoHocVien(l.student_id, { banGiao: l.id }) : duongLopMoi(l),

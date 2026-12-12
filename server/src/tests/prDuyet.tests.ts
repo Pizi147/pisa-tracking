@@ -98,6 +98,10 @@ export async function runPrDuyetTests(t: YThucTestKit) {
       assert(maLoi(() => yc.hopChoDuyet(P.coreTeacher)) === 403, 'GVCN mở được hộp');
       assert(yc.yeuCauCuaToi(P.coreTeacher).the.some((x: any) => x.id === id && x.tieuDe.startsWith('Thử')), 'Yêu cầu của tôi');
       assert(!!conn.prepare(`SELECT 1 FROM notifications WHERE user_id = ? AND kind = 'duyet_moi' AND entity_id = ?`).get(P.mbManager.userId, id), 'thiếu duyet_moi');
+      /* PR-TB2 XM-8 (cùng luật N210): chỉ Head chi nhánh của thẻ (+ Head toàn hệ thống) nhận — Quản trị thuần, Head chi nhánh khác không. */
+      const nhanMoi = (conn.prepare(`SELECT user_id u FROM notifications WHERE kind = 'duyet_moi' AND entity_id = ?`).all(id) as any[]).map((r) => r.u);
+      const laHead = (u: number) => !!conn.prepare(`SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND r.key = 'manager' AND ur.status = 'active'`).get(u);
+      assert(!nhanMoi.includes(P.cpManager.userId) && nhanMoi.every(laHead) && (laHead(P.admin.userId) || !nhanMoi.includes(P.admin.userId)), `người nhận duyet_moi: ${nhanMoi}`);
       const dem = yc.demYeuCau(P.mbManager);
       assert(dem.cho >= 1 && yc.demYeuCau(P.coreTeacher).cuaToiCho >= 1 && yc.demYeuCau(P.coreTeacher).cho === 0, JSON.stringify(dem));
     });
@@ -137,12 +141,12 @@ export async function runPrDuyetTests(t: YThucTestKit) {
       const da = yc.yeuCauCuaToi(P.coreTeacher).the.find((x: any) => x.id === a);
       assert(da?.nguoiDuyet && da.vaiNguoiXin === 'GVCN' && da.nguoiXin, JSON.stringify(da));
     });
-    check('DUYET (3) · QL tự gửi rồi tự duyệt → tu_duyet = 1, Quản trị nhận một thông báo, QL không tự báo mình', () => {
+    check('DUYET (3) · QL tự gửi rồi tự duyệt → tu_duyet = 1, PR-TB2: không chuông tự duyệt (nhật ký), QL không tự báo mình', () => {
       const id = tao({ nguoiXin: P.mbManager.userId });
       const r = yc.duyetYeuCau(P.mbManager, id);
       assert(r.tuDuyet && docThe(id).tu_duyet === 1, JSON.stringify(docThe(id)));
       const n = conn.prepare(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND entity_id = ? AND kind = 'duyet_tu_duyet'`).get(P.admin.userId, id) as any;
-      assert(n.n === 1, `Quản trị nhận ${n.n} thông báo tự duyệt`);
+      assert(n.n === 0, `PR-TB2: Quản trị vẫn nhận ${n.n} thông báo tự duyệt`);
       assert(!conn.prepare(`SELECT 1 FROM notifications WHERE user_id = ? AND kind IN ('duyet_ket_qua', 'duyet_moi') AND entity_id = ?`).get(P.mbManager.userId, id), 'tự báo cho mình');
     });
     check('DUYET (3) · chủ SP 07/11 (mục 7): thẻ "chết" quét nền (≤ 15 s) chưa kịp đóng — Duyệt / Từ chối / hàng loạt: máy chủ đóng thẻ (tu_dong + lý do), báo 400 "đã được xử lý", khiDuyet KHÔNG chạy', () => {
@@ -161,14 +165,14 @@ export async function runPrDuyetTests(t: YThucTestKit) {
       assert(d.tomTatKetQuaHangLoat('duyet', r.ok.length, r.loi).includes('đã có người xử lý'), 'tóm tắt hàng loạt');
       assert(d.laDaXuLy({ status: 400, message: e }) && !d.laDaXuLy({ status: 403, message: e }) && !d.laDaXuLy(null), 'laDaXuLy (web báo trung tính)');
     });
-    check('DUYET (3) · quét: đối tượng "chết" → tu_dong + lý do; quá hạn → đúng MỘT thông báo cho QL và Quản trị sau hai lần quét', () => {
+    check('DUYET (3) · quét: đối tượng "chết" → tu_dong + lý do; quá hạn → PR-TB2 không chuông (đã ở Nhắc việc), vẫn đếm quá hạn', () => {
       const chet = tao({ doiTuongId: -(++seq) });
       yc.quetYeuCau(TODAY);
       assert(docThe(chet).trang_thai === 'tu_dong' && docThe(chet).ly_do_dong === 'Đối tượng thử đã mất', JSON.stringify(docThe(chet)));
       const qua = tao({ hanDuyet: t.addDays(TODAY, -2) });
       yc.quetYeuCau(TODAY); yc.quetYeuCau(TODAY);
       const dem = (uid: number) => (conn.prepare(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND kind = 'duyet_qua_han' AND entity_id = ?`).get(uid, qua) as any).n;
-      assert(dem(P.mbManager.userId) === 1 && dem(P.admin.userId) === 1 && dem(P.cpManager.userId) === 0, `${dem(P.mbManager.userId)} · ${dem(P.admin.userId)} · ${dem(P.cpManager.userId)}`);
+      assert(dem(P.mbManager.userId) === 0 && dem(P.admin.userId) === 0 && dem(P.cpManager.userId) === 0, `${dem(P.mbManager.userId)} · ${dem(P.admin.userId)} · ${dem(P.cpManager.userId)}`);
       assert(yc.demYeuCau(P.mbManager).quaHan >= 1, 'đếm quá hạn');
       const duong = (kind: string) => d.duongThongBao({ entity_type: 'yeu_cau_duyet', entity_id: qua, kind, student_id: null, attempt_id: null });
       assert(duong('duyet_qua_han') === `/cong-viec?nhom=duyet&the=${qua}` && duong('duyet_ket_qua') === `/cong-viec/yeu-cau?the=${qua}`, 'đường thông báo');

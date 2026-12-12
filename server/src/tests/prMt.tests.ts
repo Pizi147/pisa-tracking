@@ -552,7 +552,7 @@ export async function runPrMtTests(t: YThucTestKit) {
   const lich = (skill: string) => conn.prepare(
     `SELECT ask.sit_status, ask.absence_move_count AS lan, p.week_start AS tuan FROM attempt_skills ask
        JOIN report_periods p ON p.id = ask.planned_period_id WHERE ask.attempt_id = ? AND ask.skill = ?`).get(a8.id, skill) as any;
-  check('PR-MT (8) · GVBM gõ "-" L R W1 W2 trong tuần 07/09 → chốt ngay (OV-1b) → tự dời sang tuần kế tiếp, vắng lần 1; báo GVCN + GVBM đúng kỹ năng (trừ người vừa gõ)', () => {
+  check('PR-MT (8) · GVBM gõ "-" L R W1 W2 trong tuần 07/09 → chốt ngay (OV-1b) → tự dời sang tuần kế tiếp, vắng lần 1; PR-TB2: tự dời là nhật ký — không chuông', () => {
     attemptsSvc.saveScore(P.lrTeacher, a8.id, 'listening', { noShow: true }, '2026-09-09');
     attemptsSvc.saveScore(P.lrTeacher, a8.id, 'reading', { noShow: true }, '2026-09-09');
     attemptsSvc.saveScore(P.w1Teacher, a8.id, 'writing1', { noShow: true }, '2026-09-09');
@@ -561,13 +561,8 @@ export async function runPrMtTests(t: YThucTestKit) {
       const l = lich(k);
       assert(l.sit_status === 'scheduled' && l.lan === 1 && l.tuan === '2026-09-14', `${k}: ${JSON.stringify(l)}`);
     }
-    /* CV-SUA-1011: GV W1 gõ "-" là đủ buổi (W2 cùng dấu) — GV W2 được báo; GV W1 vừa gõ đã thấy ngay ở ô — không chuông; W2 "-" sau đó vô hại. */
-    const tb = conn.prepare(`SELECT body FROM notifications WHERE user_id = ? AND entity_id = ? AND body LIKE 'Đã tự dời Writing%'`).get(P.w2Teacher.userId, a8.id) as any;
-    assert(tb?.body === 'Đã tự dời Writing của PRMT HV Vắng · MT1 sang W3 SEP (vắng lần 1).', JSON.stringify(tb));
-    if (P.w1Teacher.userId !== P.w2Teacher.userId) {
-      assert(!conn.prepare(`SELECT 1 FROM notifications WHERE user_id = ? AND entity_id = ? AND body LIKE 'Đã tự dời Writing%'`).get(P.w1Teacher.userId, a8.id),
-        'người vừa gõ "-" không cần chuông');
-    }
+    /* PR-TB2 (N209 bảng 5): tu_doi_lich là nhật ký — không ai nhận chuông "Đã tự dời" (thay CV-SUA-1011). */
+    assert(!conn.prepare(`SELECT 1 FROM notifications WHERE entity_id = ? AND body LIKE 'Đã tự dời%'`).get(a8.id), 'PR-TB2: vẫn chuông tự dời');
     assert(conn.prepare(`SELECT 1 FROM audit_logs WHERE action = 'attempt.absence_auto_move' AND entity_id = ?`).get(a8.id), 'thiếu nhật ký máy tự dời');
   });
   // N38 L2 (thay PR-MTa T3 "Xin dời"): vắng lần 2 → kỹ năng huỷ (vắng 2 lần) — không thẻ, không chuông, không việc.

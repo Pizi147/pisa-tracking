@@ -261,7 +261,8 @@ export async function runPrEnTests(t: any) {
    * hàm máy chủ sinh ra nó (chữ tiêu đề / nội dung là chữ thật của máy chủ), TRƯỚC `duLieu` (tên em / lớp / lý do mới là dữ liệu).
    * EN-TB soi thông báo của GVCN, GVBM + mỗi loại một người nhận; EN-TB-LOAI giữ tập loại không teo lại.
    */
-  const LOAI_TB_GV = ['doi_lich_thuong', 'huy_lenh', 'lam_lai_ban_giao', 'phan_cong_moi', 'discipline_de_biet'];
+  /* PR-TB2: doi_lich_thuong, huy_lenh nay là nhật ký (không ghi tin) — bỏ khỏi tập. */
+  const LOAI_TB_GV = ['lam_lai_ban_giao', 'phan_cong_moi', 'discipline_de_biet'];
   const loiDung: string[] = [];
   {
     const TODAY = t.TODAY;

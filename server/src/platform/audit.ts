@@ -68,8 +68,14 @@ export function addJourney(e: {
 /** Chủ SP 09/12 trưa: chuông "A đã sửa … · việc" gộp 30 phút (`baoSuaXong`, khoá `gv:…:sua:…`) — lần sửa sau đưa chuông lên đầu + về chưa đọc. */
 const LAM_MOI = `, created_at = CASE WHEN excluded.dedup_key GLOB 'gv:*:sua:*' THEN excluded.created_at ELSE notifications.created_at END,
        read_at = CASE WHEN excluded.dedup_key GLOB 'gv:*:sua:*' THEN NULL ELSE notifications.read_at END`;
+/**
+ * PR-TB2 (N209, thiết kế 2026-12-11 mục 4.4): nhóm của MỖI chỗ gửi — `viec` việc cho mình (chuông + đẩy) · `biet` để biết cần thiết (chỉ chuông) ·
+ * `bo` nhật ký / đã ở Nhắc việc (không ghi tin). Bảng chỗ gửi → nhóm: `docs/superpowers/specs/2026-12-11-thong-bao-nhac-viec/khop-khac-tb2.md`.
+ */
+export type NhomTin = 'viec' | 'biet' | 'bo';
 /** Thông báo có dedup theo (user, dedup_key) nên render lại không tạo bản sao. N126 ②: thân tin = chữ trơn (Mô tả / Kết quả có định dạng bỏ ký hiệu — `chuTron`). */
 export function notify(n: {
+  nhom: NhomTin;
   userId: number; kind: string; title: string; body?: string | null;
   entityType?: string | null; entityId?: number | null; dedupKey: string;
   /** PR-DUYET (K5-12): đường mở riêng — Nhắc trỏ đúng dòng việc. Không có thì chuông suy từ `entityType`. */
@@ -77,6 +83,7 @@ export function notify(n: {
   /** SL1 (N1): hạn của việc mà thông báo trỏ tới — Cần làm sắp theo hạn. */
   han?: string | null;
 }) {
+  if (n.nhom === 'bo') return;
   db()
     .prepare(
       `INSERT INTO notifications (user_id, kind, title, body, entity_type, entity_id, dedup_key, created_at, duong, han)
@@ -84,7 +91,7 @@ export function notify(n: {
        ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, duong = excluded.duong, han = excluded.han${LAM_MOI}`,   /* OV-15d: thông báo cũ mở đúng việc mới */
     )
     .run(n.userId, n.kind, n.title, n.body ? chuTron(n.body) : null, n.entityType ?? null, n.entityId ?? null, n.dedupKey, nowIso(), n.duong ?? null, n.han ?? null);
-  choDay([tinDay(n)]);
+  choDay(tinDayViec([n]));
 }
 
 /** S5 PR 2: bản đẩy của một thông báo — mở đúng chỗ chuông mở (không đủ dữ liệu thì về trang đầu). */
@@ -94,8 +101,11 @@ const tinDay = (n: TinMoi): TinDay => ({
 });
 
 export type TinMoi = Parameters<typeof notify>[0];
+/** PR-TB2: chỉ tin nhóm `viec` được đẩy (push) — `biet` chỉ vào chuông. */
+export const tinDayViec = (ds: readonly TinMoi[]): TinDay[] => ds.filter((n) => n.nhom === 'viec').map(tinDay);
 /** S5 (L44): nhiều thông báo trong MỘT câu (một thao tác nhiều người / nhiều việc) — cùng luật dedup, cùng chữ như `notify`. */
-export function notifyLo(ds: readonly TinMoi[]): void {
+export function notifyLo(tat: readonly TinMoi[]): void {
+  const ds = tat.filter((n) => n.nhom !== 'bo');
   if (ds.length <= 1) { if (ds[0]) notify(ds[0]); return; }
   const luc = nowIso();
   db().prepare(
@@ -104,7 +114,7 @@ export function notifyLo(ds: readonly TinMoi[]): void {
             json_extract(j.value, '$[5]'), json_extract(j.value, '$[6]'), ?, json_extract(j.value, '$[7]'), json_extract(j.value, '$[8]') FROM json_each(?) j WHERE true
      ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, duong = excluded.duong, han = excluded.han${LAM_MOI}`,
   ).run(luc, JSON.stringify(ds.map((n) => [n.userId, n.kind, n.title, n.body ? chuTron(n.body) : null, n.entityType ?? null, n.entityId ?? null, n.dedupKey, n.duong ?? null, n.han ?? null])));
-  choDay(ds.map(tinDay));
+  choDay(tinDayViec(ds));
 }
 
 /** Quản lý của một chi nhánh (kể cả Quản lý toàn hệ thống) còn hoạt động — người nhận thông báo "để biết" (PR-QU: GVCN phân công, GV đóng Case). */

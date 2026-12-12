@@ -60,23 +60,16 @@ const ctxThe = (y: DongThe) => (theoEm(y) ? { studentId: y.hoc_vien_id } : { cla
 const cnCuaThe = (y: DongThe): (number | null)[] => (theoEm(y) ? branchesOfStudent(y.hoc_vien_id!) : [y.chi_nhanh_id]);
 const theOChiNhanh = (y: DongThe, cn: number) => cnCuaThe(y).includes(cn);
 /** Người nhận tin của hộp cho thẻ — QL mọi chi nhánh của thẻ (thường một). */
-const nguoiNhanThe = (conn: any, y: DongThe, chiQuanLy = false) => [...new Set(cnCuaThe(y).flatMap((cn) => nguoiNhanHop(conn, cn, chiQuanLy)))];
+const nguoiNhanThe = (conn: any, y: DongThe) => [...new Set(cnCuaThe(y).flatMap((cn) => nguoiNhanHop(conn, cn)))];
 const tenHocVien = (conn: any, id: number | null) =>
   id == null ? null : ((conn.prepare('SELECT full_name FROM students WHERE id = ?').get(id) as any)?.full_name ?? null) as string | null;
 
-/** Người nhận thông báo của hộp: Quản lý chi nhánh (kể cả QL toàn hệ thống) + Quản trị (trừ khi `chiQuanLy`). Tài khoản đã xoá thì bỏ. */
-function nguoiNhanHop(conn: any, chiNhanhId: number | null, chiQuanLy = false): number[] {
+/** Người nhận thông báo của hộp: Head chi nhánh của thẻ + Head toàn hệ thống (PR-TB2 XM-8, cùng luật N210 `cnLamHead`: Quản trị không nhận). Tài khoản đã xoá thì bỏ. */
+function nguoiNhanHop(conn: any, chiNhanhId: number | null): number[] {
   return (conn.prepare(
     `SELECT DISTINCT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
-      WHERE u.deleted_at IS NULL AND ur.status = 'active'
-        AND ((r.key = 'manager' AND (ur.branch_id IS NULL OR ur.branch_id = ?)) OR (? = 0 AND r.key = 'system_admin'))`,
-  ).all(chiNhanhId ?? -1, chiQuanLy ? 1 : 0) as any[]).map((r) => r.id as number);
-}
-function quanTri(conn: any): number[] {
-  return (conn.prepare(
-    `SELECT DISTINCT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
-      WHERE u.deleted_at IS NULL AND ur.status = 'active' AND r.key = 'system_admin'`,
-  ).all() as any[]).map((r) => r.id as number);
+      WHERE u.deleted_at IS NULL AND ur.status = 'active' AND r.key = 'manager' AND (ur.branch_id IS NULL OR ur.branch_id = ?)`,
+  ).all(chiNhanhId ?? -1) as any[]).map((r) => r.id as number);
 }
 
 // ------------------------------------------------------------------------------------------------ tạo, chốt
@@ -124,9 +117,9 @@ export function taoYeuCau(conn: any, v: TaoYeuCauVao): number | null {
   /* OV-11c (CA1-4): thẻ của lớp (không học viên) nói tên lớp trong thông báo — ba chuông "Lớp hết khoá" không còn giống hệt nhau. */
   const hv = tenHocVien(conn, hocVienId) ?? (lopId ? (conn.prepare('SELECT code FROM classes WHERE id = ?').get(lopId) as any)?.code ?? null : null);
   const baoLen = meta.kieuNut === 'nhac';
-  for (const uid of nguoiNhanHop(conn, chiNhanhId, baoLen)) {
+  for (const uid of nguoiNhanHop(conn, chiNhanhId)) {
     if (uid === v.nguoiXin) continue;
-    notify({
+    notify({ nhom: 'viec',
       userId: uid, kind: baoLen ? 'bao_len' : 'duyet_moi',
       title: `${baoLen ? 'Báo Head' : 'Chờ duyệt'} · ${meta.nhan}${hv ? ` · ${hv}` : ''}`,
       body: v.lyDo?.trim().slice(0, 120) || null,
@@ -155,9 +148,9 @@ export function boSungYeuCau(conn: any, doiTuong: { loai: LoaiYeuCau; doiTuongLo
   const lyDo = them ? (r.ly_do ? `${r.ly_do}\nBổ sung ${v.ngay.slice(8, 10)}/${v.ngay.slice(5, 7)}: ${them}` : them) : r.ly_do;
   conn.prepare('UPDATE yeu_cau_duyet SET ly_do = ?, du_lieu = ? WHERE id = ?').run(lyDo, JSON.stringify({ ...cu, ...(v.duLieu ?? {}) }), r.id);
   const meta = metaCua(doiTuong.loai);
-  for (const uid of nguoiNhanThe(conn, r, meta.kieuNut === 'nhac')) {
+  for (const uid of nguoiNhanThe(conn, r)) {
     if (uid === r.nguoi_xin) continue;
-    notify({
+    notify({ nhom: 'viec',
       userId: uid, kind: 'duyet_moi', title: `Bổ sung · ${meta.nhan}${r.hv ? ` · ${r.hv}` : ''}`, body: them?.slice(0, 120) ?? null,
       entityType: 'yeu_cau_duyet', entityId: r.id, dedupKey: `bo_sung:${r.id}:${JSON.stringify(v.duLieu ?? {})}`,
     });
@@ -202,23 +195,13 @@ export function chotYeuCau(
           : trangThai === 'tu_choi' ? `Bị từ chối: ${lyDo ?? ''}`
           : trangThai === 'da_tra_loi' ? `Đã trả lời: ${(v.traLoi ?? '').trim()}`
           : `Tự đóng: ${lyDo ?? ''}`;
-        notify({
+        notify({ nhom: trangThai === 'tu_choi' || (r.loai === 'bo_phoi_hop' && trangThai === 'tu_dong' && lyDo === LY_DO_HET_HAN_BO) ? 'viec' : 'biet',
           /* PR-VAI-a (Q19): từ chối là việc CẦN LÀM (sửa và gửi lại) — tách loại để chuông xếp đúng nhóm; duyệt / trả lời vẫn là tin để biết. */
           /* N170 (PTA 08/12): Đề nghị bỏ hết hạn duyệt = bước vẫn phải làm → chuông như bị từ chối (không loại chuông mới). */
           userId: r.nguoi_xin, kind: trangThai === 'tu_choi' || (r.loai === 'bo_phoi_hop' && trangThai === 'tu_dong' && lyDo === LY_DO_HET_HAN_BO) ? 'duyet_tu_choi' : 'duyet_ket_qua',
           title: `Yêu cầu ${meta.nhan}${r.hv ? ` · ${r.hv}` : ''} · ${ketQua}`.slice(0, 200),
           entityType: 'yeu_cau_duyet', entityId: r.id, dedupKey: `duyet_ket_qua:${r.id}`,
         });
-      }
-      if (tuDuyet) {
-        for (const uid of quanTri(conn)) {
-          if (uid === nguoiDuyet) continue;
-          notify({
-            userId: uid, kind: 'duyet_tu_duyet',
-            title: `Head tự duyệt · ${meta.nhan}${r.hv ? ` · ${r.hv}` : ''}`,
-            entityType: 'yeu_cau_duyet', entityId: r.id, dedupKey: `tu_duyet:${r.id}`,
-          });
-        }
       }
     }
     return n;
@@ -257,24 +240,18 @@ function quetThat(homNay: string) {
   }
   for (const d of DINH_NGHIA_LOAI) d.quet?.(conn, homNay);
 
-  const coHan = Object.entries(LOAI_YC_META as Record<string, LoaiYcMeta>).filter(([, m]) => m.kieuNut !== 'nhac').map(([k]) => k);
+  /* PR-TB2 (N209 bảng 5): thẻ quá hạn đã ở Nhắc việc (đếm `quaHan`) — bỏ chuông duyet_qua_han; quét chỉ còn tự đóng loại có `hetHan`. */
+  const coHet = DINH_NGHIA_LOAI.filter((d) => d.hetHan && (LOAI_YC_META as Record<string, LoaiYcMeta>)[d.loai]?.kieuNut !== 'nhac').map((d) => d.loai);
+  if (!coHet.length) return;
   const qua = conn.prepare(
-    `SELECT y.id, y.loai, y.doi_tuong_loai, y.doi_tuong_id, y.lop_id, y.hoc_vien_id, y.chi_nhanh_id, y.han_duyet, s.full_name AS hv FROM yeu_cau_duyet y LEFT JOIN students s ON s.id = y.hoc_vien_id
-      WHERE y.trang_thai = 'cho' AND y.han_duyet IS NOT NULL AND y.han_duyet < ? AND y.loai IN (${coHan.map(() => '?').join(',')})
-        AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.dedup_key = 'qua_han_duyet:' || y.id)`,
-  ).all(homNay, ...coHan) as any[];
+    `SELECT id, loai, doi_tuong_loai, doi_tuong_id, lop_id, hoc_vien_id, chi_nhanh_id, han_duyet FROM yeu_cau_duyet
+      WHERE trang_thai = 'cho' AND han_duyet IS NOT NULL AND han_duyet < ? AND loai IN (${coHet.map(() => '?').join(',')})`,
+  ).all(homNay, ...coHet) as any[];
   if (!qua.length) return;
   tx(() => {
     for (const r of qua) {
-      const def = dinhNghiaCua(r.loai), het = def?.hetHan;
-      if (het) { if (chotYeuCau(conn, { loai: r.loai, doiTuongLoai: r.doi_tuong_loai, doiTuongId: r.doi_tuong_id }, 'tu_dong', { lyDo: het })) def!.khiHetHan?.(r); continue; }
-      for (const uid of nguoiNhanThe(conn, r)) {
-        notify({
-          userId: uid, kind: 'duyet_qua_han',
-          title: `Quá hạn duyệt · ${metaCua(r.loai).nhan}${r.hv ? ` · ${r.hv}` : ''} · hạn ${r.han_duyet.slice(8, 10)}/${r.han_duyet.slice(5, 7)}`,
-          entityType: 'yeu_cau_duyet', entityId: r.id, dedupKey: `qua_han_duyet:${r.id}`,
-        });
-      }
+      const def = dinhNghiaCua(r.loai)!;
+      if (chotYeuCau(conn, { loai: r.loai, doiTuongLoai: r.doi_tuong_loai, doiTuongId: r.doi_tuong_id }, 'tu_dong', { lyDo: def.hetHan! })) def.khiHetHan?.(r);
     }
   });
 }
@@ -739,7 +716,7 @@ export function suaTraLoi(p: Principal, id: number, traLoi: unknown) {
     dinhNghiaCua(yc.loai)?.khiTraLoi?.(p, yc, tl);
     if (yc.nguoi_xin != null && yc.nguoi_xin !== p.userId) {
       const hv = tenHocVien(conn, yc.hoc_vien_id);
-      notify({
+      notify({ nhom: 'biet',
         userId: yc.nguoi_xin, kind: 'duyet_ket_qua', title: `Head đã sửa câu trả lời · ${meta.nhan}${hv ? ` · ${hv}` : ''}: ${tl}`.slice(0, 200),
         entityType: 'yeu_cau_duyet', entityId: id, dedupKey: `sua_tra_loi:${id}:${luc}`,
       });
@@ -900,7 +877,7 @@ export function huyQuyetDinh(p: Principal, id: number) {
       after: { trangThai: def.huyThanhDong ? 'tu_dong' : 'cho' } });
     if (yc.nguoi_xin != null && yc.nguoi_xin !== p.userId) {
       const hv = tenHocVien(conn, yc.hoc_vien_id);
-      notify({
+      notify({ nhom: 'biet',
         userId: yc.nguoi_xin, kind: 'duyet_ket_qua', title: `Head huỷ quyết định · ${meta.nhan}${hv ? ` · ${hv}` : ''} · ${def.huyThanhDong ? 'lần xử lý về như cũ' : 'chờ duyệt lại'}`.slice(0, 200),
         entityType: 'yeu_cau_duyet', entityId: id, dedupKey: `duyet_huy:${id}${duoi}`,
       });
