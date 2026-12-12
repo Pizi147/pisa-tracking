@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { O_KE_HOACH, nhanTuanKhoa, tenMonNgan, type KyNangKH, type MonGon, type OGon, type OKyNang } from '@shared/domain/index.ts';
+import { O_KE_HOACH, nhanTuanKhoa, tenMonNgan, tuanLich, type KyNangKH, type MonGon, type OGon, type OKyNang } from '@shared/domain/index.ts';
 import { ODiem } from '../../../ui/ODiem.tsx';
 import { BadgeHan } from '../../../ui/Nhan.tsx';
 import { kqOverall } from '../../students/GocLichThi.tsx';
@@ -16,7 +16,7 @@ import { t } from '@shared/i18n/index.ts';
  */
 const CHU_MON: Record<MonGon['loai'], string> = { co: t('có điểm'), cho: t('chưa có điểm'), tre: t('trễ chấm') };
 
-export function ODotGon({ o, kn, ct = null, nhan, ketQua, anDiem, khoa, chon, onMo, href, children }: {
+export function ODotGon({ o, kn, ct = null, nhan, ketQua, anDiem, khoa, chon, onMo, href, goc = null, children }: {
   o: OGon;
   /** Ô kỹ năng của đợt (thứ tự badge, môn dời vì vắng `doiTu`). */
   kn: Partial<Record<KyNangKH, OKyNang>>;
@@ -35,11 +35,15 @@ export function ODotGon({ o, kn, ct = null, nhan, ketQua, anDiem, khoa, chon, on
   href?: string | null;
   /** Dòng ghi chú lịch (sửa tại chỗ) — dưới ô, ngoài nút. */
   children?: ReactNode;
+  /** N204 ①: Thứ Hai tuần gốc của lượt — không môn nào còn ở tuần gốc thì dòng đầu "W3 NOV · dời →", các dòng tuần thật giữ bên dưới. */
+  goc?: string | null;
 }) {
   const kq = o.xong && ketQua ? ketQua : null;
   const nhanKhoa = khoa ? nhanTuanKhoa(khoa.tuan, khoa.khaiGiang, khoa.tongTuan) : null;
   const mon = O_KE_HOACH.filter((k) => kn[k]);
   const choCham = o.dong.some((d) => d.tt?.loai === 'cho');
+  const gocMa = goc && !o.huyHet ? tuanLich(goc) : null;
+  const dongGoc = gocMa && o.dong.some((d) => d.tuan) && !o.dong.some((d) => d.tuan === gocMa) ? gocMa : null;
   /* Một chữ trạng thái cho cả ô: trễ chấm > vắng chưa dời (dữ liệu trước N38) > kết quả vắng máy đã làm > chờ chấm > đang làm bài > chưa xếp tuần. */
   const tt: { chu: string; lop: string } | null = kq ? null
     : o.tt?.loai === 'tre' ? { chu: t('Quá hạn chấm'), lop: 'text-bad' }
@@ -51,6 +55,7 @@ export function ODotGon({ o, kn, ct = null, nhan, ketQua, anDiem, khoa, chon, on
     : o.dong.some((d) => d.tt?.loai === 'chua') ? { chu: t('Chưa xếp tuần'), lop: 'text-dim' } : null;
   const doc = [
     nhan,
+    dongGoc ? t('tuần gốc {goc}, dời sang', { goc: dongGoc }) : null,
     ...o.dong.map((d) => [d.tuanDu ?? t('chưa xếp'), ...d.mon.map((m) => `${m.ten} ${CHU_MON[m.loai]}`)].join(' ')),
     kq ? `${kq.dat === null ? '' : kq.dat ? '✓ ' : '✗ '}${t('Overall')} ${fmtBand(kq.ovr)}${kq.kyVong != null ? ` · ${t('kỳ vọng')} ${fmtBand(kq.kyVong)}` : ''}` : tt?.chu,
     o.khongThi, tt?.chu === o.vang ? null : o.vang,
@@ -60,6 +65,7 @@ export function ODotGon({ o, kn, ct = null, nhan, ketQua, anDiem, khoa, chon, on
   const noi = (
     <>
       {o.huyHet && <span className="o-kh-hang"><span className="o-kh-tuan text-faint">{o.tuan ?? '—'}</span></span>}
+      {dongGoc && <span className="o-kh-hang"><span className="o-kh-tuan">{dongGoc}<span className="font-medium text-faint"> · {t('dời →')}</span></span></span>}
       {o.dong.map((d, i) => {
         const coMat = new Map(d.mon.map((m) => [m.k, m]));
         return (

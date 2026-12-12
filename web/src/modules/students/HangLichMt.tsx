@@ -30,6 +30,8 @@ export type HangMt = {
     kn: Partial<Record<KyNangKH, OKyNang>>;
     /** T2 (PR-MTa): kết quả đã huỷ do dời vượt, còn khôi phục được — `null` khi không có. */
     ketQuaHuy?: KetQuaHuy | null;
+    /** N204 ①: Thứ Hai tuần gốc (ô MT ghi `W3 NOV → W1 DEC` khi khác). */
+    goc?: string | null;
   } | null;
   /** PR-OV4a: số MT này chỉ có lượt đã huỷ — hàng "Đã huỷ", Quản lý Khôi phục. */
   huy?: { attemptId: number } | null;
@@ -108,7 +110,7 @@ export function HangLichMt({ h, bang, hocVien, homNay, ngayThi = null, moDiem, o
     <>
       <tr className="row-hover" data-hang-mt>
         <td className="td whitespace-nowrap">
-          <OMt v={{ so: h.attemptNo, attemptId: l?.attemptId ?? null, kn: l?.kn ?? {}, cu: !!l?.lichSu }} homNay={homNay} huy={!l && !!h.huy} />
+          <OMt v={{ so: h.attemptNo, attemptId: l?.attemptId ?? null, kn: l?.kn ?? {}, cu: !!l?.lichSu, goc: l?.goc ?? null }} homNay={homNay} huy={!l && !!h.huy} />
           {l?.kyVong != null && <span className="block text-xs tabular-nums text-slate-500">{t('kỳ vọng {band}', { band: fmtBand(l.kyVong) })}</span>}
           {/* MT-QUA-THI: cột đầu — luôn thấy cả khi bảng cuộn ngang (375). */}
           {sauThi && <span className="block text-xs font-semibold text-late">{t('Sau ngày thi')}</span>}
