@@ -12,7 +12,7 @@ import { lopChuCase, suggestCaseOwner } from './owner.ts';
 import { LOAI_CHO_SQL } from './hanChuyenLop.ts';
 import { examPlanOf } from '../fasttrack/cycles.ts';
 import { routeCuaLuot } from '../fasttrack/attempts.ts';
-import { addIssues, caseAccess, caseCuaPa, caseDetail, caseTitleOf, coTheXacNhanCase, maNhomCuaCase, moLaiRoiLam, suaPa } from './cases.ts';
+import { addIssues, caseAccess, caseCuaPa, caseDetail, caseTitleOf, coTheXacNhanCase, ctCuaCase, maNhomCuaCase, moLaiRoiLam, suaPa } from './cases.ts';
 import { chenPa } from './taoPa.ts';
 import { mondayOf } from '../platform/week.ts';
 import { conLaiMs } from '../platform/hanGio.ts';
@@ -415,7 +415,7 @@ export function xacNhanCase(p: Principal, caseId: number, input: {
   /* RKC-2b: chờ QL duyệt "Không cần theo dõi" → hỏi; đồng ý = rút đề nghị đó cùng giao dịch Xác nhận. */
   const rutKtd = !!st.choDuyetKhongTheoDoi;
   if (rutKtd) canXacNhan(CAU_RUT_KTD, undefined, NUT_RUT_KTD);
-  const ct = c.cycle_id ? (conn.prepare('SELECT programme_code ct FROM learning_cycles WHERE id = ?').get(c.cycle_id) as any)?.ct ?? null : null;
+  const ct = ctCuaCase(c.goc_programme_code, c.cycle_id);   // N213a: chương trình GỐC của Case như panel (Case G+V của em đã lên BE → bộ G+V)
   const nhom = input.nhom === undefined || input.nhom === null ? (input.primaryCode ? [String(input.primaryCode)] : []) : input.nhom;
   if (!Array.isArray(nhom) || !nhom.every((x) => typeof x === 'string')) throw badRequest('Nhóm nguyên nhân không hợp lệ.');
   if (new Set(nhom).size !== nhom.length) throw badRequest('Nhóm nguyên nhân bị trùng.');

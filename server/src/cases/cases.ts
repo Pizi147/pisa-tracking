@@ -1551,7 +1551,7 @@ export function suaCase(p: Principal, caseId: number, input: {
   const chinh = conn.prepare(`SELECT * FROM case_issues WHERE case_id = ? AND role = 'primary' ORDER BY id LIMIT 1`).get(caseId) as any;
   /* Case MT: mô tả đang đi theo nhận xét của bài (`created_by` NULL). Người sửa mô tả / nhóm ở đây → tách hẳn (`created_by` = người sửa), nhận xét sau không đè. */
   const theoNhanXet = st.laMt && !!chinh && chinh.created_by == null;
-  const ct: string | null = c.goc_programme_code ?? (c.eff_cycle_id ? programmeCodeOfCycle(c.eff_cycle_id) : null);
+  const ct = ctCuaCase(c.goc_programme_code, c.eff_cycle_id);
   const topic: string = input.topic === undefined || input.topic === null ? c.topic : String(input.topic).trim();
   const doiKyNang = topic !== c.topic;
   /* SV-NX-CASE: chỉ coi là sửa mô tả khi CÓ gửi nhóm / mô tả — Case MT chưa mô tả mà chỉ đổi tên / mức độ không bị đòi mô tả. */
@@ -2522,7 +2522,7 @@ export function caseDetail(p: Principal, caseId: number) {
     : null;
   /* PR-DEPLOY (0b-3): chương trình GỐC của Case (lúc mở) trước, rồi mới tới chương trình lộ trình — Case "G+V" của em đã lên BE vẫn ghi "G+V", bộ nguyên nhân của FOU.
      CAU-HINH-CASE-SOS: cũng là bên (FT / lớp thường) của tên nhóm nguyên nhân. */
-  const ctCase: string | null = c.goc_programme_code ?? (cycle ? cycle.programme_code ?? programmeCodeOfCycle(cycle.id) : null);
+  const ctCase = ctCuaCase(c.goc_programme_code ?? cycle?.programme_code, c.eff_cycle_id);   // N213a: cùng hàm máy chủ dùng kiểm nhóm nguyên nhân
 
   const issues = (conn
     .prepare(
@@ -5533,6 +5533,16 @@ export function mtKeTheoPa(caseId: number): (iv: { created_at: string }) => numb
 
 /** CAU-HINH-CASE-SOS: phiên bản nhóm nguyên nhân ghi vào `case_issues.taxonomy_version` (bản gốc = 1 như dữ liệu cũ). */
 export const pbNguyenNhan = (): number => cauHinh('nguyen_nhan').id || 1;
+/**
+ * N213a (chủ SP 13/12): chương trình của Case — GỐC lúc mở (`goc_programme_code`, PR-DEPLOY 0b-3) trước, rồi lộ trình. MỘT hàm cho panel (`caseDetail`) và mọi
+ * chỗ kiểm nhóm nguyên nhân (`xacNhanCase`, `suaCase`, nhận xét ô) — trước đây máy chủ kiểm theo lộ trình mới (BE) trong khi panel đưa nhóm G+V của FOU → 400.
+ * Có gốc (mọi Case từ PR-DEPLOY): 0 câu; không có: một câu theo lộ trình.
+ */
+export function ctCuaCase(goc: string | null | undefined, cycleId: number | null | undefined): string | null {
+  if (goc) return goc;
+  if (!cycleId) return null;
+  return (db().prepare('SELECT programme_code FROM learning_cycles WHERE id = ?').get(cycleId) as any)?.programme_code ?? programmeCodeOfCycle(cycleId);
+}
 /** Mã nhóm đang gắn trên Case — sửa / xác nhận Case giữ được nhóm Quản trị đã ẩn. */
 export const maNhomCuaCase = (caseId: number): string[] =>
   (db().prepare('SELECT taxonomy_code FROM case_issues WHERE case_id = ?').all(caseId) as any[]).map((x) => x.taxonomy_code as string);
