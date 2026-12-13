@@ -46,7 +46,7 @@ import { chenPa } from './taoPa.ts';
 import { ganMoTaTuO } from './nguyenNhanO.ts';
 import { quyenPhuTrachS } from '../fasttrack/attempts.ts';
 import { nguoiGiuKetQua, type DongGiuKetQua } from './giuKetQua.ts';
-import { LOAI_CHO_SQL, caseDangGiu, ctxLopNhan } from './hanChuyenLop.ts';
+import { LOAI_CHO_SQL, caseDangGiu, ctxLopNhan, giuMatVai } from './hanChuyenLop.ts';
 import { NAP_DIEU_CHINH, apDungDieuChinh, chuanHoaDieuChinh, daDayCua, ghiBanDieuChinh, lichSuDieuChinhCuaCase, nguoiSauSua, soBuoiMoi } from './planRevisions.ts';
 import { chuanHoaNguoiThucHien } from './nguoiThucHien.ts';
 import { CAU_RUT_KTD, NUT_RUT_KTD, chanPaSauXacNhan, kiemNoiDungCase, mtCuoiNho, nhatKyXacNhan, rutKhongTheoDoiTrongTx, napTenGiua, tenGiuaCua, traXacNhanNgam, xacNhanCase } from './sosAuto.ts';
@@ -516,6 +516,8 @@ function giuNguoiKhac(p: Principal, caseId: number | null | undefined, c: { clas
 }
 export function suaDuocCase(p: Principal, c: { id?: number; class_id?: number | null; eff_student_id?: number | null; topic?: string | null; owner_user_id?: number | null }): boolean {
   if (giuNguoiKhac(p, c.id, c)) return false;
+  /* rà A2 (2): người GIỮ Case (N140) làm được ⇔ còn làm theo CÙNG điều kiện Head làm thay (`giuMatVai` — `GIU_CON_LAM_SQL`): mất vai thì Head làm, không kẹt hai phía. */
+  if (c.id != null && caseDangGiu().theoCase.get(c.id) === p.userId && !can(p, PERMISSIONS.CASE_APPROVE, ctxLopNhan(c.eff_student_id))) return !giuMatVai().has(c.id);
   return can(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c));
 }
 /** Như `require_(SOS_EDIT)` nhưng theo `suaDuocCase` — câu lỗi + gợi ý quyền giữ nguyên. */

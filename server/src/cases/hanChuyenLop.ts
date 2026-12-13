@@ -206,6 +206,14 @@ export function caseDangGiu(): { theoCase: ReadonlyMap<number, number>; theoPa: 
 }
 
 /**
+ * Rà A2 (2): MỘT điều kiện "người giữ còn làm được Case" — tài khoản hoạt động + vai đang hiệu lực CÓ `sos.edit` phủ chi nhánh `cn` (chi nhánh lớp em đang học,
+ * không có → hồ sơ em). Dùng ở `giuMatVai`, `banGiaoCaseCho` (`cu_con_lam`) và `suaDuocCase` (qua `giuMatVai`) — trước ba chỗ xét ba chi nhánh / mọi vai.
+ */
+export const GIU_CON_LAM_SQL = (uid: string, cn: string) => `EXISTS (SELECT 1 FROM users u_g JOIN user_roles ur_g ON ur_g.user_id = u_g.id
+  JOIN role_permissions rp_g ON rp_g.role_id = ur_g.role_id JOIN permissions pm_g ON pm_g.id = rp_g.permission_id AND pm_g.key = 'sos.edit'
+  WHERE u_g.id = ${uid} AND u_g.status = 'active' AND u_g.deleted_at IS NULL AND ur_g.status = 'active' AND (ur_g.branch_id IS NULL OR ur_g.branch_id = ${cn}))`;
+
+/**
  * N219 A2 (đảo rà #2683 (1) — trái N140 + khuôn N219: "kể cả khi GV cũ hết vai — người quản lý xử lý thay, ghi đúng người thực hiện"): Case đang GIỮ mà người giữ
  * không còn vai ở chi nhánh của em (lớp đang học, không có → hồ sơ em) → Head chi nhánh đó làm thay kỳ cuối (Công việc "Làm thay {tên}"); sổ vẫn ghi người giữ.
  * 0 câu khi không Case nào đang giữ; một câu cho cả lô, nhớ theo bảng.
@@ -219,8 +227,7 @@ export function giuMatVai(): ReadonlyMap<number, { nguoiCu: number; ten: string;
                     AND e.status IN ('active', 'paused') ORDER BY e.id DESC LIMIT 1), s.branch_id) AS cn
       FROM json_each(?) j JOIN sos_cases sc ON sc.id = json_extract(j.value, '$[0]') LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
       LEFT JOIN students s ON s.id = COALESCE(sc.student_id, a.student_id)) t JOIN users u ON u.id = t.nguoi_cu
-     WHERE NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id AND u.status = 'active' AND u.deleted_at IS NULL AND ur.status = 'active'
-                         AND (ur.branch_id IS NULL OR ur.branch_id = t.cn))`).all(JSON.stringify([...theoCase])) as any[])
+     WHERE NOT ${GIU_CON_LAM_SQL('u.id', 't.cn')}`).all(JSON.stringify([...theoCase])) as any[])
     .map((r) => [r.id as number, { nguoiCu: r.nguoi_cu as number, ten: r.full_name as string, cn: (r.cn ?? null) as number | null }])));
 }
 
@@ -280,8 +287,7 @@ export function banGiaoCaseCho(caseIds?: readonly number[], luc = nowIso(), /** 
   const conn = db();
   /* N219 A2 (đảo rà #2683 (1)): GV cũ nghỉ / mất vai vẫn GIỮ tới hết kỳ cuối — Head làm thay (`giuMatVai`), hoặc Head "Bàn giao ngay" (K2). */
   const cho = conn.prepare(`SELECT t.*, (SELECT c.is_fast_track FROM classes c WHERE c.id = t.lop) AS ft_lop, COALESCE((SELECT c.branch_id FROM classes c WHERE c.id = t.lop), t.cn) AS cn_em,
-      EXISTS (SELECT 1 FROM users u JOIN user_roles ur ON ur.user_id = u.id WHERE u.id = t.nguoi_cu AND u.status = 'active' AND u.deleted_at IS NULL AND ur.status = 'active'
-        AND (ur.branch_id IS NULL OR ur.branch_id = COALESCE((SELECT c.branch_id FROM classes c WHERE c.id = t.lop), t.cn))) AS cu_con_lam
+      ${GIU_CON_LAM_SQL('t.nguoi_cu', 'COALESCE((SELECT c_l.branch_id FROM classes c_l WHERE c_l.id = t.lop), t.cn)')} AS cu_con_lam
     FROM (SELECT h.id AS hid, h.loai, h.han_cu, h.viec_id AS case_id, h.nguoi_cu, h.ngay, sc.owner_user_id,
         CASE WHEN EXISTS (SELECT 1 FROM users u JOIN user_roles ur ON ur.user_id = u.id WHERE u.id = h.nguoi_moi AND u.status = 'active' AND u.deleted_at IS NULL
                             AND ur.status = 'active') THEN h.nguoi_moi END AS nguoi_chon, sc.status, sc.category, sc.topic, sc.goc_programme_code,

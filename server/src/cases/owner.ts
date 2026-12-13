@@ -67,8 +67,10 @@ export function phanCongCuaLuot(classIdLuot: number | null, studentId: number): 
   return nhoTheoBang(['enrollments', 'teacher_assignments', 'users', 'user_roles', 'classes'], `pc-luot:${classIdLuot}:${studentId}`, () => {
     if (classIdLuot) {
       const g = db().prepare('SELECT status, ended_at FROM enrollments WHERE student_id = ? AND class_id = ? ORDER BY id DESC LIMIT 1').get(studentId, classIdLuot) as any;
-      const roi = g && g.status !== 'active' && g.status !== 'paused' && g.ended_at ? String(g.ended_at).slice(0, 10) : null;
-      const ds = roi ? phanCongLucRoi(classIdLuot, roi) : phanCongLop(classIdLuot);
+      const daRoi = !!g && g.status !== 'active' && g.status !== 'paused';
+      const roi = daRoi && g.ended_at ? String(g.ended_at).slice(0, 10) : null;
+      /* rà A2 (5): đã rời mà không ngày rời (bản thật: 110 dòng completed, bảng không có updated_at) → không lấy phân công HÔM NAY của lớp cũ; xuống lớp đang học. */
+      const ds = roi ? phanCongLucRoi(classIdLuot, roi) : daRoi ? [] : phanCongLop(classIdLuot);
       if (ds.length) return ds;
     }
     const cur = db().prepare(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1`).get(studentId) as any;
