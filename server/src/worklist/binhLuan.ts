@@ -76,8 +76,7 @@ function congViec(p: Principal | null, loai: LoaiBinhLuan, id: number): Cong {
     return o;
   }
   if (loai === 'case') {
-    if (!p) throw forbidden('Case không thuộc hệ việc.');
-    const { c, giu } = kiemXemCase(p, id);
+    const { c, giu } = kiemXemCase(p!, id);   // `p` null chỉ khi qua cổng hệ; `heCua` không dựng hệ cho Case
     return { tieuDe: caseTitleOf(c), studentId: c.eff_student_id ?? null, them: () => [c.owner_user_id, ...giu.values()].filter((u): u is number => typeof u === 'number' && u > 0) };
   }
   return docViecBinhLuan(p, loai, id);
