@@ -706,7 +706,7 @@ function s5(v: number | null | undefined): string { return v == null ? '' : Stri
 function oCuaLoi(m: string): { khoa: string; nhan: string } | null {
   /* Câu lỗi đã qua dich() ở api.ts: so cả tên ô tiếng Việt lẫn bản dịch. */
   const o: [string, string][] = [['Họ tên', 'ho-ten'], ['Ngày sinh', 'ngay-sinh'], ['Email', 'email'], ['TVV', 'tvv'], ['Dự kiến thi', 'thi'],
-    ['Điểm đầu vào', 'dau-vao'], ['SĐT HV', 'phone'], ['SĐT phụ huynh', 'parentPhone']];
+    ['Điểm đầu vào', 'dau-vao'], ['SĐT HV', 'phone'], ['SĐT phụ huynh', 'parentPhone'], ['Tuần bắt đầu', 'tuan']];
   const x = o.find(([vi]) => m.startsWith(vi) || m.startsWith(dichChu(vi)));
   if (!x) return m.includes('Target') ? { khoa: 'target', nhan: 'Target' } : null;
   return { khoa: x[1], nhan: dichChu(x[0] === 'SĐT HV' ? NHAN_LIEN_HE.phone : x[0] === 'SĐT phụ huynh' ? NHAN_LIEN_HE.parentPhone : x[0]) };

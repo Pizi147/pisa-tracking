@@ -219,6 +219,23 @@ export function docTuanBatDau(c: any, v: unknown): string {
   return mondayOf(w.iso);
 }
 
+/**
+ * N221 ⓑ (chủ SP 14/12): Tuần bắt đầu (Thứ Hai `tuanMoi`) không được SỚM HƠN tuần lộ trình trước của em kết thúc (lộ trình `seq` liền trước, đã có
+ * `ended_at`). Vai khác Quản trị → 400 `TUAN_TRUOC_LO_TRINH_TRUOC`; Quản trị bỏ qua ("luôn có đường lui") — trả tuần kết thúc để nơi gọi ghi nhật ký.
+ * Chỉ gọi khi tuần ĐỔI (dữ liệu cũ không bị chặn). Chung cho `updateCycle` và xem trước Sửa cả lớp.
+ */
+export function kiemTuanSauLoTrinhTruoc(p: Principal, c: { student_id: number; seq: number }, tuanMoi: string,
+  /** Lộ trình trước đã nạp sẵn (Sửa cả lớp — không đọc thêm); không truyền = đọc một câu. */
+  truoc: { ended_at: string | null } | null | undefined = db().prepare('SELECT ended_at FROM learning_cycles WHERE student_id = ? AND seq < ? ORDER BY seq DESC LIMIT 1')
+    .get(c.student_id, c.seq) as { ended_at: string | null } | undefined): string | null {
+  const som = truoc?.ended_at ? mondayOf(String(truoc.ended_at).slice(0, 10)) : null;
+  if (!som || tuanMoi >= som) return null;
+  if (p.roleKeys.includes('system_admin')) return som;
+  const tuan = tuanLich(som, demoToday());
+  throw loiHttp(400, 'Tuần bắt đầu: là tuần em vào lộ trình này — lộ trình trước kết thúc {tuan}, sớm nhất gõ được {tuan}. Cần sớm hơn: nhờ Quản trị.',
+    { tuan }, { ma: 'TUAN_TRUOC_LO_TRINH_TRUOC', somNhat: som });
+}
+
 /** Ô Dự kiến thi (T9) → ngày ISO / tháng `yyyy-mm` / `null` (trống = xoá); sai → 400. Cận năm chỉ khi ĐỔI. Chung cho `updateCycle` và PR-SL. */
 export function docDuKienThi(c: any, v: unknown): string | null {
   const t = docNgayNhap(v, demoToday(), { choThang: true });
@@ -295,13 +312,17 @@ export function updateCycle(p: Principal, cycleId: number, patch: any) {
    * Cùng cận năm cho tuần / tháng gửi THẲNG (StudentPlanPanel gửi `startPeriodId`, `examPeriodId`; API cũ gửi `examMonth`) — cũng chỉ
    * khi đổi. Id tuần không có thật để vòng ghi bên dưới báo như cũ.
    */
+  let tuanBdMoi: string | null = null;   // N221 ⓑ: tuần bắt đầu mới (chỉ khi đổi) — lấy luôn ở vòng này, không đọc tuần lần nữa
   for (const [k, cot, nhan] of [['startPeriodId', 'start_period_id', 'Tuần bắt đầu'], ['examPeriodId', 'exam_period_id', 'Dự kiến thi']] as const) {
     const v = patch[k];
     if (v == null || v === '' || Number(v) === c[cot]) continue;
     const tuan = periodById(Number(v))?.weekStart;
+    if (k === 'startPeriodId') tuanBdMoi = tuan ?? null;
     const loi = tuan ? docNgayNhap(tuan, demoToday(), can).loi : null;
     if (loi) throw badRequest(`${nhan}: ${loi}`);
   }
+  /* N221 ⓑ: mọi đường gửi tuần (startWeek đã suy thành startPeriodId ở trên). */
+  const vuotTruoc = tuanBdMoi ? kiemTuanSauLoTrinhTruoc(p, c, tuanBdMoi) : null;
   const thang = patch.examMonth ? String(patch.examMonth).slice(0, 7) : null;
   if (thang && thang !== c.exam_month && /^\d{4}-\d{2}$/.test(thang)) {
     const loi = docNgayNhap(thang, demoToday(), { choThang: true, ...can }).loi;
@@ -395,7 +416,8 @@ export function updateCycle(p: Principal, cycleId: number, patch: any) {
    * mốc mới. Q6: đây là LUẬT hệ thống, không phải thao tác xếp tuần — chạy cả khi người sửa là GVCN (trước đây nuốt lỗi quyền im lặng).
    */
   if (patch.startPeriodId !== undefined && patch.startPeriodId !== c.start_period_id && after?.start_period_id) {
-    const r = apLichMacDinh(cycleId, p.userId, { theoMoc: true });
+    /* N221 ⓐ (chủ SP 14/12, mọi vai): không dời MT về tuần đã qua — cùng luật `doiLoTrinh` (lượt đang ở tuần đã qua cũng đứng yên). */
+    const r = apLichMacDinh(cycleId, p.userId, { theoMoc: true, khongVeQua: true });
     if (r.moved.length) {
       const homNay = demoToday();
       addJourney({
@@ -407,8 +429,10 @@ export function updateCycle(p: Principal, cycleId: number, patch: any) {
     }
   }
 
+  /* N221 ⓑ: Quản trị gõ sớm hơn lộ trình trước → ghi rõ trong nhật ký (Lịch sử sửa hiện ở dòng nguồn). */
+  const ghiVuot = vuotTruoc ? `Quản trị gõ Tuần bắt đầu sớm hơn lộ trình trước (kết thúc ${tuanLich(vuotTruoc, demoToday())})` : null;
   writeAudit({ actorUserId: p.userId, action: 'cycle.update', entityType: 'learning_cycle', entityId: cycleId,
-    before: c, after });
+    before: c, after: ghiVuot ? { ...after, _nguon: ghiVuot, _somHonLoTrinhTruoc: vuotTruoc } : after });
   return after;
 }
 
