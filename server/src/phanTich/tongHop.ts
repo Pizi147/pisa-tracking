@@ -327,9 +327,10 @@ export function lopKetThucCoLuot(p: Principal, soTuan: number, branchId: number 
 /** Tính bảng một lần, dùng cho cả số (`tongHop`) lẫn tập bài (Chi nhánh V2 · Cuối khoá theo em). */
 export const tinhTongHop = (p: Principal, f: FilterTongHop) => tinh(p, f);
 export function tongHop(p: Principal, f: FilterTongHop, r = tinh(p, f), goc: Principal = p): TongHopKetQua {
-  /* N218: dòng nằm TRỌN ngoài phạm vi Phân tích thật của người gọi → ô Case hiện số, không mở được. */
+  /* N218 · G-10: dòng có chi nhánh NGOÀI phạm vi Phân tích thật của người gọi → ô Case hiện số (mọi chi nhánh), không mở được: danh sách chỉ lọc theo
+     phạm vi đó nên sẽ lệch số (người kiêm vai: dòng tuần / đợt / Tổng gộp nhiều chi nhánh). */
   const that = goc === p ? null : scopeFor(goc, PERMISSIONS.ANALYSIS_VIEW);
-  const ngoai = (cn: Iterable<number>) => !!that && !that.all && ![...cn].some((id) => that.branchIds.includes(id));
+  const ngoai = (cn: Iterable<number>) => !!that && !that.all && [...cn].some((id) => !that.branchIds.includes(id));
   /* OV-12d: `choDuyetQuaHan` đi kèm (⚠ n của cột Chờ duyệt), không phải cột riêng. */
   const cols = cotTongHopFor(r.ct).map((c) => c.khoa);
   const oCols = [...cotExcel(r.ct).map((c) => c.khoa), 'choDuyetQuaHan'];   // PT-LOP-THUONG: tính cả cột Excel cũ (Checkpoint, Mini Test, Xử lý)   // cột ghép "HV - Case" mang hai số: hvCoCase và case
