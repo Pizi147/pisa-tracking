@@ -705,7 +705,7 @@ function giuViec(p: Principal, permission: string, ctx: Ctx): boolean {
     `SELECT 1 FROM teacher_assignments ta JOIN enrollments e ON e.class_id = ta.class_id AND e.student_id = ?
       WHERE ta.user_id = ? AND ta.status IN ('active', 'ended')
         AND COALESCE(substr(e.ended_at, 1, 10), '9999') > substr(e.started_at, 1, 10)   -- rà A2 (3): bỏ ghi danh huỷ (chưa học ngày nào)
-        AND ta.effective_from < COALESCE(substr(e.ended_at, 1, 10), '9999') AND COALESCE(ta.effective_to, '9999') >= substr(e.started_at, 1, 10)   -- dạy TRONG lúc em học lớp đó (C02)
+        AND ta.effective_from < COALESCE(substr(e.ended_at, 1, 10), '9999') AND COALESCE(ta.effective_to, '9999') >= substr(e.started_at, 1, 10)   -- dạy TRONG lúc HV học lớp đó (C02)
         AND (CASE WHEN ? IS NULL THEN ta.is_core = 1 ELSE ta.skill IN (?, CASE WHEN ? IN ('writing1', 'writing2') THEN 'writing' END) END) LIMIT 1`,
   ).get(sid, p.userId, skill, skill, skill));
 }
