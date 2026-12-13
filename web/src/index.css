@@ -3194,10 +3194,6 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
   details.ls.muc-pn[open] > summary { border-bottom: 0; margin-bottom: 8px; }
 }
 
-/* N55 (chủ SP 19/11): tên học viên KHÔNG BAO GIỜ bị cắt "…" — hết chỗ thì xuống dòng ở chỗ cách. Ngoài @layer để thắng `truncate` /
-   `whitespace-nowrap` / `line-clamp` và luật cắt chung của ô bảng (`.bang td[data-kieu="ten"]`). Phép kiểm nguồn: `scripts/kiem-ten-hv.mjs`. */
-.ten-hv { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; -webkit-line-clamp: none; }
-
 /*
  * PR-TB3 NHẮC VIỆC (N209 4.1–4.2, mockup `thiet-ke/2026-12-12-nhac-viec/nhac-viec.css` — chủ SP duyệt 12/12): nút tròn góc dưới trái, hộp 3 tab neo trên nút,
  * pop-up tin mới trên nút 12 px. ≥ 768: nút 52 · mép 20. < 768 (có thanh dưới 57): nút 56 · mép 12, đứng trên thanh; hộp = tấm đáy ≤ 86 %, nút ẩn khi tấm mở.
@@ -3304,3 +3300,7 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
     html[data-ban-phim] main[data-nv] .chan-dinh-375 { bottom: calc(var(--ban-phim) - 145px); }
   }
 }
+
+/* N55 (chủ SP 19/11): tên học viên KHÔNG BAO GIỜ bị cắt "…" — hết chỗ thì xuống dòng ở chỗ cách. Ngoài @layer để thắng `truncate` /
+   `whitespace-nowrap` / `line-clamp` và luật cắt chung của ô bảng (`.bang td[data-kieu="ten"]`). Phép kiểm nguồn: `scripts/kiem-ten-hv.mjs`. */
+.ten-hv { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; -webkit-line-clamp: none; }
