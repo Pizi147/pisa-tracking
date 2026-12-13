@@ -882,6 +882,15 @@ export function viecMoCuaTuyen(keys: readonly KhoaTuyen[], mon = true): Map<stri
   return ra;
 }
 
+/** N220: người giữ / làm một bước + phụ trách chính, và khoá việc của các bước — hệ việc để mở bình luận. Bước ○ giữ theo VAI cả chi nhánh không tính (như `coMat`). */
+export function nguoiCuaTuyen(keys: readonly KhoaTuyen[]): { ids: number[]; viec: [string, number][] } {
+  const ts = dungLo(keys);
+  return {
+    ids: ts.flatMap((t) => [...(t.chinh?.id ? [t.chinh.id] : []), ...t.buoc.flatMap((b) => (b.vai && b.trangThai === 'cho' ? [] : [...b.ids, ...b.lam]))]),
+    viec: ts.flatMap((t) => t.buoc.flatMap((b) => (b.viec ? (b.viec.cung ?? [b.viec.id]).map((id): [string, number] => [b.viec!.loai, id]) : []))),
+  };
+}
+
 /** Tuyến người xem được (C3) — lô; tuyến ngoài quyền bị bỏ (đường panel: trường `tuyen` null). */
 export function dungTuyenLo(p: Principal, keys: readonly KhoaTuyen[]): Tuyen[] {
   return dungLo(keys).filter((t) => xemKhung(p, t)).map((t) => xuat(p, t));

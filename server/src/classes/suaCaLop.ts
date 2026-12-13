@@ -8,7 +8,7 @@ import { can, napTruocPhamVi, require_, vaiTaiChiNhanh, vaiVoiEm, type Ctx, type
 import { HttpError, badRequest, forbidden, kiemKieuO, loi, loi as loiHttp, notFound, nowIso } from '../util.ts';
 import { chanDoiLienHe, chuanHoaSuaHoSo, docDauVao, docGrammar, dsTvv, kiemTvvCungChiNhanh, updateStudent } from '../students/students.ts';
 import {
-  docDuKienThi, docTargetCua, docTuanBatDau, duocDoiTarget, loiDoiTarget, reviseTarget, updateCycle,
+  docDuKienThi, docTargetCua, docTuanBatDau, kiemTuanSauLoTrinhTruoc, duocDoiTarget, loiDoiTarget, reviseTarget, updateCycle,
 } from '../fasttrack/cycles.ts';
 import { donKhoaGuiCu, laLopThuong } from './intake.ts';
 import { lichMtCua } from './schedule.ts';
@@ -58,6 +58,7 @@ function emVaLoTrinh(classId: number, ids: number[] | null) {
   const conn = db();
   const em = new Map<number, any>();
   const loTrinh = new Map<number, any>();
+  const moiLoTrinh = new Map<number, any[]>();   // N221: mọi lộ trình của em (theo seq)
   const dsEm = ids === null
     ? (conn.prepare(`SELECT s.id FROM students s JOIN enrollments e ON e.student_id = s.id
         WHERE e.class_id = ? AND e.status = 'active'`).all(classId) as any[]).map((r) => r.id as number)
@@ -66,8 +67,12 @@ function emVaLoTrinh(classId: number, ids: number[] | null) {
     for (const s of conn.prepare(`SELECT s.id, s.full_name, s.dob, s.email, s.consultant_user_id, s.consultant_name, s.phone, s.parent_name, s.parent_relation, s.parent_phone
         FROM students s JOIN enrollments e ON e.student_id = s.id
         WHERE e.class_id = ? AND e.status = 'active' AND s.id IN (${ph})`).all(classId, ...lo) as any[]) em.set(s.id, s);
-    for (const c of conn.prepare(`SELECT * FROM learning_cycles WHERE student_id IN (${ph}) ORDER BY (status = 'active') ASC, seq ASC`)
-      .all(...lo) as any[]) loTrinh.set(c.student_id, c);
+    /* N221 ⓑ: giữ mọi lộ trình của em (lộ trình trước) + tuần bắt đầu đang lưu — kiểm Tuần bắt đầu không đọc thêm câu nào. */
+    for (const c of conn.prepare(`SELECT *, (SELECT p.week_start FROM report_periods p WHERE p.id = learning_cycles.start_period_id) AS tuan_bd
+        FROM learning_cycles WHERE student_id IN (${ph}) ORDER BY (status = 'active') ASC, seq ASC`).all(...lo) as any[]) {
+      loTrinh.set(c.student_id, c);
+      (moiLoTrinh.get(c.student_id) ?? moiLoTrinh.set(c.student_id, []).get(c.student_id)!).push(c);
+    }
   });
   /* N195: ô đầu vào hiện ĐÚNG giá trị hồ sơ đang hiện (`dauVaoCua` — MT liên kết trước, không thì cột `baseline_*`). Điểm MT liên kết: một câu, chỉ khi có em như vậy. */
   const idMt = [...new Set([...loTrinh.values()].map((c) => c.baseline_attempt_id).filter((v): v is number => v != null))];
@@ -78,7 +83,9 @@ function emVaLoTrinh(classId: number, ids: number[] | null) {
     }
   }
   const dauVao = (c: any) => (c ? dauVaoCua(c, c.baseline_attempt_id ? diemMt.get(c.baseline_attempt_id) : undefined) : null);
-  return { em, loTrinh, dauVao };
+  /* N221 ⓑ: lộ trình liền trước (seq nhỏ hơn gần nhất) của lộ trình `c`. */
+  const truocCua = (c: any) => (moiLoTrinh.get(c.student_id) ?? []).filter((x) => x.seq < c.seq).sort((a, b) => b.seq - a.seq)[0] ?? null;
+  return { em, loTrinh, dauVao, truocCua };
 }
 
 /** N195: bảy ô đầu vào của Sửa cả lớp (Overall · L · R · W1 · W2 · W gộp · S) ↔ khoá của `docDauVao`. W gộp chỉ khi không có W1 / W2 (có thì W tính từ hai bài). */
@@ -162,7 +169,7 @@ function kiemLo(p: Principal, classId: number, input: DauVao) {
   if (sai) throw loiHttp(400, 'Mã học viên "{studentId}" không hợp lệ.', { studentId: String(sai.studentId) });
   const lap = ids.find((id, i) => ids.indexOf(id) !== i);
   if (lap !== undefined) throw loiHttp(400, 'Học viên #{lap} có hai dòng trong lô.', { lap });
-  const { em, loTrinh, dauVao: dauVaoEm } = emVaLoTrinh(cls.id, ids.filter(Number.isInteger));
+  const { em, loTrinh, dauVao: dauVaoEm, truocCua } = emVaLoTrinh(cls.id, ids.filter(Number.isInteger));
 
   const dong = input.rows.map((r, i) => {
     const s = em.get(ids[i]);
@@ -206,7 +213,11 @@ function kiemLo(p: Principal, classId: number, input: DauVao) {
     /* Q3 (chủ SP 14/10): ngày sinh, email không bắt buộc — thiếu thì vào "Thiếu thông tin" (`missingForStudent`), TVV bổ sung sau. */
     if (LO_TRINH.some((k) => r[k] !== undefined) && !c) issues.push({ row: i + 1, field: 'studentId', message: 'Học viên chưa có lộ trình.', muc: 'loi' });
     let tuanMoi: string | undefined;
-    if (c && r.startWeek !== undefined) tuanMoi = thu('startWeek', () => docTuanBatDau(c, r.startWeek));
+    if (c && r.startWeek !== undefined) tuanMoi = thu('startWeek', () => {
+      const w = docTuanBatDau(c, r.startWeek);
+      if (c.tuan_bd !== w) kiemTuanSauLoTrinhTruoc(p, c, w, truocCua(c));   // N221 ⓑ: cùng hàm lúc lưu, chỉ khi tuần đổi
+      return w;
+    });
     if (c && r.examDate !== undefined) thu('examDate', () => docDuKienThi(c, r.examDate));
     /* P8 (N13; N155 chủ SP 08/12: cả lớp thường — môn của chương trình); rỗng / lạ → lỗi tại ô. Tóm tắt "Khi lưu" cùng hàm lúc lưu (`apMonDangKy` xem trước). */
     let monTom: TomTatMon | undefined;
@@ -267,7 +278,8 @@ function kiemLo(p: Principal, classId: number, input: DauVao) {
   const doiTuan = dong.filter((x) => x.c?.route && x.tuanMoi);
   const luotOf = new Map<number, any[]>();
   theoLo(doiTuan.map((x) => x.c.id as number), (lo, ph) => {
-    for (const a of conn.prepare(`SELECT a.cycle_id, a.attempt_no AS attemptNo, a.status, a.plan_source AS planSource, ${CO_DIEM_SQL('a')} AS coDiem
+    for (const a of conn.prepare(`SELECT a.cycle_id, a.attempt_no AS attemptNo, a.status, a.plan_source AS planSource, ${CO_DIEM_SQL('a')} AS coDiem,
+        (SELECT p.week_start FROM report_periods p WHERE p.id = a.planned_period_id) AS weekStart
         FROM assessment_attempts a WHERE a.cycle_id IN (${ph})`).all(...lo) as any[]) {
       if (!luotOf.has(a.cycle_id)) luotOf.set(a.cycle_id, []);
       luotOf.get(a.cycle_id)!.push({ ...a, scored: !!a.coDiem });

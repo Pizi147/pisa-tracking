@@ -2971,9 +2971,7 @@ api.get('/giao-viec/:loai/:id', requireAuth, wrap((req) => {
 /* N194 (chủ SP 10/12): bình luận + trả lời trong việc — `:loai` = LOAI_GIAO · van_hanh · case; quyền = quyền đọc việc (dịch vụ kiểm). */
 api.get('/binh-luan/:loai/:id', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  const [tl, tk] = String(req.query.tuyen ?? '').split(':');   // N218: panel chỉ đọc qua tuyến
-  return binhLuanSvc.dsBinhLuan(principalOf(req), binhLuanSvc.docLoaiBinhLuan(req.params.loai), pInt(req, 'id'),
-    req.query.tuyen ? tuyenSvc.docKhoaTuyen(tl, tk) : undefined);
+  return binhLuanSvc.dsBinhLuan(principalOf(req), binhLuanSvc.docLoaiBinhLuan(req.params.loai), pInt(req, 'id'));
 }));
 /* N197: danh sách "@" (người nhắc được) — tải một lần khi gõ "@" lần đầu, web lọc. */
 api.get('/binh-luan/:loai/:id/nguoi', requireAuth, wrap((req) => {
