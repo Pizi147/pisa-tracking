@@ -6,11 +6,11 @@ import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
-import { BaoMucDau, useBaoDangSua } from '../../ui/KhungPanel.tsx';
+import { BaoCha, BaoMucDau, useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { TRAN_CHU_DAI, moiKhoaGui, type NguoiChon } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
-import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
+import { KhoiTuyen, MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import type { BuocTuyen, TrangThaiBuoc, Tuyen } from '../yThuc/kieu.ts';
 import type { KhoiGv } from './KhoiGiaoViec.tsx';
 
@@ -49,7 +49,8 @@ export function tuyenViecDon(v: { loai: string; id: number; tieuDe: string; em?:
 
 /** N212: tuyến của VIỆC CHÍNH (máy chủ `TuyenCha` — cùng câu đọc việc, 0 câu thêm): khoá tuyến dựng sẵn hoặc Giao việc · Thực hiện + việc con giao tay. */
 export type TuyenCha = { id: number; ten: string; tuyen: { loai: string; khoa: string } | null; giaoBoi: string | null; giaoLuc: string | null; lam: string | null;
-  han: string | null; xong: boolean; con: ViecConBuoc[] };
+  han: string | null; xong: boolean; con: ViecConBuoc[];
+  /** N222 ②: việc chính KHÁC loại (`cha_loai` — Phối hợp, vi phạm, SOS…): loại bước của việc chính trong tuyến; tuyến lỗi → không vẽ (không dựng Giao việc · Thực hiện giả). */ loai?: string };
 /**
  * N212 (chủ SP 12/12: "việc này có tuyến mà thì vẫn cần … có tuyến ở dưới, làm đồng bộ"): MỘT khối Tuyến cho panel việc chính VÀ mọi việc con của nó —
  * tuyến dựng sẵn (Chuyển lớp · Đổi GV) một GET `/tuyen/:loai/:khoa` khi mở (lỗi → như việc giao tay), còn lại dựng tại chỗ; việc con giao tay thành bước.
@@ -68,15 +69,24 @@ export function TuyenViecChinh({ cha, dang }: { cha: TuyenCha; dang?: (b: BuocTu
   if (!dang) bao?.(cha);   // panel khung (không bước đang xem) — ghi vào ref của nơi mở, không render lại
   const toi = session?.user?.fullName;
   const may = useApi<Tuyen>(cha.tuyen ? `/tuyen/${cha.tuyen.loai}/${cha.tuyen.khoa}` : null, [cha.tuyen?.loai, cha.tuyen?.khoa]);
+  if (cha.loai && (!cha.tuyen || may.error)) return null;
   const goc = cha.tuyen && !may.error ? may.data
     : tuyenViecDon({ loai: 'van_hanh', id: cha.id, tieuDe: cha.ten, giaoBoi: cha.giaoBoi, giaoLuc: cha.giaoLuc, lam: cha.lam, han: cha.han, xong: cha.xong }, toi);
-  return goc ? <KhoiTuyen tuyen={gopViecCon(goc, { loai: 'van_hanh', id: cha.id }, cha.con, toi)} dang={dang} /> : <Skeleton rows={3} />;
+  return goc ? <KhoiTuyen tuyen={gopViecCon(goc, { loai: cha.loai ?? 'van_hanh', id: cha.id }, cha.con, toi)} dang={dang} /> : <Skeleton rows={3} />;
 }
 
 /** Khối Tuyến của panel + việc con của `g` thành bước (thay `<KhoiTuyen>` ở panel có tuyến máy chủ). */
 export function TuyenViec({ g, tuyen, ...o }: { g: Pick<KhoiGv, 'loai' | 'id' | 'viecCon'> | null | undefined; tuyen: Tuyen | null | undefined } & Omit<Parameters<typeof KhoiTuyen>[0], 'tuyen'>) {
   const { session } = useSession();
-  return <KhoiTuyen tuyen={tuyen && g ? gopViecCon(tuyen, g, g.viecCon ?? [], session?.user?.fullName) : tuyen} {...o} />;
+  const moViec = useContext(MoViecBuoc);
+  /* N222 (N87): bước sau của tuyến vi phạm (Đã thực hiện · Trả lại · Trao đổi với PH) → "‹ Quay lại việc chính" về bước đầu Xác nhận xử lý (bước còn việc = đợt đang mở;
+     đợt đã khép → chỉ chữ). */
+  const xl = tuyen?.loai === 'vi_pham' && g && g.loai !== 'xu_ly' ? tuyen.buoc.find((b) => b.khoa === 'xu_ly') ?? null : null;
+  const em = tuyen?.em ?? null;
+  return <>
+    <BaoCha d={xl && em ? { nhan: `${t('Xử lý vi phạm')} · ${em.ten}`, onClick: xl.viec ? moViec?.(xl.viec, em) ?? null : null, khoa: `yt_xu_ly:${em.id}` } : null} />
+    <KhoiTuyen tuyen={tuyen && g ? gopViecCon(tuyen, g, g.viecCon ?? [], session?.user?.fullName) : tuyen} {...o} />
+  </>;
 }
 
 /** N212: bước Tuyến của chính việc `g` (Bàn giao: id = lớp nguồn · Bàn giao môn: bước theo lớp × môn · Trao đổi với PH gộp: `cung` · còn lại cùng loại × id). */

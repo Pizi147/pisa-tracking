@@ -60,7 +60,7 @@ export function chamDuoc(p: Principal, studentId: number): boolean {
 const COT = `x.*, s.full_name AS ten, s.student_code AS ma, c.id AS lop_id, c.code AS lop_code, c.branch_id AS lop_cn,
   uc.full_name AS cham_ten, ut.full_name AS them_ten
   FROM s_expert x JOIN students s ON s.id = x.student_id AND x.xoa_luc IS NULL
-  LEFT JOIN classes c ON c.id = (SELECT e.class_id FROM enrollments e WHERE e.student_id = x.student_id AND e.status = 'active' ORDER BY e.class_id LIMIT 1)
+  LEFT JOIN classes c ON c.id = (SELECT e.class_id FROM enrollments e WHERE e.student_id = x.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1)
   LEFT JOIN users uc ON uc.id = x.cham_boi LEFT JOIN users ut ON ut.id = x.them_boi`;
 
 function dong(p: Principal, r: any, today: string): DongSEx & { branchId: number | null } {

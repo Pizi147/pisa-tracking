@@ -8,7 +8,7 @@ import { PERMISSIONS, TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, coTheXemLuotCham, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, conflict, forbidden, loi, isIsoDate, notFound, nowIso } from '../util.ts';
 import { demoToday, getConfig, nowNghiepVu } from '../demoConfig.ts';
-import { nguoiLucHan } from '../cases/lucHan.ts';
+import { ROI_LOP_SQL as NGAY_ROI_LOP_SQL, nguoiGiuGoc } from '../cases/lucHan.ts';
 import { KHOA_LUOT_N166 } from '../migrate/prN166.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
@@ -20,7 +20,7 @@ import { KHOA_N169, wTronCu } from '../migrate/prN169.ts';
 import type { AttemptResult } from '../fasttrack/scoring.ts';
 import { allProgrammes, evaluateRegular, nguongDatKhacMacDinh, nguongDatLop } from '../normal/regular.ts';
 import { branchSql, checkClassInScope, classSql, statScope } from './thongKe.ts';
-import { canManageDiscipline, requireManageDiscipline, requireViewClass, requireViewStudent, xemYThucHv } from './access.ts';
+import { canManageDiscipline, giuQuanYThuc, requireManageDiscipline, requireViewClass, requireViewStudent, xemYThucHv } from './access.ts';
 import { LY_DO_MEETING_MO_LAI, NHAN_KET_QUA_BAO_PH, coTheGhi, coTheSuaHan, docSuaHan, doiHanChon, dongBoViecTvvLuot, chotLeadBaoPh } from './baoPhTvv.ts';
 import { HOAT_DONG_O, baoTheoDoi, conHieuLuc, dongPhanMeeting, laNguoiGiao, moPhanMeeting, nguoiMeeting } from '../worklist/giaoViec.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
@@ -59,13 +59,17 @@ function requireLam(p: Principal, r: { id?: number; student_id: number; phu_trac
  */
 export function lucHanCuaToi(p: Principal, rows: readonly { id: number; student_id: number; kind: string; status?: string; created_at?: string; han_chon?: string | null; pb_moc?: number | null }[]): Set<number> {
   const homNay = demoToday();
-  const qua = rows.flatMap((r) => {
-    if (r.status !== 'pending' || laViecTvvBaoPh(r.kind) || laMeetingCx(r.kind)) return [];
-    const han = hanPhoiHop(r.kind, r.created_at, r.han_chon, r.pb_moc ?? null);
-    return han && han < homNay ? [{ k: r.id, sid: r.student_id, han, mon: null }] : [];
-  });
-  const luc = nguoiLucHan(qua, homNay);
-  return new Set([...luc].filter(([, u]) => u === p.userId).map(([k]) => k));
+  /* N219 A3: em đã rời lớp của lượt (chuyển / lớp xong) trước hạn → người lớp đó lúc rời / Head làm thay (`nguoiGiuGoc`, cùng hàm Công việc). Chỉ em người xem
+     KHÔNG quản lý hôm nay (GVCN / Head hiện tại: 0 câu thêm); một câu ngày rời cho cả lô. */
+  const xet = rows.filter((r) => r.status === 'pending' && !laViecTvvBaoPh(r.kind) && !laMeetingCx(r.kind) && !canManageDiscipline(p, r.student_id));
+  if (!xet.length) return new Set();
+  const goc = new Map((db().prepare(`SELECT x.id, ${NGAY_ROI_LOP_SQL('x.student_id', 'a.class_id')} AS roi, c.branch_id AS cn
+      FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id LEFT JOIN classes c ON c.id = a.class_id
+     WHERE x.id IN (${DS_JSON})`).all(JSON.stringify(xet.map((r) => r.id))) as any[]).map((g) => [g.id as number, g]));
+  const luc = nguoiGiuGoc(xet.map((r) => ({ k: r.id, sid: r.student_id, han: hanPhoiHop(r.kind, r.created_at, r.han_chon, r.pb_moc ?? null),
+    roi: goc.get(r.id)?.roi ?? null, cnGoc: goc.get(r.id)?.cn ?? null })), homNay);
+  const sid = new Map(xet.map((r) => [r.id, r.student_id as number]));
+  return new Set([...luc].filter(([k, u]) => giuQuanYThuc(p, sid.get(k)!, u)).map(([k]) => k));
 }
 export const tieuDeViec = (r: any): string => `${r.kind === 'other' && r.custom_name ? r.custom_name : tenViec(r.kind, r.pb_moc ?? null)}`;
 
@@ -843,7 +847,8 @@ export function dongPhoiHopLop(classIds: number[]) {
 export type DongPhoiHopViec = { classId: number; className: string; kind: string; ten: string; khoa: string;
   /** YT-3 (N91): `viec` = từng việc (hàng `sos_coordination_actions`) của em, dạng dòng `dongViecGiao` loai 'phoi_hop' — Công việc dựng việc con "phoi_hop_viec:{id}" (0 câu thêm). */
   em: { id: number; ten: string; han?: string | null; viec: any[];
-    /** N83 (PTA 03/12): em đã CHUYỂN khỏi lớp này (`o.cuTu`) — việc chỉ thuộc người giữ lúc hạn (`nguoiGiuPhoiHop`), không về người giữ lớp. */ cu?: boolean }[]; han: string | null };   // em.han: hạn sớm nhất của em (N83 — tách theo người lúc hạn)
+    /** N83 (PTA 03/12): em đã CHUYỂN khỏi lớp này (`o.cuTu`) — việc chỉ thuộc người giữ lúc hạn (`nguoiGiuPhoiHop`), không về người giữ lớp. */ cu?: boolean;
+    /** N219 A3: ngày em rời lớp CỦA LƯỢT (+ chi nhánh lớp đó) — việc chưa tới hạn vẫn ở người lớp đó lúc rời (`nguoiGiuGoc`). */ roi?: string | null; cnGoc?: number | null }[]; han: string | null };   // em.han: hạn sớm nhất của em (N83 — tách theo người lúc hạn)
 /** `emId`: chỉ việc của một em (thanh "Việc cần làm" hồ sơ HV — P1-04, cùng hàm, cùng khoá với Công việc). */
 /** GV-1 (N58): `giao` (tuỳ chọn) nhận dòng ĐÃ GIAO (rời dòng của GVCN) — "Tất cả" / hồ sơ HV dựng việc đứng tên người được giao (`dongViecGiao`), cùng câu. */
 /**
@@ -854,9 +859,10 @@ export function dongPhoiHopTheoViec(classIds: number[], emId?: number, giao?: an
   if (!classIds.length) return [];
   const cuTu = o.cuTu ?? null;
   const rows = db().prepare(
-    `SELECT x.id, x.attempt_id, x.kind, x.custom_name, x.created_at, x.han_chon, x.pb_moc, x.phu_trach_id, x.giao_boi, gu.full_name AS giao_ten, x.student_id, s.full_name, e.class_id, e.status != 'active' AS cu
+    `SELECT x.id, x.attempt_id, x.kind, x.custom_name, x.created_at, x.han_chon, x.pb_moc, x.phu_trach_id, x.giao_boi, gu.full_name AS giao_ten, x.student_id, s.full_name, e.class_id, e.status != 'active' AS cu,
+            ${NGAY_ROI_LOP_SQL('x.student_id', 'a.class_id')} AS roi, (SELECT c_g.branch_id FROM classes c_g WHERE c_g.id = a.class_id) AS cn_goc   -- N219 A3: HV rời lớp của lượt
        FROM sos_coordination_actions x
-       JOIN enrollments e ON e.student_id = x.student_id AND e.class_id IN (${DS_JSON}) AND (e.status = 'active' OR (? IS NOT NULL AND e.status = 'transferred' AND e.ended_at >= ?
+       JOIN enrollments e ON e.student_id = x.student_id AND e.class_id IN (${DS_JSON}) AND (e.status = 'active' OR (? IS NOT NULL AND e.status IN ('transferred', 'completed') AND e.ended_at >= ?
          AND NOT EXISTS (SELECT 1 FROM enrollments e2 WHERE e2.student_id = x.student_id AND e2.class_id IN (${DS_JSON}) AND e2.status = 'active')))
        JOIN assessment_attempts a ON a.id = x.attempt_id AND a.status != 'cancelled' AND COALESCE(a.kind, 'mock') = 'mock' AND NOT ${LUOT_SAU_THI_SQL('a')}   -- N46
        JOIN students s ON s.id = x.student_id LEFT JOIN users gu ON gu.id = x.giao_boi
@@ -878,7 +884,7 @@ export function dongPhoiHopTheoViec(classIds: number[], emId?: number, giao?: an
     const k = `${r.class_id}|${khoa}`;
     const d = theoKhoa.get(k) ?? theoKhoa.set(k, { classId: r.class_id, className: lop.get(r.class_id).code, kind: r.kind, ten, khoa, em: [], han: null }).get(k)!;
     const h = hanPhoiHop(r.kind, r.created_at, r.han_chon, r.pb_moc ?? null);
-    const e = d.em.find((x) => x.id === r.student_id) ?? (d.em.push({ id: r.student_id, ten: r.full_name, han: null, viec: [], ...(r.cu ? { cu: true } : {}) }), d.em.at(-1)!);
+    const e = d.em.find((x) => x.id === r.student_id) ?? (d.em.push({ id: r.student_id, ten: r.full_name, han: null, viec: [], ...(r.cu ? { cu: true } : {}), ...(r.roi ? { roi: r.roi, cnGoc: r.cn_goc ?? null } : {}) }), d.em.at(-1)!);
     e.viec.push({ loai: 'phoi_hop', id: r.id, student_id: r.student_id, full_name: r.full_name, class_id: r.class_id, class_code: d.className, kind: r.kind, ten: r.custom_name,
       tao: r.created_at, han_chon: r.han_chon, pb: r.pb_moc, ph_id: r.attempt_id, phu_trach_id: null, giao_boi: null, giao_ten: null });
     if (h && (!e.han || h < e.han)) e.han = h;
@@ -894,7 +900,9 @@ export function dongPhoiHopTheoViec(classIds: number[], emId?: number, giao?: an
  * khi có việc quá hạn); còn lại → người giữ lớp (`chuLop`); em đã chuyển khỏi lớp (`em.cu`) không quá hạn → null (không ai ở lớp cũ giữ).
  */
 export function nguoiGiuPhoiHop<U>(dong: readonly DongPhoiHopViec[], today: string) {
-  const luc = nguoiLucHan(dong.flatMap((l) => l.em.flatMap((e) => (e.han ? [{ k: `${l.classId}|${l.khoa}|${e.id}`, sid: e.id, han: e.han, mon: null }] : []))), today);
+  /* N219 A3: + em đã rời lớp (`cu`) trước hạn / việc không hạn → người lớp cũ lúc rời; mất vai → Head chi nhánh lớp cũ (`nguoiGiuGoc`). */
+  const luc = nguoiGiuGoc(dong.flatMap((l) => l.em.map((e) => ({ k: `${l.classId}|${l.khoa}|${e.id}`, sid: e.id, han: e.han ?? null, roi: e.roi ?? null,
+    cnGoc: e.cnGoc ?? null }))), today);
   return (l: DongPhoiHopViec, e: DongPhoiHopViec['em'][number], chuLop: U): number | U | null => luc.get(`${l.classId}|${l.khoa}|${e.id}`) ?? (e.cu ? null : chuLop);
 }
 

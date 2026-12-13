@@ -24,10 +24,9 @@ import {
 import { boVaiCx, can, duyetYThuc, type Principal } from '../permissions.ts';
 import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
-import { nguoiLucHan } from '../cases/lucHan.ts';
 import { notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
-import { KEY_TAKEN_MESSAGE, canManageDiscipline, lamXuLyDuocGiao, measureOwner, requireManageDiscipline, requireViewStudent } from './access.ts';
+import { KEY_TAKEN_MESSAGE, canManageDiscipline, giuQuanYThuc, lamXuLyDuocGiao, measureOwner, requireManageDiscipline, requireViewStudent } from './access.ts';
 import { conHieuLuc, noiTheoDoiTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
 
 /**
@@ -43,15 +42,15 @@ function requireLamViecYThuc(p: Principal, studentId: number, message: string, p
   const u = pt();
   if (u != null && u === p.userId && conHieuLuc(p.userId, studentId)) return;
   if (viec !== undefined && (typeof viec !== 'object' || viec.taoBoi === p.userId)) {
+    /* N219 A3: người giữ theo lớp gốc (quá hạn / em rời lớp trước hạn / Head làm thay) — cùng hàm Công việc. */
     const em = trangThaiYThuc([studentId]).get(studentId);
-    const han = typeof viec === 'number' ? em?.daDuyet.find((x) => x.id === viec)?.han : em?.han;
-    if (han && nguoiLucHan([{ k: 0, sid: studentId, han, mon: null }], demoToday()).get(0) === p.userId) return;
+    if (em && giuQuanYThuc(p, studentId, nguoiGiuYThuc(new Map([[studentId, em]]), demoToday()).get(typeof viec === 'number' ? `d:${viec}` : `x:${studentId}`))) return;
   }
   requireManageDiscipline(p, studentId, message);
 }
 const ptXuLy = (studentId: number) => () =>
   (db().prepare(`SELECT phu_trach_id AS pt FROM viec_xu_ly WHERE id = ? AND trang_thai = 'mo'`).get(studentId) as { pt: number | null } | undefined)?.pt;
-import { chotHanXuLy, ghiPhanHoi, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
+import { chotHanXuLy, ghiPhanHoi, nguoiGiuYThuc, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
 import { addHistory, noteMeasureChange, violationsByIds, type ViolationView } from './violations.ts';
 import { dongThoiGian, hangCuaEm, type DongEm, type DongThoiGianYt } from './board.ts';
 import { chotYeuCau, taoYeuCau, theCuaDoiTuong } from '../duyet/yeuCau.ts';

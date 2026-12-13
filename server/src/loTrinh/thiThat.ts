@@ -5,6 +5,7 @@
  */
 import { dongBoViecTvvLoTrinh } from '../yThuc/baoPhTvv.ts';
 import { DS_JSON, db, theoLoJson, tx } from '../db.ts';
+import { LOP_GAN_NHAT_ORDER } from '../yThuc/access.ts';
 import { hanKqThiThat, PERMISSIONS, TRAN_CHU_DAI, canNamGan, diemThiHopLe, docLayLai, docTargetKyThi, kyThiCuaChuongTrinh, type KyThi, docNgayNhap, duongHoSoHocVien, ngay, trangThaiSauThi, tuanLich, type GiaiDoanSauThi, type TrangThaiSauThi } from '../../../shared/domain/index.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -45,7 +46,7 @@ export function lopCuoiCuaLoTrinh(cycleId: number): number | null {
   const conn = db();
   return (conn.prepare('SELECT class_id AS id FROM ban_chup_lo_trinh WHERE cycle_id = ? AND class_id IS NOT NULL ORDER BY lan DESC LIMIT 1').get(cycleId) as any)?.id
     ?? (conn.prepare(`SELECT class_id AS id FROM assessment_attempts WHERE cycle_id = ? AND class_id IS NOT NULL AND kind != 'mt0' ORDER BY id DESC LIMIT 1`).get(cycleId) as any)?.id   // PR-MT0: MT0 mang lớp thường cũ
-    ?? (conn.prepare('SELECT e.class_id AS id FROM enrollments e JOIN learning_cycles c ON c.student_id = e.student_id WHERE c.id = ? ORDER BY e.id DESC LIMIT 1').get(cycleId) as any)?.id
+    ?? (conn.prepare(`SELECT e.class_id AS id FROM enrollments e JOIN learning_cycles c ON c.student_id = e.student_id WHERE c.id = ? ORDER BY ${LOP_GAN_NHAT_ORDER} LIMIT 1`).get(cycleId) as any)?.id
     ?? null;
 }
 

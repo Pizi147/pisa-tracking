@@ -44,7 +44,7 @@ export function lopHienTaiCua(studentId: number): any {
       `SELECT e.*, c.code, c.programme_code, c.is_fast_track, c.route, c.branch_id, c.status AS class_status,
               b.name AS branch_name
          FROM enrollments e JOIN classes c ON c.id = e.class_id JOIN branches b ON b.id = c.branch_id
-        WHERE e.student_id = ? AND e.status = 'active' LIMIT 1`,
+        WHERE e.student_id = ? AND e.status = 'active' ORDER BY e.id DESC LIMIT 1`,
     )
     .get(studentId) as any;
 }
@@ -135,7 +135,7 @@ export function danhSachLopDich(boQuaLopId: number, demHocVien = false) {
     .prepare(
       `SELECT c.id, c.code, c.branch_id, b.code AS branch_code, c.programme_code, c.is_fast_track, c.route,
               (SELECT u.full_name FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id
-                WHERE ta.class_id = c.id AND ta.is_core = 1 AND ta.status = 'active' LIMIT 1) AS gvcn
+                WHERE ta.class_id = c.id AND ta.is_core = 1 AND ta.status = 'active' ORDER BY ta.id LIMIT 1) AS gvcn
          FROM classes c JOIN branches b ON b.id = c.branch_id WHERE c.status = 'active' AND c.id != ?1
         ORDER BY c.branch_id = (SELECT branch_id FROM classes WHERE id = ?1) DESC, c.code`,   // chủ SP 07/12: cùng chi nhánh lớp cũ trước, chi nhánh khác sau (mọi nơi dùng)
     )
@@ -179,7 +179,7 @@ export function nguoiNhanGoiY(caseRows: readonly { id: number; category: string 
   const gvcnRow = conn
     .prepare(
       `SELECT u.id, u.full_name FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id
-        WHERE ta.class_id = ? AND ta.is_core = 1 AND ta.status = 'active' LIMIT 1`,
+        WHERE ta.class_id = ? AND ta.is_core = 1 AND ta.status = 'active' ORDER BY ta.id LIMIT 1`,
     )
     .get(toClassId) as any;
   const gvcn = gvcnRow ? { id: gvcnRow.id, ten: gvcnRow.full_name } : null;

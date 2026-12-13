@@ -10,6 +10,7 @@ import { DS_JSON, db } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { coNho, coKhoa, datNho, nho, xoaNho } from '../platform/nguCanhRequest.ts';
 import { QUAY_LAI_SQL } from '../students/tamDung.ts';
+import { nguoiGiuGoc, roiLop } from '../cases/lucHan.ts';
 import {
   NGOAI_THANG, bacCuaLoai, bacHienTai, bacKeTiep, batBuocTu, chuoiThang, nhomEm, trangThaiViPham, hanTheoNgay, hanTai, ngayTheoGioVN,
   type MeasureStatus, type NhanYThucEm, type NhomEm, type TrangThaiViPhamKq, type TrangThaiVp, type ViPhamVao,
@@ -66,7 +67,9 @@ export type EmYThuc = {
    */
   deXuat: { id: number; kind: string; customName: string | null; status: 'cho_duyet' | 'da_duyet'; han: string | null; quaHan: boolean } | null;
   /** MỌI đề xuất đã duyệt chờ "Đã thực hiện", cũ nhất trước — Công việc sinh một việc cho từng lần xử lý (khoá `yt_thuc_hien:{id}`). */
-  daDuyet: { id: number; kind: string; customName: string | null; han: string | null; quaHan: boolean }[];
+  daDuyet: { id: number; kind: string; customName: string | null; han: string | null; quaHan: boolean; /** N219 A3: lớp gốc (lớp vi phạm đầu của lần xử lý). */ goc: number | null }[];
+  /** N219 A3: lớp gốc của việc Xử lý vi phạm — lớp của vi phạm bắt buộc xử lý SỚM NHẤT (em chuyển lớp trước hạn → GVCN lớp đó giữ). */
+  gocXl: number | null;
   /** Có đề xuất đang chờ QL duyệt (kể cả khi đề xuất đại diện là một đề xuất đã duyệt). */
   coChoDuyet: boolean;
   /**
@@ -189,6 +192,7 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
   for (const sid of lo) {
     const g = gd.get(sid) ?? { lopId: null, batDau: null, gvcn: null, tamDung: false, ketThuc: false };
     const dsVp = vp.get(sid) ?? [];
+    const lopVp = new Map(dsVp.map((v) => [v.id, v.classId]));
     /* LUAT-5: tách lần đã thu hồi MỘT lần ở đây — mọi nơi đọc `xuLy` (bậc, vi phạm, chuỗi, đề xuất, Phân tích, Công việc) tự bỏ nó. */
     const tatCaXl = [...(xl.get(sid)?.values() ?? [])];
     const dsXl = tatCaXl.filter((m) => m.status !== 'thu_hoi' && m.status !== 'huy');   // N125 ②: lần huỷ (hết vi phạm) không tính bậc
@@ -246,7 +250,8 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
     const hanThucHien = (m: XuLyEm) => (m.quyetLuc && !g.tamDung ? hanTheoNgay(m.quyetLuc.slice(0, 10), hanTai('xu_ly_vi_pham', m.quyetLuc.slice(0, 10)).ngay) : null);
     const daDuyet = xlTinh.filter((m) => m.status === 'da_duyet' && !truocQl(m.quyetLuc ?? m.createdAt))
       .sort((a, b) => (a.quyetLuc ?? '').localeCompare(b.quyetLuc ?? '') || a.id - b.id)
-      .map((m) => { const han = hanThucHien(m); return { id: m.id, kind: m.kind, customName: m.customName, han, quaHan: !!han && homNay > han }; });
+      .map((m) => { const han = hanThucHien(m); return { id: m.id, kind: m.kind, customName: m.customName, han, quaHan: !!han && homNay > han,
+        goc: m.violationIds.map((v) => lopVp.get(v)).find((x) => x != null) ?? null }; });
     const choDuyet = xlTinh.filter((m) => m.status === 'cho_duyet' && !truocQl(m.createdAt)).sort((a, b) => b.id - a.id)[0] ?? null;
     const dx = daDuyet[0] ? { ...daDuyet[0], status: 'da_duyet' as const } : choDuyet ? { id: choDuyet.id, kind: choDuyet.kind, customName: choDuyet.customName, status: 'cho_duyet' as const } : null;
     const hanDx = daDuyet[0] ? daDuyet[0].han : choDuyet ? choDuyet.hanDuyet : null;
@@ -286,6 +291,7 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
       han: minHan(batBuoc), soMoi: moi.length, soBatBuoc: batBuoc.length, hanXem: minHan(moi), soYeuCau, theoLuat, batBuocLuat: new Set(luat.keys()),
       deXuat: dx ? { id: dx.id, kind: dx.kind, customName: dx.customName, status: dx.status, han: hanDx, quaHan: dxQuaHan } : null,
       daDuyet, coChoDuyet: !!choDuyet, lanDangDi,
+      gocXl: [...viPham].filter(([, x]) => x.t === 'can_xu_ly' || x.lyDoQuaHan === 'xu-ly').map(([id]) => lopVp.get(id)).find((x) => x != null) ?? null,
       xuLyGanNhat: xong,
     });
   }
@@ -425,3 +431,19 @@ export const nhanCoQuyetBac = (nhan: string, m: Parameters<typeof quyetBac>[0]):
   const q = quyetBac(m);
   return nhan.toLowerCase().includes(q.toLowerCase()) ? nhan : `${nhan} (${q})`;
 };
+
+/**
+ * N219 A3 (khuôn 1.1, chủ SP 13/12 "ở lại GV cũ hết"): người giữ việc Ý thức — khoá `x:{em}` (Xử lý vi phạm) · `d:{lần xử lý}` (Đã thực hiện). Quá hạn → GVCN lúc hạn;
+ * em rời lớp gốc trước hạn → GVCN lớp gốc lúc rời; mất vai → Head chi nhánh lớp gốc làm thay; không khoá = GVCN lớp em đang học (như cũ). Tạm dừng: không việc.
+ * Một hàm cho Công việc + quyền (`requireLamViecYThuc`, `giuThucHienLucHan`). Tối đa hai câu cho cả lô (ngày rời · người lúc hạn), 0 khi không em nào có việc.
+ */
+export function nguoiGiuYThuc(ems: ReadonlyMap<number, EmYThuc>, homNay: string): Map<string, number> {
+  const dong: { k: string; sid: number; han: string | null; lop: number | null }[] = [];
+  for (const [sid, em] of ems) {
+    if (em.tamDung) continue;
+    if (em.soBatBuoc > 0) dong.push({ k: `x:${sid}`, sid, han: em.han, lop: em.gocXl });
+    for (const x of em.daDuyet) dong.push({ k: `d:${x.id}`, sid, han: x.han, lop: x.goc });
+  }
+  const goc = roiLop(dong.flatMap((d) => (d.lop != null && d.lop !== ems.get(d.sid)?.lopId ? [[d.sid, d.lop] as [number, number]] : [])));   // lớp gốc = lớp đang học → chưa rời, 0 câu
+  return nguoiGiuGoc(dong.map((d) => { const g = d.lop != null ? goc.get(`${d.sid}:${d.lop}`) : undefined; return { k: d.k, sid: d.sid, han: d.han, roi: g?.roi ?? null, cnGoc: g?.cn ?? null }; }), homNay);
+}

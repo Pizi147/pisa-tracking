@@ -1751,7 +1751,11 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        `classId` / `classCode` của dòng Trao đổi với PH nguồn `bao_ph_tvv` có lượt (Progress + Final) = lớp CỦA BÀI. So JSON ×1 main 5a03c8c97 ↔ nhánh (bỏ trường giờ):
        không thêm / bỏ dòng; bao-ph:16 MB BE 03 → MB BE 04, bao-ph:46 MB BE 05 → MB FOU 25 (QL toi 1 dòng, 3 góc Tất cả 2 dòng); 7 góc kia trùng.
        Trước: QL toi 58016f3715022ed4 · QL tat-ca dbce000859c93510 · QT tat-ca bebc2ead070b3c5f · QT tat-ca cn 4bde1ab138bae256 */
-    'QL toi': '9c7d1c8d9d9f5b61', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '13936140f631b39d', 'GVBM toi': 'd718a41624683d13',
+    /* N219 A3 (chủ SP 13/12 "ở lại GV cũ hết"): chụp lại 6 băm — đổi CÓ CHỦ Ý: em rời lớp gốc trước hạn → việc ở người lớp gốc (`nguoiGiuGoc`; seed HV 93
+       chuyển MB FT 101 → 102 trước hạn Xử lý vi phạm → GVCN FT 101 giữ). Đã kiểm: đảo trong bản build (`ROI_LOP_SQL` = NULL, `roiLop` rỗng — không em nào "rời")
+       → cả 11 băm trùng ảnh cũ. Trước: GVCN toi 13936140f631b39d, GVCN_THUONG toi 13936140f631b39d, QL tat-ca 282236a71dcec5c4, QT tat-ca fc5990d61dd62149,
+       QT tat-ca cn f75768ad150f87ff, QL gvcn 7698f8b0b7eef509 */
+    'QL toi': '9c7d1c8d9d9f5b61', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '938bd37465379dc7', 'GVBM toi': 'd718a41624683d13',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
@@ -1780,8 +1784,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        cần làm của ai → rời "Của tôi" / "Tất cả" (chỉ ở Đang theo dõi). Đã kiểm: xuất JSON 11 góc ở origin/main 0fcb9d376 ↔ nhánh, cùng dữ liệu ×3 → 7 góc trùng; 4 góc lệch CHỈ
        13 dòng hạng mục chuyen-lop bị bỏ (+ summary total / mine −13); bỏ id ra thì mọi dòng khác trùng, 'QT tat-ca' đổi thứ tự hai dòng cùng hạn (id việc dời vì ít việc chính hơn).
        Trước: QL toi ccfdb5a8298a8255 · QL tat-ca 9fe8a1258d6ab1b8 · QT tat-ca bc65fe0d97ae0bf2 · QT tat-ca cn 33afe92ceb08dae1 */
-    'GVCN_THUONG toi': '13936140f631b39d', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': '282236a71dcec5c4', 'QT tat-ca': 'fc5990d61dd62149',
-    'QT tat-ca cn': 'f75768ad150f87ff', 'QL gvcn': '7698f8b0b7eef509', 'GVS toi': '33cd2a5714e91b68',
+    'GVCN_THUONG toi': '938bd37465379dc7', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': 'a4f7a7e7cbcfdbba', 'QT tat-ca': '2dfdb2c290e028e7',
+    'QT tat-ca cn': 'd129b3eb30c6980b', 'QL gvcn': '8046174200dc6157', 'GVS toi': '33cd2a5714e91b68',
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [

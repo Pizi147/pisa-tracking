@@ -4,6 +4,7 @@
  * Quyền kiểm TRƯỚC mọi truy vấn bản chụp: HV = `STUDENT_VIEW` như hồ sơ; lớp = `ATTEMPT_VIEW` như `/classes/:id/overview`.
  */
 import { THAM_SO_TOI_DA, db, theoLo } from '../db.ts';
+import { LOP_GAN_NHAT_ORDER } from '../yThuc/access.ts';
 import { soTenViet } from '../../../shared/domain/tenViet.ts';
 import {
   ASSESSED_SKILLS, MON_GOP, diemW12, HUONG_TIEP_TK_NHAN, LY_DO_DONG_NHAN, PERMISSIONS, chuKetQuaKyThi, ketQuaKyThi, ketQuaThiThat, type KetQuaKyThi, kyThiCuaChuongTrinh, khoangTuan, luotDaiDien, tenMonNgan, tuanLich,
@@ -106,7 +107,7 @@ export function cacLoTrinh(p: Principal, studentId: number): DongCacLoTrinh[] {
     }
   }, Math.floor((THAM_SO_TOI_DA - gop.length) / 2));
   const lopDang = dangChay.length ? (conn.prepare(
-    `SELECT e.class_id, c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = ? AND e.status IN ('active', 'paused') ORDER BY e.id DESC LIMIT 1`).get(studentId) as any) : null;
+    `SELECT e.class_id, c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = ? AND e.status IN ('active', 'paused') ORDER BY ${LOP_GAN_NHAT_ORDER} LIMIT 1`).get(studentId) as any) : null;
   const bt = cycles[0].route ? trangThaiBuocTiep(p, cycles[0].id) : null;   // `cycles` xếp seq giảm: [0] = mới nhất
   return cycles.map((c): DongCacLoTrinh => {
     const b = bc.get(c.id);

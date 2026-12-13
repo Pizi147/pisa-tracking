@@ -578,7 +578,7 @@ export function trangPhanCongGv(p: Principal, branchId: number | null): TrangPha
   const choRows = conn.prepare(
     `SELECT d.id, d.class_id, d.khoa, d.nguoi_cu, d.nguoi_moi, d.hieu_luc, d.loi,
             (SELECT m.ban_giao_id FROM ban_giao_gv_mon m JOIN ban_giao_gv b ON b.id = m.ban_giao_id
-              WHERE m.doi_id = d.id AND m.trang_thai = 'mo' AND b.trang_thai = 'mo' LIMIT 1) AS bg
+              WHERE m.doi_id = d.id AND m.trang_thai = 'mo' AND b.trang_thai = 'mo' ORDER BY m.ban_giao_id DESC LIMIT 1) AS bg
        FROM doi_phan_cong d WHERE d.trang_thai = 'cho' AND d.class_id IN (${LOP}) ORDER BY d.id`,
   ).all(cn) as any[];
   const bgIds = [...new Set(choRows.map((r) => r.bg as number | null).filter((x): x is number => x != null))];

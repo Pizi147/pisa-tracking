@@ -118,7 +118,7 @@ export async function runPrN222BatBienTests(t: any) {
     for (const x of moiViec) {
       if (web.lamTaiCho(x) || x.con?.length) continue;   // dòng gộp: bấm xổ, từng em được soi riêng
       if (!String(x.href ?? '').startsWith('/')) loi.set(x.group, `${x.group} (${x.key}) không panel, không href`);
-      else if (!(x.group in MO_TRANG) && !DANG_SUA.nhanCase.nhom.includes(x.group)) loi.set(x.group, `${x.group} (${x.key}) → ${x.href}`);
+      else if (!(x.group in MO_TRANG)) loi.set(x.group, `${x.group} (${x.key}) → ${x.href}`);
     }
     assert(!loi.size, [...loi.values()].join(' · '));
   });
@@ -187,6 +187,9 @@ export async function runPrN222BatBienTests(t: any) {
     assert(d.cha?.id === conVh.cha, `cha = ${JSON.stringify(d.cha)}`);
     mg.mgmtTaskDetail(p, conVh.cha);
     gv.xemGiaoViec(p, 'bao_ph', conYt.chaId);   // việc con Ý thức: người giữ đọc được việc chính
+    /* ② (A3 #2912): việc con tay dưới việc Ý thức trỏ về việc chính khác loại qua `chaViec` (`.cha` chỉ cho việc chính Vận hành — N212). */
+    const dy = mg.mgmtTaskDetail(loadPrincipal(conYt.nhan), conYt.id);
+    assert(dy.chaViec?.loai === 'bao_ph' && dy.chaViec.id === conYt.chaId, `chaViec = ${JSON.stringify(dy.chaViec)}`);
   });
 
   /* ---- A4 ---- */
@@ -282,8 +285,6 @@ export async function runPrN222BatBienTests(t: any) {
     const conLech: Record<keyof typeof DANG_SUA, boolean> = {
       chuongMoTrang: !/lamTaiCho|\.href/.test(nguon('web/src/modules/platform/HopChuong.tsx'))
         && !/navigate\((x|chuaPanel)\??\.href/.test(nguon('web/src/modules/congViec/HoTroHocVienTab.tsx')),
-      conChaLoai: (() => { xoaNho(); return !mg.mgmtTaskDetail(loadPrincipal(conYt.nhan), conYt.id).cha; })(),
-      nhanCase: moiViec.some((x) => x.group === 'nhan_case' && !web.lamTaiCho(x)),
       tinNguoiLam: lech.some(DANG_SUA.tinNguoiLam.hop),
       quaHanTab: lech.some(DANG_SUA.quaHanTab.hop),
       xongLamThay: !!thay && !trongVuaXong(thay.actor, thay.key),
@@ -298,8 +299,7 @@ export async function runPrN222BatBienTests(t: any) {
 
 const DANG_SUA = {
   chuongMoTrang: { nhan: '① chuông / link ?viec= không mở mục không panel', pr: 'PR-TB3' },
-  conChaLoai: { nhan: '② việc con tay dưới việc Ý thức không trỏ về việc chính', pr: 'A3' },
-  nhanCase: { nhan: '③ Nhận Case mở trang thay vì panel', pr: 'A3', nhom: ['nhan_case'] as string[] },
+  /* ② việc con tay dưới việc Ý thức → việc chính · ③ Nhận Case mở panel: A3 #2912 đã sửa — kiểm thuận ở B2/B3 và D1. */
   tinNguoiLam: { nhan: '④ tin cho người làm dùng ?theo-doi=', pr: 'PR-TB3', hop: (x: { vi: string; duong: string }) => x.duong.includes('?theo-doi=') && x.vi.includes('theo dõi') },
   quaHanTab: { nhan: '⑤ tin quá hạn dùng ?tab= (web không đọc)', pr: 'PR-TB3', hop: (x: { duong: string }) => x.duong === '/cong-viec?tab=theo-doi' },
   xongLamThay: { nhan: '⑥ làm thay: không vào "Vừa xong" của người làm', pr: 'chưa giao' },

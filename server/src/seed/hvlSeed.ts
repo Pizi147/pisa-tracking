@@ -31,8 +31,8 @@ export function buildHvlDemo(ctx: BuildCtx): { students: number } {
   const admin = loadPrincipal(ctx.adminId);
   const nguoiDay = (classId: number, kyNang: string | null): Principal => {
     const r = kyNang
-      ? conn.prepare(`SELECT user_id AS id FROM teacher_assignments WHERE class_id = ? AND skill = ? AND status = 'active' LIMIT 1`).get(classId, kyNang)
-      : conn.prepare(`SELECT user_id AS id FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active' LIMIT 1`).get(classId);
+      ? conn.prepare(`SELECT user_id AS id FROM teacher_assignments WHERE class_id = ? AND skill = ? AND status = 'active' ORDER BY id LIMIT 1`).get(classId, kyNang)
+      : conn.prepare(`SELECT user_id AS id FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active' ORDER BY id LIMIT 1`).get(classId);
     return r ? loadPrincipal((r as any).id) : admin;
   };
   const them = (classId: number, ten: string, startWeek: string | null, target: number | string = 6.5) => {

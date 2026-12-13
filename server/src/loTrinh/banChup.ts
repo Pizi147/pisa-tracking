@@ -154,7 +154,8 @@ function ghiMotLo(conn: any, ids: number[], o: BanChupVao): number[] {
     if (e.started_at < o.ngay || !lopCuoiCua.has(e.student_id)) lopCuoiCua.set(e.student_id, e.class_id);
   }
   const nguongKhac = nguongDatKhacMacDinh();
-  const lopCuoi = (c: any): number | null => o.lopId ?? (luotCua.get(c.id) ?? []).filter((a) => a.class_id).at(-1)?.class_id ?? lopCuoiCua.get(c.student_id) ?? null;
+  /* N219 A3 (N214, HV 362): lớp ghi danh LÚC ĐÓNG trước lớp của lượt thi cuối — em chuyển RF 12 → RF 13 rồi Tạm dừng: lượt thi còn ở RF 12 nhưng lộ trình đóng ở RF 13. */
+  const lopCuoi = (c: any): number | null => o.lopId ?? lopCuoiCua.get(c.student_id) ?? (luotCua.get(c.id) ?? []).filter((a) => a.class_id).at(-1)?.class_id ?? null;
   const idLop = [...new Set([...attempts.map((a) => a.class_id), ...cycles.map(lopCuoi)].filter((x): x is number => !!x))];
   const lopTheoId = new Map<number, any>();
   for (const l of hoi<any>((ph) => `SELECT id, code, branch_id, programme_code FROM classes WHERE id IN (${ph})`, idLop)) lopTheoId.set(l.id, l);

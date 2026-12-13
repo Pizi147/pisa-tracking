@@ -46,7 +46,7 @@ export function taoPaBoTro(conn: any, x: { caseId: number; attempt: any; skill: 
   /* N219 A2: người dạy = người giữ phần đó ở lớp của lượt (`phanCongCuaLuot`), như chủ Case. */
   const luot = { classId: x.attempt.class_id ?? null, category: x.category, studentId: x.attempt.student_id ?? null };
   const gvcn = () => (luot.studentId ? phanCongCuaLuot(luot.classId, luot.studentId).find((r) => r.is_core === 1)?.user_id
-    : (conn.prepare(`SELECT user_id FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active' LIMIT 1`).get(luot.classId ?? 0) as any)?.user_id) ?? null;
+    : (conn.prepare(`SELECT user_id FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active' ORDER BY id LIMIT 1`).get(luot.classId ?? 0) as any)?.user_id) ?? null;
   const nguoiDay = truoc ?? (b?.chung ? gvcn() : suggestCaseOwner(luot));
   return chenPa(conn, [{
     caseId: x.caseId, kind: 'bo_tro', description: moTaBoTro(x.ct, x.skill), performerUserId: nguoiDay, status: 'planned', preset: true,
