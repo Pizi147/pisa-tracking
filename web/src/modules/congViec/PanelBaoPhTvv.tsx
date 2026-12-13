@@ -307,11 +307,12 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
     </>
     : <KhoiGiaoViec tenHv={it.studentName} moTaMacDinh={moTaMd} sauMoTa={phGon} g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={daiDoi} gon={laMeeting} anTheoDoi={laMeeting}
       sauDau={moi && gv.g.hoanThanh?.coThe && !gv.g.hoanThanh.xong ? khoiCung : null}
-      thaoTac={laMeeting ? undefined : { ...thaoTacChung, hoanThanh: (g, xong) => {
-        /* Hoàn tác / Mở lại: các việc đã cùng báo rời `cungEm` sau khi lưu → nhớ lô của lần bấm Hoàn thành. */
+      thaoTac={laMeeting ? undefined : { ...thaoTacChung, hoanThanh: async (g, xong) => {
+        /* Hoàn tác / Mở lại: các việc đã cùng báo rời `cungEm` sau khi lưu → nhớ lô của lần bấm Hoàn thành (chỉ khi lưu được). */
         const ds = xong ? cung : cungDaGui.current;
-        cungDaGui.current = xong ? cung : [];
-        return hoanThanhGv(g, xong, ds.length ? { cung: ds } : {});   // danh sách: T8 tải lại khi đóng panel (`lamMoiGiaoViec` sau Hoàn thành)
+        const r = await hoanThanhGv(g, xong, ds.length ? { cung: ds } : {});   // danh sách: T8 tải lại khi đóng panel (`lamMoiGiaoViec` sau Hoàn thành)
+        cungDaGui.current = xong ? ds : [];
+        return r;
       } }} />);
   const than = (
       <div className={`relative flex flex-col gap-4 ${nhung ? '' : 'pt-4'}`}>
