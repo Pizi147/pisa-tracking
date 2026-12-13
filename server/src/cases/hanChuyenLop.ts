@@ -36,12 +36,14 @@ export function datLaiHanKhiChuyenLop(ds: readonly { caseId: number; nguoiCu: nu
   const conn = db();
   const cu = new Map(ds.map((x) => [x.caseId, x.nguoiCu]));
   const nhatKy: unknown[][] = [];
+  const ghi: [keyof typeof COT, number, string][] = [];
   for (const v of hanTheoLuat(conn, [...cu.keys()], ngay)) {
     /* N83 (chủ SP 02/12): kỳ Kết quả PA ĐÃ QUÁ HẠN lúc chuyển giữ hạn cũ — việc của người giữ lúc hạn (`nguoiGiuKetQua`), GV mới không nhận. */
     if ((!caQuaHan && v.loai === 'reset_case:action_due' && v.han < ngay) || v.moi === v.han) continue;
+    ghi.push([v.loai, v.id, v.moi]);
     nhatKy.push([COT[v.loai][2], v.id, v.han, v.moi, boi, luc, cu.get(v.caseId) ?? null, ngayDoi]);
   }
-  ghiHanMoi(conn, nhatKy.map((x) => [x[0] as string, x[1] as number, x[3] as string]), 'chuyen_lop:');
+  ghiHanMoi(conn, ghi);
   /* N83: mốc chuyển của MỌI Case đổi chủ (`chuyen_lop:moc`, không hạn) — sổ nghĩa vụ chia người theo ngày (`chuLuc`) cả khi không việc nào đặt lại hạn. */
   for (const [caseId, nguoi] of cu) nhatKy.push(['chuyen_lop:moc', caseId, null, ngayDoi, boi, luc, nguoi, ngayDoi]);   // han_moi NOT NULL: ngày chuyển
   if (nhatKy.length) {
@@ -70,15 +72,12 @@ function hanTheoLuat(conn: any, caseIds: number[], ngay: string) {
   });
 }
 
-/** Theo lô (số câu không theo số việc): một UPDATE mỗi cột. `ds` = [loai nhật ký `<tiền tố><cột>`, id việc, hạn mới]. */
-function ghiHanMoi(conn: any, ds: [string, number, string | null][], tien: string) {
-  const doi = new Map<string, [number, string | null][]>();
-  for (const [loai, id, moi] of ds) {
-    const k = Object.values(COT).find((x) => x[2] === loai.replace(tien, 'chuyen_lop:'))!;
-    (doi.get(`${k[0]}.${k[1]}`) ?? doi.set(`${k[0]}.${k[1]}`, []).get(`${k[0]}.${k[1]}`)!).push([id, moi]);
-  }
+/** Theo lô (số câu không theo số việc): một UPDATE mỗi cột. `ds` = [khoá `COT`, id việc, hạn mới]. */
+function ghiHanMoi(conn: any, ds: [keyof typeof COT, number, string][]) {
+  const doi = new Map<keyof typeof COT, [number, string][]>();
+  for (const [k, id, moi] of ds) (doi.get(k) ?? doi.set(k, []).get(k)!).push([id, moi]);
   for (const [k, ds] of doi) {
-    const [bang, cot] = k.split('.');
+    const [bang, cot] = COT[k];
     conn.prepare(`UPDATE ${bang} SET ${cot} = (SELECT json_extract(j.value, '$[1]') FROM json_each(?1) j WHERE json_extract(j.value, '$[0]') = ${bang}.id)
       WHERE id IN (SELECT json_extract(value, '$[0]') FROM json_each(?1))`).run(JSON.stringify(ds));
   }
@@ -89,12 +88,17 @@ function ghiHanMoi(conn: any, ds: [string, number, string | null][], tien: strin
  * (không rút hạn đang có), cả kỳ đã quá hạn (ẩn không phải lỗi của ai). Người giữ không đổi (không phải chuyển lớp: không dòng `chuyen_lop:*`, sổ nghĩa vụ không chia người).
  * Nhật ký `viec_han_lan` loai `hoc_tiep:<cột>`, `han_cu` = giá trị CỘT trước (Thêm PA: NULL = công thức), `luc` = khoá lần chọn — `hoanTacHanHocTiep` trả về.
  */
-export function datLaiHanKhiHocTiep(caseIds: number[], ngay: string, boi: number | null, luc: string): number {
-  if (!caseIds.length) return 0;
+export function datLaiHanKhiHocTiep(studentId: number, cycleId: number, ngay: string, boi: number | null, luc: string): number {
   const conn = db();
+  /* Case mở của lộ trình — cùng cách `CASE_SAU_THI_SQL` (tamDung.ts). */
+  const caseIds = (conn.prepare(`SELECT sc.id FROM sos_cases sc WHERE sc.student_id = ?1 AND sc.status != 'done' AND COALESCE(sc.cycle_id,
+      (SELECT ax.cycle_id FROM assessment_attempts ax WHERE ax.id = sc.attempt_id),
+      (SELECT cyz.id FROM learning_cycles cyz WHERE cyz.student_id = ?1 AND cyz.route IS NOT NULL AND substr(cyz.started_at, 1, 10) <= substr(sc.created_at, 1, 10)
+        ORDER BY cyz.seq DESC LIMIT 1)) = ?2`).all(studentId, cycleId) as any[]).map((r) => r.id as number);
+  if (!caseIds.length) return 0;
   const ds = hanTheoLuat(conn, caseIds, ngay).filter((v) => v.moi > v.han);
   if (!ds.length) return 0;
-  ghiHanMoi(conn, ds.map((v) => [`hoc_tiep:${COT[v.loai][1]}`, v.id, v.moi]), 'hoc_tiep:');
+  ghiHanMoi(conn, ds.map((v) => [v.loai, v.id, v.moi]));
   conn.prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc, ngay)
     SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]'), json_extract(value, '$[3]'), 2, ?, ?, ? FROM json_each(?)`)
     .run(boi, luc, ngay, JSON.stringify(ds.map((v) => [`hoc_tiep:${COT[v.loai][1]}`, v.id, v.cot, v.moi])));

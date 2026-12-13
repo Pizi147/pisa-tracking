@@ -16,12 +16,8 @@ export function migrateN219HanHocTiep(conn: any, applied: string[]) {
     WHERE c.buoc_tiep = 'hoc_tiep' AND json_extract(c.buoc_tiep_json, '$.hanLuc') IS NULL`).all() as any[];
   const ra: string[] = [];
   for (const c of ds) {
-    const caseIds = (conn.prepare(`SELECT sc.id FROM sos_cases sc WHERE sc.student_id = ?1 AND sc.status != 'done' AND COALESCE(sc.cycle_id,
-        (SELECT ax.cycle_id FROM assessment_attempts ax WHERE ax.id = sc.attempt_id),
-        (SELECT cyz.id FROM learning_cycles cyz WHERE cyz.student_id = ?1 AND cyz.route IS NOT NULL AND substr(cyz.started_at, 1, 10) <= substr(sc.created_at, 1, 10)
-          ORDER BY cyz.seq DESC LIMIT 1)) = ?2`).all(c.student_id, c.id) as any[]).map((r) => r.id as number);
     const luc = nowIso();
-    const n = datLaiHanKhiHocTiep(caseIds, String(c.chon_luc).slice(0, 10), null, luc);
+    const n = datLaiHanKhiHocTiep(c.student_id, c.id, String(c.chon_luc).slice(0, 10), null, luc);
     if (!n) continue;
     conn.prepare(`UPDATE learning_cycles SET buoc_tiep_json = json_set(buoc_tiep_json, '$.hanLuc', ?) WHERE id = ?`).run(luc, c.id);
     ra.push(`lộ trình ${c.id}: ${n} việc`);

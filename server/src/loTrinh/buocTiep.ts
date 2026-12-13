@@ -448,13 +448,9 @@ function hocTiep(q: Principal, p: Principal, c: any, o: { tg: { target: number |
       c.thi_that_khong_thi ? 1 : 0, c.thi_that_lay_lai ?? null, c.outcome ?? null, c.outcome_score ?? null, c.thi_that_target ?? c.target_score ?? null, c.khong_cam_ket ? 1 : 0,
       JSON.stringify(cot), o.homNay, p.userId, nowIso()).lastInsertRowid);
   conn.prepare(`UPDATE learning_cycles SET ${Object.keys(COT_HOC_TIEP).map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).run(...Object.values(COT_HOC_TIEP), c.id);
-  /* N216: Case / PA ẩn chờ Bước tiếp (N46) hiện lại — hạn tính lại từ ngày chọn, người giữ giữ nguyên. Case của lộ trình: cùng cách `CASE_SAU_THI_SQL`. */
-  const caseIds = (conn.prepare(`SELECT sc.id FROM sos_cases sc WHERE sc.student_id = ?1 AND sc.status != 'done' AND COALESCE(sc.cycle_id,
-      (SELECT ax.cycle_id FROM assessment_attempts ax WHERE ax.id = sc.attempt_id),
-      (SELECT cyz.id FROM learning_cycles cyz WHERE cyz.student_id = ?1 AND cyz.route IS NOT NULL AND substr(cyz.started_at, 1, 10) <= substr(sc.created_at, 1, 10)
-        ORDER BY cyz.seq DESC LIMIT 1)) = ?2`).all(c.student_id, c.id) as any[]).map((r) => r.id as number);
+  /* N216: Case / PA ẩn chờ Bước tiếp (N46) hiện lại — hạn tính lại từ ngày chọn, người giữ giữ nguyên. */
   const luc = nowIso();
-  if (datLaiHanKhiHocTiep(caseIds, o.homNay, p.userId, luc)) ghi.hanLuc = luc;
+  if (datLaiHanKhiHocTiep(c.student_id, c.id, o.homNay, p.userId, luc)) ghi.hanLuc = luc;
   if (o.tg && (o.tg.target !== (c.target_score ?? null) || o.tg.kck !== !!c.khong_cam_ket)) {
     ghi.targetCu = ghepMucTieu(c.target_score ?? null, !!c.khong_cam_ket);
     ghi.targetMoi = ghepMucTieu(o.tg.target, o.tg.kck);
