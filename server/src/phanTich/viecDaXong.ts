@@ -280,7 +280,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
    *     ponytail: người giữ = TVV của em, hạn theo luật (bỏ người / hạn đặt tay của khung lần đó) — đọc khung theo đợt nếu chủ SP báo lệch.
    */
   for (const r of conn.prepare(
-    `SELECT h.id AS h, h.cycle_id AS id, h.student_id AS hv, s.full_name AS ten, s.consultant_user_id AS owner, h.cot_json, h.chon_luc, c.ended_at, ep.week_start AS exam_week,
+    `SELECT h.id AS h, h.cycle_id AS id, h.student_id AS hv, s.full_name AS ten, s.consultant_user_id AS owner, h.cot_json, h.chon_luc, json_extract(h.cot_json, '$._huyChon') AS huy, c.ended_at, ep.week_start AS exam_week,
             (SELECT MIN(j.event_date) FROM journey_events j WHERE j.student_id = h.student_id AND j.cycle_id = h.cycle_id AND j.event_type = 'cycle_outcome'
                AND j.event_date > COALESCE((SELECT MAX(h2.chon_luc) FROM thi_that_lich_su h2 WHERE h2.cycle_id = h.cycle_id AND h2.id < h.id), '') AND j.event_date <= h.chon_luc) AS xong_kq,
             l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_
@@ -293,7 +293,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
     const ho = { loTrinh: r.id };
     if (r.xong_kq && st.ngayThi) them({ ...lopCua(r), owner: r.owner, han: hanKqThiThat(st.ngayThi, null), xong: String(r.xong_kq).slice(0, 10) },
       { key: `thi_that:${r.id}@${r.h}`, group: 'thi_that', tieuDe: 'Cập nhật kết quả thi thật', href: duongHoSoHocVien(r.hv, ho) });
-    them({ ...lopCua(r), owner: r.owner, han: st.han, xong: String(r.chon_luc).slice(0, 10) },
+    if (!r.huy) them({ ...lopCua(r), owner: r.owner, han: st.han, xong: String(r.chon_luc).slice(0, 10) },   // Học tiếp đã Hoàn tác (giữ KQ lần sau): chỉ còn KQ
       { key: `buoc_tiep:${r.id}@${r.h}`, group: 'buoc_tiep', tieuDe: 'Chọn bước tiếp', href: duongHoSoHocVien(r.hv, ho) });
   }
   for (const r of conn.prepare(

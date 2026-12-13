@@ -5,6 +5,9 @@
  *  A4-3 · Case / PA ẩn chờ Bước tiếp: chọn Học tiếp → hạn tính lại từ ngày chọn (không quá hạn ngay), người giữ giữ nguyên; Hoàn tác trả hạn cũ
  *  A4-4 · migrate một lần cho lộ trình đang Học tiếp (trước bản sửa): hạn tính lại từ ngày chọn, chạy lại không đổi
  *  A4-5 · "Việc đã xong" giữ việc của MỌI lần thi (KQ + Bước tiếp lần 1 đọc từ `thi_that_lich_su`) — không mất dòng lần trước sau Học tiếp (số câu: đo ở tocDo)
+ *  A4-6 · (rà #2896 ①) khoá `hanLuc` riêng từng lộ trình — migrate hai lộ trình rồi Hoàn tác một: hạn + nhật ký lộ trình kia giữ
+ *  A4-7 · (rà #2896 ②) Hoàn tác Học tiếp giữ KQ lần sau → Việc đã xong không còn "Chọn bước tiếp" của lựa chọn đã huỷ (không đếm hai lần)
+ *  A4-8 · (rà #2896 ③) migrate ghi khoá ngay lần chạy đầu (kể cả không đổi gì) — lần deploy sau không quét lại
  */
 export async function runPrN219a4Tests(t: any) {
   const { check, assert, conn, P, classId } = t;
@@ -166,5 +169,79 @@ export async function runPrN219a4Tests(t: any) {
     assert(JSON.stringify(sau2) === JSON.stringify(['buoc_tiep|2026-11-29', 'buoc_tiep|2026-12-14', 'thi_that|2026-11-20', 'thi_that|2026-12-13']), `sau Học tiếp lần 2 (đủ hai lần): ${JSON.stringify(sau2)}`);
     const k = (vx.viecXongCn({ cns: [MB], khung: 'ft', tu: '2000-01-01', cuoi: '2100-12-31', homNay: '2026-12-20' }).get(MB) as any[]).filter((x) => x.key.split(/[:@]/)[1] === String(a.cy)).map((x) => x.key);
     assert(new Set(k).size === k.length, `khoá trùng: ${JSON.stringify(k)}`);
+  }));
+
+  /** Lộ trình Học tiếp như bản cũ (hạn gốc, không nhật ký Học tiếp, không `hanLuc`) — cho migrate. */
+  const hocTiepBanCu = (ngayChon: string) => {
+    ngay('2026-10-26');
+    const a = em();
+    const x = caseVaPa(a.sid, '2026-10-26');
+    const due0 = get('SELECT action_due FROM case_interventions WHERE id = ?', x.ivId).action_due as string;
+    ngay('2026-10-30');
+    kq(a.cy, '2026-10-29', 6, 6, 5.5, 6);
+    ngay(ngayChon);
+    buocTiep.chonBuocTiep(TVV, a.cy, { chon: 'hoc_tiep' });
+    conn.prepare('UPDATE case_interventions SET action_due = ? WHERE id = ?').run(due0, x.ivId);
+    conn.prepare(`DELETE FROM viec_han_lan WHERE loai LIKE 'hoc_tiep:%' AND viec_id IN (?, ?)`).run(x.caseId, x.ivId);
+    conn.prepare(`UPDATE learning_cycles SET buoc_tiep_json = json_remove(buoc_tiep_json, '$.hanLuc') WHERE id = ?`).run(a.cy);
+    return { ...a, ...x, due0 };
+  };
+
+  check('N219 A4-6 · (rà #2896 ①) migrate hai lộ trình rồi Hoàn tác MỘT: hạn + nhật ký Học tiếp của lộ trình kia giữ (khoá `hanLuc` riêng từng lộ trình)', () => thu(() => {
+    const a = hocTiepBanCu('2026-11-30');
+    const b = hocTiepBanCu('2026-11-30');
+    conn.prepare('DELETE FROM demo_config WHERE key = ?').run(mig.KHOA_N219_HAN_HOC_TIEP);
+    ngay('2026-12-01');
+    mig.migrateN219HanHocTiep(conn, []);
+    const luc = (cy: number) => JSON.parse(get('SELECT buoc_tiep_json FROM learning_cycles WHERE id = ?', cy).buoc_tiep_json).hanLuc as string;
+    /* khoá mang id lộ trình — không phụ thuộc hai lần chạy rơi cùng mili giây */
+    assert(luc(a.cy)?.endsWith(`#${a.cy}`) && luc(b.cy)?.endsWith(`#${b.cy}`), `khoá hanLuc không riêng từng lộ trình: ${luc(a.cy)} / ${luc(b.cy)}`);
+    const dueB = get('SELECT action_due FROM case_interventions WHERE id = ?', b.ivId).action_due as string;
+    assert(dueB === d.hanKyGhiKetQua('2026-11-30'), `migrate lộ trình b: ${dueB}`);
+    buocTiep.boChonBuocTiep(TVV, a.cy);
+    assert(get('SELECT action_due FROM case_interventions WHERE id = ?', a.ivId).action_due === a.due0, 'Hoàn tác a trả hạn cũ của a');
+    assert(get('SELECT action_due FROM case_interventions WHERE id = ?', b.ivId).action_due === dueB, 'Hoàn tác a KHÔNG đổi hạn của b');
+    assert(all(`SELECT 1 FROM viec_han_lan WHERE loai LIKE 'hoc_tiep:%' AND viec_id IN (?, ?)`, b.caseId, b.ivId).length > 0, 'Hoàn tác a KHÔNG xoá nhật ký của b');
+  }));
+
+  check('N219 A4-7 · (rà #2896 ②) Hoàn tác Học tiếp giữ KQ lần sau → Việc đã xong không còn "Chọn bước tiếp" đã huỷ; chọn lại → mỗi lần thi một dòng', () => thu(() => {
+    const xong = (cy: number) => (vx.viecXongCn({ cns: [MB], khung: 'ft', tu: '2000-01-01', cuoi: '2100-12-31', homNay: '2026-12-20' }).get(MB) as any[])
+      .filter((x) => /^(thi_that|buoc_tiep):/.test(x.key) && x.key.split(/[:@]/)[1] === String(cy)).map((x) => `${x.group}|${x.xong}`).sort();
+    ngay('2026-11-20');
+    const a = em();
+    kq(a.cy, '2026-11-19', 6, 6, 5.5, 6);
+    ngay('2026-11-29');
+    buocTiep.chonBuocTiep(TVV, a.cy, { chon: 'hoc_tiep', thiTiep: '2026-12-12' });
+    ngay('2026-12-05');
+    thiThat.datKetQuaThiThat(TVV, a.cy, { l: 7 });   // KQ một phần lần sau, trước ngày thi (HT-7)
+    buocTiep.boChonBuocTiep(TVV, a.cy);
+    assert(ls(a.cy).length === 1, 'KQ lần trước ở lại lịch sử (giữ KQ lần sau)');
+    const sauHoan = xong(a.cy);
+    assert(JSON.stringify(sauHoan) === JSON.stringify(['thi_that|2026-11-20']), `sau Hoàn tác (không còn Bước tiếp đã huỷ): ${JSON.stringify(sauHoan)}`);
+    ngay('2026-12-13');
+    kq(a.cy, '2026-12-12', 7, 6.5, 6, 6.5);
+    ngay('2026-12-14');
+    buocTiep.chonBuocTiep(TVV, a.cy, { chon: 'hoc_tiep', thiTiep: '2027-01-16' });
+    ngay('2026-12-20');
+    const sau = xong(a.cy);
+    assert(sau.filter((x) => x.startsWith('buoc_tiep|')).length === 1 && sau.filter((x) => x.startsWith('thi_that|')).length === 2,
+      `chọn lại: một Bước tiếp, hai KQ: ${JSON.stringify(sau)}`);
+  }));
+
+  check('N219 A4-8 · (rà #2896 ③) migrate ghi khoá ngay lần chạy đầu dù không đổi gì → lần deploy sau không quét lại (không đè hạn Head rút tay)', () => thu(() => {
+    ngay('2026-11-20');
+    const a = em();
+    kq(a.cy, '2026-11-19', 6, 6, 5.5, 6);
+    ngay('2026-11-29');
+    buocTiep.chonBuocTiep(TVV, a.cy, { chon: 'hoc_tiep' });   // chưa có Case → không `hanLuc`
+    conn.prepare('DELETE FROM demo_config WHERE key = ?').run(mig.KHOA_N219_HAN_HOC_TIEP);
+    const ap: string[] = [];
+    mig.migrateN219HanHocTiep(conn, ap);
+    assert(get('SELECT 1 x FROM demo_config WHERE key = ?', mig.KHOA_N219_HAN_HOC_TIEP), 'lần chạy đầu không đổi gì vẫn ghi khoá');
+    assert(ap.length === 0, `không đổi gì thì không báo: ${JSON.stringify(ap)}`);
+    const x = caseVaPa(a.sid, '2026-11-29');
+    const due = get('SELECT action_due FROM case_interventions WHERE id = ?', x.ivId).action_due as string;
+    mig.migrateN219HanHocTiep(conn, ap);
+    assert(get('SELECT action_due FROM case_interventions WHERE id = ?', x.ivId).action_due === due, 'lần sau không quét lại');
   }));
 }

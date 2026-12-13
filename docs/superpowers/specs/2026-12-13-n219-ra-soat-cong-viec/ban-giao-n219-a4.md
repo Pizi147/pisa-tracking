@@ -38,3 +38,11 @@ Session code `n219-a4` · nhánh `claude/n219-a4-c14055` · Opus 5.5 high. Cập
 - `git push` nhánh bị chặn quyền (bộ phân loại auto mode) — A2 lấy được nhánh LOCAL (`claude/n219-a4-c14055`, cùng repo); push khi mở PR / chủ SP cho phép.
 - Chờ PTA xếp lượt `npm run check` → chạy, đọc tới hết (EXIT 0 + mọi `kiem-*`).
 - `/ponytail-review`, rebase `origin/main`, mở PR (không merge).
+
+## Rà #2896 (PTA `/code-review high`, 14/12) — đã sửa
+- ① khoá `hanLuc` = `{giờ}#{lộ trình}` (đường chọn + migrate): Hoàn tác một lộ trình không trả hạn / xoá nhật ký lộ trình khác cùng mili giây. A4-6.
+- ② Hoàn tác Học tiếp giữ KQ lần sau → dòng lịch sử đánh dấu `cot_json._huyChon`; Việc đã xong 9b bỏ "Chọn bước tiếp" của dòng đó (còn KQ). A4-7.
+- ③ migrate ghi khoá ngay lần chạy đầu (kể cả không đổi gì). A4-8.
+- Mốc migrate giữ = ngày chọn (việc đã hiện từ đó; trễ thật vẫn báo trễ) — chú thích sửa, ghi mô tả PR.
+- Chưa sửa (ngoài phạm vi, báo PTA): `phanTich/ketQuaThi.ts:167` đọc mọi dòng lịch sử là bước tiếp "Học tiếp" — dòng `_huyChon` vẫn hiện Học tiếp ở Phân tích.
+

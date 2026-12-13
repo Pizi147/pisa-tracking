@@ -388,6 +388,8 @@ function hoanTac(p: Principal, c: any) {
         if (ten.length) conn.prepare(`UPDATE learning_cycles SET ${ten.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).run(...ten.map((k) => cot[k] ?? null), c.id);
         if (ten.some((k) => k.startsWith('exam_'))) henDienMoc({ hv: [c.student_id] });   // rà #2552 ⑤: lịch thi trả về → mốc PA quy chế "đến lúc thi" tính lại (như updateCycle)
         if (!giu.includes('kq')) conn.prepare('DELETE FROM thi_that_lich_su WHERE id = ?').run(g.hocTiep);   // KQ lần sau giữ → KQ lần trước ở lại lịch sử
+        /* rà #2896 ②: dòng ở lại chỉ còn là KQ lần trước — lựa chọn Học tiếp đã huỷ (Việc đã xong 9b bỏ "Chọn bước tiếp" của dòng này) */
+        else conn.prepare(`UPDATE thi_that_lich_su SET cot_json = json_set(cot_json, '$._huyChon', ?) WHERE id = ?`).run(demoToday(), g.hocTiep);
         if (giu.length) writeAudit({ actorUserId: p.userId, action: 'cycle.buoc_tiep', entityType: 'learning_cycle', entityId: c.id,
           before: { buocTiep: 'hoc_tiep' }, after: { _nguon: `Hoàn tác Học tiếp — giữ dữ liệu lần thi sau: ${giu.map((n) => NHAN_NHOM_HOC_TIEP[n]).join(', ')}`, giuLanSau: giu } });
       }
@@ -449,7 +451,7 @@ function hocTiep(q: Principal, p: Principal, c: any, o: { tg: { target: number |
       JSON.stringify(cot), o.homNay, p.userId, nowIso()).lastInsertRowid);
   conn.prepare(`UPDATE learning_cycles SET ${Object.keys(COT_HOC_TIEP).map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).run(...Object.values(COT_HOC_TIEP), c.id);
   /* N216: Case / PA ẩn chờ Bước tiếp (N46) hiện lại — hạn tính lại từ ngày chọn, người giữ giữ nguyên. */
-  const luc = nowIso();
+  const luc = `${nowIso()}#${c.id}`;   // rà #2896 ①: khoá riêng từng lộ trình (Hoàn tác chỉ trả hạn của lộ trình này)
   if (datLaiHanKhiHocTiep(c.student_id, c.id, o.homNay, p.userId, luc)) ghi.hanLuc = luc;
   if (o.tg && (o.tg.target !== (c.target_score ?? null) || o.tg.kck !== !!c.khong_cam_ket)) {
     ghi.targetCu = ghepMucTieu(c.target_score ?? null, !!c.khong_cam_ket);

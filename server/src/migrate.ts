@@ -727,7 +727,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrN204Khung(conn, applied));
   /* N215 (chủ SP 13/12, N219 A1): một lần theo dữ liệu — Trao đổi với PH · Kết quả Progress chưa làm của bài không điểm / em rời lớp / lớp kết thúc rút (chạy lặp: 0 dòng thì không ghi). */
   buoc(() => migratePrN215(conn, applied));
-  /* N219 A4 (N216, chủ SP 13/12): một lần — hạn Case / PA của lộ trình đang Học tiếp tính lại từ ngày chọn (không quá hạn ngay khi hiện lại). */
+  /* N219 A4 (N216, chủ SP 13/12): một lần — hạn Case / PA của lộ trình đang Học tiếp tính lại từ ngày chọn (như đường chọn mới lúc đó; việc trễ thật từ ngày chọn vẫn báo trễ). */
   buoc(() => migrateN219HanHocTiep(conn, applied));
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');
