@@ -46,3 +46,9 @@ Session code `n219-a4` · nhánh `claude/n219-a4-c14055` · Opus 5.5 high. Cập
 - Mốc migrate giữ = ngày chọn (việc đã hiện từ đó; trễ thật vẫn báo trễ) — chú thích sửa, ghi mô tả PR.
 - Phân tích Thi thật (`phanTich/ketQuaThi.ts` `SQL_THI_THAT`, PTA bảo sửa luôn): dòng `_huyChon` vẫn là một dòng KQ nhưng không bước tiếp "Học tiếp" — cùng nguồn với 9b. A4-7.
 
+## Rà lại #2896 (chủ SP muốn sạch logic + workflow, 14/12) — đã sửa
+- Hoàn tác Học tiếp GIỮ KQ lần sau → KHÔNG trả hạn Case / PA: em đã sang lần thi sau, Case / PA còn hiện, hạn kéo dài vẫn đúng (trả hạn cũ = quá hạn ngay — đúng lỗi N216).
+  Nhật ký `hoc_tiep:*` lần đó ở lại làm dấu hạn đã dời (không nơi nào đọc theo `luc` nữa). A4-9.
+- Hoàn tác Học tiếp ĐỔI LỚP (`hoanTacChuyenNgay.ts` bản chụp `viec_han_lan`): + `hoc_tiep:*` theo Case / PA của em — không nhật ký mồ côi. A4-10.
+- `lanThiMoi` chỉ theo ngày thi LẦN SAU (thi thật / dự kiến), bỏ rơi về `ended_at`: Kết thúc học khi chưa có lịch thi lần sau không làm panel mất Học tiếp. A4-11.
+

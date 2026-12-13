@@ -8,6 +8,9 @@
  *  A4-6 · (rà #2896 ①) khoá `hanLuc` riêng từng lộ trình — migrate hai lộ trình rồi Hoàn tác một: hạn + nhật ký lộ trình kia giữ
  *  A4-7 · (rà #2896 ②) Hoàn tác Học tiếp giữ KQ lần sau → Việc đã xong + Phân tích Thi thật không còn "Chọn bước tiếp" / "Học tiếp" của lựa chọn đã huỷ (không đếm hai lần)
  *  A4-8 · (rà #2896 ③) migrate ghi khoá ngay lần chạy đầu (kể cả không đổi gì) — lần deploy sau không quét lại
+ *  A4-9 · (rà lại #2896) Hoàn tác Học tiếp GIỮ KQ lần sau → hạn Case / PA kéo dài giữ (em đã sang lần thi sau — không quá hạn ngay)
+ *  A4-10 · (rà lại #2896) Hoàn tác Học tiếp ĐỔI LỚP → không còn nhật ký `hoc_tiep:*` mồ côi
+ *  A4-11 · (rà lại #2896) Học tiếp chưa có lịch thi lần sau + lộ trình có `ended_at` → không coi là "lần thi mới" (panel giữ Học tiếp, Hoàn tác được)
  */
 export async function runPrN219a4Tests(t: any) {
   const { check, assert, conn, P, classId } = t;
@@ -247,5 +250,52 @@ export async function runPrN219a4Tests(t: any) {
     const due = get('SELECT action_due FROM case_interventions WHERE id = ?', x.ivId).action_due as string;
     mig.migrateN219HanHocTiep(conn, ap);
     assert(get('SELECT action_due FROM case_interventions WHERE id = ?', x.ivId).action_due === due, 'lần sau không quét lại');
+  }));
+
+  check('N219 A4-9 · (rà lại #2896) Hoàn tác Học tiếp giữ KQ lần sau (một phần, trước ngày thi) → hạn Case / PA kéo dài GIỮ (không quá hạn ngay)', () => thu(() => {
+    ngay('2026-10-26');
+    const a = em();
+    const x = caseVaPa(a.sid, '2026-10-26');
+    ngay('2026-10-30');
+    kq(a.cy, '2026-10-29', 6, 6, 5.5, 6);
+    ngay('2026-11-30');
+    buocTiep.chonBuocTiep(TVV, a.cy, { chon: 'hoc_tiep', thiTiep: '2026-12-19' });
+    const due1 = get('SELECT action_due FROM case_interventions WHERE id = ?', x.ivId).action_due as string;
+    ngay('2026-12-05');
+    thiThat.datKetQuaThiThat(TVV, a.cy, { l: 7 });   // KQ một phần lần sau → Hoàn tác giữ KQ
+    buocTiep.boChonBuocTiep(TVV, a.cy);
+    assert(get('SELECT thi_that_l FROM learning_cycles WHERE id = ?', a.cy).thi_that_l === 7, 'giữ KQ lần sau');
+    const due2 = get('SELECT action_due FROM case_interventions WHERE id = ?', x.ivId).action_due as string;
+    assert(due2 === due1, `hạn PA kéo dài phải giữ khi Hoàn tác giữ KQ lần sau: ${due1} → ${due2}`);
+  }));
+
+  check('N219 A4-10 · (rà lại #2896) Hoàn tác Học tiếp ĐỔI LỚP → hạn về như trước, không còn nhật ký `hoc_tiep:*` mồ côi', () => thu(() => {
+    ngay('2026-10-26');
+    const a = em();
+    const x = caseVaPa(a.sid, '2026-10-26');
+    const due0 = get('SELECT action_due FROM case_interventions WHERE id = ?', x.ivId).action_due as string;
+    ngay('2026-10-30');
+    kq(a.cy, '2026-10-29', 6, 6, 5.5, 6);
+    ngay('2026-11-30');
+    const lop2 = get(`SELECT id FROM classes WHERE branch_id = ? AND is_fast_track = 1 AND id != ? AND status = 'active' ORDER BY id LIMIT 1`, MB, LOP).id as number;
+    const r = buocTiep.chonBuocTiepCoHoanTac(TVV, a.cy, { chon: 'hoc_tiep', lopMoiId: lop2 });
+    assert(r.dao && all(`SELECT 1 FROM viec_han_lan WHERE loai LIKE 'hoc_tiep:%' AND viec_id IN (?, ?)`, x.caseId, x.ivId).length > 0, `Học tiếp đổi lớp ghi nhật ký hạn: ${JSON.stringify(r.dao)}`);
+    buocTiep.hoanTacHocTiepDoiLop(TVV, a.cy, r.dao);
+    assert(get('SELECT action_due FROM case_interventions WHERE id = ?', x.ivId).action_due === due0, 'hạn về như trước');
+    const con = all(`SELECT loai, viec_id FROM viec_han_lan WHERE loai LIKE 'hoc_tiep:%' AND viec_id IN (?, ?)`, x.caseId, x.ivId);
+    assert(con.length === 0, `nhật ký hoc_tiep:* mồ côi sau Hoàn tác đổi lớp: ${JSON.stringify(con)}`);
+  }));
+
+  check('N219 A4-11 · (rà lại #2896) Học tiếp chưa có lịch thi lần sau, lộ trình có `ended_at` → KHÔNG là lần thi mới (panel giữ Học tiếp, Hoàn tác được)', () => thu(() => {
+    ngay('2026-11-20');
+    const a = em();
+    kq(a.cy, '2026-11-19', 6, 6, 5.5, 6);
+    ngay('2026-11-29');
+    buocTiep.chonBuocTiep(TVV, a.cy, { chon: 'hoc_tiep' });   // không "Thi tiếp" → lần sau chưa có lịch thi
+    conn.prepare(`UPDATE learning_cycles SET ended_at = '2026-12-01' WHERE id = ?`).run(a.cy);   // như Kết thúc học từ hồ sơ (cột ngày kết thúc của lộ trình)
+    ngay('2026-12-10');
+    const s1 = buocTiep.trangThaiBuocTiep(TVV, a.cy);
+    assert(s1 && s1.chon === 'hoc_tiep', `panel mất Học tiếp (ended_at bị coi là ngày thi lần sau): ${JSON.stringify(s1 && { chon: s1.chon })}`);
+    assert(maLoi(() => buocTiep.boChonBuocTiep(TVV, a.cy)) === 'không ném', 'Hoàn tác Học tiếp được');
   }));
 }

@@ -119,7 +119,8 @@ const kemKqHocTiep = (c: any): any => {
  * nhập KQ rồi Bước tiếp của CHÍNH lần đó (đủ KQ → `datKetQuaThiThat` gỡ `hoc_tiep`). Trước ngày thi (kể cả đã nhập một phần KQ — #1839): Học tiếp vẫn Đổi / Hoàn tác được.
  */
 const lanThiMoi = (c: any) => c.buoc_tiep === 'hoc_tiep' && /"hocTiep":/.test(c.buoc_tiep_json ?? '') && !c.co_kq
-  && trangThaiSauThi({ ...c, buoc_tiep: null }, demoToday()).giaiDoan === 'da_thi_cho_kq';
+  /* rà lại #2896: chỉ ngày thi của LẦN SAU (thi thật / dự kiến) — không rơi về `ended_at` (Kết thúc học khi chưa có lịch thi lần sau không phải lần thi mới) */
+  && trangThaiSauThi({ ...c, buoc_tiep: null, ended_at: null }, demoToday()).giaiDoan === 'da_thi_cho_kq';
 /** N53 (chủ SP 18/11): Target band luôn ".0 / .5" ("7.0", "6.5 KCK") — chữ Target của panel Bước tiếp, xem trước Lộ trình mới, ô Học tiếp. */
 const tgChu = (c: any) => chuTargetKck(c.target_score == null ? null : fmtBand(c.target_score), !!c.khong_cam_ket);
 const dauKq = (c: any) => JSON.stringify([!!c.thi_that_khong_thi, c.thi_that_l ?? null, c.thi_that_r ?? null, c.thi_that_w ?? null, c.thi_that_s ?? null, c.outcome_score ?? null, c.outcome ?? null]);
@@ -379,11 +380,12 @@ function hoanTac(p: Principal, c: any) {
         apMonDangKy(p, c.id, (g.monCu ? JSON.parse(g.monCu) : null) as MonVao);
         if (g.dongCaseMon?.chup.length) moLaiCaseHeThongDong({ actorUserId: p.userId, studentId: c.student_id, reason: 'khong_con_hoc_mon', chup: g.dongCaseMon.chup, tinHieu: g.dongCaseMon.tinHieu, lyDo: 'Hoàn tác Học tiếp' });
       }
-      if (g.hanLuc) hoanTacHanHocTiep(g.hanLuc);   // N216: hạn Case / PA về như trước khi chọn
       const h =conn.prepare('SELECT cot_json FROM thi_that_lich_su WHERE id = ?').get(g.hocTiep) as any;
+      const giu = h ? nhomLanSau(c, g.lichThiDat) : [];
+      /* N216: hạn Case / PA về như trước khi chọn — TRỪ khi giữ KQ lần sau (em đã sang lần thi sau, Case / PA còn hiện → hạn kéo dài vẫn đúng; rà lại #2896) */
+      if (g.hanLuc && !giu.includes('kq')) hoanTacHanHocTiep(g.hanLuc);
       if (h) {
         const cot = JSON.parse(h.cot_json) as Record<string, unknown>;
-        const giu = nhomLanSau(c, g.lichThiDat);
         const ten = (Object.keys(NHOM_HOC_TIEP) as (keyof typeof NHOM_HOC_TIEP)[]).filter((n) => !giu.includes(n)).flatMap((n) => NHOM_HOC_TIEP[n]).filter((k) => k in cot);
         if (ten.length) conn.prepare(`UPDATE learning_cycles SET ${ten.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).run(...ten.map((k) => cot[k] ?? null), c.id);
         if (ten.some((k) => k.startsWith('exam_'))) henDienMoc({ hv: [c.student_id] });   // rà #2552 ⑤: lịch thi trả về → mốc PA quy chế "đến lúc thi" tính lại (như updateCycle)
