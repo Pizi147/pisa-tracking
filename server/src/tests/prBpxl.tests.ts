@@ -272,6 +272,18 @@ export async function runPrBpxlTests(t: any) {
       assert(r.status === 403, `TVV: ${r.status}`);
     });
 
+    /* Ghi lại hành vi HIỆN TẠI của người kiêm vai (chờ PTA quyết): bảng thấy mọi CN, danh sách Case chỉ mở đúng CN của vai Phân tích. */
+    await checkAsync('N218-5 · kiêm BPXL + Lead TVV MB: bảng mọi CN; danh sách Case mở ở MB, 403 ở "Tất cả" và CP', async () => {
+      seq += 1;
+      const id = accounts.createAccount(P.admin, { email: `n218.${seq}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-n218', fullName: 'Thử N218 kiêm', roles: [{ role: 'scheduler', branches: ['MB'] }, { role: 'lead_consultant', branches: ['MB'] }] }).userId;
+      const k = await vao(id);
+      const cns = await khoaCua('', k);
+      assert(cns.includes(`cn:${CP}`) && cns.includes(`cn:${MB}`), `bảng: ${cns}`);
+      const dsCase = async (q: string) => (await goi('GET', `/phan-tich/tong-hop/o?ct=ft&tu=2026-01-01&den=2026-12-31&theo=cn&khoa=tong&cot=case${q}`, k)).status;
+      const co = [await dsCase(`&branchId=${MB}`), await dsCase(''), await dsCase(`&branchId=${CP}`)].join();
+      assert(co === '200,403,403', `danh sách Case MB, Tất cả, CP: ${co}`);
+    });
+
     /* [XM] 13/12: BPXL mở việc người khác qua tuyến (panel chỉ đọc N152) đọc được bình luận — chỉ đọc. */
     await checkAsync('N218-4 · BPXL: bình luận của việc xem qua tuyến đọc được (?tuyen=); viết / "@" / không tuyến / tuyến khác / vai khác → như cũ', async () => {
       const ty: any = await import('../yThuc/tuyen.ts');
