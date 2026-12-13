@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import { phimHangTab } from '../../ui/HangTab.tsx';
 import { t } from '@shared/i18n/index.ts';
 
@@ -14,11 +13,11 @@ const IC: Record<string, string> = {
 /* Tên có " & ": phần sau "&" dính số — khung hẹp xuống dòng sau "&", số không lẻ dòng (mockup v36 `dauTen` / `duoiTen`). */
 const tach = (s: string) => { const i = s.indexOf(' & '); return i < 0 ? ['', s] : [s.slice(0, i + 2) + ' ', s.slice(i + 3)]; };
 
-function OTab({ x, chon, tab, laXem, onChange, pid, hang2 }: { x: ONhom; chon: boolean; tab: boolean; laXem: boolean; onChange: (k: string) => void; pid?: string; hang2?: boolean }) {
+function OTab({ x, chon, tab, laXem, onChange, pid }: { x: ONhom; chon: boolean; tab: boolean; laXem: boolean; onChange: (k: string) => void; pid?: string }) {
   const [dau, duoi] = tach(x.nhan);
   return (
     <button type="button" role="tab" aria-selected={chon} aria-controls={pid} tabIndex={tab ? 0 : -1} data-hd={`cv-nhom-${x.key}`}
-      className={`cv-nhom-o ${laXem ? 'cv-nhom-o-xem' : ''} ${hang2 ? 'hang2' : ''} ${x.mo && !chon ? 'cv-nhom-o-mo' : ''}`} onClick={() => onChange(x.key)}
+      className={`cv-nhom-o ${laXem ? 'cv-nhom-o-xem' : ''} ${x.mo && !chon ? 'cv-nhom-o-mo' : ''}`} onClick={() => onChange(x.key)}
       aria-label={x.so == null ? x.nhan : `${x.nhan} · ${x.key === 'duyet' ? t('{n} yêu cầu', { n: x.so }) : t('{n} việc', { n: x.so })}${x.do ? ` · ${t('có việc quá hạn')}` : ''}`}>
       <span className="cv-nhom-chu">
         {laXem && IC[x.key] && <svg className="cv-nhom-ic" viewBox="0 0 16 16" aria-hidden><path d={IC[x.key]} /></svg>}
@@ -44,22 +43,19 @@ export function CapXem({ xem, value, onChange, panelId, dau }: { xem: readonly O
 
 /**
  * BẢNG NHÓM Công việc (N181 — mockup v36 `khung-tab-cong-viec.html`, thay lưới ô v30 của N114): nhóm việc kiểu GẠCH CHÂN bên trái (số sát chữ, không hộp,
- * không vạch ngăn); Đang theo dõi · Chờ duyệt (`xem`) dạng viên sát phải. TỐI ĐA 2 HÀNG mọi bề rộng: ≥ 1200 px khung một hàng · 560–1199 xuống hàng, cặp
- * xem cuối hàng chót · < 560 lưới 3 + 2, cặp xem lên dòng đếm việc (`CapXem dau` ở đầu trang). Tablist WAI-ARIA: ← → Home End chuyển focus.
+ * không vạch ngăn); Đang theo dõi · Chờ duyệt (`xem`) dạng viên sát phải. TỐI ĐA 2 HÀNG khi ≥ 560 px: ≥ 1200 px khung một hàng · 560–1199 xuống hàng, cặp
+ * xem cuối hàng chót · < 560 dàn đều 2 + 2 + 1 (mỗi tab một dòng), cặp xem lên dòng đếm việc (`CapXem dau` ở đầu trang). Tablist WAI-ARIA: ← → Home End chuyển focus.
  */
 export function BangNhom({ nhom, xem, value, onChange, panelId }: {
   nhom: readonly ONhom[]; xem: readonly ONhom[]; value: string; onChange: (k: string) => void; panelId?: string;
 }) {
   /* Không ô nào đang chọn (chip Khẩn cấp lọc xuyên nhóm) hoặc đang ở chỗ xem: ô đầu nhận Tab — bảng vẫn tới được bằng bàn phím. */
   const vao = nhom.some((x) => x.key === value) ? value : nhom[0]?.key;
-  /* < 560 px: hàng 1 = ⌈n/2⌉ ô (≤ 3 nhóm: một hàng), hàng 2 = phần còn lại; lưới chung `--cot` cột để hai hàng cùng lấp đủ bề ngang (5 = 3 + 2 trên 6 cột). */
-  const n = nhom.length, c1 = n <= 3 ? n : Math.ceil(n / 2), c2 = n - c1, cot = !c2 || c1 === c2 ? Math.max(c1, 1) : c1 * c2;
-  const luoi = { '--cot': cot, '--s1': cot / Math.max(c1, 1), '--s2': c2 ? cot / c2 : 1 } as CSSProperties;
   return (
     <div className="cv-nhom">
       <div className="cv-nhom-hang">
-        <div role="tablist" aria-label={t('Nhóm việc')} className="cv-nhom-bang" style={luoi} onKeyDown={phimHangTab}>
-          {nhom.map((x, i) => <OTab key={x.key} x={x} chon={x.key === value} tab={x.key === vao} laXem={false} onChange={onChange} pid={panelId} hang2={i >= c1} />)}
+        <div role="tablist" aria-label={t('Nhóm việc')} className="cv-nhom-bang" onKeyDown={phimHangTab}>
+          {nhom.map((x) => <OTab key={x.key} x={x} chon={x.key === value} tab={x.key === vao} laXem={false} onChange={onChange} pid={panelId} />)}
         </div>
         <CapXem xem={xem} value={value} onChange={onChange} panelId={panelId} />
       </div>

@@ -16,6 +16,8 @@ Phần chuông mới + "Xem tất cả" (N211) + tab "(n)" = PR B2 riêng (nối
 | ④ nhiều tin → một ô | ≥ 2 tin mới cùng lượt → "n tin mới" + tóm theo loại; bấm → mở chuông | cap-1440-popup | KHỚP (seed có 6 tin → "5+") |
 | ⑦ 0 việc | nút không số, hộp "Không còn việc gấp" | (bấm thử QT, TVV, BPXL) | KHỚP |
 | ⑨ 375 | nút 56, mép 12, trên thanh dưới; hộp = tấm đáy ≤ 86 %, nút ẩn khi mở; panel toàn màn → hộp + nút ẩn, đóng panel hộp hiện lại; pop-up hai mép 12 | cap-375-* | KHỚP |
+| ⑨ 375 lớp phủ (PTA rà 14/12) | `.nv-phu` tối 60 % dưới tấm đáy, thanh đầu vẫn sáng như mockup; bấm lớp phủ = đóng hộp; nền (`main`) không cuộn khi tấm đáy mở | cap-375-hop | KHỚP |
+| ⑨ 375 hàng tab Công việc (PTA rà 14/12, lỗi có từ trước) | `BangNhom` < 560: bỏ lưới 3 + 2 (gãy "Case & / phương án"); tab xuống hàng tự nhiên, dàn đều → 2 + 2 + 1, mỗi tab một dòng, một đường kẻ dưới cả khối; ≥ 560 không đổi (đã soát 1440). Trang Lưu trữ dùng chung `BangNhom` cũng theo | cap-375-popup | KHỚP |
 | Đệm đáy | `main.co-nv` pb 88 (≥ 768) / 145 (< 768); chân lưu dính 375 lùi theo | cap-375-cuoi | KHỚP |
 | BỎ | — | | không bỏ gì |
 

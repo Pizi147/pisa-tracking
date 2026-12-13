@@ -2552,8 +2552,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
 }
 
 /* N181 — BẢNG NHÓM Công việc (mockup v36 `khung-tab-cong-viec.html`, phương án chốt; thay lưới ô v30 của N114): nhóm việc GẠCH CHÂN (số sát chữ, không hộp,
-   không vạch ngăn); Đang theo dõi · Chờ duyệt (`.cv-nhom-xem`) dạng VIÊN sát phải. Tối đa 2 hàng: ≥ 1200 px khung một hàng · 560–1199 xuống hàng, mỗi hàng
-   một đường mảnh riêng, cặp xem cuối hàng chót · < 560 lưới 3 + 2 (`--cot` · `--s1` · `--s2`), cặp xem lên dòng đếm việc (`.cv-xem-dau`, `.cv-cot`). */
+   không vạch ngăn); Đang theo dõi · Chờ duyệt (`.cv-nhom-xem`) dạng VIÊN sát phải. Tối đa 2 hàng khi ≥ 560: ≥ 1200 px khung một hàng · 560–1199 xuống hàng, mỗi hàng
+   một đường mảnh riêng, cặp xem cuối hàng chót · < 560 dàn đều 2 + 2 + 1, cặp xem lên dòng đếm việc (`.cv-xem-dau`, `.cv-cot`). */
 @layer components {
   .cv-nhom { container-type: inline-size; }
   .cv-nhom-hang { display: flex; align-items: center; gap: 0 24px; margin: 2px 0 0; background: linear-gradient(var(--line), var(--line)) bottom / 100% 1px no-repeat; }
@@ -2591,13 +2591,11 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .cv-nhom-o-xem { padding: 0 11px; border-color: var(--line); }
     .cv-nhom-ic { display: none; }
   }
-  /* < 560: lưới đều hai hàng (5 nhóm = 3 + 2), tên dài xuống dòng sau "&", số dính chữ cuối. */
+  /* < 560 (PR-TB3 theo mockup `thiet-ke/2026-12-12-nhac-viec/` ⑨): tab xuống hàng tự nhiên, dàn đều (space-around) — 375 = 2 + 2 + 1; mỗi tab MỘT dòng, không gãy chữ. */
   @container (max-width: 559px) {
-    .cv-nhom-hang { background-image: linear-gradient(to bottom, transparent 51px, var(--line) 51px); background-size: calc(100% - 20px) 52px; }
-    .cv-nhom-bang { display: grid; grid-template-columns: repeat(var(--cot), minmax(0, 1fr)); width: 100%; margin: 0; column-gap: 0; }
-    .cv-nhom-bang > .cv-nhom-o { grid-column: span var(--s1); height: 52px; padding: 0 4px; justify-content: center; text-align: center; line-height: 18px; white-space: normal; }
-    .cv-nhom-bang > .cv-nhom-o.hang2 { grid-column: span var(--s2); }
-    .cv-nhom-bang .cv-nhom-ten { white-space: normal; }
+    .cv-nhom-hang { background: linear-gradient(var(--line), var(--line)) 10px 100% / calc(100% - 20px) 1px no-repeat; }
+    .cv-nhom-bang { display: flex; flex: 1 1 100%; justify-content: space-around; margin: 0; column-gap: 0; }
+    .cv-nhom-bang > .cv-nhom-o { height: 40px; }
   }
   /* Đầu trang (cột trái `.cv-cot`) < 560: hàng 1 = tiêu đề · ? · nút tạo; hàng 2 = dòng đếm (co, quá hạn xuống dòng) · cặp chỗ xem sát phải. */
   .cv-cot { container: cv-cot / inline-size; }
@@ -3202,6 +3200,7 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
   .nv { --nv-trai: 20px; --nv-day: 20px; --nv-co: 52px; --nv-so-nen: #eaf1fb; --nv-so-chu: #0a1a3a; --nv-do-nen: #7a2b26; --nv-do-chu: #ffe1dc; --nv-do-vien: #b4544a; }
   :root[data-theme="light"] .nv { --nv-so-nen: #22406c; --nv-so-chu: #ffffff; --nv-do-nen: #9b2c1f; --nv-do-chu: #ffffff; --nv-do-vien: #9b2c1f; }
   .nv .ic { width: 16px; height: 16px; flex: none; }
+  .nv-phu { display: none; }
   .nv-nut { position: fixed; left: var(--nv-trai); bottom: var(--nv-day); z-index: 45; display: grid; place-items: center; width: var(--nv-co); height: var(--nv-co); padding: 0;
     border-radius: 50%; border: 1px solid var(--nut-chinh-vien, var(--accent)); background: var(--nut-chinh-nen, var(--accent)); color: var(--nut-chinh-chu, #fff);
     box-shadow: 0 10px 24px -6px rgb(0 0 0 / .6), 0 2px 6px rgb(0 0 0 / .4); cursor: pointer; }
@@ -3273,6 +3272,10 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
     .nv { --nv-trai: 12px; --nv-day: calc(68px + env(safe-area-inset-bottom)); --nv-co: 56px; }
     .nv-nut .ic { width: 26px; height: 26px; }
     .nv-mo .nv-nut, .nv-co-panel .nv-nut { display: none; }
+    /* Tấm đáy: lớp phủ tối như panel (bg-black/60) dưới thanh đầu (thanh đầu vẫn sáng, như mockup), nền không cuộn theo (vùng cuộn của trang là `main`). */
+    .nv-phu { display: block; position: fixed; inset: 0; z-index: 39; background: rgb(0 0 0 / .6); }
+    html:has(.nv-mo:not(.nv-co-panel)) main { overflow: hidden; overscroll-behavior: contain; }
+    html:has(.nv-mo:not(.nv-co-panel)) header.thanh-xanh { z-index: 40; }
     .nv-hop { left: 0; right: 0; bottom: 0; width: auto; max-width: none; max-height: 86dvh; border-radius: 14px 14px 0 0; border-left: 0; border-right: 0; border-bottom: 0;
       padding-bottom: env(safe-area-inset-bottom); }
     .nv-dau { padding: 6px 4px 0 16px; }

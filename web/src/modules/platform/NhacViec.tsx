@@ -177,6 +177,8 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
         <Ic d={IC_NV} vb={20} />
         {tong > 0 && <span className={`nv-so${muon ? ' do' : ''}`} aria-hidden>{tong}</span>}
       </button>
+      {/* < 768: tấm đáy có lớp phủ tối (mockup ⑨); bấm lớp phủ = đóng. ≥ 768 lớp phủ ẩn (CSS) — hộp không che trang. */}
+      {mo && !viec && <div className="nv-phu" aria-hidden onClick={() => dongHop(false)} />}
       {mo && (
         <div ref={hop} className="nv-hop" role="dialog" aria-label={t('Nhắc việc')}>
           <div className="nv-dau">
