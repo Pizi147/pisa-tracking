@@ -3,7 +3,7 @@
  * Trao đổi với PH · Q6 Case thiếu mô tả > 14 ngày vào Thùng rác · Q7 Kết quả Progress sau Báo cáo PH + migrate dọn.
  */
 export async function runPrN219A5Tests(t: { check: any; assert: any; conn: any; P: any }) {
-  const { check, assert, conn } = t;
+  const { check, assert, conn, P } = t;
   console.log('\nN219 A5 — N206 gọn tuyến việc vòng 2');
   const { DINH_NGHIA_LOAI } = await import('../duyet/loaiYeuCau.ts');
   const { migratePrN206, LY_DO_BO_BAO_HEAD } = await import('../migrate/prN206.ts');
@@ -29,4 +29,69 @@ export async function runPrN219A5Tests(t: { check: any; assert: any; conn: any; 
     migratePrN206(conn, a2);
     assert(a2.length === 0, 'chạy lại phải không đổi gì');
   }));
+
+  // ---------------------------------------------------------------- Q2: Kết quả meeting chỉ sinh khi Xếp lịch họp xong
+  const ph: any = await import('../yThuc/phoiHop.ts');
+  const giao: any = await import('../worklist/giaoViec.ts');
+  const tuyen: any = await import('../yThuc/tuyen.ts');
+  const { xoaNho } = await import('../platform/nguCanhRequest.ts') as any;
+  const { LUOT_SAU_THI_SQL } = await import('../students/tamDung.ts');
+  const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  /** Lên SOS 3 (như N91): trả lượt + việc Meeting CX HV. */
+  const lenSos = () => {
+    const a = get(`SELECT a.id, a.student_id, a.cycle_id FROM assessment_attempts a JOIN students s ON s.id = a.student_id AND s.archived_at IS NULL AND s.consultant_user_id IS NOT NULL
+       JOIN enrollments e ON e.student_id = a.student_id AND e.status = 'active' JOIN classes c ON c.id = e.class_id AND c.is_fast_track = 1 AND c.status = 'active'
+      WHERE COALESCE(a.kind, 'mock') = 'mock' AND a.status != 'cancelled' AND NOT ${LUOT_SAU_THI_SQL('a')}
+        AND EXISTS (SELECT 1 FROM teacher_assignments ta WHERE ta.class_id = e.class_id AND ta.is_core = 1 AND ta.status = 'active') ORDER BY a.id LIMIT 1`);
+    for (const x of all('SELECT id FROM sos_coordination_actions WHERE attempt_id = ?', a.id)) {
+      conn.prepare('DELETE FROM meeting_phan WHERE phoi_hop_id = ?').run(x.id);
+      conn.prepare('DELETE FROM viec_bao_ph WHERE phoi_hop_id = ?').run(x.id);
+    }
+    conn.prepare('DELETE FROM sos_coordination_actions WHERE attempt_id = ?').run(a.id);
+    xoaNho();
+    ph.syncSosCoordination({ id: a.id, student_id: a.student_id, attempt_no: 2, cycle_id: a.cycle_id }, 3);
+    xoaNho();
+    return { ...a, cx: get(`SELECT * FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'cx_meeting_student'`, a.id) };
+  };
+  const phan = (cx: number) => all('SELECT id, phan, trang_thai, nguoi_luat FROM meeting_phan WHERE phoi_hop_id = ? ORDER BY phan DESC', cx);
+
+  check('Q2: lên SOS → chỉ phần Xếp lịch họp; Tuyến có ○ "chờ xếp lịch họp"; Xếp lịch xong → Kết quả meeting sinh (người nhận + theo dõi); sửa lịch không sinh đôi', thu(() => {
+    const l = lenSos();
+    let ds = phan(l.cx.id);
+    assert(ds.length === 1 && ds[0].phan === 'xep_lich' && ds[0].trang_thai === 'mo', `lên SOS: ${JSON.stringify(ds)}`);
+    const b = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(l.id) }).buoc.find((x: any) => x.khoa.endsWith(':ket_qua'));
+    assert(b && b.trangThai === 'cho' && b.chiTiet === 'chờ xếp lịch họp', `Tuyến: ${JSON.stringify(b)}`);
+    giao.xongPhanMeeting(P.admin, ds[0].id, { ngayGio: '2026-12-20 09:00' }, { traVe: false });
+    xoaNho();
+    ds = phan(l.cx.id);
+    const kq = ds.find((x) => x.phan === 'ket_qua');
+    assert(ds.length === 2 && kq?.trang_thai === 'mo', `Xếp lịch xong: ${JSON.stringify(ds)}`);
+    assert(get(`SELECT COUNT(*) n FROM viec_theo_doi WHERE loai = 'meeting' AND ref_id = ?`, kq.id).n > 0, 'Kết quả meeting có người theo dõi mặc định');
+    giao.xongPhanMeeting(P.admin, ds[0].id, { ngayGio: '2026-12-21 09:00' }, { traVe: false });
+    xoaNho();
+    assert(phan(l.cx.id).length === 2, 'sửa lịch: không sinh thêm');
+  }));
+
+  check('Q2: migrate gỡ Kết quả meeting CHƯA AI CHẠM khi Xếp lịch chưa xong; phần có mô tả giữ; chạy lại không đổi', thu(() => {
+    const l = lenSos(), l2 = lenSos2(l.cx.id);
+    const ins = (cx: number) => Number(conn.prepare(`INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc) VALUES (?, 'ket_qua', NULL, 'mo', '2026-12-01')`).run(cx).lastInsertRowid);
+    const k1 = ins(l.cx.id);
+    conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('meeting', ?, ?, 'head', NULL, '2026-12-01')`).run(k1, P.admin.userId);
+    const k2 = l2 ? ins(l2) : null;
+    if (k2) conn.prepare(`INSERT INTO viec_mo_ta (loai, ref_id, noi_dung, sua_boi, sua_luc) VALUES ('meeting', ?, 'Họp PH chiều thứ 6', NULL, '2026-12-01')`).run(k2);
+    const a1: string[] = [];
+    migratePrN206(conn, a1);
+    assert(!get('SELECT 1 FROM meeting_phan WHERE id = ?', k1) && !get(`SELECT 1 FROM viec_theo_doi WHERE loai = 'meeting' AND ref_id = ?`, k1), 'chưa chạm → gỡ cả theo dõi');
+    if (k2) assert(get('SELECT 1 FROM meeting_phan WHERE id = ?', k2), 'có mô tả → giữ');
+    assert(a1.some((s) => s.startsWith('N206 Q2')), 'nhật ký');
+    const a2: string[] = [];
+    migratePrN206(conn, a2);
+    assert(a2.length === 0, `chạy lại: ${a2.join(' | ')}`);
+  }));
+  /** Một Meeting CX khác (Xếp lịch chưa xong, chưa có Kết quả) để kiểm phần "đã chạm". */
+  function lenSos2(tru: number): number | null {
+    return get(`SELECT x.phoi_hop_id AS id FROM meeting_phan x WHERE x.phan = 'xep_lich' AND x.trang_thai = 'mo' AND x.phoi_hop_id != ?
+      AND NOT EXISTS (SELECT 1 FROM meeting_phan k WHERE k.phoi_hop_id = x.phoi_hop_id AND k.phan = 'ket_qua') ORDER BY x.id DESC LIMIT 1`, tru)?.id ?? null;
+  }
 }

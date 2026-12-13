@@ -1641,7 +1641,7 @@ function viPhamCuaViec(p: Principal, loai: LoaiGiao, v: Viec): KhoiGiaoViec['viP
 // ---------------------------------------------------------------- Meeting CX / GĐCN: hai phần độc lập (B2)
 
 /**
- * TRONG tx (phoiHop `dongBoViecTvv`): hành động Meeting CX sang Xong → hai phần (Xếp lịch họp · Kết quả meeting) + người theo dõi mặc định
+ * TRONG tx (phoiHop `dongBoViecTvv`): hành động Meeting CX sang Xong → phần Xếp lịch họp (N206 Q2: Kết quả meeting sinh khi Xếp lịch xong — `sinhKetQuaMeeting`) + người theo dõi mặc định
  * (TVV của em · GVCN · Head — trừ người theo luật của chính phần đó) cho ba phần (kể cả việc Trao đổi với PH sau Meeting của TVV, `baoPhId`, khi cấu hình có bước TVV).
  * Phần hệ thống đã đóng (đưa lại Cần xử lý) → mở lại. Chạy lặp không đổi.
  */
@@ -1649,11 +1649,10 @@ export function moPhanMeeting(phoiHopId: number, studentId: number, baoPhId: num
   const luc = nowNghiepVu();   // N91: mốc hạn phần (lúc lên SOS) theo ngày nghiệp vụ — như `sos_coordination_actions.created_at`
   const em = db().prepare(`SELECT s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS branch_id FROM students s WHERE s.id = ?`).get(studentId) as any;
   const branchId: number | null = em?.branch_id ?? null;
-  const vuaChen = db().prepare(`INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc) VALUES (?1, 'xep_lich', ?2, 'mo', ?3), (?1, 'ket_qua', ?2, 'mo', ?3)
+  const vuaChen = db().prepare(`INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc) VALUES (?, 'xep_lich', ?, 'mo', ?)
       ON CONFLICT(phoi_hop_id, phan) DO NOTHING RETURNING id, phan`).all(phoiHopId, branchId, luc) as { id: number; phan: string }[];
   /* N91 (PTA 30/11 — lên SOS trong request lưu điểm): Meeting chưa có phần nào → người nhận + theo dõi theo LÔ (không mở lại / tự xong). */
-  if (vuaChen.length === PHAN_MEETING.length) { sinhPhanMeetingMoi(vuaChen, studentId, em?.tvv ?? null, branchId, baoPhId); return; }
-  const moi = vuaChen.length;
+  if (vuaChen.length) { sinhPhanMeetingMoi(vuaChen, studentId, em?.tvv ?? null, branchId, baoPhId); return; }
   const moLai = db().prepare(`UPDATE meeting_phan SET trang_thai = 'mo', branch_id = ? WHERE phoi_hop_id = ? AND trang_thai = 'bo' RETURNING id`).all(branchId, phoiHopId) as { id: number }[];   // mở lại: chi nhánh hiện tại
   /* VAI-0 (N74): phần mới / mở lại chốt MỘT người nhận (lúc sinh) — ít việc mở nhất trong nhóm, không đổi khi người mới vào chi nhánh. */
   const canChot = db().prepare(`SELECT id FROM meeting_phan WHERE phoi_hop_id = ? AND trang_thai = 'mo' AND (nguoi_luat IS NULL OR id IN (SELECT value FROM json_each(?)))`)
@@ -1664,10 +1663,18 @@ export function moPhanMeeting(phoiHopId: number, studentId: number, baoPhId: num
       AND EXISTS (SELECT 1 FROM meeting_phan k WHERE k.phoi_hop_id = ?1 AND k.phan = 'ket_qua' AND k.trang_thai = 'xong') RETURNING id`).all(phoiHopId, luc) as { id: number }[]) {
     ghiLan('meeting', r.id, 'tu_xong', null, null, null);
   }
-  if (moi) theoDoiMacDinhMeeting(phoiHopId, studentId, baoPhId);
 }
 
-/** Hai phần vừa sinh: chốt người nhận (một câu ghi) + theo dõi mặc định như `theoDoiMacDinhMeeting` (một câu ghi). */
+/** N206 Q2 (chủ SP 11/12, sửa N91): TRONG tx — Xếp lịch họp xong lần đầu → sinh phần Kết quả meeting (hạn tính từ lúc này) + người nhận / theo dõi như phần mới. Đã có → không đổi.
+ *  Phép kiểm cũ gọi thẳng để dựng "Kết quả đã sinh, Xếp lịch còn mở" (= Xếp lịch xong rồi Hoàn tác). */
+export function sinhKetQuaMeeting(phoiHopId: number, studentId: number): void {
+  const em = db().prepare(`SELECT s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS branch_id FROM students s WHERE s.id = ?`).get(studentId) as any;
+  const ds = db().prepare(`INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc) VALUES (?, 'ket_qua', ?, 'mo', ?)
+      ON CONFLICT(phoi_hop_id, phan) DO NOTHING RETURNING id, phan`).all(phoiHopId, em?.branch_id ?? null, nowNghiepVu()) as { id: number; phan: string }[];
+  if (ds.length) sinhPhanMeetingMoi(ds, studentId, em?.tvv ?? null, em?.branch_id ?? null, null);
+}
+
+/** Phần vừa sinh: chốt người nhận (một câu ghi) + theo dõi mặc định như `theoDoiMacDinhMeeting` (một câu ghi). */
 function sinhPhanMeetingMoi(ds: readonly { id: number; phan: string }[], studentId: number, tvv: number | null, cn: number | null, baoPhId: number | null): void {
   const g = gvcnCuaEm(studentId, demoToday());
   const head = headCua(cn);
@@ -1748,7 +1755,7 @@ export function xongPhanMeeting(p: Principal, id: number, body: { ngayGio?: unkn
         }
         /* Tuyến quá hạn PR-B: dòng phối hợp Meeting (khung, không còn việc "Xác nhận" của GVCN) tự xong theo Kết quả meeting. */
         dongBoPhoiHopTheoKetQuaMeeting(v.row.phoi_hop_id, 'xong', { ngay: ngayGio ?? v.row.ngay_gio ?? null, ketQua, boi: p.userId });
-      }
+      } else if (v.studentId != null) sinhKetQuaMeeting(v.row.phoi_hop_id, v.studentId);   // N206 Q2
     }
   });
   return o.traVe === false ? null : xemGiaoViec(p, 'meeting', id);
@@ -1812,7 +1819,8 @@ export function moLaiPhanMeeting(p: Principal, id: number, o: { traVe?: boolean 
   requireDoc(p, v);
   if (v.row.trang_thai !== 'xong') throw conflict('Phần này chưa hoàn thành — không có gì để hoàn tác.');
   if (!coTheLamMeeting(p, v) && !lucXongCuaToi(p, v)) throw forbidden('Bạn không hoàn tác được phần này.');
-  /* C-9 (N67): Kết quả meeting đã xong thì Xếp lịch họp luôn xong (tự xong) — không mở lại để khỏi hiện lại việc / quá hạn. */
+  /* ponytail: N206 Q2 — Hoàn tác Xếp lịch GIỮ phần Kết quả meeting đã sinh (không gỡ việc người khác đang giữ); gỡ khi có ca thật cần.
+     C-9 (N67): Kết quả meeting đã xong thì Xếp lịch họp luôn xong (tự xong) — không mở lại để khỏi hiện lại việc / quá hạn. */
   if (v.row.phan === 'xep_lich' && db().prepare(`SELECT 1 FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'ket_qua' AND trang_thai = 'xong'`).get(v.row.phoi_hop_id)) {
     throw conflict('Kết quả meeting đã xong, Xếp lịch tự xong — muốn mở lại, Hoàn tác Kết quả meeting trước.');
   }

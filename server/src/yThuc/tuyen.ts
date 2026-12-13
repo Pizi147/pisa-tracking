@@ -507,7 +507,9 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         const nhanNd: NhanNd = ph === 'ket_qua' ? 'ket_qua' : 'ghi_chu';
         const nd = r ? [r.ngayGio ? `**Họp ${r.ngayGio}**` : null, r.kq].filter(Boolean).join('\n') || null : null;   // N156: mốc họp đậm
         if (!r) {
-          if (x.status === 'pending') t.buoc.push(buoc({ khoa: kp, ten: tenP, trangThai: 'cho', chiTiet: 'chờ GVCN xác nhận', ...giu, cungLuc: song }));
+          /* N206 Q2: Kết quả meeting sinh khi Xếp lịch họp xong — trước đó ○ "chờ xếp lịch họp". */
+          const xl = ph === 'ket_qua' ? phan.find((y) => y.phan === 'xep_lich' && y.tt !== 'bo') : null;
+          if (xl || x.status === 'pending') t.buoc.push(buoc({ khoa: kp, ten: tenP, trangThai: 'cho', chiTiet: xl ? 'chờ xếp lịch họp' : 'chờ GVCN xác nhận', ...giu, cungLuc: song }));
           continue;
         }
         const vm: ViecBuoc = { loai: 'meeting', id: r.id };

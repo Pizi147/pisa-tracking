@@ -130,7 +130,7 @@ export async function runPrBaoPh0Tests(t: any) {
     const m = ph.addCoordination(pG, tf.attempt_id, { kind: 'cx_meeting_family' });
     ph.confirmCoordination(pG, m.id, { performedOn: TODAY, note: 'GVCN xác nhận họp gia đình với CX.' });
     assert(!get('SELECT 1 AS c FROM viec_bao_ph WHERE phoi_hop_id = ?', m.id), 'C8: còn sinh Trao đổi với PH sau Meeting');
-    assert((get('SELECT COUNT(*) AS n FROM meeting_phan WHERE phoi_hop_id = ?', m.id).n) === 2, 'Meeting còn đủ hai phần');
+    assert((get(`SELECT COUNT(*) AS n FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'xep_lich'`, m.id).n) === 1, 'Meeting còn phần Xếp lịch họp (Kết quả sinh khi xếp lịch xong — N206 Q2)');
     /* Em không TVV: việc TVV về Head (không GVCN). */
     const v = get('SELECT id FROM viec_bao_ph WHERE phoi_hop_id = ?', tf.id);
     conn.prepare('UPDATE students SET consultant_user_id = NULL WHERE id = ?').run(tf.student_id);

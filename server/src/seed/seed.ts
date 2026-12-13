@@ -1,5 +1,5 @@
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
-import { chotNguoiLuatMeeting } from '../worklist/giaoViec.ts';
+import { chotNguoiLuatMeeting, xongPhanMeeting } from '../worklist/giaoViec.ts';
 import { chotNguoiNhanTin } from '../classes/lienPhongBan.ts';
 import { capNhatTinVang } from '../keHoach/tinVang.ts';
 import { capNhatConOChoTatCa } from '../fasttrack/conOCho.ts';
@@ -357,6 +357,10 @@ function runSeedTho() {
     conn.prepare(`UPDATE notifications SET created_at = ? WHERE kind = 'vang_lop'`).run(nowNghiepVu());   // không ghi giờ thật vào bộ demo (bẫy 11, SU-8)
     /* N91: phần Meeting sinh ngay khi lên SOS (trước khi có tài khoản BPXL / CX demo) → chốt người theo luật một lần (cùng hàm với migrate VAI-0). */
     chotNguoiLuatMeeting();
+    /* N206 Q2: Kết quả meeting chỉ sinh khi Xếp lịch họp xong — người giữ Xếp lịch đã xếp lịch MỘT NỬA Meeting (phoi_hop_id chẵn) để demo có cả hai bước. */
+    for (const r of conn.prepare(`SELECT id, nguoi_luat FROM meeting_phan WHERE phan = 'xep_lich' AND trang_thai = 'mo' AND nguoi_luat IS NOT NULL AND phoi_hop_id % 2 = 0 ORDER BY id`).all() as any[]) {
+      xongPhanMeeting(loadPrincipal(r.nguoi_luat), r.id, { ngayGio: `${addDays(demoToday(), 3)} 09:00` }, { traVe: false });
+    }
     theoDoiVaiBaoPh();   // TD-HEAD-CX: TVV / vai demo ghi thẳng SQL sau khi sinh việc Trao đổi với PH → đồng bộ Head / CX theo dõi một lần (cùng hàm với migrate)
     capNhatConOChoTatCa();   // TD7b: dữ liệu mẫu ghi thẳng SQL — tính cờ "còn ô chờ điểm" một lần cho mọi lượt
     conn.prepare('UPDATE demo_config SET value = ?, updated_at = ? WHERE key = ?').run(nowIso(), nowIso(), MOC_LICH_SU);   // OV-15g: bộ demo dựng thẳng SQL không có lịch sử — mốc SAU mọi dữ liệu mẫu
