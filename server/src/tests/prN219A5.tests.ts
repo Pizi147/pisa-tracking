@@ -6,7 +6,8 @@ export async function runPrN219A5Tests(t: { check: any; assert: any; conn: any; 
   const { check, assert, conn, P } = t;
   console.log('\nN219 A5 — N206 gọn tuyến việc vòng 2');
   const { DINH_NGHIA_LOAI } = await import('../duyet/loaiYeuCau.ts');
-  const { migratePrN206, LY_DO_BO_BAO_HEAD } = await import('../migrate/prN206.ts');
+  const { migratePrN206, LY_DO_BO_BAO_HEAD, KHOA_N206_Q6 } = await import('../migrate/prN206.ts');
+  const { khoiPhucRac } = await import('../platform/khoiPhucRac.ts');
   if (!conn) return;
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const tron = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { fn(); } finally { conn.exec('ROLLBACK'); } };
@@ -88,6 +89,39 @@ export async function runPrN219A5Tests(t: { check: any; assert: any; conn: any; 
     const a2: string[] = [];
     migratePrN206(conn, a2);
     assert(a2.length === 0, `chạy lại: ${a2.join(' | ')}`);
+  }));
+  // ---------------------------------------------------------------- Q6: Case thiếu mô tả quá cũ → Thùng rác (một lần), Khôi phục được
+  const KHONG_MO_TA = `sc.status != 'done' AND NOT EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sc.id AND ci.role = 'primary')`;
+  check('Q6: việc "Mô tả Case" luôn có hạn (trừ KCK) — Case SOS thật chưa mô tả không nằm im không hạn', () => {
+    const r = get(`SELECT COUNT(*) n FROM sos_cases sc WHERE ${KHONG_MO_TA} AND sc.tam = 0 AND sc.kck = 0 AND sc.han_xac_nhan IS NULL
+      AND COALESCE(sc.origin_kind, '') != 'chuyen_cap' AND EXISTS (SELECT 1 FROM case_interventions p WHERE p.case_id = sc.id AND p.preset = 1)`).n;
+    assert(r === 0, `${r} Case chưa mô tả không hạn`);
+  });
+  check('Q6: migrate — Case chưa mô tả, không PA chạy, tạo > 14 ngày → Thùng rác cùng PA chờ; Case mới / có PA chạy giữ; Khôi phục được; khoá: không dọn lại', tron(() => {
+    const ds = conn.prepare(`SELECT sc.id FROM sos_cases sc WHERE ${KHONG_MO_TA}
+      AND NOT EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status NOT IN ('planned', 'cancelled')) ORDER BY sc.id LIMIT 3`).all().map((r: any) => r.id as number);
+    assert(ds.length >= 2, `seed cần ≥ 2 Case chưa mô tả: ${ds.length}`);
+    const [cu, moi, chay] = ds;
+    conn.prepare(`UPDATE sos_cases SET created_at = '2026-01-01T00:00:00.000Z' WHERE id IN (?, ?)`).run(cu, chay ?? cu);
+    conn.prepare(`UPDATE sos_cases SET created_at = ? WHERE id = ?`).run(new Date().toISOString(), moi);
+    if (chay) conn.prepare(`UPDATE case_interventions SET status = 'started' WHERE id = (SELECT MIN(id) FROM case_interventions WHERE case_id = ?)`).run(chay);
+    const coPaChay = chay && get(`SELECT 1 FROM case_interventions WHERE case_id = ? AND status = 'started'`, chay);
+    const soPa = get(`SELECT COUNT(*) n FROM case_interventions WHERE case_id = ?`, cu).n;
+    conn.prepare('DELETE FROM demo_config WHERE key = ?').run(KHOA_N206_Q6);
+    const a1: string[] = [];
+    migratePrN206(conn, a1);
+    const rac = get(`SELECT id FROM thung_rac WHERE loai = 'case' AND doi_tuong_id = ? AND khoi_phuc_luc IS NULL`, cu);
+    assert(!get('SELECT 1 FROM sos_cases WHERE id = ?', cu) && rac, 'Case cũ → Thùng rác');
+    assert(get(`SELECT COUNT(*) n FROM case_interventions WHERE case_id = ?`, cu).n === 0, 'PA chờ đi cùng Case');
+    assert(get('SELECT 1 FROM sos_cases WHERE id = ?', moi), 'Case mới (≤ 14 ngày) giữ');
+    if (coPaChay) assert(get('SELECT 1 FROM sos_cases WHERE id = ?', chay), 'Case có PA đã chạy giữ');
+    assert(a1.some((s) => s.startsWith('N206 Q6')) && get('SELECT 1 FROM demo_config WHERE key = ?', KHOA_N206_Q6), `nhật ký + khoá: ${a1.join(' | ')}`);
+    assert(get(`SELECT action FROM audit_logs WHERE entity_type = 'sos_case' AND entity_id = ? ORDER BY id DESC LIMIT 1`, cu)?.action === 'case.don_thieu_mo_ta', 'nhật ký Case riêng');
+    khoiPhucRac(P.admin, rac.id);
+    assert(get('SELECT 1 FROM sos_cases WHERE id = ?', cu) && get(`SELECT COUNT(*) n FROM case_interventions WHERE case_id = ?`, cu).n === soPa, 'Khôi phục: Case + PA về');
+    const a2: string[] = [];
+    migratePrN206(conn, a2);
+    assert(a2.length === 0 && get('SELECT 1 FROM sos_cases WHERE id = ?', cu), `khoá: Case khôi phục không bị dọn lại: ${a2.join(' | ')}`);
   }));
   /** Một Meeting CX khác (Xếp lịch chưa xong, chưa có Kết quả) để kiểm phần "đã chạm". */
   // ---------------------------------------------------------------- Q3: việc chính SOS rời danh sách đang làm khi người giữ hết việc con

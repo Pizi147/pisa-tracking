@@ -1809,8 +1809,15 @@ export function xoaCase(p: Principal, caseId: number): { ok: true; thungRacId: n
   }
   return tx(() => xoaCaseTrongTx(p, c));
 }
-/** Phần xoá của `xoaCase` (trong tx của nơi gọi — `xoaCase` hoặc hộp duyệt). */
-function xoaCaseTrongTx(p: Principal, c: any): { ok: true; thungRacId: number } {
+/**
+ * N206 Q6 (chủ SP 11/12: "Phải case có mô tả mới được xác nhận PA nhé, xóa mấy trường hợp quá cũ đi thôi") — HỆ THỐNG dọn MỘT Case thiếu mô tả quá cũ:
+ * cùng đường `xoaCase` (Case + PA chờ vào Thùng rác cùng mục, Khôi phục được), nhật ký riêng. Trong tx của nơi gọi.
+ */
+export function xoaCaseThieuMoTa(caseId: number): number {
+  return xoaCaseTrongTx(null, loadCase(caseId), 'case.don_thieu_mo_ta').thungRacId;
+}
+/** Phần xoá của `xoaCase` (trong tx của nơi gọi — `xoaCase`, hộp duyệt, dọn hệ thống `xoaCaseThieuMoTa`: `p` null). */
+function xoaCaseTrongTx(p: Principal | null, c: any, action = 'case.delete'): { ok: true; thungRacId: number } {
   const conn = db();
   const caseId = c.id as number;
   /* Q-RL2a: chụp mọi dòng sắp mất / đổi vào thùng rác cùng giao dịch — Hoàn tác / Khôi phục 30 ngày; tệp trong kho giữ tới khi dọn thùng rác. */
@@ -1834,8 +1841,8 @@ function xoaCaseTrongTx(p: Principal, c: any): { ok: true; thungRacId: number } 
   for (const sql of CAU_XOA_CASE) chup.chay(sql, caseId);
   const hv = (conn.prepare('SELECT full_name FROM students WHERE id = ?').get(c.eff_student_id) as any)?.full_name;
   const thungRacId = ghiThungRac(conn, { loai: 'case', doiTuongId: caseId, nhan: [caseTitleOf(c), hv].filter(Boolean).join(' · '),
-    hocVienId: c.eff_student_id, classId: c.class_id, nguoi: p.userId, chup });
-  writeAudit({ actorUserId: p.userId, action: 'case.delete', entityType: 'sos_case', entityId: caseId, entityLabel: caseTitleOf(c),
+    hocVienId: c.eff_student_id, classId: c.class_id, nguoi: p?.userId ?? null, chup });
+  writeAudit({ actorUserId: p?.userId ?? null, action, entityType: 'sos_case', entityId: caseId, entityLabel: caseTitleOf(c),
     before: { case: c, pa, soTep: chup.tep.length }, after: { thungRacId } });
   return { ok: true as const, thungRacId };
 }
