@@ -87,7 +87,12 @@ hanChuyenLop (case_giao) · cuoiKhoa (bo_tro_mien_phi) · tinVang `capNhatTinVan
 | prPhanCongGv A2 · Rà-5 | QL nhận phan_cong_gvcn | không chuông |
 | prTuyenQuaHan TQH-3b/4 | Head + GVCN chuông "bậc tính lại" | không chuông |
 | prVanHanh VH1-3 | tiến độ → người tạo + theo dõi | không chuông |
-| prGiaoViec GV1-2 · prTheoDoiViec TDV-7 · prN119 | đổi hạn → người theo dõi | đổi hạn → người phụ trách; theo dõi không |
+| prGiaoViec GV1-2 · prTheoDoiViec TDV-7 · prN119 | đổi hạn → người theo dõi; A→B→A ba tin | không ai (N206 Q5 "Đổi hạn", PTA 13/12) |
+| lenLop PR-LT (4) Q21 | QL chi nhánh đích nhận transfer_in | QL không chuông, GVCN lớp nhận vẫn `viec` (bảng `bo` luatLoTrinh 226) |
+| prMta T11 | QL dời Test lớp thường → GVCN 1 chuông; hàng loạt 1 chuông cả lớp | không chuông (doi_lich_thuong `bo`, bảng 5) |
+| mtTrangThai T04 | "-" lần 1 → GVCN chuông "Đã dời bài vắng" | không chuông (tu_doi_lich `bo`, bảng 5) |
+| prN159 N159-2 | GVCN bỏ vi phạm đã báo → chuông TVV | không chuông (thu hồi baoPhTvv 181 `bo`, bảng 5) |
+| prDeploy DEPLOY-1c/2a/2g/4a · prSo SO-4b | — | DB vừa init đã có khoá `tb2_ngay_chuyen` (dữ liệu nền) → migrate không đổi dòng; kiem-sau-init chấp nhận khoá |
 | prYt4 LG-11 · K5-16 | Nhắc nhở / WL 1 → một tin | không tin |
 | prMt (8) · prBv V8 | GV W2 nhận "Đã tự dời" | không chuông |
 | prCt (4e) | người ra quyết định nhận lệnh huỷ | không chuông |

@@ -559,15 +559,13 @@ export async function runPrMtaTests(t: YThucTestKit) {
 
   // ------------------------------------------------------------------ T11 chuông GVCN khi người khác dời Test lớp thường
   console.log('\nPR-MTa · T11 chuông GVCN khi người khác dời Test lớp thường');
-  check('MTa T11 (N1) · QL dời → GVCN đúng 1 chuông; GVBM / GVCN dời tay → 403 (R14); "-", FT → 0; hàng loạt 3 HV → 1 chuông cả lớp', () => {
+  check('MTa T11 (N1) · PR-TB2 (N209 bảng 5): QL dời → GVCN không chuông (nhật ký); GVBM / GVCN dời tay → 403 (R14); "-", FT → 0; hàng loạt 3 HV → không chuông', () => {
     const GV_CN = P.normalCoreTeacher;
     const dt = (aid: number) => chuong('doi_lich_thuong', GV_CN.userId, aid);
     const a = baiThuong(2);
     skillSch.setSkillWeek(QL, a.aid, 'speaking', tuan(3).id, {});
     keHoach.luuDot(QL, { attemptId: a.aid, kyNang: [{ skill: 'listening', periodId: tuan(3).id }, { skill: 'reading', periodId: tuan(3).id }] });
-    assert(dt(a.aid) === 1, `QL: ${dt(a.aid)}`);
-    const n = conn.prepare(`SELECT title, duong FROM notifications WHERE kind = 'doi_lich_thuong' AND entity_id = ?`).get(a.aid) as any;
-    assert(/^Progress Test · .+ · dời sang W\d [A-Z]{3}$/.test(n.title) && n.duong === `/luot-test/${a.aid}`, JSON.stringify(n));   // HSL-LT: trang lượt
+    assert(dt(a.aid) === 0, `QL: ${dt(a.aid)}`);
     const gvbm = conn.prepare(`SELECT skill FROM teacher_assignments WHERE user_id = ? AND class_id = ? AND skill IS NOT NULL AND status = 'active'`).get(P.normalSubjectTeacher.userId, LOP_THUONG) as any;
     const b = baiThuong(2);
     /* RA-LUONG-2 (R14, 14/10-Q13): dời tay lịch môn lớp thường chỉ Quản lý — GVBM, GVCN 403, không chuông. */
@@ -586,8 +584,7 @@ export async function runPrMtaTests(t: YThucTestKit) {
     assert(r.daLuu === 3, JSON.stringify(r.dong.map((x: any) => x.loi)));
     assert(ds.every((x) => dt(x.aid) === 0), 'chuông từng HV ở hàng loạt');
     const lop = conn.prepare(`SELECT title, duong FROM notifications WHERE kind = 'doi_lich_thuong' AND user_id = ? AND entity_type = 'class' AND entity_id = ?`).all(GV_CN.userId, LOP_THUONG) as any[];
-    assert(lop.length === 1 && /^Progress Test · 3 HV · đổi lịch$/.test(lop[0].title), JSON.stringify(lop));
-    assert(lop[0].duong === `/bang-diem-thuong/${LOP_THUONG}?kind=progress`, `chuông cả lớp mở bảng điểm lớp: ${lop[0].duong}`);
+    assert(lop.length === 0, JSON.stringify(lop));
     assert(d.nhomThongBao({ kind: 'doi_lich_thuong' }) === 'de-biet', 'để biết');
   });
 

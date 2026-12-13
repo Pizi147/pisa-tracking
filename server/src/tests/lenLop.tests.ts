@@ -671,7 +671,7 @@ export async function runLenLopTests(t: YThucTestKit) {
     assert(!/soHv|"students"|hocVien/i.test(raw), `JSON không được lộ khoá học viên lớp khác: ${raw.slice(0, 200)}`);
   });
 
-  check('PR-LT (4) · Q21: chuyển MB → CP tạo thông báo cho GVCN lớp CP và QL chi nhánh CP (không QL MB); chạy lại không nhân đôi (dedup)', () => {
+  check('PR-LT (4) · Q21: chuyển MB → CP tạo thông báo cho GVCN lớp CP (QL không chuông — PR-TB2); chạy lại không nhân đôi (dedup)', () => {
     const from = taoLop4({ branchId: MB3, kind: 'FOU', ft: false, tuanHienTai: 2 });
     const to = taoLop4({ branchId: CP4, kind: 'FOU', ft: false, tuanHienTai: 2 });
     const gvcnTo = loadPrincipal(P.normalCoreTeacher.userId);
@@ -682,7 +682,7 @@ export async function runLenLopTests(t: YThucTestKit) {
     const notiGvcn = conn.prepare(`SELECT COUNT(*) n FROM notifications WHERE user_id=? AND kind='transfer_in'`).get(gvcnTo.userId) as any;
     assert(notiGvcn.n === 1, `GVCN lớp CP phải nhận đúng 1 thông báo: ${notiGvcn.n}`);
     const notiQlCp = conn.prepare(`SELECT COUNT(*) n FROM notifications WHERE user_id=? AND kind='transfer_in'`).get(P.cpManager.userId) as any;
-    assert(notiQlCp.n >= 1, 'QL chi nhánh CP phải nhận thông báo');
+    assert(notiQlCp.n === 0, 'QL chi nhánh CP không chuông (PR-TB2: nhật ký)');
     const notiQlMb = conn.prepare(`SELECT COUNT(*) n FROM notifications WHERE user_id=? AND kind='transfer_in' AND entity_id=?`).get(P.mbManager.userId, sid) as any;
     assert(notiQlMb.n === 0, 'QL chi nhánh MB (chi nhánh cũ) KHÔNG được nhận thông báo này');
     assert(d.duongThongBao({ entity_type: 'student', entity_id: sid, kind: null, student_id: null, attempt_id: null }) === `/hoc-vien/${sid}`,
