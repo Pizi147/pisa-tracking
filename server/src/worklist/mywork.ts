@@ -1489,9 +1489,9 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   /* Rà soát 03/12 (N83): quyền theo lớp ĐANG HỌC (`lop_quyen` — như panel / `loadCase`); lớp của lượt chỉ để hiển thị. */
   const themPaO = (u: Principal, c: any, lop: number | null) => can(u, PERMISSIONS.SOS_EDIT, { classId: lop, studentId: c.eff_student_id, skill: c.topic ?? undefined })
     && (teachesClass(u, lop) || can(u, PERMISSIONS.CASE_APPROVE, { classId: lop, studentId: c.eff_student_id }));
-  /* N140 (sửa N83): Case GV cũ đang GIỮ (`cho_chuyen` / `cho_khep`, tới hết kỳ cuối) — chủ vẫn thêm PA (cùng `suaDuocCase` của máy chủ); Case khác chỉ theo lớp đang học. */
+  /* N219 A2 (quyền đi cùng việc, thay N140 chỉ Case đang giữ): chủ Case thêm PA khi còn vai ở chi nhánh (cùng `suaDuocCase` của máy chủ). */
   const coTheThemPa = (u: Principal, c: any) => themPaO(u, c, c.lop_quyen)
-    || (!!c.cho_chuyen && u.userId === c.owner_user_id && coVaiPhu(u, PERMISSIONS.SOS_EDIT, { classId: c.lop_quyen, studentId: c.eff_student_id }));
+    || (u.userId === c.owner_user_id && coVaiPhu(u, PERMISSIONS.SOS_EDIT, { classId: c.lop_quyen, studentId: c.eff_student_id }));
   /* PR-VN3 (KV): người làm = chủ Case nếu chính họ thêm được PA (cùng `coTheThemPa`); không thì Quản lý của chi nhánh — chủ Case là GVCN dự phòng (lớp FT chưa
      phân công GVBM kỹ năng) không thấy dòng "Thêm PA" nên Nhắc 404. */
   const nguoiCoQuyen = new Map<number, Principal | null>(), qlChiNhanh = new Map<number, number | null>();
@@ -1581,8 +1581,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     /* OV-12c (đặc tả 7.2): "Xác nhận Case" Progress — GVCN lớp đang học làm được dù không dạy môn (cùng luật `coTheXacNhanCase`, không thêm câu SQL mỗi dòng). */
     /* Rà soát 03/12 (N83): CÙNG hàm panel / máy chủ (`suaDuocCase` theo lớp đang học, `coTheXacNhanCase`) — trước tính theo lớp của LƯỢT: Case từ lượt lớp cũ
        sau khi em chuyển hiện ở "Của tôi" GV cũ mà panel không cho làm, hoặc mất người giữ. */
-    /* N140 (sửa N83): Case GV cũ đang GIỮ (`henChuyenCase`, tới hết kỳ cuối) vẫn là việc của chủ — `suaDuocCase` nhận chủ giữ (cùng panel / máy chủ). Case khác
-       chỉ theo lớp đang học (cùng panel): Case sinh sau ngày chuyển chọn chủ theo lớp đang học (`lopChuCase`), dữ liệu cũ đổi một lần (`prChuCaseLopMoi`). */
+    /* N219 A2: chủ Case làm được Case mình giữ (`suaDuocCase` — quyền đi cùng việc, cùng panel / máy chủ); Case sinh sau ngày chuyển thuộc người giữ phần đó ở
+       lớp của lượt (`phanCongCuaLuot`). */
     const lamDuoc = (x: Principal) => suaDuocCase(x, { id: c.id, class_id: c.lop_quyen, eff_student_id: c.eff_student_id, topic: c.topic, owner_user_id: c.owner_user_id })
       || (loai === 'cause' && laGvcnLopDangHoc(x, c.lop_dang_hoc));
     if (!lamDuoc(p)) return;

@@ -15,7 +15,7 @@ import { seGiaoChuyenLop } from './lienPhongBan.ts';
 import { can, require_, type Principal } from '../permissions.ts';
 import { addJourney, notify, writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { closeCasesBySystem, closeCasesOnProgrammeSwitch, dongPhoiHopLoTrinh, programmeOfCase } from '../cases/systemClose.ts';
-import { banGiaoPaQuyChe, datLaiHanCase } from '../cases/sosAuto.ts';
+import { datLaiHanCase } from '../cases/sosAuto.ts';
 import { taoMtMacDinh, taoMtMacDinhLo } from '../fasttrack/mtMacDinh.ts';
 import { classProgressMany, mocKetKhoa } from './schedule.ts';
 import { isRatioClass, programmeByCode, taoBaiThuongMacDinh } from '../normal/regular.ts';
@@ -544,8 +544,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
       huong: luat.endKind === 'sang_ft' ? 'fast_track' : luat.endKind,
     }]);
   }
-  /* PR-SOS (K3-44): FT → FT cùng chương trình — PA theo quy chế chưa khép sang GVBM đúng kỹ năng lớp mới. */
-  else if (tuLop.ft && denLop.ft && !sauThi) banGiaoPaQuyChe(d.sid, d.toClassId, p.userId);
+  /* N219 A2 (N217, bỏ PR-SOS K3-44): FT → FT không đổi người làm PA quy chế — PA đi theo chủ lúc bàn giao Case (N140 `giaoChuCase`). */
 
   if (d.nguoiNhan) {
     const doiChu: { caseId: number; nguoiCu: number | null }[] = [];

@@ -50,24 +50,30 @@ export const TEN_CHU_SQL = (uid: string) =>
  */
 export function suggestCaseOwner(input: {
   classId: number | null; category: string | null;
-  /** Rà soát 03/12 (N83): có HV → lớp chọn chủ theo `lopChuCase` (đã chuyển + hết hạn GV cũ → lớp đang học). */
+  /** N219 A2: có HV → người giữ phần đó ở lớp của lượt (`phanCongCuaLuot`). */
   studentId?: number | null;
 }): number | null {
-  const lop = input.studentId ? lopChuCase(input.classId, input.studentId) : input.classId;
-  return lop ? chonChuCase(phanCongLop(lop), input.category)?.user_id ?? null : null;
+  const ds = input.studentId ? phanCongCuaLuot(input.classId, input.studentId) : input.classId ? phanCongLop(input.classId) : [];
+  return chonChuCase(ds, input.category)?.user_id ?? null;
 }
 
 /**
- * N83 (PTA chốt 03/12, rà soát Công việc; rà #2586): việc phát sinh SAU ngày chuyển thuộc GV lớp mới — Case / PA sinh từ lượt của lớp HV đã RỜI → chủ theo lớp
- * ĐANG HỌC (trước: GV lớp cũ, panel / máy chủ không cho làm — việc kẹt ở "Của tôi" GV cũ). Không chờ hết hạn GV cũ (N71 là hạn GHI NỐT kết quả của GV cũ,
- * không phải người giữ Case mới): giữ lớp cũ thì hết hạn không ai chuyển, và chuyển nhiều lần (X → Y → Z) trả nhầm lớp X. Chưa chuyển → lớp của lượt.
- * Một câu (nhớ theo request).
+ * N219 A2 (khuôn 1.1, chủ SP 13/12 — N217; thay N83 "lớp đang học"): Case / PA sinh từ LƯỢT thuộc người giữ phần đó ở LỚP CỦA LƯỢT lúc em học lớp đó, kể cả khi
+ * Case sinh sau ngày em chuyển — em còn học: phân công đang chạy; em đã rời: phân công hiệu lực NGÀY CUỐI em ở lớp (dòng đã kết thúc sau ngày đó vẫn tính — lớp cũ
+ * kết thúc vẫn là GV cũ). Lớp của lượt không còn ai (nghỉ, mất vai — E-3) → lớp đang học. Sự kiện sau không đổi người. Nhớ theo request (lưu điểm một lượt tạo
+ * nhiều Case cùng em — TD-GHI).
  */
-export function lopChuCase(classIdLuot: number | null, studentId: number): number | null {
-  /* Nhớ theo request (lưu điểm một lượt tạo / tái phát nhiều Case cùng em — TD-GHI). */
-  const cur = nhoTheoBang(['enrollments'], `lop-dang-hoc:${studentId}`, () => db().prepare(
-    `SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1`).get(studentId) as any);
-  return cur?.class_id ?? classIdLuot;
+export function phanCongCuaLuot(classIdLuot: number | null, studentId: number): PhanCong[] {
+  return nhoTheoBang(['enrollments', 'teacher_assignments', 'users', 'user_roles', 'classes'], `pc-luot:${classIdLuot}:${studentId}`, () => {
+    if (classIdLuot) {
+      const g = db().prepare('SELECT status, ended_at FROM enrollments WHERE student_id = ? AND class_id = ? ORDER BY id DESC LIMIT 1').get(studentId, classIdLuot) as any;
+      const roi = g && g.status !== 'active' && g.status !== 'paused' && g.ended_at ? String(g.ended_at).slice(0, 10) : null;
+      const ds = roi ? phanCongLucRoi(classIdLuot, roi) : phanCongLop(classIdLuot);
+      if (ds.length) return ds;
+    }
+    const cur = db().prepare(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1`).get(studentId) as any;
+    return cur && cur.class_id !== classIdLuot ? phanCongLop(cur.class_id) : [];
+  });
 }
 
 type PhanCong = { user_id: number; skill: string | null; is_core: number; ten: string | null };
@@ -78,6 +84,14 @@ const phanCongLop = (classId: number) => nhoTheoBang(['teacher_assignments', 'us
       AND EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = ta.user_id AND ur.status = 'active' AND (ur.branch_id IS NULL OR ur.branch_id = c.branch_id))   /* E-3 (N69): chỉ người có vai CÒN HIỆU LỰC ở chi nhánh của lớp (hoặc vai toàn hệ thống) mới được chọn làm chủ Case — phân công chưa đóng không đủ */
     ORDER BY ta.id`,
 ).all(classId) as PhanCong[]);
+
+/** Phân công hiệu lực NGÀY CUỐI em ở lớp (`roi` = ngày rời, ghi danh `ended_at` — ngày đầu ở lớp mới), cùng lọc vai của `phanCongLop`. */
+const phanCongLucRoi = (classId: number, roi: string) => db().prepare(
+  `SELECT ta.user_id, ta.skill, ta.is_core, u.full_name AS ten FROM teacher_assignments ta LEFT JOIN users u ON u.id = ta.user_id JOIN classes c ON c.id = ta.class_id
+    WHERE ta.class_id = ? AND ta.effective_from <= date(?, '-1 day') AND (ta.effective_to >= date(?, '-1 day') OR (ta.effective_to IS NULL AND ta.status = 'active'))
+      AND EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = ta.user_id AND ur.status = 'active' AND (ur.branch_id IS NULL OR ur.branch_id = c.branch_id))
+    ORDER BY ta.id`,
+).all(classId, roi, roi) as PhanCong[];
 
 /** Luật mục 2.3 (một chỗ): GV dạy đúng kỹ năng của hạng mục; chưa phân công ai thì GVCN — vẫn là một người cụ thể, không phải cả lớp. */
 function chonChuCase(ds: PhanCong[], category: string | null): PhanCong | null {
@@ -426,7 +440,7 @@ export function chonViecChuyen(classId: number, ct: string | null, doi: readonly
 
 /**
  * ÁP chuyển việc (TRONG tx của lần đổi): Case → người phụ trách mới + `sos_case_history` (owner_user_id); PA → người thực hiện mới
- * (`performer_name` xoá) + lịch sử `pa_performer` (mẫu `banGiaoPaQuyChe`). Điểm / bài GV cũ đã chấm không đụng. Mỗi GV mới MỘT thông báo
+ * (`performer_name` xoá) + lịch sử `pa_performer`. Điểm / bài GV cũ đã chấm không đụng. Mỗi GV mới MỘT thông báo
  * cho lớp (`phan_cong_moi`, cả ô trước trống — PTA 30/10). Đọc / ghi theo lô (một câu mỗi loại, không mỗi Case). Trả số đã chuyển theo ô.
  */
 export function chuyenViecKhiDoi(o: {

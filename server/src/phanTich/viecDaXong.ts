@@ -448,9 +448,11 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }): ViecX
   /* N208 Q2 (PTA 12/12): PA mà GVBM khác chủ Case giữ (GVBM đúng môn, GVCN với Case / nhóm chung) — kỳ đã ghi thuộc người LÚC HẠN kỳ (`nguoiLucHan`, N83), không phải
      GV hôm nay. Bổ trợ miễn phí `mt:` (Người dạy giữ) giữ như cũ. Một câu, chỉ khi có dòng như vậy. */
   const chungKq = (r: any) => r.topic === 'tong_hop' || (!!r.nhom_bo_tro && nhomChung(r.nhom_bo_tro));
+  /* N219 A2: chủ Case giữ kỳ chưa tới hạn (`nguoiGiuKetQua`) — kỳ GHI SAU HẠN cũng theo người lúc hạn như Công việc (kỳ quá hạn về người lúc hạn trước chủ). */
+  const sauHan = (r: any) => !!r.han && String(r.han).slice(0, 10) < String(r.xong).slice(0, 10);
   const lucKq = kq.length ? nguoiLucHan(kq.flatMap((r, i) => {
     const g = giu!.get(r.iv);
-    return g != null && g !== r.owner_user_id && r.han && !String(r.nhom_bo_tro ?? '').startsWith('mt:')
+    return g != null && (g !== r.owner_user_id || sauHan(r)) && r.han && !String(r.nhom_bo_tro ?? '').startsWith('mt:')
       ? [{ k: i, sid: r.hv as number, han: String(r.han).slice(0, 10), mon: chungKq(r) ? null : (r.topic ?? null) }] : [];
   }), homNay) : new Map<number, number>();
   const motPa = new Map<string, ViecXong>();
@@ -459,7 +461,7 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }): ViecX
     const k = r.nhom_bo_tro ?? `iv:${r.iv}`;
     /* chỉ PA mà người giữ = chủ Case (đi theo chủ): Bổ trợ chung / Người dạy / GVBM khác chủ giữ như `nguoiGiuKetQua` */
     const g = giu!.get(r.iv);
-    const nguoi = g != null && g === r.owner_user_id ? chuLucTheoSuKien(suKien, r.case_id, String(r.han ?? xong).slice(0, 10), g) : lucKq.get(i) ?? g;
+    const nguoi = g != null && g === r.owner_user_id ? (sauHan(r) ? lucKq.get(i) : undefined) ?? chuLucTheoSuKien(suKien, r.case_id, String(r.han ?? xong).slice(0, 10), g) : lucKq.get(i) ?? g;
     if (nguoi !== p.userId || (motPa.get(k)?.xong ?? '') >= xong) continue;
     motPa.set(k, xongDong({ key: `action:${r.iv}`, group: 'ghi_ket_qua_pa', urgency: 'normal', due: r.han ?? null, studentId: r.hv, studentName: r.ten ?? '', classId: r.lop ?? null,
       classCode: r.ma ?? null, ownerId: p.userId, tieuDe: `Ghi kết quả PA${sauCham(r.topic, ctCua(r.lop))}`,

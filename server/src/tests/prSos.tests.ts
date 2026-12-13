@@ -523,17 +523,10 @@ export async function runPrSosTests(t: YThucTestKit) {
     assert(get('SELECT followup_due f FROM case_interventions WHERE id = ?', iv.id).f === addDays(tuanThi, 6), 'mốc chưa tự điền');
     assert(!(myworkSvc.myWork(P.mbManager, {}).items as any[]).some((x: any) => x.key === `moc:${iv.id}`), 'việc Nhập ngày thi còn');
   });
-  check('SOS (6) · Chuyển lớp FT → FT: PA quy chế chưa khép đổi người sang GVBM đúng kỹ năng lớp mới, ghi lịch sử (K3-44)', () => {
-    const { st, c, iv } = w2DangChay('T6e');
-    const lopMoi = get(`SELECT c.id, ta.user_id FROM classes c JOIN teacher_assignments ta ON ta.class_id = c.id AND ta.skill = 'writing2' AND ta.status = 'active'
-      WHERE c.is_fast_track = 1 AND c.status = 'active' AND c.id != ? AND ta.user_id != COALESCE(?, 0) LIMIT 1`, CLASS, iv.performer_user_id);   // PR-PA: PA Tự học không người
-    assert(lopMoi, 'Bộ thử thiếu lớp FT khác có GV W2 khác');
-    /* PR-PA (§8): Tự học không có người — bàn giao bỏ qua (prPa PA8); PA Tutor thì đổi người. */
-    conn.prepare(`UPDATE case_interventions SET kind = 'tutor' WHERE id = ?`).run(iv.id);
-    sosAuto.banGiaoPaQuyChe(st.id, lopMoi.id, P.admin.userId);
-    assert(get('SELECT performer_user_id u FROM case_interventions WHERE id = ?', iv.id).u === lopMoi.user_id, 'chưa đổi người');
-    assert(get(`SELECT new_value v FROM sos_case_history WHERE case_id = ? AND field = 'pa_performer'`, c.id)?.v.includes(' → '), 'thiếu lịch sử bàn giao');
-    assert(/banGiaoPaQuyChe\(/.test(fs.readFileSync(path.join(REPO, 'server/src/classes/luatLoTrinh.ts'), 'utf8')), 'Chuyển lớp chưa gọi bàn giao');
+  /* N219 A2 (N217): bỏ K3-44 — chuyển lớp FT → FT không đổi người làm PA quy chế ngay (PA đi theo chủ lúc bàn giao Case, N140). Phép kiểm hành vi: prN219A2 "Đường 3". */
+  check('SOS (6) · Chuyển lớp FT → FT KHÔNG đổi người làm PA quy chế (N219 A2 bỏ K3-44 `banGiaoPaQuyChe`)', () => {
+    assert(!('banGiaoPaQuyChe' in sosAuto), 'còn hàm banGiaoPaQuyChe');
+    assert(!/banGiaoPaQuyChe/.test(fs.readFileSync(path.join(REPO, 'server/src/classes/luatLoTrinh.ts'), 'utf8')), 'Chuyển lớp còn gọi bàn giao PA quy chế');
   });
 
   // ------------------------------------------------------------------ Task 7 · Việc cần làm, Tạm dừng, số liệu
