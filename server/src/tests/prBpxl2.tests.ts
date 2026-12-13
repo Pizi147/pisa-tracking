@@ -126,7 +126,8 @@ export async function runPrBpxl2Tests(t: any) {
     const o = (x: any) => ({ trangThai: 'da-xep', tuan: '2026-09-14', batBuoc: true, khoa: null, sit: 'scheduled', ...x });
     const doi = { trangThai: 'da-doi', tuan: '2026-09-21', doiTu: '2026-09-14', sit: 'scheduled' };
     const g = d.oGon({ listening: o(doi), reading: o(doi), writing: o({}), speaking: o({}) }, ho);
-    assert(g.vang === 'L R vắng · dời W4 SEP' && g.dong.length === 1 && g.dong[0].tuan === 'W3 SEP' && g.dong[0].mon.length === 4, JSON.stringify(g));
+    /* N204 ① (chủ SP 13/12): dòng gốc W3 SEP (L R vắng nét đứt + W S) + dòng bù W4 SEP. */
+    assert(g.vang === 'L R vắng · dời W4 SEP' && g.dong.length === 2 && g.dong[0].tuan === 'W3 SEP' && g.dong[0].mon.length === 4 && g.dong[1].bu, JSON.stringify(g));
     const ca = d.oGon({ listening: o(doi), reading: o(doi), writing: o(doi), speaking: o(doi) }, ho);
     assert(ca.vang === 'Vắng · dời W4 SEP', String(ca.vang));
     const huy = { trangThai: 'da-huy', huyVang: true, sit: 'cancelled' };

@@ -825,6 +825,10 @@
   .knb-tat { background: transparent; color: var(--text-faint); opacity: 0.45; text-decoration: line-through; }   /* G1-16: không chỉ bằng màu */
   .knb-cho { border-color: rgb(var(--soon-rgb)); background: rgb(var(--soon-bg-rgb)); color: rgb(var(--soon-rgb)); }
   .knb-qua { background: rgb(var(--bad-rgb)); color: var(--bg); }
+  /* N204 ① (chủ SP 13/12): môn VẮNG tuần đó — khung đứt màu lỗi, nền trong (chữ "vắng" ở aria / title, không chỉ màu). */
+  .knb-vang { border: 1px dashed var(--danger); background: transparent; color: var(--danger); }
+  .o-kh-tuan-goc { color: var(--text); font-weight: 700; }   /* dòng kế hoạch (tuần gốc) */
+  .o-kh-tuan-bu { font-weight: 400; }   /* dòng làm bù sau vắng — màu phụ của .o-kh-tuan */
   .o-kh-tt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; font-size: 13px; font-weight: 600; white-space: nowrap; }
   .o-kh-khong { display: block; padding-top: 20px; color: var(--text-faint); }
   .o-xep { display: inline-flex; align-items: center; height: 32px; margin-top: 14px; padding: 0 12px; border: 1px dashed var(--accent-line); border-radius: 6px;

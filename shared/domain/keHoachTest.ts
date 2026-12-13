@@ -111,6 +111,8 @@ export const CHU_KY_NANG: Record<KyNangKH, string> = {
  */
 export type OKyNang = {
   trangThai: TrangThaiO; tuan: string | null; periodId: number | null; doiTu: string | null; batBuoc: boolean;
+  /** N204 ① (chủ SP 13/12): MỌI tuần vắng của chuỗi dời vắng hiện tại (cũ → mới, mã tuần) — chỉ gửi khi vắng ≥ 2 lần; 1 lần thì đọc `doiTu`. */
+  vangTu?: string[];
   khoa: 'đã có điểm' | 'đã làm bài' | 'đã huỷ' | null;
   /** PR-XLMT: trạng thái thi thô, Chủ nhật tuần thi, đang có đề nghị dời chờ duyệt — hộp và menu thao tác cần. */
   sit: string | null; tuanKetThuc: string | null; choDuyet: boolean;

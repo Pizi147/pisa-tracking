@@ -1001,7 +1001,7 @@ export function reportRegularNoShow(
       /* Dời bằng ĐÚNG hàm dời lịch chung — `force` chỉ vượt được cảnh báo, không bao giờ vượt được chặn. */
       setSkillWeek(p, attemptId, skill, moi.id, {
         reason: lyDo !== undefined ? (lyDo.trim() ? `Báo vắng: ${lyDo.trim()}` : 'Báo vắng') : `Báo "-": HV không làm bài tuần ${tuanLich(cu.weekStart, today)} — môn này dời sang tuần sau (C08).`,
-        force: true, today, ghiBuDau: true, hoaVaoFinal,
+        force: true, today, ghiBuDau: true, hoaVaoFinal, nguon: 'vang',
       });
       writeAudit({
         actorUserId: p.userId, action: 'regular.no_show', entityType: 'assessment_attempt', entityId: attemptId,
@@ -1048,7 +1048,7 @@ export function reportRegularNoShow(
     const hetChuoi = lanGo <= 1;
     if (doi) {
       setSkillWeek(p, attemptId, skill, existing.no_show_period_id, {
-        reason: 'Gỡ dấu "-": trả lịch về tuần cũ.', force: true, today, ghiBuDau: true,
+        reason: 'Gỡ dấu "-": trả lịch về tuần cũ.', force: true, today, ghiBuDau: true, nguon: 'vang',
       });
       if (hetChuoi) conn.prepare(`UPDATE attempt_skills SET plan_source = COALESCE(plan_source_truoc_vang, plan_source) WHERE attempt_id = ? AND skill = ?`).run(attemptId, skill);
       /* #1418 (PTA): Final về lại trong tuần Final của lớp → thẻ Báo QL "dời quá tuần Final" (lúc ghi "-") hết lý do — tự đóng. */

@@ -351,6 +351,8 @@ export type DotFT = {
   huy?: number;
   /** UI-CHAM-TEST: đợt xong — Overall + kỳ vọng của lượt (null: lượt không có kỳ vọng). */
   ovr?: number; kyVong?: number | null;
+  /** N204 ①: Thứ Hai tuần gốc của lượt (chip MT ở Ngăn xếp lịch MT: gốc đậm + tuần bù). */
+  goc?: string | null;
 };
 
 /** Ô MT0 (chỉ xem, mở hồ sơ Mock) của Kế hoạch Test — lớp thường cạnh Final, lớp FT trước MT1 (MT0-THEO-EM). */
@@ -387,9 +389,11 @@ export function luoiFT(p: Principal, classId: number, today: string = demoToday(
   let attempts = studentIds.length
     ? (conn
         .prepare(
-          `SELECT a.*, cy.route AS route, cy.khong_cam_ket AS cy_kck   -- V5 SV-SO1 / UI-CHAM-TEST: kỳ vọng + Overall (\`resultOf\`) không hỏi lộ trình lẻ từng lượt
+          `SELECT a.*, cy.route AS route, cy.khong_cam_ket AS cy_kck,   -- V5 SV-SO1 / UI-CHAM-TEST: kỳ vọng + Overall (\`resultOf\`) không hỏi lộ trình lẻ từng lượt
+                  pg.week_start AS goc_start   -- N204 ①: tuần gốc nối cùng câu
              FROM assessment_attempts a
              JOIN learning_cycles cy ON cy.id = a.cycle_id AND cy.status = 'active'
+             LEFT JOIN report_periods pg ON pg.id = a.tuan_goc_id
             WHERE a.kind IN ('mock', 'mt0') AND a.student_id IN (${phOf(studentIds.length)}) AND ${LUOT_CON_KE_HOACH_SQL('a')}   -- PTA 28/10: MT chưa làm sau thi thật không còn là kế hoạch
             ORDER BY a.attempt_no`,
         )
@@ -403,8 +407,8 @@ export function luoiFT(p: Principal, classId: number, today: string = demoToday(
   const skillRows = loadSkillRows(attemptIds);
   const bundle = loadBundle(attemptIds);
   const choDuyet = pendingMovesFor(attemptIds);
-  /* Lần dời gần nhất vì vắng của từng kỹ năng — một câu cho cả lớp (Q5). */
-  const dichuyenGanNhat = new Map<string, string | null>();
+  /* Các lần dời vì vắng của từng kỹ năng (cũ → mới; lần cuối = `doiTu`, N204 ① chuỗi hiện tại = `vangTu`) — một câu cho cả lớp (Q5). */
+  const dsDoiVang = new Map<string, string[]>();
   if (attemptIds.length) {
     for (const r of conn
       .prepare(
@@ -412,7 +416,7 @@ export function luoiFT(p: Principal, classId: number, today: string = demoToday(
           WHERE h.attempt_id IN (${phOf(attemptIds.length)}) AND h.action = 'skill_week_moved_absence'
           ORDER BY h.id`,
       )
-      .all(...attemptIds) as any[]) dichuyenGanNhat.set(`${r.attempt_id}:${r.field}`, r.old_value ?? null);
+      .all(...attemptIds) as any[]) if (r.old_value) dsDoiVang.set(`${r.attempt_id}:${r.field}`, [...(dsDoiVang.get(`${r.attempt_id}:${r.field}`) ?? []), r.old_value]);
   }
 
   /* Lượt huỷ: tính "MT kế tiếp" (số huỷ còn điểm giữ số — T36) và ô "Đã huỷ" khi số đó không có lượt đang chạy (PR-OV4a). */
@@ -429,9 +433,11 @@ export function luoiFT(p: Principal, classId: number, today: string = demoToday(
     const kn: Partial<Record<KyNangKH, OKyNang>> = {};
     for (const r of (skillRows.get(a.id) ?? []) as any[]) {
       if (!(KY_NANG_KE_HOACH as readonly string[]).includes(r.skill)) continue;
-      const daDoi = (r.absence_move_count ?? 0) > 0;
-      kn[r.skill as KyNangKH] = oKyNangCua('ft', a, r, scores, daDoi, daDoi ? dichuyenGanNhat.get(`${a.id}:${r.skill}`) ?? null : null,
+      const lan = r.absence_move_count ?? 0;
+      const ds = lan > 0 ? dsDoiVang.get(`${a.id}:${r.skill}`) ?? [] : [];
+      const o = oKyNangCua('ft', a, r, scores, lan > 0, ds.at(-1) ?? null,
         { choDuyet: choDuyet.has(`${a.id}:${r.skill}`), lichSu: !!a.lich_su, homNay: today, attemptOverride: a.deadline_override ?? null });
+      kn[r.skill as KyNangKH] = lan > 1 && ds.length > 1 ? { ...o, vangTu: ds.slice(-lan) } : o;   // N204 ①: vắng ≥ 2 lần — đủ tuần vắng cho ô
     }
     return kn;
   };
@@ -462,7 +468,7 @@ export function luoiFT(p: Principal, classId: number, today: string = demoToday(
       /* UI-CHAM-TEST (dieu-chinh-cuoi khu a): ô xong ghi Overall + kỳ vọng của lượt — cùng `resultOf` mọi màn, điểm đã nạp sẵn. */
       const kq = xongCa ? resultOf(a, bundle.scores.get(a.id) ?? [], bundle.skips.get(a.id) ?? [], skillRows.get(a.id) ?? []) : null;
       dot[n] = {
-        attemptId: a.id, trangThaiDot: a.status === 'done' || xongCa ? 'xong' : a.status, kn, lichSu: !!a.lich_su,
+        attemptId: a.id, trangThaiDot: a.status === 'done' || xongCa ? 'xong' : a.status, kn, lichSu: !!a.lich_su, goc: a.goc_start ?? null,
         ...(kq && kq.overall !== null ? { ovr: kq.overall, kyVong: kq.expectation ?? null } : {}),
         do: batBuoc.some((o) => o.trangThai === 'xong') && batBuoc.some((o) => o.trangThai !== 'xong' && o.trangThai !== 'da-huy'),
         huyPhan: batBuoc.some((o) => o.sit === 'cancelled'),
@@ -515,6 +521,8 @@ export type LuotLichMt = {
   kn: Partial<Record<KyNangKH, OKyNang>>;
   /** T2 (PR-MTa): kết quả đã huỷ do dời vượt, chưa khôi phục — Quản lý thấy nút Khôi phục (PR-MTb). */
   ketQuaHuy: KetQuaHuy | null;
+  /** N204 ①: Thứ Hai tuần gốc của lượt (chip MT ghi gốc đậm + tuần bù khi khác). */
+  goc: string | null;
 };
 /** Một hàng: đề xuất của lịch mặc định (nếu lượt nằm trong lịch mặc định) + lượt thật (nếu đã có). */
 export type HangLichMt = Omit<SuggestedMock, 'studyWeek' | 'periodId' | 'weekStart' | 'code'> & {
@@ -537,7 +545,8 @@ export function lichMtLoTrinh(cycleId: number, today: string = demoToday()): {
   if (!cy) throw notFound('Không tìm thấy lộ trình');
   const goiY = suggestedMockWeeks(cycleId);
   /* PR-MT0 (mockup ⑦): MT0 đã nối vào lộ trình FT là hàng đầu (số 0) — khoá với Áp lịch gợi ý / Huỷ lịch hàng loạt; số MT kế tiếp chỉ đếm Mock. */
-  const tatCa = conn.prepare(`SELECT * FROM assessment_attempts WHERE cycle_id = ? AND kind IN ('mock', 'mt0') ORDER BY attempt_no`).all(cycleId) as any[];
+  const tatCa = conn.prepare(`SELECT a.*, pg.week_start AS goc_start FROM assessment_attempts a LEFT JOIN report_periods pg ON pg.id = a.tuan_goc_id
+                               WHERE a.cycle_id = ? AND a.kind IN ('mock', 'mt0') ORDER BY a.attempt_no`).all(cycleId) as any[];   // N204 ①: tuần gốc nối cùng câu
   const con = tatCa.filter((a) => a.status !== 'cancelled');
   const ids = con.map((a) => a.id as number);
   const rows = loadSkillRows(ids);
@@ -564,6 +573,7 @@ export function lichMtLoTrinh(cycleId: number, today: string = demoToday()): {
       attemptId: a.id, trangThai, lichSu: !!a.lich_su, kyNang, kn,
       kyVong: a.kind === 'mt0' ? null : expectationFor(a.target_at_attempt ?? null, a.attempt_no, a.route_at_attempt ?? cy.route ?? null, a.created_at),
       ketQuaHuy: daHuy.get(a.id) ?? null,
+      goc: a.goc_start ?? null,
     };
   };
 

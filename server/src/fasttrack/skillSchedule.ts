@@ -588,18 +588,30 @@ export function completionWeekOf(rows: SkillRow[]): CompletionWeek {
 }
 
 /**
+ * N204 ① (chủ SP 13/12, thay luật 11/12) — MỘT chỗ quyết TUẦN GỐC (`assessment_attempts.tuan_goc_id`; mọi chỗ tính vẫn đọc `planned_period_id`).
+ * Gốc = tuần lúc tạo lượt (trigger `trg_attempt_tuan_goc`). CHỈ lịch dời vì VẮNG (`vang`: absence.ts, dấu "-" / báo vắng lớp thường) hoặc NGHỈ
+ * (`nghi`: Quay lại học / Học lại, `dichLichNghi`) giữ gốc. Mọi đổi tuần khác của lượt (bấm dời, kéo ở Kế hoạch Test, đổi mốc lớp, máy tính lại lịch,
+ * nhập điểm sớm / muộn, thi lại…) = kế hoạch mới: gốc theo tuần mới. Đổi gốc khi tuần của lượt ĐỔI (tính lại không đổi tuần thì giữ gốc đang có).
+ */
+export type NguonDoiTuan = 'vang' | 'nghi';
+
+/**
  * Ghi lại tuần kế hoạch hoàn tất vào chính đợt, và ghi lịch sử khi nó đổi.
  *
  * Cột `assessment_attempts.planned_period_id` vẫn là thứ mọi báo cáo theo tuần đọc. Giữ
  * nguyên tên cột nhưng đổi Ý NGHĨA — từ "tuần thi của cả đợt" thành "tuần kế hoạch hoàn
  * tất" — là cách để một quy tắc chỉ có một nơi sở hữu mà không phải đi vá mười màn hình.
  */
-export function recomputeCompletionWeek(attemptId: number, actorUserId: number | null): CompletionWeek {
+export function recomputeCompletionWeek(attemptId: number, actorUserId: number | null, nguon?: NguonDoiTuan): CompletionWeek {
   const conn = db();
   const rows = ensureSkillRows(attemptId);
   const cw = completionWeekOf(rows);
-  const a = conn.prepare('SELECT planned_period_id, kind, cycle_id FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
+  const a = conn.prepare('SELECT planned_period_id, tuan_goc_id, kind, cycle_id FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
   if (a?.kind === 'final') mt0TheoFinal(a.cycle_id, rows, actorUserId);
+  /* N204 ①: tuần của lượt đổi không vì vắng / nghỉ = kế hoạch mới → gốc theo; lượt chưa có gốc (tạo khi chưa xếp tuần) cũng nhận gốc. */
+  if (a && cw.periodId != null && a.tuan_goc_id !== cw.periodId && (a.tuan_goc_id == null || (!nguon && a.planned_period_id !== cw.periodId))) {
+    conn.prepare('UPDATE assessment_attempts SET tuan_goc_id = ? WHERE id = ?').run(cw.periodId, attemptId);
+  }
   if (!a || a.planned_period_id === cw.periodId) { capNhatConOCho([attemptId]); return cw; }
 
   const codeOf = (id: number | null) =>
@@ -1007,6 +1019,8 @@ export function setSkillWeek(p: Principal, attemptId: number, skill: string, per
   khongBaoMt?: boolean;
   /** PR-LTGON: Giữa khoá lớp thường dời tới ĐÚNG tuần Final (dấu "-") → hoà vào tuần Final, không chặn "trùng tuần". Id lượt Final của em. */
   hoaVaoFinal?: number;
+  /** N204 ①: dời vì vắng / nghỉ → giữ tuần gốc (`recomputeCompletionWeek`); bỏ trống = kế hoạch mới. */
+  nguon?: NguonDoiTuan;
   today?: string;
 } = {}) {
   const { attempt, row } = loadOne(attemptId, skill);
@@ -1117,7 +1131,7 @@ export function setSkillWeek(p: Principal, attemptId: number, skill: string, per
       action: 'skill_week_set', field: skill, oldValue: oldCode, newValue: period.code,
       reason: opts.reason ?? (coXepLai ? 'Xếp lại từ đầu' : null), actor: p.userId,
     });
-    const cw = recomputeCompletionWeek(attemptId, p.userId);
+    const cw = recomputeCompletionWeek(attemptId, p.userId, opts.nguon);
     tinhLaiMtCu(attemptId, homNay);
     if (coXepLai) refreshOutcome(p, attemptId);   // như "Khôi phục" cũ: đợt chờ điểm mới (SOS tạm), Case đã có giữ nguyên
     if (!opts.khiTao && !opts.ghiBuDau && !opts.khongBaoGvcn && scoringModeOf(attempt) === 'ratio') {

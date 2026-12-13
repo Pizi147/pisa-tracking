@@ -703,13 +703,15 @@ function doiBaiTheoMoc(p: Principal, classId: number, kind: 'progress' | 'final'
     `UPDATE attempt_skills SET planned_period_id = ?, plan_source = 'auto', updated_at = ?
       WHERE attempt_id IN (${cua}) AND planned_period_id = ? AND sit_status != 'cancelled'`,
   ).run(moi.id, now, classId, kind, cu.id) as any).changes ?? 0;
-  /* Tuần của bài = tuần muộn nhất của kỹ năng bắt buộc (như `recomputeCompletionWeek`) — tính lại cho MỌI bài trong `cua`, kể cả bài có kỹ năng đã dời do vắng. */
+  /* Tuần của bài = tuần muộn nhất của kỹ năng bắt buộc (như `recomputeCompletionWeek`) — tính lại cho MỌI bài trong `cua`, kể cả bài có kỹ năng đã dời do vắng.
+     N204 ① (PTA chốt 12/12): đổi mốc = kế hoạch mới (như nguồn `ke-hoach`) → bài có TUẦN GỐC ở mốc cũ đổi gốc sang mốc mới (gốc khác = đã xếp tay, giữ). */
   conn.prepare(
     `UPDATE assessment_attempts SET updated_at = ?, planned_period_id = COALESCE((
        SELECT k.planned_period_id FROM attempt_skills k JOIN report_periods pr ON pr.id = k.planned_period_id
-        WHERE k.attempt_id = assessment_attempts.id AND k.required = 1 AND k.sit_status != 'cancelled' ORDER BY pr.week_start DESC LIMIT 1), planned_period_id)
+        WHERE k.attempt_id = assessment_attempts.id AND k.required = 1 AND k.sit_status != 'cancelled' ORDER BY pr.week_start DESC LIMIT 1), planned_period_id),
+       tuan_goc_id = CASE WHEN tuan_goc_id = ? THEN ? ELSE tuan_goc_id END
       WHERE id IN (${cua})`,
-  ).run(now, classId, kind);
+  ).run(now, cu.id, moi.id, classId, kind);
   capNhatConOChoLop([classId]);   // TD7b: tuần của kỹ năng + bài vừa dời cả lớp
   henDienMoc({ lop: [classId] });   // mốc PA quy chế (MT kế / MT cuối / Cuối khoá) theo lịch lớp mới
   if (kind === 'final') {

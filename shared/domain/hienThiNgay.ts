@@ -43,6 +43,21 @@ export function tuanLich(d: string | null | undefined, homNay?: string | null): 
 }
 
 /**
+ * N204 ① (chủ SP 13/12): TUẦN GỐC của lượt (`tuan_goc_id`) — chỉ khác tuần đang xếp khi lịch dời vì vắng / nghỉ (tuần đang xếp = tuần làm bù).
+ * `goc` null = trùng / chưa có gốc → chỉ hiện `hien` như cũ. Web: gốc chữ đậm, bù chữ thường màu phụ, không mũi tên.
+ */
+export function tuanGocBu(goc: string | null | undefined, hien: string | null | undefined, homNay?: string | null): { goc: string | null; hien: string } {
+  const h = tuanLich(hien, homNay);
+  const g = goc && hien ? tuanLich(goc, homNay) : null;
+  return { goc: g && g !== h ? g : null, hien: h };
+}
+/** Chữ MỘT dòng không định dạng được (ô chọn đợt, câu đọc): `W4 AUG · bù W1 SEP`. */
+export function tuanGocLich(goc: string | null | undefined, hien: string | null | undefined, homNay?: string | null): string {
+  const r = tuanGocBu(goc, hien, homNay);
+  return r.goc ? t('{goc} · bù {hien}', { goc: r.goc, hien: r.hien }) : r.hien;
+}
+
+/**
  * Bộ ĐỌC, đối ngẫu của `tuanLich` (không phải bộ định dạng thứ hai): "W4 SEP" / "w4 sep 2027" → Thứ Hai của tuần đó.
  * Không có năm = tuần mang mã đó GẦN `homNay` nhất, trong ±6 tháng (rà UXF-b P2: cuối 12/2026 gõ "W1 JAN" là tháng 1/2027, không lùi một năm).
  * Tuần không có thật (W5 SEP 2026) hoặc chữ lạ → null. `tuanLich` chỉ bỏ năm khi chính hàm này đọc ngược ra đúng tuần.

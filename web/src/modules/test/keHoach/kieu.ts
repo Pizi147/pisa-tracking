@@ -30,6 +30,8 @@ export type DotFT = {
   attemptId: number | null; trangThaiDot: string | null; kn: KnO; lichSu?: boolean; do?: boolean; huyPhan?: boolean; huy?: number;
   /** UI-CHAM-TEST: đợt xong — Overall + kỳ vọng của lượt. */
   ovr?: number; kyVong?: number | null;
+  /** N204 ①: Thứ Hai tuần gốc của lượt. */
+  goc?: string | null;
 };
 /** SV-S-EXPERT: một lượt S Expert của em (`server/src/cham/sExpert.ts` › `DongSEx`) — `sua` đổi ngày / xoá (QL / Admin), `cham` nhập điểm. */
 export type DongSEx = {

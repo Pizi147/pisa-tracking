@@ -581,7 +581,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
   const attemptRows = selected
     ? conn
       .prepare(
-        `SELECT a.*, c.code AS class_code, c.programme_code AS lop_ct, pr.code AS period_code, pr.week_start, pr.week_end AS period_end, (SELECT cy.route FROM learning_cycles cy WHERE cy.id = a.cycle_id) AS route, (SELECT cy.khong_cam_ket FROM learning_cycles cy WHERE cy.id = a.cycle_id) AS cy_kck,
+        `SELECT a.*, c.code AS class_code, c.programme_code AS lop_ct, pr.code AS period_code, pr.week_start, pr.week_end AS period_end, (SELECT pg.week_start FROM report_periods pg WHERE pg.id = a.tuan_goc_id) AS goc_start, (SELECT cy.route FROM learning_cycles cy WHERE cy.id = a.cycle_id) AS route, (SELECT cy.khong_cam_ket FROM learning_cycles cy WHERE cy.id = a.cycle_id) AS cy_kck,
                 ${LUOT_HUY_HET_SQL('a')} AS huyHet
            FROM assessment_attempts a
            LEFT JOIN classes c ON c.id = a.class_id
@@ -634,7 +634,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     const c = caseByAttempt.get(a.id) ?? null;
     const base = {
       id: a.id, attemptNo: a.attempt_no, kind: a.kind, status: a.status, lichSu: !!a.lich_su, planSource: a.plan_source ?? null,
-      classCode: a.class_code, periodCode: a.period_code, weekStart: a.week_start ?? null,
+      classCode: a.class_code, periodCode: a.period_code, weekStart: a.week_start ?? null, goc: a.goc_start ?? null,   /* N204 ①: tuần gốc */
       mode: t.mode,
       caseId: c?.id ?? null, caseStatus: c?.status ?? null,
       /* PR-HSM (K4-33): kỹ năng từng dời do vắng / đang vắng · có phần bị huỷ mà lượt chưa huỷ. */

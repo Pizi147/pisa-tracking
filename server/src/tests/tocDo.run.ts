@@ -473,10 +473,11 @@ check('TD-GHI · mọi CREATE TRIGGER chỉ ghi attempt_skills / sos_cases / moc
   const sai: string[] = [];
   let dem = 0;
   for (const f of tep) {
-    for (const m of fs.readFileSync(f, 'utf8').matchAll(/CREATE TRIGGER[\s\S]*?\bBEGIN\b([\s\S]*?)\bEND\b/gi)) {
+    for (const m of fs.readFileSync(f, 'utf8').matchAll(/CREATE TRIGGER[\s\S]*?\bON\s+(\w+)[\s\S]*?\bBEGIN\b([\s\S]*?)\bEND\b/gi)) {
       dem++;
-      for (const g of m[1].matchAll(/\b(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)\s+["`[]?(\w+)/gi)) {
-        if (!DUOC.has(g[1].toLowerCase())) sai.push(`${path.basename(f)}: ${g[1]}`);
+      for (const g of m[2].matchAll(/\b(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)\s+["`[]?(\w+)/gi)) {
+        /* N204 ①: trigger ghi CHÍNH bảng nguồn (vd `trg_attempt_tuan_goc`) — câu ghi gốc đã quên nhớ của bảng đó, không lọt. */
+        if (!DUOC.has(g[1].toLowerCase()) && g[1].toLowerCase() !== m[1].toLowerCase()) sai.push(`${path.basename(f)}: ${g[1]}`);
       }
     }
   }
@@ -499,6 +500,7 @@ check('TOC-PUT · trigger THẬT (sqlite_master): bảng đích đã khai, bản
     const dich = [...than.matchAll(/\b(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)\s+["`[]?(\w+)/gi)].map((m) => m[1].toLowerCase());
     if (!dich.length) sai.push(`${t.name}: không đọc được bảng đích`);
     for (const d of dich) {
+      if (d === t.tbl_name.toLowerCase()) continue;   // N204 ①: ghi chính bảng nguồn — câu ghi gốc đã quên nhớ bảng đó
       if (!(d in KHAI)) sai.push(`${t.name}: ghi ${d} (chưa khai)`);
       else if (KHAI[d] && !KHAI[d]!.includes(t.tbl_name.toLowerCase())) sai.push(`${t.name}: nguồn ${t.tbl_name} → ${d} không có trong danh sách nguồn đã khai`);
     }

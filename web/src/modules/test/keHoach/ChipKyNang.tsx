@@ -14,7 +14,7 @@ import { t } from '@shared/i18n/index.ts';
  * BPXL-2 (mockup v22 K1, N38): "L R vắng · dời W4 SEP" / "Đã huỷ · vắng 2 lần" (khung đứt) — chỉ để biết · "Chờ chấm" (badge môn chờ viền vàng) ·
  * "Đang làm bài". Nội dung do `oGon` quyết — ở đây chỉ vẽ.
  */
-const CHU_MON: Record<MonGon['loai'], string> = { co: t('có điểm'), cho: t('chưa có điểm'), tre: t('trễ chấm') };
+const CHU_MON: Record<MonGon['loai'], string> = { co: t('có điểm'), cho: t('chưa có điểm'), tre: t('trễ chấm'), vang: t('vắng') };
 
 export function ODotGon({ o, kn, ct = null, nhan, ketQua, anDiem, khoa, chon, onMo, href, children }: {
   o: OGon;
@@ -44,7 +44,7 @@ export function ODotGon({ o, kn, ct = null, nhan, ketQua, anDiem, khoa, chon, on
   const tt: { chu: string; lop: string } | null = kq ? null
     : o.tt?.loai === 'tre' ? { chu: t('Quá hạn chấm'), lop: 'text-bad' }
     : o.tt?.loai === 'vang' ? { chu: o.tt.chu, lop: 'text-soon' }
-    : o.vang ? { chu: o.vang, lop: o.huyHet ? 'text-faint' : '' }
+    : o.vangHuy ? { chu: o.vangHuy, lop: o.huyHet ? 'text-faint' : '' }   // N204 ①: "vắng · dời W…" chỉ ở câu đọc, không hiện
     : choCham ? { chu: t('Chờ chấm'), lop: 'text-soon' }
     : o.tt?.loai === 'nay' || o.dong.some((d) => d.tt?.loai === 'nay') ? { chu: t('Đang làm bài'), lop: 'text-doing' }
     : anDiem && o.xong ? { chu: t('Đã có điểm'), lop: 'text-dim' }
@@ -53,7 +53,7 @@ export function ODotGon({ o, kn, ct = null, nhan, ketQua, anDiem, khoa, chon, on
     nhan,
     ...o.dong.map((d) => [d.tuanDu ?? t('chưa xếp'), ...d.mon.map((m) => `${m.ten} ${CHU_MON[m.loai]}`)].join(' ')),
     kq ? `${kq.dat === null ? '' : kq.dat ? '✓ ' : '✗ '}${t('Overall')} ${fmtBand(kq.ovr)}${kq.kyVong != null ? ` · ${t('kỳ vọng')} ${fmtBand(kq.kyVong)}` : ''}` : tt?.chu,
-    o.khongThi, tt?.chu === o.vang ? null : o.vang,
+    o.khongThi, tt?.chu === o.vangHuy ? (o.vang === o.vangHuy ? null : o.vang) : o.vang,
   ].filter(Boolean).join(', ');
   const vien = o.tt?.loai === 'tre' ? 'o-kh-tre' : tt?.lop === 'text-doing' ? 'o-kh-dang' : '';
   const lop = `o-kh ${vien} ${o.huyHet ? 'o-kh-huy' : ''} ${chon ? 'o-kh-chon' : ''}`;
@@ -64,13 +64,15 @@ export function ODotGon({ o, kn, ct = null, nhan, ketQua, anDiem, khoa, chon, on
         const coMat = new Map(d.mon.map((m) => [m.k, m]));
         return (
           <span key={d.tuanDu ?? `chua-${i}`} className="o-kh-hang">
-            <span className="o-kh-tuan">{d.tuan ?? '—'}</span>
+            {/* N204 ① (chủ SP 13/12): dòng kế hoạch (tuần gốc) chữ đậm, dòng làm bù chữ thường màu phụ. */}
+            <span className={`o-kh-tuan ${d.bu ? 'o-kh-tuan-bu' : d.tuan ? 'o-kh-tuan-goc' : ''}`}>{d.tuan ?? '—'}</span>
             <span className="o-kh-mon">
               {mon.map((k) => {
                 const m = coMat.get(k);
                 const ten = tenMonNgan(ct, k);
-                const kieu = !m ? 'knb-tat' : m.loai === 'tre' ? 'knb-qua' : m.loai === 'cho' && d.tt?.loai === 'cho' ? 'knb-cho' : '';
-                return <span key={k} className={`knb ${kieu}`} aria-label={!m ? t('{m} không thi', { m: ten }) : `${ten} ${CHU_MON[m.loai]}`}>{ten}</span>;
+                const kieu = !m ? 'knb-tat' : m.loai === 'vang' ? 'knb-vang' : m.loai === 'tre' ? 'knb-qua' : m.loai === 'cho' && d.tt?.loai === 'cho' ? 'knb-cho' : '';
+                const doc = !m ? t('{m} không thi', { m: ten }) : `${ten} ${CHU_MON[m.loai]}`;
+                return <span key={k} className={`knb ${kieu}`} aria-label={doc} title={m?.loai === 'vang' ? doc : undefined}>{ten}</span>;
               })}
             </span>
           </span>
