@@ -118,4 +118,9 @@ hanChuyenLop (case_giao) · cuoiKhoa (bo_tro_mien_phi) · tinVang `capNhatTinVan
   sosCha 203, tinh_hinh / tra_lai_vi_pham có kết quả, duyet_ket_qua, case_dong_gv chủ Case (sửa từ `bo`). Tin "đã đóng Case" cho Head chi nhánh (không phải
   người giao / chủ / theo dõi) giữ `bo`.
 - Q5 năm loại: "Đã có bàn giao" → bo · "Chờ duyệt" → bo · "Báo Head" → bo · "Đổi hạn" → bo · "Có kết quả" GIỮ biết (lời chủ SP "có người hoàn thành" — PTA 13/12
-  thắng chữ Q5 cho riêng loại này).
+  thắng chữ Q5 cho riêng loại này) — PTA xác nhận "Chờ duyệt" bỏ (thẻ ở Nhắc việc + số "Chờ bạn duyệt", thiết kế 4.1).
+- "Có kết quả" chỉ giữ khi là việc mình giao / theo dõi đã xong; trùng với việc mới sinh cho chính người nhận thì bỏ (PTA 13/12). Soát code + đo bản chép
+  (987 tin "Có kết quả", cặp cùng người · cùng HV trong 2 phút): KHÔNG có cặp nào với việc mới của người nhận. Cặp trùng chỉ có "Đổi hạn" (nay bỏ) và 2 cặp
+  "Có kết quả" + "TVV đã báo PH …" cho GVCN (dữ liệu cũ; `baoPhTvv` đã `boQua` GVCN / người gửi tình hình ở baoTheoDoi). Meeting: hai phần Xếp lịch / Kết quả
+  sinh cùng lúc, xong Xếp lịch không sinh việc mới. Tuyến (N78): việc bước sau sinh khi bước đầu xác nhận — tin đó là `giao` (viec) của việc mới, không có
+  "Có kết quả" kèm. → không cần sửa thêm.
