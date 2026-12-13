@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 14/12 khuya — CHỦ SP NGỦ, giao PTA tự rà / merge PR ổn (trừ PR giao diện #2903 + B2: sáng chủ SP duyệt ảnh cặp), xong hết rà lỗi thêm 1 lần, tự mở session con. KHÔNG deploy. Prompt: `docs/superpowers/specs/2026-12-13-n219-ra-soat-cong-viec/02-prompt-n219.md`. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878 #2879 #2881 #2883 #2885 #2886 #2896 #2897 (+ docs #2894 #2895 #2898–#2901 #2905 #2906).
+Cập nhật: 15/12 rạng sáng — CHỦ SP NGỦ, giao PTA tự rà / merge PR ổn (trừ PR giao diện #2903 + #2909: sáng chủ SP duyệt ảnh cặp), xong hết rà lỗi thêm 1 lần, tự mở session con. KHÔNG deploy. Prompt: `docs/superpowers/specs/2026-12-13-n219-ra-soat-cong-viec/02-prompt-n219.md`. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878 #2879 #2881 #2883 #2885 #2886 #2896 #2897 #2902 #2904 #2907 #2910 #2911 #2912 (+ docs #2894 #2895 #2898–#2901 #2905 #2906 #2908).
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -19,23 +19,22 @@ Cập nhật: 14/12 khuya — CHỦ SP NGỦ, giao PTA tự rà / merge PR ổn 
 ## Session đang chạy (id `local_…` — nhắn bằng SendMessage)
 | Session | Nhánh / PR | Trạng thái | Việc tiếp của PTA |
 |---|---|---|---|
-| n219-a2 `d974a7a2` | **#2907** (thay #2882 — đã đóng) | PTA `/code-review high`: 5 lỗi (G4 chi nhánh không Head → thả ngay; json_each(?); tong_hop is_core; giuViec giữ khongQuyenTam; chuGhi so giờ) → đang sửa + rebase main | Tới lượt check → merge → ReportFindings fixed → mở A3 |
-| tb3-nhac-viec `0b59bdfc` | **#2903** B1 248ea656a · B2 cc7874823 (chưa PR) | ĐANG check một lần cho B1+B2 | Đạt → mở PR B2 (base B1) · SÁNG: gửi chủ SP ảnh cặp + nút duyệt, KHÔNG merge đêm |
-| n218-sos-cn `d879dd43` | **#2902** 9e1fb4cb0 | Bấm thử theo vai đạt (sửa kiêm vai BPXL chọn CN). BPXL đọc bình luận bước người khác → N220 | ĐANG rebase + check → merge → nhắn N220 bắt đầu |
-| n221-mt-tuan `b5e71e5e` | **#2904** | Rebase main, chờ lượt check. ⚠ Trước deploy: QL MB gõ lại tuần HV FT 572 / 550 / 542 (`scripts/n221-liet-ke.mjs`) | Check → merge |
-| n222-bat-bien `d337a340` | — | Sonnet: `prN222BatBien.tests.ts` + `scripts/bam-thu-cong-viec.mjs` | PR → check → merge |
-| N220 bình luận `49b3a5b0` | — | Chờ N218 merge; thêm: BPXL đọc bình luận ở bước người khác | Nhắn khi #2902 merge → `/security-review` |
+| n219-a2 `d974a7a2` (đã làm A2 #2907, A3 #2912) | A5 `claude/n219-a5` | ĐANG làm A5 (N206 Q1–Q4 Q6 Q7 + migrate dọn + bấm thử cuối đợt), tự chạy check | PR → `/code-review high` → merge |
+| tb3-nhac-viec `0b59bdfc` | **#2903** B1 · **#2909** B2 (base B1, + migrate `prTb3TinCu` bd73bb965) | Check chung B1 + B2 đạt; B2 thêm migrate sau check (prChuongV2 385/385) | SÁNG: gửi chủ SP ảnh cặp (`scratchpad/anh-2903/`) + nút duyệt → merge B1, đổi base #2909 sang main, check, merge |
 
-- Hàng check (đêm: tối đa 2 cùng lúc, RAM ~4 GB): TB3 B1+B2 ‖ N218 → A2 → #2904 → N222-K → N220.
-- Prompt SẴN trong `02-prompt-n219.md`: **A3** (giao khi #2907 merge, Opus high) · **A5** (giao khi A3 merge). Sau A5 + N220: PTA gom "Việc để sau" trong plan.md thành PR dọn (logic trước, giao diện cần ảnh chủ SP).
-- Sau khi merge hết: PTA rà lỗi thêm 1 lần (code-review high trên diff các PR đã merge đêm nay) → giao session sửa.
-- Mỗi PR: session rebase origin/main trước check = check chung; PTA merge không `--delete-branch`, rồi `git push origin --delete`.
+- ⚠ Trước deploy: QL MB gõ lại Tuần bắt đầu HV FT 572 / 550 / 542 (`scripts/n221-liet-ke.mjs`, #2904).
+- Sau A5: PTA gom "Việc để sau" trong plan.md thành PR dọn (logic trước, giao diện cần ảnh chủ SP) — gồm 5 lỗi bấm thử N222-K (dòng 15/12 trong Việc để sau).
+- Sau khi merge hết: PTA rà lỗi thêm 1 lần (code-review high trên diff các PR merge đêm 14/12) → giao session sửa.
+- Session con bị máy chặn force-push → gộp main bằng merge (không rebase) là được.
+- Mỗi PR: session đưa lên origin/main trước check = check chung; PTA merge không `--delete-branch`, rồi `git push origin --delete`.
 
 ## Quyết định PTA / chủ SP đợt này (chưa có chỗ khác)
 - (a) GV cũ mất vai → theo khuôn: Head làm thay kỳ cuối (đảo Rà #2683 (1), vì trái N140).
 - (b) A4 [XM] 1 duyệt: giữ khoá `thi_that:{cycleId}`; mất Đổi / Hoàn tác Học tiếp sau ngày thi lần sau. [XM] 2 đã sửa trong A4. Ca PR-Z2 đỏ (migrate Turso, stderr trống) = máy bận, không chạy lại cả check.
 - (c) A1: [XM] 1–2 xong; Case 1225 còn mở → A5 dọn; Case 1516 web 200. TD4-a chốt (a): mọi nguồn `bao_ph_tvv` có lượt hiện lớp CỦA BÀI; rút khi rời lớp chỉ Progress; 4 băm chụp lại (bao-ph:16 BE 03 → BE 04 · bao-ph:46 BE 05 → FOU 25); trường `huyChuaDiem` ở 3 API điểm.
-- (d) N218: BPXL mọi CN thấy như nhau theo N77 (không điểm, cả CN mình); ngoài CN gán tên không mở hồ sơ. Chủ SP 14/12: "dễ là được, không phân quyền quá mức" → không thêm luật. Bình luận qua tuyến chỉ `ban_giao` / `bao_ph` có `docNd`; "Tất cả" lọc theo phạm vi. N220 gộp về một cổng, gỡ `?tuyen=`.
+- (d) N218 (#2902) + N220 (#2911, security-review đạt): người trong hệ việc chỉ được bình luận, không xem việc; "@" của người chỉ-bình-luận chỉ nhắc người đã bình luận được. N218: BPXL mọi CN thấy như nhau theo N77 (không điểm, cả CN mình); ngoài CN gán tên không mở hồ sơ. Chủ SP 14/12: "dễ là được, không phân quyền quá mức" → không thêm luật. Bình luận qua tuyến chỉ `ban_giao` / `bao_ph` có `docNd`; "Tất cả" lọc theo phạm vi. N220 gộp về một cổng, gỡ `?tuyen=`.
+- (f) A3 #2912 [XM]: dải "Đã chuyển" giữ · bản chụp lộ trình lưu sai lớp không migrate (≤ 5 → Việc để sau) · SOS quá hạn em KHÔNG rời lớp vẫn GVCN hôm nay (N83).
+- (g) TB3 B2: số chuông = tin chưa đọc; migrate `prTb3TinCu` đánh dấu đã đọc tin chưa đọc > 7 ngày (PTA chọn mốc 7 ngày) — chỉ có tác dụng nếu TB2 lên trước; TB2 lên cùng đợt thì đã về 0.
 - (e) B1 375: lớp phủ tối + khoá cuộn, tab xếp 2 + 2 + 1 (cả trang Lưu trữ dùng chung BangNhom); giữ chip số vàng / đỏ của `HangTab`.
 
 ## Việc khác
