@@ -1,5 +1,5 @@
 import { DS_JSON, db, laTrungKhoa, theoKhoaGui, tx } from '../db.ts';
-import { coTuyenDung, dongBoViecChinh, theoDoiViecChinh, tuyenCua } from './tuyenChinh.ts';
+import { CHA_TUYEN_COT, coTuyenDung, docTuyenCha, dongBoViecChinh, theoDoiViecChinh, tuyenCua } from './tuyenChinh.ts';
 import { daBoTheoLichSu, type NguoiMacDinh } from './theoDoiMacDinh.ts';
 import {
   PERMISSIONS, TRAN_CHU_DAI, TASK_PROGRESS, TASK_PROGRESS_CLOSED, TASK_PROGRESS_LABEL,
@@ -748,14 +748,15 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
     /** VH-1b (N62): hạng mục, lớp + học viên liên quan (`note` = Mô tả của việc tay). */
     /* Việc con theo hạng mục / lớp của việc cha → việc GỐC (CHA-CON, nhiều tầng) — cùng luật `/my-work` (COALESCE). Cùng câu: việc cha (link "Việc chính" ở panel). */
     ...(() => {
-      const cha = t.parent_task_id ? conn.prepare(`SELECT c.id, c.title, g.hang_muc, COALESCE(c.class_id, g.class_id) AS class_id
+      const cha = t.parent_task_id ? conn.prepare(`SELECT c.id, c.title, g.hang_muc, COALESCE(c.class_id, g.class_id) AS class_id, ${CHA_TUYEN_COT('c')}
           FROM tasks c LEFT JOIN tasks g ON g.id = ${GOC_VH('c.id')} WHERE c.id = ?`).get(t.parent_task_id) as any : null;
       const lopId = t.class_id ?? cha?.class_id ?? null;
       const hm = (cha ? cha.hang_muc : t.hang_muc) ?? null;
       return { hangMuc: hm ? chuanHangMuc(hm) : null, classId: lopId,
         classCode: lopId ? (conn.prepare('SELECT code FROM classes WHERE id = ?').get(lopId) as any)?.code ?? null : null,
         /** CHA-CON: việc cha trực tiếp — panel con một bấm về cha. */
-        cha: cha ? { id: cha.id as number, title: cha.title as string } : null };
+        /* N212: + tuyến của việc chính (cùng câu) — panel việc con vẽ khối Tuyến của việc chính, nút "Quay lại việc chính". */
+        cha: cha ? { id: cha.id as number, title: cha.title as string, tuyen: docTuyenCha(cha.id, cha.title, cha) } : null };
     })(),
     hocVien: conn.prepare('SELECT s.id, s.full_name AS ten FROM task_students x JOIN students s ON s.id = x.student_id WHERE x.task_id = ? ORDER BY s.full_name').all(taskId) as { id: number; ten: string }[],
     taskType: t.task_type,

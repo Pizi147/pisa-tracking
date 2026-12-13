@@ -46,6 +46,7 @@ export type TrangThaiBuoc = 'xong' | 'dang' | 'cho' | 'bo' | 'tam_dung';
 /* L06 (T4): + Bàn giao — Chuyển lớp `ban_giao` id = lớp nguồn (khung `ban_giao:{lớp}`), `lenh` = lệnh của tuyến (panel mở đúng phiếu, cả đợt đã xong) · Đổi GV `ban_giao_gv`. */
 /* N204 H3: + Bàn giao môn GVBM `ban_giao_mon` id = lớp nguồn, `mon` = môn (như dòng /my-work `ban_giao_mon:{lớp}:{môn}`). */
 type ViecBuoc = { loai: 'bao_ph' | 'phoi_hop' | 'tinh_hinh' | 'meeting' | 'tra_lai' | 'xu_ly' | 'da_thuc_hien' | 'nhan_tin' | 'ban_giao' | 'ban_giao_gv' | 'ban_giao_mon'; id: number; lenh?: number; mon?: string;
+  /** N212: bước gộp nhiều việc (Trao đổi với PH một bước mỗi người giữ, khung Chuyển lớp) — id mọi việc của bước (panel việc con nhấn đúng bước). */ cung?: number[];
   /** N152: người xem chỉ XEM việc này qua tuyến `loai:khoa` (không đọc được việc theo quyền việc) — panel chỉ đọc `GET /tuyen/:loai/:khoa/viec/:vloai/:vid`. */ xem?: string };
 export type BuocTuyen = {
   khoa: string; ten: string; trangThai: TrangThaiBuoc; chiTiet: string | null;
@@ -719,7 +720,7 @@ function dungChuyenLopLo(ids: number[], homNay: string, mon = true): TuyenNoi[] 
     if (mon && !cuaMon.length && bg.length && con.some((x) => x.hanGvbm))
       t.buoc.push(buoc({ khoa: 'ban_giao_mon', ten: 'Bàn giao môn', vaiTen: 'GVBM', themVai: true, trangThai: 'xong', cungLuc: true }));
     /* Trao đổi với PH: một bước mỗi người giữ (dòng /my-work gộp theo người); chỉ bước chính của việc (không dòng "Chưa liên hệ được" lần trước). */
-    for (const [, bs] of theo((b) => /^bao_ph:\d+$/.test(b.khoa), (b) => `${b.ten}|${b.ids[0] ?? b.nguoi}`)) t.buoc.push(gop(bs, { khoa: `bao_ph:${bs[0].viec!.id}`, cungLuc: true }));
+    for (const [, bs] of theo((b) => /^bao_ph:\d+$/.test(b.khoa), (b) => `${b.ten}|${b.ids[0] ?? b.nguoi}`)) t.buoc.push(gop(bs, { khoa: `bao_ph:${bs[0].viec!.id}`, cungLuc: true, viec: { ...bs[0].viec!, cung: bs.map((b) => b.viec!.id) } }));
     for (const [, bs] of theo((b) => b.khoa.startsWith('nhan_tin:'), (b) => b.khoa)) t.buoc.push({ ...bs[0] });
     const vao = tat.filter((b) => b.khoa === 'vao_lop');
     if (vao.length) t.buoc.push(gop(vao, { khoa: 'vao_lop', trangThai: vao.every((b) => b.trangThai === 'xong') ? 'xong' : 'cho',

@@ -70,7 +70,8 @@ function Dau({ tt }: { tt: TrangThaiBuoc }) {
 type PropTuyen = { className?: string;
   /** Bước mở sẵn nội dung (mockup v27: T4 lời TVV trả ở bước đang ở · T7 nội dung GV gửi) — thay hộp nội dung riêng của panel. */ moSan?: (b: BuocTuyen) => boolean;
   /** Nội dung panel tự vẽ cho một bước (vd Trao đổi với PH: danh sách vi phạm có "Trả lại" ở bước "GV ghi n vi phạm") — thay chữ máy chủ khi mở; null = như thường. */
-  thanRieng?: (b: BuocTuyen) => ReactNode | null };
+  thanRieng?: (b: BuocTuyen) => ReactNode | null;
+  /** N212 (chủ SP 12/12): panel việc con vẽ Tuyến của việc chính — bước của CHÍNH việc đang mở: vạch nhấn trái + aria-current, không gập, tên không là link. */ dang?: (b: BuocTuyen) => boolean };
 export function KhoiTuyen({ tuyen, anCha, anCase, ...o }: PropTuyen & { tuyen: Tuyen | null | undefined; /** CV-2: panel đã có khối "Mô tả việc chính" (việc con của SOS) — không lặp việc chính đầu Tuyến. */ anCha?: boolean;
   /** N179 ②: panel việc chính SOS tự vẽ khối Case & phương án (sau Mô tả) — không lặp. */ anCase?: boolean }) {
   /* Dựng lại khi đổi tuyến (tải xong sau khối việc) — mở sẵn tính đúng lúc có dữ liệu. */
@@ -81,7 +82,7 @@ export function KhoiTuyen({ tuyen, anCha, anCase, ...o }: PropTuyen & { tuyen: T
   const cases = tuyen.cha?.cases?.length && !anCase ? <KhoiCasePa cases={tuyen.cha.cases} nhanLuot={null} gapSan={anCha} /> : null;
   return tuyen.cha && (!anCha || cases) ? <div className="flex flex-col gap-2">{!anCha && <KhoiViecChinh cha={tuyen.cha} />}{cases}{than}</div> : than;
 }
-function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: Tuyen }) {
+function ThanTuyen({ tuyen, className, moSan, thanRieng, dang }: PropTuyen & { tuyen: Tuyen }) {
   const { homNay } = useNgayNghiepVu();
   const hn = homNay ?? '';
   const ngay = useNgayHan();   // S8 (N176 ②): ngày Tuyến dd/mm/yy trong Công việc, trang khác dd/mm/yyyy
@@ -90,7 +91,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: 
   const [hetGap, setHetGap] = useState(false);
   const ds = tuyen.buoc;
   const chaConMo = new Set(ds.filter((b) => b.cha && b.trangThai !== 'xong' && b.trangThai !== 'bo').map((b) => b.cha!));
-  const gap = !hetGap && ds.length > GAP_KHI ? ds.filter((b) => b.trangThai === 'xong' && !chaConMo.has(b.khoa)) : [];
+  const gap = !hetGap && ds.length > GAP_KHI ? ds.filter((b) => b.trangThai === 'xong' && !chaConMo.has(b.khoa) && !dang?.(b)) : [];
   const an = new Set(gap.map((b) => b.khoa));
   const hien = ds.filter((b) => !an.has(b.khoa));
   const doi = (k: string) => setMo((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
@@ -144,9 +145,9 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: 
     const chiTiet = cho || b.trangThai === 'tam_dung' ? null : (b.chiTiet ? bacNgan(b.chiTiet) : null) ?? ((tenDu ? [] : tenPhu).filter((x) => !trongTieuDe.has(x)).join(' · ') || null);
     dong.push(
       /* Cả dòng bấm được nhờ lớp phủ `::after` của nút ˅ (`.tb-mo`) — không gắn click lên <li>. */
-      <li key={b.khoa} className={`tb ${LOP[b.trangThai]}${con ? ' con' : ''}`} title={b.khongQuyen ? t('Không xem được nội dung') : undefined}>
+      <li key={b.khoa} className={`tb ${LOP[b.trangThai]}${con ? ' con' : ''}${dang?.(b) ? ' dang-xem' : ''}`} aria-current={dang?.(b) ? 'step' : undefined} title={b.khongQuyen ? t('Không xem được nội dung') : undefined}>
         <Dau tt={b.trangThai} />
-        <span className="tb-ten"><span className="sr-only">{DOC[b.trangThai]}: </span>{(() => { const f = b.viec && moDuocBuoc(b) && moViec?.({ ...b.viec, han: b.han ?? null, ten: tenB }, tuyen.em);   /* rà 03/12: tên bước → tiêu đề dòng dựng (panel không vỡ khi thiếu `tieuDe`) */ const ten = b.chiTiet || tenDu ? tenB : tenChinh; return f
+        <span className="tb-ten"><span className="sr-only">{DOC[b.trangThai]}: </span>{(() => { const f = b.viec && !dang?.(b) && moDuocBuoc(b) && moViec?.({ ...b.viec, han: b.han ?? null, ten: tenB }, tuyen.em);   /* rà 03/12: tên bước → tiêu đề dòng dựng (panel không vỡ khi thiếu `tieuDe`) */ const ten = b.chiTiet || tenDu ? tenB : tenChinh; return f
           ? <button type="button" className="tb-lk" onClick={f} aria-label={t('Mở việc {ten}', { ten: tenB })}>{ten}</button> : ten; })()}</span>
         <span className="tb-ct" title={chiTiet ?? undefined}>{chiTiet}</span>
         <span className="tb-ng">{nguoi}</span>

@@ -6,11 +6,13 @@
 export async function runPrN204cTests(t: any) {
   const { check, assert, conn, TODAY, P, addDays } = t;
   const d: any = await import('../../../shared/domain/index.ts');
-  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const nc: any = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho } = nc;
   const lenh: any = await import('../classes/lenhChuyen.ts');
   const intake: any = await import('../classes/intake.ts');
   const week: any = await import('../platform/week.ts');
   const gv: any = await import('../worklist/giaoViec.ts');
+  const mgmt: any = await import('../worklist/mgmttasks.ts');
   const tuyenChinh: any = await import('../worklist/tuyenChinh.ts');
   const tuyen: any = await import('../yThuc/tuyen.ts');
   const { migratePrN204Khung } = await import('../migrate/prN204Khung.ts');
@@ -142,7 +144,19 @@ export async function runPrN204cTests(t: any) {
     for (const [loai, id] of [['bao_ph', bp], ['nhan_tin', nt], ['ban_giao', nguon]] as const) {
       const x = gv.xemGiaoViec(P.mbManager, loai, id);
       assert(x.khungChinh?.id === k.id && x.khungChinh.ten === k.title, `${loai}: ${JSON.stringify(x.khungChinh)}`);
+      /* N212: khối Tuyến của việc chính trên panel việc con — khoá tuyến khung (cùng khoá panel việc chính) + việc con giao tay, trong cùng câu. */
+      assert(x.khungChinh.tuyen?.loai === 'chuyen_lop_lo' && x.khungChinh.tuyen.khoa === String(k.tuyen_khoa) && Array.isArray(x.khungChinh.con) && x.khungChinh.xong === false,
+        `${loai}: ${JSON.stringify(x.khungChinh)}`);
     }
+    /* N212: việc con giao tay của khung → `cha.tuyen` = tuyến của khung (panel việc con vẽ Tuyến của việc chính, bước của mình nhấn). */
+    const id = Number(mgmt.createMgmtTask(P.mbManager, { title: 'VC N212', parentTaskId: k.id, assigneeUserId: P.mbManager.userId }).id);
+    const ct = mgmt.mgmtTaskDetail(P.mbManager, id);
+    assert(ct.cha?.id === k.id && ct.cha.tuyen?.tuyen?.loai === 'chuyen_lop_lo' && ct.cha.tuyen.con.some((c: any) => c.id === id && c.ten === 'VC N212'), JSON.stringify(ct.cha));
+    assert(gv.xemGiaoViec(P.mbManager, 'bao_ph', bp).khungChinh.con.some((c: any) => c.id === id), 'việc con giao tay là bước của Tuyến việc chính');
+    /* N212 đo: cột tuyến việc chính nằm trong câu khungChinh sẵn có (0 câu thêm) — ghi số để PR so trước / sau. */
+    const { soCauSql } = nc;
+    const doCau = (fn: () => unknown) => { xoaNho(); const a0 = soCauSql(); fn(); return soCauSql() - a0; };
+    console.log(`    [đo N212] xemGiaoViec bao_ph ${doCau(() => gv.xemGiaoViec(P.mbManager, 'bao_ph', bp))} câu · nhan_tin ${doCau(() => gv.xemGiaoViec(P.mbManager, 'nhan_tin', nt))} · ban_giao ${doCau(() => gv.xemGiaoViec(P.mbManager, 'ban_giao', nguon))} · mgmtTaskDetail con ${doCau(() => mgmt.mgmtTaskDetail(P.mbManager, id))}`);
   }));
 
   check('N204-5 · migration gom: lô có 3 việc chính (dữ liệu cũ mỗi em một việc) → giữ id nhỏ nhất, việc con chuyển sang, việc thừa không dấu vết xoá, có dấu vết Dừng hẳn; chạy lặp không đổi', () => thu(() => {

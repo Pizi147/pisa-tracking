@@ -45,7 +45,7 @@ import { coTheChotLoTrinh } from '../classes/quyenChuyenLop.ts';
 import { quyenBanGiao, viecBanGiao } from '../classes/banGiao.ts';
 import { mocNghiepVu } from '../duyet/yeuCau.ts';
 import { datKhanVh, phamVi as phamViVanHanh, quanLyVanHanh } from './mgmttasks.ts';
-import { CON_VC_SQL, LENH_VC_SQL, theoDoiViecChinh } from './tuyenChinh.ts';
+import { CHA_TUYEN_COT, CON_VC_SQL, LENH_VC_SQL, docTuyenCha, theoDoiViecChinh, type TuyenCha } from './tuyenChinh.ts';
 import { daBoTheoLichSu, gvcnCuaLop, theoDoiMacDinh, type NguoiMacDinh, type NhomTheoDoi } from './theoDoiMacDinh.ts';
 
 /* TL-1 (N61): `tra_lai` = vi_pham_tra_lai — GV xử lý vi phạm / lần xử lý TVV trả lại (người theo luật = `nguoi_nhan`, hết vai → GVCN → Head). */
@@ -496,10 +496,12 @@ const TU_CHINH: Partial<Record<LoaiGiao, string>> = {
 };
 const GC_SQL = Object.fromEntries(Object.entries(TU_CHINH).map(([k, tu]) => [k, `SELECT t.assignee_user_id AS u ${tu} AND ${MO_CHINH}`])) as Partial<Record<LoaiGiao, string>>;
 /** N204 ④ (L16): khung việc chính của việc — còn mở trước, mới nhất. Một câu, chỉ loại có tuyến dựng sẵn (Trao đổi với PH: chỉ khi của lệnh chuyển lớp). */
-function khungChinh(loai: LoaiGiao, v: Viec): { id: number; ten: string } | null {
-  /* Bàn giao Đổi GV: panel tự báo (`BanGiaoGvPanel` `viecChinh`, cả ngoài Công việc). */
-  const tu = (loai === 'bao_ph' && v.row.lenh_chuyen_id == null) || loai === 'ban_giao_gv' ? undefined : TU_CHINH[loai];
-  return tu ? (db().prepare(`SELECT t.id, t.title AS ten ${tu} ORDER BY t.progress IN ('done', 'stopped'), t.id DESC LIMIT 1`).get(v.id) as { id: number; ten: string } | undefined) ?? null : null;
+/* N212: + tuyến của việc chính (`CHA_TUYEN_COT`, cùng câu) — panel việc con vẽ khối Tuyến của việc chính. */
+function khungChinh(loai: LoaiGiao, v: Viec): TuyenCha | null {
+  /* N212: cả Bàn giao Đổi GV (nút Quay lại panel tự báo — `BanGiaoGvPanel` `viecChinh`; khối Tuyến của việc chính cần dữ liệu này). */
+  const tu = loai === 'bao_ph' && v.row.lenh_chuyen_id == null ? undefined : TU_CHINH[loai];
+  const r = tu ? db().prepare(`SELECT t.id, t.title AS ten, ${CHA_TUYEN_COT('t')} ${tu} ORDER BY t.progress IN ('done', 'stopped'), t.id DESC LIMIT 1`).get(v.id) as any : undefined;
+  return r ? docTuyenCha(r.id, r.ten, r) : null;
 }
 /**
  * N167 (PTA chốt 08/12): người giữ việc chính của tuyến chứa việc — SOS (việc của lượt): GVCN / Head của HV (cùng cờ `chaCuaLuot.coTheSua`);
@@ -1397,7 +1399,7 @@ export type KhoiGiaoViec = {
   /** CV-M2 (N100, N91): khối "Mô tả việc chính" — việc con của "SOS · {HV}" đọc mô tả việc chính (lượt `attemptId`); GVCN / Head sửa. */
   viecChinh: { attemptId: number; moTa: string | null; tuDong: boolean; coTheSua: boolean; ketQua: ChaSos['ketQua']; } | null;
   /** N204 ④ (L16): việc chính Chuyển lớp / Đổi GV (khung `tasks`) chứa việc — web vẽ "‹ Quay lại việc chính". */
-  khungChinh: { id: number; ten: string } | null;
+  khungChinh: TuyenCha | null;
   /** CV-M2 (N112): số việc con còn mở — việc đã Hoàn thành hiện "còn n việc con". */
   conMo: number;
   /** L61: vi phạm của việc Ý thức (Xử lý vi phạm: cụm chờ xử lý · Đã thực hiện / Trao đổi với PH / bị trả lại: vi phạm của lần xử lý, hoặc vi phạm bị trả lại) — đặt cạnh

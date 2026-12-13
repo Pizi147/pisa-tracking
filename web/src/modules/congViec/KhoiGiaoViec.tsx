@@ -26,6 +26,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { lucVn } from './gioVn.ts';
 import type { Tuyen } from '../yThuc/kieu.ts';
+import type { TuyenCha } from './MucViecCon.tsx';
 import type { ViPhamCuaViecDong } from '../yThuc/TraLai.tsx';
 
 /**
@@ -72,7 +73,7 @@ export type KhoiGv = {
   /** CV-M2 (N91): mô tả việc chính "SOS · {HV}" cho việc con. */
   viecChinh?: { attemptId: number; moTa: string | null; tuDong: boolean; coTheSua: boolean; } | null;
   /** N204 ④ (L16): việc chính Chuyển lớp (khung) chứa việc — Trao đổi với PH · Nhận thông tin · Bàn giao · Bàn giao môn. */
-  khungChinh?: { id: number; ten: string } | null;
+  khungChinh?: TuyenCha | null;   // N212: + tuyến của việc chính (panel việc con vẽ khối Tuyến của việc chính)
   /** CV-M2 (N112): số việc con còn mở. */
   conMo?: number;
 };

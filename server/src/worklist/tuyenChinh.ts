@@ -24,6 +24,19 @@ export type LoaiTuyenChinh = LoaiTuyenDung | LoaiTuyenLe;
 export const coTuyenDung = (l: string): l is LoaiTuyenDung => l === 'chuyen_lop' || l === 'doi_gv';
 /** N204 H1: tuyến dựng sẵn của việc chính — Chuyển lớp: khung một LẦN chuyển (`chuyen_lop_lo`, khoá = lệnh neo của lô), không tuyến một em. */
 export const tuyenCua = (l: string, k: number | string): KhoaTuyen => ({ loai: (l === 'chuyen_lop' ? 'chuyen_lop_lo' : l) as LoaiTuyen, khoa: String(k) });
+/**
+ * N212 (chủ SP 12/12): khối Tuyến của VIỆC CHÍNH trên panel việc con — cùng dữ liệu panel việc chính vẽ (khoá tuyến dựng sẵn, hoặc Giao việc · Thực hiện) + việc con giao tay.
+ * Cột gắn vào câu đọc việc chính SẴN CÓ của nơi gọi (bí danh `t`) — 0 câu thêm; `docTuyenCha` đọc lại.
+ */
+export const CHA_TUYEN_COT = (t: string) => `${t}.tuyen_loai AS cha_tl, ${t}.tuyen_khoa AS cha_tk, (SELECT full_name FROM users WHERE id = ${t}.created_by) AS cha_gb,
+  ${t}.created_at AS cha_gl, COALESCE((SELECT full_name FROM users WHERE id = ${t}.assignee_user_id), ${t}.assignee_name) AS cha_lam, ${t}.due_date AS cha_han, ${t}.progress AS cha_tt,
+  (SELECT json_group_array(json_object('id', x_.id, 'ten', x_.title, 'nguoi', x_.nguoi, 'han', x_.due_date, 'tienDo', x_.progress)) FROM (SELECT vc_.id, vc_.title, vc_.due_date, vc_.progress,
+    (SELECT full_name FROM users WHERE id = vc_.assignee_user_id) AS nguoi FROM tasks vc_ WHERE vc_.parent_task_id = ${t}.id ORDER BY vc_.due_date IS NULL, vc_.due_date, vc_.id) x_) AS cha_con`;
+export type TuyenCha = { id: number; ten: string; tuyen: KhoaTuyen | null; giaoBoi: string | null; giaoLuc: string | null; lam: string | null; han: string | null; xong: boolean;
+  con: { id: number; ten: string; nguoi: string | null; han: string | null; tienDo: string }[] };
+export const docTuyenCha = (id: number, ten: string, r: any): TuyenCha => ({ id, ten, tuyen: r.cha_tl && coTuyenDung(r.cha_tl) ? tuyenCua(r.cha_tl, r.cha_tk) : null,
+  giaoBoi: r.cha_gb ?? null, giaoLuc: r.cha_gl ? String(r.cha_gl).slice(0, 10) : null, lam: r.cha_lam ?? null, han: r.cha_han ?? null,
+  xong: r.cha_tt === 'done' || r.cha_tt === 'stopped', con: JSON.parse(r.cha_con ?? '[]') });
 const khoaTuyen = (l: string, k: number | string) => { const x = tuyenCua(l, k); return `${x.loai}:${x.khoa}`; };
 /** Hạng mục của việc chính (`MUC_CV`, PTA chốt 09/12): HV mới / lớp mới / đổi GV → Phân công · lộ trình mới → Lộ trình · còn lại → Chuyển lớp. */
 export const HANG_MUC: Record<LoaiTuyenChinh, string> = { chuyen_lop: 'chuyen-lop', doi_gv: 'phan-cong', hv_moi: 'phan-cong', lo_trinh_moi: 'lo-trinh',
