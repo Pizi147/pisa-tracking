@@ -96,7 +96,7 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     assert(await ma(() => mg.editMgmtTask(gvcn, v.id, { due: addDays(TODAY, 9) })) === 403, 'người được giao đổi hạn → 403 (N119)');
     const d = mg.editMgmtTask(cx, v.id, { due: addDays(TODAY, 9) });
     assert(d.due === addDays(TODAY, 9) && d.dueHistory.at(-1).reason === null, 'người giao dời hạn không lý do');
-    assert(tin(gvcn.userId, v.id).some((k) => /:han:/.test(k)) && !tin(cx.userId, v.id).some((k) => /:han:/.test(k)), 'đổi hạn: báo người khác');
+    assert(!tin(gvcn.userId, v.id).some((k) => /:han:/.test(k)) && !tin(cx.userId, v.id).some((k) => /:han:/.test(k)), 'đổi hạn: không chuông (PR-TB2, N206 Q5)');
     mg.editMgmtTask(ql, v.id, { due: addDays(TODAY, 12) });
     assert(mot(`SELECT COUNT(*) n FROM task_history WHERE task_id = ? AND field = 'due_date'`, v.id).n === 2, 'Head dời không lý do, lịch sử giữ');
     assert(await ma(() => mg.editMgmtTask(gvcn, v.id, { taskType: 'in_period' })) === 403, 'người phụ trách đổi loại → 403 (N167: tên / mô tả sửa được)');

@@ -89,7 +89,7 @@ export async function runPrOv7aTests(t: YThucTestKit) {
     assert(nk.length === 1 && JSON.parse(nk[0].before_json).nhanXetChung.startsWith('HV chăm, ngại') && JSON.parse(nk[0].after_json).nhanXetChung.startsWith('HV chăm, đã'), 'nhật ký trước → sau');
     const ht = all(`SELECT dedup_key, detail FROM journey_events WHERE ref_table = 'lenh_chuyen_lop' AND ref_id = ? ORDER BY id`, x.l.id);
     assert(ht.length === 2 && ht[0].dedup_key.startsWith(`ban_giao:${x.l.id}:sua:`) && ht[1].dedup_key === `ban_giao:${x.l.id}` && ht[1].detail.startsWith('HV chăm, đã'), JSON.stringify(ht));
-    assert(get(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND dedup_key = ?`, x.gvDich.userId, `ban_giao:${x.l.id}`).n === 1, 'GV lớp chuyển đến: không chuông trùng');
+    assert(get(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND dedup_key = ?`, x.gvDich.userId, `ban_giao:${x.l.id}`).n === 0, 'GV lớp chuyển đến: không chuông (PR-TB2, N206 Q5 "Đã có bàn giao")');
     assert(maLoi(() => bg.suaBanGiao(x.gvbmL, x.l.id, 'GVBM sửa nhận xét chung của GVCN')) === 403 && maLoi(() => bg.suaBanGiao(x.gvDich, x.l.id, 'GV lớp chuyển đến sửa nhận xét')) === 403, 'GVBM / GV lớp đích → 403');
     assert(maLoi(() => bg.suaBanGiao(x.gvcnBg, x.l.id, 'ngắn')) === 400, 'nhận xét < 15 ký tự → 400');
     assert(!bg.viecBanGiao(x.gvcnBg.userId).some((v: any) => v.lopId === x.nguon), 'việc Bàn giao không mở lại');
