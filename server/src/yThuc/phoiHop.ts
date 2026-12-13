@@ -188,26 +188,39 @@ export function dongBoBaoPh(attempt: { id: number; student_id: number; class_id?
   /* BAOPH-0 (N72 ⑤, thay N6 phần GVCN): việc Trao đổi với PH về kết quả Progress là việc TVV — sinh / đóng / mở lại theo dòng nguồn (thay tin "nhờ TVV" cho GVCN). */
   dongBoViecTvvLuot([attempt.id]);
 }
+/**
+ * N215 (chủ SP 13/12): em đã RỜI lớp của bài (không còn ghi danh đang học / tạm dừng ở lớp đó) hoặc lớp đã kết thúc — Trao đổi với PH về kết quả bài đó
+ * không còn là việc (TVV báo PH theo lớp em đang học). Bài không có lớp: không coi là rời.
+ */
+const ROI_LOP_SQL = (a: string) => `(${a}.class_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM enrollments e JOIN classes c ON c.id = e.class_id
+    WHERE e.student_id = ${a}.student_id AND e.class_id = ${a}.class_id AND e.status IN ('active', 'paused') AND c.status != 'finished'))`;
+
 function dongBoNguonBaoPh(attempt: { id: number; student_id: number; class_id?: number | null; cycle_id?: number | null }, monTruot: string[]) {
   const conn = db();
   if (kckCuaLuot(attempt)) monTruot = [];   // OV-9: em KCK — Case nhẹ, không Trao đổi với PH (việc chưa làm tự rút như hết môn trượt)
+  /* N215: bài không còn điểm nào (huỷ / xoá hết — tín hiệu cũ không đủ căn cứ) hoặc em đã rời lớp của bài → không sinh / hồi, việc chưa làm rút. Một câu. */
+  const hl = conn.prepare(`SELECT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND s.raw_score IS NOT NULL) AS co_diem, ${ROI_LOP_SQL('a')} AS roi
+      FROM assessment_attempts a WHERE a.id = ?`).get(attempt.id) as { co_diem: number; roi: number } | undefined;
+  const roiLop = !!hl?.roi;
+  if (!hl?.co_diem) monTruot = [];
   /* CAU-HINH-CASE-SOS: việc của mốc Progress Test theo bản của bài (bản gốc chỉ Trao đổi với PH về kết quả Test) — việc khác cùng luật sinh / rút / hồi. */
   const coSan = conn.prepare('SELECT * FROM sos_coordination_actions WHERE attempt_id = ? AND preset = 1').all(attempt.id) as any[];
   const pb = pbCuaLuot(coSan);
   const viec = mocThuong(pb).progress.viec;
   dongBoViecKhac(conn, attempt, viec.filter((k) => k !== 'bao_ph_tvv'), coSan, monTruot.length > 0, pb);
-  if (!viec.includes('bao_ph_tvv')) monTruot = [];
+  /* Rà PTA #2897 vòng 2: em rời lớp chỉ rút Trao đổi với PH (luật N215) — cùng phạm vi + mã `system_roi_lop` với `rutBaoPhRoiLop`; việc khác của mốc theo điểm như cũ. */
+  if (!viec.includes('bao_ph_tvv') || roiLop) monTruot = [];
   const now = nowIso();
   const row = conn.prepare(`SELECT * FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'bao_ph_tvv'`).get(attempt.id) as any;
   if (!monTruot.length) {
     if (row?.preset === 1 && row.status === 'pending') {
-      conn.prepare(`UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = 'system_sos_changed', removed_by = NULL, removed_at = ?, updated_at = ? WHERE id = ?`)
-        .run(now, now, row.id);
+      conn.prepare(`UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = ?, removed_by = NULL, removed_at = ?, updated_at = ? WHERE id = ?`)
+        .run(roiLop ? 'system_roi_lop' : 'system_sos_changed', now, now, row.id);
     }
     return;
   }
   if (row) {
-    if (row.status === 'removed' && row.remove_reason_code === 'system_sos_changed') {
+    if (row.status === 'removed' && (row.remove_reason_code === 'system_sos_changed' || row.remove_reason_code === 'system_roi_lop')) {   // N215: em về lại / Mở lại lớp → hồi
       conn.prepare(`UPDATE sos_coordination_actions SET status = 'pending', remove_reason_code = NULL, remove_reason_text = NULL, removed_by = NULL, removed_at = NULL, updated_at = ? WHERE id = ?`)
         .run(now, row.id);
     }
@@ -215,6 +228,24 @@ function dongBoNguonBaoPh(attempt: { id: number; student_id: number; class_id?: 
   }
   conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, custom_name, preset, status, created_at, pb_moc) VALUES (?,?,'bao_ph_tvv', NULL, 1, 'pending', ?, ?)`)
     .run(attempt.id, attempt.student_id, now, pbGhi(pb));
+}
+
+/**
+ * N215 (chủ SP 13/12): rút Trao đổi với PH về kết quả Progress CHƯA LÀM của bài mà em đã rời lớp / lớp đã kết thúc (`system_roi_lop`) → việc TVV đóng theo.
+ * Gọi sau chuyển / lên lớp, kết thúc lớp (`studentIds` / `classIds`); `null` = mọi bài (migrate `prN215`). TRONG tx; một câu đọc + một câu ghi.
+ */
+export function rutBaoPhRoiLop(o: { studentIds?: readonly number[]; classIds?: readonly number[] } | null): number {
+  const conn = db();
+  const loc = o ? 'AND (a.student_id IN (SELECT value FROM json_each(?1)) OR a.class_id IN (SELECT value FROM json_each(?2)))' : '';
+  const rows = conn.prepare(`SELECT x.id, x.attempt_id FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id
+      WHERE x.kind = 'bao_ph_tvv' AND x.preset = 1 AND x.status = 'pending' AND a.kind = 'progress' ${loc} AND ${ROI_LOP_SQL('a')}`)
+    .all(...(o ? [JSON.stringify(o.studentIds ?? []), JSON.stringify(o.classIds ?? [])] : [])) as { id: number; attempt_id: number }[];
+  if (!rows.length) return 0;
+  const luc = nowIso();
+  conn.prepare(`UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = 'system_roi_lop', removed_by = NULL, removed_at = ?1, updated_at = ?1
+      WHERE id IN (SELECT value FROM json_each(?2))`).run(luc, JSON.stringify(rows.map((r) => r.id)));
+  dongBoViecTvvLuot([...new Set(rows.map((r) => r.attempt_id))]);
+  return rows.length;
 }
 
 /**
@@ -251,6 +282,13 @@ export const monBaoPh = (attemptId: number, monTruot: string[]): string[] => mon
  * Đồng bộ lại Trao đổi với PH của MỘT bài Giữa khoá sau khi Case của nó đổi trạng thái (Quản lý duyệt "Không cần theo dõi", mở lại). Môn trượt lấy từ tín hiệu còn hiệu lực
  * của chính bài (cùng nguồn `turnsOf`). Bài không phải Giữa khoá lớp thường: không làm gì.
  */
+/** N215 (rà PTA #2897): lớp mở lại (Mở lại lớp · Hoàn tác chuyển ngay) → hồi Trao đổi với PH đã rút vì lớp kết thúc (`system_roi_lop`) của em còn ghi danh.
+ *  Một câu đọc, chỉ bài có dòng như vậy; em vẫn rời lớp thì `dongBoNguonBaoPh` không hồi. TRONG tx. */
+export function hoiBaoPhRoiLop(classIds: readonly number[]) {
+  for (const { id } of db().prepare(`SELECT DISTINCT x.attempt_id AS id FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id
+      WHERE a.class_id IN (SELECT value FROM json_each(?)) AND x.kind = 'bao_ph_tvv' AND x.status = 'removed' AND x.remove_reason_code = 'system_roi_lop'`)
+    .all(JSON.stringify(classIds)) as { id: number }[]) dongBoBaoPhCuaBai(id);
+}
 export function dongBoBaoPhCuaBai(attemptId: number) {
   const conn = db();
   const a = conn.prepare(`SELECT id, student_id, class_id, kind, cycle_id FROM assessment_attempts WHERE id = ?`).get(attemptId) as any;

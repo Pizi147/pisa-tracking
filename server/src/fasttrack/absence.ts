@@ -16,7 +16,7 @@ import {
 } from './skillSchedule.ts';
 import { moLaiLuotNeuHuy, refreshOutcome, resultOf, saveScore, setSkillSkip } from './attempts.ts';
 import { banMoCuaO, catDiemO, traDiemCat } from './ketQuaHuy.ts';
-import { reportRegularNoShow } from '../normal/regular.ts';
+import { refreshRegularOutcome, reportRegularNoShow } from '../normal/regular.ts';
 import { capNhatTinVang } from '../keHoach/tinVang.ts';
 import { chanBpxlCoDiem } from '../platform/moSuaLichTest.ts';
 
@@ -991,7 +991,8 @@ export function huyDiemKn(p: Principal, attemptId: number, skill: string, huy: b
       }
       rutDeNghiDoi(attemptId, kn);
       huyVangNoi(conn, p.userId, a, row, row.absence_move_count, ly ?? 'Huỷ điểm');   // gồm tính lại tuần hoàn tất + ô chờ
-      refreshOutcome(p, attemptId);
+      /* N219 A1 (khuôn điểm 2): lớp thường tính lại theo luật lớp thường — môn huỷ hết điểm thì tín hiệu rút, Case dựng trên điểm đó máy đóng, Trao đổi với PH theo điểm còn lại. */
+      if (thuong) refreshRegularOutcome(p, attemptId); else refreshOutcome(p, attemptId);
       return { ok: true as const, o: huyO };
     }
     const ban = banMoCuaO(conn, attemptId, o);
@@ -1029,7 +1030,7 @@ export function huyDiemKn(p: Principal, attemptId: number, skill: string, huy: b
       conn.prepare(`UPDATE attempt_skills SET sit_status = 'sat', updated_at = ? WHERE id = ? AND sit_status = 'scheduled'`).run(nowIso(), row.id);
     }
     recomputeCompletionWeek(attemptId, p.userId, 'vang');
-    refreshOutcome(p, attemptId);
+    if (thuong) refreshRegularOutcome(p, attemptId); else refreshOutcome(p, attemptId);   // N219 A1: khôi phục điểm → tín hiệu, Case, Trao đổi với PH theo luật lớp thường
     return { ok: true as const, o: ban.map((x) => x.d.skill as string) };
   });
 }

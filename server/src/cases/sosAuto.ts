@@ -12,7 +12,7 @@ import { lopChuCase, suggestCaseOwner } from './owner.ts';
 import { LOAI_CHO_SQL } from './hanChuyenLop.ts';
 import { examPlanOf } from '../fasttrack/cycles.ts';
 import { routeCuaLuot } from '../fasttrack/attempts.ts';
-import { addIssues, caseAccess, caseCuaPa, caseDetail, caseTitleOf, coTheXacNhanCase, maNhomCuaCase, moLaiRoiLam, suaPa } from './cases.ts';
+import { addIssues, caseAccess, caseCuaPa, caseDetail, caseTitleOf, coTheXacNhanCase, ctCuaCase, maNhomCuaCase, moLaiRoiLam, suaPa } from './cases.ts';
 import { chenPa } from './taoPa.ts';
 import { mondayOf } from '../platform/week.ts';
 import { conLaiMs } from '../platform/hanGio.ts';
@@ -404,7 +404,9 @@ export function xacNhanCase(p: Principal, caseId: number, input: {
   pa?: { description?: string | null; soBuoi?: unknown; performerSelf?: boolean; performerUserId?: number | null; performerName?: string | null } | null;
 }, o: XacNhanTrongLo = {}) {
   const conn = db();
-  const c = conn.prepare('SELECT * FROM sos_cases WHERE id = ?').get(caseId) as any;
+  /* N213a (rà PTA #2897): `eff_cycle_id` như panel / sửa Case — Case cũ không ghi lộ trình lấy lộ trình của bài. */
+  const c = conn.prepare(`SELECT sc.*, COALESCE(sc.cycle_id, (SELECT a.cycle_id FROM assessment_attempts a WHERE a.id = sc.attempt_id)) AS eff_cycle_id
+      FROM sos_cases sc WHERE sc.id = ?`).get(caseId) as any;
   if (!c) throw notFound('Không tìm thấy Case');
   if (!o.daKiemQuyen && !coTheXacNhanCase(p, caseId)) throw forbidden(EDIT_MESSAGE);   // GV dạy môn · QL · GVCN lớp đang học (đặc tả 7.2)
   const st = sosCaseState(caseId);
@@ -415,7 +417,7 @@ export function xacNhanCase(p: Principal, caseId: number, input: {
   /* RKC-2b: chờ QL duyệt "Không cần theo dõi" → hỏi; đồng ý = rút đề nghị đó cùng giao dịch Xác nhận. */
   const rutKtd = !!st.choDuyetKhongTheoDoi;
   if (rutKtd) canXacNhan(CAU_RUT_KTD, undefined, NUT_RUT_KTD);
-  const ct = c.cycle_id ? (conn.prepare('SELECT programme_code ct FROM learning_cycles WHERE id = ?').get(c.cycle_id) as any)?.ct ?? null : null;
+  const ct = ctCuaCase(c.goc_programme_code, c.eff_cycle_id);   // N213a: chương trình GỐC của Case như panel (Case G+V của em đã lên BE → bộ G+V)
   const nhom = input.nhom === undefined || input.nhom === null ? (input.primaryCode ? [String(input.primaryCode)] : []) : input.nhom;
   if (!Array.isArray(nhom) || !nhom.every((x) => typeof x === 'string')) throw badRequest('Nhóm nguyên nhân không hợp lệ.');
   if (new Set(nhom).size !== nhom.length) throw badRequest('Nhóm nguyên nhân bị trùng.');

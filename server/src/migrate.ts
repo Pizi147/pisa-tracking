@@ -175,6 +175,7 @@ import { migratePrBanGiaoGv } from './migrate/prBanGiaoGv.ts';
 import { migratePrTlNen } from './migrate/prTlNen.ts';
 import { migratePrTlNapBai } from './migrate/prTlNapBai.ts';
 import { migratePrN204TuanGoc } from './migrate/prN204TuanGoc.ts';
+import { migratePrN215 } from './migrate/prN215.ts';
 import { migratePrGiamDoc0611h } from './migrate/prGiamDoc0611h.ts';
 import { migratePrNgayXong0711 } from './migrate/prNgayXong0711.ts';
 import { migratePrNghiaVu } from './migrate/prNghiaVu.ts';
@@ -723,6 +724,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrN204TuanGoc(conn, applied));
   /* N204 H1 (chủ SP 11/12): một lần theo dữ liệu — việc chính Chuyển lớp mỗi HV gom về một khung mỗi lần chuyển (lô đã một khung: không đổi). */
   buoc(() => migratePrN204Khung(conn, applied));
+  /* N215 (chủ SP 13/12, N219 A1): một lần theo dữ liệu — Trao đổi với PH · Kết quả Progress chưa làm của bài không điểm / em rời lớp / lớp kết thúc rút (chạy lặp: 0 dòng thì không ghi). */
+  buoc(() => migratePrN215(conn, applied));
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');
   return { applied, skipped };

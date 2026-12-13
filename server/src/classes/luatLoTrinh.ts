@@ -22,6 +22,7 @@ import { isRatioClass, programmeByCode, taoBaiThuongMacDinh } from '../normal/re
 import { cuoiKhoaTheoHocVien, sauChuyenCuoiKhoa } from '../normal/cuoiKhoa.ts';
 import { ensurePeriod, mondayOf } from '../platform/week.ts';
 import { chotHanXuLy, trangThaiYThuc } from '../yThuc/trangThai.ts';
+import { rutBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
 import { dongViecLuuTru } from '../students/dongLuuTru.ts';
 import { doiMt0KhiVeThuong, huyKhiVeThuong, keHoachVeThuong, noiMt0VaoFt } from '../fasttrack/mt0.ts';
@@ -258,6 +259,7 @@ export function dongLopNeuHet(classIds: readonly number[], ngay: string, tuTuanF
   if (r.changes) {
     writeAudit({ actorUserId: null, action: 'class.finished', entityType: 'class', entityId: null,
       after: { classIds: xong, on: ngay, count: r.changes } });
+    rutBaoPhRoiLop({ classIds: xong });   // N215: lớp kết thúc — Trao đổi với PH chưa làm của bài lớp này rút
   }
 }
 
@@ -428,6 +430,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
       ganChuCaseThieu({ studentIds: [d.sid], actorId: p.userId, luc: nowIso(), ngay: d.ngay });
       /* GV-1 (N58, 2 · 7): em đổi lớp → người theo dõi `gvcn` theo GVCN lớp mới; người được giao hết vai ở chi nhánh mới → việc về người theo luật. */
       sauDoiChiNhanhEm([d.sid], p.userId);
+      if (giu.length) rutBaoPhRoiLop({ studentIds: [d.sid] });   // N215: em Tạm dừng rời lớp giữ chỗ
       addJourney({
         studentId: d.sid, eventType: 'transfer', eventDate: d.ngay, title: `Chuyển sang lớp ${toClass.code}`,
         detail: [d.lyDo, d.luuY].filter(Boolean).join(' — ') || null, createdBy: p.userId,
@@ -520,6 +523,9 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
        đổi lộ trình ở Sửa thông tin (`apDoiLoTrinh`). */
     if (!tuLop.ft) noiMt0VaoFt(p.userId, [{ sid: d.sid, cuCycleId: curCycle.id, ftCycleId: null, ngay: d.ngay }], 'Chuyển lớp');
   }
+
+  /* N215: bài Progress ở lại lớp cũ (đủ điểm / còn ô chờ) — Trao đổi với PH chưa làm của bài đó rút (TVV báo theo lớp em đang học). */
+  rutBaoPhRoiLop({ studentIds: [d.sid] });
 
   if (luat.dongCase) {
     closeCasesOnProgrammeSwitch(p.userId, d.sid, luat.dongCase, d.ngay);
@@ -910,6 +916,8 @@ export function apDungCaLop(p: Principal, o: {
   if (isRatioClass(o.fromClass.id)) {
     sauChuyenCuoiKhoa(p, o.dongs.map((d) => ({ sid: d.sid, fromClassId: o.fromClass.id, toClassId: d.toClassId, toFt: d.toClass.ft, huong: d.huong, ngay: o.ngay })));
   }
+  /* N215: bài Progress ở lại lớp cũ (Q12) — Trao đổi với PH chưa làm của bài đó rút (TVV báo theo lớp em đang học). */
+  rutBaoPhRoiLop({ studentIds: o.dongs.map((d) => d.sid) });
 
   // 7) Hành trình — MỘT INSERT nhiều dòng.
   {

@@ -229,6 +229,8 @@ export type RegularResult = {
   khongDuThi: string[];
   /** LG-9b (chủ SP 15/11 "Tính trên môn còn lại"): môn đã huỷ (Huỷ môn / `sit_status = 'cancelled'`), chưa có điểm — ngoài % tổng, đạt / không đạt. */
   daHuy: string[];
+  /** N219 A1: phần của `daHuy` là môn HUỶ chưa điểm (không gồm môn không học) — tín hiệu / Case dựng trên điểm đó hết căn cứ. */
+  huyChuaDiem: string[];
 };
 
 /**
@@ -299,6 +301,7 @@ export function evaluateRegular(
       : null,
     khongDuThi,
     daHuy,
+    huyChuaDiem: daHuy.filter((k) => lich?.some((r) => r.skill === k && r.sit_status === 'cancelled') && chuaDiem(k)),
   };
 }
 
@@ -1107,7 +1110,7 @@ export function refreshRegularOutcome(p: Principal, attemptId: number) {
     reconcileCorrectedSignals(p, {
       attemptId, passingSkills: r.skills.filter((x) => x.outcome === 'pass').map((x) => x.skill), passText: 'đạt',
       /* PR-S4F #3: môn nay TRỐNG (xoá điểm có lý do) — tín hiệu dựng trên điểm đó hết căn cứ, như nhánh FT (`reconcileCorrectedScores`). */
-      clearedSkills: r.skills.filter((x) => x.outcome === 'missing').map((x) => x.skill),
+      clearedSkills: [...r.skills.filter((x) => x.outcome === 'missing').map((x) => x.skill), ...r.huyChuaDiem],   // N219 A1: môn Huỷ điểm ra khỏi kết quả, vẫn là điểm đã huỷ
     });
     /*
      * PR-LT2a (K5-01, Q11): CUỐI KHOÁ KHÔNG SINH tín hiệu hay Case mới — kết luận Cuối khoá (% hướng) là việc của PR-LT2b. Pre FOU không có Giữa khoá (PF2).

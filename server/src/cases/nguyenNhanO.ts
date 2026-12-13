@@ -1,7 +1,7 @@
 import { db, theoLo, THAM_SO_TOI_DA } from '../db.ts';
 import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
 import { docNhomNguyenNhan, issuesForTopic, laKhac, maNhomHopLe } from '../../../shared/domain/index.ts';
-import { pbNguyenNhan } from './cases.ts';
+import { ctCuaCase, pbNguyenNhan } from './cases.ts';
 import { LA_CASE_MT, dongBoTrangThaiCaseLo } from './sosState.ts';
 
 /**
@@ -18,7 +18,8 @@ import { LA_CASE_MT, dongBoTrangThaiCaseLo } from './sosState.ts';
  */
 export function dongBoNguyenNhanMt(theo: { caseIds?: readonly number[]; attemptId?: number; skill?: string }): number {
   const conn = db();
-  const chon = `SELECT sc.id, sc.topic, sc.mo_ta_attempt_id, s.attempt_id AS nguon, s.comment, s.nhom_nguyen_nhan, s.cho_phu_trach_xem,
+  const chon = `SELECT sc.id, sc.topic, sc.mo_ta_attempt_id, s.attempt_id AS nguon, sc.cycle_id,
+        COALESCE(sc.goc_programme_code, (SELECT lc.programme_code FROM learning_cycles lc WHERE lc.id = sc.cycle_id)) AS ct, s.comment, s.nhom_nguyen_nhan, s.cho_phu_trach_xem,
         EXISTS (SELECT 1 FROM case_issues ci0 WHERE ci0.case_id = sc.id) AS co_mo_ta
       FROM sos_cases sc LEFT JOIN assessment_scores s ON s.attempt_id = COALESCE(sc.mo_ta_attempt_id, sc.attempt_id) AND s.skill = sc.topic
      WHERE sc.status != 'done' AND ${LA_CASE_MT('sc')}
@@ -41,23 +42,26 @@ export function dongBoNguyenNhanMt(theo: { caseIds?: readonly number[]; attemptI
     const nx = String(r.comment ?? '').trim() || null;
     /* Ô chưa có nhận xét (MT cũ / nhập bù): không xoá mô tả đang có — chỉ Case chưa có gì mới "Chờ mô tả Case". */
     if (!nx) continue;
-    if (ganMoTaTuO(conn, r.id, r.topic, r.nguon, nx, r.nhom_nguyen_nhan)) doi.push(r.id as number);
+    if (ganMoTaTuO(conn, r.id, r.topic, r.nguon, nx, r.nhom_nguyen_nhan, r.ct ?? ctCuaCase(null, r.cycle_id))) doi.push(r.id as number);
   }
   if (doi.length) dongBoTrangThaiCaseLo(doi);
   return doi.length;
 }
 
 /** Ghi mô tả + nhóm của Case từ nhận xét + nhóm của ô (`created_by` NULL = đi theo nhận xét), nguồn = lượt của ô. Trả true khi có đổi. */
-export function ganMoTaTuO(conn: any, caseId: number, topic: string | null, nguon: number, nx: string, nhomJson: string | null): boolean {
-  const boNhom = issuesForTopic(topic ?? '');
+export function ganMoTaTuO(conn: any, caseId: number, topic: string | null, nguon: number, nx: string, nhomJson: string | null, ctSan?: string | null): boolean {
+  const sc = conn.prepare('SELECT mo_ta_attempt_id, goc_programme_code, cycle_id FROM sos_cases WHERE id = ?').get(caseId) as any;
+  /* N213a: chương trình gốc của Case — cùng hàm panel + Xác nhận Case (`ctSan`: lô đã đọc sẵn trong câu chọn, không thêm câu mỗi Case). */
+  const ct = ctSan !== undefined ? ctSan : ctCuaCase(sc?.goc_programme_code, sc?.cycle_id);
+  const boNhom = issuesForTopic(topic ?? '', ct);
   const nhomO = docNhomNguyenNhan(nhomJson);
   /* CAU-HINH-CASE-SOS: nhóm của ô đã kiểm lúc lưu điểm (kể cả nhóm Quản trị ẩn sau đó) — giữ đúng nhánh, bỏ mã lạ. */
-  const hopLe = maNhomHopLe(topic ?? '', null, nhomO);
+  const hopLe = maNhomHopLe(topic ?? '', ct, nhomO);
   const nhom = nhomO.filter((c) => hopLe.has(c));
   const khac = boNhom.find((i) => laKhac(i.code))?.code ?? null;
   const muon = nhom.length ? nhom : khac ? [khac] : [];
   const co = conn.prepare(`SELECT role, taxonomy_code, observation, created_by FROM case_issues WHERE case_id = ? ORDER BY CASE role WHEN 'primary' THEN 0 ELSE 1 END, id`).all(caseId) as any[];
-  const nguonCu = (conn.prepare('SELECT mo_ta_attempt_id FROM sos_cases WHERE id = ?').get(caseId) as any)?.mo_ta_attempt_id ?? null;
+  const nguonCu = sc?.mo_ta_attempt_id ?? null;
   const giongNhau = nguonCu === nguon && co.length === muon.length && co.every((x, i) => x.created_by == null && x.taxonomy_code === muon[i] && x.role === (i ? 'secondary' : 'primary')
     && (i ? true : (x.observation ?? null) === nx));
   if (giongNhau) return false;
