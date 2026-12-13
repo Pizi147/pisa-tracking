@@ -469,6 +469,8 @@ export type ViecBaoPhView = {
   choGvSua: boolean; traLai: ReturnType<typeof traLaiDangMo>; coTheTraLai: boolean;
   /** LPB-0 (N73 ①): nội dung MÁY điền của nguồn chuyển lớp — đọc thẳng từ lệnh (lệnh sửa thì đổi theo). `loai`: chuyển lớp · báo lại (lệnh đã đổi) · báo lại lệnh huỷ.
       Gộp với Kết quả Final: `boiCanh` là Kết quả Final, khối này thêm bên dưới. */
+  /** N219 A5 · N206 Q4 (một em một lần báo): việc Trao đổi với PH KHÁC đang mở của cùng em, người xem giữ — panel "Cùng báo". */
+  cungEm: { id: number; nguon: string }[];
   chuyenLop: { lenhId: number; loai: 'moi' | 'bao_lai' | 'huy'; lopCu: { id: number; code: string } | null; lopMoi: { id: number; code: string } | null; tuan: string | null; maTuan: string | null;
     gvcnMoi: string | null; huong: string | null; lyDo: string | null; nguoiRaLenh: string | null; ngayRaLenh: string | null; lenhDaHuy: boolean } | null;
 };
@@ -627,6 +629,11 @@ export function xemViecBaoPh(p: Principal, id: number): ViecBaoPhView {
     choGvSua: !!v.tra_lai_id,
     traLai: v.measure_id ? traLaiDangMo({ violationIds: vp.map((x) => x.id), measureIds: [v.measure_id] }) : [],
     coTheTraLai: v.trang_thai === 'mo' && !!v.measure_id && xl === 'con' && coTheTraLai(p, v),
+    /* N219 A5 · N206 Q4: một câu (cùng luật người giữ với Công việc), chỉ khi người xem ghi được việc đang mở. */
+    cungEm: v.trang_thai === 'mo' && xl === 'con' && ghi
+      ? viecBaoPhCuaToi(p, { today: homNay, tatCa: false, branchId: null, studentId: v.student_id }).filter((x) => x.viecId != null && x.viecId !== id)
+        .map((x) => ({ id: x.viecId as number, nguon: x.contextLabel ?? '' }))
+      : [],
     chuyenLop: v.lenh_chuyen_id == null ? null : {
       lenhId: v.lenh_chuyen_id, loai: v.lenh_mau === 'huy' ? 'huy' : /^Báo lại/.test(v.nhan) ? 'bao_lai' : 'moi',
       lopCu: v.lc_nguon_id ? { id: v.lc_nguon_id, code: v.lc_nguon } : null, lopMoi: v.lc_dich_id ? { id: v.lc_dich_id, code: v.lc_dich } : null,

@@ -35,7 +35,8 @@ export const khoiPhucBaoPh = async (id: number) => {
  * N171 (mockup v35 `thanLo`): trạng thái MỘT em — ô Kết quả (rời ô = lưu, không Huỷ; lỗi giữ chữ + Thử lại) · Ngày gọi · Xong / Mở lại (Hoàn tác ngắn).
  * Lưu: `PUT /giao-viec/bao_ph/:id/chu` khối Kết quả (so-và-đổi, 409) · Xong: `POST …/hoan-thanh {xong, ngay}` — cùng đường khối giao việc.
  */
-export function useEmBaoPh(viecId: number, studentId: number | null | undefined, ten: string, em: EmLo | undefined, onDoi: (doiTrangThai: boolean, xong?: boolean, ngay?: string | null) => void) {
+export function useEmBaoPh(viecId: number, studentId: number | null | undefined, ten: string, em: EmLo | undefined, onDoi: (doiTrangThai: boolean, xong?: boolean, ngay?: string | null) => void,
+  /** N219 A5 · N206 Q4: việc Trao đổi với PH khác của cùng em xong / mở lại cùng lần bấm (panel "Cùng báo"). */ cung: readonly number[] = []) {
   const { homNay } = useNgayNghiepVu();
   const toast = useToast();
   const [chu, setChu] = useState(em?.ketQua ?? em?.ketQuaCu ?? '');
@@ -74,17 +75,19 @@ export function useEmBaoPh(viecId: number, studentId: number | null | undefined,
     dangLuu.current = p;
     return p;
   };
-  const datXong = async (bat: boolean, choHoanTac = true) => {
+  const datXong = async (bat: boolean, choHoanTac = true, ds: readonly number[] = cung) => {
     if (dangXong) return;
     setLoiXong(null);
     if (bat && !(await (dangLuu.current ?? ghi()))) return;   // chữ chưa lưu được → không xong (lý do ở nút)
     setDangXong(true);
     try {
-      await api.post(`/giao-viec/bao_ph/${viecId}/hoan-thanh`, bat ? { xong: true, ngay: ngay || homNay } : { xong: false });
+      await api.post(`/giao-viec/bao_ph/${viecId}/hoan-thanh`, { ...(bat ? { xong: true, ngay: ngay || homNay } : { xong: false }), ...(ds.length && { cung: ds }) });
+      if (ds.length) for (const k of KHOA_BAO_PH) invalidate(k);
       const nb = bat ? ngay || homNay || null : null;
       setXong(bat); setNgayBao(nb); setTt(null);
       lamMoiGiaoViec(studentId); onDoi(true, bat, nb);
-      if (choHoanTac) toast.hoanTac(bat ? t('Đã báo PH · {ten}', { ten }) : t('Đã mở lại · {ten}', { ten }), () => void datXong(!bat, false), { key: `bao-ph-xong:${viecId}` });
+      const so = ds.length ? ` · ${t('{n} việc', { n: ds.length + 1 })}` : '';
+      if (choHoanTac) toast.hoanTac((bat ? t('Đã báo PH · {ten}', { ten }) : t('Đã mở lại · {ten}', { ten })) + so, () => void datXong(!bat, false, ds), { key: `bao-ph-xong:${viecId}` });
     } catch (e: any) { setLoiXong(e?.message ?? t('Không lưu được')); } finally { setDangXong(false); }
   };
   const coChu = !!chu.trim();
@@ -151,8 +154,9 @@ export function MoTaEmBaoPh({ moTa, ten }: { moTa: MoTaBaoPh; ten: string }) {
  * N171 (mockup v35 `thanLo`): THÂN một em — Mô tả · Kết quả trao đổi với PH (ô của RIÊNG em) · Ngày gọi · chân (Tuyến · Nhật ký › · Bỏ việc… · Xong / Mở lại).
  * Lô và việc lẻ dùng chung (`le`: không link Tuyến — panel lẻ tự có Tuyến + Nhật ký). Không quyền → ô là chữ, không nút.
  */
-export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, onDaBo }: {
+export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, onDaBo, truocChan }: {
   e: EmBaoPh; em: EmLo; ten: string; nguon: string; viecId: number; le?: boolean; goiY: string;
+  /** N219 A5 · N206 Q4: khối "Cùng báo" ngay trên nút Xong. */ truocChan?: React.ReactNode;
   oRef?: React.Ref<HTMLTextAreaElement>; onLe?: () => void; onDaBo: () => void;
 }) {
   const id = useId();
@@ -185,6 +189,7 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, o
         setBo(false); onDaBo();
         toast.hoanTac(t('Đã bỏ việc · {ten}', { ten }), () => { khoiPhucBaoPh(viecId).then(onDaBo, (err: any) => toast.push('error', err?.message ?? t('Không lưu được'))); }, { key: `bao-ph-bo:${viecId}` });
       }} />}
+      {truocChan}
       {e.loiXong && <p role="alert" className="m-0 text-[13px] font-semibold text-late">⚠ {e.loiXong}</p>}
       {em.coThe && (em.trangThai !== 'bo' || !le) && (
         <div className="lo-chan">

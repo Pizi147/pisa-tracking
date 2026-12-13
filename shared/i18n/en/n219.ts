@@ -3,4 +3,6 @@ import type { Dich } from '../en.ts';
 
 export const EN_N219 = {
   'Học viên đã rời lớp của bài': 'Student has left the class of this test',
+  /* N219 A5 · N206 Q4: một lần gọi PH báo xong mọi việc Trao đổi với PH đang mở của em. */
+  'Cùng báo trong lần gọi này': 'Also covered by this call',
 } satisfies Record<string, Dich>;

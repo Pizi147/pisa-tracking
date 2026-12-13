@@ -148,6 +148,32 @@ export async function runPrN219A5Tests(t: { check: any; assert: any; conn: any; 
     migratePrN206(conn, a2);
     assert(get('SELECT owner_user_id u FROM sos_cases WHERE id = ?', c.id).u === sai && a2.length === 0, 'khoá: không trả lại lần hai');
   }));
+  // ---------------------------------------------------------------- Q4: một em một lần báo — "Cùng báo" xong / mở lại các việc Trao đổi với PH khác của em
+  {
+    const { hoanThanhViec, suaKhoiChu } = await import('../worklist/hoanThanh.ts');
+    const { xemViecBaoPh, nguoiGiuBaoPh } = await import('../yThuc/baoPhTvv.ts');
+    const { loadPrincipal: nap } = await import('../permissions.ts');
+    check('Q4: panel liệt kê việc Trao đổi với PH khác của em (Cùng báo) · Xong một lần → cả hai xong, cùng Kết quả · Hoàn tác mở lại cả hai · khác HV → 400', tron(() => {
+      const a = get(`SELECT id, student_id, nguoi_luat FROM viec_bao_ph WHERE trang_thai = 'mo' AND measure_id IS NOT NULL AND phoi_hop_id IS NULL AND tinh_hinh_id IS NULL ORDER BY id LIMIT 1`);
+      assert(a, 'seed cần một việc Trao đổi với PH vi phạm đang mở');
+      const cot = (conn.prepare('PRAGMA table_info(viec_bao_ph)').all() as any[]).map((c) => c.name).filter((c: string) => c !== 'id').join(', ');
+      /* việc thứ hai của cùng em: vi phạm thêm (Báo PH bổ sung — `bao_lai_cua`, không trùng `measure_id`) */
+      const b = Number(conn.prepare(`INSERT INTO viec_bao_ph (${cot}) SELECT ${cot.replace('measure_id', 'NULL')} FROM viec_bao_ph WHERE id = ?`).run(a.id).lastInsertRowid);
+      conn.prepare('UPDATE viec_bao_ph SET bao_lai_cua = ? WHERE id = ?').run(get('SELECT measure_id m FROM viec_bao_ph WHERE id = ?', a.id).m, b);
+      const tvv = nap(nguoiGiuBaoPh(a.student_id, a.nguoi_luat)[0]);
+      const cung = xemViecBaoPh(tvv, a.id).cungEm.map((x) => x.id);
+      assert(cung.includes(b) && !cung.includes(a.id), `cungEm: ${JSON.stringify(cung)}`);
+      const khac = get(`SELECT id FROM viec_bao_ph WHERE trang_thai = 'mo' AND student_id != ? LIMIT 1`, a.student_id)?.id;
+      suaKhoiChu(tvv, 'bao_ph', a.id, { khoi: 'ket_qua', noiDung: 'Đã gọi PH, PH nắm cả hai việc', noiDungCu: '' });
+      if (khac) { let loi = 0; try { hoanThanhViec(tvv, 'bao_ph', a.id, { xong: true, cung: [khac] }); } catch (e: any) { loi = e.status; } assert(loi === 400, `khác HV: ${loi}`); }
+      hoanThanhViec(tvv, 'bao_ph', a.id, { xong: true, cung: [b] });
+      const tt = (id: number) => get('SELECT trang_thai t FROM viec_bao_ph WHERE id = ?', id).t;
+      assert(tt(a.id) === 'xong' && tt(b) === 'xong', `xong: ${tt(a.id)} ${tt(b)}`);
+      assert(get(`SELECT ghi_chu g FROM viec_bao_ph_lan WHERE viec_id = ? ORDER BY id DESC LIMIT 1`, b)?.g === 'Đã gọi PH, PH nắm cả hai việc', 'việc cùng báo mang Kết quả');
+      hoanThanhViec(tvv, 'bao_ph', a.id, { xong: false, cung: [b] });
+      assert(tt(a.id) === 'mo' && tt(b) === 'mo', `Hoàn tác: ${tt(a.id)} ${tt(b)}`);
+    }));
+  }
   /** Một Meeting CX khác (Xếp lịch chưa xong, chưa có Kết quả) để kiểm phần "đã chạm". */
   // ---------------------------------------------------------------- Q3: việc chính SOS rời danh sách đang làm khi người giữ hết việc con
   const { myWork } = await import('../worklist/mywork.ts');
