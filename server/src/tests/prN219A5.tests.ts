@@ -6,7 +6,9 @@ export async function runPrN219A5Tests(t: { check: any; assert: any; conn: any; 
   const { check, assert, conn, P } = t;
   console.log('\nN219 A5 — N206 gọn tuyến việc vòng 2');
   const { DINH_NGHIA_LOAI } = await import('../duyet/loaiYeuCau.ts');
-  const { migratePrN206, LY_DO_BO_BAO_HEAD, KHOA_N206_Q6 } = await import('../migrate/prN206.ts');
+  const { migratePrN206, LY_DO_BO_BAO_HEAD, KHOA_N206_Q6, KHOA_N219_CHU_LUOT_CU } = await import('../migrate/prN206.ts');
+  const { suggestCaseOwner } = await import('../cases/owner.ts');
+  const { demoToday } = await import('../demoConfig.ts');
   const { khoiPhucRac } = await import('../platform/khoiPhucRac.ts');
   if (!conn) return;
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -122,6 +124,29 @@ export async function runPrN219A5Tests(t: { check: any; assert: any; conn: any; 
     const a2: string[] = [];
     migratePrN206(conn, a2);
     assert(a2.length === 0 && get('SELECT 1 FROM sos_cases WHERE id = ?', cu), `khoá: Case khôi phục không bị dọn lại: ${a2.join(' | ')}`);
+  }));
+  check('Dọn N217: Case sinh từ lượt lớp HV đã rời, chủ khác người giữ ở lớp cũ → về người đó; khoá: không chạy lại', tron(() => {
+    const c = get(`SELECT sc.id, a.class_id, a.student_id, sc.category FROM sos_cases sc JOIN assessment_attempts a ON a.id = sc.attempt_id
+      JOIN enrollments e ON e.student_id = a.student_id AND e.class_id = a.class_id AND e.status = 'active'
+      WHERE sc.status != 'done' AND sc.tam = 0 AND sc.owner_user_id IS NOT NULL ORDER BY sc.id LIMIT 1`);
+    assert(c, 'seed cần một Case mở có lượt ở lớp đang học');
+    conn.prepare(`UPDATE enrollments SET status = 'transferred', ended_at = ? WHERE student_id = ? AND class_id = ?`).run(demoToday(), c.student_id, c.class_id);
+    conn.prepare('UPDATE sos_cases SET created_at = ? WHERE id = ?').run(new Date().toISOString(), c.id);
+    conn.prepare('DELETE FROM viec_han_lan WHERE viec_id = ?').run(c.id);
+    conn.prepare(`DELETE FROM sos_case_history WHERE case_id = ? AND field IN ('owner', 'owner_user_id')`).run(c.id);
+    const dung = suggestCaseOwner({ classId: c.class_id, category: c.category, studentId: c.student_id });
+    assert(dung != null, 'lớp cũ có người giữ phần đó');
+    const sai = get('SELECT id FROM users WHERE id != ? ORDER BY id LIMIT 1', dung).id;
+    conn.prepare('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?').run(sai, c.id);
+    conn.prepare('DELETE FROM demo_config WHERE key = ?').run(KHOA_N219_CHU_LUOT_CU);
+    const a1: string[] = [];
+    migratePrN206(conn, a1);
+    assert(get('SELECT owner_user_id u FROM sos_cases WHERE id = ?', c.id).u === dung, `chủ: ${a1.join(' | ')}`);
+    assert(a1.some((s) => s.startsWith('N219 A5 (N217)')) && get('SELECT 1 FROM demo_config WHERE key = ?', KHOA_N219_CHU_LUOT_CU), 'nhật ký + khoá');
+    conn.prepare('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?').run(sai, c.id);
+    const a2: string[] = [];
+    migratePrN206(conn, a2);
+    assert(get('SELECT owner_user_id u FROM sos_cases WHERE id = ?', c.id).u === sai && a2.length === 0, 'khoá: không trả lại lần hai');
   }));
   /** Một Meeting CX khác (Xếp lịch chưa xong, chưa có Kết quả) để kiểm phần "đã chạm". */
   // ---------------------------------------------------------------- Q3: việc chính SOS rời danh sách đang làm khi người giữ hết việc con
