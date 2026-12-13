@@ -129,6 +129,7 @@ import { migratePrN182b } from './migrate/prN182b.ts';
 import { migratePrN199 } from './migrate/prN199.ts';
 import { migratePrBinhLuan, migratePrN197 } from './migrate/prBinhLuan.ts';
 import { migratePrN204Khung } from './migrate/prN204Khung.ts';
+import { migrateN219HanHocTiep } from './migrate/prN219HocTiep.ts';
 import { migratePrA3MoLaiPa } from './migrate/prA3DuLieu.ts';
 import { migratePrN172 } from './migrate/prN172.ts';
 import { migratePrN159 } from './migrate/prN159.ts';
@@ -726,6 +727,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrN204Khung(conn, applied));
   /* N215 (chủ SP 13/12, N219 A1): một lần theo dữ liệu — Trao đổi với PH · Kết quả Progress chưa làm của bài không điểm / em rời lớp / lớp kết thúc rút (chạy lặp: 0 dòng thì không ghi). */
   buoc(() => migratePrN215(conn, applied));
+  /* N219 A4 (N216, chủ SP 13/12): một lần — hạn Case / PA của lộ trình đang Học tiếp tính lại từ ngày chọn (không quá hạn ngay khi hiện lại). */
+  buoc(() => migrateN219HanHocTiep(conn, applied));
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');
   return { applied, skipped };

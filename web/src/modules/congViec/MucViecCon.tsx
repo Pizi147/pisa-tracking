@@ -103,7 +103,9 @@ export function MucViecCon({ g, onDoi, chaLoai, coTuyen, mon }: { g: KhoiGv; onD
   /* N212: việc con của một việc chính (khung Chuyển lớp / Đổi GV…) → Tuyến của VIỆC CHÍNH, bước của việc này nhấn — không tuyến riêng "Tạo việc · Thực hiện". */
   const kc = useKhungCua(g);
   const khung = coTuyen ? null : kc;
-  const tuyen = coTuyen || khung ? null : gopViecCon(g.tuyen ?? tuyenViecDon({ loai: g.loai, id: g.id, tieuDe: g.tieuDe, giaoBoi: g.giaoBoi?.ten ?? null, giaoLuc: g.giaoLuc,
+  /* N216 (N219 A4): Thi thật / Bước tiếp không có tuyến — không dựng tuyến giả "Tạo việc ✓ · Thực hiện" (Xong 1/2); có việc con thì vẫn dựng để việc con thành bước. */
+  const khongTuyen = !g.tuyen && (g.loai === 'thi_that' || g.loai === 'buoc_tiep') && !g.viecCon?.length;
+  const tuyen = coTuyen || khung || khongTuyen ? null : gopViecCon(g.tuyen ?? tuyenViecDon({ loai: g.loai, id: g.id, tieuDe: g.tieuDe, giaoBoi: g.giaoBoi?.ten ?? null, giaoLuc: g.giaoLuc,
     lam: g.phuTrach.map((x) => x.ten).filter(Boolean).join(', ') || null, han: g.han, xong: !!g.hoanThanh?.xong || !g.mo }, toi), g, g.viecCon ?? [], toi);
   return (
     <>

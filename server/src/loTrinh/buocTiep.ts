@@ -40,6 +40,7 @@ import { moLaiMtLoTrinh } from '../fasttrack/mt0.ts';
 import { docTarget, updateCycle } from '../fasttrack/cycles.ts';
 import { apMonDangKy } from '../fasttrack/monDangKy.ts';
 import { henDienMoc } from '../cases/sosAuto.ts';
+import { datLaiHanKhiHocTiep, hoanTacHanHocTiep } from '../cases/hanChuyenLop.ts';
 import { COT_SAU_THI, NGAY_CO_KQ } from './cotSauThi.ts';
 import { chuViecTvv, coTheGiuViecTvv, khongTvvDong } from '../worklist/viecTvv.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
@@ -113,6 +114,12 @@ const kemKqHocTiep = (c: any): any => {
   const h = dongHocTiep(c);
   return h ? { ...c, ...JSON.parse(h.cot_json), co_kq: 1 } : c;
 };
+/**
+ * N216 (chủ SP 13/12, N219 A4): Học tiếp mà LẦN THI SAU đã tới (qua ngày thi, hoặc đã nhập một phần KQ) — Học tiếp lần trước chỉ còn là lịch sử (`thi_that_lich_su`);
+ * việc của lần này là nhập KQ rồi Bước tiếp của CHÍNH lần đó (đủ KQ → `datKetQuaThiThat` gỡ `hoc_tiep`). Trước ngày thi: Học tiếp vẫn Đổi / Hoàn tác được.
+ */
+const lanThiMoi = (c: any) => c.buoc_tiep === 'hoc_tiep' && /"hocTiep":/.test(c.buoc_tiep_json ?? '') && !c.co_kq
+  && (nhomLanSau(c).includes('kq') || trangThaiSauThi({ ...c, buoc_tiep: null }, demoToday()).giaiDoan === 'da_thi_cho_kq');
 /** N53 (chủ SP 18/11): Target band luôn ".0 / .5" ("7.0", "6.5 KCK") — chữ Target của panel Bước tiếp, xem trước Lộ trình mới, ô Học tiếp. */
 const tgChu = (c: any) => chuTargetKck(c.target_score == null ? null : fmtBand(c.target_score), !!c.khong_cam_ket);
 const dauKq = (c: any) => JSON.stringify([!!c.thi_that_khong_thi, c.thi_that_l ?? null, c.thi_that_r ?? null, c.thi_that_w ?? null, c.thi_that_s ?? null, c.outcome_score ?? null, c.outcome ?? null]);
@@ -149,7 +156,7 @@ export function targetGoiYSauDat(c: { target_score?: number | null; outcome_scor
 /** Mục "Bước tiếp" (ngăn Tổng kết, panel Bước tiếp, Các lộ trình) — null khi lộ trình không có mục. `coTheChon` = `coQuyenBuocTiep`, máy chủ kiểm lại khi chọn. */
 export function trangThaiBuocTiep(p: Principal, cycleId: number): TrangThaiBuocTiep | null {
   const c0 = docLoTrinh(cycleId);
-  if (!coMuc(c0)) return null;
+  if (!coMuc(c0) || lanThiMoi(c0)) return null;   // N216: lần thi sau đã tới — mục Bước tiếp chờ KQ lần này (panel mở ô nhập KQ)
   const c = kemKqHocTiep(c0);   // N51: Học tiếp — nhãn "Đã xong", gợi ý, Target gợi ý theo KQ lần thi đã chọn
   const g = JSON.parse(c.buoc_tiep_json ?? '{}') as GhiBuocTiep;
   /* Chủ SP 26/11 (rà #2219 P2-7): em trong Lưu trữ không còn Chọn bước tiếp — dùng Quay lại học. N191 (chủ SP 10/12, không khoá cứng): em vào Lưu trữ DO CHÍNH
@@ -345,7 +352,7 @@ type GhiBuocTiep = {
   vao?: ChonBuocTiepVao;
   truoc?: TruocDoi | null;
   /** N51 Học tiếp: dòng `thi_that_lich_su` của lần này · Target trước khi Sửa (Hoàn tác trả lại; chỉ khi đổi). */
-  hocTiep?: number; targetCu?: string | number | null; targetMoi?: string | number | null;
+  hocTiep?: number; /** N216: khoá `luc` các dòng hạn Case / PA Học tiếp đặt lại (`datLaiHanKhiHocTiep`). */ hanLuc?: string; targetCu?: string | number | null; targetMoi?: string | number | null;
 };
 type TruocDoi = { vao: ChonBuocTiepVao; kq?: string; truoc?: TruocDoi | null };
 /** Bản chụp mới nhất của lộ trình (hai tham số: cycle_id, cycle_id). */
@@ -372,6 +379,7 @@ function hoanTac(p: Principal, c: any) {
         apMonDangKy(p, c.id, (g.monCu ? JSON.parse(g.monCu) : null) as MonVao);
         if (g.dongCaseMon?.chup.length) moLaiCaseHeThongDong({ actorUserId: p.userId, studentId: c.student_id, reason: 'khong_con_hoc_mon', chup: g.dongCaseMon.chup, tinHieu: g.dongCaseMon.tinHieu, lyDo: 'Hoàn tác Học tiếp' });
       }
+      if (g.hanLuc) hoanTacHanHocTiep(g.hanLuc);   // N216: hạn Case / PA về như trước khi chọn
       const h =conn.prepare('SELECT cot_json FROM thi_that_lich_su WHERE id = ?').get(g.hocTiep) as any;
       if (h) {
         const cot = JSON.parse(h.cot_json) as Record<string, unknown>;
@@ -440,6 +448,13 @@ function hocTiep(q: Principal, p: Principal, c: any, o: { tg: { target: number |
       c.thi_that_khong_thi ? 1 : 0, c.thi_that_lay_lai ?? null, c.outcome ?? null, c.outcome_score ?? null, c.thi_that_target ?? c.target_score ?? null, c.khong_cam_ket ? 1 : 0,
       JSON.stringify(cot), o.homNay, p.userId, nowIso()).lastInsertRowid);
   conn.prepare(`UPDATE learning_cycles SET ${Object.keys(COT_HOC_TIEP).map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).run(...Object.values(COT_HOC_TIEP), c.id);
+  /* N216: Case / PA ẩn chờ Bước tiếp (N46) hiện lại — hạn tính lại từ ngày chọn, người giữ giữ nguyên. Case của lộ trình: cùng cách `CASE_SAU_THI_SQL`. */
+  const caseIds = (conn.prepare(`SELECT sc.id FROM sos_cases sc WHERE sc.student_id = ?1 AND sc.status != 'done' AND COALESCE(sc.cycle_id,
+      (SELECT ax.cycle_id FROM assessment_attempts ax WHERE ax.id = sc.attempt_id),
+      (SELECT cyz.id FROM learning_cycles cyz WHERE cyz.student_id = ?1 AND cyz.route IS NOT NULL AND substr(cyz.started_at, 1, 10) <= substr(sc.created_at, 1, 10)
+        ORDER BY cyz.seq DESC LIMIT 1)) = ?2`).all(c.student_id, c.id) as any[]).map((r) => r.id as number);
+  const luc = nowIso();
+  if (datLaiHanKhiHocTiep(caseIds, o.homNay, p.userId, luc)) ghi.hanLuc = luc;
   if (o.tg && (o.tg.target !== (c.target_score ?? null) || o.tg.kck !== !!c.khong_cam_ket)) {
     ghi.targetCu = ghepMucTieu(c.target_score ?? null, !!c.khong_cam_ket);
     ghi.targetMoi = ghepMucTieu(o.tg.target, o.tg.kck);
@@ -496,7 +511,7 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
   const q = nguoiLam(p, c0.student_id, c0.id);
   const chon = input.chon as LuaChonSauThi;
   if (![...LUA_CHON_SAU_THI, ...LUA_CHON_SAU_THI_CU].includes(chon)) throw badRequest('Bước tiếp không hợp lệ.');
-  if (!coMuc(c0) || !(c0.co_kq || dongHocTiep(c0))) throw badRequest('Lộ trình chưa có kết quả thi thật — nhập kết quả (hoặc Không thi) trước khi chọn bước tiếp.');
+  if (!coMuc(c0) || lanThiMoi(c0) || !(c0.co_kq || dongHocTiep(c0))) throw badRequest('Lộ trình chưa có kết quả thi thật — nhập kết quả (hoặc Không thi) trước khi chọn bước tiếp.');
   const lopMoiId = input.lopMoiId ? Number(input.lopMoiId) : null;
   /* OV-12a: TVV chỉ xếp sang lớp thuộc chi nhánh của mình (quyền tạm `nguoiLam` theo chi nhánh TVV); QL giữ luật cũ (Q3: không đòi quyền lớp mới). */
   if (lopMoiId && q !== p && !can(q, PERMISSIONS.CLASS_EDIT, { classId: lopMoiId })) throw forbidden('Lớp chuyển đến nằm ngoài chi nhánh của bạn.');
