@@ -33,5 +33,9 @@ Phạm vi (02-prompt-n219.md mục A5): N206 Q1–Q4, Q6, Q7 (Q5 chỉ kiểm) �
 - Trần nâng (đo main 49c6be746 → nhánh, chi tiết mô tả PR): suaKetQua 97 · hoanTacKetQua 103 · TRAN_BAO_PH_LO 26/190 · TVV /my-work/theo-doi 17. TD4-a: 7 băm chụp lại (Q1/Q2/Q3/Q7).
 - tocDo 93/93 · lọc 10 tệp 595/595 đạt.
 
+## Sửa sau rà #2914 (commit 6fd003618 · 12c129b29)
+- Đã sửa đủ 5 lỗi PTA nêu; chi tiết ở khop-khac, mục "Sửa sau rà #2914".
+- `npm run check` đạt: 7107 kiểm, tốc độ 93, mọi bước kiem-*.
+
 ## Còn lại
-- `npm run check` → PR (chờ chủ SP duyệt ảnh, không merge đêm) → nhắn PTA. Nháp mô tả: scratchpad `pr-a5.md`.
+- PR #2914 chờ chủ SP duyệt ảnh Q4. KHÔNG merge.
