@@ -1,4 +1,4 @@
-import { useContext, useEffect, useId, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { Skeleton } from '../../ui/ui.tsx';
@@ -55,8 +55,17 @@ export type TuyenCha = { id: number; ten: string; tuyen: { loai: string; khoa: s
  * tuyến dựng sẵn (Chuyển lớp · Đổi GV) một GET `/tuyen/:loai/:khoa` khi mở (lỗi → như việc giao tay), còn lại dựng tại chỗ; việc con giao tay thành bước.
  * `dang`: bước của việc đang mở (panel việc con) — vạch nhấn, tên không là link; bấm bước khác mở tại chỗ (`MoViecBuoc` của nơi mở).
  */
+/** N212: khung việc chính đang mở (Đang theo dõi) — panel bước mở TỪ khung dùng đúng khung đó (việc Nhận thông tin chung nhiều lô; máy chủ chỉ chọn một). `bao`: khung tự báo. */
+export const KhungNguon = createContext<{ cha: TuyenCha | null; bao: (c: TuyenCha) => void } | null>(null);
+/** Khung của việc `g`: khung vừa mở bước này, không thì khung máy chủ chọn (`khungChinh`). */
+export const useKhungCua = (g: Pick<KhoiGv, 'khungChinh'> | null | undefined): TuyenCha | null => {
+  const nguon = useContext(KhungNguon)?.cha;
+  return g?.khungChinh ? nguon ?? g.khungChinh : null;
+};
 export function TuyenViecChinh({ cha, dang }: { cha: TuyenCha; dang?: (b: BuocTuyen) => boolean }) {
   const { session } = useSession();
+  const bao = useContext(KhungNguon)?.bao;
+  if (!dang) bao?.(cha);   // panel khung (không bước đang xem) — ghi vào ref của nơi mở, không render lại
   const toi = session?.user?.fullName;
   const may = useApi<Tuyen>(cha.tuyen ? `/tuyen/${cha.tuyen.loai}/${cha.tuyen.khoa}` : null, [cha.tuyen?.loai, cha.tuyen?.khoa]);
   const goc = cha.tuyen && !may.error ? may.data
@@ -92,7 +101,8 @@ export function MucViecCon({ g, onDoi, chaLoai, coTuyen, mon }: { g: KhoiGv; onD
   }, [baoMucDau, taoDuoc]);
   const toi = session?.user?.fullName;
   /* N212: việc con của một việc chính (khung Chuyển lớp / Đổi GV…) → Tuyến của VIỆC CHÍNH, bước của việc này nhấn — không tuyến riêng "Tạo việc · Thực hiện". */
-  const khung = !coTuyen && g.khungChinh ? g.khungChinh : null;
+  const kc = useKhungCua(g);
+  const khung = coTuyen ? null : kc;
   const tuyen = coTuyen || khung ? null : gopViecCon(g.tuyen ?? tuyenViecDon({ loai: g.loai, id: g.id, tieuDe: g.tieuDe, giaoBoi: g.giaoBoi?.ten ?? null, giaoLuc: g.giaoLuc,
     lam: g.phuTrach.map((x) => x.ten).filter(Boolean).join(', ') || null, han: g.han, xong: !!g.hoanThanh?.xong || !g.mo }, toi), g, g.viecCon ?? [], toi);
   return (

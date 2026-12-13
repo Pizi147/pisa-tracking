@@ -72,6 +72,36 @@ Lỗi bấm thử / rà ảnh tìm ra, đã sửa:
 2. Mở bước từ khung, panel việc con hiện "‹ Chuyển lớp" và thêm nút việc chính của lệnh khác → `QuayLaiPanel.cha`: view trước chính là việc chính thì một nút "Quay lại việc chính".
 3. Mô tả khung lặp "→ lớp đích · tuần · hướng" ở mọi dòng em, 375 xuống dòng lạ → mẫu gọn khi cả lô chung (trên).
 
-Có sẵn từ main (không do PR này, ghi để PTA xếp): BPXL mở Bàn giao / Trao đổi với PH của người khác qua tuyến → `/api/binh-luan/{ban_giao|bao_ph}/{id}` trả 403 (khối bình luận báo lỗi).
+Có sẵn từ main: BPXL mở Bàn giao / Trao đổi với PH của người khác qua tuyến → `/api/binh-luan/{ban_giao|bao_ph}/{id}` trả 403. N212: khối Bình luận không vẽ khi 403 (trước: "Chưa tải được bình luận · Thử lại" giả); quyền đọc bình luận qua tuyến vẫn là [XM].
 
 Ảnh cặp TRƯỚC (main) | SAU (không commit): `cap-1-head-cua-toi` · `cap-2-head-viec-chinh` · `cap-3-gvcn-ban-giao` · `cap-4-bpxl-nhan-tin`, mỗi ảnh 1440 + 375.
+
+## N212 (chủ SP 12/12, qua PTA): việc con thuộc tuyến — Quay lại + Tuyến của việc chính
+
+Lời chủ SP: "việc này có tuyến mà thì vẫn cần phải có nút để back về việc chính và có tuyến ở dưới, làm đồng bộ đi nào". Dùng lại component (`KhoiTuyen`), không mockup mới.
+
+| Ai | Thao tác | TRƯỚC | SAU |
+|---|---|---|---|
+| GVCN · GVBM · TVV · BPXL · Head | Mở việc con của khung (Bàn giao · Bàn giao môn · Trao đổi với PH · Nhận thông tin) | Khối Tuyến riêng của việc ("Tạo việc · Thực hiện" — BPXL Nhận thông tin) hoặc tuyến em | Khối Tuyến = tuyến của VIỆC CHÍNH (khung), bước của việc đang mở có vạch nhấn + không là link; bấm bước khác = mở tại chỗ |
+| Như trên | Mở Bàn giao từ bước của tuyến (không qua dòng danh sách) | Không khung việc (Phụ trách · Hạn · Tuyến) | Cùng khung như mở từ danh sách (`khungBuoc`, `PanelViec.tsx`) |
+| Người mở việc con giao tay của khung | Mở việc con | Tuyến "Giao việc · Thực hiện" của riêng việc con | Tuyến của khung + việc con giao tay là bước, bước của mình nhấn |
+| BPXL | Mở bước người khác (chỉ xem) | Tuyến khung, không biết bước nào đang xem | Bước đang xem nhấn |
+| Mọi vai | Mở Nhận thông tin (chung nhiều lô) từ khung X | — | Tuyến của khung X (khung nguồn, `KhungNguon`); mở từ danh sách → khung máy chủ chọn |
+| Head | Mở Trao đổi với PH từ bước gộp | Dòng phụ "· Vào W4 SEP" (dấu chấm thừa, không tên HV) | "{HV} · Vào W4 SEP" (HV của chính việc) |
+
+Không bỏ thao tác nào ("+ Việc con", Quay lại, mọi nút cũ giữ).
+
+Máy chủ: `khungChinh` / `cha` mang thêm `tuyen` (loai · khoa) + trạng thái việc chính, trong CÙNG câu đọc việc chính sẵn có (`CHA_TUYEN_COT`); bước Trao đổi với PH gộp mang `cung` = id mọi việc của bước.
+
+Số câu (seed demo, `[đo N212]` trong `prN204c`), trước = sau: `xemGiaoViec` bao_ph 15 · nhan_tin 10 · ban_giao 12 · `mgmtTaskDetail` việc con 15. Khác:
+- Khối Bàn giao Đổi GV: nay có `khungChinh` (trước loại trừ) → +1 câu khi mở.
+- Trình duyệt: panel việc con có tuyến máy chủ → +1 GET `/tuyen/:loai/:khoa` khi mở (như panel khung). Khung nguồn: 0 request (ref).
+- [XM] `GET /y-thuc/bao-ph` vẫn tính tuyến em (`v.tuyen`) dù panel không vẽ khi có khung — bỏ được nếu cần gọn thêm.
+- `tocDo.run` 93/93 · test nhắm (`prN204c,prTuyenLe,prLpb0,prLuiB,prLc,prDoiGv`) 469/469.
+
+Bấm thử (Playwright tự viết, Head · GVCN · GVBM · BPXL · TVV × 1440 + 375): mở khung → bấm 3 bước → Quay lại + Tuyến của việc chính + đúng một bước nhấn + không "Tạo việc" → về khung; mở việc con từ danh sách; việc con giao tay của khung (Head): 86 + 10 ✓, 0 ✗.
+Lỗi tìm ra, đã sửa: Bàn giao mở từ bước không có Tuyến · Nhận thông tin mở từ khung FOU 22 hiện tuyến lô FOU 24 · bước Trao đổi với PH gộp không nhấn · BPXL xem chỉ đọc không nhấn · "· Vào W4 SEP".
+
+[XM] Số HV lệch giữa tên khung và đầu Tuyến (khung "4 HV" — lệnh còn sinh việc, `lienPhongBan.ts`; Tuyến "5 HV" — lệnh chưa huỷ, `dungChuyenLopLo`). Có từ N204 C; nay thấy trên cùng panel việc con (nút Quay lại ghi tên khung). Cần chốt một cách đếm.
+
+Ảnh cặp TRƯỚC (N204 C trước N212) | SAU (không commit): `sau-3-gvcn-ban-giao` | `n212-GVCN-GV-*-tuyen` · `sau-4-bpxl-nhan-tin` | `n212-BPXL-BPXL-*-tuyen`; chỉ SAU: `n212-Head-TVV-*`, `n212-con-*` — mỗi ảnh 1440 + 375.

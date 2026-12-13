@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useApi } from '../../lib/useApi.ts';
 import { api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
@@ -18,6 +18,7 @@ import { DaiNhom, docGap, ghiGap } from './DanhSachViec.tsx';
 import { DaiChiXem, KhoiGiaoViec, dongLichSuGiao, useGiaoViec, useHn, type LoaiGiao } from './KhoiGiaoViec.tsx';
 import { PhanMeeting } from './PanelMeeting.tsx';
 import { PanelBaoPhTvv } from './PanelBaoPhTvv.tsx';
+import { KhungNguon, type TuyenCha } from './MucViecCon.tsx';
 import { lucVn } from './gioVn.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { NganViecVanHanh } from '../worklist/MgmtTasksPage.tsx';
@@ -307,9 +308,13 @@ function PanelVanHanhTheoDoi({ d, onDong }: { d: DongTd; onDong: () => void }) {
   const [wKhoi, setWKhoi] = useState<WorkItem | null>(null);
   const toast = useToast();
   const moBuoc = (v: Parameters<typeof moBuocChung>[0], e?: EmTuyen | null) => moBuocChung(v, e ?? null, setWKhoi, (chu) => toast.push('error', chu));
+  /* N212: khung báo Tuyến của nó (ref, không render lại) → panel bước mở từ đây hiện Tuyến CỦA KHUNG NÀY (Nhận thông tin chung nhiều lô). 0 request. */
+  const khung = useRef<TuyenCha | null>(null);
   if (wKhoi) return <MoViecBuoc.Provider value={moBuoc}><QuayLaiPanel.Provider value={{ nhan: d.tieuDe, khoa: `mgmt:${d.refId}`, cha: true, onClick: () => setWKhoi(null) }}>
-    <PanelViec key={wKhoi.key} it={wKhoi} onDong={onDong} onDaLam={() => {}} onTiep={null} /></QuayLaiPanel.Provider></MoViecBuoc.Provider>;
-  return <MoViecBuoc.Provider value={moBuoc}><NganViecVanHanh taskId={d.refId} onClose={onDong} onDone={() => {}} /></MoViecBuoc.Provider>;
+    <KhungNguon.Provider value={{ cha: khung.current, bao: () => {} }}><PanelViec key={wKhoi.key} it={wKhoi} onDong={onDong} onDaLam={() => {}} onTiep={null} /></KhungNguon.Provider>
+  </QuayLaiPanel.Provider></MoViecBuoc.Provider>;
+  return <MoViecBuoc.Provider value={moBuoc}><KhungNguon.Provider value={{ cha: null, bao: (c) => { khung.current = c; } }}>
+    <NganViecVanHanh taskId={d.refId} onClose={onDong} onDone={() => {}} /></KhungNguon.Provider></MoViecBuoc.Provider>;
 }
 
 /**

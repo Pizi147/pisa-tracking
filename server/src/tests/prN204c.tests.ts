@@ -148,6 +148,11 @@ export async function runPrN204cTests(t: any) {
       assert(x.khungChinh.tuyen?.loai === 'chuyen_lop_lo' && x.khungChinh.tuyen.khoa === String(k.tuyen_khoa) && Array.isArray(x.khungChinh.con) && x.khungChinh.xong === false,
         `${loai}: ${JSON.stringify(x.khungChinh)}`);
     }
+    /* N212: bước Trao đổi với PH gộp theo người giữ mang id MỌI việc của bước (`cung`) — panel việc nào trong nhóm cũng nhấn đúng bước. */
+    const bps = (conn.prepare('SELECT id FROM viec_bao_ph WHERE lenh_chuyen_id IN (SELECT value FROM json_each(?))').all(JSON.stringify(ls)) as { id: number }[]).map((r) => r.id);
+    const tk = tuyen.dungTuyen(P.mbManager, { loai: 'chuyen_lop_lo', khoa: String(k.tuyen_khoa) });
+    const cung = tk.buoc.filter((b: any) => b.viec?.loai === 'bao_ph').flatMap((b: any) => b.viec.cung ?? []);
+    assert(bps.length === 2 && bps.every((x) => cung.includes(x)), `cung: ${JSON.stringify(cung)} / ${JSON.stringify(bps)}`);
     /* N212: việc con giao tay của khung → `cha.tuyen` = tuyến của khung (panel việc con vẽ Tuyến của việc chính, bước của mình nhấn). */
     const id = Number(mgmt.createMgmtTask(P.mbManager, { title: 'VC N212', parentTaskId: k.id, assigneeUserId: P.mbManager.userId }).id);
     const ct = mgmt.mgmtTaskDetail(P.mbManager, id);
