@@ -28,5 +28,10 @@ Phạm vi (02-prompt-n219.md mục A5): N206 Q1–Q4, Q6, Q7 (Q5 chỉ kiểm) �
 - Q4: khối "Cùng báo" cả ở panel việc lẻ (Đang làm ⇄ Hoàn thành); bấm thử bản seed: một request `{xong, cung}`, Hoàn tác mở lại cả lô, đóng panel thì dòng rời (T8).
 - Ảnh Q4: scratchpad `anhq4\q4-*.png` (1 / 2 nguồn × 1440 / 375). khop-khac-n219-a5.md + dòng Việc để sau plan.md.
 
+## Kiểm sau Q1–Q7 (commit deb25ec0b)
+- /my-work về như main: cột `chu_nghi` trong câu PA ghi kết quả + câu Mini Test (không gọi `chuNghi()` riêng).
+- Trần nâng (đo main 49c6be746 → nhánh, chi tiết mô tả PR): suaKetQua 97 · hoanTacKetQua 103 · TRAN_BAO_PH_LO 26/190 · TVV /my-work/theo-doi 17. TD4-a: 7 băm chụp lại (Q1/Q2/Q3/Q7).
+- tocDo 93/93 · lọc 10 tệp 595/595 đạt.
+
 ## Còn lại
-- merge origin/main → `npm run check` → PR (chờ chủ SP duyệt ảnh, không merge đêm) → `/ponytail-review` → nhắn PTA.
+- `npm run check` → PR (chờ chủ SP duyệt ảnh, không merge đêm) → nhắn PTA. Nháp mô tả: scratchpad `pr-a5.md`.
