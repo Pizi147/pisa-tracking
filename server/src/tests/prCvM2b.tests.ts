@@ -131,7 +131,24 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     assert(!vxCua(B).x.some((v: any) => v.key === `action:${a}`), 'B thấy kỳ A đã ghi');
   }));
 
-  check('CVM2b-7c · F05: PA người giữ KHÁC chủ Case (GVBM C) — Case chuyển X→B sau kỳ C đã ghi → "Vừa xong" của C vẫn có dòng, X không (mốc chuyển chỉ cho PA theo chủ)', () => thu(() => {
+  check('CVM2b-7e · N219 A2 (PTA 14/12): A ghi kỳ TRƯỚC hạn rồi Case sang B cũng trước hạn (chủ lúc hạn = B) → "Vừa xong" của A còn dòng, B không nhận công', () => thu(() => {
+    const a = taoPa(73);
+    conn.prepare('UPDATE case_interventions SET action_due = ? WHERE id = ?').run(domain.addDaysIso(TODAY, 3), a);
+    assert(ghi(P.lrTeacher, a, 'partial', CHUNG) === 200, 'A ghi Kết quả PA');
+    const B = [P.sTeacher, P.w1Teacher, P.w2Teacher].find((q: any) => q.userId !== P.lrTeacher.userId);
+    const caseId = (conn.prepare('SELECT case_id FROM case_interventions WHERE id = ?').get(a) as any).case_id as number;
+    conn.prepare(`UPDATE teacher_assignments SET status = 'ended', effective_to = ? WHERE class_id = ? AND skill = 'listening' AND status = 'active'`).run(domain.addDaysIso(TODAY, -1), lop);
+    conn.prepare(`INSERT INTO teacher_assignments (class_id, user_id, skill, is_core, status, effective_from, created_at) VALUES (?, ?, 'listening', 0, 'active', ?, ?)`).run(lop, B.userId, TODAY, NOW);
+    conn.prepare('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?').run(B.userId, caseId);
+    conn.prepare('UPDATE case_interventions SET performer_user_id = ? WHERE id = ?').run(B.userId, a);
+    conn.prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc, nguoi_cu, ngay) VALUES ('chuyen_lop:moc', ?, NULL, ?, 0, NULL, ?, ?, ?)`)
+      .run(caseId, TODAY, NOW, P.lrTeacher.userId, TODAY);
+    xoaNho();
+    assert(vxCua(P.lrTeacher).x.some((v: any) => v.key === `action:${a}`), 'A mất dòng kỳ A đã ghi trước hạn');
+    assert(!vxCua(B).x.some((v: any) => v.key === `action:${a}`), 'B nhận công kỳ A đã ghi');
+  }));
+
+  check('CVM2b-7c · F05:PA người giữ KHÁC chủ Case (GVBM C) — Case chuyển X→B sau kỳ C đã ghi → "Vừa xong" của C vẫn có dòng, X không (mốc chuyển chỉ cho PA theo chủ)', () => thu(() => {
     const a = taoPa(72);
     conn.prepare('UPDATE case_interventions SET action_due = ? WHERE id = ?').run(domain.addDaysIso(TODAY, -3), a);
     assert(ghi(P.lrTeacher, a, 'partial', CHUNG) === 200, 'C ghi Kết quả PA');

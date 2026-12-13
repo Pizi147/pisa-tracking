@@ -26,6 +26,7 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
   const cuoiKhoa: any = await import('../normal/cuoiKhoa.ts');
   const nhanSvc: any = await import('../cases/nhanCase.ts');
   const soNv: any = await import('../phanTich/soNghiaVu.ts');
+  const { viecXongCua } = await import('../phanTich/viecDaXong.ts');
   const nguoiNhan: any = await import('../worklist/nguoiNhan.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
@@ -301,6 +302,10 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
     assert(f?.u === P.mbManager.userId, `người thực hiện = Head: ${JSON.stringify(f)}`);
     const so = (soNv.tinhViecChiNhanh(MB) as any[]).filter((r) => r.kieu === 'ghi_ket_qua_pa' && r.hocVien === x.sid && r.han === '2026-11-17');
     assert(so.length && so.every((r) => r.nguoi === A), `sổ nghĩa vụ ghi A: ${JSON.stringify(so)}`);
+    /* PTA 14/12: dòng đã ở "Của tôi" của Head (làm thay) → ghi xong sang Việc đã xong của Head, chữ "làm thay {tên A}" */
+    xoaNho(); const dx = viecXongCua(P.mbManager, { tu: '2026-11-25', den: '2026-12-02' }).find((v: any) => v.key === `action:${x.pa}`);
+    const tenA = get('SELECT full_name t FROM users WHERE id = ?', A).t;
+    assert(dx && dx.thayCho === tenA, `Việc đã xong của Head có kỳ làm thay A: ${JSON.stringify(dx && { thayCho: dx.thayCho, ownerId: dx.ownerId })}`);
     while (cho(x.cid) && get('SELECT action_due h FROM case_interventions WHERE id = ?', x.pa).h < '2026-12-31') ghiKyCuoi(x.pa);
     assert(!cho(x.cid) && choNhan(x.cid)?.nguoi_moi === B && chuCua(x.cid) === A, `xong kỳ cuối → chờ B nhận: ${JSON.stringify(choNhan(x.cid))}`);
   }));

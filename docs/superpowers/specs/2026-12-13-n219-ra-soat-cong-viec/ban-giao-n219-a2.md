@@ -33,6 +33,9 @@ GV21 59 → 59 câu · da-xong 23 → 23 câu (3510 → 3457 dòng) · GV49 40 �
 - prR1 L1: Case dựng có kỳ chưa xong → nay GIỮ (N140); phép kiểm: còn `cho_chuyen` thì Head "Bàn giao ngay" rồi mới chờ nhận; không giữ → luồng thả cũ. Mô tả PR: "đổi E-4 theo N140".
 - CVM2b-7b (lỗi mã, viecDaXong): chủ lúc hạn theo lần chuyển = người ghi kỳ (`observer_user_id` lần ghi đầu) → kỳ của họ; còn lại như cũ (7c vẫn về GVBM lúc hạn).
 - VN3-2 (lỗi mã, mywork `coTheThemPa`): chủ Case nhận "Thêm PA" chỉ khi đang giữ hoặc đã dạy đúng kỹ năng cho em (C02 `giuViec`). "Làm thay" chỉ Kết quả PA nên không lọt.
+- PTA 14/12 (thay cách sửa 7b): kỳ đã ghi thuộc người ghi lần đầu nếu lúc ghi họ là chủ Case (chủ nay hoặc người cũ của lần chuyển từ ngày ghi) — gộp 7b + 7e (mới);
+  ghi sau hạn chỉ khi Case đã sang chủ khác sau hạn. Head làm thay (chủ lúc ghi mất vai ở chi nhánh em, Head = `headCua`) → Việc đã xong của Head, chữ "làm thay {tên}"
+  (T07d assert); sổ / Phụ trách vẫn GV cũ. Câu thêm chỉ với Head / QT khi có kỳ chính họ ghi trên Case người khác.
 - ponytail-review: -2 dòng có thể gộp ở mywork (`thayToi`/`laThay`, điều kiện `thay` lặp) — chưa sửa, ghi PR.
 
 ## Còn lại
