@@ -163,6 +163,7 @@ Việc: N219 A4 — thi thật theo lần thi (N216) + hạn Case / PA khi Học
   - Mở rộng quyền theo việc.
   - Một hàm "lớp hiện tại / gần nhất" (N214).
   - Sửa `LIMIT 1` không có ORDER BY.
+  - Panel (N222, rà 14/12 `03-ra-panel-viec.md`): lệch ② việc con tay `cha_loai` có "‹ Quay lại việc chính" + khối Tuyến của việc chính (N212) · lệch ③ Nhận Case mở panel Case tại chỗ (`nhan_case` vào `lamTaiCho` + `NHOM_CASE_LO` + `PanelMotViec`) · tuyến vi phạm: bước sau có Quay lại về bước đầu Xác nhận xử lý (N87) · bấm thử 5 mục "cần bấm thử" của tệp rà. Trả lời bảng câu hỏi N222 nhóm B, C, D, E trong mô tả PR.
 - **A5** (sau khi A2, A3, A4 merge):
   - N206 Q1–Q4, Q7.
   - Migrate dọn: Case bị đổi chủ sai (193), 23 Case FOU → BE nếu còn.

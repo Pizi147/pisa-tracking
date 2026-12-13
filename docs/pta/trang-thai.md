@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 14/12 chiều — đợt N219 đang chạy 5 session + N220 chờ. Prompt: `docs/superpowers/specs/2026-12-13-n219-ra-soat-cong-viec/02-prompt-n219.md` (A) + `00-ke-hoach.md` mục 6 (B, C). A3 sau A2 merge · A5 sau cùng. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878 #2879 #2881 #2883 #2885 #2886 (+ docs #2894 #2895).
+Cập nhật: 14/12 tối — đợt N219 + N221 + N222. Prompt: `docs/superpowers/specs/2026-12-13-n219-ra-soat-cong-viec/02-prompt-n219.md` (A) + `00-ke-hoach.md` mục 6 (B, C). A3 sau A2 merge · A5 sau cùng. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878 #2879 #2881 #2883 #2885 #2886 (+ docs #2894 #2895 #2898–#2901).
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -19,15 +19,17 @@ Cập nhật: 14/12 chiều — đợt N219 đang chạy 5 session + N220 chờ.
 ## Session đang chạy (id `local_…` — nhắn bằng SendMessage)
 | Session | Nhánh / PR | Trạng thái | Việc tiếp của PTA |
 |---|---|---|---|
-| n219-a1 `699c0b90` | `claude/n219-a1-0ba126` · **#2897** | PTA rà: 1 lỗi (nguồn `system_roi_lop` không hồi khi Mở lại lớp) → đang sửa | Đọc lại diff → chủ SP "Merge #2897" → check chung → merge |
-| n219-a4 `74a73f86` | `claude/n219-a4-c14055` · **#2896** | `/code-review high`: 3 important + 2 nit (khoá `luc` trùng ms · 9b đếm dòng lịch sử thi · migrate quét lại mỗi deploy) → đang sửa | Đọc lại diff → ReportFindings outcome → merge SAU A1 |
-| n219-a2 `d974a7a2` | `claude/n219-a2-92363b` | Đang chạy phép kiểm | PR mở → `/code-review high` → ĐÓNG #2882; rebase lên A4 (`hanTheoLuat` + `ghiHanMoi`) |
-| n218-sos-cn `d879dd43` | `claude/n218-sos-cn-d089ad` (93cee5c9b, diff đạt) | ĐANG CHẠY CHECK | PR mở → `/security-review` |
-| tb3-nhac-viec `0b59bdfc` | `claude/tb3-b1-nhac-viec` (86a0bc746) | Ảnh 1440 + 375 đạt; đang chạy critique + audit | Tới lượt check sau N218 → PR → chủ SP duyệt ảnh cặp; rồi B2 |
-| N220 bình luận `49b3a5b0` | — | Chờ N218 merge, chưa code | Nhắn khi N218 merge + khi tới lượt check → `/security-review` |
+| n219-a1 `699c0b90` | **#2897** | Chủ SP duyệt merge (nếu rà sạch). Check chung lần 2 (nhánh `pta/check-2897-2896`): 7035 đạt, chỉ kiem-chu-em đỏ (`prN215.ts:17` "em") → đang sửa | Kiểm lại kiem-* → merge #2897 rồi #2896 |
+| n219-a4 `74a73f86` | **#2896** | 9f4f8bca5 sửa khoá migrate ở DB mới (duLieuNen + kiemSauInit + banChinh) → đạt trong check chung | Merge sau #2897 |
+| n219-a2 `d974a7a2` | `claude/n219-a2-92363b` (ad7d3f2b3 + c7253c674, chưa push) | Kiểm nhẹ 593 đạt; CVM2b: kỳ thuộc người ghi khi lúc ghi là chủ Case (cả Head làm thay) | Tới lượt check SAU khi A1/A4 merge (rebase) → PR → ĐÓNG #2882 |
+| n221-mt-tuan `b5e71e5e` | **#2904** | Check đạt (7017) + kiem-* đạt sau sửa chữ "em". ⚠ Trước deploy: QL MB gõ lại tuần 9 HV FT 572 + danh sách `n221-liet-ke` | Chủ SP "Merge #2904" → check chung → merge |
+| n218-sos-cn `d879dd43` | **#2902** (a674e58dc) | Rà bảo mật đạt; đã sửa G-10 + ca bình luận dương | Bấm thử theo vai (BPXL, Head, GVCN, QT) khi máy rảnh → hỏi chủ SP merge |
+| tb3-nhac-viec `0b59bdfc` | **#2903** (B1) · B2 đang làm | Ảnh cặp đã gửi chủ SP. PTA nhắn: kiểm Nhắc việc mở việc không làm tại chỗ (N222 ①); B2 làm ① ④ ⑤ | Chủ SP duyệt ảnh → check chung → merge |
+| N220 bình luận `49b3a5b0` | — | Chờ N218 merge | Nhắn khi N218 merge → `/security-review` |
 
-- Hàng check (cả máy MỘT): N218 (đang chạy) → B1 / A2 (ai sẵn sàng trước) → N220. Merge A: A1 → A4 → A2.
+- Hàng check (cả máy MỘT): A2 (sau A1/A4 merge) → B1 sửa ① → N218 bấm thử → N220.
 - #2882 nháp: ĐÓNG khi PR A2 mở.
+- N222 (chủ SP 14/12): rà panel `03-ra-panel-viec.md` (5 lệch: ① ④ ⑤ → TB3 · ② ③ + Quay lại tuyến vi phạm → A3). Bộ câu hỏi logic A–I: nháp đã gửi chủ SP, CHỜ DUYỆT → `docs/pta/cau-hoi-logic.md` + phép kiểm bất biến + kịch bản bấm thử.
 
 ## Quyết định PTA / chủ SP đợt này (chưa có chỗ khác)
 - (a) GV cũ mất vai → theo khuôn: Head làm thay kỳ cuối (đảo Rà #2683 (1), vì trái N140).
