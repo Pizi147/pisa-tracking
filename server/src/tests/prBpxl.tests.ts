@@ -248,10 +248,16 @@ export async function runPrBpxlTests(t: any) {
       }
       assert((await oO('ct=ft&cot=sos1')).json.rows.every((x: any) => x.sub.endsWith('SOS 1')), 'ô SOS 1: mức SOS ở dòng');
       assert(CO_DIEM.test(JSON.stringify((await oO('ct=ft&cot=luot', ckQt)).json)), 'Quản trị vẫn thấy điểm');
-      /* Ngoài chi nhánh gán (kể cả "Tất cả"): hồ sơ HV / lớp / lượt đều 403 → panel chỉ đọc; chi nhánh gán và Quản trị giữ link. */
-      const chiDoc = async (q: string, k = ck) => !!(await goi('GET', `/phan-tich/tong-hop/o?ct=ft&tu=2026-01-01&den=2026-12-31&theo=cn&khoa=tong&cot=luot${q}`, k)).json?.chiDoc;
-      const co = [await chiDoc(`&branchId=${CP}`), await chiDoc(''), await chiDoc(`&branchId=${MB}`), await chiDoc(`&branchId=${CP}`, ckQt)].join();
-      assert(co === 'true,true,false,false', `chiDoc: ${co}`);
+      /* N57: dòng HV ngoài chi nhánh gán không link hồ sơ, HV thuộc chi nhánh mình vẫn có — kể cả khi lọc "Tất cả". Đối chiếu từng dòng với `can`. */
+      const goc = loadPrincipal(idMb);
+      for (const q of ['', `&branchId=${CP}`, `&branchId=${MB}`]) {
+        const rows = (await oO(`ct=ft&cot=luot${q}`)).json.rows as any[];
+        const sai = rows.filter((x) => !!x.href !== can(goc, PERMISSIONS.ATTEMPT_VIEW, { studentId: one('SELECT student_id s FROM assessment_attempts WHERE id = ?', x.id).s }));
+        assert(rows.length > 0 && !sai.length, `link hồ sơ "${q}": ${sai.length}/${rows.length} dòng sai`);
+        const coLink = rows.filter((x) => x.href).length;
+        assert(q.endsWith(`=${CP}`) ? coLink === 0 : q ? coLink > 0 : coLink > 0 && coLink < rows.length, `"${q}": ${coLink}/${rows.length} dòng có link`);
+      }
+      assert(((await oO('ct=ft&cot=luot', ckQt)).json.rows as any[]).every((x) => x.href), 'Quản trị: mọi dòng có link');
       const lop = await goi('GET', `/ref/classes?muc=test-sos&branchId=${CP}&kieu=khoang&tu=2026-01-01&den=2026-12-31`, ck);
       assert(lop.status === 200 && lop.json.some((c: any) => c.id === CP_FT), `ô Lớp CP: ${lop.status} ${lop.json?.length}`);
     });
@@ -320,7 +326,8 @@ export async function runPrBpxlTests(t: any) {
         assert(r.status === 403, `${x.loai}:${x.id} qua tuyến: ${r.status} ${r.json?.error ?? JSON.stringify(r.json).slice(0, 80)}`);
       }
       /* Phối hợp SOS: BPXL có mặt trong tuyến (theo dõi việc chính) thấy khung — trao đổi GVCN–GVBM không mở (N57 / N63 ⑤). */
-      const ph = one(`SELECT id, attempt_id a FROM sos_coordination_actions WHERE status = 'pending' AND kind NOT LIKE 'meeting%' ORDER BY id LIMIT 1`);
+      const { laViecTvvBaoPh } = await import('../../../shared/domain/sos.ts');   // dòng nguồn của TVV không phải việc `phoi_hop` (400)
+      const ph = all(`SELECT id, attempt_id a, kind FROM sos_coordination_actions WHERE status = 'pending' AND kind NOT LIKE 'meeting%' ORDER BY id`).find((x) => !laViecTvvBaoPh(x.kind));
       const ckAll = await vao(idAll);
       try {
         conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, luc) VALUES ('sos', ?, ?, 'tay', ?)`).run(ph.a, idAll, new Date().toISOString());

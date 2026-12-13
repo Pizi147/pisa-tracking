@@ -3,12 +3,12 @@ import { DS_JSON, db, theoLoJson } from '../db.ts';
 import {
   KN_LUOT_BANG, KN_LUOT_CUA, NHAN_KN_LUOT, khoaBai, nhanBai, soSanhDiem, tenMonNgan, type DongBaiThuong, type DongLuotDiem, type ODiemLuot,
   LEGACY_REGULAR_SKILL_MAP, nhanDonVi, nguongMiniTest, NHAN_NHOM_CON, PERMISSIONS, daiCuoiKhoa, khoaDot,
-  nhanDot, soSanhLop, thuTuDot, tuDauKhoang, type ChuongTrinh, type CotTongHop, type DongTongHop, type TheoDong, type TongHopKetQua,
+  nhanDot, soSanhLop, thuTuDot, tuDauKhoang, type ChiSo, type ChuongTrinh, type CotTongHop, type DongTongHop, type TheoDong, type TongHopKetQua,
 } from '../../../shared/domain/index.ts';
 import { cotExcel, cotTongHopFor } from '../../../shared/domain/phanTich.ts';
 import { ngay, tuanLich } from '../../../shared/domain/hienThiNgay.ts';
 import { badRequest, forbidden } from '../util.ts';
-import { can, classScopeSql, scopeFor, type Principal } from '../permissions.ts';
+import { classScopeSql, scopeFor, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { mondayOf } from '../platform/week.ts';
 import { entryBandsOf, loadBundle, resultOf, type AttemptBundle } from '../fasttrack/attempts.ts';
@@ -347,9 +347,22 @@ export function tongHop(p: Principal, f: FilterTongHop, r = tinh(p, f), goc: Pri
 export const tenChiNhanh = (branchId: number | null | undefined): string | null =>
   branchId ? tenChiNhanhNho(branchId) : null;
 
+/** N218 + N57: dòng (em, hoặc lượt của em) mà HV thuộc phạm vi `attempt.view` của người xem — còn link hồ sơ. null = mở được mọi dòng. MỘT câu;
+ *  cùng luật `branchesOfStudent`: chi nhánh hồ sơ, hoặc lớp đang học (không còn lớp đang học thì mọi lớp từng học). */
+function dongMoHoSo(p: Principal, donVi: ChiSo['donVi'], ids: number[]): Set<number> | null {
+  const xem = scopeFor(p, PERMISSIONS.ATTEMPT_VIEW);
+  if (xem.all) return null;
+  const laHv = donVi === 'hoc-vien';
+  const cs = classScopeSql(xem, 'c');
+  return new Set((db().prepare(`SELECT x.id FROM ${laHv ? 'students x JOIN students s ON s.id = x.id' : 'assessment_attempts x JOIN students s ON s.id = x.student_id'}
+      WHERE x.id IN (${DS_JSON}) AND (s.branch_id IN (${DS_JSON}) OR EXISTS (SELECT 1 FROM enrollments e JOIN classes c ON c.id = e.class_id
+        WHERE e.student_id = s.id AND ${cs.sql} AND (e.status = 'active' OR NOT EXISTS (SELECT 1 FROM enrollments d WHERE d.student_id = s.id AND d.status = 'active'))))`)
+    .all(JSON.stringify(ids), JSON.stringify(xem.branchIds), ...cs.params) as { id: number }[]).map((r) => r.id));
+}
+
 /** Danh sách của MỘT ô — tính lại bằng chính `tinh`, nên danh sách luôn đúng bằng con số (G-10). */
 export function oTongHop(p: Principal, f: FilterTongHop & { khoa: string; cot: string }, goc: Principal = p):
-  { n: number; tieuDe: string; rows: MetricRow[]; bangLuot?: boolean; kieu?: 'luot' | 'bai-thuong'; knNhan?: string | null; nguong?: number | null; cachTinh?: string | null; chiNhanh?: string | null; chiDoc?: boolean } {
+  { n: number; tieuDe: string; rows: MetricRow[]; bangLuot?: boolean; kieu?: 'luot' | 'bai-thuong'; knNhan?: string | null; nguong?: number | null; cachTinh?: string | null; chiNhanh?: string | null } {
   /* PT-LOP-THUONG: tra cả cột Excel cũ (Checkpoint, Mini Test, Xử lý lớp thường) — đường / link cũ vẫn mở panel cũ, không lỗi. */
   /* Phân tích V2 · Chi nhánh lớp thường: ô "Đạt Test" = HỢP hai ô đạt của bảng (Progress "Đạt hết" + Final "Từ 70%") — cùng tập, không tính lại. */
   const hop = f.ct === 'thuong' && f.cot === 'dat-test' ? ['gk-dat', 'ck-dat'] : null;
@@ -382,8 +395,8 @@ export function oTongHop(p: Principal, f: FilterTongHop & { khoa: string; cot: s
       const muc = r.phanLoai.get(cotDef.donVi === 'dot-test' ? row.id : em?.get(row.id)?.id ?? 0)?.loai;
       return muc?.startsWith('sos') ? { ...row, sub: [row.sub, `SOS ${muc.slice(3)}`].filter(Boolean).join(' · ') } : row;
     });
-    const chiDoc = !(f.branchId ? can(goc, PERMISSIONS.ATTEMPT_VIEW, { branchId: f.branchId }) : scopeFor(goc, PERMISSIONS.ATTEMPT_VIEW).all);
-    return { n: ids.length, tieuDe, rows, chiDoc };
+    const mo = dongMoHoSo(goc, cotDef.donVi, ids);
+    return { n: ids.length, tieuDe, rows: mo ? rows.map((row) => (mo.has(row.id) ? row : { ...row, href: '' })) : rows };
   }
   const rows = rowsFor(cotDef.donVi, ids);
   if (cotDef.donVi === 'case') return { n: ids.length, tieuDe, rows };

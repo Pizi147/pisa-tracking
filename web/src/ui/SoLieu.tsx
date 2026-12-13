@@ -251,7 +251,7 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
   /** GD-21: đường nguồn — `cot=caseChuaChot` / `case-chua-pa` = mở từ ô "Case chưa có PA" (hai bước đầu bật sẵn). */ nguon?: string;
   /** PANEL-V10: kỹ năng của chỉ số ("R" ở Dưới kỳ vọng · R) — cột đó trong dòng điểm có nền nhấn (cột lý do). */
   knNhan?: string | null;
-  data: { n: number; rows: DongSoLieu[]; /** N218: người xem không mở được hồ sơ ở chi nhánh này. */ chiDoc?: boolean } | null; loading: boolean; error: ApiError | null; reload: () => void; onDong: () => void;
+  data: { n: number; rows: DongSoLieu[] } | null; loading: boolean; error: ApiError | null; reload: () => void; onDong: () => void;
   cachTinh?: ReactNode; trong?: string;
 }) {
   const { homNay } = useNgayNghiepVu();
@@ -387,7 +387,7 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
   };
   /* 6c-2 (PTA 28/10, "một danh sách một kiểu mở" + tách nút làm việc / link xem hồ sơ): MỌI dòng có link "Hồ sơ" CÙNG một chỗ — cuối dòng 1 — là link đổi trang
      tới hồ sơ (BO-MUI-TEN 28/10: chữ thay ký hiệu mũi tên — tên em nằm trong nút mở nên không làm link được); thân dòng chỉ bấm được khi có việc mở tại chỗ; dòng chỉ đọc thì thân không bấm. Không còn dòng mà cả dòng là link. */
-  const nutHoSo = (r: DongSoLieu) => !data?.chiDoc && (
+  const nutHoSo = (r: DongSoLieu) => !!r.href && (   // N218: href rỗng = HV ngoài chi nhánh gán
     <Link to={r.href} aria-label={t('Mở hồ sơ {ten}', { ten: r.em?.ten ?? r.title })} title={t('Mở hồ sơ {ten}', { ten: r.em?.ten ?? r.title })}
       className="flex min-h-[44px] shrink-0 pl-2 pr-4 pt-2.5 text-[13px] font-semibold leading-6 text-[color:var(--accent)] no-underline hover:underline">
       {t('Hồ sơ')}

@@ -38,4 +38,9 @@ export const EN_BPXL = {
   'Việc của GV, Head': 'Teacher or Head task',
   'Thi lại huỷ điểm đã có — Head hoặc GV kỹ năng đó làm.': 'A retake cancels the existing score — the Head or the skill teacher does it.',
   '{nhan} đã có điểm — nhờ Head xoá.': '{nhan} already has scores — ask the Head to delete it.',
+  'Phân tích: chỉ bảng Test + SOS, không có điểm.': 'Analysis: only the Test + SOS table, without scores.',
+  'Bảng Test + SOS theo chi nhánh (chỉ xem, không có điểm).': 'Test + SOS table by branch (view only, no scores).',
+  'Số Test + SOS': 'Test + SOS figures',
+  'Ô <b>Chi nhánh</b> mặc định chi nhánh của bạn; chọn chi nhánh khác hoặc tất cả.': '<b>Branch</b> defaults to your branch; pick another branch or all.',
+  'Bấm một số để xem danh sách.': 'Click a figure to see the list.',
 } as const;
