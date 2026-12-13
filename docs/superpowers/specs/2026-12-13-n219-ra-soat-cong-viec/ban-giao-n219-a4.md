@@ -51,4 +51,6 @@ Session code `n219-a4` · nhánh `claude/n219-a4-c14055` · Opus 5.5 high. Cập
   Nhật ký `hoc_tiep:*` lần đó ở lại làm dấu hạn đã dời (không nơi nào đọc theo `luc` nữa). A4-9.
 - Hoàn tác Học tiếp ĐỔI LỚP (`hoanTacChuyenNgay.ts` bản chụp `viec_han_lan`): + `hoc_tiep:*` theo Case / PA của em — không nhật ký mồ côi. A4-10.
 - `lanThiMoi` chỉ theo ngày thi LẦN SAU (thi thật / dự kiến), bỏ rơi về `ended_at`: Kết thúc học khi chưa có lịch thi lần sau không làm panel mất Học tiếp. A4-11.
+- Check chung #2897 + #2896 đỏ DEPLOY-1c / 2a / 2g, SO-4b (DB mới chạy migrate vẫn ghi khoá → migrate đổi dòng): khoá `pr_n219_han_hoc_tiep` ghi sẵn ở `seed/duLieuNen.ts`
+  (mẫu `KHOA_CHU_CASE_LOP_MOI`; seed + initBanChinh) + danh sách khoá được có `ops/kiemSauInit.ts` + `banChinh.tests.ts`. DB cũ vẫn ghi khoá ở lần chạy đầu.
 
