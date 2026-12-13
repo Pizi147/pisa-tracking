@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 13/12 khuya — A0 N219 xong: `docs/superpowers/specs/2026-12-13-n219-ra-soat-cong-viec/01-bang-ra-soat.md` (khuôn + nguyên nhân + A1–A5 lập lại), CHỜ chủ SP duyệt khuôn mục 1; `00-ke-hoach.md` luồng A thay bằng mục 4 của bảng (B, C giữ). Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878 #2879 #2881 #2883 #2885 #2886.
+Cập nhật: 14/12 — chủ SP DUYỆT khuôn N219 (việc chưa tới hạn ở lại GV cũ hết) + "cái nào song song cứ giao". Đã giao 5 session song song: `n219-a1` (N213a + N215 + dọn) · `n219-a2` (Case/PA theo khuôn + thay #2882) · `n219-a4` (thi thật theo lần thi N216 + hạn Học tiếp) · `tb3-nhac-viec` (luồng B) · `n218-sos-cn` (luồng C). Prompt: `docs/superpowers/specs/2026-12-13-n219-ra-soat-cong-viec/02-prompt-n219.md` (A) + `00-ke-hoach.md` mục 6 (B, C). A3 sau A2 merge · A5 sau cùng. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878 #2879 #2881 #2883 #2885 #2886.
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -23,11 +23,11 @@ Cập nhật: 13/12 khuya — A0 N219 xong: `docs/superpowers/specs/2026-12-13-n
 | #2881 mockup Nhắc việc (N209/N211) | — | ĐÃ MERGE 13/12 (chủ SP duyệt), session archive | Giao PR-TB3 code nút + hộp + pop-up + chuông theo `thiet-ke/2026-12-12-nhac-viec/` SAU khi TB2 #2886 merge |
 | #2885 N204 A2 tuần MT gốc | — | ĐÃ MERGE 13/12 (check 7002), session archive | — |
 | #2886 TB2 phân loại tin (N209) | — | ĐÃ MERGE 13/12 (check đạt 6998); luật cũ L43/L44/L44a/LG-11/K5-16 đã ghi "Thay bởi N209" | Giao PR-TB3 code Nhắc việc theo mockup #2881 |
-| #2882 N207/N208 người làm việc Case | n207-nguoi-lam-viec-a70c21 · claude/n207-nguoi-lam-viec-a70c21 (7a6004824, sạch) | Check 7001/7002, đỏ duy nhất banChinh PR-Z2 đã sửa (commit 7a6004824), chưa chạy lại riêng banChinh + prN207. Còn nháp | **CHẶN bởi N217** (Case lớp cũ giữ GV cũ): soát "chủ tạm" theo N217 trước; rồi chạy banChinh + prN207 → ready → chủ SP duyệt |
+| #2882 N207/N208 người làm việc Case | n207-nguoi-lam-viec-a70c21 (không ghi vào) | Nháp, sẽ ĐÓNG khi PR A2 mở | `n219-a2` lấy nhánh, bỏ ① + `prN207`, giữ ② + N208 |
 | #2883 N204 C + N212 | — | ĐÃ MERGE 13/12 (check 7004 + kiểm sau rebase 506) | Giao PR D (N206 Q1–Q7) — nay mở được; 3 [XM] ở Việc để sau 13/12 |
 
-- ĐỢT 13/12: luồng A N219 — A0 xong (bảng trên) → chủ SP duyệt khuôn → session `n219` A1 sửa gấp N213a + N215 · A2 Case/PA + #2882 · A3 việc GV khác + N214 · A4 thi thật theo lần thi N216 · A5 N206 + migrate dọn · luồng B PR-TB3 Nhắc việc (song song) · luồng C N218 + BPXL bình luận 403 (song song). Prompt B, C ở mục 6 tệp kế hoạch.
-- Hàng check: trống — n207 chờ soát N217 (N219). Session cũ (id local_…): A 74415bbc · C ad99d2a5 · tb-may-chu ee87837c · tb-mockup b40b8b4d · n207 19fa966a — ở tài khoản mới không nhắn được, mở session mới trong worktree.
+- ĐỢT 13/12: 5 session song song (trên). Hàng check: xếp lượt theo thứ tự session nhắn "sẵn sàng check", cả máy MỘT check. Merge A theo thứ tự A1 → A2 → A4 (cùng sửa `luatLoTrinh.ts` khác đoạn). A2 mở PR mới "thay #2882" → PTA đóng #2882. PTA chạy `/code-review high` cho A2, A4; `/security-review` cho C.
+- Hàng check: trống lúc giao (14/12). Session cũ ở tài khoản cũ (không nhắn được): A 74415bbc · C ad99d2a5 · tb-may-chu ee87837c · tb-mockup b40b8b4d · n207 19fa966a.
 - Không đẩy sang cloud: check cần bản chép thật `D:\Github\pisa-mig\mig.sqlite`, Playwright + phông cục bộ; WIP chưa commit nằm trên đĩa.
 - Thiết kế thông báo: `docs/superpowers/specs/2026-12-11-thong-bao-nhac-viec-design.md`. N206 Q6: dọn 128 Case thiếu mô tả > 14 ngày lúc deploy.
 - ~18/12: xoá DB Turso `pisatracking-261210` — chủ SP tự làm. Đợt tốc độ tiếp: chờ log Netlify 24h sau deploy.

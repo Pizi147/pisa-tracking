@@ -1,0 +1,169 @@
+# N219 — prompt giao session code (PTA, 13/12)
+
+Chủ SP 13/12 đã duyệt khuôn ở mục 1 của `01-bang-ra-soat.md`, kể cả việc chưa tới hạn ở lại GV cũ. Chủ SP nói: "Duyệt, làm PR đầu" và "cái nào làm được song song cứ giao session con".
+
+**Chạy song song ngay**
+- A1, A2, A4: mỗi PR một session, một worktree.
+- B (Nhắc việc) và C (N218): prompt ở mục 6 của `00-ke-hoach.md`.
+
+**Chờ**
+- A3 chờ A2 merge, vì cùng sửa quyền theo việc trong `permissions.ts`.
+- A5 chờ A2, A3, A4 merge, vì migrate dọn cần logic mới.
+
+**Phân chia so với mục 4 của bảng rà**
+- Phần dọn N215 chuyển từ A5 về A1.
+- Phần Học tiếp (hạn Case / PA) chuyển từ A2 sang A4.
+
+**Ba PR A cùng sửa `luatLoTrinh.ts`**, mỗi PR ở một đoạn khác nhau:
+- A1: rút nguồn Báo PH.
+- A2: đoạn `nguoiNhan` và `banGiaoPaQuyChe`.
+- A4: nhánh thi thật / Học tiếp.
+
+Mỗi session chỉ sửa đoạn của mình. Trước khi mở PR, rebase lên `origin/main`. PTA merge theo thứ tự A1 → A2 → A4.
+
+## 0. Luật chung cho mọi session A
+**Đọc trước khi làm**
+- `CLAUDE.md`.
+- `plan.md` 9.0 (phần chung).
+- `grep -n "^| N83 \|^| N140 \|^| N21[3-9] " plan.md`.
+- `docs/superpowers/specs/2026-12-13-n219-ra-soat-cong-viec/01-bang-ra-soat.md`, đọc cả tệp: khuôn, nguyên nhân, bảng nguồn × sự kiện.
+
+**Khuôn đã duyệt**
+- Việc gắn với lớp, lượt, lần thi nơi nó phát sinh.
+- Sự kiện HV xảy ra sau đó không đổi người giữ, không đổi hạn.
+- Việc kết thúc bằng một trong ba cách: làm xong, máy huỷ có lý do, hoặc bàn giao sau kỳ cuối.
+- Quyền đi cùng việc.
+- Việc mới gắn với ngữ cảnh mới.
+- Một hàm "lớp hiện tại".
+
+Nếu gặp chỗ trái khuôn: ghi `[XM]`, nhắn PTA Plan. Không tự đổi luật.
+
+**Skill**
+- `karpathy-guidelines`.
+- `superpowers:systematic-debugging`: tái hiện trên bản chép trước khi sửa.
+- `superpowers:test-driven-development`: mỗi ô ✗ của bảng rà có một phép kiểm đỏ trước, rồi mới sửa.
+- `ponytail` mức full; chạy `/ponytail-review` trước khi mở PR.
+- PR có sửa web: gõ `/ponytail lite` đầu phiên, dùng impeccable `harden` / `polish` trong phạm vi PR.
+
+**Bản chép DB thật**
+- `D:\Github\pisa-mig\mig.sqlite` CHỈ ĐỌC: chép ra scratchpad rồi mới mở.
+- Ghi số trước → sau (đếm theo bảng rà) vào mô tả PR.
+
+**Tốc độ và compute**
+- Đường API bị đổi phải có trần câu ở `server/src/tests/tocDoDuong.ts`.
+- PR chạm `/my-work` ghi số câu trước → sau.
+
+**Check**
+- Xong thì nhắn PTA Plan "sẵn sàng check", chờ tới lượt mới chạy `npm run check`: cả máy chỉ một check một lúc.
+- Chỉ báo "đạt" khi EXIT 0 và mọi bước `kiem-*` đều qua.
+
+**Không được làm**
+- Không merge, không deploy.
+- Không commit ảnh.
+- Không ghi vào worktree khác.
+- Tệp tạm để ở scratchpad.
+
+**Bàn giao:** ghi ngắn vào `ban-giao-<tên session>.md` trong thư mục này ở mỗi mốc.
+
+## A1 — `n219-a1` · Opus 5.5 · high (phương án B: Sonnet 5.5 · high)
+```
+Việc: N219 A1 — sửa gấp N213a + N215 (+ dọn N215). Đọc mục 0 + A1 của docs/superpowers/specs/2026-12-13-n219-ra-soat-cong-viec/02-prompt-n219.md.
+```
+**1. N213a: Case khác chương trình không xác nhận được**
+- Hiện trạng: panel lấy nhóm nguyên nhân theo chương trình GỐC của Case. Ví dụ FOU: môn G lưu chủ đề `writing`, nhóm G+V. Máy chủ lại kiểm theo chương trình của lộ trình hiện tại (BE): `sosAuto.ts:417–423`, `ct` lấy từ `learning_cycles.programme_code` → `maNhomHopLe`. Kết quả là máy chủ trả 400.
+- Sửa: tạo MỘT hàm "chương trình của Case", lấy theo nơi phát sinh (lượt / lớp của Case).
+- Dùng hàm này cho mọi chỗ gọi `maNhomHopLe` / `kiemNoiDungCase` / `caseTopicLabel`:
+  - `sosAuto.ts` :366 và :423;
+  - `cases.ts` :1504 và :1574;
+  - `nguyenNhanO.ts` :55;
+  - panel (web), nếu panel đang tự tính riêng.
+- Tái hiện trên bản chép: Case 1513 và 1517 (G). Case 1516 (L) chưa rõ nguyên nhân, cần tìm.
+- Kiểm 23 Case mở gốc FOU, lộ trình BE: sau khi sửa, cả 23 phải xác nhận được.
+- Bấm thử bằng Playwright: GV phụ trách xác nhận Case 1513 trên bản chép.
+- Nếu GV vẫn bị chặn vì quyền (GV cũ, lớp đã kết thúc): KHÔNG sửa quyền ở PR này (quyền thuộc A2), ghi `[XM]` và báo PTA.
+
+**2. N215: việc Báo PH Progress sinh sai**
+- Hiện trạng: lượt Progress `planned` (HV không làm, ô điểm trống) vẫn sinh tín hiệu → Case → nguồn `bao_ph_tvv` → việc TVV. Ví dụ: lượt 3134, nguồn 764, việc 388.
+- Sửa:
+  - Không sinh nguồn khi HV không có điểm Progress nào ở lượt đó (luật N215: chỉ sinh khi HV CÓ điểm ở lớp đang học).
+  - Rút nguồn chưa làm (máy huỷ, ghi lý do) khi HV rời lớp của lượt (lên lớp, chuyển lớp) và khi lớp kết thúc.
+  - Đường rút hiện chỉ có ở nhánh sau thi thật, `luatLoTrinh.ts:532`. Nhánh lớp kết thúc đang bỏ qua (`regular.ts:1101`).
+  - Dòng việc hiện lớp CỦA LƯỢT, không hiện lớp hiện tại.
+- Soát mọi đường sinh nguồn: `server/src/yThuc/baoPhTvv.ts`, `phoiHop.ts`, `tuyen.ts`, `xuLy.ts`, `classes/lienPhongBan.ts`, `duyet/loaiYeuCau.ts`, hàm đêm. Mục tiêu: không đường nào sinh lại nguồn đã rút.
+- Migrate `prN215` dọn nguồn sai. Đếm ngày 11/12: 48 nguồn đang chờ, gồm 33 nguồn của lớp đã kết thúc và 14 nguồn của lượt chưa làm.
+  - Chạy thử trên bản chép, ghi số trước → sau.
+  - Có khoá để chỉ chạy một lần.
+  - Không đụng nguồn đã làm.
+
+**Đo:** số câu `/my-work` của TVV trước → sau.
+
+## A2 — `n219-a2` · Opus 5.5 · high (phương án B: Sonnet 5.5 · high)
+```
+Việc: N219 A2 — Case / PA theo khuôn + nhận lại nhánh #2882. Đọc mục 0 + A2 của docs/superpowers/specs/2026-12-13-n219-ra-soat-cong-viec/02-prompt-n219.md.
+```
+**Bỏ năm đường tự đổi chủ hoặc người làm** (bảng rà mục 2, dòng N217):
+1. `lopChuCase`: hiện Case / PA sinh SAU ngày chuyển, từ lượt lớp cũ, lại thuộc GV lớp mới. Sửa: thuộc người giữ phần đó ở lớp cũ lúc lượt.
+2. Migrate `prChuCaseLopMoi`: chắc chắn không chạy lại. Phần dọn dữ liệu cũ để A5 làm.
+3. `banGiaoPaQuyChe` (`luatLoTrinh.ts`, nhánh FT → FT): không đổi người làm PA ngay. PA ở lại GV cũ tới hết kỳ cuối rồi mới bàn giao.
+4. `giuKetQua.ts:72`: người giữ Kết quả PA của kỳ chưa tới hạn là chủ Case / PA, không phải GVBM lớp hiện tại.
+5. N140 thả sớm (`hanChuyenLop.ts`: `kyCuoiXong` :174, `banGiaoCaseCho` :216, `giuVaTha` :324). Case 237 bị thả ngay khi chuyển lớp 05/12, dù PA tutor 245 còn kỳ quá hạn 21/11.
+   - Tái hiện trên bản chép trước khi sửa.
+   - Chỉ thả khi GV cũ đã làm xong kỳ cuối. Tới ngày cuối kỳ mà chưa làm thì chưa tính là xong.
+
+**Quyền theo việc**
+- `permissions.ts:572` (`coreDangHoc`): GV đang giữ Case / PA vẫn làm được việc đó khi em đã rời lớp hoặc lớp đã kết thúc. Hiện GV chỉ còn quyền này trong 30 ngày.
+- Viết thành một hàm dùng lại được, vì A3 sẽ mở rộng hàm này cho các việc khác.
+- GV cũ mất vai: Head làm thay. Được cấp lại vai: việc về lại đúng GV đó (N140, 07/12). Kiểm lại hai ý này, chưa có thì làm.
+
+**Sau khi bàn giao**
+- GV mới chọn Tiếp tục hoặc Dừng hẳn. Hạn tính lại từ ngày nhận.
+- Không còn trường hợp nào việc quá hạn ngay ở người mới.
+
+**#2882** (nhánh `claude/n207-nguoi-lam-viec-a70c21`, commit 7a6004824, có cả ở máy và ở origin)
+- Tạo nhánh mới từ nhánh đó, rebase lên `origin/main`.
+- Bỏ ① "chủ tạm" khi ghi phân công, và bỏ migrate `prN207`: cả hai trái N217.
+- Giữ ② (kỳ quá hạn thuộc người giữ lúc hạn) và N208.
+- Mở PR mới, ghi "thay #2882". PTA sẽ đóng #2882.
+- KHÔNG ghi vào worktree `.claude/worktrees/n207-nguoi-lam-viec-a70c21`.
+
+**Đo và rà**
+- Đo `/my-work` (GV, Head) trước → sau.
+- PTA sẽ chạy `/code-review high`, nên mô tả PR ghi rõ từng đường đã bỏ, kèm phép kiểm của đường đó.
+
+## A4 — `n219-a4` · Opus 5.5 · high (phương án B: Sonnet 5.5 · high)
+```
+Việc: N219 A4 — thi thật theo lần thi (N216) + hạn Case / PA khi Học tiếp. Đọc mục 0 + A4 của docs/superpowers/specs/2026-12-13-n219-ra-soat-cong-viec/02-prompt-n219.md.
+```
+**Hiện trạng**
+- Học tiếp dùng lại lộ trình cũ (cycle).
+- Việc thi thật và Bước tiếp có khoá `thi_that:{cycle}`. Kết quả lần 2 ghi đè cùng bộ cột của lần 1.
+- Lần 2 mở ra panel Bước tiếp của lần 1 (vì `buoc_tiep = hoc_tiep` vẫn còn), nên không có đường nhập kết quả lần 2.
+- "Xong 1/2" là tuyến giả do web dựng (`web/src/modules/congViec/MucViecCon.tsx:40`).
+- Ví dụ thật: Nguyễn Phúc Gia Bảo, CP FT 131, thi 12/12, panel lại hiện Học tiếp 29/11. Ngày 11/12 có 4 HV ở tình huống này.
+
+**Sửa**
+- Khoá việc và kết quả theo LẦN THI. Kết quả của lần trước giữ nguyên làm lịch sử.
+- Lần thi mới mở panel nhập kết quả, rồi đến Bước tiếp của chính lần đó.
+- Bỏ tuyến giả "1/2".
+- Nếu phải đổi lược đồ: có migrate cho 4 HV hiện có, chạy thử trên bản chép.
+
+**Học tiếp: hạn Case / PA**
+- Hiện Case hiện lại với hạn gốc nên quá hạn ngay.
+- Sửa: Case / PA bị ẩn trong lúc chờ Bước tiếp, hạn tính lại từ ngày chọn Bước tiếp.
+- Người giữ vẫn là GV cũ, theo khuôn.
+
+**Kiểm**
+- Bấm thử Playwright: một HV Học tiếp 2 lần, nhập kết quả và chọn Bước tiếp ở mỗi lần.
+- Chụp ảnh trước → sau của panel, cả màn 1440 + 375, tối. Ảnh để ở scratchpad.
+- Không đổi bố cục, dùng panel sẵn có.
+
+## A3, A5 — PTA soạn sau
+- **A3** (sau khi A2 merge):
+  - Các việc GV khác theo khuôn, chưa tới hạn vẫn ở lại GV cũ: Phối hợp SOS, việc chính SOS, Ý thức, Hỏi tình hình, Mini Test (khi không có Người dạy nhóm).
+  - Mở rộng quyền theo việc.
+  - Một hàm "lớp hiện tại / gần nhất" (N214).
+  - Sửa `LIMIT 1` không có ORDER BY.
+- **A5** (sau khi A2, A3, A4 merge):
+  - N206 Q1–Q4, Q7.
+  - Migrate dọn: Case bị đổi chủ sai (193), 23 Case FOU → BE nếu còn.
+  - N206 Q6.
