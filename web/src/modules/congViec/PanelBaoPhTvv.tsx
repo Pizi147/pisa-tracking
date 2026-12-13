@@ -46,7 +46,7 @@ type ViecBaoPh = {
   /** TUYEN-2: việc TVV sinh thẳng từ nguồn (Trao đổi gia đình · Progress · Final) — KHÔNG phải Trao đổi với PH sau Meeting. */
   nguonTvv?: boolean;
   /** N219 A5 · N206 Q4: việc Trao đổi với PH khác đang mở của cùng em, mình giữ — "Cùng báo". */
-  cungEm?: { id: number; nguon: string }[];
+  cungEm?: { id: number; nguon: string; han: string | null }[];
   /** TINH-HINH: việc "Trao đổi với PH · Tình hình học tập" (GV báo) — bối cảnh = người gửi + nội dung, không có vi phạm. */
   tinhHinhId?: number | null;
   /** Q-RL2c: việc người dùng đã bỏ, người xem có quyền → nút Khôi phục. */
@@ -295,7 +295,8 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
             {v.cungEm.map((x) => (
               <label key={x.id} className="flex min-h-[44px] items-center gap-2 text-[13px] sm:min-h-[28px]">
                 <input type="checkbox" checked={!khongCung.has(x.id)} onChange={(ev) => setKhongCung((s) => { const n = new Set(s); if (ev.target.checked) n.delete(x.id); else n.add(x.id); return n; })} />
-                {t('Trao đổi với PH · {bac}', { bac: dich(x.nguon) })}
+                <span className="min-w-0 flex-1">{t('Trao đổi với PH · {bac}', { bac: dich(x.nguon) })}</span>
+                {x.han && <ChipHan chuThuong loai="viec-van-hanh" han={x.han} />}
               </label>
             ))}
           </fieldset>

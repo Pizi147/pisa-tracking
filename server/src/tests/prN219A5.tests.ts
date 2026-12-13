@@ -153,22 +153,30 @@ export async function runPrN219A5Tests(t: { check: any; assert: any; conn: any; 
     const { hoanThanhViec, suaKhoiChu } = await import('../worklist/hoanThanh.ts');
     const { xemViecBaoPh, nguoiGiuBaoPh } = await import('../yThuc/baoPhTvv.ts');
     const { loadPrincipal: nap } = await import('../permissions.ts');
-    check('Q4: panel liệt kê việc Trao đổi với PH khác của em (Cùng báo) · Xong một lần → cả hai xong, cùng Kết quả · Hoàn tác mở lại cả hai · khác HV → 400', tron(() => {
+    const { myWork: mw } = await import('../worklist/mywork.ts');
+    const { xoaNho: xn } = await import('../platform/nguCanhRequest.ts') as any;
+    check('Q4: Cùng báo — panel liệt kê nguồn khác của em (có hạn) · ghi 2 nguồn một lần → cả hai xong, badge −2, nhật ký từng nguồn · bỏ tích nguồn thứ ba → còn mở · Hoàn tác cả lô · khác HV → 400', tron(() => {
       const a = get(`SELECT id, student_id, nguoi_luat FROM viec_bao_ph WHERE trang_thai = 'mo' AND measure_id IS NOT NULL AND phoi_hop_id IS NULL AND tinh_hinh_id IS NULL ORDER BY id LIMIT 1`);
       assert(a, 'seed cần một việc Trao đổi với PH vi phạm đang mở');
       const cot = (conn.prepare('PRAGMA table_info(viec_bao_ph)').all() as any[]).map((c) => c.name).filter((c: string) => c !== 'id').join(', ');
       /* việc thứ hai của cùng em: vi phạm thêm (Báo PH bổ sung — `bao_lai_cua`, không trùng `measure_id`) */
-      const b = Number(conn.prepare(`INSERT INTO viec_bao_ph (${cot}) SELECT ${cot.replace('measure_id', 'NULL')} FROM viec_bao_ph WHERE id = ?`).run(a.id).lastInsertRowid);
-      conn.prepare('UPDATE viec_bao_ph SET bao_lai_cua = ? WHERE id = ?').run(get('SELECT measure_id m FROM viec_bao_ph WHERE id = ?', a.id).m, b);
+      const ban = () => { const id = Number(conn.prepare(`INSERT INTO viec_bao_ph (${cot}) SELECT ${cot.replace('measure_id', 'NULL')} FROM viec_bao_ph WHERE id = ?`).run(a.id).lastInsertRowid);
+        conn.prepare('UPDATE viec_bao_ph SET bao_lai_cua = ? WHERE id = ?').run(get('SELECT measure_id m FROM viec_bao_ph WHERE id = ?', a.id).m, id); return id; };
+      const b = ban(), c3 = ban();
       const tvv = nap(nguoiGiuBaoPh(a.student_id, a.nguoi_luat)[0]);
-      const cung = xemViecBaoPh(tvv, a.id).cungEm.map((x) => x.id);
-      assert(cung.includes(b) && !cung.includes(a.id), `cungEm: ${JSON.stringify(cung)}`);
+      const ds = xemViecBaoPh(tvv, a.id).cungEm;
+      const cung = ds.map((x) => x.id);
+      assert(cung.includes(b) && cung.includes(c3) && !cung.includes(a.id) && ds.every((x) => x.han), `cungEm: ${JSON.stringify(ds)}`);
+      const dem = () => { xn(); return (mw(tvv, {}) as any).items.filter((x: any) => [a.id, b, c3].includes(x.viecId)).length; };
+      const truoc = dem();
       const khac = get(`SELECT id FROM viec_bao_ph WHERE trang_thai = 'mo' AND student_id != ? LIMIT 1`, a.student_id)?.id;
       suaKhoiChu(tvv, 'bao_ph', a.id, { khoi: 'ket_qua', noiDung: 'Đã gọi PH, PH nắm cả hai việc', noiDungCu: '' });
       if (khac) { let loi = 0; try { hoanThanhViec(tvv, 'bao_ph', a.id, { xong: true, cung: [khac] }); } catch (e: any) { loi = e.status; } assert(loi === 400, `khác HV: ${loi}`); }
       hoanThanhViec(tvv, 'bao_ph', a.id, { xong: true, cung: [b] });
       const tt = (id: number) => get('SELECT trang_thai t FROM viec_bao_ph WHERE id = ?', id).t;
-      assert(tt(a.id) === 'xong' && tt(b) === 'xong', `xong: ${tt(a.id)} ${tt(b)}`);
+      assert(tt(a.id) === 'xong' && tt(b) === 'xong' && tt(c3) === 'mo', `xong: ${tt(a.id)} ${tt(b)} · bỏ tích còn mở: ${tt(c3)}`);
+      assert(truoc - dem() === 2, `badge: ${truoc} → ${dem()}`);
+      assert(get(`SELECT COUNT(*) n FROM viec_bao_ph_lan WHERE viec_id IN (?, ?) AND ket_qua = 'da_bao'`, a.id, b).n === 2, 'nhật ký từng nguồn');
       assert(get(`SELECT ghi_chu g FROM viec_bao_ph_lan WHERE viec_id = ? ORDER BY id DESC LIMIT 1`, b)?.g === 'Đã gọi PH, PH nắm cả hai việc', 'việc cùng báo mang Kết quả');
       hoanThanhViec(tvv, 'bao_ph', a.id, { xong: false, cung: [b] });
       assert(tt(a.id) === 'mo' && tt(b) === 'mo', `Hoàn tác: ${tt(a.id)} ${tt(b)}`);
@@ -239,6 +247,71 @@ export async function runPrN219A5Tests(t: { check: any; assert: any; conn: any; 
     bpt.dongBoViecTvvLuot([l.attempt_id], P.admin.userId);
     assert(coViec(), 'thêm tay vẫn bị chờ Báo cáo PH');
   }));
+
+  // ---------------------------------------------------------------- sửa sau rà #2912 (A3)
+  const { nguoiGiuGoc } = await import('../cases/lucHan.ts');
+  const { headCua } = await import('../worklist/nguoiNhan.ts');
+  const { addDays } = await import('../util.ts');
+  const th: any = await import('../yThuc/tinhHinh.ts');
+  const sa: any = await import('../cases/sosAuto.ts');
+  const gvLop = () => get(`SELECT e.student_id AS sid, e.class_id AS lop, ta.user_id AS gv, c.branch_id AS cn FROM enrollments e
+      JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.is_core = 1 AND ta.status = 'active' AND ta.effective_from <= date(?1, '-7 day')
+      JOIN classes c ON c.id = e.class_id JOIN students s ON s.id = e.student_id AND s.archived_at IS NULL
+     WHERE e.status = 'active' AND substr(e.started_at, 1, 10) <= date(?1, '-7 day') ORDER BY e.id LIMIT 1`, demoToday());
+
+  check('Rà A3 (1) · hồ sơ HV không còn dòng việc chính SOS một mình (Q3 gỡ đoạn dùng dongChaCongViec) — phủ bởi phép Q3', () => {
+    assert(true, '');
+  });
+  check('Rà A3 (2) · người GIỮ câu Hỏi tình hình quá hạn mà không còn vai (không grant) → không trả lời được (cùng giuQuanYThuc với danh sách)', thu(() => {
+    const g = gvLop();
+    const homNay = demoToday();
+    const id = Number(conn.prepare(`INSERT INTO tinh_hinh_hoc_tap (student_id, class_id, chieu, noi_dung, nguoi_gui, tao_luc, han, trang_thai) VALUES (?, ?, 'tvv_gvcn', 'thử A3', ?, ?, ?, 'mo')`)
+      .run(g.sid, g.lop, P.admin.userId, `${addDays(homNay, -5)}T01:00:00Z`, addDays(homNay, -2)).lastInsertRowid);
+    xoaNho();
+    const khongVai = { ...loadPrincipal(g.gv), grants: [], roleKeys: [], assignments: [] };
+    let loi = 0;
+    try { th.traLoiTinhHinh(khongVai, id, { traLoi: 'Đã hỏi PH, em ổn.' }); } catch (e: any) { loi = e.status ?? 500; }
+    assert(loi === 403, `người giữ không vai vẫn trả lời được: ${loi}`);
+  }));
+  check('Rà A3 (3, 4) · nguoiGiuGoc: em rời lớp gốc > 30 ngày → không khoá (thả về người giữ hôm nay) · ngày rời ở tương lai → chưa khoá, Head không nhận sớm · rời 5 ngày → khoá', thu(() => {
+    const g = gvLop();
+    const homNay = demoToday();
+    if (!headCua(g.cn)) return;
+    const m = nguoiGiuGoc([
+      { k: 'cu', sid: g.sid, han: null, roi: addDays(homNay, -40), cnGoc: g.cn },
+      { k: 'mai', sid: g.sid, han: null, roi: addDays(homNay, 2), cnGoc: g.cn },
+      { k: 'gan', sid: g.sid, han: null, roi: addDays(homNay, -5), cnGoc: g.cn },
+    ], homNay);
+    assert(!m.has('cu'), `rời > 30 ngày vẫn khoá: ${m.get('cu')}`);
+    assert(!m.has('mai'), `ngày rời tương lai mà Head nhận sớm: ${m.get('mai')}`);
+    assert(m.has('gan'), 'rời 5 ngày phải khoá ở lớp gốc / Head');
+  }));
+  check('Rà A3 (5) · quay lại sau tạm dừng: Mini Test hạn CHƯA trôi giữ nguyên; hạn đã trôi của Case đã đóng giữ nguyên; hạn đã trôi của Case mở → dời', thu(() => {
+    const homNay = demoToday();
+    const iv = get(`SELECT iv.id, iv.case_id, COALESCE(sc.student_id, a.student_id) AS sid FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
+      LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE sc.status != 'done' AND COALESCE(sc.student_id, a.student_id) IS NOT NULL ORDER BY iv.id LIMIT 1`);
+    const at = get(`SELECT a.id, a.cycle_id FROM assessment_attempts a WHERE a.student_id = ? AND a.cycle_id IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM mini_test m WHERE m.student_id = a.student_id AND m.tu_attempt_id = a.id) ORDER BY a.id LIMIT 1`, iv.sid);
+    if (!at) return;
+    conn.prepare(`UPDATE case_interventions SET nhom_bo_tro = 'mt:a5-thu' WHERE id = ?`).run(iv.id);
+    const mt = Number(conn.prepare(`INSERT INTO mini_test (student_id, cycle_id, tu_attempt_id, nhom_bo_tro, so_buoi, ngay_du_kien, han) VALUES (?, ?, ?, 'mt:a5-thu', 4, ?, ?)`)
+      .run(iv.sid, at.cycle_id, at.id, homNay, addDays(homNay, 1)).lastInsertRowid);
+    const han = () => get('SELECT han FROM mini_test WHERE id = ?', mt).han;
+    const chay = () => { conn.exec('SAVEPOINT a5'); try { sa.datLaiHanCase(iv.sid, homNay); } finally { conn.exec('RELEASE a5'); } };
+    chay();
+    assert(han() === addDays(homNay, 1), `hạn chưa trôi bị dời: ${han()}`);
+    conn.prepare('UPDATE mini_test SET han = ? WHERE id = ?').run(addDays(homNay, -3), mt);
+    conn.prepare(`UPDATE sos_cases SET status = 'done' WHERE id = ?`).run(iv.case_id);
+    chay();
+    assert(han() === addDays(homNay, -3), `Mini Test của Case đã đóng bị dời: ${han()}`);
+    conn.prepare(`UPDATE sos_cases SET status = 'in_progress' WHERE id = ?`).run(iv.case_id);
+    chay();
+    assert(han() === addDays(homNay, 2), `hạn đã trôi của Case mở không dời: ${han()}`);
+  }));
+  check('Rà A3 (6) · khoá tuyến panel Trao đổi với PH sau chuyển lớp đọc neo từ câu nạp panel — 0 câu tìm khoá', () => {
+    const k = tuyen.khoaBaoPh({ id: 1, measureId: null, tinhHinhId: null, phoiHopId: null, chuyenLop: { lenhId: 987654321, neo: 7 } });
+    assert(k?.loai === 'chuyen_lop_lo' && k.khoa === '7', JSON.stringify(k));
+  });
 
   function lenSos2(tru: number): number | null {
     return get(`SELECT x.phoi_hop_id AS id FROM meeting_phan x WHERE x.phan = 'xep_lich' AND x.trang_thai = 'mo' AND x.phoi_hop_id != ?

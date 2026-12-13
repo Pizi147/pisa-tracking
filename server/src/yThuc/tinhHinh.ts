@@ -216,7 +216,8 @@ export function boRutTinhHinh(p: Principal, id: number): { ok: true } {
 const giuLucHan = (p: Principal, r: { id: number; student_id: number; class_id: number | null; han: string; trang_thai: string }) => {
   if (r.trang_thai !== 'mo') return false;
   const g = r.class_id ? db().prepare(`SELECT ${ROI_LOP_SQL('?1', '?2')} AS roi, (SELECT c_g.branch_id FROM classes c_g WHERE c_g.id = ?2) AS cn_goc`).get(r.student_id, r.class_id) as any : null;
-  return nguoiGiuTinhHinh([{ id: r.id, student_id: r.student_id, han: r.han, roi: g?.roi ?? null, cn_goc: g?.cn_goc ?? null }], demoToday()).get(r.id) === p.userId;
+  /* rà A3 (2): người giữ vẫn đòi vai thật phủ chi nhánh em — CÙNG `giuQuanYThuc` với `coTheTraLoi` (danh sách). */
+  return giuQuanYThuc(p, r.student_id, nguoiGiuTinhHinh([{ id: r.id, student_id: r.student_id, han: r.han, roi: g?.roi ?? null, cn_goc: g?.cn_goc ?? null }], demoToday()).get(r.id));
 };
 /** Người giữ câu hỏi đã quá hạn / em đã rời lớp lúc hỏi (khoá = id câu); không có khoá = GVCN lớp em đang học (như cũ). Một câu cho cả lô. */
 function nguoiGiuTinhHinh(rows: readonly { id: number; student_id: number; han: string; roi: string | null; cn_goc: number | null }[], homNay: string): Map<number, number> {

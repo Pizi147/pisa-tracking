@@ -997,12 +997,12 @@ const XL_CUA_VI_PHAM = (v: string) => `(SELECT MAX(mv.measure_id) FROM measure_v
 export const tuyenTheoKhoa = (p: Principal, k: KhoaTuyen | null): Tuyen | null => { const t = k ? dungTuyenLo(p, [k])[0] ?? null : null; return t ? kemCha(p, t) : null; };
 export const tuyenCuaViec = (p: Principal, loai: LoaiViecTuyen, id: number): Tuyen | null => tuyenTheoKhoa(p, khoaCuaViec(loai, id));
 /** Khoá tuyến từ panel Trao đổi với PH đã đọc (`xemViecBaoPh`): lần xử lý / báo lại / tình hình đọc thẳng; việc sau Phối hợp cần lượt → một câu. */
-export function khoaBaoPh(v: { id: number; measureId: number | null; tinhHinhId: number | null; phoiHopId: number | null; boiCanh?: { xuLyId?: number | null }; chuyenLop?: { lenhId: number } | null }): KhoaTuyen | null {
+export function khoaBaoPh(v: { id: number; measureId: number | null; tinhHinhId: number | null; phoiHopId: number | null; boiCanh?: { xuLyId?: number | null }; chuyenLop?: { lenhId: number; neo?: number } | null }): KhoaTuyen | null {
   const xl = v.measureId ?? v.boiCanh?.xuLyId ?? null;
   if (xl) return { loai: 'vi_pham', khoa: String(xl) };
   if (v.tinhHinhId) return { loai: 'tinh_hinh', khoa: String(v.tinhHinhId) };
   /* LPB-0 · N219 A3 (mục 6, [XM] #2883): tuyến KHUNG của lần chuyển (khoá = lệnh nhỏ nhất của lô, như `viecChinhLenh`) — cùng tuyến panel vẽ, không dựng tuyến riêng một em. */
-  if (!v.phoiHopId && v.chuyenLop) return { loai: 'chuyen_lop_lo', khoa: String((db().prepare(`SELECT MIN(y.id) AS neo FROM lenh_chuyen_lop x
+  if (!v.phoiHopId && v.chuyenLop) return { loai: 'chuyen_lop_lo', khoa: String(v.chuyenLop.neo ?? (db().prepare(`SELECT MIN(y.id) AS neo FROM lenh_chuyen_lop x
       JOIN lenh_chuyen_lop y ON y.lop_nguon_id = x.lop_nguon_id AND y.ngay_ra_lenh = x.ngay_ra_lenh WHERE x.id = ?`).get(v.chuyenLop.lenhId) as any)?.neo ?? v.chuyenLop.lenhId) };
   return v.phoiHopId ? khoaCuaViec('phoi_hop', v.phoiHopId) : null;
 }
