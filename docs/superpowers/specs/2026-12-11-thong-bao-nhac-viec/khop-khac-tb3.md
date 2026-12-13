@@ -29,6 +29,7 @@ Phần chuông mới + "Xem tất cả" (N211) + tab "(n)" = PR B2 riêng (nối
 | Làm một việc gấp | Công việc → tìm dòng → panel | nút → dòng → panel tại chỗ (không đổi trang) |
 | Biết tin mới | mở chuông | + pop-up 6 s trên nút; bấm → mở tin / mở chuông |
 | Chuông, Công việc, badge | như cũ | như cũ (B2 đổi chuông) |
+| Bấm việc không làm tại chỗ (Nhận Case, Báo cáo PH quá hạn, Thiếu dữ liệu…) — từ Nhắc việc, link tin `?viec=` | Công việc báo sai "Việc này đã xong hoặc không còn." (+1 request tra Đã xong) | mở thẳng trang của việc (`href`), cùng luật dòng ở Công việc (`duongDoiTrang`) — PTA rà 14/12 |
 
 ## Khác / ghi chú
 
@@ -46,4 +47,5 @@ Phần chuông mới + "Xem tất cả" (N211) + tab "(n)" = PR B2 riêng (nối
 ## Phép kiểm
 
 - `TB3-1` chia 3 tab, số việc khác nhau, bỏ việc người khác + chấm chéo, thứ tự hạn.
+- `TB3-1b` Nhắc việc + Công việc: việc không làm tại chỗ đi `href` (không `/cong-viec?viec=`); `?viec=` tới việc như vậy đổi trang, không tra Đã xong / báo mất; seed: mọi dòng Nhận Case · Báo cáo PH quá hạn có trang.
 - `TB3-2` `tinChuaDoc` = tin chuông chưa đọc (bỏ tin việc, tin đã đọc), cùng thứ tự chuông, ≤ 6 dòng.

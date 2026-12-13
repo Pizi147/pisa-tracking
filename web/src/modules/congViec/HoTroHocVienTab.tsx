@@ -40,7 +40,7 @@ import type { DongTd } from './TabTheoDoi.tsx';
 /* GV-2: tab "Đang theo dõi" — mảnh riêng, tải khi mở tab (cùng lúc gọi `/my-work/theo-doi`). */
 const DsTheoDoi = lazyHop(() => import('./TabTheoDoi.tsx').then((x) => x.DsTheoDoi));
 const PanelTheoDoi = lazyHop(() => import('./TabTheoDoi.tsx').then((x) => x.PanelTheoDoi));
-import { khopBuoc, lamTaiCho, moCaDong } from './lamTaiCho.ts';
+import { duongDoiTrang, khopBuoc, lamTaiCho, moCaDong } from './lamTaiCho.ts';
 import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import { moBuocChung, type EmTuyen } from '../yThuc/moBuocChung.ts';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
@@ -396,12 +396,16 @@ export function HoTroHocVienTab() {
   const ngoai = useRef(new Map<string, WorkItem>());
   /* XM SVX (chủ SP 09/12): link thẳng `?viec=<khoá>&tt=da` tới việc đã xong — dòng tìm trong Đã hoàn thành đã tải đưa vào `ngoai`, đếm lại để `chon` tính lại. */
   const [ngoaiLan, setNgoaiLan] = useState(0);
-  /* `viec` trỏ tới việc không có panel (đường cũ, gõ tay) → như chưa chọn. */
-  const chon = useMemo(() => {
+  /* `viec` trỏ tới việc tìm thấy nhưng KHÔNG làm tại chỗ (Nhận Case, Báo cáo PH quá hạn… — link tin, Khẩn) → đổi sang trang của việc (`duongDoiTrang`, effect dưới);
+     không thấy → như chưa chọn. PTA rà 14/12: trước đây cả hai bị báo "đã xong hoặc không còn". */
+  const timThay = useMemo(() => {
     /* DON-HINH: việc mở từ chuông / link có thể không thuộc "Của tôi" — tìm cả danh sách QL đã nạp, không riêng dòng đang lọc. */
-    const x = viec ? phang(hienThi).find((y) => y.key === viec && (!nguoiCham || y.ownerId === nguoiCham)) ?? phang(hienThi).find((y) => y.key === viec) ?? [...giu.values()].find((y) => y.key === viec) ?? phang(dsGoc).find((y) => y.key === viec) ?? pdcMo.current.get(viec) ?? giaoDi.current.get(viec) ?? ngoai.current.get(viec) ?? viecPdcTheoKhoa(data?.paDangChay ?? [], viec, uid ?? null) ?? null : null;
-    return x && lamTaiCho(x) ? x : null;
+    return viec ? phang(hienThi).find((y) => y.key === viec && (!nguoiCham || y.ownerId === nguoiCham)) ?? phang(hienThi).find((y) => y.key === viec) ?? [...giu.values()].find((y) => y.key === viec) ?? phang(dsGoc).find((y) => y.key === viec) ?? pdcMo.current.get(viec) ?? giaoDi.current.get(viec) ?? ngoai.current.get(viec) ?? viecPdcTheoKhoa(data?.paDangChay ?? [], viec, uid ?? null) ?? null : null;
   }, [viec, hienThi, giu, dsGoc, data?.paDangChay, ngoaiLan]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const chon = timThay && lamTaiCho(timThay) ? timThay : null;
+  const hTrang = timThay && !chon ? duongDoiTrang(timThay) : null;
+  const doiTrang = hTrang && !hTrang.startsWith('/cong-viec?viec=') ? hTrang : null;   // href trỏ lại chính Công việc theo khoá → không vòng lặp
+  useEffect(() => { if (doiTrang) navigate(doiTrang, { replace: true }); }, [doiTrang]);   // eslint-disable-line react-hooks/exhaustive-deps
   /*
    * Danh sách vẽ: cùng bộ lọc, cộng dải dòng vừa xong. VIEC-XONG-AN (chủ SP 21/11 "công việc nhảy liên tục vị trí"; thay OV-11c CV-3 "chỉ khi panel mở"):
    * trong CÙNG bộ lọc (nguồn · khung · hạn · tab · loại) mỗi dòng giữ vị trí lần đầu thấy — lưu xong / làm một phần (hạn đổi) / tải lại / đóng panel
@@ -458,10 +462,10 @@ export function HoTroHocVienTab() {
   const taiDx = useDaXong(coMucDx && (tt !== 'chua' || dangTim) ? `/my-work/da-xong?${qsDx}` : null);
   useEffect(() => { if (taiDx.dem) setDemTim({ k: khoaTim, dem: taiDx.dem }); }, [taiDx.dem]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* XM SVX: `?viec=` (chuông, F5) không có trong việc đang mở, Đã hoàn thành chưa tải → tra MỘT việc đã xong theo khoá (1 request, chỉ khi thiếu). */
-  const traXong = !!viec && !chon && !!data && !data.scopeEmpty && !theId && !chiChamDiem && !(coMucDx && tt !== 'chua');
+  const traXong = !!viec && !chon && !doiTrang && !!data && !data.scopeEmpty && !theId && !chiChamDiem && !(coMucDx && tt !== 'chua');
   const timDx = useDaXong(traXong ? `/my-work/da-xong?khoa=${encodeURIComponent(viec!)}` : null);
   useEffect(() => {
-    const x = viec && !chon && !ngoai.current.has(viec) ? [...(taiDx.ds ?? []), ...(timDx.ds ?? [])].find((y) => y.key === viec) : undefined;
+    const x = viec && !timThay && !ngoai.current.has(viec) ? [...(taiDx.ds ?? []), ...(timDx.ds ?? [])].find((y) => y.key === viec) : undefined;
     if (!x) return;
     ngoai.current.set(x.key, x);
     setNgoaiLan((n) => n + 1);
@@ -489,7 +493,7 @@ export function HoTroHocVienTab() {
   const khongViec = (p: URLSearchParams) => { const x = new URLSearchParams(p); x.delete('viec'); x.delete('panel'); x.delete('lc'); x.delete('ln'); return x.toString(); };
   const cuon = useRef(0);
   const mo = (it: WorkItem, lc?: number, ln?: number | null) => {
-    if (!lamTaiCho(it)) { navigate(it.group === 'bao_cao_ph' ? `${it.href}&viet=1` : it.href); return; }   /* AU-GON B3-10: "Viết ›" mở thẳng panel viết (`?viet=1`, TabBaoCaoPh) */
+    if (!lamTaiCho(it)) { navigate(duongDoiTrang(it)); return; }
     if (it.key.startsWith('pdc-lop:') || data?.paDangChay?.some((x) => `action:${x.paId}` === it.key && !phang(dsGoc).some((y) => y.key === it.key))) pdcMo.current.set(it.key, it);
     const next = new URLSearchParams(params);
     next.set('viec', it.key);
@@ -767,7 +771,7 @@ export function HoTroHocVienTab() {
     if (m) moBuocChung({ loai: m[1], id: Number(m[2]) }, null, (w) => { ngoai.current.set(w.key, w); mo(w); }, (chu) => toast.push('error', chu))?.();
   };
   /* A-5 (rà luồng 30/11): `viec=` trỏ tới việc đã xong / không còn → MỘT câu chung ở mọi tab (trước: mỗi tab một kiểu, có tab im lặng). */
-  const viecMat = !!viec && !chon && !!data && !data.scopeEmpty && !theId && !(coMucDx && tt !== 'chua' && !taiDx.ds && !taiDx.loi) && !(traXong && !timDx.ds && !timDx.loi);   // XM SVX: đang tra việc đã xong — chưa báo
+  const viecMat = !!viec && !chon && !doiTrang && !!data && !data.scopeEmpty && !theId && !(coMucDx && tt !== 'chua' && !taiDx.ds && !taiDx.loi) && !(traXong && !timDx.ds && !timDx.loi);   // XM SVX: đang tra việc đã xong — chưa báo
   const baoViecMat = (
     <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-dashed px-4 py-3" style={{ borderColor: 'var(--line-strong)' }}>
       <p className="m-0 text-[14px] text-dim">{t('Việc này đã xong hoặc không còn.')}</p>

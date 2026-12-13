@@ -10,7 +10,7 @@ import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { PanelViec } from '../congViec/PanelViec.tsx';
-import { lamTaiCho } from '../congViec/lamTaiCho.ts';
+import { duongDoiTrang, lamTaiCho } from '../congViec/lamTaiCho.ts';
 import { tenBoEm } from '../congViec/DanhSachViec.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { NHAN_LOAI_VIEC, chiaNhacViec, xepNhacViec, duongThongBao, laBiTraLai, laGanHan, laKhan, moDuocThongBao, ngayNgan, nhanTin, thoiGianThongBao,
@@ -72,8 +72,9 @@ function DongViec({ it, chon, xong, onMo, onDi }: { it: Dong; chon: boolean; xon
     </>
   );
   const lop = `nv-dong${chon ? ' chon' : ''}${xong ? ' xong' : ''}`;
-  if (lamTaiCho(it) || it.group === 'score') return <li><button type="button" className={lop} aria-current={chon || undefined} onClick={onMo}>{than}</button></li>;
-  return <li><Link to={`/cong-viec?viec=${encodeURIComponent(it.key)}`} className={lop} onClick={onDi}>{than}</Link></li>;
+  /* Làm tại chỗ → panel ngay trên trang; còn lại → trang của việc (cùng luật Công việc — `duongDoiTrang`). */
+  if (lamTaiCho(it)) return <li><button type="button" className={lop} aria-current={chon || undefined} onClick={onMo}>{than}</button></li>;
+  return <li><Link to={duongDoiTrang(it)} className={lop} onClick={onDi}>{than}</Link></li>;
 }
 
 export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | undefined; tinMoi: TinMoi | undefined; dem: DemYeuCau | null | undefined }) {
