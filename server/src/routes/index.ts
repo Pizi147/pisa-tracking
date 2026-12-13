@@ -67,7 +67,7 @@ import * as khungSvc from '../worklist/khungViec.ts';
 import * as tongKetSvc from '../loTrinh/tongKet.ts';
 import * as profileSvc from '../students/profile.ts';
 import { hanhTrinhHocVien } from '../students/hanhTrinh.ts';
-import { docHet, docNhieu, thongBaoCua } from '../platform/thongBao.ts';
+import { docHet, docNhieu, thongBaoCua, tinChuaDoc } from '../platform/thongBao.ts';
 import { luiMocQuetSauGhi } from '../platform/mocHeThong.ts';
 import { nhoDoc } from '../platform/boNhoDoc.ts';
 import * as tongQuanQlSvc from '../worklist/tongQuanQl.ts';   // OV-15h1
@@ -660,9 +660,13 @@ const kemTestSapToi = (p: Principal, kq: any, branchId?: number | null) => {
   return { ...kq, testSapToi: tongQuanSvc.testSapToiCuaGv(p), ...(lopKetThuc.length ? { lopKetThuc } : {}), ...(sapToi ? { sapToi } : {}), ...(paDangChay.length ? { paDangChay } : {}) };
 };
 /** `/my-work` mặc định ("Của tôi") — route `/my-work` và phần `cuaToi` của Tổng quan (TQ-QT-NHE A2) gọi CHUNG, JSON y hệt. */
-const viecCuaToi = (p: Principal, branchId: number | null | undefined) => (can(p, PERMISSIONS.WORK_VIEW, { anyScope: true })
-  ? kemTestSapToi(p, nheMyWork(myWork(p, { branchId })), branchId)
-  : kemTestSapToi(p, nheMyWork(myWork(p, { branchId, chiNhom: NHOM_VIEC_TVV })), branchId));
+/* PR-TB3 (N209 4.2): kèm `tinMoi` (tin chuông chưa đọc — pop-up tin mới, MỘT câu) trong lượt làm mới sẵn có của badge, không request riêng. */
+const viecCuaToi = (p: Principal, branchId: number | null | undefined) => ({
+  ...(can(p, PERMISSIONS.WORK_VIEW, { anyScope: true })
+    ? kemTestSapToi(p, nheMyWork(myWork(p, { branchId })), branchId)
+    : kemTestSapToi(p, nheMyWork(myWork(p, { branchId, chiNhom: NHOM_VIEC_TVV })), branchId)),
+  tinMoi: tinChuaDoc(p.userId),
+});
 /**
  * PR-Ra Q1–Q2: `?nguoi=` chọn góc nhìn — `toi` (mặc định) · `tat-ca` (Quản lý/Quản trị, Q1) ·
  * một ID giáo viên cụ thể (Q2, "Chọn giáo viên…"). Chuỗi lạ bị `thamSoNguoi` bỏ qua, coi như

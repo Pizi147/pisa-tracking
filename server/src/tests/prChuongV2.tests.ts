@@ -173,4 +173,52 @@ export async function runPrChuongV2Tests(t: any) {
       assert(!lai.length, 'migrate chạy lại phải không đổi');
     } finally { conn.exec('ROLLBACK'); }
   });
+  check('TB3-1 · Nhắc việc (N209 4.1): 3 tab Quan trọng (Khẩn · bị trả lại, cả chưa tới hạn) · Hôm nay · Muộn; số = việc KHÁC NHAU; bỏ việc người khác + chấm chéo; xếp hạn gấp trên, cùng hạn Khẩn trước', () => {
+    const v = (key: string, o: Record<string, unknown> = {}) => ({ key, studentId: null, urgency: 'upcoming', mine: true, group: 'cause', due: '2026-12-20', ...o });
+    const ds = [
+      v('muon-khan', { urgency: 'overdue', due: '2026-12-10', khan: true }),
+      v('muon-cu', { urgency: 'overdue', due: '2026-12-08' }),
+      v('muon-cung-han', { urgency: 'overdue', due: '2026-12-10' }),
+      v('nay', { urgency: 'today', due: '2026-12-14' }),
+      v('tra-lai', { group: 'yt_tra_lai' }),
+      v('nguoi-tra', { nguoiTra: 'Head A', due: '2026-12-18' }),
+      v('khan-xa', { khan: true, due: '2027-01-05' }),
+      v('thuong', {}),
+      v('cua-nguoi-khac', { mine: false, urgency: 'overdue' }),
+      v('cham|cc', { urgency: 'overdue' }),
+      v('cha', { mine: false, studentId: 1, con: [v('con-1', { studentId: 1, urgency: 'today', due: '2026-12-14' }), v('con-2', { studentId: 1, mine: false })] }),
+    ];
+    const k = d.chiaNhacViec(ds);
+    const khoa = (x: any[]) => x.map((y) => y.key).join(',');
+    assert(khoa(k.muon) === 'muon-cu,muon-khan,muon-cung-han', 'Muộn: ' + khoa(k.muon));
+    assert(khoa(k.nay) === 'nay,con-1', 'Hôm nay: ' + khoa(k.nay));
+    assert(khoa(k.qt) === 'muon-khan,nguoi-tra,tra-lai,khan-xa', 'Quan trọng: ' + khoa(k.qt));
+    assert(k.n === 8, `số việc khác nhau = ${k.n}`);   // muon-khan ở 2 tab đếm 1; thuong (không gấp) không vào
+    assert(d.chiaNhacViec([]).n === 0, 'rỗng');
+  });
+
+  check('TB3-2 · pop-up tin mới (N209 4.2): `tinChuaDoc` = tin CHƯA ĐỌC chuông hiện (bỏ tin việc, tin đã đọc), mới nhất trước, tối đa 5 + cờ "còn nữa" (n = 6, đọc ≤ 6 dòng) — kèm `/my-work` "Của tôi"', () => {
+    const u = (conn.prepare(`SELECT id FROM users WHERE status = 'active' ORDER BY id LIMIT 1`).get() as any).id as number;
+    const hv = (conn.prepare(`SELECT id FROM students WHERE status IS NOT 'finished' ORDER BY id LIMIT 1`).get() as any).id as number;
+    conn.exec('BEGIN IMMEDIATE');
+    try {
+      conn.prepare(`UPDATE notifications SET read_at = '2026-09-01' WHERE user_id = ? AND read_at IS NULL`).run(u);
+      const chen = conn.prepare(`INSERT INTO notifications (user_id, kind, title, entity_type, entity_id, dedup_key, read_at, created_at) VALUES (?, ?, ?, 'student', ?, ?, ?, '2026-12-14T03:00:00Z')`);
+      const moi = [1, 2, 3, 4, 5, 6].map((i) => Number(chen.run(u, 'transfer_in', 'TB3-2 tin ' + i, hv, 'tb3-2:' + i, null).lastInsertRowid));
+      const daDoc = Number(chen.run(u, 'transfer_in', 'TB3-2 đã đọc', hv, 'tb3-2:doc', '2026-12-14').lastInsertRowid);
+      const viec = Number(chen.run(u, 'nhac_viec', 'TB3-2 tin việc', hv, 'tb3-2:viec', null).lastInsertRowid);
+      xoaNho();
+      const r = tb.tinChuaDoc(u);
+      assert(r.n === 6, `n = ${r.n}`);
+      assert(r.ds.length === tb.TIN_MOI_TOI_DA && r.ds.map((x: any) => x.id).join() === moi.slice(1).reverse().join(), 'ds = 5 tin mới nhất: ' + r.ds.map((x: any) => x.id).join());
+      assert(!r.ds.some((x: any) => x.id === daDoc || x.id === viec), 'lọt tin đã đọc / tin việc');
+      /* Cùng luật tin việc với chuông web (`laTinViec`) và cùng câu `thongBaoCua`. */
+      const chuong = (tb.thongBaoCua(u) as any[]).filter((x) => !x.read_at && !d.laTinViec(x));
+      assert(chuong.slice(0, tb.TIN_MOI_TOI_DA).map((x) => x.id).join() === r.ds.map((x: any) => x.id).join(), `chuông ${chuong.map((x) => x.id)} ≠ tinChuaDoc ${r.ds.map((x: any) => x.id)}`);
+      chen.run(u, 'transfer_in', 'TB3-2 tin 7', hv, 'tb3-2:7', null);
+      xoaNho();
+      assert(tb.tinChuaDoc(u).n === tb.TIN_MOI_TOI_DA + 1, '7 tin chưa đọc: n giữ ở 6 (chỉ cờ "còn nữa")');
+      assert(r.ds.every((x: any) => typeof x.ten_hv === 'string' || x.ten_hv === null), 'thiếu ten_hv');
+    } finally { conn.exec('ROLLBACK'); }
+  });
 }

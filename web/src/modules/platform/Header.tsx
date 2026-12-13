@@ -8,7 +8,7 @@ import { CongTacGiaoDien } from '../../ui/CongTacGiaoDien.tsx';
 import { NutNgonNgu } from '../../ui/NutNgonNgu.tsx';
 import { lazyTai } from '../../lib/taiLaiManh.ts';
 import { useDaXemHd } from '../huongDan/daXemHd.ts';
-import { MO_HD } from '../../lib/hdNgCanh.ts';
+import { MO_CHUONG, MO_HD } from '../../lib/hdNgCanh.ts';
 import { useManHinh } from '../../ui/TheDong.tsx';
 import { buocDanhSach, chuanHoaMaLop, ngayTheoGioVN, nhanPhamVi, type DemYeuCau } from '@shared/domain/index.ts';
 import type { ViecChuong } from './HopChuong.tsx';
@@ -72,6 +72,14 @@ export function Header({ viec, dem, so, onMoChuong }: { viec: ViecChuong | null 
     const mo = () => { setOpenMenu(null); setMoTimDt(false); setMoHd(true); };
     window.addEventListener(MO_HD, mo);
     return () => window.removeEventListener(MO_HD, mo);
+  }, []);
+  /* PR-TB3: pop-up "n tin mới" của Nhắc việc → mở hộp chuông (như bấm chuông). */
+  const moChuongRef = useRef(onMoChuong);
+  moChuongRef.current = onMoChuong;
+  useEffect(() => {
+    const mo = () => { moChuongRef.current?.(); setOpenMenu('notif'); setMoTimDt(false); };
+    window.addEventListener(MO_CHUONG, mo);
+    return () => window.removeEventListener(MO_CHUONG, mo);
   }, []);
   const nutTim = useRef<HTMLButtonElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
