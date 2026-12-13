@@ -10142,6 +10142,8 @@ const { runPrBpxlTests } = bocTep('prBpxl', await import('./prBpxl.tests.ts'));
 await runPrBpxlTests({ check, checkAsync, assert, conn, P, classId } as any);
 const { runPrBpxl2Tests } = bocTep('prBpxl2', await import('./prBpxl2.tests.ts'));
 await runPrBpxl2Tests({ check, assert, conn, P, classId } as any);
+const { runPrN220Tests } = bocTep('prN220', await import('./prN220.tests.ts'));
+await runPrN220Tests({ check, assert, conn, TODAY, P, addDays } as any);
 const { runPrN161VangTests } = bocTep('prN161Vang', await import('./prN161Vang.tests.ts'));
 await runPrN161VangTests({ check, assert, conn, P, classId } as any);
 // ==================================================================== GÓI 4 CX-BPXL (AUDIT-2111, N63 ① ② ⑤ · P1-06 · A3-06)

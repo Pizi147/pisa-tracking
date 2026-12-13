@@ -42,6 +42,7 @@ const DsTheoDoi = lazyHop(() => import('./TabTheoDoi.tsx').then((x) => x.DsTheoD
 const PanelTheoDoi = lazyHop(() => import('./TabTheoDoi.tsx').then((x) => x.PanelTheoDoi));
 import { khopBuoc, lamTaiCho, moCaDong } from './lamTaiCho.ts';
 import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
+import { BinhLuanViec, type LoaiBinhLuan } from './BinhLuanViec.tsx';
 import { moBuocChung, type EmTuyen } from '../yThuc/moBuocChung.ts';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
 import { BaoHoanTac, DaiVuaLuu, ViecVuaLuu, type DaLuuPanel } from '../../ui/KhuonViec.tsx';
@@ -761,20 +762,34 @@ export function HoTroHocVienTab() {
   const coKhoiPhai = laGv || laTvv;
   const moTheo = (d: DongTd) => { setTheoDong(d); setParam('theo', khoaTheo(d)); };
   const dongTheo = () => { setParam('theo', null); lamMoiGiaoViec(); };
+  const [blRieng, setBlRieng] = useState<{ loai: LoaiBinhLuan; id: number } | null>(null);
   /* XM SVX: chuông `theo-doi=loai:id` mà tab Đang theo dõi không có dòng → mở việc tại chỗ (CÙNG panel bước tuyến, quyền máy chủ). */
   const moTheoDoiThieu = (k: string) => {
     const m = /^([a-z_]+):(\d+)$/.exec(k);
-    if (m) moBuocChung({ loai: m[1], id: Number(m[2]) }, null, (w) => { ngoai.current.set(w.key, w); mo(w); }, (chu) => toast.push('error', chu))?.();
+    if (!m) return;
+    const loaiK = m[1], id = Number(m[2]);
+    const moViec = (l: string) => moBuocChung({ loai: l, id }, null, (w) => { ngoai.current.set(w.key, w); mo(w); }, (chu) => toast.push('error', chu))?.();
+    if (!params.get('bl')) { moViec(loaiK); return; }
+    /* N220: chuông bình luận tới việc mình chỉ được bình luận (cùng hệ việc) → chỉ khối Bình luận. Một GET thử quyền, chỉ ở đường này. */
+    void api.get(loaiK === 'van_hanh' ? `/mgmt-tasks/${id}` : `/giao-viec/${loaiK}/${id}`).then(() => moViec(loaiK === 'van_hanh' ? 'mgmt' : loaiK),
+      (e: any) => (e?.status === 403 ? setBlRieng({ loai: loaiK as LoaiBinhLuan, id }) : moViec(loaiK)));
   };
   /* A-5 (rà luồng 30/11): `viec=` trỏ tới việc đã xong / không còn → MỘT câu chung ở mọi tab (trước: mỗi tab một kiểu, có tab im lặng). */
   const viecMat = !!viec && !chon && !!data && !data.scopeEmpty && !theId && !(coMucDx && tt !== 'chua' && !taiDx.ds && !taiDx.loi) && !(traXong && !timDx.ds && !timDx.loi);   // XM SVX: đang tra việc đã xong — chưa báo
-  const baoViecMat = (
+  /* N220: chỉ bình luận — chuông theo dõi (403 ở trên) hoặc chuông việc chính SOS mà không mở được việc. */
+  const blSos = params.get('bl') ? /^sos_cha:(\d+)$/.exec(viec ?? '') : null;
+  const riengBl = !!blRieng && `${blRieng.loai}:${blRieng.id}` === theoDoiUrl;
+  const chiBl = riengBl ? blRieng : viecMat && blSos ? { loai: 'sos' as const, id: Number(blSos[1]) } : null;
+  const boBlRieng = () => { setBlRieng(null); const x = new URLSearchParams(params); x.delete('theo-doi'); x.delete('bl'); x.set('nhom', 'theo-doi'); setParams(x, { replace: true }); };
+  const baoViecMat = (<>
     <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-dashed px-4 py-3" style={{ borderColor: 'var(--line-strong)' }}>
-      <p className="m-0 text-[14px] text-dim">{t('Việc này đã xong hoặc không còn.')}</p>
-      <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => boChuRoi(dong)}>{t('Về danh sách')}</button>
+      <p className="m-0 text-[14px] text-dim">{riengBl ? t('Bạn được bình luận ở việc này, không mở được nội dung.') : chiBl ? t('Việc này đã xong, hoặc bạn chỉ được bình luận.') : t('Việc này đã xong hoặc không còn.')}</p>
+      <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => boChuRoi(riengBl ? boBlRieng : dong)}>{t('Về danh sách')}</button>
     </div>
-  );
-  const anTrenDienThoai = chon || theId || theoChon || viecMat ? 'max-lg:hidden' : '';
+    {chiBl && <BinhLuanViec loai={chiBl.loai} id={chiBl.id} />}
+  </>);
+  const coBaoMat = viecMat || riengBl;
+  const anTrenDienThoai = chon || theId || theoChon || coBaoMat ? 'max-lg:hidden' : '';
   /* GD-1 (mockup v21 K8): < 1024 px không có khung phải — công tắc "Việc · Lớp của tôi" thay hai cột. */
   const xemLopHep = (laGv || laTvv) && xemLop && !chon && !theId;
   /* CV-1 (mockup v30 a1 · a3 · b9): hàng điều khiển dưới bảng nhóm — phạm vi (QL) · chip Khẩn cấp · chi nhánh (vai > 1 chi nhánh). Bỏ "Lọc thêm" (N93). */
@@ -1085,14 +1100,14 @@ export function HoTroHocVienTab() {
         </div>
         {/* Cột phải dính khi cuộn danh sách dài (mockup `.khu-panel` sticky). */}
         {/* PR-2a: cột trái `isolate` + cột phải z-20 — đầu nhóm dính (z-3) của danh sách không vẽ đè panel bám mép phải. */}
-        <div className={`lg:sticky lg:top-3 lg:z-20 ${chon || theId || theoChon || viecMat ? 'space-y-2' : xemLopHep ? '' : 'max-lg:hidden'}`}>
+        <div className={`lg:sticky lg:top-3 lg:z-20 ${chon || theId || theoChon || coBaoMat ? 'space-y-2' : xemLopHep ? '' : 'max-lg:hidden'}`}>
           {tab === 'theo-doi' ? (theoChon ? (
             <>
               {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
               <button type="button" autoFocus className="link flex min-h-[44px] items-center gap-1.5 appearance-none border-0 bg-transparent p-0 text-[13px] lg:hidden" onClick={() => boChuRoi(dongTheo)}>{t('‹ Công việc')}</button>
               <KhungTaiCho.Provider value><PanelTheoDoi d={theoChon} onDong={dongTheo} /></KhungTaiCho.Provider>
             </>
-          ) : viecMat ? baoViecMat : null   /* CV-1 (mockup v30 c1, c3): không khung "Chọn một việc" — danh sách rộng hết */
+          ) : coBaoMat ? baoViecMat : null   /* CV-1 (mockup v30 c1, c3): không khung "Chọn một việc" — danh sách rộng hết */
           ) : theId ? (
             <>
               {/* Điện thoại: danh sách vừa ẩn → focus về nút lùi (như panel việc). */}
