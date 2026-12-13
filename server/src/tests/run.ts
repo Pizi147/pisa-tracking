@@ -10309,9 +10309,12 @@ await runPrN219a1Tests({ check, checkAsync, assert, conn, TODAY, P, addDays, cla
 /* N219 A4 (N216, chủ SP 13/12): thi thật theo lần thi — Học tiếp lần sau mở nhập KQ rồi Bước tiếp của chính lần đó · hạn Case / PA tính lại từ ngày chọn Học tiếp. */
 const { runPrN219a4Tests } = bocTep('prN219a4', await import('./prN219a4.tests.ts'));
 await runPrN219a4Tests({ check, assert, conn, P, classId } as any);
-/* N207 (chủ SP 11/12): người được giao việc làm được việc — chủ tạm GVCN → GV kỹ năng · kỳ quá hạn GV cũ ghi được ở chi tiết Case. */
+/* N207 (chủ SP 11/12): người được giao việc làm được việc — kỳ quá hạn GV cũ ghi được ở chi tiết Case (chủ tạm ① đã bỏ — N219 A2). */
 const { runPrN207Tests } = bocTep('prN207', await import('./prN207.tests.ts'));
 await runPrN207Tests({ check, assert, conn, P } as any);
+/* N219 A2 (chủ SP 13/12 duyệt khuôn): Case / PA theo nơi phát sinh — bỏ đường tự đổi chủ / người làm khi chuyển lớp, quyền đi cùng việc. */
+const { runPrN219A2Tests } = bocTep('prN219A2', await import('./prN219A2.tests.ts'));
+await runPrN219A2Tests({ check, assert, conn, P } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

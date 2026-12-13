@@ -73,7 +73,7 @@ export async function runPrN207Tests(t: { check: any; assert: any; conn: any; P:
   check('N208 · Case W2 ở lớp chỉ có ô Writing chung → GV Writing (không rơi về GVCN), cùng `nguoiGiuKetQua`', thu(() => {
     pc(A, X, null); pc(B, X, 'writing');
     const x = dung({ chu: A });
-    conn.prepare(`UPDATE sos_cases SET category = 'writing2', topic = 'writing2' WHERE id = ?`).run(x.cid);
+    conn.prepare(`UPDATE sos_cases SET category = 'writing2', topic = 'writing2', owner_user_id = NULL WHERE id = ?`).run(x.cid);   // chưa có người (chủ tạm ① đã bỏ — N219 A2)
     assert(gan() === 1 && chuCua(x.cid) === B, `Case W2 về GV Writing: ${chuCua(x.cid)}`);
     xoaNho();
     assert(own.suggestCaseOwner({ classId: X, category: 'writing1', studentId: x.sid }) === B, 'Case W1 mới cũng về GV Writing');
