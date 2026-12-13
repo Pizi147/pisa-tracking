@@ -90,6 +90,27 @@ export async function runPrN219A5Tests(t: { check: any; assert: any; conn: any; 
     assert(a2.length === 0, `chạy lại: ${a2.join(' | ')}`);
   }));
   /** Một Meeting CX khác (Xếp lịch chưa xong, chưa có Kết quả) để kiểm phần "đã chạm". */
+  // ---------------------------------------------------------------- Q3: việc chính SOS rời danh sách đang làm khi người giữ hết việc con
+  const { myWork } = await import('../worklist/mywork.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
+  const { viecCuaHocVien } = await import('../students/viecHocVien.ts');
+  check('Q3: GVCN còn việc con → "SOS · HV" ở Công việc; hết việc con (việc bộ phận khác còn mở) → rời Công việc + hồ sơ HV, còn ở Đang theo dõi', thu(() => {
+    const l = lenSos();
+    const gv = loadPrincipal(get(`SELECT ta.user_id u FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.is_core = 1 AND ta.status = 'active'
+      WHERE e.student_id = ? AND e.status = 'active' LIMIT 1`, l.student_id).u);
+    const khoa = `sos_cha:${l.id}`;
+    const coCv = () => { xoaNho(); return (myWork(gv, {}) as any).items.some((x: any) => x.key === khoa); };
+    assert(coCv(), 'GVCN còn việc con: có việc chính');
+    conn.prepare(`UPDATE sos_coordination_actions SET status = 'done', performed_on = ?, performed_by = ? WHERE attempt_id = ? AND status = 'pending'`).run('2026-12-14', gv.userId, l.id);
+    assert(get(`SELECT COUNT(*) n FROM meeting_phan WHERE phoi_hop_id = ? AND trang_thai = 'mo'`, l.cx.id).n > 0, 'dựng: việc bộ phận khác còn mở');
+    assert(!coCv(), 'GVCN hết việc con: việc chính còn ở Công việc');
+    xoaNho();
+    const hs = viecCuaHocVien(gv, l.student_id, { rows: [] }, { trangThaiEm: 'active', chuongTrinh: null, yThuc: null, miniTest: null, dai: null, lopId: get(`SELECT class_id c FROM enrollments WHERE student_id = ? AND status = 'active'`, l.student_id).c });
+    assert(![...hs.cuaBan, ...hs.nguoiKhac].some((x: any) => x.key === khoa), 'hồ sơ HV còn việc chính một mình');
+    xoaNho();
+    assert(tuyen.theoDoiTuyen(gv).tuyen.some((x: any) => x.loai === 'phoi_hop' && x.khoa === String(l.id)), 'Đang theo dõi thiếu tuyến SOS');
+  }));
+
   function lenSos2(tru: number): number | null {
     return get(`SELECT x.phoi_hop_id AS id FROM meeting_phan x WHERE x.phan = 'xep_lich' AND x.trang_thai = 'mo' AND x.phoi_hop_id != ?
       AND NOT EXISTS (SELECT 1 FROM meeting_phan k WHERE k.phoi_hop_id = x.phoi_hop_id AND k.phan = 'ket_qua') ORDER BY x.id DESC LIMIT 1`, tru)?.id ?? null;

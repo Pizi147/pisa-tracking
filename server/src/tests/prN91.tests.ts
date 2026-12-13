@@ -117,7 +117,7 @@ export async function runPrN91Tests(t: any) {
     assert(con().every((n) => n === 0), `còn sót dữ liệu việc chính sau xoá HV: ${con()}`);
   }));
 
-  check('N91-5 · việc chính TỰ XONG khi mọi việc con xong / bỏ (lịch sử "Tự xong theo việc con"); YT-3 (PTA 02/12): dòng việc chính "SOS · {HV}" LUÔN có, việc con của GVCN lồng dưới (`dong`, đếm theo việc con — không cộng đôi); không vào sổ nghĩa vụ', () => thu(() => {
+  check('N91-5 · việc chính TỰ XONG khi mọi việc con xong / bỏ (lịch sử "Tự xong theo việc con"); YT-3 (PTA 02/12): dòng việc chính "SOS · {HV}" có khi GVCN còn việc con (N206 Q3), việc con của GVCN lồng dưới (`dong`, đếm theo việc con — không cộng đôi); không vào sổ nghĩa vụ', () => thu(() => {
     const l = lenSos();
     const p = loadPrincipal(l.gvcn);
     const coCha = () => items(p).some((i) => i.key === `sos_cha:${l.id}` && i.mine);
@@ -135,7 +135,7 @@ export async function runPrN91Tests(t: any) {
     ph.confirmCoordination(p, l.gm.id, { performedOn: TODAY, note: 'Đã meeting với em' });
     ph.confirmCoordination(p, l.cx.id, { performedOn: TODAY, note: 'Cần họp CX với em' });
     xoaNho();
-    assert(coCha(), 'GVCN hết việc con, các bước khác còn mở → phải có dòng "SOS · {HV}"');
+    assert(!coCha(), 'N206 Q3: GVCN hết việc con, các bước khác còn mở → "SOS · {HV}" rời Công việc (chỉ ở Đang theo dõi)');
     assert(!(nv.tinhViecChiNhanh(get('SELECT branch_id b FROM classes WHERE id = ?', l.class_id).b) as any[]).some((x) => String(x.khoa).includes('sos_cha:')), 'việc chính vào sổ nghĩa vụ');
     conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE phoi_hop_id = ?`).run(l.tf.id);
     conn.prepare(`UPDATE meeting_phan SET trang_thai = 'xong', xong_luc = ? WHERE phoi_hop_id = ?`).run(new Date().toISOString(), l.cx.id);
