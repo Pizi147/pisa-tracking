@@ -1,10 +1,8 @@
-/** N204 ① (chủ SP 11/12): tuần của lượt MT = tuần gốc; lịch đã dời thêm "dời → W…". Khoá = chữ Việt. */
+/** N204 ① (chủ SP 13/12): tuần gốc của lượt MT (đậm) + tuần làm bù sau vắng / nghỉ; chip kỹ năng vắng. Khoá = chữ Việt. */
 import type { Dich } from '../en.ts';
 
 export const EN_N204 = {
-  '{goc} · dời → {hien}': '{goc} · moved → {hien}',
-  '{goc} → {hien}': '{goc} → {hien}',
-  'tuần gốc {goc}, dời sang {hien}': 'planned {goc}, moved to {hien}',
-  'tuần gốc {goc}, dời sang': 'planned {goc}, moved to',
-  'dời →': 'moved →',
+  '{goc} · bù {hien}': '{goc} · make-up {hien}',
+  'tuần gốc {goc}, bù {hien}': 'planned {goc}, make-up {hien}',
+  'bù': 'make-up',
 } satisfies Record<string, Dich>;

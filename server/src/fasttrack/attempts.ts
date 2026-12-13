@@ -1568,7 +1568,7 @@ export function setPlanningWeek(p: Principal, attemptId: number, periodId: numbe
     const warnings: string[] = [];
     const kept: string[] = [];
     for (const r of movable) {
-      const res = setSkillWeek(p, attemptId, r.skill, periodId, { reason, force: opts.force, nguon: 'dat-tuan' });
+      const res = setSkillWeek(p, attemptId, r.skill, periodId, { reason, force: opts.force });
       warnings.push(...res.warnings);
       kept.push(r.skill);
     }

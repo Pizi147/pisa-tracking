@@ -9,6 +9,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { Empty, ErrorState, ExamPlanText, Info as Tag, LoiTaiNho, Skeleton, Status, TargetText } from '../../ui/ui.tsx';
 import { BadgeHan, Nhan, NhanKq, O_CHIP_XUONG_DONG } from '../../ui/Nhan.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
+import { TuanGoc } from '../../ui/TuanGoc.tsx';
 import type { ExamPlan } from '../../../../shared/domain/index.ts';
 import { KetQuaDot } from '../../ui/KetQuaDot.tsx';
 import { DauKetQua, lopKq } from '../../ui/BieuTuong.tsx';
@@ -393,8 +394,8 @@ export default function MockDetailPage() {
             {d.loTrinh && <NhanGt n={t('Lộ trình')} g={<span className="tabular-nums">{d.mt0 ? d.loTrinh.nhan : `${d.loTrinh.nhan} · MT${d.attemptNo}`}</span>} />}
             <NhanGt n={t('Lớp lúc Test')} g={<LopLucTest lop={d.classId !== null && d.classCode ? { id: d.classId, code: d.classCode } : null} nay={d.lopHienTai ?? null} />} />
             {!d.period && <NhanGt n={t('Lịch')} g={<span className="tabular-nums">{t('Chưa chốt tuần')}</span>} />}
-            {/* N204 ①: lượt đã dời khỏi tuần gốc → "W3 NOV · dời → W1 DEC" (trùng gốc thì không hiện, như trước). */}
-            {d.period?.goc && d.period.goc !== d.period.weekStart && <NhanGt n={t('Lịch')} g={<span className="whitespace-nowrap tabular-nums">{tuanGocLich(d.period.goc, d.period.weekStart, homNay)}</span>} />}
+            {/* N204 ①: lượt dời vì vắng / nghỉ → tuần gốc (đậm) + tuần bù (trùng gốc thì không hiện, như trước). */}
+            {d.period?.goc && d.period.goc !== d.period.weekStart && <NhanGt n={t('Lịch')} g={<TuanGoc goc={d.period.goc} hien={d.period.weekStart} homNay={homNay} />} />}
             {!d.mt0 && <NhanGt n="Target" g={<TargetText band={d.targetAtAttempt} kck={d.cycle.khongCamKet} />} />}
             {!d.mt0 && <NhanGt n={t('Kỳ vọng MT{attemptNo}', { attemptNo: d.attemptNo })} g={<span className="tabular-nums">{fmtBand(d.result.expectation)}{laRf && d.result.expectation !== null ? ' = Target' : ''}</span>} />}
           </div>
@@ -629,7 +630,7 @@ export function ChonDot({ hienTai, ds, homNay, onChon }: {
     (a.period?.weekStart ?? '9999').localeCompare(b.period?.weekStart ?? '9999') || a.attemptNo - b.attemptNo || a.id - b.id);
   const nhan = (r: DotCuaHv) => {
     const ten = r.kind === 'mock' || !r.kind ? `MT${r.attemptNo}` : ATTEMPT_KIND_SHORT[r.kind as AttemptKind] ?? r.kind;
-    const tuan = r.period ? tuanGocLich(r.period.goc, r.period.weekStart, homNay) : t('chưa chốt tuần');   // N204 ①: tuần gốc
+    const tuan = r.period ? tuanGocLich(r.period.goc, r.period.weekStart, homNay) : t('chưa chốt tuần');   // N204 ①: "W4 AUG · bù W1 SEP" (ô chọn chỉ có chữ)
     return `${ten} · ${tuan}${r.status === 'cancelled' ? ` · ${attemptStatusLabel(r.status)}` : ''}`;
   };
   return (
@@ -796,20 +797,23 @@ function thaoTacDong(d: Detail, k: string, homNay: string) {
   };
 }
 
-/** Lịch gốc khi đã dời (QL dời / dời do vắng) — tuần cũ của lần dời ĐẦU TIÊN + câu phụ của lần MỚI NHẤT; null = chưa dời. */
-function lichGocKn(d: Detail, k: string, homNay: string): { goc: string; phu: string; title: string | null } | null {
+/** N204 ① (chủ SP 13/12): tuần GỐC của kỹ năng khi đang làm bù sau vắng / nghỉ — tuần trước chuỗi dời vì vắng / nghỉ CUỐI (dời tay, đổi mốc = kế hoạch
+ *  mới, không hiện gốc) + câu phụ "vắng lần n"; null = không dời vì vắng / nghỉ. Cùng luật điền ngược `TUAN_GOC_DIEN_NGUOC_SQL`. */
+function lichGocKn(d: Detail, k: string, homNay: string): { goc: string; phu: string | null; title: string | null } | null {
   const doi = d.history.filter((h) => h.field === k && (h.action === 'skill_week_set' || h.action === 'skill_week_moved_absence') && h.oldValue && h.newValue)
     .sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
-  if (!doi.length) return null;
+  const vang = (h: (typeof doi)[number]) => h.action === 'skill_week_moved_absence' || /^(Báo vắng|Báo "-"|Vắng lần|Quay lại học)/.test(h.reason ?? '');
+  let i = doi.length;
+  while (i > 0 && vang(doi[i - 1])) i -= 1;
+  if (i === doi.length) return null;
   const tuan = (v: string) => { const x = docTuanLich(v, homNay); return x ? tuanLich(x, homNay) : v; };
   const r = d.skillSchedule.find((x) => x.skill === k);
-  const goc = tuan(doi[0].oldValue!);
+  const goc = tuan(doi[i].oldValue!);
   if (!r?.weekStart || goc === tuanLich(r.weekStart, homNay)) return null;
   const moi = doi[doi.length - 1];
-  const vang = moi.action === 'skill_week_moved_absence';
   return {
     goc,
-    phu: vang ? t('vắng lần {x}', { x: Math.max(1, r.absenceMoveCount) }) : t('dời {ngay}', { ngay: fmtDate(moi.createdAt).slice(0, 5) }),
+    phu: r.absenceMoveCount > 0 ? t('vắng lần {x}', { x: r.absenceMoveCount }) : null,
     title: [moi.actorName, moi.reason].filter(Boolean).join(' · ') || null,
   };
 }
@@ -914,9 +918,10 @@ function BangKetQuaLuot({ d, homNay, chiDoc, moKn, onMoKn, moO, onMoO, save, onD
             <div role="cell" className="text-sm md:col-start-2 md:row-start-1">
               {!r.required ? <span className="text-slate-500 max-md:hidden">—</span> : r.periodCode ? (
                 <span className="tabular-nums">
-                  {goc && <><s className="text-slate-500" title={t('Lịch gốc')}>{goc.goc}</s><span className="mx-1 text-slate-500">→</span></>}
-                  <span className="font-semibold text-slate-200">{tuanLich(r.weekStart, homNay)}</span>
-                  {goc ? <span className="block text-xs text-slate-500" title={goc.title ?? undefined}>{goc.phu}</span>
+                  {/* N204 ① (chủ SP 13/12): dời vì vắng / nghỉ → tuần gốc chữ đậm + tuần bù chữ thường màu phụ, không gạch, không mũi tên. */}
+                  {goc && <><span className="font-bold text-slate-200" title={t('Lịch gốc')}>{goc.goc}</span>{' '}</>}
+                  <span className={goc ? 'text-slate-400' : 'font-semibold text-slate-200'}>{tuanLich(r.weekStart, homNay)}</span>
+                  {goc ? goc.phu && <span className="block text-xs text-slate-500" title={goc.title ?? undefined}>{goc.phu}</span>
                     : dongKhoiPhucVang(d.history, k, homNay) ? <span className="block text-xs text-slate-500">{dongKhoiPhucVang(d.history, k, homNay)}</span>
                     : r.planSource === 'manual' && <span className="block text-xs text-slate-500">{t('đã xếp riêng')}</span>}
                 </span>

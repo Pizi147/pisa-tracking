@@ -30,7 +30,7 @@ export type HangMt = {
     kn: Partial<Record<KyNangKH, OKyNang>>;
     /** T2 (PR-MTa): kết quả đã huỷ do dời vượt, còn khôi phục được — `null` khi không có. */
     ketQuaHuy?: KetQuaHuy | null;
-    /** N204 ①: Thứ Hai tuần gốc (ô MT ghi `W3 NOV → W1 DEC` khi khác). */
+    /** N204 ①: Thứ Hai tuần gốc (ô MT ghi gốc đậm + tuần bù khi khác). */
     goc?: string | null;
   } | null;
   /** PR-OV4a: số MT này chỉ có lượt đã huỷ — hàng "Đã huỷ", Quản lý Khôi phục. */

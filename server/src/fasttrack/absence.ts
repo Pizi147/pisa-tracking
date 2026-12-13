@@ -205,7 +205,7 @@ function xuLyVangMotKyNang(conn: any, actor: number | null, attempt: any, row: a
       conn.prepare(`UPDATE attempt_skills SET planned_period_id = NULL, plan_source_truoc_vang = COALESCE(plan_source_truoc_vang, plan_source), plan_source = 'manual',
           sit_status = 'scheduled', sit_note = NULL, absent_from_no_show = 0, huy_vang = 0, absence_move_count = ?, updated_at = ? WHERE id = ?`).run(moveNo, nowIso(), row.id);
       logSchedule(attempt.id, { action: 'skill_unscheduled', field: skill, oldValue: row.period_code, newValue: null, reason: `Vắng lần ${moveNo} — 12 tuần kế đều đã có lượt MT khác, chờ Head xếp lại`, actor });
-      recomputeCompletionWeek(attempt.id, actor);
+      recomputeCompletionWeek(attempt.id, actor, 'vang');
       return { skill, result: 'moved', toWeek: null, moveNo, canhBao: null,
         message: `${skillName(skill)}: vắng lần ${moveNo} — không còn tuần trống (mỗi tuần một lượt MT), chờ Head xếp lại.` };
     }
@@ -230,7 +230,7 @@ function huyVangNoi(conn: any, actor: number | null, attempt: any, row: any, mov
   /* NHAP-DIEM-b: `huy_vang` 1 = huỷ do vắng 2 lần (N38) · 2 = Huỷ điểm tay (`lyDo`) · 3 = quá hạn chấm > 30 ngày (N81, `huyQuaHan30`) — cùng trạng thái "Đã huỷ", chỉ khác chữ lý do. */
   conn.prepare(`UPDATE attempt_skills SET sit_status = 'cancelled', huy_vang = ?, absent_from_no_show = 0, updated_at = ? WHERE id = ?`).run(quaHan ? 3 : lyDo ? 2 : 1, nowIso(), row.id);
   logSchedule(attempt.id, { action: quaHan ? 'skill_huy_qua_han' : lyDo ? 'skill_huy_tay' : 'skill_cancelled_absence', field: skill, oldValue: row.period_code, newValue: null, reason: lyDo ?? `Vắng lần ${moveNo}`, actor });
-  recomputeCompletionWeek(attempt.id, actor);
+  recomputeCompletionWeek(attempt.id, actor, 'vang');
   writeAudit({
     actorUserId: actor, action: quaHan ? 'attempt.huy_qua_han' : lyDo ? 'attempt.huy_tay' : 'attempt.huy_vang', entityType: 'assessment_attempt', entityId: attempt.id,
     entityLabel: `MT${attempt.attempt_no} · ${skill}`, before: { sitStatus: row.sit_status, week: row.period_code }, after: { sitStatus: 'cancelled', lan: moveNo, ...(lyDo ? { lyDo } : {}) },
@@ -322,7 +322,7 @@ function applyMove(
     oldValue: row.period_code, newValue: target.code,
     reason: reason ?? `Dời do vắng lần ${moveNo}`, actor,
   });
-  recomputeCompletionWeek(attempt.id, actor);
+  recomputeCompletionWeek(attempt.id, actor, 'vang');
   tinhLaiMtCu(attempt.id, demoToday());   // LUAT-34 (T27): mọi lần xếp / dời tính lại cờ MT cũ — cả dời do vắng
   writeAudit({
     actorUserId: actor, action: mayTuDoi ? 'attempt.absence_auto_move' : 'attempt.absence_move', entityType: 'assessment_attempt',
@@ -444,7 +444,7 @@ export function huyQuyetDinhDoi(p: Principal, requestId: number): void {
       decide_by = MAX(decide_by, ?), updated_at = ? WHERE id = ?`).run(addDays(homNay, 2), nowIso(), requestId);
   logSchedule(attempt.id, { action: 'skill_move_decision_undone', field: req.skill, oldValue: row.period_code, newValue: cu,
     reason: `Huỷ quyết định ${req.status === 'approved' ? 'duyệt' : 'từ chối'} dời lần ${req.move_no}`, actor: p.userId });
-  recomputeCompletionWeek(attempt.id, p.userId);
+  recomputeCompletionWeek(attempt.id, p.userId, 'vang');
   refreshOutcome(p, req.attempt_id);
   writeAudit({ actorUserId: p.userId, action: 'attempt.absence_move_undo', entityType: 'assessment_attempt', entityId: attempt.id,
     entityLabel: `${attempt.kind === 'mock' ? `MT${attempt.attempt_no}` : attempt.kind} · ${req.skill}`,
@@ -527,7 +527,7 @@ function cancelPart(
     action: ratio ? 'skill_appointment_cancelled' : 'skill_part_cancelled',
     field: row.skill, oldValue: row.period_code, newValue: null, reason: why, actor,
   });
-  recomputeCompletionWeek(attempt.id, actor);
+  recomputeCompletionWeek(attempt.id, actor, 'vang');
   writeAudit({
     actorUserId: actor, action: ratio ? 'attempt.cancel_appointment' : 'attempt.cancel_part',
     entityType: 'assessment_attempt', entityId: attempt.id,
@@ -603,7 +603,7 @@ export function restoreCancelledSkill(p: Principal, attemptId: number, skill: st
       oldValue: row.period_code, newValue: period.code,
       reason: opts.reason ?? 'Head khôi phục và đặt tuần mới', actor: p.userId,
     });
-    const cw = recomputeCompletionWeek(attemptId, p.userId);
+    const cw = recomputeCompletionWeek(attemptId, p.userId, 'vang');
     tinhLaiMtCu(attemptId, demoToday());
     refreshOutcome(p, attemptId);   // OV-1c: khôi phục phần thi có thể làm lượt hết chốt (Case đã có giữ nguyên)
     writeAudit({
@@ -865,7 +865,7 @@ export function goVangDaChot(p: Principal, attemptId: number, skill: string, dau
       action: 'skill_absence_undone', field: assessed, oldValue: row.period_code, newValue: moi.period_code,
       reason: giuLich ? 'Gỡ vắng — giữ lịch (đã có quyết định)' : 'Gỡ vắng — trả lịch như trước khi gõ "-"', actor: p.userId,
     });
-    recomputeCompletionWeek(attemptId, p.userId);
+    recomputeCompletionWeek(attemptId, p.userId, 'vang');
     writeAudit({
       actorUserId: p.userId, action: 'score.no_show_cleared', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: skill,
       before: { week: row.period_code, moveCount: row.absence_move_count, sitStatus: row.sit_status, huyVang: !!row.huy_vang },
@@ -1028,7 +1028,7 @@ export function huyDiemKn(p: Principal, attemptId: number, skill: string, huy: b
     if (!thuong && ban.some((x) => x.d.band != null)) {
       conn.prepare(`UPDATE attempt_skills SET sit_status = 'sat', updated_at = ? WHERE id = ? AND sit_status = 'scheduled'`).run(nowIso(), row.id);
     }
-    recomputeCompletionWeek(attemptId, p.userId);
+    recomputeCompletionWeek(attemptId, p.userId, 'vang');
     refreshOutcome(p, attemptId);
     return { ok: true as const, o: ban.map((x) => x.d.skill as string) };
   });

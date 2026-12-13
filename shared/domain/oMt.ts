@@ -28,7 +28,7 @@ export type OMtVao = {
   so: number; attemptId: number | null; kn: Partial<Record<KyNangKH, OKyNang>>; cu: boolean;
   /** PR-MT0: MT0 có điểm mà em không lên FT — ô mờ, tooltip thêm `MT0 · không dùng`. */
   khongDung?: boolean;
-  /** N204 ①: Thứ Hai TUẦN GỐC của lượt (`tuan_goc_id`) — khác tuần đang hiện thì chip ghi `W3 NOV → W1 DEC`. Trống = như cũ. */
+  /** N204 ①: Thứ Hai TUẦN GỐC của lượt (`tuan_goc_id`) — khác tuần đang hiện thì chip ghi gốc (đậm) + tuần bù. Trống = như cũ. */
   goc?: string | null;
 };
 
@@ -68,6 +68,8 @@ export type OMtRa = {
   kieu: KieuOMt;
   /** Tuần hiện sau `MT2 ·` (null: chưa xếp ghi ở `viec`, hoặc không có tuần). */
   tuan: string | null;
+  /** N204 ①: tuần gốc khi khác `tuan` (dời vì vắng / nghỉ) — chip ghi gốc chữ đậm trước, `tuan` chữ thường sau. */
+  goc?: string | null;
   /** Đúng MỘT chữ việc còn lại: `chờ` · `trễ W` · `vắng S` · `huỷ S` · `chưa xếp`; xong / có lịch / đang thi: null. */
   viec: string | null;
   /** `tuan · viec` — phần chữ sau số MT (rỗng khi chỉ còn màu). */
@@ -93,16 +95,15 @@ const chuCham = (viec: string) => {
 };
 
 export function oMt(v: OMtVao, homNay: string, ct?: string | null): OMtRa {
-  const ra = (kieu: KieuOMt, tuanDangXep: string | null, viec: string | null, title: string): OMtRa => {
-    /* N204 ①: tuần gốc đứng trước, tuần đang xếp sau mũi tên (chỉ khi khác). */
-    const goc = v.goc && tuanDangXep ? tuanLich(v.goc, homNay) : null;
-    const doi = goc && goc !== tuanDangXep;
-    const tuan = doi ? t('{goc} → {hien}', { goc, hien: tuanDangXep }) : tuanDangXep;
-    const tuanDoc = doi ? t('tuần gốc {goc}, dời sang {hien}', { goc, hien: tuanDangXep }) : tuanDangXep;
-    const chu = [tuan, viec].filter(Boolean).join(' · ');
+  const ra = (kieu: KieuOMt, tuan: string | null, viec: string | null, title: string): OMtRa => {
+    /* N204 ①: tuần gốc (chỉ khi khác tuần đang xếp) đứng trước tuần làm bù. */
+    const g = v.goc && tuan ? tuanLich(v.goc, homNay) : null;
+    const goc = g && g !== tuan ? g : null;
+    const tuanDoc = goc ? t('tuần gốc {goc}, bù {hien}', { goc, hien: tuan }) : tuan;
+    const chu = [goc ? t('{goc} · bù {hien}', { goc, hien: tuan }) : tuan, viec].filter(Boolean).join(' · ');
     const dai = viec ? chuCham(viec) : null;
     const tt = kieu === 'xong' ? [t('xong'), tuanDoc] : kieu === 'dang-thi' ? [t('đang làm bài'), tuanDoc] : kieu === 'co-lich' ? [t('có lịch'), tuanDoc] : [tuanDoc, dai];
-    return { kieu, tuan, viec, chu, cu: v.cu, title, doc: [`MT${v.so}`, ...tt].filter(Boolean).join(', ') };
+    return { kieu, tuan, ...(goc ? { goc } : {}), viec, chu, cu: v.cu, title, doc: [`MT${v.so}`, ...tt].filter(Boolean).join(', ') };
   };
   if (v.attemptId === null) return ra('chua-lich', null, t('chưa xếp'), t('Chưa có đợt'));
 
@@ -235,10 +236,13 @@ export function khongDuThiTuO(
 
 /** Ô GỌN — trạng thái chữ (Kế hoạch Test, mockup `thiet-ke/v7/ke-hoach-test.html`). `vang` = vắng chưa dời (dữ liệu trước N38) / chờ duyệt (vàng). */
 export type LoaiTtGon = 'nay' | 'tre' | 'cho' | 'vang' | 'xong' | 'chua' | 'xep';
-/** Một môn trong ô (ô nhỏ có khung): `co` có điểm "L ✓" · `cho` chưa có điểm, chưa trễ "L" · `tre` trễ chấm "S trễ chấm". */
-export type MonGon = { k: KyNangKH; ten: string; loai: 'co' | 'cho' | 'tre' };
-/** Một DÒNG của ô = một tuần thi: tuần + các môn thi tuần đó + trạng thái chung của dòng (nếu có). */
-export type DongGon = { tuan: string | null; tuanDu: string | null; mon: MonGon[]; tt: { chu: string; loai: LoaiTtGon } | null };
+/** Một môn trong ô (ô nhỏ có khung): `co` có điểm "L ✓" · `cho` chưa có điểm, chưa trễ "L" · `tre` trễ chấm "S trễ chấm" · `vang` vắng tuần này (N204 ①, khung đứt). */
+export type MonGon = { k: KyNangKH; ten: string; loai: 'co' | 'cho' | 'tre' | 'vang' };
+/**
+ * Một DÒNG của ô = một tuần thi: tuần + các môn thi tuần đó + trạng thái chung của dòng (nếu có). `bu` (N204 ①, chủ SP 13/12): dòng chỉ có vì làm bù
+ * sau vắng — chữ thường màu phụ; dòng kế hoạch (tuần gốc) chữ đậm.
+ */
+export type DongGon = { tuan: string | null; tuanDu: string | null; mon: MonGon[]; tt: { chu: string; loai: LoaiTtGon } | null; bu?: boolean };
 export type OGon = {
   /** Dòng theo tuần thi, tuần sớm trước; môn chưa xếp tuần → dòng `tuan: null`. */
   dong: DongGon[];
@@ -272,26 +276,48 @@ export function oGon(kn: OMtVao['kn'], homNay: string, ct?: string | null): OGon
   const ma = (w: string) => tuanLich(w);
   /* N38 L2: huỷ vắng 2 lần = đã xong (thiếu) — không nằm ở dòng tuần; ghi "Đã huỷ · vắng 2 lần" (BPXL-2, mockup v22 K1). */
   const huyV = req.filter((x) => x.loai === 'da-huy' && !!x.o.huyVang);
+  const huyHetDot = huyV.length === req.length;
   const daXong = (x: X) => x.loai === 'xong' || x.loai === 'khong-du-thi' || huyV.includes(x);
   const xong = req.every(daXong);
   const vangNay = req.filter((x) => (x.loai === 'vang' || x.loai === 'da-huy') && !huyV.includes(x));   // vắng chờ thẻ cũ / huỷ cũ (trước N38)
   const thi = req.filter((x) => !vangNay.includes(x) && !huyV.includes(x) && x.loai !== 'khong-du-thi');
-  /* Tuần vắng của môn đã dời do vắng (`doiTu`, có thể là mã tuần). */
-  const tuanVang = (x: X) => (x.o.doiTu ? (/^\d{4}-\d{2}-\d{2}/.test(x.o.doiTu) ? x.o.doiTu : docTuanLich(x.o.doiTu, homNay)) : null);
+  const isoCua = (w: string) => (/^\d{4}-\d{2}-\d{2}/.test(w) ? w : docTuanLich(w, homNay));
+  /* Tuần vắng gần nhất của môn đã dời do vắng (`doiTu`, có thể là mã tuần) — chữ "L R vắng · dời W4 SEP". */
+  const tuanVang = (x: X) => (x.o.doiTu ? isoCua(x.o.doiTu) : null);
+  /* N204 ① (chủ SP 13/12): MỌI tuần vắng của môn — chuỗi dời vắng hiện tại (`vangTu` cũ → mới, không có thì `doiTu`) + tuần đang vắng chưa dời /
+     huỷ vì vắng (trừ ô huỷ cả đợt — giữ ô khung đứt "Đã huỷ · vắng 2 lần"). Chip khung đứt ở dòng tuần đó. */
+  const tuanVangDs = (x: X): string[] => [...new Set([
+    ...(x.o.vangTu ?? (x.o.doiTu ? [x.o.doiTu] : [])).map(isoCua),
+    ...(((vangNay.includes(x) && !x.o.huyTay && !x.o.huyQuaHan) || huyV.includes(x)) && x.o.tuan ? [x.o.tuan] : []),
+  ].filter((w): w is string => !!w).map(ngayCua))];
 
-  /* Dòng theo tuần thi của từng môn (môn chưa có tuần → một dòng "chưa xếp"). BPXL-2 (mockup v22 K1): môn dời do vắng đứng ở TUẦN VẮNG,
-     tuần mới ghi ở dòng trạng thái "L R vắng · dời W4 SEP"; tới tuần mới (đang thi / chờ chấm / có điểm) thì đứng ở tuần thi thật. */
+  /* Dòng theo tuần thi THẬT của từng môn (môn chưa có tuần → một dòng "—"), cộng chip vắng ở tuần vắng. Dòng là TUẦN GỐC (đậm) khi có môn mà kế hoạch
+     ban đầu ở tuần đó (tuần vắng đầu tiên, hoặc tuần đang xếp khi chưa vắng); còn lại là dòng làm bù (chữ thường). */
   const theoTuan = new Map<string, X[]>();
-  for (const x of thi) { const g = (x.loai === 'co-lich' ? tuanVang(x) : null) ?? x.o.tuan; const w = g ? ngayCua(g) : ''; theoTuan.set(w, [...(theoTuan.get(w) ?? []), x]); }
-  const dong: DongGon[] = [...theoTuan].sort((a, b) => (a[0] || '9').localeCompare(b[0] || '9')).map(([w, xs]) => {
-    const mon = xs.map((x): MonGon => ({ k: x.k, ten: tenMonNgan(ct, x.k), loai: x.loai === 'xong' ? 'co' : x.loai === 'het-tuan' && troCham(x.o, homNay) ? 'tre' : 'cho' }));
+  for (const x of thi) { const w = x.o.tuan ? ngayCua(x.o.tuan) : ''; theoTuan.set(w, [...(theoTuan.get(w) ?? []), x]); }
+  const vangO = new Map<string, X[]>();
+  const keHoach = new Set<string>();
+  for (const x of req) {
+    const vw = huyHetDot ? [] : tuanVangDs(x);
+    for (const w of vw) vangO.set(w, [...(vangO.get(w) ?? []), x]);
+    keHoach.add(vw[0] ?? (x.o.tuan ? ngayCua(x.o.tuan) : ''));
+  }
+  const tuanDs = [...new Set([...theoTuan.keys(), ...vangO.keys()])].sort((a, b) => (a || '9').localeCompare(b || '9'));
+  const dong: DongGon[] = tuanDs.map((w) => {
+    const xs = theoTuan.get(w) ?? [];
+    const mon = O_KE_HOACH.flatMap((k): MonGon[] => {
+      const x = xs.find((y) => y.k === k);
+      if (x) return [{ k, ten: tenMonNgan(ct, k), loai: x.loai === 'xong' ? 'co' : x.loai === 'het-tuan' && troCham(x.o, homNay) ? 'tre' : 'cho' }];
+      return vangO.get(w)?.some((y) => y.k === k) ? [{ k, ten: tenMonNgan(ct, k), loai: 'vang' }] : [];
+    });
     const con = xs.filter((x) => x.loai !== 'xong');
-    const tt: DongGon['tt'] = !w ? { chu: t('chưa xếp'), loai: 'chua' }
+    const tt: DongGon['tt'] = !xs.length ? null
+      : !w ? { chu: t('chưa xếp'), loai: 'chua' }
       : !con.length || mon.some((m) => m.loai === 'tre') ? null
       : con.some((x) => x.loai === 'het-tuan') ? { chu: t('chờ chấm'), loai: 'cho' }
       : con.some((x) => x.loai === 'tuan-nay') ? { chu: t('tuần này'), loai: 'nay' }
       : { chu: t('đã xếp'), loai: 'xep' };
-    return { tuan: w ? ma(w) : null, tuanDu: w ? tuanNamChu(w) : null, mon, tt };
+    return { tuan: w ? ma(w) : null, tuanDu: w ? tuanNamChu(w) : null, mon, tt, ...(w && !keHoach.has(w) ? { bu: true } : {}) };
   });
 
   const chinh = xong ? req.map((x) => x.o.tuan && ngayCua(x.o.tuan)).filter((w): w is string => !!w).sort().pop() ?? null
@@ -309,7 +335,7 @@ export function oGon(kn: OMtVao['kn'], homNay: string, ct?: string | null): OGon
   const vang = [...[...nhomDoi].sort((a, b) => a[0].localeCompare(b[0]))
     .map(([w, xs]) => (caDot(xs) ? t('Vắng · dời {tuan}', { tuan: ma(w) }) : t('{x} vắng · dời {tuan}', { x: ten(xs), tuan: ma(w) }))),
     ...(huyV.length ? [caDot(huyV) ? t('Đã huỷ · vắng 2 lần') : t('{x} đã huỷ · vắng 2 lần', { x: ten(huyV) })] : [])].join(' · ');
-  const huyHet = caDot(huyV);
+  const huyHet = huyHetDot;
 
   const boMon = ds.filter((x) => x.loai === 'khong-yeu-cau');
   const tuongLai = dong.length === 1 && dong[0].tt?.loai === 'xep' && !req.some(daXong);

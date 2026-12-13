@@ -410,8 +410,9 @@ function DongMon({ d, k, homNay, chiDoc, hep, luu, mo, thaoTac, caseChu, onMo, o
           <div role="cell" aria-colindex={2} className="text-sm md:col-start-2 md:row-start-1">
             {s.weekStart ? (
               <span className="tabular-nums">
-                {goc && <><s className="whitespace-nowrap text-slate-500" title={t('Lịch gốc')}>{goc}</s><span className="mx-1 text-slate-500">→</span></>}
-                <span className="whitespace-nowrap font-semibold text-slate-200">{tuanLich(s.weekStart, homNay)}</span>
+                {/* N204 ① (chủ SP 13/12): vắng → tuần gốc chữ đậm + tuần bù chữ thường màu phụ, không gạch, không mũi tên. */}
+                {goc && <><span className="whitespace-nowrap font-bold text-slate-200" title={t('Lịch gốc')}>{goc}</span>{' '}</>}
+                <span className={`whitespace-nowrap ${goc ? 'text-slate-400' : 'font-semibold text-slate-200'}`}>{tuanLich(s.weekStart, homNay)}</span>
                 {goc ? <span className="block text-xs text-slate-500">{t('vắng')}</span>
                   : dongKhoiPhucVang(d.history, k, homNay) && <span className="block text-xs text-slate-500">{dongKhoiPhucVang(d.history, k, homNay)}</span>}
               </span>

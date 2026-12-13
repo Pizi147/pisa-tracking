@@ -351,7 +351,7 @@ export type DotFT = {
   huy?: number;
   /** UI-CHAM-TEST: đợt xong — Overall + kỳ vọng của lượt (null: lượt không có kỳ vọng). */
   ovr?: number; kyVong?: number | null;
-  /** N204 ①: Thứ Hai tuần gốc của lượt (ô ghi "W3 NOV · dời →" khi không môn nào còn ở tuần gốc). */
+  /** N204 ①: Thứ Hai tuần gốc của lượt (chip MT ở Ngăn xếp lịch MT: gốc đậm + tuần bù). */
   goc?: string | null;
 };
 
@@ -407,8 +407,8 @@ export function luoiFT(p: Principal, classId: number, today: string = demoToday(
   const skillRows = loadSkillRows(attemptIds);
   const bundle = loadBundle(attemptIds);
   const choDuyet = pendingMovesFor(attemptIds);
-  /* Lần dời gần nhất vì vắng của từng kỹ năng — một câu cho cả lớp (Q5). */
-  const dichuyenGanNhat = new Map<string, string | null>();
+  /* Các lần dời vì vắng của từng kỹ năng (cũ → mới; lần cuối = `doiTu`, N204 ① chuỗi hiện tại = `vangTu`) — một câu cho cả lớp (Q5). */
+  const dsDoiVang = new Map<string, string[]>();
   if (attemptIds.length) {
     for (const r of conn
       .prepare(
@@ -416,7 +416,7 @@ export function luoiFT(p: Principal, classId: number, today: string = demoToday(
           WHERE h.attempt_id IN (${phOf(attemptIds.length)}) AND h.action = 'skill_week_moved_absence'
           ORDER BY h.id`,
       )
-      .all(...attemptIds) as any[]) dichuyenGanNhat.set(`${r.attempt_id}:${r.field}`, r.old_value ?? null);
+      .all(...attemptIds) as any[]) if (r.old_value) dsDoiVang.set(`${r.attempt_id}:${r.field}`, [...(dsDoiVang.get(`${r.attempt_id}:${r.field}`) ?? []), r.old_value]);
   }
 
   /* Lượt huỷ: tính "MT kế tiếp" (số huỷ còn điểm giữ số — T36) và ô "Đã huỷ" khi số đó không có lượt đang chạy (PR-OV4a). */
@@ -433,9 +433,11 @@ export function luoiFT(p: Principal, classId: number, today: string = demoToday(
     const kn: Partial<Record<KyNangKH, OKyNang>> = {};
     for (const r of (skillRows.get(a.id) ?? []) as any[]) {
       if (!(KY_NANG_KE_HOACH as readonly string[]).includes(r.skill)) continue;
-      const daDoi = (r.absence_move_count ?? 0) > 0;
-      kn[r.skill as KyNangKH] = oKyNangCua('ft', a, r, scores, daDoi, daDoi ? dichuyenGanNhat.get(`${a.id}:${r.skill}`) ?? null : null,
+      const lan = r.absence_move_count ?? 0;
+      const ds = lan > 0 ? dsDoiVang.get(`${a.id}:${r.skill}`) ?? [] : [];
+      const o = oKyNangCua('ft', a, r, scores, lan > 0, ds.at(-1) ?? null,
         { choDuyet: choDuyet.has(`${a.id}:${r.skill}`), lichSu: !!a.lich_su, homNay: today, attemptOverride: a.deadline_override ?? null });
+      kn[r.skill as KyNangKH] = lan > 1 && ds.length > 1 ? { ...o, vangTu: ds.slice(-lan) } : o;   // N204 ①: vắng ≥ 2 lần — đủ tuần vắng cho ô
     }
     return kn;
   };
@@ -519,7 +521,7 @@ export type LuotLichMt = {
   kn: Partial<Record<KyNangKH, OKyNang>>;
   /** T2 (PR-MTa): kết quả đã huỷ do dời vượt, chưa khôi phục — Quản lý thấy nút Khôi phục (PR-MTb). */
   ketQuaHuy: KetQuaHuy | null;
-  /** N204 ①: Thứ Hai tuần gốc của lượt (ô MT ghi `W3 NOV → W1 DEC` khi khác). */
+  /** N204 ①: Thứ Hai tuần gốc của lượt (chip MT ghi gốc đậm + tuần bù khi khác). */
   goc: string | null;
 };
 /** Một hàng: đề xuất của lịch mặc định (nếu lượt nằm trong lịch mặc định) + lượt thật (nếu đã có). */
@@ -787,7 +789,7 @@ function ghiDoiTheoLo(p: Principal, dong: readonly DongDoiLo[], homNay: string):
   ).run(p.userId, luc, JSON.stringify(dong.map((d) => ({ a: d.a, k: d.k, tu: d.tuMa, den: d.denMa, ly: d.ly ?? (xepLai.has(d.a) ? 'Xếp lại từ đầu' : null) }))));
   henDienMoc({ luot });
   for (const id of luot) {
-    recomputeCompletionWeek(id, p.userId, 'ke-hoach');
+    recomputeCompletionWeek(id, p.userId);
     tinhLaiMtCu(id, homNay);
     if (xepLai.has(id)) refreshOutcome(p, id);
   }
@@ -887,7 +889,7 @@ export function luuDot(p: Principal, i: {
         setSkillSkip(p, i.attemptId, b.skill, false);
         if (loadSkillRows([i.attemptId]).get(i.attemptId)!.find((r: any) => r.skill === b.skill)?.planned_period_id === periodId) continue;
       }
-      setSkillWeek(p, i.attemptId, b.skill, periodId, { reason: i.reason ?? null, force: true, nguon: 'ke-hoach', khiTao: i.khiTao, khongBaoGvcn: i.khongBaoGvcn, khongBaoMt: true });
+      setSkillWeek(p, i.attemptId, b.skill, periodId, { reason: i.reason ?? null, force: true, khiTao: i.khiTao, khongBaoGvcn: i.khongBaoGvcn, khongBaoMt: true });
     }
     baoDot();
     return { ok: true as const, doi: doi.map((b) => b.skill) };
@@ -926,7 +928,7 @@ export function thiLai(p: Principal, i: { attemptId: number; skills: string[]; p
         }
       }
       setSitStatus(p, i.attemptId, k, 'scheduled', lyDo);
-      setSkillWeek(p, i.attemptId, k, i.periodId, { reason: lyDo, force: !!i.force, nguon: 'thi-lai' });
+      setSkillWeek(p, i.attemptId, k, i.periodId, { reason: lyDo, force: !!i.force });
     }
     return { ok: true as const };
   });
@@ -1009,7 +1011,7 @@ export function xepMoi(p: Principal, i: {
     const created = createAttempt(p, { studentId: i.studentId, cycleId: cycle.id, attemptNo, periodId: som.id }) as any;
     conn.prepare(`UPDATE assessment_attempts SET plan_source = 'manual' WHERE id = ?`).run(created.id);
     for (const k of dungTuan) {
-      if (tuan[k] !== som.id) setSkillWeek(p, created.id, k, tuan[k]!, { force: true, khiTao: true, nguon: 'ke-hoach' });
+      if (tuan[k] !== som.id) setSkillWeek(p, created.id, k, tuan[k]!, { force: true, khiTao: true });
     }
     for (const k of bo) setSkillSkip(p, created.id, k, true, i.lyDoBo ?? undefined, { khiTao: true });
     tinhLaiMtCu(created.id, demoToday());
@@ -1019,7 +1021,7 @@ export function xepMoi(p: Principal, i: {
 
 // ---------------------------------------------------------------- lớp thường: lưới theo học viên × kỹ năng
 
-export type DotThuong = { attemptId: number | null; kn: Partial<Record<KyNangKH, OKyNang>>; /** N204 ①: Thứ Hai tuần gốc. */ goc?: string | null };
+export type DotThuong = { attemptId: number | null; kn: Partial<Record<KyNangKH, OKyNang>> };
 /** Khoá cột của một bài lớp thường: `progress` / `final`; OV-6b2: Checkpoint n → `cp{n}`. */
 const cotCua = (a: { kind: string; attempt_no: number }) => (a.kind === 'checkpoint' ? `cp${a.attempt_no}` : a.kind);
 
@@ -1050,10 +1052,9 @@ export function luoiThuong(p: Principal, classId: number, today: string = demoTo
     .all(classId) as any[];
   const attempts = conn
     .prepare(
-      `SELECT a.*, pg.week_start AS goc_start FROM assessment_attempts a   -- N204 ①: tuần gốc nối cùng câu
+      `SELECT a.* FROM assessment_attempts a
          JOIN enrollments e ON e.student_id = a.student_id AND e.status = 'active' AND e.class_id = a.class_id
          JOIN students s ON s.id = a.student_id AND ${LUOT_HIEN_TAI_SQL('a', 's')}   -- lỗi chủ SP 28/10: chỉ lượt hiện tại
-         LEFT JOIN report_periods pg ON pg.id = a.tuan_goc_id
         WHERE a.class_id = ? AND a.kind IN ('progress', 'final', 'checkpoint') AND a.status != 'cancelled'
         ORDER BY a.attempt_no DESC`,
     )
@@ -1088,7 +1089,7 @@ export function luoiThuong(p: Principal, classId: number, today: string = demoTo
       kn[r.skill as KyNangKH] = oKyNangCua('thuong', a, r, scores, daDoi, daDoi ? tuanDau.get(sc.no_show_period_id as number) ?? null : null,
         { choDuyet: false, lichSu: false, homNay: today, chiTre: true });
     }
-    return { attemptId: a.id, kn, goc: a.goc_start ?? null };
+    return { attemptId: a.id, kn };
   };
 
   const theoEm = new Map<string, any>();

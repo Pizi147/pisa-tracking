@@ -1,7 +1,8 @@
 /**
  * PHÉP KIỂM N204 ① (chủ SP 11/12): TUẦN GỐC của lượt (`assessment_attempts.tuan_goc_id`).
- * Tạo lượt → gốc = tuần lúc tạo (trigger) · người xếp tuần (Kế hoạch Test, đặt tuần) → gốc theo · dời vì vắng / thi lại / đường tự động → giữ gốc ·
- * điền ngược từ lịch sử · hiển thị "W3 NOV → W1 DEC" chỉ khi khác. Mọi ca chạy trong giao dịch rồi ROLLBACK.
+ * Luật chủ SP 13/12: tạo lượt → gốc = tuần lúc tạo (trigger) · CHỈ dời vì vắng / nghỉ giữ gốc; mọi đổi tuần khác (bấm dời, kéo, đổi mốc, máy tính lại,
+ * nhập sớm / muộn) = kế hoạch mới → gốc theo · điền ngược từ lịch sử · hiển thị gốc đậm + tuần bù, chip kỹ năng vắng (ô Kế hoạch Test ca 1–11).
+ * Mọi ca chạy trong giao dịch rồi ROLLBACK.
  */
 import type { YThucTestKit } from './yThuc.tests.ts';
 
@@ -22,6 +23,7 @@ export async function runPrN204TuanGocTests(t: YThucTestKit) {
   const QL = P.mbManager;
   const TRONG = '2026-11-04';
   const W = week.ensurePeriod('2026-11-02').id as number, W1 = week.ensurePeriod('2026-11-09').id as number, W2 = week.ensurePeriod('2026-11-16').id as number;
+  const W3 = week.ensurePeriod('2026-11-23').id as number;
   const ma = (id: number) => one('SELECT code FROM report_periods WHERE id = ?', id).code as string;
   /* Lượt MT CUỐI của một em đang học MB FT 101 (không có lượt sau để luật thứ tự đợt chặn lần dời). */
   const aid = one(
@@ -57,19 +59,21 @@ export async function runPrN204TuanGocTests(t: YThucTestKit) {
     assert(one('SELECT tuan_goc_id g FROM assessment_attempts WHERE id = ?', trong).g === null, 'chưa có tuần → gốc trống');
   }));
 
-  check('N204-2 · người xếp tuần (đặt tuần / Kế hoạch Test) → gốc theo tuần mới', () => thu(() => {
+  check('N204-2 · đổi tuần không do vắng / nghỉ (bấm dời, kéo, Kế hoạch Test, máy tính lại — không nguồn) → gốc theo tuần mới', () => thu(() => {
     dung();
-    const r = doiCa(W1, 'dat-tuan');
+    const r = doiCa(W1);
     assert(r.hien === W1 && r.goc === W1, JSON.stringify(r));
-    const k = doiCa(W2, 'ke-hoach');
+    const k = doiCa(W2);
     assert(k.hien === W2 && k.goc === W2, JSON.stringify(k));
   }));
 
-  check('N204-3 · dời vì vắng / thi lại / đường tự động (không nguồn) → giữ gốc; lượt chưa có gốc thì lấy tuần đầu tiên', () => thu(() => {
-    for (const nguon of ['vang', 'thi-lai', undefined]) {
+  check('N204-3 · dời vì vắng / tạm nghỉ → giữ gốc; kế hoạch mới sau đó → gốc theo; lượt chưa có gốc thì lấy tuần đầu tiên', () => thu(() => {
+    for (const nguon of ['vang', 'nghi']) {
       dung();
       const r = doiCa(W1, nguon);
-      assert(r.hien === W1 && r.goc === W, `${nguon ?? 'tự động'}: ${JSON.stringify(r)}`);
+      assert(r.hien === W1 && r.goc === W, `${nguon}: ${JSON.stringify(r)}`);
+      const s = doiCa(W2);
+      assert(s.hien === W2 && s.goc === W2, `${nguon} rồi xếp lại: ${JSON.stringify(s)}`);
     }
     dung();
     conn.prepare('UPDATE assessment_attempts SET tuan_goc_id = NULL WHERE id = ?').run(aid);
@@ -77,40 +81,61 @@ export async function runPrN204TuanGocTests(t: YThucTestKit) {
     assert(r.goc === W1, `gốc trống → ${JSON.stringify(r)}`);
   }));
 
-  check('N204-4 · điền ngược: không ai xếp tay → tuần lúc tạo; dời vắng không đổi gốc; lần xếp tay / đổi mốc lớp cuối → tuần sau lần đó', () => thu(() => {
-    const ls = (action: string, field: string | null, cu: string | null, moi: string | null, luc: string, reason: string | null = null, actor: number | null = QL.userId) =>
+  check('N204-4 · điền ngược: gốc ≠ tuần đang xếp CHỈ khi lần đổi tuần cuối do vắng / nghỉ (gốc = tuần trước chuỗi vắng cuối); còn lại = tuần đang xếp', () => thu(() => {
+    const ls = (action: string, field: string | null, cu: string | null, moi: string | null, luc: string, reason: string | null = null) =>
       conn.prepare(`INSERT INTO attempt_schedule_history (attempt_id, action, field, old_value, new_value, reason, actor_user_id, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(aid, action, field, cu, moi, reason, actor, luc);
-    const goc = () => {
-      conn.prepare('UPDATE assessment_attempts SET tuan_goc_id = NULL, planned_period_id = ? WHERE id = ?').run(W2, aid);
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(aid, action, field, cu, moi, reason, QL.userId, luc);
+    const goc = (hien: number) => {
+      conn.prepare('UPDATE assessment_attempts SET tuan_goc_id = NULL, planned_period_id = ? WHERE id = ?').run(hien, aid);
       conn.prepare(TUAN_GOC_DIEN_NGUOC_SQL).run();
       return one('SELECT tuan_goc_id g FROM assessment_attempts WHERE id = ?', aid).g as number | null;
     };
     conn.prepare('DELETE FROM attempt_schedule_history WHERE attempt_id = ?').run(aid);
-    assert(goc() === W2, 'không lịch sử → tuần hiện tại');
+    assert(goc(W2) === W2, 'không lịch sử → tuần đang xếp');
     ls('created', 'planned_period', null, ma(W), '2026-10-20 08:00:00');
-    ls('skill_week_set', 'listening', ma(W), ma(W1), '2026-11-04 09:00:00', 'Báo vắng · dời');
+    ls('skill_week_moved_absence', 'listening', ma(W), ma(W1), '2026-11-04 09:00:00', 'Vắng lần 1');
     ls('week_set', 'planned_period', ma(W), ma(W1), '2026-11-04 09:00:01');
-    assert(goc() === W, 'chỉ dời vắng → gốc = tuần lúc tạo');
-    ls('skill_week_set', 'listening', ma(W1), ma(W2), '2026-11-10 10:00:00', null);
-    ls('week_set', 'planned_period', ma(W1), ma(W2), '2026-11-10 10:00:02');
-    assert(goc() === W2, 'người xếp tay sau cùng → tuần sau lần đó');
-    ls('week_set', 'planned_period', ma(W2), ma(W1), '2026-11-12 08:00:00', 'Đổi mốc Final của lớp');
-    assert(goc() === W1, 'đổi mốc lớp (PTA 12/12) = kế hoạch mới → gốc theo mốc mới');
-    ls('skill_week_set', 'listening', ma(W1), ma(W2), '2026-11-13 08:00:00', 'Báo vắng · dời');
-    ls('week_set', 'planned_period', ma(W1), ma(W2), '2026-11-13 08:00:01');
-    assert(goc() === W1, 'dời vắng sau đổi mốc → giữ gốc mốc mới');
+    assert(goc(W1) === W, 'dời vắng → gốc = tuần trước khi vắng');
+    ls('week_set', 'planned_period', ma(W1), ma(W2), '2026-11-10 10:00:00');
+    assert(goc(W2) === W2, 'xếp tay / đổi mốc / máy tính lại sau vắng = kế hoạch mới → gốc = tuần đang xếp');
+    ls('skill_week_set', 'listening', ma(W2), ma(W1), '2026-11-13 08:00:00', 'Báo vắng · dời');
+    ls('week_set', 'planned_period', ma(W2), ma(W1), '2026-11-13 08:00:01');
+    ls('skill_week_set', 'listening', ma(W1), ma(W3), '2026-11-14 08:00:00', 'Quay lại học — lịch dời theo thời gian nghỉ');
+    ls('week_set', 'planned_period', ma(W1), ma(W3), '2026-11-14 08:00:02');
+    assert(goc(W3) === W2, 'vắng rồi nghỉ liền nhau → gốc = tuần trước chuỗi (W2)');
+    ls('week_set', 'planned_period', ma(W3), ma(W1), '2026-11-20 08:00:00', 'Đổi mốc Final của lớp');
+    assert(goc(W1) === W1, 'đổi mốc lớp cuối cùng → gốc theo');
   }));
 
-  check('N204-5 · hiển thị: chip "W1 NOV → W2 NOV", panel "· dời →", câu đọc "tuần gốc …, dời sang …"; trùng gốc / chưa có gốc → như cũ', () => {
+  check('N204-5 · hiển thị: gốc đậm + tuần bù ("W1 NOV · bù W2 NOV" khi chỉ có chữ), không mũi tên; trùng / chưa có gốc → như cũ', () => {
     const hn = '2026-11-04';
-    assert(d.tuanGocLich('2026-11-02', '2026-11-09', hn) === 'W1 NOV · dời → W2 NOV', d.tuanGocLich('2026-11-02', '2026-11-09', hn));
-    assert(d.tuanGocLich('2026-11-02', '2026-11-09', hn, true) === 'W1 NOV → W2 NOV', 'gọn');
-    assert(d.tuanGocLich('2026-11-09', '2026-11-09', hn) === 'W2 NOV' && d.tuanGocLich(null, '2026-11-09', hn) === 'W2 NOV', 'trùng / trống');
+    assert(d.tuanGocLich('2026-11-02', '2026-11-09', hn) === 'W1 NOV · bù W2 NOV', d.tuanGocLich('2026-11-02', '2026-11-09', hn));
+    const b = d.tuanGocBu('2026-11-02', '2026-11-09', hn);
+    assert(b.goc === 'W1 NOV' && b.hien === 'W2 NOV', JSON.stringify(b));
+    assert(d.tuanGocLich('2026-11-09', '2026-11-09', hn) === 'W2 NOV' && d.tuanGocBu(null, '2026-11-09', hn).goc === null, 'trùng / trống');
     const kn = { listening: { tuan: '2026-11-09', diem: null, trangThai: 'da-xep', periodId: null, doiTu: null, batBuoc: true, khoa: null, sit: null, tuanKetThuc: null, choDuyet: false } };
     const o = d.oMt({ so: 2, attemptId: 1, kn, cu: false, goc: '2026-11-02' }, hn);
     const cu = d.oMt({ so: 2, attemptId: 1, kn, cu: false }, hn);
-    assert(o.tuan === `W1 NOV → ${cu.tuan}` && o.doc.includes(`tuần gốc W1 NOV, dời sang ${cu.tuan}`), JSON.stringify(o));
-    assert(d.oMt({ so: 2, attemptId: 1, kn, cu: false, goc: '2026-11-09' }, hn).tuan === cu.tuan, 'trùng gốc → như cũ');
+    assert(o.tuan === cu.tuan && o.goc === 'W1 NOV' && !o.chu.includes('→') && o.doc.includes(`tuần gốc W1 NOV, bù ${cu.tuan}`), JSON.stringify(o));
+    assert(!d.oMt({ so: 2, attemptId: 1, kn, cu: false, goc: '2026-11-09' }, hn).goc && !cu.goc, 'trùng gốc → như cũ');
+  });
+
+  check('N204-7 · ô Kế hoạch Test: gốc + dòng bù, chip vắng ở tuần vắng (ca 1, 3, 5–9 chủ SP 13/12)', () => {
+    const hn = '2026-11-04';
+    const g = '2026-11-02', b1 = '2026-11-09', b2 = '2026-11-16';
+    const o = (tuan: string | null, x: Record<string, unknown> = {}) => ({ trangThai: 'da-xep', tuan, periodId: null, doiTu: null, batBuoc: true, khoa: null, sit: null,
+      tuanKetThuc: null, choDuyet: false, hanCham: null, ...x });
+    const bon = (x: Record<string, unknown>) => ({ listening: o(g), reading: o(g), writing: o(g), speaking: o(g), ...x });
+    const hang = (kn: any) => d.oGon(kn, hn).dong.map((r: any) => `${r.tuan ?? '—'}${r.bu ? '(bù)' : ''}:${r.mon.map((m: any) => `${m.k[0].toUpperCase()}${m.loai === 'vang' ? '~' : ''}`).join('')}`).join(' | ');
+    const ca = (ten: string, kn: any, mong: string) => { const h = hang(kn); assert(h === mong, `${ten}: ${h}`); };
+    ca('1 bình thường', bon({}), 'W1 NOV:LRWS');
+    ca('3 bấm dời / đổi mốc', bon({ listening: o(b1), reading: o(b1), writing: o(b1), speaking: o(b1) }), 'W2 NOV:LRWS');
+    ca('5 vắng W đã bù', bon({ writing: o(b1, { doiTu: g, trangThai: 'da-doi' }) }), 'W1 NOV:LRW~S | W2 NOV(bù):W');
+    const v = { doiTu: g, trangThai: 'da-doi' };
+    ca('6 vắng cả MT đã bù', { listening: o(b1, v), reading: o(b1, v), writing: o(b1, v), speaking: o(b1, v) }, 'W1 NOV:L~R~W~S~ | W2 NOV(bù):LRWS');
+    ca('7 vắng S 2 lần', bon({ speaking: o(b2, { doiTu: b1, vangTu: [g, b1], trangThai: 'da-doi' }) }), 'W1 NOV:LRWS~ | W2 NOV(bù):S~ | W3 NOV(bù):S');
+    ca('8 vắng chưa xếp bù', bon({ speaking: o(null, { doiTu: g, trangThai: 'chua-xep' }) }), 'W1 NOV:LRWS~ | —:S');
+    const h9 = d.oGon(bon({ speaking: o(g, { huyVang: true, trangThai: 'da-huy' }) }), hn);
+    assert(hang(bon({ speaking: o(g, { huyVang: true, trangThai: 'da-huy' }) })) === 'W1 NOV:LRWS~' && /vắng 2 lần/.test(h9.vang ?? ''), `9: ${JSON.stringify(h9)}`);
   });
 }

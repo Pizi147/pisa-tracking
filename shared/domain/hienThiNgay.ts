@@ -43,14 +43,18 @@ export function tuanLich(d: string | null | undefined, homNay?: string | null): 
 }
 
 /**
- * N204 ① (chủ SP 11/12): tuần của lượt MT = TUẦN GỐC (`tuan_goc_id`); lịch đã dời (vắng, nghỉ, đổi mốc lớp…) chỉ thêm "dời → W…" — một dòng.
- * `goc` trống / trùng tuần đang xếp → chỉ tuần đang xếp. `gon` = ô chật (chip MT): bỏ chữ "dời", còn "W3 NOV → W1 DEC".
+ * N204 ① (chủ SP 13/12): TUẦN GỐC của lượt (`tuan_goc_id`) — chỉ khác tuần đang xếp khi lịch dời vì vắng / nghỉ (tuần đang xếp = tuần làm bù).
+ * `goc` null = trùng / chưa có gốc → chỉ hiện `hien` như cũ. Web: gốc chữ đậm, bù chữ thường màu phụ, không mũi tên.
  */
-export function tuanGocLich(goc: string | null | undefined, hien: string | null | undefined, homNay?: string | null, gon = false): string {
+export function tuanGocBu(goc: string | null | undefined, hien: string | null | undefined, homNay?: string | null): { goc: string | null; hien: string } {
   const h = tuanLich(hien, homNay);
-  if (!goc || !hien) return h;
-  const g = tuanLich(goc, homNay);
-  return g === h ? h : t(gon ? '{goc} → {hien}' : '{goc} · dời → {hien}', { goc: g, hien: h });
+  const g = goc && hien ? tuanLich(goc, homNay) : null;
+  return { goc: g && g !== h ? g : null, hien: h };
+}
+/** Chữ MỘT dòng không định dạng được (ô chọn đợt, câu đọc): `W4 AUG · bù W1 SEP`. */
+export function tuanGocLich(goc: string | null | undefined, hien: string | null | undefined, homNay?: string | null): string {
+  const r = tuanGocBu(goc, hien, homNay);
+  return r.goc ? t('{goc} · bù {hien}', { goc: r.goc, hien: r.hien }) : r.hien;
 }
 
 /**

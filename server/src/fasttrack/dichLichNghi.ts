@@ -60,6 +60,6 @@ export function traLichSauNghi(actorUserId: number | null, ds: DichLich | null |
 
 function xongLuot(actorUserId: number | null, ids: number[]): void {
   const ds = [...new Set(ids)];
-  for (const id of ds) recomputeCompletionWeek(id, actorUserId);
+  for (const id of ds) recomputeCompletionWeek(id, actorUserId, 'nghi');   // N204 ①: dời vì nghỉ giữ tuần gốc
   capNhatConOCho(ds);
 }

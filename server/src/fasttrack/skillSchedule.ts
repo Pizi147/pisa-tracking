@@ -588,15 +588,12 @@ export function completionWeekOf(rows: SkillRow[]): CompletionWeek {
 }
 
 /**
- * N204 ① (chủ SP 11/12) — MỘT chỗ quyết TUẦN GỐC (`assessment_attempts.tuan_goc_id`, chỉ để hiện "dời → W…"; mọi chỗ tính vẫn đọc `planned_period_id`).
- * Gốc = tuần lúc tạo lượt (trigger `trg_attempt_tuan_goc`), rồi theo tuần mới CHỈ khi nguồn đổi lịch nằm trong tập dưới: người xếp ở Kế hoạch Test
- * (kể cả lượt kéo theo đã xem trước) · đặt / dời tuần ở panel (`/attempts/:id/skills/:skill/week`, dời cả đợt) · đổi mốc Progress / Final của lớp
- * (`doiBaiTheoMoc` trong schedule.ts — câu loạt riêng, gốc ở mốc cũ → mốc mới). Các nguồn khác GIỮ gốc: thi lại, báo vắng / dấu "-"
- * lớp thường, mọi đường dời vắng (absence.ts), nghỉ (dichLichNghi), nhập điểm sớm, MT0 theo Final, Quay lại học, đổi lộ trình
- * (không truyền nguồn = giữ). Muốn đổi luật: sửa `DOI_TUAN_GOC` (và gắn nguồn cho đường chưa gắn).
+ * N204 ① (chủ SP 13/12, thay luật 11/12) — MỘT chỗ quyết TUẦN GỐC (`assessment_attempts.tuan_goc_id`; mọi chỗ tính vẫn đọc `planned_period_id`).
+ * Gốc = tuần lúc tạo lượt (trigger `trg_attempt_tuan_goc`). CHỈ lịch dời vì VẮNG (`vang`: absence.ts, dấu "-" / báo vắng lớp thường) hoặc NGHỈ
+ * (`nghi`: Quay lại học / Học lại, `dichLichNghi`) giữ gốc. Mọi đổi tuần khác của lượt (bấm dời, kéo ở Kế hoạch Test, đổi mốc lớp, máy tính lại lịch,
+ * nhập điểm sớm / muộn, thi lại…) = kế hoạch mới: gốc theo tuần mới. Đổi gốc khi tuần của lượt ĐỔI (tính lại không đổi tuần thì giữ gốc đang có).
  */
-export type NguonDoiTuan = 'ke-hoach' | 'dat-tuan' | 'thi-lai' | 'vang';
-const DOI_TUAN_GOC: ReadonlySet<NguonDoiTuan> = new Set<NguonDoiTuan>(['ke-hoach', 'dat-tuan']);
+export type NguonDoiTuan = 'vang' | 'nghi';
 
 /**
  * Ghi lại tuần kế hoạch hoàn tất vào chính đợt, và ghi lịch sử khi nó đổi.
@@ -611,8 +608,8 @@ export function recomputeCompletionWeek(attemptId: number, actorUserId: number |
   const cw = completionWeekOf(rows);
   const a = conn.prepare('SELECT planned_period_id, tuan_goc_id, kind, cycle_id FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
   if (a?.kind === 'final') mt0TheoFinal(a.cycle_id, rows, actorUserId);
-  /* N204 ①: tuần gốc theo tuần mới khi nguồn nằm trong `DOI_TUAN_GOC`, hoặc lượt chưa có gốc (tạo khi chưa xếp tuần). Chỉ ghi khi đổi. */
-  if (a && cw.periodId != null && a.tuan_goc_id !== cw.periodId && ((nguon && DOI_TUAN_GOC.has(nguon)) || a.tuan_goc_id == null)) {
+  /* N204 ①: tuần của lượt đổi không vì vắng / nghỉ = kế hoạch mới → gốc theo; lượt chưa có gốc (tạo khi chưa xếp tuần) cũng nhận gốc. */
+  if (a && cw.periodId != null && a.tuan_goc_id !== cw.periodId && (a.tuan_goc_id == null || (!nguon && a.planned_period_id !== cw.periodId))) {
     conn.prepare('UPDATE assessment_attempts SET tuan_goc_id = ? WHERE id = ?').run(cw.periodId, attemptId);
   }
   if (!a || a.planned_period_id === cw.periodId) { capNhatConOCho([attemptId]); return cw; }
@@ -1022,7 +1019,7 @@ export function setSkillWeek(p: Principal, attemptId: number, skill: string, per
   khongBaoMt?: boolean;
   /** PR-LTGON: Giữa khoá lớp thường dời tới ĐÚNG tuần Final (dấu "-") → hoà vào tuần Final, không chặn "trùng tuần". Id lượt Final của em. */
   hoaVaoFinal?: number;
-  /** N204 ①: nguồn đổi lịch — quyết tuần gốc theo `DOI_TUAN_GOC`; bỏ trống = giữ gốc. */
+  /** N204 ①: dời vì vắng / nghỉ → giữ tuần gốc (`recomputeCompletionWeek`); bỏ trống = kế hoạch mới. */
   nguon?: NguonDoiTuan;
   today?: string;
 } = {}) {

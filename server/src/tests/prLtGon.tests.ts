@@ -123,7 +123,7 @@ export async function runPrLtGonTests(t: YThucTestKit) {
     schedule.setClassProgress(P.mbManager, LOP, { finalWeek: cp.finalWeek - 1 });
     const moi = schedule.classProgress(LOP).finalWeekStart;
     assert(goc(e.final) === moi && goc(v.final) === moi, `gốc theo mốc mới: ${goc(e.final)} / ${goc(v.final)}`);
-    assert(tuanLuot(v.final) === t.addDays(cp.finalWeekStart, 7), 'bài dời vắng vẫn ở tuần muộn nhất (hiện "dời →")');
+    assert(tuanLuot(v.final) === t.addDays(cp.finalWeekStart, 7), 'bài dời vắng vẫn ở tuần muộn nhất (ô hiện dòng bù)');
     assert(goc(tay.final) === khac, `gốc xếp tay giữ: ${goc(tay.final)}`);
   });
 
