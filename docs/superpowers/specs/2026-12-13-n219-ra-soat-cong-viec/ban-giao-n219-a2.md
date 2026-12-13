@@ -36,6 +36,7 @@ GV21 59 → 59 câu · da-xong 23 → 23 câu (3510 → 3457 dòng) · GV49 40 �
 - PTA 14/12 (thay cách sửa 7b): kỳ đã ghi thuộc người ghi lần đầu nếu lúc ghi họ là chủ Case (chủ nay hoặc người cũ của lần chuyển từ ngày ghi) — gộp 7b + 7e (mới);
   ghi sau hạn chỉ khi Case đã sang chủ khác sau hạn. Head làm thay (chủ lúc ghi mất vai ở chi nhánh em, Head = `headCua`) → Việc đã xong của Head, chữ "làm thay {tên}"
   (T07d assert); sổ / Phụ trách vẫn GV cũ. Câu thêm chỉ với Head / QT khi có kỳ chính họ ghi trên Case người khác.
+  (PTA chấp nhận, ghi mô tả PR) Giới hạn: "làm thay" suy từ vai HIỆN TẠI của GV cũ — GV cũ được cấp lại vai thì dòng về GV cũ.
 - ponytail-review: -2 dòng có thể gộp ở mywork (`thayToi`/`laThay`, điều kiện `thay` lặp) — chưa sửa, ghi PR.
 
 ## Còn lại
