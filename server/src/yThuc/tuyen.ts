@@ -453,6 +453,11 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         for (const b of buocBaoPh(t, bpNguon, { khoa, ten: tenBp, tvvTen: r0.tvv_ten ?? null })) t.buoc.push({ ...b, cungLuc: song });
         continue;
       }
+      /* N206 Q7: Kết quả Progress chưa có việc TVV = chờ GV viết xong Báo cáo PH của HV → bước ○ của TVV (không phải việc GVCN). */
+      if (x.kind === 'bao_ph_tvv' && x.status === 'pending' && r0.a_kind === 'progress') {
+        t.buoc.push({ ...baoPhCho(t, { khoa, ten: tenBp, sau: 'sau Báo cáo PH của HV', tvvTen: r0.tvv_ten ?? null }), cungLuc: song });
+        continue;
+      }
       const lam = x.status === 'done' ? (x.performed_by ? [x.performed_by] : giuGvcn(x).ids) : [];
       const vx: ViecBuoc = { loai: 'phoi_hop', id: x.id };
       const tenB = coVai(ten, (giuGvcn(x) as { vaiTen?: string }).vaiTen, true);   // CV-M1 (PTA 02/12): tên do Quản trị đặt — thêm vai người giữ

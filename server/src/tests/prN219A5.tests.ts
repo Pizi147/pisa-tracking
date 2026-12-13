@@ -111,6 +111,50 @@ export async function runPrN219A5Tests(t: { check: any; assert: any; conn: any; 
     assert(tuyen.theoDoiTuyen(gv).tuyen.some((x: any) => x.loai === 'phoi_hop' && x.khoa === String(l.id)), 'Đang theo dõi thiếu tuyến SOS');
   }));
 
+  // ---------------------------------------------------------------- Q7: Kết quả Progress chỉ sinh khi Báo cáo PH của HV đủ
+  const bc: any = await import('../classes/baoCaoPh.ts');
+  const bpt: any = await import('../yThuc/baoPhTvv.ts');
+  check('Q7: nguồn Kết quả Progress — Báo cáo PH thiếu → chưa có việc TVV, tuyến ○ "sau Báo cáo PH"; đủ → sinh; Head bỏ HV khỏi đợt → sinh; GVCN thêm tay không chờ', thu(() => {
+    const ds = all(`SELECT x.id, x.attempt_id, a.class_id, a.student_id FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id
+      WHERE x.kind = 'bao_ph_tvv' AND x.status = 'pending' AND a.kind = 'progress' AND a.status != 'cancelled' AND NOT ${LUOT_SAU_THI_SQL('a')} ORDER BY x.id`);
+    const l = ds.find((r) => bc.bcProgressDu(r.class_id, r.student_id) !== null);
+    assert(l, `dựng: không nguồn Progress nào có Báo cáo PH phải viết (${ds.length} nguồn)`);
+    const c = bc.docLop(l.class_id), d0 = bc.dotCuaLop(c), d = d0.ds.find((x: any) => x.loai === 'progress');
+    const xoaViec = () => {
+      conn.prepare(`DELETE FROM viec_bao_ph_lan WHERE viec_id IN (SELECT id FROM viec_bao_ph WHERE phoi_hop_id = ?)`).run(l.id);
+      conn.prepare(`DELETE FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id IN (SELECT id FROM viec_bao_ph WHERE phoi_hop_id = ?)`).run(l.id);
+      conn.prepare(`DELETE FROM viec_bao_ph WHERE phoi_hop_id = ?`).run(l.id);
+    };
+    const coViec = () => !!get(`SELECT 1 c FROM viec_bao_ph WHERE phoi_hop_id = ? AND trang_thai = 'mo'`, l.id);
+    conn.prepare(`DELETE FROM bao_cao_ph WHERE dot = ? AND student_id = ?`).run(d.ma, l.student_id);
+    xoaViec();
+    xoaNho();
+    assert(bc.bcProgressDu(l.class_id, l.student_id) === false, 'Báo cáo PH đã xoá mà vẫn "đủ"');
+    bpt.dongBoViecTvvLuot([l.attempt_id]);
+    assert(!coViec(), 'Báo cáo PH chưa đủ mà đã sinh việc TVV');
+    xoaNho();
+    const b = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(l.attempt_id) }).buoc.find((x: any) => x.khoa === `x${l.id}`);
+    assert(b?.trangThai === 'cho' && b.chiTiet === 'sau Báo cáo PH của HV', `tuyến: ${JSON.stringify(b && { tt: b.trangThai, ct: b.chiTiet })}`);
+    /* Đủ mọi phần → sinh */
+    for (const ph of d0.bo) conn.prepare(`INSERT INTO bao_cao_ph (class_id, dot, student_id, phan, muc, dat_san, chu, du, sua_boi, sua_luc) VALUES (?,?,?,?,'{}','[]','x',1,?,?)`)
+      .run(l.class_id, d.ma, l.student_id, ph.khoa, P.admin.userId, '2026-12-14T00:00:00Z');
+    xoaNho();
+    bpt.dongBoViecTvvLuot([l.attempt_id]);
+    assert(coViec(), 'Báo cáo PH đủ mà chưa sinh việc TVV');
+    /* Head bỏ HV khỏi đợt → sinh ngay (không còn Báo cáo PH phải chờ) */
+    conn.prepare(`DELETE FROM bao_cao_ph WHERE dot = ? AND student_id = ?`).run(d.ma, l.student_id);
+    xoaViec();
+    xoaNho();
+    bc.boEmBaoCaoPh(P.admin, l.class_id, { dot: d.ma, studentIds: [l.student_id] });
+    assert(coViec(), 'Head bỏ HV khỏi đợt mà việc TVV chưa sinh');
+    /* GVCN thêm tay (có người tạo) → không chờ */
+    conn.prepare(`DELETE FROM bao_cao_ph_bo_em WHERE dot = ? AND student_id = ?`).run(d.ma, l.student_id);
+    xoaViec();
+    xoaNho();
+    bpt.dongBoViecTvvLuot([l.attempt_id], P.admin.userId);
+    assert(coViec(), 'thêm tay vẫn bị chờ Báo cáo PH');
+  }));
+
   function lenSos2(tru: number): number | null {
     return get(`SELECT x.phoi_hop_id AS id FROM meeting_phan x WHERE x.phan = 'xep_lich' AND x.trang_thai = 'mo' AND x.phoi_hop_id != ?
       AND NOT EXISTS (SELECT 1 FROM meeting_phan k WHERE k.phoi_hop_id = x.phoi_hop_id AND k.phan = 'ket_qua') ORDER BY x.id DESC LIMIT 1`, tru)?.id ?? null;

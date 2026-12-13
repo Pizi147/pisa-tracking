@@ -35,6 +35,7 @@ import { CN_EM } from '../worklist/hieuLuc.ts';
 import { coTheTraLai, dongTheoDuongSanCo, traLaiDangMo } from './traLai.ts';
 import { gopFinalVaoChuyenLop } from '../classes/lienPhongBan.ts';
 import { moLaiTheoBaoPh, tuXongTheoBaoPh } from './xuLy.ts';
+import { bcProgressDu } from '../classes/baoCaoPh.ts';
 /** LPB-0: tên việc nguồn chuyển lớp (khớp `NHAN_BAO_PH_CL.moi`, lienPhongBan — hằng chữ để không đọc vòng import lúc nạp). */
 const NHAN_CHUYEN_LOP = 'Chuyển lớp';
 
@@ -279,10 +280,10 @@ export function dongBoViecTvvLoTrinh(cycleIds: readonly number[]): void {
       WHERE a.cycle_id IN (SELECT value FROM json_each(?)) AND x.kind IN (SELECT value FROM json_each(?))`).all(JSON.stringify(cycleIds), JSON.stringify(VIEC_TVV_BAO_PH)) as any[]).map((r) => r.id as number));
 }
 /** N91 (chủ SP 30/11, sửa N78 cho Phối hợp SOS): việc TVV Trao đổi gia đình sinh NGAY khi lên SOS — không chờ GVCN xác nhận việc của lượt. */
-export function dongBoViecTvvLuot(attemptIds: readonly number[], nguoiTao: number | null = null, o: { /** migrate BAOPH-0 tự gộp + ghi nhật ký (bước ②) */ khongGopMeeting?: boolean } = {}): number[] {
+export function dongBoViecTvvLuot(attemptIds: readonly number[], nguoiTao: number | null = null, o: { /** migrate BAOPH-0 tự gộp + ghi nhật ký (bước ②) */ khongGopMeeting?: boolean; /** N206 Q7: không chờ Báo cáo PH (dữ liệu mẫu "TVV đã báo") */ khongChoBc?: boolean } = {}): number[] {
   if (!attemptIds.length) return [];
   const rows = db().prepare(
-    `SELECT x.id, x.student_id, x.kind, x.pb_moc, x.status, x.remove_reason_code AS ly_do, a.kind AS a_kind, a.status AS a_tt, v.id AS viec, v.trang_thai, v.bo_ly_do, v.lenh_chuyen_id AS lenh,
+    `SELECT x.id, x.student_id, x.kind, x.pb_moc, x.status, x.remove_reason_code AS ly_do, a.kind AS a_kind, a.status AS a_tt, a.class_id AS a_lop, v.id AS viec, v.trang_thai, v.bo_ly_do, v.lenh_chuyen_id AS lenh,
             (a.status = 'cancelled' OR ${LUOT_SAU_THI_SQL('a')}) AS ngoai,   -- N46 (rà #2233 P1-4): lượt huỷ / lộ trình đã thi thật không sinh việc
             (SELECT COUNT(*) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id) AS so_lan
        FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id LEFT JOIN viec_bao_ph v ON v.phoi_hop_id = x.id
@@ -308,6 +309,9 @@ export function dongBoViecTvvLuot(attemptIds: readonly number[], nguoiTao: numbe
       const gop = gopFinalVaoChuyenLop(r.id, r.student_id, nhanViecTvvNguon(r.kind, r.pb_moc ?? null, r.a_kind ?? null), hanBaoPh(homNay));
       if (gop) { moi.push({ id: gop, sid: r.student_id }); continue; }
     }
+    /* N206 Q7 (chủ SP 11/12): Kết quả Progress chờ GV viết xong Báo cáo PH của HV (`bcProgressDu`; đủ → `baoCaoPh.ts sinhViecTvvChoBc` gọi lại). Tuyến hiện ○.
+       Người thêm tay (GVCN) không chờ. */
+    if (r.status === 'pending' && !r.viec && r.kind === 'bao_ph_tvv' && r.a_kind === 'progress' && nguoiTao == null && !o.khongChoBc && bcProgressDu(r.a_lop, r.student_id, homNay) === false) continue;
     if (r.status === 'pending' && !r.viec) {
       const k = db().prepare(`INSERT INTO viec_bao_ph (measure_id, phoi_hop_id, student_id, nhan, han, trang_thai, tao_luc) VALUES (NULL, ?, ?, ?, ?, 'mo', ?)`)
         .run(r.id, r.student_id, nhanViecTvvNguon(r.kind, r.pb_moc ?? null, r.a_kind ?? null), hanBaoPh(homNay), luc);
@@ -369,7 +373,10 @@ export function nguonTheoViecTvv(p: Principal, x: { phoi_hop_id: number | null; 
 
 /** Dữ liệu mẫu / phép kiểm: việc TVV của một nguồn báo xong — người ghi = TVV của em, không có → Head (người giữ theo luật). */
 export function baoXongNguonTvv(actionId: number, ngay: string, ghiChu: string): void {
-  const v = db().prepare('SELECT id, student_id, nguoi_luat FROM viec_bao_ph WHERE phoi_hop_id = ?').get(actionId) as { id: number; student_id: number; nguoi_luat: number | null } | undefined;
+  const doc = () => db().prepare('SELECT id, student_id, nguoi_luat FROM viec_bao_ph WHERE phoi_hop_id = ?').get(actionId) as { id: number; student_id: number; nguoi_luat: number | null } | undefined;
+  /* N206 Q7: Kết quả Progress chờ Báo cáo PH — dữ liệu mẫu "TVV đã báo" coi như Báo cáo PH đã xong. */
+  if (!doc()) dongBoViecTvvLuot([(db().prepare('SELECT attempt_id FROM sos_coordination_actions WHERE id = ?').get(actionId) as any)?.attempt_id].filter(Boolean), null, { khongChoBc: true });
+  const v = doc();
   if (!v) throw notFound('Nguồn này chưa có việc TVV.');
   ghiKetQuaBaoPh(loadPrincipal(nguoiGiuBaoPh(v.student_id, v.nguoi_luat)[0]), { viecIds: [v.id], ketQua: 'da_bao', ngay, ghiChu });
 }

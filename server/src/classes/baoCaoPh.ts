@@ -15,6 +15,7 @@ import { notify, nguoiVaiCuaChiNhanh, writeAudit, writeAuditLo } from '../platfo
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { badRequest, chuTuDo, forbidden, loi, notFound, nowIso, toInt } from '../util.ts';
 import { classProgressMany, tienDoMocLop } from './schedule.ts';
+import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import {
   MUC_BC, RATIO_PASS_THRESHOLD, addDaysIso, laLienTuc, mondayOfDate, owningMonthOf, VAI_XUAT_BC, boCuaDot, boPhanBc, docDiemSua, dotMacDinh, dotTruoc, dsDotLop, emDuDot, nhanDotBc, phanDu, phanKhongCan, soNgayQuaHan,
 
@@ -553,6 +554,7 @@ export function luuBaoCaoPh(p: Principal, classId: number, body: any) {
   writeAudit({ actorUserId: p.userId, action: 'bao_cao_ph.luu', entityType: 'student', entityId: sid, entityLabel: c.code,
     after: { dot: d.ma, phan: ph.khoa, du: !!du, vietHo: !toi, ...(boDiem ? { boDiem } : {}) } });
   if (du) baoAdminLopDu(c, d, d0.bo, emDot.filter((e) => !e.bo), homNay);
+  if (du && d.loai === 'progress') sinhViecTvvChoBc(classId, [sid]);
   return { du: !!du, suaLuc: luc };
 }
 
@@ -644,6 +646,7 @@ export function datNhanhBaoCaoPh(p: Principal, classId: number, body: any) {
         entityLabel: c.code, after: { dot: d.ma, phan: ph.khoa, muc, o: k.khoa, du: k.o === 'du', vietHo: !toi } })));
     });
     if (ket.some((k) => k.o === 'du')) baoAdminLopDu(c, d, d0.bo, emCuaDot(c, d0.bo, d, homNay), homNay);
+    if (d.loai === 'progress' && ket.some((k) => k.o === 'du')) sinhViecTvvChoBc(classId, ket.filter((k) => k.o === 'du').map((k) => k.studentId));
   }
   return { o: ket, soO: ket.reduce((n, k) => n + k.khoa.length, 0), boQua, loi, thieuChu, suaLuc: luc };
 }
@@ -721,7 +724,34 @@ export function boEmBaoCaoPh(p: Principal, classId: number, body: any) {
   });
   /* Bỏ (cả em / kỹ năng) có thể làm lớp đủ → tin Admin; đọc lại em đợt này theo quyết định mới (một câu). */
   if (ghi.length) baoAdminLopDu(c, d, d0.bo, emCuaDot(c, d0.bo, d, homNay), homNay);
+  if (ghi.length && d.loai === 'progress') sinhViecTvvChoBc(classId, ghi.map((e) => e.id));
   return { doi: doi.map((e) => e.id), truoc: Object.fromEntries(doi.map((e) => [e.id, ke(e)])), luc };
+}
+
+/**
+ * N206 Q7 (chủ SP 11/12): việc TVV "Trao đổi với PH · Kết quả Progress" chỉ sinh khi Báo cáo PH đợt Progress của HV ở lớp của bài đã đủ.
+ * true = đủ · false = còn thiếu / đợt chưa mở → chờ · null = không có Báo cáo PH phải viết (lớp không mẫu, FT / lớp liên tục, không mốc Progress,
+ * đợt Progress đã bỏ, HV bỏ đợt) → sinh ngay như trước. Chỉ gọi khi nguồn chờ chưa có việc: ≤ 3 câu (lớp, ghi danh đợt, bản đủ của HV).
+ */
+export function bcProgressDu(classId: number | null, studentId: number, homNay = demoToday()): boolean | null {
+  if (!classId) return null;
+  const c = docLop(classId);
+  const d0 = lopFt(c) || laLienTuc(c) ? null : dotCuaLop(c, homNay);
+  if (!d0 || d0.daBo.some((x) => x.loai === 'progress')) return null;
+  const d = d0.ds.find((x) => x.loai === 'progress');
+  if (!d) return tienDoMocLop(classId)?.progressWeekStart ? false : null;
+  const em = emCuaDot(c, d0.bo, d, homNay, true).find((e) => e.id === studentId);
+  if (!em || em.bo) return null;
+  const du = new Set((db().prepare('SELECT phan FROM bao_cao_ph WHERE dot = ? AND student_id = ? AND du = 1').all(d.ma, studentId) as any[]).map((r) => r.phan as string));
+  return emDuDot(d0.bo, em.khong, (k) => du.has(k));
+}
+
+/** N206 Q7: Báo cáo PH đợt Progress của HV vừa đủ / HV vừa bỏ đợt → sinh việc TVV Kết quả Progress đang chờ. Một câu đọc; không có nguồn chờ thì thôi. */
+function sinhViecTvvChoBc(classId: number, studentIds: readonly number[]): void {
+  const luot = (db().prepare(`SELECT DISTINCT x.attempt_id AS id FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id
+      WHERE x.kind = 'bao_ph_tvv' AND x.status = 'pending' AND a.kind = 'progress' AND a.class_id = ? AND a.student_id IN (SELECT value FROM json_each(?))
+        AND NOT EXISTS (SELECT 1 FROM viec_bao_ph v WHERE v.phoi_hop_id = x.id)`).all(classId, JSON.stringify(studentIds)) as { id: number }[]).map((r) => r.id);
+  if (luot.length) tx(() => dongBoViecTvvLuot(luot));
 }
 
 /**
