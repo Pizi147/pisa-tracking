@@ -202,13 +202,14 @@ function dongBoNguonBaoPh(attempt: { id: number; student_id: number; class_id?: 
   const hl = conn.prepare(`SELECT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND s.raw_score IS NOT NULL) AS co_diem, ${ROI_LOP_SQL('a')} AS roi
       FROM assessment_attempts a WHERE a.id = ?`).get(attempt.id) as { co_diem: number; roi: number } | undefined;
   const roiLop = !!hl?.roi;
-  if (roiLop || !hl?.co_diem) monTruot = [];
+  if (!hl?.co_diem) monTruot = [];
   /* CAU-HINH-CASE-SOS: việc của mốc Progress Test theo bản của bài (bản gốc chỉ Trao đổi với PH về kết quả Test) — việc khác cùng luật sinh / rút / hồi. */
   const coSan = conn.prepare('SELECT * FROM sos_coordination_actions WHERE attempt_id = ? AND preset = 1').all(attempt.id) as any[];
   const pb = pbCuaLuot(coSan);
   const viec = mocThuong(pb).progress.viec;
   dongBoViecKhac(conn, attempt, viec.filter((k) => k !== 'bao_ph_tvv'), coSan, monTruot.length > 0, pb);
-  if (!viec.includes('bao_ph_tvv')) monTruot = [];
+  /* Rà PTA #2897 vòng 2: em rời lớp chỉ rút Trao đổi với PH (luật N215) — cùng phạm vi + mã `system_roi_lop` với `rutBaoPhRoiLop`; việc khác của mốc theo điểm như cũ. */
+  if (!viec.includes('bao_ph_tvv') || roiLop) monTruot = [];
   const now = nowIso();
   const row = conn.prepare(`SELECT * FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'bao_ph_tvv'`).get(attempt.id) as any;
   if (!monTruot.length) {
@@ -281,6 +282,13 @@ export const monBaoPh = (attemptId: number, monTruot: string[]): string[] => mon
  * Đồng bộ lại Trao đổi với PH của MỘT bài Giữa khoá sau khi Case của nó đổi trạng thái (Quản lý duyệt "Không cần theo dõi", mở lại). Môn trượt lấy từ tín hiệu còn hiệu lực
  * của chính bài (cùng nguồn `turnsOf`). Bài không phải Giữa khoá lớp thường: không làm gì.
  */
+/** N215 (rà PTA #2897): lớp mở lại (Mở lại lớp · Hoàn tác chuyển ngay) → hồi Trao đổi với PH đã rút vì lớp kết thúc (`system_roi_lop`) của em còn ghi danh.
+ *  Một câu đọc, chỉ bài có dòng như vậy; em vẫn rời lớp thì `dongBoNguonBaoPh` không hồi. TRONG tx. */
+export function hoiBaoPhRoiLop(classIds: readonly number[]) {
+  for (const { id } of db().prepare(`SELECT DISTINCT x.attempt_id AS id FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id
+      WHERE a.class_id IN (SELECT value FROM json_each(?)) AND x.kind = 'bao_ph_tvv' AND x.status = 'removed' AND x.remove_reason_code = 'system_roi_lop'`)
+    .all(JSON.stringify(classIds)) as { id: number }[]) dongBoBaoPhCuaBai(id);
+}
 export function dongBoBaoPhCuaBai(attemptId: number) {
   const conn = db();
   const a = conn.prepare(`SELECT id, student_id, class_id, kind, cycle_id FROM assessment_attempts WHERE id = ?`).get(attemptId) as any;

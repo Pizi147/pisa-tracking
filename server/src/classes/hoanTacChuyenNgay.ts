@@ -20,6 +20,7 @@ import { LOI_LENH_HEAD, boiCanhTheoLop, dongTuBody, khoaLenhNguoiKhac, raLenh } 
 import { luuKyVong } from '../normal/kyVong.ts';
 import { coTheChotLoTrinh, duocChuyenLop } from './quyenChuyenLop.ts';
 import { theoGvcnHienTai } from '../worklist/giaoViec.ts';
+import { hoiBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 
 const LOAI = 'lenh.chuyen_ngay';
 const q = (n: number) => Array.from({ length: n }, () => '?').join(',');
@@ -169,6 +170,9 @@ export function hoanTacChuyenNgay(p: Principal, sid: number, daoVao: unknown, ba
     }
     /* BAOPH-0 (lộ ra khi em có việc Trao đổi với PH mới): người theo dõi nguồn `gvcn` của việc còn mở về GVCN lớp cũ — tính lại sau khi đảo (như Hoàn tác phân công). */
     theoGvcnHienTai([...new Set(ds.flatMap((x) => x.ghiDanh.map((e) => e.student_id as number)))]);
+    /* N215 (rà PTA #2897): lớp cũ tự kết thúc lúc chuyển (`dongLopNeuHet`) rồi mở lại do đảo — bản chụp chỉ gồm em được chuyển, nên Trao đổi với PH của em Tạm dừng
+       rút vì lớp kết thúc hồi theo lớp (cùng đường Mở lại lớp). */
+    hoiBaoPhRoiLop([...new Set(ds.map((x) => x.lopNguon))]);
     return { lopId: ds[0].lopNguon };
   });
 }

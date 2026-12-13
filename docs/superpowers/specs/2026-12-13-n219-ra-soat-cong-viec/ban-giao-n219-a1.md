@@ -6,6 +6,13 @@ Nhánh `claude/n219-a1-0ba126` (từ main `5a03c8c97`). Model Opus 5.5 · high.
 - Xong code + kiểm. `npm run check` 14/12: 7018 đạt, đỏ 3 chỗ do đổi có chủ ý (sosV3 danh sách mã lý do · trần `chuyenCaLopSangFT` 312 → 314 · băm TD4-a) → đã sửa; chạy lại sosV3 + prN219a1 454/454, tocDo 93/93 (PTA: không cần chạy lại cả check, PTA check chung lúc merge).
 - TD4-a: PTA chốt (a) — mọi nguồn `bao_ph_tvv` có lượt (Progress + Final) hiện lớp CỦA BÀI; rút nguồn khi rời lớp chỉ Progress. Chụp lại 4 băm.
 - PR #2897. PTA rà: nguồn rút `system_roi_lop` không hồi → sửa: nhánh hồi `dongBoNguonBaoPh` nhận cả `system_roi_lop`; `moLaiLop` đồng bộ lại bài có dòng đó (phép kiểm N215 ⑦). prN219a1 + sosV3 455/455, 13 tệp có Mở lại lớp 598/598.
+- Rà PTA #2897 vòng 2 (chủ SP: chỉ merge khi sạch hẳn) — 4 điểm, mỗi điểm một phép đỏ → xanh (N215 ⑧ ⑨ ⑩, N213a ②):
+  - `hoanTacHocLai` đóng lại lớp → `rutBaoPhRoiLop` như `ketThucLop`.
+  - Hoàn tác chuyển ngay mở lại lớp tự kết thúc → `hoiBaoPhRoiLop(lớp nguồn)` (tách từ `moLaiLop`, một hàm cho cả hai).
+  - Phạm vi rời lớp: CHỌN hẹp — chỉ Trao đổi với PH (`bao_ph_tvv`) rút `system_roi_lop`; việc điền sẵn khác của mốc Progress theo điểm như cũ. Lý do: luật N215 chủ SP chỉ nói Trao đổi với PH; `rutBaoPhRoiLop` + migrate `prN215` đã chỉ `bao_ph_tvv` → hai đường cùng phạm vi, cùng mã, Mở lại lớp / Hoàn tác hồi đủ; không mở rộng luật khi chưa có quyết định.
+  - `xacNhanCase` dùng `eff_cycle_id` (lộ trình của bài khi Case không ghi) như `suaCase` / `caseDetail`.
+  - Khôi phục tay nguồn `system_roi_lop`: KHÔNG có đường (`moLaiCoordination` chặn nguồn TVV + mã hệ thống; `khoiPhucViecBaoPh` chỉ nhận lý do người dùng) → migrate `prN215` không cần khoá chạy một lần.
+  - Kiểm: prN219a1 + sosV3 459/459; 16 tệp (13 Mở lại lớp + prChuyenLopSuaSai, prAdminChuyenLop, prBaoPh0) 645/645; tsc máy chủ đạt.
 
 ## Đã sửa
 - **N213a:** `ctCuaCase(goc, cycleId)` (cases.ts) = một hàm chương trình của Case cho mọi chỗ gọi `maNhomHopLe` / `issuesForTopic`: `suaCase`, `caseDetail`, `xacNhanCase` (sosAuto), `ganMoTaTuO` (lô đọc sẵn chương trình trong câu chọn, không thêm câu mỗi Case).

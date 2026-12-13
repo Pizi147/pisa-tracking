@@ -21,6 +21,11 @@ export async function runPrN219a1Tests(t: YThucTestKit) {
   const phoiHop: any = await import('../yThuc/phoiHop.ts');
   const ketThuc: any = await import('../classes/xoaKetThucLop.ts');
   const { migratePrN215 } = await import('../migrate/prN215.ts');
+  const students: any = await import('../students/students.ts');
+  const htcn: any = await import('../classes/hoanTacChuyenNgay.ts');
+  const chSvc: any = await import('../platform/cauHinhCaseSos.ts');
+  const lenh: any = await import('../classes/lenhChuyen.ts');
+  const llt: any = await import('../classes/luatLoTrinh.ts');
   const { xoaNho, voiXacNhan } = await import('../platform/nguCanhRequest.ts');
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -156,6 +161,88 @@ export async function runPrN219a1Tests(t: YThucTestKit) {
     migratePrN215(conn, lan2);
     assert(lan2.length === 0, `chạy lần hai: ${JSON.stringify(lan2)}`);
   });
+
+  /* Rà PTA #2897 vòng 2: chạy trong giao dịch rồi bỏ — dựng lớp kết thúc / em Tạm dừng thẳng trên dữ liệu, không để lại cho phép sau. */
+  const thu = <T>(fn: () => T): T => {
+    conn.exec('BEGIN IMMEDIATE');
+    try { return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); chSvc.quenNhoCauHinh(); }
+  };
+  /** Em Tạm dừng (ghi danh `paused`) có điểm Progress nhập SAU khi tạm dừng → nguồn chờ (không qua Lưu trữ). */
+  const emTamDungCoNguon = (lop: string) => {
+    const em = taoEm(lop);
+    conn.prepare(`UPDATE enrollments SET status = 'paused' WHERE student_id = ? AND class_id = ?`).run(em.sid, em.cid);
+    nhap(em.luot, { writing: 10 });
+    assert(nguon(em.luot)?.status === 'pending', `tiền đề: em Tạm dừng có nguồn chờ — ${nguon(em.luot)?.status}`);
+    return em;
+  };
+
+  check('N215 ⑧ · Hoàn tác Học lại đóng lại lớp → nguồn của em Tạm dừng (hồi lúc Mở lại lớp) rút lại, không để việc TVV mồ côi ở lớp đã kết thúc', () => thu(() => {
+    const a = taoEm('MB BE 04');
+    const b = emTamDungCoNguon('MB BE 04');
+    students.setStudentStatus(P.admin, a.sid, 'finished', TODAY, 'Phép kiểm N219 A1');
+    conn.prepare(`UPDATE enrollments SET status = 'completed' WHERE class_id = ? AND status = 'active'`).run(a.cid);   // lớp kết thúc thật thì không còn ai đang học
+    conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(TODAY, a.cid);
+    phoiHop.rutBaoPhRoiLop({ classIds: [a.cid] }); xoaNho();   // như `ketThucLop`
+    assert(nguon(b.luot).remove_reason_code === 'system_roi_lop', `tiền đề: nguồn rút vì lớp kết thúc — ${nguon(b.luot).status}/${nguon(b.luot).remove_reason_code}`);
+    students.hocLai(P.admin, a.sid, { moLaiLop: true }); xoaNho();
+    assert(nguon(b.luot).status === 'pending', `Mở lại lớp lúc Học lại: nguồn phải hồi — ${nguon(b.luot).status}`);
+    students.hoanTacHocLai(P.admin, a.sid); xoaNho();
+    assert(get('SELECT status FROM classes WHERE id = ?', a.cid).status === 'finished', 'tiền đề: Hoàn tác Học lại đóng lại lớp');
+    const n = nguon(b.luot);
+    assert(n.status === 'removed' && n.remove_reason_code === 'system_roi_lop', `nguồn sau Hoàn tác Học lại: ${n.status}/${n.remove_reason_code}`);
+    assert(viec(n.id)?.trang_thai !== 'mo', 'việc TVV còn mở ở lớp đã kết thúc');
+  }));
+
+  check('N215 ⑨ · Chuyển ngay em đang học cuối → lớp tự kết thúc, nguồn em Tạm dừng rút; Hoàn tác chuyển ngay mở lại lớp → nguồn hồi, việc TVV mở lại', () => thu(() => {
+    const a = taoEm('MB BE 04');
+    const b = emTamDungCoNguon('MB BE 04');
+    const dich = lopKhac(a.cid, 'BE');
+    const enr = llt.lopHienTaiCua(a.sid);
+    const den = llt.lopDichHopLe(dich, enr.class_id);
+    const { boiCanh, huong } = llt.huongChuyenMotEm(enr, den, TODAY, llt.tuCuoiKhoaCua(enr, TODAY, undefined));
+    const r = htcn.chuyenNgayCoHoanTac(P.admin, a.sid, [a.cid, dich], () => {   // như POST /students/:id/transfer tuần = hôm nay
+      const kq = lenh.raLenh(P.admin, { lopNguonId: a.cid, boiCanh, tuanChung: TODAY,
+        dongs: [lenh.dongTuBody({ studentId: a.sid, huong, toClassId: dich, lyDo: 'Phép kiểm N219 A1', mucTieu: 6.5 })] });
+      /* `dongLopNeuHet` ở tuần Final: em đang học cuối đi → lớp kết thúc + rút nguồn theo lớp (dựng thẳng — lớp mẫu chưa tới tuần Final). */
+      conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(TODAY, a.cid);
+      phoiHop.rutBaoPhRoiLop({ classIds: [a.cid] });
+      return kq;
+    }, (x: any) => x.daChuyen.includes(a.sid));
+    assert(r.dao, `tiền đề: chuyển ngay có bản Hoàn tác — ${JSON.stringify(r).slice(0, 200)}`);
+    assert(nguon(b.luot).remove_reason_code === 'system_roi_lop', `tiền đề: nguồn rút vì lớp kết thúc — ${nguon(b.luot).status}/${nguon(b.luot).remove_reason_code}`);
+    xoaNho();
+    htcn.hoanTacChuyenNgay(P.admin, a.sid, r.dao); xoaNho();
+    assert(get('SELECT status FROM classes WHERE id = ?', a.cid).status === 'active', 'tiền đề: Hoàn tác mở lại lớp');
+    const n = nguon(b.luot);
+    assert(n.status === 'pending', `nguồn sau Hoàn tác chuyển ngay: ${n.status}/${n.remove_reason_code}`);
+    assert(viec(n.id)?.trang_thai === 'mo', `việc TVV sau Hoàn tác chuyển ngay: ${viec(n.id)?.trang_thai}`);
+  }));
+
+  check('N215 ⑩ · Em rời lớp: chỉ Trao đổi với PH rút (system_roi_lop) — việc điền sẵn khác của mốc Progress giữ nguyên, cùng phạm vi với rutBaoPhRoiLop', () => thu(() => {
+    const ch = JSON.parse(JSON.stringify(d.cauHinh('moc_sos').du_lieu));
+    ch.thuong.progress.viec = ['bao_ph_tvv', 'talk_family'];
+    chSvc.luuCauHinh(P.admin, 'moc_sos', { duLieu: ch, tuPhienBan: d.cauHinh('moc_sos').id }); xoaNho();
+    const em = taoEm('MB BE 04');
+    nhap(em.luot, { writing: 10 });
+    const khac = () => get(`SELECT * FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'talk_family' AND preset = 1`, em.luot);
+    assert(khac()?.status === 'pending', `tiền đề: việc khác của mốc sinh — ${khac()?.status}`);
+    conn.prepare(`UPDATE enrollments SET status = 'transferred', ended_at = ? WHERE student_id = ? AND class_id = ?`).run(TODAY, em.sid, em.cid);
+    phoiHop.dongBoBaoPhCuaBai(em.luot); xoaNho();
+    const n = nguon(em.luot);
+    assert(n.status === 'removed' && n.remove_reason_code === 'system_roi_lop', `Trao đổi với PH: ${n.status}/${n.remove_reason_code}`);
+    assert(khac().status === 'pending', `việc khác của mốc bị đụng khi em rời lớp: ${khac().status}/${khac().remove_reason_code}`);
+  }));
+
+  check('N213a ② · Xác nhận Case cũ (không ghi chương trình gốc, không lộ trình trên Case) dùng lộ trình của bài như panel / sửa Case (eff_cycle_id)', () => thu(() => {
+    const em = taoEm('MB FOU 12');
+    nhap(em.luot, { listening: 18, reading: 18, writing: 11, speaking: 18 });
+    const c = get(`SELECT * FROM sos_cases WHERE student_id = ? AND topic = 'writing'`, em.sid);
+    assert(c?.attempt_id, 'tiền đề: Case có bài');
+    conn.prepare('UPDATE sos_cases SET goc_programme_code = NULL, cycle_id = NULL WHERE id = ?').run(c.id);
+    const nhomGv = d.issuesForTopic('writing', 'FOU')[0].code;
+    const e = loi(() => sosAuto.xacNhanCase(P.admin, c.id, { nhom: [nhomGv], urgency: 'attention', moTa: 'HV mất điểm ở phần này, thiếu nền tảng cơ bản.' }));
+    assert(!e, `xác nhận bằng nhóm của lộ trình bài (FOU): ${e?.status} ${e?.message}`);
+  }));
 
   /* PTA rà #2897: rút `system_roi_lop` phải khôi phục được. Kết thúc lớp bằng nút thì em đang học / Tạm dừng vào Lưu trữ (`system_luu_tru`, Hoàn tác Kết thúc học trả);
      `system_roi_lop` vì lớp kết thúc rơi vào lớp đã kết thúc mà em còn ghi danh (dữ liệu cũ — migrate prN215 rút) → Mở lại lớp phải hồi. */
