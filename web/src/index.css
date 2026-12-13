@@ -3258,12 +3258,12 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
   .nv .pu .tom-pu { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; font-weight: 500; color: var(--text-dim); }
   .nv .pu > button { margin-top: -6px; }
   .nv .pu .dem-gio { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--accent); transform-origin: left; opacity: .7; animation: nv-pu-dem 6s linear forwards; }
-  .nv .pu.giu, .nv .pu.giu .dem-gio { animation-play-state: running, paused; }
+  .nv .pu.giu { animation-play-state: running, paused; }
   .nv .pu.giu .dem-gio { animation-play-state: paused; opacity: .25; }
   @keyframes nv-pu-vao { from { opacity: 0; transform: translateY(8px); } }
   @keyframes nv-pu-ra { to { opacity: 0; visibility: hidden; } }
   @keyframes nv-pu-dem { to { transform: scaleX(0); } }
-  @media (prefers-reduced-motion: reduce) { .nv .pu { animation: nv-pu-ra .01s linear 6s forwards; } .nv .pu .dem-gio { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .nv .pu { animation: nv-pu-ra .01s linear 6s forwards; } .nv .pu.giu { animation-play-state: paused; } .nv .pu .dem-gio { animation: none; } }
 
   /* Panel việc phủ chỗ hộp: < 1280 (panel 720 / toàn màn) ẩn hộp khi panel mở; đóng panel → hộp hiện lại đúng tab. */
   @media (max-width: 1279px) { .nv-co-panel .nv-hop { display: none; } }

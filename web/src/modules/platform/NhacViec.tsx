@@ -104,6 +104,8 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
   const moHop = () => {
     const dau = (['qt', 'nay', 'muon'] as const).find((tb) => so(tb) > 0) ?? 'qt';
     setTab(dau); setMo(true);
+    /* Bàn phím: vào thẳng tab đang chọn của hộp (← → đổi tab, Tab xuống dòng việc). */
+    requestAnimationFrame(() => hop.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus({ preventScroll: true }));
   };
   const dongHop = (traFocus = true) => {
     setMo(false); setViec(null); setXong(new Map());
