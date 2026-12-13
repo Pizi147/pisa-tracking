@@ -1,5 +1,7 @@
 # N207 + N208 — khớp / khác (12/12)
 
+> **N219 A2 (14/12): ① "chủ tạm" (tự đổi chủ khi ghi phân công) và migrate `prN207` ĐÃ BỎ — trái N217 (không tự đổi chủ). Các dòng về ① / prN207 / N207-1, 2, 5 dưới đây chỉ là lịch sử. Còn giữ: ① b (Case tái phát), ② và N208.**
+
 Không đổi bố cục: một khung chữ trong panel Case thôi hiện sai. Báo cáo rà luật: `ra-soat-n208.md`.
 
 ## Thao tác TRƯỚC → SAU

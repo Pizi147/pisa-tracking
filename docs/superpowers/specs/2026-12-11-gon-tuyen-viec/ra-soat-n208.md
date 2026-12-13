@@ -1,5 +1,7 @@
 # N207 + N208 — người được giao việc phải làm được việc (12/12)
 
+> **N219 A2 (14/12): ① "chủ tạm" (tự đổi chủ khi ghi phân công) và migrate `prN207` ĐÃ BỎ — trái N217 (không tự đổi chủ). Các dòng về ① / prN207 / N207-1, 2, 5 dưới đây chỉ là lịch sử. Còn giữ: ① b (Case tái phát), ② và N208.**
+
 Nguồn: plan.md N207 (2 lỗi chủ SP báo kèm ảnh, 11/12) · N208 (rà lại luật, logic, workflow).
 Luật đối chiếu: plan.md 1.6 (mục 2.3 chủ Case · N69 · N71 · N83 · N140 · N154) và `docs/chuyen-giao-lms/luat-cong-viec.md` mục H.
 Kiểm trên bản chép `mig.sqlite` (chỉ đọc, chép ra máy).

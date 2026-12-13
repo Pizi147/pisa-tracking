@@ -1,6 +1,6 @@
 /**
  * N207 (chủ SP 11/12): người được giao việc PHẢI làm được việc đó — danh sách, quyền máy chủ, người phụ trách cùng một nguồn.
- * ① Case kỹ năng ở GVCN "tạm" (lớp chưa phân công kỹ năng lúc tạo Case) → phân công GV kỹ năng thì chuyển sang GV đó; Case giữ (N140) không đụng; Case tái phát không
+ * ① "chủ tạm" (tự đổi chủ khi ghi phân công + migrate prN207) ĐÃ BỎ — trái N217 (N219 A2). Còn: Case tái phát không
  *   thừa kế GVCN không dạy kỹ năng. ② Kỳ quá hạn của GV cũ (người lúc hạn, N83): chi tiết Case + panel số liệu báo GV cũ ghi được (như Công việc + máy chủ).
  */
 export async function runPrN207Tests(t: { check: any; assert: any; conn: any; P: any }) {
@@ -10,14 +10,12 @@ export async function runPrN207Tests(t: { check: any; assert: any; conn: any; P:
   const week: any = await import('../platform/week.ts');
   const util: any = await import('../util.ts');
   const own: any = await import('../cases/owner.ts');
-  const { writeAudit } = await import('../platform/audit.ts');
   const sos: any = await import('../cases/sos.ts');
   const cases: any = await import('../cases/cases.ts');
   const { myWork } = await import('../worklist/mywork.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
-  const mig: any = await import('../migrate/prN207.ts');
   const vxMod: any = await import('../phanTich/viecDaXong.ts');
   if (!conn) return;
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -60,30 +58,6 @@ export async function runPrN207Tests(t: { check: any; assert: any; conn: any; P:
   const chuCua = (cid: number) => get('SELECT owner_user_id u FROM sos_cases WHERE id = ?', cid).u as number | null;
   const gan = () => { xoaNho(); const n = own.ganChuCaseThieu({ classId: X, actorId: P.admin.userId, luc: NOW }); xoaNho(); return n as number; };
 
-  check('N207-1 · Case Writing ở GVCN tạm (lớp chưa có GV Writing) → phân công GV Writing thì Case chuyển sang GV đó, có lịch sử', thu(() => {
-    pc(A, X, null);
-    const x = dung({ chu: A });
-    assert(gan() === 0 && chuCua(x.cid) === A, 'lớp chưa có GV Writing → GVCN giữ (luật mục 2.3)');
-    pc(B, X, 'writing');
-    xoaNho();
-    assert(own.caseThieuChuLop(X).includes(x.cid), 'chụp Hoàn tác có Case chủ tạm');
-    assert(gan() === 1 && chuCua(x.cid) === B, `chủ phải là GV Writing: ${chuCua(x.cid)}`);
-    const ls = all(`SELECT * FROM sos_case_history WHERE case_id = ? AND field = 'owner_user_id'`, x.cid);
-    assert(ls.length === 1 && ls[0].old_value === String(A) && ls[0].new_value === String(B), `lịch sử đổi chủ: ${JSON.stringify(ls)}`);
-    assert(gan() === 0, 'chạy lại không ghi gì');
-  }));
-
-  check('N207-2 · Case đang GIỮ ở GV cũ (N140) và Case GVCN dạy luôn Writing → không đổi chủ', thu(() => {
-    pc(A, X, null); pc(B, X, 'writing');
-    const giu = dung({ chu: A });
-    conn.prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_moi, luc) VALUES ('cho_chuyen', ?, ?, ?)`).run(giu.cid, HOM_NAY, NOW);
-    const dayLuon = dung({ chu: C });
-    pc(C, X, 'writing');   // C cũng dạy Writing ở lớp (không phải GVCN) → không phải chủ tạm
-    const tay = dung({ chu: A });   // Head đã chọn tay GVCN (`doiChuCase` ghi nhật ký `case.owner_change`) → không phải chủ tạm
-    writeAudit({ actorUserId: P.admin.userId, action: 'case.owner_change', entityType: 'sos_case', entityId: tay.cid, before: { ownerUserId: B }, after: { ownerUserId: A } });
-    assert(gan() === 0 && chuCua(giu.cid) === A && chuCua(dayLuon.cid) === C && chuCua(tay.cid) === A, `không đụng: ${chuCua(giu.cid)} · ${chuCua(dayLuon.cid)} · ${chuCua(tay.cid)}`);
-  }));
-
   check('N207-3 · Case tái phát: chủ cũ là GVCN không dạy Writing → Case mới về GV Writing; chủ cũ dạy Writing → thừa kế', thu(() => {
     pc(A, X, null); pc(B, X, 'writing'); pc(C, X, 'writing');
     const luot = (sid: number) => ({ id: null, student_id: sid, class_id: X, cycle_id: null, attempt_no: 1 });
@@ -103,38 +77,6 @@ export async function runPrN207Tests(t: { check: any; assert: any; conn: any; P:
     assert(gan() === 1 && chuCua(x.cid) === B, `Case W2 về GV Writing: ${chuCua(x.cid)}`);
     xoaNho();
     assert(own.suggestCaseOwner({ classId: X, category: 'writing1', studentId: x.sid }) === B, 'Case W1 mới cũng về GV Writing');
-  }));
-
-  check('N207-5 · migrate prN207: Case chủ tạm → GV kỹ năng, việc mở theo chủ mới, PA không đụng, nhật ký nguồn; chạy lần 2 (cả khi mất khoá) không đổi gì', thu(() => {
-    pc(A, X, null); pc(B, X, 'writing');
-    const x = dung({ chu: A });
-    const coPa = dung({ chu: A, han: '2026-12-20' });
-    conn.prepare('UPDATE case_interventions SET performer_user_id = ? WHERE id = ?').run(A, coPa.pa);
-    const giu = dung({ chu: A });
-    conn.prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_moi, luc) VALUES ('cho_chuyen', ?, ?, ?)`).run(giu.cid, HOM_NAY, NOW);
-    const cy = get('SELECT id FROM learning_cycles WHERE student_id = ?', x.sid).id;
-    const aid = Number(conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, status, created_at) VALUES (?,?,1,'mock',?, 'done', ?)`).run(cy, x.sid, X, NOW).lastInsertRowid);
-    conn.prepare(`UPDATE sos_cases SET attempt_id = ?, status = 'open', sos_level = 2 WHERE id = ?`).run(aid, x.cid);   // Case chưa PA → việc "Thêm PA" của chủ
-    conn.prepare('DELETE FROM demo_config WHERE key = ?').run(mig.KHOA_PR_N207);
-    /* Việc "Thêm PA" của Case: GVCN tạm không dạy Writing không thấy (`coTheThemPa`); GV Writing thấy nhưng không phải việc của mình (`mine`) cho tới khi là chủ. */
-    const cua = (u: number) => { xoaNho(); return (myWork(loadPrincipal(u), {}).items as any[]).filter((it) => it.key === `support:${x.cid}`).map((it) => !!it.mine); };
-    assert(cua(B).join() === 'false', `trước: GV Writing chưa được giao (${cua(B)})`);
-    const ap: string[] = [];
-    xoaNho(); mig.migratePrN207(conn, ap); xoaNho();
-    assert(chuCua(x.cid) === B && chuCua(coPa.cid) === B && chuCua(giu.cid) === A, `chủ sau migrate: ${chuCua(x.cid)} · ${chuCua(coPa.cid)} · giữ ${chuCua(giu.cid)}`);
-    assert(get('SELECT performer_user_id u FROM case_interventions WHERE id = ?', coPa.pa).u === A, 'PA không đụng (người thực hiện giữ nguyên)');
-    assert(cua(B).join() === 'true' && !cua(A).includes(true), `sau: việc Thêm PA của chủ mới (${cua(B)} · ${cua(A)})`);
-    const ls = all(`SELECT case_id, old_value, new_value, actor_user_id FROM sos_case_history WHERE case_id IN (?,?,?) AND field = 'owner_user_id'`, x.cid, coPa.cid, giu.cid);
-    assert(ls.length === 2 && ls.every((r) => r.old_value === String(A) && r.new_value === String(B) && r.actor_user_id === null), `lịch sử: ${JSON.stringify(ls)}`);
-    const nk = all(`SELECT entity_id FROM audit_logs WHERE action = 'case.owner_assign' AND entity_id IN (?,?) AND json_extract(after_json, '$._nguon') = ?`, x.cid, coPa.cid, mig.NGUON_PR_N207);
-    assert(nk.length === 2, `nhật ký nguồn "migrate prN207": ${nk.length}`);
-    assert(ap.length === 1 && get('SELECT 1 x FROM demo_config WHERE key = ?', mig.KHOA_PR_N207), `có khoá + một dòng báo: ${JSON.stringify(ap)}`);
-    const dem = () => get(`SELECT COUNT(*) n FROM sos_case_history WHERE field = 'owner_user_id'`).n;
-    const truoc = dem();
-    mig.migratePrN207(conn, ap);
-    conn.prepare('DELETE FROM demo_config WHERE key = ?').run(mig.KHOA_PR_N207);
-    mig.migratePrN207(conn, ap);
-    assert(dem() === truoc && ap.length === 1 && chuCua(x.cid) === B, 'chạy lần 2 / mất khoá: không đổi gì');
   }));
 
   check('N208 Q2 · Đã hoàn thành: kỳ Kết quả PA do GVBM (khác chủ Case) giữ thuộc GVBM LÚC HẠN kỳ, không phải GVBM hôm nay', thu(() => {
