@@ -26,8 +26,8 @@ GV21 59 → 59 câu · da-xong 23 → 23 câu (3510 → 3457 dòng) · GV49 40 �
 ## [XM] / giới hạn
 - [XM] Kỳ đã quá hạn của Case có chủ khác GVBM lúc hạn → về GVBM lúc hạn (② của #2882), không về chủ Case.
 - Em chuyển sang chi nhánh khác: người lớp cũ vẫn giữ nếu còn vai ở chi nhánh lớp cũ.
-- Head làm thay chỉ dòng Kết quả PA (kỳ cuối). Thêm PA / Mô tả / Xác nhận Case của Case đang giữ mà chủ mất vai không chuyển sang Head (Case giữ thường có PA chạy).
-- Thứ tự merge A1 → A4 → A2: mở PR phải rebase lên main có A4 (`hanTheoLuat` + `ghiHanMoi`); xung đột thì nhắn PTA.
+- (PTA chấp nhận, ghi vào mô tả PR) Head làm thay chỉ dòng Kết quả PA (kỳ cuối); Head vẫn sửa được từ panel Case (`coVaiPhu` không chặn) nên không ai kẹt. Thêm PA / Mô tả / Xác nhận Case của Case đang giữ mà chủ mất vai không chuyển sang Head (Case giữ thường có PA chạy).
+- PTA 14/12: KHÔNG chờ A4 (#2896). Tới lượt check → `/ponytail-review` → PR trên main hiện tại. A4 merge thì PTA nhắn rebase (`hanTheoLuat` + `ghiHanMoi`) + chạy lại tệp kiểm liên quan.
 
 ## Còn lại
 Chờ lượt `npm run check` → rebase origin/main → `/ponytail-review` → PR (thay #2882), không merge.
