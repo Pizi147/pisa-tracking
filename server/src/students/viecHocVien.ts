@@ -4,7 +4,7 @@ import { CHU_DA_XONG, CHU_THEM_PA, HAN_GAN_NGAY, PERMISSIONS, hanBanGiao, kyGhiK
 import { bangLop, boVaiCx, can, coVaiCx, isCoreTeacherOf, lopCnHet30, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays, diffDays } from '../util.ts';
-import type { EmYThuc } from '../yThuc/trangThai.ts';
+import { nguoiGiuYThuc, type EmYThuc } from '../yThuc/trangThai.ts';
 import { viecBuocTiep } from '../loTrinh/buocTiep.ts';
 import { chuViecTvv, laLeadTvv, tvvCuaEm } from '../worklist/viecTvv.ts';
 /** VAI-0: loại việc của phía TVV (Lead TVV giữ khi em chưa có TVV). */
@@ -236,17 +236,19 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   }
   /* Ý thức: bắt buộc xử lý, chưa có đề xuất chờ duyệt → GVCN (`mywork.ts` 5b). */
   const em = n.yThuc;
+  /* N219 A3: người giữ việc Ý thức — CÙNG hàm Công việc (`nguoiGiuYThuc`: quá hạn / em rời lớp gốc trước hạn / Head làm thay); không khoá = GVCN hôm nay. */
+  const giuYt = em && !em.tamDung && em.gvcnId && (em.soBatBuoc > 0 || em.daDuyet.length) ? nguoiGiuYThuc(new Map([[sid, em]]), today) : null;
   if (em && !em.tamDung && em.gvcnId && em.soBatBuoc > 0 && !em.coChoDuyet) {
     const ke = nhanLoaiXuLy(em.keTiep.kind);
     ds.push({ key: `yt_xu_ly:${sid}`, loai: 'y-thuc', ...kem('Xác nhận xử lý Ý thức · {ke}', { ke }), kyNang: null, caseId: null, paId: null,
-      han: em.han, tone: 'warn', nguoiId: em.gvcnId, nut: 'Xác nhận xử lý', mo: { loai: 'tab', tab: 'y-thuc' } });
+      han: em.han, tone: 'warn', nguoiId: giuYt?.get(`x:${sid}`) ?? em.gvcnId, nut: 'Xác nhận xử lý', mo: { loai: 'tab', tab: 'y-thuc' } });
   }
   /* PR-S6F-b (Q5): việc Ý thức còn lại của GVCN — cùng khoá, chữ, hạn với `mywork.ts` 5b (`yt_thuc_hien`; LG-11 bỏ `yt_xem`). */
   if (em && !em.tamDung && em.gvcnId) {
     for (const x of em.daDuyet) {
       const nhan = nhanLoaiXuLy(x.kind, x.customName);
       ds.push({ key: `yt_thuc_hien:${x.id}`, loai: 'yt-thuc-hien', ...kem('Ghi "Đã thực hiện" {nhan}', { nhan }), kyNang: null, caseId: null, paId: null,
-        han: x.han, tone: 'warn', nguoiId: em.gvcnId, nut: 'Đã thực hiện',
+        han: x.han, tone: 'warn', nguoiId: giuYt?.get(`d:${x.id}`) ?? em.gvcnId, nut: 'Đã thực hiện',
         mo: { loai: 'duong', href: `/hoc-vien/${sid}?tab=y-thuc&mo=da-thuc-hien&xl=${x.id}` } });
     }
   }

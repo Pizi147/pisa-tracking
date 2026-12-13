@@ -444,6 +444,6 @@ export function nguoiGiuYThuc(ems: ReadonlyMap<number, EmYThuc>, homNay: string)
     if (em.soBatBuoc > 0) dong.push({ k: `x:${sid}`, sid, han: em.han, lop: em.gocXl });
     for (const x of em.daDuyet) dong.push({ k: `d:${x.id}`, sid, han: x.han, lop: x.goc });
   }
-  const goc = roiLop(dong.flatMap((d) => (d.lop != null ? [[d.sid, d.lop] as [number, number]] : [])));
+  const goc = roiLop(dong.flatMap((d) => (d.lop != null && d.lop !== ems.get(d.sid)?.lopId ? [[d.sid, d.lop] as [number, number]] : [])));   // lớp gốc = lớp đang học → chưa rời, 0 câu
   return nguoiGiuGoc(dong.map((d) => { const g = d.lop != null ? goc.get(`${d.sid}:${d.lop}`) : undefined; return { k: d.k, sid: d.sid, han: d.han, roi: g?.roi ?? null, cnGoc: g?.cn ?? null }; }), homNay);
 }

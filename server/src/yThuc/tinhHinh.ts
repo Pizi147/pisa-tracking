@@ -215,7 +215,7 @@ export function boRutTinhHinh(p: Principal, id: number): { ok: true } {
 /* N219 A3: + em rời lớp lúc hỏi trước hạn → GVCN lớp đó (ngày trước khi rời) giữ; không ai → Head chi nhánh lớp đó làm thay — cùng luật danh sách (`nguoiGiuTinhHinh`). */
 const giuLucHan = (p: Principal, r: { id: number; student_id: number; class_id: number | null; han: string; trang_thai: string }) => {
   if (r.trang_thai !== 'mo') return false;
-  const g = r.class_id ? db().prepare(`SELECT ${ROI_LOP_SQL('?1', '?2')} AS roi, (SELECT branch_id FROM classes WHERE id = ?2) AS cn_goc`).get(r.student_id, r.class_id) as any : null;
+  const g = r.class_id ? db().prepare(`SELECT ${ROI_LOP_SQL('?1', '?2')} AS roi, (SELECT c_g.branch_id FROM classes c_g WHERE c_g.id = ?2) AS cn_goc`).get(r.student_id, r.class_id) as any : null;
   return nguoiGiuTinhHinh([{ id: r.id, student_id: r.student_id, han: r.han, roi: g?.roi ?? null, cn_goc: g?.cn_goc ?? null }], demoToday()).get(r.id) === p.userId;
 };
 /** Người giữ câu hỏi đã quá hạn / em đã rời lớp lúc hỏi (khoá = id câu); không có khoá = GVCN lớp em đang học (như cũ). Một câu cho cả lô. */
@@ -282,7 +282,7 @@ export function tinhHinhCuaEm(p: Principal, ids: readonly number[], homNay = dem
   const rows = db().prepare(
     `SELECT t.*, s.consultant_user_id, gu.full_name AS nguoi_gui_ten, tu.full_name AS tra_loi_ten, tv.full_name AS tvv_ten,
             CASE WHEN t.trang_thai = 'mo' AND t.chieu = 'tvv_gvcn' THEN ${ROI_LOP_SQL('t.student_id', 't.class_id')} END AS roi,
-            (SELECT branch_id FROM classes WHERE id = t.class_id) AS cn_goc,
+            (SELECT c_g.branch_id FROM classes c_g WHERE c_g.id = t.class_id) AS cn_goc,
             b.id AS bp_id, b.trang_thai AS bp_tt, b.han AS bp_han, b.han_chon AS bp_han_chon, b.phu_trach_id AS bp_pt,
             (SELECT json_object('k', l.ket_qua, 'n', l.ngay, 'g', l.ghi_chu) FROM viec_bao_ph_lan l WHERE l.viec_id = b.id ORDER BY l.id DESC LIMIT 1) AS bp_lan
        FROM tinh_hinh_hoc_tap t JOIN students s ON s.id = t.student_id LEFT JOIN users gu ON gu.id = t.nguoi_gui LEFT JOIN users tu ON tu.id = t.tra_loi_boi
@@ -330,7 +330,7 @@ export function viecHoiTinhHinhCuaToi(p: Principal, o: { today: string; tatCa: b
     `SELECT x.*, c.code AS class_code, c.branch_id,
             (SELECT ta.user_id FROM teacher_assignments ta WHERE ta.class_id = x.lop AND ta.is_core = 1 AND ta.status = 'active'
                 AND ta.effective_from <= ?1 AND (ta.effective_to IS NULL OR ta.effective_to >= ?1) ORDER BY ta.id LIMIT 1) AS gvcn
-       FROM (SELECT t.id, t.student_id, ${LOP} AS lop, ${ROI_LOP_SQL('t.student_id', 't.class_id')} AS roi, (SELECT branch_id FROM classes WHERE id = t.class_id) AS cn_goc, t.noi_dung, t.han, t.phu_trach_id, s.full_name, s.branch_id AS em_branch, gu.full_name AS nguoi_gui_ten
+       FROM (SELECT t.id, t.student_id, ${LOP} AS lop, ${ROI_LOP_SQL('t.student_id', 't.class_id')} AS roi, (SELECT c_g.branch_id FROM classes c_g WHERE c_g.id = t.class_id) AS cn_goc, t.noi_dung, t.han, t.phu_trach_id, s.full_name, s.branch_id AS em_branch, gu.full_name AS nguoi_gui_ten
                FROM tinh_hinh_hoc_tap t JOIN students s ON s.id = t.student_id LEFT JOIN users gu ON gu.id = t.nguoi_gui
               WHERE t.chieu = 'tvv_gvcn' AND t.trang_thai = 'mo'${o.studentId ? ' AND t.student_id = ?' : ''}) x LEFT JOIN classes c ON c.id = x.lop
       ${ql ? '' : `WHERE x.lop IN (${DS_JSON}) OR x.student_id IN (SELECT e.student_id FROM enrollments e WHERE e.class_id IN (${DS_JSON})

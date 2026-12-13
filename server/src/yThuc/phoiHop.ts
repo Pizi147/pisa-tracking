@@ -860,7 +860,7 @@ export function dongPhoiHopTheoViec(classIds: number[], emId?: number, giao?: an
   const cuTu = o.cuTu ?? null;
   const rows = db().prepare(
     `SELECT x.id, x.attempt_id, x.kind, x.custom_name, x.created_at, x.han_chon, x.pb_moc, x.phu_trach_id, x.giao_boi, gu.full_name AS giao_ten, x.student_id, s.full_name, e.class_id, e.status != 'active' AS cu,
-            ${NGAY_ROI_LOP_SQL('x.student_id', 'a.class_id')} AS roi, (SELECT branch_id FROM classes WHERE id = a.class_id) AS cn_goc   -- N219 A3: em rời lớp của lượt
+            ${NGAY_ROI_LOP_SQL('x.student_id', 'a.class_id')} AS roi, (SELECT c_g.branch_id FROM classes c_g WHERE c_g.id = a.class_id) AS cn_goc   -- N219 A3: HV rời lớp của lượt
        FROM sos_coordination_actions x
        JOIN enrollments e ON e.student_id = x.student_id AND e.class_id IN (${DS_JSON}) AND (e.status = 'active' OR (? IS NOT NULL AND e.status IN ('transferred', 'completed') AND e.ended_at >= ?
          AND NOT EXISTS (SELECT 1 FROM enrollments e2 WHERE e2.student_id = x.student_id AND e2.class_id IN (${DS_JSON}) AND e2.status = 'active')))

@@ -134,7 +134,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
             (SELECT ta.user_id FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.is_core = 1 AND ta.status = 'active'
                 AND ta.effective_from <= ?3 AND (ta.effective_to IS NULL OR ta.effective_to >= ?3) WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC, ta.id LIMIT 1) AS gvcn,
             (SELECT MIN(x.created_at) FROM sos_coordination_actions x WHERE x.attempt_id = a.id) AS sos_luc,
-            ${ROI_GOC} AS roi, (SELECT branch_id FROM classes WHERE id = a.class_id) AS cn_goc,   -- N219 A3: em rời lớp của lượt → người lớp đó giữ
+            ${ROI_GOC} AS roi, (SELECT c_g.branch_id FROM classes c_g WHERE c_g.id = a.class_id) AS cn_goc,   -- N219 A3: HV rời lớp của lượt → người lớp đó giữ
             (SELECT value FROM demo_config WHERE key = '${KHOA_QUA_HAN_CHUNG}') AS moc_b,   -- PR-B (rà #2505 (2)): việc chính xong trước mốc giữ hạn cũ (+ 5)
             (SELECT MAX(COALESCE(x.removed_at, x.updated_at, x.created_at)) FROM sos_coordination_actions x WHERE x.attempt_id = a.id) AS con_luc,
             ${CON_MO} AS con_mo, ${CON_TONG} AS con_tong, vc.han_chon, vc.xong_luc, xu.full_name AS xong_ten, mt.noi_dung AS mo_ta, kq.noi_dung AS kq, kq.sua_luc AS kq_luc, ku.full_name AS kq_ten,
@@ -319,13 +319,13 @@ export function dongChaCongViec(classIds: readonly number[], caCoConGvcn = false
   if (!classIds.length) return [];
   return (db().prepare(
     `SELECT a.id, a.attempt_no, a.student_id AS sid, s.full_name AS ten, COALESCE(e.class_id, a.class_id) AS class_id, e.class_id IS NOT NULL AS dang, vc.han_chon,
-            ${ROI_GOC} AS roi, (SELECT branch_id FROM classes WHERE id = a.class_id) AS cn_goc, (SELECT MIN(x.created_at) FROM sos_coordination_actions x WHERE x.attempt_id = a.id) AS sos_luc, ${CON_MO} AS con_mo,
+            ${ROI_GOC} AS roi, (SELECT c_g.branch_id FROM classes c_g WHERE c_g.id = a.class_id) AS cn_goc, (SELECT MIN(x.created_at) FROM sos_coordination_actions x WHERE x.attempt_id = a.id) AS sos_luc, ${CON_MO} AS con_mo,
             ${CON_TONG} AS con_tong, (SELECT MAX(cs.sos_level) FROM case_signals cs WHERE cs.attempt_id = a.id AND cs.status != 'withdrawn') AS sos,
             (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS tuan_thi
        FROM assessment_attempts a JOIN students s ON s.id = a.student_id AND s.archived_at IS NULL
        LEFT JOIN enrollments e ON e.student_id = a.student_id AND e.status = 'active' AND e.class_id IN (SELECT value FROM json_each(?1))
        LEFT JOIN viec_sos_cha vc ON vc.attempt_id = a.id
-      WHERE (e.id IS NOT NULL OR a.class_id IN (SELECT value FROM json_each(?1)))   -- N219 A3: + lượt của lớp này mà em đã rời (người lớp gốc giữ)
+      WHERE (e.id IS NOT NULL OR a.class_id IN (SELECT value FROM json_each(?1)))   -- N219 A3: + lượt của lớp này mà HV đã rời (người lớp gốc giữ)
         AND COALESCE(a.kind, 'mock') = 'mock' AND a.status != 'cancelled' AND vc.xong_luc IS NULL
         AND ${LUOT_CO_VIEC_SONG} AND NOT ${LUOT_SAU_THI_SQL('a')}
         AND (?3 OR NOT EXISTS (SELECT 1 FROM sos_coordination_actions g WHERE g.attempt_id = a.id AND g.status = 'pending' AND g.phu_trach_id IS NULL

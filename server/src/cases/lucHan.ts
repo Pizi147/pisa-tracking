@@ -65,7 +65,7 @@ export function roiLop(cap: readonly (readonly [number, number])[]): Map<string,
   const out = new Map<string, { roi: string; cn: number | null }>();
   const ds = [...new Map(cap.map((c) => [`${c[0]}:${c[1]}`, c])).values()];
   for (let goc = 0; goc < ds.length; goc += LO_JSON) {
-    for (const r of db().prepare(`SELECT x.sid, x.lop, ${ROI_LOP_SQL('x.sid', 'x.lop')} AS roi, (SELECT branch_id FROM classes WHERE id = x.lop) AS cn
+    for (const r of db().prepare(`SELECT x.sid, x.lop, ${ROI_LOP_SQL('x.sid', 'x.lop')} AS roi, (SELECT c_g.branch_id FROM classes c_g WHERE c_g.id = x.lop) AS cn
         FROM (SELECT json_extract(j.value, '$[0]') AS sid, json_extract(j.value, '$[1]') AS lop FROM json_each(?) j) x`).all(JSON.stringify(ds.slice(goc, goc + LO_JSON))) as any[])
       if (r.roi) out.set(`${r.sid}:${r.lop}`, { roi: r.roi, cn: r.cn ?? null });
   }

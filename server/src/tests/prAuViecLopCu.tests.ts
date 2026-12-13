@@ -34,7 +34,8 @@ export async function runPrAuViecLopCuTests(t: any) {
     const ghi = Object.entries(hs.viewer).filter(([k, v]) => k !== 'lopCu' && v === true).map(([k]) => k);
     assert(!ghi.length, `cờ ghi bật: ${ghi.join(', ')}`);
     /* S3 L32: việc vận hành giao đích danh ("GVCN nhận thông tin" của HV mới) vẫn là việc của người đó sau khi em rời lớp — chỉ việc học thuật phải hết. */
-    assert(!hs.dauHoSo.viec.cuaBan.some((x: any) => x.loai !== 'van-hanh'), 'không có việc học thuật của người xem');
+    /* N219 A3 (chủ SP 13/12 "ở lại GV cũ hết"): việc Ý thức em chuyển lớp TRƯỚC hạn ở lại GVCN cũ (`nguoiGiuYThuc`) — được, cùng Công việc. */
+    assert(!hs.dauHoSo.viec.cuaBan.some((x: any) => !['van-hanh', 'y-thuc', 'yt-thuc-hien'].includes(x.loai)), 'không có việc học thuật của người xem');
     const board: any = skillSupportBoard(P.coreTeacher, em.sid);
     const bat = board.rows.flatMap((r: any) => r.cases).filter((c: any) => c.canEdit || c.canClose || c.coTheXacNhanCase);
     assert(!bat.length, `Case sửa được: ${bat.map((c: any) => c.id).join(', ')}`);
