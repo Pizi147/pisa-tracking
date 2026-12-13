@@ -18,15 +18,11 @@ export const MINI_TEST_CHO_SQL = (m = 'm') => `${m}.ty_le IS NULL AND ${m}.khong
 
 /**
  * N131 / N128 ③ (PTA chốt): PA Bổ trợ miễn phí kết thúc sớm (vắng không xếp bù, Head kết thúc) → "Không làm Mini Test" + lý do. Mini Test thôi chờ (việc biến mất),
- * Case để mở + thẻ Báo Head (như Mini Test dưới ngưỡng — Head quyết). Chạy TRONG tx của `updateResult`.
+ * Case để mở (như Mini Test dưới ngưỡng — Head quyết; N206 Q1 bỏ thẻ Báo Head). Chạy TRONG tx của `updateResult`.
  */
 export function khongLamMiniTestTrongTx(conn: any, p: Principal, mt: any, lyDo: string, ngay: string): void {
   conn.prepare('UPDATE mini_test SET khong_lam = ?, ngay_lam = ?, ghi_boi = ?, ghi_luc = ? WHERE id = ?').run(lyDo, ngay, p.userId, nowIso(), mt.id);
-  const lopId = (conn.prepare(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1`).get(mt.student_id) as any)?.class_id ?? null;
-  const chu = nguoiGiuMotMiniTest(conn, mt, lopId);
-  const ly = `Không làm Mini Test: ${lyDo} — Head xử lý từng trường hợp`;
-  taoYeuCau(conn, { loai: 'bao_len_mini_test', doiTuongLoai: 'mini_test', doiTuongId: mt.id, hocVienId: mt.student_id, lopId, nguoiXin: null, hanDuyet: null, lyDo: ly,
-    duLieu: { viecKey: `minitest:${mt.id}`, ownerId: chu, lyDo: ly, tyLe: null } });
+  /* N206 Q1: bỏ thẻ Báo Head (Case để mở — Head xem ở Tổng quan). */
   writeAudit({ actorUserId: p.userId, action: 'cuoi_khoa.mini_test', entityType: 'student', entityId: mt.student_id, entityLabel: 'Không làm Mini Test', after: { miniTestId: mt.id, khongLam: lyDo } });
 }
 
@@ -43,7 +39,7 @@ import { chenPa, type DongPa } from '../cases/taoPa.ts';
 import { NGUOI_DAY_NHOM, nguoiGiuKetQua } from '../cases/giuKetQua.ts';
 import { phanCongDangHieuLuc } from '../worklist/scoreDebt.ts';
 import { nho, nhoTheoId } from '../platform/nguCanhRequest.ts';
-import { chotYeuCau, taoYeuCau } from '../duyet/yeuCau.ts';
+import { chotYeuCau } from '../duyet/yeuCau.ts';
 import { classProgressMany } from '../classes/schedule.ts';
 import { allProgrammes, evaluateRegular, maCtCuaLuot, nguongDatLop } from './regular.ts';
 import { KHONG_DAT_KHI_DAT, emDaSangFt, huyCaseKyVongKhongCon, kiemDongKyVong, viecPhKetLuanFt, luuYGiuCaseKyVong, mt0TheoLop, taoCaseKyVong, type DongCaseKyVong } from './kyVong.ts';
@@ -749,21 +745,7 @@ export function ghiMiniTestTrongTx(conn: any, p: Principal, mt: any, x: { tyLe: 
   if (dat) {
     for (const id of cases) hoanThanhCaseMiniTest(conn, id, p, `Mini Test ${phanTram}% ≥ ${ptNguong}%`, x.ngay, mucPa);
     chotYeuCau(conn, { loai: 'bao_len_mini_test', doiTuongLoai: 'mini_test', doiTuongId: mt.id }, 'tu_dong', { lyDo: 'Mini Test đã đạt' });
-  } else if (cases.length) {
-    const lopId = (conn.prepare(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1`).get(mt.student_id) as any)?.class_id ?? null;
-    /* PR-CT2 (§8): thẻ về GVCN lớp đang học (không có → chủ Case) — PA nhóm đã khép trước lúc này nên `nguoiGiuMotMiniTest` không còn Người dạy (GV-CU-BO-TRO: giữ như cũ). */
-    const chu = nguoiGiuMotMiniTest(conn, mt, lopId);
-    const lyDo = `Mini Test ${phanTram}% chưa đạt (cần từ ${ptNguong}%) — Head xử lý từng trường hợp`;
-    const duLieu = { viecKey: `minitest:${mt.id}`, ownerId: chu, lyDo, tyLe: x.tyLe };
-    const moi = taoYeuCau(conn, {
-      loai: 'bao_len_mini_test', doiTuongLoai: 'mini_test', doiTuongId: mt.id, hocVienId: mt.student_id, lopId, nguoiXin: null, hanDuyet: null, lyDo, duLieu,
-    });
-    /* OV-7a: sửa từ < 70% sang < 70% khác — thẻ đang chờ đổi chữ, không báo QL lần hai. */
-    if (moi === null) {
-      conn.prepare(`UPDATE yeu_cau_duyet SET ly_do = ?, du_lieu = ? WHERE loai = 'bao_len_mini_test' AND doi_tuong_loai = 'mini_test' AND doi_tuong_id = ? AND trang_thai = 'cho'`)
-        .run(lyDo, JSON.stringify(duLieu), mt.id);
-    }
-  }
+  }   // < ngưỡng: Case để mở (N206 Q1: bỏ thẻ Báo Head)
   writeAudit({ actorUserId: p.userId, action: 'cuoi_khoa.mini_test', entityType: 'student', entityId: mt.student_id, after: { miniTestId: mt.id, tyLe: x.tyLe, ngay: x.ngay, dat } });
   return { dat };
 }
@@ -978,16 +960,6 @@ export function emLenFtTu(sid: number, classId: number): boolean {
      UNION ALL
      SELECT 1 FROM lo_trinh_tiep_theo WHERE student_id = ? AND class_id = ? AND huong = 'fast_track' AND da_ap_dung_luc IS NOT NULL`,
   ).get(sid, classId, sid, classId);
-}
-
-/** K4-23 vế 2: bài Cuối khoá bị dời quá tuần cuối khoá → MỘT thẻ Báo QL (không duyệt, QL nhắc GVCN). Chạy trong tx của `reportRegularNoShow`. */
-export function baoLenCuoiKhoaDoiQuaHan(conn: any, a: { id: number; student_id: number; class_id: number }): void {
-  const gvcn = (conn.prepare(`SELECT user_id FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active' LIMIT 1`).get(a.class_id) as any)?.user_id ?? null;
-  const lyDo = 'Bài Final Test bị dời quá tuần Final Test của lớp';
-  taoYeuCau(conn, {
-    loai: 'bao_len_cuoi_khoa', doiTuongLoai: 'attempt', doiTuongId: a.id, hocVienId: a.student_id, lopId: a.class_id, nguoiXin: null, hanDuyet: null, lyDo,
-    duLieu: { viecKey: `cuoi_khoa:${a.id}`, ownerId: gvcn, lyDo },
-  });
 }
 
 /**

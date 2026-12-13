@@ -10322,6 +10322,9 @@ const { runPrN221Tests } = bocTep('prN221', await import('./prN221.tests.ts'));
 await runPrN221Tests({ check, assert, conn, TODAY, P, addDays } as any);
 const { runPrN219A3Tests } = bocTep('prN219A3', await import('./prN219A3.tests.ts'));
 await runPrN219A3Tests({ check, assert, conn, P } as any);
+/* N219 A5 (N206, chủ SP 11/12): gọn tuyến việc vòng 2 — bỏ thẻ Báo Head, họp CX, SOS, Trao đổi PH, Case thiếu mô tả, Kết quả Progress + migrate dọn. */
+const { runPrN219A5Tests } = bocTep('prN219A5', await import('./prN219A5.tests.ts'));
+await runPrN219A5Tests({ check, assert, conn, P } as any);
 /* N222-K (chủ SP 14/12, docs/pta/cau-hoi-logic.md): bất biến trên mọi loại việc × mọi người — D1 · B2/B3 · C3/H1 · A4 · E4 · link tin. */
 const { runPrN222BatBienTests } = bocTep('prN222BatBien', await import('./prN222BatBien.tests.ts'));
 await runPrN222BatBienTests({ check, checkAsync, assert, conn, P, TODAY } as any);
