@@ -9,8 +9,9 @@ import { NutNgonNgu } from '../../ui/NutNgonNgu.tsx';
 import { lazyTai } from '../../lib/taiLaiManh.ts';
 import { useDaXemHd } from '../huongDan/daXemHd.ts';
 import { MO_CHUONG, MO_HD } from '../../lib/hdNgCanh.ts';
+import { datSoTab } from '../../lib/quayLai.ts';
 import { useManHinh } from '../../ui/TheDong.tsx';
-import { buocDanhSach, chuanHoaMaLop, ngayTheoGioVN, nhanPhamVi, type DemYeuCau } from '@shared/domain/index.ts';
+import { buocDanhSach, chuanHoaMaLop, ngayTheoGioVN, nhanPhamVi } from '@shared/domain/index.ts';
 import type { ViecChuong } from './HopChuong.tsx';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -41,8 +42,8 @@ type LopRef = { id: number; code: string; student_count: number; /** N71: lớp 
 
 /** Thanh phải: tìm học viên + lớp (K1-43), thông báo, tài khoản. Không lặp lại điều hướng chính. */
 
-export function Header({ viec, dem, so, onMoChuong }: { viec: ViecChuong | null | undefined; dem: DemYeuCau | null | undefined; so: { n: number; quaHan: boolean; sr: string } | null;
-  /** AUDIT-1611 BADGE-NHE: mở chuông → danh sách đã ≥ 60 s thì tải lại (một lần). */ onMoChuong?: () => void }) {
+export function Header({ viec, chuaDoc }: { viec: ViecChuong | null | undefined;
+  /** PR-TB3 B2 (N209 4.2): số tin chuông chưa đọc — `tinMoi.n` kèm bản `/my-work` của badge (undefined = chưa tải). */ chuaDoc: number | undefined }) {
   const { session, signOut, doiGocNhin } = useSession();
   const toast = useToast();
   const navigate = useNavigate();
@@ -74,13 +75,19 @@ export function Header({ viec, dem, so, onMoChuong }: { viec: ViecChuong | null 
     return () => window.removeEventListener(MO_HD, mo);
   }, []);
   /* PR-TB3: pop-up "n tin mới" của Nhắc việc → mở hộp chuông (như bấm chuông). */
-  const moChuongRef = useRef(onMoChuong);
-  moChuongRef.current = onMoChuong;
   useEffect(() => {
-    const mo = () => { moChuongRef.current?.(); setOpenMenu('notif'); setMoTimDt(false); };
+    const mo = () => { setOpenMenu('notif'); setMoTimDt(false); };
     window.addEventListener(MO_CHUONG, mo);
     return () => window.removeEventListener(MO_CHUONG, mo);
   }, []);
+  /*
+   * Số chuông: bản `/my-work` (60 s / đổi trang) hoặc số hộp vừa tải sau ✓ / "Đã xem hết" — giữ số của hộp tới khi máy chủ trả số KHÁC số lúc ghi.
+   * ponytail: máy chủ trả trùng số cũ dù đã đổi thì vẫn giữ số hộp tới lần đổi sau; tải riêng một số đếm nếu cần chính xác tức thì.
+   */
+  const [demHop, setDemHop] = useState<{ n: number; tu: number | undefined } | null>(null);
+  const soChuong = demHop && demHop.tu === chuaDoc ? demHop.n : chuaDoc ?? 0;
+  useEffect(() => { datSoTab(soChuong); }, [soChuong]);
+  useEffect(() => () => datSoTab(0), []);
   const nutTim = useRef<HTMLButtonElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const oTim = useRef<HTMLInputElement>(null);
@@ -293,17 +300,18 @@ export function Header({ viec, dem, so, onMoChuong }: { viec: ViecChuong | null 
         {chuaXemHd && <span aria-hidden className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full sm:right-1.5 sm:top-1.5" style={{ background: 'var(--dieu-huong-chu-mo)', boxShadow: '0 0 0 2px var(--dieu-huong-nen)' }} />}
       </button>
 
-      <div className="sm:relative">
+      {/* TB3 B2: không `relative` — hộp chuông neo vào thanh trên (mép phải 64 px như mockup), không vào nút. */}
+      <div>
         <button ref={nutThongBao} className="btn btn-sm relative min-h-[44px] min-w-[44px] justify-center border-0 bg-transparent sm:min-h-[36px] sm:min-w-[36px]"
-          onClick={() => { if (openMenu !== 'notif') onMoChuong?.(); setOpenMenu(openMenu === 'notif' ? null : 'notif'); setMoTimDt(false); }}
-          aria-label={t('Thông báo') + (so ? `, ${so.sr}` : '')} aria-expanded={openMenu === 'notif'}>
+          onClick={() => { setOpenMenu(openMenu === 'notif' ? null : 'notif'); setMoTimDt(false); }}
+          aria-label={t('Thông báo') + (soChuong ? `, ${t('{n} chưa đọc', { n: soChuong })}` : '')} aria-expanded={openMenu === 'notif'}>
           {/* UI-CON-LAI k4: chuông nét mảnh mọi bề rộng. */}
           <svg aria-hidden width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="M4 11V7a4 4 0 0 1 8 0v4l1.5 1.5h-11L4 11ZM6.5 14a1.5 1.5 0 0 0 3 0" strokeLinejoin="round" /></svg>
-          {/* CHUONG-V2 (chủ SP 11/11 "Dùng số chung"): số = badge Công việc (quá hạn + gần hạn, N148); có quá hạn → đỏ, không thì vàng — cùng dáng badge. */}
-          {so && <span aria-hidden className={`cham-chuong${so.quaHan ? ' chv-qua' : ' chv-gan'}`}>{so.n > 99 ? '99+' : so.n}</span>}
+          {/* PR-TB3 B2 (N209 4.2): số = tin chưa đọc (xanh như số đầu hộp) — việc gấp ở Nhắc việc, không còn đếm ở chuông. */}
+          {soChuong > 0 && <span aria-hidden className="cham-chuong">{soChuong > 99 ? '99+' : soChuong}</span>}
         </button>
-        {openMenu === 'notif' && <HopChuong viec={viec} dem={dem} onDong={() => setOpenMenu(null)} />}
+        {openMenu === 'notif' && <HopChuong onDong={() => setOpenMenu(null)} onDem={(n) => setDemHop({ n, tu: chuaDoc })} />}
       </div>
 
       {/* OV-15a (C11): Giao diện, Ngôn ngữ ở menu Tài khoản. HD-V2 thay C11 cho Hướng dẫn: nút "?" trên thanh, menu không còn mục Hướng dẫn. */}

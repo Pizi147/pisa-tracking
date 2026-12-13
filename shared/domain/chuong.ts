@@ -1,8 +1,7 @@
 /**
- * CHUÔNG V2 (chủ SP 11/11, mockup `thiet-ke/2026-11-11-chuong-v2/`). Hai khối:
- *  · Việc cần làm — gom VIỆC CỦA TÔI theo loại (một loại một dòng), đếm CÙNG `demDongViec` như badge / Công việc. Nguồn: bản `/my-work` App đã tải.
- *  · Cập nhật — tin một chiều từ `/notifications` (đã duyệt / từ chối, chuyển lớp, đổi lịch…). Tin trỏ tới VIỆC không hiện ở đây: việc nằm ở khối trên.
- * Số trên chuông = badge Công việc (`summary.canLamNgay` = quá hạn + gần hạn, N148) — "Dùng số chung".
+ * CHUÔNG (PR-TB3 B2 — N209 4.2 · N211, mockup `thiet-ke/2026-12-12-nhac-viec/`; thay CHUÔNG V2 11/11): hộp chuông = MỌI tin liên quan tới mình (tin việc cũng là tin),
+ * một danh sách, chưa đọc trước — `truongTin` tách tin thành nhãn loại · ai · việc · HV · lớp · hạn. Số trên chuông + "(n)" trên tab = số tin chưa đọc (`tinMoi.n`).
+ * Việc gấp nằm ở Nhắc việc (`chiaNhacViec`). `gomViecChuong` / `gomViecTheoTab` còn là phép đối chiếu "một số mọi nơi" của badge / Công việc.
  */
 import { dich, t } from '../i18n/index.ts';
 import { donViDem, dongNhinThay, laGanHan, laKhan, tabCuaViec, nhanTabCv, TAB_CV, type DongDem } from './tongQuan.ts';
@@ -149,7 +148,7 @@ const LOAI_TIN: Record<string, string> = {
   ban_giao: t('Bàn giao'), ban_giao_gv: t('Bàn giao'),
   doi_lich_thuong: t('Lịch Test'), tu_doi_lich: t('Lịch Test'), doi_lich_mt: t('Lịch Test'), doi_lich_lop: t('Lịch lớp'), hv_moi: t('Học viên'), doi_tvv: t('Học viên'), ket_thuc_lop: t('Lịch lớp'), ket_thuc_hoc: t('Học viên'),
   phan_cong_gvcn: t('Phân công'), phan_cong_moi: t('Phân công'), phan_cong_loi: t('Phân công'),
-  case_dong_gv: 'Case', bo_tro_mien_phi: 'Case', sos: 'SOS', discipline_de_biet: t('Ý thức'), buoc_tiep_loi: t('Lộ trình'),
+  case_dong_gv: 'Case', bo_tro_mien_phi: 'Case', case_giao: 'Case', sos: 'SOS', sos_new: 'SOS', yt_da_duyet: t('Ý thức'), discipline_de_biet: t('Ý thức'), buoc_tiep_loi: t('Lộ trình'),
   bc_ph_du: t('Báo cáo PH'),   // LG-3: Admin — lớp × đợt đủ báo cáo PH
 };
 export const loaiTin = (kind: string | null | undefined) => LOAI_TIN[kind ?? ''] ?? t('Thông báo');
@@ -196,6 +195,37 @@ export function nhanTin(n: { kind: string | null; title?: string | null }): { lo
   }
   const { kq, chu } = tachTin({ kind: n.kind, title: tit });
   return { loai: loaiTin(n.kind), viPham: false, chu, kq };
+}
+
+/**
+ * PR-TB3 B2 (N209 4.2, mockup `nhac-viec.js` dongTin): một tin = các TRƯỜNG, không câu văn — nhãn loại · (ai) · giờ / việc (đậm) / HV · lớp · hạn.
+ * Tách từ tiêu đề máy chủ "Sự kiện · việc · … · HV · hạn dd/mm" (chỗ gửi không đổi): loại tin chưa có tên riêng → đoạn đầu (ngắn) là nhãn; "A nhắc bạn trong
+ * bình luận" → "Nhắc tên bạn" + ai; đoạn trùng tên HV / lớp của tin và "hạn …" sang hàng ba. `muc` = màu nhãn (chữ vẫn nói đủ): khan · tra · ok.
+ * Chuông và pop-up tin mới dùng chung.
+ */
+export type TruongTin = { loai: string; muc: '' | 'khan' | 'tra' | 'ok'; ai: string | null; viec: string; hv: string | null; lop: string | null; han: string | null };
+const NHAN_DAU_TOI_DA = 24;
+export function truongTin(n: { kind: string | null; title?: string | null; ten_hv?: string | null; lop?: string | null }): TruongTin {
+  const { loai: l0, viPham, chu, kq } = nhanTin(n);
+  let loai = kq?.chu ?? l0, ai: string | null = null;
+  const doan = chu.split(' · ');
+  if (!kq && l0 === loaiTin(null) && doan.length > 1) {
+    const tag = /^(.+) nhắc bạn trong bình luận$/.exec(doan[0]);
+    if (tag) { loai = t('Nhắc tên bạn'); ai = tag[1]; doan.shift(); } else if (doan[0].length <= NHAN_DAU_TOI_DA) loai = doan.shift()!;
+  }
+  let han: string | null = null, hv: string | null = null;
+  const con = doan.filter((d) => {
+    const h = /^hạn (\d{2}\/\d{2}(?:\/\d{2,4})?)$/.exec(d);
+    if (h) { han = h[1]; return false; }
+    if (n.ten_hv && d === n.ten_hv) { hv = d; return false; }
+    return !(n.lop && d === n.lop);
+  });
+  const viec = con.join(' · ') || loai;
+  hv ??= n.ten_hv && !viec.includes(n.ten_hv) ? n.ten_hv : null;
+  const lop = n.lop && !viec.includes(n.lop) ? n.lop : null;
+  const muc = kq ? (kq.tone === 'ok' ? 'ok' : kq.tone === 'bad' ? 'tra' : '')
+    : viPham || /trả lại|Từ chối|Lỗi/.test(loai) ? 'tra' : /^(Khẩn|SOS)/.test(loai) ? 'khan' : /^(Xong|Có kết quả|Đã duyệt)/.test(loai) ? 'ok' : '';
+  return { loai, muc, ai, viec, hv, lop, han };
 }
 
 /** Nhóm ngày ở "Xem tất cả": Hôm nay · Hôm qua · Tuần này (từ T2) · Trước đó — theo giờ VN, so với ngày nghiệp vụ. */

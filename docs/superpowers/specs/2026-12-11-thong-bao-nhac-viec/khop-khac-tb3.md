@@ -49,3 +49,62 @@ Phần chuông mới + "Xem tất cả" (N211) + tab "(n)" = PR B2 riêng (nối
 - `TB3-1` chia 3 tab, số việc khác nhau, bỏ việc người khác + chấm chéo, thứ tự hạn.
 - `TB3-1b` Nhắc việc + Công việc: việc không làm tại chỗ đi `href` (không `/cong-viec?viec=`); `?viec=` tới việc như vậy đổi trang, không tra Đã xong / báo mất; seed: mọi dòng Nhận Case · Báo cáo PH quá hạn có trang.
 - `TB3-2` `tinChuaDoc` = tin chuông chưa đọc (bỏ tin việc, tin đã đọc), cùng thứ tự chuông, ≤ 6 dòng.
+
+---
+
+# PR-TB3 B2 (N209 4.2 · N211) — chuông chỉ tin + "Xem tất cả" + "(n)" trên tab · khớp / khác
+
+Nguồn: đặc tả mục 4.2 · mockup `thiet-ke/2026-12-12-nhac-viec/` khung ⑤ ⑥ ⑦ (g2) ⑧ (cTai · cLoi · cHt) ⑨ (m5–m7). Xếp chồng trên B1.
+
+## Truy vết khung → thành phần → ảnh
+
+Ảnh cặp (không commit): mockup `mk-e` · `mk-f` · `mk-cHt` · `mk-m5/m6` | web `b2-1440-gon` · `b2-1440-tatca` · `b2-1440-tatca-cuon` · `b2-1440-u9-*` · `b2-1280-u9-*` · `b2-375-*`.
+
+| Khung | Thành phần web | Ảnh | KHỚP / KHÁC |
+|---|---|---|---|
+| ⑤ hộp chuông gọn | `HopChuong` `.tbc-hop` 440, neo thanh trên mép phải 64 px, cách 6 px; đầu "Thông báo (n)" · Đã xem hết · ✕; một danh sách nhóm ngày (Hôm nay · dd/mm · Hôm qua · dd/mm · Tuần này · Trước đó); bản gọn 6 dòng + chân "+n tin cũ · Xem tất cả ›" | b2-1440-gon | KHỚP |
+| ⑤ dòng tin | lưới chấm \| thân 3 hàng (nhãn loại có biểu tượng + ai · giờ / tên việc + chip kỹ năng / HV · lớp · hạn) \| ✓; giờ cột riêng, không đè chữ (đo: giờ cách mép phải 42 px mọi dòng, tên không tràn) | b2-1440-gon | KHỚP — hạn "hạn dd/mm" chữ mờ (mockup dd/mm/yy màu theo mức hạn) [XM] |
+| ⑥ Xem tất cả (N211) | cùng hộp, rộng 480, cao hết màn; ‹ quay về bản gọn (focus về nút ‹); đầu nhóm ngày dính khi cuộn | b2-1440-tatca · -cuon | KHỚP |
+| ⑦ 0 tin (g2) | "Chưa có thông báo" giữa hộp, không chân | (bấm thử QT) | KHỚP |
+| ⑧ đang tải / lỗi | khung xương 6 dòng · `LoiTaiNho` + Thử lại (component chung) | — | KHỚP |
+| ⑧ Đã xem hết (cHt) | mọi tin đang thấy hết chấm (một lệnh), "Đã xem hết n tin · Hoàn tác" 10 s | — | KHÁC [XM] — Hoàn tác ở toast chung (như mọi Hoàn tác khác của web), mockup đặt dải trong đầu hộp |
+| tin gom | vi phạm mới cùng lớp / tin vắng nhiều HV gom một dòng, nút ⌄ mở danh sách con tại chỗ | (dữ liệu demo GV 7 / 9 không có nhóm gom) | GIỮ (cách gom cũ) |
+| ⑨ 375 | toàn màn dưới thanh trên (52), số đầu ẩn (đã ở chuông), dòng cao ≥ 44 | b2-375-gon · -tatca | KHỚP |
+| Chuông | chấm số = số tin CHƯA ĐỌC (một màu), không còn đếm việc | b2-1440-gon | KHỚP |
+| Tab trình duyệt | "(n) Trang · PISA Tracking", n = tin chưa đọc; bản in bỏ "(n)" | `title` đo: "(32) Công việc · PISA Tracking" | KHỚP |
+| BỎ | khối "Việc cần làm" (5 nhóm + số việc) trong hộp chuông | | đặc tả 4.2: việc ở Nhắc việc (B1) + Công việc |
+
+## Thao tác TRƯỚC → SAU
+
+| Thao tác | Trước | Sau |
+|---|---|---|
+| Xem việc của mình từ chuông | khối "Việc cần làm" 5 nhóm → bấm nhóm sang Công việc | nút Nhắc việc (B1) + trang Công việc — đặc tả 4.2 bỏ khối việc ở chuông |
+| Xem tin | tab Cập nhật trong hộp | một danh sách tin, nhóm ngày |
+| Xem tin cũ | cuộn hộp (≤ 50) | "Xem tất cả ›" → hộp cao hết màn, cùng 50 tin đã tải; ‹ quay lại |
+| Đánh dấu đã đọc | ✓ từng tin · Đã xem hết | như cũ + Hoàn tác sau Đã xem hết |
+| Mở tin | bấm dòng → trang / panel | như cũ |
+| Biết số tin mới khi ở tab khác | — | "(n)" đầu tiêu đề tab |
+| Bật thông báo đẩy | gợi ý ở chân hộp | như cũ (`GoiYDay`) |
+| Tin "dang_ky" / "schedule_move" | dòng việc trong khối Việc cần làm | dòng tin thường (bấm → trang duyệt) |
+
+## Khác / ghi chú
+
+- [XM] Hạn trong dòng tin: "hạn dd/mm" chữ mờ (hàm cũ `truongTin` lấy từ nội dung tin), mockup dd/mm/yy màu theo mức hạn. Tin chỉ là thông báo lúc gửi — hạn thật xem ở Nhắc việc; muốn tô màu theo hạn cần thêm ngày hạn vào dữ liệu tin → hỏi PTA.
+- [XM] "Đã xem hết" → Hoàn tác qua toast chung, không dải trong hộp: cùng chỗ, cùng 10 s với mọi Hoàn tác của web; dải riêng trong hộp = kiểu phản hồi thứ hai.
+- [XM] Lớp CSS tiền tố `tbc-` (mockup `tb-`): `.tb-*` đã dùng cho dòng thời gian trang HV.
+- `gomViecTheoTab` / `gomViecChuong` còn ở `shared/domain/chuong.ts` (phép kiểm đối chiếu cũ dùng), web không còn gọi.
+- "Ghi nhận dd/mm/yyyy hh:mm" ở cột giờ: hàm cũ `thoiGianThongBao` cho tin ghi sau ngày demo (chỉ bản demo, ngày demo ≠ ngày thật).
+- Bỏ `localStorage` "mới" của khối việc và lượt tải lại `/my-work` khi mở chuông.
+- Intent skill: không có trong môi trường → bỏ bước Intent.
+
+## Tốc độ + compute
+
+- Mở chuông: trước GET `/notifications` + tải lại `/my-work` (khối Việc cần làm) → sau chỉ GET `/notifications` (+ `/push/khoa` sẵn có). Bấm thử đo: `GET /api/push/khoa | GET /api/notifications`.
+- Số chuông + "(n)": `tinMoi.n` trong `/my-work` App đã tải — 0 request thêm. `tinChuaDoc` vẫn MỘT câu (đếm bằng `COUNT(*) OVER ()` trước khi cắt 5 dòng); đọc mọi dòng chưa đọc của người đó (chỉ mục user_id) thay vì ≤ 6.
+- `thongBaoCua` bỏ biểu thức xếp tin việc (ORDER BY gọn hơn).
+- Mảnh `HopChuong` vẫn nạp lười khi bấm chuông; bản mới ngắn hơn (408 → ~270 dòng).
+
+## Phép kiểm
+
+- `CHUONG-V2-5` viết lại theo hộp chỉ tin; `TB3 B2 (n)` tiêu đề tab + bản in; `truongTin` tách trường tin; `TB3-2` `tinChuaDoc.n` = số tin chưa đọc thật.
+- Bấm thử `scratchpad/pw/bam-chuong.mjs` (GV 7, 9 · 1440 / 1280 / 375): gọn 6 dòng → Xem tất cả → cuộn → mở gom → ‹ → Esc; 0 lỗi console; không bấm ✓ / Đã xem hết (không ghi DB).

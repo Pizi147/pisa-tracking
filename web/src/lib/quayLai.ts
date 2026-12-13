@@ -48,7 +48,7 @@ export function useTenTrang(ten?: string | null, chiTiet?: string | null, tieuDe
     tenDaDat.delete(pathname);
     tenDaDat.set(pathname, { ten: ten || undefined, chiTiet: chiTiet || undefined });
     if (tenDaDat.size > 20) tenDaDat.delete(tenDaDat.keys().next().value!);
-    if (tieuDe || ten) document.title = tieuDeTab(tieuDe || ten);
+    if (tieuDe || ten) ghiTieuDe(tieuDeTab(tieuDe || ten));
   }, [pathname, ten, chiTiet, tieuDe]);
 }
 
@@ -59,9 +59,17 @@ export function useTenTrang(ten?: string | null, chiTiet?: string | null, tieuDe
 export function useTieuDeTab(daDangNhap: boolean) {
   const { pathname, search } = useLocation();
   useLayoutEffect(() => {
-    document.title = tieuDeTab(daDangNhap ? tenNguon(pathname + search).ten : t('Đăng nhập'));
+    ghiTieuDe(tieuDeTab(daDangNhap ? tenNguon(pathname + search).ten : t('Đăng nhập')));
   }, [pathname, search, daDangNhap]);
 }
+
+/** PR-TB3 B2 (N209 4.2): "(n)" đầu tiêu đề tab = số tin chuông chưa đọc (Header đặt) — mọi chỗ đặt tiêu đề đi qua `ghiTieuDe` nên đổi trang không mất. */
+let soTab = 0;
+const BO_SO_TAB = /^\(\d+\+?\) /;
+function ghiTieuDe(s: string) { document.title = soTab ? `(${soTab > 99 ? '99+' : soTab}) ${s}` : s; }
+export function datSoTab(n: number) { soTab = n; ghiTieuDe(document.title.replace(BO_SO_TAB, '')); }
+/** Tiêu đề không có "(n)" — dòng đầu bản in. */
+export const tieuDeKhongSo = () => document.title.replace(BO_SO_TAB, '');
 
 /** Gọi MỘT lần ở App (sau khi đăng nhập). */
 export function useGhiNguon() {
