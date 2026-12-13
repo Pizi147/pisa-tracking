@@ -61,7 +61,7 @@ function DongViec({ it, chon, xong, onMo, onDi }: { it: Dong; chon: boolean; xon
   const than = (
     <>
       <span className="t">{ten}</span>
-      {xong ? <span className="han ok">✓ {t('Đã xong')}</span> : it.due ? <span className={`han ${mau}`}>{ngayNgan(it.due)}</span> : <span />}
+      {xong ? <span className="han ok">✓ {t('Xong')}</span> : it.due ? <span className={`han ${mau}`}>{ngayNgan(it.due)}</span> : <span />}
       <span className="p">
         {nguoi && <span className="m ai">{nguoi}</span>}
         {ma && <span className="m">{ma}</span>}
@@ -83,7 +83,7 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
   const [mo, setMo] = useState(false);
   const [tab, setTab] = useState<TabNhacViec>('qt');
   const [viec, setViec] = useState<Dong | null>(null);
-  /** Việc vừa làm xong trong lần mở hộp: dòng giữ chỗ "✓ Đã xong" (danh sách mới đã bỏ nó) tới khi đóng hộp. */
+  /** Việc vừa làm xong trong lần mở hộp: dòng giữ chỗ "✓ Xong" (danh sách mới đã bỏ nó) tới khi đóng hộp. */
   const [xong, setXong] = useState<Map<string, { it: Dong; tabs: TabNhacViec[] }>>(new Map());
   const nut = useRef<HTMLButtonElement>(null);
   const hop = useRef<HTMLDivElement>(null);
@@ -105,7 +105,7 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
     const dau = (['qt', 'nay', 'muon'] as const).find((tb) => so(tb) > 0) ?? 'qt';
     setTab(dau); setMo(true);
     /* Bàn phím: vào thẳng tab đang chọn của hộp (← → đổi tab, Tab xuống dòng việc). */
-    requestAnimationFrame(() => hop.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => hop.current?.querySelector<HTMLElement>('.nv-tabs [aria-selected="true"]')?.focus({ preventScroll: true }));
   };
   const dongHop = (traFocus = true) => {
     setMo(false); setViec(null); setXong(new Map());

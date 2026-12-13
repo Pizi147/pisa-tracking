@@ -456,7 +456,7 @@ export default function App() {
         );
       })()}
 
-      <main id="noi-dung" tabIndex={-1} className={`relative flex-1 overflow-y-auto p-4 md:p-5 outline-none print:overflow-visible print:p-0 ${coNhacViec ? 'co-nv pb-[145px] md:pb-[88px] max-md:scroll-pb-[145px]' : 'pb-20 md:pb-5 max-md:scroll-pb-20'}`} key={location.pathname.split('/')[1]}>
+      <main id="noi-dung" tabIndex={-1} className="relative flex-1 overflow-y-auto p-4 md:p-5 pb-20 md:pb-5 max-md:scroll-pb-20 outline-none print:overflow-visible print:p-0" data-nv={coNhacViec ? '' : undefined} key={location.pathname.split('/')[1]}>
         {inLuc && <p className="m-0 mb-2 hidden text-[12px] print:block">PISA · {document.title.replace(/ · PISA Tracking$/, '')} · {t('in {luc}', { luc: inLuc })} · {session.user?.fullName}</p>}
         <BatLoiTrang duong={location.pathname}>
         <Suspense fallback={<div className="p-8 max-w-4xl mx-auto"><Skeleton rows={8} /></div>}>
