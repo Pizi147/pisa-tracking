@@ -55,9 +55,11 @@ Việc chính tuyến lẻ (4 "Lộ trình mới", mỗi việc 2 việc con GVC
 | Huỷ một lệnh | 37 | 36 | |
 | Ra lệnh cả lớp (PR-TOC) | 94 | 98 | +4: dựng / đặt tên khung (trần 97 → 101) |
 | Xác nhận nhận thông tin | 22 | 30 | +8: tự xong / mở lại khung (trần 33) |
+| Xoá HV (`xoaHocVien`) | 100 | 102 | +2: chụp + dời neo khung sang lệnh khác của lô (trần 100 → 102) |
 
 - Trạng thái khung (Đang theo dõi, tự xong) dựng tuyến lô ngay trong CÙNG câu với lệnh (cột `neo`, `han_gvbm`), không câu đọc lô riêng.
 - Đang theo dõi + tự xong bỏ phần Bàn giao môn (đọc kho môn) khi không cần: chỉ tính khi mọi bước khác của khung đã xong.
+- Badge Head 2 (seed, CVM1-7): 30 → 17 — 13 việc chính chuyển lớp lẻ thành một khung chỉ ở Đang theo dõi; các tài khoản khác không đổi.
 - TD4-a (băm JSON 11 góc `/my-work`): 7 góc trùng; QL tôi · QL tất cả · QT tất cả · QT tất cả cn lệch CHỈ vì bỏ 13 dòng chuyển lớp lẻ (summary −13; QT tất cả đổi thứ tự hai dòng cùng hạn do id dời) — băm cũ ghi trong chú thích `tocDo.run.ts`.
 
 ## Bấm thử theo vai (seed demo, Playwright tự viết, 1440 + 375)
