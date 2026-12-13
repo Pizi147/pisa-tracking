@@ -232,7 +232,7 @@ export function kiemTuanSauLoTrinhTruoc(p: Principal, c: { student_id: number; s
   if (!som || tuanMoi >= som) return null;
   if (p.roleKeys.includes('system_admin')) return som;
   const tuan = tuanLich(som, demoToday());
-  throw loiHttp(400, 'Tuần bắt đầu: là tuần em vào lộ trình này — lộ trình trước kết thúc {tuan}, sớm nhất gõ được {tuan}. Cần sớm hơn: nhờ Quản trị.',
+  throw loiHttp(400, 'Tuần bắt đầu: là tuần HV vào lộ trình này — lộ trình trước kết thúc {tuan}, sớm nhất gõ được {tuan}. Cần sớm hơn: nhờ Quản trị.',
     { tuan }, { ma: 'TUAN_TRUOC_LO_TRINH_TRUOC', somNhat: som });
 }
 

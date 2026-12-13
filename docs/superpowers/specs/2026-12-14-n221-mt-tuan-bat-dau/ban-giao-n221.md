@@ -17,7 +17,7 @@ MB FT 572: GVCN gõ sớm → 400; Quản trị gõ 14/09 → MT giữ nguyên, 
 
 ## Trước deploy
 Gõ lại tuần đúng cho HV bị lùi (9 HV MB FT 572 + danh sách `n221-liet-ke` in ra trên DB mới nhất) TRƯỚC khi deploy.
-Đã dựng trên bản chép (hôm nay 14/12): mã cũ lùi PISA-000784 về 14/09 → MT1 19/10, MT2 30/11, MT3 28/12; mã mới gõ lại 23/11 →
+Đã dựng trên bản chép (hôm nay 14/12): mã cũ lùi 1 HV lớp này về 14/09 → MT1 19/10, MT2 30/11, MT3 28/12; mã mới gõ lại 23/11 →
 MT1 19/10, MT2 30/11 (đứng yên, tuần đã qua), chỉ MT3 về 08/03/2027. Tức sau deploy gõ lại KHÔNG kéo MT ở tuần đã qua về.
 Đã cân nhắc, KHÔNG làm (PTA 14/12: sau PR MT không còn lùi về tuần đã qua, ca này chỉ còn ở dữ liệu cũ → sửa một lần trước deploy): khi đổi Tuần bắt đầu, lượt tự xếp chưa điểm ở tuần SỚM HƠN Tuần bắt đầu mới thì kéo về tuần gợi ý (không bao giờ về tuần đã qua) —
 nằm trước lộ trình nên chắc chắn xếp sai; lượt ở tuần đã qua nhưng từ Tuần bắt đầu trở đi vẫn đứng yên (có thể đã thi, chờ điểm). Ca 572: MT1 về được, MT2 vẫn phải sửa tay.

@@ -49,7 +49,7 @@ export const EN_R1_EN_LOI = {
   'Số buổi: {loi}.': 'Sessions: {loi}.',
   'Thang điểm phải lớn hơn 0 và không quá {BAI_LOP_THANG_TOI_DA}.': 'The scale must be above 0 and at most {BAI_LOP_THANG_TOI_DA}.',
   'Tuần bắt đầu: {ngoai}': 'Start week: {ngoai}',
-  'Tuần bắt đầu: là tuần em vào lộ trình này — lộ trình trước kết thúc {tuan}, sớm nhất gõ được {tuan}. Cần sớm hơn: nhờ Quản trị.': 'Start week: the week the student entered this route — the previous route ended {tuan}, so the earliest allowed is {tuan}. Need earlier: ask an Admin.',
+  'Tuần bắt đầu: là tuần HV vào lộ trình này — lộ trình trước kết thúc {tuan}, sớm nhất gõ được {tuan}. Cần sớm hơn: nhờ Quản trị.': 'Start week: the week the student entered this route — the previous route ended {tuan}, so the earliest allowed is {tuan}. Need earlier: ask an Admin.',
   'Tối đa {LO_HANG_LOAT_EM} quyết định một lần.': 'At most {LO_HANG_LOAT_EM} decisions at a time.',
   'Tối đa {LO_XET_LAI} học viên một lần.': 'At most {LO_XET_LAI} students at a time.',
   'Tối đa {TOI_DA_DONG_SUA_CA_LOP} học viên một lần sửa.': 'Edit at most {TOI_DA_DONG_SUA_CA_LOP} students at a time.',
