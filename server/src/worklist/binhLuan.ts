@@ -82,11 +82,11 @@ const raDong = (p: Principal, r: any): DongBinhLuan => ({
 });
 
 /** Danh sách của một việc — MỘT câu. Cũ trên, mới dưới; dòng đã xoá chỉ còn khi là gốc của luồng còn trả lời.
- *  N218: `qua` = tuyến của panel chỉ đọc (N152) — Chuyên viên Xếp lịch không qua cổng đọc việc thì qua CÙNG cổng của panel. Chỉ ĐỌC (viết / "@" giữ cổng việc). */
+ *  N218: `qua` = tuyến của panel chỉ đọc (N152) — Chuyên viên Xếp lịch không qua cổng đọc việc thì CHỈ Bàn giao / Trao đổi với PH, và chỉ khi được đọc nội dung
+ *  CHÍNH việc đó (`docNd`). Loại khác giữ cổng việc (N57 / N63 ⑤). Chỉ ĐỌC (viết / "@" giữ cổng việc). */
 export function dsBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number, qua?: KhoaTuyen): DongBinhLuan[] {
   try { congBinhLuan(p, loai, id); } catch (e: any) {
-    if (e?.status !== 403 || !qua || !p.roleKeys.includes(VAI_BPXL)) throw e;
-    kiemViecQuaTuyen(p, qua, loai, id);
+    if (e?.status !== 403 || !qua || !p.roleKeys.includes(VAI_BPXL) || (loai !== 'ban_giao' && loai !== 'bao_ph') || !kiemViecQuaTuyen(p, qua, loai, id).docNd) throw e;
   }
   return (db().prepare(`${CHON} WHERE b.loai = ?1 AND b.ref_id = ?2 AND (b.xoa_luc IS NULL
       OR (b.cha_id IS NULL AND EXISTS (SELECT 1 FROM viec_binh_luan c WHERE c.cha_id = b.id AND c.xoa_luc IS NULL))) ORDER BY b.id`).all(loai, id) as any[])

@@ -901,22 +901,24 @@ export function dungTuyen(p: Principal, k: KhoaTuyen): Tuyen {
   return kemCha(p, xuat(p, t));
 }
 
-/** Cổng của đường chỉ xem (N152): người xem được khung tuyến + việc là việc của một bước trong chính tuyến đó. N218: bình luận dùng chung. */
+/**
+ * Cổng của đường chỉ xem (N152): người xem được khung tuyến + việc là việc của một bước trong chính tuyến đó. `docNd` = được đọc chữ tự do của CHÍNH việc đó
+ * (rà bảo mật N152) — khối chỉ đọc và bình luận qua tuyến (N218) cùng một luật.
+ */
 export function kiemViecQuaTuyen(p: Principal, k: KhoaTuyen, loai: unknown, id: number) {
   const t = dungLo([k])[0];
   if (!t || !xemKhung(p, t)) throw notFound('Không tìm thấy tuyến việc.');
   const b = t.buoc.find((x) => x.viec?.loai === loai && x.viec?.id === id);
   if (!b) throw notFound('Việc này không thuộc tuyến.');
-  return { t, b };
+  const docNd = (t.em ? xemYThucHv(p, t.em.id) : false) || (conVaiO(p, t.cn) && (b.docRieng ? b.docRieng(p) : b.ids.includes(p.userId)));
+  return { t, b, docNd };
 }
 /**
  * N152 (chủ SP 07/12): `GET /tuyen/:loai/:khoa/viec/:vloai/:vid` — người xem được tuyến (CÙNG cổng `xemKhung` của `/tuyen`) mở việc của một bước: khối CHỈ ĐỌC.
  * Việc phải là việc của một bước trong chính tuyến đó (dựng lại tuyến, không tin web). Chữ tự do theo `coNoiDung` của bước. Không đổi quyền ghi (`requireDoc`).
  */
 export function xemViecQuaTuyen(p: Principal, k: KhoaTuyen, loai: unknown, id: number) {
-  const { t, b } = kiemViecQuaTuyen(p, k, loai, id);
-  /* Rà bảo mật N152: chữ tự do của VIỆC theo quyền đọc nội dung của bước. */
-  const docNd = (t.em ? xemYThucHv(p, t.em.id) : false) || (conVaiO(p, t.cn) && (b.docRieng ? b.docRieng(p) : b.ids.includes(p.userId)));
+  const { t, b, docNd } = kiemViecQuaTuyen(p, k, loai, id);
   /* PTA soi #2719: panel chỉ đọc dựng CÙNG nội dung panel thường — tuyến đi kèm (như GET /tuyen, nội dung bước theo quyền `xuat`), không GET thứ hai. */
   return { ...xemGiaoViecChiDoc(p, b.viec!.loai, id, { ten: b.ten, docNd }), tuyen: kemCha(p, xuat(p, t)) };
 }

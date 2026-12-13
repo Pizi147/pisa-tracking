@@ -145,7 +145,7 @@ export function phanLoaiCacLuot(attempts: readonly any[]): Map<number, LuotPhanL
 type CoDot = { giua: boolean; cuoi: boolean; checkpoint: boolean };
 /** PT-PANEL: ô đếm HV (`kn:*`, `hvCoCase`) → lượt làm em vào ô, mới nhất (tuần, rồi id) — panel bảng hiện điểm CHÍNH lượt đó. */
 type LuotEm = Map<string, Map<number, { id: number; tuan: string }>>;
-type DongRaw = { khoa: string; nhan: string; phu?: string; tuanNay?: boolean; tap: Tap; luotEm: LuotEm; sortKey: readonly unknown[]; con: Map<string, DongRaw>; coDot: CoDot };
+type DongRaw = { khoa: string; nhan: string; phu?: string; tuanNay?: boolean; tap: Tap; luotEm: LuotEm; sortKey: readonly unknown[]; con: Map<string, DongRaw>; coDot: CoDot; cn: Set<number> };
 function ganLuotEm(m: LuotEm, khoa: string, em: number, a: { id: number; week_start: string }) {
   const x = m.get(khoa) ?? m.set(khoa, new Map()).get(khoa)!;
   const cu = x.get(em);
@@ -216,11 +216,12 @@ function tinh(p: Principal, f: FilterTongHop) {
   const dongOf = (a: any): { cha: DongRaw; con: DongRaw } => {
     const par = chaCua(a);
     let cha = hangMap.get(par.khoa);
-    if (!cha) { cha = { khoa: par.khoa, nhan: par.nhan, phu: par.phu, tuanNay: par.tuanNay, tap: new Map(), luotEm: new Map(), sortKey: par.sortKey, con: new Map(), coDot: coDotMoi() }; hangMap.set(par.khoa, cha); }
+    if (!cha) { cha = { khoa: par.khoa, nhan: par.nhan, phu: par.phu, tuanNay: par.tuanNay, tap: new Map(), luotEm: new Map(), sortKey: par.sortKey, con: new Map(), coDot: coDotMoi(), cn: new Set() }; hangMap.set(par.khoa, cha); }
     const chi = conCua(a);
     const khoaChi = `${par.khoa}|${chi.khoa}`;
     let con = cha.con.get(khoaChi);
-    if (!con) { con = { khoa: khoaChi, nhan: chi.nhan, tap: new Map(), luotEm: new Map(), sortKey: chi.sortKey, con: new Map(), coDot: coDotMoi() }; cha.con.set(khoaChi, con); }
+    if (!con) { con = { khoa: khoaChi, nhan: chi.nhan, tap: new Map(), luotEm: new Map(), sortKey: chi.sortKey, con: new Map(), coDot: coDotMoi(), cn: new Set() }; cha.con.set(khoaChi, con); }
+    cha.cn.add(a.branch_id); con.cn.add(a.branch_id);
     dongCua.set(a.id, { cha: par.khoa, con: khoaChi });
     return { cha, con };
   };
@@ -297,7 +298,7 @@ function tinh(p: Principal, f: FilterTongHop) {
   }
 
   const scopeEmpty = !scope.all && scope.branchIds.length === 0 && scope.classIds.length === 0;
-  return { theo: f.theo, ct: f.ct, hang, tongTap, tongLuotEm, tongCoDot: laThuong ? tongCoDot : undefined, scopeEmpty };
+  return { theo: f.theo, ct: f.ct, hang, tongTap, tongLuotEm, tongCoDot: laThuong ? tongCoDot : undefined, scopeEmpty, phanLoai };
 }
 
 const soCuaTap = (tap: Tap, cols: readonly string[]): Record<string, number> =>
@@ -325,15 +326,19 @@ export function lopKetThucCoLuot(p: Principal, soTuan: number, branchId: number 
 
 /** Tính bảng một lần, dùng cho cả số (`tongHop`) lẫn tập bài (Chi nhánh V2 · Cuối khoá theo em). */
 export const tinhTongHop = (p: Principal, f: FilterTongHop) => tinh(p, f);
-export function tongHop(p: Principal, f: FilterTongHop, r = tinh(p, f)): TongHopKetQua {
+export function tongHop(p: Principal, f: FilterTongHop, r = tinh(p, f), goc: Principal = p): TongHopKetQua {
+  /* N218: dòng nằm TRỌN ngoài phạm vi Phân tích thật của người gọi → ô Case hiện số, không mở được. */
+  const that = goc === p ? null : scopeFor(goc, PERMISSIONS.ANALYSIS_VIEW);
+  const ngoai = (cn: Iterable<number>) => !!that && !that.all && ![...cn].some((id) => that.branchIds.includes(id));
   /* OV-12d: `choDuyetQuaHan` đi kèm (⚠ n của cột Chờ duyệt), không phải cột riêng. */
   const cols = cotTongHopFor(r.ct).map((c) => c.khoa);
   const oCols = [...cotExcel(r.ct).map((c) => c.khoa), 'choDuyetQuaHan'];   // PT-LOP-THUONG: tính cả cột Excel cũ (Checkpoint, Mini Test, Xử lý)   // cột ghép "HV - Case" mang hai số: hvCoCase và case
   const gon = (d: DongRaw): DongTongHop => ({
-    khoa: d.khoa, nhan: d.nhan, phu: d.phu, ...(d.tuanNay !== undefined ? { tuanNay: d.tuanNay } : {}), o: soCuaTap(d.tap, oCols), ...(r.ct === 'thuong' ? { coDot: d.coDot } : {}),
+    khoa: d.khoa, nhan: d.nhan, phu: d.phu, ...(d.tuanNay !== undefined ? { tuanNay: d.tuanNay } : {}), o: soCuaTap(d.tap, oCols), ...(r.ct === 'thuong' ? { coDot: d.coDot } : {}), ...(ngoai(d.cn) ? { khongCase: true } : {}),
     con: (d as any).conSorted?.length ? (d as any).conSorted.map(gon) : undefined,
   });
-  return { theo: r.theo, ct: r.ct, cot: cols, hang: r.hang.map(gon), tong: soCuaTap(r.tongTap, oCols), soHv: r.tongTap.get('hvLuot')?.size ?? 0, tongCoDot: r.tongCoDot, scopeEmpty: r.scopeEmpty };
+  return { theo: r.theo, ct: r.ct, cot: cols, hang: r.hang.map(gon), tong: soCuaTap(r.tongTap, oCols), soHv: r.tongTap.get('hvLuot')?.size ?? 0, tongCoDot: r.tongCoDot, scopeEmpty: r.scopeEmpty,
+    ...(ngoai(r.hang.flatMap((h) => [...h.cn])) ? { tongKhongCase: true } : {}) };
 }
 
 /** Chữ ngắn của cột kỹ năng đang xét (cột tô nền ở panel bảng) — khoá `kn:<kỹ năng>`. */
@@ -350,11 +355,13 @@ export function oTongHop(p: Principal, f: FilterTongHop & { khoa: string; cot: s
   const hop = f.ct === 'thuong' && f.cot === 'dat-test' ? ['gk-dat', 'ck-dat'] : null;
   const cotDef = (cotExcel(f.ct) as CotTongHop[]).find((c) => c.khoa === (hop ? 'gk-dat' : f.cot));
   if (!cotDef) throw badRequest(`Cột "${f.cot}" không có trong bảng.`);
-  /* N218: BPXL xem được SỐ Case của bảng; danh sách Case (nội dung Case — N57) chỉ mở trong phạm vi Phân tích thật của người gọi (`goc`). */
-  if (cotDef.donVi === 'case' && goc !== p && !(f.branchId ? can(goc, PERMISSIONS.ANALYSIS_VIEW, { branchId: f.branchId }) : scopeFor(goc, PERMISSIONS.ANALYSIS_VIEW).all)) {
-    throw forbidden('Vai Xếp lịch xem được số Case, không mở danh sách Case.');
-  }
-  const r = tinh(p, f);
+  /* N218: `goc` ≠ `p` = xem bằng quyền mở thêm của Chuyên viên Xếp lịch. Ngoài phạm vi Phân tích thật (`goc`): ô không điểm (N77), còn
+     danh sách Case / HV có Case (nội dung Case — N57) chỉ gồm chi nhánh trong phạm vi đó. */
+  const that = goc === p ? null : scopeFor(goc, PERMISSIONS.ANALYSIS_VIEW);
+  const ngoai = !!that && !that.all && !(f.branchId && that.branchIds.includes(f.branchId));
+  const laCase = cotDef.donVi === 'case' || cotDef.khoa === 'hvCoCase';
+  if (laCase && ngoai && (f.branchId || !that!.branchIds.length)) throw forbidden('Vai Xếp lịch xem được số Case, không mở danh sách Case.');
+  const r = tinh(laCase && ngoai ? goc : p, f);
   let tap: Tap | null = null; let luotEm: LuotEm | null = null; let nhanDong = '';
   if (f.khoa === 'tong') { tap = r.tongTap; luotEm = r.tongLuotEm; nhanDong = 'Tổng'; }
   else {
@@ -368,19 +375,27 @@ export function oTongHop(p: Principal, f: FilterTongHop & { khoa: string; cot: s
   const ids = [...new Set((hop ?? [f.cot]).flatMap((k) => [...(tap!.get(k) ?? [])]))].sort((a, b) => a - b);
   const tieuDe = hop ? `${ids.length} ${nhanDonVi(cotDef.donVi, f.ct)} — Đạt Test · ${nhanDong}`
     : `${ids.length} ${nhanDonVi(cotDef.donVi, f.ct)} — ${cotDef.nhomCon ? `${NHAN_NHOM_CON[cotDef.nhomCon]} · ` : ''}${cotDef.nhan(f.ct)} · ${nhanDong}`;
+  if (ngoai && !laCase) {
+    /* N218 + N77 ("ẩn điểm, chỉ lịch"): chỉ tên, lớp, lượt, mức SOS — không điểm, không band. Ngoài chi nhánh gán thì không link hồ sơ. */
+    const em = luotEm?.get(f.cot);
+    const rows = rowsFor(cotDef.donVi, ids, undefined, undefined, false, false).map((row) => {
+      const muc = r.phanLoai.get(cotDef.donVi === 'dot-test' ? row.id : em?.get(row.id)?.id ?? 0)?.loai;
+      return muc?.startsWith('sos') ? { ...row, sub: [row.sub, `SOS ${muc.slice(3)}`].filter(Boolean).join(' · ') } : row;
+    });
+    const chiDoc = !(f.branchId ? can(goc, PERMISSIONS.ATTEMPT_VIEW, { branchId: f.branchId }) : scopeFor(goc, PERMISSIONS.ATTEMPT_VIEW).all);
+    return { n: ids.length, tieuDe, rows, chiDoc };
+  }
   const rows = rowsFor(cotDef.donVi, ids);
   if (cotDef.donVi === 'case') return { n: ids.length, tieuDe, rows };
-  /* N218: BPXL xem ngoài chi nhánh gán (gồm "Tất cả") — hồ sơ HV / lớp / lượt đều 403 → panel chỉ đọc. */
-  const chiDoc = goc !== p && !(f.branchId ? can(goc, PERMISSIONS.ATTEMPT_VIEW, { branchId: f.branchId }) : scopeFor(goc, PERMISSIONS.ATTEMPT_VIEW).all);
   /* PT-LOP-THUONG (PR-2, mockup v13 A3): ô lớp thường (đều là ô bài) → bảng bài có điểm theo môn của chương trình. */
-  if (f.ct === 'thuong' && cotDef.donVi === 'dot-test') return { ...panelBaiThuong(ids, tieuDe, cotDef.goiY ?? null, f.branchId), chiDoc };
+  if (f.ct === 'thuong' && cotDef.donVi === 'dot-test') return panelBaiThuong(ids, tieuDe, cotDef.goiY ?? null, f.branchId);
   if (f.ct === 'thuong') return { n: ids.length, tieuDe, rows };   // Mini Test (đếm HV, chỉ còn ở Excel): panel cũ
   /* PT-PANEL (PR-1): mọi ô FT không phải Case → panel BẢNG có điểm. Ô lượt: chính lượt; ô đếm HV: lượt làm em vào ô (`luotEm`). */
   const em = luotEm?.get(f.cot);
   const luotCua = (id: number) => (cotDef.donVi === 'dot-test' ? id : em?.get(id)?.id ?? null);
   return {
     n: ids.length, tieuDe, rows: ganLuotDiem(p, rows, luotCua),
-    chiDoc, bangLuot: true, kieu: 'luot', knNhan: f.cot.startsWith('kn:') ? (KN_LUOT_CUA[f.cot.slice(3)] ? NHAN_KN_LUOT[KN_LUOT_CUA[f.cot.slice(3)]] : null) : null,
+    bangLuot: true, kieu: 'luot', knNhan: f.cot.startsWith('kn:') ? (KN_LUOT_CUA[f.cot.slice(3)] ? NHAN_KN_LUOT[KN_LUOT_CUA[f.cot.slice(3)]] : null) : null,
     cachTinh: cotDef.goiY ?? null, chiNhanh: tenChiNhanh(f.branchId),
   };
 }

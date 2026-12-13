@@ -219,7 +219,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId }: {
   const soBam = (row: DongTongHop, col: CotTongHop, vung?: string, lop?: string, nhan?: string) => {
     const v = row.o[col.khoa] ?? 0;
     if (v <= 0) return <span className="tabular-nums font-medium text-faint">0</span>;
-    if (chiTestSos && col.donVi === 'case') return <span className={`tabular-nums font-medium ${lop ?? ''}`}>{nhan ?? v}</span>;
+    if (row.khongCase && (col.donVi === 'case' || col.khoa === 'hvCoCase')) return <span className={`tabular-nums font-medium ${lop ?? ''}`}>{nhan ?? v}</span>;
     const nguon = `/phan-tich/tong-hop/o?${query}&khoa=${encodeURIComponent(row.khoa)}&cot=${encodeURIComponent(col.khoa)}`;
     return <OSo giaTri={v} nguon={nguon} vung={vung} className={lop} nhan={nhan} tieuDe={`${col.nhomCon ? `${dich(NHAN_NHOM_CON[col.nhomCon])} · ` : ''}${col.nhom === 'ky-nang' ? `${dich(nhomCotNhanNgan('ky-nang', ct))} · ` : ''}${dich(col.nhan(ct))} · ${row.khoa === 'tong' && data ? demTheo(theo, data.hang.length) : row.nhan}`} />;   /* U08-2: ô Tổng → "SOS 2 · 2 tuần"; PT-PANEL (A1m): ô kỹ năng → "Dưới kỳ vọng · L · W5 OCT" */
   };
@@ -345,7 +345,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId }: {
   };
 
   /* ---------------- thẻ chỉ số (G7: cùng số với dòng Tổng — cùng `data.tong`, cùng nguồn panel `khoa=tong`) */
-  const tongDong: DongTongHop | null = data ? { khoa: 'tong', nhan: t('Tổng'), o: data.tong, coDot: data.tongCoDot } : null;
+  const tongDong: DongTongHop | null = data ? { khoa: 'tong', nhan: t('Tổng'), o: data.tong, coDot: data.tongCoDot, khongCase: data.tongKhongCase } : null;
   const cotSo = (k: string) => cotSoLieu(ct).find((c) => c.khoa === k);
   const soTong = (k: string, lop?: string, nhan?: string) => {
     const c = cotSo(k);

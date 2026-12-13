@@ -429,6 +429,8 @@ export type DongTongHop = {
   coDot?: CoDot;
   /** PR-OV1a (7.2): chỉ hàng lớn khi xếp theo tuần — tuần chứa hôm nay nghiệp vụ (web mở sẵn tuần TRƯỚC, tuần này còn đang chấm). */
   tuanNay?: boolean;
+  /** N218: dòng ngoài phạm vi Phân tích thật của người xem — ô Case hiện số, không bấm được. */
+  khongCase?: boolean;
 };
 export type TongHopKetQua = {
   theo: TheoDong; ct: ChuongTrinh; cot: string[];
@@ -439,6 +441,7 @@ export type TongHopKetQua = {
   soHv: number;
   tongCoDot?: CoDot;
   scopeEmpty: boolean;
+  tongKhongCase?: boolean;
 };
 
 /** Tổng hợp vấn đề HV (PR-UX4): hàng lớn = kỹ năng (hoặc nhóm nguyên nhân chung), hàng con = nhóm nguyên nhân (hoặc kỹ năng · nhóm nguyên nhân). */

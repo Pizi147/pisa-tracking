@@ -232,13 +232,22 @@ export async function runPrBpxlTests(t: any) {
     const sos = (q: string, ckX = ck) => goi('GET', `/phan-tich/tong-hop?ct=ft&tu=2026-01-01&den=2026-12-31&theo=cn${q}`, ckX);
     const khoaCua = async (q: string, ckX = ck) => { const r = await sos(q, ckX); assert(r.status === 200, `${q}: ${r.status} ${r.json?.error}`); return r.json.hang.map((h: any) => h.khoa).sort().join(); };
 
-    await checkAsync('N218-1 · BPXL MB: bảng Test + SOS mọi CN (= Quản trị), lọc CN khác có lượt, ô lượt mở danh sách; lớp của CN khác có trong ô Lớp', async () => {
+    await checkAsync('N218-1 · BPXL MB: bảng Test + SOS mọi CN (= Quản trị), lọc CN khác có lượt, ô mở danh sách KHÔNG điểm (N77); lớp của CN khác có trong ô Lớp', async () => {
       const ckQt = await vao(P.admin.userId);
       const [cuaToi, qt] = [await khoaCua(''), await khoaCua('', ckQt)];
       assert(cuaToi === qt && cuaToi.includes(`cn:${CP}`) && cuaToi.includes(`cn:${MB}`), `BPXL ${cuaToi} · QT ${qt}`);
       assert(await khoaCua(`&branchId=${CP}`) === `cn:${CP}`, 'lọc CP');
       const o = await goi('GET', `/phan-tich/tong-hop/o?ct=ft&tu=2026-01-01&den=2026-12-31&theo=cn&branchId=${CP}&khoa=tong&cot=luot`, ck);
-      assert(o.status === 200 && o.json.n > 0 && o.json.rows.length === o.json.n && o.json.rows.some((x: any) => x.luotDiem?.ovr), `ô lượt CP: ${o.status} ${o.json?.error ?? o.json?.n}`);
+      assert(o.status === 200 && o.json.n > 0 && o.json.rows.length === o.json.n && o.json.rows.every((x: any) => x.title && x.sub), `ô lượt CP: ${o.status} ${o.json?.error ?? o.json?.n}`);
+      /* N77 "ẩn điểm, chỉ lịch" — mọi chi nhánh, cả CN mình: ô lượt, ô SOS, ô kỹ năng (đếm HV), ô lớp thường không trả điểm / band / overall. */
+      const CO_DIEM = /"(luotDiem|baiThuong|diemHv|diemCase|ovr|overall|band|kyVong|nguong)":/;
+      const oO = (q: string, k = ck) => goi('GET', `/phan-tich/tong-hop/o?tu=2026-01-01&den=2026-12-31&theo=cn&khoa=tong&${q}`, k);
+      for (const q of ['ct=ft&cot=luot', `ct=ft&cot=luot&branchId=${MB}`, 'ct=ft&cot=sos1', 'ct=ft&cot=kn:R', 'ct=thuong&cot=luot']) {
+        const r = await oO(q);
+        assert(r.status === 200 && !CO_DIEM.test(JSON.stringify(r.json)), `${q}: ${r.status} ${JSON.stringify(r.json).match(CO_DIEM)?.[0] ?? r.json?.error}`);
+      }
+      assert((await oO('ct=ft&cot=sos1')).json.rows.every((x: any) => x.sub.endsWith('SOS 1')), 'ô SOS 1: mức SOS ở dòng');
+      assert(CO_DIEM.test(JSON.stringify((await oO('ct=ft&cot=luot', ckQt)).json)), 'Quản trị vẫn thấy điểm');
       /* Ngoài chi nhánh gán (kể cả "Tất cả"): hồ sơ HV / lớp / lượt đều 403 → panel chỉ đọc; chi nhánh gán và Quản trị giữ link. */
       const chiDoc = async (q: string, k = ck) => !!(await goi('GET', `/phan-tich/tong-hop/o?ct=ft&tu=2026-01-01&den=2026-12-31&theo=cn&khoa=tong&cot=luot${q}`, k)).json?.chiDoc;
       const co = [await chiDoc(`&branchId=${CP}`), await chiDoc(''), await chiDoc(`&branchId=${MB}`), await chiDoc(`&branchId=${CP}`, ckQt)].join();
@@ -250,6 +259,10 @@ export async function runPrBpxlTests(t: any) {
     await checkAsync('N218-2 · chỉ mở bảng này: danh sách Case 403, ô Lớp thường (không muc) vẫn theo CN gán, Lịch / HV CP không nới', async () => {
       const x = await goi('GET', `/phan-tich/tong-hop/o?ct=ft&tu=2026-01-01&den=2026-12-31&theo=cn&khoa=tong&cot=case`, ck);
       assert(x.status === 403, `danh sách Case: ${x.status} ${x.json?.error}`);
+      const hvCase = await goi('GET', `/phan-tich/tong-hop/o?ct=ft&tu=2026-01-01&den=2026-12-31&theo=cn&khoa=tong&cot=hvCoCase&branchId=${MB}`, ck);
+      assert(hvCase.status === 403, `HV có Case: ${hvCase.status} ${hvCase.json?.error}`);
+      const bang = (await sos('')).json;
+      assert(bang.tongKhongCase === true && bang.hang.every((h: any) => h.khongCase === true), 'BPXL: ô Case không bấm được');
       const lop = await goi('GET', `/ref/classes?branchId=${CP}`, ck);
       assert(lop.status === 200 && lop.json.length === 0, `ô Lớp CP không muc: ${lop.json?.length}`);
       const hv = await goi('GET', `/students/${emCp}`, ck);
@@ -272,53 +285,63 @@ export async function runPrBpxlTests(t: any) {
       assert(r.status === 403, `TVV: ${r.status}`);
     });
 
-    /* Ghi lại hành vi HIỆN TẠI của người kiêm vai (chờ PTA quyết): bảng thấy mọi CN, danh sách Case chỉ mở đúng CN của vai Phân tích. */
-    await checkAsync('N218-5 · kiêm BPXL + Lead TVV MB: bảng mọi CN; danh sách Case mở ở MB, 403 ở "Tất cả" và CP', async () => {
+    /* PTA 14/12: người kiêm vai — bảng mọi CN; danh sách Case lọc theo phạm vi Phân tích thật (không 403), CN ngoài phạm vi chỉ có số. */
+    await checkAsync('N218-5 · kiêm BPXL + Lead TVV MB: "Tất cả" trả Case của riêng MB; CP 403, ô CP không bấm được, không điểm', async () => {
       seq += 1;
       const id = accounts.createAccount(P.admin, { email: `n218.${seq}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-n218', fullName: 'Thử N218 kiêm', roles: [{ role: 'scheduler', branches: ['MB'] }, { role: 'lead_consultant', branches: ['MB'] }] }).userId;
       const k = await vao(id);
-      const cns = await khoaCua('', k);
-      assert(cns.includes(`cn:${CP}`) && cns.includes(`cn:${MB}`), `bảng: ${cns}`);
-      const dsCase = async (q: string) => (await goi('GET', `/phan-tich/tong-hop/o?ct=ft&tu=2026-01-01&den=2026-12-31&theo=cn&khoa=tong&cot=case${q}`, k)).status;
-      const co = [await dsCase(`&branchId=${MB}`), await dsCase(''), await dsCase(`&branchId=${CP}`)].join();
-      assert(co === '200,403,403', `danh sách Case MB, Tất cả, CP: ${co}`);
+      const bang = (await sos('', k)).json;
+      const hang = new Map<string, any>(bang.hang.map((h: any) => [h.khoa, h]));
+      assert(hang.get(`cn:${CP}`)?.khongCase === true && !hang.get(`cn:${MB}`)?.khongCase && !bang.tongKhongCase, `cờ ô Case: ${JSON.stringify(bang.hang.map((h: any) => [h.khoa, h.khongCase]))}`);
+      const ds = (q: string, k2 = k) => goi('GET', `/phan-tich/tong-hop/o?ct=ft&tu=2026-01-01&den=2026-12-31&theo=cn&khoa=tong${q}`, k2);
+      for (const cot of ['case', 'hvCoCase']) {
+        const [tatCa, mb, cp] = [await ds(`&cot=${cot}`), await ds(`&cot=${cot}&branchId=${MB}`), await ds(`&cot=${cot}&branchId=${CP}`)];
+        assert(tatCa.status === 200 && mb.status === 200 && cp.status === 403, `${cot}: Tất cả ${tatCa.status}, MB ${mb.status}, CP ${cp.status}`);
+        const ids = (r: any) => r.json.rows.map((x: any) => x.id).join();
+        assert(mb.json.n > 0 && ids(tatCa) === ids(mb), `${cot}: Tất cả ${tatCa.json.n} · MB ${mb.json.n}`);
+      }
+      const luotCp = await ds(`&cot=luot&branchId=${CP}`);
+      assert(luotCp.status === 200 && !JSON.stringify(luotCp.json).includes('luotDiem'), `ô lượt CP: ${luotCp.status}`);
+      assert(JSON.stringify((await ds(`&cot=luot&branchId=${MB}`)).json).includes('luotDiem'), 'CN mình (Lead TVV) vẫn thấy điểm');
     });
 
-    /* [XM] 13/12: BPXL mở việc người khác qua tuyến (panel chỉ đọc N152) đọc được bình luận — chỉ đọc. */
-    await checkAsync('N218-4 · BPXL: bình luận của việc xem qua tuyến đọc được (?tuyen=); viết / "@" / không tuyến / tuyến khác / vai khác → như cũ', async () => {
+    /* Rà bảo mật PTA: qua tuyến CHỈ Bàn giao / Trao đổi với PH, và chỉ khi được đọc nội dung CHÍNH việc đó — BPXL xem khung tuyến không kèm quyền đó. */
+    await checkAsync('N218-4 · BPXL: bình luận qua tuyến (?tuyen=) — việc không được đọc nội dung → 403 (CN mình lẫn CN khác; phối hợp SOS); "@" ở việc X không mở việc Y', async () => {
       const ty: any = await import('../yThuc/tuyen.ts');
-      const keys = all(`SELECT 'chuyen_lop' AS loai, CAST(id AS TEXT) AS khoa FROM lenh_chuyen_lop`);
       xoaNho();
-      const p = loadPrincipal(idMb);
+      const tuyen = ty.dungTuyenLo(loadPrincipal(idMb), all(`SELECT 'chuyen_lop' AS loai, CAST(id AS TEXT) AS khoa FROM lenh_chuyen_lop`));
       const ds: { loai: string; id: number; tuyen: string }[] = [];
-      const tuyen = ty.dungTuyenLo(p, keys);
-      for (const t of tuyen) for (const b of t.buoc) if (b.viec?.xem && !ds.some((x) => x.loai === b.viec.loai && x.id === b.viec.id)) ds.push({ loai: b.viec.loai, id: b.viec.id, tuyen: b.viec.xem });
-      const chon = [...new Map(ds.map((x) => [x.loai, x])).values()];
-      assert(chon.some((x) => x.loai === 'ban_giao'), `seed: cần bước Bàn giao chỉ xem (${chon.map((x) => x.loai)})`);
-      seq += 1;
-      const tvv = await vao(accounts.createAccount(P.admin, { email: `n218.${seq}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-n218', fullName: 'Thử N218 ngoài', roles: [{ role: 'consultant', branches: ['CP'] }] }).userId);
-      for (const x of chon) {
-        const u = `/binh-luan/${x.loai}/${x.id}`;
-        const them = Number(conn.prepare(`INSERT INTO viec_binh_luan (loai, ref_id, nguoi_id, noi_dung, tao_luc) VALUES (?, ?, ?, 'N218 thử', ?)`).run(x.loai, x.id, P.admin.userId, new Date().toISOString()).lastInsertRowid);
-        try {
-          const thang = await goi('GET', u, ck);
-          assert(thang.status === 403, `${u} không tuyến: ${thang.status}`);
-          const qua = await goi('GET', `${u}?tuyen=${x.tuyen}`, ck);
-          assert(qua.status === 200 && qua.json.some((d: any) => d.id === them), `${u} qua tuyến: ${qua.status} ${qua.json?.error}`);
-          const g = await goi('GET', `/tuyen/${x.tuyen.replace(':', '/')}/viec/${x.loai}/${x.id}`, ck);
-          assert(g.status === 200 && g.json.blChiDoc === true, `${u} khối việc: ${g.status} blChiDoc ${g.json?.blChiDoc}`);
-          const viet = await goi('POST', `${u}?tuyen=${x.tuyen}`, ck, { noiDung: 'x' });
-          assert(viet.status === 403, `${u} viết: ${viet.status}`);
-          const nhac = await goi('GET', `${u}/nguoi?tuyen=${x.tuyen}`, ck);
-          assert(nhac.status === 403, `${u} "@": ${nhac.status}`);
-          const ngoai = await goi('GET', `${u}?tuyen=${x.tuyen}`, tvv);
-          assert(ngoai.status === 403, `${u} TVV chi nhánh khác: ${ngoai.status}`);
-          const lech = await goi('GET', `${u}?tuyen=chuyen_lop:999999`, ck);
-          assert(lech.status === 404, `${u} tuyến không có: ${lech.status}`);
-          const khac = tuyen.find((t: any) => !t.buoc.some((b: any) => b.viec?.loai === x.loai && b.viec?.id === x.id));
-          const r = await goi('GET', `${u}?tuyen=chuyen_lop:${khac.khoa}`, ck);
-          assert(r.status === 404, `${u} tuyến khác: ${r.status}`);
-        } finally { conn.prepare('DELETE FROM viec_binh_luan WHERE id = ?').run(them); }
+      for (const tu of tuyen) for (const b of tu.buoc) {
+        if (b.viec?.xem && (b.viec.loai === 'ban_giao' || b.viec.loai === 'bao_ph') && !ds.some((x) => x.loai === b.viec.loai && x.id === b.viec.id)) ds.push({ loai: b.viec.loai, id: b.viec.id, tuyen: b.viec.xem });
+      }
+      assert(ds.some((x) => x.loai === 'ban_giao') && ds.some((x) => x.loai === 'bao_ph'), `seed: cần bước Bàn giao và Trao đổi với PH chỉ xem (${ds.map((x) => x.loai)})`);
+      for (const x of ds) {
+        const r = await goi('GET', `/binh-luan/${x.loai}/${x.id}?tuyen=${x.tuyen}`, ck);
+        assert(r.status === 403, `${x.loai}:${x.id} qua tuyến: ${r.status} ${r.json?.error ?? JSON.stringify(r.json).slice(0, 80)}`);
+      }
+      /* Phối hợp SOS: BPXL có mặt trong tuyến (theo dõi việc chính) thấy khung — trao đổi GVCN–GVBM không mở (N57 / N63 ⑤). */
+      const ph = one(`SELECT id, attempt_id a FROM sos_coordination_actions WHERE status = 'pending' AND kind NOT LIKE 'meeting%' ORDER BY id LIMIT 1`);
+      const ckAll = await vao(idAll);
+      try {
+        conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, luc) VALUES ('sos', ?, ?, 'tay', ?)`).run(ph.a, idAll, new Date().toISOString());
+        xoaNho();
+        const khung = await goi('GET', `/tuyen/phoi_hop/${ph.a}`, ckAll);
+        assert(khung.status === 200, `khung tuyến SOS: ${khung.status} ${khung.json?.error}`);
+        const r = await goi('GET', `/binh-luan/phoi_hop/${ph.id}?tuyen=phoi_hop:${ph.a}`, ckAll);
+        assert(r.status === 403, `phoi_hop qua tuyến: ${r.status}`);
+      } finally { conn.prepare('DELETE FROM viec_theo_doi WHERE user_id = ?').run(idAll); }
+      /* "@" ở Bàn giao X → vào Theo dõi X, đọc X; Trao đổi với PH (việc khác) vẫn 403. */
+      const x = ds.find((v) => v.loai === 'ban_giao')!; const y = ds.find((v) => v.loai === 'bao_ph')!;
+      const truoc = one('SELECT COALESCE(MAX(id), 0) i FROM viec_binh_luan').i as number;
+      try {
+        const g = await goi('POST', `/binh-luan/${x.loai}/${x.id}`, await vao(P.admin.userId), { noiDung: 'N218 nhắc', nhac: [idAll] });
+        assert(g.status === 200, `admin "@": ${g.status} ${g.json?.error}`);
+        xoaNho();
+        const [rx, ry] = [await goi('GET', `/binh-luan/${x.loai}/${x.id}`, ckAll), await goi('GET', `/binh-luan/${y.loai}/${y.id}?tuyen=${y.tuyen}`, ckAll)];
+        assert(rx.status === 200 && ry.status === 403, `X ${rx.status} ${rx.json?.error ?? ''} · Y ${ry.status}`);
+      } finally {
+        conn.prepare('DELETE FROM viec_binh_luan WHERE id > ?').run(truoc);
+        conn.prepare('DELETE FROM viec_theo_doi WHERE user_id = ?').run(idAll);
       }
     });
 

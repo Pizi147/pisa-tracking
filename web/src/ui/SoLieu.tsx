@@ -251,7 +251,7 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
   /** GD-21: đường nguồn — `cot=caseChuaChot` / `case-chua-pa` = mở từ ô "Case chưa có PA" (hai bước đầu bật sẵn). */ nguon?: string;
   /** PANEL-V10: kỹ năng của chỉ số ("R" ở Dưới kỳ vọng · R) — cột đó trong dòng điểm có nền nhấn (cột lý do). */
   knNhan?: string | null;
-  data: { n: number; rows: DongSoLieu[] } | null; loading: boolean; error: ApiError | null; reload: () => void; onDong: () => void;
+  data: { n: number; rows: DongSoLieu[]; /** N218: người xem không mở được hồ sơ ở chi nhánh này. */ chiDoc?: boolean } | null; loading: boolean; error: ApiError | null; reload: () => void; onDong: () => void;
   cachTinh?: ReactNode; trong?: string;
 }) {
   const { homNay } = useNgayNghiepVu();
@@ -589,7 +589,7 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
             </span>
           )}
           </div>
-          {nutHoSo(r)}
+          {!data?.chiDoc && nutHoSo(r)}
         </li>
       );
     }

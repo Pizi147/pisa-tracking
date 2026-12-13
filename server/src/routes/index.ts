@@ -969,7 +969,8 @@ const filterTongHopOf = (req: Request) => ({
 });
 api.get('/phan-tich/tong-hop', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  return tongHopSvc.tongHop(xemTestSos(principalOf(req)), filterTongHopOf(req));
+  const p = principalOf(req), rong = xemTestSos(p), f = filterTongHopOf(req);
+  return tongHopSvc.tongHop(rong, f, undefined, p);
 }));
 api.get('/phan-tich/tong-hop/o', requireAuth, wrap((req) => {
   maybeSimulateReadError();
