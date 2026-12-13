@@ -1509,10 +1509,14 @@ const LICH_SU_KHONG_CHU = new Set(['phu_trach', 'theo_doi', 'han', 'han_tinh_lai
  * kết quả, lý do, chữ trong lịch sử, tên việc con) chỉ khi bước đó trong tuyến cho người xem đọc nội dung (`docNd`: quyền đọc nội dung bước — xem Ý thức em hoặc quyền riêng của bước, KHÔNG nhánh dòng PH; `xemViecQuaTuyen` tính).
  * CHỈ gọi sau cổng tuyến (`xemViecQuaTuyen`: xem được khung + việc là bước của tuyến). Đường ghi không đổi: vẫn `requireDoc` + quyền làm → người chỉ xem 403.
  */
-export function xemGiaoViecChiDoc(p: Principal, loai: LoaiGiao, id: number, o: { ten: string; docNd: boolean }): KhoiGiaoViec & { chiXem: true } {
-  const g = dungKhoi(p, loai, id, docViec(loai, id));
+export function xemGiaoViecChiDoc(p: Principal, loai: LoaiGiao, id: number, o: { ten: string; docNd: boolean }): KhoiGiaoViec & { chiXem: true; blChiDoc?: true } {
+  const v = docViec(loai, id);
+  const g = dungKhoi(p, loai, id, v);
   const nd = o.docNd;
-  return { ...g, chiXem: true, tieuDe: o.ten,
+  /* N218: Chuyên viên Xếp lịch không qua cổng đọc việc → web đọc bình luận qua tuyến, không ô viết. */
+  let blChiDoc = false;
+  if (p.roleKeys.includes(VAI_BPXL)) try { requireDoc(p, v); } catch (e: any) { if (e?.status !== 403) throw e; blChiDoc = true; }
+  return { ...g, chiXem: true, ...(blChiDoc ? { blChiDoc: true as const } : {}), tieuDe: o.ten,
     coTheSuaHan: false, deNghiHan: false, coTheDoiNguoi: false, coTheSuaTheoDoi: false, hoanTacDuoc: false, coTheSuaMoTa: false, coTheSuaTen: false, coTheKhan: false, quanViecCon: false,
     coTheSuaKetQua: false, hoanThanh: g.hoanThanh && { ...g.hoanThanh, coThe: false },
     viecChinh: g.viecChinh && { ...g.viecChinh, coTheSua: false, ...(nd ? {} : { moTa: null, ketQua: null }) },

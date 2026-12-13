@@ -387,7 +387,7 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
   };
   /* 6c-2 (PTA 28/10, "một danh sách một kiểu mở" + tách nút làm việc / link xem hồ sơ): MỌI dòng có link "Hồ sơ" CÙNG một chỗ — cuối dòng 1 — là link đổi trang
      tới hồ sơ (BO-MUI-TEN 28/10: chữ thay ký hiệu mũi tên — tên em nằm trong nút mở nên không làm link được); thân dòng chỉ bấm được khi có việc mở tại chỗ; dòng chỉ đọc thì thân không bấm. Không còn dòng mà cả dòng là link. */
-  const nutHoSo = (r: DongSoLieu) => (
+  const nutHoSo = (r: DongSoLieu) => !!r.href && (   // N218: href rỗng = HV ngoài chi nhánh gán
     <Link to={r.href} aria-label={t('Mở hồ sơ {ten}', { ten: r.em?.ten ?? r.title })} title={t('Mở hồ sơ {ten}', { ten: r.em?.ten ?? r.title })}
       className="flex min-h-[44px] shrink-0 pl-2 pr-4 pt-2.5 text-[13px] font-semibold leading-6 text-[color:var(--accent)] no-underline hover:underline">
       {t('Hồ sơ')}
@@ -527,7 +527,8 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
       <li key={r.id} data-dong={r.id} className="border-t px-4 pb-[11px] pt-2.5 first:border-t-0" style={{ borderColor: 'var(--line)', ...(r.xong ? { background: 'rgb(var(--ok-bg-rgb))' } : moRong ? { background: 'var(--accent-soft)' } : {}) }}>
         <div className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1.5">
           {xh && <span className={`xh ${xh.lop}`}>{xh.chu}</span>}
-          <Link to={r.em ? duongHoSoHocVien(r.em.id) : r.href} className="text-[14px] font-semibold text-slate-100 no-underline hover:text-[color:var(--accent)] hover:underline max-sm:-my-[11px] max-sm:py-[11px]">{ten}</Link>
+          {r.href ? <Link to={r.em ? duongHoSoHocVien(r.em.id) : r.href} className="text-[14px] font-semibold text-slate-100 no-underline hover:text-[color:var(--accent)] hover:underline max-sm:-my-[11px] max-sm:py-[11px]">{ten}</Link>
+            : <span className="text-[14px] font-semibold text-slate-100">{ten}</span>}
           {hienLop(tieuDe, lop) && <span className="whitespace-nowrap text-[13px] text-slate-400">{lop}</span>}
           {r.sos && r.sos.muc > 0 && <span className={`${CHIP_SOS} ${lopSos(r.sos.muc, r.sos.tam)}`}>SOS {r.sos.muc}{r.sos.tam ? ` ${t('tạm')}` : ''}</span>}
           <span className="ml-auto inline-flex items-center gap-2">

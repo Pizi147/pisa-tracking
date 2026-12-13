@@ -877,6 +877,15 @@ export function explain(p: Principal, permission: string, ctx: Ctx): string {
 
 // ---------------------------------------------------------------- phạm vi cho danh sách
 
+/**
+ * N218 (chủ SP 13/12): Chuyên viên Xếp lịch xem bảng Phân tích "Test + SOS" MỌI chi nhánh. Chỉ dùng cho `/phan-tich/tong-hop[/o]` và ô Lớp của bảng đó
+ * (`/ref/classes?muc=test-sos`) — không phải quyền Phân tích chung. Người không phải BPXL: trả nguyên `p`.
+ */
+export function xemTestSos(p: Principal): Principal {
+  if (!p.grants.some((g) => g.roleKey === 'scheduler' && g.permissions.has(PERMISSIONS.ATTEMPT_VIEW))) return p;
+  const moiCn: Grant = { id: 0, roleKey: 'scheduler', roleName: '', branchId: null, branchName: null, permissions: new Set([PERMISSIONS.ANALYSIS_VIEW, PERMISSIONS.ATTEMPT_VIEW]) };
+  return { ...p, grants: [...p.grants, moiCn] };
+}
 export type Scope = { all: boolean; branchIds: number[]; classIds: number[]; none: boolean };
 
 /** Tập chi nhánh/lớp người dùng được xem với một permission. */
