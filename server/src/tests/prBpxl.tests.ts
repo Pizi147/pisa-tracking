@@ -242,7 +242,7 @@ export async function runPrBpxlTests(t: any) {
       /* N77 "ẩn điểm, chỉ lịch" — mọi chi nhánh, cả CN mình: ô lượt, ô SOS, ô kỹ năng (đếm HV), ô lớp thường không trả điểm / band / overall. */
       const CO_DIEM = /"(luotDiem|baiThuong|diemHv|diemCase|ovr|overall|band|kyVong|nguong)":/;
       const oO = (q: string, k = ck) => goi('GET', `/phan-tich/tong-hop/o?tu=2026-01-01&den=2026-12-31&theo=cn&khoa=tong&${q}`, k);
-      for (const q of ['ct=ft&cot=luot', `ct=ft&cot=luot&branchId=${MB}`, 'ct=ft&cot=sos1', 'ct=ft&cot=kn:R', 'ct=thuong&cot=luot']) {
+      for (const q of ['ct=ft&cot=luot', `ct=ft&cot=luot&branchId=${MB}`, 'ct=ft&cot=sos1', 'ct=ft&cot=kn:reading', 'ct=thuong&cot=luot']) {
         const r = await oO(q);
         assert(r.status === 200 && !CO_DIEM.test(JSON.stringify(r.json)), `${q}: ${r.status} ${JSON.stringify(r.json).match(CO_DIEM)?.[0] ?? r.json?.error}`);
       }
@@ -328,7 +328,7 @@ export async function runPrBpxlTests(t: any) {
         const khung = await goi('GET', `/tuyen/phoi_hop/${ph.a}`, ckAll);
         assert(khung.status === 200, `khung tuyến SOS: ${khung.status} ${khung.json?.error}`);
         const r = await goi('GET', `/binh-luan/phoi_hop/${ph.id}?tuyen=phoi_hop:${ph.a}`, ckAll);
-        assert(r.status === 403, `phoi_hop qua tuyến: ${r.status}`);
+        assert(r.status === 403, `phoi_hop qua tuyến: ${r.status} ${r.json?.error}`);
       } finally { conn.prepare('DELETE FROM viec_theo_doi WHERE user_id = ?').run(idAll); }
       /* "@" ở Bàn giao X → vào Theo dõi X, đọc X; Trao đổi với PH (việc khác) vẫn 403. */
       const x = ds.find((v) => v.loai === 'ban_giao')!; const y = ds.find((v) => v.loai === 'bao_ph')!;

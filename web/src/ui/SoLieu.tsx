@@ -387,7 +387,7 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
   };
   /* 6c-2 (PTA 28/10, "một danh sách một kiểu mở" + tách nút làm việc / link xem hồ sơ): MỌI dòng có link "Hồ sơ" CÙNG một chỗ — cuối dòng 1 — là link đổi trang
      tới hồ sơ (BO-MUI-TEN 28/10: chữ thay ký hiệu mũi tên — tên em nằm trong nút mở nên không làm link được); thân dòng chỉ bấm được khi có việc mở tại chỗ; dòng chỉ đọc thì thân không bấm. Không còn dòng mà cả dòng là link. */
-  const nutHoSo = (r: DongSoLieu) => (
+  const nutHoSo = (r: DongSoLieu) => !data?.chiDoc && (
     <Link to={r.href} aria-label={t('Mở hồ sơ {ten}', { ten: r.em?.ten ?? r.title })} title={t('Mở hồ sơ {ten}', { ten: r.em?.ten ?? r.title })}
       className="flex min-h-[44px] shrink-0 pl-2 pr-4 pt-2.5 text-[13px] font-semibold leading-6 text-[color:var(--accent)] no-underline hover:underline">
       {t('Hồ sơ')}
@@ -589,7 +589,7 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
             </span>
           )}
           </div>
-          {!data?.chiDoc && nutHoSo(r)}
+          {nutHoSo(r)}
         </li>
       );
     }
