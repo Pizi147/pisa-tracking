@@ -2,21 +2,25 @@
 
 Cập nhật 14/12. Ghi đè ở mỗi mốc.
 
-## Đã kiểm
-- **Tái hiện Case 237 (N217)** trên bản chép tạm (`scratchpad/tai-hien-237.mjs`): đưa HV 112 về trước 05/12 rồi chạy `apDungMotDong` 10 → 15, giữa khoá, bằng mã main 5a03c8c97.
-  - Kết quả: Case 237 GIỮ ở GV cũ (60, `cho_chuyen`, mốc 05/12). PA 245 vẫn là người làm 60, hạn 21/11 không đổi, không có lịch sử đổi chủ. Chọn tay người nhận hay không cũng vậy.
-  - → Lần đổi chủ thật ngày 05/12 là do bản đã deploy lúc đó (trước N140). Mã hiện tại không tái hiện được đường đó.
-  - Đường (3) `banGiaoPaQuyChe` vẫn sống: gọi thẳng khi Case không bị giữ thì PA đổi 60 → 1 (`scratchpad/dbg.mjs`).
-- **Khuôn 1.3 "GV cũ mất vai: Head làm thay" khác mã hiện tại** (Rà #2683 (1), T07: mất vai thì thả ngay thành "chờ GV lớp mới nhận"). Đã hỏi PTA 14/12, đang chờ trả lời.
+## Đã làm (code xong, phép kiểm xanh, chưa chạy check đầy đủ)
+- #2882 áp chọn lọc: bỏ ① chủ tạm + migrate prN207 (trái N217); giữ ② (kỳ quá hạn → người lúc hạn) + N208 (Đã hoàn thành theo người lúc hạn kỳ).
+- Đường 1 · `lopChuCase` → `phanCongCuaLuot` (`cases/owner.ts`): Case / PA sinh từ lượt lớp em đã rời → người giữ phần đó ở lớp CŨ lúc em rời
+  (phân công hiệu lực ngày `ended_at - 1`, còn vai). Lớp cũ không ai còn làm → lớp đang học. Dùng ở `suggestCaseOwner`, thừa kế chủ (`sos.ts`), bổ trợ (`boTro.ts`).
+- Đường 2 · migrate `prChuCaseLopMoi`: khoá đã có trên bản chép thật (02/12) và DB mới ghi sẵn → không chạy lại. Dọn dữ liệu cũ để A5.
+- Đường 3 · bỏ `banGiaoPaQuyChe` (`sosAuto.ts`, `luatLoTrinh.ts`): chuyển lớp FT → FT không đổi người làm PA quy chế.
+- Đường 4 · `nguoiGiuKetQua` (`giuKetQua.ts`): kỳ chưa tới hạn → chủ Case, không GVBM lớp hiện tại (Bổ trợ / Mini Test giữ luật cũ). `viecDaXong.ts` khớp Công việc cho kỳ ghi sau hạn.
+- Đường 5 · N140 `kyCuoiXong` đã đúng ở main; thêm phép kiểm hồi quy kiểu Case 237.
+- Quyền đi cùng việc (`permissions.ts` `giuViec`, `Ctx.nguoiGiu`): chủ Case sửa Case + ghi Kết quả PA khi em đã rời lớp; Hoàn thành chỉ khi người đó đã dạy đúng kỹ năng
+  cho em (GVCN nếu Case không kỹ năng) ở một lớp em từng học — giữ C02 / RB-6. Luật cũ xét trước, câu SQL chỉ khi cần.
+- Phép kiểm: `tests/prN219A2.tests.ts` (7) + sửa prN83ViecCu, prSos (6), prPa (PA8, PA12) theo luật mới. Chạy lọc 31 tệp liên quan: đạt hết.
 
-## Hướng sửa (đang làm)
-1. `lopChuCase` → lớp của lượt (người giữ phần đó lúc lượt). Lớp cũ không ai còn làm thì về lớp đang học.
-2. Migrate `prChuCaseLopMoi`: khoá đã có trên bản chép, không chạy lại. Phần dọn dữ liệu để A5.
-3. Bỏ `banGiaoPaQuyChe`. PA đi theo chủ lúc nhận Case (`giaoChuCase`).
-4. `nguoiGiuKetQua`: kỳ chưa tới hạn → chủ Case, không phải GVBM lớp hiện tại (Bổ trợ / Mini Test giữ luật cũ).
-5. N140 `kyCuoiXong`: chỉ xét việc đã ghi. Thêm phép kiểm hồi quy kiểu 237.
-- Quyền theo việc: `Ctx.nguoiGiu` + `giuViec` trong `permissions.ts` (SOS_EDIT, CASE_CLOSE, `coreDangHoc`). `suaDuocCase` / `canCloseCase` truyền chủ Case. A3 mở rộng bằng cách truyền `nguoiGiu`.
-- #2882: áp chọn lọc (bỏ ① chủ tạm + migrate prN207; giữ ② + N208).
+## Số đo `/my-work` (bản chép thật đã migrate, trước = main 5a03c8c97 → sau)
+GV21 59 → 59 câu · da-xong 23 → 23 câu (3510 → 3457 dòng) · GV49 40 → 40 · da-xong 22 → 22 · Head35 58 → 58 · tất cả 70 → 70 câu. Thời gian trong độ dao động.
+
+## [XM] / giới hạn
+- [XM] Kỳ đã quá hạn của Case có chủ khác GVBM lúc hạn → về GVBM lúc hạn (② của #2882), không về chủ Case.
+- Em chuyển sang chi nhánh khác: người lớp cũ vẫn giữ nếu còn vai ở chi nhánh lớp cũ.
+- Khuôn 1.3 "GV cũ mất vai: Head làm thay" khác mã hiện tại (T07: thả thành chờ GV lớp mới nhận). Đã hỏi PTA 14/12, chưa trả lời — chưa đổi.
 
 ## Còn lại
-Phép kiểm đỏ → sửa → đo `/my-work` → check → rebase → ponytail-review → PR (thay #2882).
+Chờ lượt `npm run check` → rebase origin/main → `/ponytail-review` → PR (thay #2882), không merge.

@@ -707,7 +707,7 @@ function giuViec(p: Principal, permission: string, ctx: Ctx): boolean {
   ).get(sid, p.userId, skill, skill, skill));
 }
 function teacherAllows(p: Principal, permission: string, ctx: Ctx): boolean {
-  return giuViec(p, permission, ctx) || teacherAllowsGoc(p, permission, ctx);
+  return teacherAllowsGoc(p, permission, ctx) || giuViec(p, permission, ctx);   // luật cũ (không câu SQL) trước — câu `giuViec` chỉ khi cần
 }
 function teacherAllowsGoc(p: Principal, permission: string, ctx: Ctx): boolean {
   switch (permission) {
