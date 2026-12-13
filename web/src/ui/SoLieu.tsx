@@ -527,7 +527,8 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
       <li key={r.id} data-dong={r.id} className="border-t px-4 pb-[11px] pt-2.5 first:border-t-0" style={{ borderColor: 'var(--line)', ...(r.xong ? { background: 'rgb(var(--ok-bg-rgb))' } : moRong ? { background: 'var(--accent-soft)' } : {}) }}>
         <div className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1.5">
           {xh && <span className={`xh ${xh.lop}`}>{xh.chu}</span>}
-          <Link to={r.em ? duongHoSoHocVien(r.em.id) : r.href} className="text-[14px] font-semibold text-slate-100 no-underline hover:text-[color:var(--accent)] hover:underline max-sm:-my-[11px] max-sm:py-[11px]">{ten}</Link>
+          {r.href ? <Link to={r.em ? duongHoSoHocVien(r.em.id) : r.href} className="text-[14px] font-semibold text-slate-100 no-underline hover:text-[color:var(--accent)] hover:underline max-sm:-my-[11px] max-sm:py-[11px]">{ten}</Link>
+            : <span className="text-[14px] font-semibold text-slate-100">{ten}</span>}
           {hienLop(tieuDe, lop) && <span className="whitespace-nowrap text-[13px] text-slate-400">{lop}</span>}
           {r.sos && r.sos.muc > 0 && <span className={`${CHIP_SOS} ${lopSos(r.sos.muc, r.sos.tam)}`}>SOS {r.sos.muc}{r.sos.tam ? ` ${t('tạm')}` : ''}</span>}
           <span className="ml-auto inline-flex items-center gap-2">
