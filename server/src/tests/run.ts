@@ -10322,6 +10322,9 @@ const { runPrN221Tests } = bocTep('prN221', await import('./prN221.tests.ts'));
 await runPrN221Tests({ check, assert, conn, TODAY, P, addDays } as any);
 const { runPrN219A3Tests } = bocTep('prN219A3', await import('./prN219A3.tests.ts'));
 await runPrN219A3Tests({ check, assert, conn, P } as any);
+/* N222-K (chủ SP 14/12, docs/pta/cau-hoi-logic.md): bất biến trên mọi loại việc × mọi người — D1 · B2/B3 · C3/H1 · A4 · E4 · link tin. */
+const { runPrN222BatBienTests } = bocTep('prN222BatBien', await import('./prN222BatBien.tests.ts'));
+await runPrN222BatBienTests({ check, checkAsync, assert, conn, P, TODAY } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
