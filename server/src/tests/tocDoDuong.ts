@@ -2481,7 +2481,7 @@ export const TRAN_GHI_LO = {
   /** DUONG-LUI-2 (P1-09): POST /classes/:id/transition "Ngay hôm nay" một em (web gửi một em một lời gọi) — ra lệnh Cuối khoá + thi hành + ghi_dao 22 bảng; đo trong prCuoiKhoa CK-7. */
   chotCaLopNgay: 255,   // đo 196 câu, 217 dòng (không chụp 115 câu, 140 dòng — thao tác hiếm) → max(196 + 10, ⌈196 × 1,3⌉)
   /** #8: POST /students/:id/hoan-tac-chuyen-ngay — daoLai một bản ghi + nhật ký (cùng trần cho POST /classes/:id/hoan-tac-chuyen-ngay, CK-7). */
-  hoanTacChuyenNgay: 38,   // đo 27 câu, 19 dòng → max(27 + 10, ⌈27 × 1,3⌉); BAOPH-0 +1 (người theo dõi nguồn gvcn về GVCN lớp cũ — `theoGvcnHienTai` sau khi đảo)
+  hoanTacChuyenNgay: 39,   // đo 27 câu, 19 dòng → max(27 + 10, ⌈27 × 1,3⌉); BAOPH-0 +1 (người theo dõi nguồn gvcn về GVCN lớp cũ — `theoGvcnHienTai` sau khi đảo) · N215 (rà PTA #2897) +1 CHỈ khi lớp nguồn tự kết thúc lúc chuyển được đảo mở lại (`hoiBaoPhRoiLop`: một câu đọc nguồn Trao đổi với PH rút vì lớp kết thúc; CK-7 đo 38 → 39; Hoàn tác không mở lại lớp: +0)
   /** LO-TRINH-THEO-HV: POST /cycles/:id/lo-trinh (LT1 → RF, 3 MT: 1 có điểm giữ, 1 dời, 1 huỷ) — quyền, ghi_dao các bảng của MỘT lộ trình, lõi lịch MT, mốc Case, Hành trình, nhật ký. */
   doiLoTrinh: 93,   // đo 71 câu, 148 dòng (thao tác ghi hiếm: ghi_dao 6 bảng + lõi lịch MT từng lượt) → max(71 + 10, ⌈71 × 1,3⌉)
   /** [XM-C1] TVV-TUAN-BD: PATCH /cycles/:id { startWeek } của TVV chi nhánh em — cùng đường QL (kiểm tuần, ghi, lõi lịch MT, Hành trình, nhật ký) + kiểm quyền `duocDoiMon`; đo trong prOv8b OV8b-TUAN. */

@@ -156,7 +156,9 @@ export function hoanTacChuyenNgay(p: Principal, sid: number, daoVao: unknown, ba
        Lệnh đọc từ bản chụp (dòng tạo / sửa của `lenh_chuyen_lop`), 0 câu thêm. */
     if (bang === 'students' && muc.filter((m) => m.bang === 'lenh_chuyen_lop').flatMap((m) => [...m.truoc, ...(m.sau ?? [])])
       .some((l) => l?.boi_canh && !l.__mat && khoaLenhNguoiKhac(p, l))) throw forbidden(LOI_LENH_HEAD);
-    return { g, ghiDanh, lopNguon };
+    /* N215 (rà PTA #2897): lớp tự kết thúc trong lần chuyển (bản chụp: trước chưa kết thúc → sau `finished`) — đảo sẽ mở lại; 0 câu thêm. */
+    const lopMoLai = muc.filter((m) => m.bang === 'classes').flatMap((m) => m.truoc.filter((d, i) => d.status !== 'finished' && m.sau?.[i]?.status === 'finished').map((d) => d.id as number));
+    return { g, ghiDanh, lopNguon, lopMoLai };
   });
   return tx(() => {
     /* Dòng thêm (lộ trình mới, lượt MT…) xoá trước, dòng sửa (ghi danh cũ, lượt đổi lớp…) trả sau — khoá ngoại kiểm lúc chốt giao dịch. */
@@ -171,8 +173,9 @@ export function hoanTacChuyenNgay(p: Principal, sid: number, daoVao: unknown, ba
     /* BAOPH-0 (lộ ra khi em có việc Trao đổi với PH mới): người theo dõi nguồn `gvcn` của việc còn mở về GVCN lớp cũ — tính lại sau khi đảo (như Hoàn tác phân công). */
     theoGvcnHienTai([...new Set(ds.flatMap((x) => x.ghiDanh.map((e) => e.student_id as number)))]);
     /* N215 (rà PTA #2897): lớp cũ tự kết thúc lúc chuyển (`dongLopNeuHet`) rồi mở lại do đảo — bản chụp chỉ gồm em được chuyển, nên Trao đổi với PH của em Tạm dừng
-       rút vì lớp kết thúc hồi theo lớp (cùng đường Mở lại lớp). */
-    hoiBaoPhRoiLop([...new Set(ds.map((x) => x.lopNguon))]);
+       rút vì lớp kết thúc hồi theo lớp (cùng đường Mở lại lớp). Chỉ khi có lớp thật sự mở lại (không thêm câu cho lần Hoàn tác thường). */
+    const moLai = [...new Set(ds.flatMap((x) => x.lopMoLai))];
+    if (moLai.length) hoiBaoPhRoiLop(moLai);
     return { lopId: ds[0].lopNguon };
   });
 }
