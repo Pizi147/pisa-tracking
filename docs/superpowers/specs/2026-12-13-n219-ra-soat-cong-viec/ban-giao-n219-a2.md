@@ -40,4 +40,5 @@ GV21 59 → 59 câu · da-xong 23 → 23 câu (3510 → 3457 dòng) · GV49 40 �
 - ponytail-review: -2 dòng có thể gộp ở mywork (`thayToi`/`laThay`, điều kiện `thay` lặp) — chưa sửa, ghi PR.
 
 ## Còn lại
-Chờ lượt `npm run check` lần 2 (hàng N218 → B1 → A2) → `/ponytail-review` đã chạy → PR (thay #2882), không merge.
+Rebase 14/12 lên 3f019cb07 (A1 #2897 + A4 #2896): xung đột chỉ run.ts (dòng nạp tệp). Lọc 17 tệp 617 đạt, tsc sạch. Mô tả PR nháp ở scratchpad `pr-n219-a2.md` (bảng E, G, H1, F1, F4).
+Chờ PTA nhắn "tới lượt" → `npm run check` → push → PR (thay #2882), không merge.
