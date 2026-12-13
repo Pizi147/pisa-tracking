@@ -1500,7 +1500,10 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     && (teachesClass(u, lop) || can(u, PERMISSIONS.CASE_APPROVE, { classId: lop, studentId: c.eff_student_id }));
   /* N219 A2 (quyền đi cùng việc, thay N140 chỉ Case đang giữ): chủ Case thêm PA khi còn vai ở chi nhánh (cùng `suaDuocCase` của máy chủ). */
   const coTheThemPa = (u: Principal, c: any) => themPaO(u, c, c.lop_quyen)
-    || (u.userId === c.owner_user_id && coVaiPhu(u, PERMISSIONS.SOS_EDIT, { classId: c.lop_quyen, studentId: c.eff_student_id }));
+    || (u.userId === c.owner_user_id && coVaiPhu(u, PERMISSIONS.SOS_EDIT, { classId: c.lop_quyen, studentId: c.eff_student_id })
+      /* đang giữ Case hoặc đã dạy đúng kỹ năng cho em (C02 của `giuViec`) — GVCN dự phòng giữ Case kỹ năng khác không nhận việc (VN3-2) */
+      && (!!c.cho_chuyen || can(u, PERMISSIONS.CASE_CLOSE, { classId: c.lop_quyen, studentId: c.eff_student_id,
+        skill: c.topic === 'tong_hop' ? undefined : c.topic ?? undefined, nguoiGiu: c.owner_user_id })));
   /* PR-VN3 (KV): người làm = chủ Case nếu chính họ thêm được PA (cùng `coTheThemPa`); không thì Quản lý của chi nhánh — chủ Case là GVCN dự phòng (lớp FT chưa
      phân công GVBM kỹ năng) không thấy dòng "Thêm PA" nên Nhắc 404. */
   const nguoiCoQuyen = new Map<number, Principal | null>(), qlChiNhanh = new Map<number, number | null>();

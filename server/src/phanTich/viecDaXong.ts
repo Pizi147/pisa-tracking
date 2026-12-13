@@ -436,7 +436,8 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }): ViecX
   /* 1. Kết quả PA: mọi kỳ của PA có lần ghi trong 7 ngày (chỉ mục `idx_followup_iv`) → kỳ có lần ghi ĐẦU trong 7 ngày. */
   const kq = (!cns.length ? [] : db().prepare(
     `SELECT f.intervention_id AS iv, MIN(f.observed_on) AS xong, MIN(f.cycle_due) AS han, f.cycle_no AS ky, iv.kind, iv.nhom_bo_tro, sc.id AS case_id, sc.topic, sc.owner_user_id,
-            sc.student_id AS hv, s.full_name AS ten, l.id AS lop, l.code AS ma
+            sc.student_id AS hv, s.full_name AS ten, l.id AS lop, l.code AS ma,
+            (SELECT f2.observer_user_id FROM case_followups f2 WHERE f2.intervention_id = f.intervention_id AND f2.cycle_no = f.cycle_no ORDER BY f2.observed_on, f2.id LIMIT 1) AS nguoi_ghi
        FROM case_followups f JOIN case_interventions iv ON iv.id = f.intervention_id JOIN sos_cases sc ON sc.id = f.case_id JOIN students s ON s.id = sc.student_id
        LEFT JOIN classes l ON l.id = ${lopEm('sc.student_id', 'NULL')}
       WHERE f.intervention_id IN (SELECT intervention_id FROM case_followups WHERE observed_on BETWEEN ? AND ?) AND f.cycle_no IS NOT NULL AND s.branch_id ${CN_IN}
@@ -461,7 +462,9 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }): ViecX
     const k = r.nhom_bo_tro ?? `iv:${r.iv}`;
     /* chỉ PA mà người giữ = chủ Case (đi theo chủ): Bổ trợ chung / Người dạy / GVBM khác chủ giữ như `nguoiGiuKetQua` */
     const g = giu!.get(r.iv);
-    const nguoi = g != null && g === r.owner_user_id ? (sauHan(r) ? lucKq.get(i) : undefined) ?? chuLucTheoSuKien(suKien, r.case_id, String(r.han ?? xong).slice(0, 10), g) : lucKq.get(i) ?? g;
+    /* CVM2b-7b: Case sang chủ khác sau hạn mà chủ lúc hạn (theo lần chuyển) chính là người ghi kỳ → kỳ của họ (việc đã làm không mất); còn lại như trên. */
+    const chuLuc = g != null && g === r.owner_user_id ? chuLucTheoSuKien(suKien, r.case_id, String(r.han ?? xong).slice(0, 10), g) : null;
+    const nguoi = g != null && g === r.owner_user_id ? (chuLuc !== g && chuLuc === r.nguoi_ghi ? chuLuc : (sauHan(r) ? lucKq.get(i) : undefined) ?? chuLuc) : lucKq.get(i) ?? g;
     if (nguoi !== p.userId || (motPa.get(k)?.xong ?? '') >= xong) continue;
     motPa.set(k, xongDong({ key: `action:${r.iv}`, group: 'ghi_ket_qua_pa', urgency: 'normal', due: r.han ?? null, studentId: r.hv, studentName: r.ten ?? '', classId: r.lop ?? null,
       classCode: r.ma ?? null, ownerId: p.userId, tieuDe: `Ghi kết quả PA${sauCham(r.topic, ctCua(r.lop))}`,

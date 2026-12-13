@@ -29,5 +29,11 @@ GV21 59 → 59 câu · da-xong 23 → 23 câu (3510 → 3457 dòng) · GV49 40 �
 - (PTA chấp nhận, ghi vào mô tả PR) Head làm thay chỉ dòng Kết quả PA (kỳ cuối); Head vẫn sửa được từ panel Case (`coVaiPhu` không chặn) nên không ai kẹt. Thêm PA / Mô tả / Xác nhận Case của Case đang giữ mà chủ mất vai không chuyển sang Head (Case giữ thường có PA chạy).
 - PTA 14/12: KHÔNG chờ A4 (#2896). Tới lượt check → `/ponytail-review` → PR trên main hiện tại. A4 merge thì PTA nhắn rebase (`hanTheoLuat` + `ghiHanMoi`) + chạy lại tệp kiểm liên quan.
 
+## Check 14/12 lần 1: đỏ 3 (đã sửa, lọc 15 tệp 592 đạt)
+- prR1 L1: Case dựng có kỳ chưa xong → nay GIỮ (N140); phép kiểm: còn `cho_chuyen` thì Head "Bàn giao ngay" rồi mới chờ nhận; không giữ → luồng thả cũ. Mô tả PR: "đổi E-4 theo N140".
+- CVM2b-7b (lỗi mã, viecDaXong): chủ lúc hạn theo lần chuyển = người ghi kỳ (`observer_user_id` lần ghi đầu) → kỳ của họ; còn lại như cũ (7c vẫn về GVBM lúc hạn).
+- VN3-2 (lỗi mã, mywork `coTheThemPa`): chủ Case nhận "Thêm PA" chỉ khi đang giữ hoặc đã dạy đúng kỹ năng cho em (C02 `giuViec`). "Làm thay" chỉ Kết quả PA nên không lọt.
+- ponytail-review: -2 dòng có thể gộp ở mywork (`thayToi`/`laThay`, điều kiện `thay` lặp) — chưa sửa, ghi PR.
+
 ## Còn lại
-Chờ lượt `npm run check` → rebase origin/main → `/ponytail-review` → PR (thay #2882), không merge.
+Chờ lượt `npm run check` lần 2 (hàng N218 → B1 → A2) → `/ponytail-review` đã chạy → PR (thay #2882), không merge.
