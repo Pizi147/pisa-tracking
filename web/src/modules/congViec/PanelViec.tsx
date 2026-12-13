@@ -148,8 +148,15 @@ export function PanelViec(p: PropsViec) {
  * Không chuyển trang, không đụng bộ lọc / vị trí cuộn của trang đang đứng.
  */
 /** LPB-3: khung chung của dòng (máy chủ `khungViec`); Bàn giao môn chưa có dòng → lớp + môn để mở (`ban_giao_mon:{lớp}:{môn,…}` — gộp nhiều môn: môn đầu, như máy chủ `khungId`). */
-const khungCua = (it: WorkItem): KhungCuaViec | null => it.khungViec
-  ? { ...it.khungViec, lopId: it.classId, mon: it.key.startsWith('ban_giao_mon:') ? it.key.split(':')[2]?.split(',')[0] ?? null : null } : null;
+/* N212: dòng dựng từ bước Tuyến (`viecCuaBuoc`, không `khungViec`) của Bàn giao (lớp · môn · đổi GV) → cùng khung như dòng danh sách (khối việc + Tuyến của việc chính). */
+const khungBuoc = (it: WorkItem): WorkItem['khungViec'] | null => {
+  const [l, id] = it.key.split(':');
+  return l === 'ban_giao' ? { loai: 'ban_giao', id: it.classId ?? null } : l === 'ban_giao_gv' ? { loai: 'ban_giao_gv', id: Number(id) || null } : l === 'ban_giao_mon' ? { loai: 'ban_giao_mon', id: null } : null;
+};
+const khungCua = (it: WorkItem): KhungCuaViec | null => {
+  const k = it.khungViec ?? khungBuoc(it);
+  return k ? { ...k, lopId: it.classId, mon: it.key.startsWith('ban_giao_mon:') ? it.key.split(':')[2]?.split(',')[0] ?? null : null } : null;
+};
 
 function PanelBoSungHoSo({ emIds, lop, ten, thieu, onDong, onDaLam }: { emIds: readonly number[]; /** [XM7]: lớp của TỪNG em (dòng gộp nhiều lớp). */ lop: (id: number) => string | null; ten: (id: number) => string;
   /** CV-5c (d26): trường còn thiếu của từng HV — chữ máy chủ (`emBoSung.thieu`, "Email · Target"), không gọi thêm. */ thieu: (id: number) => string; onDong: () => void; onDaLam: () => void }) {

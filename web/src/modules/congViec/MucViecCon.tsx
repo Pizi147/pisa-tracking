@@ -1,5 +1,7 @@
-import { useContext, useEffect, useId, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import { api, invalidate } from '../../lib/api.ts';
+import { useApi } from '../../lib/useApi.ts';
+import { Skeleton } from '../../ui/ui.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
@@ -45,18 +47,49 @@ export function tuyenViecDon(v: { loai: string; id: number; tieuDe: string; em?:
   return { loai: v.loai, khoa: `${v.loai}:${v.id}`, tieuDe: v.tieuDe, em: v.em ?? { id: 0, ten: '', lop: null }, buoc, xong: v.xong ? 2 : 1, tong: 2, soDang: v.xong ? 0 : 1, ketThuc: v.xong };
 }
 
+/** N212: tuyến của VIỆC CHÍNH (máy chủ `TuyenCha` — cùng câu đọc việc, 0 câu thêm): khoá tuyến dựng sẵn hoặc Giao việc · Thực hiện + việc con giao tay. */
+export type TuyenCha = { id: number; ten: string; tuyen: { loai: string; khoa: string } | null; giaoBoi: string | null; giaoLuc: string | null; lam: string | null;
+  han: string | null; xong: boolean; con: ViecConBuoc[] };
+/**
+ * N212 (chủ SP 12/12: "việc này có tuyến mà thì vẫn cần … có tuyến ở dưới, làm đồng bộ"): MỘT khối Tuyến cho panel việc chính VÀ mọi việc con của nó —
+ * tuyến dựng sẵn (Chuyển lớp · Đổi GV) một GET `/tuyen/:loai/:khoa` khi mở (lỗi → như việc giao tay), còn lại dựng tại chỗ; việc con giao tay thành bước.
+ * `dang`: bước của việc đang mở (panel việc con) — vạch nhấn, tên không là link; bấm bước khác mở tại chỗ (`MoViecBuoc` của nơi mở).
+ */
+/** N212: khung việc chính đang mở (Đang theo dõi) — panel bước mở TỪ khung dùng đúng khung đó (việc Nhận thông tin chung nhiều lô; máy chủ chỉ chọn một). `bao`: khung tự báo. */
+export const KhungNguon = createContext<{ cha: TuyenCha | null; bao: (c: TuyenCha) => void } | null>(null);
+/** Khung của việc `g`: khung vừa mở bước này, không thì khung máy chủ chọn (`khungChinh`). */
+export const useKhungCua = (g: Pick<KhoiGv, 'khungChinh'> | null | undefined): TuyenCha | null => {
+  const nguon = useContext(KhungNguon)?.cha;
+  return g?.khungChinh ? nguon ?? g.khungChinh : null;
+};
+export function TuyenViecChinh({ cha, dang }: { cha: TuyenCha; dang?: (b: BuocTuyen) => boolean }) {
+  const { session } = useSession();
+  const bao = useContext(KhungNguon)?.bao;
+  if (!dang) bao?.(cha);   // panel khung (không bước đang xem) — ghi vào ref của nơi mở, không render lại
+  const toi = session?.user?.fullName;
+  const may = useApi<Tuyen>(cha.tuyen ? `/tuyen/${cha.tuyen.loai}/${cha.tuyen.khoa}` : null, [cha.tuyen?.loai, cha.tuyen?.khoa]);
+  const goc = cha.tuyen && !may.error ? may.data
+    : tuyenViecDon({ loai: 'van_hanh', id: cha.id, tieuDe: cha.ten, giaoBoi: cha.giaoBoi, giaoLuc: cha.giaoLuc, lam: cha.lam, han: cha.han, xong: cha.xong }, toi);
+  return goc ? <KhoiTuyen tuyen={gopViecCon(goc, { loai: 'van_hanh', id: cha.id }, cha.con, toi)} dang={dang} /> : <Skeleton rows={3} />;
+}
+
 /** Khối Tuyến của panel + việc con của `g` thành bước (thay `<KhoiTuyen>` ở panel có tuyến máy chủ). */
 export function TuyenViec({ g, tuyen, ...o }: { g: Pick<KhoiGv, 'loai' | 'id' | 'viecCon'> | null | undefined; tuyen: Tuyen | null | undefined } & Omit<Parameters<typeof KhoiTuyen>[0], 'tuyen'>) {
   const { session } = useSession();
   return <KhoiTuyen tuyen={tuyen && g ? gopViecCon(tuyen, g, g.viecCon ?? [], session?.user?.fullName) : tuyen} {...o} />;
 }
 
+/** N212: bước Tuyến của chính việc `g` (Bàn giao: id = lớp nguồn · Bàn giao môn: bước theo lớp × môn · Trao đổi với PH gộp: `cung` · còn lại cùng loại × id). */
+export const laBuocCua = (g: { loai: string; id: number }, mon?: string | null) => (b: BuocTuyen) => !!b.viec && b.viec.loai === g.loai
+  && (g.loai === 'ban_giao_mon' ? b.viec.mon === mon : b.viec.id === g.id || !!b.viec.cung?.includes(g.id));
+
 /**
  * VIỆC CON (N59; N137 bản sửa): không khối "Việc con" riêng — việc con là bước trong Tuyến (`TuyenViec`); thêm = chữ-nút "+ Việc con" phía dưới (sau Tuyến, trước Nhật ký) + mục ⋯ đầu panel, form tại chỗ.
  * `coTuyen`: panel đã vẽ Tuyến máy chủ (qua `TuyenViec`) → ở đây chỉ form. Không → Tuyến của khối (`g.tuyen`, vd Tình hình: TVV hỏi ✓ · GVCN trả lời) hoặc tự dựng (`tuyenViecDon`) + việc con.
  * Tạo = `POST /mgmt-tasks` (`chaLoai`, `chaId`); quyền `quanViecCon` của máy chủ (LOI-4). Tick / sửa hạn việc con: ở panel việc con (bấm tên bước).
  */
-export function MucViecCon({ g, onDoi, chaLoai, coTuyen }: { g: KhoiGv; onDoi: () => void; /** PR SOS-chính: việc chính SOS gắn `chaLoai` 'sos' (khối dựng lại mang loai 'phoi_hop'). */ chaLoai?: string; coTuyen?: boolean }) {
+export function MucViecCon({ g, onDoi, chaLoai, coTuyen, mon }: { g: KhoiGv; onDoi: () => void; /** PR SOS-chính: việc chính SOS gắn `chaLoai` 'sos' (khối dựng lại mang loai 'phoi_hop'). */ chaLoai?: string; coTuyen?: boolean;
+  /** N212: môn của việc Bàn giao môn (bước Tuyến khoá theo lớp × môn). */ mon?: string | null }) {
   const { session } = useSession();
   const [them, setThem] = useState(false);
   const taoDuoc = !!g.quanViecCon && g.mo;
@@ -67,11 +100,14 @@ export function MucViecCon({ g, onDoi, chaLoai, coTuyen }: { g: KhoiGv; onDoi: (
     return () => baoMucDau('viec-con', null);
   }, [baoMucDau, taoDuoc]);
   const toi = session?.user?.fullName;
-  const tuyen = coTuyen ? null : gopViecCon(g.tuyen ?? tuyenViecDon({ loai: g.loai, id: g.id, tieuDe: g.tieuDe, giaoBoi: g.giaoBoi?.ten ?? null, giaoLuc: g.giaoLuc,
+  /* N212: việc con của một việc chính (khung Chuyển lớp / Đổi GV…) → Tuyến của VIỆC CHÍNH, bước của việc này nhấn — không tuyến riêng "Tạo việc · Thực hiện". */
+  const kc = useKhungCua(g);
+  const khung = coTuyen ? null : kc;
+  const tuyen = coTuyen || khung ? null : gopViecCon(g.tuyen ?? tuyenViecDon({ loai: g.loai, id: g.id, tieuDe: g.tieuDe, giaoBoi: g.giaoBoi?.ten ?? null, giaoLuc: g.giaoLuc,
     lam: g.phuTrach.map((x) => x.ten).filter(Boolean).join(', ') || null, han: g.han, xong: !!g.hoanThanh?.xong || !g.mo }, toi), g, g.viecCon ?? [], toi);
   return (
     <>
-      {tuyen && <KhoiTuyen tuyen={tuyen} />}
+      {khung ? <TuyenViecChinh cha={khung} dang={laBuocCua(g, mon)} /> : tuyen && <KhoiTuyen tuyen={tuyen} />}
       {taoDuoc && (them
         ? <ThemViecCon g={g} chaLoai={chaLoai} onHuy={() => setThem(false)} onXong={() => { setThem(false); invalidate('/my-work'); onDoi(); }} />
         : <button type="button" className="btn btn-sm min-h-[44px] w-fit sm:min-h-[32px]" onClick={() => setThem(true)}>{t('+ Việc con')}</button>)}   {/* chủ SP 03/12: NÚT có viền, hàng riêng dưới Tuyến; giữ cả mục ⋯ */}

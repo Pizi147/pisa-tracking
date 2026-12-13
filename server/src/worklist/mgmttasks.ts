@@ -1,5 +1,5 @@
 import { DS_JSON, db, laTrungKhoa, theoKhoaGui, tx } from '../db.ts';
-import { coTuyenDung, dongBoViecChinh, theoDoiViecChinh } from './tuyenChinh.ts';
+import { CHA_TUYEN_COT, coTuyenDung, docTuyenCha, dongBoViecChinh, theoDoiViecChinh, tuyenCua } from './tuyenChinh.ts';
 import { daBoTheoLichSu, type NguoiMacDinh } from './theoDoiMacDinh.ts';
 import {
   PERMISSIONS, TRAN_CHU_DAI, TASK_PROGRESS, TASK_PROGRESS_CLOSED, TASK_PROGRESS_LABEL,
@@ -748,21 +748,23 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
     /** VH-1b (N62): hạng mục, lớp + học viên liên quan (`note` = Mô tả của việc tay). */
     /* Việc con theo hạng mục / lớp của việc cha → việc GỐC (CHA-CON, nhiều tầng) — cùng luật `/my-work` (COALESCE). Cùng câu: việc cha (link "Việc chính" ở panel). */
     ...(() => {
-      const cha = t.parent_task_id ? conn.prepare(`SELECT c.id, c.title, g.hang_muc, COALESCE(c.class_id, g.class_id) AS class_id
+      const cha = t.parent_task_id ? conn.prepare(`SELECT c.id, c.title, g.hang_muc, COALESCE(c.class_id, g.class_id) AS class_id, ${CHA_TUYEN_COT('c')}
           FROM tasks c LEFT JOIN tasks g ON g.id = ${GOC_VH('c.id')} WHERE c.id = ?`).get(t.parent_task_id) as any : null;
       const lopId = t.class_id ?? cha?.class_id ?? null;
       const hm = (cha ? cha.hang_muc : t.hang_muc) ?? null;
       return { hangMuc: hm ? chuanHangMuc(hm) : null, classId: lopId,
         classCode: lopId ? (conn.prepare('SELECT code FROM classes WHERE id = ?').get(lopId) as any)?.code ?? null : null,
         /** CHA-CON: việc cha trực tiếp — panel con một bấm về cha. */
-        cha: cha ? { id: cha.id as number, title: cha.title as string } : null };
+        /* N212: + tuyến của việc chính (cùng câu) — panel việc con vẽ khối Tuyến của việc chính, nút "Quay lại việc chính". */
+        cha: cha ? { id: cha.id as number, title: cha.title as string, tuyen: docTuyenCha(cha.id, cha.title, cha) } : null };
     })(),
     hocVien: conn.prepare('SELECT s.id, s.full_name AS ten FROM task_students x JOIN students s ON s.id = x.student_id WHERE x.task_id = ? ORDER BY s.full_name').all(taskId) as { id: number; ten: string }[],
     taskType: t.task_type,
     branchId: t.branch_id,
     parentTaskId: t.parent_task_id ?? null,
     /** S3 D1: việc chính của tuyến máy tạo — web hiện khối Tuyến (`GET /tuyen/:loai/:khoa`); L32 / L34 không có tuyến dựng sẵn (việc con giao tay). */
-    tuyen: t.tuyen_loai && coTuyenDung(t.tuyen_loai) ? { loai: t.tuyen_loai as string, khoa: String(t.tuyen_khoa) } : null,
+    /* N204 H1: Chuyển lớp = tuyến KHUNG một lần chuyển (`chuyen_lop_lo`), không tuyến một em. */
+    tuyen: t.tuyen_loai && coTuyenDung(t.tuyen_loai) ? tuyenCua(t.tuyen_loai, t.tuyen_khoa) : null,
     assigneeUserId: t.assignee_user_id, assigneeName: names.get(t.assignee_user_id) ?? t.assignee_name ?? null,
     assigneeNgoai: !t.assignee_user_id && !!t.assignee_name,
     ...watcherCu(theoDoi, t.created_by),

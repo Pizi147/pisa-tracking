@@ -26,7 +26,7 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 import { DaiChiXem, DongTheoDoi, HopNho, KhoiGiaoViec, dongLichSuGiao, useGiaoViec } from './KhoiGiaoViec.tsx';
 import { PhanMeeting, useMeeting } from './PanelMeeting.tsx';
 import { KhoiTuyen, guiCoNoiDung, type Tuyen } from '../yThuc/KhoiTuyen.tsx';
-import { MucViecCon, TuyenViec } from './MucViecCon.tsx';
+import { MucViecCon, TuyenViec, TuyenViecChinh, laBuocCua, useKhungCua } from './MucViecCon.tsx';
 import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
 import { BoViec, DauEmBaoPh, chiXemAi, KHOA_BAO_PH, ThanEmBaoPh, khoiPhucBaoPh, useEmBaoPh, type EmLo } from './KhoiEmBaoPh.tsx';
 
@@ -119,6 +119,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const { data: v, error, reload } = useApi<ViecBaoPh>(`/y-thuc/bao-ph/${it.viecId}`, [it.viecId]);
   /* GV-2 (N58): khối Phụ trách · Hạn · Theo dõi đầu thân panel — một GET song song; Meeting: thêm hai phần (một GET, chỉ khi là việc Meeting). */
   const gv = useGiaoViec('bao_ph', it.viecId);
+  const khung = useKhungCua(gv.g);
   /* TUYEN-2: Trao đổi với PH sau Meeting = việc sau Meeting CX (có `phoiHopId`, không phải việc TVV sinh thẳng từ nguồn) — trước: mọi `phoiHopId` → Progress / Final mở nhầm "Meeting CX/GĐCN". */
   const laMeeting = v ? v.phoiHopId != null && !v.nguonTvv : it.group === 'phoi_hop_tvv';
   const meet = useMeeting(laMeeting ? v?.phoiHopId : null);
@@ -145,7 +146,8 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   /* X04 (audit 03/11): MỘT khoá cho mỗi ý định ghi — bấm Lưu lại sau lỗi mạng gửi cùng khoá (máy chủ đã lưu thì không ghi đôi); đổi nội dung → khoá mới. */
   const khoa = useRef<{ nd: string; k: string } | null>(null);
 
-  const em = { id: it.studentId!, ten: it.studentName };
+  /* N212: bước gộp mở từ khung Chuyển lớp không mang HV (`moBuocChung`, tuyến lô) → HV của chính việc; chưa tải thì không vẽ (không "· " thừa). */
+  const em = it.studentName ? { id: it.studentId!, ten: it.studentName } : v ? { id: v.studentId, ten: v.ten } : null;
   /* N126 ⑰: một tên "Trao đổi với PH" + trao đổi về gì — từ dòng việc, không có (mở từ hồ sơ) thì từ máy chủ (`veGiBaoPh`, cùng hàm). */
   const ve = it.contextLabel ?? v?.ve ?? null;
   /* N171 (mockup v35 l1): việc nguồn / Chuyển lớp — cùng tiêu đề với lô ("Gọi PH báo …" / "Gọi PH báo chuyển lớp · A → B" — N108 cấm chữ "Báo PH"); tên HV giữ ở dòng 2 (link hồ sơ). */
@@ -319,7 +321,9 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
         </> : <>{khoi}
           {/* TUYEN-1 (mockup v27 T3): khối Tuyến ngay dưới khối việc — thay dòng tóm lần xử lý (`TomLanXuLy`). Meeting: TUYEN-2. */}
           {/* TUYEN-1 (mockup v27 T3): danh sách vi phạm (bấm xem · Trả lại từng vi phạm) nằm trong bước "GV ghi n vi phạm" của Tuyến — bấm bước là mở. */}
-          <TuyenViec g={gv.g} tuyen={v.tuyen} anCha moSan={guiCoNoiDung} thanRieng={(b) => (b.khoa === 'ghi' && dsVp ? dsVp : null)} />
+          {/* N212: Trao đổi với PH của khung Chuyển lớp → Tuyến của VIỆC CHÍNH (bước này nhấn), như mọi việc con. */}
+          {gv.g && khung ? <TuyenViecChinh cha={khung} dang={laBuocCua(gv.g)} />
+            : <TuyenViec g={gv.g} tuyen={v.tuyen} anCha moSan={guiCoNoiDung} thanRieng={(b) => (b.khoa === 'ghi' && dsVp ? dsVp : null)} />}
         </>}
         {v.thuHoiCho && (
           <div role="status" className="flex flex-col gap-1 rounded-lg border border-soon-line bg-soon-bg px-3.5 py-2.5 text-sm">
@@ -381,7 +385,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
             </Truong>
           </>
         )}
-        {gv.g && !laMeeting && <MucViecCon g={gv.g} onDoi={gv.reload} coTuyen={!!v.tuyen} />}
+        {gv.g && !laMeeting && <MucViecCon g={gv.g} onDoi={gv.reload} coTuyen={!!v.tuyen || !!khung} />}
         {/* GD-4c (H4): một kiểu lịch sử — "Lịch sử · n"; chưa có lần ghi thì không vẽ (lời 40). Chủ SP 22/11 ý 12: luôn gập sẵn. */}
         <BinhLuanViec loai="bao_ph" id={gv.g?.id} />
         <LichSuGap menu muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>

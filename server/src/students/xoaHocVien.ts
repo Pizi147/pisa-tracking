@@ -20,6 +20,7 @@ import { writeAudit } from '../platform/audit.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { conLaiMs } from '../platform/hanGio.ts';
 import { dungViecChinhLenh } from '../worklist/tuyenChinh.ts';
+import { LO_LENH_SQL } from '../worklist/hieuLuc.ts';
 
 const CHI_QL = 'Chỉ Head của học viên này hoặc Quản trị hệ thống mới xoá được học viên.';
 
@@ -312,6 +313,12 @@ export function xoaHocVien(p: Principal, studentId: number, _input: { maXacNhan?
     chup.chupSua('tasks', viecTay, studentId);
     conn.prepare(`UPDATE tasks SET progress = 'stopped', stop_reason = 'Học viên đã bị xoá', review_on = NULL, updated_at = ?2 WHERE ${viecTay}`).run(studentId, new Date().toISOString());
     /* Rà PTA #2777 (2): việc chính Chuyển lớp còn mở của lệnh em → Dừng hẳn (máy) TRƯỚC khi gỡ khoá / xoá lệnh — không để lưới đêm đánh "tự xong". */
+    /* N204 H1: khung một lần chuyển neo ở lệnh của em mà lô còn em khác → dời neo sang lệnh khác của lô (khung giữ cho các em còn lại; chụp → khôi phục em trả neo).
+       ponytail: khung không tự xong ngay theo các em còn lại — lưới đêm `quetViecChinh` / lần đổi việc con kế tiếp tính lại. */
+    const khac = `(SELECT MIN(x.id) FROM lenh_chuyen_lop x WHERE x.id IN ${LO_LENH_SQL('tasks.tuyen_khoa')} AND x.id NOT IN (${LE}))`;
+    const neo = `tuyen_loai = 'chuyen_lop' AND tuyen_khoa IN (${LE}) AND ${khac} IS NOT NULL`;
+    chup.chupSua('tasks', neo, studentId);
+    conn.prepare(`UPDATE tasks SET tuyen_khoa = ${khac} WHERE ${neo}`).run(studentId);
     dungViecChinhLenh(LE, 'Học viên đã bị xoá', studentId);
     for (const c of CAU_XOA_HOC_VIEN) {
       if (c.bang === 'attachments#tep') {

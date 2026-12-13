@@ -3041,6 +3041,8 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
 .tn-ds > li.tb:has(.tb-mo):hover { background: var(--accent-soft); cursor: pointer; }
 .tn-ds > li.tb.dang { background: color-mix(in srgb, var(--accent-soft) 70%, transparent); }
 .tb.dang .tb-ten { font-weight: 700; }
+/* N212 (chủ SP 12/12): Tuyến của việc chính trên panel việc con — bước của việc đang mở: vạch nhấn trái (hình, không chỉ màu; đọc màn hình: aria-current). */
+.tn-ds > li.tb.dang-xem { box-shadow: inset 3px 0 0 var(--accent); }
 .tb .ban { color: var(--text); font-weight: 600; }
 .tb.cho .tb-ten, .tb.cho .tb-ng { color: var(--text-faint); font-weight: 500; }
 .tb.cho .tb-ngay { color: var(--text-faint); font-weight: 400; }

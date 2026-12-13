@@ -178,6 +178,8 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
     } catch (e) { toast.push('error', (e as Error).message || t('Chưa xoá được.')); }
   };
 
+  /* N212: không quyền đọc bình luận (BPXL xem Bàn giao chỉ đọc qua tuyến) → không vẽ khối, không báo lỗi giả "Thử lại". */
+  if (error && !data && (error as { status?: number }).status === 403) return null;
   if (error && !data) return (
     <section className="bl muc-pn" aria-label={t('Bình luận')}>
       <DauMuc cap={4} chu={t('Bình luận')} />
