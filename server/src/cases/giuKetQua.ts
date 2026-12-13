@@ -41,14 +41,15 @@ export function nguoiDayNhom(nhom: readonly (string | null | undefined)[]): Map<
 /**
  * PR-PA (§8): NGƯỜI GIỮ việc "Kết quả" của mỗi PA — một luật cho Công việc, chỉ số `pa-can-cap-nhat` và quyền ghi.
  * PA Bổ trợ miễn phí (`mt:{lượt}`) có Người dạy là tài khoản → Người dạy (GV-CU-BO-TRO, thay PR-CT2).
- * Case `tong_hop` / PA Bổ trợ nhóm chung (`gk:{lượt}`, miễn phí `mt:{lượt}` không Người dạy — như `quyenBoTro`, M-03) → GVCN lớp hiện tại; còn lại → GVBM đúng môn ở lớp hiện tại (phân công
- * đang hiệu lực, `writing1/2` → `writing` khi lớp không phân công riêng W1/W2); không có → chủ Case. Theo lô: tối đa hai câu mỗi lô lớp.
+ * Case `tong_hop` / PA Bổ trợ nhóm chung (`gk:{lượt}`, miễn phí `mt:{lượt}` không Người dạy — như `quyenBoTro`, M-03) → GVCN lớp hiện tại; còn lại → CHỦ CASE
+ * (N219 A2, khuôn 1.1 — trước: GVBM đúng môn ở lớp hiện tại, em chuyển lớp thì kỳ chưa tới hạn sang GV lớp mới); Case chưa có chủ → GVBM đúng môn ở lớp hiện tại
+ * (phân công đang hiệu lực, `writing1/2` → `writing` khi lớp không phân công riêng W1/W2). Kỳ đã quá hạn: người lúc hạn (N83). Theo lô: tối đa hai câu mỗi lô lớp.
  */
 export function nguoiGiuKetQua(rows: readonly DongGiuKetQua[], ngay: string,
   /** N85: id PA mà người giữ là người LÚC HẠN (khác lớp / phân công hôm nay) — "Của tôi" của GV hôm nay không hiện dòng đó. */ lucHan?: Set<number>): Map<number, number | null> {
   const chung = (r: DongGiuKetQua) => r.topic === 'tong_hop' || (!!r.nhomBoTro && nhomChung(r.nhomBoTro));
   const lop = (ds: readonly DongGiuKetQua[]) => [...new Set(ds.map((r) => r.classId).filter((x): x is number => x != null))];
-  const gvbm = phanCongDangHieuLuc(lop(rows.filter((r) => !chung(r))), ngay);
+  const gvbm = phanCongDangHieuLuc(lop(rows.filter((r) => !chung(r) && r.ownerUserId == null)), ngay);   // N219 A2: chỉ dòng chưa có chủ
   const gvcn = new Map<number, number>();
   const day = nguoiDayNhom(rows.filter((r) => r.nguoiDay === undefined).map((r) => r.nhomBoTro));
   const da = phanCongDaNap(), lopChung = new Set(lop(rows.filter(chung)));
@@ -70,7 +71,7 @@ export function nguoiGiuKetQua(rows: readonly DongGiuKetQua[], ngay: string,
   const giu = (r: DongGiuKetQua) => { const u = giuPa.get(r.id); return u !== undefined && (r.ownerUserId == null || r.ownerUserId === u) ? u : undefined; };
   for (const r of rows) if (nguoiDayCua(r) === undefined && (luc.has(r.id) || giu(r) !== undefined)) lucHan?.add(r.id);
   return new Map(rows.map((r) => [r.id, (nguoiDayCua(r) ?? luc.get(r.id) ?? giu(r)
-    ?? (r.classId == null ? undefined : chung(r) ? gvcn.get(r.classId) : mon(r))) ?? r.ownerUserId ?? null]));
+    ?? (r.classId == null ? undefined : chung(r) ? gvcn.get(r.classId) : r.ownerUserId ?? mon(r))) ?? r.ownerUserId ?? null]));
 }
 
 /**

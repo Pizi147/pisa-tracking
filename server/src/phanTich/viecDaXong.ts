@@ -28,7 +28,8 @@ import { HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { gomBaiNhapDiem, sauCham, type BaiChuaCham } from '../worklist/mywork.ts';
 import { viecTayXongCuaToi } from '../worklist/giaoViec.ts';
-import { nguoiGiuKetQua } from '../cases/giuKetQua.ts';
+import { nguoiGiuKetQua, nguoiLucHan } from '../cases/giuKetQua.ts';
+import { nhomChung } from '../cases/boTro.ts';
 import { nhomCuaViec } from '../../../shared/domain/tongQuan.ts';
 import { boDau } from '../../../shared/huongDan/kieu.ts';
 import { badRequest } from '../util.ts';
@@ -37,7 +38,9 @@ import { HOAT_DONG_O } from '../worklist/hieuLuc.ts';
 /** `caseId` / `paId` (VX-WEB): mục "Vừa xong" mở panel Case / Kết quả PA tại chỗ như dòng Công việc (`lamTaiCho`); sổ nghĩa vụ không đọc. */
 export type ViecXong = ViecGopDuoc & { xong: string; dung: boolean; caseId?: number | null; paId?: number | null; lenhId?: number | null;
   /** XM-2: người phụ trách lúc xong (người của danh sách) · người nay giữ việc khi khác (null = vẫn người đó). Chỉ `viecXongCua`. */
-  nguoiXong?: string; phuTrachNay?: string | null };
+  nguoiXong?: string; phuTrachNay?: string | null;
+  /** N219 A2: kỳ Kết quả PA Head làm thay người giữ đã mất vai — tên người giữ (web "làm thay {tên}"). */
+  thayCho?: string };
 type Ky = { cns: readonly number[]; khung: 'ft' | 'thuong'; tu: string; cuoi: string; homNay: string };
 /** Chi nhánh của câu: MỘT câu cho mọi chi nhánh (TOC-DO-2511c), dòng mang cột `cn_` để chia lại. */
 const CN_IN = 'IN (SELECT value FROM json_each(?))';
@@ -434,8 +437,9 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }): ViecX
 
   /* 1. Kết quả PA: mọi kỳ của PA có lần ghi trong 7 ngày (chỉ mục `idx_followup_iv`) → kỳ có lần ghi ĐẦU trong 7 ngày. */
   const kq = (!cns.length ? [] : db().prepare(
-    `SELECT f.intervention_id AS iv, MIN(f.observed_on) AS xong, MIN(f.cycle_due) AS han, f.cycle_no AS ky, iv.kind, iv.nhom_bo_tro, sc.id AS case_id, sc.topic, sc.owner_user_id,
-            sc.student_id AS hv, s.full_name AS ten, l.id AS lop, l.code AS ma
+    `SELECT f.intervention_id AS iv, MIN(f.observed_on) AS xong, MIN(f.created_at) AS luc_ghi, MIN(f.cycle_due) AS han, f.cycle_no AS ky, iv.kind, iv.nhom_bo_tro, sc.id AS case_id, sc.topic, sc.owner_user_id,
+            sc.student_id AS hv, s.full_name AS ten, l.id AS lop, l.code AS ma, COALESCE(l.branch_id, s.branch_id) AS cn_em,
+            (SELECT f2.observer_user_id FROM case_followups f2 WHERE f2.intervention_id = f.intervention_id AND f2.cycle_no = f.cycle_no ORDER BY f2.observed_on, f2.id LIMIT 1) AS nguoi_ghi
        FROM case_followups f JOIN case_interventions iv ON iv.id = f.intervention_id JOIN sos_cases sc ON sc.id = f.case_id JOIN students s ON s.id = sc.student_id
        LEFT JOIN classes l ON l.id = ${lopEm('sc.student_id', 'NULL')}
       WHERE f.intervention_id IN (SELECT intervention_id FROM case_followups WHERE observed_on BETWEEN ? AND ?) AND f.cycle_no IS NOT NULL AND s.branch_id ${CN_IN}
@@ -444,19 +448,52 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }): ViecX
   const giu = kq.length ? nguoiGiuKetQua(kq.map((r) => ({ id: r.iv, topic: r.topic ?? null, nhomBoTro: r.nhom_bo_tro ?? null, classId: r.lop ?? null, ownerUserId: r.owner_user_id ?? null })), homNay) : null;
   /* A3 F05 (N140, spec A mục 3): kỳ ĐÃ GHI thuộc người giữ LÚC HẠN kỳ — Case đổi chủ sau hạn kỳ (nhận Case, chuyển lớp) → người cũ, cùng luật sổ nghĩa vụ (`chuLuc`). */
   const suKien = kq.length ? suKienChuyen([...new Set(kq.map((r) => r.case_id as number))], [...new Set(kq.map((r) => r.iv as number))]) : new Map();
+  /* N208 Q2 (PTA 12/12): PA mà GVBM khác chủ Case giữ (GVBM đúng môn, GVCN với Case / nhóm chung) — kỳ đã ghi thuộc người LÚC HẠN kỳ (`nguoiLucHan`, N83), không phải
+     GV hôm nay. Bổ trợ miễn phí `mt:` (Người dạy giữ) giữ như cũ. Một câu, chỉ khi có dòng như vậy. */
+  const chungKq = (r: any) => r.topic === 'tong_hop' || (!!r.nhom_bo_tro && nhomChung(r.nhom_bo_tro));
+  /* N219 A2: chủ Case giữ kỳ chưa tới hạn (`nguoiGiuKetQua`) — kỳ GHI SAU HẠN cũng theo người lúc hạn như Công việc (kỳ quá hạn về người lúc hạn trước chủ). */
+  const sauHan = (r: any) => !!r.han && String(r.han).slice(0, 10) < String(r.xong).slice(0, 10);
+  const lucKq = kq.length ? nguoiLucHan(kq.flatMap((r, i) => {
+    const g = giu!.get(r.iv);
+    return g != null && (g !== r.owner_user_id || sauHan(r)) && r.han && !String(r.nhom_bo_tro ?? '').startsWith('mt:')
+      ? [{ k: i, sid: r.hv as number, han: String(r.han).slice(0, 10), mon: chungKq(r) ? null : (r.topic ?? null) }] : [];
+  }), homNay) : new Map<number, number>();
+  /* N219 A2 (PTA 14/12 — việc đã xong không mất, ghi đúng người thực hiện): PA theo chủ Case, người ghi lần đầu là CHỦ LÚC GHI (chủ nay, hoặc người cũ của lần chuyển
+     đầu tiên SAU lúc ghi — PTA rà #2907 (5): so THỜI ĐIỂM lần ghi đầu với lúc chuyển, không so ngày) → kỳ của họ (CVM2b-7b, 7e, 7f); ghi sau hạn chỉ khi Case đã sang chủ khác sau hạn (kỳ quá hạn không chuyển vẫn về người lúc hạn). */
+  const theoChu = (r: any) => { const g = giu!.get(r.iv); return g != null && g === r.owner_user_id; };
+  const chuGhi = (r: any) => (suKien.get(r.case_id) ?? []).find((x: any) => String(x.luc ?? x.ngay) > String(r.luc_ghi ?? r.xong))?.nguoiCu ?? r.owner_user_id;
+  const nguoiCua = (r: any, i: number): number | null | undefined => {
+    const g = giu!.get(r.iv);
+    if (!theoChu(r)) return lucKq.get(i) ?? g;
+    const chuLuc = chuLucTheoSuKien(suKien, r.case_id, String(r.han ?? r.xong).slice(0, 10), g);
+    if (r.nguoi_ghi != null && r.nguoi_ghi === chuGhi(r) && (!sauHan(r) || (chuLuc !== g && chuLuc === r.nguoi_ghi))) return r.nguoi_ghi;
+    return (sauHan(r) ? lucKq.get(i) : undefined) ?? chuLuc;
+  };
+  /* N219 A2 (PTA 14/12, N140): Head làm thay (`giuMatVai`) — kỳ Head ghi của Case mà chủ lúc ghi đã mất vai ở chi nhánh em → "Việc đã xong" của Head, chữ "làm thay {tên}"
+     (dòng đã ở "Của tôi" của Head). Sổ / Phụ trách vẫn chủ cũ. Một câu, chỉ với Head / QT khi có kỳ chính họ ghi trên Case người khác. */
+  const thayO = new Map<number, string>();
+  const ungThay = !p.roleKeys.some((k) => k === 'manager' || k === 'system_admin') ? [] : kq.flatMap((r, i) => {
+    const c = chuGhi(r);
+    return theoChu(r) && r.nguoi_ghi === p.userId && c != null && c !== p.userId && nguoiCua(r, i) !== p.userId && headCua(r.cn_em ?? null) === p.userId ? [[i, c, r.cn_em]] : [];
+  });
+  if (ungThay.length) {
+    const mat = new Map((db().prepare(`SELECT json_extract(j.value, '$[0]') AS i, u.full_name AS ten FROM json_each(?) j JOIN users u ON u.id = json_extract(j.value, '$[1]')
+       WHERE NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id AND u.status = 'active' AND u.deleted_at IS NULL AND ur.status = 'active'
+                           AND (ur.branch_id IS NULL OR ur.branch_id = json_extract(j.value, '$[2]')))`).all(JSON.stringify(ungThay)) as any[]).map((x) => [x.i as number, x.ten as string]));
+    for (const [i, ten] of mat) thayO.set(i, ten);
+  }
   const motPa = new Map<string, ViecXong>();
-  for (const r of kq) {
+  for (const [i, r] of kq.entries()) {
     const xong = String(r.xong).slice(0, 10);
     const k = r.nhom_bo_tro ?? `iv:${r.iv}`;
     /* chỉ PA mà người giữ = chủ Case (đi theo chủ): Bổ trợ chung / Người dạy / GVBM khác chủ giữ như `nguoiGiuKetQua` */
-    const g = giu!.get(r.iv);
-    const nguoi = g != null && g === r.owner_user_id ? chuLucTheoSuKien(suKien, r.case_id, String(r.han ?? xong).slice(0, 10), g) : g;
+    const nguoi = thayO.has(i) ? p.userId : nguoiCua(r, i);
     if (nguoi !== p.userId || (motPa.get(k)?.xong ?? '') >= xong) continue;
     motPa.set(k, xongDong({ key: `action:${r.iv}`, group: 'ghi_ket_qua_pa', urgency: 'normal', due: r.han ?? null, studentId: r.hv, studentName: r.ten ?? '', classId: r.lop ?? null,
       classCode: r.ma ?? null, ownerId: p.userId, tieuDe: `Ghi kết quả PA${sauCham(r.topic, ctCua(r.lop))}`,
       /* v35 a3: Chi tiết như mockup — loại PA (ngắn, không mô tả dài) · kỳ · ô kỹ năng; cột đã đọc, 0 câu thêm. */
       ten: INTERVENTION_KIND_LABEL[r.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? r.kind, kyNang: kyHieuKyNang(ctCua(r.lop), r.topic ?? ''), contextLabel: r.ky ? `kỳ ${r.ky}` : null, count: null, actionLabel: '',
-      href: duongHoSoHocVien(r.hv, { caseId: r.case_id, paId: r.iv }), caseId: r.case_id, paId: r.iv }, xong));
+      href: duongHoSoHocVien(r.hv, { caseId: r.case_id, paId: r.iv }), caseId: r.case_id, paId: r.iv, ...(thayO.has(i) ? { thayCho: thayO.get(i)! } : {}) }, xong));
   }
   out.push(...motPa.values());
 

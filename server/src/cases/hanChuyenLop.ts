@@ -17,6 +17,7 @@ import { viecCaseQuaHan } from '../migrate/prResetHanCase.ts';
 import { CHO_DOI_PA, UNCONFIRMED_PRESET } from './sosState.ts';
 import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
 import type { Ctx } from '../permissions.ts';
+import { headCua } from '../worklist/nguoiNhan.ts';
 /* `closeCasesBySystem` (systemClose.ts) — systemClose ĐĂNG KÝ khi nạp (`datDongKhep`), không import ngược: import thẳng tạo vòng nạp
    hanChuyenLop → systemClose → baoPhTvv → … → metrics (ReferenceError lúc nạp module, DEPLOY-3a). systemClose luôn nạp cùng đường tạo `cho_khep`. */
 type DongKhep = (o: { actorUserId: number | null; studentId: number; reason: LyDoKhep; on: string; caseIds: number[] }) => { closedCaseIds: number[] };
@@ -188,7 +189,6 @@ export function caseDangGiu(): { theoCase: ReadonlyMap<number, number>; theoPa: 
   /** PA của Case `cho_nhan` (ẩn dòng Kết quả PA trong lúc chờ). */ paChoNhan: ReadonlySet<number> } {
   return nhoTheoBang(['viec_han_lan', 'case_interventions'], 'n140-case-giu', () => {
     const theoCase = new Map<number, number>(), theoPa = new Map<number, number>(), choNhan = new Map<number, ChoNhan>(), paChoNhan = new Set<number>();
-    /* Rà #2683 (1): GV cũ nghỉ / mất vai → `banGiaoCaseCho` thả ngay sang người nhận — không Head làm thay kỳ cuối. */
     for (const r of db().prepare(`SELECT h.loai, h.viec_id, h.nguoi_cu, h.nguoi_moi, h.han_moi, iv.id AS pa, iv.kind
         FROM viec_han_lan h LEFT JOIN case_interventions iv ON iv.case_id = h.viec_id
         WHERE h.loai IN ${LOAI_CHO_SQL} AND h.nguoi_cu IS NOT NULL ORDER BY h.id, iv.id`).all() as any[]) {
@@ -203,6 +203,25 @@ export function caseDangGiu(): { theoCase: ReadonlyMap<number, number>; theoPa: 
     }
     return { theoCase, theoPa, choNhan, paChoNhan };
   });
+}
+
+/**
+ * N219 A2 (đảo rà #2683 (1) — trái N140 + khuôn N219: "kể cả khi GV cũ hết vai — người quản lý xử lý thay, ghi đúng người thực hiện"): Case đang GIỮ mà người giữ
+ * không còn vai ở chi nhánh của em (lớp đang học, không có → hồ sơ em) → Head chi nhánh đó làm thay kỳ cuối (Công việc "Làm thay {tên}"); sổ vẫn ghi người giữ.
+ * 0 câu khi không Case nào đang giữ; một câu cho cả lô, nhớ theo bảng.
+ */
+export function giuMatVai(): ReadonlyMap<number, { nguoiCu: number; ten: string; cn: number | null }> {
+  const theoCase = caseDangGiu().theoCase;
+  if (!theoCase.size) return new Map();
+  return nhoTheoBang(['viec_han_lan', 'user_roles', 'users', 'enrollments'], 'n219-giu-mat-vai', () => new Map((db().prepare(
+    `SELECT t.id, t.nguoi_cu, u.full_name, t.cn FROM (SELECT json_extract(j.value, '$[0]') AS id, json_extract(j.value, '$[1]') AS nguoi_cu,
+        COALESCE((SELECT c.branch_id FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = COALESCE(sc.student_id, a.student_id)
+                    AND e.status IN ('active', 'paused') ORDER BY e.id DESC LIMIT 1), s.branch_id) AS cn
+      FROM json_each(?) j JOIN sos_cases sc ON sc.id = json_extract(j.value, '$[0]') LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
+      LEFT JOIN students s ON s.id = COALESCE(sc.student_id, a.student_id)) t JOIN users u ON u.id = t.nguoi_cu
+     WHERE NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id AND u.status = 'active' AND u.deleted_at IS NULL AND ur.status = 'active'
+                         AND (ur.branch_id IS NULL OR ur.branch_id = t.cn))`).all(JSON.stringify([...theoCase])) as any[])
+    .map((r) => [r.id as number, { nguoiCu: r.nguoi_cu as number, ten: r.full_name as string, cn: (r.cn ?? null) as number | null }])));
 }
 
 /**
@@ -259,10 +278,10 @@ function hanKyCuoi(caseId: number, moc: string): string | null {
 export function banGiaoCaseCho(caseIds?: readonly number[], luc = nowIso(), /** người thao tác khi thả NGAY lúc giữ (`giuVaTha`); quét / đường ghi → máy (null) */ boi: number | null = null,
   o: { ngay?: boolean; /** kỳ cuối đã tính sẵn (lưu phân công cả lô) — không gọi lại `kyCuoiXong` */ xong?: ReadonlySet<number> } = {}): number {
   const conn = db();
-  /* `cu_con_lam` (rà #2683): GV cũ còn làm (tài khoản hoạt động + vai còn hiệu lực ở chi nhánh lớp em — cùng điều kiện `suaDuocCase`); nghỉ / mất vai → coi như xong, thả ngay. */
-  const cho = conn.prepare(`SELECT t.*, EXISTS (SELECT 1 FROM users u JOIN user_roles ur ON ur.user_id = u.id WHERE u.id = t.nguoi_cu AND u.status = 'active'
-        AND u.deleted_at IS NULL AND ur.status = 'active' AND (ur.branch_id IS NULL OR ur.branch_id = COALESCE((SELECT c.branch_id FROM classes c WHERE c.id = t.lop), t.cn))) AS cu_con_lam,
-      (SELECT c.is_fast_track FROM classes c WHERE c.id = t.lop) AS ft_lop
+  /* N219 A2 (đảo rà #2683 (1)): GV cũ nghỉ / mất vai vẫn GIỮ tới hết kỳ cuối — Head làm thay (`giuMatVai`), hoặc Head "Bàn giao ngay" (K2). */
+  const cho = conn.prepare(`SELECT t.*, (SELECT c.is_fast_track FROM classes c WHERE c.id = t.lop) AS ft_lop, COALESCE((SELECT c.branch_id FROM classes c WHERE c.id = t.lop), t.cn) AS cn_em,
+      EXISTS (SELECT 1 FROM users u JOIN user_roles ur ON ur.user_id = u.id WHERE u.id = t.nguoi_cu AND u.status = 'active' AND u.deleted_at IS NULL AND ur.status = 'active'
+        AND (ur.branch_id IS NULL OR ur.branch_id = COALESCE((SELECT c.branch_id FROM classes c WHERE c.id = t.lop), t.cn))) AS cu_con_lam
     FROM (SELECT h.id AS hid, h.loai, h.han_cu, h.viec_id AS case_id, h.nguoi_cu, h.ngay, sc.owner_user_id,
         CASE WHEN EXISTS (SELECT 1 FROM users u JOIN user_roles ur ON ur.user_id = u.id WHERE u.id = h.nguoi_moi AND u.status = 'active' AND u.deleted_at IS NULL
                             AND ur.status = 'active') THEN h.nguoi_moi END AS nguoi_chon, sc.status, sc.category, sc.topic, sc.goc_programme_code,
@@ -277,7 +296,7 @@ export function banGiaoCaseCho(caseIds?: readonly number[], luc = nowIso(), /** 
   const dangGiu = (r: any) => r.status !== 'done' && r.owner_user_id === r.nguoi_cu;
   const toiMoc = (r: any) => String(r.ngay).slice(0, 10) <= homNay;
   /* `o.xong` tính với mốc hôm nay — chỉ dùng cho dòng mốc hôm nay (dòng giữ từ trước, K4, mốc cũ → tính lại). */
-  const tinh = o.ngay ? [] : cho.filter((r) => dangGiu(r) && toiMoc(r) && r.cu_con_lam && !(o.xong && String(r.ngay).slice(0, 10) === homNay));
+  const tinh = o.ngay ? [] : cho.filter((r) => dangGiu(r) && toiMoc(r) && !(o.xong && String(r.ngay).slice(0, 10) === homNay));
   const xong = new Set([...(o.xong ?? []), ...kyCuoiXong(tinh.map((r) => ({ caseId: r.case_id as number, moc: r.ngay as string })))]);
   let n = 0;
   const bo: number[] = [];
@@ -286,10 +305,13 @@ export function banGiaoCaseCho(caseIds?: readonly number[], luc = nowIso(), /** 
   const bao: unknown[][] = [];   // chuông "Nhận Case" — một câu chèn cả lô
   let chuLo: ReturnType<typeof chuTheoLopLo> | undefined;   // đọc lười: chỉ khi có Case thả mà không người chọn tay — một câu cho cả lô
   const chuLop = (lop: number | null, cat: string | null) => (chuLo ??= chuTheoLopLo(cho.filter((r) => dangGiu(r) && r.nguoi_chon == null).map((r) => r.lop)))(lop, cat);
+  /* PTA rà #2907 (1): GV cũ mất vai mà không ai làm thay được (`headCua` của chi nhánh em null — không Head chi nhánh, không Head chung, không QT) → thả ngay
+     như trước, Case không kẹt. 0 câu thêm: còn vai xét trong câu trên (`cu_con_lam`, cùng điều kiện `giuMatVai`), `headCua` chỉ khi GV cũ mất vai. */
+  const khongAiThay = (r: any) => !r.cu_con_lam && headCua(r.cn_em ?? null) == null;
   for (const r of cho) {
     if (!dangGiu(r)) { bo.push(r.hid); if (r.status !== 'done' && r.loai === 'cho_chuyen' && r.han_cu && !khoa.has(r.han_cu)) khoa.set(r.han_cu, r.case_id); continue; }
-    /* chưa tới mốc / GV cũ còn làm mà chưa xong kỳ cuối — còn giữ (K2 Head "Bàn giao ngay" — `o.ngay` — không chờ) */
-    if (!o.ngay && (!toiMoc(r) || (r.cu_con_lam && !xong.has(r.case_id)))) continue;
+    /* chưa tới mốc / chưa xong kỳ cuối (GV cũ hoặc Head làm thay) — còn giữ (K2 Head "Bàn giao ngay" — `o.ngay` — không chờ) */
+    if (!o.ngay && (!toiMoc(r) || (!xong.has(r.case_id) && !khongAiThay(r)))) continue;
     let k: string | null = r.loai === 'cho_chuyen' ? r.han_cu : null;
     if (r.loai === 'cho_khep') {
       if (!dongKhep) continue;   // systemClose chưa nạp (tiến trình lẻ) — giữ dòng, lần thả sau khép

@@ -29,7 +29,7 @@ import { dongPhoiHopTheoViec, nguoiGiuPhoiHop } from '../yThuc/phoiHop.ts';
 import { lopKyVong } from '../normal/kyVong.ts';
 import { nguoiGiuO, phanCongDangHieuLuc } from './scoreDebt.ts';
 import { NGUOI_DAY_NHOM, nguoiGiuKetQua, nguoiLucHan } from '../cases/giuKetQua.ts';
-import { caseDangGiu } from '../cases/hanChuyenLop.ts';
+import { caseDangGiu, giuMatVai } from '../cases/hanChuyenLop.ts';
 import { keHoachMocQuyChe } from '../cases/sosAuto.ts';
 import { SQL_DOI_KHOP_CASE, SQL_GV_CU_GHI_PA, ctxSuaCaseNhieu, docNhapKetQua, hanGvCuTuNgayChuyen, laGvcnLopDangHoc, suaDuocCase } from '../cases/cases.ts';
 import { sweepExpiredMoves } from '../fasttrack/absence.ts';
@@ -191,6 +191,8 @@ export type WorkItem = {
   khungViec?: { loai: LoaiKhung; id: number | null };
   /** VAI-1 XM-2 (mockup v29 V4): việc TVV về Lead TVV / Head vì em chưa có TVV / TVV đã nghỉ — web ghi "· chưa có TVV" / "· TVV đã nghỉ" + "Gán TVV cho em ›". */
   khongTvv?: 'chua_co' | 'da_nghi';
+  /** N219 A2: Kết quả PA kỳ cuối của Case đang giữ mà người giữ đã mất vai — Head làm thay; tên người giữ (web "· làm thay {tên}"). */
+  thayCho?: string;
   /** GV-2: dòng Meeting CX / GĐCN (Xếp lịch họp · Kết quả meeting) — id hành động Meeting, panel đọc `/phoi-hop-sos/:id/meeting`. */
   phoiHopId?: number;
   /** VH-1 (N59): việc Vận hành — nhóm tự đặt (null = Không phân loại) để web chia "Việc được giao" theo nhóm. */
@@ -1196,8 +1198,14 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
    * GIAM-COMPUTE-2: SQL bỏ trước đúng dòng `duocThay` (dưới) chắc chắn bỏ — trước mọi người xem đọc PA tới hạn của CẢ hệ thống. Ngoài "Tất cả" người xem chỉ giữ / làm
    * dòng khi: dạy lớp hiện tại của em (GVCN / GVBM của `nguoiGiuKetQua`, `teachesClass` — mọi phân công, tập cha), là chủ Case, là Người dạy, hoặc PA có nhóm bổ trợ (giữ cả nhóm cho `monCuaNhom`).
    */
+  /* N219 A2 (đảo rà #2683 (1), N140): Case đang giữ mà người giữ mất vai — Head chi nhánh em làm thay kỳ cuối: dòng "của tôi" của Head, người giữ (sổ nghĩa vụ,
+     cột Phụ trách) vẫn là người giữ (`giuMatVai`; 0 câu khi không Case nào đang giữ). */
+  const matVai = co('ghi_ket_qua_pa') && p.roleKeys.some((k) => k === 'manager' || k === 'system_admin') && caseDangGiu().theoCase.size ? giuMatVai() : new Map() as ReturnType<typeof giuMatVai>;
+  const thayToi = [...matVai].filter(([, m]) => headCua(m.cn) === p.userId).map(([c]) => c);
+  const laThay = new Set(thayToi);
   const locGhiKq = `${f.branchId ? ' AND COALESCE(cc.branch_id, ac.branch_id) = ?' : ''}${tatCa ? '' : ` AND (COALESCE(cur.class_id, a.class_id) IN
-          (SELECT ta.class_id FROM teacher_assignments ta WHERE ta.user_id = ?) OR sc.owner_user_id = ? OR iv.performer_user_id = ? OR iv.nhom_bo_tro IS NOT NULL
+          (SELECT ta.class_id FROM teacher_assignments ta WHERE ta.user_id = ?) OR sc.owner_user_id = ? OR iv.performer_user_id = ? OR iv.nhom_bo_tro IS NOT NULL${!tatCa && thayToi.length ? `
+          OR sc.id IN (SELECT value FROM json_each(?))` : ''}
           OR s.id IN (SELECT e9.student_id FROM teacher_assignments t9 JOIN enrollments e9 ON e9.class_id = t9.class_id
                        WHERE t9.user_id = ? AND e9.status IN ('transferred', 'completed')))`}`;   /* N83: em đã rời lớp người xem dạy — kỳ quá hạn lúc còn ở lớp vẫn của họ (`nguoiGiuKetQua`) */
   /*
@@ -1224,7 +1232,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     .prepare(
       cauPaGhiKetQua(locGhiKq, nhanhGvCu ? ' 0 AS gv_cu, NULL AS gv_cu_ngay,' : '') + nhanhGvCu,   /* K3-41: em Tạm dừng dừng hạn */
     )
-    .all(hanGhiKetQuaToi(today), ...(f.branchId ? [f.branchId] : []), ...(tatCa ? [] : [p.userId, p.userId, p.userId, p.userId]),
+    .all(hanGhiKetQuaToi(today), ...(f.branchId ? [f.branchId] : []), ...(tatCa ? [] : [p.userId, p.userId, p.userId, ...(thayToi.length ? [JSON.stringify(thayToi)] : []), p.userId]),
       ...(nhanhGvCu ? ['9999-12-31', ...(tatCa ? [] : [p.userId, p.userId]), JSON.stringify(lopGvCu), addDays(today, -14),
         addDays(today, -14), tatCa ? JSON.stringify(lopGvCu) : p.userId] : [])) as any[];   // N79: nhánh đổi GV (14 ngày, `ix_doi_pc_cu`)
   /* Lọc "Người dạy ≠ người giữ việc" sau khi tính người giữ (cùng lần `nguoiGiuKetQua` của 2b, bên dưới). */
@@ -1330,7 +1338,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const duocThay = ghiKetQua.filter((iv) => {
     if (f.branchId && iv.eff_branch_id !== f.branchId) return false;
     /* PR-S5F-b: lọc rẻ trước (việc của mình · lớp mình dạy · QL quá hạn), quyền sau — tính từ cột đã JOIN, không đọc lại từng Case. */
-    const mine = iv.owner_id === p.userId;
+    const mine = iv.owner_id === p.userId || (laThay.has(iv.case_id) && iv.owner_id === matVai.get(iv.case_id)?.nguoiCu);   // N219 A2: Head làm thay
     if (mine) return true;   // PR-PA (§8): người giữ việc luôn thấy dòng của mình (không mồ côi)
     if (!tatCa && giuLucHan.has(iv.id)) return false;   // N85 (PTA 01/12): kỳ quá hạn của GV cũ (N83) không vào "Của tôi" GV lớp mới
     if (iv.kind === 'bo_tro_mien_phi' && iv.performer_user_id === p.userId) return true;   // GV-CU-BO-TRO: Người dạy môn kia của nhóm — theo dõi + làm thay
@@ -1345,13 +1353,14 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   for (const iv of daiDienNhomBoTro(duocThay, boKetQuaChoMiniTest(duocThay, today))) {   // OV-11c (CV-4): lần ghi cuối + Mini Test chờ → chỉ dòng Ghi Mini Test
     const han = hanKqPaHieuLuc(iv, today);   // N90: kỳ quá 30 ngày → kỳ kế theo lịch kỳ PA (việc không biến)
     const u = urgencyOf(han, today);
-    const mine = iv.owner_id === p.userId;
+    const thay = laThay.has(iv.case_id) && iv.owner_id === matVai.get(iv.case_id)?.nguoiCu && iv.owner_id !== p.userId;
+    const mine = iv.owner_id === p.userId || thay;
     reviewedCases.add(iv.case_id);
     /* PR-SOS (T22, M-17): PA theo quy chế chạm mốc → "Ghi kết quả cuối" (PA thường không có mốc — Q28-4). */
     const tuanCuoi = laLanGhiCuoi({ preset: iv.preset === 1, followupDue: iv.followup_due ?? null, actionDue: han, mienPhi: iv.kind === 'bo_tro_mien_phi' }, today);
     const tenPa = tenPaCua(iv);
     items.push({
-      key: `action:${iv.id}`, group: 'ghi_ket_qua_pa', urgency: u, paId: iv.id,
+      key: `action:${iv.id}`, group: 'ghi_ket_qua_pa', urgency: u, paId: iv.id, ...(thay ? { thayCho: matVai.get(iv.case_id)!.ten } : {}),
       studentId: iv.eff_student_id, studentName: iv.full_name ?? 'Học viên',
       classId: iv.eff_class_id ?? null, classCode: iv.class_code ?? null,
       attemptId: iv.attempt_id ?? null, attemptNo: iv.attempt_no ?? null, tuanThi: iv.tuan_thi ?? null,
@@ -1489,9 +1498,12 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   /* Rà soát 03/12 (N83): quyền theo lớp ĐANG HỌC (`lop_quyen` — như panel / `loadCase`); lớp của lượt chỉ để hiển thị. */
   const themPaO = (u: Principal, c: any, lop: number | null) => can(u, PERMISSIONS.SOS_EDIT, { classId: lop, studentId: c.eff_student_id, skill: c.topic ?? undefined })
     && (teachesClass(u, lop) || can(u, PERMISSIONS.CASE_APPROVE, { classId: lop, studentId: c.eff_student_id }));
-  /* N140 (sửa N83): Case GV cũ đang GIỮ (`cho_chuyen` / `cho_khep`, tới hết kỳ cuối) — chủ vẫn thêm PA (cùng `suaDuocCase` của máy chủ); Case khác chỉ theo lớp đang học. */
+  /* N219 A2 (quyền đi cùng việc, thay N140 chỉ Case đang giữ): chủ Case thêm PA khi còn vai ở chi nhánh (cùng `suaDuocCase` của máy chủ). */
   const coTheThemPa = (u: Principal, c: any) => themPaO(u, c, c.lop_quyen)
-    || (!!c.cho_chuyen && u.userId === c.owner_user_id && coVaiPhu(u, PERMISSIONS.SOS_EDIT, { classId: c.lop_quyen, studentId: c.eff_student_id }));
+    || (u.userId === c.owner_user_id && coVaiPhu(u, PERMISSIONS.SOS_EDIT, { classId: c.lop_quyen, studentId: c.eff_student_id })
+      /* đang giữ Case hoặc đã dạy đúng kỹ năng cho em (C02 của `giuViec`) — GVCN dự phòng giữ Case kỹ năng khác không nhận việc (VN3-2) */
+      && (!!c.cho_chuyen || can(u, PERMISSIONS.CASE_CLOSE, { classId: c.lop_quyen, studentId: c.eff_student_id,
+        skill: c.topic === 'tong_hop' ? undefined : c.topic ?? undefined, nguoiGiu: c.owner_user_id })));
   /* PR-VN3 (KV): người làm = chủ Case nếu chính họ thêm được PA (cùng `coTheThemPa`); không thì Quản lý của chi nhánh — chủ Case là GVCN dự phòng (lớp FT chưa
      phân công GVBM kỹ năng) không thấy dòng "Thêm PA" nên Nhắc 404. */
   const nguoiCoQuyen = new Map<number, Principal | null>(), qlChiNhanh = new Map<number, number | null>();
@@ -1581,8 +1593,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     /* OV-12c (đặc tả 7.2): "Xác nhận Case" Progress — GVCN lớp đang học làm được dù không dạy môn (cùng luật `coTheXacNhanCase`, không thêm câu SQL mỗi dòng). */
     /* Rà soát 03/12 (N83): CÙNG hàm panel / máy chủ (`suaDuocCase` theo lớp đang học, `coTheXacNhanCase`) — trước tính theo lớp của LƯỢT: Case từ lượt lớp cũ
        sau khi em chuyển hiện ở "Của tôi" GV cũ mà panel không cho làm, hoặc mất người giữ. */
-    /* N140 (sửa N83): Case GV cũ đang GIỮ (`henChuyenCase`, tới hết kỳ cuối) vẫn là việc của chủ — `suaDuocCase` nhận chủ giữ (cùng panel / máy chủ). Case khác
-       chỉ theo lớp đang học (cùng panel): Case sinh sau ngày chuyển chọn chủ theo lớp đang học (`lopChuCase`), dữ liệu cũ đổi một lần (`prChuCaseLopMoi`). */
+    /* N219 A2: chủ Case làm được Case mình giữ (`suaDuocCase` — quyền đi cùng việc, cùng panel / máy chủ); Case sinh sau ngày chuyển thuộc người giữ phần đó ở
+       lớp của lượt (`phanCongCuaLuot`). */
     const lamDuoc = (x: Principal) => suaDuocCase(x, { id: c.id, class_id: c.lop_quyen, eff_student_id: c.eff_student_id, topic: c.topic, owner_user_id: c.owner_user_id })
       || (loai === 'cause' && laGvcnLopDangHoc(x, c.lop_dang_hoc));
     if (!lamDuoc(p)) return;
@@ -2246,7 +2258,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     return ((r.items ?? []) as WorkItem[]).find((it) => it.key === g.khoa) ?? null;
   } });
   /* OV-11c (CV-11): QL / Quản trị "Của tôi" = việc mình giữ (hoặc chưa ai giữ mà mình làm được); việc GV giữ chỉ ở "Của GV". */
-  if (xemNguoiKhac && !tatCa) for (let i = items.length - 1; i >= 0; i--) if (items[i].ownerId !== null && items[i].ownerId !== p.userId) items.splice(i, 1);
+  if (xemNguoiKhac && !tatCa) for (let i = items.length - 1; i >= 0; i--) if (items[i].ownerId !== null && items[i].ownerId !== p.userId && !items[i].thayCho) items.splice(i, 1);   // N219 A2: làm thay người giữ mất vai
   /* GV-1 (N58): việc giao cho tôi — sau lọc nhóm (Admin không bị cắt về Chấm điểm); trùng khoá (tôi cũng là người theo luật) → bản giao (có "{tên} giao"). */
   if (giao.length) {
     const khoaGiao = new Set(giao.map((it) => it.key));
@@ -2386,7 +2398,7 @@ function ganTenNguoi(items: WorkItem[], toi: number): void {
   for (const it of items) {
     if (it.ownerId === null) continue;   // đã có tên chữ, hoặc thật sự chưa có ai
     it.owner = it.ownerId === toi ? null : (names.get(it.ownerId) ?? null);   // việc của chính người xem: không ghi tên (J7)
-    it.mine = it.ownerId === toi;
+    it.mine = it.ownerId === toi || !!it.thayCho;   // N219 A2: `thayCho` chỉ có khi người xem là Head làm thay
     /* PTA rà #2619: bài chấm / Case & PA luôn tính vai GV (Head kiêm dạy lớp vẫn ở "GV quá hạn") — chỉ việc quản lý của người giữ vai QL mới `ownerQl`. */
     if (ql.has(it.ownerId) && !HOC_THUAT.has(nhomCuaViec(it))) it.ownerQl = true;
   }

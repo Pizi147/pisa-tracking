@@ -24,7 +24,7 @@ import { mucPaCua, maNhomHopLe, cauHinh, mondayOfDate,
   type CaseOutcome, type FollowUpOutcome, type InterventionKind,
 } from '../../../shared/domain/index.ts';
 import { HttpError, addDays, badRequest, canXacNhan, conflict, loi, chuTuDo, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
-import { boLopCu, boVaiBpxl, can, coVaiPhu, isCoreTeacherOf, khongQuyenTam, napTruocPhamVi, require_, scopeFor, type Principal } from '../permissions.ts';
+import { boLopCu, boVaiBpxl, can, isCoreTeacherOf, khongQuyenTam, napTruocPhamVi, require_, scopeFor, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { coNho, daXacNhan, datNho, nho, nhoTheoId, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { addJourney, notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
@@ -426,12 +426,13 @@ function chanMoLai(c: any): { loi: string } | null {
  *   · Case Ý thức (không kỹ năng): GVCN lớp em đang học.
  * Một luật, một chỗ: `CASE_CLOSE` + `teacherAllows`. `tong_hop` (lớp thường không có ô môn) rơi về GVCN như `sosEditCtx`.
  */
-export function canCloseCase(p: Principal, c: { class_id?: number | null; student_id?: number | null; topic?: string | null }): boolean {
+export function canCloseCase(p: Principal, c: { class_id?: number | null; student_id?: number | null; topic?: string | null; owner_user_id?: number | null }): boolean {
   /* PR-Dọn (rà thêm, ngoài 24 mục quét): bỏ dòng `can(MEETING_EDIT, { anyScope: true })` đứng đầu — nó cho Quản lý ở BẤT KỲ chi nhánh
      hoàn thành Case của chi nhánh khác. */
   return can(p, PERMISSIONS.CASE_CLOSE, {
     classId: c.class_id ?? null, studentId: c.student_id ?? null,
     skill: c.topic && c.topic !== 'tong_hop' ? c.topic : undefined,
+    nguoiGiu: c.owner_user_id ?? null,   // N219 A2: quyền đi cùng việc
   });
 }
 
@@ -488,17 +489,17 @@ export function loadCase(caseId: number) {
  * mỗi nơi gọi `require_`/`can` tự viết một cách khác, và đó chính là kiểu lỗi sinh ra AUTH-01 lần đầu. Ý thức KHÔNG đi qua đây:
  * quyền của nó ở `server/src/yThuc/access.ts` (C02 không áp cho Ý thức).
  */
-function sosEditCtx(c: { class_id?: number | null; eff_student_id?: number | null; topic?: string | null }) {
+function sosEditCtx(c: { class_id?: number | null; eff_student_id?: number | null; topic?: string | null; owner_user_id?: number | null }) {
   return {
-    classId: c.class_id, studentId: c.eff_student_id,
+    classId: c.class_id, studentId: c.eff_student_id, nguoiGiu: c.owner_user_id ?? null,   // N219 A2: chủ Case làm được Case (quyền đi cùng việc, `teacherAllows`)
     /* PR-LT2b (Q14): `tong_hop` không có ô phân công ở lớp FOU/BE/ELE — không kèm kỹ năng thì quyền rơi về GVCN lớp. */
     skill: c.topic === 'tong_hop' ? undefined : c.topic ?? undefined,
   };
 }
 /**
  * Rà chặn 03/12 (PTA ②, ⑬ "việc hiện ở ai thì người đó làm được"): MỘT hàm "sửa được Case" — quyền theo kỹ năng (`SOS_EDIT`) HOẶC chính
- * NGƯỜI PHỤ TRÁCH Case (`owner_user_id`; vd GVCN lớp thường không phân kỹ năng giữ Case Writing — việc ở "Của tôi" mà Case báo "Chỉ {chính họ}…").
- * Người phụ trách cần quyền XEM THẬT của lớp (không quyền tạm — giữ N48 / GV-CU-BO-TRO: GV cũ, người dạy bổ trợ không mở lại quyền sửa Case).
+ * NGƯỜI PHỤ TRÁCH Case (`owner_user_id` → `nguoiGiu` của `sosEditCtx`; vd GVCN lớp thường không phân kỹ năng giữ Case Writing).
+ * N219 A2 (thay "quyền xem thật của lớp" + nhánh N140 `coVaiPhu`): người phụ trách chỉ cần còn vai ở chi nhánh — em đã rời lớp / lớp cũ kết thúc vẫn làm được.
  * Cờ `canEdit` của web và mọi đường ghi Case đi qua đây (không lệch "nút hiện mà lưu 403").
  */
 /**
@@ -515,11 +516,7 @@ function giuNguoiKhac(p: Principal, caseId: number | null | undefined, c: { clas
 }
 export function suaDuocCase(p: Principal, c: { id?: number; class_id?: number | null; eff_student_id?: number | null; topic?: string | null; owner_user_id?: number | null }): boolean {
   if (giuNguoiKhac(p, c.id, c)) return false;
-  return can(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c)) || (c.owner_user_id != null && c.owner_user_id === p.userId
-    && (can(khongQuyenTam(p), PERMISSIONS.ATTEMPT_VIEW, { classId: c.class_id, studentId: c.eff_student_id })
-      /* N140 (chủ SP 06/12): Case đang GIỮ ở GV cũ (em đã chuyển lớp / đổi GV) — chủ vẫn làm tới hết kỳ cuối dù không còn dạy lớp em đang học;
-         vẫn phải còn vai sửa Case ở chi nhánh lớp em (rà #2683 — mất vai / nghỉ thì không, `banGiaoCaseCho` thả). */
-      || (c.id != null && caseDangGiu().theoCase.get(c.id) === p.userId && coVaiPhu(p, PERMISSIONS.SOS_EDIT, { classId: c.class_id, studentId: c.eff_student_id }))));
+  return can(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c));
 }
 /** Như `require_(SOS_EDIT)` nhưng theo `suaDuocCase` — câu lỗi + gợi ý quyền giữ nguyên. */
 function requireSuaCase(p: Principal, c: Parameters<typeof suaDuocCase>[1], message: string): void {
@@ -2496,12 +2493,15 @@ export function kiemXemCase(p: Principal, caseId: number) {
   const conn = db();
   const c = loadCase(caseId);
   /* PR-PA (§8): người giữ việc Kết quả của một PA trong Case xem được Case (vd. chủ Case khi lớp mới chưa phân công môn). */
-  const ivCuaCase = conn.prepare('SELECT id, nhom_bo_tro, status, closed_reason, performer_user_id FROM case_interventions WHERE case_id = ?').all(caseId) as any[];
+  /* N207 ②: kèm cột hạn kỳ (`hanKqPaHieuLuc`) — thiếu thì kỳ quá hạn không về người LÚC HẠN (N83) như Công việc: GV cũ có việc ở "Của tôi" mà Case báo không ghi được. */
+  const ivCuaCase = conn.prepare(`SELECT id, nhom_bo_tro, status, closed_reason, performer_user_id, kind, action_due, started_date, cycle_started_on, so_buoi
+    FROM case_interventions WHERE case_id = ?`).all(caseId) as any[];
   const giu = giuCuaCase(c, ivCuaCase);
   /* Chỉ PA đang chạy mở quyền xem — PA đã khép / huỷ thì người giữ việc (vd. chủ Case dự phòng) không còn việc ở đây. */
   /* Việc để sau 07/12 ④: em không còn lớp active (Tạm dừng) → xét thêm LỚP EM ĐANG HỌC (active / paused mới nhất, `ctxLopNhan` — cùng nguồn nút Nhận Case): Head CN mới
      của lớp tạm dừng ở chi nhánh khác bấm được Nhận Case thì mở được Case (trước 403, cả `nhanCase` trả `caseDetail` cũng 403 → lưu bị huỷ). Chỉ thêm quyền, không bớt. */
   if (!ivCuaCase.some((iv) => (iv.status === 'planned' || iv.status === 'started') && giu.get(iv.id) === p.userId)
+    && !(c.owner_user_id === p.userId && suaDuocCase(p, c))   // N219 A2: chủ Case xem được Case mình giữ (em đã rời lớp / lớp cũ kết thúc)
     && !(c.current_class_id == null && c.eff_student_id != null && can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, ctxLopNhan(c.eff_student_id)))) {
     require_(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { classId: c.class_id, studentId: c.eff_student_id }, 'Case này nằm ngoài phạm vi bạn được xem.');   // BPXL-1: không Case
   }
@@ -3841,7 +3841,7 @@ export function skillSupportBoard(p: Principal, studentId: number, cycleId?: num
            * gỡ, nên thẻ tự nói: người xem có chốt được không, và còn gì đang chặn. Lấy đúng
            * hai hàm mà nút "Hoàn thành Case" ở trang riêng vẫn hỏi — không phép tính thứ hai.
            */
-          canClose: canCloseCase(p, { class_id: lopDangHoc, student_id: studentId, topic: c.topic }),
+          canClose: canCloseCase(p, { class_id: lopDangHoc, student_id: studentId, topic: c.topic, owner_user_id: c.owner_user_id }),
           closeBlockers: c.status === 'done' ? [] : closeBlockers(c.id),
           /* Đủ thứ để vẽ MỘT THẺ CASE mà không phải gọi thêm một đường nữa (mục 1 · 2). */
           ...caseCardOf(p, c.id, { ...c, class_id: lopCase(c), eff_student_id: studentId }, soBangChung, boTroMap.get(c.id) ?? null, xinYKienCua, giuKq, sosCua),
@@ -5374,13 +5374,12 @@ export function ghiDuocPaMany(p: Principal, rows: readonly {
   topic: string | null; class_id: number | null; eff_student_id: number | null; owner_user_id: number | null;
 }[]): Map<number, boolean> {
   const ngay = demoToday();
-  const giu = nguoiGiuKetQua(rows.map((r) => ({ id: r.id, topic: r.topic, nhomBoTro: r.nhom_bo_tro, classId: r.class_id, ownerUserId: r.owner_user_id, pa: r, studentId: r.eff_student_id })), ngay);
   /* Cổng xem của `caseDetail`: giữ việc một PA đang chạy của Case, hoặc ATTEMPT_VIEW — không qua thì Ngăn Case 403, nút "Ghi kết quả" vô ích
      (vd. người dạy PA bổ trợ khi em đã chuyển lớp). PA đang chạy của các Case: một câu mỗi lô. */
   const caseCua = new Map(rows.map((r) => [r.case_id, r]));
   const dangChay: (DongGiuKetQua & { caseId: number })[] = [];
   theoLo([...caseCua.keys()], (lo, ph) => {
-    for (const iv of db().prepare(`SELECT id, case_id, nhom_bo_tro, performer_user_id, kind, action_due, started_date, cycle_started_on FROM case_interventions WHERE case_id IN (${ph}) AND status IN ('planned', 'started')`)
+    for (const iv of db().prepare(`SELECT id, case_id, nhom_bo_tro, performer_user_id, kind, action_due, started_date, cycle_started_on, so_buoi FROM case_interventions WHERE case_id IN (${ph}) AND status IN ('planned', 'started')`)
       .all(...lo) as any[]) {
       const c = caseCua.get(iv.case_id)!;
       dangChay.push({ id: iv.id, caseId: iv.case_id, topic: c.topic, nhomBoTro: iv.nhom_bo_tro ?? null, classId: c.class_id, ownerUserId: c.owner_user_id, pa: iv, studentId: c.eff_student_id });
@@ -5388,7 +5387,14 @@ export function ghiDuocPaMany(p: Principal, rows: readonly {
   });
   const giuChay = nguoiGiuKetQua(dangChay, ngay);
   const giuCase = new Set(dangChay.filter((d) => giuChay.get(d.id) === p.userId).map((d) => d.caseId));
-  const xem = (r: typeof rows[number]) => giuCase.has(r.case_id) || can(p, PERMISSIONS.ATTEMPT_VIEW, { classId: r.class_id, studentId: r.eff_student_id });
+  /* N207 ②: người giữ việc của PA đang chạy lấy từ `giuChay` (dòng đủ cột hạn — kỳ quá hạn về người LÚC HẠN, N83, như Công việc); nơi gọi (panel số liệu)
+     không gửi cột hạn. PA không chạy → tính từ dòng nơi gọi như cũ. */
+  const conLai = rows.filter((r) => !giuChay.has(r.id));
+  const giuKhac = conLai.length ? nguoiGiuKetQua(conLai.map((r) => ({ id: r.id, topic: r.topic, nhomBoTro: r.nhom_bo_tro, classId: r.class_id, ownerUserId: r.owner_user_id,
+    pa: r, studentId: r.eff_student_id })), ngay) : new Map<number, number | null>();
+  const giu = { get: (id: number) => (giuChay.has(id) ? giuChay.get(id) : giuKhac.get(id)) };
+  const xem = (r: typeof rows[number]) => giuCase.has(r.case_id) || can(p, PERMISSIONS.ATTEMPT_VIEW, { classId: r.class_id, studentId: r.eff_student_id })
+    || (r.owner_user_id === p.userId && suaDuocCase(p, { id: r.case_id, class_id: r.class_id, eff_student_id: r.eff_student_id, topic: r.topic, owner_user_id: r.owner_user_id }));   // N219 A2: như `kiemXemCase`
   return new Map(rows.map((r) => [r.id, xem(r) && (giu.get(r.id) === p.userId || quyenPaTheoVaiTro(p, r, r) || !!hanGvCuGhiPa(p, r))]));   // N71
 }
 
