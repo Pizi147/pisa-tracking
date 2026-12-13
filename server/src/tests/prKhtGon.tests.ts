@@ -20,8 +20,9 @@ export async function runPrKhtGonTests(t: YThucTestKit) {
 
   check('KHT-1 · đủ điểm: xong, một dòng tuần + 4 ô "✓"; vắng VẪN ghi (chủ SP 28/10 "cái gì vắng cũng nên ghi")', () => {
     const g = d.oGon({ listening: xong('2026-10-05', { doiTu: '2026-09-28' }), reading: xong('2026-10-05'), writing: xong('2026-10-05'), speaking: xong('2026-10-05') }, HN);
-    assert(g.xong && g.tt.loai === 'xong' && g.vang === `L vắng · dời ${d.tuanLich('2026-10-05')}` && g.hienMon && g.dong.length === 1, JSON.stringify(g));
-    assert(monCua(g.dong[0]) === 'L:co R:co W:co S:co' && g.dong[0].tt === null, monCua(g.dong[0]));
+    /* N204 ① (chủ SP 13/12): thêm dòng tuần vắng (chip L nét đứt) trước dòng có điểm. */
+    assert(g.xong && g.tt.loai === 'xong' && g.vang === `L vắng · dời ${d.tuanLich('2026-10-05')}` && g.hienMon && g.dong.length === 2, JSON.stringify(g));
+    assert(monCua(g.dong[0]) === 'L:vang' && monCua(g.dong[1]) === 'L:co R:co W:co S:co' && g.dong[1].tt === null, JSON.stringify(g.dong));
   });
 
   check('KHT-2 · trễ chấm: ô môn S "trễ chấm", L R W "✓"; vắng cả đợt gộp "Vắng · dời W3 OCT" (BPXL-2, không lặp từng môn)', () => {
@@ -30,7 +31,9 @@ export async function runPrKhtGonTests(t: YThucTestKit) {
       listening: xong(w3, { doiTu: w2 }), reading: xong(w3, { doiTu: w2 }), writing: xong(w3, { doiTu: w2 }),
       speaking: o({ ...tuan(w3), doiTu: w2, hanCham: '2026-10-21' }),
     }, HN);
-    assert(g.tt.loai === 'tre' && g.dong.length === 1 && monCua(g.dong[0]) === 'L:co R:co W:co S:tre', JSON.stringify(g.dong));
+    /* N204 ①: dòng gốc (4 chip vắng) + dòng bù. */
+    assert(g.tt.loai === 'tre' && g.dong.length === 2 && monCua(g.dong[0]) === 'L:vang R:vang W:vang S:vang'
+      && monCua(g.dong[1]) === 'L:co R:co W:co S:tre' && g.dong[1].bu, JSON.stringify(g.dong));
     assert(g.vang === `Vắng · dời ${d.tuanLich(w3)}`, `vắng gộp: ${g.vang}`);
   });
 
@@ -51,7 +54,7 @@ export async function runPrKhtGonTests(t: YThucTestKit) {
     const g = d.oGon({ listening: o(tuan('2026-11-09')), reading: o(tuan('2026-11-09')), writing: o({ ...tuan('2026-11-09'), doiTu: '2026-11-02' }), speaking: o(tuan('2026-11-09')) }, HN);
     assert(g.vang === `W vắng · dời ${d.tuanLich('2026-11-09')}`, `vắng một phần: ${g.vang}`);
     const v = d.oGon({ listening: xong('2026-10-19'), reading: xong('2026-10-19'), writing: xong('2026-10-19'), speaking: o({ trangThai: 'vang', sit: 'absent', ...tuan('2026-10-19') }) }, HN);
-    assert(v.tt.loai === 'vang' && v.tt.chu === 'S vắng' && monCua(v.dong[0]) === 'L:co R:co W:co' && v.vang === null, JSON.stringify(v));
+    assert(v.tt.loai === 'vang' && v.tt.chu === 'S vắng' && monCua(v.dong[0]) === 'L:co R:co W:co S:vang' && v.vang === null, JSON.stringify(v));   // N204 ①: chip S vắng
     const n = d.oGon({ listening: o(tuan('2026-10-26')), reading: o(tuan('2026-10-26')), writing: o(tuan('2026-10-26')), speaking: o(tuan('2026-10-26')) }, HN);
     assert(n.tt.loai === 'nay' && n.dong[0].tt.chu === 'tuần này' && monCua(n.dong[0]) === 'L:cho R:cho W:cho S:cho', JSON.stringify(n));
   });

@@ -258,6 +258,8 @@ export type OGon = {
   khongThi: string | null;
   /** Vắng — kết quả máy đã làm (N38): `L R vắng · dời W4 SEP` · `Vắng · dời W4 SEP` · `Đã huỷ · vắng 2 lần`; luôn ghi, kể cả đã đủ điểm. */
   vang: string | null;
+  /** N204 ① (chủ SP 13/12, giảm chữ): phần HIỆN dưới ô — chỉ "đã huỷ · vắng 2 lần"; "… vắng · dời W…" đã nằm ở chip nét đứt + dòng bù, chỉ còn ở câu đọc (`vang`). */
+  vangHuy: string | null;
   /** Mọi môn của đợt đã huỷ vì vắng 2 lần — ô khung đứt "Đã huỷ · vắng 2 lần" (mockup v22 K1). */
   huyHet: boolean;
 };
@@ -332,9 +334,10 @@ export function oGon(kn: OMtVao['kn'], homNay: string, ct?: string | null): OGon
   const nhomDoi = new Map<string, X[]>();
   for (const x of req) if (tuanVang(x) && x.o.tuan && !huyV.includes(x)) nhomDoi.set(ngayCua(x.o.tuan), [...(nhomDoi.get(ngayCua(x.o.tuan)) ?? []), x]);
   const caDot = (xs: readonly X[]) => xs.length === req.length;
+  const vangHuy = huyV.length ? (caDot(huyV) ? t('Đã huỷ · vắng 2 lần') : t('{x} đã huỷ · vắng 2 lần', { x: ten(huyV) })) : null;
   const vang = [...[...nhomDoi].sort((a, b) => a[0].localeCompare(b[0]))
     .map(([w, xs]) => (caDot(xs) ? t('Vắng · dời {tuan}', { tuan: ma(w) }) : t('{x} vắng · dời {tuan}', { x: ten(xs), tuan: ma(w) }))),
-    ...(huyV.length ? [caDot(huyV) ? t('Đã huỷ · vắng 2 lần') : t('{x} đã huỷ · vắng 2 lần', { x: ten(huyV) })] : [])].join(' · ');
+    ...(vangHuy ? [vangHuy] : [])].join(' · ');
   const huyHet = huyHetDot;
 
   const boMon = ds.filter((x) => x.loai === 'khong-yeu-cau');
@@ -342,6 +345,6 @@ export function oGon(kn: OMtVao['kn'], homNay: string, ct?: string | null): OGon
   return {
     dong, hienMon: !tuongLai, tuan: chinh ? ma(chinh) : null, tuanDu: chinh ? tuanNamChu(chinh) : null, xong, tt,
     khongThi: boMon.length ? t('không thi {x}', { x: ten(boMon) }) : null,
-    vang: vang || null, huyHet,
+    vang: vang || null, vangHuy, huyHet,
   };
 }

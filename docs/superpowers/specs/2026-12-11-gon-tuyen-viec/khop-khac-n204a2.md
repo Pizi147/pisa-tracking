@@ -30,20 +30,21 @@ Dòng gốc = tuần kế hoạch (chữ **đậm**); dòng bù = chữ thườn
 | 3 Bấm dời / kéo / đổi mốc | 1 dòng tuần mới, không gì thêm | — |
 | 4 Nhập sớm / muộn khác tuần | 1 dòng tuần thật | — |
 | 5 Vắng S đã bù | **W4 AUG** L R W S⁻ · W1 SEP S | `a2b-ca5` (Đặng Thu Hà MT1) |
-| 6 Vắng cả MT đã bù | **W2 SEP** L⁻ R⁻ W⁻ S⁻ · W3 SEP L R W S + "Vắng · dời W3 SEP" | `a2b-ca6` (Hồ Ngọc Diệp MT1) |
+| 6 Vắng cả MT đã bù | **W2 SEP** L⁻ R⁻ W⁻ S⁻ · W3 SEP L R W S | `a2b-ca6` (Hồ Ngọc Diệp MT1) |
 | 7 Vắng S 2 lần | **W3 SEP** L R W S⁻ · W4 SEP S⁻ · W1 OCT S | `a2b-ca7` (Vũ Hải Đăng MT3, dựng trên DB demo) |
 | 8 Vắng chưa xếp bù | **W3 SEP** L R W⁻ S · — W | `a2b-ca8` (Lê Quang Huy MT3, dựng trên DB demo) |
 | 9 Vắng không xếp bù (huỷ vắng 2 lần) | gốc + dòng vắng, chữ "đã huỷ · vắng 2 lần" như hiện tại | `a2b-ca9` (Ngô Bảo Châu MT1) |
 | 10 Tạm nghỉ / lớp lùi | như ca 6 (nguồn `nghi`) | phép kiểm N204-3 / N204-4 |
 | 11 Chưa xếp tuần | giữ nguyên | — |
 
-(⁻ = chip nét đứt.) Phép kiểm `N204-7` khoá ca 1, 3, 5–9 bằng `oGon`.
+(⁻ = chip nét đứt.) **Không dòng chữ vắng dưới ô** (PTA 13/12, chủ SP: giảm chữ tối đa): "Vắng · dời W…" / "S vắng · dời W…" chỉ còn trong `aria-label` / `title` của ô;
+chữ hiện duy nhất về vắng là "đã huỷ · vắng 2 lần" (ca 9, `vangHuy`). Phép kiểm `N204-7` khoá ca 1, 3, 5–9 bằng `oGon`.
 
 ## Thao tác TRƯỚC → SAU
 
 | Chỗ | TRƯỚC (main) | SAU | Lý do |
 |---|---|---|---|
-| Kế hoạch Test FT / lớp thường — ô đợt (`ODotGon`) | Dòng theo tuần thi thật; vắng chỉ ghi chữ cuối ô | Cùng form; thêm dòng tuần vắng; dòng gốc đậm, dòng bù thường; chip vắng nét đứt | Chủ SP 13/12 |
+| Kế hoạch Test FT / lớp thường — ô đợt (`ODotGon`) | Dòng theo tuần thi thật; vắng ghi chữ "… vắng · dời W…" cuối ô | Cùng form; thêm dòng tuần vắng; dòng gốc đậm, dòng bù thường; chip vắng nét đứt; bỏ chữ "vắng · dời" (vào câu đọc) | Chủ SP 13/12 |
 | Panel MT — ô chọn đợt | `MT1 · W1 SEP` | `MT1 · W4 AUG · bù W1 SEP` khi dời vì vắng (ô chọn chỉ có chữ) | ① |
 | Panel MT — dòng thông tin "Lịch" | (không có) | **W4 AUG** W1 SEP chỉ khi dời vì vắng | ① |
 | Panel MT / lượt lớp thường — cột Lịch từng kỹ năng | ~~W4 AUG~~ → W1 SEP (cả QL dời tay) | **W4 AUG** W1 SEP + "vắng lần n" — chỉ chuỗi vắng / nghỉ cuối; QL dời tay = 1 tuần mới | Bỏ gạch + mũi tên (chủ SP 13/12) |

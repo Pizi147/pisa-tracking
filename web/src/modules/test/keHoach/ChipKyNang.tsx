@@ -44,7 +44,7 @@ export function ODotGon({ o, kn, ct = null, nhan, ketQua, anDiem, khoa, chon, on
   const tt: { chu: string; lop: string } | null = kq ? null
     : o.tt?.loai === 'tre' ? { chu: t('Quá hạn chấm'), lop: 'text-bad' }
     : o.tt?.loai === 'vang' ? { chu: o.tt.chu, lop: 'text-soon' }
-    : o.vang ? { chu: o.vang, lop: o.huyHet ? 'text-faint' : '' }
+    : o.vangHuy ? { chu: o.vangHuy, lop: o.huyHet ? 'text-faint' : '' }   // N204 ①: "vắng · dời W…" chỉ ở câu đọc, không hiện
     : choCham ? { chu: t('Chờ chấm'), lop: 'text-soon' }
     : o.tt?.loai === 'nay' || o.dong.some((d) => d.tt?.loai === 'nay') ? { chu: t('Đang làm bài'), lop: 'text-doing' }
     : anDiem && o.xong ? { chu: t('Đã có điểm'), lop: 'text-dim' }
@@ -53,7 +53,7 @@ export function ODotGon({ o, kn, ct = null, nhan, ketQua, anDiem, khoa, chon, on
     nhan,
     ...o.dong.map((d) => [d.tuanDu ?? t('chưa xếp'), ...d.mon.map((m) => `${m.ten} ${CHU_MON[m.loai]}`)].join(' ')),
     kq ? `${kq.dat === null ? '' : kq.dat ? '✓ ' : '✗ '}${t('Overall')} ${fmtBand(kq.ovr)}${kq.kyVong != null ? ` · ${t('kỳ vọng')} ${fmtBand(kq.kyVong)}` : ''}` : tt?.chu,
-    o.khongThi, tt?.chu === o.vang ? null : o.vang,
+    o.khongThi, tt?.chu === o.vangHuy ? (o.vang === o.vangHuy ? null : o.vang) : o.vang,
   ].filter(Boolean).join(', ');
   const vien = o.tt?.loai === 'tre' ? 'o-kh-tre' : tt?.lop === 'text-doing' ? 'o-kh-dang' : '';
   const lop = `o-kh ${vien} ${o.huyHet ? 'o-kh-huy' : ''} ${chon ? 'o-kh-chon' : ''}`;

@@ -136,6 +136,9 @@ export async function runPrN204TuanGocTests(t: YThucTestKit) {
     ca('7 vắng S 2 lần', bon({ speaking: o(b2, { doiTu: b1, vangTu: [g, b1], trangThai: 'da-doi' }) }), 'W1 NOV:LRWS~ | W2 NOV(bù):S~ | W3 NOV(bù):S');
     ca('8 vắng chưa xếp bù', bon({ speaking: o(null, { doiTu: g, trangThai: 'chua-xep' }) }), 'W1 NOV:LRWS~ | —:S');
     const h9 = d.oGon(bon({ speaking: o(g, { huyVang: true, trangThai: 'da-huy' }) }), hn);
-    assert(hang(bon({ speaking: o(g, { huyVang: true, trangThai: 'da-huy' }) })) === 'W1 NOV:LRWS~' && /vắng 2 lần/.test(h9.vang ?? ''), `9: ${JSON.stringify(h9)}`);
+    assert(hang(bon({ speaking: o(g, { huyVang: true, trangThai: 'da-huy' }) })) === 'W1 NOV:LRWS~' && /vắng 2 lần/.test(h9.vangHuy ?? ''), `9: ${JSON.stringify(h9)}`);
+    /* PTA 13/12: chữ "… vắng · dời W…" không hiện dưới ô (chỉ câu đọc `vang`); chỉ "đã huỷ · vắng 2 lần" hiện (`vangHuy`). */
+    const h6 = d.oGon({ listening: o(b1, v), reading: o(b1, v), writing: o(b1, v), speaking: o(b1, v) }, hn);
+    assert(h6.vangHuy === null && /dời/.test(h6.vang ?? ''), `6: ${JSON.stringify(h6)}`);
   });
 }
