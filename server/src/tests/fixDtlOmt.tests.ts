@@ -172,7 +172,7 @@ export async function runFixDtlOmtTests(t: YThucTestKit) {
     const c = doc('web/src/modules/test/keHoach/ChipKyNang.tsx');
     const o = c.slice(c.indexOf('export function ODotGon'), c.indexOf('export function NutXepO'));
     /* U05 (mockup V11 `.omt`): dòng tuần `.o-kh-hang` (tuần nowrap + 4 badge cố định), dòng trạng thái `.o-kh-tt` nowrap; ô cao ≥ 62 ở CSS. */
-    assert(/className="o-kh-hang"/.test(o) && /className="o-kh-tuan"/.test(o) && /className="o-kh-tt"/.test(o), 'ô MT: dòng tuần + dòng trạng thái');
+    assert(/className="o-kh-hang"/.test(o) && /className=(?:"|\{`)o-kh-tuan[ "`]/.test(o) && /className="o-kh-tt"/.test(o), 'ô MT: dòng tuần + dòng trạng thái');
     const css = doc('web/src/index.css');
     assert(/\.o-kh-tuan \{[^}]*white-space: nowrap/.test(css) && /\.o-kh-tt \{[^}]*white-space: nowrap/.test(css) && /\.o-kh \{[^}]*min-height: 62px/.test(css), 'tuần / trạng thái nowrap, ô cao ≥ 62');
   });
