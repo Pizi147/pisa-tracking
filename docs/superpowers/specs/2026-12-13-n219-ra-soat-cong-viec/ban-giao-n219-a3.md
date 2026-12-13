@@ -30,5 +30,6 @@ Cập nhật 14/12. Ghi đè ở mỗi mốc.
 - Phép kiểm `prN219A3.tests.ts` (7) + sửa N83VC-7 (câu hỏi chưa tới hạn ở lại GVCN cũ). Lọc ~40 tệp liên quan: đạt. prVaiB đỏ khi chạy lẻ — đỏ cả khi gỡ hết thay đổi (không do A3).
 
 ## Còn lại
-- tsc web · đo /my-work trước / sau trên bản chép · ảnh 1440 / 375 · harden + audit · ponytail-review · commit, PR, nhắn PTA "sẵn sàng check".
-- Việc chính SOS quá hạn KHÔNG rời lớp: vẫn GVCN hôm nay (chưa đổi).
+- PR #2912 mở (nhánh claude/n219-a3, merge main 7a4f0c7a0 — không force-push). tsc sạch; lọc 16 tệp 689/689 + sau merge 410/410 (prN221 …). Đo /my-work + ảnh trong mô tả PR.
+- Chờ PTA "tới lượt" → `npm run check` đầy đủ; prVaiB lẻ đỏ (không do A3) cần soi trong check.
+- Việc chính SOS quá hạn KHÔNG rời lớp: vẫn GVCN hôm nay (chưa đổi, [XM] trong PR).
