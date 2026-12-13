@@ -14,5 +14,5 @@ export function migratePrN215(conn: any, applied: string[]): void {
         AND NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND s.raw_score IS NOT NULL)`).all() as { id: number }[]).map((r) => r.id);
   for (const id of khongDiem) dongBoBaoPhCuaBai(id);
   if (!roiLop && !khongDiem.length) return;
-  applied.push(`N215: Trao đổi với PH · Kết quả Progress chưa làm sinh sai đã rút — ${roiLop} nguồn em rời lớp / lớp kết thúc, ${khongDiem.length} bài không còn điểm.`);
+  applied.push(`N215: Trao đổi với PH · Kết quả Progress chưa làm sinh sai đã rút — ${roiLop} nguồn HV rời lớp / lớp kết thúc, ${khongDiem.length} bài không còn điểm.`);
 }
