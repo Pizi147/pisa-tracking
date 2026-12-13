@@ -34,7 +34,7 @@ type DongBang = {
   viPham?: DongViPham; viPhamEm?: DongViPhamEm; viPhamLop?: DongViPhamLop; pa?: DongPa; dongViec?: DongViecHan;
 };
 export type DuLieuBangLuot = {
-  n: number; rows: DongBang[]; bangLuot?: boolean; kieu?: KieuBangLuot; knNhan?: string | null; cachTinh?: string | null;
+  n: number; rows: DongBang[]; bangLuot?: boolean; chiDoc?: boolean; kieu?: KieuBangLuot; knNhan?: string | null; cachTinh?: string | null;
   /** `bai-thuong`: ngưỡng đạt chung (%) — đầu panel "đạt từ 70 % mỗi môn"; null = các lớp khác ngưỡng. */
   nguong?: number | null;
   /** Có khoá mà null = mọi chi nhánh; KHÔNG có khoá (hồ sơ GV, Tổng quan) = không ghi chi nhánh. */
@@ -204,10 +204,12 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
      Số "n lượt · m HV" tính trên cả tab. */
   const pt = useXemThem(loc.length, `${tieuDe}|${tab}|${tabViec ?? ''}`);
 
+  const chiDoc = !!data?.chiDoc;   // N218: Chuyên viên Xếp lịch xem ngoài chi nhánh gán — không link, không hộp chấm
+
   /* DEM-QUA-HAN: dòng việc cả lớp (Bàn giao, Phối hợp SOS…) không có em — tên trơn. */
-  const lkHv = (id: number, ten: string) => (id ? <Link className={`font-semibold ${LINK}`} to={duongHoSoHocVien(id)}>{ten}</Link> : <b className="font-semibold">{dich(ten)}</b>);
-  const lkLop = (classId: number | null, lop: string) => (classId ? <Link className={`${LINK} !text-dim`} to={`/hoc-vien/lop/${classId}`}>{lop}</Link> : <span className="text-dim">{lop}</span>);
-  const lkMt = (attemptId: number, mt: number, dam = true) => <Link className={`${dam ? 'font-semibold' : ''} ${LINK}`} to={duongDotTest({ id: attemptId, kind: 'mock' })}>MT{mt}</Link>;
+  const lkHv = (id: number, ten: string) => (id && !chiDoc ? <Link className={`font-semibold ${LINK}`} to={duongHoSoHocVien(id)}>{ten}</Link> : <b className="font-semibold">{dich(ten)}</b>);
+  const lkLop = (classId: number | null, lop: string) => (classId && !chiDoc ? <Link className={`${LINK} !text-dim`} to={`/hoc-vien/lop/${classId}`}>{lop}</Link> : <span className="text-dim">{lop}</span>);
+  const lkMt = (attemptId: number, mt: number, dam = true) => chiDoc ? <span className={dam ? 'font-semibold' : ''}>MT{mt}</span> : <Link className={`${dam ? 'font-semibold' : ''} ${LINK}`} to={duongDotTest({ id: attemptId, kind: 'mock' })}>MT{mt}</Link>;
   const kv = (v: number | null) => <span className="tabular-nums text-dim">{v === null ? '—' : fmtBand(v)}</span>;
 
   /* ---------- kiểu 'luot' ---------- */
@@ -224,7 +226,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   const oDiemL = (h: HL, k: KnLuot) => {
     /* N120 (chủ SP 02/12): ô có điểm mở CÙNG hộp chấm MT (điểm thành phần, nhận xét + Dịch; sửa nếu có quyền) — thay hộp nhỏ chỉ có điểm thành phần. */
     const v = h.kn[k];
-    const o = v
+    const o = v && !chiDoc
       ? <NutDiemMt attemptId={h.attemptId} skill={O_KY_NANG[k]} nhan={`MT${h.mt} · ${NHAN_KN_LUOT[k]} ${fmtBand(v.v)}`}><ODiem so={fmtBand(v.v)} kq={v.kq} nhan={NHAN_KN_LUOT[k]} /></NutDiemMt>
       : <ODiemO kn={k} o={v} nhan={NHAN_KN_LUOT[k]} />;
     return h.knCua?.includes(k) ? <span className={CUA}>{o}</span> : o;
@@ -374,7 +376,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   const oB = (hang: HB[]) => (h: HB, c: DinhNghiaCot): ReactNode => {
     if (c.key === 'ten') return lkHv(h.studentId, h.ten);
     if (c.key === 'lop') return lkLop(h.classId, h.lop);
-    if (c.key === 'bai') return <span className="whitespace-nowrap"><Link className={`font-semibold ${LINK}`} to={duongDotTest({ id: h.attemptId, kind: h.bai })}>{dich(h.nhanBai)}</Link></span>;
+    if (c.key === 'bai') return <span className="whitespace-nowrap">{chiDoc ? <b className="font-semibold">{dich(h.nhanBai)}</b> : <Link className={`font-semibold ${LINK}`} to={duongDotTest({ id: h.attemptId, kind: h.bai })}>{dich(h.nhanBai)}</Link>}</span>;
     if (c.key === 'tong') return h.tong === null ? <span className="text-faint">—</span> : <ODiem so={`${h.tong} %`} kq={h.datTong === null ? null : h.datTong ? 'bang' : 'duoi'} nhan={t('Tổng')} />;
     const m = c.key.slice(4), o = h.mon[m];
     const d = <ODiem kieu="ti-le" so={o ? String(o.dung) : null} tong={o?.tong} tongCot={tongCot(hang, m)} kq={!o || o.dat === null ? null : o.dat ? 'bang' : 'duoi'} nhan={m} />;

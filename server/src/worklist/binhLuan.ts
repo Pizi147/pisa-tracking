@@ -13,10 +13,10 @@ import { loadPrincipal, type Principal } from '../permissions.ts';
 import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso } from '../util.ts';
 import { TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
 import { notifyLo } from '../platform/audit.ts';
-import { HD_VIEC, LOAI_GIAO, baoTheoDoiLo, kiemNguoiNhanLo, docViecBinhLuan, ghiLan, themTheoDoiDong, type LoaiGiao, type LoaiTheoDoi } from './giaoViec.ts';
+import { HD_VIEC, LOAI_GIAO, VAI_BPXL, baoTheoDoiLo, kiemNguoiNhanLo, docViecBinhLuan, ghiLan, themTheoDoiDong, type LoaiGiao, type LoaiTheoDoi } from './giaoViec.ts';
 import { coQuyenTheoViec } from './mgmttasks.ts';
 import { caseTitleOf, kiemXemCase } from '../cases/cases.ts';
-import { kiemXemTuyen } from '../yThuc/tuyen.ts';
+import { kiemViecQuaTuyen, kiemXemTuyen, type KhoaTuyen } from '../yThuc/tuyen.ts';
 import { chaCuaLuot } from '../yThuc/sosCha.ts';
 
 export type LoaiBinhLuan = LoaiGiao | 'van_hanh' | 'case' | 'sos';
@@ -81,9 +81,13 @@ const raDong = (p: Principal, r: any): DongBinhLuan => ({
   cuaToi: r.nguoi_id === p.userId, xoaDuoc: !r.xoa_luc && (r.nguoi_id === p.userId || laQt(p)),
 });
 
-/** Danh sách của một việc — MỘT câu. Cũ trên, mới dưới; dòng đã xoá chỉ còn khi là gốc của luồng còn trả lời. */
-export function dsBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number): DongBinhLuan[] {
-  congBinhLuan(p, loai, id);
+/** Danh sách của một việc — MỘT câu. Cũ trên, mới dưới; dòng đã xoá chỉ còn khi là gốc của luồng còn trả lời.
+ *  N218: `qua` = tuyến của panel chỉ đọc (N152) — Chuyên viên Xếp lịch không qua cổng đọc việc thì qua CÙNG cổng của panel. Chỉ ĐỌC (viết / "@" giữ cổng việc). */
+export function dsBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number, qua?: KhoaTuyen): DongBinhLuan[] {
+  try { congBinhLuan(p, loai, id); } catch (e: any) {
+    if (e?.status !== 403 || !qua || !p.roleKeys.includes(VAI_BPXL)) throw e;
+    kiemViecQuaTuyen(p, qua, loai, id);
+  }
   return (db().prepare(`${CHON} WHERE b.loai = ?1 AND b.ref_id = ?2 AND (b.xoa_luc IS NULL
       OR (b.cha_id IS NULL AND EXISTS (SELECT 1 FROM viec_binh_luan c WHERE c.cha_id = b.id AND c.xoa_luc IS NULL))) ORDER BY b.id`).all(loai, id) as any[])
     .map((r) => raDong(p, r));

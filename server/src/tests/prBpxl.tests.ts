@@ -2,7 +2,7 @@
  * PHÉP KIỂM BPXL-1 (N57, chủ SP 20/11) — vai Chuyên viên Xếp lịch (`scheduler`): xếp / dời MT và lịch lớp thường; chỉ xem phần còn lại; không bị giao việc.
  *  BX-0 seed đúng 6 quyền, không quyền cấm · BX-1 migrate prBpxl: DB chưa có vai → vai + quyền, lần hai không đổi · BX-2 phạm vi (MB / toàn hệ thống)
  *  · BX-3 xếp / dời MT (chi nhánh mình được, chi nhánh khác 403) · BX-4 lịch lớp thường được, FT 403 · BX-5 khoá cuối tuần N15 như Admin (hỏi trước)
- *  · BX-6 từng đường sửa điểm / HV / chuyển lớp / Case / Ý thức / khôi phục lượt đã có điểm (N63 ②) / Phân tích → 403 · BX-7 /my-work rỗng, điều hướng, Tổng quan MT.
+ *  · BX-6 từng đường sửa điểm / HV / chuyển lớp / Case / Ý thức / khôi phục lượt đã có điểm (N63 ②) / Phân tích → 403 · BX-7 /my-work rỗng, điều hướng, Tổng quan MT · N218-1..3 bảng Test + SOS mọi CN (chỉ bảng này), danh sách Case 403.
  */
 export async function runPrBpxlTests(t: any) {
   const { check, checkAsync, assert, conn, P, classId } = t;
@@ -196,8 +196,9 @@ export async function runPrBpxlTests(t: any) {
         ['POST', `/students/${emMb}/transfer`, { toClassId: toi, lyDo: 'BPXL thử' }],
         ['POST', '/cases/report', { studentId: emMb, summary: 'BPXL thử báo Case' }],
         ['POST', '/violations', { studentId: emMb, category: 'khac', description: 'BPXL thử', occurredOn: '2026-09-14' }],
-        ['GET', '/phan-tich/tong-hop'],
         ['GET', '/phan-tich/giao-vien'],
+        ['GET', '/phan-tich/ket-qua-thi'],
+        ['GET', '/phan-tich/hieu-qua-pa'],
       ];
       const sai: string[] = [];
       for (const [m, u, b] of duong) {
@@ -214,16 +215,99 @@ export async function runPrBpxlTests(t: any) {
       assert(w.status === 200 && !(w.json.dong ?? []).length && !(w.json.groups ?? []).length && w.json.summary.mine === 0, `my-work: ${w.status} ${JSON.stringify(w.json?.summary)}`);
       const s = await goi('GET', '/demo/session', ck);
       const n = s.json?.nav ?? {};
-      assert(n.trangDauTest && !n.overview && n.test && n.testPlan && n.students && n.work && !n.analysis && !n.tutor && !n.admin && !n.workApprove && !n.workChamDiem,
+      assert(n.trangDauTest && !n.overview && n.test && n.testPlan && n.students && n.work && n.analysis && n.chiTestSos && !n.tutor && !n.admin && !n.workApprove && !n.workChamDiem,
         `nav: ${JSON.stringify(n)}`);
       const dh: any = await import('../../../shared/domain/dieuHuong.ts');
       const keys = dh.khuVucHienThi(n).map((k: any) => k.key).join();
-      assert(keys === 'test,hoc-vien,cong-viec', keys);
+      assert(keys === 'test,hoc-vien,cong-viec,phan-tich', keys);
       const tq = await goi('GET', `/tong-quan/mock-test?branchId=${MB}`, ck);
       /* BPXL-2: nhánh BPXL — "Bài chưa có điểm" thật (nợ điểm FT), "Chưa xếp lịch MT" cộng ở Kế hoạch Test (null ở đây). */
       assert(tq.status === 200 && tq.json?.chuaXepLich === null && typeof tq.json.oChuaNhap.so === 'number' && !!tq.json.lopCo, `tong-quan/mock-test: ${tq.status} ${tq.json?.error}`);
       const kh = await goi('GET', '/ke-hoach-test/lop', ck);
       assert(kh.status === 200, `Kế hoạch Test: ${kh.status} ${kh.json?.error}`);
+    });
+
+    /* N218 (chủ SP 13/12): BPXL xem bảng Test + SOS MỌI chi nhánh; web mặc định chi nhánh mình. */
+    const CP = cn('CP');
+    const sos = (q: string, ckX = ck) => goi('GET', `/phan-tich/tong-hop?ct=ft&tu=2026-01-01&den=2026-12-31&theo=cn${q}`, ckX);
+    const khoaCua = async (q: string, ckX = ck) => { const r = await sos(q, ckX); assert(r.status === 200, `${q}: ${r.status} ${r.json?.error}`); return r.json.hang.map((h: any) => h.khoa).sort().join(); };
+
+    await checkAsync('N218-1 · BPXL MB: bảng Test + SOS mọi CN (= Quản trị), lọc CN khác có lượt, ô lượt mở danh sách; lớp của CN khác có trong ô Lớp', async () => {
+      const ckQt = await vao(P.admin.userId);
+      const [cuaToi, qt] = [await khoaCua(''), await khoaCua('', ckQt)];
+      assert(cuaToi === qt && cuaToi.includes(`cn:${CP}`) && cuaToi.includes(`cn:${MB}`), `BPXL ${cuaToi} · QT ${qt}`);
+      assert(await khoaCua(`&branchId=${CP}`) === `cn:${CP}`, 'lọc CP');
+      const o = await goi('GET', `/phan-tich/tong-hop/o?ct=ft&tu=2026-01-01&den=2026-12-31&theo=cn&branchId=${CP}&khoa=tong&cot=luot`, ck);
+      assert(o.status === 200 && o.json.n > 0 && o.json.rows.length === o.json.n && o.json.rows.some((x: any) => x.luotDiem?.ovr), `ô lượt CP: ${o.status} ${o.json?.error ?? o.json?.n}`);
+      /* Ngoài chi nhánh gán (kể cả "Tất cả"): hồ sơ HV / lớp / lượt đều 403 → panel chỉ đọc; chi nhánh gán và Quản trị giữ link. */
+      const chiDoc = async (q: string, k = ck) => !!(await goi('GET', `/phan-tich/tong-hop/o?ct=ft&tu=2026-01-01&den=2026-12-31&theo=cn&khoa=tong&cot=luot${q}`, k)).json?.chiDoc;
+      const co = [await chiDoc(`&branchId=${CP}`), await chiDoc(''), await chiDoc(`&branchId=${MB}`), await chiDoc(`&branchId=${CP}`, ckQt)].join();
+      assert(co === 'true,true,false,false', `chiDoc: ${co}`);
+      const lop = await goi('GET', `/ref/classes?muc=test-sos&branchId=${CP}&kieu=khoang&tu=2026-01-01&den=2026-12-31`, ck);
+      assert(lop.status === 200 && lop.json.some((c: any) => c.id === CP_FT), `ô Lớp CP: ${lop.status} ${lop.json?.length}`);
+    });
+
+    await checkAsync('N218-2 · chỉ mở bảng này: danh sách Case 403, ô Lớp thường (không muc) vẫn theo CN gán, Lịch / HV CP không nới', async () => {
+      const x = await goi('GET', `/phan-tich/tong-hop/o?ct=ft&tu=2026-01-01&den=2026-12-31&theo=cn&khoa=tong&cot=case`, ck);
+      assert(x.status === 403, `danh sách Case: ${x.status} ${x.json?.error}`);
+      const lop = await goi('GET', `/ref/classes?branchId=${CP}`, ck);
+      assert(lop.status === 200 && lop.json.length === 0, `ô Lớp CP không muc: ${lop.json?.length}`);
+      const hv = await goi('GET', `/students/${emCp}`, ck);
+      assert(hv.status === 403 || hv.status === 404, `HV CP: ${hv.status}`);
+    });
+
+    await checkAsync('N218-3 · Admin / Lead TVV chi nhánh MB: chỉ CN mình phụ trách, lọc CN khác rỗng; TVV 403', async () => {
+      for (const role of ['office_admin', 'lead_consultant'] as const) {
+        seq += 1;
+        const id = accounts.createAccount(P.admin, { email: `n218.${seq}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-n218', fullName: `Thử N218 ${seq}`, roles: [{ role, branches: ['MB'] }] }).userId;
+        const k = await vao(id);
+        assert(await khoaCua('', k) === `cn:${MB}`, `${role}: ${await khoaCua('', k)}`);
+        assert(await khoaCua(`&branchId=${CP}`, k) === '', `${role} lọc CP`);
+        const o = await goi('GET', `/phan-tich/tong-hop/o?ct=ft&tu=2026-01-01&den=2026-12-31&theo=cn&khoa=tong&cot=case`, k);
+        assert(o.status === 200, `${role} danh sách Case: ${o.status} ${o.json?.error}`);
+      }
+      seq += 1;
+      const tvv = accounts.createAccount(P.admin, { email: `n218.${seq}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-n218', fullName: 'Thử N218 TVV', roles: [{ role: 'consultant', branches: ['MB'] }] }).userId;
+      const r = await sos('', await vao(tvv));
+      assert(r.status === 403, `TVV: ${r.status}`);
+    });
+
+    /* [XM] 13/12: BPXL mở việc người khác qua tuyến (panel chỉ đọc N152) đọc được bình luận — chỉ đọc. */
+    await checkAsync('N218-4 · BPXL: bình luận của việc xem qua tuyến đọc được (?tuyen=); viết / "@" / không tuyến / tuyến khác / vai khác → như cũ', async () => {
+      const ty: any = await import('../yThuc/tuyen.ts');
+      const keys = all(`SELECT 'chuyen_lop' AS loai, CAST(id AS TEXT) AS khoa FROM lenh_chuyen_lop`);
+      xoaNho();
+      const p = loadPrincipal(idMb);
+      const ds: { loai: string; id: number; tuyen: string }[] = [];
+      const tuyen = ty.dungTuyenLo(p, keys);
+      for (const t of tuyen) for (const b of t.buoc) if (b.viec?.xem && !ds.some((x) => x.loai === b.viec.loai && x.id === b.viec.id)) ds.push({ loai: b.viec.loai, id: b.viec.id, tuyen: b.viec.xem });
+      const chon = [...new Map(ds.map((x) => [x.loai, x])).values()];
+      assert(chon.some((x) => x.loai === 'ban_giao'), `seed: cần bước Bàn giao chỉ xem (${chon.map((x) => x.loai)})`);
+      seq += 1;
+      const tvv = await vao(accounts.createAccount(P.admin, { email: `n218.${seq}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-n218', fullName: 'Thử N218 ngoài', roles: [{ role: 'consultant', branches: ['CP'] }] }).userId);
+      for (const x of chon) {
+        const u = `/binh-luan/${x.loai}/${x.id}`;
+        const them = Number(conn.prepare(`INSERT INTO viec_binh_luan (loai, ref_id, nguoi_id, noi_dung, tao_luc) VALUES (?, ?, ?, 'N218 thử', ?)`).run(x.loai, x.id, P.admin.userId, new Date().toISOString()).lastInsertRowid);
+        try {
+          const thang = await goi('GET', u, ck);
+          assert(thang.status === 403, `${u} không tuyến: ${thang.status}`);
+          const qua = await goi('GET', `${u}?tuyen=${x.tuyen}`, ck);
+          assert(qua.status === 200 && qua.json.some((d: any) => d.id === them), `${u} qua tuyến: ${qua.status} ${qua.json?.error}`);
+          const g = await goi('GET', `/tuyen/${x.tuyen.replace(':', '/')}/viec/${x.loai}/${x.id}`, ck);
+          assert(g.status === 200 && g.json.blChiDoc === true, `${u} khối việc: ${g.status} blChiDoc ${g.json?.blChiDoc}`);
+          const viet = await goi('POST', `${u}?tuyen=${x.tuyen}`, ck, { noiDung: 'x' });
+          assert(viet.status === 403, `${u} viết: ${viet.status}`);
+          const nhac = await goi('GET', `${u}/nguoi?tuyen=${x.tuyen}`, ck);
+          assert(nhac.status === 403, `${u} "@": ${nhac.status}`);
+          const ngoai = await goi('GET', `${u}?tuyen=${x.tuyen}`, tvv);
+          assert(ngoai.status === 403, `${u} TVV chi nhánh khác: ${ngoai.status}`);
+          const lech = await goi('GET', `${u}?tuyen=chuyen_lop:999999`, ck);
+          assert(lech.status === 404, `${u} tuyến không có: ${lech.status}`);
+          const khac = tuyen.find((t: any) => !t.buoc.some((b: any) => b.viec?.loai === x.loai && b.viec?.id === x.id));
+          const r = await goi('GET', `${u}?tuyen=chuyen_lop:${khac.khoa}`, ck);
+          assert(r.status === 404, `${u} tuyến khác: ${r.status}`);
+        } finally { conn.prepare('DELETE FROM viec_binh_luan WHERE id = ?').run(them); }
+      }
     });
 
     /* ---------------------------------------------------------------- PTA rà #1923 */

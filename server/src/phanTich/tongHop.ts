@@ -8,7 +8,7 @@ import {
 import { cotExcel, cotTongHopFor } from '../../../shared/domain/phanTich.ts';
 import { ngay, tuanLich } from '../../../shared/domain/hienThiNgay.ts';
 import { badRequest, forbidden } from '../util.ts';
-import { classScopeSql, scopeFor, type Principal } from '../permissions.ts';
+import { can, classScopeSql, scopeFor, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { mondayOf } from '../platform/week.ts';
 import { entryBandsOf, loadBundle, resultOf, type AttemptBundle } from '../fasttrack/attempts.ts';
@@ -343,13 +343,17 @@ export const tenChiNhanh = (branchId: number | null | undefined): string | null 
   branchId ? tenChiNhanhNho(branchId) : null;
 
 /** Danh sách của MỘT ô — tính lại bằng chính `tinh`, nên danh sách luôn đúng bằng con số (G-10). */
-export function oTongHop(p: Principal, f: FilterTongHop & { khoa: string; cot: string }):
-  { n: number; tieuDe: string; rows: MetricRow[]; bangLuot?: boolean; kieu?: 'luot' | 'bai-thuong'; knNhan?: string | null; nguong?: number | null; cachTinh?: string | null; chiNhanh?: string | null } {
+export function oTongHop(p: Principal, f: FilterTongHop & { khoa: string; cot: string }, goc: Principal = p):
+  { n: number; tieuDe: string; rows: MetricRow[]; bangLuot?: boolean; kieu?: 'luot' | 'bai-thuong'; knNhan?: string | null; nguong?: number | null; cachTinh?: string | null; chiNhanh?: string | null; chiDoc?: boolean } {
   /* PT-LOP-THUONG: tra cả cột Excel cũ (Checkpoint, Mini Test, Xử lý lớp thường) — đường / link cũ vẫn mở panel cũ, không lỗi. */
   /* Phân tích V2 · Chi nhánh lớp thường: ô "Đạt Test" = HỢP hai ô đạt của bảng (Progress "Đạt hết" + Final "Từ 70%") — cùng tập, không tính lại. */
   const hop = f.ct === 'thuong' && f.cot === 'dat-test' ? ['gk-dat', 'ck-dat'] : null;
   const cotDef = (cotExcel(f.ct) as CotTongHop[]).find((c) => c.khoa === (hop ? 'gk-dat' : f.cot));
   if (!cotDef) throw badRequest(`Cột "${f.cot}" không có trong bảng.`);
+  /* N218: BPXL xem được SỐ Case của bảng; danh sách Case (nội dung Case — N57) chỉ mở trong phạm vi Phân tích thật của người gọi (`goc`). */
+  if (cotDef.donVi === 'case' && goc !== p && !(f.branchId ? can(goc, PERMISSIONS.ANALYSIS_VIEW, { branchId: f.branchId }) : scopeFor(goc, PERMISSIONS.ANALYSIS_VIEW).all)) {
+    throw forbidden('Vai Xếp lịch xem được số Case, không mở danh sách Case.');
+  }
   const r = tinh(p, f);
   let tap: Tap | null = null; let luotEm: LuotEm | null = null; let nhanDong = '';
   if (f.khoa === 'tong') { tap = r.tongTap; luotEm = r.tongLuotEm; nhanDong = 'Tổng'; }
@@ -366,15 +370,17 @@ export function oTongHop(p: Principal, f: FilterTongHop & { khoa: string; cot: s
     : `${ids.length} ${nhanDonVi(cotDef.donVi, f.ct)} — ${cotDef.nhomCon ? `${NHAN_NHOM_CON[cotDef.nhomCon]} · ` : ''}${cotDef.nhan(f.ct)} · ${nhanDong}`;
   const rows = rowsFor(cotDef.donVi, ids);
   if (cotDef.donVi === 'case') return { n: ids.length, tieuDe, rows };
+  /* N218: BPXL xem ngoài chi nhánh gán (gồm "Tất cả") — hồ sơ HV / lớp / lượt đều 403 → panel chỉ đọc. */
+  const chiDoc = goc !== p && !(f.branchId ? can(goc, PERMISSIONS.ATTEMPT_VIEW, { branchId: f.branchId }) : scopeFor(goc, PERMISSIONS.ATTEMPT_VIEW).all);
   /* PT-LOP-THUONG (PR-2, mockup v13 A3): ô lớp thường (đều là ô bài) → bảng bài có điểm theo môn của chương trình. */
-  if (f.ct === 'thuong' && cotDef.donVi === 'dot-test') return panelBaiThuong(ids, tieuDe, cotDef.goiY ?? null, f.branchId);
+  if (f.ct === 'thuong' && cotDef.donVi === 'dot-test') return { ...panelBaiThuong(ids, tieuDe, cotDef.goiY ?? null, f.branchId), chiDoc };
   if (f.ct === 'thuong') return { n: ids.length, tieuDe, rows };   // Mini Test (đếm HV, chỉ còn ở Excel): panel cũ
   /* PT-PANEL (PR-1): mọi ô FT không phải Case → panel BẢNG có điểm. Ô lượt: chính lượt; ô đếm HV: lượt làm em vào ô (`luotEm`). */
   const em = luotEm?.get(f.cot);
   const luotCua = (id: number) => (cotDef.donVi === 'dot-test' ? id : em?.get(id)?.id ?? null);
   return {
     n: ids.length, tieuDe, rows: ganLuotDiem(p, rows, luotCua),
-    bangLuot: true, kieu: 'luot', knNhan: f.cot.startsWith('kn:') ? (KN_LUOT_CUA[f.cot.slice(3)] ? NHAN_KN_LUOT[KN_LUOT_CUA[f.cot.slice(3)]] : null) : null,
+    chiDoc, bangLuot: true, kieu: 'luot', knNhan: f.cot.startsWith('kn:') ? (KN_LUOT_CUA[f.cot.slice(3)] ? NHAN_KN_LUOT[KN_LUOT_CUA[f.cot.slice(3)]] : null) : null,
     cachTinh: cotDef.goiY ?? null, chiNhanh: tenChiNhanh(f.branchId),
   };
 }

@@ -21,7 +21,7 @@ export const duongXemViec = (key: string): string => {
  * nội dung của bước) · việc con · Nhật ký — cùng khối của khung việc chung (`KhungViecChung`), máy chủ tắt mọi cờ làm / sửa. Một GET khi mở.
  */
 export function PanelXemViec({ it, onDong }: { it: WorkItem; onDong: () => void }) {
-  const { data: g, error, reload } = useApi<KhoiGv>(duongXemViec(it.key), [it.key]);
+  const { data: g, error, reload } = useApi<KhoiGv & { blChiDoc?: boolean }>(duongXemViec(it.key), [it.key]);
   const hn = useHn();
   const lichSu = dongLichSuGiao(g, hn).sort((a, b) => b.luc.localeCompare(a.luc));
   const ai = g?.phuTrach.map((x) => x.ten).filter(Boolean).join(', ') || t('Head chi nhánh');
@@ -34,7 +34,7 @@ export function PanelXemViec({ it, onDong }: { it: WorkItem; onDong: () => void 
               việc, máy chủ gửi kèm) — chỉ khác: máy chủ tắt mọi cờ làm / sửa. */}
           <KhoiGiaoViec g={g} dat={() => {}} reload={reload} tenHv={it.studentName || undefined} moTaMacDinh={g.loai === 'phoi_hop' ? `${g.tieuDe}.` : undefined} />
           {g.tuyen ? <TuyenViec g={g} tuyen={g.tuyen} anCha dang={laBuocCua(g)} /> : <MucViecCon g={g} onDoi={reload} />}
-          <BinhLuanViec loai={g.loai} id={g.id} />
+          <BinhLuanViec loai={g.loai} id={g.id} qua={g.blChiDoc ? it.key.slice('xem_viec:'.length).split('|')[0] : undefined} />
           {lichSu.length > 0 && <LichSuGap menu muc so={lichSu.length} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
             <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
           </LichSuGap>}

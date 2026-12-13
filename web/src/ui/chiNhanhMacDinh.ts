@@ -18,6 +18,19 @@ export function nhoChiNhanh(uid: number | undefined, id: number | null): void {
   try { localStorage.setItem(khoaChiNhanh(uid), id ? String(id) : 'tat-ca'); } catch { /* không nhớ được thì thôi */ }
 }
 /**
+ * N218: chi nhánh của trang Phân tích. Chuyên viên Xếp lịch (`nav.chiTestSos`, xem mọi chi nhánh): không chọn = chi nhánh gán, "Tất cả" = `cn=all`
+ * (như Lịch Test). Vai khác: `cn` trên URL → mặc định chung.
+ */
+export function useChiNhanhPhanTich(): number | null {
+  const { session } = useSession();
+  const [params] = useSearchParams();
+  const macDinh = useChiNhanhMacDinh();
+  const cn = params.get('cn');
+  if (cn === 'all') return null;
+  if (cn) return Number(cn);
+  return session?.nav?.chiTestSos ? session.grants?.find((g) => g.role === 'scheduler' && g.branchId !== null)?.branchId ?? null : macDinh;
+}
+/**
  * Chi nhánh mặc định khi URL không có `cn` (và không trỏ một thẻ / lớp — `coDichLienKet`): lần tự chọn trước (còn trong quyền) → gợi ý của máy chủ (Quản lý/Quản trị) → `cuoi` → Tất cả.
  * Ô chi nhánh ẩn (≤ 1 chi nhánh) → null như hôm nay. Không ghi URL, không ghi localStorage — chỉ lần người dùng tự chọn mới nhớ.
  */

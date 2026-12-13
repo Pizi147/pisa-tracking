@@ -9,7 +9,7 @@ import { mondayOfDate, ngay, tuanLich } from '@shared/domain/index.ts';
 import { LichNho } from './LichNho.tsx';
 import { t } from '@shared/i18n/index.ts';
 /* TOC-DO-2511: chi nhánh mặc định / nhớ ở `chiNhanhMacDinh.ts` (App + badge dùng — gói đầu không kéo lịch); xuất lại cho nơi cũ. */
-export { docChiNhanhDaNho, nhoChiNhanh, useChiNhanhMacDinh } from './chiNhanhMacDinh.ts';
+export { docChiNhanhDaNho, nhoChiNhanh, useChiNhanhMacDinh, useChiNhanhPhanTich } from './chiNhanhMacDinh.ts';
 import { nhoChiNhanh } from './chiNhanhMacDinh.ts';
 
 export type Period = { id: number; code: string; weekStart: string; weekEnd: string; range: string };

@@ -80,7 +80,7 @@ export function Header({ viec, dem, so, onMoChuong }: { viec: ViecChuong | null 
   const nutTaiKhoan = useRef<HTMLButtonElement>(null);
   const idDs = useId();
   const { homNay, nhan } = useNgayNghiepVu();
-  const timGv = !!session?.nav?.analysis;
+  const timGv = !!session?.nav?.analysis && !session.nav.chiTestSos;
   const timDu = q.trim().length >= 2;
   /* Danh sách lớp trong phạm vi: đọc khi bắt đầu gõ tìm (TAI-NHANH: không đọc ở mỗi lần mở trang), useApi nhớ sẵn; lọc tại chỗ theo mã chuẩn hoá — gõ "ft101" ra MB FT 101. */
   /* N71 (chủ SP 25/11): kèm lớp đã kết thúc trong phạm vi (GV: lớp từng dạy) — mở lại lớp cũ để làm nốt việc / xem; xếp sau lớp đang chạy. */

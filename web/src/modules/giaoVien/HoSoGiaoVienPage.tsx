@@ -185,7 +185,7 @@ export function HoSoGiaoVienPage() {
             <div className="grid items-start gap-4 min-[1280px]:grid-cols-[minmax(0,1fr)_400px]">
               <div className="flex min-w-0 flex-col gap-4 max-[1279px]:order-2 min-[1280px]:row-span-2">
                 <KhoiCase data={data} homNay={homNay} onDoi={doiViec}
-                  linkPa={!gv.laChinhMinh && session?.nav?.analysis && data.phamVi.cn
+                  linkPa={!gv.laChinhMinh && session?.nav?.analysis && !session.nav.chiTestSos && data.phamVi.cn
                     ? { den: duongHieuQuaPaGv(data.phamVi.cn, gv.id, data.lop), chu: t('Hiệu quả PA của {ten} ›', { ten: tenGoi }) } : null} />
               </div>
               <div className="min-w-0 max-[1279px]:order-1"><KhoiViec gvId={gv.id} nguoiXem={nguoiXem} homNay={homNay} viec={viec} /></div>
