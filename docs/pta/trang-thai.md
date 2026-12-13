@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 13/12 — DỪNG ĐỂ CHỦ SP ĐỔI TÀI KHOẢN (mọi session con hết hạn mức tuần, hồi 7pm 13/12). Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878 #2879 #2881 #2883 #2885 #2886 (+ docs #2880 #2884 #2887). Thư mục chính ở main.
+Cập nhật: 13/12 tối — tài khoản mới, PTA Plan tiếp. Kế hoạch đợt 13/12 (chờ chủ SP duyệt): `docs/superpowers/specs/2026-12-13-n219-ra-soat-cong-viec/00-ke-hoach.md`. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878 #2879 #2881 #2883 #2885 #2886. Nhánh PTA: `docs/n219-ke-hoach-1312`.
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -12,7 +12,7 @@ Cập nhật: 13/12 — DỪNG ĐỂ CHỦ SP ĐỔI TÀI KHOẢN (mọi session
 | Cách deploy | `DEPLOY_2026-10.md` 15 dòng đầu + memory `cach-deploy` |
 | Luật một mã | `grep -n "^| N182 \|^| N183 \|^| N157 " plan.md` (đổi số) |
 | Lời chủ SP gần nhất | `grep -n "^| N19[0-9] " plan.md` |
-| Việc để sau | `grep -n "Việc để sau (09/12" plan.md` — ngoài 375 (chủ SP bỏ) đã làm hết |
+| Việc để sau | `grep -n "Việc để sau (13/12" plan.md` (đã xếp vào đợt 13/12) |
 | Tiến độ trên lớp (mới) | `server/src/classes/tienDoLop.ts` · `web/src/modules/classes/TienDoLop.tsx` · mockup `thiet-ke/v37/` |
 | Đợt vừa xong | `docs/superpowers/specs/2026-12-09-lam-not/` (khop-khac-*) |
 | PR / CI | `gh pr list` |
@@ -26,7 +26,7 @@ Cập nhật: 13/12 — DỪNG ĐỂ CHỦ SP ĐỔI TÀI KHOẢN (mọi session
 | #2882 N207/N208 người làm việc Case | n207-nguoi-lam-viec-a70c21 · claude/n207-nguoi-lam-viec-a70c21 (7a6004824, sạch) | Check 7001/7002, đỏ duy nhất banChinh PR-Z2 đã sửa (commit 7a6004824), chưa chạy lại riêng banChinh + prN207. Còn nháp | **CHẶN bởi N217** (Case lớp cũ giữ GV cũ): soát "chủ tạm" theo N217 trước; rồi chạy banChinh + prN207 → ready → chủ SP duyệt |
 | #2883 N204 C + N212 | — | ĐÃ MERGE 13/12 (check 7004 + kiểm sau rebase 506) | Giao PR D (N206 Q1–Q7) — nay mở được; 3 [XM] ở Việc để sau 13/12 |
 
-- MỚI chủ SP 13/12, CHƯA GIAO: N213 Case cũ kẹt khi lên lớp · N214 hồ sơ lệch lớp FT 12/13 · N215 việc Gọi PH Progress sinh sai · N216 việc thi thật đọc kết quả lần cũ · N217 LUẬT Case lớp cũ giữ GV cũ → huỷ / bàn giao · N218 phân tích SOS theo CN · N219 rà TOÀN BỘ logic Công việc + tuyến (gộp N213–N217, một session lớn Fable / Opus high, bảng nguồn việc × sự kiện HV, đếm trên bản chép). Ưu tiên N219 TRƯỚC mọi PR Công việc mới.
+- ĐỢT 13/12 (kế hoạch trên): luồng A N219 — A0 PTA đang rà (bảng nguồn việc × sự kiện HV, đếm bản chép 11/12) → chủ SP duyệt → session `n219` A1–A4 (N213 N215 N216 N217 + #2882 · N214 · N206 Q1–Q4 Q7 · migrate + Q6) · luồng B PR-TB3 Nhắc việc (song song) · luồng C N218 + BPXL bình luận 403 (song song). Prompt B, C ở mục 6 tệp kế hoạch.
 - Hàng check: trống — n207 chờ soát N217 (N219). Session cũ (id local_…): A 74415bbc · C ad99d2a5 · tb-may-chu ee87837c · tb-mockup b40b8b4d · n207 19fa966a — ở tài khoản mới không nhắn được, mở session mới trong worktree.
 - Không đẩy sang cloud: check cần bản chép thật `D:\Github\pisa-mig\mig.sqlite`, Playwright + phông cục bộ; WIP chưa commit nằm trên đĩa.
 - Thiết kế thông báo: `docs/superpowers/specs/2026-12-11-thong-bao-nhac-viec-design.md`. N206 Q6: dọn 128 Case thiếu mô tả > 14 ngày lúc deploy.
