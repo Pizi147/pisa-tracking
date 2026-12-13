@@ -23,7 +23,7 @@ import {
 import { dich, t } from '@shared/i18n/index.ts';
 import { gioVnNay, lucVn } from './gioVn.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { DaiChiXem, DongTheoDoi, HopNho, KhoiGiaoViec, dongLichSuGiao, useGiaoViec } from './KhoiGiaoViec.tsx';
+import { DaiChiXem, DongTheoDoi, HopNho, KhoiGiaoViec, dongLichSuGiao, hoanThanhGv, thaoTacChung, useGiaoViec } from './KhoiGiaoViec.tsx';
 import { PhanMeeting, useMeeting } from './PanelMeeting.tsx';
 import { KhoiTuyen, guiCoNoiDung, type Tuyen } from '../yThuc/KhoiTuyen.tsx';
 import { MucViecCon, TuyenViec, TuyenViecChinh, laBuocCua, useKhungCua } from './MucViecCon.tsx';
@@ -133,6 +133,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   /* N219 A5 · N206 Q4: mặc định cùng báo mọi việc khác của em (một lần gọi PH) — bỏ tích việc chưa báo. */
   const [khongCung, setKhongCung] = useState<ReadonlySet<number>>(new Set());
   const cung = (v?.cungEm ?? []).filter((x) => !khongCung.has(x.id)).map((x) => x.id);
+  const cungDaGui = useRef<readonly number[]>([]);
   const eLo = useEmBaoPh(it.viecId ?? 0, it.studentId, it.studentName, emLo, (doi) => { if (!doi) reloadEm(); else { reload(); gv.reload(); onDaLam(); } }, cung);
   const [kq, setKq] = useNhap<KetQuaBaoPh | ''>('kq', '');
   const [ngay, setNgay] = useNhap('ngay', hn);
@@ -283,26 +284,35 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
       {ph.sdt && <span className="tabular-nums text-[color:var(--text)]">{sdtDoc(ph.sdt)}</span>}
     </p>
   ) : null;
+  /* N219 A5 · N206 Q4: "Cùng báo" — panel lô (Xong) và panel việc lẻ (Đang làm ⇄ Hoàn thành) dùng chung một khối. */
+  const khoiCung = v.cungEm?.length ? (
+    <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
+      <legend className="mb-1 p-0 text-[13px] font-semibold">{t('Cùng báo trong lần gọi này')}</legend>
+      {v.cungEm.map((x) => (
+        <label key={x.id} className="flex min-h-[44px] items-center gap-2 text-[13px] sm:min-h-[28px]">
+          <input type="checkbox" checked={!khongCung.has(x.id)} onChange={(ev) => setKhongCung((s) => { const n = new Set(s); if (ev.target.checked) n.delete(x.id); else n.add(x.id); return n; })} />
+          <span className="min-w-0 flex-1">{t('Trao đổi với PH · {bac}', { bac: dich(x.nguon) })}</span>
+          {x.han && <ChipHan chuThuong loai="viec-van-hanh" han={x.han} />}
+        </label>
+      ))}
+    </fieldset>
+  ) : null;
   const khoi = gv.g && (laLo
     ? <>
       <KhoiGiaoViec tenHv={it.studentName} g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={daiDoi} anChu
         oHt={emLo ? <DauEmBaoPh e={eLo} ten={it.studentName} coThe={emLo.coThe} bo={emLo.trangThai === 'bo'} nhan /> : null} />
       {emLo ? <ThanEmBaoPh le e={eLo} em={emLo} ten={it.studentName} nguon={emLo.lopMoi ? t('Chuyển lớp') : dich(ve?.split(' · ')[0] ?? '')} viecId={v.id}
         goiY={emLo.lopMoi ? t('PH đã nắm lịch lớp mới chưa, hỏi gì') : t('PH nói gì, hẹn gì, cần trung tâm làm gì')} onDaBo={() => { reloadEm(); reload(); onDaLam(); }}
-        truocChan={emLo.coThe && !eLo.xong && v.cungEm?.length ? (
-          <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
-            <legend className="mb-1 p-0 text-[13px] font-semibold">{t('Cùng báo trong lần gọi này')}</legend>
-            {v.cungEm.map((x) => (
-              <label key={x.id} className="flex min-h-[44px] items-center gap-2 text-[13px] sm:min-h-[28px]">
-                <input type="checkbox" checked={!khongCung.has(x.id)} onChange={(ev) => setKhongCung((s) => { const n = new Set(s); if (ev.target.checked) n.delete(x.id); else n.add(x.id); return n; })} />
-                <span className="min-w-0 flex-1">{t('Trao đổi với PH · {bac}', { bac: dich(x.nguon) })}</span>
-                {x.han && <ChipHan chuThuong loai="viec-van-hanh" han={x.han} />}
-              </label>
-            ))}
-          </fieldset>
-        ) : null} /> : <Skeleton rows={3} />}
+        truocChan={emLo.coThe && !eLo.xong ? khoiCung : null} /> : <Skeleton rows={3} />}
     </>
-    : <KhoiGiaoViec tenHv={it.studentName} moTaMacDinh={moTaMd} sauMoTa={phGon} g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={daiDoi} gon={laMeeting} anTheoDoi={laMeeting} />);
+    : <KhoiGiaoViec tenHv={it.studentName} moTaMacDinh={moTaMd} sauMoTa={phGon} g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={daiDoi} gon={laMeeting} anTheoDoi={laMeeting}
+      sauDau={moi && gv.g.hoanThanh?.coThe && !gv.g.hoanThanh.xong ? khoiCung : null}
+      thaoTac={laMeeting ? undefined : { ...thaoTacChung, hoanThanh: (g, xong) => {
+        /* Hoàn tác / Mở lại: các việc đã cùng báo rời `cungEm` sau khi lưu → nhớ lô của lần bấm Hoàn thành. */
+        const ds = xong ? cung : cungDaGui.current;
+        cungDaGui.current = xong ? cung : [];
+        return hoanThanhGv(g, xong, ds.length ? { cung: ds } : {});   // danh sách: T8 tải lại khi đóng panel (`lamMoiGiaoViec` sau Hoàn thành)
+      } }} />);
   const than = (
       <div className={`relative flex flex-col gap-4 ${nhung ? '' : 'pt-4'}`}>
         {chiXem && gv.g && !nhung && <DaiChiXem g={gv.g} onBo={onDong} />}

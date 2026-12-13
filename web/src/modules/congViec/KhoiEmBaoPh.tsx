@@ -48,6 +48,7 @@ export function useEmBaoPh(viecId: number, studentId: number | null | undefined,
   const [dangXong, setDangXong] = useState(false);
   const [loiXong, setLoiXong] = useState<string | null>(null);
   const dangLuu = useRef<Promise<boolean> | null>(null);
+  const daGui = useRef<readonly number[]>([]);
   const doi = chu.trim() !== (luu ?? '').trim();
   useBaoDangSua(doi);
   /* Máy chủ vừa trả bản mới (tải lại lô): theo máy chủ — trừ chữ đang gõ chưa lưu (không mất chữ). */
@@ -75,7 +76,7 @@ export function useEmBaoPh(viecId: number, studentId: number | null | undefined,
     dangLuu.current = p;
     return p;
   };
-  const datXong = async (bat: boolean, choHoanTac = true, ds: readonly number[] = cung) => {
+  const datXong = async (bat: boolean, choHoanTac = true, ds: readonly number[] = bat ? cung : daGui.current) => {
     if (dangXong) return;
     setLoiXong(null);
     if (bat && !(await (dangLuu.current ?? ghi()))) return;   // chữ chưa lưu được → không xong (lý do ở nút)
@@ -84,6 +85,7 @@ export function useEmBaoPh(viecId: number, studentId: number | null | undefined,
       await api.post(`/giao-viec/bao_ph/${viecId}/hoan-thanh`, { ...(bat ? { xong: true, ngay: ngay || homNay } : { xong: false }), ...(ds.length && { cung: ds }) });
       if (ds.length) for (const k of KHOA_BAO_PH) invalidate(k);
       const nb = bat ? ngay || homNay || null : null;
+      daGui.current = bat ? ds : [];   // Mở lại sau đó: cả lô vừa cùng báo (đã rời `cungEm`)
       setXong(bat); setNgayBao(nb); setTt(null);
       lamMoiGiaoViec(studentId); onDoi(true, bat, nb);
       const so = ds.length ? ` · ${t('{n} việc', { n: ds.length + 1 })}` : '';
