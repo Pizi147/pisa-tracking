@@ -109,7 +109,7 @@ import { migratePrCvM2 } from './migrate/prCvM2.ts';
 import { migratePrTheoDoiViec } from './migrate/prTheoDoiViec.ts';
 import { migratePrKhanCap } from './migrate/prKhanCap.ts';
 import { migratePrKhanDong } from './migrate/prKhanDong.ts';
-import { migratePrChuongTinBo, migratePrTb2NgayChuyen } from './migrate/prChuongTinBo.ts';
+import { migratePrChuongTinBo, migratePrTb2NgayChuyen, migratePrTb3TinCu } from './migrate/prChuongTinBo.ts';
 import { migratePrN91 } from './migrate/prN91.ts';
 import { migratePrN134 } from './migrate/prN134.ts';
 import { migratePrDauVao } from './migrate/prDauVao.ts';
@@ -671,6 +671,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrChuongTinBo(conn, applied));
   /* PR-TB2 (N209 4.5): một lần — tin cũ chưa đọc → đã đọc lúc lên bản (khoá demo_config `tb2_ngay_chuyen`). */
   buoc(() => migratePrTb2NgayChuyen(conn, applied));
+  /* PR-TB3 B2: một lần — tin chưa đọc tạo trước lúc lên bản quá 7 ngày → đã đọc (số chuông = tin chưa đọc; khoá demo_config `tb3_tin_cu`). */
+  buoc(() => migratePrTb3TinCu(conn, applied));
   /* N126 ㉓: mini_test.so_cau_dung / so_cau_tong (số câu GV gõ). */
   buoc(() => migratePrMiniTestCau(conn, applied));
   /* Tuyến quá hạn PR-B: (một lần) KQ thi thật đã quá hạn mới lúc lên bản → hạn từ ngày lên bản; khoá giữ ngày lên bản (Khai bậc). */

@@ -20,7 +20,7 @@ export async function runPrChuongV2Tests(t: any) {
   const { loadPrincipal } = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const tb: any = await import('../platform/thongBao.ts');
-  const { migratePrChuongTinBo } = await import('../migrate/prChuongTinBo.ts');
+  const { migratePrChuongTinBo, migratePrTb3TinCu, KHOA_TB3 } = await import('../migrate/prChuongTinBo.ts');
   const { demoToday } = await import('../demoConfig.ts');
   const gvMod = await import('../worklist/giaoViec.ts');
   const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -97,6 +97,29 @@ export async function runPrChuongV2Tests(t: any) {
     assert(/openMenu === 'notif' && <HopChuong /.test(hd), 'hộp (và GET /notifications) chỉ gắn khi chuông mở');
     assert(!hop.includes("'/my-work'") && hop.includes("useApi<any[]>('/notifications')") && !hop.includes('localStorage'), 'HopChuong chỉ GET /notifications, không còn "đã thấy" ở máy');
     assert(/<Header viec=\{viecGv\} chuaDoc=\{viecGv\?\.tinMoi\?\.n\} \/>/.test(app), 'App truyền số tin chưa đọc của bản badge');
+  });
+
+  check('TB3 B2 · migrate `prTb3TinCu`: MỘT LẦN, tin chưa đọc quá 7 ngày → đã đọc (không xoá); tin ≤ 7 ngày + tin đã đọc giữ nguyên; chạy lại không đổi', () => {
+    const u = (conn.prepare(`SELECT id FROM users WHERE status = 'active' ORDER BY id LIMIT 1`).get() as any).id as number;
+    const ngay = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
+    conn.exec('BEGIN IMMEDIATE');
+    try {
+      conn.prepare('DELETE FROM demo_config WHERE key = ?').run(KHOA_TB3);
+      conn.prepare('DELETE FROM notifications WHERE user_id = ?').run(u);
+      const them = (k: string, tao: string, doc: string | null) => conn.prepare(`INSERT INTO notifications (user_id, kind, title, dedup_key, read_at, created_at) VALUES (?, 'giao_viec', 'TB3', ?, ?, ?)`).run(u, k, doc, tao);
+      them('cu', ngay(8), null); them('cu-viec', ngay(30), null); them('moi', ngay(6), null); them('da-doc', ngay(30), '2026-11-01');
+      const tong = (conn.prepare('SELECT COUNT(*) AS n FROM notifications').get() as any).n;
+      const ap: string[] = [];
+      migratePrTb3TinCu(conn, ap);
+      const r = Object.fromEntries((conn.prepare('SELECT dedup_key AS k, read_at AS d FROM notifications WHERE user_id = ?').all(u) as any[]).map((x) => [x.k, x.d]));
+      assert(r.cu && r['cu-viec'] && r.moi === null && r['da-doc'] === '2026-11-01', 'đánh dấu: ' + JSON.stringify(r));
+      assert((conn.prepare('SELECT COUNT(*) AS n FROM notifications').get() as any).n === tong, 'không xoá tin');
+      assert(ap.length === 1 && /quá 7 ngày/.test(ap[0]) && conn.prepare('SELECT 1 FROM demo_config WHERE key = ?').get(KHOA_TB3), 'ghi khoá + báo: ' + ap.join(' | '));
+      them('cu-sau', ngay(9), null);   // tin cũ xuất hiện sau lần chạy (vd chép dữ liệu) — đã có khoá thì không đụng
+      const lai: string[] = [];
+      migratePrTb3TinCu(conn, lai);
+      assert(!lai.length && (conn.prepare(`SELECT read_at AS d FROM notifications WHERE user_id = ? AND dedup_key = 'cu-sau'`).get(u) as any).d === null, 'chạy lại không đổi');
+    } finally { conn.exec('ROLLBACK'); }
   });
 
   check('TB3 B2 · link tin việc: người PHỤ TRÁCH mở `?viec=<khoá dòng>`, người theo dõi `?theo-doi=`; quá hạn ≥ 7 ngày `?theo-doi=loai:id` (tham số trang đọc thật)', () => {
