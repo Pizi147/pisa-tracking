@@ -39,6 +39,7 @@ Không bỏ thao tác nào.
      - QL bỏ đợt Progress: việc của các lớp đó sinh ngay.
      - Mỗi đêm `doiChieuSo` (lượt đầu) gọi `sinhViecTvvChoBc(null)`: bắt ca HV rời lớp và ca HV bỏ đợt.
      - Điểm thả: quá hạn đợt Progress `NGAY_THA_CHO_BC` = 7 ngày mà Báo cáo PH vẫn thiếu thì việc TVV sinh luôn (GV không viết không chặn TVV).
+   - DB dựng mới ghi sẵn khoá `pr_baoph0_da_chay`: migrate BAOPH-0 (một lần) không sinh việc theo điểm thả. Việc đó là phần của lượt đêm.
    - Không thêm nút, không đổi màn.
 2. **Q2 migrate chạy MỘT lần** (khoá `pr_n206_q2_da_chay`; DB dựng mới đã ghi sẵn khoá). Phần Kết quả meeting sinh sau deploy mà Hoàn tác Xếp lịch cố ý giữ sẽ không bị gỡ.
 3. **`bcProgressDuLo` tính theo lô.**
