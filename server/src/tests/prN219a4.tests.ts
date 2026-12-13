@@ -6,7 +6,7 @@
  *  A4-4 · migrate một lần cho lộ trình đang Học tiếp (trước bản sửa): hạn tính lại từ ngày chọn, chạy lại không đổi
  *  A4-5 · "Việc đã xong" giữ việc của MỌI lần thi (KQ + Bước tiếp lần 1 đọc từ `thi_that_lich_su`) — không mất dòng lần trước sau Học tiếp (số câu: đo ở tocDo)
  *  A4-6 · (rà #2896 ①) khoá `hanLuc` riêng từng lộ trình — migrate hai lộ trình rồi Hoàn tác một: hạn + nhật ký lộ trình kia giữ
- *  A4-7 · (rà #2896 ②) Hoàn tác Học tiếp giữ KQ lần sau → Việc đã xong không còn "Chọn bước tiếp" của lựa chọn đã huỷ (không đếm hai lần)
+ *  A4-7 · (rà #2896 ②) Hoàn tác Học tiếp giữ KQ lần sau → Việc đã xong + Phân tích Thi thật không còn "Chọn bước tiếp" / "Học tiếp" của lựa chọn đã huỷ (không đếm hai lần)
  *  A4-8 · (rà #2896 ③) migrate ghi khoá ngay lần chạy đầu (kể cả không đổi gì) — lần deploy sau không quét lại
  */
 export async function runPrN219a4Tests(t: any) {
@@ -23,6 +23,7 @@ export async function runPrN219a4Tests(t: any) {
   const { getConfig, setConfig } = await import('../demoConfig.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const vx: any = await import('../phanTich/viecDaXong.ts');
+  const kqThi: any = await import('../phanTich/ketQuaThi.ts');
 
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -218,6 +219,9 @@ export async function runPrN219a4Tests(t: any) {
     assert(ls(a.cy).length === 1, 'KQ lần trước ở lại lịch sử (giữ KQ lần sau)');
     const sauHoan = xong(a.cy);
     assert(JSON.stringify(sauHoan) === JSON.stringify(['thi_that|2026-11-20']), `sau Hoàn tác (không còn Bước tiếp đã huỷ): ${JSON.stringify(sauHoan)}`);
+    /* Phân tích Thi thật cùng nguồn: lần 1 vẫn là một dòng KQ, nhưng không còn bước tiếp "Học tiếp" đã huỷ */
+    const pt = kqThi.thiThatTrongKhoang(null, { tu: '2026-11-01', den: '2026-11-30' }, { boQuyen: true }).map((r: any) => r.dong).filter((r: any) => r.cycleId === a.cy);
+    assert(pt.length === 1 && pt[0].buocTiep === null, `Phân tích sau Hoàn tác giữ KQ: ${JSON.stringify(pt.map((r: any) => ({ buocTiep: r.buocTiep, ngayChon: r.ngayChon })))}`);
     ngay('2026-12-13');
     kq(a.cy, '2026-12-12', 7, 6.5, 6, 6.5);
     ngay('2026-12-14');

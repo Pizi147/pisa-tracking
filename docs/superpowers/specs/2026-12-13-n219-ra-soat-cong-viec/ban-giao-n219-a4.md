@@ -44,5 +44,5 @@ Session code `n219-a4` · nhánh `claude/n219-a4-c14055` · Opus 5.5 high. Cập
 - ② Hoàn tác Học tiếp giữ KQ lần sau → dòng lịch sử đánh dấu `cot_json._huyChon`; Việc đã xong 9b bỏ "Chọn bước tiếp" của dòng đó (còn KQ). A4-7.
 - ③ migrate ghi khoá ngay lần chạy đầu (kể cả không đổi gì). A4-8.
 - Mốc migrate giữ = ngày chọn (việc đã hiện từ đó; trễ thật vẫn báo trễ) — chú thích sửa, ghi mô tả PR.
-- Chưa sửa (ngoài phạm vi, báo PTA): `phanTich/ketQuaThi.ts:167` đọc mọi dòng lịch sử là bước tiếp "Học tiếp" — dòng `_huyChon` vẫn hiện Học tiếp ở Phân tích.
+- Phân tích Thi thật (`phanTich/ketQuaThi.ts` `SQL_THI_THAT`, PTA bảo sửa luôn): dòng `_huyChon` vẫn là một dòng KQ nhưng không bước tiếp "Học tiếp" — cùng nguồn với 9b. A4-7.
 
