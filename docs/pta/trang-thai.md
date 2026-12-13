@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 13/12 — DỪNG ĐỂ CHỦ SP ĐỔI TÀI KHOẢN (mọi session con hết hạn mức tuần, hồi 7pm 13/12). Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878 #2879 #2881 #2886 (+ docs #2880 #2884 #2887). Thư mục chính ở main.
+Cập nhật: 13/12 — DỪNG ĐỂ CHỦ SP ĐỔI TÀI KHOẢN (mọi session con hết hạn mức tuần, hồi 7pm 13/12). Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878 #2879 #2881 #2883 #2885 #2886 (+ docs #2880 #2884 #2887). Thư mục chính ở main.
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -21,13 +21,13 @@ Cập nhật: 13/12 — DỪNG ĐỂ CHỦ SP ĐỔI TÀI KHOẢN (mọi session
 | PR | Worktree (.claude/worktrees/) · nhánh | Trạng thái | Việc tiếp |
 |---|---|---|---|
 | #2881 mockup Nhắc việc (N209/N211) | — | ĐÃ MERGE 13/12 (chủ SP duyệt), session archive | Giao PR-TB3 code nút + hộp + pop-up + chuông theo `thiet-ke/2026-12-12-nhac-viec/` SAU khi TB2 #2886 merge |
-| #2885 N204 A2 tuần MT gốc | n204-sua-nhanh-f42104 · claude/n204-a2-tuan-goc | ĐANG SỬA theo thiết kế chủ SP duyệt 13/12 (plan N204 dòng "Chủ SP 13/12"): 15 tệp CHƯA COMMIT trong worktree | Làm nốt: DOI_TUAN_GOC chỉ vắng / tạm nghỉ / lớp lùi giữ gốc; ô MT form cũ (gốc đậm, bù thường, chip vắng nét đứt); điền ngược + đo bản chép; prN204TuanGoc; ảnh 1440+375 ca 5–8 → check → chủ SP duyệt |
+| #2885 N204 A2 tuần MT gốc | — | ĐÃ MERGE 13/12 (check 7002), session archive | — |
 | #2886 TB2 phân loại tin (N209) | — | ĐÃ MERGE 13/12 (check đạt 6998); luật cũ L43/L44/L44a/LG-11/K5-16 đã ghi "Thay bởi N209" | Giao PR-TB3 code Nhắc việc theo mockup #2881 |
 | #2882 N207/N208 người làm việc Case | n207-nguoi-lam-viec-a70c21 · claude/n207-nguoi-lam-viec-a70c21 (7a6004824, sạch) | Check 7001/7002, đỏ duy nhất banChinh PR-Z2 đã sửa (commit 7a6004824), chưa chạy lại riêng banChinh + prN207. Còn nháp | **CHẶN bởi N217** (Case lớp cũ giữ GV cũ): soát "chủ tạm" theo N217 trước; rồi chạy banChinh + prN207 → ready → chủ SP duyệt |
-| #2883 N204 C tuyến chuyển lớp + N212 | awesome-euclid-ff3ff8 · claude/awesome-euclid-ff3ff8 | Đang làm N212 (Quay lại + khối Tuyến ở mọi việc con): 14 tệp CHƯA COMMIT. Chưa check | Làm nốt → ảnh cặp → check → chủ SP duyệt. PR D (N206 Q1–Q7) giao SAU khi C merge (đụng lienPhongBan.ts) |
+| #2883 N204 C + N212 | — | ĐÃ MERGE 13/12 (check 7004 + kiểm sau rebase 506) | Giao PR D (N206 Q1–Q7) — nay mở được; 3 [XM] ở Việc để sau 13/12 |
 
 - MỚI chủ SP 13/12, CHƯA GIAO: N213 Case cũ kẹt khi lên lớp · N214 hồ sơ lệch lớp FT 12/13 · N215 việc Gọi PH Progress sinh sai · N216 việc thi thật đọc kết quả lần cũ · N217 LUẬT Case lớp cũ giữ GV cũ → huỷ / bàn giao · N218 phân tích SOS theo CN · N219 rà TOÀN BỘ logic Công việc + tuyến (gộp N213–N217, một session lớn Fable / Opus high, bảng nguồn việc × sự kiện HV, đếm trên bản chép). Ưu tiên N219 TRƯỚC mọi PR Công việc mới.
-- Hàng check (cả máy một lượt): A2 (đang chạy 13/12) → C → n207 (sau soát N217). Session cũ (id local_…): A 74415bbc · C ad99d2a5 · tb-may-chu ee87837c · tb-mockup b40b8b4d · n207 19fa966a — ở tài khoản mới không nhắn được, mở session mới trong worktree.
+- Hàng check: trống — n207 chờ soát N217 (N219). Session cũ (id local_…): A 74415bbc · C ad99d2a5 · tb-may-chu ee87837c · tb-mockup b40b8b4d · n207 19fa966a — ở tài khoản mới không nhắn được, mở session mới trong worktree.
 - Không đẩy sang cloud: check cần bản chép thật `D:\Github\pisa-mig\mig.sqlite`, Playwright + phông cục bộ; WIP chưa commit nằm trên đĩa.
 - Thiết kế thông báo: `docs/superpowers/specs/2026-12-11-thong-bao-nhac-viec-design.md`. N206 Q6: dọn 128 Case thiếu mô tả > 14 ngày lúc deploy.
 - ~18/12: xoá DB Turso `pisatracking-261210` — chủ SP tự làm. Đợt tốc độ tiếp: chờ log Netlify 24h sau deploy.
