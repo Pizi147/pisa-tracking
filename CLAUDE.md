@@ -47,6 +47,9 @@ Tệp này tự nạp vào mọi session của repo (planning, code, worktree), 
   đưa một khuyến nghị kèm lý do, không bày nhiều lựa chọn.
 - Với chủ SP: phân biệt hiện trạng đã kiểm / lỗi chủ SP báo / yêu cầu đã chốt / đề xuất / câu hỏi. "Đề xuất", "cân nhắc" ≠ đã duyệt. Luật nghiệp vụ không tự đổi.
 
+## Bộ câu hỏi logic (chủ SP 14/12, N222)
+- PR đụng Công việc / tuyến / sinh việc / chuông / sự kiện HV / quyền / migrate: prompt ghi nhóm câu, mô tả PR có bảng `mã câu | trả lời | phép kiểm` theo `docs/pta/cau-hoi-logic.md`; câu [M] phải có phép kiểm, [B] có ảnh / log bấm thử.
+
 ## Skill `karpathy-guidelines` (chủ SP cài 11/10)
 - Dùng ở MỌI session có viết / sửa / rà code hoặc viết kế hoạch PR (prompt PR phải ghi tên skill): nghĩ trước khi làm, nêu giả định, chọn cách đơn giản nhất, sửa đúng chỗ cần sửa,
   có tiêu chí kiểm được. Đi cùng `ponytail` (không thay); mâu thuẫn thì theo thứ tự mục "Khi các nguồn mâu thuẫn" ở trên.

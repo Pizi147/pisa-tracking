@@ -29,7 +29,7 @@ Cập nhật: 14/12 tối — đợt N219 + N221 + N222. Prompt: `docs/superpowe
 
 - Hàng check (cả máy MỘT): A2 (sau A1/A4 merge) → B1 sửa ① → N218 bấm thử → N220.
 - #2882 nháp: ĐÓNG khi PR A2 mở.
-- N222 (chủ SP 14/12): rà panel `03-ra-panel-viec.md` (5 lệch: ① ④ ⑤ → TB3 · ② ③ + Quay lại tuyến vi phạm → A3). Bộ câu hỏi logic A–I: nháp đã gửi chủ SP, CHỜ DUYỆT → `docs/pta/cau-hoi-logic.md` + phép kiểm bất biến + kịch bản bấm thử.
+- N222: chủ SP DUYỆT bộ câu hỏi 14/12 → `docs/pta/cau-hoi-logic.md` + mục CLAUDE.md (mọi prompt PR từ nay ghi nhóm câu). Lệch ① ④ ⑤ → TB3 · ② ③ → A3. N222-K (bất biến + bấm thử) giao session mới, Sonnet.
 
 ## Quyết định PTA / chủ SP đợt này (chưa có chỗ khác)
 - (a) GV cũ mất vai → theo khuôn: Head làm thay kỳ cuối (đảo Rà #2683 (1), vì trái N140).
