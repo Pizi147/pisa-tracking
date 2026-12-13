@@ -134,7 +134,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
   const [chuoi, setChuoi] = useState<{ id: number; ten: string; truoc: number }[]>([]);
   useEffect(() => setChuoi([]), [taskId]);
   const idMo = chuoi.length ? chuoi[chuoi.length - 1].id : taskId;
-  const { data: tai, loading, reload } = useApi<any>(idMo ? `/mgmt-tasks/${idMo}` : null, [idMo]);
+  const { data: tai, loading, error: loiTai, reload } = useApi<any>(idMo ? `/mgmt-tasks/${idMo}` : null, [idMo]);
   /* Bản máy chủ vừa trả sau thao tác (PATCH trả chi tiết) — vẽ ngay, không GET lại. */
   const [ban, setBan] = useState<any>(null);
   useEffect(() => setBan(null), [tai]);
@@ -240,6 +240,8 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
       quyChe={data?.viewer?.canUpdate && !dong(data.progress) ? (lap && !lap.dung ? quyCheViecLap({ ky: chuLap(lap), khoang: null }) : quyCheViecGiao()) : null}
       chan={{ huy: { nhan: t('Đóng'), onClick: onClose }, huyPhai: true, trai: <TrangThaiLuu tt={luu?.tt ?? null} loi={luu?.loi} /> }}>
       {loading && !data && <div className="pt-3"><Skeleton rows={6} /></div>}
+      {/* N220: việc con người khác trong hệ — không mở được nội dung, vẫn bình luận được (khối tự ẩn khi không có quyền). */}
+      {loiTai && !data && <div className="space-y-3 pt-3.5"><p className="m-0 text-[13px] text-dim" role="status">{loiTai.message}</p><BinhLuanViec loai="van_hanh" id={idMo} /></div>}
       {data && (
         <div className="space-y-4 pt-3.5">
           {/* N204 ④ (L16): việc con giao tay → "‹ Quay lại việc chính" trên đầu panel (cùng kiểu việc con của tuyến). */}

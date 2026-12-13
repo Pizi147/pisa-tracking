@@ -325,8 +325,8 @@ export async function runPrBpxlTests(t: any) {
       assert(JSON.stringify((await ds(`&cot=luot&branchId=${MB}`)).json).includes('luotDiem'), 'CN mình (Lead TVV) vẫn thấy điểm');
     });
 
-    /* Rà bảo mật PTA: qua tuyến CHỈ Bàn giao / Trao đổi với PH, và chỉ khi được đọc nội dung CHÍNH việc đó — BPXL xem khung tuyến không kèm quyền đó. */
-    await checkAsync('N218-4 · BPXL: bình luận qua tuyến (?tuyen=) — được đọc nội dung bước → 200; không → 403 (CN mình lẫn CN khác; phối hợp SOS); "@" ở việc X không mở việc Y', async () => {
+    /* N220 thay lối phụ N218 `?tuyen=`: một cổng theo hệ việc. BPXL chỉ xem được khung tuyến (không việc nào trong hệ) thì vẫn 403. */
+    await checkAsync('N220 (thay N218-4) · BPXL ngoài hệ 403 (tham số ?tuyen= bị bỏ qua); theo dõi việc chính SOS → bình luận Phối hợp được nhưng không mở khối việc; "@" ở việc X không mở việc đứng lẻ Y', async () => {
       const ty: any = await import('../yThuc/tuyen.ts');
       xoaNho();
       const tuyen = ty.dungTuyenLo(loadPrincipal(idMb), all(`SELECT 'chuyen_lop' AS loai, CAST(id AS TEXT) AS khoa FROM lenh_chuyen_lop`));
@@ -339,17 +339,7 @@ export async function runPrBpxlTests(t: any) {
         const r = await goi('GET', `/binh-luan/${x.loai}/${x.id}?tuyen=${x.tuyen}`, ck);
         assert(r.status === 403, `${x.loai}:${x.id} qua tuyến: ${r.status} ${r.json?.error ?? JSON.stringify(r.json).slice(0, 80)}`);
       }
-      /* Ca ĐỌC ĐƯỢC: người đã ghi "Chưa liên hệ được" (có mặt ở bước) nhưng việc không còn của họ — cổng việc 403, qua tuyến đọc được. */
-      const cu = ds.find((v) => v.loai === 'bao_ph' && !one(`SELECT 1 AS x FROM viec_bao_ph_lan WHERE viec_id = ? AND ket_qua != 'da_bao'`, v.id))!;
-      const ckCu = await vao(idAll);
-      try {
-        conn.prepare(`INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_boi, ghi_luc) VALUES (?, 'chua_lien_he', ?, ?, ?)`)
-          .run(cu.id, new Date().toISOString().slice(0, 10), idAll, new Date().toISOString());
-        xoaNho();
-        const [thang, qua] = [await goi('GET', `/binh-luan/bao_ph/${cu.id}`, ckCu), await goi('GET', `/binh-luan/bao_ph/${cu.id}?tuyen=${cu.tuyen}`, ckCu)];
-        assert(thang.status === 403 && qua.status === 200, `người giữ cũ: cổng việc ${thang.status} · qua tuyến ${qua.status} ${qua.json?.error ?? ''}`);
-      } finally { conn.prepare(`DELETE FROM viec_bao_ph_lan WHERE viec_id = ? AND ghi_boi = ?`).run(cu.id, idAll); xoaNho(); }
-      /* Phối hợp SOS: BPXL có mặt trong tuyến (theo dõi việc chính) thấy khung — trao đổi GVCN–GVBM không mở (N57 / N63 ⑤). */
+      /* Phối hợp SOS: BPXL theo dõi việc chính "SOS · {HV}" = người trong hệ → bình luận được (N220 thay N57 / N63 ⑤ ở phần bình luận), nội dung việc vẫn 403. */
       const { laViecTvvBaoPh } = await import('../../../shared/domain/sos.ts');   // dòng nguồn của TVV không phải việc `phoi_hop` (400)
       const ph = all(`SELECT id, attempt_id a, kind FROM sos_coordination_actions WHERE status = 'pending' AND kind NOT LIKE 'meeting%' ORDER BY id`).find((x) => !laViecTvvBaoPh(x.kind));
       const ckAll = await vao(idAll);
@@ -358,17 +348,19 @@ export async function runPrBpxlTests(t: any) {
         xoaNho();
         const khung = await goi('GET', `/tuyen/phoi_hop/${ph.a}`, ckAll);
         assert(khung.status === 200, `khung tuyến SOS: ${khung.status} ${khung.json?.error}`);
-        const r = await goi('GET', `/binh-luan/phoi_hop/${ph.id}?tuyen=phoi_hop:${ph.a}`, ckAll);
-        assert(r.status === 403, `phoi_hop qua tuyến: ${r.status} ${r.json?.error}`);
+        const [r, khoi] = [await goi('GET', `/binh-luan/phoi_hop/${ph.id}`, ckAll), await goi('GET', `/giao-viec/phoi_hop/${ph.id}`, ckAll)];
+        assert(r.status === 200 && khoi.status === 403, `bình luận ${r.status} ${r.json?.error ?? ''} · khối việc ${khoi.status}`);
       } finally { conn.prepare('DELETE FROM viec_theo_doi WHERE user_id = ?').run(idAll); }
-      /* "@" ở Bàn giao X → vào Theo dõi X, đọc X; Trao đổi với PH (việc khác) vẫn 403. */
-      const x = ds.find((v) => v.loai === 'ban_giao')!; const y = ds.find((v) => v.loai === 'bao_ph')!;
+      /* "@" ở Bàn giao X → vào Theo dõi X, đọc X; Trao đổi với PH không cùng việc chính vẫn 403. */
+      const x = ds.find((v) => v.loai === 'ban_giao')!; /* Bàn giao là việc chung của lớp nguồn: Y phải thuộc lớp nguồn KHÁC mới ngoài hệ. */
+      const y = ds.find((v) => v.loai === 'bao_ph' && one(`SELECT l.lop_nguon_id n FROM viec_bao_ph b JOIN lenh_chuyen_lop l ON l.id = b.lenh_chuyen_id WHERE b.id = ?`, v.id)?.n !== x.id)!;
+      assert(y, `seed: cần Trao đổi với PH của lớp nguồn khác lớp ${x.id}`);
       const truoc = one('SELECT COALESCE(MAX(id), 0) i FROM viec_binh_luan').i as number;
       try {
         const g = await goi('POST', `/binh-luan/${x.loai}/${x.id}`, await vao(P.admin.userId), { noiDung: 'N218 nhắc', nhac: [idAll] });
         assert(g.status === 200, `admin "@": ${g.status} ${g.json?.error}`);
         xoaNho();
-        const [rx, ry] = [await goi('GET', `/binh-luan/${x.loai}/${x.id}`, ckAll), await goi('GET', `/binh-luan/${y.loai}/${y.id}?tuyen=${y.tuyen}`, ckAll)];
+        const [rx, ry] = [await goi('GET', `/binh-luan/${x.loai}/${x.id}`, ckAll), await goi('GET', `/binh-luan/${y.loai}/${y.id}`, ckAll)];
         assert(rx.status === 200 && ry.status === 403, `X ${rx.status} ${rx.json?.error ?? ''} · Y ${ry.status}`);
       } finally {
         conn.prepare('DELETE FROM viec_binh_luan WHERE id > ?').run(truoc);

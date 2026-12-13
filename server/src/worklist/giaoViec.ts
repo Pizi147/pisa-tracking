@@ -601,10 +601,21 @@ function requireDoc(p: Principal, v: Viec): void {
   throw forbidden('Việc này ngoài phạm vi của bạn — nhờ Head chi nhánh của HV.');
 }
 /** N194: bình luận của việc — cổng đọc = `requireDoc`; `them()` (chỉ khi gửi) = phụ trách · người giao · theo dõi mặc định (dòng theo dõi do `baoTheoDoiLo` đọc). */
-export function docViecBinhLuan(p: Principal, loai: LoaiGiao, id: number) {
+export function docViecBinhLuan(p: Principal | null, loai: LoaiGiao, id: number) {
   const v = docViec(loai, id);
-  requireDoc(p, v);
+  if (p) requireDoc(p, v);   // N220: null = người được mở bình luận nhờ hệ việc (kiểm ở `congBinhLuan`)
   return { tieuDe: v.tieuDe, studentId: v.studentId, cn: () => v.branchId, damBao: () => { if (v.mo) damBaoDong(loai, id); }, them: () => [...v.phuTrach, ...themMacDinh(v), ...(v.row.giao_boi ? [v.row.giao_boi as number] : [])] };
+}
+
+/** N220: MỌI việc chính (khung tuyến Chuyển lớp / Đổi GV) chứa việc — Bàn giao / Bàn giao môn / Nhận thông tin là việc chung của lớp, nằm trong nhiều hệ. */
+export function khungCuaViec(loai: LoaiGiao, id: number): number[] {
+  const tu = TU_CHINH[loai];
+  return tu ? (db().prepare(`SELECT DISTINCT t.id ${tu}`).all(id) as { id: number }[]).map((r) => r.id) : [];
+}
+/** N220: phụ trách · theo dõi mặc định · người giao của một việc khối giao — cùng tập nhận chuông bình luận (không kiểm quyền đọc). */
+export function nguoiCuaViec(loai: LoaiGiao, id: number): { ids: number[]; cn: number | null } {
+  const v = docViecBinhLuan(null, loai, id);
+  return { ids: v.them(), cn: v.cn() };
 }
 
 /** Tài khoản đang hoạt động có vai NHẬN được việc (`VAI_GIAO_VIEC` — cùng danh sách ô chọn) ở chi nhánh của việc hoặc toàn hệ thống. */
@@ -1509,14 +1520,11 @@ const LICH_SU_KHONG_CHU = new Set(['phu_trach', 'theo_doi', 'han', 'han_tinh_lai
  * kết quả, lý do, chữ trong lịch sử, tên việc con) chỉ khi bước đó trong tuyến cho người xem đọc nội dung (`docNd`: quyền đọc nội dung bước — xem Ý thức em hoặc quyền riêng của bước, KHÔNG nhánh dòng PH; `xemViecQuaTuyen` tính).
  * CHỈ gọi sau cổng tuyến (`xemViecQuaTuyen`: xem được khung + việc là bước của tuyến). Đường ghi không đổi: vẫn `requireDoc` + quyền làm → người chỉ xem 403.
  */
-export function xemGiaoViecChiDoc(p: Principal, loai: LoaiGiao, id: number, o: { ten: string; docNd: boolean }): KhoiGiaoViec & { chiXem: true; blChiDoc?: true } {
+export function xemGiaoViecChiDoc(p: Principal, loai: LoaiGiao, id: number, o: { ten: string; docNd: boolean }): KhoiGiaoViec & { chiXem: true } {
   const v = docViec(loai, id);
   const g = dungKhoi(p, loai, id, v);
   const nd = o.docNd;
-  /* N218: Chuyên viên Xếp lịch không qua cổng đọc việc → web đọc bình luận qua tuyến, không ô viết. */
-  let blChiDoc = false;
-  if (p.roleKeys.includes(VAI_BPXL)) try { requireDoc(p, v); } catch (e: any) { if (e?.status !== 403) throw e; blChiDoc = true; }
-  return { ...g, chiXem: true, ...(blChiDoc ? { blChiDoc: true as const } : {}), tieuDe: o.ten,
+  return { ...g, chiXem: true, tieuDe: o.ten,
     coTheSuaHan: false, deNghiHan: false, coTheDoiNguoi: false, coTheSuaTheoDoi: false, hoanTacDuoc: false, coTheSuaMoTa: false, coTheSuaTen: false, coTheKhan: false, quanViecCon: false,
     coTheSuaKetQua: false, hoanThanh: g.hoanThanh && { ...g.hoanThanh, coThe: false },
     viecChinh: g.viecChinh && { ...g.viecChinh, coTheSua: false, ...(nd ? {} : { moTa: null, ketQua: null }) },

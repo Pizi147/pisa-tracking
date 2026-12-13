@@ -55,13 +55,13 @@ const loc = (ds: readonly Nguoi[], q: string) => {
 /** Người đã chọn mà tên còn trong chữ → id gửi máy chủ. */
 const nhacCua = (chu: string, chon: readonly Nguoi[]) => [...new Set(chon.filter((n) => n.ten && chu.includes(`@${n.ten}`)).map((n) => n.id))];
 
-/** `id` null (việc chưa có / đang tải) → không vẽ. `qua` = "loai:khoa" tuyến của panel chỉ đọc (N218): chỉ đọc, chưa có bình luận thì không vẽ. */
-export function BinhLuanViec({ loai, id, qua }: { loai: LoaiBinhLuan; id: number | null | undefined; qua?: string }) {
-  return id ? <KhoiBinhLuan key={`${loai}:${id}`} loai={loai} id={id} qua={qua} /> : null;
+/** `id` null (việc chưa có / đang tải) → không vẽ. */
+export function BinhLuanViec({ loai, id }: { loai: LoaiBinhLuan; id: number | null | undefined }) {
+  return id ? <KhoiBinhLuan key={`${loai}:${id}`} loai={loai} id={id} /> : null;
 }
 
-function KhoiBinhLuan({ loai, id, qua }: { loai: string; id: number; qua?: string }) {
-  const { data, error, setData, reload } = useApi<Dong[]>(`/binh-luan/${loai}/${id}${qua ? `?tuyen=${qua}` : ''}`);
+function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
+  const { data, error, setData, reload } = useApi<Dong[]>(`/binh-luan/${loai}/${id}`);
   const toast = useToast();
   const [params] = useSearchParams();
   const [to, setTo] = useState<number | null>(() => Number(params.get('bl')) || null);
@@ -178,7 +178,7 @@ function KhoiBinhLuan({ loai, id, qua }: { loai: string; id: number; qua?: strin
     } catch (e) { toast.push('error', (e as Error).message || t('Chưa xoá được.')); }
   };
 
-  /* N212: không quyền đọc bình luận (BPXL xem Bàn giao chỉ đọc qua tuyến) → không vẽ khối, không báo lỗi giả "Thử lại". */
+  /* N212: không quyền đọc bình luận (người ngoài hệ việc) → không vẽ khối, không báo lỗi giả "Thử lại". */
   if (error && !data && (error as { status?: number }).status === 403) return null;
   if (error && !data) return (
     <section className="bl muc-pn" aria-label={t('Bình luận')}>
@@ -190,7 +190,6 @@ function KhoiBinhLuan({ loai, id, qua }: { loai: string; id: number; qua?: strin
   const goc = ds.filter((d) => d.chaId == null);
   const con = (cha: number) => ds.filter((d) => d.chaId === cha && d.noiDung != null);
   const n = ds.filter((d) => d.noiDung != null).length;
-  if (qua && !n) return null;
 
   /* N197: danh sách "@" nổi dưới ô `o` (cùng kiểu danh sách chọn người `oc-ds`). */
   const goiY = (o: O) => goi?.o === o && (
@@ -240,7 +239,7 @@ function KhoiBinhLuan({ loai, id, qua }: { loai: string; id: number; qua?: strin
       <div className="bl-dong xoa" id={`bl-${d.id}`} key={d.id}><span className="bl-av rong" aria-hidden="true" /><p className="bl-xoa">{t('Bình luận đã xoá')}</p></div>
     );
     const dangSua = sua?.id === d.id;
-    const muc = qua ? [] : [
+    const muc = [
       ...(d.cuaToi ? [{ key: 'sua', nhan: t('Sửa'), onChon: () => setSua({ id: d.id, chu: d.noiDung!, goc: d.noiDung! }) }] : []),
       ...(d.xoaDuoc ? [{ key: 'xoa', nhan: t('Xoá'), nguyHiem: true, onChon: () => void xoa(d) }] : []),
     ];
@@ -266,7 +265,7 @@ function KhoiBinhLuan({ loai, id, qua }: { loai: string; id: number; qua?: strin
                 {goiY('sua')}
               </div>
             : <div className="bl-nd"><ChuDich chu={d.noiDung} nguon={{ bang: 'viec_binh_luan', id: d.id, cot: 'noi_dung' }} /></div>}
-          {!dangSua && !qua && <div className="bl-duoi">
+          {!dangSua && <div className="bl-duoi">
             <button type="button" className="link" onClick={() => { setTra({ luong, dong: d.id, ten: d.nguoi.ten }); setLoi(null); requestAnimationFrame(() => khoi.current?.querySelector<HTMLElement>('.bl-tra [role=textbox]')?.focus()); }}>{t('Trả lời')}</button>
             {d.chaId == null && con(d.id).length > 0 && <span className="bl-dem">{t('{n} trả lời', { n: con(d.id).length })}</span>}
           </div>}
@@ -301,7 +300,7 @@ function KhoiBinhLuan({ loai, id, qua }: { loai: string; id: number; qua?: strin
             );
           })}
         </ol>}
-        {!qua && oSoan('moi', t('Viết bình luận'))}
+        {oSoan('moi', t('Viết bình luận'))}
       </section>
     </MucDauPanel.Provider>
   );
