@@ -31,6 +31,11 @@ export function docTaoViec(loai: LoaiTuyenLe, v: unknown): boolean {
 
 const TEN: Record<LoaiTuyenLe, string> = { hv_moi: 'HV mới', lo_trinh_moi: 'Lộ trình mới', quay_lai: 'Quay lại học', tam_dung: 'Tạm dừng', lop_moi: 'Lớp mới', dung_hoc: 'Kết thúc học' };
 const J = (x: unknown) => JSON.stringify(x);
+/**
+ * PR-TB2 (XM-3, PTA 12/12): sự kiện HV khi KHÔNG tạo việc = nhật ký (xem ở hồ sơ HV, thiết kế 4.2) → `bo`; chỉ giữ `biet` khi người nhận (GVCN / BPXL)
+ * phải đổi việc đang làm: HV mới / quay lại / tạm dừng đổi sĩ số + lịch thi của lớp. Lộ trình mới, lớp mới: không đổi việc đang làm.
+ */
+const NHOM_KHONG_VIEC: Record<LoaiTuyenLe, 'biet' | 'bo'> = { hv_moi: 'biet', quay_lai: 'biet', tam_dung: 'biet', lo_trinh_moi: 'bo', lop_moi: 'bo', dung_hoc: 'bo' };
 
 export type SuKienLe = {
   /** Khoá việc chính: HV (quay lại, tạm dừng) · lộ trình (lộ trình mới) · lô nhập (HV mới) · lớp (lớp mới). */
@@ -69,7 +74,7 @@ export function tuyenLe(p: Principal, loai: LoaiTuyenLe, e: SuKienLe): number[] 
   const moTa = [e.hv.length ? `**${ai}** · ${lop.code}` : `**${lop.code}**`, ...e.dong].join('\n');
   const cha = e.tao ? taoViecChinh(loai, [{ khoa: e.khoa, boi: p.userId, tieuDe, moTa, cn: lop.branch_id, lop: lop.id, hv: e.hv.map((h) => h.id), han }]).get(e.khoa) : undefined;
   if (!cha) {   // không tích, hoặc việc cùng khoá còn mở (không tạo lần hai) → chuông để người nhận vẫn biết lần này (dừng học: chuông Kết thúc học đã báo)
-    if (loai !== 'dung_hoc') for (const [, u] of con) notify({ userId: u, kind: 'giao_viec', title: tieuDe, body: `${lop.code} · ${e.tao ? 'việc cùng tuyến đang mở' : 'không tạo việc'}`,
+    if (loai !== 'dung_hoc') for (const [, u] of con) notify({ nhom: NHOM_KHONG_VIEC[loai], userId: u, kind: 'giao_viec', title: tieuDe, body: `${lop.code} · ${e.tao ? 'việc cùng tuyến đang mở' : 'không tạo việc'}`,
       entityType: 'class', entityId: lop.id, dedupKey: `tuyen-le:${loai}:${e.khoa}:${u}:${demoToday()}` });
     return [];
   }
@@ -94,7 +99,7 @@ function baoGvLop(p: Principal, lop: { id: number; code: string }, e: SuKienLe, 
       WHERE ta.class_id = ? AND ta.status = 'active' AND u.status = 'active' AND u.deleted_at IS NULL`).all(lop.id) as { u: number }[])
     .map((r) => r.u).filter((u) => u !== p.userId && !daNhan.includes(u));
   const ten = e.hv.length === 1 ? e.hv[0].ten : `${e.hv.length} HV`;
-  notifyLo(gv.map((userId) => ({ userId, kind: 'hv_moi', title: `HV mới · ${ten} · ${lop.code}`, body: e.hv.length > 1 ? e.hv.map((h) => h.ten).join(', ').slice(0, 160) : null,
+  notifyLo(gv.map((userId) => ({ nhom: 'biet', userId, kind: 'hv_moi', title: `HV mới · ${ten} · ${lop.code}`, body: e.hv.length > 1 ? e.hv.map((h) => h.ten).join(', ').slice(0, 160) : null,
     entityType: 'class', entityId: lop.id, dedupKey: `hv-moi:${e.khoa}:${lop.id}`, duong: `/hoc-vien/lop/${lop.id}` })));
 }
 
@@ -157,7 +162,7 @@ function baoKetThucHoc(boi: number, ds: readonly { sid: number; lop: number }[],
   notifyLo([...theoNguoi].map(([userId, m]) => {
     const lop = new Set(m.map((h) => h.code));
     const motLop = lop.size === 1 ? m[0] : null;
-    return { userId, kind: 'ket_thuc_hoc', title: `Kết thúc học · ${m.length === 1 ? m[0].ten : `${m.length} HV`}${motLop ? ` · ${motLop.code}` : ''}`.slice(0, 300),
+    return { nhom: 'biet' as const, userId, kind: 'ket_thuc_hoc', title: `Kết thúc học · ${m.length === 1 ? m[0].ten : `${m.length} HV`}${motLop ? ` · ${motLop.code}` : ''}`.slice(0, 300),
       body: m.length > 1 ? m.map((h) => (motLop ? h.ten : `${h.ten} (${h.code})`)).join(', ').slice(0, 160) : null,
       entityType: m.length === 1 ? 'student' : 'class', entityId: m.length === 1 ? m[0].id : motLop?.lop ?? null,
       dedupKey: `ket-thuc-hoc:${boi}:${luc}`, duong: m.length === 1 ? duongHoSoHocVien(m[0].id) : motLop ? `/hoc-vien/lop/${motLop.lop}` : null };

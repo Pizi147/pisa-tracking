@@ -18,6 +18,7 @@ import { KHOA_N182B } from '../migrate/prN182b.ts';
 import { KHOA_MOC_N199 } from '../fasttrack/loTrinhDong.ts';
 import { KHOA_N166 } from '../migrate/prN166.ts';
 import { KHOA_N170 } from '../migrate/prN170.ts';
+import { KHOA_TB2 } from '../migrate/prChuongTinBo.ts';
 import { ngayTheoGioVN } from '../../../shared/domain/index.ts';
 import { RETIRED_ROLES, ROLES, ROLE_PERMISSIONS } from './data.ts';
 
@@ -139,6 +140,7 @@ export function napDuLieuNen(conn: any, now: string): { roleId: Map<string, numb
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_MOC_N199, '', now);   // N199: DB mới — "chờ điểm" áp từ đầu
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N166, '', now);   // N166: DB mới — không việc Phối hợp cũ để xoá
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N170, '', now);   // N170: DB mới — không bước Chọn phối hợp
+  conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_TB2, '', now);   // PR-TB2: DB mới — không bước ngày chuyển
   /* DẤU DB MỚI (DEP-2): database dựng bằng mã hiện hành (init / seed) không có dữ liệu kiểu cũ — các bước CHUYỂN DỮ LIỆU CŨ của migrate bỏ qua. */
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run('khoi_tao_moi_at', now, now);
   return { roleId, permId };

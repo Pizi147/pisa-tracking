@@ -753,11 +753,11 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     xuLy.suaViPhamXuLy(gvcn, m, { violationIds: [x] });
     assert(em(sid).viPham.get(y).t === 'moi', `bỏ khỏi lần cũ: ${JSON.stringify(em(sid).viPham.get(y))}`);
   });
-  check('YT4 (4) · LG-11: "Chỉ nhắc nhở" của người khác cũng là MỘT tin; lớp không có GVCN → tin cho Quản lý chi nhánh (không cho người ghi)', () => {
+  check('YT4 (4) · LG-11 · PR-TB2: "Chỉ nhắc nhở" là nhật ký — không tin; Vi phạm mới, lớp không có GVCN → tin cho Quản lý chi nhánh (không cho người ghi)', () => {
     const sid = hv();
     const n = (viol.recordViolation(gvbm, { studentId: sid, category: 'homework', description: 'Nhắc nhở thử', skill: 'writing1', chiNhac: true }) as any).violation.id;
     const tin = thongBao(gvcn.userId, `yt-moi:${n}`);
-    assert(tin.length === 1 && tin[0].title.startsWith('Nhắc nhở · ') && tin[0].kind === 'discipline_de_biet', JSON.stringify(tin));
+    assert(!tin.length, `PR-TB2: Nhắc nhở vẫn có tin: ${JSON.stringify(tin)}`);
     conn.exec('SAVEPOINT lg11');
     try {
       conn.prepare('UPDATE teacher_assignments SET is_core = 0 WHERE class_id = ?').run(LOP);
@@ -875,14 +875,14 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const a: string[] = []; migratePrYeuCauXuLy(conn, a); migratePrYeuCauXuLy(conn, a);
     assert(a.length === 0, a.join(' | '));
   });
-  check('YT4 (4) · QL "để biết" khi WL 1 / Report 4 + Meeting / WL 2 (K5-16); Report 1, 2 không báo; không còn câu "không cần duyệt"', () => {
+  check('YT4 (4) · PR-TB2 (N209 bảng 5, thay K5-16): QL "để biết" khi WL 1 / Report 4 là nhật ký — không tin; Report 1 không báo', () => {
     const sid = hv();
     const r1 = xl(gvcn, sid, [ghiVp(gvbm, sid)]);
     xl(gvcn, sid, [ghiVp(gvbm, sid)]);
     const w1 = xl(gvcn, sid, [ghiVp(gvbm, sid)], thuWl(sid));
     assert(thongBao(P.mbManager.userId, `yt-xu-ly:${r1.id}`).length === 0, 'Report 1 không báo');
     const n = thongBao(P.mbManager.userId, `yt-xu-ly:${w1.id}`);
-    assert(n.length === 1 && n[0].title === `Đã xử lý WL 1 · ${xuLy.xemXuLy(gvcn, w1.id).ten} · để biết` && !/không cần duyệt/.test(n[0].body ?? ''), JSON.stringify(n));
+    assert(!n.length && xuLy.xemXuLy(gvcn, w1.id), `PR-TB2: QL vẫn nhận tin WL 1: ${JSON.stringify(n)}`);
   });
   check('YT4 (4) · Đã thực hiện chỉ cho lần xử lý QL đã duyệt; lần xử lý đã xong → 400', () => {
     const sid = hv(); const m = xl(gvcn, sid, [ghiVp(gvbm, sid)]);

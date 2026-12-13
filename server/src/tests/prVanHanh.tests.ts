@@ -90,13 +90,13 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     const v = tao(cx, { assigneeUserId: gvcn.userId, theoDoiIds: [tvv.userId], due: addDays(TODAY, 3) });
     assert(tin(gvcn.userId, v.id).length === 1 && tin(tvv.userId, v.id).length === 1 && tin(cx.userId, v.id).length === 0, 'giao: người phụ trách + người theo dõi, không người tạo');
     mg.updateMgmtTask(gvcn, v.id, { progress: 'doing', note: 'Đã liên hệ nhà cung cấp' });
-    assert(tin(cx.userId, v.id).some((k) => /:tien_do:/.test(k)) && tin(tvv.userId, v.id).some((k) => /:tien_do:/.test(k)), 'tiến độ: người tạo + người theo dõi');
+    assert(!tin(cx.userId, v.id).some((k) => /:tien_do:/.test(k)) && !tin(tvv.userId, v.id).some((k) => /:tien_do:/.test(k)), 'PR-TB2: tiến độ là nhật ký — không chuông');
     assert(!tin(gvcn.userId, v.id).some((k) => /:tien_do:/.test(k)), 'không gửi chính người cập nhật');
     /* N119 (chủ SP 02/12): người được giao không tự đổi hạn (403 → Đề nghị hạn mới); người giao (CX) dời hạn không lý do. */
     assert(await ma(() => mg.editMgmtTask(gvcn, v.id, { due: addDays(TODAY, 9) })) === 403, 'người được giao đổi hạn → 403 (N119)');
     const d = mg.editMgmtTask(cx, v.id, { due: addDays(TODAY, 9) });
     assert(d.due === addDays(TODAY, 9) && d.dueHistory.at(-1).reason === null, 'người giao dời hạn không lý do');
-    assert(tin(gvcn.userId, v.id).some((k) => /:han:/.test(k)) && !tin(cx.userId, v.id).some((k) => /:han:/.test(k)), 'đổi hạn: báo người khác');
+    assert(!tin(gvcn.userId, v.id).some((k) => /:han:/.test(k)) && !tin(cx.userId, v.id).some((k) => /:han:/.test(k)), 'đổi hạn: không chuông (PR-TB2, N206 Q5)');
     mg.editMgmtTask(ql, v.id, { due: addDays(TODAY, 12) });
     assert(mot(`SELECT COUNT(*) n FROM task_history WHERE task_id = ? AND field = 'due_date'`, v.id).n === 2, 'Head dời không lý do, lịch sử giữ');
     assert(await ma(() => mg.editMgmtTask(gvcn, v.id, { taskType: 'in_period' })) === 403, 'người phụ trách đổi loại → 403 (N167: tên / mô tả sửa được)');

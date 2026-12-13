@@ -151,7 +151,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     assert(viecCua(s2).length === 0, 'rút: không việc');
   }));
 
-  await checkAsync('SVYT-K6b · thu hồi được duyệt: chưa xong → "Đã bỏ · Xử lý đã thu hồi" + lý do; đã báo → giữ + nhãn + chuông để biết; huỷ thu hồi → mở lại', () => thu(() => {
+  await checkAsync('SVYT-K6b · thu hồi được duyệt: chưa xong → "Đã bỏ · Xử lý đã thu hồi" + lý do; đã báo → giữ + nhãn (PR-TB2: không chuông); huỷ thu hồi → mở lại', () => thu(() => {
     const tvv = tvvMoi(); const sid = moiEm(tvv); const [v1, v2] = nVp(sid, 2);
     const r1 = xuLy(gvcn, sid, [v1]);
     const [vA] = viecCua(sid);
@@ -167,7 +167,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     xu.thuHoiXuLy(ql, r1.id, { lyDo: 'Ghi nhầm', baoLai: false });
     const a = bp.xemViecBaoPh(tvv, vA.id);
     assert(a.trangThai === 'xong' && a.xuLy === 'thu_hoi' && a.nhanXuLy === 'Xử lý đã thu hồi' && a.lan.length === 1 && a.coTheGhi === false, JSON.stringify(a));
-    assert(hang("SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key = ?", tvv.userId, `bao-ph-dong:${vA.id}`).length === 1, 'chuông để biết');
+    assert(hang("SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key = ?", tvv.userId, `bao-ph-dong:${vA.id}`).length === 0, 'PR-TB2: không chuông (nhật ký)');
     assert(ma(() => ghi(tvv, [vA.id], 'chua_lien_he')) === 400, 'xử lý đã thu hồi → chỉ xem');
     /* QL huỷ quyết định thu hồi r2 trong ngày → việc B mở lại, hạn giữ. */
     xu.huyThuHoiYThuc(ql, r2.id);

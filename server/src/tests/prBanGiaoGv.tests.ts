@@ -246,7 +246,7 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
     bg.xacNhanBanGiaoGv(a, v.id);
     const sau = one(`SELECT * FROM ban_giao_gv WHERE id = ?`, v.id);
     assert(sau.trang_thai === 'xong' && sau.tu_dien && sau.xong_boi === gA, JSON.stringify(sau));
-    assert(one(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND kind = 'ban_giao_gv'`, gB).n === 1, 'B một thông báo');
+    assert(one(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND kind = 'ban_giao_gv'`, gB).n === 0, 'N206 Q5: không chuông bàn giao');
     const ph = bg.phieuBanGiaoGv(loadPrincipal(gB), v.id);
     assert(ph.trangThai === 'xong' && ph.em.length === 2 && !ph.nguoiXem.viet && ph.xacNhan, 'B đọc');
     assert(maLoi(() => bg.xacNhanBanGiaoGv(a, v.id))?.status === 409, 'xác nhận lần hai 409');

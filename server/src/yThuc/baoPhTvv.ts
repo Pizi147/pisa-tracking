@@ -179,7 +179,7 @@ export function boSungBaoPh(m: { id: number; student_id: number; kind: string; c
   if (!daBao.length) return;
   const em = db().prepare('SELECT full_name FROM students WHERE id = ?').get(m.student_id) as { full_name: string };
   for (const uid of nguoiGiuBaoPh(m.student_id, goc.nguoi_luat)) {
-    notify({ userId: uid, kind: 'discipline_de_biet', title: `GVCN bỏ ${daBao.length} vi phạm khỏi ${nhanLoaiXuLy(m.kind, m.custom_name)} · ${em.full_name} · để biết`,
+    notify({ nhom: 'bo', userId: uid, kind: 'discipline_de_biet', title: `GVCN bỏ ${daBao.length} vi phạm khỏi ${nhanLoaiXuLy(m.kind, m.custom_name)} · ${em.full_name} · để biết`,
       body: viPhamXuLy(null, daBao).map((x) => x.ten).join(' · ').slice(0, 160) || null, entityType: 'discipline_measure', entityId: m.id,
       dedupKey: `sua-lan:${m.id}:${khoa}`, duong: duongHoSoHocVien(m.student_id, { tab: 'y-thuc' }) });
   }
@@ -212,7 +212,7 @@ export function dongViecTheoXuLy(measureId: number, lyDo: LyDoHeThong, chu: stri
     theoDoiVaiBaoPh({ studentIds: [v.student_id] });
   } else if (v.trang_thai === 'xong') {
     for (const uid of nguoiGiuBaoPh(v.student_id, v.nguoi_luat)) {
-      notify({ userId: uid, kind: 'discipline_de_biet', title: `${LY_DO_HE_THONG[lyDo]} · Trao đổi với PH · ${veGiBaoPh({ nhan: v.nhan, viPham: true })} · ${v.full_name} · để biết`, body: chu?.slice(0, 120) ?? null,
+      notify({ nhom: 'bo', userId: uid, kind: 'discipline_de_biet', title: `${LY_DO_HE_THONG[lyDo]} · Trao đổi với PH · ${veGiBaoPh({ nhan: v.nhan, viPham: true })} · ${v.full_name} · để biết`, body: chu?.slice(0, 120) ?? null,
         entityType: 'discipline_measure', entityId: lyDo === 'system_rut' ? null : measureId, dedupKey: `bao-ph-dong:${v.id}`,
         duong: duongHoSoHocVien(v.student_id, { tab: 'y-thuc' }) });
     }
@@ -694,7 +694,7 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
         /* TINH-HINH: kết quả về GV đã báo (chuông khi Đã báo PH). */
         db().prepare(`UPDATE tinh_hinh_hoc_tap SET trang_thai = ? WHERE id = ? AND trang_thai != 'rut'`).run(sau, x.tinh_hinh_id);
         if (sau === 'xong' && x.th_gui && x.th_gui !== p.userId) {
-          notify({ userId: x.th_gui, kind: 'tinh_hinh', title: `TVV đã báo PH tình hình học tập · ${x.full_name}`, body: ghiChu.slice(0, 120),
+          notify({ nhom: 'biet', userId: x.th_gui, kind: 'tinh_hinh', title: `TVV đã báo PH tình hình học tập · ${x.full_name}`, body: ghiChu.slice(0, 120),
             entityType: 'student', entityId: x.student_id, dedupKey: `tinh-hinh-bao:${x.tinh_hinh_id}`, duong: duongHoSoHocVien(x.student_id, { tab: 'y-thuc' }) });
         }
       }
@@ -702,7 +702,7 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
       if (gvcnVp) {
         const gvcn = gvcnVp;
         if (gvcn !== p.userId) {
-          notify({ userId: gvcn, kind: 'discipline_de_biet', title: `TVV đã báo PH vi phạm · ${x.nhan} · ${x.full_name}`, body: ghiChu.slice(0, 120),
+          notify({ nhom: 'biet' /* tin "Có kết quả" của GVCN theo dõi (boQua ở baoTheoDoi trên) */, userId: gvcn, kind: 'discipline_de_biet', title: `TVV đã báo PH vi phạm · ${x.nhan} · ${x.full_name}`, body: ghiChu.slice(0, 120),
             entityType: 'student', entityId: x.student_id, dedupKey: `bao-ph-vp:${id}`, duong: duongHoSoHocVien(x.student_id, { tab: 'y-thuc' }) });
         }
       }

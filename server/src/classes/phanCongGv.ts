@@ -224,7 +224,7 @@ export function luuPhanCong(p: Principal, body: { lop?: unknown; hieuLuc?: HieuL
         if (!l.full && (r ? r.added || r.ended : rows.length)) {
           for (const id of quanLyCuaChiNhanh(l.branchId)) {
             if (id === p.userId) continue;
-            notify({ userId: id, kind: 'phan_cong_gvcn', title: `${p.fullName} (GVCN) đã đổi phân công GV bộ môn lớp ${l.code}`,
+            notify({ nhom: 'bo', userId: id, kind: 'phan_cong_gvcn', title: `${p.fullName} (GVCN) đã đổi phân công GV bộ môn lớp ${l.code}`,
               entityType: 'class', entityId: l.classId, dedupKey: `phan_cong_gvcn:${l.classId}:${luc}`, duong: `/hoc-vien/lop/${l.classId}` });
           }
         }
@@ -403,7 +403,7 @@ export function apDoiDenHan(homNay = demoToday(), o: { toiDa?: number; ms?: numb
           if (!(e instanceof HttpError)) throw e;
           conn.prepare(`UPDATE doi_phan_cong SET loi = ?, thu_ngay = ? WHERE id IN (${inHang(ids.length)})`).run(e.message.slice(0, 300), homNay, ...ids);
           const code = (conn.prepare('SELECT code FROM classes WHERE id = ?').get(n.class_id) as any)?.code ?? '';
-          notify({ userId: rows[0].tao_boi, kind: 'phan_cong_loi', title: `Chưa đổi được phân công ${code}: ${e.message}`.slice(0, 300),
+          notify({ nhom: 'viec', userId: rows[0].tao_boi, kind: 'phan_cong_loi', title: `Chưa đổi được phân công ${code}: ${e.message}`.slice(0, 300),
             entityType: 'class', entityId: n.class_id, dedupKey: `phan_cong_loi:${n.class_id}:${n.hieu_luc}`, duong: `/hoc-vien/lop/${n.class_id}` });
           kq.loi += 1;
           return;

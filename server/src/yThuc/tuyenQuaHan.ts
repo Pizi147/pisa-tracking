@@ -59,7 +59,7 @@ function baoBacTinhLai(m: any, truoc: { bac: number }, viSao: string): void {
   if (!sau || !s) return;
   const chu = `${tenBac(truoc.bac)} → ${tenBac(sau.bac)}`;
   for (const uid of new Set([headCua(s.cn), sau.gvcnId].filter((x): x is number => !!x))) {
-    notify({ userId: uid, kind: 'discipline_de_biet', title: `Bậc Ý thức tính lại · ${s.full_name} · ${chu}`, body: `${viSao} ${nhanLoaiXuLy(m.kind, m.custom_name)}`,
+    notify({ nhom: 'bo', userId: uid, kind: 'discipline_de_biet', title: `Bậc Ý thức tính lại · ${s.full_name} · ${chu}`, body: `${viSao} ${nhanLoaiXuLy(m.kind, m.custom_name)}`,
       entityType: 'student', entityId: m.student_id, dedupKey: `bac-tinh-lai:${m.id}`, duong: duongHoSoHocVien(m.student_id, { tab: 'y-thuc' }) });
   }
 }

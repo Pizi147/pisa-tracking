@@ -200,7 +200,7 @@ const ghiLanSos = (id: number, truong: string, cu: string | null, moi: string | 
 /** Chủ SP 09/12 trưa: sửa việc chính ĐÃ XONG / bỏ hoàn thành → chuông GVCN + người theo dõi (trừ người sửa), gộp 30 phút như `baoSuaXong` (khoá `gv:sos:…:sua:…`). */
 export function baoSuaCha(c: ChaSos, p: Principal, muc: string): void {
   const nhan = new Set([c.phuTrach?.id, ...c.theoDoi.map((t) => t.id)].filter((u): u is number => !!u && u !== p.userId));
-  notifyLo([...nhan].map((u) => ({ userId: u, kind: 'giao_viec', title: `${p.fullName ?? 'Ai đó'} đã ${muc} · ${c.ten}`, entityType: 'student', entityId: c.studentId,
+  notifyLo([...nhan].map((u) => ({ nhom: 'biet', userId: u, kind: 'giao_viec', title: `${p.fullName ?? 'Ai đó'} đã ${muc} · ${c.ten}`, entityType: 'student', entityId: c.studentId,
     dedupKey: `gv:sos:${c.attemptId}:sua:${p.userId}:${Math.floor(Date.now() / 1_800_000)}`, duong: `/cong-viec?viec=sos_cha:${c.attemptId}` })));
 }
 

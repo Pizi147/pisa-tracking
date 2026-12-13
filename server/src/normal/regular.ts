@@ -1016,7 +1016,7 @@ export function reportRegularNoShow(
       if (lan >= 2 && a.class_id) {
         const hv = conn.prepare('SELECT full_name FROM students WHERE id = ?').get(a.student_id) as any;
         for (const g of conn.prepare(`SELECT DISTINCT user_id FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active'`).all(a.class_id) as any[]) {
-          notify({
+          notify({ nhom: 'viec',
             userId: g.user_id, kind: 'sos', entityType: 'assessment_attempt', entityId: attemptId, dedupKey: `vang-thuong:${attemptId}:${skill}:${lan}`,
             title: `${hv?.full_name ?? 'Học viên'} vắng ${tenMonNgan(prog.code, skill)} ${ATTEMPT_KIND_SHORT[a.kind as AttemptKind] ?? 'bài kiểm tra'} lần ${lan} — đã dời sang ${tuanLich(moi.weekStart, today)}`,
             body: 'Vắng từ lần hai trở đi — GVCN xem có cần trao đổi với HV / phụ huynh.',

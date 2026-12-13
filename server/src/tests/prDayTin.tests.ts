@@ -48,4 +48,32 @@ export async function runPrDayTinTests(t: any) {
     assert(soCauSql() === truoc, 'có câu SQL');
     assert(cauHinhDay({ VAPID_PUBLIC_KEY: 'a', VAPID_PRIVATE_KEY: 'b', VAPID_SUBJECT: 'mailto:x@y.z' } as any).bat && !cauHinhDay({ VAPID_PUBLIC_KEY: 'a', VAPID_PRIVATE_KEY: 'b', VAPID_SUBJECT: 'x' } as any).bat, 'cauHinhDay');
   });
+  /* PR-TB2 (N209 mục 4.4 · 4.5): nhóm tin — `bo` không ghi, `biet` chỉ chuông, `viec` chuông + đẩy; ngày chuyển một lần. */
+  const au: any = await import('../platform/audit.ts');
+  const mg: any = await import('../migrate/prChuongTinBo.ts');
+  check('TB2-1 · notify / notifyLo: nhóm bo không ghi dòng; viec / biet ghi; lô lẫn nhóm chỉ ghi phần không bo', () => thu(() => {
+    const u = P.admin.userId, dem = (k: string) => (conn.prepare('SELECT COUNT(*) n FROM notifications WHERE dedup_key LIKE ?').get(k) as any).n;
+    au.notify({ nhom: 'bo', userId: u, kind: 'thu', title: 'x', dedupKey: 'tb2-bo' });
+    au.notify({ nhom: 'biet', userId: u, kind: 'thu', title: 'x', dedupKey: 'tb2-biet' });
+    au.notifyLo([{ nhom: 'bo', userId: u, kind: 'thu', title: 'x', dedupKey: 'tb2-lo-1' }, { nhom: 'viec', userId: u, kind: 'thu', title: 'x', dedupKey: 'tb2-lo-2' },
+      { nhom: 'biet', userId: u, kind: 'thu', title: 'x', dedupKey: 'tb2-lo-3' }]);
+    assert(dem('tb2-bo') === 0 && dem('tb2-biet') === 1 && dem('tb2-lo-1') === 0 && dem('tb2-lo-%') === 2, 'nhóm bo vẫn ghi / viec, biet mất');
+  }));
+  check('TB2-2 · tinDayViec: chỉ tin nhóm viec được đẩy', () => {
+    const r = au.tinDayViec([{ nhom: 'viec', userId: 1, kind: 'thu', title: 'A', dedupKey: 'a' }, { nhom: 'biet', userId: 1, kind: 'thu', title: 'B', dedupKey: 'b' },
+      { nhom: 'bo', userId: 2, kind: 'thu', title: 'C', dedupKey: 'c' }]);
+    assert(r.length === 1 && r[0].title === 'A', JSON.stringify(r));
+  });
+  check('TB2-3 · ngày chuyển: một lần đánh dấu đã đọc mọi tin chưa đọc + khoá demo_config; chạy lại không đụng tin mới', () => thu(() => {
+    const u = P.admin.userId;
+    conn.prepare('DELETE FROM demo_config WHERE key = ?').run(mg.KHOA_TB2);
+    au.notify({ nhom: 'biet', userId: u, kind: 'thu', title: 'cũ', dedupKey: 'tb2-cu' });
+    const t: string[] = [];
+    mg.migratePrTb2NgayChuyen(conn, t);
+    const doc = (k: string) => (conn.prepare('SELECT read_at r FROM notifications WHERE dedup_key = ?').get(k) as any).r;
+    assert(doc('tb2-cu') && t.length === 1 && conn.prepare('SELECT 1 FROM demo_config WHERE key = ?').get(mg.KHOA_TB2), 'lần đầu không đánh dấu');
+    au.notify({ nhom: 'biet', userId: u, kind: 'thu', title: 'mới', dedupKey: 'tb2-moi' });
+    mg.migratePrTb2NgayChuyen(conn, t);
+    assert(doc('tb2-moi') == null && t.length === 1, 'chạy lại đánh dấu cả tin mới');
+  }));
 }

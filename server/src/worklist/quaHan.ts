@@ -63,7 +63,7 @@ function tuChotTinhHinh(cn: number, homNay: string): number {
       n += 1;
       writeAudit({ actorUserId: null, action: 'tinh_hinh.tu_chot', entityType: 'tinh_hinh_hoc_tap', entityId: r.id, entityLabel: `${r.full_name} · ${luat.ketQua}`,
         before: { trangThai: 'mo' }, after: { trangThai: 'xong', traLoi: luat.ketQua } });
-      notify({ userId: r.nguoi_gui, kind: 'tinh_hinh', title: `Hỏi tình hình · ${r.full_name} · ${KHONG_TRA_LOI} (máy chốt sau ${luat.sauNgay} ngày)`, body: null,
+      notify({ nhom: 'biet', userId: r.nguoi_gui, kind: 'tinh_hinh', title: `Hỏi tình hình · ${r.full_name} · ${KHONG_TRA_LOI} (máy chốt sau ${luat.sauNgay} ngày)`, body: null,
         entityType: 'student', entityId: r.student_id, dedupKey: `tinh-hinh-tu-chot:${r.id}`, duong: duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }) });
     });
   }
@@ -160,7 +160,7 @@ function guiBao(ds: { loai: LoaiTheoDoi; id: number; vai: VaiBaoQuaHan; nguoi: n
     if (co.has(`n${d.k}`)) continue;
     n += 1;
     const hv = d.hv ? ten.get(d.hv) : null;
-    notify({ userId: uid, kind: 'qua_han', title: ['Việc quá hạn ≥ 7 ngày', hv].filter(Boolean).join(' · '), body: 'Việc vẫn của người giữ — đã vào Đang theo dõi của bạn.',
+    notify({ nhom: 'biet', userId: uid, kind: 'qua_han', title: ['Việc quá hạn ≥ 7 ngày', hv].filter(Boolean).join(' · '), body: 'Việc vẫn của người giữ — đã vào Đang theo dõi của bạn.',
       entityType: d.hv ? 'student' : null, entityId: d.hv, dedupKey: d.k, duong: '/cong-viec?tab=theo-doi' });
   }
   return n;

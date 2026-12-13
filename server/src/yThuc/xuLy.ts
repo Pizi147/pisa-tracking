@@ -253,7 +253,7 @@ export function luuXuLy(p: Principal, hv: { full_name: string; student_code: str
     if (BAC_BAO_QL.has(ke.kind)) {
       for (const uid of quanLyCua(studentId)) {
         if (uid === p.userId) continue;
-        notify({ userId: uid, kind: 'discipline_de_biet', title: `Đã xử lý ${nhanLoaiXuLy(ke.kind)} · ${hv.full_name} · để biết`,
+        notify({ nhom: 'bo', userId: uid, kind: 'discipline_de_biet', title: `Đã xử lý ${nhanLoaiXuLy(ke.kind)} · ${hv.full_name} · để biết`,
           entityType: 'discipline_measure', entityId: mId, dedupKey: `yt-xu-ly:${mId}`, duong: duongHoSoHocVien(studentId, { tab: 'y-thuc' }) });
       }
     }
@@ -861,19 +861,19 @@ export function baoKhiGhiViPham(p: Principal, studentId: number, violationId: nu
     const han = em.viPham.get(violationId)?.han ?? em.han;
     const nhan = em.gvcnId ? [em.gvcnId] : hv.branch_id ? quanLyCuaChiNhanh(hv.branch_id).filter((u) => u !== p.userId) : [];
     for (const userId of nhan) {
-      notify({ userId, kind: 'discipline', title: han ? `Yêu cầu xử lý · ${hv.full_name} · ${nhom} · ${p.fullName} ghi · trước ${shortDate(han, homNay)}` : `Yêu cầu xử lý · ${hv.full_name} · ${nhom} · ${p.fullName} ghi`,
+      notify({ nhom: 'viec', userId, kind: 'discipline', title: han ? `Yêu cầu xử lý · ${hv.full_name} · ${nhom} · ${p.fullName} ghi · trước ${shortDate(han, homNay)}` : `Yêu cầu xử lý · ${hv.full_name} · ${nhom} · ${p.fullName} ghi`,
         entityType: 'student', entityId: studentId, dedupKey: `yt-yc:${violationId}`, duong: duongXuLy(studentId) });
     }
     return;
   }
   if (em.gvcnId && em.soBatBuoc > 0 && !truocBatBuoc) {
-    notify({ userId: em.gvcnId, kind: 'discipline', title: `Cần xử lý · ${hv.full_name} · 3 vi phạm trong 2 tuần · trước ${shortDate(em.han, homNay)}`,
+    notify({ nhom: 'viec', userId: em.gvcnId, kind: 'discipline', title: `Cần xử lý · ${hv.full_name} · 3 vi phạm trong 2 tuần · trước ${shortDate(em.han, homNay)}`,
       entityType: 'student', entityId: studentId, dedupKey: `yt-bat-buoc:${studentId}:${homNay}`, duong: duongXuLy(studentId) });
     return;
   }
   const nguoiNhan = em.gvcnId ? [em.gvcnId] : hv.branch_id ? quanLyCuaChiNhanh(hv.branch_id).filter((u) => u !== p.userId) : [];
   for (const userId of nguoiNhan) {
-    notify({ userId, kind: 'discipline_de_biet', title: o.chiNhac ? `Nhắc nhở · ${hv.full_name} · ${nhom} · ${p.fullName} ghi` : `Vi phạm mới · ${hv.full_name} · ${nhom} · ${p.fullName} ghi`,
+    notify({ nhom: o.chiNhac ? 'bo' : 'biet', userId, kind: 'discipline_de_biet', title: o.chiNhac ? `Nhắc nhở · ${hv.full_name} · ${nhom} · ${p.fullName} ghi` : `Vi phạm mới · ${hv.full_name} · ${nhom} · ${p.fullName} ghi`,
       /* N158 (chủ SP 09/12): tin Vi phạm mới mở thẳng panel Xử lý vi phạm của cả cụm (bỏ "Đã xem"); Nhắc nhở chỉ mở tab Ý thức. */
       entityType: 'student', entityId: studentId, dedupKey: `yt-moi:${violationId}`, duong: o.chiNhac ? duongHoSoHocVien(studentId, { tab: 'y-thuc' }) : duongXuLy(studentId) });
   }
@@ -927,7 +927,7 @@ export function khongXuLy(p: Principal, violationId: number, v: { lyDo?: unknown
       entityLabel: `${hv.student_code} · Không xử lý`, after: { lyDo: lyDoLuu, ...(vuotLuat ? { vuotLuat: true } : {}) } });
     if (r.reported_by !== p.userId) {
       const ten = r.ten || (VIOLATION_CATEGORY_LABEL[r.category as ViolationCategory] ?? r.category);
-      notify({ userId: r.reported_by, kind: 'discipline_de_biet', title: `Không xử lý vi phạm · ${hv.full_name} · ${ten} · ${p.fullName}`, body: lyDoLuu.slice(0, 120),
+      notify({ nhom: 'biet', userId: r.reported_by, kind: 'discipline_de_biet', title: `Không xử lý vi phạm · ${hv.full_name} · ${ten} · ${p.fullName}`, body: lyDoLuu.slice(0, 120),
         entityType: 'student', entityId: r.student_id, dedupKey: `yt-khong:${r.id}:${luc}`, duong: duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }) });
     }
   });
@@ -1411,7 +1411,7 @@ function apThayThe(n: { id: number; thay_cho: number }, homNay: string, boi: num
   else {
     const em = emCua(m.student_id); const ten = hocVien(m.student_id).full_name;
     for (const uid of new Set([em.gvcnId, m.created_by].filter((x): x is number => !!x && x !== boi))) {
-      notify({ userId: uid, kind: 'discipline_de_biet', title: `${tuChot ? 'Tự chốt' : 'Head đã duyệt'} đổi ${nhanLoaiXuLy(c.kind, c.custom_name)} → ${nhanLoaiXuLy(m.kind, m.custom_name)} · ${ten}`,
+      notify({ nhom: 'biet', userId: uid, kind: 'discipline_de_biet', title: `${tuChot ? 'Tự chốt' : 'Head đã duyệt'} đổi ${nhanLoaiXuLy(c.kind, c.custom_name)} → ${nhanLoaiXuLy(m.kind, m.custom_name)} · ${ten}`,
         entityType: 'discipline_measure', entityId: m.id, dedupKey: `yt-thay-the:${m.id}`, duong: duongHoSoHocVien(m.student_id, { tab: 'y-thuc' }) });
     }
   }
@@ -1521,7 +1521,7 @@ export function thuHoiXuLy(p: Principal, measureId: number, v: { lyDo?: unknown;
     hoiLanSau(m, true);
     const em = emCua(m.student_id);
     const id = taoYeuCau(db(), {
-      ...theThuHoi(measureId), hocVienId: m.student_id, lopId: em.lopId, nguoiXin: p.userId, lyDo, khongBao: true,
+      ...theThuHoi(measureId), hocVienId: m.student_id, lopId: em.lopId, nguoiXin: p.userId, lyDo,
       duLieu: { kind: m.kind, customName: m.custom_name ?? null, bacVe: bacSauThuHoi(em, measureId), soViPham: viPhamCua(measureId).length },
     });
     if (id === null) throw badRequest('Lần xử lý này đang có yêu cầu thu hồi — mở lại để xem.');
@@ -1529,7 +1529,7 @@ export function thuHoiXuLy(p: Principal, measureId: number, v: { lyDo?: unknown;
     chotYeuCau(db(), theThuHoi(measureId), 'duyet', { nguoiDuyet: p.userId });
     /* Người khác GVCN (Head) làm → GVCN lớp em biết (thẻ đã đóng nên không có chuông kết quả của hộp). */
     if (em.gvcnId && em.gvcnId !== p.userId) {
-      notify({ userId: em.gvcnId, kind: 'discipline_de_biet', title: `Đã thu hồi ${nhanLoaiXuLy(m.kind, m.custom_name)} · ${hv.full_name} · để biết`,
+      notify({ nhom: 'bo', userId: em.gvcnId, kind: 'discipline_de_biet', title: `Đã thu hồi ${nhanLoaiXuLy(m.kind, m.custom_name)} · ${hv.full_name} · để biết`,
         body: lyDo.slice(0, 120), entityType: 'discipline_measure', entityId: measureId, dedupKey: `yt-thu-hoi:${measureId}`,
         duong: duongHoSoHocVien(m.student_id, { tab: 'y-thuc' }) });
     }
@@ -1743,7 +1743,7 @@ export function baoSauDuyetDeXuat(boi: number | null, measureId: number, homNay:
   const nhan = nhanLoaiXuLy(m.kind, m.custom_name);
   const lop = em.lopId ? db().prepare('SELECT code, branch_id FROM classes WHERE id = ?').get(em.lopId) as { code: string; branch_id: number | null } | undefined : undefined;
   for (const uid of new Set([em.gvcnId, m.created_by].filter((x): x is number => !!x && x !== boi))) {
-    notify({ userId: uid, kind: 'yt_da_duyet', title: `${tuChot ? 'Tự chốt' : 'Head đã duyệt'} ${nhan} · ${hv.full_name} · ghi "Đã thực hiện"`,
+    notify({ nhom: 'viec', userId: uid, kind: 'yt_da_duyet', title: `${tuChot ? 'Tự chốt' : 'Head đã duyệt'} ${nhan} · ${hv.full_name} · ghi "Đã thực hiện"`,
       entityType: 'discipline_measure', entityId: measureId, dedupKey: `yt-da-duyet:${measureId}`,
       duong: `/cong-viec?viec=${encodeURIComponent(`yt_thuc_hien:${measureId}`)}`, han: hanTheoNgay(homNay, hanTai('xu_ly_vi_pham', homNay).ngay) });
   }
@@ -1752,7 +1752,7 @@ export function baoSauDuyetDeXuat(boi: number | null, measureId: number, homNay:
   const gvcn = em.gvcnId ? (db().prepare('SELECT full_name FROM users WHERE id = ?').get(em.gvcnId) as { full_name: string } | undefined)?.full_name : undefined;
   for (const uid of cxCuaChiNhanh(lop?.branch_id ?? hv.branch_id)) {
     if (uid === boi) continue;
-    notify({ userId: uid, kind: 'discipline_de_biet', title: `Có Meeting CX/GĐCN · ${hv.full_name} · ${maLop}`,
+    notify({ nhom: 'biet', userId: uid, kind: 'discipline_de_biet', title: `Có Meeting CX/GĐCN · ${hv.full_name} · ${maLop}`,
       body: gvcn ? `GVCN ${gvcn}` : null, entityType: 'discipline_measure', entityId: measureId, dedupKey: `yt-meeting-cx:${measureId}`,
       duong: duongHoSoHocVien(m.student_id, { tab: 'y-thuc' }) });
   }

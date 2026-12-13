@@ -199,7 +199,7 @@ export function traLai(p: Principal, body: { violationId?: unknown; measureId?: 
     if (g.gvcn && g.gvcn !== nhan) themTheoDoiDong('tra_lai', id, [g.gvcn], 'gvcn', null, branchId);
     ghiLichSu({ id, violation_id: vid, measure_id: mid }, 'tra_lai', lyDo, p.userId);
     if (nhan && nhan !== p.userId) {
-      notify({ userId: nhan, kind: KIND, title: `${vid ? 'Vi phạm' : 'Lần xử lý'} bị trả lại · ${s.full_name} · hạn ${han.slice(8, 10)}/${han.slice(5, 7)}`, body: lyDo.slice(0, 160),
+      notify({ nhom: 'viec', userId: nhan, kind: KIND, title: `${vid ? 'Vi phạm' : 'Lần xử lý'} bị trả lại · ${s.full_name} · hạn ${han.slice(8, 10)}/${han.slice(5, 7)}`, body: lyDo.slice(0, 160),
         entityType: 'student', entityId: s.student_id, dedupKey: `tra-lai:${id}`, duong: `/cong-viec?viec=${encodeURIComponent(`yt_tra_lai:${id}`)}`, han });
     }
     writeAudit({ actorUserId: p.userId, action: 'tra_lai.tao', entityType: 'vi_pham_tra_lai', entityId: id,
@@ -327,7 +327,7 @@ export function khoiPhucTraLaiKhiXoa(k: TraLaiKhiXoa | undefined, nguoi: number,
   const ten = (db().prepare('SELECT full_name FROM users WHERE id = ?').get(nguoi) as any)?.full_name ?? null;
   for (const r of mo) {
     if (r.nguoi_tra === nguoi || !conHieuLuc(r.nguoi_tra, r.student_id)) continue;
-    notify({ userId: r.nguoi_tra, kind: KIND, title: ['GV đã hoàn tác xoá', r.full_name, ten].filter(Boolean).join(' · '), body: null, entityType: 'student', entityId: r.student_id,
+    notify({ nhom: 'biet', userId: r.nguoi_tra, kind: KIND, title: ['GV đã hoàn tác xoá', r.full_name, ten].filter(Boolean).join(' · '), body: null, entityType: 'student', entityId: r.student_id,
       dedupKey: `tra-lai-kp:${r.id}:${khoa}`, duong: dung.length ? `/cong-viec?viec=${encodeURIComponent(`bao-ph:${dung[0]}`)}` : duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }) });
   }
 }
@@ -362,7 +362,7 @@ export function dong(r: any, boi: number | null, o: { trangThai: 'xong' | 'rut';
   const noiDung = o.traLoi ?? (tm ? [tm.ten, tm.moTa].filter(Boolean).join(' · ') || null : null);
   for (const uid of den) {
     if (uid === boi || daBao.has(uid)) continue;
-    notify({ userId: uid, kind: KIND, title: phiaTvv ? `${chu} · ${tieuDe}` : [chu, r.full_name, tenBoi].filter(Boolean).join(' · '), body: noiDung?.slice(0, 160) ?? null,
+    notify({ nhom: 'biet', userId: uid, kind: KIND, title: phiaTvv ? `${chu} · ${tieuDe}` : [chu, r.full_name, tenBoi].filter(Boolean).join(' · '), body: noiDung?.slice(0, 160) ?? null,
       entityType: 'student', entityId: r.student_id, dedupKey: `tra-lai-kq:${r.id}`,
       duong: !phiaTvv && dungBp.length ? `/cong-viec?viec=${encodeURIComponent(`bao-ph:${dungBp[0]}`)}` : duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }) });
   }

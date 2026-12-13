@@ -146,7 +146,7 @@ export function raiseSignal(input: {
    */
   if (owner && !input.silent) {
     const st = conn.prepare('SELECT full_name, student_code FROM students WHERE id = ?').get(input.studentId) as any;
-    notify({
+    notify({ nhom: 'viec',
       userId: owner, kind: 'sos',
       title: `Case chờ xác nhận nguyên nhân · ${labelOf(row)} · ${st?.full_name ?? ''}`,
       body: `Hạn ${ngay(row.verify_due, demoToday())}. Từ điểm vừa nhập, chưa thành Case.`,
@@ -379,7 +379,7 @@ function gomTinHieu(p: Principal, attemptId: number, skills: string[], passText:
       /* Case đã ĐÓNG (không cần theo dõi / chốt kết quả) thì không còn gì để "xem lại" — không nhắc. */
       if (c?.owner_user_id && c.status !== 'done') {
         const st = conn.prepare('SELECT full_name FROM students WHERE id = ?').get(c.student_id) as any;
-        notify({
+        notify({ nhom: 'viec',
           userId: c.owner_user_id, kind: 'sos',
           title: `Xem lại Case ${item.label} · ${st?.full_name ?? ''}`,
           body: `${huy ? 'Điểm nguồn đã bị huỷ' : `Điểm nguồn đã được sửa thành ${passText}`}. Case vẫn còn căn cứ khác; xem có cần theo tiếp không.`,

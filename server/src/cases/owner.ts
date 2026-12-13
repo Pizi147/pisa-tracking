@@ -300,7 +300,7 @@ export function doiChuCase(p: Principal, caseId: number, body: { ownerId?: unkno
     writeAudit({ actorUserId: p.userId, action: 'case.owner_change', entityType: 'sos_case', entityId: caseId,
       entityLabel: `${c.full_name ?? ''} · ${moi.ten ?? ''}`, before: { ownerUserId: ownerCu }, after: { ownerUserId: ownerId } });
     if (ownerId !== p.userId) {
-      notify({ userId: ownerId, kind: 'case_giao', title: `Phụ trách Case ${c.topic ? caseTopicLabel(c.topic, c.goc_programme_code) : ''} · ${c.full_name ?? ''}`,
+      notify({ nhom: 'viec', userId: ownerId, kind: 'case_giao', title: `Phụ trách Case ${c.topic ? caseTopicLabel(c.topic, c.goc_programme_code) : ''} · ${c.full_name ?? ''}`,
         entityType: 'sos_case', entityId: caseId, dedupKey: `case_giao:${caseId}` });
     }
     return { ownerUserId: ownerId };
@@ -486,11 +486,11 @@ export function chuyenViecKhiDoi(o: {
     const soCase = khoa.reduce((n, k) => n + (kq.get(k)?.soCase ?? 0), 0);
     const soPa = khoa.reduce((n, k) => n + (kq.get(k)?.soPa ?? 0), 0);
     if (o.sauHan) {
-      if (soCase || soPa) notify({ userId: moi, kind: 'phan_cong_moi', title: `Bạn nhận ${o.code} · ${khoa.map(nhan).join(', ')} · ${soCase} Case · ${soPa} PA (chuyển giao sau hạn)`,
+      if (soCase || soPa) notify({ nhom: 'viec', userId: moi, kind: 'phan_cong_moi', title: `Bạn nhận ${o.code} · ${khoa.map(nhan).join(', ')} · ${soCase} Case · ${soPa} PA (chuyển giao sau hạn)`,
         entityType: 'class', entityId: o.classId, dedupKey: `phan_cong_moi:${ds[0].id ?? o.classId}:sau-han`, duong: `/hoc-vien/lop/${o.classId}` });
       continue;
     }
-    notify({ userId: moi, kind: 'phan_cong_moi', title: `Bạn nhận ${o.code} · ${khoa.map(nhan).join(', ')}${soCase || soPa ? ` · ${soCase} Case · ${soPa} PA` : ''}`,
+    notify({ nhom: 'viec', userId: moi, kind: 'phan_cong_moi', title: `Bạn nhận ${o.code} · ${khoa.map(nhan).join(', ')}${soCase || soPa ? ` · ${soCase} Case · ${soPa} PA` : ''}`,
       entityType: 'class', entityId: o.classId, dedupKey: `phan_cong_moi:${ds[0].id ?? `${o.classId}:${o.luc}`}`, duong: `/hoc-vien/lop/${o.classId}` });
   }
   return kq;
@@ -577,7 +577,7 @@ export function chuyenViecNguoiNghi(userId: number, actorId: number, luc = nowIs
   for (const [u, v] of nhan) {
     if (u === actorId) continue;
     const ds = [v.c && `${v.c} Case`, v.p && `${v.p} PA`, v.t && `${v.t} Case chờ xác nhận nguyên nhân`, v.x && `${v.x} lần xử lý`].filter(Boolean).join(' · ');
-    notify({ userId: u, kind: 'case_giao', title: `Bạn nhận việc của ${tenCu().replace(/ \(đã xoá\)$/, '')}: ${ds}`, duong: '/cong-viec', dedupKey: `nguoi_nghi:${userId}:${luc}` });
+    notify({ nhom: 'viec', userId: u, kind: 'case_giao', title: `Bạn nhận việc của ${tenCu().replace(/ \(đã xoá\)$/, '')}: ${ds}`, duong: '/cong-viec', dedupKey: `nguoi_nghi:${userId}:${luc}` });
   }
   return kq;
 }
@@ -617,7 +617,7 @@ export function traLaiViecNguoiNghi(userId: number, actorId: number, ds: readonl
   }
   for (const [u, n] of lay) {
     if (u === actorId) continue;
-    notify({ userId: u, kind: 'case_giao', title: `${tenCua(userId).replace(/ \(đã xoá\)$/, '')} được trả lại ${n} việc đã chuyển cho bạn (Khôi phục / Hoàn tác trong 15 phút)`, duong: '/cong-viec', dedupKey: `tra_lai_nguoi_nghi:${userId}:${u}:${luc}` });
+    notify({ nhom: 'viec', userId: u, kind: 'case_giao', title: `${tenCua(userId).replace(/ \(đã xoá\)$/, '')} được trả lại ${n} việc đã chuyển cho bạn (Khôi phục / Hoàn tác trong 15 phút)`, duong: '/cong-viec', dedupKey: `tra_lai_nguoi_nghi:${userId}:${u}:${luc}` });
   }
   return { traLai, giu: ds.length - traLai };
 }

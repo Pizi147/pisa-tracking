@@ -146,10 +146,11 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     /* N119 (chủ SP 02/12): TVV2 là người NHẬN giao tay — không tự đổi hạn; Head đổi. */
     assert(await ma(() => gv.suaHan(tvv2, 'bao_ph', id, { han: addDays(TODAY, 9), hanCu: null })) === 403, 'người nhận giao tay sửa hạn → 403 (N119)');
     gv.suaHan(ql, 'bao_ph', id, { han: addDays(TODAY, 9), hanCu: null });
-    assert(tin(`gv:bao_ph:${id}:han:`).includes(tvv.userId) && !tin(`gv:bao_ph:${id}:han:`).includes(ql.userId), 'tin đổi hạn tới người theo dõi, không tới người làm');
+    /* PR-TB2 (N206 Q5, PTA 13/12): đổi hạn không chuông ai — hạn mới đã hiện ở Công việc. */
+    assert(!tin(`gv:bao_ph:${id}:han:`).length, 'tin đổi hạn: không ai');
     gv.suaHan(ql, 'bao_ph', id, { han: addDays(TODAY, 10), hanCu: addDays(TODAY, 9) });
     gv.suaHan(ql, 'bao_ph', id, { han: addDays(TODAY, 9), hanCu: addDays(TODAY, 10) });
-    assert(hang(`SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key LIKE ?`, tvv.userId, `gv:bao_ph:${id}:han:%`).length === 3, 'đổi hạn A→B→A: ba tin');
+    assert(hang(`SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key LIKE ?`, tvv2.userId, `gv:bao_ph:${id}:han:%`).length === 0, 'đổi hạn A→B→A: không tin (PR-TB2)');
     assert(await ma(() => gv.hoanTacGiao(tvv2, 'bao_ph', id)) === 409, 'Hoàn tác sau thay đổi khác (hạn) → 409');
   }));
 

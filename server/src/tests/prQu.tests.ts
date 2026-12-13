@@ -119,14 +119,14 @@ export async function runPrQuTests(t: YThucTestKit) {
   const slotsHienTai = (classId: number) => all(`SELECT user_id, skill, is_core FROM teacher_assignments WHERE class_id = ? AND status = 'active'`, classId)
     .map((a) => ({ userId: a.user_id, skill: a.skill, isCore: a.is_core === 1 }));
   const gvcn = () => loadPrincipal(gvMb[0]);
-  check('QU-3 (1) GVCN đổi GV Reading lớp mình: được, audit via:gvcn, Quản lý MB nhận thông báo', () => {
+  check('QU-3 (1) GVCN đổi GV Reading lớp mình: được, audit via:gvcn, không chuông QL (N209)', () => {
     const moi = slotsHienTai(lopC).map((s: any) => (s.skill === 'reading' ? { ...s, userId: gvMb[3] } : s));
     cls.setClassTeachers(gvcn(), lopC, { phienBan: cls.classTeachers(P.admin, lopC).phienBan, slots: moi });
     assert(coPhanCong(lopC, gvMb[3], 'reading') && !coPhanCong(lopC, gvMb[2], 'reading'), 'chưa đổi');
     const a = get(`SELECT after_json FROM audit_logs WHERE action = 'class.assign' AND entity_id = ? ORDER BY id DESC LIMIT 1`, lopC);
     const sau = JSON.parse(a.after_json);
     assert(sau.via === 'gvcn' && Array.isArray(sau.truoc) && Array.isArray(sau.sau), a.after_json);
-    assert(!!get(`SELECT 1 FROM notifications WHERE user_id = ? AND kind = 'phan_cong_gvcn' AND entity_id = ?`, P.mbManager.userId, lopC), 'QL chưa nhận thông báo');
+    assert(!get(`SELECT 1 FROM notifications WHERE kind = 'phan_cong_gvcn' AND entity_id = ?`, lopC), 'N209 bảng 5: phan_cong_gvcn nhật ký, không chuông');
   });
   check('QU-3 (2) GVCN đổi ô GVCN (thay / bỏ / thêm người) → 403, DB không đổi', () => {
     const truoc = JSON.stringify(slotsHienTai(lopC));
@@ -286,7 +286,7 @@ export async function runPrQuTests(t: YThucTestKit) {
     assert(cases.canCloseCase(loadPrincipal(gvMb[2]), ctx('reading')) === false, 'GV đã thôi R / lớp khác');
     assert(cases.canCloseCase(P.mbManager, ctx('speaking')) === true && cases.canCloseCase(P.cpManager, ctx('speaking')) === false, 'QL');
   });
-  check('QU-8 GVBM L hoàn thành Case L → được, audit via:gv, QL MB nhận thông báo; GVBM L đóng Case R → 403', () => {
+  check('QU-8 GVBM L hoàn thành Case L → được, audit via:gv, Head không chuông (N209); GVBM L đóng Case R → 403', () => {
     const gvL = loadPrincipal(gvMb[1]);
     const mk = (topic: string) => cases.reportIssue(P.mbManager, { studentId: sid, topic, title: `Case ${topic} (QU-8)`,
       summary: 'Case dựng riêng cho phép kiểm GV đóng Case.', primaryCode: d.issuesForTopic(topic)[0].code, parallel: true }) as any;
@@ -300,8 +300,8 @@ export async function runPrQuTests(t: YThucTestKit) {
     assert(get('SELECT status FROM sos_cases WHERE id = ?', li.id).status === 'done', 'chưa đóng');
     const a = JSON.parse(get(`SELECT after_json FROM audit_logs WHERE action = 'case.outcome' AND entity_id = ? ORDER BY id DESC LIMIT 1`, li.id).after_json);
     assert(a.via === 'gv', JSON.stringify(a));
-    const tb = get(`SELECT title FROM notifications WHERE user_id = ? AND kind = 'case_dong_gv' AND entity_id = ?`, P.mbManager.userId, li.id);
-    assert(tb && /đã đóng Case .* của Học viên QU8/.test(tb.title), JSON.stringify(tb));
+    /* N209 bảng 5: "đã đóng Case" cho Head chi nhánh = nhật ký, không chuông. */
+    assert(!get(`SELECT 1 FROM notifications WHERE user_id = ? AND kind = 'case_dong_gv' AND entity_id = ?`, P.mbManager.userId, li.id), 'Head còn chuông đóng Case');
     /* QL tự đóng: via quan_ly, không báo. */
     cases.recordIntervention(P.mbManager, re.id, { kind: 'teaching_adjust', description: 'Chữa phần đọc', performerName: 'QL',
       status: 'completed', completedDate: t.TODAY });

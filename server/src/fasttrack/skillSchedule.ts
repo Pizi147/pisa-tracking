@@ -1201,7 +1201,7 @@ export function baoGvcnDoiLichThuong(p: Principal, a: { id: number; class_id: nu
   const em = (conn.prepare('SELECT full_name FROM students WHERE id = ?').get(a.student_id) as any)?.full_name ?? 'Học viên';
   const ai = (conn.prepare('SELECT full_name FROM users WHERE id = ?').get(p.userId) as any)?.full_name ?? 'Head';
   for (const userId of gv) {
-    notify({
+    notify({ nhom: 'bo',
       userId, kind: 'doi_lich_thuong', title: `${nhanDot(a.kind, a.attempt_no)} · ${em} · dời sang ${tuanLich(tuanMoi, homNay)}`,
       body: `${ai} đổi lịch.`, entityType: 'assessment_attempt', entityId: a.id, dedupKey: `doi-thuong:${a.id}:${homNay}`,
       duong: duongDotTest({ id: a.id, kind: a.kind, classId: a.class_id }),
@@ -1233,7 +1233,7 @@ export function baoDoiLichMt(p: Principal, a: { id: number; class_id: number | n
   if (!laLuotMt(a.kind)) return;
   const r = db().prepare(`SELECT x.ten, x.cn, ${COT_NHAN_MT('?1')} FROM (SELECT s.full_name AS ten, COALESCE((SELECT branch_id FROM classes WHERE id = ?1), ${CN_EM('s.id')}) AS cn
     FROM students s WHERE s.id = ?2) x`).get(a.class_id ?? -1, a.student_id) as DongNhanMt | undefined;
-  notifyLo(nguoiNhanLichMt(p, r, o).map((userId) => ({
+  notifyLo(nguoiNhanLichMt(p, r, o).map((userId) => ({ nhom: 'bo',
     userId, kind: 'doi_lich_mt', title: `${nhanDot(a.kind, a.attempt_no)} · ${r?.ten ?? 'Học viên'} · dời sang ${tuanLich(tuanMoi, homNay)}`,
     body: `${p.fullName} đổi lịch.`, entityType: 'assessment_attempt', entityId: a.id, dedupKey: `doi-mt:${a.id}:${homNay}`,
     duong: duongDotTest({ id: a.id, kind: a.kind, classId: a.class_id }),
@@ -1243,7 +1243,7 @@ export function baoDoiLichMt(p: Principal, a: { id: number; class_id: number | n
 export function baoDoiLichMtLop(p: Principal, classId: number, nhan: string, soEm: number, homNay: string = demoToday()): void {
   if (!soEm) return;
   const r = db().prepare(`SELECT x.cn, ${COT_NHAN_MT('?1')} FROM (SELECT branch_id AS cn FROM classes WHERE id = ?1) x`).get(classId) as DongNhanMt | undefined;
-  notifyLo(nguoiNhanLichMt(p, r).map((userId) => ({
+  notifyLo(nguoiNhanLichMt(p, r).map((userId) => ({ nhom: 'bo',
     userId, kind: 'doi_lich_mt', title: `${nhan} · ${soEm} HV · đổi lịch`, body: `${p.fullName} đổi lịch.`, entityType: 'class', entityId: classId,
     dedupKey: `doi-mt-lop:${classId}:${homNay}`, duong: `/hoc-vien/lop/${classId}`,
   })));
@@ -1254,7 +1254,7 @@ export function baoGvcnDoiLichThuongLop(p: Principal, classId: number, kind: str
   const gv = gvcnCua(classId);
   if (!soEm || gv.includes(p.userId)) return;
   for (const userId of gv) {
-    notify({
+    notify({ nhom: 'bo',
       userId, kind: 'doi_lich_thuong', title: `${nhanDot(kind, null)} · ${soEm} HV · đổi lịch`, entityType: 'class', entityId: classId,
       dedupKey: `doi-thuong-lop:${classId}:${homNay}`, duong: duongBangDiemThuong(classId, kind),
     });

@@ -167,7 +167,8 @@ export async function runPrTheoDoiViecTests(t: YThucTestKit) {
     xoaNho();
     assert(giaoViec.viecTheoDoi(gv).nhom.find((x: any) => x.loai === 'bao_ph')?.mo.some((d: any) => d.refId === le), 'tab GVBM thiếu việc lẻ đứng một mình');
     giaoViec.suaHan(P.mbManager, 'bao_ph', le, { han: new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10), hanCu: null });
-    assert(conn.prepare(`SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key LIKE ?`).get(gvbm, `gv:bao_ph:${le}:han:%`), 'người theo dõi mặc định không nhận chuông đổi hạn');
+    /* PR-TB2 (N209 4.4): đổi hạn là nhật ký với người theo dõi — không chuông. */
+    assert(!conn.prepare(`SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key LIKE ?`).get(gvbm, `gv:bao_ph:${le}:han:%`), 'PR-TB2: người theo dõi vẫn nhận chuông đổi hạn');
     giaoViec.boTheoDoi(gv, 'bao_ph', le, gvbm);
     xoaNho();
     assert(!giaoViec.xemGiaoViec(gv, 'bao_ph', le).theoDoi.some((x: any) => x.id === gvbm), 'bỏ theo dõi mặc định vẫn còn ở panel');

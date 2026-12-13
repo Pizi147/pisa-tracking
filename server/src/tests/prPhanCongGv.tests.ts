@@ -199,7 +199,7 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
     const gvcn = loadPrincipal(gA);
     pc.luuPhanCong(gvcn, { lop: [{ classId: X, slots: doiO(X, 'speaking', gB) }] });
     assert(ai(X, 'speaking')[0] === gB, 'GVCN đổi S');
-    assert(one(`SELECT COUNT(*) n FROM notifications WHERE kind = 'phan_cong_gvcn' AND entity_id = ?`, X).n >= 1, 'QL nhận thông báo GVCN đổi');
+    assert(one(`SELECT COUNT(*) n FROM notifications WHERE kind = 'phan_cong_gvcn' AND entity_id = ?`, X).n === 0, 'PR-TB2: GVCN đổi phân công là nhật ký — không chuông QL');
     assert(maLoi(() => pc.luuPhanCong(gvcn, { lop: [{ classId: X, slots: doiO(X, 'gvcn', gC) }] }))?.status === 403, 'GVCN đổi GVCN 403');
     const v = classes.setClassTeachers(QL, Y, { slots: doiO(Y, 'reading', gF), phienBan: classes.classTeachers(QL, Y).phienBan });
     assert(v.bySkill.some((x: any) => x.skill === 'reading' && x.userId === gF) && v.core[0]?.userId === gA, 'PUT cũ trả bức tranh mới');
@@ -650,9 +650,9 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
     const e = maLoi(() => pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gB) }], hieuLuc: { loai: 'tuan', tuanId: T14 } }));
     assert(e?.status === 400 && /GVCN phải dạy/.test(e.message) && e.details?.classId === X, `${e?.status} ${e?.message}`);
   }));
-  check('Rà-5 · GVCN lưu lịch đổi ô bộ môn từ tuần sau → QL nhận thông báo ngay', () => thu(() => {
+  check('Rà-5 · GVCN lưu lịch đổi ô bộ môn từ tuần sau — PR-TB2: nhật ký, không chuông QL', () => thu(() => {
     pc.luuPhanCong(loadPrincipal(gA), { lop: [{ classId: X, slots: doiO(X, 'reading', gB) }], hieuLuc: { loai: 'tuan', tuanId: T14 } });
-    assert(one(`SELECT COUNT(*) n FROM notifications WHERE kind = 'phan_cong_gvcn' AND entity_id = ?`, X).n >= 1, 'QL biết');
+    assert(one(`SELECT COUNT(*) n FROM notifications WHERE kind = 'phan_cong_gvcn' AND entity_id = ?`, X).n === 0, 'PR-TB2: không chuông phan_cong_gvcn');
   }));
   check('Rà-6 · Đổi mốc không gửi hiệu lực → 400, không áp', () => thu(() => {
     const r = henL(gB);

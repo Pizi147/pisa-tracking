@@ -97,11 +97,11 @@ export function ganXepLich(p: Principal, classId: number, body: { userId?: unkno
     const aid = writeAudit({ actorUserId: p.userId, action: moi === null ? 'xep_lich_lop.bo' : 'xep_lich_lop.nhan', entityType: 'classes', entityId: classId, entityLabel: lop.code,
       before: { cvxl: cu }, after: { cvxl: moi, soViec: phan.length + nt.length } });
     if (cu && cu !== p.userId && cu !== moi) {
-      notify({ userId: cu, kind: 'cap_nhat', title: `Lớp ${lop.code}: ${moi ? 'người khác đã nhận xếp lịch' : 'đã bỏ bạn khỏi xếp lịch'}`,
+      notify({ nhom: 'biet', userId: cu, kind: 'cap_nhat', title: `Lớp ${lop.code}: ${moi ? 'người khác đã nhận xếp lịch' : 'đã bỏ bạn khỏi xếp lịch'}`,
         body: phan.length + nt.length ? `${phan.length + nt.length} việc xếp lịch đang mở đã chuyển.` : null, entityType: 'classes', entityId: classId, dedupKey: `xep-lich-lop:${aid}` });
     }
     if (moi && moi !== p.userId) {
-      notify({ userId: moi, kind: 'cap_nhat', title: `Bạn được gán xếp lịch lớp ${lop.code}`, body: null, entityType: 'classes', entityId: classId, dedupKey: `xep-lich-lop:${aid}:moi` });
+      notify({ nhom: 'viec', userId: moi, kind: 'cap_nhat', title: `Bạn được gán xếp lịch lớp ${lop.code}`, body: null, entityType: 'classes', entityId: classId, dedupKey: `xep-lich-lop:${aid}:moi` });
     }
     return { xepLich: xemXepLich(classId), hoanTac: gid, soViec: phan.length };   // VAI-1: toast "n việc Xếp lịch họp chuyển theo"
   });

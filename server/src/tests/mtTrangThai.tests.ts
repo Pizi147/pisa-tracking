@@ -160,13 +160,13 @@ export async function runMtTrangThaiTests(t: YThucTestKit) {
     assert(tt(TRONG) === 'chua-toi-tuan' && tt('2026-11-09') === 'dang-thi', `${tt(TRONG)} / ${tt('2026-11-09')}`);
   });
 
-  check('T04 · S3 → S8 / S9: "-" trong tuần thi — lần 1 máy dời + chuông GVCN; lần 2 (tuần đã dời tới) huỷ, không chuông, không thẻ (N38 L2)', () => thu(() => {
+  check('T04 · S3 → S8 / S9: "-" trong tuần thi — lần 1 máy dời, không chuông GVCN (PR-TB2: tu_doi_lich nhật ký); lần 2 (tuần đã dời tới) huỷ, không chuông, không thẻ (N38 L2)', () => thu(() => {
     const a = luot[0];
     dung(a);
     const r = attempts.saveScore(QL, a, 'listening', { noShow: true }, TRONG);   // QL gõ: GVCN (cũng dạy L ở bộ demo) nhận chuông
     let k = ky(a, 'listening');
     assert(k.planned_period_id === W1 && k.absence_move_count === 1 && k.sit_status === 'scheduled' && r.vang?.kq === 'doi', `lần 1: ${JSON.stringify(k)}`);
-    assert(chuong(gvcn, `no_show:${a}:listening:%`) === 1, 'chuông GVCN "Đã dời bài vắng"');
+    assert(chuong(gvcn, `no_show:${a}:listening:%`) === 0, 'không chuông GVCN "Đã dời bài vắng" (N209 bảng 5)');
     attempts.saveScore(gvL, a, 'listening', { noShow: true }, BU);
     k = ky(a, 'listening');
     assert(k.sit_status === 'cancelled' && k.huy_vang === 1, `lần 2: ${JSON.stringify(k)}`);

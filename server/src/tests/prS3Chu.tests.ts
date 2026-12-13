@@ -239,7 +239,7 @@ export async function runPrS3ChuTests(t: YThucTestKit) {
     ['shared/domain/pdfBaoCaoPh.ts', 'Học sinh / Student name']]);
   check('S3 (6) · Tiêu đề thông báo theo mẫu "việc · HV · lớp" (dấu · , không còn "— tên")', () => {
     const yc = docNguon('server/src/duyet/yeuCau.ts');
-    for (const mau of ["'Chờ duyệt'} · ${meta.nhan}", 'Bổ sung · ${meta.nhan}', 'Quá hạn duyệt · ${metaCua', 'Yêu cầu ${meta.nhan}']) assert(yc.includes(mau), mau);
+    for (const mau of ['Yêu cầu ${meta.nhan}']   /* N206 Q5: tin "Chờ duyệt" / "Bổ sung" / "Quá hạn duyệt" đã bỏ */) assert(yc.includes(mau), mau);
     assert(/Vi phạm mới · \$\{hv\.full_name\}/.test(docNguon('server/src/yThuc/xuLy.ts')), 'xuLy');
     /* BAOPH-0 (N72 ⑤): tin "Trao đổi với PH về kết quả Test" cho GVCN đã bỏ (việc TVV) — tiêu đề việc TVV theo mẫu "Trao đổi với PH · {nguồn} · em". */
     assert(/Trao đổi với PH · \$\{nguon\} · \$\{r\.full_name\}/.test(docNguon('server/src/yThuc/baoPhTvv.ts')), 'baoPhTvv');

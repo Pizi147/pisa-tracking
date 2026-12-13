@@ -65,7 +65,7 @@ export function datKhanDong(p: Principal, body: { khoa?: unknown; khan?: unknown
       before: { khan: co }, after: { khan } });
     if (!khan) { if (khoaTin) db().prepare('DELETE FROM notifications WHERE dedup_key = ? AND read_at IS NULL').run(khoaTin); return; }
     if (khoaTin && it.ownerId !== p.userId) {
-      notify({ userId: it.ownerId!, kind: 'giao_viec', title: `Khẩn cấp · ${it.tieuDe}`, entityType: it.studentId ? 'student' : null, entityId: it.studentId,
+      notify({ nhom: 'viec', userId: it.ownerId!, kind: 'giao_viec', title: `Khẩn cấp · ${it.tieuDe}`, entityType: it.studentId ? 'student' : null, entityId: it.studentId,
         dedupKey: khoaTin, duong: `/cong-viec?viec=${encodeURIComponent(khoa)}`, han });
     }
   });

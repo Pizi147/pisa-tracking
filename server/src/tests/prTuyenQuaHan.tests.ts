@@ -151,8 +151,8 @@ export async function runPrTuyenQuaHanTests(t: YThucTestKit) {
     quaMoc(a);
     tqh.tuyenQuaHanChiNhanh(cn, TODAY);
     const chuong = hang('SELECT user_id, title FROM notifications WHERE dedup_key = ?', `bac-tinh-lai:${mid}`);
-    assert(mot('SELECT status FROM discipline_measures WHERE id = ?', mid).status === 'huy' && chuong.some((x) => x.user_id === gvcn.userId) && chuong.some((x) => x.user_id === ql.userId)
-      && chuong.every((x) => / → /.test(x.title)), `chuông bậc: ${JSON.stringify(chuong)}`);
+    /* PR-TB2 (N209 bảng 5): "Bậc Ý thức tính lại" là nhật ký (discipline_de_biet) — không chuông. */
+    assert(mot('SELECT status FROM discipline_measures WHERE id = ?', mid).status === 'huy' && !chuong.length, `chuông bậc: ${JSON.stringify(chuong)}`);
     /* Đề xuất chờ Head (cho_duyet): vi phạm duy nhất bị máy rút → huy, thẻ Head tự đóng. */
     const sid2 = moiEm(); const v2 = viPham(sid2);
     const t2 = tra({ violationId: v2 });
@@ -184,7 +184,7 @@ export async function runPrTuyenQuaHanTests(t: YThucTestKit) {
     xoaNho();
     assert(trangThaiYThuc([sid], TODAY).get(sid)!.viPham.get(vids[0])?.t !== 'da_xu_ly', 'vi phạm về Chưa xử lý');
     const chuong = hang('SELECT user_id, title FROM notifications WHERE dedup_key = ?', `bac-tinh-lai:${mid}`);
-    assert(chuong.some((x) => x.user_id === gvcn.userId) && chuong.some((x) => x.user_id === ql.userId) && chuong.every((x) => / → /.test(x.title)), `chuông bậc: ${JSON.stringify(chuong)}`);
+    assert(!chuong.length, `PR-TB2: chuông bậc là nhật ký: ${JSON.stringify(chuong)}`);
     assert(mot('SELECT status FROM discipline_measures WHERE id = ?', sau.mid).status === 'done', 'lần sau giữ nguyên');
   }));
 

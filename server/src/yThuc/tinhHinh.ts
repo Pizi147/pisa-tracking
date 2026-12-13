@@ -111,7 +111,7 @@ export function guiTinhHinh(p: Principal, v: { chieu?: unknown; studentIds?: unk
         const nhan = g.gvcn ? [g.gvcn] : [headCua(g.branchId ?? s.branch_id)].filter((u): u is number => !!u);   // N74: một Head — cùng người giữ việc
         for (const uid of nhan) {
           if (uid === p.userId) continue;
-          notify({ userId: uid, kind: 'tinh_hinh', title: `TVV hỏi tình hình học tập · ${s.full_name} · hạn ${hanHoiTinhHinh(homNay).slice(8, 10)}/${hanHoiTinhHinh(homNay).slice(5, 7)}`,
+          notify({ nhom: 'viec', userId: uid, kind: 'tinh_hinh', title: `TVV hỏi tình hình học tập · ${s.full_name} · hạn ${hanHoiTinhHinh(homNay).slice(8, 10)}/${hanHoiTinhHinh(homNay).slice(5, 7)}`,
             entityType: 'student', entityId: s.id, dedupKey: `tinh-hinh-hoi:${id}`, duong: `/cong-viec?viec=${encodeURIComponent(`yt_hoi_tinh_hinh:${id}`)}`,
             han: hanHoiTinhHinh(homNay) });
         }
@@ -225,7 +225,7 @@ export function traLoiTinhHinh(p: Principal, id: number, v: { traLoi?: unknown }
     db().prepare(`UPDATE tinh_hinh_hoc_tap SET tra_loi = ?, tra_loi_boi = ?, tra_loi_luc = ?, trang_thai = 'xong' WHERE id = ?`).run(traLoi, p.userId, nowIso(), id);
     baoTheoDoi('tinh_hinh', id, p.userId, { suKien: 'ket_qua', tieuDe: `Tình hình học tập · ${r.full_name}`, chiTiet: traLoi, khoa: nowIso(), studentId: r.student_id, boQua: [r.nguoi_gui] });   // người hỏi nhận tin riêng dưới
     if (r.nguoi_gui !== p.userId) {
-      notify({ userId: r.nguoi_gui, kind: 'tinh_hinh', title: `GVCN đã trả lời tình hình học tập · ${r.full_name}`, body: traLoi.slice(0, 120),
+      notify({ nhom: 'biet', userId: r.nguoi_gui, kind: 'tinh_hinh', title: `GVCN đã trả lời tình hình học tập · ${r.full_name}`, body: traLoi.slice(0, 120),
         entityType: 'student', entityId: r.student_id, dedupKey: `tinh-hinh-tra-loi:${id}`, duong: duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }) });
     }
     writeAudit({ actorUserId: p.userId, action: 'tinh_hinh.tra_loi', entityType: 'tinh_hinh_hoc_tap', entityId: id, entityLabel: `${r.student_code} · tình hình học tập`,

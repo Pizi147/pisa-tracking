@@ -735,7 +735,7 @@ export function batDauHenDenHan(homNay = demoToday()): number {
           writeAudit({ actorUserId: null, action: 'cycle.buoc_tiep', entityType: 'learning_cycle', entityId: id,
             before: { buocTiep: 'lo_trinh_moi', buocTiepHen: c.buoc_tiep_hen }, after: { buocTiep: null, buocTiepHen: null, loi } });
           const ten = (db().prepare('SELECT full_name FROM students WHERE id = ?').get(c.student_id) as any)?.full_name ?? 'học viên';
-          if (c.buoc_tiep_boi) notify({ userId: c.buoc_tiep_boi, kind: 'buoc_tiep_loi', title: `Chưa bắt đầu được lộ trình mới · ${ten}`, body: `${loi} Chọn lại bước tiếp.`,
+          if (c.buoc_tiep_boi) notify({ nhom: 'viec', userId: c.buoc_tiep_boi, kind: 'buoc_tiep_loi', title: `Chưa bắt đầu được lộ trình mới · ${ten}`, body: `${loi} Chọn lại bước tiếp.`,
             entityType: 'student', entityId: c.student_id, dedupKey: `buoc_tiep_loi:${id}:${c.buoc_tiep_hen}`, duong: duongHoSoHocVien(c.student_id, { buocTiep: id }) });
         });
       } catch (e2) { console.error('[buoc-tiep] ghi lỗi hẹn', id, e2); }
