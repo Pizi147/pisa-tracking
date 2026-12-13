@@ -4,7 +4,7 @@ Nguồn:
 - Code `main` f9fce0a05, ba lượt rà chỉ đọc: việc GV · Case / PA · việc TVV, thi thật, tuyến.
 - Bản chép thật 11/12 (`mig.sqlite`, mở chỉ đọc). Bản chép cũ hơn ảnh chủ SP 13/12, nên các số dưới đây là số lúc 11/12.
 
-Trạng thái: **chờ chủ SP duyệt khuôn ở mục 1.** Có khuôn thì mới lập lại A1–A4 và giao code.
+Trạng thái: **chủ SP 13/12 DUYỆT khuôn mục 1, kể cả việc chưa tới hạn ở lại GV cũ hết** ("Duyệt, làm PR đầu"). Prompt + phân chia song song: `02-prompt-n219.md`.
 
 ## 1. Khuôn chung (PTA đề xuất, gom từ N83 + N140 + N217 — không thêm luật mới)
 1. **Việc theo nơi phát sinh.** Mỗi việc / Case / PA gắn với lớp + lượt nơi nó sinh ra (với thi thật: lần thi).
@@ -19,7 +19,7 @@ Trạng thái: **chờ chủ SP duyệt khuôn ở mục 1.** Có khuôn thì m�
 4. **Việc mới sinh sau sự kiện gắn ngữ cảnh mới** (lớp mới, lần thi mới). Không đọc kết quả hay lựa chọn của lần trước.
 5. **Một hàm "lớp hiện tại / gần nhất" của HV.** Hiện có 11 cách tính khác nhau.
 
-**Câu hỏi cho chủ SP:** việc CHƯA tới hạn lúc em rời lớp có ở lại GV cũ hết không?
+**Câu hỏi cho chủ SP (đã trả lời 13/12: ở lại GV cũ hết):** việc CHƯA tới hạn lúc em rời lớp có ở lại GV cũ hết không?
 - Các việc thuộc diện này: Phối hợp SOS, việc chính SOS, xử lý Ý thức, trả lời Hỏi tình hình. Hiện tất cả đều tự sang GV lớp mới.
 - PTA khuyến nghị: **ở lại GV cũ hết**, đúng nguyên văn N217, một luật cho mọi loại việc, không ngoại lệ.
 - Mini Test đi theo Người dạy nhóm Bổ trợ: vẫn như cũ, vì người này đi cùng PA, không theo lớp.
