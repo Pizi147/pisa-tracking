@@ -31,9 +31,11 @@ Push: mỗi tin chuông đều đẩy bản sao (`server/src/platform/dayTin.ts`
 ## 4. Thiết kế
 
 ### 4.1 Nhắc việc (mới)
-- Nút tròn góc **dưới trái**, mọi trang, badge số = **số việc khác nhau trong 3 tab** (Khẩn chưa tới hạn vẫn đếm; một việc ở 2 tab đếm 1; 0 thì không badge). 375: cùng góc, không che chân lưu / thanh nút (builder kiểm).
+- Nút **tròn, chỉ biểu tượng** (không chữ, mọi cỡ màn — chủ SP 12/12; tên "Nhắc việc" ở aria-label + tooltip khi rê) góc **dưới trái**, mọi trang, badge số = **số việc khác nhau trong 3 tab** (Khẩn chưa tới hạn vẫn đếm; một việc ở 2 tab đếm 1; 0 thì không badge). 375: cùng góc, đứng trên thanh điều hướng dưới / chân lưu.
+- **Trang Công việc giữ nguyên form web hiện tại** (menu, đầu trang, tab, lọc, bảng, Lớp của tôi, panel); số đỏ menu "Công việc" **giữ** (chủ SP 12/12). PR chỉ thêm nút + hộp + pop-up + đổi chuông.
+- **Hạn dd/mm/yy** (12/12/26) ở hộp Nhắc việc, chuông, Xem tất cả, pop-up; giờ tin HH:mm.
 - Bấm → hộp 3 tab: **Quan trọng** (Khẩn + bị trả lại) · **Hôm nay** (hạn hôm nay) · **Muộn** (quá hạn). Trong tab xếp theo hạn, gấp nhất trên.
-- Mỗi dòng **một việc cụ thể**: hành động + tên em · lớp · kỹ năng · hạn (ngày cụ thể vì là hạn). Việc gom nhiều HV ("Phương án · 3 HV") → dòng ghi rõ "3 HV: Thiên, Hà Linh, Minh".
+- Mỗi dòng **một việc cụ thể**, ít chữ, trường tách rõ: tên việc (đậm) · hạn bên phải / HV · lớp · chip kỹ năng · nhãn nhỏ **Khẩn** / **Bị trả lại** (cùng họ SOS; lý do trả lại chỉ ở panel). Việc gom nhiều HV ("Phương án · 3 HV") → dòng ghi rõ "3 HV: Thiên, Hà Linh, Minh".
 - Bấm dòng → mở **panel việc tại chỗ** (cùng panel Công việc). Chân hộp: "Mở Công việc ›".
 - Nguồn: **bản `/my-work` App đã tải** cho badge (0 request thêm) — cùng hàm phân loại hạn với Công việc; xong việc ở đâu thì ở đây mất theo.
 - Chuông **bỏ khối "Việc cần làm"** (GD-19) — việc chỉ còn ở Nhắc việc + Công việc, không hai chỗ cùng báo việc.
@@ -42,7 +44,7 @@ Push: mỗi tin chuông đều đẩy bản sao (`server/src/platform/dayTin.ts`
 ### 4.2 Thông báo (chuông) — chỉ những gì liên quan tới mình
 - Giữ: **việc mới giao cho mình · việc bị trả lại · Khẩn / SOS · được tag · được thêm vào theo dõi · việc mình giao / theo dõi đã xong · yêu cầu của mình được duyệt / từ chối**.
 - Bỏ: nhắc hạn / quá hạn (đã ở Nhắc việc), tin "để biết" chỉ là nhật ký (xem ở hồ sơ HV / nhật ký Case). Bảng phân loại: mục 5.
-- Mỗi tin đọc là hiểu: **[loại] · tên em · lớp · việc · (hạn)**, bấm mở đúng việc / hồ sơ tại chỗ.
+- Mỗi tin = các trường, không câu văn: **nhãn loại · (ai) · giờ / việc + chip kỹ năng / HV · lớp · (hạn)** — vd "@ Nhắc tên bạn · Lê Thu Hà / Trao đổi với PH / Nguyễn Gia Bảo · MB FOU 21". Bấm mở đúng việc / hồ sơ tại chỗ.
 - **Pop-up góc trái** khi tin mới đến (lúc đang mở PISA): 1 ô ngay TRÊN nút Nhắc việc (không che nút), ~6 giây rồi mờ tắt; rê chuột thì giữ; nhiều tin cùng lúc → một ô "5 tin mới" (bấm mở chuông).
 - **Tab trình duyệt "(n)"** = số tin chuông chưa đọc; mở chuông xem / "Đã xem hết" thì hết.
 - **Push chỉ cho nhóm "việc cho mình"** (gồm Khẩn / SOS, tag); nhóm "để biết" chỉ vào chuông, không đẩy. Câu chữ như tin; một người một lần một tin gộp (giữ `gopTheoNguoi`).

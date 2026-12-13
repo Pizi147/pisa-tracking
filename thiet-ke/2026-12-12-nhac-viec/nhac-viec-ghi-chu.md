@@ -1,31 +1,35 @@
-# Nhắc việc + Thông báo — ghi chú mockup 12/12 (N209 · N211)
+# Nhắc việc + Thông báo — ghi chú mockup 12/12, sửa 13/12 (N209 · N211)
 
 Nguồn: `docs/superpowers/specs/2026-12-11-thong-bao-nhac-viec-design.md` mục 4.1–4.3 (chủ SP duyệt 11/12, cách A). Mở `nhac-viec.html` (nền `../v23/v23.css`).
+
+**Phạm vi:** chỉ thêm nút + hộp + pop-up + đổi chuông; **phần trang Công việc KHÔNG đổi** (nền mockup vẽ lại đúng web main 12/12 chỉ để đặt các thành phần mới — builder không sửa gì trên trang Công việc).
 
 ## Chốt trong mockup (builder PR-TB3 làm theo)
 
 | Thứ | Chốt | Vì sao |
 |---|---|---|
-| Nút | 1440: viên thuốc 48 px "Nhắc việc" + số, góc dưới trái 20 px · 375: tròn 56 px, cách mép 12, chữ chỉ ở tên đọc màn | GV chưa quen biểu tượng → có chữ ở máy tính; điện thoại tiết kiệm chỗ |
+| Nút | tròn, chỉ biểu tượng + số (góc trên phải) ở MỌI cỡ: 1440 52 px cách mép 20 · 375 56 px cách mép 12, trên thanh điều hướng dưới; aria-label "Nhắc việc, 16 việc, 7 muộn" + tooltip "Nhắc việc" khi rê | chủ SP 12/12 |
 | Số trên nút | số việc KHÁC NHAU trong 3 tab; nền đỏ khi có việc Muộn; 0 → không số | đặc tả 4.1 |
 | Hộp | neo trên nút, rộng 440, mở ở tab đầu tiên có việc; 375 = tấm đáy ≤ 86 %, nút ẩn khi tấm mở | thang làm tại chỗ bậc 2 |
-| Dòng | hành động (đậm) + hạn phải / em · lớp · mã tuần + ≤ 1 chip kỹ năng / cờ "Khẩn" hoặc "Bị trả lại · ai: lý do"; tên không là link | một việc một dòng; cả dòng là nút |
+| Dòng | tên việc (đậm) · hạn dd/mm/yy bên phải / HV · lớp · chip kỹ năng · nhãn nhỏ Khẩn (nền SOS 3) hoặc Bị trả lại (nền SOS 2); không câu lý do (ở panel); tên không là link | gọt chữ, trường tách rõ (chủ SP 12/12) |
 | Gom HV | "3 HV: Thiên, Hà Linh, Minh"; > 3 → "+n" | đủ tên trong panel |
 | Bấm dòng | panel Công việc (58 %) mở bên phải, hộp ở trái vẫn mở, dòng đang làm có vạch; lưu xong dòng "✓ Đã xong" rồi rời hộp | làm liền nhiều việc, không đổi trang |
 | Pop-up | trên nút 12 px, rộng 380 (375: hai mép 12), 6 s + vạch đếm, rê / focus giữ, ✕ tắt (tin vẫn chưa đọc), không âm thanh; ≥ 2 tin cùng lượt → một ô "n tin mới" | đặc tả 4.2; mục 7 để builder chọn 5–8 s → 6 s |
-| Chuông | bỏ khối Việc cần làm; tin nhóm theo ngày; loại (biểu tượng + chữ) · giờ / câu đủ ý không cắt; ✓ từng tin, Đã xem hết + Hoàn tác giữ; hộp gọn 6 tin | đặc tả 4.2 |
-| Số chuông | = tin chưa đọc = "(n)" trên tab; nền trắng (đỏ dành cho việc muộn) | một số một nghĩa |
+| Chuông | bỏ khối Việc cần làm; tin nhóm theo ngày; 3 hàng trường: nhãn loại · ai · giờ HH:mm / việc + chip / HV · lớp · hạn dd/mm/yy (không câu văn); ✓ từng tin, Đã xem hết + Hoàn tác giữ; hộp gọn 6 tin | đặc tả 4.2, chủ SP 12/12 |
+| Số chuông | = tin chưa đọc = "(n)" trên tab; kiểu badge giữ như web | không đổi chỗ không cần |
 | Xem tất cả | cùng hộp, rộng 480, cao hết màn, một cột, đầu nhóm ngày dính; lưới chấm 8 · thân 1fr · ✓ 32, giờ nowrap trong hàng loại | sửa N211 |
-| Đệm đáy | vùng cuộn trang `padding-bottom` = mép nút + cao nút + 16 (1440: 20+48+16 · 375: 12+56+16 → 88 px); trang có thanh dưới tính từ mép thanh. Khung ① 1440 và "Nút nghỉ" 375 vẽ ở vị trí cuộn tới cuối. Giữa chừng cuộn nút nổi vẫn đi qua dòng (như mọi nút nổi); pop-up che tạm ≤ 6 s, có ✕ | dòng cuối không bị nút che (PTA 12/12) |
-| 375 + thanh dưới | trang có chân lưu cố định → nút + pop-up đứng trên thanh; panel toàn màn → nút ẩn | không che chân lưu |
+| Đệm đáy | vùng cuộn trang `padding-bottom` = mép nút + cao nút + 16 (1440: 20+52+16 · 375: 12+56+16 → 88 px, tính từ mép thanh điều hướng dưới). Khung ① 1440 và "Nút nghỉ" 375 vẽ ở vị trí cuộn tới cuối. Giữa chừng cuộn nút nổi vẫn đi qua dòng (như mọi nút nổi); pop-up che tạm ≤ 6 s, có ✕ | dòng cuối không bị nút che (PTA 12/12) |
+| 375 + thanh dưới | nút + pop-up đứng trên thanh điều hướng dưới (và trên chân lưu ở trang có chân lưu); panel toàn màn → nút ẩn | không che thanh |
 
-## [XM] chờ PTA / chủ SP
+## Đã chốt (chủ SP 12/12)
 
-- **XM-1** Số đỏ trên menu "Công việc" (badge cũ = quá hạn + hôm nay) — đề xuất **bỏ**, màn chỉ còn một số việc (nút Nhắc việc). Giữ thì hai số khác nghĩa nằm cùng màn (16 vs 13) — trái "số khớp nhau" đặc tả mục 2.
-
-- **XM-2** Đặc tả 4.1 ghi "nút tròn"; mockup 1440 vẽ viên thuốc có chữ "Nhắc việc" + số (375 vẫn tròn 56 px). Lý do: chức năng mới, GV chưa quen biểu tượng; chữ chỉ thêm ~90 px ở góc trống. Muốn tròn ở cả 1440 → bỏ chữ, giữ tên đọc màn.
+- ~~XM-1~~ Số đỏ menu "Công việc" → **giữ** như web.
+- ~~XM-2~~ Nút → **tròn, chỉ biểu tượng** ở mọi cỡ màn.
+- Hạn dd/mm/yy; gọt chữ tối đa, trường tách rõ (hộp, chuông, pop-up); bỏ chú thích vàng thừa.
 
 ## Rà (impeccable critique, 12/12)
+
+- **13/12 (sau sửa):** bộ dò 22 cảnh báo, đều thuộc chú thích mockup (màu giấy, phông Inter = chữ số) hoặc mẫu sẵn có của web Công việc (vạch chọn dòng `.chon`, viền trái nhóm) — không lỗi ở nút / hộp / pop-up / chuông. Soi ảnh 1440 + 375 cả màn: nền khớp ảnh web main 12/12; sửa khối bị co trong vùng cuộn 375, tiêu đề "Tất cả thông báo" một dòng, tóm tắt "5 tin mới" không dấu "·" đầu dòng.
 
 - Intent skill: **không có trong môi trường** session này → bỏ bước Intent, ghi lại để PTA biết.
 - Đánh giá thiết kế (agent riêng, xem ảnh): Nielsen **28/40**; không P0. Hai điểm thấp do luật đã chốt: trợ giúp (không ⓘ trong hộp — L15) và "xong nhanh ngay trong hộp" (bấm dòng = panel, không thêm nút — luật ít nút). Không sửa, chủ SP quyết nếu muốn.
