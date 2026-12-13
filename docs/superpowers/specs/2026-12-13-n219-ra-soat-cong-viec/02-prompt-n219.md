@@ -157,17 +157,57 @@ Việc: N219 A4 — thi thật theo lần thi (N216) + hạn Case / PA khi Học
 - Chụp ảnh trước → sau của panel, cả màn 1440 + 375, tối. Ảnh để ở scratchpad.
 - Không đổi bố cục, dùng panel sẵn có.
 
-## A3, A5 — PTA soạn sau
-- **A3** (sau khi A2 merge):
-  - Các việc GV khác theo khuôn, chưa tới hạn vẫn ở lại GV cũ: Phối hợp SOS, việc chính SOS, Ý thức, Hỏi tình hình, Mini Test (khi không có Người dạy nhóm).
-  - Mở rộng quyền theo việc.
-  - Một hàm "lớp hiện tại / gần nhất" (N214).
-  - Sửa `LIMIT 1` không có ORDER BY.
-  - Panel (N222, rà 14/12 `03-ra-panel-viec.md`): lệch ② việc con tay `cha_loai` có "‹ Quay lại việc chính" + khối Tuyến của việc chính (N212) · lệch ③ Nhận Case mở panel Case tại chỗ (`nhan_case` vào `lamTaiCho` + `NHOM_CASE_LO` + `PanelMotViec`) · tuyến vi phạm: bước sau có Quay lại về bước đầu Xác nhận xử lý (N87) · bấm thử 5 mục "cần bấm thử" của tệp rà. Trả lời bảng câu hỏi N222 nhóm B, C, D, E trong mô tả PR.
-- **A5** (sau khi A2, A3, A4 merge):
-  - N206 Q1–Q4, Q7.
-  - Migrate dọn: Case bị đổi chủ sai (193), 23 Case FOU → BE nếu còn.
-  - N206 Q6.
+## A3 — `n219-a3` · Opus 5.5 · high (phương án B: Sonnet 5.5 · high) — giao khi #2907 (A2) merge
+```
+Việc: N219 A3 — các việc GV khác theo khuôn + quyền theo việc + một hàm lớp hiện tại (N214) + panel N222 ② ③. Đọc mục 0 + A3 của docs/superpowers/specs/2026-12-13-n219-ra-soat-cong-viec/02-prompt-n219.md.
+```
+**Nền:** `origin/main` đã có A2 (#2907). Dùng lại đúng chỗ A2 làm: `giuViec` (`permissions.ts`, ctx `nguoiGiu`), `giuMatVai` / `banGiaoCaseCho` (`hanChuyenLop.ts`), `nguoiLucHan` (`giuKetQua.ts`). Không viết đường thứ hai.
+
+**1. Việc chưa tới hạn ở lại GV cũ** (chủ SP 13/12: "ở lại GV cũ hết", bảng rà mục 1 + bảng nguồn × sự kiện dòng 46–55):
+- Phối hợp SOS (việc con, đang lấy lớp theo ghi danh → về GVCN mới) · việc chính SOS · Ý thức xử lý / thực hiện · Hỏi tình hình (bỏ chú thích "cố ý").
+- Mini Test: Người dạy nhóm giữ như cũ; không có Người dạy → người giữ PA (theo A2), KHÔNG GVCN lớp mới. Tạm dừng rồi quay lại: hạn tính lại như Case (K3-41), không hiện hạn cũ.
+- Kỳ / việc quá hạn: người lúc hạn. GV cũ mất vai → Head chi nhánh làm thay; chi nhánh không có Head → thả ngay (cùng luật A2). Được cấp lại vai → về lại đúng GV đó.
+- Việc kết thúc: làm xong · máy huỷ có lý do · bàn giao sau kỳ cuối (khuôn mục 0).
+
+**2. Quyền theo việc:** mở `giuViec` cho các loại trên (người giữ làm được dù em rời lớp / lớp kết thúc). Vẫn đòi vai thật ở chi nhánh em (`khongQuyenTam`, như A2 sau rà).
+
+**3. Một hàm "lớp hiện tại / gần nhất" (N214):** bảng rà dòng N214 + mục 1.5 (11 cách tính). Gộp về MỘT hàm máy chủ, thay `profile.ts` (theo ngày bắt đầu), `tongKet.ts` / `thiThat.ts` (theo id), bản chụp lộ trình (ưu tiên lượt cuối), dải "Đã chuyển" (xét cả tạm dừng). Tái hiện HV 362 (RF 12 → RF 13 ngày 30/11 rồi bảo lưu) trên bản chép trước. Ảnh cặp hồ sơ trước → sau (không đổi bố cục).
+
+**4. `LIMIT 1` không ORDER BY:** grep toàn `server/src`, mỗi chỗ chọn dòng có thứ tự rõ (memory: chỉ mục đổi thứ tự dòng). Thẻ `bao_len_*` A5 bỏ (N206 Q1) → không sửa ở đó.
+
+**5. Panel (N222, `03-ra-panel-viec.md`):**
+- ② việc con tay có `cha_loai`: "‹ Quay lại việc chính" + khối Tuyến của việc chính (N212).
+- ③ Nhận Case mở panel Case tại chỗ (`nhan_case` vào `lamTaiCho` + `NHOM_CASE_LO` + `PanelMotViec`).
+- Tuyến vi phạm: bước sau có Quay lại về bước đầu Xác nhận xử lý (N87).
+- Gỡ nhãn `DANG_SUA` ② ③ trong `prN222BatBien.tests.ts` (nếu N222-K đã merge).
+- Bấm thử 5 mục "cần bấm thử" của tệp rà bằng `scripts/bam-thu-cong-viec.mjs` (nếu đã có) — ảnh CẢ MÀN 1440 + 375 vào scratchpad, gửi PTA đường dẫn. Phần web: `/ponytail lite`, impeccable `harden` + `audit` trong phạm vi.
+
+**6. [XM] 12–13/12 còn treo (kiểm trên main, A1 / A2 đã làm thì bỏ qua):** tên khung đếm "4 HV" ≠ đầu Tuyến "5 HV" → một cách đếm · `/y-thuc/bao-ph` tính tuyến riêng → dùng tuyến chung · `ganChuCaseThieu` chọn chủ theo lớp của lượt ≠ Case mới theo lớp đang học → theo khuôn A2.
+
+**Mô tả PR:** bảng câu hỏi logic nhóm B, C, D, E, G, H1 (`docs/pta/cau-hoi-logic.md`) · số trước → sau trên bản chép (đếm theo bảng rà) · `/my-work` GV + Head số câu trước → sau.
+
+## A5 — `n219-a5` · Opus 5.5 · high (phương án B: Sonnet 5.5 · high) — giao khi A3 merge
+```
+Việc: N219 A5 — N206 Q1–Q4, Q6, Q7 + migrate dọn dữ liệu lệch + bấm thử theo vai cuối đợt. Đọc mục 0 + A5 của docs/superpowers/specs/2026-12-13-n219-ra-soat-cong-viec/02-prompt-n219.md.
+```
+**Đọc thêm:** `grep -n "^| N206 " plan.md` (nguyên văn Q1–Q7, chủ SP chốt 11/12). Q5 đã làm ở #2886 → chỉ kiểm.
+
+**1. N206:**
+- Q1 bỏ thẻ "Báo Head" (`bao_len_*`); Head xem quá hạn ở Tổng quan. Thẻ đang mở: đóng có lý do (không xoá cứng).
+- Q2 việc "GĐCN / CX ghi kết quả họp" chỉ sinh khi ĐÃ xếp lịch họp (sửa N91).
+- Q3 việc chính "SOS · {HV}" rời danh sách đang làm khi GVCN hết việc con, chỉ ở Đang theo dõi (như khung chuyển lớp N204 H1).
+- Q4 Trao đổi với PH: một em một việc mở; nguồn mới cộng vào việc đang mở.
+- Q7 việc TVV "Kết quả Progress" chỉ sinh sau khi GV viết xong Báo cáo PH của em.
+- Q6 Case thiếu mô tả > 14 ngày (Case mở, không `case_issues` primary, không PA started) → Thùng rác, khôi phục được; PA planned kèm theo huỷ. Migrate chạy lúc deploy. Kiểm việc "viết mô tả Case" có hạn (không nằm im) — chưa có thì làm.
+
+**2. Migrate dọn** (theo khuôn migrate sẵn có: khoá, chạy lại không đổi, ghi lịch sử):
+- Case bị `prChuCaseLopMoi` (03/12) đổi chủ sai (~193) → về người giữ đúng theo khuôn A2.
+- Nguồn Báo PH sai (A1 TD4-a) · 23 Case FOU → BE nếu còn · Case 1225 còn mở (A1 ghi chú).
+- Chạy thử trên bản CHÉP (`mig.sqlite` chép ra scratchpad), số trước → sau vào mô tả PR. Không chạy trên DB thật.
+
+**3. Bấm thử cuối đợt:** theo vai GV cũ, GV mới, GVCN, GVBM, TVV, Head, QT bằng `scripts/bam-thu-cong-viec.mjs` (mở rộng nếu thiếu), mỗi ô ✗ của bảng rà một kịch bản. Ảnh scratchpad, bảng vai × loại việc trong mô tả PR.
+
+**Mô tả PR:** bảng câu hỏi logic nhóm A–H (`docs/pta/cau-hoi-logic.md`); PTA sẽ chạy `/code-review high` (migrate + logic máy chủ).
 
 ## N222-K — phép kiểm bất biến + kịch bản bấm thử Công việc (chủ SP duyệt 14/12)
 **Model:** Sonnet 5.5 · medium (B: Opus 5.5 · medium). Skill: karpathy-guidelines, ponytail full. Chỉ thêm tệp kiểm + script. Phép kiểm lộ lỗi mới → báo PTA, không tự sửa code sản phẩm. Ngoại lệ: được chuyển hàm thuần (vd `lamTaiCho`) sang `shared/` để web và phép kiểm dùng chung, không đổi hành vi.

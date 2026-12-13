@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 14/12 tối — đợt N219 + N221 + N222. Prompt: `docs/superpowers/specs/2026-12-13-n219-ra-soat-cong-viec/02-prompt-n219.md` (A) + `00-ke-hoach.md` mục 6 (B, C). A3 sau A2 merge · A5 sau cùng. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878 #2879 #2881 #2883 #2885 #2886 (+ docs #2894 #2895 #2898–#2901).
+Cập nhật: 14/12 khuya — CHỦ SP NGỦ, giao PTA tự rà / merge PR ổn (trừ PR giao diện #2903 + B2: sáng chủ SP duyệt ảnh cặp), xong hết rà lỗi thêm 1 lần, tự mở session con. KHÔNG deploy. Prompt: `docs/superpowers/specs/2026-12-13-n219-ra-soat-cong-viec/02-prompt-n219.md`. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878 #2879 #2881 #2883 #2885 #2886 #2896 #2897 (+ docs #2894 #2895 #2898–#2901 #2905 #2906).
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -19,17 +19,17 @@ Cập nhật: 14/12 tối — đợt N219 + N221 + N222. Prompt: `docs/superpowe
 ## Session đang chạy (id `local_…` — nhắn bằng SendMessage)
 | Session | Nhánh / PR | Trạng thái | Việc tiếp của PTA |
 |---|---|---|---|
-| n219-a1 `699c0b90` | **#2897** | Chủ SP duyệt merge (nếu rà sạch). Check chung lần 2 (nhánh `pta/check-2897-2896`): 7035 đạt, chỉ kiem-chu-em đỏ (`prN215.ts:17` "em") → đang sửa | Kiểm lại kiem-* → merge #2897 rồi #2896 |
-| n219-a4 `74a73f86` | **#2896** | 9f4f8bca5 sửa khoá migrate ở DB mới (duLieuNen + kiemSauInit + banChinh) → đạt trong check chung | Merge sau #2897 |
-| n219-a2 `d974a7a2` | `claude/n219-a2-92363b` (ad7d3f2b3 + c7253c674, chưa push) | Kiểm nhẹ 593 đạt; CVM2b: kỳ thuộc người ghi khi lúc ghi là chủ Case (cả Head làm thay) | Tới lượt check SAU khi A1/A4 merge (rebase) → PR → ĐÓNG #2882 |
-| n221-mt-tuan `b5e71e5e` | **#2904** | Check đạt (7017) + kiem-* đạt sau sửa chữ "em". ⚠ Trước deploy: QL MB gõ lại tuần 9 HV FT 572 + danh sách `n221-liet-ke` | Chủ SP "Merge #2904" → check chung → merge |
-| n218-sos-cn `d879dd43` | **#2902** (a674e58dc) | Rà bảo mật đạt; đã sửa G-10 + ca bình luận dương | Bấm thử theo vai (BPXL, Head, GVCN, QT) khi máy rảnh → hỏi chủ SP merge |
-| tb3-nhac-viec `0b59bdfc` | **#2903** (B1) · B2 đang làm | Ảnh cặp đã gửi chủ SP. PTA nhắn: kiểm Nhắc việc mở việc không làm tại chỗ (N222 ①); B2 làm ① ④ ⑤ | Chủ SP duyệt ảnh → check chung → merge |
-| N220 bình luận `49b3a5b0` | — | Chờ N218 merge | Nhắn khi N218 merge → `/security-review` |
+| n219-a2 `d974a7a2` | **#2907** (thay #2882 — đã đóng) | PTA `/code-review high`: 5 lỗi (G4 chi nhánh không Head → thả ngay; json_each(?); tong_hop is_core; giuViec giữ khongQuyenTam; chuGhi so giờ) → đang sửa + rebase main | Tới lượt check → merge → ReportFindings fixed → mở A3 |
+| tb3-nhac-viec `0b59bdfc` | **#2903** B1 248ea656a · B2 cc7874823 (chưa PR) | ĐANG check một lần cho B1+B2 | Đạt → mở PR B2 (base B1) · SÁNG: gửi chủ SP ảnh cặp + nút duyệt, KHÔNG merge đêm |
+| n218-sos-cn `d879dd43` | **#2902** 9e1fb4cb0 | Bấm thử theo vai đạt (sửa kiêm vai BPXL chọn CN). BPXL đọc bình luận bước người khác → N220 | ĐANG rebase + check → merge → nhắn N220 bắt đầu |
+| n221-mt-tuan `b5e71e5e` | **#2904** | Rebase main, chờ lượt check. ⚠ Trước deploy: QL MB gõ lại tuần HV FT 572 / 550 / 542 (`scripts/n221-liet-ke.mjs`) | Check → merge |
+| n222-bat-bien `d337a340` | — | Sonnet: `prN222BatBien.tests.ts` + `scripts/bam-thu-cong-viec.mjs` | PR → check → merge |
+| N220 bình luận `49b3a5b0` | — | Chờ N218 merge; thêm: BPXL đọc bình luận ở bước người khác | Nhắn khi #2902 merge → `/security-review` |
 
-- Hàng check (cả máy MỘT): A2 (sau A1/A4 merge) → B1 sửa ① → N218 bấm thử → N220.
-- #2882 nháp: ĐÓNG khi PR A2 mở.
-- N222: chủ SP DUYỆT bộ câu hỏi 14/12 → `docs/pta/cau-hoi-logic.md` + mục CLAUDE.md (mọi prompt PR từ nay ghi nhóm câu). Lệch ① ④ ⑤ → TB3 · ② ③ → A3. N222-K (bất biến + bấm thử) giao session mới, Sonnet.
+- Hàng check (đêm: tối đa 2 cùng lúc, RAM ~4 GB): TB3 B1+B2 ‖ N218 → A2 → #2904 → N222-K → N220.
+- Prompt SẴN trong `02-prompt-n219.md`: **A3** (giao khi #2907 merge, Opus high) · **A5** (giao khi A3 merge). Sau A5 + N220: PTA gom "Việc để sau" trong plan.md thành PR dọn (logic trước, giao diện cần ảnh chủ SP).
+- Sau khi merge hết: PTA rà lỗi thêm 1 lần (code-review high trên diff các PR đã merge đêm nay) → giao session sửa.
+- Mỗi PR: session rebase origin/main trước check = check chung; PTA merge không `--delete-branch`, rồi `git push origin --delete`.
 
 ## Quyết định PTA / chủ SP đợt này (chưa có chỗ khác)
 - (a) GV cũ mất vai → theo khuôn: Head làm thay kỳ cuối (đảo Rà #2683 (1), vì trái N140).
