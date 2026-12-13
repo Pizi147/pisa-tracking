@@ -619,6 +619,7 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
 
 /** VAI-1 XM-2 (mockup v29 V4): việc về Lead TVV / Head vì em chưa có TVV / TVV đã nghỉ — chữ mờ cuối ô chi tiết. Dòng gộp nhiều em: chỉ khi mọi em cùng một lý do. */
 function chuKhongTvv(it: WorkItem): string | null {
+  if (it.thayCho && !it.con?.length) return t('làm thay {ten}', { ten: it.thayCho });   // N219 A2: Head làm thay kỳ cuối của người giữ đã mất vai
   const ds = [...new Set((it.con?.length ? it.con : [it]).map((c) => c.khongTvv ?? null))];
   return ds.length === 1 && ds[0] ? (ds[0] === 'chua_co' ? t('chưa có TVV') : t('TVV đã nghỉ')) : null;
 }

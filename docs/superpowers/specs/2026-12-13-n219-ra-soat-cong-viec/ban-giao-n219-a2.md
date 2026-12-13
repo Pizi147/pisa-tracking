@@ -12,6 +12,10 @@ Cập nhật 14/12. Ghi đè ở mỗi mốc.
 - Đường 5 · N140 `kyCuoiXong` đã đúng ở main; thêm phép kiểm hồi quy kiểu Case 237.
 - Quyền đi cùng việc (`permissions.ts` `giuViec`, `Ctx.nguoiGiu`): chủ Case sửa Case + ghi Kết quả PA khi em đã rời lớp; Hoàn thành chỉ khi người đó đã dạy đúng kỹ năng
   cho em (GVCN nếu Case không kỹ năng) ở một lớp em từng học — giữ C02 / RB-6. Luật cũ xét trước, câu SQL chỉ khi cần.
+- Đảo rà #2683 (1) (PTA 14/12, khuôn 1.3 — trái N140 "kể cả khi GV cũ hết vai — người quản lý xử lý thay"): GV cũ mất vai / nghỉ khi Case
+  còn giữ → KHÔNG thả ngay (`banGiaoCaseCho` bỏ `cu_con_lam`). Head chi nhánh em (`headCua`) có việc Kết quả PA kỳ cuối ở "Của tôi" kèm "· làm thay {tên}"
+  (`giuMatVai`, trường `thayCho`); người giữ + sổ nghĩa vụ vẫn GV cũ, người thực hiện = Head. Xong kỳ cuối → chờ GV lớp mới nhận như thường; Head vẫn có
+  "Bàn giao ngay" (K2); cấp lại vai → `veLaiNguoiCu`. Sửa T07, T07b, Rà #2683 (1), Rà #2689 (1), (2)(5); thêm T07d.
 - Phép kiểm: `tests/prN219A2.tests.ts` (7) + sửa prN83ViecCu, prSos (6), prPa (PA8, PA12) theo luật mới. Chạy lọc 31 tệp liên quan: đạt hết.
 
 ## Số đo `/my-work` (bản chép thật đã migrate, trước = main 5a03c8c97 → sau)
@@ -20,7 +24,8 @@ GV21 59 → 59 câu · da-xong 23 → 23 câu (3510 → 3457 dòng) · GV49 40 �
 ## [XM] / giới hạn
 - [XM] Kỳ đã quá hạn của Case có chủ khác GVBM lúc hạn → về GVBM lúc hạn (② của #2882), không về chủ Case.
 - Em chuyển sang chi nhánh khác: người lớp cũ vẫn giữ nếu còn vai ở chi nhánh lớp cũ.
-- Khuôn 1.3 "GV cũ mất vai: Head làm thay" khác mã hiện tại (T07: thả thành chờ GV lớp mới nhận). Đã hỏi PTA 14/12, chưa trả lời — chưa đổi.
+- Head làm thay chỉ dòng Kết quả PA (kỳ cuối). Thêm PA / Mô tả / Xác nhận Case của Case đang giữ mà chủ mất vai không chuyển sang Head (Case giữ thường có PA chạy).
+- Thứ tự merge A1 → A4 → A2: mở PR phải rebase lên main có A4 (`hanTheoLuat` + `ghiHanMoi`); xung đột thì nhắn PTA.
 
 ## Còn lại
 Chờ lượt `npm run check` → rebase origin/main → `/ponytail-review` → PR (thay #2882), không merge.

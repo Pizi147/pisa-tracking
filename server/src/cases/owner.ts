@@ -564,8 +564,9 @@ export function chuyenViecNguoiNghi(userId: number, actorId: number, luc = nowIs
   }
   const ls = rows.length ? conn.prepare('INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?,?,?,?,?,?)') : null;
   const trongCn = (r: { sid: number | null }) => !cn || cn.has(chiNhanhCuaEm.get(r.sid ?? 0) as number);   // E-4: em thuộc chi nhánh vừa mất vai
-  /* N140 PR-A2 (sửa N69 phần Case; rà #2683 (1)): Case KHÔNG tự đổi chủ — người nghỉ / mất vai ở chi nhánh em coi như xong kỳ cuối → thả ngay `cho_nhan`, người nhận
-     chọn Tiếp tục / Dừng hẳn (vai đã gỡ trước lời gọi này). PA của Case ở lại (đi theo lúc nhận). Khôi phục ≤ 15 phút bỏ dòng (`g`); cấp lại vai → `veLaiNguoiCu`. */
+  /* N140 PR-A2 (sửa N69 phần Case) + N219 A2 (đảo rà #2683 (1)): Case KHÔNG tự đổi chủ — người nghỉ / mất vai ở chi nhánh em vẫn GIỮ tới hết kỳ cuối, Head chi nhánh
+     làm thay (`giuMatVai`); xong kỳ cuối (hoặc không còn gì) → `cho_nhan`, người nhận chọn Tiếp tục / Dừng hẳn. PA của Case ở lại (đi theo lúc nhận).
+     Khôi phục ≤ 15 phút bỏ dòng (`g`); cấp lại vai → `veLaiNguoiCu`. */
   const giuCase = rows.filter((r) => r.k === 'c' && trongCn(r));
   const daGiu = giuCase.length ? caseDangGiu().theoCase : new Map<number, number>();   // không Case: 0 câu (xoá tài khoản trống)
   const moiGiu = giuCase.filter((r) => !daGiu.has(r.id));
