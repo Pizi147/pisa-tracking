@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { useTapUrl } from '../../lib/quayLai.ts';
 import { useSession } from '../../lib/session.tsx';
+import { useChiNhanhPhanTich } from '../../ui/chiNhanhMacDinh.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { xuatExcelMock } from './xuatMock.ts';
@@ -99,8 +100,8 @@ export function TongHopTestSos({ branchId, ct, khoang, classId }: {
   const paRef = useRef<HieuQuaPaKetQua | null>(null);
   const nhanPa = useRef((d: HieuQuaPaKetQua | null) => { paRef.current = d; }).current;
   /* N218: Chuyên viên Xếp lịch — ô Lớp mọi chi nhánh; số Case chỉ đọc (không mở danh sách Case), không khối PA. */
-  const chiTestSos = !!session?.nav?.chiTestSos;
-  const classes = useApi<any[]>(`/ref/classes?${new URLSearchParams({ ...(branchId ? { branchId: String(branchId) } : {}), ...(chiTestSos ? { muc: 'test-sos' } : {}) })}`);
+  const { moiCn, anPhanRieng } = useChiNhanhPhanTich();
+  const classes = useApi<any[]>(`/ref/classes?${new URLSearchParams({ ...(branchId ? { branchId: String(branchId) } : {}), ...(moiCn ? { muc: 'test-sos' } : {}) })}`);
   const anCotChiNhanh = !!branchId || (branches.data?.length ?? 0) <= 1;
 
   const qs = new URLSearchParams();
@@ -199,7 +200,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId }: {
       className, t('dữ liệu đến {ngay}', { ngay: ngay(demoDate) }),
     ].filter(Boolean).join(' · ');
     const aoa = bangXuatTongHop(goc!, cotHien, moTa);   // Excel: dữ liệu đủ (kể cả dòng chỉ Checkpoint)
-    const pa = paRef.current;
+    const pa = anPhanRieng ? null : paRef.current;
     const bangPa = (ten: string, hang: readonly DongHieuQuaPa[]): SheetDep => ({ ten,
       dau: [[t('Vấn đề · PA'), t('PA có kết quả'), t('Có cải thiện'), '%', t('Học viên'), t('Gợi ý')]],
       hang: hang.flatMap((h) => [h, ...(h.con ?? [])].map((x, i) => [i ? `    ${dich(x.nhan)}` : dich(x.nhan), x.soPa, soX(x.caiThien, 'vuot'), ptX(x.caiThien, x.soPa), x.hocVien,
@@ -257,7 +258,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId }: {
     ] : []),
     ...(dienThoai ? [{ key: 'xuat', nhan: t('⤓ Xuất bảng này'), keTruoc: true, onChon: xuatExcel, tat: khongXuat, title: lyDoKhongXuat }] : []),
     /* THI-THAT (XM-3): Excel Mock Test của tab "Kết quả Test" cũ về đây — vai có `xuatMt` mở hộp xuất đầy đủ; vai khác (từng thấy nút cũ) xuất tệp như nút cũ. */
-    ...(chiTestSos ? [] : session?.nav?.xuatMt ? [{ key: 'xuat-mt', nhan: t('Xuất kết quả từng lượt'), keTruoc: !dienThoai, onChon: () => setMoXuat(true) }]
+    ...(anPhanRieng ? [] : session?.nav?.xuatMt ? [{ key: 'xuat-mt', nhan: t('Xuất kết quả từng lượt'), keTruoc: !dienThoai, onChon: () => setMoXuat(true) }]
       : !laThuong && demoDate ? [{ key: 'xuat-mt', nhan: t('Xuất kết quả từng lượt'), keTruoc: !dienThoai,
         onChon: () => { xuatExcelMock({ branchId, ct, khoang, classId }, demoDate).catch((e: Error) => toast.push('error', e.message || t('Không xuất được tệp.'))); } }] : []),
   ];
@@ -408,7 +409,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId }: {
     </VaoHangLoc>
     <VaoHangLoc o="phai">
       {/* GD-12a (⑨ L1): ⋯ trước, Xuất Excel luôn cuối hàng (như các tab khác). */}
-      {mucMenu.length > 0 && <MenuDong nhan={chiTestSos ? t('Cột hiện') : t('Cột hiện · Xuất kết quả từng lượt')} muc={mucMenu} mat="⋯" lopNut="btn h-9 min-w-9 justify-center px-0 text-sm font-semibold max-sm:h-11 max-sm:w-11" />}
+      {mucMenu.length > 0 && <MenuDong nhan={anPhanRieng ? t('Cột hiện') : t('Cột hiện · Xuất kết quả từng lượt')} muc={mucMenu} mat="⋯" lopNut="btn h-9 min-w-9 justify-center px-0 text-sm font-semibold max-sm:h-11 max-sm:w-11" />}
       {!dienThoai && <NutXuat nhan={t('Xuất Excel')} onClick={xuatExcel} tat={khongXuat} title={lyDoKhongXuat} />}
     </VaoHangLoc>
 
@@ -489,7 +490,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId }: {
         </div>
       )}
     {/* V2 (đặc tả 4, 9.6): khối "PA nào hiệu quả" (= tab Hiệu quả PA cũ) cùng trang, dưới bảng; link cũ `goc=hieu-qua-pa` cuộn tới `#khoi-pa`. */}
-    {!chiTestSos && <div className="mt-3"><HieuQuaPa branchId={branchId} ct={ct} khoang={khoang} classId={classId} onData={nhanPa} /></div>}
+    {!anPhanRieng && <div className="mt-3"><HieuQuaPa branchId={branchId} ct={ct} khoang={khoang} classId={classId} onData={nhanPa} /></div>}
         {moXuat && demoDate && (
       <NganXuatTest onDong={() => setMoXuat(false)} lich={ct === 'thuong' ? null : { branchId, classIds: classId ? [classId] : [] }}
         diem={{ khung: ct === 'thuong' ? 'thuong' : 'ft', chiNhanh: branchId, lop: classId ? { id: classId, ma: className ?? `#${classId}` } : null,

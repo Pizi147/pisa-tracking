@@ -1,6 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
 import { useSession } from '../lib/session.tsx';
-import { chiNhanhMacDinh, coDichLienKet } from '@shared/domain/index.ts';
+import { chiNhanhMacDinh, chiNhanhPhanTich, coDichLienKet, gocNhinTuThamSo } from '@shared/domain/index.ts';
 import { hauToGocNhin } from './CongTacKhung.tsx';
 
 /* PR-NV (T9): MỘT giá trị nhớ cho mọi ô chi nhánh — id hoặc 'tat-ca', mỗi tài khoản một khoá (máy dùng chung). localStorage hỏng /
@@ -17,18 +17,15 @@ export function docChiNhanhDaNho(uid: number | undefined): number | 'tat-ca' | n
 export function nhoChiNhanh(uid: number | undefined, id: number | null): void {
   try { localStorage.setItem(khoaChiNhanh(uid), id ? String(id) : 'tat-ca'); } catch { /* không nhớ được thì thôi */ }
 }
-/**
- * N218: chi nhánh của trang Phân tích. Chuyên viên Xếp lịch (`nav.chiTestSos`, xem mọi chi nhánh): không chọn = chi nhánh gán, "Tất cả" = `cn=all`
- * (như Lịch Test). Vai khác: `cn` trên URL → mặc định chung.
- */
-export function useChiNhanhPhanTich(): number | null {
-  const { session } = useSession();
+/** N218: chi nhánh + quyền hiện của trang Phân tích (luật ở `chiNhanhPhanTich`). */
+export function useChiNhanhPhanTich() {
+  const { session, branchCount } = useSession();
   const [params] = useSearchParams();
   const macDinh = useChiNhanhMacDinh();
-  const cn = params.get('cn');
-  if (cn === 'all') return null;
-  if (cn) return Number(cn);
-  return session?.nav?.chiTestSos ? session.grants?.find((g) => g.role === 'scheduler' && g.branchId !== null)?.branchId ?? null : macDinh;
+  return chiNhanhPhanTich({
+    vai: session?.grants ?? [], chiTestSos: !!session?.nav?.chiTestSos, tabSos: gocNhinTuThamSo(params).goc === 'tong-hop',
+    nhieuCn: branchCount > 1, cn: params.get('cn'), macDinh,
+  });
 }
 /**
  * Chi nhánh mặc định khi URL không có `cn` (và không trỏ một thẻ / lớp — `coDichLienKet`): lần tự chọn trước (còn trong quyền) → gợi ý của máy chủ (Quản lý/Quản trị) → `cuoi` → Tất cả.

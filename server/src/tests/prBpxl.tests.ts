@@ -10,7 +10,7 @@ export async function runPrBpxlTests(t: any) {
   const { migratePrBpxl } = await import('../migrate/prBpxl.ts');
   const { ROLE_PERMISSIONS } = await import('../seed/data.ts');
   const { loadPrincipal, can, duocSuaLichLop } = await import('../permissions.ts');
-  const { PERMISSIONS } = await import('../../../shared/domain/index.ts');
+  const { PERMISSIONS, chiNhanhPhanTich } = await import('../../../shared/domain/index.ts');
   const intake: any = await import('../classes/intake.ts');
   const week: any = await import('../platform/week.ts');
   const svc: any = await import('../fasttrack/attempts.ts');
@@ -522,6 +522,14 @@ export async function runPrBpxlTests(t: any) {
       assert(e === HOI || JSON.stringify(kq ?? {}).includes(HOI), `hàng loạt: ${e} ${JSON.stringify(kq)?.slice(0, 200)}`);
       assert(loi(() => sEx.themSEx(mb, { studentId: a.sid, tuan: '2026-09-14' })) === HOI, 'thêm S Ex');
     }));
+
+    await checkAsync('N218-6 · web: kiêm BPXL + vai khác một CN vẫn chọn được mọi CN ở Test + SOS (mặc định CN mình); ngoài phạm vi vai kia ẩn khối PA; tab khác bỏ chọn', () => {
+      const xl = { role: 'scheduler', branchId: 1 }, lead = { role: 'lead_consultant', branchId: 1 };
+      const f = (o: Partial<Parameters<typeof chiNhanhPhanTich>[0]>) => { const r = chiNhanhPhanTich({ vai: [xl, lead], chiTestSos: false, tabSos: true, nhieuCn: false, cn: null, macDinh: null, ...o }); return `${r.branchId} ${r.moiCn} ${r.anPhanRieng}`; };
+      const ra = [f({}), f({ cn: '3' }), f({ cn: 'all' }), f({ tabSos: false, cn: '3' }), f({ vai: [xl], chiTestSos: true }),
+        f({ vai: [xl, { role: 'manager', branchId: null }], cn: '3' }), f({ vai: [lead], cn: '3' })].join(' | ');
+      assert(ra === '1 true false | 3 true true | null true true | null false false | 1 true true | 3 true false | 3 false false', ra);
+    });
 
     await checkAsync('BX-16 · đăng ký vai Chuyên viên Xếp lịch (không chi nhánh) → chờ duyệt, chưa có vai', async () => {
       const email = `bpxl.dk${accounts.EMAIL_SUFFIX}`;

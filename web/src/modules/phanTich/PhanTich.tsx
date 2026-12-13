@@ -38,7 +38,7 @@ export function PhanTich() {
   const gocCo: readonly GocNhin[] = chiTestSos ? ['tong-hop']
     : GOC_NHIN.filter((k) => ((k !== 'giao-vien' && k !== 'van-hanh') || !!session?.nav?.phanTichGv) && (k !== 'y-thuc' || can(PERMISSIONS.DISCIPLINE_STATS)));
   const [params, setParams] = useSearchParams();
-  const branchId = useChiNhanhPhanTich();
+  const { branchId, moiCn } = useChiNhanhPhanTich();
   const doc = gocNhinTuThamSo(params);
   const { ct: ctTuLoaiLop, boThamSo, gocMoi } = doc;
   const goc = gocCo.includes(doc.goc) ? doc.goc : gocCo[0];
@@ -110,7 +110,7 @@ export function PhanTich() {
   const coLop = goc === 'tong-hop' || goc === 'y-thuc' || goc === 'ket-qua-thi';
   const laYThuc = goc === 'y-thuc';
   const coCt = goc !== 'y-thuc' && goc !== 'ket-qua-thi' && goc !== 'van-hanh';   // Kết quả thi chỉ Fast Track (Mock / Thi thật)
-  const qLop = new URLSearchParams({ kieu: khoang.kieu, tu: khoang.tu, den: khoang.den, ...(branchId ? { branchId: String(branchId) } : {}), ...(chiTestSos ? { muc: 'test-sos' } : {}) });
+  const qLop = new URLSearchParams({ kieu: khoang.kieu, tu: khoang.tu, den: khoang.den, ...(branchId ? { branchId: String(branchId) } : {}), ...(moiCn ? { muc: 'test-sos' } : {}) });
   const classesApi = useApi<any[]>(coLop && !choCn ? `/ref/classes?${qLop}` : null, [qLop.toString(), coLop, choCn]);
   const ctLop: ChuongTrinh = goc === 'ket-qua-thi' ? 'ft' : ct;
   /* GD-5 dòng phụ: từ `/ref/classes` đã nạp; đang xem một chi nhánh (lời 40) thì bỏ chi nhánh. */

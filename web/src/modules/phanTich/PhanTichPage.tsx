@@ -1,6 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
 import { BranchFilter, useChiNhanhPhanTich } from '../../ui/Filters.tsx';
-import { useSession } from '../../lib/session.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ngay } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -13,11 +12,10 @@ import { PhanTich } from './PhanTich.tsx';
 export default function PhanTichPage() {
   const [params, setParams] = useSearchParams();
   const { homNay } = useNgayNghiepVu();
-  const chiTestSos = !!useSession().session?.nav?.chiTestSos;
-  const branchId = useChiNhanhPhanTich();
+  const { branchId, moiCn } = useChiNhanhPhanTich();
   const setBranchId = (id: number | null) => {
     const next = new URLSearchParams(params);
-    if (id) next.set('cn', String(id)); else if (chiTestSos) next.set('cn', 'all'); else next.delete('cn');
+    if (id) next.set('cn', String(id)); else if (moiCn) next.set('cn', 'all'); else next.delete('cn');
     setParams(next);
   };
   return (
@@ -27,7 +25,7 @@ export default function PhanTichPage() {
           {/* V8-PT (mockup `.dau-trang`): tiêu đề 22 / 700, ngày dữ liệu 13 mờ. */}
           <h1 className="m-0 text-[20px] font-bold text-slate-100">{t('Phân tích')}</h1>
         </div>
-        <BranchFilter luon={chiTestSos} branchId={branchId} onBranch={setBranchId} />
+        <BranchFilter luon={moiCn} branchId={branchId} onBranch={setBranchId} />
       </div>
       <PhanTich />
     </div>
