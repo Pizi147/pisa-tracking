@@ -36,7 +36,7 @@ import { sweepExpiredMoves } from '../fasttrack/absence.ts';
 import { quetYeuCau } from '../duyet/yeuCau.ts';
 import { bangChiNhanhNho, nhoThamChieu, quetTheoMoc } from '../platform/mocHeThong.ts';
 import { mtLichSuChuaNhap } from '../cham/canCham.ts';
-import { trangThaiYThuc, ungVienVaThe } from '../yThuc/trangThai.ts';
+import { nguoiGiuYThuc, trangThaiYThuc, ungVienVaThe } from '../yThuc/trangThai.ts';
 import { viecThiThat } from '../loTrinh/thiThat.ts';
 import { viecBuocTiep } from '../loTrinh/buocTiep.ts';
 import { giuViecQl, laLeadTvv, viecHoSoTvv } from './viecTvv.ts';
@@ -47,7 +47,7 @@ import { dongViecGiao, dongXuLyHetDot, ganKhan, laLeadBpxl, vaiQuanLyLam, viecGi
 import { chuKhung, giaoChoNguoi, type LoaiKhung } from './khungViec.ts';
 import { SQL_MOC, viecMoc } from './mocQuyChe.ts';
 import { headCua, nguoiQuanLy } from './nguoiNhan.ts';
-import { dongChaCongViec } from '../yThuc/sosCha.ts';
+import { dongChaCongViec, nguoiGiuCha } from '../yThuc/sosCha.ts';
 import { quanLyVanHanh } from './mgmttasks.ts';
 import { TUAN_BAN_KN_SQL, TUAN_BAN_LUOT_SQL } from '../fasttrack/skillSchedule.ts';
 
@@ -1713,7 +1713,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const lopPhoiHop = !co('phoi_hop_sos') ? [] : [...new Set([...(tatCa ? gvcnLop().keys() : [...lopCnPhoiHop(), ...lopCnHet30(p, today)]), ...lopKhongGvcn()])];
   const lopToiNay = new Set(tatCa ? [] : [...lopCnPhoiHop(), ...lopKhongGvcn()]);
   /* N83 (PTA 03/12): "Của tôi" thêm em đã CHUYỂN khỏi lớp tôi trong 30 ngày (N81) — việc quá hạn lúc em còn ở lớp tôi vẫn của tôi. "Tất cả" đã thấy em ở lớp đang học. */
-  const dongPh = dongPhoiHopTheoViec(lopPhoiHop, undefined, tatCa ? phoiHopGiao : undefined, tatCa ? {} : { cuTu: addDays(today, -30) });
+  const dongPh = dongPhoiHopTheoViec(lopPhoiHop, undefined, tatCa ? phoiHopGiao : undefined, tatCa ? {} : { cuTu: '0000-01-01' });   // N219 A3: em rời lớp tôi (mọi lúc) mà việc vẫn của tôi (`nguoiGiuGoc`) — không mất sau 30 ngày
   /* N83: em có việc QUÁ HẠN → người giữ = GVCN lớp em học LÚC HẠN (`nguoiGiuPhoiHop` — CÙNG hàm hồ sơ HV); dòng lớp × việc TÁCH theo người giữ: GVCN mới không nhận
      phần quá hạn của GVCN cũ, GVCN cũ thấy và làm được (quyền `lucHanCuaToi`). Bất biến: dòng hiện ⇒ mở + làm được. */
   const giuPh = nguoiGiuPhoiHop<number | null>(dongPh, today);
@@ -1733,7 +1733,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       if (u == null || (!tatCa && u !== p.userId)) continue;
       for (const r of e.viec) {
         const it = { ...dongViecGiao(r, today, u, u === p.userId), count: 1 };   // một HV
-        if (u === chuNay && !e.cu) (conTheoLuot.get(r.ph_id) ?? conTheoLuot.set(r.ph_id, []).get(r.ph_id)!).push({ ...it, ten: l.ten });
+        /* N219 A3: "Của tôi" — mọi việc con của tôi lồng dưới việc chính của tôi nếu có (em rời lớp: việc chính cũng ở tôi — `nguoiGiuCha`); không có thì đứng riêng (cuối). */
+        if (tatCa ? u === chuNay && !e.cu : true) (conTheoLuot.get(r.ph_id) ?? conTheoLuot.set(r.ph_id, []).get(r.ph_id)!).push({ ...it, ten: l.ten });
         else items.push(it);   // N83: phần quá hạn của GVCN cũ — việc riêng của người đó
       }
     }
@@ -1745,11 +1746,16 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   /* N91: việc chính "SOS · {HV}" của người giữ (GVCN; lớp không GVCN: MỘT Head) — luôn có khi lượt còn việc con; việc con của người giữ lồng trong `con`.
      Không còn việc con của người giữ → dòng một mình (mở panel việc chính: Tuyến + mô tả, gia hạn, Hoàn thành), như trước. */
   const nangU = (u: string) => (u === 'overdue' ? 0 : u === 'today' ? 1 : 2);
-  for (const c of dongChaCongViec(tatCa ? lopPhoiHop : [...lopToiNay], true)) {   // N83: lớp cũ chỉ cho việc con quá hạn, không việc chính
+  const dsCha = dongChaCongViec(lopPhoiHop, true);   // N219 A3: + lớp cũ của tôi (30 ngày) — chỉ lượt tôi còn giữ (`nguoiGiuCha`)
+  const giuCha = nguoiGiuCha(dsCha.map((c) => ({ id: c.attemptId, sid: c.studentId, han: c.han, roi: c.roi, cnGoc: c.cnGoc })), today);   // N219 A3: em rời lớp của lượt
+  for (const c of dsCha) {
     if (f.branchId && bangLop().get(c.classId)?.branchId !== f.branchId) continue;
-    const chu = tatCa ? gvcnLop().get(c.classId) ?? headCua(cnLop(c.classId)) ?? p.userId : p.userId;   // rà PTA (8): CÙNG người giữ với việc con (`chuNay`)
+    const goc = giuCha.get(c.attemptId);
+    if (goc == null && !c.dang) continue;   // lượt lớp cũ không ai giữ (thả) → việc chính ở lớp em đang học
+    const chu = goc ?? (tatCa ? gvcnLop().get(c.classId) ?? headCua(cnLop(c.classId)) ?? p.userId : lopToiNay.has(c.classId) ? p.userId : null);   // rà PTA (8): CÙNG người giữ với việc con (`chuNay`)
+    if (!chu || (!tatCa && chu !== p.userId)) continue;
     /* Rà PTA (5), N83: lượt mà việc con còn mở đều của GVCN cũ (quá hạn) → GVCN mới KHÔNG có dòng "SOS · HV" một mình (badge +1 sai) — việc chính về lại khi người đó xong. */
-    if (luotConNguoiCu.has(c.attemptId) && !conTheoLuot.has(c.attemptId)) continue;
+    if (goc == null && luotConNguoiCu.has(c.attemptId) && !conTheoLuot.has(c.attemptId)) continue;
     const con = (conTheoLuot.get(c.attemptId) ?? []).sort((a, b) => nangU(a.urgency) - nangU(b.urgency) || (a.due ?? '9999').localeCompare(b.due ?? '9999'));
     conTheoLuot.delete(c.attemptId);
     /* `items` giữ PHẲNG (bất biến GOP-2: dòng phủ đúng mọi việc) — việc con mang `chaSos` = lượt (không gộp lớp × việc), `dungDong` lồng vào việc chính. */
@@ -2113,12 +2119,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       return { ...it, due, urgency: urgencyOf(due, today), ownerId: g.pt, mine: false };
     };
     /* N83 (PTA 01/12): việc Ý thức quá hạn thuộc GVCN lớp em học LÚC HẠN (`nguoiLucHan`) — đổi GVCN / em chuyển lớp sau hạn: GVCN cũ giữ, GVCN mới không nhận. */
-    const ytLuc = nguoiLucHan(uv.flatMap((r) => {
-      const em = trang.get(r.id);
-      if (!em || em.tamDung) return [];
-      return [...(em.han ? [{ k: `x:${r.id}`, sid: r.id, han: em.han, mon: null }] : []),
-        ...em.daDuyet.flatMap((x) => (x.han ? [{ k: `d:${x.id}`, sid: r.id, han: x.han, mon: null }] : []))];
-    }), today);
+    /* N219 A3: + em rời lớp gốc trước hạn → GVCN lớp gốc / Head làm thay (`nguoiGiuYThuc` — cùng hàm với quyền). */
+    const ytLuc = nguoiGiuYThuc(new Map(uv.flatMap((r) => { const em = trang.get(r.id); return em ? [[r.id, em] as const] : []; })), today);
     for (const r of uv) {
       const em = trang.get(r.id);
       if (!em || em.tamDung) continue;

@@ -13,6 +13,7 @@ export type DongGiuKetQua = {
   id: number; topic: string | null; nhomBoTro: string | null; classId: number | null; ownerUserId: number | null;
   /** Người dạy của nhóm `mt:` đã đọc sẵn trong câu của nơi gọi (`NGUOI_DAY_NHOM`) — có thì không hỏi lại. */
   nguoiDay?: number | null;
+  /** N219 A3: dòng là MINI TEST (`id` = id mini_test, không phải PA). */ laMiniTest?: boolean;
   /**
    * N83 (chủ SP 02/12): kỳ ĐÃ QUÁ HẠN thuộc người giữ LÚC HẠN — cần hạn kỳ (`hanKqPaHieuLuc` của các cột PA) + em. Không truyền thì như cũ (người giữ hôm nay).
    */
@@ -47,7 +48,8 @@ export function nguoiDayNhom(nhom: readonly (string | null | undefined)[]): Map<
  */
 export function nguoiGiuKetQua(rows: readonly DongGiuKetQua[], ngay: string,
   /** N85: id PA mà người giữ là người LÚC HẠN (khác lớp / phân công hôm nay) — "Của tôi" của GV hôm nay không hiện dòng đó. */ lucHan?: Set<number>): Map<number, number | null> {
-  const chung = (r: DongGiuKetQua) => r.topic === 'tong_hop' || (!!r.nhomBoTro && nhomChung(r.nhomBoTro));
+  /* N219 A3: Mini Test (`laMiniTest`) có chủ Case → chủ Case giữ (không GVCN lớp mới); chưa có chủ → GVCN lớp hiện tại như cũ. */
+  const chung = (r: DongGiuKetQua) => r.topic === 'tong_hop' || (!!r.nhomBoTro && nhomChung(r.nhomBoTro) && !(r.laMiniTest && r.ownerUserId != null));
   const lop = (ds: readonly DongGiuKetQua[]) => [...new Set(ds.map((r) => r.classId).filter((x): x is number => x != null))];
   const gvbm = phanCongDangHieuLuc(lop(rows.filter((r) => !chung(r) && r.ownerUserId == null)), ngay);   // N219 A2: chỉ dòng chưa có chủ
   const gvcn = new Map<number, number>();
@@ -68,7 +70,7 @@ export function nguoiGiuKetQua(rows: readonly DongGiuKetQua[], ngay: string,
   /* N140 (chủ SP 06/12): PA của Case đang GIỮ ở GV cũ (`henChuyenCase`) → GV cũ giữ việc tới hết kỳ cuối, không về GV lớp hôm nay (0 câu khi đã nhớ trong request). */
   const giuPa = caseDangGiu().theoPa;
   /* chủ đã đổi tay (khác người giữ) → không còn giữ (dòng giữ dọn ở lần thả kế — `banGiaoCaseCho`) */
-  const giu = (r: DongGiuKetQua) => { const u = giuPa.get(r.id); return u !== undefined && (r.ownerUserId == null || r.ownerUserId === u) ? u : undefined; };
+  const giu = (r: DongGiuKetQua) => { const u = r.laMiniTest ? undefined : giuPa.get(r.id); /* N219 A3: id Mini Test không phải id PA */ return u !== undefined && (r.ownerUserId == null || r.ownerUserId === u) ? u : undefined; };
   for (const r of rows) if (nguoiDayCua(r) === undefined && (luc.has(r.id) || giu(r) !== undefined)) lucHan?.add(r.id);
   return new Map(rows.map((r) => [r.id, (nguoiDayCua(r) ?? luc.get(r.id) ?? giu(r)
     ?? (r.classId == null ? undefined : chung(r) ? gvcn.get(r.classId) : r.ownerUserId ?? mon(r))) ?? r.ownerUserId ?? null]));

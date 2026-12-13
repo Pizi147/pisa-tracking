@@ -724,7 +724,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       tuChoi: () => [],
       duyet: (yc) => {
         if (!yc.hoc_vien_id) return [];
-        const nguon = (db().prepare(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active' LIMIT 1`).get(yc.hoc_vien_id) as any)?.class_id as number | undefined;
+        const nguon = (db().prepare(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1`).get(yc.hoc_vien_id) as any)?.class_id as number | undefined;
         const deXuat = (() => { try { return Number(JSON.parse(yc.du_lieu ?? '{}').lopDichId) || null; } catch { return null; } })();
         return dongDaoChuyenNgay(yc.hoc_vien_id, [...new Set([nguon, deXuat].filter((x): x is number => !!x))]);
       },

@@ -2255,7 +2255,7 @@ export function backfillCase(p: Principal, input: {
           `SELECT id, title, detected_at, closed_at FROM sos_cases
             WHERE student_id = ? AND category = ? AND origin_kind = 'backfill'
               AND NOT (closed_at < ? OR detected_at > ?)
-            LIMIT 1`,
+            ORDER BY detected_at DESC, id DESC LIMIT 1`,
         )
         .get(input.studentId, category, input.fromDate, input.toDate) as any;
       if (overlap) {
@@ -3261,7 +3261,7 @@ function caseTrongPhamVi(p: Principal, f: CaseFilters): MappedCase[] {
                 WHERE iv.case_id = sc.id AND iv.action_due IS NOT NULL AND iv.status IN ('planned','started')
                   AND ${NOT_UNCONFIRMED_PRESET('iv')}) AS next_due,
               (SELECT ci.taxonomy_code || '|' || ci.taxonomy_version FROM case_issues ci
-                WHERE ci.case_id = sc.id AND ci.role = 'primary' LIMIT 1) AS primary_ref
+                WHERE ci.case_id = sc.id AND ci.role = 'primary' ORDER BY ci.id LIMIT 1) AS primary_ref
          FROM sos_cases sc
          LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
          LEFT JOIN students s ON s.id = COALESCE(sc.student_id, a.student_id)
@@ -5211,7 +5211,7 @@ export function moSuaKetQua(p: Principal, followupId: number) {
   const x = nguCanhSuaKetQua(p, followupId);
   const { f, ivF: iv } = x;
   const ten = (id: number | null) => (id ? (conn.prepare('SELECT full_name FROM users WHERE id = ?').get(id) as any)?.full_name ?? null : null);
-  const rev = conn.prepare('SELECT * FROM case_intervention_revisions WHERE followup_id = ? LIMIT 1').get(f.id) as any;
+  const rev = conn.prepare('SELECT * FROM case_intervention_revisions WHERE followup_id = ? ORDER BY id LIMIT 1').get(f.id) as any;
   const truoc = rev
     ? { description: rev.old_description, performerUserId: rev.old_performer_user_id, performer: ten(rev.old_performer_user_id) ?? rev.old_performer_name,
         soBuoi: rev.old_so_buoi, followupDue: rev.old_followup_due }

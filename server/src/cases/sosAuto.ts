@@ -2,7 +2,7 @@ import { DS_JSON, db, docNhoTheoId, henTruocCommit, theoLo, tx } from '../db.ts'
 import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
 import { maNhomHopLe, cauHinh, DANH_MUC_DOI,
   CASE_DISMISS_REASONS, CASE_DISMISS_REASON_LABEL, CONFIRM_EDIT_REASON, URGENCY_LEVELS, academicSupportFor, caseTopicLabel, coNguoiPa, issueBranchOf, MOC_QUY_CHE_SOS, tenMonNgan,
-  hanXacNhan, issuesForTopic, kiemGhiRoKhac, laKhac, mocQuyChe, ngay, reasonNeedsText, tenCaseSos, hanKyGhiKetQua, MOC_DAT_KY_VONG,
+  hanXacNhan, issuesForTopic, kiemGhiRoKhac, laKhac, mocQuyChe, ngay, reasonNeedsText, tenCaseSos, hanKyGhiKetQua, MOC_DAT_KY_VONG, HAN_HANG,
   type AcademicSupportPreset, type AcademicSupportSpan, type CaseDismissReason, type MilestoneKind, nhanBaiThuong, duocHoanTacPa, TRAN_CHU, vuotTran, LUOT_DA_XOA_SQL, CHU_TOI_THIEU_CASE } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays, badRequest, canXacNhan, conflict, diffDays, isIsoDate, loi, forbidden, notFound, nowIso } from '../util.ts';
@@ -437,13 +437,13 @@ export function xacNhanCase(p: Principal, caseId: number, input: {
     const issuesTruoc = (conn.prepare('SELECT id FROM case_issues WHERE case_id = ?').all(caseId) as any[]).map((x) => x.id as number);
     const revTu = (conn.prepare('SELECT COALESCE(MAX(id), 0) m FROM case_intervention_revisions').get() as any).m as number;
     const paTruoc = new Map((conn.prepare(`SELECT * FROM case_interventions WHERE kind IN ('bo_tro', 'bo_tro_mien_phi') AND nhom_bo_tro = (SELECT nhom_bo_tro FROM case_interventions
-        WHERE case_id = ? AND kind = 'bo_tro' AND status = 'planned' AND nhom_bo_tro IS NOT NULL LIMIT 1)`).all(caseId) as any[]).map((r) => [r.id as number, r]));
+        WHERE case_id = ? AND kind = 'bo_tro' AND status = 'planned' AND nhom_bo_tro IS NOT NULL ORDER BY id LIMIT 1)`).all(caseId) as any[]).map((r) => [r.id as number, r]));
     addIssues(caseId, p.userId, { primaryCode, secondaryCodes: nhom.slice(1), observation, topic: c.topic });
     conn.prepare('UPDATE sos_cases SET urgency = ?, summary = ?, title = ?, updated_at = ? WHERE id = ?').run(urgency, moTa, tenGiua, nowIso(), caseId);
     ghiMoc(caseId, 'xac_nhan_case', today, moTa, p.userId, `xac_nhan_case:${caseId}`);
     dongBoTrangThaiCase(caseId);
     /* PR-CT2 (§8): bỏ nộp / duyệt kế hoạch — PA Bổ trợ Giữa khoá chạy ngay (FOU nhóm chung: chỉ môn đã có nguyên nhân). */
-    const bt = conn.prepare(`SELECT id, nhom_bo_tro FROM case_interventions WHERE case_id = ? AND kind = 'bo_tro' AND status = 'planned' AND nhom_bo_tro IS NOT NULL LIMIT 1`).get(caseId) as any;
+    const bt = conn.prepare(`SELECT id, nhom_bo_tro FROM case_interventions WHERE case_id = ? AND kind = 'bo_tro' AND status = 'planned' AND nhom_bo_tro IS NOT NULL ORDER BY id LIMIT 1`).get(caseId) as any;
     if (bt) {
       chayPaBoTro(conn, bt.nhom_bo_tro, p.userId, today);
       /* OV-12c: PA sửa tại chỗ — sau khi chạy, đi đúng đường Sửa PA (quyền, nhật ký, áp cả nhóm FOU chung). */
@@ -632,6 +632,9 @@ export function datLaiHanCase(studentId: number, homNay: string) {
   conn.prepare(`UPDATE case_interventions SET action_due = CASE WHEN so_buoi = 1 THEN ? ELSE ? END, updated_at = ? WHERE status = 'started' AND action_due IS NOT NULL
       AND COALESCE(approval_state, '') != 'pending' AND case_id IN (SELECT id FROM sos_cases WHERE student_id = ? AND status != 'done')`)
     .run(hanKyGhiKetQua(homNay, null, 1), hanKyGhiKetQua(homNay), nowIso(), studentId);   // rà #2561: PA 1 buổi → kỳ 1 tuần
+  /* N219 A3: Mini Test chưa ghi — hạn đã trôi trong lúc dừng tính lại từ ngày quay lại (như Case), không hiện hạn cũ; hạn còn xa giữ nguyên. */
+  conn.prepare(`UPDATE mini_test SET ngay_du_kien = MAX(ngay_du_kien, ?1), han = MAX(han, ?2) WHERE student_id = ?3 AND ty_le IS NULL AND khong_lam IS NULL AND han < ?2`)
+    .run(homNay, addDays(homNay, HAN_HANG.mini_test), studentId);
 }
 
 /**

@@ -36,7 +36,7 @@ function enrollmentDangHoc(studentId: number): any {
     .prepare(
       `SELECT e.*, c.code, c.programme_code, c.is_fast_track, c.branch_id, c.moc_lap FROM enrollments e
          JOIN classes c ON c.id = e.class_id
-        WHERE e.student_id = ? AND e.status = 'active' LIMIT 1`,
+        WHERE e.student_id = ? AND e.status = 'active' ORDER BY e.id DESC LIMIT 1`,
     )
     .get(studentId) as any;
 }

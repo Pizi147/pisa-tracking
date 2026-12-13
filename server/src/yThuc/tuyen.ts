@@ -689,8 +689,10 @@ function dungChuyenLopLo(ids: number[], homNay: string, mon = true): TuyenNoi[] 
     const con = ts.filter((t) => t.buoc[0]?.trangThai !== 'bo');   // lệnh chưa huỷ
     const g = con[0] ?? ts[0];
     const dich = [...new Set(con.map((t) => t.dich).filter((d): d is string => !!d))];
+    /* N219 A3 (mục 6): số HV cùng cách đếm tên khung (`lenhDemHv`: lệnh chưa huỷ có Bàn giao = tuyến có bước Bàn giao). Lô không còn ai (khung đã dừng) → lệnh chưa huỷ. */
+    const soHv = con.filter((x) => x.buoc.some((b) => b.khoa === 'ban_giao')).length || con.length;
     const t: TuyenNoi = { ...g, loai: 'chuyen_lop_lo', khoa: String(neo), em: null, chiXem: false, buoc: [], lo: undefined, dich: null, tvv: null,
-      tieuDe: `Chuyển lớp · ${g.lop!.code}${dich.length ? ` → ${dich.length > 2 ? `${dich.length} lớp` : dich.join(', ')}` : ''} · ${con.length} HV` };
+      tieuDe: `Chuyển lớp · ${g.lop!.code}${dich.length ? ` → ${dich.length > 2 ? `${dich.length} lớp` : dich.join(', ')}` : ''} · ${soHv} HV` };
     const tat = con.flatMap((x) => x.buoc);
     const gop = (bs: BuocNoi[], o: Partial<BuocNoi> & { khoa: string }): BuocNoi => {
       const mo = bs.filter((b) => b.trangThai === 'dang' || b.trangThai === 'tam_dung');
@@ -983,7 +985,9 @@ export function khoaBaoPh(v: { id: number; measureId: number | null; tinhHinhId:
   const xl = v.measureId ?? v.boiCanh?.xuLyId ?? null;
   if (xl) return { loai: 'vi_pham', khoa: String(xl) };
   if (v.tinhHinhId) return { loai: 'tinh_hinh', khoa: String(v.tinhHinhId) };
-  if (!v.phoiHopId && v.chuyenLop) return { loai: 'chuyen_lop', khoa: String(v.chuyenLop.lenhId) };   // LPB-0
+  /* LPB-0 · N219 A3 (mục 6, [XM] #2883): tuyến KHUNG của lần chuyển (khoá = lệnh nhỏ nhất của lô, như `viecChinhLenh`) — cùng tuyến panel vẽ, không dựng tuyến riêng một em. */
+  if (!v.phoiHopId && v.chuyenLop) return { loai: 'chuyen_lop_lo', khoa: String((db().prepare(`SELECT MIN(y.id) AS neo FROM lenh_chuyen_lop x
+      JOIN lenh_chuyen_lop y ON y.lop_nguon_id = x.lop_nguon_id AND y.ngay_ra_lenh = x.ngay_ra_lenh WHERE x.id = ?`).get(v.chuyenLop.lenhId) as any)?.neo ?? v.chuyenLop.lenhId) };
   return v.phoiHopId ? khoaCuaViec('phoi_hop', v.phoiHopId) : null;
 }
 

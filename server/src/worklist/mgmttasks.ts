@@ -8,6 +8,7 @@ import {
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, canXacNhan, chuTuDo, conflict, diffDays, forbidden, isIsoDate, notFound, nowIso, padCode, loi } from '../util.ts';
 import { chaCuaLuot } from '../yThuc/sosCha.ts';
+import { khoaCuaViec } from '../yThuc/tuyen.ts';
 import { can, scopeFor, type Principal, type Scope } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { ensurePeriod } from '../platform/week.ts';
@@ -678,6 +679,24 @@ export function ketQuaVh(p: Principal, taskId: number): { ten: string; ketQua: {
   return { ten: t.title, ketQua: t.kq_noi_dung != null ? { noiDung: t.kq_noi_dung, suaBoi: t.kq_ten ?? null, suaLuc: t.kq_sua_luc ?? null } : null, coThe: coTheCapNhat(p, t) };
 }
 
+/**
+ * N222 ② (B2): việc chính khác loại của việc con tay — tên, HV, khoá tuyến (SOS: tuyến Phối hợp của lượt; khác: `khoaCuaViec`, null = loại không có tuyến dựng sẵn)
+ * + việc con giao tay của việc chính (bước trong tuyến). Việc chính không còn / không đọc được → null (panel giữ tuyến riêng). SOS 1 câu (`chaCuaLuot`), khác 2–3 câu — chỉ khi mở panel.
+ */
+function chaViecCua(p: Principal, loai: string, id: number) {
+  try {
+    const c = loai === 'sos' ? chaCuaLuot([id], p).get(id) : null;
+    if (loai === 'sos' && !c) return null;
+    const v = c ? null : docViec(docLoai(loai), id);
+    const con = c ? c.viecCon : db().prepare(`SELECT t.id, t.title AS ten, t.due_date AS han, t.progress AS tienDo, u.full_name AS nguoi FROM tasks t LEFT JOIN users u ON u.id = t.assignee_user_id
+        WHERE t.cha_loai = ? AND t.cha_id = ? ORDER BY t.due_date IS NULL, t.due_date, t.id`).all(loai, id) as { id: number; ten: string; han: string | null; tienDo: string; nguoi: string | null }[];
+    const kt = c ? { loai: 'phoi_hop', khoa: String(id) } : LOAI_CO_TUYEN.has(loai) ? khoaCuaViec(loai as Parameters<typeof khoaCuaViec>[0], id) : null;
+    return { loai: c ? 'sos_cha' : loai, id, ten: c ? `SOS · ${c.ten}` : v!.tieuDe, tuyen: kt,
+      em: c ? { id: c.studentId, ten: c.ten } : v!.studentId ? { id: v!.studentId, ten: v!.tenEm } : null, con };
+  } catch { return null; }
+}
+const LOAI_CO_TUYEN = new Set(['xu_ly', 'da_thuc_hien', 'bao_ph', 'nhan_tin', 'phoi_hop', 'meeting', 'tinh_hinh', 'tra_lai']);
+
 /** Một công việc, kèm việc con, lịch sử cập nhật, lịch sử dời hạn, các Case làm căn cứ, người theo dõi, nhóm, lặp lại, tệp. */
 export function mgmtTaskDetail(p: Principal, taskId: number) {
   const conn = db();
@@ -758,6 +777,8 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
         /* N212: + tuyến của việc chính (cùng câu) — panel việc con vẽ khối Tuyến của việc chính, nút "Quay lại việc chính". */
         cha: cha ? { id: cha.id as number, title: cha.title as string, tuyen: docTuyenCha(cha.id, cha.title, cha) } : null };
     })(),
+    /** N222 ② (B2): việc con tay gắn việc chính KHÁC loại (`cha_loai`) — "‹ Quay lại việc chính" + khối Tuyến của việc chính (cùng khoá tuyến panel việc chính đọc). */
+    chaViec: t.cha_loai && t.cha_id ? chaViecCua(p, t.cha_loai, t.cha_id) : null,
     hocVien: conn.prepare('SELECT s.id, s.full_name AS ten FROM task_students x JOIN students s ON s.id = x.student_id WHERE x.task_id = ? ORDER BY s.full_name').all(taskId) as { id: number; ten: string }[],
     taskType: t.task_type,
     branchId: t.branch_id,

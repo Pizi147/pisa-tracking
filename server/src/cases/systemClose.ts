@@ -25,7 +25,7 @@ function ratioOfCycle(cycleId: number | null | undefined): boolean | null {
     .prepare(
       `SELECT cy.route, pg.scoring_mode AS m,
               (SELECT pg2.scoring_mode FROM assessment_attempts a JOIN classes c ON c.id = a.class_id
-                 JOIN programmes pg2 ON pg2.code = c.programme_code WHERE a.cycle_id = cy.id LIMIT 1) AS m2
+                 JOIN programmes pg2 ON pg2.code = c.programme_code WHERE a.cycle_id = cy.id ORDER BY a.id DESC LIMIT 1) AS m2
          FROM learning_cycles cy LEFT JOIN programmes pg ON pg.code = cy.programme_code WHERE cy.id = ?`,
     )
     .get(cycleId) as any;

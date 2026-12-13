@@ -129,7 +129,7 @@ export function ganChuCaseThieu(o: {
      DON-LUONG K8: với `studentIds` cùng câu đọc thêm Case CÓ chủ (đổi chủ theo lớp mới — `doiChuTheoLopMoi`), không thêm lượt. */
   const theoEm = o.studentIds?.length ? `AND s.id IN (${o.studentIds.map(() => '?').join(',')})` : '';
   const tatCa = o.caseThieu?.map((r) => ({ ...r, class_id: r.__cid, khong_chu: 1 })) ?? conn.prepare(
-    `SELECT sc.id, sc.category, sc.topic, sc.goc_programme_code, sc.owner_user_id, COALESCE(a.class_id, cur.class_id) AS class_id, cur.class_id AS lop_hien_tai, s.full_name,
+    `SELECT sc.id, sc.category, sc.topic, sc.goc_programme_code, sc.owner_user_id, COALESCE(a.class_id, cur.class_id) AS class_id, cur.class_id AS lop_hien_tai, a.class_id AS lop_luot, s.id AS sid, s.full_name,
             ${KHONG_CHU_SQL} AS khong_chu${theoEm ? `, ${CHU_THEO_LOP_SQL}` : ''}
        FROM sos_cases sc
        LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
@@ -143,8 +143,11 @@ export function ganChuCaseThieu(o: {
   /* PHEP-DO-LO: phân công đọc MỘT lần mỗi lớp (trước: một câu mỗi Case — lô 500 em nhiều lớp N+1). Cùng luật `suggestCaseOwner`. */
   const pc = new Map<number, PhanCong[]>();
   for (const r of rows) {
-    if (r.class_id && !pc.has(r.class_id)) pc.set(r.class_id, phanCongLop(r.class_id));
-    const chu = r.class_id ? chonChuCase(pc.get(r.class_id)!, r.category ?? null)?.user_id ?? null : null;
+    /* N219 A3 (mục 6, khuôn A2): em đã rời lớp của lượt → người giữ phần đó ở lớp đó lúc em rời (`phanCongCuaLuot`, cùng `suggestCaseOwner`); còn học → phân công lớp. */
+    const roiLop = r.sid && r.lop_luot && r.lop_luot !== r.lop_hien_tai;
+    if (!roiLop && r.class_id && !pc.has(r.class_id)) pc.set(r.class_id, phanCongLop(r.class_id));
+    const ds = roiLop ? phanCongCuaLuot(r.lop_luot, r.sid) : r.class_id ? pc.get(r.class_id)! : null;
+    const chu = ds ? chonChuCase(ds, r.category ?? null)?.user_id ?? null : null;
     if (chu === null) continue;
     /* Chỉ ghi lịch sử khi thật sự gán (người khác vừa gán cùng lúc → 0 dòng đổi, không lịch sử giả). */
     /* L1: chủ cũ đã nghỉ → gán đè đúng người cũ đó (người khác vừa đổi → 0 dòng); lịch sử ghi người cũ. */

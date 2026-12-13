@@ -109,6 +109,9 @@ export function hanBanGiaoLenh(o: { nguonFt: boolean; boiCanh: string; tuanFinal
 
 /** Mọi hướng có phiếu bàn giao trừ Dừng học hẳn (Q16). */
 export const coPhieu = (h: HuongLenh): boolean => h !== 'dung_hoc' && h !== 'bao_luu';   // N128 ①: bảo lưu / tạm dừng không lớp đích → không bàn giao
+/** N219 A3 (mục 6, [XM] #2883): MỘT cách đếm HV của lần chuyển — tên khung và đầu Tuyến: lệnh chưa huỷ, có lớp đích, có Bàn giao (= tuyến có bước Bàn giao). */
+export const lenhDemHv = (l: { lop_dich_id: number | null; trang_thai: string; han_gvcn: string | null; huong: string }): boolean =>
+  l.lop_dich_id != null && l.trang_thai !== 'huy' && l.han_gvcn != null && coPhieu(l.huong as HuongLenh);
 /**
  * Cùng luật `coPhieu` ở SQL — mọi câu đọc phiếu / việc Bàn giao dùng chung. N153 ② (chủ SP 07/12): + có hạn bàn giao — lệnh tắt "Tạo Bàn giao" lưu hạn rỗng
  * (như lệnh cũ trước OV-13l): không phiếu, không việc Bàn giao GVCN / môn. Ở JS: `coPhieu(huong) && !!han_gvcn`.

@@ -996,7 +996,7 @@ export function baoLenCuoiKhoaDoiQuaHan(conn: any, a: { id: number; student_id: 
  */
 export function nguoiGiuMiniTest(rows: readonly { id: number; nhom: string; lop: number | null; owner: number | null; nguoiDay?: number | null;
   /** N83 (PTA 01/12): Mini Test quá hạn → GVCN lớp em học LÚC HẠN (`nguoiGiuKetQua`). */ han?: string | null; sid?: number | null }[], lucHan?: Set<number>): Map<number, number | null> {
-  return nguoiGiuKetQua(rows.map((r) => ({ id: r.id, topic: null, nhomBoTro: r.nhom, classId: r.lop, ownerUserId: r.owner, nguoiDay: r.nguoiDay,
+  return nguoiGiuKetQua(rows.map((r) => ({ id: r.id, topic: null, nhomBoTro: r.nhom, classId: r.lop, ownerUserId: r.owner, nguoiDay: r.nguoiDay, laMiniTest: true,
     pa: { action_due: r.han ?? null, kind: 'bo_tro_mien_phi' }, studentId: r.sid ?? null })), demoToday(), lucHan);
 }
 

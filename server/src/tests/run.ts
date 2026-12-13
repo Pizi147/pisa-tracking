@@ -10315,6 +10315,8 @@ await runPrN207Tests({ check, assert, conn, P } as any);
 /* N219 A2 (chủ SP 13/12 duyệt khuôn): Case / PA theo nơi phát sinh — bỏ đường tự đổi chủ / người làm khi chuyển lớp, quyền đi cùng việc. */
 const { runPrN219A2Tests } = bocTep('prN219A2', await import('./prN219A2.tests.ts'));
 await runPrN219A2Tests({ check, assert, conn, P } as any);
+const { runPrN219A3Tests } = bocTep('prN219A3', await import('./prN219A3.tests.ts'));
+await runPrN219A3Tests({ check, assert, conn, P } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

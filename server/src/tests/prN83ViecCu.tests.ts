@@ -123,7 +123,7 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
 
   const viecCua = (u: number, key: string) => { xoaNho(); return (myWork(loadPrincipal(u), {}).items as any[]).find((it) => it.key === key); };
 
-  check('N83VC-7 · Hỏi tình hình quá hạn trước chuyển lớp → GVCN cũ giữ + ghi được kết quả; GVCN mới không có; câu hạn sau ngày chuyển → GVCN mới', thu(() => {
+  check('N83VC-7 · Hỏi tình hình quá hạn trước chuyển lớp → GVCN cũ giữ + ghi được kết quả; GVCN mới không có; câu hạn sau ngày chuyển vẫn GVCN cũ (N219 A3, chủ SP 13/12 "ở lại GV cũ hết")', thu(() => {
     pc(A, X, null); pc(B, Y, null, '2026-11-15');
     const x = dung({ chu: C, han: '2026-12-30', sang: Y });
     const hoi = (han: string) => Number(conn.prepare(`INSERT INTO tinh_hinh_hoc_tap (student_id, class_id, chieu, noi_dung, nguoi_gui, tao_luc, han, trang_thai)
@@ -131,7 +131,7 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
     const q = hoi(HQ), m = hoi('2026-12-04');
     const a = viecCua(A, `yt_hoi_tinh_hinh:${q}`), b = viecCua(B, `yt_hoi_tinh_hinh:${q}`);
     assert(a?.mine === true && a.urgency === 'overdue' && !b, `A ${JSON.stringify(a && a.mine)} · B ${JSON.stringify(b && b.mine)}`);
-    assert(viecCua(B, `yt_hoi_tinh_hinh:${m}`)?.mine === true && !viecCua(A, `yt_hoi_tinh_hinh:${m}`), 'câu chưa tới hạn → GVCN mới');
+    assert(viecCua(A, `yt_hoi_tinh_hinh:${m}`)?.mine === true && !viecCua(B, `yt_hoi_tinh_hinh:${m}`), 'câu chưa tới hạn hỏi ở lớp cũ → vẫn GVCN cũ (N219 A3)');
     th.traLoiTinhHinh(loadPrincipal(A), q, { traLoi: 'Em học ổn, đã nhắc làm bài đủ.' });
     assert(get('SELECT trang_thai t FROM tinh_hinh_hoc_tap WHERE id = ?', q).t === 'xong', 'GVCN cũ ghi được kết quả');
   }));

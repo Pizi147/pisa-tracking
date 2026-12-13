@@ -337,7 +337,7 @@ function insertAttempt(
     const core = conn
       .prepare(
         `SELECT user_id FROM teacher_assignments
-          WHERE class_id = ? AND is_core = 1 AND status = 'active' LIMIT 1`,
+          WHERE class_id = ? AND is_core = 1 AND status = 'active' ORDER BY id LIMIT 1`,
       )
       .get(ctx.classId.get(cy.classCode)) as any;
     const who = ctx.userId.get(t.absent.by ?? '') ?? core?.user_id ?? ctx.adminId;
