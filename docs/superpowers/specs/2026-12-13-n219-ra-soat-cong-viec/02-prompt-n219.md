@@ -168,3 +168,26 @@ Việc: N219 A4 — thi thật theo lần thi (N216) + hạn Case / PA khi Học
   - N206 Q1–Q4, Q7.
   - Migrate dọn: Case bị đổi chủ sai (193), 23 Case FOU → BE nếu còn.
   - N206 Q6.
+
+## N222-K — phép kiểm bất biến + kịch bản bấm thử Công việc (chủ SP duyệt 14/12)
+**Model:** Sonnet 5.5 · medium (B: Opus 5.5 · medium). Skill: karpathy-guidelines, ponytail full. Chỉ thêm tệp kiểm + script. Phép kiểm lộ lỗi mới → báo PTA, không tự sửa code sản phẩm. Ngoại lệ: được chuyển hàm thuần (vd `lamTaiCho`) sang `shared/` để web và phép kiểm dùng chung, không đổi hành vi.
+**Đọc:** `docs/pta/cau-hoi-logic.md` · `03-ra-panel-viec.md` (đường chung + 25 loại việc) · tệp kiểm sẵn có `congViec.tests.ts`, `prUiCongViec.tests.ts`, `prP1CongViec.tests.ts` · `scripts/chup-panel.mjs`.
+1. `server/src/tests/prN222BatBien.tests.ts` (đăng ký như các tệp pr khác). Dựng dữ liệu đủ mọi loại việc, dùng lại hàm dựng có sẵn. Với MỌI mục /my-work, theo từng vai, kiểm:
+   - **D1:** mục mở tại chỗ được, hoặc có `href` có chủ đích; không mục nào rơi vào "đã xong". Mọi link trong tin / chuông / quá hạn dùng tham số trang Công việc đọc được: người làm `?viec=`, người theo dõi `?theo-doi=`.
+   - **B2 / B3:** mọi việc con thuộc tuyến trả về tham chiếu việc chính, kể cả việc con tay có `cha_loai`; người giữ một bước đọc được việc chính.
+   - **C3 / H1:** số dòng gộp = số mục mở ra = badge = Nhắc việc (cùng hàm); việc xong không còn ở chờ / quá hạn.
+   - **A4:** sinh việc chạy hai lần không thêm mục hay khoá trùng.
+   - **E4:** việc xong (cả khi làm thay) sang "Việc đã xong" của người làm.
+   - Danh sách loại việc lấy từ nguồn (nhóm / khoá thật), KHÔNG chép tay. Loại mới không qua bất biến → đỏ.
+   - Lệch đang sửa (N222 ① ④ ⑤ → PR-TB3, ② ③ → A3): ghi vào `DANG_SUA`, mỗi mục có nhãn và PR sửa; kiểm NGƯỢC (vẫn đang lệch), để PR sửa phải gỡ nhãn.
+   - Tệp kiểm chạy ≤ ~20 s, không đổi đường API (không động trần câu).
+2. `scripts/bam-thu-cong-viec.mjs`, dựa trên `chup-panel.mjs`:
+   - Chạy trên seed cục bộ, KHÔNG trên bản chép thật. Mỗi bước timeout ≤ 5 phút.
+   - Đăng nhập từng vai seed: GV, GVCN, Head, QL, QT, BPXL.
+   - Bấm từng loại việc có trong seed, kiểm: D1 mở tại chỗ · D2 phần chung · B2 Quay lại + Tuyến · D3 lưu giữ panel mở · D4 375 không cuộn ngang.
+   - Ảnh 1440 + 375 để ở scratchpad. In bảng loại × vai: đạt / lệch.
+   - Xong thì tắt dev server và Playwright của mình.
+3. Kiểm và nộp:
+   - Chạy build:server + tệp kiểm mới + tsc. Chưa chạy `npm run check` khi PTA chưa xếp lượt.
+   - Commit, push, mở PR vào main. Mô tả PR có bảng `câu → phép kiểm`, cùng bảng bấm thử. Báo PTA.
+   - Tệp tạm để ở scratchpad.
