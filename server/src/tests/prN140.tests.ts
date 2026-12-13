@@ -310,6 +310,21 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
     assert(!cho(x.cid) && choNhan(x.cid)?.nguoi_moi === B && chuCua(x.cid) === A, `xong kỳ cuối → chờ B nhận: ${JSON.stringify(choNhan(x.cid))}`);
   }));
 
+  check('T07e (PTA rà #2907 (1)) · A mất vai, chi nhánh không Head: Head chung / QT làm thay (không kẹt); không ai làm thay được → thả ngay (chờ B nhận)', thu('2026-12-02', () => {
+    pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
+    const x = dung({ chu: A, han: '2026-11-17' });
+    const tat = (dk: string) => conn.prepare(`UPDATE user_roles SET status = 'inactive' WHERE role_id IN (SELECT id FROM roles WHERE ${dk})`).run();
+    tat(`key = 'manager'`);   // không Head nào (chi nhánh / chung) → QT là người làm thay
+    conn.prepare(`UPDATE user_roles SET status = 'inactive' WHERE user_id = ?`).run(A);
+    xoaNho(); own.chuyenViecNguoiNghi(A, P.admin.userId, NOW, { chiNhanhIds: [MB] }); xoaNho();
+    assert(cho(x.cid) && !choNhan(x.cid), 'còn QT làm thay → giữ ở A');
+    const qt = viecCua(P.admin.userId, x.cid).find((it) => it.key === `action:${x.pa}`);
+    assert(qt?.mine && qt.thayCho, `QT có dòng làm thay: ${JSON.stringify(qt && { mine: qt.mine, thayCho: qt.thayCho })}`);
+    tat(`key IN ('manager', 'system_admin')`);   // không ai làm thay được
+    xoaNho(); hcl.banGiaoCaseCho([x.cid]); xoaNho();
+    assert(!cho(x.cid) && choNhan(x.cid)?.nguoi_moi === B, `không ai làm thay → thả ngay, chờ B nhận: ${JSON.stringify({ cho: cho(x.cid), nhan: choNhan(x.cid) })}`);
+  }));
+
   check('T07b (chủ SP 07/12 · N219 A2) · A mất vai → Case còn giữ (Head làm thay) → A được CẤP LẠI vai (vẫn là chủ theo lớp): Case / PA / việc về lại A', thu('2026-12-02', () => {
     pc(A, X, 'writing'); pc(A, Y, 'writing', '2026-11-15'); pc(B, Y, null, '2026-11-15');
     const x = dung({ chu: A, han: '2026-11-17' });   // em sang Y, A vẫn dạy Writing Y → A là chủ theo lớp; A nghỉ thì GVCN B nhận

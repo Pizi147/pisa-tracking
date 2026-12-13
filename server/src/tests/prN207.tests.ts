@@ -70,6 +70,20 @@ export async function runPrN207Tests(t: { check: any; assert: any; conn: any; P:
     assert(m2.kind === 'recurrence' && chuCua(m2.id) === C, `thừa kế chủ cũ dạy Writing: chủ ${chuCua(m2.id)}`);
   }));
 
+  check('N207-3b (PTA rà #2907 (3)) · Case tái phát `tong_hop` (lớp không ô tong_hop): chủ cũ GVCN (`is_core`, kể cả GVCN thứ hai) → thừa kế; chủ cũ không phải GVCN → về GVCN', thu(() => {
+    pc(A, X, null); pc(C, X, null); pc(B, X, 'writing');
+    const luot = (sid: number) => ({ id: null, student_id: sid, class_id: X, cycle_id: null, attempt_no: 1 });
+    const tongHop = (chu: number) => {
+      const x = dung({ chu, status: 'done' });
+      conn.prepare(`UPDATE sos_cases SET category = 'tong_hop', topic = 'tong_hop', dedup_key = ? WHERE id = ?`).run(`a:${x.sid}:0:tong_hop`, x.cid);
+      xoaNho(); return sos.upsertCategoryCase(P.admin, luot(x.sid), 'tong_hop', 'tong_hop', 3, HOM_NAY);
+    };
+    const m1 = tongHop(C);   // gợi ý mới sẽ là GVCN đầu (A) — thừa kế giữ C
+    assert(m1.kind === 'recurrence' && chuCua(m1.id) === C, `thừa kế GVCN: ${JSON.stringify(m1)} chủ ${chuCua(m1.id)}`);
+    const m2 = tongHop(B);   // Head đổi tay sang GV Writing (không phải GVCN) → không thừa kế (N207 ①)
+    assert(m2.kind === 'recurrence' && chuCua(m2.id) === A, `không thừa kế người không đúng ô: chủ ${chuCua(m2.id)}`);
+  }));
+
   check('N208 · Case W2 ở lớp chỉ có ô Writing chung → GV Writing (không rơi về GVCN), cùng `nguoiGiuKetQua`', thu(() => {
     pc(A, X, null); pc(B, X, 'writing');
     const x = dung({ chu: A });

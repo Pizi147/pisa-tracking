@@ -437,7 +437,7 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }): ViecX
 
   /* 1. Kết quả PA: mọi kỳ của PA có lần ghi trong 7 ngày (chỉ mục `idx_followup_iv`) → kỳ có lần ghi ĐẦU trong 7 ngày. */
   const kq = (!cns.length ? [] : db().prepare(
-    `SELECT f.intervention_id AS iv, MIN(f.observed_on) AS xong, MIN(f.cycle_due) AS han, f.cycle_no AS ky, iv.kind, iv.nhom_bo_tro, sc.id AS case_id, sc.topic, sc.owner_user_id,
+    `SELECT f.intervention_id AS iv, MIN(f.observed_on) AS xong, MIN(f.created_at) AS luc_ghi, MIN(f.cycle_due) AS han, f.cycle_no AS ky, iv.kind, iv.nhom_bo_tro, sc.id AS case_id, sc.topic, sc.owner_user_id,
             sc.student_id AS hv, s.full_name AS ten, l.id AS lop, l.code AS ma, COALESCE(l.branch_id, s.branch_id) AS cn_em,
             (SELECT f2.observer_user_id FROM case_followups f2 WHERE f2.intervention_id = f.intervention_id AND f2.cycle_no = f.cycle_no ORDER BY f2.observed_on, f2.id LIMIT 1) AS nguoi_ghi
        FROM case_followups f JOIN case_interventions iv ON iv.id = f.intervention_id JOIN sos_cases sc ON sc.id = f.case_id JOIN students s ON s.id = sc.student_id
@@ -459,9 +459,9 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }): ViecX
       ? [{ k: i, sid: r.hv as number, han: String(r.han).slice(0, 10), mon: chungKq(r) ? null : (r.topic ?? null) }] : [];
   }), homNay) : new Map<number, number>();
   /* N219 A2 (PTA 14/12 — việc đã xong không mất, ghi đúng người thực hiện): PA theo chủ Case, người ghi lần đầu là CHỦ LÚC GHI (chủ nay, hoặc người cũ của lần chuyển
-     từ ngày ghi trở đi) → kỳ của họ (CVM2b-7b, 7e); ghi sau hạn chỉ khi Case đã sang chủ khác sau hạn (kỳ quá hạn không chuyển vẫn về người lúc hạn). */
+     đầu tiên SAU lúc ghi — PTA rà #2907 (5): so THỜI ĐIỂM lần ghi đầu với lúc chuyển, không so ngày) → kỳ của họ (CVM2b-7b, 7e, 7f); ghi sau hạn chỉ khi Case đã sang chủ khác sau hạn (kỳ quá hạn không chuyển vẫn về người lúc hạn). */
   const theoChu = (r: any) => { const g = giu!.get(r.iv); return g != null && g === r.owner_user_id; };
-  const chuGhi = (r: any) => (suKien.get(r.case_id) ?? []).find((x: any) => x.ngay >= String(r.xong).slice(0, 10))?.nguoiCu ?? r.owner_user_id;
+  const chuGhi = (r: any) => (suKien.get(r.case_id) ?? []).find((x: any) => String(x.luc ?? x.ngay) > String(r.luc_ghi ?? r.xong))?.nguoiCu ?? r.owner_user_id;
   const nguoiCua = (r: any, i: number): number | null | undefined => {
     const g = giu!.get(r.iv);
     if (!theoChu(r)) return lucKq.get(i) ?? g;

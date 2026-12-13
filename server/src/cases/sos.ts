@@ -252,9 +252,10 @@ export function upsertCategoryCase(
       .run(attempt.id, attempt.student_id, attempt.cycle_id, topic, category,
            detectedAt, sosLevel, key, followUntil, existing.id,
            /* Case tái phát thừa kế người phụ trách của Case cũ nếu người đó còn dạy lớp (RA-LUONG-7: trước đây không kiểm — GV đã thôi dạy vẫn giữ Case, việc "Mô tả Case" không tới GV mới).
-              N207 ①: còn dạy ĐÚNG kỹ năng của Case — GVCN giữ Case cũ khi lớp chưa phân công kỹ năng đó (chủ tạm) không thừa kế sang Case mới khi đã có GV kỹ năng. */
+              N207 ①: còn dạy ĐÚNG kỹ năng của Case — GVCN giữ Case cũ khi lớp chưa phân công kỹ năng đó (chủ tạm) không thừa kế sang Case mới khi đã có GV kỹ năng.
+              PTA rà #2907 (3): `tong_hop` — lớp FOU / BE / ELE không có ô `tong_hop`, GVCN (`is_core`) là đúng ô (như `chonChuCase`). */
            (existing.owner_user_id && attempt.class_id && phanCongCuaLuot(attempt.class_id, attempt.student_id)
-             .some((r) => r.user_id === existing.owner_user_id && oCuaHangMuc(category).includes(r.skill as string))
+             .some((r) => r.user_id === existing.owner_user_id && (oCuaHangMuc(category).includes(r.skill as string) || (category === 'tong_hop' && r.is_core === 1)))
              ? existing.owner_user_id : null)
              ?? suggestCaseOwner({ classId: attempt.class_id ?? null, category, studentId: attempt.student_id }),
            nowIso());

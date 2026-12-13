@@ -707,7 +707,8 @@ function giuViec(p: Principal, permission: string, ctx: Ctx): boolean {
   ).get(sid, p.userId, skill, skill, skill));
 }
 function teacherAllows(p: Principal, permission: string, ctx: Ctx): boolean {
-  return teacherAllowsGoc(p, permission, ctx) || giuViec(p, permission, ctx);   // luật cũ (không câu SQL) trước — câu `giuViec` chỉ khi cần
+  /* PTA rà #2907 (4): `giuViec` xét quyền THẬT (`khongQuyenTam`) — quyền tạm (Bổ trợ, GV lớp cũ chỉ xem, N71 ghi nốt) không mở sửa cả Case. */
+  return teacherAllowsGoc(p, permission, ctx) || giuViec(khongQuyenTam(p), permission, ctx);   // luật cũ (không câu SQL) trước — câu `giuViec` chỉ khi cần
 }
 function teacherAllowsGoc(p: Principal, permission: string, ctx: Ctx): boolean {
   switch (permission) {

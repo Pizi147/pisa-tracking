@@ -15,6 +15,7 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
   const ph: any = await import('../yThuc/phoiHop.ts');
   const gvMod: any = await import('../worklist/giaoViec.ts');
   const vxMod: any = await import('../phanTich/viecDaXong.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
   const { TRAN_VUA_XONG, TRAN_HOAN_THANH } = await import('./tocDoDuong.ts');
   const { xoaNho, soCauSql, trongBoNho } = await import('../platform/nguCanhRequest.ts');
   const dem = <T>(fn: () => T): { x: T; n: number } => { xoaNho(); const s0 = soCauSql(); const x = trongBoNho(fn); return { x, n: soCauSql() - s0 }; };   // như một request
@@ -54,6 +55,8 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     conn.prepare('UPDATE case_interventions SET action_due = ? WHERE id = ?').run(TODAY, id);
     return id;
   };
+  /** Lúc chuyển chủ SAU lần ghi vừa rồi (PTA rà #2907 (5): so thời điểm, không so ngày) — cách 1 giây để không trùng mili giây. */
+  const sauGhi = () => new Date(Date.now() + 1000).toISOString();
   const kq = (id: number) => conn.prepare('SELECT outcome, note FROM case_followups WHERE intervention_id = ? ORDER BY id').all(id) as any[];
   const CHUNG = 'Cả nhóm nghe số tốt hơn, còn sót tên riêng';
 
@@ -125,7 +128,7 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     conn.prepare('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?').run(B.userId, caseId);
     conn.prepare('UPDATE case_interventions SET performer_user_id = ? WHERE id = ?').run(B.userId, a);
     conn.prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc, nguoi_cu, ngay) VALUES ('chuyen_lop:moc', ?, NULL, ?, 0, NULL, ?, ?, ?)`)
-      .run(caseId, TODAY, NOW, P.lrTeacher.userId, TODAY);
+      .run(caseId, TODAY, sauGhi(), P.lrTeacher.userId, TODAY);
     xoaNho();
     assert(vxCua(P.lrTeacher).x.some((v: any) => v.key === `action:${a}`), 'A mất dòng kỳ A đã ghi');
     assert(!vxCua(B).x.some((v: any) => v.key === `action:${a}`), 'B thấy kỳ A đã ghi');
@@ -142,10 +145,34 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     conn.prepare('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?').run(B.userId, caseId);
     conn.prepare('UPDATE case_interventions SET performer_user_id = ? WHERE id = ?').run(B.userId, a);
     conn.prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc, nguoi_cu, ngay) VALUES ('chuyen_lop:moc', ?, NULL, ?, 0, NULL, ?, ?, ?)`)
-      .run(caseId, TODAY, NOW, P.lrTeacher.userId, TODAY);
+      .run(caseId, TODAY, sauGhi(), P.lrTeacher.userId, TODAY);
     xoaNho();
     assert(vxCua(P.lrTeacher).x.some((v: any) => v.key === `action:${a}`), 'A mất dòng kỳ A đã ghi trước hạn');
     assert(!vxCua(B).x.some((v: any) => v.key === `action:${a}`), 'B nhận công kỳ A đã ghi');
+  }));
+
+  check('CVM2b-7f · PTA rà #2907 (5): Case sang B SÁNG, B ghi kỳ CHIỀU cùng ngày, rồi Case sang C → kỳ của B (chủ lúc ghi theo thời điểm), A / C không nhận', () => thu(() => {
+    const a = taoPa(74);
+    conn.prepare('UPDATE case_interventions SET action_due = ? WHERE id = ?').run(domain.addDaysIso(TODAY, 3), a);
+    const B = [P.sTeacher, P.w1Teacher, P.w2Teacher].find((q: any) => q.userId !== P.lrTeacher.userId);
+    const caseId = (conn.prepare('SELECT case_id FROM case_interventions WHERE id = ?').get(a) as any).case_id as number;
+    conn.prepare(`UPDATE teacher_assignments SET status = 'ended', effective_to = ? WHERE class_id = ? AND skill = 'listening' AND status = 'active'`).run(domain.addDaysIso(TODAY, -1), lop);
+    conn.prepare(`INSERT INTO teacher_assignments (class_id, user_id, skill, is_core, status, effective_from, created_at) VALUES (?, ?, 'listening', 0, 'active', ?, ?)`).run(lop, B.userId, TODAY, NOW);
+    conn.prepare('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?').run(B.userId, caseId);
+    conn.prepare('UPDATE case_interventions SET performer_user_id = ? WHERE id = ?').run(B.userId, a);
+    conn.prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc, nguoi_cu, ngay) VALUES ('chuyen_lop:moc', ?, NULL, ?, 0, NULL, ?, ?, ?)`)
+      .run(caseId, TODAY, new Date(Date.now() - 1000).toISOString(), P.lrTeacher.userId, TODAY);
+    xoaNho();
+    assert(ghi(loadPrincipal(B.userId), a, 'partial', CHUNG) === 200, 'B ghi Kết quả PA');
+    const C = [P.sTeacher, P.w1Teacher, P.w2Teacher].find((q: any) => q.userId !== P.lrTeacher.userId && q.userId !== B.userId);
+    conn.prepare('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?').run(C.userId, caseId);
+    conn.prepare('UPDATE case_interventions SET performer_user_id = ? WHERE id = ?').run(C.userId, a);
+    conn.prepare(`UPDATE teacher_assignments SET user_id = ? WHERE class_id = ? AND skill = 'listening' AND status = 'active'`).run(C.userId, lop);
+    conn.prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc, nguoi_cu, ngay) VALUES ('chuyen_lop:moc', ?, NULL, ?, 0, NULL, ?, ?, ?)`)
+      .run(caseId, TODAY, sauGhi(), B.userId, TODAY);
+    xoaNho();
+    assert(vxCua(B).x.some((v: any) => v.key === `action:${a}`), 'B mất dòng kỳ B ghi sau lúc chuyển cùng ngày');
+    assert(![P.lrTeacher, C].some((q: any) => vxCua(q).x.some((v: any) => v.key === `action:${a}`)), 'A / C nhận công kỳ B ghi');
   }));
 
   check('CVM2b-7c · F05:PA người giữ KHÁC chủ Case (GVBM C) — Case chuyển X→B sau kỳ C đã ghi → "Vừa xong" của C vẫn có dòng, X không (mốc chuyển chỉ cho PA theo chủ)', () => thu(() => {
