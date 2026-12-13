@@ -86,6 +86,8 @@ Nguồn: đặc tả mục 4.2 · mockup `thiet-ke/2026-12-12-nhac-viec/` khung 
 | Biết số tin mới khi ở tab khác | — | "(n)" đầu tiêu đề tab |
 | Bật thông báo đẩy | gợi ý ở chân hộp | như cũ (`GoiYDay`) |
 | Tin "dang_ky" / "schedule_move" | dòng việc trong khối Việc cần làm | dòng tin thường (bấm → trang duyệt) |
+| Bấm tin giao việc / Khẩn / "Việc về lại bạn" (người PHỤ TRÁCH) | `?theo-doi=` → tab Đang theo dõi | `?viec=<khoá dòng>` → panel việc của mình (`duongTinViec`; Meeting / việc khung vẫn `?theo-doi=`, trang tự mở việc) — PTA rà 14/12 |
+| Bấm tin "Việc quá hạn ≥ 7 ngày" | `?tab=theo-doi` (trang không đọc `tab`) | `?theo-doi=loai:id` → Đang theo dõi, mở đúng dòng — PTA rà 14/12 |
 
 ## Khác / ghi chú
 
@@ -106,5 +108,6 @@ Nguồn: đặc tả mục 4.2 · mockup `thiet-ke/2026-12-12-nhac-viec/` khung 
 
 ## Phép kiểm
 
+- `TB3 B2 link tin việc`: `khoaDongGiao` đảo `KHOA_GIAO` (8 loại), `duongTinViec` phụ trách / theo dõi, luồng thật bật Khẩn việc Trao đổi với PH → tin người phụ trách `?viec=bao-ph:<id>`; quá hạn ≥ 7 ngày `theo-doi=loai:id`.
 - `CHUONG-V2-5` viết lại theo hộp chỉ tin; `TB3 B2 (n)` tiêu đề tab + bản in; `truongTin` tách trường tin; `TB3-2` `tinChuaDoc.n` = số tin chưa đọc thật.
 - Bấm thử `scratchpad/pw/bam-chuong.mjs` (GV 7, 9 · 1440 / 1280 / 375): gọn 6 dòng → Xem tất cả → cuộn → mở gom → ‹ → Esc; 0 lỗi console; không bấm ✓ / Đã xem hết (không ghi DB).

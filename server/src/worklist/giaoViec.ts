@@ -38,7 +38,7 @@ import type { WorkItem } from './mywork.ts';
 import { VAI_GIAO_VIEC } from '../platform/timNguoi.ts';
 import { CON_VAI_BPXL, KHONG_TVV_SQL, conVaiO, headCua, nguoiNhanTuDong } from './nguoiNhan.ts';
 import { nhanTinHetHieuLuc } from '../classes/lienPhongBan.ts';
-import { TRAN_CHU_DAI, VAI_GDCN, VAI_LEAD_TVV, veGiBaoPh, giaoCuaDong as giaoCuaDongChung, khoaCoKhan, nhanTienDoVh, tenMon, tuanLich } from '../../../shared/domain/index.ts';
+import { TRAN_CHU_DAI, VAI_GDCN, VAI_LEAD_TVV, veGiBaoPh, giaoCuaDong as giaoCuaDongChung, khoaCoKhan, khoaDongGiao, nhanTienDoVh, tenMon, tuanLich } from '../../../shared/domain/index.ts';
 import { BANG_KHUNG, CN_KHUNG, KHUNG_CO_QUYEN, KHUNG_KHONG_BPXL, LOAI_KHUNG, NHAN_KHUNG, SID_KHUNG, giaoCua, giaoKhung, laKhung, type GiaoKhung, type LoaiKhung } from './khungViec.ts';
 import { docViecKhung, docViecKhungLo, type ViecKhung } from './khungDoc.ts';
 import { coTheChotLoTrinh } from '../classes/quyenChuyenLop.ts';
@@ -741,7 +741,7 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
   const cn = loai === 'van_hanh' ? 'v.branch_id' : CN_VIEC(loai, 'v');   // LPB-0: việc của lớp — chi nhánh lớp
   const pt = loai === 'van_hanh' ? 'v.assignee_user_id' : 'v.phu_trach_id';
   /* Tuyến quá hạn PR-B: người theo dõi nguồn `qua_han` (Head / Lead được báo quá hạn) không nhận tin sự kiện sau đó. */
-  const giu = new Set<string>();   // S8: "id:người" phụ trách — việc Vận hành `?viec=mgmt:` chỉ mở được cho họ; người theo dõi / người giao mở ở Đang theo dõi
+  const giu = new Set<string>();   // S8: "id:người" phụ trách — link tin `?viec=` của việc (`duongTinViec`) chỉ cho họ; người theo dõi / người giao mở ở Đang theo dõi
   for (const r of db().prepare(`SELECT t.ref_id AS id, t.user_id AS u, 0 AS la FROM viec_theo_doi t JOIN ${BANG[loai]} v ON v.id = t.ref_id
       WHERE t.loai = ?1 AND t.ref_id IN (SELECT value FROM json_each(?2)) AND t.nguon != 'qua_han' AND ${HD_VIEC(loai, 't.user_id', cn, 't.ref_id')}
       UNION SELECT v.id, ${pt}, 1 FROM ${BANG[loai]} v WHERE v.id IN (SELECT value FROM json_each(?2)) AND ${pt} IS NOT NULL AND ${HD_VIEC(loai, pt, cn)}`)
@@ -763,7 +763,7 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
       if (nhom === 'bo') { nhan.delete(uid); continue; }   // PR-TB2: trả về chỉ người ĐÃ nhận tin — nơi gọi (tin riêng) vẫn báo người đó
       tin.push({ nhom, userId: uid, kind: 'giao_viec', title: `${o.nhan ?? NHAN_SU_KIEN[o.suKien]} · ${o.tieuDe}`, body: o.chiTiet?.slice(0, 160) ?? null,
         entityType: o.studentId ? 'student' : null, entityId: o.studentId ?? null, dedupKey: `gv:${loai}:${o.id}:${o.suKien}:${o.khoa}`,
-        duong: o.duong ?? (loai === 'van_hanh' && giu.has(`${o.id}:${uid}`) ? `/cong-viec?viec=mgmt:${o.id}` : `/cong-viec?theo-doi=${loai}:${o.id}`) });
+        duong: o.duong ?? duongTinViec(loai, o.id, giu.has(`${o.id}:${uid}`)) });
     }
   }
   notifyLo(tin);
@@ -788,11 +788,16 @@ export function baoSuaXong(v: Viec, p: Principal, muc: string): Set<number> {
 export const daXong = (v: Viec): boolean => !v.mo || laXong(v);
 /** Chủ SP 09/12 chiều: việc đang làm hoặc ĐÃ XONG (không phải đã bỏ) — Phụ trách · Hạn sửa như lúc đang làm ("bấm chỗ nào sửa chỗ đấy"). */
 export const conSua = (v: Viec): boolean => v.mo || laXong(v) || v.row.trang_thai === 'xong';
+/** TB3 B2 (PTA rà 14/12): link tin — người PHỤ TRÁCH mở việc của mình (`?viec=`), người theo dõi / người vừa mất việc mở Đang theo dõi. */
+export const duongTinViec = (loai: LoaiTheoDoi, id: number, phuTrach: boolean): string => {
+  const k = phuTrach ? khoaDongGiao(loai, id) : null;
+  return k ? `/cong-viec?viec=${k}` : `/cong-viec?theo-doi=${loai}:${id}`;
+};
 /** Một tin riêng (người vừa nhận / mất việc) — không gửi chính người thao tác. */
 const tinRieng = (uids: readonly number[], boi: number, v: Viec, title: string, khoa: string | number, nhom: NhomTin = 'biet') => {
   for (const uid of new Set(uids)) if (uid !== boi && (v.loai === 'nhan_tin' ? (db().prepare(`SELECT ${HL_NHAN_TIN('?1', '?2')} AS ok`).get(uid, v.branchId) as any).ok === 1 : hoatDongO(uid, v.branchId))) {
     notify({ nhom, userId: uid, kind: 'giao_viec', title: `${title} · ${v.tieuDe}`, entityType: v.studentId ? 'student' : null, entityId: v.studentId,
-      dedupKey: `gv:${v.loai}:${v.id}:giao:${khoa}:${uid}`, duong: `/cong-viec?theo-doi=${v.loai}:${v.id}` });
+      dedupKey: `gv:${v.loai}:${v.id}:giao:${khoa}:${uid}`, duong: duongTinViec(v.loai, v.id, nhom === 'viec') });   // 'viec' = "Việc về lại bạn" (người nhận)
   }
 };
 
@@ -1345,7 +1350,7 @@ export function ghiKhan(loai: LoaiTheoDoi, id: number, khan: boolean, khanCu: bo
     const da = baoTheoDoi(loai, id, boi, { suKien: 'khan', tieuDe: o.tieuDe, khoa: aid, studentId: o.studentId });
     for (const uid of new Set(o.nguoiNhan)) if (uid !== boi && !da.has(uid)) {
       notify({ nhom: 'viec', userId: uid, kind: 'giao_viec', title: `${NHAN_SU_KIEN.khan} · ${o.tieuDe}`, entityType: o.studentId ? 'student' : null, entityId: o.studentId,
-        dedupKey: `gv:${loai}:${id}:khan:${aid}`, duong: loai === 'van_hanh' ? `/cong-viec?viec=mgmt:${id}` : `/cong-viec?theo-doi=${loai}:${id}` });
+        dedupKey: `gv:${loai}:${id}:khan:${aid}`, duong: duongTinViec(loai, id, true) });   // người phụ trách theo luật
     }
   });
 }

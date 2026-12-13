@@ -22,6 +22,7 @@ export async function runPrChuongV2Tests(t: any) {
   const tb: any = await import('../platform/thongBao.ts');
   const { migratePrChuongTinBo } = await import('../migrate/prChuongTinBo.ts');
   const { demoToday } = await import('../demoConfig.ts');
+  const gvMod = await import('../worklist/giaoViec.ts');
   const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
   const nguon = (f: string) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
@@ -96,6 +97,33 @@ export async function runPrChuongV2Tests(t: any) {
     assert(/openMenu === 'notif' && <HopChuong /.test(hd), 'hộp (và GET /notifications) chỉ gắn khi chuông mở');
     assert(!hop.includes("'/my-work'") && hop.includes("useApi<any[]>('/notifications')") && !hop.includes('localStorage'), 'HopChuong chỉ GET /notifications, không còn "đã thấy" ở máy');
     assert(/<Header viec=\{viecGv\} chuaDoc=\{viecGv\?\.tinMoi\?\.n\} \/>/.test(app), 'App truyền số tin chưa đọc của bản badge');
+  });
+
+  check('TB3 B2 · link tin việc: người PHỤ TRÁCH mở `?viec=<khoá dòng>`, người theo dõi `?theo-doi=`; quá hạn ≥ 7 ngày `?theo-doi=loai:id` (tham số trang đọc thật)', () => {
+    const gv: any = gvMod;
+    for (const [l, id, k] of [['van_hanh', 5, 'mgmt:5'], ['bao_ph', 7, 'bao-ph:7'], ['tinh_hinh', 3, 'yt_hoi_tinh_hinh:3'], ['phoi_hop', 2, 'phoi_hop_viec:2'],
+      ['tra_lai', 4, 'yt_tra_lai:4'], ['nhan_tin', 6, 'nhan_tin:6'], ['da_thuc_hien', 8, 'yt_thuc_hien:8'], ['xu_ly', 9, 'yt_xu_ly:9']] as const) {
+      assert(d.khoaDongGiao(l, id) === k, `${l}: ${d.khoaDongGiao(l, id)} ≠ ${k}`);
+      assert(JSON.stringify(d.giaoCuaDong({ key: k })) === JSON.stringify([l, id]), `${k} không đảo về ${l}`);
+    }
+    assert(d.khoaDongGiao('meeting', 1) === null && d.khoaDongGiao('ban_giao', 1) === null, 'Meeting / việc khung không đoán khoá');
+    assert(gv.duongTinViec('bao_ph', 7, true) === '/cong-viec?viec=bao-ph:7' && gv.duongTinViec('bao_ph', 7, false) === '/cong-viec?theo-doi=bao_ph:7'
+      && gv.duongTinViec('meeting', 1, true) === '/cong-viec?theo-doi=meeting:1', 'duongTinViec');
+    /* Luồng thật: bật Khẩn việc Trao đổi với PH → tin người phụ trách theo luật mở chính việc. */
+    const v = conn.prepare(`SELECT id FROM viec_bao_ph ORDER BY id LIMIT 1`).get() as any;
+    const [u, boi] = (conn.prepare(`SELECT id FROM users WHERE status = 'active' AND deleted_at IS NULL ORDER BY id LIMIT 2`).all() as any[]).map((r) => r.id as number);
+    if (v) {
+      conn.exec('BEGIN IMMEDIATE');
+      try {
+        conn.prepare(`DELETE FROM viec_khan WHERE loai = 'bao_ph' AND ref_id = ?`).run(v.id);
+        gv.ghiKhan('bao_ph', v.id, true, false, boi, { tieuDe: 'TB3', studentId: null, nguoiNhan: [u], bang: 'viec_bao_ph' });
+        const duong = (conn.prepare(`SELECT duong FROM notifications WHERE user_id = ? AND dedup_key LIKE ?`).get(u, `gv:bao_ph:${v.id}:khan:%`) as any)?.duong;
+        assert(duong === `/cong-viec?viec=bao-ph:${v.id}`, `tin Khẩn người phụ trách: ${duong}`);
+      } finally { conn.exec('ROLLBACK'); }
+    } else console.log('    (seed không có viec_bao_ph — bỏ luồng thật)');
+    const qh = nguon('server/src/worklist/quaHan.ts'), cv = nguon('web/src/modules/congViec/HoTroHocVienTab.tsx');
+    assert(!qh.includes('tab=theo-doi') && qh.includes('duong: `/cong-viec?theo-doi=${d.loai}:${d.id}`'), 'quá hạn ≥ 7 ngày: link theo-doi=loai:id');
+    assert(cv.includes(`const theoDoiUrl = params.get('theo-doi');`) && !/params\.get\('tab'\)/.test(cv), 'Công việc đọc `theo-doi`, không đọc `tab`');
   });
 
   check('TB3 B2 · "(n)" đầu tiêu đề tab = số tin chưa đọc: mọi chỗ đặt tiêu đề đi qua `ghiTieuDe`, bản in bỏ "(n)"', () => {
