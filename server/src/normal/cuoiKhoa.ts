@@ -966,9 +966,9 @@ export function emLenFtTu(sid: number, classId: number): boolean {
  * Người giữ việc "Ghi Mini Test" = người giữ Kết quả của nhóm `mt:{lượt}` (`nguoiGiuKetQua`): Người dạy của nhóm (GV cũ — GV-CU-BO-TRO, thay PR-CT2) · không có
  * → GVCN lớp em ĐANG học · không có → chủ Case. Theo lô; khoá = id Mini Test.
  */
-export function nguoiGiuMiniTest(rows: readonly { id: number; nhom: string; lop: number | null; owner: number | null; nguoiDay?: number | null;
+export function nguoiGiuMiniTest(rows: readonly { id: number; nhom: string; lop: number | null; owner: number | null; nguoiDay?: number | null; chuNghi?: boolean;
   /** N83 (PTA 01/12): Mini Test quá hạn → GVCN lớp em học LÚC HẠN (`nguoiGiuKetQua`). */ han?: string | null; sid?: number | null }[], lucHan?: Set<number>): Map<number, number | null> {
-  return nguoiGiuKetQua(rows.map((r) => ({ id: r.id, topic: null, nhomBoTro: r.nhom, classId: r.lop, ownerUserId: r.owner, nguoiDay: r.nguoiDay, laMiniTest: true,
+  return nguoiGiuKetQua(rows.map((r) => ({ id: r.id, topic: null, nhomBoTro: r.nhom, classId: r.lop, ownerUserId: r.owner, chuNghi: r.chuNghi, nguoiDay: r.nguoiDay, laMiniTest: true,
     pa: { action_due: r.han ?? null, kind: 'bo_tro_mien_phi' }, studentId: r.sid ?? null })), demoToday(), lucHan);
 }
 

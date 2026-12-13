@@ -20,6 +20,7 @@ export type DongGiuKetQua = {
   /** Người dạy của nhóm `mt:` đã đọc sẵn trong câu của nơi gọi (`NGUOI_DAY_NHOM`) — có thì không hỏi lại. */
   nguoiDay?: number | null;
   /** N219 A3: dòng là MINI TEST (`id` = id mini_test, không phải PA). */ laMiniTest?: boolean;
+  /** Rà A2 (1): chủ Case không còn làm — đã đọc trong câu của nơi gọi (`cauPaGhiKetQua`); không truyền thì đọc `chuNghi()` (một câu). */ chuNghi?: boolean;
   /**
    * N83 (chủ SP 02/12): kỳ ĐÃ QUÁ HẠN thuộc người giữ LÚC HẠN — cần hạn kỳ (`hanKqPaHieuLuc` của các cột PA) + em. Không truyền thì như cũ (người giữ hôm nay).
    */
@@ -56,8 +57,8 @@ export function nguoiGiuKetQua(rows: readonly DongGiuKetQua[], ngay: string,
   /** N85: id PA mà người giữ là người LÚC HẠN (khác lớp / phân công hôm nay) — "Của tôi" của GV hôm nay không hiện dòng đó. */ lucHan?: Set<number>): Map<number, number | null> {
   /* N219 A3: Mini Test (`laMiniTest`) có chủ Case → chủ Case giữ (không GVCN lớp mới); chưa có chủ → GVCN lớp hiện tại như cũ. */
   /* rà A2 (1): chủ nghỉ / mất mọi vai → như Case chưa có chủ (GVBM lớp hiện tại — luật cũ; Case vào việc chọn người `no_owner`). */
-  const nghi = rows.some((r) => r.ownerUserId != null) ? chuNghi() : new Set<number>();
-  const chuCua = (r: DongGiuKetQua) => (r.ownerUserId != null && !nghi.has(r.ownerUserId) ? r.ownerUserId : null);
+  const nghi = rows.some((r) => r.ownerUserId != null && r.chuNghi === undefined) ? chuNghi() : new Set<number>();
+  const chuCua = (r: DongGiuKetQua) => (r.ownerUserId != null && !(r.chuNghi ?? nghi.has(r.ownerUserId)) ? r.ownerUserId : null);
   const chung = (r: DongGiuKetQua) => r.topic === 'tong_hop' || (!!r.nhomBoTro && nhomChung(r.nhomBoTro) && !(r.laMiniTest && chuCua(r) != null));
   const lop = (ds: readonly DongGiuKetQua[]) => [...new Set(ds.map((r) => r.classId).filter((x): x is number => x != null))];
   const gvbm = phanCongDangHieuLuc(lop(rows.filter((r) => !chung(r) && chuCua(r) == null)), ngay);   // N219 A2: chỉ dòng chưa có chủ

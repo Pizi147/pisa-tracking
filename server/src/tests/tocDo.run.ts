@@ -1400,15 +1400,14 @@ await checkAsync('TD6 (×3) · câu đã sửa không SCAN bảng lớn; migrate
     ['ngày kết quả lộ trình', /j\.cycle_id = c\.id AND j\.event_type/, ['journey_events']],
     /* MT-CU-CHUYEN-LOP (02/12): bỏ điều kiện lớp (MT thi ở lớp cũ đã là hàng của bảng) — vẫn đi chỉ mục theo em (`idx_attempt_student` / `_class`). */
     ['HV chưa có lượt Mock', /a\.student_id = s\.id\s+-- MT-CU-CHUYEN-LOP/, ['assessment_attempts'], 'idx_attempt_student'],
-    ['thẻ Báo lên Ý thức', /y\.loai = 'bao_len_y_thuc' AND y\.doi_tuong_id = s\.id/, ['yeu_cau_duyet'], 'idx_ycd_loai_doi_tuong_cho'],
   ];
   const ghi: { sql: string; args: unknown[] }[] = [];
   const PISA_DO_QUET_GOC = process.env.PISA_DO_QUET;
   doQuet.ghi = ghi;
-  process.env.PISA_DO_QUET = '1';   // TL-NEN: câu "thẻ Báo lên Ý thức" nằm trong lượt quét — đo khi quét chạy
+  process.env.PISA_DO_QUET = '1';   // TL-NEN: đo khi quét chạy (N206 Q1: bỏ thẻ Báo lên Ý thức — câu "Ý thức cần xử lý" không lọc lớp bắt ở QL /my-work)
   try {
     /* GIAM-DOC-0611: chip TVV / CX không dựng cả danh sách Học viên & Lớp nữa → câu "Trao đổi với PH chưa làm" (`viecHocVienTheoLop`) bắt ở `QL /hoc-vien-lop`. */
-    for (const [vai, url] of [['CX', '/tong-quan/hoc-vien'], ['GVCN', '/my-work'], ['QL', '/classes/{lopFT}/diem-theo-luot/mt:2'], ['TVV', '/hoc-vien-lop/theo-vai'], ['QL', '/hoc-vien-lop']] as [Vai, string][]) {
+    for (const [vai, url] of [['CX', '/tong-quan/hoc-vien'], ['GVCN', '/my-work'], ['QL', '/my-work'], ['QL', '/classes/{lopFT}/diem-theo-luot/mt:2'], ['TVV', '/hoc-vien-lop/theo-vai'], ['QL', '/hoc-vien-lop']] as [Vai, string][]) {
       assert((await doSql(vai, 'GET', urlFor(url))).status === 200, `${vai} ${url} không 200`);
     }
   } finally {
@@ -1755,7 +1754,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        chuyển MB FT 101 → 102 trước hạn Xử lý vi phạm → GVCN FT 101 giữ). Đã kiểm: đảo trong bản build (`ROI_LOP_SQL` = NULL, `roiLop` rỗng — không em nào "rời")
        → cả 11 băm trùng ảnh cũ. Trước: GVCN toi 13936140f631b39d, GVCN_THUONG toi 13936140f631b39d, QL tat-ca 282236a71dcec5c4, QT tat-ca fc5990d61dd62149,
        QT tat-ca cn f75768ad150f87ff, QL gvcn 7698f8b0b7eef509 */
-    'QL toi': '9c7d1c8d9d9f5b61', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '938bd37465379dc7', 'GVBM toi': 'd718a41624683d13',
+    'QL toi': 'fbb094c17890805c', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '32afb857ad7fd149', 'GVBM toi': 'd718a41624683d13',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
@@ -1784,8 +1783,12 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        cần làm của ai → rời "Của tôi" / "Tất cả" (chỉ ở Đang theo dõi). Đã kiểm: xuất JSON 11 góc ở origin/main 0fcb9d376 ↔ nhánh, cùng dữ liệu ×3 → 7 góc trùng; 4 góc lệch CHỈ
        13 dòng hạng mục chuyen-lop bị bỏ (+ summary total / mine −13); bỏ id ra thì mọi dòng khác trùng, 'QT tat-ca' đổi thứ tự hai dòng cùng hạn (id việc dời vì ít việc chính hơn).
        Trước: QL toi ccfdb5a8298a8255 · QL tat-ca 9fe8a1258d6ab1b8 · QT tat-ca bc65fe0d97ae0bf2 · QT tat-ca cn 33afe92ceb08dae1 */
-    'GVCN_THUONG toi': '938bd37465379dc7', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': 'a4f7a7e7cbcfdbba', 'QT tat-ca': '2dfdb2c290e028e7',
-    'QT tat-ca cn': 'd129b3eb30c6980b', 'QL gvcn': '8046174200dc6157', 'GVS toi': '33cd2a5714e91b68',
+    'GVCN_THUONG toi': '32afb857ad7fd149', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': 'cfd3fa7a1ce0a4a4', 'QT tat-ca': 'b172853835b9a4b0',
+    'QT tat-ca cn': 'aeac385e657b1abf', 'QL gvcn': '4846f6a8155473b8', 'GVS toi': '33cd2a5714e91b68',
+    /* N219 A5 (chủ SP 13/12, N206): chụp lại 7 băm (QT / ADMIN / GVBM / GVS toi giữ) — đổi CÓ CHỦ Ý. So JSON main 49c6be746 ↔ nhánh, 11 góc: lệch CHỈ
+       Q7 (Kết quả Progress TVV chờ Báo cáo PH → seed bớt việc, id việc Trao đổi với PH dịch), Q2 (Kết quả họp chỉ sinh khi Xếp lịch xong; seed Xếp lịch Châu / Linh
+       đã xong "họp 17/09 09:00" → `phu` + `conXong`), Q3 (việc chính SOS rời Công việc khi người giữ hết việc con: sos_cha 121 / 123 / 185), Q1 (bỏ thẻ Báo Head → `conTong` bớt).
+       Trước: QL toi 9c7d1c8d9d9f5b61 · GVCN toi / GVCN_THUONG toi 938bd37465379dc7 · QL tat-ca a4f7a7e7cbcfdbba · QT tat-ca 2dfdb2c290e028e7 · QT tat-ca cn d129b3eb30c6980b · QL gvcn 8046174200dc6157 */
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [
@@ -2859,15 +2862,23 @@ await checkAsync(`CHA-CON · TVV phụ trách: POST /mgmt-tasks (parentTaskId) �
 
 /* TUYEN-2 (PTA chốt): bảng Trao đổi với PH nhiều em — một GET theo lô khi mở panel; số câu không theo số em (lô). */
 await checkAsync(`TUYEN-2 · TVV mở bảng Trao đổi với PH nhiều HV: GET /y-thuc/bao-ph-lo ≤ ${TRAN_BAO_PH_LO.cau} câu · ≤ ${TRAN_BAO_PH_LO.dong} dòng; một HV và nhiều HV cùng số câu`, async () => {
-  const ids = (conn.prepare(`SELECT v.id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND v.phoi_hop_id IS NOT NULL AND v.phu_trach_id IS NULL
-      AND s.consultant_user_id = ? AND s.archived_at IS NULL ORDER BY v.id LIMIT 6`).all(USER.TVV) as any[]).map((r) => r.id as number);
+  const hang = conn.prepare(`SELECT v.id, x.kind || COALESCE(a.kind, '') AS k FROM viec_bao_ph v JOIN students s ON s.id = v.student_id
+      JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id LEFT JOIN assessment_attempts a ON a.id = x.attempt_id WHERE v.trang_thai = 'mo' AND v.phu_trach_id IS NULL
+      AND s.consultant_user_id = ? AND s.archived_at IS NULL ORDER BY v.id LIMIT 6`).all(USER.TVV) as { id: number; k: string }[];
+  const ids = hang.map((r) => r.id);
   assert(ids.length >= 2, `seed: TVV đo cần ≥ 2 việc Trao đổi với PH từ nguồn (có ${ids.length})`);
   const mot1 = await doSql('TVV', 'GET', `/y-thuc/bao-ph-lo?ids=${ids[0]}`);
   const nhieu = await doSql('TVV', 'GET', `/y-thuc/bao-ph-lo?ids=${ids.join(',')}`);
   console.log(`      (đo: 1 HV ${mot1.n} câu ${mot1.dong} dòng · ${ids.length} HV ${nhieu.n} câu ${nhieu.dong} dòng)`);
   assert(nhieu.status === 200 && Object.keys(nhieu.json as object).length === ids.length, `trả ${Object.keys(nhieu.json as object).length}/${ids.length}`);
   assert(nhieu.n <= TRAN_BAO_PH_LO.cau && nhieu.dong <= TRAN_BAO_PH_LO.dong, `${nhieu.n} câu ${nhieu.dong} dòng > ${TRAN_BAO_PH_LO.cau} · ${TRAN_BAO_PH_LO.dong}`);
-  assert(nhieu.n <= mot1.n + 2, `N+1: 1 HV ${mot1.n} câu · ${ids.length} HV ${nhieu.n} câu`);
+  /* N219 A5: câu cố định theo LOẠI nguồn (SOS · Progress · Final) và theo phần có trong lô (Meeting → tra vai Head / CX: +3) — N+1 so lô các HV CÙNG loại
+     với HV lẻ ĐẮT NHẤT trong lô đó (seed sau Q7: HV đầu không có Meeting, các HV sau có). */
+  const cung = hang.filter((r) => r.k === hang[0].k).map((r) => r.id);
+  let le = mot1.n;
+  for (const id of cung.slice(1)) le = Math.max(le, (await doSql('TVV', 'GET', `/y-thuc/bao-ph-lo?ids=${id}`)).n);
+  const nhieuCung = cung.length > 1 ? await doSql('TVV', 'GET', `/y-thuc/bao-ph-lo?ids=${cung.join(',')}`) : mot1;
+  assert(nhieuCung.n <= le + 2, `N+1: HV lẻ đắt nhất ${le} câu · ${cung.length} HV cùng loại ${nhieuCung.n} câu`);
   /* Rà PTA #2273 P2-2: Head / Quản trị (danh sách "Tất cả" của Trao đổi với PH) — cùng trần. */
   for (const v of ['QL', 'QT'] as const) {
     const r = await doSql(v, 'GET', `/y-thuc/bao-ph-lo?ids=${ids.join(',')}`);
