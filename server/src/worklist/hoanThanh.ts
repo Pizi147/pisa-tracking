@@ -39,8 +39,8 @@ export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { 
   /* N219 A5 · N206 Q4: "Cùng báo" — việc Trao đổi với PH khác của CÙNG em xong / mở lại theo việc này (một lần gọi PH, cùng Kết quả). Quyền từng việc: luồng ghi. */
   const cung = loai !== 'bao_ph' || body.cung == null ? [] : [...new Set((Array.isArray(body.cung) ? body.cung : []).map(Number))].filter((c) => c !== id);
   if (cung.length > 20 || cung.some((c) => !Number.isInteger(c) || c <= 0)) throw badRequest('Danh sách việc cùng báo không hợp lệ.');
-  for (const c of cung) {
-    const x = docViec('bao_ph', c);
+  const cungV = cung.map((c) => docViec('bao_ph', c));
+  for (const x of cungV) {
     if (x.studentId !== v.studentId) throw badRequest('Việc cùng báo phải của cùng học viên.');
     if (!coTheHoanThanh(p, x)) throw forbidden(lyDoChan(p, x.branchId, 'Bạn không bấm Hoàn thành được việc cùng báo.'));
   }
@@ -55,7 +55,8 @@ export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { 
   if (body.xong) {
     /* N171: Ngày gọi (ONgay) — `ghiKetQuaBaoPh` kiểm ISO, không sau hôm nay; vắng = hôm nay. */
     if (loai === 'bao_ph') {
-      const ids = [id, ...cung.filter((c) => !laXong(docViec('bao_ph', c)))];
+      /* Rà PTA #2914 (4): chỉ việc cùng báo còn ĐANG MỞ — việc đã chuyển "bỏ" trong lúc panel mở không bị ghi (ghiKetQuaBaoPh sẽ mở lại việc bỏ, RKC-3a). */
+      const ids = [id, ...cungV.filter((x) => x.row.trang_thai === 'mo').map((x) => x.id)];
       ghiKetQuaBaoPh(p, { viecIds: ids, ketQua: 'da_bao', ngay: body.ngay ?? homNay, ghiChu: chu }, { traVe: false });
     }
     else if (loai === 'phoi_hop') confirmCoordination(p, id, { performedOn: homNay, note: chu });
@@ -64,7 +65,7 @@ export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { 
     else if (loai === 'nhan_tin') xacNhanNhanTin(p, id, { traVe: false });
     else daThucHien(p, id, { performedOn: homNay, note: chu });
   } else doiHan = tx(() => {
-    if (loai === 'bao_ph') for (const c of [id, ...cung.filter((c) => laXong(docViec('bao_ph', c)))]) moLaiBaoPh(p, c, { traVe: false });
+    if (loai === 'bao_ph') for (const c of [id, ...cungV.filter(laXong).map((x) => x.id)]) moLaiBaoPh(p, c, { traVe: false });
     else if (loai === 'phoi_hop') moLaiCoordination(p, id);
     else if (loai === 'tinh_hinh') moLaiTinhHinh(p, id);
     else if (loai === 'meeting') moLaiPhanMeeting(p, id, { traVe: false });

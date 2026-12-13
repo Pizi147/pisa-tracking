@@ -35,7 +35,7 @@ import { CN_EM } from '../worklist/hieuLuc.ts';
 import { coTheTraLai, dongTheoDuongSanCo, traLaiDangMo } from './traLai.ts';
 import { gopFinalVaoChuyenLop } from '../classes/lienPhongBan.ts';
 import { moLaiTheoBaoPh, tuXongTheoBaoPh } from './xuLy.ts';
-import { bcProgressDu } from '../classes/baoCaoPh.ts';
+import { bcProgressDuLo } from '../classes/baoCaoPh.ts';
 /** LPB-0: tên việc nguồn chuyển lớp (khớp `NHAN_BAO_PH_CL.moi`, lienPhongBan — hằng chữ để không đọc vòng import lúc nạp). */
 const NHAN_CHUYEN_LOP = 'Chuyển lớp';
 
@@ -296,6 +296,9 @@ export function dongBoViecTvvLuot(attemptIds: readonly number[], nguoiTao: numbe
   /* LPB-0 (rà PTA #2266 P1-4): dòng gộp Kết quả Final + Chuyển lớp mà nguồn Final bị HỆ THỐNG gỡ (huỷ lượt / sau thi thật / gỡ theo điểm) → tách phần Final, việc
      Chuyển lớp còn nguyên (không đóng cả dòng). Nguồn hồi → `gopFinalVaoChuyenLop` nhập lại. */
   const tachFinal = (viec: number) => db().prepare(`UPDATE viec_bao_ph SET phoi_hop_id = NULL, nhan = ? WHERE id = ? AND trang_thai = 'mo'`).run(NHAN_CHUYEN_LOP, viec);
+  /* N206 Q7: nguồn Kết quả Progress chưa có việc — Báo cáo PH đủ chưa, tính một lần cho cả lô (rà PTA #2914 (3)). Người thêm tay (GVCN) không chờ. */
+  const choBc = (r: any) => r.status === 'pending' && !r.viec && r.kind === 'bao_ph_tvv' && r.a_kind === 'progress' && !r.ngoai;
+  const bcDu = nguoiTao == null && !o.khongChoBc ? bcProgressDuLo(rows.filter(choBc).map((r) => ({ lop: r.a_lop, sid: r.student_id })), homNay) : new Map<string, boolean | null>();
   for (const r of rows) {
     if (r.ngoai && r.lenh && r.trang_thai === 'mo') { tachFinal(r.viec); continue; }
     if (r.ngoai) {
@@ -309,9 +312,8 @@ export function dongBoViecTvvLuot(attemptIds: readonly number[], nguoiTao: numbe
       const gop = gopFinalVaoChuyenLop(r.id, r.student_id, nhanViecTvvNguon(r.kind, r.pb_moc ?? null, r.a_kind ?? null), hanBaoPh(homNay));
       if (gop) { moi.push({ id: gop, sid: r.student_id }); continue; }
     }
-    /* N206 Q7 (chủ SP 11/12): Kết quả Progress chờ GV viết xong Báo cáo PH của HV (`bcProgressDu`; đủ → `baoCaoPh.ts sinhViecTvvChoBc` gọi lại). Tuyến hiện ○.
-       Người thêm tay (GVCN) không chờ. */
-    if (r.status === 'pending' && !r.viec && r.kind === 'bao_ph_tvv' && r.a_kind === 'progress' && nguoiTao == null && !o.khongChoBc && bcProgressDu(r.a_lop, r.student_id, homNay) === false) continue;
+    /* N206 Q7 (chủ SP 11/12): Kết quả Progress chờ GV viết xong Báo cáo PH của HV (`bcProgressDuLo`; đủ / bỏ đợt / đêm → `baoCaoPh.ts sinhViecTvvChoBc` gọi lại). Tuyến hiện ○. */
+    if (choBc(r) && bcDu.get(`${r.a_lop}|${r.student_id}`) === false) continue;
     if (r.status === 'pending' && !r.viec) {
       const k = db().prepare(`INSERT INTO viec_bao_ph (measure_id, phoi_hop_id, student_id, nhan, han, trang_thai, tao_luc) VALUES (NULL, ?, ?, ?, ?, 'mo', ?)`)
         .run(r.id, r.student_id, nhanViecTvvNguon(r.kind, r.pb_moc ?? null, r.a_kind ?? null), hanBaoPh(homNay), luc);

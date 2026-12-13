@@ -2,7 +2,8 @@
  * N206 (chủ SP 11/12, N219 A5) — một lần theo dữ liệu, chạy lặp không đổi gì.
  * Q1: bỏ thẻ "Báo Head" (`bao_len_*`) — thẻ đang chờ đóng `tu_dong` có lý do (không xoá: còn ở Đã xử lý). Head xem quá hạn ở Tổng quan.
  * Q2: phần "Kết quả meeting" sinh trước khi Xếp lịch họp xong (N91 cũ) mà CHƯA AI CHẠM (không chữ, không giao / hạn tay, không lịch sử, mô tả, khẩn,
- *     bình luận, việc con) → gỡ cùng người theo dõi; sinh lại khi Xếp lịch xong (`sinhKetQuaMeeting`). Phần đã có dấu người → giữ.
+ *     bình luận, việc con) → gỡ cùng người theo dõi; sinh lại khi Xếp lịch xong (`sinhKetQuaMeeting`). Phần đã có dấu người → giữ. MỘT lần (khoá `KHOA_N206_Q2`,
+ *     rà PTA #2914 (2)): phần sinh SAU deploy mà Hoàn tác Xếp lịch cố ý giữ (`moLaiPhanMeeting`) không bị gỡ lần deploy sau.
  * Q6: MỘT lần (khoá `KHOA_N206_Q6`, DB dựng mới ghi sẵn) — Case mở chưa mô tả (không `case_issues` vai primary), không PA nào đã chạy, tạo quá 14 ngày
  *     → Thùng rác cùng PA chờ (`xoaCaseThieuMoTa`, Khôi phục được; khoá để Case khôi phục không bị dọn lại lần deploy sau). Bản thật 11/12: 128 Case · 57 PA chờ.
  * N219 A5 dọn (N217, khuôn A2 đường 1): MỘT lần (khoá `KHOA_N219_CHU_LUOT_CU`) — `traChuCaseLuotCu`.
@@ -15,6 +16,7 @@ import { demoToday } from '../demoConfig.ts';
 import { mocNghiepVu } from '../duyet/yeuCau.ts';
 import { addDays, nowIso } from '../util.ts';
 
+export const KHOA_N206_Q2 = 'pr_n206_q2_da_chay';
 export const KHOA_N206_Q6 = 'pr_n206_q6_da_chay';
 export const KHOA_N219_CHU_LUOT_CU = 'pr_n219_chu_luot_cu_da_chay';
 export const LY_DO_BO_BAO_HEAD = 'Bỏ thẻ Báo Head (N206) — Head xem quá hạn ở Tổng quan';
@@ -27,7 +29,12 @@ export function migratePrN206(conn: any, applied: string[]): void {
     `UPDATE yeu_cau_duyet SET trang_thai = 'tu_dong', ly_do_dong = ?, xu_ly_luc = ? WHERE loai LIKE 'bao\\_len\\_%' ESCAPE '\\' AND trang_thai = 'cho'`,
   ).run(LY_DO_BO_BAO_HEAD, mocNghiepVu()).changes as number;
   if (n) applied.push(`N206 Q1: ${n} thẻ Báo Head đang chờ đã đóng (bỏ thẻ — Head xem quá hạn ở Tổng quan).`);
-  if (!co(conn, 'meeting_phan')) return;
+  goKetQuaMeetingChuaCham(conn, applied);
+}
+
+function goKetQuaMeetingChuaCham(conn: any, applied: string[]): void {
+  if (!co(conn, 'meeting_phan') || !co(conn, 'demo_config') || conn.prepare('SELECT 1 FROM demo_config WHERE key = ?').get(KHOA_N206_Q2)) return;
+  conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?, ?, ?)').run(KHOA_N206_Q2, demoToday(), nowIso());
   const cham = [['viec_giao_lan', 'ref_id'], ['viec_han_lan', 'viec_id'], ['viec_mo_ta', 'ref_id'], ['viec_ket_qua', 'ref_id'], ['viec_khan', 'ref_id'], ['viec_binh_luan', 'ref_id']]
     .filter(([b]) => co(conn, b)).map(([b, c]) => `AND NOT EXISTS (SELECT 1 FROM ${b} t WHERE t.loai = 'meeting' AND t.${c} = k.id)`).join(' ');
   const ids = (conn.prepare(`SELECT k.id FROM meeting_phan k WHERE k.phan = 'ket_qua' AND k.trang_thai = 'mo' AND k.ket_qua IS NULL AND k.ngay_gio IS NULL
@@ -72,7 +79,7 @@ function traChuCaseLuotCu(conn: any, applied: string[]): void {
        AND NOT EXISTS (SELECT 1 FROM viec_han_lan hl WHERE hl.viec_id = sc.id AND hl.loai IN ${LOAI_GIU_SQL})`).all() as any[];
   const doi: number[] = [];
   for (const r of rows) {
-    if ((ngayTheoGioVN(String(r.created_at)) ?? String(r.created_at).slice(0, 10)) < String(r.roi).slice(0, 10)) continue;   // Case có trước ngày rời: luồng chuyển lớp (N140)
+    if ((ngayTheoGioVN(String(r.created_at)) ?? String(r.created_at).slice(0, 10)) < (ngayTheoGioVN(String(r.roi)) ?? String(r.roi).slice(0, 10))) continue;   // rà PTA #2914 (5): cả hai ngày giờ VN   // Case có trước ngày rời: luồng chuyển lớp (N140)
     const dung = suggestCaseOwner({ classId: r.lop, category: r.category ?? null, studentId: r.sid });
     if (dung == null || dung === r.cu) continue;
     if (conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ? AND owner_user_id = ?').run(dung, luc, r.id, r.cu).changes !== 1) continue;

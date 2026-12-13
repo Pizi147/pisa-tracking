@@ -31,3 +31,19 @@ Không bỏ thao tác nào.
   - Đây là đổi hành vi so với PR-VN3. PTA xác nhận.
 - **[XM] rà A2-3:** coi ghi danh huỷ là ghi danh có 0 ngày học (ended ≤ started).
   - Vì thế GV dạy lớp trước khi em vào không đóng được Case của em.
+
+## Sửa sau rà #2914 (PTA, code-review high)
+
+1. **Việc TVV Kết quả Progress không chờ mãi.**
+   - Nguồn chờ được đồng bộ lại ở ba chỗ:
+     - QL bỏ đợt Progress: việc của các lớp đó sinh ngay.
+     - Mỗi đêm `doiChieuSo` (lượt đầu) gọi `sinhViecTvvChoBc(null)`: bắt ca HV rời lớp và ca HV bỏ đợt.
+     - Điểm thả: quá hạn đợt Progress `NGAY_THA_CHO_BC` = 7 ngày mà Báo cáo PH vẫn thiếu thì việc TVV sinh luôn (GV không viết không chặn TVV).
+   - Không thêm nút, không đổi màn.
+2. **Q2 migrate chạy MỘT lần** (khoá `pr_n206_q2_da_chay`; DB dựng mới đã ghi sẵn khoá). Phần Kết quả meeting sinh sau deploy mà Hoàn tác Xếp lịch cố ý giữ sẽ không bị gỡ.
+3. **`bcProgressDuLo` tính theo lô.**
+   - Tiến độ và tuỳ chỉnh đợt đọc một lần cho cả lô; lớp và ghi danh một câu mỗi lớp; bản đủ một câu cho cả lô.
+   - Trước đây khoảng 3 câu mỗi nguồn.
+   - Phép kiểm: lô mọi HV cùng lớp không tốn hơn 1 HV.
+4. **"Cùng báo" chỉ ghi việc đang mở.** Việc đã chuyển "bỏ" trong lúc panel mở không bị ghi và không bị mở lại. Lý do: `ghiKetQuaBaoPh` mở lại việc bỏ (RKC-3a).
+5. **Ngày rời lớp theo ngày giờ VN** (`ROI_LOP_SQL`, migrate N217). `ended_at` có giờ UTC thì cộng 7 giờ trước khi cắt ngày.

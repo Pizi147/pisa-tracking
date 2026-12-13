@@ -6,7 +6,7 @@ export async function runPrN219A5Tests(t: { check: any; assert: any; conn: any; 
   const { check, assert, conn, P } = t;
   console.log('\nN219 A5 — N206 gọn tuyến việc vòng 2');
   const { DINH_NGHIA_LOAI } = await import('../duyet/loaiYeuCau.ts');
-  const { migratePrN206, LY_DO_BO_BAO_HEAD, KHOA_N206_Q6, KHOA_N219_CHU_LUOT_CU } = await import('../migrate/prN206.ts');
+  const { migratePrN206, LY_DO_BO_BAO_HEAD, KHOA_N206_Q2, KHOA_N206_Q6, KHOA_N219_CHU_LUOT_CU } = await import('../migrate/prN206.ts');
   const { suggestCaseOwner } = await import('../cases/owner.ts');
   const { demoToday } = await import('../demoConfig.ts');
   const { khoiPhucRac } = await import('../platform/khoiPhucRac.ts');
@@ -76,7 +76,7 @@ export async function runPrN219A5Tests(t: { check: any; assert: any; conn: any; 
     assert(phan(l.cx.id).length === 2, 'sửa lịch: không sinh thêm');
   }));
 
-  check('Q2: migrate gỡ Kết quả meeting CHƯA AI CHẠM khi Xếp lịch chưa xong; phần có mô tả giữ; chạy lại không đổi', thu(() => {
+  check('Q2: migrate gỡ Kết quả meeting CHƯA AI CHẠM khi Xếp lịch chưa xong; phần có mô tả giữ; MỘT lần — phần sinh sau (Hoàn tác Xếp lịch giữ) không bị gỡ lần sau', thu(() => {
     const l = lenSos(), l2 = lenSos2(l.cx.id);
     const ins = (cx: number) => Number(conn.prepare(`INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc) VALUES (?, 'ket_qua', NULL, 'mo', '2026-12-01')`).run(cx).lastInsertRowid);
     const k1 = ins(l.cx.id);
@@ -84,13 +84,16 @@ export async function runPrN219A5Tests(t: { check: any; assert: any; conn: any; 
     const k2 = l2 ? ins(l2) : null;
     if (k2) conn.prepare(`INSERT INTO viec_mo_ta (loai, ref_id, noi_dung, sua_boi, sua_luc) VALUES ('meeting', ?, 'Họp PH chiều thứ 6', NULL, '2026-12-01')`).run(k2);
     const a1: string[] = [];
+    conn.prepare('DELETE FROM demo_config WHERE key = ?').run(KHOA_N206_Q2);
     migratePrN206(conn, a1);
     assert(!get('SELECT 1 FROM meeting_phan WHERE id = ?', k1) && !get(`SELECT 1 FROM viec_theo_doi WHERE loai = 'meeting' AND ref_id = ?`, k1), 'chưa chạm → gỡ cả theo dõi');
     if (k2) assert(get('SELECT 1 FROM meeting_phan WHERE id = ?', k2), 'có mô tả → giữ');
-    assert(a1.some((s) => s.startsWith('N206 Q2')), 'nhật ký');
+    assert(a1.some((s) => s.startsWith('N206 Q2')) && get('SELECT 1 FROM demo_config WHERE key = ?', KHOA_N206_Q2), 'nhật ký + khoá');
+    const k3 = ins(l.cx.id);   // rà PTA #2914 (2): phần sinh sau deploy (Hoàn tác Xếp lịch cố ý giữ)
     const a2: string[] = [];
     migratePrN206(conn, a2);
-    assert(a2.length === 0, `chạy lại: ${a2.join(' | ')}`);
+    assert(a2.length === 0 && get('SELECT 1 FROM meeting_phan WHERE id = ?', k3), `chạy lại: ${a2.join(' | ')} · phần sinh sau còn: ${!!get('SELECT 1 FROM meeting_phan WHERE id = ?', k3)}`);
+    conn.prepare('DELETE FROM meeting_phan WHERE id = ?').run(k3);
   }));
   // ---------------------------------------------------------------- Q6: Case thiếu mô tả quá cũ → Thùng rác (một lần), Khôi phục được
   const KHONG_MO_TA = `sc.status != 'done' AND NOT EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sc.id AND ci.role = 'primary')`;
@@ -180,6 +183,10 @@ export async function runPrN219A5Tests(t: { check: any; assert: any; conn: any; 
       assert(get(`SELECT ghi_chu g FROM viec_bao_ph_lan WHERE viec_id = ? ORDER BY id DESC LIMIT 1`, b)?.g === 'Đã gọi PH, PH nắm cả hai việc', 'việc cùng báo mang Kết quả');
       hoanThanhViec(tvv, 'bao_ph', a.id, { xong: false, cung: [b] });
       assert(tt(a.id) === 'mo' && tt(b) === 'mo', `Hoàn tác: ${tt(a.id)} ${tt(b)}`);
+      /* Rà PTA #2914 (4): việc cùng báo đã chuyển "bỏ" trong lúc panel mở → không bị ghi / mở lại */
+      conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = 'system_nguon_go', bo_luc = '2026-12-14T00:00:00Z' WHERE id = ?`).run(c3);
+      hoanThanhViec(tvv, 'bao_ph', a.id, { xong: true, cung: [c3] });
+      assert(tt(a.id) === 'xong' && tt(c3) === 'bo' && !get(`SELECT 1 c FROM viec_bao_ph_lan WHERE viec_id = ?`, c3), `việc bỏ trong lô: ${tt(a.id)} ${tt(c3)}`);
     }));
   }
   /** Một Meeting CX khác (Xếp lịch chưa xong, chưa có Kết quả) để kiểm phần "đã chạm". */
@@ -206,11 +213,15 @@ export async function runPrN219A5Tests(t: { check: any; assert: any; conn: any; 
 
   // ---------------------------------------------------------------- Q7: Kết quả Progress chỉ sinh khi Báo cáo PH của HV đủ
   const bc: any = await import('../classes/baoCaoPh.ts');
+  const dbc: any = await import('../classes/dotBaoCaoPh.ts');
+  const duBc = (lop: number, sid: number) => bc.bcProgressDuLo([{ lop, sid }]).get(`${lop}|${sid}`) ?? null;
   const bpt: any = await import('../yThuc/baoPhTvv.ts');
+  const { soCauSql } = await import('../platform/nguCanhRequest.ts') as any;
+  const { addDays } = await import('../util.ts');
   check('Q7: nguồn Kết quả Progress — Báo cáo PH thiếu → chưa có việc TVV, tuyến ○ "sau Báo cáo PH"; đủ → sinh; Head bỏ HV khỏi đợt → sinh; GVCN thêm tay không chờ', thu(() => {
     const ds = all(`SELECT x.id, x.attempt_id, a.class_id, a.student_id FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id
       WHERE x.kind = 'bao_ph_tvv' AND x.status = 'pending' AND a.kind = 'progress' AND a.status != 'cancelled' AND NOT ${LUOT_SAU_THI_SQL('a')} ORDER BY x.id`);
-    const l = ds.find((r) => bc.bcProgressDu(r.class_id, r.student_id) !== null);
+    const l = ds.find((r) => duBc(r.class_id, r.student_id) !== null);
     assert(l, `dựng: không nguồn Progress nào có Báo cáo PH phải viết (${ds.length} nguồn)`);
     const c = bc.docLop(l.class_id), d0 = bc.dotCuaLop(c), d = d0.ds.find((x: any) => x.loai === 'progress');
     const xoaViec = () => {
@@ -222,7 +233,7 @@ export async function runPrN219A5Tests(t: { check: any; assert: any; conn: any; 
     conn.prepare(`DELETE FROM bao_cao_ph WHERE dot = ? AND student_id = ?`).run(d.ma, l.student_id);
     xoaViec();
     xoaNho();
-    assert(bc.bcProgressDu(l.class_id, l.student_id) === false, 'Báo cáo PH đã xoá mà vẫn "đủ"');
+    assert(duBc(l.class_id, l.student_id) === false, 'Báo cáo PH đã xoá mà vẫn "đủ"');
     bpt.dongBoViecTvvLuot([l.attempt_id]);
     assert(!coViec(), 'Báo cáo PH chưa đủ mà đã sinh việc TVV');
     xoaNho();
@@ -246,12 +257,36 @@ export async function runPrN219A5Tests(t: { check: any; assert: any; conn: any; 
     xoaNho();
     bpt.dongBoViecTvvLuot([l.attempt_id], P.admin.userId);
     assert(coViec(), 'thêm tay vẫn bị chờ Báo cáo PH');
+    /* Rà PTA #2914 (1): điểm thả — quá hạn đợt Progress NGAY_THA_CHO_BC ngày thì không chờ nữa (đêm `doiChieuSo` gọi sinhViecTvvChoBc(null)) */
+    xoaViec();
+    xoaNho();
+    const k = `${l.class_id}|${l.student_id}`;
+    assert(bc.bcProgressDuLo([{ lop: l.class_id, sid: l.student_id }], addDays(d.han, bc.NGAY_THA_CHO_BC)).get(k) === false, 'chưa tới điểm thả mà đã thôi chờ');
+    assert(bc.bcProgressDuLo([{ lop: l.class_id, sid: l.student_id }], addDays(d.han, bc.NGAY_THA_CHO_BC + 1)).get(k) !== false, 'quá điểm thả vẫn chờ Báo cáo PH');
+    bc.sinhViecTvvChoBc(null);
+    assert(!coViec(), 'quét đêm sinh việc khi Báo cáo PH còn thiếu và chưa quá điểm thả');
+    /* Rà PTA #2914 (1): QL bỏ đợt Progress của lớp → việc TVV đang chờ sinh ngay; khôi phục đợt cho phép kiểm sau */
+    xoaNho();
+    dbc.doiDotBaoCaoPh(P.admin, { viec: 'bo', classIds: [l.class_id], ma: d.ma });
+    assert(coViec(), 'bỏ đợt Progress mà việc TVV chưa sinh');
+    xoaNho();
+    dbc.doiDotBaoCaoPh(P.admin, { viec: 'khoi-phuc', classIds: [l.class_id], ma: d.ma });
+    /* Rà PTA #2914 (3): Báo cáo PH đủ chưa tính theo LÔ — mọi HV cùng lớp không thêm câu theo số HV */
+    const cung = all(`SELECT DISTINCT student_id AS sid FROM enrollments WHERE class_id = ?`, l.class_id).map((r: any) => ({ lop: l.class_id, sid: r.sid }));
+    xoaNho();
+    let c0 = soCauSql();
+    bc.bcProgressDuLo(cung.slice(0, 1));
+    const mot = soCauSql() - c0;
+    xoaNho();
+    c0 = soCauSql();
+    bc.bcProgressDuLo(cung);
+    const nhieu = soCauSql() - c0;
+    assert(cung.length > 1 && nhieu <= mot, `N+1: 1 HV ${mot} câu · ${cung.length} HV ${nhieu} câu`);
   }));
 
   // ---------------------------------------------------------------- sửa sau rà #2912 (A3)
-  const { nguoiGiuGoc } = await import('../cases/lucHan.ts');
+  const { nguoiGiuGoc, roiLop } = await import('../cases/lucHan.ts');
   const { headCua } = await import('../worklist/nguoiNhan.ts');
-  const { addDays } = await import('../util.ts');
   const th: any = await import('../yThuc/tinhHinh.ts');
   const sa: any = await import('../cases/sosAuto.ts');
   const gvLop = () => get(`SELECT e.student_id AS sid, e.class_id AS lop, ta.user_id AS gv, c.branch_id AS cn FROM enrollments e
@@ -285,6 +320,16 @@ export async function runPrN219A5Tests(t: { check: any; assert: any; conn: any; 
     assert(!m.has('cu'), `rời > 30 ngày vẫn khoá: ${m.get('cu')}`);
     assert(!m.has('mai'), `ngày rời tương lai mà Head nhận sớm: ${m.get('mai')}`);
     assert(m.has('gan'), 'rời 5 ngày phải khoá ở lớp gốc / Head');
+  }));
+  check('Rà #2914 (5) · ngày rời lớp (ROI_LOP_SQL) theo ngày giờ VN: ended_at 18:30Z → ngày VN hôm sau; chỉ ngày → giữ nguyên', thu(() => {
+    const e = get(`SELECT e.id, e.student_id AS sid, e.class_id AS lop FROM enrollments e WHERE e.status IN ('transferred', 'completed') AND e.ended_at IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM enrollments d WHERE d.student_id = e.student_id AND d.class_id = e.class_id AND d.status IN ('active', 'paused'))
+      AND e.ended_at = (SELECT MAX(x.ended_at) FROM enrollments x WHERE x.student_id = e.student_id AND x.class_id = e.class_id) LIMIT 1`);
+    assert(e, 'seed cần một ghi danh đã rời');
+    const ngay = (v: string) => { conn.prepare('UPDATE enrollments SET ended_at = ? WHERE id = ?').run(v, e.id); return roiLop([[e.sid, e.lop]]).get(`${e.sid}:${e.lop}`)?.roi; };
+    assert(ngay('2026-12-13T18:30:00.000Z') === '2026-12-14', `có giờ UTC: ${ngay('2026-12-13T18:30:00.000Z')}`);
+    assert(ngay('2026-12-13T10:00:00.000Z') === '2026-12-13', 'trong ngày VN');
+    assert(ngay('2026-12-13') === '2026-12-13', 'chỉ ngày');
   }));
   check('Rà A3 (5) · quay lại sau tạm dừng: Mini Test hạn CHƯA trôi giữ nguyên; hạn đã trôi của Case đã đóng giữ nguyên; hạn đã trôi của Case mở → dời', thu(() => {
     const homNay = demoToday();
