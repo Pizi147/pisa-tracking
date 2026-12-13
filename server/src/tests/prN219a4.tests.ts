@@ -4,6 +4,7 @@
  *  A4-2 · nhập đủ KQ lần sau → Bước tiếp của CHÍNH lần đó; Học tiếp lần 2 → hai dòng lịch sử, KQ lần 1 giữ nguyên
  *  A4-3 · Case / PA ẩn chờ Bước tiếp: chọn Học tiếp → hạn tính lại từ ngày chọn (không quá hạn ngay), người giữ giữ nguyên; Hoàn tác trả hạn cũ
  *  A4-4 · migrate một lần cho lộ trình đang Học tiếp (trước bản sửa): hạn tính lại từ ngày chọn, chạy lại không đổi
+ *  A4-5 · "Việc đã xong" giữ việc của MỌI lần thi (KQ + Bước tiếp lần 1 đọc từ `thi_that_lich_su`) — không mất dòng lần trước sau Học tiếp (số câu: đo ở tocDo)
  */
 export async function runPrN219a4Tests(t: any) {
   const { check, assert, conn, P, classId } = t;
@@ -18,6 +19,7 @@ export async function runPrN219a4Tests(t: any) {
   const { loadPrincipal } = await import('../permissions.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const vx: any = await import('../phanTich/viecDaXong.ts');
 
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -143,5 +145,26 @@ export async function runPrN219a4Tests(t: any) {
     conn.prepare('UPDATE case_interventions SET action_due = ? WHERE id = ?').run(due0, x.ivId);
     mig.migrateN219HanHocTiep(conn, ap);
     assert(get('SELECT action_due FROM case_interventions WHERE id = ?', x.ivId).action_due === due0 && ap.length === 1, 'migrate chạy lại (đã khoá) không đổi');
+  }));
+
+  check('N219 A4-5 · Việc đã xong: Học tiếp 2 lần → KQ + Bước tiếp của CẢ hai lần (lần trước từ lịch sử), khoá riêng từng lần', () => thu(() => {
+    const xong = (cy: number) => (vx.viecXongCn({ cns: [MB], khung: 'ft', tu: '2000-01-01', cuoi: '2100-12-31', homNay: '2026-12-20' }).get(MB) as any[])
+      .filter((x) => /^(thi_that|buoc_tiep):/.test(x.key) && x.key.split(/[:@]/)[1] === String(cy)).map((x) => `${x.group}|${x.xong}`).sort();
+    ngay('2026-11-20');
+    const a = em();
+    kq(a.cy, '2026-11-19', 6, 6, 5.5, 6);
+    ngay('2026-11-29');
+    buocTiep.chonBuocTiep(TVV, a.cy, { chon: 'hoc_tiep', thiTiep: '2026-12-12' });
+    const sau1 = xong(a.cy);
+    assert(JSON.stringify(sau1) === JSON.stringify(['buoc_tiep|2026-11-29', 'thi_that|2026-11-20']), `sau Học tiếp lần 1 (KQ + Bước tiếp lần 1 còn): ${JSON.stringify(sau1)}`);
+    ngay('2026-12-13');
+    kq(a.cy, '2026-12-12', 7, 6.5, 6, 6.5);
+    ngay('2026-12-14');
+    buocTiep.chonBuocTiep(TVV, a.cy, { chon: 'hoc_tiep', thiTiep: '2027-01-16' });
+    ngay('2026-12-20');
+    const sau2 = xong(a.cy);
+    assert(JSON.stringify(sau2) === JSON.stringify(['buoc_tiep|2026-11-29', 'buoc_tiep|2026-12-14', 'thi_that|2026-11-20', 'thi_that|2026-12-13']), `sau Học tiếp lần 2 (đủ hai lần): ${JSON.stringify(sau2)}`);
+    const k = (vx.viecXongCn({ cns: [MB], khung: 'ft', tu: '2000-01-01', cuoi: '2100-12-31', homNay: '2026-12-20' }).get(MB) as any[]).filter((x) => x.key.split(/[:@]/)[1] === String(a.cy)).map((x) => x.key);
+    assert(new Set(k).size === k.length, `khoá trùng: ${JSON.stringify(k)}`);
   }));
 }

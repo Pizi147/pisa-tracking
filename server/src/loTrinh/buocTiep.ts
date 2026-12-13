@@ -115,11 +115,11 @@ const kemKqHocTiep = (c: any): any => {
   return h ? { ...c, ...JSON.parse(h.cot_json), co_kq: 1 } : c;
 };
 /**
- * N216 (chủ SP 13/12, N219 A4): Học tiếp mà LẦN THI SAU đã tới (qua ngày thi, hoặc đã nhập một phần KQ) — Học tiếp lần trước chỉ còn là lịch sử (`thi_that_lich_su`);
- * việc của lần này là nhập KQ rồi Bước tiếp của CHÍNH lần đó (đủ KQ → `datKetQuaThiThat` gỡ `hoc_tiep`). Trước ngày thi: Học tiếp vẫn Đổi / Hoàn tác được.
+ * N216 (chủ SP 13/12, N219 A4): Học tiếp mà LẦN THI SAU đã tới (qua ngày thi) — Học tiếp lần trước chỉ còn là lịch sử (`thi_that_lich_su`); việc của lần này là
+ * nhập KQ rồi Bước tiếp của CHÍNH lần đó (đủ KQ → `datKetQuaThiThat` gỡ `hoc_tiep`). Trước ngày thi (kể cả đã nhập một phần KQ — #1839): Học tiếp vẫn Đổi / Hoàn tác được.
  */
 const lanThiMoi = (c: any) => c.buoc_tiep === 'hoc_tiep' && /"hocTiep":/.test(c.buoc_tiep_json ?? '') && !c.co_kq
-  && (nhomLanSau(c).includes('kq') || trangThaiSauThi({ ...c, buoc_tiep: null }, demoToday()).giaiDoan === 'da_thi_cho_kq');
+  && trangThaiSauThi({ ...c, buoc_tiep: null }, demoToday()).giaiDoan === 'da_thi_cho_kq';
 /** N53 (chủ SP 18/11): Target band luôn ".0 / .5" ("7.0", "6.5 KCK") — chữ Target của panel Bước tiếp, xem trước Lộ trình mới, ô Học tiếp. */
 const tgChu = (c: any) => chuTargetKck(c.target_score == null ? null : fmtBand(c.target_score), !!c.khong_cam_ket);
 const dauKq = (c: any) => JSON.stringify([!!c.thi_that_khong_thi, c.thi_that_l ?? null, c.thi_that_r ?? null, c.thi_that_w ?? null, c.thi_that_s ?? null, c.outcome_score ?? null, c.outcome ?? null]);

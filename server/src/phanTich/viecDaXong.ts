@@ -12,7 +12,7 @@
  *   Xử lý vi phạm — `phan_hoi_ngay` · `han_xu_ly` (một lần phản hồi một việc)  ·  Phối hợp SOS — meeting CX `performed_on` · `hanPhoiHop`
  *   N92: Đã thực hiện — `performed_on` · quyết + 5 · Trả lại / Tình hình / phần Meeting / Nhận thông tin — lúc xong · hạn hiệu lực (mục 8)
  * Người giữ việc: như Công việc khi đọc lại được (chủ Case, GVCN / GVBM theo phân công lúc hạn, TVV của em, người giữ Mini Test); không ai giữ → không tính.
- * Lớp như Công việc: Case — lớp của lượt, không thì lớp đang học (`COT_CASE`); việc khác — lớp đang học. Đọc: 7 câu cho MỌI chi nhánh của lời gọi (TOC-DO-2511c).
+ * Lớp như Công việc: Case — lớp của lượt, không thì lớp đang học (`COT_CASE`); việc khác — lớp đang học. Đọc: 8 câu cho MỌI chi nhánh của lời gọi (TOC-DO-2511c; N219 A4 + lịch sử thi).
  * ponytail: Bàn giao môn sửa lại câu thì `ghi_luc` là lần sửa cuối; Trao đổi với PH bỏ trượt hạn theo Tạm dừng — thêm cột "xong lần đầu" nếu chủ SP báo lệch.
  */
 import { db } from '../db.ts';
@@ -136,7 +136,8 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
        FROM learning_cycles c JOIN students s ON s.id = c.student_id LEFT JOIN report_periods ep ON ep.id = c.exam_period_id
        LEFT JOIN viec_buoc_tiep kb ON kb.id = c.id AND kb.trang_thai != 'bo' AND substr(c.buoc_tiep_luc, 1, 10) >= date(kb.tao_luc, '+7 hours') AND (kb.xong_luc IS NULL OR substr(c.buoc_tiep_luc, 1, 10) <= date(kb.xong_luc, '+7 hours'))   -- rà #2280 P1-B: đúng đợt
        LEFT JOIN classes l ON l.id = ${lopEm('c.student_id', 'NULL')}
-      WHERE s.branch_id ${CN_IN} AND c.buoc_tiep IS NOT NULL AND c.buoc_tiep_luc >= date(?, '-60 day')`,
+      WHERE s.branch_id ${CN_IN} AND c.buoc_tiep IS NOT NULL AND c.buoc_tiep_luc >= date(?, '-60 day')
+        AND NOT (c.buoc_tiep = 'hoc_tiep' AND json_extract(c.buoc_tiep_json, '$.hocTiep') IS NOT NULL)`,   /* N216: Học tiếp đã vào lịch sử thi — dòng của lần đó ở mục 9b */
   ).all(json, c.tu) as any[]) {
     const han = r.han_chon ?? trangThaiSauThi({ ...r, buoc_tiep: null, ngay_kq: r.ngay_kq_dau }, c.homNay).han;
     them({ ...lopCua(r), owner: r.owner, han, xong: r.buoc_tiep_luc ? String(r.buoc_tiep_luc).slice(0, 10) : null },
@@ -272,6 +273,29 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
     them({ ...lopCua(r), owner: r.owner, han: hanKqThiThat(st.ngayThi, r.han_chon), xong: String(r.xong_kq).slice(0, 10) },
       { key: `thi_that:${r.id}`, group: 'thi_that', tieuDe: 'Cập nhật kết quả thi thật', href: duongHoSoHocVien(r.hv, { loTrinh: r.id, viec: 'thi-that' }) });
   }
+  /*
+   * 9b. N216 (chủ SP 13/12, N219 A4): LẦN THI TRƯỚC của lộ trình Học tiếp — Học tiếp xoá cột lộ trình (bản chụp `thi_that_lich_su.cot_json`), việc đã xong của lần đó
+   *     (KQ thi thật · Chọn bước tiếp = Học tiếp) đọc từ lịch sử, không mất. Xong KQ = mốc "Kết quả thi thật" đầu tiên giữa lần chọn trước và lần này; xong Bước tiếp = ngày chọn.
+   *     Khoá `…:{lộ trình}@{dòng lịch sử}` (khác dòng đang mở; `soCuaKhoa` không mở tại chỗ → đi hồ sơ). Một câu cho mọi chi nhánh.
+   *     ponytail: người giữ = TVV của em, hạn theo luật (bỏ người / hạn đặt tay của khung lần đó) — đọc khung theo đợt nếu chủ SP báo lệch.
+   */
+  for (const r of conn.prepare(
+    `SELECT h.id AS h, h.cycle_id AS id, h.student_id AS hv, s.full_name AS ten, s.consultant_user_id AS owner, h.cot_json, h.chon_luc, c.ended_at, ep.week_start AS exam_week,
+            (SELECT MIN(j.event_date) FROM journey_events j WHERE j.student_id = h.student_id AND j.cycle_id = h.cycle_id AND j.event_type = 'cycle_outcome'
+               AND j.event_date > COALESCE((SELECT MAX(h2.chon_luc) FROM thi_that_lich_su h2 WHERE h2.cycle_id = h.cycle_id AND h2.id < h.id), '') AND j.event_date <= h.chon_luc) AS xong_kq,
+            l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_
+       FROM thi_that_lich_su h JOIN students s ON s.id = h.student_id JOIN learning_cycles c ON c.id = h.cycle_id
+       LEFT JOIN report_periods ep ON ep.id = json_extract(h.cot_json, '$.exam_period_id')
+       LEFT JOIN classes l ON l.id = ${lopEm('h.student_id', 'h.class_id')}
+      WHERE s.branch_id ${CN_IN} AND h.chon_luc >= date(?, '-60 day')`,
+  ).all(json, c.tu) as any[]) {
+    const st = trangThaiSauThi({ ...JSON.parse(r.cot_json), ended_at: r.ended_at, exam_week: r.exam_week, buoc_tiep: null, ngay_kq: r.xong_kq }, c.homNay);
+    const ho = { loTrinh: r.id };
+    if (r.xong_kq && st.ngayThi) them({ ...lopCua(r), owner: r.owner, han: hanKqThiThat(st.ngayThi, null), xong: String(r.xong_kq).slice(0, 10) },
+      { key: `thi_that:${r.id}@${r.h}`, group: 'thi_that', tieuDe: 'Cập nhật kết quả thi thật', href: duongHoSoHocVien(r.hv, ho) });
+    them({ ...lopCua(r), owner: r.owner, han: st.han, xong: String(r.chon_luc).slice(0, 10) },
+      { key: `buoc_tiep:${r.id}@${r.h}`, group: 'buoc_tiep', tieuDe: 'Chọn bước tiếp', href: duongHoSoHocVien(r.hv, ho) });
+  }
   for (const r of conn.prepare(
     `SELECT k.hv, s.full_name AS ten, substr(s.created_at, 1, 10) AS tao, k.khai, ${gvLop('l.id', 'k.khai', null)} AS owner,
             l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_
@@ -345,7 +369,7 @@ const HAN_DOC_DEN = '9999-12-31';
 
 /**
  * CV-M2b (PTA 02/12): mục "Vừa xong 7 ngày" (gập sẵn) của Công việc — CHỈ gọi khi người dùng mở mục (`GET /my-work/vua-xong`), không vào `/my-work`, badge,
- * chuông, Tổng quan. Việc CỦA TÔI (người giữ như Công việc) có ngày xong trong 7 ngày, mới trước. Dùng lại `viecXongCn` (7 câu) trên chi nhánh tôi làm việc.
+ * chuông, Tổng quan. Việc CỦA TÔI (người giữ như Công việc) có ngày xong trong 7 ngày, mới trước. Dùng lại `viecXongCn` (8 câu) trên chi nhánh tôi làm việc.
  * VX-DU (PTA 02/12): + ba loại `viecXongCn` không có — mỗi loại MỘT câu trên dữ liệu sẵn có (không bảng mới), dòng dựng bằng CÙNG hàm của Công việc:
  *   Kết quả PA — kỳ (PA × kỳ của `case_followups`) ghi lần đầu trong 7 ngày (`observed_on`), người giữ = `nguoiGiuKetQua`, khoá `action:{PA}` (một dòng / PA, PA chung một dòng / nhóm);
  *   Chấm — ô bài của tôi trong sổ nghĩa vụ (`nghia_vu`, ghi cùng giao dịch nhập điểm) gom lớp × loại bài × tuần thi: xong khi MỌI ô có điểm, ngày xong = ô nhập cuối

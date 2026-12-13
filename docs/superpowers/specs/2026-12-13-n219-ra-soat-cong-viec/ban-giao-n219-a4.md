@@ -11,23 +11,30 @@ Session code `n219-a4` · nhánh `claude/n219-a4-c14055` · Opus 5.5 high. Cập
 - **Migrate một lần** `server/src/migrate/prN219HocTiep.ts` (khoá `pr_n219_han_hoc_tiep`): lộ trình đang Học tiếp chưa có `hanLuc` → hạn tính lại từ `thi_that_lich_su.chon_luc`.
   Chạy thử trên bản sao bản chép thật (scratchpad): đổi 10 hạn PA ở lộ trình 112 / 205 / 238 (từ 21–24/11, 08/12 → 15–22/12), có nhật ký; 342 / 704 không đổi vì hạn hiện có đã muộn hơn (đúng: chỉ đổi khi dài hơn).
 - **Web** `web/src/modules/congViec/MucViecCon.tsx`: Thi thật / Bước tiếp không tuyến + không việc con → không dựng tuyến giả "Tạo việc ✓ · Thực hiện" (Xong 1/2).
-- **Phép kiểm** `server/src/tests/prN219a4.tests.ts` (4 ô, đỏ trước → xanh): A4-1 lần sau chờ KQ · A4-2 hai lần Học tiếp giữ hai dòng lịch sử · A4-3 hạn + Hoàn tác · A4-4 migrate.
+- **Việc đã xong** (`phanTich/viecDaXong.ts` mục 9b — PTA 14/12: [XM] 2 sửa trong PR này): KQ + Chọn bước tiếp của LẦN THI TRƯỚC đọc từ `thi_that_lich_su`
+  (xong KQ = mốc "Kết quả thi thật" đầu giữa hai lần chọn · xong Bước tiếp = ngày chọn), khoá `…:{lộ trình}@{dòng lịch sử}`; mục 4 bỏ dòng Học tiếp đã vào lịch sử (khỏi trùng).
+  ponytail: người giữ = TVV của em, hạn theo luật (không đọc người / hạn đặt tay của khung lần đó).
+- **`lanThiMoi` chỉ theo NGÀY THI** (không theo KQ một phần): HT-7 (#1839) — nhập một phần KQ trước ngày thi lần sau vẫn Đổi / Hoàn tác Học tiếp được.
+- **Phép kiểm** `server/src/tests/prN219a4.tests.ts` (5 ô, đỏ trước → xanh): A4-1 lần sau chờ KQ · A4-2 hai lần Học tiếp giữ hai dòng lịch sử · A4-3 hạn + Hoàn tác · A4-4 migrate · A4-5 Việc đã xong đủ hai lần.
 
 ## Quyết định
 - **Giữ khoá `thi_that:{cycleId}`** — mỗi lần thi đã là một đợt (`damBaoDong` dựng lại khung, KQ trước ở `thi_that_lich_su`); `soCuaKhoa` + session B (Nhắc việc) dựa vào khoá. [XM] báo PTA.
 - Không đổi lược đồ (chỉ thêm loai nhật ký) → không cần migrate lược đồ; migrate dữ liệu hạn ở trên.
 
 ## [XM] / để sau
-- [XM] Khoá `thi_that:{cycleId}` giữ nguyên (lý do trên) — PTA xác nhận.
-- [XM] A5 / PTA: "Việc đã xong" (`phanTich/viecDaXong.ts:131–143`, `:258–274`) mất dòng lần 1 sau Học tiếp (đọc cột của lộ trình, không đọc lịch sử).
+- [XM] 1 Khoá `thi_that:{cycleId}` giữ nguyên — PTA DUYỆT 14/12 (cả mất Đổi / Hoàn tác sau ngày thi lần sau). Ghi vào mô tả PR.
+- [XM] 2 "Việc đã xong" mất dòng lần 1 — PTA bảo sửa trong PR này: ĐÃ SỬA (mục 9b).
+- PTA 14/12: A4 merge TRƯỚC A2 (A2 rebase lên A4 vì cùng `hanChuyenLop.ts`). Không sửa thêm `hanChuyenLop.ts`. Hàng check: thứ 3 (sau A1, N218).
 - Thao tác TRƯỚC → SAU: "Đổi / Hoàn tác Học tiếp" sau ngày thi lần sau — hết (panel là lần thi mới; Học tiếp lần trước đã là lịch sử). Trước ngày thi vẫn Đổi / Hoàn tác như cũ. API `DELETE /buoc-tiep` vẫn còn.
 
 ## Kiểm
-- `PISA_CHI_TEP=prN219a4`: 4/4 xanh. Gõ kiểu web sạch.
+- `PISA_CHI_TEP=prN219a4`: 5/5 xanh. Kèm các tệp Học tiếp / Việc đã xong (prSvLoTrinh, prOv*, prLocHienTai, soNghiaVu, prN91, prBaoPh0, prLpb1, prR1, prSuaViecXong, suaRa1228, prN83ViecCu): xanh. Gõ kiểu web sạch.
 - Playwright (`scratchpad/pw/a4.mjs`, seed, TVV Phan Mai, HV Ngô Bảo Châu lộ trình 65): lần 1 nhập KQ + Học tiếp (thi tiếp 10/10) → 12/10 panel mở ô KQ trống, không "Xong 1/2" → nhập KQ lần 2 → Bước tiếp lần 2 → Học tiếp; `thi_that_lich_su` 2 dòng đúng điểm từng lần; không lỗi trang.
 - Ảnh (scratchpad, không commit): `C:\Users\Admin\AppData\Local\Temp\claude\s\319668873160\scratchpad\anh\` — `truoc-2-lan2-mo-{1440,375}.png` | `sau-2-lan2-mo-{1440,375}.png` + `sau-1/3/4-*`.
-- Tốc độ + compute: GET `/cycles/:id/buoc-tiep` 0 câu thêm (`lanThiMoi` tính trên dòng đã nạp). POST chọn Học tiếp +4–6 câu (tìm Case, `viecCaseQuaHan`, UPDATE / INSERT theo lô) — một lần mỗi lựa chọn.
+- Tốc độ + compute: `viecXongCn` 7 → 8 câu (+1 câu lịch sử thi, MỘT câu mọi chi nhánh); đếm trên bản sao bản chép thật: 9 dòng lịch sử hay 0 dòng → cùng số câu (không theo số HV),
+  1 chi nhánh 184–187 ms. `/my-work/vua-xong` · `/my-work/da-xong` +1 câu (trần tocDoDuong còn dư ~10). GET `/cycles/:id/buoc-tiep` 0 câu thêm (`lanThiMoi` tính trên dòng đã nạp). POST chọn Học tiếp +4–6 câu (tìm Case, `viecCaseQuaHan`, UPDATE / INSERT theo lô) — một lần mỗi lựa chọn.
 
 ## Còn lại
+- `git push` nhánh bị chặn quyền (bộ phân loại auto mode) — A2 lấy được nhánh LOCAL (`claude/n219-a4-c14055`, cùng repo); push khi mở PR / chủ SP cho phép.
 - Chờ PTA xếp lượt `npm run check` → chạy, đọc tới hết (EXIT 0 + mọi `kiem-*`).
 - `/ponytail-review`, rebase `origin/main`, mở PR (không merge).
