@@ -5,7 +5,7 @@ Nhánh `claude/n219-a1-0ba126` (từ main `5a03c8c97`). Model Opus 5.5 · high.
 ## Trạng thái
 - Xong code + kiểm. `npm run check` 14/12: 7018 đạt, đỏ 3 chỗ do đổi có chủ ý (sosV3 danh sách mã lý do · trần `chuyenCaLopSangFT` 312 → 314 · băm TD4-a) → đã sửa; chạy lại sosV3 + prN219a1 454/454, tocDo 93/93 (PTA: không cần chạy lại cả check, PTA check chung lúc merge).
 - TD4-a: PTA chốt (a) — mọi nguồn `bao_ph_tvv` có lượt (Progress + Final) hiện lớp CỦA BÀI; rút nguồn khi rời lớp chỉ Progress. Chụp lại 4 băm.
-- PR đã mở, chờ PTA rà (không merge).
+- PR #2897. PTA rà: nguồn rút `system_roi_lop` không hồi → sửa: nhánh hồi `dongBoNguonBaoPh` nhận cả `system_roi_lop`; `moLaiLop` đồng bộ lại bài có dòng đó (phép kiểm N215 ⑦). prN219a1 + sosV3 455/455, 13 tệp có Mở lại lớp 598/598.
 
 ## Đã sửa
 - **N213a:** `ctCuaCase(goc, cycleId)` (cases.ts) = một hàm chương trình của Case cho mọi chỗ gọi `maNhomHopLe` / `issuesForTopic`: `suaCase`, `caseDetail`, `xacNhanCase` (sosAuto), `ganMoTaTuO` (lô đọc sẵn chương trình trong câu chọn, không thêm câu mỗi Case).

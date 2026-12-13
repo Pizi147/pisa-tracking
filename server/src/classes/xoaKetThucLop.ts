@@ -22,7 +22,7 @@ import { doiTrangThai } from '../students/trangThaiHv.ts';
 import { quetMoiNgay } from '../platform/mocHeThong.ts';
 import { dongKhungHetViec, donTheoDoiCu } from '../worklist/giaoViec.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
-import { rutBaoPhRoiLop } from '../yThuc/phoiHop.ts';
+import { dongBoBaoPhCuaBai, rutBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 
 const CHI_QL_LOP = 'Chỉ Head của lớp này hoặc Quản trị hệ thống mới kết thúc hoặc mở lại được lớp.';
 
@@ -285,6 +285,9 @@ export function moLaiLop(p: Principal, classId: number, o: { lyDo?: unknown; /**
   const conn = db();
   tx(() => {
     conn.prepare(`UPDATE classes SET status = 'active', finished_at = NULL WHERE id = ? AND status = 'finished'`).run(classId);
+    /* N215 (PTA rà #2897): Trao đổi với PH rút vì lớp kết thúc (`system_roi_lop`) hồi khi em còn ghi danh — một câu đọc, chỉ bài có dòng như vậy. */
+    for (const { id } of conn.prepare(`SELECT DISTINCT x.attempt_id AS id FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id
+        WHERE a.class_id = ? AND x.kind = 'bao_ph_tvv' AND x.status = 'removed' AND x.remove_reason_code = 'system_roi_lop'`).all(classId) as { id: number }[]) dongBoBaoPhCuaBai(id);
     writeAudit({
       actorUserId: p.userId, action: 'class.reopened', entityType: 'class', entityId: classId, entityLabel: c.code,
       before: { status: 'finished', finishedAt: c.finished_at }, after: { status: 'active', lyDo },

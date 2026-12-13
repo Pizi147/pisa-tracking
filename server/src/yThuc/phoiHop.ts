@@ -219,7 +219,7 @@ function dongBoNguonBaoPh(attempt: { id: number; student_id: number; class_id?: 
     return;
   }
   if (row) {
-    if (row.status === 'removed' && row.remove_reason_code === 'system_sos_changed') {
+    if (row.status === 'removed' && (row.remove_reason_code === 'system_sos_changed' || row.remove_reason_code === 'system_roi_lop')) {   // N215: em về lại / Mở lại lớp → hồi
       conn.prepare(`UPDATE sos_coordination_actions SET status = 'pending', remove_reason_code = NULL, remove_reason_text = NULL, removed_by = NULL, removed_at = NULL, updated_at = ? WHERE id = ?`)
         .run(now, row.id);
     }

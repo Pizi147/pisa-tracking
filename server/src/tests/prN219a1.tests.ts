@@ -157,6 +157,22 @@ export async function runPrN219a1Tests(t: YThucTestKit) {
     assert(lan2.length === 0, `chạy lần hai: ${JSON.stringify(lan2)}`);
   });
 
+  /* PTA rà #2897: rút `system_roi_lop` phải khôi phục được. Kết thúc lớp bằng nút thì em đang học / Tạm dừng vào Lưu trữ (`system_luu_tru`, Hoàn tác Kết thúc học trả);
+     `system_roi_lop` vì lớp kết thúc rơi vào lớp đã kết thúc mà em còn ghi danh (dữ liệu cũ — migrate prN215 rút) → Mở lại lớp phải hồi. */
+  check('N215 ⑦ · Lớp đã kết thúc mà em còn ghi danh: migrate rút nguồn (system_roi_lop) → Mở lại lớp → nguồn hồi, việc TVV mở lại', () => {
+    const em = taoEm('MB BE 04');
+    nhap(em.luot, { writing: 10 });
+    conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(TODAY, em.cid);   // dữ liệu cũ: lớp kết thúc trước N215
+    migratePrN215(conn, []); xoaNho();
+    const n1 = nguon(em.luot);
+    assert(n1.status === 'removed' && n1.remove_reason_code === 'system_roi_lop', `nguồn sau migrate: ${n1.status}/${n1.remove_reason_code}`);
+    assert(viec(n1.id)?.trang_thai !== 'mo', 'việc TVV còn mở sau rút');
+    ketThuc.moLaiLop(P.admin, em.cid, { lyDo: 'Phép kiểm N219 A1' }); xoaNho();
+    const n2 = nguon(em.luot);
+    assert(n2.status === 'pending', `nguồn sau Mở lại lớp: ${n2.status}/${n2.remove_reason_code}`);
+    assert(viec(n2.id)?.trang_thai === 'mo', `việc TVV sau Mở lại lớp: ${viec(n2.id)?.trang_thai}`);
+  });
+
   check('N215 ⑥ · Kết thúc lớp → nguồn Báo PH chưa làm của bài lớp đó rút, việc TVV đóng', () => {
     const em = taoEm('MB BE 04');
     nhap(em.luot, { writing: 10 });
