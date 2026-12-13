@@ -35,34 +35,15 @@ export function datLaiHanKhiChuyenLop(ds: readonly { caseId: number; nguoiCu: nu
   if (!ds.length) return 0;
   const conn = db();
   const cu = new Map(ds.map((x) => [x.caseId, x.nguoiCu]));
-  const ca = new Map((conn.prepare(`SELECT sc.id, sc.sos_level, sc.urgency, COALESCE(cl.is_fast_track, 1) AS ft FROM sos_cases sc
-      LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id LEFT JOIN classes cl ON cl.id = a.class_id WHERE sc.id IN (SELECT value FROM json_each(?))`)
-    .all(JSON.stringify([...cu.keys()])) as any[]).map((r) => [r.id as number, r]));
-  const paCua = new Map((conn.prepare(`SELECT id, case_id, so_buoi FROM case_interventions WHERE case_id IN (SELECT value FROM json_each(?))`)
-    .all(JSON.stringify([...cu.keys()])) as any[]).map((r) => [r.id as number, r as { case_id: number; so_buoi: number | null }]));
-  /* Theo lô (số câu không theo số Case): gom đổi theo (bảng, cột), một UPDATE mỗi cột + một INSERT nhật ký. */
-  const doi = new Map<string, [number, string][]>();
   const nhatKy: unknown[][] = [];
-  for (const v of viecCaseQuaHan(conn, ngay, [...cu.keys()])) {
-    if (!(v.loai in COT)) continue;
+  const ghi: [keyof typeof COT, number, string][] = [];
+  for (const v of hanTheoLuat(conn, [...cu.keys()], ngay)) {
     /* N83 (chủ SP 02/12): kỳ Kết quả PA ĐÃ QUÁ HẠN lúc chuyển giữ hạn cũ — việc của người giữ lúc hạn (`nguoiGiuKetQua`), GV mới không nhận. */
-    if (!caQuaHan && v.loai === 'reset_case:action_due' && v.han < ngay) continue;
-    const [bang, cot, loai] = COT[v.loai as keyof typeof COT];
-    const caseId = v.loai === 'reset_case:action_due' ? paCua.get(v.id)!.case_id : v.id;
-    const c = ca.get(caseId);
-    const moi = v.loai === 'reset_case:han_xac_nhan' ? hanXacNhan(ngay, { sosLevel: c?.sos_level ?? null, urgency: c?.urgency ?? null, thuong: c ? !c.ft : false })
-      : v.loai === 'reset_case:han_them_pa' ? planDueDate(ngay, c?.urgency ?? urgencyFromSos(c?.sos_level ?? null))
-      : hanKyGhiKetQua(ngay, null, paCua.get(v.id)?.so_buoi);   // rà #2561: PA 1 buổi → kỳ 1 tuần
-    if (moi === v.han) continue;
-    const k = `${bang}.${cot}`;
-    (doi.get(k) ?? doi.set(k, []).get(k)!).push([v.id, moi]);
-    nhatKy.push([loai, v.id, v.han, moi, boi, luc, cu.get(caseId) ?? null, ngayDoi]);
+    if ((!caQuaHan && v.loai === 'reset_case:action_due' && v.han < ngay) || v.moi === v.han) continue;
+    ghi.push([v.loai, v.id, v.moi]);
+    nhatKy.push([COT[v.loai][2], v.id, v.han, v.moi, boi, luc, cu.get(v.caseId) ?? null, ngayDoi]);
   }
-  for (const [k, ds] of doi) {
-    const [bang, cot] = k.split('.');
-    conn.prepare(`UPDATE ${bang} SET ${cot} = (SELECT json_extract(j.value, '$[1]') FROM json_each(?1) j WHERE json_extract(j.value, '$[0]') = ${bang}.id)
-      WHERE id IN (SELECT json_extract(value, '$[0]') FROM json_each(?1))`).run(JSON.stringify(ds));
-  }
+  ghiHanMoi(conn, ghi);
   /* N83: mốc chuyển của MỌI Case đổi chủ (`chuyen_lop:moc`, không hạn) — sổ nghĩa vụ chia người theo ngày (`chuLuc`) cả khi không việc nào đặt lại hạn. */
   for (const [caseId, nguoi] of cu) nhatKy.push(['chuyen_lop:moc', caseId, null, ngayDoi, boi, luc, nguoi, ngayDoi]);   // han_moi NOT NULL: ngày chuyển
   if (nhatKy.length) {
@@ -71,6 +52,68 @@ export function datLaiHanKhiChuyenLop(ds: readonly { caseId: number; nguoiCu: nu
              json_extract(value, '$[4]'), json_extract(value, '$[5]'), json_extract(value, '$[6]'), json_extract(value, '$[7]') FROM json_each(?)`).run(JSON.stringify(nhatKy));
   }
   return nhatKy.filter((x) => x[0] !== 'chuyen_lop:moc').length;
+}
+
+/** Việc tuyến Case còn mở của `caseIds` (`viecCaseQuaHan`) + hạn MỚI theo luật loại việc tính từ `ngay` (đầu tệp). */
+function hanTheoLuat(conn: any, caseIds: number[], ngay: string) {
+  const ca = new Map((conn.prepare(`SELECT sc.id, sc.sos_level, sc.urgency, sc.han_them_pa, COALESCE(cl.is_fast_track, 1) AS ft FROM sos_cases sc
+      LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id LEFT JOIN classes cl ON cl.id = a.class_id WHERE sc.id IN (SELECT value FROM json_each(?))`)
+    .all(JSON.stringify(caseIds)) as any[]).map((r) => [r.id as number, r]));
+  const paCua = new Map((conn.prepare(`SELECT id, case_id, so_buoi FROM case_interventions WHERE case_id IN (SELECT value FROM json_each(?))`)
+    .all(JSON.stringify(caseIds)) as any[]).map((r) => [r.id as number, r as { case_id: number; so_buoi: number | null }]));
+  return viecCaseQuaHan(conn, ngay, caseIds).filter((v) => v.loai in COT).map((v) => {
+    const loai = v.loai as keyof typeof COT;
+    const caseId = loai === 'reset_case:action_due' ? paCua.get(v.id)!.case_id : v.id;
+    const c = ca.get(caseId);
+    const moi = loai === 'reset_case:han_xac_nhan' ? hanXacNhan(ngay, { sosLevel: c?.sos_level ?? null, urgency: c?.urgency ?? null, thuong: c ? !c.ft : false })
+      : loai === 'reset_case:han_them_pa' ? planDueDate(ngay, c?.urgency ?? urgencyFromSos(c?.sos_level ?? null))
+      : hanKyGhiKetQua(ngay, null, paCua.get(v.id)?.so_buoi);   // rà #2561: PA 1 buổi → kỳ 1 tuần
+    return { loai, id: v.id, caseId, han: v.han, moi, cot: loai === 'reset_case:han_them_pa' ? (c?.han_them_pa ?? null) as string | null : v.han };
+  });
+}
+
+/** Theo lô (số câu không theo số việc): một UPDATE mỗi cột. `ds` = [khoá `COT`, id việc, hạn mới]. */
+function ghiHanMoi(conn: any, ds: [keyof typeof COT, number, string][]) {
+  const doi = new Map<keyof typeof COT, [number, string][]>();
+  for (const [k, id, moi] of ds) (doi.get(k) ?? doi.set(k, []).get(k)!).push([id, moi]);
+  for (const [k, ds] of doi) {
+    const [bang, cot] = COT[k];
+    conn.prepare(`UPDATE ${bang} SET ${cot} = (SELECT json_extract(j.value, '$[1]') FROM json_each(?1) j WHERE json_extract(j.value, '$[0]') = ${bang}.id)
+      WHERE id IN (SELECT json_extract(value, '$[0]') FROM json_each(?1))`).run(JSON.stringify(ds));
+  }
+}
+
+/**
+ * N216 (chủ SP 13/12, N219 A4): HỌC TIẾP — Case / PA ẩn chờ Bước tiếp hiện lại; hạn việc còn mở tính lại từ ngày chọn (`ngay`) theo luật loại việc, chỉ khi DÀI hơn
+ * (không rút hạn đang có), cả kỳ đã quá hạn (ẩn không phải lỗi của ai). Người giữ không đổi (không phải chuyển lớp: không dòng `chuyen_lop:*`, sổ nghĩa vụ không chia người).
+ * Nhật ký `viec_han_lan` loai `hoc_tiep:<cột>`, `han_cu` = giá trị CỘT trước (Thêm PA: NULL = công thức), `luc` = khoá lần chọn — `hoanTacHanHocTiep` trả về.
+ */
+export function datLaiHanKhiHocTiep(studentId: number, cycleId: number, ngay: string, boi: number | null, luc: string): number {
+  const conn = db();
+  /* Case mở của lộ trình — cùng cách `CASE_SAU_THI_SQL` (tamDung.ts). */
+  const caseIds = (conn.prepare(`SELECT sc.id FROM sos_cases sc WHERE sc.student_id = ?1 AND sc.status != 'done' AND COALESCE(sc.cycle_id,
+      (SELECT ax.cycle_id FROM assessment_attempts ax WHERE ax.id = sc.attempt_id),
+      (SELECT cyz.id FROM learning_cycles cyz WHERE cyz.student_id = ?1 AND cyz.route IS NOT NULL AND substr(cyz.started_at, 1, 10) <= substr(sc.created_at, 1, 10)
+        ORDER BY cyz.seq DESC LIMIT 1)) = ?2`).all(studentId, cycleId) as any[]).map((r) => r.id as number);
+  if (!caseIds.length) return 0;
+  const ds = hanTheoLuat(conn, caseIds, ngay).filter((v) => v.moi > v.han);
+  if (!ds.length) return 0;
+  ghiHanMoi(conn, ds.map((v) => [v.loai, v.id, v.moi]));
+  conn.prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc, ngay)
+    SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]'), json_extract(value, '$[3]'), 2, ?, ?, ? FROM json_each(?)`)
+    .run(boi, luc, ngay, JSON.stringify(ds.map((v) => [`hoc_tiep:${COT[v.loai][1]}`, v.id, v.cot, v.moi])));
+  return ds.length;
+}
+
+/** Hoàn tác Học tiếp: hạn về giá trị cột trước — chỉ việc mà hạn hiện tại còn đúng hạn Học tiếp đặt (người khác đã đổi tiếp → giữ); xoá nhật ký lần đó. */
+export function hoanTacHanHocTiep(luc: string) {
+  const conn = db();
+  const ds = conn.prepare(`SELECT loai, viec_id, han_cu, han_moi FROM viec_han_lan WHERE loai LIKE 'hoc_tiep:%' AND luc = ?`).all(luc) as any[];
+  for (const l of ds) {
+    const [bang, cot] = Object.values(COT).find((x) => `hoc_tiep:${x[1]}` === l.loai)!;
+    conn.prepare(`UPDATE ${bang} SET ${cot} = ? WHERE id = ? AND ${cot} = ?`).run(l.han_cu, l.viec_id, l.han_moi);
+  }
+  if (ds.length) conn.prepare(`DELETE FROM viec_han_lan WHERE loai LIKE 'hoc_tiep:%' AND luc = ?`).run(luc);
 }
 
 /**
