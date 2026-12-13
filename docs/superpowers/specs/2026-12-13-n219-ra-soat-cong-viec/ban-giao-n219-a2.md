@@ -20,6 +20,8 @@ Cập nhật 14/12. Ghi đè ở mỗi mốc.
 
 ## Số đo `/my-work` (bản chép thật đã migrate, trước = main 5a03c8c97 → sau)
 GV21 59 → 59 câu · da-xong 23 → 23 câu (3510 → 3457 dòng) · GV49 40 → 40 · da-xong 22 → 22 · Head35 58 → 58 · tất cả 70 → 70 câu. Thời gian trong độ dao động.
+Đảo rà #2683 (1), cùng bản chép, trước (f50f826) → sau: GV21 48 → 48 · da-xong 23 → 23 · GV49 40 → 40 · 22 → 22 · Head35 58 → 59 · tất cả 70 → 71
+(+1 câu `giuMatVai` chỉ với vai Head / Quản trị và chỉ khi có Case đang giữ). `tocDo.run` 93/93 đạt.
 
 ## [XM] / giới hạn
 - [XM] Kỳ đã quá hạn của Case có chủ khác GVBM lúc hạn → về GVBM lúc hạn (② của #2882), không về chủ Case.
