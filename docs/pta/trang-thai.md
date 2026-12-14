@@ -3,12 +3,13 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 15/12 chiều — mockup N223 qua rà PTA 2 vòng (sửa 7 chỗ), chủ SP giao PTA duyệt → ĐÃ MERGE #2920, session mockup đã archive. Session code N223 `6857e08e` đang chạy. Chủ SP báo Lưu trữ thiếu nhất quán (Quay lại học / Bước tiếp bị chặn tuỳ người) → PTA đang tra. KHÔNG deploy. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878 #2879 #2881 #2883 #2885 #2886 #2896 #2897 #2902 #2903 #2904 #2907 #2909 #2910 #2911 #2912 #2914 (+ docs).
+Cập nhật: 15/12 tối — ĐÃ MERGE #2924 code N223 (chủ SP duyệt ảnh; session đã archive) + docs N224 Lưu trữ (#2922 luật ①–⑤ + bảng rà 18 chỗ lệch, #2923 ⑥ Tạm dừng = Kết thúc học, Quay lại học = Học tiếp / Lộ trình mới). Session code N224 `410b7515` đang chạy check. KHÔNG deploy. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878 #2879 #2881 #2883 #2885 #2886 #2896 #2897 #2902 #2903 #2904 #2907 #2909 #2910 #2911 #2912 #2914 #2924 (+ docs).
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
 |---|---|
-| Luật đợt này | `grep -n "^| N21[3-9] \|^| N22[0-3] \|^| N77 \|^| N140 " plan.md` |
+| Luật đợt này | `grep -n "^| N21[3-9] \|^| N22[0-4] \|^| N77 \|^| N140 " plan.md` |
+| Rà Lưu trữ N224 | `docs/superpowers/specs/2026-12-15-n224-luu-tru/01-ra-soat.md` |
 | Mockup + truy vết N223 | `thiet-ke/mockup-n223-truy-vet.md` (mục 5 dữ liệu, 6 PTA chốt, 7 câu hỏi logic) |
 | Bảng rà lõi Công việc | `docs/superpowers/specs/2026-12-13-n219-ra-soat-cong-viec/01-bang-ra-soat.md` |
 | Nhật ký deploy lần này | `grep -n "ĐÃ DEPLOY 11/12" plan.md` (đọc 3 dòng) |
@@ -20,12 +21,12 @@ Cập nhật: 15/12 chiều — mockup N223 qua rà PTA 2 vòng (sửa 7 chỗ),
 ## Session đang chạy (id `local_…` — nhắn bằng SendMessage)
 | Session | Nhánh / PR | Trạng thái | Việc tiếp của PTA |
 |---|---|---|---|
-| n223-code `6857e08e` | worktree riêng, PR code N223 | Đang code (Opus 5.5 high). Ca biên đã ghi trong brief: Xong theo id đã tích, hai người cùng Xong, Hoàn tác không đụng nội dung tới sau | Rà diff + ảnh cặp → chủ SP duyệt ảnh → merge; migrate gộp người giữ trước deploy |
+| code-n224 `410b7515` | worktree riêng, PR code N224 (chưa mở) | ①–⑥ code xong, test tập con đạt, đang chạy `npm run check` (PTA cho lượt 15/12 tối) | Rà diff (quyền → `/security-review` session tự chạy) + ảnh trước / sau 8 vai → chủ SP duyệt → merge |
 
 - ⚠ Trước deploy: QL MB gõ lại Tuần bắt đầu HV FT 572 / 550 / 542 (`scripts/n221-liet-ke.mjs`, #2904).
 - Sau A5: PTA gom "Việc để sau" trong plan.md thành PR dọn (logic trước, giao diện cần ảnh chủ SP) — gồm 5 lỗi bấm thử N222-K (dòng 15/12 trong Việc để sau).
 - Rà lỗi sau merge ĐÃ XONG: #2912 / #2907 → sửa trong A5 (đạt); #2904 (5) + #2902 (3) → `grep -n "rà code-review high sau merge" plan.md` → PR dọn logic.
-- ⚠ Trước deploy N223 (khi có PR): migrate gộp người giữ các việc mở trùng em, thử trên bản chép.
+- ⚠ Deploy N223 (#2924): migrate `prN223` (gộp người giữ + 3 trigger) chạy trong lượt migrate chung.
 - ⚠ Trước deploy #2914: migrate dọn Q6 đưa 142 Case + 63 PA vào Thùng rác (Khôi phục được) · Q1 đóng 17 thẻ · Q2 gỡ 22 phần Kết quả meeting · N217 đổi chủ 1 Case.
 - Session con bị máy chặn force-push → gộp main bằng merge (không rebase) là được.
 - Mỗi PR: session đưa lên origin/main trước check = check chung; PTA merge không `--delete-branch`, rồi `git push origin --delete`.
