@@ -291,7 +291,7 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
 /**
  * PANEL VIỆC (mockup v40-a A3 / A4 / ma2, nền v32): một người — tab Chưa làm · Quá hạn · Trễ · Đã xong (mở sẵn tab của ô), ô Nhóm chọn sẵn nhóm của ô; cả phạm vi /
  * Chưa có người giữ — "Chưa làm" hoặc "Quá hạn" · trong khung, nhóm theo người (nhiều việc trước), cuối "Chưa có người giữ". Mỗi dòng: Việc › (đổi trang tới việc) ·
- * Học viên · lớp · Hạn · Tình trạng (Trễ / Đã xong: Xong · Trễ). Nạp MỘT lần khi mở; đổi tab / nhóm không gọi lại.
+ * Học viên · lớp · Hạn · Trạng thái (Trễ / Đã xong: Xong · Trễ). Nạp MỘT lần khi mở; đổi tab / nhóm không gọi lại.
  */
 function PanelVanHanh({ q, mo, gv, nhanKhung, cnTen, khoang, onDong }: { q: URLSearchParams; mo: MoPanel; gv: ReadonlySet<number>; nhanKhung: string; cnTen: string | null; khoang: KhoangNgay; onDong: () => void }) {
   const dienThoai = useDienThoai();
@@ -327,7 +327,7 @@ function PanelVanHanh({ q, mo, gv, nhanKhung, cnTen, khoang, onDong }: { q: URLS
       {r.lop && <small className="truncate text-xs text-[color:var(--text-faint)]">{r.lop}</small>}
     </span>
   );
-  /* Tình trạng việc chưa làm (mockup `tinhO`): "quá n ngày" đỏ · "còn n ngày" / "hôm nay" vàng khi ≤ 2 ngày · còn lại mờ — chữ, không chỉ màu. */
+  /* Trạng thái việc chưa làm (mockup `tinhO`): "quá n ngày" đỏ · "còn n ngày" / "hôm nay" vàng khi ≤ 2 ngày · còn lại mờ — chữ, không chỉ màu. */
   const tinhO = (r: ViecVh) => (r.trangThai === 'chua' ? <span className="font-semibold tabular-nums text-bad">{t('quá {n} ngày', { n: r.treNgay })}</span>
     : -r.treNgay <= 2 ? <span className="font-semibold tabular-nums text-[color:var(--warn)]">{r.treNgay ? t('còn {n} ngày', { n: -r.treNgay }) : t('hôm nay')}</span>
     : <span className="tabular-nums text-[color:var(--text-dim)]">{t('còn {n} ngày', { n: -r.treNgay })}</span>);
@@ -335,7 +335,7 @@ function PanelVanHanh({ q, mo, gv, nhanKhung, cnTen, khoang, onDong }: { q: URLS
     : <span className={`tabular-nums ${r.xongLuc ? '' : 'font-semibold text-bad'}`}>{t('{n} ngày', { n: r.treNgay })}</span>);
   const viecMo = tab === 'chua' || tab === 'qh';
   const cot: CotSo[] = viecMo
-    ? [{ key: 'viec', nhan: t('Việc'), rong: 230 }, { key: 'hv', nhan: t('Học viên · lớp'), can: 'trai', rong: 190 }, { key: 'han', nhan: t('Hạn'), can: 'trai', rong: 90 }, { key: 'tinh', nhan: t('Tình trạng'), can: 'phai' }]
+    ? [{ key: 'viec', nhan: t('Việc'), rong: 230 }, { key: 'hv', nhan: t('Học viên · lớp'), can: 'trai', rong: 190 }, { key: 'han', nhan: t('Hạn'), can: 'trai', rong: 90 }, { key: 'tinh', nhan: t('Trạng thái'), can: 'phai' }]
     : [{ key: 'viec', nhan: t('Việc'), rong: 230 }, { key: 'hv', nhan: t('Học viên · lớp'), can: 'trai', rong: 170 }, { key: 'han', nhan: t('Hạn'), can: 'trai', rong: 76 },
       { key: 'xong', nhan: t('Xong'), can: 'trai' }, { key: 'tre', nhan: t('Trễ'), can: 'phai', rong: 84 }];
   const o = ({ r }: { r: ViecVh }, c: CotSo): ReactNode => (c.key === 'viec' ? <span className="grid leading-tight">{tenViec(r)}{(ca || motNguoi) && r.vai && <small className="text-xs text-[color:var(--text-faint)]">{r.vai}</small>}</span>

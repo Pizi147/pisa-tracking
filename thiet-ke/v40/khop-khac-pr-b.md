@@ -51,3 +51,4 @@ QT: 16 dòng, ô nhóm mở panel, đổi khung → số đổi, 0 lỗi trang �
 
 ## Tốc độ + compute
 Số câu trước (main) = sau: QL `/phan-tich/van-hanh?cn=1` 4 · QT `?cn=1` 4 · QT không cn 82 (trần `tocDoDuong.ts`) · panel `nguoi=7` 8 · panel cả phạm vi 8 · panel `nguoi=0` 6. Vẫn một GET cho bảng; ô Nhóm lọc trên dữ liệu đã nạp (0 request thêm).
+- Cột panel "Tình trạng" (mockup) → "Trạng thái": một khái niệm một tên (phép kiểm S3 (5) cấm "Tình trạng").

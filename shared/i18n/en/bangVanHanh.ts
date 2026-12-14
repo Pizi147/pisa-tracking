@@ -38,7 +38,6 @@ export const EN_BANG_VAN_HANH = {
   'Như các tab Công việc. Báo cáo PH tính ở Vận hành.': 'Same as the Tasks tabs. Parent reports count under Operations.',
   'Năm nhóm': 'Five groups',
   'Phần đã qua hạn của số Chưa làm.': 'The part of Not done that is past due.',
-  'Tình trạng': 'Status',
   'Tới hạn': 'Due',
   'Việc hạn trong khung chưa xong + việc quá hạn từ trước khung còn mở. Số đỏ trong ngoặc = đã qua hạn.': 'Tasks due in the period not done + tasks overdue from before the period still open. Red number in brackets = past due.',
   'trễ / tới hạn': 'late / due',
