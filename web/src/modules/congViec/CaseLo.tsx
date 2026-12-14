@@ -74,10 +74,10 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
         const tk = cac.filter(tickDuoc);
         return (
           <div key={h.key} role="listitem" className={`cs-lo-hv ${dang ? 'dang' : ''}`}>
-            {cotTick && (tk.length ? <input type="checkbox" className="h-[18px] w-[18px] shrink-0 accent-[color:var(--accent)]" aria-label={t('Chọn {ten} để ghi nhanh', { ten: h.studentName })}
-              checked={tk.every((x) => tick.has(x.key))}
-              onChange={(e) => setTick((s) => { const n = new Set(s); for (const x of tk) if (e.target.checked) n.add(x.key); else n.delete(x.key); return n; })} />
-              : <span aria-hidden className="w-[18px] shrink-0" />)}
+            {/* Ô cố định bề rộng: HV không còn ô vẫn giữ chỗ — tên thẳng hàng. */}
+            {cotTick && <span className="flex w-[18px] shrink-0 justify-center">{tk.length > 0 && <input type="checkbox" className="m-0 h-[18px] w-[18px] accent-[color:var(--accent)]"
+              aria-label={t('Chọn {ten} để ghi nhanh', { ten: h.studentName })} checked={tk.every((x) => tick.has(x.key))}
+              onChange={(e) => setTick((s) => { const n = new Set(s); for (const x of tk) if (e.target.checked) n.add(x.key); else n.delete(x.key); return n; })} />}</span>}
             <button type="button" className="cs-lo-ten" aria-current={dang ? 'true' : undefined} onClick={() => { setChon(cac[0].key); setCheDo('mot'); }}>
               <span className="ten-hv min-w-0">{h.studentName}</span>
               {daXong ? <span className="text-ok" aria-label={t('Đã lưu')}>✓</span>
