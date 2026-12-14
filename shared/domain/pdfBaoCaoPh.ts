@@ -15,7 +15,7 @@ import { MUC_BC as MUC, MUC_BC_EN, MUC_BC_VI, type BaoCaoPdf, type MucBc } from 
 
 type Kieu = {
   trang: [number, number]; s: number; x0: number; y0: number; cot: number[]; co: number; buoc: number; buocHang: number; dem: number; le: number;
-  nghieng: number; vienKhoang: boolean; nhanGiua: boolean; diemGiua: boolean; diemDo: boolean; khoangSauDau: number;
+  nghieng: number; vienKhoang: boolean; diemGiua: boolean; diemDo: boolean; khoangSauDau: number;
   dau: { cao: number; trai: number[]; tieuDe: number[]; giua: number; ten: number; gv: number; hs: number; lop: number; tachNhan: boolean };
 };
 /* Số đo lấy từ hai tệp mẫu (pymupdf: khung ô, đường kẻ, toạ độ chữ, ma trận chữ) — xem mô tả PR BCPH-PDF (b).
@@ -23,12 +23,12 @@ type Kieu = {
    "Outstanding" đậm vừa một dòng trong cột 108). Tiêu đề / tên HV / tên GV đầu khối giữ vị trí px như mẫu (`giua`, `ten`, `gv`), không theo cột. */
 const FT: Kieu = {
   trang: [595, 842], s: 0.42312, x0: 50.4, y0: 53.6, cot: [452, 143.2, 143.2, 143.2, 143.2, 143.2], co: 15.6, buoc: 19.5, buocHang: 19.2, dem: 5.6, le: 3,
-  nghieng: 0.2, vienKhoang: false, nhanGiua: false, diemGiua: true, diemDo: true, khoangSauDau: 20,
+  nghieng: 0.2, vienKhoang: false, diemGiua: true, diemDo: true, khoangSauDau: 20,
   dau: { cao: 114, trai: [32.6, 52.1, 71.6], tieuDe: [18.7, 38.2], giua: 720.5, ten: 810, gv: 631, hs: 62.2, lop: 86, tachNhan: true },
 };
 const THUONG: Kieu = {
   trang: [842.88, 595.92], s: 0.75, x0: 52.1, y0: 53.2, cot: [442, 108, 108, 108, 108, 108], co: 16, buoc: 19, buocHang: 19, dem: 5, le: 3.6,
-  nghieng: 0.25, vienKhoang: true, nhanGiua: true, diemGiua: false, diemDo: false, khoangSauDau: 0,
+  nghieng: 0.25, vienKhoang: true, diemGiua: false, diemDo: false, khoangSauDau: 0,
   dau: { cao: 104, trai: [39, 58.1, 77.1], tieuDe: [29, 48], giua: 734, ten: 0, gv: 0, hs: 67, lop: 86, tachNhan: false },
 };
 
@@ -121,7 +121,8 @@ export async function dungPdfBaoCao(lib: typeof PdfLib, fontkit: unknown, phong:
   const tick = (muc: MucBc | null): O[] => MUC.map((m, i) => ({ tu: i + 1, den: i + 1, tick: muc === m }));
   const khoang = () => { for (let i = 0; i < 2; i++) hang.push({ o: [{ tu: 0, den: 0 }, ...MUC.map((_, j) => ({ tu: j + 1, den: j + 1 }))], vien: k.vienKhoang, cao: 21 }); };
   const nhanChu = (vi: string, en: string): Doan => [{ t: `${vi} `, b: true }, { t: `(${en})`, b: true, i: true }, { t: ':', b: true }];
-  const nhan = (d: Doan): O => ({ tu: 0, den: 0, doan: [d], doc: k.nhanGiua ? 'giua' : 'duoi' });
+  /* N232 (PTA 15/12): nhãn Nhận xét chung / Đề xuất cải thiện căn ĐẦU ô như "Điểm:" — ô chữ song ngữ cao, nhãn ở đáy / giữa khó đọc. */
+  const nhan = (d: Doan): O => ({ tu: 0, den: 0, doan: [d] });
   const gvHang = (vi: string, en: string | null, gv: string, nhanGv: Doan): Hang => ({
     nen: HONG, vien: true,
     o: [{ tu: 0, den: 0, trang: true, doan: tieuDe(vi, en), doc: 'giua' },
