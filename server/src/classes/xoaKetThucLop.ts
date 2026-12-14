@@ -248,7 +248,7 @@ const LA_FT = `(c.is_fast_track = 1 OR c.programme_code = 'FT')`;
 const LT_CUA_GHI_DANH = `cy.student_id = e.student_id AND cy.route IS NOT NULL AND substr(cy.started_at, 1, 10) <= COALESCE(substr(e.ended_at, 1, 10), '9999')
   AND COALESCE(substr(cy.ended_at, 1, 10), '9999') > substr(e.started_at, 1, 10)`;
 /**
- * Lớp ứng viên (MỘT câu cho mọi lớp; `?1` = hôm nay − 14 ngày, `?2` = trần tuần ô chờ): chỉ lớp `active` không còn em `active`/`paused` mới tới các câu con.
+ * Lớp ứng viên (MỘT câu cho mọi lớp; `?1` = hôm nay − 14 ngày; ô chờ điểm mọi tuần, cả tuần chưa tới): chỉ lớp `active` không còn em `active`/`paused` mới tới các câu con.
  * Dựng khi gọi (hằng của module khác — tránh vòng import lúc nạp).
  */
 const sqlLopTrong = () => `
@@ -258,7 +258,7 @@ const sqlLopTrong = () => `
            AND (NOT EXISTS (SELECT 1 FROM learning_cycles cy WHERE ${LT_CUA_GHI_DANH})
              OR EXISTS (SELECT 1 FROM learning_cycles cy WHERE ${LT_CUA_GHI_DANH} AND NOT ${CO_KET_QUA_THI_SQL('cy')}))) END AS du_kq,
          CASE WHEN NOT ${LA_FT} THEN EXISTS (SELECT 1 FROM assessment_attempts a JOIN students s ON s.id = a.student_id
-           WHERE a.class_id = c.id AND ${CON_O_SQL.replace('?', '?2')} AND ${LUOT_HIEN_TAI_SQL('a', 's')}) END AS thieu_diem
+           WHERE a.class_id = c.id AND ${CON_O_SQL.replace('?', "'9999-12-31'")} AND ${LUOT_HIEN_TAI_SQL('a', 's')}) END AS thieu_diem
     FROM classes c
    WHERE c.status = 'active'
      AND EXISTS (SELECT 1 FROM enrollments e WHERE e.class_id = c.id)
@@ -273,7 +273,7 @@ const sqlLopTrong = () => `
 
 /** Đóng các lớp đủ luật N229; lỗi một lớp không chặn lớp khác. Trả id lớp đã đóng. Số câu: 1 (ứng viên) + 3 khi có lớp thường hết khoá (tiến độ, Báo cáo PH theo lô). */
 export function dongLopTrong(homNay = demoToday()): number[] {
-  const rows = db().prepare(sqlLopTrong()).all(addDays(homNay, -NGAY_LOP_TRONG), '9999-12-31') as { id: number; moc_lap: number | null; ft: number; du_ngay: number; du_kq: number; thieu_diem: number }[];
+  const rows = db().prepare(sqlLopTrong()).all(addDays(homNay, -NGAY_LOP_TRONG)) as { id: number; moc_lap: number | null; ft: number; du_ngay: number; du_kq: number; thieu_diem: number }[];
   const thuong = rows.filter((r) => !r.ft && !r.thieu_diem);
   const tienDo = thuong.length ? classProgressMany(thuong.map((r) => r.id)) : new Map();
   const duBc = lopDuBaoCaoPh(thuong.filter((r) => laLienTuc(r) || mocKetKhoa(tienDo.get(r.id), homNay).hetKhoa).map((r) => r.id), homNay);
