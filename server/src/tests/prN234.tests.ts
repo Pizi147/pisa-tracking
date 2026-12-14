@@ -147,7 +147,7 @@ export async function runPrN234Tests(t: { check: any; assert: any; conn: any; P:
     const r = td.panelDotBc(admin, t12.key) as any;
     assert(r.ten === t12.ten && r.han === t12.han && r.lop.length === t12.lop.length && r.chiNhanh, 'đầu panel: ' + JSON.stringify({ ...r, lop: r.lop.length }));
     const l0 = r.lop[0];
-    assert(!l0.du && l0.thieu.length && l0.duPhan < l0.tongPhan && l0.thieu.every((x: any) => x.hv > 0 && x.ten), 'lớp thiếu đầu: ' + JSON.stringify(l0));
+    assert(!l0.du && l0.thieu.length && l0.duPhan < l0.tongPhan && l0.thieu.every((x: any) => x.hv > 0 && x.ngan), 'lớp thiếu đầu: ' + JSON.stringify(l0));
     assert(r.lop.findIndex((l: any) => l.du) === -1 || r.lop.findIndex((l: any) => l.du) >= r.thieu, 'lớp thiếu trước');
     assert(r.lop.some((l: any) => l.gvcn) && r.lop.some((l: any) => l.thieu.some((x: any) => x.ai.length)), 'có GVCN / người giữ phần');
   }));

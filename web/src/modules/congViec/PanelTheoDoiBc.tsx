@@ -11,7 +11,7 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 import type { TrangBc } from '../classes/TabBaoCaoPh.tsx';
 
 /** Máy chủ `panelDotBc` (N234 PR-C). */
-type PhanThieu = { khoa: string; ten: string; ngan: string; hv: number; ai: string[] };
+type PhanThieu = { khoa: string; ngan: string; hv: number; ai: string[] };
 type LopDot = { id: number; ma: string; du: boolean; dot: string | null; han: string; gvcn: string | null; duPhan: number; tongPhan: number; thieu: PhanThieu[] };
 type PanelDot = { key: string; ten: string; chiNhanh: string | null; han: string; hanRieng: boolean; xong: string | null; thieu: number; homNay: string; lop: LopDot[] };
 
@@ -91,16 +91,16 @@ function DongLop({ l, homNay, onMo }: { l: LopDot; homNay: string; onMo: () => v
   const qh = n < 0 ? <span className="xau">{t('quá {n} ngày', { n: -n })}</span> : n <= 2 ? <span className="gan">{n ? t('còn {n} ngày', { n }) : t('hôm nay')}</span>
     : <span>{t('hạn {ngay}', { ngay: ngayHien(l.han) })}</span>;
   return (
-    <button type="button" data-lop={l.id} className={`lop-d${l.du ? ' du' : ''}`} onClick={onMo} aria-label={t('{lop} — xem chi tiết lớp', { lop: l.ma })}>
+    <button type="button" data-lop={l.id} className={`lop-d${l.du ? ' du' : ''}`} onClick={onMo}>
       <span className="l1"><b>{l.ma}</b>{l.gvcn && <span className="gvcn">{t('GVCN {ten}', { ten: l.gvcn })}</span>}</span>
       <span className="du-ph"><Vach a={l.duPhan} b={l.tongPhan} /><span>{t('đủ {a} / {b} phần', { a: l.duPhan, b: l.tongPhan })}</span></span>
       {l.thieu.length > 0 && (
-        <ul className="thieu-ds">
+        <span className="thieu-ds">
           {l.thieu.map((p) => (
-            <li key={p.khoa}><span className="phan">{p.khoa === 'chung' ? t('Nhận xét chung') : p.ngan}</span><span className="ai">{p.ai.join(', ') || t('Chưa phân công')}</span>
-              <span className="em">{t('thiếu {n} HV', { n: p.hv })}</span><span className="qh">{qh}</span></li>
+            <span key={p.khoa}><span className="phan">{p.khoa === 'chung' ? t('Nhận xét chung') : p.ngan}</span><span className="ai">{p.ai.join(', ') || t('Chưa phân công')}</span>
+              <span className="em">{t('thiếu {n} HV', { n: p.hv })}</span><span className="qh">{qh}</span></span>
           ))}
-        </ul>
+        </span>
       )}
     </button>
   );

@@ -99,7 +99,7 @@ export function panelDotBc(p: Principal, key: string) {
       return {
         id: l.id, ma: l.ma, du: l.du, dot: l.dot?.ma ?? null, han: l.dot?.han ?? d.han, gvcn: gv.get('chung')?.map((x) => x.ten).join(', ') || null,
         duPhan: phan.filter((x) => !x.thieu).length, tongPhan: phan.length,
-        thieu: phan.filter((x) => x.thieu).map((x) => ({ khoa: x.khoa, ten: x.ten, ngan: x.ngan, hv: x.thieu, ai: (gv.get(x.khoa) ?? []).map((g) => g.ten) })),
+        thieu: phan.filter((x) => x.thieu).map((x) => ({ khoa: x.khoa, ngan: x.ngan, hv: x.thieu, ai: (gv.get(x.khoa) ?? []).map((g) => g.ten) })),
       };
     }),
   };
