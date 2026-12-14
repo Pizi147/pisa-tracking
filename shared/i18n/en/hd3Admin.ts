@@ -59,7 +59,7 @@ export const EN_HD3_ADMIN = {
   'Đợt báo cáo PH của chi nhánh đã mở.': 'A branch parent report round has opened.',
   'Bấm dòng đợt: lớp thiếu đứng trước, kèm phần thiếu của ai.': 'Press a round row: classes still missing come first, with whose sections are missing.',
   'Bấm lớp xem từng phần × HV; cần viết / xuất: <b>Mở tab Báo cáo ›</b>.': 'Press a class to see each section × student; to write / export: <b>Open Report tab ›</b>.',
-  'Mọi lớp đủ: dòng tự xong, sang <b>Đã hoàn thành</b>.': 'Every class complete: the row finishes by itself and moves to <b>Completed</b>.',
+  'Mọi lớp đủ: dòng tự xong, rời danh sách việc đang làm.': 'Every class complete: the row finishes by itself and leaves the open list.',
   'Hạn chung của đợt, không tính quá hạn.': 'The round’s shared due date; never counted as overdue.',
   'Lớp viết đủ sau đó: dòng thành lớp đủ, bạn nhận tin Báo cáo PH đủ.': 'If the class completes later: the row becomes complete and you get a Parent report complete notice.',
   'Lớp đủ báo cáo PH của đợt, hoặc đợt quá hạn còn thiếu HV.': 'A class completes the round’s parent reports, or the round is overdue with students missing.',

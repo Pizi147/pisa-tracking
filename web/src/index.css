@@ -1735,7 +1735,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .o-bc.nhap { color: rgb(var(--soon-rgb)); font-size: 12px; font-weight: 500; }
   .o-bc.nhap.cua { box-shadow: inset 0 0 0 1px rgb(var(--soon-line-rgb)); }
   .bang-bc .bang .bang-chu-thich { display: block; font-weight: 500; }
-  .bang-bc .bang tr.hang-du td { border-top: 1px solid var(--line-strong); font-size: 13px; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .bang-bc .bang tr.hang-du td, .pd .bang tr.hang-du td { border-top: 1px solid var(--line-strong); font-size: 13px; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 
   /* N234 PR-C (mockup v40-b `v40.css` "panel đợt"): Admin theo dõi Báo cáo PH — dải tiến độ · danh sách lớp (thiếu trước, Đủ gập) · bảng phần × HV (≥ 640) · khối theo phần (375). */
   .pd .tien { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
@@ -1776,16 +1776,6 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .pd-tu > span { color: var(--ok); }
   .pd .bao-xong { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid rgb(var(--ok-line-rgb)); border-radius: 10px; background: rgb(var(--ok-bg-rgb)); font-size: 14px; color: var(--text); }
   .pd .bao-xong > span:first-child { color: var(--ok); font-weight: 700; }
-  .pd table.mt { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; }
-  .pd .mt th { padding: 10px 6px 8px; border-bottom: 1px solid var(--line); background: var(--surface-2); vertical-align: bottom; text-align: center; font-size: 12px; font-weight: 600; line-height: 1.35; color: var(--text-faint); }
-  .pd .mt th b { display: block; font-size: 13px; font-weight: 700; color: var(--text); }
-  .pd .mt th .ai { display: block; overflow: hidden; font-weight: 500; color: var(--text-dim); white-space: nowrap; text-overflow: ellipsis; }
-  .pd .mt th .han { display: block; font-variant-numeric: tabular-nums; }
-  .pd .mt th:first-child, .pd .mt td:first-child { padding-left: 16px; text-align: left; }
-  .pd .mt td { height: 44px; padding: 4px 6px; border-top: 1px solid var(--line); text-align: center; white-space: nowrap; }
-  .pd .mt tbody tr:first-child td { border-top: 0; }
-  .pd .mt td:first-child { overflow: hidden; font-weight: 600; color: var(--text); text-overflow: ellipsis; }
-  .pd .mt tfoot td { height: 36px; background: var(--surface-2); font-size: 12px; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; }
   .bc-tt { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; }
   .bc-tt.xong { color: var(--ok); }
   .bc-tt.nhap { color: rgb(var(--soon-rgb)); }

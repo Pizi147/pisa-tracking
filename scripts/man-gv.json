@@ -87,6 +87,7 @@
  "web/src/modules/congViec/PanelNhanTin.tsx",
  "web/src/modules/congViec/PanelNhapDiemTuan.tsx",
  "web/src/modules/congViec/PanelSauThi.tsx",
+ "web/src/modules/congViec/PanelTheoDoiBc.tsx",
  "web/src/modules/congViec/PanelTraLai.tsx",
  "web/src/modules/congViec/PanelViec.tsx",
  "web/src/modules/congViec/PanelViecLuoi.tsx",

@@ -182,4 +182,9 @@ export const EN_BAO_CAO_PH = {
   'Mở tab Báo cáo': 'Open Report tab',
   '{n} không cần': '{n} not needed',
   'Đủ {n} HV': 'All {n} students done',
+  /* N234 PR-C: lỗi máy chủ panel theo dõi Báo cáo PH. */
+  'Không tìm thấy đợt báo cáo': 'Report period not found',
+  'Đợt báo cáo này nằm ngoài chi nhánh bạn theo dõi.': 'This report period is outside the branches you follow.',
+  'Đợt báo cáo không còn trong danh sách theo dõi': 'This report period is no longer being tracked',
+  'Lớp không thuộc đợt báo cáo này': 'This class is not in this report period',
 } satisfies Record<string, Dich>;

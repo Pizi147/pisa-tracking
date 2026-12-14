@@ -5,6 +5,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
+import { Bang, type CotBang } from '../../ui/Bang.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
@@ -126,17 +127,20 @@ function ChiTietLop({ d, lop, onLui, onDong }: { d: PanelDot; lop: LopDot; onLui
       chan={{ huy: null, chinh: <Link className="btn min-h-[44px] sm:min-h-0" to={`/hoc-vien/lop/${lop.id}?tab=bao-cao-ph${lop.dot ? `&dot=${encodeURIComponent(lop.dot)}` : ''}`}>{t('Mở tab Báo cáo')} ›</Link> }}>
       <div className="pd flex flex-col gap-3 pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !b ? <Skeleton rows={6} /> : <>
-          <table className="mt max-sm:hidden">
-            <colgroup><col style={{ width: 190 }} /><col span={b.phan.length} /></colgroup>
-            <thead><tr>
-              <th>{t('Học viên')} <span className="ai">{t('{n} HV', { n: em.length })}{soKhong ? ` · ${t('{n} không cần', { n: soKhong })}` : ''}</span></th>
-              {b.phan.map((p) => <th key={p.khoa}><b>{tenPhan(p)}</b><span className="ai">{ai(p)}</span><span className="han">{ngayHien(lop.han)}</span></th>)}
-            </tr></thead>
-            <tbody>{em.map((e) => (
-              <tr key={e.id}><td>{e.ten}</td>{b.phan.map((p) => <td key={p.khoa}>{can(e, p.khoa) ? <OTt o={e.o[p.khoa]} /> : <span className="bc-tt ko">{t('Không cần')}</span>}</td>)}</tr>
-            ))}</tbody>
-            <tfoot><tr><td>{t('Xong')}</td>{b.phan.map((p) => { const [x, c] = dem(p.khoa); return <td key={p.khoa}>{x} / {c}</td>; })}</tr></tfoot>
-          </table>
+          <div className="max-sm:hidden">
+            <Bang ten={`${lop.ma} · ${dich(d.ten)}`} khung={false} the375={false} deu khoa={(e) => e.id} hang={em}
+              cot={[
+                { key: 'ten', nhan: t('Học viên'), phu: `${t('{n} HV', { n: em.length })}${soKhong ? ` · ${t('{n} không cần', { n: soKhong })}` : ''}`, kieu: 'ten', rong: 190 },
+                ...b.phan.map((p): CotBang => ({ key: p.khoa, nhan: p.ngan, kieu: 'so', rong: 120, goiY: `${tenPhan(p)} · ${ai(p)} · ${t('hạn {ngay}', { ngay: ngayHien(lop.han) })}` })),
+              ]}
+              oCua={(e, c) => (c.key === 'ten' ? e.ten : can(e, c.key) ? <OTt o={e.o[c.key]} /> : <span className="bc-tt ko">{t('Không cần')}</span>)}
+              cuoi={(
+                <tr className="hang-du">
+                  <td className="td" data-kieu="ten">{t('Xong')}</td>
+                  {b.phan.map((p) => { const [x, c] = dem(p.khoa); return <td key={p.khoa} className="td" data-kieu="so">{x} / {c}</td>; })}
+                </tr>
+              )} />
+          </div>
           {b.phan.map((p) => {
             const [x, c] = dem(p.khoa);
             const con = em.filter((e) => can(e, p.khoa) && e.o[p.khoa] !== 'du');

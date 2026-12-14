@@ -90,7 +90,7 @@ export const HD_ADMIN: HuongDan = {
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Báo cáo PH', duong: CV },
       khiCo: 'Đợt báo cáo PH của chi nhánh đã mở.',
       buoc: ['Bấm dòng đợt: lớp thiếu đứng trước, kèm phần thiếu của ai.', 'Bấm lớp xem từng phần × HV; cần viết / xuất: <b>Mở tab Báo cáo ›</b>.'],
-      xong: 'Mọi lớp đủ: dòng tự xong, sang <b>Đã hoàn thành</b>.',
+      xong: 'Mọi lớp đủ: dòng tự xong, rời danh sách việc đang làm.',
       han: 'Hạn chung của đợt, không tính quá hạn.',
       tuKhac: ['báo cáo ph', 'theo dõi', 'đợt', 'parent report', 'tracking'],
     },

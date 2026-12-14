@@ -81,7 +81,7 @@ export function tongQuanMt(p: Principal, f: { branchId?: number | null } = {}): 
     };
   }
   const w = myWork(p, { branchId, nguoi: 'tat-ca' }) as any;
-  const dong = (w.dong ?? []) as any[];
+  const dong = ((w.dong ?? []) as any[]).filter((d) => d.group === 'score');   // N234 PR-C: ô Chấm điểm — bỏ dòng theo dõi Báo cáo PH (`bc_ph_dot`)
   const keHoach = danhSachLop(p, { branchId });
 
   const { quaHan, choCham } = viecQuaHanAdmin(w.items ?? []);

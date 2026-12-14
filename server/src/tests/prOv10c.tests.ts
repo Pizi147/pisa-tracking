@@ -109,8 +109,8 @@ export async function runPrOv10cTests(t: YThucTestKit) {
     const tuan = highlights(ad, { branchId: mb, program: 'ft' }).weeks[0];
     assert(r.tuan === tuan.weekStart && r.luotTuanNay.so === tuan.ft.mockStudents && r.luotTuanNay.soLop === tuan.ft.mockClasses.length, 'Lượt MT ≠ Kế hoạch Test');
     const w0 = myWork(ad, { branchId: mb, nguoi: 'tat-ca' }) as any;
-    /* N108: bỏ việc Admin "Xuất báo cáo PH" — Admin chỉ còn Chấm điểm. */
-    assert(w0.dong.every((d: any) => d.group === 'score'), 'Admin chỉ có Chấm điểm');
+    /* N108: bỏ việc Admin "Xuất báo cáo PH" — Admin chỉ còn Chấm điểm; N234 PR-C: + dòng theo dõi Báo cáo PH (không phải ô điểm). */
+    assert(w0.dong.every((d: any) => d.group === 'score' || d.group === 'bc_ph_dot'), 'Admin chỉ có Chấm điểm + theo dõi Báo cáo PH');
     const w = { ...w0, dong: w0.dong.filter((d: any) => d.group === 'score') };
     assert(r.oChuaNhap.so === demPhamVi(w.dong, true).so, `Ô chưa nhập ${r.oChuaNhap.so} ≠ Công việc`);
     /* OV-11c (TE-4): lọc Quá hạn chỉ đếm bài quá hạn (việc con khớp lọc). */
