@@ -57,7 +57,7 @@ Không mất thao tác nào. Panel Học lại bỏ vì hộp Quay lại học l
   | Thêm học viên (Môn học cả lô) | như trên | như trên | giữ |
 - ⑧ **Lệch mockup L2** (`thiet-ke/` Lưu trữ vẽ nút "Tổng kết" mờ cho em chưa có khoá học): bỏ theo lời chủ SP 15/12 — nút tắt không làm được gì; ô Tổng kết để trống (ẩn ở 375) trong lưới ô cố định, các nút dòng khác không xô lệch.
 
-- ⑩ (chủ SP 15/12 đêm "Hộp Quay lại học LUÔN có Lớp + Tuần bắt đầu") — ảnh `bam13/1440-1…7`, `375-*`. Thứ tự trường: Cách quay lại → Lớp → Tuần bắt đầu → Thi tiếp → Kỹ năng học; một dòng kết quả nói lớp + tuần ("Vào lại BC FT 54 từ W4 DEC · …"), tuần sau thêm dòng "Tới tuần đó em vẫn ở Lưu trữ · sửa hoặc huỷ hẹn ở đây". Nút chính đổi chữ: Quay lại học / Hẹn quay lại / Lưu hẹn.
+- ⑩ (chủ SP 15/12 đêm "Hộp Quay lại học LUÔN có Lớp + Tuần bắt đầu") — ảnh `bam13/1440-1…7`, `375-*`. Thứ tự trường: Cách quay lại → Lớp → Tuần bắt đầu → Thi tiếp → Kỹ năng học; một dòng kết quả nói lớp + tuần ("Vào lại BC FT 54 từ W4 DEC · …"), tuần sau thêm dòng "Tới tuần đó HV vẫn ở Lưu trữ · sửa hoặc huỷ hẹn ở đây". Nút chính đổi chữ: Quay lại học / Hẹn quay lại / Lưu hẹn.
 - ⑩ Chữ lý do khi GV không chọn được Lộ trình mới: "Bạn không có quyền cho học viên này quay lại học" (sai — GV vẫn Học tiếp được) → "Lộ trình mới: chỉ quản lý, TVV, CX hoặc Admin chọn."
 - ⑩ Tốc độ + compute: GET `/students/:id/quay-lai` và danh sách Lưu trữ **0 câu thêm** (thêm cột vào câu sẵn có). Lưu hẹn = các câu kiểm của Quay lại học (chạy thử `chiKiem`, cuộn lại) + 2 câu ghi; quét hẹn đến hạn: 1 câu dùng chỉ mục `idx_student_hen_quay_lai` (LIMIT 20) gắn vào quét lệnh sẵn có. TỐC ĐỘ 95 đạt.
 

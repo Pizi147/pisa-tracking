@@ -235,7 +235,7 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
         {(ketQua || khongHoanTac) && (
           <div className="space-y-1 border-t border-[color:var(--line)] pt-3 text-sm">
             {ketQua && <p className="m-0 text-slate-200">{ketQua}</p>}
-            {!ngay && ketQua && <p className="m-0 text-slate-400">{t('Tới tuần đó em vẫn ở Lưu trữ · sửa hoặc huỷ hẹn ở đây')}</p>}
+            {!ngay && ketQua && <p className="m-0 text-slate-400">{t('Tới tuần đó HV vẫn ở Lưu trữ · sửa hoặc huỷ hẹn ở đây')}</p>}
             {khongHoanTac && <p className="m-0 text-soon">{t('Không có Hoàn tác tự động — nhầm thì Chuyển lớp hoặc Tạm dừng lại ở hồ sơ HV')}</p>}
           </div>
         )}

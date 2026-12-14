@@ -111,7 +111,7 @@ export const EN_P7_SV_LO_TRINH = {
   'Đã hẹn quay lại {lop} từ {tuan}': 'Scheduled back in {lop} from {tuan}',
   'Lưu hẹn': 'Save schedule',
   'Hẹn quay lại': 'Schedule return',
-  'Tới tuần đó em vẫn ở Lưu trữ · sửa hoặc huỷ hẹn ở đây': 'The student stays in Archive until then · edit or cancel here',
+  'Tới tuần đó HV vẫn ở Lưu trữ · sửa hoặc huỷ hẹn ở đây': 'The student stays in Archive until then · edit or cancel here',
   'Hẹn quay lại · {tuan}': 'Back from {tuan}',
   'Học viên không có hẹn quay lại học.': 'The student has no scheduled return.',
   'Hẹn quay lại học đã huỷ.': 'The scheduled return is already cancelled.',

@@ -16,5 +16,5 @@ export function migratePrN224(conn: any, applied: string[]): void {
   conn.exec('CREATE INDEX IF NOT EXISTS idx_student_hen_quay_lai ON students(hen_quay_lai_tuan) WHERE hen_quay_lai_tuan IS NOT NULL');
   const coTrg = !!conn.prepare("SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'trg_hen_quay_lai_het'").get();
   if (!coTrg) conn.exec(TRG_HEN_QUAY_LAI);
-  if (them.length || !coTrg) applied.push('N224 ⑩: hẹn Quay lại học tới tuần (cột students.hen_quay_lai_tuan / hen_quay_lai + trigger bỏ hẹn khi em đang học lại).');
+  if (them.length || !coTrg) applied.push('N224 ⑩: hẹn Quay lại học tới tuần (cột students.hen_quay_lai_tuan / hen_quay_lai + trigger bỏ hẹn khi HV đang học lại).');
 }
