@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 15/12 sáng — chủ SP duyệt ảnh #2903 #2909 #2914 ("ok thì merge"). #2914 ĐÃ MERGE (c04d5ea78); session n219-a2 đã archive. #2903 xung đột main → tb3 gộp main + check lại, rồi PTA merge B1 → đổi base #2909 → merge. KHÔNG deploy. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878 #2879 #2881 #2883 #2885 #2886 #2896 #2897 #2902 #2904 #2907 #2910 #2911 #2912 #2914 (+ docs).
+Cập nhật: 15/12 sáng — chủ SP duyệt + ĐÃ MERGE #2914 #2903 #2909 (session n219-a2, tb3 đã archive). Chủ SP chọn phương án B Q4 → luật N223 (#2918), session mockup-n223 đang vẽ. KHÔNG deploy. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878 #2879 #2881 #2883 #2885 #2886 #2896 #2897 #2902 #2903 #2904 #2907 #2909 #2910 #2911 #2912 #2914 (+ docs).
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -19,7 +19,7 @@ Cập nhật: 15/12 sáng — chủ SP duyệt ảnh #2903 #2909 #2914 ("ok thì
 ## Session đang chạy (id `local_…` — nhắn bằng SendMessage)
 | Session | Nhánh / PR | Trạng thái | Việc tiếp của PTA |
 |---|---|---|---|
-| tb3-nhac-viec `0b59bdfc` | **#2903** B1 · **#2909** B2 (base B1) | Chủ SP DUYỆT ảnh 15/12. Đang gộp origin/main (A2…A5) vào B1 → B2 + một check trên B2 | Nhận số check → merge #2903, đổi base #2909 sang main, merge (không --delete-branch, rồi push --delete) |
+| mockup-n223 `2cef6633` | PR docs mockup N223 (chưa có) | Vẽ mockup Trao đổi với PH một em một việc (1440 + 375, đủ trạng thái) | Rà theo N223 + ảnh cả màn → gửi chủ SP duyệt → soạn PR code (gồm migrate gộp việc trùng em) |
 
 - ⚠ Trước deploy: QL MB gõ lại Tuần bắt đầu HV FT 572 / 550 / 542 (`scripts/n221-liet-ke.mjs`, #2904).
 - Sau A5: PTA gom "Việc để sau" trong plan.md thành PR dọn (logic trước, giao diện cần ảnh chủ SP) — gồm 5 lỗi bấm thử N222-K (dòng 15/12 trong Việc để sau).
