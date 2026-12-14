@@ -175,21 +175,21 @@ export async function runPrOv13lTests(t: YThucTestKit) {
     assert(bai.some((b) => b.kind === 'progress' && b.week_start === T2) && bai.some((b) => b.kind === 'final') && !bai.some((b) => b.week_start < T2), JSON.stringify(bai));
     assert(get('SELECT status FROM learning_cycles WHERE id = ?', e.cyc).status === 'completed', 'khoá FT cũ đóng (đổi chương trình)');
   });
-  await checkAsync('L13-9 · lớp thường đã hết khoá, HV cuối chuyển "Ngay hôm nay" → lớp nguồn tự kết thúc đúng hôm nay', async () => {
+  await checkAsync('L13-9 · (N229) lớp thường đã hết khoá, HV cuối chuyển "Ngay hôm nay" → lớp nguồn KHÔNG đóng ngay (lượt quét ngày đóng khi đủ Báo cáo PH + điểm)', async () => {
     const fou = lop('FOU', 10), be = lop('BE', 1);
     const e = em(fou, { ma: 'FOU' });
     const r = await voiNgay(THU5, () => ra(fou, 'cuoi-khoa', { studentId: e.sid, huong: 'len_lop', toClassId: be, tuan: THU5 }));
     assert(r.daChuyen.includes(e.sid) && ghiDanh(e.sid).class_id === be, JSON.stringify(r));
     const c = get('SELECT status, finished_at FROM classes WHERE id = ?', fou);
-    assert(c.status === 'finished' && c.finished_at === THU5, JSON.stringify(c));
+    assert(c.status === 'active' && c.finished_at === null, JSON.stringify(c));
   });
 
-  await checkAsync('L13-12 · lớp thường ĐANG ở tuần Final (chưa hết khoá), HV cuối chuyển "Ngay hôm nay" → lớp tự kết thúc hôm nay, không còn "đang học" 0 HV', async () => {
+  await checkAsync('L13-12 · (N229) lớp thường ĐANG ở tuần Final (chưa hết khoá), HV cuối chuyển "Ngay hôm nay" → lớp giữ đang chạy (đợi hết khoá + đủ Báo cáo PH, điểm)', async () => {
     const fou = lop('FOU', 8), be = lop('BE', 1);   // FOU 8 tuần: tuần 8 = tuần Final
     const e = em(fou, { ma: 'FOU' });
     await voiNgay(THU5, () => ra(fou, 'cuoi-khoa', { studentId: e.sid, huong: 'len_lop', toClassId: be, tuan: THU5 }));
     const c = get('SELECT status, finished_at FROM classes WHERE id = ?', fou);
-    assert(c.status === 'finished' && c.finished_at === THU5, JSON.stringify(c));
+    assert(c.status === 'active' && c.finished_at === null, JSON.stringify(c));
   });
   await checkAsync('L13-13 · Case: chuyển lớp LT1 → lớp LT2 → lớp LT1 giữ lộ trình HV (LO-TRINH-THEO-HV), không mốc; đổi lộ trình LT2 → LT1 cùng ngày đủ hai mốc "Sang lộ trình"', async () => {
     const l1 = lop('FT', 5), l2 = lop('FT', 2, 'LT2'), l1b = lop('FT', 2);
