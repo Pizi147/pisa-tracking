@@ -260,7 +260,7 @@ export async function runPrChuongV2Tests(t: any) {
     assert(d.chiaNhacViec([]).n === 0, 'rỗng');
   });
 
-  check('TB3-1b · Nhắc việc + Công việc: việc KHÔNG làm tại chỗ (Nhận Case, Báo cáo PH quá hạn…) mở trang của việc (`href`), không `/cong-viec?viec=` (báo sai "đã xong")', () => {
+  check('TB3-1b · Nhắc việc + Công việc: việc KHÔNG làm tại chỗ (Báo cáo PH quá hạn…; Nhận Case mở panel từ A3 #2912) mở trang của việc (`href`), không `/cong-viec?viec=` (báo sai "đã xong")', () => {
     const nv = nguon('web/src/modules/platform/NhacViec.tsx'), ltc = nguon('web/src/modules/congViec/lamTaiCho.ts'), cv = nguon('web/src/modules/congViec/HoTroHocVienTab.tsx');
     assert(!nv.includes('/cong-viec?viec='), 'Nhắc việc còn dẫn /cong-viec?viec=');
     assert(/if \(lamTaiCho\(it\)\) return <li><button[^\n]*onClick=\{onMo\}/.test(nv) && /<Link to=\{duongDoiTrang\(it\)\}/.test(nv), 'Nhắc việc: tại chỗ → panel, còn lại → duongDoiTrang');
@@ -268,17 +268,17 @@ export async function runPrChuongV2Tests(t: any) {
     /* Link `?viec=` (tin, Khẩn, F5) tới việc tìm thấy mà không làm tại chỗ → đổi trang, không tra Đã xong, không báo "đã xong". */
     assert(/const doiTrang = hTrang && !hTrang\.startsWith\('\/cong-viec\?viec='\)/.test(cv) && /if \(doiTrang\) navigate\(doiTrang, \{ replace: true \}\)/.test(cv), 'Công việc: ?viec= việc không tại chỗ chưa đổi trang');
     assert(/const traXong = !!viec && !chon && !doiTrang/.test(cv) && /const viecMat = !!viec && !chon && !doiTrang/.test(cv), 'Công việc: việc đổi trang vẫn tra Đã xong / báo mất');
-    for (const g of ['nhan_case', 'bc_ph_qua_han']) assert(!ltc.includes(`case '${g}'`), `${g} thành làm tại chỗ — cập nhật phép kiểm`);
-    /* Dữ liệu thật: mọi dòng hai loại này có trang để mở (không rỗng, không trỏ lại Công việc theo khoá). */
+    assert(!ltc.includes(`case 'bc_ph_qua_han'`), 'bc_ph_qua_han thành làm tại chỗ — cập nhật phép kiểm');
+    /* Dữ liệu thật: mọi dòng loại này có trang để mở (không rỗng, không trỏ lại Công việc theo khoá). */
     const ds: any[] = [];
     for (const { id } of conn.prepare(`SELECT DISTINCT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id AND ur.status = 'active' WHERE u.status = 'active' AND u.deleted_at IS NULL`).all() as any[]) {
       xoaNho();
       const kq: any = myWork(loadPrincipal(id), {});
-      for (const it of [...(kq.dong ?? []), ...(kq.dong ?? []).flatMap((x: any) => x.con ?? [])]) if (it.group === 'nhan_case' || it.group === 'bc_ph_qua_han') ds.push(it);
+      for (const it of [...(kq.dong ?? []), ...(kq.dong ?? []).flatMap((x: any) => x.con ?? [])]) if (it.group === 'bc_ph_qua_han') ds.push(it);
     }
     const hong = ds.filter((it) => !it.href || !it.href.startsWith('/') || it.href.startsWith('/cong-viec?viec='));
     assert(!hong.length, 'không có trang: ' + hong.map((it) => it.key).join(', '));
-    console.log(`    (seed: ${ds.filter((x) => x.group === 'nhan_case').length} Nhận Case · ${ds.filter((x) => x.group === 'bc_ph_qua_han').length} Báo cáo PH quá hạn)`);
+    console.log(`    (seed: ${ds.length} Báo cáo PH quá hạn)`);
   });
 
   check('TB3-2 · pop-up tin mới + số chuông (N209 4.2): `tinChuaDoc` = tin CHƯA ĐỌC chuông (B2: cả tin việc, bỏ tin đã đọc), 5 tin mới nhất, `n` = số chưa đọc — kèm `/my-work` "Của tôi"', () => {
