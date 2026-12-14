@@ -67,7 +67,7 @@ import * as khungSvc from '../worklist/khungViec.ts';
 import * as tongKetSvc from '../loTrinh/tongKet.ts';
 import * as profileSvc from '../students/profile.ts';
 import { hanhTrinhHocVien } from '../students/hanhTrinh.ts';
-import { docHet, docNhieu, thongBaoCua, tinChuaDoc } from '../platform/thongBao.ts';
+import { danhDau, docHet, docNhieu, thongBaoCua, tinChuaDoc, xemChuong, type TabChuong } from '../platform/thongBao.ts';
 import { luiMocQuetSauGhi } from '../platform/mocHeThong.ts';
 import { nhoDoc } from '../platform/boNhoDoc.ts';
 import * as tongQuanQlSvc from '../worklist/tongQuanQl.ts';   // OV-15h1
@@ -3778,9 +3778,13 @@ api.post('/tasks', requireAuth, wrap((req) => {
 
 api.get('/notifications', requireAuth, wrap((req) => {
   const p = principalOf(req);
-  /* CHUONG-V2 (XM-3): không còn thông báo tự động — việc của chuông đọc từ `/my-work` (web), ở đây chỉ tin một chiều. */
-  return thongBaoCua(p.userId);
+  /* CHUONG-V2 (XM-3): không còn thông báo tự động — việc của chuông đọc từ `/my-work` (web), ở đây chỉ tin một chiều. N235: `?tab=` Tất cả · Đang theo dõi · Đã đánh dấu. */
+  return thongBaoCua(p.userId, (qStr(req, 'tab') ?? 'tat-ca') as TabChuong);
 }));
+/** N235: mở chuông — số "(n)" về 0 (một câu ghi `users.chuong_xem_luc`, chỉ của người gọi). */
+api.post('/notifications/xem-chuong', requireAuth, wrap((req) => { xemChuong(principalOf(req).userId, nowIso()); return { ok: true }; }));
+/** N235: đánh dấu / bỏ đánh dấu một tin `{ co: boolean }` — chỉ tin của người gọi. */
+api.post('/notifications/:id/danh-dau', requireAuth, wrap((req) => ({ doi: danhDau(principalOf(req).userId, pInt(req, 'id'), req.body?.co) })));
 
 /** PR-VAI-a (Q18): "Đọc hết" — một câu UPDATE, chỉ thông báo của chính người gọi; không xoá dòng. */
 api.post('/notifications/doc-het', requireAuth, wrap((req) => ({ daDoc: docHet(principalOf(req).userId, demoToday()) })));

@@ -165,7 +165,8 @@ CREATE TABLE users (
   created_at TEXT NOT NULL,
   ngon_ngu TEXT,                                      -- PR-EN: 'vi' | 'en'; NULL = chưa chọn (web theo máy)
   da_xem_huong_dan INTEGER,                           -- HD-a: 1 = đã mở Hướng dẫn / bấm Ẩn dải "Mới dùng PISA?"; NULL = chưa
-  chuong_dong_bo_luc TEXT                             -- CHUONG-NHE: mốc đồng bộ thông báo tự động gần nhất; NULL = lần mở chuông kế đồng bộ ngay
+  chuong_dong_bo_luc TEXT,                            -- CHUONG-NHE: mốc đồng bộ thông báo tự động gần nhất; NULL = lần mở chuông kế đồng bộ ngay
+  chuong_xem_luc TEXT                                 -- N235: lần mở chuông gần nhất — số "(n)" = tin chưa đọc tạo sau mốc này; NULL = chưa mở
 );
 
 /* Email phụ. Email đăng nhập vẫn nằm ở `users.email` và không lặp lại ở đây. */
@@ -1856,6 +1857,7 @@ CREATE TABLE notifications (
   created_at TEXT NOT NULL,
   duong TEXT,                         -- PR-DUYET: đường mở riêng (Nhắc trỏ đúng dòng việc); NULL = suy từ entity
   han TEXT,                           -- SL1: hạn của việc mà thông báo trỏ tới (Cần làm sắp theo hạn); NULL = suy từ thẻ / Case hoặc không hạn
+  danh_dau INTEGER NOT NULL DEFAULT 0, -- N235: 1 = người nhận đánh dấu (tab "Đã đánh dấu" đọc riêng, không bị cắt 50 dòng)
   UNIQUE (user_id, dedup_key)
 );
 
