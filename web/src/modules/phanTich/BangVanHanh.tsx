@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  VAI_VH, duongHoSoGv, gopVh, maTuan, ngayTreTb, so1Phay, vaiCua,
-  type BangVanHanhKq, type HangVh, type KhoangNgay, type SoVhGop, type VaiVh, type ViecVh,
+  NHOM_VIEC, NHOM_VIEC_LABEL, VAI_VH, duongHoSoGv, gopVh, maTuan, nhomRong, ptQuaHan, vaiCua,
+  type BangVanHanhKq, type HangVh, type KhoangNgay, type NhomViec, type SoNhomVh, type SoVhGop, type VaiVh, type ViecVh,
 } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { useApi } from '../../lib/useApi.ts';
@@ -22,18 +22,20 @@ import { ptX, soX, xuatBaoCao } from './xuatV2.ts';
 import type { OXlsx } from '../../lib/xlsxDep.ts';
 
 /**
- * BẢNG VẬN HÀNH (Phân tích — mockup v32 đã duyệt #2490, spec tuyến quá hạn mục 6, N122 · N123 · N92 · N88): "ai trễ, trễ bao nhiêu" theo người, MỌI vai.
- * Dải 4 số (Đúng hạn · Trễ · Đang quá hạn · Đã xong) · bảng mỗi người một dòng (▸ tách theo vai) hai nhóm cột Hôm nay | Trong khung · hàng chân Chưa có người giữ.
- * Mặc định A–Z kiểu Việt, bấm tiêu đề cột để xếp (N123). Lọc vai / tìm người / xếp ở trình duyệt — MỘT GET khi đổi chi nhánh / khung; panel việc nạp khi mở.
+ * BẢNG VẬN HÀNH (Phân tích — mockup v40-a đã duyệt 16/12, N234 ③; nền v32 #2490, N122 · N123 · N92 · N88): việc đang tồn + quá hạn theo 5 nhóm việc, theo người, MỌI vai.
+ * Dải 3 số (Chưa làm · Quá hạn · % quá hạn, đều theo khung) · bảng mỗi người một dòng (▸ tách theo vai) hai nhóm cột "Chưa làm (quá hạn)" 5 nhóm | "Trong khung"
+ * · hàng chân Chưa có người giữ. Mặc định A–Z kiểu Việt, bấm tiêu đề cột để xếp (N123). Lọc vai / tìm người / xếp ở trình duyệt — MỘT GET khi đổi chi nhánh / khung; panel nạp khi mở.
  */
-type TabVh = 'qh' | 'tre' | 'xong';
-/** Panel đang mở: một người (id > 0), dòng không người giữ (0), hoặc Đang quá hạn cả phạm vi (null). */
-type MoPanel = { nguoi: number | null; ten: string; vai: VaiVh | null; tab: TabVh; vaiNhan?: string };
+type TabVh = 'chua' | 'qh' | 'tre' | 'xong';
+/** Panel đang mở: một người (id > 0), dòng không người giữ (0), hoặc cả phạm vi (null). `nhom` = ô Nhóm chọn sẵn (null = Mọi nhóm). */
+type MoPanel = { nguoi: number | null; ten: string; vai: VaiVh | null; tab: TabVh; nhom: NhomViec | null; vaiNhan?: string };
 type Dong = { khoa: string; h: HangVh; vai: VaiVh | null; con: boolean; s: SoVhGop };
 
-const pt = (s: SoVhGop) => (s.denHan ? Math.round((100 * s.dung) / s.denHan) : null);
+const ptChu = (s: Pick<SoVhGop, 'tre' | 'denHan'>) => { const p = ptQuaHan(s); return p == null ? null : `${Math.round(100 * p)} %`; };
 const dm = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '');
 const GACH = <span className="text-[color:var(--text-faint)]">—</span>;
+/** Tên nhóm ngắn ở thẻ 375 ("Case", "Ý thức"…). */
+const nhanNgan = (k: NhomViec) => NHOM_VIEC_LABEL[k].split(' &')[0];
 
 /** Tên người: GV → link hồ sơ GV (cùng kỳ); vai khác (TVV, BPXL, CX, Head) không có hồ sơ GV → chữ đậm. */
 function TenNguoi({ h, khoang, className = '' }: { h: Pick<HangVh, 'id' | 'ten' | 'laGv'>; khoang: KhoangNgay; className?: string }) {
@@ -49,6 +51,16 @@ function SoBam({ n, do: d = false, nhan, onClick, lon = false }: { n: number; do
       className={`${VUNG_BAM_SO} ${mauOSo(d ? 'text-bad' : '')} !no-underline hover:!underline`}>{n}</button>
   );
 }
+/** Ô nhóm (mockup `oNhom`): "6 (2)" — chưa làm bấm được + quá hạn đỏ trong ngoặc (không chỉ bằng màu); 0 mờ. */
+function SoNhom({ x, nhan, onClick }: { x: SoNhomVh; nhan: string; onClick: () => void }) {
+  if (!x.chua) return <span className="tabular-nums text-[color:var(--text-faint)]">0</span>;
+  return (
+    <button type="button" aria-haspopup="dialog" onClick={onClick} className={`${VUNG_BAM_SO} ${mauOSo('')} !no-underline hover:!underline`}
+      aria-label={x.quaHan ? t('{nhan}: {n} chưa làm, {q} quá hạn', { nhan, n: x.chua, q: x.quaHan }) : t('{nhan}: {n} chưa làm', { nhan, n: x.chua })}>
+      {x.chua}{x.quaHan > 0 && <span className="ml-1 font-semibold text-bad">({x.quaHan})</span>}
+    </button>
+  );
+}
 
 export function BangVanHanh({ branchId, khoang }: { branchId: number | null; khoang: KhoangNgay }) {
   const q = new URLSearchParams({ ...(branchId ? { cn: String(branchId) } : {}), kieu: khoang.kieu, tu: khoang.tu, den: khoang.den });
@@ -61,7 +73,7 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
   const [tach, setTach] = useState<Set<number>>(new Set());
   const [mo, setMo] = useState<MoPanel | null>(null);
   const [dangXuat, setDangXuat] = useState(false);
-  const { xep, xepDs } = useXepCot(['ten', 'qh', 'tre', 'tb', 'pt', 'xong']);
+  const { xep, xepDs } = useXepCot(['ten', ...NHOM_VIEC, 'chua', 'qh', 'pt']);
 
   const nhanKhung = khoang.kieu === 'toan-bo' ? t('Toàn bộ') : `${maTuan(khoang.tu).ma} – ${maTuan(khoang.den).ma}`;
   const boDau = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
@@ -69,7 +81,7 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
   const nguoi = (data?.hang ?? []).flatMap((h) => { const s = gopVh(h, vai); return s ? [{ h, s }] : []; })
     .filter(({ h }) => (chon ? String(h.id) === chon : !tim.trim() || boDau(h.ten).includes(boDau(tim.trim()))));
   const giaTri = (x: { s: SoVhGop }, cot: string): number | null =>
-    cot === 'qh' ? x.s.quaHan : cot === 'tre' ? x.s.tre : cot === 'tb' ? ngayTreTb(x.s) : cot === 'pt' ? (x.s.denHan ? x.s.dung / x.s.denHan : null) : cot === 'xong' ? x.s.xong : null;
+    cot === 'chua' ? x.s.chuaLam : cot === 'qh' ? x.s.quaHan : cot === 'pt' ? ptQuaHan(x.s) : (NHOM_VIEC as readonly string[]).includes(cot) ? x.s.nhom[cot as NhomViec].chua : null;
   const xepXong = xepDs(nguoi, (x) => x.h.ten, giaTri);
   const dong: Dong[] = xepXong.flatMap(({ h, s }): Dong[] => {
     const ds = vaiCua(h, vai);
@@ -77,26 +89,25 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
       ...(!vai && ds.length > 1 && tach.has(h.id) ? ds.map((v): Dong => ({ khoa: `n:${h.id}:${v}`, h, vai: v, con: true, s: gopVh(h, v)! })) : [])];
   });
 
-  /* Dải số: cộng các người (vai đang lọc). Chưa có người giữ chỉ vào Đang quá hạn khi xem mọi vai (việc chưa có vai). */
-  const tong = nguoi.reduce((a, { s }) => ({ dung: a.dung + s.dung, muon: a.muon + s.muon, chua: a.chua + s.chua, ngayTre: a.ngayTre + s.ngayTre, quaHan: a.quaHan + s.quaHan }),
-    { dung: 0, muon: 0, chua: 0, ngayTre: 0, quaHan: 0 });
-  const tre = tong.muon + tong.chua, denHan = tong.dung + tong.muon + tong.chua;
-  const chuaGiu = vai || tim.trim() || chon ? 0 : data?.chuaGiu.quaHan ?? 0;
-  const qhTong = tong.quaHan + chuaGiu;
-  const tbTong = tre ? so1Phay(tong.ngayTre / tre) : '—';
+  /* Dải số: cộng các người (vai đang lọc) + Chưa có người giữ khi xem mọi vai, không tìm (việc chưa có vai). */
+  const loc = !!(vai || tim.trim() || chon);
+  const cg = loc || !data ? { quaHan: 0, chuaLam: 0, nhom: nhomRong() } : data.chuaGiu;
+  const tong = nguoi.reduce((a, { s }) => ({ chua: a.chua + s.chuaLam, qh: a.qh + s.quaHan, tre: a.tre + s.tre, den: a.den + s.denHan, muon: a.muon + s.muon }),
+    { chua: cg.chuaLam, qh: cg.quaHan, tre: 0, den: 0, muon: 0 });
 
-  const moPanel = (h: HangVh | null, v: VaiVh | null, tab: TabVh, id: number | null = h?.id ?? null) => setMo({ nguoi: id, ten: h?.ten ?? '', vai: v, tab, vaiNhan: v ?? (h ? vaiCua(h, vai).join(' · ') : undefined) });
+  const moPanel = (h: HangVh | null, v: VaiVh | null, tab: TabVh, nhom: NhomViec | null = null, id: number | null = h?.id ?? null) =>
+    setMo({ nguoi: id, ten: h?.ten ?? '', vai: v, tab, nhom, vaiNhan: v ?? (h ? vaiCua(h, vai).join(' · ') : undefined) });
+  const moChuaGiu = (tab: TabVh, nhom: NhomViec | null = null) => setMo({ nguoi: 0, ten: t('Chưa có người giữ'), vai: null, tab, nhom });
   const doiTach = (id: number) => setTach((s) => { const x = new Set(s); if (x.has(id)) x.delete(id); else x.add(id); return x; });
 
-  const NHOM_HN = t('Hôm nay'), NHOM_K = `${t('Trong khung')} · ${nhanKhung}`;
+  const NHOM_CL = t('Chưa làm (quá hạn)'), NHOM_K = t('Trong khung');
   const cot: CotBang[] = [
-    { key: 'ten', nhan: t('Người'), kieu: 'ten', rong: 174 },   // `deu`: rộng chia tỉ lệ hết bề ngang → 1440 ra 260 · 150 · ~196 như mockup
-    { key: 'vai', nhan: t('Vai'), kieu: 'chu', rong: 100 },
-    { key: 'qh', nhan: t('Đang quá hạn'), dv: t('việc'), kieu: 'so', nhom: NHOM_HN, tach: true, rong: 130 },
-    { key: 'tre', nhan: t('Trễ'), dv: t('lần'), kieu: 'so', nhom: NHOM_K, tach: true, rong: 130 },
-    { key: 'tb', nhan: t('Ngày trễ TB'), dv: t('ngày'), kieu: 'so', nhom: NHOM_K, rong: 130 },
-    { key: 'pt', nhan: t('% đúng hạn'), dv: t('đúng / đến hạn'), kieu: 'so', nhom: NHOM_K, rong: 130 },
-    { key: 'xong', nhan: t('Đã xong'), dv: t('việc'), kieu: 'so', nhom: NHOM_K, rong: 130 },
+    { key: 'ten', nhan: t('Người'), kieu: 'ten', rong: 200 },   // `deu`: rộng chia tỉ lệ hết bề ngang
+    { key: 'vai', nhan: t('Vai'), kieu: 'chu', rong: 104 },
+    ...NHOM_VIEC.map((k, i): CotBang => ({ key: k, nhan: NHOM_VIEC_LABEL[k], kieu: 'so', nhom: NHOM_CL, tach: i === 0, rong: 112 })),
+    { key: 'chua', nhan: t('Chưa làm'), kieu: 'so', nhom: NHOM_K, tach: true, rong: 96 },
+    { key: 'qh', nhan: t('Quá hạn'), kieu: 'so', nhom: NHOM_K, rong: 96 },
+    { key: 'pt', nhan: t('% quá hạn'), dv: t('trễ / tới hạn'), kieu: 'so', nhom: NHOM_K, rong: 104 },
   ];
   const oCua = (d: Dong, c: CotBang): ReactNode => {
     const { h, s } = d;
@@ -117,17 +128,19 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
       }
       case 'vai': return d.con ? <span className="font-semibold text-[color:var(--text)]"><span aria-hidden className="mr-1.5 font-normal text-[color:var(--text-faint)]">└</span>{d.vai}</span>
         : <span className="text-[color:var(--text-dim)]">{vaiCua(h, vai).join(' · ')}</span>;
-      case 'qh': return <SoBam n={s.quaHan} do nhan={t('{ai}: {n} việc đang quá hạn', { ai, n: s.quaHan })} onClick={() => moPanel(h, d.vai, 'qh')} />;
-      case 'tre': return <SoBam n={s.tre} nhan={t('{ai}: trễ {n} lần', { ai, n: s.tre })} onClick={() => moPanel(h, d.vai, 'tre')} />;
-      case 'tb': { const x = ngayTreTb(s); return x == null ? GACH : <span className="font-semibold tabular-nums text-[color:var(--text)]">{so1Phay(x)}</span>; }
-      /* % + phân số mờ dưới trong CÙNG ô (mockup `.pt-o`): hàng giữ 52 px như mockup. */
-      case 'pt': { const p = pt(s); return p == null ? GACH : <span className="inline-grid leading-tight tabular-nums"><span className="font-semibold text-[color:var(--text)]">{p} %</span><small className="text-xs text-[color:var(--text-faint)]">{s.dung}/{s.denHan}</small></span>; }
-      case 'xong': return <SoBam n={s.xong} nhan={t('{ai}: {n} việc đã xong', { ai, n: s.xong })} onClick={() => moPanel(h, d.vai, 'xong')} />;
-      default: return null;
+      case 'chua': return <SoBam n={s.chuaLam} nhan={t('{ai}: {n} việc chưa làm', { ai, n: s.chuaLam })} onClick={() => moPanel(h, d.vai, 'chua')} />;
+      case 'qh': return <SoBam n={s.quaHan} do nhan={t('{ai}: {n} việc quá hạn', { ai, n: s.quaHan })} onClick={() => moPanel(h, d.vai, 'qh')} />;
+      /* % + phân số mờ dưới trong CÙNG ô (mockup `.pt-o`); bấm % không có — số trễ mở qua tab Trễ của panel người. */
+      case 'pt': { const p = ptChu(s); return p == null ? GACH : <span className="inline-grid leading-tight tabular-nums"><span className="font-semibold text-[color:var(--text)]">{p}</span><small className="text-xs text-[color:var(--text-faint)]">{s.tre}/{s.denHan}</small></span>; }
+      default: {
+        const k = c.key as NhomViec;
+        return <SoNhom x={s.nhom[k]} nhan={`${ai} · ${NHOM_VIEC_LABEL[k]}`} onClick={() => moPanel(h, d.vai, 'chua', k)} />;
+      }
     }
   };
 
-  const hangChan = chuaGiu > 0 && !dienThoai ? (
+  const coChuaGiu = !loc && (data?.chuaGiu.chuaLam ?? 0) > 0;
+  const hangChan = coChuaGiu && !dienThoai ? (
     <tr className="tong">
       <OBang c={cot[0]}>
         <span className="inline-flex items-center gap-1.5"><span aria-hidden className="inline-block w-5" />
@@ -135,30 +148,37 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
             <span className="text-xs text-[color:var(--text-faint)]" data-phu-odiem="">{t('chưa phân công — Head giao người')}</span></span></span>
       </OBang>
       <OBang c={cot[1]} />
-      <OBang c={cot[2]}><SoBam n={chuaGiu} do nhan={t('{n} việc đang quá hạn chưa có người giữ', { n: chuaGiu })} onClick={() => setMo({ nguoi: 0, ten: t('Chưa có người giữ'), vai: null, tab: 'qh' })} /></OBang>
-      {cot.slice(3).map((c) => <OBang key={c.key} c={c}>{GACH}</OBang>)}
+      {NHOM_VIEC.map((k, i) => <OBang key={k} c={cot[2 + i]}><SoNhom x={cg.nhom[k]} nhan={`${t('Chưa có người giữ')} · ${NHOM_VIEC_LABEL[k]}`} onClick={() => moChuaGiu('chua', k)} /></OBang>)}
+      <OBang c={cot[7]}><SoBam n={cg.chuaLam} nhan={t('{n} việc chưa có người giữ', { n: cg.chuaLam })} onClick={() => moChuaGiu('chua')} /></OBang>
+      <OBang c={cot[8]}><SoBam n={cg.quaHan} do nhan={t('{n} việc quá hạn chưa có người giữ', { n: cg.quaHan })} onClick={() => moChuaGiu('qh')} /></OBang>
+      <OBang c={cot[9]}>{GACH}</OBang>
     </tr>
   ) : null;
 
-  /* 375 (mockup B1): thẻ = tên · vai · "% đúng hạn" phải; 4 số dưới (nhãn ở hàng nút xếp trên danh sách). */
-  const O4 = 'grid grid-cols-[1.3fr_.8fr_1.2fr_1fr] gap-2';
-  const theRieng = (d: Dong): ReactNode => {
-    const p = pt(d.s);
-    return (
-      <div className="grid gap-2">
-        <div className="flex min-w-0 items-baseline gap-2">
-          <TenNguoi h={d.h} khoang={khoang} className="min-w-0 truncate" />
-          <span className="text-[13px] text-[color:var(--text-dim)]">{vaiCua(d.h, vai).join(' · ')}</span>
-          <span className="ml-auto whitespace-nowrap text-[14px] font-semibold tabular-nums text-[color:var(--text)]">{p == null ? '—' : `${p} %`} <small className="text-[13px] font-normal text-[color:var(--text-faint)]">{t('đúng hạn')}</small></span>
-        </div>
-        <div className={O4}>{['qh', 'tre', 'tb', 'xong'].map((k) => <span key={k} className="inline-flex h-9 items-center pl-1.5">{oCua(d, cot.find((c) => c.key === k)!)}</span>)}</div>
+  /* 375 (mockup ma1): thẻ = tên · vai / ba số Chưa làm · Quá hạn · % / dòng nhóm có việc ("Chấm bài 6 (2) · Case 3 (1)…", nhóm 0 ẩn). */
+  const O3 = 'grid grid-cols-3 gap-2';
+  const dongNhom375 = (x: Record<NhomViec, SoNhomVh>, bam: (k: NhomViec) => void, ai: string) => {
+    const co = NHOM_VIEC.filter((k) => x[k].chua);
+    return co.length ? (
+      <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] text-[color:var(--text-dim)]">
+        {co.map((k) => <span key={k} className="inline-flex items-center gap-1">{nhanNgan(k)} <SoNhom x={x[k]} nhan={`${ai} · ${NHOM_VIEC_LABEL[k]}`} onClick={() => bam(k)} /></span>)}
       </div>
-    );
+    ) : null;
   };
+  const theRieng = (d: Dong): ReactNode => (
+    <div className="grid gap-1.5">
+      <div className="flex min-w-0 items-baseline gap-2">
+        <TenNguoi h={d.h} khoang={khoang} className="min-w-0 truncate" />
+        <span className="text-[13px] text-[color:var(--text-dim)]">{vaiCua(d.h, vai).join(' · ')}</span>
+      </div>
+      <div className={O3}>{['chua', 'qh', 'pt'].map((k) => <span key={k} className="inline-flex h-9 items-center pl-1.5">{oCua(d, cot.find((c) => c.key === k)!)}</span>)}</div>
+      {dongNhom375(d.s.nhom, (k) => moPanel(d.h, d.vai, 'chua', k), d.h.ten)}
+    </div>
+  );
   const hangXep375 = (
-    <div className={`${O4} border-t px-3 py-2`} style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
-      {([['qh', t('Đang quá hạn'), t('hôm nay')], ['tre', t('Trễ'), t('lần')], ['tb', t('Ngày trễ TB'), t('ngày')], ['xong', t('Đã xong'), t('việc')]] as const).map(([k, n, p]) => (
-        <NutXep key={k} nhan={n} phu={p} dang={xep.cot === k} chieu={xep.chieu} onClick={() => xep.onXep(k)}
+    <div className={`${O3} border-t px-3 py-2`} style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
+      {([['chua', t('Chưa làm')], ['qh', t('Quá hạn')], ['pt', t('% quá hạn')]] as const).map(([k, n]) => (
+        <NutXep key={k} nhan={n} phu={t('trong khung')} dang={xep.cot === k} chieu={xep.chieu} onClick={() => xep.onXep(k)}
           className="min-h-11 content-center justify-items-start text-left text-xs font-semibold text-[color:var(--text-dim)]" />
       ))}
     </div>
@@ -168,18 +188,22 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
     if (!data) return;
     setDangXuat(true);
     try {
-      const dongX = (ten: string, v: string, s: SoVhGop): OXlsx[] => [ten, v, soX(s.quaHan, 'chua-dat'), s.tre, ngayTreTb(s) == null ? '—' : Math.round(ngayTreTb(s)! * 10) / 10, ptX(s.dung, s.denHan), s.dung, s.denHan, s.xong];
+      /* Mỗi nhóm hai cột số (Chưa làm · Quá hạn) — Excel lọc / cộng được, không chuỗi "6 (2)". */
+      const soNhom = (x: Record<NhomViec, SoNhomVh>): OXlsx[] => NHOM_VIEC.flatMap((k) => [x[k].chua, soX(x[k].quaHan, 'chua-dat')]);
+      const dongX = (ten: string, v: string, s: SoVhGop): OXlsx[] => [ten, v, ...soNhom(s.nhom), s.chuaLam, soX(s.quaHan, 'chua-dat'), ptX(s.tre, s.denHan), s.tre, s.denHan];
       const hang: OXlsx[][] = [];
       for (const { h, s } of xepXong) {
         hang.push(dongX(h.ten, vaiCua(h, vai).join(' · '), s));
         if (!vai && vaiCua(h).length > 1) for (const v of vaiCua(h)) hang.push(dongX(`    ${v}`, v, gopVh(h, v)!));
       }
-      if (chuaGiu) hang.push([t('Chưa có người giữ'), '', soX(chuaGiu, 'chua-dat'), '—', '—', '—', '', '', '—']);
-      hang.push([t('Tổng'), '', qhTong, tre, tre ? Math.round((tong.ngayTre / tre) * 10) / 10 : '—', ptX(tong.dung, denHan), tong.dung, denHan, tong.dung + tong.muon]);
+      if (coChuaGiu) hang.push([t('Chưa có người giữ'), '', ...soNhom(cg.nhom), cg.chuaLam, soX(cg.quaHan, 'chua-dat'), '—', '', '']);
+      const nhomTong = nhomRong();
+      for (const x of [...nguoi.map(({ s }) => s.nhom), cg.nhom]) for (const k of NHOM_VIEC) { nhomTong[k].chua += x[k].chua; nhomTong[k].quaHan += x[k].quaHan; }
+      hang.push([t('Tổng'), '', ...soNhom(nhomTong), tong.chua, tong.qh, ptX(tong.tre, tong.den), tong.tre, tong.den]);
       xuatBaoCao({ bao: t('Bảng vận hành'), cn: data.cn == null ? null : data.tenChiNhanh, ct: null, khoang, homNay }, [{
         ten: t('Bảng vận hành'), tong: [hang.length - 1],
-        dau: [[t('Người'), t('Vai'), t('Hôm nay'), nhanKhung, null, null, null, null, null],
-          [null, null, t('Đang quá hạn'), t('Trễ (lần)'), t('Ngày trễ TB'), t('% đúng hạn'), t('Đúng hạn'), t('Đến hạn'), t('Đã xong')]],
+        dau: [[t('Người'), t('Vai'), ...NHOM_VIEC.flatMap((k) => [NHOM_VIEC_LABEL[k], null]), `${t('Trong khung')} · ${nhanKhung}`, null, null, null, null],
+          [null, null, ...NHOM_VIEC.flatMap(() => [t('Chưa làm'), t('Quá hạn')]), t('Chưa làm'), t('Quá hạn'), t('% quá hạn'), t('Trễ'), t('Tới hạn')]],
         hang,
       }]);
     } finally { setDangXuat(false); }
@@ -187,17 +211,20 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
 
   const cachTinh = (
     <dl className="m-0 grid grid-cols-[112px_minmax(0,1fr)] gap-x-3 gap-y-1.5 max-sm:grid-cols-1">
-      {([[t('Tính cho ai'), t('Người phụ trách việc lúc đến hạn, theo vai người đó lúc giữ việc.')],
-        [t('Đúng hạn'), t('Xong trước hoặc đúng ngày hạn. % = đúng hạn / việc đến hạn trong khung.')],
-        [t('Trễ'), t('Việc đến hạn trong khung mà xong sau hạn hoặc chưa xong — việc chưa xong cũng nằm trong Đang quá hạn.')],
-        [t('Ngày trễ TB'), t('Tổng ngày trễ ÷ số lần trễ. Mỗi lần: từ hạn tới ngày xong; chưa xong thì tới hôm nay.')],
-        [t('Đang quá hạn'), t('Việc chưa xong đã qua hạn, tính tới hôm nay (không theo khung).')],
+      {([[t('Tính cho ai'), t('Người đang giữ việc, theo vai người đó giữ việc.')],
+        [t('Năm nhóm'), t('Như các tab Công việc. Báo cáo PH tính ở Vận hành.')],
+        [t('Chưa làm'), t('Việc hạn trong khung chưa xong + việc quá hạn từ trước khung còn mở. Số đỏ trong ngoặc = đã qua hạn.')],
+        [t('Quá hạn'), t('Phần đã qua hạn của số Chưa làm.')],
+        [t('% quá hạn'), t('(Làm muộn + đang quá hạn) ÷ việc tới hạn trong khung. Không có việc tới hạn: —.')],
         [t('Không tính'), t('HV vắng, việc huỷ, HV nghỉ trước hạn — như tab Giáo viên.')]] as const).map(([a, b]) => (
         <div key={a} className="contents"><dt className="font-semibold text-[color:var(--text)]">{a}</dt><dd className="m-0">{b}</dd></div>
       ))}
     </dl>
   );
-  const coSo = (data?.hang.length ?? 0) > 0 || (data?.chuaGiu.quaHan ?? 0) > 0;
+  const coSo = (data?.hang.length ?? 0) > 0 || (data?.chuaGiu.chuaLam ?? 0) > 0;
+  const soBamDai = (n: number, d: boolean, nhan: string, tab: TabVh) => (n
+    ? <button type="button" aria-haspopup="dialog" aria-label={nhan} onClick={() => setMo({ nguoi: null, ten: '', vai, tab, nhom: null })}
+      className={`${VUNG_BAM_SO} ${mauOSo(d ? 'text-bad' : '')} !no-underline hover:!underline`}>{n}</button> : 0);
 
   return (
     <div className="space-y-3">
@@ -212,27 +239,27 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
             ds={(data?.hang ?? []).map((h) => ({ gt: String(h.id), ten: h.ten, phu: vaiCua(h).join(' · ') || undefined }))} />
         </span>
       </VaoHangLoc>
-      {mo && <PanelVanHanh q={q} mo={mo} gv={new Set((data?.hang ?? []).filter((h) => h.laGv).map((h) => h.id))} nhanKhung={nhanKhung} cnTen={data?.tenChiNhanh ?? null} khoang={khoang} onDong={() => setMo(null)} />}
+      {mo && <PanelVanHanh key={`${mo.nguoi}:${mo.vai}:${mo.tab}:${mo.nhom}`} q={q} mo={mo} gv={new Set((data?.hang ?? []).filter((h) => h.laGv).map((h) => h.id))} nhanKhung={nhanKhung}
+        cnTen={data?.tenChiNhanh ?? null} khoang={khoang} onDong={() => setMo(null)} />}
       {error ? (
         <div role="alert"><ErrorState message={t('Không tải được Bảng vận hành')} hint={`${error.message}${error.hint ? ` · ${error.hint}` : ''} · ${t('Bộ lọc đang chọn vẫn giữ.')}`} status={error.status} onRetry={reload} /></div>
       ) : loading || !data ? (
         <div role="status" aria-busy="true" aria-label={t('Đang tải Bảng vận hành')}><Skeleton rows={8} /></div>
       ) : (
         <>
-          <DaiChiSo cot={4} ds={[
-            { ten: t('Đúng hạn'), ky: t('trong khung'), gt: denHan ? `${Math.round((100 * tong.dung) / denHan)} %` : '—', mau: t('{a}/{b} việc đến hạn', { a: tong.dung, b: denHan }) },
-            { ten: t('Trễ'), ky: t('trong khung'), gt: tre, nho: t('lần'), mau: t('{n} người · TB {tb} ngày', { n: nguoi.filter(({ s }) => s.tre).length, tb: tbTong }) },
-            { ten: t('Đang quá hạn'), ky: t('hôm nay'),
-              gt: qhTong ? <button type="button" aria-haspopup="dialog" aria-label={t('{n} việc đang quá hạn — xem theo người', { n: qhTong })}
-                onClick={() => setMo({ nguoi: null, ten: '', vai, tab: 'qh' })} className={`${VUNG_BAM_SO} ${mauOSo('text-bad')} !no-underline hover:!underline`}>{qhTong}</button> : 0,
-              nho: t('việc'), mau: [t('{n} người', { n: nguoi.filter(({ s }) => s.quaHan).length }), chuaGiu ? t('{n} chưa có người giữ', { n: chuaGiu }) : null].filter(Boolean).join(' · ') },
-            { ten: t('Đã xong'), ky: t('trong khung'), gt: tong.dung + tong.muon, nho: t('việc'), mau: t('{n} xong sau hạn', { n: tong.muon }) },
+          <DaiChiSo cot={3} ds={[
+            { ten: t('Chưa làm'), ky: t('trong khung'), gt: soBamDai(tong.chua, false, t('{n} việc chưa làm — xem theo người', { n: tong.chua }), 'chua'), nho: t('việc'),
+              mau: [t('{n} người', { n: nguoi.filter(({ s }) => s.chuaLam).length }), cg.chuaLam ? t('{n} chưa có người giữ', { n: cg.chuaLam }) : null].filter(Boolean).join(' · ') },
+            { ten: t('Quá hạn'), ky: t('trong khung'), gt: soBamDai(tong.qh, true, t('{n} việc quá hạn — xem theo người', { n: tong.qh }), 'qh'), nho: t('việc'),
+              mau: t('{n} người', { n: nguoi.filter(({ s }) => s.quaHan).length }) },
+            { ten: t('% quá hạn'), ky: t('trong khung'), gt: ptChu({ tre: tong.tre, denHan: tong.den }) ?? '—',
+              mau: t('{a} / {b} việc tới hạn · {m} làm muộn', { a: tong.tre, b: tong.den, m: tong.muon }) },
           ]} />
           <section className="card overflow-clip">
             <DauThe ten={t('Bảng vận hành')} phu={t('{n} người', { n: nguoi.length })} cachTinh={cachTinh} />
             {!coSo ? <RongDau chu={t('Chi nhánh chưa có bài / việc có hạn nào trong khung này.')} nut={<NutXemToanBo />} />
               : !nguoi.length && !hangChan ? (
-                <RongDau chu={vai ? t('Không có việc có hạn nào của {vai} trong {khung}.', { vai, khung: nhanKhung }) : t('Không ai khớp "{q}"', { q: tim || '' })}
+                <RongDau chu={vai ? t('Không có việc nào của {vai} trong {khung}.', { vai, khung: nhanKhung }) : t('Không ai khớp "{q}"', { q: tim || '' })}
                   nut={<button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => { setVai(null); setTim(''); setChon(''); }}>{vai ? t('Mọi vai') : t('Xoá lọc')}</button>} />
               ) : (
                 <>
@@ -241,11 +268,15 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
                     <Bang ten={t('Bảng vận hành — mỗi người một dòng')} cot={cot} hang={dong} khoa={(d) => d.khoa} oCua={oCua} theRieng={theRieng} deu khung={false}
                       xep={xep} cuoi={hangChan ?? undefined} lopHang={(d) => (d.con ? 'hang-con' : '')} />
                   </div>
-                  {dienThoai && chuaGiu > 0 && (
-                    <div className="flex min-h-[44px] items-center justify-between gap-2 border-t px-3" style={{ borderColor: 'var(--line)' }}>
+                  {dienThoai && coChuaGiu && (
+                    <div className="grid gap-1.5 border-t px-3 py-2.5" style={{ borderColor: 'var(--line)' }}>
                       <span className="italic text-[color:var(--text-dim)]">{t('Chưa có người giữ')}</span>
-                      <span className="text-[13px] text-[color:var(--text-dim)]"><SoBam n={chuaGiu} do nhan={t('{n} việc đang quá hạn chưa có người giữ', { n: chuaGiu })}
-                        onClick={() => setMo({ nguoi: 0, ten: t('Chưa có người giữ'), vai: null, tab: 'qh' })} /> {t('việc quá hạn')}</span>
+                      <div className={O3}>
+                        <span className="inline-flex h-9 items-center pl-1.5"><SoBam n={cg.chuaLam} nhan={t('{n} việc chưa có người giữ', { n: cg.chuaLam })} onClick={() => moChuaGiu('chua')} /></span>
+                        <span className="inline-flex h-9 items-center pl-1.5"><SoBam n={cg.quaHan} do nhan={t('{n} việc quá hạn chưa có người giữ', { n: cg.quaHan })} onClick={() => moChuaGiu('qh')} /></span>
+                        <span className="inline-flex h-9 items-center pl-1.5">{GACH}</span>
+                      </div>
+                      {dongNhom375(cg.nhom, (k) => moChuaGiu('chua', k), t('Chưa có người giữ'))}
                     </div>
                   )}
                 </>
@@ -258,18 +289,22 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
 }
 
 /**
- * PANEL VIỆC (mockup v32 A3 / A4 / A5 / B2): một người — tab Đang quá hạn · Trễ · Đã xong (mở sẵn tab của ô), nhóm theo vai; Đang quá hạn cả phạm vi — nhóm theo người
- * (nhiều việc trước), cuối "Chưa có người giữ". Mỗi dòng: Việc › (đổi trang tới việc) · Học viên · lớp · Hạn · Xong · Trễ. Nạp MỘT lần khi mở; đổi tab không gọi lại.
+ * PANEL VIỆC (mockup v40-a A3 / A4 / ma2, nền v32): một người — tab Chưa làm · Quá hạn · Trễ · Đã xong (mở sẵn tab của ô), ô Nhóm chọn sẵn nhóm của ô; cả phạm vi /
+ * Chưa có người giữ — "Chưa làm" hoặc "Quá hạn" · trong khung, nhóm theo người (nhiều việc trước), cuối "Chưa có người giữ". Mỗi dòng: Việc › (đổi trang tới việc) ·
+ * Học viên · lớp · Hạn · Tình trạng (Trễ / Đã xong: Xong · Trễ). Nạp MỘT lần khi mở; đổi tab / nhóm không gọi lại.
  */
 function PanelVanHanh({ q, mo, gv, nhanKhung, cnTen, khoang, onDong }: { q: URLSearchParams; mo: MoPanel; gv: ReadonlySet<number>; nhanKhung: string; cnTen: string | null; khoang: KhoangNgay; onDong: () => void }) {
   const dienThoai = useDienThoai();
   const ca = mo.nguoi == null;
+  const motNguoi = !ca && mo.nguoi !== 0;
   const nguon = `/phan-tich/van-hanh/viec?${q}${ca ? '' : `&nguoi=${mo.nguoi}`}`;
   const { data, loading, error, reload } = useApi<{ rows: ViecVh[] }>(nguon, [nguon]);
   const [tab, setTab] = useState<TabVh>(mo.tab);
-  const rows = (data?.rows ?? []).filter((r) => !mo.vai || r.vai === mo.vai);
-  const theoTab = (k: TabVh) => rows.filter((r) => (k === 'qh' ? r.trangThai === 'chua' : r.trongKhung && (k === 'tre' ? r.trangThai !== 'dung' : r.trangThai !== 'chua')));
-  const ds = ca || mo.nguoi === 0 ? theoTab('qh') : theoTab(tab);
+  const [nhomLoc, setNhomLoc] = useState<NhomViec | null>(mo.nhom);
+  const rows = (data?.rows ?? []).filter((r) => (!mo.vai || r.vai === mo.vai) && (!nhomLoc || r.nhom === nhomLoc));
+  const theoTab = (k: TabVh) => rows.filter((r) => (k === 'chua' ? r.trangThai === 'chua' || r.trangThai === 'toi' : k === 'qh' ? r.trangThai === 'chua'
+    : r.trongKhung && (k === 'tre' ? r.trangThai === 'muon' || r.trangThai === 'chua' : r.trangThai === 'dung' || r.trangThai === 'muon')));
+  const ds = theoTab(tab);
   /* Nhóm: một người → theo vai (thứ tự cột vai); cả phạm vi → theo người (nhiều việc trước), cuối Chưa có người giữ. */
   const nhom = new Map<string, ViecVh[]>();
   for (const r of ds) { const k = ca ? (r.nguoiTen ?? '') : (r.vai ?? ''); (nhom.get(k) ?? nhom.set(k, []).get(k)!).push(r); }
@@ -292,45 +327,62 @@ function PanelVanHanh({ q, mo, gv, nhanKhung, cnTen, khoang, onDong }: { q: URLS
       {r.lop && <small className="truncate text-xs text-[color:var(--text-faint)]">{r.lop}</small>}
     </span>
   );
+  /* Tình trạng việc chưa làm (mockup `tinhO`): "quá n ngày" đỏ · "còn n ngày" / "hôm nay" vàng khi ≤ 2 ngày · còn lại mờ — chữ, không chỉ màu. */
+  const tinhO = (r: ViecVh) => (r.trangThai === 'chua' ? <span className="font-semibold tabular-nums text-bad">{t('quá {n} ngày', { n: r.treNgay })}</span>
+    : -r.treNgay <= 2 ? <span className="font-semibold tabular-nums text-[color:var(--warn)]">{r.treNgay ? t('còn {n} ngày', { n: -r.treNgay }) : t('hôm nay')}</span>
+    : <span className="tabular-nums text-[color:var(--text-dim)]">{t('còn {n} ngày', { n: -r.treNgay })}</span>);
   const treO = (r: ViecVh) => (r.trangThai === 'dung' ? <span className="font-semibold text-ok">{t('Đúng hạn')}</span>
     : <span className={`tabular-nums ${r.xongLuc ? '' : 'font-semibold text-bad'}`}>{t('{n} ngày', { n: r.treNgay })}</span>);
-  const cot: CotSo[] = ca || mo.nguoi === 0
-    ? [{ key: 'viec', nhan: t('Việc'), rong: 230 }, { key: 'hv', nhan: t('Học viên · lớp'), can: 'trai', rong: 190 }, { key: 'han', nhan: t('Hạn'), can: 'trai', rong: 90 }, { key: 'tre', nhan: t('Quá hạn'), can: 'phai' }]
+  const viecMo = tab === 'chua' || tab === 'qh';
+  const cot: CotSo[] = viecMo
+    ? [{ key: 'viec', nhan: t('Việc'), rong: 230 }, { key: 'hv', nhan: t('Học viên · lớp'), can: 'trai', rong: 190 }, { key: 'han', nhan: t('Hạn'), can: 'trai', rong: 90 }, { key: 'tinh', nhan: t('Tình trạng'), can: 'phai' }]
     : [{ key: 'viec', nhan: t('Việc'), rong: 230 }, { key: 'hv', nhan: t('Học viên · lớp'), can: 'trai', rong: 170 }, { key: 'han', nhan: t('Hạn'), can: 'trai', rong: 76 },
       { key: 'xong', nhan: t('Xong'), can: 'trai' }, { key: 'tre', nhan: t('Trễ'), can: 'phai', rong: 84 }];
-  const o = ({ r }: { r: ViecVh }, c: CotSo): ReactNode => (c.key === 'viec' ? <span className="grid leading-tight">{tenViec(r)}{ca && r.vai && <small className="text-xs text-[color:var(--text-faint)]">{r.vai}</small>}</span>
+  const o = ({ r }: { r: ViecVh }, c: CotSo): ReactNode => (c.key === 'viec' ? <span className="grid leading-tight">{tenViec(r)}{(ca || motNguoi) && r.vai && <small className="text-xs text-[color:var(--text-faint)]">{r.vai}</small>}</span>
     : c.key === 'hv' ? hv(r) : c.key === 'han' ? <span className="tabular-nums text-[color:var(--text-dim)]">{dm(r.han)}</span>
+    : c.key === 'tinh' ? tinhO(r)
     : c.key === 'xong' ? (r.xongLuc ? <span className="tabular-nums text-[color:var(--text-dim)]">{dm(r.xongLuc)}</span> : <span className="font-semibold text-bad">{t('Chưa xong')}</span>)
     : treO(r));
 
   const soTab = (k: TabVh) => (data ? theoTab(k).length : null);
-  const tieu = ca ? t('Đang quá hạn · hôm nay') : mo.nguoi === 0 ? t('Chưa có người giữ') : mo.ten;
+  const nhanTab: Record<TabVh, string> = { chua: t('Chưa làm'), qh: t('Quá hạn'), tre: t('Trễ'), xong: t('Đã xong') };
+  const tieu = ca ? `${nhanTab[tab]} · ${t('trong khung')}` : mo.nguoi === 0 ? t('Chưa có người giữ') : mo.ten;
+  const rongChu = tab === 'chua' ? t('Không có việc chưa làm nào.') : tab === 'qh' ? t('Không còn việc nào quá hạn.') : tab === 'tre' ? t('Không có lần trễ nào trong khung.') : t('Chưa có việc nào xong trong khung.');
   return (
     <KhungPanel tieuDe={tieu} rong="so720" onDong={onDong}
       dau={{
-        tieu: ca || !mo.nguoi || !gv.has(mo.nguoi) ? <span className="min-w-0">{tieu}</span> : <Link to={duongHoSoGv(mo.nguoi, khoang, null)} className="ten-ho-so min-w-0">{mo.ten}</Link>,
-        dong2: ca || mo.nguoi === 0
+        tieu: !motNguoi || !gv.has(mo.nguoi!) ? <span className="min-w-0">{tieu}</span> : <Link to={duongHoSoGv(mo.nguoi!, khoang, null)} className="ten-ho-so min-w-0">{mo.ten}</Link>,
+        dong2: !motNguoi
           ? [data ? t('{n} việc · {g} người', { n: ds.length, g: [...nhom.keys()].filter(Boolean).length }) : null, cnTen, ca ? t('người nhiều việc nhất trước') : null]
           : [mo.vaiNhan ?? mo.vai ?? null, `${nhanKhung}${cnTen ? ` · ${cnTen}` : ''}`],
       }}
-      tabs={ca || mo.nguoi === 0 ? undefined : (
+      tabs={!motNguoi ? undefined : (
         <HangTab<TabVh> ariaLabel={t('Việc của {ten}', { ten: mo.ten })} panelId="pt-vh-viec" value={tab} onChange={setTab}
-          tabs={[{ key: 'qh', label: t('Đang quá hạn'), badge: soTab('qh') ? { so: soTab('qh')!, n: soTab('qh')!, quaHan: soTab('qh')!, ganHan: 0 } : null, so: soTab('qh') ? null : soTab('qh') },
-            { key: 'tre', label: t('Trễ'), so: soTab('tre') }, { key: 'xong', label: t('Đã xong'), so: soTab('xong') }]} />
+          tabs={[{ key: 'chua', label: nhanTab.chua, so: soTab('chua') },
+            { key: 'qh', label: nhanTab.qh, badge: soTab('qh') ? { so: soTab('qh')!, n: soTab('qh')!, quaHan: soTab('qh')!, ganHan: 0 } : null, so: soTab('qh') ? null : soTab('qh') },
+            { key: 'tre', label: nhanTab.tre, so: soTab('tre') }, { key: 'xong', label: nhanTab.xong, so: soTab('xong') }]} />
       )}
-      vungTab={ca || mo.nguoi === 0 ? undefined : { id: 'pt-vh-viec', nhan: tab === 'qh' ? t('Đang quá hạn') : tab === 'tre' ? t('Trễ') : t('Đã xong') }}>
+      vungTab={!motNguoi ? undefined : { id: 'pt-vh-viec', nhan: nhanTab[tab] }}>
+      {/* Ô Nhóm (mockup `.pn-loc`): chọn sẵn nhóm của ô bấm, "Mọi nhóm" bỏ lọc — lọc trên dữ liệu đã nạp. */}
+      <div className="flex items-center gap-2 border-b px-4 py-2 text-[13px] text-[color:var(--text-dim)] sm:px-5" style={{ borderColor: 'var(--line)' }}>
+        <span>{t('Nhóm')}</span>
+        <OChon className="w-[200px] max-sm:min-h-11 max-sm:flex-1" aria-label={t('Nhóm')} dangLoc={!!nhomLoc} value={nhomLoc ?? ''} onChange={(e) => setNhomLoc((e.target.value || null) as NhomViec | null)}>
+          <option value="">{t('Mọi nhóm')}</option>
+          {NHOM_VIEC.map((k) => <option key={k} value={k}>{NHOM_VIEC_LABEL[k]}</option>)}
+        </OChon>
+      </div>
       {error ? <div className="px-4 pt-3 sm:px-5"><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></div>
         : loading || !data ? <div className="px-4 pt-3 sm:px-5"><Skeleton rows={6} /></div>
-        : !phang.length ? <p className="m-0 px-4 py-4 text-sm text-[color:var(--text-dim)] sm:px-5">{tab === 'qh' || ca ? t('Không còn việc nào đang quá hạn.') : tab === 'tre' ? t('Không có lần trễ nào trong khung.') : t('Chưa có việc nào xong trong khung.')}</p>
+        : !phang.length ? <p className="m-0 px-4 py-4 text-sm text-[color:var(--text-dim)] sm:px-5">{rongChu}</p>
         : dienThoai ? (
           <ul className="m-0 list-none p-0">
             {phang.map(({ r, dau }) => (
               <li key={r.khoa}>
                 {dau != null && <div className="px-4 py-2 text-[13px] font-semibold" style={{ background: 'var(--surface-2)' }}>{nhanNhom(dau)}</div>}
                 <div className={`grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 px-4 py-2.5 text-[14px] ${dau != null ? '' : 'border-t'}`} style={{ borderColor: 'var(--line)' }}>
-                  {tenViec(r)}<span className="self-center whitespace-nowrap text-[13px]">{treO(r)}</span>
+                  {tenViec(r)}<span className="self-center whitespace-nowrap text-[13px]">{viecMo ? tinhO(r) : treO(r)}</span>
                   <span className="col-span-2 text-[13px] text-[color:var(--text)]">{r.hocVien ? <Link to={`/hoc-vien/${r.hocVien.id}`} className="ten-hv">{r.hocVien.ten}</Link> : t('Cả lớp')}{r.lop ? ` · ${r.lop}` : ''}</span>
-                  <span className="col-span-2 text-xs tabular-nums text-[color:var(--text-faint)]">{t('Hạn {ngay}', { ngay: dm(r.han) })} · {r.xongLuc ? t('xong {ngay}', { ngay: dm(r.xongLuc) }) : <span className="text-bad">{t('chưa xong')}</span>}</span>
+                  <span className="col-span-2 text-xs tabular-nums text-[color:var(--text-faint)]">{r.vai ? `${r.vai} · ` : ''}{t('hạn {ngay}', { ngay: dm(r.han) })}{viecMo ? '' : <> · {r.xongLuc ? t('xong {ngay}', { ngay: dm(r.xongLuc) }) : <span className="text-bad">{t('chưa xong')}</span>}</>}</span>
                 </div>
               </li>
             ))}
