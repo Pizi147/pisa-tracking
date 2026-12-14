@@ -39,6 +39,7 @@ Không mất thao tác nào. Panel Học lại bỏ vì hộp Quay lại học l
 - ⑦ Hành trình: Hoàn tác Kết thúc (em TD trước đó) không thêm mốc, gỡ mốc Kết thúc; Hoàn tác Học lại không thêm mốc "Hoàn tác Học lại".
 
 - ⑧ Thi tiếp dùng `OThiTiep` (ô gõ + nút lịch, ngày hoặc tháng), Kỹ năng học dùng `NutMon` — cùng thành phần khối Học tiếp ở Bước tiếp. Lộ trình dùng `NutChon` như hàng Cách quay lại. Kỹ năng học + Lộ trình chỉ hiện khi lớp đích là FT.
+- ⑧ (PTA 14/12, "cột cân hết bề ngang") Lưu trữ › Học viên ≥ 640: nút dòng một hàng, mỗi nút một ô cố định cùng thứ tự Tổng kết · Sửa thông tin · Kết thúc học / Tạm dừng · Hoàn tác · Quay lại học (ô trống khi không có nút) → thẳng cột giữa các dòng; cột Trạng thái 230→210, Lộ trình 110→100, Từ ngày 140→120 nhường cột nút. Lộ trình "Khác" tên dài xuống dòng (trước bị cắt). 375 giữ cách xếp cũ. Tab Lớp đã kết thúc vốn một hàng, thẳng cột — không đổi.
 - ⑧ **Lệch mockup L2** (`thiet-ke/` Lưu trữ vẽ nút "Tổng kết" mờ cho em chưa có khoá học): bỏ theo lời chủ SP 15/12 — nút tắt không làm được gì; chỗ giữ trống (`invisible`, ẩn ở 375) để các nút dòng khác không xô lệch.
 
 ## [XM]

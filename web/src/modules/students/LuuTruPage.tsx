@@ -245,18 +245,20 @@ export default function LuuTruPage() {
     </span>
   );
   const nutHv = (s: HocVienLuuTru) => chon.bat ? null : (
-    <span className="inline-flex flex-wrap justify-end gap-2 max-sm:w-full">
+    /* N224 ⑧ (PTA 14/12, "cột cân hết bề ngang"): ≥ 640 mỗi nút một ô cố định, cùng thứ tự Tổng kết · Sửa thông tin · Kết thúc học / Tạm dừng · Hoàn tác ·
+       Quay lại học — một hàng, thẳng cột giữa các dòng; không có nút thì ô trống. Bề rộng ô = nút tiếng Việt đo ở 1440 (+ 2 px). 375: xếp như cũ. */
+    <span className="inline-flex flex-wrap justify-end gap-2 max-sm:w-full sm:inline-grid sm:grid-cols-[80px_108px_105px_82px_104px]">
       {s.cycleIdCuoi != null
         ? <Link to={duongHoSoHocVien(s.id, { tab: 'hanh-trinh', tongKet: s.cycleIdCuoi })} className="btn btn-sm min-h-[44px] no-underline sm:min-h-0 max-sm:flex-1">{t('Tổng kết')}</Link>
-        /* N224 ⑧ (chủ SP 15/12, lệch mockup L2): em chưa có khoá học — không nút; ô trống cùng bề rộng giữ cột nút thẳng (như "Mở lại" ở bảng lớp). */
-        : <span aria-hidden className="btn btn-sm invisible max-sm:hidden">{t('Tổng kết')}</span>}
-      {s.coTheSuaThongTin && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0 max-sm:flex-1" onClick={() => setSuaEm(s)}>{NHAN_VIEC_QUAN_LY.info}</button>}
+        /* N224 ⑧ (chủ SP 15/12, lệch mockup L2): em chưa có khoá học — không nút, ô trống. */
+        : <span aria-hidden className="max-sm:hidden" />}
+      {s.coTheSuaThongTin ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0 max-sm:flex-1" onClick={() => setSuaEm(s)}>{NHAN_VIEC_QUAN_LY.info}</button> : <span aria-hidden className="max-sm:hidden" />}
       {/* N224 lệch 8: đổi Tạm dừng ↔ Kết thúc học tại chỗ (hộp sẵn có, có Hoàn tác) — em Tạm dừng → Kết thúc học, em Kết thúc → Tạm dừng. */}
-      {s.coTheDoiTrangThai && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0 max-sm:flex-1" onClick={() => setDoiTt(s)}>{s.trangThai === 'tam-dung' ? t('Kết thúc học') : t('Tạm dừng')}</button>}
-      {s.hoanTac && (
+      {s.coTheDoiTrangThai ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0 max-sm:flex-1" onClick={() => setDoiTt(s)}>{s.trangThai === 'tam-dung' ? t('Kết thúc học') : t('Tạm dừng')}</button> : <span aria-hidden className="max-sm:hidden" />}
+      {s.hoanTac ? (
         <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0 max-sm:flex-1" aria-label={`${NHAN_HOAN_TAC[s.hoanTac]} · ${s.fullName}`} title={NHAN_HOAN_TAC[s.hoanTac]}
           disabled={dangHoanTac === s.id} onClick={() => void hoanTacEm(s)}>{dangHoanTac === s.id ? t('Đang lưu…') : t('Hoàn tác')}</button>
-      )}
+      ) : <span aria-hidden className="max-sm:hidden" />}
       {/* N224 ⑥: Tạm dừng = Kết thúc học — cùng một nút, cùng kiểu. */}
       {s.coTheQuayLai && (
         <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0 max-sm:flex-1" disabled={quayLai.dangMo === s.id}
@@ -282,10 +284,10 @@ export default function LuuTruPage() {
   ];
   const COT_HV: CotBang[] = [
     { key: 'hv', nhan: t('Học viên'), kieu: 'ten', linhHoat: true, rong: 240 },
-    { key: 'tt', nhan: t('Trạng thái'), kieu: 'chu', rong: 230 },
-    { key: 'lt', nhan: t('Lộ trình'), kieu: 'chu', rong: 110 },
-    { key: 'tu', nhan: t('Từ ngày'), kieu: 'chu', rong: 140 },
-    { key: 'nut', nhan: '', kieu: 'nut', rong: 340 },
+    { key: 'tt', nhan: t('Trạng thái'), kieu: 'chu', rong: 210 },
+    { key: 'lt', nhan: t('Lộ trình'), kieu: 'chu', rong: 100 },
+    { key: 'tu', nhan: t('Từ ngày'), kieu: 'chu', rong: 120 },
+    { key: 'nut', nhan: '', kieu: 'nut', rong: 540 },
   ];
 
   return (
@@ -384,7 +386,7 @@ export default function LuuTruPage() {
                       if (laDai(h)) return c.key === 'hv' ? nhanDai(h) : null;
                       if (c.key === 'hv') return tenHv(h);
                       if (c.key === 'tt') return ttHv(h);
-                      if (c.key === 'lt') return h.loTrinh ? `FT ${h.loTrinh}` : <span className="text-slate-500">—</span>;
+                      if (c.key === 'lt') return h.loTrinh ? <span className="whitespace-normal">{`FT ${h.loTrinh}`}</span> : <span className="text-slate-500">—</span>;
                       if (c.key === 'tu') return <span className="tabular-nums">{ngay(h.archivedAt)}</span>;
                       return nutHv(h);
                     }}
