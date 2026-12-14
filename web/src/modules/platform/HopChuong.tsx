@@ -121,8 +121,8 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
       await api.post(`/notifications/${n.id}/danh-dau`, { co });
       setDdDoi((d) => ({ ...d, [n.id]: co }));
       if (tab !== 'danh-dau') invalidate('/notifications?tab=danh-dau');   // bản tab đã xem (≤ 10 s) không dùng lại — mở tab thì tải mới
-      else if (!co) document.querySelector<HTMLElement>('.tbc-hop [role="tab"][aria-selected="true"]')?.focus();   // tin rời tab → focus không rơi ra ngoài hộp
-    } catch (e: any) { toast.push('error', e?.message || t('Chưa lưu được đánh dấu — thử lại.')); }
+      else if (!co) document.querySelector<HTMLElement>('.tbc-hop [role=tab][aria-selected=true]')?.focus();   // tin rời tab → focus không rơi ra ngoài hộp
+    } catch (e: any) { toast.push('error', e?.message || t('Không lưu được đánh dấu — thử lại.')); }
   };
   const [moGom, setMoGom] = useState<string | null>(null);
 

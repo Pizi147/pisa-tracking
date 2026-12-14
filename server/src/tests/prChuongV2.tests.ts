@@ -91,12 +91,12 @@ export async function runPrChuongV2Tests(t: any) {
     assert(d.soViecMoi(['a', 'b', 'c'], new Set(['a'])) === 2 && d.soViecMoi(['a'], null) === 0, 'mới: so với tập đã thấy; máy chưa từng mở → 0');
   });
 
-  check('CHUONG-V2-5 → TB3 B2 · web: số chuông = `tinMoi.n` của bản `/my-work` App đã tải (0 request thêm, mở chuông không tải lại /my-work), `/notifications` chỉ tải khi hộp mở', () => {
+  check('CHUONG-V2-5 → TB3 B2 → N235 · web: số chuông = `tinMoi.moi` (tin mới từ lần mở chuông) của bản `/my-work` App đã tải (0 request thêm, mở chuông không tải lại /my-work), `/notifications` chỉ tải khi hộp mở', () => {
     const hd = nguon('web/src/modules/platform/Header.tsx'), hop = nguon('web/src/modules/platform/HopChuong.tsx'), app = nguon('web/src/App.tsx');
     assert(!hd.includes("'/notifications'") && !hd.includes("'/my-work'") && !/moiNeuCu|onMoChuong/.test(hd + app), 'Header không tự GET /notifications hay /my-work; mở chuông không tải lại');
     assert(/openMenu === 'notif' && <HopChuong /.test(hd), 'hộp (và GET /notifications) chỉ gắn khi chuông mở');
     assert(!hop.includes("'/my-work'") && hop.includes("useApi<any[]>('/notifications')") && !hop.includes('localStorage'), 'HopChuong chỉ GET /notifications, không còn "đã thấy" ở máy');
-    assert(/<Header viec=\{viecGv\} chuaDoc=\{viecGv\?\.tinMoi\?\.n\} \/>/.test(app), 'App truyền số tin chưa đọc của bản badge');
+    assert(/<Header viec=\{viecGv\} soMoi=\{viecGv\?\.tinMoi\?\.moi\} \/>/.test(app), 'App truyền số tin mới (N235) của bản badge');
   });
 
   check('TB3 B2 · migrate `prTb3TinCu`: MỘT LẦN, tin chưa đọc quá 7 ngày → đã đọc (không xoá); tin ≤ 7 ngày + tin đã đọc giữ nguyên; chạy lại không đổi', () => {

@@ -8,7 +8,7 @@ export const EN_N235 = {
   'Đã đánh dấu': 'Bookmarked',
   'Đánh dấu': 'Bookmark',
   'Bỏ đánh dấu': 'Remove bookmark',
-  'Chưa lưu được đánh dấu — thử lại.': 'Could not save the bookmark — try again.',
+  'Không lưu được đánh dấu — thử lại.': 'Could not save the bookmark — try again.',
   'Chưa đánh dấu tin nào': 'No bookmarked notifications',
   'nút đánh dấu': 'the bookmark button',
   'ở một tin để giữ lại xem sau. Tin đã đánh dấu không bị dọn.': 'on a notification to keep it for later. Bookmarked notifications are never cleared.',
