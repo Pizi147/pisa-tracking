@@ -89,7 +89,7 @@ export async function runPrSoTests(t: YThucTestKit) {
     studentsSvc.setStudentStatus(P.admin, daXong, 'finished', TODAY, 'Kết thúc thử SO-2c');
     /* Kết thúc học tự vào Lưu trữ → hồ sơ chỉ xem, mọi cờ ghi tắt theo thiết kế (PR-XOA §2) — trừ Bỏ lưu trữ, Học lại và (N224, chủ SP 15/12) Tạm dừng
        (Kết thúc ↔ Tạm dừng có Hoàn tác). Bỏ lưu trữ để soi cờ theo QUYỀN. */
-    assert(Object.entries(loTrinh.lopHocCua(P.admin, daXong, null).quyen).every(([k, v]) => k === 'boLuuTru' || k === 'hocLai' || k === 'tamDung' || v === false), 'HV trong Lưu trữ còn cờ ghi');
+    assert(Object.entries(loTrinh.lopHocCua(P.admin, daXong, null).quyen).every(([k, v]) => k === 'boLuuTru' || k === 'hocLai' || k === 'tamDung' || k === 'quayLai' || v === false), 'HV trong Lưu trữ còn cờ ghi');
     studentsSvc.unarchiveStudent(P.admin, daXong);
     /* Gọi trong giao dịch rồi cuộn lại: chỉ cần biết hàm ghi có ném lỗi QUYỀN (403) không. */
     const CUON = new Error('cuộn lại');

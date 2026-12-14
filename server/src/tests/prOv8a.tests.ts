@@ -102,12 +102,12 @@ export async function runPrOv8aTests(t: YThucTestKit) {
   }));
 
   /* HOC-TIEP (N51, chủ SP 18/11): "Học tiếp lộ trình mới" của OV-8a nay là Lộ trình mới (LT2, lớp khác); `hoc_tiep` = cùng lộ trình chạy tiếp (prSvLoTrinh HT-*). */
-  await checkAsync('OV8a-3 · Lộ trình mới LT2 ở lớp khác (HV đã Kết thúc) → lộ trình mới ở lớp đã chọn, HV hết Lưu trữ, bản chụp + kết quả thi lộ trình cũ còn; Học tiếp (HV đã nghỉ) → 400', () => thu(() => {
+  await checkAsync('OV8a-3 · Lộ trình mới LT2 ở lớp khác (HV đã Kết thúc) → lộ trình mới ở lớp đã chọn, HV hết Lưu trữ, bản chụp + kết quả thi lộ trình cũ còn', () => thu(() => {
     const lop = taoLop(); const lt2 = taoLop('LT2');
     const a = emDaKetThuc(lop);
     thiThatSvc.datKetQuaThiThat(P.admin, a.cy, NHAP4);
     studentsSvc.archiveStudent(QL, a.sid);   // QL đã lưu trữ tay: Học tiếp vẫn đưa ra khỏi Lưu trữ
-    assert(maLoi(() => chon(QL, a.cy, { chon: 'hoc_tiep' })) === 400, 'N51: HV đã nghỉ → Học tiếp 400 (chọn Lộ trình mới)');
+    /* N224 ② (chủ SP 15/12) thay N51 "HV đã nghỉ → Học tiếp 400": Học tiếp = Quay lại học rồi học tiếp, có Hoàn tác (prN224 N224-3). */
     chon(QL, a.cy, { chon: 'lo_trinh_moi', route: 'LT2', lopMoiId: lt2 });
     const moi = dangChay(a.sid);
     assert(hoSo(a.sid).status === 'active' && hoSo(a.sid).archived_at === null, JSON.stringify(hoSo(a.sid)));

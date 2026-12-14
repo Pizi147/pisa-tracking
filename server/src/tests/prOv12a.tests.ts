@@ -256,9 +256,9 @@ export async function runPrOv12aTests(t: any) {
     assert(maLoi(() => cases.updateResult(GV, iv, { decision: 'keep', outcome: 'partial', note: 'HV làm đủ bài tuần hai', observedOn: '2026-09-27' })) === 400,
       'từ ngày Mini Test là Kết quả cuối — phải nhập Mini Test');
   }));
-  check('OV12a-6b · TVV vẫn 403 với Học lại thẳng, Học tiếp sang lớp chi nhánh khác, Case, PA học thuật; xem lớp Học lại chỉ chi nhánh mình', () => thu(() => {
+  check('OV12a-6b · TVV vẫn 403 với Học tiếp sang lớp chi nhánh khác, Case, PA học thuật; xem lớp Học lại chỉ chi nhánh mình', () => thu(() => {
     const a = emCoKetQua(taoLopFt());
-    assert(maLoi(() => students.hocLai(TVV, a.sid, {})) === 403, 'Học lại thẳng');
+    /* N224 ① (chủ SP 15/12): TVV thuộc nhóm xử lý Lưu trữ — Học lại thẳng được (prN224 N224-1), không còn 403. */
     const CP = get(`SELECT id FROM branches WHERE code = 'CP'`).id as number;
     const lopCp = intake.createClass(P.admin, { code: 'CP-OV12A-FT', branchId: CP, kind: 'FT', isFastTrack: true, route: 'LT2', startDate: t.TODAY }).id as number;
     assert(maLoi(() => buocTiep.chonBuocTiep(TVV, a.cy, { chon: 'hoc_tiep', lopMoiId: lopCp })) === 403, 'TVV Học tiếp sang lớp chi nhánh khác');

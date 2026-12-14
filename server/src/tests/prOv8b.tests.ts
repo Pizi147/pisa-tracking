@@ -155,8 +155,8 @@ export async function runPrOv8bTests(t: YThucTestKit) {
       const q = lopHocCua(v.TVV, em.id, { class_id: em.lop }).quyen;
       assert(q.tamDung && q.quayLai && q.ketThuc && !q.luuTru && !q.hocLai && !q.chuyenLop && !q.ghiLoTrinhTiep, `cờ TVV: ${JSON.stringify(q)}`);
       const qa = lopHocCua(v.Admin, em.id, { class_id: em.lop }).quyen;
-      /* N143 (chủ SP 06/12): Admin chi nhánh của em Tạm dừng / Kết thúc được, KHÔNG Quay lại học — luồng Admin ở `prAdminChuyenLop` ADCL. */
-      assert(qa.tamDung && qa.ketThuc && !qa.quayLai, `cờ Admin: ${JSON.stringify(qa)}`);
+      /* N143 (chủ SP 06/12): Admin chi nhánh của em Tạm dừng / Kết thúc được · N224 ① (chủ SP 15/12) thay "không Quay lại học": Admin cũng Quay lại học. */
+      assert(qa.tamDung && qa.ketThuc && qa.quayLai, `cờ Admin: ${JSON.stringify(qa)}`);
       assert(loi(() => students.setStudentStatus(v.TVVKhac, em.id, 'inactive', homNay, 'x'))?.status === 403, 'TVV chi nhánh khác phải 403');
       students.setStudentStatus(v.TVV, em.id, 'inactive', homNay, 'HV ốm');
       assert(hs().status === 'inactive', 'Tạm dừng không ăn');
@@ -168,8 +168,8 @@ export async function runPrOv8bTests(t: YThucTestKit) {
       const r = hangLoat.chay(v.TVV, { viec: 'hoan-tac-ket-thuc', studentIds: [em.id] });
       assert(r.ok.includes(em.id) && !r.failed.length, `Hoàn tác: ${JSON.stringify(r)}`);
       assert(hs().status === 'active' && cycles.cycleById(em.cycleId).status === 'active', 'Hoàn tác phải mở lại lộ trình');
-      /* Việc khác của hàng loạt vẫn chỉ QL. */
-      for (const viec of ['ket-thuc', 'luu-tru', 'hoc-lai'] as const) {
+      /* Lưu trữ hàng loạt vẫn chỉ QL · N224 ① (chủ SP 15/12): Kết thúc học / Học lại hàng loạt = hàm một em — TVV làm được (prN224 N224-1). */
+      for (const viec of ['luu-tru'] as const) {
         assert(loi(() => hangLoat.chay(v.TVV, { viec, studentIds: [em.id], lyDo: 'x' }))?.status === 403, `TVV hàng loạt ${viec} phải 403`);
       }
       assert(loi(() => hangLoat.chay(v.TVVKhac, { viec: 'hoan-tac-ket-thuc', studentIds: [em.id] }))?.status === 403, 'Hoàn tác chi nhánh khác phải 403');
@@ -268,7 +268,7 @@ export async function runPrOv8bTests(t: YThucTestKit) {
   };
 
   try {
-    await checkAsync('OV8b-10 · TVV / CX (N52: trừ Ý thức, Tuần bắt đầu, chuyển lớp, bước tiếp) gọi thẳng API học thuật → 403 từng đường (điểm, Case / PA, Ý thức, Lộ trình tiếp theo, KQĐR, lịch Test, Học lại, Lưu trữ, Chuyển lớp, bước tiếp sau thi)', async () => {
+    await checkAsync('OV8b-10 · TVV / CX (N52: trừ Ý thức, Tuần bắt đầu, chuyển lớp, bước tiếp) gọi thẳng API học thuật → 403 từng đường (điểm, Case / PA, Ý thức, Lộ trình tiếp theo, KQĐR, lịch Test, Lưu trữ, Chuyển lớp, bước tiếp sau thi)', async () => {
       const tv = await vao(idTvv); const cx = await vao(idCx);
       const duong: [string, string, string, unknown?][] = [
         ['nhập điểm', 'PUT', `/attempts/${luot}/scores/listening`, { rawScore: 30, rawTotal: 40 }],
@@ -281,10 +281,9 @@ export async function runPrOv8bTests(t: YThucTestKit) {
         ['xử lý Ý thức', 'POST', `/students/${em.id}/y-thuc/xu-ly`, {}],
         ['kết luận FT', 'PUT', `/students/${em.id}/ket-luan-ft`, { ketLuan: 'dat' }],
         ['tuần bắt đầu / lộ trình', 'PATCH', `/cycles/${em.cycleId}`, { startWeek: '2026-10-05' }],
-        ['Học lại', 'POST', `/students/${em.id}/hoc-lai`, {}],
+        /* N224 ① (chủ SP 15/12): Học lại + Kết thúc hàng loạt — TVV / CX thuộc nhóm xử lý Lưu trữ, làm được (prN224 N224-1). */
         ['Lưu trữ', 'POST', '/hang-loat-hoc-vien', { viec: 'luu-tru', studentIds: [em.id] }],
         ['Chuyển lớp', 'POST', `/students/${em.id}/transfer`, { toClassId: em.lop, lyDo: 'thử' }],
-        ['Kết thúc hàng loạt', 'POST', '/hang-loat-hoc-vien', { viec: 'ket-thuc', studentIds: [em.id], lyDo: 'x' }],
         /* OV-8a: bước tiếp sau thi thật chỉ QL — OV-12a (chủ SP 14/10): TVV của chi nhánh chọn được (phép kiểm OV12a-6), CX vẫn 403. */
         ['chọn bước tiếp sau thi', 'POST', `/cycles/${em.cycleId}/buoc-tiep`, { chon: 'ket_thuc' }],
         ['bỏ chọn bước tiếp', 'DELETE', `/cycles/${em.cycleId}/buoc-tiep`],

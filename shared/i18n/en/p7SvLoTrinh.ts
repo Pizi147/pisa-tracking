@@ -94,6 +94,7 @@ export const EN_P7_SV_LO_TRINH = {
   'Lớp chuyển đến nằm ngoài chi nhánh của bạn.': 'The target class is outside your branch.',
   'Chỉ người Kết thúc học được HV này mới hoàn tác được.': 'Only someone who can end study for this student can undo it.',
   'Chỉ người xử lý Lưu trữ cho học viên học lại được.': 'Only Archive handlers can re-enrol a student.',
+  'Chỉ người xử lý Lưu trữ chọn lớp mới cho học viên.': 'Only Archive handlers can pick a new class for the student.',
   'Chỉ người xử lý Lưu trữ (Head, GĐCN, Admin, Lead TVV, TVV, CX) làm được việc này.': 'Only Archive handlers (Head, BD, Admin, Lead Counsellor, Counsellor, CX) can do this.',
   'HV đã kết thúc học — chọn lớp ở hộp Học lại để HV quay lại học.': 'The student has ended study — pick a class in the Re-enrol box to bring them back.',
   'Kết thúc học → Tạm dừng (vẫn ở Lưu trữ)': 'Ended study → Paused (stays in Archive)',
