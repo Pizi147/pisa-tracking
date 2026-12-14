@@ -59,7 +59,7 @@ export function gvTre(p: Principal, f: { branchId?: number | null; ct?: ChuongTr
   const chiNhanh = mot ? tenChiNhanhNho(mot) : null;
   if (f.gv === undefined) {
     if (phamViXemViec(p) !== 'cham-diem') throw forbidden('Khối Mock Test chỉ dành cho Admin.');
-    const w = myWork(p, { branchId, nguoi: 'tat-ca', chiNhom: new Set(['score']) }) as any;   // N231: chỉ Chấm điểm (Admin nay có thêm Báo cáo PH quá hạn)
+    const w = myWork(p, { branchId, nguoi: 'tat-ca' }) as any;
     const { quaHan, choCham } = viecQuaHanAdmin(w.items ?? []);
     const ct = ctCuaLop(quaHan.map((it) => it.classId).filter(Boolean));
     const nhom = new Map<number, NhomGvTre>();

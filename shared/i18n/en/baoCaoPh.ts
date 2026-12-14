@@ -124,8 +124,8 @@ export const EN_BAO_CAO_PH = {
   'Báo cáo PH đủ · {lop}': 'Parent report complete · {lop}',
   /* N49 (chủ SP 16/11): việc QL "Báo cáo PH quá hạn" > 7 ngày. */
   'Báo cáo PH quá hạn': 'Overdue parent report',
-  'Đợt báo cáo phụ huynh quá hạn hơn 7 ngày mà lớp còn HV chưa đủ — việc của Head giữ chi nhánh và Admin của chi nhánh; GV vẫn giữ việc viết. Nhắc GV hoặc tự viết ở tab Báo cáo PH của lớp. Hết khi lớp đủ.':
-    'A parent report round is more than 7 days overdue and the class still has students missing — a task for the branch Head and the branch Admin; teachers keep their writing task. Remind the teacher or write it yourself in the class Parent report tab. Ends when the class is complete.',
+  'Đợt báo cáo phụ huynh quá hạn hơn 7 ngày mà lớp còn HV chưa đủ — việc của Head giữ chi nhánh; GV vẫn giữ việc viết. Nhắc GV hoặc tự viết ở tab Báo cáo PH của lớp. Hết khi lớp đủ.':
+    'A parent report round is more than 7 days overdue and the class still has students missing — a task for the branch Head; teachers keep their writing task. Remind the teacher or write it yourself in the class Parent report tab. Ends when the class is complete.',
   'Đợt quá hạn hơn 7 ngày, lớp còn HV chưa đủ.': 'The round is more than 7 days overdue and some students are still missing.',
   'Bấm <b>Báo cáo PH ›</b> ở dòng.': 'Press <b>Parent report ›</b> on the row.',
   'Nhắc GV còn thiếu, hoặc tự viết.': 'Remind the teachers still missing, or write it yourself.',
@@ -161,11 +161,4 @@ export const EN_BAO_CAO_PH = {
   'Thiếu học viên': 'Student missing',
   'Hoàn tác đặt nhanh': 'Undo quick set',
   'điểm gốc': 'original score',
-  /* N231 — Phân tích › Giáo viên: cột Báo cáo PH (sổ nghĩa vụ). */
-  'Báo cáo PH đúng hạn': 'Parent reports on time',
-  'Báo cáo PH · đợt': 'Parent reports · rounds',
-  'đợt Báo cáo PH': 'parent report rounds',
-  '{nhan} · {ai} · {dung}/{tong} đợt': '{nhan} · {ai} · {dung}/{tong} rounds',
-  'Mỗi lớp × đợt báo cáo của GV là một mục, hạn = hạn đợt. Xong = ngày phần của GV đủ báo cáo mọi HV (nháp chưa tính). Đúng hạn · Làm muộn (số ngày) · Chưa làm (quá hạn chưa xong). Đợt có hạn trước ngày bật việc Báo cáo PH không tính.':
-    "Each class × report round of a teacher is one item, due = the round's due date. Done = the day the teacher's part covers every student (drafts don't count). On time · Late (days) · Not done (overdue, not finished). Rounds due before parent-report tasks were switched on are not counted.",
 } satisfies Record<string, Dich>;

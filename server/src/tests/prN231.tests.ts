@@ -2,8 +2,8 @@
  * PHÉP KIỂM N231 (chủ SP 15/12 đêm) — theo dõi GV làm Báo cáo PH muộn:
  *   ① sổ nghĩa vụ: mỗi (người nhập, lớp, đợt) một nghĩa vụ `bcph` — hạn = hạn đợt, xong = ngày phần của người đủ mọi em; Đúng hạn · Làm muộn · Chưa làm;
  *      em huỷ không tính · đổi GV giữa đợt (N83) · lớp đã kết thúc vẫn tính · đợt N124 (hạn < mốc bật) không tính.
- *   ② Phân tích › Giáo viên: cột Báo cáo PH (3 số) + panel `cot=bao-cao-ph` cùng tập.
- *   ③ Việc "Báo cáo PH quá hạn" (> 7 ngày) hiện thêm ở Công việc của Admin; Head vẫn có.
+ *   N234 (16/12, THAY N231 ② ③): mỗi phần Báo cáo PH là một việc trong cột Việc của Phân tích GV (+ panel ô Việc); Admin không còn việc
+ *   "Báo cáo PH quá hạn" của Head (Head giữ).
  */
 export async function runPrN231Tests(t: { check: any; assert: any; conn: any; P: any; TODAY: string; classId: (c: string) => number }) {
   const { check, assert, conn, P, TODAY, classId } = t;
@@ -116,46 +116,46 @@ export async function runPrN231Tests(t: { check: any; assert: any; conn: any; P:
     assert(!nv(ma, TODAY, d.addDaysIso(han, 1)).length && nv(ma, TODAY, han).length, 'mốc bật sau hạn → không tính; mốc = hạn → tính');
   }));
 
-  check('N231-6 · Sổ: ghi sổ việc chi nhánh → dòng `bcph` (khoá bc-ph:người:lớp:đợt, chịu = người, vai GV); không vào số Việc; Phân tích GV cột Báo cáo PH + panel cùng tập', () => thu(() => {
-    const { ma, tr } = dotMoi(mo, han);
-    viet(ma, tr.em, W1(tr));
-    datLuc(ma, `${d.addDaysIso(han, 1)}T03:00:00.000Z`);
-    so.ghiSoViecChiNhanh(cn);
-    xoaNho();
-    const khoa = `viec:bc-ph:${P.w1Teacher.userId}:${lop}:${ma}`;
-    const r = conn.prepare(`SELECT loai, kieu, nguoi, han, xong_luc FROM nghia_vu WHERE khoa = ? AND khong_tinh IS NULL`).get(khoa) as any;
-    assert(r && r.loai === 'bcph' && r.kieu === 'bao_cao_ph' && r.nguoi === P.w1Teacher.userId && r.han === han && r.xong_luc === d.addDaysIso(han, 1), JSON.stringify(r));
-    const f = { cn, ct: 'ft', tu: d.mondayOfDate(d.addDaysIso(TODAY, -30)), den: d.mondayOfDate(TODAY) };
-    const kq = gv.phanTichGiaoVien(P.mbManager, f);
-    const h = kq.hang.find((x: any) => x.id === P.w1Teacher.userId);
-    assert(h?.baoCaoPh?.k === 'so' && h.baoCaoPh.muon >= 1, 'cột Báo cáo PH: ' + JSON.stringify(h?.baoCaoPh));
-    const o = gv.oChiSoGv(P.mbManager, { ...f, gv: P.w1Teacher.userId, cot: 'bao-cao-ph' });
-    const dong = o.rows.find((x: any) => x.dongViec?.href === `/hoc-vien/lop/${lop}?tab=bao-cao-ph&dot=${encodeURIComponent(ma)}`);
-    assert(o.n === h.baoCaoPh.tong && dong?.dongViec.trangThai === 'muon' && dong.dongViec.treNgay === 1, 'panel cùng tập: ' + JSON.stringify(o.rows.map((x: any) => x.dongViec)));
-    assert(!o.rows.some((x: any) => x.dongViec?.tab === 'cham'), 'không lẫn Chấm Test');
-    const v = gv.oChiSoGv(P.mbManager, { ...f, gv: P.w1Teacher.userId, cot: 'viec-dung-han' });
-    assert(!v.rows.some((x: any) => /bao-cao-ph/.test(x.dongViec?.href ?? '')), 'Báo cáo PH không vào số Việc');
-    /* Danh sách (Excel + panel Chưa làm): dòng Báo cáo PH có cờ `bcph` — panel Chưa làm (dải bài + việc) bỏ qua. */
-    const dsRow = gv.danhSachSoGv(P.mbManager, f).rows.find((x: any) => x.dongViec?.href === dong.dongViec.href);
-    assert(dsRow?.dongViec.bcph === true && !o.rows.some((x: any) => !x.dongViec?.bcph), 'cờ bcph: ' + JSON.stringify(dsRow?.dongViec));
-    /* Việc quá hạn / tự đóng 30 ngày chỉ đọc `loai = 'viec'` — dòng bcph không vào. */
-    const qh = conn.prepare(`SELECT COUNT(*) n FROM nghia_vu WHERE loai = 'viec' AND khoa = ?`).get(khoa) as any;
-    assert(qh.n === 0, 'không ghi thành loai viec');
+  /** Ghi sổ việc chi nhánh rồi đọc Phân tích GV (FT, 30 ngày gần nhất) — hàng của GV W1. */
+  const fPt = () => ({ cn, ct: 'ft', tu: d.mondayOfDate(d.addDaysIso(TODAY, -30)), den: d.mondayOfDate(TODAY) });
+  const hangW1 = () => { so.ghiSoViecChiNhanh(cn); xoaNho(); return gv.phanTichGiaoVien(P.mbManager, fPt()).hang.find((x: any) => x.id === P.w1Teacher.userId); };
+  const so3 = (o: any) => (o?.k === 'so' ? { dung: o.dung, muon: o.muon, chua: o.chua } : { dung: 0, muon: 0, chua: 0 });
+
+  check('N234 bcphTinhVaoViec · Phân tích GV: phần Báo cáo PH xong muộn 2 ngày + phần chưa làm quá hạn → cột Việc muộn +1, chưa +1; không còn khoá riêng Báo cáo PH', () => thu(() => {
+    const truoc = so3(hangW1()?.viecDungHan);
+    const a = dotMoi(mo, han);
+    dotMoi(mo, han);   // phần thứ hai: chưa viết, quá hạn
+    viet(a.ma, a.tr.em, W1(a.tr));
+    datLuc(a.ma, `${d.addDaysIso(han, 2)}T03:00:00.000Z`);
+    const h = hangW1();
+    const sau = so3(h?.viecDungHan);
+    assert(sau.muon === truoc.muon + 1 && sau.chua === truoc.chua + 1 && sau.dung === truoc.dung, `trước ${JSON.stringify(truoc)} · sau ${JSON.stringify(sau)}`);
+    assert(!('baoCaoPh' in h) && !(h.chiNhanh ?? []).some((c: any) => 'baoCaoPh' in c), 'không còn khoá baoCaoPh: ' + Object.keys(h));
+    /* Sổ vẫn ghi `loai = 'bcph'` (việc quá hạn / tự đóng 30 ngày chỉ đọc `loai = 'viec'` — Báo cáo PH không tự đóng). */
+    const r = conn.prepare(`SELECT loai, kieu, nguoi, han, xong_luc FROM nghia_vu WHERE khoa = ? AND khong_tinh IS NULL`).get(`viec:bc-ph:${P.w1Teacher.userId}:${lop}:${a.ma}`) as any;
+    assert(r && r.loai === 'bcph' && r.kieu === 'bao_cao_ph' && r.han === han && r.xong_luc === d.addDaysIso(han, 2), JSON.stringify(r));
   }));
 
-  check('N231-7 · Báo cáo PH quá hạn > 7 ngày: Admin chi nhánh thấy ở Công việc (của mình); Head vẫn thấy; ≤ 7 ngày chưa nhắc', () => thu(() => {
+  check('N234 panelViecCoDongBaoCao · panel ô Việc của GV có dòng Báo cáo PH: tên báo cáo, mở tab Báo cáo PH đúng đợt, Làm muộn 2 ngày; danh sách (Excel / Chưa làm) cùng dòng', () => thu(() => {
+    const a = dotMoi(mo, han);
+    viet(a.ma, a.tr.em, W1(a.tr));
+    datLuc(a.ma, `${d.addDaysIso(han, 2)}T03:00:00.000Z`);
+    so.ghiSoViecChiNhanh(cn); xoaNho();
+    const o = gv.oChiSoGv(P.mbManager, { ...fPt(), gv: P.w1Teacher.userId, cot: 'viec-dung-han' });
+    const href = `/hoc-vien/lop/${lop}?tab=bao-cao-ph&dot=${encodeURIComponent(a.ma)}`;
+    const dong = o.rows.find((x: any) => x.dongViec?.href === href);
+    assert(dong?.dongViec.trangThai === 'muon' && dong.dongViec.treNgay === 2 && !!dong.dongViec.ten && dong.dongViec.lop?.id === lop,
+      'panel Việc: ' + JSON.stringify(dong?.dongViec));
+    assert(gv.danhSachSoGv(P.mbManager, fPt()).rows.some((x: any) => x.dongViec?.href === href), 'danh sách có dòng Báo cáo PH');
+  }));
+
+  check('N234 adminKhongThayViecHeadQuaHan · Báo cáo PH quá hạn > 7 ngày: Admin chi nhánh KHÔNG có dòng bc-ph-qh (N231 ③ bỏ); Head vẫn có (N49 / N74)', () => thu(() => {
     const { ma } = dotMoi(mo, han);
     const admin = nguoi('office_admin', 'MB');
     assert(admin, 'tiền đề: seed có Admin MB');
-    const nhac = (p: any, ngay: string) => { cfg.setConfig('demo_date', ngay); xoaNho(); return mw.myWork(p).items.filter((x: any) => x.group === 'bc_ph_qua_han' && x.classId === lop && x.key.endsWith(`:${ma}`)); };
-    assert(!nhac(admin, d.addDaysIso(han, 7)).length, '7 ngày chưa nhắc Admin');
-    const a = nhac(admin, d.addDaysIso(han, 8));
-    assert(a.length === 1 && a[0].mine && a[0].urgency === 'overdue', 'Admin: ' + JSON.stringify(a));
-    const h = nhac(P.mbManager, d.addDaysIso(han, 8));
+    const nhac = (p: any, ngay: string) => { cfg.setConfig('demo_date', ngay); xoaNho(); return mw.myWork(p).items.filter((x: any) => x.group === 'bc_ph_qua_han' || String(x.key).startsWith('bc-ph-qh:')); };
+    assert(!nhac(admin, d.addDaysIso(han, 8)).length, 'Admin không có bc-ph-qh');
+    const h = nhac(P.mbManager, d.addDaysIso(han, 8)).filter((x: any) => x.classId === lop && x.key.endsWith(`:${ma}`));
     assert(h.length === 1 && h[0].mine, 'Head vẫn có: ' + JSON.stringify(h));
-    /* Admin chi nhánh khác không thấy lớp MB. */
-    const khac = conn.prepare(`SELECT code FROM branches WHERE id != ? ORDER BY id LIMIT 1`).get(cn) as any;
-    const adminKhac = khac ? nguoi('office_admin', khac.code) : null;
-    if (adminKhac && !adminKhac.grants.some((g: any) => g.branchId === cn || g.branchId === null)) assert(!nhac(adminKhac, d.addDaysIso(han, 8)).length, 'Admin chi nhánh khác không thấy');
   }));
 }

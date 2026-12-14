@@ -27,7 +27,7 @@ import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 
 /** Một dòng sổ (chưa có trạng thái — trạng thái so `han` với hôm nay lúc đọc). */
 export type DongNv = {
-  /** `bcph` (N231): Báo cáo PH của (người, lớp, đợt) — loại riêng: không vào số Việc, không vào quá hạn / tự đóng 30 ngày của việc. */
+  /** `bcph` (N231): Báo cáo PH của (người, lớp, đợt) — loại riêng: không vào quá hạn / tự đóng 30 ngày của việc; số Việc (Phân tích GV, hồ sơ GV) đếm cùng `viec` (N234, `docKy`). */
   loai: 'bai' | 'viec' | 'bcph'; kieu: string; khoa: string; chiNhanh: number; lop: number | null; hocVien: number | null;
   /** Người chịu trách nhiệm (spec 1.2); null = chưa phân công, hoặc S chéo chưa ai nhận (`sCheo`). */
   nguoi: number | null; sCheo: boolean;

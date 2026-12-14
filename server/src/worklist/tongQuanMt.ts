@@ -80,7 +80,7 @@ export function tongQuanMt(p: Principal, f: { branchId?: number | null } = {}): 
       lopCo: { bai, luot: (tuanDau?.ft.mockClasses ?? []).map((m) => m.id).filter((id): id is number => id !== null) },
     };
   }
-  const w = myWork(p, { branchId, nguoi: 'tat-ca', chiNhom: new Set(['score']) }) as any;   // N231: khối Mock Test chỉ Chấm điểm (Admin nay có thêm Báo cáo PH quá hạn)
+  const w = myWork(p, { branchId, nguoi: 'tat-ca' }) as any;
   const dong = (w.dong ?? []) as any[];
   const keHoach = danhSachLop(p, { branchId });
 

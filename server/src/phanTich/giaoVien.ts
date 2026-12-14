@@ -529,12 +529,11 @@ const cnCua = (cn: PhamViSo['cn']): number[] => (cn == null ? (db().prepare('SEL
   : typeof cn === 'number' ? [cn] : [...cn]);
 /** Task 7a: ghi lại sổ việc của chi nhánh có lần ghi mới (`lamMoiViec`) — gọi TRƯỚC mọi câu đọc khác của request (ghi xoá bộ nhớ request). */
 const moiViec = (v: PhamViSo) => lamMoiViec(cnCua(v.cn), v.homNay);
-const qSo = (v: PhamViSo, loai: 'bai' | 'viec' | 'bcph', nguoi?: number) =>
+const qSo = (v: PhamViSo, loai: 'bai' | 'viec', nguoi?: number) =>
   ({ chiNhanh: v.cn, tu: v.tu, den: v.cuoi, homNay: v.homNay, khung: v.khung ?? null, loai, ...(nguoi != null ? { nguoi } : {}) });
-type SoNguoi = Map<number, So3 & { sChung: number }>;
-/** 3 số Chấm Test (bài) + Việc + Báo cáo PH (N231) của mọi người (hoặc một người) trong phạm vi. */
-function soCuaKy(v: PhamViSo, nguoi?: number): { bai: SoNguoi; viec: SoNguoi; bcph: SoNguoi } {
-  if (tachNguCanhKhiKiem.bat) return { bai: demTheoNguoi(qSo(v, 'bai', nguoi)), viec: demTheoNguoi(qSo(v, 'viec', nguoi)), bcph: demTheoNguoi(qSo(v, 'bcph', nguoi)) };
+/** 3 số Chấm Test (bài) + Việc (gồm Báo cáo PH — N234) của mọi người (hoặc một người) trong phạm vi. */
+function soCuaKy(v: PhamViSo, nguoi?: number): { bai: Map<number, So3 & { sChung: number }>; viec: Map<number, So3 & { sChung: number }> } {
+  if (tachNguCanhKhiKiem.bat) return { bai: demTheoNguoi(qSo(v, 'bai', nguoi)), viec: demTheoNguoi(qSo(v, 'viec', nguoi)) };
   return demTheoNguoiHaiLoai({ chiNhanh: v.cn, tu: v.tu, den: v.cuoi, homNay: v.homNay, khung: v.khung ?? null, ...(nguoi != null ? { nguoi } : {}) });   // GIAM-DOC-HSGV: một câu sổ cho cả hai số
 }
 /** Cộng các ô cùng loại (bảng tổng V2): có ô số → cộng; chỉ ô rỗng → rỗng; còn lại không áp dụng. */
@@ -551,7 +550,7 @@ const so3Tu = (ds: readonly DongNvXem[]) => ({ dung: ds.filter((d) => d.trangTha
 /** Đường mở một việc của sổ (như Công việc): khoá `viec:<khoá Công việc>[~c<n>]`. */
 function duongViecSo(d: DongNvXem, caseCuaPa: ReadonlyMap<number, number>): string {
   const k = d.khoa.replace(/^viec:/, '').replace(/~c\d+$/, '');
-  /* N231: Báo cáo PH — mở tab Báo cáo PH của lớp đúng đợt (như việc ở Công việc). */
+  /* N231 / N234: Báo cáo PH — mở tab Báo cáo PH của lớp đúng đợt (như việc ở Công việc). */
   const bc = /^bc-ph:\d+:(\d+):(.+)$/.exec(k);
   if (bc) return `/hoc-vien/lop/${bc[1]}?tab=bao-cao-ph&dot=${encodeURIComponent(bc[2])}`;
   const id = Number(/^[^:]+:(\d+)/.exec(k)?.[1] ?? 0);
@@ -596,11 +595,10 @@ export function dongPanelSo(ds: readonly DongNvXem[], kemCn: boolean): { dung: b
     const e = d.hocVien != null ? { id: d.hocVien, ten: em.get(d.hocVien) ?? '' } : null;
     const a = luot.get(luotId(d) ?? -1);
     const ten = d.loai === 'bai' ? [a ? nhanDotNgan(a.kind, a.attempt_no) : null, tenMonNgan(l?.programme_code ?? null, d.kieu)].filter(Boolean).join(' · ')
-      : nhanNhomViec(d.kieu as WorkGroupKey);
+      : d.loai === 'bcph' ? nhanDotSo(d.khoa, d.han) : nhanNhomViec(d.kieu as WorkGroupKey);   // N234: Báo cáo PH — tên báo cáo
     const href = d.loai === 'bai' && a ? duongDotTest({ id: a.id, kind: a.kind, classId: d.lop, studentId: d.hocVien }, d.kieu) : duongViecSo(d, caseCuaPa);
     const dongViec: DongViecHan = {
       tab: d.loai === 'bai' ? 'cham' : tabViecHanCua(d.kieu), mo: d.trangThai === 'chua', ten, phu: d.loai === 'bai' && d.tuan ? tuanLichNgan(d.tuan) : null,
-      ...(d.loai === 'bcph' ? { phu: nhanDotSo(d.khoa, d.han), bcph: true as const } : {}),
       em: e, lop: l ? { id: l.id, ma: l.code } : null, han: d.han, ngayXong: d.xongLuc, dung: d.trangThai === 'dung', treNgay: d.soNgay, href,
       trangThai: d.trangThai, hanGoc: d.hanGoc, ...(d.pcNhapSau ? { pcNhapSau: true } : {}), ...(d.sChung ? { sChung: true } : {}),
       ...(cn ? { chiNhanh: cn.get(d.chiNhanh) ?? null } : {}),
@@ -610,13 +608,11 @@ export function dongPanelSo(ds: readonly DongNvXem[], kemCn: boolean): { dung: b
 }
 
 /** Panel "Chấm Test đúng hạn" / "Việc đúng hạn" của MỘT người — cùng tập với 3 số ở ô (`dongCuaNguoi`). Tiêu đề đếm 3 số riêng (không gồm S chéo chung). */
-type CotSo = 'cham-diem' | 'viec-dung-han' | 'bao-cao-ph';
-const LOAI_COT: Record<CotSo, 'bai' | 'viec' | 'bcph'> = { 'cham-diem': 'bai', 'viec-dung-han': 'viec', 'bao-cao-ph': 'bcph' };
-function oSoCua(v: PhamViSo, gv: number, cot: CotSo, kemCn = false) {
-  const loai = LOAI_COT[cot];
+function oSoCua(v: PhamViSo, gv: number, cot: 'cham-diem' | 'viec-dung-han', kemCn = false) {
+  const loai = cot === 'cham-diem' ? 'bai' : 'viec';
   const ds = dongCuaNguoi({ ...qSo(v, loai), nguoi: gv });
   const rieng = ds.filter((d) => !d.sChung);
-  return { nhan: cot === 'cham-diem' ? t('Chấm Test đúng hạn') : cot === 'bao-cao-ph' ? t('Báo cáo PH đúng hạn') : t('Việc đúng hạn'), donVi: loai === 'bai' ? 'bài' : loai === 'bcph' ? 'đợt' : 'việc',
+  return { nhan: cot === 'cham-diem' ? t('Chấm Test đúng hạn') : t('Việc đúng hạn'), donVi: loai === 'bai' ? 'bài' : 'việc',
     dung: rieng.filter((d) => d.trangThai === 'dung').length, tong: rieng.length, dong: dongPanelSo(ds, kemCn) };
 }
 
@@ -645,8 +641,8 @@ const hvCuaGv = (d: ReturnType<typeof dangDay>, gv: number) => new Set([...(d.lo
  */
 const sosHienTai = (p: Principal, c: NguCanhPtGv, hv: ReadonlySet<number>) => hvSosHienTaiTrong(p, c.cn, c.khung, hv);
 /** PTA 02/12 C: người có số RIÊNG (Đúng hạn · Làm muộn · Chưa làm — không tính S chéo chung) ở sổ phần GV của kỳ — thêm hàng dù không có phân công. */
-const nguoiCoSoRieng = (so: { bai: ReadonlyMap<number, So3>; viec: ReadonlyMap<number, So3>; bcph: ReadonlyMap<number, So3> }): number[] =>
-  [...new Set([...so.bai, ...so.viec, ...so.bcph].filter(([, x]) => x.dung + x.muon + x.chua > 0).map(([id]) => id))];
+const nguoiCoSoRieng = (so: { bai: ReadonlyMap<number, So3>; viec: ReadonlyMap<number, So3> }): number[] =>
+  [...new Set([...so.bai, ...so.viec].filter(([, x]) => x.dung + x.muon + x.chua > 0).map(([id]) => id))];
 
 /**
  * Người có phân công trong khoảng ở MỘT ngữ cảnh + Đạt kỳ vọng Test (FT) / ô Kết quả (lớp thường) — CÙNG luật các dòng đó của bảng một chi nhánh (`ptGvMotCn`) (người = phân công
@@ -732,8 +728,6 @@ function ptGvMotCn(p: Principal, f: LocPtGv): PhanTichGvKq {
       ghiKetQuaPa: oTuTap(true, ghi.get(id)),
       /* Sổ nghĩa vụ (PR-2): mọi việc có hạn của người (spec 1.1), một khoá một việc như Công việc. */
       viecDungHan: oTuSo3(true, so.viec.get(id)),
-      /* N231: Báo cáo PH của người (lớp × đợt) — sổ nghĩa vụ, cùng luật 3 số. */
-      baoCaoPh: oTuSo3(true, so.bcph.get(id)),
       ketQua,
     };
     if (ft) {
@@ -795,17 +789,17 @@ function phanTichGiaoVienTong(p: Principal, f: LocPtGv, cns: number[] | null): P
       const sc = s.dem.get(c.cn);
       for (const [id, x] of datCuaNguCanh(c, naps[i], sc ? nguoiCoSoRieng(sc) : [])) {
         (theoCn.get(id) ?? theoCn.set(id, []).get(id)!).push({ id: c.cn, ten: c.tenChiNhanh, chamDiem: oTuSo3(x.coMon || !!sc?.bai.has(id), sc?.bai.get(id)),
-          viecDungHan: oTuSo3(true, sc?.viec.get(id)), baoCaoPh: oTuSo3(true, sc?.bcph.get(id)), ...(x.datMt ? { datMt: x.datMt } : {}), ...(c.khung === 'thuong' ? { ketQua: x.ketQua } : {}) });
+          viecDungHan: oTuSo3(true, sc?.viec.get(id)), ...(x.datMt ? { datMt: x.datMt } : {}), ...(c.khung === 'thuong' ? { ketQua: x.ketQua } : {}) });
       }
       const dong = s.chuaPc.get(c.cn) ?? [];
       if (dong.length) cpcCn.push({ id: c.cn, ten: c.tenChiNhanh, chamDiem: oTuSo3(true, so3Tu(dong.filter((d) => d.loai === 'bai'))), viecDungHan: oTuSo3(true, so3Tu(dong.filter((d) => d.loai === 'viec'))) });
     });
-    const cong = (k: 'bai' | 'viec' | 'bcph') => {
+    const cong = (k: 'bai' | 'viec') => {
       const m = new Map<number, So3 & { sChung: number }>();
       for (const x of s.dem.values()) for (const [id, y] of x[k]) { const z = m.get(id) ?? m.set(id, { dung: 0, muon: 0, chua: 0, sChung: 0 }).get(id)!; z.dung += y.dung; z.muon += y.muon; z.chua += y.chua; z.sChung += y.sChung; }
       return m;
     };
-    so = { bai: cong('bai'), viec: cong('viec'), bcph: cong('bcph') };
+    so = { bai: cong('bai'), viec: cong('viec') };
   } else so = soCuaKy(v);
   const conn = db();
   const ten = new Map<number, string>();
@@ -818,7 +812,7 @@ function phanTichGiaoVienTong(p: Principal, f: LocPtGv, cns: number[] | null): P
     ten.set(r.id, r.ten);
     if (r.skill) (mon.get(r.id) ?? mon.set(r.id, new Set()).get(r.id)!).add(r.skill);
   }
-  const them = [...new Set([...so.bai.keys(), ...so.viec.keys(), ...so.bcph.keys()])].filter((id) => !ten.has(id));
+  const them = [...new Set([...so.bai.keys(), ...so.viec.keys()])].filter((id) => !ten.has(id));
   if (them.length) for (const r of conn.prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`).all(JSON.stringify(them)) as any[]) ten.set(r.id, r.full_name);
   /* Đạt kỳ vọng Test (FT) / Đạt Test (lớp thường, gộp các ô Kết quả) của người = Σ các chi nhánh. */
   const cnGv = (id: number): Partial<HangPtGv> => {
@@ -829,7 +823,7 @@ function phanTichGiaoVienTong(p: Principal, f: LocPtGv, cns: number[] | null): P
   const hang: HangPtGv[] = [...ten].map(([id, tenGv]) => {
     const nhanMon = [...new Set([...(mon.get(id) ?? [])].sort((x, y) => THU_TU.indexOf(x) - THU_TU.indexOf(y)).map((k) => tenMonNgan(null, k)))].join(' · ');
     return { id, ten: tenGv, phu: nhanMon, mon: nhanMon, lopCn: [], dangDay: { lop: 0, hv: 0 }, hvChuY: 0, casePa: { k: 'na' } as OPtGv,
-      chamDiem: oTuSo3(true, so.bai.get(id)), ghiKetQuaPa: { k: 'na' } as OPtGv, viecDungHan: oTuSo3(true, so.viec.get(id)), baoCaoPh: oTuSo3(true, so.bcph.get(id)), ketQua: {},
+      chamDiem: oTuSo3(true, so.bai.get(id)), ghiKetQuaPa: { k: 'na' } as OPtGv, viecDungHan: oTuSo3(true, so.viec.get(id)), ketQua: {},
       ...(cnGv(id)) };
   }).sort((a, b) => soTenViet(a.ten, b.ten) || a.id - b.id);
   const chuaPc = cpcCn.length ? { chamDiem: congO(cpcCn.map((x) => x.chamDiem)), viecDungHan: congO(cpcCn.map((x) => x.viecDungHan)), chiNhanh: cpcCn } : null;
@@ -864,7 +858,6 @@ function tieuDeChiSo(nhan: string, ai: string, dung: number, tong: number, donVi
   if (donVi === 'lượt Test') return t('{nhan} · {ai} · {dung}/{tong} lượt Test', b);
   if (donVi === 'việc') return t('{nhan} · {ai} · {dung}/{tong} việc', b);
   if (donVi === 'bài') return t('{nhan} · {ai} · {dung}/{tong} bài', b);
-  if (donVi === 'đợt') return t('{nhan} · {ai} · {dung}/{tong} đợt', b);
   return `${nhan} · ${ai} · ${dung}/${tong}`;
 }
 
@@ -896,18 +889,16 @@ const CACH_TINH_GV: Record<string, string> = {
   /* SỔ NGHĨA VỤ (PR-2): một câu cho hai panel (cùng luật đếm, spec 1.3 · 1.6 · 1.7). */
   'viec-dung-han': CACH_TINH_SO,
   'cham-diem': CACH_TINH_SO,
-  /* N231 (chủ SP 15/12 đêm). */
-  'bao-cao-ph': 'Mỗi lớp × đợt báo cáo của GV là một mục, hạn = hạn đợt. Xong = ngày phần của GV đủ báo cáo mọi HV (nháp chưa tính). Đúng hạn · Làm muộn (số ngày) · Chưa làm (quá hạn chưa xong). Đợt có hạn trước ngày bật việc Báo cáo PH không tính.',
 };
 export function oChiSoGv(p: Principal, f: LocPtGv & { gv: number; cot: string }): { n: number; tieuDe: string; rows: MetricRow[]; chiNhanh?: string } {
-  const so: CotSo | null = f.cot === 'cham-diem' || f.cot === 'viec-dung-han' || f.cot === 'bao-cao-ph' ? f.cot : null;
+  const so = f.cot === 'cham-diem' || f.cot === 'viec-dung-han' ? f.cot : null;
   /* Sổ nghĩa vụ: tổng mọi chi nhánh — panel một người qua mọi chi nhánh, mỗi dòng ghi chi nhánh. */
   const tong = f.cn == null && so ? phamViTong(p) : null;
   if (tong && so) {
     const v = phamViSoTong(f, tong.cns);   // như bảng tổng: đọc sổ đang có, không ghi lại sổ việc
     /* `gv = 0` (V2): Chưa phân công của mọi chi nhánh trong phạm vi — cùng tập với hàng tổng, mỗi dòng ghi chi nhánh. */
     if (f.gv === 0) {
-      const ds = [...demTheoCnNguoi({ chiNhanh: tong.cns, tu: v.tu, den: v.cuoi, homNay: v.homNay, khung: v.khung }).chuaPc.values()].flat().filter((d) => d.loai === LOAI_COT[so]);   // cùng tập với hàng tổng, một câu sổ
+      const ds = [...demTheoCnNguoi({ chiNhanh: tong.cns, tu: v.tu, den: v.cuoi, homNay: v.homNay, khung: v.khung }).chuaPc.values()].flat().filter((d) => (d.loai === 'bai') === (so === 'cham-diem'));   // cùng tập với hàng tổng, một câu sổ
       const rows = dongPanelSo(ds, true).map((d) => d.row);
       return { n: rows.length, tieuDe: tieuDeChiSo(so === 'cham-diem' ? t('Chấm Test đúng hạn') : t('Việc đúng hạn'), t('Chưa phân công'), so3Tu(ds).dung, ds.length, so === 'cham-diem' ? 'bài' : 'việc'),
         rows, ...kieuBang(rows, CACH_TINH_GV[so]), chiNhanh: t('Tất cả chi nhánh') };
@@ -926,7 +917,7 @@ export function oChiSoGv(p: Principal, f: LocPtGv & { gv: number; cot: string })
     moiViec({ cn: c.cn, khung: c.khung, tu: c.tu, cuoi: c.cuoi, homNay: c.homNay });
     /* `gv = 0`: bài / việc CHƯA PHÂN CÔNG của chi nhánh (spec 1.2 a) — cùng tập với dòng "Chưa phân công" của bảng. */
     if (f.gv === 0) {
-      const ds = chuaPhanCong(c.cn, c.tu, c.cuoi, c.homNay, c.khung).filter((d) => d.loai === LOAI_COT[so]);
+      const ds = chuaPhanCong(c.cn, c.tu, c.cuoi, c.homNay, c.khung).filter((d) => (d.loai === 'bai') === (so === 'cham-diem'));
       const rows = dongPanelSo(ds, false).map((d) => d.row);
       return { n: rows.length, tieuDe: tieuDeChiSo(so === 'cham-diem' ? t('Chấm Test đúng hạn') : t('Việc đúng hạn'), t('Chưa phân công'), so3Tu(ds).dung, ds.length, so === 'cham-diem' ? 'bài' : 'việc'),
         rows, ...kieuBang(rows, CACH_TINH_GV[so]), chiNhanh: c.tenChiNhanh };
@@ -1029,7 +1020,7 @@ function oChiSoCua(p: Principal, c: NguCanhPtGv, gv: number, cot: string, pTap: 
     }
     return ra(nhan, 'lượt Test', dong);
   }
-  if (cot === 'cham-diem' || cot === 'viec-dung-han' || cot === 'bao-cao-ph') {
+  if (cot === 'cham-diem' || cot === 'viec-dung-han') {
     /* Sổ nghĩa vụ (PR-2): panel = dòng sổ của người (cùng 3 số ở ô). Hồ sơ GV đọc sổ ở `oChiSoHoSoGvDu` (không qua đây). */
     const r = oSoCua({ cn: c.cn, khung: c.khung, tu: c.tu, cuoi: c.cuoi, homNay: c.homNay }, gv, cot);
     return { nhan: r.nhan, donVi: r.donVi, dung: r.dung, tong: r.tong, dong: r.dong };

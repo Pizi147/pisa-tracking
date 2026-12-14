@@ -520,8 +520,6 @@ export const DUONG_DO: MucDo[] = [
   /* PT-VP-PA (PR-3): panel vi phạm (dòng đủ cột) + Việc đúng hạn của GV (nghĩa vụ ghi kết quả PA). */
   { trang: 'Phân tích · panel bảng', vai: ['QL', 'QT'], url: '/phan-tich/y-thuc/o?dong=tong&cot=vi-pham' },
   { trang: 'Phân tích · panel bảng', vai: ['QL', 'QT'], url: '/phan-tich/giao-vien/o?cn={cn}&ct=ft&gv={gv}&cot=viec-dung-han' },
-  /* N231 ②: cột Báo cáo PH — panel đọc sổ nghĩa vụ `loai = 'bcph'` (cùng `oSoCua` với Việc / Chấm Test). */
-  { trang: 'Phân tích · panel bảng', vai: ['QL', 'QT'], url: '/phan-tich/giao-vien/o?cn={cn}&ct=ft&gv={gv}&cot=bao-cao-ph' },
   // ---------------------------------------------------------------- SV-SO2 — hồ sơ GV theo kỳ (GV tự xem / QL / QT), Đạt MT, Thi tháng này; khoảng ~29 tuần (P9 không trần)
   { trang: 'Hồ sơ GV', vai: MOI_VAI, url: '/giao-vien/{gv}/chi-so', maChuDich: { GVBM: 403 } },
   { trang: 'Hồ sơ GV', vai: MOI_VAI, url: '/giao-vien/{gv}/chi-so?tu=2026-03-02&den=2026-09-14', maChuDich: { GVBM: 403 } },
@@ -709,8 +707,7 @@ export const TRAN: Record<string, number> = {
   'QL /classes/3/bao-cao-ph/phan?phan=listening': 15, 'GVCN /classes/3/bao-cao-ph/phan?phan=listening': 15, 'GVBM /classes/3/bao-cao-ph/phan?phan=listening': 15, 'GVCN_THUONG /classes/3/bao-cao-ph/phan?phan=listening': 15, 'QT /classes/3/bao-cao-ph/phan?phan=listening': 15,
   'QL /classes/6/bao-cao-ph': 16, 'QL /classes/6/bao-cao-ph/phan?phan=writing': 17, 'QT /classes/6/bao-cao-ph': 17, 'QT /classes/6/bao-cao-ph/phan?phan=writing': 17, 'GVCN_THUONG /classes/6/bao-cao-ph': 17, 'GVCN_THUONG /classes/6/bao-cao-ph/phan?phan=writing': 17,
   /* PT-PANEL (PR-1, 05/11): panel bảng có điểm — trần = max(đo + 10, ⌈đo × 1,3⌉). */
-  'QL /phan-tich/y-thuc/o?dong=tong&cot=vi-pham': 20, 'QT /phan-tich/y-thuc/o?dong=tong&cot=vi-pham': 20, 'QL /phan-tich/giao-vien/o?cn=1&ct=ft&gv=7&cot=viec-dung-han': 72, 'QT /phan-tich/giao-vien/o?cn=1&ct=ft&gv=7&cot=viec-dung-han': 71,
-  'QL /phan-tich/giao-vien/o?cn=1&ct=ft&gv=7&cot=bao-cao-ph': 14, 'QT /phan-tich/giao-vien/o?cn=1&ct=ft&gv=7&cot=bao-cao-ph': 14,   // N231 ②: đo 4 câu (sổ nghĩa vụ `bcph`, như Việc) → đo + 10   // PT-VP-PA: đo 10 · 10 · 15 · 14
+  'QL /phan-tich/y-thuc/o?dong=tong&cot=vi-pham': 20, 'QT /phan-tich/y-thuc/o?dong=tong&cot=vi-pham': 20, 'QL /phan-tich/giao-vien/o?cn=1&ct=ft&gv=7&cot=viec-dung-han': 72, 'QT /phan-tich/giao-vien/o?cn=1&ct=ft&gv=7&cot=viec-dung-han': 71,   // PT-VP-PA: đo 10 · 10 · 15 · 14
   'QL /phan-tich/tong-hop/o?ct=thuong&kieu=tuan&tu=2026-03-02&den=2026-09-14&khoa=tong&cot=luot': 22, 'QT /phan-tich/tong-hop/o?ct=thuong&kieu=tuan&tu=2026-03-02&den=2026-09-14&khoa=tong&cot=luot': 22, 'QL /phan-tich/giao-vien/o?cn=1&ct=thuong&gv=7&tu=2026-03-02&den=2026-09-14&cot=ket-qua': 22, 'QT /phan-tich/giao-vien/o?cn=1&ct=thuong&gv=7&tu=2026-03-02&den=2026-09-14&cot=ket-qua': 22,   // PT-LOP-THUONG: đo 12 · 12 · 13 · 13
   'QL /phan-tich/tong-hop/o?ct=ft&kieu=tuan&tu=2026-03-02&den=2026-09-14&khoa=tong&cot=kn:listening': 22, 'QT /phan-tich/tong-hop/o?ct=ft&kieu=tuan&tu=2026-03-02&den=2026-09-14&khoa=tong&cot=kn:listening': 22,   // PT-PANEL: đo 12
   'QL /phan-tich/tong-hop/o?ct=ft&kieu=tuan&tu=2026-03-02&den=2026-09-14&khoa=tong&cot=luot': 21, 'QT /phan-tich/tong-hop/o?ct=ft&kieu=tuan&tu=2026-03-02&den=2026-09-14&khoa=tong&cot=luot': 21,   // PT-PANEL: đo 11
@@ -1577,8 +1574,7 @@ export const TRAN_DONG: Record<string, number> = {
   'QL /phan-tich/giao-vien?cn=1&ct=ft': 2699, 'QT /phan-tich/giao-vien?cn=1&ct=ft': 2697,   // đo 1554 · 1502
   'QL /phan-tich/giao-vien?cn=1&ct=thuong&thang=2026-09': 2463, 'QT /phan-tich/giao-vien?cn=1&ct=thuong&thang=2026-09': 2460,   // đo 1328 · 1276
   'QL /phan-tich/giao-vien?cn=1&ct=ft&tu=2026-03-02&den=2026-09-14': 3166, 'QT /phan-tich/giao-vien?cn=1&ct=ft&tu=2026-03-02&den=2026-09-14': 3163,   // đo 1907 · 1855
-  'QL /phan-tich/y-thuc/o?dong=tong&cot=vi-pham': 663, 'QT /phan-tich/y-thuc/o?dong=tong&cot=vi-pham': 1000, 'QL /phan-tich/giao-vien/o?cn=1&ct=ft&gv=7&cot=viec-dung-han': 1190, 'QT /phan-tich/giao-vien/o?cn=1&ct=ft&gv=7&cot=viec-dung-han': 1187,
-  'QL /phan-tich/giao-vien/o?cn=1&ct=ft&gv=7&cot=bao-cao-ph': 87, 'QT /phan-tich/giao-vien/o?cn=1&ct=ft&gv=7&cot=bao-cao-ph': 87,   // N231 ②: đo 37 dòng → đo + 50   // PT-VP-PA: đo 510 · 769 · 352 · 300 — max(đo + 50, ⌈đo × 1,3⌉)
+  'QL /phan-tich/y-thuc/o?dong=tong&cot=vi-pham': 663, 'QT /phan-tich/y-thuc/o?dong=tong&cot=vi-pham': 1000, 'QL /phan-tich/giao-vien/o?cn=1&ct=ft&gv=7&cot=viec-dung-han': 1190, 'QT /phan-tich/giao-vien/o?cn=1&ct=ft&gv=7&cot=viec-dung-han': 1187,   // PT-VP-PA: đo 510 · 769 · 352 · 300 — max(đo + 50, ⌈đo × 1,3⌉)
   /* PR-4 THI-THAT: tab + panel thi thật — trần = max(đo+50, ⌈đo×1,3⌉), đo 05/11 (bộ demo ít thi thật: QL 12 · QT / CX 22 · TVV 14 dòng). Ước bản chính 2 tháng ~1 000 dòng (ghi chú v13 mục 4). */
   /* Phân tích V2 · Thi thật: + "Chưa có KQ" hiện tại (em FT trong phạm vi → giai đoạn sau thi, `sauThiTheoEm`) — QL đo 283 dòng (trước ~48). */
   'QL /phan-tich/thi-that?kieu=tuan&tu=2026-07-06&den=2026-09-20': 62, 'QT /phan-tich/thi-that?kieu=tuan&tu=2026-07-06&den=2026-09-20': 72, 'CX /phan-tich/thi-that?kieu=tuan&tu=2026-07-06&den=2026-09-20': 72, 'TVV /phan-tich/thi-that?kieu=tuan&tu=2026-07-06&den=2026-09-20': 64,   // PTA rà #1410: Chưa có KQ một câu (chỉ mục chờ KQ) — đo 12 · 23 · 23 · 14 (trước 232 · 329 · 329 · 26); trần về mức trước V2

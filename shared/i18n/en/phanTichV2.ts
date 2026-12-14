@@ -51,7 +51,7 @@ export const EN_PHAN_TICH_V2 = {
   'chưa có GV': 'no teacher yet',
   'Thi thật theo GV': 'Real exam by teacher',
   'Tỉ lệ = đúng hạn / (đúng hạn + muộn + chưa làm). S chéo chung: chưa ai nhận, không vào tỉ lệ.': 'Rate = on time / (on time + late + not done). Shared S cross-marking: not yet taken, not in the rate.',
-  'Giáo viên — Chấm Test, Việc và Báo cáo PH': 'Teachers — Marking, Tasks and Parent reports',
+  'Giáo viên — Chấm Test và Việc': 'Teachers — Marking and Tasks',
   'Bấm ▸ xem từng chi nhánh': 'Press ▸ to see each branch',
   '% đúng hạn': '% on time',
   'Không tải được danh sách': 'Could not load the list',

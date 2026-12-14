@@ -92,8 +92,6 @@ export const tabViecHanCua = (group: string): TabViecHan =>
     : nhomViecCua(group) === 'case-hoc-thuat' ? 'case' : 'khac';
 export type DongViecHan = {
   tab: TabViecHan; mo: boolean; ten: string; phu?: string | null;
-  /** N231: dòng Báo cáo PH (sổ `loai = 'bcph'`) — không thuộc số Việc / panel Chưa làm (dải chỉ số đếm bài + việc). */
-  bcph?: true;
   em: { id: number; ten: string } | null; lop: { id: number | null; ma: string } | null;
   han: string | null; ngayXong: string | null; dung: boolean; treNgay: number | null; href: string;
   /** SỔ NGHĨA VỤ (PR-2): 3 tab Chưa làm · Làm muộn · Đúng hạn. Vắng (panel cũ) = suy từ `mo` / `dung`. `treNgay` = số ngày muộn / quá hạn. */

@@ -345,14 +345,11 @@ function dotBcCuaSo(cn: ReadonlySet<number | null>, branchId: number | null, hom
  * (`nhoTheoGhi`) → badge QL mở lại khi chưa ai ghi gì: 0 câu (lọc theo người sau bộ nhớ).
  */
 export function viecBcPhQuaHanQl(p: Principal, branchId: number | null, batTu = '', tatCa = false): (ViecXuatBc & { nguoi: number | null })[] {
-  /* N231 (chủ SP 15/12 đêm): + Admin (`office_admin`) — việc nhắc hiện THÊM ở Công việc của Admin, lớp thuộc chi nhánh Admin phụ trách (`null` = mọi chi nhánh); Head giữ như cũ. */
-  const g = p.grants.filter((x) => x.roleKey === 'manager' || x.roleKey === 'system_admin' || x.roleKey === 'office_admin');
-  const admin = new Set(g.filter((x) => x.roleKey === 'office_admin').map((x) => x.branchId)), cn = new Set(g.map((x) => x.branchId));
+  const cn = new Set(p.grants.filter((g) => g.roleKey === 'manager' || g.roleKey === 'system_admin').map((g) => g.branchId));
   if (!cn.size) return [];
   const homNay = demoToday();
-  const cuaAdmin = (b: number) => admin.has(null) || admin.has(b);
   return nhoTheoGhi(`bc-ph-qh:${[...cn].join(',')}:${branchId ?? ''}:${batTu}`, homNay, () => dotBcCuaSo(cn, branchId, homNay, batTu).filter((x) => x.thieu > 0))
-    .flatMap(({ c, d, soEm, thieu, qh }) => { const head = headCua(c.branch_id); const nguoi = head !== p.userId && cuaAdmin(c.branch_id) ? p.userId : head; return nguoi === p.userId || tatCa ? [{ classId: c.id, code: c.code, dot: d.ma, nhanDot: nhanDotBc(d, homNay), han: d.han, soEm, thieu, quaHan: qh, nguoi }] : []; });
+    .flatMap(({ c, d, soEm, thieu, qh }) => { const nguoi = headCua(c.branch_id); return nguoi === p.userId || tatCa ? [{ classId: c.id, code: c.code, dot: d.ma, nhanDot: nhanDotBc(d, homNay), han: d.han, soEm, thieu, quaHan: qh, nguoi }] : []; });
 }
 /**
  * LG-3 VIỆC GV "Báo cáo PH" (chủ SP 13–14/11 — lời 12, 13, 16): mỗi lớp × đợt một việc cho người có phần phải viết theo phân công HÔM NAY
