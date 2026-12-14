@@ -24,7 +24,7 @@ Nền: a dựng lại form `BangVanHanh.tsx` + v32 `bang-van-hanh.html`; b, c d�
 | 6 · Panel đợt: "13 / 18 lớp đủ · 5 lớp thiếu" (một hạn ở đầu, bỏ "Hạn GV"), lớp thiếu trước, thanh "đủ n / m phần", phần thiếu + người giữ + thiếu k HV + quá n ngày | b2, b4, mb2 | `.tien`, `.ds-lop`, `.lop-d` |
 | 6 · Bấm lớp → đổi nội dung CÙNG panel, "‹ tên đợt" quay lại; "Mở tab Báo cáo ›" | b3, mb3 | bảng phần × HV (`table.mt`), nút quay ở đầu panel |
 | 6 · Tự xong khi đủ hết; một tin khi xong | b5, c6 (tin 28/12) | thẻ `.bao-xong`, dòng gạch ngang ở Đã hoàn thành |
-| 6 · Tin sáng mỗi đợt mỗi ngày | b6, c2, mc2 | tin "Báo cáo tháng · Tháng 12: 5 lớp chưa đủ" + 3 mã + "+2 lớp" |
+| 6 · Tin sáng mỗi đợt mỗi ngày | b6, c2, mc2 | tin "Báo cáo tháng · Tháng 12: 5 lớp thiếu" + 3 mã + "+2 lớp" |
 | 7 · Số "(n)" ở tab trình duyệt + chấm chuông = tin mới từ lần mở trước; mở → 0 | c1 → c2, mc1 → mc2 | thanh tab giả `.tab-tr` |
 | 7 · Tin chưa đọc nền sáng + chấm tới khi bấm / "Đã xem hết" | c2, c7 | `.tb-dong.moi` |
 | 7 · 3 tab Tất cả · Đang theo dõi · Đã đánh dấu; "Xem tất cả" cùng 3 tab | c2–c6, mc2 | `.tb-tab` |
