@@ -41,6 +41,18 @@ const KIND_TU_DONG_CU = ['cham_qua_han', 'case_chua_chot_pa', 'chot_lo_trinh', '
 const KIND_CAN_LAM = ['case_giao', 'phoi_hop', 'sos', 'sos_new', 'dang_ky', 'schedule_move',
   'duyet_moi', 'duyet_qua_han', 'bao_len', 'duyet_tu_choi', 'yt_da_duyet'] as const;
 
+/**
+ * N235 (bảng chốt C1, `thiet-ke/v40/v40-ghi-chu.md`): tin vào tab "Đang theo dõi" = tin của việc mình ĐÃ GIAO hoặc ĐANG THEO DÕI (bình luận, xong, đổi hạn, đổi người, quá hạn…).
+ * Chỗ gửi đã chọn sẵn link theo vai người nhận (`duongTinViec`: người phụ trách `?viec=`, người theo dõi / người giao `?theo-doi=`) → đọc theo link, không bảng chỗ gửi riêng.
+ * Thêm: "Đề nghị hạn mới" gửi người giao (`de-nghi-han:`). Trừ "nhắc tên bạn" (`bl:nhac:` — link Đang theo dõi nhưng là tin cho chính mình). Còn lại (giao cho mình, SOS, tin sáng Báo cáo PH…) chỉ ở Tất cả.
+ * ponytail: bình luận việc tay (không phải Vận hành) gửi người phụ trách cũng mang link `?theo-doi=…&bl=` → vào Đang theo dõi; thêm cột vai người nhận nếu cần tách.
+ */
+const LA_THEO_DOI = (n: string) => `((${n}.duong LIKE '/cong-viec?theo-doi=%' AND ${n}.dedup_key NOT GLOB 'bl:nhac:*') OR ${n}.dedup_key GLOB 'de-nghi-han:*')`;
+export const TAB_CHUONG = ['tat-ca', 'theo-doi', 'danh-dau'] as const;
+export type TabChuong = (typeof TAB_CHUONG)[number];
+/** Tab "Đã đánh dấu": tối đa bấy nhiêu dòng (mới nhất) — đọc riêng, không bị 50 dòng của Tất cả đẩy ra. */
+export const DANH_DAU_TOI_DA = 200;
+
 /* Một mẫu câu cho mọi lượt đọc chuông (50 dòng đầu · dòng Cần làm đã đọc bị đẩy ra · tin chưa đọc của pop-up) — `con_viec`, HV nghỉ học cùng một luật. */
 const cau = (trong: string, duoi: string) => `SELECT x.*, s.full_name AS ten_hv,
               (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id
@@ -52,6 +64,7 @@ const cau = (trong: string, duoi: string) => `SELECT x.*, s.full_name AS ten_hv,
                            CASE WHEN n.entity_type = 'viec_bao_ph' THEN (SELECT vb.student_id FROM viec_bao_ph vb WHERE vb.id = n.entity_id) END) AS student_id,
                   CASE WHEN n.entity_type = 'assessment_attempt' THEN n.entity_id ELSE smr.attempt_id END AS attempt_id,
                   COALESCE(sc.category, sc.topic) AS mon_goc, cy.programme_code AS ct, cs.case_id, ycd.han_duyet AS han_the,
+                  CASE WHEN ${LA_THEO_DOI('n')} THEN 1 ELSE 0 END AS theo_doi,
                   CASE
                     /* SL1 (C23): Case tạo tay giao người phụ trách — còn việc tới khi Case có PA (hoặc đã đóng). */
                     /* RA-LUONG-19: chỉ người ĐANG phụ trách còn việc — đổi người phụ trách thì chuông của người cũ thành "Để biết" (giữ lịch sử). */
@@ -105,14 +118,35 @@ export const TIN_MOI_TOI_DA = 5;
  * MỘT câu (đếm bằng cửa sổ trước khi cắt), chỉ dòng chưa đọc (chỉ mục user_id), ≤ 5 dòng trả. B2: tin việc (giao, SOS, Khẩn…) cũng là tin chuông — khối
  * "Việc cần làm" đã bỏ, việc xem ở Nhắc việc / Công việc.
  */
-export function tinChuaDoc(userId: number): { n: number; ds: any[] } {
-  const rows = db().prepare(`SELECT t.*, COUNT(*) OVER () AS tong_chua_doc FROM (${cau('AND n.read_at IS NULL', '')}) t ORDER BY t.id DESC LIMIT ${TIN_MOI_TOI_DA}`).all(userId) as any[];
-  const n = rows[0]?.tong_chua_doc ?? 0;
-  for (const r of rows) delete r.tong_chua_doc;
-  return { n, ds: rows };
+/* N235: `moi` = tin chưa đọc tạo SAU lần mở chuông gần nhất (`users.chuong_xem_luc`) — số "(n)" trên tab + chấm chuông; mở chuông → 0. Cùng câu (0 câu thêm cho `/my-work`). */
+export function tinChuaDoc(userId: number): { n: number; moi: number; ds: any[] } {
+  const rows = db().prepare(`SELECT t.*, COUNT(*) OVER () AS tong_chua_doc,
+      SUM(CASE WHEN t.created_at > COALESCE((SELECT u.chuong_xem_luc FROM users u WHERE u.id = ?), '') THEN 1 ELSE 0 END) OVER () AS tong_moi
+    FROM (${cau('AND n.read_at IS NULL', '')}) t ORDER BY t.id DESC LIMIT ${TIN_MOI_TOI_DA}`).all(userId, userId) as any[];
+  const n = rows[0]?.tong_chua_doc ?? 0, moi = rows[0]?.tong_moi ?? 0;
+  for (const r of rows) { delete r.tong_chua_doc; delete r.tong_moi; }
+  return { n, moi, ds: rows };
 }
 
-export function thongBaoCua(userId: number) {
+/** N235: mở chuông — số "(n)" về 0 (mọi tab trình duyệt: lần `/my-work` kế). MỘT câu ghi, chỉ dòng của chính người gọi. */
+export function xemChuong(userId: number, luc: string): void {
+  db().prepare('UPDATE users SET chuong_xem_luc = ? WHERE id = ?').run(luc, userId);
+}
+
+/** N235: đánh dấu / bỏ đánh dấu một tin — chỉ tin của CHÍNH người gọi (id người khác: 0 dòng, không báo lỗi lộ). Trả số dòng đổi. */
+export function danhDau(userId: number, id: number, co: unknown): number {
+  if (typeof co !== 'boolean') throw loi(400, 'Thiếu lựa chọn đánh dấu (co: true / false).');
+  return Number(db().prepare('UPDATE notifications SET danh_dau = ? WHERE id = ? AND user_id = ?').run(co ? 1 : 0, id, userId).changes ?? 0);
+}
+
+/** N235: tab của chuông — Tất cả (như trước) · Đang theo dõi (`LA_THEO_DOI`, 50 dòng) · Đã đánh dấu (mọi tin đánh dấu, mới nhất, ≤ `DANH_DAU_TOI_DA`). */
+export function thongBaoCua(userId: number, tab: TabChuong = 'tat-ca') {
+  if (!(TAB_CHUONG as readonly string[]).includes(tab)) throw loi(400, 'Tab thông báo không hợp lệ.');
+  if (tab !== 'tat-ca') {
+    return hoanThien(db().prepare(tab === 'theo-doi'
+      ? cau(`AND ${LA_THEO_DOI('n')}`, `ORDER BY (x.read_at IS NULL) DESC, x.id DESC LIMIT ${THONG_BAO_TOI_DA}`)
+      : cau('AND n.danh_dau = 1', `ORDER BY x.id DESC LIMIT ${DANH_DAU_TOI_DA}`)).all(userId) as any[]);
+  }
   const rows = db().prepare(cau('', `ORDER BY (x.read_at IS NULL) DESC, x.id DESC LIMIT ${THONG_BAO_TOI_DA}`)).all(userId) as any[];
   /*
    * K42a: trang đầu đầy → dòng Cần làm ĐÃ ĐỌC ngoài trang (một câu, chỉ khi đầy). Lọc ở WHERE BÊN TRONG (rà sâu #742): chỉ dòng đã đọc cũ hơn dòng
@@ -126,6 +160,11 @@ export function thongBaoCua(userId: number) {
       `AND x.con_viec = 1 ORDER BY x.id DESC LIMIT ${CAN_LAM_DA_DOC_THEM}`,
     )).all(userId, moc) as any[]);
   }
+  return hoanThien(rows);
+}
+
+/** Phần chung mọi tab: môn, `con_viec` Ý thức, hạn của dòng. */
+function hoanThien(rows: any[]) {
   /* SL1 (N1): hạn của dòng — lưu sẵn (tự động, Case giao) → hạn thẻ duyệt → hạn việc tiếp của Case (`xuLyCaseMany`, một câu mỗi lô). */
   const caseCan = [...new Set(rows.filter((r) => !r.han && r.entity_type === 'sos_case').map((r) => r.entity_id as number))];
   const xl = caseCan.length ? xuLyCaseMany(caseCan, demoToday()) : null;
