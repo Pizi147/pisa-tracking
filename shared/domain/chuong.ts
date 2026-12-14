@@ -150,6 +150,7 @@ const LOAI_TIN: Record<string, string> = {
   hen_quay_lai_loi: t('Học viên'),   // N224 ⑩: hẹn Quay lại học tới tuần không làm được
   phan_cong_gvcn: t('Phân công'), phan_cong_moi: t('Phân công'), phan_cong_loi: t('Phân công'),
   case_dong_gv: 'Case', bo_tro_mien_phi: 'Case', case_giao: 'Case', sos: 'SOS', sos_new: 'SOS', yt_da_duyet: t('Ý thức'), discipline_de_biet: t('Ý thức'), buoc_tiep_loi: t('Lộ trình'),
+  bc_ph_dot: t('Báo cáo PH'),   // N234 PR-C C3: tin sáng Admin theo dõi đợt
 };
 export const loaiTin = (kind: string | null | undefined) => LOAI_TIN[kind ?? ''] ?? t('Thông báo');
 

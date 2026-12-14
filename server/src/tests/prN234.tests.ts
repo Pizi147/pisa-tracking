@@ -169,6 +169,49 @@ export async function runPrN234Tests(t: { check: any; assert: any; conn: any; P:
     assert(ma(() => td.panelDotBc(admin, 'bc-dot:' + MB + ':2026-12-30:khong-co')) === 404, 'khoá lạ 404');
   }));
 
+  /* C3: tin chuông trong lượt đêm `doi-chieu-so` (mỗi chi nhánh một lần) — `tinTheoDoiBcPh(cn, homNay)`. */
+  const adminMb = () => (conn.prepare(`SELECT DISTINCT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
+    WHERE r.key = 'office_admin' AND ur.status = 'active' AND u.status = 'active' AND u.deleted_at IS NULL AND (ur.branch_id IS NULL OR ur.branch_id = ?)`).all(MB) as any[]).length;
+  const tinCua = (khoa: string) => conn.prepare(`SELECT user_id, kind, title, body, duong, read_at FROM notifications WHERE dedup_key = ? ORDER BY user_id`).all(khoa) as any[];
+
+  check('N234-C3 tinSangMotDongMotNgay · qua hạn còn thiếu → mỗi Admin MỘT tin / dòng / ngày ("{tên}: n lớp thiếu", thân ≤ 3 mã); chạy lại cùng ngày không thêm; chưa tới hạn không tin', () => thu(() => {
+    const t12 = thang12(dong('2026-12-31'));
+    assert(t12 && t12.thieu > 0, 'dòng tháng 12 còn thiếu');
+    const khoa = `bc_ph_dot:${t12.key}:2026-12-31`;
+    td.tinTheoDoiBcPh(MB, '2026-12-31');
+    td.tinTheoDoiBcPh(MB, '2026-12-31');
+    const ds = tinCua(khoa);
+    assert(ds.length === adminMb() && ds.length > 0, `mỗi Admin một tin: ${ds.length} / ${adminMb()}`);
+    const n = ds[0];
+    assert(n.kind === 'bc_ph_dot' && n.title === `Báo cáo tháng · Tháng 12: ${t12.thieu} lớp thiếu` && /^MB [^,]+(, MB [^,]+){0,2}( \+\d+ lớp)?$/.test(n.body ?? ''), 'chữ: ' + JSON.stringify(n));
+    assert(n.duong === `/cong-viec?viec=${encodeURIComponent(t12.key)}`, 'mở đúng dòng: ' + n.duong);
+    td.tinTheoDoiBcPh(MB, '2027-01-01');
+    assert(tinCua(`bc_ph_dot:${t12.key}:2027-01-01`).length === adminMb() && tinCua(khoa).length === adminMb(), 'ngày sau: tin mới của ngày sau, tin cũ giữ');
+    td.tinTheoDoiBcPh(MB, NGAY);
+    assert(!tinCua(`bc_ph_dot:${t12.key}:${NGAY}`).length, 'chưa tới hạn: không tin sáng');
+  }, '2026-12-31'));
+
+  check('N234-C3 tinXongMotLan · dòng hết thiếu → MỘT tin "{tên}: đủ n / n lớp"; thiếu lại rồi đủ lại → không tin thứ hai (đã đọc giữ đã đọc)', () => thu(() => {
+    const t12 = thang12(dong());
+    for (const l of t12.lop) duHet(l.id, 'thang:2026-12');
+    td.tinTheoDoiBcPh(MB, NGAY);
+    const khoa = `bc_ph_dot:xong:${t12.key}`;
+    let ds = tinCua(khoa);
+    assert(ds.length === adminMb() && ds[0].title === `Báo cáo tháng · Tháng 12: đủ ${t12.lop.length} / ${t12.lop.length} lớp`, 'tin xong: ' + JSON.stringify(ds[0]));
+    conn.prepare(`UPDATE notifications SET read_at = '2026-12-25T05:00:00Z' WHERE dedup_key = ?`).run(khoa);
+    const em = conn.prepare(`SELECT e.student_id AS s FROM enrollments e WHERE e.class_id NOT IN (SELECT value FROM json_each(?)) AND e.status = 'active' AND e.ended_at IS NULL
+      AND NOT EXISTS (SELECT 1 FROM bao_cao_ph b WHERE b.student_id = e.student_id AND b.dot = 'thang:2026-12') ORDER BY e.id LIMIT 1`).get(JSON.stringify(t12.lop.map((l: any) => l.id))) as any;   // em chưa có bài đợt này (bản ghi theo em × đợt)
+    conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?, ?, 'active', '2026-12-01', '2026-12-01')`).run(em.s, FT101);
+    xoaNho();
+    assert(thang12(dong()).thieu === 1, 'thiếu lại: ' + JSON.stringify(thang12(dong())?.lop?.map((l: any) => [l.ma, l.du])));
+    td.tinTheoDoiBcPh(MB, NGAY);
+    duHet(FT101, 'thang:2026-12');
+    td.tinTheoDoiBcPh(MB, NGAY);
+    ds = tinCua(khoa);
+    assert(ds.length === adminMb() && ds.every((x) => x.read_at), 'không tin thứ hai, đã đọc giữ: ' + JSON.stringify(ds));
+    assert(!(conn.prepare(`SELECT 1 FROM notifications WHERE dedup_key GLOB 'bc_ph_dot:*' AND dedup_key != ? AND dedup_key GLOB '*' || ? || '*'`).get(khoa, t12.key)), 'chưa tới hạn: không tin thiếu');
+  }));
+
   check('N234-C1 · QT / Head chỉ thấy dòng đợt ở "Tất cả" (chủ = Admin); GV không có', () => thu(() => {
     const tatCa = (mw.myWork(P.mbManager, { nguoi: 'tat-ca', branchId: MB }) as any).items.filter((x: any) => x.group === 'bc_ph_dot');
     const cuaToi = (mw.myWork(P.mbManager, {}) as any).items.filter((x: any) => x.group === 'bc_ph_dot');

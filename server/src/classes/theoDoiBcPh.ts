@@ -8,6 +8,7 @@ import { demoToday, getConfig } from '../demoConfig.ts';
 import { forbidden, notFound } from '../util.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 import { bangChiNhanhNho, nhoTheoGhi, tenChiNhanhNho } from '../platform/mocHeThong.ts';
+import { notifyLo, nguoiVaiCuaChiNhanh, type TinMoi } from '../platform/audit.ts';
 import type { Principal } from '../permissions.ts';
 import { dotBcTheoDoi, ngayVn } from './xuatBaoCaoPh.ts';
 import { dongPcBc, nguoiPhanDot, trangBaoCaoPh } from './baoCaoPh.ts';
@@ -113,4 +114,26 @@ export function chiTietLopDotBc(p: Principal, key: string, classId: number) {
   const l = d.lop.find((x) => x.id === classId);
   if (!l?.dot) throw notFound('Lớp không thuộc đợt báo cáo này');
   return trangBaoCaoPh(p, classId, l.dot.ma);
+}
+
+/**
+ * N234 PR-C C3 (spec 01 mục ④): tin chuông của Admin chi nhánh, trong lượt đêm `doi-chieu-so` (mỗi chi nhánh một lần, không hàm hẹn giờ mới) — để biết, không đẩy.
+ * Dòng qua hạn còn thiếu → MỘT tin / dòng / ngày (khoá `bc_ph_dot:{key}:{ngày}`); dòng đủ hết → MỘT tin "đủ n / n lớp" theo khoá dòng (thiếu lại rồi đủ lại: cùng khoá, không tin mới).
+ * Turso: dòng đã nhớ / một lượt `dotBcTheoDoi` + một câu người nhận + một câu ghi gộp (`notifyLo`), chỉ khi có tin.
+ */
+export function tinTheoDoiBcPh(cn: number, homNay: string): number {
+  const tin = dongTheoDoiBcPh([cn], homNay).filter((d) => d.thieu === 0 || d.han < homNay);
+  if (!tin.length) return 0;
+  const ai = nguoiVaiCuaChiNhanh(cn, 'office_admin');
+  const ds: TinMoi[] = tin.flatMap((d) => {
+    const truong = truongDongBc(d);
+    const mau = {
+      nhom: 'biet' as const, kind: 'bc_ph_dot', duong: `/cong-viec?viec=${encodeURIComponent(d.key)}`, han: d.han,
+      ...(d.thieu ? { title: `${d.ten}: ${d.thieu} lớp thiếu`, body: truong.contextLabel, dedupKey: `bc_ph_dot:${d.key}:${homNay}` }
+        : { title: `${d.ten}: đủ ${d.lop.length} / ${d.lop.length} lớp`, body: null, dedupKey: `bc_ph_dot:xong:${d.key}` }),
+    };
+    return ai.map((userId) => ({ ...mau, userId }));
+  });
+  notifyLo(ds);
+  return ds.length;
 }

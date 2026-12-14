@@ -18,6 +18,7 @@ import { dienMocQuyChe } from '../cases/sosAuto.ts';
 import { tuyenQuaHanChiNhanh } from '../yThuc/tuyenQuaHan.ts';
 import { baoQuaHanToanHt, goQuaHanDaXong, quaHanChiNhanh } from '../worklist/quaHan.ts';
 import { dongQuaHan30, viecQuaHan30TuSo } from '../worklist/dongQuaHan30.ts';
+import { tinTheoDoiBcPh } from '../classes/theoDoiBcPh.ts';
 
 const COT = 'khoa, loai, kieu, chi_nhanh, lop, hoc_vien, nguoi, s_cheo, pc_nhap_sau, han_goc, han, tuan, xong_luc, nguoi_lam, khong_tinh';
 const BAI_CUA = `SELECT ${COT} FROM json_each(?) j JOIN nghia_vu n ON n.khoa >= 'bai:' || j.value || ':' AND n.khoa < 'bai:' || j.value || ';'`;
@@ -85,6 +86,8 @@ export function doiChieuSo(homNay = demoToday(), viecCn?: readonly number[], coL
     try {
       if (dongQuaHan30(viecQuaHan30TuSo(homNay, b.id), { homNay, lyDo: 'qua_han_30', ghi: true, viecTayCn: b.id, chuong: true }).auditId) ghiSoViecChiNhanh(b.id);
     } catch (e) { console.error('[doi-chieu-so] tự đóng quá hạn > 30 ngày lỗi', b.id, e); }
+    /* N234 PR-C C3: tin sáng Admin theo dõi Báo cáo PH (qua hạn còn thiếu / vừa đủ hết). Lỗi không làm hỏng đối chiếu; đêm sau bắt lại. */
+    try { tinTheoDoiBcPh(b.id, homNay); } catch (e) { console.error('[doi-chieu-so] tin theo dõi Báo cáo PH lỗi', b.id, e); }
     const sau = chup(BAI_CUA, JSON.stringify(ids));
     const luc = new Date().toISOString();
     for (const [k, v] of sau) {
