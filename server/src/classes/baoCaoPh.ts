@@ -11,13 +11,13 @@ import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 import { GV_CON_DAY_SQL, activeAt, lopDayDu, vaiTaiChiNhanh, type Principal } from '../permissions.ts';
 import { coNho, nho } from '../platform/nguCanhRequest.ts';
 import { kyVongCuaLuot } from '../fasttrack/attempts.ts';
-import { notify, nguoiVaiCuaChiNhanh, writeAudit, writeAuditLo } from '../platform/audit.ts';
+import { writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { badRequest, chuTuDo, forbidden, loi, notFound, nowIso, toInt } from '../util.ts';
 import { classProgressMany, tienDoMocLop, type ClassProgress } from './schedule.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import {
-  MUC_BC, RATIO_PASS_THRESHOLD, addDaysIso, laLienTuc, mondayOfDate, owningMonthOf, VAI_XUAT_BC, boCuaDot, boPhanBc, docDiemSua, dotMacDinh, dotTruoc, dsDotLop, emDuDot, nhanDotBc, phanDu, phanKhongCan, soNgayQuaHan,
+  MUC_BC, RATIO_PASS_THRESHOLD, addDaysIso, laLienTuc, mondayOfDate, owningMonthOf, VAI_XUAT_BC, boCuaDot, boPhanBc, docDiemSua, dotMacDinh, dotTruoc, dsDotLop, emDuDot, kieuLopBc, nhanDotBc, phanDu, tenTabBaoCaoPh, phanKhongCan, soNgayQuaHan,
 
   tieuChiPhan, tieuChiTrong, type BanGhiBc, type DiemGocBc, type DotBc, type KhongCan, type MucBc, type PhanBc, type QuyetKyNang, type TuyChinhDot,
 } from '../../../shared/domain/index.ts';
@@ -140,23 +140,25 @@ export function dotCuaLop(c: Lop, homNay = demoToday(), tienDo?: Map<number, { p
 
 /** Chip trên tab (đặc tả §12): đợt đang mở "Tháng 11 · hạn 30/11"; đợt quá hạn mà lớp chưa đủ → "quá hạn n ngày" — N71 (chủ SP 25/11): còn tới khi viết đủ, cùng việc GV
  *  (`viecBaoCaoPhGv`: không đợt có hạn trước ngày bật — N124 bỏ hẳn, chip cũng không báo). Không quyền / không mẫu → null. */
-export function chipBaoCaoPh(p: Principal, classId: number): { coTab: true; dot: string | null; nhan: string | null; han: string | null; quaHan: number } | null {
+/** N234 A2: `tab` = tên tab theo loại lớp. */
+export function chipBaoCaoPh(p: Principal, classId: number): { coTab: true; tab: string; dot: string | null; nhan: string | null; han: string | null; quaHan: number } | null {
   const c = docLop(classId);
   if (!quyenBc(p, c).xem) return null;
   const homNay = demoToday();
   const d = dotCuaLop(c, homNay);
   if (!d) return null;
-  const khong = { coTab: true as const, dot: null, nhan: null, han: null, quaHan: 0 };
+  const tab = tenTabBaoCaoPh(kieuLopBc(c));
+  const khong = { coTab: true as const, tab, dot: null, nhan: null, han: null, quaHan: 0 };
   /* RA-LOI-0711j: đợt QL thêm (BC-DOT-QL) làm `ds[0]` không còn là "đợt cần nhắc" — đợt đang mở (bất kỳ) thắng; không có thì đợt quá hạn ≤ 7 ngày
      MỚI NHẤT còn thiếu. Không có đợt thêm: đúng như cũ (một đợt, hai câu); có đợt thêm trong 7 ngày: thêm hai câu cho mỗi đợt đã đủ đứng trước. */
   const mo = d.ds.find((x) => soNgayQuaHan(x, homNay) === 0);
-  if (mo) return { coTab: true, dot: mo.ma, nhan: nhanDotBc(mo, homNay), han: mo.han, quaHan: 0 };
+  if (mo) return { coTab: true, tab, dot: mo.ma, nhan: nhanDotBc(mo, homNay), han: mo.han, quaHan: 0 };
   const batTu = getConfig(KHOA_MOC_BC_PH_VIEC_GV) || homNay;
   /* N71 + N124 (chủ SP 02/12 "báo cáo PH cũ chưa làm thì cứ bỏ đi hết"): CÙNG điều kiện việc GV (`viecBaoCaoPhGv`: hạn đợt ≥ mốc bật) — đợt hạn trước mốc đã bỏ, chip không
      báo quá hạn (trước: còn báo ≤ 7 ngày dù Công việc / sổ không có việc). Quá hạn từ mốc: giữ tới khi đủ. HAI câu cho MỌI đợt ứng viên (ghi danh lớp + số bản đủ theo đợt × em),
      không một cặp câu mỗi đợt — số câu không lớn theo số đợt; trả đợt mới nhất còn thiếu. */
   const x = dotThieuLo([{ c, bo: d.bo, ds: d.ds.filter((x) => x.han >= batTu) }], homNay).get(c.id);
-  return x ? { coTab: true, dot: x.ma, nhan: nhanDotBc(x, homNay), han: x.han, quaHan: soNgayQuaHan(x, homNay) } : khong;
+  return x ? { coTab: true, tab, dot: x.ma, nhan: nhanDotBc(x, homNay), han: x.han, quaHan: soNgayQuaHan(x, homNay) } : khong;
 }
 
 /**
@@ -581,7 +583,6 @@ export function luuBaoCaoPh(p: Principal, classId: number, body: any) {
   });
   writeAudit({ actorUserId: p.userId, action: 'bao_cao_ph.luu', entityType: 'student', entityId: sid, entityLabel: c.code,
     after: { dot: d.ma, phan: ph.khoa, du: !!du, vietHo: !toi, ...(boDiem ? { boDiem } : {}) } });
-  if (du) baoAdminLopDu(c, d, d0.bo, emDot.filter((e) => !e.bo), homNay);
   if (du && d.loai === 'progress') sinhViecTvvChoBc([classId], [sid]);
   return { du: !!du, suaLuc: luc };
 }
@@ -673,7 +674,6 @@ export function datNhanhBaoCaoPh(p: Principal, classId: number, body: any) {
       writeAuditLo(ket.map((k) => ({ actorUserId: p.userId, action: hoanTac ? 'bao_cao_ph.hoan_dat_nhanh' : 'bao_cao_ph.dat_nhanh', entityType: 'student', entityId: k.studentId,
         entityLabel: c.code, after: { dot: d.ma, phan: ph.khoa, muc, o: k.khoa, du: k.o === 'du', vietHo: !toi } })));
     });
-    if (ket.some((k) => k.o === 'du')) baoAdminLopDu(c, d, d0.bo, emCuaDot(c, d0.bo, d, homNay), homNay);
     if (d.loai === 'progress' && ket.some((k) => k.o === 'du')) sinhViecTvvChoBc([classId], ket.filter((k) => k.o === 'du').map((k) => k.studentId));
   }
   return { o: ket, soO: ket.reduce((n, k) => n + k.khoa.length, 0), boQua, loi, thieuChu, suaLuc: luc };
@@ -750,8 +750,7 @@ export function boEmBaoCaoPh(p: Principal, classId: number, body: any) {
         entityId: e.id, entityLabel: c.code, after: { dot: d.ma, nhan: nhanDotBc(d, homNay), ...(q && q !== 'em' ? { phan: nganQ(q) } : {}) } };
     }));
   });
-  /* Bỏ (cả em / kỹ năng) có thể làm lớp đủ → tin Admin; đọc lại em đợt này theo quyết định mới (một câu). */
-  if (ghi.length) baoAdminLopDu(c, d, d0.bo, emCuaDot(c, d0.bo, d, homNay), homNay);
+  /* Bỏ (cả em / kỹ năng) có thể làm em đủ → việc TVV (Progress). N234 A3: bỏ tin Admin "đủ". */
   if (ghi.length && d.loai === 'progress') sinhViecTvvChoBc([classId], ghi.map((e) => e.id));
   return { doi: doi.map((e) => e.id), truoc: Object.fromEntries(doi.map((e) => [e.id, ke(e)])), luc };
 }
@@ -800,24 +799,6 @@ export function sinhViecTvvChoBc(classIds: readonly number[] | null, studentIds:
         AND NOT EXISTS (SELECT 1 FROM viec_bao_ph v WHERE v.phoi_hop_id = x.id)`)
     .all(classIds && JSON.stringify(classIds), studentIds && JSON.stringify(studentIds)) as { id: number }[]).map((r) => r.id);
   if (luot.length) tx(() => dongBoViecTvvLuot(luot));
-}
-
-/**
- * LG-3 (chủ SP 14/11, lời 16 ý 3): lần lưu làm lớp × đợt ĐỦ (mọi em đủ mọi phần) → MỘT tin "Cập nhật" cho Admin (`office_admin`) chi nhánh lớp, trỏ tab
- * Báo cáo PH đúng đợt — cùng lúc việc "Xuất báo cáo PH" xuất hiện. `dedup_key` theo lớp × đợt: lưu lại / đủ lại không tạo tin mới.
- * Turso: chỉ khi lần lưu là "đủ" — một câu đếm (≤ em × phần) + một câu người nhận + một ghi mỗi Admin khi lớp vừa đủ.
- */
-function baoAdminLopDu(c: Lop, d: DotBc, bo: readonly PhanBc[], em: readonly { id: number; khong: KhongCan }[], homNay: string) {
-  if (!em.length) return;   // BO-BAO-CAO-PH: bỏ hết em → không có gì để xuất
-  /* BC-PH-KY-NANG: đủ = mọi em đủ mọi phần CẦN LÀM (`emDuDot`). */
-  const du = new Set((db().prepare(`SELECT student_id, phan FROM bao_cao_ph WHERE dot = ? AND du = 1 AND student_id IN (SELECT value FROM json_each(?))`)
-    .all(d.ma, JSON.stringify(em.map((e) => e.id))) as any[]).map((r) => `${r.student_id}|${r.phan}`));
-  if (em.some((e) => !emDuDot(bo, e.khong, (k) => du.has(`${e.id}|${k}`)))) return;
-  const nhan = nhanDotBc(d, homNay);
-  for (const userId of nguoiVaiCuaChiNhanh(c.branch_id, 'office_admin')) {
-    notify({ nhom: 'viec' /* [XM-11] N108 bỏ việc Admin "Xuất báo cáo PH" — tin này là tín hiệu duy nhất để Admin xuất; bảng 5 xếp bỏ */, userId, kind: 'bc_ph_du', title: `Báo cáo PH đủ · ${c.code}`, body: `${nhan} · ${em.length} HV`, entityType: 'class', entityId: c.id,
-      dedupKey: `bc_ph_du:${c.id}:${d.ma}`, duong: `/hoc-vien/lop/${c.id}?tab=bao-cao-ph&dot=${encodeURIComponent(d.ma)}` });
-  }
 }
 
 /** GET /bao-cao-ph/lop?branchId= — lớp cùng chi nhánh người xem quyết được đợt (hộp "Áp thêm lớp" của BC-DOT-QL). Một câu (`lopDayDu`, nhớ theo request). */

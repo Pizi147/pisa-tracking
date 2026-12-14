@@ -5,7 +5,7 @@
  */
 import { NGON_NGU, t } from '../i18n/index.ts';
 import { addDaysIso } from './sos.ts';
-import { programmeOf } from './normal.ts';
+import { laLienTuc, programmeOf } from './normal.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { soKyVong } from './chipSos.ts';
 import { chuDiem } from './diemDong.ts';
@@ -224,6 +224,24 @@ export function nhanDotBc(d: Pick<DotBc, 'loai' | 'mo'> & { ten?: string | null 
     return y === Number(homNay.slice(0, 4)) ? t('Tháng {m}', { m }) : t('Tháng {m}/{y}', { m, y });
   }
   return `${d.loai === 'progress' ? 'Progress' : 'Final'} · ${tuanLich(d.mo, homNay)}`;
+}
+
+/** N234 A2: loại lớp cho tên báo cáo — FT · lớp liên tục KET / PET (`laLienTuc`: có `moc_lap`) = Checkpoint · còn lại lớp thường. */
+export type KieuLopBc = 'ft' | 'thuong' | 'checkpoint';
+export const kieuLopBc = (c: { programme_code?: string | null; is_fast_track?: unknown; moc_lap?: number | null }): KieuLopBc =>
+  (c.programme_code ?? '') === 'FT' || !!c.is_fast_track ? 'ft' : laLienTuc(c) ? 'checkpoint' : 'thuong';
+/** N234 A2: tên tab Báo cáo PH ở hồ sơ lớp theo loại lớp. */
+export const tenTabBaoCaoPh = (kieu: KieuLopBc): string =>
+  kieu === 'ft' ? t('Báo cáo tháng/tuần') : kieu === 'checkpoint' ? t('Báo cáo Checkpoint') : t('Báo cáo');
+/**
+ * N234 A2: TÊN báo cáo (tên việc GV, panel Phân tích, dòng Admin) — "Báo cáo tháng · Tháng 12" · "Báo cáo tuần · W3 DEC" (FT, đợt thêm) ·
+ * "Báo cáo Checkpoint · Tháng 12" · "Báo cáo Progress · W3 NOV"; đợt thêm có tên → tên QL đặt. `nhanDotBc` giữ cho PDF / chọn đợt.
+ */
+export function tenBaoCaoPh(d: Pick<DotBc, 'loai' | 'mo'> & { ten?: string | null }, kieu: KieuLopBc, homNay: string): string {
+  if (d.loai === 'them' && d.ten?.trim()) return d.ten.trim();
+  if (d.loai === 'progress' || d.loai === 'final') return `${d.loai === 'progress' ? t('Báo cáo Progress') : t('Báo cáo Final')} · ${tuanLich(d.mo, homNay)}`;
+  const dau = kieu === 'checkpoint' ? t('Báo cáo Checkpoint') : kieu === 'thuong' ? t('Báo cáo') : d.loai === 'thang' ? t('Báo cáo tháng') : t('Báo cáo tuần');
+  return `${dau} · ${d.loai === 'thang' ? nhanDotBc(d, homNay) : tuanLich(d.mo, homNay)}`;
 }
 
 /** Lịch của lớp đủ để tính đợt: `ft` = đợt THÁNG (FT, và lớp liên tục KET / PET — KET-PET-BC) từ ngày khai giảng; lớp thường thứ Hai tuần Progress / Final (`classProgress`). */

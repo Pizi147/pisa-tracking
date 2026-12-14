@@ -4,4 +4,4 @@ import { soCauSql, soDongSql } from '../platform/nguCanhRequest.ts';
 
 const t0 = Date.now(), c0 = soCauSql(), d0 = soDongSql();
 const kq = napSoNghiaVu();
-console.log(`[nap-so] ${kq.bai} dòng bài · ${kq.viec} dòng việc · ${soCauSql() - c0} câu · ${soDongSql() - d0} dòng trả về · ${Math.round((Date.now() - t0) / 1000)} s`);
+console.log(`[nap-so] ${kq.bai} dòng bài · ${kq.viec} dòng việc · ${kq.bcph} dòng Báo cáo PH · ${soCauSql() - c0} câu · ${soDongSql() - d0} dòng trả về · ${Math.round((Date.now() - t0) / 1000)} s`);

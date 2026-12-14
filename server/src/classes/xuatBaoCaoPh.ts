@@ -19,7 +19,7 @@ import { dichLo } from '../dich/dich.ts';
 import { COT_BAI_ROI, COT_BO_EM, COT_MON_EM, diemGoc, docTuyChinhDot, dongPcBc, dotCuaLop, emTrongDot, khongCuaEm, lopFt, nguoiPhanDot, quyenBc, type LopBc } from './baoCaoPh.ts';
 import { classProgressMany } from './schedule.ts';
 import {
-  addDaysIso, boPhanBc, chuMucExcel, chuDiem, chuDiemPdf, emDuDot, nhanDotBc, soNgayQuaHan, type BanGhiBc, type BaoCaoPdf, type DiemGocBc, type DotBc, type KhongCan,
+  addDaysIso, boPhanBc, chuMucExcel, chuDiem, chuDiemPdf, emDuDot, kieuLopBc, nhanDotBc, soNgayQuaHan, tenBaoCaoPh, type BanGhiBc, type BaoCaoPdf, type DiemGocBc, type DotBc, type KhongCan,
   type MucBc, type PhanBc,
 } from '../../../shared/domain/index.ts';
 
@@ -360,6 +360,7 @@ export function viecBcPhQuaHanQl(p: Principal, branchId: number | null, batTu = 
  * Turso: 0 câu khi không có phân công lớp có mẫu báo cáo; còn lại tiến độ lớp + tuỳ chỉnh đợt (lớp của GV, nhớ theo request) và — chỉ khi có đợt trong
  * cửa sổ — em (1 câu) + bản ghi đủ của phần mình (1 câu, ≤ em × phần dòng).
  */
+/** `nhanDot`: TÊN báo cáo theo loại lớp (N234 A2 — `tenBaoCaoPh`). */
 export type ViecBcGv = { userId: number; ten: string; classId: number; code: string; dot: string; nhanDot: string; han: string; soEm: number; thieu: number;
   /** PTA 30/11: trong `thieu`, số em đã có NHÁP (bản ghi chưa đủ) ở phần của người này — nháp / đủ phần GV / đủ cả lớp là ba trạng thái, nháp vẫn tính thiếu. */
   nhap: number; phan: string[] };
@@ -413,26 +414,57 @@ function capNguoiDot(nguoi: readonly NguoiBc[], ngayDot: string, homNay: string,
   return out.map((x, i) => ({ x, i })).sort((a, b) => thu(a.x) - thu(b.x) || a.i - b.i).map(({ x }) => x);
 }
 
+/**
+ * Đếm phần của từng (người, lớp, đợt): em CẦN phần (BC-PH-KY-NANG — không học / Head bỏ → không tính), số em thiếu, số em có nháp. `kemXong` (N231, sổ nghĩa vụ):
+ * + ngày xong (giờ VN) = lần ĐẦU mỗi ô (em × phần cần) đủ, lấy ô đủ muộn nhất — lịch sử `bao_cao_ph_ls` (N172), ô chưa có lịch sử: `sua_luc`. Cùng MỘT câu bản ghi.
+ * ponytail: lịch sử gộp lần lưu liên tiếp 10 phút của cùng người (`GOP_LS_MS`) → ngày xong lệch tối đa 10 phút (chỉ đổi ngày nếu sát nửa đêm).
+ */
+function demPhanCap(cap: ReturnType<typeof capNguoiDot>, homNay: string, kemXong = false) {
+  const emDot = emTheoLo(cap, homNay);
+  const sids = [...new Set([...emDot.values()].flatMap((ds) => ds.map((e) => e.id)))];
+  const du = new Map<string, string>(), nhap = new Set<string>();
+  const dots = JSON.stringify([...new Set(cap.map((x) => x.d.ma))]), phans = JSON.stringify([...new Set(cap.flatMap((x) => x.phan.map((ph) => ph.khoa)))]);
+  const luc = kemXong ? `, CASE WHEN b.du = 1 THEN COALESCE((SELECT MIN(l.luc) FROM bao_cao_ph_ls l WHERE l.dot = b.dot AND l.student_id = b.student_id AND l.phan = b.phan
+      AND json_extract(l.sau, '$.du') = 1), b.sua_luc) END AS luc` : '';
+  theoLoJson(sids, (json) => {
+    for (const r of db().prepare(`SELECT b.dot, b.student_id, b.phan, b.du${luc} FROM bao_cao_ph b WHERE b.student_id IN (${DS_JSON})
+        AND b.dot IN (SELECT value FROM json_each(?)) AND b.phan IN (SELECT value FROM json_each(?))`).all(json, dots, phans) as any[]) {
+      const k = `${r.dot}|${r.student_id}|${r.phan}`;
+      if (r.du) du.set(k, r.luc ?? ''); else nhap.add(k);
+    }
+  });
+  return cap.map((x) => {
+    const { c, d, phan } = x;
+    const em = (emDot.get(`${c.id}|${d.ma}`) ?? []).filter((e) => phan.some((ph) => !e.khong[ph.khoa]));
+    const o = (e: Em) => phan.filter((ph) => !e.khong[ph.khoa]).map((ph) => `${d.ma}|${e.id}|${ph.khoa}`);
+    const thieu = em.filter((e) => o(e).some((k) => !du.has(k))).length;
+    const coNhap = em.filter((e) => o(e).some((k) => !du.has(k)) && phan.some((ph) => nhap.has(`${d.ma}|${e.id}|${ph.khoa}`))).length;
+    const xong = kemXong && em.length && !thieu ? ngayVn(em.flatMap(o).map((k) => du.get(k)!).reduce((a, b) => (b > a ? b : a))) : null;
+    return { ...x, em, thieu, nhap: coNhap, xong };
+  });
+}
+
 export function viecBaoCaoPhGv(nguoi: readonly NguoiBc[], homNay: string, batTu = '', o: { tatCa?: ReadonlySet<number> } = {}): ViecBcGv[] {
   const cap = capNguoiDot(nguoi, homNay, homNay, batTu, (d) => d.mo <= homNay && d.han >= batTu, o.tatCa);   // N40 / N71: quá hạn giữ tới khi xong
   if (!cap.length) return [];
-  const emDot = emTheoLo(cap, homNay);
-  const sids = [...new Set([...emDot.values()].flatMap((ds) => ds.map((e) => e.id)))];
-  const du = new Set<string>(), nhap = new Set<string>();
-  const dots = JSON.stringify([...new Set(cap.map((x) => x.d.ma))]), phans = JSON.stringify([...new Set(cap.flatMap((x) => x.phan.map((ph) => ph.khoa)))]);
-  theoLoJson(sids, (json) => {
-    for (const r of db().prepare(`SELECT dot, student_id, phan, du FROM bao_cao_ph WHERE student_id IN (${DS_JSON})
-        AND dot IN (SELECT value FROM json_each(?)) AND phan IN (SELECT value FROM json_each(?))`).all(json, dots, phans) as any[]) (r.du ? du : nhap).add(`${r.dot}|${r.student_id}|${r.phan}`);
-  });
-  const out: ViecBcGv[] = [];
-  for (const { userId, ten, c, d, phan } of cap) {
-    /* BC-PH-KY-NANG: chỉ em CẦN phần của người giữ (không học / Head bỏ → không là việc). */
-    const em = (emDot.get(`${c.id}|${d.ma}`) ?? []).filter((e) => phan.some((ph) => !e.khong[ph.khoa]));
-    const thieu = em.filter((e) => phan.some((ph) => !e.khong[ph.khoa] && !du.has(`${d.ma}|${e.id}|${ph.khoa}`))).length;
-    const coNhap = em.filter((e) => phan.some((ph) => !e.khong[ph.khoa] && !du.has(`${d.ma}|${e.id}|${ph.khoa}`)) && phan.some((ph) => nhap.has(`${d.ma}|${e.id}|${ph.khoa}`))).length;
-    if (thieu) out.push({ userId, ten, classId: c.id, code: c.code, dot: d.ma, nhanDot: nhanDotBc(d, homNay), han: d.han, soEm: em.length, thieu, nhap: coNhap, phan: phan.map((ph) => ph.khoa) });
-  }
-  return out;
+  return demPhanCap(cap, homNay).filter((x) => x.thieu).map(({ userId, ten, c, d, phan, em, thieu, nhap }) => (
+    { userId, ten, classId: c.id, code: c.code, dot: d.ma, nhanDot: tenBaoCaoPh(d, kieuLopBc(c), homNay), han: d.han, soEm: em.length, thieu, nhap, phan: phan.map((ph) => ph.khoa) }));
+}
+
+/**
+ * N231 (chủ SP 15/12 đêm): NGHĨA VỤ Báo cáo PH của các chi nhánh — mỗi (người nhập, lớp, đợt) như việc GV (`viecBaoCaoPhGv`, CÙNG `capNguoiDot` + cách đếm): hạn = hạn đợt;
+ * xong = ngày phần của người đó đủ mọi em cần (em bỏ / không học / chuyển đi không tính — `emTheoLo`, `khongCuaEm`); đợt N124 (hạn < mốc bật) không có.
+ * Lớp của chi nhánh = chi nhánh LỚP (như việc Báo cáo PH ở Công việc). Đợt chưa mở không có; lớp không em cần phần của người đó → không nghĩa vụ.
+ * Turso: tiến độ + tuỳ chỉnh đợt + phân công (nhớ theo request, chung với Công việc) + em (1 câu) + bản ghi kèm ngày xong (1 câu).
+ */
+export type NghiaVuBc = { userId: number; classId: number; cn: number; dot: string; han: string; xong: string | null };
+export function nghiaVuBcPh(cns: readonly number[], homNay: string, batTu: string): NghiaVuBc[] {
+  const lop = [...(lopDayDu().values() as Iterable<LopBc>)].filter((c) => cns.includes(c.branch_id)).map((c) => c.id);
+  if (!lop.length) return [];
+  const cap = capNguoiDot([{ userId: 0, assignments: [], lopCu: lop }], homNay, homNay, batTu, (d) => d.mo <= homNay && d.han >= batTu, new Set(lop));
+  if (!cap.length) return [];
+  return demPhanCap(cap, homNay, true).filter((x) => x.em.length)
+    .map(({ userId, c, d, xong }) => ({ userId, classId: c.id, cn: c.branch_id, dot: d.ma, han: d.han, xong }));
 }
 
 /**

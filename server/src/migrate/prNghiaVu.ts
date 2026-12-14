@@ -4,7 +4,7 @@
  */
 export const NGHIA_VU_SQL = `CREATE TABLE IF NOT EXISTS nghia_vu (
   id INTEGER PRIMARY KEY,
-  loai TEXT NOT NULL CHECK (loai IN ('bai', 'viec')),
+  loai TEXT NOT NULL CHECK (loai IN ('bai', 'viec', 'bcph')),
   kieu TEXT NOT NULL,
   khoa TEXT NOT NULL UNIQUE,
   chi_nhanh INTEGER, lop INTEGER, hoc_vien INTEGER,
@@ -20,6 +20,18 @@ export const NGHIA_VU_SQL = `CREATE TABLE IF NOT EXISTS nghia_vu (
 export function migratePrNghiaVu(conn: any, applied: string[]) {
   const co = conn.prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'nghia_vu'`).get();
   conn.exec(NGHIA_VU_SQL);
+  /* N231 (chủ SP 15/12): `loai` thêm 'bcph' (Báo cáo PH). SQLite không sửa CHECK tại chỗ → dựng lại bảng (chép mọi dòng giữ id; không bảng nào trỏ khoá ngoài vào).
+     Đã có 'bcph' trong định nghĩa → không làm gì. Dòng Báo cáo PH tự ghi ở lần ghi sổ việc chi nhánh kế tiếp (`lamMoiViec`, đối chiếu đêm). */
+  const dn = (conn.prepare(`SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'nghia_vu'`).get() as { sql: string }).sql;
+  if (!dn.includes("'bcph'")) {
+    const n = (conn.prepare('SELECT COUNT(*) AS n FROM nghia_vu').get() as { n: number }).n;
+    conn.exec(NGHIA_VU_SQL.replace('nghia_vu (', 'nghia_vu_moi ('));
+    const cot = 'id, loai, kieu, khoa, chi_nhanh, lop, hoc_vien, nguoi, s_cheo, han_goc, han, tuan, pc_nhap_sau, xong_luc, nguoi_lam, khong_tinh, cap_nhat';
+    conn.exec(`INSERT INTO nghia_vu_moi (${cot}) SELECT ${cot} FROM nghia_vu`);
+    conn.exec('DROP TABLE nghia_vu');
+    conn.exec('ALTER TABLE nghia_vu_moi RENAME TO nghia_vu');
+    applied.push(`N231: nghia_vu — loại 'bcph' (Báo cáo PH) được ghi (dựng lại bảng, giữ ${n} dòng).`);
+  }
   conn.exec('CREATE INDEX IF NOT EXISTS idx_nghia_vu_cn_han ON nghia_vu(chi_nhanh, han)');
   conn.exec('CREATE INDEX IF NOT EXISTS idx_nghia_vu_nguoi_han ON nghia_vu(nguoi, han)');
   const coKn = conn.prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'user_skill_lich_su'`).get();

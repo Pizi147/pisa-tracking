@@ -29,7 +29,7 @@ const RONG: ReadonlySet<VaiVh> = new Set();
  */
 export function vaiDong(loai: string, kieu: string, co: ReadonlySet<VaiVh>, toan: ReadonlySet<VaiVh> = RONG): VaiVh {
   /* Bài chấm luôn là phần GV: người chấm là GV của lượt đó — kể cả Head / Quản trị dạy lớp hoặc chấm S chéo mà không có vai giáo viên ở chi nhánh. */
-  if (loai === 'bai') return 'GV';
+  if (loai === 'bai' || loai === 'bcph') return 'GV';   // N231: Báo cáo PH — phần của GV / GVCN được phân công
   const ds = vaiKieu(kieu);
   return ds.find((v) => co.has(CO_VAI[v])) ?? ds.find((v) => toan.has(CO_VAI[v])) ?? THU_TU_LUI.find((v) => co.has(v) || toan.has(v)) ?? ds[0];
 }

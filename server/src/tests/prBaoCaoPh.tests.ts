@@ -476,21 +476,14 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     assert(cua(loadPrincipal(P.sTeacher.userId)).length === 0, 'GV hết phân công → không còn việc');
   }));
 
-  check('BC-21 · LG-3: Admin nhận MỘT tin khi lớp × đợt đủ hết báo cáo (kèm việc "Xuất báo cáo PH"); chưa đủ không có tin', () => thu(() => {
+  check('N234 luuDuKhongGuiTinAdmin · BC-21 bỏ (N234 A3): lớp × đợt đủ hết báo cáo → KHÔNG còn tin rời bc_ph_du cho Admin (Admin theo dõi ở Công việc — PR-C)', () => thu(() => {
     const r = dq.doiDotBaoCaoPh(P.mbManager, { viec: 'them', classIds: [lop], mo: TODAY, han: d.addDaysIso(TODAY, 6) });
     const ma = r.ma[0].ma;
     xoaNho();
     const tr = bc.trangBaoCaoPh(P.mbManager, lop, ma);
-    const tin = () => conn.prepare("SELECT user_id, title, duong FROM notifications WHERE kind = 'bc_ph_du' AND dedup_key = ?").all(`bc_ph_du:${lop}:${ma}`) as any[];
-    viet(lop, ma, tr.em.slice(1), tr.phan);
-    viet(lop, ma, tr.em.slice(0, 1), tr.phan.slice(1));
-    assert(tin().length === 0, 'chưa đủ: không tin');
-    viet(lop, ma, tr.em.slice(0, 1), tr.phan.slice(0, 1));
-    const t1 = tin();
-    assert(admin && t1.some((x) => x.user_id === admin.userId) && t1.every((x) => x.duong.includes(encodeURIComponent(ma))), JSON.stringify(t1));
-    assert(!t1.some((x) => x.user_id === P.mbManager.userId), 'QL không nhận');
-    viet(lop, ma, tr.em.slice(0, 1), tr.phan.slice(0, 1));   // lưu lại khi đã đủ
-    assert(tin().length === t1.length, 'đúng một lần mỗi người');
+    viet(lop, ma, tr.em, tr.phan);
+    const n = (conn.prepare("SELECT COUNT(*) n FROM notifications WHERE kind = 'bc_ph_du' OR dedup_key = ?").get(`bc_ph_du:${lop}:${ma}`) as any).n;
+    assert(admin && n === 0, `tin bc_ph_du: ${n}`);
   }));
 
   check('BC-22 · LG-3: mốc bật việc GV (demo_config, migrate ghi một lần): đợt hạn trước mốc không sinh việc, sau mốc có; migrate chạy lặp không đổi; thiếu mốc = hôm nay', () => thu(() => {
@@ -838,7 +831,7 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
       const chip = bc.chipBaoCaoPh(P.mbManager, lop);
       assert(!chip || chip.dot !== ma, 'chip quá hạn: đợt không còn thiếu: ' + JSON.stringify(chip));
     } finally { cfg.setConfig('demo_date', TODAY); xoaNho(); }
-    if (admin) assert((conn.prepare("SELECT COUNT(*) n FROM notifications WHERE dedup_key = ?").get(`bc_ph_du:${lop}:${ma}`) as any).n >= 1, 'tin Admin "đủ"');
+    assert((conn.prepare("SELECT COUNT(*) n FROM notifications WHERE dedup_key = ?").get(`bc_ph_du:${lop}:${ma}`) as any).n === 0, 'N234 A3: không còn tin Admin "đủ"');
     /* tệp xuất: cột e0 ô W1 trống; PDF e0 không có khối W1 / W2 */
     const aoa = xbc.xuatLopBaoCaoPh(P.mbManager, lop, ma, null).sheets[0].aoa;
     const cot = aoa[0].indexOf(e0.ten);

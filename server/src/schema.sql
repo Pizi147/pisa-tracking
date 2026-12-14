@@ -2989,7 +2989,7 @@ CREATE INDEX idx_bcph_ls ON bao_cao_ph_ls(dot, student_id, phan);
 -- SỔ NGHĨA VỤ (chủ SP 09/11, spec 2026-11-09-so-nghia-vu-design mục 2.1): mỗi bài phải chấm / việc có hạn một dòng — ghiSo (phanTich/soNghiaVu.ts). migrate/prNghiaVu.ts chép y.
 CREATE TABLE IF NOT EXISTS nghia_vu (
   id INTEGER PRIMARY KEY,
-  loai TEXT NOT NULL CHECK (loai IN ('bai', 'viec')),
+  loai TEXT NOT NULL CHECK (loai IN ('bai', 'viec', 'bcph')),
   kieu TEXT NOT NULL,
   khoa TEXT NOT NULL UNIQUE,
   chi_nhanh INTEGER, lop INTEGER, hoc_vien INTEGER,

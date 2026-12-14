@@ -8,7 +8,9 @@ import { demoToday } from '../demoConfig.ts';
 /** PR-TB2 (N209 mục 5): + loại mà MỌI chỗ gửi đã xếp `bo` (nhật ký / đã ở Nhắc việc) — dòng cũ không hiện ở chuông. Loại còn chỗ gửi `viec` / `biet` không vào đây. */
 export const KIND_DA_BO_CHUONG = ['huy_vang', 'cham_cheo_qua_han',
   'huy_lenh', 'phan_cong_gvcn', 'doi_lich_lop', 'ket_thuc_lop', 'tu_doi_lich', 'doi_lich_thuong', 'doi_lich_mt', 'doi_tvv',
-  'duyet_tu_duyet', 'duyet_qua_han', 'ban_giao', 'ban_giao_gv', 'duyet_moi', 'bao_len'] as const;
+  'duyet_tu_duyet', 'duyet_qua_han', 'ban_giao', 'ban_giao_gv', 'duyet_moi', 'bao_len',
+  /* N234 A3 (chủ SP 16/12): tin rời "Báo cáo PH đủ" cho Admin đã bỏ — Admin theo dõi đợt ở Công việc. */
+  'bc_ph_du'] as const;
 
 export function migratePrChuongTinBo(conn: any, applied: string[]) {
   if (!conn.prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'notifications'`).get()) return;
