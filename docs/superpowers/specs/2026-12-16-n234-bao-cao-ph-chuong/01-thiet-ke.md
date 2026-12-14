@@ -33,7 +33,8 @@ Trạng thái: **chờ mockup v40 chủ SP duyệt** (mục 7) rồi mới code.
 
 ## 5. Phần 3 — Bảng vận hành (mockup v40-a)
 - Mỗi người một dòng (giữ ▸ tách vai, lọc vai, tìm người, chi nhánh, khoảng thời gian, Xuất, hàng chân "Chưa có người giữ").
-- Cột: **Chấm bài · Case & phương án · Ý thức & phối hợp · Hồ sơ & lộ trình · Vận hành** (5 nhóm `NHOM_VIEC`) — mỗi ô = số việc **đang chưa làm**, số **quá hạn** đỏ trong ngoặc; rồi **Chưa làm · Quá hạn · % quá hạn**.
+- Cột: **Chấm bài · Case & phương án · Ý thức & phối hợp · Hồ sơ & lộ trình · Vận hành** (5 nhóm `NHOM_VIEC`) — mỗi ô = số việc **chưa làm**, số **quá hạn** đỏ trong ngoặc; rồi **Chưa làm · Quá hạn · % quá hạn**.
+- **Mọi số theo khung thời gian đang lọc** (chủ SP 16/12 sau ảnh v40): chưa làm = việc hạn trong khung chưa xong + việc quá hạn từ trước khung còn mở (cùng điều kiện `DK_SQL` của web nay — nợ cũ không biến mất). Tiêu đề: "Chưa làm (quá hạn)" trên 5 nhóm; "Trong khung" trên Chưa làm · Quá hạn · % quá hạn; bỏ chữ "việc" nhỏ dưới tiêu đề. Không dùng chữ "Hôm nay"; không dùng "đợt" (đã là đợt báo cáo).
 - **% quá hạn** = (việc làm muộn + việc đang quá hạn) ÷ việc tới hạn trong khoảng thời gian đang lọc (PTA chọn: người có 1 việc đang trễ không thành 100 %). Không có việc tới hạn → "—".
 - Dải số đầu: Chưa làm · Quá hạn · % quá hạn (cả phạm vi). Bấm ô số → panel danh sách việc (giữ panel hiện có, lọc theo nhóm của ô).
 - Báo cáo GV (mục 4) vào nhóm Vận hành (mục `bc-ph`).
@@ -41,9 +42,9 @@ Trạng thái: **chờ mockup v40 chủ SP duyệt** (mục 7) rồi mới code.
 
 ## 6. Phần 4 — Admin theo dõi báo cáo (mockup v40-b)
 - **Một việc cho mỗi đợt của một chi nhánh**: các lớp có **cùng hạn đợt** gom chung — FT + KET / PET (đợt tháng, hạn cuối tháng) thành "Báo cáo tháng 12 · 18 lớp"; lớp thường gom theo **tuần hạn** ("Báo cáo Progress / Final · W3 DEC · 4 lớp"); đợt QL thêm gom theo hạn.
-  Dòng ở Công việc: tên đợt · số lớp · "còn n lớp thiếu" · hạn. Hạng mục Báo cáo PH (tab "Báo cáo PH" của Admin).
+  Dòng ở Công việc: tên đợt · số lớp · "n lớp thiếu" + tối đa 3 mã lớp, còn lại "+k lớp" ở cuối · hạn. Hạng mục Báo cáo PH (tab "Báo cáo PH" của Admin).
 - Người nhận: việc chung của các Admin trong chi nhánh (ai mở cũng thấy cùng tiến độ); QT / Head xem được như việc khác trong phạm vi.
-- **Hạn** = hạn đợt của GV + 2 ngày. Tới hạn mà còn lớp thiếu: việc vẫn mở, **hạn dời sang ngày kế** (không thành "quá hạn" đỏ do GV), và **mỗi sáng một tin chuông** cho mỗi Admin: "Báo cáo tháng 12: còn 3 lớp chưa đủ — FT 101, FT 105, PET 3" (một tin một đợt một ngày, gộp, không đẩy push).
+- **Việc theo dõi, không tick** (chủ SP 16/12 sau ảnh v40): không nút Hoàn thành, **không hạn riêng** — hạn = **hạn chung của đợt** (hạn GV; bỏ +2 ngày, bỏ dời hạn). Mỗi dòng = một đợt + một hạn: lớp có hạn sửa riêng (đợt QL thêm sửa hạn cho lớp đó) → **dòng riêng**; lớp thường gom theo tuần hạn (hạn dòng = ngày muộn nhất trong nhóm). Qua hạn còn lớp thiếu: hạn đỏ, nhưng **không tính** vào số quá hạn của Admin / Bảng vận hành (PTA: Admin không làm được thay GV); mỗi sáng một tin chuông cho mỗi dòng: "Báo cáo tháng · Tháng 12: 3 lớp thiếu — FT 101, FT 105, PET 3" (một tin một dòng một ngày, gộp, không đẩy push).
 - **Tự xong** khi mọi lớp đủ (em huỷ / chuyển đi / đợt bị "Không cần báo cáo đợt này" không tính) — cùng hàm "đủ" của tab Báo cáo (`lopDuBaoCaoPh`). Lớp đủ lại thiếu (thêm em) → việc mở lại.
 - **Panel việc** (góc nhìn như panel Báo cáo PH của GV, nhưng đủ mọi lớp): danh sách lớp (thiếu trước) — mỗi lớp: mã lớp · GVCN · thanh "đủ n / m phần" · phần thiếu (Nhận xét chung, từng kỹ năng) kèm người giữ + "thiếu k em" + quá hạn n ngày.
   **Bấm một lớp → đổi nội dung CÙNG panel** sang chi tiết lớp (từng phần × từng em: đủ / thiếu, người giữ, hạn), nút "‹ {tên đợt}" quay lại đúng vị trí cuộn. Không chuyển trang, không panel lồng panel.
