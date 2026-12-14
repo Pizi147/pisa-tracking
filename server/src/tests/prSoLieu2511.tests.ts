@@ -127,6 +127,7 @@ export async function runPrSoLieu2511Tests(t: any) {
     assert(khac, 'seed thiếu TVV thứ hai');
     const ky = d.khoangMacDinh(TODAY);
     const tong = () => { xoaNho(); return tq.tongQuanTvv(loadPrincipal(khac.id)).baoPh.tong as number; };
+    conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE id = ?`).run(id);   // N223: em còn việc mở thì nội dung mới theo người giữ của việc (trigger) — đóng để kiểm việc giao riêng
     const truoc = tong();
     viec(em.id, { phuTrach: khac.id, tao: `${ky.tu}T05:00:00.000Z` });
     assert(tong() === truoc + 1, `Tổng quan TVV không đếm việc giao cho TVV (${truoc} → ${tong()})`);

@@ -41,7 +41,7 @@ import { viecThiThat } from '../loTrinh/thiThat.ts';
 import { viecBuocTiep } from '../loTrinh/buocTiep.ts';
 import { giuViecQl, laLeadTvv, viecHoSoTvv } from './viecTvv.ts';
 import { khaiDuoc } from '../yThuc/xuLy.ts';
-import { viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
+import { gomBaoPhTheoEm, viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
 import { viecHoiTinhHinhCuaToi } from '../yThuc/tinhHinh.ts';
 import { dongViecGiao, dongXuLyHetDot, ganKhan, laLeadBpxl, vaiQuanLyLam, viecGiaoChoToi } from './giaoViec.ts';
 import { chuKhung, giaoChoNguoi, type LoaiKhung } from './khungViec.ts';
@@ -166,8 +166,10 @@ export type WorkItem = {
   pa?: { kind: string; moTa: string | null; nguoiId: number | null; nguoi: string | null; soBuoi: number | null };
   /** SV-YT-TVV: id việc Trao đổi với PH (`viec_bao_ph`) — form ghi kết quả gửi đúng việc. */
   viecId?: number;
-  /** TUYEN-2: việc TVV báo PH sinh từ một nguồn theo đợt (Trao đổi gia đình · Progress · Final) — gộp "n em" theo lớp × nguồn (`khoaGopCua`). */
-  gopNguon?: string;
+  /** N223 (chủ SP 15/12): việc Trao đổi với PH của MỘT em gom từ ≥ 2 nội dung đang mở (`gomBaoPhTheoEm`) — số nội dung · nguồn ngắn · có nội dung mới · id từng nội dung. */
+  noiDung?: { so: number; nguon: string[]; moi: boolean; ids: number[] };
+  /** N223: trường tạm của dòng Trao đổi với PH trước khi gom (lớp hiện tại của em · nội dung mới) — `gomBaoPhTheoEm` xoá. */
+  _em?: { lop: { id: number; code: string } | null; moi: boolean };
   /** TL-1 (N61): việc Trao đổi với PH có yêu cầu trả lại đang mở — "Chờ GV sửa", hạn tạm dừng (urgency luôn normal). Chỉ có khi đúng. */
   choGvSua?: true;
   /** TL-2 (mockup v22 T4a): việc "Vi phạm bị trả lại" — tên người trả (thẻ "{tên} trả"). */
@@ -959,6 +961,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   };
   boQua30(giao);
   const chiGiao = () => {
+    gomBaoPhTheoEm(giao);   // N223: mỗi em một việc Trao đổi với PH
     ganTenNguoi(giao, p.userId);
     ganKhan(giao);   // KHAN (N84)
     const dong = dungDong(giao);
@@ -2310,6 +2313,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     }
   }
   boQua30(items);
+  gomBaoPhTheoEm(items);   // N223: SAU lọc 30 ngày (lọc từng nội dung), sau ghép việc giao (trùng khoá đã bỏ theo từng nội dung)
   ganTenNguoi(items, p.userId);
 
   ganKhung(items, lopCua);

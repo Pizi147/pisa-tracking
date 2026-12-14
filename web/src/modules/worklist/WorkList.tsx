@@ -62,7 +62,8 @@ export type WorkItem = {
   cycleId?: number; daGiaHan?: boolean;
   /** UI-CV-TVV: Trao đổi với PH — id việc (`viec_bao_ph`) · số lần "Chưa liên hệ được". */
   viecId?: number; soLanThu?: number;
-  /** TUYEN-2: Trao đổi với PH theo nguồn × đợt — gộp "n em" theo lớp × nguồn. */ gopNguon?: string;
+  /** N223: một em nhiều nội dung (việc Trao đổi với PH gom) — `ids` = các việc, id nhỏ nhất đứng đầu; `moi` = có nội dung vào sau lần gọi trước. */
+  noiDung?: { so: number; nguon: string[]; moi: boolean; ids: number[] };
   /** LPB-1 (N73 ⑤): việc có khung (Phụ trách · Hạn · Theo dõi · Việc con) — panel bọc `KhungViecChung` (LPB-3). */
   khungViec?: { loai: LoaiKhung; id: number | null };
   /** LPB-0 / LPB-2b: Trao đổi với PH · Chuyển lớp — lớp NGUỒN của lệnh + mã tuần vào lớp mới (dòng "Chuyển lớp · vào W3 SEP"). */

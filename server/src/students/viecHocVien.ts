@@ -15,7 +15,7 @@ import { mtLichSuChuaNhap } from '../cham/canCham.ts';
 import type { SauThiEm } from '../loTrinh/thiThat.ts';
 import { duongHoSoHocVien, hanKqThiThat, quaHanBaoPh } from '../../../shared/domain/index.ts';
 import { dongPhoiHopTheoViec, nguoiGiuPhoiHop } from '../yThuc/phoiHop.ts';
-import { viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
+import { gomBaoPhTheoEm, viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
 import { dongViecGiao, viecGiaoChoToi } from '../worklist/giaoViec.ts';
 import { kem, type Bien } from '../../../shared/i18n/index.ts';
 
@@ -202,7 +202,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   }
   /* P1-04 (B2-07): Trao đổi với PH về vi phạm / tình hình / sau Meeting CX — CÙNG hàm Công việc (`viecBaoPhCuaToi`: người giữ TVV của em → GVCN / QL), khoá `bao-ph:{id}`.
      `tatCa`: QL thấy cả việc TVV giữ (dòng "người khác"). Người xem không giữ được việc này (GV) → 0 câu; còn lại +1 câu. */
-  for (const v of viecBaoPhCuaToi(p, { today, tatCa: true, branchId: null, studentId: sid })) {
+  for (const v of gomBaoPhTheoEm(viecBaoPhCuaToi(p, { today, tatCa: true, branchId: null, studentId: sid }))) {   // N223: mỗi em một việc
     const tvv = v.group === 'phoi_hop_tvv';
     ds.push({ key: v.key, loai: tvv ? 'phoi-hop-tvv' : 'bao-ph-yt', chu: tvv ? 'Trao đổi với PH · Meeting CX/GĐCN' : v.phu ?? v.tieuDe, kyNang: null, caseId: null, paId: null,
       viecId: v.viecId ?? undefined, han: v.due, tone: 'info', nguoiId: v.ownerId, nut: tvv ? 'Ghi KQ' : 'Ghi báo PH', tamDung: !!v.choGvSua,
@@ -289,7 +289,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
     yt_hoi_tinh_hinh: 'tinh-hinh', meeting_xep_lich: 'phoi-hop-sos', meeting_ket_qua: 'phoi-hop-sos', yt_tra_lai: 'y-thuc', mgmt: 'van-hanh' };   // TL-1: Vi phạm bị trả lại — tab Ý thức
   const coKhoa = new Set(ds.map((x) => x.key));
   const giaoToi = new Set<string>();   // P1-06: việc giao cho người xem / Kết quả meeting của CX — như `/my-work` (`mywork.ts` GV-1)
-  for (const v of viecGiaoChoToi(p, { today, studentId: sid, vanHanh: true })) {   // B2-06: + việc Vận hành có em này (cùng câu)
+  for (const v of gomBaoPhTheoEm(viecGiaoChoToi(p, { today, studentId: sid, vanHanh: true }))) {   // B2-06: + việc Vận hành có em này (cùng câu)
     if (v.mine) giaoToi.add(v.key);   // khớp `mywork.ts` GV-1 (`if (it.mine)`)
     const hien = ds.find((x) => x.key === v.key);
     if (hien) { hien.nguoiId = p.userId; continue; }

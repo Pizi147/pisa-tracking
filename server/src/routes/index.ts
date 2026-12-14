@@ -1907,7 +1907,7 @@ api.get('/y-thuc/bao-ph-lo', requireAuth, wrap((req) => {
       FROM viec_bao_ph v JOIN students s ON s.id = v.student_id LEFT JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id
       LEFT JOIN viec_ket_qua kq ON kq.loai = 'bao_ph' AND kq.ref_id = v.id
       LEFT JOIN viec_bao_ph_lan lc ON lc.id = (SELECT MAX(l.id) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id)
-      WHERE v.id IN (SELECT value FROM json_each(?1)) AND (v.phoi_hop_id IS NOT NULL OR v.lenh_chuyen_id IS NOT NULL)`)
+      WHERE v.id IN (SELECT value FROM json_each(?1))`)   /* N223 (mockup ⑥c): mọi nguồn — dòng lớp gom em vi phạm / tình hình / nhiều nội dung */
     .all(JSON.stringify(xin), JSON.stringify(xin.filter((id) => cua.has(id))), p.userId) as any[]);
   napTruocPhamVi(nguon.map((r) => r.student_id));
   const ghi = (r: any) => baoPhSvc.coTheGhi(p, { ...r, phoi_hop_id: r.ph });
@@ -1921,6 +1921,10 @@ api.get('/y-thuc/bao-ph-lo', requireAuth, wrap((req) => {
   const nd = phoiHopSvc.moTaBaoPhLo(p, coPh.filter((r) => r.lenh == null).map((r) => r.ph!));
   const fin = phoiHopSvc.ketQuaLuotThuongLo(Object.values(cl).map((l) => l.finalId).filter((x): x is number => x != null));
   const ngayDu = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+  /* N223 (mockup ⑥c): em có ≥ 2 nội dung → thẻ nội dung; em một nội dung không nguồn TVV / Chuyển lớp (vi phạm, tình hình…) → mô tả của nó. MỘT câu cho cả lô (+ một câu Tạm dừng);
+     Số câu không theo số em (`noiDungCacEm` đọc vi phạm theo lô). */
+  const moEm = duoc.filter((r) => r.trang_thai === 'mo').map((r) => r.student_id as number);
+  const nds = baoPhSvc.noiDungCacEm(p, moEm, demoToday(), null, new Set(duoc.filter((r) => r.trang_thai === 'mo' && r.ph == null && r.lenh == null).map((r) => r.student_id)));
   return Object.fromEntries(duoc.map((r) => {
     const l = r.lenh != null ? cl[r.lenh] : undefined;
     const f = l?.finalId != null ? fin.get(l.finalId) : undefined;
@@ -1940,6 +1944,7 @@ api.get('/y-thuc/bao-ph-lo', requireAuth, wrap((req) => {
       trangThai: r.trang_thai, ketQua: r.kq ?? null, ketQuaCu: r.kq ? null : r.kq_cu ?? null, ngayBao: r.trang_thai === 'xong' ? r.ngay_bao ?? null : null, coThe: ghi(r),
       /* [XM-1] đầu lô đổi người / hạn cho mọi em chưa xong — giá trị đang thấy của TỪNG em (so-và-đổi). */ ptCu: r.phu_trach_id ?? null, hanChon: r.han_chon ?? null,
       ...(l ? { lopCu: l.lopCu, lopMoi: l.lopMoi, tuan: l.tuan, ngayVao: l.ngayVao, tvv: l.tvv } : {}),
+      ...(r.trang_thai === 'mo' && nds.has(r.student_id) ? { noiDung: nds.get(r.student_id) } : {}),
     }];
   }));
 }));
@@ -1963,7 +1968,8 @@ api.post('/y-thuc/bao-ph/:id/han', requireAuth, wrap((req) => {
 api.post('/y-thuc/bao-ph/:id/bo', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const b = yThucBody(req);
-  return baoPhSvc.boViecBaoPh(principalOf(req), pInt(req, 'id'), { lyDo: b.lyDo, lyDoKhac: b.lyDoKhac });
+  const p = principalOf(req);   // N223: `ids` = nội dung khác đã tích của cùng việc (một giao dịch)
+  return baoPhSvc.boHoacKhoiPhucLo(p, pInt(req, 'id'), b.ids, (id) => baoPhSvc.boViecBaoPh(p, id, { lyDo: b.lyDo, lyDoKhac: b.lyDoKhac }));
 }));
 /* PTA 30/11 (kiểm kê 2 Q3): Trao đổi với PH đã báo mà lịch họp đổi / huỷ sau đó → "Báo lại PH" mở lại CHÍNH việc đó (hạn mới) · `hoan-tac` = Hoàn tác khi chưa ghi lần mới. */
 api.post('/y-thuc/bao-ph/:id/mo-lai', requireAuth, wrap((req) => {   // CV-M2: thay "Báo lại PH" — mở lại việc đã báo (nút trạng thái)
@@ -1973,7 +1979,8 @@ api.post('/y-thuc/bao-ph/:id/mo-lai', requireAuth, wrap((req) => {   // CV-M2: t
 /* Q-RL2c: Khôi phục việc Trao đổi với PH đã bỏ (Hoàn tác 5 s của web gọi cùng đường) — quyền như Bỏ. */
 api.post('/y-thuc/bao-ph/:id/khoi-phuc', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return baoPhSvc.khoiPhucViecBaoPh(principalOf(req), pInt(req, 'id'));
+  const p = principalOf(req);   // N223: Hoàn tác "Bỏ n nội dung" — đúng lô đã bỏ (`ids`)
+  return baoPhSvc.boHoacKhoiPhucLo(p, pInt(req, 'id'), yThucBody(req).ids, (id) => baoPhSvc.khoiPhucViecBaoPh(p, id));
 }));
 
 /**

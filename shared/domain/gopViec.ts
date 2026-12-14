@@ -24,8 +24,6 @@ export type ViecGopDuoc = {
   studentId: number | null; studentName: string; classId: number | null; classCode: string | null;
   khung?: 'ft' | 'thuong' | null; ownerId: number | null;
   tieuDe: string; contextLabel: string | null; count: number | null; href: string; actionLabel: string;
-  /** TUYEN-2: Trao đổi với PH theo nguồn × đợt (Trao đổi gia đình · Progress · Final) — gộp theo lớp × nguồn dù nhóm giữ từng dòng (vi phạm, tình hình vẫn mỗi em một dòng). */
-  gopNguon?: string;
   /** PR-DON: phần riêng của việc khi nằm trong dòng gộp (kỹ năng, bài, việc cụ thể) — dòng phụ của em; dòng đã gom sẵn: tên việc. Không có → dòng phụ chỉ là `contextLabel`. */
   phu?: string | null;
   /** Case sinh từ SOS (`origin_kind = 'mock'`, Case từ kết quả Test) — khác Case GV / QL tự tạo, chuyển cấp, khai bù. */
@@ -66,7 +64,7 @@ export const buocNgan = (ten: string): string => { const d = ten.split(' · ')[0
 /**
  * CV-M1 (N109 ⑤ ⑥, mockup v30 mục 14): GỘP = việc MỘT HV cùng mục + lớp + người + LOẠI PANEL → một dòng "n HV"; mỗi HV vẫn là việc riêng (`con`).
  * Loại panel: mọi việc Case mở MỘT thân Case (N106) → Case cùng mục + lớp + người một dòng (bỏ tách FT SOS / Chọn PA / kỳ Kết quả PA);
- * Kết quả thi thật + Chọn bước tiếp = panel "Thi thật"; Trao đổi với PH theo nguồn × đợt (`gopNguon`) là panel lô riêng.
+ * Kết quả thi thật + Chọn bước tiếp = panel "Thi thật"; Trao đổi với PH: mỗi em một việc (N223 — gom ở máy chủ), dòng lớp × người mở panel lô theo lớp.
  * KHÔNG gộp: việc tay (`mgmt`), việc chính (`sos_cha:`) và việc con của nó (Xếp lịch họp · Kết quả meeting — N91), việc đã là lô (không HV).
  */
 const PANEL_CASE = new Set(['cause', 'ghi_nhan_xet', 'xem_nx_s', 'nhan_case', 'no_plan', 'xac_nhan_pa', 'ghi_ket_qua_pa', 'mini_test']);
@@ -80,8 +78,8 @@ const gopDuoc = (it: ViecGopDuoc) => it.classId !== null && (it.studentId !== nu
  * họp, việc tay, Sửa vi phạm, việc TVV không theo nguồn). Lớp / người / nguồn / chấm chéo đã nằm trong khoá dòng gộp. Chỉ dùng để đếm (`donViDem`).
  */
 const DEM_TUNG_VIEC = new Set(['phoi_hop_sos', 'meeting_xep_lich', 'meeting_ket_qua', 'mgmt', 'yt_tra_lai', 'bao_ph_yt', 'thi_that', 'buoc_tiep', 'phoi_hop_tvv']);
-export const khoaDemCu = (it: Pick<ViecGopDuoc, 'group' | 'due' | 'khung' | 'caseSos' | 'chonPa' | 'gopNguon' | 'tuanThi' | 'sos'>): string | null =>
-  (it.chonPa || (it.khung === 'ft' && it.caseSos && it.group === 'no_plan') || (DEM_TUNG_VIEC.has(it.group) && !it.gopNguon) ? null
+export const khoaDemCu = (it: Pick<ViecGopDuoc, 'group' | 'due' | 'khung' | 'caseSos' | 'chonPa' | 'tuanThi' | 'sos'>): string | null =>
+  (it.chonPa || (it.khung === 'ft' && it.caseSos && it.group === 'no_plan') || DEM_TUNG_VIEC.has(it.group) ? null
     : [it.group, it.group === 'ghi_ket_qua_pa' ? it.due : '', it.khung === 'ft' && it.caseSos && (it.group === 'ghi_nhan_xet' || it.group === 'xac_nhan_pa') ? `${it.tuanThi}:${it.sos ?? 0}` : ''].join('|'));
 /**
  * Dòng Nhập điểm gộp theo tuần thi qua nhiều lớp (OV-13c). Chấm chéo không gom theo tuần: QL "Tất cả" (u0) gom theo lớp như cũ; GV Speaking có
@@ -96,7 +94,6 @@ export function khoaGopCua(it: ViecGopDuoc): string | null {
   /* SUA-2211-B (chủ SP 22/11 ý 9 "'cả lớp'? Không có ý nghĩa… Đồng bộ hết chia ra từng lớp đi"): Nhập điểm theo tuần thi gom TRONG MỘT LỚP — mỗi lớp một dòng. */
   if (theoTuanThi(it)) return `gop:score:t${it.tuanThi}:c${it.classId}:u${it.ownerId ?? 0}:${it.khung ?? ''}`;
   const k = `gop:${mucCuaViec(it)}:${panelCua(it)}:${it.classId}:u${it.ownerId ?? 0}`;
-  if (it.gopNguon) return `${k}|${it.gopNguon}`;
   /* RA-LUONG-1: dòng gộp chấm chéo (QL "Tất cả", gom theo lớp) giữ đuôi `|cc` như việc lẻ — không thì nó lọt vào Chấm điểm (không đếm) và mở panel Nhập điểm cả dòng. */
   if (laViecChamCheo(it)) return `${k}|cc`;
   /* MT-QUA-THI (PTA 26/11): "MT sau ngày thi" không gộp chung dòng lớp với Xếp lịch MTn (cùng mục Lịch MT, tên dòng khác). */

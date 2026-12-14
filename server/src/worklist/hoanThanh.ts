@@ -24,7 +24,9 @@ export const TRAN_KET_QUA = TRAN_CHU_DAI;
 
 /** CV-M2b (PTA rà #2427, compute): nút trạng thái trả PHẦN ĐỔI — web gộp vào khối đang mở (không dựng lại cả khối). `lichSuMoi` = dòng lịch sử của lần bấm. */
 export type DoiHoanThanh = Pick<KhoiGiaoViec, 'loai' | 'id' | 'mo' | 'ketQua' | 'conMo'> & { hoanThanh: NonNullable<KhoiGiaoViec['hoanThanh']>; lichSuMoi: KhoiGiaoViec['lichSu'] }
-  & Partial<Pick<KhoiGiaoViec, 'han' | 'hanChon'>>;
+  & Partial<Pick<KhoiGiaoViec, 'han' | 'hanChon'>> & {
+    /** N223 ⑤: việc đã ở trạng thái được bấm (bấm đôi / hai người cùng bấm) — web báo "đã xong" rồi tải lại panel, không báo lưu. */
+    daCo?: true };
 /** Bỏ hoàn thành (`han`): hạn có thể vừa dời (đã qua → hôm nay + 3) — trả hạn mới để panel không đọc lại cả khối. */
 const phanDoi = (p: Principal, loai: LoaiGiao, id: number, tu?: string, han = false): DoiHoanThanh => {
   const v = docViec(loai, id);
@@ -32,7 +34,7 @@ const phanDoi = (p: Principal, loai: LoaiGiao, id: number, tu?: string, han = fa
   return { loai, id, mo: v.mo, hoanThanh: { xong: laXong(v), coThe: coTheHoanThanh(p, v) }, ...phanHoanThanh(v, tu), ...(h && { han: h.han, hanChon: h.chon }) };
 };
 
-export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { xong?: unknown; ngay?: unknown; cung?: unknown }): DoiHoanThanh {
+export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { xong?: unknown; ngay?: unknown; cung?: unknown; ketQuaTu?: unknown }): DoiHoanThanh {
   if (typeof body.xong !== 'boolean') throw badRequest('Thiếu trạng thái: xong = true (Hoàn thành) hoặc false (Đang làm).');
   if (!LOAI_HOAN_THANH.has(loai)) throw badRequest('Việc này dùng nút của luồng — không có nút Hoàn thành.');
   const v = docViec(loai, id);
@@ -45,8 +47,13 @@ export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { 
     if (!coTheHoanThanh(p, x)) throw forbidden(lyDoChan(p, x.branchId, 'Bạn không bấm Hoàn thành được việc cùng báo.'));
   }
   if (!coTheHoanThanh(p, v)) throw forbidden(lyDoChan(p, v.branchId, 'Bạn không bấm Hoàn thành được việc này.'));
-  if (laXong(v) === body.xong) return phanDoi(p, loai, id);   // bấm đôi / hai người cùng bấm: không làm hai lần
-  const chu = phanHoanThanh(v).ketQua?.noiDung ?? '';
+  if (laXong(v) === body.xong) return { ...phanDoi(p, loai, id), daCo: true };   // bấm đôi / hai người cùng bấm: không làm hai lần
+  /* N223 (mỗi em một việc): Kết quả nằm ở nội dung ĐẦU (id nhỏ nhất) — bỏ tích nội dung đầu thì web gửi `ketQuaTu` = nội dung đầu (cùng em). */
+  const tuId = loai === 'bao_ph' && body.ketQuaTu != null ? Number(body.ketQuaTu) : id;
+  if (!Number.isInteger(tuId) || tuId <= 0) throw badRequest('Việc giữ Kết quả không hợp lệ.');
+  const vKq = tuId === id ? v : docViec('bao_ph', tuId);
+  if (vKq.studentId !== v.studentId) throw badRequest('Kết quả phải của cùng học viên.');
+  const chu = phanHoanThanh(vKq).ketQua?.noiDung ?? '';
   const tu = nowIso();
   const homNay = demoToday();
   let doiHan = false;

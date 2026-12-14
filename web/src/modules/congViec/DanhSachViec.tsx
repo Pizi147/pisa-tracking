@@ -16,6 +16,7 @@ import {
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { OPtGhiDe } from './OPtGhiDe.tsx';
+import { nguonEm } from './lamTaiCho.ts';
 
 
 
@@ -577,6 +578,11 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
     const kq = /^OVR ([\d.]+)/.exec(it.contextLabel ?? '')?.[1];
     return [ngayThi, kq ? `Overall ${kq}` : it.contextLabel ? dich(it.contextLabel.split(' · ')[0]) : null].filter((x): x is string => !!x);
   }
+  /* N223 (mockup 15/12 ⓪ C): em nhiều nội dung — "n nội dung · nguồn · nguồn…" (đủ nguồn, cắt "…" ở ô; chi tiết bài / bậc ở panel). */
+  if (it.noiDung) return [t('{n} nội dung', { n: it.noiDung.so }), ...it.noiDung.nguon.map((x) => dich(x))];
+  /* N223 (mockup k1): dòng lô trộn nguồn — "Phối hợp SOS · Vi phạm" (mỗi nguồn một lần); lô một nguồn giữ chữ cũ. */
+  const nguonLo = it.group === 'bao_ph_yt' && gop ? duyNhat(it.con!.flatMap(nguonEm)) : [];
+  if (nguonLo.length > 1) return nguonLo.map((x) => dich(x));
   if (it.group === 'bo_sung_ho_so') return it.reason ? [it.reason.split(' · ').map((m) => dich(m.replace(/ \d+$/, ''))).join(' · ')] : [];   // d26: reason "Email 1 · Target 1" → "Email · Target"
   if (it.group === 'mgmt' && it.phu) return [it.phu];   // S9 PR 2 (mockup v30 b6): việc chính Chuyển lớp "→ lớp đích · từ tuần" — nguyên chữ máy chủ, không thêm tên loại (đầu nhóm đã có)
   /* G4-18: dòng vừa xong không ghi tiến độ cũ (bàn giao, việc cả lớp). */
@@ -646,6 +652,7 @@ function OChiTiet({ it, chu, diem, tenO, mk }: { it: WorkItem; chu: string; diem
   const luot = cha ? (it.attemptNo ? `MT${it.attemptNo}` : null) : luots.length === 1 ? luots[0] : it.group === 'score' && diem?.loai !== 'Mock' ? diem?.loai ?? null : null;   // dòng gộp nhiều lượt: loại bài (Final / Progress…)
   const tuan = cha ? MA_TUAN.exec(it.contextLabel ?? '')?.[1] ?? null : luot ? diem?.tuan ?? tuanDong(it) : null;
   const ten = !tenO && it.ten ? dich(it.ten) : null;
+  const soNd = it.noiDung ? String(it.noiDung.so) : null;
   /* L24 (mockup v35 f0, `dongXong`): dòng chấm bài — chip kỹ năng (R / L / S…) từ `kns` sẵn có của dòng; mục Chấm Speaking đã nói S ở đề mục. */
   const kn = it.kyNang ?? (diem && mk !== 'cham-cheo' ? diem.mon.split(' ').filter((k) => /^[LRWSG][12]?(?:\+[LRWSG])?$/.test(k)) : []);
   /* Góp ý GV 03/12 C3 (v33 c3): mục Phương án — dòng mở đầu bằng việc cần làm (đậm), GV mới tìm thấy ngay chỗ Xác nhận PA. */
@@ -659,7 +666,8 @@ function OChiTiet({ it, chu, diem, tenO, mk }: { it: WorkItem; chu: string; diem
       {ten && (it.group === 'ghi_ket_qua_pa' ? <b className="cv-ten-viec cv-viec">{ten}</b> : <span className="cv-ten-viec">{ten}</span>)}{/* v35 a3: loại PA đậm như mockup */}
       {luot && <b className="cv-luot">{luot}</b>}
       {tuan && <span className="cv-tuan">{tuan}</span>}
-      {them && <span className="cv-them">{them}</span>}
+      {them && <span className="cv-them">{soNd && them.startsWith(`${soNd} `) ? <><b className="font-bold text-[var(--text)] tabular-nums">{soNd}</b>{them.slice(soNd.length)}</> : them}
+        {it.noiDung?.moi && <span className="font-semibold text-accent"> · {t('mới')}</span>}</span>}{/* N223 (mockup ⓪): số nội dung đậm · "mới" = có nội dung cộng sau lần ghi kết quả gần nhất */}
       {kn.length > 0 && <span className="cv-kn-nhom">{kn.map((k) => <span key={k} className="cv-kn" title={TEN_KN[k] ?? k}>{k}</span>)}</span>}
     </span>
   );
