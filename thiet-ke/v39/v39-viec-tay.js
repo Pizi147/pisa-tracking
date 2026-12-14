@@ -105,7 +105,7 @@ function panelVt() {
   const loiO = (o) => tt.bam && thieu.includes(o);
   /* đầu panel: Tên = ô tiêu đề (bắt buộc). Đã giao: bấm tên là sửa (không màn "Sửa nội dung"). Bỏ dòng Trong kỳ / Dài hạn. */
   const tieu = nhap
-    ? `<label class="sr" for="vt-ten">Tên việc (bắt buộc)</label><span class="o vt-ten ${loiO('Tên') ? 'loi' : ''}"><input id="vt-ten" placeholder="Tên việc" value="${d.ten.replace(/"/g, '&quot;')}" aria-required="true"${loiO('Tên') ? ' aria-invalid="true"' : ''}></span>`
+    ? `<label class="sr" for="vt-ten">Tên việc (bắt buộc)</label><span class="o vt-ten ${loiO('Tên') ? 'loi' : ''}"><textarea id="vt-ten" rows="1" placeholder="Tên việc" aria-required="true"${loiO('Tên') ? ' aria-invalid="true"' : ''}>${d.ten}</textarea></span>`
     : `<h2 tabindex="-1" class="vt-h2 ${suaTen ? 'sua-duoc' : ''}" ${suaTen ? 'title="Bấm để sửa tên"' : ''}>${d.ten}</h2>`;
   const goc = nhap ? '' : `<button type="button" class="vuong" data-vt="noi-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Thao tác khác">${ic('them')}</button>`;
   const dau = `<header class="pn-dau"><button type="button" class="vuong quay" data-vt="dong" aria-label="Quay lại">${ic('lui')}</button><div class="td">${tieu}${nhap ? `<div class="meta"><span>${tt.sao ? 'Bản sao · chưa giao' : 'Việc mới · chưa giao'}</span></div>` : ''}</div><div class="goc">${goc}<button type="button" class="vuong" data-vt="dong" aria-label="Đóng">${ic('x')}</button></div></header>`;
@@ -145,9 +145,9 @@ function panelVt() {
   let luu; let phai;
   if (nhap) {
     const du = !thieu.length;
-    luu = tt.loi === 'mang' ? `<span class="luu loi" role="alert">${ic('canh')}Chưa giao được — mất kết nối. Chữ đang gõ còn nguyên. <button type="button" class="nut nut-ma" data-vt-di="giao">Thử lại</button></span>`
+    luu = tt.loi === 'mang' ? `<span class="luu loi" role="alert">${ic('canh')}<span>Mất kết nối, chưa giao<span class="vt-dai"> · chữ đang gõ còn nguyên</span></span><button type="button" class="nut nut-ma" data-vt-di="giao">Thử lại</button></span>`
       : !du ? `<span class="luu vt-thieu ${tt.bam ? 'loi' : ''}" ${tt.bam ? 'role="alert"' : 'aria-live="polite"'}>Còn thiếu: <b>${thieu.join(' · ')}</b></span>`
-        : `<span class="luu nhap">${tt.sao ? 'Bản sao · chưa giao' : 'Nháp · chưa giao'}${d.con.length ? ` · giao cùng ${d.con.length} việc con` : ''}</span>`;
+        : `<span class="luu nhap">${tt.sao ? 'Bản sao' : 'Nháp'}${d.con.length ? ` · kèm ${d.con.length} việc con` : ' · chưa giao'}</span>`;
     phai = `<button type="button" class="nut nut-chinh" ${du ? 'data-vt-di="giao"' : 'aria-disabled="true" data-vt-di="thieu"'}>Giao việc</button>`;
   } else {
     luu = tt.toast === 'giao' ? '<span class="luu da">✓ Đã giao 15:40</span>' : '<span class="luu da">✓ Đã lưu 15:40</span>';
@@ -158,13 +158,13 @@ function panelVt() {
 /* Việc con — Mở rộng: đủ ô trong CÙNG panel, "‹ Quay lại việc chính" (L16). Không chip Hạng mục · Loại việc (theo việc chính). */
 function panelCon(tt, d) {
   const c = d.con[tt.mo];
-  const dau = `<header class="pn-dau"><button type="button" class="vuong quay" data-vt-di="du" aria-label="Quay lại việc chính">${ic('lui')}</button><div class="td"><nav class="duong-cha vt-lui" aria-label="Việc chính"><button type="button" data-vt-di="du">${ic('lui')}Quay lại việc chính</button><span class="dim">${d.ten}</span></nav><label class="sr" for="vt-ten-con">Mô tả việc con</label><span class="o vt-ten"><input id="vt-ten-con" value="${c.ten}" placeholder="Mô tả việc con"></span></div><div class="goc"><button type="button" class="vuong" data-vt="dong" aria-label="Đóng">${ic('x')}</button></div></header>`;
+  const dau = `<header class="pn-dau"><button type="button" class="vuong quay" data-vt-di="du" aria-label="Quay lại việc chính">${ic('lui')}</button><div class="td"><nav class="duong-cha vt-lui" aria-label="Việc chính"><button type="button" data-vt-di="du">${ic('lui')}Quay lại việc chính</button><span class="dim">${d.ten}</span></nav><label class="sr" for="vt-ten-con">Mô tả việc con</label><span class="o vt-ten"><textarea id="vt-ten-con" rows="1" placeholder="Mô tả việc con">${c.ten}</textarea></span></div><div class="goc"><button type="button" class="vuong" data-vt="dong" aria-label="Đóng">${ic('x')}</button></div></header>`;
   const kgv = `<div class="kgv kgv3 vt-kgv"><span class="cum c-pt"><span class="lb">Người làm</span>${nutNguoi(c.giu, 'Người làm')}</span><span class="cum c-theo"><span class="lb">Theo dõi</span><button type="button" class="o-bam" data-a="toast" data-t="Mở ô chọn người theo dõi">Thêm người${chev('xo')}</button></span><span class="cum c-han"><span class="lb">Hạn</span><span class="gt">${oNgayVt(c.han, 'Hạn việc con')}</span></span><span class="cum c-khan"><button type="button" class="nut-khan" aria-pressed="false" data-a="toast" data-t="Đã bật Khẩn cấp">${khanIc()}Khẩn cấp</button></span></div>`;
   const than = [
     moTa('Mô tả việc con', '<p>Bật đủ 4 loa, phát đoạn nghe mẫu Part 1 ở mức âm lượng thi.</p>', true, true, []),
     `<div class="hang2 vt-2">${lienQuan(['MB FT 101'], true)}${lapLai(null, c.han, true, 'nhap')}</div>`,
   ].join('');
-  return `<aside class="pn vt nhap vt-pcon" role="dialog" aria-label="Việc con: ${c.ten}">${dau}${kgv}<div class="pn-than" data-cuon="pn-vt-con">${than}</div><footer class="pn-chan"><span class="luu nhap">Nháp · lưu cùng việc chính khi bấm Giao việc</span><div class="phai"><button type="button" class="nut nut-chinh" data-vt-di="giao">Giao việc</button></div></footer></aside>`;
+  return `<aside class="pn vt nhap vt-pcon" role="dialog" aria-label="Việc con: ${c.ten}">${dau}${kgv}<div class="pn-than" data-cuon="pn-vt-con">${than}</div><footer class="pn-chan"><span class="luu nhap">Nháp · lưu cùng việc chính</span><div class="phai"><button type="button" class="nut nut-chinh" data-vt-di="giao">Giao việc</button></div></footer></aside>`;
 }
 
 /* ---------- popover mở sẵn theo trạng thái ---------- */
@@ -210,7 +210,9 @@ veCongViec = function (dt) {
   if (d) {
     const cu = d.querySelector(':scope > .phai'); if (cu) cu.remove();
     const coTask = S.vai === 'gv' || S.vai === 'tvv';
-    d.insertAdjacentHTML('beforeend', `<span class="phai vt-tao">${coTask ? `<button type="button" class="nut nut-chinh" data-a="toast" data-t="Mở menu + Task (Case · Vi phạm / Nhắc nhở · Tình hình học tập) — như nay">+ Task</button>` : ''}<button type="button" class="nut ${coTask ? '' : 'nut-chinh'}" data-vt-di="trong">+ Giao việc</button></span>`);
+    const nutTask = `<button type="button" class="nut nut-chinh" data-a="toast" data-t="Mở menu + Task (Case · Vi phạm / Nhắc nhở · Tình hình học tập) — như nay">+ Task</button>`;
+    d.insertAdjacentHTML('beforeend', `<span class="phai vt-tao">${coTask && !dt ? nutTask : ''}<button type="button" class="nut ${coTask && !dt ? '' : 'nut-chinh'}" data-vt-di="trong">+ Giao việc</button></span>`);
+    if (coTask && dt) t.content.firstElementChild?.insertAdjacentHTML('beforeend', nutTask.replace('class="nut nut-chinh"', 'class="nut nut-chinh vt-task-noi" aria-label="+ Task"'));
   }
   return t.innerHTML;
 };

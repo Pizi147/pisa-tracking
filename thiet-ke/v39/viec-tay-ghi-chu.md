@@ -17,22 +17,22 @@ Dựng TRÊN khung v30 → v34 → v35 → v38 (danh sách Công việc, panel v
   Mọi khối khác tuỳ chọn, cùng thứ tự như panel đã giao. Giao = 1 request (việc + việc con + theo dõi trong một giao dịch).
 - **Sau khi giao:** panel chuyển sang đã giao **tại chỗ** + toast Hoàn tác. Sửa = bấm thẳng vào ô (tên, mô tả, chip, Hạn, Phụ trách…), lưu ngay — không màn "Sửa nội dung".
 - **Sửa sai:** Hoàn tác (toast) · ⋯ › Xoá việc (giao nhầm) · ⋯ › Dừng việc… (Lý do + Dừng hẳn) · người làm muốn đổi hạn → Đề nghị hạn mới → người giao Duyệt / Từ chối trong khối Hạn.
-- **Không mất chữ:** nháp không gửi gì tới khi bấm Giao việc; mạng lỗi → chân đỏ "Chưa giao được — mất kết nối. Chữ đang gõ còn nguyên." + Thử lại; đóng nháp đã gõ → hộp hỏi chưa lưu sẵn có (`daSua`).
+- **Không mất chữ:** nháp không gửi gì tới khi bấm Giao việc; mạng lỗi → chân đỏ "Mất kết nối, chưa giao · chữ đang gõ còn nguyên" (375 bỏ vế sau cho vừa một dòng) + Thử lại; đóng nháp đã gõ → hộp hỏi chưa lưu sẵn có (`daSua`).
 - **Bỏ (không thêm):** Trong kỳ / Dài hạn, ô Chi nhánh / "Toàn hệ thống", màn Sửa nội dung, "Thêm việc con" + "Thêm mô tả" trong ⋯, ba chip trong hộp Dừng, ô Tệp riêng, hai ô Lớp + HV, "Chưa giao".
 
 ## 2. Chỗ đặt + hình
 
-- **"+ Giao việc"** ở đầu trang Công việc, MỌI vai. GV / TVV giữ "+ Task" là nút chính, "+ Giao việc" (viền) đứng cạnh — thứ tự như web (`HoTroHocVienTab.tsx`). Vai khác: "+ Giao việc" là nút chính.
-- **Panel nháp = panel việc tay** (rộng như nay, 60 % / 720 px). Đầu: ô Tên (chữ 18 đậm, như h2), dòng nhỏ vàng "Việc mới · chưa giao". Không ⋯ khi nháp (chưa có gì để Nhân bản / Dừng).
+- **"+ Giao việc"** ở đầu trang Công việc, MỌI vai. 1440: GV / TVV giữ "+ Task" là nút chính, "+ Giao việc" (viền) đứng cạnh — thứ tự như web (`HoTroHocVienTab.tsx`); vai khác: "+ Giao việc" là nút chính. 375: "+ Giao việc" ở đầu trang, "+ Task" giữ nút nổi như web (`NutTask noi="noi"`), ẩn khi panel mở (PTA chốt XM-5).
+- **Panel nháp = panel việc tay** (rộng như nay, 60 % / 720 px). Đầu: ô Tên nhiều dòng tự cao như web (chữ 18 đậm, tên dài xuống dòng, không bị cắt khi gõ), dòng nhỏ vàng "Việc mới · chưa giao". Không ⋯ khi nháp (chưa có gì để Nhân bản / Dừng).
 - **Khối đầu** = `kgv3` của web: Phụ trách * · Theo dõi / Hạn * · Khẩn cấp. Đã giao thêm cột Trạng thái (Đang làm) bên trái. Dấu * đỏ chỉ ở nháp. Người theo dõi tự có người giao ("Bạn").
 - **Thân** (vạch chia giữa khối như v38): chip **Hạng mục · Loại việc** (dính với Mô tả) → **Mô tả** (📎 trên thanh định dạng, chip tệp dưới ô; trống = một dòng mờ "Thêm mô tả…")
   → hàng 2 cột **Liên quan** (một ô token: mã lớp hoặc tên HV) | **Lặp lại** (Không lặp / Hằng ngày / Hằng tuần / Hằng tháng + hàng thứ T2…CN + dòng "Hạn mỗi lần: tới T3 · đã cắt trước lần lặp kế (T4)")
   → [đã giao: **Kết quả / ghi chú**] → **Việc con** (nháp) / **Tuyến** (đã giao: Giao việc ✓ · Thực hiện + việc con thụt dưới) → [đã giao: Bình luận N220 · Nhật ký gập].
 - **Việc con dòng nhanh:** [dấu ✓ khi đã giao] Mô tả · Người làm · Hạn · Theo dõi · **Mở rộng** · ✕ (nháp). "+ Việc con" dưới danh sách. Mở rộng → cùng panel, "‹ Quay lại việc chính" + tên việc chính.
-- **Chân:** nháp thiếu → "Còn thiếu: Tên · Phụ trách · Hạn" + Giao việc mờ (`aria-disabled`, bấm vẫn được → báo lỗi ô) · nháp đủ → "Nháp · chưa giao · giao cùng 2 việc con" · đã giao → "✓ Đã giao / Đã lưu 15:40" + Đóng.
+- **Chân:** nháp thiếu → "Còn thiếu: Tên · Phụ trách · Hạn" + Giao việc mờ (`aria-disabled`, bấm vẫn được → báo lỗi ô) · nháp đủ → "Nháp · kèm 2 việc con" (một dòng cả ở 375) · đã giao → "✓ Đã giao / Đã lưu 15:40" + Đóng.
 - **Đề nghị hạn:** người làm bấm Hạn ("01/12/26 │ Đề nghị hạn mới") → hộp nhỏ: Hạn mới (ô gõ + lịch) · Lý do · Gửi đề nghị. Sau gửi: dòng vàng hết bề ngang khối đầu "Đã đề nghị … chờ Vy duyệt · Rút".
   Người giao: dòng vàng ngay dưới Hạn — ai · hạn mới · (đang …) · lý do · **Từ chối** / **Duyệt**.
-- **375:** khối đầu như web 375: hàng Trạng thái | Khẩn, rồi Phụ trách | Theo dõi, rồi Hạn (nháp: Hạn | Khẩn), Duyệt / Từ chối hàng riêng cao 44, việc con dòng nhanh xếp 3 hàng (mô tả + ✕ · người + hạn · theo dõi + Mở rộng), ô chọn hạng mục xếp trên – dưới, vùng bấm ≥ 40–44 px.
+- **375:** khối đầu như web 375 (hai cột chia đều, ô chọn rộng hết cột, tên một dòng cắt "…"): hàng Trạng thái | Khẩn, rồi Phụ trách | Theo dõi, rồi Hạn (nháp: Hạn | Khẩn), Duyệt / Từ chối hàng riêng cao 44, việc con dòng nhanh xếp 3 hàng (mô tả + ✕ · người + hạn · theo dõi + Mở rộng), ô chọn hạng mục xếp trên – dưới, vùng bấm ≥ 40–44 px.
 
 ## 3. Bảng ý → trạng thái (mk)
 
@@ -73,13 +73,13 @@ không panel lồng panel (Mở rộng thay thân, hộp Dừng nằm trong pane
 
 Không mất thao tác nào ngoài danh sách "Bỏ" của bản thiết kế (6.8).
 
-## 5. [XM] cần PTA / chủ SP chốt
+## 5. [XM] — PTA Plan đã chốt 15/12 (XM-1 giữ "Phụ trách"; XM-5 theo web: 375 "+ Task" nút nổi; còn lại đồng ý như mockup)
 
 - **XM-1 · Nhãn "Phụ trách" thay "Người nhận":** bản thiết kế viết "Người nhận"; khối đầu web (kgv3) đang gọi "Phụ trách". Mockup giữ "Phụ trách" (một khái niệm một tên). Đổi cả web sang "Người nhận" thì báo.
 - **XM-2 · Việc con nằm trong Tuyến (đã giao):** web hiện vẽ bước Tuyến + danh sách việc con riêng. Mockup gộp: Tuyến = Giao việc ✓ · Thực hiện, việc con dòng nhanh thụt dưới Thực hiện — tránh vẽ hai lần.
 - **XM-3 · Nháp không có Kết quả / Bình luận / Nhật ký:** "đủ các khối như panel đã giao" (6.2) — ba khối này chỉ có nghĩa khi việc đã tồn tại; nháp ẩn, còn lại cùng thứ tự.
 - **XM-4 · Không nút Huỷ ở chân nháp:** ✕ ở đầu panel là lối ra (hỏi `daSua` khi đã gõ) — theo luật "không nút Huỷ sửa" (07/12).
-- **XM-5 · 375 "+ Task":** web 375 có thể đang để "+ Task" thành nút nổi; mockup vẽ "+ Task" + "+ Giao việc" cùng hàng đầu trang. PTA chọn.
+- **XM-5 · 375 "+ Task":** PTA chốt theo web — "+ Task" nút nổi, "+ Giao việc" ở đầu trang (e0).
 - **XM-6 · "+ Giao việc" ở bảng Vận hành** (6.2): cùng nút, cùng hành vi — không vẽ thêm trạng thái.
 - **XM-7 · Theo dõi với người làm:** 6.7 chỉ cho người giao + quản lý sửa theo dõi → người làm thấy chữ, không bấm (c1). Nếu muốn người làm tự thêm người theo dõi thì báo.
 
@@ -88,7 +88,7 @@ Không mất thao tác nào ngoài danh sách "Bỏ" của bản thiết kế (6
 **Critique (Nielsen 10 × 4 = 40):** 36 / 40.
 - Thấy trạng thái 4 · khớp đời thực 4 · kiểm soát + tự do 4 (Hoàn tác, Rút, Không dừng) · nhất quán 4 (cùng panel nháp / đã giao) · phòng lỗi 4 (còn thiếu + ô đỏ, hạn tự cắt) ·
   nhận ra hơn nhớ 3 (chip hạng mục cần mở mới thấy danh sách) · linh hoạt 3 (chưa vẽ phím tắt Ctrl + Enter = Giao việc) · tối giản 4 · sửa lỗi 3 (mạng lỗi chữ dài ở 375 xuống 3 dòng) · trợ giúp 3 ("?" đầu trang, không ⓘ).
-- P0 / P1: không. P2: ô Tên ở 375 là ô một dòng — tên dài bị cắt khi gõ (web dùng textarea tự cao thì hết). P3: ô chọn hạng mục mở lệch sang trái khi chip ở mép.
+- P0 / P1: không. P2 (đã sửa sau rà PTA): ô Tên thành ô nhiều dòng tự cao. P3: ô chọn hạng mục mở lệch sang trái khi chip ở mép.
 
 **Audit (a11y · responsive · hiệu năng · theme · anti-pattern, mỗi mục 0–4 = 20):** 18 / 20.
 - a11y 4: nhãn `aria-label` cho ô ngày / nút người / ✕ việc con, `aria-required` + `aria-invalid` + `aria-describedby` ô lỗi, `role=alert` chân lỗi, `alertdialog` hộp Dừng, `aria-pressed` Khẩn / thứ lặp / dấu việc con, `aria-disabled` Giao việc (vẫn bấm được để báo lỗi).
