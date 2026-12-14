@@ -674,8 +674,6 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrChuongTinBo(conn, applied));
   /* PR-TB2 (N209 4.5): một lần — tin cũ chưa đọc → đã đọc lúc lên bản (khoá demo_config `tb2_ngay_chuyen`). */
   buoc(() => migratePrTb2NgayChuyen(conn, applied));
-  /* PR-TB3 B2: một lần — tin chưa đọc tạo trước lúc lên bản quá 7 ngày → đã đọc (số chuông = tin chưa đọc; khoá demo_config `tb3_tin_cu`). */
-  buoc(() => migratePrTb3TinCu(conn, applied));
   /* N126 ㉓: mini_test.so_cau_dung / so_cau_tong (số câu GV gõ). */
   buoc(() => migratePrMiniTestCau(conn, applied));
   /* Tuyến quá hạn PR-B: (một lần) KQ thi thật đã quá hạn mới lúc lên bản → hạn từ ngày lên bản; khoá giữ ngày lên bản (Khai bậc). */
@@ -734,6 +732,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migrateN219HanHocTiep(conn, applied));
   /* N206 (chủ SP 11/12, N219 A5): một lần theo dữ liệu — Q1 đóng thẻ Báo Head đang chờ (chạy lặp: 0 dòng thì không ghi). */
   buoc(() => migratePrN206(conn, applied));
+  /* PR-TB3 B2: một lần — tin chưa đọc tạo trước lúc lên bản quá 7 ngày → đã đọc (số chuông = tin chưa đọc; khoá demo_config `tb3_tin_cu`). Cuối danh sách: sau mọi migrate có thể sinh tin. */
+  buoc(() => migratePrTb3TinCu(conn, applied));
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');
   return { applied, skipped };

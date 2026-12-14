@@ -737,6 +737,7 @@ export function baoTheoDoi(loai: LoaiTheoDoi, refId: number, boi: number, o: { s
   /** Người đã nhận tin riêng của luật cũ cho cùng sự kiện (N41: GVCN; người gửi tình hình) — không gửi lần hai. */ boQua?: readonly (number | null)[];
   /** PR ① (N167): người theo dõi MẶC ĐỊNH (tính khi đọc, không dòng) — nơi gọi đã trừ người đã bỏ. */ them?: readonly number[];
   /** PR-TB2 XM-1 (PTA 12/12): người được trả lời bình luận — nhận như người phụ trách (`biet`), không như người theo dõi (`bo`). */ traLoi?: readonly number[];
+  /** TB3 B2 (N222 ④): người phụ trách THEO LUẬT (cột phụ trách rỗng, vd Báo PH em chưa có TVV) — nhận như người phụ trách, link `?viec=`. */ phuTrach?: readonly number[];
   /** Chữ đầu tin thay nhãn sự kiện ("A đã sửa kết quả" — `baoSuaXong`). */ nhan?: string }): Set<number> {
   return baoTheoDoiLo(loai, [{ ...o, id: refId }], boi).get(refId) ?? new Set();
 }
@@ -768,6 +769,7 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
     if (nhan.size) ra.set(o.id, nhan);
     nhan.delete(boi);
     for (const u of o.boQua ?? []) if (u) nhan.delete(u);
+    for (const u of o.phuTrach ?? []) giu.add(`${o.id}:${u}`);
     const [nhomPt, nhomTd] = NHOM_SU_KIEN[o.suKien];
     for (const uid of [...nhan]) {
       const nhom = giu.has(`${o.id}:${uid}`) || o.traLoi?.includes(uid) ? nhomPt : nhomTd;
@@ -793,7 +795,7 @@ export function baoSuaXong(v: Viec, p: Principal, muc: string): Set<number> {
   const ds = cu?.startsWith(dau) && cu.endsWith(duoi) ? cu.slice(dau.length, -duoi.length).split(', ') : [];
   if (!ds.includes(muc)) ds.push(muc);
   return baoTheoDoiLo(v.loai, [{ id: v.id, suKien: 'sua', nhan: `${dau}${ds.join(', ')}`, tieuDe: v.tieuDe, khoa,
-    studentId: v.studentId, them: [...v.phuTrach, ...themMacDinh(v)] }], p.userId).get(v.id) ?? new Set();
+    studentId: v.studentId, them: [...v.phuTrach, ...themMacDinh(v)], phuTrach: v.phuTrach }], p.userId).get(v.id) ?? new Set();
 }
 /** Việc đã xong (khung: dòng đã đóng; việc có nút Hoàn thành: đã bấm). */
 export const daXong = (v: Viec): boolean => !v.mo || laXong(v);
@@ -1358,7 +1360,7 @@ export function ghiKhan(loai: LoaiTheoDoi, id: number, khan: boolean, khanCu: bo
     ghiLan(loai, id, 'khan', co ? 1 : 0, khan ? 1 : 0, boi);
     const aid = writeAudit({ actorUserId: boi, action: 'giao_viec.khan', entityType: o.bang, entityId: id, entityLabel: o.tieuDe, before: { khan: co }, after: { khan } });
     if (!khan) { db().prepare(`DELETE FROM notifications WHERE dedup_key LIKE ? AND read_at IS NULL`).run(`gv:${loai}:${id}:khan:%`); return; }
-    const da = baoTheoDoi(loai, id, boi, { suKien: 'khan', tieuDe: o.tieuDe, khoa: aid, studentId: o.studentId });
+    const da = baoTheoDoi(loai, id, boi, { suKien: 'khan', tieuDe: o.tieuDe, khoa: aid, studentId: o.studentId, phuTrach: o.nguoiNhan });
     for (const uid of new Set(o.nguoiNhan)) if (uid !== boi && !da.has(uid)) {
       notify({ nhom: 'viec', userId: uid, kind: 'giao_viec', title: `${NHAN_SU_KIEN.khan} · ${o.tieuDe}`, entityType: o.studentId ? 'student' : null, entityId: o.studentId,
         dedupKey: `gv:${loai}:${id}:khan:${aid}`, duong: duongTinViec(loai, id, true) });   // người phụ trách theo luật

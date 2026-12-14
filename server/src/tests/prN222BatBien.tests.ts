@@ -247,8 +247,7 @@ export async function runPrN222BatBienTests(t: any) {
   let lech: ReturnType<typeof lechLink> = [];
   check('N222-K · link tin / chuông / quá hạn đúng tham số của người nhận', () => {
     lech = lechLink();
-    const con = lech.filter((x) => !DANG_SUA.tinNguoiLam.hop(x) && !DANG_SUA.quaHanTab.hop(x));
-    assert(!con.length, con.slice(0, 6).map((x) => `${x.uid} ${x.duong}: ${x.vi}`).join(' · '));
+    assert(!lech.length, lech.slice(0, 6).map((x) => `${x.uid} ${x.duong}: ${x.vi}`).join(' · '));
   });
 
   /* ---- E4 ---- */
@@ -283,10 +282,6 @@ export async function runPrN222BatBienTests(t: any) {
   /* ---- DANG_SUA: kiểm ngược ---- */
   check(`N222-K · DANG_SUA còn đúng (PR sửa xong thì gỡ mục): ${Object.values(DANG_SUA).map((d) => `${d.nhan} → ${d.pr}`).join(' · ')}`, () => {
     const conLech: Record<keyof typeof DANG_SUA, boolean> = {
-      chuongMoTrang: !/lamTaiCho|\.href/.test(nguon('web/src/modules/platform/HopChuong.tsx'))
-        && !/navigate\((x|chuaPanel)\??\.href/.test(nguon('web/src/modules/congViec/HoTroHocVienTab.tsx')),
-      tinNguoiLam: lech.some(DANG_SUA.tinNguoiLam.hop),
-      quaHanTab: lech.some(DANG_SUA.quaHanTab.hop),
       xongLamThay: !!thay && !trongVuaXong(thay.actor, thay.key),
       xongKhongTvv: !!khongTvv && !trongVuaXong(khongTvv.actor, khongTvv.key),
     };
@@ -298,10 +293,7 @@ export async function runPrN222BatBienTests(t: any) {
 }
 
 const DANG_SUA = {
-  chuongMoTrang: { nhan: '① chuông / link ?viec= không mở mục không panel', pr: 'PR-TB3' },
-  /* ② việc con tay dưới việc Ý thức → việc chính · ③ Nhận Case mở panel: A3 #2912 đã sửa — kiểm thuận ở B2/B3 và D1. */
-  tinNguoiLam: { nhan: '④ tin cho người làm dùng ?theo-doi=', pr: 'PR-TB3', hop: (x: { vi: string; duong: string }) => x.duong.includes('?theo-doi=') && x.vi.includes('theo dõi') },
-  quaHanTab: { nhan: '⑤ tin quá hạn dùng ?tab= (web không đọc)', pr: 'PR-TB3', hop: (x: { duong: string }) => x.duong === '/cong-viec?tab=theo-doi' },
+  /* ② ③: A3 #2912 đã sửa — kiểm thuận ở B2/B3 và D1. ① ④ ⑤: PR-TB3 đã sửa — kiểm thuận ở "link tin / chuông / quá hạn" + TB3-1b (prChuongV2). */
   xongLamThay: { nhan: '⑥ làm thay: không vào "Vừa xong" của người làm', pr: 'chưa giao' },
   xongKhongTvv: { nhan: '⑦ Báo PH em chưa có TVV: xong không vào "Vừa xong" của ai', pr: 'chưa giao' },
 };
