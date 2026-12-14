@@ -431,8 +431,8 @@ export default function App() {
           </Link>
           <ThanhTren items={items} dangO={dangO} so={so} />
           <div className="flex-1 min-w-0 md:hidden" />
-          {/* TB3 B2: số chuông = số tin chưa đọc (`tinMoi.n` của bản `/my-work` App đã tải — 0 request thêm). */}
-          <Header viec={viecGv} chuaDoc={viecGv?.tinMoi?.n} />
+          {/* N235: số chuông = tin mới từ lần mở chuông (`tinMoi.moi` của bản `/my-work` App đã tải — 0 request thêm). */}
+          <Header viec={viecGv} soMoi={viecGv?.tinMoi?.moi} />
         </div>
       </header>
       {/* PR-OV2a (mockup overhaul-3 §2): đang ở một góc nhìn → dải mỏng luôn nói vai + phạm vi, có lối về vai gốc. */}
