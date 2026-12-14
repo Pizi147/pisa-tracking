@@ -17,5 +17,9 @@ export const LO_LENH_SQL = (l: string) => `(SELECT l2_.id FROM lenh_chuyen_lop l
 /** N204 H1: việc `t` là KHUNG tuyến (việc chính máy tạo: Chuyển lớp, Đổi GV, tuyến lẻ) — không là việc cần làm của ai: không ở danh sách đang làm / Vừa xong / badge,
     người phụ trách thấy ở Đang theo dõi. Kết luận FT (`ket_luan_ft`) là việc thật của GVCN — không là khung. */
 export const KHUNG_SQL = (t: string) => `(${t}.tuyen_loai IS NOT NULL AND ${t}.tuyen_loai != 'ket_luan_ft')`;
+/** N226 L-VT3: việc tay GỐC tự giao cho mình (người tạo = người nhận; không việc con, không việc máy) — chỉ người đó + người theo dõi thấy; không vào số người khác xem. */
+export const TU_GIAO_SQL = (t: string) => `(${t}.assignee_user_id IS NOT NULL AND ${t}.created_by IS ${t}.assignee_user_id AND ${t}.parent_task_id IS NULL AND ${t}.cha_loai IS NULL AND ${t}.tuyen_loai IS NULL)`;
+export const laTuGiao = (t: { created_by?: number | null; assignee_user_id?: number | null; parent_task_id?: number | null; cha_loai?: string | null; tuyen_loai?: string | null }) =>
+  !!t.created_by && t.created_by === t.assignee_user_id && !t.parent_task_id && !t.cha_loai && !t.tuyen_loai;
 /** (2) Người được giao `uid` của việc của em `studentId` còn hiệu lực (còn hoạt động + còn vai ở chi nhánh hiện tại của em) — quyền ghi theo việc. */
 export const conHieuLuc = (uid: number, studentId: number) => (db().prepare(`SELECT ${HOAT_DONG_O('?', CN_EM('?'))} AS ok`).get(uid, studentId, studentId) as any).ok === 1;

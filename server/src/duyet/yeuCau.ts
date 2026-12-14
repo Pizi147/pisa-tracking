@@ -21,6 +21,7 @@ import {
 } from '../../../shared/domain/index.ts';
 import { DINH_NGHIA_LOAI, dinhNghiaCua, type NguCanhThe, type YeuCauRow } from './loaiYeuCau.ts';
 import { xoaTepSauGiaoDich } from '../platform/attachments.ts';
+import { laHieuLuc } from '../worklist/mgmttasks.ts';
 import { latestAttempts } from '../worklist/danhGia.ts';
 import { diemTuEval } from '../worklist/diemDong.ts';
 import { diemHvKhiKiem } from '../worklist/metrics.ts';
@@ -311,7 +312,25 @@ export function trongPhamVi(p: Principal, rows: any[]): any[] {
 }
 /** Duyệt được thẻ này: `request.approve` theo phạm vi thẻ; N52 — thẻ Ý thức thêm CX (`duyetYThuc`), loại khác vẫn chỉ Head.
  *  N70: thẻ sửa cấp bậc cùng luật — người duyệt = đúng tập người sửa thẳng bậc đã khai (`suaKhaiBac`). */
-const duyetDuocThe = (p: Principal, r: any): boolean => (r.loai === 'y_thuc' || r.loai === 'sua_khai_bac' ? duyetYThuc(p, ctxThe(r)) : can(p, P_DUYET, ctxThe(r)));
+const duyetDuocThe = (p: Principal, r: any): boolean => (laDeNghiHanVh(r) ? duyetDeNghiHanVh(p, r)
+  : r.loai === 'y_thuc' || r.loai === 'sua_khai_bac' ? duyetYThuc(p, ctxThe(r)) : can(p, P_DUYET, ctxThe(r)));
+/** N226 (L-VT2): thẻ đề nghị hạn của việc tay (việc gốc / việc con — mọi `tasks`). */
+export const laDeNghiHanVh = (r: { loai: string; doi_tuong_loai?: string | null }) => r.loai === 'doi_han' && r.doi_tuong_loai === 'viec:van_hanh';
+/**
+ * Rà #2947 C1–C2: thẻ đề nghị hạn việc tay ĐANG CHỜ người giao duyệt (dấu `du_lieu.nguoiGiao` lúc gửi, người đó còn hoạt động + còn vai ở chi nhánh việc) — chỉ rời
+ * hộp CHỜ + số đếm của Head (người giao duyệt ở dòng "Duyệt hạn"). Thẻ không dấu (trước N226) / người giao hết hiệu lực → hộp Head như cũ. Lịch sử, Đã xử lý: không lọc.
+ */
+const choNguoiGiao = (r: any): boolean => {
+  if (!laDeNghiHanVh(r) || r.trang_thai !== 'cho') return false;
+  const g = Number(JSON.parse(r.du_lieu ?? '{}').nguoiGiao);
+  return Number.isInteger(g) && g > 0 && laHieuLuc(g, r.chi_nhanh_id ?? null);
+};
+/** N226: người duyệt = người giao (người tạo việc, còn hoạt động + còn vai ở chi nhánh) · Head / GĐCN / QT của chi nhánh việc (`request.approve`). Người chuyển không duyệt. */
+function duyetDeNghiHanVh(p: Principal, r: any): boolean {
+  const t = db().prepare('SELECT created_by, branch_id FROM tasks WHERE id = ?').get(r.doi_tuong_id) as { created_by: number | null; branch_id: number | null } | undefined;
+  if (!t) return false;
+  return (t.created_by === p.userId && t.created_by !== r.nguoi_xin && laHieuLuc(p.userId, t.branch_id)) || can(p, P_DUYET, { branchId: t.branch_id });
+}
 const kiemDuyetThe = (p: Principal, r: any) => { if (!duyetDuocThe(p, r)) throw forbidden('Yêu cầu này nằm ngoài phạm vi bạn được duyệt.'); };
 
 const tuNgay = (n: number) => `${addDays(demoToday(), -n)}T00:00:00.000Z`;
@@ -336,6 +355,7 @@ export function hopChoDuyet(p: Principal, f: {
       ? `SELECT y.*, (SELECT COUNT(*) FROM audit_logs a WHERE ${DK_NHAT_KY}) AS so_lich_su FROM yeu_cau_duyet y WHERE y.trang_thai = 'cho'`
       : `SELECT * FROM yeu_cau_duyet WHERE trang_thai = 'cho'`).all() as any[]
     : conn.prepare(`SELECT * FROM yeu_cau_duyet WHERE trang_thai != 'cho' AND xu_ly_luc >= ?`).all(tuNgay(NGAY_DA_XU_LY)) as any[]);
+  if (xem === 'cho') rows = rows.filter((r) => !choNguoiGiao(r));   // rà #2947 C2
   if (f.studentId) rows = rows.filter((r) => r.hoc_vien_id === f.studentId);
   /* SL1 (A7-01, X-03): hộp theo chi nhánh của trang — thẻ đang chờ ở chi nhánh khác không giấu, chỉ đếm để hiện dòng "n thẻ ở chi nhánh khác". */
   let khacChiNhanh = 0;
@@ -455,7 +475,8 @@ export function demYeuCau(p: Principal, f: { branchId?: number | null; cuaToi?: 
     /* PR-VAI-a (Q17, VN05): dải Chờ duyệt theo chi nhánh đang chọn — hỏi chi nhánh ngoài phạm vi thì 403, không trả số rỗng. */
     if (f.branchId && !can(p, P_DUYET, { branchId: f.branchId })) throw forbidden('Chi nhánh này nằm ngoài phạm vi bạn được duyệt.');
     let rows = trongPhamVi(p, conn.prepare(
-      `SELECT loai, han_duyet, hoc_vien_id, lop_id, chi_nhanh_id FROM yeu_cau_duyet WHERE trang_thai = 'cho'`).all() as any[]);
+      `SELECT loai, doi_tuong_loai, doi_tuong_id, nguoi_xin, trang_thai, du_lieu, han_duyet, hoc_vien_id, lop_id, chi_nhanh_id FROM yeu_cau_duyet WHERE trang_thai = 'cho'`).all() as any[])
+      .filter((r) => !choNguoiGiao(r));   // rà #2947 C2: cùng luật với hộp
     if (f.branchId) { const cn = f.branchId; rows = rows.filter((r) => theOChiNhanh(r, cn)); }
     else if (f.cuaToi) {
       /* N210: chuông / badge / ô Tổng quan "Chờ bạn duyệt" = chi nhánh mình là Head; `choPhamVi` giữ tổng trong quyền cho công tắc tải hộp (không câu thêm). */

@@ -552,7 +552,8 @@ const MOC_XA = '2025-01-01';
 const NGAY = /^\d{4}-\d{2}-\d{2}$/;
 const chuTim = (s: string) => boDau(s).toLowerCase().trim();
 
-export type LocDaXong = { nhom?: string; q?: string; lop?: number; cu?: boolean; tu?: string; den?: string; sau?: string; khoa?: string };
+export type LocDaXong = { nhom?: string; q?: string; lop?: number; cu?: boolean; tu?: string; den?: string; sau?: string; khoa?: string;
+  /** N226 L-VT3: người khác xem — bỏ việc tay tự giao. */ boTuGiao?: boolean };
 /**
  * N142 (v34 mục 5): `GET /my-work/da-xong` — việc đã xong của `x` (người giữ như Công việc). Mặc định 30 ngày gần nhất; `cu` = Lưu trữ (cũ hơn 30 ngày, lọc
  * `tu` – `den`, trống = mọi ngày). Tìm `q` (tên HV · mã HV · lớp · tên việc, không dấu) + `lop` lọc TRƯỚC khi đếm → `dem` = số khớp theo nhóm (tab); `nhom` chỉ
@@ -569,6 +570,7 @@ export function daXongCua(x: Principal, o: LocDaXong) {
     ? { tu: o.tu && o.tu > MOC_XA ? o.tu : MOC_XA, den: o.den && o.den < truocMoc ? o.den : truocMoc }
     : { tu: moc, den: homNay };
   let ds = w.tu > w.den ? [] : viecXongCua(x, w);
+  if (o.boTuGiao) ds = ds.filter((v) => !(v as { tuGiao?: boolean }).tuGiao);
   if (o.lop) ds = ds.filter((v) => v.classId === o.lop);
   if (o.khoa) ds = ds.filter((v) => v.key === o.khoa);   // XM SVX: link chuông / `?viec=` tới việc đã xong — tra đúng một việc
   const q = chuTim(o.q ?? '');

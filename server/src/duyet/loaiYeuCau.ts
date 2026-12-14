@@ -39,7 +39,7 @@ import { trangThaiYThuc, type EmYThuc } from '../yThuc/trangThai.ts';
 import { apDungDeXuatChuyenLop, kiemDeXuatChuyenLop } from '../classes/lenhChuyen.ts';
 import { apDungSuaKhai, chotDeXuatYThuc, duyetThuHoiYThuc, quetYThucHetHan, huyThuHoiYThuc, kiemNguoiGuiYThuc, kiemRutSuaKhai, rutDeXuatYThuc, soLieuThuHoi, suaDeXuatYThuc } from '../yThuc/xuLy.ts';
 import { dongViecTheoXuLy } from '../yThuc/baoPhTvv.ts';
-import { apDungDeNghiHan } from '../worklist/deNghiHan.ts';
+import { apDungDeNghiHan, donChuongDeNghiHan } from '../worklist/deNghiHan.ts';
 import { apDungDeNghiBo, chayLaiSauDung } from '../yThuc/deNghiBo.ts';
 import { VIEC_DA_DONG_SQL } from '../worklist/giaoViec.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
@@ -1077,7 +1077,9 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     loai: 'doi_han',
     /* Duyệt = đổi hạn qua đường sửa hạn sẵn có (lịch sử + tin "Cập nhật"). Từ chối / Rút: chưa đổi gì ở việc (chuông kết quả của hộp). */
     khiDuyet: (p, yc) => apDungDeNghiHan(p, yc),
-    khiRut: () => {},
+    /* N226: chuông "Đề nghị hạn mới" của người giao (việc tay) rời khi thẻ đã quyết / rút. */
+    khiTuChoi: (_p, yc) => donChuongDeNghiHan(yc),
+    khiRut: (_p, yc) => donChuongDeNghiHan(yc),
     hoanTacRut: {},
     /* Getter: SQL dựng từ bảng của giaoViec lúc quét (không đọc lúc nạp mô-đun — vòng import). */
     get chet() { return { sql: VIEC_DA_DONG_SQL(), lyDo: 'Việc đã kết thúc' }; },

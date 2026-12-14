@@ -40,7 +40,7 @@ const { myWork, caseMoTapChaKhiKiem } = await import('../worklist/mywork.ts');  
 const { danhSachHocVienLop, thieuThongTinHocVien } = await import('../classes/hocVienLop.ts');   // GIAM-DOC-0611
 const { mtLichSuChuaNhap } = await import('../cham/canCham.ts');
 const { bangChiNhanh } = await import('../worklist/bangChiNhanh.ts');   // TQ-SOS-CN: `{sos23}`   // GIAM-DOC-0611f
-const { DUONG_DO, MOI_VAI, TRAN: TRAN_MAU, TRAN_DONG: TRAN_DONG_MAU, TRAN_GHI_LO, TRAN_VH_DUOC_GIAO, TRAN_VIEC_CON, TRAN_KHAN, TRAN_KHAN_DONG, TRAN_CHA_CON, TRAN_BAO_PH_LO, TRAN_BAO_PH_LO_CL, TRAN_BAO_PH_LO_QL, TRAN_BAO_PH_LO_MOI_NGUON } = await import('./tocDoDuong.ts');
+const { DUONG_DO, MOI_VAI, TRAN: TRAN_MAU, TRAN_DONG: TRAN_DONG_MAU, TRAN_GHI_LO, TRAN_VH_DUOC_GIAO, TRAN_VIEC_CON, TRAN_KHAN, TRAN_KHAN_DONG, TRAN_CHA_CON, TRAN_N226, TRAN_BAO_PH_LO, TRAN_BAO_PH_LO_CL, TRAN_BAO_PH_LO_QL, TRAN_BAO_PH_LO_MOI_NGUON } = await import('./tocDoDuong.ts');
 const nguCanhTd = await import('../platform/nguCanhRequest.ts');   // TD-GHI
 const { demoToday: demoToday15d } = await import('../demoConfig.ts');
 
@@ -265,7 +265,7 @@ const BG_GV = (() => {
   const nhom = (conn.prepare('SELECT id FROM task_groups WHERE khoa IS NOT NULL ORDER BY thu_tu').all() as any[]).map((r) => r.id as number);
   for (let i = 0; i < 24; i++) {
     const [nguoi, theoDoi] = [USER.BPXL, USER.ADMIN];
-    const v = mg.createMgmtTask(qlP, { title: `Đo VH ${i + 1}`, branchId: CN, groupId: i % 5 === 4 ? null : nhom[i % 4], assigneeUserId: nguoi,
+    const v = mg.createMgmtTask(qlP, { title: `Đo VH ${i + 1}`, branchId: CN, groupId: i % 2 || i % 5 === 4 ? null : nhom[i % 4], assigneeUserId: nguoi,   // N226: Loại việc Vận hành chỉ ở việc không hạng mục
       theoDoiIds: [theoDoi], due: demoToday15d(), ...(i % 6 === 0 ? { lap: { kieu: 'tuan', ngay: [1, 4] } } : {}),
       /* VH-1b (N62): 12 / 24 việc có hạng mục chính thống (+ lớp mẫu) — vào đúng mục ở /my-work BPXL, không thêm câu. */
       ...(i % 2 ? { hangMuc: ['bao-ph', 'sau-thi', 'mock'][i % 3], classId: LOP_FT } : {}) } as any);
@@ -1787,8 +1787,11 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        cần làm của ai → rời "Của tôi" / "Tất cả" (chỉ ở Đang theo dõi). Đã kiểm: xuất JSON 11 góc ở origin/main 0fcb9d376 ↔ nhánh, cùng dữ liệu ×3 → 7 góc trùng; 4 góc lệch CHỈ
        13 dòng hạng mục chuyen-lop bị bỏ (+ summary total / mine −13); bỏ id ra thì mọi dòng khác trùng, 'QT tat-ca' đổi thứ tự hai dòng cùng hạn (id việc dời vì ít việc chính hơn).
        Trước: QL toi ccfdb5a8298a8255 · QL tat-ca 9fe8a1258d6ab1b8 · QT tat-ca bc65fe0d97ae0bf2 · QT tat-ca cn 33afe92ceb08dae1 */
-    'GVCN_THUONG toi': '32afb857ad7fd149', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': '419b4ba67a119e7e', 'QT tat-ca': 'b0c2ec9be8999ef2',
-    'QT tat-ca cn': 'e3bda0c3653d56c8', 'QL gvcn': '4846f6a8155473b8', 'GVS toi': '33cd2a5714e91b68',
+    /* N226 (chủ SP 15/12, Loại việc thuộc Hạng mục): chụp lại 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi do DỮ LIỆU ĐO, không do mã: 12 việc "Đo VH" có hạng mục
+       nay không gắn Loại việc Vận hành (máy chủ chặn 400). Đã kiểm: dữ liệu cũ + tắt chặn → cả 11 băm trùng ảnh trước (tocDo EXIT 0).
+       Trước: QL tat-ca 419b4ba67a119e7e · QT tat-ca b0c2ec9be8999ef2 · QT tat-ca cn e3bda0c3653d56c8 */
+    'GVCN_THUONG toi': '32afb857ad7fd149', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': '85a47111867bd361', 'QT tat-ca': '575b121e213b992c',
+    'QT tat-ca cn': 'fc565179b931ae1a', 'QL gvcn': '4846f6a8155473b8', 'GVS toi': '33cd2a5714e91b68',
     /* N219 A5 (chủ SP 13/12, N206): chụp lại 7 băm (QT / ADMIN / GVBM / GVS toi giữ) — đổi CÓ CHỦ Ý. So JSON main 49c6be746 ↔ nhánh, 11 góc: lệch CHỈ
        Q7 (Kết quả Progress TVV chờ Báo cáo PH → seed bớt việc, id việc Trao đổi với PH dịch), Q2 (Kết quả họp chỉ sinh khi Xếp lịch xong; seed Xếp lịch Châu / Linh
        đã xong "họp 17/09 09:00" → `phu` + `conXong`), Q3 (việc chính SOS rời Công việc khi người giữ hết việc con: sos_cha 121 / 123 / 185), Q1 (bỏ thẻ Báo Head → `conTong` bớt).
@@ -2858,6 +2861,27 @@ await checkAsync(`CHA-CON · TVV phụ trách: POST /mgmt-tasks (parentTaskId) �
     assert(tao.n <= TRAN_CHA_CON.tao.cau, `tạo: ${tao.n} câu > ${TRAN_CHA_CON.tao.cau}`);
     assert(d.n <= TRAN_CHA_CON.mo.cau && d.dong <= TRAN_CHA_CON.mo.dong, `mở: ${d.n} câu ${d.dong} dòng > ${TRAN_CHA_CON.mo.cau} · ${TRAN_CHA_CON.mo.dong}`);
     assert(xong.n <= TRAN_CHA_CON.xong.cau, `hoàn thành cha: ${xong.n} câu > ${TRAN_CHA_CON.xong.cau}`);
+  } finally {
+    gvSvc.donViec('van_hanh', ids);
+    for (const id of ids) conn.prepare('DELETE FROM tasks WHERE id = ?').run(id);
+  }
+});
+
+/* N226: TVV giao việc tay gốc kèm 3 việc con một lần gửi (một giao dịch) · đọc Loại việc theo vai. */
+await checkAsync(`N226 · TVV: POST /mgmt-tasks (+ 3 việc con) ≤ ${TRAN_N226.tao.cau} câu · GET /mgmt-tasks/nhom ≤ ${TRAN_N226.nhom.cau} câu · ≤ ${TRAN_N226.nhom.dong} dòng`, async () => {
+  const gvSvc = await import('../worklist/giaoViec.ts');
+  const ids: number[] = [];
+  try {
+    const con = (i: number) => ({ title: `Đo N226 con ${i}`, assigneeUserId: USER.TVV, due: demoToday15d() });
+    const tao = await doGhi('TVV', '/mgmt-tasks', { title: 'Đo N226 gộp', assigneeUserId: USER.TVV, due: demoToday15d(), viecCon: [con(1), con(2), con(3)], idempotencyKey: 'do-n226-gop' });
+    const id = (tao.json as any)?.id as number;
+    if (id) ids.push(...(conn.prepare('SELECT id FROM tasks WHERE parent_task_id = ?').all(id) as any[]).map((r) => r.id as number), id);
+    assert(tao.status === 200 && id && ids.length === 4, `tạo: ${tao.status} ${JSON.stringify(tao.json).slice(0, 200)}`);
+    const nhom = await doSql('TVV', 'GET', '/mgmt-tasks/nhom');
+    console.log(`      (đo: tạo gộp ${tao.n} câu · Loại việc ${nhom.status} ${nhom.n} câu ${nhom.dong} dòng)`);
+    assert(nhom.status === 200, `Loại việc: ${nhom.status}`);
+    assert(tao.n <= TRAN_N226.tao.cau, `tạo gộp: ${tao.n} câu > ${TRAN_N226.tao.cau}`);
+    assert(nhom.n <= TRAN_N226.nhom.cau && nhom.dong <= TRAN_N226.nhom.dong, `Loại việc: ${nhom.n} câu ${nhom.dong} dòng > ${TRAN_N226.nhom.cau} · ${TRAN_N226.nhom.dong}`);
   } finally {
     gvSvc.donViec('van_hanh', ids);
     for (const id of ids) conn.prepare('DELETE FROM tasks WHERE id = ?').run(id);

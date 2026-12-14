@@ -41,12 +41,15 @@ export async function runPrHangMucTests(t: YThucTestKit) {
   const emCp = mot(`SELECT student_id AS id FROM enrollments WHERE class_id = ? AND status = 'active' LIMIT 1`, lopCp).id as number;
   const viecCua = (p: any, key: string) => { xoaNho(); return ((myWork(p) as any).items as any[]).find((x) => x.key === key); };
   const tao = (p: any, o: Record<string, unknown> = {}) => mg.createMgmtTask(p, { title: `Việc tay ${++soTk}`, branchId: MB, ...o });
+  /* N226 (L-VT5): lặp hằng tuần MỘT thứ (thứ của ngày mai) — chuỗi dày (≥ 2 thứ) chỉ sinh khi chuỗi không còn bản mở. */
+  const thuMai = ((new Date(`${addDays(TODAY, 1)}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
 
   await checkAsync('VH1b-1 · Head / CX tạo việc tay có hạng mục + lớp / HV liên quan; GV 403; hạng mục lạ / lớp / HV chi nhánh khác 400; web cũ không gửi → như trước', () => thu(async () => {
     const v = tao(ql, { hangMuc: 'bao-ph', classId: lop, studentIds: emLop, assigneeUserId: gvcn.userId, note: 'Gọi phụ huynh hai HV vắng nhiều' });
     assert(v.hangMuc === 'bao-ph' && v.classId === lop && v.hocVien.length === emLop.length && v.note === 'Gọi phụ huynh hai HV vắng nhiều', `chi tiết: ${JSON.stringify([v.hangMuc, v.classId, v.hocVien])}`);
     assert(tao(cx, { hangMuc: 'thi-that' }).hangMuc === 'thi-that', 'CX tạo được');
-    assert(await ma(() => tao(gvcn, { hangMuc: 'bao-ph' })) === 403, 'GV → 403');
+    assert(await ma(() => tao(gvcn, { hangMuc: 'bao-ph' })) === 400, 'N226 (L-VT4): GV thiếu người nhận / hạn → 400');
+    assert(tao(gvcn, { hangMuc: 'bao-ph', assigneeUserId: tvv.userId, due: addDays(TODAY, 3) }).hangMuc === 'bao-ph', 'N226 (L-VT1): GV giao việc tay có hạng mục');
     for (const hm of ['giao', 'khac', 'cham-cheo', 'abc']) assert(await ma(() => tao(ql, { hangMuc: hm })) === 400, `hạng mục ${hm} → 400`);
     assert(await ma(() => tao(ql, { classId: lopCp })) === 400, 'lớp chi nhánh khác → 400');
     assert(await ma(() => tao(ql, { studentIds: [emCp] })) === 400, 'HV chi nhánh khác → 400');
@@ -140,7 +143,7 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     const cp = mot(`SELECT id FROM branches WHERE code = 'CP'`).id;
     const dd = mg.editMgmtTask(P.admin, v.id, { branchId: cp });
     assert(dd.classId === null, 'chuyển chi nhánh: lớp cũ bỏ');
-    const g = tao(ql, { hangMuc: 'thi-that', classId: lop, lap: { kieu: 'tuan', ngay: [1, 2, 3, 4, 5, 6, 7] } });
+    const g = tao(ql, { hangMuc: 'thi-that', classId: lop, lap: { kieu: 'tuan', ngay: [thuMai] } });
     mg.taoViecLap(addDays(TODAY, 1));
     const b = mot('SELECT hang_muc, class_id FROM tasks WHERE lap_goc_id = ?', g.id);
     assert(b.hang_muc === 'thi-that' && b.class_id === lop, 'bản lặp chép hạng mục + lớp');
@@ -312,7 +315,7 @@ export async function runPrHangMucTests(t: YThucTestKit) {
   });
 
   await checkAsync('VH1b-11 (PTA 9) · việc con trả hạng mục / lớp của cha; bản lặp chép HV còn hợp lệ; việc tay không làm lớp "có dữ liệu", xoá lớp gỡ liên kết', () => thu(async () => {
-    const cha = tao(ql, { hangMuc: 'thi-that', classId: lop, studentIds: [emLop[0]], lap: { kieu: 'tuan', ngay: [1, 2, 3, 4, 5, 6, 7] } });
+    const cha = tao(ql, { hangMuc: 'thi-that', classId: lop, studentIds: [emLop[0]], lap: { kieu: 'tuan', ngay: [thuMai] } });
     const con = tao(ql, { parentTaskId: cha.id, title: 'Con VH1b-11' });
     const dc = mg.mgmtTaskDetail(ql, con.id);
     assert(dc.hangMuc === 'thi-that' && dc.classId === lop, 'chi tiết việc con theo cha (cùng luật /my-work)');
@@ -362,7 +365,8 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
     const SCHEMA = fs.readFileSync(path.join(REPO, 'server/src/schema.sql'), 'utf8').replace(/\r\n/g, '\n');
     const cat = catBaoPh0(SCHEMA).replace(/  lap_tu TEXT,\n  \/\* VH-1b[\s\S]*?hang_muc TEXT\n\);/, '  lap_tu TEXT\n);')
-      .replace(/-- VH-1b \(N62\): MÔ TẢ[\s\S]*?PRIMARY KEY \(loai, ref_id\)\n\);\n/, '');
+      .replace(/-- VH-1b \(N62\): MÔ TẢ[\s\S]*?PRIMARY KEY \(loai, ref_id\)\n\);\n/, '')
+      .replace(/,\n  hang_muc TEXT +-- N226[^\n]*/, '');   // N226: task_groups.hang_muc là bước sau (prN226)
     if (/hang_muc|viec_mo_ta/.test(cat)) throw new Error('schema.sql đổi khuôn — sửa bộ cắt của phép kiểm VH1b-5');
     const cu = new SqliteDb(':memory:'); cu.exec(cat);
     const a: string[] = []; migratePrHangMuc(cu, a);

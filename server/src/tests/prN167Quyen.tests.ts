@@ -91,7 +91,7 @@ export async function runPrN167QuyenTests(t: any) {
     const vNg = mgmt.mgmtTaskDetail(nguoi(ng), id).viewer;
     assert(vNg.canSuaTen && vNg.canDoiNguoi && vNg.canKhan, `cờ người giao: ${JSON.stringify(vNg)}`);
     mgmt.editMgmtTask(nguoi(ng), id, { title: 'N167 đổi tên (NG)', assigneeUserId: ngoai });
-    assert(ma(() => mgmt.editMgmtTask(nguoi(ng), id, { taskType: 'in_period' })) === 403, 'người giao đổi loại: 403');
+    assert(ma(() => mgmt.editMgmtTask(nguoi(ng), id, { taskType: 'in_period' })) === 200, 'N226: người giao sửa như quản lý (taskType bỏ qua)');
     const t1 = get('SELECT title, note, assignee_user_id AS a FROM tasks WHERE id = ?', id);
     assert(t1.title === 'N167 đổi tên (NG)' && t1.note === 'mô tả của PT' && t1.a === ngoai, `đã ghi: ${JSON.stringify(t1)}`);
     assert(mgmt.mgmtTaskDetail(P.mbManager, id).khan === true, 'Khẩn PT bật đã lưu');
@@ -131,7 +131,7 @@ export async function runPrN167QuyenTests(t: any) {
     assert(dem() === truoc, `không dòng ghi: ${truoc} → ${dem()}`);
   }));
 
-  check('N167-6 · rà #2792 P3: người giao Vận hành = người đổi người gần nhất — A tạo, giao B, B chuyển C: A hết quyền đổi người / Khẩn, B giữ', () => thu(() => {
+  check('N167-6 → N226 (mục 8): người giao = người TẠO, cố định — A tạo, giao B, B chuyển C: A vẫn là người giao; B (người chuyển) đổi người được, không đổi hạn', () => thu(() => {
     const MB = get(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
     const [a, b, c, d] = gvThuong(MB, []);
     assert(d, 'seed: cần 4 GV thường ở MB');
@@ -141,13 +141,15 @@ export async function runPrN167QuyenTests(t: any) {
     assert(mgmt.mgmtTaskDetail(nguoi(a), id).viewer.canDoiNguoi, 'trước chuyển: A (người tạo, chưa đổi lần nào) là người giao');
     mgmt.editMgmtTask(nguoi(b), id, { assigneeUserId: c });   // B chuyển việc cho C (N119 ①)
     const vA = mgmt.mgmtTaskDetail(nguoi(a), id).viewer;
-    assert(!vA.canDoiNguoi && !vA.canKhan, `cờ A: ${JSON.stringify([vA.canDoiNguoi, vA.canKhan])}`);
-    assert(ma(() => mgmt.editMgmtTask(nguoi(a), id, { assigneeUserId: d })) === 403, 'A đổi người: 403');
-    assert(ma(() => mgmt.datKhanVh(nguoi(a), id, true, false)) === 403, 'A bật Khẩn: 403');
+    assert(vA.canDoiNguoi && vA.canKhan && vA.canSuaHan, `cờ A (người giao cố định): ${JSON.stringify([vA.canDoiNguoi, vA.canKhan, vA.canSuaHan])}`);
     const vB = mgmt.mgmtTaskDetail(nguoi(b), id).viewer;
-    assert(vB.canDoiNguoi && vB.canKhan && vB.canSuaHan && vB.canSuaTheoDoi, `cờ B (người giao mới): ${JSON.stringify(vB)}`);
+    assert(!vB.canSuaHan, `cờ B (người chuyển): ${JSON.stringify(vB)}`);
+    assert(ma(() => mgmt.editMgmtTask(nguoi(b), id, { due: '2026-12-30' })) === 403, 'B (người chuyển) đổi hạn: 403');
     mgmt.editMgmtTask(nguoi(b), id, { assigneeUserId: d });
-    assert(get('SELECT assignee_user_id AS u FROM tasks WHERE id = ?', id).u === d, 'B đổi người được');
+    assert(get('SELECT assignee_user_id AS u FROM tasks WHERE id = ?', id).u === d, 'B (người chuyển) đổi người được');
+    mgmt.editMgmtTask(nguoi(a), id, { assigneeUserId: c });
+    assert(get('SELECT assignee_user_id AS u FROM tasks WHERE id = ?', id).u === c, 'A (người giao) đổi người được');
+    assert(ma(() => mgmt.datKhanVh(nguoi(a), id, true, false)) === 200, 'A bật Khẩn: 200');
   }));
 
   check('N167-7 · rà #2792 P3: việc Vận hành đã DỪNG — người giao sửa hạn 400; quản lý Vận hành vẫn sửa được (đã xong: sửa được — chủ SP 09/12 chiều)', () => thu(() => {

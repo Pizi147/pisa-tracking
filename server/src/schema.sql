@@ -1733,7 +1733,8 @@ CREATE TABLE task_groups (
   branch_id INTEGER REFERENCES branches(id),
   khoa TEXT UNIQUE,
   tao_boi INTEGER REFERENCES users(id),
-  tao_luc TEXT NOT NULL
+  tao_luc TEXT NOT NULL,
+  hang_muc TEXT                       -- N226: Loại việc thuộc Hạng mục chính thống (`HANG_MUC_CV`); NULL = Vận hành
 );
 
 /*

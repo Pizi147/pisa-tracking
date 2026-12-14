@@ -345,14 +345,15 @@ export async function runPrBaoPh0Tests(t: any) {
   check('TUYEN-1 (PTA rà #2261) · việc con: người giữ việc cha chỉ sửa DANH SÁCH TRẮNG (lap / hangMuc / taskType / groupId / branchId 403); chaLoai sai 400; HV khác chi nhánh 403; cha kết thúc 400; đợt Xử lý trước không dính', () => thu('tuyen1vc2', () => {
     assert(xl, 'seed');
     const pG = loadPrincipal(xl.gvcn);
-    const c = mg.createMgmtTask(pG, { title: 'Việc con đợt 1', chaLoai: 'xu_ly', chaId: xl.sid });
+    /* N226 (mục 8): người TẠO việc con là người giao — sửa như quản lý; danh sách trắng chỉ còn cho người giữ việc cha KHÔNG tạo việc con (Quản trị tạo ở đây). */
+    const c = mg.createMgmtTask(P.admin, { title: 'Việc con đợt 1', chaLoai: 'xu_ly', chaId: xl.sid });
     for (const [k, val] of [['lap', { kieu: 'tuan', ngay: [1] }], ['hangMuc', 'giao_trinh'], ['taskType', 'in_period'], ['groupId', null], ['branchId', null]] as [string, unknown][]) {
       assert(/403/.test(loi(() => mg.editMgmtTask(pG, c.id, { [k]: val } as any))), `người giữ việc cha sửa được ${k}`);
     }
     mg.editMgmtTask(pG, c.id, { title: 'Việc con đợt 1 (sửa)', note: 'ghi chú', due: TODAY, lyDoDoiHan: 'dời' });
     assert(get('SELECT title AS t FROM tasks WHERE id = ?', c.id).t === 'Việc con đợt 1 (sửa)', 'người giữ không sửa được tên');
-    /* Head sửa lặp ở việc con của việc Ý thức → 400 (không đường vòng sinh việc Vận hành định kỳ). */
-    assert(/400/.test(loi(() => mg.editMgmtTask(P.admin, c.id, { lap: { kieu: 'tuan', ngay: [1] } } as any))), 'việc con của việc Ý thức đặt được lặp');
+    /* N226 (L-VT5, thay PTA rà #2261): việc con lặp được — kể cả việc con của việc Ý thức (chuỗi dưới cùng việc chính, ngừng khi việc chính khép). */
+    assert(mg.editMgmtTask(P.admin, c.id, { lap: { kieu: 'tuan', ngay: [1] } } as any).lap?.kieu === 'tuan', 'N226: việc con của việc Ý thức đặt được lặp');
     assert(/400/.test(loi(() => mg.createMgmtTask(pG, { title: 'x', chaLoai: 'khong_co', chaId: xl.sid }))), 'chaLoai sai không 400');
     assert(/400/.test(loi(() => mg.createMgmtTask(pG, { title: 'x', chaLoai: 'xu_ly', chaId: xl.sid, unitReportId: 1 } as any))), 'việc con gắn họp đơn vị không 400');
     /* Em chi nhánh khác: GVCN không giữ, không quản lý → 403 (không lộ trạng thái việc cha). */
@@ -392,7 +393,7 @@ export async function runPrBaoPh0Tests(t: any) {
       assert(r.status === 200 && r.json?.id, `TVV giữ việc: ${r.status} ${r.json?.error}`);
       id = r.json.id;
       assert((await goi(ckK, { title: 'TUYEN-1 HTTP lạ', chaLoai: 'bao_ph', chaId: v.id })).status === 403, 'TVV không giữ việc tạo được');
-      assert((await goi(ckT, { title: 'TUYEN-1 HTTP Vận hành' })).status === 403, 'TVV tạo được việc Vận hành thường');
+      assert((await goi(ckT, { title: 'TUYEN-1 HTTP Vận hành' })).status === 400, 'N226 (L-VT1 · L-VT4): TVV giao việc tay qua cổng — thiếu người nhận / hạn → 400 (không 403)');
     } finally {
       may.close();
       if (id) { gv.donViec('van_hanh', [id]); conn.prepare('DELETE FROM tasks WHERE id = ?').run(id); }

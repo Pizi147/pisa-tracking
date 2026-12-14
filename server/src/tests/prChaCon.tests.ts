@@ -98,7 +98,10 @@ export async function runPrChaConTests(t: YThucTestKit) {
     const x = tao(a, { parentTaskId: goc.id, title: 'Tầng hai', assigneeUserId: b.userId, due: addDays(TODAY, 4) });   // GV phụ trách chia việc
     assert(x.parentTaskId === goc.id, 'người phụ trách tạo được việc con');
     assert(await ma(() => tao(la, { parentTaskId: x.id })) === 403, 'người không phụ trách → 403');
-    assert(await ma(() => tao(a, { parentTaskId: x.id })) === 403, 'phụ trách việc ông → 403 (chỉ chia việc của mình)');
+    /* N226: người giao việc cha (a đã tạo x) chia thêm được — xoá ngay để các đếm dưới giữ nguyên. */
+    const z = tao(a, { parentTaskId: x.id, title: 'Của người giao', assigneeUserId: b.userId, due: addDays(TODAY, 3) });
+    assert(z.parentTaskId === x.id, 'N226: người giao việc cha chia thêm việc con');
+    conn.prepare('DELETE FROM tasks WHERE id = ?').run(z.id);
     const khoa = `cc3-${Date.now()}`;
     const y = tao(b, { parentTaskId: x.id, title: 'Tầng ba', assigneeUserId: c.userId, due: addDays(TODAY, 3), idempotencyKey: khoa });
     const y2 = tao(b, { parentTaskId: x.id, title: 'Tầng ba', assigneeUserId: c.userId, due: addDays(TODAY, 3), idempotencyKey: khoa });
@@ -113,7 +116,7 @@ export async function runPrChaConTests(t: YThucTestKit) {
     const dongC = (myWork(c) as any).items.find((i: any) => i.key === `mgmt:${y.id}`);
     assert(dongC && dongC.hangMuc === 'bao-ph' && /Tầng hai/.test(dongC.contextLabel), `"Của tôi" tầng ba: ${JSON.stringify(dongC)}`);
     assert(await ma(() => mg.editMgmtTask(b, y.id, { due: addDays(TODAY, 6) })) === 200, 'người chia việc sửa hạn việc con');
-    assert(await ma(() => mg.editMgmtTask(b, y.id, { groupId: null })) === 403, 'người chia việc không sửa trường ngoài danh sách');
+    assert(await ma(() => mg.editMgmtTask(b, y.id, { groupId: null })) === 200, 'N226: người chia việc = người giao việc con, sửa như quản lý (việc con giữ nhóm việc chính)');
 
     /* hai người lưu cùng lúc → 409 */
     const v1 = mg.mgmtTaskDetail(c, y.id).updatedAt;
@@ -146,11 +149,15 @@ export async function runPrChaConTests(t: YThucTestKit) {
     const a = taiKhoan('a6'), b = taiKhoan('b6');
     const goc = tao(ql, { assigneeUserId: a.userId, lap: { kieu: 'tuan', ngay: [1, 2, 3, 4, 5, 6, 7] } });
     tao(ql, { parentTaskId: goc.id, title: 'Con của gốc', assigneeUserId: b.userId });
+    /* N226 (L-VT5): chuỗi dày chỉ sinh khi không còn bản mở — xong hết bản đang mở trước mỗi đêm. */
+    const xongHet = () => conn.prepare(`UPDATE tasks SET progress = 'done' WHERE (id = ?1 OR lap_goc_id = ?1) AND progress NOT IN ('done','stopped')`).run(goc.id);
+    xongHet();
     mg.taoViecLap(addDays(TODAY, 1));
     const ban = (k: number) => mot('SELECT id, assignee_user_id u FROM tasks WHERE lap_goc_id = ? AND lap_ky = ? AND parent_task_id IS NULL', goc.id, addDays(TODAY, k));
     const b1 = ban(1);
     mg.editMgmtTask(ql, b1.id, { assigneeUserId: b.userId });
     tao(b, { parentTaskId: b1.id, title: 'Con thêm ở kỳ 1' });
+    xongHet();
     mg.taoViecLap(addDays(TODAY, 2));
     const b2 = ban(2);
     assert(b2.u === a.userId, `bản kỳ 2 theo người của gốc: ${b2.u}`);
