@@ -47,4 +47,4 @@ Tỷ lệ: 13 / 16 KHỚP (81 %) — dưới cổng 90 %. Cả 3 KHÁC là khung
 
 ## Ghi chú
 - Quyền: panel + chi tiết lớp chỉ Admin / Head / GĐCN / QT trong chi nhánh của dòng (403 ngoài chi nhánh, GV); khoá lạ / lớp ngoài dòng → 404 (`chiTietLopChanNgoaiPhamVi`).
-- Không có [XM] mới.
+- [XM] khung panel chuẩn 3 điểm lệch (xem Tỷ lệ) — chép vào `plan.md` Việc để sau 16/12.
