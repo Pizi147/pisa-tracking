@@ -3,14 +3,18 @@
  * lớp FT / Checkpoint có hạn sửa riêng → dòng riêng `hanRieng`; lớp thường gom theo tuần, hạn = ngày muộn nhất. Không nút Hoàn thành: dòng tự xong khi mọi lớp đủ (CÙNG luật "đủ" `emDuDot` với tab Báo cáo / việc GV).
  * Lớp đợt "Không cần báo cáo" (`dotCuaLop` đã bỏ) / không còn em trong đợt → không vào dòng.
  */
-import { kieuLopBc, tenBaoCaoPh } from '../../../shared/domain/index.ts';
-import { getConfig } from '../demoConfig.ts';
+import { kieuLopBc, tenBaoCaoPh, type DotBc } from '../../../shared/domain/index.ts';
+import { demoToday, getConfig } from '../demoConfig.ts';
+import { forbidden, notFound } from '../util.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
-import { bangChiNhanhNho, nhoTheoGhi } from '../platform/mocHeThong.ts';
+import { bangChiNhanhNho, nhoTheoGhi, tenChiNhanhNho } from '../platform/mocHeThong.ts';
 import type { Principal } from '../permissions.ts';
 import { dotBcTheoDoi, ngayVn } from './xuatBaoCaoPh.ts';
+import { dongPcBc, nguoiPhanDot, trangBaoCaoPh } from './baoCaoPh.ts';
 
-export type LopTheoDoiBc = { id: number; ma: string; du: boolean };
+/** Phần của báo cáo ở một lớp × đợt: số em cần viết / còn thiếu (panel đợt). */
+export type PhanTheoDoiBc = { khoa: string; ngan: string; ten: string; can: number; thieu: number };
+export type LopTheoDoiBc = { id: number; ma: string; du: boolean; dot?: Pick<DotBc, 'loai' | 'ma' | 'mo' | 'han'>; phan?: PhanTheoDoiBc[] };
 /** `xong`: ngày (giờ VN) lớp cuối đủ — null khi còn lớp thiếu. */
 export type DongBcPh = { key: string; chiNhanh: number; ten: string; han: string; hanRieng: boolean; lop: LopTheoDoiBc[]; thieu: number; xong: string | null };
 
@@ -41,14 +45,14 @@ export function dongTheoDoiBcPh(cns: readonly number[], homNay: string): DongBcP
   const batTu = getConfig(KHOA_MOC_BC_PH_VIEC_GV) || homNay;
   return nhoTheoGhi(`bc-ph-td:${[...cns].sort((a, b) => a - b).join(',')}:${batTu}`, homNay, () => {
     const nhom = new Map<string, { cn: number; ten: string; khoaTen: string; theoHan: Map<string, (LopTheoDoiBc & { luc: string; han: string })[]> }>();
-    for (const { c, d, thieu, luc } of dotBcTheoDoi(cns, homNay, batTu)) {
+    for (const { c, d, thieu, luc, phan } of dotBcTheoDoi(cns, homNay, batTu)) {
       const kieu = kieuLopBc(c);
       const khoaTen = tenBaoCaoPh(d, kieu, d.han);   // khoá không đổi theo năm hôm nay ("Tháng 12" → "Tháng 12/2026" sang năm)
       const g = nhom.get(`${c.branch_id}|${khoaTen}`) ?? { cn: c.branch_id, ten: tenBaoCaoPh(d, kieu, homNay), khoaTen, theoHan: new Map() };
       nhom.set(`${c.branch_id}|${khoaTen}`, g);
       /* Lớp thường: gom theo tuần (tên), hạn dòng = ngày muộn nhất nhóm (kế hoạch PR-C C1); FT / Checkpoint: hạn khác → dòng riêng. */
       const ngan = kieu === 'thuong' ? '' : d.han;
-      g.theoHan.set(ngan, [...(g.theoHan.get(ngan) ?? []), { id: c.id, ma: c.code, du: !thieu, luc, han: d.han }]);
+      g.theoHan.set(ngan, [...(g.theoHan.get(ngan) ?? []), { id: c.id, ma: c.code, du: !thieu, luc, han: d.han, dot: { loai: d.loai, ma: d.ma, mo: d.mo, han: d.han }, phan }]);
     }
     const out: DongBcPh[] = [];
     for (const g of nhom.values()) {
@@ -57,11 +61,56 @@ export function dongTheoDoiBcPh(cns: readonly number[], homNay: string): DongBcP
         const thieu = ds.filter((l) => !l.du).length;
         out.push({
           key: `bc-dot:${g.cn}:${han}:${encodeURIComponent(g.khoaTen)}`, chiNhanh: g.cn, ten: g.ten, han, hanRieng: i > 0, thieu,
-          lop: ds.sort((a, b) => Number(a.du) - Number(b.du) || a.ma.localeCompare(b.ma, 'vi', { numeric: true })).map(({ id, ma, du }) => ({ id, ma, du })),
+          lop: ds.sort((a, b) => Number(a.du) - Number(b.du) || a.ma.localeCompare(b.ma, 'vi', { numeric: true })).map(({ id, ma, du, dot, phan }) => ({ id, ma, du, dot, phan })),
           xong: thieu ? null : ngayVn(ds.reduce((a, l) => (l.luc > a ? l.luc : a), '') || `${han}T00:00:00Z`),
         });
       });
     }
     return out.sort((a, b) => a.han.localeCompare(b.han) || a.ten.localeCompare(b.ten, 'vi'));
   });
+}
+
+/** Vai xem panel theo dõi: Admin chi nhánh + Head / GĐCN / Quản trị (như "Tất cả"). GV, TVV… → 403. */
+const VAI_XEM_TD = ['office_admin', 'manager', 'branch_director', 'system_admin'] as const;
+/** Khoá dòng `bc-dot:{cn}:{hạn}:{tên}` → dòng đang có (cửa sổ theo dõi) của chi nhánh người xem được; ngoài phạm vi → 403, không còn → 404. */
+function dongCuaKhoa(p: Principal, key: string): DongBcPh {
+  const cn = Number(/^bc-dot:(\d+):/.exec(key)?.[1]);
+  if (!cn) throw notFound('Không tìm thấy đợt báo cáo');
+  if (!cnTheoDoiBc(p, VAI_XEM_TD).includes(cn)) throw forbidden('Đợt báo cáo này nằm ngoài chi nhánh bạn theo dõi.');
+  const d = dongTheoDoiBcPh([cn], demoToday()).find((x) => x.key === key);
+  if (!d) throw notFound('Đợt báo cáo không còn trong danh sách theo dõi');
+  return d;
+}
+
+/**
+ * N234 PR-C (mockup v40-b b2 / b4 / b5): `GET /bao-cao-ph/theo-doi/:key` — panel đợt: lớp thiếu trước, mỗi lớp "đủ n / m phần", phần thiếu + người giữ +
+ * "thiếu k HV". Turso: dòng đã nhớ tới lần ghi kế tiếp (0 câu) + MỘT câu phân công cho mọi lớp (`dongPcBc`).
+ */
+export function panelDotBc(p: Principal, key: string) {
+  const d = dongCuaKhoa(p, key);
+  const homNay = demoToday();
+  const pc = dongPcBc(d.lop.map((l) => l.id));
+  return {
+    key: d.key, ten: d.ten, chiNhanh: tenChiNhanhNho(d.chiNhanh), han: d.han, hanRieng: d.hanRieng, xong: d.xong, thieu: d.thieu, homNay,
+    lop: d.lop.map((l) => {
+      const gv = l.dot ? nguoiPhanDot(pc.filter((r) => r.classId === l.id), l.dot, homNay) : new Map<string, { id: number; ten: string }[]>();
+      const phan = (l.phan ?? []).filter((x) => x.can > 0);
+      return {
+        id: l.id, ma: l.ma, du: l.du, dot: l.dot?.ma ?? null, han: l.dot?.han ?? d.han, gvcn: gv.get('chung')?.map((x) => x.ten).join(', ') || null,
+        duPhan: phan.filter((x) => !x.thieu).length, tongPhan: phan.length,
+        thieu: phan.filter((x) => x.thieu).map((x) => ({ khoa: x.khoa, ten: x.ten, ngan: x.ngan, hv: x.thieu, ai: (gv.get(x.khoa) ?? []).map((g) => g.ten) })),
+      };
+    }),
+  };
+}
+
+/**
+ * `GET /bao-cao-ph/theo-doi/:key/lop/:classId` — bảng phần × HV của một lớp trong đợt (CÙNG `trangBaoCaoPh` của tab Báo cáo), nạp khi bấm lớp.
+ * Lớp phải thuộc dòng đó; người xem ngoài chi nhánh / không có vai theo dõi → 403 (không lộ tên HV).
+ */
+export function chiTietLopDotBc(p: Principal, key: string, classId: number) {
+  const d = dongCuaKhoa(p, key);
+  const l = d.lop.find((x) => x.id === classId);
+  if (!l?.dot) throw notFound('Lớp không thuộc đợt báo cáo này');
+  return trangBaoCaoPh(p, classId, l.dot.ma);
 }

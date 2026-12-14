@@ -86,10 +86,10 @@ export const HD_ADMIN: HuongDan = {
     {
       /* N234 PR-C (chủ SP 16/12, mockup v40-b): dòng theo dõi Báo cáo PH ở Công việc — gom cả đợt, không tick, không quá hạn. */
       id: 'theo-doi-bc-ph', ten: 'Theo dõi Báo cáo PH', nhom: 'hv', tab: 'bao-cao-ph', viecWeb: ['bc_ph_dot'],
-      tep: ['web/src/modules/congViec/HoTroHocVienTab.tsx'],
+      tep: ['web/src/modules/congViec/HoTroHocVienTab.tsx', 'web/src/modules/congViec/PanelTheoDoiBc.tsx'],
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Báo cáo PH', duong: CV },
       khiCo: 'Đợt báo cáo PH của chi nhánh đã mở.',
-      buoc: ['Bấm dòng đợt: lớp thiếu đứng trước, kèm phần thiếu của ai.', 'Bấm lớp xem từng phần × HV.'],
+      buoc: ['Bấm dòng đợt: lớp thiếu đứng trước, kèm phần thiếu của ai.', 'Bấm lớp xem từng phần × HV; cần viết / xuất: <b>Mở tab Báo cáo ›</b>.'],
       xong: 'Mọi lớp đủ: dòng tự xong, sang <b>Đã hoàn thành</b>.',
       han: 'Hạn chung của đợt, không tính quá hạn.',
       tuKhac: ['báo cáo ph', 'theo dõi', 'đợt', 'parent report', 'tracking'],

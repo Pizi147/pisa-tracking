@@ -169,12 +169,14 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
     daMo.current = dong.chon;
     if (gap.has(m.key)) datGap(m.key, false);
   }, [dong.chon, nhom]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* N234 PR-C (mockup v40-b b1): danh sách chỉ có dòng đợt theo dõi Báo cáo PH (tab Báo cáo PH của Admin) → cột 2 là tên đợt: tiêu đề "Việc". */
+  const chiDotBc = nhom.length > 0 && nhom.every((m) => m.items.every((y) => y.group === 'bc_ph_dot'));
   /* KHUÔN A (24/11): bỏ vạch hạn "Quá hạn / Hạn đến… / Hạn sau…" — quá hạn lên đầu nhóm (máy chủ đã xếp), hạn là ngày tô màu ở mỗi dòng. */
   return (
     <div className="cvA-cq"><div className={`cvA ${dong.coPt ? 'co-pt' : ''}`}>
       {/* CV-1 (mockup v30 `.cot-dau`): MỘT tiêu đề cột cho cả danh sách, dính đầu khi cuộn; < 720 px (dòng hai tầng) ẩn. */}
       {/* PTA 08/12 (v34 b6): không còn việc đang làm (chỉ còn Đã hoàn thành) → không tiêu đề cột trơ trọi. */}
-      {nhom.length > 0 && <div className="cv-cot-dau" aria-hidden><span>{t('Lớp')}</span><span>{t('HV')}</span><span>{t('Chi tiết')}</span>{dong.coPt && <span>{t('Phụ trách')}</span>}<span>{cotHan ?? t('Hạn')}</span></div>}
+      {nhom.length > 0 && <div className="cv-cot-dau" aria-hidden><span>{t('Lớp')}</span><span>{chiDotBc ? t('Việc') : t('HV')}</span><span>{t('Chi tiết')}</span>{dong.coPt && <span>{t('Phụ trách')}</span>}<span>{cotHan ?? t('Hạn')}</span></div>}
       {nhom.map((m, i) => {
         const n = soHien + (them[m.key] ?? 0);
         const giao = m.mk === 'giao';
@@ -479,7 +481,8 @@ export function HanA({ it, daXong, xanh = false }: { it: WorkItem; daXong: boole
   const v = deadlineView({ kind: LOAI_HAN_CUA_VIEC[it.group] ?? 'viec-van-hanh', due: it.due, today: homNay });
   const muc = mucHan(it.due, homNay);
   /* CV-1 (N102, N105, mockup v30): Khẩn cấp = nhãn chữ "Khẩn" ngay trước ngày; ngày GIỮ màu hạn (đỏ = quá hạn). */
-  return <span title={v.text} className={`cvA-hn ${muc === 'xa' ? '' : muc}`}>{laKhan(it) && <b className="cv-nhan-khan">{t('Khẩn')}</b>}{muc === 'qua' && <DauQuaHan />}{ngayHan(it.due)}</span>;
+  return <span title={v.text} className={`cvA-hn ${muc === 'xa' ? '' : muc}`}>{laKhan(it) && <b className="cv-nhan-khan">{t('Khẩn')}</b>}{muc === 'qua' && <DauQuaHan />}{ngayHan(it.due)}
+    {it.hanRieng && <span className="block text-right text-xs font-medium text-dim">{t('hạn sửa riêng')}</span>}</span>;   /* N234 PR-C (v40-b b1): lớp có hạn sửa riêng */
 }
 
 const MuiXo = () => <svg viewBox="0 0 16 16" aria-hidden className="cvA-xo"><path d="M6 3.5 10.5 8 6 12.5" /></svg>;
@@ -711,8 +714,10 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
   const motBs = boSung && it.emBoSung?.length === 1 ? it.emBoSung[0] : null;
   const soEm = diem ? diem.n : gop ? emCon : chamS ? it.count ?? 0 : it.emTen?.length ? it.count ?? it.emTen.length : soTong || it.count || 0;
   const aiChu = motEm ? it.studentName : it.gopLop && it.soBai ? t('{n} bài', { n: it.soBai }) : soEm ? t('{n} HV', { n: soEm }) : null;
-  const tenViecKl = !it.classCode && !motEm && !chamS && !boSung;   // việc không lớp (Task Vận hành được giao): tên việc chiếm ô lớp + ô em
-  const lopChu = it.classCode ?? motBs?.lop ?? (chamS && it.contextLabel ? dich(it.contextLabel) : null);
+  /* N234 PR-C (mockup v40-b b1): dòng đợt theo dõi Báo cáo PH — Lớp "n lớp" · Việc = tên đợt · Chi tiết "n lớp thiếu" + tối đa 3 mã. */
+  const dotBc = it.group === 'bc_ph_dot';
+  const tenViecKl = !it.classCode && !motEm && !chamS && !boSung && !dotBc;   // việc không lớp (Task Vận hành được giao): tên việc chiếm ô lớp + ô em
+  const lopChu = dotBc ? t('{n} lớp', { n: it.count ?? 0 }) : it.classCode ?? motBs?.lop ?? (chamS && it.contextLabel ? dich(it.contextLabel) : null);
   /* N102: không đếm bài trên dòng (chấm chéo chung chỉ còn quá hạn). */
   const ct0 = chamS ? xepTin([it.baiQuaHan ? `${it.baiQuaHan} ${t('quá hạn')}` : ''], true, null) : chiTiet(it, gop, diem, ghiLoai, daXong, mk);
   /* YT-3 (mockup v30 b4): việc chính SOS — "MT2 · W2 OCT · 1/4 việc con". */
@@ -722,7 +727,7 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
   /* PTA rà #2326: có lý do TVV → ô chi tiết giữ cụm đầu để dòng một tầng; đủ chữ ở title + panel. CV-1: bỏ "{tên} giao" (N94), "Có nháp" / "việc chính khẩn" (N98 — dấu nhìn). */
   const chu = ghepChu([...(kt ? ct.slice(0, 1) : ct), tvv]);
   /* Việc Vận hành có lớp (vd Chuyển lớp): ô HV = HV liên quan, không có thì tên việc (trước: ô trống). */
-  const tenNut = tenViecKl ? tenViec(tenBoEmGoc(it)) : motBs ? motBs.ten : aiChu ?? (it.group === 'mgmt' ? it.hocVienLienQuan ?? tenViec(tenBoEmGoc(it)) : '');
+  const tenNut = dotBc ? dich(it.tieuDe) : tenViecKl ? tenViec(tenBoEmGoc(it)) : motBs ? motBs.ten : aiChu ?? (it.group === 'mgmt' ? it.hocVienLienQuan ?? tenViec(tenBoEmGoc(it)) : '');
   return (
     <div className="cvA-sub">
       <div data-hd="cv-dong" data-khoa={it.key} onClick={bam} title={bacNgan(dich(it.reason))}
@@ -735,11 +740,11 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
           </button>
           <NhanDong it={it} daXong={daXong} />
         </span>
-        <span className="cvA-ct" title={kt ? ghepChu([...ct, kt]) : chu}>
+        {dotBc ? <span className="cvA-ct"><b className="font-semibold text-slate-100">{dich(it.statusLabel)}</b>{it.contextLabel && <span className="text-dim"> · {dich(it.contextLabel)}</span>}</span> : <span className="cvA-ct" title={kt ? ghepChu([...ct, kt]) : chu}>
           <OChiTiet it={it} chu={chu} diem={diem} tenO={tenViecKl} mk={mk} />
           {kt && <span className="whitespace-nowrap text-faint">{chu ? ' · ' : ''}{kt}</span>}{it.choGvSua && !daXong && <span className="ml-2 inline-flex align-middle"><TheChoGv /></span>}
           {!dong.coPt && nguoi && !daXong && <span className="text-faint">{dauGv(chu)}{nguoi}</span>}
-        </span>
+        </span>}
         {dong.coPt && (it.doiNguoi && !daXong ? <OPtGhiDe it={it} ten={pt} /> : <span className="cvA-pt">{pt}</span>)}
         <HanA it={it} daXong={daXong} xanh={!dong.gach} />
         {dong.moTrang(it) && !con && !daXong && <MuiDi />}

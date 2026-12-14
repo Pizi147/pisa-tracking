@@ -1736,6 +1736,77 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .o-bc.nhap.cua { box-shadow: inset 0 0 0 1px rgb(var(--soon-line-rgb)); }
   .bang-bc .bang .bang-chu-thich { display: block; font-weight: 500; }
   .bang-bc .bang tr.hang-du td { border-top: 1px solid var(--line-strong); font-size: 13px; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+
+  /* N234 PR-C (mockup v40-b `v40.css` "panel đợt"): Admin theo dõi Báo cáo PH — dải tiến độ · danh sách lớp (thiếu trước, Đủ gập) · bảng phần × HV (≥ 640) · khối theo phần (375). */
+  .pd .tien { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+  .pd .tien .lon { font-size: 20px; font-weight: 700; line-height: 1.2; color: var(--text); font-variant-numeric: tabular-nums; }
+  .pd .tien .lon small { margin-left: 4px; font-size: 14px; font-weight: 500; color: var(--text-dim); }
+  .pd .tien .thieu-dem { font-size: 14px; font-weight: 600; color: var(--text); }
+  .vach-tien { display: block; height: 6px; overflow: hidden; border-radius: 3px; background: rgb(var(--muted-bg-rgb)); box-shadow: inset 0 0 0 1px var(--line); }
+  .vach-tien i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+  .vach-tien.du i { background: var(--ok); }
+  .pd .ds-lop { overflow: hidden; border: 1px solid var(--line); border-radius: 10px; }
+  .pd .ds-lop-dau { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; background: var(--surface-2); font-size: 13px; font-weight: 600; color: var(--text); list-style: none; }
+  .pd .ds-lop-dau::-webkit-details-marker { display: none; }
+  .pd summary.ds-lop-dau { cursor: pointer; min-height: 44px; }
+  .pd .ds-lop-dau .so { font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .pd .ds-lop-dau .mui { margin-left: auto; color: var(--text-dim); transition: transform .15s; }
+  .pd details[open] > .ds-lop-dau .mui { transform: rotate(180deg); }
+  .pd .lop-d { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 4px 24px; align-items: start; width: 100%; padding: 12px 16px; border: 0;
+    border-top: 1px solid var(--line); background: none; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+  .pd .ds-lop-dau + .lop-d { border-top: 0; }
+  .pd .lop-d:hover { background: var(--accent-soft); }
+  .pd .lop-d:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .pd .lop-d .l1 { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .pd .lop-d .l1 b { font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .pd .lop-d .l1 .gvcn { overflow: hidden; font-size: 13px; color: var(--text-dim); white-space: nowrap; text-overflow: ellipsis; }
+  .pd .lop-d .du-ph { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding-top: 4px; }
+  .pd .lop-d .du-ph > span:last-child { font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pd .lop-d .thieu-ds { grid-column: 1 / -1; display: grid; gap: 2px; margin: 2px 0 0; padding: 0; list-style: none; }
+  .pd .lop-d .thieu-ds li { display: grid; grid-template-columns: 150px minmax(0, 1fr) 92px 112px; gap: 12px; align-items: baseline; font-size: 13px; color: var(--text-dim); }
+  .pd .lop-d .thieu-ds .phan { font-weight: 600; color: var(--text); white-space: nowrap; }
+  .pd .lop-d .thieu-ds .ai { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .pd .lop-d .thieu-ds .em { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pd .lop-d .thieu-ds .qh { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pd .xau { color: rgb(var(--late-rgb)); font-weight: 600; }
+  .pd .gan { color: rgb(var(--soon-rgb)); font-weight: 600; }
+  .pd .lop-d.du { min-height: 48px; align-items: center; padding-block: 8px; }
+  .pd .lop-d.du .l1 b { font-weight: 600; }
+  .pd-tu { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-dim); }
+  .pd-tu > span { color: var(--ok); }
+  .pd .bao-xong { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid rgb(var(--ok-line-rgb)); border-radius: 10px; background: rgb(var(--ok-bg-rgb)); font-size: 14px; color: var(--text); }
+  .pd .bao-xong > span:first-child { color: var(--ok); font-weight: 700; }
+  .pd table.mt { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; }
+  .pd .mt th { padding: 10px 6px 8px; border-bottom: 1px solid var(--line); background: var(--surface-2); vertical-align: bottom; text-align: center; font-size: 12px; font-weight: 600; line-height: 1.35; color: var(--text-faint); }
+  .pd .mt th b { display: block; font-size: 13px; font-weight: 700; color: var(--text); }
+  .pd .mt th .ai { display: block; overflow: hidden; font-weight: 500; color: var(--text-dim); white-space: nowrap; text-overflow: ellipsis; }
+  .pd .mt th .han { display: block; font-variant-numeric: tabular-nums; }
+  .pd .mt th:first-child, .pd .mt td:first-child { padding-left: 16px; text-align: left; }
+  .pd .mt td { height: 44px; padding: 4px 6px; border-top: 1px solid var(--line); text-align: center; white-space: nowrap; }
+  .pd .mt tbody tr:first-child td { border-top: 0; }
+  .pd .mt td:first-child { overflow: hidden; font-weight: 600; color: var(--text); text-overflow: ellipsis; }
+  .pd .mt tfoot td { height: 36px; background: var(--surface-2); font-size: 12px; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .bc-tt { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; }
+  .bc-tt.xong { color: var(--ok); }
+  .bc-tt.nhap { color: rgb(var(--soon-rgb)); }
+  .bc-tt.chua { color: rgb(var(--bad-rgb)); }
+  .bc-tt.ko { color: var(--text-faint); font-weight: 500; }
+  .pd .phan-k { overflow: hidden; border: 1px solid var(--line); border-radius: 10px; }
+  .pd .phan-k .pk-dau { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 10px 14px; background: var(--surface-2); }
+  .pd .phan-k .pk-dau b { font-size: 14px; font-weight: 700; }
+  .pd .phan-k .pk-dau .dem { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pd .phan-k .pk-dau .dem.tot { color: var(--ok); }
+  .pd .phan-k .pk-dau .p2 { grid-column: 1 / -1; font-size: 13px; color: var(--text-dim); }
+  .pd .phan-k .pk-em { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 14px; border-top: 1px solid var(--line); font-size: 14px; }
+  @media (max-width: 639px) {
+    .pd .lop-d { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 12px 14px; }
+    .pd .lop-d .du-ph { grid-column: 1; grid-row: auto; padding-top: 0; }
+    .pd .lop-d .thieu-ds li { grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; }
+    .pd .lop-d .thieu-ds .ai { grid-column: 1; grid-row: 2; }
+    .pd .lop-d .thieu-ds .em { grid-column: 2; grid-row: 2; justify-self: end; }
+    .pd .lop-d .thieu-ds .qh { grid-column: 2; grid-row: 1; }
+    .pd .lop-d .thieu-ds li + li { margin-top: 6px; }
+  }
 }
 
 @media print {

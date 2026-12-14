@@ -19,7 +19,7 @@ import { dichLo } from '../dich/dich.ts';
 import { COT_BAI_ROI, COT_BO_EM, COT_MON_EM, diemGoc, docTuyChinhDot, dongPcBc, dotCuaLop, emTrongDot, khongCuaEm, lopFt, nguoiPhanDot, quyenBc, type LopBc } from './baoCaoPh.ts';
 import { classProgressMany } from './schedule.ts';
 import {
-  addDaysIso, boPhanBc, chuMucExcel, chuDiem, chuDiemPdf, emDuDot, kieuLopBc, nhanDotBc, soNgayQuaHan, tenBaoCaoPh, type BanGhiBc, type BaoCaoPdf, type DiemGocBc, type DotBc, type KhongCan,
+  addDaysIso, boPhanBc, chuMucExcel, chuDiem, chuDiemPdf, emDuDot, kieuLopBc, nhanDotBc, phanCanLam, soNgayQuaHan, tenBaoCaoPh, type BanGhiBc, type BaoCaoPdf, type DiemGocBc, type DotBc, type KhongCan,
   type MucBc, type PhanBc,
 } from '../../../shared/domain/index.ts';
 
@@ -330,9 +330,15 @@ function dotBcCuaSo(cn: ReadonlySet<number | null>, branchId: number | null, hom
     const ket = cap.flatMap(({ c, d, bo }) => {
       const em = emDot.get(`${c.id}|${d.ma}`) ?? [];
       if (!em.length) return [];
-      const thieu = em.filter((e) => !emDuDot(bo, e.khong, (k) => !!dem.get(`${d.ma}|${e.id}`)?.du.has(k))).length;
+      const duCua = (e: Em) => (k: string) => !!dem.get(`${d.ma}|${e.id}`)?.du.has(k);
+      const thieu = em.filter((e) => !emDuDot(bo, e.khong, duCua(e))).length;
       const luc = em.reduce((a, e) => { const l = dem.get(`${d.ma}|${e.id}`)?.luc ?? ''; return l > a ? l : a; }, '');
-      return [{ c, d, soEm: em.length, thieu, qh: soNgayQuaHan(d, homNay), luc }];
+      /* N234 PR-C panel đợt: mỗi phần — số em cần viết / còn thiếu (cùng luật `phanCanLam`, tính trên dữ liệu đã đọc, 0 câu thêm). */
+      const phan = theoDoi ? bo.map((x) => {
+        const can = em.filter((e) => phanCanLam([x], e.khong).length);
+        return { khoa: x.khoa, ngan: x.ngan, ten: x.ten, can: can.length, thieu: can.filter((e) => !duCua(e)(x.khoa)).length };
+      }) : [];
+      return [{ c, d, soEm: em.length, thieu, qh: soNgayQuaHan(d, homNay), luc, phan }];
     });
     return ket;
   });

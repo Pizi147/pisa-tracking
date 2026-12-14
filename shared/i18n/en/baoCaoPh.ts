@@ -171,4 +171,15 @@ export const EN_BAO_CAO_PH = {
   'Thiếu học viên': 'Student missing',
   'Hoàn tác đặt nhanh': 'Undo quick set',
   'điểm gốc': 'original score',
+  /* N234 PR-C: panel theo dõi Báo cáo PH (Admin). */
+  'hạn sửa riêng': 'own deadline',
+  'Tự xong khi đủ {n} lớp': 'Completes itself when all {n} classes are done',
+  'Đủ {n} / {n} lớp': '{n} / {n} classes done',
+  'việc tự xong {ngay}': 'completed itself {ngay}',
+  'lớp đủ': 'classes done',
+  '{lop} — xem chi tiết lớp': '{lop} — view class details',
+  'đủ {a} / {b} phần': '{a} / {b} parts done',
+  'Mở tab Báo cáo': 'Open Report tab',
+  '{n} không cần': '{n} not needed',
+  'Đủ {n} HV': 'All {n} students done',
 } satisfies Record<string, Dich>;

@@ -141,6 +141,34 @@ export async function runPrN234Tests(t: { check: any; assert: any; conn: any; P:
     assert(!b.ds.some((x) => x.key === b.key), 'hạn + 8: rời Đã hoàn thành');
   });
 
+  check('N234-C2 panelDot · lớp thiếu trước, "đủ n / m phần", phần thiếu có số HV + người giữ; một câu phân công (dòng đã nhớ)', () => thu(() => {
+    const t12 = thang12(dong());
+    xoaNho(); dong();   // dòng vào bộ nhớ như sau lượt /my-work
+    const r = td.panelDotBc(admin, t12.key) as any;
+    assert(r.ten === t12.ten && r.han === t12.han && r.lop.length === t12.lop.length && r.chiNhanh, 'đầu panel: ' + JSON.stringify({ ...r, lop: r.lop.length }));
+    const l0 = r.lop[0];
+    assert(!l0.du && l0.thieu.length && l0.duPhan < l0.tongPhan && l0.thieu.every((x: any) => x.hv > 0 && x.ten), 'lớp thiếu đầu: ' + JSON.stringify(l0));
+    assert(r.lop.findIndex((l: any) => l.du) === -1 || r.lop.findIndex((l: any) => l.du) >= r.thieu, 'lớp thiếu trước');
+    assert(r.lop.some((l: any) => l.gvcn) && r.lop.some((l: any) => l.thieu.some((x: any) => x.ai.length)), 'có GVCN / người giữ phần');
+  }));
+
+  check('N234-C2 chiTietLopChanNgoaiPhamVi · Admin chi nhánh khác / GV → 403; Admin đúng chi nhánh, Head → bảng phần × HV; lớp ngoài dòng → 404', () => thu(() => {
+    const t12 = thang12(dong());
+    const lop = t12.lop[0].id;
+    const khac = conn.prepare(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'office_admin' AND ur.branch_id IS NOT NULL AND ur.branch_id != ?
+      AND ur.status = 'active' ORDER BY ur.user_id LIMIT 1`).get(MB) as any;
+    assert(khac, 'seed có Admin chi nhánh khác');
+    const ma = (fn: () => unknown) => { try { fn(); return 200; } catch (e: any) { return e.status ?? e.statusCode ?? 500; } };
+    const adKhac = loadPrincipal(khac.id);
+    assert(ma(() => td.chiTietLopDotBc(adKhac, t12.key, lop)) === 403 && ma(() => td.panelDotBc(adKhac, t12.key)) === 403, 'Admin chi nhánh khác 403');
+    assert(ma(() => td.chiTietLopDotBc(P.w1Teacher, t12.key, lop)) === 403 && ma(() => td.panelDotBc(P.w1Teacher, t12.key)) === 403, 'GV 403');
+    const r = td.chiTietLopDotBc(admin, t12.key, lop) as any;
+    assert(r.dot === 'thang:2026-12' && r.phan.length && r.em.length && r.em.every((e: any) => e.ten && e.o), 'bảng phần × HV: ' + JSON.stringify({ dot: r.dot, phan: r.phan?.length, em: r.em?.length }));
+    assert(ma(() => td.chiTietLopDotBc(P.mbManager, t12.key, lop)) === 200, 'Head chi nhánh 200');
+    assert(ma(() => td.chiTietLopDotBc(admin, t12.key, 999999)) === 404, 'lớp ngoài dòng 404');
+    assert(ma(() => td.panelDotBc(admin, 'bc-dot:' + MB + ':2026-12-30:khong-co')) === 404, 'khoá lạ 404');
+  }));
+
   check('N234-C1 · QT / Head chỉ thấy dòng đợt ở "Tất cả" (chủ = Admin); GV không có', () => thu(() => {
     const tatCa = (mw.myWork(P.mbManager, { nguoi: 'tat-ca', branchId: MB }) as any).items.filter((x: any) => x.group === 'bc_ph_dot');
     const cuaToi = (mw.myWork(P.mbManager, {}) as any).items.filter((x: any) => x.group === 'bc_ph_dot');

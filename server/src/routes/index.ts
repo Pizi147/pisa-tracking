@@ -89,6 +89,7 @@ import * as baoCaoPhSvc from '../classes/baoCaoPh.ts';
 import { chuDaGhiLop } from '../classes/chuDaGhi.ts';
 import * as xuatBaoCaoPhSvc from '../classes/xuatBaoCaoPh.ts';
 import { doiDotBaoCaoPh } from '../classes/dotBaoCaoPh.ts';
+import { chiTietLopDotBc, panelDotBc } from '../classes/theoDoiBcPh.ts';
 import * as dichSvc from '../dich/dich.ts';
 import * as loTrinhTiepSvc from '../classes/loTrinhTiep.ts';
 import * as cuoiKhoaSvc from '../normal/cuoiKhoa.ts';
@@ -1328,6 +1329,9 @@ api.get('/classes/:classId/bao-cao-ph/xuat', requireAuth, wrap((req) => xuatBaoC
 /** BC-DOT-QL: QL / Quản trị / Admin bỏ hoặc thêm đợt Báo cáo PH (một lớp hoặc nhiều lớp cùng chi nhánh); Hoàn tác = khôi phục / xoá. */
 api.get('/bao-cao-ph/lop', requireAuth, wrap((req) => ({ rows: baoCaoPhSvc.lopChoQuyetDot(principalOf(req), qInt(req, 'branchId') ?? 0) })));
 api.post('/bao-cao-ph/dot', requireAuth, wrap((req) => doiDotBaoCaoPh(principalOf(req), req.body ?? {})));
+/* N234 PR-C: Admin theo dõi Báo cáo PH — panel đợt + chi tiết lớp (nạp khi bấm; ngoài chi nhánh / GV → 403). */
+api.get('/bao-cao-ph/theo-doi/:key', requireAuth, wrap((req) => panelDotBc(principalOf(req), String(req.params.key))));
+api.get('/bao-cao-ph/theo-doi/:key/lop/:classId', requireAuth, wrap((req) => chiTietLopDotBc(principalOf(req), String(req.params.key), pInt(req, 'classId'))));
 api.put('/classes/:classId/bao-cao-ph', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return baoCaoPhSvc.luuBaoCaoPh(principalOf(req), pInt(req, 'classId'), req.body ?? {});

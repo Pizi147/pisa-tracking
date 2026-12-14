@@ -281,6 +281,9 @@ const EM_XL = (conn.prepare(`SELECT s.id FROM students s WHERE s.branch_id = ? A
 /** NHẸ HƠN PR-2b: một vi phạm ở chi nhánh MB — tệp của vi phạm tải khi mở dòng ở panel Trao đổi với PH (`/attachments?ownerType=violation`). */
 const VP = (conn.prepare(`SELECT x.id FROM violations x JOIN students s ON s.id = x.student_id WHERE s.branch_id = ? ORDER BY x.id LIMIT 1`).get(CN) as any)?.id as number;
 assert(VP, 'Seed thiếu vi phạm ở chi nhánh MB');
+/** N234 PR-C: dòng theo dõi Báo cáo PH đầu tiên của chi nhánh MB (`{bcDot}` = khoá đã mã hoá cho URL) + lớp thiếu đầu của nó (`{bcDotLop}`). */
+const BC_DOT = (await import('../classes/theoDoiBcPh.ts')).dongTheoDoiBcPh([CN], demoToday15d()).find((d) => d.thieu)!;
+assert(BC_DOT, 'Seed thiếu dòng theo dõi Báo cáo PH ở chi nhánh MB');
 const server = createApp().listen(0);
 /* Giữa hai lượt gọi có đoạn đo đồng bộ dài (nhân dữ liệu, vòng mọi vai) > 5 s mặc định: máy chủ đóng kết nối giữ sống, fetch kế tiếp dùng lại → ECONNRESET. */
 server.keepAliveTimeout = 120_000;
@@ -307,6 +310,7 @@ function urlFor(mau: string): string {
     .replace('{lenhBg}', String(LENH_BG))
     .replace('{viecBaoPh}', String(VIEC_BAO_PH)).replace('{emXl}', String(EM_XL))
     .replace('{vp}', String(VP))
+    .replace('{bcDot}', encodeURIComponent(BC_DOT.key)).replace('{bcDotLop}', String(BC_DOT.lop[0].id))
     .replace('{cn}', String(CN))
     .replace('{sos23}', SOS23)
     .replace('{gv}', String(USER.GVCN))
