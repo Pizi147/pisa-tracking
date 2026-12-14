@@ -42,8 +42,8 @@ type LopRef = { id: number; code: string; student_count: number; /** N71: lớp 
 
 /** Thanh phải: tìm học viên + lớp (K1-43), thông báo, tài khoản. Không lặp lại điều hướng chính. */
 
-export function Header({ viec, chuaDoc }: { viec: ViecChuong | null | undefined;
-  /** PR-TB3 B2 (N209 4.2): số tin chuông chưa đọc — `tinMoi.n` kèm bản `/my-work` của badge (undefined = chưa tải). */ chuaDoc: number | undefined }) {
+export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
+  /** N235: số tin MỚI từ lần mở chuông trước — `tinMoi.moi` kèm bản `/my-work` của badge (undefined = chưa tải). */ soMoi: number | undefined }) {
   const { session, signOut, doiGocNhin } = useSession();
   const toast = useToast();
   const navigate = useNavigate();
@@ -81,11 +81,18 @@ export function Header({ viec, chuaDoc }: { viec: ViecChuong | null | undefined;
     return () => window.removeEventListener(MO_CHUONG, mo);
   }, []);
   /*
-   * Số chuông: bản `/my-work` (60 s / đổi trang) hoặc số hộp vừa tải sau ✓ / "Đã xem hết" — giữ số của hộp tới khi máy chủ trả số KHÁC số lúc ghi.
-   * ponytail: máy chủ trả trùng số cũ dù đã đổi thì vẫn giữ số hộp tới lần đổi sau; tải riêng một số đếm nếu cần chính xác tức thì.
+   * N235: số chuông + "(n)" = tin mới từ lần mở chuông (`/my-work` `tinMoi.moi`). Mở chuông → ghi giờ mở (một câu) và hiện 0 ngay, giữ 0 tới khi
+   * `/my-work` trả số KHÁC số lúc mở (tin mới đến sau, hoặc bản đã ghi giờ mở). Tab trình duyệt khác về 0 ở lần `/my-work` kế của nó.
+   * ponytail: tin mới đến đúng lúc `/my-work` vẫn trả số cũ thì giữ 0 tới lần đổi sau; tải riêng một số đếm nếu cần chính xác tức thì.
    */
-  const [demHop, setDemHop] = useState<{ n: number; tu: number | undefined } | null>(null);
-  const soChuong = demHop && demHop.tu === chuaDoc ? demHop.n : chuaDoc ?? 0;
+  const [moLuc, setMoLuc] = useState<{ tu: number | undefined } | null>(null);
+  const soChuong = moLuc && moLuc.tu === soMoi ? 0 : soMoi ?? 0;
+  useEffect(() => { if (moLuc && moLuc.tu !== soMoi) setMoLuc(null); }, [soMoi]);   // eslint-disable-line react-hooks/exhaustive-deps -- máy chủ đã trả số khác → thôi giữ 0
+  useEffect(() => {
+    if (openMenu !== 'notif') return;
+    setMoLuc({ tu: soMoi });
+    void api.post('/notifications/xem-chuong').catch(() => { /* chưa ghi được: lần mở sau ghi lại; số trên máy này vẫn về 0 */ });
+  }, [openMenu === 'notif']);   // eslint-disable-line react-hooks/exhaustive-deps -- chỉ lúc hộp chuông MỞ
   useEffect(() => { datSoTab(soChuong); }, [soChuong]);
   useEffect(() => () => datSoTab(0), []);
   const nutTim = useRef<HTMLButtonElement>(null);
@@ -304,14 +311,14 @@ export function Header({ viec, chuaDoc }: { viec: ViecChuong | null | undefined;
       <div>
         <button ref={nutThongBao} className="btn btn-sm relative min-h-[44px] min-w-[44px] justify-center border-0 bg-transparent sm:min-h-[36px] sm:min-w-[36px]"
           onClick={() => { setOpenMenu(openMenu === 'notif' ? null : 'notif'); setMoTimDt(false); }}
-          aria-label={t('Thông báo') + (soChuong ? `, ${t('{n} chưa đọc', { n: soChuong })}` : '')} aria-expanded={openMenu === 'notif'}>
+          aria-label={t('Thông báo') + (soChuong ? `, ${t('{n} tin mới', { n: soChuong })}` : '')} aria-expanded={openMenu === 'notif'}>
           {/* UI-CON-LAI k4: chuông nét mảnh mọi bề rộng. */}
           <svg aria-hidden width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="M4 11V7a4 4 0 0 1 8 0v4l1.5 1.5h-11L4 11ZM6.5 14a1.5 1.5 0 0 0 3 0" strokeLinejoin="round" /></svg>
           {/* PR-TB3 B2 (N209 4.2): số = tin chưa đọc (xanh như số đầu hộp) — việc gấp ở Nhắc việc, không còn đếm ở chuông. */}
           {soChuong > 0 && <span aria-hidden className="cham-chuong">{soChuong > 99 ? '99+' : soChuong}</span>}
         </button>
-        {openMenu === 'notif' && <HopChuong onDong={() => setOpenMenu(null)} onDem={(n) => setDemHop({ n, tu: chuaDoc })} />}
+        {openMenu === 'notif' && <HopChuong onDong={() => setOpenMenu(null)} />}
       </div>
 
       {/* OV-15a (C11): Giao diện, Ngôn ngữ ở menu Tài khoản. HD-V2 thay C11 cho Hướng dẫn: nút "?" trên thanh, menu không còn mục Hướng dẫn. */}
