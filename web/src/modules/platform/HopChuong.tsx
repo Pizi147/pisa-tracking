@@ -151,7 +151,8 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
   const tin = (n: any, k: NhomNgayTin) => {
     const x = truongTin(n);
     const lyDo = (n.kind === 'discipline_de_biet' || n.kind === 'tra_lai_vi_pham') && n.body ? dich(n.body) : null;   // "Không xử lý" / TL-2 lý do trả lại (lời 48)
-    const phu = [x.hv, x.lop, x.han ? t('hạn {d}', { d: x.han }) : null];
+    /* N234 PR-C (v40-b b6): tin sáng theo dõi Báo cáo PH — hàng ba = mã lớp thiếu (thân tin "A, B, C +k lớp"). */
+    const phu = n.kind === 'bc_ph_dot' && n.body ? dich(n.body).split(/, | (?=\+)/) : [x.hv, x.lop, x.han ? t('hạn {d}', { d: x.han }) : null];
     const sr = `${n.read_at ? '' : t('Chưa đọc: ')}${x.loai}${x.ai ? ` · ${x.ai}` : ''}: ${x.viec}${phu.filter(Boolean).map((p) => ` · ${p}`).join('')}${lyDo ? ` · ${lyDo}` : ''}`;
     return (
       <li key={n.id} className={`tbc-dong${n.read_at ? '' : ' chua'}`}>

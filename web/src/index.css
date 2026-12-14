@@ -2342,6 +2342,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cvA-cq { container-type: inline-size; }
   .cvA { display: grid; grid-template-columns: minmax(max-content, 2fr) minmax(max-content, 4fr) minmax(0, 7fr) max-content; column-gap: 20px; row-gap: 12px; }
   .cvA.co-pt { grid-template-columns: minmax(max-content, 2fr) minmax(max-content, 4fr) minmax(0, 6fr) minmax(0, 4fr) max-content; }
+  .cvA.dot-bc { grid-template-columns: 100px minmax(max-content, 225px) minmax(0, 1fr) max-content; }   /* N234 PR-C (v40-b b1): dòng đợt — Lớp "n lớp" hẹp, Việc = tên đợt */
   .cvA > * { grid-column: 1 / -1; min-width: 0; }
   .cvA-sub { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; row-gap: 0; margin: 0; padding: 0; list-style: none; }
   .cvA-sub > * { grid-column: 1 / -1; min-width: 0; }
@@ -2415,7 +2416,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   /* TUYEN-3 (rà PTA #2281): Đang theo dõi — chữ chi tiết 13 px, khe cột 14 px. */
   @container (min-width: 720px) { .td-A .cvA { column-gap: 14px; } .td-A .cvA-v .cvA-ct { font-size: 13px; } }
   @container (max-width: 719px) {
-    .cvA, .cvA.co-pt { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
+    .cvA, .cvA.co-pt, .cvA.dot-bc { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
     .cvA-sub { display: block; }
     .cv-cot-dau { display: none; }
     /* v35 b1 · g1 (luật container cuối v30.css `.lg5 .v`): hai tầng — Lớp (84) · HV · hạn ｜ chi tiết dưới tên; có Phụ trách thì Phụ trách cuối tầng dưới. */
@@ -2427,6 +2428,9 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .cvA-v:has(.cvA-pt) .cvA-pt { justify-self: end; padding-left: 12px; max-width: 45cqi; }
     /* L24 (mockup v35 g5): dòng đã xong có ✓ trước mã lớp — cột lớp rộng thêm để "✓ MB FT 101" một dòng (Lưu trữ, cụm Hoàn thành hơn 1 tuần). */
     .cvA-v.cvA-xong { grid-template-columns: 104px minmax(0, 1fr) max-content; }
+    /* N234 PR-C (v40-b mb1): dòng đợt — "n lớp" ｜ hạn, tên đợt cả bề ngang (mã tuần một dòng), chi tiết dưới. */
+    .cvA-v.cvA-dot { grid-template-columns: minmax(0, 1fr) max-content; grid-template-areas: 'lop hn' 'ai ai' 'ct ct'; }
+    .cvA-v.cvA-dot .cvA-lop { font-size: 13px; color: var(--text-dim); }
     /* XM-O-TAB-375: chi tiết rỗng (tên việc đã ở đầu mục, vd Chuyển lớp) → một tầng, không để tầng dưới trống. */
     .cvA-v:not(:has(.cvA-pt)):has(> .cvA-ct > .cv-kt:only-child:empty) { grid-template-areas: 'lop ai hn'; } .cvA-v:not(:has(.cvA-pt)) > .cvA-ct:has(> .cv-kt:only-child:empty) { display: none; }
     .cvA-v .cvA-lop { grid-area: lop; white-space: normal; margin-right: 8px; } .cvA-v .cvA-ai { grid-area: ai; display: block; white-space: normal; } .cvA-v .cvA-hn { grid-area: hn; padding-left: 12px; }
