@@ -10,24 +10,24 @@ Mockup: `thiet-ke/v39/viec-tay.html` (khung a0–a5, e0–e3, e9) · thiết k�
 | a0 trang Công việc | nút "+ Giao việc" đầu trang cho MỌI vai (GV, GVCN, TVV, Head, CX, QT); GV còn "+ Task" cạnh bên | bam-vt `*-1-trong` | KHỚP |
 | a1 / e1 nháp trống | `PanelViecNhap`: ô tên to · "Việc mới · chưa giao" · khối `.kgv` Phụ trách* · Theo dõi / Hạn* · Khẩn cấp · chip Hạng mục · Loại việc · Mô tả · Liên quan \| Lặp lại · Việc con · chân "Còn thiếu: …" + Giao việc | cap-a1-* | KHỚP |
 | a2 / e2 điền đủ | ô người = nút `.o-bam` ("Chọn người ▾" viền đứt khi trống), hộp chọn nổi tại chỗ; Theo dõi có "Bạn" cố định; Liên quan \| Lặp lại hai cột có vạch ngăn; việc con dòng nhanh: tên · người · hạn · Theo dõi · Mở rộng · ✕; chân "Nháp · kèm n việc con" | cap-a2-* | KHỚP |
-| a3 / e3 Mở rộng việc con | cùng panel, "‹ Quay lại việc chính", nhãn "Người thực hiện", chân "Nháp · lưu cùng việc chính" | cap-a3-* | KHỚP (xem KHÁC 1, 3) |
+| a3 / e3 Mở rộng việc con | cùng panel, "‹ Quay lại việc chính", nhãn "Người thực hiện", chân "Nháp · lưu cùng việc chính" | cap-a3-* | KHỚP (xem KHÁC 1, 2) |
 | a4 thiếu Hạn | ô Hạn viền đỏ + "Chọn hạn để giao việc.", chân một hàng "Còn thiếu: Hạn", không gửi | cap-a4-* | KHỚP |
 | a5 / e9 mất mạng | nháp giữ nguyên, báo lỗi ở chân, bấm lại được | cap-a5-* | KHỚP |
-| 375 | khối đầu lưới 2 × 2 nhãn trên ô (Phụ trách · Theo dõi / Hạn · Khẩn cấp), ô chọn người mở màn chọn toàn trang (khuôn `ChonNguoi`), không cuộn ngang (đo ở bấm thử) | cap-*-375 | KHỚP (xem KHÁC 4) |
+| 375 | khối đầu lưới 2 × 2 nhãn trên ô (Phụ trách · Theo dõi / Hạn · Khẩn cấp), ô chọn người mở màn chọn toàn trang (khuôn `ChonNguoi`), không cuộn ngang (đo ở bấm thử) | cap-*-375 | KHỚP (xem KHÁC 3) |
 
 ## KHÁC (có lý do)
 1. "Người thực hiện" thay "Người làm" (mockup) — từ điển `thiet-ke/TU_DIEN_VA_CHU.md` + phép kiểm PR-H cấm "Người làm".
-2. Việc con lúc nháp không có 📎 — tệp gắn sau khi việc con có id (đã giao); việc chính vẫn có 📎.
-3. Nút Theo dõi của dòng việc con mở view việc con (như "Mở rộng"): ô chọn nhiều người không vừa dòng nhanh.
-4. 375 chân panel hai hàng (trạng thái trên, nút Giao việc cả bề ngang) — khuôn chung `KhungPanel` (RA-UI-1) của mọi panel; mockup một hàng. Đổi khuôn chung ngoài phạm vi PR.
-5. Lặp lại: ô chọn + nút thứ T2…CN dùng lại khuôn cũ của form việc lặp (ô `select`, nút thứ bo góc vừa) — mockup vẽ nút "Hằng tuần ▾" + thứ bo tròn. Giữ component sẵn có.
+2. Nút Theo dõi của dòng việc con mở view việc con (như "Mở rộng"): ô chọn nhiều người không vừa dòng nhanh.
+3. 375 chân panel hai hàng (trạng thái trên, nút Giao việc cả bề ngang) — khuôn chung `KhungPanel` (RA-UI-1) của mọi panel; mockup một hàng. Đổi khuôn chung ngoài phạm vi PR.
+
+Đã sửa theo PTA rà ảnh (14/12): ô Tên việc rộng hết panel · 📎 cả ở Mô tả việc con (tệp giữ theo việc con, tải lên sau khi giao — máy chủ trả id việc con trong `subtasks`) · Lặp lại dùng ô chọn chung `OChonThuong` (`.o-chon`), nút thứ bo tròn như `.nut-chon` · ✕ việc con 8 px như mockup.
 
 ## Thao tác TRƯỚC → SAU
 
 | TRƯỚC (origin/main) | SAU (PR này) | Lý do |
 |---|---|---|
 | "+ Giao việc" chỉ Head / QT / CX (`nav.vanHanh`) → hộp form giữa màn | MỌI vai → panel việc nháp tại chỗ (cột phải) | L-VT1; xử lý tại chỗ |
-| Form: Tên · Hạng mục · Người · Hạn · Theo dõi · Lớp / HV · Mô tả · Lặp · Việc con | Đủ các ô đó trong panel nháp + Khẩn cấp + tệp đính kèm việc chính | giữ thao tác |
+| Form: Tên · Hạng mục · Người · Hạn · Theo dõi · Lớp / HV · Mô tả · Lặp · Việc con | Đủ các ô đó trong panel nháp + Khẩn cấp + tệp đính kèm (việc chính và từng việc con) | giữ thao tác |
 | Ô Chi nhánh | BỎ — máy chủ lấy chi nhánh chung người giao + Phụ trách (`cnChung`); ô người tự lọc theo đó | L-VT1 (#2947) |
 | Trong kỳ / Dài hạn | BỎ khỏi nháp (đổi sau ở việc đã giao) | 01-thiet-ke 6 |
 | Loại "Giao GV theo lớp + kỹ năng" (`/tasks` teacher_task) | BỎ hẳn lối vào trên web | `01-thiet-ke.md` dòng 42 (bản chép dữ liệu thật 11/12: 0 việc loại này, không cần chuyển dữ liệu) + dòng 147 (bảng bỏ: "Bỏ hẳn lối vào") |

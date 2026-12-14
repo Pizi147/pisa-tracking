@@ -3250,6 +3250,8 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
 
 /* N226 (mockup v39 `viec-tay.html` a0–a5, `thiet-ke/v39/v39.css`): panel việc NHÁP "+ Giao việc" — chỉ phần mới, trên nền `.kgv` / `.muc-h` / `.o-bam` của panel đã giao. */
 @layer components {
+  /* mockup a1 / a3: ô tên rộng hết đầu panel (trừ ✕) — đầu `KhungPanel` co theo chữ, nên h2 chứa ô tên giãn hết hàng. */
+  h2:has(> .vt-ten) { flex: 1 1 100%; min-width: 0; }
   .vt-ten { display: flex; width: 100%; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); }
   .vt-ten textarea { width: 100%; min-height: 42px; padding: 8px 12px; border: 0; background: none; resize: none; overflow: hidden; field-sizing: content;
     font-size: 18px; font-weight: 700; line-height: 1.35; color: var(--text); outline: none; }
@@ -3293,8 +3295,9 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
   .vt-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 16px 24px; padding-top: 18px; border-top: 1px solid var(--line); }
   .vt-vc { padding-top: 18px; border-top: 1px solid var(--line); }
   .vt-nhan { font-size: 13px; font-weight: 600; color: var(--text); }
-  .vt-thu { height: 32px; width: 40px; border: 1px solid var(--line-strong); border-radius: 8px; background: none; font-size: 13px; font-weight: 600; color: var(--text-dim); }
-  .vt-thu[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+  .vt-thu { height: 32px; min-width: 40px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 999px; background: none; font-size: 13px; font-weight: 500; color: var(--text-dim); cursor: pointer; }   /* mockup `.vt-thu .nut-chon`: viên */
+  .vt-thu:hover { background: var(--surface-2); color: var(--text); }
+  .vt-thu[aria-pressed='true'] { border-color: var(--accent); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--accent); color: var(--text); font-weight: 600; }
   .vt-nho { margin: 0; font-size: 13px; color: var(--text-dim); }
   .vt-nho b { color: var(--text); font-weight: 600; }
   /* việc con — dòng nhanh */
@@ -3312,7 +3315,7 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
   .vt-con .vt-con-theo.vt-trong { border-style: dashed; color: var(--text-faint); }
   .vt-mr { height: 32px; }
   .vt-mr.vt-sai { border-color: var(--danger); color: var(--danger); }
-  .vt-bo { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: none; font-size: 14px; color: var(--text-dim); cursor: pointer; }
+  .vt-bo { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: none; font-size: 11px; color: var(--text-dim); cursor: pointer; }
   /* (sau luật gốc .vt-con để thắng) dòng việc con xếp chồng theo bề ngang DANH SÁCH (panel hẹp 640–900 px màn hình cũng vậy), không theo màn. */
   @container vt-ds (max-width: 639px) {
     .vt-con { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; grid-template-areas: 'ten ten bo' 'ng han han' 'theo theo mr'; padding: 8px; gap: 6px; }

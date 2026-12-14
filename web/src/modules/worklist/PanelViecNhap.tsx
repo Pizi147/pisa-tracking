@@ -10,6 +10,7 @@ import { useDienThoai } from '../../ui/TheDong.tsx';
 import { ChonNguoi, type NguoiTrongDs, type TimXa } from '../../ui/PeoplePicker.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
+import { OChonThuong } from '../../ui/OChonThuong.tsx';
 import { TepCho, loiChonTep, taiTepCho, type TepChoMuc } from '../../ui/TepCho.tsx';
 import { IconCanhBao, IconKhan, IconNguoi } from '../../ui/BieuTuong.tsx';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
@@ -80,6 +81,8 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
   const noiHl: Noi = noi ?? (gSan && !gSan.an ? { hangMuc: gSan.hangMuc ?? null, groupId: gSan.id, tenLoai: gSan.ten } : { hangMuc: null, groupId: null, tenLoai: null });
   const [tep, setTep] = useState<TepChoMuc[]>([]);
   const [con, setCon] = useState<Con[]>([]);
+  /** Tệp của việc con nháp (theo `k`) — tải lên sau khi giao, khi việc con đã có id (mockup a3: 📎 cùng kiểu việc chính). */
+  const [tepCon, setTepCon] = useState<Record<number, TepChoMuc[]>>({});
   /** Việc con đang "Mở rộng" (đủ ô, cùng panel — L16 "‹ Quay lại việc chính"). */
   const [moCon, setMoCon] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -98,6 +101,9 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
   const loiLap = lapLoi(v.lap);
   const daSua = !!(v.ten || v.moTa || v.nguoi || v.han || v.theo.length || v.lq.length || v.khan || con.length || tep.length || noi) || v.lap.kieu !== 'khong';
   const conMo = con.find((c) => c.k === moCon) ?? null;
+  const tepDang = conMo ? tepCon[conMo.k] ?? [] : tep;
+  const datTep = (f: (ds: TepChoMuc[]) => TepChoMuc[]) => (conMo ? setTepCon((m) => ({ ...m, [conMo.k]: f(m[conMo.k] ?? []) })) : setTep(f));
+  const tepMoi = [...tep, ...con.flatMap((c) => tepCon[c.k] ?? [])];
 
   const themCon = () => {
     const k = (seq.current += 1);
@@ -110,7 +116,7 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
     setBam(true);
     if (thieu.length || loiLap) { requestAnimationFrame(() => document.querySelector('[data-vt-nhap]')?.closest('section')?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()); return; }   // focus ô thiếu đầu tiên
     if (busy) return;
-    if (tep.some((x) => x.loi && !x.daGui)) { setLoi({ chu: t('Bỏ tệp lỗi trước khi giao.'), mang: false }); return; }
+    if (tepMoi.some((x) => x.loi && !x.daGui)) { setLoi({ chu: t('Bỏ tệp lỗi trước khi giao.'), mang: false }); return; }
     setBusy(true); setLoi(null);
     try {
       const r = await api.post<{ id: number }>('/mgmt-tasks', {
@@ -122,7 +128,13 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
         unitReportId: unitReportId ?? null, idempotencyKey: khoa.current,
       });
       /* Tệp đi SAU khi việc có id (luật `attachments.ts`: lỗi tải tệp không làm mất việc). */
-      const tepSau = tep.length ? await taiTepCho(tep, { ownerType: 'task', ownerIds: [r.id] }) : tep;
+      const tepSau = tep.length ? await taiTepCho(tep, { ownerType: 'task', ownerIds: [r.id] }) : [];
+      /* Việc con: id theo thứ tự tạo (= thứ tự dòng gửi, id tăng dần). Không khớp id → để lại chưa tải, báo như tệp lỗi. */
+      const idsCon = (((r as any).subtasks ?? []) as { id: number }[]).map((x) => x.id).sort((a, b) => a - b);
+      for (const [i, c] of con.entries()) {
+        const ds = tepCon[c.k] ?? [];
+        if (ds.length) tepSau.push(...(idsCon[i] ? await taiTepCho(ds, { ownerType: 'task', ownerIds: [idsCon[i]] }) : ds));
+      }
       invalidate('/mgmt-tasks'); invalidate('/my-work');
       /* Bản máy chủ vừa trả (chi tiết đủ) = bản panel đã giao đọc → 0 GET thêm. Có tệp vừa tải: panel đọc lại để thấy tệp. */
       if (!tepSau.length) nhoBanXem(`/mgmt-tasks/${r.id}`, r);
@@ -179,13 +191,12 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
         {!conMo && <ChipHangMuc noi={noiHl} onDoi={setNoi} />}
         <section className="grid gap-2" aria-label={conMo ? t('Mô tả việc con') : t('Mô tả')}>
           <h3 className="muc-h m-0">{conMo ? t('Mô tả việc con') : t('Mô tả')}</h3>
-          {/* ponytail: tệp chỉ đính vào việc chính lúc nháp (việc con chưa có id) — việc con đính bằng 📎 trong panel của nó sau khi giao. */}
           <OSoan key={conMo?.k ?? 0} thap toiDa={TRAN_CHU_DAI} ariaLabel={conMo ? t('Mô tả việc con') : t('Mô tả')} value={cur.moTa} onChange={(s) => dc({ moTa: s })} placeholder={t('Thêm mô tả…')}
-            thanhThem={conMo ? undefined : <button type="button" aria-label={t('Đính tệp')} title={t('Đính tệp')} onClick={() => tepInput.current?.click()}>{ICON_TEP}</button>} />
-          {!conMo && <input ref={tepInput} type="file" multiple hidden aria-hidden tabIndex={-1}
+            thanhThem={<button type="button" aria-label={t('Đính tệp')} title={t('Đính tệp')} onClick={() => tepInput.current?.click()}>{ICON_TEP}</button>} />
+          <input ref={tepInput} type="file" multiple hidden aria-hidden tabIndex={-1}
             onChange={(e) => { const f = Array.from(e.target.files ?? []); e.target.value = '';
-              if (f.length) setTep((ds) => [...ds, ...f.map((file) => ({ key: (seq.current += 1), kind: 'file' as const, file, loi: loiChonTep(file) }))]); }} />}
-          {!conMo && tep.length > 0 && <TepCho value={tep} onChange={setTep} khoa={busy} />}
+              if (f.length) datTep((ds) => [...ds, ...f.map((file) => ({ key: (seq.current += 1), kind: 'file' as const, file, loi: loiChonTep(file) }))]); }} />
+          {tepDang.length > 0 && <TepCho value={tepDang} onChange={(ds) => datTep(() => ds)} khoa={busy} />}
         </section>
         <div className="vt-2">
           <div className="grid content-start gap-1.5"><span className="vt-nhan">{t('Liên quan')}</span><OLienQuan key={conMo?.k ?? 0} value={cur.lq} onChange={(lq) => dc({ lq })} /></div>
@@ -368,10 +379,10 @@ function OLapNhap({ value, onChange, cat, loi }: { value: LapNhap; onChange: (v:
     <div className="grid content-start gap-1.5">
       <label className="vt-nhan" htmlFor="vt-lap">{t('Lặp lại')}</label>
       <span className="flex flex-wrap items-center gap-2">
-        <select id="vt-lap" className="field w-auto" value={value.kieu} onChange={(e) => onChange({ ...value, kieu: e.target.value as LapNhap['kieu'] })}>
+        <OChonThuong id="vt-lap" value={value.kieu} onChange={(e) => onChange({ ...value, kieu: e.target.value as LapNhap['kieu'] })}>
           <option value="khong">{t('Không lặp')}</option><option value="ngay">{t('Hằng ngày')}</option>
           <option value="tuan">{t('Hằng tuần')}</option><option value="thang">{t('Hằng tháng')}</option>
-        </select>
+        </OChonThuong>
         {value.kieu === 'thang' && (
           <label className="inline-flex items-center gap-2 text-sm">{t('ngày')}
             <input className="field w-16 text-center tabular-nums" inputMode="numeric" maxLength={2} value={value.ngay} aria-label={t('Ngày trong tháng')} aria-invalid={!!loi || undefined}
