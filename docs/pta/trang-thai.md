@@ -19,13 +19,15 @@ Cập nhật: 16/12 — mockup v40 (N234 Báo cáo PH + N235 chuông) chủ SP D
 | Khớp / khác Nhắc việc | `docs/superpowers/specs/2026-12-11-thong-bao-nhac-viec/khop-khac-tb3.md` |
 | PR / CI | `gh pr list` |
 
-## Session đang chạy (id `local_…` — nhắn bằng SendMessage)
-| Session | Nhánh / PR | Trạng thái | Việc tiếp của PTA |
+## Session (16/12: chủ SP chuyển sang session / tài khoản mới — mọi session con ĐÃ ARCHIVE, không còn ai chạy)
+| Việc | Nhánh / PR | Trạng thái | Việc tiếp của PTA |
 |---|---|---|---|
-| code-n231 `92af64c4` | PR #2959 `claude/n231-bcph-muon-ad7fb4` | Giữ, không merge (N234 thay ② ③) | Chủ SP duyệt kế hoạch → giao PR-A (rebase main, Task A1–A3) |
-| code-n226 `c3126eb8` | #2956 đã merge | Chờ việc | Giao PR-B N226 (dòng việc con nhanh, gỡ form `CreateTask`, chip N233 ①) + PR-C N226 |
+| N231 → PR-A N234 | PR #2959 `claude/n231-bcph-muon-ad7fb4` (đã đẩy, 1 commit a25d72fb1) | Mở, KHÔNG merge (N234 thay ② ③) | Chủ SP duyệt kế hoạch → session code mới tiếp nhánh này: rebase main, Task A1–A3 |
+| N226 PR-B, PR-C | — (#2956 đã merge) | Chưa giao | Prompt mới: dòng việc con nhanh, gỡ form `CreateTask`, chip N233 ① mọi panel |
 | Chờ chủ SP | — | Duyệt kế hoạch N234 · 3 điểm sửa N227 · N225 đổi người chấm (`2026-12-15-n225-doi-nguoi-cham/01-thiet-ke.md`) · việc tay phần B (`2026-12-15-overhaul-viec-tay/02-thiet-ke-b-anh.md`) · phần C chưa brainstorm | — |
 
+- Worktree cũ trong `.claude/worktrees/` (awesome-euclid, n218-sos-cn, n222-bat-bien, n229-lop-tu-luu-tru, tb3-nhac-viec) sạch, đã đẩy hết — xoá được khi dọn.
+- Session "Lập kế hoạch sau soát 4 gói" (pisa-lms, nhóm PISA LMS - Phong) là việc LMS riêng: KHÔNG archive.
 - N234 thứ tự: PR-A ∥ PR-D ngay; PR-B ∥ PR-C sau PR-A merge. Trang ảnh v40: artifact slug `2d25b301-441b-4d86-a97a-e36f5d563226`.
 - #2947 C1: người giao hết hiệu lực → việc về Head (đã merge, chưa deploy).
 - ⚠ Trước deploy: QL MB gõ lại Tuần bắt đầu HV FT 572 / 550 / 542 (`scripts/n221-liet-ke.mjs`, #2904).
