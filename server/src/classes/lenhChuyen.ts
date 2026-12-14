@@ -14,7 +14,7 @@ import { demoToday } from '../demoConfig.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
 import { taoYeuCau } from '../duyet/yeuCau.ts';
 import { applyTransition } from './transition.ts';
-import { apDungMotDong, dongLopNeuHet, huongChuyenMotEm, lopDichHopLe, nguoiNhanGoiY } from './luatLoTrinh.ts';
+import { apDungMotDong, huongChuyenMotEm, lopDichHopLe, nguoiNhanGoiY } from './luatLoTrinh.ts';
 import { classProgressMany, mocKetKhoa } from './schedule.ts';
 import { cuoiKhoaTheoHocVien, dongBoCheTaiFinal } from '../normal/cuoiKhoa.ts';
 import { LOI_KHAC_CHI_NHANH, dongBoTuLenh } from './loTrinhTiep.ts';
@@ -828,8 +828,6 @@ function thiHanhGiuaKhoa(p: Principal, g: any, con: any[]): { id: number; loi: s
       }
     }
     datKck(p, xong);
-    const nguon = conn.prepare('SELECT is_fast_track FROM classes WHERE id = ?').get(g.lop_nguon_id) as any;
-    if (xong.length && !nguon?.is_fast_track) dongLopNeuHet([g.lop_nguon_id], g.tuan_bat_dau, true);   // Q21: lớp FT không tự kết thúc
   }
   return loi;
 }

@@ -17,7 +17,7 @@ import { evaluateAttempt, roundToHalf, writingBand } from '../fasttrack/scoring.
 import { currentCycle, docDuKienThi, docTarget, examPlanOf } from '../fasttrack/cycles.ts';
 import { isRatioCycle } from '../normal/regular.ts';
 import {
-  apDungMotDong, danhSachLopDich, doiTg, dongLopNeuHet, lopDichHopLe, lopHienTaiCua, moLoTrinhMoi, thongBaoChuyenVao, type LoTrinhMoiSauThi,
+  apDungMotDong, danhSachLopDich, doiTg, lopDichHopLe, lopHienTaiCua, moLoTrinhMoi, thongBaoChuyenVao, type LoTrinhMoiSauThi,
 } from '../classes/luatLoTrinh.ts';
 import { moLaiLop } from '../classes/xoaKetThucLop.ts';
 import { rutBaoPhRoiLop } from '../yThuc/phoiHop.ts';
@@ -279,7 +279,6 @@ export function transferStudent(p: Principal, studentId: number, toClassId: numb
     mucTieu: handover?.mucTieu ?? null, thangThi: handover?.thangThi ?? null,
     nguoiNhan, boiCanh: 'giua-khoa',
   });
-  if (enr) dongLopNeuHet([enr.class_id], effectiveDate);
   return { newClassCode: r.toClassCode, endKind: r.luat?.endKind ?? null };
 }
 
@@ -383,7 +382,6 @@ export function setStudentStatus(
       ? dichLichSauNghi(p.userId, studentId, (conn.prepare(`SELECT MAX(event_date) d FROM journey_events WHERE student_id = ? AND event_type = 'pause'`).get(studentId) as any)?.d, date) : [];
     writeAudit({ actorUserId: p.userId, action: 'student.status', entityType: 'student', entityId: studentId,
       entityLabel: s.student_code, before: { status: s.status, archivedAt: s.archived_at ?? null }, after: { status, date, reason, archivedAt, ...dongBoiLanNay, dongCase, rutTinHieu, ...(dongLuuTru ? { dongLuuTru } : {}), ...(ghiDanhDung ? { ghiDanhDung, journeyId } : {}), ...(status === 'active' ? { journeyId } : {}), ...(dichLich.length ? { dichLich } : {}) } });
-    if (curEnr && status !== 'active') dongLopNeuHet([curEnr.class_id], date);
     /* S5 N177: Kết thúc học bình thường → chỉ chuông GVCN · TVV · BPXL (không việc). Lộ trình mới (`giuViec`) không phải kết thúc thật. */
     if (status === 'finished' && !o.giuViec) ghiKetThucHoc(p.userId, studentId, curEnr?.class_id);
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em đang học tại hạn đổi theo trạng thái

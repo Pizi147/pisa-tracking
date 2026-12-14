@@ -9,7 +9,7 @@
  *   giữ       nhật ký (`audit_logs`) — Lịch sử sửa thấy cả lần chuyển lẫn lần Hoàn tác.
  */
 import { chayHenNgay, db, tx } from '../db.ts';
-import { badRequest, forbidden, notFound } from '../util.ts';
+import { badRequest, forbidden, loi, notFound } from '../util.ts';
 import { can, type Principal } from '../permissions.ts';
 import { GhiDao, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { writeAudit } from '../platform/audit.ts';
@@ -21,6 +21,7 @@ import { luuKyVong } from '../normal/kyVong.ts';
 import { coTheChotLoTrinh, duocChuyenLop } from './quyenChuyenLop.ts';
 import { theoGvcnHienTai } from '../worklist/giaoViec.ts';
 import { hoiBaoPhRoiLop } from '../yThuc/phoiHop.ts';
+import { moLaiLop } from './xoaKetThucLop.ts';
 
 const LOAI = 'lenh.chuyen_ngay';
 const q = (n: number) => Array.from({ length: n }, () => '?').join(',');
@@ -158,11 +159,21 @@ export function hoanTacChuyenNgay(p: Principal, sid: number, daoVao: unknown, ba
       .some((l) => l?.boi_canh && !l.__mat && khoaLenhNguoiKhac(p, l))) throw forbidden(LOI_LENH_HEAD);
     /* N215 (rà PTA #2897): lớp tự kết thúc trong lần chuyển (bản chụp: trước chưa kết thúc → sau `finished`) — đảo sẽ mở lại; 0 câu thêm. */
     const lopMoLai = muc.filter((m) => m.bang === 'classes').flatMap((m) => m.truoc.filter((d, i) => d.status !== 'finished' && m.sau?.[i]?.status === 'finished').map((d) => d.id as number));
-    return { g, ghiDanh, lopNguon, lopMoLai };
+    /* Rà #2949 (1): N229 — lần chuyển không đổi dòng lớp (lớp không đóng ngay) nên bản chụp không có lớp cũ. Lớp cũ kết thúc SAU lần chuyển: lượt quét ngày
+       (`dongLopTrong`, người làm = hệ thống) → Hoàn tác mở lại lớp (cùng đường Mở lại lớp, `heQua`) rồi trả HV về; người đóng tay → 409 (không trả HV vào lớp đã
+       kết thúc, không tự lật quyết định của người). Một câu đọc mỗi bản ghi. */
+    const dongSau = conn.prepare(`SELECT c.code, (SELECT a.actor_user_id FROM audit_logs a WHERE a.entity_type = 'class' AND a.action = 'class.finished'
+        AND a.entity_id = c.id AND a.created_at >= ? ORDER BY a.id DESC LIMIT 1) AS nguoi,
+        EXISTS (SELECT 1 FROM audit_logs a WHERE a.entity_type = 'class' AND a.action = 'class.finished' AND a.entity_id = c.id AND a.created_at >= ?) AS co
+      FROM classes c WHERE c.id = ? AND c.status = 'finished'`).get(g.luc, g.luc, lopNguon) as { code: string; nguoi: number | null; co: number } | undefined;
+    if (dongSau?.co && dongSau.nguoi !== null) throw loi(409, 'Lớp {ma} đã kết thúc sau lần chuyển — Mở lại lớp rồi hoàn tác.', { ma: dongSau.code });
+    const lopQuetDong = dongSau?.co ? [lopNguon] : [];
+    return { g, ghiDanh, lopNguon, lopMoLai, lopQuetDong };
   });
   return tx(() => {
     /* Dòng thêm (lộ trình mới, lượt MT…) xoá trước, dòng sửa (ghi danh cũ, lượt đổi lớp…) trả sau — khoá ngoại kiểm lúc chốt giao dịch. */
     conn.pragma('defer_foreign_keys = ON');
+    for (const id of new Set(ds.flatMap((x) => x.lopQuetDong))) moLaiLop(p, id, { heQua: true, lyDo: 'Hoàn tác chuyển lớp — lớp đã tự vào Lưu trữ sau lần chuyển' });
     for (const x of [...ds].sort((a, b) => b.g.id - a.g.id)) {
       daoLai(conn, x.g, p.userId);
       /* Lịch sử sửa của TỪNG em thấy lần Hoàn tác. */
@@ -172,7 +183,7 @@ export function hoanTacChuyenNgay(p: Principal, sid: number, daoVao: unknown, ba
     }
     /* BAOPH-0 (lộ ra khi em có việc Trao đổi với PH mới): người theo dõi nguồn `gvcn` của việc còn mở về GVCN lớp cũ — tính lại sau khi đảo (như Hoàn tác phân công). */
     theoGvcnHienTai([...new Set(ds.flatMap((x) => x.ghiDanh.map((e) => e.student_id as number)))]);
-    /* N215 (rà PTA #2897): lớp cũ tự kết thúc lúc chuyển (`dongLopNeuHet`) rồi mở lại do đảo — bản chụp chỉ gồm em được chuyển, nên Trao đổi với PH của em Tạm dừng
+    /* N215 (rà PTA #2897): lớp cũ đã kết thúc (trước N229: tự kết thúc lúc chuyển) rồi mở lại do đảo — bản chụp chỉ gồm em được chuyển, nên Trao đổi với PH của em Tạm dừng
        rút vì lớp kết thúc hồi theo lớp (cùng đường Mở lại lớp). Chỉ khi có lớp thật sự mở lại (không thêm câu cho lần Hoàn tác thường). */
     const moLai = [...new Set(ds.flatMap((x) => x.lopMoLai))];
     if (moLai.length) hoiBaoPhRoiLop(moLai);

@@ -299,6 +299,7 @@ export async function runLenLopTests(t: YThucTestKit) {
   const loTrinhTiepSvc = await import('../classes/loTrinhTiep.ts');
   const scheduleSvc = await import('../classes/schedule.ts');
   const studentsSvc4 = await import('../students/students.ts');
+  const { ketThucLop: ketThucLop4 } = await import('../classes/xoaKetThucLop.ts');
   const timNguoiSvc4 = await import('../platform/timNguoi.ts');
   const myworkSvc = await import('../worklist/mywork.ts');
   const profileSvc = await import('../students/profile.ts');
@@ -709,7 +710,7 @@ export async function runLenLopTests(t: YThucTestKit) {
     assert(enr.end_kind === 'chuyen_lop', `Cột end_kind trên enrollment: ${enr.end_kind}`);
   });
 
-  check('PR-LT (4) · Kết thúc học: khoá đang chạy abandoned, Case course_ended, status finished; lớp cũ hết khoá & HV cuối đi → finished, chưa hết khoá → giữ active', () => {
+  check('PR-LT (4) · Kết thúc học: khoá đang chạy abandoned, Case course_ended, status finished; lớp cũ HV cuối đi → giữ active (N229: lượt quét ngày đóng khi đủ Báo cáo PH + điểm)', () => {
     const clsHet = taoLop4({ branchId: MB3, kind: 'FOU', ft: false, tuanHienTai: 9 }); // đã hết khoá (>8 tuần)
     const { sid: s1, cycleId: c1 } = taoHV4({ clsId: clsHet, ma: 'FOU', ft: false });
     const case1 = taoCase4(s1, c1, 'listening');
@@ -717,7 +718,7 @@ export async function runLenLopTests(t: YThucTestKit) {
     assert(cycleStatus(c1) === 'abandoned', `Khoá đang chạy phải abandoned: ${cycleStatus(c1)}`);
     assert(caseStatus(case1).status === 'done', 'Case phải tự đóng course_ended');
     const cls1 = conn.prepare('SELECT status FROM classes WHERE id = ?').get(clsHet) as any;
-    assert(cls1.status === 'finished', 'Lớp hết khoá, HV cuối đi → phải thành finished');
+    assert(cls1.status === 'active', 'N229: lớp hết khoá, HV cuối đi → không đóng ngay');
 
     const clsChuaHet = taoLop4({ branchId: MB3, kind: 'FOU', ft: false, tuanHienTai: 3 });
     const { sid: s2 } = taoHV4({ clsId: clsChuaHet, ma: 'FOU', ft: false });
@@ -730,7 +731,8 @@ export async function runLenLopTests(t: YThucTestKit) {
     const cls = taoLop4({ branchId: MB3, kind: 'FOU', ft: false, tuanHienTai: 9 });
     const { sid } = taoHV4({ clsId: cls, ma: 'FOU', ft: false });
     studentsSvc4.setStudentStatus(P.mbManager, sid, 'inactive', TODAY3, 'Tạm nghỉ');
-    // Lớp chỉ 'finished' khi KHÔNG còn enrollment active — em này đã 'paused' nên lớp đủ điều kiện hết khoá.
+    // N229: lớp không tự đóng khi còn em Tạm dừng giữ chỗ — dựng thẳng lớp đã kết thúc (QL Kết thúc lớp: em tạm dừng không phải em đang học).
+    conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(TODAY3, cls);
     const cls1 = conn.prepare('SELECT status FROM classes WHERE id = ?').get(cls) as any;
     assert(cls1.status === 'finished', 'Tiền đề: lớp phải đã kết thúc sau khi HV cuối tạm dừng');
     assertThrows(() => studentsSvc4.setStudentStatus(P.mbManager, sid, 'active', TODAY3, 'Quay lại'),
@@ -787,7 +789,7 @@ export async function runLenLopTests(t: YThucTestKit) {
     }), /quyền/, 'GVCN không có CLASS_EDIT phải 403');
   });
 
-  check('PR-LT (5) · Kịch bản mockup 11-2: 2 lên BE, 1 sang FT (Target 6.5, Case Writing đóng moved_to_ft), 1 tạm dừng học (bảo lưu); lớp cũ hết HV → finished', () => {
+  check('PR-LT (5) · Kịch bản mockup 11-2: 2 lên BE, 1 sang FT (Target 6.5, Case Writing đóng moved_to_ft), 1 tạm dừng học (bảo lưu); lớp cũ giữ active (N229)', () => {
     const { cls } = taoLopHetKhoa5(9, 0);
     const { sid: s1 } = taoHV4({ clsId: cls, ma: 'FOU', ft: false });
     const { sid: s2 } = taoHV4({ clsId: cls, ma: 'FOU', ft: false });
@@ -819,7 +821,7 @@ export async function runLenLopTests(t: YThucTestKit) {
     const s4enr = conn.prepare(`SELECT status FROM enrollments WHERE student_id=? ORDER BY id DESC LIMIT 1`).get(s4) as any;
     assert(s4enr.status === 'paused', 's4 enrollment phải paused');
     const clsRow = conn.prepare('SELECT status FROM classes WHERE id = ?').get(cls) as any;
-    assert(clsRow.status === 'finished', 'Lớp cũ hết học viên (mọi HV đã có hướng) phải thành finished');
+    assert(clsRow.status === 'active', 'N229: lớp cũ hết HV (còn em Tạm dừng giữ chỗ) không đóng ngay');
   });
 
   check('PR-LT (5) · Xếp sau với ngày xem lại tương lai: chỉ ghi dự định, KHÔNG đổi enrollment, lớp CHƯA finished', () => {
@@ -987,11 +989,12 @@ export async function runLenLopTests(t: YThucTestKit) {
   const luuTruSvc = await import('../classes/luuTru.ts');
   const hocVienLopSvc = await import('../classes/hocVienLop.ts');
 
-  /** Một lớp thường ĐÃ HẾT CHƯƠNG TRÌNH (tuần 9 > 8 tuần của FOU) với đúng một em — kết thúc học em đó thì lớp tự đóng. */
+  /** Một lớp thường ĐÃ HẾT CHƯƠNG TRÌNH (tuần 9 > 8 tuần của FOU) với đúng một em — kết thúc học em đó rồi lớp vào Lưu trữ (N229: đường hệ thống `ketThucLop(null)`). */
   function taoLopVaKetThuc9(): { cls: number; sid: number } {
     const { cls } = taoLopHetKhoa5(9, 0);
     const { sid } = taoHV4({ clsId: cls, ma: 'FOU', ft: false });
     studentsSvc4.setStudentStatus(P.mbManager, sid, 'finished', TODAY3, 'Nghỉ hẳn');
+    ketThucLop4(null, cls, { lyDo: 'Tự động — hết khoá, đủ Báo cáo PH và điểm' });
     return { cls, sid };
   }
 
