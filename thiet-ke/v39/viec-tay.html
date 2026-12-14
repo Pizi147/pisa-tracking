@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Việc tay · v39</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../v23/v23.css">
+<link rel="stylesheet" href="../v27/v24-chep.css">
+<link rel="stylesheet" href="../v27/v27.css">
+<link rel="stylesheet" href="../v30/v30.css">
+<link rel="stylesheet" href="../v34/v34.css">
+<link rel="stylesheet" href="../v35/v35.css">
+<link rel="stylesheet" href="../v38/v38.css">
+<link rel="stylesheet" href="v39.css">
+<style>.nut-mk { font:600 13px 'Be Vietnam Pro'; padding:5px 10px; border-radius:6px; border:1px solid #7f8aa6; background:#fff; color:#141a2b; cursor:pointer; } #mk-bao { min-height:20px; font:600 13px 'Be Vietnam Pro'; color:#4a3a06; } #mk-bao:not(:empty) { background:#fffbea; border:1px dashed #d9a93a; border-radius:6px; padding:3px 8px; justify-self:start; }</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chev" viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+  <symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.75M8 4.9v.2"/></symbol>
+  <symbol id="i-them" viewBox="0 0 16 16"><path d="M3.5 8h.01M8 8h.01M12.5 8h.01" stroke-width="2.4"/></symbol>
+  <symbol id="i-khan" viewBox="0 0 16 16"><path d="M9.2 1 3 9.2h4L6.3 15 13 6.4H8.8z"/></symbol>
+  <symbol id="i-lui" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></symbol>
+  <symbol id="i-link" viewBox="0 0 16 16"><path d="M6.8 9.2a2.8 2.8 0 0 0 4 0l2-2a2.8 2.8 0 0 0-4-4l-.8.8M9.2 6.8a2.8 2.8 0 0 0-4 0l-2 2a2.8 2.8 0 0 0 4 4l.8-.8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></symbol>
+  <symbol id="i-tep" viewBox="0 0 16 16"><path d="M12.5 7.5 8 12a2.8 2.8 0 0 1-4-4l5-5a1.9 1.9 0 0 1 2.7 2.7l-4.8 4.8a1 1 0 0 1-1.4-1.4L9.6 5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 16 16"><path d="M6 4.5h7M6 8h7M6 11.5h7M3 4.5h.01M3 8h.01M3 11.5h.01"/></symbol>
+  <symbol id="i-tam" viewBox="0 0 16 16"><path d="M6 4v8M10 4v8"/></symbol>
+  <symbol id="i-chuong" viewBox="0 0 16 16"><path d="M4 11.5V7a4 4 0 0 1 8 0v4.5l1 1H3zM6.8 14h2.4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 16 16"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></symbol>
+  <symbol id="i-canh" viewBox="0 0 16 16"><path d="M8 2.2 14.2 13H1.8zM8 6.5v3M8 11.3v.2"/></symbol>
+  <symbol id="i-nguoi" viewBox="0 0 16 16"><circle cx="8" cy="5.5" r="2.75"/><path d="M2.75 14c.6-2.9 2.7-4.4 5.25-4.4s4.65 1.5 5.25 4.4"/></symbol>
+  <symbol id="i-tim" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.4 10.4 14 14"/></symbol>
+  <symbol id="i-gui" viewBox="0 0 16 16"><path d="M2.5 8 13.5 2.5 10.5 13.5 7.5 9z M7.5 9 13.5 2.5"/></symbol>
+  <symbol id="i-tra" viewBox="0 0 16 16"><path d="M6.5 4 2.5 8l4 4M2.5 8h7a4 4 0 0 1 4 4v1"/></symbol>
+</svg>
+
+<div class="vo">
+  <aside class="ben" aria-label="Mục lục mockup">
+    <div>
+      <h1>v39 · Việc tay (N226 · overhaul phần A)</h1>
+      <p class="nho">Tạo việc = <b>panel việc ở trạng thái nháp</b>: cùng khối, cùng thứ tự như panel đã giao; bấm <b>Giao việc</b> là panel chuyển sang đã giao tại chỗ. Dựng trên khung v30 → v38 (panel việc tay của web). Dữ liệu demo, hôm nay thứ Hai 30/11/2026. Ghi chú vàng nằm NGOÀI giao diện. Chi tiết: <code>viec-tay-ghi-chu.md</code></p>
+    </div>
+    <section class="gc" id="ghi-chu" aria-live="polite"></section>
+    <nav class="ml" id="muc-luc" aria-label="Mục lục"></nav>
+  </aside>
+  <main class="chinh">
+    <div class="dk" id="dieu-khien" aria-label="Điều khiển mockup"></div>
+    <div id="mk-bao" role="status"></div>
+    <div id="khung"></div>
+  </main>
+</div>
+
+<script src="../v30/v30-du-lieu.js"></script>
+<script>
+/* MỤC LỤC: s = trạng thái · g = ghi chú NGOÀI giao diện [trang, vai, thử, khác hiện trạng, nhãn] */
+const NHAP_VT = { tao: true, nhom: 'vanhanh' }; const DA_VT = { viec: 'vt1', bl: 'vt', nhom: 'vanhanh' };
+const MUC_LUC = [
+  ['A · Tạo + giao · 1440', [
+    { id: 'a0', t: 'Trang Công việc · “+ Giao việc” cho mọi vai (GV)', s: { vai: 'gv' }, g: ['Công việc', 'GV / GVCN · Trần Ngọc Hà', 'Bấm “+ Giao việc”. Đổi vai ở thanh trên: TVV, BPXL, Admin cũng có nút.', 'Trước: “+ Giao việc” chỉ Head, QT, CX (N62). Nay: MỌI vai (L-VT1). GV / TVV giữ “+ Task” làm nút chính, “+ Giao việc” đứng cạnh (nút viền) — như thứ tự web.', []] },
+    { id: 'a1', t: 'Nháp trống · vừa bấm “+ Giao việc”', s: { ...NHAP_VT, vai: 'gv', vt: 'trong' }, g: ['Công việc › panel Việc mới', 'GV · Trần Ngọc Hà (người giao)', 'Gõ tên, chọn Phụ trách, gõ hạn: chân hết “Còn thiếu”, Giao việc sáng. Bấm Giao việc lúc còn thiếu → trạng thái a4.', 'Trước: form “Giao việc” riêng (CreateTask) có Trong kỳ / Dài hạn, Chi nhánh, Lớp + HV hai ô, Tệp riêng. Nay: chính panel việc ở trạng thái nháp; ba ô bắt buộc ở hàng đầu (Tên = ô tiêu đề · Phụ trách · Hạn); chi nhánh máy tự lấy theo người nhận; người giao tự vào Theo dõi.', ['XM: bản thiết kế gọi ô là “Người nhận”; mockup giữ nhãn “Phụ trách” của khối đầu web (một khái niệm một tên)']] },
+    { id: 'a2', t: 'Nháp điền đủ · lặp T2 · T4 · T6 · 2 việc con', s: { ...NHAP_VT, vai: 'head', vt: 'du' }, g: ['panel Việc mới', 'Head · Nguyễn Khánh Vy', 'Bấm Mở rộng ở việc con · bấm Giao việc.', 'Chip Hạng mục · Loại việc đầu thân (mặc định Vận hành · Khác) · Mô tả có 📎 trên thanh định dạng · Liên quan MỘT ô (lớp hoặc HV) · Lặp Hằng tuần chọn nhiều thứ, hạn tự cắt “tới T3” · việc con dòng nhanh: mô tả · người làm · hạn · theo dõi · Mở rộng. Chưa có gì lưu lên máy chủ: chân ghi “Nháp · chưa giao”.', ['Đề xuất: Kết quả / ghi chú, Bình luận, Nhật ký chưa hiện ở nháp (là phần của việc đã giao) — các khối còn lại cùng thứ tự với panel đã giao']] },
+    { id: 'a3', t: 'Việc con · Mở rộng (cùng panel)', s: { ...NHAP_VT, vai: 'head', vt: 'con' }, g: ['panel Việc mới › Việc con', 'Head', 'Bấm “‹ Quay lại việc chính”.', 'Mở rộng = đủ ô (Mô tả dài + 📎, Liên quan, Lặp lại, Khẩn) trong CÙNG panel, không panel lồng panel (L16). Không chip Hạng mục · Loại việc (theo việc chính). Lúc nháp, phần mở rộng lưu cùng việc chính khi bấm Giao việc.', []] },
+    { id: 'a4', t: 'Lỗi · bấm Giao việc khi còn thiếu Hạn', s: { ...NHAP_VT, vai: 'gv', vt: 'thieu' }, g: ['panel Việc mới', 'GV', 'Gõ hạn vào ô đỏ.', 'Ô thiếu viền đỏ + chữ dưới ô + chân “Còn thiếu: Hạn” (role=alert); con trỏ nhảy vào ô thiếu. Không mất chữ đã gõ.', []] },
+    { id: 'a5', t: 'Lỗi · mất mạng khi Giao việc', s: { ...NHAP_VT, vai: 'head', vt: 'mang' }, g: ['panel Việc mới', 'Head', 'Bấm Thử lại.', 'Không báo “đã giao” khi máy chủ chưa nhận. Panel giữ nguyên mọi ô + việc con; khoá gửi một lần (bấm đúp không tạo hai việc).', []] },
+  ]],
+  ['B · Đã giao · 1440', [
+    { id: 'b1', t: 'Vừa giao · góc người giao (sửa tại chỗ)', s: { ...DA_VT, vai: 'head', vt: 'giao' }, g: ['panel việc', 'Head · người giao', 'Bấm tên, Mô tả, chip, Hạn, Phụ trách: sửa ngay tại chỗ. Bấm Hoàn tác ở thông báo.', 'Panel chuyển sang đã giao TẠI CHỖ (không đóng, không mở panel mới) + toast Hoàn tác. Bỏ màn “Sửa nội dung”; bỏ dòng Trong kỳ / Dài hạn ở đầu panel. Tuyến: Giao việc · Thực hiện + việc con dòng nhanh có dấu trạng thái.', ['XM: việc con nằm trong khối Tuyến (dòng nhanh) thay vì vừa là bước Tuyến vừa là danh sách riêng — tránh vẽ hai lần']] },
+    { id: 'b2', t: 'Menu ⋯ · Nhân bản · Dừng việc · Xoá', s: { ...DA_VT, vai: 'head', vt: 'menu' }, g: ['panel việc', 'Head · người giao', 'Bấm Nhân bản → b3.', 'Trước ⋯: Sửa nội dung · Thêm mô tả · Thêm việc con · Dừng việc · Xoá. Nay: Nhân bản · Dừng việc… · Xoá việc (“Thêm việc con” = nút “+ Việc con”; “Thêm mô tả” = ô Mô tả luôn hiện).', []] },
+    { id: 'b3', t: 'Nhân bản = nháp chép, tên “(bản sao)”', s: { ...NHAP_VT, vai: 'head', vt: 'sao' }, g: ['panel việc › bản sao', 'Head (người giao của bản mới = người bấm)', 'Sửa gì cũng được, bấm Giao việc.', 'Chép: tên, mô tả, chip, người nhận, theo dõi, hạn, Liên quan, tệp, việc con (người, hạn, theo dõi), lặp, Khẩn. KHÔNG chép Kết quả, bình luận, nhật ký, dấu xong. Mở trong cùng panel; 0 request tới khi Giao việc.', []] },
+    { id: 'b4', t: 'Dừng việc · chỉ còn Lý do + Dừng hẳn', s: { ...DA_VT, vai: 'head', vt: 'dung' }, g: ['panel việc › ⋯ › Dừng việc…', 'Head', 'Gõ lý do, bấm Dừng hẳn (toast Hoàn tác).', 'Trước: hộp có ba chip trạng thái. Nay: nêu đúng việc con đang mở + chuỗi lặp bị dừng theo, một ô Lý do, Không dừng / Dừng hẳn.', []] },
+  ]],
+  ['C · Hạn · đề nghị + duyệt', [
+    { id: 'c1', t: 'Người làm · bấm Hạn = Đề nghị hạn mới', s: { ...DA_VT, vai: 'bpxl', vt: 'lam' }, g: ['panel việc', 'BPXL · Lương Thu Trang (người làm)', 'Gõ hạn mới + lý do, Gửi đề nghị.', 'Người làm không đổi hạn thẳng: ô Hạn ghi rõ “Đề nghị hạn mới”, mở hộp nhỏ tại chỗ (ô gõ + lịch). Chip Hạng mục · Loại việc chỉ đọc; Phụ trách chỉ đọc (chuyển việc như N119 ① qua menu người).', []] },
+    { id: 'c2', t: 'Người làm · đã gửi, chờ duyệt', s: { ...DA_VT, vai: 'bpxl', vt: 'lam-cho' }, g: ['panel việc', 'BPXL', 'Bấm Rút.', 'Như web hiện có (“chờ … duyệt” + Rút) nhưng người duyệt là NGƯỜI GIAO (L-VT2), không phải Head.', []] },
+    { id: 'c3', t: 'Người giao · Duyệt / Từ chối ngay ở khối Hạn', s: { ...DA_VT, vai: 'head', vt: 'duyet' }, g: ['panel việc (mở từ chuông hoặc dòng “Duyệt hạn” trong Công việc)', 'Head · Nguyễn Khánh Vy (người giao)', 'Bấm Duyệt (toast Hoàn tác) hoặc Từ chối.', 'Dòng đề nghị nằm trong khối đầu, ngay dưới Hạn: ai đề nghị · hạn mới · hạn đang có · lý do · Từ chối / Duyệt. Head / QT chi nhánh cũng bấm được (đường lui khi người giao vắng), không nhận chuông.', []] },
+  ]],
+  ['D · Hạng mục · Loại việc', [
+    { id: 'd1', t: 'Bấm chip · chọn hạng mục rồi loại việc', s: { ...DA_VT, vai: 'head', vt: 'chip' }, g: ['panel việc', 'Head (quản lý) hoặc người giao', 'Bấm một hạng mục bên trái, rồi một loại việc bên phải.', 'Ô chọn hai cột: Hạng mục (mục chính thống + Vận hành, theo nhóm) · Loại việc của hạng mục đang chọn (“Khác” luôn có). Chọn loại việc = lưu ngay.', []] },
+    { id: 'd2', t: 'Đã đổi · toast Hoàn tác', s: { ...DA_VT, vai: 'head', vt: 'chip-xong' }, g: ['panel việc', 'Head', 'Bấm Hoàn tác.', 'Lưu ngay, ghi nhật ký, toast Hoàn tác. Việc con đi theo việc chính.', []] },
+    { id: 'd3', t: 'Việc máy sinh · chip chỉ đọc', s: { vai: 'tvv', nhom: 'ythuc', viec: 'sos1b', vtMay: 1 }, g: ['Công việc › Trao đổi với PH (máy sinh từ SOS)', 'TVV · Phan Mai', '—', 'Việc máy tự sinh: chip chỉ đọc, ⋯ không có Nhân bản / đổi chip.', []] },
+  ]],
+  ['E · 375', [
+    { id: 'e0', t: 'Trang Công việc · GV', s: { vai: 'gv', kb: '375' }, g: ['Công việc', 'GV', '—', '“+ Task” và “+ Giao việc” cùng hàng đầu trang, vùng bấm 44 px.', ['XM: web 375 đang để “+ Task” thành nút tròn nổi; mockup vẽ hai nút trong hàng đầu — PTA chọn giữ nút nổi hay không']] },
+    { id: 'e1', t: 'Nháp trống', s: { ...NHAP_VT, vai: 'gv', kb: '375', vt: 'trong' }, g: ['panel Việc mới', 'GV', '—', 'Khối đầu 2 × 2; Giao việc ở chân, rộng đủ bấm.', []] },
+    { id: 'e2', t: 'Nháp điền đủ', s: { ...NHAP_VT, vai: 'head', kb: '375', vt: 'du' }, g: ['panel Việc mới', 'Head', '—', 'Việc con dòng nhanh xếp hai hàng: mô tả + bỏ · người · hạn · theo dõi · Mở rộng.', []] },
+    { id: 'e3', t: 'Việc con · Mở rộng', s: { ...NHAP_VT, vai: 'head', kb: '375', vt: 'con' }, g: ['panel Việc mới › Việc con', 'Head', '—', '—', []] },
+    { id: 'e4', t: 'Vừa giao', s: { ...DA_VT, vai: 'head', kb: '375', vt: 'giao' }, g: ['panel việc', 'Head', '—', '—', []] },
+    { id: 'e5', t: 'Người làm · Đề nghị hạn mới', s: { ...DA_VT, vai: 'bpxl', kb: '375', vt: 'lam' }, g: ['panel việc', 'BPXL', '—', '—', []] },
+    { id: 'e6', t: 'Người giao · Duyệt hạn', s: { ...DA_VT, vai: 'head', kb: '375', vt: 'duyet' }, g: ['panel việc', 'Head', '—', 'Duyệt / Từ chối xuống hàng riêng, cao 44 px.', []] },
+    { id: 'e7', t: 'Đổi chip Hạng mục · Loại việc', s: { ...DA_VT, vai: 'head', kb: '375', vt: 'chip' }, g: ['panel việc', 'Head', '—', 'Ô chọn xếp hai khối trên – dưới.', []] },
+    { id: 'e8', t: 'Dừng việc', s: { ...DA_VT, vai: 'head', kb: '375', vt: 'dung' }, g: ['panel việc', 'Head', '—', '—', []] },
+    { id: 'e9', t: 'Mất mạng khi Giao việc', s: { ...NHAP_VT, vai: 'head', kb: '375', vt: 'mang' }, g: ['panel Việc mới', 'Head', '—', '—', []] },
+  ]],
+];
+</script>
+<script src="../v30/v30-panel.js"></script>
+<script src="../v30/v30.js"></script>
+<script src="../v34/v34.js"></script>
+<script src="../v35/v35-dau-trang.js"></script>
+<script src="../v35/v35-bao-ph-lo.js"></script>
+<script src="../v38/v38-binh-luan.js"></script>
+<script src="v39-viec-tay.js"></script>
+</body>
+</html>
