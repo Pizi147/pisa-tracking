@@ -41,6 +41,15 @@ Không mất thao tác nào. Panel Học lại bỏ vì hộp Quay lại học l
 - ⑧ Thi tiếp dùng `OThiTiep` (ô gõ + nút lịch, ngày hoặc tháng), Kỹ năng học dùng `NutMon` — cùng thành phần khối Học tiếp ở Bước tiếp. Lộ trình dùng `NutChon` như hàng Cách quay lại. Kỹ năng học + Lộ trình chỉ hiện khi lớp đích là FT.
 - ⑧ (PTA 14/12, "cột cân hết bề ngang") Lưu trữ › Học viên ≥ 640: nút dòng một hàng, mỗi nút một ô cố định cùng thứ tự Tổng kết · Sửa thông tin · Kết thúc học / Tạm dừng · Hoàn tác · Quay lại học (ô trống khi không có nút) → thẳng cột giữa các dòng; cột Trạng thái 230→210, Lộ trình 110→100, Từ ngày 140→120 nhường cột nút. Lộ trình "Khác" tên dài xuống dòng (trước bị cắt). 375 giữ cách xếp cũ. Tab Lớp đã kết thúc vốn một hàng, thẳng cột — không đổi.
 - ⑨ (chủ SP 15/12 đêm "quá nhiều text, loạn, trường không rõ") hộp Quay lại học, cả Học tiếp / Lộ trình mới: khối "Khi lưu, web sẽ" (3–5 gạch đầu dòng) → MỘT dòng kết quả dưới vạch ("Vào lại BC FT 54 tuần này · đẩy tiếp MT · giữ bậc vi phạm" / "… · bậc vi phạm về 0"); dòng vàng "Không có Hoàn tác tự động" GIỮ (lưu ý cần thiết, chỉ khi Học tiếp sang lớp khác). Mỗi trường một nhãn `Truong`, một cột, cách đều 16 px: Cách quay lại (thêm nhãn) → Lớp / Target → Lộ trình → Thi tiếp → Kỹ năng học. Thi tiếp: gợi ý "mm/yyyy", bỏ dòng phụ "MAR 2027" (`OThiTiep ngan`, ô vẫn gõ được ngày). Nút kỹ năng (`NutMon`, mọi nơi): tắt = viền đứt, không nền, chữ sáng — bỏ gạch ngang + chữ mờ; bật = nền + viền nhấn + ✓ như cũ. Giữ: kiểm tại ô, Hoàn tác, mặc định.
+
+  NutMon dùng chung (PTA đồng ý 15/12: một khái niệm một kiểu) — ảnh `1440-truoc-*` / `1440-sau-*`, môn W2 đang tắt:
+
+  | Nơi | TRƯỚC | SAU | Thao tác |
+  |---|---|---|---|
+  | Sửa thông tin (hồ sơ HV) | W2 tắt = chữ mờ + gạch ngang | viền đứt, không nền, chữ sáng | giữ: bấm bật / tắt, ✓ khi bật, chặn tắt hết |
+  | Lộ trình mới (Bước tiếp) | như trên | như trên | giữ |
+  | Sửa thông tin học viên (cả lớp: thanh "Áp cho n HV" + ô từng dòng) | như trên | như trên | giữ |
+  | Thêm học viên (Môn học cả lô) | như trên | như trên | giữ |
 - ⑧ **Lệch mockup L2** (`thiet-ke/` Lưu trữ vẽ nút "Tổng kết" mờ cho em chưa có khoá học): bỏ theo lời chủ SP 15/12 — nút tắt không làm được gì; ô Tổng kết để trống (ẩn ở 375) trong lưới ô cố định, các nút dòng khác không xô lệch.
 
 ## [XM]
