@@ -1,0 +1,39 @@
+# N224 · Lưu trữ — khớp / khác (chủ SP 15/12)
+
+Luật: `plan.md` dòng `| N224 ` (①–⑥). Hiện trạng trước PR: `docs/superpowers/specs/2026-12-15-n224-luu-tru/01-ra-soat.md`.
+Không đổi bố cục màn (không mockup mới): chỉ nút, chữ, hộp Quay lại học theo mẫu hộp sẵn có (`Modal` + `NutChon` + `KhoiKhiLuu`).
+
+Nhóm xử lý Lưu trữ = Quản trị, Head, GĐCN, Admin, Lead TVV, TVV, CX (`nhomXuLy`).
+TD = em Tạm dừng · KT = em Kết thúc học.
+
+## Thao tác TRƯỚC → SAU
+| Vai | Thao tác | TRƯỚC (main) | SAU |
+|---|---|---|---|
+| Nhóm xử lý | Quay lại học em TD | lớp cũ: lưu ngay · lớp cũ đã kết thúc: chọn lớp (TVV, Admin 403) · lộ trình đóng: Bước tiếp | một hộp, hai cách **Học tiếp / Lộ trình mới**; lớp cũ đã kết thúc → chọn lớp trong hộp; có Bước tiếp chờ chọn → "Tiếp ›" mở panel Bước tiếp |
+| Nhóm xử lý | Quay lại học em KT | panel Học lại (Về lớp cũ / Sang lớp mới) chỉ cho `cycle.edit`; TVV / CX / Admin không làm được | như em TD (cùng hộp, cùng hai cách) |
+| Nhóm xử lý | Hoàn tác Quay lại học | lớp cũ: có · chọn lớp: không có · Học lại: qua hàng loạt `hoan-tac-hoc-lai` · Admin 403 | một đường `hoan-tac-quay-lai` cho mọi cách; em vốn TD về TD |
+| Nhóm xử lý | Hoàn tác Lộ trình mới khi lớp cũ đã kết thúc | (đường này chưa có) | lớp cũ vẫn kết thúc, em về TD — `hoanTacKetThuc` không còn mở lại lớp đã kết thúc từ trước |
+| Nhóm xử lý | Tạm dừng / Kết thúc học từ trang Lưu trữ | Kết thúc em TD chỉ ở hồ sơ; KT → TD chỉ qua Bước tiếp | nút ngay ở trang Lưu trữ, có Hoàn tác |
+| Nhóm xử lý | Bước tiếp em ở Lưu trữ | khoá theo cờ `luuTruDoBuocNay` (ghi thiếu nhánh) → có lúc không chọn được | chọn / Đổi / Huỷ hẹn / Hoàn tác như nhau, không ngõ cụt |
+| GV (`student.edit`, lớp mình) | Quay lại học em TD | lớp cũ: lưu ngay | hộp: **Học tiếp** được; **Lộ trình mới** tắt, lý do hiện thành chữ dưới nút |
+| GV | Quay lại học em TD, lớp cũ đã kết thúc | nút có, nhưng chọn lớp chỉ cho nhóm xử lý → ngõ cụt | không nút (phải chọn lớp — chỉ nhóm xử lý, luật ①); cờ = `duoc` của GET (N224-9) |
+| GV | Quay lại học em KT | không nút | ngoài phạm vi (em KT đã rời lớp — ghi danh `completed`) — như trước |
+| GV | Hoàn tác Kết thúc học em lớp mình | 403 (đòi `cycle.edit`) | được (lệch 10) |
+| Admin | Quay lại học + Hoàn tác | 403 (lệch 9) | được, như nhóm xử lý |
+| Mọi vai | Panel Học lại cũ (`HocLaiPanel`) | có | **BỎ** — gộp vào hộp Quay lại học (⑥). Route `/hoc-lai`, `/hoc-lai/lop-dich` giữ làm API cũ |
+
+Không mất thao tác nào. Panel Học lại bỏ vì hộp Quay lại học làm đủ việc của nó (về lớp cũ = Học tiếp; sang lớp mới = chọn lớp).
+
+## Hình ảnh
+- Hộp dùng lại mẫu hộp Tạm dừng / Kết thúc học: `NutChon` hai cột, `KhoiKhiLuu` "Khi lưu, web sẽ", chân Đóng · Quay lại học.
+- Trang Lưu trữ: nút Quay lại học luôn `btn-primary` (việc chính của dòng).
+- Màn 375: lý do cách bị tắt hiện thành chữ (không chỉ `title`), nút cao 44 px.
+
+## [XM]
+1. **Em TD · lớp cũ đã kết thúc · Học tiếp** = Quay lại học + Chuyển lớp: máy chủ chưa đảo được (main cũng vậy). Hộp nói rõ đường lui ngay trước khi lưu, khối "Khi lưu" chuyển nền vàng:
+   "Không có Hoàn tác tự động — nhầm thì Chuyển lớp hoặc Tạm dừng lại ở hồ sơ HV". Lưu xong chỉ báo xong, không nút Hoàn tác.
+   ("Huỷ chuyển lớp" ở trang lớp là huỷ LỆNH đang chờ, không đảo được lần chuyển đã làm — nên không dùng chữ đó.) Hoàn tác thật → Việc để sau (PTA đã ghi).
+2. Bước tiếp › Lộ trình mới chỉ reset bậc vi phạm khi em đang ở Lưu trữ.
+3. Lộ trình mới làm thẳng trong hộp (không qua panel Lộ trình mới). FT → FT giữ Target cũ; lớp FT cần Target thì lỗi máy chủ hiện trong hộp.
+4. MT đã quá hạn từ trước tuần dừng vẫn đứng yên (N198); MT chưa thi dời theo số tuần nghỉ.
+5. `coTheTamDung` (`classes/classes.ts:906`, `hocVienLop.ts:337`) chưa gộp vào cổng chung — ngoài phạm vi.
