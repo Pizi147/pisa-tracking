@@ -18,13 +18,13 @@ Trạng thái: **chờ mockup v40 chủ SP duyệt** (mục 7) rồi mới code.
 ## 3. Phần 1 — Tên báo cáo theo loại lớp (không cần mockup)
 | Loại lớp | Đợt hiện có (`dotCuaLop`) | Tên mới (tab HS lớp · tên việc GV / Admin) |
 |---|---|---|
-| FT | đợt tháng | **Báo cáo tháng** (vd "Báo cáo tháng · Tháng 12") |
+| FT | đợt tháng (+ đợt tuần QL thêm cho vài lớp đặc biệt) | **Báo cáo tháng/tuần** — đợt tháng: "Báo cáo tháng · Tháng 12"; đợt QL thêm ở lớp FT, không gõ tên: "Báo cáo tuần · W3 DEC" |
 | Lớp thường | Progress / Final | **Báo cáo Progress** · **Báo cáo Final** |
 | KET / PET (lớp liên tục, đợt tháng) | đợt tháng | **Báo cáo Checkpoint** (vd "Báo cáo Checkpoint · Tháng 12") |
 | Mọi loại — đợt QL thêm (`them`) | tên QL đặt | giữ tên QL đặt |
-- Tab trong HS lớp đổi tên theo loại lớp (lớp FT: "Báo cáo tháng"; lớp thường: "Báo cáo" + chip đợt Progress / Final; KET / PET: "Báo cáo Checkpoint").
+- Tab trong HS lớp đổi tên theo loại lớp (lớp FT: "Báo cáo tháng/tuần"; lớp thường: "Báo cáo" + chip đợt Progress / Final; KET / PET: "Báo cáo Checkpoint").
 - Hạng mục ở Công việc **giữ "Báo cáo PH"** (tên chung gom ba loại); tab "Báo cáo PH" của Admin giữ.
-- PTA hiểu "báo cáo tuần" của FT = đợt QL thêm (FT không có đợt tuần cố định). Chữ tiếng Anh (`shared/i18n/en`) đổi theo.
+- Chủ SP 16/12: "Báo cáo FT là báo cáo Tháng/ tuần nhé, vì sẽ có trường hợp tạo báo cáo theo tuần cho 1 vài lớp đặc biệt" → đợt tuần = QL tạo bằng "+ Đợt báo cáo" sẵn có (chọn lớp, mở + hạn), tên mặc định "Báo cáo tuần · {mã tuần}"; không sinh đợt tuần tự động. Chữ tiếng Anh (`shared/i18n/en`) đổi theo.
 
 ## 4. Phần 2 — Phân tích › Giáo viên (không cần mockup: về bảng đã duyệt trước #2959)
 - Bỏ nhóm cột "Báo cáo PH · đợt" và chữ "· n đợt" ở thẻ Chưa làm (#2959).
