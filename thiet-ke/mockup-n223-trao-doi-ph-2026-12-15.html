@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N223 · Trao đổi với PH — một em một việc mở · mockup 15/12</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="v23/v23.css">
+<link rel="stylesheet" href="2026-12-12-nhac-viec/nhac-viec.css">
+<style>
+/* N223 · chỉ phần mới: dòng em (1 · 2 · 3 nguồn), khối "Nội dung" trong panel, ô tích "Báo lần này", tuyến theo nội dung, các trạng thái.
+   Mọi thứ khác = web hiện tại (ảnh web 14/12: danh sách TVV, panel Trao đổi với PH). Token v23, không màu mới. */
+.man { height:900px; }
+.tt .demo { margin-left:12px; font:500 var(--c12) var(--phong); color:var(--dh-chu); opacity:.85; }
+
+/* ---------- DANH SÁCH (cột trái, panel mở) — đúng web 14/12 ---------- */
+.ds-cot { width:42%; padding:16px 20px 24px; display:flex; flex-direction:column; gap:0; overflow:hidden; }
+.ds-cot .w-dau { padding:4px 0 6px; }
+.ds-cot .w-dau2 { margin:0 0 10px; }
+.ds-cot .w-tabs { justify-content:space-around; }
+.ds-cot .w-tab:first-child { padding-left:10px; }
+.ds-cot .w-tab.dang { border-bottom-color:var(--accent); }
+.ds-cot .w-tim { width:auto; flex:1; }
+.chip-loc { display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 10px; border:1px solid var(--line-strong); border-radius:6px; font:600 var(--c13) var(--phong); color:var(--text); margin:0 0 12px; align-self:flex-start; }
+.chip-loc .ic { width:12px; height:12px; }
+.nhom { background:var(--surface); border:1px solid var(--line); border-left:3px solid var(--line-strong); border-radius:10px; overflow:hidden; }
+.nhom-dau { display:flex; align-items:baseline; gap:8px; min-height:46px; padding:12px 14px 10px 16px; border-bottom:1px solid var(--line); font:600 var(--c13) var(--phong-so); color:var(--text-dim); }
+.nhom-dau .ic { align-self:center; width:16px; height:16px; margin-right:6px; }
+.nhom-dau b { font:700 var(--c16) var(--phong); color:var(--text); }
+/* một dòng = một EM (hoặc dòng gộp "n HV" của một lớp) */
+.dr { display:grid; grid-template-columns:96px minmax(0,1fr) auto; column-gap:12px; row-gap:3px; align-items:baseline; padding:10px 16px; border-top:1px solid var(--line); font-size:var(--c14); cursor:pointer; }
+.nhom-dau + .dr { border-top:0; }
+.dr:hover { background:var(--accent-soft); }
+.dr .lop { grid-row:1 / span 2; font:600 var(--c13) var(--phong); color:var(--text-dim); white-space:nowrap; }
+.dr .ten { font-weight:600; color:var(--text); display:flex; align-items:center; gap:6px; min-width:0; }
+.dr .ten .ic { width:14px; height:14px; color:var(--text-dim); }
+.dr .han { grid-column:3; grid-row:1; font:600 var(--c13) var(--phong-so); color:var(--text); }
+.dr .han.qua { color:var(--bad); } .dr .han.nay { color:var(--soon); }
+.dr .dp { grid-column:2 / -1; display:block; text-overflow:ellipsis; min-width:0; font:500 var(--c13) var(--phong); color:var(--text-dim); white-space:nowrap; overflow:hidden; }
+.dr .dp > * + *::before { content:"·"; margin:0 6px; color:var(--text-faint); }
+.dr .dp .so { font:700 var(--c13) var(--phong-so); color:var(--text); }
+.dr .dp .moi-t { color:var(--accent); font-weight:600; }
+.dr .dp .dim { color:var(--text-faint); }
+/* 375: dòng phụ xuống dòng theo từng phần (tên nguồn không bị cắt giữa chữ) */
+.dt .dr .dp { display:flex; flex-wrap:wrap; row-gap:2px; white-space:normal; overflow:visible; margin-left:-16px; clip-path:inset(0 0 0 16px); }
+.dt .dr .dp > * { white-space:nowrap; }
+.dt .dr .dp > *::before { content:"·"; display:inline-block; width:16px; margin:0; text-align:center; color:var(--text-faint); } /* dấu · đầu dòng nằm trong 16 px bị cắt */
+.dr.chon { background:var(--accent-soft); box-shadow:inset 3px 0 0 var(--accent); }
+.dr.con { padding-left:28px; grid-template-columns:84px minmax(0,1fr) auto; }
+.dr.con .lop { color:var(--text-faint); }
+.dr.xong { background:color-mix(in srgb, var(--ok-nen) 70%, transparent); }
+.dr.xong .han { color:var(--ok); }
+.dr.xong .ten { color:var(--text-dim); }
+.chip.moi { color:var(--accent); border-color:color-mix(in srgb, var(--accent) 55%, transparent); }
+.chip.td { color:var(--accent); border-color:color-mix(in srgb, var(--accent) 45%, transparent); }
+
+/* ---------- PANEL Trao đổi với PH (khung web) ---------- */
+.pn-dau.hai { align-items:flex-start; flex-wrap:wrap; padding-top:10px; padding-bottom:10px; }
+.pn-dau.hai .tieu { display:grid; gap:4px; min-width:0; }
+.pn-dau.hai .meta b { color:var(--text); font-weight:700; }
+.quay-chinh { display:inline-flex; align-items:center; gap:4px; height:34px; padding:0 10px; margin-bottom:6px; border:1px solid var(--line-strong); border-radius:8px; font:600 var(--c14) var(--phong); color:var(--accent); justify-self:start; }
+.quay-chinh .ic { width:14px; height:14px; }
+/* thân panel: hàng cao theo nội dung (khối overflow:hidden không bị ép 0 khi panel cuộn) */
+.pn-than { grid-auto-rows:max-content; }
+/* khối đầu: trạng thái | Phụ trách · Hạn · Khẩn · Theo dõi (đúng web) */
+.kd { display:grid; grid-template-columns:150px minmax(0,1fr); border:1px solid var(--line); border-radius:10px; background:var(--surface-2); }
+.kd .tt-o { display:grid; place-items:center; border-right:1px solid var(--line); padding:12px; }
+.nut-tt2 { display:inline-flex; align-items:center; gap:8px; height:36px; padding:0 14px; border-radius:999px; border:1px solid var(--line-strong); background:var(--surface); font:600 var(--c14) var(--phong); color:var(--text); white-space:nowrap; }
+.nut-tt2 i { width:16px; height:16px; border-radius:50%; border:1.5px dashed var(--text-dim); }
+.nut-tt2.xong { color:var(--ok); border-color:var(--ok-vien); background:var(--ok-nen); }
+.nut-tt2 .ic { width:16px; height:16px; stroke-width:2.2; }
+.kd .kv2 { display:grid; grid-template-columns:auto auto auto 1fr auto auto; align-items:center; gap:8px 12px; padding:10px 16px; }
+.kd .lb { white-space:nowrap; }
+.o-c { justify-self:start; display:inline-flex; align-items:center; gap:8px; height:32px; padding:0 10px; border:1px solid var(--line-strong); border-radius:6px; font:600 var(--c14) var(--phong); color:var(--text); white-space:nowrap; background:var(--surface); }
+.o-c.so { font-family:var(--phong-so); }
+.o-c .ic { width:12px; height:12px; color:var(--text-dim); }
+.o-c.khan .ic { width:13px; height:13px; fill:none; }
+.o-c .lt { color:var(--text-faint); font-weight:500; }
+.kd .kv2 .t2 { grid-column:4; }
+/* khối "Nội dung" — mới */
+.dm { display:flex; align-items:center; gap:8px; font:700 var(--c14) var(--phong); color:var(--text); }
+.dm::before { content:""; width:3px; height:16px; border-radius:2px; background:var(--accent); }
+.dm .bd { margin-left:2px; }
+.dm .phai-dm { margin-left:auto; font:500 var(--c13) var(--phong); color:var(--text-dim); }
+.nd-ds { display:grid; gap:10px; }
+.nd { border:1px solid var(--line-strong); border-radius:10px; background:var(--surface); overflow:hidden; }
+.nd-dau { display:flex; align-items:center; gap:10px; min-height:44px; padding:6px 12px 6px 12px; border-bottom:1px solid var(--line); }
+.nd-dau .tich { display:inline-flex; align-items:center; gap:8px; cursor:pointer; }
+.nd-dau input { width:18px; height:18px; margin:0; accent-color:var(--accent); }
+.nd-dau .ten-nd { font:700 var(--c14) var(--phong); color:var(--text); white-space:nowrap; }
+.nd-dau .m { font:500 var(--c13) var(--phong); color:var(--text-dim); white-space:nowrap; }
+.nd-dau .m.so { font-family:var(--phong-so); }
+.nd-dau .m::before { content:"·"; margin-right:8px; color:var(--text-faint); }
+.nd-dau .lop-bai { font-weight:600; color:var(--text); }
+.nd-dau .phai-nd { margin-left:auto; display:flex; align-items:center; gap:10px; }
+.nd-dau .han-nd { font:600 var(--c13) var(--phong-so); color:var(--text); white-space:nowrap; }
+.nd-dau .han-nd .lb { font-weight:500; margin-right:4px; }
+.nd-than { padding:10px 14px 12px; font-size:var(--c14); color:var(--text); line-height:1.55; }
+.nd-than p { margin:0 0 4px; }
+.nd-than ul { margin:0; padding-left:18px; }
+.nd-than li b { font-weight:700; }
+.nd.bo { border-style:dashed; background:transparent; }
+.nd.bo .nd-than { color:var(--text-dim); }
+.nd .o-lai { font:600 var(--c12) var(--phong); color:var(--soon); white-space:nowrap; }
+.nd.go { border-style:dashed; background:transparent; }
+.nd.go .nd-dau { border-bottom:0; }
+.nd.go .ten-nd { color:var(--text-dim); text-decoration:line-through; text-decoration-color:var(--text-faint); }
+.nd.go .ly { font:500 var(--c13) var(--phong); color:var(--text-dim); }
+.nd.go .ly b { color:var(--text); font-weight:600; }
+.nd.xong-nd .nd-dau { background:color-mix(in srgb, var(--ok-nen) 55%, transparent); }
+.da-bao { display:inline-flex; align-items:center; gap:6px; font:600 var(--c13) var(--phong); color:var(--ok); white-space:nowrap; }
+.da-bao .ic { width:15px; height:15px; stroke-width:2.4; }
+.chua-bao { width:18px; height:18px; border-radius:50%; border:1.5px dashed var(--text-dim); display:inline-block; flex:none; }
+.lk { font:600 var(--c13) var(--phong); color:var(--accent); white-space:nowrap; display:inline-flex; align-items:center; gap:2px; }
+.lk .ic { width:13px; height:13px; }
+/* kết quả + ngày gọi (đúng web) */
+.kq-dau { display:flex; align-items:center; gap:10px; }
+.kq-dau h4 { margin:0; font:700 var(--c14) var(--phong); }
+.vb-tt { white-space:nowrap; margin-left:auto; font:500 var(--c13) var(--phong); color:var(--text-faint); display:inline-flex; align-items:center; gap:8px; }
+.vb-tt.da { color:var(--ok); } .vb-tt.nhap { color:var(--soon); } .vb-tt.loi { color:var(--bad); font-weight:600; }
+.o-kq { min-height:72px; align-items:flex-start; color:var(--text); line-height:1.5; }
+.o-kq.trong { color:var(--text-faint); }
+.ngay-goi { display:flex; align-items:center; gap:10px; }
+.ngay-goi .o { width:128px; min-height:38px; font-family:var(--phong-so); font-weight:600; }
+.ngay-goi .vuong { border:1px solid var(--line-strong); }
+.hang-xong { display:flex; align-items:center; gap:12px; }
+.hang-xong .lk-bo { font:500 var(--c13) var(--phong); color:var(--text-dim); text-decoration:underline; }
+.hang-xong .goi-y { margin-left:auto; font:500 var(--c13) var(--phong); color:var(--text-dim); text-align:right; }
+.hang-xong .loi-x { margin-left:auto; font:600 var(--c13) var(--phong); color:var(--bad); display:inline-flex; align-items:center; gap:8px; }
+.nut-xong { height:38px; padding:0 14px; border:1px solid var(--line-strong); background:var(--surface-2); }
+.nut-xong .ic { width:15px; height:15px; stroke-width:2.2; }
+.nut-xong.chinh { background:var(--nc-nen); border-color:var(--nc-vien); color:var(--nc-chu); }
+/* khối gập Case, Tuyến theo nội dung */
+.gap-cs { display:flex; align-items:center; gap:10px; min-height:46px; padding:0 14px; border:1px solid var(--line); border-radius:10px; font:700 var(--c14) var(--phong); }
+.gap-cs .m { font:500 var(--c13) var(--phong); color:var(--text-dim); }
+.gap-cs .phai-g { margin-left:auto; font:500 var(--c13) var(--phong); color:var(--text-dim); display:inline-flex; align-items:center; gap:6px; }
+.gap-cs .ic { width:14px; height:14px; }
+.tuyen-ds { display:grid; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+.tuyen-d { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:12px; min-height:44px; padding:0 14px; border-top:1px solid var(--line); font-size:var(--c14); }
+.tuyen-d:first-child { border-top:0; }
+.tuyen-d b { font-weight:600; }
+.tuyen-d .xg { font:600 var(--c13) var(--phong-so); color:var(--text-dim); }
+.tuyen-d .xg b { color:var(--text); }
+.tuyen-d .ic { width:14px; height:14px; color:var(--text-dim); }
+.lich-su { display:grid; gap:6px; border:1px solid var(--line); border-radius:10px; padding:10px 14px; font-size:var(--c13); color:var(--text-dim); }
+.lich-su .ls-dau { display:flex; align-items:center; gap:10px; }
+.lich-su .ls-dau b { color:var(--text); font-size:var(--c14); }
+.lich-su .ls-dau .lk { margin-left:auto; }
+.lich-su q { color:var(--text); quotes:"“" "”"; }
+.khoi-tvv { display:grid; grid-template-columns:auto minmax(0,1fr); gap:6px 14px; align-items:center; border:1px solid var(--soon-vien); background:color-mix(in srgb, var(--soon-nen) 60%, transparent); border-radius:10px; padding:10px 14px; font-size:var(--c14); }
+.khoi-tvv .lb { color:var(--text-dim); }
+.huy-viec { display:grid; gap:6px; justify-items:start; border:1px dashed var(--line-strong); border-radius:10px; padding:14px; font-size:var(--c14); color:var(--text-dim); }
+.huy-viec b { color:var(--text); }
+/* toast (góc dưới trái, như web) */
+.toast2 { position:absolute; left:20px; bottom:20px; z-index:9; display:flex; align-items:center; gap:12px; min-height:46px; padding:6px 6px 6px 14px; border-radius:10px; background:var(--surface-2); border:1px solid var(--line-strong); box-shadow:0 14px 30px -8px rgb(0 0 0 / .6); font:500 var(--c14) var(--phong); color:var(--text); white-space:nowrap; }
+.toast2 .ic { width:16px; height:16px; stroke-width:2.2; color:var(--ok); }
+.toast2.loi .ic { color:var(--bad); }
+.toast2 .nut-ma { height:32px; font-weight:700; }
+.toast2 .dim { color:var(--text-dim); }
+.dt .toast2 { left:12px; right:12px; bottom:76px; white-space:normal; }
+/* 375 */
+.dt .kq-dau { flex-wrap:wrap; row-gap:2px; }
+.dt .gap-cs { white-space:nowrap; }
+.dt .gap-cs .m { display:none; }
+.dt .ds-cot { width:auto; padding:12px 16px 0; flex:1; }
+.dt .dr { grid-template-columns:84px minmax(0,1fr) auto; padding:10px 12px; min-height:60px; }
+.dt .dr.con { padding-left:20px; grid-template-columns:72px minmax(0,1fr) auto; }
+.dt .kd { grid-template-columns:1fr; }
+.dt .kd .tt-o { border-right:0; border-bottom:1px solid var(--line); justify-items:start; padding:10px 12px; }
+.dt .kd .kv2 { grid-template-columns:88px minmax(0,1fr); padding:8px 12px; }
+.dt .kd .kv2 .t2 { grid-column:auto; }
+.dt .nd-dau { flex-wrap:wrap; row-gap:2px; padding:8px 10px; }
+.dt .nd-dau .phai-nd { margin-left:auto; }
+.dt .nd-dau .tich { min-height:44px; }
+.dt .nd-dau .tich input { width:22px; height:22px; }
+.dt .nd-dau .hang2 { flex-basis:100%; display:flex; gap:0; padding-left:30px; }
+.dt .nd-dau .hang2 .m::before { margin:0 6px; }
+.dt .nd-dau .hang2 .m:first-child::before { content:none; }
+.dt .hang-xong { flex-wrap:wrap; }
+.dt .hang-xong .goi-y { flex-basis:100%; text-align:left; margin:0; order:-1; }
+.dt .hang-xong .nut-xong { margin-left:auto; height:44px; }
+.dt .tuyen-d { min-height:52px; }
+.dt .pn-dau.hai { padding:6px 4px 10px 16px; }
+.dt .pn-chan .nut { flex:1; }
+.cat { position:relative; background:var(--bg); border-radius:6px; overflow:hidden; }
+.cat .pn { position:static; width:100%; box-shadow:none; border-left:0; }
+.cat .pn-than { overflow:visible; }
+table.mk { border-collapse:collapse; background:#fff; font-size:13px; max-width:1440px; }
+table.mk th, table.mk td { border:1px solid #b0b8cd; padding:6px 10px; text-align:left; vertical-align:top; }
+table.mk th { background:#eef1fa; }
+.so-sanh-pa { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; max-width:1440px; }
+.so-sanh-pa > div { background:#fff; border:1px solid #b0b8cd; border-radius:8px; padding:10px 14px; font-size:13px; }
+.so-sanh-pa > div.chon-pa { border:2px solid #273c8f; }
+.so-sanh-pa h3 { margin:0 0 6px; font-size:14px; }
+.so-sanh-pa ul { margin:0; padding-left:18px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chev" viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-lui" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-khan" viewBox="0 0 16 16"><path d="M9.2 1 3 9.2h4L6.3 15 13 6.4H8.8z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+  <symbol id="i-tim" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.4 10.4 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-them" viewBox="0 0 16 16"><path d="M3.5 8h.01M8 8h.01M12.5 8h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-len" viewBox="0 0 16 16"><path d="M3.5 10 8 5.5l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-xuong" viewBox="0 0 16 16"><path d="M3.5 6 8 10.5 12.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-lich" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-canh" viewBox="0 0 16 16"><path d="M8 2.2 14.2 13H1.8zM8 6.5v3M8 11.3v.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-chuong" viewBox="0 0 16 16"><path d="M4 11.5V7a4 4 0 0 1 8 0v4.5l1 1H3zM6.8 14h2.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-ds" viewBox="0 0 20 20"><path d="M3 5.5l1.3 1.3L6.8 4.3M3 11.5l1.3 1.3 2.5-2.5M9.5 5.5h7.5M9.5 11.5h7.5M9.5 16h7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-hv" viewBox="0 0 20 20"><circle cx="7.5" cy="7" r="2.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M2.5 16.5a5 5 0 0 1 10 0M13 4.6a2.6 2.6 0 0 1 0 5M14.5 12.2a4.6 4.6 0 0 1 3 4.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-test" viewBox="0 0 20 20"><rect x="4.5" y="3.5" width="11" height="14" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 3.5V2.5h5v1M7.5 8h5M7.5 11h5M7.5 14h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+</svg>
+
+<div class="trang">
+
+<header class="dau-mk">
+  <h1>N223 · Trao đổi với PH — mỗi em MỘT việc đang mở · mockup 15/12 · chờ chủ SP duyệt</h1>
+  <p><b>Chỉ đổi phần N223:</b> ① dòng của em trong danh sách Công việc (em hiện một lần) · ② khối <b>Nội dung</b> trong panel (mỗi nguồn một nội dung, ô tích "báo lần này") · ③ Tuyến theo từng nội dung · ④ các trạng thái.
+    <b>Mọi phần khác giữ ĐÚNG web 14/12</b> (đầu trang, tab, ô tìm, Lọc, khối đầu panel, Kết quả + Ngày gọi, Bỏ việc…, Case &amp; phương án, + Việc con, chân, toast).</p>
+  <p>Người xem mẫu: Lê Thu (TVV) · hôm nay 14/09/26 (dữ liệu demo như web). Hạn dd/mm/yy · thời gian bài theo mã tuần. Nền vàng viền đứt = chú thích, không lên web.</p>
+  <nav class="muc-mk">
+    <a href="#k0">Chọn cách trình bày</a><a href="#k1">1440 · 2 nội dung (có "mới")</a><a href="#k2">1440 · 3 nội dung, bỏ tích 1</a><a href="#k3">1440 · sau Hoàn thành</a>
+    <a href="#k4">Hoàn tác · lỗi lưu · máy rút</a><a href="#k5">Em chưa có TVV</a><a href="#k6">1 nguồn · lô lớp · việc mới sau khi xong</a><a href="#k7">375</a><a href="#k8">Truy vết</a>
+  </nav>
+</header>
+
+<section class="khu" id="k0">
+  <h2>⓪ Danh sách: chọn MỘT cách — <u>nhóm theo LỚP</u>, mỗi em một dòng, dòng phụ kể các nội dung</h2>
+  <div class="so-sanh-pa">
+    <div><h3>Hiện có — nhóm lớp × nguồn (<code>gopNguon</code>)</h3><ul>
+      <li>Em có 2 nguồn → <b>2 dòng</b> (ảnh web 14/12: Đoàn Minh Khang ở "MT2 · Phối hợp SOS" và "Vi phạm · RP1").</li>
+      <li>Trái N223 ①⑤: em phải hiện một lần.</li></ul></div>
+    <div><h3>C — giữ lớp × nguồn của nội dung ĐẦU</h3><ul>
+      <li>Em nằm ở nhóm của nguồn tới trước; nguồn sau ghi "+ Vi phạm" ở dòng em.</li>
+      <li>Nhãn nhóm nói "Phối hợp SOS" nhưng trong có vi phạm → <b>nhãn sai</b>; tìm em theo "Vi phạm" không thấy ở nhóm Vi phạm; nhóm đổi theo thứ tự tới.</li></ul></div>
+    <div class="chon-pa"><h3>✔ Đề xuất — nhóm theo LỚP</h3><ul>
+      <li>Khoá gộp bỏ phần nguồn: <code>lớp · người giữ</code>. Một lớp nhiều em → một dòng "n HV" bung tại chỗ như nay; một em → dòng em.</li>
+      <li>Dòng phụ: <b>1 nguồn</b> giữ như web ("MT2 · Phối hợp SOS") · <b>≥ 2</b>: "<b>2</b> nội dung · Phối hợp SOS · Vi phạm" (chi tiết bài / bậc ở panel). Có nội dung mới → "mới".</li>
+      <li>Vì sao: TVV gọi <b>theo em</b> (một cuộc gọi một PH) → đơn vị đúng là em; nhãn nhóm luôn đúng; cột "Lớp" giữ ý nghĩa; ít dòng nhất; không cần cột / bộ lọc mới.</li></ul></div>
+  </div>
+</section>
+
+<section class="khu" id="k1">
+  <h2>① 1440 · em 2 nội dung — một nội dung vừa cộng thêm ("mới", không chuông)</h2>
+  <p class="ghi">Danh sách: Đoàn Minh Khang còn <b>MỘT</b> dòng (trước: 2). Panel: tiêu đề "Trao đổi với PH", dòng 2 = em · lớp. Hạn khối đầu = hạn sớm nhất của nội dung còn mở (18/09). Mỗi nội dung = thẻ: ô tích <b>Báo lần này</b> (tích sẵn) · nguồn · bài · lớp của bài · hạn riêng · mô tả như panel hiện có.
+    "mới" = nội dung cộng vào SAU lần ghi kết quả gần nhất của việc (tính từ ngày tạo, không thêm trạng thái "đã xem"); ghi kết quả xong thì hết "mới". Kết quả gọi ghi <b>MỘT</b> lần cho mọi nội dung đã tích.</p>
+  <div class="man toi" data-khung="k1"></div>
+</section>
+
+<section class="khu" id="k2">
+  <h2>② 1440 · em 3 nội dung — bỏ tích một nội dung (ở lại việc đang mở)</h2>
+  <p class="ghi">Bỏ tích "Hỏi tình hình" → thẻ viền đứt + "ở lại việc"; nút đổi thành "Xong · báo 2/3 nội dung". Bấm Xong: 2 nội dung tích = Hoàn thành (kết quả + ngày gọi ghi vào cả 2); việc của em VẪN MỞ với 1 nội dung, hạn = hạn của nội dung đó. Bỏ cũng chỉ áp cho nội dung đang tích, chữ nói rõ phạm vi: "Bỏ 2/3 nội dung…" (tích hết thì "Bỏ việc…") — cùng một luật: tích = phạm vi thao tác.</p>
+  <div class="man toi" data-khung="k2" data-cuon></div>
+</section>
+
+<section class="khu" id="k3">
+  <h2>③ 1440 · sau Hoàn thành (tích hết) — toast Hoàn tác cả lô</h2>
+  <p class="ghi">Dòng em nền xanh "✓ 14/09/26" (như web). Panel: "✓ Hoàn thành", mỗi nội dung "✓ Đã báo 14/09", kết quả vẫn sửa được (lưu khi rời ô, "✓ Đã lưu 09:42"), chân "Việc tiếp ›". Toast góc dưới trái: "✓ Hoàn thành · 2 nội dung · Hoàn tác (9)" — Hoàn tác mở lại CẢ 2 nội dung (khối "Cùng báo" #2914 dùng lại).</p>
+  <div class="man toi" data-khung="k3"></div>
+  <div class="hang-khung" style="margin-top:14px">
+    <figure><figcaption>③b Xong một phần (từ ②): dòng em cập nhật tại chỗ (còn Hỏi tình hình, hạn 24/09, số nhóm không đổi) · panel còn 1 nội dung, lần báo vừa xong gập ở "Đã báo"</figcaption><div class="cat toi" data-khung="c3b" style="width:836px"></div></figure>
+  </div>
+</section>
+
+<section class="khu" id="k4">
+  <h2>④ Hoàn tác · lỗi lưu · nội dung bị máy rút</h2>
+  <div class="hang-khung">
+    <figure><figcaption>④a Sau Hoàn tác — về đúng trước khi Xong (tích, chữ, ngày gọi, chip "mới" còn nguyên)</figcaption><div class="cat toi" data-khung="c4a" style="width:836px"></div></figure>
+    <figure><figcaption>④b Lỗi lưu kết quả — chữ còn nguyên, Xong chờ lưu được</figcaption><div class="cat toi" data-khung="c4b" style="width:836px"></div></figure>
+  </div>
+  <div class="hang-khung" style="margin-top:14px">
+    <figure><figcaption>④c Lỗi khi bấm Xong — không đổi gì, nói lý do + Thử lại</figcaption><div class="cat toi" data-khung="c4c" style="width:836px"></div></figure>
+    <figure><figcaption>④d (ngày 16/09) Em rời lớp CP FT 108 → máy rút Progress của bài lớp cũ (N215), ghi lý do; Hỏi tình hình lớp cũ ở lại · còn 3 nội dung</figcaption><div class="cat toi" data-khung="c4d" style="width:836px"></div></figure>
+  </div>
+  <div class="hang-khung" style="margin-top:14px">
+    <figure><figcaption>④e Máy rút hết nội dung → việc huỷ (dòng rời danh sách; mở từ link cũ thì thấy vì sao)</figcaption><div class="cat toi" data-khung="c4e" style="width:836px"></div></figure>
+  </div>
+</section>
+
+<section class="khu" id="k5">
+  <h2>⑤ 1440 · em chưa có TVV — Lead TVV giữ việc (luật hiện có: TVV → Lead TVV → Head)</h2>
+  <p class="ghi">Không đổi luật người giữ: việc về Lead TVV, dòng ghi mờ "chưa có TVV" cuối dòng phụ, panel giữ khối "HV chưa có TVV · Gán TVV cho HV ›" (web hiện có). Nội dung cộng thêm cũng về đúng một việc này. Gán TVV → việc (mọi nội dung) chuyển sang TVV mới một lần.</p>
+  <div class="man toi" data-khung="k5"></div>
+</section>
+
+<section class="khu" id="k6">
+  <h2>⑥ Ca phụ — 1 nguồn (không đổi gì) · bấm dòng "n HV" của lớp · việc đã xong rồi có nguồn mới</h2>
+  <div class="hang-khung">
+    <figure><figcaption>⑥a Em 1 nội dung: panel như web hôm nay (không ô tích, không thẻ)</figcaption><div class="cat toi" data-khung="c6a" style="width:836px"></div></figure>
+    <figure><figcaption>⑥b (ngày 16/09) Việc đã xong 14/09, 16/09 có Progress → VIỆC MỚI (N223 ④), có dòng "Lần trước ›"</figcaption><div class="cat toi" data-khung="c6b" style="width:836px"></div></figure>
+  </div>
+  <div class="hang-khung" style="margin-top:14px">
+    <figure><figcaption>⑥c Bấm dòng "MB FT 101 · 3 HV" → panel lô theo LỚP (khuôn lô v35 giữ): mỗi em một dòng, mở dòng = các nội dung của em + một ô kết quả</figcaption><div class="cat toi" data-khung="c6c" style="width:836px"></div></figure>
+  </div>
+</section>
+
+<section class="khu" id="k7">
+  <h2>⑦ 375 · danh sách thẻ · panel toàn màn</h2>
+  <p class="ghi">Dòng phụ một dòng: 3 nội dung vẫn vừa ("3 nội dung · Phối hợp SOS · Vi phạm · …" cắt bằng "…", tên đủ ở panel). Thẻ nội dung: dòng 1 = ô tích 44 px + nguồn + hạn; dòng 2 = bài · lớp · Tuyến ›. Nút Xong cuối khối kết quả, cao 44.</p>
+  <div class="hang-khung">
+    <figure><figcaption>Danh sách</figcaption><div class="dt toi" data-khung="m1"></div></figure>
+    <figure><figcaption>Panel · đầu (nội dung)</figcaption><div class="dt toi" data-khung="m2"></div></figure>
+    <figure><figcaption>Panel · cuộn tới kết quả + Xong</figcaption><div class="dt toi" data-khung="m3" data-cuon></div></figure>
+    <figure><figcaption>Sau Hoàn thành + toast</figcaption><div class="dt toi" data-khung="m4"></div></figure>
+  </div>
+</section>
+
+<section class="khu" id="k8">
+  <h2>⑧ Truy vết N223 → chỗ trên mockup (đủ bảng ở <code>mockup-n223-truy-vet.md</code>)</h2>
+  <table class="mk">
+    <tr><th>Luật N223</th><th>Ở đâu</th><th>Khớp</th></tr>
+    <tr><td>① mỗi em một việc mở, nguồn mới → nội dung của việc đó, không dòng mới, không chuông, hạn = sớm nhất</td><td>①, ②, ⑤ (dòng em một lần, "mới", hạn 18/09)</td><td class="ok-mk">KHỚP</td></tr>
+    <tr><td>② panel liệt kê nội dung (nguồn, lớp của bài, chi tiết); kết quả một lần; Hoàn thành tích hết; bỏ tích = ở lại; Hoàn tác cả lô</td><td>①, ②, ③, ③b, ④a</td><td class="ok-mk">KHỚP</td></tr>
+    <tr><td>③ máy rút nội dung → gỡ, ghi lý do; hết nội dung → việc huỷ</td><td>④d, ④e</td><td class="ok-mk">KHỚP</td></tr>
+    <tr><td>④ việc đã xong + nguồn mới → việc mới</td><td>⑥b</td><td class="ok-mk">KHỚP</td></tr>
+    <tr><td>⑤ danh sách: em hiện một lần, cách trình bày do mockup đề xuất</td><td>⓪ (nhóm theo lớp), ①, ⑦</td><td class="ok-mk">KHỚP · chờ duyệt</td></tr>
+    <tr><td>⑥ deploy gộp việc mở trùng em</td><td>truy-vet.md mục 5</td><td class="ok-mk">KHỚP</td></tr>
+    <tr><td>Lỗi lưu, em chưa có TVV, 375, không ⓘ, hạn dd/mm/yy, mã tuần</td><td>④b, ④c, ⑤, ⑦</td><td class="ok-mk">KHỚP</td></tr>
+  </table>
+</section>
+
+</div>
+<script>
+/* N223 mockup — dựng khung từ dữ liệu. Nền = web 14/12. */
+const ic = (id, c = 'ic') => `<svg class="${c}" aria-hidden="true"><use href="#${id}"/></svg>`;
+const HOM_NAY = '14/09/26';
+const mucHan = (d) => { const [dd, mm] = d.split('/').map(Number); const n = mm * 100 + dd; return n < 914 ? 'qua' : n === 914 ? 'nay' : ''; };
+
+/* ---------- thanh trên + đầu trang Công việc (đúng web TVV 14/12) ---------- */
+const thanhTren = (ten = 'Lê Thu') => `<header class="tt"><span class="logo"><b>PISA</b><span>TRACKING</span></span>
+  <span class="m dang">Công việc</span><span class="m">Học viên &amp; Lớp</span><span class="m">Test</span>
+  <span class="phai"><span class="tim-tt">Tìm học viên, lớp…<kbd>Ctrl K</kbd></span><span class="nut-tt hoi" aria-label="Trợ giúp">?</span>
+  <span class="nut-tt" aria-label="Thông báo">${ic('i-chuong')}</span><span class="ten-tt w-ten">${ten}</span></span></header>`;
+const thanhTrenDt = () => `<header class="tt"><span class="logo"><b>PISA</b><span>TRACKING</span></span>
+  <span class="nut-tt">${ic('i-tim')}</span><span class="nut-tt hoi" aria-label="Trợ giúp">?</span><span class="nut-tt" aria-label="Thông báo">${ic('i-chuong')}</span><span class="nut-tt"><span class="av-tt">T</span></span></header>`;
+
+/* dòng danh sách: [lớp, tên | "n HV", phụ (mảng phần), hạn, o] */
+function dong(r) {
+  const [lop, ten, phu, han, o = {}] = r;
+  const hanH = o.xong ? `<span class="han">✓ ${o.xong}</span>` : `<span class="han ${mucHan(han)}">${han}</span>`;
+  const tenH = o.nhieu ? `<span class="ten">${ten} ${ic(o.mo ? 'i-len' : 'i-xuong')}</span>` : `<span class="ten">${ten}</span>`;
+  return `<div class="dr${o.chon ? ' chon' : ''}${o.con ? ' con' : ''}${o.xong ? ' xong' : ''}" role="button"><span class="lop">${lop}</span>${tenH}${hanH}<span class="dp">${phu.join('')}</span></div>`;
+}
+const p = (s, c = '') => `<span${c ? ` class="${c}"` : ''}>${s}</span>`;
+const soNd = (n) => `<span><span class="so">${n}</span> nội dung</span>`;
+const MOI = p('mới', 'moi-t');
+
+function cotDanhSach(o = {}) {
+  const ds = (o.dong || DS_MAC).map(dong).join('');
+  const dau = o.dt
+    ? `<div class="w-dau"><h1>Công việc</h1><span class="w-hoi">?</span><button class="nut nut-chinh nut-nho w-task">+ Task</button></div>
+       <div class="w-dau2"><span class="w-dem"><b>${o.dem ?? 9}</b> việc đang làm</span><span class="w-td">Đang theo dõi</span></div>`
+    : `<div class="w-dau"><h1>Công việc</h1><span class="w-hoi">?</span><button class="nut nut-chinh nut-nho w-task">+ Task</button></div>
+       <div class="w-dau2"><span class="w-dem"><b>${o.dem ?? 9}</b> việc đang làm</span><span class="w-td">Đang theo dõi</span></div>`;
+  return `<main class="noi-dung ds-cot">${dau}
+    <div class="w-tabs"><span class="w-tab dang">Ý thức &amp; phối hợp <b>${o.tab1 ?? 6}</b></span><span class="w-tab">Hồ sơ &amp; lộ trình <b>3</b></span></div>
+    <div class="w-loc"><span class="w-tim">${ic('i-tim')}Tìm HV, mã HV, lớp, tên việc</span><span class="w-chon">Lọc ${ic('i-xuong')}</span></div>
+    <span class="chip-loc">Trao đổi với PH ${ic('i-x')}</span>
+    <div class="nhom"><div class="nhom-dau">${ic('i-len')}<b>Trao đổi với PH</b><span>${o.nhom ?? '6 việc · 6 HV'}</span></div>${ds}</div>
+  </main>`;
+}
+/* dữ liệu danh sách mặc định (TVV Lê Thu, 14/09/26) — mỗi em MỘT dòng */
+const DS_MAC = [
+  ['MB FT 101', '3 HV', [p('Phối hợp SOS'), p('Vi phạm')], '17/09/26', { nhieu: true }],
+  ['MB FT 105', 'Đoàn Minh Khang', [soNd(2), p('Phối hợp SOS'), p('Vi phạm'), MOI], '18/09/26', { chon: true }],
+  ['CP FT 110', 'Hà Gia Bảo', [soNd(3), p('Phối hợp SOS'), p('Vi phạm'), p('Hỏi tình hình')], '19/09/26'],
+  ['MB FOU 12', 'Lý Tuấn Bình', [p('Progress'), p('W2 SEP')], '21/09/26'],
+];
+
+/* ---------- panel ---------- */
+const NDS = {
+  sos: { ten: 'Phối hợp SOS', bai: 'MT2 · W1 SEP', lop: 'MB FT 105', han: '18/09/26', tuyen: [2, 3],
+    mt: `<p><b>Đoàn Minh Khang</b> chưa đạt kỳ vọng sau <b>MT2 · W1 SEP</b>.</p><ul><li><b>Overall:</b> 5.5 / kỳ vọng 6</li><li><b>Kỹ năng trượt:</b> W, S</li></ul>` },
+  vp: { ten: 'Vi phạm', bai: 'Report 1', lop: 'MB FT 105', han: '20/09/26', tuyen: [2, 3],
+    mt: `<p><b>Đoàn Minh Khang</b> có <b>2 vi phạm</b> · 11/09 – 12/09.</p><ul><li><b>Bậc:</b> Report 1 (Nâng bậc)</li><li><b>Không làm bài tập về nhà</b> · 11/09</li><li><b>Đi muộn quá 15 phút</b> · 12/09</li><li><b>Ghi chú GVCN:</b> Đã nhắc HV, cần PH nhắc thêm ở nhà</li></ul>` },
+  sosB: { ten: 'Phối hợp SOS', bai: 'MT2 · W1 SEP', lop: 'CP FT 110', han: '19/09/26', tuyen: [2, 3],
+    mt: `<p><b>Hà Gia Bảo</b> chưa đạt kỳ vọng sau <b>MT2 · W1 SEP</b>.</p><ul><li><b>Overall:</b> 5.0 / kỳ vọng 6</li><li><b>Kỹ năng trượt:</b> L, R</li></ul>` },
+  vpB: { ten: 'Vi phạm', bai: 'Report 2', lop: 'CP FT 110', han: '20/09/26', tuyen: [2, 3],
+    mt: `<p><b>Hà Gia Bảo</b> có <b>3 vi phạm</b> · 08/09 – 12/09.</p><ul><li><b>Bậc:</b> Report 2</li><li><b>Không làm bài tập về nhà</b> · 08/09, 10/09, 12/09</li></ul>` },
+  progB: { ten: 'Progress', bai: 'W2 SEP', lop: 'CP FT 108', han: '22/09/26', tuyen: [1, 2], mt: '' },
+  hoiB: { ten: 'Hỏi tình hình', bai: 'GV Speaking hỏi', lop: 'CP FT 108', han: '24/09/26', tuyen: [1, 2], lopCu: true,
+    mt: `<p>GV <b>Ngô Bảo Nam</b> nhờ hỏi PH tình hình học ở nhà của <b>Hà Gia Bảo</b>.</p><ul><li><b>Lý do:</b> nghỉ 2 buổi Speaking liền · W1 SEP</li><li><b>Lớp của bài:</b> CP FT 108 (lớp cũ trước khi chuyển)</li></ul>` },
+  prog: { ten: 'Progress', bai: 'W2 SEP', lop: 'MB FOU 12', han: '21/09/26', tuyen: [1, 2],
+    mt: `<p><b>Lý Tuấn Bình</b> chưa đạt kỳ vọng sau <b>Progress · W2 SEP</b>.</p><ul><li><b>Thực trạng:</b> <b>2/4</b> môn đạt · Không đạt <b>L W</b> (45 %, 52 % / cần 65 %)</li><li><b>Phương án hỗ trợ:</b> Case Listening, PA "Luyện Part 3" (đang chạy 2/4 buổi)</li></ul>` },
+};
+/* nhiều nội dung: tiến độ tuyến nằm ở link của thẻ (không lặp khối Tuyến) */
+const tuyenLk = (n, o) => o.mot ? 'Tuyến' : `Tuyến ${n.tuyen[0]}/${n.tuyen[1]}`;
+/* thẻ nội dung: k = khoá NDS; o = { tich, bo, moi, xong, go, mot } */
+function theNd(k, o = {}) {
+  const n = NDS[k];
+  if (o.go) return `<div class="nd go"><div class="nd-dau"><span class="chua-bao" aria-hidden="true"></span><span class="ten-nd">${n.ten}</span><span class="m">${n.bai}</span>
+      <span class="phai-nd"><span class="ly">Máy gỡ <b>16/09</b> · ${o.go}</span></span></div></div>`;
+  const dt = o.dt;
+  const dauTrai = o.xong ? `<span class="da-bao">${ic('i-check')}</span>`
+    : o.mot ? '' : `<label class="tich"><input type="checkbox" ${o.bo ? '' : 'checked'} aria-label="Báo lần này · ${n.ten}"></label>`;
+  const chiTiet = `<span class="m">${n.bai}</span><span class="m lop-bai">${n.lop}</span>`;
+  const phai = `<span class="phai-nd">${o.moi ? '<span class="chip moi">mới</span>' : ''}${o.bo ? '<span class="o-lai">ở lại việc</span>' : ''}${o.xong ? `<span class="da-bao">Đã báo ${o.xong}</span>` : `<span class="han-nd ${mucHan(n.han)}"><span class="lb">Hạn</span>${n.han}</span>`}${dt ? '' : `<a class="lk" href="#">${tuyenLk(n, o)} ${ic('i-chev')}</a>`}</span>`;
+  const dau = dt
+    ? `<div class="nd-dau">${dauTrai}<span class="ten-nd">${n.ten}</span>${phai}<span class="hang2">${chiTiet}<span class="m"><a class="lk" href="#">${tuyenLk(n, o)} ${ic('i-chev')}</a></span></span></div>`
+    : `<div class="nd-dau">${dauTrai}<span class="ten-nd">${n.ten}</span>${chiTiet}${phai}</div>`;
+  return `<div class="nd${o.bo ? ' bo' : ''}${o.xong ? ' xong-nd' : ''}">${dau}<div class="nd-than">${n.mt}</div></div>`;
+}
+const khoiDau = (o = {}) => `<div class="kd">
+  <div class="tt-o">${o.xong ? `<span class="nut-tt2 xong">${ic('i-check')}Hoàn thành</span>` : `<span class="nut-tt2"><i></i>Chưa báo</span>`}</div>
+  <div class="kv2">${(() => { const pt = `<span class="lb">Phụ trách</span><span class="o-c">${o.pt || 'Lê Thu'} ${ic('i-xuong')}</span>`;
+    const td = `<span class="lb t2">Theo dõi</span><span class="o-c">${o.td || 'Vinh, Vy +3'} ${ic('i-xuong')}</span>`;
+    const han = `<span class="lb">Hạn</span><span style="display:flex;gap:8px"><span class="o-c so">${o.han || '18/09/26'}</span><span class="o-c khan">${ic('i-khan')}Khẩn cấp</span></span>`;
+    return o.dt ? pt + han + td : pt + '<span></span>' + td + '<span></span>' + han; })()}
+  </div></div>`;
+const ketQua = (o = {}) => {
+  const tt = o.loi ? `<span class="vb-tt loi">${ic('i-canh')}Chưa lưu được · chữ còn nguyên <button class="nut nut-ma nut-nho">Thử lại</button></span>`
+    : o.daLuu && !o.xong ? `<span class="vb-tt da">✓ Đã lưu ${o.daLuu}</span>` : o.chu && !o.xong ? '<span class="vb-tt nhap">Nháp</span>' : '';
+  return `<div style="display:grid;gap:8px"><div class="kq-dau"><h4>Kết quả trao đổi với PH · ${o.em || 'Đoàn Minh Khang'}</h4>${tt}</div>
+    <div class="o lon o-kq ${o.chu ? '' : 'trong'} ${o.loi ? 'loi' : ''}">${o.chu || 'PH nói gì, hẹn gì, cần trung tâm làm gì'}</div>
+    ${o.xong ? '' : `<div class="ngay-goi"><span class="lb">Ngày gọi</span><span class="o">${o.ngay || '14/09/2026'}</span><button class="vuong" aria-label="Chọn ngày">${ic('i-lich')}</button></div>`}</div>`;
+};
+const hangXong = (o = {}) => {
+  if (o.xong) return '';
+  const nut = o.n ? `Xong · báo ${o.n} nội dung` : 'Xong · đã báo PH';
+  const ben = o.loiXong ? `<span class="loi-x">${ic('i-canh')}Chưa lưu được, chưa đổi gì <button class="nut nut-ma nut-nho">Thử lại</button></span>`
+    : o.choLuu ? `<span class="goi-y">Lưu được kết quả rồi bấm Xong</span>` : o.chu ? `<span class="goi-y"></span>` : `<span class="goi-y">Ghi kết quả rồi bấm Xong</span>`;
+  return `<div class="hang-xong"><a class="lk-bo" href="#">${o.n ? `Bỏ ${o.n} nội dung…` : 'Bỏ việc…'}</a>${ben}<button class="nut nut-xong ${o.chu && !o.choLuu ? 'chinh' : ''}" ${o.choLuu || !o.chu ? 'disabled' : ''}>${ic('i-check')}${nut}</button></div>`;
+};
+const caseGap = () => `<div class="gap-cs">Case &amp; phương án <span class="m">2 kỹ năng</span><span class="phai-g">2 chờ mô tả Case ${ic('i-xuong')}</span></div>`;
+const tuyen = (ks) => ks.length > 1 ? `<a class="lk" href="#" style="justify-self:start">+ Việc con</a>` : `<div class="dm">Tuyến</div>
+  <div class="tuyen-ds">${ks.map((k) => { const n = NDS[k]; return `<div class="tuyen-d"><span><b>${n.ten}</b> <span class="lb">· ${n.bai}</span></span><span class="xg">Xong <b>${n.tuyen[0]}/${n.tuyen[1]}</b></span>${ic('i-chev')}</div>`; }).join('')}</div>
+  <a class="lk" href="#" style="justify-self:start">+ Việc con</a>`;
+
+function panel(o) {
+  const em = o.em || 'Đoàn Minh Khang', lop = o.lop || 'MB FT 105';
+  o.nd = o.nd || []; const n = o.nd.filter((x) => !x[1]?.go).length;
+  const dauNd = o.nd.length > 1 ? `<div class="dm">Nội dung <span class="bd">${n}</span><span class="phai-dm">${o.xong ? 'đã báo trong một lần gọi' : 'tích = báo trong lần gọi này'}</span></div>` : '';
+  const than = `${o.khoiTvv || ''}${khoiDau({ xong: o.xong, han: o.han, pt: o.pt, td: o.td, dt: o.dt })}
+    ${dauNd}<div class="nd-ds">${o.nd.map(([k, x = {}]) => theNd(k, { ...x, xong: o.xong ? '14/09' : x.xong, mot: o.nd.length === 1, dt: o.dt })).join('')}</div>
+    ${o.lichSu || ''}
+    ${ketQua({ chu: o.chu, loi: o.loi, daLuu: o.daLuu, em, xong: o.xong, ngay: o.ngay })}
+    ${hangXong({ chu: o.chu, n: o.soN, xong: o.xong, loiXong: o.loiXong, choLuu: o.loi })}
+    ${o.boCase ? '' : caseGap()}
+    ${o.boTuyen ? '' : tuyen(o.nd.filter((x) => !x[1]?.go).map((x) => x[0]))}`;
+  return `<aside class="pn" aria-label="Trao đổi với PH · ${em}">
+    <div class="pn-dau hai"><div class="tieu">${o.quay ? `<span class="quay-chinh">${ic('i-lui')}Quay lại việc chính</span>` : ''}<h2>Trao đổi với PH</h2><span class="meta"><b>${em}</b><span>${lop}</span></span></div>
+      <span class="goc"><button class="vuong" aria-label="Thêm">${ic('i-them')}</button><button class="vuong" aria-label="Đóng">${ic('i-x')}</button></span></div>
+    <div class="pn-than">${o.thanRieng || than}</div>
+    ${o.xong ? `<div class="pn-chan"><span class="luu da">✓ Đã lưu ${o.daLuu || '09:42'}</span><span class="phai"><button class="nut nut-chinh">Việc tiếp ${ic('i-chev')}</button></span></div>` : ''}
+  </aside>`;
+}
+const toast = (chu, o = {}) => `<div class="toast2${o.loi ? ' loi' : ''}" role="status">${ic(o.loi ? 'i-canh' : 'i-check')}${chu}${o.ht ? `<button class="nut nut-ma">Hoàn tác (9)</button>` : ''}<button class="vuong" aria-label="Đóng">${ic('i-x')}</button></div>`;
+
+const CHU = 'Đã gọi mẹ (chị Thu Hà). PH nắm W, S chưa đạt + 2 vi phạm, hứa nhắc em làm bài ở nhà; xin lịch học bù thứ Bảy.';
+const LICH_SU_B = `<div class="lich-su"><div class="ls-dau">${ic('i-check')}<b>Đã báo 14/09 · 2 nội dung</b><span>Phối hợp SOS · Vi phạm</span><a class="lk" href="#">Xem ${ic('i-xuong')}</a></div></div>`;
+
+const KHUNG = {
+  k1: () => thanhTren() + cotDanhSach() + panel({ nd: [['sos'], ['vp', { moi: true }]] }),
+  k2: () => thanhTren() + cotDanhSach({ dong: DS_MAC.map((r, i) => (i === 2 ? [...r.slice(0, 4), { chon: true }] : i === 1 ? [r[0], r[1], [soNd(2), p('Phối hợp SOS'), p('Vi phạm')], r[3]] : r)) })
+      + panel({ em: 'Hà Gia Bảo', lop: 'CP FT 110', han: '19/09/26', chu: 'Đã gọi bố. PH biết L R chưa đạt và 3 lần không làm BTVN; sẽ kèm em làm bài tối thứ 3, 5.', soN: '2/3', nd: [['sosB'], ['vpB'], ['hoiB', { bo: true }]] }),
+  k3: () => thanhTren() + cotDanhSach({ dem: 8, tab1: 5, nhom: '5 việc · 6 HV', dong: DS_MAC.map((r, i) => (i === 1 ? [r[0], r[1], [soNd(2), p('Phối hợp SOS'), p('Vi phạm')], r[3], { chon: true, xong: HOM_NAY }] : r)) })
+      + panel({ xong: true, chu: CHU, daLuu: '09:42', nd: [['sos'], ['vp']] }) + toast(`Hoàn thành · <span class="dim">Đoàn Minh Khang · 2 nội dung</span>`, { ht: true }),
+  c3b: () => `<div class="nhom" style="margin:12px 12px 14px"><div class="nhom-dau">${ic('i-len')}<b>Trao đổi với PH</b><span>6 việc · 6 HV</span></div>${dong(['CP FT 110', 'Hà Gia Bảo', [p('Hỏi tình hình'), p('CP FT 108 (lớp cũ)')], '24/09/26', { chon: true }])}</div>` + panel({ em: 'Hà Gia Bảo', lop: 'CP FT 110', han: '24/09/26', nd: [['hoiB']], lichSu: LICH_SU_B, boCase: true }),
+  c4a: () => panel({ chu: CHU, nd: [['sos'], ['vp', { moi: true }]] }) + toast('Đã hoàn tác · 2 nội dung mở lại · <span class="dim">kết quả giữ nháp</span>'),
+  c4b: () => panel({ chu: CHU, loi: true, nd: [['sos'], ['vp']], boTuyen: true }),
+  c4c: () => panel({ chu: CHU, daLuu: '09:40', loiXong: true, nd: [['sos'], ['vp']], boTuyen: true }),
+  c4d: () => panel({ em: 'Hà Gia Bảo', lop: 'CP FT 110', han: '19/09/26', ngay: '16/09/2026', nd: [['sosB'], ['vpB'], ['hoiB'], ['progB', { go: 'HV rời lớp CP FT 108' }]], boCase: true }),
+  c4e: () => panel({ em: 'Trần Khánh Linh', lop: 'MB FT 101', boCase: true, thanRieng: `<div class="huy-viec"><b>Việc đã huỷ 16/09 · không còn nội dung</b>
+      <span>Phối hợp SOS · MT2 — máy gỡ: Nguồn việc đã gỡ theo điểm (GV sửa điểm, hết trượt)</span>
+      <span>Vi phạm · Report 1 — máy gỡ: Xử lý đã thu hồi</span><a class="lk" href="#">Nhật ký ${ic('i-chev')}</a></div>` }),
+  k5: () => thanhTren('Mai Lan') + cotDanhSach({ dem: 3, tab1: 2, nhom: '2 việc · 2 HV', dong: [
+      ['MB FT 108', 'Phạm Quỳnh Anh', [soNd(2), p('Phối hợp SOS'), p('Chuyển lớp'), p('chưa có TVV', 'dim')], '17/09/26', { chon: true }],
+      ['CP FT 110', 'Vũ Đức Huy', [p('Vi phạm · RP1'), p('chưa có TVV', 'dim')], '19/09/26']] })
+      + panel({ em: 'Phạm Quỳnh Anh', lop: 'MB FT 108', han: '17/09/26', pt: 'Mai Lan', td: 'Hà, Nam +2',
+        khoiTvv: `<div class="khoi-tvv"><span class="lb">HV chưa có TVV</span><span>TVV: <span class="lb">Chưa gán</span> · <a class="lk" href="#">Gán TVV cho HV ›</a></span></div>`,
+        nd: [['sosQ'], ['chuyenQ', { moi: true }]] }),
+  c6a: () => panel({ em: 'Lý Tuấn Bình', lop: 'MB FOU 12', han: '21/09/26', nd: [['prog']], boCase: true }),
+  c6b: () => panel({ em: 'Đoàn Minh Khang', lop: 'MB FT 105', han: '23/09/26', ngay: '16/09/2026', nd: [['progK']], boCase: true,
+        lichSu: `<div class="lich-su"><div class="ls-dau">${ic('i-check')}<b>Lần trước · đã báo 14/09</b><span>Phối hợp SOS · Vi phạm</span><a class="lk" href="#">Xem ${ic('i-chev')}</a></div><q>${CHU}</q></div>` }),
+  c6c: () => `<aside class="pn"><div class="pn-dau hai"><div class="tieu"><h2>Trao đổi với PH · MB FT 101 · 3 HV</h2><span class="meta"><span>Phối hợp SOS · Vi phạm</span><span>hạn sớm nhất 17/09/26</span></span></div>
+      <span class="goc"><button class="vuong">${ic('i-them')}</button><button class="vuong">${ic('i-x')}</button></span></div>
+      <div class="pn-than">${['Ngô Gia Hân|2|Phối hợp SOS · Vi phạm|17/09/26', 'Trần Bảo Ngọc|1|MT1 · Phối hợp SOS|18/09/26', 'Đặng Minh Quân|1|Vi phạm · RP1|19/09/26'].map((s, i) => { const [t, so, ph, h] = s.split('|');
+        return `<div class="nd"><div class="nd-dau"><span class="chua-bao"></span><span class="ten-nd">${t}</span><span class="m">${so === '1' ? ph : `<b>${so}</b> nội dung · ${ph}`}</span><span class="phai-nd"><span class="han-nd ${mucHan(h)}"><span class="lb">Hạn</span>${h}</span>${ic(i === 0 ? 'i-len' : 'i-xuong', 'ic')}</span></div>${i === 0 ? `<div class="nd-than" style="display:grid;gap:10px">${theNd('sos', {}).replace(/Đoàn Minh Khang/g, 'Ngô Gia Hân').replace('MB FT 105', 'MB FT 101').replace('18/09/26', '17/09/26')}${theNd('vp', {}).replace(/Đoàn Minh Khang/g, 'Ngô Gia Hân').replace('MB FT 105', 'MB FT 101')}${ketQua({ em: 'Ngô Gia Hân' })}${hangXong({})}</div>` : ''}</div>`; }).join('')}</div></aside>`,
+  m1: () => thanhTrenDt() + cotDanhSach({ dt: true }).replace('ds-cot', 'ds-cot') + `<nav class="w-nav-duoi"><span class="dang">${ic('i-ds')}Công việc</span><span>${ic('i-hv')}Học viên</span><span>${ic('i-test')}Test</span></nav>`,
+  m2: () => thanhTrenDt() + panel({ dt: true, nd: [['sos'], ['vp', { moi: true }]] }),
+  m3: () => thanhTrenDt() + panel({ dt: true, chu: CHU, daLuu: '09:41', nd: [['sos'], ['vp', { moi: true }]] }),
+  m4: () => thanhTrenDt() + panel({ dt: true, xong: true, chu: CHU, daLuu: '09:42', nd: [['sos'], ['vp']] }) + toast('Hoàn thành · 2 nội dung', { ht: true }),
+};
+/* dữ liệu thêm cho ⑤ ⑥ */
+Object.assign(NDS, {
+  sosQ: { ten: 'Phối hợp SOS', bai: 'MT2 · W1 SEP', lop: 'MB FT 108', han: '17/09/26', tuyen: [2, 3],
+    mt: `<p><b>Phạm Quỳnh Anh</b> chưa đạt kỳ vọng sau <b>MT2 · W1 SEP</b>.</p><ul><li><b>Overall:</b> 5.0 / kỳ vọng 6</li><li><b>Kỹ năng trượt:</b> R</li></ul>` },
+  chuyenQ: { ten: 'Chuyển lớp', bai: 'MB FT 108 → MB FT 112', lop: 'MB FT 112', han: '21/09/26', tuyen: [1, 2],
+    mt: `<p><b>Phạm Quỳnh Anh</b> chuyển <b>MB FT 108 → MB FT 112</b>.</p><ul><li><b>Vào lớp:</b> W3 SEP (thứ Hai 21/09/2026)</li><li><b>GVCN lớp mới:</b> Trần Ngọc Hà</li></ul>` },
+  progK: { ten: 'Progress', bai: 'W3 SEP', lop: 'MB FT 105', han: '23/09/26', tuyen: [1, 2],
+    mt: `<p><b>Đoàn Minh Khang</b> chưa đạt kỳ vọng sau <b>Progress · W3 SEP</b>.</p><ul><li><b>Thực trạng:</b> <b>3/4</b> môn đạt · Không đạt <b>S</b> (55 % / cần 65 %)</li></ul>` },
+});
+document.querySelectorAll('[data-khung]').forEach((el) => { el.innerHTML = KHUNG[el.dataset.khung](); });
+document.querySelectorAll('[data-cuon] .pn-than').forEach((el) => { el.scrollTop = el.scrollHeight; }); /* khung tĩnh vẽ ở vị trí đã cuộn tới nút Xong */
+/* bấm thử: ô tích đổi nút Xong + thẻ "ở lại việc" */
+document.addEventListener('change', (e) => {
+  const cb = e.target.closest('.nd-dau input'); if (!cb) return;
+  const pn = cb.closest('.pn'); const ds = [...pn.querySelectorAll('.nd-dau input')]; const tich = ds.filter((x) => x.checked).length;
+  const the = cb.closest('.nd'); the.classList.toggle('bo', !cb.checked);
+  const ph = the.querySelector('.phai-nd'); ph.querySelector('.o-lai')?.remove(); if (!cb.checked) ph.insertAdjacentHTML('afterbegin', '<span class="o-lai">ở lại việc</span>');
+  const nut = pn.querySelector('.nut-xong'); if (nut) { nut.lastChild.textContent = tich === ds.length ? 'Xong · đã báo PH' : `Xong · báo ${tich}/${ds.length} nội dung`; nut.disabled = tich === 0; }
+  const bo = pn.querySelector('.lk-bo'); if (bo) bo.textContent = tich === ds.length ? 'Bỏ việc…' : `Bỏ ${tich}/${ds.length} nội dung…`;
+});
+</script>
+</body>
+</html>
