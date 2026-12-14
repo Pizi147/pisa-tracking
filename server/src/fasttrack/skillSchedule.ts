@@ -1092,7 +1092,7 @@ export function setSkillWeek(p: Principal, attemptId: number, skill: string, per
    * không còn hai đường cùng đổi một lịch. Đường còn lại (`ghiBuDau`) giữ chặn như cũ.
    */
   if (!xepLai) {
-    const waiting = db().prepare(`SELECT id, decide_by FROM skill_move_requests WHERE attempt_id = ? AND skill = ? AND status = 'pending' LIMIT 1`)
+    const waiting = db().prepare(`SELECT id, decide_by FROM skill_move_requests WHERE attempt_id = ? AND skill = ? AND status = 'pending' ORDER BY id DESC LIMIT 1`)
       .get(attemptId, row.skill) as any;
     if (waiting) {
       throw badRequest(

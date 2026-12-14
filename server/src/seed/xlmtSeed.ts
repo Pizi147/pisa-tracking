@@ -32,7 +32,7 @@ export function buildXlmtDemo(ctx: BuildCtx): { students: number } {
   const admin = loadPrincipal(ctx.adminId);
   const ql = loadPrincipal(ctx.userId.get('MGR_MB')!);
   const gvcn = (classId: number): Principal => {
-    const r = conn.prepare(`SELECT user_id AS id FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active' LIMIT 1`).get(classId) as any;
+    const r = conn.prepare(`SELECT user_id AS id FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active' ORDER BY id LIMIT 1`).get(classId) as any;
     return r ? loadPrincipal(r.id) : ql;
   };
   const tuan = (n: number) => mondayOf(addDays(DEMO_DATE, 7 * n));

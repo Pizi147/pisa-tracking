@@ -33,8 +33,8 @@ export function buildPrMtDemo(ctx: BuildCtx): { students: number } {
   const ql = loadPrincipal(ctx.userId.get('MGR_MB')!);
   const gv = (skill: string | null): Principal => {
     const r = (skill
-      ? conn.prepare(`SELECT user_id AS id FROM teacher_assignments WHERE class_id = ? AND skill = ? AND status = 'active' LIMIT 1`).get(ft101, skill)
-      : conn.prepare(`SELECT user_id AS id FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active' LIMIT 1`).get(ft101)) as any;
+      ? conn.prepare(`SELECT user_id AS id FROM teacher_assignments WHERE class_id = ? AND skill = ? AND status = 'active' ORDER BY id LIMIT 1`).get(ft101, skill)
+      : conn.prepare(`SELECT user_id AS id FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active' ORDER BY id LIMIT 1`).get(ft101)) as any;
     return r ? loadPrincipal(r.id) : admin;
   };
   const tuan = (n: number) => mondayOf(addDays(DEMO_DATE, 7 * n));   // thứ Hai của tuần cách tuần demo n tuần

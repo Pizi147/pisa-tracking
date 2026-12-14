@@ -299,22 +299,20 @@ export async function runPrOv7aTests(t: YThucTestKit) {
   };
   const caseNhom = (nhom: string) => all(`SELECT DISTINCT sc.id, sc.status, sc.outcome_note FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.nhom_bo_tro = ?`, nhom);
   const theMt = (id: number) => all(`SELECT * FROM yeu_cau_duyet WHERE loai = 'bao_len_mini_test' AND doi_tuong_id = ? ORDER BY id`, id);
-  await checkAsync('OV7a-4 · Mini Test: người ghi (GVCN) sửa % và ngày như QL; < 70 → ≥ 70: Case Hoàn thành, thẻ Báo QL tự đóng; ≥ 70 → < 70: Case mở lại + thẻ Báo QL; PA giữ khép; người khác 403', () => thu(() => {
+  await checkAsync('OV7a-4 · Mini Test: người ghi (GVCN) sửa % và ngày như QL; < 70 → ≥ 70: Case Hoàn thành; ≥ 70 → < 70: Case mở lại; không thẻ Báo Head (N206 Q1); PA giữ khép; người khác 403', () => thu(() => {
     const { mt, gv } = miniTestMo();
     ck.ghiMiniTest(gv, mt.id, { tyLe: 60, ngay: TODAY });
-    assert(caseNhom(mt.nhom_bo_tro).every((c) => c.status !== 'done') && theMt(mt.id).filter((x) => x.trang_thai === 'cho').length === 1, '60%: Case mở + thẻ Báo QL');
+    assert(caseNhom(mt.nhom_bo_tro).every((c) => c.status !== 'done') && !theMt(mt.id).length, '60%: Case mở, không thẻ Báo Head');
     const chuongQl = demChuong(P.mbManager.userId);
     ck.ghiMiniTest(gv, mt.id, { tyLe: 55, ngay: TODAY });
-    const the1 = theMt(mt.id).filter((x) => x.trang_thai === 'cho');
-    assert(the1.length === 1 && the1[0].ly_do.includes('55%') && demChuong(P.mbManager.userId) === chuongQl, '60 → 55: thẻ cũ đổi chữ, không chuông trùng');
+    assert(!theMt(mt.id).length && demChuong(P.mbManager.userId) === chuongQl, '60 → 55: không thẻ, không chuông');
     ck.ghiMiniTest(gv, mt.id, { tyLe: 80, ngay: addDays(TODAY, -1) });
     const r = get('SELECT * FROM mini_test WHERE id = ?', mt.id);
     assert(r.ty_le === 0.8 && r.ngay_lam === addDays(TODAY, -1), 'GVCN sửa được % + ngày');
     assert(caseNhom(mt.nhom_bo_tro).every((c) => c.status === 'done' && c.outcome_note.startsWith('Mini Test 80%')), '≥ 70: Case Hoàn thành');
-    assert(theMt(mt.id).every((x) => x.trang_thai !== 'cho'), 'thẻ Báo QL tự đóng');
     ck.ghiMiniTest(gv, mt.id, { tyLe: 62, ngay: TODAY });
     assert(caseNhom(mt.nhom_bo_tro).every((c) => c.status !== 'done'), '≥ 70 → < 70: Case mở lại');
-    assert(theMt(mt.id).filter((x) => x.trang_thai === 'cho').length === 1, 'thẻ Báo QL mới');
+    assert(!theMt(mt.id).length, 'không thẻ Báo Head');
     assert(!get(`SELECT 1 FROM case_interventions WHERE nhom_bo_tro = ? AND status IN ('planned', 'started')`, mt.nhom_bo_tro), 'PA bổ trợ giữ khép (không mở lại)');
     const nk = all(`SELECT before_json, after_json FROM audit_logs WHERE action = 'cuoi_khoa.mini_test' AND entity_label = 'Sửa Mini Test' AND entity_id = ? ORDER BY id`, mt.student_id);
     assert(nk.length === 3 && JSON.parse(nk[2].before_json).tyLe === 0.8 && JSON.parse(nk[2].after_json).tyLe === 0.62, 'nhật ký trước → sau');
@@ -330,7 +328,7 @@ export async function runPrOv7aTests(t: YThucTestKit) {
     assert(caseNhom(mt.nhom_bo_tro).every((c) => c.status === 'done' && c.outcome_note === 'Mini Test 85% ≥ 70%'), '≥ 70 → ≥ 70: Case giữ Hoàn thành, chữ theo % mới');
   }));
 
-  await checkAsync('Rà chặn cứng ① · Mini Test có Hoàn tác: lần ghi đầu → về "chưa ghi" (PA nhóm mở lại, Case + thẻ Báo Head như trước); lần sửa → về số cũ; người khác 403', () => thu(() => {
+  await checkAsync('Rà chặn cứng ① · Mini Test có Hoàn tác: lần ghi đầu → về "chưa ghi" (PA nhóm mở lại, Case như trước); lần sửa → về số cũ; người khác 403', () => thu(() => {
     const { mt, gv } = miniTestMo();
     const paTruoc = all(`SELECT id, status, closed_reason FROM case_interventions WHERE nhom_bo_tro = ? ORDER BY id`, mt.nhom_bo_tro);
     const caseTruoc = caseNhom(mt.nhom_bo_tro);
@@ -343,13 +341,13 @@ export async function runPrOv7aTests(t: YThucTestKit) {
     assert(JSON.stringify(caseNhom(mt.nhom_bo_tro)) === JSON.stringify(caseTruoc), 'Case về như trước');
     assert(maLoi(() => ck.hoanTacMiniTest(gv, r1.dao)) === 409, 'đảo hai lần: 409');
     const r2 = ck.ghiMiniTest(gv, mt.id, { tyLe: 60, ngay: TODAY });
-    assert(theMt(mt.id).filter((x) => x.trang_thai === 'cho').length === 1, '60%: thẻ Báo Head');
+    assert(!theMt(mt.id).length, '60%: không thẻ Báo Head (N206 Q1)');
     const r3 = ck.ghiMiniTest(gv, mt.id, { tyLe: 90, ngay: TODAY });
     ck.hoanTacMiniTest(gv, r3.dao);
-    assert(get('SELECT ty_le FROM mini_test WHERE id = ?', mt.id).ty_le === 0.6 && theMt(mt.id).filter((x) => x.trang_thai === 'cho').length === 1
-      && caseNhom(mt.nhom_bo_tro).every((c) => c.status !== 'done'), 'Hoàn tác lần sửa: về 60% + thẻ Báo Head mở lại, Case mở');
+    assert(get('SELECT ty_le FROM mini_test WHERE id = ?', mt.id).ty_le === 0.6
+      && caseNhom(mt.nhom_bo_tro).every((c) => c.status !== 'done'), 'Hoàn tác lần sửa: về 60%, Case mở');
     ck.hoanTacMiniTest(gv, r2.dao);
-    assert(get('SELECT ty_le FROM mini_test WHERE id = ?', mt.id).ty_le === null && !theMt(mt.id).length, 'Hoàn tác lần ghi 60%: thẻ Báo Head bỏ');
+    assert(get('SELECT ty_le FROM mini_test WHERE id = ?', mt.id).ty_le === null, 'Hoàn tác lần ghi 60%: về chưa ghi');
   }));
 
   // ==================================================================== 5 · RÚT / SỬA ĐỀ XUẤT ĐANG CHỜ (phía người gửi)

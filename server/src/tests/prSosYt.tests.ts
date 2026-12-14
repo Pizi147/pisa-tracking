@@ -134,6 +134,7 @@ export async function runPrSosYtTests(t: any) {
       .run(att, sid, new Date().toISOString()).lastInsertRowid);
     xoaNho();
     ph.confirmCoordination(P.admin, aid, { performedOn: TODAY, note: 'Cần họp CX với em' });
+    gv.sinhKetQuaMeeting(aid, sid);   // N206 Q2: Kết quả sinh khi Xếp lịch xong — dựng thẳng
     const phan = all('SELECT * FROM meeting_phan WHERE phoi_hop_id = ? ORDER BY phan', aid);
     let bpId = get('SELECT id FROM viec_bao_ph WHERE phoi_hop_id = ?', aid)?.id as number | undefined;
     if (!bpId) bpId = Number(conn.prepare(`INSERT INTO viec_bao_ph (student_id, nhan, han, trang_thai, tao_luc, phoi_hop_id) VALUES (?, 'Meeting CX', ?, 'mo', ?, ?)`).run(sid, addDays(TODAY, 4), new Date().toISOString(), aid).lastInsertRowid);

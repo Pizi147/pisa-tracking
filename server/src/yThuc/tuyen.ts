@@ -453,6 +453,11 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         for (const b of buocBaoPh(t, bpNguon, { khoa, ten: tenBp, tvvTen: r0.tvv_ten ?? null })) t.buoc.push({ ...b, cungLuc: song });
         continue;
       }
+      /* N206 Q7: Kết quả Progress chưa có việc TVV = chờ GV viết xong Báo cáo PH của HV → bước ○ của TVV (không phải việc GVCN). */
+      if (x.kind === 'bao_ph_tvv' && x.status === 'pending' && r0.a_kind === 'progress') {
+        t.buoc.push({ ...baoPhCho(t, { khoa, ten: tenBp, sau: 'sau Báo cáo PH của HV', tvvTen: r0.tvv_ten ?? null }), cungLuc: song });
+        continue;
+      }
       const lam = x.status === 'done' ? (x.performed_by ? [x.performed_by] : giuGvcn(x).ids) : [];
       const vx: ViecBuoc = { loai: 'phoi_hop', id: x.id };
       const tenB = coVai(ten, (giuGvcn(x) as { vaiTen?: string }).vaiTen, true);   // CV-M1 (PTA 02/12): tên do Quản trị đặt — thêm vai người giữ
@@ -507,7 +512,9 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         const nhanNd: NhanNd = ph === 'ket_qua' ? 'ket_qua' : 'ghi_chu';
         const nd = r ? [r.ngayGio ? `**Họp ${r.ngayGio}**` : null, r.kq].filter(Boolean).join('\n') || null : null;   // N156: mốc họp đậm
         if (!r) {
-          if (x.status === 'pending') t.buoc.push(buoc({ khoa: kp, ten: tenP, trangThai: 'cho', chiTiet: 'chờ GVCN xác nhận', ...giu, cungLuc: song }));
+          /* N206 Q2: Kết quả meeting sinh khi Xếp lịch họp xong — trước đó ○ "chờ xếp lịch họp". */
+          const xl = ph === 'ket_qua' ? phan.find((y) => y.phan === 'xep_lich' && y.tt !== 'bo') : null;
+          if (xl || x.status === 'pending') t.buoc.push(buoc({ khoa: kp, ten: tenP, trangThai: 'cho', chiTiet: xl ? 'chờ xếp lịch họp' : 'chờ GVCN xác nhận', ...giu, cungLuc: song }));
           continue;
         }
         const vm: ViecBuoc = { loai: 'meeting', id: r.id };
@@ -689,8 +696,10 @@ function dungChuyenLopLo(ids: number[], homNay: string, mon = true): TuyenNoi[] 
     const con = ts.filter((t) => t.buoc[0]?.trangThai !== 'bo');   // lệnh chưa huỷ
     const g = con[0] ?? ts[0];
     const dich = [...new Set(con.map((t) => t.dich).filter((d): d is string => !!d))];
+    /* N219 A3 (mục 6): số HV cùng cách đếm tên khung (`lenhDemHv`: lệnh chưa huỷ có Bàn giao = tuyến có bước Bàn giao). Lô không còn ai (khung đã dừng) → lệnh chưa huỷ. */
+    const soHv = con.filter((x) => x.buoc.some((b) => b.khoa === 'ban_giao')).length || con.length;
     const t: TuyenNoi = { ...g, loai: 'chuyen_lop_lo', khoa: String(neo), em: null, chiXem: false, buoc: [], lo: undefined, dich: null, tvv: null,
-      tieuDe: `Chuyển lớp · ${g.lop!.code}${dich.length ? ` → ${dich.length > 2 ? `${dich.length} lớp` : dich.join(', ')}` : ''} · ${con.length} HV` };
+      tieuDe: `Chuyển lớp · ${g.lop!.code}${dich.length ? ` → ${dich.length > 2 ? `${dich.length} lớp` : dich.join(', ')}` : ''} · ${soHv} HV` };
     const tat = con.flatMap((x) => x.buoc);
     const gop = (bs: BuocNoi[], o: Partial<BuocNoi> & { khoa: string }): BuocNoi => {
       const mo = bs.filter((b) => b.trangThai === 'dang' || b.trangThai === 'tam_dung');
@@ -880,6 +889,15 @@ export function viecMoCuaTuyen(keys: readonly KhoaTuyen[], mon = true): Map<stri
   return ra;
 }
 
+/** N220: người giữ / làm một bước + phụ trách chính, và khoá việc của các bước — hệ việc để mở bình luận. Bước ○ giữ theo VAI cả chi nhánh không tính (như `coMat`). */
+export function nguoiCuaTuyen(keys: readonly KhoaTuyen[]): { ids: number[]; viec: [string, number][] } {
+  const ts = dungLo(keys);
+  return {
+    ids: ts.flatMap((t) => [...(t.chinh?.id ? [t.chinh.id] : []), ...t.buoc.flatMap((b) => (b.vai && b.trangThai === 'cho' ? [] : [...b.ids, ...b.lam]))]),
+    viec: ts.flatMap((t) => t.buoc.flatMap((b) => (b.viec ? (b.viec.cung ?? [b.viec.id]).map((id): [string, number] => [b.viec!.loai, id]) : []))),
+  };
+}
+
 /** Tuyến người xem được (C3) — lô; tuyến ngoài quyền bị bỏ (đường panel: trường `tuyen` null). */
 export function dungTuyenLo(p: Principal, keys: readonly KhoaTuyen[]): Tuyen[] {
   return dungLo(keys).filter((t) => xemKhung(p, t)).map((t) => xuat(p, t));
@@ -902,17 +920,23 @@ export function dungTuyen(p: Principal, k: KhoaTuyen): Tuyen {
 }
 
 /**
+ * Cổng của đường chỉ xem (N152): người xem được khung tuyến + việc là việc của một bước trong chính tuyến đó. `docNd` = được đọc chữ tự do của CHÍNH việc đó
+ * (rà bảo mật N152) — khối chỉ đọc và bình luận qua tuyến (N218) cùng một luật.
+ */
+export function kiemViecQuaTuyen(p: Principal, k: KhoaTuyen, loai: unknown, id: number) {
+  const t = dungLo([k])[0];
+  if (!t || !xemKhung(p, t)) throw notFound('Không tìm thấy tuyến việc.');
+  const b = t.buoc.find((x) => x.viec?.loai === loai && x.viec?.id === id);
+  if (!b) throw notFound('Việc này không thuộc tuyến.');
+  const docNd = (t.em ? xemYThucHv(p, t.em.id) : false) || (conVaiO(p, t.cn) && (b.docRieng ? b.docRieng(p) : b.ids.includes(p.userId)));
+  return { t, b, docNd };
+}
+/**
  * N152 (chủ SP 07/12): `GET /tuyen/:loai/:khoa/viec/:vloai/:vid` — người xem được tuyến (CÙNG cổng `xemKhung` của `/tuyen`) mở việc của một bước: khối CHỈ ĐỌC.
  * Việc phải là việc của một bước trong chính tuyến đó (dựng lại tuyến, không tin web). Chữ tự do theo `coNoiDung` của bước. Không đổi quyền ghi (`requireDoc`).
  */
 export function xemViecQuaTuyen(p: Principal, k: KhoaTuyen, loai: unknown, id: number) {
-  const t = dungLo([k])[0];
-  if (!t || !xemKhung(p, t)) throw notFound('Không tìm thấy tuyến việc.');
-  const i = t.buoc.findIndex((b) => b.viec?.loai === loai && b.viec?.id === id);
-  if (i < 0) throw notFound('Việc này không thuộc tuyến.');
-  /* Rà bảo mật N152: chữ tự do của VIỆC theo quyền đọc nội dung của bước. */
-  const b = t.buoc[i];
-  const docNd = (t.em ? xemYThucHv(p, t.em.id) : false) || (conVaiO(p, t.cn) && (b.docRieng ? b.docRieng(p) : b.ids.includes(p.userId)));
+  const { t, b, docNd } = kiemViecQuaTuyen(p, k, loai, id);
   /* PTA soi #2719: panel chỉ đọc dựng CÙNG nội dung panel thường — tuyến đi kèm (như GET /tuyen, nội dung bước theo quyền `xuat`), không GET thứ hai. */
   return { ...xemGiaoViecChiDoc(p, b.viec!.loai, id, { ten: b.ten, docNd }), tuyen: kemCha(p, xuat(p, t)) };
 }
@@ -973,11 +997,13 @@ const XL_CUA_VI_PHAM = (v: string) => `(SELECT MAX(mv.measure_id) FROM measure_v
 export const tuyenTheoKhoa = (p: Principal, k: KhoaTuyen | null): Tuyen | null => { const t = k ? dungTuyenLo(p, [k])[0] ?? null : null; return t ? kemCha(p, t) : null; };
 export const tuyenCuaViec = (p: Principal, loai: LoaiViecTuyen, id: number): Tuyen | null => tuyenTheoKhoa(p, khoaCuaViec(loai, id));
 /** Khoá tuyến từ panel Trao đổi với PH đã đọc (`xemViecBaoPh`): lần xử lý / báo lại / tình hình đọc thẳng; việc sau Phối hợp cần lượt → một câu. */
-export function khoaBaoPh(v: { id: number; measureId: number | null; tinhHinhId: number | null; phoiHopId: number | null; boiCanh?: { xuLyId?: number | null }; chuyenLop?: { lenhId: number } | null }): KhoaTuyen | null {
+export function khoaBaoPh(v: { id: number; measureId: number | null; tinhHinhId: number | null; phoiHopId: number | null; boiCanh?: { xuLyId?: number | null }; chuyenLop?: { lenhId: number; neo?: number } | null }): KhoaTuyen | null {
   const xl = v.measureId ?? v.boiCanh?.xuLyId ?? null;
   if (xl) return { loai: 'vi_pham', khoa: String(xl) };
   if (v.tinhHinhId) return { loai: 'tinh_hinh', khoa: String(v.tinhHinhId) };
-  if (!v.phoiHopId && v.chuyenLop) return { loai: 'chuyen_lop', khoa: String(v.chuyenLop.lenhId) };   // LPB-0
+  /* LPB-0 · N219 A3 (mục 6, [XM] #2883): tuyến KHUNG của lần chuyển (khoá = lệnh nhỏ nhất của lô, như `viecChinhLenh`) — cùng tuyến panel vẽ, không dựng tuyến riêng một em. */
+  if (!v.phoiHopId && v.chuyenLop) return { loai: 'chuyen_lop_lo', khoa: String(v.chuyenLop.neo ?? (db().prepare(`SELECT MIN(y.id) AS neo FROM lenh_chuyen_lop x
+      JOIN lenh_chuyen_lop y ON y.lop_nguon_id = x.lop_nguon_id AND y.ngay_ra_lenh = x.ngay_ra_lenh WHERE x.id = ?`).get(v.chuyenLop.lenhId) as any)?.neo ?? v.chuyenLop.lenhId) };
   return v.phoiHopId ? khoaCuaViec('phoi_hop', v.phoiHopId) : null;
 }
 

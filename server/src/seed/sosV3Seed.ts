@@ -52,8 +52,8 @@ export function buildSosV3Demo(ctx: BuildCtx): { students: number; cases: number
 
   const activeTeacher = (skill: string | null): Principal => {
     const row = (skill
-      ? conn.prepare(`SELECT user_id AS id FROM teacher_assignments WHERE class_id = ? AND skill = ? AND status = 'active' LIMIT 1`).get(classId, skill)
-      : conn.prepare(`SELECT user_id AS id FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active' LIMIT 1`).get(classId)) as any;
+      ? conn.prepare(`SELECT user_id AS id FROM teacher_assignments WHERE class_id = ? AND skill = ? AND status = 'active' ORDER BY id LIMIT 1`).get(classId, skill)
+      : conn.prepare(`SELECT user_id AS id FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active' ORDER BY id LIMIT 1`).get(classId)) as any;
     return row ? loadPrincipal(row.id) : admin;
   };
   const gvcn = activeTeacher(null);
@@ -106,7 +106,7 @@ export function buildSosV3Demo(ctx: BuildCtx): { students: number; cases: number
   };
   /* PR-SOS: Quản lý chi nhánh (duyệt / từ chối thẻ) — không có thì Quản trị. */
   const qlRow = conn.prepare(`SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id
-    WHERE r.key = 'manager' AND u.full_name = 'Nguyễn Khánh Vy' LIMIT 1`).get() as any;
+    WHERE r.key = 'manager' AND u.full_name = 'Nguyễn Khánh Vy' ORDER BY u.id LIMIT 1`).get() as any;
   const quanLy = qlRow ? loadPrincipal(qlRow.id) : admin;
   const theKtd = (caseId: number) => (conn.prepare(`SELECT id FROM yeu_cau_duyet WHERE loai = 'khong_theo_doi' AND doi_tuong_id = ? AND trang_thai = 'cho'`).get(caseId) as any).id as number;
   /** Xác nhận PA theo quy chế đầu tiên còn chờ của Case. */

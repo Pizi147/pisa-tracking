@@ -2,7 +2,7 @@
  * PHÉP KIỂM BPXL-1 (N57, chủ SP 20/11) — vai Chuyên viên Xếp lịch (`scheduler`): xếp / dời MT và lịch lớp thường; chỉ xem phần còn lại; không bị giao việc.
  *  BX-0 seed đúng 6 quyền, không quyền cấm · BX-1 migrate prBpxl: DB chưa có vai → vai + quyền, lần hai không đổi · BX-2 phạm vi (MB / toàn hệ thống)
  *  · BX-3 xếp / dời MT (chi nhánh mình được, chi nhánh khác 403) · BX-4 lịch lớp thường được, FT 403 · BX-5 khoá cuối tuần N15 như Admin (hỏi trước)
- *  · BX-6 từng đường sửa điểm / HV / chuyển lớp / Case / Ý thức / khôi phục lượt đã có điểm (N63 ②) / Phân tích → 403 · BX-7 /my-work rỗng, điều hướng, Tổng quan MT.
+ *  · BX-6 từng đường sửa điểm / HV / chuyển lớp / Case / Ý thức / khôi phục lượt đã có điểm (N63 ②) / Phân tích → 403 · BX-7 /my-work rỗng, điều hướng, Tổng quan MT · N218-1..3 bảng Test + SOS mọi CN (chỉ bảng này), danh sách Case 403.
  */
 export async function runPrBpxlTests(t: any) {
   const { check, checkAsync, assert, conn, P, classId } = t;
@@ -10,7 +10,7 @@ export async function runPrBpxlTests(t: any) {
   const { migratePrBpxl } = await import('../migrate/prBpxl.ts');
   const { ROLE_PERMISSIONS } = await import('../seed/data.ts');
   const { loadPrincipal, can, duocSuaLichLop } = await import('../permissions.ts');
-  const { PERMISSIONS } = await import('../../../shared/domain/index.ts');
+  const { PERMISSIONS, chiNhanhPhanTich } = await import('../../../shared/domain/index.ts');
   const intake: any = await import('../classes/intake.ts');
   const week: any = await import('../platform/week.ts');
   const svc: any = await import('../fasttrack/attempts.ts');
@@ -196,8 +196,9 @@ export async function runPrBpxlTests(t: any) {
         ['POST', `/students/${emMb}/transfer`, { toClassId: toi, lyDo: 'BPXL thử' }],
         ['POST', '/cases/report', { studentId: emMb, summary: 'BPXL thử báo Case' }],
         ['POST', '/violations', { studentId: emMb, category: 'khac', description: 'BPXL thử', occurredOn: '2026-09-14' }],
-        ['GET', '/phan-tich/tong-hop'],
         ['GET', '/phan-tich/giao-vien'],
+        ['GET', '/phan-tich/ket-qua-thi'],
+        ['GET', '/phan-tich/hieu-qua-pa'],
       ];
       const sai: string[] = [];
       for (const [m, u, b] of duong) {
@@ -214,16 +215,157 @@ export async function runPrBpxlTests(t: any) {
       assert(w.status === 200 && !(w.json.dong ?? []).length && !(w.json.groups ?? []).length && w.json.summary.mine === 0, `my-work: ${w.status} ${JSON.stringify(w.json?.summary)}`);
       const s = await goi('GET', '/demo/session', ck);
       const n = s.json?.nav ?? {};
-      assert(n.trangDauTest && !n.overview && n.test && n.testPlan && n.students && n.work && !n.analysis && !n.tutor && !n.admin && !n.workApprove && !n.workChamDiem,
+      assert(n.trangDauTest && !n.overview && n.test && n.testPlan && n.students && n.work && n.analysis && n.chiTestSos && !n.tutor && !n.admin && !n.workApprove && !n.workChamDiem,
         `nav: ${JSON.stringify(n)}`);
       const dh: any = await import('../../../shared/domain/dieuHuong.ts');
       const keys = dh.khuVucHienThi(n).map((k: any) => k.key).join();
-      assert(keys === 'test,hoc-vien,cong-viec', keys);
+      assert(keys === 'test,hoc-vien,cong-viec,phan-tich', keys);
       const tq = await goi('GET', `/tong-quan/mock-test?branchId=${MB}`, ck);
       /* BPXL-2: nhánh BPXL — "Bài chưa có điểm" thật (nợ điểm FT), "Chưa xếp lịch MT" cộng ở Kế hoạch Test (null ở đây). */
       assert(tq.status === 200 && tq.json?.chuaXepLich === null && typeof tq.json.oChuaNhap.so === 'number' && !!tq.json.lopCo, `tong-quan/mock-test: ${tq.status} ${tq.json?.error}`);
       const kh = await goi('GET', '/ke-hoach-test/lop', ck);
       assert(kh.status === 200, `Kế hoạch Test: ${kh.status} ${kh.json?.error}`);
+    });
+
+    /* N218 (chủ SP 13/12): BPXL xem bảng Test + SOS MỌI chi nhánh; web mặc định chi nhánh mình. */
+    const CP = cn('CP');
+    const sos = (q: string, ckX = ck) => goi('GET', `/phan-tich/tong-hop?ct=ft&tu=2026-01-01&den=2026-12-31&theo=cn${q}`, ckX);
+    const khoaCua = async (q: string, ckX = ck) => { const r = await sos(q, ckX); assert(r.status === 200, `${q}: ${r.status} ${r.json?.error}`); return r.json.hang.map((h: any) => h.khoa).sort().join(); };
+
+    await checkAsync('N218-1 · BPXL MB: bảng Test + SOS mọi CN (= Quản trị), lọc CN khác có lượt, ô mở danh sách KHÔNG điểm (N77); lớp của CN khác có trong ô Lớp', async () => {
+      const ckQt = await vao(P.admin.userId);
+      const [cuaToi, qt] = [await khoaCua(''), await khoaCua('', ckQt)];
+      assert(cuaToi === qt && cuaToi.includes(`cn:${CP}`) && cuaToi.includes(`cn:${MB}`), `BPXL ${cuaToi} · QT ${qt}`);
+      assert(await khoaCua(`&branchId=${CP}`) === `cn:${CP}`, 'lọc CP');
+      const o = await goi('GET', `/phan-tich/tong-hop/o?ct=ft&tu=2026-01-01&den=2026-12-31&theo=cn&branchId=${CP}&khoa=tong&cot=luot`, ck);
+      assert(o.status === 200 && o.json.n > 0 && o.json.rows.length === o.json.n && o.json.rows.every((x: any) => x.title && x.sub), `ô lượt CP: ${o.status} ${o.json?.error ?? o.json?.n}`);
+      /* N77 "ẩn điểm, chỉ lịch" — mọi chi nhánh, cả CN mình: ô lượt, ô SOS, ô kỹ năng (đếm HV), ô lớp thường không trả điểm / band / overall. */
+      const CO_DIEM = /"(luotDiem|baiThuong|diemHv|diemCase|ovr|overall|band|kyVong|nguong)":/;
+      const oO = (q: string, k = ck) => goi('GET', `/phan-tich/tong-hop/o?tu=2026-01-01&den=2026-12-31&theo=cn&khoa=tong&${q}`, k);
+      for (const q of ['ct=ft&cot=luot', `ct=ft&cot=luot&branchId=${MB}`, 'ct=ft&cot=sos1', 'ct=ft&cot=kn:reading', 'ct=thuong&cot=luot']) {
+        const r = await oO(q);
+        assert(r.status === 200 && !CO_DIEM.test(JSON.stringify(r.json)), `${q}: ${r.status} ${JSON.stringify(r.json).match(CO_DIEM)?.[0] ?? r.json?.error}`);
+      }
+      assert((await oO('ct=ft&cot=sos1')).json.rows.every((x: any) => x.sub.endsWith('SOS 1')), 'ô SOS 1: mức SOS ở dòng');
+      assert(CO_DIEM.test(JSON.stringify((await oO('ct=ft&cot=luot', ckQt)).json)), 'Quản trị vẫn thấy điểm');
+      /* N57: dòng HV ngoài chi nhánh gán không link hồ sơ, HV thuộc chi nhánh mình vẫn có — kể cả khi lọc "Tất cả". Đối chiếu từng dòng với `can`. */
+      const goc = loadPrincipal(idMb);
+      for (const q of ['', `&branchId=${CP}`, `&branchId=${MB}`]) {
+        const rows = (await oO(`ct=ft&cot=luot${q}`)).json.rows as any[];
+        const sai = rows.filter((x) => !!x.href !== can(goc, PERMISSIONS.ATTEMPT_VIEW, { studentId: one('SELECT student_id s FROM assessment_attempts WHERE id = ?', x.id).s }));
+        assert(rows.length > 0 && !sai.length, `link hồ sơ "${q}": ${sai.length}/${rows.length} dòng sai`);
+        const coLink = rows.filter((x) => x.href).length;
+        assert(q.endsWith(`=${CP}`) ? coLink === 0 : q ? coLink > 0 : coLink > 0 && coLink < rows.length, `"${q}": ${coLink}/${rows.length} dòng có link`);
+      }
+      assert(((await oO('ct=ft&cot=luot', ckQt)).json.rows as any[]).every((x) => x.href), 'Quản trị: mọi dòng có link');
+      const lop = await goi('GET', `/ref/classes?muc=test-sos&branchId=${CP}&kieu=khoang&tu=2026-01-01&den=2026-12-31`, ck);
+      assert(lop.status === 200 && lop.json.some((c: any) => c.id === CP_FT), `ô Lớp CP: ${lop.status} ${lop.json?.length}`);
+    });
+
+    await checkAsync('N218-2 · chỉ mở bảng này: danh sách Case 403, ô Lớp thường (không muc) vẫn theo CN gán, Lịch / HV CP không nới', async () => {
+      const x = await goi('GET', `/phan-tich/tong-hop/o?ct=ft&tu=2026-01-01&den=2026-12-31&theo=cn&khoa=tong&cot=case`, ck);
+      assert(x.status === 403, `danh sách Case: ${x.status} ${x.json?.error}`);
+      const hvCase = await goi('GET', `/phan-tich/tong-hop/o?ct=ft&tu=2026-01-01&den=2026-12-31&theo=cn&khoa=tong&cot=hvCoCase&branchId=${MB}`, ck);
+      assert(hvCase.status === 403, `HV có Case: ${hvCase.status} ${hvCase.json?.error}`);
+      const bang = (await sos('')).json;
+      assert(bang.tongKhongCase === true && bang.hang.every((h: any) => h.khongCase === true), 'BPXL: ô Case không bấm được');
+      const lop = await goi('GET', `/ref/classes?branchId=${CP}`, ck);
+      assert(lop.status === 200 && lop.json.length === 0, `ô Lớp CP không muc: ${lop.json?.length}`);
+      const hv = await goi('GET', `/students/${emCp}`, ck);
+      assert(hv.status === 403 || hv.status === 404, `HV CP: ${hv.status}`);
+    });
+
+    await checkAsync('N218-3 · Admin / Lead TVV chi nhánh MB: chỉ CN mình phụ trách, lọc CN khác rỗng; TVV 403', async () => {
+      for (const role of ['office_admin', 'lead_consultant'] as const) {
+        seq += 1;
+        const id = accounts.createAccount(P.admin, { email: `n218.${seq}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-n218', fullName: `Thử N218 ${seq}`, roles: [{ role, branches: ['MB'] }] }).userId;
+        const k = await vao(id);
+        assert(await khoaCua('', k) === `cn:${MB}`, `${role}: ${await khoaCua('', k)}`);
+        assert(await khoaCua(`&branchId=${CP}`, k) === '', `${role} lọc CP`);
+        const o = await goi('GET', `/phan-tich/tong-hop/o?ct=ft&tu=2026-01-01&den=2026-12-31&theo=cn&khoa=tong&cot=case`, k);
+        assert(o.status === 200, `${role} danh sách Case: ${o.status} ${o.json?.error}`);
+      }
+      seq += 1;
+      const tvv = accounts.createAccount(P.admin, { email: `n218.${seq}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-n218', fullName: 'Thử N218 TVV', roles: [{ role: 'consultant', branches: ['MB'] }] }).userId;
+      const r = await sos('', await vao(tvv));
+      assert(r.status === 403, `TVV: ${r.status}`);
+    });
+
+    /* PTA 14/12: người kiêm vai — bảng mọi CN; danh sách Case lọc theo phạm vi Phân tích thật (không 403), CN ngoài phạm vi chỉ có số. */
+    await checkAsync('N218-5 · kiêm BPXL + Lead TVV MB: "Tất cả" trả Case của riêng MB; CP 403, ô CP không bấm được, không điểm', async () => {
+      seq += 1;
+      const id = accounts.createAccount(P.admin, { email: `n218.${seq}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-n218', fullName: 'Thử N218 kiêm', roles: [{ role: 'scheduler', branches: ['MB'] }, { role: 'lead_consultant', branches: ['MB'] }] }).userId;
+      const k = await vao(id);
+      const bang = (await sos('', k)).json;
+      const hang = new Map<string, any>(bang.hang.map((h: any) => [h.khoa, h]));
+      assert(hang.get(`cn:${CP}`)?.khongCase === true && !hang.get(`cn:${MB}`)?.khongCase && bang.tongKhongCase === true, `cờ ô Case: ${JSON.stringify(bang.hang.map((h: any) => [h.khoa, h.khongCase]))}`);
+      const ds = (q: string, k2 = k) => goi('GET', `/phan-tich/tong-hop/o?ct=ft&tu=2026-01-01&den=2026-12-31&theo=cn&khoa=tong${q}`, k2);
+      for (const cot of ['case', 'hvCoCase']) {
+        const [tatCa, mb, cp] = [await ds(`&cot=${cot}`), await ds(`&cot=${cot}&branchId=${MB}`), await ds(`&cot=${cot}&branchId=${CP}`)];
+        assert(tatCa.status === 200 && mb.status === 200 && cp.status === 403, `${cot}: Tất cả ${tatCa.status}, MB ${mb.status}, CP ${cp.status}`);
+        const ids = (r: any) => r.json.rows.map((x: any) => x.id).join();
+        assert(mb.json.n > 0 && ids(tatCa) === ids(mb), `${cot}: Tất cả ${tatCa.json.n} · MB ${mb.json.n}`);
+      }
+      /* G-10 ở "Tất cả": ô Case nào BẤM được (dòng / Tổng không `khongCase`) thì danh sách dài đúng bằng số trên ô; dòng gộp hai chi nhánh không bấm được. */
+      let soO = 0;
+      for (const theo of ['cn', 'tuan', 'dot']) {
+        const b = (await goi('GET', `/phan-tich/tong-hop?ct=ft&tu=2026-01-01&den=2026-12-31&theo=${theo}`, k)).json;   // `sos` đã kèm theo=cn
+        const dong = [...b.hang.flatMap((h: any) => [h, ...(h.con ?? [])]), { khoa: 'tong', o: b.tong, khongCase: b.tongKhongCase }];
+        assert(b.tongKhongCase === true, `${theo}: ô Tổng gộp CP + MB không bấm được`);
+        for (const h of dong.filter((x: any) => !x.khongCase)) for (const cot of ['case', 'hvCoCase']) {
+          if (!h.o[cot]) continue;
+          const r = await goi('GET', `/phan-tich/tong-hop/o?ct=ft&tu=2026-01-01&den=2026-12-31&theo=${theo}&khoa=${encodeURIComponent(h.khoa)}&cot=${cot}`, k);
+          assert(r.status === 200 && r.json.rows.length === h.o[cot], `${theo} ${h.khoa} ${cot}: ô ${h.o[cot]} · danh sách ${r.json.rows?.length} (${r.status})`);
+          soO += 1;
+        }
+      }
+      assert(soO > 0, 'không có ô Case nào bấm được để so');
+      const luotCp = await ds(`&cot=luot&branchId=${CP}`);
+      assert(luotCp.status === 200 && !JSON.stringify(luotCp.json).includes('luotDiem'), `ô lượt CP: ${luotCp.status}`);
+      assert(JSON.stringify((await ds(`&cot=luot&branchId=${MB}`)).json).includes('luotDiem'), 'CN mình (Lead TVV) vẫn thấy điểm');
+    });
+
+    /* N220 thay lối phụ N218 `?tuyen=`: một cổng theo hệ việc. BPXL chỉ xem được khung tuyến (không việc nào trong hệ) thì vẫn 403. */
+    await checkAsync('N220 (thay N218-4) · BPXL ngoài hệ 403 (tham số ?tuyen= bị bỏ qua); theo dõi việc chính SOS → bình luận Phối hợp được nhưng không mở khối việc; "@" ở việc X không mở việc đứng lẻ Y', async () => {
+      const ty: any = await import('../yThuc/tuyen.ts');
+      xoaNho();
+      const tuyen = ty.dungTuyenLo(loadPrincipal(idMb), all(`SELECT 'chuyen_lop' AS loai, CAST(id AS TEXT) AS khoa FROM lenh_chuyen_lop`));
+      const ds: { loai: string; id: number; tuyen: string }[] = [];
+      for (const tu of tuyen) for (const b of tu.buoc) {
+        if (b.viec?.xem && (b.viec.loai === 'ban_giao' || b.viec.loai === 'bao_ph') && !ds.some((x) => x.loai === b.viec.loai && x.id === b.viec.id)) ds.push({ loai: b.viec.loai, id: b.viec.id, tuyen: b.viec.xem });
+      }
+      assert(ds.some((x) => x.loai === 'ban_giao') && ds.some((x) => x.loai === 'bao_ph'), `seed: cần bước Bàn giao và Trao đổi với PH chỉ xem (${ds.map((x) => x.loai)})`);
+      for (const x of ds) {
+        const r = await goi('GET', `/binh-luan/${x.loai}/${x.id}?tuyen=${x.tuyen}`, ck);
+        assert(r.status === 403, `${x.loai}:${x.id} qua tuyến: ${r.status} ${r.json?.error ?? JSON.stringify(r.json).slice(0, 80)}`);
+      }
+      /* Phối hợp SOS: BPXL theo dõi việc chính "SOS · {HV}" = người trong hệ → bình luận được (N220 thay N57 / N63 ⑤ ở phần bình luận), nội dung việc vẫn 403. */
+      const { laViecTvvBaoPh } = await import('../../../shared/domain/sos.ts');   // dòng nguồn của TVV không phải việc `phoi_hop` (400)
+      const ph = all(`SELECT id, attempt_id a, kind FROM sos_coordination_actions WHERE status = 'pending' AND kind NOT LIKE 'meeting%' ORDER BY id`).find((x) => !laViecTvvBaoPh(x.kind));
+      const ckAll = await vao(idAll);
+      try {
+        conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, luc) VALUES ('sos', ?, ?, 'tay', ?)`).run(ph.a, idAll, new Date().toISOString());
+        xoaNho();
+        const khung = await goi('GET', `/tuyen/phoi_hop/${ph.a}`, ckAll);
+        assert(khung.status === 200, `khung tuyến SOS: ${khung.status} ${khung.json?.error}`);
+        const [r, khoi] = [await goi('GET', `/binh-luan/phoi_hop/${ph.id}`, ckAll), await goi('GET', `/giao-viec/phoi_hop/${ph.id}`, ckAll)];
+        assert(r.status === 200 && khoi.status === 403, `bình luận ${r.status} ${r.json?.error ?? ''} · khối việc ${khoi.status}`);
+      } finally { conn.prepare('DELETE FROM viec_theo_doi WHERE user_id = ?').run(idAll); }
+      /* "@" ở Bàn giao X → vào Theo dõi X, đọc X; Trao đổi với PH không cùng việc chính vẫn 403. */
+      const x = ds.find((v) => v.loai === 'ban_giao')!; /* Bàn giao là việc chung của lớp nguồn: Y phải thuộc lớp nguồn KHÁC mới ngoài hệ. */
+      const y = ds.find((v) => v.loai === 'bao_ph' && one(`SELECT l.lop_nguon_id n FROM viec_bao_ph b JOIN lenh_chuyen_lop l ON l.id = b.lenh_chuyen_id WHERE b.id = ?`, v.id)?.n !== x.id)!;
+      assert(y, `seed: cần Trao đổi với PH của lớp nguồn khác lớp ${x.id}`);
+      const truoc = one('SELECT COALESCE(MAX(id), 0) i FROM viec_binh_luan').i as number;
+      try {
+        const g = await goi('POST', `/binh-luan/${x.loai}/${x.id}`, await vao(P.admin.userId), { noiDung: 'N218 nhắc', nhac: [idAll] });
+        assert(g.status === 200, `admin "@": ${g.status} ${g.json?.error}`);
+        xoaNho();
+        const [rx, ry] = [await goi('GET', `/binh-luan/${x.loai}/${x.id}`, ckAll), await goi('GET', `/binh-luan/${y.loai}/${y.id}`, ckAll)];
+        assert(rx.status === 200 && ry.status === 403, `X ${rx.status} ${rx.json?.error ?? ''} · Y ${ry.status}`);
+      } finally {
+        conn.prepare('DELETE FROM viec_binh_luan WHERE id > ?').run(truoc);
+        conn.prepare('DELETE FROM viec_theo_doi WHERE user_id = ?').run(idAll);
+      }
     });
 
     /* ---------------------------------------------------------------- PTA rà #1923 */
@@ -372,6 +514,14 @@ export async function runPrBpxlTests(t: any) {
       assert(e === HOI || JSON.stringify(kq ?? {}).includes(HOI), `hàng loạt: ${e} ${JSON.stringify(kq)?.slice(0, 200)}`);
       assert(loi(() => sEx.themSEx(mb, { studentId: a.sid, tuan: '2026-09-14' })) === HOI, 'thêm S Ex');
     }));
+
+    await checkAsync('N218-6 · web: kiêm BPXL + vai khác một CN vẫn chọn được mọi CN ở Test + SOS (mặc định CN mình); ngoài phạm vi vai kia ẩn khối PA; tab khác bỏ chọn', () => {
+      const xl = { role: 'scheduler', branchId: 1 }, lead = { role: 'lead_consultant', branchId: 1 };
+      const f = (o: Partial<Parameters<typeof chiNhanhPhanTich>[0]>) => { const r = chiNhanhPhanTich({ vai: [xl, lead], chiTestSos: false, tabSos: true, nhieuCn: false, cn: null, macDinh: null, ...o }); return `${r.branchId} ${r.moiCn} ${r.anPhanRieng}`; };
+      const ra = [f({}), f({ cn: '3' }), f({ cn: 'all' }), f({ tabSos: false, cn: '3' }), f({ vai: [xl], chiTestSos: true }),
+        f({ vai: [xl, { role: 'manager', branchId: null }], cn: '3' }), f({ vai: [lead], cn: '3' })].join(' | ');
+      assert(ra === '1 true false | 3 true true | null true true | null false false | 1 true true | 3 true false | 3 false false', ra);
+    });
 
     await checkAsync('BX-16 · đăng ký vai Chuyên viên Xếp lịch (không chi nhánh) → chờ duyệt, chưa có vai', async () => {
       const email = `bpxl.dk${accounts.EMAIL_SUFFIX}`;

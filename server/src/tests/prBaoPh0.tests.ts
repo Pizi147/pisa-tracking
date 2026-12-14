@@ -86,7 +86,7 @@ export async function runPrBaoPh0Tests(t: any) {
     assert(nguon(tf.id).status === 'pending' && get('SELECT trang_thai AS t FROM viec_bao_ph WHERE id = ?', v.id).t === 'mo', 'Khôi phục → cả hai mở lại');
   }));
 
-  check('BP0-2 · số việc: GVCN thêm Trao đổi gia đình → GVCN +1 việc chính SOS (N91 — GVCN hết việc con), TVV +1; TVV bỏ → TVV −1; sửa điểm gỡ nguồn → việc "Đã bỏ" lý do hệ thống', () => thu('bp2', () => {
+  check('BP0-2 · số việc: GVCN thêm Trao đổi gia đình → GVCN không thêm việc (N206 Q3: GVCN hết việc con → việc chính chỉ ở Đang theo dõi), TVV +1; TVV bỏ → TVV −1; sửa điểm gỡ nguồn → việc "Đã bỏ" lý do hệ thống', () => thu('bp2', () => {
     const l = get(`SELECT a.id, a.student_id, s.consultant_user_id AS tvv, a.attempt_no,
         (SELECT ta.user_id FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.is_core = 1 AND ta.status = 'active' WHERE e.student_id = s.id AND e.status = 'active' LIMIT 1) AS gvcn
       FROM assessment_attempts a JOIN students s ON s.id = a.student_id AND s.archived_at IS NULL AND s.consultant_user_id IS NOT NULL
@@ -110,7 +110,7 @@ export async function runPrBaoPh0Tests(t: any) {
     xoaNho(); assert(tq.tongQuanTvv(pT).baoPh.tong === kpi0 + 1, `KPI Trao đổi với PH đúng hạn không đếm việc nguồn Phối hợp: ${kpi0} → ${tq.tongQuanTvv(pT).baoPh.tong}`);
     assert(get(`SELECT 1 AS c FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND user_id = ?`, v.id, luot.gvcn), 'GVCN thêm → theo dõi');
     /* N91 (chủ SP 30/11): GVCN đã xác nhận hết việc của mình, lượt còn việc TVV → GVCN có MỘT dòng việc chính "SOS · {HV}" (không phải việc Trao đổi gia đình). */
-    assert(khoa(pG).size === g0 + 1 && khoa(pG).has(`sos_cha:${luot.id}`) && khoa(pT).size === t0 + 1, `số việc GVCN ${g0}→${khoa(pG).size}, TVV ${t0}→${khoa(pT).size}`);
+    assert(khoa(pG).size === g0 && !khoa(pG).has(`sos_cha:${luot.id}`) && khoa(pT).size === t0 + 1, `số việc GVCN ${g0}→${khoa(pG).size}, TVV ${t0}→${khoa(pT).size}`);
     bp.boViecBaoPh(pT, v.id, { lyDo: 'not_needed' });
     assert(khoa(pT).size === t0, 'TVV bỏ → về số cũ');
     bp.khoiPhucViecBaoPh(pT, v.id);
@@ -130,7 +130,7 @@ export async function runPrBaoPh0Tests(t: any) {
     const m = ph.addCoordination(pG, tf.attempt_id, { kind: 'cx_meeting_family' });
     ph.confirmCoordination(pG, m.id, { performedOn: TODAY, note: 'GVCN xác nhận họp gia đình với CX.' });
     assert(!get('SELECT 1 AS c FROM viec_bao_ph WHERE phoi_hop_id = ?', m.id), 'C8: còn sinh Trao đổi với PH sau Meeting');
-    assert((get('SELECT COUNT(*) AS n FROM meeting_phan WHERE phoi_hop_id = ?', m.id).n) === 2, 'Meeting còn đủ hai phần');
+    assert((get(`SELECT COUNT(*) AS n FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'xep_lich'`, m.id).n) === 1, 'Meeting còn phần Xếp lịch họp (Kết quả sinh khi xếp lịch xong — N206 Q2)');
     /* Em không TVV: việc TVV về Head (không GVCN). */
     const v = get('SELECT id FROM viec_bao_ph WHERE phoi_hop_id = ?', tf.id);
     conn.prepare('UPDATE students SET consultant_user_id = NULL WHERE id = ?').run(tf.student_id);

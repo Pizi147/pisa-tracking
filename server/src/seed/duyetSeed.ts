@@ -107,7 +107,7 @@ export function buildDuyetDemo(ctx: BuildCtx): { the: number } {
   if (cd) deXuat(vy, cd.id, 'Tutor Speaking 4 buổi, ghép nhóm hai HV');
 
   // (e) Đề xuất PA của em đã kết thúc học → Case đóng hệ thống → thẻ tự đóng (D15)
-  const lr = conn.prepare(`SELECT user_id AS id FROM teacher_assignments WHERE class_id = ? AND skill = 'listening' AND status = 'active' LIMIT 1`)
+  const lr = conn.prepare(`SELECT user_id AS id FROM teacher_assignments WHERE class_id = ? AND skill = 'listening' AND status = 'active' ORDER BY id LIMIT 1`)
     .get(classId) as any;
   if (lr) {
     const ten = 'Ngô Thanh Tùng';

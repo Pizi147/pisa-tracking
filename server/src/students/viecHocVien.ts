@@ -4,7 +4,7 @@ import { CHU_DA_XONG, CHU_THEM_PA, HAN_GAN_NGAY, PERMISSIONS, hanBanGiao, kyGhiK
 import { bangLop, boVaiCx, can, coVaiCx, isCoreTeacherOf, lopCnHet30, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays, diffDays } from '../util.ts';
-import type { EmYThuc } from '../yThuc/trangThai.ts';
+import { nguoiGiuYThuc, type EmYThuc } from '../yThuc/trangThai.ts';
 import { viecBuocTiep } from '../loTrinh/buocTiep.ts';
 import { chuViecTvv, laLeadTvv, tvvCuaEm } from '../worklist/viecTvv.ts';
 /** VAI-0: loại việc của phía TVV (Lead TVV giữ khi em chưa có TVV). */
@@ -15,7 +15,6 @@ import { mtLichSuChuaNhap } from '../cham/canCham.ts';
 import type { SauThiEm } from '../loTrinh/thiThat.ts';
 import { duongHoSoHocVien, hanKqThiThat, quaHanBaoPh } from '../../../shared/domain/index.ts';
 import { dongPhoiHopTheoViec, nguoiGiuPhoiHop } from '../yThuc/phoiHop.ts';
-import { dongChaCongViec } from '../yThuc/sosCha.ts';
 import { viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
 import { dongViecGiao, viecGiaoChoToi } from '../worklist/giaoViec.ts';
 import { kem, type Bien } from '../../../shared/i18n/index.ts';
@@ -183,15 +182,12 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   if (lopPh.length) {
     const giaoPh: any[] = [];   // GV-1: Phối hợp đã giao — cùng câu, đứng tên người được giao
     /* YT-3 (N91 một mô hình): mỗi việc con của GVCN MỘT dòng, CÙNG khoá việc con của Công việc (`phoi_hop_viec:{id}`) → panel việc con khung chung. */
-    const luotCoCon = new Set<number>();   // lượt có việc con của người giữ lớp — việc chính không đếm thêm (như `donViDem` của Công việc)
-    const luotNguoiCu = new Set<number>();   // N83: lượt có việc con quá hạn của GVCN cũ (như `luotConNguoiCu` Công việc)
     const dongPh = dongPhoiHopTheoViec(lopPh, sid, giuLop ? giaoPh : undefined, { cuTu: addDays(today, -30) });
     const giu = nguoiGiuPhoiHop<-2 | null>(dongPh, today);
     for (const l of dongPh) for (const e of l.em) {
       const u = giu(l, e, l.classId === n.lopId && giuLop ? -2 : null);
       if (u == null || (!giuLop && u !== p.userId)) continue;   // GVCN lớp khác: chỉ việc mình giữ lúc hạn
       for (const r of e.viec) {
-        (u === -2 ? luotCoCon : luotNguoiCu).add(r.ph_id);
         const v = dongViecGiao(r, today, u === -2 ? p.userId : u, true);
         ds.push({ key: v.key, loai: 'phoi-hop-sos', chu: l.ten, kyNang: null, caseId: null, paId: null, viecId: r.id,
           han: v.due, tone: 'info', nguoiId: u, nut: 'Mở', mo: { loai: 'tab', tab: 'y-thuc', sub: 'phoi-hop' } });
@@ -202,12 +198,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
       ds.push({ key: v.key, loai: 'phoi-hop-sos', chu: v.tieuDe.split(' · ')[0], kyNang: null, caseId: null, paId: null, viecId: r.id,
         han: v.due, tone: 'info', nguoiId: r.phu_trach_id, nut: 'Mở', mo: { loai: 'tab', tab: 'y-thuc', sub: 'phoi-hop' } });
     }
-    /* N91: việc chính "SOS · {HV}" — CÙNG hàm / khoá với Công việc (`sos_cha:{lượt}`), chỉ khi người giữ lớp hết việc con của mình (YT-3 rà PTA (3)) và lượt không
-       còn việc con quá hạn của GVCN cũ (N83, như Công việc — rà PTA (5)). +1 câu. */
-    if (giuLop) for (const c of dongChaCongViec([n.lopId!], true).filter((x) => x.studentId === sid && !luotCoCon.has(x.attemptId) && !luotNguoiCu.has(x.attemptId))) {
-      ds.push({ key: `sos_cha:${c.attemptId}`, loai: 'phoi-hop-sos', ...kem('SOS · {ten}', { ten: c.ten }), kyNang: null, caseId: null, paId: null,
-        han: c.han, tone: 'info', nguoiId: -2, nut: 'Mở', mo: { loai: 'tab', tab: 'y-thuc', sub: 'phoi-hop' } });
-    }
+    /* N206 Q3 (chủ SP 11/12): việc chính "SOS · {HV}" không còn dòng một mình khi người giữ hết việc con — như Công việc (chỉ ở Đang theo dõi). */
   }
   /* P1-04 (B2-07): Trao đổi với PH về vi phạm / tình hình / sau Meeting CX — CÙNG hàm Công việc (`viecBaoPhCuaToi`: người giữ TVV của em → GVCN / QL), khoá `bao-ph:{id}`.
      `tatCa`: QL thấy cả việc TVV giữ (dòng "người khác"). Người xem không giữ được việc này (GV) → 0 câu; còn lại +1 câu. */
@@ -236,17 +227,19 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   }
   /* Ý thức: bắt buộc xử lý, chưa có đề xuất chờ duyệt → GVCN (`mywork.ts` 5b). */
   const em = n.yThuc;
+  /* N219 A3: người giữ việc Ý thức — CÙNG hàm Công việc (`nguoiGiuYThuc`: quá hạn / em rời lớp gốc trước hạn / Head làm thay); không khoá = GVCN hôm nay. */
+  const giuYt = em && !em.tamDung && em.gvcnId && (em.soBatBuoc > 0 || em.daDuyet.length) ? nguoiGiuYThuc(new Map([[sid, em]]), today) : null;
   if (em && !em.tamDung && em.gvcnId && em.soBatBuoc > 0 && !em.coChoDuyet) {
     const ke = nhanLoaiXuLy(em.keTiep.kind);
     ds.push({ key: `yt_xu_ly:${sid}`, loai: 'y-thuc', ...kem('Xác nhận xử lý Ý thức · {ke}', { ke }), kyNang: null, caseId: null, paId: null,
-      han: em.han, tone: 'warn', nguoiId: em.gvcnId, nut: 'Xác nhận xử lý', mo: { loai: 'tab', tab: 'y-thuc' } });
+      han: em.han, tone: 'warn', nguoiId: giuYt?.get(`x:${sid}`) ?? em.gvcnId, nut: 'Xác nhận xử lý', mo: { loai: 'tab', tab: 'y-thuc' } });
   }
   /* PR-S6F-b (Q5): việc Ý thức còn lại của GVCN — cùng khoá, chữ, hạn với `mywork.ts` 5b (`yt_thuc_hien`; LG-11 bỏ `yt_xem`). */
   if (em && !em.tamDung && em.gvcnId) {
     for (const x of em.daDuyet) {
       const nhan = nhanLoaiXuLy(x.kind, x.customName);
       ds.push({ key: `yt_thuc_hien:${x.id}`, loai: 'yt-thuc-hien', ...kem('Ghi "Đã thực hiện" {nhan}', { nhan }), kyNang: null, caseId: null, paId: null,
-        han: x.han, tone: 'warn', nguoiId: em.gvcnId, nut: 'Đã thực hiện',
+        han: x.han, tone: 'warn', nguoiId: giuYt?.get(`d:${x.id}`) ?? em.gvcnId, nut: 'Đã thực hiện',
         mo: { loai: 'duong', href: `/hoc-vien/${sid}?tab=y-thuc&mo=da-thuc-hien&xl=${x.id}` } });
     }
   }

@@ -9,9 +9,12 @@ import { seedRoutes } from '../platform/sysconfig.ts';
 import { dienCauHinh } from '../migrate/prOv6b1.ts';
 import { chenPetKet } from '../migrate/prOv6b2.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV, KHOA_BO_BC_PH_CU } from '../migrate/prBcPhViecGv.ts';
+import { KHOA_N206_Q2, KHOA_N206_Q6, KHOA_N219_CHU_LUOT_CU } from '../migrate/prN206.ts';
+import { KHOA_BAOPH0 } from '../migrate/prBaoPh0.ts';
 import { KHOA_PR_VAN_HANH, dienNhomKhoiDau } from '../migrate/prVanHanh.ts';
 import { KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_TRA_LAI_MOC, KHOA_YT3 } from '../../../shared/domain/index.ts';
 import { KHOA_CHU_CASE_LOP_MOI } from '../migrate/prChuCaseLopMoi.ts';
+import { KHOA_N219_HAN_HOC_TIEP } from '../migrate/prN219HocTiep.ts';
 import { KHOA_N134 } from '../migrate/prN134.ts';
 import { KHOA_N182 } from '../migrate/prN182.ts';
 import { KHOA_N182B } from '../migrate/prN182b.ts';
@@ -126,6 +129,10 @@ export function napDuLieuNen(conn: any, now: string): { roleId: Map<string, numb
   /* LG-3: mốc bật việc GV "Viết Báo cáo PH" = ngày dựng DB (giờ VN); seed ghi đè = ngày demo. */
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_MOC_BC_PH_VIEC_GV, ngayTheoGioVN(now) ?? now, now);
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_BO_BC_PH_CU, now, now);   // N124: DB mới không có việc Báo cáo PH cũ
+  conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N206_Q2, now, now);   // N206 Q2: DB mới không có Kết quả meeting sinh sớm
+  conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_BAOPH0, now, now);   // rà #2914 (1): DB mới đã đúng — việc TVV chờ Báo cáo PH do lượt đêm sinh khi tới điểm thả, không do migrate một lần
+  conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N206_Q6, now, now);   // N206 Q6: DB mới không có Case thiếu mô tả cũ
+  conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N219_CHU_LUOT_CU, now, now);   // N219 A5: DB mới đã theo luật A2
   /* VH-1 (N59): 4 nhóm Vận hành khởi đầu + khoá — migrate `prVanHanh` chỉ chuyển group_key / người theo dõi cũ một lần trên DB cũ. */
   dienNhomKhoiDau(conn);
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_PR_VAN_HANH, now, now);
@@ -141,6 +148,7 @@ export function napDuLieuNen(conn: any, now: string): { roleId: Map<string, numb
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N166, '', now);   // N166: DB mới — không việc Phối hợp cũ để xoá
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N170, '', now);   // N170: DB mới — không bước Chọn phối hợp
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_TB2, '', now);   // PR-TB2: DB mới — không bước ngày chuyển
+  conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N219_HAN_HOC_TIEP, '', now);   // N219 A4: DB mới — Học tiếp đặt hạn Case / PA từ ngày chọn từ đầu
   /* DẤU DB MỚI (DEP-2): database dựng bằng mã hiện hành (init / seed) không có dữ liệu kiểu cũ — các bước CHUYỂN DỮ LIỆU CŨ của migrate bỏ qua. */
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run('khoi_tao_moi_at', now, now);
   return { roleId, permId };

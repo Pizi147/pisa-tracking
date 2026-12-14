@@ -96,7 +96,8 @@ export async function runPrVn3Tests(t: YThucTestKit) {
     assert(dongLichSu(`mt:${e.a}`).length === 0, 'không được ghi giữ bổ trợ');
   });
 
-  check('VN3-2 · Case chưa có PA, lớp FT chưa phân công GVBM, chủ Case = GVCN dự phòng: việc "Thêm PA" tới người thêm được PA', () => {
+  /* N219 A5 (rà A2 (4), PTA 14/12): đảo — lớp không có GV đúng kỹ năng thì việc Thêm PA ở CHỦ Case (GVCN dự phòng), khớp máy chủ (`giuViec` SOS_EDIT); trước giao QL. */
+  check('VN3-2 · Case chưa có PA, lớp FT chưa phân công GVBM, chủ Case = GVCN dự phòng: việc "Thêm PA" ở chủ Case (thêm được PA thật)', () => {
     const ft = (intake.createClass(P.admin, {
       code: `MB-VN3F${++seq}`, branchId: MB, kind: 'FT', isFastTrack: true, route: 'LT1',
       startDate: d.mondayOfDate(TODAY), startPeriodId: week.ensurePeriod(d.mondayOfDate(TODAY)).id,
@@ -114,10 +115,10 @@ export async function runPrVn3Tests(t: YThucTestKit) {
     ).run(e.sid, cyc, 'writing', 'writing', 'chuyen_cap', TODAY, 'open', GV[3], d.caseDedupKey({ category: 'writing', studentId: e.sid, cycleId: cyc }), 'Case VN3', new Date().toISOString()).lastInsertRowid);
     const khoa = `support:${caseId}`;
     const thay = (pr: any, tatCa = false) => ((myWork(pr, { chiNhom: new Set(['no_plan']), ...(tatCa ? { nguoi: 'tat-ca' } : {}) } as any) as any).items as any[]).find((i) => i.key === khoa);
-    assert(!thay(loadPrincipal(GV[3])), 'GVCN dự phòng không có quyền thêm PA kỹ năng này mà vẫn thấy việc');
+    assert(thay(loadPrincipal(GV[3])), 'GVCN dự phòng (chủ Case, lớp không GV kỹ năng) không thấy việc Thêm PA');
     const viecQt = thay(P.admin, true);
-    assert(viecQt && viecQt.ownerId !== GV[3] && viecQt.ownerId !== null, `người làm phải khác GVCN dự phòng: ${JSON.stringify(viecQt?.ownerId)}`);
-    assert(thay(loadPrincipal(viecQt.ownerId)), 'người được giao không thấy việc của chính mình');
+    assert(viecQt?.ownerId === GV[3], `người làm phải là chủ Case: ${JSON.stringify(viecQt?.ownerId)}`);
+    assert(cases.suaDuocCase(loadPrincipal(GV[3]), { id: caseId, class_id: ft, eff_student_id: sid, topic: 'writing', owner_user_id: GV[3] }), 'máy chủ phải cho chủ Case thêm PA');
   });
 
   await t.checkAsync('VN3-4 · /my-work không còn items, groups; dong + summary trùng byte với myWork()', async () => {

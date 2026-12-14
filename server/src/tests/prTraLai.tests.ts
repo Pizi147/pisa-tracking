@@ -14,6 +14,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
   console.log('\nTL-1 · trả lại vi phạm: quyền · ba lựa chọn · Trao đổi với PH tạm dừng · rút · Hoàn tác · /my-work · migrate');
 
   const intake: any = await import('../classes/intake.ts');
+  const gv: any = await import('../worklist/giaoViec.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const { loadPrincipal, CHU_CHAN_NHAP_DIEM } = await import('../permissions.ts');
   const { boLichTuTao } = await import('./luotThu.ts');
@@ -298,6 +299,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       const aid = Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?, ?, 'cx_meeting_student', 1, 'pending', ?)`)
         .run(att, sid, new Date().toISOString()).lastInsertRowid);
       ph.confirmCoordination(gvcn, aid, { performedOn: TODAY, note: 'Cần họp CX với HV' });
+      gv.sinhKetQuaMeeting(aid, sid);   // N206 Q2: dựng Kết quả đã sinh (= Xếp lịch xong rồi Hoàn tác)
       return hang('SELECT id FROM meeting_phan WHERE phoi_hop_id = ?', aid).map((r) => r.id as number);
     };
     const theoDoi = (loai: string, id: number) => hang('SELECT user_id, nguon FROM viec_theo_doi WHERE loai = ? AND ref_id = ? ORDER BY user_id', loai, id);

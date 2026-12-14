@@ -16,6 +16,8 @@ export type NavQuyen = {
   overview: boolean; students: boolean; admin: boolean;
   /** Tab Phân tích của Tổng quan. */
   analysis: boolean;
+  /** N218: Phân tích chỉ có tab Test + SOS (Chuyên viên Xếp lịch). */
+  chiTestSos?: boolean;
   /** PR-OV2a: phần giáo viên (Phân tích › Theo giáo viên, hồ sơ GV khác) — CX, TVV không có. */
   phanTichGv: boolean;
   /** PR-OV2a: Tổng quan "Học viên của tôi" (vai TVV). */

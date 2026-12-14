@@ -69,6 +69,8 @@ export type WorkItem = {
   nhomChuyenLop?: { lopId: number; ma: string; vao?: string | null; chiTiet?: string | null } | null;
   /** VAI-1 XM-2: việc TVV về Lead TVV / Head vì em chưa có TVV (`chua_co`) / TVV đã nghỉ (`da_nghi`). */
   khongTvv?: 'chua_co' | 'da_nghi';
+  /** N219 A2: Kết quả PA kỳ cuối Head làm thay người giữ đã mất vai — tên người giữ. */
+  thayCho?: string;
   /** SOS-TAM-PA: dòng Xác nhận PA là "Chọn PA" (HD3-2: thẻ Hướng dẫn riêng). */
   chonPa?: boolean;
   /** BO-QUA-XEP-MT: QL bỏ qua được ngay trên dòng (việc `moc:` Xếp lịch MT / Nhập dự kiến thi). */

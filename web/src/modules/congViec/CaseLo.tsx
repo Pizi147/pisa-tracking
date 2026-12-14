@@ -22,8 +22,8 @@ type Em = NonNullable<WorkItem['con']>[number];
 type LoaiLo = 'mo-ta' | 'xac-nhan-pa' | 'ghi-ket-qua';
 const TEN_VIEC: Record<LoaiLo, string> = { 'mo-ta': 'Mô tả Case', 'xac-nhan-pa': 'Phương án', 'ghi-ket-qua': 'Kết quả PA' };
 /** Phần mở sẵn của thân Case theo loại việc CỦA TỪNG HV (một dòng Phương án có cả Thêm PA lẫn Xác nhận PA). */
-const viecCua = (g: string): 'xac-nhan' | 'ghi-nhan-xet' | 'xac-nhan-pa' | 'them-pa' | 'ghi-ket-qua' =>
-  g === 'cause' ? 'xac-nhan' : g === 'no_plan' ? 'them-pa' : g === 'xac_nhan_pa' ? 'xac-nhan-pa' : g === 'ghi_ket_qua_pa' || g === 'mini_test' ? 'ghi-ket-qua' : 'ghi-nhan-xet';
+const viecCua = (g: string): 'xac-nhan' | 'ghi-nhan-xet' | 'xac-nhan-pa' | 'them-pa' | 'ghi-ket-qua' | undefined =>
+  g === 'nhan_case' ? undefined : g === 'cause' ? 'xac-nhan' : g === 'no_plan' ? 'them-pa' : g === 'xac_nhan_pa' ? 'xac-nhan-pa' : g === 'ghi_ket_qua_pa' || g === 'mini_test' ? 'ghi-ket-qua' : 'ghi-nhan-xet';
 const NHAN_XET_TOI_THIEU = 8;   // CV-M2b: nhận xét chung 8–200 (máy chủ kiểm lại từng PA)
 
 /**
@@ -101,7 +101,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
           {cacCase.map((x) => (
             <button key={x.key} type="button" role="tab" aria-selected={x.key === em.key} tabIndex={x.key === em.key ? 0 : -1} className="cs-lo-tab-o"
               onClick={() => setChon(x.key)} onFocus={() => setChon(x.key)}>
-              <b>{tenKyNangViec(x) ?? x.conTen}</b>{/* chủ SP 08/12: tab ghi kỹ năng (Kết quả PA không có `kn`) — không lặp tên HV */}<span>{t(x.group === 'no_plan' || x.group === 'xac_nhan_pa' ? 'Phương án' : x.group === 'ghi_ket_qua_pa' ? 'Kết quả PA' : x.group === 'mini_test' ? 'Mini Test' : 'Mô tả Case')}</span>{xong.has(x.key) && <span className="text-ok" aria-hidden> ✓</span>}
+              <b>{tenKyNangViec(x) ?? x.conTen}</b>{/* chủ SP 08/12: tab ghi kỹ năng (Kết quả PA không có `kn`) — không lặp tên HV */}<span>{t(x.group === 'no_plan' || x.group === 'xac_nhan_pa' ? 'Phương án' : x.group === 'ghi_ket_qua_pa' ? 'Kết quả PA' : x.group === 'mini_test' ? 'Mini Test' : x.group === 'nhan_case' ? 'Nhận Case' : 'Mô tả Case')}</span>{xong.has(x.key) && <span className="text-ok" aria-hidden> ✓</span>}
             </button>
           ))}
         </div>

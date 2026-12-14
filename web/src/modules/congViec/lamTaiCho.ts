@@ -39,6 +39,7 @@ export function lamTaiCho(it: WorkItem): boolean {
     case 'ky_vong_dau_ra': return !!it.lopNguon?.length;   // CV-5a (N107): Xét kỳ vọng mở panel tại chỗ (lớp BE/ELE nguồn)   // CHOT-LO-TRINH-PANEL (v25): panel Chốt lộ trình tại chỗ. Kỳ vọng KHÔNG ở đây: đi theo `href` máy chủ (Kết quả đầu ra lớp FT / Cuối khoá)
     case 'xac_nhan_pa': case 'ghi_ket_qua_pa': case 'mini_test': return it.caseId !== null && !!it.paId;
     case 'no_plan': return it.caseId !== null;
+    case 'nhan_case': return it.caseId !== null;   // N222 ③ (N219 A3): Nhận Case — panel Case tại chỗ (khối Tiếp tục / Dừng hẳn), không sang hồ sơ HV
     case 'score': return (!!it.luot || !!it.periodId) && it.classId !== null;
     case 'ban_giao': return it.classId !== null;
     case 'bao_cao_ph': return it.classId !== null && it.key.startsWith('bc-ph:');   // rà #2353 P1-2 (N83): viết tại chỗ — GV đã rời lớp không mở được trang lớp
@@ -80,4 +81,4 @@ export const moCaDong = (it: WorkItem): boolean => !!it.con?.length && !laViecCh
     /* TUYEN-2 (mockup v27 T11a): Trao đổi với PH lớp × nguồn "n em" — bấm dòng mở panel nhiều em (khay từng em), như Phối hợp SOS cả lớp. */
     : it.group === 'bao_ph_yt' && it.con.every((c) => !!c.viecId && !!c.gopNguon)));
 /** CV-3b: loại việc Case mở trong khung lô (`CaseLo`). */
-export const NHOM_CASE_LO: ReadonlySet<string> = new Set(['cause', 'ghi_nhan_xet', 'xem_nx_s', 'xac_nhan_pa', 'no_plan', 'ghi_ket_qua_pa', 'mini_test']);
+export const NHOM_CASE_LO: ReadonlySet<string> = new Set(['cause', 'ghi_nhan_xet', 'xem_nx_s', 'nhan_case', 'xac_nhan_pa', 'no_plan', 'ghi_ket_qua_pa', 'mini_test']);   // N222 ③: cùng `PANEL_CASE` (gopViec)

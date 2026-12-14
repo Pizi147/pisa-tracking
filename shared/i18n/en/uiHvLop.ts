@@ -36,6 +36,7 @@ export const EN_UI_HV_LOP = {
   'Xuất': 'Export',
   'chưa có TVV': 'no counsellor',
   'TVV đã nghỉ': 'counsellor left',
+  'làm thay {ten}': 'covering for {ten}',
   'TVV của HV đã nghỉ': "Student's counsellor has left",
   'Chưa gán': 'Not assigned',
   'Đã nghỉ': 'Left',

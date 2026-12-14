@@ -1,9 +1,8 @@
 import { db } from '../db.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { PERMISSIONS, addDaysIso } from '../../../shared/domain/index.ts';
-import { trangThaiYThuc } from './trangThai.ts';
+import { nguoiGiuYThuc, trangThaiYThuc } from './trangThai.ts';
 import { demoToday } from '../demoConfig.ts';
-import { nguoiLucHan } from '../cases/lucHan.ts';
 import { boVaiBpxl, can, laTvvCuaEm, require_, type Principal } from '../permissions.ts';
 import { forbidden, notFound } from '../util.ts';
 import { conHieuLuc } from '../worklist/hieuLuc.ts';
@@ -38,9 +37,12 @@ export function activeClassOf(studentId: number): number | null {
  */
 export function lopGanNhat(studentId: number): number | null {
   return activeClassOf(studentId) ?? ((db().prepare(
-    `SELECT class_id FROM enrollments WHERE student_id = ? ORDER BY status = 'paused' DESC, started_at DESC, id DESC LIMIT 1`,
+    `SELECT e.class_id FROM enrollments e WHERE e.student_id = ? ORDER BY ${LOP_GAN_NHAT_ORDER} LIMIT 1`,
   ).get(studentId) as any)?.class_id ?? null);
 }
+
+/** N219 A3 (N214): MỘT thứ tự "lớp hiện tại / gần nhất" cho mọi nơi đọc ghi danh (bí danh `e`): đang học → Tạm dừng → bắt đầu sau nhất → id lớn nhất. */
+export const LOP_GAN_NHAT_ORDER = `e.status = 'active' DESC, e.status = 'paused' DESC, e.started_at DESC, e.id DESC`;
 
 /** Ngữ cảnh quyền của một học viên. */
 export function studentCtx(studentId: number) {
@@ -51,6 +53,9 @@ export function studentCtx(studentId: number) {
 export function canManageDiscipline(p: Principal, studentId: number): boolean {
   return can(p, PERMISSIONS.DISCIPLINE_MANAGE, studentCtx(studentId));
 }
+/** N219 A3 (mục 2): người GIỮ việc (`nguoiGiu…` — em rời lớp / quá hạn / Head làm thay) làm được đúng việc đó, vẫn đòi vai thật phủ chi nhánh em (`giuViec`). */
+export const giuQuanYThuc = (p: Principal, studentId: number, nguoiGiu: number | null | undefined): boolean =>
+  nguoiGiu != null && nguoiGiu === p.userId && can(p, PERMISSIONS.DISCIPLINE_MANAGE, { ...studentCtx(studentId), nguoiGiu });
 /** CV-CHUNG: như `canManageDiscipline`, nhớ trong MỘT request đọc (panel việc con SOS hỏi hai lần: quyền đổi hạn + việc chính) — request ghi tính lại. */
 export const quanYThucNho = (p: Principal, studentId: number): boolean => nho(`qyt:${p.userId}:${studentId}`, () => canManageDiscipline(p, studentId));
 
@@ -163,8 +168,8 @@ export function giuThucHienLucHan(p: Principal, m: { id?: number; student_id: nu
   /* Lần đã ghi: chỉ lần QUA HEAD DUYỆT ("Đã thực hiện" — có `quyet_luc`), không mở lần Xác nhận xử lý thẳng hay thẻ thu hồi (prSuaNoRa S5). */
   if (m.status === 'done') return !!m.quyet_luc && m.confirmed_by === p.userId && !!m.confirmed_at && String(m.confirmed_at).slice(0, 10) >= addDaysIso(homNay, -1);   // giờ UTC lệch ngày VN tối đa một ngày
   if (m.status !== 'da_duyet' || m.id == null) return false;
-  const han = trangThaiYThuc([m.student_id], homNay).get(m.student_id)?.daDuyet.find((x) => x.id === m.id)?.han;
-  return !!han && nguoiLucHan([{ k: 0, sid: m.student_id, han, mon: null }], homNay).get(0) === p.userId;
+  const em = trangThaiYThuc([m.student_id], homNay).get(m.student_id);   // N219 A3: + em rời lớp gốc trước hạn (`nguoiGiuYThuc`)
+  return !!em && giuQuanYThuc(p, m.student_id, nguoiGiuYThuc(new Map([[m.student_id, em]]), homNay).get(`d:${m.id}`));
 }
 export function lamXuLyDuocGiao(p: Principal, m: { id?: number; student_id: number; status?: string; created_by?: number | null; phu_trach_id?: number | null; quyet_luc?: string | null; confirmed_by?: number | null; confirmed_at?: string | null }): boolean {
   if (canManageDiscipline(p, m.student_id)) return false;

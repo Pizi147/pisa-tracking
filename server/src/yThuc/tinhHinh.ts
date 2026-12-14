@@ -15,10 +15,10 @@ import { can, lopCnHet30, type Principal } from '../permissions.ts';
 import { badRequest, conflict, forbidden, notFound, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
-import { activeClassOf, canManageDiscipline, gvcnCuaEm, requireRecordViolation } from './access.ts';
+import { activeClassOf, canManageDiscipline, giuQuanYThuc, gvcnCuaEm, requireRecordViolation } from './access.ts';
 import { chotLeadBaoPh, coTheGhi } from './baoPhTvv.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
-import { nguoiLucHan } from '../cases/lucHan.ts';
+import { ROI_LOP_SQL, nguoiGiuGoc } from '../cases/lucHan.ts';
 import { baoTheoDoi, conHieuLuc, donViec, ghiLan, themTheoDoiDong, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
 import type { WorkItem } from '../worklist/mywork.ts';
@@ -212,8 +212,17 @@ export function boRutTinhHinh(p: Principal, id: number): { ok: true } {
 
 /** GVCN lớp em đang học (QL làm thẳng — `discipline.manage`) trả lời câu TVV hỏi; trả lời lại = sửa (nhật ký giữ bản cũ). */
 /** N83 (PTA 01/12): câu quá hạn còn mở — GVCN lớp em học LÚC HẠN (người giữ việc ở Công việc) ghi được kết quả. */
-const giuLucHan = (p: Principal, r: { student_id: number; han: string; trang_thai: string }) => r.trang_thai === 'mo' && r.han < demoToday()
-  && nguoiLucHan([{ k: 0, sid: r.student_id, han: r.han, mon: null }], demoToday()).get(0) === p.userId;
+/* N219 A3: + em rời lớp lúc hỏi trước hạn → GVCN lớp đó (ngày trước khi rời) giữ; không ai → Head chi nhánh lớp đó làm thay — cùng luật danh sách (`nguoiGiuTinhHinh`). */
+const giuLucHan = (p: Principal, r: { id: number; student_id: number; class_id: number | null; han: string; trang_thai: string }) => {
+  if (r.trang_thai !== 'mo') return false;
+  const g = r.class_id ? db().prepare(`SELECT ${ROI_LOP_SQL('?1', '?2')} AS roi, (SELECT c_g.branch_id FROM classes c_g WHERE c_g.id = ?2) AS cn_goc`).get(r.student_id, r.class_id) as any : null;
+  /* rà A3 (2): người giữ vẫn đòi vai thật phủ chi nhánh em — CÙNG `giuQuanYThuc` với `coTheTraLoi` (danh sách). */
+  return giuQuanYThuc(p, r.student_id, nguoiGiuTinhHinh([{ id: r.id, student_id: r.student_id, han: r.han, roi: g?.roi ?? null, cn_goc: g?.cn_goc ?? null }], demoToday()).get(r.id));
+};
+/** Người giữ câu hỏi đã quá hạn / em đã rời lớp lúc hỏi (khoá = id câu); không có khoá = GVCN lớp em đang học (như cũ). Một câu cho cả lô. */
+function nguoiGiuTinhHinh(rows: readonly { id: number; student_id: number; han: string; roi: string | null; cn_goc: number | null }[], homNay: string): Map<number, number> {
+  return nguoiGiuGoc(rows.map((r) => ({ k: r.id, sid: r.student_id, han: r.han, roi: r.roi, cnGoc: r.cn_goc })), homNay);
+}
 export function traLoiTinhHinh(p: Principal, id: number, v: { traLoi?: unknown }): { ok: true } {
   const r = load(id);
   if (r.chieu !== 'tvv_gvcn') throw badRequest('Chỉ trả lời câu TVV hỏi.');
@@ -273,6 +282,8 @@ export function tinhHinhCuaEm(p: Principal, ids: readonly number[], homNay = dem
   if (!ids.length) return [];
   const rows = db().prepare(
     `SELECT t.*, s.consultant_user_id, gu.full_name AS nguoi_gui_ten, tu.full_name AS tra_loi_ten, tv.full_name AS tvv_ten,
+            CASE WHEN t.trang_thai = 'mo' AND t.chieu = 'tvv_gvcn' THEN ${ROI_LOP_SQL('t.student_id', 't.class_id')} END AS roi,
+            (SELECT c_g.branch_id FROM classes c_g WHERE c_g.id = t.class_id) AS cn_goc,
             b.id AS bp_id, b.trang_thai AS bp_tt, b.han AS bp_han, b.han_chon AS bp_han_chon, b.phu_trach_id AS bp_pt,
             (SELECT json_object('k', l.ket_qua, 'n', l.ngay, 'g', l.ghi_chu) FROM viec_bao_ph_lan l WHERE l.viec_id = b.id ORDER BY l.id DESC LIMIT 1) AS bp_lan
        FROM tinh_hinh_hoc_tap t JOIN students s ON s.id = t.student_id LEFT JOIN users gu ON gu.id = t.nguoi_gui LEFT JOIN users tu ON tu.id = t.tra_loi_boi
@@ -282,6 +293,8 @@ export function tinhHinhCuaEm(p: Principal, ids: readonly number[], homNay = dem
   const mo = rows.filter((r) => r.bp_tt === 'mo');
   const khoang = mo.length ? khoangTamDung(mo.map((r) => r.student_id)) : {};
   const ql = (sid: number) => can(p, PERMISSIONS.REQUEST_APPROVE, { studentId: sid });
+  /* N219 A3: người giữ câu chờ trả lời (quá hạn / em rời lớp lúc hỏi) — một lần cho cả lô (không câu mỗi dòng). */
+  const giu = nguoiGiuTinhHinh(rows.filter((r) => r.trang_thai === 'mo' && r.chieu === 'tvv_gvcn'), homNay);
   return rows.map((r) => {
     const lan = r.bp_lan ? JSON.parse(r.bp_lan) : null;
     const han = r.chieu === 'tvv_gvcn' ? r.han : r.bp_id ? (r.bp_tt === 'mo' ? hanBaoPhHieuLuc(r.bp_han, khoang[r.student_id], r.bp_han_chon) : (r.bp_han_chon ?? r.bp_han)) : null;
@@ -295,7 +308,7 @@ export function tinhHinhCuaEm(p: Principal, ids: readonly number[], homNay = dem
       baoPh: r.bp_id ? { id: r.bp_id, trangThai: r.bp_tt, tvv: r.tvv_ten ?? null, lan: lan ? { ketQua: lan.k, ngay: lan.n, noiDung: lan.g ?? null } : null,
         coTheGhi: r.bp_tt === 'mo' && coTheGhi(p, { consultant_user_id: r.consultant_user_id ?? null, student_id: r.student_id, phu_trach_id: r.bp_pt }) } : null,
       coTheSua: r.trang_thai === 'mo' && choKq && (r.nguoi_gui === p.userId || ql(r.student_id)),
-      coTheTraLoi: r.chieu === 'tvv_gvcn' && r.trang_thai !== 'rut' && ((r.phu_trach_id === p.userId && conHieuLuc(p.userId, r.student_id)) || canManageDiscipline(p, r.student_id)),
+      coTheTraLoi: r.chieu === 'tvv_gvcn' && r.trang_thai !== 'rut' && ((r.phu_trach_id === p.userId && conHieuLuc(p.userId, r.student_id)) || canManageDiscipline(p, r.student_id) || giuQuanYThuc(p, r.student_id, giu.get(r.id))),
       hoanTacDuoc: r.chieu === 'tvv_gvcn' && r.trang_thai === 'xong' && r.tra_loi_boi === p.userId && trongHoanTac(r.tra_loi_luc),
     };
   });
@@ -311,23 +324,23 @@ export function viecHoiTinhHinhCuaToi(p: Principal, o: { today: string; tatCa: b
   /* N83 (PTA 01/12): + lớp đã thôi phân công — câu quá hạn lúc người xem còn là GVCN lớp em học vẫn của họ (`nguoiLucHan`). */
   const lopXet = [...new Set([...lopCn, ...lopCnHet30(p, o.today)])];
   if (!lopXet.length && !ql) return [];
-  /* Lớp = lớp em ĐANG học (không phải lớp lúc hỏi) — cùng quyền trả lời (`discipline.manage`): em chuyển lớp thì GVCN mới giữ. GVCN không phải QL:
-     chỉ đọc câu của lớp mình chủ nhiệm (đọc đúng phạm vi). */
+  /* Lớp hiển thị = lớp em ĐANG học. N219 A3 (chủ SP 13/12): em rời lớp lúc hỏi trước hạn → GVCN lớp lúc hỏi giữ tới khi xong (`nguoiGiuTinhHinh`), không về GVCN mới.
+     GVCN không phải QL: chỉ đọc câu của lớp mình chủ nhiệm (đọc đúng phạm vi). */
   const LOP = `COALESCE((SELECT e.class_id FROM enrollments e WHERE e.student_id = t.student_id AND e.status IN ('active', 'paused') ORDER BY e.id DESC LIMIT 1), t.class_id)`;
   const rows = docNho(   // TOC-DO-2511: nhớ trong request (Tổng quan kèm hai lượt Công việc)
     `SELECT x.*, c.code AS class_code, c.branch_id,
             (SELECT ta.user_id FROM teacher_assignments ta WHERE ta.class_id = x.lop AND ta.is_core = 1 AND ta.status = 'active'
                 AND ta.effective_from <= ?1 AND (ta.effective_to IS NULL OR ta.effective_to >= ?1) ORDER BY ta.id LIMIT 1) AS gvcn
-       FROM (SELECT t.id, t.student_id, ${LOP} AS lop, t.noi_dung, t.han, t.phu_trach_id, s.full_name, s.branch_id AS em_branch, gu.full_name AS nguoi_gui_ten
+       FROM (SELECT t.id, t.student_id, ${LOP} AS lop, ${ROI_LOP_SQL('t.student_id', 't.class_id')} AS roi, (SELECT c_g.branch_id FROM classes c_g WHERE c_g.id = t.class_id) AS cn_goc, t.noi_dung, t.han, t.phu_trach_id, s.full_name, s.branch_id AS em_branch, gu.full_name AS nguoi_gui_ten
                FROM tinh_hinh_hoc_tap t JOIN students s ON s.id = t.student_id LEFT JOIN users gu ON gu.id = t.nguoi_gui
               WHERE t.chieu = 'tvv_gvcn' AND t.trang_thai = 'mo'${o.studentId ? ' AND t.student_id = ?' : ''}) x LEFT JOIN classes c ON c.id = x.lop
       ${ql ? '' : `WHERE x.lop IN (${DS_JSON}) OR x.student_id IN (SELECT e.student_id FROM enrollments e WHERE e.class_id IN (${DS_JSON})
                                                    AND e.status IN ('transferred', 'completed') AND substr(e.ended_at, 1, 10) >= ?)`} ORDER BY x.han, x.id`,
   o.today, ...(o.studentId ? [o.studentId] : []), ...(ql ? [] : [JSON.stringify(lopXet), JSON.stringify(lopXet), addDaysIso(o.today, -30)]));   // N81: rời > 30 ngày → việc đã rời Công việc
-  const luc = nguoiLucHan(rows.map((r) => ({ k: r.id as number, sid: r.student_id as number, han: r.han as string, mon: null })), o.today);
+  const luc = nguoiGiuTinhHinh(rows, o.today);
   const items: WorkItem[] = [];
   for (const r0 of rows) {
-    const r = { ...r0, gvcn: luc.get(r0.id) ?? r0.gvcn };   // N83: quá hạn → GVCN lúc hạn
+    const r = { ...r0, gvcn: luc.get(r0.id) ?? r0.gvcn };   // N83: quá hạn → GVCN lúc hạn · N219 A3: em rời lớp lúc hỏi → GVCN lớp đó / Head làm thay
     if (o.branchId && r.branch_id !== o.branchId) continue;
     let ownerId: number;
     /* GV-1 (N58): câu đã giao rời danh sách GVCN — người được giao thấy qua `viecGiaoChoToi`; "Tất cả" của QL thấy tên người được giao. */

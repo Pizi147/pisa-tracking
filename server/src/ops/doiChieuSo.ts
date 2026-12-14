@@ -5,6 +5,7 @@
  */
 import { db, tx } from '../db.ts';
 import { quetViecChinh } from '../worklist/tuyenChinh.ts';
+import { sinhViecTvvChoBc } from '../classes/baoCaoPh.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays } from '../util.ts';
 import { ghiSoLuot, ghiSoViecChiNhanh } from '../phanTich/soNghiaVu.ts';
@@ -56,6 +57,8 @@ export function doiChieuSo(homNay = demoToday(), viecCn?: readonly number[], coL
     try { dongQuaHan30([], { homNay, lyDo: 'qua_han_30', ghi: true, viecTayCn: null, chuong: true }); } catch (e) { console.error('[doi-chieu-so] tự đóng quá hạn Toàn hệ thống lỗi', e); }
     /* S3 D1: lưới an toàn — việc chính của tuyến tự xong theo việc con (đường ghi nào lỡ không đồng bộ). */
     try { tx(quetViecChinh); } catch (e) { console.error('[doi-chieu-so] việc chính tuyến lỗi', e); }
+    /* Rà PTA #2914 (1): việc TVV Kết quả Progress chờ Báo cáo PH — HV rời lớp / bỏ đợt / quá hạn đợt `NGAY_THA_CHO_BC` ngày thì sinh (không chờ mãi). */
+    try { sinhViecTvvChoBc(null); } catch (e) { console.error('[doi-chieu-so] việc TVV chờ Báo cáo PH lỗi', e); }
   }
   const tu = addDays(homNay, -56);
   let bai = 0, lechBai = 0, doiViec = 0, cn = 0;

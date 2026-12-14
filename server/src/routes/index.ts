@@ -12,7 +12,7 @@ import {
 import { demoToday, getConfig, scenarioMode, setConfig } from '../demoConfig.ts';
 import { HttpError, badRequest, chuTuDo, forbidden, isIsoDate, loi, notFound, nowIso, toInt } from '../util.ts';
 import { SESSION_COOKIE, createSession, datGocNhin, destroySession, principalOf, requireAuth } from '../auth.ts';
-import { activeAt, bangLop, boVaiBpxl, can, classScopeSql, coVaiCx, cnMacDinhBpxl, laGvSpeaking, loadPrincipal, lopDayDu, napTruocPhamVi, permissionSummary, require_, scopeFor, type Principal } from '../permissions.ts';
+import { activeAt, bangLop, boVaiBpxl, can, classScopeSql, coVaiCx, cnMacDinhBpxl, laGvSpeaking, loadPrincipal, lopDayDu, napTruocPhamVi, permissionSummary, require_, scopeFor, xemTestSos, type Principal } from '../permissions.ts';
 import { khungPhamVi, navOf } from '../platform/nav.ts';
 import * as attachmentSvc from '../platform/attachments.ts';
 import * as khoiPhucRacSvc from '../platform/khoiPhucRac.ts';
@@ -182,6 +182,8 @@ export const api = Router();
 const KHU_TEST = [/^\/cham\/lich-test\/?$/, /^\/diem-theo-lop(\/|$)/, /^\/ke-hoach-test(\/|$)/];
 /** SUA-2211-B (chủ SP 22/11 ý 14): khu Phân tích cần `analysis.view` — TVV (không quyền này) 403 ở MỌI đường `/phan-tich/*`, kể cả đường vốn trả rỗng khi không phạm vi. */
 const KHU_PHAN_TICH = /^\/phan-tich(\/|$)/;
+/** N218: bảng Test + SOS — đường Phân tích DUY NHẤT mở thêm cho Chuyên viên Xếp lịch (`xemTestSos`). */
+const KHU_TEST_SOS = /^\/phan-tich\/tong-hop(\/o)?\/?$/;
 /* RA-2511 Q1 (chủ SP 25/11): `/metrics/*` — web chỉ gọi từ "Việc đang tồn" của Họp tuần (Công việc › Báo cáo, `SignalList` mở `/metrics/:id` của `/signals`);
    không màn TVV nào gọi → cùng khu Công việc (`work.view`): TVV / Head tutor 403, kể cả `?rows=1`. */
 const KHU_VIEC = [/^\/my-work(\/|$)/, /^\/mgmt-tasks(\/|$)/, /^\/meeting(\/|$)/, /^\/tasks(\/|$)/, /^\/signals\/?$/, /^\/yeu-cau\/dem\/?$/, /^\/metrics(\/|$)/];
@@ -211,7 +213,7 @@ api.use((req, _res, next) => {
   /* Express so đường KHÔNG phân biệt hoa thường (`/MY-WORK` vẫn tới `/my-work`) — so bản chữ thường, không thì đổi chữ là lọt chặn. */
   const duong = req.path.toLowerCase();
   const laViec = KHU_VIEC.some((r) => r.test(duong)) || (/^\/yeu-cau\/?$/.test(duong) && req.method === 'GET' && !req.query.studentId);
-  if (KHU_PHAN_TICH.test(duong) && !can(p, PERMISSIONS.ANALYSIS_VIEW, { anyScope: true })) { next(forbidden('Vai trò của bạn không có khu Phân tích.')); return; }
+  if (KHU_PHAN_TICH.test(duong) && !can(KHU_TEST_SOS.test(duong) ? xemTestSos(p) : p, PERMISSIONS.ANALYSIS_VIEW, { anyScope: true })) { next(forbidden('Vai trò của bạn không có khu Phân tích.')); return; }
   const quyen = KHU_TEST.some((r) => r.test(duong)) ? PERMISSIONS.TEST_VIEW : laViec ? PERMISSIONS.WORK_VIEW : null;
   if (quyen && !can(p, quyen, { anyScope: true }) && !laMyWorkTvv(p, duong, req.method) && !(quyen === PERMISSIONS.WORK_VIEW && laViecVhCuaToi(p, duong, req.method, req.body))) {
     next(forbidden(quyen === PERMISSIONS.TEST_VIEW ? 'Vai trò của bạn không có khu Test.' : 'Vai trò của bạn không có khu Công việc.'));
@@ -472,7 +474,7 @@ api.get('/ref/branches', requireAuth, wrap((req) => {
 /** DOC-IT-4: phép kiểm bật → đọc mọi lớp rồi lọc trong mã như trước, để so JSON. */
 export const refLopCuKhiKiem = { tat: false };
 api.get('/ref/classes', requireAuth, wrap((req) => {
-  const p = principalOf(req);
+  const p = req.query.muc === 'test-sos' ? xemTestSos(principalOf(req)) : principalOf(req);   // N218: ô Lớp của Test + SOS
   const scope = scopeFor(p, PERMISSIONS.ATTEMPT_VIEW);
   if (scope.none) return [];
   const branchId = qInt(req, 'branchId');
@@ -971,13 +973,15 @@ const filterTongHopOf = (req: Request) => ({
 });
 api.get('/phan-tich/tong-hop', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  return tongHopSvc.tongHop(principalOf(req), filterTongHopOf(req));
+  const p = principalOf(req), rong = xemTestSos(p), f = filterTongHopOf(req);
+  return tongHopSvc.tongHop(rong, f, undefined, p);
 }));
 api.get('/phan-tich/tong-hop/o', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  return tongHopSvc.oTongHop(principalOf(req), {
+  const p = principalOf(req);
+  return tongHopSvc.oTongHop(xemTestSos(p), {
     ...filterTongHopOf(req), khoa: qStr(req, 'khoa') ?? '', cot: qStr(req, 'cot') ?? '',
-  });
+  }, p);
 }));
 /* Xuất Excel kết quả Test (PR-XUAT, YC-13.9): xem trước (GET, không ghi) và xuất (POST, ghi nhật ký `mt.xuat_excel`) cùng một hàm lọc. */
 api.get('/xuat-mt/xem-truoc', requireAuth, wrap((req) => {

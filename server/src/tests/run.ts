@@ -10142,6 +10142,8 @@ const { runPrBpxlTests } = bocTep('prBpxl', await import('./prBpxl.tests.ts'));
 await runPrBpxlTests({ check, checkAsync, assert, conn, P, classId } as any);
 const { runPrBpxl2Tests } = bocTep('prBpxl2', await import('./prBpxl2.tests.ts'));
 await runPrBpxl2Tests({ check, assert, conn, P, classId } as any);
+const { runPrN220Tests } = bocTep('prN220', await import('./prN220.tests.ts'));
+await runPrN220Tests({ check, assert, conn, TODAY, P, addDays } as any);
 const { runPrN161VangTests } = bocTep('prN161Vang', await import('./prN161Vang.tests.ts'));
 await runPrN161VangTests({ check, assert, conn, P, classId } as any);
 // ==================================================================== GÓI 4 CX-BPXL (AUDIT-2111, N63 ① ② ⑤ · P1-06 · A3-06)
@@ -10303,6 +10305,29 @@ await runPrN203Tests({ check, assert, conn, P, TODAY } as any);
 /* N205 (báo cáo rà soát ngoài sau #2857, chủ SP 11/12): nháp Trả lại cả lần · phiên bản sửa vi phạm · khoá nhập HV · xem trước nhập HV. */
 const { runPrN205Tests } = bocTep('prN205', await import('./prN205.tests.ts'));
 await runPrN205Tests({ check, checkAsync, assert, conn, TODAY, P, addDays, classId } as any);
+/* N219 A1 (chủ SP 13/12): nhóm nguyên nhân theo chương trình gốc của Case (N213a) · nguồn Báo PH Progress theo điểm + lớp của lượt (N215) + migrate prN215. */
+const { runPrN219a1Tests } = bocTep('prN219a1', await import('./prN219a1.tests.ts'));
+await runPrN219a1Tests({ check, checkAsync, assert, conn, TODAY, P, addDays, classId } as any);
+/* N219 A4 (N216, chủ SP 13/12): thi thật theo lần thi — Học tiếp lần sau mở nhập KQ rồi Bước tiếp của chính lần đó · hạn Case / PA tính lại từ ngày chọn Học tiếp. */
+const { runPrN219a4Tests } = bocTep('prN219a4', await import('./prN219a4.tests.ts'));
+await runPrN219a4Tests({ check, assert, conn, P, classId } as any);
+/* N207 (chủ SP 11/12): người được giao việc làm được việc — kỳ quá hạn GV cũ ghi được ở chi tiết Case (chủ tạm ① đã bỏ — N219 A2). */
+const { runPrN207Tests } = bocTep('prN207', await import('./prN207.tests.ts'));
+await runPrN207Tests({ check, assert, conn, P } as any);
+/* N219 A2 (chủ SP 13/12 duyệt khuôn): Case / PA theo nơi phát sinh — bỏ đường tự đổi chủ / người làm khi chuyển lớp, quyền đi cùng việc. */
+const { runPrN219A2Tests } = bocTep('prN219A2', await import('./prN219A2.tests.ts'));
+await runPrN219A2Tests({ check, assert, conn, P } as any);
+/* N221 (chủ SP 14/12, MB FT 572): Tuần bắt đầu lộ trình FT — MT không về tuần đã qua; không sớm hơn lộ trình trước (Quản trị bỏ qua). */
+const { runPrN221Tests } = bocTep('prN221', await import('./prN221.tests.ts'));
+await runPrN221Tests({ check, assert, conn, TODAY, P, addDays } as any);
+const { runPrN219A3Tests } = bocTep('prN219A3', await import('./prN219A3.tests.ts'));
+await runPrN219A3Tests({ check, assert, conn, P } as any);
+/* N219 A5 (N206, chủ SP 11/12): gọn tuyến việc vòng 2 — bỏ thẻ Báo Head, họp CX, SOS, Trao đổi PH, Case thiếu mô tả, Kết quả Progress + migrate dọn. */
+const { runPrN219A5Tests } = bocTep('prN219A5', await import('./prN219A5.tests.ts'));
+await runPrN219A5Tests({ check, assert, conn, P } as any);
+/* N222-K (chủ SP 14/12, docs/pta/cau-hoi-logic.md): bất biến trên mọi loại việc × mọi người — D1 · B2/B3 · C3/H1 · A4 · E4 · link tin. */
+const { runPrN222BatBienTests } = bocTep('prN222BatBien', await import('./prN222BatBien.tests.ts'));
+await runPrN222BatBienTests({ check, checkAsync, assert, conn, P, TODAY } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 14/12 chiều — đợt N219 đang chạy 5 session + N220 chờ. Prompt: `docs/superpowers/specs/2026-12-13-n219-ra-soat-cong-viec/02-prompt-n219.md` (A) + `00-ke-hoach.md` mục 6 (B, C). A3 sau A2 merge · A5 sau cùng. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878 #2879 #2881 #2883 #2885 #2886 (+ docs #2894 #2895).
+Cập nhật: 15/12 rạng sáng (sau rà #2914) — CHỦ SP NGỦ, giao PTA tự rà / merge PR ổn (trừ PR giao diện #2903 + #2909 + #2914 Q4: sáng chủ SP duyệt ảnh cặp), xong hết rà lỗi thêm 1 lần, tự mở session con. KHÔNG deploy. Prompt: `docs/superpowers/specs/2026-12-13-n219-ra-soat-cong-viec/02-prompt-n219.md`. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878 #2879 #2881 #2883 #2885 #2886 #2896 #2897 #2902 #2904 #2907 #2910 #2911 #2912 (+ docs #2894 #2895 #2898–#2901 #2905 #2906 #2908).
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -19,21 +19,24 @@ Cập nhật: 14/12 chiều — đợt N219 đang chạy 5 session + N220 chờ.
 ## Session đang chạy (id `local_…` — nhắn bằng SendMessage)
 | Session | Nhánh / PR | Trạng thái | Việc tiếp của PTA |
 |---|---|---|---|
-| n219-a1 `699c0b90` | `claude/n219-a1-0ba126` · **#2897** | PTA rà: 1 lỗi (nguồn `system_roi_lop` không hồi khi Mở lại lớp) → đang sửa | Đọc lại diff → chủ SP "Merge #2897" → check chung → merge |
-| n219-a4 `74a73f86` | `claude/n219-a4-c14055` · **#2896** | `/code-review high`: 3 important + 2 nit (khoá `luc` trùng ms · 9b đếm dòng lịch sử thi · migrate quét lại mỗi deploy) → đang sửa | Đọc lại diff → ReportFindings outcome → merge SAU A1 |
-| n219-a2 `d974a7a2` | `claude/n219-a2-92363b` | Đang chạy phép kiểm | PR mở → `/code-review high` → ĐÓNG #2882; rebase lên A4 (`hanTheoLuat` + `ghiHanMoi`) |
-| n218-sos-cn `d879dd43` | `claude/n218-sos-cn-d089ad` (93cee5c9b, diff đạt) | ĐANG CHẠY CHECK | PR mở → `/security-review` |
-| tb3-nhac-viec `0b59bdfc` | `claude/tb3-b1-nhac-viec` (86a0bc746) | Ảnh 1440 + 375 đạt; đang chạy critique + audit | Tới lượt check sau N218 → PR → chủ SP duyệt ảnh cặp; rồi B2 |
-| N220 bình luận `49b3a5b0` | — | Chờ N218 merge, chưa code | Nhắn khi N218 merge + khi tới lượt check → `/security-review` |
+| n219-a2 `d974a7a2` (đã làm A2 #2907, A3 #2912) | **#2914** A5 `claude/n219-a5` | PTA rà high: 5 lỗi (1 important Q7 việc TVV Progress chờ mãi; Q2 migrate không khoá; N+1 bcProgressDu; `cung` lọc việc bỏ; ngày UTC/VN) → session ĐANG sửa + check lại. 11 lỗi rà A2/A3 đã sửa (đạt) | Rà lại bản sửa. KHÔNG merge đêm: Q4 có giao diện → sáng gửi ảnh `C:\Users\Admin\AppData\Local\Temp\claude\s\915864979326\scratchpad\anhq4\q4-*.png` + hỏi chủ SP Q4 phương án B (một dòng mỗi HV, cần mockup) + xác nhận [XM] VN3-2 ĐẢO (Thêm PA về chủ Case khi lớp không GV kỹ năng — PTA đề xuất nhận) |
+| tb3-nhac-viec `0b59bdfc` | **#2903** B1 · **#2909** B2 (base B1, + migrate `prTb3TinCu` bd73bb965) | Check chung B1 + B2 đạt; B2 thêm migrate sau check (prChuongV2 385/385) | SÁNG: gửi chủ SP ảnh cặp (`scratchpad/anh-2903/`) + nút duyệt → merge B1, đổi base #2909 sang main, check, merge |
 
-- Hàng check (cả máy MỘT): N218 (đang chạy) → B1 / A2 (ai sẵn sàng trước) → N220. Merge A: A1 → A4 → A2.
-- #2882 nháp: ĐÓNG khi PR A2 mở.
+- ⚠ Trước deploy: QL MB gõ lại Tuần bắt đầu HV FT 572 / 550 / 542 (`scripts/n221-liet-ke.mjs`, #2904).
+- Sau A5: PTA gom "Việc để sau" trong plan.md thành PR dọn (logic trước, giao diện cần ảnh chủ SP) — gồm 5 lỗi bấm thử N222-K (dòng 15/12 trong Việc để sau).
+- Rà lỗi sau merge ĐÃ XONG: #2912 / #2907 → sửa trong A5 (đạt); #2904 (5) + #2902 (3) → `grep -n "rà code-review high sau merge" plan.md` → PR dọn logic.
+- ⚠ Trước deploy #2914: migrate dọn Q6 đưa 142 Case + 63 PA vào Thùng rác (Khôi phục được) · Q1 đóng 17 thẻ · Q2 gỡ 22 phần Kết quả meeting · N217 đổi chủ 1 Case.
+- Session con bị máy chặn force-push → gộp main bằng merge (không rebase) là được.
+- Mỗi PR: session đưa lên origin/main trước check = check chung; PTA merge không `--delete-branch`, rồi `git push origin --delete`.
 
 ## Quyết định PTA / chủ SP đợt này (chưa có chỗ khác)
 - (a) GV cũ mất vai → theo khuôn: Head làm thay kỳ cuối (đảo Rà #2683 (1), vì trái N140).
 - (b) A4 [XM] 1 duyệt: giữ khoá `thi_that:{cycleId}`; mất Đổi / Hoàn tác Học tiếp sau ngày thi lần sau. [XM] 2 đã sửa trong A4. Ca PR-Z2 đỏ (migrate Turso, stderr trống) = máy bận, không chạy lại cả check.
 - (c) A1: [XM] 1–2 xong; Case 1225 còn mở → A5 dọn; Case 1516 web 200. TD4-a chốt (a): mọi nguồn `bao_ph_tvv` có lượt hiện lớp CỦA BÀI; rút khi rời lớp chỉ Progress; 4 băm chụp lại (bao-ph:16 BE 03 → BE 04 · bao-ph:46 BE 05 → FOU 25); trường `huyChuaDiem` ở 3 API điểm.
-- (d) N218: BPXL mọi CN thấy như nhau theo N77 (không điểm, cả CN mình); ngoài CN gán tên không mở hồ sơ. Chủ SP 14/12: "dễ là được, không phân quyền quá mức" → không thêm luật. Bình luận qua tuyến chỉ `ban_giao` / `bao_ph` có `docNd`; "Tất cả" lọc theo phạm vi. N220 gộp về một cổng, gỡ `?tuyen=`.
+- (d) N218 (#2902) + N220 (#2911, security-review đạt): người trong hệ việc chỉ được bình luận, không xem việc; "@" của người chỉ-bình-luận chỉ nhắc người đã bình luận được. N218: BPXL mọi CN thấy như nhau theo N77 (không điểm, cả CN mình); ngoài CN gán tên không mở hồ sơ. Chủ SP 14/12: "dễ là được, không phân quyền quá mức" → không thêm luật. Bình luận qua tuyến chỉ `ban_giao` / `bao_ph` có `docNd`; "Tất cả" lọc theo phạm vi. N220 gộp về một cổng, gỡ `?tuyen=`.
+- (f) A3 #2912 [XM]: dải "Đã chuyển" giữ · bản chụp lộ trình lưu sai lớp không migrate (≤ 5 → Việc để sau) · SOS quá hạn em KHÔNG rời lớp vẫn GVCN hôm nay (N83).
+- (h) A5 Q4 [XM]: PTA chọn A — khối "Cùng báo" chỉ hiện khi ≥ 2 nguồn, mặc định tích hết, một Lưu, Hoàn tác cả lô. A2-3: ghi danh huỷ (ended_at ≤ started_at) loại khỏi C02.
+- (g) TB3 B2: số chuông = tin chưa đọc; migrate `prTb3TinCu` đánh dấu đã đọc tin chưa đọc > 7 ngày (PTA chọn mốc 7 ngày) — chỉ có tác dụng nếu TB2 lên trước; TB2 lên cùng đợt thì đã về 0.
 - (e) B1 375: lớp phủ tối + khoá cuộn, tab xếp 2 + 2 + 1 (cả trang Lưu trữ dùng chung BangNhom); giữ chip số vàng / đỏ của `HangTab`.
 
 ## Việc khác

@@ -393,7 +393,7 @@ export async function runPrPaTests(t: YThucTestKit) {
     assert(revCua(ids[1]).length === 1 && revCua(ids[1])[0].new_so_buoi === 8, 'nhật ký dòng anh em');
   });
 
-  check('PA8 · Xác nhận PA quy chế nhận Số buổi (1–60); Tự học bỏ người ở Xác nhận PA + bàn giao', () => {
+  check('PA8 · Xác nhận PA quy chế nhận Số buổi (1–60); Tự học bỏ người ở Xác nhận PA', () => {
     const c = caseThu('XN');
     const [tut, tu] = taoPa.chenPa(conn, [
       { caseId: c, kind: 'tutor', description: 'Tutor theo quy chế', status: 'planned', preset: true, mocQuyChe: 'one_month' },
@@ -409,9 +409,6 @@ export async function runPrPaTests(t: YThucTestKit) {
     sosAuto.xacNhanPaQuyChe(P.lrTeacher, tu, duXacNhan(conn, tu, { description: 'Tự học Listening, nghe chép mỗi ngày 15 phút.', performerUserId: GV_L }));
     const s = get('SELECT * FROM case_interventions WHERE id = ?', tu);
     assert(s.performer_user_id === null && s.performer_name === null && s.status === 'started', `Tự học xác nhận: ${JSON.stringify(s)}`);
-    const sid = get('SELECT student_id FROM sos_cases WHERE id = ?', c).student_id;
-    sosAuto.banGiaoPaQuyChe(sid, classId('MB FT 101'), P.admin.userId);
-    assert(get('SELECT performer_user_id u FROM case_interventions WHERE id = ?', tu).u === null, 'bàn giao gán người cho Tự học');
     /* Nhập bù không người: form.tests (F3-BF). */
   });
 
@@ -536,10 +533,10 @@ export async function runPrPaTests(t: YThucTestKit) {
     assert(fuCua(iv).length === 1 && get('SELECT so_buoi FROM case_interventions WHERE id = ?', iv).so_buoi === 12, 'chủ Case chưa ghi / sửa được');
     const e = maLoi(() => cases.updateResult(loadPrincipal(GV4[1]), iv, KQ1));
     assert(e.status === 403, `người ngoài: ${JSON.stringify(e)}`);
-    /* Rà cuối M1: PA đã khép → chủ Case (chỉ là người giữ dự phòng) không còn quyền xem Case qua đường người giữ việc. */
+    /* N219 A2 (quyền đi cùng việc, thay rà cuối M1): PA đã khép, Case còn của chủ → chủ vẫn xem được Case; người ngoài vẫn 403. */
     conn.prepare(`UPDATE case_interventions SET status = 'completed' WHERE id = ?`).run(iv);
-    const xem = maLoi(() => cases.caseDetail(chu, c));
-    assert(xem.status === 403, `PA đã khép vẫn mở quyền xem: ${JSON.stringify(xem)}`);
+    assert(maLoi(() => cases.caseDetail(chu, c)).status == null, 'chủ Case không xem được Case mình giữ');
+    assert(maLoi(() => cases.caseDetail(loadPrincipal(GV4[1]), c)).status === 403, 'người ngoài xem được Case');
   });
 
   check('PA13 · PA Bổ trợ nhóm chung (gk:{lượt}) và Case tong_hop → GVCN lớp hiện tại giữ việc (không phải GVBM môn); Bổ trợ miễn phí (mt:{lượt}) → Người dạy giữ, GVCN theo dõi + làm thay (GV-CU-BO-TRO)', () => {

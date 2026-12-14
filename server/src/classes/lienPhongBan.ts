@@ -18,7 +18,7 @@
  */
 import { DS_JSON, chenNhieuDong, db, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
-import { LUAT_QUA_HAN, PERMISSIONS, hanChuNhat, tenMon, tuanLich } from '../../../shared/domain/index.ts';
+import { LUAT_QUA_HAN, PERMISSIONS, hanChuNhat, lenhDemHv, tenMon, tuanLich } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { badRequest, conflict, forbidden, nowIso } from '../util.ts';
@@ -105,9 +105,10 @@ function viecChinhLenh(lenhIds: readonly number[], homNay: string, boi: number):
   const con = sinh.filter((x) => x.sinh.length);
   const lai = new Map(moLaiViecChinh(con.flatMap((x) => (x.kh ? [x.kh] : [])), boi).map((r) => [r.id, r]));
   const ten = (x: (typeof con)[number]) => {
-    const d = [...new Set(x.sinh.map((l) => l.dich).filter(Boolean))];
-    return x.sinh.length === 1 ? `Chuyển lớp · ${x.sinh[0].hv} · ${x.sinh[0].nguon} → ${x.sinh[0].dich}`
-      : `Chuyển lớp · ${x.sinh[0].nguon} → ${d.length > 2 ? `${d.length} lớp` : d.join(', ')} · ${x.sinh.length} HV`;
+    const em = x.ds.filter(lenhDemHv);   // N219 A3: cùng cách đếm đầu Tuyến (`dungChuyenLopLo`) — lệnh đã chuyển vẫn tính; ⊇ `sinh` nên không rỗng
+    const d = [...new Set(em.map((l) => l.dich).filter(Boolean))];
+    return em.length === 1 ? `Chuyển lớp · ${em[0].hv} · ${em[0].nguon} → ${em[0].dich}`
+      : `Chuyển lớp · ${em[0].nguon} → ${d.length > 2 ? `${d.length} lớp` : d.join(', ')} · ${em.length} HV`;
   };
   /* Khung đã có: tên + HV theo các em còn sinh việc (sửa / huỷ một em → khung đổi theo). ponytail: tên do máy đặt — người đổi tên khung thì lần đổi lô sau ghi đè. */
   const sua = con.filter((x) => x.kh);
