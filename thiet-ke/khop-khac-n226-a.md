@@ -30,9 +30,9 @@ Mockup: `thiet-ke/v39/viec-tay.html` (khung a0–a5, e0–e3, e9) · thiết k�
 | Form: Tên · Hạng mục · Người · Hạn · Theo dõi · Lớp / HV · Mô tả · Lặp · Việc con | Đủ các ô đó trong panel nháp + Khẩn cấp + tệp đính kèm việc chính | giữ thao tác |
 | Ô Chi nhánh | BỎ — máy chủ lấy chi nhánh chung người giao + Phụ trách (`cnChung`); ô người tự lọc theo đó | L-VT1 (#2947) |
 | Trong kỳ / Dài hạn | BỎ khỏi nháp (đổi sau ở việc đã giao) | 01-thiet-ke 6 |
-| Loại "Giao GV theo lớp + kỹ năng" (`/tasks` teacher_task) | BỎ khỏi "+ Giao việc" | 01-thiet-ke 5 (chủ SP 15/12) |
+| Loại "Giao GV theo lớp + kỹ năng" (`/tasks` teacher_task) | BỎ hẳn lối vào trên web | `01-thiet-ke.md` dòng 42 (bản chép dữ liệu thật 11/12: 0 việc loại này, không cần chuyển dữ liệu) + dòng 147 (bảng bỏ: "Bỏ hẳn lối vào") |
 | Head tạo việc CHƯA giao (thiếu người / hạn) | qua API bắt người nhận + hạn (`cuaApi`) | L-VT4 |
-| "+ Việc con" ở việc đã giao (hộp form) | GIỮ nguyên (PR-B đưa vào thân panel) | ngoài phạm vi PR-A |
+| "+ Việc con" ở panel việc đã giao (hộp form `CreateTask`) | **TẠM (ponytail:)** giữ form cũ — PR-B thay bằng dòng nhanh trong thân panel rồi gỡ form | tách 3 PR A → B → C (PTA 14/12) |
 | Mở việc khác khi đang soạn | hỏi "Bỏ chữ?" một lần rồi nhường chỗ | chống mất chữ |
 
 ## Để sau
