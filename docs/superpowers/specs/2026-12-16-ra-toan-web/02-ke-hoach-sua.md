@@ -1,0 +1,421 @@
+# Kế hoạch sửa sau đợt rà toàn web 16/12
+
+> Mọi session code: `karpathy-guidelines` + `ponytail` (PR có giao diện: `/ponytail lite` đầu phiên; Intent trước khi sửa luồng / bố cục, impeccable `clarify` / `harden` / `adapt` / `polish` trong phạm vi, `critique` + `audit` trước PR). Làm từng Task, mỗi Task một commit. Bước dạng `- [ ]`.
+> Đây là KẾ HOẠCH ĐỀ XUẤT của PTA — chủ SP duyệt thứ tự / phạm vi trước khi giao. Mã lỗi tra ở `01-loi.md` (cột gốc lỗi có tệp:dòng).
+
+**Mục tiêu:** sửa 1 P0 + 13 P1 trước (quyền, số lệch, luồng kẹt), rồi gom P2 / P3 theo màn. Sửa trên nền có sẵn, không làm lại màn.
+
+**Căn cứ:** CLAUDE.md (luật giao diện, workflow + UX, tốc độ) · `plan.md` 1.6 · `DESIGN.md` "Luật V5" · `docs/pta/cau-hoi-logic.md`.
+
+## Ràng buộc chung
+- Thử trên bản chép (`mig.sqlite` hoặc bản chép mới), không bản chính. PR luồng trạng thái thử trên bản chép thật (cột viết hoa).
+- Lỗi nào là "từ code" / `chua-xac-minh` trong `01-loi.md`: Task đầu là test tái hiện; không đỏ → ghi "không tái hiện" trong mô tả PR, bỏ phần sửa đó.
+- Mỗi PR: test vào `server/src/tests/*.tests.ts` (đăng ký `run.ts`); `npm run check` EXIT 0, đọc đến hết các bước `kiem-*`.
+- Đường API đổi: trần câu + dòng ở `server/src/tests/tocDoDuong.ts`; mô tả PR có số câu / request trước → sau.
+- Không thêm nút / trạng thái / bước mới ngoài chỗ ghi rõ. Chữ mới có bản tiếng Anh (`shared/i18n/en/*`).
+- Không cần mockup: mọi PR dưới đây là sửa logic / chữ / thêm nút theo mẫu sẵn có (plan.md 1.3b), TRỪ chỗ ghi "Cần mockup".
+- PR giao diện: ảnh trước / sau 1440 + 375 (tối) để scratchpad, KHÔNG commit `.png`; PR có đổi hình ảnh rõ → chủ SP duyệt ảnh trước merge.
+- PR đụng Công việc / tuyến / sinh việc / chuông / quyền / migrate: mô tả PR có bảng `mã câu | trả lời | phép kiểm` theo nhóm ghi ở PR; mọi PR thêm F1, H1.
+- Bấm thử theo vai bằng Playwright tự viết (N126), ghi vai đã thử.
+
+## Thứ tự chạy
+
+| Đợt | PR | Chạy song song? |
+|---|---|---|
+| 1 (P0 / P1 logic) | PR-01 · PR-03 · PR-06 · PR-08 · PR-09 · PR-12 · PR-13 | Song song (tệp khác nhau). Tối đa 3 check cùng lúc trên máy. |
+| 1b | PR-04 → PR-05 (cùng `HoTroHocVienTab.tsx`, `chiNhanhMacDinh.ts`) · PR-07 | PR-04 sau PR-03 merge (cùng luồng việc tay); PR-07 song song |
+| 2 (logic P2) | PR-02 (sau PR-01, cùng `intake.ts`) · PR-10 (sau PR-03, PR-05) · PR-11 (sau PR-09, cùng `suaCaLop.ts`) · PR-14 | PR-14 song song mọi PR |
+| 3 (theo màn) | PR-15 (sau PR-05) · PR-16 · PR-17 · PR-18 (sau PR-02) · PR-19 (sau PR-12) · PR-20a → PR-20b (sau PR-03, PR-04) | Khác màn thì song song |
+| 4 (chung) | PR-21 tốc độ (sau đợt 3, đo trên bản build) · PR-22 375 · PR-23 Quản trị · PR-24 chữ / câu chặn · PR-25 SOS / Meeting (sau chủ SP quyết) | PR-22, PR-24 sửa nhiều tệp nhỏ → chạy SAU cùng, nối tiếp nhau |
+| PTA | PR-26 bảng luật plan.md 1.6 | PTA tự làm bằng Edit (giữ LF), bất kỳ lúc nào |
+
+---
+
+## PR-01 · Quyền máy chủ: soát trùng không lộ HV ngoài phạm vi (P0) + chặn ghi sai phạm vi
+Session mới · Opus 5.5 · high (B: Sonnet 5.5 high). Câu hỏi logic: F (F1–F3), H1. Cần mockup: không.
+Lỗi: K4-01 (P0), K4-10 (P1), K11-02, K11-04, K11-06.
+Tốc độ + compute: soát trùng thêm điều kiện phạm vi vào câu sẵn có, không thêm câu; `/intake/preview` giữ số câu.
+
+### Task 1: Soát trùng tên / email theo phạm vi (K4-01)
+**Tệp:** `server/src/classes/intake.ts` (~275-285, câu báo ~418-424, ~610), `server/src/students/emailHocVien.ts`, nơi gọi khác: `server/src/classes/suaCaLop.ts:261`, `server/src/students/students.ts:1148`
+- [ ] Test `soatTrungKhongLoNgoaiPhamVi`: TVV chi nhánh UB dán tên + email của HV MB → kết quả không có tên / email / mã lớp HV MB; email trùng vẫn bị chặn với câu chung "Email đã có trong hệ thống".
+- [ ] Test `soatTrungTrongPhamViGiuNguyen`: HV cùng chi nhánh → vẫn "Có thể trùng <tên> (<email>)".
+- [ ] Sửa ở hàm chung (một chỗ cho cả 4 nơi gọi). Xanh.
+
+### Task 2: Không cho thêm HV vào lớp đã kết thúc (K4-10)
+**Tệp:** `server/src/classes/intake.ts` (`previewIntake` ~227-241, `commitIntake` ~556)
+- [ ] Test `themHvLopKetThuc409`: lớp `finished` → preview + commit trả 409 "Lớp đã kết thúc — Mở lại lớp trước"; web giữ hộp "Mở lại lớp?" sẵn có.
+
+### Task 3: Kiểm phạm vi ở các đường còn hở (K11-02, K11-04, K11-06)
+**Tệp:** `server/src/students/trangThaiHv.ts:~145`, `server/src/yThuc/tuyen.ts:~1264`, đường "Vào nhanh" (grep `vao-nhanh`)
+- [ ] Test `doiTrangThaiNgoaiPhamVi403`: Head chi nhánh khác đổi trạng thái HV → 403, không lộ việc / quyết định lộ trình.
+- [ ] Test `theoDoiTuyenKhongXem403`: theo dõi lại tuyến người gọi không xem được → 403.
+- [ ] Test `vaoNhanhChiKhiCoCo`: không có biến môi trường demo → "Vào nhanh" 404 và không trả mật khẩu mặc định (cờ riêng, không dựa "không phải bản chính").
+
+**Xong PR-01:** check EXIT 0; bảng câu hỏi F1–F3, H1; `/security-review` (rà sâu, PTA chạy).
+
+---
+
+## PR-02 · Vòng đời lớp: Hoàn tác + trạng thái lớp đã kết thúc (sau PR-01)
+Session mới · Sonnet 5.5 · medium (B: Opus 5.5 medium). Câu hỏi logic: E1, E5, G4. Cần mockup: không.
+Lỗi: K4-14, K4-15, B2-10, K10-07.
+Tốc độ + compute: không đường mới.
+- [ ] Kết thúc lớp → toast có Hoàn tác (mẫu toast sẵn có) (`web/src/modules/classes/XoaKetThucLopPanel.tsx:94-101`). Test web / Playwright: bấm Hoàn tác → lớp về `active`.
+- [ ] Lớp đã kết thúc: dòng "khai giảng" dùng mã tuần, ẩn Nhập điểm (K4-15).
+- [ ] Lớp mở tại chỗ rồi huỷ hết quyết định → xoá được (`server/src/classes/xoaKetThucLop.ts:59`); test `xoaLopSauHuyHetQuyetDinh`.
+- [ ] Tự đóng lớp N229 so cùng kiểu ngày (K10-07, `permissions.ts` / hàm tự đóng); test `tuDongLopDungNgay` với hạn = hôm nay.
+
+---
+
+## PR-03 · Việc tay: đề nghị hạn trọn vòng (P1)
+Session mới · Opus 5.5 · high (B: Sonnet 5.5 high). `/ponytail lite` (có chút giao diện). Câu hỏi logic: D1, D3, E1, E5, F2, F3, H1. Cần mockup: không (thêm nút Duyệt / Từ chối theo mẫu thẻ Chờ duyệt).
+Lỗi: K3-01, K3-02, K3-04, K3-05, K3-06, K3-09, K3-10, K3-20, K3-21, K3-22 (+ K3-11 nếu chủ SP quyết, xem 00-tom-tat).
+Tốc độ + compute: dùng lại `/mgmt-tasks` đã tải; duyệt xong chỉ cập nhật việc đó, không tải lại danh sách.
+
+### Task 1: Người giao duyệt / từ chối đề nghị hạn (K3-01, K3-04)
+**Tệp:** `web/src/modules/worklist/MgmtTasksPage.tsx:83` (nối `canDuyetHan`), `web/src/modules/congViec/KhoiGiaoViec.tsx:~221-233, 348-352`
+- [ ] Test `nguoiGiaoDuyetHan`: TVV giao việc → người nhận đề nghị hạn → người giao thấy Duyệt / Từ chối (API `/yeu-cau/:id/duyet|tu-choi`), Head không phải người giao không thấy.
+- [ ] Chữ "chờ Head duyệt" → "chờ <tên người giao> duyệt".
+
+### Task 2: Sửa hạn tay thì đóng đề nghị đang mở (K3-02)
+**Tệp:** `server/src/worklist/mgmttasks.ts:1627-1641`, `server/src/duyet/loaiYeuCau.ts:1077`
+- [ ] Test `suaHanDongDeNghi`: có đề nghị `doi_han` mở → PATCH hạn → yêu cầu đóng, chuông / Chờ duyệt không còn.
+
+### Task 3: Panel người làm cập nhật ngay + dòng Duyệt hạn rõ (K3-05, K3-06)
+**Tệp:** `web/src/modules/worklist/MgmtTasksPage.tsx:249`, `server/src/worklist/giaoViec.ts:2217-2226`, `web/src/modules/congViec/DanhSachViec.tsx:410-413`
+- [ ] Gửi đề nghị xong panel hiện "chờ … duyệt · Rút" ngay (cập nhật tại chỗ).
+- [ ] Dòng Duyệt hạn có tên việc + người đề nghị; không tính vào "đang làm" (test đếm).
+
+### Task 4: Giao việc: "Tôi", Đã xoá, Hoàn tác, URL (K3-09, K3-10, K3-20, K3-21, K3-22)
+**Tệp:** `web/src/ui/PeoplePicker.tsx:240`, `web/src/modules/students/LuuTruPage.tsx:412`, `PanelViecNhap.tsx`, máy chủ 403 việc đã xoá
+- [ ] Ô Phụ trách có "Tôi" khi máy chủ cho tự giao (mọi vai).
+- [ ] Người giao thấy việc tay mình đã xoá ở Đã xoá và khôi phục được (quyền theo người giao, không chỉ QT / Head).
+- [ ] Toast "Đã giao việc" có Hoàn tác; giao xong URL có `viec=mgmt:<id>`.
+- [ ] Việc đã xoá trả 404 "Việc đã xoá — xem ở Đã xoá", không 403 sai lý do.
+
+**Xong PR-03:** check EXIT 0; bấm thử Head, TVV, Admin; bảng câu hỏi.
+
+---
+
+## PR-04 · Link `?viec=` không bao giờ báo nhầm "đã xong" (P1, sau PR-03)
+Session mới · Sonnet 5.5 · high (B: Opus 5.5 medium). Câu hỏi logic: D1, F3, H2. Cần mockup: không.
+Lỗi: K3-03 + B5-03.
+Tốc độ + compute: chỉ khi khoá không có trong danh sách mới gọi `GET /mgmt-tasks/:id` (hoặc đường chi tiết việc) — 1 request, không tải lại danh sách.
+**Tệp:** `web/src/modules/congViec/HoTroHocVienTab.tsx:403-407, 468-475, 795`, `shared/domain/chiNhanhMacDinh.ts:21`
+- [ ] Test Playwright `linkViecNgoaiDanhSach`: người giao (không phụ trách) mở `/cong-viec?viec=mgmt:<id>` → panel mở; GĐCN mở việc chi nhánh khác bộ lọc mặc định → panel mở, bộ lọc chuyển đúng chi nhánh.
+- [ ] Việc thật sự đã xong / xoá → câu "đã xong" kèm link xem; không có quyền → nói lý do.
+
+---
+
+## PR-05 · Chờ duyệt: một nguồn đếm (P1, sau PR-04)
+Session mới · Opus 5.5 · high (B: Sonnet 5.5 high). `/ponytail lite`. Câu hỏi logic: H1–H3, D1, E2, F2. Cần mockup: không.
+Lỗi: B1-01, B1-02 + K1-07, B1-04, B1-05, B1-06, B1-07, B1-08, B1-09, B1-11, B1-14, B1-16, B1-17.
+Tốc độ + compute: chuông, Tổng quan, tab dùng một hàm đếm máy chủ (`dem` trong `server/src/duyet/yeuCau.ts`) — bỏ lượt đếm trùng; đo số request trang đầu Head trước / sau.
+
+### Task 1: Một hàm đếm "Chờ bạn duyệt" (B1-01, B1-02, K1-07)
+**Tệp:** `server/src/duyet/yeuCau.ts` (`hopChoDuyet` ~339-367, `dem`), `web/src/modules/platform/NhacViec.tsx:28`, `web/src/modules/congViec/HoTroHocVienTab.tsx:129, 342`, `web/src/modules/duyet/HopChoDuyet.tsx:104, 146-153`, `web/src/modules/worklist/TongQuanVai.tsx:347-365`, `web/src/ui/chiNhanhMacDinh.ts:34-42`
+- [ ] Test `demChoDuyetMotNguon`: Head 2 chi nhánh có 3 thẻ MB + 2 thẻ BC → chuông = Tổng quan = tab = 5; mặc định trang Chờ duyệt lọc "các chi nhánh tôi làm Head".
+- [ ] Test `qtThuanChoDuyet`: QT thuần → số tab = số thẻ liệt kê (không "–" khi có thẻ).
+
+### Task 2: Đã xử lý + Yêu cầu của tôi + lý do (B1-05, B1-06, B1-09, B1-08, B1-11)
+**Tệp:** `web/src/modules/duyet/DsDuyet.tsx:101`, `shared/domain/yeuCauDuyet.ts:200-208`, `web/src/modules/congViec/HoTroHocVienTab.tsx:1104`, `server/src/duyet/yeuCau.ts:491-496, 574-575`, `web/src/modules/duyet/TheYeuCau.tsx:260`
+- [ ] Đã xử lý hiện "Đã duyệt / Từ chối · ai · ngày" thay "Cần làm / Xong".
+- [ ] "Yêu cầu của tôi" có số trên tiêu đề, mở sẵn khi có thẻ Bị từ chối.
+- [ ] Lý do từ chối tối thiểu theo luật sẵn có (cùng ngưỡng ô lý do khác); test máy chủ.
+- [ ] Chữ thông báo trỏ đúng tab "Đã xử lý · 30 ngày"; "Xem thêm" không giấu trọn nhóm; chip cùng tên nhóm.
+
+### Task 3: Chuông + tuyến đúng người (B1-07, B1-14, B1-16, B1-17, B1-04)
+- [ ] Huỷ quyết định rồi duyệt lại → GVCN nhận chuông (khoá dedup đổi theo lần quyết); test `duyetLaiCoChuong`.
+- [ ] Chuông ghi đúng vai người duyệt (QT duyệt → "QT đã duyệt"); tuyến ghi "Head chi nhánh (bạn)" thay tên một Head cố định.
+- [ ] Người chậm chân: "Đã được <tên> duyệt lúc …".
+- [ ] Đếm "Còn n ô cần sửa" = số ô hiện lỗi.
+
+---
+
+## PR-06 · Sau thi thật: một nguồn hạn + Bước tiếp (P1)
+Session mới · Opus 5.5 · high (B: Sonnet 5.5 high). Câu hỏi logic: A3, D1, E5, G1–G3, H1. Cần mockup: không.
+Lỗi: B2-01, B2-03, B2-05, B2-06, B2-07, B2-08, B2-09 (+ K10-10 nếu chủ SP duyệt miễn N81).
+Tốc độ + compute: hạn đọc chung trường có sẵn, không câu thêm.
+**Tệp:** `server/src/loTrinh/buocTiep.ts:173, 808, 843`, `server/src/loTrinh/thiThat.ts:386`, `web/src/modules/students/PanelBuocTiep.tsx:142, 222`, `web/src/modules/congViec/PanelSauThi.tsx:231`, `web/src/modules/students/PanelLoTrinhMoi.tsx:135`, `server/src/worklist/mywork.ts:~960` (K10-10)
+- [ ] Test `hanSauThiMotNguon`: Sửa hạn ở Công việc → hồ sơ HV, HV của tôi, Công việc cùng hạn.
+- [ ] Test `loTrinhMoiGiuTarget`: mở Lộ trình mới ngay sau nhập điểm → giữ Target, không gọi `cycles/undefined`.
+- [ ] Học tiếp ở hồ sơ có ô Kỹ năng học như panel Công việc (dùng lại component).
+- [ ] Đầu panel không ghi "Đã xong" khi chưa chọn bước; câu 403 nêu đúng vai được chọn bước tiếp.
+- [ ] Hồ sơ chặn ngày thi trước ngày bắt đầu lộ trình như panel KQ (một hàm kiểm).
+- [ ] Sửa lỗi React `validateDOMNesting` (HopGiaHan trong `<p>`).
+- [ ] (Nếu duyệt) Bước tiếp / KQ thi thật không ẩn sau 30 ngày quá hạn; test `buocTiepKhongAn30Ngay`.
+
+---
+
+## PR-07 · Cuối khoá: Huỷ quyết định không kẹt (P1)
+Session mới · Sonnet 5.5 · medium (B: Opus 5.5 low). Câu hỏi logic: E2, F2. Cần mockup: không.
+Lỗi: B2-02, B2-11, B2-13.
+Tốc độ + compute: không đổi.
+**Tệp:** `web/src/modules/classes/CuoiKhoaLop.tsx:392` (bỏ chặn lý do rỗng; `server/src/classes/lenhChuyen.ts:414` đã nhận null)
+- [ ] Playwright: Huỷ quyết định với lý do trống → quyết định huỷ, có Hoàn tác.
+- [ ] Chốt đủ cả lớp → ẩn chân "Khi chốt: 0 HV sẵn sàng".
+- [ ] Ô ngày + ô lý do có `aria-label`.
+
+---
+
+## PR-08 · Đổi GV: Case theo N140, sửa nhầm trong ngày (P1)
+Session mới · Opus 5.5 · high (B: Sonnet 5.5 high). Câu hỏi logic: A2, A4, F4, G1, G3, G4, H1. Cần mockup: không.
+Lỗi: B3-01, B3-02, B3-04, B3-05, B3-06, B3-11, B3-12.
+Tốc độ + compute: xem trước dùng lại `chonViecChuyen` đã chạy, không câu riêng mỗi Case.
+
+### Task 1: Đổi lại về GV cũ trong ngày (B3-01, B3-06)
+**Tệp:** `server/src/classes/phanCongGv.ts:~280-294` (`apDoiLop`), `server/src/cases/owner.ts:395-415`, `server/src/cases/hanChuyenLop.ts:279, 325`, `server/src/cases/nhanCase.ts:37`
+- [ ] Test `doiGvRoiDoiLai`: A → B → A cùng ngày → không còn việc Nhận Case / dòng chờ chuyển Case trỏ tới B; không tạo Bàn giao cho B; BPXL không bị báo lần hai.
+
+### Task 2: Hộp Lưu phân công nói đúng N140 (B3-02, B3-04, B3-05)
+**Tệp:** `web/src/modules/classes/HopLuuPhanCong.tsx:169, 217-221, 248`, `shared/domain/phanCongGv.ts:83-90`, `server/src/classes/phanCongGv.ts:618`, `server/src/classes/banGiaoGv.ts:28`, `server/src/classes/banGiao.ts:246`
+- [ ] `/phan-cong/xem-truoc` trả danh sách Case giữ / thả; hộp dựng câu từ đó; gỡ `hanGhiCuoiDoiGv` nếu không còn ai gọi.
+- [ ] Hạn bàn giao trong hộp = hạn việc thật (một hàm).
+- [ ] Phiếu bàn giao không gợi ý người nhận là chính GV cũ.
+
+### Task 3: Làm mới sau Hoàn tác / mở lại lệnh (B3-11, B3-12)
+- [ ] Hoàn tác Đổi mốc / Huỷ lịch đổi → Công việc + hồ sơ lớp cập nhật (gọi lại phần vừa đổi).
+- [ ] Mở lại lệnh chuyển lớp: BPXL là người đang giữ việc; Bàn giao giữ phần đã làm.
+
+---
+
+## PR-09 · Thao tác lô: một mẫu chung, Hoàn tác đúng đối tượng (P1)
+Session mới · Opus 5.5 · high (B: Sonnet 5.5 high). `/ponytail lite`. Câu hỏi logic: C3, C4, E1, E5, G3, H1. Cần mockup: không (dùng mẫu XemTruocHangLoatPanel sẵn có).
+Lỗi: B4-02, B4-03, B4-04, B4-06, B4-07, B4-08, B4-12, B4-10 + B1-18, B4-13, B4-01, B4-09 + B2-04.
+Tốc độ + compute: lô Tạm dừng gom chuông một tin mỗi người nhận; Sửa cả lớp không tải lại `GET /students/:id` từng em (dùng kết quả trả về).
+
+### Task 1: Hoàn tác chỉ đảo đúng lần của mình (B4-02, B4-03, B4-04)
+**Tệp:** `server/src/students/students.ts:308`, `web/src/modules/students/HopTamDungKetThuc.tsx:61, 98-99, 111-113`
+- [ ] Test `hoanTacLoKhongDaoNguoiKhac`: em đã Tạm dừng bởi người khác → máy chủ trả `khongDoi`; Hoàn tác lô không huỷ Tạm dừng đó.
+- [ ] Hoàn tác khi một em đã bị đổi: báo đúng em, phần còn lại vẫn hoàn tác.
+- [ ] Chuỗi Kết thúc → Hoàn tác → Kết thúc → Hoàn tác vẫn chạy.
+
+### Task 2: Lỗi một phần báo theo em (B4-06, B4-07, B4-08, B4-12, B4-10, B1-18)
+**Tệp:** `server/src/classes/suaCaLop.ts:176`, `web/src/modules/classes/SuaCaLopPanel.tsx:150-151`, `web/src/modules/students/ChuyenLopPanel.tsx:408-477`, `web/src/modules/students/XemTruocHangLoatPanel.tsx:91-94`, `server/src/students/hangLoat.ts:191-194`, `ghiDao` (grep)
+- [ ] Test `loLoiMotPhan`: 1 em lỗi → các em khác lưu, Hoàn tác phần đã lưu còn; em lỗi ở lại panel với lý do bằng tên / mã HV, không id thô.
+- [ ] Câu lỗi 409 / ghiDao không lộ tên bảng (một chỗ dịch lỗi).
+- [ ] Em đã bị người khác xoá → không mời "Thử lại".
+
+### Task 3: Chuông lô + Hoàn tác thu hồi chuông (B4-01, B4-09, B2-04)
+**Tệp:** `server/src/students/hangLoat.ts:206-209`, `server/src/worklist/tuyenLe.ts:73-77, 146-170`, `server/src/students/students.ts:662`
+- [ ] Test `loTamDungMotChuong`: lô 5 em → mỗi người nhận 1 chuông gộp.
+- [ ] Test `hoanTacThuChuong`: Hoàn tác Kết thúc / Tạm dừng / Kết thúc học → chuông đã gửi bị thu (đánh dấu bỏ, như mẫu thu chuông sẵn có).
+
+---
+
+## PR-10 · Hoàn tác = về nguyên trạng (sau PR-03, PR-05)
+Session mới · Opus 5.5 · medium (B: Sonnet 5.5 high). Câu hỏi logic: E1, E5, H1. Cần mockup: không.
+Lỗi: K2-02, B1-10.
+Tốc độ + compute: không đường mới.
+**Tệp:** `web/src/modules/congViec/KhoiGiaoViec.tsx:271-272`, `server/src/yThuc/sosCha.ts:257-262`, `server/src/worklist/hoanThanh.ts:81-83`, `server/src/worklist/mgmttasks.ts:1490-1498`, `server/src/duyet/loaiYeuCau.ts` (bỏ bước SOS)
+- [ ] Test `hoanTacHoanThanhSos`: Hoàn thành rồi Hoàn tác ngay → hạn giữ nguyên, không chuông "bỏ hoàn thành" (Hoàn tác nhanh ≠ Bỏ hoàn thành).
+- [ ] Duyệt "Bỏ bước" SOS có Hoàn tác ngắn (mẫu duyệt sẵn có).
+
+---
+
+## PR-11 · Ghi đồng thời: so-và-đổi (sau PR-09)
+Session mới · Opus 5.5 · high (B: Sonnet 5.5 high). Câu hỏi logic: E5, F2, I1 (nếu thêm cột). Cần mockup: không.
+Lỗi: K10-01, B4-05, B4-11.
+Tốc độ + compute: so phiên bản trong cùng câu UPDATE (`WHERE sua_luc = ?`), không thêm vòng đọc.
+**Tệp:** `server/src/classes/baoCaoPh.ts:566-586`, `web/src/modules/classes/TabBaoCaoPh.tsx:758`, `server/src/classes/suaCaLop.ts`, `server/src/students/students.ts:1118`, `server/src/yThuc/lo.ts:215-241`, `web/src/modules/yThuc/KhaiBacLoPanel.tsx:108-109`
+- [ ] Test `baoCaoPhHaiNguoiLuu`: người sau lưu ô đã đổi → 409 "<tên> vừa sửa, tải lại?", không đè.
+- [ ] Test `suaCaLopKhongDe` + Hoàn tác không xoá sửa của người khác.
+- [ ] Test `khaiBacLoKhongDe`.
+- [ ] Nếu cần cột mới: migrate idempotent, thử trên bản chép, ghi số dòng.
+
+---
+
+## PR-12 · Đổi mốc / lịch Test: dời đúng, đủ bài (P1)
+Session mới · Opus 5.5 · high (B: Sonnet 5.5 high). Câu hỏi logic: A1, A4, E1, E5, G1, H1. Cần mockup: không.
+Lỗi: K5-05, B5-01, B5-06, B5-07, B5-08, K5-12 + B5-17, K5-13 (+ B5-05 đã biết, cùng tệp — PTA quyết gộp).
+Tốc độ + compute: `keHoachTest` chọn đợt trên dữ liệu đã đọc, không câu thêm.
+**Tệp:** `server/src/classes/schedule.ts:684-705, 833`, `server/src/normal/regular.ts:1405`, `server/src/keHoach/keHoachTest.ts:188-223`, `shared/domain/keHoachTest.ts:236`, `server/src/keHoach/tinVang.ts`, `web/src/modules/test/keHoach/HopKyNang.tsx:249-258`
+- [ ] Test `doiMocDatLaiVang`: đổi mốc Progress lớp thường → ô "-" của lượt chưa có điểm đặt lại (N38: dời = reset); ô "-" không tính quá hạn chấm; chuỗi "dời" chỉ khi tuần mới > tuần cũ.
+- [ ] Test `doiMocSinhBaiThieu`: Progress từ tuần đã qua sang tuần tới → có bài Progress.
+- [ ] Dời khai giảng về quá khứ: xem trước dưới ô báo "n bài sẽ về tuần đã qua" (chữ, không hộp mới).
+- [ ] Lưu Tuần bắt đầu (dời 3 MT) + dời tuần MT trong hộp kỹ năng có toast Hoàn tác.
+- [ ] Test `keHoachTestDotDangChay`: hàng lớp FT lấy đợt chứa tuần hiện tại (63/70 lớp hết kẹt "MT1 đang làm bài").
+- [ ] Tin vắng cập nhật khi BPXL xếp lại.
+
+---
+
+## PR-13 · GV chưa có lớp vẫn có Công việc "Của tôi" (P1)
+Session mới · Sonnet 5.5 · high (B: Opus 5.5 medium). Câu hỏi logic: F3, F4, H1. Cần mockup: không.
+Lỗi: K9-01, K1-25.
+Tốc độ + compute: `nav` thêm một vế quyền đã có trong bộ nhớ, không câu mới.
+**Tệp:** `server/src/platform/nav.ts:39`, `web/src/App.tsx:94`
+- [ ] Test `gvChuaCoLopCoCongViec`: GV không lớp được giao việc → `nav.work = true`, `/cong-viec` hiện "Của tôi"; có chuông + tìm kiếm như GV khác.
+- [ ] Người không mở được Công việc không xuất hiện trong bộ chọn `nhom=giao_viec`.
+
+---
+
+## PR-14 · Ngày giờ theo giờ VN, một định dạng
+Session mới · Sonnet 5.5 · medium (B: Opus 5.5 low). Câu hỏi logic: H1. Cần mockup: không.
+Lỗi: K4-11 + K6-08 + K8-01 + K3-07, K2-09 + B1-13 + K1-18.
+Tốc độ + compute: không đổi.
+**Tệp:** `web/src/lib/format.ts:25-37`, `server/src/platform/khoiPhucRac.ts:126`, nơi tự định dạng ngày trong panel (grep `toLocaleDateString`, `dd/mm/yyyy`)
+- [ ] Test `fmtDateGioVn`: `2026-12-14T18:30:00Z` → `15/12/26` và `01:30`.
+- [ ] Ngày trong panel dd/mm/yy (mockup 12/12), không lặp hai dòng hạn.
+
+---
+
+## PR-15 · Tổng quan: số khớp nhau (sau PR-05)
+Session mới · Opus 5.5 · medium (B: Sonnet 5.5 high). `/ponytail lite`. Câu hỏi logic: H1, H2. Cần mockup: không (đổi chữ; K1-02 đổi tên khối nếu chủ SP duyệt).
+Lỗi: K1-01 (P1), K1-02, K1-03, K1-05, K1-06, K1-10, K1-13, K1-17, K1-20, K1-21, K4-22.
+Tốc độ + compute: `/tong-quan/v5` trả `sos23Ids` của tổng (gồm `conLai`), không câu thêm; panel SOS gửi tham số lọc thay ~227 id trên URL.
+**Tệp:** `server/src/worklist/tongQuanV5.ts:80-90, 116`, `server/src/worklist/bangChiNhanh.ts:154-161`, `web/src/modules/worklist/TongQuanVai.tsx:141-143, 374-377, 512-515`, `shared/domain/congViec.ts:371-373`, `shared/domain/tongQuanVai.ts:21-22`, `web/src/ui/SoLieu.tsx:376, 386`
+- [ ] Test `oSosBangTinhHinh`: mọi phạm vi lớp thường + chế độ chi nhánh: ô HV SOS cần chú ý = SOS2 + SOS3 của Tình hình (cả ô CX).
+- [ ] Test `gvQuaHanCungSoMoiHead`: hai Head cùng chi nhánh thấy cùng số.
+- [ ] (Chờ chủ SP) "GV quá hạn" → "Người quá hạn" + nhãn vai, hoặc chỉ đếm GV.
+- [ ] Số thập phân làm tròn (57,5); panel Thi tháng này có ngày thi; khối Giáo viên không lệch cột; ô số mở tại chỗ không có "›".
+- [ ] "% đúng hạn" ghi rõ phạm vi.
+
+---
+
+## PR-16 · Ý thức / Case: tuyến, nhãn, Thùng rác
+Session mới · Opus 5.5 · medium (B: Sonnet 5.5 high). `/ponytail lite`. Câu hỏi logic: B1–B4, D3, E2, H1. Cần mockup: không.
+Lỗi: K6-01, K6-02, K6-05, K6-06, K6-07, K7-01 + K7-13, B1-15, K2-06, K6-09, K6-10, K6-11, K6-12 (+ B1-19 nếu chủ SP quyết).
+Tốc độ + compute: không đường mới.
+**Tệp:** `server/src/yThuc/tuyen.ts:376`, `server/src/worklist/giaoViec.ts:312`, `web/src/modules/yThuc/XacNhanXuLyPanel.tsx:280`, `server/src/platform/khoiPhucRac.ts:51-53`, `web/src/modules/congViec/MucViecCon.tsx:118-119`, `server/src/cases/cases.ts:3513`, `web/src/ui/BangLuotPanel.tsx:429`, `shared/domain/yThuc.ts:322-326`
+- [ ] Tuyến vi phạm đếm cùng số "Chờ xử lý" trong panel.
+- [ ] "Lưu xử lý" giữ panel mở (N150).
+- [ ] Test `khoiPhucPaTranBa`: khôi phục PA khi Case đã có 3 PA chạy → báo, không vượt trần.
+- [ ] Panel chưa có việc không hiện "Xong 2/2".
+- [ ] BPXL thấy đúng Case của HV (hoặc câu "không có quyền xem Case"), không "Không có Case." khi có.
+- [ ] Một hàm nhãn trạng thái vi phạm cho mọi panel (bỏ "Chờ Head duyệt" sai, bỏ "Đã xem" N158).
+- [ ] Một HV hai việc vi phạm mở đúng panel từng việc, đếm đúng.
+- [ ] BPXL không thấy điểm chi tiết ở "Mô tả việc chính" khi bước ẩn Overall; toast xoá vi phạm nói "vào Thùng rác".
+
+---
+
+## PR-17 · Phân tích: khung thời gian + phạm vi
+Session mới · Opus 5.5 · medium (B: Sonnet 5.5 high). `/ponytail lite`. Câu hỏi logic: H1, H2, F3. Cần mockup: không.
+Lỗi: K7-02, K7-03 (chờ chủ SP), K7-04, K7-05, K7-06, K7-10, K7-11, K7-12, K7-14, K7-15, K7-16, K7-17, K7-18, K7-19, K7-20, K7-21, K7-22.
+Tốc độ + compute: `/api/ref/classes` một lần mỗi tab; panel cả phạm vi tải theo nhóm (không 1 425 dòng một lần); sheet Danh sách gọn cột. Ghi request / KB trước → sau.
+**Tệp:** `server/src/phanTich/vanHanh.ts:39`, `shared/domain/khoangThoiGian.ts:73`, `web/src/modules/phanTich/BangVanHanh.tsx:78`, `web/src/ui/BangLuotPanel.tsx:627-628`, `web/src/modules/phanTich/{YThucPhoiHop,TongHopTestSos,PhanTich}.tsx`
+- [ ] Test `quaHanTheoKhung`: khung quá khứ không đếm việc có hạn sau khung.
+- [ ] Ô và panel cùng số (không cộng 10 bài S chéo chung vào 1).
+- [ ] Hàng tổng ghi đúng phạm vi ("3 chi nhánh của bạn", không "Toàn hệ thống").
+- [ ] Bộ lọc vai / tìm người / xếp cột lên URL (Quay lại giữ); `mo-hang` không bám tab khác.
+- [ ] Chặn chi nhánh ngoài phạm vi một kiểu, không lộ tên chi nhánh.
+- [ ] Ô "Từ tuần" mở đúng tháng đang chọn; khoảng ngược báo một lần, không "Thử lại".
+
+---
+
+## PR-18 · Học viên & Lớp (sau PR-02)
+Session mới · Opus 5.5 · medium (B: Sonnet 5.5 high). `/ponytail lite`. Câu hỏi logic: H1, H2, F2, F3. Cần mockup: không.
+Lỗi: K4-02, K4-12, K4-13 + K5-15, K4-18, K4-03, K4-05, K4-07, K4-09, K4-17, K4-20, K4-21, K4-23, K9-04, B3-13, B5-14, B5-15 (+ K4-04 chờ chủ SP).
+Tốc độ + compute: số tab và chip dùng một hàm trên danh sách đã tải.
+**Tệp:** `server/src/classes/luuTru.ts:163`, `server/src/classes/hocVienLop.ts:223`, `web/src/modules/students/StudentsPage.tsx:125-136, 310, 499`, `web/src/modules/classes/DauTrangLop.tsx:156`, `server/src/classes/lichThi.ts:178`, `web/src/modules/classes/DaiChuyenLop.tsx:14`
+- [ ] "Lưu trữ N ›" theo chi nhánh đang chọn, bằng trang đích.
+- [ ] Chip "Thiếu thông tin" đếm đúng thứ nó mở (tách "Thiếu GVCN" lớp khỏi HV thiếu).
+- [ ] Tab Lịch thi = chip Tất cả (một hàm).
+- [ ] Hai HV trùng tên cùng lớp: hiện mã HV / ngày sinh để phân biệt (chữ phụ, không cảnh báo chặn).
+- [ ] "+ Lớp" chọn sẵn chi nhánh đang xem; GV không phạm vi không thấy Xuất Excel tắt.
+- [ ] Dải Bàn giao 375 không tràn; Tạo Case từ hồ sơ lớp gợi HV của lớp.
+- [ ] Lớp nguồn chưa có GVCN → panel không ghi bàn giao GVCN; "Mock Test gần nhất" không chọn lượt tương lai.
+
+---
+
+## PR-19 · Test & điểm (sau PR-12)
+Session mới · Opus 5.5 · medium (B: Sonnet 5.5 high). `/ponytail lite`. Câu hỏi logic: D3, E1, F3, H3. Cần mockup: không.
+Lỗi: K5-01, K5-02, K5-03, K5-04, K5-06, K5-08, K5-09, K5-10, K5-11, K5-14, K2-01, B5-10.
+Tốc độ + compute: dải số cập nhật tại chỗ sau lưu, không tải lại lưới.
+**Tệp:** `web/src/modules/fasttrack/HopNhapDiemHop.tsx:188-224`, `web/src/modules/fasttrack/HopNhapDiem.tsx:142-147`, `web/src/modules/cham/LuoiThuong.tsx:396`, `web/src/modules/cham/LuoiFT.tsx:273`, `web/src/modules/test/LichTestTab.tsx:255`, `web/src/modules/test/TestPage.tsx:38`, `web/src/modules/congViec/lamTaiCho.ts:37`, máy chủ lưu điểm Mock L/R
+- [ ] Lưu bán phần Writing → ô lưới có dấu nháp (viền vàng), không "Nhập".
+- [ ] Ô điểm lớp thường: lỗi giữ khi Tab, rời trang có chặn (`chanRoiNhap` sẵn có).
+- [ ] Test `rawTotalMockKhoa`: API từ chối rawTotal tuỳ ý cho L/R Mock; xoá điểm thì xoá raw_total.
+- [ ] ⋯ ô L không tràn sang ô R; "Đã xong phần của bạn" chỉ khi hết bài cùng lớp / đợt.
+- [ ] MT cũ mở từ Công việc: ✕ về Công việc.
+- [ ] GV dạy S thấy "Chờ GV khác" thì ô S khoá; chip lớp ngoài phạm vi hiện mã lớp, không "#86"; QT ghi "Toàn hệ thống".
+
+---
+
+## PR-20a · Công việc: danh sách, tab, số (sau PR-03, PR-04)
+Session mới · Opus 5.5 · medium (B: Sonnet 5.5 high). `/ponytail lite`. Câu hỏi logic: C1–C3, H1–H3. Cần mockup: không.
+Lỗi: K2-04, K2-11, K2-14, K2-19, K3-23, K3-25, K3-26, B3-08, B3-10 (+ K3-08 chờ chủ SP).
+Tốc độ + compute: badge giảm tại chỗ khi lưu (không gọi lại `/my-work`).
+- [ ] Số tab / chip = số dòng mở ra (dòng gộp đếm theo quy ước C3); có chip Hồ sơ.
+- [ ] Một số "việc của tôi" trên màn (badge, tab, đầu trang cùng hàm); giảm khi lưu dù panel còn mở.
+- [ ] Ẩn tab Chờ duyệt số 0; không "Khớp:" ở phạm vi mặc định; tên dòng một dấu phân cách "·"; không lặp mã lớp / "· Quá hạn".
+- [ ] Đã hoàn thành một nhãn "✓ Xong"; dòng bàn giao có tuần, HV, lớp đích; ba dòng giống hệt có phân biệt.
+
+## PR-20b · Công việc: panel (sau PR-20a)
+Session mới · Opus 5.5 · medium (B: Sonnet 5.5 high). `/ponytail lite`. Câu hỏi logic: B2, B4, D2, D3, D5. Cần mockup: không.
+Lỗi: K2-05, K2-08 + B5-11, K2-10, K2-17, K2-18, K2-20, K2-21, B3-07, B3-09, B5-02.
+Tốc độ + compute: không đường mới.
+- [ ] Panel vừa mở không báo "nháp"; Lưu khi trống focus ô lỗi đầu.
+- [ ] Khối Tuyến mẫu số theo tuyến đủ ("Xong 1/4"), không đổi theo bước.
+- [ ] Bàn giao môn không lặp chữ, đúng số HV; Tuyến báo xong khi đã ghi đủ.
+- [ ] Việc đã hoàn thành: không tô hạn quá hạn, không "Hạn: Chưa có hạn"; dòng SOS đổi khi xong việc chính.
+- [ ] Khai bậc: tên dòng = tên panel, dùng khung panel chung; "Nhận Case" không nằm dưới "Mô tả Case".
+
+---
+
+## PR-21 · Tốc độ: request trùng + nén (đo trên bản build trước)
+Session mới · Opus 5.5 · medium (B: Sonnet 5.5 high). Câu hỏi logic: H3. Cần mockup: không.
+Lỗi: K3-18 + K1-04 + K1-15, K2-15 + K6-03 + K9-08, K9-02, K9-09, K9-15, K4-08, B5-13, K1-21 (+ K9-07 đã biết: nén API).
+Tốc độ + compute: ĐÂY là PR tốc độ — bảng request / KB / ms từng trang trước → sau, đo trên bản build (không StrictMode). Lỗi không tái hiện trên build → bỏ.
+**Tệp:** `web/src/lib/useApi.ts:44, 210-216`, `web/src/App.tsx:356-371`, panel gọi attachments / binh-luan / `ban_giao_mon/mo`
+- [ ] Đo: `/`, `/cong-viec`, hồ sơ HV, hồ sơ lớp, panel Case với Head + QT + GV.
+- [ ] POST `/mo` chỉ một lần (POST trùng là ghi trùng — ưu tiên).
+- [ ] CX quay lại Học viên & Lớp dùng bản đã tải (không tải lại 1 MB).
+- [ ] Hồ sơ lớp không quyền không gửi 3 request 403; `baoGvDoiLich` không truy vấn người nhận rồi bỏ.
+- [ ] (Nếu PTA gộp K9-07) nén API ở máy chủ / kiểm Netlify đã nén.
+
+---
+
+## PR-22 · Màn 375 + nút nổi
+Session mới · Opus 5.5 · medium (B: Sonnet 5.5 high). `/ponytail lite`; impeccable `adapt`. Câu hỏi logic: D4. Cần mockup: không.
+Lỗi: K9-03, K9-05, K9-06 + K2-16 + K7-23 + K8-16, K1-14 + K2-13 + K4-06, K1-23, B1-21, B5-16, K5-09.
+Tốc độ + compute: chỉ CSS.
+- [ ] Phép kiểm Playwright 375 "main không cuộn ngang" trên các trang chính, dữ liệu dài (email dài, tên dài).
+- [ ] Ô bấm ≥ 44 px ở 375 (NH2).
+- [ ] Nút nổi chừa chỗ cuối danh sách; ẩn khi panel mở.
+- [ ] Đầu trang Công việc 375 không ngắt chữ xấu; ô tìm Kế hoạch Test không co còn 80 px; tự cuộn không bị header che, 375 không tự bật bàn phím.
+
+---
+
+## PR-23 · Quản trị + Tutor
+Session mới · Opus 5.5 · medium (B: Sonnet 5.5 high). `/ponytail lite`. Câu hỏi logic: F2, F3. Cần mockup: không (bảng Tài khoản theo mockup v21 đã duyệt).
+Lỗi: K8-02, K8-03, K8-04, K8-05, K8-06 (chờ chủ SP), K8-08, K8-09, K8-10, K8-11, K8-14, K8-15.
+Tốc độ + compute: không đường mới.
+**Tệp:** `web/src/modules/platform/AccountsAdmin.tsx:256, 264`, `web/src/modules/platform/NhatKyChung.tsx`, `web/src/ui/LichSuThayDoi.tsx`, `web/src/modules/tutor/{TutorPage,PanelTutor,HopTutor}.tsx`, `server/src/tutors/trang.ts:448`
+- [ ] Bảng Tài khoản không tràn ở 1440 / 1280 (theo v21).
+- [ ] Nhật ký hiện chữ đọc được, không JSON / khoá nội bộ.
+- [ ] Thêm tutor xong thấy người mới; bảng Kết quả không cuộn ngang (Nội dung xuống dòng phụ).
+- [ ] (Nếu duyệt) tên gõ tay trùng y hệt người có sẵn → tự nối.
+- [ ] Panel Tạo vừa mở không báo "Huỷ thay đổi"; dòng lỗi báo mọi lỗi một lần; toast đổi vai ghi tên chi nhánh; mục hệ thống xoá ghi "Hệ thống" nhất quán; hộp Xoá tài khoản bỏ chữ kỹ thuật + lưu ý tĩnh.
+
+---
+
+## PR-24 · Chữ: câu chặn đúng vai, ⓘ, trang lỗi, hồ sơ cá nhân
+Session mới · Sonnet 5.5 · medium (B: Opus 5.5 low). `/ponytail lite`; impeccable `clarify`. Câu hỏi logic: F2, F3. Cần mockup: không.
+Lỗi: K4-19 + K5-07 + K7-08 + K7-09 + K8-12 + K8-13 + B2-08 + B5-09 + K9-12 + K3-22 (câu đã sửa ở PR-03 thì bỏ), K1-19 + K2-12 + K8-07 + B1-12 + B2-12, K9-10, K9-11, K9-13, K9-14, K1-16, K1-24, K1-12, K1-22, K11-03, K11-05, K10-06, và các P3 chữ còn lại trong `01-loi.md` chưa thuộc PR nào.
+Tốc độ + compute: trang 404 HV không gọi thêm API.
+- [ ] Câu chặn lấy danh sách vai từ quyền thật (một hàm `vaiDuocPhep(quyen)`), không viết cứng; test so chuỗi với ma trận quyền.
+- [ ] Bỏ mọi ⓘ trong khối / panel (L15); nội dung chuyển vào "?" đầu trang.
+- [ ] Trang lỗi giữ đầu trang + Quay lại, có h1; id sai báo "Không tìm thấy", không "Thử lại".
+- [ ] Hồ sơ cá nhân: chặn rời trang khi đang sửa; SĐT kiểm định dạng (máy chủ + web).
+- [ ] Đường ghi kiểm quyền trước đầu vào (403 trước 400); đánh dấu đọc chuông id không tồn tại → 404.
+- [ ] Câu bàn giao bỏ trần 500 ký tự (N138).
+- [ ] "Ctrl K" nền sáng tương phản ≥ 4,5 : 1.
+
+---
+
+## PR-25 · SOS tuyến / Meeting (sau khi chủ SP quyết B5-04, K6-04)
+Session mới · Opus 5.5 · high (B: Sonnet 5.5 high). Câu hỏi logic: A1–A5, B1–B5, E2, H1. Cần mockup: không.
+Lỗi: B5-04, B5-12, K6-04 (nếu đổi), K10-08 (đã biết, cùng tệp `deNghiBo.ts`).
+Tốc độ + compute: không đường mới.
+**Tệp:** `server/src/yThuc/phoiHop.ts:626, 1142`, `server/src/yThuc/baoPhTvv.ts:782-806, 1041`, `server/src/yThuc/tuyen.ts:487-496`, `server/src/yThuc/deNghiBo.ts:50`
+- [ ] Chữ việc TVV sau Meeting khớp lúc sinh (hoặc bật lại `talk_family` bằng cấu hình — theo quyết định).
+- [ ] Xoá hết chữ Kết quả việc Meeting đã Hoàn thành được.
+- [ ] (Nếu duyệt) TVV bỏ Trao đổi PH nguồn SOS → qua Đề nghị bỏ; Meeting CX tạm dừng hạn khi chờ đề nghị bỏ (N179 ①).
+
+---
+
+## PR-26 · Bảng luật plan.md 1.6 (PTA tự làm)
+PTA Plan · bằng Edit (giữ LF), không session code. Lỗi: K10-02, K10-03, K10-04, K10-05.
+- [ ] N29, N69 ghi "(thay bởi N140 phần Case)"; N170 ghi "(hạn tạm dừng theo N179 ①)"; sửa ngày N160; các luật cũ đã bị thay có dấu "(sửa bởi …)".
+- [ ] Sửa câu chú thích `server/src/platform/xoaTaiKhoan.ts:233` đi kèm PR-24 (session code).
+- [ ] Chép các [XM] / "để sau" mới phát sinh từ các PR trên vào Việc để sau.
