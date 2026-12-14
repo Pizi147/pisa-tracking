@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 16/12 — mockup v40 (N234 Báo cáo PH + N235 chuông) chủ SP DUYỆT, #2963 merge → kế hoạch PR-A…D `docs/superpowers/specs/2026-12-16-n234-bao-cao-ph-chuong/02-ke-hoach-pr.md` chủ SP DUYỆT 16/12 → giao PR-A (session `n234-pr-a`) ∥ PR-D (session `n235-pr-d`). KHÔNG deploy. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878…#2924, #2939, #2947, #2948, #2949, #2951, #2956, #2958 (+ docs).
+Cập nhật: 16/12 khuya — N234: PR-A #2959, PR-B #2970 MERGE; PR-D N235 chuông #2968 MERGE; N236 ô tick #2969 MERGE. Còn PR-C (Admin theo dõi Báo cáo PH) đang code. KHÔNG deploy. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878…#2924, #2939, #2947, #2948, #2949, #2951, #2956, #2958, #2959, #2968, #2969, #2970 (+ docs).
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -22,15 +22,13 @@ Cập nhật: 16/12 — mockup v40 (N234 Báo cáo PH + N235 chuông) chủ SP D
 ## Session (16/12: chủ SP chuyển sang session / tài khoản mới — mọi session con ĐÃ ARCHIVE, không còn ai chạy)
 | Việc | Nhánh / PR | Trạng thái | Việc tiếp của PTA |
 |---|---|---|---|
-| PR-A N234 | session `n234-pr-a` (local_033e06a3) → PR #2959 `claude/n231-bcph-muon-ad7fb4` (gộp main bằng merge) | Đang chạy A1–A3 | Rà + xin chủ SP merge → giao NGAY PR-B ∥ PR-C |
-| PR-D N235 chuông | session `n235-pr-d` (local_89d29c32) → PR mới | Đang chạy D1–D2 | Rà + gửi ảnh cặp chủ SP duyệt |
-| N236 ô tick HV chỉ khi gộp được | session `n236-o-tick` (local_c791b94a) → PR mới | Rà bảng ô tick trước, đề xuất gộp mới chờ PTA chốt | Chốt đề xuất · rà ảnh trước/sau → chủ SP duyệt |
+| PR-C N234 Admin theo dõi | session `n234-pr-c-admin-theo-d-i` (local_958b98fd) → PR mới | Đang code C1–C3; máy trống, được check khi xong | Rà ảnh v40-b → chủ SP duyệt |
 | N226 PR-B, PR-C | — (#2956 đã merge) | Chưa giao | Prompt mới: dòng việc con nhanh, gỡ form `CreateTask`, chip N233 ① mọi panel |
 | Chờ chủ SP | — | 3 điểm sửa N227 · N225 đổi người chấm (`2026-12-15-n225-doi-nguoi-cham/01-thiet-ke.md`) · việc tay phần B (`2026-12-15-overhaul-viec-tay/02-thiet-ke-b-anh.md`) · phần C chưa brainstorm | — |
 
 - Worktree cũ trong `.claude/worktrees/` (awesome-euclid, n218-sos-cn, n222-bat-bien, n229-lop-tu-luu-tru, tb3-nhac-viec) sạch, đã đẩy hết — xoá được khi dọn.
 - Session "Lập kế hoạch sau soát 4 gói" (pisa-lms, nhóm PISA LMS - Phong) là việc LMS riêng: KHÔNG archive.
-- N234 thứ tự: PR-A ∥ PR-D ngay; PR-B ∥ PR-C sau PR-A merge. Trang ảnh v40: artifact slug `2d25b301-441b-4d86-a97a-e36f5d563226`.
+- N234: A, B, D đã merge; còn C. Trang ảnh v40: artifact slug `2d25b301-441b-4d86-a97a-e36f5d563226`.
 - #2947 C1: người giao hết hiệu lực → việc về Head (đã merge, chưa deploy).
 - ⚠ Trước deploy: QL MB gõ lại Tuần bắt đầu HV FT 572 / 550 / 542 (`scripts/n221-liet-ke.mjs`, #2904).
 - Sau A5: PTA gom "Việc để sau" trong plan.md thành PR dọn (logic trước, giao diện cần ảnh chủ SP) — gồm 5 lỗi bấm thử N222-K (dòng 15/12 trong Việc để sau).
