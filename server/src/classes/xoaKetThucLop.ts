@@ -243,7 +243,7 @@ export const NGAY_LOP_TRONG = 14;
 const LY_DO_LOP_TRONG = `Tự động — lớp trống ${NGAY_LOP_TRONG} ngày`;
 const LY_DO_DU_KQ = 'Tự động — HV đã có KQ thi thật';
 const LY_DO_THUONG = 'Tự động — hết khoá, đủ Báo cáo PH và điểm';
-const LY_DO_HEN = 'Tự động — Quản lý đã hẹn kết thúc, các HV đã chuyển đi';
+const LY_DO_HEN = 'Tự động — Head đã hẹn kết thúc, các HV đã chuyển đi';
 
 const LA_FT = `(c.is_fast_track = 1 OR c.programme_code = 'FT')`;
 /** Lộ trình FT `cy` của em trùng thời gian ghi danh `e` (bắt đầu chậm nhất ngày rời lớp — ghi danh vào và rời cùng ngày vẫn có lộ trình; kết thúc SAU ngày vào lớp —

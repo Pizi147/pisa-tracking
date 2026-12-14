@@ -137,7 +137,7 @@ export async function runPrN229Tests(t: { check: any; assert: any; conn: any; P:
     assert(trangThai(id) === 'active', 'chưa hẹn mà đã đóng');
     audit.writeAudit({ actorUserId: P.admin.userId, action: 'class.finish_scheduled', entityType: 'class', entityId: id, after: { ketThucHoc: [], conCho: 1 } });
     assert(dong(TODAY).includes(id) && trangThai(id) === 'finished', 'hẹn kết thúc mà lượt quét không đóng');
-    assert(lyDoCuoi(id) === 'Tự động — Quản lý đã hẹn kết thúc, các HV đã chuyển đi', lyDoCuoi(id));
+    assert(lyDoCuoi(id) === 'Tự động — Head đã hẹn kết thúc, các HV đã chuyển đi', lyDoCuoi(id));
     /* Mở lại sau hẹn: hẹn hết hiệu lực — về luật lớp thường (lớp mẫu chưa đủ) */
     xk.moLaiLop(P.admin, id, { lyDo: 'Phép kiểm N229-5' });
     dong(addDays(TODAY, 15));
