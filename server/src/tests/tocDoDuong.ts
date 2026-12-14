@@ -146,6 +146,7 @@ export const DUONG_DO: MucDo[] = [
   /* GV-2 (PTA rà #1930 B): ô Đổi người / Thêm theo dõi — một câu theo chi nhánh của việc, LIMIT ở SQL. */
   { trang: 'Công việc · giao việc', vai: ['QL', 'QT', 'TVV', 'CX'], url: '/ref/nguoi?nhom=giao_viec&chiNhanh={cn}' },
   { trang: 'Công việc · giao việc', vai: ['QL', 'QT', 'TVV', 'CX'], url: '/ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}' },
+  { trang: 'Công việc · việc nháp (N226)', vai: ['QT', 'CX'], url: '/ref/nguoi?q=ng&nhom=giao_viec' },
   /* N52: CX xem Phân tích phần GV + Test (như QL). */
   { trang: 'Phân tích GV CX', vai: ['CX'], url: '/phan-tich/giao-vien?cn={cn}&ct=ft&v2=1' },
   { trang: 'Lịch Test CX', vai: ['CX'], url: '/cham/lich-test' },

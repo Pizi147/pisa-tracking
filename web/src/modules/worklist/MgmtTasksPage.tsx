@@ -1,6 +1,5 @@
 import { LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { api, invalidate } from '../../lib/api.ts';
 import { hoanTacXoa } from '../../lib/thungRac.ts';
@@ -12,7 +11,6 @@ import { BaoCha, KhungPanel, NUT_DONG } from '../../ui/KhungPanel.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { ConfirmDialog } from '../../ui/Drawer.tsx';
 import { TrangThaiLuu, type TtLuu } from '../../ui/KhuonViec.tsx';
-import { resolveWeek } from '../../ui/Filters.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { ChonNguoi, type NguoiTrongDs, type TimXa } from '../../ui/PeoplePicker.tsx';
 import { ChonLop } from '../../ui/ChonLop.tsx';
@@ -21,20 +19,19 @@ import { ONgay } from '../../ui/ONgay.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { BangChung } from '../../ui/BangChung.tsx';
 import { DauKhan } from '../../ui/BieuTuong.tsx';
-import { TepCho, taiTepCho, type TepChoMuc } from '../../ui/TepCho.tsx';
 import { KhoiGiaoViec, OChu, type KhoiGv, type ThaoTacKhoi } from '../congViec/KhoiGiaoViec.tsx';
 import { TuyenViecChinh, type ViecConBuoc } from '../congViec/MucViecCon.tsx';
 import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
-import { KHONG_PHAN_LOAI, OHangMuc, tenHangMuc, type NhomViec, type NoiViec } from './NhomViec.tsx';
+import { OHangMuc, tenHangMuc, type NhomViec, type NoiViec } from './NhomViec.tsx';
 import { fmtDate } from '../../lib/format.ts';
-import { HOP_DON_VI_BAT, TRAN_CHU_DAI, nhanTienDoVh } from '@shared/domain/index.ts';
+import { TRAN_CHU_DAI, nhanTienDoVh } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { BinhLuanViec } from '../congViec/BinhLuanViec.tsx';
 import {
-  ENTRY_SKILLS, ENTRY_SKILL_LABEL, TASK_PROGRESS, TASK_PROGRESS_LABEL,
-  TASK_PROGRESS_NEEDS_REASON, dsLoi, duocGiao, giaTriDauGiaoViec, moiKhoaGui,
-  trangThaiKyGiao, tuanLich, quyCheViecGiao, quyCheViecLap,
+  TASK_PROGRESS, TASK_PROGRESS_LABEL,
+  TASK_PROGRESS_NEEDS_REASON, dsLoi, giaTriDauGiaoViec, moiKhoaGui,
+  quyCheViecGiao, quyCheViecLap,
   type LoiTruong, type NguoiChon, type TrangThai, ngay,
 } from '@shared/domain/index.ts';
 
@@ -54,8 +51,8 @@ const NhanViec = ({ progress, label, conMo = 0 }: { progress: string; label: str
   <NhanTrangThai t={NHAN[progress] ?? 'can-lam'} chu={nhanTienDoVh(progress, dich(label), conMo)} />;
 const dong = (pr: string) => pr === 'done' || pr === 'stopped';
 
-const THU_NGAN = [t('T2'), t('T3'), t('T4'), t('T5'), t('T6'), t('T7'), t('CN')];
-const THU_DU = [t('thứ Hai'), t('thứ Ba'), t('thứ Tư'), t('thứ Năm'), t('thứ Sáu'), t('thứ Bảy'), t('Chủ nhật')];
+export const THU_NGAN = [t('T2'), t('T3'), t('T4'), t('T5'), t('T6'), t('T7'), t('CN')];
+export const THU_DU = [t('thứ Hai'), t('thứ Ba'), t('thứ Tư'), t('thứ Năm'), t('thứ Sáu'), t('thứ Bảy'), t('Chủ nhật')];
 /** "hằng tuần · thứ Hai" / "hằng tháng · ngày 25" (V1 dòng phụ, V3 dòng Lặp lại). */
 const chuLap = (l: Pick<Lap, 'kieu' | 'ngay'>, ngan = false) => (l.kieu === 'tuan'
   ? ngan ? t('hằng tuần') : t('hằng tuần · {thu}', { thu: l.ngay.map((n) => THU_DU[n - 1]).join(', ') })
@@ -337,8 +334,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
       )}
 
       {data && (
-        <CreateTask open={addingSub} onClose={() => setAddingSub(false)} parent={data}
-          branchId={data.branchId} onDone={() => { reload(); xong(); }} />
+        <CreateTask open={addingSub} onClose={() => setAddingSub(false)} parent={data} onDone={() => { reload(); xong(); }} />
       )}
     </KhungPanel>
   );
@@ -470,14 +466,18 @@ function OLap({ value, onChange, id }: { value: LapForm; onChange: (v: LapForm) 
  * Nguồn ô chọn người của form (N59: giao cho BẤT KỲ ai có tài khoản ở chi nhánh của việc — mọi vai, không chỉ GV / Head): `/ref/nguoi?nhom=giao_viec`
  * như khối giao việc GV-2. Một câu mỗi lần gõ (trần ở `tocDoDuong.ts`). `cn` null = chi nhánh duy nhất của người giao (máy chủ cũng gán vậy khi tạo).
  */
-function useTimNguoi(cn: number | null): TimXa {
+/** `cungVoi` (N226 việc nháp chưa có chi nhánh): chỉ người cùng chi nhánh với người này — Theo dõi / việc con theo Phụ trách đã chọn (L-VT1). */
+export function useTimNguoi(cn: number | null, cungVoi: number | null = null): TimXa {
   const ref = useRef(cn);
   ref.current = cn;
+  const cung = useRef(cungVoi);
+  cung.current = cungVoi;
   const [tim] = useState<TimXa>(() => ({
     toiThieu: 0,
     goi: async (q) => {
       const qs = new URLSearchParams({ q: q.trim(), nhom: 'giao_viec' });
       if (ref.current) qs.set('chiNhanh', String(ref.current));
+      else if (cung.current) qs.set('cungVoi', String(cung.current));
       const ds: { id: number; name: string; role: string | null; branches: string[] }[] = await api.get(`/ref/nguoi?${qs}`);
       return ds.map((r) => ({ id: r.id, ten: r.name, phu: [r.role, r.branches.join('/')].filter(Boolean).join(' · ') }));
     },
@@ -598,33 +598,16 @@ function useNhom(san: readonly NhomViec[] | undefined, branchId: number | null |
   return san ?? r.data?.rows ?? [];
 }
 
-type LoaiViec = 'chi-nhanh' | 'giao-gv';
-type VcForm = { k: number; ten: string; nguoi: NguoiChon | null; han: string };
-
 /**
- * "+ GIAO VIỆC" — MỘT cửa (K1-36, Câu 1 = A), MỘT form cho bảng Vận hành và trang Công việc (N62). Hai loại việc khác hẳn nhau nên form chọn trước:
- *
- *   Việc chi nhánh              việc tay: tên · hạng mục (Chính thống │ Tự đặt) · người · hạn · theo dõi · lớp / HV liên quan · việc con · lặp lại · tệp · mô tả → `/mgmt-tasks`.
- *   Giao GV theo lớp + kỹ năng  gắn lớp và kỹ năng, TOẢ RA thành PA của từng em → `/tasks` (máy chủ suy chi nhánh từ lớp).
- *
- * "Toả ra": giao cho lớp mười ba em vẫn là MỘT việc, cập nhật MỘT lần — tạo mười ba bản sao thì GV bỏ qua và số tiến độ thành rác.
- * Việc con và việc tạo từ ô Báo cáo đơn vị luôn là việc chi nhánh (không hiện lựa chọn).
+ * "+ Việc con" của panel việc đã giao — tên · người làm · hạn · theo dõi · mô tả → `/mgmt-tasks` (parentTaskId).
+ * N226: "+ Giao việc" (việc chính) là panel nháp `PanelViecNhap`; form này chỉ còn cho việc con.
+ * ponytail: hộp riêng cho việc con tới khi PR-B (panel đã giao) đưa việc con dòng nhanh vào thân panel — rồi gỡ form này.
  */
-type CreateTaskProps = {
-  open: boolean; onClose: () => void; onDone: () => void;
-  branchId: number | null; parent?: any;
-  /** Mở từ một mục báo cáo kỳ họp thì nhóm đã biết trước (khoá nhóm khởi đầu hoặc id) — đỡ một lần chọn và một lần chọn sai. */
-  defaultGroup?: string;
-  /** PR-Ra R6: tạo từ ô báo cáo đơn vị — tự nối, rồi quay về đúng tuần đó. */
-  unitReportId?: number | null;
-  veKyHop?: string | null;
-  /** Nhóm đã nạp (bảng Vận hành) — không có thì form đọc `/mgmt-tasks/nhom` một lần. */
-  nhom?: readonly NhomViec[];
-};
+type CreateTaskProps = { open: boolean; onClose: () => void; onDone: () => void; parent: any };
 
 /**
- * PR-GVa (F03): VỎ của form — mỗi lần đóng → mở là MỘT lần mở mới, ruột mount lại theo `key`. Nhờ vậy giá trị đầu (chi nhánh theo bộ
- * lọc / việc cha lúc mở), khoá gửi và lỗi form đều mới mỗi lần mở; rerender trong lúc mở không ghi đè lựa chọn của người dùng.
+ * PR-GVa (F03): VỎ của form — mỗi lần đóng → mở là MỘT lần mở mới, ruột mount lại theo `key`. Nhờ vậy giá trị đầu (hạn theo việc cha lúc mở),
+ * khoá gửi và lỗi form đều mới mỗi lần mở; rerender trong lúc mở không ghi đè lựa chọn của người dùng.
  */
 export function CreateTask(props: CreateTaskProps) {
   const lan = useRef(0);
@@ -634,278 +617,78 @@ export function CreateTask(props: CreateTaskProps) {
   return props.open ? <CreateTaskForm key={lan.current} {...props} /> : null;
 }
 
-function CreateTaskForm({ onClose, onDone, branchId, parent, defaultGroup, unitReportId, veKyHop, nhom: nhomSan }: CreateTaskProps) {
+function CreateTaskForm({ onClose, onDone, parent }: CreateTaskProps) {
   const toast = useToast();
-  const navigate = useNavigate();
   const { session } = useSession();
   const toi = session?.user;
   const { homNay } = useNgayNghiepVu();
   const lf = useLoiForm();
-  const chiChiNhanh = !!parent || !!unitReportId;
-  const [loai, setLoai] = useState<LoaiViec>('chi-nhanh');
-  const giaoGv = !chiChiNhanh && loai === 'giao-gv';
-  const branches = useApi<any[]>(!parent ? '/ref/branches' : null, []);
-  const classes = useApi<{ rows: { id: number; code: string; studentCount: number }[] }>(!parent ? '/classes?gon=1' : null, [!parent]);   // OV6-DOC-CHON: chỉ mã + sĩ số
-  /* Việc giao GV gắn tuần đang chạy — hiện ở Báo cáo đơn vị › "Việc được giao" của tuần đó (như trước khi gộp cửa). */
-  const tuanNay = useApi<{ id: number | null; weekStart: string; code?: string; isAnchor: boolean }[]>(giaoGv ? '/ref/period-window' : null, [giaoGv]);
-  /* F04: chưa rõ tuần (đang tải, lỗi, không có tuần neo) thì KHÔNG giao — việc giao GV thiếu kỳ không hiện ở danh sách tuần nào. */
-  const ky = trangThaiKyGiao(tuanNay);
   /* Giá trị đầu tính MỘT lần lúc mở (F03). Hạn việc con = hạn cha trừ một ngày (mục 8.6); hạn cha đã qua thì để trống. */
-  const [dau] = useState(() => giaTriDauGiaoViec({ branchId, parent, defaultGroup }, homNay));
+  const [dau] = useState(() => giaTriDauGiaoViec({ branchId: null, parent }, homNay));
   const [title, setTitle] = useState('');
-  const [branch, setBranch] = useState(dau.branch);
-  /* GIAO-VIEC-CN (B' 9): ô người phụ trách / theo dõi chỉ hiện người có vai ở chi nhánh của việc ('' = Toàn hệ thống → mọi người trong phạm vi). */
-  const cnViec = branch ? Number(branch) : null;
   const cnGrant = [...new Set((session?.grants ?? []).map((g) => g.branchId))];
-  const timNguoi = useTimNguoi(cnViec ?? (cnGrant.length === 1 ? cnGrant[0] : null));
-  const nhom = useNhom(parent ? [] : nhomSan, cnViec);
-  /* Nhóm đầu: id (bảng đang lọc) hoặc khoá nhóm khởi đầu (Báo cáo đơn vị) → id khi danh sách nhóm đã có; không có = Không phân loại (N62). */
-  const nhomDau = (ds: readonly NhomViec[]): NoiViec => {
-    const g = defaultGroup ? ds.find((x) => String(x.id) === defaultGroup || x.khoa === defaultGroup) : null;
-    return g && !g.an ? { groupId: g.id, hangMuc: null } : KHONG_PHAN_LOAI;
-  };
-  const [noi, setNoi] = useState<NoiViec | null>(null);
-  const noiHl = noi ?? nhomDau(nhom);
+  const timNguoi = useTimNguoi(parent?.branchId ?? (cnGrant.length === 1 ? cnGrant[0] : null));
   const [assignee, setAssignee] = useState<NguoiChon | null>(null);
-  const [loaiViec, setLoaiViec] = useState<'in_period' | 'long_term'>('long_term');   // máy chủ mặc định Dài hạn (như trước)
   const [theoDoi, setTheoDoi] = useState<NguoiTrongDs[]>([]);
   const [due, setDue] = useState(dau.due);
-  const [classId, setClassId] = useState('');
-  const [hv, setHv] = useState<NguoiTrongDs[]>([]);
-  const [topic, setTopic] = useState('');
   const [note, setNote] = useState('');
-  const [vc, setVc] = useState<VcForm[]>([]);
-  const [lap, setLap] = useState<LapForm>({ kieu: 'khong', thu: [((new Date(`${homNay}T00:00:00Z`).getUTCDay() + 6) % 7) + 1], ngay: String(Number(homNay.slice(8, 10))) });   // mặc định: thứ / ngày của hôm nay
-  const [tep, setTep] = useState<TepChoMuc[]>([]);
   const [busy, setBusy] = useState(false);
-  /* Đã tạo việc nhưng việc con / tệp lỗi: giữ id để "Thử lại" chỉ gửi phần còn thiếu (không tạo việc thứ hai). */
-  const [daTao, setDaTao] = useState<{ id: number; vcXong: number[] } | null>(null);
-  /*
-   * PR-GVa (F01 = D13): MỘT khoá gửi cho MỘT lần mở form. Bấm đúp / thử lại sau lỗi mạng gửi lại đúng khoá này nên máy chủ trả việc
-   * đã có. KHÔNG đổi khoá khi lỗi; lần mở mới (vỏ mount lại ruột) mới có khoá mới. Việc con: khoá riêng theo dòng.
-   */
+  /* PR-GVa (F01 = D13): MỘT khoá gửi cho MỘT lần mở form — bấm đúp / thử lại sau lỗi mạng gửi lại đúng khoá này nên máy chủ trả việc đã có. */
   const khoa = useRef(moiKhoaGui('cv'));
-  const seq = useRef(0);
-  const daSua = !!(title || note || classId || topic || assignee || theoDoi.length || hv.length || vc.length || tep.length || noi) || loai !== 'chi-nhanh'
-    || due !== dau.due || branch !== dau.branch || lap.kieu !== 'khong' || loaiViec !== 'long_term';
-
-  const cls = classes.data?.rows.find((c) => String(c.id) === classId);
-  const loi: LoiTruong[] = [
-    ...dsLoi([
-      { khoa: 'ten', nhan: giaoGv ? t('Nội dung') : t('Tên công việc'), toiThieu: 1 },
-      ...(giaoGv ? [{ khoa: 'lop', nhan: t('Lớp'), chon: true }, { khoa: 'ky-nang', nhan: t('Kỹ năng'), chon: true }] : []),
-    ], { ten: title, lop: classId, 'ky-nang': topic }),
-    ...(!giaoGv && !parent ? loiLap(lap) : []),
-    ...(!giaoGv ? vc.flatMap((x, i) => (x.ten.trim() ? [] : [{ khoa: `vc-${x.k}`, nhan: t('Việc con {n}', { n: i + 1 }), lyDo: t('Nhập tên việc con') }])) : []),
-  ];
+  const daSua = !!(title || note || assignee || theoDoi.length) || due !== dau.due;
+  /* N226 (L-VT4): tên · người làm · hạn bắt buộc (máy chủ cùng luật). */
+  const loi: LoiTruong[] = dsLoi([
+    { khoa: 'ten', nhan: t('Tên công việc'), toiThieu: 1 },
+    { khoa: 'nguoi', nhan: t('Người thực hiện'), chon: true },
+    { khoa: 'han', nhan: t('Hạn'), chon: true },
+  ], { ten: title, nguoi: assignee ? 'x' : '', han: due });
   const idCua = (v: NguoiChon | null) => (v?.kieu === 'toi' ? toi?.id ?? null : v?.kieu === 'tai_khoan' ? v.id : null);
 
   const tao = async () => {
     lf.bam();
-    if (loi.length > 0 || busy || (giaoGv && !duocGiao(ky, busy))) return;
+    if (loi.length > 0 || busy) return;
     setBusy(true);
     try {
-      if (giaoGv) {
-        if (ky.loai !== 'co') return;
-        let periodId = ky.id;
-        if (periodId === null) {
-          /* Tuần neo chưa có hàng → xin id thật đúng lúc gửi. Lỗi thì báo và KHÔNG gửi việc nào. */
-          try { periodId = (await resolveWeek(ky.weekStart)).id; }
-          catch { toast.push('error', t('Chưa xác định được tuần — bấm Thử lại.')); return; }
-        }
-        await api.post('/tasks', {
-          kind: 'teacher_task', title, note: note.trim() || undefined, periodId, dueDate: due || undefined,
-          classId: Number(classId), topic, idempotencyKey: khoa.current,
-        });
-        invalidate('/tasks'); invalidate('/cases'); invalidate('/students'); invalidate('/my-work');
-        toast.push('ok', t('Đã giao việc cho {n} HV lớp {lop}', { n: cls?.studentCount ?? 0, lop: cls?.code ?? '' }).trim());
-        onDone(); onClose();
-        return;
-      }
-      let id = daTao?.id ?? null;
-      if (id === null) {
-        const r = await api.post<{ id: number }>('/mgmt-tasks', {
-          title,
-          ...(parent ? {} : { groupId: noiHl.groupId, hangMuc: noiHl.hangMuc, lap: lapGui(lap), taskType: loaiViec,
-            ...(classId ? { classId: Number(classId) } : {}), ...(hv.length ? { studentIds: hv.map((x) => x.id) } : {}) }),
-          assigneeUserId: idCua(assignee),
-          theoDoiIds: theoDoi.map((x) => x.id),
-          due: due || null, branchId: branch || null, note: note || null,
-          parentTaskId: parent?.id ?? null,
-          unitReportId: unitReportId ?? null,
-          idempotencyKey: khoa.current,
-        });
-        id = r.id;
-      }
-      /* Việc con + tệp đi SAU khi việc cha có id (luật tệp `attachments.ts`: lỗi tải tệp không làm mất việc). Lỗi giữa chừng → giữ form, "Thử lại" gửi phần thiếu. */
-      const vcXong = [...(daTao?.vcXong ?? [])];
-      let loiCon: string | null = null;
-      for (const x of vc) {
-        if (vcXong.includes(x.k)) continue;
-        try {
-          /* Khoá việc con = khoá của lần mở form (`khoa.current`) + số dòng — "Thử lại" gửi lại đúng khoá, máy chủ trả việc con đã có. */
-          const vcGui = { title: x.ten.trim(), parentTaskId: id, assigneeUserId: idCua(x.nguoi), due: x.han || null, idempotencyKey: `${khoa.current}-vc${x.k}` };
-          await api.post('/mgmt-tasks', vcGui);
-          vcXong.push(x.k);
-        } catch (e: any) { loiCon = e?.message ?? t('Không lưu được'); break; }
-      }
-      const tepSau = tep.length ? await taiTepCho(tep, { ownerType: 'task', ownerIds: [id] }) : tep;
-      setTep(tepSau);
+      await api.post('/mgmt-tasks', {
+        title, assigneeUserId: idCua(assignee), theoDoiIds: theoDoi.map((x) => x.id),
+        due, note: note || null, parentTaskId: parent.id, idempotencyKey: khoa.current,
+      });
       invalidate('/mgmt-tasks'); invalidate('/my-work');
-      const tepLoi = tepSau.some((x) => !x.xong);
-      if (loiCon || tepLoi) {
-        setDaTao({ id, vcXong });
-        toast.push('error', loiCon ? t('Đã giao việc, còn việc con chưa lưu: {loi}', { loi: loiCon }) : t('Đã giao việc, còn tệp chưa tải lên — bấm Thử lại.'));
-        onDone();
-        return;
-      }
-      /* R2 C8: giao nhầm → Hoàn tác (Thùng rác) khi chỉ có việc, không việc con / tệp đi kèm. */
-      if (!parent && !vc.length && !tep.length) {
-        const idVua = id, key = `giao-viec-${idVua}`;
-        toast.hoanTac(t('Đã giao việc'), async () => {
-          try {
-            await api.del(`/mgmt-tasks/${idVua}`);   // Thùng rác 30 ngày; người phụ trách vừa cập nhật → máy chủ chặn, nói bước tiếp
-            invalidate('/mgmt-tasks'); invalidate('/my-work'); onDone();
-            toast.push('ok', t('Đã hoàn tác'), { key });
-          } catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
-        }, { key });
-      }
-      else toast.push('ok', parent ? t('Đã thêm việc con') : t('Đã giao việc'));
-      /* Đóng form; giao tiếp là mở lại → giá trị đầu đúng ngữ cảnh lúc đó và khoá gửi mới. */
+      toast.push('ok', t('Đã thêm việc con'));
       onDone(); onClose();
-      if (HOP_DON_VI_BAT && unitReportId && veKyHop) navigate(`/cong-viec/bao-cao?periodId=${veKyHop}`);
     } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); }
     finally { setBusy(false); }
   };
 
-  const khoang = due ? Math.round((Date.parse(due) - Date.parse(homNay)) / 86_400_000) : null;
-  const lapHl = lapGui(lap);
-  const chuNut = busy ? t('Đang lưu…') : daTao ? t('Thử lại') : giaoGv ? t('Giao') : parent ? t('Thêm việc con') : t('Giao việc');
   return (
-    <KhungPanel tieuDe={parent ? t('Việc con') : t('Giao việc')} hocVien={parent?.title ?? null} longTrong={!!parent} onDong={onClose} rong={parent ? undefined : 'rong'}
-      loai={parent ? null : t('Bảng giao việc · Giao việc')}
-      quyChe={!giaoGv && !parent && lapHl && !loiLap(lap).length ? quyCheViecLap({ ky: chuLap(lapHl as Lap), khoang }) : null}
+    <KhungPanel tieuDe={t('Việc con')} hocVien={parent?.title ?? null} longTrong onDong={onClose}
       chan={{
         daSua, huy: { onClick: onClose, disabled: busy },
         conThieu: lf.conThieu(loi),
-        chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy || (giaoGv && !duocGiao(ky, busy))} onClick={tao}>{chuNut}</button>,
+        chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={tao}>{busy ? t('Đang lưu…') : t('Thêm việc con')}</button>,
       }}>
-      <div className="space-y-3.5 pt-3.5">
-        {!chiChiNhanh && (
-          <div role="group" aria-label={t('Kiểu việc')} className="flex flex-wrap gap-1.5">
-            <NutChon nho chon={loai === 'chi-nhanh'} disabled={!!daTao} onClick={() => { setLoai('chi-nhanh'); lf.datLai(); }}>{t('Việc chi nhánh')}</NutChon>
-            <NutChon nho chon={loai === 'giao-gv'} disabled={!!daTao} onClick={() => { setLoai('giao-gv'); lf.datLai(); }}>{t('Giao GV theo lớp + kỹ năng')}</NutChon>
-          </div>
-        )}
-        <Field label={giaoGv ? t('Nội dung') : t('Tên công việc')} required loi={lf.loiCua(loi, 'ten')}>
-          <input className="field" maxLength={200} {...lf.o(loi, 'ten')} value={title} onChange={(e) => setTitle(e.target.value)} disabled={!!daTao}
-            placeholder={parent ? t('Ví dụ: Soạn phần Listening') : giaoGv ? t('Ví dụ: Tăng 15 phút luyện nghe chi tiết mỗi buổi') : t('Ví dụ: Xây dựng giáo trình Beginner')} />
+      <fieldset disabled={busy} className="m-0 min-w-0 space-y-3.5 border-0 p-0 pt-3.5">
+        <Field label={t('Tên công việc')} required loi={lf.loiCua(loi, 'ten')}>
+          <input className="field" maxLength={200} {...lf.o(loi, 'ten')} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('Ví dụ: Soạn phần Listening')} />
         </Field>
-        {giaoGv ? (
-          <>
-            <Field label={t('Lớp')} required loi={lf.loiCua(loi, 'lop')}>
-              <ChonLop ariaLabel={t('Lớp')} placeholder={t('Chọn lớp')} {...lf.o(loi, 'lop')} value={classId ? Number(classId) : null} onChange={(id) => setClassId(id ? String(id) : '')}
-                khongKhop={classes.data ? undefined : t('Đang tải…')} ds={(classes.data?.rows ?? []).map((c) => ({ id: c.id, ma: c.code, phu: t('{n} HV', { n: c.studentCount }) }))} />
-            </Field>
-            <Field label={t('Kỹ năng')} required as="div" loi={lf.loiCua(loi, 'ky-nang')}>
-              <div className="flex flex-wrap gap-1.5" {...lf.o(loi, 'ky-nang')}>
-                {ENTRY_SKILLS.map((k) => <NutChon key={k} nho chon={topic === k} onClick={() => setTopic(k)}>{ENTRY_SKILL_LABEL[k]}</NutChon>)}
-              </div>
-            </Field>
-            <Field label={t('Hạn')}><ONgay kieu="ngay" value={due} onChange={setDue} /></Field>
-            <Field label={t('Tuần')} as="div">
-              {ky.loai === 'co' ? (
-                <p className="m-0 text-sm tabular-nums">{tuanLich(ky.weekStart, homNay)}</p>
-              ) : ky.loai === 'dang-tai' ? (
-                <p className="m-0 text-sm text-slate-500" role="status">{t('Đang lấy tuần hiện tại…')}</p>
-              ) : (
-                <div className="flex flex-wrap items-center gap-2" role="alert">
-                  <p className="m-0 text-sm text-bad">
-                    {ky.loai === 'loi' ? t('Chưa lấy được tuần hiện tại nên chưa giao được.') : t('Không xác định được tuần hiện tại nên chưa giao được.')}
-                  </p>
-                  <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={tuanNay.reload}>{t('Thử lại')}</button>
-                </div>
-              )}
-            </Field>
-            {cls && <p className="m-0 text-xs text-slate-400">{t('Hiện ở hồ sơ {n} HV lớp {lop} · HV chưa có Case kỹ năng này được mở Case mới', { n: cls.studentCount, lop: cls.code })}</p>}
-            <Field label={t('Mô tả việc')} as="div"><OSoan thap toiDa={TRAN_MO_TA} ariaLabel={t('Mô tả việc')} value={note} onChange={setNote} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} /></Field>
-          </>
-        ) : (
-          <fieldset disabled={!!daTao} className="m-0 min-w-0 space-y-3.5 border-0 p-0">
-            {!parent && (
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field label={t('Hạng mục')} as="div"><OHangMuc nhom={nhom} value={noiHl} onChange={setNoi} /></Field>
-                <Field label={t('Loại việc')} as="div"><OLoaiViec value={loaiViec} onChange={setLoaiViec} /></Field>
-              </div>
-            )}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label={t('Người phụ trách')} as="div">
-                <ChonNguoi value={assignee} onChange={setAssignee} nhom="nhan_vien" tim={timNguoi} choToi choNgoai={false} macDinhTrong={t('Chưa giao')} ariaLabel={t('Người phụ trách')} />
-              </Field>
-              <Field label={t('Hạn')}><ONgay kieu="ngay" value={due} onChange={setDue} /></Field>
-            </div>
-            <Field label={t('Người theo dõi')} as="div">
-              <div className="grid gap-1.5">
-                {/* A2-14 (mockup v22 V2): người giao tự vào theo dõi (máy chủ) — chip "Tên · bạn" trong ô, không ✕ (thay dòng chữ tĩnh). */}
-                <ChonNguoi value={null} onChange={() => {}} nhom="nhan_vien" tim={timNguoi} choToi={false} choNgoai={false}
-                  nhieu={{ chon: theoDoi, toiDa: 20, onDoi: (ds) => setTheoDoi(ds.filter((x) => x.id !== toi?.id)), donVi: t('người'),
-                    coDinh: toi ? [{ id: toi.id, ten: toi.fullName ?? '', phu: t('bạn') }] : undefined }}
-                  placeholder={t('Thêm người')} ariaLabel={t('Người theo dõi')} tieuDe={t('Người theo dõi')} />
-              </div>
-            </Field>
-            {!parent && (
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field label={t('Lớp liên quan')} as="div">
-                  <ChonLop ariaLabel={t('Lớp liên quan')} placeholder={t('Không gắn lớp')} value={classId ? Number(classId) : null} macDinhTrong={t('Không gắn lớp')}
-                    onChange={(id) => setClassId(id ? String(id) : '')}
-                    khongKhop={classes.data ? undefined : t('Đang tải…')} ds={(classes.data?.rows ?? []).map((c) => ({ id: c.id, ma: c.code, phu: t('{n} HV', { n: c.studentCount }) }))} />
-                </Field>
-                <Field label={t('Học viên liên quan')} as="div"><OHocVien value={hv} onChange={setHv} lopId={classId ? Number(classId) : null} /></Field>
-              </div>
-            )}
-            {!parent && (
-              <Field label={t('Việc con')} as="div">
-                <div className="grid overflow-clip rounded-[10px] border" style={{ borderColor: 'var(--line)' }}>
-                  {vc.map((x, i) => (
-                    <div key={x.k} className="grid min-h-[48px] grid-cols-[22px_minmax(0,1fr)_170px_172px_36px] items-center gap-2 border-t py-1.5 pl-2.5 pr-1.5 first:border-t-0 max-sm:grid-cols-[minmax(0,1fr)_44px] max-sm:gap-y-1.5"
-                      style={{ borderColor: 'var(--line)' }}>
-                      <span className="text-center text-xs font-semibold tabular-nums text-faint max-sm:hidden">{i + 1}</span>
-                      <input className="field h-9 min-h-0" maxLength={200} value={x.ten} placeholder={t('Tên việc con')} autoFocus aria-label={t('Tên việc con {n}', { n: i + 1 })}
-                        {...lf.o(loi, `vc-${x.k}`)} onChange={(e) => setVc(vc.map((y) => (y.k === x.k ? { ...y, ten: e.target.value } : y)))} />
-                      <div className="max-sm:col-span-2 max-sm:row-start-2">
-                        <ChonNguoi value={x.nguoi} onChange={(v) => setVc(vc.map((y) => (y.k === x.k ? { ...y, nguoi: v } : y)))} nhom="nhan_vien" tim={timNguoi} choToi choNgoai={false}
-                          macDinhTrong={t('Chưa giao')} ariaLabel={t('Người phụ trách việc con {n}', { n: i + 1 })} gon />
-                      </div>
-                      <div className="max-sm:col-span-2 max-sm:row-start-3"><ONgay kieu="ngay" value={x.han} onChange={(v) => setVc(vc.map((y) => (y.k === x.k ? { ...y, han: v } : y)))} /></div>
-                      <button type="button" className="grid h-9 w-9 place-items-center rounded-lg border-0 bg-transparent p-0 text-[14px] text-dim hover:bg-[color:var(--accent-soft)] max-sm:col-start-2 max-sm:row-start-1 max-sm:h-11 max-sm:w-11"
-                        aria-label={t('Bỏ việc con {n}', { n: i + 1 })} onClick={() => setVc(vc.filter((y) => y.k !== x.k))}>✕</button>
-                    </div>
-                  ))}
-                  <div className={`px-2.5 py-2 ${vc.length ? 'border-t' : ''}`} style={{ borderColor: 'var(--line)' }}>
-                    {/* B3-14 (AUDIT-2111): việc con mới mặc định cùng người phụ trách với việc cha (đổi được ở ô). */}
-                    <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => setVc([...vc, { k: (seq.current += 1), ten: '', nguoi: assignee, han: due ? addDaysIso(due, -1) >= homNay ? addDaysIso(due, -1) : due : '' }])}>{t('+ Việc con')}</button>
-                  </div>
-                </div>
-              </Field>
-            )}
-            {!parent && <Field label={t('Lặp lại')} as="div" loi={lf.loiCua(loi, 'lap')}><OLap value={lap} onChange={setLap} id={lf.oId('lap')} /></Field>}
-            {!parent && !(branches.data && branches.data.length <= 1) && (
-              <Field label={t('Chi nhánh')}>
-                <select className="field" value={branch} onChange={(e) => setBranch(e.target.value)}>
-                  <option value="">{t('Toàn hệ thống')}</option>
-                  {(branches.data ?? []).map((b: any) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                </select>
-              </Field>
-            )}
-          </fieldset>
-        )}
-        {!giaoGv && !parent && <Field label={t('Tệp')} as="div"><TepCho value={tep} onChange={setTep} khoa={busy} /></Field>}
-        {!giaoGv && (
-          <Field label={t('Mô tả việc')} as="div">
-            <OSoan thap toiDa={TRAN_MO_TA} ariaLabel={t('Mô tả việc')} value={note} onChange={setNote} readOnly={!!daTao} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={t('Người thực hiện')} required as="div" loi={lf.loiCua(loi, 'nguoi')}>
+            <ChonNguoi value={assignee} onChange={setAssignee} nhom="nhan_vien" tim={timNguoi} choToi choNgoai={false} invalid={!!lf.loiCua(loi, 'nguoi')}
+              placeholder={t('Chọn người')} ariaLabel={t('Người thực hiện')} />
           </Field>
-        )}
-      </div>
+          <Field label={t('Hạn')} required loi={lf.loiCua(loi, 'han')}><ONgay kieu="ngay" value={due} onChange={setDue} toiThieu={homNay} invalid={!!lf.loiCua(loi, 'han')} /></Field>
+        </div>
+        <Field label={t('Người theo dõi')} as="div">
+          {/* A2-14 (mockup v22 V2): người giao tự vào theo dõi (máy chủ) — chip "Tên · bạn" trong ô, không ✕. */}
+          <ChonNguoi value={null} onChange={() => {}} nhom="nhan_vien" tim={timNguoi} choToi={false} choNgoai={false}
+            nhieu={{ chon: theoDoi, toiDa: 20, onDoi: (ds) => setTheoDoi(ds.filter((x) => x.id !== toi?.id)), donVi: t('người'),
+              coDinh: toi ? [{ id: toi.id, ten: toi.fullName ?? '', phu: t('bạn') }] : undefined }}
+            placeholder={t('Thêm người')} ariaLabel={t('Người theo dõi')} tieuDe={t('Người theo dõi')} />
+        </Field>
+        <Field label={t('Mô tả việc')} as="div">
+          <OSoan thap toiDa={TRAN_MO_TA} ariaLabel={t('Mô tả việc')} value={note} onChange={setNote} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} />
+        </Field>
+      </fieldset>
     </KhungPanel>
   );
 }

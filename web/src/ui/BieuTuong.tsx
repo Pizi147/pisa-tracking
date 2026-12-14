@@ -104,6 +104,15 @@ export function IconNguoi(p: P) {
   );
 }
 
+/** ⤢ mở rộng (N233: dòng việc con → đủ ô trong cùng panel). */
+export function IconMoRong(p: P) {
+  return (
+    <svg {...khung(p)}>
+      <path d="M7 1.8h3.2V5M5 10.2H1.8V7M10.2 1.8 6.8 5.2M1.8 10.2l3.4-3.4" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 /** ↑ lên lớp. */
 export function IconLen(p: P) {
   return (

@@ -14,6 +14,7 @@ export async function runPrN226Tests(t: any) {
   const accounts: any = await import('../platform/accounts.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const tn: any = await import('../platform/timNguoi.ts');
   console.log('\nN226 · việc tay: mọi vai giao, người giao cố định, tạo gộp, nhân bản, hạng mục, lặp, đề nghị hạn → người giao');
 
   const thu = (fn: () => void) => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -37,6 +38,9 @@ export async function runPrN226Tests(t: any) {
     assert(loiCua(() => mg.createMgmtTask(a, { title: 'Gọi PH', due: addDays(TODAY, 3) })).includes('Chọn người nhận'), 'thiếu người nhận → 400');
     assert(loiCua(() => mg.createMgmtTask(a, { title: 'Gọi PH', assigneeUserId: b.userId })).includes('Chọn hạn'), 'thiếu hạn → 400');
     assert(loiCua(() => mg.createMgmtTask(a, { title: 'Gọi PH', assigneeUserId: ngoai.userId, due: addDays(TODAY, 3) })).includes('không cùng chi nhánh'), 'khác chi nhánh → 400');
+    /* PR giao diện N226: lượt qua API (`cuaApi`, POST /mgmt-tasks) bắt cả Head (người quản lý Vận hành) — form cũ cho tạo việc chưa giao đã gỡ. */
+    assert(loiCua(() => mg.createMgmtTask(ql, { title: 'Việc Head', due: addDays(TODAY, 3), cuaApi: true })).includes('Chọn người nhận'), 'Head qua API thiếu người nhận → 400');
+    assert(loiCua(() => mg.createMgmtTask(ql, { title: 'Việc Head', assigneeUserId: b.userId, cuaApi: true })).includes('Chọn hạn'), 'Head qua API thiếu hạn → 400');
     const v = mg.createMgmtTask(a, { title: 'Gọi PH', assigneeUserId: b.userId, due: addDays(TODAY, 3) });
     const r = mot('SELECT branch_id, created_by, assignee_user_id FROM tasks WHERE id = ?', v.id);
     assert(r.branch_id === MB && r.created_by === a.userId && r.assignee_user_id === b.userId, `việc ghi: ${JSON.stringify(r)}`);
@@ -222,5 +226,18 @@ export async function runPrN226Tests(t: any) {
     const ban = mot('SELECT assignee_user_id FROM tasks WHERE lap_goc_id = ? ORDER BY id DESC LIMIT 1', g.id);
     assert(ban && ban.assignee_user_id == null, `bản mới "Chưa giao": ${JSON.stringify(ban)}`);
     assert(mot('SELECT lap_dung_luc FROM tasks WHERE id = ?', g.id).lap_dung_luc == null, 'chuỗi không dừng');
+  }));
+
+  check('N226-13 · PR giao diện: ô người của việc NHÁP (chưa có chi nhánh) — QT thấy mọi chi nhánh; người nhiều chi nhánh thấy đủ các chi nhánh của mình, không lọt chi nhánh ngoài; `cungVoi` (= `cnChung` người giao + Phụ trách) chỉ người chi nhánh đó', () => thu(() => {
+    const ngoai = tk('ngoai13', 'consultant', 'CP'); const trong = tk('trong13');
+    const tim = (u: any) => tn.timNguoi(ai(u), { q: 'N226', moiVai: true }) as { id: number; branches: string[] }[];
+    const qt = tim(P.admin);
+    assert(qt.some((r) => r.id === ngoai.userId) && qt.some((r) => r.id === trong.userId), `QT thấy cả MB + CP: ${JSON.stringify(qt.map((r) => r.id))}`);
+    const cuaQl = tim(ql);
+    assert(cuaQl.some((r) => r.id === trong.userId) && !cuaQl.some((r) => r.id === ngoai.userId), `Head MB chỉ thấy MB: ${JSON.stringify(cuaQl)}`);
+    assert(cuaQl.find((r) => r.id === trong.userId)?.branches.join() === 'MB', 'ghi mã chi nhánh của vai');
+    const cung = tn.timNguoi(ai(P.admin), { q: 'N226', moiVai: true, chiNhanh: mg.cnChung(P.admin.userId, trong.userId) }) as { id: number }[];
+    assert(cung.some((r) => r.id === trong.userId) && !cung.some((r) => r.id === ngoai.userId), `cungVoi (Phụ trách MB) → chỉ người MB: ${JSON.stringify(cung)}`);
+    assert(tn.timNguoi(ai(ql), { q: 'N226', moiVai: true, quyen: 'chot' }).length === 0, 'có lọc quyền mà không chi nhánh → rỗng (như trước)');
   }));
 }

@@ -192,6 +192,8 @@ const MUC_CV = [
 type MaMuc = (typeof MUC_CV)[number][0];
 const NHOM_CUA_MUC = Object.fromEntries(MUC_CV.map(([k, , n]) => [k, n])) as Record<MaMuc, NhomViec>;
 export const nhanMucCv = (k: string): string => MUC_CV.find(([m]) => m === k)?.[1] ?? k;
+/** N226: nhóm của một hạng mục (hộp Hạng mục · Loại việc chia theo nhóm). */
+export const nhomCuaMucCv = (k: string): NhomViec | undefined => NHOM_CUA_MUC[k as MaMuc];
 const MUC_CUA_LOAI: Record<string, MaMuc> = {
   score: 'mock',
   cause: 'mo-ta', ghi_nhan_xet: 'mo-ta', xem_nx_s: 'mo-ta', nhan_case: 'mo-ta',   // N140 PR-A2: bước của cả Case

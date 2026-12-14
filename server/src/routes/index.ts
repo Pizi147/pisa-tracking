@@ -579,7 +579,8 @@ api.get('/ref/nguoi', requireAuth, wrap((req) => {
     nhom: nhom === 'nhan_vien' || nhom === 'gv_speaking' ? nhom : 'giao_vien',
     studentId: qInt(req, 'studentId'),
     cungChiNhanh: qStr(req, 'cungChiNhanh') === '1',
-    chiNhanh: qInt(req, 'chiNhanh'),
+    /* N226 việc nháp: `cungVoi` = Phụ trách đã chọn → chi nhánh việc sẽ ghi (cùng hàm `cnChung` của đường tạo việc) cho ô Theo dõi / việc con. */
+    chiNhanh: qInt(req, 'chiNhanh') ?? (qInt(req, 'cungVoi') ? mgmtSvc.cnChung(principalOf(req).userId, qInt(req, 'cungVoi') ?? null) : null),
     moiVai: nhom === 'giao_viec',   // GV-2 (N58): ô giao việc liên phòng ban — mọi vai ở chi nhánh của việc
     quyen: ['chot', 'xep_lich', 'khong_bpxl', 'nhan_tin', 'kq_hop'].includes(qStr(req, 'quyen') ?? '') ? qStr(req, 'quyen') as 'chot' | 'xep_lich' | 'khong_bpxl' | 'nhan_tin' | 'kq_hop' : null,   // LPB-1: Chốt / Xét lại · Xếp lịch MT · việc TVV / Bàn giao
   });
@@ -3859,6 +3860,7 @@ api.post('/mgmt-tasks', requireAuth, wrap((req) => {
     caseIds: Array.isArray(b.caseIds) ? b.caseIds.map(Number) : [],
     unitReportId: b.unitReportId ? Number(b.unitReportId) : null,
     idempotencyKey: b.idempotencyKey,   // PR-GVa: chuẩn hoá ở `chuanKhoaGui` (chuỗi lạ → không khoá)
+    cuaApi: true,   // N226 (L-VT4): qua API thì bắt người nhận + hạn
   });
 }));
 
