@@ -22,6 +22,13 @@ export async function runPrGhiNhanhTests(t: YThucTestKit) {
     assert(!d.tickGhiNhanhDuoc({ key: 'b', paId: 2, ghiNhanh: false }, da), 'ghiNhanh=false (Tutor…) tick được');
     assert(!d.tickGhiNhanhDuoc({ key: 'c', paId: 3, ghiNhanh: true }, da), 'HV đã lưu vẫn tick được');
     assert(!d.tickGhiNhanhDuoc({ key: 'd', paId: null, ghiNhanh: true }, da), 'không PA vẫn tick được');
+    // N236: cột ô tick chỉ khi ≥ 2 HV còn ghi nhanh được (chưa lưu); một HV hai PA vẫn là một HV.
+    const lo = [{ key: 'a', paId: 1, ghiNhanh: true, studentId: 1 }, { key: 'a2', paId: 5, ghiNhanh: true, studentId: 1 },
+      { key: 'b', paId: 2, ghiNhanh: true, studentId: 2 }, { key: 'c', paId: 3, ghiNhanh: false, studentId: 3 }];
+    assert(d.coOTickGhiNhanh(lo, new Set()), '2 HV ghi nhanh được mà không có ô tick');
+    assert(!d.coOTickGhiNhanh(lo, new Set(['b'])), 'chỉ còn 1 HV ghi nhanh được mà vẫn có ô tick');
+    assert(!d.coOTickGhiNhanh(lo, new Set(['a', 'a2', 'b'])), 'HV đều đã lưu mà vẫn có ô tick');
+    assert(!d.coOTickGhiNhanh(lo.slice(0, 2), new Set()), 'một HV hai PA mà có ô tick');
     assert(d.ghiNhanhDuoc({ kind: 'self_study', soBuoi: null, lanCuoi: false }), 'Tự học không ghi nhanh được');
     assert(!d.ghiNhanhDuoc({ kind: 'self_study', soBuoi: null, lanCuoi: true }), 'kết quả cuối ghi nhanh được');
     assert(!d.ghiNhanhDuoc({ kind: 'bo_tro_mien_phi', soBuoi: 4, lanCuoi: false }), 'PA đếm buổi / Mini Test ghi nhanh được');
@@ -88,9 +95,9 @@ export async function runPrGhiNhanhTests(t: YThucTestKit) {
     } finally { conn.exec('ROLLBACK'); }
   });
 
-  check('GN-4 · web còn nối đúng: CaseLo dùng tickGhiNhanhDuoc + luuGhiNhanh (không tự viết lại vòng lưu)', () => {
+  check('GN-4 · web còn nối đúng: CaseLo dùng tickGhiNhanhDuoc + coOTickGhiNhanh + luuGhiNhanh (không tự viết lại vòng lưu)', () => {
     const s = readFileSync(join(process.cwd(), 'web/src/modules/congViec/CaseLo.tsx'), 'utf8');
     assert(/tickGhiNhanhDuoc\(x, xong\)/.test(s) && /await luuGhiNhanh\(ds, pas,/.test(s), 'CaseLo chưa dùng hàm Ghi nhanh chung');
-    assert(/disabled=\{!tk\.length\}/.test(s), 'ô tick HV không tắt khi không HV nào ghi nhanh được');
+    assert(/coOTickGhiNhanh\(ds, xong\)/.test(s) && !/disabled=\{!tk\.length\}/.test(s), 'N236: ô tick HV phải ẩn (không ô xám) khi gộp không làm được');
   });
 }

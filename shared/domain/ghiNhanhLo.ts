@@ -21,6 +21,10 @@ export type ChungGhiNhanh = { outcome: string; note: string; homNay?: string | n
 
 export const tickGhiNhanhDuoc = (x: ViecGhiNhanh, daLuu: ReadonlySet<string>): boolean => !!x.ghiNhanh && !!x.paId && !daLuu.has(x.key);
 
+/** N236 (chủ SP 16/12): ô tick chỉ khi gộp còn làm được — ≥ 2 HV còn ghi nhanh được (chưa lưu); dưới 2 thì cả cột ô tick ẩn. */
+export const coOTickGhiNhanh = (ds: readonly (ViecGhiNhanh & { studentId?: number | null })[], daLuu: ReadonlySet<string>): boolean =>
+  new Set(ds.filter((x) => tickGhiNhanhDuoc(x, daLuu)).map((x) => x.studentId ?? -1)).size >= 2;
+
 /** Góp ý GV 03/12 B: PA Tutor ghi theo lô được — không phải kết quả cuối, nháp (nếu có) gọn một dòng Tutor như lưới (`nhapGonLuoi`). */
 export const loTutorDuoc = (pa: { kind: string; lanCuoi?: boolean }, nhapBuoi: readonly BuoiTutor[] | null | undefined): boolean =>
   pa.kind === 'tutor' && !pa.lanCuoi && nhapGonLuoi(nhapBuoi);
