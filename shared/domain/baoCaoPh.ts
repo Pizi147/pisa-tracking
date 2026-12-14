@@ -239,7 +239,7 @@ export const tenTabBaoCaoPh = (kieu: KieuLopBc): string =>
  */
 export function tenBaoCaoPh(d: Pick<DotBc, 'loai' | 'mo'> & { ten?: string | null }, kieu: KieuLopBc, homNay: string): string {
   if (d.loai === 'them' && d.ten?.trim()) return d.ten.trim();
-  if (d.loai === 'progress' || d.loai === 'final') return `${t('Báo cáo')} ${nhanDotBc(d, homNay)}`;
+  if (d.loai === 'progress' || d.loai === 'final') return `${d.loai === 'progress' ? t('Báo cáo Progress') : t('Báo cáo Final')} · ${tuanLich(d.mo, homNay)}`;
   const dau = kieu === 'checkpoint' ? t('Báo cáo Checkpoint') : kieu === 'thuong' ? t('Báo cáo') : d.loai === 'thang' ? t('Báo cáo tháng') : t('Báo cáo tuần');
   return `${dau} · ${d.loai === 'thang' ? nhanDotBc(d, homNay) : tuanLich(d.mo, homNay)}`;
 }

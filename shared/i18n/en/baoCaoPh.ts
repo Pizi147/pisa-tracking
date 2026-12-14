@@ -8,6 +8,7 @@ export const EN_BAO_CAO_PH = {
   'Tháng {m}/{y}': 'Month {m}/{y}',
   /* N234 A2: tên báo cáo / tên tab theo loại lớp */
   'Báo cáo tháng': 'Monthly report', 'Báo cáo tuần': 'Weekly report', 'Báo cáo Checkpoint': 'Checkpoint report', 'Báo cáo tháng/tuần': 'Monthly/weekly report',
+  'Báo cáo Progress': 'Progress report', 'Báo cáo Final': 'Final report',
   'Điểm không hợp lệ': 'Invalid score',
   'Điểm từ 0 đến {tong}': 'Score from 0 to {tong}',
   'Không tìm thấy lớp': 'Class not found',
