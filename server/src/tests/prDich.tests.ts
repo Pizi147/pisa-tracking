@@ -107,7 +107,7 @@ export async function runPrDichTests(t: any) {
   const datEnv = (o: Record<string, string | undefined>) => { for (const [k, v] of Object.entries(o)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } };
   datEnv({ OPENAI_API_KEY: 'sk-test-KHOA-BI-MAT', DICH_TAT: undefined, DICH_GIA: undefined, DICH_TRAN_NGAY: undefined, DICH_TRAN_NGUOI: undefined, DICH_MODEL: undefined });
   const gui: any[] = [];
-  let traVe: (than: any) => Promise<Response> = async (than) => new Response(JSON.stringify({ choices: [{ message: { content: `EN: ${than.messages[1].content.replace(/<\/?ghi_chu>/g, '')}` } }] }), { status: 200 });
+  let traVe: (than: any) => Promise<Response> = async (than) => new Response(JSON.stringify({ choices: [{ message: { content: `${/into Vietnamese/.test(than.messages[0].content) ? "Việt" : "EN"}: ${than.messages[1].content.replace(/<\/?ghi_chu>/g, '')}` } }] }), { status: 200 });
   const traMacDinh = traVe;
   svc.datFetchDich(async (_url: string, init: any) => { const than = JSON.parse(init.body); gui.push({ than, headers: init.headers }); return traVe(than); });
 
@@ -411,10 +411,10 @@ export async function runPrDichTests(t: any) {
     });
 
     /* ---------- N120 (chủ SP 02/12): dịch theo lô cho xuất Báo cáo PH + nguồn bao_cao_ph ---------- */
-    /* Fetch giả của lô: nội dung = <ghi_chu>[mảng JSON]</ghi_chu> → trả mảng "VI: …" cùng thứ tự. */
+    /* Fetch giả của lô: nội dung = <ghi_chu>[mảng JSON]</ghi_chu> → trả mảng "Việt: …" cùng thứ tự. */
     const traLo = async (than: any) => {
       const ds = JSON.parse(String(than.messages[1].content).replace(/^<ghi_chu>|<\/ghi_chu>$/g, '')) as string[];
-      return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(ds.map((s) => `VI: ${s}`)) } }] }), { status: 200 });
+      return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(ds.map((s) => `Việt: ${s}`)) } }] }), { status: 200 });
     };
     conn.exec('DELETE FROM dich_luot');   // các phép trên đã dùng gần hết trần người mặc định
     const em2 = conn.prepare('SELECT id, full_name FROM students WHERE id != ? AND full_name LIKE \'% %\' ORDER BY id LIMIT 1').get(c.eff_student_id) as any;
@@ -436,8 +436,8 @@ export async function runPrDichTests(t: any) {
       const than = gui[0].than.messages[1].content as string;
       for (const x of [c.hv, em2.full_name, c.hv.split(/\s+/).pop(), em2.full_name.split(/\s+/).pop()]) assert(!than.includes(x), `thân gửi còn "${x}": ${than}`);
       assert(JSON.parse(than.replace(/^<ghi_chu>|<\/ghi_chu>$/g, '')).length === 2, `phải gửi đúng 2 đoạn: ${than}`);
-      assert(r.ban[0] === `VI: ${c.hv} needs more practice with reading long passages a1.` && r.ban[3] === r.ban[0], `HV 1: ${r.ban[0]}`);
-      assert(r.ban[1] === `VI: ${em2.full_name} speaks confidently but should check grammar a1.`, `HV 2: ${r.ban[1]}`);
+      assert(r.ban[0] === `Việt: ${c.hv} needs more practice with reading long passages a1.` && r.ban[3] === r.ban[0], `HV 1: ${r.ban[0]}`);
+      assert(r.ban[1] === `Việt: ${em2.full_name} speaks confidently but should check grammar a1.`, `HV 2: ${r.ban[1]}`);
       assert(r.ban[2] === 'HV cần luyện thêm phần đọc hiểu.' && r.ban[4] === '' && r.ban[5] === '' && r.chuaDich === 0, `giữ nguyên: ${JSON.stringify(r)}`);
       const nho = conn.prepare('SELECT ban_dich FROM ban_dich').all().map((x: any) => x.ban_dich).join('\n');
       assert(!nho.includes(c.hv) && !nho.includes(em2.full_name), 'bộ nhớ lưu tên thật');
@@ -448,7 +448,7 @@ export async function runPrDichTests(t: any) {
       gui.length = 0;
       const luot = demLuot();
       const r = await svc.dichLo(P.admin, muc('a1'), 'vi');
-      assert(gui.length === 0 && demLuot() === luot && r.soGoi === 0 && r.chuaDich === 0 && r.ban[1].startsWith('VI: '), `trúng nhớ vẫn gọi: ${gui.length}`);
+      assert(gui.length === 0 && demLuot() === luot && r.soGoi === 0 && r.chuaDich === 0 && r.ban[1].startsWith('Việt: '), `trúng nhớ vẫn gọi: ${gui.length}`);
       const m = muc('a1'); m[1].chu = `${em2.full_name} speaks confidently but should check spelling.`;
       await svc.dichLo(P.admin, m, 'vi');
       assert(gui.length === 1 && JSON.parse(String(gui[0].than.messages[1].content).replace(/^<ghi_chu>|<\/ghi_chu>$/g, '')).length === 1, 'đổi một đoạn mà gửi lại cả lô');
@@ -500,9 +500,9 @@ export async function runPrDichTests(t: any) {
       datEnv({ DICH_TRAN_NGAY: String(demLuot() + 1) });
       const r3 = await svc.dichLo(P.admin, ds.map((x, i) => ({ ...x, chu: `${x.chu} More ${i}.` })), 'vi');
       datEnv({ DICH_TRAN_NGAY: undefined });
-      assert(r3.soGoi === 1 && r3.chuaDich > 0 && r3.ban.some((x: string) => x.startsWith('VI: ')), `trần ngày theo lô: ${r3.soGoi} lô, chưa dịch ${r3.chuaDich}`);
+      assert(r3.soGoi === 1 && r3.chuaDich > 0 && r3.ban.some((x: string) => x.startsWith('Việt: ')), `trần ngày theo lô: ${r3.soGoi} lô, chưa dịch ${r3.chuaDich}`);
       for (const g of gui) assert(String(g.than.messages[1].content).length <= svc.TRAN_LO + 400, 'một lời gọi quá dài');
-      assert(r.chuaDich === 0 && r.ban.every((x: string) => x.startsWith('VI: ')), 'thiếu bản dịch');
+      assert(r.chuaDich === 0 && r.ban.every((x: string) => x.startsWith('Việt: ')), 'thiếu bản dịch');
     });
 
     await checkAsync('N120-5 · nguồn bao_cao_ph.chu: người xem được báo cáo của lớp dịch được; GV ngoài lớp → 403, không gọi', async () => {
@@ -540,17 +540,17 @@ export async function runPrDichTests(t: any) {
         assert(gui.length === 1 && x.chuaDich === 0, `số lời gọi khi xuất một lớp: ${gui.length}, chưa dịch ${x.chuaDich}`);
         const than = gui[0].than.messages[1].content as string;
         assert(!than.includes(e1.ten) && !than.includes(e2.ten), `thân gửi còn tên HV: ${than}`);
-        assert(hang(x).includes(`VI: ${chu1}`) && hang(x).includes(`VI: ${chu2}`), `Excel chưa dịch: ${JSON.stringify(hang(x))}`);
+        assert(hang(x).includes(`Việt: ${chu1}`) && hang(x).includes(`Việt: ${chu2}`), `Excel chưa dịch: ${JSON.stringify(hang(x))}`);
         const pdf = await xbc.xuatLopBaoCaoPhDich(P.mbManager, lopMb, tr.dot, e1.id, 'pdf', true, false);
         assert(gui.length === 1, 'PDF sau Excel phải trúng nhớ');
-        assert(pdf.ds[0].phan.find((o: any) => o.khoa === 'chung').chu === `VI: ${chu1}`, 'PDF chưa dịch');
+        assert(pdf.ds[0].phan.find((o: any) => o.khoa === 'chung').chu === `Việt: ${chu1}`, 'PDF chưa dịch');
         const goc = await xbc.xuatLopBaoCaoPhDich(P.mbManager, lopMb, tr.dot, null, 'xlsx', true, true);
         assert(hang(goc).includes(chu1) && goc.chuaDich === 0 && gui.length === 1, 'banGoc phải giữ chữ gốc, không gọi');
         assert(hang(xbc.xuatLopBaoCaoPh(P.mbManager, lopMb, tr.dot, null)).includes(chu1), 'hàm đồng bộ cũ = bản gốc');
         const thang = tr.dsDot.find((d: any) => d.ma === tr.dot).mo.slice(0, 7);
         const nhieu = await xbc.xuatBaoCaoPhNhieuDich(P.mbManager, { ids: [e1.id, e2.id], thang });
         const hn = nhieu.sheets.find((s: any) => s.ten.startsWith('MB FT 101')).aoa.find((h: any[]) => h[0] === 'Nhận xét chung (General comment):');
-        assert(hn.includes(`VI: ${chu1}`) && nhieu.chuaDich === 0 && gui.length === 1, `nhiều lớp: ${JSON.stringify(hn)}`);
+        assert(hn.includes(`Việt: ${chu1}`) && nhieu.chuaDich === 0 && gui.length === 1, `nhiều lớp: ${JSON.stringify(hn)}`);
         const nGoc = await xbc.xuatBaoCaoPhNhieuDich(P.mbManager, { ids: [e1.id, e2.id], thang, banGoc: true });
         assert(nGoc.sheets.find((s: any) => s.ten.startsWith('MB FT 101')).aoa.some((h: any[]) => h.includes(chu1)), 'nhiều lớp banGoc');
         datEnv({ OPENAI_API_KEY: undefined });
