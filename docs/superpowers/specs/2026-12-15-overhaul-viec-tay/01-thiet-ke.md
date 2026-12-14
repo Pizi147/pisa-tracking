@@ -1,6 +1,6 @@
 # Overhaul việc tay — bản thiết kế (phần A)
 
-**Trạng thái:** NHÁP, chờ chủ SP duyệt (còn 1 câu ở cuối mục 8). Chưa có mockup, chưa code.
+**Trạng thái:** NHÁP, chờ chủ SP duyệt (chủ SP đã trả lời câu lặp 15/12). Chưa có mockup, chưa code.
 
 Chủ SP brainstorm với PTA Plan ngày 15/12 tối. Lời gốc và các câu trả lời Q1–Q7 ghi ở `plan.md`
 (`grep -n "OVERHAUL TẠO VIỆC TAY" plan.md`). Phần B (định dạng chữ + dán ảnh) và phần C (vi phạm → việc GVCN, Ý thức / Phối hợp, lịch sử) có bản thiết kế riêng.
@@ -57,7 +57,7 @@ và bỏ các ô, thao tác thừa cho đỡ rối.
 | L-VT2 | Người giao đổi hạn thẳng; người làm bấm Hạn = "Đề nghị hạn mới" → **người giao** duyệt (người giao = người làm thì đổi thẳng) | N119 ② cho việc tay (việc luật sinh giữ N119) |
 | L-VT3 | Head / GĐCN thấy mọi việc giao cho người khác trong chi nhánh; việc tự giao cho mình chỉ người đó + người theo dõi thấy | — |
 | L-VT4 | Bắt buộc Tên · Người nhận · Hạn; không chọn Hạng mục → Vận hành; không chọn Loại việc → Khác | N62 (form cũ) |
-| L-VT5 | Lặp hằng ngày (cả T7, CN) / hằng tuần (chọn thứ) / hằng tháng (chọn ngày); việc con lặp được | N59 (chỉ tuần / tháng) |
+| L-VT5 | Lặp hằng ngày (cả T7, CN) / hằng tuần (một hay nhiều thứ) / hằng tháng (chọn ngày); việc con lặp được; lặp ≥ 2 lần/tuần chỉ giữ một bản mở | N59 (chỉ tuần / tháng) |
 | L-VT6 | Nhân bản; quản lý + người giao đổi Hạng mục · Loại việc của việc đang làm; việc máy sinh không có hai thao tác này | — |
 
 Planning thêm các luật này vào bảng `plan.md` 1.6 khi chủ SP duyệt bản thiết kế.
@@ -97,12 +97,20 @@ Planning thêm các luật này vào bảng `plan.md` 1.6 khi chủ SP duyệt b
 
 ### 6.4. Lặp lại
 
-- Ô Lặp lại: **Không · Hằng ngày · Hằng tuần (chọn thứ) · Hằng tháng (chọn ngày)**. Hằng ngày gồm cả T7, CN; muốn bỏ ngày thì dùng Hằng tuần tích thứ.
-- Việc chính lặp: hàm đêm `taoViecLap` (`server/src/worklist/mgmttasks.ts`) thêm kiểu `ngay`; bản mới kèm việc con như nay.
-- **Việc con lặp** (Q3): mỗi kỳ tạo một việc con mới dưới **cùng việc chính**. Ngừng khi việc chính xong / Dừng hẳn, khi kỳ mới vượt hạn việc chính,
+- Ô Lặp lại: **Không · Hằng ngày · Hằng tuần (chọn một hay nhiều thứ, vd T2 · T4 · T6) · Hằng tháng (chọn ngày)**.
+  Chọn nhiều thứ trong tuần đã có ở form cũ (`OLap`, `MgmtTasksPage.tsx`; máy chủ lưu `lap_ngay` dạng "1,3,5"), giữ nguyên.
+  **Hằng ngày = Hằng tuần tích đủ 7 thứ** (PTA chốt): nút tắt, không thêm kiểu lặp mới ở máy chủ; tích đủ 7 thứ thì ô hiện "Hằng ngày".
+- **Chuỗi lặp dày** = lặp từ 2 lần mỗi tuần trở lên (Hằng ngày, Hằng tuần chọn ≥ 2 thứ). **Chủ SP 15/12: chuỗi lặp dày chỉ giữ MỘT bản mở** —
+  tới ngày lặp mà bản trước chưa xong / chưa dừng thì không sinh bản mới; bản cũ vẫn hiện, quá hạn thì báo quá hạn như mọi việc. Xong bản cũ → bản mới sinh ở ngày lặp kế tiếp
+  (không sinh bù ngày đã qua). Nghỉ một tuần quay lại thấy 1 việc, không phải 7.
+- Chuỗi thưa (Hằng tuần một thứ, Hằng tháng) sinh như nay (mỗi kỳ một bản, kể cả khi bản trước chưa xong), vì mỗi kỳ là một đầu ra riêng (vd báo cáo tháng 11 khác tháng 12) — PTA chốt.
+- Việc chính lặp: hàm đêm `taoViecLap` (`server/src/worklist/mgmttasks.ts`); bản mới kèm việc con như nay. Đêm nào hàm không chạy thì lần sau chỉ sinh bản của ngày gần nhất.
+- **Việc con lặp** (Q3): mỗi kỳ tạo một việc con mới dưới **cùng việc chính**, cùng luật dày / thưa ở trên. Ngừng khi việc chính xong / Dừng hẳn, khi kỳ mới vượt hạn việc chính,
   hoặc khi có người bấm Dừng lặp. Việc chính cũng lặp thì mỗi bản kỳ mới mang việc con theo, và việc con lặp tiếp trong bản đó.
-- Hạn mỗi bản = kỳ + khoảng hạn của bản mẫu (như nay). Hằng ngày thường là khoảng 0 = hạn trong ngày.
-- **Chuông:** bản lặp hằng ngày **không** báo chuông (chỉ hiện ở Công việc); bản tuần / tháng báo như nay (PTA chốt theo N209, mục 8).
+- **Hạn** mỗi bản = kỳ + khoảng hạn của bản mẫu (như nay). Chuỗi dày: hạn **không quá ngày trước ngày lặp kế** (T2 · T4 · T6 hạn 3 ngày → bản T2 hạn T3) —
+  nếu không, bản cũ còn trong hạn sẽ chặn bản mới và việc lặp thưa đi mà không ai biết. Panel nháp tự cắt và ghi "hạn mỗi lần: trong ngày" / "tới {thứ}".
+- **Chuông:** chuỗi dày không báo chuông từng bản — bản mới hiện ở "Việc của tôi" + badge sáng ngày đó (đã là lời nhắc); chuỗi thưa báo như nay (PTA chốt theo N209, mục 8).
+- Đổi lịch lặp giữa chừng (vd T2 · T4 · T6 → T3) áp từ lần sinh kế tiếp; bản đang mở giữ nguyên.
 
 ### 6.5. Nhân bản
 
@@ -165,7 +173,7 @@ Planning thêm các luật này vào bảng `plan.md` 1.6 khi chủ SP duyệt b
 
 - Panel nháp lưu **một lần** khi bấm Giao việc (không tạo việc ngay khi đủ ba ô) — để người nhận nhận một chuông với đủ mô tả, việc con.
 - Chi nhánh khi người giao và người nhận chung nhiều chi nhánh: chi nhánh đầu theo thứ tự chi nhánh.
-- Lặp hằng ngày không báo chuông mỗi bản.
+- Hằng ngày = Hằng tuần đủ 7 thứ; chuỗi lặp dày (≥ 2 lần/tuần) không báo chuông từng bản; chuỗi thưa vẫn sinh mỗi kỳ; hạn chuỗi dày cắt trước ngày lặp kế.
 - Tên bản nhân bản thêm "(bản sao)".
 - Loại việc dùng lại `task_groups` + cột `hang_muc`; quyền quản lý loại việc giữ như N59.
 
@@ -184,7 +192,7 @@ Planning thêm các luật này vào bảng `plan.md` 1.6 khi chủ SP duyệt b
   không chia nhóm con. Ô quản lý loại việc chọn hạng mục trước. Bảng Vận hành giữ bộ lọc Nhóm hiện có (đã gồm hạng mục).
 - **Người nhận việc lặp mất vai ở chi nhánh:** bản mới giao cho người giao + chuông báo. Người giao cũng mất vai thì tự Dừng lặp, ghi nhật ký.
 
-**Chờ chủ SP:** lặp hằng ngày khi bản hôm trước chưa xong — sinh chồng (nghỉ một tuần = 7 dòng quá hạn) hay chỉ giữ một bản mở mỗi chuỗi?
+**Chủ SP 15/12 trả lời:** chuỗi lặp dày chỉ giữ một bản mở (cách 1); Hằng tuần chọn được nhiều thứ (vd T2 · T4 · T6) — xem 6.4.
 
 ## 9. Để người làm tự quyết
 
