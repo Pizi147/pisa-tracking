@@ -18,10 +18,12 @@ không đủ điều kiện → KHÔNG ô (không ô xám). Không đổi bố c
 | Xếp lịch MT (`NganXepLichMt`) | em "Không xếp được" | ô xám (lý do ở title) | không ô; lý do vẫn ở dòng |
 | Xếp lịch MT | không em nào tick được | ô "Tất cả" xám | không ô "Tất cả" |
 | Xếp lịch MT | đang tải xem trước | ô tạm tắt | giữ (tạm, vài giây) |
+| Kết quả PA lô | xoá Case một HV rồi Hoàn tác | HV vẫn ✓ (danh sách chốt lúc mở), thân Case mất | Hoàn tác → bỏ ✓, mở lại thân Case, làm tiếp được (dải "Đã xoá… Hoàn tác" chuyển lên `CaseLo`) |
+| Gộp vi phạm (`GopViPham`) | chỉ 1 vi phạm mới | ô tick (bỏ tick thì nút tắt) | không ô; nút "Gộp vào lần này · 1" |
+| Cuối khoá lớp (`CuoiKhoaLop`) | em QL không chọn được (đã chốt) | ô mờ + title "Đã chốt · không chọn được" (S4-GD đề xuất 14) | không ô, cột giữ chỗ; 🔒 đã chốt nói lý do (PTA chốt 16/12: N236 thắng) |
+| Khai bậc lô (`KhaiBacLoPanel`) | lọc rỗng / mọi em khoá | ô "Chọn tất cả" xám | không ô; nút lọc giữ nguyên |
 
 Không mất thao tác nào: mọi ô bị ẩn trước đây đều không bấm được.
 
-## Chưa làm, chờ PTA chốt
-- [XM] `CuoiKhoaLop`: em đã chốt → ô mờ + title "Đã chốt · không chọn được" (S4-GD, đề xuất 14 đã duyệt) — trái N236. Đề xuất bỏ ô (🔒 đã nói lý do).
-- ĐỀ XUẤT `GopViPham`: chỉ 1 vi phạm mới → bỏ ô, giữ nút "Gộp vào lần này · 1".
-- Ghi nhận (có sẵn từ trước, ngoài phạm vi): `CaseLo` xoá Case rồi Hoàn tác → HV vẫn ✓ (danh sách chốt lúc mở).
+## [XM]
+- Sau Hoàn tác xoá Case, dòng gộp bên trái Công việc vẫn ghi "1 xong" ✓ (WorkList giữ việc vừa xong trong dòng gộp) — ngoài `CaseLo`, để Việc để sau.

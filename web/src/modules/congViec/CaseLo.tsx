@@ -5,7 +5,8 @@ import { useSession } from '../../lib/session.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { phimHangTab } from '../../ui/HangTab.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { NganCase } from '../students/NganCase.tsx';
+import { NganCase, type DaXoaCase } from '../students/NganCase.tsx';
+import { DaiDaXoa } from '../cases/TaiCho.tsx';
 import { XacNhanPaLo } from './XacNhanPaLo.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { CHU_TOI_THIEU_CASE, FOLLOWUP_OUTCOMES, TRAN_CHU, kiemSoBuoiTuan, coOTickGhiNhanh, loiGhiRieng, luuGhiNhanh, outcomeLabelFor, soBuoiTu, tickGhiNhanhDuoc, type KetQuaLo, type PaGhiNhanh } from '@shared/domain/index.ts';
@@ -45,6 +46,8 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   const [xong, setXong] = useState<ReadonlySet<string>>(new Set());
   const [cheDo, setCheDo] = useState<'mot' | 'lo'>('mot');
   const [tick, setTick] = useState<ReadonlySet<string>>(new Set());
+  /* N236: dải "Đã xoá Case · Hoàn tác" giữ ở CaseLo (theo việc) — Hoàn tác thì HV đó bỏ ✓, làm tiếp được. */
+  const [daXoa, setDaXoa] = useState<Readonly<Record<string, DaXoaCase>>>({});
   const em = ds.find((x) => x.key === chon) ?? ds[0];
   /* L53 (chủ SP 07/12): Case của HV đang chọn — ô Theo dõi + Khẩn ở khối đầu chung, Nhật ký cuối thân (như panel một HV). */
   const td = useTheoDoiViec('case', em?.caseId ? String(em.caseId) : null);
@@ -109,10 +112,22 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
           ))}
         </div>
       )}
+      {daXoa[em.key] ? (
+        <div className="cs-than pt-4">
+          <DaiDaXoa key={em.key} chu={<>{t('Đã xoá Case')} <b>{daXoa[em.key].ten}</b>{daXoa[em.key].soPa ? ` ${t('cùng {n} PA', { n: daXoa[em.key].soPa })}` : ''}</>}
+            thungRacId={daXoa[em.key].thungRacId} onHet={() => {}} phu={t('Việc của Case này cũng rời danh sách.')}
+            onKhoiPhuc={() => {
+              const k = em.key;
+              setDaXoa(({ [k]: _, ...con }) => con); setXong((s) => { const n = new Set(s); n.delete(k); return n; });
+              for (const d of ['/my-work', '/cases', '/students']) invalidate(d); onDaLam();
+            }} />
+        </div>
+      ) : (
       <KhungTrongCot.Provider value><TheoDoiDauViec.Provider value={{ theoDoi: null, nhatKy: td.nhatKy }}>
         <NganCase key={em.key} caseId={em.caseId!} paId={em.paId ?? null} viec={viecCua(em.group)} hocVien={em.studentName} lop={em.classCode}
-          onClose={onDong} onChanged={() => daLuu(em)} anPhuTrach />
+          onClose={onDong} onChanged={() => daLuu(em)} onDaXoa={(x) => setDaXoa((m) => ({ ...m, [em.key]: x }))} anPhuTrach />
       </TheoDoiDauViec.Provider></KhungTrongCot.Provider>
+      )}
     </>
   ) : null;
 
