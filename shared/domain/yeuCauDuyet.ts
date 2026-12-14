@@ -128,7 +128,8 @@ export function demHop(ds: readonly { loai: string; phanLoai: PhanLoai; hanDuyet
   const biet = ds.filter((x) => nhomCuaLoai(x.loai) === 'de-biet');
   const qua = (x: { hanDuyet: string | null }) => !!x.hanDuyet && x.hanDuyet < homNay;
   const chip = demChip(quyet);
-  return { chip, tong: quyet.length, quaHan: quyet.filter(qua).length, deBiet: biet.length, deBietQuaHan: biet.filter(qua).length, baoLen: biet.length };
+  /* PR-TB3: `homNay` = thẻ phải quyết hạn ĐÚNG hôm nay — dòng Chờ duyệt ở tab Hôm nay của Nhắc việc (quá hạn → Muộn). */
+  return { chip, tong: quyet.length, quaHan: quyet.filter(qua).length, homNay: quyet.filter((x) => x.hanDuyet === homNay).length, deBiet: biet.length, deBietQuaHan: biet.filter(qua).length, baoLen: biet.length };
 }
 
 type ChonDuoc = { id: number; loai: string; hangLoat: boolean };
@@ -261,7 +262,7 @@ export type TheYeuCauDto = {
 
 /** PR-GVb (J5b): `cho` = thẻ PHẢI QUYẾT (= chip "Tất cả" = badge); `quaHan` = trong đó thẻ đỏ; `deBiet`/`deBietQuaHan` = thẻ Nhắc việc, KHÔNG cộng vào `cho` — xem `demHop`. */
 export type DemYeuCau = {
-  cho: number; quaHan: number; baoLen: number; deBiet: number; deBietQuaHan: number; cuaToiCho: number; cuaToiTuChoi: number;
+  cho: number; quaHan: number; /** PR-TB3: thẻ phải quyết hạn hôm nay (chỉ người duyệt). */ homNay?: number; baoLen: number; deBiet: number; deBietQuaHan: number; cuaToiCho: number; cuaToiTuChoi: number;
   /** PR-VAI-a (Q17): chip từng phân loại (thẻ phải quyết) — chỉ người duyệt. */
   chip?: Record<KhoaChip, number>;
   /** N210: chỉ khi hỏi `cuaToi` — số thẻ phải quyết MỌI chi nhánh trong quyền (công tắc tải hộp ở trang chi nhánh khác); `cho` chỉ đếm chi nhánh mình là Head. */

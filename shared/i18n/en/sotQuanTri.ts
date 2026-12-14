@@ -508,7 +508,7 @@ export const EN_SOT_QUAN_TRI = {
   'Đổi vai tài khoản': 'Change account roles',
   'Đổi quyền tài khoản': 'Change account permissions',
   'Sửa kỹ năng tài khoản': 'Edit account skills',
-  'Nhắc việc': 'Send reminder',
+  'Nhắc việc': 'Task reminders',   // PR-TB3: cũng là tên nút Nhắc việc (N209) — nhật ký cũ "Nhắc việc" đọc vẫn hợp
   'Sửa nhận xét về tutor': 'Edit tutor review',
   'Xoá nhận xét về tutor': 'Delete tutor review',
   'Gộp tên tutor gõ tay': 'Merge typed tutor names',

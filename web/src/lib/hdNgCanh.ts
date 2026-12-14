@@ -26,3 +26,5 @@ export const quyCheTren = quyChe.tren;
 /** Mở panel Hướng dẫn từ nơi khác thanh trên (ⓘ dòng quy chế, "?" nổi trên nền mờ) — thanh trên nghe sự kiện này. */
 export const MO_HD = 'pisa:mo-huong-dan';
 export const moHuongDan = () => window.dispatchEvent(new Event(MO_HD));
+/** PR-TB3: pop-up "n tin mới" (Nhắc việc) → Header mở hộp chuông. */
+export const MO_CHUONG = 'pisa:mo-chuong';

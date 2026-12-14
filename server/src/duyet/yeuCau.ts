@@ -465,7 +465,7 @@ export function demYeuCau(p: Principal, f: { branchId?: number | null; cuaToi?: 
     }
     /* CÙNG hàm đếm với chip của hộp — badge, dải Tổng quan và chip "Tất cả" luôn một số. */
     const d = demHop(rows.map((r) => ({ loai: r.loai, phanLoai: metaCua(r.loai).phanLoai, hanDuyet: r.han_duyet })), homNay);
-    kq.cho = d.tong; kq.quaHan = d.quaHan; kq.baoLen = d.baoLen; kq.deBiet = d.deBiet; kq.deBietQuaHan = d.deBietQuaHan;
+    kq.cho = d.tong; kq.quaHan = d.quaHan; kq.homNay = d.homNay; kq.baoLen = d.baoLen; kq.deBiet = d.deBiet; kq.deBietQuaHan = d.deBietQuaHan;
     kq.chip = d.chip;
   }
   for (const r of conn.prepare(

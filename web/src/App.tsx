@@ -14,6 +14,8 @@ import { LA_BAN_CHINH } from './lib/banChinh.ts';
 import { useGhiNguon, useTieuDeTab } from './lib/quayLai.ts';
 import { Header } from './modules/platform/Header.tsx';
 import type { ViecChuong } from './modules/platform/HopChuong.tsx';
+import type { TinMoi } from './modules/platform/NhacViec.tsx';
+import type { WorkItem } from './modules/worklist/WorkList.tsx';
 import { Skeleton } from './ui/ui.tsx';
 import { useToast } from './ui/Toast.tsx';
 import { CHIP_TRON } from './ui/Nhan.tsx';
@@ -29,6 +31,8 @@ import { napHopSan } from './ui/lazyHop.tsx';
 const DemoBar = lazyTai(() => import('./modules/platform/DemoBar.tsx').then((m) => ({ default: m.DemoBar })));
 const WelcomePage = lazyTai(() => import('./modules/platform/WelcomePage.tsx'));
 const HopDangNhapLai = lazyTai(() => import('./modules/platform/WelcomePage.tsx').then((m) => ({ default: m.HopDangNhapLai })));
+/* PR-TB3: Nhắc việc (nút + hộp + pop-up) ra mảnh riêng, nạp khi mạng yên — trang đầu không chờ panel việc. */
+const NhacViec = lazyTai(() => import('./modules/platform/NhacViec.tsx').then((m) => ({ default: m.NhacViec })));
 
 /**
  * Hotfix 15/10 (L4): lỗi render bất kỳ trong trang → câu lỗi + Tải lại thay vì màn tối; console ghi mã để đối chiếu khi chủ SP gửi ảnh.
@@ -365,7 +369,7 @@ export default function App() {
     if (location.pathname !== '/' || !duongViec) return;
     if (gocTq?.includes('kemViec=1')) taiTruocKem(gocTq, duongViec);
   }, [location.pathname, gocTq, duongViec]);
-  const viecGv = useApi<{ summary: SoViecCuaToi } & ViecChuong>(duongViec, [lanViec], { chiNghe: true }).data;
+  const viecGv = useApi<{ summary: SoViecCuaToi; tinMoi?: TinMoi } & ViecChuong>(duongViec, [lanViec], { chiNghe: true }).data;
   /* Bản mới đã về (của badge hay của trang) → hết cũ, bỏ hẹn 60 s, mốc 60 s tính lại từ đây. */
   useEffect(() => { henViec.coBan(); }, [viecGv, henViec]);
   const gv = viecGv ? { n: viecGv.summary?.canLamNgay ?? 0, quaHan: viecGv.summary?.viecQuaHan ?? 0 } : null;
@@ -373,9 +377,10 @@ export default function App() {
 
   const daDangNhap = !!session?.authenticated;
   const navNap = session?.nav ?? NAV_RONG;
+  const [mangYen, setMangYen] = useState(false);
   useEffect(() => {
     if (!daDangNhap) return;
-    return khiMangYen(() => { NAP_SAN.forEach(([nap, duoc]) => { if (!duoc || duoc(navNap)) nap().catch(() => {}); }); napHopSan(); });
+    return khiMangYen(() => { NAP_SAN.forEach(([nap, duoc]) => { if (!duoc || duoc(navNap)) nap().catch(() => {}); }); napHopSan(); setMangYen(true); });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ 4 cờ quyết định trang được nạp
   }, [daDangNhap, navNap.analysis, navNap.test, navNap.work, navNap.admin, navNap.bangQuyDoi]);
 
@@ -390,6 +395,8 @@ export default function App() {
   const items = khuVucHienThi(nav, dem?.cho ?? 0);
   const dangO = khuVucCuaDuong(location.pathname);
   const duoi = chiaThanhDuoi(items);
+  /* PR-TB3: có nút Nhắc việc → đáy vùng cuộn chừa mép nút + cao nút + 16 (88 px; < 768 tính từ mép thanh dưới 57 px) để dòng cuối không bị nút che. */
+  const coNhacViec = !!nav.work && !!viecGv?.dong;
   const banChinh = LA_BAN_CHINH || !!session.banChinh;
   const gocNhin = session.gocNhin;
 
@@ -449,7 +456,7 @@ export default function App() {
         );
       })()}
 
-      <main id="noi-dung" tabIndex={-1} className="relative flex-1 overflow-y-auto p-4 md:p-5 pb-20 md:pb-5 max-md:scroll-pb-20 outline-none print:overflow-visible print:p-0" key={location.pathname.split('/')[1]}>
+      <main id="noi-dung" tabIndex={-1} className="relative flex-1 overflow-y-auto p-4 md:p-5 pb-20 md:pb-5 max-md:scroll-pb-20 outline-none print:overflow-visible print:p-0" data-nv={coNhacViec ? '' : undefined} key={location.pathname.split('/')[1]}>
         {inLuc && <p className="m-0 mb-2 hidden text-[12px] print:block">PISA · {document.title.replace(/ · PISA Tracking$/, '')} · {t('in {luc}', { luc: inLuc })} · {session.user?.fullName}</p>}
         <BatLoiTrang duong={location.pathname}>
         <Suspense fallback={<div className="p-8 max-w-4xl mx-auto"><Skeleton rows={8} /></div>}>
@@ -495,6 +502,7 @@ export default function App() {
       {/* Điện thoại: thanh dưới 4 nút (G-11). z-30 — dưới menu tài khoản/thông báo ở đầu trang (z-40), Drawer/Modal (z-50),
           menu ⋯ của dòng (z-[60]) và Toast (z-[100]). */}
       <KhoanhPhanTu />
+      {coNhacViec && mangYen && <Suspense fallback={null}><NhacViec dong={viecGv?.dong as WorkItem[] | undefined} tinMoi={viecGv?.tinMoi} dem={dem} /></Suspense>}
       {/* KHUNG-LOI (A1-05): ≤ 5 nút — QL / QT: 4 + "Thêm" (Phân tích, Tutor); Head tutor: Tổng quan · Tutor (2 nút). */}
       {duoi.hien.length > 0 && (
         <nav data-thanh-duoi aria-label={t('Điều hướng chính')} className="md:hidden fixed bottom-0 inset-x-0 z-30 flex border-t bg-[color:var(--surface)] print:hidden"

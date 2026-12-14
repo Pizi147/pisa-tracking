@@ -48,9 +48,8 @@ const TIN_VIEC_AN = (n: string) => `((${n}.kind IN (${[...KIND_VIEC].filter((k) 
 const KIND_CAN_LAM = ['case_giao', 'phoi_hop', 'sos', 'sos_new', 'dang_ky', 'schedule_move',
   'duyet_moi', 'duyet_qua_han', 'bao_len', 'duyet_tu_choi', 'yt_da_duyet'] as const;
 
-export function thongBaoCua(userId: number) {
-  /* Một mẫu câu cho cả hai lượt đọc (50 dòng đầu · dòng Cần làm đã đọc bị đẩy ra) — `con_viec` cùng một luật. */
-  const cau = (trong: string, duoi: string) => `SELECT x.*, s.full_name AS ten_hv,
+/* Một mẫu câu cho mọi lượt đọc chuông (50 dòng đầu · dòng Cần làm đã đọc bị đẩy ra · tin chưa đọc của pop-up) — `con_viec`, HV nghỉ học cùng một luật. */
+const cau = (trong: string, duoi: string) => `SELECT x.*, s.full_name AS ten_hv,
               (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id
                 WHERE e.student_id = x.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) AS lop
          FROM (
@@ -104,6 +103,22 @@ export function thongBaoCua(userId: number) {
          LEFT JOIN students s ON s.id = x.student_id
         WHERE s.status IS NOT 'finished'   -- NGHI-HOC-LUU-TRU (chủ SP 05/11): HV đã nghỉ học không hiện ở chuông; Học lại thì hiện lại
         ${duoi}`;
+
+/** Tin chuông là VIỆC (web không hiện ở Cập nhật — việc lấy từ `/my-work`): cùng luật `laTinViec` của web. */
+const LA_TIN_VIEC = `(x.kind IN (${[...KIND_VIEC].map((k) => `'${k}'`).join(', ')}) OR (x.kind = 'sos' AND x.entity_type = 'sos_case'))`;
+/** Pop-up tin mới (PR-TB3, N209 4.2): vài tin chưa đọc mới nhất của chuông. */
+export const TIN_MOI_TOI_DA = 5;
+/**
+ * PR-TB3: tin CHUA ĐỌC của chuông (bỏ tin là việc, HV nghỉ học — cùng câu `thongBaoCua`), kèm `/my-work` "Của tôi" (lượt làm mới sẵn có, không request thêm):
+ * `ds` = tối đa `TIN_MOI_TOI_DA` tin mới nhất — web so id đã thấy để bật pop-up; `n` = số dòng đọc, đọc thừa một dòng chỉ để biết "còn nữa" ("5+ tin mới").
+ * MỘT câu, chỉ dòng chưa đọc (chỉ mục user_id), ≤ 6 dòng trả.
+ */
+export function tinChuaDoc(userId: number): { n: number; ds: any[] } {
+  const rows = db().prepare(cau('AND n.read_at IS NULL', `AND NOT ${LA_TIN_VIEC} ORDER BY x.id DESC LIMIT ${TIN_MOI_TOI_DA + 1}`)).all(userId) as any[];
+  return { n: rows.length, ds: rows.slice(0, TIN_MOI_TOI_DA) };
+}
+
+export function thongBaoCua(userId: number) {
   const rows = db().prepare(cau('', `ORDER BY (NOT ${TIN_VIEC_AN('x')}) DESC, (x.read_at IS NULL) DESC, x.id DESC LIMIT ${THONG_BAO_TOI_DA}`)).all(userId) as any[];
   /*
    * K42a: trang đầu đầy → dòng Cần làm ĐÃ ĐỌC ngoài trang (một câu, chỉ khi đầy). Lọc ở WHERE BÊN TRONG (rà sâu #742): chỉ dòng đã đọc cũ hơn dòng

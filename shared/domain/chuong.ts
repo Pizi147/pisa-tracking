@@ -4,8 +4,8 @@
  *  · Cập nhật — tin một chiều từ `/notifications` (đã duyệt / từ chối, chuyển lớp, đổi lịch…). Tin trỏ tới VIỆC không hiện ở đây: việc nằm ở khối trên.
  * Số trên chuông = badge Công việc (`summary.canLamNgay` = quá hạn + gần hạn, N148) — "Dùng số chung".
  */
-import { t } from '../i18n/index.ts';
-import { donViDem, dongNhinThay, laGanHan, tabCuaViec, nhanTabCv, TAB_CV, type DongDem } from './tongQuan.ts';
+import { dich, t } from '../i18n/index.ts';
+import { donViDem, dongNhinThay, laGanHan, laKhan, tabCuaViec, nhanTabCv, TAB_CV, type DongDem } from './tongQuan.ts';
 import { laViecChamCheo } from './gopViec.ts';
 import { ngayTheoGioVN } from './display.ts';
 import { mondayOfDate } from './week.ts';
@@ -107,6 +107,25 @@ export const xepLoaiViec = <L extends Pick<LoaiViecChuong, 'quaHan' | 'ganHan' |
 /** "● n mới" (chủ SP 11/11, XM-2): việc chưa có ở lần mở chuông trước. `daThay` null = chưa từng mở (máy mới) → không báo mới. */
 export const soViecMoi = (keys: readonly string[], daThay: ReadonlySet<string> | null) => (daThay ? keys.filter((k) => !daThay.has(k)).length : 0);
 
+/**
+ * NHẮC VIỆC (PR-TB3, N209 4.1 — mockup `thiet-ke/2026-12-12-nhac-viec/`): dòng việc của tôi (DÒNG NHÌN THẤY như trang Công việc, bỏ bài chấm chéo — cùng tập
+ * đếm của badge) chia 3 tab — Quan trọng (Khẩn · bị trả lại, kể cả chưa tới hạn) · Hôm nay (hạn hôm nay) · Muộn (quá hạn). Một việc có thể ở 2 tab; `n` = số việc
+ * KHÁC NHAU. Trong tab: hạn gấp nhất trên, cùng hạn → Khẩn trước. Nguồn: bản `/my-work` App đã tải (0 request thêm).
+ */
+export type DongNhacViec = Omit<DongDem, 'con'> & { mine: boolean; due?: string | null; khan?: boolean; group: string; nguoiTra?: string | null; con?: readonly DongNhacViec[] | null };
+export const laBiTraLai = (d: { group: string; nguoiTra?: string | null; con?: readonly { group: string; nguoiTra?: string | null }[] | null }): boolean =>
+  d.group === 'yt_tra_lai' || !!d.nguoiTra || !!d.con?.some((c) => c.group === 'yt_tra_lai' || !!c.nguoiTra);
+export type TabNhacViec = 'qt' | 'nay' | 'muon';
+/** Thứ tự trong tab: hạn gấp nhất trên, cùng hạn → Khẩn trước (web xếp lại sau khi chen dòng "✓ Đã xong"). */
+export const xepNhacViec = <T extends DongNhacViec>(ds: T[]): T[] => ds.sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999') || Number(laKhan(b)) - Number(laKhan(a)));
+export function chiaNhacViec<T extends DongNhacViec>(dong: readonly T[]): { qt: T[]; nay: T[]; muon: T[]; n: number } {
+  const toi = dongNhinThay(dongCuaToi(dong)).filter((d) => !laViecChamCheo(d) && (d.mine || !!(d.con as readonly T[] | null | undefined)?.some((c) => c.mine)));
+  const xep = xepNhacViec;
+  const qt = xep(toi.filter((d) => laKhan(d) || laBiTraLai(d)));
+  const nay = xep(toi.filter((d) => d.urgency === 'today')), muon = xep(toi.filter((d) => d.urgency === 'overdue'));
+  return { qt, nay, muon, n: new Set([...qt, ...nay, ...muon].map((d) => d.key)).size };
+}
+
 type TinChuong = { kind: string | null; entity_type?: string | null; con_viec?: number | null };
 
 /**
@@ -158,6 +177,25 @@ export function tachTin(n: { kind: string | null; title: string }): { kq: KetQua
   if (n.kind === 'duyet_tu_duyet' && tieuDe.startsWith('Head tự duyệt · ')) return { kq: { tone: 'trung', chu: t('Tự duyệt') }, chu: tieuDe.slice('Head tự duyệt · '.length) };
   if (n.kind === 'lenh_loi' || n.kind === 'phan_cong_loi' || n.kind === 'buoc_tiep_loi') return { kq: { tone: 'bad', chu: t('Lỗi') }, chu: tieuDe };
   return { kq: null, chu: tieuDe };
+}
+
+/**
+ * GD-19 (mockup ⑪ K3): nhãn + nội dung một tin — tin vi phạm ghi "Vi phạm mới" / "Nhắc nhở" (chữ đỏ cho vi phạm), nội dung bỏ phần đầu đã nói ở loại.
+ * Chuông và pop-up tin mới (PR-TB3) dùng chung.
+ */
+export function nhanTin(n: { kind: string | null; title?: string | null }): { loai: string; viPham: boolean; chu: string; kq: KetQuaTin | null } {
+  const tit = dich(n.title ?? '');
+  if (n.kind === 'discipline_de_biet') {
+    const m = /^(Vi phạm mới|Nhắc nhở|Không xử lý vi phạm) · (.*)$/.exec(n.title ?? '');
+    if (m) return { loai: dich(m[1] === 'Không xử lý vi phạm' ? t('GVCN không xử lý') : m[1]), viPham: m[1] !== 'Nhắc nhở', chu: m[2], kq: null };
+  }
+  /* TL-2 (mockup v22 T6a): tin trả lại vi phạm — kết quả ("GV đã sửa", "GV đã trả lời"…) / "Vi phạm bị trả lại" là LOẠI tin, nội dung bỏ phần đầu. */
+  if (n.kind === 'tra_lai_vi_pham') {
+    const m = /^(GV đã sửa|GV đã trả lời|GV đã xoá vi phạm|GVCN đã thu hồi|TVV đã rút yêu cầu|TVV đã báo PH|Vi phạm bị trả lại|Lần xử lý bị trả lại) · (.*)$/.exec(n.title ?? '');
+    if (m) return { loai: dich(m[1]), viPham: false, chu: m[2].replace(/^(Vi phạm|Lần xử lý) bị trả lại · /, ''), kq: null };
+  }
+  const { kq, chu } = tachTin({ kind: n.kind, title: tit });
+  return { loai: loaiTin(n.kind), viPham: false, chu, kq };
 }
 
 /** Nhóm ngày ở "Xem tất cả": Hôm nay · Hôm qua · Tuần này (từ T2) · Trước đó — theo giờ VN, so với ngày nghiệp vụ. */

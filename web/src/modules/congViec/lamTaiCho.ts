@@ -26,6 +26,11 @@ export const khopBuoc = (v: { loai: string; id: number; mon?: string }, y: Pick<
  * R3 (rà 24/11): + Xét lại lộ trình (panel Xét lại cả lớp, T2) · Xác nhận Case Speaking (panel Case, như Mô tả Case, W1) · mốc PA `moc:` (Nhập dự kiến thi =
  * Chốt ngày thi · Xếp lịch MTn = panel Lịch MT, W2).
  */
+/**
+ * Việc KHÔNG làm tại chỗ → đổi trang có chủ đích (`href` máy chủ). Một luật cho Công việc + Nhắc việc (PTA rà 14/12): không dẫn `/cong-viec?viec=` — trang
+ * Công việc chỉ mở panel việc `lamTaiCho`, việc khác (Nhận Case, Báo cáo PH quá hạn, Thiếu dữ liệu…) bị báo sai "đã xong hoặc không còn".
+ */
+export const duongDoiTrang = (it: WorkItem) => (it.group === 'bao_cao_ph' ? `${it.href}&viet=1` : it.href);   /* AU-GON B3-10: "Viết ›" mở thẳng panel viết (`?viet=1`, TabBaoCaoPh) */
 export function lamTaiCho(it: WorkItem): boolean {
   if (moCaDong(it) || it.key === KHOA_CHAM_SPEAKING) return true;   // OV-14c: Chấm Speaking — panel hàng đợi từng em
   switch (it.group) {
