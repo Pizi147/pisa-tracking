@@ -72,7 +72,7 @@ export function PanelChuaLam({ nguon, tab: tabDau, tieuDe, ngCanh, onDong }: { n
   const { data, loading, error, reload } = useApi<{ rows: DongDs[] }>(nguon, [nguon]);
   const { homNay, ngan } = useNgayNghiepVu();
   const [tab, setTab] = useState<TabChuaLam>(tabDau);
-  const chua = (data?.rows ?? []).filter((r): r is DongDs & { dongViec: DongViecHan } => r.dongViec?.trangThai === 'chua');
+  const chua = (data?.rows ?? []).filter((r): r is DongDs & { dongViec: DongViecHan } => r.dongViec?.trangThai === 'chua' && !r.dongViec.bcph);   // N231: Báo cáo PH không vào dải Chưa làm (bài + việc)
   const theoTab = (k: TabChuaLam) => chua.filter((r) => (r.dongViec.tab === 'cham') === (k === 'cham'));
   const rieng = (ds: typeof chua) => ds.filter((r) => r.gvId != null && !r.dongViec.sChung);
   const ds = theoTab(tab);

@@ -514,6 +514,8 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   const tatVc = loc.flatMap((r) => (r.dongViec ? [{ ...r.dongViec, id: r.id, studentId: r.dongViec.em?.id }] : []));
   type HVc = (typeof tatVc)[number];
   const laBai = vk && goc.every((r) => r.dongViec?.tab === 'cham');
+  /* N231: panel Báo cáo PH — mỗi dòng một lớp × đợt (không em) → bỏ cột Học viên, đếm "đợt". */
+  const laBc = vk && goc.length > 0 && goc.every((r) => r.dongViec?.bcph);
   const nhomChung = !chiSc && tabViec === 'chua' && tatVc.some((h) => h.sChung);
   const nhanTabViec = (k: TrangThaiViec) => (k === 'chua' ? t('Chưa làm') : k === 'muon' ? t('Làm muộn') : t('Đúng hạn'));
   const cotVc: DinhNghiaCot[] = [
@@ -562,7 +564,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
     return [...m].flatMap(([lop, xs]): DongVc[] => [{ nhomLop: lop, n: xs.length, don: t('{n} bài', { n: xs.length }), id: `nhom:${lop}` }, ...xs]);
   };
   /* Cột Trạng thái là HẰNG SỐ (mỗi panel một loại: tên số đã nói) → bỏ; khuôn C1 = Học viên · Bài (+ tuần) · Hạn. */
-  const cotVcHien = cotVc.filter((c) => c.key !== 'tt' && !(laBai && c.key === 'lop'));
+  const cotVcHien = cotVc.filter((c) => c.key !== 'tt' && !(laBai && c.key === 'lop') && !(laBc && c.key === 'ten'));
   const theVc = (h: HVc) => (
     <div className="grid gap-1">
       <div className="flex items-baseline gap-2 text-[14px]">{oVc(h, COT_VIEC)}<span className="ml-auto whitespace-nowrap text-[14px]">{ttVc(h)}</span></div>
@@ -620,7 +622,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   const tat = (vk ? tatVc : tt ? tatH : bt ? tatB : tg ? tatT : vpk ? [...tatV, ...tatVe, ...tatVl] : pak ? tatP : tatL) as { studentId?: number }[];
   const soDong = tat.length;
   const soHv = new Set(tat.map((h) => h.studentId).filter((x) => x !== undefined)).size;
-  const dem = vk ? (laBai ? t('{n} bài', { n: soDong }) : t('{n} việc', { n: soDong }))
+  const dem = vk ? (laBai ? t('{n} bài', { n: soDong }) : laBc ? t('{n} đợt', { n: soDong }) : t('{n} việc', { n: soDong }))
     : vpk ? (tatVl.length ? t('{n} lớp', { n: soDong }) : tatVe.length ? t('{n} HV', { n: soDong }) : `${t('{n} vi phạm', { n: soDong })} · ${t('{n} HV', { n: soHv })}`)
     : pak ? `${nghiaVu ? t('{n} việc', { n: soDong }) : t('{n} PA', { n: soDong })} · ${t('{n} HV', { n: soHv })}`
     : (tg || tt) && soDong === soHv ? t('{n} HV', { n: soHv })

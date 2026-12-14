@@ -26,12 +26,14 @@ export type HangPtGv = {
   chamDiem: OPtGv; ghiKetQuaPa: OPtGv;
   /** V5 (05 #8): "Việc đúng hạn" — gộp các việc có hạn (Ghi kết quả PA; + Trao đổi với PH ở SV-TVV), đơn vị VIỆC (Σ tử / Σ mẫu). "Xử lý vi phạm" bỏ khỏi bảng (10, 22/10). */
   viecDungHan: OPtGv;
+  /** N231: "Báo cáo PH" — mỗi (lớp × đợt) GV phải viết là một mục của sổ nghĩa vụ (Đúng hạn · Làm muộn · Chưa làm), đơn vị đợt; panel `cot=bao-cao-ph`. */
+  baoCaoPh?: OPtGv;
   /** Chỉ Fast Track. */
   paHieuQua?: OPtGv;
   /** UI-PHAN-TICH (FT): `datMt` = Đạt kỳ vọng Test (chỉ lượt Test, đơn vị lượt Test, panel `cot=dat-mt`) · `thiThat` = Pass Target thi thật (2F: mục em × kỹ năng GV từng dạy, `pt` % theo tuần dạy — cùng hồ sơ GV `mucThiTheoGv`, panel hồ sơ GV `cot=thi-that`). */
   datMt?: OPtGv; thiThat?: OPtGv;
   /** V2 · Tất cả chi nhánh: số sổ nghĩa vụ của người theo từng chi nhánh (bấm ▸ tách dòng). */
-  chiNhanh?: { id: number; ten: string; chamDiem: OPtGv; viecDungHan: OPtGv; datMt?: OPtGv; ketQua?: Record<string, OPtGv> }[];
+  chiNhanh?: { id: number; ten: string; chamDiem: OPtGv; viecDungHan: OPtGv; baoCaoPh?: OPtGv; datMt?: OPtGv; ketQua?: Record<string, OPtGv> }[];
   /** HV đang SOS (hiện tại) ở lớp GV đang dạy; panel `cot=hv-chu-y`. */
   hvChuY: number;
   /** Case có PA theo người phụ trách (hiện tại) — cùng `caseCoPaTheoGv` của Tổng quan; panel hồ sơ GV `cot=case-mo`. */

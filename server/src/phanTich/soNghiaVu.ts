@@ -4,7 +4,7 @@
  * `regularSkillViews`, `mocTreNhapDiem`, `kyNangPhuTrach`, `luatBai.ts`) rồi ghi sổ (`ghiSo`). Trạng thái (Đúng hạn / Làm muộn / Chưa làm) tính lúc đọc.
  */
 import { DS_JSON, db, henTruocCommit } from '../db.ts';
-import { demoToday } from '../demoConfig.ts';
+import { demoToday, getConfig } from '../demoConfig.ts';
 import { loadBundle, regularSkillViews, skillCells } from '../fasttrack/attempts.ts';
 import { scoringModeOf } from '../fasttrack/skillSchedule.ts';
 import { assessedSkillOf } from '../fasttrack/scoring.ts';
@@ -22,10 +22,13 @@ import { nghiaVuKetQuaPa, parseObligation, type CtNghiaVuPa } from '../worklist/
 import { chotNguoiXong, chuLucTheoSuKien, viecXongCn, type ViecXong } from './viecDaXong.ts';
 import { VIEC_CO_HAN, quanLyCn, quanLyNhieuCn } from './viecCoHan.ts';
 import { LA_CASE_MT } from '../cases/sosState.ts';
+import { nghiaVuBcPh } from '../classes/xuatBaoCaoPh.ts';
+import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 
 /** Một dòng sổ (chưa có trạng thái — trạng thái so `han` với hôm nay lúc đọc). */
 export type DongNv = {
-  loai: 'bai' | 'viec'; kieu: string; khoa: string; chiNhanh: number; lop: number | null; hocVien: number | null;
+  /** `bcph` (N231): Báo cáo PH của (người, lớp, đợt) — loại riêng: không vào số Việc, không vào quá hạn / tự đóng 30 ngày của việc. */
+  loai: 'bai' | 'viec' | 'bcph'; kieu: string; khoa: string; chiNhanh: number; lop: number | null; hocVien: number | null;
   /** Người chịu trách nhiệm (spec 1.2); null = chưa phân công, hoặc S chéo chưa ai nhận (`sCheo`). */
   nguoi: number | null; sCheo: boolean;
   /** Phân công lấy từ dòng hiệu lực SAU hạn (phân công nhập muộn — spec 1.2 a). */
@@ -413,7 +416,13 @@ export function tinhViecNhieuChiNhanh(dsCn: readonly number[]): Map<number, Dong
   for (const [id, x] of pa) paCn.get(cnCase.get(x.caseId)!)!.push([id, x]);
   /* A3 (N140 spec A mục 3, T25): Case chờ người nhận chọn (`cho_nhan`) — GV cũ đã xong kỳ cuối; việc còn mở là của khoảng chờ, không tính cho ai tới lúc nhận. */
   const choNhan = new Set((db().prepare(`SELECT viec_id FROM viec_han_lan WHERE loai = 'cho_nhan'`).all() as any[]).map((r) => r.viec_id as number));
-  return new Map(cns.map((cn) => [cn, motChiNhanh(cn, chs.get(cn)!, xongCn.get(cn)!, moCn.get(cn)!, paCn.get(cn)!, chu, goc, hanGoc, homNay, choNhan)]));
+  /* N231: Báo cáo PH — CÙNG hàm việc GV ở Công việc (`nghiaVuBcPh` ⊃ `capNguoiDot`), khoá như khoá Công việc (`bc-ph:<người>:<lớp>:<đợt>`). */
+  const bc = new Map<number, DongViec[]>(cns.map((cn) => [cn, []]));
+  for (const v of nghiaVuBcPh(cns, homNay, getConfig(KHOA_MOC_BC_PH_VIEC_GV) || homNay)) {
+    bc.get(v.cn)?.push({ loai: 'bcph', kieu: 'bao_cao_ph', khoa: khoaViec(`bc-ph:${v.userId}:${v.classId}:${v.dot}`), chiNhanh: v.cn, lop: v.classId, hocVien: null,
+      nguoi: v.userId, sCheo: false, pcNhapSau: false, han: v.han, tuan: null, xongLuc: v.xong, nguoiLam: null, khongTinh: null, hanGoc: null });
+  }
+  return new Map(cns.map((cn) => [cn, [...motChiNhanh(cn, chs.get(cn)!, xongCn.get(cn)!, moCn.get(cn)!, paCn.get(cn)!, chu, goc, hanGoc, homNay, choNhan), ...bc.get(cn)!]]));
 }
 
 function motChiNhanh(cn: number, ch: ReturnType<typeof chuyenLop1Cn>, dsXong: readonly ViecXong[], items: readonly WorkItem[], pa: readonly [number, CtNghiaVuPa][],
@@ -492,7 +501,7 @@ export function ghiSoViecChiNhanh(cn: number): void {
 function ghiSoViecDaTinh(cn: number, ds: ReturnType<typeof tinhViecChiNhanh>, luc: string): void {
   ghiDong(ds, luc);
   chotNguoiXong(new Map([[cn, ds.flatMap((d) => d.chot ?? [])]]));
-  db().prepare(`UPDATE nghia_vu SET khong_tinh = 'da-xoa', cap_nhat = ? WHERE loai = 'viec' AND chi_nhanh = ? AND khong_tinh IS NOT 'da-xoa'
+  db().prepare(`UPDATE nghia_vu SET khong_tinh = 'da-xoa', cap_nhat = ? WHERE loai IN ('viec', 'bcph') AND chi_nhanh = ? AND khong_tinh IS NOT 'da-xoa'
       AND khoa NOT IN (SELECT value FROM json_each(?))`).run(luc, cn, JSON.stringify(ds.map((d) => d.khoa)));
 }
 

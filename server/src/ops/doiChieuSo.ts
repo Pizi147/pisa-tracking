@@ -73,7 +73,7 @@ export function doiChieuSo(homNay = demoToday(), viecCn?: readonly number[], coL
     bai += ids.length;
     const chup = (sql: string, ...a: unknown[]) => new Map((conn.prepare(sql).all(...a) as any[]).map((r) => [r.khoa as string, JSON.stringify(r)]));
     const truoc = chup(BAI_CUA, JSON.stringify(ids));
-    const viecTruoc = chup(`SELECT ${COT} FROM nghia_vu WHERE loai = 'viec' AND chi_nhanh = ?`, b.id);
+    const viecTruoc = chup(`SELECT ${COT} FROM nghia_vu WHERE loai IN ('viec', 'bcph') AND chi_nhanh = ?`, b.id);
     ghiSoLuot(ids);
     ghiSoViecChiNhanh(b.id);
     /* Tuyến quá hạn PR-A (N125, spec 02/12 4.2): SAU sổ (trễ ghi trước) — trả lại im lặng quá mốc → máy rút / thu hồi; lần `huy` quá 3 ngày → Thùng rác.
@@ -92,7 +92,7 @@ export function doiChieuSo(homNay = demoToday(), viecCn?: readonly number[], coL
       lechBai += 1;
       conn.prepare(`INSERT INTO nghia_vu_lech (khoa, truoc, sau, luc) VALUES (?, ?, ?, ?)`).run(k, truoc.get(k) ?? null, v, luc);
     }
-    for (const [k, v] of chup(`SELECT ${COT} FROM nghia_vu WHERE loai = 'viec' AND chi_nhanh = ?`, b.id)) if (viecTruoc.get(k) !== v) doiViec += 1;
+    for (const [k, v] of chup(`SELECT ${COT} FROM nghia_vu WHERE loai IN ('viec', 'bcph') AND chi_nhanh = ?`, b.id)) if (viecTruoc.get(k) !== v) doiViec += 1;
   }
   return { cn, bai, lechBai, doiViec, lap };
 }

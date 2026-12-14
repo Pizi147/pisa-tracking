@@ -563,7 +563,7 @@ export async function runSoNghiaVuTests(t: YThucTestKit) {
     conn.exec('DELETE FROM nghia_vu');
     const kq = napSoNghiaVu();
     const a = chup();
-    assert(kq.bai > 0 && kq.viec > 0 && a.size === kq.bai + kq.viec, `nạp: ${JSON.stringify(kq)} · ${a.size} dòng`);
+    assert(kq.bai > 0 && kq.viec > 0 && kq.bcph > 0 && a.size === kq.bai + kq.viec + kq.bcph, `nạp: ${JSON.stringify(kq)} · ${a.size} dòng`);
     napSoNghiaVu();
     const a2 = chup();
     assert(a2.size === a.size && [...a].every(([k, v]) => a2.get(k) === v), 'nạp lần hai đổi sổ');

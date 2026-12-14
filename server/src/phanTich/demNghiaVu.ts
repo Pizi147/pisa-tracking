@@ -13,7 +13,7 @@ export type TrangThaiNv = 'dung' | 'muon' | 'chua' | 'chua-toi';
  * `chiNhanh`: một chi nhánh · nhiều (hồ sơ GV: phạm vi người xem) · null = mọi chi nhánh. `khung` (Phân tích GV): bài / việc của lớp khung đó; việc không
  * gắn lớp theo lớp cuối của HV (`KHUNG_SQL`, một khung); vắng = mọi khung. `nguoi`: chỉ dòng của người đó (+ bài S chéo chung của chi nhánh) — đọc theo chỉ mục (nguoi, han).
  */
-type Q = { chiNhanh: number | readonly number[] | null; tu: string; den: string; loai: 'bai' | 'viec'; homNay: string; khung?: 'ft' | 'thuong' | null; nguoi?: number };
+type Q = { chiNhanh: number | readonly number[] | null; tu: string; den: string; loai: 'bai' | 'viec' | 'bcph'; homNay: string; khung?: 'ft' | 'thuong' | null; nguoi?: number };
 
 const ngayCach = (tu: string, den: string) => Math.round((Date.parse(`${den.slice(0, 10)}T00:00:00Z`) - Date.parse(`${tu.slice(0, 10)}T00:00:00Z`)) / 86_400_000);
 
@@ -61,8 +61,8 @@ function nhomS(cns: readonly number[]): (cn: number, ngay: string) => number[] {
  */
 function docKy(q: Omit<Q, 'loai'> & { loai: Q['loai'] | 'bai-viec' }): DongDoc[] {
   const cn = q.chiNhanh == null ? null : JSON.stringify(typeof q.chiNhanh === 'number' ? [q.chiNhanh] : q.chiNhanh);
-  /* GIAM-DOC-HSGV: 'bai-viec' = bài + việc một câu (hồ sơ GV, Phân tích GV đọc cả hai số) — tách theo `loai` sau khi đọc. */
-  const dk = `${q.loai === 'bai-viec' ? `n.loai IN ('bai', 'viec')` : 'n.loai = ?'} AND n.khong_tinh IS NULL AND n.han BETWEEN ? AND ?
+  /* GIAM-DOC-HSGV: 'bai-viec' = bài + việc (+ Báo cáo PH — N231) một câu (hồ sơ GV, Phân tích GV đọc mọi số) — tách theo `loai` sau khi đọc. */
+  const dk = `${q.loai === 'bai-viec' ? `n.loai IN ('bai', 'viec', 'bcph')` : 'n.loai = ?'} AND n.khong_tinh IS NULL AND n.han BETWEEN ? AND ?
     AND n.chi_nhanh IN (${cn ? 'SELECT value FROM json_each(?)' : 'SELECT id FROM branches'})
     ${q.khung ? `AND ${KHUNG_SQL}` : ''}`;
   const tham = [...(q.loai === 'bai-viec' ? [] : [q.loai]), q.tu, q.den, ...(cn ? [cn] : []), ...(q.khung ? [q.khung === 'ft' ? 1 : 0] : [])];
@@ -102,10 +102,11 @@ const sChung = (r: DongDoc) => !!r.s_cheo && r.nguoi == null;
 export function demTheoNguoi(q: Q): Map<number, So3 & { sChung: number }> {
   return demDong(docKy(q), q);
 }
-/** `demTheoNguoi` cho bài VÀ việc — một câu đọc sổ (GIAM-DOC-HSGV), cùng luật đếm từng loại. */
-export function demTheoNguoiHaiLoai(q: Omit<Q, 'loai'>): { bai: Map<number, So3 & { sChung: number }>; viec: Map<number, So3 & { sChung: number }> } {
+type DemNguoi = Map<number, So3 & { sChung: number }>;
+/** `demTheoNguoi` cho bài, việc VÀ Báo cáo PH (N231) — một câu đọc sổ (GIAM-DOC-HSGV), cùng luật đếm từng loại. */
+export function demTheoNguoiHaiLoai(q: Omit<Q, 'loai'>): { bai: DemNguoi; viec: DemNguoi; bcph: DemNguoi } {
   const rows = docKy({ ...q, loai: 'bai-viec' });
-  return { bai: demDong(rows.filter((r) => r.loai === 'bai'), q), viec: demDong(rows.filter((r) => r.loai === 'viec'), q) };
+  return { bai: demDong(rows.filter((r) => r.loai === 'bai'), q), viec: demDong(rows.filter((r) => r.loai === 'viec'), q), bcph: demDong(rows.filter((r) => r.loai === 'bcph'), q) };
 }
 function demDong(rows: readonly DongDoc[], q: Pick<Q, 'homNay' | 'nguoi'>): Map<number, So3 & { sChung: number }> {
   const ai = nguoiCua(rows);
@@ -173,19 +174,19 @@ export function dongMoiNguoi(q: Omit<Q, 'loai' | 'nguoi'>): (DongNvXem & { nguoi
  * `sChung`) + dòng Chưa phân công từng chi nhánh như `chuaPhanCong` (dòng không ai chịu). Không đọc lại sổ từng chi nhánh.
  */
 export function demTheoCnNguoi(q: Omit<Q, 'loai' | 'nguoi'>): {
-  dem: Map<number, { bai: Map<number, So3 & { sChung: number }>; viec: Map<number, So3 & { sChung: number }> }>; chuaPc: Map<number, DongNvXem[]>;
+  dem: Map<number, { bai: DemNguoi; viec: DemNguoi; bcph: DemNguoi }>; chuaPc: Map<number, DongNvXem[]>;
 } {
   const rows = docKy({ ...q, loai: 'bai-viec' });
   const ai = nguoiCua(rows);
-  const dem = new Map<number, { bai: Map<number, So3 & { sChung: number }>; viec: Map<number, So3 & { sChung: number }> }>();
+  const dem = new Map<number, { bai: DemNguoi; viec: DemNguoi; bcph: DemNguoi }>();
   const chuaPc = new Map<number, DongNvXem[]>();
   for (const r of rows) {
     const t = tt(r, q.homNay);
     if (t === 'chua-toi') continue;
     const ds = ai(r);
     if (!ds.length) { (chuaPc.get(r.chi_nhanh) ?? chuaPc.set(r.chi_nhanh, []).get(r.chi_nhanh)!).push(xem(r, t, q.homNay)); continue; }
-    const cn = dem.get(r.chi_nhanh) ?? dem.set(r.chi_nhanh, { bai: new Map(), viec: new Map() }).get(r.chi_nhanh)!;
-    const m = r.loai === 'bai' ? cn.bai : cn.viec;
+    const cn = dem.get(r.chi_nhanh) ?? dem.set(r.chi_nhanh, { bai: new Map(), viec: new Map(), bcph: new Map() }).get(r.chi_nhanh)!;
+    const m = r.loai === 'bai' ? cn.bai : r.loai === 'bcph' ? cn.bcph : cn.viec;
     for (const g of ds) {
       const x = m.get(g) ?? m.set(g, { dung: 0, muon: 0, chua: 0, sChung: 0 }).get(g)!;
       if (sChung(r)) { if (t === 'chua') x.sChung += 1; } else x[t] += 1;
