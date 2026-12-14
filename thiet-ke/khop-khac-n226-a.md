@@ -13,14 +13,13 @@ Mockup: `thiet-ke/v39/viec-tay.html` (khung a0–a5, e0–e3, e9) · thiết k�
 | a3 / e3 Mở rộng việc con | cùng panel, "‹ Quay lại việc chính", nhãn "Người thực hiện", chân "Nháp · lưu cùng việc chính" | cap-a3-* | KHỚP (xem KHÁC 1, 2) |
 | a4 thiếu Hạn | ô Hạn viền đỏ + "Chọn hạn để giao việc.", chân một hàng "Còn thiếu: Hạn", không gửi | cap-a4-* | KHỚP |
 | a5 / e9 mất mạng | nháp giữ nguyên, báo lỗi ở chân, bấm lại được | cap-a5-* | KHỚP |
-| 375 | khối đầu lưới 2 × 2 nhãn trên ô (Phụ trách · Theo dõi / Hạn · Khẩn cấp), ô chọn người mở màn chọn toàn trang (khuôn `ChonNguoi`), không cuộn ngang (đo ở bấm thử) | cap-*-375 | KHỚP (xem KHÁC 3) |
+| 375 | khối đầu lưới 2 × 2 nhãn trên ô (Phụ trách · Theo dõi / Hạn · Khẩn cấp), ô chọn người mở màn chọn toàn trang (khuôn `ChonNguoi`), không cuộn ngang (đo ở bấm thử); chân MỘT hàng — chữ trái (dài thì xuống dòng), Giao việc phải (đè riêng panel này, khuôn chung `KhungPanel` không đổi) | cap-*-375 | KHỚP |
 
 ## KHÁC (có lý do)
 1. "Người thực hiện" thay "Người làm" (mockup) — từ điển `thiet-ke/TU_DIEN_VA_CHU.md` + phép kiểm PR-H cấm "Người làm".
 2. Nút Theo dõi của dòng việc con mở view việc con (như "Mở rộng"): ô chọn nhiều người không vừa dòng nhanh.
-3. 375 chân panel hai hàng (trạng thái trên, nút Giao việc cả bề ngang) — khuôn chung `KhungPanel` (RA-UI-1) của mọi panel; mockup một hàng. Đổi khuôn chung ngoài phạm vi PR.
 
-Đã sửa theo PTA rà ảnh (14/12): ô Tên việc rộng hết panel · 📎 cả ở Mô tả việc con (tệp giữ theo việc con, tải lên sau khi giao — máy chủ trả id việc con trong `subtasks`) · Lặp lại dùng ô chọn chung `OChonThuong` (`.o-chon`), nút thứ bo tròn như `.nut-chon` · ✕ việc con 8 px như mockup.
+Đã sửa theo PTA rà ảnh (14/12): ô Tên việc rộng hết panel · 📎 cả ở Mô tả việc con (tệp giữ theo việc con, tải lên sau khi giao — máy chủ trả id việc con trong `subtasks`) · Lặp lại dùng ô chọn chung `OChonThuong` (`.o-chon`), nút thứ bo tròn như `.nut-chon` · ✕ việc con 8 px như mockup · 375 chân một hàng như mockup.
 
 ## Thao tác TRƯỚC → SAU
 

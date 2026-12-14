@@ -183,7 +183,7 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
         dong2: conMo ? [] : [<span key="m" className="vt-meta">{t('Việc mới · chưa giao')}</span>] }}
       /* Vùng aria-live LUÔN có mặt (báo khi chữ đổi), không role=alert: chân giữ MỘT hàng (mockup a4, a5) — `KhungPanel` đẩy dòng có alert lên hàng riêng. */
       chan={{ daSua, huy: null, trai: <span aria-live="polite" className="contents">{trai}</span>,
-        chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" aria-disabled={busy || thieu.length > 0 || !!loiLap || undefined} onClick={() => void giao()}>
+        chinh: <button type="button" className="btn btn-primary vt-giao min-h-[44px] sm:min-h-0" aria-disabled={busy || thieu.length > 0 || !!loiLap || undefined} onClick={() => void giao()}>
           {busy ? t('Đang giao…') : t('Giao việc')}</button> }}>
       {conMo && <BaoCha d={{ nhan: v.ten.trim() || t('Việc mới'), onClick: () => setMoCon(null), khoa: `nhap-con-${conMo.k}` }} />}
       <fieldset data-vt-nhap disabled={busy} className="m-0 grid min-w-0 gap-[18px] border-0 p-0 pt-3.5">

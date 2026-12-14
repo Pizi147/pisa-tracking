@@ -3353,6 +3353,10 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
     .vt-noi-hm .vt-cuon { max-height: 220px; }
     .vt-noi-muc { min-height: 44px; }
     .vt-thu { width: auto; flex: 1; height: 44px; }
+    /* Mockup e1–e9: chân MỘT hàng ở 375 — chữ trái (dài thì xuống dòng), Giao việc phải; khuôn chung `KhungPanel` xếp hai hàng nên đè riêng ở đây. */
+    footer div:has(> .btn.vt-giao) { flex-wrap: nowrap; }
+    footer div:has(> .btn.vt-giao) > span { order: 0; flex: 1 1 auto; flex-basis: auto; }
+    footer div:has(> .btn.vt-giao) > .btn.vt-giao { flex: none; padding-inline: 16px; }
   }
 }
 
