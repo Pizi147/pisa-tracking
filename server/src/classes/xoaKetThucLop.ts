@@ -25,7 +25,7 @@ import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { hoiBaoPhRoiLop, rutBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { CON_O_SQL } from '../fasttrack/attempts.ts';
 import { CO_KET_QUA_THI_SQL, LUOT_HIEN_TAI_SQL } from '../students/tamDung.ts';
-import { classProgressMany, mocKetKhoa } from './schedule.ts';
+import { classProgressMany, mocKetKhoa, type ClassProgress } from './schedule.ts';
 import { lopDuBaoCaoPh } from './baoCaoPh.ts';
 
 const CHI_QL_LOP = 'Chỉ Head của lớp này hoặc Quản trị hệ thống mới kết thúc hoặc mở lại được lớp.';
@@ -183,7 +183,7 @@ export function ketThucLop(p: Principal | null, classId: number, o: { lyDo?: str
   /*
    * RKC-4b (PTA 07/11 ①; trước: chặn "Còn n em đang học"): người làm được HỎI một câu nêu số em, rồi Kết thúc học từng em (vào Lưu trữ; lệnh chuyển lớp
    * chờ của em huỷ có dấu → Hoàn tác Kết thúc học trả lại). Lớp thường: em ĐÃ chốt Lộ trình tiếp (có quyết định chờ tới tuần chuyển) KHÔNG đụng — lớp
-   * "hẹn kết thúc": các em chuyển đi rồi lớp tự vào Lưu trữ (N229 `dongLopTrong`). Hệ thống (`p = null`) giữ chặn.
+   * "hẹn kết thúc": các em chuyển đi thì lượt quét kế đóng lớp (`dongLopTrong` nhánh hẹn — không chờ Báo cáo PH / điểm). Hệ thống (`p = null`) giữ chặn.
    */
   let ketThucEm: number[] = [];
   let conCho = 0;
@@ -192,7 +192,7 @@ export function ketThucLop(p: Principal | null, classId: number, o: { lyDo?: str
     const dangHoc = (db().prepare(`SELECT student_id FROM enrollments WHERE class_id = ? AND status = 'active'`).all(classId) as any[]).map((r) => r.student_id as number);
     ketThucEm = c.is_fast_track ? dangHoc : (emChuaCoLenh([classId]).get(classId) ?? []);
     conCho = dangHoc.length - ketThucEm.length;
-    if (conCho) canXacNhan('Còn {n} HV đang học — Kết thúc học {k} HV (vào Lưu trữ); {c} HV đã chốt Lộ trình tiếp giữ nguyên, lớp tự vào Lưu trữ khi các HV chuyển đi, đủ Báo cáo PH và điểm. Tiếp tục?', { n: dangHoc.length, k: ketThucEm.length, c: conCho }, 'Kết thúc học các HV');
+    if (conCho) canXacNhan('Còn {n} HV đang học — Kết thúc học {k} HV (vào Lưu trữ); {c} HV đã chốt Lộ trình tiếp giữ nguyên, lớp tự vào Lưu trữ khi các HV chuyển đi. Tiếp tục?', { n: dangHoc.length, k: ketThucEm.length, c: conCho }, 'Kết thúc học các HV');
     else canXacNhan('Còn {n} HV đang học — Kết thúc học {n} HV (vào Lưu trữ) rồi kết thúc lớp?', { n: dangHoc.length }, 'Kết thúc học và kết thúc lớp');
   }
   /* RKC-4a (chủ SP 07/11; trước: "huỷ hoặc đổi lớp đến trước"): người làm được hỏi MỘT câu nêu số quyết định đến, đồng ý = huỷ cùng giao dịch (lý do ghi
@@ -230,17 +230,20 @@ export function ketThucLop(p: Principal | null, classId: number, o: { lyDo?: str
  * khi lớp đang chạy, 0 em đang học, KHÔNG có kế hoạch nhận HV, và:
  *   · FT — điều nào đến trước: trống đủ `NGAY_LOP_TRONG` (14) ngày, HOẶC mọi HV từng học lớp có KQ thi thật / "Không thi" ở (mọi) lộ trình FT trùng thời gian
  *     học lớp (`CO_KET_QUA_THI_SQL` — cùng điều kiện Bước tiếp);
- *   · lớp thường — KHÔNG đợi ngày, KHÔNG đóng ngay lúc hết khoá (bỏ `dongLopNeuHet`): hết khoá (`mocKetKhoa`; lớp liên tục KET / PET không có hết khoá → hết HV là
- *     đủ) + không còn ô chờ điểm là việc (`CON_O_SQL` mọi tuần, lượt hiện tại — cùng luật việc Nhập điểm; ô huỷ / vắng không tính, "-" vẫn tính) + đủ Báo cáo PH
+ *   · lớp thường — KHÔNG đóng ngay lúc hết khoá (bỏ `dongLopNeuHet`): hết khoá (`mocKetKhoa`; lớp liên tục KET / PET không có hết khoá, và lớp không tính được hết
+ *     khoá — thiếu mốc khai giảng / số tuần — thì thay bằng trống đủ 14 ngày, PTA chốt rà #2949) + không còn ô chờ điểm là việc (`CON_O_SQL` mọi tuần, lượt hiện tại — cùng luật việc Nhập điểm; ô huỷ / vắng không tính, "-" vẫn tính) + đủ Báo cáo PH
  *     (`lopDuBaoCaoPh`, cùng tập đợt với việc GV).
  * "Kế hoạch nhận HV" = em Tạm dừng còn giữ chỗ (ghi danh `paused`) · quyết định chuyển ĐẾN lớp đang chờ · Lộ trình tiếp theo dự kiến về lớp chưa áp dụng · hẹn bắt
  * đầu Lộ trình mới về lớp (`buoc_tiep_hen`; không chọn lớp khác = lớp cũ của em). Lớp chưa từng có em (chờ khai giảng) không tự đóng. "14 ngày" tính từ ngày em
  * cuối rời lớp (`MAX(ended_at)`). Lớp Mở lại trong `NGAY_LOP_TRONG` ngày không tự đóng (mọi loại — mở lại không bị đóng ngay hôm sau).
+ * HẸN KẾT THÚC (PTA chốt rà #2949): QL đã bấm Kết thúc lớp khi còn HV chốt chuyển đi (`class.finish_scheduled`, chưa Mở lại sau đó, không HV nào vào lớp sau hẹn)
+ * → quyết định QL thắng: trống là đóng ở lượt quét kế, không chờ hết khoá / Báo cáo PH / điểm (như Kết thúc lớp bằng tay).
  */
 export const NGAY_LOP_TRONG = 14;
 const LY_DO_LOP_TRONG = `Tự động — lớp trống ${NGAY_LOP_TRONG} ngày`;
 const LY_DO_DU_KQ = 'Tự động — HV đã có KQ thi thật';
 const LY_DO_THUONG = 'Tự động — hết khoá, đủ Báo cáo PH và điểm';
+const LY_DO_HEN = 'Tự động — Quản lý đã hẹn kết thúc, các HV đã chuyển đi';
 
 const LA_FT = `(c.is_fast_track = 1 OR c.programme_code = 'FT')`;
 /** Lộ trình FT `cy` của em trùng thời gian ghi danh `e` (bắt đầu chậm nhất ngày rời lớp — ghi danh vào và rời cùng ngày vẫn có lộ trình; kết thúc SAU ngày vào lớp —
@@ -253,6 +256,9 @@ const LT_CUA_GHI_DANH = `cy.student_id = e.student_id AND cy.route IS NOT NULL A
  */
 const sqlLopTrong = () => `
   SELECT c.id, c.moc_lap, ${LA_FT} AS ft,
+         EXISTS (SELECT 1 FROM audit_logs h WHERE h.entity_type = 'class' AND h.action = 'class.finish_scheduled' AND h.entity_id = c.id
+           AND NOT EXISTS (SELECT 1 FROM audit_logs a WHERE a.entity_type = 'class' AND a.action = 'class.reopened' AND a.entity_id = c.id AND a.id > h.id)
+           AND NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.class_id = c.id AND substr(e.started_at, 1, 10) > substr(h.created_at, 1, 10))) AS hen,
          (SELECT MAX(COALESCE(e.ended_at, e.started_at)) FROM enrollments e WHERE e.class_id = c.id) <= ?1 AS du_ngay,
          CASE WHEN ${LA_FT} THEN NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.class_id = c.id
            AND (NOT EXISTS (SELECT 1 FROM learning_cycles cy WHERE ${LT_CUA_GHI_DANH})
@@ -271,13 +277,20 @@ const sqlLopTrong = () => `
      AND NOT EXISTS (SELECT 1 FROM audit_logs a WHERE a.entity_type = 'class' AND a.action = 'class.reopened' AND a.entity_id = c.id AND substr(a.created_at, 1, 10) > ?1)
    ORDER BY c.id`;
 
-/** Đóng các lớp đủ luật N229; lỗi một lớp không chặn lớp khác. Trả id lớp đã đóng. Số câu: 1 (ứng viên) + 3 khi có lớp thường hết khoá (tiến độ, Báo cáo PH theo lô). */
+/** Đóng các lớp đủ luật N229; lỗi một lớp không chặn lớp khác. Trả id lớp đã đóng. Số câu: 1 (ứng viên) + 4 khi có lớp thường hết khoá (tiến độ, Báo cáo PH theo lô). */
 export function dongLopTrong(homNay = demoToday()): number[] {
-  const rows = db().prepare(sqlLopTrong()).all(addDays(homNay, -NGAY_LOP_TRONG)) as { id: number; moc_lap: number | null; ft: number; du_ngay: number; du_kq: number; thieu_diem: number }[];
-  const thuong = rows.filter((r) => !r.ft && !r.thieu_diem);
-  const tienDo = thuong.length ? classProgressMany(thuong.map((r) => r.id)) : new Map();
-  const duBc = lopDuBaoCaoPh(thuong.filter((r) => laLienTuc(r) || mocKetKhoa(tienDo.get(r.id), homNay).hetKhoa).map((r) => r.id), homNay);
-  const dong = rows.flatMap((r): [number, string][] => r.ft ? (r.du_ngay ? [[r.id, LY_DO_LOP_TRONG]] : r.du_kq ? [[r.id, LY_DO_DU_KQ]] : [])
+  const rows = db().prepare(sqlLopTrong()).all(addDays(homNay, -NGAY_LOP_TRONG)) as
+    { id: number; moc_lap: number | null; ft: number; hen: number; du_ngay: number; du_kq: number; thieu_diem: number }[];
+  const thuong = rows.filter((r) => !r.ft && !r.hen && !r.thieu_diem);
+  const tienDo = thuong.length ? classProgressMany(thuong.map((r) => r.id)) : new Map<number, ClassProgress>();
+  /* Hết khoá: lớp liên tục (không có hết khoá) và lớp không tính được hết khoá (thiếu mốc khai giảng / số tuần) → trống đủ 14 ngày (PTA chốt rà #2949). */
+  const hetKhoa = (r: (typeof rows)[number]) => {
+    const pr = tienDo.get(r.id);
+    return laLienTuc(r) || !pr?.startWeekStart || !pr.totalWeeks ? !!r.du_ngay : mocKetKhoa(pr, homNay).hetKhoa;
+  };
+  const duBc = lopDuBaoCaoPh(thuong.filter(hetKhoa).map((r) => r.id), homNay, tienDo);
+  const dong = rows.flatMap((r): [number, string][] => r.hen ? [[r.id, LY_DO_HEN]]
+    : r.ft ? (r.du_ngay ? [[r.id, LY_DO_LOP_TRONG]] : r.du_kq ? [[r.id, LY_DO_DU_KQ]] : [])
     : duBc.has(r.id) ? [[r.id, LY_DO_THUONG]] : []);
   const xong: number[] = [];
   for (const [id, lyDo] of dong) {

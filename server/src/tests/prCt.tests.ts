@@ -438,10 +438,8 @@ export async function runPrCtTests(t: YThucTestKit) {
     assert(l.trang_thai === 'da_chuyen' && l.thi_hanh_luc && l.loi === null, JSON.stringify(l));
     assert(enrHienTai(a1).class_id === dA && enrHienTai(a1).started_at === THU_HAI, JSON.stringify(enrHienTai(a1)));
     assert(get(`SELECT ended_at, end_kind FROM enrollments WHERE student_id = ? AND class_id = ?`, a1, nA).ended_at === THU_HAI, 'ghi danh cũ đóng vào Thứ Hai');
-    /* N229: lớp thường KHÔNG đóng ngay lúc chuyển (bỏ `dongLopNeuHet`) — chỉ lượt quét ngày đóng khi hết khoá + đủ Báo cáo PH + điểm. */
-    const dong = get(`SELECT after_json FROM audit_logs WHERE action = 'class.finished' AND entity_id = ? ORDER BY id DESC LIMIT 1`, nA);
-    assert(get(`SELECT status FROM classes WHERE id = ?`, nA).status === 'active' || JSON.parse(dong?.after_json ?? '{}').lyDo === 'Tự động — hết khoá, đủ Báo cáo PH và điểm',
-      `lớp đóng không theo luật N229: ${dong?.after_json}`);
+    /* N229: lớp thường KHÔNG đóng ngay lúc chuyển (bỏ `dongLopNeuHet`) — chỉ lượt quét ngày (`dongLopTrong`, không gọi ở đây) đóng. */
+    assert(get(`SELECT status FROM classes WHERE id = ?`, nA).status === 'active', 'lớp đóng ngay lúc chuyển');
     assert(get(`SELECT COUNT(*) n FROM audit_logs WHERE action = 'lenh_chuyen.thi_hanh' AND entity_id = ?`, nA).n === 1, 'một dòng nhật ký thi hành');
   });
   check('CT (4c) · gọi HAI lần liền → lần hai không làm gì (0 kết quả, một câu đọc, không chuyển đôi)', () => {
@@ -515,10 +513,8 @@ export async function runPrCtTests(t: YThucTestKit) {
     assert(get(`SELECT status FROM classes WHERE id = ?`, nE).status === 'active', 'còn HV học lại → lớp chưa kết thúc');
     const kq2 = chay(TUAN[1]);
     assert(kq2.daChuyen === 1 && enrHienTai(s8[5]).class_id === dLai && enrHienTai(s8[5]).started_at === TUAN[1], JSON.stringify(kq2));
-    /* N229: HV cuối đi KHÔNG đóng lớp ngay — chỉ lượt quét ngày (hết khoá + đủ Báo cáo PH + điểm). */
-    const dongE = get(`SELECT after_json FROM audit_logs WHERE action = 'class.finished' AND entity_id = ? ORDER BY id DESC LIMIT 1`, nE);
-    assert(get(`SELECT status FROM classes WHERE id = ?`, nE).status === 'active' || JSON.parse(dongE?.after_json ?? '{}').lyDo === 'Tự động — hết khoá, đủ Báo cáo PH và điểm',
-      `HV cuối cùng đi → lớp đóng không theo luật N229: ${dongE?.after_json}`);
+    /* N229: HV cuối đi KHÔNG đóng lớp ngay — chỉ lượt quét ngày (`dongLopTrong`, không gọi ở đây). */
+    assert(get(`SELECT status FROM classes WHERE id = ?`, nE).status === 'active', 'HV cuối cùng đi → lớp đóng ngay');
   });
 
   check('CT (4h) · FT tách 2 HV cùng lộ trình (Progress Test): lộ trình GIỮ NGUYÊN, Case đi theo HV, người nhận = GV cùng môn lớp mới (M-04)', () => {

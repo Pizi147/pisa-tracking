@@ -14,7 +14,7 @@ import { kyVongCuaLuot } from '../fasttrack/attempts.ts';
 import { notify, nguoiVaiCuaChiNhanh, writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { badRequest, chuTuDo, forbidden, loi, notFound, nowIso, toInt } from '../util.ts';
-import { classProgressMany, tienDoMocLop } from './schedule.ts';
+import { classProgressMany, tienDoMocLop, type ClassProgress } from './schedule.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import {
   MUC_BC, RATIO_PASS_THRESHOLD, addDaysIso, laLienTuc, mondayOfDate, owningMonthOf, VAI_XUAT_BC, boCuaDot, boPhanBc, docDiemSua, dotMacDinh, dotTruoc, dsDotLop, emDuDot, nhanDotBc, phanDu, phanKhongCan, soNgayQuaHan,
@@ -190,13 +190,13 @@ function dotThieuLo(lops: readonly { c: Lop; bo: readonly PhanBc[]; ds: readonly
 
 /**
  * N229 (chủ SP 15/12 khuya): lớp nào trong `classIds` ĐỦ Báo cáo PH — mọi đợt cần viết (cùng tập đợt với chip / việc GV: đợt đã mở, chưa bỏ, hạn từ mốc bật N124) có mọi em đủ;
- * chương trình không có mẫu (không tab) = đủ; còn đợt QL thêm chưa mở = chưa. Theo LÔ: lớp + tiến độ + tuỳ chỉnh đợt + `dotThieuLo` — không câu theo từng lớp.
+ * chương trình không có mẫu (không tab) = đủ; còn đợt QL thêm chưa mở = chưa. Theo LÔ: lớp + tiến độ (`tienDoSan` nếu nơi gọi đã đọc) + tuỳ chỉnh đợt + `dotThieuLo` — không câu theo từng lớp.
  */
-export function lopDuBaoCaoPh(classIds: readonly number[], homNay = demoToday()): Set<number> {
+export function lopDuBaoCaoPh(classIds: readonly number[], homNay = demoToday(), tienDoSan?: Map<number, ClassProgress>): Set<number> {
   const du = new Set<number>();
   if (!classIds.length) return du;
   const lops = db().prepare(`SELECT * FROM classes WHERE id IN (${DS_JSON})`).all(JSON.stringify(classIds)) as Lop[];
-  const tienDo = classProgressMany([...classIds]), tuyChinh = tinhTuyChinhDot(classIds);
+  const tienDo = tienDoSan ?? classProgressMany([...classIds]), tuyChinh = tinhTuyChinhDot(classIds);   // rà #2949 (7): nơi gọi đã đọc tiến độ thì dùng lại
   const batTu = getConfig(KHOA_MOC_BC_PH_VIEC_GV) || homNay;
   const xet: { c: Lop; bo: readonly PhanBc[]; ds: readonly DotBc[] }[] = [];
   for (const c of lops) {

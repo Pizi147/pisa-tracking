@@ -23,6 +23,7 @@ export async function runPrN219a1Tests(t: YThucTestKit) {
   const { migratePrN215 } = await import('../migrate/prN215.ts');
   const students: any = await import('../students/students.ts');
   const htcn: any = await import('../classes/hoanTacChuyenNgay.ts');
+  const audit: any = await import('../platform/audit.ts');
   const chSvc: any = await import('../platform/cauHinhCaseSos.ts');
   const lenh: any = await import('../classes/lenhChuyen.ts');
   const llt: any = await import('../classes/luatLoTrinh.ts');
@@ -217,6 +218,38 @@ export async function runPrN219a1Tests(t: YThucTestKit) {
     assert(n.status === 'pending', `nguồn sau Hoàn tác chuyển ngay: ${n.status}/${n.remove_reason_code}`);
     assert(viec(n.id)?.trang_thai === 'mo', `việc TVV sau Hoàn tác chuyển ngay: ${viec(n.id)?.trang_thai}`);
   }));
+
+  /* Rà #2949 ①: N229 — lớp KHÔNG đóng lúc chuyển; lượt quét ngày (hệ thống) đóng SAU bản chụp. Hoàn tác vẫn được: mở lại lớp (Mở lại lớp `heQua`) rồi đảo.
+     Lớp do NGƯỜI đóng tay sau bản chụp → 409 như cũ (không tự mở lại quyết định của người). */
+  for (const [nguoi, ten] of [[null, 'lượt quét (hệ thống)'], [P.admin.userId, 'người đóng tay']] as const) {
+    check(`N229 (rà #2949 ①) · Chuyển ngay em cuối → lớp còn chạy; ${ten} đóng lớp sau đó → Hoàn tác chuyển ngay ${nguoi === null ? 'mở lại lớp, nguồn hồi' : 'báo 409'}`, () => thu(() => {
+      const a = taoEm('MB BE 04');
+      const b = emTamDungCoNguon('MB BE 04');
+      const dich = lopKhac(a.cid, 'BE');
+      const enr = llt.lopHienTaiCua(a.sid);
+      const den = llt.lopDichHopLe(dich, enr.class_id);
+      const { boiCanh, huong } = llt.huongChuyenMotEm(enr, den, TODAY, llt.tuCuoiKhoaCua(enr, TODAY, undefined));
+      const r = htcn.chuyenNgayCoHoanTac(P.admin, a.sid, [a.cid, dich], () => lenh.raLenh(P.admin, { lopNguonId: a.cid, boiCanh, tuanChung: TODAY,
+        dongs: [lenh.dongTuBody({ studentId: a.sid, huong, toClassId: dich, lyDo: 'Phép kiểm N229', mucTieu: 6.5 })] }), (x: any) => x.daChuyen.includes(a.sid));
+      assert(r.dao && get('SELECT status FROM classes WHERE id = ?', a.cid).status === 'active', `tiền đề: chuyển ngay có bản Hoàn tác, lớp còn chạy — ${JSON.stringify(r).slice(0, 200)}`);
+      /* Đóng sau bản chụp — cùng phần ghi của `ketThucLop` (lớp mẫu còn em Tạm dừng nên dựng thẳng). */
+      conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(TODAY, a.cid);
+      audit.writeAudit({ actorUserId: nguoi, action: 'class.finished', entityType: 'class', entityId: a.cid, after: { status: 'finished', lyDo: 'Tự động — hết khoá, đủ Báo cáo PH và điểm' } });
+      phoiHop.rutBaoPhRoiLop({ classIds: [a.cid] });
+      xoaNho();
+      if (nguoi !== null) {
+        let ma = 0;
+        try { htcn.hoanTacChuyenNgay(P.admin, a.sid, r.dao); } catch (e: any) { ma = e.status; }
+        assert(ma === 409 && get('SELECT status FROM classes WHERE id = ?', a.cid).status === 'finished', `người đóng tay: ${ma}`);
+        return;
+      }
+      htcn.hoanTacChuyenNgay(P.admin, a.sid, r.dao); xoaNho();
+      assert(get('SELECT status FROM classes WHERE id = ?', a.cid).status === 'active', 'Hoàn tác không mở lại lớp');
+      assert(llt.lopHienTaiCua(a.sid)?.class_id === a.cid, 'HV không về lớp cũ');
+      assert(get(`SELECT COUNT(*) n FROM audit_logs WHERE action = 'class.reopened' AND entity_id = ?`, a.cid).n === 1, 'thiếu nhật ký Mở lại lớp');
+      assert(nguon(b.luot).status === 'pending', `nguồn em Tạm dừng sau Hoàn tác: ${nguon(b.luot).status}`);
+    }));
+  }
 
   check('N215 ⑩ · Em rời lớp: chỉ Trao đổi với PH rút (system_roi_lop) — việc điền sẵn khác của mốc Progress giữ nguyên, cùng phạm vi với rutBaoPhRoiLop', () => thu(() => {
     const ch = JSON.parse(JSON.stringify(d.cauHinh('moc_sos').du_lieu));

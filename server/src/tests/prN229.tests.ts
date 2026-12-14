@@ -12,6 +12,7 @@ export async function runPrN229Tests(t: { check: any; assert: any; conn: any; P:
   const { setConfig } = await import('../demoConfig.ts');
   const { KHOA_MOC_BC_PH_VIEC_GV } = await import('../migrate/prBcPhViecGv.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const audit: any = await import('../platform/audit.ts');
   console.log('\nN229 — lớp tự vào Lưu trữ (FT 14 ngày / đủ KQ · lớp thường đủ Báo cáo PH + điểm)');
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -94,9 +95,13 @@ export async function runPrN229Tests(t: { check: any; assert: any; conn: any; P:
     conn.prepare('UPDATE assessment_attempts SET status = ? WHERE id = ?').run(stGiu, giu);   // còn một bài chờ điểm
     dong(XA);
     assert(trangThai(id) === 'active', 'còn ô chờ điểm mà đã đóng');
-    /* (c) chưa hết khoá: đủ mọi thứ (huỷ bài còn lại) nhưng hôm nay chưa tới tuần kết thúc → không */
+    /* (c) chưa hết khoá: đủ mọi thứ (huỷ bài còn lại) nhưng ngày quét ở GIỮA khoá (tuần 2) → không (rà #2949 ⑤: tiền đề assert, không bỏ qua âm thầm) */
     conn.prepare(`UPDATE assessment_attempts SET status = 'cancelled' WHERE id = ?`).run(giu);
-    if (!mocKetKhoa(classProgressMany([id]).get(id), TODAY).hetKhoa) { dong(TODAY); assert(trangThai(id) === 'active', 'chưa hết khoá mà đã đóng'); }
+    const pr = classProgressMany([id]).get(id);
+    const giua = addDays(pr!.startWeekStart!, 7);
+    assert(!mocKetKhoa(pr, giua).hetKhoa && mocKetKhoa(pr, XA).hetKhoa, `tiền đề: ${giua} ở giữa khoá — ${JSON.stringify(mocKetKhoa(pr, giua))}`);
+    dong(giua);
+    assert(trangThai(id) === 'active', 'chưa hết khoá mà đã đóng');
     /* (d) hết khoá + đủ → đóng, lý do lớp thường */
     assert(dong(XA).includes(id) && trangThai(id) === 'finished', 'đủ điều kiện mà không đóng');
     assert(lyDoCuoi(id) === 'Tự động — hết khoá, đủ Báo cáo PH và điểm', lyDoCuoi(id));
@@ -107,6 +112,56 @@ export async function runPrN229Tests(t: { check: any; assert: any; conn: any; P:
     assert(trangThai(id) === 'active', 'mở lại rồi bị đóng ngay');
     dong(addDays(XA, 14));
     assert(trangThai(id) === 'finished', 'mở lại 14 ngày vẫn đủ mà không đóng');
+  }));
+
+  /** Lớp thường mẫu: hết HV ngày `roi`, không ô chờ điểm (huỷ mọi bài), đủ Báo cáo PH (QL bỏ mọi đợt tới `toi`) — chỉ còn điều kiện hết khoá / 14 ngày. */
+  const lopThuongDu = (roi: string, toi: string) => {
+    const id = lopThuong();
+    lamTrong(id, roi);
+    conn.prepare(`UPDATE assessment_attempts SET status = 'cancelled' WHERE class_id = ?`).run(id);
+    setConfig(KHOA_MOC_BC_PH_VIEC_GV, '2000-01-01');
+    const cls = get('SELECT * FROM classes WHERE id = ?', id);
+    for (const x of dotCuaLop(cls, toi)?.ds ?? []) conn.prepare(`INSERT INTO bao_cao_ph_dot (class_id, ma, loai, nguoi, luc) VALUES (?, ?, 'bo', ?, ?)`).run(id, x.ma, P.admin.userId, TODAY);
+    xoaNho();
+    return id;
+  };
+
+  check('N229-5 (rà #2949 ③) · Hẹn kết thúc của QL thắng: lớp thường hẹn, HV cuối chuyển đi → lượt quét kế đóng dù chưa hết khoá / thiếu Báo cáo PH / điểm; Mở lại sau hẹn → hết hiệu lực', () => thu(() => {
+    const id = lopThuong();
+    lamTrong(id, TODAY);
+    const pr = classProgressMany([id]).get(id);
+    assert(!mocKetKhoa(pr, TODAY).hetKhoa || !lopDuBaoCaoPh([id], TODAY).has(id) || get(`SELECT COUNT(*) n FROM assessment_attempts WHERE class_id = ? AND status != 'cancelled'`, id).n > 0,
+      'tiền đề: lớp mẫu chưa đủ điều kiện lớp thường');
+    xoaNho();
+    dong(TODAY);
+    assert(trangThai(id) === 'active', 'chưa hẹn mà đã đóng');
+    audit.writeAudit({ actorUserId: P.admin.userId, action: 'class.finish_scheduled', entityType: 'class', entityId: id, after: { ketThucHoc: [], conCho: 1 } });
+    assert(dong(TODAY).includes(id) && trangThai(id) === 'finished', 'hẹn kết thúc mà lượt quét không đóng');
+    assert(lyDoCuoi(id) === 'Tự động — Quản lý đã hẹn kết thúc, các HV đã chuyển đi', lyDoCuoi(id));
+    /* Mở lại sau hẹn: hẹn hết hiệu lực — về luật lớp thường (lớp mẫu chưa đủ) */
+    xk.moLaiLop(P.admin, id, { lyDo: 'Phép kiểm N229-5' });
+    dong(addDays(TODAY, 15));
+    assert(trangThai(id) === 'active', 'Mở lại sau hẹn mà vẫn đóng theo hẹn');
+  }));
+
+  check('N229-6 (rà #2949 ④) · lớp liên tục KET / PET (moc_lap) hết HV, đủ Báo cáo PH + điểm: trống 13 ngày → không · 14 ngày → đóng', () => thu(() => {
+    const id = lopThuongDu(addDays(TODAY, -13), addDays(TODAY, 1));
+    conn.prepare('UPDATE classes SET moc_lap = 1 WHERE id = ?').run(id);
+    xoaNho();
+    dong(TODAY);
+    assert(trangThai(id) === 'active', 'lớp liên tục trống 13 ngày đã đóng');
+    assert(dong(addDays(TODAY, 1)).includes(id) && trangThai(id) === 'finished', 'lớp liên tục trống 14 ngày, đủ mà không đóng');
+  }));
+
+  check('N229-7 (rà #2949 ②) · lớp thường không tính được hết khoá (chưa khai tuần bắt đầu) hết HV, đủ Báo cáo PH + điểm: trống 13 ngày → không · 14 ngày → đóng', () => thu(() => {
+    const id = lopThuongDu(addDays(TODAY, -13), addDays(TODAY, 1));
+    conn.prepare('UPDATE classes SET start_period_id = NULL WHERE id = ?').run(id);
+    xoaNho();
+    const pr = classProgressMany([id]).get(id);
+    assert(pr && !pr.startWeekStart && !mocKetKhoa(pr, addDays(TODAY, 3650)).hetKhoa, `tiền đề: không tính được hết khoá — ${JSON.stringify(pr && { s: pr.startWeekStart, n: pr.totalWeeks, ph: pr.phase })}`);
+    dong(TODAY);
+    assert(trangThai(id) === 'active', 'trống 13 ngày đã đóng');
+    assert(dong(addDays(TODAY, 1)).includes(id) && trangThai(id) === 'finished', 'trống 14 ngày, đủ mà không đóng');
   }));
 
   check('N229-4 · lớp chưa từng có HV không tự đóng (mọi loại)', () => thu(() => {
