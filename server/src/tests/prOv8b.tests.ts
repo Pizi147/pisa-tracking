@@ -185,7 +185,7 @@ export async function runPrOv8bTests(t: YThucTestKit) {
         students.setStudentStatus(P.admin, r.id, 'finished', homNay, 'dọn lớp thử');
       }
       students.setStudentStatus(v.TVV, em.id, 'finished', homNay, 'Thôi');
-      /* `dongLopNeuHet` chỉ đóng lớp đã hết chương trình — giả lập đúng kết quả đó (lớp đóng, không còn em học). */
+      /* Lớp hết HV đã đóng (N229: lượt quét `dongLopTrong`) — giả lập đúng kết quả đó (lớp đóng, không còn em học). */
       conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(homNay, em.lop);
       const r = hangLoat.chay(v.TVV, { viec: 'hoan-tac-ket-thuc', studentIds: [em.id] });
       assert(r.ok.includes(em.id), `Hoàn tác: ${JSON.stringify(r)}`);

@@ -8,7 +8,7 @@ import { writeAudit } from '../platform/audit.ts';
 import { ensurePeriod, mondayOf } from '../platform/week.ts';
 import { classProgress, classProgressMany } from './schedule.ts';
 import { setStudentStatus } from '../students/students.ts';
-import { apDungBaoLuuCaLop, apDungCaLop, dongLopNeuHet, type DongCaLop } from './luatLoTrinh.ts';
+import { apDungBaoLuuCaLop, apDungCaLop, type DongCaLop } from './luatLoTrinh.ts';
 import { nhapRowToView, tiepTheoTheoHocVien } from './loTrinhTiep.ts';
 import { coTheChotLoTrinh, coTheRaLenh, phanCongO } from './quyenChuyenLop.ts';
 import { standingFor } from '../students/standing.ts';
@@ -500,8 +500,7 @@ export function applyTransition(p: Principal, input: TransitionInput, o?: { daDu
       });
     }
 
-    dongLopNeuHet([from.id], input.effectiveDate, !!o?.daDuyet);   // OV-13l: thi hành quyết định → từ tuần Final
-    const classSau = conn.prepare('SELECT status FROM classes WHERE id = ?').get(from.id) as any;
+    /* N229 (chủ SP 15/12 khuya): lớp thường KHÔNG đóng ngay khi hết khoá — lượt quét ngày (`dongLopTrong`) đóng khi đủ Báo cáo PH + điểm. */
 
     const theoHuong: Record<string, number> = {};
     for (const o of okAll) theoHuong[o.huong] = (theoHuong[o.huong] ?? 0) + 1;
@@ -512,7 +511,7 @@ export function applyTransition(p: Principal, input: TransitionInput, o?: { daDu
     });
 
     return {
-      done: doneList, failed, lopCuDaKetThuc: classSau?.status === 'finished',
+      done: doneList, failed,
     };
   });
 }

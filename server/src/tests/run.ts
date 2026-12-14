@@ -10046,6 +10046,9 @@ await runSoNghiaVuTests({ check, assert, assertThrows, conn, P, TODAY, addDays }
 // ==================================================================== LOP-TRONG (chủ SP 07/11: lớp trống 7 ngày tự Kết thúc lớp + vào Lưu trữ)
 const { runPrLopTrongTests } = bocTep('prLopTrong', await import('./prLopTrong.tests.ts'));
 await runPrLopTrongTests({ check, assert, conn, P, TODAY, addDays } as any);
+// ==================================================================== N229 (chủ SP 15/12 khuya: lớp tự vào Lưu trữ — FT 14 ngày / đủ KQ · lớp thường đủ Báo cáo PH + điểm)
+const { runPrN229Tests } = bocTep('prN229', await import('./prN229.tests.ts'));
+await runPrN229Tests({ check, assert, conn, P, TODAY, addDays } as any);
 // ==================================================================== LOP-THUONG-QUYEN (chủ SP 08/11: MT0 Speaking chấm chéo — GV kỹ năng S thấy các lớp thường cùng chi nhánh)
 const { runPrLopThuongQuyenTests } = bocTep('prLopThuongQuyen', await import('./prLopThuongQuyen.tests.ts'));
 await runPrLopThuongQuyenTests({ check, assert, assertThrows, conn, P, TODAY, addDays, classId } as any);

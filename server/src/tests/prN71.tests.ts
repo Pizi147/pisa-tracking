@@ -10,6 +10,7 @@ export async function runPrN71Tests(t: any) {
   const week: any = await import('../platform/week.ts');
   const lenh: any = await import('../classes/lenhChuyen.ts');
   const htcn: any = await import('../classes/hoanTacChuyenNgay.ts');
+  const xkt: any = await import('../classes/xoaKetThucLop.ts');
   const bc: any = await import('../classes/baoCaoPh.ts');
   const { myWork } = await import('../worklist/mywork.ts');
   const { loadPrincipal, lopMt0ChoGvSpeaking, lopConViec } = await import('../permissions.ts');
@@ -112,6 +113,10 @@ export async function runPrN71Tests(t: any) {
         ] });
         assert((r.ok ?? r.daChuyen)?.length === 3, JSON.stringify(r));
         if (kieu === 'tuan') { datNgay('2026-09-28'); lenh.thiHanhLenhDenHan('2026-09-28'); }
+        xoaNho();
+        /* N229: lớp cũ không đóng ngay lúc chuyển — lượt quét ngày đóng (đường hệ thống `ketThucLop(null)`) khi đủ Báo cáo PH + điểm; dựng thẳng bước đó. */
+        assert(get('SELECT status FROM classes WHERE id = ?', fou).status === 'active', 'N229: lớp cũ không đóng ngay lúc chuyển');
+        xkt.ketThucLop(null, fou, { lyDo: 'Tự động — hết khoá, đủ Báo cáo PH và điểm' });
         xoaNho();
         assert(get('SELECT status FROM classes WHERE id = ?', fou).status === 'finished', 'tiền đề: lớp cũ đã kết thúc');
         assert(!all(`SELECT 1 FROM enrollments WHERE class_id = ? AND status = 'active'`, fou).length, 'tiền đề: không còn HV nào ở lớp cũ');

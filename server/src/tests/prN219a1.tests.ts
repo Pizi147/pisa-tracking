@@ -203,7 +203,7 @@ export async function runPrN219a1Tests(t: YThucTestKit) {
     const r = htcn.chuyenNgayCoHoanTac(P.admin, a.sid, [a.cid, dich], () => {   // như POST /students/:id/transfer tuần = hôm nay
       const kq = lenh.raLenh(P.admin, { lopNguonId: a.cid, boiCanh, tuanChung: TODAY,
         dongs: [lenh.dongTuBody({ studentId: a.sid, huong, toClassId: dich, lyDo: 'Phép kiểm N219 A1', mucTieu: 6.5 })] });
-      /* `dongLopNeuHet` ở tuần Final: em đang học cuối đi → lớp kết thúc + rút nguồn theo lớp (dựng thẳng — lớp mẫu chưa tới tuần Final). */
+      /* Lớp kết thúc (trước: `dongLopNeuHet`; N229: lượt quét `dongLopTrong`) + rút nguồn theo lớp (dựng thẳng — lớp mẫu chưa tới tuần Final). */
       conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(TODAY, a.cid);
       phoiHop.rutBaoPhRoiLop({ classIds: [a.cid] });
       return kq;

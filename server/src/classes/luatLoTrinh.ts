@@ -232,37 +232,6 @@ export function thongBaoChuyenVao(i: {
   }
 }
 
-// ---------------------------------------------------------------- lớp hết khoá (Q16)
-
-/**
- * Lớp thường đã hết khoá và không còn enrollment `active` nào → `finished`. Một câu, dùng cho cả lô. OV-13l: `tuTuanFinal` (chỉ đường thi hành quyết
- * định chuyển lớp) — từ tuần Final đã đủ, không đợi hết khoá (chuyển cả lớp ở tuần Final không để lớp "đang học" 0 em).
- */
-export function dongLopNeuHet(classIds: readonly number[], ngay: string, tuTuanFinal = false) {
-  const ids = [...new Set(classIds)];
-  if (!ids.length) return;
-  const conn = db();
-  const tienDo = classProgressMany(ids as number[]);
-  const xong = ids.filter((id) => {
-    const pr = tienDo.get(id);
-    return !!pr && (pr.phase === 'finished' || (tuTuanFinal && mocKetKhoa(pr, ngay).tuCuoiKhoa));
-  });
-  if (!xong.length) return;
-  const ph = xong.map(() => '?').join(',');
-  const r = conn
-    .prepare(
-      `UPDATE classes SET status = 'finished', finished_at = ?
-        WHERE id IN (${ph}) AND status = 'active'
-          AND NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.class_id = classes.id AND e.status = 'active')`,
-    )
-    .run(ngay, ...xong);
-  if (r.changes) {
-    writeAudit({ actorUserId: null, action: 'class.finished', entityType: 'class', entityId: null,
-      after: { classIds: xong, on: ngay, count: r.changes } });
-    rutBaoPhRoiLop({ classIds: xong });   // N215: lớp kết thúc — Trao đổi với PH chưa làm của bài lớp này rút
-  }
-}
-
 // ---------------------------------------------------------------- P7: Lộ trình mới sau thi (N12)
 
 /** Lựa chọn ở panel Lộ trình mới (P7, N12) — `cuoiId` = lộ trình vừa xong (có KQ thi thật / Không thi). Ghi ở `buoc_tiep_json.loTrinhMoi` để đường hẹn / lệnh chuyển lớp đọc lại. */

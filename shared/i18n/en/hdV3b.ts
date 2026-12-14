@@ -168,7 +168,7 @@ export const EN_HD_V3B = {
   'Tạm dừng, kết thúc nhiều HV': 'Pause, end study for many students',
   '<b>Chọn nhiều học viên</b> › <b>Tạm dừng / Kết thúc học</b>.': '<b>Select students</b> › <b>Pause / End study</b>.',
   '<b>⋯ › Cuối khoá…</b>: chọn hướng từng HV (Lên lớp, Học lại, Lên FT…).': '<b>⋯ › End of course…</b>: pick a direction per student (Move up, Repeat, To FT…).',
-  'Lớp cũ có phiếu bàn giao; <b>⋯ › Kết thúc lớp</b> khi xong.': 'The old class has a handover form; <b>⋯ › Finish class</b> when done.',
+  'Lớp cũ có phiếu bàn giao; lớp tự vào Lưu trữ khi hết HV, đủ Báo cáo PH và điểm.': 'The old class has a handover form; the class moves to Archive once it has no students and its parent reports and scores are complete.',
   'Tab <b>Ý thức & Phối hợp</b> › <b>+ Vi phạm / Nhắc nhở</b>, hoặc <b>⋯</b> ở dòng HV.': 'Tab <b>Conduct & SOS</b> › <b>+ Incident / Reminder</b>, or <b>⋯</b> on the student row.',
   'Chọn HV, điền từng dòng, <b>Lưu</b>.': 'Pick the student, fill row by row, <b>Save</b>.',
   'Tab <b>Ý thức & Phối hợp</b>, bảng <b>Cần làm</b>: bấm HV cần xử lý.': 'Tab <b>Conduct & SOS</b>, table <b>To do</b>: tap the student to handle.',

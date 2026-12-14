@@ -155,29 +155,57 @@ export function chipBaoCaoPh(p: Principal, classId: number): { coTab: true; dot:
   /* N71 + N124 (chủ SP 02/12 "báo cáo PH cũ chưa làm thì cứ bỏ đi hết"): CÙNG điều kiện việc GV (`viecBaoCaoPhGv`: hạn đợt ≥ mốc bật) — đợt hạn trước mốc đã bỏ, chip không
      báo quá hạn (trước: còn báo ≤ 7 ngày dù Công việc / sổ không có việc). Quá hạn từ mốc: giữ tới khi đủ. HAI câu cho MỌI đợt ứng viên (ghi danh lớp + số bản đủ theo đợt × em),
      không một cặp câu mỗi đợt — số câu không lớn theo số đợt; trả đợt mới nhất còn thiếu. */
-  const ungVien = d.ds.filter((x) => x.han >= batTu);
-  if (!ungVien.length) return khong;
+  const x = dotThieuLo([{ c, bo: d.bo, ds: d.ds.filter((x) => x.han >= batTu) }], homNay).get(c.id);
+  return x ? { coTab: true, dot: x.ma, nhan: nhanDotBc(x, homNay), han: x.han, quaHan: soNgayQuaHan(x, homNay) } : khong;
+}
+
+/**
+ * Đợt MỚI NHẤT còn thiếu Báo cáo PH của từng lớp (`ds` mới trước; null = mọi đợt đủ) — lõi chung của chip tab (`chipBaoCaoPh`) và lớp tự vào Lưu trữ (N229).
+ * HAI câu cho cả LÔ (ghi danh các lớp + bản đủ theo đợt × em), không theo số lớp / số đợt. Em đủ = mọi phần CẦN LÀM đủ (`emDuDot`, BC-PH-KY-NANG).
+ */
+function dotThieuLo(lops: readonly { c: Lop; bo: readonly PhanBc[]; ds: readonly DotBc[] }[], homNay: string): Map<number, DotBc | null> {
+  const out = new Map<number, DotBc | null>(lops.map((l) => [l.c.id, null]));
+  const can = lops.filter((l) => l.ds.length);
+  if (!can.length) return out;
   const ghiDanh = db().prepare(
-    `SELECT s.id, substr(e.started_at, 1, 10) AS tu, substr(e.ended_at, 1, 10) AS den, ${COT_BAI_ROI('e')} AS bai, ${COT_BO_EM('s', 'e')} AS bo, ${COT_MON_EM('e')} AS mon
-       FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND ${HV_DANG_HOC_SQL('s')} AND e.status != 'withdrawn'`,
-  ).all(classId) as any[];
-  /* BC-PH-KY-NANG: em đủ = mọi phần CẦN LÀM đủ (`emDuDot`) — kỹ năng em không học / Head bỏ không tính thiếu. */
-  const emDot = new Map(ungVien.map((x) => {
+    `SELECT e.class_id, s.id, substr(e.started_at, 1, 10) AS tu, substr(e.ended_at, 1, 10) AS den, ${COT_BAI_ROI('e')} AS bai, ${COT_BO_EM('s', 'e')} AS bo, ${COT_MON_EM('e')} AS mon
+       FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id IN (${DS_JSON}) AND ${HV_DANG_HOC_SQL('s')} AND e.status != 'withdrawn'`,
+  ).all(JSON.stringify(can.map((l) => l.c.id))) as any[];
+  const emDot = new Map(can.flatMap((l) => l.ds.map((x) => {
     const thay = new Set<number>();
-    return [x.ma, ghiDanh.filter((r) => emTrongDot(r, x, homNay) && !thay.has(r.id) && thay.add(r.id)).map((r) => ({ id: r.id as number, khong: khongCuaEm(r, c, d.bo, x, homNay) }))];
-  }));
+    return [`${l.c.id}|${x.ma}`, ghiDanh.filter((r) => r.class_id === l.c.id && emTrongDot(r, x, homNay) && !thay.has(r.id) && thay.add(r.id))
+      .map((r) => ({ id: r.id as number, khong: khongCuaEm(r, l.c, l.bo, x, homNay) }))] as const;
+  })));
   const moiEm = [...new Set([...emDot.values()].flat().map((e) => e.id))];
   const du = new Set<string>();
   if (moiEm.length) {
     for (const r of db().prepare(`SELECT dot, student_id, phan FROM bao_cao_ph WHERE du = 1 AND dot IN (SELECT value FROM json_each(?)) AND student_id IN (${DS_JSON})`)
-      .all(JSON.stringify(ungVien.map((x) => x.ma)), JSON.stringify(moiEm)) as any[]) du.add(`${r.dot}|${r.student_id}|${r.phan}`);
+      .all(JSON.stringify([...new Set(can.flatMap((l) => l.ds.map((x) => x.ma)))]), JSON.stringify(moiEm)) as any[]) du.add(`${r.dot}|${r.student_id}|${r.phan}`);
   }
-  for (const x of ungVien) {
-    if (emDot.get(x.ma)!.some((e) => !emDuDot(d.bo, e.khong, (k) => du.has(`${x.ma}|${e.id}|${k}`)))) {
-      return { coTab: true, dot: x.ma, nhan: nhanDotBc(x, homNay), han: x.han, quaHan: soNgayQuaHan(x, homNay) };
-    }
+  for (const l of can) {
+    out.set(l.c.id, l.ds.find((x) => emDot.get(`${l.c.id}|${x.ma}`)!.some((e) => !emDuDot(l.bo, e.khong, (k) => du.has(`${x.ma}|${e.id}|${k}`)))) ?? null);
   }
-  return khong;
+  return out;
+}
+
+/**
+ * N229 (chủ SP 15/12 khuya): lớp nào trong `classIds` ĐỦ Báo cáo PH — mọi đợt cần viết (cùng tập đợt với chip / việc GV: đợt đã mở, chưa bỏ, hạn từ mốc bật N124) có mọi em đủ;
+ * chương trình không có mẫu (không tab) = đủ; còn đợt QL thêm chưa mở = chưa. Theo LÔ: lớp + tiến độ + tuỳ chỉnh đợt + `dotThieuLo` — không câu theo từng lớp.
+ */
+export function lopDuBaoCaoPh(classIds: readonly number[], homNay = demoToday()): Set<number> {
+  const du = new Set<number>();
+  if (!classIds.length) return du;
+  const lops = db().prepare(`SELECT * FROM classes WHERE id IN (${DS_JSON})`).all(JSON.stringify(classIds)) as Lop[];
+  const tienDo = classProgressMany([...classIds]), tuyChinh = tinhTuyChinhDot(classIds);
+  const batTu = getConfig(KHOA_MOC_BC_PH_VIEC_GV) || homNay;
+  const xet: { c: Lop; bo: readonly PhanBc[]; ds: readonly DotBc[] }[] = [];
+  for (const c of lops) {
+    const d = dotCuaLop(c, homNay, tienDo, tuyChinh);
+    if (!d) du.add(c.id);
+    else if (!d.sapMo.length) xet.push({ c, bo: d.bo, ds: d.ds.filter((x) => x.han >= batTu) });
+  }
+  for (const [id, thieu] of dotThieuLo(xet, homNay)) if (!thieu) du.add(id);
+  return du;
 }
 
 /**
