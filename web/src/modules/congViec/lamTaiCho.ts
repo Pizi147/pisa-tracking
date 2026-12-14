@@ -47,6 +47,7 @@ export function lamTaiCho(it: WorkItem): boolean {
     case 'khai_bac': return it.studentId !== null || it.classId !== null;   // OV-13d: nhiều em → Xác nhận cấp bậc theo lô
     case 'phoi_hop_sos': case 'phoi_hop_tvv': return it.classId !== null || it.key.startsWith('sos_cha:') || (it.key.startsWith('phoi_hop_viec:') && !!it.viecId && it.studentId !== null);   // OV-12h · KC-3: một việc Phối hợp mở từ bước Tuyến (đọc theo HV)
     case 'meeting_xep_lich': case 'meeting_ket_qua': return !!it.phoiHopId;   // GV-2: panel Meeting ba phần tại chỗ
+    case 'bc_ph_dot': return true;   // N234 PR-C: Admin theo dõi Báo cáo PH — panel đợt tại chỗ (lớp thiếu → bảng phần × HV, cùng panel)
     case 'xem_viec': return true;   // N152: bước người khác — panel chỉ đọc tại chỗ (không có trang riêng)
     case 'nhan_tin': return soCuaKhoa(it.key) !== null;   // LPB-2a (N73): BPXL Nhận thông tin — panel tại chỗ, một nút Xác nhận
     case 'yt_hoi_tinh_hinh': return soCuaKhoa(it.key) !== null;   // TINH-HINH: GVCN ghi kết quả TVV hỏi tại chỗ

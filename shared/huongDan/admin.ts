@@ -84,6 +84,17 @@ export const HD_ADMIN: HuongDan = {
       tuKhac: ['báo cáo ph', 'phụ huynh', 'pdf', 'parent report', 'export'],
     },
     {
+      /* N234 PR-C (chủ SP 16/12, mockup v40-b): dòng theo dõi Báo cáo PH ở Công việc — gom cả đợt, không tick, không quá hạn. */
+      id: 'theo-doi-bc-ph', ten: 'Theo dõi Báo cáo PH', nhom: 'hv', tab: 'bao-cao-ph', viecWeb: ['bc_ph_dot'],
+      tep: ['web/src/modules/congViec/HoTroHocVienTab.tsx'],
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Báo cáo PH', duong: CV },
+      khiCo: 'Đợt báo cáo PH của chi nhánh đã mở.',
+      buoc: ['Bấm dòng đợt: lớp thiếu đứng trước, kèm phần thiếu của ai.', 'Bấm lớp xem từng phần × HV.'],
+      xong: 'Mọi lớp đủ: dòng tự xong, sang <b>Đã hoàn thành</b>.',
+      han: 'Hạn chung của đợt, không tính quá hạn.',
+      tuKhac: ['báo cáo ph', 'theo dõi', 'đợt', 'parent report', 'tracking'],
+    },
+    {
       id: 'sua-lich-lop', ten: 'Sửa lịch lớp thường', nhom: 'hv',
       loiChinh: { man: 'ho-so-lop', chu: 'Hồ sơ lớp › ⋯ › Thông tin lớp' },
       buoc: ['Mở hồ sơ lớp thường, bấm <b>⋯ › Thông tin lớp</b>.', 'Đổi tuần khai giảng, tuần Progress, tuần Final; lớp Fast Track nhờ Head.'],

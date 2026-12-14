@@ -54,6 +54,13 @@ export const EN_HD3_ADMIN = {
   'Lượt chốt: PA khác loại quy chế → việc <b>Chọn PA</b>; Head duyệt trong {han:giu_pa_gv}, quá hạn tự duyệt.': 'On finalising: a plan of another type → <b>Choose plan</b> task; the Head decides within {han:giu_pa_gv}, auto-approved when overdue.',
   'Lịch Test đổi / HV vắng': 'Test schedule change / absent student',
   'Lớp còn thiếu: <b>Báo cáo PH ›</b> mở tab của lớp, xem HV thiếu.': 'Class incomplete: <b>Parent report ›</b> opens the class tab, see who is missing.',
+  /* N234 PR-C: thẻ Theo dõi Báo cáo PH. */
+  'Công việc › Báo cáo PH': 'Tasks › Parent report',
+  'Đợt báo cáo PH của chi nhánh đã mở.': 'A branch parent report round has opened.',
+  'Bấm dòng đợt: lớp thiếu đứng trước, kèm phần thiếu của ai.': 'Press a round row: classes still missing come first, with whose sections are missing.',
+  'Bấm lớp xem từng phần × HV.': 'Press a class to see each section × student.',
+  'Mọi lớp đủ: dòng tự xong, sang <b>Đã hoàn thành</b>.': 'Every class complete: the row finishes by itself and moves to <b>Completed</b>.',
+  'Hạn chung của đợt, không tính quá hạn.': 'The round’s shared due date; never counted as overdue.',
   'Lớp viết đủ sau đó: dòng thành lớp đủ, bạn nhận tin Báo cáo PH đủ.': 'If the class completes later: the row becomes complete and you get a Parent report complete notice.',
   'Lớp đủ báo cáo PH của đợt, hoặc đợt quá hạn còn thiếu HV.': 'A class completes the round’s parent reports, or the round is overdue with students missing.',
   'Lớp đủ: <b>Xuất Excel lớp</b> · <b>Xuất PDF lớp</b>; còn thiếu: <b>Báo cáo PH ›</b>.': 'Complete: <b>Class Excel</b> · <b>Class PDF</b>; incomplete: <b>Parent report ›</b>.',

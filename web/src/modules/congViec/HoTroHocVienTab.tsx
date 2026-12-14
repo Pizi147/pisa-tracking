@@ -331,7 +331,8 @@ export function HoTroHocVienTab() {
   const xemMotGv = typeof nguoi === 'number';
   /* N142 (mockup v34 b1–b13): "Đã hoàn thành" 30 ngày — việc của MỘT người (tôi / người đang xem); "Của GV" / "Tất cả" không có (máy chủ chỉ trả một người).
      Số khớp theo nhóm (`dem`, máy chủ đếm trước khi cắt nhóm) nhớ theo bộ tìm — đổi tab không mất số trên tab (`demDx`). */
-  const coDaXong = !chiChamDiem && (!laQuanLy || nguoi === 'toi' || xemMotGv);
+  /* N234 PR-C (mockup v40-b b5): Admin cũng có Trạng thái — dòng theo dõi Báo cáo PH đã đủ ở Đã hoàn thành (tab Admin: `tabAdmin=1`). */
+  const coDaXong = chiChamDiem || !laQuanLy || nguoi === 'toi' || xemMotGv;
   /* v35 L21 (mockup a1 – a3): lọc Trạng thái `tt=` — Chưa hoàn thành (mặc định) · Đã hoàn thành · Tất cả. Chỉ khi xem việc của MỘT người (như trên — [XM] khop-khac). */
   const ttUrl = params.get('tt');
   const tt: 'chua' | 'da' | 'tat' = coDaXong && (ttUrl === 'da' || ttUrl === 'tat') ? ttUrl : 'chua';
@@ -452,10 +453,11 @@ export function HoTroHocVienTab() {
   if (tim) qsDx.set('q', q.trim());
   if (lopLoc) qsDx.set('lop', String(lopLoc));
   if (xemMotGv) qsDx.set('nguoi', String(nguoi));
+  if (chiChamDiem) qsDx.set('tabAdmin', '1');
   /* L24 (XM-10): Lưu trữ › Công việc — việc xong cũ hơn 30 ngày, cùng nhóm / chữ tìm / GV đang xem. */
   const duongLuuTru = (() => {
     const s = new URLSearchParams({ tab: 'viec', nguon: 'cv' });
-    if (tab && tab !== 'theo-doi' && tab !== 'duyet') s.set('nhom', tab);
+    if (tab && tab !== 'theo-doi' && tab !== 'duyet' && !chiChamDiem) s.set('nhom', tab);   // tab Admin (Điểm, Báo cáo PH) không là nhóm của Lưu trữ
     if (tim) s.set('q', q.trim());
     if (xemMotGv) s.set('nguoi', String(nguoi));
     return `/hoc-vien/luu-tru?${s}`;

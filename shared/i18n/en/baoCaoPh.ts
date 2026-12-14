@@ -125,6 +125,13 @@ export const EN_BAO_CAO_PH = {
   'Đợt báo cáo phụ huynh đang mở — viết phần của bạn cho mọi HV của lớp. Xong khi mọi HV đủ phần của bạn (nháp chưa tính). Quá hạn vẫn giữ tới khi xong.':
     'A parent report round is open — write your section for every student in the class. Done when every student has your section (drafts do not count). Stays until done, even when overdue.',
   'Báo cáo PH đủ · {lop}': 'Parent report complete · {lop}',
+  /* N234 PR-C: Admin theo dõi Báo cáo PH. */
+  'Theo dõi Báo cáo PH': 'Parent report tracking',
+  'Một dòng mỗi đợt báo cáo phụ huynh của chi nhánh: các lớp còn thiếu và phần thiếu của ai. Chỉ để theo dõi — tự xong khi mọi lớp đủ, không tính quá hạn.':
+    'One row per branch parent report round: which classes are still missing and whose sections. Tracking only — done by itself when every class is complete; never counted as overdue.',
+  '{n} lớp thiếu': '{n} classes missing',
+  'Đủ {n} / {tong} lớp': '{n} / {tong} classes complete',
+  '{n}/{tong} lớp chưa đủ Báo cáo PH': '{n}/{tong} classes have an incomplete parent report',
   /* N49 (chủ SP 16/11): việc QL "Báo cáo PH quá hạn" > 7 ngày. */
   'Báo cáo PH quá hạn': 'Overdue parent report',
   'Đợt báo cáo phụ huynh quá hạn hơn 7 ngày mà lớp còn HV chưa đủ — việc của Head giữ chi nhánh; GV vẫn giữ việc viết. Nhắc GV hoặc tự viết ở tab Báo cáo PH của lớp. Hết khi lớp đủ.':

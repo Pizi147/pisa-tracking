@@ -31,9 +31,11 @@ import { viecTayXongCuaToi } from '../worklist/giaoViec.ts';
 import { nguoiGiuKetQua, nguoiLucHan } from '../cases/giuKetQua.ts';
 import { nhomChung } from '../cases/boTro.ts';
 import { nhomCuaViec } from '../../../shared/domain/tongQuan.ts';
+import { tabAdminCua } from '../../../shared/domain/congViecNhe.ts';
 import { boDau } from '../../../shared/huongDan/kieu.ts';
 import { badRequest } from '../util.ts';
 import { HOAT_DONG_O } from '../worklist/hieuLuc.ts';
+import { cnTheoDoiBc, dongTheoDoiBcPh, truongDongBc } from '../classes/theoDoiBcPh.ts';
 
 /** `caseId` / `paId` (VX-WEB): mục "Vừa xong" mở panel Case / Kết quả PA tại chỗ như dòng Công việc (`lamTaiCho`); sổ nghĩa vụ không đọc. */
 export type ViecXong = ViecGopDuoc & { xong: string; dung: boolean; caseId?: number | null; paId?: number | null; lenhId?: number | null;
@@ -553,7 +555,8 @@ const NGAY = /^\d{4}-\d{2}-\d{2}$/;
 const chuTim = (s: string) => boDau(s).toLowerCase().trim();
 
 export type LocDaXong = { nhom?: string; q?: string; lop?: number; cu?: boolean; tu?: string; den?: string; sau?: string; khoa?: string;
-  /** N226 L-VT3: người khác xem — bỏ việc tay tự giao. */ boTuGiao?: boolean };
+  /** N226 L-VT3: người khác xem — bỏ việc tay tự giao. */ boTuGiao?: boolean;
+  /** N234 PR-C: trang Công việc của Admin — nhóm / số theo tab Admin (`tabAdminCua`: Điểm · Báo cáo PH…). */ tabAdmin?: boolean };
 /**
  * N142 (v34 mục 5): `GET /my-work/da-xong` — việc đã xong của `x` (người giữ như Công việc). Mặc định 30 ngày gần nhất; `cu` = Lưu trữ (cũ hơn 30 ngày, lọc
  * `tu` – `den`, trống = mọi ngày). Tìm `q` (tên HV · mã HV · lớp · tên việc, không dấu) + `lop` lọc TRƯỚC khi đếm → `dem` = số khớp theo nhóm (tab); `nhom` chỉ
@@ -570,6 +573,13 @@ export function daXongCua(x: Principal, o: LocDaXong) {
     ? { tu: o.tu && o.tu > MOC_XA ? o.tu : MOC_XA, den: o.den && o.den < truocMoc ? o.den : truocMoc }
     : { tu: moc, den: homNay };
   let ds = w.tu > w.den ? [] : viecXongCua(x, w);
+  /* N234 PR-C: dòng Admin theo dõi Báo cáo PH đã đủ hết — ở đây tới 7 ngày sau hạn đợt (PTA chọn: thấy dòng vừa xong, không giữ mãi). Không vào Lưu trữ. */
+  const cnAd = o.cu ? [] : cnTheoDoiBc(x, ['office_admin']);
+  if (cnAd.length) {
+    ds = [...ds, ...dongTheoDoiBcPh(cnAd, homNay).filter((d) => !d.thieu && d.xong && homNay <= addDaysIso(d.han, 7)).map((d) => ({
+      ...truongDongBc(d), khung: null, ownerId: x.userId, xong: d.xong!, dung: d.xong! <= d.han,
+    }) as ViecXong)];
+  }
   if (o.boTuGiao) ds = ds.filter((v) => !(v as { tuGiao?: boolean }).tuGiao);
   if (o.lop) ds = ds.filter((v) => v.classId === o.lop);
   if (o.khoa) ds = ds.filter((v) => v.key === o.khoa);   // XM SVX: link chuông / `?viec=` tới việc đã xong — tra đúng một việc
@@ -580,9 +590,10 @@ export function daXongCua(x: Principal, o: LocDaXong) {
       .map((r) => [r.id as number, chuTim(r.student_code ?? '')]) : []);
     ds = ds.filter((v) => [v.studentName, v.classCode, v.tieuDe].some((s) => s && chuTim(s).includes(q)) || (v.studentId != null && ma.get(v.studentId)?.includes(q)));
   }
+  const nhomCua = o.tabAdmin ? tabAdminCua : nhomCuaViec;
   const dem: Record<string, number> = {};
-  for (const v of ds) { const n = nhomCuaViec(v); dem[n] = (dem[n] ?? 0) + 1; }
-  if (o.nhom) ds = ds.filter((v) => nhomCuaViec(v) === o.nhom);
+  for (const v of ds) { const n = nhomCua(v); dem[n] = (dem[n] ?? 0) + 1; }
+  if (o.nhom && o.nhom !== 'tat-ca') ds = ds.filter((v) => nhomCua(v) === o.nhom);
   const khoa = (v: ViecXong) => `${v.xong}|${v.key}`;
   ds.sort((a, b) => khoa(b).localeCompare(khoa(a)));
   if (o.sau) ds = ds.filter((v) => khoa(v) < o.sau!);

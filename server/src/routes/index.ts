@@ -750,7 +750,7 @@ api.get('/my-work/da-xong', requireAuth, wrap((req) => {
   const p = principalOf(req);
   const nguoi = qInt(req, 'nguoi');
   const x = !nguoi || nguoi === p.userId ? p : gvDangXem(p, nguoi).x;
-  return viecDaXongSvc.daXongCua(x, { nhom: qStr(req, 'nhom'), q: qStr(req, 'q'), lop: qInt(req, 'lop'), cu: req.query.cu === '1', tu: qStr(req, 'tu'), den: qStr(req, 'den'), sau: qStr(req, 'sau'), khoa: qStr(req, 'khoa'), boTuGiao: x !== p });
+  return viecDaXongSvc.daXongCua(x, { nhom: qStr(req, 'nhom'), q: qStr(req, 'q'), lop: qInt(req, 'lop'), cu: req.query.cu === '1', tu: qStr(req, 'tu'), den: qStr(req, 'den'), sau: qStr(req, 'sau'), khoa: qStr(req, 'khoa'), boTuGiao: x !== p, tabAdmin: req.query.tabAdmin === '1' });
 }));
 /** KC-1b (N127): { khoa, khan, khanCu } — bật / tắt Khẩn cấp việc THEO LUẬT (khoá dòng /my-work); việc giao đi `/giao-viec/:loai/:id/khan`. */
 api.post('/viec-khan', requireAuth, wrap((req) => {
