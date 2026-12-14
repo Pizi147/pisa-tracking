@@ -15,13 +15,16 @@ import { DaXoaAdmin } from '../platform/DaXoaAdmin.tsx';
 import { OChon, ThanhChonNhieu, useChonNhieu } from './chonNhieuHocVien.tsx';
 import { useQuayLaiHoc } from './QuayLaiHoc.tsx';
 import { danhDauXong, quayLaiLo, type KetQuaEm } from './quayLaiLo.ts';
-import { NHAN_VIEC_QUAN_LY, NHOM_VIEC, NHOM_VIEC_LABEL, duongHoSoHocVien, ngay, type NhomViec } from '@shared/domain/index.ts';
+import { NHAN_HOAN_TAC, hoanTacTrangThai, type LoaiHoanTac } from './hangLoatEm.ts';
+import { NHAN_VIEC_QUAN_LY, NHOM_VIEC, NHOM_VIEC_LABEL, duongHoSoHocVien, ngay, tuanLich, type NhomViec } from '@shared/domain/index.ts';
+import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { BangNhom } from '../congViec/BangNhom.tsx';
 import { DanhSachLuuTru } from '../congViec/DanhSachViec.tsx';
 import { useDaXong } from '../congViec/useDaXong.ts';
-import { t } from '@shared/i18n/index.ts';
+import { dich, t } from '@shared/i18n/index.ts';
 const SuaThongTinMotEm = lazyHop(() => import('./StudentManagePanel.tsx').then((x) => x.SuaThongTinMotEm));
+const HopTamDungKetThuc = lazyHop(() => import('./HopTamDungKetThuc.tsx').then((x) => x.HopTamDungKetThuc));
 
 type LopLuuTru = {
   id: number; code: string; ma: string | null; tenChuongTrinh: string | null;
@@ -36,8 +39,14 @@ type HocVienLuuTru = {
   archivedAt: string; cycleIdCuoi: number | null;
   /** P7 (k5): em Tạm dừng (giữ chỗ lớp) hay Kết thúc học — cả hai ở Lưu trữ; một nút Quay lại học. */
   trangThai: 'tam-dung' | 'ket-thuc'; loTrinh: string | null; coTheQuayLai: boolean;
+  /** N224 lệch 8: Tạm dừng ↔ Kết thúc học ngay ở dòng (máy chủ `quyenTrangThai`, cùng cổng POST status). */
+  coTheDoiTrangThai: boolean;
   /** SUA-NHO-QUYEN: "Sửa thông tin" (email, liên hệ) em Tạm dừng — máy chủ tính cùng cổng PATCH. */
   coTheSuaThongTin: boolean;
+  /** N224 ⑦: nút "Hoàn tác" cố định — việc vào Lưu trữ còn đảo được + người xem được hoàn tác (máy chủ `hoanTacDuoc`). */
+  hoanTac: LoaiHoanTac | null;
+  /** N224 ⑩: hẹn Quay lại học tới tuần (Thứ Hai) — chữ dưới trạng thái; sửa / huỷ ở nút Quay lại học. */
+  henQuayLai?: string | null;
 };
 type DuLieuLuuTru = { lop: LopLuuTru[]; hocVien: HocVienLuuTru[]; phamVi: { chiNhanh: number | null } };
 
@@ -55,6 +64,7 @@ const laDai = (h: object): h is DaiNhom => 'dai' in h;
 export default function LuuTruPage() {
   const navigate = useNavigate();
   const toast = useToast();
+  const { homNay } = useNgayNghiepVu();
   const [params, setParams] = useSearchParams();
   const tab: TabLuuTru = (['hv', 'xoa', 'viec'] as const).find((k) => k === params.get('tab')) ?? 'lop';
   const cnUrl = params.get('cn') ?? params.get('branchId');
@@ -65,6 +75,7 @@ export default function LuuTruPage() {
   const loc = q.trim();
   const [moLai, setMoLai] = useState<LopLuuTru | null>(null);
   const [suaEm, setSuaEm] = useState<HocVienLuuTru | null>(null);
+  const [doiTt, setDoiTt] = useState<HocVienLuuTru | null>(null);
   /* PR-LUI-b → P7: "Chọn nhiều học viên" — thanh dính đáy "Quay lại học · n em"; từng em đi đúng hướng máy chủ chọn (`useQuayLaiHoc`). */
   const chon = useChonNhieu();
 
@@ -139,6 +150,18 @@ export default function LuuTruPage() {
     reload();
   });
   useEffect(() => { if (!chon.bat) setKetQua(null); }, [chon.bat]);
+  /* N224 ⑦ (bấm nhầm): Hoàn tác cố định ở dòng — làm ngay (đường lui: làm lại việc đó), một em một lúc. */
+  const [dangHoanTac, setDangHoanTac] = useState<number | null>(null);
+  const hoanTacEm = async (s: HocVienLuuTru) => {
+    if (!s.hoanTac || dangHoanTac != null) return;
+    setDangHoanTac(s.id);
+    try {
+      const canhBao = await hoanTacTrangThai(s.id, s.hoanTac);
+      toast.push(canhBao ? 'error' : 'ok', canhBao ? `${s.fullName}: ${t('Đã hoàn tác')} · ${dich(canhBao)}` : t('{ten}: Đã hoàn tác', { ten: s.fullName }));
+    } catch (e: any) {
+      toast.push('error', e?.message ? `${s.fullName}: ${dich(e.message)}` : t('Không lưu được — thử lại.'));
+    } finally { setDangHoanTac(null); reload(); }
+  };
   /* Chọn nhiều: em quay lại được một bấm (lớp cũ còn chạy) làm ngay; em cần chọn lớp / lộ trình làm tiếp từng em — không đoán thay người dùng. */
   const [dangChay, setDangChay] = useState(false);
   const dangChayRef = useRef(false);   // chặn bấm lặp trước khi state kịp vẽ lại
@@ -179,7 +202,7 @@ export default function LuuTruPage() {
         <b className="tabular-nums text-slate-100">{t('Xong {n}/{m}', { n: ketQua.filter((x) => x.tt === 'xong').length, m: ketQua.length })}</b>
         {dau && (
           <span className="inline-flex flex-wrap items-center gap-1.5">
-            <span className="text-slate-300">· {t('Cần chọn lớp')}: {chonLop.map((x) => x.ten).join(', ')}</span>
+            <span className="text-slate-300">· {t('Cần chọn lớp / lộ trình')}: {chonLop.map((x) => x.ten).join(', ')}</span>
             <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={dangChay || quayLai.dangMo === dau.id}
               onClick={() => { dangXuLy.current = dau.id; void quayLai.mo({ id: dau.id, ten: dau.ten, lop: data?.hocVien.find((x) => x.id === dau.id)?.lopCuoi ?? null }); }}>
               {t('Xử lý tiếp · {ten}', { ten: dau.ten })}
@@ -188,7 +211,7 @@ export default function LuuTruPage() {
         )}
         {loi.length > 0 && (
           <span className="inline-flex flex-wrap items-center gap-1.5">
-            <span className="text-late">· {t('Không lưu được')}: {loi.map((x) => (x.loi ? `${x.ten} (${x.loi})` : x.ten)).join(', ')}</span>
+            <span className="text-late">· {t('Không lưu được')}: {loi.map((x) => (x.loi ? `${x.ten} (${dich(x.loi)})` : x.ten)).join(', ')}</span>
             <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={dangChay} onClick={() => void quayLaiNhieu(loi.map((x) => x.id), true)}>{t('Thử lại')}</button>
           </span>
         )}
@@ -226,19 +249,31 @@ export default function LuuTruPage() {
     </span>
   );
   const nutHv = (s: HocVienLuuTru) => chon.bat ? null : (
-    <span className="inline-flex flex-wrap justify-end gap-2 max-sm:w-full">
+    /* N224 ⑧ (PTA 14/12, "cột cân hết bề ngang"): ≥ 640 mỗi nút một ô cố định, cùng thứ tự Tổng kết · Sửa thông tin · Kết thúc học / Tạm dừng · Hoàn tác ·
+       Quay lại học — một hàng, thẳng cột giữa các dòng; không có nút thì ô trống. Bề rộng ô = nút tiếng Việt đo ở 1440 (+ 2 px). 375: xếp như cũ. */
+    <span className="inline-flex flex-wrap justify-end gap-2 max-sm:w-full sm:inline-grid sm:grid-cols-[80px_108px_105px_82px_104px] sm:[&>*]:justify-center">
       {s.cycleIdCuoi != null
         ? <Link to={duongHoSoHocVien(s.id, { tab: 'hanh-trinh', tongKet: s.cycleIdCuoi })} className="btn btn-sm min-h-[44px] no-underline sm:min-h-0 max-sm:flex-1">{t('Tổng kết')}</Link>
-        /* Mockup L2: em chưa có khoá học — nút mờ, lý do ngay tại nút. */
-        : <span className="btn btn-sm pointer-events-none flex-col !gap-0 border-dashed text-faint min-h-[44px] sm:min-h-0 max-sm:flex-1" aria-disabled="true">{t('Tổng kết')}<span className="text-xs font-normal leading-tight">{t('chưa có khoá học')}</span></span>}
-      {s.coTheSuaThongTin && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0 max-sm:flex-1" onClick={() => setSuaEm(s)}>{NHAN_VIEC_QUAN_LY.info}</button>}
+        /* N224 ⑧ (chủ SP 15/12, lệch mockup L2): em chưa có khoá học — không nút, ô trống. */
+        : <span aria-hidden className="max-sm:hidden" />}
+      {s.coTheSuaThongTin ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0 max-sm:flex-1" onClick={() => setSuaEm(s)}>{NHAN_VIEC_QUAN_LY.info}</button> : <span aria-hidden className="max-sm:hidden" />}
+      {/* N224 lệch 8: đổi Tạm dừng ↔ Kết thúc học tại chỗ (hộp sẵn có, có Hoàn tác) — em Tạm dừng → Kết thúc học, em Kết thúc → Tạm dừng. */}
+      {s.coTheDoiTrangThai ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0 max-sm:flex-1" onClick={() => setDoiTt(s)}>{s.trangThai === 'tam-dung' ? t('Kết thúc học') : t('Tạm dừng')}</button> : <span aria-hidden className="max-sm:hidden" />}
+      {s.hoanTac ? (
+        <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0 max-sm:flex-1" aria-label={`${NHAN_HOAN_TAC[s.hoanTac]} · ${s.fullName}`} title={NHAN_HOAN_TAC[s.hoanTac]}
+          disabled={dangHoanTac === s.id} onClick={() => void hoanTacEm(s)}>{dangHoanTac === s.id ? t('Đang lưu…') : t('Hoàn tác')}</button>
+      ) : <span aria-hidden className="max-sm:hidden" />}
+      {/* N224 ⑥: Tạm dừng = Kết thúc học — cùng một nút, cùng kiểu. */}
       {s.coTheQuayLai && (
-        <button type="button" className={s.trangThai === 'tam-dung' ? 'btn btn-sm btn-primary min-h-[44px] sm:min-h-0 max-sm:flex-1' : 'btn btn-sm min-h-[44px] sm:min-h-0 max-sm:flex-1'} disabled={quayLai.dangMo === s.id}
+        <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0 max-sm:flex-1" disabled={quayLai.dangMo === s.id}
           onClick={() => { dangXuLy.current = null; void quayLai.mo({ id: s.id, ten: s.fullName, lop: s.lopCuoi }); }}>{t('Quay lại học')}</button>
       )}
     </span>
   );
-  const ttHv = (s: HocVienLuuTru) => <Nhan tone={s.trangThai === 'tam-dung' ? 'doing' : 'soon'}>{s.trangThai === 'tam-dung' ? t('Tạm dừng · Có thể quay lại') : t('Kết thúc học')}</Nhan>;
+  const ttHv = (s: HocVienLuuTru) => s.henQuayLai ? (
+    <span className="inline-flex flex-col items-start gap-1">{ttNhan(s)}<span className="whitespace-nowrap text-xs text-slate-300">{t('Hẹn quay lại · {tuan}', { tuan: tuanLich(s.henQuayLai, homNay) })}</span></span>
+  ) : ttNhan(s);
+  const ttNhan = (s: HocVienLuuTru) => <Nhan tone={s.trangThai === 'tam-dung' ? 'doing' : 'soon'}>{s.trangThai === 'tam-dung' ? t('Tạm dừng · Có thể quay lại') : t('Kết thúc học')}</Nhan>;
   const tenHv = (s: HocVienLuuTru) => (
     <span className="inline-flex min-w-0 items-center gap-2.5">
       {chon.bat && s.coTheQuayLai && <OChon chon={chon} id={s.id} ten={s.fullName} />}
@@ -256,10 +291,10 @@ export default function LuuTruPage() {
   ];
   const COT_HV: CotBang[] = [
     { key: 'hv', nhan: t('Học viên'), kieu: 'ten', linhHoat: true, rong: 240 },
-    { key: 'tt', nhan: t('Trạng thái'), kieu: 'chu', rong: 230 },
-    { key: 'lt', nhan: t('Lộ trình'), kieu: 'chu', rong: 110 },
-    { key: 'tu', nhan: t('Từ ngày'), kieu: 'chu', rong: 140 },
-    { key: 'nut', nhan: '', kieu: 'nut', rong: 340 },
+    { key: 'tt', nhan: t('Trạng thái'), kieu: 'chu', rong: 210 },
+    { key: 'lt', nhan: t('Lộ trình'), kieu: 'chu', rong: 100 },
+    { key: 'tu', nhan: t('Từ ngày'), kieu: 'chu', rong: 120 },
+    { key: 'nut', nhan: '', kieu: 'nut', rong: 540 },
   ];
 
   return (
@@ -358,7 +393,7 @@ export default function LuuTruPage() {
                       if (laDai(h)) return c.key === 'hv' ? nhanDai(h) : null;
                       if (c.key === 'hv') return tenHv(h);
                       if (c.key === 'tt') return ttHv(h);
-                      if (c.key === 'lt') return h.loTrinh ? `FT ${h.loTrinh}` : <span className="text-slate-500">—</span>;
+                      if (c.key === 'lt') return h.loTrinh ? <span className="whitespace-normal">{`FT ${h.loTrinh}`}</span> : <span className="text-slate-500">—</span>;
                       if (c.key === 'tu') return <span className="tabular-nums">{ngay(h.archivedAt)}</span>;
                       return nutHv(h);
                     }}
@@ -383,6 +418,10 @@ export default function LuuTruPage() {
       {suaEm && (
         <SuaThongTinMotEm viec="info" studentId={suaEm.id} studentName={suaEm.fullName} lop={suaEm.lopCuoi}
           onClose={() => setSuaEm(null)} onDone={() => setSuaEm(null)} />
+      )}
+      {doiTt && (
+        <HopTamDungKetThuc em={[{ id: doiTt.id, ten: doiTt.fullName }]} lop={doiTt.lopCuoi} tamDungDuoc={false} chiTamDung={doiTt.trangThai === 'ket-thuc'}
+          onClose={() => setDoiTt(null)} onDone={reload} />
       )}
       {moLai && (
         <MoLaiLopPanel classId={moLai.id} classCode={moLai.code} chiNhanh={moLai.chiNhanh} ketThuc={moLai.finishedAt ? ngay(moLai.finishedAt) : null}

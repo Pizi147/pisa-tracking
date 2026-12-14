@@ -11,9 +11,11 @@ export async function quayLaiLo(ids: readonly number[], tenCua: (id: number) => 
   for (const id of ids) {
     const ten = tenCua(id);
     try {
-      const tt = await goi.get<{ huong: string }>(`/students/${id}/quay-lai`);
-      if (tt.huong !== 'lop-cu') { ra.set(id, { id, ten, tt: 'chon-lop' }); continue; }
-      await goi.post(`/students/${id}/quay-lai`, {});
+      const tt = await goi.get<{ duoc: boolean; lyDo: string | null; chonLop: boolean; cycleId: number | null; hocTiep: { duoc: boolean } }>(`/students/${id}/quay-lai`);
+      if (!tt.duoc) { ra.set(id, { id, ten, tt: 'loi', loi: tt.lyDo || 'Chỉ người xử lý Lưu trữ (Head, GĐCN, Admin, Lead TVV, TVV, CX) làm được việc này.' }); continue; }   // N224: ngoài quyền — lý do của máy chủ
+      /* N224 ⑥: làm loạt = Học tiếp về lớp cũ; cần chọn lớp / chọn cách (không có lộ trình dở, Bước tiếp chờ chọn) → hộp một em. */
+      if (tt.chonLop || tt.cycleId || !tt.hocTiep.duoc) { ra.set(id, { id, ten, tt: 'chon-lop' }); continue; }
+      await goi.post(`/students/${id}/quay-lai`, { cach: 'hoc_tiep' });
       ra.set(id, { id, ten, tt: 'xong' });
     } catch (e: any) {
       if (e?.huy) continue;   // Đóng hộp xác nhận = không làm em này, không phải lỗi (giữ kết quả cũ nếu có)

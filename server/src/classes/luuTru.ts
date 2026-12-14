@@ -1,7 +1,8 @@
 import { db, theoLo } from '../db.ts';
 import { LOP_GAN_NHAT_ORDER } from '../yThuc/access.ts';
 import { PERMISSIONS, chuanHoaMaLop, soSanhLopLuuTru, tenRoute, type ProgrammeCode, soTenViet } from '../../../shared/domain/index.ts';
-import { boLopCu, can, classScopeSql, napTruocPhamVi, scopeFor, type Principal } from '../permissions.ts';
+import { boLopCu, can, classScopeSql, hoanTacDuoc, napTruocPhamVi, nhomXuLy, quyenTrangThai, scopeFor, type Principal } from '../permissions.ts';
+import { VIEC_CUOI_SQL, type LoaiHoanTac } from '../students/tamDung.ts';
 
 /**
  * KHU LƯU TRỮ (PR-LT, Q16/Q22 — chủ sản phẩm 23/09) — lớp đã kết thúc · học viên đã lưu trữ,
@@ -26,13 +27,18 @@ export type HocVienLuuTru = {
   trangThai: 'tam-dung' | 'ket-thuc';
   /** Lộ trình gần nhất ("LT1" · tên lộ trình Khác) — dòng phụ "MB FT 101 · FT LT1 · từ 14/09". */
   loTrinh: string | null;
-  /** P7: một nút "Quay lại học" — em tạm dừng: người đổi trạng thái được (`student.edit` / `edit_more`); em kết thúc: Quản lý (`cycle.edit`, đường `hocLai`).
-   * Máy chủ vẫn kiểm lúc làm (lớp cũ đã kết thúc → chỉ Quản lý chọn lớp mới). */
+  /** P7 · N224 ⑥: một nút "Quay lại học" — `quyenTrangThai`, như nhau với em Tạm dừng / Kết thúc học; từng cách (Học tiếp / Lộ trình mới) GET `quay-lai` trả `duoc` + lý do. */
   coTheQuayLai: boolean;
+  /** N224 lệch 8: "Tạm dừng / Kết thúc học" ở dòng Lưu trữ (`quyenTrangThai`). */
+  coTheDoiTrangThai: boolean;
   /** SUA-NHO-QUYEN → SUA-LUU-TRU (07/11): nút "Sửa thông tin" (trường không đụng lộ trình) cho em đã lưu trữ — cùng cổng `updateStudent` (`student.edit` / `edit_info`). */
   coTheSuaThongTin: boolean;
   /** PR-TK: lộ trình đã đóng GẦN NHẤT của em (có bản chụp) — nút "Tổng kết" mở ngăn của lộ trình này; không có → không nút. */
   cycleIdCuoi: number | null;
+  /** N224 ⑦ (bấm nhầm): nút "Hoàn tác" cố định — việc vào Lưu trữ còn đảo được + người xem được hoàn tác (`loaiHoanTac` · `quyenHoanTac`); không → null. */
+  hoanTac: LoaiHoanTac | null;
+  /** N224 ⑩: hẹn Quay lại học tới tuần (Thứ Hai) — chữ "Hẹn quay lại · W3 DEC" dưới trạng thái; null = không hẹn. Cột của câu đọc sẵn (0 câu thêm). */
+  henQuayLai: string | null;
 };
 
 /** GET /hoc-vien-lop/luu-tru — cùng phạm vi lớp với `/hoc-vien-lop` chính (ATTEMPT_VIEW); HV theo đúng luật STUDENT_VIEW. */
@@ -84,9 +90,10 @@ export function danhSachLuuTru(p: Principal, f: { branchId?: number | null; q?: 
     paramsHv.push(`%${q}%`, `%${q.toLowerCase()}%`, `%${q.toUpperCase()}%`);
   }
   const archived = conn
-    .prepare(`SELECT s.id, s.student_code, s.full_name, s.archived_at, s.status, s.branch_id, (SELECT b.name FROM branches b WHERE b.id = s.branch_id) AS branch_name,
+    .prepare(`SELECT s.id, s.student_code, s.full_name, s.archived_at, s.status, s.branch_id, s.hen_quay_lai_tuan, (SELECT b.name FROM branches b WHERE b.id = s.branch_id) AS branch_name,
        (SELECT cy.route FROM learning_cycles cy WHERE cy.student_id = s.id ORDER BY cy.seq DESC LIMIT 1) AS route,
-       (SELECT cy.route_ten FROM learning_cycles cy WHERE cy.student_id = s.id ORDER BY cy.seq DESC LIMIT 1) AS route_ten
+       (SELECT cy.route_ten FROM learning_cycles cy WHERE cy.student_id = s.id ORDER BY cy.seq DESC LIMIT 1) AS route_ten,
+       ${VIEC_CUOI_SQL('s.id')} AS viec_tt_cuoi
        FROM students s WHERE ${whereHv.join(' AND ')} ORDER BY s.archived_at DESC`)
     .all(...paramsHv) as any[];
 
@@ -97,13 +104,14 @@ export function danhSachLuuTru(p: Principal, f: { branchId?: number | null; q?: 
     const enrRows: any[] = [];
     theoLo(ids, (lo, ph) => {
       enrRows.push(...conn.prepare(
-        `SELECT e.student_id, c.id AS class_id, c.code AS class_code, c.branch_id, c.is_fast_track, b.name AS branch_name, e.started_at, e.id
+        `SELECT e.student_id, c.id AS class_id, c.code AS class_code, c.branch_id, c.is_fast_track, c.status AS class_status, b.name AS branch_name, e.started_at, e.id
            FROM enrollments e JOIN classes c ON c.id = e.class_id JOIN branches b ON b.id = c.branch_id
           WHERE e.student_id IN (${ph}) ORDER BY e.student_id, ${LOP_GAN_NHAT_ORDER}`,   // N219 A3 (N214): cùng thứ tự `lopGanNhat`
       ).all(...lo) as any[]);
     });
-    const lopCuoiCua = new Map<number, { id: number; code: string; branchName: string; branch_id: number; is_fast_track: number }>();
-    for (const r of enrRows) if (!lopCuoiCua.has(r.student_id)) lopCuoiCua.set(r.student_id, { id: r.class_id, code: r.class_code, branchName: r.branch_name, branch_id: r.branch_id, is_fast_track: r.is_fast_track });
+    const lopCuoiCua = new Map<number, { id: number; code: string; branchName: string; branch_id: number; is_fast_track: number; dong: boolean }>();
+    const lopCuaGhiDanh = new Map<number, number>(enrRows.map((r) => [r.id as number, r.class_id as number]));   // N224 ⑦: lớp mà lần Kết thúc đóng (`quyenHoanTac`)
+    for (const r of enrRows) if (!lopCuoiCua.has(r.student_id)) lopCuoiCua.set(r.student_id, { id: r.class_id, code: r.class_code, branchName: r.branch_name, branch_id: r.branch_id, is_fast_track: r.is_fast_track, dong: r.class_status === 'finished' });
 
     /*
      * PHẠM VI ĐÚNG LUẬT `can(STUDENT_VIEW, {studentId})` (không viết lại `grantCovers` — nạp trước
@@ -129,13 +137,17 @@ export function danhSachLuuTru(p: Principal, f: { branchId?: number | null; q?: 
         chiNhanh: lopCuoiCua.get(s.id)?.branchName ?? s.branch_name ?? null, branchId: lopCuoiCua.get(s.id)?.branch_id ?? s.branch_id ?? null,
         archivedAt: s.archived_at,
         trangThai: s.status === 'inactive' ? 'tam-dung' as const : 'ket-thuc' as const,
+        henQuayLai: (s.hen_quay_lai_tuan ?? null) as string | null,
         loTrinh: tenRoute(s),
-        coTheQuayLai: s.status === 'inactive'
-          ? can(p, PERMISSIONS.STUDENT_EDIT, { studentId: s.id }) || can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId: s.id })
-          : can(p, PERMISSIONS.CYCLE_EDIT, { studentId: s.id }),
-        /* Chủ SP 30/10 (#729): GVCN ở Lưu trữ vẫn có nút (ẩn Liên hệ — QUYEN-LIEN-HE máy chủ chặn GV). SUA-LUU-TRU (07/11): cả em Kết thúc học — cùng cổng `updateStudent`. */
+        /* N224 ⑥: như nhau với em TD / KT (cùng cờ hồ sơ). ④: lớp cũ đã kết thúc (hoặc chưa có lớp) → phải chọn lớp — chỉ nhóm xử lý; GV không thấy nút. */
+        coTheQuayLai: quyenTrangThai(p, s.id) && (lopCuoiCua.get(s.id)?.dong === false || nhomXuLy(p, s.id)),
+        /* N224 lệch 8: "Tạm dừng / Kết thúc học" (Tạm dừng → Kết thúc · Kết thúc → Tạm dừng) như ⋯ hồ sơ — `setStudentStatus` kiểm `quyenTrangThai`. */
+        coTheDoiTrangThai: quyenTrangThai(p, s.id),
+        /* Chủ SP 30/10 (#729): GVCN ở Lưu trữ vẫn có nút (ẩn Liên hệ — QUYEN-LIEN-HE máy chủ chặn GV). SUA-LUU-TRU (07/11): cả em Kết thúc học — cùng cổng
+           `updateStudent` (`student.edit` / `edit_info`, phạm vi như máy chủ: GV theo lớp của em — N224 lệch 11 giữ luật). */
         coTheSuaThongTin: can(p, PERMISSIONS.STUDENT_EDIT, { studentId: s.id }) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, { studentId: s.id }),
         cycleIdCuoi: cycleCuoi.get(s.id) ?? null,
+        hoanTac: hoanTacDuoc(p, s, (id) => lopCuaGhiDanh.get(id)),
       }));
   }
 

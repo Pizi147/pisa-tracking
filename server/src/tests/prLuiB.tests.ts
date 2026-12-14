@@ -190,7 +190,8 @@ export async function runPrLuiBTests(t: YThucTestKit) {
     const kq = hl.chay(P.mbManager, { viec: 'ket-thuc', studentIds: [trongMb[0], ngoai, trongMb[1]], lyDo: 'Final Test' });
     assert(kq.ok.join() === [trongMb[0], trongMb[1]].join() && kq.failed.length === 1 && kq.failed[0].studentId === ngoai && kq.failed[0].message === 'Ngoài phạm vi của bạn.', JSON.stringify(kq));
     assert((conn.prepare('SELECT status FROM students WHERE id = ?').get(ngoai) as any).status === 'active', 'học viên ngoài quyền không được đổi');
-    assert(maLoi(() => hl.chay(P.coreTeacher, { viec: 'ket-thuc', studentIds: dangHocTrong('MB FOU 12', 2), lyDo: 'x' })) === 403, 'GVCN 403 cả lô');
+    /* N224 lệch 12 (chủ SP 15/12): Tạm dừng / Kết thúc hàng loạt = hàm một em (`quyenTrangThai` — GV có `student.edit` làm được) → soi 403 cả lô ở việc còn `cycle.edit` (Lưu trữ). */
+    assert(maLoi(() => hl.chay(P.coreTeacher, { viec: 'luu-tru', studentIds: dangHocTrong('MB FOU 12', 2) })) === 403, 'GVCN 403 cả lô');
     assert(maLoi(() => hl.chay(P.mbManager, { viec: 'ket-thuc', studentIds: Array.from({ length: 9 }, (_, i) => i + 1), lyDo: 'x' })) === 400, '9 học viên một lần ghi');
     assert(maLoi(() => hl.xemTruoc(P.mbManager, { viec: 'ket-thuc', studentIds: Array.from({ length: 201 }, (_, i) => i + 1) })) === 400, '201 học viên xem trước');
     assert(maLoi(() => hl.chay(P.mbManager, { viec: 'ket-thuc', studentIds: [] })) === 400 && maLoi(() => hl.chay(P.mbManager, { viec: 'xoa', studentIds: [1] })) === 400, 'rỗng / việc lạ');
@@ -313,15 +314,13 @@ export async function runPrLuiBTests(t: YThucTestKit) {
   });
 
   // ---------------------------------------------------------------- Task 6, 8, 9, 10 · web (đọc nguồn)
-  check('LUIb-14 · web Học lại (hồ sơ HV): chọn đích Về lớp cũ / Sang lớp mới, Target khi sang Fast Track, Hoàn tác = hoan-tac-hoc-lai, lý do tuỳ chọn', () => {
-    const s = doc('web/src/modules/students/StudentManagePanel.tsx');
-    const hl = s.slice(s.indexOf('function HocLaiPanel'));
-    /* P7: panel Học lại cũ mở từ "Quay lại học" (QuayLaiHoc.tsx, hướng `hoc-lai` của máy chủ). */
-    assert(doc('web/src/modules/students/QuayLaiHoc.tsx').includes('<HocLaiPanel') && hl.length > 100, 'thiếu panel Học lại');
-    for (const chu of ['Về lớp cũ', 'Sang lớp mới', 'Lộ trình cũ giữ ở Hành trình']) assert(hl.includes(chu), `thiếu chữ "${chu}"`);   // RKC: không còn "Chưa có lớp để học lại" — chỉ còn Sang lớp mới
-    assert(hl.includes('/hoc-lai`') && hl.includes('/hoc-lai/lop-dich') && hl.includes('moLaiLop: true'), 'phải gọi /hoc-lai và /hoc-lai/lop-dich');
-    assert(/toast\.hoanTac\(`\$\{t\('Đã cho \{ten\} quay lại học', \{ ten: studentName \}\)\}/.test(hl) && hl.includes("hoanTacHangLoat('hoc-lai'"), 'Hoàn tác phải đi qua hoan-tac-hoc-lai');
-    assert(/<Truong nhan=\{t\('Lý do'\)\} tuyChon/.test(hl) && hl.includes('canTarget'), 'Lý do tuỳ chọn + Target khi sang FT');
+  check('LUIb-14 · web Học lại (N224 ⑥): em Kết thúc học quay lại bằng hộp Quay lại học hai cách (Học tiếp / Lộ trình mới), chọn lớp khi lớp cũ đã kết thúc, Hoàn tác = hoan-tac-quay-lai', () => {
+    /* N224 ⑥ (chủ SP 15/12): panel Học lại (Về lớp cũ / Sang lớp mới) bỏ — một hộp cho em Tạm dừng lẫn em Kết thúc học. */
+    assert(!doc('web/src/modules/students/StudentManagePanel.tsx').includes('function HocLaiPanel'), 'panel Học lại cũ phải bỏ');
+    const q = doc('web/src/modules/students/QuayLaiHoc.tsx');
+    assert(!q.includes('HocLaiPanel') && !q.includes('/hoc-lai'), 'hộp Quay lại học không còn gọi đường Học lại cũ');
+    for (const chu of ["hoc_tiep: 'Học tiếp'", "lo_trinh_moi: 'Lộ trình mới'", '<ChonLop', "'hoan-tac-quay-lai'"]) assert(q.includes(chu), `QuayLaiHoc thiếu "${chu}"`);
+    assert(/\/quay-lai`, \{\s*cach/.test(q), 'QuayLaiHoc phải POST quay-lai kèm cach');
   });
   check('LUIb-16 · web: chia lô bằng LO_HANG_LOAT_EM, gom ok/failed, dừng khi một lô ném lỗi và ghi "chưa lưu" cho phần còn lại; Hoàn tác gọi việc ngược', () => {
     const h = doc('web/src/modules/students/hangLoatEm.ts');
@@ -361,7 +360,7 @@ export async function runPrLuiBTests(t: YThucTestKit) {
 
   await checkAsync('LUIb-20 · I1 xemTruoc không lộ tên: GVBM 403 cả lô; học viên ngoài phạm vi Quản lý chỉ hiện "#id", mã trống, lớp null', () => thu(() => {
     assert(maLoi(() => hl.xemTruoc(P.subjectTeacher, { viec: 'ket-thuc', studentIds: [1, 2, 3, 4, 5] })) === 403, 'GVBM xem trước → 403');
-    assert(maLoi(() => hl.xemTruoc(P.coreTeacher, { viec: 'ket-thuc', studentIds: dangHocTrong('MB FOU 12', 2) })) === 403, 'GVCN xem trước → 403');
+    assert(maLoi(() => hl.xemTruoc(P.coreTeacher, { viec: 'luu-tru', studentIds: dangHocTrong('MB FOU 12', 2) })) === 403, 'GVCN xem trước → 403');   // N224 lệch 12: Kết thúc hàng loạt theo hàm một em
     const ngoai = emNgoaiMb();
     const [trong] = dangHocTrong('MB FT 101', 1);
     const xt = hl.xemTruoc(P.mbManager, { viec: 'ket-thuc', studentIds: [trong, ngoai] });
@@ -486,8 +485,9 @@ export async function runPrLuiBTests(t: YThucTestKit) {
   }));
 
   check('LUIb-28 · web sau rà #213: Học lại nói tên lộ trình + sĩ số lớp + "Lên FT cần Target"; Kết thúc học một HV có Hoàn tác; Hoàn tác đi qua việc hoan-tac-*; lỗi mạng tiếng Việt', () => {
-    const sm = doc('web/src/modules/students/StudentManagePanel.tsx');
-    for (const chu of ['Lên FT cần Target', 'Lộ trình chạy tiếp', 'Lộ trình mới', 'siSo']) assert(sm.includes(chu), `StudentManagePanel thiếu "${chu}"`);
+    /* N224 ⑥: hộp Quay lại học nói rõ lộ trình (dở chạy tiếp / mới) + sĩ số lớp; Target lớp FT do máy chủ giữ / báo lỗi trong hộp. */
+    const ql = doc('web/src/modules/students/QuayLaiHoc.tsx');
+    for (const chu of ['đẩy tiếp MT · giữ bậc vi phạm', 'bậc vi phạm về 0', 'siSo'])   /* N224 ⑨: một dòng kết quả */ assert(ql.includes(chu), `QuayLaiHoc thiếu "${chu}"`);
     /* P7: Kết thúc học một em ở hộp Tạm dừng / Kết thúc học — Hoàn tác đi qua hoan-tac-* (`VIEC_NGUOC`). */
     assert(doc('web/src/modules/students/HopTamDungKetThuc.tsx').includes('hoanTacHangLoat(viec'), 'Hộp Tạm dừng / Kết thúc học thiếu Hoàn tác hàng loạt');
     const hl = doc('web/src/modules/students/hangLoatEm.ts');
@@ -544,8 +544,8 @@ export async function runPrLuiBTests(t: YThucTestKit) {
     svc.setStudentStatus(P.mbManager, sid, 'finished', addDays(TODAY, -3), 'Nghỉ học');
     const hoi = svc.lopChoHocLai(P.mbManager, sid);
     assert(hoi.lopCu.ft === true && 'target' in hoi.loTrinh, JSON.stringify([hoi.lopCu, hoi.loTrinh]));
-    const sm = doc('web/src/modules/students/StudentManagePanel.tsx');
-    assert(sm.includes('lopCu?.ft') && sm.includes('loTrinh.target'), 'web phải dùng lopCu.ft + loTrinh.target');
+    /* N224 ⑥ · ⑦: FT → FT không hỏi Target (máy chủ giữ Target cũ) — hộp chỉ hỏi khi lớp cũ KHÔNG FT (`canHoiTarget(nguonFt…)`, như Chuyển lớp). */
+    assert(doc('web/src/modules/students/QuayLaiHoc.tsx').includes('canHoiTarget(!!tt.nguonFt'), 'hộp Quay lại học hỏi Target chỉ khi lên FT từ lớp thường');
   }));
 
   void doc;

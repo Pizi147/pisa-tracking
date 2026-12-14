@@ -2399,7 +2399,8 @@ api.get('/cycles/:id/buoc-tiep', requireAuth, wrap((req) => {
   if (!c) throw notFound('Không tìm thấy lộ trình');
   if (!can(p, PERMISSIONS.STUDENT_VIEW, { studentId: c.student_id }) && !khungSvc.duocGiao(p, 'buoc_tiep', c.id)) throw forbidden('Học viên này nằm ngoài phạm vi bạn được xem.');   // LPB-1: người được giao
   lenhSvc.quetLenhDenHan();   // hẹn bắt đầu tới tuần → bắt đầu trước khi đọc
-  return buocTiepSvc.trangThaiBuocTiep(p, c.id);
+  /* N224 lệch 1: chưa có KQ (mục null) — `quyen=1` (panel Thi thật) trả riêng cờ `coTheChon`, cùng hàm lúc chọn: bước 2 mở theo quyền thật. */
+  return buocTiepSvc.trangThaiBuocTiep(p, c.id) ?? (qStr(req, 'quyen') === '1' ? { coTheChon: buocTiepSvc.coTheChonBuocTiep(p, c.id) } : null);
 }));
 /** P7 (N12, k1–k3): "Khi lưu, web sẽ" của panel Lộ trình mới — cùng hàm lúc thi hành; lỗi chọn (lớp sai loại, thiếu tên) ở `loi`. Ai xem được em thì đọc được. */
 api.get('/cycles/:id/lo-trinh-moi/xem-truoc', requireAuth, wrap((req) => {
@@ -3677,6 +3678,11 @@ api.get('/students/:id/quay-lai', requireAuth, wrap((req) => trangThaiHvSvc.thon
 api.post('/students/:id/quay-lai', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return trangThaiHvSvc.quayLaiHoc(principalOf(req), pInt(req, 'id'), req.body ?? {});
+}));
+/** N224 ⑩: hẹn Quay lại học tới tuần { lam: 'huy' | 'khoi_phuc' | 'hoan_tac' } — Huỷ hẹn / Hoàn tác (sửa hẹn = POST /quay-lai lại). */
+api.post('/students/:id/hen-quay-lai', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return trangThaiHvSvc.suaHenQuayLai(principalOf(req), pInt(req, 'id'), req.body?.lam, req.body?.luc);
 }));
 /** #8 (G4-14): Hoàn tác "Ngay hôm nay" { dao } — em về lớp cũ y như trước lần chuyển; có thay đổi sau đó → 409. */
 api.post('/students/:id/hoan-tac-chuyen-ngay', requireAuth, wrap((req) => {

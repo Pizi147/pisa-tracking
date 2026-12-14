@@ -27,8 +27,8 @@ import {
 import { fmtBand } from '../../../shared/domain/display.ts';
 import { demoToday } from '../demoConfig.ts';
 import { HttpError, addDays, badRequest, conflict, forbidden, notFound, nowIso, chuTuDo, loi as loiHttp } from '../util.ts';
-import { can, grantPhiaTvv, loadPrincipal, napTruocPhamVi, type Principal } from '../permissions.ts';
-import { archiveStudent, coQuyenBuocTiep, hoanTacHocLai, hoanTacKetThuc, hoanTacTamDung, hocLai, ketThucSangTamDung, setStudentStatus, unarchiveStudent } from '../students/students.ts';
+import { can, coQuyenBuocTiepEm, grantPhiaTvv, laAdminCua, loadPrincipal, napTruocPhamVi, quyenTamXuLy, type Principal } from '../permissions.ts';
+import { archiveStudent, coQuyenBuocTiep, hoanTacHocLai, hoanTacKetThuc, hoanTacQuayLai, hoanTacTamDung, hocLai, ketThucSangTamDung, setStudentStatus, unarchiveStudent } from '../students/students.ts';
 import { huyLenh, raLenh } from '../classes/lenhChuyen.ts';
 import { dauVaoTuLoTrinh, type LoTrinhMoiSauThi } from '../classes/luatLoTrinh.ts';
 import { lichMtCua } from '../classes/schedule.ts';
@@ -65,7 +65,7 @@ function docLoTrinh(cycleId: number) {
   return db().prepare(
     `SELECT c.*, ${CO_KET_QUA} AS co_kq, b.ly_do AS bc_ly_do, b.ket_luan AS bc_ket_luan, b.class_id AS bc_class_id, b.class_code AS bc_class_code, ${NGAY_CO_KQ} AS ngay_kq, ep.week_start AS exam_week,
             (SELECT MAX(seq) FROM learning_cycles x WHERE x.student_id = c.student_id) AS seq_cuoi, u.full_name AS boi_ten,
-            s.status AS em_status, s.archived_at AS em_archived, e.class_id AS lop_id, e.status AS ghi_danh, l.code AS lop_code
+            s.status AS em_status, s.archived_at AS em_archived, s.finished_at AS em_finished, e.class_id AS lop_id, e.status AS ghi_danh, l.code AS lop_code
        FROM learning_cycles c JOIN students s ON s.id = c.student_id LEFT JOIN ban_chup_lo_trinh b ON ${BAN_CHUP_CUOI} LEFT JOIN users u ON u.id = c.buoc_tiep_boi
        LEFT JOIN report_periods ep ON ep.id = c.exam_period_id LEFT JOIN enrollments e ON e.id = ${GHI_DANH} LEFT JOIN classes l ON l.id = e.class_id WHERE c.id = ?`,
   ).get(cycleId) as any;
@@ -154,36 +154,36 @@ export function targetGoiYSauDat(c: { target_score?: number | null; outcome_scor
   return dat ? fmtBand(Math.min(9, tg + 1)) : null;
 }
 
-/** Mục "Bước tiếp" (ngăn Tổng kết, panel Bước tiếp, Các lộ trình) — null khi lộ trình không có mục. `coTheChon` = `coQuyenBuocTiep`, máy chủ kiểm lại khi chọn. */
+/** Mục "Bước tiếp" (ngăn Tổng kết, panel Bước tiếp, Các lộ trình) — null khi lộ trình không có mục. `coTheChon` = `chonDuoc` (N224: cùng hàm lúc chọn), máy chủ kiểm lại khi chọn. */
 export function trangThaiBuocTiep(p: Principal, cycleId: number): TrangThaiBuocTiep | null {
   const c0 = docLoTrinh(cycleId);
   if (!coMuc(c0) || lanThiMoi(c0)) return null;   // N216: lần thi sau đã tới — mục Bước tiếp chờ KQ lần này (panel mở ô nhập KQ)
   const c = kemKqHocTiep(c0);   // N51: Học tiếp — nhãn "Đã xong", gợi ý, Target gợi ý theo KQ lần thi đã chọn
   const g = JSON.parse(c.buoc_tiep_json ?? '{}') as GhiBuocTiep;
-  /* Chủ SP 26/11 (rà #2219 P2-7): em trong Lưu trữ không còn Chọn bước tiếp — dùng Quay lại học. N191 (chủ SP 10/12, không khoá cứng): em vào Lưu trữ DO CHÍNH
-     lựa chọn này (Kết thúc / Tạm dừng) → vẫn Đổi / Hoàn tác được (đường Đổi gỡ lựa chọn cũ — đưa em ra Lưu trữ — rồi áp lựa chọn mới, một giao dịch). */
-  const luuTruDoBuocNay = (c.buoc_tiep === 'ket_thuc' || c.buoc_tiep === 'tam_dung') && !!(g.luuTru || g.ketThucHoc || g.tamDung || g.giuKetThuc?.luuTru);
-  const coTheChon = chonDuoc(p, c) && (!c.em_archived || luuTruDoBuocNay);
+  const coTheChon = chonDuoc(p, c);   // N224 ②: em ở Lưu trữ không khoá (bỏ "vào Lưu trữ do chính bước này")
+  /* N224 ②: em đã Kết thúc học (bất kỳ đường nào) mà chưa chọn bước → bước hiện tại = Kết thúc (không "Chờ chọn"), Đổi được; không có gì để Hoàn tác. */
+  const ketThucSan = !c.buoc_tiep && c.em_status === 'finished' && !!c.em_archived;
+  const chon = (c.buoc_tiep ?? (ketThucSan ? 'ket_thuc' : null)) as LuaChonSauThi | null;
   const daChuyen = (c.buoc_tiep === 'lo_trinh_moi' || c.buoc_tiep === 'hoc_tiep') && !!g.lenhId && (db().prepare('SELECT trang_thai FROM lenh_chuyen_lop WHERE id = ?').get(g.lenhId) as any)?.trang_thai === 'da_chuyen';
   return {
-    chon: (c.buoc_tiep ?? null) as LuaChonSauThi | null, luc: c.buoc_tiep_luc ?? null, boi: c.boi_ten ?? null,
+    chon, luc: c.buoc_tiep_luc ?? (ketThucSan ? c.em_finished ?? null : null), boi: c.boi_ten ?? null,
     goiY: goiYSauThi({ khongThi: !!c.thi_that_khong_thi, ketLuan: ketLuanCua(c) }),
     coTheChon, luuTru: !!c.em_archived, daGiaHan: trangThaiSauThi({ ...c, buoc_tiep: null }, demoToday()).daGiaHan,
-    coTheGiaHan: !c.buoc_tiep && coTheChon,   // rà #436: giai đoạn chờ bước tiếp — chỉ người chọn được (`coTheGiaHanSauThi`)
+    coTheGiaHan: !chon && coTheChon,   // rà #436: giai đoạn chờ bước tiếp — chỉ người chọn được (`coTheGiaHanSauThi`)
     daXong: daXongCua(c), han: hanBuocTiep(c, demoToday()), hen: c.buoc_tiep_hen ?? null, henLop: c.buoc_tiep_hen ? g.lopMoiCode ?? c.lop_code ?? c.bc_class_code ?? null : null,
     lopNay: c.lop_id ? { id: c.lop_id, code: c.lop_code } : c.bc_class_id ? { id: c.bc_class_id, code: c.bc_class_code } : null,
     target: tgChu(c), ngayThi: c.thi_that_ngay ?? null, studentId: c.student_id, cycleId: c.id, ketLuan: c.thi_that_khong_thi ? null : ketLuanCua(c),
-    hoanTacDuoc: !daChuyen,
+    hoanTacDuoc: !daChuyen && !ketThucSan,
     kqDaDoi: !!c.buoc_tiep && g.kq !== undefined && g.kq !== dauKq(c),
     targetGoiY: targetGoiYSauDat(c, ketLuanCua(c)),
-    hocTiepDuoc: !!c.buoc_tiep || dangHocLoTrinh(c),
+    hocTiepDuoc: !!c.buoc_tiep || dangHocLoTrinh(c) || hocTiepSauQuayLai(c),
     monDangKy: c.mon_dang_ky ? JSON.parse(c.mon_dang_ky) as string[] : null,   // N126 ⑫: ô Kỹ năng học của Học tiếp
     lanSauGiu: c !== c0 ? nhomLanSau(c0, g.lichThiDat).map((n) => NHAN_NHOM_HOC_TIEP[n]) : [],
   };
 }
 /** HOTFIX-MO-KHOA: Hoàn tác không trả đúng như trước được (em đã đổi sau đó, lộ trình mới đã có điểm, lệnh chuyển lớp đã chạy) — một câu ngắn, đường làm thay là "Đổi". */
-/* VH3 (#1): HV đã vào Lưu trữ thì panel không có "Đổi" (luật 26/11) — câu nêu cả bước thật: Quay lại học ở hồ sơ HV. */
-const KHONG_HOAN_TAC = 'Không trả về đúng như trước được — chọn lại bằng "Đổi" (HV đã vào Lưu trữ: "Quay lại học" ở hồ sơ HV).';
+/* N224 ②: em ở Lưu trữ vẫn có "Đổi" — câu chỉ một đường. */
+const KHONG_HOAN_TAC = 'Không trả về đúng như trước được — chọn lại bằng "Đổi".';
 
 export type ChonBuocTiepVao = {
   chon?: unknown; lopMoiId?: unknown; mucTieu?: number | string | null; thangThi?: string | null; date?: string; lyDo?: unknown; moLaiLop?: boolean;
@@ -314,14 +314,21 @@ function nguoiLam(p: Principal, studentId: number, cycleId: number, o: { heThong
   if (g) return { ...p, grants: [...p.grants, { ...g, id: -1, roleKey: 'buoc_tiep', roleName: 'Bước tiếp sau thi', permissions: quyen }] };
   /* LPB-1 (N73 ⑤): người được giao "Chọn bước tiếp" của ĐÚNG lộ trình này — cấp tạm như TVV, phạm vi chi nhánh em, chỉ lần gọi này. `heThong`: lượt quét
      thi hành Hẹn mà người chọn (người được giao, việc đã xong nên hết giao) — lựa chọn đã kiểm lúc chọn. */
+  /* N224 ①: Admin chi nhánh của em (đã qua `chonDuoc` — em ở Lưu trữ) — cùng quyền tạm của nhóm xử lý Lưu trữ. */
+  if (laAdminCua(p, { studentId })) return quyenTamXuLy(p, studentId, CHI_QL);
   if (o.heThong || duocGiao(p, 'buoc_tiep', cycleId)) {
     const cn = (db().prepare(`SELECT ${CN_EM('?')} AS b`).get(studentId, studentId) as any)?.b ?? null;
     if (cn !== null) return { ...p, grants: [...p.grants, { id: -1, roleKey: 'buoc_tiep', roleName: 'Bước tiếp sau thi', branchId: cn, branchName: null, permissions: quyen }] };
   }
   throw forbidden(CHI_QL);
 }
-/** LPB-1: chọn / đổi / hoàn tác Bước tiếp — QL / TVV chi nhánh (`coQuyenBuocTiep`) hoặc người được giao đúng lộ trình này. */
-const chonDuoc = (p: Principal, c: { id: number; student_id: number }) => coQuyenBuocTiep(p, c.student_id) || duocGiao(p, 'buoc_tiep', c.id);
+/* N224 ①: em ở Lưu trữ thêm Admin chi nhánh; lựa chọn vừa chọn lúc em ở Lưu trữ (em đã ra học) — Admin Đổi / Hoàn tác được trong cùng cửa sổ Hoàn tác
+   (`HOAN_TAC_PHUT`), quá thì em đang học là việc của QL / TVV (rà PTA #2939 ⑤). MỘT hàm cho cờ `coTheChon`, GET / POST / DELETE, Hoàn tác đổi lớp. */
+const vuaChonTuLuuTru = (v: unknown) => typeof v === 'string' && Date.now() - Date.parse(v) <= HOAN_TAC_PHUT * 60_000;
+const chonDuoc = (p: Principal, c: { id: number; student_id: number; em_archived?: string | null; buoc_tiep_json?: string | null }) =>
+  coQuyenBuocTiepEm(p, c.student_id, !!c.em_archived || vuaChonTuLuuTru((JSON.parse(c.buoc_tiep_json ?? '{}') as GhiBuocTiep).tuLuuTru)) || duocGiao(p, 'buoc_tiep', c.id);
+/** N224 lệch 1: cờ chọn được khi lộ trình chưa có mục Bước tiếp (chưa có KQ) — panel Thi thật mở bước 2 theo đúng hàm lúc chọn. */
+export const coTheChonBuocTiep = (p: Principal, cycleId: number): boolean => { const c = docLoTrinh(cycleId); return !!c && chonDuoc(p, c); };
 type GhiBuocTiep = {
   ketThucHoc?: boolean; luuTru?: boolean; dongHan?: boolean; huongCu?: string | null;
   /** OV-13m: Tạm dừng — lộ trình đóng lần này · em Tạm dừng lần này. */
@@ -354,6 +361,8 @@ type GhiBuocTiep = {
   truoc?: TruocDoi | null;
   /** N51 Học tiếp: dòng `thi_that_lich_su` của lần này · Target trước khi Sửa (Hoàn tác trả lại; chỉ khi đổi). */
   hocTiep?: number; /** N216: khoá `luc` các dòng hạn Case / PA Học tiếp đặt lại (`datLaiHanKhiHocTiep`). */ hanLuc?: string; targetCu?: string | number | null; targetMoi?: string | number | null;
+  /** N224: chọn lúc em ở Lưu trữ — lúc chọn (ISO; Admin Hoàn tác được trong `HOAN_TAC_PHUT` sau khi em ra; bản cũ `true`) · Tạm dừng thẳng từ Kết thúc học (Hoàn tác về Kết thúc) · Học tiếp từ Lưu trữ = Quay lại học trước (Hoàn tác gỡ). */
+  tuLuuTru?: boolean | string; ketThucSangTd?: boolean; quayLaiTu?: 'tam_dung' | 'ket_thuc';
 };
 type TruocDoi = { vao: ChonBuocTiepVao; kq?: string; truoc?: TruocDoi | null };
 /** Bản chụp mới nhất của lộ trình (hai tham số: cycle_id, cycle_id). */
@@ -368,7 +377,7 @@ function hoanTac(p: Principal, c: any) {
       if (g.ketThucHoc) hoanTacKetThuc(p, c.student_id);
       else if (g.luuTru) unarchiveStudent(p, c.student_id);
     } else if (c.buoc_tiep === 'tam_dung') {
-      if (g.tamDung) hoanTacTamDung(p, c.student_id);
+      if (g.tamDung || g.ketThucSangTd) hoanTacTamDung(p, c.student_id);   // N224: Kết thúc → Tạm dừng thẳng cũng về đúng Kết thúc học
       if (g.dongLoTrinh && conn.prepare(`UPDATE learning_cycles SET status = 'active', ended_at = NULL WHERE id = ? AND status = 'completed'`).run(c.id).changes) moLaiMtLoTrinh(p.userId, [c.id], 'Hoàn tác Tạm dừng');
     } else if (c.buoc_tiep === 'hoc_tiep' && g.hocTiep) {
       /* N51: Target về như trước, KQ lần thi + dự kiến thi trả nguyên từ lịch sử. Lớp đã chuyển (đường Chuyển lớp) giữ — đổi lại bằng Chuyển lớp (web ẩn Hoàn tác). */
@@ -395,6 +404,9 @@ function hoanTac(p: Principal, c: any) {
         if (giu.length) writeAudit({ actorUserId: p.userId, action: 'cycle.buoc_tiep', entityType: 'learning_cycle', entityId: c.id,
           before: { buocTiep: 'hoc_tiep' }, after: { _nguon: `Hoàn tác Học tiếp — giữ dữ liệu lần thi sau: ${giu.map((n) => NHAN_NHOM_HOC_TIEP[n]).join(', ')}`, giuLanSau: giu } });
       }
+      /* N224 ②: Học tiếp chọn lúc em ở Lưu trữ đã Quay lại học trước — gỡ nốt, em về Lưu trữ đúng như trước. */
+      if (g.quayLaiTu === 'tam_dung') hoanTacQuayLai(p, c.student_id);
+      else if (g.quayLaiTu === 'ket_thuc') hoanTacHocLai(p, c.student_id);
     } else if (c.buoc_tiep === 'lo_trinh_moi' && g.lenhId) {
       const l = conn.prepare('SELECT trang_thai FROM lenh_chuyen_lop WHERE id = ?').get(g.lenhId) as any;
       if (l?.trang_thai === 'da_chuyen') throw conflict(KHONG_HOAN_TAC);
@@ -412,7 +424,7 @@ function hoanTac(p: Principal, c: any) {
     }
     /* Lộ trình mới chọn lúc em Tạm dừng (Quay lại học) → hoàn tác = Tạm dừng lại, lựa chọn về "Tạm dừng". */
     if (g.tuTamDung && (conn.prepare('SELECT status FROM students WHERE id = ?').get(c.student_id) as any)?.status === 'active') {
-      setStudentStatus(p, c.student_id, 'inactive', demoToday(), 'Hoàn tác Lộ trình mới');   // mốc hôm nay (không được trước lần Quay lại học)
+      setStudentStatus(p, c.student_id, 'inactive', demoToday(), 'Hoàn tác Lộ trình mới', undefined, { buocTiep: true });   // mốc hôm nay (không được trước lần Quay lại học)
       if (g.tamDungNgay) conn.prepare('UPDATE students SET archived_at = ? WHERE id = ?').run(g.tamDungNgay, c.student_id);   // P7: Lưu trữ đúng ngày Tạm dừng cũ
       ghiSoHocVien([c.student_id]);   // SỔ NGHĨA VỤ
     }
@@ -433,6 +445,19 @@ function hoanTac(p: Principal, c: any) {
 const KHONG_HOC_TIEP = 'Học tiếp chỉ khi HV đang học lộ trình này (lộ trình đã đóng, hoặc HV tạm dừng / đã nghỉ) — chọn Lộ trình mới.';
 /** Em đang học CHÍNH lộ trình này: lộ trình mở, em đang học (không Lưu trữ), ghi danh đang học — điều kiện Học tiếp (một chỗ cho panel và lúc lưu). */
 const dangHocLoTrinh = (c: any) => c.status === 'active' && c.em_status === 'active' && c.ghi_danh === 'active' && !c.em_archived;
+/** N224 ②: em ở Lưu trữ mà Quay lại học xong là đang học CHÍNH lộ trình này — Tạm dừng: lộ trình còn mở; Kết thúc học: lộ trình mới nhất đóng lúc Kết thúc (Học lại mở lại). */
+const hocTiepSauQuayLai = (c: any) => !!c.em_archived && c.seq === c.seq_cuoi && (c.em_status === 'inactive' ? c.status === 'active' : c.em_status === 'finished' && c.status === 'abandoned');
+/** N224 ②: Học tiếp với em ở Lưu trữ = Quay lại học trước theo đúng đường máy chủ của Quay lại học (Tạm dừng → về lớp cũ; Kết thúc → Học lại về lớp cũ), cùng giao dịch; Hoàn tác gỡ cả hai. */
+function quayLaiDeHocTiep(q: Principal, c: any, homNay: string, ghi: GhiBuocTiep, lopMoiId: number | null): any {
+  if (!c.em_archived) return c;
+  /* Rà PTA #2939 ③: như POST /quay-lai — lớp cũ đã kết thúc thì không mở lại lớp cho một em: ghi danh về lớp cũ rồi Học tiếp sang lớp chọn (Chuyển lớp, cùng giao dịch). */
+  if (c.em_status === 'inactive') { setStudentStatus(q, c.student_id, 'active', homNay, 'Quay lại học — Học tiếp sau thi', null, { lopKetThucDuoc: true, buocTiep: true }); ghi.quayLaiTu = 'tam_dung'; }
+  else if (c.em_status === 'finished') { hocLai(q, c.student_id, { date: homNay, lyDo: 'Học tiếp sau thi', lopKetThucDuoc: true }); ghi.quayLaiTu = 'ket_thuc'; }
+  const c2 = docLoTrinh(c.id);
+  const lop = db().prepare('SELECT code, status FROM classes WHERE id = ?').get(c2.lop_id ?? -1) as any;
+  if (lop?.status === 'finished' && (!lopMoiId || lopMoiId === c2.lop_id)) throw loiHttp(400, 'Lớp {x} đã kết thúc — chọn lớp để HV học tiếp.', { x: lop.code });
+  return c2;
+}
 /**
  * N51 HỌC TIẾP (chủ SP 18/11): CÙNG lộ trình chạy tiếp — mặc định lớp cũ, Target cũ, mọi thứ giữ. KQ lần này + dự kiến thi vào `thi_that_lich_su`, cột về
  * "chưa thi" (`COT_HOC_TIEP`). Tuỳ chọn: Target (`updateCycle`, cùng luật Sửa Target + Hành trình) · lớp FT khác (đúng đường Chuyển lớp `raLenh` "Ngay bây giờ";
@@ -484,13 +509,14 @@ function batDauBangHocLai(q: Principal, c: any, o: { date: string; lopMoiId: num
     if (ph.length) ghi.dongPhoiHop = ph;
   }
   if ((conn.prepare('SELECT status FROM students WHERE id = ?').get(c.student_id) as any).status !== 'finished') {
-    setStudentStatus(q, c.student_id, 'finished', o.date, LY_DO_MOI, undefined, { giuViec: true });   // rà #2219 P1-1: em vẫn học (Học lại ngay dưới) — không đóng việc Lưu trữ
+    setStudentStatus(q, c.student_id, 'finished', o.date, LY_DO_MOI, undefined, { giuViec: true, buocTiep: true });   // rà #2219 P1-1: em vẫn học (Học lại ngay dưới) — không đóng việc Lưu trữ
     ghi.ketThucHoc = true;
   }
   /* Về lớp cũ: lộ trình đã thi KHÔNG chạy tiếp → đóng hẳn trước, `hocLai` thấy không còn lộ trình để chạy tiếp thì mở lộ trình mới ở lớp cũ. */
   if (!o.lopMoiId) ghi.dongHan = conn.prepare(`UPDATE learning_cycles SET status = 'completed' WHERE id = ? AND status = 'abandoned'`).run(c.id).changes > 0;
   /* P7 (E2): Lộ trình mới "Giữ lớp" khi lớp cũ đã kết thúc → máy chủ tự mở lại lớp (web không phải gửi `moLaiLop`). */
-  hocLai(q, c.student_id, { date: o.date, lyDo: o.lyDo ?? LY_DO_MOI, moLaiLop: o.moLaiLop === true || !!ghi.loTrinhMoi, lopMoiId: o.lopMoiId, mucTieu: o.mucTieu ?? null, thangThi: o.thangThi ?? null, sauThi: ghi.loTrinhMoi ?? null, taoViec: o.taoViec });
+  hocLai(q, c.student_id, { date: o.date, lyDo: o.lyDo ?? LY_DO_MOI, moLaiLop: o.moLaiLop === true || !!ghi.loTrinhMoi, lopMoiId: o.lopMoiId, mucTieu: o.mucTieu ?? null, thangThi: o.thangThi ?? null, sauThi: ghi.loTrinhMoi ?? null, taoViec: o.taoViec,
+    resetBac: !!ghi.tuLuuTru });   // N224 ⑥: em ở Lưu trữ lúc chọn — Bước tiếp › Lộ trình mới là Quay lại học › Lộ trình mới: reset bậc vi phạm (đang học: giữ, N36)
 }
 
 /** "Hướng tiếp" của bản chụp mới nhất theo lựa chọn (một nguồn cho Tổng kết, Các lộ trình, Tổng kết lớp); nhớ hướng cũ để hoàn tác. Chưa có bản chụp (hẹn chưa bắt đầu) → không làm gì. */
@@ -557,10 +583,10 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
     /* HOTFIX-MO-KHOA: lựa chọn Kết thúc / Tạm dừng ghi trước #1172 (không `vao`) — Hoàn tác sau Đổi vẫn về đúng nó. */
     const vaoCu = gCu.vao ?? (cu.buoc_tiep === 'ket_thuc' || cu.buoc_tiep === 'tam_dung' ? { chon: cu.buoc_tiep } : null);
     const truoc: TruocDoi | null = o.truoc !== undefined ? o.truoc : cu.buoc_tiep && vaoCu && !quayLaiTuTamDung ? { vao: vaoCu, kq: gCu.kq, truoc: gCu.truoc ?? null } : null;
-    const ghi: GhiBuocTiep = { thamSo, kq: o.kq ?? dauKq(kemKqHocTiep(cu)), vao, ...(truoc ? { truoc } : {}), ...(ghiChu ? { ghiChu } : {}), ...(lt ? { loTrinhMoi: { route: lt.route, routeTen: lt.routeTen, boTarget: lt.boTarget, monDangKy: lt.monDangKy, cuoiId: cycleId } } : {}) };
+    const ghi: GhiBuocTiep = { thamSo, kq: o.kq ?? dauKq(kemKqHocTiep(cu)), vao, ...(cu.em_archived ? { tuLuuTru: nowIso() } : {}), ...(truoc ? { truoc } : {}), ...(ghiChu ? { ghiChu } : {}), ...(lt ? { loTrinhMoi: { route: lt.route, routeTen: lt.routeTen, boTarget: lt.boTarget, monDangKy: lt.monDangKy, cuoiId: cycleId } } : {}) };
     /* OV-13m: em Tạm dừng sau thi → Lộ trình mới = Quay lại học (hạn tính lại từ hôm nay), không gỡ Tạm dừng; hoàn tác thì Tạm dừng lại. */
     if (quayLaiTuTamDung) {
-      if (cu.em_status === 'inactive') setStudentStatus(q, cu.student_id, 'active', homNay, 'Quay lại học', null, { lopKetThucDuoc: true });   // P7 (E2): lớp giữ đã kết thúc → mở lại ở dưới
+      if (cu.em_status === 'inactive') setStudentStatus(q, cu.student_id, 'active', homNay, 'Quay lại học', null, { lopKetThucDuoc: true, buocTiep: true });   // P7 (E2): lớp giữ đã kết thúc → mở lại ở dưới
       ghi.tuTamDung = true;
       ghi.tamDungNgay = cu.em_archived ?? null;
       ghi.tamDungCu = { json: cu.buoc_tiep_json ?? null, luc: cu.buoc_tiep_luc ?? null, boi: cu.buoc_tiep_boi ?? null };
@@ -573,13 +599,15 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
       try { tx(() => hoanTac(q, cu)); } catch (e) { if (!(e instanceof HttpError && (e.status === 409 || e.status === 400))) throw e; ghi.diThang = true; }
     }
     const c = docLoTrinh(cycleId);
+    /* Rà PTA #2939 ⑤: Đổi một lựa chọn chọn từ Lưu trữ — gỡ xong em lại ở Lưu trữ → lần này cũng chọn từ Lưu trữ (mốc mới, không chép cờ cũ). */
+    if (c.em_archived && !ghi.tuLuuTru) ghi.tuLuuTru = nowIso();
     /* Đã có lựa chọn: lộ trình sau là của nó (Lộ trình mới đã có dữ liệu, hoàn tác không gỡ được) — Đổi không chặn. */
     const coLtSau = c.seq !== c.seq_cuoi;
     if (coLtSau && !cu.buoc_tiep) throw badRequest('HV đã có lộ trình sau lộ trình này — bước tiếp chọn ở lộ trình mới nhất.');
     /* Ghi lựa chọn TRƯỚC khi làm: "Ngay bây giờ" ở lớp khác chuyển ngay trong cùng giao dịch, `apDungMotDong` đọc lựa chọn này để đóng lộ trình đã xong, mở lộ trình mới. */
     conn.prepare('UPDATE learning_cycles SET buoc_tiep = ?, buoc_tiep_luc = ?, buoc_tiep_boi = ?, buoc_tiep_hen = ?, buoc_tiep_json = ? WHERE id = ?').run(chon, homNay, p.userId, hen, JSON.stringify(ghi), cycleId);
     if (chon === 'ket_thuc') {
-      if (c.em_status !== 'finished') { setStudentStatus(q, c.student_id, 'finished', ngayDung, lyDoDung ?? 'Kết thúc sau thi'); ghi.ketThucHoc = true; }
+      if (c.em_status !== 'finished') { setStudentStatus(q, c.student_id, 'finished', ngayDung, lyDoDung ?? 'Kết thúc sau thi', undefined, { buocTiep: true }); ghi.ketThucHoc = true; }
       else if (gCu.giuKetThuc?.ketThucHoc) ghi.ketThucHoc = true;   // về từ Hẹn đã giữ nguyên Kết thúc (trên)
       if (!(conn.prepare('SELECT archived_at FROM students WHERE id = ?').get(c.student_id) as any).archived_at) { archiveStudent(q, c.student_id); ghi.luuTru = true; }
       else if (gCu.giuKetThuc?.luuTru) ghi.luuTru = true;
@@ -589,8 +617,8 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
         ghiBanChup(conn, [cycleId], { lyDo: 'tam_dung', ngay: ngayDung });
         ghi.dongLoTrinh = true;
       }
-      if (c.em_status === 'active') { setStudentStatus(q, c.student_id, 'inactive', ngayDung, lyDoDung ?? 'Tạm dừng sau thi'); ghi.tamDung = true; }
-      else if (c.em_status === 'finished') ketThucSangTamDung(q, c.student_id, ngayDung, lyDoDung ?? 'Tạm dừng sau thi');   // HOTFIX-MO-KHOA: Kết thúc → Tạm dừng thẳng
+      if (c.em_status === 'active') { setStudentStatus(q, c.student_id, 'inactive', ngayDung, lyDoDung ?? 'Tạm dừng sau thi', undefined, { buocTiep: true }); ghi.tamDung = true; }
+      else if (c.em_status === 'finished') { ketThucSangTamDung(q, c.student_id, ngayDung, lyDoDung ?? 'Tạm dừng sau thi', { buocTiep: true }); ghi.ketThucSangTd = true; }   // HOTFIX-MO-KHOA: Kết thúc → Tạm dừng thẳng · N224: Hoàn tác về Kết thúc
     } else if (chon === 'lo_trinh_moi' && lopMoiId && c.ghi_danh === 'active' && (conn.prepare('SELECT status FROM students WHERE id = ?').get(c.student_id) as any).status === 'active') {
       /* Lớp khác, em đang học: đúng đường Chuyển lớp (OV-13l) — cùng luật lớp đích, phiếu bàn giao, hạn ≥ 7 ngày; "Ngay bây giờ" = chuyển ngay. */
       const r = raLenh(q, {
@@ -607,7 +635,7 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
       /* Hẹn bắt đầu: chưa đổi gì — tới Thứ Hai đó `batDauHenDenHan` bắt đầu bằng đúng đường "Ngay bây giờ" (đọc `thiTiep`). */
       Object.assign(ghi, { lopMoiId, mucTieu, ...(thiTiep ? { thiTiep } : {}) });
     } else if (chon === 'hoc_tiep') {
-      hocTiep(q, p, c, { tg, mucTieu, lopMoiId, homNay }, ghi);
+      hocTiep(q, p, quayLaiDeHocTiep(q, c, homNay, ghi, lopMoiId), { tg, mucTieu, lopMoiId, homNay }, ghi);
       /* N126 ⑫: lần thi sau — lịch thi (ngày / tháng) + kỹ năng học; nhớ để Hoàn tác trả đúng. */
       if (thiTiep) { updateCycle(q, c.id, { examDate: thiTiep }); ghi.lichThiDat = chupLichThi(c.id); }
       if (monHocTiep !== undefined && monHocTiep !== (c.mon_dang_ky ?? null)) {
@@ -653,7 +681,8 @@ export function chonBuocTiepCoHoanTac(p: Principal, cycleId: number, input: Chon
   const c0 = docLoTrinh(cycleId);
   const lopMoiId = Number(input.lopMoiId) || null;
   const ltmNgay = input.chon === 'lo_trinh_moi' && (!input.batDau || input.batDau === 'ngay');
-  if (!c0 || !(input.chon === 'hoc_tiep' && c0.lop_id || ltmNgay) || !lopMoiId || lopMoiId === c0.lop_id) return chonBuocTiep(p, cycleId, input);
+  /* N224: em ở Lưu trữ — Quay lại học đi trước (`quayLaiDeHocTiep` / Học lại), Hoàn tác theo đường thường (không chụp đổi lớp). */
+  if (!c0 || c0.em_archived || !(input.chon === 'hoc_tiep' && c0.lop_id || ltmNgay) || !lopMoiId || lopMoiId === c0.lop_id) return chonBuocTiep(p, cycleId, input);
   const conn = db();
   return tx(() => {
     const ds: DongChup[] = [...dongDaoChuyenNgay(c0.student_id, [c0.lop_id, lopMoiId].filter((x): x is number => !!x)),

@@ -19,6 +19,7 @@ import { classProgressMany, mocKetKhoa } from './schedule.ts';
 import { cuoiKhoaTheoHocVien, dongBoCheTaiFinal } from '../normal/cuoiKhoa.ts';
 import { LOI_KHAC_CHI_NHANH, dongBoTuLenh } from './loTrinhTiep.ts';
 import { batDauHenDenHan } from '../loTrinh/buocTiep.ts';
+import { chayHenQuayLai } from '../students/trangThaiHv.ts';
 import { quetLopTrong } from './xoaKetThucLop.ts';
 import { dongBoMt0 } from '../fasttrack/mt0.ts';
 import { quetDoiDenHan } from './phanCongGv.ts';
@@ -682,6 +683,8 @@ export function quetLenhDenHan(homNay = demoToday()): void {
     try { thiHanhLenhDenHan(homNay); } catch (e) { console.error('[chuyen-lop] quét khi đọc', e); }
     /* OV-13m: Lộ trình mới sau thi "Hẹn bắt đầu" tới tuần — cùng lượt quét (lỗi đã bắt trong hàm). */
     batDauHenDenHan(homNay);
+    /* N224 ⑩: hẹn Quay lại học tới tuần — cùng lượt quét (lỗi từng em đã bắt trong hàm). */
+    try { chayHenQuayLai(homNay, 3); } catch (e) { console.error('[quay-lai] quét khi đọc', e); }
     /* PC-GV-A: lịch đổi phân công GV tới tuần hiệu lực — cùng lượt quét (lỗi đã bắt trong hàm). */
     quetDoiDenHan(homNay);
     /* N83: lưới an toàn "Case chờ chuyển" (không giới hạn ngày; chỉ mục `idx_viec_han_lan`, thường 0 dòng) — đường ghi bước Case đã chuyển ngay. */

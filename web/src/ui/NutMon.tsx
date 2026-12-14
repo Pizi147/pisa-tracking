@@ -20,9 +20,10 @@ export function NutMon({ value, onChange, ariaLabel, nho, disabled, ds }: {
   return (
     <div role="group" aria-label={ariaLabel} className={`flex flex-wrap ${nho ? 'gap-1' : 'gap-1.5'}`}>
       {mon.map((m) => (
-        /* mockup V6 `.bat button[aria-pressed]`: "✓ L" — dấu ✓ trong nút; môn tắt gạch ngang (không chỉ khác màu). */
+        /* mockup V6 `.bat button[aria-pressed]`: "✓ L" — dấu ✓ trong nút. N224 ⑨ (chủ SP 15/12 đêm): bật = nền + viền nhấn + ✓ (như `NutChon`), tắt = viền đứt, không nền —
+           chữ vẫn sáng (mờ = không bấm được), không gạch ngang; nền nhấn gần nền nút thường nên tắt bỏ nền cho khác rõ. */
         <button key={m.k} type="button" aria-pressed={co.has(m.k)} disabled={disabled} title={'ten' in m ? String(m.ten) : m.nhan} onClick={() => bat(m.k)}
-          className={`btn ${nho ? 'btn-sm min-w-[40px] px-1.5 sm:min-h-[28px]' : 'min-w-[48px]'} min-h-[44px] justify-center gap-1 tabular-nums ${co.has(m.k) ? CHON : 'text-slate-500 line-through'}`}>
+          className={`btn ${nho ? 'btn-sm min-w-[40px] px-1.5 sm:min-h-[28px]' : 'min-w-[48px]'} min-h-[44px] justify-center gap-1 tabular-nums ${co.has(m.k) ? CHON : '!bg-transparent border-dashed'}`}>
           {co.has(m.k) && <span aria-hidden className="text-[12px] text-[color:var(--accent-strong)]">✓</span>}{m.nhan}
         </button>
       ))}

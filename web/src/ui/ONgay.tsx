@@ -35,9 +35,11 @@ type Props = {
   nutTrong?: boolean;
   /** `gon`: id dòng lỗi người gọi vẽ dưới ô (lưới) — nối vào `aria-describedby` (D11). */
   moTa?: string;
+  /** N224 ⑨: không dòng phụ đọc lại giá trị dưới ô (dòng lỗi vẫn có). */
+  khongPhu?: boolean;
 };
 
-export function ONgay({ kieu, value, onChange, toiThieu, toiDa, moc, catHomNay, goiY, disabled, ariaLabel, id, onBlur, invalid, gon, moTa, nutTrong }: Props) {
+export function ONgay({ kieu, value, onChange, toiThieu, toiDa, moc, catHomNay, goiY, disabled, ariaLabel, id, onBlur, invalid, gon, moTa, nutTrong, khongPhu }: Props) {
   const { homNay } = useNgayNghiepVu();
   const luat: LuatONgay = { toiThieu, toiDa, moc, catHomNay };
   const [text, setText] = useState(hienONgay(value, kieu, homNay));
@@ -57,7 +59,7 @@ export function ONgay({ kieu, value, onChange, toiThieu, toiDa, moc, catHomNay, 
     if (c.phat !== null) onChange(c.phat);
     setText(c.text); setLoi(c.loi);
   };
-  const phu = phuONgay(value, kieu, homNay);
+  const phu = khongPhu ? null : phuONgay(value, kieu, homNay);
   return (
     <span className="block min-w-0">
       <span className={`flex min-w-0 items-stretch ${nutTrong ? 'relative' : 'gap-1.5'}`}>

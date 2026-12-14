@@ -294,9 +294,16 @@ CREATE TABLE students (
   created_at TEXT NOT NULL,
   consultant_user_id INTEGER REFERENCES users(id),  -- PR-OV2a: TVV là NGƯỜI (vai consultant); consultant_name giữ để đọc
   -- OV-10b: liên hệ, không bắt buộc (không tính Thiếu thông tin); chỉ nhập ở hồ sơ HV + Sửa cả lớp
-  phone TEXT, parent_name TEXT, parent_relation TEXT, parent_phone TEXT
+  phone TEXT, parent_name TEXT, parent_relation TEXT, parent_phone TEXT,
+  -- N224 ⑩: hẹn Quay lại học tới tuần (Thứ Hai; NULL = không hẹn) + JSON đầu vào đã kiểm; khớp migrate/prN224.ts
+  hen_quay_lai_tuan TEXT, hen_quay_lai TEXT
 );
 CREATE INDEX idx_student_name ON students(normalized_name);
+CREATE INDEX idx_student_hen_quay_lai ON students(hen_quay_lai_tuan) WHERE hen_quay_lai_tuan IS NOT NULL;
+CREATE TRIGGER trg_hen_quay_lai_het AFTER UPDATE OF status ON students WHEN NEW.status = 'active' AND NEW.hen_quay_lai IS NOT NULL
+BEGIN
+  UPDATE students SET hen_quay_lai_tuan = NULL, hen_quay_lai = NULL WHERE id = NEW.id;
+END;
 CREATE INDEX idx_student_consultant ON students(consultant_user_id);
 -- GIAM-DOC-0611h: Case theo chi nhánh của em (listCases quyền chi nhánh) — không quét cả bảng.
 CREATE INDEX idx_student_branch ON students(branch_id);

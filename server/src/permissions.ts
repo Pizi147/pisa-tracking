@@ -5,6 +5,7 @@ import { forbidden } from './util.ts';
 import { coKhoa, coNho, datNho, nho, nhoTheoBang } from './platform/nguCanhRequest.ts';
 import { nhoThamChieu, thamChieuNhoDuoc } from './platform/mocHeThong.ts';
 import { laNguoiGiuO, tuanThiCuaO } from './worklist/scoreDebt.ts';
+import { docViecCuoi, loaiHoanTac, type LoaiHoanTac } from './students/tamDung.ts';
 
 /**
  * Quyền = Permission của role × Phạm vi chi nhánh của CHÍNH grant đó × Phân công lớp/kỹ năng.
@@ -1090,6 +1091,55 @@ export function coQuyenBuocTiep(p: Principal, studentId: number): boolean {
 export function coQuyenBuocTiepCtx(p: Principal, ctx: Ctx): boolean {
   return can(p, PERMISSIONS.CYCLE_EDIT, ctx)
     || can({ ...p, grants: p.grants.filter(grantPhiaTvv) }, PERMISSIONS.STUDENT_EDIT_MORE, ctx);
+}
+
+/**
+ * N224 (chủ SP 15/12): NHÓM XỬ LÝ LƯU TRỮ — Quản trị · Head · GĐCN (`cycle.edit`) · Lead TVV · TVV · CX (`coQuyenBuocTiep`) · Admin chi nhánh của em.
+ * Ai trong nhóm cũng làm đủ và như nhau với em Tạm dừng lẫn Kết thúc học: Quay lại học mọi hướng, Tạm dừng ↔ Kết thúc học, Học lại và Hoàn tác của chúng.
+ * MỘT hàm cho cờ web (hồ sơ, Lưu trữ, ⋯ dòng), API một em và hàng loạt.
+ */
+export const nhomXuLy = (p: Principal, studentId: number): boolean => coQuyenBuocTiep(p, studentId) || laAdminCua(p, { studentId });
+/** N224: đổi trạng thái học (Tạm dừng · Kết thúc học · Quay lại học về lớp cũ · Hoàn tác) — nhóm xử lý, hoặc GV có `student.edit` với em (④ giữ luật cũ OV-11d). */
+export const quyenTrangThai = (p: Principal, studentId: number): boolean => nhomXuLy(p, studentId) || can(p, PERMISSIONS.STUDENT_EDIT, { studentId });
+/**
+ * N224 ⑦ (bấm nhầm, chủ SP): ai HOÀN TÁC được Tạm dừng · Kết thúc học · Quay lại học — nhóm xử lý Lưu trữ, hoặc CHÍNH người đã làm (`c.actor`) khi vẫn còn cổng
+ * lúc làm; GV không hoàn tác việc người khác làm. MỘT hàm cho cờ web (dòng Lưu trữ, hồ sơ) và API. `lopKt`: lớp của ghi danh lần Kết thúc đóng (chỉ gọi khi cần).
+ */
+export function quyenHoanTac(p: Principal, studentId: number, loai: 'tam_dung' | 'ket_thuc' | 'quay_lai', c: { action: string; actor: number | null; after: any }, lopKt: () => number[]): boolean {
+  if (nhomXuLy(p, studentId)) return true;
+  if (c.actor !== p.userId) return false;
+  if (loai === 'ket_thuc') return lopKt().some((id) => can(p, PERMISSIONS.STUDENT_EDIT, { classId: id }));
+  if (c.action === 'student.rejoin' && (c.after?.lopMoi || c.after?.moi?.loTrinhId)) return false;   // lớp mới / lộ trình mới: chỉ nhóm xử lý làm (và gỡ)
+  return can(p, PERMISSIONS.STUDENT_EDIT, { studentId });
+}
+/** N224 ⑦: cờ nút "Hoàn tác" cố định (dòng Lưu trữ, hồ sơ) từ cột `viec_tt_cuoi` (`VIEC_CUOI_SQL`) đã đọc trong câu của nơi gọi — không thêm câu. `lopCua`: ghi danh → lớp. */
+export function hoanTacDuoc(p: Principal, s: { id: number; status: string; viec_tt_cuoi?: string | null }, lopCua: (ghiDanhId: number) => number | undefined): LoaiHoanTac | null {
+  const c = docViecCuoi(s.viec_tt_cuoi);
+  const loai = loaiHoanTac(s.status, c);
+  if (!loai || !c) return null;
+  const lopKt = () => (c.after?.ghiDanhDong ?? []).map((e: { id: number }) => lopCua(e.id)).filter((x: number | undefined): x is number => x != null);
+  return quyenHoanTac(p, s.id, loai, c, lopKt) ? loai : null;
+}
+/**
+ * N224: Bước tiếp sau thi theo vai — QL / phía TVV (`coQuyenBuocTiep`); em ở Lưu trữ thêm Admin chi nhánh (nhóm xử lý). `luuTru` không truyền → đọc em
+ * (một câu, chỉ khi người xem là Admin của em).
+ */
+export function coQuyenBuocTiepEm(p: Principal, studentId: number, luuTru?: boolean): boolean {
+  if (coQuyenBuocTiep(p, studentId)) return true;
+  if (!laAdminCua(p, { studentId })) return false;
+  return luuTru ?? !!(db().prepare('SELECT archived_at FROM students WHERE id = ?').get(studentId) as any)?.archived_at;
+}
+/**
+ * N224: người làm của nhóm xử lý — ai không có `cycle.edit` (phía TVV, Admin) nhận grant TẠM các quyền mà hàm một em đòi (Học lại, chuyển lớp khi Quay lại học,
+ * Kết thúc / Lưu trữ), cùng phạm vi grant gốc, chỉ trong lần gọi này. Nhật ký vẫn ghi đúng người bấm. Ngoài nhóm → 403.
+ */
+export function quyenTamXuLy(p: Principal, studentId: number, loi = 'Chỉ người xử lý Lưu trữ (Head, GĐCN, Admin, Lead TVV, TVV, CX) làm được việc này.'): Principal {
+  if (can(p, PERMISSIONS.CYCLE_EDIT, { studentId })) return p;
+  const g = p.grants.find((x) => (grantPhiaTvv(x) && can({ ...p, grants: [x] }, PERMISSIONS.STUDENT_EDIT_MORE, { studentId }))
+    || (x.roleKey === 'office_admin' && grantCovers(x, { studentId })));
+  if (!g) throw forbidden(loi);
+  const quyen = new Set<string>([PERMISSIONS.CYCLE_EDIT, PERMISSIONS.CLASS_EDIT, PERMISSIONS.STUDENT_EDIT, PERMISSIONS.STUDENT_EDIT_MORE]);
+  return { ...p, grants: [...p.grants, { ...g, id: -1, roleKey: 'xu_ly_luu_tru', roleName: 'Xử lý Lưu trữ', permissions: quyen }] };
 }
 
 /**

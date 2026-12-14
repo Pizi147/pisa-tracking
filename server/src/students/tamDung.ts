@@ -5,7 +5,39 @@ import { CO_DIEM_SQL, LUA_CHON_SAU_THI } from '../../../shared/domain/index.ts';
 import { MOC_N199_SQL } from '../fasttrack/mocN199.ts';
 
 /** PR-Dọn (Task 9b): dòng `students` của một em, nhớ trong request GET — hồ sơ HV đọc ba lần (đầu hồ sơ, bảng kỹ năng, khối lớp học). */
-export const dongHocVien = (id: number): any => nho(`hv:${id}`, () => db().prepare('SELECT * FROM students WHERE id = ?').get(id) ?? null);
+/* N224 ⑦: `viec_tt_cuoi` = việc trạng thái cuối (`VIEC_CUOI_SQL`) tính trong câu này — cờ Hoàn tác của hồ sơ không thêm câu. */
+export const dongHocVien = (id: number): any => nho(`hv:${id}`, () => db().prepare(`SELECT s.*, ${VIEC_CUOI_SQL('s.id')} AS viec_tt_cuoi FROM students s WHERE s.id = ?`).get(id) ?? null);
+
+/**
+ * N224 ⑦ (bấm nhầm, chủ SP): VIỆC TRẠNG THÁI CUỐI của em (nhật ký `student.status` / Học lại / Hoàn tác / chuyển lớp) thành MỘT cột JSON trong câu đang đọc
+ * (`dongHocVien`, danh sách Lưu trữ) hoặc câu riêng (`viecTrangThaiCuoi`). Đọc lại bằng `docViecCuoi`.
+ */
+/** Hành động đổi trạng thái học (dòng cuối quyết định Hoàn tác). */
+export const HANH_DONG_TRANG_THAI = `'student.status', 'student.rejoin', 'student.rejoin_undo', 'student.finish_undo', 'student.pause_undo', 'student.resume_undo', 'student.transfer'`;
+export const VIEC_CUOI_SQL = (sid: string) => `(SELECT json_array(a_.action, a_.actor_user_id, a_.before_json, a_.after_json, a_.created_at) FROM audit_logs a_
+  WHERE a_.entity_type = 'student' AND a_.entity_id = ${sid} AND a_.action IN (${HANH_DONG_TRANG_THAI}) ORDER BY a_.id DESC LIMIT 1)`;
+export type ViecCuoi = { action: string; actor: number | null; before: any; after: any; luc: string };
+export function docViecCuoi(j: string | null | undefined): ViecCuoi | null {
+  if (!j) return null;
+  try {
+    const [action, actor, b, a, luc] = JSON.parse(j) as [string, number | null, string | null, string | null, string];
+    return { action, actor: actor ?? null, before: JSON.parse(b ?? 'null'), after: JSON.parse(a ?? 'null'), luc };
+  } catch { return null; }
+}
+export type LoaiHoanTac = 'tam_dung' | 'ket_thuc' | 'quay_lai';
+/**
+ * Nút Hoàn tác CỐ ĐỊNH (dòng Lưu trữ, hồ sơ — không giới hạn giờ): việc cuối còn đảo được bằng `hoanTacTamDung` / `hoanTacKetThuc` / `hoanTacQuayLai` (cùng điều kiện
+ * 409 của chúng). Không cho: việc cuối đã là một lần Hoàn tác, chuyển lớp, việc của Bước tiếp (hoàn tác ở panel Bước tiếp). Quyền: `quyenHoanTac`. Không đọc DB.
+ */
+export function loaiHoanTac(status: string, c: ViecCuoi | null): LoaiHoanTac | null {
+  const a = c?.after; const b = c?.before;
+  if (!c || c.action.endsWith('_undo') || a?.buocTiep) return null;
+  if (c.action === 'student.rejoin') return status === 'active' && a?.quayLai ? 'quay_lai' : null;
+  if (c.action !== 'student.status' || a?.status !== status) return null;
+  if (status === 'inactive') return a.tuKetThuc || (b?.status === 'active' && Array.isArray(a.ghiDanhDung)) ? 'tam_dung' : null;
+  if (status === 'finished') return Array.isArray(a.ghiDanhDong) ? 'ket_thuc' : null;
+  return b?.status === 'inactive' ? 'quay_lai' : null;
+}
 
 /**
  * PR-S6F-a (Q2): MỘT điều kiện SQL "em ĐANG HỌC" cho nợ điểm và các số tính cho giáo viên — Tạm dừng, Kết thúc học, đã lưu trữ đều

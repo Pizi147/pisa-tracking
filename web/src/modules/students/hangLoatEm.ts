@@ -1,4 +1,5 @@
-import { api } from '../../lib/api.ts';
+import { api, invalidate } from '../../lib/api.ts';
+import { t } from '@shared/i18n/index.ts';
 import { LO_HANG_LOAT_EM, LO_XOA_EM, VIEC_NGUOC, chiaLo, type KetQuaHangLoat, type ViecHangLoat } from '@shared/domain/index.ts';
 
 /**
@@ -35,4 +36,25 @@ export async function chayHangLoat(
  */
 export async function hoanTacHangLoat(viec: Exclude<ViecHangLoat, 'xoa'>, ids: number[]): Promise<KetQuaHangLoat> {
   return chayHangLoat(VIEC_NGUOC[viec], ids, {});
+}
+
+export type LoaiHoanTac = 'tam_dung' | 'ket_thuc' | 'quay_lai';
+export const NHAN_HOAN_TAC: Record<LoaiHoanTac, string> = {
+  tam_dung: t('Hoàn tác Tạm dừng'), ket_thuc: t('Hoàn tác Kết thúc học'), quay_lai: t('Hoàn tác Quay lại học'),
+};
+/**
+ * N224 ⑦ (bấm nhầm, chủ SP): nút "Hoàn tác" CỐ ĐỊNH (dòng Lưu trữ, hồ sơ — không giới hạn giờ) — cùng đường máy chủ với toast Hoàn tác (`hoanTacTamDung` ·
+ * `hoanTacKetThuc` · `hoanTacQuayLai`). Lỗi → ném (câu máy chủ). Trả câu cảnh báo nếu quyết định chuyển lớp huỷ cùng lần không trả lại được.
+ */
+export async function hoanTacTrangThai(id: number, loai: LoaiHoanTac): Promise<string | null> {
+  let canhBao: string | null = null;
+  if (loai === 'ket_thuc') {
+    const r = await hoanTacHangLoat('ket-thuc', [id]);
+    if (r.failed.length) throw new Error(r.failed[0].message);
+    canhBao = r.canhBao?.[0]?.message ?? null;
+  } else {
+    canhBao = (await api.post<{ canhBao?: string }>(`/students/${id}/${loai === 'tam_dung' ? 'hoan-tac-tam-dung' : 'hoan-tac-quay-lai'}`, {}))?.canhBao ?? null;
+  }
+  for (const k of ['/students', '/hoc-vien-lop', '/classes', '/my-work']) invalidate(k);
+  return canhBao;
 }
