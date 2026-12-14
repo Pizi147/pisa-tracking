@@ -131,7 +131,7 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
       case 'chua': return <SoBam n={s.chuaLam} nhan={t('{ai}: {n} việc chưa làm', { ai, n: s.chuaLam })} onClick={() => moPanel(h, d.vai, 'chua')} />;
       case 'qh': return <SoBam n={s.quaHan} do nhan={t('{ai}: {n} việc quá hạn', { ai, n: s.quaHan })} onClick={() => moPanel(h, d.vai, 'qh')} />;
       /* % + phân số mờ dưới trong CÙNG ô (mockup `.pt-o`); bấm % không có — số trễ mở qua tab Trễ của panel người. */
-      case 'pt': { const p = ptChu(s); return p == null ? GACH : <span className="inline-grid leading-tight tabular-nums"><span className="font-semibold text-[color:var(--text)]">{p}</span><small className="text-xs text-[color:var(--text-faint)]">{s.tre}/{s.denHan}</small></span>; }
+      case 'pt': { const p = ptChu(s); return p == null ? GACH : <span className="inline-grid leading-tight tabular-nums"><span className="font-semibold text-[color:var(--text)]">{p}</span>{!dienThoai && <small className="text-xs text-[color:var(--text-faint)]">{s.tre}/{s.denHan}</small>}</span>; }
       default: {
         const k = c.key as NhomViec;
         return <SoNhom x={s.nhom[k]} nhan={`${ai} · ${NHOM_VIEC_LABEL[k]}`} onClick={() => moPanel(h, d.vai, 'chua', k)} />;
@@ -145,7 +145,7 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
       <OBang c={cot[0]}>
         <span className="inline-flex items-center gap-1.5"><span aria-hidden className="inline-block w-5" />
           <span className="grid leading-tight"><span className="font-semibold italic text-[color:var(--text-dim)]">{t('Chưa có người giữ')}</span>
-            <span className="text-xs text-[color:var(--text-faint)]" data-phu-odiem="">{t('chưa phân công — Head giao người')}</span></span></span>
+            <span className="whitespace-nowrap text-xs text-[color:var(--text-faint)]" data-phu-odiem="">{t('chưa phân công — Head giao người')}</span></span></span>
       </OBang>
       <OBang c={cot[1]} />
       {NHOM_VIEC.map((k, i) => <OBang key={k} c={cot[2 + i]}><SoNhom x={cg.nhom[k]} nhan={`${t('Chưa có người giữ')} · ${NHOM_VIEC_LABEL[k]}`} onClick={() => moChuaGiu('chua', k)} /></OBang>)}
