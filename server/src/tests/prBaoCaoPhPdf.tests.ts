@@ -105,6 +105,31 @@ export async function runPrBaoCaoPhPdfTests(t: { check: any; checkAsync: any; as
     }
   });
 
+  await checkAsync('N232 · ô song ngữ "Anh\\n\\nViệt": PDF có MỘT dòng trống (không dồn dòng); Excel Báo cáo PH ô wrapText + hàng cao theo số dòng, chữ giữ \\n\\n', async () => {
+    const lib: any = await import('pdf-lib');
+    const fontkit: any = (await import('@pdf-lib/fontkit')).default;
+    const { dungPdfBaoCao } = await import('../../../shared/domain/pdfBaoCaoPh.ts');
+    const thu = path.resolve('web/src/assets/quicksand');
+    const phong = { r: fs.readFileSync(path.join(thu, 'Quicksand-Regular.ttf')), b: fs.readFileSync(path.join(thu, 'Quicksand-Bold.ttf')) };
+    const mau = (chu: string) => ({ ft: false, diaChi: null, soDienThoai: null, hocVien: 'An', lop: 'CP ELE 01',
+      phan: [{ khoa: 'chung', ngan: 'C', gv: 'GV', chu, diem: null, nhom: [] }] });
+    /* 120 đoạn ngắn: "\n" một lần = 120 dòng; "\n\n" = 240 dòng → nhiều trang hơn (trước N232 "\n\n" chỉ xuống một dòng → bằng nhau). */
+    const trang = async (chu: string) => (await lib.PDFDocument.load(await dungPdfBaoCao(lib, fontkit, phong, mau(chu) as any))).getPageCount();
+    const [mot, hai] = [await trang('Good.\n'.repeat(120)), await trang('Good.\n\n'.repeat(120))];
+    assert(hai > mot, `"\\n\\n" phải thêm dòng trống: ${mot} trang / ${hai} trang`);
+    const XLSX: any = await import('xlsx');
+    const { unzipSync, strFromU8 } = await import('fflate');
+    const { dungXlsxSheet } = await import('../../../shared/xlsxSheet.ts');
+    const chu = `${'Good progress in speaking this month. '.repeat(3)}\n\nViệt: tiến bộ tốt.`;
+    const z = unzipSync(dungXlsxSheet(XLSX.default ?? XLSX, [{ ten: 'CP', aoa: [['CP', 'An'], ['Nhận xét chung (General comment):', chu]] }], true));
+    const kieu = strFromU8(z['xl/styles.xml']), ws = strFromU8(z['xl/worksheets/sheet1.xml']);
+    assert(/<cellXfs[\s\S]*wrapText="1"[\s\S]*<\/cellXfs>/.test(kieu), `styles thiếu wrapText: ${kieu.slice(0, 400)}`);
+    const ht = Number(/<row r="2"[^>]*\sht="([\d.]+)"/.exec(ws)?.[1]);
+    assert(ht >= 15 * 5 && ws.includes('\n\nViệt: tiến bộ tốt.'), `hàng 2 cao ${ht}pt / chữ mất \\n\\n`);
+    const thuong = strFromU8(unzipSync(dungXlsxSheet(XLSX.default ?? XLSX, [{ ten: 'S', aoa: [['a'], ['b']] }]))['xl/styles.xml']);
+    assert(!thuong.includes('wrapText'), 'xuất Excel khác (không xuong) không được đổi kiểu ô');
+  });
+
   await checkAsync('PDF-6 · tên tệp từng HV có đợt (U05): "{Lớp} - {Tên} - {Đợt}.pdf"; ký tự cấm bị lọc; trùng tên → (2), (3)', async () => {
     const { tenTepPdf } = await import('../../../shared/domain/pdfBaoCaoPh.ts');
     const co: Record<string, unknown> = {};

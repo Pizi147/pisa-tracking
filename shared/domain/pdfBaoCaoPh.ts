@@ -88,7 +88,7 @@ export async function dungPdfBaoCao(lib: typeof PdfLib, fontkit: unknown, phong:
       for (const phan of c.t.split(/(\s+)/)) {
         if (!phan) continue;
         if (/^\s+$/.test(phan)) {
-          if (phan.includes('\n')) { day(); continue; }
+          if (phan.includes('\n')) { for (const _ of phan.match(/\n/g)!) day(); continue; }   // N232: "\n\n" = một dòng trống (Anh / Việt)
           if (cur.length) { const sp = { ...c, t: ' ' }; cur.push(sp); w += rong(sp); }
           continue;
         }

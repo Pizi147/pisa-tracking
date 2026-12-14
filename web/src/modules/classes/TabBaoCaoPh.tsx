@@ -118,7 +118,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
   }, [chonKey]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* "Không ghi điểm" lúc xuất (chủ SP 28/11): bỏ tick → tệp xuất không có điểm (mọi em, mọi phần). */
   const [ghiDiem, setGhiDiem] = useState(true);
-  /* N120 (chủ SP 02/12): xuất MẶC ĐỊNH bản dịch Việt; tick "Bản gốc tiếng Anh" → giữ chữ GV viết. */
+  /* N232 (chủ SP 15/12): xuất MẶC ĐỊNH Anh + Việt; tick "Chỉ tiếng Anh" → giữ chữ GV viết. */
   const [banGoc, setBanGoc] = useState(false);
   /* Xuất Excel (PR b) / PDF (BCPH-PDF): `null` = không đang xuất · "xlsx:0" = cả lớp · "pdf:{id em}". File = ảnh lúc bấm; không đánh dấu "đã xuất". */
   const [dangXuat, setDangXuat] = useState<string | null>(null);
@@ -610,13 +610,13 @@ async function taiBc(kieu: KieuXuat, lopId: number, dot: string, emId: number | 
   const { taiPdfBaoCaoPh } = await import('./xuatPdfBaoCaoPh.ts');
   return taiPdfBaoCaoPh(lopId, dot, emId, tienDo, tuy);
 }
-/** Thông báo sau khi tạo tệp — N120: đoạn chưa dịch được (tắt dịch / hết lượt / lỗi) giữ bản gốc, nói rõ số đoạn. */
-export const chuDaTao = (r: DaTao) => t('Đã tạo {tep}', { tep: r.tep }) + (r.chuaDich ? ` · ${t('{n} đoạn chưa dịch được, giữ bản gốc', { n: r.chuaDich })}` : '');
-/** N120: ô "Bản gốc tiếng Anh" cạnh "Ghi điểm" ở mọi chỗ xuất Báo cáo PH — bỏ tick (mặc định) = bản dịch Việt. */
+/** Thông báo sau khi tạo tệp — N120 / N232: đoạn chưa dịch được (tắt dịch / hết lượt / lỗi) chỉ có bản Anh, nói rõ số đoạn. */
+export const chuDaTao = (r: DaTao) => t('Đã tạo {tep}', { tep: r.tep }) + (r.chuaDich ? ` · ${t('{n} đoạn chưa dịch được, chỉ có tiếng Anh', { n: r.chuaDich })}` : '');
+/** N120 / N232: ô "Chỉ tiếng Anh" cạnh "Ghi điểm" ở mọi chỗ xuất Báo cáo PH — bỏ tick (mặc định) = Anh + dòng trống + Việt. */
 export function OBanGoc({ banGoc, onDoi }: { banGoc: boolean; onDoi: (v: boolean) => void }) {
   return (
     <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 text-[13px] text-slate-300 sm:min-h-0">
-      <input type="checkbox" className="h-4 w-4" checked={banGoc} onChange={(ev) => onDoi(ev.target.checked)} />{t('Bản gốc tiếng Anh')}
+      <input type="checkbox" className="h-4 w-4" checked={banGoc} onChange={(ev) => onDoi(ev.target.checked)} />{t('Chỉ tiếng Anh')}
     </label>
   );
 }
@@ -626,10 +626,10 @@ const chuDangXuat = (kieu: KieuXuat, td: [number, number] | null) =>
 
 /** Tải Excel báo cáo PH một lớp (`emId` null) / một em — trả tên tệp. Dùng ở tab và việc Admin ở Công việc. */
 export async function taiBaoCaoPh(lopId: number, dot: string, emId: number | null, tuy: TuyXuat): Promise<DaTao> {
-  /* N120: `&goc=1` (ô "Bản gốc tiếng Anh") — mặc định máy chủ trả chữ đã dịch Việt. */
+  /* N232: `&goc=1` (ô "Chỉ tiếng Anh") — mặc định máy chủ trả Anh + Việt. */
   const r = await api.get<{ sheets: SheetXuat[]; tenTep: string; chuaDich?: number }>(
     `/classes/${lopId}/bao-cao-ph/xuat?dot=${encodeURIComponent(dot)}${emId ? `&em=${emId}` : ''}${tuy.ghiDiem ? '' : '&diem=0'}${tuy.banGoc ? '&goc=1' : ''}`);
-  await taiXlsx(r.sheets, r.tenTep);
+  await taiXlsx(r.sheets, r.tenTep, true);
   return { tep: r.tenTep, chuaDich: r.chuaDich ?? 0 };
 }
 

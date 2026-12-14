@@ -12,7 +12,7 @@ import urlDam from '../../assets/quicksand/Quicksand-Bold.ttf?url';
 export async function taiPdfBaoCaoPh(lopId: number, dot: string, emId: number | null, tienDo: ((i: number, n: number) => void) | undefined,
   tuy: { ghiDiem: boolean; banGoc: boolean }): Promise<{ tep: string; chuaDich: number }> {
   const [r, lib, fontkit, { dungPdfBaoCao, tenTepPdf, sachTenTep: sach }, r1, r2] = await Promise.all([
-    /* N120: `&goc=1` (ô "Bản gốc tiếng Anh") — mặc định máy chủ trả chữ đã dịch Việt. */
+    /* N232: `&goc=1` (ô "Chỉ tiếng Anh") — mặc định máy chủ trả Anh + Việt. */
     api.get<{ ds: BaoCaoPdf[]; lop: string; nhanDot: string; chuaDich?: number }>(
       `/classes/${lopId}/bao-cao-ph/xuat?kieu=pdf&dot=${encodeURIComponent(dot)}${emId ? `&em=${emId}` : ''}${tuy.ghiDiem ? '' : '&diem=0'}${tuy.banGoc ? '&goc=1' : ''}`),
     import('pdf-lib'), import('@pdf-lib/fontkit'), import('@shared/domain/pdfBaoCaoPh.ts'),
