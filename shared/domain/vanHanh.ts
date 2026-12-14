@@ -10,10 +10,10 @@ export type VaiVh = (typeof VAI_VH)[number];
 /** N234 PR-B: số của một nhóm việc (`NHOM_VIEC`) — `chua` = việc chưa xong theo khung (hạn trong khung + quá hạn từ trước khung còn mở), `quaHan` = phần đã qua hạn. */
 export type SoNhomVh = { chua: number; quaHan: number };
 /**
- * Số thô của một (người, vai). `dung` · `muon` · `chua` = dòng sổ có hạn TRONG khung (`chua` = quá hạn trong khung); `ngayTre` = Σ ngày trễ của muộn + chưa;
+ * Số thô của một (người, vai). `dung` · `muon` · `chua` = dòng sổ có hạn TRONG khung (`chua` = quá hạn trong khung);
  * `quaHan` = mọi việc quá hạn còn mở (không theo khung); `nhom` = chưa làm / quá hạn theo 5 nhóm việc.
  */
-export type SoVh = { dung: number; muon: number; chua: number; ngayTre: number; quaHan: number; nhom: Record<NhomViec, SoNhomVh> };
+export type SoVh = { dung: number; muon: number; chua: number; quaHan: number; nhom: Record<NhomViec, SoNhomVh> };
 /** `laGv`: có vai giáo viên — tên là link hồ sơ GV (hồ sơ chỉ mở cho GV); người khác tên chữ thường. */
 export type HangVh = { id: number; ten: string; laGv: boolean; vai: Partial<Record<VaiVh, SoVh>> };
 export type BangVanHanhKq = {
@@ -48,16 +48,14 @@ export const nhomVh = (loai: string, kieu: string): NhomViec => (loai === 'bai' 
 export function gopVh(h: Pick<HangVh, 'vai'>, loc: VaiVh | null = null): SoVhGop | null {
   const ds = (Object.entries(h.vai) as [VaiVh, SoVh][]).filter(([v]) => !loc || v === loc).map(([, s]) => s);
   if (!ds.length) return null;
-  const s = ds.reduce((a, x) => ({ dung: a.dung + x.dung, muon: a.muon + x.muon, chua: a.chua + x.chua, ngayTre: a.ngayTre + x.ngayTre, quaHan: a.quaHan + x.quaHan,
+  const s = ds.reduce((a, x) => ({ dung: a.dung + x.dung, muon: a.muon + x.muon, chua: a.chua + x.chua, quaHan: a.quaHan + x.quaHan,
     nhom: Object.fromEntries(NHOM_VIEC.map((k) => [k, { chua: a.nhom[k].chua + (x.nhom?.[k]?.chua ?? 0), quaHan: a.nhom[k].quaHan + (x.nhom?.[k]?.quaHan ?? 0) }])) as Record<NhomViec, SoNhomVh> }),
-  { dung: 0, muon: 0, chua: 0, ngayTre: 0, quaHan: 0, nhom: nhomRong() } as SoVh);
+  { dung: 0, muon: 0, chua: 0, quaHan: 0, nhom: nhomRong() } as SoVh);
   return { ...s, tre: s.muon + s.chua, xong: s.dung + s.muon, denHan: s.dung + s.muon + s.chua, chuaLam: NHOM_VIEC.reduce((a, k) => a + s.nhom[k].chua, 0) };
 }
 /** % quá hạn (N234 ③, đặc tả mục 5): (làm muộn + đang quá hạn, hạn trong khung) ÷ việc tới hạn trong khung; không có việc tới hạn → null ("—"). */
 export const ptQuaHan = (s: Pick<SoVhGop, 'tre' | 'denHan'>): number | null => (s.denHan ? s.tre / s.denHan : null);
 
-/** Ngày trễ TB (N122 ②): Σ ngày trễ ÷ số lần trễ; không trễ → null. */
-export const ngayTreTb = (s: Pick<SoVhGop, 'ngayTre' | 'tre'>): number | null => (s.tre ? s.ngayTre / s.tre : null);
 /** Một số lẻ, dấu phẩy ("3,8"). */
 export const so1Phay = (x: number): string => x.toFixed(1).replace('.', ',');   // band-ok: ngày trễ TB, không phải band
 /** Vai của người theo thứ tự cột (vai có trong sổ). */

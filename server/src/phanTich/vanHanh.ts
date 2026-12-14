@@ -46,8 +46,6 @@ export function bangVanHanh(p: Principal, f: LocVh): BangVanHanhKq {
   lamMoiViec(cns, homNay);   // ghi lại sổ việc nếu có lần ghi mới — TRƯỚC câu đọc (như tab Giáo viên)
   const rows = db().prepare(`SELECT nguoi, chi_nhanh, loai, kieu,
       SUM(trong AND tt = 'dung') AS dung, SUM(trong AND tt = 'muon') AS muon, SUM(trong AND tt = 'chua') AS chua,
-      SUM(CASE WHEN trong AND tt = 'muon' THEN julianday(substr(xong_luc, 1, 10)) - julianday(substr(han, 1, 10))
-               WHEN trong AND tt = 'chua' THEN julianday(?1) - julianday(substr(han, 1, 10)) ELSE 0 END) AS ngay,
       SUM(tt = 'chua') AS qua_han, SUM(tt IN ('chua', 'toi')) AS chua_lam
     FROM (SELECT n.nguoi, n.chi_nhanh, n.loai, n.kieu, n.han, n.xong_luc, ${TT_SQL} AS tt, (n.han BETWEEN ?4 AND ?5) AS trong FROM nghia_vu n WHERE ${DK_SQL})
     GROUP BY nguoi, chi_nhanh, loai, kieu`).all(homNay, MOC_TINH_TRE.ngay, JSON.stringify(cns), f.tu, f.den) as any[];
@@ -60,8 +58,8 @@ export function bangVanHanh(p: Principal, f: LocVh): BangVanHanhKq {
     const u = ai.get(r.nguoi);
     const h = hang.get(r.nguoi) ?? hang.set(r.nguoi, { id: r.nguoi, ten: u?.ten ?? '', laGv: !!u?.moi.has('GV'), vai: {} }).get(r.nguoi)!;
     const v = vaiCua(ai, r.nguoi, r.chi_nhanh, r.loai, r.kieu);
-    const s: SoVh = h.vai[v] ?? (h.vai[v] = { dung: 0, muon: 0, chua: 0, ngayTre: 0, quaHan: 0, nhom: nhomRong() });
-    s.dung += r.dung; s.muon += r.muon; s.chua += r.chua; s.ngayTre += Math.round(r.ngay); s.quaHan += r.qua_han;
+    const s: SoVh = h.vai[v] ?? (h.vai[v] = { dung: 0, muon: 0, chua: 0, quaHan: 0, nhom: nhomRong() });
+    s.dung += r.dung; s.muon += r.muon; s.chua += r.chua; s.quaHan += r.qua_han;
     s.nhom[k].chua += r.chua_lam; s.nhom[k].quaHan += r.qua_han;
   }
   /* N234 PR-B: người có việc chưa làm trong khung (kể cả chưa tới hạn) cũng có dòng — bảng đếm việc đang tồn; người không còn số nào thì bỏ. */

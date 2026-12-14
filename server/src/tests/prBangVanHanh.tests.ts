@@ -26,23 +26,20 @@ export async function runPrBangVanHanhTests(t: YThucTestKit) {
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { return fn(); } finally { conn.exec('ROLLBACK'); } };
   const loi = (fn: () => unknown) => { try { fn(); return null; } catch (e: any) { return e?.status ?? e?.statusCode ?? 500; } };
   const MB = (conn.prepare(`SELECT id FROM branches WHERE code = 'MB'`).get() as any).id as number;
-  const ngayCach = (a: string, b: string) => Math.round((Date.parse(`${b.slice(0, 10)}T00:00:00Z`) - Date.parse(`${a.slice(0, 10)}T00:00:00Z`)) / 86_400_000);
 
   /** Tính lại bằng `trangThai` từ chính các dòng sổ (một dòng một lần) — tổng theo người (cộng mọi vai). */
   const tinhTay = (cns: number[], tu: string, den: string) => {
     const rows = conn.prepare(`SELECT * FROM nghia_vu WHERE khong_tinh IS NULL AND chi_nhanh IN (SELECT value FROM json_each(?))
         AND (han BETWEEN ? AND ? OR (xong_luc IS NULL AND han < ?))`).all(JSON.stringify(cns), tu, den, homNay) as any[];
-    const out = new Map<number | null, { dung: number; muon: number; chua: number; ngayTre: number; quaHan: number }>();
+    const out = new Map<number | null, { dung: number; muon: number; chua: number; quaHan: number }>();
     for (const r of rows) {
       const tt = dem.trangThai({ han: r.han, hanGoc: r.han_goc, tuan: r.tuan, xongLuc: r.xong_luc }, homNay);
-      const x = out.get(r.nguoi) ?? out.set(r.nguoi, { dung: 0, muon: 0, chua: 0, ngayTre: 0, quaHan: 0 }).get(r.nguoi)!;   // N234 PR-B: người chỉ có việc chưa tới hạn vẫn có dòng
+      const x = out.get(r.nguoi) ?? out.set(r.nguoi, { dung: 0, muon: 0, chua: 0, quaHan: 0 }).get(r.nguoi)!;   // N234 PR-B: người chỉ có việc chưa tới hạn vẫn có dòng
       if (tt === 'chua-toi') continue;
       const trong = r.han >= tu && r.han <= den;
       if (tt === 'chua') x.quaHan += 1;
       if (!trong) continue;
       x[tt as 'dung' | 'muon' | 'chua'] += 1;
-      if (tt === 'muon') x.ngayTre += ngayCach(r.han, r.xong_luc);
-      if (tt === 'chua') x.ngayTre += ngayCach(r.han, homNay);
     }
     return out;
   };
@@ -55,7 +52,7 @@ export async function runPrBangVanHanhTests(t: YThucTestKit) {
       assert(kq.hang.length > 0, 'seed MB phải có người trong sổ');
       for (const h of kq.hang) {
         const a = tongNguoi(h), b = tay.get(h.id)!;
-        assert(b && a.dung === b.dung && a.muon === b.muon && a.chua === b.chua && a.quaHan === b.quaHan && a.ngayTre === b.ngayTre,
+        assert(b && a.dung === b.dung && a.muon === b.muon && a.chua === b.chua && a.quaHan === b.quaHan,
           `${h.ten}: bảng ${JSON.stringify(a)} ≠ sổ ${JSON.stringify(b)}`);
       }
       const coSo = [...tay].filter(([id]) => id != null).length;   // N234 PR-B: mọi người có dòng sổ trong khung (cả việc chưa tới hạn)
@@ -82,7 +79,6 @@ export async function runPrBangVanHanhTests(t: YThucTestKit) {
     const h = kq.hang.find((x: any) => x.id === gv);
     const s = d.gopVh(h);
     assert(s.dung === 1 && s.muon === 1 && s.chua === 1 && s.tre === 2 && s.xong === 2 && s.denHan === 3, `số: ${JSON.stringify(s)}`);
-    assert(s.ngayTre === 3 + 5 && d.ngayTreTb(s) === 4 && d.so1Phay(d.ngayTreTb(s)) === '4,0', `ngày trễ: ${s.ngayTre} · TB ${d.ngayTreTb(s)}`);
     assert(s.quaHan === 2, `Đang quá hạn = chưa xong trong khung + ngoài khung: ${s.quaHan}`);
     assert(Object.keys(h.vai).join() === 'GV', `bài → GV: ${Object.keys(h.vai)}`);
     assert(kq.chuaGiu.quaHan === 1, `Chưa có người giữ: ${kq.chuaGiu.quaHan}`);
