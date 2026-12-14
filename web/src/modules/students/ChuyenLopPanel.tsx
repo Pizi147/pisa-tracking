@@ -572,7 +572,9 @@ function HangNhieuEm({ e, dt, chon, xong, lop, loi, busy, onChon, onLop, hoiTarg
       : lopDich.loading ? <span className="text-xs text-slate-500">{t('Đang tải lớp…')}</span>
         : <ChonLop ds={dsLopDich(dsLop)} value={lop} onChange={(id) => onLop(id, !!dsLop.find((l) => l.id === id)?.ft)} ariaLabel={t('Lớp chuyển đến của {ten}', { ten: e.ten })} tat={khoa} invalid={!!loi}
             moLopMoi={khoa ? undefined : moLopMoi} />;
-  const oChon = <input type="checkbox" className="mt-1 h-4 w-4" aria-label={t('Chọn {ten}', { ten: e.ten })} checked={chon && !xong} disabled={busy || xong} onChange={(ev) => onChon(ev.target.checked)} />;
+  /* N236: em đã quyết định → không ô tick (không ô xám), giữ chỗ cho tên thẳng hàng. */
+  const oChon = xong ? <span aria-hidden className="mt-1 inline-block h-4 w-4" />
+    : <input type="checkbox" className="mt-1 h-4 w-4" aria-label={t('Chọn {ten}', { ten: e.ten })} checked={chon} disabled={busy} onChange={(ev) => onChon(ev.target.checked)} />;
   const ten = <span className="block min-w-0"><span className="font-semibold text-slate-100">{e.ten}</span>{e.huong && <span className="block text-xs text-slate-400">{t('Đã chốt: {x}', { x: DA_CHOT[e.huong] })}</span>}</span>;
   /* I1: Target gọn dưới ô lớp, chỉ khi em chưa có Target nào (§7). */
   const oTarget = hoiTarget && !xong && (
