@@ -3304,11 +3304,11 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
   .vt-ds-con { display: grid; border: 1px solid var(--line); border-radius: 8px; container: vt-ds / inline-size; }
   .vt-con { display: grid; grid-template-columns: minmax(0, 1fr) 156px 144px 32px 32px; align-items: center; gap: 8px; min-height: 48px; padding: 6px 6px 6px 10px; }
   .vt-con + .vt-con { border-top: 1px solid var(--line); }
-  .vt-con-ten { height: 34px; min-height: 0; }
+  .vt-con-ten { height: 36px; min-height: 0; }   /* Tên · Phụ trách · Hạn cùng 36 px (= ONgay) */
   .vt-con-ten.vt-sai { border-color: var(--danger); }
   .vt-con-ng, .vt-con-han { min-width: 0; }
   .vt-con-ng > *, .vt-con-han > * { width: 100%; }
-  .vt-con .o-bam { width: 100%; height: 34px; justify-content: space-between; }
+  .vt-con .o-bam { width: 100%; height: 36px; justify-content: space-between; }
   .vt-con .o-bam.vt-trong { border-style: dashed; color: var(--text-dim); font-weight: 500; }
   .vt-con .o-bam.vt-sai { border-color: var(--danger); border-style: solid; }
   .vt-mr.vt-sai { color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
