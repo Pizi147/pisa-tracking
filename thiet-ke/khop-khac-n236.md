@@ -5,6 +5,11 @@ không đủ điều kiện → KHÔNG ô (không ô xám). Không đổi bố c
 
 Ảnh cặp (không commit): `gv-1-mo`, `gv-2-tick3`, `gv-3-loi-mot-phan`, `gv-6-con-1`, `ql-1440`, `ql-7-xoa-case`, `ql-8-hoan-tac`, `gv-375-mo`.
 
+Bấm thử 5 panel (bản chép mig 11/12 đã migrate, ảnh cặp TRƯỚC main | SAU, 1440 + 375, không commit): `gop2`, `gop1`, `ck`, `kb-tat`, `kb-rong`, `mt-lan`, `mt-het`, `cl`.
+Đếm ô (Playwright, cả 2 cỡ): Gộp 1 vi phạm 1 → 0 ô (≥ 2 vẫn 2) · Khai bậc lọc rỗng "Chọn tất cả" 1 → 0 · Xếp MT ca lẫn (6 không xếp được + 1) ô dòng 7 → 1;
+lọc chip "Không xếp được" ô dòng 6 → 0, ô "Tất cả" 1 → 0 · Chuyển lớp 3 em (2 đã quyết, 1 lỗi) ô 3 → 1 · tên thẳng hàng ở mọi panel.
+Cuối khoá: TRƯỚC = SAU trên dữ liệu thật (chỗ gọi đã ẩn ô em đã chốt từ trước; N236 chỉ bỏ nhánh ô mờ không còn đường tới).
+
 ## Thao tác TRƯỚC → SAU
 | Chỗ | Tình huống | TRƯỚC (main) | SAU |
 |---|---|---|---|
