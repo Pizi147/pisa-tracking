@@ -334,9 +334,10 @@ function XepTheoTuan({ chiNhanhDau, lopDs, lopMoSan, onClose, onDone, tabs }: Ng
                   <tr className="text-left text-[12px]  text-slate-500">
                     <th className="sticky left-0 z-[2] w-[80px] px-2 py-2 font-semibold max-sm:w-[48px]" style={{ background: 'var(--surface-2)' }}>
                       <label className="flex cursor-pointer items-center gap-1.5">
-                        <input type="checkbox" className="h-4 w-4 accent-sky-400" aria-label={t('Chọn tất cả')} checked={tatCa} disabled={!tickDuoc.length}
+                        {/* N236: không em nào tick được → không ô "Tất cả" (không ô xám). */}
+                        {tickDuoc.length > 0 && <><input type="checkbox" className="h-4 w-4 accent-sky-400" aria-label={t('Chọn tất cả')} checked={tatCa}
                           ref={(el) => { if (el) el.indeterminate = soTick > 0 && !tatCa; }} onChange={(e) => doiTatCa(e.target.checked)} />
-                        <span className="whitespace-nowrap max-sm:sr-only">{t('Tất cả')}</span>
+                        <span className="whitespace-nowrap max-sm:sr-only">{t('Tất cả')}</span></>}
                       </label>
                     </th>
                     <th className="sticky left-[80px] z-[2] px-2.5 py-2 font-semibold max-sm:left-[48px]" style={{ background: 'var(--surface-2)' }}>{t('Học viên')}</th>
@@ -396,9 +397,12 @@ function HangEm({ h, homNay, cot, dot, d, chon, dangXem, rieng, thiLai, onTick, 
     <>
       <tr className="align-middle">
         <td className="sticky left-0 z-[1] border-t px-2.5 py-1.5" style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>
-          <label className="flex min-h-[28px] cursor-pointer items-center max-sm:min-h-[44px]" title={bad ? (d?.loi ?? undefined) : undefined}>
-            <input type="checkbox" className="h-4 w-4 accent-sky-400" checked={chon} disabled={!d || bad} onChange={(e) => onTick(e.target.checked)} aria-label={t('Chọn {ten}', { ten: h.ten })} />
-          </label>
+          {/* N236: em "Không xếp được" → không ô tick (lý do đã ghi ở dòng); lúc đang tải xem trước ô tạm tắt. */}
+          {bad ? <span className="flex min-h-[28px] max-sm:min-h-[44px]" /> : (
+            <label className="flex min-h-[28px] cursor-pointer items-center max-sm:min-h-[44px]">
+              <input type="checkbox" className="h-4 w-4 accent-sky-400" checked={chon} disabled={!d} onChange={(e) => onTick(e.target.checked)} aria-label={t('Chọn {ten}', { ten: h.ten })} />
+            </label>
+          )}
         </td>
         <td className="sticky left-[80px] z-[1] min-w-[150px] max-w-[220px] border-r max-sm:left-[48px] max-sm:min-w-[112px] max-sm:max-w-[112px] border-t px-2.5 py-1.5" style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>
           <div className="ten-hv font-bold text-slate-100">{h.ten}</div>

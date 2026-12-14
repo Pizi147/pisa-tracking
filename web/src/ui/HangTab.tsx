@@ -35,7 +35,7 @@ export function phimHangTab(e: KeyboardEvent<HTMLElement>) {
 const matMep = (m: { t: boolean; p: boolean }) =>
   `linear-gradient(to right, ${m.t ? 'transparent 0, #000 2rem' : '#000 0'}, ${m.p ? '#000 calc(100% - 2rem), transparent 100%' : '#000 100%'})`;
 
-export function HangTab<K extends string>({ tabs, value, onChange, ariaLabel, panelId, className = '', thuGon = false }: {
+export function HangTab<K extends string>({ tabs, value, onChange, ariaLabel, panelId, className = '', thuGon = false, gon375 = false }: {
   /** TAB-A11Y: id của vùng nội dung (`role="tabpanel"`) mà hàng tab điều khiển → `aria-controls`. Không truyền = trang chưa có vùng riêng. */
   panelId?: string;
   tabs: readonly HangTabMuc<K>[]; value: K; onChange: (k: K) => void; ariaLabel: string;
@@ -43,6 +43,8 @@ export function HangTab<K extends string>({ tabs, value, onChange, ariaLabel, pa
   className?: string;
   /** HAI-BEN (chủ SP 25/11): hàng hẹp (Công việc khi panel mở) — tab không vừa dồn vào "Thêm ▾" (cuối hàng), KHÔNG cắt chữ giữa chừng, KHÔNG cuộn. */
   thuGon?: boolean;
+  /** N234 PR-B (mockup v40 ma2, luật khung việc 01/12 "tab không trượt"): dưới 640px đệm gọn 3 px, badge 4 px, KHÔNG cuộn — tab không vừa thì xuống dòng. Mặc định giữ cuộn ngang. */
+  gon375?: boolean;
 }) {
   const hang = useRef<HTMLDivElement>(null);
   const [an, setAn] = useState<ReadonlySet<string>>(new Set());
@@ -124,14 +126,14 @@ export function HangTab<K extends string>({ tabs, value, onChange, ariaLabel, pa
   return (
     /* `relative`: chữ `sr-only` (absolute) của badge bám vào hàng tab, không kéo <main> trượt ngang ở 375 (RA-GD-0711). */
     <div ref={hang} role="tablist" aria-label={ariaLabel} onKeyDown={phimHangTab} onScroll={doMep}
-      className={`relative flex gap-1 border-b max-sm:[scrollbar-width:none] ${thuGon ? 'overflow-x-clip overflow-y-visible' : 'overflow-x-auto overflow-y-hidden'} ${mep.p ? 'max-sm:pr-8' : ''} ${className}`}
+      className={`relative flex gap-1 border-b max-sm:[scrollbar-width:none] ${thuGon ? 'overflow-x-clip overflow-y-visible' : gon375 ? 'max-sm:flex-wrap max-sm:gap-0 sm:overflow-x-auto sm:overflow-y-hidden' : 'overflow-x-auto overflow-y-hidden'} ${mep.p && !gon375 ? 'max-sm:pr-8' : ''} ${className}`}
       style={{ borderColor: 'var(--line)', ...(mep.t || mep.p ? { maskImage: matMep(mep), WebkitMaskImage: matMep(mep) } : {}) }}>
       {tabs.map((t, i) => {
         const active = t.key === value;
         return (
           /* GD-4c (mockup v21 H1 `.tab`): MỘT dáng — 14 / 600 mọi trạng thái, chọn = chữ chính + gạch 2 px nhấn; 1440 đệm 11 14 12, 375 đệm 12 10, cao ≥ 44. */
           <button key={t.key} type="button" role="tab" data-tab={t.key} aria-selected={active} aria-controls={panelId} tabIndex={active || (i === 0 && !coChon) ? 0 : -1} aria-hidden={an.has(t.key) || undefined} onClick={() => onChange(t.key)}
-            className={`-mb-px inline-flex min-h-[44px] shrink-0 cursor-pointer appearance-none items-center gap-2 whitespace-nowrap border-0 border-b-2 border-solid bg-transparent px-2.5 py-3 text-sm font-semibold sm:px-3.5 sm:pb-3 sm:pt-[11px] ${an.has(t.key) ? 'invisible pointer-events-none ' : ''}${
+            className={`-mb-px inline-flex min-h-[44px] shrink-0 cursor-pointer appearance-none items-center whitespace-nowrap border-0 border-b-2 border-solid bg-transparent ${gon375 ? 'gap-1 px-[3px] max-sm:[&>span]:!px-1' : 'px-2.5 gap-2'} py-3 text-sm font-semibold sm:gap-2 sm:px-3.5 sm:pb-3 sm:pt-[11px] ${an.has(t.key) ? 'invisible pointer-events-none ' : ''}${
               active ? 'border-[color:var(--accent)] text-[color:var(--text)]' : 'border-transparent text-dim hover:text-[color:var(--text)]'}`}>
             {/* A3-18: nhãn đủ vẫn là tên truy cập (sr-only ở 375), chỉ nhãn ngắn hiện. */}
             {t.ngan ? <><span aria-hidden className="sm:hidden">{t.ngan}</span><span className="max-sm:sr-only">{t.label}</span></> : t.label}

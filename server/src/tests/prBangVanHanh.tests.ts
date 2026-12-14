@@ -26,23 +26,20 @@ export async function runPrBangVanHanhTests(t: YThucTestKit) {
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { return fn(); } finally { conn.exec('ROLLBACK'); } };
   const loi = (fn: () => unknown) => { try { fn(); return null; } catch (e: any) { return e?.status ?? e?.statusCode ?? 500; } };
   const MB = (conn.prepare(`SELECT id FROM branches WHERE code = 'MB'`).get() as any).id as number;
-  const ngayCach = (a: string, b: string) => Math.round((Date.parse(`${b.slice(0, 10)}T00:00:00Z`) - Date.parse(`${a.slice(0, 10)}T00:00:00Z`)) / 86_400_000);
 
   /** Tính lại bằng `trangThai` từ chính các dòng sổ (một dòng một lần) — tổng theo người (cộng mọi vai). */
   const tinhTay = (cns: number[], tu: string, den: string) => {
     const rows = conn.prepare(`SELECT * FROM nghia_vu WHERE khong_tinh IS NULL AND chi_nhanh IN (SELECT value FROM json_each(?))
         AND (han BETWEEN ? AND ? OR (xong_luc IS NULL AND han < ?))`).all(JSON.stringify(cns), tu, den, homNay) as any[];
-    const out = new Map<number | null, { dung: number; muon: number; chua: number; ngayTre: number; quaHan: number }>();
+    const out = new Map<number | null, { dung: number; muon: number; chua: number; quaHan: number }>();
     for (const r of rows) {
       const tt = dem.trangThai({ han: r.han, hanGoc: r.han_goc, tuan: r.tuan, xongLuc: r.xong_luc }, homNay);
+      const x = out.get(r.nguoi) ?? out.set(r.nguoi, { dung: 0, muon: 0, chua: 0, quaHan: 0 }).get(r.nguoi)!;   // N234 PR-B: người chỉ có việc chưa tới hạn vẫn có dòng
       if (tt === 'chua-toi') continue;
-      const x = out.get(r.nguoi) ?? out.set(r.nguoi, { dung: 0, muon: 0, chua: 0, ngayTre: 0, quaHan: 0 }).get(r.nguoi)!;
       const trong = r.han >= tu && r.han <= den;
       if (tt === 'chua') x.quaHan += 1;
       if (!trong) continue;
       x[tt as 'dung' | 'muon' | 'chua'] += 1;
-      if (tt === 'muon') x.ngayTre += ngayCach(r.han, r.xong_luc);
-      if (tt === 'chua') x.ngayTre += ngayCach(r.han, homNay);
     }
     return out;
   };
@@ -55,10 +52,10 @@ export async function runPrBangVanHanhTests(t: YThucTestKit) {
       assert(kq.hang.length > 0, 'seed MB phải có người trong sổ');
       for (const h of kq.hang) {
         const a = tongNguoi(h), b = tay.get(h.id)!;
-        assert(b && a.dung === b.dung && a.muon === b.muon && a.chua === b.chua && a.quaHan === b.quaHan && a.ngayTre === b.ngayTre,
+        assert(b && a.dung === b.dung && a.muon === b.muon && a.chua === b.chua && a.quaHan === b.quaHan,
           `${h.ten}: bảng ${JSON.stringify(a)} ≠ sổ ${JSON.stringify(b)}`);
       }
-      const coSo = [...tay].filter(([id, x]) => id != null && x.dung + x.muon + x.chua + x.quaHan > 0).length;
+      const coSo = [...tay].filter(([id]) => id != null).length;   // N234 PR-B: mọi người có dòng sổ trong khung (cả việc chưa tới hạn)
       assert(coSo === kq.hang.length, `số người: bảng ${kq.hang.length} ≠ sổ ${coSo}`);
       assert(kq.chuaGiu.quaHan === (tay.get(null)?.quaHan ?? 0), `Chưa có người giữ: ${kq.chuaGiu.quaHan} ≠ ${tay.get(null)?.quaHan ?? 0}`);
     }
@@ -82,7 +79,6 @@ export async function runPrBangVanHanhTests(t: YThucTestKit) {
     const h = kq.hang.find((x: any) => x.id === gv);
     const s = d.gopVh(h);
     assert(s.dung === 1 && s.muon === 1 && s.chua === 1 && s.tre === 2 && s.xong === 2 && s.denHan === 3, `số: ${JSON.stringify(s)}`);
-    assert(s.ngayTre === 3 + 5 && d.ngayTreTb(s) === 4 && d.so1Phay(d.ngayTreTb(s)) === '4,0', `ngày trễ: ${s.ngayTre} · TB ${d.ngayTreTb(s)}`);
     assert(s.quaHan === 2, `Đang quá hạn = chưa xong trong khung + ngoài khung: ${s.quaHan}`);
     assert(Object.keys(h.vai).join() === 'GV', `bài → GV: ${Object.keys(h.vai)}`);
     assert(kq.chuaGiu.quaHan === 1, `Chưa có người giữ: ${kq.chuaGiu.quaHan}`);
@@ -94,15 +90,69 @@ export async function runPrBangVanHanhTests(t: YThucTestKit) {
     /* VH-4 · panel người: tab = số bảng. */
     const rows = vh.viecVanHanh(P.admin, { cn: CN, tu, den, nguoi: gv }).rows as any[];
     const qh = rows.filter((r) => r.trangThai === 'chua').length;
-    const tre = rows.filter((r) => r.trongKhung && r.trangThai !== 'dung').length;
-    const xong = rows.filter((r) => r.trongKhung && r.trangThai !== 'chua').length;
+    const tre = rows.filter((r) => r.trongKhung && (r.trangThai === 'muon' || r.trangThai === 'chua')).length;
+    const xong = rows.filter((r) => r.trongKhung && (r.trangThai === 'dung' || r.trangThai === 'muon')).length;
     assert(qh === s.quaHan && tre === s.tre && xong === s.xong, `panel ${qh}/${tre}/${xong} ≠ bảng ${s.quaHan}/${s.tre}/${s.xong}`);
     assert(rows.every((r) => r.vai === 'GV' && r.ten.startsWith('Chấm ')), `dòng bài: ${JSON.stringify(rows[0])}`);
     const tre5 = rows.find((r) => r.khoa === 'bai:0:vh-chua');
     assert(tre5?.treNgay === 5 && !tre5.xongLuc, `trễ chưa xong tính tới hôm nay: ${JSON.stringify(tre5)}`);
+    /* N234 PR-B: panel cả phạm vi = việc CHƯA LÀM (quá hạn + chưa tới hạn trong khung) — tab Chưa làm / Quá hạn ở web lọc. */
     const ca = vh.viecVanHanh(P.admin, { cn: CN, tu, den, nguoi: null }).rows as any[];
-    assert(ca.length === s.quaHan + 1 && ca.every((r) => r.trangThai === 'chua'), `Đang quá hạn cả phạm vi: ${ca.length}`);
+    assert(ca.filter((r) => r.trangThai === 'chua').length === s.quaHan + 1 && ca.filter((r) => r.trangThai === 'toi').length === 1 && ca.every((r) => !r.xongLuc),
+      `Chưa làm cả phạm vi: ${ca.map((r) => r.trangThai)}`);
     assert(vh.viecVanHanh(P.admin, { cn: CN, tu, den, nguoi: 0 }).rows.filter((r: any) => r.trangThai === 'chua').length === 1, 'panel Chưa có người giữ');
+  }));
+
+  /* Dòng việc chèn tay ở chi nhánh giả: ngoài request `lamMoiViec` ghi lại sổ việc (đánh `da-xoa` dòng không tính ra) → đọc như GET có mốc sổ vừa ghi (0 câu làm mới). */
+  const ngu: any = await import('../platform/nguCanhRequest.ts');
+  const mocHt: any = await import('../platform/mocHeThong.ts');
+  const docSoDangCo = <T>(cn: number, fn: () => T): T => {
+    const ghi = (conn.prepare(`SELECT so FROM moc_he_thong WHERE khoa = 'so-viec'`).get() as any)?.so ?? -1;
+    conn.prepare(`INSERT OR REPLACE INTO moc_he_thong (khoa, so, luc, ngay) VALUES (?, ?, ?, ?)`).run(`so-viec:${cn}`, ghi, new Date().toISOString(), homNay);
+    const moc = mocHt.docMoc((conn.prepare(`SELECT json_group_object(khoa, json_array(so, luc, ngay)) AS j FROM moc_he_thong`).get() as any).j);
+    return ngu.chayTrongRequest('GET', () => { ngu.datMoc(moc); return fn(); });
+  };
+
+  check('VH-9 · N234 PR-B vanHanhTheoNhom: 5 nhóm theo khung — chưa làm (tới hạn + quá hạn) · quá hạn; việc hạn sau khung không đếm; panel cùng số', () => thu(() => {
+    const CN = 990_002;
+    const gv = P.lrTeacher.userId as number;
+    const tu = d.addDaysIso(homNay, -14), den = d.addDaysIso(homNay, 7);
+    const chen = (loai: string, kieu: string, khoa: string, han: string, nguoi: number | null = gv) => conn.prepare(`INSERT INTO nghia_vu
+        (loai, kieu, khoa, chi_nhanh, nguoi, han_goc, han, xong_luc, cap_nhat) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?)`).run(loai, kieu, khoa, CN, nguoi, han, han, homNay);
+    chen('bai', 'listening', 'bai:0:n-1', d.addDaysIso(homNay, -3));            // chấm bài quá hạn
+    chen('bai', 'reading', 'bai:0:n-2', d.addDaysIso(homNay, 2));               // chấm bài chưa tới hạn
+    chen('bcph', 'bao_cao_ph', 'viec:bc-ph:n-3', d.addDaysIso(homNay, 4));      // Báo cáo PH chưa tới hạn → Vận hành
+    chen('viec', 'yt_xu_ly', 'viec:n-4', d.addDaysIso(homNay, -40));            // ý thức quá hạn từ trước khung
+    chen('viec', 'cause', 'viec:n-5', d.addDaysIso(homNay, 20));                // hạn sau khung: không đếm
+    chen('bai', 'writing', 'bai:0:n-6', d.addDaysIso(homNay, -2), null);         // chưa có người giữ, quá hạn
+    const kq = docSoDangCo(CN, () => vh.bangVanHanh(P.admin, { cn: CN, tu, den }));
+    const s = d.gopVh(kq.hang.find((x: any) => x.id === gv));
+    const n = s.nhom;
+    assert(n['cham-diem'].chua === 2 && n['cham-diem'].quaHan === 1, `chấm bài: ${JSON.stringify(n['cham-diem'])}`);
+    assert(n['van-hanh'].chua === 1 && n['van-hanh'].quaHan === 0, `vận hành: ${JSON.stringify(n['van-hanh'])}`);
+    assert(n['y-thuc'].chua === 1 && n['y-thuc'].quaHan === 1, `ý thức: ${JSON.stringify(n['y-thuc'])}`);
+    assert(n['case-hoc-thuat'].chua === 0 && n['ho-so'].chua === 0, `hạn sau khung không đếm: ${JSON.stringify(n)}`);
+    assert(s.chuaLam === 4 && s.quaHan === 2, `tổng: chưa làm ${s.chuaLam} · quá hạn ${s.quaHan}`);
+    assert(kq.chuaGiu.chuaLam === 1 && kq.chuaGiu.quaHan === 1 && kq.chuaGiu.nhom['cham-diem'].quaHan === 1, `chưa có người giữ: ${JSON.stringify(kq.chuaGiu)}`);
+    /* % quá hạn = (muộn + quá hạn trong khung) ÷ tới hạn trong khung: 1 bài quá hạn trong khung / 1 tới hạn (việc ý thức hạn trước khung không vào mẫu). */
+    assert(d.ptQuaHan(s) === 1, `% quá hạn: ${d.ptQuaHan(s)}`);
+    const rows = docSoDangCo(CN, () => vh.viecVanHanh(P.admin, { cn: CN, tu, den, nguoi: gv })).rows as any[];
+    const chuaPanel = (k: string) => rows.filter((r) => r.nhom === k && r.trangThai !== 'dung' && r.trangThai !== 'muon').length;
+    assert(['cham-diem', 'van-hanh', 'y-thuc'].every((k) => chuaPanel(k) === n[k].chua), `panel ≠ bảng: ${JSON.stringify(rows.map((r) => [r.nhom, r.trangThai]))}`);
+    const toi = rows.find((r) => r.khoa === 'bai:0:n-2');
+    assert(toi?.trangThai === 'toi' && toi.treNgay === -2, `việc chưa tới hạn: ${JSON.stringify(toi)}`);
+  }));
+
+  check('VH-10 · N234 PR-B phanTramQuaHanKhongCoViec: người chỉ có việc chưa tới hạn vẫn có dòng, % quá hạn = null', () => thu(() => {
+    const CN = 990_003;
+    const gv = P.lrTeacher.userId as number;
+    const k = { cn: CN, tu: d.addDaysIso(homNay, -7), den: d.addDaysIso(homNay, 7) };
+    conn.prepare(`INSERT INTO nghia_vu (loai, kieu, khoa, chi_nhanh, nguoi, han_goc, han, xong_luc, cap_nhat) VALUES ('viec', 'cause', 'viec:p-1', ?, ?, ?, ?, NULL, ?)`)
+      .run(CN, gv, d.addDaysIso(homNay, 3), d.addDaysIso(homNay, 3), homNay);
+    const h = docSoDangCo(CN, () => vh.bangVanHanh(P.admin, k)).hang.find((x: any) => x.id === gv);
+    assert(h, 'người có việc chưa tới hạn phải có dòng');
+    const s = d.gopVh(h);
+    assert(s.chuaLam === 1 && s.nhom['case-hoc-thuat'].chua === 1 && d.ptQuaHan(s) === null, `${JSON.stringify(s)} · % ${d.ptQuaHan(s)}`);
   }));
 
   check('VH-3 · vai = vai người giữ: bài GV · Xử lý vi phạm GVCN (Head khi lùi) · Xếp lịch họp BPXL (TVV khi lùi) · Kết quả meeting CX · Xác nhận PA Head', () => {

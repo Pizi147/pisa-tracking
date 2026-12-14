@@ -257,11 +257,12 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2.5 sm:px-5" style={{ borderColor: 'var(--line)' }}>
-            <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-sm font-semibold sm:min-h-0">
-              <input ref={tatCaRef} type="checkbox" className="h-4 w-4" checked={false} disabled={!duocLoc.length}
+            {/* N236: không em nào chọn được (lọc rỗng / đều khoá) → không ô "Chọn tất cả" (không ô xám). */}
+            {duocLoc.length > 0 && <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-sm font-semibold sm:min-h-0">
+              <input ref={tatCaRef} type="checkbox" className="h-4 w-4" checked={false}
                 onChange={() => setTick(new Set(duocLoc.map((e) => e.studentId)))} />
               {loc === 'tat' ? t('Chọn tất cả') : t('Chọn {n} HV đang lọc', { n: duocLoc.length })}
-            </label>
+            </label>}
             <span role="group" aria-label={t('Lọc')} className="ml-auto inline-flex overflow-hidden rounded-lg border" style={{ borderColor: 'var(--line-strong)' }}>
               {nutLoc('tat', t('Tất cả'), ds.length)}{nutLoc('chua', t('Chưa khai'), ds.filter((e) => !coXuLy(e)).length)}{nutLoc('co', t('Đã có xử lý'), ds.filter(coXuLy).length)}
             </span>
