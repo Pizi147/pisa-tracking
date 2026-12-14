@@ -247,7 +247,7 @@ export default function LuuTruPage() {
   const nutHv = (s: HocVienLuuTru) => chon.bat ? null : (
     /* N224 ⑧ (PTA 14/12, "cột cân hết bề ngang"): ≥ 640 mỗi nút một ô cố định, cùng thứ tự Tổng kết · Sửa thông tin · Kết thúc học / Tạm dừng · Hoàn tác ·
        Quay lại học — một hàng, thẳng cột giữa các dòng; không có nút thì ô trống. Bề rộng ô = nút tiếng Việt đo ở 1440 (+ 2 px). 375: xếp như cũ. */
-    <span className="inline-flex flex-wrap justify-end gap-2 max-sm:w-full sm:inline-grid sm:grid-cols-[80px_108px_105px_82px_104px]">
+    <span className="inline-flex flex-wrap justify-end gap-2 max-sm:w-full sm:inline-grid sm:grid-cols-[80px_108px_105px_82px_104px] sm:[&>*]:justify-center">
       {s.cycleIdCuoi != null
         ? <Link to={duongHoSoHocVien(s.id, { tab: 'hanh-trinh', tongKet: s.cycleIdCuoi })} className="btn btn-sm min-h-[44px] no-underline sm:min-h-0 max-sm:flex-1">{t('Tổng kết')}</Link>
         /* N224 ⑧ (chủ SP 15/12, lệch mockup L2): em chưa có khoá học — không nút, ô trống. */
