@@ -51,7 +51,7 @@ export async function runPrS4LuatTests(t: any) {
 
   check('S4-LUAT ③ (rà #1879) · xử lý theo lô, Mô tả chung trống → mỗi HV máy ghi "{BẬC của em} · {vi phạm của em}" (tên = tachTenMoTa như web)', () => thu(() => {
     const a = emMoi(), b = emMoi();
-    const ghi = (sid: number, ten: string) => viol.recordViolation(P.w1Teacher, { studentId: sid, category: 'homework', ten, skill: 'writing1', occurredOn: d.addDaysIso(TODAY, -1), yeuCauXuLy: true });
+    const ghi = (sid: number, ten: string) => viol.recordViolation(P.w1Teacher, { studentId: sid, category: 'homework', ten, skill: 'writing1', occurredOn: d.addDaysIso(TODAY, -1) });
     ghi(a, 'Quên vở'); ghi(b, 'Đi muộn 20 phút');
     xoaNho();
     const kq = lo.loXuLy(P.coreTeacher, LOP, { em: [{ studentId: a }, { studentId: b }], performedOn: TODAY, performerName: 'Cô Thu', note: '' });

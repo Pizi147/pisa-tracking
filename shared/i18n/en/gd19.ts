@@ -1,12 +1,9 @@
-/** GD-19 CHUONG + VI-PHAM (mockup ⑪): form công tắc "Yêu cầu GVCN xử lý", panel Xử lý vi phạm (Không xử lý), tab Ý thức. Khoá = chữ Việt trên web. */
+/** GD-19 CHUONG + VI-PHAM (mockup ⑪): form vi phạm (N230: bỏ công tắc "Yêu cầu GVCN xử lý"), panel Xử lý vi phạm (Không xử lý), tab Ý thức. Khoá = chữ Việt trên web. */
 import type { Dich } from '../en.ts';
 
 export const EN_GD19 = {
   'Không tính vào bậc · GVCN nhận tin ở chuông': 'Not counted toward the ladder · homeroom teacher gets an update',
-  'GVCN {gvcn} có việc Xử lý vi phạm, hạn {han}': 'Core teacher {gvcn} gets a "Handle incident" task, due {han}',
-  'GVCN xác nhận xử lý, hoặc ghi "Không xử lý" kèm lý do — bạn nhận tin. Vi phạm vẫn tính vào 3 vi phạm / 2 tuần.': 'The homeroom teacher confirms an action, or records "Not handled" with a reason — you get an update. The incident still counts toward 3 incidents / 2 weeks.',
   'GVCN nhận tin ở chuông · đủ 3 trong 2 tuần thì phải xử lý': 'Core teacher gets an update · 3 within 2 weeks must be handled',
-  'Yêu cầu GVCN xử lý': 'Ask homeroom teacher to handle',
   'Yêu cầu xử lý': 'Action requested',
   'Trong 2 tuần:': 'Within 2 weeks:',
   'Đã lưu · Không xử lý · {ten}': 'Saved · Not handled · {ten}',
@@ -19,7 +16,7 @@ export const EN_GD19 = {
   'Không xử lý · {ngay}': 'Not handled · {ngay}',
   '{n} vi phạm trong 2 tuần': (b) => `${b.n} incident(s) in 2 weeks`,
   /* Hướng dẫn "?" (GV). */
-  'Ô <b>Môn</b> tự điền khi bạn dạy một môn. Cần GVCN xử lý ngay: bật <b>Yêu cầu GVCN xử lý</b> (hạn {han:xu_ly_vi_pham}).': 'The <b>Subject</b> box fills itself when you teach one subject. Need the core teacher now: turn on <b>Ask core teacher to handle</b> (due {han:xu_ly_vi_pham}).',
+  'Ô <b>Môn</b> tự điền khi bạn dạy một môn.': 'The <b>Subject</b> box fills itself when you teach one subject.',
   '<b>Lưu</b>. GVCN nhận tin ở chuông; đủ 3 vi phạm trong 2 tuần thì GVCN phải xử lý.': '<b>Save</b>. The homeroom teacher gets an update; 3 incidents within 2 weeks must be handled.',
   'Vi phạm <b>được yêu cầu xử lý</b>: <b>Xác nhận xử lý</b>, hoặc <b>Không xử lý</b> kèm lý do (người ghi nhận tin; vi phạm vẫn tính vào 3 vi phạm / 2 tuần). Head đã duyệt đề xuất xử lý: <b>Lưu · Đã thực hiện</b>.': 'Incident <b>flagged for action</b>: <b>Confirm action</b>, or <b>Not handled</b> with a reason (the recorder gets an update; the incident still counts toward 3 incidents / 2 weeks). Head approved the proposed action: <b>Save · Done</b>.',
   'Bấm chuông: <b>Việc cần làm</b> — mỗi tab Công việc một thanh, số việc, quá hạn tô đỏ; bấm thanh mở <b>Công việc</b> đúng tab.': 'Click the bell: <b>To do</b> — one bar per Tasks tab, task count, overdue in red; click a bar to open that tab in <b>Tasks</b>.',

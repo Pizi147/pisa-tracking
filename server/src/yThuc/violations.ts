@@ -5,9 +5,9 @@ import {
   type ViolationCategory, type TrangThaiVp,
 } from '../../../shared/domain/index.ts';
 import { chotHanXuLy, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
-import { TRAN_CHU_DAI, hanTai, hanTheoNgay } from '../../../shared/domain/index.ts';
+import { TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
-import { baoKhiGhiViPham, dangBatBuoc, laGvcnDangHoc } from './xuLy.ts';
+import { baoKhiGhiViPham, dangBatBuoc } from './xuLy.ts';
 import type { Principal } from '../permissions.ts';
 import { badRequest, conflict, loi, chuTuDo, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -234,18 +234,6 @@ export function defaultSkillFor(p: Principal, classId: number | null, today: str
 }
 /* G3-19 (Môn bắt buộc khi dạy từ 2 môn, chủ SP 13/11) BỎ theo chủ SP 29/11: kỹ năng chọn nhiều hoặc để trống (N82). */
 
-/**
- * GD-19 (mockup ⑪ K5): dòng công tắc "Yêu cầu GVCN xử lý" — GVCN đang hiệu lực của lớp em (tên cuối dòng), người ghi có phải GVCN (ẩn công tắc),
- * hạn nếu bật (= hạn luật 3 tính từ hôm nay, cùng hàm `hanTai`). MỘT câu, đi cùng request `/violations/similar` form đã gọi.
- */
-export function gvcnChoForm(p: Principal, classId: number | null, today: string = demoToday()): { gvcn: { id: number; ten: string } | null; laGvcn: boolean; hanYeuCau: string } {
-  const r = classId ? db().prepare(
-    `SELECT u.id, u.full_name FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id
-      WHERE ta.class_id = ? AND ta.is_core = 1 AND ta.status = 'active' AND ta.effective_from <= ? AND (ta.effective_to IS NULL OR ta.effective_to >= ?) ORDER BY ta.id LIMIT 1`,
-  ).get(classId, today, today) as any : null;
-  return { gvcn: r ? { id: r.id, ten: r.full_name } : null, laGvcn: !!r && r.id === p.userId, hanYeuCau: hanTheoNgay(today, hanTai('xu_ly_vi_pham', today).ngay) };
-}
-const YC_NHAC = '"Chỉ nhắc nhở" không yêu cầu GVCN xử lý — bỏ một trong hai.';
 
 // ---------------------------------------------------------------- ghi (V01–V08)
 
@@ -271,28 +259,26 @@ export function similarViolations(
 }
 
 /** Một dòng vi phạm đã kiểm (dùng cho cả ghi một em và ghi nhiều em). */
-type DongDaKiem = { categories: ViolationCategory[]; skills: string[]; occurredOn: string; ten: string; moTa: string; chiNhac?: boolean; /** LG-12 */ yeuCau?: boolean };
+type DongDaKiem = { categories: ViolationCategory[]; skills: string[]; occurredOn: string; ten: string; moTa: string; chiNhac?: boolean };
 
 /**
  * Phần ghi của MỘT vi phạm — gọi TRONG `tx` của nơi gọi. KHÔNG báo GVCN / chốt hạn: nơi gọi làm MỘT lần cho cả em (sau mọi dòng) vì hai việc đó
  * tính lại trạng thái Ý thức của em (nhiều câu SQL) — làm mỗi dòng thì 10 dòng vượt trần 10 s của Netlify.
  */
-function ghiMotViPham(p: Principal, student: any, classId: number, cycleId: number | null, today: string, dong: DongDaKiem, key: string | null, laGvcn: boolean): number {
+function ghiMotViPham(p: Principal, student: any, classId: number, cycleId: number | null, today: string, dong: DongDaKiem, key: string | null): number {
   const info = db()
     .prepare(
       `INSERT INTO violations (student_id, cycle_id, class_id, category, nhom_ds, skill, ky_nang_ds, occurred_on, reported_on, reported_by,
-                               ten, description, idempotency_key, created_at, chi_nhac, yeu_cau_xu_ly)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+                               ten, description, idempotency_key, created_at, chi_nhac)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     )
-    .run(student.id, cycleId, classId, ...cotViPham(dong.categories), ...cotViPham(dong.skills), dong.occurredOn, today, p.userId, dong.ten, dong.moTa, key, nowIso(), dong.chiNhac ? 1 : 0,
-      dong.yeuCau && !dong.chiNhac && !laGvcn ? 1 : 0);   // LG-12: GVCN lớp tự ghi thì không có gì để yêu cầu
+    .run(student.id, cycleId, classId, ...cotViPham(dong.categories), ...cotViPham(dong.skills), dong.occurredOn, today, p.userId, dong.ten, dong.moTa, key, nowIso(), dong.chiNhac ? 1 : 0);   // N230: không còn "Yêu cầu GVCN xử lý" — yeu_cau_xu_ly giữ mặc định 0, dòng cũ đã bật giữ nguyên
   const newId = Number(info.lastInsertRowid);
   /* N158 (chủ SP 09/12): bỏ "Đã xem" — GVCN tự ghi không còn tự đặt `ghi_nhan_luc` (vi phạm vào cụm chờ xử lý như mọi vi phạm). */
   writeAudit({
     actorUserId: p.userId, action: 'violation.record', entityType: 'violation', entityId: newId,
     entityLabel: `${student.student_code} · ${nhanNhomViPham(dong.categories)}`,
-    after: { category: dong.categories.join(','), skill: dong.skills.join(',') || null, occurredOn: dong.occurredOn, ten: dong.ten, description: dong.moTa, ...(dong.chiNhac ? { chiNhac: true } : {}),
-      ...(dong.yeuCau && !dong.chiNhac && !laGvcn ? { yeuCauXuLy: true } : {}) },
+    after: { category: dong.categories.join(','), skill: dong.skills.join(',') || null, occurredOn: dong.occurredOn, ten: dong.ten, description: dong.moTa, ...(dong.chiNhac ? { chiNhac: true } : {}) },
   });
   return newId;
 }
@@ -320,10 +306,7 @@ export function recordViolation(p: Principal, input: {
   idempotencyKey?: string | null;
   /** TINH-HINH: "Chỉ nhắc nhở". */
   chiNhac?: boolean;
-  /** LG-12: "Yêu cầu GVCN xử lý" — không đi cùng "Chỉ nhắc nhở"; người ghi là GVCN thì bỏ qua. */
-  yeuCauXuLy?: boolean;
 }): { violation: ViolationView; similar: ViolationView[] } {
-  if (input.yeuCauXuLy && input.chiNhac) throw badRequest(YC_NHAC);
   const student = loadStudent(input.studentId);
   requireRecordViolation(p, input.studentId);
   const classId = lopGhiViPham(input.studentId);
@@ -344,13 +327,12 @@ export function recordViolation(p: Principal, input: {
   /* Tính bản trùng TRƯỚC khi ghi để không tự thấy chính mình. */
   const similar = similarViolations(p, { studentId: input.studentId, category: categories.join(','), occurredOn });
   const truocBatBuoc = dangBatBuoc(input.studentId);
-  const laGvcn = laGvcnDangHoc(p, input.studentId);
 
   const id = tx(() => {
     const newId = ghiMotViPham(p, student, classId, currentCycle(input.studentId)?.id ?? null, demoToday(),
-      { categories, skills, occurredOn, ten, moTa, chiNhac: !!input.chiNhac, yeuCau: !!input.yeuCauXuLy }, key, laGvcn);
-    xoaNho();   // LG-12: cờ yêu cầu đổi trạng thái ngay — báo GVCN đọc trạng thái SAU khi ghi
-    baoKhiGhiViPham(p, input.studentId, newId, categories, truocBatBuoc, undefined, { chiNhac: !!input.chiNhac, yeuCau: !!input.yeuCauXuLy && !laGvcn });   // LG-11: nhắc nhở cũng là tin
+      { categories, skills, occurredOn, ten, moTa, chiNhac: !!input.chiNhac }, key);
+    xoaNho();   // báo GVCN đọc trạng thái SAU khi ghi (vừa đủ 3 vi phạm / 2 tuần?)
+    baoKhiGhiViPham(p, input.studentId, newId, categories, truocBatBuoc, undefined, { chiNhac: !!input.chiNhac });   // LG-11: nhắc nhở cũng là tin
     chotHanXuLy([input.studentId]);
     return newId;
   });
@@ -369,8 +351,6 @@ export function recordViolations(p: Principal, input: {
   studentIds: number[]; lines: DongViPhamVao[]; moTaRieng?: Record<string, string> | null; idempotencyKey: string;
   /** TINH-HINH: "Chỉ nhắc nhở" — một lựa chọn cho cả lần lưu (mọi dòng, mọi em). */
   chiNhac?: boolean;
-  /** LG-12: "Yêu cầu GVCN xử lý" cho cả lần lưu; em mà người ghi là GVCN thì bỏ qua. */
-  yeuCauXuLy?: boolean;
 }): { ok: { studentId: number; ids: number[] }[]; loi: { studentId: number; loi: string; ma: number }[] } {
   const ids = Array.isArray(input.studentIds) ? input.studentIds : [];
   if (!ids.length || ids.length > LO_GHI_VI_PHAM || new Set(ids).size !== ids.length || !ids.every((x) => Number.isInteger(x) && x > 0)) {
@@ -382,7 +362,6 @@ export function recordViolations(p: Principal, input: {
   if (ids.length > 1 && lines.length > 1) throw badRequest('Chọn nhiều học viên thì ghi một vi phạm.');
   const key = String(input.idempotencyKey ?? '').trim();
   if (key.length < 8 || key.length > 80) throw badRequest('Thiếu khoá gửi (idempotencyKey).');
-  if (input.yeuCauXuLy && input.chiNhac) throw badRequest(YC_NHAC);
   const today = demoToday();
   const dong = lines.map((l) => ({
     categories: checkCategories(l), occurredOn: checkOccurredOn(l.occurredOn, today),
@@ -409,7 +388,7 @@ export function recordViolations(p: Principal, input: {
 
   const ok: { studentId: number; ids: number[] }[] = [];
   const hong: { studentId: number; loi: string; ma: number }[] = [];
-  const viec: { sid: number; lastId: number; categories: ViolationCategory[]; truocBatBuoc: boolean; laGvcn: boolean }[] = [];
+  const viec: { sid: number; lastId: number; categories: ViolationCategory[]; truocBatBuoc: boolean }[] = [];
   for (const sid of ids) {
     try {
       const student = students.get(sid);
@@ -419,15 +398,14 @@ export function recordViolations(p: Principal, input: {
       const cu = dong.map((_, i) => daGhiTheoKhoa(p, sid, daCo.get(khoa(sid, i))));
       if (cu.every((x) => x !== null)) { ok.push({ studentId: sid, ids: cu as number[] }); continue; }
       const emT = truoc.get(sid)!;
-      const laGvcn = laGvcnDangHoc(p, sid, emT);
       const cycleId = currentCycle(sid)?.id ?? null;
       const moi = tx(() => dong.map((dg, i) => cu[i] ?? ghiMotViPham(p, student, classId, cycleId, today, {
         categories: dg.categories, occurredOn: dg.occurredOn, ten: dg.ten, moTa: moTaRieng.get(sid) ?? dg.moTa,
-        skills: dg.skills ?? monMacDinh(p, classId, today), chiNhac: !!input.chiNhac, yeuCau: !!input.yeuCauXuLy,
-      }, khoa(sid, i), laGvcn)));
+        skills: dg.skills ?? monMacDinh(p, classId, today), chiNhac: !!input.chiNhac,
+      }, khoa(sid, i))));
       ok.push({ studentId: sid, ids: moi });
       const dongMoi = cu.map((x, i) => (x === null ? i : -1)).filter((i) => i >= 0);
-      viec.push({ sid, lastId: moi[dongMoi[dongMoi.length - 1]], categories: dong[dongMoi[dongMoi.length - 1]].categories, truocBatBuoc: dangBatBuoc(sid, emT), laGvcn });
+      viec.push({ sid, lastId: moi[dongMoi[dongMoi.length - 1]], categories: dong[dongMoi[dongMoi.length - 1]].categories, truocBatBuoc: dangBatBuoc(sid, emT) });
     } catch (e: any) {
       hong.push({ studentId: sid, loi: String(e?.message ?? 'Không lưu được.'), ma: Number(e?.status) || 500 });
     }
@@ -436,7 +414,7 @@ export function recordViolations(p: Principal, input: {
   if (viec.length) {
     xoaNho();
     const sau = trangThaiYThuc(viec.map((v) => v.sid));
-    for (const v of viec) baoKhiGhiViPham(p, v.sid, v.lastId, v.categories, v.truocBatBuoc, sau.get(v.sid), { chiNhac: !!input.chiNhac, yeuCau: !!input.yeuCauXuLy && !v.laGvcn, hv: students.get(v.sid) });
+    for (const v of viec) baoKhiGhiViPham(p, v.sid, v.lastId, v.categories, v.truocBatBuoc, sau.get(v.sid), { chiNhac: !!input.chiNhac, hv: students.get(v.sid) });
     chotHanXuLy(viec.map((v) => v.sid), { trang: sau });
   }
   return { ok, loi: hong };
