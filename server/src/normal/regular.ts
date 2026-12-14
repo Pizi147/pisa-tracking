@@ -22,7 +22,7 @@ import { dotHoanTat, dotHoanTatMany, kiemLopKetThuc, laLopKetThuc, quyenSuaSauHo
 import { catDiemO, diemHuyMo, dongBanCat } from '../fasttrack/ketQuaHuy.ts';
 import { canRequest, duocGoDau } from '../fasttrack/absence.ts';
 import { classProgress, classProgressMany, lichMtCua } from '../classes/schedule.ts';
-import { baoLenCuoiKhoaDoiQuaHan, capNhatCuoiKhoaSauChuyen, dongBoCheTaiFinal } from './cuoiKhoa.ts';
+import { capNhatCuoiKhoaSauChuyen, dongBoCheTaiFinal } from './cuoiKhoa.ts';
 import { lamMoiDiemBanChup } from '../loTrinh/banChup.ts';
 import { chotYeuCau } from '../duyet/yeuCau.ts';
 
@@ -176,7 +176,7 @@ export function programmeCodeOfCycle(cycleId: number | null | undefined): string
     .prepare(
       `SELECT c.programme_code AS code FROM assessment_attempts a
          JOIN classes c ON c.id = a.class_id
-        WHERE a.cycle_id = ? AND a.kind != 'mt0' AND c.programme_code IS NOT NULL LIMIT 1`,   // PR-MT0: MT0 nối vào FT vẫn mang lớp thường cũ
+        WHERE a.cycle_id = ? AND a.kind != 'mt0' AND c.programme_code IS NOT NULL ORDER BY a.id DESC LIMIT 1`,   // PR-MT0: MT0 nối vào FT vẫn mang lớp thường cũ
     )
     .get(cycleId) as any)?.code ?? null);
 }
@@ -229,6 +229,8 @@ export type RegularResult = {
   khongDuThi: string[];
   /** LG-9b (chủ SP 15/11 "Tính trên môn còn lại"): môn đã huỷ (Huỷ môn / `sit_status = 'cancelled'`), chưa có điểm — ngoài % tổng, đạt / không đạt. */
   daHuy: string[];
+  /** N219 A1: phần của `daHuy` là môn HUỶ chưa điểm (không gồm môn không học) — tín hiệu / Case dựng trên điểm đó hết căn cứ. */
+  huyChuaDiem: string[];
 };
 
 /**
@@ -299,6 +301,7 @@ export function evaluateRegular(
       : null,
     khongDuThi,
     daHuy,
+    huyChuaDiem: daHuy.filter((k) => lich?.some((r) => r.skill === k && r.sit_status === 'cancelled') && chuaDiem(k)),
   };
 }
 
@@ -1023,11 +1026,6 @@ export function reportRegularNoShow(
           });
         }
       }
-      /* PR-LT2b (K4-23 vế 2): Cuối khoá dời quá tuần cuối khoá của lớp → thẻ Báo QL cho Quản lý (Giữa khoá không có thẻ). */
-      if (a.kind === 'final' && a.class_id) {
-        const cuoi = classProgress(a.class_id).finalWeekStart;
-        if (cuoi && moi.weekStart > cuoi) baoLenCuoiKhoaDoiQuaHan(conn, a);
-      }
       /* Rà UXF-b P2 (B5 sót): tuần trả về là CHỮ trên màn (toast) — mã tuần theo `tuanLich`, không phải khoá dữ liệu có năm. */
       return { moved: true, tuanCu: tuanLich(cu.weekStart, today), tuanMoi: tuanLich(moi.weekStart, today), result: regularResultOf(attemptId) };
     }
@@ -1107,7 +1105,7 @@ export function refreshRegularOutcome(p: Principal, attemptId: number) {
     reconcileCorrectedSignals(p, {
       attemptId, passingSkills: r.skills.filter((x) => x.outcome === 'pass').map((x) => x.skill), passText: 'đạt',
       /* PR-S4F #3: môn nay TRỐNG (xoá điểm có lý do) — tín hiệu dựng trên điểm đó hết căn cứ, như nhánh FT (`reconcileCorrectedScores`). */
-      clearedSkills: r.skills.filter((x) => x.outcome === 'missing').map((x) => x.skill),
+      clearedSkills: [...r.skills.filter((x) => x.outcome === 'missing').map((x) => x.skill), ...r.huyChuaDiem],   // N219 A1: môn Huỷ điểm ra khỏi kết quả, vẫn là điểm đã huỷ
     });
     /*
      * PR-LT2a (K5-01, Q11): CUỐI KHOÁ KHÔNG SINH tín hiệu hay Case mới — kết luận Cuối khoá (% hướng) là việc của PR-LT2b. Pre FOU không có Giữa khoá (PF2).

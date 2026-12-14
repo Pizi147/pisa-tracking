@@ -1,4 +1,5 @@
 import { db, theoLo } from '../db.ts';
+import { LOP_GAN_NHAT_ORDER } from '../yThuc/access.ts';
 import { PERMISSIONS, chuanHoaMaLop, soSanhLopLuuTru, tenRoute, type ProgrammeCode, soTenViet } from '../../../shared/domain/index.ts';
 import { boLopCu, can, classScopeSql, napTruocPhamVi, scopeFor, type Principal } from '../permissions.ts';
 
@@ -98,7 +99,7 @@ export function danhSachLuuTru(p: Principal, f: { branchId?: number | null; q?: 
       enrRows.push(...conn.prepare(
         `SELECT e.student_id, c.id AS class_id, c.code AS class_code, c.branch_id, c.is_fast_track, b.name AS branch_name, e.started_at, e.id
            FROM enrollments e JOIN classes c ON c.id = e.class_id JOIN branches b ON b.id = c.branch_id
-          WHERE e.student_id IN (${ph}) ORDER BY e.student_id, e.started_at DESC, e.id DESC`,
+          WHERE e.student_id IN (${ph}) ORDER BY e.student_id, ${LOP_GAN_NHAT_ORDER}`,   // N219 A3 (N214): cùng thứ tự `lopGanNhat`
       ).all(...lo) as any[]);
     });
     const lopCuoiCua = new Map<number, { id: number; code: string; branchName: string; branch_id: number; is_fast_track: number }>();

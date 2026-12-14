@@ -46,6 +46,8 @@ export async function runPrR1Tests(t: any) {
     assert(!coTrong() && !viec(), 'GV còn vai ở chi nhánh khác bị coi là đã nghỉ');
     /* E-4 (N69, chủ SP 25/11): mất vai ở chi nhánh CỦA EM (còn vai chi nhánh khác) → Case của em chi nhánh đó đã tự chuyển cho GV môn / GVCN lớp (không còn đứng tên người đó). */
     /* N140 PR-A2: không đổi chủ ngay — Case CHỜ người theo luật nhận (`cho_nhan`), chủ vẫn là người cũ tới khi người nhận chọn Tiếp tục. */
+    /* N219 A2 (đảo rà #2683 (1)): còn kỳ cuối chưa xong → GV cũ vẫn GIỮ (Head làm thay) — Head "Bàn giao ngay" (K2) thì chờ người nhận. */
+    if (one(`SELECT 1 AS x FROM viec_han_lan WHERE loai = 'cho_chuyen' AND viec_id = ?`, c.id)) nhanSvc.banGiaoNgay(P.admin, c.id, { lyDo: 'GV mất vai' });
     const ch = one(`SELECT nguoi_moi AS m FROM viec_han_lan WHERE loai = 'cho_nhan' AND viec_id = ?`, c.id);
     assert(ch?.m && ch.m !== c.chu && one('SELECT owner_user_id AS o FROM sos_cases WHERE id = ?', c.id).o === c.chu, `E-4: Case phải chờ người theo luật nhận khi chủ mất vai ở chi nhánh của HV: ${JSON.stringify(ch)}`);
     nhanSvc.nhanCase(loadPrincipal(ch.m), c.id, { chon: 'tiep_tuc' });

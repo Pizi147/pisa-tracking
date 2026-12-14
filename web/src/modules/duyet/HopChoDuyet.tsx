@@ -66,9 +66,10 @@ export function HopChoDuyet({ branchId, khuLoc, gon, dau }: {
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const thamXem = gon ? null : params.get('xem');
-  const xem = thamXem === 'da-xu-ly' || thamXem === 'de-biet' ? thamXem : 'cho';
+  /* N206 Q1: bỏ thẻ Báo Head — link cũ `?xem=de-biet` về Chờ duyệt. */
+  const xem = thamXem === 'da-xu-ly' ? thamXem : 'cho';
   /* Phân loại lọc ở Chờ duyệt và Đã xử lý; Báo QL chỉ có một phân loại. */
-  const phan = !gon && xem !== 'de-biet' && laPhanLoai(params.get('phan')) && params.get('phan') !== 'bao-len' ? (params.get('phan') as KhoaChip) : 'tat-ca';
+  const phan = !gon && laPhanLoai(params.get('phan')) && params.get('phan') !== 'bao-len' ? (params.get('phan') as KhoaChip) : 'tat-ca';
   /* PR-S4F #5: `?lop=` — từ badge "n chờ duyệt" của một lớp, hoặc ô "Lớp ▾". */
   const lopId = gon ? null : Number(params.get('lop')) || null;
   /* PR-VAI-a (Q17): `?qua-han=1` — từ số "k quá hạn" của dải Chờ duyệt ở Tổng quan. */
@@ -86,14 +87,14 @@ export function HopChoDuyet({ branchId, khuLoc, gon, dau }: {
   const chonLoc = (x: typeof xem, p: KhoaChip | null) => hoiTruocKhiDoi(() => {
     const next = new URLSearchParams(params);
     if (x === 'cho') next.delete('xem'); else next.set('xem', x);
-    if (p && p !== 'tat-ca' && x !== 'de-biet') next.set('phan', p); else next.delete('phan');
+    if (p && p !== 'tat-ca') next.set('phan', p); else next.delete('phan');
     next.delete('the');
     setParams(next, { replace: true });
   });
-  /* PR-GVb (J5b): link cũ `?phan=bao-len` (thông báo, Tổng quan cũ) → lọc Báo QL, không gãy. */
+  /* Link cũ `?phan=bao-len` / `?xem=de-biet` (thông báo cũ) → Chờ duyệt, không gãy (N206 Q1 bỏ thẻ Báo Head). */
   useEffect(() => {
-    if (params.get('phan') !== 'bao-len') return;
-    const next = new URLSearchParams(params); next.delete('phan'); next.set('xem', 'de-biet');
+    if (params.get('phan') !== 'bao-len' && params.get('xem') !== 'de-biet') return;
+    const next = new URLSearchParams(params); if (params.get('phan') === 'bao-len') next.delete('phan'); next.delete('xem');
     setParams(next, { replace: true });
   }, [params, setParams]);
 
@@ -287,10 +288,9 @@ export function HopChoDuyet({ branchId, khuLoc, gon, dau }: {
       <div role="group" aria-label={t('Lọc yêu cầu')} data-hd="cd-loc"
         className="flex flex-wrap items-center gap-2 max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:pr-8 max-sm:[mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)] max-sm:[scrollbar-width:none]">
         {[{ key: 'tat-ca' as KhoaChip, nhan: t('Tất cả') }, ...PHAN_LOAI_CAN_QUYET.map((k) => ({ key: k as KhoaChip, nhan: PHAN_LOAI_LABEL[k] }))].map((c) => (
-          <ChipLoc key={c.key} bat={xem !== 'de-biet' && phan === c.key} so={dem?.[c.key] ?? null} onClick={() => chonLoc(xem === 'de-biet' ? 'cho' : xem, c.key)}>{c.nhan}</ChipLoc>
+          <ChipLoc key={c.key} bat={phan === c.key} so={dem?.[c.key] ?? null} onClick={() => chonLoc(xem, c.key)}>{c.nhan}</ChipLoc>
         ))}
         <span aria-hidden className="h-6 w-px max-sm:hidden" style={{ background: 'var(--line-strong)' }} />
-        <ChipLoc bat={xem === 'de-biet'} so={data?.demBiet ?? null} onClick={() => chonLoc(xem === 'de-biet' ? 'cho' : 'de-biet', null)}>{t('Báo Head')}</ChipLoc>
         <ChipLoc bat={xem === 'da-xu-ly'} onClick={() => chonLoc(xem === 'da-xu-ly' ? 'cho' : 'da-xu-ly', phan)}>{t('Đã xử lý · 30 ngày')}</ChipLoc>
         {(dsLop.length > 0 || lopId) && (
           /* GD-5 (R5.2 #50): ô lọc có tìm — lớp có thẻ đang chờ (suy từ dòng đã nạp + lớp đang lọc, không gọi thêm). */
@@ -362,8 +362,7 @@ export function HopChoDuyet({ branchId, khuLoc, gon, dau }: {
       {loading && !data && <div className="card px-4 py-3"><Skeleton rows={4} /></div>}
       {data && ds.length === 0 && (
         <div className="card px-4 py-6">
-          <Empty title={xem === 'cho' ? t('Không có yêu cầu nào đang chờ') : xem === 'de-biet' ? t('Không có thẻ Báo Head')
-            : t('Chưa có yêu cầu nào được xử lý trong 30 ngày')} />
+          <Empty title={xem === 'cho' ? t('Không có yêu cầu nào đang chờ') : t('Chưa có yêu cầu nào được xử lý trong 30 ngày')} />
         </div>
       )}
       {dsHien.length > 0 && (

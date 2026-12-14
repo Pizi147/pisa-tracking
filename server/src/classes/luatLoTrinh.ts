@@ -15,13 +15,14 @@ import { seGiaoChuyenLop } from './lienPhongBan.ts';
 import { can, require_, type Principal } from '../permissions.ts';
 import { addJourney, notify, writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { closeCasesBySystem, closeCasesOnProgrammeSwitch, dongPhoiHopLoTrinh, programmeOfCase } from '../cases/systemClose.ts';
-import { banGiaoPaQuyChe, datLaiHanCase } from '../cases/sosAuto.ts';
+import { datLaiHanCase } from '../cases/sosAuto.ts';
 import { taoMtMacDinh, taoMtMacDinhLo } from '../fasttrack/mtMacDinh.ts';
 import { classProgressMany, mocKetKhoa } from './schedule.ts';
 import { isRatioClass, programmeByCode, taoBaiThuongMacDinh } from '../normal/regular.ts';
 import { cuoiKhoaTheoHocVien, sauChuyenCuoiKhoa } from '../normal/cuoiKhoa.ts';
 import { ensurePeriod, mondayOf } from '../platform/week.ts';
 import { chotHanXuLy, trangThaiYThuc } from '../yThuc/trangThai.ts';
+import { rutBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
 import { dongViecLuuTru } from '../students/dongLuuTru.ts';
 import { doiMt0KhiVeThuong, huyKhiVeThuong, keHoachVeThuong, noiMt0VaoFt } from '../fasttrack/mt0.ts';
@@ -43,7 +44,7 @@ export function lopHienTaiCua(studentId: number): any {
       `SELECT e.*, c.code, c.programme_code, c.is_fast_track, c.route, c.branch_id, c.status AS class_status,
               b.name AS branch_name
          FROM enrollments e JOIN classes c ON c.id = e.class_id JOIN branches b ON b.id = c.branch_id
-        WHERE e.student_id = ? AND e.status = 'active' LIMIT 1`,
+        WHERE e.student_id = ? AND e.status = 'active' ORDER BY e.id DESC LIMIT 1`,
     )
     .get(studentId) as any;
 }
@@ -134,7 +135,7 @@ export function danhSachLopDich(boQuaLopId: number, demHocVien = false) {
     .prepare(
       `SELECT c.id, c.code, c.branch_id, b.code AS branch_code, c.programme_code, c.is_fast_track, c.route,
               (SELECT u.full_name FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id
-                WHERE ta.class_id = c.id AND ta.is_core = 1 AND ta.status = 'active' LIMIT 1) AS gvcn
+                WHERE ta.class_id = c.id AND ta.is_core = 1 AND ta.status = 'active' ORDER BY ta.id LIMIT 1) AS gvcn
          FROM classes c JOIN branches b ON b.id = c.branch_id WHERE c.status = 'active' AND c.id != ?1
         ORDER BY c.branch_id = (SELECT branch_id FROM classes WHERE id = ?1) DESC, c.code`,   // chủ SP 07/12: cùng chi nhánh lớp cũ trước, chi nhánh khác sau (mọi nơi dùng)
     )
@@ -178,7 +179,7 @@ export function nguoiNhanGoiY(caseRows: readonly { id: number; category: string 
   const gvcnRow = conn
     .prepare(
       `SELECT u.id, u.full_name FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id
-        WHERE ta.class_id = ? AND ta.is_core = 1 AND ta.status = 'active' LIMIT 1`,
+        WHERE ta.class_id = ? AND ta.is_core = 1 AND ta.status = 'active' ORDER BY ta.id LIMIT 1`,
     )
     .get(toClassId) as any;
   const gvcn = gvcnRow ? { id: gvcnRow.id, ten: gvcnRow.full_name } : null;
@@ -258,6 +259,7 @@ export function dongLopNeuHet(classIds: readonly number[], ngay: string, tuTuanF
   if (r.changes) {
     writeAudit({ actorUserId: null, action: 'class.finished', entityType: 'class', entityId: null,
       after: { classIds: xong, on: ngay, count: r.changes } });
+    rutBaoPhRoiLop({ classIds: xong });   // N215: lớp kết thúc — Trao đổi với PH chưa làm của bài lớp này rút
   }
 }
 
@@ -428,6 +430,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
       ganChuCaseThieu({ studentIds: [d.sid], actorId: p.userId, luc: nowIso(), ngay: d.ngay });
       /* GV-1 (N58, 2 · 7): em đổi lớp → người theo dõi `gvcn` theo GVCN lớp mới; người được giao hết vai ở chi nhánh mới → việc về người theo luật. */
       sauDoiChiNhanhEm([d.sid], p.userId);
+      if (giu.length) rutBaoPhRoiLop({ studentIds: [d.sid] });   // N215: em Tạm dừng rời lớp giữ chỗ
       addJourney({
         studentId: d.sid, eventType: 'transfer', eventDate: d.ngay, title: `Chuyển sang lớp ${toClass.code}`,
         detail: [d.lyDo, d.luuY].filter(Boolean).join(' — ') || null, createdBy: p.userId,
@@ -521,6 +524,9 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
     if (!tuLop.ft) noiMt0VaoFt(p.userId, [{ sid: d.sid, cuCycleId: curCycle.id, ftCycleId: null, ngay: d.ngay }], 'Chuyển lớp');
   }
 
+  /* N215: bài Progress ở lại lớp cũ (đủ điểm / còn ô chờ) — Trao đổi với PH chưa làm của bài đó rút (TVV báo theo lớp em đang học). */
+  rutBaoPhRoiLop({ studentIds: [d.sid] });
+
   if (luat.dongCase) {
     closeCasesOnProgrammeSwitch(p.userId, d.sid, luat.dongCase, d.ngay);
     ganChuCaseThieu({ studentIds: [d.sid], actorId: p.userId, luc: nowIso(), ngay: d.ngay });
@@ -538,8 +544,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
       huong: luat.endKind === 'sang_ft' ? 'fast_track' : luat.endKind,
     }]);
   }
-  /* PR-SOS (K3-44): FT → FT cùng chương trình — PA theo quy chế chưa khép sang GVBM đúng kỹ năng lớp mới. */
-  else if (tuLop.ft && denLop.ft && !sauThi) banGiaoPaQuyChe(d.sid, d.toClassId, p.userId);
+  /* N219 A2 (N217, bỏ PR-SOS K3-44): FT → FT không đổi người làm PA quy chế — PA đi theo chủ lúc bàn giao Case (N140 `giaoChuCase`). */
 
   if (d.nguoiNhan) {
     const doiChu: { caseId: number; nguoiCu: number | null }[] = [];
@@ -910,6 +915,8 @@ export function apDungCaLop(p: Principal, o: {
   if (isRatioClass(o.fromClass.id)) {
     sauChuyenCuoiKhoa(p, o.dongs.map((d) => ({ sid: d.sid, fromClassId: o.fromClass.id, toClassId: d.toClassId, toFt: d.toClass.ft, huong: d.huong, ngay: o.ngay })));
   }
+  /* N215: bài Progress ở lại lớp cũ (Q12) — Trao đổi với PH chưa làm của bài đó rút (TVV báo theo lớp em đang học). */
+  rutBaoPhRoiLop({ studentIds: o.dongs.map((d) => d.sid) });
 
   // 7) Hành trình — MỘT INSERT nhiều dòng.
   {

@@ -16,7 +16,7 @@ export const EN_HD_CHU_2111 = {
   'Khi GVCN xác nhận Meeting CX/GĐCN: <b>Phối hợp SOS</b> › <b>Xếp lịch họp</b>, bấm <b>Hoàn thành</b> (ghi ngày giờ họp nếu muốn).': 'When the core teacher confirms a CX/Branch Director meeting: <b>Parent call</b> › <b>Schedule meeting</b>, click <b>Done</b> (add the date and time if you like).',
   'Lịch MT xếp ở Kế hoạch Test, không qua danh sách này.': 'MT schedules are set in Test plan, not in this list.',
   'Xoá / Khôi phục lượt MT và kỹ năng: được khi chưa có điểm; đã có điểm thì không.': 'Delete / Restore an MT attempt or skill: allowed while it has no scores; not once it has scores.',
-  'Không: điểm, thông tin HV, Case, Ý thức, Phân tích.': 'Not: scores, student details, Case, Conduct, Analytics.',
+  'Không: điểm, thông tin HV, Case, Ý thức.': 'Not: scores, student details, Case, Conduct.',
   // CX
   'Bấm một ô số để mở danh sách (<b>Đạt MT</b>, <b>Đạt Target thi thật</b>: chỉ Fast Track).': 'Click a number to open its list (<b>MT met</b>, <b>Real-exam Target met</b>: Fast Track only).',
   'GVCN giữ Meeting ở <b>Chọn phối hợp</b> thì BPXL xếp lịch, GĐCN/CX ghi kết quả họp, TVV trao đổi với PH.': 'When the core teacher keeps the meeting in <b>Choose coordination</b>, scheduling sets the time, the branch director / CX records the meeting result and the counsellor talks to the parents.',

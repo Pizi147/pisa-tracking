@@ -90,6 +90,8 @@ export type Ctx = {
   date?: string;
   /** N71 · Q2: lượt của ô đang ghi — `SCORE_EDIT` của GV cũ (`giuOCu`) chỉ mở khi họ là người giữ ô lúc thi. */
   attemptId?: number;
+  /** N219 A2: người đang giữ việc (chủ Case) — `giuViec` mở sửa / hoàn thành Case cho chính họ, không xét phân công lớp hiện tại. */
+  nguoiGiu?: number | null;
 };
 
 /**
@@ -687,7 +689,31 @@ export function chiXemLopCu(p: Principal, studentId: number, classId: number | n
  * Ràng buộc thêm cho vai trò Giáo viên. Giáo viên không có quyền nào về lịch, và GVCN
  * không vì chủ nhiệm mà có quyền sửa mọi kỹ năng.
  */
+/**
+ * N219 A2 (khuôn 1.2, chủ SP 13/12 — N217): QUYỀN ĐI CÙNG VIỆC — người đang giữ Case (`ctx.nguoiGiu`) sửa / hoàn thành / ghi Kết quả PA của Case đó dù em đã rời lớp,
+ * lớp cũ đã kết thúc hay họ không dạy kỹ năng. Vẫn phải còn VAI (grant có quyền, phủ chi nhánh — `canGoc`): nghỉ / mất vai thì không (Head làm thay, E-3).
+ * Giới hạn: em chuyển sang chi nhánh khác mà người giữ không có vai ở đó → không qua (grant không phủ).
+ */
+function giuViec(p: Principal, permission: string, ctx: Ctx): boolean {
+  if (ctx.nguoiGiu == null || ctx.nguoiGiu !== p.userId) return false;
+  if (permission === PERMISSIONS.SOS_EDIT || permission === PERMISSIONS.DISCIPLINE_MANAGE) return true;   // N219 A3: + việc Ý thức / Phối hợp / Hỏi tình hình / việc chính SOS
+  /* Hoàn thành Case giữ C02 / RB-6: chỉ người ĐÃ DẠY đúng kỹ năng của Case (GVCN với Case không kỹ năng) cho em ở một lớp em từng học — kể cả phân công đã kết thúc.
+     Chủ Case là GVCN dự phòng (lớp không có GV kỹ năng) vẫn không đóng Case trái môn. Một câu, nhớ theo request. */
+  if (permission !== PERMISSIONS.CASE_CLOSE || !ctx.studentId) return false;
+  const sid = ctx.studentId, skill = ctx.skill ?? null;
+  return nho(`da-day:${p.userId}:${sid}:${skill}`, () => !!db().prepare(
+    `SELECT 1 FROM teacher_assignments ta JOIN enrollments e ON e.class_id = ta.class_id AND e.student_id = ?
+      WHERE ta.user_id = ? AND ta.status IN ('active', 'ended')
+        AND COALESCE(substr(e.ended_at, 1, 10), '9999') > substr(e.started_at, 1, 10)   -- rà A2 (3): bỏ ghi danh huỷ (chưa học ngày nào)
+        AND ta.effective_from < COALESCE(substr(e.ended_at, 1, 10), '9999') AND COALESCE(ta.effective_to, '9999') >= substr(e.started_at, 1, 10)   -- dạy TRONG lúc HV học lớp đó (C02)
+        AND (CASE WHEN ? IS NULL THEN ta.is_core = 1 ELSE ta.skill IN (?, CASE WHEN ? IN ('writing1', 'writing2') THEN 'writing' END) END) LIMIT 1`,
+  ).get(sid, p.userId, skill, skill, skill));
+}
 function teacherAllows(p: Principal, permission: string, ctx: Ctx): boolean {
+  /* PTA rà #2907 (4): `giuViec` xét quyền THẬT (`khongQuyenTam`) — quyền tạm (Bổ trợ, GV lớp cũ chỉ xem, N71 ghi nốt) không mở sửa cả Case. */
+  return teacherAllowsGoc(p, permission, ctx) || giuViec(khongQuyenTam(p), permission, ctx);   // luật cũ (không câu SQL) trước — câu `giuViec` chỉ khi cần
+}
+function teacherAllowsGoc(p: Principal, permission: string, ctx: Ctx): boolean {
   switch (permission) {
     // Nhập điểm: phải đúng kỹ năng được phân công ở đúng lớp.
     case PERMISSIONS.SCORE_EDIT:
@@ -877,6 +903,15 @@ export function explain(p: Principal, permission: string, ctx: Ctx): string {
 
 // ---------------------------------------------------------------- phạm vi cho danh sách
 
+/**
+ * N218 (chủ SP 13/12): Chuyên viên Xếp lịch xem bảng Phân tích "Test + SOS" MỌI chi nhánh. Chỉ dùng cho `/phan-tich/tong-hop[/o]` và ô Lớp của bảng đó
+ * (`/ref/classes?muc=test-sos`) — không phải quyền Phân tích chung. Người không phải BPXL: trả nguyên `p`.
+ */
+export function xemTestSos(p: Principal): Principal {
+  if (!p.grants.some((g) => g.roleKey === 'scheduler' && g.permissions.has(PERMISSIONS.ATTEMPT_VIEW))) return p;
+  const moiCn: Grant = { id: 0, roleKey: 'scheduler', roleName: '', branchId: null, branchName: null, permissions: new Set([PERMISSIONS.ANALYSIS_VIEW, PERMISSIONS.ATTEMPT_VIEW]) };
+  return { ...p, grants: [...p.grants, moiCn] };
+}
 export type Scope = { all: boolean; branchIds: number[]; classIds: number[]; none: boolean };
 
 /** Tập chi nhánh/lớp người dùng được xem với một permission. */

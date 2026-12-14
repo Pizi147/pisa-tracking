@@ -159,13 +159,16 @@ export const CO_DIEM_SQL = (a: string) =>
  * có điểm dời theo tuần học `tuanHocCuaMt`; lượt QL chốt tay / đã có điểm đứng yên. Một nguồn cho Thông tin HV và Sửa cả lớp (PR-SL).
  * `lich` = tuần MT của lớp (rỗng = lớp thường). `undefined` = không lượt nào dời (lớp thường, chưa chọn tuần).
  */
-export function cauMtSeDoi(lich: readonly number[], luot: readonly { attemptNo: number; status: string; planSource: string | null; scored: boolean }[],
+export function cauMtSeDoi(lich: readonly number[], luot: readonly { attemptNo: number; status: string; planSource: string | null; scored: boolean; weekStart?: string | null }[],
   tuanMoi: string, homNay: string): string | undefined {
   if (!lich.length || !tuanMoi) return undefined;
-  const seDoi = luot.filter((a) => a.status === 'planned' && a.planSource === 'auto' && !a.scored).sort((a, b) => a.attemptNo - b.attemptNo);
+  /* N221 ⓐ: cùng luật `khongVeQua` của lõi — lượt đang ở tuần đã qua, hoặc tuần mới đã qua, đứng yên. */
+  const tuanNay = mondayOfDate(homNay);
+  const tuanMt = (no: number) => addDaysIso(tuanMoi, (tuanHocCuaMt(lich, no) - 1) * 7);
+  const seDoi = luot.filter((a) => a.status === 'planned' && a.planSource === 'auto' && !a.scored
+    && tuanMt(a.attemptNo) >= tuanNay && (!a.weekStart || a.weekStart.slice(0, 10) >= tuanNay)).sort((a, b) => a.attemptNo - b.attemptNo);
   return seDoi.length
-    ? t('{x} sẽ dời sang ', { x: seDoi.map((a) => `MT${a.attemptNo}`).join(', ') })
-      + seDoi.map((a) => tuanLich(addDaysIso(tuanMoi, (tuanHocCuaMt(lich, a.attemptNo) - 1) * 7), homNay)).join(', ')
+    ? t('{x} sẽ dời sang ', { x: seDoi.map((a) => `MT${a.attemptNo}`).join(', ') }) + seDoi.map((a) => tuanLich(tuanMt(a.attemptNo), homNay)).join(', ')
     : undefined;
 }
 

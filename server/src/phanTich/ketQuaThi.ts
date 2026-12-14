@@ -149,6 +149,7 @@ export function ketQuaMockKq(p: Principal, f: LocKetQuaThi & { xep?: XepMock; kq
  * Lộ trình FT có kết quả thi thật trong khoảng (6 tham số: tu, den, tu, den, tu, den). Có điểm → ngày thi thật; "Không thi" không có ngày thi thật
  * (`thi_that_ngay` NULL) → ngày thi dự kiến (`exam_date`). Hai vế OR, mỗi vế một chỉ mục một phần (`idx_cycle_thi_that_ngay`, `idx_cycle_khong_thi`).
  * N51: + lần thi TRƯỚC của lộ trình chọn Học tiếp (`thi_that_lich_su`, chỉ mục `idx_ttls_ngay`) — cùng câu; `lop_ls` = lớp lúc thi đã ghi (dòng lộ trình: NULL → `lopLucThiThat`).
+ * N219 A4 (rà #2896): dòng lịch sử đã Hoàn tác Học tiếp giữ KQ lần sau (`cot_json._huyChon`) chỉ còn là KQ — không bước tiếp (cùng nguồn với Việc đã xong 9b).
  */
 const DU_4_KN = (c: string) => `${c}.thi_that_l IS NOT NULL AND ${c}.thi_that_r IS NOT NULL AND ${c}.thi_that_w IS NOT NULL AND ${c}.thi_that_s IS NOT NULL`;
 const WL2 = (cy: string, ngay: string) => `EXISTS (SELECT 1 FROM discipline_measures dm WHERE dm.cycle_id = ${cy} AND dm.kind = 'wl_2' AND dm.status = 'done'
@@ -164,7 +165,8 @@ export const SQL_THI_THAT = `SELECT c.id AS id, c.student_id AS student_id, s.fu
           OR (c.thi_that_khong_thi = 1 AND c.exam_date BETWEEN ? AND ?))
      UNION ALL
      SELECT h.cycle_id, h.student_id, s.full_name, h.ngay_thi, h.thi_that_l, h.thi_that_r, h.thi_that_w, h.thi_that_s,
-            h.thi_that_khong_thi, h.thi_that_lay_lai, substr(c.started_at, 1, 10), h.outcome, h.outcome_score, h.target, h.khong_cam_ket, 'hoc_tiep', h.chon_luc, NULL, u.full_name,
+            h.thi_that_khong_thi, h.thi_that_lay_lai, substr(c.started_at, 1, 10), h.outcome, h.outcome_score, h.target, h.khong_cam_ket,
+            CASE WHEN json_extract(h.cot_json, '$._huyChon') IS NULL THEN 'hoc_tiep' END, h.chon_luc, NULL, u.full_name,
             ${WL2('h.cycle_id', 'h.ngay_thi')}, h.class_id
        FROM thi_that_lich_su h JOIN learning_cycles c ON c.id = h.cycle_id JOIN students s ON s.id = h.student_id LEFT JOIN users u ON u.id = h.chon_boi
       WHERE h.ngay_thi BETWEEN ? AND ? AND (h.thi_that_khong_thi = 1 OR ${DU_4_KN('h')})`;

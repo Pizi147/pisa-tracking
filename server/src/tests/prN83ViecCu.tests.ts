@@ -123,7 +123,7 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
 
   const viecCua = (u: number, key: string) => { xoaNho(); return (myWork(loadPrincipal(u), {}).items as any[]).find((it) => it.key === key); };
 
-  check('N83VC-7 · Hỏi tình hình quá hạn trước chuyển lớp → GVCN cũ giữ + ghi được kết quả; GVCN mới không có; câu hạn sau ngày chuyển → GVCN mới', thu(() => {
+  check('N83VC-7 · Hỏi tình hình quá hạn trước chuyển lớp → GVCN cũ giữ + ghi được kết quả; GVCN mới không có; câu hạn sau ngày chuyển vẫn GVCN cũ (N219 A3, chủ SP 13/12 "ở lại GV cũ hết")', thu(() => {
     pc(A, X, null); pc(B, Y, null, '2026-11-15');
     const x = dung({ chu: C, han: '2026-12-30', sang: Y });
     const hoi = (han: string) => Number(conn.prepare(`INSERT INTO tinh_hinh_hoc_tap (student_id, class_id, chieu, noi_dung, nguoi_gui, tao_luc, han, trang_thai)
@@ -131,7 +131,7 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
     const q = hoi(HQ), m = hoi('2026-12-04');
     const a = viecCua(A, `yt_hoi_tinh_hinh:${q}`), b = viecCua(B, `yt_hoi_tinh_hinh:${q}`);
     assert(a?.mine === true && a.urgency === 'overdue' && !b, `A ${JSON.stringify(a && a.mine)} · B ${JSON.stringify(b && b.mine)}`);
-    assert(viecCua(B, `yt_hoi_tinh_hinh:${m}`)?.mine === true && !viecCua(A, `yt_hoi_tinh_hinh:${m}`), 'câu chưa tới hạn → GVCN mới');
+    assert(viecCua(A, `yt_hoi_tinh_hinh:${m}`)?.mine === true && !viecCua(B, `yt_hoi_tinh_hinh:${m}`), 'câu chưa tới hạn hỏi ở lớp cũ → vẫn GVCN cũ (N219 A3)');
     th.traLoiTinhHinh(loadPrincipal(A), q, { traLoi: 'Em học ổn, đã nhắc làm bài đủ.' });
     assert(get('SELECT trang_thai t FROM tinh_hinh_hoc_tap WHERE id = ?', q).t === 'xong', 'GVCN cũ ghi được kết quả');
   }));
@@ -211,21 +211,22 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
     assert(giu(x, Y) === B, `GV cũ chỉ còn vai chi nhánh khác → GV đang giữ: ${giu(x, Y)}`);
   }));
 
-  check('Rà soát 03/12 (N83 Q1; rà #2586) · HV đã rời lớp của lượt → chủ theo lớp ĐANG HỌC (lopChuCase, cả chuyển nhiều lần X → Y → Z); chưa chuyển → lớp của lượt', thu(() => {
+  check('N219 A2 (thay N83 Q1 lopChuCase) · HV đã rời lớp của lượt → chủ là người giữ phần đó ở LỚP CỦA LƯỢT (cả chuyển nhiều lần X → Y → Z); chưa chuyển → lớp của lượt', thu(() => {
     pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
     const x = dung({ chu: A, han: '2026-12-08', sang: Y });   // em X → Y ngày T (23/11)
-    assert(own.lopChuCase(X, x.sid) === Y && own.suggestCaseOwner({ classId: X, category: 'writing', studentId: x.sid }) === B, 'đã chuyển → lớp đang học, GV Writing lớp mới');
+    assert(own.suggestCaseOwner({ classId: X, category: 'writing', studentId: x.sid }) === A, 'đã chuyển → GV Writing lớp của lượt (không GV lớp mới)');
     assert(own.suggestCaseOwner({ classId: X, category: 'writing' }) === A, 'không truyền HV → lớp của lượt (như cũ)');
     const khong = dung({ chu: A, han: '2026-12-08' });
-    assert(own.lopChuCase(X, khong.sid) === X, 'chưa chuyển → lớp của lượt');
+    assert(own.phanCongCuaLuot(X, khong.sid).some((r: any) => r.user_id === A), 'chưa chuyển → lớp của lượt');
     const Z = lop('MB N83VC-3'); pc(C, Z, 'writing', '2026-11-15');
     conn.prepare(`UPDATE enrollments SET status = 'transferred', ended_at = '2026-11-30' WHERE student_id = ? AND class_id = ?`).run(x.sid, Y);
     conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', '2026-11-30', ?)`).run(x.sid, Z, NOW);
     xoaNho();
-    assert(own.lopChuCase(X, x.sid) === Z && own.suggestCaseOwner({ classId: X, category: 'writing', studentId: x.sid }) === C, 'X → Y → Z: lượt lớp X → lớp Z đang học (không trả nhầm X)');
+    assert(own.suggestCaseOwner({ classId: X, category: 'writing', studentId: x.sid }) === A, 'X → Y → Z: lượt lớp X → vẫn GV lớp X');
+    assert(own.suggestCaseOwner({ classId: Y, category: 'writing', studentId: x.sid }) === B, 'lượt lớp Y (đã rời) → GV Writing Y lúc rời');
   }));
 
-  check('Rà soát 03/12 (N83 Q1; rà #2586) · Công việc: chủ Case GV lớp cũ (không chờ chuyển) KHÔNG còn việc ở lớp HV đã rời; Case CHỜ CHUYỂN (N83) vẫn của GV cũ', thu(() => {
+  check('N219 A2 (quyền đi cùng việc, thay rà #2586) · Công việc: chủ Case GV lớp cũ vẫn có việc ở lớp HV đã rời (cả khi không chờ chuyển); Case CHỜ CHUYỂN vẫn của GV cũ', thu(() => {
     pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
     const x = dung({ chu: A, han: '2026-12-08', sang: Y });
     const cy = get('SELECT id FROM learning_cycles WHERE student_id = ?', x.sid).id;
@@ -233,7 +234,7 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
     conn.prepare(`DELETE FROM case_interventions WHERE case_id = ?`).run(x.cid);
     conn.prepare(`UPDATE sos_cases SET attempt_id = ?, status = 'open', origin_kind = 'teacher_report', sos_level = 2 WHERE id = ?`).run(aid, x.cid);
     const coThemPa = (u: number) => { xoaNho(); return ((myWork(loadPrincipal(u), {}) as any).items as any[]).some((it) => it.key === `support:${x.cid}`); };
-    assert(!coThemPa(A), 'GV lớp cũ (chủ, không chờ chuyển) không còn "Thêm PA" ở Công việc — panel cũng không cho');
+    assert(coThemPa(A), 'GV lớp cũ (chủ, không chờ chuyển) vẫn có "Thêm PA" ở Công việc');
     own.henChuyenCase([{ caseId: x.cid, nguoiCu: A, moc: T }], null);
     assert(coThemPa(A), 'Case CHỜ CHUYỂN (N83): GV cũ vẫn có việc');
   }));

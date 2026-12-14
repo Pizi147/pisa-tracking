@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { useSession } from '../../lib/session.tsx';
-import { useChiNhanhMacDinh } from '../../ui/Filters.tsx';
+import { useChiNhanhPhanTich } from '../../ui/Filters.tsx';
 import { HangTab } from '../../ui/HangTab.tsx';
 import { Skeleton } from '../../ui/ui.tsx';
 import { ChonLop, phuLop, tuanHoc } from '../../ui/ChonLop.tsx';
@@ -33,10 +33,12 @@ export function PhanTich() {
   const { homNay } = useNgayNghiepVu();
   /* PR-OV2a: CX, TVV không có phần giáo viên (`nav.phanTichGv`); OV-10a: Ý thức cần `discipline.stats`. */
   /* Bảng vận hành (v32): ai thấy như tab Giáo viên (Head, GĐCN, Quản trị). */
-  const gocCo = GOC_NHIN.filter((k) => ((k !== 'giao-vien' && k !== 'van-hanh') || !!session?.nav?.phanTichGv) && (k !== 'y-thuc' || can(PERMISSIONS.DISCIPLINE_STATS)));
+  /* N218: Chuyên viên Xếp lịch chỉ có tab Test + SOS. */
+  const chiTestSos = !!session?.nav?.chiTestSos;
+  const gocCo: readonly GocNhin[] = chiTestSos ? ['tong-hop']
+    : GOC_NHIN.filter((k) => ((k !== 'giao-vien' && k !== 'van-hanh') || !!session?.nav?.phanTichGv) && (k !== 'y-thuc' || can(PERMISSIONS.DISCIPLINE_STATS)));
   const [params, setParams] = useSearchParams();
-  const macDinh = useChiNhanhMacDinh();
-  const branchId = params.get('cn') ? Number(params.get('cn')) : macDinh;
+  const { branchId, moiCn } = useChiNhanhPhanTich();
   const doc = gocNhinTuThamSo(params);
   const { ct: ctTuLoaiLop, boThamSo, gocMoi } = doc;
   const goc = gocCo.includes(doc.goc) ? doc.goc : gocCo[0];
@@ -46,7 +48,7 @@ export function PhanTich() {
   const chan = !!params.get('goc') && doc.goc !== goc && (GOC_NHIN as readonly string[]).includes(doc.goc);
   useEffect(() => {
     if (!chan || !session) return;
-    if (doc.goc === 'giao-vien') toast.push('info', t('Tab Giáo viên chỉ Head, Quản trị xem — đang mở Chi nhánh'), { key: 'pt-goc-chan' });
+    if (doc.goc === 'giao-vien' && !chiTestSos) toast.push('info', t('Tab Giáo viên chỉ Head, Quản trị xem — đang mở Chi nhánh'), { key: 'pt-goc-chan' });
     const next = new URLSearchParams(params);
     next.set('goc', goc);
     setParams(next, { replace: true });
@@ -108,7 +110,7 @@ export function PhanTich() {
   const coLop = goc === 'tong-hop' || goc === 'y-thuc' || goc === 'ket-qua-thi';
   const laYThuc = goc === 'y-thuc';
   const coCt = goc !== 'y-thuc' && goc !== 'ket-qua-thi' && goc !== 'van-hanh';   // Kết quả thi chỉ Fast Track (Mock / Thi thật)
-  const qLop = new URLSearchParams({ kieu: khoang.kieu, tu: khoang.tu, den: khoang.den, ...(branchId ? { branchId: String(branchId) } : {}) });
+  const qLop = new URLSearchParams({ kieu: khoang.kieu, tu: khoang.tu, den: khoang.den, ...(branchId ? { branchId: String(branchId) } : {}), ...(moiCn ? { muc: 'test-sos' } : {}) });
   const classesApi = useApi<any[]>(coLop && !choCn ? `/ref/classes?${qLop}` : null, [qLop.toString(), coLop, choCn]);
   const ctLop: ChuongTrinh = goc === 'ket-qua-thi' ? 'ft' : ct;
   /* GD-5 dòng phụ: từ `/ref/classes` đã nạp; đang xem một chi nhánh (lời 40) thì bỏ chi nhánh. */

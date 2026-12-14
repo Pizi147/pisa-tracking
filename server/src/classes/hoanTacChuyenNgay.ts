@@ -20,6 +20,7 @@ import { LOI_LENH_HEAD, boiCanhTheoLop, dongTuBody, khoaLenhNguoiKhac, raLenh } 
 import { luuKyVong } from '../normal/kyVong.ts';
 import { coTheChotLoTrinh, duocChuyenLop } from './quyenChuyenLop.ts';
 import { theoGvcnHienTai } from '../worklist/giaoViec.ts';
+import { hoiBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 
 const LOAI = 'lenh.chuyen_ngay';
 const q = (n: number) => Array.from({ length: n }, () => '?').join(',');
@@ -74,7 +75,7 @@ export function dongDaoChuyenNgay(sidVao: number | readonly number[], lopIds: re
     { bang: 'ban_chup_luot', dk: `ban_chup_id IN (SELECT id FROM ban_chup_lo_trinh WHERE student_id ${em})`, args: sids, k: 'them' },
     { bang: 'nghia_vu', dk: `hoc_vien ${em}`, args: sids, k: 'ca' },
     /* Nhật ký dời hạn khi chuyển lớp: `viec_id` là Case (hạn xác nhận / thêm PA) hoặc PA (hạn kết quả) — bản chép thật 07/11 có cả hai. */
-    { bang: 'viec_han_lan', dk: `(loai IN ('cho_chuyen', 'cho_khep', 'cho_nhan') AND viec_id IN (SELECT id FROM sos_cases WHERE student_id ${em})) OR (loai LIKE 'chuyen_lop:%' AND (viec_id IN (SELECT id FROM sos_cases WHERE student_id ${em}) OR viec_id IN (SELECT id FROM case_interventions WHERE ${caseEm})))`, args: [...sids, ...sids, ...sids], k: 'them' },   // PTA rà #2475: `cho_chuyen` chỉ theo Case của em (id PA có thể trùng id Case em khác)
+    { bang: 'viec_han_lan', dk: `(loai IN ('cho_chuyen', 'cho_khep', 'cho_nhan') AND viec_id IN (SELECT id FROM sos_cases WHERE student_id ${em})) OR ((loai LIKE 'chuyen_lop:%' OR loai LIKE 'hoc_tiep:%') AND (viec_id IN (SELECT id FROM sos_cases WHERE student_id ${em}) OR viec_id IN (SELECT id FROM case_interventions WHERE ${caseEm})))`, args: [...sids, ...sids, ...sids], k: 'them' },   // rà lại #2896 (N219 A4): + `hoc_tiep:*` (Hoàn tác Học tiếp đổi lớp không để nhật ký mồ côi)   // PTA rà #2475: `cho_chuyen` chỉ theo Case của em (id PA có thể trùng id Case em khác)
     { bang: 'journey_events', dk: `student_id ${em}`, args: sids, k: 'them' },
     /* Chuông của lần chuyển (vào lớp, giao Case) — Hoàn tác thì gỡ, không để GV lớp mới thấy em "đã chuyển vào". */
     { bang: 'notifications', dk: `(entity_type = 'student' AND entity_id ${em}) OR (entity_type = 'sos_case' AND entity_id IN (SELECT id FROM sos_cases WHERE student_id ${em}))`, args: [...sids, ...sids], k: 'them' },
@@ -155,7 +156,9 @@ export function hoanTacChuyenNgay(p: Principal, sid: number, daoVao: unknown, ba
        Lệnh đọc từ bản chụp (dòng tạo / sửa của `lenh_chuyen_lop`), 0 câu thêm. */
     if (bang === 'students' && muc.filter((m) => m.bang === 'lenh_chuyen_lop').flatMap((m) => [...m.truoc, ...(m.sau ?? [])])
       .some((l) => l?.boi_canh && !l.__mat && khoaLenhNguoiKhac(p, l))) throw forbidden(LOI_LENH_HEAD);
-    return { g, ghiDanh, lopNguon };
+    /* N215 (rà PTA #2897): lớp tự kết thúc trong lần chuyển (bản chụp: trước chưa kết thúc → sau `finished`) — đảo sẽ mở lại; 0 câu thêm. */
+    const lopMoLai = muc.filter((m) => m.bang === 'classes').flatMap((m) => m.truoc.filter((d, i) => d.status !== 'finished' && m.sau?.[i]?.status === 'finished').map((d) => d.id as number));
+    return { g, ghiDanh, lopNguon, lopMoLai };
   });
   return tx(() => {
     /* Dòng thêm (lộ trình mới, lượt MT…) xoá trước, dòng sửa (ghi danh cũ, lượt đổi lớp…) trả sau — khoá ngoại kiểm lúc chốt giao dịch. */
@@ -169,6 +172,10 @@ export function hoanTacChuyenNgay(p: Principal, sid: number, daoVao: unknown, ba
     }
     /* BAOPH-0 (lộ ra khi em có việc Trao đổi với PH mới): người theo dõi nguồn `gvcn` của việc còn mở về GVCN lớp cũ — tính lại sau khi đảo (như Hoàn tác phân công). */
     theoGvcnHienTai([...new Set(ds.flatMap((x) => x.ghiDanh.map((e) => e.student_id as number)))]);
+    /* N215 (rà PTA #2897): lớp cũ tự kết thúc lúc chuyển (`dongLopNeuHet`) rồi mở lại do đảo — bản chụp chỉ gồm em được chuyển, nên Trao đổi với PH của em Tạm dừng
+       rút vì lớp kết thúc hồi theo lớp (cùng đường Mở lại lớp). Chỉ khi có lớp thật sự mở lại (không thêm câu cho lần Hoàn tác thường). */
+    const moLai = [...new Set(ds.flatMap((x) => x.lopMoLai))];
+    if (moLai.length) hoiBaoPhRoiLop(moLai);
     return { lopId: ds[0].lopNguon };
   });
 }

@@ -29,3 +29,21 @@ export function chiNhanhMacDinh(i: DauVaoChiNhanh): number | null {
     [...new Set(ds)].sort((a, b) => soLop(b) - soLop(a) || a - b)[0] ?? null;
   return nhieuNhat(i.quanLy) ?? nhieuNhat(i.lopDay) ?? i.cuoi;
 }
+
+/**
+ * N218: chi nhánh trang Phân tích. Tab Test + SOS của người có vai Chuyên viên Xếp lịch mở MỌI chi nhánh, cả khi kiêm vai: `moiCn` = hiện ô chi nhánh,
+ * mặc định chi nhánh gán. `anPhanRieng` = đang xem chi nhánh vai kia không mở → ẩn phần máy chủ không cho (khối PA, xuất từng lượt). Người kiêm vai sang
+ * tab khác thì bỏ chi nhánh ngoài phạm vi vai kia. Không có vai Xếp lịch: `cn` trên URL → `macDinh`.
+ */
+export function chiNhanhPhanTich(o: {
+  vai: readonly { role: string; branchId: number | null }[]; chiTestSos: boolean; tabSos: boolean; nhieuCn: boolean; cn: string | null; macDinh: number | null;
+}): { branchId: number | null; moiCn: boolean; anPhanRieng: boolean } {
+  const xepLich = o.vai.filter((v) => v.role === 'scheduler');
+  const cnGan = xepLich.find((v) => v.branchId !== null)?.branchId ?? null;
+  const moiCn = o.chiTestSos || (xepLich.length > 0 && o.tabSos);
+  const vaiKhacMo = (cn: number | null) => !o.chiTestSos && o.vai.some((v) => v.role !== 'scheduler' && (v.branchId === null || v.branchId === cn));
+  let chon: number | null | undefined = !o.cn ? undefined : o.cn === 'all' ? null : Number(o.cn);
+  if (!moiCn && cnGan !== null && chon !== undefined && !vaiKhacMo(chon)) chon = undefined;
+  const branchId = chon !== undefined ? chon : moiCn && (o.chiTestSos || !o.nhieuCn) ? cnGan : o.macDinh;
+  return { branchId, moiCn, anPhanRieng: moiCn && !vaiKhacMo(branchId) };
+}

@@ -904,37 +904,13 @@ export async function runPrCtTests(t: YThucTestKit) {
     conn.prepare(`UPDATE students SET status = 'active' WHERE id = ?`).run(a);
     assert(viecBg(gv, n).length === 1, 'quay lại học: việc hiện lại');
   });
-  check('CT (6d) · Báo QL bàn giao: sinh đúng NGÀY THỨ 4 (quá han_gvcn), một thẻ mỗi lớp, ownerId = GVCN, đóng khi xác nhận hết', () => {
+  check('CT (6d) · Bàn giao quá hạn GVCN: KHÔNG thẻ Báo Head (N206 Q1 — Head xem quá hạn ở Tổng quan)', () => {
     const n = lopMoi({ kind: 'FOU', tuanHienTai: 8 });
     ganGv(n, GV[4].userId, null, true);
-    const gvn = loadPrincipal(GV[4].userId);
-    const [a, b] = [hocVien(n, 'FOU', false).sid, hocVien(n, 'FOU', false).sid];
-    ra(P.mbManager, n, 'cuoi-khoa', [dongCua(a, 'len_lop', d6), dongCua(b, 'len_lop', d6)]);
-    const han = hanCk(n).gvcn;
-    yc.quetYeuCau(han);
-    assert(!theBl('bao_len_ban_giao', n), 'ngày thứ 3 (còn trong hạn): chưa có thẻ');
-    yc.quetYeuCau(t.addDays(han, 1));
-    yc.quetYeuCau(t.addDays(han, 1));
-    const the = theBl('bao_len_ban_giao', n);
-    assert(the && the.trang_thai === 'cho' && the.phan_loai === 'bao-len' && the.han_duyet === han, JSON.stringify(the));
-    assert(JSON.parse(the.du_lieu).ownerId === GV[4].userId && get(`SELECT COUNT(*) n FROM yeu_cau_duyet WHERE loai = 'bao_len_ban_giao' AND doi_tuong_id = ?`, n).n === 1, 'một thẻ mỗi lớp, chủ = GVCN');
-    bg.xacNhanBanGiao(gvn, lenhCua(a).id, 'HV học đều, cần nhắc nộp bài đúng hạn.');
-    yc.quetYeuCau(t.addDays(han, 1));
-    assert(theBl('bao_len_ban_giao', n).trang_thai === 'cho', 'còn một HV chưa xác nhận → thẻ còn');
-    bg.xacNhanBanGiao(gvn, lenhCua(b).id, 'HV học đều, cần nhắc nộp bài đúng hạn.');
-    yc.quetYeuCau(t.addDays(han, 1));
-    assert(theBl('bao_len_ban_giao', n).trang_thai === 'tu_dong', 'xác nhận hết → thẻ tự đóng');
-    /* hộp Chờ duyệt của QL thấy thẻ Báo QL khi còn treo */
-    const n2 = lopMoi({ kind: 'FOU', tuanHienTai: 8 });
-    ganGv(n2, GV[4].userId, null, true);
-    ra(P.mbManager, n2, 'cuoi-khoa', [dongCua(hocVien(n2, 'FOU', false).sid, 'len_lop', d6)]);
-    conn.prepare('UPDATE lenh_chuyen_lop SET han_gvcn = ? WHERE lop_nguon_id = ?').run(t.addDays(TODAY, -1), n2);
-    const hop = yc.hopChoDuyet(P.mbManager, { xem: 'de-biet' });   // PR-GVb (J5b): Báo QL tách khỏi tab Chờ duyệt → tab Để QL biết
-    const t2 = hop.the.find((x: any) => x.loai === 'bao_len_ban_giao' && x.lopId === n2);
-    assert(t2 && t2.kieuNut === 'nhac' && t2.tieuDe.startsWith('Bàn giao quá hạn') && t2.duLieu.ownerId === GV[4].userId && t2.dong[0].includes('1 HV'), JSON.stringify(t2));
-    lenh.huyLenh(P.mbManager, lenhCua(get('SELECT student_id FROM lenh_chuyen_lop WHERE lop_nguon_id = ?', n2).student_id).id, 'HV ở lại lớp');
-    yc.quetYeuCau(TODAY);
-    assert(theBl('bao_len_ban_giao', n2).trang_thai === 'tu_dong', 'lệnh huỷ → thẻ tự đóng');
+    const a = hocVien(n, 'FOU', false).sid;
+    ra(P.mbManager, n, 'cuoi-khoa', [dongCua(a, 'len_lop', d6)]);
+    yc.quetYeuCau(t.addDays(hanCk(n).gvcn, 1));
+    assert(!theBl('bao_len_ban_giao', n), 'không thẻ Báo Head');
   });
   /* OV-11c (CV-9, Q7): lớp thường không còn thẻ "Lớp hết khoá · chưa có quyết định chuyển lớp" — việc "Chốt lộ trình" của QL đã phủ (một việc một chỗ). */
   check('CT (6e) · lớp thường hết khoá còn HV chưa có lệnh: KHÔNG sinh thẻ Báo QL (việc Chốt lộ trình phủ, OV-11c Q7); ra đủ lệnh vẫn không thẻ', () => {
@@ -1166,11 +1142,11 @@ export async function runPrCtTests(t: YThucTestKit) {
     const x = get(`SELECT * FROM yeu_cau_duyet WHERE loai = 'de_xuat_chuyen_lop' AND hoc_vien_id = ?`, emCua('Đinh Quốc Bảo CT'));
     assert(x && x.phan_loai === 'thong-tin-hv' && x.nguoi_xin > 0 && x.han_duyet, JSON.stringify(x));
   });
-  check('CT (8e) · kịch bản 6 — MB FOU 23: lệnh ra 9 ngày trước (T7 → hạn T2 theo L33, S3 XM-1), GVCN chưa xác nhận, hạn GVCN đã qua → thẻ Báo QL "Bàn giao quá hạn"', () => {
+  check('CT (8e) · kịch bản 6 — MB FOU 23: lệnh ra 9 ngày trước (T7 → hạn T2 theo L33, S3 XM-1), GVCN chưa xác nhận, hạn GVCN đã qua → không thẻ Báo Head (N206 Q1)', () => {
     const id = lopMa('MB FOU 23');
     const ls = all(`SELECT * FROM lenh_chuyen_lop WHERE lop_nguon_id = ?`, id);
     assert(ls.length === 2 && ls.every((l) => l.ngay_ra_lenh === t.addDays(TODAY, -9) && l.han_gvcn === t.addDays(TODAY, -6) && !l.xac_nhan_luc), JSON.stringify(ls.map((l) => [l.ngay_ra_lenh, l.han_gvcn])));
-    assert(get(`SELECT COUNT(*) n FROM yeu_cau_duyet WHERE loai = 'bao_len_ban_giao' AND doi_tuong_id = ?`, id).n === 1, 'thẻ Báo QL bàn giao');
+    assert(get(`SELECT COUNT(*) n FROM yeu_cau_duyet WHERE loai = 'bao_len_ban_giao' AND doi_tuong_id = ? AND trang_thai = 'cho'`, id).n === 0, 'không thẻ Báo Head');
   });
   check('CT (8f) · lệnh đã chuyển Thứ Hai tuần demo: Nguyễn Phương Thảo ở MB BE 09 từ ngày demo, bàn giao đã xác nhận (4 môn + nhận xét), Hành trình có "Bàn giao"', () => {
     const e = emCua('Nguyễn Phương Thảo CT'), be09 = lopMa('MB BE 09');

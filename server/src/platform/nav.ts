@@ -5,7 +5,7 @@
  * Một hàm thuần để phép kiểm gọi thẳng được (server/src/tests/khung.tests.ts).
  */
 import { PERMISSIONS, laVaiQuanLy, type NavQuyen } from '../../../shared/domain/index.ts';
-import { activeAt, boVaiCx, can, classScopeSql, coVaiCx, lopFtChoGvSpeaking, scopeFor, type Principal } from '../permissions.ts';
+import { activeAt, boVaiCx, can, classScopeSql, coVaiCx, lopFtChoGvSpeaking, scopeFor, xemTestSos, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { db } from '../db.ts';
 import { canSeeBoard } from '../worklist/mgmttasks.ts';
@@ -29,6 +29,8 @@ export function navOf(p: Principal): NavQuyen {
   const support = viec && attempt;
   const chamDiem = phamViXemViec(p) === 'cham-diem';
   const analysis = coPhamVi(PERMISSIONS.ANALYSIS_VIEW);
+  /* N218: BPXL có mục Phân tích nhưng CHỈ tab Test + SOS (`chiTestSos`); `analysis` ở trên giữ nguyên cho Tổng quan / trang đầu. */
+  const chiTestSos = !analysis && xemTestSos(p) !== p;
   const hvCuaToi = p.roleKeys.includes('consultant') && !laVaiQuanLy(p.roleKeys);
   const tutor = coPhamVi(PERMISSIONS.TUTOR_VIEW);
   const students = coPhamVi(PERMISSIONS.STUDENT_VIEW);
@@ -48,7 +50,8 @@ export function navOf(p: Principal): NavQuyen {
     trangDauTest,
     students,
     admin: can(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true }),
-    analysis,
+    analysis: analysis || chiTestSos,
+    chiTestSos,
     phanTichGv: coPhamVi(PERMISSIONS.ANALYSIS_VIEW_TEACHER),
     /* OV-11f (TQ-8): QL / Quản trị kiêm TVV ở vai gốc giữ Tổng quan QL; Học viên của tôi chỉ khi Góc nhìn = TVV (vai QL bị lọc khỏi `roleKeys`). */
     hvCuaToi,

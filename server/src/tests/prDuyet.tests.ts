@@ -342,7 +342,7 @@ export async function runPrDuyetTests(t: YThucTestKit) {
 
   // ---------------------------------------------------------------- khối 7: Báo QL Case chờ nguyên nhân quá hạn (K1-57) + Nhắc
   const { awaitingCauseCaseIds } = await import('../cases/sosState.ts');
-  check('DUYET (7) · Case chờ nguyên nhân quá hạn → MỘT thẻ Báo QL (quét lần hai không thêm); QL "Của tôi" không còn dòng cause, "tat-ca" vẫn có; có nguyên nhân → tự đóng', () => {
+  check('DUYET (7) · Case chờ nguyên nhân quá hạn → KHÔNG thẻ Báo Head (N206 Q1); QL "Của tôi" không còn dòng cause, "tat-ca" vẫn có', () => {
     const ung = conn.prepare(`SELECT sc.id, sc.owner_user_id FROM sos_cases sc
       WHERE sc.status != 'done' AND sc.owner_user_id IS NOT NULL AND sc.owner_user_id != ?
         AND EXISTS (SELECT 1 FROM case_signals g WHERE g.case_id = sc.id AND g.status = 'linked') ORDER BY sc.id`).all(P.admin.userId) as any[];
@@ -351,28 +351,15 @@ export async function runPrDuyetTests(t: YThucTestKit) {
     assert(kase, 'Bộ demo thiếu Case SOS chờ nguyên nhân (seed SOS v3)');
     const hanGoc = (conn.prepare('SELECT han_xac_nhan h FROM sos_cases WHERE id = ?').get(kase.id) as any).h;
     conn.prepare(`UPDATE sos_cases SET han_xac_nhan = ? WHERE id = ?`).run(t.addDays(TODAY, -2), kase.id);   // PR-SOS: hạn ở han_xac_nhan
-    yc.quetYeuCau(TODAY); yc.quetYeuCau(TODAY);
-    const dem = () => (conn.prepare(`SELECT COUNT(*) n FROM yeu_cau_duyet WHERE loai = 'bao_len_nguyen_nhan' AND doi_tuong_id = ? AND trang_thai = 'cho'`)
-      .get(kase.id) as any).n;
-    assert(dem() === 1, `số thẻ Báo QL: ${dem()}`);
-    const the = yc.hopChoDuyet(P.admin, { xem: 'de-biet' }).the.find((x: any) => x.loai === 'bao_len_nguyen_nhan' && x.duLieu?.viecKey === `cause:${kase.id}`);   // PR-GVb (J5b): Báo QL tách khỏi tab Chờ duyệt → tab Để QL biết
-    assert(the && the.kieuNut === 'nhac' && the.nguoiXin === null && the.phanLoai === 'bao-len' && the.hanDuyet === t.addDays(TODAY, -2)
-      && !the.dong.some((d: string) => /không cần duyệt/i.test(d)), JSON.stringify(the));   // PR-NV (T8): bỏ câu giải thích trên thẻ Nhắc việc
-    assert(maLoi(() => yc.duyetYeuCau(P.admin, the.id)) === 400, 'Báo QL duyệt được');
-    assert(!conn.prepare(`SELECT 1 FROM notifications WHERE kind = 'duyet_qua_han' AND entity_id = ?`).get(the.id), 'Báo QL sinh duyet_qua_han (Q13)');
-    const khoa = (w: any) => w.items.map((it: any) => it.key);
-    assert(!khoa(myworkSvc.myWork(P.admin, {})).includes(`cause:${kase.id}`), 'QL "Của tôi" còn dòng cause của GV khác');
-    const tatCa = myworkSvc.myWork(P.admin, { nguoi: 'tat-ca' }).items.find((it: any) => it.key === `cause:${kase.id}`);
-    assert(tatCa && tatCa.ownerId === kase.owner_user_id, '"tat-ca" mất dòng cause');
-    assert(tatCa.href.includes(`case=${kase.id}`), tatCa.href);
-    const nn = conn.prepare(`INSERT INTO case_issues (case_id, role, taxonomy_code, created_at) VALUES (?, 'primary', 'student.listening.technique', ?)`)
-      .run(kase.id, new Date().toISOString()).lastInsertRowid;
     yc.quetYeuCau(TODAY);
-    const sau = conn.prepare('SELECT trang_thai, ly_do_dong FROM yeu_cau_duyet WHERE id = ?').get(the.id) as any;
-    /* OV-12c: Case chờ nguyên nhân nay là Case Progress của bộ demo LT2a (G1–G5) — trả nguyên nhân + hạn để phép kiểm sau đọc đúng demo. */
-    conn.prepare('DELETE FROM case_issues WHERE id = ?').run(nn);
+    const dem = (conn.prepare(`SELECT COUNT(*) n FROM yeu_cau_duyet WHERE loai = 'bao_len_nguyen_nhan' AND doi_tuong_id = ? AND trang_thai = 'cho'`).get(kase.id) as any).n;
+    const khoa = (w: any) => w.items.map((it: any) => it.key);
+    const cuaToi = khoa(myworkSvc.myWork(P.admin, {}));
+    const tatCa = myworkSvc.myWork(P.admin, { nguoi: 'tat-ca' }).items.find((it: any) => it.key === `cause:${kase.id}`);
     conn.prepare('UPDATE sos_cases SET han_xac_nhan = ? WHERE id = ?').run(hanGoc, kase.id);
-    assert(sau.trang_thai === 'tu_dong' && sau.ly_do_dong === 'Việc gốc đã xong', JSON.stringify(sau));
+    assert(dem === 0, `số thẻ Báo Head: ${dem}`);
+    assert(!cuaToi.includes(`cause:${kase.id}`), 'QL "Của tôi" còn dòng cause của GV khác');
+    assert(tatCa && tatCa.ownerId === kase.owner_user_id && tatCa.href.includes(`case=${kase.id}`), '"tat-ca" mất dòng cause');
   });
 
   // ---------------------------------------------------------------- khối 10: Tổng quan, badge, Quản trị, Vận hành tên ngoài
@@ -473,7 +460,7 @@ export async function runPrDuyetDemoTests(t: YThucTestKit) {
     const hop = yc.hopChoDuyet(P.mbManager);
     for (const k of ['hoc-thuat', 'thong-tin-hv']) assert(hop.dem[k] >= 1, `thiếu phân loại ${k}: ${JSON.stringify(hop.dem)}`);
     /* PR-YT4 (K1-55): chip Ý thức có đề xuất WL 3 của Lương Gia Bảo; Báo QL có Ý thức quá hạn. // PR-GVb (J5b): Báo QL tách khỏi tab Chờ duyệt → tab Để QL biết */
-    assert(hop.dem['y-thuc'] >= 1 && yc.hopChoDuyet(P.mbManager, { xem: 'de-biet' }).the.some((x: any) => x.loai === 'bao_len_y_thuc'), `Ý thức / Báo QL Ý thức: ${JSON.stringify(hop.dem)}`);
+    assert(hop.dem['y-thuc'] >= 1, `Ý thức: ${JSON.stringify(hop.dem)}`);   // N206 Q1: bỏ thẻ Báo Head
     assert(hop.the.some((x: any) => x.hanDuyet && x.hanDuyet < t.TODAY && x.kieuNut !== 'nhac'), 'không có thẻ quá hạn');
     assert(hop.the.some((x: any) => x.loai === 'xin_y_kien'), 'không có Xin ý kiến');
     assert(hop.the.some((x: any) => x.nguoiXinId === P.mbManager.userId), 'không có thẻ QL tự gửi');

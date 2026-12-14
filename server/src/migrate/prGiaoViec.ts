@@ -83,14 +83,14 @@ export function migratePrGiaoViec(conn: any, applied: string[]) {
        SELECT x.id, ph.phan, COALESCE((SELECT c.branch_id FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = s.id AND e.status = 'active'
                 ORDER BY e.id DESC LIMIT 1), s.branch_id), 'mo', ?
          FROM sos_coordination_actions x JOIN viec_bao_ph v ON v.phoi_hop_id = x.id AND v.trang_thai = 'mo' JOIN students s ON s.id = x.student_id
-         CROSS JOIN (SELECT 'xep_lich' AS phan UNION ALL SELECT 'ket_qua') ph
+         CROSS JOIN (SELECT 'xep_lich' AS phan) ph   -- N206 Q2: Kết quả meeting sinh khi Xếp lịch xong (sinhKetQuaMeeting)
         WHERE x.status = 'done' AND x.kind IN ('cx_meeting_student', 'cx_meeting_family')
        ON CONFLICT(phoi_hop_id, phan) DO NOTHING`,
     ).run(luc).changes;
     /* GV-2: phần vừa sinh bù chưa có người theo dõi mặc định (TVV · GVCN · Head, như Meeting mới — `theoDoiMacDinhMeeting`). Chạy lặp: chỉ phần sinh ở lần này. */
     if (n) for (const r of conn.prepare(`SELECT DISTINCT mp.phoi_hop_id AS ph, x.student_id AS sid, v.id AS bp FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id
         LEFT JOIN viec_bao_ph v ON v.phoi_hop_id = mp.phoi_hop_id WHERE mp.tao_luc = ?`).all(luc) as any[]) theoDoiMacDinhMeeting(r.ph, r.sid, r.bp ?? null);
-    if (n) applied.push(`GV-1: sinh ${n} phần Meeting CX / GĐCN (Xếp lịch họp · Kết quả meeting) cho Meeting đã xác nhận, Trao đổi với PH của TVV còn mở.`);
+    if (n) applied.push(`GV-1: sinh ${n} phần Xếp lịch họp Meeting CX / GĐCN cho Meeting đã xác nhận, Trao đổi với PH của TVV còn mở.`);
   }
   /* N67 (chủ SP 24/11, PTA 24/11 "có bù"): Meeting đã có Kết quả meeting xong mà Xếp lịch họp còn mở → Xếp lịch tự xong (`xong_boi` NULL, `xong_luc` = lúc Kết quả xong)
      + lịch sử `tu_xong` (người NULL = hệ thống), như ghi Kết quả sau N67. ĐỔI DỮ LIỆU, chạy lặp không đổi (lần sau không còn dòng `mo` khớp). */

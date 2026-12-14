@@ -1,6 +1,6 @@
 /**
  * Hướng dẫn Chuyên viên Xếp lịch (BPXL) — BPXL-1, N57 (chủ SP 20/11). Xếp / dời lịch MT ở Kế hoạch Test + lịch lớp thường; chỉ xem Lịch Test tuần, Học viên & Lớp,
- * Lịch thi thật; Xoá / Khôi phục lượt MT khi chưa có điểm (N63); không điểm, thông tin HV, Case, Ý thức, Phân tích (seed/data.ts `scheduler`, `permissions.ts`). Trang đầu = Kế hoạch Test (`nav.ts`
+ * Lịch thi thật; Xoá / Khôi phục lượt MT khi chưa có điểm (N63); không điểm, thông tin HV, Case, Ý thức; Phân tích chỉ tab Test + SOS (N218) (seed/data.ts `scheduler`, `permissions.ts`). Trang đầu = Kế hoạch Test (`nav.ts`
  * `trangDauTest`). Việc: Xếp lịch họp (N58) + việc được giao. Mẫu: `cx.ts`, `admin.ts`; mục chung của màn GV lấy qua `mucGv`.
  */
 import { mucGv } from './tvv.ts';
@@ -131,6 +131,11 @@ export const HD_BPXL: HuongDan = {
       muc: [{ id: 'xl-cv', ten: 'Danh sách việc', buoc: ['Khi GVCN xác nhận Meeting CX/GĐCN: <b>Phối hợp SOS</b> › <b>Xếp lịch họp</b>, bấm <b>Hoàn thành</b> (ghi ngày giờ họp nếu muốn).', 'Lịch MT xếp ở Kế hoạch Test, không qua danh sách này.'] }],
     },
     {
+      id: 'phan-tich', ten: 'Phân tích', duong: ['/phan-tich'],
+      dangO: { cau: 'Bảng Test + SOS theo chi nhánh (chỉ xem, không có điểm).', truoc: { chu: 'Kế hoạch Test', duong: KH } },
+      muc: [{ id: 'xl-pt', ten: 'Số Test + SOS', buoc: ['Ô <b>Chi nhánh</b> mặc định chi nhánh của bạn; chọn chi nhánh khác hoặc tất cả.', 'Bấm một số để xem danh sách.'] }],
+    },
+    {
       id: 'ho-so-ca-nhan', ten: 'Hồ sơ cá nhân', duong: ['/ho-so-ca-nhan'],
       dangO: { cau: 'Thông tin và mật khẩu của bạn.', truoc: { chu: 'Kế hoạch Test', duong: KH } },
       muc: [mucGv('ho-so-ca-nhan', 'hs-sua')],
@@ -142,7 +147,7 @@ export const HD_BPXL: HuongDan = {
     },
   ],
   luat: [
-    { id: 'xl-luat-quyen', ten: 'BPXL làm / không làm', buoc: ['Làm: xếp / dời lịch MT, + MT, S Ex; sửa tuần khai giảng, Progress, Final lớp thường.', 'Chỉ xem: Lịch Test tuần, Học viên & Lớp, Lịch thi thật.', 'Xoá / Khôi phục lượt MT và kỹ năng: được khi chưa có điểm; đã có điểm thì không.', 'Không: điểm, thông tin HV, Case, Ý thức, Phân tích.'] },
+    { id: 'xl-luat-quyen', ten: 'BPXL làm / không làm', buoc: ['Làm: xếp / dời lịch MT, + MT, S Ex; sửa tuần khai giảng, Progress, Final lớp thường.', 'Chỉ xem: Lịch Test tuần, Học viên & Lớp, Lịch thi thật.', 'Xoá / Khôi phục lượt MT và kỹ năng: được khi chưa có điểm; đã có điểm thì không.', 'Không: điểm, thông tin HV, Case, Ý thức.', 'Phân tích: chỉ bảng Test + SOS, không có điểm.'] },
   ],
   tu: [],
 };

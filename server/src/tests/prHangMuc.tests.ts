@@ -288,6 +288,7 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     const aid = Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?, ?, 'cx_meeting_student', 1, 'pending', ?)`)
       .run(att2, sid2, new Date().toISOString()).lastInsertRowid);
     ph.confirmCoordination(gvcn, aid, { performedOn: TODAY, note: 'Cần họp CX với HV' });
+    gv.sinhKetQuaMeeting(aid, sid2);   // N206 Q2: Kết quả sinh khi Xếp lịch xong — dựng thẳng
     const kq = mot(`SELECT id FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'ket_qua'`, aid).id;
     assert(ghiMoTa(cx, 'meeting', kq, 'Họp cùng phụ huynh').moTa.noiDung === 'Họp cùng phụ huynh', 'meeting: CX sửa');
     /* tra_lai (TVV trả lại một vi phạm). */

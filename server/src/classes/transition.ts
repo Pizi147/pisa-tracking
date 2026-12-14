@@ -275,7 +275,7 @@ export function transitionPlan(p: Principal, classId: number) {
     tuanKetThuc: progress.startWeekStart && progress.totalWeeks ? addDays(progress.startWeekStart, (progress.totalWeeks - 1) * 7) : null,
     cheDo: (ft ? 'ft' : 'thuong') as 'ft' | 'thuong',
     /** GVCN của lớp nguồn — câu "Sau khi gửi: GVCN … có việc Bàn giao" ở bước Xác nhận. */
-    gvcn: ((conn.prepare(`SELECT u.full_name FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id WHERE ta.class_id = ? AND ta.is_core = 1 AND ta.status = 'active' LIMIT 1`).get(classId) as any)?.full_name ?? null) as string | null,
+    gvcn: ((conn.prepare(`SELECT u.full_name FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id WHERE ta.class_id = ? AND ta.is_core = 1 AND ta.status = 'active' ORDER BY ta.id LIMIT 1`).get(classId) as any)?.full_name ?? null) as string | null,
     tuanChon: raLenhDuoc ? tuanChonDuoc(demoToday()) : [],
     students: students.map((s) => ({
       id: s.id, studentCode: s.student_code, fullName: s.full_name,

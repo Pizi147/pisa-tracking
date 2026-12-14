@@ -331,7 +331,7 @@ export async function runPrHdTests(t: any) {
     /* Link Case trong thông báo / Công việc: không phải màn — chuyển sang hồ sơ HV (màn ho-so-hv) hoặc mở riêng panel Case (mục panel, HD-PANEL). */
     '/hoc-thuat/case/:id': () => false,
     '/mock-test/:id': (n) => n.test || n.students, '/luot-test/:id': (n) => n.test || n.students,   // ô điểm hồ sơ HV mở hồ sơ lượt
-    '/giao-vien/:id': (n, p) => p.roleKeys.includes('teacher') || n.analysis,   // menu Tài khoản (GV) · ô tìm GV (`timGv` = analysis)
+    '/giao-vien/:id': (n, p) => p.roleKeys.includes('teacher') || (n.analysis && !n.chiTestSos),   // menu Tài khoản (GV) · ô tìm GV (`timGv` = analysis, trừ BPXL `chiTestSos`)
   };
   const duongCua = (r: { path: string }, nav: any): string[] => {
     if (r.path === '/test/:tab?') return ['/test', ...dh.tabTestHienThi(nav).map((k: string) => dh.DUONG_TAB_TEST[k])];

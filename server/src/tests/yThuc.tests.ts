@@ -120,11 +120,11 @@ export async function runYThucTests(t: YThucTestKit) {
     assert(e.ke === 'report_1' && t.addDays(TODAY, 0) === e.han, 'bậc kế / hạn');
   });
 
-  check('YT4 (11) · DEMO (c) Phạm Bảo Ngọc: 3 vi phạm ghi 07–09/09 → "Quá hạn 1 ngày" (vì chưa xử lý), có thẻ Báo QL Ý thức', () => {
+  check('YT4 (11) · DEMO (c) Phạm Bảo Ngọc: 3 vi phạm ghi 07–09/09 → "Quá hạn 1 ngày" (vì chưa xử lý), không thẻ Báo Head (N206 Q1)', () => {
     const e = em('Phạm Bảo Ngọc');
     const q = e.vp.filter((v) => v.t === 'qua_han');
     assert(e.nhom === 'qua_han' && q.length === 3 && q.every((v) => v.nhan === 'Quá hạn 1 ngày' && v.lyDo === 'xu-ly'), JSON.stringify(e.vp));
-    assert(the('bao_len_y_thuc', 'Phạm Bảo Ngọc').some((x) => x.trangThai === 'cho'), 'thẻ Báo QL');
+    assert(!the('bao_len_y_thuc', 'Phạm Bảo Ngọc').some((x) => x.trangThai === 'cho'), 'không thẻ Báo Head');
   });
 
   /* Chủ SP 06/11: vi phạm chưa xem vẫn Quá hạn (việc Xem đỏ của GVCN) nhưng KHÔNG Báo QL — thẻ seed (nếu có) tự đóng ở lượt quét. */

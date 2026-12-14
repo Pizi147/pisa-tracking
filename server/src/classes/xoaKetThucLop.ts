@@ -22,6 +22,7 @@ import { doiTrangThai } from '../students/trangThaiHv.ts';
 import { quetMoiNgay } from '../platform/mocHeThong.ts';
 import { dongKhungHetViec, donTheoDoiCu } from '../worklist/giaoViec.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
+import { hoiBaoPhRoiLop, rutBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 
 const CHI_QL_LOP = 'Chỉ Head của lớp này hoặc Quản trị hệ thống mới kết thúc hoặc mở lại được lớp.';
 
@@ -209,6 +210,7 @@ export function ketThucLop(p: Principal | null, classId: number, o: { lyDo?: str
       return;
     }
     conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(ngay, classId);
+    rutBaoPhRoiLop({ classIds: [classId] });   // N215: Trao đổi với PH chưa làm của bài lớp này rút
     writeAudit({
       actorUserId: p?.userId ?? null, action: 'class.finished', entityType: 'class', entityId: classId, entityLabel: c.code,
       before: { status: c.status }, after: { status: 'finished', on: ngay, ...(o.lyDo ? { lyDo: o.lyDo } : {}), ...(ketThucEm.length ? { ketThucHoc: ketThucEm } : {}) },
@@ -283,6 +285,7 @@ export function moLaiLop(p: Principal, classId: number, o: { lyDo?: unknown; /**
   const conn = db();
   tx(() => {
     conn.prepare(`UPDATE classes SET status = 'active', finished_at = NULL WHERE id = ? AND status = 'finished'`).run(classId);
+    hoiBaoPhRoiLop([classId]);   // N215 (rà PTA #2897): Trao đổi với PH rút vì lớp kết thúc hồi khi em còn ghi danh
     writeAudit({
       actorUserId: p.userId, action: 'class.reopened', entityType: 'class', entityId: classId, entityLabel: c.code,
       before: { status: 'finished', finishedAt: c.finished_at }, after: { status: 'active', lyDo },

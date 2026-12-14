@@ -948,7 +948,7 @@ export function kiemDeXuatChuyenLop(p: Principal, sid: number, v: { toClassId?: 
   const conn = db();
   const hv = conn.prepare('SELECT id, full_name, status, archived_at FROM students WHERE id = ?').get(sid) as any;
   if (!hv) throw notFound('Không tìm thấy học viên');
-  const enr = conn.prepare(`SELECT e.class_id FROM enrollments e WHERE e.student_id = ? AND e.status = 'active' LIMIT 1`).get(sid) as any;
+  const enr = conn.prepare(`SELECT e.class_id FROM enrollments e WHERE e.student_id = ? AND e.status = 'active' ORDER BY e.id DESC LIMIT 1`).get(sid) as any;
   if (!enr || hv.status !== 'active' || hv.archived_at) throw badRequest('Học viên không đang học lớp nào — không đề xuất chuyển lớp được.');
   /* GVCN của lớp em đang học (`student.edit` ở lớp với vai Giáo viên đã siết về GVCN); Quản lý cũng gửi được → tự duyệt (Q-D). */
   require_(p, PERMISSIONS.STUDENT_EDIT, { classId: enr.class_id }, 'Chỉ GVCN lớp HV đang học mới gửi được đề xuất chuyển lớp.');
@@ -976,7 +976,7 @@ export function apDungDeXuatChuyenLop(p: Principal, yc: { id: number; hoc_vien_i
   if (!yc.hoc_vien_id) throw badRequest('Thẻ không có học viên.');
   const conn = db();
   const enr = conn.prepare(
-    `SELECT e.class_id, c.is_fast_track, c.programme_code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = ? AND e.status = 'active' LIMIT 1`,
+    `SELECT e.class_id, c.is_fast_track, c.programme_code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = ? AND e.status = 'active' ORDER BY e.id DESC LIMIT 1`,
   ).get(yc.hoc_vien_id) as any;
   if (!enr) throw badRequest('HV không còn học lớp nào.');
   const lopDich = Number(d.lopDichId);

@@ -2,17 +2,16 @@ import { DS_JSON, db, docNhoTheoId, henTruocCommit, theoLo, tx } from '../db.ts'
 import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
 import { maNhomHopLe, cauHinh, DANH_MUC_DOI,
   CASE_DISMISS_REASONS, CASE_DISMISS_REASON_LABEL, CONFIRM_EDIT_REASON, URGENCY_LEVELS, academicSupportFor, caseTopicLabel, coNguoiPa, issueBranchOf, MOC_QUY_CHE_SOS, tenMonNgan,
-  hanXacNhan, issuesForTopic, kiemGhiRoKhac, laKhac, mocQuyChe, ngay, reasonNeedsText, tenCaseSos, hanKyGhiKetQua, MOC_DAT_KY_VONG,
+  hanXacNhan, issuesForTopic, kiemGhiRoKhac, laKhac, mocQuyChe, ngay, reasonNeedsText, tenCaseSos, hanKyGhiKetQua, MOC_DAT_KY_VONG, HAN_HANG,
   type AcademicSupportPreset, type AcademicSupportSpan, type CaseDismissReason, type MilestoneKind, nhanBaiThuong, duocHoanTacPa, TRAN_CHU, vuotTran, LUOT_DA_XOA_SQL, CHU_TOI_THIEU_CASE } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays, badRequest, canXacNhan, conflict, diffDays, isIsoDate, loi, forbidden, notFound, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
-import { lopChuCase, suggestCaseOwner } from './owner.ts';
-import { LOAI_CHO_SQL } from './hanChuyenLop.ts';
+import { suggestCaseOwner } from './owner.ts';
 import { examPlanOf } from '../fasttrack/cycles.ts';
 import { routeCuaLuot } from '../fasttrack/attempts.ts';
-import { addIssues, caseAccess, caseCuaPa, caseDetail, caseTitleOf, coTheXacNhanCase, maNhomCuaCase, moLaiRoiLam, suaPa } from './cases.ts';
+import { addIssues, caseAccess, caseCuaPa, caseDetail, caseTitleOf, coTheXacNhanCase, ctCuaCase, maNhomCuaCase, moLaiRoiLam, suaPa } from './cases.ts';
 import { chenPa } from './taoPa.ts';
 import { mondayOf } from '../platform/week.ts';
 import { conLaiMs } from '../platform/hanGio.ts';
@@ -87,7 +86,7 @@ export function createPresetPlan(input: {
      (MT3 → MT4, MT5) không sinh PA thứ hai. "Đến MTn" / "1 tháng" thì PA cũ hết ở mốc của nó → PA mới theo hàng lượt mới (K3-16). */
   if (p.span === 'until_exam' && db().prepare(`SELECT 1 FROM case_interventions WHERE case_id = ? AND preset = 1 AND kind = ? AND moc_quy_che = 'until_exam'
       AND status IN ('planned', 'started')`).get(input.caseId, p.kind)) return null;
-  const performer = suggestCaseOwner({ classId: input.attempt.class_id ?? null, category: input.category, studentId: input.attempt.student_id ?? null });   // rà soát 03/12 (N83): HV đã rời lớp của lượt → lớp đang học
+  const performer = suggestCaseOwner({ classId: input.attempt.class_id ?? null, category: input.category, studentId: input.attempt.student_id ?? null });   // N219 A2: người giữ phần đó ở lớp của lượt
   // Q28-3: PA quy chế KHÔNG tự chạy. Chờ xác nhận = preset=1, planned, confirmed_at NULL (UNCONFIRMED_PRESET). Mốc tính lúc Xác nhận PA.
   return chenPa(db(), [{ caseId: input.caseId, kind: p.kind, description: p.description, performerUserId: performer, status: 'planned', preset: true, mocQuyChe: p.span }])[0];
 }
@@ -120,10 +119,9 @@ export function resyncUnconfirmedPresets(
        xếp theo id như thứ tự cũ (đọc PA theo `idx_iv_cho_xac_nhan` = id). */
     .all(attempt.id) as any[]).sort((x, y) => x.id - y.id);
   const luot = rows.length ? db().prepare('SELECT class_id, student_id FROM assessment_attempts WHERE id = ?').get(attempt.id) as any : null;
-  const lop = luot ? lopChuCase(luot.class_id ?? null, luot.student_id) : null;   // rà #2586 (N83): HV đã rời lớp của lượt → người theo lớp đang học
   for (const iv of rows) {
     /* PR-PA (§8): đổi loại thì người theo loại mới — Tự học không người; Tutor chưa có người → GVBM đúng kỹ năng (như lúc dựng). */
-    const nguoi = coNguoiPa(p.kind) ? iv.performer_user_id ?? (iv.performer_name ? null : suggestCaseOwner({ classId: lop, category: iv.category })) : null;
+    const nguoi = coNguoiPa(p.kind) ? iv.performer_user_id ?? (iv.performer_name ? null : suggestCaseOwner({ classId: luot?.class_id ?? null, category: iv.category, studentId: luot?.student_id ?? null })) : null;
     const ten = coNguoiPa(p.kind) ? iv.performer_name : null;
     if (iv.kind === p.kind && iv.description === p.description && iv.moc_quy_che === p.span && nguoi === iv.performer_user_id && ten === iv.performer_name) continue;
     db()
@@ -404,7 +402,9 @@ export function xacNhanCase(p: Principal, caseId: number, input: {
   pa?: { description?: string | null; soBuoi?: unknown; performerSelf?: boolean; performerUserId?: number | null; performerName?: string | null } | null;
 }, o: XacNhanTrongLo = {}) {
   const conn = db();
-  const c = conn.prepare('SELECT * FROM sos_cases WHERE id = ?').get(caseId) as any;
+  /* N213a (rà PTA #2897): `eff_cycle_id` như panel / sửa Case — Case cũ không ghi lộ trình lấy lộ trình của bài. */
+  const c = conn.prepare(`SELECT sc.*, COALESCE(sc.cycle_id, (SELECT a.cycle_id FROM assessment_attempts a WHERE a.id = sc.attempt_id)) AS eff_cycle_id
+      FROM sos_cases sc WHERE sc.id = ?`).get(caseId) as any;
   if (!c) throw notFound('Không tìm thấy Case');
   if (!o.daKiemQuyen && !coTheXacNhanCase(p, caseId)) throw forbidden(EDIT_MESSAGE);   // GV dạy môn · QL · GVCN lớp đang học (đặc tả 7.2)
   const st = sosCaseState(caseId);
@@ -415,7 +415,7 @@ export function xacNhanCase(p: Principal, caseId: number, input: {
   /* RKC-2b: chờ QL duyệt "Không cần theo dõi" → hỏi; đồng ý = rút đề nghị đó cùng giao dịch Xác nhận. */
   const rutKtd = !!st.choDuyetKhongTheoDoi;
   if (rutKtd) canXacNhan(CAU_RUT_KTD, undefined, NUT_RUT_KTD);
-  const ct = c.cycle_id ? (conn.prepare('SELECT programme_code ct FROM learning_cycles WHERE id = ?').get(c.cycle_id) as any)?.ct ?? null : null;
+  const ct = ctCuaCase(c.goc_programme_code, c.eff_cycle_id);   // N213a: chương trình GỐC của Case như panel (Case G+V của em đã lên BE → bộ G+V)
   const nhom = input.nhom === undefined || input.nhom === null ? (input.primaryCode ? [String(input.primaryCode)] : []) : input.nhom;
   if (!Array.isArray(nhom) || !nhom.every((x) => typeof x === 'string')) throw badRequest('Nhóm nguyên nhân không hợp lệ.');
   if (new Set(nhom).size !== nhom.length) throw badRequest('Nhóm nguyên nhân bị trùng.');
@@ -437,13 +437,13 @@ export function xacNhanCase(p: Principal, caseId: number, input: {
     const issuesTruoc = (conn.prepare('SELECT id FROM case_issues WHERE case_id = ?').all(caseId) as any[]).map((x) => x.id as number);
     const revTu = (conn.prepare('SELECT COALESCE(MAX(id), 0) m FROM case_intervention_revisions').get() as any).m as number;
     const paTruoc = new Map((conn.prepare(`SELECT * FROM case_interventions WHERE kind IN ('bo_tro', 'bo_tro_mien_phi') AND nhom_bo_tro = (SELECT nhom_bo_tro FROM case_interventions
-        WHERE case_id = ? AND kind = 'bo_tro' AND status = 'planned' AND nhom_bo_tro IS NOT NULL LIMIT 1)`).all(caseId) as any[]).map((r) => [r.id as number, r]));
+        WHERE case_id = ? AND kind = 'bo_tro' AND status = 'planned' AND nhom_bo_tro IS NOT NULL ORDER BY id LIMIT 1)`).all(caseId) as any[]).map((r) => [r.id as number, r]));
     addIssues(caseId, p.userId, { primaryCode, secondaryCodes: nhom.slice(1), observation, topic: c.topic });
     conn.prepare('UPDATE sos_cases SET urgency = ?, summary = ?, title = ?, updated_at = ? WHERE id = ?').run(urgency, moTa, tenGiua, nowIso(), caseId);
     ghiMoc(caseId, 'xac_nhan_case', today, moTa, p.userId, `xac_nhan_case:${caseId}`);
     dongBoTrangThaiCase(caseId);
     /* PR-CT2 (§8): bỏ nộp / duyệt kế hoạch — PA Bổ trợ Giữa khoá chạy ngay (FOU nhóm chung: chỉ môn đã có nguyên nhân). */
-    const bt = conn.prepare(`SELECT id, nhom_bo_tro FROM case_interventions WHERE case_id = ? AND kind = 'bo_tro' AND status = 'planned' AND nhom_bo_tro IS NOT NULL LIMIT 1`).get(caseId) as any;
+    const bt = conn.prepare(`SELECT id, nhom_bo_tro FROM case_interventions WHERE case_id = ? AND kind = 'bo_tro' AND status = 'planned' AND nhom_bo_tro IS NOT NULL ORDER BY id LIMIT 1`).get(caseId) as any;
     if (bt) {
       chayPaBoTro(conn, bt.nhom_bo_tro, p.userId, today);
       /* OV-12c: PA sửa tại chỗ — sau khi chạy, đi đúng đường Sửa PA (quyền, nhật ký, áp cả nhóm FOU chung). */
@@ -616,28 +616,6 @@ function xaMoc(): void {
   } catch (e) { console.error('[moc-quy-che] điền mốc sau đổi lịch lỗi (đêm điền lại)', e); }
 }
 /**
- * CHUYỂN LỚP FT → FT CÙNG CHƯƠNG TRÌNH (K3-44, Q13): PA theo quy chế chưa khép của Case đang mở đổi người thực hiện sang GVBM đúng kỹ năng
- * ở lớp mới (`suggestCaseOwner`), ghi bàn giao vào lịch sử Case. Đổi chương trình thì hệ thống đóng như cũ — không qua đây.
- * N140: Case đang GIỮ ở GV cũ (`henChuyenCase`, đã ghi ở `ganChuCaseThieu` trước đó) không đụng — PA đi theo lúc thả.
- */
-export function banGiaoPaQuyChe(studentId: number, toClassId: number, actorUserId: number | null) {
-  const conn = db();
-  const lop = (conn.prepare('SELECT code FROM classes WHERE id = ?').get(toClassId) as any)?.code ?? '';
-  const rows = conn.prepare(`SELECT iv.id, iv.case_id, iv.performer_user_id, iv.performer_name, sc.category, sc.topic, u.full_name AS ten_cu
-      FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id LEFT JOIN users u ON u.id = iv.performer_user_id
-     WHERE sc.student_id = ? AND sc.status != 'done' AND iv.preset = 1 AND iv.status IN ('planned', 'started')
-       AND iv.kind != 'self_study' AND NOT EXISTS (SELECT 1 FROM viec_han_lan h WHERE h.loai IN ${LOAI_CHO_SQL} AND h.viec_id = sc.id)`).all(studentId) as any[];   // PR-PA (§8): Tự học không có người
-  for (const r of rows) {
-    const moi = suggestCaseOwner({ classId: toClassId, category: r.category });
-    if (!moi || moi === r.performer_user_id) continue;
-    const tenMoi = (conn.prepare('SELECT full_name FROM users WHERE id = ?').get(moi) as any)?.full_name ?? '';
-    conn.prepare('UPDATE case_interventions SET performer_user_id = ?, performer_name = NULL, updated_at = ? WHERE id = ?').run(moi, nowIso(), r.id);
-    conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'pa_performer', ?, ?, ?, ?)`)
-      .run(r.case_id, r.ten_cu ?? r.performer_name ?? null,
-        `${r.ten_cu ?? r.performer_name ?? '—'} → ${tenMoi} (GV ${caseTopicLabel(r.topic ?? r.category ?? '')} ${lop})`, actorUserId, nowIso());
-  }
-}
-/**
  * EM QUAY LẠI HỌC (K3-41, Q14): Tạm dừng dừng hạn Case bằng cách LỌC em `inactive` khỏi Việc / Báo QL; quay lại thì hạn tính lại từ ngày
  * quay lại — Case còn chờ (nguyên nhân / xác nhận PA) nhận hạn xác nhận mới, PA đang chạy nhận hạn ghi kết quả mới. Chạy trong tx của nơi gọi.
  */
@@ -654,6 +632,12 @@ export function datLaiHanCase(studentId: number, homNay: string) {
   conn.prepare(`UPDATE case_interventions SET action_due = CASE WHEN so_buoi = 1 THEN ? ELSE ? END, updated_at = ? WHERE status = 'started' AND action_due IS NOT NULL
       AND COALESCE(approval_state, '') != 'pending' AND case_id IN (SELECT id FROM sos_cases WHERE student_id = ? AND status != 'done')`)
     .run(hanKyGhiKetQua(homNay, null, 1), hanKyGhiKetQua(homNay), nowIso(), studentId);   // rà #2561: PA 1 buổi → kỳ 1 tuần
+  /* N219 A3: Mini Test chưa ghi — hạn đã trôi trong lúc dừng tính lại từ ngày quay lại (như Case), không hiện hạn cũ; hạn còn xa giữ nguyên. */
+  /* rà A3 (5): chỉ hạn ĐÃ trôi (han < hôm nay); nhóm bổ trợ có Case mà mọi Case đã đóng → không dời. */
+  conn.prepare(`UPDATE mini_test SET ngay_du_kien = MAX(ngay_du_kien, ?1), han = MAX(han, ?2) WHERE student_id = ?3 AND ty_le IS NULL AND khong_lam IS NULL AND han < ?1
+      AND (NOT EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.nhom_bo_tro = mini_test.nhom_bo_tro)
+        OR EXISTS (SELECT 1 FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.nhom_bo_tro = mini_test.nhom_bo_tro AND sc.status != 'done'))`)
+    .run(homNay, addDays(homNay, HAN_HANG.mini_test), studentId);
 }
 
 /**

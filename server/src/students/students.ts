@@ -20,6 +20,7 @@ import {
   apDungMotDong, danhSachLopDich, doiTg, dongLopNeuHet, lopDichHopLe, lopHienTaiCua, moLoTrinhMoi, thongBaoChuyenVao, type LoTrinhMoiSauThi,
 } from '../classes/luatLoTrinh.ts';
 import { moLaiLop } from '../classes/xoaKetThucLop.ts';
+import { rutBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { ghiBanChup } from '../loTrinh/banChup.ts';
 import { moLaiMtLoTrinh } from '../fasttrack/mt0.ts';
 import { cauEmailTrung, emailDangDung } from './emailHocVien.ts';
@@ -604,6 +605,7 @@ export function hoanTacHocLai(p: Principal, studentId: number) {
       if (conHoc) continue;   // còn em đang học (kể cả em khác cũng vừa Học lại vào lớp) → lớp ở lại hoạt động
       const dong = conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ? AND status = 'active'`).run(l.finishedAt, l.id).changes;
       if (dong) {
+        rutBaoPhRoiLop({ classIds: [l.id] });   // N215 (rà PTA #2897): như `ketThucLop` — nguồn hồi lúc Mở lại lớp không thành việc mồ côi
         writeAudit({ actorUserId: p.userId, action: 'class.finished', entityType: 'class', entityId: l.id, entityLabel: (conn.prepare('SELECT code FROM classes WHERE id = ?').get(l.id) as any)?.code,
           before: { status: 'active' }, after: { status: 'finished', on: l.finishedAt, lyDo: `Hoàn tác Học lại: ${s.full_name}` } });
       }

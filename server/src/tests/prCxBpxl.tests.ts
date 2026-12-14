@@ -18,6 +18,7 @@ export async function runPrCxBpxlTests(t: any) {
   const { boLichTuTao } = await import('./luotThu.ts');
   const { LUOT_SAU_THI_SQL } = await import('../students/tamDung.ts');
   const ph: any = await import('../yThuc/phoiHop.ts');
+  const gv: any = await import('../worklist/giaoViec.ts');
   const { myWork } = await import('../worklist/mywork.ts');
   const { xoaNho, voiXacNhan } = await import('../platform/nguCanhRequest.ts');
   const profile: any = await import('../students/profile.ts');
@@ -60,6 +61,7 @@ export async function runPrCxBpxlTests(t: any) {
     const aid = Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?, ?, 'cx_meeting_student', 1, 'pending', ?)`)
       .run(att, sid, new Date().toISOString()).lastInsertRowid);
     ph.confirmCoordination(P.coreTeacher, aid, { performedOn: TODAY, note: 'Cần họp CX với HV' });
+    gv.sinhKetQuaMeeting(aid, sid);   // N206 Q2: Kết quả sinh khi Xếp lịch xong — dựng thẳng
     const kq = one(`SELECT id FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'ket_qua'`, aid).id as number;
     xoaNho();
     const v = profile.studentProfile(cx, sid).dauHoSo.viec;
