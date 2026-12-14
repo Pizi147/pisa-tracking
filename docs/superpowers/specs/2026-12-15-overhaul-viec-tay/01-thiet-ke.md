@@ -1,6 +1,6 @@
 # Overhaul việc tay — bản thiết kế (phần A)
 
-**Trạng thái:** CHỦ SP DUYỆT 15/12 tối (kèm: bật chuông mọi bản lặp). Bước kế: mockup. Chưa có mockup, chưa code.
+**Trạng thái:** CHỦ SP DUYỆT 15/12 tối (kèm: bật chuông mọi bản lặp). Mockup `thiet-ke/v39/viec-tay.html` (#2941) chủ SP DUYỆT 15/12. Bước kế: PR máy chủ → PR giao diện.
 
 Chủ SP brainstorm với PTA Plan ngày 15/12 tối. Lời gốc và các câu trả lời Q1–Q7 ghi ở `plan.md`
 (`grep -n "OVERHAUL TẠO VIỆC TAY" plan.md`). Phần B (định dạng chữ + dán ảnh) và phần C (vi phạm → việc GVCN, Ý thức / Phối hợp, lịch sử) có bản thiết kế riêng.
