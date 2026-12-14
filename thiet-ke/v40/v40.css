@@ -356,3 +356,4 @@ details.ds-lop:not([open]) > summary { border-radius:10px; }
 /* PTA 16/12: panel mở → hàng tab Công việc vẫn MỘT dòng, thu khoảng cách, hẹp nữa thì cuộn ngang */
 .w-cv.hep .w-tabs.boc { flex-wrap:nowrap; justify-content:space-between; overflow-x:auto; scrollbar-width:none; }
 .w-cv.hep .w-tabs.boc .w-tab, .w-cv.hep .w-tabs.boc .w-tab:first-child { padding-left:6px; padding-right:6px; }
+.w-ct .doi .them { font-weight:600; color:var(--text); }

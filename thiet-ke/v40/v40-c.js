@@ -13,8 +13,8 @@ const LOAI40 = {
 };
 /* n = nhóm ngày · chua = chưa đọc · moi = đến sau lần mở chuông trước · td = thuộc "Đang theo dõi" (việc mình giao / theo dõi) · dd = đã đánh dấu */
 const TIN = [
-  { l: 'bc', g: '07:00', n: 'hn', chua: 1, moi: 1, v: 'Báo cáo tháng · Tháng 12: còn 3 lớp chưa đủ', p: ['MB FT 101', 'MB FT 105', 'MB PET 3'] },
-  { l: 'bc', g: '07:00', n: 'hn', chua: 1, moi: 1, v: 'Báo cáo tuần · W3 DEC: còn 1 lớp chưa đủ', p: ['MB FT 113'] },
+  { l: 'bc', g: '07:00', n: 'hn', chua: 1, moi: 1, v: 'Báo cáo tháng · Tháng 12: 5 lớp chưa đủ', p: ['MB FT 101', 'MB FT 105', 'MB PET 3', '+2 lớp'] },
+  { l: 'bc', g: '07:00', n: 'hn', chua: 1, moi: 1, v: 'Báo cáo tuần · W3 DEC: 1 lớp chưa đủ', p: ['MB FT 113'] },
   { l: 'binh', g: '09:42', n: 'hn', chua: 1, moi: 1, td: 1, ai: 'Lê Minh Khoa', v: 'Gọi PH xác nhận lịch MT3', p: ['“Chiều nay em gọi, báo lại chị”'] },
   { l: 'moi', g: '08:15', n: 'hn', chua: 1, moi: 1, v: 'Xếp lịch Progress', p: ['MB FOU 21', 'Cả lớp'], han: '08/01/2027' },
   { l: 'xong', g: '08:05', n: 'hn', chua: 1, moi: 1, td: 1, ai: 'Trần Ngọc Hà', v: 'Nhập điểm MT3 cho HV mới', p: ['MB FT 101', '2 HV'] },

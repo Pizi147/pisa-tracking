@@ -13,18 +13,18 @@ Nền: a dựng lại form `BangVanHanh.tsx` + v32 `bang-van-hanh.html`; b, c d�
 | Đặc tả | Khung | Thành phần |
 |---|---|---|
 | 5 · Mỗi người một dòng, giữ ▸ tách vai, lọc vai, tìm, chi nhánh, khoảng tuần, Xuất, hàng chân "Chưa có người giữ" | a1, a2, a7, ma1 | bảng `.bc`, hàng lọc, `tfoot` |
-| 5 · 5 cột nhóm (số chưa làm, quá hạn đỏ trong ngoặc) + Chưa làm · Quá hạn · % quá hạn | a1, a5 | `thead` 2 tầng: "Hôm nay · chưa làm theo nhóm" · "Hôm nay · tổng" · "Trong khung" |
+| 5 (sửa 16/12) · **Mọi số theo khung đang lọc**: 5 cột nhóm (chưa làm, quá hạn đỏ trong ngoặc) + Chưa làm · Quá hạn · % quá hạn | a1, a5 | `thead` 2 tầng: "Chưa làm (quá hạn)" trên 5 nhóm · "Trong khung" trên 3 cột; không còn chữ "Hôm nay", bỏ chữ "việc" dưới Chưa làm / Quá hạn |
 | 5 · % quá hạn = (muộn + đang quá hạn) ÷ tới hạn trong khung; không có → "—" | a1, a5, a6 | ô % + dòng phụ "trễ / tới hạn" |
-| 5 · Dải số Chưa làm · Quá hạn · % | a1, a4 | 3 thẻ `.o-kpi`; bấm Quá hạn → panel (a4) |
+| 5 · Dải số "Chưa làm · trong khung" · "Quá hạn · trong khung" · "% quá hạn · trong khung" | a1, a4 | 3 thẻ `.o-kpi`; bấm Quá hạn → panel "Quá hạn · trong khung" (a4) |
 | 5 · Bấm ô số → panel việc lọc theo nhóm (giữ panel hiện có) | a3, ma2 | panel 720 / toàn màn, tab Chưa làm · Quá hạn · Trễ · Đã xong, ô Nhóm |
 | 5 · Rỗng / tải / lỗi | a8–a11, ma3 | khung xương, câu rỗng, thẻ lỗi + Thử lại |
-| 6 · Một việc mỗi đợt mỗi chi nhánh; dòng: tên đợt · số lớp · còn n lớp thiếu · hạn | b1, b7, mb1 | `.w-dong.ad` / `.w-the.ad` trong nhóm Báo cáo PH |
-| 3 (sửa 16/12) · Báo cáo FT = tháng / tuần: đợt "Báo cáo tháng · Tháng 12"; đợt QL thêm cho vài lớp FT = "Báo cáo tuần · W3 DEC" — một việc riêng | b1, mb1, c2, mc2 | dòng đợt `w3` (2 lớp, thiếu MB FT 113) + tin sáng riêng |
-| 6 · Hạn dời sang ngày kế khi còn thiếu, không đỏ | b1, b2 | hạn vàng "○ 04/01/27" + "dời từ 02/01" |
-| 6 · Panel đợt: lớp thiếu trước, thanh "đủ n / m phần", phần thiếu + người giữ + thiếu k HV + quá n ngày | b2, b4, mb2 | `.tien`, `.ds-lop`, `.lop-d` |
+| 6 (sửa 16/12) · Việc THEO DÕI: một dòng = một đợt + một hạn; dòng: số lớp · tên đợt · "n lớp thiếu" + tối đa 3 mã lớp, "+k lớp" · hạn | b1, b7, mb1 | `.w-dong.ad` / `.w-the.ad`; mẫu "+2 lớp" ở Báo cáo tháng (5 lớp thiếu) |
+| 3 (sửa 16/12) · Báo cáo FT = tháng / tuần: đợt "Báo cáo tháng · Tháng 12"; đợt QL thêm cho vài lớp FT = "Báo cáo tuần · W3 DEC" — việc riêng | b1, mb1, c2, mc2 | dòng đợt `w3` (2 lớp, thiếu MB FT 113) + tin sáng riêng |
+| 6 (sửa 16/12) · Hạn = hạn chung của đợt (tháng: ngày 30 → 30/12/26), không "dời từ"; qua hạn → đỏ nhưng không tính vào "n quá hạn" đầu trang; lớp có hạn sửa riêng → dòng riêng; lớp thường hạn dòng = ngày muộn nhất nhóm | b1, b2, b4, mb1 | hạn đỏ "● 30/12/26"; dòng `w3s` "Báo cáo tuần · W3 DEC · 1 lớp" hạn 08/01/27 + "hạn sửa riêng" |
+| 6 · Panel đợt: "13 / 18 lớp đủ · 5 lớp thiếu" (một hạn ở đầu, bỏ "Hạn GV"), lớp thiếu trước, thanh "đủ n / m phần", phần thiếu + người giữ + thiếu k HV + quá n ngày | b2, b4, mb2 | `.tien`, `.ds-lop`, `.lop-d` |
 | 6 · Bấm lớp → đổi nội dung CÙNG panel, "‹ tên đợt" quay lại; "Mở tab Báo cáo ›" | b3, mb3 | bảng phần × HV (`table.mt`), nút quay ở đầu panel |
 | 6 · Tự xong khi đủ hết; một tin khi xong | b5, c6 (tin 28/12) | thẻ `.bao-xong`, dòng gạch ngang ở Đã hoàn thành |
-| 6 · Tin sáng mỗi đợt mỗi ngày | b6, c2 | tin "Báo cáo tháng · Tháng 12: còn 3 lớp chưa đủ" |
+| 6 · Tin sáng mỗi đợt mỗi ngày | b6, c2, mc2 | tin "Báo cáo tháng · Tháng 12: 5 lớp chưa đủ" + 3 mã + "+2 lớp" |
 | 7 · Số "(n)" ở tab trình duyệt + chấm chuông = tin mới từ lần mở trước; mở → 0 | c1 → c2, mc1 → mc2 | thanh tab giả `.tab-tr` |
 | 7 · Tin chưa đọc nền sáng + chấm tới khi bấm / "Đã xem hết" | c2, c7 | `.tb-dong.moi` |
 | 7 · 3 tab Tất cả · Đang theo dõi · Đã đánh dấu; "Xem tất cả" cùng 3 tab | c2–c6, mc2 | `.tb-tab` |
@@ -39,10 +39,10 @@ GIỮ: mọi thao tác cũ của Bảng vận hành, panel số, trang Công vi�
 
 | Chỗ | Trước | Sau |
 |---|---|---|
-| Bảng vận hành · cột | Chưa làm, Quá hạn, Trễ, Xong… theo người | 5 nhóm việc (số + quá hạn trong ngoặc) + Chưa làm · Quá hạn · % quá hạn |
+| Bảng vận hành · cột | Chưa làm, Quá hạn, Trễ, Xong… theo người | 5 nhóm việc (số + quá hạn trong ngoặc) + Chưa làm · Quá hạn · % quá hạn — mọi số theo khung đang lọc |
 | Bảng vận hành · bấm ô số | panel việc của người | như cũ, thêm ô **Nhóm** đã chọn sẵn nhóm của ô (đổi được, "Mọi nhóm" bỏ lọc) |
 | Bảng vận hành · ▸ tách vai, lọc vai, tìm, chi nhánh, khoảng tuần, Xuất, chân "Chưa có người giữ", xếp cột | có | giữ nguyên |
-| Admin · Công việc | việc Head quá hạn (N231 ③) + tin rời "lớp X đủ" | MỘT việc mỗi đợt trong tab Báo cáo PH; tin rời bỏ, thay bằng tin sáng + một tin khi xong |
+| Admin · Công việc | việc Head quá hạn (N231 ③) + tin rời "lớp X đủ" | MỘT việc theo dõi mỗi đợt (mỗi hạn) trong tab Báo cáo PH, hạn chung của đợt, không tính vào số quá hạn đầu trang; tin rời bỏ, thay bằng tin sáng + một tin khi xong |
 | Admin · Hoàn thành việc | bấm Hoàn thành | **không có nút**: việc tự xong khi đủ lớp, tự mở lại khi lớp thiếu lại |
 | Chuông · số | chấm số = tin chưa đọc | chấm + "(n)" tab trình duyệt = tin mới từ lần mở trước; mở chuông → 0. Tin chưa đọc vẫn nền sáng |
 | Chuông · lọc | không tab | 3 tab; mỗi tin thêm nút đánh dấu; tin đã đánh dấu không bị dọn |
@@ -55,7 +55,7 @@ Không mất thao tác nào.
 | XM | PTA chốt |
 |---|---|
 | A1 ⓘ đầu thẻ | giữ ⓘ như web |
-| A2 "Chưa làm" | nhận |
+| A2 "Chưa làm" | chủ SP 16/12 thay: mọi số theo khung đang lọc (xem đề bài A2 mới) |
 | A3 khung mặc định | giữ N122 (tháng hiện tại), không đổi luật; mockup để khung mẫu W1 DEC – W1 JAN |
 | B1 tab Tất cả Admin | giữ việc GV |
 | B2 lớp thường | gom theo tuần hạn |
@@ -64,12 +64,14 @@ Không mất thao tác nào.
 | C1 tin vào Đang theo dõi | nhận |
 | C2 số chưa đọc chỉ ở tab Đang theo dõi | nhận |
 
+Chủ SP 16/12 (sau khi xem ảnh): Bảng vận hành mọi số theo khung; việc Admin là việc theo dõi (hạn chung đợt, không tính quá hạn đầu trang, hạn sửa riêng → dòng riêng, tối đa 3 mã lớp + "+k lớp", bỏ chữ "còn").
+
 Sửa nhỏ cùng đợt: panel mở → hàng tab Công việc giữ một dòng (thu khoảng cách, hẹp thì cuộn ngang); tên đợt cùng vị trí mọi dòng.
 
 Đề bài gốc của từng [XM]:
 
 1. **[XM-A1] ⓘ ở đầu thẻ Bảng vận hành** (a6): L15 (07/12) "trợ giúp = nút ? đầu trang, không ⓘ trong panel". Đây là thẻ trang Phân tích (không phải panel), giữ như web. Muốn dời vào "?" thì PTA chốt.
-2. **[XM-A2] Định nghĩa "Chưa làm"** = việc đang mở hôm nay, mọi hạn (kể cả chưa tới hạn); "Quá hạn" là tập con. Mockup ghi tiêu đề nhóm cột "Hôm nay · …" cho rõ.
+2. **[XM-A2] Định nghĩa "Chưa làm"** (chủ SP 16/12): mọi số theo **khung đang lọc** — Chưa làm = việc hạn trong khung chưa xong + việc quá hạn từ trước khung còn mở (như DK_SQL web nay); "Quá hạn" là phần đã qua hạn của số đó. Bảng không còn chữ "Hôm nay".
 3. **[XM-A3] Khung mặc định**: N122 mặc định tháng hiện tại → ngày 04/01 khung gần rỗng nên % "—" hàng loạt. Mockup dùng W1 DEC – W1 JAN để có số. Đề xuất: mặc định 4 tuần gần nhất.
 4. **[XM-B1] Tab "Tất cả" của Admin** (b7) có còn việc của GV (điểm, lịch thi…) như nay không — mockup giữ (Admin vẫn có việc Điểm, Lịch thi của chính mình).
 5. **[XM-B2] Lớp thường gom theo tuần hạn** (đặc tả 9, chọn mặc định): "Báo cáo Progress · W2 JAN · 4 lớp". Theo tháng sẽ ít dòng hơn nhưng hạn lệch tới 3 tuần → không đúng hạn.
