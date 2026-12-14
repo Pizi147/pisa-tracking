@@ -19,7 +19,7 @@ import { dichLo } from '../dich/dich.ts';
 import { COT_BAI_ROI, COT_BO_EM, COT_MON_EM, diemGoc, docTuyChinhDot, dongPcBc, dotCuaLop, emTrongDot, khongCuaEm, lopFt, nguoiPhanDot, quyenBc, type LopBc } from './baoCaoPh.ts';
 import { classProgressMany } from './schedule.ts';
 import {
-  addDaysIso, boPhanBc, chuMucExcel, chuDiem, chuDiemPdf, emDuDot, kieuLopBc, nhanDotBc, soNgayQuaHan, tenBaoCaoPh, type BanGhiBc, type BaoCaoPdf, type DiemGocBc, type DotBc, type KhongCan,
+  addDaysIso, boPhanBc, chuMucExcel, chuDiem, chuDiemPdf, emDuDot, kieuLopBc, nhanDotBc, phanCanLam, soNgayQuaHan, tenBaoCaoPh, type BanGhiBc, type BaoCaoPdf, type DiemGocBc, type DotBc, type KhongCan,
   type MucBc, type PhanBc,
 } from '../../../shared/domain/index.ts';
 
@@ -301,8 +301,9 @@ export type ViecXuatBc = { classId: number; code: string; dot: string; nhanDot: 
  * lớp kết thúc) — lọc TRƯỚC câu em / bản ghi. N108 (chủ SP 01/12): bỏ việc Admin "Xuất báo cáo PH" (Admin vẫn xuất ở tab Báo cáo PH, không thành việc).
  * Turso: một câu ghi danh + một câu đếm bản ghi cho mọi lớp đó (+ tiến độ lớp thường); nhớ theo request.
  */
-function dotBcCuaSo(cn: ReadonlySet<number | null>, branchId: number | null, homNay: string, batTu: string) {
-  return nho(`bc-ph-cua-so:${[...cn].join(',')}:${branchId ?? ''}:${batTu}`, () => {
+/** N234 PR-C `theoDoi`: cửa sổ dòng theo dõi của Admin — đợt đã mở, hạn ≥ mốc bật và ≥ hôm nay − 30 (N203: quá hạn > 30 ngày rời Công việc); kèm `luc` = lần sửa cuối của lớp × đợt. */
+function dotBcCuaSo(cn: ReadonlySet<number | null>, branchId: number | null, homNay: string, batTu: string, theoDoi = false) {
+  return nho(`bc-ph-cua-so:${theoDoi ? 'td:' : ''}${[...cn].join(',')}:${branchId ?? ''}:${batTu}`, () => {
     const cap: { c: LopBc; d: DotBc; bo: readonly PhanBc[] }[] = [];
     /* N71 (N49): + lớp đã kết thúc — như việc GV, tới khi xong (`lopBcConViec`). */
     const lop = [...lopDayDu().values() as Iterable<LopBc>].filter((c) => lopBcConViec(c, batTu) && (cn.has(null) || cn.has(c.branch_id))
@@ -313,7 +314,7 @@ function dotBcCuaSo(cn: ReadonlySet<number | null>, branchId: number | null, hom
       const dl = dotCuaLop(c, homNay, tienDo, tuyChinh);
       /* RA-LOI-0711e: lọc theo cửa sổ, không lấy "2 đợt mới nhất" — đợt QL thêm (BC-DOT-QL) mở sau đợt tháng từng đẩy đợt tháng ra khỏi 2 đợt đầu. */
       for (const d of dl?.ds ?? []) {
-        if (dl && soNgayQuaHan(d, homNay) > 7 && d.han >= batTu) cap.push({ c, d, bo: dl.bo });
+        if (dl && d.han >= batTu && (theoDoi ? d.mo <= homNay && d.han >= addDaysIso(homNay, -30) : soNgayQuaHan(d, homNay) > 7)) cap.push({ c, d, bo: dl.bo });
       }
     }
     if (!cap.length) return [];
@@ -329,12 +330,22 @@ function dotBcCuaSo(cn: ReadonlySet<number | null>, branchId: number | null, hom
     const ket = cap.flatMap(({ c, d, bo }) => {
       const em = emDot.get(`${c.id}|${d.ma}`) ?? [];
       if (!em.length) return [];
-      const thieu = em.filter((e) => !emDuDot(bo, e.khong, (k) => !!dem.get(`${d.ma}|${e.id}`)?.du.has(k))).length;
-      return [{ c, d, soEm: em.length, thieu, qh: soNgayQuaHan(d, homNay) }];
+      const duCua = (e: Em) => (k: string) => !!dem.get(`${d.ma}|${e.id}`)?.du.has(k);
+      const thieu = em.filter((e) => !emDuDot(bo, e.khong, duCua(e))).length;
+      const luc = em.reduce((a, e) => { const l = dem.get(`${d.ma}|${e.id}`)?.luc ?? ''; return l > a ? l : a; }, '');
+      /* N234 PR-C panel đợt: mỗi phần — số em cần viết / còn thiếu (cùng luật `phanCanLam`, tính trên dữ liệu đã đọc, 0 câu thêm). */
+      const phan = theoDoi ? bo.map((x) => {
+        const can = em.filter((e) => phanCanLam([x], e.khong).length);
+        return { khoa: x.khoa, ngan: x.ngan, ten: x.ten, can: can.length, thieu: can.filter((e) => !duCua(e)(x.khoa)).length };
+      }) : [];
+      return [{ c, d, soEm: em.length, thieu, qh: soNgayQuaHan(d, homNay), luc, phan }];
     });
     return ket;
   });
 }
+
+/** N234 PR-C: lớp × đợt trong cửa sổ theo dõi của Admin (`theoDoiBcPh.ts`) — CÙNG câu em / bản ghi / luật "đủ" (`emDuDot`) với việc QL quá hạn. */
+export const dotBcTheoDoi = (cns: readonly number[], homNay: string, batTu: string) => dotBcCuaSo(new Set(cns), null, homNay, batTu, true);
 
 /**
  * N49 (chủ SP 16/11, audit câu 4; N71 25/11): Báo cáo PH quá hạn > 7 ngày mà lớp còn em chưa đủ → MỘT việc nhắc mỗi lớp × đợt cho QL / Quản trị của chi nhánh
@@ -485,4 +496,4 @@ export function dotBcSapMoGv(n: NguoiBc, homNay: string, batTu = ''): DotBcSapMo
 }
 
 /** Ngày (giờ VN) của một mốc ISO. */
-const ngayVn = (iso: string) => new Date(Date.parse(iso) + 7 * 3_600_000).toISOString().slice(0, 10);
+export const ngayVn = (iso: string) => new Date(Date.parse(iso) + 7 * 3_600_000).toISOString().slice(0, 10);

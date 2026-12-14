@@ -19,6 +19,7 @@ import { viecBanGiao } from '../classes/banGiao.ts';
 import { viecBanGiaoGv } from '../classes/banGiaoGv.ts';
 import { coTheRaLenh } from '../classes/quyenChuyenLop.ts';
 import { viecBaoCaoPhGv, viecBcPhQuaHanQl } from '../classes/xuatBaoCaoPh.ts';
+import { cnTheoDoiBc, dongTheoDoiBcPh, truongDongBc } from '../classes/theoDoiBcPh.ts';
 import { quyenBc } from '../classes/baoCaoPh.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 import { lopChoChotLoTrinh } from '../classes/lenhChuyen.ts';
@@ -141,6 +142,8 @@ export type WorkItem = {
   coNhap?: boolean;
   /** PTA 30/11 — dòng "Viết Báo cáo PH": trong số em còn thiếu, số em đã có NHÁP (nháp / đủ phần GV / đủ cả lớp là ba trạng thái). Vắng = không em nào nháp. */
   nhap?: number;
+  /** N234 PR-C: dòng theo dõi Báo cáo PH của lớp có hạn sửa riêng (đợt QL thêm) — tách khỏi dòng hạn chung. */
+  hanRieng?: true;
   /** OV-5a: Nhập điểm mở panel một lớp · một lượt (`mt:2`, `thuong:progress`) · kỹ năng đầu tiên của dòng. */
   luot?: string;
   kn?: string;
@@ -261,6 +264,8 @@ export type WorkGroupKey =
   | 'bao_cao_ph'
   /* N49 (chủ SP 16/11): Báo cáo PH quá hạn > 7 ngày (đã rời việc GV) mà lớp còn thiếu em — một việc mỗi lớp × đợt cho QL (tab "Việc quản lý"). */
   | 'bc_ph_qua_han'
+  /* N234 PR-C (chủ SP 16/12): Admin THEO DÕI Báo cáo PH — một dòng mỗi (chi nhánh, đợt, hạn), không tick, không quá hạn (`theoDoiBcPh.ts`). */
+  | 'bc_ph_dot'
   /* GV-1 (N58, B2): Meeting CX / GĐCN — Xếp lịch họp (BPXL; không có → TVV của em) · Kết quả meeting (CX; không có → Head). Bảng `meeting_phan`. */
   | 'meeting_xep_lich' | 'meeting_ket_qua'
   /* LPB-0 (N73 ⑥): BPXL "Nhận thông tin · Chuyển lớp / Đổi GV" — một việc mỗi lớp đích còn mở / mỗi lần lưu × lớp; một nút Xác nhận. Bảng `viec_nhan_tin`. */
@@ -449,6 +454,10 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   bc_ph_qua_han: {
     label: 'Báo cáo PH quá hạn',
     hint: 'Đợt báo cáo phụ huynh quá hạn hơn 7 ngày mà lớp còn HV chưa đủ — việc của Head giữ chi nhánh; GV vẫn giữ việc viết. Nhắc GV hoặc tự viết ở tab Báo cáo PH của lớp. Hết khi lớp đủ.',
+  },
+  bc_ph_dot: {
+    label: 'Theo dõi Báo cáo PH',
+    hint: 'Một dòng mỗi đợt báo cáo phụ huynh của chi nhánh: các lớp còn thiếu và phần thiếu của ai. Chỉ để theo dõi — tự xong khi mọi lớp đủ, không tính quá hạn.',
   },
 };
 /** HD3-6 (phép HD-DU): mọi loại dòng việc máy chủ dựng — mỗi loại phải có thẻ Hướng dẫn (`viecWeb`). */
@@ -998,7 +1007,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   /* PR-OV2a: Admin chỉ có nhóm Chấm điểm (của mình và của GV trong phạm vi, để Nhắc). */
   const xemViec = phamViXemViec(p);
   const chiNhomGoc = f.chiNhom;   // GV-KIEM-ADMIN: nơi gọi muốn tập nhóm nào thì phần GV cũng chỉ tập đó (chuông nhẹ, tab, Admin xem một GV)
-  if (xemViec === 'cham-diem') f = { ...f, chiNhom: new Set<WorkGroupKey>([...(f.chiNhom ?? ['score'])].filter((g) => g === 'score')) };
+  /* N234 PR-C: + theo dõi Báo cáo PH (dòng đợt của chi nhánh Admin). */
+  if (xemViec === 'cham-diem') f = { ...f, chiNhom: new Set<WorkGroupKey>([...(f.chiNhom ?? ['score', 'bc_ph_dot'])].filter((g) => g === 'score' || g === 'bc_ph_dot')) };
 
   const conn = db();
   quetYeuCau(today);   // PR-DUYET (K5-17): thẻ chết tự đóng, Báo QL tự tạo — một lần mỗi request
@@ -1868,6 +1878,23 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       ownerId: v.nguoi, owner: null, mine: v.nguoi === p.userId, due: v.han, statusLabel: `thiếu ${v.thieu} HV`,
       contextLabel: `${v.nhanDot} · thiếu ${v.thieu} HV`, count: null,
     });
+  }
+  /*
+   * N234 PR-C (chủ SP 16/12, mockup v40-b): Admin theo dõi Báo cáo PH — dòng đợt còn lớp thiếu của chi nhánh Admin (`office_admin`); Head / GĐCN / Quản trị xem ở
+   * "Tất cả" (chủ = Admin, `ownerQl`: không vào "Của GV"). Không nút Hoàn thành, `urgency` luôn normal (hạn đỏ ở web theo `due`, không cộng quá hạn / gần hạn).
+   * Dòng đã đủ → "Đã hoàn thành" (`viecDaXong.ts`). Turso: `dongTheoDoiBcPh` (nhớ tới lần ghi kế tiếp).
+   */
+  if (co('bc_ph_dot')) {
+    const cns = cnTheoDoiBc(p, tatCa ? ['office_admin', 'manager', 'branch_director', 'system_admin'] : ['office_admin']);
+    const adminCn = new Set(cnTheoDoiBc(p, ['office_admin']));
+    for (const d of dongTheoDoiBcPh(cns.filter((cn) => f.branchId == null || cn === f.branchId), today)) {
+      if (!d.thieu) continue;
+      const minh = adminCn.has(d.chiNhanh);
+      items.push({
+        ...truongDongBc(d), attemptId: null, attemptNo: null, caseId: null, level: null, reason: `${d.thieu}/${d.lop.length} lớp chưa đủ Báo cáo PH`,
+        ownerId: minh ? p.userId : null, owner: minh ? null : 'Admin', mine: minh, ...(minh ? {} : { ownerQl: true as const }),
+      });
+    }
   }
   /* d26 (VH3): Bổ sung hồ sơ gộp theo (người × lớp) → mang `classId`; `chiLop` giữ đúng dòng của lớp đó (như đường đủ lọc theo lớp). N108: bỏ việc Chốt ngày thi. */
   if (co('bo_sung_ho_so')) items.push(...viecHoSoTvv(p, { today, tatCa, branchId: f.branchId ?? null }).filter((v) => !f.chiLop || v.classId === f.chiLop));

@@ -86,10 +86,12 @@ export const laGanHan = (x: { urgency: string; due?: string | null; choGvSua?: b
   x.urgency !== 'overdue' && (x.urgency === 'today' || (!!homNay && !!x.due && !x.choGvSua && mucHan(x.due, homNay) === 'sap'));
 /** `canLamNgay` = số chuông / badge Công việc / ô "Của tôi" = quá hạn + gần hạn (N148). `homNay` = số hạn đúng hôm nay. */
 export type DemDongViec = { n: number; quaHan: number; homNay: number; ganHan: number; canLamNgay: number };
+/** N234 PR-C: dòng Admin theo dõi Báo cáo PH (`bc_ph_dot`) — đếm vào số việc, KHÔNG vào quá hạn / gần hạn (Admin không làm thay GV được). */
+export const laTheoDoiBc = (x: { key: string }): boolean => x.key.startsWith('bc-dot:');
 export function demDongViec(ds: readonly DongDem[], ngay = ''): DemDongViec {
   const la = donViDem(ds).filter((x) => !laViecChamCheo(x));
   const quaHan = la.filter((x) => x.urgency === 'overdue').length, homNay = la.filter((x) => x.urgency === 'today').length;
-  const ganHan = la.filter((x) => laGanHan(x, ngay)).length;
+  const ganHan = la.filter((x) => laGanHan(x, ngay) && !laTheoDoiBc(x)).length;
   return { n: la.length, quaHan, homNay, ganHan, canLamNgay: quaHan + ganHan };
 }
 
@@ -205,7 +207,7 @@ const MUC_CUA_LOAI: Record<string, MaMuc> = {
   ban_giao: 'chuyen-lop', nhan_tin: 'chuyen-lop',
   chot_len_ft: 'lo-trinh', ky_vong_dau_ra: 'ky-vong', thi_that: 'thi-that', buoc_tiep: 'thi-that',
   missing_data: 'lich-mt', bo_sung_ho_so: 'bo-sung', no_owner: 'phan-cong',
-  bao_cao_ph: 'bc-ph', bc_ph_qua_han: 'bc-ph', mgmt: 'giao',
+  bao_cao_ph: 'bc-ph', bc_ph_qua_han: 'bc-ph', bc_ph_dot: 'bc-ph', mgmt: 'giao',
 };
 /**
  * VH-1b (N62; N108 ⑥): HẠNG MỤC của việc tay = mọi mục đang có (`MUC_CV`), trừ mục chỉ máy sinh (Speaking, MT cũ, Lịch MT) và chỗ của việc KHÔNG hạng mục

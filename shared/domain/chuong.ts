@@ -19,7 +19,7 @@ export const NHAN_LOAI_VIEC: Record<string, string> = {
   score: t('Nhập điểm'), no_plan: t('Thiếu PA học thuật'), ghi_ket_qua_pa: t('Kết quả PA'), no_owner: t('Chưa có người phụ trách'),
   chot_len_ft: t('Chốt lộ trình'), missing_data: t('Thiếu dữ liệu đánh giá'), yt_xu_ly: t('Xử lý vi phạm'),
   bao_ph_yt: t('Trao đổi với PH'), yt_hoi_tinh_hinh: t('Tình hình học tập'), yt_tra_lai: t('Sửa vi phạm'), yt_thuc_hien: t('Thực hiện xử lý'), ban_giao: t('Bàn giao'),
-  bao_cao_ph: t('Viết Báo cáo PH'), bc_ph_qua_han: t('Báo cáo PH quá hạn'), mgmt: t('Việc được giao'),
+  bao_cao_ph: t('Viết Báo cáo PH'), bc_ph_qua_han: t('Báo cáo PH quá hạn'), bc_ph_dot: t('Theo dõi Báo cáo PH'), mgmt: t('Việc được giao'),
   meeting_xep_lich: t('Xếp lịch họp'), meeting_ket_qua: t('GĐCN/CX ghi kết quả họp'),   // GV-1 (N58)
   nhan_tin: t('Nhận thông tin'),   // LPB-0 (N73)
 };
@@ -150,6 +150,7 @@ const LOAI_TIN: Record<string, string> = {
   hen_quay_lai_loi: t('Học viên'),   // N224 ⑩: hẹn Quay lại học tới tuần không làm được
   phan_cong_gvcn: t('Phân công'), phan_cong_moi: t('Phân công'), phan_cong_loi: t('Phân công'),
   case_dong_gv: 'Case', bo_tro_mien_phi: 'Case', case_giao: 'Case', sos: 'SOS', sos_new: 'SOS', yt_da_duyet: t('Ý thức'), discipline_de_biet: t('Ý thức'), buoc_tiep_loi: t('Lộ trình'),
+  bc_ph_dot: t('Báo cáo PH'),   // N234 PR-C C3: tin sáng Admin theo dõi đợt
 };
 export const loaiTin = (kind: string | null | undefined) => LOAI_TIN[kind ?? ''] ?? t('Thông báo');
 

@@ -281,6 +281,9 @@ const EM_XL = (conn.prepare(`SELECT s.id FROM students s WHERE s.branch_id = ? A
 /** NHẸ HƠN PR-2b: một vi phạm ở chi nhánh MB — tệp của vi phạm tải khi mở dòng ở panel Trao đổi với PH (`/attachments?ownerType=violation`). */
 const VP = (conn.prepare(`SELECT x.id FROM violations x JOIN students s ON s.id = x.student_id WHERE s.branch_id = ? ORDER BY x.id LIMIT 1`).get(CN) as any)?.id as number;
 assert(VP, 'Seed thiếu vi phạm ở chi nhánh MB');
+/** N234 PR-C: dòng theo dõi Báo cáo PH đầu tiên của chi nhánh MB (`{bcDot}` = khoá đã mã hoá cho URL) + lớp thiếu đầu của nó (`{bcDotLop}`). */
+const BC_DOT = (await import('../classes/theoDoiBcPh.ts')).dongTheoDoiBcPh([CN], demoToday15d()).find((d) => d.thieu)!;
+assert(BC_DOT, 'Seed thiếu dòng theo dõi Báo cáo PH ở chi nhánh MB');
 const server = createApp().listen(0);
 /* Giữa hai lượt gọi có đoạn đo đồng bộ dài (nhân dữ liệu, vòng mọi vai) > 5 s mặc định: máy chủ đóng kết nối giữ sống, fetch kế tiếp dùng lại → ECONNRESET. */
 server.keepAliveTimeout = 120_000;
@@ -307,6 +310,7 @@ function urlFor(mau: string): string {
     .replace('{lenhBg}', String(LENH_BG))
     .replace('{viecBaoPh}', String(VIEC_BAO_PH)).replace('{emXl}', String(EM_XL))
     .replace('{vp}', String(VP))
+    .replace('{bcDot}', encodeURIComponent(BC_DOT.key)).replace('{bcDotLop}', String(BC_DOT.lop[0].id))
     .replace('{cn}', String(CN))
     .replace('{sos23}', SOS23)
     .replace('{gv}', String(USER.GVCN))
@@ -1794,8 +1798,11 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* N226 (chủ SP 15/12, Loại việc thuộc Hạng mục): chụp lại 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi do DỮ LIỆU ĐO, không do mã: 12 việc "Đo VH" có hạng mục
        nay không gắn Loại việc Vận hành (máy chủ chặn 400). Đã kiểm: dữ liệu cũ + tắt chặn → cả 11 băm trùng ảnh trước (tocDo EXIT 0).
        Trước: QL tat-ca 419b4ba67a119e7e · QT tat-ca b0c2ec9be8999ef2 · QT tat-ca cn e3bda0c3653d56c8 */
-    'GVCN_THUONG toi': '59320b4da0280749', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': 'e110fd41f975470d', 'QT tat-ca': 'ccbdc14fdb554100',
-    'QT tat-ca cn': '02081f597f14967e', 'QL gvcn': '8c42acdf9cfb0a06', 'GVS toi': '92d784fafe1b6c1b',
+    /* N234 PR-C (chủ SP 16/12, mockup v40-b): chụp lại 'ADMIN toi' / 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý: dòng Admin theo dõi Báo cáo PH
+       (`bc_ph_dot`, một dòng mỗi đợt × hạn của chi nhánh; Head / QT thấy ở "Tất cả"). Đã kiểm: tắt khối `co('bc_ph_dot')` trong bản build → cả 11 băm trùng ảnh trước.
+       Trước: ADMIN toi 4ed1fc3fa34653f2 · QL tat-ca e110fd41f975470d · QT tat-ca ccbdc14fdb554100 · QT tat-ca cn 02081f597f14967e */
+    'GVCN_THUONG toi': '59320b4da0280749', 'ADMIN toi': '8f285befb5f8b945', 'QL tat-ca': '3606835966575fe5', 'QT tat-ca': '5ac95f880455a8d0',
+    'QT tat-ca cn': 'b64bfe43dac2020d', 'QL gvcn': '8c42acdf9cfb0a06', 'GVS toi': '92d784fafe1b6c1b',
     /* N219 A5 (chủ SP 13/12, N206): chụp lại 7 băm (QT / ADMIN / GVBM / GVS toi giữ) — đổi CÓ CHỦ Ý. So JSON main 49c6be746 ↔ nhánh, 11 góc: lệch CHỈ
        Q7 (Kết quả Progress TVV chờ Báo cáo PH → seed bớt việc, id việc Trao đổi với PH dịch), Q2 (Kết quả họp chỉ sinh khi Xếp lịch xong; seed Xếp lịch Châu / Linh
        đã xong "họp 17/09 09:00" → `phu` + `conXong`), Q3 (việc chính SOS rời Công việc khi người giữ hết việc con: sos_cha 121 / 123 / 185), Q1 (bỏ thẻ Báo Head → `conTong` bớt).

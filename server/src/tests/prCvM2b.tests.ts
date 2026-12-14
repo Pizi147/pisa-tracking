@@ -243,7 +243,7 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     const tab = nguon('web/src/modules/congViec/HoTroHocVienTab.tsx');
     /* v35 L21: không còn mục gập — chỉ gọi khi lọc Đã hoàn thành / Tất cả hoặc đang tìm; Chưa hoàn thành: null. */
     assert(/useDaXong\(coMucDx && \(tt !== 'chua' \|\| dangTim\) \? /.test(tab), 'chỉ gọi khi lọc có việc xong / đang tìm (Chưa hoàn thành: null)');
-    assert(/coDaXong = !chiChamDiem && \(!laQuanLy \|\| nguoi === 'toi' \|\| xemMotGv\)/.test(tab), 'chỉ danh sách của một người (tôi / người đang xem)');
+    assert(/coDaXong = chiChamDiem \|\| !laQuanLy \|\| nguoi === 'toi' \|\| xemMotGv/.test(tab), 'chỉ danh sách của một người (tôi / người đang xem); N234 PR-C: Admin (tab Admin) có Đã hoàn thành');
     assert(/ngoai\.current\.set\(x\.key, x\)/.test(tab), 'bấm dòng máy chủ trả (không có trong /my-work) vẫn mở panel');
   });
 

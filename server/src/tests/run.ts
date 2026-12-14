@@ -10344,6 +10344,9 @@ await runPrN224Tests({ check, assert, conn, P, TODAY, addDays } as any);
 /* N235 (chủ SP 16/12, PR-D): chuông — số mới từ lần mở chuông, 3 tab, đánh dấu. */
 const { runPrN235Tests } = bocTep('prN235', await import('./prN235.tests.ts'));
 await runPrN235Tests({ check, assert, conn } as any);
+/* N234 PR-C (chủ SP 16/12, mockup v40-b): Admin theo dõi Báo cáo PH — dòng gom đợt, chi tiết lớp, tin sáng. */
+const { runPrN234Tests } = bocTep('prN234', await import('./prN234.tests.ts'));
+await runPrN234Tests({ check, assert, conn, P, TODAY, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

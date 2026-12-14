@@ -15,6 +15,8 @@ export type WorkItem = {
   tieuDe: string;
   ownerId: number | null; owner: string | null; mine: boolean;
   due: string | null; statusLabel: string;
+  /** N234 PR-C: dòng đợt theo dõi Báo cáo PH có hạn sửa riêng (tách khỏi hạn chung). */
+  hanRieng?: boolean;
   /** VX-WEB: ngày xong (mục "Vừa xong 7 ngày", máy chủ `/my-work/vua-xong`). */
   xong?: string;
   /** XM-2 (v34 .ht-tin): người phụ trách lúc xong · người nay giữ việc khi khác (Đã hoàn thành, máy chủ `viecXongCua`). */

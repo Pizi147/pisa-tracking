@@ -1735,7 +1735,70 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .o-bc.nhap { color: rgb(var(--soon-rgb)); font-size: 12px; font-weight: 500; }
   .o-bc.nhap.cua { box-shadow: inset 0 0 0 1px rgb(var(--soon-line-rgb)); }
   .bang-bc .bang .bang-chu-thich { display: block; font-weight: 500; }
-  .bang-bc .bang tr.hang-du td { border-top: 1px solid var(--line-strong); font-size: 13px; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .pd .bang .bang-chu-thich { display: block; font-weight: 500; white-space: pre; }
+  .pd .bang th { vertical-align: bottom; }   /* N234 PR-C (v40-b b3): tiêu đề phần ba dòng — tên · người giữ · hạn */
+  .bang-bc .bang tr.hang-du td, .pd .bang tr.hang-du td { border-top: 1px solid var(--line-strong); font-size: 13px; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+
+  /* N234 PR-C (mockup v40-b `v40.css` "panel đợt"): Admin theo dõi Báo cáo PH — dải tiến độ · danh sách lớp (thiếu trước, Đủ gập) · bảng phần × HV (≥ 640) · khối theo phần (375). */
+  .pd .tien { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+  .pd .tien .lon { font-size: 20px; font-weight: 700; line-height: 1.2; color: var(--text); font-variant-numeric: tabular-nums; }
+  .pd .tien .lon small { margin-left: 4px; font-size: 14px; font-weight: 500; color: var(--text-dim); }
+  .pd .tien .thieu-dem { font-size: 14px; font-weight: 600; color: var(--text); }
+  .vach-tien { display: block; height: 6px; overflow: hidden; border-radius: 3px; background: rgb(var(--muted-bg-rgb)); box-shadow: inset 0 0 0 1px var(--line); }
+  .vach-tien i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+  .vach-tien.du i { background: var(--ok); }
+  .pd .ds-lop { overflow: hidden; border: 1px solid var(--line); border-radius: 10px; }
+  .pd .ds-lop-dau { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; background: var(--surface-2); font-size: 13px; font-weight: 600; color: var(--text); list-style: none; }
+  .pd .ds-lop-dau::-webkit-details-marker { display: none; }
+  .pd summary.ds-lop-dau { cursor: pointer; min-height: 44px; }
+  .pd .ds-lop-dau .so { font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .pd .ds-lop-dau .mui { margin-left: auto; color: var(--text-dim); transition: transform .15s; }
+  .pd details[open] > .ds-lop-dau .mui { transform: rotate(180deg); }
+  .pd .lop-d { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 4px 24px; align-items: start; width: 100%; padding: 12px 16px; border: 0;
+    border-top: 1px solid var(--line); background: none; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+  .pd .ds-lop-dau + .lop-d { border-top: 0; }
+  .pd .lop-d:hover { background: var(--accent-soft); }
+  .pd .lop-d:focus-visible, .pd summary.ds-lop-dau:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .pd .lop-d .l1 { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .pd .lop-d .l1 b { font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .pd .lop-d .l1 .gvcn { overflow: hidden; font-size: 13px; color: var(--text-dim); white-space: nowrap; text-overflow: ellipsis; }
+  .pd .lop-d .du-ph { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding-top: 4px; }
+  .pd .lop-d .du-ph > span:last-child { font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pd .lop-d .thieu-ds { grid-column: 1 / -1; display: grid; gap: 2px; margin: 2px 0 0; padding: 0; list-style: none; }
+  .pd .lop-d .thieu-ds > span { display: grid; grid-template-columns: 150px minmax(0, 1fr) 92px 112px; gap: 12px; align-items: baseline; font-size: 13px; color: var(--text-dim); }
+  .pd .lop-d .thieu-ds .phan { font-weight: 600; color: var(--text); white-space: nowrap; }
+  .pd .lop-d .thieu-ds .ai { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .pd .lop-d .thieu-ds .em { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pd .lop-d .thieu-ds .qh { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pd .xau { color: rgb(var(--late-rgb)); font-weight: 600; }
+  .pd .gan { color: rgb(var(--soon-rgb)); font-weight: 600; }
+  .pd .lop-d.du { min-height: 48px; align-items: center; padding-block: 8px; }
+  .pd .lop-d.du .l1 b { font-weight: 600; }
+  .pd-tu { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-dim); }
+  .pd-tu > span { color: var(--ok); }
+  .pd .bao-xong { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid rgb(var(--ok-line-rgb)); border-radius: 10px; background: rgb(var(--ok-bg-rgb)); font-size: 14px; color: var(--text); }
+  .pd .bao-xong > span:first-child { color: var(--ok); font-weight: 700; }
+  .bc-tt { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; }
+  .bc-tt.xong { color: var(--ok); }
+  .bc-tt.nhap { color: rgb(var(--soon-rgb)); }
+  .bc-tt.chua { color: rgb(var(--bad-rgb)); }
+  .bc-tt.ko { color: var(--text-faint); font-weight: 500; }
+  .pd .phan-k { overflow: hidden; border: 1px solid var(--line); border-radius: 10px; }
+  .pd .phan-k .pk-dau { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 10px 14px; background: var(--surface-2); }
+  .pd .phan-k .pk-dau b { font-size: 14px; font-weight: 700; }
+  .pd .phan-k .pk-dau .dem { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pd .phan-k .pk-dau .dem.tot { color: var(--ok); }
+  .pd .phan-k .pk-dau .p2 { grid-column: 1 / -1; font-size: 13px; color: var(--text-dim); }
+  .pd .phan-k .pk-em { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 14px; border-top: 1px solid var(--line); font-size: 14px; }
+  @media (max-width: 639px) {
+    .pd .lop-d { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 12px 14px; }
+    .pd .lop-d .du-ph { grid-column: 1; grid-row: auto; padding-top: 0; }
+    .pd .lop-d .thieu-ds > span { grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; }
+    .pd .lop-d .thieu-ds .ai { grid-column: 1; grid-row: 2; }
+    .pd .lop-d .thieu-ds .em { grid-column: 2; grid-row: 2; justify-self: end; }
+    .pd .lop-d .thieu-ds .qh { grid-column: 2; grid-row: 1; }
+    .pd .lop-d .thieu-ds > span + li { margin-top: 6px; }
+  }
 }
 
 @media print {
@@ -2271,6 +2334,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cvA-cq { container-type: inline-size; }
   .cvA { display: grid; grid-template-columns: minmax(max-content, 2fr) minmax(max-content, 4fr) minmax(0, 7fr) max-content; column-gap: 20px; row-gap: 12px; }
   .cvA.co-pt { grid-template-columns: minmax(max-content, 2fr) minmax(max-content, 4fr) minmax(0, 6fr) minmax(0, 4fr) max-content; }
+  .cvA.dot-bc { grid-template-columns: 100px minmax(max-content, 225px) minmax(0, 1fr) max-content; }   /* N234 PR-C (v40-b b1): dòng đợt — Lớp "n lớp" hẹp, Việc = tên đợt */
   .cvA > * { grid-column: 1 / -1; min-width: 0; }
   .cvA-sub { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; row-gap: 0; margin: 0; padding: 0; list-style: none; }
   .cvA-sub > * { grid-column: 1 / -1; min-width: 0; }
@@ -2344,7 +2408,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   /* TUYEN-3 (rà PTA #2281): Đang theo dõi — chữ chi tiết 13 px, khe cột 14 px. */
   @container (min-width: 720px) { .td-A .cvA { column-gap: 14px; } .td-A .cvA-v .cvA-ct { font-size: 13px; } }
   @container (max-width: 719px) {
-    .cvA, .cvA.co-pt { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
+    .cvA, .cvA.co-pt, .cvA.dot-bc { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
     .cvA-sub { display: block; }
     .cv-cot-dau { display: none; }
     /* v35 b1 · g1 (luật container cuối v30.css `.lg5 .v`): hai tầng — Lớp (84) · HV · hạn ｜ chi tiết dưới tên; có Phụ trách thì Phụ trách cuối tầng dưới. */
@@ -2356,6 +2420,9 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .cvA-v:has(.cvA-pt) .cvA-pt { justify-self: end; padding-left: 12px; max-width: 45cqi; }
     /* L24 (mockup v35 g5): dòng đã xong có ✓ trước mã lớp — cột lớp rộng thêm để "✓ MB FT 101" một dòng (Lưu trữ, cụm Hoàn thành hơn 1 tuần). */
     .cvA-v.cvA-xong { grid-template-columns: 104px minmax(0, 1fr) max-content; }
+    /* N234 PR-C (v40-b mb1): dòng đợt — "n lớp" ｜ hạn, tên đợt cả bề ngang (mã tuần một dòng), chi tiết dưới. */
+    .cvA-v.cvA-dot { grid-template-columns: minmax(0, 1fr) max-content; grid-template-areas: 'lop hn' 'ai ai' 'ct ct'; }
+    .cvA-v.cvA-dot .cvA-lop { font-size: 13px; color: var(--text-dim); }
     /* XM-O-TAB-375: chi tiết rỗng (tên việc đã ở đầu mục, vd Chuyển lớp) → một tầng, không để tầng dưới trống. */
     .cvA-v:not(:has(.cvA-pt)):has(> .cvA-ct > .cv-kt:only-child:empty) { grid-template-areas: 'lop ai hn'; } .cvA-v:not(:has(.cvA-pt)) > .cvA-ct:has(> .cv-kt:only-child:empty) { display: none; }
     .cvA-v .cvA-lop { grid-area: lop; white-space: normal; margin-right: 8px; } .cvA-v .cvA-ai { grid-area: ai; display: block; white-space: normal; } .cvA-v .cvA-hn { grid-area: hn; padding-left: 12px; }
