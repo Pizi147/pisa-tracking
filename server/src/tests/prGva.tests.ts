@@ -79,7 +79,7 @@ export async function runPrGvaTests(t: AnToanTestKit) {
   check('GVa-1 · kiểm quyền TRƯỚC khi tra khoá: QL chi nhánh khác gửi khoá của việc đã có → vẫn bị từ chối', () => {
     mg.createMgmtTask(P.mbManager, { title: 'GVa quyền trước', group: 'curriculum', branchId: MB, idempotencyKey: 'gva-quyen-0001' });
     assertThrows(() => mg.createMgmtTask(P.cpManager, { title: 'GVa quyền trước', group: 'curriculum', branchId: MB, idempotencyKey: 'gva-quyen-0001' }),
-      /Head|quyền/, 'Head CP tạo việc ở MB');
+      /Head|quyền|vai ở chi nhánh/, 'Head CP tạo việc ở MB');
   });
 
   check('GVa-1 · /tasks (teacher_task): cùng khoá → một việc, PA toả ra một lần; khác khoá cùng tiêu đề → hai việc', () => {

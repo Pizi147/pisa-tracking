@@ -187,6 +187,8 @@ export type WorkItem = {
   emTen?: string[];
   /** GV-1 (N58): việc người khác giao cho người xem — tên người giao (dòng "{tên} giao"). Không có = việc theo luật. */
   giaoBoi?: string | null;
+  /** N226 L-VT3: việc tay tự giao cho mình — chỉ người đó thấy (người khác xem việc của họ bỏ dòng). */
+  tuGiao?: boolean;
   /** N154 PR2: người xem đổi được người phụ trách việc tính lúc đọc (`worklist/ghiDe.ts`) — web vẽ tên bấm được, mở hộp Đổi người. */
   doiNguoi?: { loai: string; khoa: string };
   /** LPB-1 (N73 ⑤): việc có khung (Phụ trách · Hạn · Theo dõi · Việc con) — `/giao-viec/{loai}/{id}`; Bàn giao môn chưa có dòng → id null (`POST /giao-viec/ban_giao_mon/mo`). */
@@ -2467,7 +2469,8 @@ export function viecCuaNguoi(p: Principal, nguoi: number, branchId?: number | nu
    * SUA-LOI-CV (chủ SP 05/11, thay "không vào Của một GV" của OV-13g): xem việc GV = theo dõi đúng cái GV đó thấy — có việc "Chấm Speaking · n bài"
    * (không hạn, không đếm vào số việc — `demDongViec` bỏ chấm chéo, T18). Dòng chấm chéo theo lớp chỉ có ở "Tất cả" của QL, không ở đây.
    */
-  const loc = (w.items as WorkItem[]).filter((it) => !laViecChamCheo(it) || it.key === KHOA_CHAM_SPEAKING);
+  /* N226 L-VT3: việc tay tự giao chỉ người đó (+ theo dõi) thấy — không vào việc / số của người khác xem. */
+  const loc = (w.items as WorkItem[]).filter((it) => !it.tuGiao && (!laViecChamCheo(it) || it.key === KHOA_CHAM_SPEAKING));
   const lt = lamThayCua(p, loc);
   const cuaGv = new Set(loc.filter((it) => it.mine).map((it) => it.key));   // `mine` gốc (của GV đó) — bị ghi đè `false` bên dưới
   /* RA-LOI-0711f (chủ SP 06/11 "QL chỉ thấy việc chi nhánh mình" — mới hơn PT-7 ở trên): việc Giao việc của chi nhánh người xem không quản lý thì ẩn

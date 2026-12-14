@@ -2395,6 +2395,11 @@ export const TRAN_HOAN_THANH = { xem: 28, xemSos: 26, chu: 31, xong: 32, moLai: 
  * việc gốc cùng câu đọc việc cha) · hoàn thành cha còn con mở (không hỏi, không ghi gì ở con). Đo 30/11: 32 · 20 câu 11 dòng · 27 → câu đo + 6, dòng max(đo + 50, ⌈đo × 1,3⌉).
  */
 export const TRAN_CHA_CON = { tao: { cau: 38 }, mo: { cau: 26, dong: 61 }, xong: { cau: 33 } };
+/**
+ * N226 (L-VT1 · tạo gộp): TVV giao việc tay gốc + 3 việc con trong MỘT lần gửi (`POST /mgmt-tasks` có `viecCon`, qua cổng) · đọc Loại việc (`GET /mgmt-tasks/nhom`,
+ * một câu theo vai). Đo 14/12: tạo gộp 59 câu (trước: 4 request ≈ 4 × 32 câu của CHA-CON) · Loại việc 3 câu 5 dòng → câu đo + 6, dòng max(đo + 50, ⌈đo × 1,3⌉).
+ */
+export const TRAN_N226 = { tao: { cau: 65 }, nhom: { cau: 9, dong: 55 } };
 export const TRAN_VIEC_CON = { tao: { cau: 41 }, mo: { cau: 27, dong: 67 } };   // đo 26/11: tạo 35 câu (đường tạo việc Vận hành sẵn có + một `docViec` việc cha) · mở 21 câu · 17 dòng (việc Vận hành được giao 15 · 9: + `giuViecCha` đọc việc cha một lần / request)   // đo 15 câu · 9 dòng (QT cùng việc 13 · 7: cổng +2 câu, +2 dòng) → câu đo + 6, dòng max(đo + 50, ⌈đo × 1,3⌉)
 
 /**

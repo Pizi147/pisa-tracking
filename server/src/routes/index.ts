@@ -204,7 +204,11 @@ const laViecVhCuaToi = (p: Principal, duong: string, method: string, body?: any)
   if (method === 'POST' && /^\/mgmt-tasks\/?$/.test(duong) && body?.chaLoai != null && body.chaLoai !== '') return true;
   /* CHA-CON (chủ SP 30/11): người phụ trách một việc Vận hành chia việc con bên dưới việc của mình (`parentTaskId`) — `createMgmtTask` kiểm người phụ trách việc cha. */
   if (method === 'POST' && /^\/mgmt-tasks\/?$/.test(duong) && body?.parentTaskId != null && body.parentTaskId !== '') return true;
-  const m = (method === 'GET' || method === 'PATCH' ? /^\/mgmt-tasks\/(\d+)\/?$/ : method === 'POST' ? /^\/mgmt-tasks\/(\d+)\/update\/?$/ : null)?.exec(duong);
+  /* N226 (L-VT1): mọi vai tạo + giao việc tay gốc (chi nhánh chung với người nhận — `createMgmtTask` kiểm) · đọc Loại việc (`listNhom` lọc theo vai). */
+  if ((method === 'POST' && /^\/mgmt-tasks\/?$/.test(duong)) || (method === 'GET' && /^\/mgmt-tasks\/nhom\/?$/.test(duong))) return true;
+  /* N226: người giao Dừng lặp (`/lap`) · Xoá việc mình giao (`DELETE`) — hàm dịch vụ kiểm người giao. */
+  const m = (method === 'GET' || method === 'PATCH' || method === 'DELETE' ? /^\/mgmt-tasks\/(\d+)\/?$/
+    : method === 'POST' ? /^\/mgmt-tasks\/(\d+)\/(?:update|lap)\/?$/ : null)?.exec(duong);
   return !!m && mgmtSvc.coQuyenTheoViec(p, Number(m[1]));
 };
 api.use((req, _res, next) => {
@@ -745,7 +749,7 @@ api.get('/my-work/da-xong', requireAuth, wrap((req) => {
   const p = principalOf(req);
   const nguoi = qInt(req, 'nguoi');
   const x = !nguoi || nguoi === p.userId ? p : gvDangXem(p, nguoi).x;
-  return viecDaXongSvc.daXongCua(x, { nhom: qStr(req, 'nhom'), q: qStr(req, 'q'), lop: qInt(req, 'lop'), cu: req.query.cu === '1', tu: qStr(req, 'tu'), den: qStr(req, 'den'), sau: qStr(req, 'sau'), khoa: qStr(req, 'khoa') });
+  return viecDaXongSvc.daXongCua(x, { nhom: qStr(req, 'nhom'), q: qStr(req, 'q'), lop: qInt(req, 'lop'), cu: req.query.cu === '1', tu: qStr(req, 'tu'), den: qStr(req, 'den'), sau: qStr(req, 'sau'), khoa: qStr(req, 'khoa'), boTuGiao: x !== p });
 }));
 /** KC-1b (N127): { khoa, khan, khanCu } — bật / tắt Khẩn cấp việc THEO LUẬT (khoá dòng /my-work); việc giao đi `/giao-viec/:loai/:id/khan`. */
 api.post('/viec-khan', requireAuth, wrap((req) => {
@@ -3820,7 +3824,7 @@ api.get('/mgmt-tasks', requireAuth, wrap((req) => mgmtSvc.listMgmtTasks(principa
 api.get('/mgmt-tasks/nhom', requireAuth, wrap((req) => mgmtSvc.listNhom(principalOf(req), qInt(req, 'branchId'))));
 api.post('/mgmt-tasks/nhom', requireAuth, wrap((req) => {
   const b = req.body ?? {};
-  return mgmtSvc.taoNhom(principalOf(req), { ten: b.ten, branchId: b.branchId ? Number(b.branchId) : null });
+  return mgmtSvc.taoNhom(principalOf(req), { ten: b.ten, branchId: b.branchId ? Number(b.branchId) : null, hangMuc: b.hangMuc });
 }));
 api.patch('/mgmt-tasks/nhom/:id', requireAuth, wrap((req) => {
   const b = req.body ?? {};
@@ -3841,7 +3845,7 @@ api.post('/mgmt-tasks', requireAuth, wrap((req) => {
     theoDoiIds: Array.isArray(b.theoDoiIds) ? b.theoDoiIds.map(Number) : undefined,
     lap: b.lap ?? null,
     hangMuc: b.hangMuc, classId: b.classId, studentIds: b.studentIds,   // VH-1b (N62): không gửi → như cũ
-    taskType: b.taskType,   // VH-2: Trong kỳ │ Dài hạn — không gửi → Dài hạn như cũ
+    viecCon: b.viecCon, khan: b.khan, tepTu: b.tepTu,   // N226 tạo gộp: việc con nhanh · Khẩn · tệp chép từ việc nguồn (Nhân bản)
     branchId: b.branchId ? Number(b.branchId) : null,
     assigneeUserId: b.assigneeUserId ? Number(b.assigneeUserId) : null,
     assigneeName: typeof b.assigneeName === 'string' ? b.assigneeName : null,
