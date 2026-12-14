@@ -55,7 +55,7 @@ function trangCvAd(o = {}) {
   return `<main class="noi-dung w-cv">${dau}
     <div class="w-tabs">${tabs}<span class="w-td-l">${ic('i-mat')}Đang theo dõi</span></div>
     <div class="w-loc"><span class="w-tim">${ic('i-tim')}Tìm HV, mã HV, lớp, tên việc</span><span class="w-chon">Mọi lớp ${ic('i-xuong')}</span>${seg}</div>
-    <div class="w-cot ad"><span>Lớp</span><span>Việc</span><span>Chi tiết</span><span>Hạn</span></div>${ds}</main>`;
+    <div class="w-cot ad"><span>Lớp</span><span>${tab === 'Báo cáo PH' ? 'Việc' : 'HV'}</span><span>Chi tiết</span><span>Hạn</span></div>${ds}</main>`;
 }
 
 /* ---------- panel đợt: danh sách lớp (thiếu trước) ---------- */

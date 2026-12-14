@@ -50,7 +50,23 @@ GIỮ: mọi thao tác cũ của Bảng vận hành, panel số, trang Công vi�
 
 Không mất thao tác nào.
 
-## 3. [XM] — chờ PTA chốt
+## 3. [XM] — PTA chốt 16/12
+
+| XM | PTA chốt |
+|---|---|
+| A1 ⓘ đầu thẻ | giữ ⓘ như web |
+| A2 "Chưa làm" | nhận |
+| A3 khung mặc định | giữ N122 (tháng hiện tại), không đổi luật; mockup để khung mẫu W1 DEC – W1 JAN |
+| B1 tab Tất cả Admin | giữ việc GV |
+| B2 lớp thường | gom theo tuần hạn |
+| B3 panel đợt không ⋯ / Hoàn thành | nhận |
+| B4 tiêu đề cột | "Việc" chỉ ở tab Báo cáo PH; tab khác giữ "HV" (đã sửa) |
+| C1 tin vào Đang theo dõi | nhận |
+| C2 số chưa đọc chỉ ở tab Đang theo dõi | nhận |
+
+Sửa nhỏ cùng đợt: panel mở → hàng tab Công việc giữ một dòng (thu khoảng cách, hẹp thì cuộn ngang); tên đợt cùng vị trí mọi dòng.
+
+Đề bài gốc của từng [XM]:
 
 1. **[XM-A1] ⓘ ở đầu thẻ Bảng vận hành** (a6): L15 (07/12) "trợ giúp = nút ? đầu trang, không ⓘ trong panel". Đây là thẻ trang Phân tích (không phải panel), giữ như web. Muốn dời vào "?" thì PTA chốt.
 2. **[XM-A2] Định nghĩa "Chưa làm"** = việc đang mở hôm nay, mọi hạn (kể cả chưa tới hạn); "Quá hạn" là tập con. Mockup ghi tiêu đề nhóm cột "Hôm nay · …" cho rõ.
@@ -58,7 +74,7 @@ Không mất thao tác nào.
 4. **[XM-B1] Tab "Tất cả" của Admin** (b7) có còn việc của GV (điểm, lịch thi…) như nay không — mockup giữ (Admin vẫn có việc Điểm, Lịch thi của chính mình).
 5. **[XM-B2] Lớp thường gom theo tuần hạn** (đặc tả 9, chọn mặc định): "Báo cáo Progress · W2 JAN · 4 lớp". Theo tháng sẽ ít dòng hơn nhưng hạn lệch tới 3 tuần → không đúng hạn.
 6. **[XM-B3] Panel đợt không có ⋯, không có Hoàn thành** (việc tự xong). Nếu Admin cần "bỏ qua đợt này" thì đó là "Không cần báo cáo đợt này" ở tab Báo cáo (đã có), không thêm nút.
-7. **[XM-B4] Tiêu đề cột trang Công việc của Admin** đổi "HV" → "Lớp" (dòng đợt không có HV).
+7. **[XM-B4] Tiêu đề cột trang Công việc của Admin**: cột 2 "HV" → "Việc" (dòng đợt không có HV).
 8. **[XM-C1] Tin vào "Đang theo dõi"**: chọn theo việc mình **đã giao hoặc đang theo dõi**: bình luận, đã xong, đổi hạn, đề nghị hạn, được duyệt của việc đó. Còn ở "Tất cả": việc mới giao cho mình, nhắc tên, tin sáng Báo cáo PH, SOS… Chỗ gửi chưa chắc (vd "Được duyệt" khi mình là người xin) → để "Tất cả".
 9. **[XM-C2] Chỉ tab "Đang theo dõi" mang số chưa đọc** (Tất cả trùng số chuông; Đã đánh dấu không cần).
 

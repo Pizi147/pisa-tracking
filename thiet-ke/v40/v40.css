@@ -337,7 +337,7 @@ table.mt { width:100%; border-collapse:collapse; table-layout:fixed; font-size:v
 .dt .w-the.ad { grid-template-columns:minmax(0,1fr) auto; padding:10px 16px; }
 .dt .w-the.ad .w-lop { grid-row:auto; }
 .dt .w-the.ad > b { grid-column:1; grid-row:auto; }
-.dt .w-the.ad .w-han { grid-column:2; grid-row:1; }
+.dt .w-the.ad .w-han { grid-column:2; grid-row:1 / span 2; align-self:start; }
 .dt .w-the.ad .w-ct { grid-column:1 / -1; }
 .w-the .w-ct { white-space:normal; flex-wrap:wrap; row-gap:0; }
 .pd .pn-than { grid-auto-rows:max-content; align-content:start; }
@@ -351,3 +351,8 @@ details.ds-lop:not([open]) > summary { border-radius:10px; }
 /* 375: link chữ (tên, việc) có vùng bấm 44 (audit) */
 .dt a:not([class*="nut"]) { position:relative; }
 .dt a:not([class*="nut"])::after { content:""; position:absolute; left:0; right:0; top:50%; height:44px; transform:translateY(-50%); }
+/* PTA 16/12: tên đợt cùng vị trí mọi dòng (hạn 2 dòng không đẩy tên xuống) */
+.w-the.ad .w-han { grid-row:1 / span 2; align-self:start; }
+/* PTA 16/12: panel mở → hàng tab Công việc vẫn MỘT dòng, thu khoảng cách, hẹp nữa thì cuộn ngang */
+.w-cv.hep .w-tabs.boc { flex-wrap:nowrap; justify-content:space-between; overflow-x:auto; scrollbar-width:none; }
+.w-cv.hep .w-tabs.boc .w-tab, .w-cv.hep .w-tabs.boc .w-tab:first-child { padding-left:6px; padding-right:6px; }
