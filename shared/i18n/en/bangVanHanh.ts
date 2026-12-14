@@ -50,4 +50,6 @@ export const EN_BANG_VAN_HANH = {
   '{n} việc chưa làm — xem theo người': '{n} tasks not done — view by person',
   '{n} việc quá hạn chưa có người giữ': '{n} overdue tasks with no owner',
   '{n} việc quá hạn — xem theo người': '{n} overdue tasks — view by person',
+  'Chọn khoảng tuần dài hơn hoặc vai khác.': 'Pick a longer week range or another role.',
+  '0 việc tới hạn': '0 tasks due',
 } as const;

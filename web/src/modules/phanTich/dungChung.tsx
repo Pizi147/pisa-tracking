@@ -53,7 +53,15 @@ export { OChonThuong as OChon } from '../../ui/OChonThuong.tsx';
 export const SO_TRONG_CHIP = '!no-underline !text-inherit !font-semibold';
 
 /** PT-GON (M7): khung rỗng của Phân tích — MỘT câu ở đầu khung (không căn giữa khung cao, không câu phụ) + nút (Xem Toàn bộ). */
-export function RongDau({ chu, nut }: { chu: string; nut?: ReactNode }) {
+export function RongDau({ chu, nut, goi }: { chu: string; nut?: ReactNode;
+  /** N234 PR-B (mockup v40 `.rong-the`): có câu gợi ý → khối giữa thẻ, tiêu đề 16 / 600 + gợi ý mờ + nút. Không truyền = một dòng như cũ. */ goi?: string }) {
+  if (goi) return (
+    <div role="status" className="grid justify-items-center gap-2 border-t px-6 pb-14 pt-12 text-center" style={{ borderColor: 'var(--line)' }}>
+      <h4 className="m-0 text-base font-semibold text-[color:var(--text)]">{chu}</h4>
+      <p className="m-0 max-w-[56ch] text-sm text-[color:var(--text-dim)]">{goi}</p>
+      {nut && <div className="flex flex-wrap justify-center gap-2">{nut}</div>}
+    </div>
+  );
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
       <p className="m-0 text-sm text-[color:var(--text-dim)]">{chu}</p>{nut}
@@ -99,16 +107,17 @@ export function VaoHangLoc({ o = 'giua', children }: { o?: KheLoc; children: Rea
 export type ChiSo = { ten: ReactNode; ky?: ReactNode; gt: ReactNode; nho?: ReactNode; mau?: ReactNode; rong2?: boolean };
 const COT_CHI_SO: Record<number, string> = { 1: 'lg:grid-cols-1', 2: 'lg:grid-cols-2', 3: 'lg:grid-cols-3', 4: 'lg:grid-cols-4', 5: 'lg:grid-cols-5', 6: 'lg:grid-cols-6' };
 /** DẢI THẺ CHỈ SỐ đầu tab (V8-PT, G7: cùng hàm với dòng Tổng / bảng). 1440: một hàng đều cột; 375: hai cột, thẻ `rong2` trải hai cột. */
-export function DaiChiSo({ ds, cot }: { ds: ChiSo[]; /** Số cột 1440 khi khác số thẻ (PT-LOP-THUONG mockup v13 B: 2 thẻ trên lưới 5 như FT). */ cot?: number }) {
+export function DaiChiSo({ ds, cot, ba375 = false }: { ds: ChiSo[]; /** Số cột 1440 khi khác số thẻ (PT-LOP-THUONG mockup v13 B: 2 thẻ trên lưới 5 như FT). */ cot?: number;
+  /** N234 PR-B (mockup v40 ma1 `.dt .kpi`): 375 ba thẻ một hàng — đệm 8 · 10, số 20 px. Mặc định giữ hai cột. */ ba375?: boolean }) {
   return (
-    <div className={`grid grid-cols-2 gap-2 sm:gap-3 ${COT_CHI_SO[cot ?? ds.length] ?? 'lg:grid-cols-5'}`}>
+    <div className={`grid ${ba375 ? 'grid-cols-3' : 'grid-cols-2'} gap-2 sm:gap-3 ${COT_CHI_SO[cot ?? ds.length] ?? 'lg:grid-cols-5'}`}>
       {ds.map((c, i) => (
-        <div key={i} className={`flex min-w-0 flex-col gap-0.5 rounded-xl border px-3 pb-3 pt-2.5 sm:px-4 sm:pb-3.5 sm:pt-3 ${c.rong2 ? 'max-lg:col-span-2' : ''}`}
+        <div key={i} className={`flex min-w-0 flex-col gap-0.5 rounded-xl border ${ba375 ? 'px-2.5 pb-2.5 pt-2' : 'px-3 pb-3 pt-2.5'} sm:px-4 sm:pb-3.5 sm:pt-3 ${c.rong2 ? 'max-lg:col-span-2' : ''}`}
           style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>
           <span className="text-[13px] font-medium text-[color:var(--text-dim)] sm:whitespace-nowrap">
             {c.ten}{c.ky && <i className="font-normal not-italic text-[color:var(--text-faint)] max-sm:block"><span className="max-sm:hidden"> · </span>{c.ky}</i>}
           </span>
-          <span className="chi-so-gt flex flex-wrap items-baseline gap-x-2 text-[26px] font-bold leading-tight tabular-nums text-[color:var(--text)] [font-family:var(--phong-so,inherit)]">
+          <span className={`chi-so-gt flex flex-wrap items-baseline gap-x-2 ${ba375 ? 'text-xl' : 'text-[26px]'} font-bold leading-tight sm:text-[26px] tabular-nums text-[color:var(--text)] [font-family:var(--phong-so,inherit)]`}>
             {c.gt}{c.nho && <small className="text-[13px] font-medium text-[color:var(--text-dim)]">{c.nho}</small>}
           </span>
           {c.mau && <span className="text-xs text-[color:var(--text-faint)]">{c.mau}</span>}

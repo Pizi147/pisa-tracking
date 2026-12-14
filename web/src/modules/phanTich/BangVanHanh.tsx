@@ -224,7 +224,7 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
   const coSo = (data?.hang.length ?? 0) > 0 || (data?.chuaGiu.chuaLam ?? 0) > 0;
   const soBamDai = (n: number, d: boolean, nhan: string, tab: TabVh) => (n
     ? <button type="button" aria-haspopup="dialog" aria-label={nhan} onClick={() => setMo({ nguoi: null, ten: '', vai, tab, nhom: null })}
-      className={`${VUNG_BAM_SO} ${mauOSo(d ? 'text-bad' : '')} !no-underline hover:!underline`}>{n}</button> : 0);
+      className={`${VUNG_BAM_SO} ${mauOSo(d ? 'text-bad' : '')} !no-underline hover:!underline`}>{n}</button> : <span className="text-[color:var(--text-faint)]">0</span>);
 
   return (
     <div className="space-y-3">
@@ -247,20 +247,21 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
         <div role="status" aria-busy="true" aria-label={t('Đang tải Bảng vận hành')}><Skeleton rows={8} /></div>
       ) : (
         <>
-          <DaiChiSo cot={3} ds={[
+          <DaiChiSo cot={3} ba375 ds={[
             { ten: t('Chưa làm'), ky: t('trong khung'), gt: soBamDai(tong.chua, false, t('{n} việc chưa làm — xem theo người', { n: tong.chua }), 'chua'), nho: t('việc'),
               mau: [t('{n} người', { n: nguoi.filter(({ s }) => s.chuaLam).length }), cg.chuaLam ? t('{n} chưa có người giữ', { n: cg.chuaLam }) : null].filter(Boolean).join(' · ') },
             { ten: t('Quá hạn'), ky: t('trong khung'), gt: soBamDai(tong.qh, true, t('{n} việc quá hạn — xem theo người', { n: tong.qh }), 'qh'), nho: t('việc'),
               mau: t('{n} người', { n: nguoi.filter(({ s }) => s.quaHan).length }) },
             { ten: t('% quá hạn'), ky: t('trong khung'), gt: ptChu({ tre: tong.tre, denHan: tong.den }) ?? '—',
-              mau: t('{a} / {b} việc tới hạn · {m} làm muộn', { a: tong.tre, b: tong.den, m: tong.muon }) },
+              mau: tong.den ? t('{a} / {b} việc tới hạn · {m} làm muộn', { a: tong.tre, b: tong.den, m: tong.muon }) : t('0 việc tới hạn') },
           ]} />
           <section className="card overflow-clip">
             <DauThe ten={t('Bảng vận hành')} phu={t('{n} người', { n: nguoi.length })} cachTinh={cachTinh} />
             {!coSo ? <RongDau chu={t('Chi nhánh chưa có bài / việc có hạn nào trong khung này.')} nut={<NutXemToanBo />} />
               : !nguoi.length && !hangChan ? (
                 <RongDau chu={vai ? t('Không có việc nào của {vai} trong {khung}.', { vai, khung: nhanKhung }) : t('Không ai khớp "{q}"', { q: tim || '' })}
-                  nut={<button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => { setVai(null); setTim(''); setChon(''); }}>{vai ? t('Mọi vai') : t('Xoá lọc')}</button>} />
+                  goi={vai ? t('Chọn khoảng tuần dài hơn hoặc vai khác.') : undefined}
+                  nut={<>{vai && <NutXemToanBo />}<button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => { setVai(null); setTim(''); setChon(''); }}>{vai ? t('Mọi vai') : t('Xoá lọc')}</button></>} />
               ) : (
                 <>
                   {dienThoai && hangXep375}
@@ -357,7 +358,7 @@ function PanelVanHanh({ q, mo, gv, nhanKhung, cnTen, khoang, onDong }: { q: URLS
           : [mo.vaiNhan ?? mo.vai ?? null, `${nhanKhung}${cnTen ? ` · ${cnTen}` : ''}`],
       }}
       tabs={!motNguoi ? undefined : (
-        <HangTab<TabVh> ariaLabel={t('Việc của {ten}', { ten: mo.ten })} panelId="pt-vh-viec" value={tab} onChange={setTab}
+        <HangTab<TabVh> gon375 ariaLabel={t('Việc của {ten}', { ten: mo.ten })} panelId="pt-vh-viec" value={tab} onChange={setTab}
           tabs={[{ key: 'chua', label: nhanTab.chua, so: soTab('chua') },
             { key: 'qh', label: nhanTab.qh, badge: soTab('qh') ? { so: soTab('qh')!, n: soTab('qh')!, quaHan: soTab('qh')!, ganHan: 0 } : null, so: soTab('qh') ? null : soTab('qh') },
             { key: 'tre', label: nhanTab.tre, so: soTab('tre') }, { key: 'xong', label: nhanTab.xong, so: soTab('xong') }]} />
