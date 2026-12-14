@@ -1,7 +1,7 @@
 import { db, theoLo } from '../db.ts';
 import { LOP_GAN_NHAT_ORDER } from '../yThuc/access.ts';
 import { PERMISSIONS, chuanHoaMaLop, soSanhLopLuuTru, tenRoute, type ProgrammeCode, soTenViet } from '../../../shared/domain/index.ts';
-import { boLopCu, can, classScopeSql, napTruocPhamVi, quyenTrangThai, scopeFor, type Principal } from '../permissions.ts';
+import { boLopCu, can, classScopeSql, napTruocPhamVi, nhomXuLy, quyenTrangThai, scopeFor, type Principal } from '../permissions.ts';
 
 /**
  * KHU LƯU TRỮ (PR-LT, Q16/Q22 — chủ sản phẩm 23/09) — lớp đã kết thúc · học viên đã lưu trữ,
@@ -98,13 +98,13 @@ export function danhSachLuuTru(p: Principal, f: { branchId?: number | null; q?: 
     const enrRows: any[] = [];
     theoLo(ids, (lo, ph) => {
       enrRows.push(...conn.prepare(
-        `SELECT e.student_id, c.id AS class_id, c.code AS class_code, c.branch_id, c.is_fast_track, b.name AS branch_name, e.started_at, e.id
+        `SELECT e.student_id, c.id AS class_id, c.code AS class_code, c.branch_id, c.is_fast_track, c.status AS class_status, b.name AS branch_name, e.started_at, e.id
            FROM enrollments e JOIN classes c ON c.id = e.class_id JOIN branches b ON b.id = c.branch_id
           WHERE e.student_id IN (${ph}) ORDER BY e.student_id, ${LOP_GAN_NHAT_ORDER}`,   // N219 A3 (N214): cùng thứ tự `lopGanNhat`
       ).all(...lo) as any[]);
     });
-    const lopCuoiCua = new Map<number, { id: number; code: string; branchName: string; branch_id: number; is_fast_track: number }>();
-    for (const r of enrRows) if (!lopCuoiCua.has(r.student_id)) lopCuoiCua.set(r.student_id, { id: r.class_id, code: r.class_code, branchName: r.branch_name, branch_id: r.branch_id, is_fast_track: r.is_fast_track });
+    const lopCuoiCua = new Map<number, { id: number; code: string; branchName: string; branch_id: number; is_fast_track: number; dong: boolean }>();
+    for (const r of enrRows) if (!lopCuoiCua.has(r.student_id)) lopCuoiCua.set(r.student_id, { id: r.class_id, code: r.class_code, branchName: r.branch_name, branch_id: r.branch_id, is_fast_track: r.is_fast_track, dong: r.class_status === 'finished' });
 
     /*
      * PHẠM VI ĐÚNG LUẬT `can(STUDENT_VIEW, {studentId})` (không viết lại `grantCovers` — nạp trước
@@ -131,7 +131,8 @@ export function danhSachLuuTru(p: Principal, f: { branchId?: number | null; q?: 
         archivedAt: s.archived_at,
         trangThai: s.status === 'inactive' ? 'tam-dung' as const : 'ket-thuc' as const,
         loTrinh: tenRoute(s),
-        coTheQuayLai: quyenTrangThai(p, s.id),   // N224 ⑥: như nhau với em TD / KT (cùng cờ hồ sơ)
+        /* N224 ⑥: như nhau với em TD / KT (cùng cờ hồ sơ). ④: lớp cũ đã kết thúc (hoặc chưa có lớp) → phải chọn lớp — chỉ nhóm xử lý; GV không thấy nút. */
+        coTheQuayLai: quyenTrangThai(p, s.id) && (lopCuoiCua.get(s.id)?.dong === false || nhomXuLy(p, s.id)),
         /* N224 lệch 8: "Tạm dừng / Kết thúc học" (Tạm dừng → Kết thúc · Kết thúc → Tạm dừng) như ⋯ hồ sơ — `setStudentStatus` kiểm `quyenTrangThai`. */
         coTheDoiTrangThai: quyenTrangThai(p, s.id),
         /* Chủ SP 30/10 (#729): GVCN ở Lưu trữ vẫn có nút (ẩn Liên hệ — QUYEN-LIEN-HE máy chủ chặn GV). SUA-LUU-TRU (07/11): cả em Kết thúc học — cùng cổng

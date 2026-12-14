@@ -1134,7 +1134,8 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
       /** Kỹ năng dưới kỳ vọng ở đợt gần nhất (tên ngắn) — dựng từ CÙNG bảng kỹ năng bên dưới, hai chỗ không nói ngược nhau (mục 4.1). */
       duoi: board.rows.filter((r) => r.missed === true).map((r) => (r.short ?? r.label) as string),
     },
-    lopHoc: lopHocCua(p, studentId, current),   // N224: em Lưu trữ (Tạm dừng / Kết thúc học) cùng hàm quyền máy chủ
+    /* N224: em Lưu trữ (Tạm dừng / Kết thúc học) cùng hàm quyền máy chủ; lớp cũ = ghi danh như `thongTinQuayLai` (đang dừng trước, rồi đã xong). */
+    lopHoc: lopHocCua(p, studentId, current, ((enrollments.find((e) => e.status === 'paused' || e.status === 'active') ?? enrollments.find((e) => e.status === 'completed'))?.class_status ?? 'finished') !== 'finished'),
     /** OV-11d (HV-1): đề xuất sửa Target đang chờ Quản lý duyệt — Sửa thông tin hiện "Đang chờ duyệt: 7.0", người gửi Sửa đề xuất (không gửi trùng). */
     deXuatTarget: (() => {
       const r = conn.prepare(`SELECT id, nguoi_xin, ly_do, du_lieu FROM yeu_cau_duyet

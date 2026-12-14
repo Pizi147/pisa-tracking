@@ -363,7 +363,8 @@ export function tiepTheoTheoHocVien(classIds: number[]): Map<number, BanGhiLoTri
  * Khối `lopHoc` ở cuối `studentProfile` (Task 3, `profile.ts`) — dòng dưới tên, nhắc chưa có
  * lộ trình, và cờ quyền của mọi nút ⋮ Hồ sơ HV liên quan tới lớp học (Q2, Q22).
  */
-export function lopHocCua(p: Principal, studentId: number, current: any): {
+/** `lopCuMo`: lớp cũ của em Lưu trữ còn mở (nơi gọi đã đọc ghi danh — không thêm câu); `false` → Quay lại học phải chọn lớp, chỉ nhóm xử lý (N224 ④). */
+export function lopHocCua(p: Principal, studentId: number, current: any, lopCuMo = true): {
   tiepTheo: string | null; chiXem: boolean;
   quyen: {
     ghiLoTrinhTiep: boolean; chuyenLop: boolean; deXuatChuyenLop: boolean; tamDung: boolean; quayLai: boolean;
@@ -382,9 +383,9 @@ export function lopHocCua(p: Principal, studentId: number, current: any): {
       tiepTheo: null, chiXem: true,
       quyen: {
         ghiLoTrinhTiep: false, chuyenLop: false, deXuatChuyenLop: false, luuTru: false,
-        tamDung: !tamDung && trangThai, quayLai: trangThai, ketThuc: tamDung && trangThai,
+        tamDung: !tamDung && trangThai, quayLai: trangThai && (lopCuMo || nhomXuLy(p, studentId)), ketThuc: tamDung && trangThai,
         boLuuTru: !tamDung && can(p, PERMISSIONS.CYCLE_EDIT, { studentId }),
-        hocLai: trangThai,   // N224 ⑥: Quay lại học như nhau với em TD / KT — mở hộp hai cách; từng cách tắt kèm lý do theo `thongTinQuayLai`
+        hocLai: trangThai && (lopCuMo || nhomXuLy(p, studentId)),   // N224 ⑥: Quay lại học như nhau với em TD / KT — mở hộp hai cách; từng cách tắt kèm lý do theo `thongTinQuayLai`
       },
     };
   }

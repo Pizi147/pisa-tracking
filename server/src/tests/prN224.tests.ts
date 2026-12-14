@@ -8,6 +8,7 @@ export async function runPrN224Tests(t: { check: any; assert: any; conn: any; P:
   const { check, assert, conn, P, TODAY, addDays } = t;
   const students: any = await import('../students/students.ts');
   const thv: any = await import('../students/trangThaiHv.ts');
+  const profileMod: any = await import('../students/profile.ts');
   const hl: any = await import('../students/hangLoat.ts');
   const bt: any = await import('../loTrinh/buocTiep.ts');
   const thiThat: any = await import('../loTrinh/thiThat.ts');
@@ -257,5 +258,25 @@ export async function runPrN224Tests(t: { check: any; assert: any; conn: any; P:
     assert(lop === 'finished' && hs(e.sid).status === 'inactive', `Hoàn tác: lớp cũ ${lop} (phải finished), em ${hs(e.sid).status}`);
     xoaNho();
     assert(thv.thongTinQuayLai(P.admin, e.sid).chonLop === true, 'sau Hoàn tác vẫn phải chọn lớp');
+  }));
+
+  check('N224-9 · ④ em Tạm dừng ở lớp ĐÃ kết thúc: nút Quay lại học (Lưu trữ · ⋮ hồ sơ) = GET quay-lai `duoc` cho mọi vai — GVCN không thấy nút (phải chọn lớp), nhóm xử lý thấy', () => thu(() => {
+    const { studentProfile } = profileMod;
+    const [a] = emFt(1);
+    const lop = get(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active'`, a.sid).class_id;
+    students.setStudentStatus(P.admin, a.sid, 'inactive', TODAY, 'N224-9');
+    conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(TODAY, lop);
+    const lech: string[] = [];
+    for (const [ten, p] of Object.entries(vaiCua())) {
+      xoaNho();
+      const tt = thv.thongTinQuayLai(p, a.sid);
+      const dong = danhSachLuuTru(p).hocVien.find((s: any) => s.id === a.sid);
+      xoaNho();
+      const q = studentProfile(p, a.sid).lopHoc.quyen;
+      if (dong && dong.coTheQuayLai !== tt.duoc) lech.push(`${ten} Lưu trữ ${dong.coTheQuayLai} ≠ GET ${tt.duoc}`);
+      if (q.quayLai !== tt.duoc) lech.push(`${ten} ⋮ hồ sơ ${q.quayLai} ≠ GET ${tt.duoc}`);
+      if (NHOM.includes(ten) !== tt.duoc) lech.push(`${ten} GET duoc ${tt.duoc}`);
+    }
+    assert(!lech.length, lech.join(' · '));
   }));
 }
