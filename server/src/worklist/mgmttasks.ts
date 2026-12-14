@@ -1207,7 +1207,7 @@ function taoViecVh(p: Principal, input: {
   const taskBranchId = cha ? cha.branchId : parent ? parent.branch_id ?? null
     : donViTutor ? input.branchId ?? (!pv.all && pv.branchIds.length === 1 ? pv.branchIds[0] : null)
     : input.branchId ?? cnChung(p.userId, input.assigneeUserId ?? null);
-  if (goc && !donViTutor && taskBranchId === null) throw badRequest(input.assigneeUserId ? 'Bạn và người nhận không cùng chi nhánh nào — chọn người khác.' : 'Bạn chưa có vai ở chi nhánh nào.');
+  if (goc && !donViTutor && taskBranchId === null) throw badRequest(input.assigneeUserId ? 'Bạn và người nhận không cùng chi nhánh nào — chọn người khác.' : 'Bạn chưa có vai trò ở chi nhánh nào.');
   const taoDuoc = cha?.giu || phuTrachCha || quanLyVanHanh(p, { branchId: taskBranchId })
     || (goc && !donViTutor && taskBranchId !== null && laHieuLuc(p.userId, taskBranchId));   // N226: mọi vai có vai ở chi nhánh của việc
   if (!taoDuoc) throw forbidden(cha ? 'Chỉ người đang giữ việc này, Head, Quản trị hoặc CX mới thêm được việc con.' : 'Bạn không có vai ở chi nhánh của công việc.');
@@ -1504,7 +1504,7 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
   if (giuCha) {
     const duoc = nguoiChuyen ? TRUONG_GIU_CHA.filter((k) => k !== 'due' && k !== 'lyDoDoiHan') : TRUONG_GIU_CHA;
     const ngoai = Object.keys(patch).filter((k) => !duoc.includes(k) && (patch as any)[k] !== undefined);
-    if (ngoai.length) throw forbidden(nguoiChuyen ? 'Người chuyển việc chỉ sửa tên, mô tả, người phụ trách, người theo dõi — hạn do người giao đổi.' : 'Người giữ việc chính chỉ sửa tên, mô tả, hạn, người phụ trách, người theo dõi.');
+    if (ngoai.length) throw forbidden(nguoiChuyen ? 'Người chuyển việc chỉ sửa tên, mô tả, người phụ trách, người theo dõi — hạn do người giao đổi.' : 'Người phụ trách việc chính chỉ sửa tên, mô tả, hạn, người phụ trách, người theo dõi.');
   }
   const quanLy = quanLyVh || nguoiGiao || giuCha;
   const conViec = !!(t.parent_task_id || t.cha_loai);   // việc con (Vận hành hoặc của việc Ý thức): không loại / nhóm / hạng mục / chi nhánh / lặp riêng

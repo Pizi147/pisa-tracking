@@ -2,7 +2,7 @@
 import type { Dich } from '../en.ts';
 
 export const EN_N226 = {
-  'Bạn chưa có vai ở chi nhánh nào.': 'You have no role at any branch yet.',
+  'Bạn chưa có vai trò ở chi nhánh nào.': 'You have no role at any branch yet.',
   'Bạn không có vai ở chi nhánh của công việc.': 'You have no role at this task\'s branch.',
   'Bạn và người nhận không cùng chi nhánh nào — chọn người khác.': 'You and the assignee share no branch — pick someone else.',
   'Chỉ người giao, Head, Quản trị hoặc CX của chi nhánh dừng lặp được.': 'Only the assigner, or the branch Head, Admin or CX can stop the repeat.',
@@ -14,7 +14,7 @@ export const EN_N226 = {
   'Không tìm thấy tệp để chép.': 'File to copy not found.',
   'Loại việc không thuộc hạng mục đã chọn — chọn lại.': 'This task type is not in the chosen category — pick again.',
   'Người chuyển việc chỉ sửa tên, mô tả, người phụ trách, người theo dõi — hạn do người giao đổi.': 'Whoever passed the task on edits only name, description, owner and followers — the assigner changes the due date.',
-  'Người giữ việc chính chỉ sửa tên, mô tả, hạn, người phụ trách, người theo dõi.': 'The main task\'s owner edits only name, description, due date, owner and followers.',
+  'Người phụ trách việc chính chỉ sửa tên, mô tả, hạn, người phụ trách, người theo dõi.': 'The main task\'s owner edits only name, description, due date, owner and followers.',
   'Tối đa {n} việc con mỗi lần giao.': 'At most {n} subtasks per assignment.',
   'Việc con gộp chỉ đi cùng việc chính.': 'Bundled subtasks only come with a main task.',
   'Việc con không hợp lệ.': 'Invalid subtask.',
