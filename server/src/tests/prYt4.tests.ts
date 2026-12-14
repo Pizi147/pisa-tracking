@@ -974,41 +974,18 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const v = xuLy.xemXuLy(P.mbManager, m.id);
     assert(!theCho('y_thuc', m.id) && v.status === 'da_duyet' && v.nhan === 'Gặp phụ huynh tại trung tâm', JSON.stringify(v));
   });
-  check('YT4 (5) · Báo QL: HV Quá hạn → MỘT thẻ bao_len_y_thuc (không nút duyệt, GVCN là chủ việc); quét lần hai không thêm', () => {
-    const sid = hv(); ba3(sid, addDays(TODAY, -12));
-    yc.quetYeuCau(TODAY);
-    yc.quetYeuCau(TODAY);
-    const ds = conn.prepare(`SELECT * FROM yeu_cau_duyet WHERE loai = 'bao_len_y_thuc' AND doi_tuong_id = ?`).all(sid) as any[];
-    assert(ds.length === 1 && ds[0].trang_thai === 'cho' && ds[0].han_duyet === null && JSON.parse(ds[0].du_lieu).viecKey === `yt_xu_ly:${sid}`
-      && JSON.parse(ds[0].du_lieu).ownerId === gvcn.userId, JSON.stringify(ds));
-    const the = yc.hopChoDuyet(P.mbManager, { studentId: sid, xem: 'de-biet' }).the.find((x: any) => x.loai === 'bao_len_y_thuc');   // PR-GVb (J5b): Báo QL tách khỏi tab Chờ duyệt → tab Để QL biết
-    assert(the.tieuDe === 'Ý thức quá hạn · 3 vi phạm chưa xử lý' && the.kieuNut === 'nhac' && !the.dong.length, JSON.stringify(the));   // PR-NV (T8): bỏ câu "Không cần duyệt — để QL biết và nhắc."
-  });
-  check('YT4 (5) · Báo QL tự đóng khi hết lý do (xử lý xong) — "Việc gốc đã xong"; HV Tạm dừng không Báo QL (T65)', () => {
-    const sid = hv(); const ids = ba3(sid, addDays(TODAY, -12));
-    yc.quetYeuCau(TODAY);
-    xl(gvcn, sid, ids);
-    yc.quetYeuCau(TODAY);
-    const the = theCho('bao_len_y_thuc', sid);
-    assert(the.trang_thai === 'tu_dong' && the.ly_do_dong === 'Việc gốc đã xong', JSON.stringify(the));
-    const sid2 = hv(); ba3(sid2, addDays(TODAY, -12));
-    conn.prepare(`UPDATE students SET status = 'inactive' WHERE id = ?`).run(sid2);
-    yc.quetYeuCau(TODAY);
-    assert(!theCho('bao_len_y_thuc', sid2), 'Tạm dừng không Báo QL');
-  });
-  check('YT4 (5) · Báo QL "đã duyệt chưa thực hiện quá 5 ngày" (K3-37); KHÔNG Báo QL "Mới quá 5 ngày chưa ai xem" — LG-11: vi phạm Mới không hạn, không quá hạn, không việc Xem', () => {
+  check('YT4 (5) · N206 Q1: HV Quá hạn / Head đã duyệt chưa thực hiện quá 5 ngày → KHÔNG thẻ Báo Head (Head xem quá hạn ở Tổng quan); LG-11: vi phạm Mới không hạn, không quá hạn, không việc Xem', () => {
+    const sid0 = hv(); ba3(sid0, addDays(TODAY, -12));
     const sid = hv(); vpDb(sid, addDays(TODAY, -8));
     const sid2 = hv(); const v2 = ghiVp(gvbm, sid2);
     const m = deXuatGui(gvcn, sid2, 'suspension', [v2]);
     yc.duyetYeuCau(P.mbManager, theCho('y_thuc', m.id).id);
     conn.prepare(`UPDATE discipline_measures SET quyet_luc = ? WHERE id = ?`).run(addDays(TODAY, -6), m.id);
     yc.quetYeuCau(TODAY);
-    assert(!theCho('bao_len_y_thuc', sid), 'Mới quá 5 ngày chưa xem: không Báo QL');
+    for (const x of [sid0, sid, sid2]) assert(!theCho('bao_len_y_thuc', x), `HV ${x}: không thẻ Báo Head`);
     const e = em(sid);
     assert(e.nhom === 'moi' && [...e.viPham.values()].every((x: any) => x.t === 'moi' && !x.han && !x.lyDoQuaHan) && e.hanXem === null, `Mới không hạn: ${JSON.stringify([...e.viPham.values()])}`);
     assert(!(myworkYt.myWork(P.coreTeacher).items as any[]).some((i) => i.studentId === sid), 'không việc Xem ở Công việc GVCN');
-    const t2 = theCho('bao_len_y_thuc', sid2);
-    assert(t2 && JSON.parse(t2.du_lieu).viecKey === `yt_thuc_hien:${m.id}` && /đã duyệt chưa thực hiện|Head đã duyệt, quá 5 ngày/.test(t2.ly_do), JSON.stringify(t2));
   });
   check('YT4 (5) · Thẻ Ý thức tự đóng khi đề xuất không còn chờ (HV lưu trữ) — "Không còn chờ duyệt"', () => {
     const sid = hv(); const m = deXuatGui(gvcn, sid, 'suspension', [ghiVp(gvbm, sid)]);

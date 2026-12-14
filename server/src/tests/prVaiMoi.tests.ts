@@ -86,6 +86,7 @@ export async function runPrVaiMoiTests(t: any) {
     const id = Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, status, created_at, performed_on) VALUES (?, ?, 'cx_meeting_student', 'done', ?, ?)`)
       .run(a.id, emMb, new Date().toISOString(), demoToday()).lastInsertRowid);
     gv.moPhanMeeting(id, emMb, null);
+    gv.sinhKetQuaMeeting(id, emMb);   // N206 Q2: Kết quả sinh khi Xếp lịch xong — dựng thẳng
     xoaNho();
     return { ket: one(`SELECT * FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'ket_qua'`, id), xep: one(`SELECT * FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'xep_lich'`, id) };
   };

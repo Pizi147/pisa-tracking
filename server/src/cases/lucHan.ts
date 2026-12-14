@@ -49,15 +49,20 @@ export function nguoiLucHan<K>(rows: readonly { k: K; sid: number; han: string; 
  */
 export const hanGiu = (han: string | null, roi: string | null | undefined): string | null =>
   roi && (!han || han.slice(0, 10) >= roi.slice(0, 10)) ? addDays(roi.slice(0, 10), -1) : han;
-/** Câu con: ngày em rời lớp `lop` (ghi danh chuyển đi / hoàn thành mới nhất), null = vẫn đang ở lớp đó / chưa từng rời. */
-export const ROI_LOP_SQL = (sid: string, lop: string) => `(SELECT substr(MAX(e_r.ended_at), 1, 10) FROM enrollments e_r WHERE e_r.student_id = ${sid} AND e_r.class_id = ${lop}
+/** Câu con: ngày em rời lớp `lop` (ghi danh chuyển đi / hoàn thành mới nhất), null = vẫn đang ở lớp đó / chưa từng rời. Rà PTA #2914 (5): `ended_at` có giờ (UTC)
+ *  → NGÀY GIỜ VN (+7, như `ngayTheoGioVN`) — rời 00:00–06:59 VN không lệch về hôm trước; chỉ ngày thì giữ nguyên. */
+export const ROI_LOP_SQL = (sid: string, lop: string) => `(SELECT CASE WHEN length(MAX(e_r.ended_at)) > 10 THEN date(MAX(e_r.ended_at), '+7 hours') ELSE MAX(e_r.ended_at) END FROM enrollments e_r WHERE e_r.student_id = ${sid} AND e_r.class_id = ${lop}
   AND e_r.status IN ('transferred', 'completed') AND e_r.ended_at IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM enrollments e_d WHERE e_d.student_id = ${sid} AND e_d.class_id = ${lop} AND e_d.status IN ('active', 'paused')))`;
 /** N219 A3: MỘT hàm người giữ việc GV theo lớp gốc — quá hạn → người lúc hạn; em rời lớp gốc trước hạn → người lớp gốc lúc rời; người đó mất vai / lớp không ai
  *  mà em đã rời → Head chi nhánh lớp gốc làm thay; không Head → không khoá (nơi gọi thả về người giữ hôm nay). Một câu cho cả lô (0 khi không dòng nào cần). */
-export function nguoiGiuGoc<K>(rows: readonly { k: K; sid: number; han: string | null; roi: string | null; cnGoc: number | null; mon?: string | null }[], ngay: string): Map<K, number> {
+export function nguoiGiuGoc<K>(tatCa: readonly { k: K; sid: number; han: string | null; roi: string | null; cnGoc: number | null; mon?: string | null }[], ngay: string): Map<K, number> {
+  /* rà A3 (3, N81): em rời lớp gốc > 30 ngày → không khoá (danh sách lớp cũ chỉ xét 30 ngày) — nơi gọi thả về người giữ hôm nay, không ai kẹt việc. */
+  const moc = addDays(ngay, -30);
+  const rows = tatCa.filter((r) => !r.roi || r.roi.slice(0, 10) >= moc);
   const luc = nguoiLucHan(rows.flatMap((r) => { const h = hanGiu(r.han, r.roi); return h ? [{ k: r.k, sid: r.sid, han: h, mon: r.mon ?? null }] : []; }), ngay);
-  for (const r of rows) if (r.roi && !luc.has(r.k)) { const h = headCua(r.cnGoc); if (h) luc.set(r.k, h); }
+  /* rà A3 (4): Head làm thay chỉ khi mốc giữ đã qua — ngày rời ở tương lai (`ended_at` ≥ mai) thì chưa khoá, người giữ hôm nay làm. */
+  for (const r of rows) if (r.roi && !luc.has(r.k) && (hanGiu(r.han, r.roi) ?? '') < ngay) { const h = headCua(r.cnGoc); if (h) luc.set(r.k, h); }
   return luc;
 }
 /** N219 A3: ngày em rời lớp (`ROI_LOP_SQL`) + chi nhánh lớp, theo cặp (em, lớp) — khoá `{em}:{lớp}`. Một câu cho cả lô; chỉ giữ cặp đã rời. */

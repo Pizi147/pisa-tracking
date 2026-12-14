@@ -69,6 +69,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     const aid = Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?, ?, 'cx_meeting_student', 1, 'pending', ?)`)
       .run(att, sid, new Date().toISOString()).lastInsertRowid);
     ph.confirmCoordination(gvcn, aid, { performedOn: TODAY, note: 'Cần họp CX với HV' });
+    gv.sinhKetQuaMeeting(aid, sid);   // N206 Q2: Kết quả sinh khi Xếp lịch xong — dựng thẳng (= Xếp lịch xong rồi Hoàn tác) để phép cũ thử hai phần
     const phan = hang('SELECT * FROM meeting_phan WHERE phoi_hop_id = ? ORDER BY phan', aid);
     return { aid, xep: phan.find((r) => r.phan === 'xep_lich'), kq: phan.find((r) => r.phan === 'ket_qua'), bpId: mot('SELECT id FROM viec_bao_ph WHERE phoi_hop_id = ?', aid)?.id as number };
   };
@@ -502,7 +503,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     conn.prepare('DELETE FROM meeting_phan WHERE phoi_hop_id = ?').run(aid);
     const a: string[] = []; migratePrGiaoViec(conn, a);
     const moi = hang('SELECT id FROM meeting_phan WHERE phoi_hop_id = ?', aid).map((r) => r.id);
-    assert(moi.length === 2 && moi.every((id) => hang(`SELECT 1 FROM viec_theo_doi WHERE loai = 'meeting' AND ref_id = ?`, id).length > 0), `phần sinh bù có người theo dõi: ${a.join(' | ')}`);
+    assert(moi.length === 1 && moi.every((id) => hang(`SELECT 1 FROM viec_theo_doi WHERE loai = 'meeting' AND ref_id = ?`, id).length > 0), `phần sinh bù (chỉ Xếp lịch — N206 Q2) có người theo dõi: ${a.join(' | ')}`);
     const b: string[] = []; migratePrGiaoViec(conn, b);
     assert(!b.length, `lần 2 không đổi: ${b.join(' | ')}`);
   }));

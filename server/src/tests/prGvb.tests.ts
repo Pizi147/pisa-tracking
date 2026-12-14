@@ -66,7 +66,8 @@ export async function runPrGvbTests(t: YThucTestKit) {
       const coNut = cho.the.filter((x) => x.kieuNut === 'duyet-tu-choi' || x.kieuNut === 'tra-loi').length;
       assert(dem.cho === cho.the.length && cho.the.length === coNut && cho.dem['tat-ca'] === dem.cho,
         `badge ${dem.cho} · hộp ${cho.the.length} · có nút ${coNut} · chip ${cho.dem['tat-ca']}`);
-      assert(biet.the.length > 0 && biet.the.every((x) => x.kieuNut === 'nhac') && biet.the.length === dem.deBiet && cho.demBiet === dem.deBiet,
+      assert(biet.the.every(   // N206 Q1: thẻ Báo Head không còn sinh — tab rỗng, số vẫn một nguồn
+        (x) => x.kieuNut === 'nhac') && biet.the.length === dem.deBiet && cho.demBiet === dem.deBiet,
         `de-biet ${biet.the.length} vs ${dem.deBiet}`);
       assert(!cho.the.some((x) => x.kieuNut === 'nhac'), 'thẻ Báo QL còn lọt vào Chờ duyệt');
     }

@@ -308,11 +308,11 @@ export async function runPrCt2Tests(t: YThucTestKit) {
     assert(pa.every((x) => giu.get(x.id) === dau), `người giữ Kết quả = Người dạy PA đầu ${dau}: ${JSON.stringify([...giu])}`);
     assert(ck.emConMiniTest([f.sid]).get(f.sid)?.gv === dau, `người giữ Ghi Mini Test: ${JSON.stringify(ck.emConMiniTest([f.sid]).get(f.sid))}`);
     assert(profile.studentProfile(P.admin, f.sid).miniTest?.gv === dau, `hồ sơ: người giữ Ghi Mini Test ${profile.studentProfile(P.admin, f.sid).miniTest?.gv}`);
-    /* Mini Test 58% → N108 (chủ SP 01/12, bỏ Xét lại lộ trình): em vừa chuyển lớp Cuối khoá vẫn có thẻ Báo QL cho Head như mọi em (trước P9a: dòng (d) ở Xét lại). */
+    /* Mini Test 58% → N108 (chủ SP 01/12, bỏ Xét lại lộ trình): N206 Q1 bỏ thẻ Báo Head — Head xem ở Tổng quan. */
     const cu = getConfig('demo_date');
     setConfig('demo_date', m[0].ngay_du_kien);
     try { ck.ghiMiniTest(loadPrincipal(GV[3]), m[0].id, { tyLe: 58, ngay: m[0].ngay_du_kien }); } finally { setConfig('demo_date', cu); }
-    assert(get(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'bao_len_mini_test' AND doi_tuong_id = ? AND trang_thai = 'cho'`, m[0].id), 'N108: Mini Test chưa đạt → thẻ Báo QL cho Head');
+    assert(!get(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'bao_len_mini_test' AND doi_tuong_id = ? AND trang_thai = 'cho'`, m[0].id), 'N206 Q1: không thẻ Báo Head');
   });
 
   check('CT2-7 · BE/ELE → FT: không Case / PA / Mini Test theo Final, cả lúc đủ điểm lẫn lúc thi hành; BE 60% lên ELE → có', () => {

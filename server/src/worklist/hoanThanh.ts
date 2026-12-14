@@ -32,10 +32,18 @@ const phanDoi = (p: Principal, loai: LoaiGiao, id: number, tu?: string, han = fa
   return { loai, id, mo: v.mo, hoanThanh: { xong: laXong(v), coThe: coTheHoanThanh(p, v) }, ...phanHoanThanh(v, tu), ...(h && { han: h.han, hanChon: h.chon }) };
 };
 
-export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { xong?: unknown; ngay?: unknown }): DoiHoanThanh {
+export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { xong?: unknown; ngay?: unknown; cung?: unknown }): DoiHoanThanh {
   if (typeof body.xong !== 'boolean') throw badRequest('Thiếu trạng thái: xong = true (Hoàn thành) hoặc false (Đang làm).');
   if (!LOAI_HOAN_THANH.has(loai)) throw badRequest('Việc này dùng nút của luồng — không có nút Hoàn thành.');
   const v = docViec(loai, id);
+  /* N219 A5 · N206 Q4: "Cùng báo" — việc Trao đổi với PH khác của CÙNG em xong / mở lại theo việc này (một lần gọi PH, cùng Kết quả). Quyền từng việc: luồng ghi. */
+  const cung = loai !== 'bao_ph' || body.cung == null ? [] : [...new Set((Array.isArray(body.cung) ? body.cung : []).map(Number))].filter((c) => c !== id);
+  if (cung.length > 20 || cung.some((c) => !Number.isInteger(c) || c <= 0)) throw badRequest('Danh sách việc cùng báo không hợp lệ.');
+  const cungV = cung.map((c) => docViec('bao_ph', c));
+  for (const x of cungV) {
+    if (x.studentId !== v.studentId) throw badRequest('Việc cùng báo phải của cùng học viên.');
+    if (!coTheHoanThanh(p, x)) throw forbidden(lyDoChan(p, x.branchId, 'Bạn không bấm Hoàn thành được việc cùng báo.'));
+  }
   if (!coTheHoanThanh(p, v)) throw forbidden(lyDoChan(p, v.branchId, 'Bạn không bấm Hoàn thành được việc này.'));
   if (laXong(v) === body.xong) return phanDoi(p, loai, id);   // bấm đôi / hai người cùng bấm: không làm hai lần
   const chu = phanHoanThanh(v).ketQua?.noiDung ?? '';
@@ -46,14 +54,18 @@ export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { 
   if (body.xong && loai === 'bao_ph' && !chu.trim()) throw badRequest('Ghi Kết quả trước khi Hoàn thành.');
   if (body.xong) {
     /* N171: Ngày gọi (ONgay) — `ghiKetQuaBaoPh` kiểm ISO, không sau hôm nay; vắng = hôm nay. */
-    if (loai === 'bao_ph') ghiKetQuaBaoPh(p, { viecIds: [id], ketQua: 'da_bao', ngay: body.ngay ?? homNay, ghiChu: chu }, { traVe: false });
+    if (loai === 'bao_ph') {
+      /* Rà PTA #2914 (4): chỉ việc cùng báo còn ĐANG MỞ — việc đã chuyển "bỏ" trong lúc panel mở không bị ghi (ghiKetQuaBaoPh sẽ mở lại việc bỏ, RKC-3a). */
+      const ids = [id, ...cungV.filter((x) => x.row.trang_thai === 'mo').map((x) => x.id)];
+      ghiKetQuaBaoPh(p, { viecIds: ids, ketQua: 'da_bao', ngay: body.ngay ?? homNay, ghiChu: chu }, { traVe: false });
+    }
     else if (loai === 'phoi_hop') confirmCoordination(p, id, { performedOn: homNay, note: chu });
     else if (loai === 'tinh_hinh') traLoiTinhHinh(p, id, { traLoi: chu });
     else if (loai === 'meeting') xongPhanMeeting(p, id, chu ? { ketQua: chu } : {}, { traVe: false });
     else if (loai === 'nhan_tin') xacNhanNhanTin(p, id, { traVe: false });
     else daThucHien(p, id, { performedOn: homNay, note: chu });
   } else doiHan = tx(() => {
-    if (loai === 'bao_ph') moLaiBaoPh(p, id, { traVe: false });
+    if (loai === 'bao_ph') for (const c of [id, ...cungV.filter(laXong).map((x) => x.id)]) moLaiBaoPh(p, c, { traVe: false });
     else if (loai === 'phoi_hop') moLaiCoordination(p, id);
     else if (loai === 'tinh_hinh') moLaiTinhHinh(p, id);
     else if (loai === 'meeting') moLaiPhanMeeting(p, id, { traVe: false });

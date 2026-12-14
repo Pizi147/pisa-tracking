@@ -343,16 +343,16 @@ export function ghiPhanHoi(violationIds: readonly number[], homNay = demoToday()
 
 
 /**
- * Như `ungVienYThuc` + em đang có thẻ Báo QL Ý thức chờ (để quét đóng thẻ khi hết lý do) — MỘT câu, cờ `coThe` cho từng em.
+ * Em có việc Ý thức (vi phạm chưa xử lý / biện pháp chờ) — MỘT câu. N206 Q1: bỏ thẻ Báo QL Ý thức → không còn kèm em có thẻ.
  */
-export function ungVienVaThe(f: { branchId?: number | null; lopIds?: readonly number[] | null; kemThe?: boolean;
+export function ungVienVaThe(f: { branchId?: number | null; lopIds?: readonly number[] | null;
   /** TD-VIEC-2: QL / Quản trị "Của tôi" — chỉ em mà lớp đang học (ghi danh mới nhất, như `trangThaiYThuc`) chưa có GVCN hoặc GVCN là người này. */
   gvcnLa?: { nguoi: number; homNay: string };
   /**
    * N83 (PTA 01/12): + em RỜI các lớp `lopIds` (chuyển / kết thúc) từ ngày này — việc quá hạn lúc em còn ở lớp vẫn của GVCN cũ (`nguoiLucHan`).
    * Nơi gọi truyền hôm nay − 30: việc quá hạn hơn 30 ngày đã rời Công việc (N81).
    */
-  daRoiTu?: string } = {}): { id: number; coThe: boolean; ten: string; lop: string | null }[] {
+  daRoiTu?: string } = {}): { id: number; ten: string; lop: string | null }[] {
   /* TD-VIEC: `lopIds` = chỉ em đang học / tạm dừng ở các lớp này (tập cha do nơi gọi chọn); [] → không em nào. */
   if (f.lopIds && !f.lopIds.length) return [];
   const loc: string[] = [];
@@ -377,9 +377,8 @@ export function ungVienVaThe(f: { branchId?: number | null; lopIds?: readonly nu
      Không lớp (QL / Quản trị cả chi nhánh) giữ đi từ `violations` (ít dòng hơn bảng em). */
   const VP_CHUA_XU_LY = `v.chi_nhac = 0 AND NOT EXISTS (SELECT 1 FROM measure_violations mv JOIN discipline_measures m ON m.id = mv.measure_id
                                          WHERE mv.violation_id = v.id AND m.status IN ('done', 'cho_duyet', 'da_duyet'))`;
-  const THE = `EXISTS (SELECT 1 FROM yeu_cau_duyet y WHERE y.loai = 'bao_len_y_thuc' AND y.doi_tuong_id = s.id AND y.trang_thai = 'cho')`;
   return (db().prepare(
-    `SELECT s.id, s.full_name AS ten, ${f.kemThe ? THE : '0'} AS co_the,
+    `SELECT s.id, s.full_name AS ten,
             (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id
               WHERE e.student_id = s.id AND e.status IN ('active', 'paused') ORDER BY e.id DESC LIMIT 1) AS lop
        FROM students s
@@ -388,8 +387,7 @@ export function ungVienVaThe(f: { branchId?: number | null; lopIds?: readonly nu
           OR EXISTS (SELECT 1 FROM discipline_measures m WHERE m.student_id = s.id AND m.status IN ('cho_duyet', 'da_duyet')))`
         : `s.id IN (SELECT v.student_id FROM violations v WHERE ${VP_CHUA_XU_LY}
           UNION SELECT m.student_id FROM discipline_measures m WHERE m.status IN ('cho_duyet', 'da_duyet'))`})
-        ${f.kemThe ? `OR s.id IN (SELECT y.doi_tuong_id FROM yeu_cau_duyet y WHERE y.loai = 'bao_len_y_thuc' AND y.trang_thai = 'cho')` : ''}
-      ORDER BY s.id`).all(...args) as any[]).map((r) => ({ id: r.id as number, coThe: !!r.co_the, ten: r.ten, lop: r.lop ?? null }));
+      ORDER BY s.id`).all(...args) as any[]).map((r) => ({ id: r.id as number, ten: r.ten, lop: r.lop ?? null }));
 }
 
 /** TL-HVL: ghi danh của MỘT lớp (mọi trạng thái), một câu mỗi request — hồ sơ lớp lọc bằng JS theo điều kiện từng nơi. */

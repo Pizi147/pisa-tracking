@@ -15,6 +15,7 @@ import { notify, nguoiVaiCuaChiNhanh, writeAudit, writeAuditLo } from '../platfo
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { badRequest, chuTuDo, forbidden, loi, notFound, nowIso, toInt } from '../util.ts';
 import { classProgressMany, tienDoMocLop } from './schedule.ts';
+import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import {
   MUC_BC, RATIO_PASS_THRESHOLD, addDaysIso, laLienTuc, mondayOfDate, owningMonthOf, VAI_XUAT_BC, boCuaDot, boPhanBc, docDiemSua, dotMacDinh, dotTruoc, dsDotLop, emDuDot, nhanDotBc, phanDu, phanKhongCan, soNgayQuaHan,
 
@@ -553,6 +554,7 @@ export function luuBaoCaoPh(p: Principal, classId: number, body: any) {
   writeAudit({ actorUserId: p.userId, action: 'bao_cao_ph.luu', entityType: 'student', entityId: sid, entityLabel: c.code,
     after: { dot: d.ma, phan: ph.khoa, du: !!du, vietHo: !toi, ...(boDiem ? { boDiem } : {}) } });
   if (du) baoAdminLopDu(c, d, d0.bo, emDot.filter((e) => !e.bo), homNay);
+  if (du && d.loai === 'progress') sinhViecTvvChoBc([classId], [sid]);
   return { du: !!du, suaLuc: luc };
 }
 
@@ -644,6 +646,7 @@ export function datNhanhBaoCaoPh(p: Principal, classId: number, body: any) {
         entityLabel: c.code, after: { dot: d.ma, phan: ph.khoa, muc, o: k.khoa, du: k.o === 'du', vietHo: !toi } })));
     });
     if (ket.some((k) => k.o === 'du')) baoAdminLopDu(c, d, d0.bo, emCuaDot(c, d0.bo, d, homNay), homNay);
+    if (d.loai === 'progress' && ket.some((k) => k.o === 'du')) sinhViecTvvChoBc([classId], ket.filter((k) => k.o === 'du').map((k) => k.studentId));
   }
   return { o: ket, soO: ket.reduce((n, k) => n + k.khoa.length, 0), boQua, loi, thieuChu, suaLuc: luc };
 }
@@ -721,7 +724,54 @@ export function boEmBaoCaoPh(p: Principal, classId: number, body: any) {
   });
   /* Bỏ (cả em / kỹ năng) có thể làm lớp đủ → tin Admin; đọc lại em đợt này theo quyết định mới (một câu). */
   if (ghi.length) baoAdminLopDu(c, d, d0.bo, emCuaDot(c, d0.bo, d, homNay), homNay);
+  if (ghi.length && d.loai === 'progress') sinhViecTvvChoBc([classId], ghi.map((e) => e.id));
   return { doi: doi.map((e) => e.id), truoc: Object.fromEntries(doi.map((e) => [e.id, ke(e)])), luc };
+}
+
+/** Rà PTA #2914 (1): quá hạn đợt Progress từng này ngày mà Báo cáo PH của HV vẫn thiếu → việc TVV sinh luôn (GV không viết không chặn TVV mãi). */
+export const NGAY_THA_CHO_BC = 7;
+/**
+ * N206 Q7 (chủ SP 11/12): việc TVV "Trao đổi với PH · Kết quả Progress" chỉ sinh khi Báo cáo PH đợt Progress của HV ở lớp của bài đã đủ.
+ * Khoá `lớp|HV` → true = đủ · false = còn thiếu / đợt chưa mở → chờ · null (hoặc không có khoá) = không có Báo cáo PH phải viết (lớp không mẫu, FT / lớp liên tục,
+ * không mốc Progress, đợt Progress đã bỏ, HV bỏ đợt / không trong đợt, quá hạn đợt `NGAY_THA_CHO_BC` ngày) → sinh ngay.
+ * Rà PTA #2914 (3): theo LÔ — tiến độ + tuỳ chỉnh đợt một lần, lớp (nhớ theo request) + ghi danh một câu mỗi LỚP, bản đủ một câu cho cả lô (trước ~3 câu mỗi nguồn).
+ */
+export function bcProgressDuLo(cap: readonly { lop: number | null; sid: number }[], homNay = demoToday()): Map<string, boolean | null> {
+  const kq = new Map<string, boolean | null>();
+  const lops = [...new Set(cap.flatMap((x) => (x.lop ? [x.lop] : [])))];
+  if (!lops.length) return kq;
+  /* Tuỳ chỉnh đợt đọc thẳng (không nhớ theo request): bỏ đợt Progress vừa ghi trong cùng request phải thấy ngay. */
+  const tienDo = classProgressMany(lops), tuyChinh = tinhTuyChinhDot(lops);
+  const cho: { k: string; ma: string; sid: number; bo: readonly PhanBc[]; khong: KhongCan }[] = [];
+  for (const lop of lops) {
+    const sids = cap.filter((x) => x.lop === lop).map((x) => x.sid);
+    const c = docLop(lop);
+    const d0 = lopFt(c) || laLienTuc(c) ? null : dotCuaLop(c, homNay, tienDo, tuyChinh);
+    if (!d0 || d0.daBo.some((x) => x.loai === 'progress')) continue;
+    const d = d0.ds.find((x) => x.loai === 'progress');
+    if (!d) { if (tienDoMocLop(lop)?.progressWeekStart) for (const sid of sids) kq.set(`${lop}|${sid}`, false); continue; }
+    if (addDaysIso(d.han, NGAY_THA_CHO_BC) < homNay) continue;
+    const em = new Map(emCuaDot(c, d0.bo, d, homNay, true, docGhiDanhBc(lop)).map((e) => [e.id, e]));
+    for (const sid of sids) { const e = em.get(sid); if (e && !e.bo) cho.push({ k: `${lop}|${sid}`, ma: d.ma, sid, bo: d0.bo, khong: e.khong }); }
+  }
+  if (!cho.length) return kq;
+  const du = new Set((db().prepare(`SELECT dot, student_id, phan FROM bao_cao_ph WHERE du = 1 AND dot IN (SELECT value FROM json_each(?)) AND student_id IN (SELECT value FROM json_each(?))`)
+    .all(JSON.stringify([...new Set(cho.map((x) => x.ma))]), JSON.stringify([...new Set(cho.map((x) => x.sid))])) as any[]).map((r) => `${r.dot}|${r.student_id}|${r.phan}`));
+  for (const x of cho) kq.set(x.k, emDuDot(x.bo, x.khong, (p) => du.has(`${x.ma}|${x.sid}|${p}`)));
+  return kq;
+}
+
+/**
+ * N206 Q7: sinh việc TVV Kết quả Progress đang chờ Báo cáo PH — gọi khi Báo cáo PH của HV vừa đủ / HV vừa bỏ đợt, khi QL bỏ đợt Progress của lớp
+ * (`classIds`, mọi HV), và mỗi đêm cho mọi nguồn chờ (`doiChieuSo`, cả hai null — bắt HV rời lớp + điểm thả quá hạn). Một câu đọc; không có nguồn chờ thì thôi.
+ */
+export function sinhViecTvvChoBc(classIds: readonly number[] | null, studentIds: readonly number[] | null = null): void {
+  const luot = (db().prepare(`SELECT DISTINCT x.attempt_id AS id FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id
+      WHERE x.kind = 'bao_ph_tvv' AND x.status = 'pending' AND a.kind = 'progress'
+        AND (?1 IS NULL OR a.class_id IN (SELECT value FROM json_each(?1))) AND (?2 IS NULL OR a.student_id IN (SELECT value FROM json_each(?2)))
+        AND NOT EXISTS (SELECT 1 FROM viec_bao_ph v WHERE v.phoi_hop_id = x.id)`)
+    .all(classIds && JSON.stringify(classIds), studentIds && JSON.stringify(studentIds)) as { id: number }[]).map((r) => r.id);
+  if (luot.length) tx(() => dongBoViecTvvLuot(luot));
 }
 
 /**

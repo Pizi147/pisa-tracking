@@ -135,4 +135,52 @@ export async function runPrN219A2Tests(t: { check: any; assert: any; conn: any; 
     hcl.banGiaoCaseCho([x.cid]); xoaNho();
     assert(giu()?.loai === 'cho_chuyen' && get('SELECT owner_user_id u FROM sos_cases WHERE id = ?', x.cid).u === A, `chưa ghi mà thả: ${JSON.stringify(giu())}`);
   }));
+
+  /* ---------------------------------------------------------------- N219 A5: sửa sau rà #2907 (A2) */
+  check('Rà A2 (1) · chủ Case NGHỈ (mất mọi vai), Case không giữ → Kết quả PA về GVBM lớp hiện tại (B), không người đã nghỉ (A)', thu('2026-12-02', () => {
+    pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
+    const sid = em();
+    const x = caseMoi(sid, { chu: A, bd: '2026-11-25', han: '2026-12-04', moTa: true });
+    const iv = get('SELECT * FROM case_interventions WHERE id = ?', x.pa);
+    matVai(A); xoaNho();
+    const giu = nguoiGiuKetQua([{ id: x.pa, topic: 'writing', nhomBoTro: null, classId: Y, ownerUserId: A, pa: iv, studentId: sid }], '2026-12-02').get(x.pa);
+    assert(giu === B, `chủ nghỉ → GVBM lớp hiện tại B: ${giu}`);
+  }));
+
+  check('Rà A2 (2) · Case đang GIỮ, GV cũ còn vai nhưng vai không có sos.edit → MỘT điều kiện: Head làm thay (giuMatVai) ⇔ GV cũ không sửa được ⇔ không chờ GV cũ (cu_con_lam)', thu('2026-11-23', () => {
+    pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
+    const sid = em();
+    const x = caseMoi(sid, { chu: A, han: '2026-11-17', moTa: false });
+    xoaNho(); own.ganChuCaseThieu({ studentIds: [sid], actorId: null, luc: NOW, ngay: T }); xoaNho();
+    const c = () => { xoaNho(); return cases.loadCase(x.cid); };
+    assert(!hcl.giuMatVai().has(x.cid) && cases.suaDuocCase(p(A), c()) === true, 'A còn vai GV: phải tự làm');
+    conn.prepare(`UPDATE user_roles SET role_id = (SELECT id FROM roles WHERE key = 'consultant') WHERE user_id = ?`).run(A);
+    xoaNho();
+    const matLam = hcl.giuMatVai().has(x.cid);
+    assert(matLam && cases.suaDuocCase(p(A), c()) === false, `vai không sos.edit: Head làm thay ${matLam}, A sửa ${cases.suaDuocCase(p(A), c())}`);
+    const conLam = get(`SELECT ${hcl.GIU_CON_LAM_SQL('?1', '?2')} AS v`, A, MB).v;
+    assert(conLam === 0, 'GIU_CON_LAM_SQL coi vai TVV là còn làm Case');
+  }));
+
+  check('Rà A2 (3) · hoàn thành Case (C02): GV dạy lớp TRƯỚC khi em vào (phân công kết thúc trước ngày ghi danh) không đóng được Case', thu('2026-12-02', () => {
+    ketThucPc(pc(C, X, 'writing', '2026-08-01'), '2026-09-01');   // dạy X trước khi em vào (07/09)
+    pc(A, X, 'writing');
+    const sid = em(false);
+    const x = caseMoi(sid, { chu: C, han: '2026-12-10', moTa: true });
+    const c = () => { xoaNho(); return cases.loadCase(x.cid); };
+    assert(cases.canCloseCase(p(C), c()) === false, 'GV dạy trước khi em vào vẫn đóng được Case');
+  }));
+
+  check('Rà A2 (4) · GVCN dự phòng (lớp không GV kỹ năng) là chủ Case: có việc Thêm PA = máy chủ cho thêm PA (đã kiểm ở VN3-2)', () => {
+    assert(typeof cases.suaDuocCase === 'function', 'xem prVn3 VN3-2');
+  });
+
+  check('Rà A2 (5) · ghi danh đã rời lớp của lượt mà KHÔNG ngày rời → không lấy phân công HÔM NAY của lớp cũ (xuống lớp đang học)', thu('2026-12-02', () => {
+    pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
+    const sid = em();
+    conn.prepare(`UPDATE enrollments SET status = 'completed', ended_at = NULL WHERE student_id = ? AND class_id = ?`).run(sid, X);
+    xoaNho();
+    const ds = own.phanCongCuaLuot(X, sid) as any[];
+    assert(!ds.some((r) => r.user_id === A) && ds.some((r) => r.user_id === B), `phân công: ${JSON.stringify(ds.map((r) => r.user_id))}`);
+  }));
 }

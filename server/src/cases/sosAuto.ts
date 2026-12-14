@@ -633,7 +633,10 @@ export function datLaiHanCase(studentId: number, homNay: string) {
       AND COALESCE(approval_state, '') != 'pending' AND case_id IN (SELECT id FROM sos_cases WHERE student_id = ? AND status != 'done')`)
     .run(hanKyGhiKetQua(homNay, null, 1), hanKyGhiKetQua(homNay), nowIso(), studentId);   // rà #2561: PA 1 buổi → kỳ 1 tuần
   /* N219 A3: Mini Test chưa ghi — hạn đã trôi trong lúc dừng tính lại từ ngày quay lại (như Case), không hiện hạn cũ; hạn còn xa giữ nguyên. */
-  conn.prepare(`UPDATE mini_test SET ngay_du_kien = MAX(ngay_du_kien, ?1), han = MAX(han, ?2) WHERE student_id = ?3 AND ty_le IS NULL AND khong_lam IS NULL AND han < ?2`)
+  /* rà A3 (5): chỉ hạn ĐÃ trôi (han < hôm nay); nhóm bổ trợ có Case mà mọi Case đã đóng → không dời. */
+  conn.prepare(`UPDATE mini_test SET ngay_du_kien = MAX(ngay_du_kien, ?1), han = MAX(han, ?2) WHERE student_id = ?3 AND ty_le IS NULL AND khong_lam IS NULL AND han < ?1
+      AND (NOT EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.nhom_bo_tro = mini_test.nhom_bo_tro)
+        OR EXISTS (SELECT 1 FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.nhom_bo_tro = mini_test.nhom_bo_tro AND sc.status != 'done'))`)
     .run(homNay, addDays(homNay, HAN_HANG.mini_test), studentId);
 }
 

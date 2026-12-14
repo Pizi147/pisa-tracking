@@ -5,6 +5,12 @@ import { nhomChung } from './boTro.ts';
 import { hanKqPaHieuLuc } from '../../../shared/domain/index.ts';
 import { nguoiLucHan } from './lucHan.ts';
 import { caseDangGiu } from './hanChuyenLop.ts';
+import { CHU_CON_LAM } from './owner.ts';
+import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
+
+/** Rà A2 (1): tài khoản KHÔNG còn làm (cùng `CHU_CON_LAM` của "Case chưa có người") — một câu, nhớ theo bảng; 0 câu khi không dòng nào có chủ. */
+const chuNghi = (): ReadonlySet<number> => nhoTheoBang(['users', 'user_roles'], 'a2-chu-nghi', () =>
+  new Set((db().prepare(`SELECT u.id FROM users u WHERE NOT ${CHU_CON_LAM('u.id')}`).all() as { id: number }[]).map((r) => r.id)));
 
 export { nguoiLucHan };
 
@@ -14,6 +20,7 @@ export type DongGiuKetQua = {
   /** Người dạy của nhóm `mt:` đã đọc sẵn trong câu của nơi gọi (`NGUOI_DAY_NHOM`) — có thì không hỏi lại. */
   nguoiDay?: number | null;
   /** N219 A3: dòng là MINI TEST (`id` = id mini_test, không phải PA). */ laMiniTest?: boolean;
+  /** Rà A2 (1): chủ Case không còn làm — đã đọc trong câu của nơi gọi (`cauPaGhiKetQua`); không truyền thì đọc `chuNghi()` (một câu). */ chuNghi?: boolean;
   /**
    * N83 (chủ SP 02/12): kỳ ĐÃ QUÁ HẠN thuộc người giữ LÚC HẠN — cần hạn kỳ (`hanKqPaHieuLuc` của các cột PA) + em. Không truyền thì như cũ (người giữ hôm nay).
    */
@@ -49,9 +56,12 @@ export function nguoiDayNhom(nhom: readonly (string | null | undefined)[]): Map<
 export function nguoiGiuKetQua(rows: readonly DongGiuKetQua[], ngay: string,
   /** N85: id PA mà người giữ là người LÚC HẠN (khác lớp / phân công hôm nay) — "Của tôi" của GV hôm nay không hiện dòng đó. */ lucHan?: Set<number>): Map<number, number | null> {
   /* N219 A3: Mini Test (`laMiniTest`) có chủ Case → chủ Case giữ (không GVCN lớp mới); chưa có chủ → GVCN lớp hiện tại như cũ. */
-  const chung = (r: DongGiuKetQua) => r.topic === 'tong_hop' || (!!r.nhomBoTro && nhomChung(r.nhomBoTro) && !(r.laMiniTest && r.ownerUserId != null));
+  /* rà A2 (1): chủ nghỉ / mất mọi vai → như Case chưa có chủ (GVBM lớp hiện tại — luật cũ; Case vào việc chọn người `no_owner`). */
+  const nghi = rows.some((r) => r.ownerUserId != null && r.chuNghi === undefined) ? chuNghi() : new Set<number>();
+  const chuCua = (r: DongGiuKetQua) => (r.ownerUserId != null && !(r.chuNghi ?? nghi.has(r.ownerUserId)) ? r.ownerUserId : null);
+  const chung = (r: DongGiuKetQua) => r.topic === 'tong_hop' || (!!r.nhomBoTro && nhomChung(r.nhomBoTro) && !(r.laMiniTest && chuCua(r) != null));
   const lop = (ds: readonly DongGiuKetQua[]) => [...new Set(ds.map((r) => r.classId).filter((x): x is number => x != null))];
-  const gvbm = phanCongDangHieuLuc(lop(rows.filter((r) => !chung(r) && r.ownerUserId == null)), ngay);   // N219 A2: chỉ dòng chưa có chủ
+  const gvbm = phanCongDangHieuLuc(lop(rows.filter((r) => !chung(r) && chuCua(r) == null)), ngay);   // N219 A2: chỉ dòng chưa có chủ
   const gvcn = new Map<number, number>();
   const day = nguoiDayNhom(rows.filter((r) => r.nguoiDay === undefined).map((r) => r.nhomBoTro));
   const da = phanCongDaNap(), lopChung = new Set(lop(rows.filter(chung)));
@@ -73,7 +83,7 @@ export function nguoiGiuKetQua(rows: readonly DongGiuKetQua[], ngay: string,
   const giu = (r: DongGiuKetQua) => { const u = r.laMiniTest ? undefined : giuPa.get(r.id); /* N219 A3: id Mini Test không phải id PA */ return u !== undefined && (r.ownerUserId == null || r.ownerUserId === u) ? u : undefined; };
   for (const r of rows) if (nguoiDayCua(r) === undefined && (luc.has(r.id) || giu(r) !== undefined)) lucHan?.add(r.id);
   return new Map(rows.map((r) => [r.id, (nguoiDayCua(r) ?? luc.get(r.id) ?? giu(r)
-    ?? (r.classId == null ? undefined : chung(r) ? gvcn.get(r.classId) : r.ownerUserId ?? mon(r))) ?? r.ownerUserId ?? null]));
+    ?? (r.classId == null ? undefined : chung(r) ? gvcn.get(r.classId) : chuCua(r) ?? mon(r))) ?? chuCua(r) ?? null]));
 }
 
 /**

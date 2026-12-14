@@ -10,7 +10,7 @@ import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { sqlNguongMiniTest } from '../platform/cauHinh.ts';
 import type { Principal } from '../permissions.ts';
 import {
-  BAC_0_NHAN, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_HET_HAN_BO, LY_DO_SUA_KHAI_LECH, PHIEU_BAN_GIAO_MO_SQL, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, THANG, caseTopicLabel, hanKyGhiKetQua, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
+  BAC_0_NHAN, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_HET_HAN_BO, LY_DO_SUA_KHAI_LECH, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, THANG, caseTopicLabel, hanKyGhiKetQua, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
   type InterventionKind, type LoaiYeuCau, type TrangThaiYc,
   type TruongDeXuat,
 } from '../../../shared/domain/index.ts';
@@ -32,11 +32,11 @@ import { reviseTarget, updateCycle } from '../fasttrack/cycles.ts';
 import { dongDaoDoiLoTrinh } from '../fasttrack/doiLoTrinh.ts';
 import { dongDaoChuyenNgay } from '../classes/hoanTacChuyenNgay.ts';
 import { NHAN_TRUONG_DE_XUAT, TRUONG_TU_AP, hienTaiCua, kiemGiaTriDeXuat, lyDoDeXuat } from './deXuatSua.ts';
-import { CO_THE_KHONG_THEO_DOI, PA_GV_MO, awaitingCauseCaseIds } from '../cases/sosState.ts';
-import { chotYeuCau, taoYeuCau } from './yeuCau.ts';
+import { CO_THE_KHONG_THEO_DOI, PA_GV_MO } from '../cases/sosState.ts';
+import { chotYeuCau } from './yeuCau.ts';
 import type { BanGhiDao } from '../platform/ghiDao.ts';
-import { trangThaiYThuc, ungVienVaThe, type EmYThuc } from '../yThuc/trangThai.ts';
-import { apDungDeXuatChuyenLop, kiemDeXuatChuyenLop, nguoiNhanCuaLop } from '../classes/lenhChuyen.ts';
+import { trangThaiYThuc, type EmYThuc } from '../yThuc/trangThai.ts';
+import { apDungDeXuatChuyenLop, kiemDeXuatChuyenLop } from '../classes/lenhChuyen.ts';
 import { apDungSuaKhai, chotDeXuatYThuc, duyetThuHoiYThuc, quetYThucHetHan, huyThuHoiYThuc, kiemNguoiGuiYThuc, kiemRutSuaKhai, rutDeXuatYThuc, soLieuThuHoi, suaDeXuatYThuc } from '../yThuc/xuLy.ts';
 import { dongViecTheoXuLy } from '../yThuc/baoPhTvv.ts';
 import { apDungDeNghiHan } from '../worklist/deNghiHan.ts';
@@ -436,30 +436,9 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       };
     },
   },
-  /* ------------------------------------------------------------ PR-DUYET · Báo QL: Case chờ Xác nhận Case quá hạn (K1-57, T77) */
+  /* ------------------------------------------------------------ PR-DUYET · Báo QL: Case chờ Xác nhận Case quá hạn (K1-57, T77) — N206 Q1 (chủ SP 11/12): BỎ thẻ Báo Head, không còn đường tạo; định nghĩa giữ để thẻ cũ đọc được ở Đã xử lý (thẻ đang chờ: migrate prN206BaoHead đóng) */
   {
     loai: 'bao_len_nguyen_nhan',
-    /* PR-SOS: hạn ở `sos_cases.han_xac_nhan`; "chờ" (đã loại thẻ Không cần theo dõi đang chờ) là của `awaitingCauseCaseIds` — OV-12c: chỉ Progress
-       lớp thường (Case MT lấy nguyên nhân từ nhận xét, không còn thẻ này; thẻ cũ đóng ở migrate prOv12c "Đổi luật"). */
-    quet: (conn, homNay) => {
-      const ung = conn.prepare(
-        `SELECT sc.id, sc.owner_user_id, COALESCE(sc.student_id, a.student_id) AS sid, a.class_id, sc.han_xac_nhan AS han
-           FROM sos_cases sc LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
-           JOIN students s ON s.id = COALESCE(sc.student_id, a.student_id)
-          WHERE sc.status != 'done' AND ${HV_DANG_HOC_SQL('s')}   /* K3-41: HV Tạm dừng không bị Báo Head */
-            AND sc.han_xac_nhan < ?
-            AND NOT EXISTS (SELECT 1 FROM yeu_cau_duyet y WHERE y.loai = 'bao_len_nguyen_nhan' AND y.doi_tuong_loai = 'sos_case'
-                             AND y.doi_tuong_id = sc.id AND y.trang_thai = 'cho')`,
-      ).all(homNay) as any[];
-      if (!ung.length) return 0;
-      const cho = new Set(awaitingCauseCaseIds(ung.map((r) => r.id as number)));
-      const tao = ung.filter((r) => cho.has(r.id));
-      if (!tao.length) return 0;
-      return tx(() => tao.filter((r) => taoYeuCau(conn, {
-        loai: 'bao_len_nguyen_nhan', doiTuongLoai: 'sos_case', doiTuongId: r.id, hocVienId: r.sid, lopId: r.class_id ?? null,
-        nguoiXin: null, hanDuyet: r.han, duLieu: { viecKey: `cause:${r.id}`, ownerId: r.owner_user_id ?? null },
-      }) !== null).length);
-    },
     chet: {
       sql: `NOT EXISTS (SELECT 1 FROM sos_cases sc WHERE sc.id = y.doi_tuong_id AND sc.status != 'done'
              AND NOT EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sc.id AND ci.role = 'primary')
@@ -657,34 +636,9 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       };
     },
   },
-  /* ------------------------------------------------------------ PR-YT4 · Báo QL: Ý thức quá hạn — một thẻ mỗi em (V4-4, V4-5, K3-37, Q9) */
+  /* ------------------------------------------------------------ PR-YT4 · Báo QL: Ý thức quá hạn — một thẻ mỗi em (V4-4, V4-5, K3-37, Q9) — N206 Q1 (chủ SP 11/12): BỎ thẻ Báo Head, không còn đường tạo; định nghĩa giữ để thẻ cũ đọc được ở Đã xử lý (thẻ đang chờ: migrate prN206BaoHead đóng) */
   {
     loai: 'bao_len_y_thuc',
-    /* Luật ở JS (một cửa trạng thái) nên không viết được thành `chet` SQL: tạo VÀ đóng đều ở đây. Không có gì để làm → không mở tx. */
-    quet: (conn, homNay) => {
-      const uv = ungVienVaThe({ kemThe: true });
-      if (!uv.length) return 0;
-      const ids = uv.map((r) => r.id);
-      const dangCho = new Map(uv.filter((r) => r.coThe).map((r) => [r.id, true]));
-      const trang = trangThaiYThuc(ids, homNay);
-      const lyDo = (sid: number) => lyDoBaoLenYThuc(trang.get(sid));
-      const tao = ids.filter((sid) => !dangCho.has(sid) && lyDo(sid));
-      const dong = [...dangCho.keys()].filter((sid) => !lyDo(sid));
-      if (!tao.length && !dong.length) return 0;
-      return tx(() => {
-        for (const sid of dong) {
-          chotYeuCau(conn, { loai: 'bao_len_y_thuc', doiTuongLoai: 'hoc_vien_y_thuc', doiTuongId: sid }, 'tu_dong', { lyDo: 'Việc gốc đã xong' });
-        }
-        return tao.filter((sid) => {
-          const em = trang.get(sid)!;
-          const l = lyDo(sid)!;
-          return taoYeuCau(conn, {
-            loai: 'bao_len_y_thuc', doiTuongLoai: 'hoc_vien_y_thuc', doiTuongId: sid, hocVienId: sid, lopId: em.lopId,
-            nguoiXin: null, hanDuyet: null, lyDo: l.cau, duLieu: { viecKey: `${l.viec}:${l.viecId}`, ownerId: em.gvcnId ?? null, lyDo: l.cau },
-          }) !== null;
-        }).length;
-      });
-    },
     nap: (conn, ds) => {
       const ids = ds.map((y) => y.id);
       const hom = demoToday();
@@ -754,25 +708,9 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       };
     },
   },
-  /* ------------------------------------------------------------ PR-CT · Báo QL: Bàn giao quá hạn 3 ngày — MỘT thẻ mỗi lớp nguồn (Q12) */
+  /* ------------------------------------------------------------ PR-CT · Báo QL: Bàn giao quá hạn 3 ngày — MỘT thẻ mỗi lớp nguồn (Q12) — N206 Q1 (chủ SP 11/12): BỎ thẻ Báo Head, không còn đường tạo; định nghĩa giữ để thẻ cũ đọc được ở Đã xử lý (thẻ đang chờ: migrate prN206BaoHead đóng) */
   {
     loai: 'bao_len_ban_giao',
-    /* Lệnh vẫn chạy đúng tuần — thẻ chỉ để Quản lý biết và nhắc GVCN. Quét chỉ TẠO (một câu, và thường ra rỗng); ĐÓNG là việc của `chet` dưới đây, chạy chung câu
-       "thẻ chết" của hộp nên không tốn thêm câu nào. Không có gì để tạo → không mở tx. */
-    quet: (conn, homNay) => {
-      const tao = conn.prepare(
-        `SELECT l.lop_nguon_id AS lop, MIN(l.han_gvcn) AS han, c.branch_id FROM lenh_chuyen_lop l JOIN classes c ON c.id = l.lop_nguon_id
-          WHERE ${PHIEU_BAN_GIAO_MO_SQL('l')} AND l.han_gvcn < ?
-            AND NOT EXISTS (SELECT 1 FROM yeu_cau_duyet y WHERE y.loai = 'bao_len_ban_giao' AND y.doi_tuong_id = l.lop_nguon_id AND y.trang_thai = 'cho')
-          GROUP BY l.lop_nguon_id`,
-      ).all(homNay) as any[];
-      if (!tao.length) return 0;
-      const gv = nguoiNhanCuaLop(tao.map((r) => r.lop as number));
-      return tx(() => tao.filter((r) => taoYeuCau(conn, {
-        loai: 'bao_len_ban_giao', doiTuongLoai: 'lop:ban-giao', doiTuongId: r.lop, lopId: r.lop, chiNhanhId: r.branch_id, nguoiXin: null, hanDuyet: r.han,
-        duLieu: { viecKey: `ban_giao:${r.lop}`, ownerId: [...(gv.get(r.lop) ?? [])][0] ?? null },
-      }) !== null).length);
-    },
     chet: {
       sql: `NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.lop_nguon_id = y.doi_tuong_id AND l.trang_thai != 'huy' AND ${CO_PHIEU_SQL('l')} AND l.xac_nhan_luc IS NULL)`,
       lyDo: 'Việc gốc đã xong',
@@ -868,7 +806,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       };
     },
   },
-  /* ------------------------------------------------------------ PR-LT2b · Báo QL: Mini Test dưới 70% (M-05, T76, K1-41) — tạo lúc ghi Mini Test, không cần duyệt */
+  /* ------------------------------------------------------------ PR-LT2b · Báo QL: Mini Test dưới 70% (M-05, T76, K1-41) — N206 Q1 (chủ SP 11/12): BỎ thẻ Báo Head, không còn đường tạo; định nghĩa giữ để thẻ cũ đọc được ở Đã xử lý (thẻ đang chờ: migrate prN206BaoHead đóng) */
   {
     loai: 'bao_len_mini_test',
     theoLopTao: true,
@@ -905,7 +843,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       };
     },
   },
-  /* ------------------------------------------------------------ PR-LT2b · Báo QL: Cuối khoá dời quá tuần cuối khoá (K4-23 vế 2) — một thẻ mỗi bài */
+  /* ------------------------------------------------------------ PR-LT2b · Báo QL: Cuối khoá dời quá tuần cuối khoá (K4-23 vế 2) — N206 Q1 (chủ SP 11/12): BỎ thẻ Báo Head, không còn đường tạo; định nghĩa giữ để thẻ cũ đọc được ở Đã xử lý (thẻ đang chờ: migrate prN206BaoHead đóng) */
   {
     loai: 'bao_len_cuoi_khoa',
     theoLopTao: true,

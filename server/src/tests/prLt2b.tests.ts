@@ -455,17 +455,11 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     assert(!conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'bao_len_mini_test' AND doi_tuong_id = ?`).get(x.mt.id), 'đạt thì không thẻ');
     assertThrows(() => ghiCuoi(P.mbManager, x.pa[1].id, { tyLe: 72, ngay: TODAY }), /đã kết thúc/, 'PA đã khép không ghi lại');
   });
-  check('LT2b (6) · Mini Test 58%: Case còn mở + MỘT thẻ Báo QL cho Quản lý; Hoàn thành Case bằng tay → thẻ tự đóng', () => {
+  check('LT2b (6) · Mini Test 58%: Case còn mở, KHÔNG thẻ Báo Head (N206 Q1 — Head xem ở Tổng quan)', () => {
     const x = dungMiniTest();
     ghiCuoi(P.mbManager, x.pa[0].id, { tyLe: 58, ngay: TODAY });
     assert(x.cases.every((c) => (conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(c.id) as any).status !== 'done'), 'Case phải còn mở');
-    const the = conn.prepare(`SELECT * FROM yeu_cau_duyet WHERE loai = 'bao_len_mini_test' AND doi_tuong_id = ?`).all(x.mt.id) as any[];
-    assert(the.length === 1 && the[0].trang_thai === 'cho' && the[0].hoc_vien_id === x.s, JSON.stringify(the));
-    const hop = (duyetMod.hopChoDuyet(P.mbManager, { xem: 'de-biet' }) as any);   // PR-GVb (J5b): Báo QL tách khỏi tab Chờ duyệt → tab Để QL biết
-    assert(JSON.stringify(hop).includes('Mini Test chưa đạt'), 'thẻ phải hiện ở hộp Chờ duyệt của Quản lý');
-    for (const c of x.cases) casesMod.closeCaseOutcome(P.mbManager, c.id, { outcome: 'improved', note: 'Đã trao đổi phụ huynh, HV học thêm' });
-    duyetMod.quetYeuCau();
-    assert((conn.prepare('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?').get(the[0].id) as any).trang_thai === 'tu_dong', 'Case Hoàn thành tay → thẻ tự_dong');
+    assert(!conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'bao_len_mini_test' AND doi_tuong_id = ?`).get(x.mt.id), 'không thẻ Báo Head');
   });
   check('LT2b (6) · Mini Test (N131): việc "Kết quả PA" (lần ghi cuối) hiện TỪ NGÀY BUỔI CUỐI cho người dạy, biến mất sau khi ghi; ô mini_test ở hồ sơ HV', () => {
     const x = dungMiniTest();
@@ -505,7 +499,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     const hs = profileMod.studentProfile(P.mbManager, x.s).miniTest;
     assert(hs.dung === 31 && hs.tong === 50 && hs.tyLe === 0.62, `hồ sơ đọc lại: ${JSON.stringify(hs)}`);
     assert(x.pa.every((p) => (conn.prepare('SELECT status FROM case_interventions WHERE id = ?').get(p.id) as any).status === 'completed'), 'PA nhóm khép');
-    assert(conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'bao_len_mini_test' AND doi_tuong_id = ? AND trang_thai = 'cho'`).get(x.mt.id), '62 % < 70 % → thẻ Báo Head');
+    assert(!conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'bao_len_mini_test' AND doi_tuong_id = ? AND trang_thai = 'cho'`).get(x.mt.id), '62 % < 70 % → không thẻ Báo Head (N206 Q1)');
     cuoiSvc.ghiMiniTest(gvcnDich(), x.mt.id, { dung: '40', tong: '50', ngay: TODAY });
     mt = conn.prepare('SELECT * FROM mini_test WHERE id = ?').get(x.mt.id) as any;
     assert(mt.ty_le === 0.8 && mt.so_cau_dung === 40, 'sửa theo số câu (chuỗi số được)');
@@ -565,7 +559,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     const sau = conn.prepare('SELECT i.status s, i.action_due a, c.status cs FROM case_interventions i JOIN sos_cases c ON c.id = i.case_id WHERE i.id = ?').get(x.pa[0].id) as any;
     assert(sau.cs !== 'done' && sau.s === 'started' && sau.a === addDays(a0, 7), JSON.stringify(sau));
   });
-  check('N131 PR-2 · vắng KHÔNG bù → Kết thúc PA: lần cuối, lý do bắt buộc; Bổ trợ miễn phí "Không làm Mini Test" + lý do → PA khép ket_thuc_som, Mini Test thôi chờ, thẻ Báo Head, việc biến mất; L13 Head Kết thúc cũng phải có Mini Test / Không làm', () => {
+  check('N131 PR-2 · vắng KHÔNG bù → Kết thúc PA: lần cuối, lý do bắt buộc; Bổ trợ miễn phí "Không làm Mini Test" + lý do → PA khép ket_thuc_som, Mini Test thôi chờ, không thẻ Báo Head (N206 Q1), việc biến mất; L13 Head Kết thúc cũng phải có Mini Test / Không làm', () => {
     const x = dungMiniTest();
     conn.prepare('UPDATE mini_test SET ngay_du_kien = ? WHERE id = ?').run(TODAY, x.mt.id);
     const base = { outcome: 'insufficient', note: 'HV nghỉ hai buổi liền, không xếp bù được', observedOn: TODAY, soBuoi: 1 };
@@ -576,11 +570,11 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     const iv = conn.prepare('SELECT status, closed_reason FROM case_interventions WHERE id = ?').get(x.pa[0].id) as any;
     const mt = conn.prepare('SELECT ty_le, khong_lam FROM mini_test WHERE id = ?').get(x.mt.id) as any;
     assert(iv.status === 'completed' && iv.closed_reason === 'ket_thuc_som' && mt.ty_le === null && mt.khong_lam === 'HV nghỉ ốm cả tuần cuối', JSON.stringify({ iv, mt }));
-    assert(conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'bao_len_mini_test' AND doi_tuong_id = ? AND trang_thai = 'cho'`).get(x.mt.id), 'thẻ Báo Head');
+    assert(!conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'bao_len_mini_test' AND doi_tuong_id = ? AND trang_thai = 'cho'`).get(x.mt.id), 'không thẻ Báo Head (N206 Q1)');
     assert(!((myWorkMod.myWork(gvcnDich()) as any).items as any[]).some((i) => i.key === `minitest:${x.mt.id}`), 'việc Mini Test biến mất');
     assert(x.cases.every((c) => (conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(c.id) as any).status !== 'done'), 'Case để Head quyết (không tự hoàn thành)');
   });
-  check('Rà #2561 ①② · "Không làm Mini Test": thẻ Báo Head SỐNG qua quetYeuCau (chữ riêng, không "chưa đạt"); Hoàn tác lần kết thúc sớm → PA chạy lại, khong_lam xoá, thẻ đóng; Sửa mở lại đúng nhánh + đổi lý do; Xoá kết quả chặn (dùng Sửa)', () => {
+  check('Rà #2561 ①② · "Không làm Mini Test": không thẻ Báo Head (N206 Q1); Hoàn tác lần kết thúc sớm → PA chạy lại, khong_lam xoá; Sửa mở lại đúng nhánh + đổi lý do; Xoá kết quả chặn (dùng Sửa)', () => {
     const x = dungMiniTest();
     conn.prepare('UPDATE mini_test SET ngay_du_kien = ? WHERE id = ?').run(TODAY, x.mt.id);
     const ket = (ly: string) => casesMod.updateResult(gvcnDich(), x.pa[0].id, { outcome: 'insufficient', note: 'HV nghỉ hai buổi liền, không xếp bù được', observedOn: TODAY, soBuoi: 1,
@@ -589,18 +583,14 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     const the = () => conn.prepare(`SELECT id, trang_thai FROM yeu_cau_duyet WHERE loai = 'bao_len_mini_test' AND doi_tuong_id = ? ORDER BY id DESC LIMIT 1`).get(x.mt.id) as any;
     ket('HV nghỉ ốm cả tuần cuối');
     duyetMod.quetYeuCau();
-    assert(the()?.trang_thai === 'cho', `① thẻ phải còn sau quetYeuCau: ${JSON.stringify(the())}`);
-    const hop = JSON.stringify(duyetMod.hopChoDuyet(P.mbManager, { xem: 'de-biet' }));
-    assert(hop.includes('Không làm Mini Test: HV nghỉ ốm cả tuần cuối'), '① chữ thẻ riêng cho Không làm');
+    assert(!the(), `① N206 Q1: không thẻ Báo Head: ${JSON.stringify(the())}`);
     const mo = casesMod.moSuaKetQua(gvcnDich(), fid()) as any;
     assert(mo.giaTri.ketThucVang === true && mo.giaTri.miniTest?.khongLam === 'HV nghỉ ốm cả tuần cuối' && mo.pa.lanCuoi === true && !mo.chan, `② Sửa điền sẵn: ${JSON.stringify(mo.giaTri.miniTest)} ${mo.chan}`);
     assertThrows(() => casesMod.xoaKetQuaPa(gvcnDich(), fid()), /Sửa kết quả/, '② Xoá kết quả → dùng Sửa');
-    const theCu = the().id;
     casesMod.hoanTacKetQua(gvcnDich(), fid());
     const iv = conn.prepare('SELECT status, closed_reason FROM case_interventions WHERE id = ?').get(x.pa[0].id) as any;
     const mt = conn.prepare('SELECT ty_le, khong_lam FROM mini_test WHERE id = ?').get(x.mt.id) as any;
     assert(iv.status === 'started' && iv.closed_reason === null && mt.khong_lam === null && mt.ty_le === null, `② Hoàn tác: ${JSON.stringify({ iv, mt })}`);
-    assert((conn.prepare('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?').get(theCu) as any).trang_thai === 'tu_dong', '② thẻ của lần hoàn tác đóng');
     ket('HV nghỉ ốm');
     const f2 = fid();
     casesMod.suaKetQua(gvcnDich(), f2, { outcome: 'insufficient', note: 'HV nghỉ hai buổi liền, không xếp bù được', observedOn: TODAY, soBuoi: 1, ketThucVang: true, decisionNote: 'HV vắng, không xếp bù',
@@ -608,7 +598,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     const mt2 = conn.prepare('SELECT khong_lam FROM mini_test WHERE id = ?').get(x.mt.id) as any;
     const sau = conn.prepare('SELECT status, closed_reason FROM case_interventions WHERE id = ?').get(x.pa[0].id) as any;
     assert(mt2.khong_lam === 'HV nghỉ ốm, gia đình xin dừng' && sau.closed_reason === 'ket_thuc_som', `② Sửa đổi lý do: ${JSON.stringify({ mt2, sau })}`);
-    assert((conn.prepare(`SELECT COUNT(*) n FROM yeu_cau_duyet WHERE loai = 'bao_len_mini_test' AND doi_tuong_id = ? AND trang_thai = 'cho'`).get(x.mt.id) as any).n === 1, '② đúng MỘT thẻ đang chờ');
+    assert(!the(), '② không thẻ Báo Head');
   });
   check('PTA 03/12 · Kết thúc vì vắng: MỘT ô lý do — Nhận xét trống / ngắn vẫn lưu (ghi chú = lý do kết thúc), "Không làm Mini Test" cùng lý do', () => {
     const x = dungMiniTest();
@@ -713,7 +703,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     });
     assert(cuoiKhoaMod.cuoiKhoaTheoHocVien(be.classId).get(s).ketLuanFt.dat === true, 'đọc lại kết luận');
   });
-  check('LT2b (7) · Final Test dời quá tuần Final Test → MỘT thẻ Báo QL; Progress Test dời quá → không thẻ; nhập đủ điểm → tự đóng', () => {
+  check('LT2b (7) · Final Test / Progress Test dời quá tuần → không thẻ Báo Head (N206 Q1)', () => {
     const l = taoLop('BE', 1);
     const s = l.sids[0];
     const luot = l.luot.get(s)!;
@@ -726,7 +716,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     try { regularMod.reportRegularNoShow(P.admin, luot, 'listening', true, TODAY); } catch (e: any) { loi = e.message; }
     const sau = (conn.prepare(`SELECT COUNT(*) n FROM yeu_cau_duyet WHERE loai = 'bao_len_cuoi_khoa' AND doi_tuong_id = ?`).get(luot) as any).n;
     if (loi) console.log('      (bỏ qua nhánh dời: ' + loi + ')');
-    else assert(sau === 1 && (conn.prepare(`SELECT COUNT(*) n FROM yeu_cau_duyet WHERE loai = 'bao_len_cuoi_khoa'`).get() as any).n === truoc + 1, 'phải có đúng một thẻ Báo QL');
+    else assert(sau === 0 && (conn.prepare(`SELECT COUNT(*) n FROM yeu_cau_duyet WHERE loai = 'bao_len_cuoi_khoa'`).get() as any).n === truoc, 'N206 Q1: không thẻ Báo Head');
     const giua = conn.prepare(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'progress' AND class_id = ?`).get(s, l.classId) as any;
     if (giua) { try { regularMod.reportRegularNoShow(P.admin, giua.id, 'listening', true, TODAY); } catch { /* chưa tới tuần */ } }
     assert(!conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'bao_len_cuoi_khoa' AND doi_tuong_id = ?`).get(giua?.id ?? -1), 'Progress Test dời quá không có thẻ');
@@ -781,7 +771,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
   const hv = (ten: string) => (conn.prepare('SELECT id FROM students WHERE full_name = ?').get(ten) as any).id as number;
   const lopHienTai = (sid: number) => conn.prepare(`SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = ? AND e.status = 'active'`).get(sid) as any;
   const caseChuyenCap = (sid: number) => conn.prepare(`SELECT sc.* FROM sos_cases sc WHERE sc.student_id = ? AND sc.origin_kind = 'chuyen_cap' ORDER BY sc.id`).all(sid) as any[];
-  check('LT2b (10) · demo D10–D11: bốn dải ở MB BE 04; 64% lên ELE 02 có Case + PA + Mini Test chưa ghi; Mini Test 58% có thẻ Báo QL', () => {
+  check('LT2b (10) · demo D10–D11: bốn dải ở MB BE 04; 64% lên ELE 02 có Case + PA + Mini Test chưa ghi; Mini Test 58% không thẻ Báo Head (N206 Q1)', () => {
     const trang = hv('Hồ Thu Trang'), khoi = hv('Đặng Minh Khôi'), ngoc = hv('Vương Bảo Ngọc'), huy = hv('Tạ Đức Huy'), vy = hv('Lâm Khánh Vy');
     assert(lopHienTai(trang).code === 'MB BE 03' && lopHienTai(khoi).code === 'MB BE 04' && lopHienTai(ngoc).code === 'MB ELE 02' && lopHienTai(huy).code === 'MB BE 04', 'lớp hiện tại');
     const bao = conn.prepare(`SELECT status, preset FROM sos_coordination_actions WHERE student_id = ? AND kind = 'bao_ph_tvv'`).all(trang) as any[];
@@ -796,8 +786,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     assert(cn.length === 2 && cn.every((c) => c.status === 'in_progress') && mtNgoc.ty_le === null, JSON.stringify({ n: cn.length, mt: mtNgoc }));
     const mtVy = conn.prepare('SELECT * FROM mini_test WHERE student_id = ?').get(vy) as any;
     assert(mtVy.ty_le === 0.58 && caseChuyenCap(vy).every((c) => c.status !== 'done'), 'Mini Test 58%: Case còn mở');
-    assert(conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'bao_len_mini_test' AND doi_tuong_id = ? AND trang_thai = 'cho'`).get(mtVy.id), 'thẻ Báo QL Mini Test');
-    assert(JSON.stringify(duyetMod.hopChoDuyet(ql, { xem: 'de-biet' })).includes('Mini Test chưa đạt'), 'hộp Chờ duyệt của QL có thẻ Mini Test');   // PR-GVb (J5b): Báo QL tách khỏi tab Chờ duyệt → tab Để QL biết
+    assert(!conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'bao_len_mini_test' AND doi_tuong_id = ? AND trang_thai = 'cho'`).get(mtVy.id), 'N206 Q1: không thẻ Báo Head');
   });
   check('LT2b (10) · demo D12–D13: Pre FOU 52% lên FOU; Trung tâm → Case FT + Tutor; Học viên → không Case, có phương án (N17, P9b)', () => {
     const bao = hv('Ninh Gia Bảo');

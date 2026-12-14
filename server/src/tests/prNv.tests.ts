@@ -80,13 +80,12 @@ export async function runPrNvTests(t: YThucTestKit) {
     assert(!c.some((x: any) => x.key === 'de-biet') && c.some((x: any) => x.key === 'qua-han'), JSON.stringify(c));
   });
 
-  check('NV-3 · dem.cho chỉ thẻ phải quyết = chip Tất cả; thẻ Nhắc việc không còn câu "để QL biết / không cần duyệt"', () => {
+  /* N219 A5 · N206 Q1: bỏ thẻ Báo Head (Nhắc việc) — seed không còn thẻ nào ở `de-biet`. */
+  check('NV-3 · dem.cho chỉ thẻ phải quyết = chip Tất cả; không còn thẻ Báo Head / Nhắc việc', () => {
     const dem = yc.demYeuCau(P.mbManager);
     assert(dem.cho === yc.hopChoDuyet(P.mbManager, {}).dem['tat-ca'], `cho ${dem.cho}`);
     const biet = yc.hopChoDuyet(P.admin, { xem: 'de-biet' }).the;
-    assert(biet.length > 0, 'seed cần thẻ Nhắc việc');
-    const sai = biet.filter((x: any) => x.dong.some((s: string) => /để Head biết|không cần duyệt/i.test(s)));
-    assert(!sai.length, JSON.stringify(sai.map((x: any) => [x.loai, x.dong])));
+    assert(biet.length === 0, JSON.stringify(biet.map((x: any) => [x.loai, x.dong])));
   });
 
   // ---------------------------------------------------------------- NV-4: chi nhánh mặc định
