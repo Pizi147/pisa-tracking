@@ -848,23 +848,13 @@ export function yThucHocVien(p: Principal, studentId: number, o: { phamVi?: 'chu
  *     chi nhánh (trừ người ghi). Kể cả "Chỉ nhắc nhở". Không vào số việc (`discipline_de_biet` = Để biết); bấm / ✓ ghi `read_at`. Dedup theo vi phạm.
  */
 export function baoKhiGhiViPham(p: Principal, studentId: number, violationId: number, category: string | readonly string[], truocBatBuoc: boolean, emSau?: EmYThuc,
-  o: { chiNhac?: boolean; yeuCau?: boolean; /** Lô đã đọc HV — khỏi đọc lại mỗi em (N158). */ hv?: { full_name: string; branch_id: number | null } } = {}) {
+  o: { chiNhac?: boolean; /** Lô đã đọc HV — khỏi đọc lại mỗi em (N158). */ hv?: { full_name: string; branch_id: number | null } } = {}) {
   const em = emSau ?? emCua(studentId);
   if (em.tamDung || em.gvcnId === p.userId) return;
   const hv = o.hv ?? hocVien(studentId);
   const homNay = demoToday();
   const nhom = typeof category === 'string' ? VIOLATION_CATEGORY_LABEL[category as ViolationCategory] ?? category : nhanNhomViPham(category);   // N82: nhiều nhóm
-  /* LG-12: người ghi yêu cầu xử lý → GVCN (lớp không GVCN: Quản lý chi nhánh, trừ người ghi) có việc `yt_xu_ly` ngay; tin "Cần làm" (`discipline`,
-     còn việc tới khi hết bắt buộc). Dedup theo vi phạm. Không tìm được hạn (em Tạm dừng…) thì bỏ vế "trước". */
-  if (o.yeuCau) {
-    const han = em.viPham.get(violationId)?.han ?? em.han;
-    const nhan = em.gvcnId ? [em.gvcnId] : hv.branch_id ? quanLyCuaChiNhanh(hv.branch_id).filter((u) => u !== p.userId) : [];
-    for (const userId of nhan) {
-      notify({ nhom: 'viec', userId, kind: 'discipline', title: han ? `Yêu cầu xử lý · ${hv.full_name} · ${nhom} · ${p.fullName} ghi · trước ${shortDate(han, homNay)}` : `Yêu cầu xử lý · ${hv.full_name} · ${nhom} · ${p.fullName} ghi`,
-        entityType: 'student', entityId: studentId, dedupKey: `yt-yc:${violationId}`, duong: duongXuLy(studentId) });
-    }
-    return;
-  }
+  /* N230 (chủ SP 15/12): bỏ "Yêu cầu GVCN xử lý" — không còn tin `yt-yc:` mới; vi phạm cũ đã bật giữ việc (trạng thái đọc cột `yeu_cau_xu_ly`). */
   if (em.gvcnId && em.soBatBuoc > 0 && !truocBatBuoc) {
     notify({ nhom: 'viec', userId: em.gvcnId, kind: 'discipline', title: `Cần xử lý · ${hv.full_name} · 3 vi phạm trong 2 tuần · trước ${shortDate(em.han, homNay)}`,
       entityType: 'student', entityId: studentId, dedupKey: `yt-bat-buoc:${studentId}:${homNay}`, duong: duongXuLy(studentId) });
@@ -1006,12 +996,6 @@ export function hoanTacKhoiPhuc(p: Principal, violationId: number): { ok: true; 
 /** Em đang bắt buộc xử lý chưa (trước khi ghi thêm) — để chỉ báo "3 vi phạm trong 2 tuần" ở lần ghi làm em bắt buộc. */
 export function dangBatBuoc(studentId: number, em: EmYThuc = emCua(studentId)): boolean {
   return em.soBatBuoc > 0;
-}
-
-/** Người ghi có phải GVCN lớp em đang học (Q5). */
-export function laGvcnDangHoc(p: Principal, studentId: number, em: EmYThuc = emCua(studentId)): boolean {
-  return em.gvcnId === p.userId || (!!em.lopId && p.assignments.some((a) => a.isCore && a.classId === em.lopId
-    && a.effectiveFrom <= demoToday() && (!a.effectiveTo || a.effectiveTo >= demoToday())));
 }
 
 
