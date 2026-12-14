@@ -92,7 +92,9 @@ export const EN_P7_SV_LO_TRINH = {
   'Bạn không làm được việc này với học viên nào đã chọn.': 'You cannot do this for any of the selected students.',
   'Đang tạm dừng': 'Paused',
   'Lớp chuyển đến nằm ngoài chi nhánh của bạn.': 'The target class is outside your branch.',
-  'Chỉ người Kết thúc học được HV này mới hoàn tác được.': 'Only someone who can end study for this student can undo it.',
+  /* N224 ⑦: Hoàn tác cố định. */
+  '{ten}: Đã hoàn tác': '{ten}: Undone',
+  'Chỉ người đã làm việc này hoặc nhóm xử lý Lưu trữ mới hoàn tác được.': 'Only the person who did this or the Archive team can undo it.',
   'Chỉ người xử lý Lưu trữ cho học viên học lại được.': 'Only Archive handlers can re-enrol a student.',
   'Chỉ người xử lý Lưu trữ chọn lớp mới cho học viên.': 'Only Archive handlers can pick a new class for the student.',
   'Chỉ người xử lý Lưu trữ (Head, GĐCN, Admin, Lead TVV, TVV, CX) làm được việc này.': 'Only Archive handlers (Head, BD, Admin, Lead Counsellor, Counsellor, CX) can do this.',

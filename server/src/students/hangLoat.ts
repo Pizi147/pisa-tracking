@@ -14,7 +14,7 @@ import { duocChuyenLop } from '../classes/quyenChuyenLop.ts';
 import { archiveStudent, coTheHoanTacKetThuc, hoanTacHocLai, hoanTacKetThuc, hoanTacTamDung, hocLai, setStudentStatus, unarchiveStudent } from './students.ts';
 import { LY_DO_HUY_THEO_TRANG_THAI, cauLenhCho, tomTatTrangThai, traLaiLenhDaHuy } from './trangThaiHv.ts';
 import { matNhieuEm, xoaHocVien } from './xoaHocVien.ts';
-import { gomKetThucHoc } from '../worklist/tuyenLe.ts';
+import { gomKetThucHoc, tuyenLeHv } from '../worklist/tuyenLe.ts';
 
 /**
  * LÀM NHIỀU HỌC VIÊN MỘT LẦN (PR-LUI-b, chủ sản phẩm 06/10) — Kết thúc học · Lưu trữ · Bỏ lưu trữ · Học lại · Huỷ chuyển lớp · Khôi phục chuyển lớp. Quyền của TỪNG
@@ -203,7 +203,11 @@ export function chay(p: Principal, input: {
         tx(() => {
           chanGiaoDichNeuSapHetGio();   // sắp hết giờ → 503 "chưa lưu" cho em này (và các em sau)
           if ((viec === 'tam-dung' || viec === 'ket-thuc') && e.lenhCho) huyLenh(p, e.lenhCho.id, LY_DO_HUY_THEO_TRANG_THAI);
-          if (viec === 'tam-dung') setStudentStatus(p, id, 'inactive', date ?? demoToday(), lyDo ?? undefined);
+          if (viec === 'tam-dung') {
+            setStudentStatus(p, id, 'inactive', date ?? demoToday(), lyDo ?? undefined);
+            /* N224 ⑦ (bấm nhầm): lô Tạm dừng cùng đường một em (`doiTrangThai`) — chuông GVCN · BPXL (lô không có ô "Tạo việc" → mặc định tắt). */
+            tuyenLeHv(p, 'tam_dung', id, id, [`- Tạm dừng từ ${(date ?? demoToday()).split('-').reverse().join('/')}`, ...(lyDo ? [`- Lý do: ${lyDo}`] : [])], undefined);
+          }
           else if (viec === 'ket-thuc') setStudentStatus(p, id, 'finished', date ?? demoToday(), lyDo ?? undefined);
           else if (viec === 'hoan-tac-tam-dung' || viec === 'hoan-tac-ket-thuc') {
             if (viec === 'hoan-tac-tam-dung') hoanTacTamDung(p, id); else hoanTacKetThuc(p, id);

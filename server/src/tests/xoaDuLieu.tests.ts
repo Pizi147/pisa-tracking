@@ -144,7 +144,8 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     const l = loTrinhTiepSvc.lopHocCua(P.mbManager, sid, null);
     const bat = Object.entries(l.quyen).filter(([, v]) => v).map(([k]) => k);
     /* N224 (chủ SP 15/12): em Kết thúc học → Tạm dừng được (TD ↔ KT, có Hoàn tác) — cờ `tamDung` bật thêm; ⑥ Quay lại học như nhau TD / KT — `quayLai`. */
-    assert(l.chiXem === true && bat.join() === 'tamDung,quayLai,boLuuTru,hocLai', `chiXem=${l.chiXem}, cờ bật: ${bat.join()}`);
+    /* N224 ⑦: QL vừa Kết thúc học → nút Hoàn tác cố định (`hoanTac` = 'ket_thuc'). */
+    assert(l.chiXem === true && bat.join() === 'tamDung,quayLai,boLuuTru,hocLai,hoanTac' && l.quyen.hoanTac === 'ket_thuc', `chiXem=${l.chiXem}, cờ bật: ${bat.join()}`);
   });
 
   // ==================================================================== Task 2 — xoá học viên + phép kiểm "không sót"

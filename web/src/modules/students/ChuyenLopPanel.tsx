@@ -5,7 +5,7 @@ import { useApi, type ApiState } from '../../lib/useApi.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { Khoi, KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
-import { ErrorState, NutChon, OKck, Skeleton } from '../../ui/ui.tsx';
+import { ErrorState, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { ChonLop, type LopChon } from '../../ui/ChonLop.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
@@ -15,7 +15,7 @@ import { ClassCreatePanel } from '../classes/ClassCreatePanel.tsx';
 import { chayHangLoat, hoanTacHangLoat } from './hangLoatEm.ts';
 import { dich as dichChu, t } from '@shared/i18n/index.ts';
 import {
-  CHU_CHUYEN_LOP, TOI_DA_NHIEU_EM, canHoiTarget, kindCuaBac, nhanLoaiXuLy, chuTargetKck, tachKck, chonGuiNhieuEm, docOTarget, chuTuanHoc, chuTyLeXetLai, nguongThuongHienTai, dsLoi, hanBanGiaoLenh, kyHieuLop, laChuyenNgay,
+  CHU_CHUYEN_LOP, TOI_DA_NHIEU_EM, canHoiTarget, kindCuaBac, nhanLoaiXuLy, chonGuiNhieuEm, docOTarget, chuTuanHoc, chuTyLeXetLai, nguongThuongHienTai, dsLoi, hanBanGiaoLenh, kyHieuLop, laChuyenNgay,
   mondayOfDate, ngay, nhanTuanBatDau, phuLopDich, thuNgay, tomTatChuyenEm, tuanChonDuoc, tuanLich, type LoiTruong, type LuatTruong, type MucTieuLenh, bacDu } from '@shared/domain/index.ts';
 import { hanDuyetNgay, quyCheChuyenLop } from '@shared/domain/index.ts';
 
@@ -89,20 +89,8 @@ const khoiVang = KHOI_VANG;
 /** Tên bậc vi phạm (1 = Report 1 …) — chữ dưới ô Reset bậc. */
 export const tenBac = (bac: number) => bacDu(nhanLoaiXuLy(kindCuaBac(bac)));
 
-/** Target + ô tích KCK (§7: chỉ khi em chưa có Target nào) — panel một em và hàng nhiều em. OV-9: giá trị chữ "6.5" · "6.5 KCK" · "KCK". */
-export function OTarget({ value, onChange, ariaLabel, oProps, disabled }: {
-  value: string; onChange: (v: string) => void; ariaLabel: string; oProps?: Record<string, unknown>; disabled?: boolean;
-}) {
-  const { so, kck } = tachKck(value);
-  const s = String(so ?? '');
-  return (
-    <span className="flex items-center gap-3">
-      <input className="field w-20 tabular-nums" inputMode="decimal" aria-label={ariaLabel} {...oProps} disabled={disabled}
-        value={s} onChange={(e) => onChange(chuTargetKck(e.target.value || null, kck))} />
-      <OKck chon={kck} disabled={disabled} onChange={(v) => onChange(chuTargetKck(s || null, v))} />
-    </span>
-  );
-}
+export { OTarget } from './OTarget.tsx';   // N224 ⑦: tách tệp nhỏ — Quay lại học dùng mà không kéo cả panel
+import { OTarget } from './OTarget.tsx';
 
 /** "Tuần bắt đầu": "Ngay hôm nay" (OV-13l) + 3 mã tuần + "Chọn tuần" → ô tuần (`OTuan`). */
 export function OTuanBatDau({ tuanChon, tuan, setTuan, homNay, oProps }: {

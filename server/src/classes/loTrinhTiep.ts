@@ -1,5 +1,5 @@
 import { chenNhieuDong, db, tx } from '../db.ts';
-import { HV_DANG_HOC_SQL, dongHocVien } from '../students/tamDung.ts';
+import { HV_DANG_HOC_SQL, dongHocVien, type LoaiHoanTac } from '../students/tamDung.ts';
 import {
   ghepMucTieu, tachMucTieu, type MucTieuLenh,
   CAU_LIEN_TUC, NORMAL_LADDER, PERMISSIONS, canLopDich, laLienTuc, maHocLai, chuanHoaHuong, kiemDongChuyenTiep, nhanHuong, nhanTiepTheo, soSanhLop, tuanHopLe,
@@ -7,7 +7,7 @@ import {
 import { badRequest, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { demoToday } from '../demoConfig.ts';
-import { can, nhomXuLy, quyenTrangThai, require_, type Principal } from '../permissions.ts';
+import { can, hoanTacDuoc, nhomXuLy, quyenTrangThai, require_, type Principal } from '../permissions.ts';
 import { classProgress } from './schedule.ts';
 import { standingFor } from '../students/standing.ts';
 import { coTheChotLoTrinh, coTheRaLenh, duocChuyenLop } from './quyenChuyenLop.ts';
@@ -364,15 +364,19 @@ export function tiepTheoTheoHocVien(classIds: number[]): Map<number, BanGhiLoTri
  * lộ trình, và cờ quyền của mọi nút ⋮ Hồ sơ HV liên quan tới lớp học (Q2, Q22).
  */
 /** `lopCuMo`: lớp cũ của em Lưu trữ còn mở (nơi gọi đã đọc ghi danh — không thêm câu); `false` → Quay lại học phải chọn lớp, chỉ nhóm xử lý (N224 ④). */
-export function lopHocCua(p: Principal, studentId: number, current: any, lopCuMo = true): {
+/** `ghiDanh`: ghi danh của em (nơi gọi đã đọc) — lớp mà lần Kết thúc đóng, cho `quyenHoanTac`. */
+export function lopHocCua(p: Principal, studentId: number, current: any, lopCuMo = true, ghiDanh: { id: number; class_id: number }[] = []): {
   tiepTheo: string | null; chiXem: boolean;
   quyen: {
     ghiLoTrinhTiep: boolean; chuyenLop: boolean; deXuatChuyenLop: boolean; tamDung: boolean; quayLai: boolean;
     ketThuc: boolean; luuTru: boolean; boLuuTru: boolean; hocLai: boolean;
+    /** N224 ⑦ (bấm nhầm): nút "Hoàn tác" cố định ở hồ sơ — Tạm dừng / Kết thúc học (em Lưu trữ) · Quay lại học (em đang học, mục ⋯). */
+    hoanTac: LoaiHoanTac | null;
   };
 } {
   const conn = db();
   const s = dongHocVien(studentId);
+  const hoanTac = s ? hoanTacDuoc(p, s, (id) => ghiDanh.find((g) => g.id === id)?.class_id) : null;   // N224 ⑦: `viec_tt_cuoi` trong câu `dongHocVien`
   const chiXem = !!s?.archived_at;
   /* N224 (chủ SP 15/12): cờ đổi trạng thái học = ĐÚNG hàm máy chủ kiểm khi lưu — `quyenTrangThai` (Tạm dừng · Kết thúc học · Quay lại học, cả Kết thúc ↔ Tạm dừng
      của em Lưu trữ; ⑥ Quay lại học như nhau TD / KT). Admin chi nhánh nay Quay lại học được (thay N143). */
@@ -386,6 +390,7 @@ export function lopHocCua(p: Principal, studentId: number, current: any, lopCuMo
         tamDung: !tamDung && trangThai, quayLai: trangThai && (lopCuMo || nhomXuLy(p, studentId)), ketThuc: tamDung && trangThai,
         boLuuTru: !tamDung && can(p, PERMISSIONS.CYCLE_EDIT, { studentId }),
         hocLai: trangThai && (lopCuMo || nhomXuLy(p, studentId)),   // N224 ⑥: Quay lại học như nhau với em TD / KT — mở hộp hai cách; từng cách tắt kèm lý do theo `thongTinQuayLai`
+        hoanTac,
       },
     };
   }
@@ -419,6 +424,7 @@ export function lopHocCua(p: Principal, studentId: number, current: any, lopCuMo
       luuTru: can(p, PERMISSIONS.CYCLE_EDIT, { studentId }) && s?.status === 'finished',
       boLuuTru: false,
       hocLai: nhomXuLy(p, studentId) && s?.status === 'finished',   // PR-LUI-b · N224: cùng cổng `hocLai` (`quyenTamXuLy`)
+      hoanTac,
     },
   };
 }

@@ -6,7 +6,7 @@ import { laVaiQuanLy, chuTargetKck, NO_HANDOVER_NOTE, PERMISSIONS, STUDENT_STATU
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, kiemKieuO, normalizeName, notFound, nowIso, loi } from '../util.ts';
 import { ganChuCaseThieu } from '../cases/owner.ts';
-import { can, classScopeSql, laAdminCua, nhomXuLy, quyenTamXuLy, quyenTrangThai, require_, scopeFor, vaiVoiEm, type Principal } from '../permissions.ts';
+import { can, classScopeSql, laAdminCua, nhomXuLy, quyenHoanTac, quyenTamXuLy, quyenTrangThai, require_, scopeFor, vaiVoiEm, type Principal } from '../permissions.ts';
 import { addJourney, notifyLo, writeAudit } from '../platform/audit.ts';
 import { CASE_THAT, NOT_UNCONFIRMED_PRESET } from '../cases/sosState.ts';
 import { closeCasesBySystem, moLaiCaseHeThongDong, type ChupCaseDong } from '../cases/systemClose.ts';
@@ -25,7 +25,7 @@ import { ghiBanChup } from '../loTrinh/banChup.ts';
 import { moLaiMtLoTrinh } from '../fasttrack/mt0.ts';
 import { cauEmailTrung, emailDangDung } from './emailHocVien.ts';
 
-import { LUOT_HIEN_TAI_SQL, LUOT_LO_TRINH_CUOI_SQL } from './tamDung.ts';
+import { LUOT_HIEN_TAI_SQL, LUOT_LO_TRINH_CUOI_SQL, VIEC_CUOI_SQL, docViecCuoi, type ViecCuoi } from './tamDung.ts';
 import { sauDoiChiNhanhEm, theoTvvHienTai } from '../worklist/giaoViec.ts';
 
 
@@ -294,7 +294,7 @@ export function setStudentStatus(
   /** PR-LT: "Kết thúc vì" của dòng enrollment đóng lại (Q18). Mặc định theo `status` khi không truyền. */
   endKind?: 'bao_luu' | 'dung_hoc' | 'ket_thuc' | null,
   /** `giuViec` (rà #2219 P1-1): Kết thúc chỉ là bước nối của Lộ trình mới (Học lại ngay sau) — em vẫn đang học, không đóng việc Lưu trữ. */
-  o: { lopKetThucDuoc?: boolean; giuViec?: boolean } = {},
+  o: { lopKetThucDuoc?: boolean; giuViec?: boolean; /** N224 ⑦: việc do Bước tiếp làm — hoàn tác ở Bước tiếp, không có nút Hoàn tác cố định (`loaiHoanTac`). */ buocTiep?: boolean } = {},
 ) {
   /* N224 (thay N143 "Admin không Quay lại học"): nhóm xử lý Lưu trữ (`nhomXuLy`) mọi hướng; GV theo `student.edit` (OV-11d). Cùng hàm cờ web `quyenTrangThai`. */
   if (!nhomXuLy(p, studentId)) require_(p, PERMISSIONS.STUDENT_EDIT, { studentId });
@@ -307,7 +307,7 @@ export function setStudentStatus(
   if (!s) throw notFound('Không tìm thấy học viên');
   if (s.status === status) return s;
   /* RKC (chủ SP 07/11): em KẾT THÚC học → Tạm dừng đi THẲNG (`ketThucSangTamDung`, nhật ký); → đang học = Quay lại học (`hocLai`, chọn lớp) — chỉ đường. */
-  if (s.status === 'finished' && status === 'inactive') return tx(() => ketThucSangTamDung(p, studentId, date, String(reason ?? '').trim() || 'Tạm dừng'));
+  if (s.status === 'finished' && status === 'inactive') return tx(() => ketThucSangTamDung(p, studentId, date, String(reason ?? '').trim() || 'Tạm dừng', o));
   if (s.status === 'finished' && status === 'active') throw badRequest('HV đã kết thúc học — dùng Quay lại học (về lớp cũ hoặc chọn lớp mới).');
   if (status === 'active' && s.status === 'inactive') {
     const tamDung = (conn.prepare(`SELECT MAX(event_date) d FROM journey_events WHERE student_id = ? AND event_type = 'pause'`).get(studentId) as any)?.d as string | null;
@@ -385,7 +385,7 @@ export function setStudentStatus(
     const dichLich = status === 'active' && s.status === 'inactive'
       ? dichLichSauNghi(p.userId, studentId, (conn.prepare(`SELECT MAX(event_date) d FROM journey_events WHERE student_id = ? AND event_type = 'pause'`).get(studentId) as any)?.d, date) : [];
     writeAudit({ actorUserId: p.userId, action: 'student.status', entityType: 'student', entityId: studentId,
-      entityLabel: s.student_code, before: { status: s.status, archivedAt: s.archived_at ?? null }, after: { status, date, reason, archivedAt, ...dongBoiLanNay, dongCase, rutTinHieu, ...(dongLuuTru ? { dongLuuTru } : {}), ...(ghiDanhDung ? { ghiDanhDung, journeyId } : {}), ...(status === 'active' || (status === 'finished' && !ghiDanhDung) ? { journeyId } : {}), ...(dichLich.length ? { dichLich } : {}) } });
+      entityLabel: s.student_code, before: { status: s.status, archivedAt: s.archived_at ?? null }, after: { status, date, reason, archivedAt, ...dongBoiLanNay, dongCase, rutTinHieu, ...(dongLuuTru ? { dongLuuTru } : {}), ...(ghiDanhDung ? { ghiDanhDung, journeyId } : {}), ...(status === 'active' || (status === 'finished' && !ghiDanhDung) ? { journeyId } : {}), ...(dichLich.length ? { dichLich } : {}), ...(o.buocTiep ? { buocTiep: true } : {}) } });
     /* S5 N177: Kết thúc học bình thường → chỉ chuông GVCN · TVV · BPXL (không việc). Lộ trình mới (`giuViec`) không phải kết thúc thật. */
     if (status === 'finished' && !o.giuViec) ghiKetThucHoc(p.userId, studentId, curEnr?.class_id);
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em đang học tại hạn đổi theo trạng thái
@@ -393,14 +393,18 @@ export function setStudentStatus(
   });
 }
 
+/** N224 ⑦: câu chặn chung của mọi đường Hoàn tác trạng thái (`quyenHoanTac`). */
+const LY_DO_HOAN_TAC = 'Chỉ người đã làm việc này hoặc nhóm xử lý Lưu trữ mới hoàn tác được.';
+
 /** Nhật ký lần Kết thúc học GẦN NHẤT của em (`student.status` → finished): đúng id ghi danh / lộ trình / Case đã đóng. Em kết thúc từ trước PR-LUI-b thì không có → `null`. */
 type NhatKyKetThuc = {
   ghiDanhDong: { id: number; truoc: string }[]; loTrinhDong: number[]; dongCase: ChupCaseDong[]; rutTinHieu: number[]; truocStatus: string; truocArchivedAt: string | null;
   dongLuuTru: DongLuuTru | null; /** Lớp đã kết thúc TRƯỚC lần này (nhật ký cũ không có → rỗng). */ lopDaKetThuc: number[];
   /** Mốc "Kết thúc học" của lần này (nhật ký trước rà #2939 không có). */ journeyId: number | null;
+  /** N224 ⑦: người Kết thúc — GV chỉ hoàn tác việc mình làm (`quyenHoanTac`). */ actor: number | null;
 };
 function nhatKyKetThucGanNhat(studentId: number): NhatKyKetThuc | null {
-  const r = db().prepare(`SELECT before_json, after_json FROM audit_logs WHERE entity_type = 'student' AND entity_id = ? AND action = 'student.status' ORDER BY id DESC LIMIT 1`).get(studentId) as any;
+  const r = db().prepare(`SELECT before_json, after_json, actor_user_id FROM audit_logs WHERE entity_type = 'student' AND entity_id = ? AND action = 'student.status' ORDER BY id DESC LIMIT 1`).get(studentId) as any;
   try {
     const a = JSON.parse(r?.after_json ?? 'null');
     if (a?.status !== 'finished' || !Array.isArray(a.ghiDanhDong)) return null;
@@ -408,14 +412,13 @@ function nhatKyKetThucGanNhat(studentId: number): NhatKyKetThuc | null {
       ghiDanhDong: a.ghiDanhDong.map((x: any) => (typeof x === 'number' ? { id: x, truoc: 'active' } : x)), loTrinhDong: a.loTrinhDong ?? [],
       dongCase: a.dongCase ?? [], rutTinHieu: a.rutTinHieu ?? [], truocStatus: JSON.parse(r.before_json ?? '{}')?.status ?? 'active',
       truocArchivedAt: JSON.parse(r.before_json ?? '{}')?.archivedAt ?? null, dongLuuTru: a.dongLuuTru ?? null, lopDaKetThuc: a.lopDaKetThuc ?? [], journeyId: a.journeyId ?? null,
+      actor: r.actor_user_id ?? null,
     };
   } catch { return null; }
 }
 /** Hành động `student.status` / `student.rejoin` mới nhất của em — Hoàn tác chỉ cho việc ĐANG là việc cuối. */
-function viecTrangThaiCuoi(studentId: number): { action: string; before: any; after: any; luc: string } | null {
-  const r = db().prepare(`SELECT action, before_json, after_json, created_at FROM audit_logs WHERE entity_type = 'student' AND entity_id = ? AND action IN ('student.status', 'student.rejoin', 'student.rejoin_undo', 'student.finish_undo', 'student.pause_undo', 'student.resume_undo', 'student.transfer') ORDER BY id DESC LIMIT 1`).get(studentId) as any;
-  if (!r) return null;
-  try { return { action: r.action, before: JSON.parse(r.before_json ?? 'null'), after: JSON.parse(r.after_json ?? 'null'), luc: r.created_at }; } catch { return null; }
+function viecTrangThaiCuoi(studentId: number): ViecCuoi | null {
+  return docViecCuoi((db().prepare(`SELECT ${VIEC_CUOI_SQL('?')} AS j`).get(studentId) as any)?.j);   // N224 ⑦: cùng câu với cờ Hoàn tác (dòng Lưu trữ, hồ sơ)
 }
 function targetCu(studentId: number, c?: any): string {
   const cy = c ?? db().prepare('SELECT * FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC LIMIT 1').get(studentId) as any;
@@ -525,7 +528,8 @@ export function hocLai(p: Principal, studentId: number, o: {
       loTrinhKhoiPhuc = o.moiLoTrinh ? [] : loTrinhDoKetThuc(studentId, s.finished_at, nhatKy);
       for (const id of loTrinhKhoiPhuc) conn.prepare(`UPDATE learning_cycles SET status = 'active', ended_at = NULL WHERE id = ?`).run(id);
       moLaiMtLoTrinh(p.userId, loTrinhKhoiPhuc, 'Học lại — lộ trình chạy tiếp');   // N182 mở rộng
-      if (!o.moiLoTrinh) dichLich = dichLichSauNghi(p.userId, studentId, s.finished_at, date);   // N198 ⑧: MT chưa thi dời theo số tuần em nghỉ
+      /* N198 ⑧: MT chưa thi dời theo số tuần em nghỉ — N224 ⑦: từ ngày vào Lưu trữ (em Tạm dừng → Kết thúc học: ngày Tạm dừng), như em Tạm dừng quay lại. */
+      if (!o.moiLoTrinh) dichLich = dichLichSauNghi(p.userId, studentId, s.archived_at ?? s.finished_at, date);
       /* Lộ trình đã đóng bằng Kết luận (`completed`) thì không có gì chạy tiếp → mở lộ trình MỚI ở lớp cũ (như vào lớp lần đầu), giữ Target / Dự kiến thi theo luật PR-NT. */
       if (!conn.prepare(`SELECT 1 FROM learning_cycles WHERE student_id = ? AND status = 'active'`).get(studentId)) {
         const lopCu = conn.prepare('SELECT * FROM classes WHERE id = ?').get(enr.class_id) as any;
@@ -627,8 +631,7 @@ export function hoanTacHocLai(p: Principal, studentId: number, o: { daKiem?: boo
     }
     /* Rà #2217 P1: bỏ mốc "Học lại" lần đó (như Hoàn tác Quay lại) — không thì ô thi trước lần Học lại bị ẩn vĩnh viễn (`QUAY_LAI_SQL`). */
     if (a?.journeyId) conn.prepare(`DELETE FROM journey_events WHERE id = ? AND student_id = ? AND event_type = 'resume'`).run(a.journeyId, studentId);
-    /* Rà PTA #2939 ②: em TD — Kết thúc chỉ là bước nối, gỡ cả hai không để lại mốc nào (Hành trình như trước lần Quay lại học). */
-    if (!a.tuTamDung) addJourney({ studentId, eventType: 'finish', eventDate: demoToday(), title: 'Hoàn tác Học lại', detail: null, createdBy: p.userId });
+    /* N224 ⑦ (thay rà #2939 ②): không thêm mốc "Hoàn tác Học lại" — mốc Học lại đã gỡ, em về đúng lần Kết thúc học cũ (mốc của nó còn). */
     writeAudit({ actorUserId: p.userId, action: 'student.rejoin_undo', entityType: 'student', entityId: studentId, entityLabel: s.student_code, before: a, after: { status: 'finished', finishedAt: b.finishedAt, archivedAt: b.archivedAt } });
     if (moi.loTrinhId) dungTuyenLe('lo_trinh_moi', moi.loTrinhId, 'Hoàn tác Học lại', '', p.userId); else dungTuyenLe('quay_lai', studentId, 'Hoàn tác Học lại', cuoi.luc, p.userId);   // S3 L32 / L34
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em đang học tại hạn đổi theo trạng thái
@@ -650,12 +653,11 @@ export function loTrinhDoKetThuc(studentId: number, finishedAt: string | null, n
 }
 
 /** N224: quyền Hoàn tác Kết thúc học — một hàm cho máy chủ và cờ web (`nk` = nhật ký lần Kết thúc gần nhất; không truyền → đọc). */
+/** N224 ⑦: + GV chỉ hoàn tác lần Kết thúc CHÍNH mình làm (`quyenHoanTac`). */
 export function coTheHoanTacKetThuc(p: Principal, studentId: number, nk: NhatKyKetThuc | null = nhatKyKetThucGanNhat(studentId)): boolean {
-  if (nhomXuLy(p, studentId)) return true;
   const ids = nk?.ghiDanhDong.map((e) => e.id) ?? [];
-  if (!ids.length) return false;
-  const lop = db().prepare(`SELECT DISTINCT class_id FROM enrollments WHERE id IN (${ids.map(() => '?').join(',')})`).all(...ids) as { class_id: number }[];
-  return lop.some((l) => can(p, PERMISSIONS.STUDENT_EDIT, { classId: l.class_id }));
+  return quyenHoanTac(p, studentId, 'ket_thuc', { action: 'student.status', actor: nk?.actor ?? null, after: null }, () => (ids.length
+    ? (db().prepare(`SELECT DISTINCT class_id FROM enrollments WHERE id IN (${ids.map(() => '?').join(',')})`).all(...ids) as { class_id: number }[]).map((l) => l.class_id) : []));
 }
 export function hoanTacKetThuc(p: Principal, studentId: number, o: { /** Kết thúc nối (`giuViec`) của Lộ trình mới: bỏ mốc của nó, không thêm mốc. */ boMoc?: boolean } = {}) {
   const conn = db();
@@ -663,8 +665,8 @@ export function hoanTacKetThuc(p: Principal, studentId: number, o: { /** Kết t
   if (!s) throw notFound('Không tìm thấy học viên');
   const cuoi = viecTrangThaiCuoi(studentId);
   const nk = nhatKyKetThucGanNhat(studentId);
-  /* N224: ai Kết thúc được thì Hoàn tác được — nhóm xử lý Lưu trữ, hoặc GV (`student.edit`) của lớp mà CHÍNH lần Kết thúc đó đóng (④, lệch 10). */
-  if (!coTheHoanTacKetThuc(p, studentId, nk)) throw forbidden('Chỉ người Kết thúc học được HV này mới hoàn tác được.');
+  /* N224 ⑦: nhóm xử lý Lưu trữ, hoặc CHÍNH người Kết thúc khi còn `student.edit` ở lớp mà lần đó đóng (④, lệch 10). */
+  if (!coTheHoanTacKetThuc(p, studentId, nk)) throw forbidden(LY_DO_HOAN_TAC);
   /* OV-11d: Học lại rồi Hoàn tác Học lại (`rejoin_undo`) trả đúng trạng thái ngay sau Kết thúc học — vẫn hoàn tác được (Bước tiếp đổi lựa chọn). */
   if (s.status !== 'finished' || (cuoi?.action !== 'student.status' && cuoi?.action !== 'student.rejoin_undo') || !nk) throw conflict('Không còn hoàn tác được — học viên đã đổi trạng thái hoặc chuyển lớp sau lần Kết thúc học.');
   return tx(() => {
@@ -684,7 +686,8 @@ export function hoanTacKetThuc(p: Principal, studentId: number, o: { /** Kết t
     if (cs.moLai.length) datLaiHanCase(studentId, date);
     moLaiViecLuuTru(p.userId, studentId, nk.dongLuuTru, 'Hoàn tác Kết thúc học');
     dungTuyenLe('dung_hoc', studentId, 'Hoàn tác Kết thúc học', cuoi!.luc, p.userId);   // N177: việc dừng học giữa chừng của lần này Dừng hẳn
-    if (!o.boMoc) addJourney({ studentId, eventType: 'resume', eventDate: date, title: 'Hoàn tác Kết thúc học', detail: null, createdBy: p.userId });
+    /* N224 ⑦: về Tạm dừng → không mốc "Hoàn tác Kết thúc học" (mốc resume đóng sớm khoảng tạm dừng — `khoangTamDung`), gỡ mốc Kết thúc như Hoàn tác Tạm dừng. */
+    if (!o.boMoc && !veTamDung) addJourney({ studentId, eventType: 'resume', eventDate: date, title: 'Hoàn tác Kết thúc học', detail: null, createdBy: p.userId });
     else if (nk.journeyId) conn.prepare(`DELETE FROM journey_events WHERE id = ? AND student_id = ? AND event_type = 'finish'`).run(nk.journeyId, studentId);
     writeAudit({ actorUserId: p.userId, action: 'student.finish_undo', entityType: 'student', entityId: studentId, entityLabel: s.student_code,
       before: { status: 'finished', finishedAt: s.finished_at, archivedAt: s.archived_at }, after: { status: nk.truocStatus, archivedAt: veTamDung ? nk.truocArchivedAt ?? date : null, caseMoLai: cs.moLai, caseBoQua: cs.boQua } });
@@ -698,7 +701,7 @@ export function hoanTacKetThuc(p: Principal, studentId: number, o: { /** Kết t
  * hoàn tác chính xác không còn được. Em vẫn ở Lưu trữ (giữ ngày cũ), ghi danh lần Kết thúc học đóng (không có nhật ký: ghi danh `completed` mới nhất) về `paused`;
  * lộ trình / Case giữ như lúc Kết thúc. Sau đó Quay lại học như mọi em Tạm dừng. Cùng quyền Tạm dừng; nơi gọi mở giao dịch.
  */
-export function ketThucSangTamDung(p: Principal, studentId: number, date: string, reason: string) {
+export function ketThucSangTamDung(p: Principal, studentId: number, date: string, reason: string, o: { buocTiep?: boolean } = {}) {
   if (!nhomXuLy(p, studentId)) require_(p, PERMISSIONS.STUDENT_EDIT, { studentId });   // N224: cùng quyền đổi trạng thái (`quyenTrangThai`)
   const conn = db();
   const s = conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId) as any;
@@ -714,7 +717,7 @@ export function ketThucSangTamDung(p: Principal, studentId: number, date: string
   for (const id of ids) conn.prepare(`UPDATE enrollments SET status = 'paused', end_kind = 'bao_luu' WHERE id = ? AND student_id = ? AND status = 'completed'`).run(id, studentId);
   const journeyId = addJourney({ studentId, eventType: 'pause', eventDate: date, title: 'Tạm dừng học', detail: reason, createdBy: p.userId });
   writeAudit({ actorUserId: p.userId, action: 'student.status', entityType: 'student', entityId: studentId, entityLabel: s.student_code,
-    before: { status: 'finished', finishedAt: s.finished_at ?? null, archivedAt: s.archived_at ?? null }, after: { status: 'inactive', date, reason, archivedAt, ghiDanhDung: ids, journeyId, tuKetThuc: true, endKindCu } });
+    before: { status: 'finished', finishedAt: s.finished_at ?? null, archivedAt: s.archived_at ?? null }, after: { status: 'inactive', date, reason, archivedAt, ghiDanhDung: ids, journeyId, tuKetThuc: true, endKindCu, ...(o.buocTiep ? { buocTiep: true } : {}) } });
   ghiSoHocVien([studentId]);   // N203 (C): mọi đường gọi (cả Bước tiếp sau thi) — trước chỉ nơi gọi ở setStudentStatus ghi
   return conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId);
 }
@@ -725,11 +728,12 @@ export function ketThucSangTamDung(p: Principal, studentId: number, date: string
  * Lớp tự đóng vì lần dừng đó (em là người cuối) thì mở lại.
  */
 export function hoanTacTamDung(p: Principal, studentId: number) {
-  if (!nhomXuLy(p, studentId)) require_(p, PERMISSIONS.STUDENT_EDIT, { studentId });   // N224: cùng quyền đổi trạng thái (`quyenTrangThai`)
   const conn = db();
   const s = conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId) as any;
   if (!s) throw notFound('Không tìm thấy học viên');
   const cuoi = viecTrangThaiCuoi(studentId);
+  /* N224 ⑦: nhóm xử lý, hoặc chính người Tạm dừng (còn `student.edit`) — cùng hàm cờ nút Hoàn tác cố định. */
+  if (!quyenHoanTac(p, studentId, 'tam_dung', cuoi ?? { action: '', actor: null, after: null }, () => [])) throw forbidden(LY_DO_HOAN_TAC);
   if (s.status === 'inactive' && cuoi?.action === 'student.status' && cuoi.after?.tuKetThuc) return hoanTacKetThucSangTamDung(p, s, cuoi);   // N224: TD ↔ KT có Hoàn tác
   if (s.status !== 'inactive' || cuoi?.action !== 'student.status' || cuoi.after?.status !== 'inactive' || cuoi.before?.status !== 'active' || !Array.isArray(cuoi.after?.ghiDanhDung)) {
     throw conflict('Không còn hoàn tác được — học viên đã đổi trạng thái sau lần Tạm dừng.');
@@ -791,11 +795,10 @@ export function hoanTacQuayLai(p: Principal, studentId: number) {
   if (cuoi0?.action === 'student.rejoin') {
     /* Rà PTA #2939 ①: chỉ Học lại do CHÍNH Quay lại học tạo (`quayLai`) — Học lại của Bước tiếp / hàng loạt hoàn tác ở đó (có gỡ phần riêng của chúng). */
     if (!cuoi0.after?.quayLai) throw conflict('Lần học lại này không làm từ Quay lại học — hoàn tác ở Bước tiếp hoặc Hàng loạt.');
-    /* GV (`student.edit`) chỉ gỡ được lần Học tiếp về lớp cũ (cùng cổng lúc làm); lớp mới / lộ trình mới là của nhóm xử lý. */
-    const daKiem = !nhomXuLy(p, studentId) && quyenTrangThai(p, studentId) && !cuoi0.after?.lopMoi && !cuoi0.after?.moi?.loTrinhId;
-    return tx(() => hoanTacHocLai(p, studentId, { daKiem }));
+    if (!quyenHoanTac(p, studentId, 'quay_lai', cuoi0, () => [])) throw forbidden(LY_DO_HOAN_TAC);   // N224 ⑦: GV chỉ gỡ lần mình làm
+    return tx(() => hoanTacHocLai(p, studentId, { daKiem: !nhomXuLy(p, studentId) }));
   }
-  if (!nhomXuLy(p, studentId)) require_(p, PERMISSIONS.STUDENT_EDIT, { studentId });   // N224: + Admin (lệch 9) — cùng quyền Quay lại học
+  if (!quyenHoanTac(p, studentId, 'quay_lai', cuoi0 ?? { action: '', actor: null, after: null }, () => [])) throw forbidden(LY_DO_HOAN_TAC);   // N224 ⑦
   const conn = db();
   const s = conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId) as any;
   if (!s) throw notFound('Không tìm thấy học viên');

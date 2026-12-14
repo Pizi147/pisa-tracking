@@ -20,6 +20,10 @@ TD = em Tạm dừng · KT = em Kết thúc học.
 | GV | Quay lại học em KT | không nút | ngoài phạm vi (em KT đã rời lớp — ghi danh `completed`) — như trước |
 | GV | Hoàn tác Kết thúc học em lớp mình | 403 (đòi `cycle.edit`) | được (lệch 10) |
 | Admin | Quay lại học + Hoàn tác | 403 (lệch 9) | được, như nhóm xử lý |
+| Nhóm xử lý · GV (việc mình làm) | Hoàn tác Tạm dừng / Kết thúc học / Quay lại học | chỉ toast 10 s | **thêm** nút "Hoàn tác" cố định: dòng Lưu trữ + đầu hồ sơ (em Lưu trữ), mục ⋯ "Hoàn tác Quay lại học" (em đang học); GV không thấy với việc người khác làm (⑦) |
+| Nhóm xử lý | Tạm dừng hàng loạt | Hoàn tác cả lô trong 10 s, không chuông | từng em Hoàn tác riêng ở dòng Lưu trữ; chuông GVCN · BPXL như một em (⑦) |
+| Nhóm xử lý | Quay lại học lớp thường → lớp FT | máy chủ 400 "Lên FT cần Target" (ngõ cụt trong hộp) | Target sẵn có dùng luôn; không có → ô Target + KCK trong hộp (mẫu ô Chuyển lớp) (⑦) |
+| Nhóm xử lý | Quay lại học em TD có KQ thi thật chưa chọn bước | Học tiếp thẳng (bỏ qua Bước tiếp) | "Tiếp ›" mở panel Bước tiếp (⑦) |
 | Mọi vai | Panel Học lại cũ (`HocLaiPanel`) | có | **BỎ** — gộp vào hộp Quay lại học (⑥). Route `/hoc-lai`, `/hoc-lai/lop-dich` giữ làm API cũ |
 
 Không mất thao tác nào. Panel Học lại bỏ vì hộp Quay lại học làm đủ việc của nó (về lớp cũ = Học tiếp; sang lớp mới = chọn lớp).
@@ -28,6 +32,8 @@ Không mất thao tác nào. Panel Học lại bỏ vì hộp Quay lại học l
 - Hộp dùng lại mẫu hộp Tạm dừng / Kết thúc học: `NutChon` hai cột, `KhoiKhiLuu` "Khi lưu, web sẽ", chân Đóng · Quay lại học.
 - Trang Lưu trữ: nút Quay lại học luôn `btn-primary` (việc chính của dòng).
 - Màn 375: lý do cách bị tắt hiện thành chữ (không chỉ `title`), nút cao 44 px.
+- ⑦ Nút "Hoàn tác" ở dòng Lưu trữ cùng kiểu `btn btn-sm` các nút dòng; nhãn đầy đủ ("Hoàn tác Tạm dừng · tên") ở `aria-label` / `title`. Ô Target dùng `OTarget` của Chuyển lớp (tách tệp `OTarget.tsx`), lỗi "Chưa điền" dưới ô.
+- ⑦ Hành trình: Hoàn tác Kết thúc (em TD trước đó) không thêm mốc, gỡ mốc Kết thúc; Hoàn tác Học lại không thêm mốc "Hoàn tác Học lại".
 
 ## [XM]
 1. **Em TD hoặc KT · lớp cũ đã kết thúc · Học tiếp** (rà #2939 ④: em KT cùng đường em TD — lộ trình dở chạy tiếp, không mở lại lớp cũ) = Quay lại học + Chuyển lớp: máy chủ chưa đảo được (main cũng vậy). Hộp nói rõ đường lui ngay trước khi lưu, khối "Khi lưu" chuyển nền vàng:

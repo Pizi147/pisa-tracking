@@ -15,6 +15,7 @@ import { DaXoaAdmin } from '../platform/DaXoaAdmin.tsx';
 import { OChon, ThanhChonNhieu, useChonNhieu } from './chonNhieuHocVien.tsx';
 import { useQuayLaiHoc } from './QuayLaiHoc.tsx';
 import { danhDauXong, quayLaiLo, type KetQuaEm } from './quayLaiLo.ts';
+import { NHAN_HOAN_TAC, hoanTacTrangThai, type LoaiHoanTac } from './hangLoatEm.ts';
 import { NHAN_VIEC_QUAN_LY, NHOM_VIEC, NHOM_VIEC_LABEL, duongHoSoHocVien, ngay, type NhomViec } from '@shared/domain/index.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { BangNhom } from '../congViec/BangNhom.tsx';
@@ -41,6 +42,8 @@ type HocVienLuuTru = {
   coTheDoiTrangThai: boolean;
   /** SUA-NHO-QUYEN: "Sửa thông tin" (email, liên hệ) em Tạm dừng — máy chủ tính cùng cổng PATCH. */
   coTheSuaThongTin: boolean;
+  /** N224 ⑦: nút "Hoàn tác" cố định — việc vào Lưu trữ còn đảo được + người xem được hoàn tác (máy chủ `hoanTacDuoc`). */
+  hoanTac: LoaiHoanTac | null;
 };
 type DuLieuLuuTru = { lop: LopLuuTru[]; hocVien: HocVienLuuTru[]; phamVi: { chiNhanh: number | null } };
 
@@ -143,6 +146,18 @@ export default function LuuTruPage() {
     reload();
   });
   useEffect(() => { if (!chon.bat) setKetQua(null); }, [chon.bat]);
+  /* N224 ⑦ (bấm nhầm): Hoàn tác cố định ở dòng — làm ngay (đường lui: làm lại việc đó), một em một lúc. */
+  const [dangHoanTac, setDangHoanTac] = useState<number | null>(null);
+  const hoanTacEm = async (s: HocVienLuuTru) => {
+    if (!s.hoanTac || dangHoanTac != null) return;
+    setDangHoanTac(s.id);
+    try {
+      const canhBao = await hoanTacTrangThai(s.id, s.hoanTac);
+      toast.push(canhBao ? 'error' : 'ok', canhBao ? `${s.fullName}: ${t('Đã hoàn tác')} · ${dich(canhBao)}` : t('{ten}: Đã hoàn tác', { ten: s.fullName }));
+    } catch (e: any) {
+      toast.push('error', e?.message ? `${s.fullName}: ${dich(e.message)}` : t('Không lưu được — thử lại.'));
+    } finally { setDangHoanTac(null); reload(); }
+  };
   /* Chọn nhiều: em quay lại được một bấm (lớp cũ còn chạy) làm ngay; em cần chọn lớp / lộ trình làm tiếp từng em — không đoán thay người dùng. */
   const [dangChay, setDangChay] = useState(false);
   const dangChayRef = useRef(false);   // chặn bấm lặp trước khi state kịp vẽ lại
@@ -238,6 +253,10 @@ export default function LuuTruPage() {
       {s.coTheSuaThongTin && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0 max-sm:flex-1" onClick={() => setSuaEm(s)}>{NHAN_VIEC_QUAN_LY.info}</button>}
       {/* N224 lệch 8: đổi Tạm dừng ↔ Kết thúc học tại chỗ (hộp sẵn có, có Hoàn tác) — em Tạm dừng → Kết thúc học, em Kết thúc → Tạm dừng. */}
       {s.coTheDoiTrangThai && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0 max-sm:flex-1" onClick={() => setDoiTt(s)}>{s.trangThai === 'tam-dung' ? t('Kết thúc học') : t('Tạm dừng')}</button>}
+      {s.hoanTac && (
+        <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0 max-sm:flex-1" aria-label={`${NHAN_HOAN_TAC[s.hoanTac]} · ${s.fullName}`} title={NHAN_HOAN_TAC[s.hoanTac]}
+          disabled={dangHoanTac === s.id} onClick={() => void hoanTacEm(s)}>{dangHoanTac === s.id ? t('Đang lưu…') : t('Hoàn tác')}</button>
+      )}
       {/* N224 ⑥: Tạm dừng = Kết thúc học — cùng một nút, cùng kiểu. */}
       {s.coTheQuayLai && (
         <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0 max-sm:flex-1" disabled={quayLai.dangMo === s.id}

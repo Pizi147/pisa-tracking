@@ -295,13 +295,14 @@ export async function runPrN224Tests(t: { check: any; assert: any; conn: any; P:
     bt.chonBuocTiep(P.mbManager, a.cy, { chon: 'hoc_tiep' });   // em KT ở Lưu trữ → Học lại (quayLaiTu) trước
     assert(hs(a.sid).status === 'active', 'Bước tiếp › Học tiếp: em phải đang học');
     xoaNho();
-    for (const p of [P.coreTeacher, P.admin]) assert(cuon(() => students.hoanTacQuayLai(p, a.sid))?.status === 409, 'Học lại của Bước tiếp: Hoàn tác Quay lại học phải 409');
+    /* ⑦: GVCN không phải người làm → 403 trước (quyền theo người làm); nhóm xử lý → 409. */
+    for (const [p, ma] of [[P.coreTeacher, 403], [P.admin, 409]] as const) assert(cuon(() => students.hoanTacQuayLai(p, a.sid))?.status === ma, `Học lại của Bước tiếp: Hoàn tác Quay lại học phải ${ma}`);
     students.setStudentStatus(P.admin, b.sid, 'finished', TODAY, 'N224-10');
     xoaNho();
     const r = hl.chay(P.admin, { viec: 'hoc-lai', studentIds: [b.sid] });
     assert(r.ok.includes(b.sid), `hàng loạt Học lại: ${JSON.stringify(r.failed)}`);
     xoaNho();
-    for (const p of [P.coreTeacher, P.admin]) assert(cuon(() => students.hoanTacQuayLai(p, b.sid))?.status === 409, 'Học lại hàng loạt: Hoàn tác Quay lại học phải 409');
+    for (const [p, ma] of [[P.coreTeacher, 409], [P.admin, 409]] as const) assert(cuon(() => students.hoanTacQuayLai(p, b.sid))?.status === ma, `Học lại hàng loạt: Hoàn tác Quay lại học phải ${ma}`);
     assert(cuon(() => students.hoanTacHocLai(P.admin, b.sid)) === null, 'Học lại hàng loạt: Hoàn tác Học lại vẫn được');
   }));
 
@@ -375,5 +376,107 @@ export async function runPrN224Tests(t: { check: any; assert: any; conn: any; P:
       assert(!bt.trangThaiBuocTiep(vai.Admin, a.cy).coTheChon && cuon(() => bt.boChonBuocTiep(vai.Admin, a.cy))?.status === 403, `tuLuuTru ${cu}: Admin phải hết quyền`);
       assert(cuon(() => bt.boChonBuocTiep(P.mbManager, a.cy)) === null, `tuLuuTru ${cu}: QL vẫn Hoàn tác được`);
     }
+  }));
+
+  /* ── N224 ⑦ (bấm nhầm, PTA giao thêm vào #2939) ── */
+  const ghiDanh = (sid: number) => conn.prepare('SELECT id, class_id FROM enrollments WHERE student_id = ?').all(sid) as { id: number; class_id: number }[];
+  const coHt = (p: any, sid: number) => (lopHocCua(p, sid, null, true, ghiDanh(sid)).quyen as any).hoanTac ?? null;
+  const dongLt = (p: any, sid: number) => danhSachLuuTru(p).hocVien.find((r: any) => r.id === sid)?.hoanTac ?? null;
+  const mt = (sid: number) => JSON.stringify(conn.prepare(`SELECT k.id, k.planned_period_id FROM attempt_skills k JOIN assessment_attempts a ON a.id = k.attempt_id
+      WHERE a.student_id = ? AND a.kind = 'mock' AND a.status = 'planned' ORDER BY k.id`).all(sid));
+
+  check('N224-15 · ⑦ Hoàn tác cố định theo người làm: GVCN không Hoàn tác việc người khác làm (cờ hồ sơ / Lưu trữ tắt, API 403); việc của chính GVCN thì được; nhóm xử lý luôn được', () => thu(() => {
+    const [a, b, c] = emFt(3);
+    students.setStudentStatus(P.admin, a.sid, 'inactive', TODAY, 'N224-15 QT');
+    students.setStudentStatus(P.coreTeacher, b.sid, 'inactive', TODAY, 'N224-15 GVCN');
+    students.setStudentStatus(P.coreTeacher, c.sid, 'finished', TODAY, 'N224-15 GVCN');
+    xoaNho();
+    assert(coHt(P.coreTeacher, a.sid) === null && dongLt(P.coreTeacher, a.sid) === null, `GVCN thấy Hoàn tác việc của QT: ${coHt(P.coreTeacher, a.sid)} / ${dongLt(P.coreTeacher, a.sid)}`);
+    assert(cuon(() => students.hoanTacTamDung(P.coreTeacher, a.sid))?.status === 403, 'GVCN Hoàn tác Tạm dừng của QT phải 403');
+    assert(coHt(P.mbManager, a.sid) === 'tam_dung' && dongLt(P.mbManager, a.sid) === 'tam_dung' && cuon(() => students.hoanTacTamDung(P.mbManager, a.sid)) === null, 'Head (nhóm xử lý) Hoàn tác được');
+    assert(coHt(P.coreTeacher, b.sid) === 'tam_dung' && dongLt(P.coreTeacher, b.sid) === 'tam_dung' && cuon(() => students.hoanTacTamDung(P.coreTeacher, b.sid)) === null, 'GVCN Hoàn tác Tạm dừng của mình');
+    assert(coHt(P.coreTeacher, c.sid) === 'ket_thuc' && dongLt(P.coreTeacher, c.sid) === 'ket_thuc' && cuon(() => students.hoanTacKetThuc(P.coreTeacher, c.sid)) === null, 'GVCN Hoàn tác Kết thúc học của mình');
+    /* Quay lại học do QT → GVCN không gỡ; cờ hồ sơ em đang học = 'quay_lai' cho nhóm xử lý. */
+    thv.quayLaiHoc(P.admin, a.sid, { cach: 'hoc_tiep', date: TODAY });
+    xoaNho();
+    assert(coHt(P.coreTeacher, a.sid) === null && cuon(() => students.hoanTacQuayLai(P.coreTeacher, a.sid))?.status === 403, 'GVCN gỡ Quay lại học của QT phải tắt / 403');
+    assert(coHt(P.mbManager, a.sid) === 'quay_lai' && cuon(() => students.hoanTacQuayLai(P.mbManager, a.sid)) === null, 'Head gỡ Quay lại học được');
+  }));
+
+  check('N224-16 · ⑦ lô Tạm dừng: mỗi em Hoàn tác riêng được (nút cố định), em kia giữ nguyên; lô sinh chuông như Tạm dừng một em', () => thu(() => {
+    const [a, b] = emFt(2);
+    const chuong = () => get('SELECT COUNT(*) n FROM notifications').n as number;
+    let mot = 0; let lo = 0;
+    assert(cuon(() => { const n = chuong(); thv.doiTrangThai(P.admin, a.sid, { status: 'inactive', date: TODAY }); mot = chuong() - n; }) === null, 'một em');
+    assert(cuon(() => { const n = chuong(); hl.chay(P.admin, { viec: 'tam-dung', studentIds: [a.sid] }); lo = chuong() - n; }) === null, 'lô');
+    assert(mot > 0 && lo === mot, `chuông: một em ${mot}, lô ${lo}`);
+    const r = hl.chay(P.admin, { viec: 'tam-dung', studentIds: [a.sid, b.sid], date: TODAY });
+    assert(r.ok.length === 2, `lô: ${JSON.stringify(r.failed)}`);
+    xoaNho();
+    assert(dongLt(P.admin, a.sid) === 'tam_dung' && dongLt(P.admin, b.sid) === 'tam_dung', 'cờ Hoàn tác từng em sau lô');
+    students.hoanTacTamDung(P.admin, a.sid);
+    xoaNho();
+    assert(hs(a.sid).status === 'active' && hs(b.sid).status === 'inactive' && dongLt(P.admin, b.sid) === 'tam_dung', `một em hoàn tác: ${JSON.stringify([hs(a.sid), hs(b.sid)])}`);
+  }));
+
+  check('N224-17 · ⑦ Tạm dừng → Kết thúc học: Hoàn tác về Tạm dừng (khoảng Tạm dừng còn mở, MT không dời, Hành trình như sau Tạm dừng); Học tiếp → MT dời từ ngày Tạm dừng', () => thu(() => {
+    const [a] = emFt(1);
+    students.setStudentStatus(P.admin, a.sid, 'inactive', addDays(TODAY, -14), 'N224-17');
+    const mocTd = moc(a.sid); const mtTd = mt(a.sid);
+    xoaNho();
+    students.setStudentStatus(P.admin, a.sid, 'finished', addDays(TODAY, -7), 'N224-17');
+    xoaNho();
+    assert(dongLt(P.admin, a.sid) === 'ket_thuc', `cờ Hoàn tác KT: ${dongLt(P.admin, a.sid)}`);
+    const e = cuon(() => {
+      students.hoanTacKetThuc(P.admin, a.sid);
+      assert(hs(a.sid).status === 'inactive' && String(hs(a.sid).archived_at).slice(0, 10) === addDays(TODAY, -14), `về Tạm dừng: ${JSON.stringify(hs(a.sid))}`);
+      assert(moc(a.sid) === mocTd, `Hành trình: ${moc(a.sid)} ≠ ${mocTd}`);
+      assert(mt(a.sid) === mtTd, 'MT không dời khi Hoàn tác Kết thúc');
+    });
+    if (e) throw e;
+    xoaNho();
+    const coMt = (get(`SELECT COUNT(*) n FROM attempt_skills k JOIN assessment_attempts x ON x.id = k.attempt_id JOIN report_periods p ON p.id = k.planned_period_id
+      WHERE x.student_id = ? AND x.kind = 'mock' AND x.status = 'planned' AND k.sit_status = 'scheduled' AND k.required = 1 AND p.week_start >= ?`, a.sid, addDays(TODAY, -21)).n as number) > 0;
+    thv.quayLaiHoc(P.admin, a.sid, { cach: 'hoc_tiep', date: TODAY });
+    assert(hs(a.sid).status === 'active' && !hs(a.sid).archived_at, 'Học tiếp: em đang học');
+    assert(!coMt || mt(a.sid) !== mtTd, 'Học tiếp: MT chưa thi phải dời theo thời gian nghỉ (từ ngày Tạm dừng)');
+  }));
+
+  check('N224-18 · ⑦ Quay lại học sang lớp FT từ lớp thường: Target sẵn có (GET `targetSan`) dùng luôn; không có → 400 "Lên FT cần Target", gửi ô Target thì lưu', () => thu(() => {
+    const em = get(`SELECT s.id sid, e.class_id lop FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active'
+        JOIN classes c ON c.id = e.class_id AND c.is_fast_track = 0 AND c.status = 'active' AND c.branch_id = (SELECT branch_id FROM classes WHERE code = 'MB FT 101')
+       WHERE s.status = 'active' AND s.archived_at IS NULL ORDER BY s.id LIMIT 1`);
+    assert(em, 'thiếu em lớp thường');
+    students.setStudentStatus(P.admin, em.sid, 'inactive', TODAY, 'N224-18');
+    conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(addDays(TODAY, -1), em.lop);
+    conn.prepare('UPDATE learning_cycles SET target_score = NULL, khong_cam_ket = 0 WHERE student_id = ?').run(em.sid);
+    conn.prepare('DELETE FROM lo_trinh_tiep_theo WHERE student_id = ?').run(em.sid);
+    xoaNho();
+    const tt = thv.thongTinQuayLai(P.admin, em.sid);
+    const ft = tt.lop.find((l: any) => l.ft);
+    assert(tt.chonLop && tt.nguonFt === false && ft && ft.targetSan === null, `GET: ${JSON.stringify([tt.chonLop, tt.nguonFt, ft])}`);
+    for (const cach of ['hoc_tiep', 'lo_trinh_moi']) {
+      const e = cuon(() => thv.quayLaiHoc(P.admin, em.sid, { cach, lopMoiId: ft.id, date: TODAY }));
+      assert(e?.status === 400 && /Target/.test(e.message), `${cach} không Target: ${e?.status} ${e?.message}`);
+      assert(cuon(() => {
+        thv.quayLaiHoc(P.admin, em.sid, { cach, lopMoiId: ft.id, date: TODAY, mucTieu: 6.5 });
+        assert(lopDangHoc(em.sid) === ft.id, `${cach}: phải đang học lớp FT`);
+      }) === null, `${cach} có Target`);
+    }
+    /* Target sẵn có ở lộ trình (cùng thang) → GET điền sẵn, POST không ô Target vẫn lưu. */
+    conn.prepare('UPDATE learning_cycles SET target_score = 6 WHERE student_id = ?').run(em.sid);
+    xoaNho();
+    const ft2 = thv.thongTinQuayLai(P.admin, em.sid).lop.find((l: any) => l.id === ft.id);
+    if (ft2.targetSan !== null) assert(cuon(() => thv.quayLaiHoc(P.admin, em.sid, { cach: 'lo_trinh_moi', lopMoiId: ft.id, date: TODAY })) === null, `Target sẵn ${ft2.targetSan}: không ô Target vẫn lưu`);
+  }));
+
+  check('N224-19 · ⑦ em Tạm dừng mà lộ trình dở đã có KQ thi thật, chưa chọn Bước tiếp → Quay lại học mở panel Bước tiếp (GET `cycleId`); chưa có KQ → hộp thường', () => thu(() => {
+    const [a, b] = emFt(2);
+    coKq(a.cy);
+    students.setStudentStatus(P.admin, a.sid, 'inactive', TODAY, 'N224-19');
+    students.setStudentStatus(P.admin, b.sid, 'inactive', TODAY, 'N224-19');
+    xoaNho();
+    assert(thv.thongTinQuayLai(P.admin, a.sid).cycleId === a.cy, 'có KQ: phải đi Bước tiếp');
+    assert(thv.thongTinQuayLai(P.admin, b.sid).cycleId === null, 'chưa KQ: hộp thường');
   }));
 }

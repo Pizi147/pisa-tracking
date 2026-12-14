@@ -35,7 +35,8 @@ import { StudentPlanPanel } from './StudentPlanPanel.tsx';
 import type { ViecQuanLy } from './StudentManagePanel.tsx';
 import { thongTinEmCua } from './thongTinEm.ts';
 import { TomTatLuuTru } from './TomTatLuuTru.tsx';
-import { MenuDong, NUT_BA_CHAM, NUT_DAU_HO_SO } from '../../ui/MenuDong.tsx';
+import { MenuDong, NUT_BA_CHAM, NUT_DAU_HO_SO, type MucMenu } from '../../ui/MenuDong.tsx';
+import { NHAN_HOAN_TAC, hoanTacTrangThai, type LoaiHoanTac } from './hangLoatEm.ts';
 import { duongYThucHv } from '../yThuc/kieu.ts';
 import { PhoiHopHocVien, StudentYThucSection } from '../yThuc/StudentYThucSection.tsx';
 import { attemptHref, fmtBand, skillLabel, sosTone, studentStatusLabel } from '../../lib/format.ts';
@@ -105,6 +106,19 @@ export default function StudentDetailPage() {
   /* GD-7 (③ K8a): 375 mở Case bằng Ngăn Case toàn màn, không bung trong cột. */
   const dienThoai = useDienThoai();
   const [viecQuanLy, setViecQuanLy] = useState<ViecQuanLy | null>(null);
+  /* N224 ⑦ (bấm nhầm): Hoàn tác cố định — em Lưu trữ: nút cạnh "Quay lại học"; em đang học (vừa Quay lại học): mục ⋯. Làm ngay, đường lui = làm lại việc đó. */
+  const [dangHoanTac, setDangHoanTac] = useState(false);
+  const hoanTacNgay = async () => {
+    const loai = data?.lopHoc?.quyen?.hoanTac;
+    if (!data || !loai || dangHoanTac) return;
+    setDangHoanTac(true);
+    try {
+      const canhBao = await hoanTacTrangThai(data.id, loai);
+      toast.push(canhBao ? 'error' : 'ok', canhBao ? `${t('Đã hoàn tác')} · ${dich(canhBao)}` : t('Đã hoàn tác'));
+    } catch (e: any) {
+      toast.push('error', e?.message ? dich(e.message) : t('Không lưu được — thử lại.'));
+    } finally { setDangHoanTac(false); reload(); }
+  };
   /* OV-10b (mockup vai mục 3): TVV / CX / Admin — nút việc của vai hiện thẳng (không ⋯), khối Đang xử lý. QL / GV không đổi. */
   const [planOpen, setPlanOpen] = useState(false);
   const dongPlan = () => {
@@ -358,10 +372,19 @@ export default function StudentDetailPage() {
                 const nutQuayLai = data.lopHoc?.chiXem && muc.some((m) => m.key === 'quay-lai')
                   ? <button type="button" className={`${NUT_DAU_HO_SO} btn-primary`} onClick={() => mo('quay-lai')}>{t('Quay lại học')}</button> : null;
                 const conLai = nutQuayLai ? muc.filter((m) => m.key !== 'quay-lai') : muc;
-                return <>{nutQuayLai}{conLai.length > 0 && (
-                  <MenuDong lopNut={NUT_BA_CHAM} muc={conLai.map((m) => ({
-                    key: m.key, nhan: m.nhan, nguyHiem: m.nguyHiem, keTruoc: m.keTruoc, goi: m.phu, onChon: () => mo(m.key),
-                  }))} />
+                const ht: LoaiHoanTac | null = data.lopHoc?.quyen?.hoanTac ?? null;
+                /* N224 ⑦: em Lưu trữ → nút thường cạnh "Quay lại học"; em đang học → mục cuối nhóm việc trạng thái trong ⋯. */
+                const nutHoanTac = ht && data.lopHoc?.chiXem
+                  ? <button type="button" className={NUT_DAU_HO_SO} disabled={dangHoanTac} onClick={() => void hoanTacNgay()}>{dangHoanTac ? t('Đang lưu…') : NHAN_HOAN_TAC[ht]}</button> : null;
+                const mucMenu: MucMenu[] = conLai.map((m) => ({
+                  key: m.key, nhan: m.nhan, nguyHiem: m.nguyHiem, keTruoc: m.keTruoc, goi: m.phu, onChon: () => mo(m.key),
+                }));
+                if (ht && !nutHoanTac) {
+                  const i = mucMenu.findIndex((m) => m.key === 'tam-dung-ket-thuc');
+                  mucMenu.splice(i < 0 ? mucMenu.length : i + 1, 0, { key: 'hoan-tac', nhan: NHAN_HOAN_TAC[ht], onChon: () => void hoanTacNgay() });
+                }
+                return <>{nutHoanTac}{nutQuayLai}{mucMenu.length > 0 && (
+                  <MenuDong lopNut={NUT_BA_CHAM} muc={mucMenu} />
                 )}</>;
               })()}
             </div>

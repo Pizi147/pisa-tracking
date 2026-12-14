@@ -8,14 +8,18 @@ import { useToast } from '../../ui/Toast.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { KhoiKhiLuu } from './HopTamDungKetThuc.tsx';
+import { OTarget } from './OTarget.tsx';
+import { canHoiTarget, docOTarget, type MucTieuLenh } from '@shared/domain/index.ts';
 
-type LopDich = { id: number; code: string; ft: boolean; route: string | null; tenChuongTrinh: string | null; branchCode: string; siSo?: number };
+type LopDich = { id: number; code: string; ft: boolean; route: string | null; tenChuongTrinh: string | null; branchCode: string; siSo?: number;
+  /** N224 ⑦: lớp FT khi em từ lớp thường — Target sẵn có (null → hỏi ô Target). */ targetSan?: MucTieuLenh | null };
 type Cach = 'hoc_tiep' | 'lo_trinh_moi';
 type ThongTin = {
   lopCu: { id: number; code: string; daKetThuc: boolean } | null;
   /** Lộ trình có Bước tiếp chờ chọn → cả hai cách làm ở panel Bước tiếp. */ cycleId: number | null;
   /** Lớp cũ đã kết thúc (hoặc chưa có) → chọn lớp. */ chonLop: boolean; lop: LopDich[]; goiYId: number | null;
   /** Em Tạm dừng: Học tiếp sang lớp khác = Quay lại học + Chuyển lớp — chưa có Hoàn tác. */ tamDung: boolean;
+  /** N224 ⑦: lớp cũ là FT — chọn lớp FT không cần Target. */ nguonFt?: boolean;
   /** N224 ⑥: từng cách làm được không (cùng cổng POST) + lý do khi không. */
   hocTiep: { duoc: boolean; lyDo: string | null }; loTrinhMoi: { duoc: boolean; lyDo: string | null };
   duoc: boolean; lyDo: string | null;
@@ -92,15 +96,21 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
   const goiY = tt.lop.find((l) => l.id === tt.goiYId);
   /* Lớp gợi ý (cùng chương trình, cùng chi nhánh) lên đầu danh sách. */
   const ds = [...(goiY ? [goiY] : []), ...tt.lop.filter((l) => l.id !== tt.goiYId)].map((l) => ({ id: l.id, ma: l.code, phu: phuLop(l) }));
+  /* N224 ⑦ (bấm nhầm): lớp thường → lớp FT mà em chưa có Target → hỏi Target ngay trong hộp (như Chuyển lớp); có sẵn thì máy chủ dùng Target đó. */
+  const [mucTieu, setMucTieu] = useState('');
+  const hoiTarget = !!lop && canHoiTarget(!!tt.nguonFt, lop.ft, lop.targetSan ?? null);
+  const oTarget = hoiTarget ? docOTarget(mucTieu) : null;
+  const [daBam, setDaBam] = useState(false);
   const thieuLop = tt.chonLop && !lopId;
   /* Em Tạm dừng · lớp cũ đã kết thúc · Học tiếp = Quay lại học + Chuyển lớp: máy chủ chưa đảo được → không Hoàn tác, nói đường lui thật ngay trong hộp. */
   const khongHoanTac = tt.chonLop && cach === 'hoc_tiep';   // em TD và em KT như nhau (rà #2939 ④)
   const luu = async () => {
     if (busy || thieuLop) return;
     if (tt.cycleId) { onBuocTiep(cach); return; }
+    if (oTarget?.loi) { setDaBam(true); document.getElementById('o-target-quay-lai')?.focus(); return; }
     setBusy(true); setLoi(null);
     try {
-      await api.post(`/students/${em.id}/quay-lai`, { cach, ...(tt.chonLop ? { lopMoiId: lopId } : {}) });
+      await api.post(`/students/${em.id}/quay-lai`, { cach, ...(tt.chonLop ? { lopMoiId: lopId } : {}), ...(oTarget?.giaTri !== undefined ? { mucTieu: oTarget.giaTri } : {}) });
       onDaLuu(t('{ten} quay lại học ở {lop} · {cach}', { ten: em.ten, lop: tenLop, cach: t(NHAN_CACH[cach]) }), !khongHoanTac);
     } catch (e: any) { setLoi(e?.message ?? t('Mất kết nối')); setBusy(false); }
   };
@@ -136,6 +146,11 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
         {tt.chonLop && (
           <Truong nhan={t('Lớp')} as="div">
             <ChonLop ds={ds} value={lopId} onChange={setLopId} ariaLabel={t('Lớp')} />
+          </Truong>
+        )}
+        {hoiTarget && (
+          <Truong nhan="Target" as="div" batBuoc loi={daBam && oTarget?.loi ? dich(oTarget.loi) : undefined}>
+            <OTarget value={mucTieu} onChange={setMucTieu} ariaLabel="Target" disabled={busy} oProps={{ id: 'o-target-quay-lai', 'aria-invalid': daBam && !!oTarget?.loi }} />
           </Truong>
         )}
         {tt.cycleId && <p className="m-0 text-sm text-slate-300">{t('Lộ trình cũ đã có kết quả thi thật — làm tiếp ở Bước tiếp.')}</p>}

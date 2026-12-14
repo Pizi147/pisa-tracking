@@ -1,7 +1,8 @@
 import { db, theoLo } from '../db.ts';
 import { LOP_GAN_NHAT_ORDER } from '../yThuc/access.ts';
 import { PERMISSIONS, chuanHoaMaLop, soSanhLopLuuTru, tenRoute, type ProgrammeCode, soTenViet } from '../../../shared/domain/index.ts';
-import { boLopCu, can, classScopeSql, napTruocPhamVi, nhomXuLy, quyenTrangThai, scopeFor, type Principal } from '../permissions.ts';
+import { boLopCu, can, classScopeSql, hoanTacDuoc, napTruocPhamVi, nhomXuLy, quyenTrangThai, scopeFor, type Principal } from '../permissions.ts';
+import { VIEC_CUOI_SQL, type LoaiHoanTac } from '../students/tamDung.ts';
 
 /**
  * KHU LƯU TRỮ (PR-LT, Q16/Q22 — chủ sản phẩm 23/09) — lớp đã kết thúc · học viên đã lưu trữ,
@@ -34,6 +35,8 @@ export type HocVienLuuTru = {
   coTheSuaThongTin: boolean;
   /** PR-TK: lộ trình đã đóng GẦN NHẤT của em (có bản chụp) — nút "Tổng kết" mở ngăn của lộ trình này; không có → không nút. */
   cycleIdCuoi: number | null;
+  /** N224 ⑦ (bấm nhầm): nút "Hoàn tác" cố định — việc vào Lưu trữ còn đảo được + người xem được hoàn tác (`loaiHoanTac` · `quyenHoanTac`); không → null. */
+  hoanTac: LoaiHoanTac | null;
 };
 
 /** GET /hoc-vien-lop/luu-tru — cùng phạm vi lớp với `/hoc-vien-lop` chính (ATTEMPT_VIEW); HV theo đúng luật STUDENT_VIEW. */
@@ -87,7 +90,8 @@ export function danhSachLuuTru(p: Principal, f: { branchId?: number | null; q?: 
   const archived = conn
     .prepare(`SELECT s.id, s.student_code, s.full_name, s.archived_at, s.status, s.branch_id, (SELECT b.name FROM branches b WHERE b.id = s.branch_id) AS branch_name,
        (SELECT cy.route FROM learning_cycles cy WHERE cy.student_id = s.id ORDER BY cy.seq DESC LIMIT 1) AS route,
-       (SELECT cy.route_ten FROM learning_cycles cy WHERE cy.student_id = s.id ORDER BY cy.seq DESC LIMIT 1) AS route_ten
+       (SELECT cy.route_ten FROM learning_cycles cy WHERE cy.student_id = s.id ORDER BY cy.seq DESC LIMIT 1) AS route_ten,
+       ${VIEC_CUOI_SQL('s.id')} AS viec_tt_cuoi
        FROM students s WHERE ${whereHv.join(' AND ')} ORDER BY s.archived_at DESC`)
     .all(...paramsHv) as any[];
 
@@ -104,6 +108,7 @@ export function danhSachLuuTru(p: Principal, f: { branchId?: number | null; q?: 
       ).all(...lo) as any[]);
     });
     const lopCuoiCua = new Map<number, { id: number; code: string; branchName: string; branch_id: number; is_fast_track: number; dong: boolean }>();
+    const lopCuaGhiDanh = new Map<number, number>(enrRows.map((r) => [r.id as number, r.class_id as number]));   // N224 ⑦: lớp mà lần Kết thúc đóng (`quyenHoanTac`)
     for (const r of enrRows) if (!lopCuoiCua.has(r.student_id)) lopCuoiCua.set(r.student_id, { id: r.class_id, code: r.class_code, branchName: r.branch_name, branch_id: r.branch_id, is_fast_track: r.is_fast_track, dong: r.class_status === 'finished' });
 
     /*
@@ -139,6 +144,7 @@ export function danhSachLuuTru(p: Principal, f: { branchId?: number | null; q?: 
            `updateStudent` (`student.edit` / `edit_info`, phạm vi như máy chủ: GV theo lớp của em — N224 lệch 11 giữ luật). */
         coTheSuaThongTin: can(p, PERMISSIONS.STUDENT_EDIT, { studentId: s.id }) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, { studentId: s.id }),
         cycleIdCuoi: cycleCuoi.get(s.id) ?? null,
+        hoanTac: hoanTacDuoc(p, s, (id) => lopCuaGhiDanh.get(id)),
       }));
   }
 

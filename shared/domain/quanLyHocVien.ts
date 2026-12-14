@@ -35,6 +35,8 @@ export type LopHocQuyen = {
   ketThuc: boolean; luuTru: boolean; boLuuTru: boolean;
   /** PR-LUI-b: Quản lý / Quản trị cho em đã kết thúc học quay lại (về lớp cũ hoặc sang lớp mới). */
   hocLai?: boolean;
+  /** N224 ⑦ (bấm nhầm): nút "Hoàn tác" cố định — việc trạng thái cuối còn đảo được + người xem được hoàn tác (máy chủ `hoanTacDuoc`). */
+  hoanTac?: 'tam_dung' | 'ket_thuc' | 'quay_lai' | null;
 };
 
 /** P7 (N11): hộp "Tạm dừng / Kết thúc học" — `tamDung` = Tạm dừng được (em đang học; N224: cả em Kết thúc học → Tạm dừng, hộp `chiTamDung`);

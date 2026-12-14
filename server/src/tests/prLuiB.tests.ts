@@ -543,8 +543,8 @@ export async function runPrLuiBTests(t: YThucTestKit) {
     svc.setStudentStatus(P.mbManager, sid, 'finished', addDays(TODAY, -3), 'Nghỉ học');
     const hoi = svc.lopChoHocLai(P.mbManager, sid);
     assert(hoi.lopCu.ft === true && 'target' in hoi.loTrinh, JSON.stringify([hoi.lopCu, hoi.loTrinh]));
-    /* N224 ⑥: web không hỏi Target khi quay lại — máy chủ giữ Target cũ (FT → FT). */
-    assert(!doc('web/src/modules/students/QuayLaiHoc.tsx').includes('mucTieu'), 'hộp Quay lại học không gửi Target');
+    /* N224 ⑥ · ⑦: FT → FT không hỏi Target (máy chủ giữ Target cũ) — hộp chỉ hỏi khi lớp cũ KHÔNG FT (`canHoiTarget(nguonFt…)`, như Chuyển lớp). */
+    assert(doc('web/src/modules/students/QuayLaiHoc.tsx').includes('canHoiTarget(!!tt.nguonFt'), 'hộp Quay lại học hỏi Target chỉ khi lên FT từ lớp thường');
   }));
 
   void doc;
