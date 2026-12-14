@@ -10,7 +10,7 @@ import { ChonLop, type LopChon } from '../../ui/ChonLop.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { KHOI_VANG, NutHomNay, OResetBac, OTuan } from '../classes/chuyenLopChung.tsx';
+import { KHOI_VANG, OResetBac, OTuan, OTuanBatDau } from '../classes/chuyenLopChung.tsx';
 import { ClassCreatePanel } from '../classes/ClassCreatePanel.tsx';
 import { chayHangLoat, hoanTacHangLoat } from './hangLoatEm.ts';
 import { dich as dichChu, t } from '@shared/i18n/index.ts';
@@ -92,28 +92,7 @@ export const tenBac = (bac: number) => bacDu(nhanLoaiXuLy(kindCuaBac(bac)));
 export { OTarget } from './OTarget.tsx';   // N224 ⑦: tách tệp nhỏ — Quay lại học dùng mà không kéo cả panel
 import { OTarget } from './OTarget.tsx';
 
-/** "Tuần bắt đầu": "Ngay hôm nay" (OV-13l) + 3 mã tuần + "Chọn tuần" → ô tuần (`OTuan`). */
-export function OTuanBatDau({ tuanChon, tuan, setTuan, homNay, oProps }: {
-  tuanChon: string[]; tuan: string; setTuan: (t: string) => void; homNay: string | null; oProps: Record<string, unknown>;
-}) {
-  const [khac, setKhac] = useState(false);
-  const nut = tuanChon.slice(0, 3);
-  const ngoai = khac || (!!tuan && !nut.includes(tuan) && tuan !== homNay);
-  return (
-    <>
-      <div {...oProps} tabIndex={-1} className="flex flex-wrap gap-1.5 outline-none">
-        <NutHomNay homNay={homNay} chon={!!homNay && tuan === homNay && !khac} onClick={() => { if (homNay) setTuan(homNay); setKhac(false); }} />
-        {nut.map((t) => <NutChon key={t} chon={tuan === t && !khac} onClick={() => { setTuan(t); setKhac(false); }}>{tuanLich(t, homNay)}</NutChon>)}
-        <NutChon chon={ngoai} onClick={() => setKhac(true)}>{t('Chọn tuần')}</NutChon>
-      </div>
-      {ngoai && (
-        <div className="mt-2 max-w-[11rem]">
-          <OTuan tuanChon={tuanChon} rong value={tuan} onChange={setTuan} ariaLabel={t('Tuần bắt đầu khác')} chuaChon={t('Chọn tuần')} />
-        </div>
-      )}
-    </>
-  );
-}
+export { OTuanBatDau } from '../classes/chuyenLopChung.tsx';   // N224 ⑩: dời sang tệp chung nhỏ — hộp Quay lại học dùng mà không kéo cả panel
 
 const xongChuyen = () => {
   for (const k of ['/students', '/attempts', '/tong-quan', '/cases', '/classes', '/hoc-vien-lop', '/my-work', '/yeu-cau', '/lenh-chuyen']) invalidate(k);

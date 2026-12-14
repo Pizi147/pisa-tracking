@@ -180,6 +180,7 @@ import { migratePrN215 } from './migrate/prN215.ts';
 import { migratePrN223 } from './migrate/prN223.ts';
 import { migratePrN206 } from './migrate/prN206.ts';
 import { migratePrN226 } from './migrate/prN226.ts';
+import { migratePrN224 } from './migrate/prN224.ts';
 import { migratePrGiamDoc0611h } from './migrate/prGiamDoc0611h.ts';
 import { migratePrNgayXong0711 } from './migrate/prNgayXong0711.ts';
 import { migratePrNghiaVu } from './migrate/prNghiaVu.ts';
@@ -738,6 +739,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrN223(conn, applied));
   /* N226 (chủ SP 15/12): Loại việc thuộc Hạng mục — cột task_groups.hang_muc (chạy lặp: đã có cột → không ghi). */
   buoc(() => migratePrN226(conn, applied));
+  /* N224 ⑩ (chủ SP 15/12 đêm): hẹn Quay lại học tới tuần — 2 cột students + chỉ mục + trigger (chạy lặp: đã có → không ghi). */
+  buoc(() => migratePrN224(conn, applied));
   /* PR-TB3 B2: một lần — tin chưa đọc tạo trước lúc lên bản quá 7 ngày → đã đọc (số chuông = tin chưa đọc; khoá demo_config `tb3_tin_cu`). Cuối danh sách: sau mọi migrate có thể sinh tin. */
   buoc(() => migratePrTb3TinCu(conn, applied));
 

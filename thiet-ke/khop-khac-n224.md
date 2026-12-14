@@ -28,6 +28,11 @@ TD = em Tạm dừng · KT = em Kết thúc học.
 | Nhóm xử lý | Quay lại học › Lộ trình mới (lớp FT): chọn lộ trình | luôn theo gợi ý máy chủ | thêm hàng **LT1 · LT2 · RF · Khác** (+ ô Tên khi Khác), mặc định theo `routeGoiYLoTrinhMoi` (⑧) |
 | Nhóm xử lý | Lưu trữ: em chưa có khoá học | nút mờ "Tổng kết · chưa có khoá học" | **BỎ** nút mờ, giữ chỗ trống cho cột nút thẳng hàng (⑧) |
 | Mọi vai | Panel Học lại cũ (`HocLaiPanel`) | có | **BỎ** — gộp vào hộp Quay lại học (⑥). Route `/hoc-lai`, `/hoc-lai/lop-dich` giữ làm API cũ |
+| Nhóm xử lý | Quay lại học: chọn lớp (⑩) | ô Lớp chỉ hiện khi lớp cũ đã kết thúc | ô **Lớp luôn có** (mặc định lớp cũ, đổi được sang lớp đang mở trong phạm vi); đổi lớp = Quay lại học + Chuyển lớp, không Hoàn tác tự động (như [XM] 1) |
+| GV (`student.edit`) | Quay lại học: ô Lớp (⑩) | không có | lớp cũ hiện dạng **chữ** (không đổi được — máy chủ 403 nếu gửi lớp khác) |
+| Nhóm xử lý · GV | Quay lại học từ tuần sau (⑩) | không có — chỉ quay lại ngay hôm nay | ô **Tuần bắt đầu** (`OTuanBatDau`, cùng thành phần Chuyển lớp): Ngay hôm nay · tuần sau… → **hẹn**: em ở Lưu trữ tới thứ Hai tuần đó, máy tự cho học lại (quét lệnh đến hạn + hàm đêm); máy chủ kiểm hết điều kiện lúc hẹn |
+| Nhóm xử lý · GV | Sửa / huỷ hẹn (⑩) | — | mở lại hộp: dòng "Đã hẹn quay lại {lớp} từ {tuần}", nút **Lưu hẹn** (sửa) + **Huỷ hẹn**; Huỷ / Hẹn có Hoàn tác (toast + khôi phục hẹn cũ); dòng Lưu trữ có chữ "Hẹn quay lại · W4 DEC" |
+| Hệ thống | Hẹn tới tuần mà không làm được (⑩) | — | bỏ hẹn, ghi Hành trình, chuông người hẹn "Lỗi" + lý do (vd lớp đã kết thúc) — em vẫn ở Lưu trữ, không mất dữ liệu |
 
 Không mất thao tác nào. Panel Học lại bỏ vì hộp Quay lại học làm đủ việc của nó (về lớp cũ = Học tiếp; sang lớp mới = chọn lớp).
 
@@ -52,6 +57,10 @@ Không mất thao tác nào. Panel Học lại bỏ vì hộp Quay lại học l
   | Thêm học viên (Môn học cả lô) | như trên | như trên | giữ |
 - ⑧ **Lệch mockup L2** (`thiet-ke/` Lưu trữ vẽ nút "Tổng kết" mờ cho em chưa có khoá học): bỏ theo lời chủ SP 15/12 — nút tắt không làm được gì; ô Tổng kết để trống (ẩn ở 375) trong lưới ô cố định, các nút dòng khác không xô lệch.
 
+- ⑩ (chủ SP 15/12 đêm "Hộp Quay lại học LUÔN có Lớp + Tuần bắt đầu") — ảnh `bam13/1440-1…7`, `375-*`. Thứ tự trường: Cách quay lại → Lớp → Tuần bắt đầu → Thi tiếp → Kỹ năng học; một dòng kết quả nói lớp + tuần ("Vào lại BC FT 54 từ W4 DEC · …"), tuần sau thêm dòng "Tới tuần đó em vẫn ở Lưu trữ · sửa hoặc huỷ hẹn ở đây". Nút chính đổi chữ: Quay lại học / Hẹn quay lại / Lưu hẹn.
+- ⑩ Chữ lý do khi GV không chọn được Lộ trình mới: "Bạn không có quyền cho học viên này quay lại học" (sai — GV vẫn Học tiếp được) → "Lộ trình mới: chỉ quản lý, TVV, CX hoặc Admin chọn."
+- ⑩ Tốc độ + compute: GET `/students/:id/quay-lai` và danh sách Lưu trữ **0 câu thêm** (thêm cột vào câu sẵn có). Lưu hẹn = các câu kiểm của Quay lại học (chạy thử `chiKiem`, cuộn lại) + 2 câu ghi; quét hẹn đến hạn: 1 câu dùng chỉ mục `idx_student_hen_quay_lai` (LIMIT 20) gắn vào quét lệnh sẵn có. TỐC ĐỘ 95 đạt.
+
 ## [XM]
 1. **Em TD hoặc KT · lớp cũ đã kết thúc · Học tiếp** (rà #2939 ④: em KT cùng đường em TD — lộ trình dở chạy tiếp, không mở lại lớp cũ) = Quay lại học + Chuyển lớp: máy chủ chưa đảo được (main cũng vậy). Hộp nói rõ đường lui ngay trước khi lưu, khối "Khi lưu" chuyển nền vàng:
    "Không có Hoàn tác tự động — nhầm thì Chuyển lớp hoặc Tạm dừng lại ở hồ sơ HV". Lưu xong chỉ báo xong, không nút Hoàn tác.
@@ -61,3 +70,4 @@ Không mất thao tác nào. Panel Học lại bỏ vì hộp Quay lại học l
 4. MT đã quá hạn từ trước tuần dừng vẫn đứng yên (N198); MT chưa thi dời theo số tuần nghỉ.
 5. `coTheTamDung` (`classes/classes.ts:906`, `hocVienLop.ts:337`) chưa gộp vào cổng chung — ngoài phạm vi.
 6. ⑧ Lộ trình mới không điền Thi tiếp → lộ trình mới giữ dự kiến thi của lộ trình cũ (như Bước tiếp › Lộ trình mới); điền thì thay. Môn mặc định lấy từ lộ trình cũ khi lộ trình cũ là FT.
+7. ⑩ Hẹn quay lại không tự đổi khi lớp hẹn kết thúc / đổi lịch trước tuần hẹn: tới tuần máy kiểm lại, không làm được thì bỏ hẹn + chuông "Lỗi" cho người hẹn (không tự chọn lớp khác). Em KT có KQ thi thật chưa chọn bước vẫn đi "Tiếp ›" sang Bước tiếp (không ô Lớp / Tuần trong hộp — panel Bước tiếp có lớp + tuần riêng).

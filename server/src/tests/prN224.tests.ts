@@ -551,4 +551,83 @@ export async function runPrN224Tests(t: { check: any; assert: any; conn: any; P:
     const lech = sai.flatMap(([ten, o]) => { const e = cuon(() => thv.quayLaiHoc(P.admin, a.sid, { date: TODAY, ...o })); return e?.status === 400 ? [] : [`${ten}: ${e?.status ?? 'chạy được'} ${e?.message ?? ''}`]; });
     assert(lech.length === 0 && hs(a.sid).status === 'inactive', lech.join(' · '));
   }));
+
+  const dcfg: any = await import('../demoConfig.ts');
+  const { tuanChonDuoc } = await import('../../../shared/domain/index.ts');
+  const hen = (sid: number) => get('SELECT hen_quay_lai_tuan t, hen_quay_lai j FROM students WHERE id = ?', sid);
+  /** Chạy lượt hẹn như cron Thứ Hai `ngay` (ngày nghiệp vụ = `ngay`, trả lại sau). */
+  const chayHen = (ngay: string) => { const cu = dcfg.getConfig('demo_date'); try { dcfg.setConfig('demo_date', ngay); xoaNho(); return thv.chayHenQuayLai(ngay); } finally { dcfg.setConfig('demo_date', cu); xoaNho(); } };
+
+  check('N224-23 · ⑩ Quay lại học có Lớp + Tuần: tuần này = làm ngay (Hoàn tác như cũ); tuần sau = HẸN — em ở Lưu trữ, tới Thứ Hai đó lượt hẹn làm đúng lựa chọn với ngày đó; tuần sai → 400', () => thu(() => {
+    const [a] = emFt(1);
+    const [t1, t2] = tuanChonDuoc(TODAY);
+    const lop0 = lopDangHoc(a.sid);
+    students.setStudentStatus(P.admin, a.sid, 'inactive', addDays(TODAY, -7), 'N224 ⑩');
+    xoaNho();
+    const sai = [addDays(t1, 1), addDays(t1, -14), '2027-02-30', 'abc'].flatMap((tuan) => { const e = cuon(() => thv.quayLaiHoc(P.admin, a.sid, { cach: 'hoc_tiep', tuan })); return e?.status === 400 ? [] : [`${tuan}: ${e?.status ?? 'chạy được'}`]; });
+    assert(!sai.length, `tuần sai phải 400: ${sai.join(' · ')}`);
+    /* Tuần này (gửi rõ `tuan` = hôm nay) = như trước: đang học ngay, Hoàn tác về Lưu trữ. */
+    assert(cuon(() => {
+      thv.quayLaiHoc(P.admin, a.sid, { cach: 'hoc_tiep', tuan: TODAY });
+      assert(hs(a.sid).status === 'active' && lopDangHoc(a.sid) === lop0 && !hen(a.sid).t, 'tuần này: đang học ở lớp cũ, không hẹn');
+      xoaNho();
+      students.hoanTacQuayLai(P.admin, a.sid);
+      assert(hs(a.sid).status === 'inactive' && !!hs(a.sid).archived_at, 'tuần này: Hoàn tác về Lưu trữ');
+    }) === null, 'tuần này');
+    /* Tuần sau = hẹn: không đổi gì của em ngoài hẹn; GET trả hẹn để hộp mở lại đúng lựa chọn. */
+    const r = thv.quayLaiHoc(P.admin, a.sid, { cach: 'hoc_tiep', tuan: t1, thiTiep: null });
+    xoaNho();
+    const tt = thv.thongTinQuayLai(P.admin, a.sid);
+    assert(r.hen === t1 && hs(a.sid).status === 'inactive' && !!hs(a.sid).archived_at && hen(a.sid).t === t1, `hẹn: ${JSON.stringify([r, hs(a.sid), hen(a.sid).t])}`);
+    assert(tt.hen?.tuan === t1 && tt.hen.cach === 'hoc_tiep' && !tt.hen.lopMoiId, `GET hẹn: ${JSON.stringify(tt.hen)}`);
+    assert(danhSachLuuTru(P.admin).hocVien.find((x: any) => x.id === a.sid)?.henQuayLai === t1, 'Lưu trữ: dòng em có hẹn');
+    assert(chayHen(addDays(t1, -1)) === 0 && hs(a.sid).status === 'inactive', 'chưa tới tuần: không làm');
+    assert(chayHen(t1) === 1, 'tới tuần: phải làm 1 em');
+    const resume = get(`SELECT MAX(event_date) d FROM journey_events WHERE student_id = ? AND event_type = 'resume'`, a.sid).d;
+    assert(hs(a.sid).status === 'active' && !hs(a.sid).archived_at && lopDangHoc(a.sid) === lop0 && resume === t1, `tới tuần: đang học lớp cũ từ ${t1}, thấy ${JSON.stringify([hs(a.sid), resume])}`);
+    assert(!hen(a.sid).t && !hen(a.sid).j && chayHen(t2) === 0, 'trigger bỏ hẹn; chạy lại không làm gì');
+  }));
+
+  check('N224-24 · ⑩ sửa / Huỷ hẹn / Hoàn tác: lưu lại = sửa (Hoàn tác về hẹn trước), Huỷ một bấm (Hoàn tác khôi phục), học lại bằng đường khác → trigger bỏ hẹn', () => thu(() => {
+    const [a] = emFt(1);
+    const [t1, t2] = tuanChonDuoc(TODAY);
+    students.setStudentStatus(P.admin, a.sid, 'finished', addDays(TODAY, -7), 'N224 ⑩');
+    xoaNho();
+    thv.quayLaiHoc(P.admin, a.sid, { cach: 'hoc_tiep', tuan: t1 });
+    thv.quayLaiHoc(P.admin, a.sid, { cach: 'lo_trinh_moi', tuan: t2 });
+    const j = JSON.parse(hen(a.sid).j);
+    assert(hen(a.sid).t === t2 && j.vao.cach === 'lo_trinh_moi' && j.truoc?.tuan === t1, `sửa hẹn: ${hen(a.sid).j}`);
+    assert(thv.suaHenQuayLai(P.admin, a.sid, 'hoan_tac').hen === t1 && JSON.parse(hen(a.sid).j).vao.cach === 'hoc_tiep', 'Hoàn tác lần sửa → hẹn trước');
+    assert(thv.suaHenQuayLai(P.admin, a.sid, 'huy').hen === null && !hen(a.sid).t && !!hen(a.sid).j, 'Huỷ: bỏ tuần, giữ lựa chọn cho Hoàn tác');
+    assert(chayHen(t1) === 0 && hs(a.sid).status === 'finished', 'đã huỷ: tới tuần không làm');
+    assert(thv.suaHenQuayLai(P.admin, a.sid, 'khoi_phuc').hen === t1 && hen(a.sid).t === t1, 'Hoàn tác Huỷ → hẹn lại');
+    assert(cuon(() => thv.suaHenQuayLai(P.admin, a.sid, 'xoa'))?.status === 400, 'lam lạ → 400');
+    /* Quay lại ngay (tuần này) khi đang có hẹn → em đang học, trigger bỏ hẹn. */
+    thv.quayLaiHoc(P.admin, a.sid, { cach: 'hoc_tiep' });
+    assert(hs(a.sid).status === 'active' && !hen(a.sid).t && !hen(a.sid).j, 'học ngay → hẹn bỏ');
+    assert(cuon(() => thv.suaHenQuayLai(P.admin, a.sid, 'huy'))?.status === 400, 'không còn hẹn → 400');
+  }));
+
+  check('N224-25 · ⑩ ô Lớp: lớp cũ gửi lên = không đổi lớp; lớp khác chỉ nhóm xử lý (GVCN 403), phải trong danh sách lớp đang mở; hẹn lớp khác mà lớp đó đóng trước tuần → bỏ hẹn, em ở Lưu trữ, báo người hẹn', () => thu(() => {
+    const [a] = emFt(1);
+    const [t1] = tuanChonDuoc(TODAY);
+    const lop0 = lopDangHoc(a.sid);
+    students.setStudentStatus(P.admin, a.sid, 'inactive', addDays(TODAY, -7), 'N224 ⑩');
+    xoaNho();
+    const tt = thv.thongTinQuayLai(P.admin, a.sid);
+    const khac = tt.lop.find((l: any) => l.ft && l.id !== lop0) ?? tt.lop.find((l: any) => l.id !== lop0);
+    assert(tt.doiLop && !tt.chonLop && khac, `GET QT: ${JSON.stringify([tt.doiLop, tt.chonLop, tt.lop.length])}`);
+    const gv = thv.thongTinQuayLai(P.coreTeacher, a.sid);
+    assert(!gv.doiLop && gv.lop.length === 0, `GET GVCN: không danh sách lớp ${JSON.stringify([gv.doiLop, gv.lop.length])}`);
+    assert(cuon(() => thv.quayLaiHoc(P.coreTeacher, a.sid, { cach: 'hoc_tiep', lopMoiId: khac.id }))?.status === 403, 'GVCN lớp khác → 403');
+    assert(cuon(() => thv.quayLaiHoc(P.admin, a.sid, { cach: 'hoc_tiep', lopMoiId: 999999 }))?.status === 400, 'lớp ngoài danh sách → 400');
+    assert(cuon(() => { thv.quayLaiHoc(P.admin, a.sid, { cach: 'hoc_tiep', lopMoiId: lop0 }); assert(lopDangHoc(a.sid) === lop0, 'lớp cũ'); }) === null, 'gửi lớp cũ = không đổi lớp');
+    assert(cuon(() => { thv.quayLaiHoc(P.admin, a.sid, { cach: 'hoc_tiep', lopMoiId: khac.id, mucTieu: 6.5 }); assert(hs(a.sid).status === 'active' && lopDangHoc(a.sid) === khac.id, 'phải học lớp mới'); }) === null, 'QT lớp khác tuần này');
+    /* Hẹn lớp khác; lớp đó kết thúc trước tuần → lượt hẹn không làm được: bỏ hẹn, em ở nguyên Lưu trữ, chuông cho người hẹn. */
+    thv.quayLaiHoc(P.admin, a.sid, { cach: 'hoc_tiep', lopMoiId: khac.id, mucTieu: 6.5, tuan: t1 });
+    assert(JSON.parse(hen(a.sid).j).vao.lopMoiId === khac.id, 'hẹn giữ lớp đến');
+    conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(TODAY, khac.id);
+    assert(chayHen(t1) === 0 && hs(a.sid).status === 'inactive' && !hen(a.sid).t, `lỗi hẹn: ${JSON.stringify([hs(a.sid), hen(a.sid).t])}`);
+    assert(get(`SELECT COUNT(*) n FROM notifications WHERE kind = 'hen_quay_lai_loi' AND entity_id = ? AND user_id = ?`, a.sid, P.admin.userId).n === 1, 'chuông cho người hẹn');
+  }));
 }

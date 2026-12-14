@@ -37,6 +37,8 @@ export type HocVienLuuTru = {
   cycleIdCuoi: number | null;
   /** N224 ⑦ (bấm nhầm): nút "Hoàn tác" cố định — việc vào Lưu trữ còn đảo được + người xem được hoàn tác (`loaiHoanTac` · `quyenHoanTac`); không → null. */
   hoanTac: LoaiHoanTac | null;
+  /** N224 ⑩: hẹn Quay lại học tới tuần (Thứ Hai) — chữ "Hẹn quay lại · W3 DEC" dưới trạng thái; null = không hẹn. Cột của câu đọc sẵn (0 câu thêm). */
+  henQuayLai: string | null;
 };
 
 /** GET /hoc-vien-lop/luu-tru — cùng phạm vi lớp với `/hoc-vien-lop` chính (ATTEMPT_VIEW); HV theo đúng luật STUDENT_VIEW. */
@@ -88,7 +90,7 @@ export function danhSachLuuTru(p: Principal, f: { branchId?: number | null; q?: 
     paramsHv.push(`%${q}%`, `%${q.toLowerCase()}%`, `%${q.toUpperCase()}%`);
   }
   const archived = conn
-    .prepare(`SELECT s.id, s.student_code, s.full_name, s.archived_at, s.status, s.branch_id, (SELECT b.name FROM branches b WHERE b.id = s.branch_id) AS branch_name,
+    .prepare(`SELECT s.id, s.student_code, s.full_name, s.archived_at, s.status, s.branch_id, s.hen_quay_lai_tuan, (SELECT b.name FROM branches b WHERE b.id = s.branch_id) AS branch_name,
        (SELECT cy.route FROM learning_cycles cy WHERE cy.student_id = s.id ORDER BY cy.seq DESC LIMIT 1) AS route,
        (SELECT cy.route_ten FROM learning_cycles cy WHERE cy.student_id = s.id ORDER BY cy.seq DESC LIMIT 1) AS route_ten,
        ${VIEC_CUOI_SQL('s.id')} AS viec_tt_cuoi
@@ -135,6 +137,7 @@ export function danhSachLuuTru(p: Principal, f: { branchId?: number | null; q?: 
         chiNhanh: lopCuoiCua.get(s.id)?.branchName ?? s.branch_name ?? null, branchId: lopCuoiCua.get(s.id)?.branch_id ?? s.branch_id ?? null,
         archivedAt: s.archived_at,
         trangThai: s.status === 'inactive' ? 'tam-dung' as const : 'ket-thuc' as const,
+        henQuayLai: (s.hen_quay_lai_tuan ?? null) as string | null,
         loTrinh: tenRoute(s),
         /* N224 ⑥: như nhau với em TD / KT (cùng cờ hồ sơ). ④: lớp cũ đã kết thúc (hoặc chưa có lớp) → phải chọn lớp — chỉ nhóm xử lý; GV không thấy nút. */
         coTheQuayLai: quyenTrangThai(p, s.id) && (lopCuoiCua.get(s.id)?.dong === false || nhomXuLy(p, s.id)),

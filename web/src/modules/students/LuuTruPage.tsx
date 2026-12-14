@@ -16,7 +16,8 @@ import { OChon, ThanhChonNhieu, useChonNhieu } from './chonNhieuHocVien.tsx';
 import { useQuayLaiHoc } from './QuayLaiHoc.tsx';
 import { danhDauXong, quayLaiLo, type KetQuaEm } from './quayLaiLo.ts';
 import { NHAN_HOAN_TAC, hoanTacTrangThai, type LoaiHoanTac } from './hangLoatEm.ts';
-import { NHAN_VIEC_QUAN_LY, NHOM_VIEC, NHOM_VIEC_LABEL, duongHoSoHocVien, ngay, type NhomViec } from '@shared/domain/index.ts';
+import { NHAN_VIEC_QUAN_LY, NHOM_VIEC, NHOM_VIEC_LABEL, duongHoSoHocVien, ngay, tuanLich, type NhomViec } from '@shared/domain/index.ts';
+import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { BangNhom } from '../congViec/BangNhom.tsx';
 import { DanhSachLuuTru } from '../congViec/DanhSachViec.tsx';
@@ -44,6 +45,8 @@ type HocVienLuuTru = {
   coTheSuaThongTin: boolean;
   /** N224 ⑦: nút "Hoàn tác" cố định — việc vào Lưu trữ còn đảo được + người xem được hoàn tác (máy chủ `hoanTacDuoc`). */
   hoanTac: LoaiHoanTac | null;
+  /** N224 ⑩: hẹn Quay lại học tới tuần (Thứ Hai) — chữ dưới trạng thái; sửa / huỷ ở nút Quay lại học. */
+  henQuayLai?: string | null;
 };
 type DuLieuLuuTru = { lop: LopLuuTru[]; hocVien: HocVienLuuTru[]; phamVi: { chiNhanh: number | null } };
 
@@ -61,6 +64,7 @@ const laDai = (h: object): h is DaiNhom => 'dai' in h;
 export default function LuuTruPage() {
   const navigate = useNavigate();
   const toast = useToast();
+  const { homNay } = useNgayNghiepVu();
   const [params, setParams] = useSearchParams();
   const tab: TabLuuTru = (['hv', 'xoa', 'viec'] as const).find((k) => k === params.get('tab')) ?? 'lop';
   const cnUrl = params.get('cn') ?? params.get('branchId');
@@ -266,7 +270,10 @@ export default function LuuTruPage() {
       )}
     </span>
   );
-  const ttHv = (s: HocVienLuuTru) => <Nhan tone={s.trangThai === 'tam-dung' ? 'doing' : 'soon'}>{s.trangThai === 'tam-dung' ? t('Tạm dừng · Có thể quay lại') : t('Kết thúc học')}</Nhan>;
+  const ttHv = (s: HocVienLuuTru) => s.henQuayLai ? (
+    <span className="inline-flex flex-col items-start gap-1">{ttNhan(s)}<span className="whitespace-nowrap text-xs text-slate-300">{t('Hẹn quay lại · {tuan}', { tuan: tuanLich(s.henQuayLai, homNay) })}</span></span>
+  ) : ttNhan(s);
+  const ttNhan = (s: HocVienLuuTru) => <Nhan tone={s.trangThai === 'tam-dung' ? 'doing' : 'soon'}>{s.trangThai === 'tam-dung' ? t('Tạm dừng · Có thể quay lại') : t('Kết thúc học')}</Nhan>;
   const tenHv = (s: HocVienLuuTru) => (
     <span className="inline-flex min-w-0 items-center gap-2.5">
       {chon.bat && s.coTheQuayLai && <OChon chon={chon} id={s.id} ten={s.fullName} />}

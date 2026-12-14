@@ -3682,6 +3682,11 @@ api.post('/students/:id/quay-lai', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return trangThaiHvSvc.quayLaiHoc(principalOf(req), pInt(req, 'id'), req.body ?? {});
 }));
+/** N224 ⑩: hẹn Quay lại học tới tuần { lam: 'huy' | 'khoi_phuc' | 'hoan_tac' } — Huỷ hẹn / Hoàn tác (sửa hẹn = POST /quay-lai lại). */
+api.post('/students/:id/hen-quay-lai', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return trangThaiHvSvc.suaHenQuayLai(principalOf(req), pInt(req, 'id'), req.body?.lam);
+}));
 /** #8 (G4-14): Hoàn tác "Ngay hôm nay" { dao } — em về lớp cũ y như trước lần chuyển; có thay đổi sau đó → 409. */
 api.post('/students/:id/hoan-tac-chuyen-ngay', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();

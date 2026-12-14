@@ -147,6 +147,7 @@ const LOAI_TIN: Record<string, string> = {
   transfer_in: t('Chuyển lớp'), sap_nhan: t('Chuyển lớp'), huy_lenh: t('Chuyển lớp'), lenh_loi: t('Chuyển lớp'),
   ban_giao: t('Bàn giao'), ban_giao_gv: t('Bàn giao'),
   doi_lich_thuong: t('Lịch Test'), tu_doi_lich: t('Lịch Test'), doi_lich_mt: t('Lịch Test'), doi_lich_lop: t('Lịch lớp'), hv_moi: t('Học viên'), doi_tvv: t('Học viên'), ket_thuc_lop: t('Lịch lớp'), ket_thuc_hoc: t('Học viên'),
+  hen_quay_lai_loi: t('Học viên'),   // N224 ⑩: hẹn Quay lại học tới tuần không làm được
   phan_cong_gvcn: t('Phân công'), phan_cong_moi: t('Phân công'), phan_cong_loi: t('Phân công'),
   case_dong_gv: 'Case', bo_tro_mien_phi: 'Case', case_giao: 'Case', sos: 'SOS', sos_new: 'SOS', yt_da_duyet: t('Ý thức'), discipline_de_biet: t('Ý thức'), buoc_tiep_loi: t('Lộ trình'),
   bc_ph_du: t('Báo cáo PH'),   // LG-3: Admin — lớp × đợt đủ báo cáo PH
@@ -174,7 +175,7 @@ export function tachTin(n: { kind: string | null; title: string }): { kq: KetQua
     }
   }
   if (n.kind === 'duyet_tu_duyet' && tieuDe.startsWith('Head tự duyệt · ')) return { kq: { tone: 'trung', chu: t('Tự duyệt') }, chu: tieuDe.slice('Head tự duyệt · '.length) };
-  if (n.kind === 'lenh_loi' || n.kind === 'phan_cong_loi' || n.kind === 'buoc_tiep_loi') return { kq: { tone: 'bad', chu: t('Lỗi') }, chu: tieuDe };
+  if (n.kind === 'lenh_loi' || n.kind === 'phan_cong_loi' || n.kind === 'buoc_tiep_loi' || n.kind === 'hen_quay_lai_loi') return { kq: { tone: 'bad', chu: t('Lỗi') }, chu: tieuDe };
   return { kq: null, chu: tieuDe };
 }
 

@@ -6,11 +6,13 @@ import { ChonLop } from '../../ui/ChonLop.tsx';
 import { NutChon } from '../../ui/ui.tsx';
 import { NutMon } from '../../ui/NutMon.tsx';
 import { useToast } from '../../ui/Toast.tsx';
+import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
+import { OTuanBatDau } from '../classes/chuyenLopChung.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { OTarget } from './OTarget.tsx';
 import { OThiTiep } from './PanelLoTrinhMoi.tsx';
-import { ROUTE_KHAC, ROUTE_LO_TRINH_MOI, ROUTE_NAME, canHoiTarget, docOTarget, type MucTieuLenh } from '@shared/domain/index.ts';
+import { ROUTE_KHAC, ROUTE_LO_TRINH_MOI, ROUTE_NAME, canHoiTarget, docOTarget, tuanChonDuoc, tuanLich, type MucTieuLenh } from '@shared/domain/index.ts';
 
 type LopDich = { id: number; code: string; ft: boolean; route: string | null; tenChuongTrinh: string | null; branchCode: string; siSo?: number;
   /** N224 ⑦: lớp FT khi em từ lớp thường — Target sẵn có (null → hỏi ô Target). */ targetSan?: MucTieuLenh | null };
@@ -26,6 +28,9 @@ type ThongTin = {
   /** N224 ⑥: từng cách làm được không (cùng cổng POST) + lý do khi không. */
   hocTiep: { duoc: boolean; lyDo: string | null }; loTrinhMoi: { duoc: boolean; lyDo: string | null };
   duoc: boolean; lyDo: string | null;
+  /** N224 ⑩: nhóm xử lý — ô Lớp chọn được lớp khác (Quay lại học + Chuyển lớp); không → chỉ lớp cũ. */ doiLop?: boolean;
+  /** N224 ⑩: hẹn đang chờ (tuần sau) — hộp mở lại đúng lựa chọn đã hẹn. */
+  hen?: { tuan: string; cach: Cach; lopMoiId?: number; mucTieu?: number | string | null; thiTiep?: string | null; monDangKy?: string[] | null; route?: string; routeTen?: string } | null;
 };
 type Em = { id: number; ten: string; lop?: string | null };
 
@@ -33,6 +38,9 @@ const LAM_MOI = ['/students', '/classes', '/hoc-vien-lop', '/cases', '/my-work',
 const lamMoi = () => LAM_MOI.forEach((k) => invalidate(k));
 const phuLop = (l: LopDich) => [l.ft ? `FT ${l.route ?? ''}`.trim() : l.tenChuongTrinh, l.branchCode, l.siSo != null ? t('{n} HV', { n: l.siSo }) : null].filter(Boolean).join(' · ');
 const NHAN_CACH = { hoc_tiep: 'Học tiếp', lo_trinh_moi: 'Lộ trình mới' } as const satisfies Record<Cach, string>;
+/** Đường Hoàn tác của từng kiểu lưu (⑩: hẹn có Hoàn tác riêng — về hẹn trước / khôi phục hẹn đã huỷ). */
+const HOAN_TAC = { 'quay-lai': ['hoan-tac-quay-lai', {}], hen: ['hen-quay-lai', { lam: 'hoan_tac' }], 'huy-hen': ['hen-quay-lai', { lam: 'khoi_phuc' }] } as const;
+type HoanTac = keyof typeof HOAN_TAC;
 
 /**
  * QUAY LẠI HỌC (P7 SV-LO-TRINH, N11 · N224 ⑥ chủ SP 15/12): MỘT nút, MỘT hộp cho em Tạm dừng lẫn em Kết thúc học, ở trang Lưu trữ, hồ sơ và ⋯ — đúng HAI cách:
@@ -61,12 +69,12 @@ export function useQuayLaiHoc(onDone: () => void): { mo: (em: Em) => Promise<voi
       setMo({ em, tt });
     } catch (e: any) { toast.push('error', e.message); } finally { setDangMo(null); }
   };
-  /** Lưu xong ở hộp → đóng hộp, làm mới, Hoàn tác 10 s (một đường máy chủ cho mọi cách; trừ Quay lại học + Chuyển lớp — `coHoanTac` false). */
-  const daLuu = (em: Em, chu: string, coHoanTac: boolean) => {
+  /** Lưu xong ở hộp → đóng hộp, làm mới, Hoàn tác 10 s: quay lại ngay (trừ Quay lại học + Chuyển lớp — null) · lưu hẹn · Huỷ hẹn (⑩). */
+  const daLuu = (em: Em, chu: string, hoanTac: HoanTac | null) => {
     xong();
-    if (!coHoanTac) { toast.push('ok', chu); return; }
+    if (!hoanTac) { toast.push('ok', chu); return; }
     toast.hoanTac(chu, async () => {
-      try { await api.post(`/students/${em.id}/hoan-tac-quay-lai`, {}); } catch (e: any) { toast.push('error', e.message); return; }
+      try { await api.post(`/students/${em.id}/${HOAN_TAC[hoanTac][0]}`, HOAN_TAC[hoanTac][1]); } catch (e: any) { toast.push('error', e.message); return; }
       lamMoi(); onDone(); toast.push('ok', t('Đã hoàn tác'));
     }, { key: `quay-lai:${em.id}` });
   };
@@ -75,7 +83,7 @@ export function useQuayLaiHoc(onDone: () => void): { mo: (em: Em) => Promise<voi
     : mo.buocTiep && mo.tt.cycleId ? (
       <PanelBuocTiep cycleId={mo.tt.cycleId} hocVien={{ id: mo.em.id, ten: mo.em.ten }} lop={mo.em.lop ?? mo.tt.lopCu?.code ?? null} chonSan={mo.buocTiep}
         onClose={() => setMo(null)} onDone={() => { lamMoi(); onDone(); }} />
-    ) : <HopQuayLai em={mo.em} tt={mo.tt} onClose={() => setMo(null)} onDaLuu={(chu, coHoanTac) => daLuu(mo.em, chu, coHoanTac)} onBuocTiep={(c) => setMo({ ...mo, buocTiep: c })} />;
+    ) : <HopQuayLai em={mo.em} tt={mo.tt} onClose={() => setMo(null)} onDaLuu={(chu, hoanTac) => daLuu(mo.em, chu, hoanTac)} onBuocTiep={(c) => setMo({ ...mo, buocTiep: c })} />;
   return { mo: batDau, dangMo, panels };
 }
 
@@ -88,36 +96,47 @@ export function QuayLaiTuMenu({ em, onClose, onDone }: { em: Em; onClose: () => 
   return <>{q.panels}</>;
 }
 
-/** Hộp Quay lại học: Học tiếp / Lộ trình mới (cách không làm được tắt, rê chuột thấy lý do) + chọn lớp khi lớp cũ đã kết thúc. Lỗi giữ lựa chọn + Thử lại. */
-function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: ThongTin; onClose: () => void; onDaLuu: (chu: string, coHoanTac: boolean) => void; onBuocTiep: (c: Cach) => void }) {
-  const [cach, setCach] = useState<Cach>(tt.hocTiep.duoc ? 'hoc_tiep' : 'lo_trinh_moi');
-  const [lopId, setLopId] = useState<number | null>(tt.goiYId);
+/**
+ * Hộp Quay lại học: Học tiếp / Lộ trình mới (cách không làm được tắt, lý do thành chữ) · Lớp · Tuần bắt đầu. Lỗi giữ lựa chọn + Thử lại.
+ * N224 ⑩ (chủ SP 15/12 đêm): Lớp + Tuần LUÔN có — lớp mặc định = lớp cũ còn mở, không thì lớp gợi ý; lớp khác = Quay lại học + Chuyển lớp (nhóm xử lý).
+ * Tuần mặc định = tuần này (làm ngay); tuần sau = HẸN — em ở Lưu trữ tới tuần đó, mở lại hộp để sửa / Huỷ hẹn.
+ */
+function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: ThongTin; onClose: () => void; onDaLuu: (chu: string, hoanTac: HoanTac | null) => void; onBuocTiep: (c: Cach) => void }) {
+  const h = tt.hen ?? null;
+  const [cach, setCach] = useState<Cach>(h?.cach ?? (tt.hocTiep.duoc ? 'hoc_tiep' : 'lo_trinh_moi'));
+  const lopCuMo = !tt.chonLop && tt.lopCu ? tt.lopCu : null;
+  const [lopId, setLopId] = useState<number | null>(h?.lopMoiId ?? (tt.chonLop ? tt.goiYId : lopCuMo?.id ?? null));
+  const { homNay } = useNgayNghiepVu();
+  const [tuan, setTuan] = useState(h?.tuan ?? homNay);
+  const ngay = tuan === homNay;
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
-  const lop = tt.chonLop ? tt.lop.find((l) => l.id === lopId) ?? null : null;
-  const tenLop = lop?.code ?? tt.lopCu?.code ?? '';
+  /** Lớp ĐẾN khi khác lớp cũ (null = về lớp cũ). */
+  const lop = tt.lop.find((l) => l.id === lopId) ?? null;
+  const tenLop = lop?.code ?? (tt.chonLop ? '' : tt.lopCu?.code ?? '');
   const goiY = tt.lop.find((l) => l.id === tt.goiYId);
-  /* Lớp gợi ý (cùng chương trình, cùng chi nhánh) lên đầu danh sách. */
-  const ds = [...(goiY ? [goiY] : []), ...tt.lop.filter((l) => l.id !== tt.goiYId)].map((l) => ({ id: l.id, ma: l.code, phu: phuLop(l) }));
+  /* Lớp cũ còn mở lên đầu, rồi lớp gợi ý (cùng chương trình, cùng chi nhánh). */
+  const ds = [...(lopCuMo ? [{ id: lopCuMo.id, ma: lopCuMo.code, phu: t('Lớp cũ') }] : []),
+    ...[...(goiY ? [goiY] : []), ...tt.lop.filter((l) => l.id !== tt.goiYId)].map((l) => ({ id: l.id, ma: l.code, phu: phuLop(l) }))];
   /* N224 ⑦ (bấm nhầm): lớp thường → lớp FT mà em chưa có Target → hỏi Target ngay trong hộp (như Chuyển lớp); có sẵn thì máy chủ dùng Target đó. */
-  const [mucTieu, setMucTieu] = useState('');
+  const [mucTieu, setMucTieu] = useState(h?.mucTieu != null ? String(h.mucTieu) : '');
   const hoiTarget = !!lop && canHoiTarget(!!tt.nguonFt, lop.ft, lop.targetSan ?? null);
   const oTarget = hoiTarget ? docOTarget(mucTieu) : null;
   const [daBam, setDaBam] = useState(false);
   const thieuLop = tt.chonLop && !lopId;
   /* N224 ⑧ (chủ SP 15/12): như Học tiếp ở Bước tiếp — Thi tiếp (ngày / tháng, trống = giữ lịch) + Kỹ năng học; Lộ trình mới thêm Lộ trình LT1 · LT2 · RF · Khác (+ Tên).
      Lộ trình + môn chỉ khi lộ trình FT (Học tiếp: lộ trình dở; Lộ trình mới: lớp đích). */
-  const [thi, setThi] = useState('');
-  const [mon, setMon] = useState<string[] | null | undefined>(undefined);
-  const [route, setRoute] = useState(tt.loTrinhCuoi?.routeGoiY ?? 'LT1');
-  const [ten, setTen] = useState('');
+  const [thi, setThi] = useState(h?.thiTiep ?? '');
+  const [mon, setMon] = useState<string[] | null | undefined>(h?.monDangKy);
+  const [route, setRoute] = useState(h?.route ?? tt.loTrinhCuoi?.routeGoiY ?? 'LT1');
+  const [ten, setTen] = useState(h?.routeTen ?? '');
   const moi = cach === 'lo_trinh_moi';
-  const ft = moi ? (tt.chonLop ? !!lop?.ft : !!tt.nguonFt) : tt.loTrinhCuoi?.route != null;
+  const ft = moi ? (lop ? lop.ft : !tt.chonLop && !!tt.nguonFt) : tt.loTrinhCuoi?.route != null;
   const khac = moi && ft && route === ROUTE_KHAC;
   const loiTen = khac && !ten.trim() ? t('Ghi tên lộ trình "Khác".') : null;
   const loiMon = ft && mon?.length === 0 ? t('Chọn ít nhất một môn.') : null;
   /* Em Tạm dừng · lớp cũ đã kết thúc · Học tiếp = Quay lại học + Chuyển lớp: máy chủ chưa đảo được → không Hoàn tác, nói đường lui thật ngay trong hộp. */
-  const khongHoanTac = tt.chonLop && cach === 'hoc_tiep';   // em TD và em KT như nhau (rà #2939 ④)
+  const khongHoanTac = !!lop && cach === 'hoc_tiep' && ngay;   // em TD và em KT như nhau (rà #2939 ④); hẹn thì Hoàn tác lần hẹn
   const luu = async () => {
     if (busy || thieuLop) return;
     if (tt.cycleId) { onBuocTiep(cach); return; }
@@ -126,32 +145,45 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
     setBusy(true); setLoi(null);
     try {
       await api.post(`/students/${em.id}/quay-lai`, {
-        cach, ...(tt.chonLop ? { lopMoiId: lopId } : {}), ...(oTarget?.giaTri !== undefined ? { mucTieu: oTarget.giaTri } : {}),
+        cach, tuan, ...(lop ? { lopMoiId: lop.id } : {}), ...(oTarget?.giaTri !== undefined ? { mucTieu: oTarget.giaTri } : {}),
         ...(thi ? { thiTiep: thi } : {}), ...(ft && mon !== undefined ? { monDangKy: mon } : {}), ...(moi && ft ? { route, ...(khac ? { routeTen: ten.trim() } : {}) } : {}),
       });
-      onDaLuu(t('{ten} quay lại học ở {lop} · {cach}', { ten: em.ten, lop: tenLop, cach: t(NHAN_CACH[cach]) }), !khongHoanTac);
+      if (ngay) onDaLuu(t('{ten} quay lại học ở {lop} · {cach}', { ten: em.ten, lop: tenLop, cach: t(NHAN_CACH[cach]) }), khongHoanTac ? null : 'quay-lai');
+      else onDaLuu(t('Đã hẹn {ten} quay lại {lop} từ {tuan}', { ten: em.ten, lop: tenLop, tuan: tuanLich(tuan, homNay) }), 'hen');
+    } catch (e: any) { setLoi(e?.message ?? t('Mất kết nối')); setBusy(false); }
+  };
+  /* ⑩: Huỷ hẹn — một bấm + Hoàn tác (khôi phục đúng hẹn). */
+  const huyHen = async () => {
+    if (busy) return;
+    setBusy(true); setLoi(null);
+    try {
+      await api.post(`/students/${em.id}/hen-quay-lai`, { lam: 'huy' });
+      onDaLuu(t('Đã huỷ hẹn quay lại học · {ten}', { ten: em.ten }), 'huy-hen');
     } catch (e: any) { setLoi(e?.message ?? t('Mất kết nối')); setBusy(false); }
   };
   /* N224 ⑨ (chủ SP 15/12 đêm "quá nhiều text"): MỘT dòng kết quả thay khối "Khi lưu, web sẽ" — chỗ học + khác biệt của cách đã chọn (chủ SP 15/12: Học tiếp
      đẩy tiếp MT còn lại, giữ vi phạm; Lộ trình mới reset). Chưa chọn lớp → chưa nói. */
+  const khi = ngay ? t('tuần này') : t('từ {tuan}', { tuan: tuanLich(tuan, homNay) });
   const ketQua = tt.cycleId || !tenLop ? null : cach === 'hoc_tiep'
-    ? t('Vào lại {lop} tuần này · đẩy tiếp MT · giữ bậc vi phạm', { lop: tenLop })
-    : t('Vào lại {lop} tuần này · bậc vi phạm về 0', { lop: tenLop });
+    ? t('Vào lại {lop} {khi} · đẩy tiếp MT · giữ bậc vi phạm', { lop: tenLop, khi })
+    : t('Vào lại {lop} {khi} · bậc vi phạm về 0', { lop: tenLop, khi });
   return (
     <Modal open onClose={busy ? () => {} : onClose} width="max-w-md"
       title={<span className="flex flex-col"><span>{t('Quay lại học · {ten}', { ten: em.ten })}</span>
         {tt.lopCu && <span className="text-xs font-normal text-slate-400">{tt.lopCu.daKetThuc ? t('{lop} đã kết thúc', { lop: tt.lopCu.code }) : tt.lopCu.code}</span>}</span>}
       footer={(
         <>
-          {busy && <span className="mr-auto text-[13px] font-semibold text-[color:var(--accent)]" role="status">{t('Đang lưu…')}</span>}
+          {busy ? <span className="mr-auto text-[13px] font-semibold text-[color:var(--accent)]" role="status">{t('Đang lưu…')}</span>
+            : h && <button type="button" className="btn mr-auto min-h-[44px] sm:min-h-0" onClick={() => void huyHen()}>{t('Huỷ hẹn')}</button>}
           <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={onClose} disabled={busy}>{t('Đóng')}</button>
           <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => void luu()} disabled={busy || thieuLop}>
-            {tt.cycleId ? t('Tiếp ›') : loi ? t('Thử lại') : t('Quay lại học')}
+            {tt.cycleId ? t('Tiếp ›') : loi ? t('Thử lại') : ngay ? t('Quay lại học') : h ? t('Lưu hẹn') : t('Hẹn quay lại')}
           </button>
         </>
       )}>
-      {/* N224 ⑨: mỗi trường một nhãn (`Truong`), một cột, cách đều 16 px — Cách → Lớp / Target → Lộ trình → Thi tiếp → Kỹ năng học; dòng kết quả tách bằng vạch. */}
+      {/* N224 ⑨ · ⑩: mỗi trường một nhãn (`Truong`), một cột, cách đều 16 px — Cách → Lớp / Target → Tuần bắt đầu → Lộ trình → Thi tiếp → Kỹ năng học; dòng kết quả tách bằng vạch. */}
       <div className="space-y-4">
+        {h && <p className="m-0 text-sm font-semibold text-slate-100">{t('Đã hẹn quay lại {lop} từ {tuan}', { lop: tt.lop.find((l) => l.id === h.lopMoiId)?.code ?? tt.lopCu?.code ?? '', tuan: tuanLich(h.tuan, homNay) })}</p>}
         <Truong nhan={t('Cách quay lại')} as="div">
           <div role="radiogroup" aria-label={t('Cách quay lại')} className="grid grid-cols-2 gap-2">
             {(['hoc_tiep', 'lo_trinh_moi'] as const).map((k) => {
@@ -162,14 +194,20 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
           {/* Cách bị tắt: lý do hiện thành chữ (màn 375 không rê chuột được). */}
           {[tt.hocTiep, tt.loTrinhMoi].filter((c) => c.lyDo).map((c) => <p key={c.lyDo} className="m-0 mt-1.5 text-xs text-slate-400">{dich(c.lyDo!)}</p>)}
         </Truong>
-        {tt.chonLop && (
+        {!tt.cycleId && (
           <Truong nhan={t('Lớp')} as="div">
-            <ChonLop ds={ds} value={lopId} onChange={setLopId} ariaLabel={t('Lớp')} />
+            {ds.length > 1 || tt.chonLop ? <ChonLop ds={ds} value={lopId} onChange={setLopId} ariaLabel={t('Lớp')} />
+              : <p className="m-0 text-sm font-semibold text-slate-100">{tenLop}</p>}
           </Truong>
         )}
         {hoiTarget && (
           <Truong nhan="Target" as="div" batBuoc loi={daBam && oTarget?.loi ? dich(oTarget.loi) : undefined}>
             <OTarget value={mucTieu} onChange={setMucTieu} ariaLabel="Target" disabled={busy} oProps={{ id: 'o-target-quay-lai', 'aria-invalid': daBam && !!oTarget?.loi }} />
+          </Truong>
+        )}
+        {!tt.cycleId && (
+          <Truong nhan={t('Tuần bắt đầu')} as="div">
+            <OTuanBatDau tuanChon={tuanChonDuoc(homNay)} tuan={tuan} setTuan={setTuan} homNay={homNay} oProps={{}} />
           </Truong>
         )}
         {!tt.cycleId && moi && ft && (
@@ -197,6 +235,7 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
         {(ketQua || khongHoanTac) && (
           <div className="space-y-1 border-t border-[color:var(--line)] pt-3 text-sm">
             {ketQua && <p className="m-0 text-slate-200">{ketQua}</p>}
+            {!ngay && ketQua && <p className="m-0 text-slate-400">{t('Tới tuần đó em vẫn ở Lưu trữ · sửa hoặc huỷ hẹn ở đây')}</p>}
             {khongHoanTac && <p className="m-0 text-soon">{t('Không có Hoàn tác tự động — nhầm thì Chuyển lớp hoặc Tạm dừng lại ở hồ sơ HV')}</p>}
           </div>
         )}

@@ -75,6 +75,7 @@ export const EN_P7_SV_LO_TRINH = {
   'Tạo việc · GVCN, BPXL nhận thông tin': 'Create tasks · core teacher, scheduler get notified',
   /* N224: lý do Quay lại học theo hướng (GET quay-lai `lyDo`, POST 403) · hàng loạt. */
   'Bạn không có quyền cho học viên này quay lại học.': 'You cannot bring this student back to study.',
+  'Lộ trình mới: chỉ quản lý, TVV, CX hoặc Admin chọn.': 'New pathway: only managers, counsellors, CX or Admin can choose it.',
   'Lớp cũ đã kết thúc — chỉ quản lý, TVV, CX hoặc Admin chọn lớp mới cho HV quay lại học.': 'The old class has ended — only managers, counsellors, CX or Admin pick a new class to bring the student back.',
   'Lộ trình cũ đã có kết quả thi thật — chỉ TVV của HV hoặc quản lý chọn bước tiếp.': "The old pathway has a real exam result — only the student's counsellor or a manager picks the next step.",
   /* N224 ⑥ (chủ SP 15/12): hộp Quay lại học hai cách. */
@@ -100,5 +101,24 @@ export const EN_P7_SV_LO_TRINH = {
   'HV đã kết thúc học': 'student has ended study',
   /* Rà PTA #2939. */
   'Lớp {x} đã kết thúc — chọn lớp để HV học tiếp.': 'Class {x} has ended — pick a class for the student to continue.',
-  'Lần học lại này không làm từ Quay lại học — hoàn tác ở Bước tiếp hoặc Hàng loạt.': 'This re-enrolment was not made from Back to study — undo it in Next step or Bulk actions.',
+  'Lần học lại này không làm từ Quay lại học — hoàn tác ở Bước tiếp hoặc Hàng loạt.': 'This re-enrolment was not made from Back to study — undo it in Next step or Bulk actions.',  /* N224 ⑩: Lớp + Tuần bắt đầu, hẹn quay lại học. */
+  'Vào lại {lop} {khi} · đẩy tiếp MT · giữ bậc vi phạm': 'Back in {lop} {khi} · MTs carry on · violation level kept',
+  'Vào lại {lop} {khi} · bậc vi phạm về 0': 'Back in {lop} {khi} · violation level reset to 0',
+  'tuần này': 'this week',
+  'từ {tuan}': 'from {tuan}',
+  'Đã hẹn {ten} quay lại {lop} từ {tuan}': '{ten} is scheduled back in {lop} from {tuan}',
+  'Đã huỷ hẹn quay lại học · {ten}': 'Return to study cancelled · {ten}',
+  'Đã hẹn quay lại {lop} từ {tuan}': 'Scheduled back in {lop} from {tuan}',
+  'Lưu hẹn': 'Save schedule',
+  'Hẹn quay lại': 'Schedule return',
+  'Tới tuần đó em vẫn ở Lưu trữ · sửa hoặc huỷ hẹn ở đây': 'The student stays in Archive until then · edit or cancel here',
+  'Hẹn quay lại · {tuan}': 'Back from {tuan}',
+  'Học viên không có hẹn quay lại học.': 'The student has no scheduled return.',
+  'Hẹn quay lại học đã huỷ.': 'The scheduled return is already cancelled.',
+  'Tuần hẹn đã tới — mở Quay lại học để chọn lại.': 'The scheduled week has arrived — open Back to study to choose again.',
+  'Chỉ quản lý, TVV, CX hoặc Admin cho HV quay lại học ở lớp khác.': 'Only managers, counsellors, CX or Admin can bring a student back in another class.',
+  'Lớp này không nhận HV quay lại — chọn lớp đang mở trong danh sách.': 'This class cannot take the student back — pick an open class from the list.',
+  'Chưa quay lại học được · {ten}': 'Could not return to study · {ten}',
+  'Hẹn quay lại học không thành': 'Scheduled return failed',
+  'Thao tác không hợp lệ.': 'Invalid action.',
 };

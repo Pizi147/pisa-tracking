@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { api } from '../../lib/api.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { NutChon } from '../../ui/ui.tsx';
-import { ngay } from '@shared/domain/index.ts';
+import { ngay, tuanLich } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /**
@@ -54,5 +55,28 @@ export function OResetBac({ checked, onChange, phu, disabled }: { checked: boole
       <input type="checkbox" className="mt-0.5 h-4 w-4" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       <span>{t('Reset bậc vi phạm')}<span className="block text-xs text-slate-500">{phu}</span></span>
     </label>
+  );
+}
+
+/** "Tuần bắt đầu": "Ngay hôm nay" (OV-13l) + 3 mã tuần + "Chọn tuần" → ô tuần (`OTuan`). */
+export function OTuanBatDau({ tuanChon, tuan, setTuan, homNay, oProps }: {
+  tuanChon: string[]; tuan: string; setTuan: (t: string) => void; homNay: string | null; oProps: Record<string, unknown>;
+}) {
+  const [khac, setKhac] = useState(false);
+  const nut = tuanChon.slice(0, 3);
+  const ngoai = khac || (!!tuan && !nut.includes(tuan) && tuan !== homNay);
+  return (
+    <>
+      <div {...oProps} tabIndex={-1} className="flex flex-wrap gap-1.5 outline-none">
+        <NutHomNay homNay={homNay} chon={!!homNay && tuan === homNay && !khac} onClick={() => { if (homNay) setTuan(homNay); setKhac(false); }} />
+        {nut.map((t) => <NutChon key={t} chon={tuan === t && !khac} onClick={() => { setTuan(t); setKhac(false); }}>{tuanLich(t, homNay)}</NutChon>)}
+        <NutChon chon={ngoai} onClick={() => setKhac(true)}>{t('Chọn tuần')}</NutChon>
+      </div>
+      {ngoai && (
+        <div className="mt-2 max-w-[11rem]">
+          <OTuan tuanChon={tuanChon} rong value={tuan} onChange={setTuan} ariaLabel={t('Tuần bắt đầu khác')} chuaChon={t('Chọn tuần')} />
+        </div>
+      )}
+    </>
   );
 }
