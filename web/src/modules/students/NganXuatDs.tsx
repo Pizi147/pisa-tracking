@@ -70,10 +70,10 @@ export function NganXuatDs({ ids, ca, boLoc, macDinh, mauMacDinh, onDong }: {
     try {
       const r = await api.post<KetQua & { khongDot: string[]; chuaDich?: number }>('/hoc-vien-lop/xuat-bao-cao-ph',
         { ids: dsId, thang, ...(ghiDiem ? {} : { ghiDiem: false }), ...(banGoc ? { banGoc: true } : {}) });
-      await taiXlsx(r.sheets, r.tenTep);
+      await taiXlsx(r.sheets, r.tenTep, true);
       const gio = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
       setXong(t('Đã tạo {tep} · {n} HV · {gio}', { tep: r.tenTep, n: r.dem.hocVien, gio })
-        + (r.chuaDich ? ` · ${t('{n} đoạn chưa dịch được, giữ bản gốc', { n: r.chuaDich })}` : ''));
+        + (r.chuaDich ? ` · ${t('{n} đoạn chưa dịch được, chỉ có tiếng Anh', { n: r.chuaDich })}` : ''));
       toast.push('ok', t('Đã xuất {n} học viên — tệp {tep}', { n: r.dem.hocVien, tep: r.tenTep }));
     } catch (e: any) {
       setBuocLoi('bc'); setLoi(e.message ?? t('Chưa tạo được file.'));
@@ -150,9 +150,9 @@ export function NganXuatDs({ ids, ca, boLoc, macDinh, mauMacDinh, onDong }: {
           <label className="mt-1 flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-slate-200 sm:min-h-[28px]">
             <input type="checkbox" checked={ghiDiem} onChange={(e) => { setGhiDiem(e.target.checked); setXong(null); }} />{t('Ghi điểm')}
           </label>
-          {/* N120: mặc định nhận xét dịch sang tiếng Việt; tick để giữ bản GV viết. */}
+          {/* N232: mặc định nhận xét Anh + Việt; tick để chỉ giữ bản GV viết. */}
           <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-slate-200 sm:min-h-[28px]">
-            <input type="checkbox" checked={banGoc} onChange={(e) => { setBanGoc(e.target.checked); setXong(null); }} />{t('Bản gốc tiếng Anh')}
+            <input type="checkbox" checked={banGoc} onChange={(e) => { setBanGoc(e.target.checked); setXong(null); }} />{t('Chỉ tiếng Anh')}
           </label>
         </Khoi>
       ) : (

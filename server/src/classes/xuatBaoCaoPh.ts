@@ -190,20 +190,21 @@ function chuanBiLop(p: Principal, classId: number, dotMa: string | null, emId: n
 }
 
 /**
- * N120 (chủ SP 02/12): ô chữ của báo cáo → bản dịch tiếng Việt (`dichLo`: che tên HV, nhớ, theo lô). Sửa tại chỗ nội dung đã dựng — Excel và PDF cùng một nguồn.
- * Không bao giờ ném lỗi: đoạn chưa dịch được giữ bản gốc → trả số đoạn đó để web báo.
+ * N120 (chủ SP 02/12) + N232 (chủ SP 15/12 đêm): ô chữ của báo cáo → chữ gốc tiếng Anh, MỘT dòng trống, rồi bản dịch tiếng Việt (`dichLo`: che tên HV, nhớ,
+ * theo lô, có dấu — N228). Sửa tại chỗ nội dung đã dựng — Excel và PDF cùng một nguồn. Không bao giờ ném lỗi: đoạn chưa dịch được (`dichLo` trả lại
+ * chữ gốc) → chỉ bản Anh, đếm vào số trả về để web báo; chữ gốc đã là tiếng Việt (bản dịch = gốc) → không lặp.
  */
 async function dichNoiDung(p: Principal, nds: readonly NoiDung[]): Promise<number> {
   const o = nds.flatMap((nd) => nd.flatMap((x) => x.phan.filter((ph) => ph.can && ph.chu.trim()).map((ph) => ({ ph, studentId: x.em.id }))));
   if (!o.length) return 0;
   const r = await dichLo(p, o.map((x) => ({ chu: x.ph.chu, studentId: x.studentId })), 'vi');
-  o.forEach((x, i) => { x.ph.chu = r.ban[i]; });
+  o.forEach((x, i) => { if (r.ban[i].trim() !== x.ph.chu.trim()) x.ph.chu = `${x.ph.chu.trim()}\n\n${r.ban[i].trim()}`; });
   return r.chuaDich;
 }
 
 /** Xuất một lớp / một em — bản gốc tiếng Anh (phép kiểm cũ, `banGoc`). */
 export const xuatLopBaoCaoPh = (...a: Parameters<typeof chuanBiLop>) => chuanBiLop(...a).dung();
-/** GET /classes/:id/bao-cao-ph/xuat — N120: MẶC ĐỊNH bản dịch Việt; `banGoc` = giữ chữ gốc. `chuaDich` = số đoạn còn bản gốc. */
+/** GET /classes/:id/bao-cao-ph/xuat — N232: MẶC ĐỊNH Anh + Việt; `banGoc` = chỉ tiếng Anh. `chuaDich` = số đoạn chỉ có bản Anh. */
 export async function xuatLopBaoCaoPhDich(p: Principal, classId: number, dotMa: string | null, emId: number | null, kieu: 'xlsx' | 'pdf', coDiem: boolean, banGoc: boolean) {
   const x = chuanBiLop(p, classId, dotMa, emId, kieu, coDiem);
   const chuaDich = banGoc ? 0 : await dichNoiDung(p, x.nds);
@@ -256,7 +257,7 @@ function viecTheoThang(p: Principal, ids: readonly number[], thang: string) {
  * `xemTruoc`: chỉ đếm (lớp FT / lớp thường có đợt, không đợt, em đủ mọi phần) — không đọc điểm, không ghi nhật ký.
  */
 export const xuatBaoCaoPhNhieu = (p: Principal, body: { ids?: unknown; thang?: unknown; xemTruoc?: unknown; ghiDiem?: unknown }) => chuanBiNhieu(p, body).dung();
-/** POST /hoc-vien-lop/xuat-bao-cao-ph — N120: MẶC ĐỊNH bản dịch Việt; `banGoc: true` = chữ gốc. Xem trước không dịch. */
+/** POST /hoc-vien-lop/xuat-bao-cao-ph — N232: MẶC ĐỊNH Anh + Việt; `banGoc: true` = chỉ tiếng Anh. Xem trước không dịch. */
 export async function xuatBaoCaoPhNhieuDich(p: Principal, body: { ids?: unknown; thang?: unknown; xemTruoc?: unknown; ghiDiem?: unknown; banGoc?: unknown }) {
   const x = chuanBiNhieu(p, body);
   if (body.xemTruoc) return x.dung();
