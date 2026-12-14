@@ -19,6 +19,8 @@ export async function runPrN231Tests(t: { check: any; assert: any; conn: any; P:
   const { loadPrincipal }: any = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const { KHOA_MOC_BC_PH_VIEC_GV } = await import('../migrate/prBcPhViecGv.ts');
+  const require_cb: any = await import('../migrate/prChuongTinBo.ts');
+  const tb: any = await import('../platform/thongBao.ts');
   console.log('\nN231 — Báo cáo PH vào sổ nghĩa vụ · cột Phân tích GV · nhắc Admin');
   /* Mốc bật việc GV (N124) của seed có thể sau hạn đợt thử → đặt mốc trước đợt; ROLLBACK trả lại. */
   const thu = <T>(fn: () => T): T => {
@@ -182,4 +184,20 @@ export async function runPrN231Tests(t: { check: any; assert: any; conn: any; P:
     const h = nhac(P.mbManager, d.addDaysIso(han, 8)).filter((x: any) => x.classId === lop && x.key.endsWith(`:${ma}`));
     assert(h.length === 1 && h[0].mine, 'Head vẫn có: ' + JSON.stringify(h));
   }));
+
+  check('N234 tinBcPhDuCuDaDoc · tin bc_ph_du cũ chưa đọc → migrate đánh dấu đã đọc, chuông không hiện; chạy lại không đổi', () => {
+    const { migratePrChuongTinBo } = require_cb;
+    const u = P.w1Teacher.userId;
+    conn.exec('BEGIN IMMEDIATE');
+    try {
+      conn.prepare(`INSERT INTO notifications (user_id, kind, title, dedup_key, created_at) VALUES (?, 'bc_ph_du', 'Báo cáo PH đủ · X', 'bc_ph_du:n234', ?)`).run(u, `${TODAY}T01:00:00.000Z`);
+      const a: string[] = [], b: string[] = [];
+      migratePrChuongTinBo(conn, a);
+      const r = conn.prepare(`SELECT read_at FROM notifications WHERE dedup_key = 'bc_ph_du:n234'`).get() as any;
+      migratePrChuongTinBo(conn, b);
+      assert(r.read_at && a.some((x) => x.includes('bc_ph_du')) && !b.length, JSON.stringify({ r, a, b }));
+      xoaNho();
+      assert(!JSON.stringify(tb.thongBaoCua(u)).includes('bc_ph_du:n234'), 'chuông không hiện tin bc_ph_du cũ');
+    } finally { conn.exec('ROLLBACK'); xoaNho(); }
+  });
 }
