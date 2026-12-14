@@ -226,6 +226,7 @@ export default function ClassOverviewPage() {
     if (v === 'lo-trinh-ca-lop' || v === 'chuyen-tiep') { if (thuong) doiThamSo({ tab: null, 'che-do': null, xem: 'cuoi-khoa' }, true); }   // push: ‹ về đúng hồ sơ lớp
     else setViec(v);
   };
+  const nhanTab = (k: TabHoSoLop) => (k === 'bao-cao-ph' && data.baoCaoPh ? data.baoCaoPh.tab : TAB_HO_SO_LOP_NHAN[k]);   // N234 A2: tên tab theo loại lớp
   const xong = () => { invalidate('/classes'); invalidate('/hoc-vien-lop'); reload(); };
   if (params.get('xem') === 'cuoi-khoa' && thuong && !data.lienTuc) {
     return (
@@ -240,9 +241,9 @@ export default function ClassOverviewPage() {
 
       <HangTab panelId="ho-so-lop-vung" ariaLabel={t('Hồ sơ lớp')} value={tab}
         onChange={(k: TabHoSoLop) => doiThamSo({ tab: k === tabMacDinh ? null : k, 'che-do': null, dot: null })}
-        tabs={dsTab.map((k) => ({ key: k, label: TAB_HO_SO_LOP_NHAN[k], ...badgeTabLop(k) }))} />
+        tabs={dsTab.map((k) => ({ key: k, label: nhanTab(k), ...badgeTabLop(k) }))} />
 
-      <div id="ho-so-lop-vung" role="tabpanel" aria-label={TAB_HO_SO_LOP_NHAN[tab]} className="space-y-4 max-sm:space-y-3 empty:hidden">
+      <div id="ho-so-lop-vung" role="tabpanel" aria-label={nhanTab(tab)} className="space-y-4 max-sm:space-y-3 empty:hidden">
       {tab === 'tong-ket' && <TabTongKetLop classId={data.id} />}
       {tab === 'hoc-vien' && (
         <TabHocVienLop lop={data} cheDo={cheDo} moChon={moChon} onCheDo={(m) => doiThamSo({ 'che-do': m === 'diem' ? null : m, em: null, tuan: null })}

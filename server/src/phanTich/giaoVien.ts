@@ -31,7 +31,7 @@ import { lamMoiViec } from './soNghiaVu.ts';
 import { mucThiTheoGv, oThiGv, SKILL_KN, type MucThiGv } from './thiThatThongKe.ts';
 import { t } from '../../../shared/i18n/index.ts';
 import { dongBaiThuongCua, dongLuotDiemCua, ganLuotDiem, nguongCua } from './tongHop.ts';
-import { KN_LUOT_CUA, NHAN_KN_LUOT, docMaDot, nhanDotBc, duongCaseRieng, duongDotTest, tabViecHanCua, tachBaiId, type DongTangGiam, type DongViecHan } from '../../../shared/domain/index.ts';
+import { KN_LUOT_CUA, NHAN_KN_LUOT, docMaDot, kieuLopBc, tenBaoCaoPh, type KieuLopBc, duongCaseRieng, duongDotTest, tabViecHanCua, tachBaiId, type DongTangGiam, type DongViecHan } from '../../../shared/domain/index.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 
 const LO = 400;
@@ -571,10 +571,16 @@ function duongViecSo(d: DongNvXem, caseCuaPa: ReadonlyMap<number, number>): stri
  * Dòng panel (kiểu `viec`) của các dòng sổ: tab Chưa làm · Làm muộn · Đúng hạn (`trangThai`), "hạn gốc …" khi khác hạn, cờ phân công nhập sau, bài S chéo chung
  * (bấm mở thẳng lưới chấm). Một lô câu cho tên em / lớp / lượt / PA / chi nhánh (không theo số dòng).
  */
-/** N231: nhãn đợt của dòng Báo cáo PH (khoá `viec:bc-ph:<người>:<lớp>:<mã đợt>`) — "Tháng 11" · "Progress · W3 NOV"; đợt thêm: "Đợt <tuần hạn>". */
-const nhanDotSo = (khoa: string, han: string) => {
-  const d = docMaDot(khoa.replace(/^viec:bc-ph:\d+:\d+:/, ''));
-  return d ? nhanDotBc(d, demoToday()) : t('Đợt {tuan}', { tuan: tuanLichNgan(han) });
+/** Mã đợt của dòng Báo cáo PH (khoá `viec:bc-ph:<người>:<lớp>:<mã đợt>`). */
+const maDotSo = (khoa: string) => khoa.replace(/^viec:bc-ph:\d+:\d+:/, '');
+/**
+ * N234 A2: TÊN báo cáo của dòng Báo cáo PH — cùng `tenBaoCaoPh` với việc GV ở Công việc ("Báo cáo tháng · Tháng 11" · "Báo cáo Progress · W3 NOV"); đợt thêm đọc tên / ngày mở
+ * ở `bao_cao_ph_dot` (`them`); đợt đã xoá hẳn: "Đợt <tuần hạn>".
+ */
+const tenDotSo = (khoa: string, han: string, kieu: KieuLopBc, them: ReadonlyMap<number, { ten: string | null; mo: string | null }>) => {
+  const ma = maDotSo(khoa), th = /^them:(\d+)$/.exec(ma) ? them.get(Number(ma.slice(5))) : undefined;
+  const d = docMaDot(ma) ?? (th ? { loai: 'them' as const, mo: th.mo ?? han, ten: th.ten } : null);
+  return d ? tenBaoCaoPh(d, kieu, demoToday()) : t('Đợt {tuan}', { tuan: tuanLichNgan(han) });
 };
 export function dongPanelSo(ds: readonly DongNvXem[], kemCn: boolean): { dung: boolean; row: MetricRow }[] {
   if (!ds.length) return [];
@@ -582,7 +588,10 @@ export function dongPanelSo(ds: readonly DongNvXem[], kemCn: boolean): { dung: b
   const ids = (f: (d: DongNvXem) => number | null) => JSON.stringify([...new Set(ds.map(f).filter((x): x is number => x != null))]);
   const em = new Map((conn.prepare(`SELECT id, full_name FROM students WHERE id IN (${DS_JSON})`).all(ids((d) => d.hocVien)) as any[])
     .map((r) => [r.id as number, r.full_name as string]));
-  const lop = new Map((conn.prepare(`SELECT id, code, programme_code FROM classes WHERE id IN (${DS_JSON})`).all(ids((d) => d.lop)) as any[]).map((r) => [r.id as number, r]));
+  const lop = new Map((conn.prepare(`SELECT id, code, programme_code, is_fast_track, moc_lap FROM classes WHERE id IN (${DS_JSON})`).all(ids((d) => d.lop)) as any[]).map((r) => [r.id as number, r]));
+  /* N234 A2: tên / ngày mở đợt thêm — chỉ khi có dòng Báo cáo PH của đợt thêm (một câu). */
+  const themId = ids((d) => (d.loai === 'bcph' && maDotSo(d.khoa).startsWith('them:') ? Number(maDotSo(d.khoa).slice(5)) : null));
+  const them = new Map(themId !== '[]' ? (conn.prepare(`SELECT id, ten, mo FROM bao_cao_ph_dot WHERE id IN (${DS_JSON})`).all(themId) as any[]).map((r) => [r.id as number, r]) : []);
   const luotId = (d: DongNvXem) => (d.loai === 'bai' ? Number(d.khoa.split(':')[1]) : null);
   const luot = new Map(ds.some((d) => d.loai === 'bai') ? (conn.prepare(`SELECT id, kind, attempt_no FROM assessment_attempts WHERE id IN (${DS_JSON})`)
     .all(ids(luotId)) as any[]).map((r) => [r.id as number, r]) : []);
@@ -595,7 +604,7 @@ export function dongPanelSo(ds: readonly DongNvXem[], kemCn: boolean): { dung: b
     const e = d.hocVien != null ? { id: d.hocVien, ten: em.get(d.hocVien) ?? '' } : null;
     const a = luot.get(luotId(d) ?? -1);
     const ten = d.loai === 'bai' ? [a ? nhanDotNgan(a.kind, a.attempt_no) : null, tenMonNgan(l?.programme_code ?? null, d.kieu)].filter(Boolean).join(' · ')
-      : d.loai === 'bcph' ? nhanDotSo(d.khoa, d.han) : nhanNhomViec(d.kieu as WorkGroupKey);   // N234: Báo cáo PH — tên báo cáo
+      : d.loai === 'bcph' ? tenDotSo(d.khoa, d.han, l ? kieuLopBc(l) : 'thuong', them) : nhanNhomViec(d.kieu as WorkGroupKey);   // N234: Báo cáo PH — tên báo cáo
     const href = d.loai === 'bai' && a ? duongDotTest({ id: a.id, kind: a.kind, classId: d.lop, studentId: d.hocVien }, d.kieu) : duongViecSo(d, caseCuaPa);
     const dongViec: DongViecHan = {
       tab: d.loai === 'bai' ? 'cham' : tabViecHanCua(d.kieu), mo: d.trangThai === 'chua', ten, phu: d.loai === 'bai' && d.tuan ? tuanLichNgan(d.tuan) : null,

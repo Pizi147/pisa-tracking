@@ -17,7 +17,7 @@ import { badRequest, chuTuDo, forbidden, loi, notFound, nowIso, toInt } from '..
 import { classProgressMany, tienDoMocLop, type ClassProgress } from './schedule.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import {
-  MUC_BC, RATIO_PASS_THRESHOLD, addDaysIso, laLienTuc, mondayOfDate, owningMonthOf, VAI_XUAT_BC, boCuaDot, boPhanBc, docDiemSua, dotMacDinh, dotTruoc, dsDotLop, emDuDot, nhanDotBc, phanDu, phanKhongCan, soNgayQuaHan,
+  MUC_BC, RATIO_PASS_THRESHOLD, addDaysIso, laLienTuc, mondayOfDate, owningMonthOf, VAI_XUAT_BC, boCuaDot, boPhanBc, docDiemSua, dotMacDinh, dotTruoc, dsDotLop, emDuDot, kieuLopBc, nhanDotBc, phanDu, tenTabBaoCaoPh, phanKhongCan, soNgayQuaHan,
 
   tieuChiPhan, tieuChiTrong, type BanGhiBc, type DiemGocBc, type DotBc, type KhongCan, type MucBc, type PhanBc, type QuyetKyNang, type TuyChinhDot,
 } from '../../../shared/domain/index.ts';
@@ -140,23 +140,25 @@ export function dotCuaLop(c: Lop, homNay = demoToday(), tienDo?: Map<number, { p
 
 /** Chip trên tab (đặc tả §12): đợt đang mở "Tháng 11 · hạn 30/11"; đợt quá hạn mà lớp chưa đủ → "quá hạn n ngày" — N71 (chủ SP 25/11): còn tới khi viết đủ, cùng việc GV
  *  (`viecBaoCaoPhGv`: không đợt có hạn trước ngày bật — N124 bỏ hẳn, chip cũng không báo). Không quyền / không mẫu → null. */
-export function chipBaoCaoPh(p: Principal, classId: number): { coTab: true; dot: string | null; nhan: string | null; han: string | null; quaHan: number } | null {
+/** N234 A2: `tab` = tên tab theo loại lớp. */
+export function chipBaoCaoPh(p: Principal, classId: number): { coTab: true; tab: string; dot: string | null; nhan: string | null; han: string | null; quaHan: number } | null {
   const c = docLop(classId);
   if (!quyenBc(p, c).xem) return null;
   const homNay = demoToday();
   const d = dotCuaLop(c, homNay);
   if (!d) return null;
-  const khong = { coTab: true as const, dot: null, nhan: null, han: null, quaHan: 0 };
+  const tab = tenTabBaoCaoPh(kieuLopBc(c));
+  const khong = { coTab: true as const, tab, dot: null, nhan: null, han: null, quaHan: 0 };
   /* RA-LOI-0711j: đợt QL thêm (BC-DOT-QL) làm `ds[0]` không còn là "đợt cần nhắc" — đợt đang mở (bất kỳ) thắng; không có thì đợt quá hạn ≤ 7 ngày
      MỚI NHẤT còn thiếu. Không có đợt thêm: đúng như cũ (một đợt, hai câu); có đợt thêm trong 7 ngày: thêm hai câu cho mỗi đợt đã đủ đứng trước. */
   const mo = d.ds.find((x) => soNgayQuaHan(x, homNay) === 0);
-  if (mo) return { coTab: true, dot: mo.ma, nhan: nhanDotBc(mo, homNay), han: mo.han, quaHan: 0 };
+  if (mo) return { coTab: true, tab, dot: mo.ma, nhan: nhanDotBc(mo, homNay), han: mo.han, quaHan: 0 };
   const batTu = getConfig(KHOA_MOC_BC_PH_VIEC_GV) || homNay;
   /* N71 + N124 (chủ SP 02/12 "báo cáo PH cũ chưa làm thì cứ bỏ đi hết"): CÙNG điều kiện việc GV (`viecBaoCaoPhGv`: hạn đợt ≥ mốc bật) — đợt hạn trước mốc đã bỏ, chip không
      báo quá hạn (trước: còn báo ≤ 7 ngày dù Công việc / sổ không có việc). Quá hạn từ mốc: giữ tới khi đủ. HAI câu cho MỌI đợt ứng viên (ghi danh lớp + số bản đủ theo đợt × em),
      không một cặp câu mỗi đợt — số câu không lớn theo số đợt; trả đợt mới nhất còn thiếu. */
   const x = dotThieuLo([{ c, bo: d.bo, ds: d.ds.filter((x) => x.han >= batTu) }], homNay).get(c.id);
-  return x ? { coTab: true, dot: x.ma, nhan: nhanDotBc(x, homNay), han: x.han, quaHan: soNgayQuaHan(x, homNay) } : khong;
+  return x ? { coTab: true, tab, dot: x.ma, nhan: nhanDotBc(x, homNay), han: x.han, quaHan: soNgayQuaHan(x, homNay) } : khong;
 }
 
 /**

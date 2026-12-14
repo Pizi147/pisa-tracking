@@ -121,6 +121,18 @@ export async function runPrN231Tests(t: { check: any; assert: any; conn: any; P:
   const hangW1 = () => { so.ghiSoViecChiNhanh(cn); xoaNho(); return gv.phanTichGiaoVien(P.mbManager, fPt()).hang.find((x: any) => x.id === P.w1Teacher.userId); };
   const so3 = (o: any) => (o?.k === 'so' ? { dung: o.dung, muon: o.muon, chua: o.chua } : { dung: 0, muon: 0, chua: 0 });
 
+  check('N234 tenBaoCaoTheoLoaiLop · tên báo cáo theo loại lớp: FT tháng / tuần · Checkpoint (KET / PET) · Progress / Final; đợt thêm có tên giữ tên; tên tab', () => {
+    const h = '2026-12-16';
+    const thang = { loai: 'thang', mo: '2026-12-20' }, them = { loai: 'them', mo: '2026-12-14' };
+    const got = [d.tenBaoCaoPh(thang, 'ft', h), d.tenBaoCaoPh(them, 'ft', h), d.tenBaoCaoPh({ ...them, ten: 'Thi thử' }, 'ft', h),
+      d.tenBaoCaoPh(thang, 'checkpoint', h), d.tenBaoCaoPh({ loai: 'progress', mo: '2026-12-14' }, 'thuong', h)];
+    const muon = ['Báo cáo tháng · Tháng 12', 'Báo cáo tuần · W3 DEC', 'Thi thử', 'Báo cáo Checkpoint · Tháng 12', 'Báo cáo Progress · W3 DEC'];
+    assert(JSON.stringify(got) === JSON.stringify(muon), JSON.stringify(got));
+    assert(['ft', 'thuong', 'checkpoint'].map(d.tenTabBaoCaoPh).join('|') === 'Báo cáo tháng/tuần|Báo cáo|Báo cáo Checkpoint', 'tên tab');
+    assert(d.kieuLopBc({ programme_code: 'FT' }) === 'ft' && d.kieuLopBc({ programme_code: 'KET', moc_lap: 3 }) === 'checkpoint'
+      && d.kieuLopBc({ programme_code: 'IELTS', is_fast_track: 0, moc_lap: null }) === 'thuong', 'loại lớp');
+  });
+
   check('N234 bcphTinhVaoViec · Phân tích GV: phần Báo cáo PH xong muộn 2 ngày + phần chưa làm quá hạn → cột Việc muộn +1, chưa +1; không còn khoá riêng Báo cáo PH', () => thu(() => {
     const truoc = so3(hangW1()?.viecDungHan);
     const a = dotMoi(mo, han);
@@ -144,9 +156,21 @@ export async function runPrN231Tests(t: { check: any; assert: any; conn: any; P:
     const o = gv.oChiSoGv(P.mbManager, { ...fPt(), gv: P.w1Teacher.userId, cot: 'viec-dung-han' });
     const href = `/hoc-vien/lop/${lop}?tab=bao-cao-ph&dot=${encodeURIComponent(a.ma)}`;
     const dong = o.rows.find((x: any) => x.dongViec?.href === href);
-    assert(dong?.dongViec.trangThai === 'muon' && dong.dongViec.treNgay === 2 && !!dong.dongViec.ten && dong.dongViec.lop?.id === lop,
+    assert(dong?.dongViec.trangThai === 'muon' && dong.dongViec.treNgay === 2 && dong.dongViec.ten === 'Đợt N231' && dong.dongViec.lop?.id === lop,
       'panel Việc: ' + JSON.stringify(dong?.dongViec));
     assert(gv.danhSachSoGv(P.mbManager, fPt()).rows.some((x: any) => x.dongViec?.href === href), 'danh sách có dòng Báo cáo PH');
+  }));
+
+  check('N234 viecGvTenBaoCao · việc GV ở Công việc + panel Phân tích + tab HS lớp dùng tên theo loại lớp: lớp FT, đợt thêm không tên → "Báo cáo tuần · W…"', () => thu(() => {
+    const ma = dq.doiDotBaoCaoPh(P.mbManager, { viec: 'them', classIds: [lop], ten: '', mo, han }).ma[0].ma as string;
+    xoaNho();
+    const it = mw.myWork(P.w1Teacher).items.find((x: any) => x.key === `bc-ph:${P.w1Teacher.userId}:${lop}:${ma}`);
+    assert(it && /^Báo cáo tuần · W\d/.test(it.contextLabel), 'việc GV: ' + JSON.stringify(it?.contextLabel));
+    so.ghiSoViecChiNhanh(cn); xoaNho();
+    const o = gv.oChiSoGv(P.mbManager, { ...fPt(), gv: P.w1Teacher.userId, cot: 'viec-dung-han' });
+    const dong = o.rows.find((x: any) => x.dongViec?.href === `/hoc-vien/lop/${lop}?tab=bao-cao-ph&dot=${encodeURIComponent(ma)}`);
+    assert(dong?.dongViec.ten === it.contextLabel, 'panel cùng tên: ' + JSON.stringify(dong?.dongViec.ten));
+    assert(bc.chipBaoCaoPh(P.mbManager, lop)?.tab === 'Báo cáo tháng/tuần', 'tab HS lớp FT');
   }));
 
   check('N234 adminKhongThayViecHeadQuaHan · Báo cáo PH quá hạn > 7 ngày: Admin chi nhánh KHÔNG có dòng bc-ph-qh (N231 ③ bỏ); Head vẫn có (N49 / N74)', () => thu(() => {
