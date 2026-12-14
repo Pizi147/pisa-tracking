@@ -8,7 +8,8 @@ import { HANG_MUC_CV, chuanHangMuc } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
 /** VH-1: nhóm tự đặt của bảng Vận hành (`task_groups`). `n` = số việc (sau lọc) — chỉ có khi đọc từ `/mgmt-tasks`. */
-export type NhomViec = { id: number; ten: string; thuTu: number; an: boolean; branchId: number | null; khoa: string | null; coTheSua: boolean; n?: number };
+export type NhomViec = { id: number; ten: string; thuTu: number; an: boolean; branchId: number | null; khoa: string | null; coTheSua: boolean; n?: number;
+  /** N226: hạng mục chứa loại việc này (null = Vận hành). */ hangMuc?: string | null };
 
 /** Nơi một việc tay nằm (N62): nhóm tự đặt (`groupId`) HOẶC hạng mục chính thống (`hangMuc`); cả hai null = "Không phân loại". */
 export type NoiViec = { groupId: number | null; hangMuc: string | null };

@@ -238,11 +238,11 @@ export async function runPrGvaTests(t: AnToanTestKit) {
     for (const loai of ['dang-tai', 'loi', 'khong-neo']) assert(!cv.duocGiao({ loai }, false), `${loai} không cho giao`);
   });
 
-  check('GVa-4 · (quét nguồn, bất đắc dĩ) CreateTask mount lại theo key mỗi lần mở; state đầu từ giaTriDauGiaoViec; nút Giao theo duocGiao', () => {
+  check('GVa-4 · (quét nguồn, bất đắc dĩ) CreateTask (N226: chỉ còn việc con) mount lại theo key mỗi lần mở; state đầu từ giaTriDauGiaoViec', () => {
     const src = doc('web/src/modules/worklist/MgmtTasksPage.tsx');
     assert(!src.includes('useState(String(parent?.branchId ?? branchId'), 'còn state chi nhánh tính một lần lúc trang dựng (F03)');
     assert(/<CreateTaskForm key=\{/.test(src), 'CreateTaskForm phải có key= (mỗi lần mở một lần mount)');
-    assert(/giaTriDauGiaoViec\(/.test(src) && /trangThaiKyGiao\(/.test(src) && /duocGiao\(/.test(src), 'form phải dùng luật chung');
+    assert(/giaTriDauGiaoViec\(/.test(src), 'form phải dùng luật chung');
     assert(!/if \(!open\) return null;/.test(src.slice(src.indexOf('function CreateTaskForm'))), 'thân form không còn tự ẩn — vỏ quyết định');
   });
 
@@ -279,7 +279,7 @@ export async function runPrGvaTests(t: AnToanTestKit) {
 
     await checkAsync('GVa-1 · gửi đồng thời cùng khoá (hai POST /api/mgmt-tasks) → hai phản hồi 200 cùng id, một dòng', async () => {
       assert(ck, 'chưa đăng nhập được');
-      const body = { title: 'GVa đồng thời', group: 'curriculum', branchId: MB, idempotencyKey: 'gva-dong-0001' };
+      const body = { title: 'GVa đồng thời', group: 'curriculum', branchId: MB, idempotencyKey: 'gva-dong-0001', assigneeUserId: P.mbManager.userId, due: TODAY };   // N226 L-VT4
       const [r1, r2] = await Promise.all([goi('POST', '/mgmt-tasks', { body, cookie: ck }), goi('POST', '/mgmt-tasks', { body, cookie: ck })]);
       assert(r1.status === 200 && r2.status === 200 && r1.json.id === r2.json.id, `cùng id: ${r1.status}/${r2.status} ${JSON.stringify(r1.json)}`);
       assert(dem("SELECT COUNT(*) n FROM tasks WHERE idempotency_key = 'gva-dong-0001'") === 1, 'một dòng');

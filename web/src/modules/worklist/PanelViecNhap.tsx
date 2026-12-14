@@ -1,0 +1,397 @@
+import { useRef, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ApiError, api, invalidate } from '../../lib/api.ts';
+import { nhoBanXem, useApi } from '../../lib/useApi.ts';
+import { useSession } from '../../lib/session.tsx';
+import { useToast } from '../../ui/Toast.tsx';
+import { BaoCha, KhungPanel } from '../../ui/KhungPanel.tsx';
+import { NoiTren } from '../../ui/NoiTren.tsx';
+import { useDienThoai } from '../../ui/TheDong.tsx';
+import { ChonNguoi, type NguoiTrongDs, type TimXa } from '../../ui/PeoplePicker.tsx';
+import { ONgay } from '../../ui/ONgay.tsx';
+import { OSoan } from '../../ui/ChuDinhDang.tsx';
+import { TepCho, loiChonTep, taiTepCho, type TepChoMuc } from '../../ui/TepCho.tsx';
+import { IconCanhBao, IconKhan, IconNguoi } from '../../ui/BieuTuong.tsx';
+import { useBamNgoai } from '../../ui/useBamNgoai.ts';
+import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
+import { HANG_MUC_CV, HOP_DON_VI_BAT, NHOM_VIEC_LABEL, TRAN_CHU_DAI, addDaysIso, moiKhoaGui, nhomCuaMucCv, type NguoiChon, type NhomViec as NhomCv } from '@shared/domain/index.ts';
+import { dich, t } from '@shared/i18n/index.ts';
+import { NganViecVanHanh, THU_DU, THU_NGAN, useTimNguoi } from './MgmtTasksPage.tsx';
+import { tenHangMuc, type NhomViec } from './NhomViec.tsx';
+
+/**
+ * N226 (mockup v39 `viec-tay.html` a0–a5 · 01-thiet-ke 6.1–6.3): "+ Giao việc" = PANEL VIỆC ở trạng thái NHÁP — cùng khối, cùng thứ tự với panel đã giao
+ * (tên · Phụ trách · Theo dõi · Hạn · Khẩn · Hạng mục · Loại việc · Mô tả 📎 · Liên quan · Lặp lại · Việc con). Giao việc = MỘT `POST /mgmt-tasks` (việc con đi
+ * cùng `viecCon`, một giao dịch) → panel chuyển sang đã giao TẠI CHỖ (`NganViecVanHanh`, đọc bản máy chủ vừa trả — không GET thêm).
+ * Mở panel: 0 request (ô người / HV / lớp / Hạng mục chỉ gọi khi gõ / mở).
+ */
+export function PanelViecNhap(props: { onDong: () => void; onDone: () => void; defaultGroup?: string; unitReportId?: number | null; veKyHop?: string | null }) {
+  const [daGiao, setDaGiao] = useState<number | null>(null);
+  if (daGiao !== null) return <NganViecVanHanh taskId={daGiao} onClose={props.onDong} onDone={props.onDone} />;
+  return <FormNhap {...props} onGiao={setDaGiao} />;
+}
+
+type LapNhap = { kieu: 'khong' | 'ngay' | 'tuan' | 'thang'; thu: number[]; ngay: string };
+/** Liên quan: id âm = lớp (máy chủ giữ MỘT lớp), dương = học viên. */
+type Nhap = { ten: string; nguoi: NguoiChon | null; han: string; theo: NguoiTrongDs[]; khan: boolean; moTa: string; lq: NguoiTrongDs[]; lap: LapNhap };
+type Con = Nhap & { k: number };
+
+const thuIso = (d: string) => ((new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
+const lapGui = (l: LapNhap) => (l.kieu === 'ngay' ? { kieu: 'tuan', ngay: [1, 2, 3, 4, 5, 6, 7] } : l.kieu === 'tuan' ? { kieu: 'tuan', ngay: l.thu }
+  : l.kieu === 'thang' ? { kieu: 'thang', ngay: [Number(l.ngay)] } : null);
+const lapLoi = (l: LapNhap) => (l.kieu === 'tuan' && !l.thu.length ? t('Lặp lại: chọn ít nhất một thứ')
+  : l.kieu === 'thang' && !(Number.isInteger(Number(l.ngay)) && Number(l.ngay) >= 1 && Number(l.ngay) <= 31) ? t('Lặp lại: gõ một ngày từ 1 đến 31') : null);
+/** Chuỗi dày (≥ 2 lần / tuần, như máy chủ `catHanDay`): hạn mỗi lần ≤ ngày trước lần lặp kế. null = không cắt. */
+function hanCat(l: LapNhap, homNay: string, han: string): { tran: string; ke: string } | null {
+  const thu = l.kieu === 'ngay' ? [1, 2, 3, 4, 5, 6, 7] : l.kieu === 'tuan' ? l.thu : [];
+  if (thu.length < 2 || !han) return null;
+  for (let i = 1; i <= 7; i++) {
+    const d = addDaysIso(homNay, i);
+    if (thu.includes(thuIso(d))) { const tran = addDaysIso(d, -1); return han > tran ? { tran, ke: d } : null; }
+  }
+  return null;
+}
+const thieuCua = (v: Nhap, nguoi: string) => [!v.ten.trim() && t('Tên'), !v.nguoi && nguoi, !v.han && t('Hạn')].filter(Boolean) as string[];
+const lqGui = (lq: NguoiTrongDs[]) => {
+  const lop = lq.find((x) => x.id < 0);
+  return { ...(lop ? { classId: -lop.id } : {}), ...(lq.some((x) => x.id > 0) ? { studentIds: lq.filter((x) => x.id > 0).map((x) => x.id) } : {}) };
+};
+
+const ICON_TEP = <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round"><path d="M10.5 4.5 5.6 9.4a1.6 1.6 0 0 0 2.3 2.3l5-5a3 3 0 0 0-4.3-4.3l-5 5a4.4 4.4 0 0 0 6.2 6.2l4.2-4.2" /></svg>;
+
+function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop }: {
+  onDong: () => void; onDone: () => void; onGiao: (id: number) => void; defaultGroup?: string; unitReportId?: number | null; veKyHop?: string | null;
+}) {
+  const toast = useToast();
+  const navigate = useNavigate();
+  const { session } = useSession();
+  const toi = session?.user;
+  const { homNay } = useNgayNghiepVu();
+  const cnGrant = [...new Set((session?.grants ?? []).map((g) => g.branchId))];
+  const cnMot = cnGrant.length === 1 ? cnGrant[0] : null;
+  const timNguoi = useTimNguoi(cnMot);   // máy chủ lấy chi nhánh chung của người giao + người nhận (L-VT1)
+  const lapMoi = (): LapNhap => ({ kieu: 'khong', thu: [thuIso(homNay)], ngay: String(Number(homNay.slice(8, 10))) });
+  const [v, setV] = useState<Nhap>(() => ({ ten: '', nguoi: null, han: '', theo: [], khan: false, moTa: '', lq: [], lap: lapMoi() }));
+  const sua = (x: Partial<Nhap>) => setV((c) => ({ ...c, ...x }));
+  /* L-VT4: không chọn Hạng mục → Vận hành (null); không chọn Loại việc → Khác (null). Mở từ báo cáo kỳ họp: nhóm đã biết (đọc nhóm một lần). */
+  const [noi, setNoi] = useState<Noi | null>(null);
+  const nhomSan = useApi<{ rows: NhomViec[] }>(defaultGroup && !noi ? '/mgmt-tasks/nhom' : null, [defaultGroup, !noi]);
+  const gSan = defaultGroup ? nhomSan.data?.rows.find((x) => String(x.id) === defaultGroup || x.khoa === defaultGroup) : null;
+  const noiHl: Noi = noi ?? (gSan && !gSan.an ? { hangMuc: gSan.hangMuc ?? null, groupId: gSan.id, tenLoai: gSan.ten } : { hangMuc: null, groupId: null, tenLoai: null });
+  const [tep, setTep] = useState<TepChoMuc[]>([]);
+  const [con, setCon] = useState<Con[]>([]);
+  /** Việc con đang "Mở rộng" (đủ ô, cùng panel — L16 "‹ Quay lại việc chính"). */
+  const [moCon, setMoCon] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [bam, setBam] = useState(false);
+  const [loi, setLoi] = useState<{ chu: string; mang: boolean } | null>(null);
+  /* Một khoá gửi cho một lần mở (PR-GVa F01): Thử lại sau lỗi mạng gửi lại đúng khoá → máy chủ trả việc đã có, không giao hai lần. */
+  const khoa = useRef(moiKhoaGui('cv'));
+  const seq = useRef(0);
+  const tepInput = useRef<HTMLInputElement>(null);
+  const idCua = (n: NguoiChon | null) => (n?.kieu === 'toi' ? toi?.id ?? null : n?.kieu === 'tai_khoan' ? n.id : null);
+  /* Người giao nhiều chi nhánh: Theo dõi + việc con chỉ gợi ý người cùng chi nhánh với Phụ trách (máy chủ chặn khác chi nhánh). */
+  const timCung = useTimNguoi(cnMot, idCua(v.nguoi));
+
+  const conLoi = (c: Con) => thieuCua(c, t('Người thực hiện')).length > 0 || !!lapLoi(c.lap);
+  const thieu = [...thieuCua(v, t('Phụ trách')), ...con.flatMap((c, i) => (conLoi(c) ? [t('Việc con {n}', { n: i + 1 })] : []))];
+  const loiLap = lapLoi(v.lap);
+  const daSua = !!(v.ten || v.moTa || v.nguoi || v.han || v.theo.length || v.lq.length || v.khan || con.length || tep.length || noi) || v.lap.kieu !== 'khong';
+  const conMo = con.find((c) => c.k === moCon) ?? null;
+
+  const themCon = () => {
+    const k = (seq.current += 1);
+    setCon((ds) => [...ds, { k, ten: '', nguoi: v.nguoi, theo: [], khan: false, moTa: '', lq: [], lap: lapMoi(),
+      han: v.han ? (addDaysIso(v.han, -1) >= homNay ? addDaysIso(v.han, -1) : v.han) : '' }]);   // người làm = người nhận việc chính, hạn = hạn chính − 1 ngày
+  };
+  const suaCon = (k: number, x: Partial<Nhap>) => setCon((ds) => ds.map((c) => (c.k === k ? { ...c, ...x } : c)));
+
+  const giao = async () => {
+    setBam(true);
+    if (thieu.length || loiLap) { requestAnimationFrame(() => document.querySelector('[data-vt-nhap]')?.closest('section')?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()); return; }   // focus ô thiếu đầu tiên
+    if (busy) return;
+    if (tep.some((x) => x.loi && !x.daGui)) { setLoi({ chu: t('Bỏ tệp lỗi trước khi giao.'), mang: false }); return; }
+    setBusy(true); setLoi(null);
+    try {
+      const r = await api.post<{ id: number }>('/mgmt-tasks', {
+        title: v.ten.trim(), assigneeUserId: idCua(v.nguoi), due: v.han, khan: v.khan,
+        theoDoiIds: v.theo.map((x) => x.id), note: v.moTa.trim() || null,
+        hangMuc: noiHl.hangMuc, groupId: noiHl.groupId, lap: lapGui(v.lap), ...lqGui(v.lq),
+        viecCon: con.map((c) => ({ title: c.ten.trim(), assigneeUserId: idCua(c.nguoi), due: c.han, khan: c.khan, note: c.moTa.trim() || null,
+          theoDoiIds: c.theo.map((x) => x.id), lap: lapGui(c.lap), ...lqGui(c.lq) })),
+        unitReportId: unitReportId ?? null, idempotencyKey: khoa.current,
+      });
+      /* Tệp đi SAU khi việc có id (luật `attachments.ts`: lỗi tải tệp không làm mất việc). */
+      const tepSau = tep.length ? await taiTepCho(tep, { ownerType: 'task', ownerIds: [r.id] }) : tep;
+      invalidate('/mgmt-tasks'); invalidate('/my-work');
+      /* Bản máy chủ vừa trả (chi tiết đủ) = bản panel đã giao đọc → 0 GET thêm. Có tệp vừa tải: panel đọc lại để thấy tệp. */
+      if (!tepSau.length) nhoBanXem(`/mgmt-tasks/${r.id}`, r);
+      if (tepSau.some((x) => !x.xong)) toast.push('error', t('Đã giao việc · còn tệp chưa tải lên — đính lại bằng 📎 trong panel.'));
+      else if (!con.length) {
+        /* R2 C8: giao nhầm → Hoàn tác (Thùng rác). */
+        const key = `giao-viec-${r.id}`;
+        toast.hoanTac(t('Đã giao việc'), async () => {
+          try { await api.del(`/mgmt-tasks/${r.id}`); invalidate('/mgmt-tasks'); invalidate('/my-work'); onDone(); onDong(); toast.push('ok', t('Đã hoàn tác'), { key }); }
+          catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
+        }, { key });
+      } else toast.push('ok', t('Đã giao việc · kèm {n} việc con', { n: con.length }));
+      onDone(); onGiao(r.id);
+      if (HOP_DON_VI_BAT && unitReportId && veKyHop) navigate(`/cong-viec/bao-cao?periodId=${veKyHop}`);
+    } catch (e: any) {
+      const mang = !(e instanceof ApiError) || e.status === 0 || e.status >= 500;
+      setLoi({ chu: mang ? t('Mất kết nối, chưa giao') : e?.message ?? t('Không lưu được'), mang });
+    } finally { setBusy(false); }
+  };
+
+  /* Chân: lỗi (chữ đang gõ còn nguyên) + Thử lại · còn thiếu gì · nháp. */
+  const thieuDay = conMo ? thieuCua(conMo, t('Người thực hiện')) : thieu;
+  const loiLapDay = conMo ? lapLoi(conMo.lap) : loiLap;
+  const trai: ReactNode = loi ? (
+    /* mockup a5: MỘT hàng — ⚠ + chữ + "Thử lại" dạng chữ. */
+    <span className="flex min-w-0 flex-wrap items-center gap-x-2 font-semibold text-late">
+      <span className="inline-flex items-center gap-1.5"><IconCanhBao />{loi.chu}{loi.mang && <span className="font-normal text-dim max-sm:hidden"> · {t('chữ đang gõ còn nguyên')}</span>}</span>
+      {loi.mang && <button type="button" className="link min-h-[44px] border-0 bg-transparent p-0 sm:min-h-0" onClick={() => void giao()}>{t('Thử lại')}</button>}
+    </span>
+  ) : thieuDay.length || (bam && loiLapDay) ? (
+    <span className={`vt-thieu ${bam ? 'vt-sai' : ''}`}>
+      {thieuDay.length ? <>{t('Còn thiếu')}: <b>{thieuDay.join(' · ')}</b></> : <b>{loiLapDay}</b>}
+    </span>
+  ) : <span className="vt-nhap">{conMo ? t('Nháp · lưu cùng việc chính') : con.length ? t('Nháp · kèm {n} việc con', { n: con.length }) : t('Nháp · chưa giao')}</span>;
+
+  const oTen = (gt: string, doi: (s: string) => void, nhan: string, goiY: string) => (
+    <span className={`vt-ten ${bam && !gt.trim() ? 'vt-sai' : ''}`}><textarea rows={1} maxLength={200} autoFocus value={gt} placeholder={goiY} aria-label={nhan} aria-required
+      aria-invalid={(bam && !gt.trim()) || undefined} onChange={(e) => doi(e.target.value.replace(/\n/g, ' '))} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }} /></span>
+  );
+  const dc = conMo ? (x: Partial<Nhap>) => suaCon(conMo.k, x) : sua;
+  const cur = conMo ?? v;
+
+  return (
+    <KhungPanel tieuDe={conMo ? t('Việc con: {x}', { x: conMo.ten.trim() || '…' }) : v.ten.trim() || t('Việc mới')} onDong={onDong}
+      dau={{ tieu: conMo ? oTen(conMo.ten, (s) => dc({ ten: s }), t('Mô tả việc con'), t('Mô tả việc con')) : oTen(v.ten, (s) => sua({ ten: s }), t('Tên việc (bắt buộc)'), t('Tên việc')),
+        dong2: conMo ? [] : [<span key="m" className="vt-meta">{t('Việc mới · chưa giao')}</span>] }}
+      /* Vùng aria-live LUÔN có mặt (báo khi chữ đổi), không role=alert: chân giữ MỘT hàng (mockup a4, a5) — `KhungPanel` đẩy dòng có alert lên hàng riêng. */
+      chan={{ daSua, huy: null, trai: <span aria-live="polite" className="contents">{trai}</span>,
+        chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" aria-disabled={busy || thieu.length > 0 || !!loiLap || undefined} onClick={() => void giao()}>
+          {busy ? t('Đang giao…') : t('Giao việc')}</button> }}>
+      {conMo && <BaoCha d={{ nhan: v.ten.trim() || t('Việc mới'), onClick: () => setMoCon(null), khoa: `nhap-con-${conMo.k}` }} />}
+      <fieldset data-vt-nhap disabled={busy} className="m-0 grid min-w-0 gap-[18px] border-0 p-0 pt-3.5">
+        <KhoiDau v={cur} doi={dc} con={!!conMo} bam={bam} homNay={homNay} tim={conMo ? timCung : timNguoi} timTheo={timCung} toi={toi ? { id: toi.id, ten: t('Bạn') } : null} />
+        {!conMo && <ChipHangMuc noi={noiHl} onDoi={setNoi} />}
+        <section className="grid gap-2" aria-label={conMo ? t('Mô tả việc con') : t('Mô tả')}>
+          <h3 className="muc-h m-0">{conMo ? t('Mô tả việc con') : t('Mô tả')}</h3>
+          {/* ponytail: tệp chỉ đính vào việc chính lúc nháp (việc con chưa có id) — việc con đính bằng 📎 trong panel của nó sau khi giao. */}
+          <OSoan key={conMo?.k ?? 0} thap toiDa={TRAN_CHU_DAI} ariaLabel={conMo ? t('Mô tả việc con') : t('Mô tả')} value={cur.moTa} onChange={(s) => dc({ moTa: s })} placeholder={t('Thêm mô tả…')}
+            thanhThem={conMo ? undefined : <button type="button" aria-label={t('Đính tệp')} title={t('Đính tệp')} onClick={() => tepInput.current?.click()}>{ICON_TEP}</button>} />
+          {!conMo && <input ref={tepInput} type="file" multiple hidden aria-hidden tabIndex={-1}
+            onChange={(e) => { const f = Array.from(e.target.files ?? []); e.target.value = '';
+              if (f.length) setTep((ds) => [...ds, ...f.map((file) => ({ key: (seq.current += 1), kind: 'file' as const, file, loi: loiChonTep(file) }))]); }} />}
+          {!conMo && tep.length > 0 && <TepCho value={tep} onChange={setTep} khoa={busy} />}
+        </section>
+        <div className="vt-2">
+          <div className="grid content-start gap-1.5"><span className="vt-nhan">{t('Liên quan')}</span><OLienQuan key={conMo?.k ?? 0} value={cur.lq} onChange={(lq) => dc({ lq })} /></div>
+          <OLapNhap value={cur.lap} onChange={(lap) => dc({ lap })} cat={cur.lap.kieu !== 'khong' ? hanCat(cur.lap, homNay, cur.han) : null} loi={bam ? lapLoi(cur.lap) : null} />
+        </div>
+        {!conMo && (
+          <section className="vt-vc grid gap-2" aria-labelledby="vt-vc-h">
+            <div className="flex items-baseline gap-2"><h3 id="vt-vc-h" className="muc-h m-0">{t('Việc con')}</h3>{con.length > 0 && <span className="text-[13px] text-dim tabular-nums">{con.length}</span>}</div>
+            {con.length > 0 && (
+              <div className="vt-ds-con">
+                {con.map((c, i) => (
+                  <div key={c.k} className="vt-con" role="group" aria-label={t('Việc con {n}', { n: i + 1 })}>
+                    <input className={`field vt-con-ten ${bam && !c.ten.trim() ? 'vt-sai' : ''}`} maxLength={200} autoFocus={!c.ten} value={c.ten} placeholder={t('Mô tả việc con')}
+                      aria-label={t('Mô tả việc con {n}', { n: i + 1 })} aria-invalid={(bam && !c.ten.trim()) || undefined} onChange={(e) => suaCon(c.k, { ten: e.target.value })} />
+                    <span className="vt-con-ng">
+                      <ONutNguoi chu={c.nguoi ? (c.nguoi.kieu === 'toi' ? t('Tôi') : c.nguoi.ten) : null} trong={t('Người thực hiện')} sai={bam && !c.nguoi}
+                        nhan={t('Người thực hiện việc con {n}', { n: i + 1 })}>
+                        {(dong, roi) => <ChonNguoi value={null} onBlur={roi} onChange={(n) => { suaCon(c.k, { nguoi: n }); if (n) dong(); }} nhom="nhan_vien" tim={timCung} tinh tuMo choToi choNgoai={false}
+                          placeholder={t('Gõ tên người')} ariaLabel={t('Người thực hiện')} tieuDe={t('Người thực hiện')} />}
+                      </ONutNguoi></span>
+                    <span className="vt-con-han"><ONgay kieu="ngay" nutTrong value={c.han} onChange={(h) => suaCon(c.k, { han: h })} toiThieu={homNay} invalid={bam && !c.han}
+                      ariaLabel={t('Hạn việc con {n}', { n: i + 1 })} /></span>
+                    {/* Ô chọn nhiều người không vừa dòng nhanh → bấm mở đủ ô của việc con (cùng chỗ với "Mở rộng"). */}
+                    <button type="button" className={`o-bam vt-con-theo ${c.theo.length ? '' : 'vt-trong'}`} onClick={() => setMoCon(c.k)}
+                      aria-label={t('Theo dõi việc con {n}: {x}', { n: i + 1, x: c.theo.map((x) => x.ten).join(', ') || t('chưa có') })}>
+                      <IconNguoi size={14} /><span className="truncate">{c.theo.length ? c.theo.map((x) => x.ten).join(', ') : t('Theo dõi')}</span></button>
+                    <button type="button" className={`btn btn-sm vt-mr ${bam && conLoi(c) ? 'vt-sai' : ''}`} onClick={() => setMoCon(c.k)}>{t('Mở rộng')}</button>
+                    <button type="button" className="vt-bo" aria-label={t('Bỏ việc con {n}', { n: i + 1 })} onClick={() => setCon((ds) => ds.filter((x) => x.k !== c.k))}>✕</button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <button type="button" className="btn btn-sm vt-them-con min-h-[44px] sm:min-h-[32px]" disabled={con.length >= 20} onClick={themCon}>{t('+ Việc con')}</button>
+          </section>
+        )}
+      </fieldset>
+    </KhungPanel>
+  );
+}
+
+/** Khối đầu (mockup v39 `.kgv3`): hàng 1 Phụ trách / Người thực hiện · Theo dõi, hàng 2 Hạn · Khẩn cấp. Việc chính: người giao tự vào Theo dõi ("Bạn" cố định). */
+function KhoiDau({ v, doi, con, bam, homNay, tim, timTheo, toi }: {
+  v: Nhap; doi: (x: Partial<Nhap>) => void; con: boolean; bam: boolean; homNay: string; tim: TimXa; timTheo: TimXa; toi: { id: number; ten: string } | null;
+}) {
+  const sao = con ? null : <span aria-hidden className="vt-sao"> *</span>;
+  const nhanNg = con ? t('Người thực hiện') : t('Phụ trách');
+  const tenNg = v.nguoi?.kieu === 'toi' ? t('Tôi') : v.nguoi?.ten ?? null;
+  const theo = [...(!con && toi ? [toi] : []), ...v.theo].map((x) => x.ten).join(', ');
+  return (
+    <div role="group" aria-label={con ? t('Người thực hiện, hạn, theo dõi') : t('Phụ trách, hạn, theo dõi')} className={`kgv vt-kgv ${con ? 'vt-kgv-con' : ''}`}>
+      <span className="kgv-o kgv-pt"><span className="kgv-nhan">{nhanNg}{sao}</span>
+        <span className="kgv-gt">
+          <ONutNguoi key={String(con)} chu={tenNg} trong={t('Chọn người')} sai={bam && !v.nguoi} nhan={con ? nhanNg : t('Phụ trách (bắt buộc)')}>
+            {(dong, roi) => <ChonNguoi value={null} onBlur={roi} onChange={(n) => { doi({ nguoi: n }); if (n) dong(); }} nhom="nhan_vien" tim={tim} tinh tuMo choToi choNgoai={false}
+              placeholder={t('Gõ tên người')} ariaLabel={nhanNg} tieuDe={nhanNg} />}
+          </ONutNguoi>
+        </span></span>
+      <span className="kgv-o kgv-theo"><span className="kgv-nhan">{t('Theo dõi')}</span>
+        <span className="kgv-gt">
+          <ONutNguoi key={String(con)} chu={theo || null} trong={t('Thêm người')} nhan={t('Người theo dõi')}>
+            {(_, roi) => <ChonNguoi value={null} onBlur={roi} onChange={() => {}} nhom="nhan_vien" tim={timTheo} tinh tuMo choToi={false} choNgoai={false}
+              nhieu={{ chon: v.theo, toiDa: 20, onDoi: (ds) => doi({ theo: ds.filter((x) => x.id !== toi?.id) }), donVi: t('người'), coDinh: !con && toi ? [toi] : undefined }}
+              placeholder={t('Gõ tên người')} ariaLabel={t('Người theo dõi')} tieuDe={t('Người theo dõi')} />}
+          </ONutNguoi>
+        </span></span>
+      <span className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}{sao}</span>
+        <span className="kgv-gt"><span className="vt-ngay"><ONgay kieu="ngay" nutTrong value={v.han} onChange={(h) => doi({ han: h })} toiThieu={homNay} invalid={bam && !v.han}
+          ariaLabel={con ? t('Hạn việc con') : t('Hạn (bắt buộc)')} /></span></span></span>
+      <span className="kgv-o vt-khan">
+        <button type="button" className="nut-khan" aria-pressed={v.khan} onClick={() => doi({ khan: !v.khan })} title={v.khan ? t('Tắt Khẩn cấp') : t('Bật Khẩn cấp')}>
+          <span className={v.khan ? 'text-bad' : 'text-faint'}><IconKhan /></span>{t('Khẩn cấp')}</button></span>
+      {bam && !v.han && <p className="vt-loi" role="alert">{t('Chọn hạn để giao việc.')}</p>}
+    </div>
+  );
+}
+
+/** Ô bấm người (`.o-bam` như panel đã giao): bấm → hộp nhỏ có ô tìm, danh sách tại chỗ. Một người: chọn là đóng; nhiều người: chọn dần, bấm ra ngoài / Esc đóng. */
+/* 375: `ChonNguoi` tự mở màn chọn toàn trang → hộp nhỏ ẩn đi, đóng theo màn đó (‹ / Xong gọi `roi`). */
+function ONutNguoi({ chu, trong, sai, nhan, children }: { chu: string | null; trong: string; sai?: boolean; nhan: string; children: (dong: () => void, roi?: () => void) => ReactNode }) {
+  const dt = useDienThoai();
+  const [mo, setMo] = useState(false);
+  const nut = useRef<HTMLButtonElement>(null);
+  const hop = useRef<HTMLDivElement>(null);
+  const dong = () => { setMo(false); nut.current?.focus(); };
+  const bamNgoai = useBamNgoai(mo, () => setMo(false), hop, nut);
+  return (
+    <>
+      <button ref={nut} type="button" className={`o-bam ${chu ? '' : 'vt-trong'} ${sai ? 'vt-sai' : ''}`} aria-haspopup="dialog" aria-expanded={mo}
+        aria-invalid={sai || undefined} aria-label={`${nhan}: ${chu ?? t('chưa chọn')}`} onClick={() => setMo(!mo)}>
+        {chu ? <b className="truncate">{chu}</b> : <span>{trong}</span>}<span aria-hidden className="mui">▾</span></button>
+      {mo && (
+        <NoiTren ref={hop} neo={nut} cach={4} {...bamNgoai} role="dialog" aria-label={nhan} className={`vt-hop-ng ${dt ? 'vt-hop-an' : ''}`}
+          onKeyDownCapture={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dong(); } }}>
+          {children(dong, dt ? dong : undefined)}
+        </NoiTren>
+      )}
+    </>
+  );
+}
+
+type Noi = { hangMuc: string | null; groupId: number | null; tenLoai: string | null };
+/** Thứ tự nhóm trong hộp Hạng mục (mockup v39 `HM`): Vận hành trước, rồi Ý thức · Hồ sơ · Chấm bài · Case. */
+const NHOM_HM: NhomCv[] = ['van-hanh', 'y-thuc', 'ho-so', 'cham-diem', 'case-hoc-thuat'];
+
+/** Chip "Hạng mục · Loại việc" (01-thiet-ke 6.5): bấm → hộp hai cột (Hạng mục │ Loại việc của hạng mục). Nhóm chỉ đọc khi mở hộp (một GET). */
+function ChipHangMuc({ noi, onDoi }: { noi: Noi; onDoi: (v: Noi) => void }) {
+  const [mo, setMo] = useState(false);
+  const [hm, setHm] = useState<string | null>(noi.hangMuc);
+  const goc = useRef<HTMLDivElement>(null);
+  const nut = useRef<HTMLButtonElement>(null);
+  useBamNgoai(mo, () => setMo(false), goc);
+  const dong = () => { setMo(false); nut.current?.focus(); };   // trả focus về chip
+  const nhom = useApi<{ rows: NhomViec[] }>(mo ? '/mgmt-tasks/nhom' : null, [mo]);
+  const tenHm = (k: string | null) => (k ? tenHangMuc(k) : t('Vận hành'));
+  const loai = (nhom.data?.rows ?? []).filter((g) => !g.an && (g.hangMuc ?? null) === hm);
+  const chon = (groupId: number | null, tenLoai: string | null) => { onDoi({ hangMuc: hm, groupId, tenLoai }); dong(); };
+  const muc = (on: boolean, nhan: string, onClick: () => void, k?: string) => (
+    <button key={k ?? nhan} type="button" aria-pressed={on} className="vt-noi-muc" onClick={onClick}><span className="truncate">{nhan}</span>{on && <span aria-hidden>✓</span>}</button>
+  );
+  return (
+    <div ref={goc} className="vt-hm relative" onKeyDownCapture={(e) => { if (e.key === 'Escape' && mo) { e.stopPropagation(); dong(); } }}>
+      <button ref={nut} type="button" className="vt-chip" aria-haspopup="dialog" aria-expanded={mo} title={t('Hạng mục · Loại việc')} onClick={() => { setHm(noi.hangMuc); setMo(!mo); }}>
+        <span className="sr-only">{t('Hạng mục · Loại việc')}: </span><b>{tenHm(noi.hangMuc)}</b><span aria-hidden className="vt-cham">·</span>{noi.tenLoai ? dich(noi.tenLoai) : t('Khác')}<span aria-hidden className="vt-mui">▾</span>
+      </button>
+      {mo && (
+        <div role="dialog" aria-label={t('Đổi Hạng mục · Loại việc')} className="vt-noi-hm">
+          <div className="vt-cot"><span className="vt-noi-dau">{t('Hạng mục')}</span>
+            <div className="vt-cuon">
+              {NHOM_HM.map((n) => (
+                <div key={n} role="group" aria-label={NHOM_VIEC_LABEL[n]} className="grid">
+                  <span className="vt-noi-nhom">{NHOM_VIEC_LABEL[n]}</span>
+                  {[...(n === 'van-hanh' ? [null] : []), ...HANG_MUC_CV.filter(([k]) => nhomCuaMucCv(k) === n).map(([k]) => k)].map((k) => muc(hm === k, tenHm(k), () => setHm(k), k ?? 'vh'))}
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="vt-cot"><span className="vt-noi-dau">{t('Loại việc · {x}', { x: tenHm(hm) })}</span>
+            {nhom.loading && !nhom.data ? <span className="px-2.5 py-2 text-[13px] text-dim">{t('Đang tải…')}</span>
+              : nhom.error ? <button type="button" className="link px-2.5 py-2 text-left text-[13px]" onClick={nhom.reload}>{t('Chưa tải được — thử lại')}</button>
+              : <>{loai.map((g) => muc(noi.groupId === g.id && noi.hangMuc === hm, dich(g.ten), () => chon(g.id, g.ten), String(g.id)))}
+                {muc(noi.groupId === null && noi.hangMuc === hm, t('Khác'), () => chon(null, null))}</>}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Ô "Liên quan" (01-thiet-ke 6.6): MỘT ô — gõ mã lớp hoặc tên HV. Lớp đọc một lần khi gõ lần đầu (`/classes?gon=1`), HV tìm theo chữ (`/tim/hoc-vien`, ≥ 2 chữ).
+ * ponytail: máy chủ giữ MỘT lớp liên quan (`tasks.class_id`) — chọn lớp thứ hai thay lớp trước; nhiều lớp cần bảng nối riêng.
+ */
+function OLienQuan({ value, onChange }: { value: NguoiTrongDs[]; onChange: (v: NguoiTrongDs[]) => void }) {
+  const lop = useRef<Promise<{ id: number; code: string; studentCount: number }[]> | null>(null);
+  const [tim] = useState<TimXa>(() => ({
+    toiThieu: 1, goiY: t('Gõ mã lớp hoặc tên HV'),
+    goi: async (q: string) => {
+      lop.current ??= api.get<{ rows: { id: number; code: string; studentCount: number }[] }>('/classes?gon=1').then((r) => r.rows, (e) => { lop.current = null; throw e; });
+      const go = q.trim().toLowerCase();
+      const [dsLop, em] = await Promise.all([lop.current, go.length >= 2 ? api.get<{ id: number; ten: string; lop: string }[]>(`/tim/hoc-vien?q=${encodeURIComponent(q.trim())}`) : Promise.resolve([])]);
+      return [
+        ...dsLop.filter((c) => c.code.toLowerCase().includes(go)).slice(0, 8).map((c) => ({ id: -c.id, ten: c.code, phu: t('{n} HV', { n: c.studentCount }), nhom: t('Lớp') })),
+        ...em.slice(0, 12).map((e) => ({ id: e.id, ten: e.ten, phu: e.lop, nhom: t('Học viên') })),
+      ];
+    },
+  }));
+  return (
+    <ChonNguoi value={null} onChange={() => {}} nhom="nhan_vien" choToi={false} choNgoai={false} tim={tim}
+      nhieu={{ chon: value, toiDa: 51, donVi: t('mục'), onDoi: (ds) => {
+        const lopMoi = [...ds].reverse().find((x) => x.id < 0);
+        onChange(ds.filter((x) => x.id > 0 || x === lopMoi));
+      } }}
+      placeholder={value.length ? t('Thêm…') : t('Gõ mã lớp hoặc tên HV')} ariaLabel={t('Liên quan: gõ mã lớp hoặc tên HV')} tieuDe={t('Liên quan')} />
+  );
+}
+
+/** Ô "Lặp lại" (L-VT5): Không lặp · Hằng ngày (đủ 7 thứ) · Hằng tuần (một / nhiều thứ) · Hằng tháng (một ngày). Chuỗi dày: báo hạn mỗi lần đã cắt. */
+function OLapNhap({ value, onChange, cat, loi }: { value: LapNhap; onChange: (v: LapNhap) => void; cat: { tran: string; ke: string } | null; loi: string | null }) {
+  return (
+    <div className="grid content-start gap-1.5">
+      <label className="vt-nhan" htmlFor="vt-lap">{t('Lặp lại')}</label>
+      <span className="flex flex-wrap items-center gap-2">
+        <select id="vt-lap" className="field w-auto" value={value.kieu} onChange={(e) => onChange({ ...value, kieu: e.target.value as LapNhap['kieu'] })}>
+          <option value="khong">{t('Không lặp')}</option><option value="ngay">{t('Hằng ngày')}</option>
+          <option value="tuan">{t('Hằng tuần')}</option><option value="thang">{t('Hằng tháng')}</option>
+        </select>
+        {value.kieu === 'thang' && (
+          <label className="inline-flex items-center gap-2 text-sm">{t('ngày')}
+            <input className="field w-16 text-center tabular-nums" inputMode="numeric" maxLength={2} value={value.ngay} aria-label={t('Ngày trong tháng')} aria-invalid={!!loi || undefined}
+              onChange={(e) => onChange({ ...value, ngay: e.target.value.replace(/\D/g, '') })} />
+          </label>
+        )}
+      </span>
+      {value.kieu === 'tuan' && (
+        <span role="group" aria-label={t('Thứ')} className="flex flex-wrap gap-1">
+          {THU_NGAN.map((ten, i) => {
+            const on = value.thu.includes(i + 1);
+            return <button key={ten} type="button" aria-pressed={on} aria-label={THU_DU[i]} className="vt-thu"
+              onClick={() => onChange({ ...value, thu: on ? value.thu.filter((x) => x !== i + 1) : [...value.thu, i + 1].sort() })}>{ten}</button>;
+          })}
+        </span>
+      )}
+      {value.kieu !== 'khong' && <p className="vt-nho">{cat
+        ? <>{t('Hạn mỗi lần')}: <b>{t('tới {thu}', { thu: THU_NGAN[thuIso(cat.tran) - 1] })}</b> · {t('đã cắt trước lần lặp kế ({thu})', { thu: THU_NGAN[thuIso(cat.ke) - 1] })}</>
+        : t('Hạn tính lại cho mỗi lần lặp.')}</p>}
+      {loi && <p role="alert" className="m-0 text-[13px] font-semibold text-bad">{loi}</p>}
+    </div>
+  );
+}

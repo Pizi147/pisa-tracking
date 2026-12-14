@@ -26,7 +26,7 @@ const ACCEPT = ATTACHMENT_EXTENSIONS.map((e) => `.${e}`).join(',');
 export const fmtSize = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1).replace('.', ',')} MB`);
 
 /** Lỗi chọn tệp xảy ra ở máy người dùng (cùng luật `BangChung`): loại tệp, 4 MB. */
-function loiChonTep(file: File): string | undefined {
+export function loiChonTep(file: File): string | undefined {
   const ext = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase() : '';
   if (!ATTACHMENT_EXTENSIONS.includes(ext)) return t('Không nhận loại tệp này. Chỉ nhận: {ds}.', { ds: ATTACHMENT_EXTENSIONS.join(', ') });
   if (file.size > ATTACHMENT_MAX_BYTES) return t('Tệp quá lớn: tối đa 4 MB.');

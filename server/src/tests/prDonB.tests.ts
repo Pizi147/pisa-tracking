@@ -60,18 +60,18 @@ export async function runPrDonBTests(t: YThucTestKit) {
     const s = doc('web/src/modules/worklist/MgmtTasksPage.tsx');
     assert(s.includes('<NhanTrangThai') && !s.includes('<Status'), 'MgmtTasksPage');
   });
-  check('Dọn-b (12c) · Câu 1 = A: MỘT nút "+ Giao việc" (ở Vận hành); Báo cáo đơn vị chỉ còn link; form chọn Việc chi nhánh / Giao GV theo lớp + kỹ năng, gọi /mgmt-tasks và /tasks', () => {
+  check('Dọn-b (12c) · Câu 1 = A: MỘT nút "+ Giao việc" (đầu trang Công việc); Báo cáo đơn vị chỉ còn link; N226: nút mở panel việc nháp, gọi /mgmt-tasks', () => {
     const co = webSrc().filter((x) => x.s.includes('+ Giao việc')).map((x) => `${x.f}×${x.s.split('+ Giao việc').length - 1}`);
     /* OV-15d (mockup OV-14 số 2 mục 3): nhóm "Việc quản lý" của Công việc có "+ Giao việc" — mở CÙNG hộp `CreateTask` của Vận hành (một form). */
     /* N62 (VH-2): thêm "+ Giao việc" ở đầu trang Công việc (Head, Quản trị, CX) — vẫn CÙNG hộp `CreateTask`. */
     /* A2-13 (AUDIT-2111): bỏ nút cuối tab "Việc quản lý" — Công việc còn MỘT "+ Giao việc" (đầu trang). */
     /* N128 ④ (chủ SP 02/12): bỏ trang Bảng giao việc — "+ Giao việc" chỉ còn ở đầu trang Công việc. */
     assert(co.sort().join(', ') === 'web/src/modules/congViec/HoTroHocVienTab.tsx×1', co.join(', '));
-    assert(doc('web/src/modules/congViec/HoTroHocVienTab.tsx').includes('<CreateTask '), 'Việc quản lý dùng chung hộp CreateTask');
+    /* N226 (mockup v39 a0–a5): "+ Giao việc" = panel việc NHÁP tại chỗ (`PanelViecNhap`), mọi vai; bỏ lối "Giao GV theo lớp + kỹ năng" (/tasks). */
+    assert(doc('web/src/modules/congViec/HoTroHocVienTab.tsx').includes('<PanelViecNhap '), '"+ Giao việc" mở panel việc nháp');
     const hop = doc('web/src/modules/worklist/MeetingPage.tsx');
     assert(!hop.includes('<ManagerTasks ') && !hop.includes('<ManagerTasks\n') && hop.includes('Giao việc ở Công việc'), 'MeetingPage');
-    const vh = doc('web/src/modules/worklist/MgmtTasksPage.tsx');
-    assert(vh.includes("'/mgmt-tasks'") && vh.includes("'/tasks'") && vh.includes('Việc chi nhánh') && vh.includes('Giao GV theo lớp + kỹ năng'), 'form Giao việc');
+    assert(doc('web/src/modules/worklist/PanelViecNhap.tsx').includes("'/mgmt-tasks'"), 'panel việc nháp gọi /mgmt-tasks');
   });
   check('Dọn-b (12d) · ChonViec của đơn vị không chi nhánh (Tutor) chỉ liệt kê việc "Toàn hệ thống" — không trộn việc mọi chi nhánh', () => {
     const s = doc('web/src/modules/worklist/MeetingPage.tsx');

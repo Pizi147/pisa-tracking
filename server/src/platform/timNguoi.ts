@@ -1,4 +1,4 @@
-import { db } from '../db.ts';
+import { db, DS_JSON } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { normalizeName } from '../util.ts';
 import { bangLop, lopDayDu, require_, scopeFor, sqlGvSpeaking, type Principal } from '../permissions.ts';
@@ -166,11 +166,29 @@ const TRAN_GIAO_VIEC = 300;
  * Chỉ trả mã chi nhánh của VIỆC cho mọi dòng (không lộ chi nhánh khác của người đó; vai toàn hệ thống cùng nhóm). Lọc tên không dấu ở JS trên tập đã giới hạn (không có cột tên không dấu).
  * ponytail: chi nhánh > 300 người có vai thì người cuối danh sách chữ cái không tìm được — thêm cột tên không dấu + LIKE nếu chạm trần.
  */
+/**
+ * N226 (PR-A): panel việc NHÁP chưa có chi nhánh — người giao có vai ở nhiều chi nhánh (CX, QT…). Người có vai giao việc ở MỌI chi nhánh trong phạm vi
+ * người gọi (`cn` null = QT, mọi chi nhánh); lúc giao máy chủ lấy chi nhánh chung của người giao + người nhận (L-VT1). MỘT câu, cùng trần + lọc như trên.
+ */
+function timNguoiMoiCn(q: string, cn: number[] | null): HangNguoi[] {
+  if (cn && !cn.length) return [];
+  const rows = db().prepare(
+    `SELECT u.id, u.full_name, u.code, MIN(r.name_vi) AS role, GROUP_CONCAT(DISTINCT b.code) AS ma, MAX(ur.branch_id IS NULL) AS toan
+       FROM users u JOIN user_roles ur ON ur.user_id = u.id AND ur.status = 'active' JOIN roles r ON r.id = ur.role_id LEFT JOIN branches b ON b.id = ur.branch_id
+      WHERE u.status = 'active' AND u.deleted_at IS NULL AND r.key IN (${VAI_GIAO_VIEC.map(() => '?').join(',')}) AND (? IS NULL OR ur.branch_id IS NULL OR ur.branch_id IN (${DS_JSON}))
+      GROUP BY u.id ORDER BY u.full_name, u.id LIMIT ${TRAN_GIAO_VIEC}`,
+  ).all(...VAI_GIAO_VIEC, ...Array(2).fill(cn ? JSON.stringify(cn) : null)) as { id: number; full_name: string; code: string; role: string | null; ma: string | null; toan: number }[];
+  const needle = normalizeName(q.trim());
+  return rows.filter((r) => !needle || normalizeName(r.full_name).includes(needle) || normalizeName(r.code ?? '').includes(needle))
+    .sort((a, b) => soTenViet(a.full_name, b.full_name) || a.id - b.id).slice(0, needle ? 12 : 20)
+    .map((r) => ({ id: r.id, name: r.full_name, role: r.role, branches: r.ma ? r.ma.split(',') : [], ...(!r.ma && r.toan ? { toanHt: true } : {}), cungLop: false, monDay: [], cungCn: true, lopMa: null, cnMa: null }));
+}
+
 function timNguoiGiaoViec(p: Principal, q: string, cnViec: number | null, quyen: 'chot' | 'xep_lich' | 'khong_bpxl' | 'nhan_tin' | 'kq_hop' | null = null): HangNguoi[] {
-  if (!cnViec) return [];
   const scope = scopeFor(p, PERMISSIONS.ATTEMPT_VIEW);
   const bang = bangLop();
   const cnPhamVi = new Set([...scope.branchIds, ...scope.classIds.map((id) => bang.get(id)?.branchId).filter((b): b is number => b != null)]);
+  if (!cnViec) return quyen ? [] : timNguoiMoiCn(q, scope.all ? null : [...cnPhamVi]);
   if (!scope.all && !cnPhamVi.has(cnViec)) return [];
   const rows = db().prepare(
     `SELECT u.id, u.full_name, u.code, MIN(r.name_vi) AS role, (SELECT b.code FROM branches b WHERE b.id = ?) AS ma, MAX(ur.branch_id = ?) AS o_cn, MAX(ur.branch_id IS NULL) AS toan

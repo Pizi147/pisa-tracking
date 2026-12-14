@@ -1106,7 +1106,7 @@ type ViecConGop = { title: string; assigneeUserId?: number | null; due?: string 
  * N226 (L-VT1): chi nhánh của việc tay gốc = chi nhánh CHUNG của người giao `a` và người nhận `b` (cả hai còn hoạt động + còn vai ở đó; vai toàn hệ thống = mọi chi nhánh),
  * chi nhánh đầu theo thứ tự chi nhánh (`id`). Chưa có người nhận → chi nhánh đầu của người giao. MỘT câu.
  */
-function cnChung(a: number, b: number | null): number | null {
+export function cnChung(a: number, b: number | null): number | null {
   const r = db().prepare(`SELECT br.id FROM branches br WHERE br.status = 'active' AND ${HOAT_DONG_O('?1', 'br.id')} AND ${HOAT_DONG_O('?2', 'br.id')} ORDER BY br.id LIMIT 1`)
     .get(a, b ?? a) as { id: number } | undefined;
   return r?.id ?? null;
@@ -1143,6 +1143,8 @@ function taoViecVh(p: Principal, input: {
   chaLoai?: unknown; chaId?: unknown;
   /** N226 tạo gộp: việc con nhanh (cùng giao dịch, một chuông mỗi người nhận) · Khẩn · id tệp của việc nguồn để chép (Nhân bản). */
   viecCon?: unknown; khan?: unknown; tepTu?: unknown;
+  /** N226 (L-VT4): lượt tạo đi qua `POST /mgmt-tasks` — bắt người nhận + hạn. */
+  cuaApi?: boolean;
 }, noi?: NoiGop): number {
   /* N226 (L-VT1): mọi vai tạo + giao việc tay — quyền theo chi nhánh của việc (dưới). TUYEN-1 / CHA-CON: việc con — người giữ việc cha (kiểm sau khi đọc việc cha). */
   /* PR-Dọn (Q4, quét #24): chữ tự do có kiểu và trần. */
@@ -1158,10 +1160,12 @@ function taoViecVh(p: Principal, input: {
   if (Array.isArray(input.viecCon) && input.viecCon.length > TRAN_VIEC_CON_GOP) throw loi(400, 'Tối đa {n} việc con mỗi lần giao.', { n: TRAN_VIEC_CON_GOP });
   if (input.viecCon !== undefined && !goc) throw badRequest('Việc con gộp chỉ đi cùng việc chính.');
   /*
-   * N226 (L-VT4): bắt buộc Tên · Người nhận · Hạn — form mới (gửi `viecCon`), việc con gộp, và mọi việc gốc của người không quản lý Vận hành.
-   * ponytail: quản lý gửi form cũ (không `viecCon`) / việc con form cũ giữ như trước (không bắt người nhận / hạn) tới khi PR giao diện gỡ `CreateTask` — rồi bắt mọi lượt.
+   * N226 (L-VT4): bắt buộc Tên · Người nhận · Hạn — mọi lượt tạo qua API (`cuaApi`: việc chính + việc con Vận hành; web N226 đã gỡ form cũ), việc con gộp, và việc gốc của
+   * người không quản lý Vận hành. ponytail: (1) việc con của việc Ý thức / SOS (`chaLoai`, ô "+ Việc con" của panel khác) giữ như trước tới PR-C — rồi bắt cả lượt đó;
+   * (2) lời gọi nội bộ (phép kiểm cũ dựng việc chưa giao) không bắt — chuyển ~65 phép kiểm sang có người + hạn rồi bỏ `cuaApi`.
    */
-  if (input.viecCon !== undefined || noi || (goc && !canSeeBoard(p))) {
+  const coCha = !(input.chaLoai == null || input.chaLoai === '');
+  if ((input.cuaApi && !coCha) || input.viecCon !== undefined || noi || (goc && !canSeeBoard(p))) {
     if (!input.assigneeUserId) throw badRequest('Chọn người nhận việc.');
     if (!input.due) throw badRequest('Chọn hạn của việc.');
   }

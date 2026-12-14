@@ -51,7 +51,7 @@ const conMoi = (path: string) => {
 };
 /** GIAM-COMPUTE: hook `chiNghe` nhận mọi bản mới của đường mình — khối khác tải cùng đường thì hook này có luôn, không gọi thêm. */
 const ngheBan = new Map<string, Set<(d: unknown) => void>>();
-function nhoBanXem(path: string, d: unknown, bd = 0) {
+export function nhoBanXem(path: string, d: unknown, bd = 0) {
   daXem.delete(path);
   daXem.set(path, { d, luc: Date.now(), bd });
   if (daXem.size > DA_XEM_TOI_DA) daXem.delete(daXem.keys().next().value as string);
