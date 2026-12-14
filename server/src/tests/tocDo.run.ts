@@ -2540,6 +2540,16 @@ await checkAsync(`PR-Dọn (9d) · Đọc hết thông báo (POST /notifications
   assert(r.n <= TRAN_GHI_LO.docHet, `${r.n} câu > trần ${TRAN_GHI_LO.docHet}`);
 });
 
+await checkAsync(`N235 · Mở chuông (POST /notifications/xem-chuong) ≤ ${TRAN_GHI_LO.xemChuong} câu · đánh dấu (POST /notifications/:id/danh-dau) ≤ ${TRAN_GHI_LO.danhDau} câu`, async () => {
+  const r = await doGhi('GVCN', '/notifications/xem-chuong', {});
+  assert(r.status === 200, `xem-chuong: ${r.status} ${JSON.stringify(r.json)}`);
+  const id = (conn.prepare(`SELECT MAX(id) AS id FROM notifications`).get() as any).id ?? 1;
+  const d = await doGhi('GVCN', `/notifications/${id}/danh-dau`, { co: false });
+  assert(d.status === 200 && typeof d.json?.doi === 'number', `danh-dau: ${d.status} ${JSON.stringify(d.json)}`);
+  console.log(`      (đo: xem-chuong ${r.n} câu · danh-dau ${d.n} câu)`);
+  assert(r.n <= TRAN_GHI_LO.xemChuong && d.n <= TRAN_GHI_LO.danhDau, `${r.n} / ${d.n} câu > trần`);
+});
+
 /* DON-LUONG K42a (rà sâu #742): người ~500 thông báo — trang đầu đầy nên có lượt 2 "Cần làm đã đọc"; lượt 2 lọc ở WHERE bên trong (đã đọc, cũ hơn trang,
    loại có thể còn việc) → dòng quét lượt 2 = số dòng thoả lọc đó (in ra), không phải ~500. */
 await checkAsync(`DON-LUONG K42a · GET /notifications người 500 thông báo ≤ ${TRAN_GHI_LO.chuong500} câu, ≤ ${TRAN_GHI_LO.chuong500Dong} dòng trả về`, async () => {
@@ -2559,6 +2569,14 @@ await checkAsync(`DON-LUONG K42a · GET /notifications người 500 thông báo 
   const quet2 = (conn.prepare(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND read_at IS NOT NULL AND id < ? AND kind IN ('case_giao')`).get(u, moc) as any).n;
   console.log(`      (đo: ${n} câu, ${dong} dòng trả về; lượt 2 quét ~${quet2} dòng thay vì 500)`);
   assert(r.status === 200 && n <= TRAN_GHI_LO.chuong500 && dong <= TRAN_GHI_LO.chuong500Dong, `${r.status} · ${n} câu · ${dong} dòng`);
+  /* N235: tab Đang theo dõi · Đã đánh dấu — một câu đọc (không lượt 2), cùng trần. */
+  for (const tab of ['theo-doi', 'danh-dau']) {
+    const t0 = soCauSql(), d0 = soDongSql();
+    const rt = await callHttpUser(u, 'GET', `/notifications?tab=${tab}`);
+    const nt = soCauSql() - t0, dt = soDongSql() - d0;
+    console.log(`      (đo tab ${tab}: ${nt} câu, ${dt} dòng)`);
+    assert(rt.status === 200 && nt <= TRAN_GHI_LO.chuong500 && dt <= TRAN_GHI_LO.chuong500Dong, `tab ${tab}: ${rt.status} · ${nt} câu · ${dt} dòng`);
+  }
 });
 
 await checkAsync(`PR-XUAT · Xuất Excel cả chi nhánh MB, MT1–MT8, cột đầy đủ (POST /xuat-mt) ≤ ${TRAN_GHI_LO.xuatMtChiNhanh} câu SQL, phản hồi < 6 MB`, async () => {
