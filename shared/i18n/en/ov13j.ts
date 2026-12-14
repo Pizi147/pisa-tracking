@@ -16,6 +16,7 @@ export const EN_OV13J = {
   'Hoàn tác Học lại': 'Undo rejoin',
   'Hoàn tác Kết thúc học': 'Undo finish',
   'Hoàn tác Tạm dừng': 'Undo pause',
+  'Quay lại học: dự kiến thi + kỹ năng học': 'Resume: planned exam + skills',
   'Mở lộ trình': 'Open pathway',
   'Sửa cả lớp {lop}': 'Whole-class edit {lop}',
   'Thêm học viên · {lop}': 'Add students · {lop}',
