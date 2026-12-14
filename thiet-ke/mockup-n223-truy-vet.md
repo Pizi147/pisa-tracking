@@ -75,11 +75,11 @@ Không mất thao tác nào.
 **Tốc độ + compute:** badge `/my-work` và danh sách Công việc gom trong JS từ hàng đã nạp → **0 câu thêm, 0 request thêm**; trần ở `tocDoDuong.ts` giữ.
 Panel đọc nội dung cùng em bằng một câu (thay câu `cungEm` hiện có). Ghi số câu trước → sau trong PR.
 
-## 6. Câu [XM] — hỏi PTA Plan
-1. **Lớp của dòng khi em đã Chuyển lớp:** mockup dùng lớp hiện tại của em; nội dung bài lớp cũ ghi "Lớp của bài: … (lớp cũ)".
-2. **Người giữ khi hai nguồn khác người** (vd một nội dung được giao tay N58): mockup lấy người giữ của nội dung đầu, nội dung sau theo. Đổi Phụ trách = đổi cả việc.
-3. **Tuyến:** một việc nhiều tuyến / việc chính → mỗi thẻ có link "Tuyến a/b ›" (bấm = mở việc chính), không khối Tuyến lặp (critique: cùng nội dung hiện ba lần); "+ Việc con" gắn với nội dung nào là câu hỏi mở; "‹ Quay lại việc chính" chỉ khi mở từ tuyến.
-4. **Bỏ việc…** chỉ áp cho nội dung đang tích (cùng luật "tích = phạm vi" với Xong).
+## 6. Câu [XM] — PTA chốt 15/12 (nhận cả 4 ý theo mockup)
+1. **Lớp của dòng khi em đã Chuyển lớp:** dòng dùng lớp hiện tại của em; nội dung bài lớp cũ ghi "Lớp của bài: … (lớp cũ)". **PTA chốt.**
+2. **Người giữ khi hai nguồn khác người** (vd một nội dung được giao tay N58): mockup lấy người giữ của nội dung đầu, nội dung sau theo. Đổi Phụ trách = đổi cả việc. **PTA chốt.**
+3. **Tuyến:** một việc nhiều tuyến / việc chính → mỗi thẻ có link "Tuyến a/b ›" (bấm = mở việc chính), không khối Tuyến lặp (critique: cùng nội dung hiện ba lần); **PTA chốt:** "+ Việc con" gắn vào việc chung (id nhỏ nhất của nhóm), không gắn từng nội dung; "‹ Quay lại việc chính" chỉ khi mở từ tuyến.
+4. **Bỏ việc…** chỉ áp cho nội dung đang tích (cùng luật "tích = phạm vi" với Xong). **PTA chốt.**
 
 ## 7. Bộ câu hỏi logic (nhóm A, C, D, E + F1, H1)
 
@@ -92,7 +92,7 @@ Panel đọc nội dung cùng em bằng một câu (thay câu `cungEm` hiện c�
 | A5 [Đ] | Sinh ngay như nguồn hiện có (không đổi N78 / N160) | — |
 | C1 [Đ] | Gộp theo `student_id` + đang mở; danh sách nhóm theo `lớp · người giữ` | — |
 | C2 [B] | Dòng "n HV" mở panel lô theo lớp, làm riêng từng em được | ảnh ⑥c + bấm thử |
-| C3 [M] | Số "n việc · n HV" = số em mở ra = số ở badge / Nhắc việc (mỗi em đếm 1) | prN223: badge = số nhóm |
+| C3 [M] | Mỗi em một việc: "6 việc · 6 HV" (đầu nhóm) = số em mở ra = số ở tab / badge / Nhắc việc (mỗi em đếm 1) | prN223: badge = số nhóm |
 | C4 [M] | Lô lớp: một em lỗi thì em khác vẫn lưu, báo đúng em lỗi (khuôn v35) | prN223: lô có 1 em lỗi |
 | C5 [Đ] | Em rời lớp → nội dung bài lớp cũ bị máy rút (④d); dòng theo lớp hiện tại | — |
 | D1 [M] | Mở từ danh sách / Nhắc việc / hồ sơ / link id bất kỳ của nhóm → cùng panel; việc còn nội dung mở không báo "đã xong" | prN223: `?viec=` id hàng thứ hai mở cả nhóm |

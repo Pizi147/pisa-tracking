@@ -43,6 +43,10 @@
 .dr .dp .so { font:700 var(--c13) var(--phong-so); color:var(--text); }
 .dr .dp .moi-t { color:var(--accent); font-weight:600; }
 .dr .dp .dim { color:var(--text-faint); }
+/* 375: dòng phụ xuống dòng theo từng phần (tên nguồn không bị cắt giữa chữ) */
+.dt .dr .dp { display:flex; flex-wrap:wrap; row-gap:2px; white-space:normal; overflow:visible; margin-left:-16px; clip-path:inset(0 0 0 16px); }
+.dt .dr .dp > * { white-space:nowrap; }
+.dt .dr .dp > *::before { content:"·"; display:inline-block; width:16px; margin:0; text-align:center; color:var(--text-faint); } /* dấu · đầu dòng nằm trong 16 px bị cắt */
 .dr.chon { background:var(--accent-soft); box-shadow:inset 3px 0 0 var(--accent); }
 .dr.con { padding-left:28px; grid-template-columns:84px minmax(0,1fr) auto; }
 .dr.con .lop { color:var(--text-faint); }
@@ -350,14 +354,14 @@ function cotDanhSach(o = {}) {
   const ds = (o.dong || DS_MAC).map(dong).join('');
   const dau = o.dt
     ? `<div class="w-dau"><h1>Công việc</h1><span class="w-hoi">?</span><button class="nut nut-chinh nut-nho w-task">+ Task</button></div>
-       <div class="w-dau2"><span class="w-dem"><b>${o.dem ?? 7}</b> việc đang làm</span><span class="w-td">Đang theo dõi</span></div>`
+       <div class="w-dau2"><span class="w-dem"><b>${o.dem ?? 9}</b> việc đang làm</span><span class="w-td">Đang theo dõi</span></div>`
     : `<div class="w-dau"><h1>Công việc</h1><span class="w-hoi">?</span><button class="nut nut-chinh nut-nho w-task">+ Task</button></div>
-       <div class="w-dau2"><span class="w-dem"><b>${o.dem ?? 7}</b> việc đang làm</span><span class="w-td">Đang theo dõi</span></div>`;
+       <div class="w-dau2"><span class="w-dem"><b>${o.dem ?? 9}</b> việc đang làm</span><span class="w-td">Đang theo dõi</span></div>`;
   return `<main class="noi-dung ds-cot">${dau}
-    <div class="w-tabs"><span class="w-tab dang">Ý thức &amp; phối hợp <b>${o.tab1 ?? 4}</b></span><span class="w-tab">Hồ sơ &amp; lộ trình <b>3</b></span></div>
+    <div class="w-tabs"><span class="w-tab dang">Ý thức &amp; phối hợp <b>${o.tab1 ?? 6}</b></span><span class="w-tab">Hồ sơ &amp; lộ trình <b>3</b></span></div>
     <div class="w-loc"><span class="w-tim">${ic('i-tim')}Tìm HV, mã HV, lớp, tên việc</span><span class="w-chon">Lọc ${ic('i-xuong')}</span></div>
     <span class="chip-loc">Trao đổi với PH ${ic('i-x')}</span>
-    <div class="nhom"><div class="nhom-dau">${ic('i-len')}<b>Trao đổi với PH</b><span>${o.nhom ?? '4 việc · 6 HV'}</span></div>${ds}</div>
+    <div class="nhom"><div class="nhom-dau">${ic('i-len')}<b>Trao đổi với PH</b><span>${o.nhom ?? '6 việc · 6 HV'}</span></div>${ds}</div>
   </main>`;
 }
 /* dữ liệu danh sách mặc định (TVV Lê Thu, 14/09/26) — mỗi em MỘT dòng */
@@ -453,7 +457,7 @@ const KHUNG = {
   k1: () => thanhTren() + cotDanhSach() + panel({ nd: [['sos'], ['vp', { moi: true }]] }),
   k2: () => thanhTren() + cotDanhSach({ dong: DS_MAC.map((r, i) => (i === 2 ? [...r.slice(0, 4), { chon: true }] : i === 1 ? [r[0], r[1], [soNd(2), p('Phối hợp SOS'), p('Vi phạm')], r[3]] : r)) })
       + panel({ em: 'Hà Gia Bảo', lop: 'CP FT 110', han: '19/09/26', chu: 'Đã gọi bố. PH biết L R chưa đạt và 3 lần không làm BTVN; sẽ kèm em làm bài tối thứ 3, 5.', soN: '2/3', nd: [['sosB'], ['vpB'], ['hoiB', { bo: true }]] }),
-  k3: () => thanhTren() + cotDanhSach({ dem: 6, nhom: '4 việc · 6 HV', dong: DS_MAC.map((r, i) => (i === 1 ? [r[0], r[1], [soNd(2), p('Phối hợp SOS'), p('Vi phạm')], r[3], { chon: true, xong: HOM_NAY }] : r)) })
+  k3: () => thanhTren() + cotDanhSach({ dem: 8, tab1: 5, nhom: '5 việc · 6 HV', dong: DS_MAC.map((r, i) => (i === 1 ? [r[0], r[1], [soNd(2), p('Phối hợp SOS'), p('Vi phạm')], r[3], { chon: true, xong: HOM_NAY }] : r)) })
       + panel({ xong: true, chu: CHU, daLuu: '09:42', nd: [['sos'], ['vp']] }) + toast(`Hoàn thành · <span class="dim">Đoàn Minh Khang · 2 nội dung</span>`, { ht: true }),
   c3b: () => panel({ em: 'Hà Gia Bảo', lop: 'CP FT 110', han: '24/09/26', nd: [['hoiB']], lichSu: LICH_SU_B, boCase: true }),
   c4a: () => panel({ chu: CHU, nd: [['sos'], ['vp']] }) + toast('Đã hoàn tác · 2 nội dung mở lại · <span class="dim">kết quả giữ nháp</span>'),
