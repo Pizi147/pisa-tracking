@@ -8,7 +8,6 @@ import { NutMon } from '../../ui/NutMon.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
-import { KhoiKhiLuu } from './HopTamDungKetThuc.tsx';
 import { OTarget } from './OTarget.tsx';
 import { OThiTiep } from './PanelLoTrinhMoi.tsx';
 import { ROUTE_KHAC, ROUTE_LO_TRINH_MOI, ROUTE_NAME, canHoiTarget, docOTarget, type MucTieuLenh } from '@shared/domain/index.ts';
@@ -133,13 +132,11 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
       onDaLuu(t('{ten} quay lại học ở {lop} · {cach}', { ten: em.ten, lop: tenLop, cach: t(NHAN_CACH[cach]) }), !khongHoanTac);
     } catch (e: any) { setLoi(e?.message ?? t('Mất kết nối')); setBusy(false); }
   };
-  const khiLuu = tt.cycleId ? [] : [
-    tenLop ? t('Bỏ lưu trữ · HV đang học ở {lop}', { lop: tenLop }) : '',
-    ...(tt.chonLop && lop ? [t('Chuyển lớp theo luật Chuyển lớp')] : []),
-    cach === 'hoc_tiep' ? t('Lộ trình dở chạy tiếp · MT chưa làm xếp tiếp từ tuần này · giữ bậc vi phạm') : t('Lộ trình mới từ tuần này · reset bậc vi phạm'),
-    t('Case chạy hạn lại'),
-    ...(khongHoanTac ? [t('Không có Hoàn tác tự động — nhầm thì Chuyển lớp hoặc Tạm dừng lại ở hồ sơ HV')] : []),
-  ].filter(Boolean);
+  /* N224 ⑨ (chủ SP 15/12 đêm "quá nhiều text"): MỘT dòng kết quả thay khối "Khi lưu, web sẽ" — chỗ học + khác biệt của cách đã chọn (chủ SP 15/12: Học tiếp
+     đẩy tiếp MT còn lại, giữ vi phạm; Lộ trình mới reset). Chưa chọn lớp → chưa nói. */
+  const ketQua = tt.cycleId || !tenLop ? null : cach === 'hoc_tiep'
+    ? t('Vào lại {lop} tuần này · đẩy tiếp MT · giữ bậc vi phạm', { lop: tenLop })
+    : t('Vào lại {lop} tuần này · bậc vi phạm về 0', { lop: tenLop });
   return (
     <Modal open onClose={busy ? () => {} : onClose} width="max-w-md"
       title={<span className="flex flex-col"><span>{t('Quay lại học · {ten}', { ten: em.ten })}</span>
@@ -153,15 +150,18 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
           </button>
         </>
       )}>
-      <div className="space-y-3">
-        <div role="radiogroup" aria-label={t('Cách quay lại')} className="grid grid-cols-2 gap-2">
-          {(['hoc_tiep', 'lo_trinh_moi'] as const).map((k) => {
-            const c = k === 'hoc_tiep' ? tt.hocTiep : tt.loTrinhMoi;
-            return <NutChon key={k} chon={cach === k} disabled={!c.duoc || busy} title={c.lyDo ? dich(c.lyDo) : undefined} onClick={() => setCach(k)}>{t(NHAN_CACH[k])}</NutChon>;
-          })}
-        </div>
-        {/* Cách bị tắt: lý do hiện thành chữ (màn 375 không rê chuột được). */}
-        {[tt.hocTiep, tt.loTrinhMoi].filter((c) => c.lyDo).map((c) => <p key={c.lyDo} className="m-0 text-xs text-slate-400">{dich(c.lyDo!)}</p>)}
+      {/* N224 ⑨: mỗi trường một nhãn (`Truong`), một cột, cách đều 16 px — Cách → Lớp / Target → Lộ trình → Thi tiếp → Kỹ năng học; dòng kết quả tách bằng vạch. */}
+      <div className="space-y-4">
+        <Truong nhan={t('Cách quay lại')} as="div">
+          <div role="radiogroup" aria-label={t('Cách quay lại')} className="grid grid-cols-2 gap-2">
+            {(['hoc_tiep', 'lo_trinh_moi'] as const).map((k) => {
+              const c = k === 'hoc_tiep' ? tt.hocTiep : tt.loTrinhMoi;
+              return <NutChon key={k} chon={cach === k} disabled={!c.duoc || busy} title={c.lyDo ? dich(c.lyDo) : undefined} onClick={() => setCach(k)}>{t(NHAN_CACH[k])}</NutChon>;
+            })}
+          </div>
+          {/* Cách bị tắt: lý do hiện thành chữ (màn 375 không rê chuột được). */}
+          {[tt.hocTiep, tt.loTrinhMoi].filter((c) => c.lyDo).map((c) => <p key={c.lyDo} className="m-0 mt-1.5 text-xs text-slate-400">{dich(c.lyDo!)}</p>)}
+        </Truong>
         {tt.chonLop && (
           <Truong nhan={t('Lớp')} as="div">
             <ChonLop ds={ds} value={lopId} onChange={setLopId} ariaLabel={t('Lớp')} />
@@ -186,7 +186,7 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
           </Truong>
         )}
         {!tt.cycleId && (
-          <Truong nhan={t('Thi tiếp')} tuyChon as="div"><OThiTiep value={thi} onChange={setThi} disabled={busy} /></Truong>
+          <Truong nhan={t('Thi tiếp')} tuyChon as="div"><OThiTiep ngan value={thi} onChange={setThi} disabled={busy} /></Truong>
         )}
         {!tt.cycleId && ft && (
           <Truong nhan={t('Kỹ năng học')} tuyChon as="div" loi={loiMon}>
@@ -194,7 +194,12 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
           </Truong>
         )}
         {tt.cycleId && <p className="m-0 text-sm text-slate-300">{t('Lộ trình cũ đã có kết quả thi thật — làm tiếp ở Bước tiếp.')}</p>}
-        <KhoiKhiLuu dong={khiLuu} vang={khongHoanTac} />
+        {(ketQua || khongHoanTac) && (
+          <div className="space-y-1 border-t border-[color:var(--line)] pt-3 text-sm">
+            {ketQua && <p className="m-0 text-slate-200">{ketQua}</p>}
+            {khongHoanTac && <p className="m-0 text-soon">{t('Không có Hoàn tác tự động — nhầm thì Chuyển lớp hoặc Tạm dừng lại ở hồ sơ HV')}</p>}
+          </div>
+        )}
         {loi && (
           <p role="alert" className="m-0 flex gap-2 rounded-lg border border-late/50 bg-late/10 px-3 py-2 text-sm text-slate-100">
             <span aria-hidden className="text-late">⚠</span><span><b className="text-late">{t('Không lưu được')}.</b> {loi}</span>

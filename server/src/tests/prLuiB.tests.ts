@@ -487,7 +487,7 @@ export async function runPrLuiBTests(t: YThucTestKit) {
   check('LUIb-28 · web sau rà #213: Học lại nói tên lộ trình + sĩ số lớp + "Lên FT cần Target"; Kết thúc học một HV có Hoàn tác; Hoàn tác đi qua việc hoan-tac-*; lỗi mạng tiếng Việt', () => {
     /* N224 ⑥: hộp Quay lại học nói rõ lộ trình (dở chạy tiếp / mới) + sĩ số lớp; Target lớp FT do máy chủ giữ / báo lỗi trong hộp. */
     const ql = doc('web/src/modules/students/QuayLaiHoc.tsx');
-    for (const chu of ['Lộ trình dở chạy tiếp', 'Lộ trình mới từ tuần này', 'siSo']) assert(ql.includes(chu), `QuayLaiHoc thiếu "${chu}"`);
+    for (const chu of ['đẩy tiếp MT · giữ bậc vi phạm', 'bậc vi phạm về 0', 'siSo'])   /* N224 ⑨: một dòng kết quả */ assert(ql.includes(chu), `QuayLaiHoc thiếu "${chu}"`);
     /* P7: Kết thúc học một em ở hộp Tạm dừng / Kết thúc học — Hoàn tác đi qua hoan-tac-* (`VIEC_NGUOC`). */
     assert(doc('web/src/modules/students/HopTamDungKetThuc.tsx').includes('hoanTacHangLoat(viec'), 'Hộp Tạm dừng / Kết thúc học thiếu Hoàn tác hàng loạt');
     const hl = doc('web/src/modules/students/hangLoatEm.ts');
