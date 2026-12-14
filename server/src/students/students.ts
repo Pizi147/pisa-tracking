@@ -2,7 +2,7 @@ import { db, tx } from '../db.ts';
 import { dungTuyenLe, ghiKetThucHoc, tuyenLeHv } from '../worklist/tuyenLe.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
 import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
-import { laVaiQuanLy, chuTargetKck, NO_HANDOVER_NOTE, PERMISSIONS, STUDENT_STATUSES, luatDoiLop, NGAY_SINH_TOI_THIEU, docEmail, docNgayNhap, type LoaiLop, type ProgrammeCode, CHI_SUA_THONG_TIN, LIEN_HE_TOI_DA, NHAN_LIEN_HE, docSoDienThoai, CAU_KET_THUC_CHUYEN_LOP, CAU_LO_TRINH_MOI_LUU_TRU, TRUONG_LIEN_HE, coONhapLienHe, soTenViet } from '../../../shared/domain/index.ts';
+import { laVaiQuanLy, tuanHopLe, chuTargetKck, NO_HANDOVER_NOTE, PERMISSIONS, STUDENT_STATUSES, luatDoiLop, NGAY_SINH_TOI_THIEU, docEmail, docNgayNhap, type LoaiLop, type ProgrammeCode, CHI_SUA_THONG_TIN, LIEN_HE_TOI_DA, NHAN_LIEN_HE, docSoDienThoai, CAU_KET_THUC_CHUYEN_LOP, CAU_LO_TRINH_MOI_LUU_TRU, TRUONG_LIEN_HE, coONhapLienHe, soTenViet } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, kiemKieuO, normalizeName, notFound, nowIso, loi } from '../util.ts';
 import { ganChuCaseThieu } from '../cases/owner.ts';
@@ -792,11 +792,12 @@ function hoanTacKetThucSangTamDung(p: Principal, s: any, cuoi: { before: any; af
 export function hoanTacQuayLai(p: Principal, studentId: number) {
   /* N224 ⑥: Quay lại học bằng Học lại (em Kết thúc · Lộ trình mới) → gỡ Học lại; em vốn Tạm dừng (Kết thúc nối trước) → gỡ nốt Kết thúc, về Tạm dừng như cũ. */
   const cuoi0 = viecTrangThaiCuoi(studentId);
+  const hen = henBoKhiQuayLai(studentId);   // rà #2939 ⑩-3: đọc TRƯỚC khi Hoàn tác ghi dòng trạng thái mới
   if (cuoi0?.action === 'student.rejoin') {
     /* Rà PTA #2939 ①: chỉ Học lại do CHÍNH Quay lại học tạo (`quayLai`) — Học lại của Bước tiếp / hàng loạt hoàn tác ở đó (có gỡ phần riêng của chúng). */
     if (!cuoi0.after?.quayLai) throw conflict('Lần học lại này không làm từ Quay lại học — hoàn tác ở Bước tiếp hoặc Hàng loạt.');
     if (!quyenHoanTac(p, studentId, 'quay_lai', cuoi0, () => [])) throw forbidden(LY_DO_HOAN_TAC);   // N224 ⑦: GV chỉ gỡ lần mình làm
-    return tx(() => { traThiMonQuayLai(p, studentId); return hoanTacHocLai(p, studentId, { daKiem: !nhomXuLy(p, studentId) }); });   // ⑧: Thi tiếp / môn trước
+    return tx(() => { traThiMonQuayLai(p, studentId); const kq = hoanTacHocLai(p, studentId, { daKiem: !nhomXuLy(p, studentId) }); traHenQuayLai(p.userId, studentId, hen); return kq; });   // ⑧: Thi tiếp / môn trước
   }
   if (!quyenHoanTac(p, studentId, 'quay_lai', cuoi0 ?? { action: '', actor: null, after: null }, () => [])) throw forbidden(LY_DO_HOAN_TAC);   // N224 ⑦
   const conn = db();
@@ -819,8 +820,24 @@ export function hoanTacQuayLai(p: Principal, studentId: number) {
       before: { status: 'active' }, after: { status: 'inactive', archivedAt: archivedCu, dongLuuTru } });
     dungTuyenLe('quay_lai', studentId, 'Hoàn tác Quay lại học', cuoi.luc, p.userId);   // S3 L34
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em về Lưu trữ (rà #2217 P2-2)
+    traHenQuayLai(p.userId, studentId, hen);
     return conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId);
   });
+}
+
+/** N224 ⑩ (rà #2939 ③): hẹn mà lần Quay lại học ngay đã bỏ — dòng `student.hen_quay_lai` (`_hen`) ghi SAU dòng trạng thái cuối của lần đó. */
+function henBoKhiQuayLai(studentId: number): string | null {
+  const r = db().prepare(`SELECT after_json FROM audit_logs WHERE entity_type = 'student' AND entity_id = ? AND action = 'student.hen_quay_lai'
+    AND id > (SELECT COALESCE(MAX(id), 0) FROM audit_logs WHERE entity_type = 'student' AND entity_id = ? AND action IN (${HANH_DONG_TRANG_THAI})) ORDER BY id DESC LIMIT 1`).get(studentId, studentId) as any;
+  return (r ? JSON.parse(r.after_json)?._hen : null) ?? null;
+}
+/** Hoàn tác Quay lại học: HV về Lưu trữ → hẹn cũ trở lại nếu tuần hẹn còn sau tuần này (tới / qua rồi → bỏ, mở hộp hẹn lại). */
+function traHenQuayLai(actor: number, studentId: number, j: string | null) {
+  const tuan = j ? (JSON.parse(j) as { tuan?: string }).tuan : null;
+  const homNay = demoToday();
+  if (!j || !tuan || tuan === homNay || !tuanHopLe(tuan, homNay)) return;
+  if (!db().prepare(`UPDATE students SET hen_quay_lai_tuan = ?, hen_quay_lai = ? WHERE id = ? AND status IN ('inactive', 'finished')`).run(tuan, j, studentId).changes) return;
+  writeAudit({ actorUserId: actor, action: 'student.hen_quay_lai', entityType: 'student', entityId: studentId, before: { henQuayLai: null }, after: { henQuayLai: tuan, _nguon: 'Hoàn tác' } });
 }
 
 const COT_THI = ['exam_month', 'exam_date', 'exam_period_id'] as const;

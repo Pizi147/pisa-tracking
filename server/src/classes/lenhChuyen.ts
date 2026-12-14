@@ -684,7 +684,7 @@ export function quetLenhDenHan(homNay = demoToday()): void {
     /* OV-13m: Lộ trình mới sau thi "Hẹn bắt đầu" tới tuần — cùng lượt quét (lỗi đã bắt trong hàm). */
     batDauHenDenHan(homNay);
     /* N224 ⑩: hẹn Quay lại học tới tuần — cùng lượt quét (lỗi từng em đã bắt trong hàm). */
-    try { chayHenQuayLai(homNay); } catch (e) { console.error('[quay-lai] quét khi đọc', e); }
+    try { chayHenQuayLai(homNay, 3); } catch (e) { console.error('[quay-lai] quét khi đọc', e); }
     /* PC-GV-A: lịch đổi phân công GV tới tuần hiệu lực — cùng lượt quét (lỗi đã bắt trong hàm). */
     quetDoiDenHan(homNay);
     /* N83: lưới an toàn "Case chờ chuyển" (không giới hạn ngày; chỉ mục `idx_viec_han_lan`, thường 0 dòng) — đường ghi bước Case đã chuyển ngay. */

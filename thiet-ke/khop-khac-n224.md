@@ -32,7 +32,12 @@ TD = em Tạm dừng · KT = em Kết thúc học.
 | GV (`student.edit`) | Quay lại học: ô Lớp (⑩) | không có | lớp cũ hiện dạng **chữ** (không đổi được — máy chủ 403 nếu gửi lớp khác) |
 | Nhóm xử lý · GV | Quay lại học từ tuần sau (⑩) | không có — chỉ quay lại ngay hôm nay | ô **Tuần bắt đầu** (`OTuanBatDau`, cùng thành phần Chuyển lớp): Ngay hôm nay · tuần sau… → **hẹn**: em ở Lưu trữ tới thứ Hai tuần đó, máy tự cho học lại (quét lệnh đến hạn + hàm đêm); máy chủ kiểm hết điều kiện lúc hẹn |
 | Nhóm xử lý · GV | Sửa / huỷ hẹn (⑩) | — | mở lại hộp: dòng "Đã hẹn quay lại {lớp} từ {tuần}", nút **Lưu hẹn** (sửa) + **Huỷ hẹn**; Huỷ / Hẹn có Hoàn tác (toast + khôi phục hẹn cũ); dòng Lưu trữ có chữ "Hẹn quay lại · W4 DEC" |
-| Hệ thống | Hẹn tới tuần mà không làm được (⑩) | — | bỏ hẹn, ghi Hành trình, chuông người hẹn "Lỗi" + lý do (vd lớp đã kết thúc) — em vẫn ở Lưu trữ, không mất dữ liệu |
+| Hệ thống | Hẹn tới tuần mà không làm được (⑩) | — | bỏ hẹn, ghi Hành trình, chuông người hẹn "Lỗi" + lý do (vd lớp đã kết thúc) — em vẫn ở Lưu trữ, không mất dữ liệu. Rà ⑩-1: chỉ lỗi nghiệp vụ (4xx); máy chủ bận / mất mạng → giữ hẹn, lượt sau thử lại |
+| GV (`student.edit`) | Mở hộp khi đã có hẹn lớp khác do nhóm xử lý đặt (rà ⑩-2) | hộp hiện lớp cũ, "Lưu hẹn" âm thầm đổi hẹn về lớp cũ | hiện đúng lớp đã hẹn (chữ) + "Chỉ quản lý, TVV, CX hoặc Admin cho HV quay lại học ở lớp khác."; Lưu / Huỷ hẹn mờ (máy chủ 403) |
+| Nhóm xử lý | Mở hộp khi lớp đã hẹn không còn mở (rà ⑩-2) | ô Lớp về lớp cũ, lưu là đổi hẹn | ô Lớp **trống** + lỗi "Lớp {lớp} đã hẹn không còn nhận HV — chọn lại lớp."; chưa chọn thì nút chính mờ |
+| Nhóm xử lý · GV | Hoàn tác "quay lại ngay" khi đang có hẹn (rà ⑩-3) | hẹn mất | hẹn trở lại (nếu tuần hẹn chưa tới) |
+| Nhóm xử lý · GV | Hoàn tác lần lưu hẹn sau khi người khác vừa sửa hẹn (rà ⑩-7) | đảo hẹn của người kia | 409 "Hẹn đã được sửa sau lần lưu này — mở Quay lại học để xem hẹn mới." |
+| QT | Khôi phục HV có hẹn từ Thùng rác (rà ⑩-8) | hẹn cũ đi theo (tuần đã qua → tự quay lại học) | không mang hẹn — mở Quay lại học để hẹn lại |
 
 Không mất thao tác nào. Panel Học lại bỏ vì hộp Quay lại học làm đủ việc của nó (về lớp cũ = Học tiếp; sang lớp mới = chọn lớp).
 
@@ -71,3 +76,4 @@ Không mất thao tác nào. Panel Học lại bỏ vì hộp Quay lại học l
 5. `coTheTamDung` (`classes/classes.ts:906`, `hocVienLop.ts:337`) chưa gộp vào cổng chung — ngoài phạm vi.
 6. ⑧ Lộ trình mới không điền Thi tiếp → lộ trình mới giữ dự kiến thi của lộ trình cũ (như Bước tiếp › Lộ trình mới); điền thì thay. Môn mặc định lấy từ lộ trình cũ khi lộ trình cũ là FT.
 7. ⑩ Hẹn quay lại không tự đổi khi lớp hẹn kết thúc / đổi lịch trước tuần hẹn: tới tuần máy kiểm lại, không làm được thì bỏ hẹn + chuông "Lỗi" cho người hẹn (không tự chọn lớp khác). Em KT có KQ thi thật chưa chọn bước vẫn đi "Tiếp ›" sang Bước tiếp (không ô Lớp / Tuần trong hộp — panel Bước tiếp có lớp + tuần riêng).
+8. Rà ⑩-1: `batDauHenDenHan` (Hẹn bắt đầu của Bước tiếp, `loTrinh/buocTiep.ts`) cùng mẫu "mọi lỗi đều bỏ hẹn" — hàm riêng, không dùng chung với hẹn Quay lại học → Việc để sau (sửa cùng cách: chỉ bỏ hẹn khi `HttpError` 4xx).

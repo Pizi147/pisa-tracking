@@ -216,6 +216,8 @@ function traLai(conn: any, ban: Ban[]): Map<string, Map<unknown, unknown>> {
       const { __r: _, ...d } = goc;
       if (b.k === 'tao') { conn.prepare(`DELETE FROM ${b.bang} WHERE rowid = ?`).run(doi(b.bang, rowidCu)); continue; }
       const { dong, cho } = doiDong(b.bang, d);
+      /* Rà #2939 ⑩-8: HV khôi phục không mang hẹn Quay lại học cũ (tuần đã qua → lượt hẹn chạy ngay) — mở Quay lại học để hẹn lại. */
+      if (b.bang === 'students' && dong.hen_quay_lai_tuan != null) { dong.hen_quay_lai_tuan = null; dong.hen_quay_lai = null; }
       if (b.k === 'xoa') {
         const pk = pkCua(conn, b.bang);
         if (pk && conn.prepare(`SELECT 1 FROM ${b.bang} WHERE ${pk} = ?`).get(dong[pk])) delete dong[pk];   // id cũ đã có dòng mới → id mới
