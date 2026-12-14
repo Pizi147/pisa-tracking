@@ -2098,7 +2098,8 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
       ve.push(`SELECT 'duyet_han', t.id, NULL, t.created_by, y.nguoi_xin, y.han_duyet, NULL, t.title, NULL, NULL, NULL, NULL, json_extract(y.du_lieu, '$.han'), y.id, t.branch_id,
               NULL, NULL, NULL, NULL, NULL, NULL
          FROM yeu_cau_duyet y JOIN tasks t ON t.id = y.doi_tuong_id
-        WHERE y.loai = 'doi_han' AND y.doi_tuong_loai = 'viec:van_hanh' AND y.trang_thai = 'cho' AND t.created_by = ? AND t.created_by != y.nguoi_xin
+        WHERE y.loai = 'doi_han' AND y.doi_tuong_loai = 'viec:van_hanh' AND y.trang_thai = 'cho' AND t.created_by = ? AND json_extract(y.du_lieu, '$.nguoiGiao') = t.created_by
+          AND t.progress NOT IN ('done', 'stopped')
           AND ${HOAT_DONG_O('t.created_by', CN_VH('t.branch_id'))}`);
     }
     /* N128 ④ (chủ SP 02/12: việc giao tay MỘT nơi — bỏ "Bảng giao việc"): "Tất cả" của người quản lý Vận hành (Head / Quản trị / CX) có việc Vận hành đang mở

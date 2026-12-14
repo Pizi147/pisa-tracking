@@ -718,7 +718,7 @@ export async function runCongViecTests(t: YThucTestKit) {
     assert(cpReport, 'Cần một ô báo cáo của CP ở kỳ hiện tại để đối chứng');
     assertThrows(() => mgmt.createMgmtTask(P.mbManager, {
       title: 'Việc từ báo cáo khác chi nhánh', group: 'teacher', branchId: mbBranchId, unitReportId: cpReport,
-    }), /chi nhánh/i, 'Việc khác chi nhánh với báo cáo phải 400');
+    }), /quyền/i, 'Rà #2947 S2: Head chi nhánh khác gắn việc vào báo cáo CP → 403 (cần MEETING_EDIT của đơn vị)');
 
     const created = mgmt.createMgmtTask(P.admin, {
       title: 'Việc từ báo cáo CP', group: 'teacher', branchId: cpBranchId, unitReportId: cpReport,

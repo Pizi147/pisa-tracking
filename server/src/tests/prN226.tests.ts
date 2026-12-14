@@ -156,4 +156,71 @@ export async function runPrN226Tests(t: any) {
     yc.tuChoiYeuCau(ql, the2.id, 'Giữ hạn');
     assert(han(v.id) === addDays(TODAY, 8), 'Head từ chối → hạn giữ');
   }));
+  check('N226-9 · rà #2947 S1 · S2 · C5: chi nhánh không phải số / không có → 400; gắn báo cáo đơn vị không có MEETING_EDIT (kể cả id không có) → cùng 403; viecCon không phải mảng → 400 đúng chữ', () => thu(() => {
+    const a = tk('s1'); const b = tk('s1b');
+    const gui = { title: 'Gọi PH', assigneeUserId: b.userId, due: addDays(TODAY, 3) };
+    assert(loiCua(() => mg.createMgmtTask(a, { ...gui, branchId: Number('x') })).includes('Chi nhánh không hợp lệ'), 'branchId NaN → 400 (không thành Toàn hệ thống)');
+    assert(loiCua(() => mg.createMgmtTask(a, { ...gui, branchId: 999999 })).includes('Chi nhánh không hợp lệ'), 'branchId không có → 400');
+    const ur = mot(`SELECT ur.id FROM unit_reports ur JOIN reporting_units ru ON ru.id = ur.reporting_unit_id WHERE ru.branch_id = ? LIMIT 1`, MB);
+    assert(ur, 'seed: cần một báo cáo đơn vị của MB');
+    const l1 = loiCua(() => mg.createMgmtTask(a, { ...gui, unitReportId: ur.id })), l2 = loiCua(() => mg.createMgmtTask(a, { ...gui, unitReportId: 999999 }));
+    assert(l1.includes('báo cáo đơn vị') && l1 === l2, `TVV gắn báo cáo đơn vị: "${l1}" · id không có: "${l2}" (cùng một lỗi)`);
+    assert(ma(() => mg.createMgmtTask(a, { ...gui, unitReportId: ur.id })) === 403, 'TVV gắn báo cáo đơn vị → 403');
+    assert(loiCua(() => mg.createMgmtTask(a, { ...gui, viecCon: 'x' })).includes('Danh sách việc con không hợp lệ'), 'viecCon chuỗi → 400 đúng chữ');
+  }));
+
+  check('N226-10 · rà #2947 S3: người tạo việc MÁY (nguồn tuyến) chỉ sửa danh sách trắng — không lặp; Head đặt lặp việc máy → 400', () => thu(() => {
+    const a = tk('s3'); const b = tk('s3b');
+    const id = Number(conn.prepare(`INSERT INTO tasks (code, title, kind, task_type, branch_id, assignee_user_id, due_date, progress, source_type, created_by, created_at)
+      VALUES ('CV-N226S3', 'Việc máy', 'branch_ops', 'long_term', ?, ?, ?, 'not_started', 'tuyen', ?, ?)`).run(MB, b.userId, addDays(TODAY, 5), a.userId, new Date().toISOString()).lastInsertRowid);
+    const lap = { kieu: 'tuan', ngay: [1] };
+    assert(ma(() => mg.editMgmtTask(ai(a), id, { lap })) === 403, 'người tạo việc máy đặt lặp → 403');
+    assert(ma(() => mg.editMgmtTask(ai(a), id, { title: 'Việc máy (sửa tên)' })) === 200, 'người tạo việc máy vẫn sửa tên (danh sách trắng như trước)');
+    assert(loiCua(() => mg.editMgmtTask(ql, id, { lap })).includes('Việc máy tự sinh không đặt lặp lại'), 'Head đặt lặp việc máy → 400');
+    assert(mot('SELECT lap_kieu FROM tasks WHERE id = ?', id).lap_kieu == null, 'việc máy không có lặp');
+  }));
+
+  check('N226-11 · rà #2947 C1 · C2 · C4: người giao hết vai → thẻ về hộp + số Head (không chuông người giao); thẻ đã quyết ở Đã xử lý của Head; thẻ không dấu (trước N226) ở hộp Head; việc xong → hết dòng "Duyệt hạn"', () => thu(() => {
+    const giao = tk('c1g'); const a = tk('c1a');
+    const v = mg.createMgmtTask(giao, { title: 'Nộp phiếu', assigneeUserId: a.userId, due: addDays(TODAY, 4) });
+    conn.prepare(`UPDATE user_roles SET status = 'ended' WHERE user_id = ?`).run(giao.userId);
+    xoaNho();
+    const tu = moc(); const demTruoc = yc.demYeuCau(ql, { branchId: MB }).cho;
+    dn.deNghiHan(ai(a), 'van_hanh', v.id, { han: addDays(TODAY, 9), lyDo: 'Ốm' });
+    const the = mot(`SELECT id, du_lieu FROM yeu_cau_duyet WHERE loai = 'doi_han' AND doi_tuong_id = ? AND trang_thai = 'cho'`, v.id);
+    assert(the && JSON.parse(the.du_lieu).nguoiGiao === undefined, `thẻ không dấu người giao: ${the?.du_lieu}`);
+    assert(chuong(giao.userId, tu) === 0, 'người giao hết vai: không chuông');
+    assert(yc.hopChoDuyet(ql, { branchId: MB }).the.some((x: any) => x.id === the.id), 'thẻ vào hộp Chờ duyệt của Head');
+    const demSau = yc.demYeuCau(ql, { branchId: MB });
+    assert(demSau.cho === demTruoc + 1, `số Chờ duyệt của Head +1: ${demTruoc} → ${JSON.stringify(demSau)}`);
+    yc.duyetYeuCau(ql, the.id);
+    assert(han(v.id) === addDays(TODAY, 9), 'Head duyệt → hạn đổi');
+    assert(yc.hopChoDuyet(ql, { branchId: MB, xem: 'da-xu-ly' }).the.some((x: any) => x.id === the.id), 'thẻ đã quyết ở Đã xử lý của Head');
+    /* Người giao còn vai: thẻ chờ người giao. Thẻ không dấu → hộp Head, không dòng người giao. Việc xong → hết dòng "Duyệt hạn". */
+    const giao2 = tk('c2g'); const b = tk('c2b');
+    const v2 = mg.createMgmtTask(giao2, { title: 'Gửi bảng điểm', assigneeUserId: b.userId, due: addDays(TODAY, 4) });
+    dn.deNghiHan(ai(b), 'van_hanh', v2.id, { han: addDays(TODAY, 6), lyDo: 'Chờ điểm' });
+    const t2 = mot(`SELECT id FROM yeu_cau_duyet WHERE loai = 'doi_han' AND doi_tuong_id = ? AND trang_thai = 'cho'`, v2.id);
+    assert(!yc.hopChoDuyet(ql, { branchId: MB }).the.some((x: any) => x.id === t2.id), 'người giao còn vai: không ở hộp Head');
+    conn.prepare(`UPDATE yeu_cau_duyet SET du_lieu = json_remove(du_lieu, '$.nguoiGiao') WHERE id = ?`).run(t2.id);
+    xoaNho();
+    assert(yc.hopChoDuyet(ql, { branchId: MB }).the.some((x: any) => x.id === t2.id), 'thẻ không dấu (trước N226) → hộp Head như cũ');
+    assert(!gv.viecGiaoChoToi(ai(giao2), { today: TODAY, vanHanh: true }).some((it: any) => it.key === `mgmt-han:${v2.id}`), 'thẻ không dấu: người giao không có dòng (một nơi)');
+    conn.prepare(`UPDATE yeu_cau_duyet SET du_lieu = json_set(du_lieu, '$.nguoiGiao', ?) WHERE id = ?`).run(giao2.userId, t2.id);
+    xoaNho();
+    assert(gv.viecGiaoChoToi(ai(giao2), { today: TODAY, vanHanh: true }).some((it: any) => it.key === `mgmt-han:${v2.id}`), 'có dấu: dòng "Duyệt hạn"');
+    conn.prepare(`UPDATE tasks SET progress = 'done' WHERE id = ?`).run(v2.id);
+    xoaNho();
+    assert(!gv.viecGiaoChoToi(ai(giao2), { today: TODAY, vanHanh: true }).some((it: any) => it.key === `mgmt-han:${v2.id}`), 'việc xong → hết dòng "Duyệt hạn"');
+  }));
+
+  check('N226-12 · rà #2947 C3: mẫu lặp CHƯA GIAO sinh bản "Chưa giao" (không giao người tạo); chuỗi không dừng', () => thu(() => {
+    const thu3 = ((new Date(`${addDays(TODAY, 3)}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
+    const g = mg.createMgmtTask(ql, { title: 'Trực thư viện', branchId: MB, due: addDays(TODAY, 3), lap: { kieu: 'tuan', ngay: [thu3] } });
+    assert(mot('SELECT assignee_user_id FROM tasks WHERE id = ?', g.id).assignee_user_id == null, 'mẫu chưa giao');
+    mg.taoViecLap(addDays(TODAY, 7 + 3));
+    const ban = mot('SELECT assignee_user_id FROM tasks WHERE lap_goc_id = ? ORDER BY id DESC LIMIT 1', g.id);
+    assert(ban && ban.assignee_user_id == null, `bản mới "Chưa giao": ${JSON.stringify(ban)}`);
+    assert(mot('SELECT lap_dung_luc FROM tasks WHERE id = ?', g.id).lap_dung_luc == null, 'chuỗi không dừng');
+  }));
 }

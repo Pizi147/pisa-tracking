@@ -9,7 +9,7 @@ import { badRequest, chuTuDo, conflict, forbidden, isIsoDate } from '../util.ts'
 import { notify, writeAudit } from '../platform/audit.ts';
 import { taoYeuCau } from '../duyet/yeuCau.ts';
 import { docDeNghiHan, suaHan, xemGiaoViec, type LoaiGiao } from './giaoViec.ts';
-import { chiDeNghiHanVh, docTask, editMgmtTask } from './mgmttasks.ts';
+import { chiDeNghiHanVh, docTask, editMgmtTask, laHieuLuc } from './mgmttasks.ts';
 
 export type LoaiDeNghi = LoaiGiao | 'van_hanh';
 
@@ -24,7 +24,10 @@ export function deNghiHan(p: Principal, loai: LoaiDeNghi, id: number, body: { ha
   if (loai === 'van_hanh') {
     const t = docTask(id);
     if (!chiDeNghiHanVh(p, t)) throw forbidden(KHONG);
-    o = { hanCu: t.due_date ?? null, tieuDe: t.title, studentId: null, branchId: t.branch_id ?? null, nguoiGiao: t.created_by ?? null };
+    /* Rà #2947 C1: người giao (người tạo) còn hoạt động + còn vai ở chi nhánh việc → thẻ chờ người đó (dấu `nguoiGiao`); không (nghỉ / đổi chi nhánh / bản lặp máy
+       không người tạo) → hộp Chờ duyệt của Head chi nhánh như trước N226. */
+    const g = t.created_by != null && t.created_by !== p.userId && laHieuLuc(t.created_by, t.branch_id ?? null) ? t.created_by as number : null;
+    o = { hanCu: t.due_date ?? null, tieuDe: t.title, studentId: null, branchId: t.branch_id ?? null, nguoiGiao: g };
   } else {
     const g = xemGiaoViec(p, loai, id);
     if (!g.deNghiHan) throw forbidden(KHONG);
@@ -33,12 +36,12 @@ export function deNghiHan(p: Principal, loai: LoaiDeNghi, id: number, body: { ha
   if (han === o.hanCu) throw badRequest('Hạn đề nghị trùng hạn hiện tại.');
   tx(() => {
     const yc = taoYeuCau(db(), { loai: 'doi_han', doiTuongLoai: `viec:${loai}`, doiTuongId: id, hocVienId: o.studentId, chiNhanhId: o.branchId, nguoiXin: p.userId, lyDo,
-      duLieu: { loaiViec: loai, han, hanCu: o.hanCu, tieuDe: o.tieuDe } });
+      duLieu: { loaiViec: loai, han, hanCu: o.hanCu, tieuDe: o.tieuDe, ...(o.nguoiGiao != null ? { nguoiGiao: o.nguoiGiao } : {}) } });
     if (yc === null) throw conflict(loai === 'van_hanh' ? 'Việc này đã có đề nghị đổi hạn đang chờ người giao duyệt — rút đề nghị cũ rồi gửi lại.'
       : 'Việc này đã có đề nghị đổi hạn đang chờ Head duyệt — rút đề nghị cũ rồi gửi lại.');
     writeAudit({ actorUserId: p.userId, action: 'request.create', entityType: 'yeu_cau_duyet', entityId: yc, entityLabel: `Đề nghị đổi hạn · ${o.tieuDe}`, after: { han, hanCu: o.hanCu, lyDo } });
-    /* N226 (L-VT2): việc tay — chuông "Cần làm" cho người giao (người tạo việc); Head không nhận chuông (vẫn bấm được ở panel). */
-    if (o.nguoiGiao != null && o.nguoiGiao !== p.userId) {
+    /* N226 (L-VT2): việc tay — chuông "Cần làm" cho người giao (người tạo việc); Head không nhận chuông (vẫn bấm được ở panel). Không người giao → chuông hộp của Head (C1). */
+    if (o.nguoiGiao != null) {
       notify({ nhom: 'viec', userId: o.nguoiGiao, kind: 'giao_viec', title: `Đề nghị hạn mới · ${o.tieuDe}`, body: lyDo, entityType: 'task', entityId: id,
         dedupKey: `de-nghi-han:${yc}`, duong: `/cong-viec?viec=mgmt:${id}`, han: han });
     }
