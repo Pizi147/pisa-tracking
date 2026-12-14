@@ -1,5 +1,5 @@
 import { db } from '../db.ts';
-import { KIND_VIEC, VIEC_TU_TIN, tenMon } from '../../../shared/domain/index.ts';
+import { tenMon } from '../../../shared/domain/index.ts';
 import { CO_THE_KHONG_THEO_DOI, LA_CASE_SOS, xuLyCaseMany } from '../cases/sosState.ts';
 import { demoToday } from '../demoConfig.ts';
 import { trangThaiYThuc } from '../yThuc/trangThai.ts';
@@ -38,13 +38,6 @@ const KIND_TU_DONG_CU = ['cham_qua_han', 'case_chua_chot_pa', 'chot_lo_trinh', '
   /* Rà chuông 02/12: loại đã BỎ chuông, không còn sinh — dòng cũ không hiện ở Cập nhật. `huy_vang`: N38 (PR-MT-VANG) vắng 2 lần huỷ "không chuông / thẻ";
      `cham_cheo_qua_han`: T18 (chủ SP 06/11) Speaking chấm chéo quá hạn "chỉ ghi, thấy ở Công việc / Chấm Test, bỏ chuông". */
   ...KIND_DA_BO_CHUONG] as const;
-/**
- * Rà chuông 02/12 (PTA: lọc tin ẩn TRƯỚC khi cắt 50 dòng): tin trỏ tới VIỆC (`laTinViec`, web không hiện — việc lấy từ `/my-work`) xếp SAU MỌI tin hiện được (chưa đọc rồi đã đọc)
- * — 50 dòng = tin hiện được trước, tin việc chỉ lấp chỗ trống (con_viec cho phép kiểm cũ); không đẩy tin Cập nhật ra
- * khỏi hộp (bản thật: 34 người bị cắt). Việc từ tin (`VIEC_TU_TIN`: Duyệt tài khoản, Đề nghị dời lịch) vẫn hiện → không đẩy xuống.
- */
-const TIN_VIEC_AN = (n: string) => `((${n}.kind IN (${[...KIND_VIEC].filter((k) => !(k in VIEC_TU_TIN)).map((k) => `'${k}'`).join(', ')})
-  OR (${n}.kind = 'sos' AND ${n}.entity_type = 'sos_case')))`;
 const KIND_CAN_LAM = ['case_giao', 'phoi_hop', 'sos', 'sos_new', 'dang_ky', 'schedule_move',
   'duyet_moi', 'duyet_qua_han', 'bao_len', 'duyet_tu_choi', 'yt_da_duyet'] as const;
 
@@ -104,22 +97,23 @@ const cau = (trong: string, duoi: string) => `SELECT x.*, s.full_name AS ten_hv,
         WHERE s.status IS NOT 'finished'   -- NGHI-HOC-LUU-TRU (chủ SP 05/11): HV đã nghỉ học không hiện ở chuông; Học lại thì hiện lại
         ${duoi}`;
 
-/** Tin chuông là VIỆC (web không hiện ở Cập nhật — việc lấy từ `/my-work`): cùng luật `laTinViec` của web. */
-const LA_TIN_VIEC = `(x.kind IN (${[...KIND_VIEC].map((k) => `'${k}'`).join(', ')}) OR (x.kind = 'sos' AND x.entity_type = 'sos_case'))`;
 /** Pop-up tin mới (PR-TB3, N209 4.2): vài tin chưa đọc mới nhất của chuông. */
 export const TIN_MOI_TOI_DA = 5;
 /**
- * PR-TB3: tin CHUA ĐỌC của chuông (bỏ tin là việc, HV nghỉ học — cùng câu `thongBaoCua`), kèm `/my-work` "Của tôi" (lượt làm mới sẵn có, không request thêm):
- * `ds` = tối đa `TIN_MOI_TOI_DA` tin mới nhất — web so id đã thấy để bật pop-up; `n` = số dòng đọc, đọc thừa một dòng chỉ để biết "còn nữa" ("5+ tin mới").
- * MỘT câu, chỉ dòng chưa đọc (chỉ mục user_id), ≤ 6 dòng trả.
+ * PR-TB3: tin CHƯA ĐỌC của chuông (HV nghỉ học bỏ — cùng câu `thongBaoCua`), kèm `/my-work` "Của tôi" (lượt làm mới sẵn có, không request thêm):
+ * `ds` = tối đa `TIN_MOI_TOI_DA` tin mới nhất — web so id đã thấy để bật pop-up; `n` = SỐ tin chưa đọc (B2: số chuông + "(n)" trên tab — N209 4.2).
+ * MỘT câu (đếm bằng cửa sổ trước khi cắt), chỉ dòng chưa đọc (chỉ mục user_id), ≤ 5 dòng trả. B2: tin việc (giao, SOS, Khẩn…) cũng là tin chuông — khối
+ * "Việc cần làm" đã bỏ, việc xem ở Nhắc việc / Công việc.
  */
 export function tinChuaDoc(userId: number): { n: number; ds: any[] } {
-  const rows = db().prepare(cau('AND n.read_at IS NULL', `AND NOT ${LA_TIN_VIEC} ORDER BY x.id DESC LIMIT ${TIN_MOI_TOI_DA + 1}`)).all(userId) as any[];
-  return { n: rows.length, ds: rows.slice(0, TIN_MOI_TOI_DA) };
+  const rows = db().prepare(`SELECT t.*, COUNT(*) OVER () AS tong_chua_doc FROM (${cau('AND n.read_at IS NULL', '')}) t ORDER BY t.id DESC LIMIT ${TIN_MOI_TOI_DA}`).all(userId) as any[];
+  const n = rows[0]?.tong_chua_doc ?? 0;
+  for (const r of rows) delete r.tong_chua_doc;
+  return { n, ds: rows };
 }
 
 export function thongBaoCua(userId: number) {
-  const rows = db().prepare(cau('', `ORDER BY (NOT ${TIN_VIEC_AN('x')}) DESC, (x.read_at IS NULL) DESC, x.id DESC LIMIT ${THONG_BAO_TOI_DA}`)).all(userId) as any[];
+  const rows = db().prepare(cau('', `ORDER BY (x.read_at IS NULL) DESC, x.id DESC LIMIT ${THONG_BAO_TOI_DA}`)).all(userId) as any[];
   /*
    * K42a: trang đầu đầy → dòng Cần làm ĐÃ ĐỌC ngoài trang (một câu, chỉ khi đầy). Lọc ở WHERE BÊN TRONG (rà sâu #742): chỉ dòng đã đọc cũ hơn dòng
    * đã đọc cũ nhất của trang, chỉ loại có thể còn việc (`KIND_CAN_LAM`) — không quét lại mọi thông báo. Ý thức (`con_viec` tính ở dưới) không vào lượt này.

@@ -109,7 +109,7 @@ import { migratePrCvM2 } from './migrate/prCvM2.ts';
 import { migratePrTheoDoiViec } from './migrate/prTheoDoiViec.ts';
 import { migratePrKhanCap } from './migrate/prKhanCap.ts';
 import { migratePrKhanDong } from './migrate/prKhanDong.ts';
-import { migratePrChuongTinBo, migratePrTb2NgayChuyen } from './migrate/prChuongTinBo.ts';
+import { migratePrChuongTinBo, migratePrTb2NgayChuyen, migratePrTb3TinCu } from './migrate/prChuongTinBo.ts';
 import { migratePrN91 } from './migrate/prN91.ts';
 import { migratePrN134 } from './migrate/prN134.ts';
 import { migratePrDauVao } from './migrate/prDauVao.ts';
@@ -732,6 +732,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migrateN219HanHocTiep(conn, applied));
   /* N206 (chủ SP 11/12, N219 A5): một lần theo dữ liệu — Q1 đóng thẻ Báo Head đang chờ (chạy lặp: 0 dòng thì không ghi). */
   buoc(() => migratePrN206(conn, applied));
+  /* PR-TB3 B2: một lần — tin chưa đọc tạo trước lúc lên bản quá 7 ngày → đã đọc (số chuông = tin chưa đọc; khoá demo_config `tb3_tin_cu`). Cuối danh sách: sau mọi migrate có thể sinh tin. */
+  buoc(() => migratePrTb3TinCu(conn, applied));
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');
   return { applied, skipped };

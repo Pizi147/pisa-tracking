@@ -126,6 +126,11 @@ export const giaoCuaDong = (it: { key: string; khungViec?: { loai: string; id: n
   for (const [re, loai] of KHOA_GIAO) { const m = re.exec(it.key); if (m) return [loai, Number(m[1])]; }
   return null;
 };
+/** TB3 B2 (PTA rà 14/12): đảo `KHOA_GIAO` — (loại, id) → khoá dòng Công việc của người PHỤ TRÁCH (`mgmt:5`); Meeting (khoá theo phần) + việc khung → null. */
+export const khoaDongGiao = (loai: string, id: number): string | null => {
+  const re = KHOA_GIAO.find(([r, l]) => l === loai && !r.source.includes('(?:'))?.[0];
+  return re ? `${re.source.slice(1, re.source.indexOf('('))}${id}` : null;
+};
 /**
  * KC-1b (rà bảo mật #2558): khoá CỜ Khẩn của việc theo luật = khoá dòng bỏ phần ĐỔI THEO THỜI GIAN / NGƯỜI — `|q` (dòng chấm vừa quá hạn) và `|u{người}` (đổi người chấm):
  * cờ không mất khi việc quá hạn hay đổi người giữ. Cờ còn lưu kèm HẠN lúc bật (`viec_khan_dong.han`) — việc xong rồi phát sinh lại (khoá theo lớp: `lich-su:`, `kyvong:`,

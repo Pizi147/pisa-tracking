@@ -11,7 +11,7 @@ import { onInvalidate, xaGop } from './lib/api.ts';
 import { ChanRoiNhapGoc } from './ui/chanRoiNhap.tsx';
 import { useBanPhim } from './ui/banPhim.ts';
 import { LA_BAN_CHINH } from './lib/banChinh.ts';
-import { useGhiNguon, useTieuDeTab } from './lib/quayLai.ts';
+import { tieuDeKhongSo, useGhiNguon, useTieuDeTab } from './lib/quayLai.ts';
 import { Header } from './modules/platform/Header.tsx';
 import type { ViecChuong } from './modules/platform/HopChuong.tsx';
 import type { TinMoi } from './modules/platform/NhacViec.tsx';
@@ -431,8 +431,8 @@ export default function App() {
           </Link>
           <ThanhTren items={items} dangO={dangO} so={so} />
           <div className="flex-1 min-w-0 md:hidden" />
-          {/* CHUONG-V2: chuông dùng CHÍNH bản `/my-work` + `/yeu-cau/dem` của badge (0 request thêm); số chuông = `so` của badge Công việc. */}
-          <Header viec={viecGv} dem={dem} so={so} onMoChuong={() => henViec.moiNeuCu(MOI_MY_WORK_MS)} />
+          {/* TB3 B2: số chuông = số tin chưa đọc (`tinMoi.n` của bản `/my-work` App đã tải — 0 request thêm). */}
+          <Header viec={viecGv} chuaDoc={viecGv?.tinMoi?.n} />
         </div>
       </header>
       {/* PR-OV2a (mockup overhaul-3 §2): đang ở một góc nhìn → dải mỏng luôn nói vai + phạm vi, có lối về vai gốc. */}
@@ -457,7 +457,7 @@ export default function App() {
       })()}
 
       <main id="noi-dung" tabIndex={-1} className="relative flex-1 overflow-y-auto p-4 md:p-5 pb-20 md:pb-5 max-md:scroll-pb-20 outline-none print:overflow-visible print:p-0" data-nv={coNhacViec ? '' : undefined} key={location.pathname.split('/')[1]}>
-        {inLuc && <p className="m-0 mb-2 hidden text-[12px] print:block">PISA · {document.title.replace(/ · PISA Tracking$/, '')} · {t('in {luc}', { luc: inLuc })} · {session.user?.fullName}</p>}
+        {inLuc && <p className="m-0 mb-2 hidden text-[12px] print:block">PISA · {tieuDeKhongSo().replace(/ · PISA Tracking$/, '')} · {t('in {luc}', { luc: inLuc })} · {session.user?.fullName}</p>}
         <BatLoiTrang duong={location.pathname}>
         <Suspense fallback={<div className="p-8 max-w-4xl mx-auto"><Skeleton rows={8} /></div>}>
         <Routes>

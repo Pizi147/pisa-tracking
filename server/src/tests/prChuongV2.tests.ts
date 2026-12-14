@@ -20,8 +20,9 @@ export async function runPrChuongV2Tests(t: any) {
   const { loadPrincipal } = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const tb: any = await import('../platform/thongBao.ts');
-  const { migratePrChuongTinBo } = await import('../migrate/prChuongTinBo.ts');
+  const { migratePrChuongTinBo, migratePrTb3TinCu, KHOA_TB3 } = await import('../migrate/prChuongTinBo.ts');
   const { demoToday } = await import('../demoConfig.ts');
+  const gvMod = await import('../worklist/giaoViec.ts');
   const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
   const nguon = (f: string) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
@@ -90,26 +91,87 @@ export async function runPrChuongV2Tests(t: any) {
     assert(d.soViecMoi(['a', 'b', 'c'], new Set(['a'])) === 2 && d.soViecMoi(['a'], null) === 0, 'mới: so với tập đã thấy; máy chưa từng mở → 0');
   });
 
-  check('CHUONG-V2-5 · web: chuông nhận bản `/my-work` + `/yeu-cau/dem` của App, `/notifications` chỉ tải khi hộp mở; localStorage bọc try/catch', () => {
+  check('CHUONG-V2-5 → TB3 B2 · web: số chuông = `tinMoi.n` của bản `/my-work` App đã tải (0 request thêm, mở chuông không tải lại /my-work), `/notifications` chỉ tải khi hộp mở', () => {
     const hd = nguon('web/src/modules/platform/Header.tsx'), hop = nguon('web/src/modules/platform/HopChuong.tsx'), app = nguon('web/src/App.tsx');
-    assert(!hd.includes("'/notifications'") && !hd.includes("'/my-work'"), 'Header không tự GET /notifications hay /my-work');
+    assert(!hd.includes("'/notifications'") && !hd.includes("'/my-work'") && !/moiNeuCu|onMoChuong/.test(hd + app), 'Header không tự GET /notifications hay /my-work; mở chuông không tải lại');
     assert(/openMenu === 'notif' && <HopChuong /.test(hd), 'hộp (và GET /notifications) chỉ gắn khi chuông mở');
-    assert(!hop.includes("'/my-work'") && hop.includes("useApi<any[]>('/notifications')"), 'HopChuong không GET /my-work');
-    /* AUDIT-1611 BADGE-NHE: + `onMoChuong` (mở chuông → bản ≥ 60 s thì tải lại một lần). */
-    assert(/<Header viec=\{viecGv\} dem=\{dem\} so=\{so\} onMoChuong=\{/.test(app), 'App truyền bản badge (viecGv, dem, so)');
-    const ls = [...hop.matchAll(/localStorage\.\w+\(/g)].length, tc = [...hop.matchAll(/try \{ [^\n]*localStorage/g)].length;
-    assert(ls >= 2 && ls === tc, `localStorage ${ls} lần, trong try ${tc}`);
+    assert(!hop.includes("'/my-work'") && hop.includes("useApi<any[]>('/notifications')") && !hop.includes('localStorage'), 'HopChuong chỉ GET /notifications, không còn "đã thấy" ở máy');
+    assert(/<Header viec=\{viecGv\} chuaDoc=\{viecGv\?\.tinMoi\?\.n\} \/>/.test(app), 'App truyền số tin chưa đọc của bản badge');
+  });
+
+  check('TB3 B2 · migrate `prTb3TinCu`: MỘT LẦN, tin chưa đọc quá 7 ngày → đã đọc (không xoá); tin ≤ 7 ngày + tin đã đọc giữ nguyên; chạy lại không đổi', () => {
+    const u = (conn.prepare(`SELECT id FROM users WHERE status = 'active' ORDER BY id LIMIT 1`).get() as any).id as number;
+    const ngay = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
+    conn.exec('BEGIN IMMEDIATE');
+    try {
+      conn.prepare('DELETE FROM demo_config WHERE key = ?').run(KHOA_TB3);
+      conn.prepare('DELETE FROM notifications WHERE user_id = ?').run(u);
+      const them = (k: string, tao: string, doc: string | null) => conn.prepare(`INSERT INTO notifications (user_id, kind, title, dedup_key, read_at, created_at) VALUES (?, 'giao_viec', 'TB3', ?, ?, ?)`).run(u, k, doc, tao);
+      them('cu', ngay(8), null); them('cu-viec', ngay(30), null); them('moi', ngay(6), null); them('da-doc', ngay(30), '2026-11-01');
+      const tong = (conn.prepare('SELECT COUNT(*) AS n FROM notifications').get() as any).n;
+      const ap: string[] = [];
+      migratePrTb3TinCu(conn, ap);
+      const r = Object.fromEntries((conn.prepare('SELECT dedup_key AS k, read_at AS d FROM notifications WHERE user_id = ?').all(u) as any[]).map((x) => [x.k, x.d]));
+      assert(r.cu && r['cu-viec'] && r.moi === null && r['da-doc'] === '2026-11-01', 'đánh dấu: ' + JSON.stringify(r));
+      assert((conn.prepare('SELECT COUNT(*) AS n FROM notifications').get() as any).n === tong, 'không xoá tin');
+      assert(ap.length === 1 && /quá 7 ngày/.test(ap[0]) && conn.prepare('SELECT 1 FROM demo_config WHERE key = ?').get(KHOA_TB3), 'ghi khoá + báo: ' + ap.join(' | '));
+      them('cu-sau', ngay(9), null);   // tin cũ xuất hiện sau lần chạy (vd chép dữ liệu) — đã có khoá thì không đụng
+      const lai: string[] = [];
+      migratePrTb3TinCu(conn, lai);
+      assert(!lai.length && (conn.prepare(`SELECT read_at AS d FROM notifications WHERE user_id = ? AND dedup_key = 'cu-sau'`).get(u) as any).d === null, 'chạy lại không đổi');
+    } finally { conn.exec('ROLLBACK'); }
+  });
+
+  check('TB3 B2 · link tin việc: người PHỤ TRÁCH mở `?viec=<khoá dòng>`, người theo dõi `?theo-doi=`; quá hạn ≥ 7 ngày `?theo-doi=loai:id` (tham số trang đọc thật)', () => {
+    const gv: any = gvMod;
+    for (const [l, id, k] of [['van_hanh', 5, 'mgmt:5'], ['bao_ph', 7, 'bao-ph:7'], ['tinh_hinh', 3, 'yt_hoi_tinh_hinh:3'], ['phoi_hop', 2, 'phoi_hop_viec:2'],
+      ['tra_lai', 4, 'yt_tra_lai:4'], ['nhan_tin', 6, 'nhan_tin:6'], ['da_thuc_hien', 8, 'yt_thuc_hien:8'], ['xu_ly', 9, 'yt_xu_ly:9']] as const) {
+      assert(d.khoaDongGiao(l, id) === k, `${l}: ${d.khoaDongGiao(l, id)} ≠ ${k}`);
+      assert(JSON.stringify(d.giaoCuaDong({ key: k })) === JSON.stringify([l, id]), `${k} không đảo về ${l}`);
+    }
+    assert(d.khoaDongGiao('meeting', 1) === null && d.khoaDongGiao('ban_giao', 1) === null, 'Meeting / việc khung không đoán khoá');
+    assert(gv.duongTinViec('bao_ph', 7, true) === '/cong-viec?viec=bao-ph:7' && gv.duongTinViec('bao_ph', 7, false) === '/cong-viec?theo-doi=bao_ph:7'
+      && gv.duongTinViec('meeting', 1, true) === '/cong-viec?theo-doi=meeting:1', 'duongTinViec');
+    /* Luồng thật: bật Khẩn việc Trao đổi với PH → tin người phụ trách theo luật mở chính việc. */
+    const v = conn.prepare(`SELECT id FROM viec_bao_ph ORDER BY id LIMIT 1`).get() as any;
+    const [u, boi] = (conn.prepare(`SELECT id FROM users WHERE status = 'active' AND deleted_at IS NULL ORDER BY id LIMIT 2`).all() as any[]).map((r) => r.id as number);
+    if (v) {
+      conn.exec('BEGIN IMMEDIATE');
+      try {
+        conn.prepare(`DELETE FROM viec_khan WHERE loai = 'bao_ph' AND ref_id = ?`).run(v.id);
+        gv.ghiKhan('bao_ph', v.id, true, false, boi, { tieuDe: 'TB3', studentId: null, nguoiNhan: [u], bang: 'viec_bao_ph' });
+        const duong = (conn.prepare(`SELECT duong FROM notifications WHERE user_id = ? AND dedup_key LIKE ?`).get(u, `gv:bao_ph:${v.id}:khan:%`) as any)?.duong;
+        assert(duong === `/cong-viec?viec=bao-ph:${v.id}`, `tin Khẩn người phụ trách: ${duong}`);
+      } finally { conn.exec('ROLLBACK'); }
+    } else console.log('    (seed không có viec_bao_ph — bỏ luồng thật)');
+    const qh = nguon('server/src/worklist/quaHan.ts'), cv = nguon('web/src/modules/congViec/HoTroHocVienTab.tsx');
+    assert(!qh.includes('tab=theo-doi') && qh.includes('duong: `/cong-viec?theo-doi=${d.loai}:${d.id}`'), 'quá hạn ≥ 7 ngày: link theo-doi=loai:id');
+    assert(cv.includes(`const theoDoiUrl = params.get('theo-doi');`) && !/params\.get\('tab'\)/.test(cv), 'Công việc đọc `theo-doi`, không đọc `tab`');
+  });
+
+  check('TB3 B2 · "(n)" đầu tiêu đề tab = số tin chưa đọc: mọi chỗ đặt tiêu đề đi qua `ghiTieuDe`, bản in bỏ "(n)"', () => {
+    const ql = nguon('web/src/lib/quayLai.ts'), hd = nguon('web/src/modules/platform/Header.tsx'), app = nguon('web/src/App.tsx');
+    assert((ql.match(/document\.title =/g) ?? []).length === 1 && /function ghiTieuDe\(s: string\) \{ document\.title = soTab \?/.test(ql), 'quayLai: một chỗ gán document.title (ghiTieuDe)');
+    assert(/useEffect\(\(\) => \{ datSoTab\(soChuong\); \}, \[soChuong\]\)/.test(hd) && /datSoTab\(0\)/.test(hd), 'Header đặt "(n)" theo số chuông, gỡ khi rời');
+    assert(!/document\.title\.replace\(\/ · PISA/.test(app) && /tieuDeKhongSo\(\)/.test(app), 'bản in đọc tiêu đề không "(n)"');
+    for (const f of ['web/src/App.tsx', 'web/src/modules/platform/Header.tsx']) assert(!/document\.title =/.test(nguon(f)), `${f} gán document.title trực tiếp`);
+  });
+
+  check('TB3 B2 · `truongTin`: tin → nhãn loại · ai · việc · HV · lớp · hạn (hàng 1 / 2 / 3 của dòng tin chuông + pop-up)', () => {
+    const tt = (kind: string, title: string, ten_hv: string | null = 'Trần Thu Hà', lop: string | null = 'MB FT 102') => JSON.stringify(d.truongTin({ kind, title, ten_hv, lop }));
+    const ky = (loai: string, muc: string, ai: string | null, viec: string, hv: string | null, lop: string | null, han: string | null) => JSON.stringify({ loai, muc, ai, viec, hv, lop, han });
+    assert(tt('giao_viec', 'Cô Lan nhắc bạn trong bình luận · Case Speaking · Trần Thu Hà') === ky('Nhắc tên bạn', '', 'Cô Lan', 'Case Speaking', 'Trần Thu Hà', 'MB FT 102', null), 'nhắc tên: ai riêng, HV sang hàng 3');
+    assert(tt('duyet_qua_han', 'Quá hạn duyệt · Đề xuất PA · Trần Thu Hà · hạn 13/09') === ky('Quá hạn duyệt', '', null, 'Đề xuất PA', 'Trần Thu Hà', 'MB FT 102', '13/09'), 'hạn tách riêng');
+    assert(tt('sos', 'Xác nhận Case Listening · Giang Hải Nam · HD FOU 06', 'Giang Hải Nam', 'HD FOU 06') === ky('SOS', 'khan', null, 'Xác nhận Case Listening', 'Giang Hải Nam', 'HD FOU 06', null), 'SOS: nhãn khẩn, lớp không lặp');
+    assert(JSON.parse(tt('duyet_tu_choi', 'Yêu cầu Đề xuất sửa · Nguyễn Minh An · Bị từ chối: trùng lịch', null, null)).muc === 'tra', 'từ chối → nhãn trả lại');
+    assert(JSON.parse(tt('case_giao', 'Nhận Case Pronunciation · Nông Gia Phúc', 'Nông Gia Phúc')).loai === 'Case', 'case_giao có tên loại');
   });
 
   check('GD-9 · chuông: bấm một loại → Công việc ĐÚNG TAB (cả tab, mockup ⑤ G2) — Báo cáo PH → Vận hành, Bàn giao → Hồ sơ & lộ trình; "Trao đổi với PH về kết quả Test", Xử lý vi phạm, Phối hợp SOS → Ý thức & Phối hợp; không dòng Chấm Speaking', () => {
     const tab = { score: 'cham-diem', no_plan: 'case-hoc-thuat', ghi_ket_qua_pa: 'case-hoc-thuat', yt_xu_ly: 'y-thuc', phoi_hop_sos: 'y-thuc', phoi_hop: 'y-thuc', bao_cao_ph: 'van-hanh', ban_giao: 'ho-so' };   // CV-M1: Bàn giao ở Hồ sơ & lộ trình › Chuyển lớp
     for (const [l, k] of Object.entries(tab)) assert(d.nhomViecCua(l) === k, `${l} → ${d.nhomViecCua(l)}, cần ${k}`);
     assert(/demDongViec\(laQuanLy \? (?:items|ds) : dongCuaToi\((?:items|ds)\)\)/.test(nguon('web/src/modules/congViec/HoTroHocVienTab.tsx')), '[XM-9a] đầu Công việc GV phải đếm dongCuaToi (cùng chuông)');
-    const hop = nguon('web/src/modules/platform/HopChuong.tsx');
-    assert(/chv-con-duoi/.test(hop) && /\.chv-con-duoi \{ -webkit-mask-image/.test(nguon('web/src/index.css')), 'vùng cuộn chuông: lớp mờ đáy khi còn dòng (375)');
-    /* GD-19 (mockup ⑪ K1): một thanh mỗi TAB (`gomViecTheoTab` — cùng `tabCuaViec` trang Công việc), bấm thanh → `?nhom=<tab>`, TVV theo nhóm TVV. */
-    assert(/new URLSearchParams\(\{ nhom: tab \}\)/.test(hop) && !/new URLSearchParams\(\{ loai: /.test(hop), 'chuông chưa mở đúng tab (còn ?loai= lọc riêng loại)');
-    assert(/gomViecTheoTab\(\(viec\?\.dong/.test(hop) && !/viecQuanLy/.test(hop), 'CV-M1: mọi vai cùng năm nhóm — cùng hàm trang Công việc');
+    /* GD-19 (mockup ⑪ K1): `gomViecTheoTab` — cùng `tabCuaViec` trang Công việc (TB3 B2: hộp chuông bỏ khối việc; hàm còn là phép đối chiếu một số mọi nơi). */
     const tabs = d.gomViecTheoTab([{ key: 'a', group: 'score', urgency: 'overdue', mine: true, studentId: 1, con: null }, { key: 'b', group: 'yt_xu_ly', urgency: 'today', mine: true, studentId: 2, con: null },
       { key: 'c', group: 'ban_giao', urgency: 'normal', mine: true, studentId: null, con: null }, { key: 'score:9|cc', group: 'score', urgency: 'overdue', mine: true, studentId: null, con: null }] as any);
     assert(tabs.map((x: any) => `${x.tab}:${x.n}:${x.quaHan}:${x.ganHan}`).join() === 'cham-diem:1:1:0,y-thuc:1:0:1,ho-so:1:0:0', JSON.stringify(tabs.map((x: any) => [x.tab, x.n])));
@@ -142,7 +204,8 @@ export async function runPrChuongV2Tests(t: any) {
       `một số mọi nơi: tab ${tong(d.gomViecTheoTab(ds, h))} · loại ${tong(d.gomViecChuong(ds, h))} · badge ${d.badgeTab(ds, h).so} · Của tôi ${d.soCuaToi(ds, undefined, h)}`);
     /* Web: badge menu + chấm chuông có nhánh VÀNG (không quá hạn), đỏ khi có quá hạn; đọc đúng `summary.canLamNgay`. */
     const header = nguon('web/src/modules/platform/Header.tsx'), app = nguon('web/src/App.tsx'), css = nguon('web/src/index.css');
-    assert(/cham-chuong\$\{so\.quaHan \? ' chv-qua' : ' chv-gan'\}/.test(header) && /\.cham-chuong\.chv-gan \{[^}]*soon/.test(css), 'chấm chuông vàng khi chỉ có gần hạn');
+    /* TB3 B2 (N209 4.2): chấm chuông = số tin chưa đọc, một màu — việc gấp ở Nhắc việc. */
+    assert(/className="cham-chuong">\{soChuong > 99 \? '99\+' : soChuong\}/.test(header) && !/chv-qua|chv-gan/.test(header + css), 'chấm chuông một màu, đếm tin chưa đọc');
     assert(/so\.quaHan \? 'border-late-line bg-late-bg text-late' : 'border-soon-line bg-soon-bg text-soon'/.test(app), 'badge Công việc vàng khi chỉ có gần hạn');
   });
 
@@ -159,11 +222,11 @@ export async function runPrChuongV2Tests(t: any) {
       xoaNho();
       const ds = tb.thongBaoCua(u) as any[];
       assert(ds.length <= tb.THONG_BAO_TOI_DA + tb.CAN_LAM_DA_DOC_THEM, ds.length + ' dòng');
-      assert(ds.some((n) => n.id === tin), 'tin Cập nhật chưa đọc bị tin việc ẩn đẩy ra');
-      assert(ds.some((n) => n.id === daDoc), 'tin Cập nhật đã đọc (Xem tất cả) bị tin việc ẩn đẩy ra');
+      /* PR-TB3 B2 (N209 4.2): chuông bỏ khối "Việc cần làm" → tin việc là tin chuông như mọi tin (không còn xếp sau): chưa đọc trước, mới nhất trước. */
       assert(!ds.some((n) => bo.includes(n.id)), 'loại đã bỏ chuông vẫn hiện');
-      const capNhat = ds.filter((n) => !d.laTinViec(n));
-      assert(capNhat.every((n, i) => n.read_at || capNhat.slice(0, i).every((m) => !m.read_at)), 'Cập nhật chưa đọc trước');
+      const dau = ds.slice(0, tb.THONG_BAO_TOI_DA);
+      assert(dau.every((n, i) => !i || (dau[i - 1].read_at ? !!n.read_at : true) && (!!dau[i - 1].read_at !== !n.read_at || dau[i - 1].id > n.id)), 'chưa đọc trước, mới nhất trước');
+      assert(dau.every((n) => n.kind === 'nhac_viec') && !ds.some((n) => n.id === tin || n.id === daDoc), 'tin việc mới hơn đứng đầu như mọi tin');
       const applied: string[] = [];
       migratePrChuongTinBo(conn, applied);
       const conChua = conn.prepare(`SELECT COUNT(*) AS n FROM notifications WHERE read_at IS NULL AND kind IN ('huy_vang', 'cham_cheo_qua_han')`).get() as any;
@@ -218,7 +281,7 @@ export async function runPrChuongV2Tests(t: any) {
     console.log(`    (seed: ${ds.length} Báo cáo PH quá hạn)`);
   });
 
-  check('TB3-2 · pop-up tin mới (N209 4.2): `tinChuaDoc` = tin CHƯA ĐỌC chuông hiện (bỏ tin việc, tin đã đọc), mới nhất trước, tối đa 5 + cờ "còn nữa" (n = 6, đọc ≤ 6 dòng) — kèm `/my-work` "Của tôi"', () => {
+  check('TB3-2 · pop-up tin mới + số chuông (N209 4.2): `tinChuaDoc` = tin CHƯA ĐỌC chuông (B2: cả tin việc, bỏ tin đã đọc), 5 tin mới nhất, `n` = số chưa đọc — kèm `/my-work` "Của tôi"', () => {
     const u = (conn.prepare(`SELECT id FROM users WHERE status = 'active' ORDER BY id LIMIT 1`).get() as any).id as number;
     const hv = (conn.prepare(`SELECT id FROM students WHERE status IS NOT 'finished' ORDER BY id LIMIT 1`).get() as any).id as number;
     conn.exec('BEGIN IMMEDIATE');
@@ -230,15 +293,15 @@ export async function runPrChuongV2Tests(t: any) {
       const viec = Number(chen.run(u, 'nhac_viec', 'TB3-2 tin việc', hv, 'tb3-2:viec', null).lastInsertRowid);
       xoaNho();
       const r = tb.tinChuaDoc(u);
-      assert(r.n === 6, `n = ${r.n}`);
-      assert(r.ds.length === tb.TIN_MOI_TOI_DA && r.ds.map((x: any) => x.id).join() === moi.slice(1).reverse().join(), 'ds = 5 tin mới nhất: ' + r.ds.map((x: any) => x.id).join());
-      assert(!r.ds.some((x: any) => x.id === daDoc || x.id === viec), 'lọt tin đã đọc / tin việc');
-      /* Cùng luật tin việc với chuông web (`laTinViec`) và cùng câu `thongBaoCua`. */
-      const chuong = (tb.thongBaoCua(u) as any[]).filter((x) => !x.read_at && !d.laTinViec(x));
-      assert(chuong.slice(0, tb.TIN_MOI_TOI_DA).map((x) => x.id).join() === r.ds.map((x: any) => x.id).join(), `chuông ${chuong.map((x) => x.id)} ≠ tinChuaDoc ${r.ds.map((x: any) => x.id)}`);
+      assert(r.n === 7, `n = ${r.n} (6 tin + 1 tin việc chưa đọc)`);
+      assert(r.ds.length === tb.TIN_MOI_TOI_DA && r.ds.map((x: any) => x.id).join() === [viec, ...moi.slice(2).reverse()].join(), 'ds = 5 tin mới nhất: ' + r.ds.map((x: any) => x.id).join());
+      assert(!r.ds.some((x: any) => x.id === daDoc), 'lọt tin đã đọc');
+      /* Cùng câu `thongBaoCua` — chuông B2 hiện mọi tin (không còn ẩn tin việc), chưa đọc trước. */
+      const chuong = (tb.thongBaoCua(u) as any[]).filter((x) => !x.read_at);
+      assert(chuong.length === r.n && chuong.slice(0, tb.TIN_MOI_TOI_DA).map((x) => x.id).join() === r.ds.map((x: any) => x.id).join(), `chuông ${chuong.map((x) => x.id)} ≠ tinChuaDoc ${r.ds.map((x: any) => x.id)}`);
       chen.run(u, 'transfer_in', 'TB3-2 tin 7', hv, 'tb3-2:7', null);
       xoaNho();
-      assert(tb.tinChuaDoc(u).n === tb.TIN_MOI_TOI_DA + 1, '7 tin chưa đọc: n giữ ở 6 (chỉ cờ "còn nữa")');
+      assert(tb.tinChuaDoc(u).n === 8, 'thêm một tin chưa đọc: n = 8 (đếm thật, không cắt ở 6)');
       assert(r.ds.every((x: any) => typeof x.ten_hv === 'string' || x.ten_hv === null), 'thiếu ten_hv');
     } finally { conn.exec('ROLLBACK'); }
   });

@@ -161,7 +161,7 @@ function guiBao(ds: { loai: LoaiTheoDoi; id: number; vai: VaiBaoQuaHan; nguoi: n
     n += 1;
     const hv = d.hv ? ten.get(d.hv) : null;
     notify({ nhom: 'biet', userId: uid, kind: 'qua_han', title: ['Việc quá hạn ≥ 7 ngày', hv].filter(Boolean).join(' · '), body: 'Việc vẫn của người giữ — đã vào Đang theo dõi của bạn.',
-      entityType: d.hv ? 'student' : null, entityId: d.hv, dedupKey: d.k, duong: '/cong-viec?tab=theo-doi' });
+      entityType: d.hv ? 'student' : null, entityId: d.hv, dedupKey: d.k, duong: `/cong-viec?theo-doi=${d.loai}:${d.id}` });   // TB3 B2: trang đọc `theo-doi=loai:id` (mở đúng dòng), không đọc `tab`
   }
   return n;
 }

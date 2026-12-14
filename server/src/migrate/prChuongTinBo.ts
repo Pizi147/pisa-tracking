@@ -29,3 +29,18 @@ export function migratePrTb2NgayChuyen(conn: any, applied: string[]) {
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_TB2, demoToday(), new Date().toISOString());
   if (n) applied.push(`PR-TB2 ngày chuyển: đánh dấu đã đọc ${n} tin cũ chưa đọc.`);
 }
+
+/**
+ * PR-TB3 B2 (N209 4.2, PTA rà #2909 14/12): số chuông = số tin CHƯA ĐỌC (cả tin việc trước bị ẩn) → MỘT LẦN lúc lên bản, tin chưa đọc tạo trước lúc chạy QUÁ 7 ngày
+ * → đã đọc (ngày nghiệp vụ, như TB2), để chuông không báo 99+ từ tin cũ đã hết ý nghĩa (bản chép 13/12: 22 người > 99 tin). Tin 7 ngày gần nhất giữ chưa đọc.
+ * Khoá `demo_config` giữ lúc chạy; chạy lại không đổi. Không xoá dòng.
+ */
+export const KHOA_TB3 = 'tb3_tin_cu';
+export function migratePrTb3TinCu(conn: any, applied: string[]) {
+  if (conn.prepare(`SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name IN ('notifications', 'demo_config')`).get().n < 2) return;
+  if (conn.prepare('SELECT 1 FROM demo_config WHERE key = ?').get(KHOA_TB3)) return;
+  const luc = new Date().toISOString(), moc = new Date(Date.now() - 7 * 86_400_000).toISOString();
+  const n = Number(conn.prepare('UPDATE notifications SET read_at = ? WHERE read_at IS NULL AND created_at < ?').run(demoToday(), moc).changes ?? 0);
+  conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_TB3, luc, luc);
+  if (n) applied.push(`PR-TB3 tin cũ: đánh dấu đã đọc ${n} tin chưa đọc tạo trước ${moc.slice(0, 10)} (quá 7 ngày).`);
+}

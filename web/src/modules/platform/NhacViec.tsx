@@ -12,8 +12,9 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { PanelViec } from '../congViec/PanelViec.tsx';
 import { duongDoiTrang, lamTaiCho } from '../congViec/lamTaiCho.ts';
 import { tenBoEm } from '../congViec/DanhSachViec.tsx';
+import { HangPhu, NhanLoaiTin } from './HopChuong.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { NHAN_LOAI_VIEC, chiaNhacViec, xepNhacViec, duongThongBao, laBiTraLai, laGanHan, laKhan, moDuocThongBao, ngayNgan, nhanTin, thoiGianThongBao,
+import { NHAN_LOAI_VIEC, chiaNhacViec, xepNhacViec, duongThongBao, laBiTraLai, laGanHan, laKhan, moDuocThongBao, ngayNgan, thoiGianThongBao, truongTin,
   type DemYeuCau, type TabNhacViec } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -228,14 +229,15 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
   );
 }
 
+/* Một tin mới: cùng các trường như dòng tin ở hộp chuông (`truongTin` — nhãn loại · ai · giờ / việc / HV · lớp · hạn). */
 function TinPu({ n, homNay }: { n: any; homNay: string }) {
-  const { loai, chu, kq } = nhanTin(n);
+  const x = truongTin(n);
   return (
     <div className="min-w-0">
-      <div className="loai"><span className="tb-loai">{loai}</span><time>{thoiGianThongBao(n.created_at, homNay)}</time></div>
+      <div className="loai"><NhanLoaiTin loai={x.loai} muc={x.muc} />{x.ai && <span className="tbc-ai">{x.ai}</span>}<time>{thoiGianThongBao(n.created_at, homNay)}</time></div>
       <div className="nd">
-        <b>{kq ? `${kq.chu} · ` : ''}{chu}</b>
-        {(n.ten_hv || n.lop) && <span className="p">{[n.ten_hv, n.lop].filter(Boolean).join(' · ')}</span>}
+        <b className="ten-hv">{x.viec}</b>
+        <HangPhu ts={[x.hv, x.lop, x.han ? t('hạn {d}', { d: x.han }) : null]} />
       </div>
     </div>
   );
@@ -243,7 +245,7 @@ function TinPu({ n, homNay }: { n: any; homNay: string }) {
 
 function NhieuTinPu({ ds, them }: { ds: any[]; them: boolean }) {
   const dem = new Map<string, number>();
-  for (const n of ds) { const l = nhanTin(n).loai; dem.set(l, (dem.get(l) ?? 0) + 1); }
+  for (const n of ds) { const l = truongTin(n).loai; dem.set(l, (dem.get(l) ?? 0) + 1); }
   return (
     <div className="min-w-0">
       <div className="pu-so"><Ic d={IC_CHUONG} /><span>{t('{n} tin mới', { n: `${ds.length}${them ? '+' : ''}` })}</span></div>

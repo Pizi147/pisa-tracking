@@ -20,6 +20,7 @@ export default {
     /* N171: biến `nut` / `xong` / `le` / `het` của lô Trao đổi với PH trùng phủ định JS. */ '!nut', '!xong', '!le', '!het',
     /* N194: lớp `.bl-dong.to` / `.xoa` của khối Bình luận trùng phủ định JS (`!to`, `!xoa`). */ '!to', '!xoa',
     /* PR-TB3: lớp Nhắc việc (.pu .giu .m .han .ok .khan .tra .loai .nd) trùng phủ định JS. */ '!pu', '!giu', '!m', '!han', '!ok', '!khan', '!tra', '!loai', '!nd',
+    /* PR-TB3 B2: lớp `.c` (chấm dòng tin) + biến `tb` (`!tb.data`) của hộp chuông trùng phủ định JS. */ '!c', '!tb',
     /* N126 ② (KC-2): .vb.sua (ô đang sửa) · biến `link` của ô soạn trùng phủ định JS. */ '!sua', '!link',
     /* Vi phạm bộ B: biến `tl` (trả lại) của dòng vi phạm trùng phủ định JS. */ '!tl'],   // LICH-THI-UI: .ngay (.lt-ls .ngay) trùng phủ định JS
   theme: {
