@@ -3,12 +3,13 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 15/12 sáng — chủ SP duyệt + ĐÃ MERGE #2914 #2903 #2909 (session n219-a2, tb3 đã archive). Chủ SP chọn phương án B Q4 → luật N223 (#2918), session mockup-n223 đang vẽ. KHÔNG deploy. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878 #2879 #2881 #2883 #2885 #2886 #2896 #2897 #2902 #2903 #2904 #2907 #2909 #2910 #2911 #2912 #2914 (+ docs).
+Cập nhật: 15/12 chiều — mockup N223 qua rà PTA 2 vòng (sửa 7 chỗ), chủ SP giao PTA duyệt → ĐÃ MERGE #2920, session mockup đã archive. Session code N223 `6857e08e` đang chạy. Chủ SP báo Lưu trữ thiếu nhất quán (Quay lại học / Bước tiếp bị chặn tuỳ người) → PTA đang tra. KHÔNG deploy. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878 #2879 #2881 #2883 #2885 #2886 #2896 #2897 #2902 #2903 #2904 #2907 #2909 #2910 #2911 #2912 #2914 (+ docs).
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
 |---|---|
-| Luật đợt này | `grep -n "^| N21[3-9] \|^| N220 \|^| N77 \|^| N140 " plan.md` |
+| Luật đợt này | `grep -n "^| N21[3-9] \|^| N22[0-3] \|^| N77 \|^| N140 " plan.md` |
+| Mockup + truy vết N223 | `thiet-ke/mockup-n223-truy-vet.md` (mục 5 dữ liệu, 6 PTA chốt, 7 câu hỏi logic) |
 | Bảng rà lõi Công việc | `docs/superpowers/specs/2026-12-13-n219-ra-soat-cong-viec/01-bang-ra-soat.md` |
 | Nhật ký deploy lần này | `grep -n "ĐÃ DEPLOY 11/12" plan.md` (đọc 3 dòng) |
 | Cách deploy | `DEPLOY_2026-10.md` 15 dòng đầu + memory `cach-deploy` |
@@ -19,11 +20,12 @@ Cập nhật: 15/12 sáng — chủ SP duyệt + ĐÃ MERGE #2914 #2903 #2909 (s
 ## Session đang chạy (id `local_…` — nhắn bằng SendMessage)
 | Session | Nhánh / PR | Trạng thái | Việc tiếp của PTA |
 |---|---|---|---|
-| mockup-n223 `2cef6633` | PR docs mockup N223 (chưa có) | Vẽ mockup Trao đổi với PH một em một việc (1440 + 375, đủ trạng thái) | Rà theo N223 + ảnh cả màn → gửi chủ SP duyệt → soạn PR code (gồm migrate gộp việc trùng em) |
+| n223-code `6857e08e` | worktree riêng, PR code N223 | Đang code (Opus 5.5 high). Ca biên đã ghi trong brief: Xong theo id đã tích, hai người cùng Xong, Hoàn tác không đụng nội dung tới sau | Rà diff + ảnh cặp → chủ SP duyệt ảnh → merge; migrate gộp người giữ trước deploy |
 
 - ⚠ Trước deploy: QL MB gõ lại Tuần bắt đầu HV FT 572 / 550 / 542 (`scripts/n221-liet-ke.mjs`, #2904).
 - Sau A5: PTA gom "Việc để sau" trong plan.md thành PR dọn (logic trước, giao diện cần ảnh chủ SP) — gồm 5 lỗi bấm thử N222-K (dòng 15/12 trong Việc để sau).
 - Rà lỗi sau merge ĐÃ XONG: #2912 / #2907 → sửa trong A5 (đạt); #2904 (5) + #2902 (3) → `grep -n "rà code-review high sau merge" plan.md` → PR dọn logic.
+- ⚠ Trước deploy N223 (khi có PR): migrate gộp người giữ các việc mở trùng em, thử trên bản chép.
 - ⚠ Trước deploy #2914: migrate dọn Q6 đưa 142 Case + 63 PA vào Thùng rác (Khôi phục được) · Q1 đóng 17 thẻ · Q2 gỡ 22 phần Kết quả meeting · N217 đổi chủ 1 Case.
 - Session con bị máy chặn force-push → gộp main bằng merge (không rebase) là được.
 - Mỗi PR: session đưa lên origin/main trước check = check chung; PTA merge không `--delete-branch`, rồi `git push origin --delete`.
@@ -34,7 +36,7 @@ Cập nhật: 15/12 sáng — chủ SP duyệt + ĐÃ MERGE #2914 #2903 #2909 (s
 - (c) A1: [XM] 1–2 xong; Case 1225 còn mở → A5 dọn; Case 1516 web 200. TD4-a chốt (a): mọi nguồn `bao_ph_tvv` có lượt hiện lớp CỦA BÀI; rút khi rời lớp chỉ Progress; 4 băm chụp lại (bao-ph:16 BE 03 → BE 04 · bao-ph:46 BE 05 → FOU 25); trường `huyChuaDiem` ở 3 API điểm.
 - (d) N218 (#2902) + N220 (#2911, security-review đạt): người trong hệ việc chỉ được bình luận, không xem việc; "@" của người chỉ-bình-luận chỉ nhắc người đã bình luận được. N218: BPXL mọi CN thấy như nhau theo N77 (không điểm, cả CN mình); ngoài CN gán tên không mở hồ sơ. Chủ SP 14/12: "dễ là được, không phân quyền quá mức" → không thêm luật. Bình luận qua tuyến chỉ `ban_giao` / `bao_ph` có `docNd`; "Tất cả" lọc theo phạm vi. N220 gộp về một cổng, gỡ `?tuyen=`.
 - (f) A3 #2912 [XM]: dải "Đã chuyển" giữ · bản chụp lộ trình lưu sai lớp không migrate (≤ 5 → Việc để sau) · SOS quá hạn em KHÔNG rời lớp vẫn GVCN hôm nay (N83).
-- (h) A5 Q4: chủ SP 15/12 nhận phương án A (khối "Cùng báo" khi ≥ 2 nguồn, tích sẵn hết, một Lưu, Hoàn tác cả lô) — không làm B. [XM] VN3-2 ĐẢO nhận: Thêm PA về chủ Case khi lớp không có GV đúng kỹ năng. A2-3: ghi danh huỷ loại khỏi C02.
+- (h) A5 Q4: chủ SP 15/12 sáng nhận A (#2914), chiều ĐỔI sang B = N223 (mockup #2920; PTA chốt 4 [XM] ở truy-vet mục 6). [XM] VN3-2 ĐẢO nhận: Thêm PA về chủ Case khi lớp không có GV đúng kỹ năng. A2-3: ghi danh huỷ loại khỏi C02.
 - (g) TB3 B2: số chuông = tin chưa đọc; migrate `prTb3TinCu` đánh dấu đã đọc tin chưa đọc > 7 ngày (PTA chọn mốc 7 ngày) — chỉ có tác dụng nếu TB2 lên trước; TB2 lên cùng đợt thì đã về 0.
 - (e) B1 375: lớp phủ tối + khoá cuộn, tab xếp 2 + 2 + 1 (cả trang Lưu trữ dùng chung BangNhom); giữ chip số vàng / đỏ của `HangTab`.
 
