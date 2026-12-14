@@ -131,7 +131,7 @@ function ChiTietLop({ d, lop, onLui, onDong }: { d: PanelDot; lop: LopDot; onLui
             <Bang ten={`${lop.ma} · ${dich(d.ten)}`} khung={false} the375={false} deu khoa={(e) => e.id} hang={em}
               cot={[
                 { key: 'ten', nhan: t('Học viên'), phu: `${t('{n} HV', { n: em.length })}${soKhong ? ` · ${t('{n} không cần', { n: soKhong })}` : ''}`, kieu: 'ten', rong: 190 },
-                ...b.phan.map((p): CotBang => ({ key: p.khoa, nhan: p.ngan, kieu: 'so', rong: 120, goiY: `${tenPhan(p)} · ${ai(p)} · ${t('hạn {ngay}', { ngay: ngayHien(lop.han) })}` })),
+                ...b.phan.map((p): CotBang => ({ key: p.khoa, nhan: tenPhan(p), kieu: 'so', rong: 120, phu: `${ai(p)}\n${p.khoa === 'chung' ? 'GVCN · ' : ''}${ngayHien(lop.han)}` })),
               ]}
               oCua={(e, c) => (c.key === 'ten' ? e.ten : can(e, c.key) ? <OTt o={e.o[c.key]} /> : <span className="bc-tt ko">{t('Không cần')}</span>)}
               cuoi={(

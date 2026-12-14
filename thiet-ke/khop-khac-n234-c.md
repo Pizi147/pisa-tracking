@@ -15,7 +15,7 @@ Tin chuông b6 tạo bằng `tinTheoDoiBcPh(1, '2026-09-16')` trên seed của w
 | b2 | Danh sách cạnh panel: dòng đợt ba tầng (n lớp ｜ hạn / tên đợt / chi tiết) | `.cvA-v.cvA-dot` (container < 720) | b2-admin-1440 | KHỚP |
 | b2 | Chân: "✓ Tự xong khi đủ n lớp" + Đóng | `KhungPanel` `trai` | b2-admin-1440 | KHÁC nhỏ: Đóng bên trái chữ (thứ tự chân panel chuẩn mọi panel), mockup Đóng bên phải |
 | b2, mb2 | Đầu panel: tên + "n lớp · chi nhánh · hạn" cùng dòng | `KhungPanel` (tiêu đề / dòng phụ) | b2-admin-1440 | KHÁC nhỏ: dòng phụ xuống dưới tên (khung panel chuẩn); 375 có ✕ thay ‹ (panel toàn màn chuẩn) |
-| b3, mb3 | Bấm lớp → CÙNG panel đổi sang chi tiết lớp; bảng phần × HV (Xong / Nháp / Chưa viết / Không cần), hàng Xong n / m; 375 mỗi phần một khối | `ChiTietLop` (`Bang` chung — luật BANG-3) | b3-admin-1440, mb3-admin-375 | KHÁC nhỏ: tiêu đề cột một dòng (mã phần: Chung · L · R…, như tab Báo cáo PH của lớp); tên phần · người giữ · hạn ở gợi ý khi rê — người giữ vẫn ở panel đợt và khối 375 |
+| b3, mb3 | Bấm lớp → CÙNG panel đổi sang chi tiết lớp; bảng phần × HV (Xong / Nháp / Chưa viết / Không cần), hàng Xong n / m; 375 mỗi phần một khối | `ChiTietLop` (`Bang` chung — luật BANG-3) | b3-admin-1440, mb3-admin-375 | KHỚP: tiêu đề phần ba dòng (tên · người giữ · hạn, `phu` của `Bang` xuống dòng trong `.pd`); cột cuối căn mép phải theo luật cột panel chung |
 | b3 | "‹ {tên đợt}" về panel đợt đúng vị trí cuộn + focus đúng lớp | `quayLai` của `KhungPanel`, `khungCuon`, `data-lop` | bấm thử (focus về "MB FOU 14") | KHÁC nhỏ: nút ‹ ở hàng riêng trên tên lớp (luật ‹ thống nhất #2719), mockup cùng dòng "‹ đợt / MB FT 101" |
 | b3 | "Mở tab Báo cáo ›" tới tab Báo cáo của lớp đúng đợt | `Link` `/hoc-vien/lop/{id}?tab=bao-cao-ph&dot=…` | b3-admin-1440 | KHỚP |
 | b4 | Đợt chưa tới hạn: phần thiếu ghi "còn n ngày", không đỏ | `PanelTheoDoiBc` | b2-admin-1440 (seed còn 1 ngày) | KHỚP |
@@ -32,7 +32,7 @@ KHÁC có lý do (luật / kế hoạch thắng mockup):
 - Mockup b1 gộp lớp KET / PET vào dòng "Báo cáo tháng". Kế hoạch C1 + luật N234 ① (tên báo cáo theo loại lớp): lớp liên tục là "Báo cáo Checkpoint · Tháng n" → dòng riêng (tên khác thì dòng khác).
 - Hạn ở đầu cột bảng chi tiết lớp = hạn đợt của lớp (một hạn mỗi lớp × đợt), không hạn riêng từng phần.
 
-Tỷ lệ: 12 / 16 KHỚP (75 %) — dưới cổng 90 %. 3 KHÁC là khung panel chuẩn dùng chung mọi panel (thứ tự chân, dòng phụ đầu panel, hàng ‹ riêng #2719); 1 KHÁC là bảng `Bang` chung (luật BANG-3: `<table>` chỉ viết trong `ui/Bang.tsx`, tiêu đề một dòng). Sửa theo mockup = đổi `KhungPanel` / `Bang` của mọi màn, ngoài phạm vi PR → chờ PTA / chủ SP quyết.
+Tỷ lệ: 13 / 16 KHỚP (81 %) — dưới cổng 90 %. 3 KHÁC đều là khung panel chuẩn dùng chung mọi panel (thứ tự chân, dòng phụ đầu panel, hàng ‹ riêng #2719); sửa theo mockup = đổi `KhungPanel` của mọi panel, ngoài phạm vi PR → chờ PTA / chủ SP quyết.
 
 ## Thao tác TRƯỚC → SAU
 | Vai | Thao tác | TRƯỚC (main) | SAU |
@@ -47,4 +47,4 @@ Tỷ lệ: 12 / 16 KHỚP (75 %) — dưới cổng 90 %. 3 KHÁC là khung pane
 
 ## Ghi chú
 - Quyền: panel + chi tiết lớp chỉ Admin / Head / GĐCN / QT trong chi nhánh của dòng (403 ngoài chi nhánh, GV); khoá lạ / lớp ngoài dòng → 404 (`chiTietLopChanNgoaiPhamVi`).
-- [XM] khung panel chuẩn 3 điểm + tiêu đề `Bang` một dòng (xem Tỷ lệ) — chép vào `plan.md` Việc để sau 16/12.
+- [XM] khung panel chuẩn 3 điểm lệch (xem Tỷ lệ) — chép vào `plan.md` Việc để sau 16/12.

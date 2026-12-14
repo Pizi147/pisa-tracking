@@ -1735,6 +1735,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .o-bc.nhap { color: rgb(var(--soon-rgb)); font-size: 12px; font-weight: 500; }
   .o-bc.nhap.cua { box-shadow: inset 0 0 0 1px rgb(var(--soon-line-rgb)); }
   .bang-bc .bang .bang-chu-thich { display: block; font-weight: 500; }
+  .pd .bang .bang-chu-thich { display: block; font-weight: 500; white-space: pre; }
+  .pd .bang th { vertical-align: bottom; }   /* N234 PR-C (v40-b b3): tiêu đề phần ba dòng — tên · người giữ · hạn */
   .bang-bc .bang tr.hang-du td, .pd .bang tr.hang-du td { border-top: 1px solid var(--line-strong); font-size: 13px; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 
   /* N234 PR-C (mockup v40-b `v40.css` "panel đợt"): Admin theo dõi Báo cáo PH — dải tiến độ · danh sách lớp (thiếu trước, Đủ gập) · bảng phần × HV (≥ 640) · khối theo phần (375). */
