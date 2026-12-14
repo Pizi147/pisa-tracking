@@ -99,4 +99,7 @@ export const EN_P7_SV_LO_TRINH = {
   'HV đã kết thúc học — chọn lớp ở hộp Học lại để HV quay lại học.': 'The student has ended study — pick a class in the Re-enrol box to bring them back.',
   'Kết thúc học → Tạm dừng (vẫn ở Lưu trữ)': 'Ended study → Paused (stays in Archive)',
   'HV đã kết thúc học': 'student has ended study',
+  /* Rà PTA #2939. */
+  'Lớp {x} đã kết thúc — chọn lớp để HV học tiếp.': 'Class {x} has ended — pick a class for the student to continue.',
+  'Lần học lại này không làm từ Quay lại học — hoàn tác ở Bước tiếp hoặc Hàng loạt.': 'This re-enrolment was not made from Back to study — undo it in Next step or Bulk actions.',
 };

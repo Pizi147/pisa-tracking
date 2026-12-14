@@ -54,14 +54,20 @@ const coQuyenViec = (p: Principal, viec: ViecHangLoat, studentId: number): boole
   }
 };
 
+/** Rà PTA #2939 ⑧: quyền MỘT lần mỗi em trong một lần gọi — Hoàn tác Kết thúc của GV đọc nhật ký (2 câu / em) một lần thay vì 2–4 (lọc phạm vi + `lyDoBo`). */
+const nhoQuyen = (p: Principal, viec: ViecHangLoat) => {
+  const m = new Map<number, boolean>();
+  return (id: number): boolean => { let v = m.get(id); if (v === undefined) m.set(id, v = coQuyenViec(p, viec, id)); return v; };
+};
+
 /** RKC-5b: em chưa từng có lớp — Học lại chỉ được khi chọn "Sang lớp mới" cho lô. */
 export const CAU_CHUA_CO_LOP_CU = 'Chưa có lớp cũ — chọn "Sang lớp mới" để HV học lại.';
 const chuaCoLopCu = (e: Em) => e.lopCuoi?.status !== 'completed';
 
 /** `coLopMoi`: lô đã chọn lớp mới (xem trước truyền `true` — chưa biết hộp chọn gì, dòng mang cờ `chuaCoLop`). */
-function lyDoBo(p: Principal, viec: ViecHangLoat, e: Em, coLopMoi = false): string | null {
+function lyDoBo(p: Principal, viec: ViecHangLoat, e: Em, quyen: (id: number) => boolean, coLopMoi = false): string | null {
   const { s } = e;
-  if (!coQuyenViec(p, viec, s.id)) return 'Ngoài phạm vi của bạn.';
+  if (!quyen(s.id)) return 'Ngoài phạm vi của bạn.';
   /* RKC-5b (PTA 07/11): quyết định chuyển lớp chờ chỉ còn chặn khi người làm KHÔNG huỷ được nó (ngoài quyền lớp nguồn); huỷ được → huỷ cùng lúc (`chay`). */
   const lenhChan = () => (e.lenhCho && !duocChuyenLop(p, e.lenhCho.lop_nguon_id) ? cauLenhCho(e.lenhCho.tuan_bat_dau) : null);
   switch (viec) {
@@ -109,7 +115,8 @@ export function xemTruoc(p: Principal, input: { viec?: unknown; studentIds?: unk
   napTruocPhamVi(ids);
   const em = docEm(ids);
   /* Chỉ người có quyền ở ÍT NHẤT một học viên mới được xem trước (GVCN / GVBM → 403 cả lô, như `chay`); em ngoài phạm vi chỉ hiện "#id" — không lộ tên, mã, lớp. */
-  const trongPhamVi = (id: number) => em.has(id) && coQuyenViec(p, viec, id);
+  const quyen = nhoQuyen(p, viec);
+  const trongPhamVi = (id: number) => em.has(id) && quyen(id);
   if (!ids.some(trongPhamVi)) throw forbidden(CHI_QL);
   const rows: DongXemTruoc[] = ids.map((id) => {
     const e = em.get(id);
@@ -119,7 +126,7 @@ export function xemTruoc(p: Principal, input: { viec?: unknown; studentIds?: unk
     return {
       studentId: id, ten: s.full_name, ma: s.student_code, lop: e.lopCuoi?.code ?? null,
       trangThai: s.archived_at ? 'luu-tru' : s.status === 'finished' ? 'da-ket-thuc' : s.status === 'inactive' ? 'tam-dung' : 'dang-hoc',
-      lyDoBo: lyDoBo(p, viec, e, true),
+      lyDoBo: lyDoBo(p, viec, e, quyen, true),
       ...(viec === 'hoc-lai' && s.status === 'finished' && chuaCoLopCu(e) ? { chuaCoLop: true } : {}),
     };
   });
@@ -164,10 +171,11 @@ export function chay(p: Principal, input: {
   /* OV-12a: Xoá lại em đã bị xoá → 404 nói đúng lý do (không phải 403). */
   if (viec === 'xoa' && ids.every((id) => !em.has(id))) throw notFound('Học viên đã bị xoá.');
   /* Không học viên nào trong phạm vi người gọi → 403 cả lô (GVCN gọi thẳng API). */
-  if (!ids.some((id) => em.has(id) && coQuyenViec(p, viec, id))) throw forbidden(CHI_QL);
+  const quyen = nhoQuyen(p, viec);
+  if (!ids.some((id) => em.has(id) && quyen(id))) throw forbidden(CHI_QL);
 
   const kq: KetQuaHangLoat = { ok: [], failed: [] };
-  const lyDoCua = (id: number): string | null => { const e = em.get(id); return e ? lyDoBo(p, viec, e, lopMoiId !== null) : viec === 'xoa' ? 'Học viên đã bị xoá.' : 'Không tìm thấy học viên.'; };
+  const lyDoCua = (id: number): string | null => { const e = em.get(id); return e ? lyDoBo(p, viec, e, quyen, lopMoiId !== null) : viec === 'xoa' ? 'Học viên đã bị xoá.' : 'Không tìm thấy học viên.'; };
   const lamDuoc: number[] = [];
   for (const id of ids) { const bo = lyDoCua(id); if (bo) kq.failed.push({ studentId: id, message: bo }); else lamDuoc.push(id); }
   /* RKC-5b: Tạm dừng / Kết thúc học em có quyết định chuyển lớp chờ → huỷ quyết định trong giao dịch của em đó; hộp chưa nêu thì hỏi MỘT lần cho cả lô. */

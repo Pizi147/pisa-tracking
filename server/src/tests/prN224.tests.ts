@@ -279,4 +279,101 @@ export async function runPrN224Tests(t: { check: any; assert: any; conn: any; P:
     }
     assert(!lech.length, lech.join(' · '));
   }));
+
+  /* ---- Rà PTA #2939 (lỗi chặn ① – ⑤) ---- */
+  const moc = (sid: number) => JSON.stringify(conn.prepare('SELECT id, event_type, title FROM journey_events WHERE student_id = ? ORDER BY id').all(sid));
+  const lopFtKhac = () => get(`SELECT id FROM classes WHERE branch_id = (SELECT branch_id FROM classes WHERE code = 'MB FT 101') AND is_fast_track = 1 AND status = 'active'
+      AND code <> 'MB FT 101' ORDER BY id LIMIT 1`)?.id as number;
+  const dongLop = (sid: number) => { const l = get(`SELECT class_id FROM enrollments WHERE student_id = ? ORDER BY id DESC LIMIT 1`, sid).class_id; conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(addDays(TODAY, -7), l); return l as number; };
+  const lopDangHoc = (sid: number) => get(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1`, sid)?.class_id;
+
+  check('N224-10 · rà #2939 ①: Hoàn tác Quay lại học chỉ gỡ Học lại do CHÍNH Quay lại học tạo — Học lại của Bước tiếp / hàng loạt → 409 (cả GVCN lẫn nhóm xử lý), hoàn tác ở đường của nó', () => thu(() => {
+    const [a, b] = emFt(2);
+    coKq(a.cy);
+    bt.chonBuocTiep(P.mbManager, a.cy, { chon: 'ket_thuc' });
+    xoaNho();
+    bt.chonBuocTiep(P.mbManager, a.cy, { chon: 'hoc_tiep' });   // em KT ở Lưu trữ → Học lại (quayLaiTu) trước
+    assert(hs(a.sid).status === 'active', 'Bước tiếp › Học tiếp: em phải đang học');
+    xoaNho();
+    for (const p of [P.coreTeacher, P.admin]) assert(cuon(() => students.hoanTacQuayLai(p, a.sid))?.status === 409, 'Học lại của Bước tiếp: Hoàn tác Quay lại học phải 409');
+    students.setStudentStatus(P.admin, b.sid, 'finished', TODAY, 'N224-10');
+    xoaNho();
+    const r = hl.chay(P.admin, { viec: 'hoc-lai', studentIds: [b.sid] });
+    assert(r.ok.includes(b.sid), `hàng loạt Học lại: ${JSON.stringify(r.failed)}`);
+    xoaNho();
+    for (const p of [P.coreTeacher, P.admin]) assert(cuon(() => students.hoanTacQuayLai(p, b.sid))?.status === 409, 'Học lại hàng loạt: Hoàn tác Quay lại học phải 409');
+    assert(cuon(() => students.hoanTacHocLai(P.admin, b.sid)) === null, 'Học lại hàng loạt: Hoàn tác Học lại vẫn được');
+  }));
+
+  check('N224-11 · rà #2939 ②: em Tạm dừng › Lộ trình mới rồi Hoàn tác (Lưu trữ hoặc Hoàn tác Học lại) — Hành trình y như trước, không mốc thừa; em về Tạm dừng', () => thu(() => {
+    const [a] = emFt(1);
+    students.setStudentStatus(P.admin, a.sid, 'inactive', addDays(TODAY, -14), 'N224-11');
+    const truoc = moc(a.sid);
+    for (const hoan of [() => students.hoanTacQuayLai(P.admin, a.sid), () => students.hoanTacHocLai(P.admin, a.sid)]) {
+      const e = cuon(() => {
+        xoaNho();
+        thv.quayLaiHoc(P.admin, a.sid, { cach: 'lo_trinh_moi', date: TODAY });
+        xoaNho();
+        hoan();
+        assert(hs(a.sid).status === 'inactive' && !!hs(a.sid).archived_at, `về Tạm dừng: ${JSON.stringify(hs(a.sid))}`);
+        assert(moc(a.sid) === truoc, `Hành trình: ${moc(a.sid)} ≠ ${truoc}`);
+      });
+      if (e) throw e;
+    }
+  }));
+
+  check('N224-12 · rà #2939 ③: Bước tiếp › Học tiếp của em ở Lưu trữ, lớp cũ đã kết thúc — không lớp mới → 400 "chọn lớp" (em TD lẫn KT), lớp cũ KHÔNG mở lại', () => thu(() => {
+    const [a, b] = emFt(2);
+    coKq(a.cy); coKq(b.cy);
+    students.setStudentStatus(P.admin, a.sid, 'inactive', TODAY, 'N224-12');
+    students.setStudentStatus(P.admin, b.sid, 'finished', TODAY, 'N224-12');
+    const lop = dongLop(a.sid);
+    for (const em of [a, b]) {
+      xoaNho();
+      const e = cuon(() => bt.chonBuocTiep(P.mbManager, em.cy, { chon: 'hoc_tiep' }));
+      assert(e?.status === 400 && /chọn lớp/.test(e.message), `${em.sid}: phải 400 chọn lớp — ${e?.status} ${e?.message}`);
+      assert(get('SELECT status FROM classes WHERE id = ?', lop).status === 'finished', 'lớp cũ bị mở lại');
+    }
+  }));
+
+  check('N224-13 · rà #2939 ④: Quay lại học › Học tiếp + chọn lớp (lớp cũ đã kết thúc) — em TD và em KT như nhau: CÙNG lộ trình dở chạy tiếp ở lớp mới, không mở lại lớp cũ', () => thu(() => {
+    const [a, b] = emFt(2);
+    const lop = dongLop(a.sid);
+    const loi: string[] = [];
+    for (const [loai, em] of [['TD', a], ['KT', b]] as const) {
+      const e = cuon(() => {
+        students.setStudentStatus(P.admin, em.sid, loai === 'TD' ? 'inactive' : 'finished', addDays(TODAY, -14), 'N224-13');
+        xoaNho();
+        const tt = thv.thongTinQuayLai(P.admin, em.sid);
+        assert(tt.chonLop && tt.hocTiep.duoc, `${loai}: GET ${JSON.stringify([tt.chonLop, tt.hocTiep])}`);
+        const lopMoiId = tt.goiYId ?? tt.lop[0].id;
+        const n = get('SELECT COUNT(*) n FROM learning_cycles WHERE student_id = ?', em.sid).n;
+        thv.quayLaiHoc(P.admin, em.sid, { cach: 'hoc_tiep', lopMoiId, date: TODAY });
+        const cy = get(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1`, em.sid);
+        assert(hs(em.sid).status === 'active' && lopDangHoc(em.sid) === lopMoiId, `${loai}: phải đang học ở lớp mới`);
+        assert(cy?.id === em.cy && get('SELECT COUNT(*) n FROM learning_cycles WHERE student_id = ?', em.sid).n === n, `${loai}: phải chạy tiếp lộ trình dở ${em.cy}, thấy ${cy?.id}`);
+        assert(get('SELECT status FROM classes WHERE id = ?', lop).status === 'finished', `${loai}: lớp cũ bị mở lại`);
+      });
+      if (e) loi.push(`${loai}: ${e.message}`);
+    }
+    assert(!loi.length, loi.join(' · '));
+  }));
+
+  check('N224-14 · rà #2939 ⑤: lựa chọn chọn từ Lưu trữ — Admin Hoàn tác được trong cửa sổ Hoàn tác; quá hạn (hoặc cờ cũ `true`) thì Admin hết quyền khi em đã ra học', () => thu(() => {
+    const vai = vaiCua();
+    const [a] = emFt(1);
+    coKq(a.cy);
+    students.setStudentStatus(P.admin, a.sid, 'inactive', TODAY, 'N224-14');
+    xoaNho();
+    bt.chonBuocTiep(vai.Admin, a.cy, { chon: 'hoc_tiep' });
+    assert(hs(a.sid).status === 'active', 'Admin Học tiếp từ Lưu trữ: em phải đang học');
+    xoaNho();
+    assert(bt.trangThaiBuocTiep(vai.Admin, a.cy).coTheChon && cuon(() => bt.boChonBuocTiep(vai.Admin, a.cy)) === null, 'trong cửa sổ: Admin Hoàn tác được');
+    for (const cu of ['"2020-01-01T00:00:00.000Z"', 'true']) {
+      conn.prepare(`UPDATE learning_cycles SET buoc_tiep_json = json_set(buoc_tiep_json, '$.tuLuuTru', json(?)) WHERE id = ?`).run(cu, a.cy);
+      xoaNho();
+      assert(!bt.trangThaiBuocTiep(vai.Admin, a.cy).coTheChon && cuon(() => bt.boChonBuocTiep(vai.Admin, a.cy))?.status === 403, `tuLuuTru ${cu}: Admin phải hết quyền`);
+      assert(cuon(() => bt.boChonBuocTiep(P.mbManager, a.cy)) === null, `tuLuuTru ${cu}: QL vẫn Hoàn tác được`);
+    }
+  }));
 }

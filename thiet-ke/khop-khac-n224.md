@@ -30,7 +30,7 @@ Không mất thao tác nào. Panel Học lại bỏ vì hộp Quay lại học l
 - Màn 375: lý do cách bị tắt hiện thành chữ (không chỉ `title`), nút cao 44 px.
 
 ## [XM]
-1. **Em TD · lớp cũ đã kết thúc · Học tiếp** = Quay lại học + Chuyển lớp: máy chủ chưa đảo được (main cũng vậy). Hộp nói rõ đường lui ngay trước khi lưu, khối "Khi lưu" chuyển nền vàng:
+1. **Em TD hoặc KT · lớp cũ đã kết thúc · Học tiếp** (rà #2939 ④: em KT cùng đường em TD — lộ trình dở chạy tiếp, không mở lại lớp cũ) = Quay lại học + Chuyển lớp: máy chủ chưa đảo được (main cũng vậy). Hộp nói rõ đường lui ngay trước khi lưu, khối "Khi lưu" chuyển nền vàng:
    "Không có Hoàn tác tự động — nhầm thì Chuyển lớp hoặc Tạm dừng lại ở hồ sơ HV". Lưu xong chỉ báo xong, không nút Hoàn tác.
    ("Huỷ chuyển lớp" ở trang lớp là huỷ LỆNH đang chờ, không đảo được lần chuyển đã làm — nên không dùng chữ đó.) Hoàn tác thật → Việc để sau (PTA đã ghi).
 2. Bước tiếp › Lộ trình mới chỉ reset bậc vi phạm khi em đang ở Lưu trữ.

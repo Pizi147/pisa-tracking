@@ -94,7 +94,7 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
   const ds = [...(goiY ? [goiY] : []), ...tt.lop.filter((l) => l.id !== tt.goiYId)].map((l) => ({ id: l.id, ma: l.code, phu: phuLop(l) }));
   const thieuLop = tt.chonLop && !lopId;
   /* Em Tạm dừng · lớp cũ đã kết thúc · Học tiếp = Quay lại học + Chuyển lớp: máy chủ chưa đảo được → không Hoàn tác, nói đường lui thật ngay trong hộp. */
-  const khongHoanTac = tt.tamDung && tt.chonLop && cach === 'hoc_tiep';
+  const khongHoanTac = tt.chonLop && cach === 'hoc_tiep';   // em TD và em KT như nhau (rà #2939 ④)
   const luu = async () => {
     if (busy || thieuLop) return;
     if (tt.cycleId) { onBuocTiep(cach); return; }
