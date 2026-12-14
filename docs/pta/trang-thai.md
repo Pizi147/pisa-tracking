@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 15/12 tối — ĐÃ MERGE #2924 code N223 (chủ SP duyệt ảnh; session đã archive) + docs N224 Lưu trữ (#2922 luật ①–⑤ + bảng rà 18 chỗ lệch, #2923 ⑥ Tạm dừng = Kết thúc học, Quay lại học = Học tiếp / Lộ trình mới). Session code N224 `410b7515` đang chạy check. KHÔNG deploy. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878 #2879 #2881 #2883 #2885 #2886 #2896 #2897 #2902 #2903 #2904 #2907 #2909 #2910 #2911 #2912 #2914 #2924 (+ docs).
+Cập nhật: 15/12 khuya — N224 PR #2939 sửa xong 8 lỗi rà sâu (8a08f5a7c, check đạt) → chủ SP bảo soát mọi tình huống bấm nhầm → duyệt N224 ⑦ (4 điểm, #2943) giao session N224 sửa tiếp. Mockup v39 việc tay #2941 ĐÃ DUYỆT + merge → session N226 máy chủ đang chạy check. KHÔNG deploy. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878 #2879 #2881 #2883 #2885 #2886 #2896 #2897 #2902 #2903 #2904 #2907 #2909 #2910 #2911 #2912 #2914 #2924 (+ docs).
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -21,7 +21,9 @@ Cập nhật: 15/12 tối — ĐÃ MERGE #2924 code N223 (chủ SP duyệt ảnh
 ## Session đang chạy (id `local_…` — nhắn bằng SendMessage)
 | Session | Nhánh / PR | Trạng thái | Việc tiếp của PTA |
 |---|---|---|---|
-| code-n224 `410b7515` | worktree riêng, PR code N224 (chưa mở) | ①–⑥ code xong, test tập con đạt, đang chạy `npm run check` (PTA cho lượt 15/12 tối) | Rà diff (quyền → `/security-review` session tự chạy) + ảnh trước / sau 8 vai → chủ SP duyệt → merge |
+| code-n224 `410b7515` | PR #2939 `claude/pensive-williamson-8d6e32` | 8 lỗi rà sâu đã sửa (ReportFindings fixed); đang sửa N224 ⑦ (Hoàn tác cố định ở dòng Lưu trữ + hồ sơ, ô Target FT, Học tiếp dời từ ngày dừng, em TD có KQ đi Bước tiếp, lô TD sinh việc, bỏ mốc Hoàn tác thừa) | Cho lượt check SAU N226 → soát → ảnh trước / sau → chủ SP duyệt merge |
+| code-n226-may-chu `c3126eb8` | `claude/n226-may-chu-viec-tay-02cc88` (PR chưa mở) | Code + prN226 + migrate thử đạt; ĐANG CHẠY check (lượt PTA cho) | Rà diff + `/code-review high` + `/security-review` → merge → soạn PR giao diện việc tay (XM-1 giữ "Phụ trách", XM-5 giữ "+ Task" 375 như web, "+ Giao việc" cạnh) |
+| Chờ chủ SP duyệt | — | N225 đổi người chấm (`2026-12-15-n225-doi-nguoi-cham/01-thiet-ke.md`) · việc tay phần B ảnh (`2026-12-15-overhaul-viec-tay/02-thiet-ke-b-anh.md`) · phần C chưa brainstorm | — |
 
 - ⚠ Trước deploy: QL MB gõ lại Tuần bắt đầu HV FT 572 / 550 / 542 (`scripts/n221-liet-ke.mjs`, #2904).
 - Sau A5: PTA gom "Việc để sau" trong plan.md thành PR dọn (logic trước, giao diện cần ảnh chủ SP) — gồm 5 lỗi bấm thử N222-K (dòng 15/12 trong Việc để sau).
