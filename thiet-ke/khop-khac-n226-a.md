@@ -9,7 +9,7 @@ Mockup: `thiet-ke/v39/viec-tay.html` (khung a0–a5, e0–e3, e9) · thiết k�
 |---|---|---|---|
 | a0 trang Công việc | nút "+ Giao việc" đầu trang cho MỌI vai (GV, GVCN, TVV, Head, CX, QT); GV còn "+ Task" cạnh bên | bam-vt `*-1-trong` | KHỚP |
 | a1 / e1 nháp trống | `PanelViecNhap`: ô tên to · "Việc mới · chưa giao" · khối `.kgv` Phụ trách* · Theo dõi / Hạn* · Khẩn cấp · chip Hạng mục · Loại việc · Mô tả · Liên quan \| Lặp lại · Việc con · chân "Còn thiếu: …" + Giao việc | cap-a1-* | KHỚP |
-| a2 / e2 điền đủ | ô người = nút `.o-bam` ("Chọn người ▾" viền đứt khi trống), hộp chọn nổi tại chỗ; Theo dõi có "Bạn" cố định; Liên quan \| Lặp lại hai cột có vạch ngăn; việc con dòng nhanh: tên · người · hạn · Theo dõi · Mở rộng · ✕; chân "Nháp · kèm n việc con" | cap-a2-* | KHỚP |
+| a2 / e2 điền đủ | ô người = nút `.o-bam` ("Chọn người ▾" viền đứt khi trống), hộp chọn nổi tại chỗ; Theo dõi có "Bạn" cố định; Liên quan \| Lặp lại hai cột có vạch ngăn; việc con dòng nhanh: tên · người · hạn · icon Mở rộng · ✕ (N233); chân "Nháp · kèm n việc con" | cap-a2-* | KHỚP (xem KHÁC 2) |
 | a3 / e3 Mở rộng việc con | cùng panel, "‹ Quay lại việc chính", nhãn "Người thực hiện", chân "Nháp · lưu cùng việc chính" | cap-a3-* | KHỚP (xem KHÁC 1, 2) |
 | a4 thiếu Hạn | ô Hạn viền đỏ + "Chọn hạn để giao việc.", chân một hàng "Còn thiếu: Hạn", không gửi | cap-a4-* | KHỚP |
 | a5 / e9 mất mạng | nháp giữ nguyên, báo lỗi ở chân, bấm lại được | cap-a5-* | KHỚP |
@@ -17,7 +17,7 @@ Mockup: `thiet-ke/v39/viec-tay.html` (khung a0–a5, e0–e3, e9) · thiết k�
 
 ## KHÁC (có lý do)
 1. "Người thực hiện" thay "Người làm" (mockup) — từ điển `thiet-ke/TU_DIEN_VA_CHU.md` + phép kiểm PR-H cấm "Người làm".
-2. Nút Theo dõi của dòng việc con mở view việc con (như "Mở rộng"): ô chọn nhiều người không vừa dòng nhanh.
+2. Dòng việc con theo N233 (chủ SP 16/12, thay mockup a2 + thiết kế 6.3): chỉ Tên · Phụ trách · Hạn · icon Mở rộng (⤢ `IconMoRong`, `aria-label` + tooltip "Mở rộng") · ✕ — bỏ ô Theo dõi khỏi dòng (đặt trong view Mở rộng; nhãn nút đọc kèm tên người theo dõi đã chọn), nút chữ "Mở rộng" → icon cùng khuôn ✕ (32 px; 375: 44 px). Không cần mockup mới (bớt ô, chữ → icon).
 3. Cỡ chữ theo thang K-CHU-1 (12·13·14·16·20·26, phép kiểm `prNenTypoMau`): ô Tên việc 20 px (mockup 18), mũi tên chip 12 px (mockup 10), ✕ việc con chữ 12 px (nét 8 × 9 px, mockup 8 × 8 — lệch 1 px).
 
 Đã sửa theo PTA rà ảnh (14/12): ô Tên việc rộng hết panel · 📎 cả ở Mô tả việc con (tệp giữ theo việc con, tải lên sau khi giao — máy chủ trả id việc con trong `subtasks`) · Lặp lại dùng ô chọn chung `OChonThuong` (`.o-chon`), nút thứ bo tròn như `.nut-chon` · ✕ việc con gần mockup (KHÁC 3) · 375 chân một hàng như mockup.
@@ -36,5 +36,6 @@ Mockup: `thiet-ke/v39/viec-tay.html` (khung a0–a5, e0–e3, e9) · thiết k�
 | Mở việc khác khi đang soạn | hỏi "Bỏ chữ?" một lần rồi nhường chỗ | chống mất chữ |
 
 ## Để sau
-- PR-B: panel việc đã giao theo mockup b1–b3 (việc con dòng nhanh, Nhân bản, Dừng) → gỡ hộp `CreateTask` việc con.
+- PR-B: panel việc đã giao theo mockup b1–b3 (việc con dòng nhanh, Nhân bản, Dừng) → gỡ hộp `CreateTask` việc con. Dòng việc con đã giao theo N233 ② (Tên · Phụ trách · Hạn · icon Mở rộng · ✕, cùng khuôn `.vt-con` của nháp).
+- PR-B (N233 ①): chip **Hạng mục · Loại việc** ở đầu MỌI panel việc (việc tay, Case, SOS, Báo cáo PH, Chốt lộ trình, tuyến…), cùng chỗ cùng kiểu: việc tay → quản lý + người giao bấm đổi; việc máy sinh → chỉ đọc, không mũi tên. Không làm ở PR-A (PTA 16/12).
 - PR-C: dòng nhanh việc con ở panel khác (`chaLoai`).

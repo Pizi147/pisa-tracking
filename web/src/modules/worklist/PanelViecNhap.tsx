@@ -13,7 +13,7 @@ import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { OChonThuong } from '../../ui/OChonThuong.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { TepCho, loiChonTep, taiTepCho, type TepChoMuc } from '../../ui/TepCho.tsx';
-import { IconCanhBao, IconKhan, IconNguoi } from '../../ui/BieuTuong.tsx';
+import { IconCanhBao, IconKhan, IconMoRong } from '../../ui/BieuTuong.tsx';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { HANG_MUC_CV, HOP_DON_VI_BAT, NHOM_VIEC_LABEL, TRAN_CHU_DAI, addDaysIso, moiKhoaGui, nhomCuaMucCv, type NguoiChon, type NhomViec as NhomCv } from '@shared/domain/index.ts';
@@ -222,11 +222,10 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
                       </ONutNguoi></span>
                     <span className="vt-con-han"><ONgay kieu="ngay" nutTrong value={c.han} onChange={(h) => suaCon(c.k, { han: h })} toiThieu={homNay} invalid={bam && !c.han}
                       ariaLabel={t('Hạn việc con {n}', { n: i + 1 })} /></span>
-                    {/* Ô chọn nhiều người không vừa dòng nhanh → bấm mở đủ ô của việc con (cùng chỗ với "Mở rộng"). */}
-                    <button type="button" className={`o-bam vt-con-theo ${c.theo.length ? '' : 'vt-trong'}`} onClick={() => setMoCon(c.k)}
-                      aria-label={t('Theo dõi việc con {n}: {x}', { n: i + 1, x: c.theo.map((x) => x.ten).join(', ') || t('chưa có') })}>
-                      <IconNguoi size={14} /><span className="truncate">{c.theo.length ? c.theo.map((x) => x.ten).join(', ') : t('Theo dõi')}</span></button>
-                    <button type="button" className={`btn btn-sm vt-mr ${bam && conLoi(c) ? 'vt-sai' : ''}`} onClick={() => setMoCon(c.k)}>{t('Mở rộng')}</button>
+                    {/* N233 (chủ SP 16/12): dòng chỉ Tên · Phụ trách · Hạn · ⤢ · ✕ — Theo dõi, mô tả, lặp đặt trong view Mở rộng. */}
+                    <button type="button" className={`vt-bo vt-mr ${bam && conLoi(c) ? 'vt-sai' : ''}`} title={t('Mở rộng')} onClick={() => setMoCon(c.k)}
+                      aria-label={c.theo.length ? t('Mở rộng việc con {n} · theo dõi: {x}', { n: i + 1, x: c.theo.map((x) => x.ten).join(', ') }) : t('Mở rộng việc con {n}', { n: i + 1 })}>
+                      <IconMoRong size={14} /></button>
                     <button type="button" className="vt-bo" aria-label={t('Bỏ việc con {n}', { n: i + 1 })} onClick={() => setCon((ds) => ds.filter((x) => x.k !== c.k))}>✕</button>
                   </div>
                 ))}
