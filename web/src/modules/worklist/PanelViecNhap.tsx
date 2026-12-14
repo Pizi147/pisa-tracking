@@ -11,6 +11,7 @@ import { ChonNguoi, type NguoiTrongDs, type TimXa } from '../../ui/PeoplePicker.
 import { ONgay } from '../../ui/ONgay.tsx';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { OChonThuong } from '../../ui/OChonThuong.tsx';
+import { useLoiForm } from '../../ui/loiForm.tsx';
 import { TepCho, loiChonTep, taiTepCho, type TepChoMuc } from '../../ui/TepCho.tsx';
 import { IconCanhBao, IconKhan, IconNguoi } from '../../ui/BieuTuong.tsx';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
@@ -86,7 +87,9 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
   /** Việc con đang "Mở rộng" (đủ ô, cùng panel — L16 "‹ Quay lại việc chính"). */
   const [moCon, setMoCon] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
-  const [bam, setBam] = useState(false);
+  /* Form chung (N1 (7)): bấm Giao việc khi còn thiếu → hiện lỗi mọi ô + cuộn tới ô lỗi đầu. */
+  const loiForm = useLoiForm();
+  const bam = loiForm.daBam;
   const [loi, setLoi] = useState<{ chu: string; mang: boolean } | null>(null);
   /* Một khoá gửi cho một lần mở (PR-GVa F01): Thử lại sau lỗi mạng gửi lại đúng khoá → máy chủ trả việc đã có, không giao hai lần. */
   const khoa = useRef(moiKhoaGui('cv'));
@@ -113,7 +116,7 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
   const suaCon = (k: number, x: Partial<Nhap>) => setCon((ds) => ds.map((c) => (c.k === k ? { ...c, ...x } : c)));
 
   const giao = async () => {
-    setBam(true);
+    loiForm.bam();
     if (thieu.length || loiLap) { requestAnimationFrame(() => document.querySelector('[data-vt-nhap]')?.closest('section')?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()); return; }   // focus ô thiếu đầu tiên
     if (busy) return;
     if (tepMoi.some((x) => x.loi && !x.daGui)) { setLoi({ chu: t('Bỏ tệp lỗi trước khi giao.'), mang: false }); return; }

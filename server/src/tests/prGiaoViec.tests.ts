@@ -520,7 +520,9 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(cnMb.length > 0 && cnMb.every((r) => r.branches.length <= 1), 'một chi nhánh — không lộ chi nhánh khác của người đó');
     const cp = mot(`SELECT id FROM branches WHERE code = 'CP'`).id;
     assert(tn.timNguoi(ql, { moiVai: true, chiNhanh: cp, q: '' }).length === 0, 'chi nhánh ngoài phạm vi (Head MB hỏi CP) → []');
-    assert(tn.timNguoi(ql, { moiVai: true, chiNhanh: null, q: '' }).length === 0, 'không chi nhánh → []');
+    /* N226 PR-A (L-VT1): việc nháp chưa có chi nhánh → người có vai giao việc ở chi nhánh TRONG phạm vi người gọi (thay "không chi nhánh → []"), vẫn không lộ CP. */
+    const khongCn = tn.timNguoi(ql, { moiVai: true, chiNhanh: null, q: '' }) as any[];
+    assert(khongCn.length > 0 && khongCn.every((r) => !r.branches.includes('CP')), `không chi nhánh → chỉ chi nhánh trong phạm vi: ${khongCn.map((r) => r.branches).join(' | ')}`);
     const tutor = taiKhoan('tutor', 'head_tutor');
     assert(!tn.timNguoi(ql, { moiVai: true, chiNhanh: mbId, q: 'GIAOVIEC TUTOR' }).some((r: any) => r.id === tutor.userId), 'ô chọn không có vai Tutor');
     const bp = baoPhViPham(moiEm());

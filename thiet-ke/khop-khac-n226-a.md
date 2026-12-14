@@ -18,8 +18,9 @@ Mockup: `thiet-ke/v39/viec-tay.html` (khung a0–a5, e0–e3, e9) · thiết k�
 ## KHÁC (có lý do)
 1. "Người thực hiện" thay "Người làm" (mockup) — từ điển `thiet-ke/TU_DIEN_VA_CHU.md` + phép kiểm PR-H cấm "Người làm".
 2. Nút Theo dõi của dòng việc con mở view việc con (như "Mở rộng"): ô chọn nhiều người không vừa dòng nhanh.
+3. Cỡ chữ theo thang K-CHU-1 (12·13·14·16·20·26, phép kiểm `prNenTypoMau`): ô Tên việc 20 px (mockup 18), mũi tên chip 12 px (mockup 10), ✕ việc con chữ 12 px (nét 8 × 9 px, mockup 8 × 8 — lệch 1 px).
 
-Đã sửa theo PTA rà ảnh (14/12): ô Tên việc rộng hết panel · 📎 cả ở Mô tả việc con (tệp giữ theo việc con, tải lên sau khi giao — máy chủ trả id việc con trong `subtasks`) · Lặp lại dùng ô chọn chung `OChonThuong` (`.o-chon`), nút thứ bo tròn như `.nut-chon` · ✕ việc con 8 px như mockup · 375 chân một hàng như mockup.
+Đã sửa theo PTA rà ảnh (14/12): ô Tên việc rộng hết panel · 📎 cả ở Mô tả việc con (tệp giữ theo việc con, tải lên sau khi giao — máy chủ trả id việc con trong `subtasks`) · Lặp lại dùng ô chọn chung `OChonThuong` (`.o-chon`), nút thứ bo tròn như `.nut-chon` · ✕ việc con gần mockup (KHÁC 3) · 375 chân một hàng như mockup.
 
 ## Thao tác TRƯỚC → SAU
 
