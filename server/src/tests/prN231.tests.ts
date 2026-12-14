@@ -150,7 +150,7 @@ export async function runPrN231Tests(t: { check: any; assert: any; conn: any; P:
     assert(r && r.loai === 'bcph' && r.kieu === 'bao_cao_ph' && r.han === han && r.xong_luc === d.addDaysIso(han, 2), JSON.stringify(r));
   }));
 
-  check('N234 panelViecCoDongBaoCao · panel ô Việc của GV có dòng Báo cáo PH: tên báo cáo, mở tab Báo cáo PH đúng đợt, Làm muộn 2 ngày; danh sách (Excel / Chưa làm) cùng dòng', () => thu(() => {
+  check('N234 panelViecCoDongBaoCao · panel ô Việc của GV có dòng Báo cáo PH: tab Báo cáo PH, tên báo cáo, mở tab Báo cáo PH đúng đợt, Làm muộn 2 ngày; danh sách (Excel / Chưa làm) cùng dòng', () => thu(() => {
     const a = dotMoi(mo, han);
     viet(a.ma, a.tr.em, W1(a.tr));
     datLuc(a.ma, `${d.addDaysIso(han, 2)}T03:00:00.000Z`);
@@ -160,6 +160,9 @@ export async function runPrN231Tests(t: { check: any; assert: any; conn: any; P:
     const dong = o.rows.find((x: any) => x.dongViec?.href === href);
     assert(dong?.dongViec.trangThai === 'muon' && dong.dongViec.treNgay === 2 && dong.dongViec.ten === 'Đợt N231' && dong.dongViec.lop?.id === lop,
       'panel Việc: ' + JSON.stringify(dong?.dongViec));
+    /* N234 [XM] (PTA 16/12): dòng báo cáo ở tab riêng "Báo cáo PH" (sau Trao đổi với PH, trước Khác), không ở Khác. */
+    assert(dong.dongViec.tab === 'bc-ph', 'tab: ' + dong.dongViec.tab);
+    assert(d.TAB_VIEC_HAN.indexOf('bc-ph' as any) === d.TAB_VIEC_HAN.indexOf('bao-ph') + 1 && d.TAB_VIEC_HAN.indexOf('khac') === d.TAB_VIEC_HAN.indexOf('bao-ph') + 2, 'thứ tự tab');
     assert(gv.danhSachSoGv(P.mbManager, fPt()).rows.some((x: any) => x.dongViec?.href === href), 'danh sách có dòng Báo cáo PH');
   }));
 

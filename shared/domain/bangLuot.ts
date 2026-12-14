@@ -80,15 +80,17 @@ export type DongPa = {
  * `mo` = còn mở, đã quá hạn (đứng đầu panel) · đã làm: `ngayXong` + `dung` (đúng / trễ `treNgay`). `href` mở đúng việc (như Công việc).
  * Tab theo loại / tuyến (`tabViecHanCua`) — không tab Chấm Test (cột riêng); panel Chấm Test mọi dòng `cham`.
  */
-export const TAB_VIEC_HAN = ['case', 'ban-giao', 'y-thuc', 'bao-ph', 'khac', 'cham'] as const;
+export const TAB_VIEC_HAN = ['case', 'ban-giao', 'y-thuc', 'bao-ph', 'bc-ph', 'khac', 'cham'] as const;
 export type TabViecHan = (typeof TAB_VIEC_HAN)[number];
 export const TAB_VIEC_HAN_LABEL: Record<TabViecHan, string> = {
-  case: t('Case – PA – Kết quả'), 'ban-giao': t('Bàn giao'), 'y-thuc': t('Ý thức & Phối hợp'), 'bao-ph': t('Trao đổi với PH'), khac: t('Khác'), cham: t('Chấm Test'),
+  case: t('Case – PA – Kết quả'), 'ban-giao': t('Bàn giao'), 'y-thuc': t('Ý thức & Phối hợp'), 'bao-ph': t('Trao đổi với PH'), 'bc-ph': t('Báo cáo PH'), khac: t('Khác'), cham: t('Chấm Test'),
 };
 /** Loại việc Công việc (`WorkGroupKey`) → tab: Bàn giao · Xử lý vi phạm · Trao đổi với PH riêng (Trao đổi với PH sau vi phạm + Trao đổi với PH về kết quả Test — như mục "Trao đổi với PH" của
- *  Công việc, RA-LOI-0711i); nhóm Case học thuật (Case, PA, Phối hợp SOS) chung một tab; còn lại Khác. Nhãn tab theo chữ chủ SP chốt 06/11. */
+ *  Công việc, RA-LOI-0711i); nhóm Case học thuật (Case, PA, Phối hợp SOS) chung một tab; còn lại Khác. Nhãn tab theo chữ chủ SP chốt 06/11.
+ *  N234 (PTA 16/12): Báo cáo PH của GV (`bao_cao_ph` — dòng sổ `loai='bcph'`) tab riêng "Báo cáo PH". */
 export const tabViecHanCua = (group: string): TabViecHan =>
   group === 'ban_giao' ? 'ban-giao' : group.startsWith('yt_') ? 'y-thuc' : group === 'bao_ph_yt' || group === 'phoi_hop' || group === 'phoi_hop_tvv' ? 'bao-ph'
+    : group === 'bao_cao_ph' ? 'bc-ph'
     : nhomViecCua(group) === 'case-hoc-thuat' ? 'case' : 'khac';
 export type DongViecHan = {
   tab: TabViecHan; mo: boolean; ten: string; phu?: string | null;
