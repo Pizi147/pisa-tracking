@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useApi } from '../../lib/useApi.ts';
@@ -11,7 +10,7 @@ import { DongDangDoi, LuaChonRadio } from '../congViec/PanelBaoPhTvv.tsx';
 import { HOC_TIEP_TRONG, KhoiDung, KhoiHocTiep, PanelLoTrinhMoi, loiHocTiep, thanHocTiep, type GiaTriDung, type GiaTriHocTiep } from './PanelLoTrinhMoi.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { CHU_DA_XONG, HUONG_SAU_THI, duongHoSoHocVien, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, ngay, shortDate, tuanLich, type HuongSauThi, type LuaChonSauThi } from '@shared/domain/index.ts';
+import { CHU_DA_XONG, HUONG_SAU_THI, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, ngay, shortDate, tuanLich, type HuongSauThi, type LuaChonSauThi } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { HopGiaHan } from './HopGiaHan.tsx';
 import { HanBam } from '../../ui/HanBam.tsx';
@@ -19,7 +18,7 @@ import { HanBam } from '../../ui/HanBam.tsx';
 /** `GET /cycles/:id/buoc-tiep` (máy chủ `trangThaiBuocTiep`). */
 export type TrangThaiBuocTiep = {
   chon: LuaChonSauThi | null; luc: string | null; boi: string | null; coTheChon: boolean;
-  /** Chủ SP 26/11: em trong Lưu trữ — không Chọn bước tiếp (dùng Quay lại học). */
+  /** Em đang ở Lưu trữ (N224: chọn / đổi như em đang học — `coTheChon` đã tính). */
   luuTru?: boolean;
   /** P7: gợi ý hướng (Đạt Target → Tạm dừng / Kết thúc học; chưa đạt / Không thi → Lộ trình mới). */
   goiY?: HuongSauThi | null;
@@ -158,7 +157,8 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
   }
 
   /* Đã chọn (hoặc người xem không chọn được): khối trạng thái — Huỷ hẹn / Hoàn tác / Quay lại học. */
-  if (!doi && (bt.chon || !bt.coTheChon)) {
+  /* N224 lệch 4: mở sẵn Lộ trình mới (`chonSan`) chỉ khi người xem chọn được — không thì khối trạng thái, không form gửi ra 403. */
+  if (!bt.coTheChon || (!doi && bt.chon)) {
     const chu = !bt.chon ? t('Chờ chọn bước tiếp')
       : bt.hen ? t('Hẹn bắt đầu {tuan} · {lop}', { tuan: tuanLich(bt.hen, hn), lop: bt.henLop ?? '—' })
         : t('Đã chọn: {chon}', { chon: NHAN_SAU_THI[bt.chon] });
@@ -173,10 +173,8 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
         {/* SUA-LUU-TRU (việc 5): kết quả thi thật đổi sau khi chọn — nhắc nhẹ, không chặn. */}
         {bt.chon && bt.kqDaDoi && <p className="m-0 mt-2 text-sm text-soon">{t('Kết quả đã đổi — xem lại bước tiếp?')}</p>}
         {bt.chon === 'hoc_tiep' && !!bt.lanSauGiu?.length && <p className="m-0 mt-2 text-sm text-slate-400">{t('Đã có dữ liệu lần thi sau ({ds}) — Hoàn tác / Đổi giữ nguyên phần này.', { ds: bt.lanSauGiu.map((x) => dich(x)).join(', ') })}</p>}
-        {/* VH3 (#1) + N191: HV vào Lưu trữ vì lý do khác (không do chính bước này) → không Đổi / Hoàn tác ở đây; chỉ bước thật: Quay lại học ở hồ sơ HV. */}
-        {bt.chon && bt.luuTru && !bt.coTheChon && (
-          <p className="m-0 mt-2 text-sm text-slate-400">{t('HV đang ở Lưu trữ — học lại:')} <Link className="link font-semibold" to={duongHoSoHocVien(bt.studentId)}>{t('Quay lại học ở hồ sơ HV ›')}</Link></p>
-        )}
+        {/* N224 (chủ SP 15/12): Lưu trữ không khoá Bước tiếp — chỉ người không chọn được (vai) thấy lý do, không nút. */}
+        {!bt.coTheChon && <p className="m-0 mt-2 text-[13px] text-slate-400">{t('Chỉ TVV của HV hoặc quản lý chọn Bước tiếp.')}</p>}
         {bt.chon && bt.coTheChon && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {/* SUA-LUU-TRU (việc 3): Đổi = chọn lại tại chỗ (máy chủ gỡ lựa chọn cũ + làm mới, một giao dịch). HOTFIX-MO-KHOA: luôn bấm được — không hoàn tác

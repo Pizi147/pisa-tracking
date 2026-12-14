@@ -1093,6 +1093,36 @@ export function coQuyenBuocTiepCtx(p: Principal, ctx: Ctx): boolean {
 }
 
 /**
+ * N224 (chủ SP 15/12): NHÓM XỬ LÝ LƯU TRỮ — Quản trị · Head · GĐCN (`cycle.edit`) · Lead TVV · TVV · CX (`coQuyenBuocTiep`) · Admin chi nhánh của em.
+ * Ai trong nhóm cũng làm đủ và như nhau với em Tạm dừng lẫn Kết thúc học: Quay lại học mọi hướng, Tạm dừng ↔ Kết thúc học, Học lại và Hoàn tác của chúng.
+ * MỘT hàm cho cờ web (hồ sơ, Lưu trữ, ⋯ dòng), API một em và hàng loạt.
+ */
+export const nhomXuLy = (p: Principal, studentId: number): boolean => coQuyenBuocTiep(p, studentId) || laAdminCua(p, { studentId });
+/** N224: đổi trạng thái học (Tạm dừng · Kết thúc học · Quay lại học về lớp cũ · Hoàn tác) — nhóm xử lý, hoặc GV có `student.edit` với em (④ giữ luật cũ OV-11d). */
+export const quyenTrangThai = (p: Principal, studentId: number): boolean => nhomXuLy(p, studentId) || can(p, PERMISSIONS.STUDENT_EDIT, { studentId });
+/**
+ * N224: Bước tiếp sau thi theo vai — QL / phía TVV (`coQuyenBuocTiep`); em ở Lưu trữ thêm Admin chi nhánh (nhóm xử lý). `luuTru` không truyền → đọc em
+ * (một câu, chỉ khi người xem là Admin của em).
+ */
+export function coQuyenBuocTiepEm(p: Principal, studentId: number, luuTru?: boolean): boolean {
+  if (coQuyenBuocTiep(p, studentId)) return true;
+  if (!laAdminCua(p, { studentId })) return false;
+  return luuTru ?? !!(db().prepare('SELECT archived_at FROM students WHERE id = ?').get(studentId) as any)?.archived_at;
+}
+/**
+ * N224: người làm của nhóm xử lý — ai không có `cycle.edit` (phía TVV, Admin) nhận grant TẠM các quyền mà hàm một em đòi (Học lại, chuyển lớp khi Quay lại học,
+ * Kết thúc / Lưu trữ), cùng phạm vi grant gốc, chỉ trong lần gọi này. Nhật ký vẫn ghi đúng người bấm. Ngoài nhóm → 403.
+ */
+export function quyenTamXuLy(p: Principal, studentId: number, loi = 'Chỉ người xử lý Lưu trữ (Head, GĐCN, Admin, Lead TVV, TVV, CX) làm được việc này.'): Principal {
+  if (can(p, PERMISSIONS.CYCLE_EDIT, { studentId })) return p;
+  const g = p.grants.find((x) => (grantPhiaTvv(x) && can({ ...p, grants: [x] }, PERMISSIONS.STUDENT_EDIT_MORE, { studentId }))
+    || (x.roleKey === 'office_admin' && grantCovers(x, { studentId })));
+  if (!g) throw forbidden(loi);
+  const quyen = new Set<string>([PERMISSIONS.CYCLE_EDIT, PERMISSIONS.CLASS_EDIT, PERMISSIONS.STUDENT_EDIT, PERMISSIONS.STUDENT_EDIT_MORE]);
+  return { ...p, grants: [...p.grants, { ...g, id: -1, roleKey: 'xu_ly_luu_tru', roleName: 'Xử lý Lưu trữ', permissions: quyen }] };
+}
+
+/**
  * N52 (chủ SP 18/11): CX = người quản lý TVV — mọi QUYỀN phía TVV (Bước tiếp, đổi môn / lộ trình / Tuần bắt đầu, KCK, Trao đổi với PH, Hỏi tình hình…) như vai TVV,
  * trong phạm vi grant CX. Chỉ dùng cho quyền làm; người GIỮ việc TVV vẫn chỉ vai `consultant` (`worklist/viecTvv.ts`, HV của tôi).
  */

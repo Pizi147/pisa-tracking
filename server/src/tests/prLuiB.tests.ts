@@ -190,7 +190,8 @@ export async function runPrLuiBTests(t: YThucTestKit) {
     const kq = hl.chay(P.mbManager, { viec: 'ket-thuc', studentIds: [trongMb[0], ngoai, trongMb[1]], lyDo: 'Final Test' });
     assert(kq.ok.join() === [trongMb[0], trongMb[1]].join() && kq.failed.length === 1 && kq.failed[0].studentId === ngoai && kq.failed[0].message === 'Ngoài phạm vi của bạn.', JSON.stringify(kq));
     assert((conn.prepare('SELECT status FROM students WHERE id = ?').get(ngoai) as any).status === 'active', 'học viên ngoài quyền không được đổi');
-    assert(maLoi(() => hl.chay(P.coreTeacher, { viec: 'ket-thuc', studentIds: dangHocTrong('MB FOU 12', 2), lyDo: 'x' })) === 403, 'GVCN 403 cả lô');
+    /* N224 lệch 12 (chủ SP 15/12): Tạm dừng / Kết thúc hàng loạt = hàm một em (`quyenTrangThai` — GV có `student.edit` làm được) → soi 403 cả lô ở việc còn `cycle.edit` (Lưu trữ). */
+    assert(maLoi(() => hl.chay(P.coreTeacher, { viec: 'luu-tru', studentIds: dangHocTrong('MB FOU 12', 2) })) === 403, 'GVCN 403 cả lô');
     assert(maLoi(() => hl.chay(P.mbManager, { viec: 'ket-thuc', studentIds: Array.from({ length: 9 }, (_, i) => i + 1), lyDo: 'x' })) === 400, '9 học viên một lần ghi');
     assert(maLoi(() => hl.xemTruoc(P.mbManager, { viec: 'ket-thuc', studentIds: Array.from({ length: 201 }, (_, i) => i + 1) })) === 400, '201 học viên xem trước');
     assert(maLoi(() => hl.chay(P.mbManager, { viec: 'ket-thuc', studentIds: [] })) === 400 && maLoi(() => hl.chay(P.mbManager, { viec: 'xoa', studentIds: [1] })) === 400, 'rỗng / việc lạ');
@@ -361,7 +362,7 @@ export async function runPrLuiBTests(t: YThucTestKit) {
 
   await checkAsync('LUIb-20 · I1 xemTruoc không lộ tên: GVBM 403 cả lô; học viên ngoài phạm vi Quản lý chỉ hiện "#id", mã trống, lớp null', () => thu(() => {
     assert(maLoi(() => hl.xemTruoc(P.subjectTeacher, { viec: 'ket-thuc', studentIds: [1, 2, 3, 4, 5] })) === 403, 'GVBM xem trước → 403');
-    assert(maLoi(() => hl.xemTruoc(P.coreTeacher, { viec: 'ket-thuc', studentIds: dangHocTrong('MB FOU 12', 2) })) === 403, 'GVCN xem trước → 403');
+    assert(maLoi(() => hl.xemTruoc(P.coreTeacher, { viec: 'luu-tru', studentIds: dangHocTrong('MB FOU 12', 2) })) === 403, 'GVCN xem trước → 403');   // N224 lệch 12: Kết thúc hàng loạt theo hàm một em
     const ngoai = emNgoaiMb();
     const [trong] = dangHocTrong('MB FT 101', 1);
     const xt = hl.xemTruoc(P.mbManager, { viec: 'ket-thuc', studentIds: [trong, ngoai] });

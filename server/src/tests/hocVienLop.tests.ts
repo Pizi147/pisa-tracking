@@ -181,7 +181,8 @@ export async function runHocVienLopTests(t: YThucTestKit) {
     eq(k(ql), ['info', 'chuyen-lop', 'tam-dung-ket-thuc', 'lo-trinh-tiep', 'lich-su-sua', 'xoa-hoc-vien'], 'QL lớp thường');
     eq(k({ ...ql, chuyenTiep: false, suaLoTrinh: false, gvLop: true }), ['info', 'tam-dung-ket-thuc', 'de-xuat-chuyen-lop', 'lich-su-sua'], 'GVCN: Đề xuất chuyển lớp… thay Chuyển lớp…, không Cuối khoá');
     eq(k(ql, { status: 'active', ft: true }), ['info', 'chuyen-lop', 'tam-dung-ket-thuc', 'lo-trinh', 'outcome', 'lich-su-sua', 'xoa-hoc-vien'], 'QL FT: Lịch MT + Kết quả thi thật, không Cuối khoá');
-    eq(k(ql, { status: 'finished', ft: true }), ['info', 'lo-trinh', 'outcome', 'quay-lai', 'lich-su-sua', 'xoa-hoc-vien'], 'Em đã kết thúc: Quay lại học (cycle.edit) như hồ sơ');
+    /* N224 (chủ SP 15/12): em Kết thúc học → Tạm dừng được (TD ↔ KT, có Hoàn tác) — thêm mục Tạm dừng / Kết thúc học (hộp chỉ Tạm dừng). */
+    eq(k(ql, { status: 'finished', ft: true }), ['info', 'tam-dung-ket-thuc', 'lo-trinh', 'outcome', 'quay-lai', 'lich-su-sua', 'xoa-hoc-vien'], 'Em đã kết thúc: Tạm dừng (N224) + Quay lại học như hồ sơ');
     eq(k({ ...ql, chuyenTiep: false, suaLoTrinh: false, suaHocVien: false, gvLop: true }), ['de-xuat-sua'], 'GVBM: Đề xuất sửa thông tin… như hồ sơ');
   });
 

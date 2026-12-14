@@ -7,7 +7,7 @@ import {
 import { badRequest, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { demoToday } from '../demoConfig.ts';
-import { can, laAdminCua, require_, type Principal } from '../permissions.ts';
+import { can, nhomXuLy, quyenTrangThai, require_, type Principal } from '../permissions.ts';
 import { classProgress } from './schedule.ts';
 import { standingFor } from '../students/standing.ts';
 import { coTheChotLoTrinh, coTheRaLenh, duocChuyenLop } from './quyenChuyenLop.ts';
@@ -373,13 +373,18 @@ export function lopHocCua(p: Principal, studentId: number, current: any): {
   const conn = db();
   const s = dongHocVien(studentId);
   const chiXem = !!s?.archived_at;
+  /* N224 (chủ SP 15/12): cờ đổi trạng thái học = ĐÚNG hàm máy chủ kiểm khi lưu — `quyenTrangThai` (Tạm dừng · Kết thúc học · Quay lại học, cả Kết thúc ↔ Tạm dừng
+     của em Lưu trữ), `nhomXuLy` (Học lại = Quay lại học của em Kết thúc học). Admin chi nhánh nay Quay lại học được (thay N143). */
+  const trangThai = quyenTrangThai(p, studentId);
   if (chiXem) {
+    const tamDung = s?.status === 'inactive';
     return {
       tiepTheo: null, chiXem: true,
       quyen: {
-        ghiLoTrinhTiep: false, chuyenLop: false, deXuatChuyenLop: false, tamDung: false, quayLai: false, ketThuc: false, luuTru: false,
-        boLuuTru: can(p, PERMISSIONS.CYCLE_EDIT, { studentId }),
-        hocLai: can(p, PERMISSIONS.CYCLE_EDIT, { studentId }),   // PR-LUI-b: đã lưu trữ ⇒ chắc chắn đã kết thúc học
+        ghiLoTrinhTiep: false, chuyenLop: false, deXuatChuyenLop: false, luuTru: false,
+        tamDung: !tamDung && trangThai, quayLai: tamDung && trangThai, ketThuc: tamDung && trangThai,
+        boLuuTru: !tamDung && can(p, PERMISSIONS.CYCLE_EDIT, { studentId }),
+        hocLai: !tamDung && nhomXuLy(p, studentId),
       },
     };
   }
@@ -398,8 +403,6 @@ export function lopHocCua(p: Principal, studentId: number, current: any): {
   }
 
   const coTheChuyenLop = !!current && can(p, PERMISSIONS.STUDENT_EDIT, { classId: current.class_id });
-  const suaTrangThai = can(p, PERMISSIONS.STUDENT_EDIT, { studentId }) || can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId });
-  const adminCn = laAdminCua(p, { studentId });   // N143 (chủ SP 06/12): Admin chi nhánh Tạm dừng / Kết thúc — không Quay lại học
   return {
     tiepTheo, chiXem: false,
     quyen: {
@@ -408,13 +411,13 @@ export function lopHocCua(p: Principal, studentId: number, current: any): {
       /* PR-CT: Quản lý ra lệnh (`Chuyển lớp…`); GVCN đề xuất (`Đề xuất chuyển lớp…`). */
       chuyenLop: !!current && duocChuyenLop(p, current.class_id),   // N143: + Admin chi nhánh
       deXuatChuyenLop: coTheChuyenLop && !duocChuyenLop(p, current.class_id),
-      /* OV-8b: TVV / CX (`student.edit_more`) cũng Tạm dừng / Quay lại / Thôi học. */
-      tamDung: suaTrangThai || adminCn,
-      quayLai: suaTrangThai,
-      ketThuc: suaTrangThai || adminCn,
+      /* OV-8b: TVV / CX (`student.edit_more`) cũng Tạm dừng / Quay lại / Thôi học · N224: cùng hàm máy chủ (`quyenTrangThai`). */
+      tamDung: trangThai,
+      quayLai: trangThai,
+      ketThuc: trangThai,
       luuTru: can(p, PERMISSIONS.CYCLE_EDIT, { studentId }) && s?.status === 'finished',
       boLuuTru: false,
-      hocLai: can(p, PERMISSIONS.CYCLE_EDIT, { studentId }) && s?.status === 'finished',   // PR-LUI-b
+      hocLai: nhomXuLy(p, studentId) && s?.status === 'finished',   // PR-LUI-b · N224: cùng cổng `hocLai` (`quyenTamXuLy`)
     },
   };
 }

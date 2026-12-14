@@ -138,12 +138,13 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
       'Tiền đề: bộ demo phải có HV thôi học');
   });
 
-  check('PR-XOA L7 · Hồ sơ HV vừa Kết thúc học: chỉ xem, ⋮ chỉ còn Học lại + Bỏ lưu trữ (QL; Học lại: PR-LUI-b)', () => {
+  check('PR-XOA L7 · Hồ sơ HV vừa Kết thúc học: chỉ xem, ⋮ chỉ còn Tạm dừng (N224) + Bỏ lưu trữ + Học lại (QL; Học lại: PR-LUI-b)', () => {
     const sid = taoHV(taoLop(3));
     studentsSvc.setStudentStatus(P.mbManager, sid, 'finished', TODAY, 'Nghỉ hẳn');
     const l = loTrinhTiepSvc.lopHocCua(P.mbManager, sid, null);
     const bat = Object.entries(l.quyen).filter(([, v]) => v).map(([k]) => k);
-    assert(l.chiXem === true && bat.join() === 'boLuuTru,hocLai', `chiXem=${l.chiXem}, cờ bật: ${bat.join()}`);
+    /* N224 (chủ SP 15/12): em Kết thúc học → Tạm dừng được (TD ↔ KT, có Hoàn tác) — cờ `tamDung` bật thêm. */
+    assert(l.chiXem === true && bat.join() === 'tamDung,boLuuTru,hocLai', `chiXem=${l.chiXem}, cờ bật: ${bat.join()}`);
   });
 
   // ==================================================================== Task 2 — xoá học viên + phép kiểm "không sót"

@@ -75,6 +75,7 @@ export function StudentManagePanel({ viec, onClose, student, lop, cycle, attempt
     case 'de-xuat-chuyen-lop': return <ChuyenLopPanel open cheDo="de-xuat" {...chung} />;
     case 'tam-dung-ket-thuc': return (
       <HopTamDungKetThuc em={[{ id: student.id, ten: student.name }]} lop={lop} tamDungDuoc={coTheTamDungKetThuc(lopHoc?.quyen, student.status).tamDung}
+        chiTamDung={student.status === 'finished'}
         onClose={onClose} onDone={onDone} onChuyenLop={lopHoc?.quyen.chuyenLop && onDoiViec ? () => onDoiViec('chuyen-lop') : undefined}
         dongTamDung={soViPhamMo > 0 ? [t('{n} vi phạm Ý thức đang chờ xử lý — Tạm dừng thì dừng hẳn, Quay lại học không mở lại', { n: soViPhamMo })] : []} />
     );

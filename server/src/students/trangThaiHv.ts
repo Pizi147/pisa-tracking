@@ -10,11 +10,11 @@ import { boChuongKetThuc, docTaoViec, gomKetThucHoc, tuyenLe, tuyenLeHv } from '
 import { PERMISSIONS, tenRoute, tuanLich } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { HttpError, badRequest, canXacNhan, forbidden, notFound, loi } from '../util.ts';
-import { can, require_, type Principal } from '../permissions.ts';
+import { can, nhomXuLy, quyenTamXuLy, quyenTrangThai, require_, type Principal } from '../permissions.ts';
 import { setStudentStatus, transferStudent } from './students.ts';
 import { LOI_LENH_HEAD, huyLenh, khoaLenhNguoiKhac, khoiPhucLenh, quyenLenh } from '../classes/lenhChuyen.ts';
 import { danhSachLopDich } from '../classes/luatLoTrinh.ts';
-import { trangThaiBuocTiep } from '../loTrinh/buocTiep.ts';
+import { coTheChonBuocTiep, trangThaiBuocTiep } from '../loTrinh/buocTiep.ts';
 
 /** RKC-5b: lý do ghi vào quyết định chuyển lớp bị huỷ CÙNG Tạm dừng / Kết thúc học — Hoàn tác trạng thái tìm đúng quyết định này để trả lại. */
 export const LY_DO_HUY_THEO_TRANG_THAI = 'Huỷ cùng Tạm dừng / Kết thúc học';
@@ -102,6 +102,8 @@ const chanLenh = (p: Principal, l: NonNullable<ReturnType<typeof lenhChoCua>>): 
 export function xemTruocTrangThai(p: Principal, studentId: number, ketThuc: boolean): { dong: string[]; chan: string | null; huyLenh?: boolean; giuaChung?: boolean } {
   require_(p, PERMISSIONS.STUDENT_VIEW, { studentId }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
   const dong = tomTatTrangThai([studentId], ketThuc).dong;
+  /* N224 lệch 8: em Kết thúc học → Tạm dừng (`ketThucSangTamDung`) — `tomTatTrangThai` bỏ em kết thúc nên tự nói đích; chỉ đọc khi tóm tắt rỗng. */
+  if (!ketThuc && !dong.length && (db().prepare('SELECT status FROM students WHERE id = ?').get(studentId) as any)?.status === 'finished') dong.push('Kết thúc học → Tạm dừng (vẫn ở Lưu trữ)');
   /* N177: Kết thúc giữa chừng → hộp hiện ô "Tạo việc" (mặc định tắt) — gửi `taoViec` khi lưu. */
   const giua = ketThuc && dungGiuaChung(studentId) ? { giuaChung: true } : {};
   const l = lenhChoCua(studentId);
@@ -176,7 +178,11 @@ export function thongTinQuayLai(p: Principal, studentId: number) {
   const enr = conn.prepare(`SELECT e.class_id, c.code, c.status AS class_status, c.programme_code, c.is_fast_track, c.route, c.branch_id FROM enrollments e JOIN classes c ON c.id = e.class_id
     WHERE e.student_id = ? AND e.status IN ('paused', 'active', 'completed') ORDER BY CASE e.status WHEN 'completed' THEN 1 ELSE 0 END, e.id DESC LIMIT 1`).get(studentId) as any;
   const lopCu = enr ? { id: enr.class_id as number, code: enr.code as string, daKetThuc: enr.class_status === 'finished' } : null;
-  const ra = (huong: HuongQuayLai, them: Record<string, unknown> = {}) => ({ huong, lopCu, cycleId: null as number | null, lop: [] as any[], goiYId: null as number | null, ...them });
+  const ra = (huong: HuongQuayLai, them: Record<string, unknown> = {}) => {
+    const r = { huong, lopCu, cycleId: null as number | null, lop: [] as any[], goiYId: null as number | null, ...them };
+    const duoc = quayLaiDuoc(p, studentId, r);
+    return { ...r, duoc, lyDo: duoc ? null : LY_DO_QUAY_LAI[huong] };   // N224: web hiện bước làm / lý do theo đúng cổng POST (không nút ra 403)
+  };
   if (s.status === 'finished') {
     const cycleId = cycleLoTrinhMoi(p, studentId);
     return cycleId ? ra('lo-trinh-moi', { cycleId }) : ra('hoc-lai');
@@ -185,8 +191,8 @@ export function thongTinQuayLai(p: Principal, studentId: number) {
   const dangChay = conn.prepare(`SELECT 1 FROM learning_cycles WHERE student_id = ? AND status = 'active'`).get(studentId);
   if (!dangChay) { const cycleId = cycleLoTrinhMoi(p, studentId); if (cycleId) return ra('lo-trinh-moi', { cycleId }); }
   if (lopCu && !lopCu.daKetThuc) return ra('lop-cu');
-  /* Sĩ số lớp chỉ cho người xếp được lớp (Quản lý — như panel Học lại); GV xem được em không thấy sĩ số lớp khác. */
-  const ds = danhSachLopDich(lopCu?.id ?? -1, !!lopCu && can(p, PERMISSIONS.CLASS_EDIT, { classId: lopCu.id })).lop;
+  /* Sĩ số lớp chỉ cho người xếp được lớp (nhóm xử lý — N224, như panel Học lại); GV xem được em không thấy sĩ số lớp khác. */
+  const ds = danhSachLopDich(lopCu?.id ?? -1, !!lopCu && nhomXuLy(p, studentId)).lop;
   const cung = ds.filter((l) => enr && l.chiNhanhId === enr.branch_id && l.ma === (enr.programme_code ?? null) && l.ft === !!enr.is_fast_track);
   const goiY = cung.find((l) => l.route === enr?.route) ?? cung[0] ?? null;
   return ra('chon-lop', { lop: ds, goiYId: goiY?.id ?? null });
@@ -194,24 +200,43 @@ export function thongTinQuayLai(p: Principal, studentId: number) {
 
 /**
  * POST /students/:id/quay-lai — em Tạm dừng (Lưu trữ) quay lại: lớp cũ còn chạy → đang học ở lớp cũ (hạn Case tính lại, Hoàn tác = `hoanTacQuayLai`);
- * lớp cũ đã kết thúc → `lopMoiId` bắt buộc: Quay lại học + Chuyển lớp CÙNG giao dịch (đúng luật lộ trình của Chuyển lớp; cần quyền chuyển lớp ở lớp cũ — Quản lý).
+ * lớp cũ đã kết thúc → `lopMoiId` bắt buộc: Quay lại học + Chuyển lớp CÙNG giao dịch (đúng luật lộ trình của Chuyển lớp; nhóm xử lý — `quayLaiDuoc`).
  * Em kết thúc / lộ trình đã đóng đi đường riêng (Học lại, Bước tiếp › Lộ trình mới) — 400 chỉ đường.
  */
 export function quayLaiHoc(p: Principal, studentId: number, o: { lopMoiId?: unknown; date?: unknown; taoViec?: unknown }) {
   const tt = thongTinQuayLai(p, studentId);
-  if (tt.huong === 'lo-trinh-moi') throw badRequest('Lộ trình cũ đã đóng — chọn Lộ trình mới để HV quay lại học.');
-  if (tt.huong === 'hoc-lai') throw badRequest('HV đã kết thúc học — dùng Quay lại học (về lớp cũ / lớp khác) ở hồ sơ.');
+  if (tt.huong === 'lo-trinh-moi') throw badRequest('Lộ trình cũ đã đóng — chọn Lộ trình mới (Bước tiếp) để HV quay lại học.');
+  if (tt.huong === 'hoc-lai') throw badRequest('HV đã kết thúc học — chọn lớp ở hộp Học lại để HV quay lại học.');   // N224 lệch 17: câu cũ chỉ về chính nút này
+  if (!tt.duoc) throw forbidden(LY_DO_QUAY_LAI[tt.huong]);
   const date = typeof o.date === 'string' && o.date ? o.date : demoToday();
   const dong = [`- Quay lại học từ ${date.split('-').reverse().join('/')}`];
   if (tt.huong === 'lop-cu') return tx(() => { const s = setStudentStatus(p, studentId, 'active', date, 'Quay lại học'); tuyenLeHv(p, 'quay_lai', studentId, studentId, dong, o.taoViec); return s; });   // S3 L34
   const lopMoiId = Number(o.lopMoiId);
   if (!Number.isInteger(lopMoiId) || lopMoiId <= 0) throw loi(400, 'Lớp {x} đã kết thúc — chọn lớp để HV quay lại học.', { x: tt.lopCu?.code ?? 'cũ' });
-  if (tt.lopCu && !can(p, PERMISSIONS.CLASS_EDIT, { classId: tt.lopCu.id })) throw forbidden('Lớp cũ đã kết thúc — chỉ Head chọn lớp mới cho HV quay lại học.');
+  /* N224 ①: nhóm xử lý chọn lớp như nhau — ai không có `cycle.edit` nhận quyền tạm (chuyển lớp ở lớp cũ), lớp đến trong phạm vi grant gốc (như Học lại). */
+  const q = quyenTamXuLy(p, studentId, LY_DO_QUAY_LAI['chon-lop']);
+  if (q !== p && !can(q, PERMISSIONS.CLASS_EDIT, { classId: lopMoiId })) throw forbidden('Lớp chuyển đến nằm ngoài chi nhánh của bạn.');
   return tx(() => {
-    setStudentStatus(p, studentId, 'active', date, 'Quay lại học', null, { lopKetThucDuoc: true });
-    transferStudent(p, studentId, lopMoiId, date, 'Quay lại học — lớp cũ đã kết thúc', { note: `Quay lại học sau tạm dừng — lớp ${tt.lopCu?.code ?? 'cũ'} đã kết thúc.` });
+    setStudentStatus(q, studentId, 'active', date, 'Quay lại học', null, { lopKetThucDuoc: true });
+    transferStudent(q, studentId, lopMoiId, date, 'Quay lại học — lớp cũ đã kết thúc', { note: `Quay lại học sau tạm dừng — lớp ${tt.lopCu?.code ?? 'cũ'} đã kết thúc.` });
     tuyenLeHv(p, 'quay_lai', studentId, studentId, dong, o.taoViec);   // S3 L34
     return db().prepare('SELECT * FROM students WHERE id = ?').get(studentId);
   });
 }
 export { hoanTacQuayLai } from './students.ts';
+
+/**
+ * N224 (chủ SP 15/12): MỘT cổng Quay lại học theo hướng — GET `duoc` (nút / hộp ở web) và POST dùng chung. Về lớp cũ: nhóm xử lý hoặc GV có `student.edit`
+ * (giữ OV-11d). Chọn lớp / Học lại: nhóm xử lý. Lộ trình mới: người chọn được Bước tiếp của lộ trình đó (`coTheChonBuocTiep`, cùng hàm lúc chọn).
+ */
+function quayLaiDuoc(p: Principal, studentId: number, tt: { huong: HuongQuayLai; cycleId: number | null }): boolean {
+  if (tt.huong === 'lop-cu') return quyenTrangThai(p, studentId);
+  if (tt.huong === 'lo-trinh-moi') return !!tt.cycleId && coTheChonBuocTiep(p, tt.cycleId);
+  return nhomXuLy(p, studentId);
+}
+const LY_DO_QUAY_LAI: Record<HuongQuayLai, string> = {
+  'lop-cu': 'Bạn không có quyền cho học viên này quay lại học.',
+  'chon-lop': 'Lớp cũ đã kết thúc — chỉ quản lý, TVV, CX hoặc Admin chọn lớp mới cho HV quay lại học.',
+  'lo-trinh-moi': 'Lộ trình cũ đã đóng — chỉ TVV của HV hoặc quản lý chọn Lộ trình mới.',
+  'hoc-lai': 'HV đã kết thúc học — chỉ quản lý, TVV, CX hoặc Admin cho HV học lại.',
+};

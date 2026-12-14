@@ -1,7 +1,7 @@
 import { db, theoLo } from '../db.ts';
 import { LOP_GAN_NHAT_ORDER } from '../yThuc/access.ts';
 import { PERMISSIONS, chuanHoaMaLop, soSanhLopLuuTru, tenRoute, type ProgrammeCode, soTenViet } from '../../../shared/domain/index.ts';
-import { boLopCu, can, classScopeSql, napTruocPhamVi, scopeFor, type Principal } from '../permissions.ts';
+import { boLopCu, can, classScopeSql, napTruocPhamVi, nhomXuLy, quyenTrangThai, scopeFor, type Principal } from '../permissions.ts';
 
 /**
  * KHU LƯU TRỮ (PR-LT, Q16/Q22 — chủ sản phẩm 23/09) — lớp đã kết thúc · học viên đã lưu trữ,
@@ -26,9 +26,10 @@ export type HocVienLuuTru = {
   trangThai: 'tam-dung' | 'ket-thuc';
   /** Lộ trình gần nhất ("LT1" · tên lộ trình Khác) — dòng phụ "MB FT 101 · FT LT1 · từ 14/09". */
   loTrinh: string | null;
-  /** P7: một nút "Quay lại học" — em tạm dừng: người đổi trạng thái được (`student.edit` / `edit_more`); em kết thúc: Quản lý (`cycle.edit`, đường `hocLai`).
-   * Máy chủ vẫn kiểm lúc làm (lớp cũ đã kết thúc → chỉ Quản lý chọn lớp mới). */
+  /** P7 · N224: một nút "Quay lại học" — em tạm dừng `quyenTrangThai`, em kết thúc `nhomXuLy` (cùng hàm máy chủ). Hướng khác lớp cũ: GET `quay-lai` trả `duoc`. */
   coTheQuayLai: boolean;
+  /** N224 lệch 8: "Tạm dừng / Kết thúc học" ở dòng Lưu trữ (`quyenTrangThai`). */
+  coTheDoiTrangThai: boolean;
   /** SUA-NHO-QUYEN → SUA-LUU-TRU (07/11): nút "Sửa thông tin" (trường không đụng lộ trình) cho em đã lưu trữ — cùng cổng `updateStudent` (`student.edit` / `edit_info`). */
   coTheSuaThongTin: boolean;
   /** PR-TK: lộ trình đã đóng GẦN NHẤT của em (có bản chụp) — nút "Tổng kết" mở ngăn của lộ trình này; không có → không nút. */
@@ -130,10 +131,12 @@ export function danhSachLuuTru(p: Principal, f: { branchId?: number | null; q?: 
         archivedAt: s.archived_at,
         trangThai: s.status === 'inactive' ? 'tam-dung' as const : 'ket-thuc' as const,
         loTrinh: tenRoute(s),
-        coTheQuayLai: s.status === 'inactive'
-          ? can(p, PERMISSIONS.STUDENT_EDIT, { studentId: s.id }) || can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId: s.id })
-          : can(p, PERMISSIONS.CYCLE_EDIT, { studentId: s.id }),
-        /* Chủ SP 30/10 (#729): GVCN ở Lưu trữ vẫn có nút (ẩn Liên hệ — QUYEN-LIEN-HE máy chủ chặn GV). SUA-LUU-TRU (07/11): cả em Kết thúc học — cùng cổng `updateStudent`. */
+        /* N224: cùng hàm máy chủ — em Tạm dừng `quyenTrangThai` (về lớp cũ; hướng khác GET `quay-lai` trả `duoc` + lý do) · em Kết thúc học `nhomXuLy` (Học lại / Lộ trình mới). */
+        coTheQuayLai: s.status === 'inactive' ? quyenTrangThai(p, s.id) : nhomXuLy(p, s.id),
+        /* N224 lệch 8: "Tạm dừng / Kết thúc học" (Tạm dừng → Kết thúc · Kết thúc → Tạm dừng) như ⋯ hồ sơ — `setStudentStatus` kiểm `quyenTrangThai`. */
+        coTheDoiTrangThai: quyenTrangThai(p, s.id),
+        /* Chủ SP 30/10 (#729): GVCN ở Lưu trữ vẫn có nút (ẩn Liên hệ — QUYEN-LIEN-HE máy chủ chặn GV). SUA-LUU-TRU (07/11): cả em Kết thúc học — cùng cổng
+           `updateStudent` (`student.edit` / `edit_info`, phạm vi như máy chủ: GV theo lớp của em — N224 lệch 11 giữ luật). */
         coTheSuaThongTin: can(p, PERMISSIONS.STUDENT_EDIT, { studentId: s.id }) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, { studentId: s.id }),
         cycleIdCuoi: cycleCuoi.get(s.id) ?? null,
       }));

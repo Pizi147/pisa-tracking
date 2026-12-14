@@ -10336,6 +10336,9 @@ await runPrN226Tests({ check, assert, conn, TODAY, P, addDays } as any);
 /* N222-K (chủ SP 14/12, docs/pta/cau-hoi-logic.md): bất biến trên mọi loại việc × mọi người — D1 · B2/B3 · C3/H1 · A4 · E4 · link tin. */
 const { runPrN222BatBienTests } = bocTep('prN222BatBien', await import('./prN222BatBien.tests.ts'));
 await runPrN222BatBienTests({ check, checkAsync, assert, conn, P, TODAY } as any);
+/* N224 (chủ SP 15/12): Lưu trữ — nhóm xử lý làm đủ, như nhau với em TD / KT · GV giữ quyền cũ · Bước tiếp không ngõ cụt · cờ web = hàm ghi. */
+const { runPrN224Tests } = bocTep('prN224', await import('./prN224.tests.ts'));
+await runPrN224Tests({ check, assert, conn, P, TODAY, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

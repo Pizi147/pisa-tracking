@@ -11,8 +11,9 @@ export async function quayLaiLo(ids: readonly number[], tenCua: (id: number) => 
   for (const id of ids) {
     const ten = tenCua(id);
     try {
-      const tt = await goi.get<{ huong: string }>(`/students/${id}/quay-lai`);
-      if (tt.huong !== 'lop-cu') { ra.set(id, { id, ten, tt: 'chon-lop' }); continue; }
+      const tt = await goi.get<{ huong: string; duoc?: boolean; lyDo?: string | null }>(`/students/${id}/quay-lai`);
+      if (tt.duoc === false) { ra.set(id, { id, ten, tt: 'loi', loi: tt.lyDo || 'Chỉ người xử lý Lưu trữ (Head, GĐCN, Admin, Lead TVV, TVV, CX) làm được việc này.' }); continue; }   // N224: ngoài quyền hướng này — lý do của máy chủ
+      if (tt.huong !== 'lop-cu') { ra.set(id, { id, ten, tt: 'chon-lop' }); continue; }   // chọn lớp / Lộ trình mới / Học lại → panel một em
       await goi.post(`/students/${id}/quay-lai`, {});
       ra.set(id, { id, ten, tt: 'xong' });
     } catch (e: any) {

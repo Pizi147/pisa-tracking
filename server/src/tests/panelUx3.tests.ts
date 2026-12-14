@@ -352,13 +352,14 @@ export async function runPanelUx3Tests(t: YThucTestKit) {
     assert(d.duongHoSoHocVien(7) === '/hoc-vien/7', 'hồ sơ trơn');
   });
 
-  check('UX3 (6) · mucQuanLyHocVien: thứ tự OV-2b → P7 (Sửa thông tin · Chuyển lớp · Tạm dừng / Kết thúc học, rồi mục khác); HV đã kết thúc học không còn Tạm dừng / Kết thúc học', () => {
+  check('UX3 (6) · mucQuanLyHocVien: thứ tự OV-2b → P7 (Sửa thông tin · Chuyển lớp · Tạm dừng / Kết thúc học, rồi mục khác); N224: HV đã kết thúc học vẫn có mục (chỉ Tạm dừng)', () => {
     const q = { ghiLoTrinhTiep: true, chuyenLop: true, tamDung: true, quayLai: false, ketThuc: true, luuTru: true, boLuuTru: false };
     const ds = d.mucQuanLyHocVien({ canEdit: true, lopHoc: { quyen: q }, cycle: { ratio: false }, status: 'active' }).map((x: any) => x.key);
     /* PR-OV2b (mockup overhaul-2 §6): bốn mục chính trước, mục khác (Lộ trình tiếp theo, Lộ trình, Kết quả thi thật…) sau, giữ thứ tự cũ. */
     assert(ds.slice(0, 3).join() === 'info,chuyen-lop,tam-dung-ket-thuc' && ds.indexOf('lo-trinh-tiep') < ds.indexOf('outcome'), ds.join());
     const xong = d.mucQuanLyHocVien({ canEdit: true, lopHoc: { quyen: q }, cycle: null, status: 'finished' }).map((x: any) => x.key);
-    assert(!xong.includes('tam-dung-ket-thuc'), xong.join());
+    assert(xong.includes('tam-dung-ket-thuc'), xong.join());   // N224 (chủ SP 15/12): TD ↔ KT — em Kết thúc học → Tạm dừng, có Hoàn tác
+    assert(!d.mucQuanLyHocVien({ canEdit: true, lopHoc: { quyen: { ...q, tamDung: false } }, cycle: null, status: 'finished' }).map((x: any) => x.key).includes('tam-dung-ket-thuc'), 'không quyền Tạm dừng vẫn có mục');
     assert(d.mucQuanLyHocVien({ canEdit: true, lopHoc: null, cycle: null, status: 'active' }).map((x: any) => x.nhan).join() === 'Sửa thông tin,Lịch sử', 'chỉ có Sửa thông tin + Lịch sử (OV-13j → OV-15g một tên, A-043)');
   });
 

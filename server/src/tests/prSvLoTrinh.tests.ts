@@ -184,7 +184,7 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
     assert(hs(sid).status === 'inactive' && !!hs(sid).archived_at, 'Hoàn tác → về Lưu trữ');
   }));
 
-  check('SV-5b · Quay lại học: lớp cũ đã kết thúc → gợi ý lớp đang chạy cùng chương trình cùng chi nhánh (N22 ⑤), đổi được, Bắt đầu; TVV 403', () => thu(() => {
+  check('SV-5b · Quay lại học: lớp cũ đã kết thúc → gợi ý lớp đang chạy cùng chương trình cùng chi nhánh (N22 ⑤), đổi được, Bắt đầu; N224: TVV xếp lớp mới được', () => thu(() => {
     const L = lop(); const { sid } = em(L);
     students.setStudentStatus(QL, sid, 'inactive', t.addDays(TODAY, -7));
     conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(TODAY, L);
@@ -194,10 +194,11 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
     const goiY = tt.lop.find((l: any) => l.id === tt.goiYId);
     assert(goiY.chiNhanhId === MB && goiY.ft && !tt.lop.some((l: any) => l.id === L), 'gợi ý cùng chi nhánh, FT, không lớp cũ');
     const TVV = nguoi('consultant', ['MB']);
-    assert(loi(() => thv.quayLaiHoc(TVV, sid, { lopMoiId: L2 }))?.status === 403, 'TVV không xếp lớp mới');
-    assert(tt.lop.every((l: any) => l.siSo !== undefined) && thv.thongTinQuayLai(TVV, sid).lop.every((l: any) => l.siSo === undefined), 'sĩ số chỉ cho Quản lý');
-    thv.quayLaiHoc(QL, sid, { lopMoiId: L2 });
-    assert(hs(sid).status === 'active' && hs(sid).archived_at === null && get(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active'`, sid).class_id === L2, 'đang học lớp mới');
+    /* N224: sĩ số cho người xếp được lớp = nhóm xử lý (có TVV; trước: chỉ Quản lý). */
+    assert(tt.lop.every((l: any) => l.siSo !== undefined) && thv.thongTinQuayLai(TVV, sid).lop.every((l: any) => l.siSo !== undefined), 'sĩ số cho nhóm xử lý');
+    /* N224 (chủ SP 15/12): nhóm xử lý Lưu trữ (có TVV) Quay lại học MỌI hướng — TVV xếp lớp mới được (trước: 403 'TVV không xếp lớp mới'). */
+    thv.quayLaiHoc(TVV, sid, { lopMoiId: L2 });
+    assert(hs(sid).status === 'active' && hs(sid).archived_at === null && get(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active'`, sid).class_id === L2, 'TVV: đang học lớp mới');
   }));
 
   check('SV-5c · Quay lại học: lộ trình đã đóng (tạm dừng sau thi) / HV kết thúc có KQ thi thật → mở panel Lộ trình mới; HV kết thúc giữa khoá → đường Học lại', () => thu(() => {
@@ -471,14 +472,16 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
 
   // ------------------------------------------------------------------ Rà sâu PTA Plan #582
   const fs = await import('node:fs');
-  check('SV-10 · (rà 1) Hoàn tác Tạm dừng MỘT HV: TVV (student.edit_more) hoàn tác được qua /hoan-tac-tam-dung; hàng loạt giữ cycle.edit (TVV 403); web một HV gọi đường riêng', () => thu(() => {
+  check('SV-10 · (rà 1) Hoàn tác Tạm dừng MỘT HV: TVV (student.edit_more) hoàn tác được qua /hoan-tac-tam-dung; N224 lệch 12: hàng loạt cùng hàm một em (TVV được); web một HV gọi đường riêng', () => thu(() => {
     const L = lop(); const { sid } = em(L); const b = em(L);
     const TVV = nguoi('consultant', ['MB']);
     students.setStudentStatus(TVV, sid, 'inactive', TODAY);
     students.hoanTacTamDung(TVV, sid);
     assert(hs(sid).status === 'active' && hs(sid).archived_at === null, 'TVV hoàn tác một HV');
     students.setStudentStatus(QL, b.sid, 'inactive', TODAY);
-    assert(loi(() => hangLoat.chay(TVV, { viec: 'hoan-tac-tam-dung', studentIds: [b.sid] }))?.status === 403 && hs(b.sid).status === 'inactive', 'hàng loạt: TVV 403');
+    /* N224 lệch 12 (chủ SP 15/12): hàng loạt dùng ĐÚNG hàm quyền của một em — TVV hoàn tác được như ở hồ sơ (trước: hàng loạt giữ cycle.edit, TVV 403). */
+    const hl = hangLoat.chay(TVV, { viec: 'hoan-tac-tam-dung', studentIds: [b.sid] });
+    assert(hl.ok.join() === String(b.sid) && hs(b.sid).status === 'active', `hàng loạt: TVV được (N224) ${JSON.stringify(hl)}`);
     const web = fs.readFileSync('web/src/modules/students/HopTamDungKetThuc.tsx', 'utf8');
     assert(/mot && !ketThuc[\s\S]{0,200}\/hoan-tac-tam-dung`/.test(web), 'web một HV Tạm dừng → POST /students/:id/hoan-tac-tam-dung');
   }));
@@ -745,7 +748,7 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
     assert(get('SELECT COUNT(*) n FROM thi_that_lich_su WHERE cycle_id = ?', a.cy).n === 1 && thiKhoang(a.sid).length === 2, 'Tạm dừng lần 2: lần thi trước vẫn còn');
   }));
 
-  check('HT-5 · Đổi Học tiếp → Lộ trình mới: đầu vào = KQ lần đó, Case cũ đóng "Kết thúc lộ trình"; Hoàn tác về đúng Học tiếp · HV đã nghỉ (không qua Bước tiếp) → 400 kèm đường đi tiếp', () => thu(() => {
+  check('HT-5 · Đổi Học tiếp → Lộ trình mới: đầu vào = KQ lần đó, Case cũ đóng "Kết thúc lộ trình"; Hoàn tác về đúng Học tiếp · N224: HV đã nghỉ (không qua Bước tiếp) → Học tiếp = Học lại lớp cũ, Hoàn tác về Kết thúc học', () => thu(() => {
     const L = lop(); const a = emHocTiep(L);
     bt.chonBuocTiep(QL, a.cy, { chon: 'hoc_tiep' });
     const xem = bt.xemTruocLoTrinhMoi(QL, a.cy, {});
@@ -759,9 +762,14 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
     assert(get('SELECT status FROM sos_cases WHERE id = ?', a.caseId).status !== 'done' && !anViecCase(a.caseId), 'Case mở lại, việc hiện');
     const b = emThiXong(L);
     students.setStudentStatus(QL, b.sid, 'finished', TODAY, 'nghỉ');
-    const e = loi(() => bt.chonBuocTiep(QL, b.cy, { chon: 'hoc_tiep' }));
-    assert(e?.status === 400 && /Lộ trình mới/.test(e.message) && get('SELECT thi_that_l FROM learning_cycles WHERE id = ?', b.cy).thi_that_l === 7, `HV đã nghỉ: ${e?.message}`);
-    assert(bt.trangThaiBuocTiep(QL, b.cy).hocTiepDuoc === false && bt.trangThaiBuocTiep(QL, a.cy).hocTiepDuoc === true, 'panel tắt Học tiếp kèm lý do khi HV không còn học lộ trình');
+    /* N224 ② (chủ SP 15/12): em Kết thúc học không qua Bước tiếp — bước hiện tại = Kết thúc, Đổi được; Học tiếp = Quay lại học (Học lại lớp cũ) trước, có Hoàn tác
+       (trước: 400 "chọn Lộ trình mới"). */
+    const tb = bt.trangThaiBuocTiep(QL, b.cy);
+    assert(tb.chon === 'ket_thuc' && tb.coTheChon && !tb.hoanTacDuoc && tb.hocTiepDuoc && bt.trangThaiBuocTiep(QL, a.cy).hocTiepDuoc === true, `KT sẵn: ${JSON.stringify(tb).slice(0, 200)}`);
+    bt.chonBuocTiep(QL, b.cy, { chon: 'hoc_tiep' });
+    assert(hs(b.sid).status === 'active' && !hs(b.sid).archived_at && get('SELECT status FROM learning_cycles WHERE id = ?', b.cy).status === 'active', `Học tiếp từ KT: ${JSON.stringify(hs(b.sid))}`);
+    bt.boChonBuocTiep(QL, b.cy);
+    assert(hs(b.sid).status === 'finished' && !!hs(b.sid).archived_at && bt.trangThaiBuocTiep(QL, b.cy).chon === 'ket_thuc', 'Hoàn tác về Kết thúc học, chọn lại được');
     const c2 = emThiXong(L);
     conn.prepare(`UPDATE learning_cycles SET status = 'completed', ended_at = ? WHERE id = ?`).run(TODAY, c2.cy);   // lộ trình đã đóng (dữ liệu cũ), em vẫn học
     assert(!bt.trangThaiBuocTiep(QL, c2.cy).hocTiepDuoc && loi(() => bt.chonBuocTiep(QL, c2.cy, { chon: 'hoc_tiep' }))?.status === 400, 'lộ trình đã đóng → Học tiếp tắt + 400');

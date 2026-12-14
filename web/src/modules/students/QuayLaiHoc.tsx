@@ -5,7 +5,7 @@ import { Modal } from '../../ui/Drawer.tsx';
 import { Truong } from '../../ui/KhungPanel.tsx';
 import { ChonLop } from '../../ui/ChonLop.tsx';
 import { useToast } from '../../ui/Toast.tsx';
-import { t } from '@shared/i18n/index.ts';
+import { dich, t } from '@shared/i18n/index.ts';
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { KhoiKhiLuu } from './HopTamDungKetThuc.tsx';
 const HocLaiPanel = lazyHop(() => import('./StudentManagePanel.tsx').then((x) => x.HocLaiPanel));
@@ -14,6 +14,8 @@ type LopDich = { id: number; code: string; ft: boolean; route: string | null; te
 type ThongTin = {
   huong: 'lop-cu' | 'chon-lop' | 'lo-trinh-moi' | 'hoc-lai'; lopCu: { id: number; code: string; daKetThuc: boolean } | null;
   cycleId: number | null; lop: LopDich[]; goiYId: number | null;
+  /** N224: người xem làm được hướng này không (cùng cổng POST) + lý do khi không. */
+  duoc: boolean; lyDo: string | null;
 };
 type Em = { id: number; ten: string; lop?: string | null };
 
@@ -44,6 +46,7 @@ export function useQuayLaiHoc(onDone: () => void): { mo: (em: Em) => Promise<voi
     setDangMo(em.id);
     try {
       const tt = await api.get<ThongTin>(`/students/${em.id}/quay-lai`);
+      if (!tt.duoc) { toast.push('error', dich(tt.lyDo || 'Chỉ người xử lý Lưu trữ (Head, GĐCN, Admin, Lead TVV, TVV, CX) làm được việc này.')); return; }   // N224: hướng ngoài quyền → nói lý do, không mở hộp gửi ra 403
       if (tt.huong !== 'lop-cu') { setMo({ em, tt }); return; }
       await api.post(`/students/${em.id}/quay-lai`, {});
       lamMoi(); onDone();

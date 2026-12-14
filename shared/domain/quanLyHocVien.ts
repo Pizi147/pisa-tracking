@@ -37,10 +37,10 @@ export type LopHocQuyen = {
   hocLai?: boolean;
 };
 
-/** P7 (N11): hộp "Tạm dừng / Kết thúc học" — `tamDung` = ô "Có thể quay lại học" bật được (em đang học); `ketThuc` = Kết thúc học được (chưa kết thúc).
- * Cả hai false → không có mục. Máy chủ vẫn kiểm. */
+/** P7 (N11): hộp "Tạm dừng / Kết thúc học" — `tamDung` = Tạm dừng được (em đang học; N224: cả em Kết thúc học → Tạm dừng, hộp `chiTamDung`);
+ * `ketThuc` = Kết thúc học được (chưa kết thúc). Cả hai false → không có mục. Máy chủ vẫn kiểm. */
 export function coTheTamDungKetThuc(quyen: Pick<LopHocQuyen, 'tamDung' | 'ketThuc'> | null | undefined, status?: string): { tamDung: boolean; ketThuc: boolean } {
-  return { tamDung: !!quyen?.tamDung && status === 'active', ketThuc: !!quyen?.ketThuc && (status === 'active' || status === 'inactive') };
+  return { tamDung: !!quyen?.tamDung && (status === 'active' || status === 'finished'), ketThuc: !!quyen?.ketThuc && (status === 'active' || status === 'inactive') };
 }
 
 /**
@@ -113,16 +113,17 @@ export type QuyenLopChoDong = {
   /** `cycle.edit` (QL, Quản trị): Quay lại học em đã kết thúc, Xoá */ suaLoTrinh: boolean; /** GV có phân công ở lớp (`hasAssignment` — như `laGvLopDangHoc` của hồ sơ): Đề xuất sửa */ gvLop: boolean;
   /** Admin chi nhánh (máy chủ `coTheNhapThiThat` em đang học = `laAdminCua`): Kết quả thi thật */ nhapThiThat?: boolean;
   /** N143: Chuyển lớp (ra / sửa / Huỷ quyết định) — máy chủ `duocChuyenLop` (`class.edit` hoặc Admin chi nhánh); không truyền = `chuyenTiep`. */ chuyenLop?: boolean;
-  /** N143: Tạm dừng / Kết thúc học (không Quay lại học) — `cycle.edit` hoặc Admin chi nhánh. */ tamDung?: boolean;
+  /** N143 · N224: Tạm dừng / Kết thúc học / Quay lại học — `cycle.edit` hoặc Admin chi nhánh. */ tamDung?: boolean;
 };
 export function mucQuanLyDong(q: QuyenLopChoDong, em: { status: string; ft: boolean; /** P13: khoá KET / PET. */ kyThi?: boolean }) {
   const trangThai = q.suaHocVien || q.suaThem;   // = máy chủ `suaTrangThai`
   const coLop = em.status === 'active';   // = máy chủ `lopHocCua`: Chuyển lớp / Lộ trình tiếp cần ghi danh đang học (`current`)
   const chuyen = q.chuyenLop ?? q.chuyenTiep;   // = máy chủ `lopHocCua.chuyenLop`
-  const td = trangThai || !!q.tamDung;   // = máy chủ `lopHocCua` `suaTrangThai || adminCn`
+  const td = trangThai || !!q.tamDung;   // = máy chủ `quyenTrangThai` (nhóm xử lý ∨ `student.edit`) — `lopHocCua`
   const quyen: LopHocQuyen = {
     ghiLoTrinhTiep: coLop && !em.ft && q.chuyenTiep, chuyenLop: coLop && chuyen, deXuatChuyenLop: q.suaHocVien && !chuyen,
-    tamDung: td, quayLai: trangThai, ketThuc: td, luuTru: false, boLuuTru: false, hocLai: q.suaLoTrinh && em.status === 'finished',
+    /* N224 lệch 18: cùng cờ máy chủ cho em Lưu trữ — Quay lại học em TD `quyenTrangThai` (cả Admin), Học lại em KT nhóm xử lý (QL · TVV / CX · Admin). */
+    tamDung: td, quayLai: td, ketThuc: td, luuTru: false, boLuuTru: false, hocLai: (q.suaLoTrinh || q.suaThem || !!q.tamDung) && em.status === 'finished',
   };
   return mucQuanLyHocVien({
     canEdit: q.suaHocVien, suaThongTin: q.suaThongTin, suaThem: q.suaThem, nhapThiThat: !!q.nhapThiThat, lopHoc: { quyen }, cycle: { ratio: !em.ft, kyThi: !!em.kyThi }, status: em.status,

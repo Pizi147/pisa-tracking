@@ -106,7 +106,7 @@ export async function runPrAdminChuyenLopTests(t: any) {
     assert(vk.coTheTamDung === true, 'Head: coTheTamDung');
   }));
 
-  check('ADCL-5 · Admin MB Tạm dừng / Kết thúc / Huỷ chuyển lớp hàng loạt (lớp FT + lớp thường) + Hoàn tác; Xoá / Lưu trữ / Học lại vẫn ngoài phạm vi', () => thu(() => {
+  check('ADCL-5 · Admin MB Tạm dừng / Kết thúc / Huỷ chuyển lớp hàng loạt (lớp FT + lớp thường) + Hoàn tác; Xoá / Lưu trữ vẫn ngoài phạm vi (N224: Học lại được)', () => thu(() => {
     const ad = adMb();
     const [a, b] = emCua('MB FT 101', 2);
     const [c] = emCua('MB FOU 12');
@@ -126,17 +126,21 @@ export async function runPrAdminChuyenLopTests(t: any) {
     assert(hu.ok.length === 1 && !lenhCho(a), `huỷ chuyển lớp: ${JSON.stringify(hu)}`);
     const kp = hl.chay(ad, { viec: 'khoi-phuc-lenh', studentIds: [a] });
     assert(kp.ok.length === 1 && !!lenhCho(a), `khôi phục: ${JSON.stringify(kp)}`);
-    for (const viec of ['xoa', 'luu-tru', 'hoc-lai']) {
+    /* N224 (chủ SP 15/12): Admin chi nhánh thuộc nhóm xử lý Lưu trữ — Học lại hàng loạt được (trước: 403); Xoá / Lưu trữ vẫn ngoài phạm vi. */
+    assert(ma(() => hl.xemTruoc(ad, { viec: 'hoc-lai', studentIds: [a] })) === null, 'hoc-lai: xem trước được (N224)');
+    for (const viec of ['xoa', 'luu-tru']) {
       assert(ma(() => hl.xemTruoc(ad, { viec, studentIds: [a] })) === 403, `${viec}: xem trước 403`);
     }
   }));
 
-  check('ADCL-6 · Admin MB Tạm dừng một em (hồ sơ / ⋯ dòng) được; Quay lại học thì không; em có quyết định chuyển lớp chờ của Head → huỷ cùng lúc', () => thu(() => {
+  check('ADCL-6 · Admin MB Tạm dừng một em (hồ sơ / ⋯ dòng) được; N224: Quay lại học cũng được; em có quyết định chuyển lớp chờ của Head → huỷ cùng lúc', () => thu(() => {
     const ad = adMb();
     const [a, b] = emCua('MB FT 101', 2);
     tt.doiTrangThai(ad, a, { status: 'inactive', reason: 'Thử' });
     assert(one('SELECT status FROM students WHERE id = ?', a).status === 'inactive', 'tạm dừng một em');
-    assert(ma(() => tt.doiTrangThai(ad, a, { status: 'active' })) === 403, 'Quay lại học: 403');
+    /* N224 (thay N143 "Admin không Quay lại học"): Admin chi nhánh thuộc nhóm xử lý Lưu trữ — Quay lại học được. */
+    tt.doiTrangThai(ad, a, { status: 'active' });
+    assert(one('SELECT status FROM students WHERE id = ?', a).status === 'active', 'Quay lại học (N224)');
     raMot(P.mbManager, b, 'MB FT 102');
     const k = hl.chay(ad, { viec: 'tam-dung', studentIds: [b], huyLenh: true });
     assert(k.ok.length === 1 && !lenhCho(b), `huỷ lệnh cùng lúc: ${JSON.stringify(k)}`);
@@ -162,7 +166,7 @@ export async function runPrAdminChuyenLopTests(t: any) {
       lopHoc: pr.lopHoc ?? null, cycle: pr.cycle, status: pr.status, coTheXoa: !!pr.viewer.coTheXoa, deXuatSua: !!pr.viewer.coTheDeXuatSua, buocTiep: false }).map((m: any) => m.key) as string[];
   };
 
-  check('ADCL-8 · ⋯ dòng HV của Admin MB (một nguồn `mucQuanLyDong` = ⋯ hồ sơ): Chuyển lớp… (Huỷ quyết định ở panel) + Tạm dừng / Kết thúc; KHÔNG Xoá, KHÔNG Quay lại học, KHÔNG Cuối khoá', () => thu(() => {
+  check('ADCL-8 · ⋯ dòng HV của Admin MB (một nguồn `mucQuanLyDong` = ⋯ hồ sơ): Chuyển lớp… (Huỷ quyết định ở panel) + Tạm dừng / Kết thúc; KHÔNG Xoá, KHÔNG Cuối khoá; N224: em tạm dừng có Quay lại học', () => thu(() => {
     const ad = adMb();
     const [a] = emCua('MB FT 101');
     const [c] = emCua('MB FOU 12');
@@ -180,11 +184,11 @@ export async function runPrAdminChuyenLopTests(t: any) {
     xoaNho();
     const r = hvl.danhSachHocVienLop(ad, { q: 'MB FT 101', branchId: one(`SELECT id FROM branches WHERE code = 'MB'`).id }).rows.find((x: any) => x.id === lop('MB FT 101'));
     assert(r && dongCua(r.viewer, { status: 'active', ft: true }).join() === kFt.join(), `Học viên & Lớp: ${r && dongCua(r.viewer, { status: 'active', ft: true })}`);
-    /* Em tạm dừng: còn Kết thúc học (cùng mục), không Quay lại học — như hồ sơ. */
+    /* Em tạm dừng: còn Kết thúc học (cùng mục) + (N224) Quay lại học — như hồ sơ. */
     tt.doiTrangThai(ad, a, { status: 'inactive', reason: 'Thử' });
     xoaNho();
     const kTd = dongCua(ft, { status: 'inactive', ft: true });
-    assert(kTd.includes('tam-dung-ket-thuc') && !kTd.includes('quay-lai') && !kTd.includes('chuyen-lop'), `tạm dừng: ${kTd}`);
+    assert(kTd.includes('tam-dung-ket-thuc') && kTd.includes('quay-lai') && !kTd.includes('chuyen-lop'), `tạm dừng: ${kTd}`);
     assert(kTd.join() === hoSoCua(ad, a).join(), `tạm dừng: dòng [${kTd}] ≠ hồ sơ [${hoSoCua(ad, a)}]`);
     /* Head giữ Xoá + Quay lại học; GVCN chỉ Đề xuất chuyển lớp. */
     const kHead = dongCua(classes.classOverview(P.mbManager, lop('MB FT 101')).viewer, { status: 'active', ft: true });
@@ -238,13 +242,14 @@ export async function runPrAdminChuyenLopTests(t: any) {
     assert(one('SELECT status FROM students WHERE id = ?', b).status === 'finished' && one('SELECT status FROM students WHERE id = ?', c).status === 'inactive', 'em không đổi');
   }));
 
-  check('ADCL-11 · CX: Chọn nhiều Tạm dừng / Kết thúc 403 + cờ lớp coTheTamDung tắt (chỉ Head / Admin chi nhánh); chuyển lớp lẻ vẫn được (N52)', () => thu(() => {
+  check('ADCL-11 · CX: N224 lệch 12 — Tạm dừng / Kết thúc hàng loạt = hàm một em (được); cờ lớp coTheTamDung (Chọn nhiều) vẫn tắt; chuyển lớp lẻ vẫn được (N52)', () => thu(() => {
     const idCx = accounts.createAccount(P.admin, { email: `adcl.cx${accounts.EMAIL_SUFFIX}`, password: 'matkhau-adcl', fullName: 'Thử ADCL CX', roles: [{ role: 'cx', branches: [] }] }).userId;
     const cx = loadPrincipal(idCx);
     const [a, b] = emCua('MB FT 101', 2);
-    assert(ma(() => hl.xemTruoc(cx, { viec: 'tam-dung', studentIds: [a] })) === 403, 'CX xem trước Tạm dừng hàng loạt 403');
-    assert(ma(() => hl.chay(cx, { viec: 'ket-thuc', studentIds: [a] })) === 403, 'CX Kết thúc hàng loạt 403');
-    assert(one('SELECT status FROM students WHERE id = ?', a).status === 'active', 'em không đổi');
+    /* N224 lệch 12 (chủ SP 15/12): hàng loạt dùng ĐÚNG hàm một em (`quyenTrangThai`) — CX Tạm dừng một em được nên hàng loạt cũng được (trước: 403). */
+    assert(hl.xemTruoc(cx, { viec: 'tam-dung', studentIds: [a] }).tong.duoc === 1, 'CX xem trước Tạm dừng hàng loạt được');
+    const k = hl.chay(cx, { viec: 'ket-thuc', studentIds: [a], lyDo: 'Thử' });
+    assert(k.ok.length === 1 && one('SELECT status FROM students WHERE id = ?', a).status === 'finished', `CX Kết thúc hàng loạt: ${JSON.stringify(k)}`);
     const v = classes.classOverview(cx, lop('MB FT 101')).viewer;
     assert(v.coTheTamDung === false && v.coTheChuyenLop === true, `cờ lớp CX: ${JSON.stringify(v)}`);
     const r = raMot(cx, b, 'MB FT 102');

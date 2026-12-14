@@ -54,7 +54,8 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
   const hn = homNay ?? '';
   const ngayHan = useNgayHan();
   const cy = useApi<any>(`/cycles/${cycleId}`, [cycleId]);
-  const bt = useApi<TrangThaiBuocTiep>(`/cycles/${cycleId}/buoc-tiep`, [cycleId]);
+  /* N224 lệch 1: `quyen=1` — chưa có KQ (mục chưa có) máy chủ vẫn trả `coTheChon` (cùng hàm lúc chọn): bước 2 mở / khoá theo quyền thật. */
+  const bt = useApi<TrangThaiBuocTiep>(`/cycles/${cycleId}/buoc-tiep?quyen=1`, [cycleId]);
   /* P1-07 (A3-01 = B3-10): Học tiếp chuyển KQ vào lịch sử (máy chủ xoá cột thi thật của lộ trình) — panel giữ ẢNH CHỤP lúc lưu cho tới khi dữ liệu tải lại có KQ
      (Hoàn tác trả về), không vẽ lại thành "Đã thi · chờ KQ". */
   const [chup, setChup] = useState<any>(null);
@@ -158,15 +159,15 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
   /* ② Bước tiếp */
   const daChonTruoc = !!b.chon;
   /* N191 (chủ SP 10/12, không khoá cứng): đã lưu bước tiếp vẫn chọn lại được — chọn khác = Đổi (máy chủ gỡ lựa chọn cũ rồi áp lựa chọn mới trong một giao dịch;
-     Hoàn tác lùi về lựa chọn trước). Khoá chỉ khi máy chủ báo không chọn được (`coTheChon`: không quyền / HV vào Lưu trữ vì lý do khác) — nói lý do dưới nhóm nút. */
+     Hoàn tác lùi về lựa chọn trước). Khoá chỉ khi máy chủ báo không chọn được (`coTheChon`: không quyền — N224: Lưu trữ không khoá) — nói lý do dưới nhóm nút. */
   const daLuuK: Chon | null = daChot?.k ?? (b.chon ? (b.chon === 'tam_dung' || b.chon === 'ket_thuc' ? 'dung' : b.chon === 'hoc_tiep' ? 'hoc_tiep' : 'lo_trinh_moi') : null);
   const daCo = !!daChot || daChonTruoc;
   const doiChon = daCo && !!chon && chon !== daLuuK;
   const moChon = !daCo || doiChon;   // khối nhập của lựa chọn chỉ mở khi đang chọn mới / đổi
-  /* S4-GD (Tutor 20/11, đề xuất 4): đủ 4 điểm hợp lệ → Bước tiếp mở NGAY (không chờ bấm "Lưu điểm"); MỘT nút chân lưu cả hai. Chưa có KQ thì `buoc-tiep` còn null → chưa biết
-     `coTheChon` (máy chủ kiểm lại khi chọn; lỗi báo tại bước 2). */
+  /* S4-GD (Tutor 20/11, đề xuất 4): đủ 4 điểm hợp lệ → Bước tiếp mở NGAY (không chờ bấm "Lưu điểm"); MỘT nút chân lưu cả hai. N224 lệch 1: chưa có KQ vẫn biết
+     `coTheChon` (`?quyen=1`) — chỉ người chọn được mới mở bước 2. */
   const diemDu = !coSai && KN.every((k) => diem[k].trim() !== '') && !loiNgay;
-  const sapChon = !kt && moDiem && diemDu && !daChonTruoc && !daChot && (!coKq || b.coTheChon);
+  const sapChon = !kt && moDiem && diemDu && !daChonTruoc && !daChot && b.coTheChon;
   const khoaBuoc2 = moDiem ? !sapChon : !b.coTheChon;
   const loiB = !chon ? [{ khoa: 'chon', nhan: t('Bước tiếp'), lyDo: t('Chọn một bước') }] : chon === 'hoc_tiep' ? loiHocTiep(hocTiep, b) : [];
   const chuChot = chon === 'dung' ? (dung.quayLai ? NHAN_SAU_THI.tam_dung : NHAN_SAU_THI.ket_thuc) : chon === 'hoc_tiep' ? NHAN_SAU_THI.hoc_tiep : t('Chốt bước tiếp');
@@ -319,12 +320,8 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
                 <div className="mt-1.5"><DongDangDoi tu={NHAN_SAU_THI[b.chon]} onGiu={() => { setChon(null); lf.datLai(); if (tt === 'loi') setTt(null); }} /></div>
               )}
               {/* N203 (D): khoá vì không quyền → nói ai chọn (máy chủ: `coQuyenBuocTiep` — TVV của em, quản lý Head / GĐCN / QT / CX / Lead TVV, người được giao). */}
-              {!moDiem && !b.coTheChon && !b.luuTru && <p className="m-0 mt-1.5 text-[13px] text-slate-400">{t('Chỉ TVV của HV hoặc quản lý chọn Bước tiếp.')}</p>}
-              {!moDiem && !b.coTheChon && b.luuTru && (
-                <p className="m-0 mt-1.5 text-[13px] text-slate-400">
-                  {b.luuTru ? <>{t('HV đang ở Lưu trữ — học lại:')} <Link className="link font-semibold" to={duongHoSoHocVien(em.id)}>{t('Quay lại học ở hồ sơ HV ›')}</Link></> : null}
-                </p>
-              )}
+              {/* N224: Lưu trữ không khoá — chỉ vai không chọn được (cả lúc chưa có KQ) mới thấy câu này. */}
+              {!b.coTheChon && <p className="m-0 mt-1.5 text-[13px] text-slate-400">{t('Chỉ TVV của HV hoặc quản lý chọn Bước tiếp.')}</p>}
             </Truong>
             {chon === 'dung' && !khoaBuoc2 && moChon && <KhoiDung v={dung} onChange={setDung} loTrinh={c.route ?? null} disabled={tt === 'dang'} />}
             {chon === 'hoc_tiep' && !khoaBuoc2 && !moDiem && moChon && <KhoiHocTiep bt={b} v={hocTiep} onChange={setHocTiep} loTrinh={c.route ?? null} bamLuu={lf.daBam} disabled={tt === 'dang'} nen="var(--surface-2)" />}

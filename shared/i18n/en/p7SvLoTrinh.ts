@@ -20,6 +20,7 @@ export const EN_P7_SV_LO_TRINH = {
   'Kết thúc học {ngay}': 'Ended study {ngay}',
   'Xong {n}/{m}': 'Done {n}/{m}',
   'Cần chọn lớp': 'Needs a class',
+  'Cần chọn lớp / lộ trình': 'Needs a class / pathway',
   'Xử lý tiếp · {ten}': 'Continue · {ten}',
   'Đã huỷ — chưa làm gì.': 'Cancelled — nothing was done.',
   'Hoàn tác chỉ phần thông tin': 'Undo covers the info part only',
@@ -74,4 +75,18 @@ export const EN_P7_SV_LO_TRINH = {
   /* N177: Kết thúc học giữa chừng — ô "Tạo việc". */
   'Tạo việc · TVV báo PH, BPXL gỡ lịch MT': 'Create tasks · advisor tells parents, scheduler removes MTs',
   'Tạo việc · GVCN, BPXL nhận thông tin': 'Create tasks · core teacher, scheduler get notified',
+  /* N224: lý do Quay lại học theo hướng (GET quay-lai `lyDo`, POST 403) · hàng loạt. */
+  'Bạn không có quyền cho học viên này quay lại học.': 'You cannot bring this student back to study.',
+  'Lớp cũ đã kết thúc — chỉ quản lý, TVV, CX hoặc Admin chọn lớp mới cho HV quay lại học.': 'The old class has ended — only managers, counsellors, CX or Admin pick a new class to bring the student back.',
+  'Lộ trình cũ đã đóng — chỉ TVV của HV hoặc quản lý chọn Lộ trình mới.': "The old pathway is closed — only the student's counsellor or a manager picks a new pathway.",
+  'HV đã kết thúc học — chỉ quản lý, TVV, CX hoặc Admin cho HV học lại.': 'The student has ended study — only managers, counsellors, CX or Admin re-enrol the student.',
+  'Bạn không làm được việc này với học viên nào đã chọn.': 'You cannot do this for any of the selected students.',
+  'Đang tạm dừng': 'Paused',
+  'Lớp chuyển đến nằm ngoài chi nhánh của bạn.': 'The target class is outside your branch.',
+  'Chỉ người Kết thúc học được HV này mới hoàn tác được.': 'Only someone who can end study for this student can undo it.',
+  'Chỉ người xử lý Lưu trữ cho học viên học lại được.': 'Only Archive handlers can re-enrol a student.',
+  'Chỉ người xử lý Lưu trữ (Head, GĐCN, Admin, Lead TVV, TVV, CX) làm được việc này.': 'Only Archive handlers (Head, BD, Admin, Lead Counsellor, Counsellor, CX) can do this.',
+  'HV đã kết thúc học — chọn lớp ở hộp Học lại để HV quay lại học.': 'The student has ended study — pick a class in the Re-enrol box to bring them back.',
+  'Kết thúc học → Tạm dừng (vẫn ở Lưu trữ)': 'Ended study → Paused (stays in Archive)',
+  'HV đã kết thúc học': 'student has ended study',
 };

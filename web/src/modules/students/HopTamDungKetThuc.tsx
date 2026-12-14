@@ -32,13 +32,15 @@ export function KhoiKhiLuu({ dong, vang }: { dong: string[]; vang?: boolean }) {
  * · "Khi lưu, web sẽ" do máy chủ tính. Bật → Tạm dừng + Lưu trữ; tắt → Kết thúc học (+ Lưu trữ). Đang lưu… · lỗi giữ chữ + Thử lại · Hoàn tác 10 s ·
  * bị chặn: đúng câu máy chủ + nút đi tiếp (Chuyển lớp…). Nhiều em: lỗi một phần → "Đã lưu n em" + em lỗi giữ lý do + "Thử lại n em".
  */
-export function HopTamDungKetThuc({ em, lop, tamDungDuoc, onClose, onDone, onChuyenLop, dongTamDung = [] }: {
+export function HopTamDungKetThuc({ em, lop, tamDungDuoc, chiTamDung = false, onClose, onDone, onChuyenLop, dongTamDung = [] }: {
   /** Tên trống (thanh chọn nhiều chỉ có id) → lấy tên từ xem trước của máy chủ. */
   em: { id: number; ten?: string }[];
   /** Mã lớp ở dòng ngữ cảnh. */
   lop?: string | null;
   /** Ô "Có thể quay lại học" bật được (em đang học). false = em đang tạm dừng → chỉ Kết thúc học. */
   tamDungDuoc: boolean;
+  /** N224 lệch 8: em Kết thúc học (Lưu trữ) → chỉ Tạm dừng — ô "Có thể quay lại học" bật + khoá; Hoàn tác về Kết thúc học (máy chủ). */
+  chiTamDung?: boolean;
   onClose: () => void; onDone: () => void;
   /** Bị chặn vì quyết định chuyển lớp chờ → nút "Chuyển lớp…" (chỉ một em). */
   onChuyenLop?: () => void;
@@ -50,7 +52,7 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, onClose, onDone, onChu
   const [ds, setDs] = useState(em);
   const [ngay, setNgay] = useState(homNay ?? '');
   const [lyDo, setLyDo] = useState('');
-  const [quayLai, setQuayLai] = useState(tamDungDuoc);
+  const [quayLai, setQuayLai] = useState(tamDungDuoc || chiTamDung);
   const [taoViec, setTaoViec] = useState(false);   // N177: ô "Tạo việc" khi dừng giữa chừng — mặc định tắt (tắt → chỉ chuông)
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
@@ -157,10 +159,11 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, onClose, onDone, onChu
             <Truong nhan={t('Lý do')} tuyChon>
               <textarea className="field w-full" rows={2} autoComplete="off" value={lyDo} maxLength={2000} onChange={(e) => setLyDo(e.target.value)} />
             </Truong>
-            <label className={`flex min-h-[44px] items-center gap-2 text-sm sm:min-h-0 ${tamDungDuoc ? 'cursor-pointer' : 'opacity-60'}`}>
-              <input type="checkbox" className="h-4 w-4" checked={quayLai} disabled={!tamDungDuoc || busy} onChange={(e) => setQuayLai(e.target.checked)} />
+            <label className={`flex min-h-[44px] items-center gap-2 text-sm sm:min-h-0 ${tamDungDuoc && !chiTamDung ? 'cursor-pointer' : 'opacity-60'}`}>
+              <input type="checkbox" className="h-4 w-4" checked={quayLai} disabled={!tamDungDuoc || chiTamDung || busy} onChange={(e) => setQuayLai(e.target.checked)} />
               <b className="font-semibold text-slate-100">{t('Có thể quay lại học')}</b>
-              {!tamDungDuoc && <span className="text-xs text-slate-400">· {t('HV đang tạm dừng')}</span>}
+              {chiTamDung ? <span className="text-xs text-slate-400">· {t('HV đã kết thúc học')}</span>
+                : !tamDungDuoc && <span className="text-xs text-slate-400">· {t('HV đang tạm dừng')}</span>}
             </label>
             {coOTaoViec && (
               <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm sm:min-h-0">
