@@ -4,12 +4,14 @@ import { Modal } from '../../ui/Drawer.tsx';
 import { Truong } from '../../ui/KhungPanel.tsx';
 import { ChonLop } from '../../ui/ChonLop.tsx';
 import { NutChon } from '../../ui/ui.tsx';
+import { NutMon } from '../../ui/NutMon.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { KhoiKhiLuu } from './HopTamDungKetThuc.tsx';
 import { OTarget } from './OTarget.tsx';
-import { canHoiTarget, docOTarget, type MucTieuLenh } from '@shared/domain/index.ts';
+import { OThiTiep } from './PanelLoTrinhMoi.tsx';
+import { ROUTE_KHAC, ROUTE_LO_TRINH_MOI, ROUTE_NAME, canHoiTarget, docOTarget, type MucTieuLenh } from '@shared/domain/index.ts';
 
 type LopDich = { id: number; code: string; ft: boolean; route: string | null; tenChuongTrinh: string | null; branchCode: string; siSo?: number;
   /** N224 ⑦: lớp FT khi em từ lớp thường — Target sẵn có (null → hỏi ô Target). */ targetSan?: MucTieuLenh | null };
@@ -20,6 +22,8 @@ type ThongTin = {
   /** Lớp cũ đã kết thúc (hoặc chưa có) → chọn lớp. */ chonLop: boolean; lop: LopDich[]; goiYId: number | null;
   /** Em Tạm dừng: Học tiếp sang lớp khác = Quay lại học + Chuyển lớp — chưa có Hoàn tác. */ tamDung: boolean;
   /** N224 ⑦: lớp cũ là FT — chọn lớp FT không cần Target. */ nguonFt?: boolean;
+  /** N224 ⑧: lộ trình gần nhất — mặc định Kỹ năng học (môn) + Lộ trình (gợi ý như Bước tiếp). `route` null = lớp thường. */
+  loTrinhCuoi?: { route: string | null; mon: string[] | null; routeGoiY: string };
   /** N224 ⑥: từng cách làm được không (cùng cổng POST) + lý do khi không. */
   hocTiep: { duoc: boolean; lyDo: string | null }; loTrinhMoi: { duoc: boolean; lyDo: string | null };
   duoc: boolean; lyDo: string | null;
@@ -102,15 +106,30 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
   const oTarget = hoiTarget ? docOTarget(mucTieu) : null;
   const [daBam, setDaBam] = useState(false);
   const thieuLop = tt.chonLop && !lopId;
+  /* N224 ⑧ (chủ SP 15/12): như Học tiếp ở Bước tiếp — Thi tiếp (ngày / tháng, trống = giữ lịch) + Kỹ năng học; Lộ trình mới thêm Lộ trình LT1 · LT2 · RF · Khác (+ Tên).
+     Lộ trình + môn chỉ khi lộ trình FT (Học tiếp: lộ trình dở; Lộ trình mới: lớp đích). */
+  const [thi, setThi] = useState('');
+  const [mon, setMon] = useState<string[] | null | undefined>(undefined);
+  const [route, setRoute] = useState(tt.loTrinhCuoi?.routeGoiY ?? 'LT1');
+  const [ten, setTen] = useState('');
+  const moi = cach === 'lo_trinh_moi';
+  const ft = moi ? (tt.chonLop ? !!lop?.ft : !!tt.nguonFt) : tt.loTrinhCuoi?.route != null;
+  const khac = moi && ft && route === ROUTE_KHAC;
+  const loiTen = khac && !ten.trim() ? t('Ghi tên lộ trình "Khác".') : null;
+  const loiMon = ft && mon?.length === 0 ? t('Chọn ít nhất một môn.') : null;
   /* Em Tạm dừng · lớp cũ đã kết thúc · Học tiếp = Quay lại học + Chuyển lớp: máy chủ chưa đảo được → không Hoàn tác, nói đường lui thật ngay trong hộp. */
   const khongHoanTac = tt.chonLop && cach === 'hoc_tiep';   // em TD và em KT như nhau (rà #2939 ④)
   const luu = async () => {
     if (busy || thieuLop) return;
     if (tt.cycleId) { onBuocTiep(cach); return; }
     if (oTarget?.loi) { setDaBam(true); document.getElementById('o-target-quay-lai')?.focus(); return; }
+    if (loiTen || loiMon) { setDaBam(true); if (loiTen) document.getElementById('o-ten-lo-trinh-quay-lai')?.focus(); return; }
     setBusy(true); setLoi(null);
     try {
-      await api.post(`/students/${em.id}/quay-lai`, { cach, ...(tt.chonLop ? { lopMoiId: lopId } : {}), ...(oTarget?.giaTri !== undefined ? { mucTieu: oTarget.giaTri } : {}) });
+      await api.post(`/students/${em.id}/quay-lai`, {
+        cach, ...(tt.chonLop ? { lopMoiId: lopId } : {}), ...(oTarget?.giaTri !== undefined ? { mucTieu: oTarget.giaTri } : {}),
+        ...(thi ? { thiTiep: thi } : {}), ...(ft && mon !== undefined ? { monDangKy: mon } : {}), ...(moi && ft ? { route, ...(khac ? { routeTen: ten.trim() } : {}) } : {}),
+      });
       onDaLuu(t('{ten} quay lại học ở {lop} · {cach}', { ten: em.ten, lop: tenLop, cach: t(NHAN_CACH[cach]) }), !khongHoanTac);
     } catch (e: any) { setLoi(e?.message ?? t('Mất kết nối')); setBusy(false); }
   };
@@ -151,6 +170,27 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
         {hoiTarget && (
           <Truong nhan="Target" as="div" batBuoc loi={daBam && oTarget?.loi ? dich(oTarget.loi) : undefined}>
             <OTarget value={mucTieu} onChange={setMucTieu} ariaLabel="Target" disabled={busy} oProps={{ id: 'o-target-quay-lai', 'aria-invalid': daBam && !!oTarget?.loi }} />
+          </Truong>
+        )}
+        {!tt.cycleId && moi && ft && (
+          <Truong nhan={t('Lộ trình')} as="div">
+            <div role="radiogroup" aria-label={t('Lộ trình')} className="flex flex-wrap gap-1.5">
+              {ROUTE_LO_TRINH_MOI.map((k) => <NutChon key={k} chon={route === k} disabled={busy} className="max-sm:flex-1" onClick={() => setRoute(k)}>{k === ROUTE_KHAC ? ROUTE_NAME.KHAC : k}</NutChon>)}
+            </div>
+          </Truong>
+        )}
+        {!tt.cycleId && khac && (
+          <Truong nhan={t('Tên lộ trình')} batBuoc loi={daBam ? loiTen : null}>
+            <input id="o-ten-lo-trinh-quay-lai" className="field w-full" maxLength={80} autoComplete="off" value={ten} disabled={busy} aria-invalid={daBam && !!loiTen}
+              placeholder={t('Ví dụ: Luyện Speaking 1–1')} onChange={(e) => setTen(e.target.value)} />
+          </Truong>
+        )}
+        {!tt.cycleId && (
+          <Truong nhan={t('Thi tiếp')} tuyChon as="div"><OThiTiep value={thi} onChange={setThi} disabled={busy} /></Truong>
+        )}
+        {!tt.cycleId && ft && (
+          <Truong nhan={t('Kỹ năng học')} tuyChon as="div" loi={loiMon}>
+            <NutMon ariaLabel={t('Kỹ năng học')} value={mon !== undefined ? mon : tt.loTrinhCuoi?.route != null ? tt.loTrinhCuoi.mon : null} disabled={busy} onChange={setMon} />
           </Truong>
         )}
         {tt.cycleId && <p className="m-0 text-sm text-slate-300">{t('Lộ trình cũ đã có kết quả thi thật — làm tiếp ở Bước tiếp.')}</p>}

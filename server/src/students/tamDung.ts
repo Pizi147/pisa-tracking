@@ -12,9 +12,10 @@ export const dongHocVien = (id: number): any => nho(`hv:${id}`, () => db().prepa
  * N224 ⑦ (bấm nhầm, chủ SP): VIỆC TRẠNG THÁI CUỐI của em (nhật ký `student.status` / Học lại / Hoàn tác / chuyển lớp) thành MỘT cột JSON trong câu đang đọc
  * (`dongHocVien`, danh sách Lưu trữ) hoặc câu riêng (`viecTrangThaiCuoi`). Đọc lại bằng `docViecCuoi`.
  */
+/** Hành động đổi trạng thái học (dòng cuối quyết định Hoàn tác). */
+export const HANH_DONG_TRANG_THAI = `'student.status', 'student.rejoin', 'student.rejoin_undo', 'student.finish_undo', 'student.pause_undo', 'student.resume_undo', 'student.transfer'`;
 export const VIEC_CUOI_SQL = (sid: string) => `(SELECT json_array(a_.action, a_.actor_user_id, a_.before_json, a_.after_json, a_.created_at) FROM audit_logs a_
-  WHERE a_.entity_type = 'student' AND a_.entity_id = ${sid} AND a_.action IN ('student.status', 'student.rejoin', 'student.rejoin_undo', 'student.finish_undo',
-    'student.pause_undo', 'student.resume_undo', 'student.transfer') ORDER BY a_.id DESC LIMIT 1)`;
+  WHERE a_.entity_type = 'student' AND a_.entity_id = ${sid} AND a_.action IN (${HANH_DONG_TRANG_THAI}) ORDER BY a_.id DESC LIMIT 1)`;
 export type ViecCuoi = { action: string; actor: number | null; before: any; after: any; luc: string };
 export function docViecCuoi(j: string | null | undefined): ViecCuoi | null {
   if (!j) return null;

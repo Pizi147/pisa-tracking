@@ -24,6 +24,9 @@ TD = em Tạm dừng · KT = em Kết thúc học.
 | Nhóm xử lý | Tạm dừng hàng loạt | Hoàn tác cả lô trong 10 s, không chuông | từng em Hoàn tác riêng ở dòng Lưu trữ; chuông GVCN · BPXL như một em (⑦) |
 | Nhóm xử lý | Quay lại học lớp thường → lớp FT | máy chủ 400 "Lên FT cần Target" (ngõ cụt trong hộp) | Target sẵn có dùng luôn; không có → ô Target + KCK trong hộp (mẫu ô Chuyển lớp) (⑦) |
 | Nhóm xử lý | Quay lại học em TD có KQ thi thật chưa chọn bước | Học tiếp thẳng (bỏ qua Bước tiếp) | "Tiếp ›" mở panel Bước tiếp (⑦) |
+| Nhóm xử lý · GV | Quay lại học: dự kiến thi + môn học | không có trong hộp — phải mở Bước tiếp / hồ sơ sửa riêng | hộp có **Thi tiếp** (ngày hoặc tháng) + **Kỹ năng học** như khối Học tiếp ở Bước tiếp; lưu vào lộ trình (Học tiếp: lộ trình dở · Lộ trình mới: lộ trình mới); Hoàn tác trả lịch thi + môn như cũ, trừ khi người khác đã sửa sau (⑧) |
+| Nhóm xử lý | Quay lại học › Lộ trình mới (lớp FT): chọn lộ trình | luôn theo gợi ý máy chủ | thêm hàng **LT1 · LT2 · RF · Khác** (+ ô Tên khi Khác), mặc định theo `routeGoiYLoTrinhMoi` (⑧) |
+| Nhóm xử lý | Lưu trữ: em chưa có khoá học | nút mờ "Tổng kết · chưa có khoá học" | **BỎ** nút mờ, giữ chỗ trống cho cột nút thẳng hàng (⑧) |
 | Mọi vai | Panel Học lại cũ (`HocLaiPanel`) | có | **BỎ** — gộp vào hộp Quay lại học (⑥). Route `/hoc-lai`, `/hoc-lai/lop-dich` giữ làm API cũ |
 
 Không mất thao tác nào. Panel Học lại bỏ vì hộp Quay lại học làm đủ việc của nó (về lớp cũ = Học tiếp; sang lớp mới = chọn lớp).
@@ -35,6 +38,9 @@ Không mất thao tác nào. Panel Học lại bỏ vì hộp Quay lại học l
 - ⑦ Nút "Hoàn tác" ở dòng Lưu trữ cùng kiểu `btn btn-sm` các nút dòng; nhãn đầy đủ ("Hoàn tác Tạm dừng · tên") ở `aria-label` / `title`. Ô Target dùng `OTarget` của Chuyển lớp (tách tệp `OTarget.tsx`), lỗi "Chưa điền" dưới ô.
 - ⑦ Hành trình: Hoàn tác Kết thúc (em TD trước đó) không thêm mốc, gỡ mốc Kết thúc; Hoàn tác Học lại không thêm mốc "Hoàn tác Học lại".
 
+- ⑧ Thi tiếp dùng `OThiTiep` (ô gõ + nút lịch, ngày hoặc tháng), Kỹ năng học dùng `NutMon` — cùng thành phần khối Học tiếp ở Bước tiếp. Lộ trình dùng `NutChon` như hàng Cách quay lại. Kỹ năng học + Lộ trình chỉ hiện khi lớp đích là FT.
+- ⑧ **Lệch mockup L2** (`thiet-ke/` Lưu trữ vẽ nút "Tổng kết" mờ cho em chưa có khoá học): bỏ theo lời chủ SP 15/12 — nút tắt không làm được gì; chỗ giữ trống (`invisible`, ẩn ở 375) để các nút dòng khác không xô lệch.
+
 ## [XM]
 1. **Em TD hoặc KT · lớp cũ đã kết thúc · Học tiếp** (rà #2939 ④: em KT cùng đường em TD — lộ trình dở chạy tiếp, không mở lại lớp cũ) = Quay lại học + Chuyển lớp: máy chủ chưa đảo được (main cũng vậy). Hộp nói rõ đường lui ngay trước khi lưu, khối "Khi lưu" chuyển nền vàng:
    "Không có Hoàn tác tự động — nhầm thì Chuyển lớp hoặc Tạm dừng lại ở hồ sơ HV". Lưu xong chỉ báo xong, không nút Hoàn tác.
@@ -43,3 +49,4 @@ Không mất thao tác nào. Panel Học lại bỏ vì hộp Quay lại học l
 3. Lộ trình mới làm thẳng trong hộp (không qua panel Lộ trình mới). FT → FT giữ Target cũ; lớp FT cần Target thì lỗi máy chủ hiện trong hộp.
 4. MT đã quá hạn từ trước tuần dừng vẫn đứng yên (N198); MT chưa thi dời theo số tuần nghỉ.
 5. `coTheTamDung` (`classes/classes.ts:906`, `hocVienLop.ts:337`) chưa gộp vào cổng chung — ngoài phạm vi.
+6. ⑧ Lộ trình mới không điền Thi tiếp → lộ trình mới giữ dự kiến thi của lộ trình cũ (như Bước tiếp › Lộ trình mới); điền thì thay. Môn mặc định lấy từ lộ trình cũ khi lộ trình cũ là FT.

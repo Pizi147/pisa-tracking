@@ -237,7 +237,9 @@ export function thongBaoChuyenVao(i: {
 /** Lựa chọn ở panel Lộ trình mới (P7, N12) — `cuoiId` = lộ trình vừa xong (có KQ thi thật / Không thi). Ghi ở `buoc_tiep_json.loTrinhMoi` để đường hẹn / lệnh chuyển lớp đọc lại. */
 export type LoTrinhMoiSauThi = { route: string; routeTen: string | null; boTarget: boolean; cuoiId: number;
   /** P8 (N13): môn đăng ký đã chuẩn hoá (`luuMon`) — lượt MT mặc định tạo theo môn này. Dữ liệu hẹn cũ không có → đủ môn. */
-  monDangKy?: string | null };
+  monDangKy?: string | null;
+  /** N224 ⑧: Quay lại học › Lộ trình mới (không sau thi) — giữ dự kiến thi lộ trình cũ khi không gửi "Thi tiếp" (như Học lại trước đó). */
+  giuThi?: boolean };
 
 /** Điểm đầu vào của lộ trình mới (E3): KQ thi thật của lộ trình vừa xong (đủ 4 kỹ năng); không có → MT có Overall gần nhất của lộ trình đó, ghi nguồn. Không ghép điểm nhiều lần thi. */
 export type DauVaoLoTrinh = { score: number | null; l: number | null; r: number | null; w: number | null; s: number | null; attemptId: number | null; nguon: string };
@@ -321,7 +323,7 @@ export function moLoTrinhMoi(p: Principal, o: {
    */
   /* P13 KET-PET: Target chỉ giữ khi cùng thang (`cungThangTarget`) — KET / PET (điểm Cambridge) ↔ lớp khác (band) không mang Target sang. */
   const giuTarget = ((o.tuLop.ft && o.denLop.ft) || (!o.tuLop.ft && !o.denLop.ft)) && cungThangTarget(o.tuLop.ma, o.denLop.ma);
-  const giuThi = !o.thangThi && !st;   // P7 (E1): Lộ trình mới sau thi không chép ngày thi của lộ trình đã thi
+  const giuThi = !o.thangThi && (!st || !!st.giuThi);   // P7 (E1): Lộ trình mới sau thi không chép ngày thi của lộ trình đã thi
   const cu = o.cuCycle;
   const boTg = !!st?.boTarget;
   const moiId = Number(conn

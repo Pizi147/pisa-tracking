@@ -248,8 +248,8 @@ export default function LuuTruPage() {
     <span className="inline-flex flex-wrap justify-end gap-2 max-sm:w-full">
       {s.cycleIdCuoi != null
         ? <Link to={duongHoSoHocVien(s.id, { tab: 'hanh-trinh', tongKet: s.cycleIdCuoi })} className="btn btn-sm min-h-[44px] no-underline sm:min-h-0 max-sm:flex-1">{t('Tổng kết')}</Link>
-        /* Mockup L2: em chưa có khoá học — nút mờ, lý do ngay tại nút. */
-        : <span className="btn btn-sm pointer-events-none flex-col !gap-0 border-dashed text-faint min-h-[44px] sm:min-h-0 max-sm:flex-1" aria-disabled="true">{t('Tổng kết')}<span className="text-xs font-normal leading-tight">{t('chưa có khoá học')}</span></span>}
+        /* N224 ⑧ (chủ SP 15/12, lệch mockup L2): em chưa có khoá học — không nút; ô trống cùng bề rộng giữ cột nút thẳng (như "Mở lại" ở bảng lớp). */
+        : <span aria-hidden className="btn btn-sm invisible max-sm:hidden">{t('Tổng kết')}</span>}
       {s.coTheSuaThongTin && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0 max-sm:flex-1" onClick={() => setSuaEm(s)}>{NHAN_VIEC_QUAN_LY.info}</button>}
       {/* N224 lệch 8: đổi Tạm dừng ↔ Kết thúc học tại chỗ (hộp sẵn có, có Hoàn tác) — em Tạm dừng → Kết thúc học, em Kết thúc → Tạm dừng. */}
       {s.coTheDoiTrangThai && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0 max-sm:flex-1" onClick={() => setDoiTt(s)}>{s.trangThai === 'tam-dung' ? t('Kết thúc học') : t('Tạm dừng')}</button>}

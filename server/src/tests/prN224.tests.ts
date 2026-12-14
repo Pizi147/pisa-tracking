@@ -479,4 +479,76 @@ export async function runPrN224Tests(t: { check: any; assert: any; conn: any; P:
     assert(thv.thongTinQuayLai(P.admin, a.sid).cycleId === a.cy, 'có KQ: phải đi Bước tiếp');
     assert(thv.thongTinQuayLai(P.admin, b.sid).cycleId === null, 'chưa KQ: hộp thường');
   }));
+
+  /* ⑧ (chủ SP 15/12): hộp Quay lại học = Học tiếp ở Bước tiếp — Thi tiếp (ngày / tháng) + Kỹ năng học; Lộ trình mới thêm Lộ trình (+ Tên). Lưu như Bước tiếp, Hoàn tác gỡ đủ. */
+  const lichMon = (cy: number) => get('SELECT route, route_ten, mon_dang_ky, exam_month, exam_date, exam_period_id FROM learning_cycles WHERE id = ?', cy);
+  const cuoiCua = (sid: number) => get('SELECT id FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC, id DESC LIMIT 1', sid).id as number;
+  const BA_MON = ['listening', 'reading', 'speaking'];
+  check('N224-20 · ⑧ Học tiếp (TD · KT, QT + GVCN): Thi tiếp + Kỹ năng học lưu vào lộ trình dở; Hoàn tác trả lịch thi + môn như cũ', () => thu(() => {
+    const [a] = emFt(1);
+    const truoc = lichMon(a.cy);
+    const thi = addDays(TODAY, 90);
+    const loi: string[] = [];
+    for (const [loai, vai] of [['TD', 'GVCN'], ['KT', 'QT']] as const) {
+      const e = cuon(() => {
+        students.setStudentStatus(P.admin, a.sid, loai === 'TD' ? 'inactive' : 'finished', addDays(TODAY, -7), 'N224 ⑧');
+        xoaNho();
+        const tt = thv.thongTinQuayLai(P.admin, a.sid);
+        assert(tt.loTrinhCuoi?.route === truoc.route, `${loai}: GET loTrinhCuoi ${JSON.stringify(tt.loTrinhCuoi)}`);
+        thv.quayLaiHoc(vai === 'GVCN' ? P.coreTeacher : P.admin, a.sid, { cach: 'hoc_tiep', date: TODAY, thiTiep: thi, monDangKy: BA_MON });
+        const sau = lichMon(a.cy);
+        assert(sau.exam_date === thi && sau.mon_dang_ky === JSON.stringify(BA_MON), `${loai}/${vai}: lưu ${JSON.stringify(sau)}`);
+        xoaNho();
+        students.hoanTacQuayLai(vai === 'GVCN' ? P.coreTeacher : P.admin, a.sid);
+        const ve = lichMon(a.cy);
+        assert(JSON.stringify(ve) === JSON.stringify(truoc), `${loai}/${vai} Hoàn tác: ${JSON.stringify(ve)} ≠ ${JSON.stringify(truoc)}`);
+      });
+      if (e) loi.push(`${loai}: ${e.message}`);
+    }
+    assert(loi.length === 0, loi.join(' · '));
+  }));
+
+  check('N224-21 · ⑧ Lộ trình mới: Lộ trình (RF · Khác + Tên) + Thi tiếp (tháng) + Kỹ năng học vào lộ trình mới; không gửi Thi tiếp → giữ dự kiến thi cũ; Hoàn tác gỡ lộ trình mới', () => thu(() => {
+    const [a] = emFt(1);
+    conn.prepare('UPDATE learning_cycles SET exam_month = ?, exam_date = NULL WHERE id = ?').run(addDays(TODAY, 120).slice(0, 7), a.cy);
+    const truoc = lichMon(a.cy);
+    const thang = addDays(TODAY, 150).slice(0, 7);
+    const loi: string[] = [];
+    for (const loai of ['TD', 'KT'] as const) {
+      const e = cuon(() => {
+        students.setStudentStatus(P.admin, a.sid, loai === 'TD' ? 'inactive' : 'finished', addDays(TODAY, -7), 'N224 ⑧');
+        const n = get('SELECT COUNT(*) n FROM learning_cycles WHERE student_id = ?', a.sid).n;
+        xoaNho();
+        thv.quayLaiHoc(P.admin, a.sid, { cach: 'lo_trinh_moi', date: TODAY, route: 'RF', thiTiep: thang, monDangKy: BA_MON });
+        const moi = lichMon(cuoiCua(a.sid));
+        assert(moi.route === 'RF' && moi.exam_month === thang && !moi.exam_date && moi.mon_dang_ky === JSON.stringify(BA_MON), `${loai}: lộ trình mới ${JSON.stringify(moi)}`);
+        xoaNho();
+        students.hoanTacQuayLai(P.admin, a.sid);
+        assert(get('SELECT COUNT(*) n FROM learning_cycles WHERE student_id = ?', a.sid).n === n && JSON.stringify(lichMon(a.cy)) === JSON.stringify(truoc), `${loai} Hoàn tác: còn lộ trình mới / lộ trình cũ đổi`);
+      });
+      if (e) loi.push(`${loai}: ${e.message}`);
+    }
+    const e2 = cuon(() => {
+      students.setStudentStatus(P.admin, a.sid, 'inactive', addDays(TODAY, -7), 'N224 ⑧');
+      xoaNho();
+      thv.quayLaiHoc(P.admin, a.sid, { cach: 'lo_trinh_moi', date: TODAY, route: 'KHAC', routeTen: 'Luyện Speaking 1–1' });
+      const moi = lichMon(cuoiCua(a.sid));
+      assert(moi.route === 'KHAC' && moi.route_ten === 'Luyện Speaking 1–1' && moi.exam_month === truoc.exam_month && moi.mon_dang_ky === truoc.mon_dang_ky, `Khác, không Thi tiếp: ${JSON.stringify(moi)}`);
+    });
+    if (e2) loi.push(`Khác: ${e2.message}`);
+    assert(loi.length === 0, loi.join(' · '));
+  }));
+
+  check('N224-22 · ⑧ kiểm dữ liệu vào quay-lai: Thi tiếp trước hôm nay / sai dạng, môn rỗng, lộ trình lạ, Khác thiếu Tên → 400, không đổi gì', () => thu(() => {
+    const [a] = emFt(1);
+    students.setStudentStatus(P.admin, a.sid, 'inactive', addDays(TODAY, -7), 'N224 ⑧');
+    xoaNho();
+    const sai: [string, Record<string, unknown>][] = [
+      ['thi quá khứ', { cach: 'hoc_tiep', thiTiep: addDays(TODAY, -1) }], ['thi sai dạng', { cach: 'hoc_tiep', thiTiep: '2027-13' }],
+      ['môn rỗng', { cach: 'hoc_tiep', monDangKy: [] }], ['môn lạ', { cach: 'lo_trinh_moi', monDangKy: ['bơi'] }],
+      ['lộ trình lạ', { cach: 'lo_trinh_moi', route: 'LT9' }], ['Khác thiếu Tên', { cach: 'lo_trinh_moi', route: 'KHAC', routeTen: '  ' }],
+    ];
+    const lech = sai.flatMap(([ten, o]) => { const e = cuon(() => thv.quayLaiHoc(P.admin, a.sid, { date: TODAY, ...o })); return e?.status === 400 ? [] : [`${ten}: ${e?.status ?? 'chạy được'} ${e?.message ?? ''}`]; });
+    assert(lech.length === 0 && hs(a.sid).status === 'inactive', lech.join(' · '));
+  }));
 }

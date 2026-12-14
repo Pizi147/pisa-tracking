@@ -319,7 +319,8 @@ export async function runPrLuiBTests(t: YThucTestKit) {
     assert(!doc('web/src/modules/students/StudentManagePanel.tsx').includes('function HocLaiPanel'), 'panel Học lại cũ phải bỏ');
     const q = doc('web/src/modules/students/QuayLaiHoc.tsx');
     assert(!q.includes('HocLaiPanel') && !q.includes('/hoc-lai'), 'hộp Quay lại học không còn gọi đường Học lại cũ');
-    for (const chu of ["hoc_tiep: 'Học tiếp'", "lo_trinh_moi: 'Lộ trình mới'", '<ChonLop', '/quay-lai`, { cach', '/hoan-tac-quay-lai`']) assert(q.includes(chu), `QuayLaiHoc thiếu "${chu}"`);
+    for (const chu of ["hoc_tiep: 'Học tiếp'", "lo_trinh_moi: 'Lộ trình mới'", '<ChonLop', '/hoan-tac-quay-lai`']) assert(q.includes(chu), `QuayLaiHoc thiếu "${chu}"`);
+    assert(/\/quay-lai`, \{\s*cach/.test(q), 'QuayLaiHoc phải POST quay-lai kèm cach');
   });
   check('LUIb-16 · web: chia lô bằng LO_HANG_LOAT_EM, gom ok/failed, dừng khi một lô ném lỗi và ghi "chưa lưu" cho phần còn lại; Hoàn tác gọi việc ngược', () => {
     const h = doc('web/src/modules/students/hangLoatEm.ts');
