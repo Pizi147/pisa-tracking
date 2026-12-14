@@ -176,7 +176,7 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
     const L = lop(); const { sid } = em(L);
     students.setStudentStatus(QL, sid, 'inactive', t.addDays(TODAY, -7));
     const tt = thv.thongTinQuayLai(QL, sid);
-    assert(tt.huong === 'lop-cu' && tt.lopCu.id === L, JSON.stringify(tt));
+    assert(tt.hocTiep.duoc && tt.loTrinhMoi.duoc && !tt.chonLop && !tt.cycleId && tt.lopCu.id === L, JSON.stringify(tt));   // N224 ⑥: hai cách
     thv.quayLaiHoc(QL, sid, {});
     assert(hs(sid).status === 'active' && hs(sid).archived_at === null && get(`SELECT status FROM enrollments WHERE student_id = ?`, sid).status === 'active', 'đang học lại');
     assert(get(`SELECT COUNT(*) n FROM journey_events WHERE student_id = ? AND event_type = 'resume'`, sid).n === 1, 'mốc resume');
@@ -190,7 +190,7 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
     conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(TODAY, L);
     const L2 = lop();
     const tt = thv.thongTinQuayLai(QL, sid);
-    assert(tt.huong === 'chon-lop' && tt.lopCu.daKetThuc && tt.goiYId !== null, JSON.stringify({ ...tt, lop: tt.lop.length }));
+    assert(tt.chonLop && tt.lopCu.daKetThuc && tt.goiYId !== null, JSON.stringify({ ...tt, lop: tt.lop.length }));
     const goiY = tt.lop.find((l: any) => l.id === tt.goiYId);
     assert(goiY.chiNhanhId === MB && goiY.ft && !tt.lop.some((l: any) => l.id === L), 'gợi ý cùng chi nhánh, FT, không lớp cũ');
     const TVV = nguoi('consultant', ['MB']);
@@ -206,12 +206,13 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
     conn.prepare(`UPDATE learning_cycles SET thi_that_l = 7, thi_that_r = 7, thi_that_w = 6.5, thi_that_s = 6.5, thi_that_ngay = ? WHERE id IN (?, ?)`).run(t.addDays(TODAY, -3), a.cy, b.cy);
     bt.chonBuocTiep(QL, a.cy, { chon: 'tam_dung' });
     const ta = thv.thongTinQuayLai(QL, a.sid);
-    assert(ta.huong === 'lo-trinh-moi' && ta.cycleId === a.cy, JSON.stringify(ta));
+    assert(ta.cycleId === a.cy && ta.duoc, JSON.stringify(ta));
     bt.chonBuocTiep(QL, b.cy, { chon: 'ket_thuc' });
     const tb = thv.thongTinQuayLai(QL, b.sid);
-    assert(hs(b.sid).archived_at && tb.huong === 'lo-trinh-moi' && tb.cycleId === b.cy, JSON.stringify(tb));
+    assert(hs(b.sid).archived_at && tb.cycleId === b.cy, JSON.stringify(tb));
     students.setStudentStatus(QL, c.sid, 'finished', TODAY, 'Thôi');
-    assert(thv.thongTinQuayLai(QL, c.sid).huong === 'hoc-lai', 'kết thúc giữa khoá → Học lại');
+    const tc = thv.thongTinQuayLai(QL, c.sid);
+    assert(!tc.cycleId && tc.hocTiep.duoc && tc.loTrinhMoi.duoc, 'kết thúc giữa khoá → hộp hai cách (N224 ⑥: Học lại gộp vào)');
   }));
 
   check('SV-6 · hàng loạt "tam-dung": 3 HV, 1 HV có lệnh chuyển lớp chờ → RKC-5b: hỏi "huỷ 1 quyết định" rồi lưu cả 3; Hoàn tác hàng loạt trả lại quyết định', () => thu(() => {

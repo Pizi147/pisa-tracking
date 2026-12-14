@@ -62,24 +62,27 @@ export async function runPrN224Tests(t: { check: any; assert: any; conn: any; P:
           const q = lopHocCua(p, a.sid, null).quyen as any;
           const tt = thv.thongTinQuayLai(p, a.sid);
           const xt = (viec: string) => { try { return !hl.xemTruoc(p, { viec, studentIds: [a.sid] }).rows[0].lyDoBo; } catch (e: any) { if (e.status !== 403) throw e; return false; } };
-          /* Hàm ghi một em. */
-          const quayLai = duoc(() => loai === 'TD' ? thv.quayLaiHoc(p, a.sid, {}) : students.hocLai(p, a.sid, { moLaiLop: true }));
+          /* Hàm ghi một em — N224 ⑥: Quay lại học hai cách, như nhau với em TD / KT. */
+          const quayLai = duoc(() => thv.quayLaiHoc(p, a.sid, { cach: 'hoc_tiep' }));
+          const ltm = duoc(() => thv.quayLaiHoc(p, a.sid, { cach: 'lo_trinh_moi' }));
           const doiTt = duoc(() => students.setStudentStatus(p, a.sid, loai === 'TD' ? 'finished' : 'inactive', TODAY, 'N224'));
           const sua = duoc(() => students.updateStudent(p, a.sid, { fullName: `Thử N224 ${ten}` }));
           const cap: [string, boolean | undefined, boolean][] = [
-            ['Lưu trữ › Quay lại học', dong?.coTheQuayLai, quayLai], ['GET quay-lai duoc', tt.duoc, quayLai],
-            ['⋮ hồ sơ Quay lại / Học lại', loai === 'TD' ? q.quayLai : q.hocLai, quayLai],
+            ['Lưu trữ › Quay lại học', dong?.coTheQuayLai, quayLai || ltm], ['GET quay-lai duoc', tt.duoc, quayLai || ltm],
+            ['GET quay-lai Học tiếp', tt.hocTiep.duoc, quayLai], ['GET quay-lai Lộ trình mới', tt.loTrinhMoi.duoc, ltm],
+            ['⋮ hồ sơ Quay lại học', q.quayLai, quayLai || ltm],
             ['Lưu trữ › TD ↔ KT', dong?.coTheDoiTrangThai, doiTt], ['⋮ hồ sơ TD ↔ KT', loai === 'TD' ? q.ketThuc : q.tamDung, doiTt],
             ['Lưu trữ › Sửa thông tin', dong?.coTheSuaThongTin, sua],
-            ['hàng loạt', xt(loai === 'TD' ? 'ket-thuc' : 'hoc-lai'), loai === 'TD' ? doiTt : quayLai],
+            /* Hàng loạt 'hoc-lai' (API cũ, web không bày) = Lộ trình mới của nhóm xử lý; Lưu trữ làm loạt = POST một em (`quayLaiLo`). */
+            ['hàng loạt', xt(loai === 'TD' ? 'ket-thuc' : 'hoc-lai'), loai === 'TD' ? doiTt : ltm],
           ];
           for (const [co, flag, ham] of cap) if (flag !== undefined && flag !== ham) lech.push(`${ten}/${loai}/${co}: cờ ${flag} · hàm ${ham}`);
           if (NHOM.includes(ten)) {
             if (!dong) lech.push(`${ten}/${loai}: không thấy em ở Lưu trữ`);
-            if (!quayLai || !doiTt || !sua) lech.push(`${ten}/${loai}: nhóm xử lý thiếu quyền (quay lại ${quayLai} · đổi ${doiTt} · sửa ${sua})`);
+            if (!quayLai || !ltm || !doiTt || !sua) lech.push(`${ten}/${loai}: nhóm xử lý thiếu quyền (học tiếp ${quayLai} · lộ trình mới ${ltm} · đổi ${doiTt} · sửa ${sua})`);
             /* Hoàn tác — về đúng trạng thái trước. */
             const e1 = cuon(() => {
-              if (loai === 'TD') { thv.quayLaiHoc(p, a.sid, {}); students.hoanTacQuayLai(p, a.sid); } else { students.hocLai(p, a.sid, { moLaiLop: true }); students.hoanTacHocLai(p, a.sid); }
+              thv.quayLaiHoc(p, a.sid, { cach: 'hoc_tiep' }); students.hoanTacQuayLai(p, a.sid);
               assert(hs(a.sid).status === (loai === 'TD' ? 'inactive' : 'finished') && !!hs(a.sid).archived_at, `${ten}/${loai}: Hoàn tác Quay lại học`);
               students.setStudentStatus(p, a.sid, loai === 'TD' ? 'finished' : 'inactive', TODAY, 'N224');
               if (loai === 'TD') students.hoanTacKetThuc(p, a.sid); else students.hoanTacTamDung(p, a.sid);
@@ -87,11 +90,15 @@ export async function runPrN224Tests(t: { check: any; assert: any; conn: any; P:
             });
             if (e1) lech.push(`${ten}/${loai} Hoàn tác: ${e1.message}`);
           } else if (loai === 'TD') {
-            /* GVCN (`student.edit` lớp em): em TD — về lớp cũ + Kết thúc được; lệch 10: Hoàn tác Kết thúc của chính lần đó được. */
-            if (!quayLai || !doiTt) lech.push(`GVCN/TD: mất quyền cũ (quay lại ${quayLai} · kết thúc ${doiTt})`);
-            const e2 = cuon(() => { students.setStudentStatus(p, a.sid, 'finished', TODAY, 'N224'); students.hoanTacKetThuc(p, a.sid); assert(hs(a.sid).status === 'inactive', 'GVCN hoàn tác KT'); });
-            if (e2) lech.push(`GVCN/TD Hoàn tác Kết thúc: ${e2.message}`);
-          } else if (quayLai) lech.push('GVCN/KT: Học lại được (phải chỉ nhóm xử lý)');
+            /* GVCN (`student.edit` lớp em — em TD còn ghi danh tạm dừng ở lớp): Học tiếp về lớp cũ + Kết thúc được; Lộ trình mới chỉ nhóm xử lý.
+               Lệch 10: Hoàn tác của chính lần đó được. */
+            if (!quayLai || !doiTt) lech.push(`GVCN/TD: mất quyền (học tiếp ${quayLai} · kết thúc ${doiTt})`);
+            if (ltm) lech.push('GVCN/TD: Lộ trình mới được (phải chỉ nhóm xử lý)');
+            const e2 = cuon(() => { thv.quayLaiHoc(p, a.sid, { cach: 'hoc_tiep' }); students.hoanTacQuayLai(p, a.sid); assert(hs(a.sid).status === 'inactive' && !!hs(a.sid).archived_at, 'GVCN hoàn tác Học tiếp'); });
+            if (e2) lech.push(`GVCN/TD Hoàn tác Học tiếp: ${e2.message}`);
+            const e3 = cuon(() => { students.setStudentStatus(p, a.sid, 'finished', TODAY, 'N224'); students.hoanTacKetThuc(p, a.sid); assert(hs(a.sid).status === 'inactive', 'GVCN hoàn tác KT'); });
+            if (e3) lech.push(`GVCN/TD Hoàn tác Kết thúc: ${e3.message}`);
+          } else if (quayLai || ltm || doiTt) lech.push('GVCN/KT: em đã rời lớp (ghi danh xong) — ngoài phạm vi GV, chỉ nhóm xử lý'); /* [XM] N224 ⑥: phạm vi GV theo lớp, không đổi */
         });
       }
     }
@@ -167,7 +174,8 @@ export async function runPrN224Tests(t: { check: any; assert: any; conn: any; P:
     for (const ten of ['TVV', 'CX', 'Admin', 'GVCN']) {
       const tt = thv.thongTinQuayLai(vai[ten], a.sid);
       const post = duoc(() => bt.chonBuocTiep(vai[ten], a.cy, { chon: 'lo_trinh_moi', batDau: 'ngay' }));
-      assert(tt.huong === 'lo-trinh-moi' && tt.duoc === post && post === (ten !== 'GVCN'), `${ten}: ${JSON.stringify([tt.huong, tt.duoc, post])}`);
+      assert(tt.cycleId === a.cy && tt.duoc === post && tt.loTrinhMoi.duoc === post && post === (ten !== 'GVCN'), `${ten}: ${JSON.stringify([tt.cycleId, tt.duoc, post])}`);
+      assert(cuon(() => thv.quayLaiHoc(vai[ten], a.sid, { cach: 'lo_trinh_moi' }))?.status === 400, `${ten}: POST quay-lai khi có Bước tiếp phải 400 (chỉ đường panel)`);
       if (!tt.duoc) assert(!!tt.lyDo, `${ten}: thiếu lý do`);
     }
   }));
@@ -190,5 +198,64 @@ export async function runPrN224Tests(t: { check: any; assert: any; conn: any; P:
         if (loai === 'TD') assert(co === (ten !== 'GVCN'), `${ten}/TD: ${co}`);
       }
     }
+  }));
+
+  check('N224-7 · ⑥ Quay lại học hai cách × (TD, KT): Học tiếp mở lại lộ trình dở, MT chưa thi dời theo tuần nghỉ, giữ bậc; Lộ trình mới reset bậc; Hoàn tác về đúng trạng thái trước', () => thu(() => {
+    /* Em FT có ô MT chưa thi sắp tới (như N198 ⑧) — đủ để thấy MT xếp tiếp từ tuần quay lại. */
+    const k = get(`SELECT k.id, p.week_start, a.student_id sid, cy.id cy FROM attempt_skills k JOIN assessment_attempts a ON a.id = k.attempt_id JOIN report_periods p ON p.id = k.planned_period_id
+      JOIN learning_cycles cy ON cy.id = a.cycle_id AND cy.route IS NOT NULL AND cy.status = 'active' JOIN students s ON s.id = a.student_id AND s.status = 'active' AND s.archived_at IS NULL
+      WHERE a.kind = 'mock' AND a.status = 'planned' AND k.required = 1 AND k.sit_status = 'scheduled' AND p.week_start > ?
+        AND NOT EXISTS (SELECT 1 FROM assessment_scores x WHERE x.attempt_id = a.id AND x.skill = k.skill) ORDER BY k.id LIMIT 1`, TODAY);
+    assert(k, 'seed thiếu em có ô MT sắp tới');
+    const tuan = () => get('SELECT p.week_start w FROM attempt_skills k JOIN report_periods p ON p.id = k.planned_period_id WHERE k.id = ?', k.id).w;
+    const dangChay = () => get(`SELECT id, reset_bac_y_thuc r FROM learning_cycles WHERE student_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1`, k.sid);
+    const soLoTrinh = () => get('SELECT COUNT(*) n FROM learning_cycles WHERE student_id = ?', k.sid).n;
+    const dung = addDays(TODAY, -14);
+    const loi: string[] = [];
+    for (const loai of ['TD', 'KT'] as const) {
+      for (const cach of ['hoc_tiep', 'lo_trinh_moi'] as const) {
+        const e = cuon(() => {
+          students.setStudentStatus(P.admin, k.sid, loai === 'TD' ? 'inactive' : 'finished', dung, 'N224 ⑥');
+          const truoc = { st: hs(k.sid).status, n: soLoTrinh(), w: tuan() };
+          xoaNho();
+          const tt = thv.thongTinQuayLai(P.admin, k.sid);
+          assert(tt.hocTiep.duoc && tt.loTrinhMoi.duoc && !tt.cycleId && tt.tamDung === (loai === 'TD'), `${loai}: hai cách phải mở ${JSON.stringify([tt.hocTiep, tt.loTrinhMoi, tt.cycleId, tt.tamDung])}`);
+          thv.quayLaiHoc(P.admin, k.sid, { cach, date: TODAY });
+          const cy = dangChay();
+          assert(hs(k.sid).status === 'active' && !hs(k.sid).archived_at, `${loai}/${cach}: phải đang học`);
+          if (cach === 'hoc_tiep') {
+            assert(cy?.id === k.cy && !cy.r && soLoTrinh() === truoc.n, `${loai}/Học tiếp: lộ trình dở mở lại, giữ bậc ${JSON.stringify(cy)}`);
+            assert(tuan() === addDays(k.week_start, 14), `${loai}/Học tiếp: ô MT ${k.week_start} → ${tuan()} (phải dời 2 tuần)`);
+          } else assert(cy && cy.id !== k.cy && cy.r === 1 && soLoTrinh() === truoc.n + 1, `${loai}/Lộ trình mới: lộ trình mới reset bậc ${JSON.stringify(cy)}`);
+          xoaNho();
+          students.hoanTacQuayLai(P.admin, k.sid);
+          assert(hs(k.sid).status === truoc.st && !!hs(k.sid).archived_at && soLoTrinh() === truoc.n && tuan() === truoc.w, `${loai}/${cach} Hoàn tác: ${JSON.stringify([hs(k.sid), soLoTrinh(), tuan(), truoc])}`);
+        });
+        if (e) loi.push(`${loai}/${cach}: ${e.message}`);
+      }
+    }
+    assert(loi.length === 0, loi.join(' · '));
+  }));
+
+  check('N224-8 · ⑥ em Tạm dừng ở lớp ĐÃ kết thúc: Lộ trình mới (chọn lớp) rồi Hoàn tác — lớp cũ vẫn kết thúc, em về Tạm dừng; Học tiếp (chọn lớp) không có Hoàn tác (tamDung + chonLop)', () => thu(() => {
+    /* Em đang học, một ghi danh, lớp còn lớp khác cùng chi nhánh đang chạy để chọn. */
+    const e = get(`SELECT s.id sid, e.class_id lop, c.branch_id br FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN classes c ON c.id = e.class_id AND c.status = 'active'
+      WHERE s.status = 'active' AND s.archived_at IS NULL AND (SELECT COUNT(*) FROM enrollments x WHERE x.student_id = s.id) = 1
+        AND EXISTS (SELECT 1 FROM classes d WHERE d.branch_id = c.branch_id AND d.status = 'active' AND d.id <> c.id) ORDER BY s.id LIMIT 1`);
+    assert(e, 'seed thiếu em phù hợp');
+    students.setStudentStatus(P.admin, e.sid, 'inactive', addDays(TODAY, -14), 'N224-8');
+    conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(addDays(TODAY, -7), e.lop);
+    xoaNho();
+    const tt = thv.thongTinQuayLai(P.admin, e.sid);
+    assert(tt.tamDung === true && tt.chonLop === true && tt.lop.length > 0, `GET: ${JSON.stringify([tt.tamDung, tt.chonLop, tt.lop.length])}`);
+    const lopMoiId = tt.goiYId ?? tt.lop[0].id;
+    thv.quayLaiHoc(P.admin, e.sid, { cach: 'lo_trinh_moi', lopMoiId, date: TODAY });
+    assert(hs(e.sid).status === 'active', 'Lộ trình mới: phải đang học');
+    xoaNho();
+    students.hoanTacQuayLai(P.admin, e.sid);
+    const lop = get('SELECT status FROM classes WHERE id = ?', e.lop).status;
+    assert(lop === 'finished' && hs(e.sid).status === 'inactive', `Hoàn tác: lớp cũ ${lop} (phải finished), em ${hs(e.sid).status}`);
+    xoaNho();
+    assert(thv.thongTinQuayLai(P.admin, e.sid).chonLop === true, 'sau Hoàn tác vẫn phải chọn lớp');
   }));
 }

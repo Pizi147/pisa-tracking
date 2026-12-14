@@ -509,7 +509,8 @@ function batDauBangHocLai(q: Principal, c: any, o: { date: string; lopMoiId: num
   /* Về lớp cũ: lộ trình đã thi KHÔNG chạy tiếp → đóng hẳn trước, `hocLai` thấy không còn lộ trình để chạy tiếp thì mở lộ trình mới ở lớp cũ. */
   if (!o.lopMoiId) ghi.dongHan = conn.prepare(`UPDATE learning_cycles SET status = 'completed' WHERE id = ? AND status = 'abandoned'`).run(c.id).changes > 0;
   /* P7 (E2): Lộ trình mới "Giữ lớp" khi lớp cũ đã kết thúc → máy chủ tự mở lại lớp (web không phải gửi `moLaiLop`). */
-  hocLai(q, c.student_id, { date: o.date, lyDo: o.lyDo ?? LY_DO_MOI, moLaiLop: o.moLaiLop === true || !!ghi.loTrinhMoi, lopMoiId: o.lopMoiId, mucTieu: o.mucTieu ?? null, thangThi: o.thangThi ?? null, sauThi: ghi.loTrinhMoi ?? null, taoViec: o.taoViec });
+  hocLai(q, c.student_id, { date: o.date, lyDo: o.lyDo ?? LY_DO_MOI, moLaiLop: o.moLaiLop === true || !!ghi.loTrinhMoi, lopMoiId: o.lopMoiId, mucTieu: o.mucTieu ?? null, thangThi: o.thangThi ?? null, sauThi: ghi.loTrinhMoi ?? null, taoViec: o.taoViec,
+    resetBac: !!ghi.tuLuuTru });   // N224 ⑥: em ở Lưu trữ lúc chọn — Bước tiếp › Lộ trình mới là Quay lại học › Lộ trình mới: reset bậc vi phạm (đang học: giữ, N36)
 }
 
 /** "Hướng tiếp" của bản chụp mới nhất theo lựa chọn (một nguồn cho Tổng kết, Các lộ trình, Tổng kết lớp); nhớ hướng cũ để hoàn tác. Chưa có bản chụp (hẹn chưa bắt đầu) → không làm gì. */

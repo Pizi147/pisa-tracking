@@ -105,7 +105,6 @@ export default function StudentDetailPage() {
   /* GD-7 (③ K8a): 375 mở Case bằng Ngăn Case toàn màn, không bung trong cột. */
   const dienThoai = useDienThoai();
   const [viecQuanLy, setViecQuanLy] = useState<ViecQuanLy | null>(null);
-  const [quayLaiBt, setQuayLaiBt] = useState(false);   // OV-13m: Quay lại học sau Tạm dừng sau thi = panel Bước tiếp mở sẵn Lộ trình mới
   /* OV-10b (mockup vai mục 3): TVV / CX / Admin — nút việc của vai hiện thẳng (không ⋯), khối Đang xử lý. QL / GV không đổi. */
   const [planOpen, setPlanOpen] = useState(false);
   const dongPlan = () => {
@@ -382,8 +381,8 @@ export default function StudentDetailPage() {
 
       {/* PR-VAI-b (T65, mockup 24 D1): dải vàng Tạm dừng — đọc TRƯỚC bốn ô vì nó đổi nghĩa mọi con số bên dưới. */}
       <DaiTamDung tamDung={data.dauHoSo.thongTin.tamDung}
-        onQuayLai={data.status !== 'inactive' ? undefined : tamDungSauThi ? () => setQuayLaiBt(true)   // N224 lệch 7: em Tạm dừng luôn ở Lưu trữ — bỏ điều kiện `chiXem` làm nút chết
-          : data.lopHoc?.quyen?.quayLai ? () => setViecQuanLy('quay-lai') : undefined} />
+        /* N224 lệch 7 + ⑥: em Tạm dừng luôn ở Lưu trữ; mọi em một hộp Quay lại học (hai cách) — Tạm dừng sau thi: hộp chọn cách rồi panel Bước tiếp. */
+        onQuayLai={data.status === 'inactive' && (tamDungSauThi || data.lopHoc?.quyen?.quayLai) ? () => setViecQuanLy('quay-lai') : undefined} />
 
       {/* PR-CT (mockup 20 — E): dải Sắp chuyển / Đã chuyển ngay dưới dòng thông tin đầu trang; nút theo vai do máy chủ quyết. */}
       <DaiHocVienChuyen dai={data.dai ?? null} homNay={homNay}
@@ -549,10 +548,9 @@ export default function StudentDetailPage() {
 
       {p.banGiao != null && <BanGiaoPanel docLenh={p.banGiao} onClose={() => xoaThamSo('ban-giao')} onDone={() => {}} />}
       {p.tongKet != null && <NganTongKet cycleId={p.tongKet} onClose={() => xoaThamSo('tong-ket')} onDoi={reload} />}
-      {(p.buocTiep != null || quayLaiBt) && (
-        <PanelBuocTiep cycleId={p.buocTiep ?? bt!.cycleId} hocVien={{ id: data.id, ten: data.fullName }} lop={lopTruocSau?.code ?? null}
-          chonSan={quayLaiBt ? 'lo_trinh_moi' : undefined} onDone={reload}
-          onClose={() => { setQuayLaiBt(false); if (p.buocTiep != null) xoaThamSo('buoc-tiep'); }} />
+      {p.buocTiep != null && (
+        <PanelBuocTiep cycleId={p.buocTiep} hocVien={{ id: data.id, ten: data.fullName }} lop={lopTruocSau?.code ?? null}
+          onDone={reload} onClose={() => xoaThamSo('buoc-tiep')} />
       )}
 
       <StudentManagePanel

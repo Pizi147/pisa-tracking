@@ -7,8 +7,6 @@ import { useToast } from '../../ui/Toast.tsx';
 import { Khoi, KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { thongTinEmCua } from './thongTinEm.ts';
-import { ChonLop } from '../../ui/ChonLop.tsx';
-import { ChonNgayGan } from '../../ui/ChonNgay.tsx';
 import {
   NHAN_VIEC_QUAN_LY, mucQuanLyHocVien, coTheTamDungKetThuc, type LopHocQuyen, type ViecQuanLy, dsLoi, docEmail,
   cauMtSeDoi, tuanLich, GIAI_THICH_KCK, chuTargetKck, tachKck, roundToHalf, bandWriting, type NguoiChon, duongLoTrinhLop,
@@ -16,7 +14,6 @@ import {
 } from '@shared/domain/index.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { hoanTacHangLoat } from './hangLoatEm.ts';
 import { HopTamDungKetThuc, KhoiKhiLuu } from './HopTamDungKetThuc.tsx';
 import { NutMon } from '../../ui/NutMon.tsx';
 import { QuayLaiTuMenu } from './QuayLaiHoc.tsx';
@@ -150,119 +147,6 @@ export function SuaThongTinMotEm({ viec = 'info', studentId, studentName, lop, o
 // ==================================================================== các panel
 
 type ChungViec = { studentId: number; studentName: string; lop?: string | null; onClose: () => void; onDone: () => void };
-
-type LopDich = { id: number; code: string; ft: boolean; ma: string | null; route: string | null; tenChuongTrinh: string | null; tuan: string | null; gvcn: string | null; siSo?: number };
-type DuLieuHocLai = { conHoc?: boolean; lopCu: { id: number; code: string; daKetThuc: boolean; ft: boolean } | null; loTrinh: { chayTiep: boolean; ten: string | null; target: string }; chiNhanh: { id: number; name: string }[]; lop: LopDich[] };
-
-/**
- * HỌC LẠI (PR-LUI-b, chủ sản phẩm 06/10) — đường lui của Kết thúc học, chỉ Quản lý / Quản trị. CHỌN ĐÍCH: `Về lớp cũ` (lộ trình cũ chạy tiếp; lớp cũ đã kết thúc thì
- * mở lại cùng lúc) hoặc `Sang lớp mới` (chọn lớp đang học, mở lộ trình mới, lộ trình cũ giữ ở Hành trình; sang Fast Track từ lớp thường phải có Target).
- * Lý do tuỳ chọn. Hoàn tác = `hoan-tac-hoc-lai` (máy chủ trả học viên về đúng trạng thái sau Kết thúc học; lộ trình mới đã có dữ liệu thì từ chối kèm câu rõ).
- * (OV-13m: Bước tiếp sau thi có panel riêng — `PanelBuocTiep`.)
- */
-export function HocLaiPanel({ studentId, studentName, lop, onClose, onDone }: ChungViec) {
-  const toast = useToast();
-  const lf = useLoiForm();
-  const { data, error, reload } = useApi<DuLieuHocLai>(`/students/${studentId}/hoc-lai/lop-dich`, [studentId]);
-  const tieuDe = NHAN_VIEC['quay-lai'];   // P7: Học lại cũ = "Quay lại học" (một tên mọi nơi)
-  const [dich, setDich] = useState<'cu' | 'moi'>('cu');
-  const [lopMoiId, setLopMoiId] = useState<number | ''>('');
-  const [targetGo, setTargetGo] = useState<string | null>(null);   // null = chưa gõ → dùng Target cũ khi FT → FT
-  const [kckGo, setKckGo] = useState<boolean | null>(null);   // OV-9: dấu KCK riêng — null = theo lộ trình cũ
-  const [thi, setThi] = useState('');
-  const [lyDo, setLyDo] = useState('');
-  const [ngayHl, setNgayHl] = useState('');
-  const [busy, setBusy] = useState(false);
-  const lopMoi = data?.lop.find((l) => l.id === lopMoiId) ?? null;
-  const canTarget = dich === 'moi' && !!lopMoi?.ft;
-  /* FT → FT: máy chủ giữ Target cũ → điền sẵn, không bắt nhập lại; từ lớp thường lên FT mới bắt buộc. */
-  const giuTargetCu = !!data?.lopCu?.ft;
-  const tgCu = tachKck(giuTargetCu ? data?.loTrinh.target ?? '' : '');
-  const target = targetGo ?? String(tgCu.so ?? '');
-  const kck = kckGo ?? tgCu.kck;
-  const setTarget = (v: string) => setTargetGo(v);
-  const loi = dsLoi([...(dich === 'moi' ? [{ khoa: 'lop', nhan: t('Lớp'), toiThieu: 1 }] : [])], { lop: lopMoiId === '' ? '' : String(lopMoiId) });
-  if (canTarget && !giuTargetCu && !target.trim() && !kck) loi.push({ khoa: 'target', nhan: 'Target', lyDo: t('Lên FT cần Target (hoặc tích KCK)') });
-  /* Tên lộ trình đúng như hồ sơ gọi: lớp FT = LT1 / RF…, lớp thường = chương trình (FOU…). */
-  const tenLoTrinhMoi = lopMoi ? (lopMoi.ft ? lopMoi.route : lopMoi.ma) : null;
-  /* RKC: em chưa có lớp cũ → chỉ còn "Sang lớp mới" (máy chủ xếp lớp lần đầu), không chặn cả panel. */
-  const coLopCu = !!data?.lopCu;
-  useEffect(() => { if (data && !data.lopCu) setDich('moi'); }, [data]);
-
-  const luu = async () => {
-    lf.bam();
-    if (loi.length) return;
-    setBusy(true);
-    try {
-      const than = {
-        date: ngayHl || undefined, lyDo: lyDo.trim() || undefined, moLaiLop: true,
-        ...(dich === 'moi' ? { lopMoiId, mucTieu: canTarget && (target.trim() || kck) ? chuTargetKck(target.trim().replace(',', '.') || null, kck) : undefined, thangThi: thi || undefined } : {}),
-      };
-      await api.post(`/students/${studentId}/hoc-lai`, than);
-      for (const k of ['/students', '/classes', '/hoc-vien-lop', '/cases']) invalidate(k);
-      invalidateGop('/my-work');   // PTA 30/11: việc hồ sơ tính lúc đọc — sửa xong thì badge / Công việc hết việc đó, không chờ 5 phút
-      toast.hoanTac(`${t('Đã cho {ten} quay lại học', { ten: studentName })}${lopMoi ? ` · ${lopMoi.code}` : ''}`, async () => {
-        const r = await hoanTacHangLoat('hoc-lai', [studentId]);
-        for (const k of ['/students', '/classes', '/hoc-vien-lop', '/cases']) invalidate(k);
-        invalidateGop('/my-work');
-        if (r.failed.length) { toast.push('error', dichChu(r.failed[0].message)); return; }
-        toast.push('ok', t('Đã hoàn tác'));
-        onDone();
-      }, { key: `hoc-lai:${studentId}` });
-      onDone();
-    } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
-  };
-
-  return (
-    <KhungPanel tieuDe={tieuDe} hocVien={studentName} lop={lop} onDong={onClose}
-      chan={{
-        daSua: !!lyDo.trim() || !!ngayHl || (coLopCu && dich === 'moi') || lopMoiId !== '',   // em không lớp cũ tự đặt 'moi' — chưa phải người dùng sửa
-        conThieu: lf.conThieu(loi),
-        chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={luu} disabled={busy || !data}>{tieuDe}</button>,
-      }}>
-      {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
-        : !data ? <Skeleton rows={4} /> : (
-          <Khoi tieuDe={tieuDe}>
-            <span role="group" aria-label={tieuDe} className="flex flex-wrap gap-1.5">
-              {coLopCu && <NutChon chon={dich === 'cu'} onClick={() => setDich('cu')}>{t('Về lớp cũ')}</NutChon>}
-              <NutChon chon={dich === 'moi'} onClick={() => setDich('moi')}>{t('Sang lớp mới')}</NutChon>
-            </span>
-            {dich === 'cu' ? (
-              <ul className="m-0 list-none space-y-1 p-0 text-sm text-slate-200">
-                <li>{t('Về lớp {lop}', { lop: data.lopCu?.code })}</li><li>{data.loTrinh.chayTiep ? t('Lộ trình chạy tiếp') : t('Lộ trình mới')}{data.loTrinh.ten ? ` · ${data.loTrinh.ten}` : ''}</li>{!data.conHoc && <li>{t('Ra khỏi Lưu trữ')}</li>}
-                {data.lopCu?.daKetThuc && <li className="text-soon">{t('Mở lại lớp {ds}', { ds: data.lopCu.code })}</li>}
-              </ul>
-            ) : (
-              <>
-                <Truong nhan={t('Lớp')} batBuoc loi={lf.loiCua(loi, 'lop')}>
-                  <ChonLop ariaLabel={t('Lớp')} {...lf.o(loi, 'lop')} value={lopMoiId || null} onChange={(id) => setLopMoiId(id ?? '')}
-                    ds={data.lop.filter((l) => l.id !== data.lopCu?.id).map((l) => ({ id: l.id, ma: l.code, phu: [l.ft ? 'Fast Track' : l.tenChuongTrinh, l.gvcn ? `${t('GVCN')} ${l.gvcn}` : null, l.siSo != null ? t('{n} HV', { n: l.siSo }) : null].filter(Boolean).join(' · ') }))} />
-                </Truong>
-                {canTarget && (
-                  <>
-                    <Truong nhan="Target" batBuoc={!giuTargetCu} as="div" loi={lf.loiCua(loi, 'target')}>
-                      <span className="flex flex-wrap items-center gap-3">
-                        <input className="field w-full max-w-[8rem]" inputMode="decimal" placeholder={t('Ví dụ: 6.5')} aria-label="Target" {...lf.o(loi, 'target')} value={target} onChange={(e) => setTarget(e.target.value)} />
-                        <OKck chon={kck} onChange={setKckGo} />
-                      </span>
-                    </Truong>
-                    <Truong nhan={t('Dự kiến thi')} tuyChon><ONgay kieu="ngay-hoac-thang" value={thi} goiY={t('dd/mm/yyyy hoặc mm/yyyy')} onChange={setThi} /></Truong>
-                  </>
-                )}
-                {lopMoi && (
-                  <ul className="m-0 list-none space-y-1 p-0 text-sm text-slate-200">
-                    <li>{t('Vào lớp {lop}', { lop: lopMoi.code })}</li><li>{t('Lộ trình mới')}{tenLoTrinhMoi ? ` · ${tenLoTrinhMoi}` : ''}</li><li>{t('Lộ trình cũ giữ ở Hành trình')}</li>{!data.conHoc && <li>{t('Ra khỏi Lưu trữ')}</li>}
-                  </ul>
-                )}
-              </>
-            )}
-            <Truong nhan={t('Có hiệu lực từ')}><ChonNgayGan value={ngayHl} onChange={setNgayHl} soNgay={30} chuaChon={t('Mặc định: hôm nay')} /></Truong>
-            <Truong nhan={t('Lý do')} tuyChon><input className="field w-full" maxLength={2000} value={lyDo} onChange={(e) => setLyDo(e.target.value)} /></Truong>
-          </Khoi>
-        )}
-    </KhungPanel>
-  );
-}
 
 /**
  * SỬA THÔNG TIN (PR-OV2b, mockup overhaul-2 §6): Họ tên · Ngày sinh * · Email · TVV (chọn người) · Dự kiến thi · Target · Điểm đầu vào (FT);

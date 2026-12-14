@@ -112,7 +112,7 @@ export async function runSuaRa1311Tests(t: any) {
         get: async (u: string) => {
           const id = Number(u.split('/')[2]);
           if (id === 4) throw Object.assign(new Error('Đã đóng'), { huy: true });
-          return { huong: id === 2 ? 'chon-lop' : 'lop-cu' } as any;
+          return { duoc: true, lyDo: null, cycleId: null, chonLop: id === 2, hocTiep: { duoc: true } } as any;   // N224 ⑥: hai cách, lớp cũ đã kết thúc → chọn lớp
         },
         post: async (u: string) => { const id = Number(u.split('/')[2]); daGui.push(id); if (loiPost.has(id)) throw new Error('Mất mạng'); return {}; },
       };

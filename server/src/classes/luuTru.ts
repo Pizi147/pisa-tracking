@@ -1,7 +1,7 @@
 import { db, theoLo } from '../db.ts';
 import { LOP_GAN_NHAT_ORDER } from '../yThuc/access.ts';
 import { PERMISSIONS, chuanHoaMaLop, soSanhLopLuuTru, tenRoute, type ProgrammeCode, soTenViet } from '../../../shared/domain/index.ts';
-import { boLopCu, can, classScopeSql, napTruocPhamVi, nhomXuLy, quyenTrangThai, scopeFor, type Principal } from '../permissions.ts';
+import { boLopCu, can, classScopeSql, napTruocPhamVi, quyenTrangThai, scopeFor, type Principal } from '../permissions.ts';
 
 /**
  * KHU LƯU TRỮ (PR-LT, Q16/Q22 — chủ sản phẩm 23/09) — lớp đã kết thúc · học viên đã lưu trữ,
@@ -26,7 +26,7 @@ export type HocVienLuuTru = {
   trangThai: 'tam-dung' | 'ket-thuc';
   /** Lộ trình gần nhất ("LT1" · tên lộ trình Khác) — dòng phụ "MB FT 101 · FT LT1 · từ 14/09". */
   loTrinh: string | null;
-  /** P7 · N224: một nút "Quay lại học" — em tạm dừng `quyenTrangThai`, em kết thúc `nhomXuLy` (cùng hàm máy chủ). Hướng khác lớp cũ: GET `quay-lai` trả `duoc`. */
+  /** P7 · N224 ⑥: một nút "Quay lại học" — `quyenTrangThai`, như nhau với em Tạm dừng / Kết thúc học; từng cách (Học tiếp / Lộ trình mới) GET `quay-lai` trả `duoc` + lý do. */
   coTheQuayLai: boolean;
   /** N224 lệch 8: "Tạm dừng / Kết thúc học" ở dòng Lưu trữ (`quyenTrangThai`). */
   coTheDoiTrangThai: boolean;
@@ -131,8 +131,7 @@ export function danhSachLuuTru(p: Principal, f: { branchId?: number | null; q?: 
         archivedAt: s.archived_at,
         trangThai: s.status === 'inactive' ? 'tam-dung' as const : 'ket-thuc' as const,
         loTrinh: tenRoute(s),
-        /* N224: cùng hàm máy chủ — em Tạm dừng `quyenTrangThai` (về lớp cũ; hướng khác GET `quay-lai` trả `duoc` + lý do) · em Kết thúc học `nhomXuLy` (Học lại / Lộ trình mới). */
-        coTheQuayLai: s.status === 'inactive' ? quyenTrangThai(p, s.id) : nhomXuLy(p, s.id),
+        coTheQuayLai: quyenTrangThai(p, s.id),   // N224 ⑥: như nhau với em TD / KT (cùng cờ hồ sơ)
         /* N224 lệch 8: "Tạm dừng / Kết thúc học" (Tạm dừng → Kết thúc · Kết thúc → Tạm dừng) như ⋯ hồ sơ — `setStudentStatus` kiểm `quyenTrangThai`. */
         coTheDoiTrangThai: quyenTrangThai(p, s.id),
         /* Chủ SP 30/10 (#729): GVCN ở Lưu trữ vẫn có nút (ẩn Liên hệ — QUYEN-LIEN-HE máy chủ chặn GV). SUA-LUU-TRU (07/11): cả em Kết thúc học — cùng cổng

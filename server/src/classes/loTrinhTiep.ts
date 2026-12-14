@@ -374,7 +374,7 @@ export function lopHocCua(p: Principal, studentId: number, current: any): {
   const s = dongHocVien(studentId);
   const chiXem = !!s?.archived_at;
   /* N224 (chủ SP 15/12): cờ đổi trạng thái học = ĐÚNG hàm máy chủ kiểm khi lưu — `quyenTrangThai` (Tạm dừng · Kết thúc học · Quay lại học, cả Kết thúc ↔ Tạm dừng
-     của em Lưu trữ), `nhomXuLy` (Học lại = Quay lại học của em Kết thúc học). Admin chi nhánh nay Quay lại học được (thay N143). */
+     của em Lưu trữ; ⑥ Quay lại học như nhau TD / KT). Admin chi nhánh nay Quay lại học được (thay N143). */
   const trangThai = quyenTrangThai(p, studentId);
   if (chiXem) {
     const tamDung = s?.status === 'inactive';
@@ -382,9 +382,9 @@ export function lopHocCua(p: Principal, studentId: number, current: any): {
       tiepTheo: null, chiXem: true,
       quyen: {
         ghiLoTrinhTiep: false, chuyenLop: false, deXuatChuyenLop: false, luuTru: false,
-        tamDung: !tamDung && trangThai, quayLai: tamDung && trangThai, ketThuc: tamDung && trangThai,
+        tamDung: !tamDung && trangThai, quayLai: trangThai, ketThuc: tamDung && trangThai,
         boLuuTru: !tamDung && can(p, PERMISSIONS.CYCLE_EDIT, { studentId }),
-        hocLai: !tamDung && nhomXuLy(p, studentId),
+        hocLai: trangThai,   // N224 ⑥: Quay lại học như nhau với em TD / KT — mở hộp hai cách; từng cách tắt kèm lý do theo `thongTinQuayLai`
       },
     };
   }

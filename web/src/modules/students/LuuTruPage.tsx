@@ -238,8 +238,9 @@ export default function LuuTruPage() {
       {s.coTheSuaThongTin && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0 max-sm:flex-1" onClick={() => setSuaEm(s)}>{NHAN_VIEC_QUAN_LY.info}</button>}
       {/* N224 lệch 8: đổi Tạm dừng ↔ Kết thúc học tại chỗ (hộp sẵn có, có Hoàn tác) — em Tạm dừng → Kết thúc học, em Kết thúc → Tạm dừng. */}
       {s.coTheDoiTrangThai && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0 max-sm:flex-1" onClick={() => setDoiTt(s)}>{s.trangThai === 'tam-dung' ? t('Kết thúc học') : t('Tạm dừng')}</button>}
+      {/* N224 ⑥: Tạm dừng = Kết thúc học — cùng một nút, cùng kiểu. */}
       {s.coTheQuayLai && (
-        <button type="button" className={s.trangThai === 'tam-dung' ? 'btn btn-sm btn-primary min-h-[44px] sm:min-h-0 max-sm:flex-1' : 'btn btn-sm min-h-[44px] sm:min-h-0 max-sm:flex-1'} disabled={quayLai.dangMo === s.id}
+        <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0 max-sm:flex-1" disabled={quayLai.dangMo === s.id}
           onClick={() => { dangXuLy.current = null; void quayLai.mo({ id: s.id, ten: s.fullName, lop: s.lopCuoi }); }}>{t('Quay lại học')}</button>
       )}
     </span>

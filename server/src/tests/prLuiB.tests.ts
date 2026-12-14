@@ -314,15 +314,12 @@ export async function runPrLuiBTests(t: YThucTestKit) {
   });
 
   // ---------------------------------------------------------------- Task 6, 8, 9, 10 · web (đọc nguồn)
-  check('LUIb-14 · web Học lại (hồ sơ HV): chọn đích Về lớp cũ / Sang lớp mới, Target khi sang Fast Track, Hoàn tác = hoan-tac-hoc-lai, lý do tuỳ chọn', () => {
-    const s = doc('web/src/modules/students/StudentManagePanel.tsx');
-    const hl = s.slice(s.indexOf('function HocLaiPanel'));
-    /* P7: panel Học lại cũ mở từ "Quay lại học" (QuayLaiHoc.tsx, hướng `hoc-lai` của máy chủ). */
-    assert(doc('web/src/modules/students/QuayLaiHoc.tsx').includes('<HocLaiPanel') && hl.length > 100, 'thiếu panel Học lại');
-    for (const chu of ['Về lớp cũ', 'Sang lớp mới', 'Lộ trình cũ giữ ở Hành trình']) assert(hl.includes(chu), `thiếu chữ "${chu}"`);   // RKC: không còn "Chưa có lớp để học lại" — chỉ còn Sang lớp mới
-    assert(hl.includes('/hoc-lai`') && hl.includes('/hoc-lai/lop-dich') && hl.includes('moLaiLop: true'), 'phải gọi /hoc-lai và /hoc-lai/lop-dich');
-    assert(/toast\.hoanTac\(`\$\{t\('Đã cho \{ten\} quay lại học', \{ ten: studentName \}\)\}/.test(hl) && hl.includes("hoanTacHangLoat('hoc-lai'"), 'Hoàn tác phải đi qua hoan-tac-hoc-lai');
-    assert(/<Truong nhan=\{t\('Lý do'\)\} tuyChon/.test(hl) && hl.includes('canTarget'), 'Lý do tuỳ chọn + Target khi sang FT');
+  check('LUIb-14 · web Học lại (N224 ⑥): em Kết thúc học quay lại bằng hộp Quay lại học hai cách (Học tiếp / Lộ trình mới), chọn lớp khi lớp cũ đã kết thúc, Hoàn tác = hoan-tac-quay-lai', () => {
+    /* N224 ⑥ (chủ SP 15/12): panel Học lại (Về lớp cũ / Sang lớp mới) bỏ — một hộp cho em Tạm dừng lẫn em Kết thúc học. */
+    assert(!doc('web/src/modules/students/StudentManagePanel.tsx').includes('function HocLaiPanel'), 'panel Học lại cũ phải bỏ');
+    const q = doc('web/src/modules/students/QuayLaiHoc.tsx');
+    assert(!q.includes('HocLaiPanel') && !q.includes('/hoc-lai'), 'hộp Quay lại học không còn gọi đường Học lại cũ');
+    for (const chu of ["hoc_tiep: 'Học tiếp'", "lo_trinh_moi: 'Lộ trình mới'", '<ChonLop', '/quay-lai`, { cach', '/hoan-tac-quay-lai`']) assert(q.includes(chu), `QuayLaiHoc thiếu "${chu}"`);
   });
   check('LUIb-16 · web: chia lô bằng LO_HANG_LOAT_EM, gom ok/failed, dừng khi một lô ném lỗi và ghi "chưa lưu" cho phần còn lại; Hoàn tác gọi việc ngược', () => {
     const h = doc('web/src/modules/students/hangLoatEm.ts');
@@ -487,8 +484,9 @@ export async function runPrLuiBTests(t: YThucTestKit) {
   }));
 
   check('LUIb-28 · web sau rà #213: Học lại nói tên lộ trình + sĩ số lớp + "Lên FT cần Target"; Kết thúc học một HV có Hoàn tác; Hoàn tác đi qua việc hoan-tac-*; lỗi mạng tiếng Việt', () => {
-    const sm = doc('web/src/modules/students/StudentManagePanel.tsx');
-    for (const chu of ['Lên FT cần Target', 'Lộ trình chạy tiếp', 'Lộ trình mới', 'siSo']) assert(sm.includes(chu), `StudentManagePanel thiếu "${chu}"`);
+    /* N224 ⑥: hộp Quay lại học nói rõ lộ trình (dở chạy tiếp / mới) + sĩ số lớp; Target lớp FT do máy chủ giữ / báo lỗi trong hộp. */
+    const ql = doc('web/src/modules/students/QuayLaiHoc.tsx');
+    for (const chu of ['Lộ trình dở chạy tiếp', 'Lộ trình mới từ tuần này', 'siSo']) assert(ql.includes(chu), `QuayLaiHoc thiếu "${chu}"`);
     /* P7: Kết thúc học một em ở hộp Tạm dừng / Kết thúc học — Hoàn tác đi qua hoan-tac-* (`VIEC_NGUOC`). */
     assert(doc('web/src/modules/students/HopTamDungKetThuc.tsx').includes('hoanTacHangLoat(viec'), 'Hộp Tạm dừng / Kết thúc học thiếu Hoàn tác hàng loạt');
     const hl = doc('web/src/modules/students/hangLoatEm.ts');
@@ -545,8 +543,8 @@ export async function runPrLuiBTests(t: YThucTestKit) {
     svc.setStudentStatus(P.mbManager, sid, 'finished', addDays(TODAY, -3), 'Nghỉ học');
     const hoi = svc.lopChoHocLai(P.mbManager, sid);
     assert(hoi.lopCu.ft === true && 'target' in hoi.loTrinh, JSON.stringify([hoi.lopCu, hoi.loTrinh]));
-    const sm = doc('web/src/modules/students/StudentManagePanel.tsx');
-    assert(sm.includes('lopCu?.ft') && sm.includes('loTrinh.target'), 'web phải dùng lopCu.ft + loTrinh.target');
+    /* N224 ⑥: web không hỏi Target khi quay lại — máy chủ giữ Target cũ (FT → FT). */
+    assert(!doc('web/src/modules/students/QuayLaiHoc.tsx').includes('mucTieu'), 'hộp Quay lại học không gửi Target');
   }));
 
   void doc;
