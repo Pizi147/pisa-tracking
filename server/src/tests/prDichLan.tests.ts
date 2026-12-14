@@ -70,13 +70,13 @@ export async function runPrDichLanTests(t: any) {
       const muc = [{ chu: 'Needs to check homework whether at home or in class.', studentId: hv.id }];
       gui.length = 0;
       const n0 = demNho();
-      traVe = traLo((s) => `VI ${s} سواء`);
+      traVe = traLo((s) => `Việt ${s} سواء`);
       const r = await svc.dichLo(P.admin, muc, 'vi');
       assert(r.ban[0] === muc[0].chu && r.chuaDich === 1 && gui.length === 2 && demNho() === n0, `lô lẫn: ${JSON.stringify(r)} gọi ${gui.length}`);
       gui.length = 0;
-      traVe = (than, lan) => traLo((s) => (lan === 1 ? `VI ${s} или` : `VI ${s}`))(than);
+      traVe = (than, lan) => traLo((s) => (lan === 1 ? `Việt ${s} или` : `Việt ${s}`))(than);
       const r2 = await svc.dichLo(P.admin, muc, 'vi');
-      assert(r2.ban[0] === `VI ${muc[0].chu}` && r2.chuaDich === 0 && gui[1].messages[0].content.includes('previous answer'), `gọi lại: ${JSON.stringify(r2)}`);
+      assert(r2.ban[0] === `Việt ${muc[0].chu}` && r2.chuaDich === 0 && gui[1].messages[0].content.includes('previous answer'), `gọi lại: ${JSON.stringify(r2)}`);
     });
 
     await checkAsync('LAN-5 · gốc có chữ Hàn, bản dịch giữ chữ Hàn → nhận ngay (một lần gọi), nhớ', async () => {
@@ -90,11 +90,46 @@ export async function runPrDichLanTests(t: any) {
     await checkAsync('LAN-6 · prompt hệ thống (một đoạn + lô) dặn chỉ viết bằng ngôn ngữ đích, giữ nguyên tên riêng', async () => {
       const heMotDoan = gui[0].messages[0].content as string;
       gui.length = 0;
-      traVe = traLo((s) => `VI ${s}`);
+      traVe = traLo((s) => `Việt ${s}`);
       await svc.dichLo(P.admin, [{ chu: 'Speaks clearly but needs more vocabulary for essays.', studentId: hv.id }], 'vi');
       for (const he of [heMotDoan, gui[0].messages[0].content as string]) {
         assert(/only in Vietnamese/i.test(he) && /names/i.test(he), `prompt: ${he}`);
+        assert(/diacritics/i.test(he) && !/Latin letters/i.test(he), `N228: prompt vi phải bắt đủ dấu, không "Latin letters": ${he}`);
       }
+    });
+
+    check('N228-1 · thieuDau: vi ≥ 4 từ không dấu → mất dấu; có dấu / đ, câu ngắn, mã viết hoa, đích en → không', () => {
+      assert(svc.thieuDau('vi', 'Tuan dau tien cua thang hoc vien tien bo'), 'không dấu');
+      assert(!svc.thieuDau('vi', 'Tuần đầu tiên của tháng học viên tiến bộ'), 'đủ dấu');
+      assert(!svc.thieuDau('vi', 'đi hoc deu dan'), 'chỉ đ');
+      assert(!svc.thieuDau('vi', 'Case SOS MT W3 SEP [[P1]] ok'), 'mã viết hoa + chỗ giữ + 1 từ');
+      assert(!svc.thieuDau('en', 'The student made good progress this month'), 'đích en');
+    });
+
+    await checkAsync('N228-2 · dịch một đoạn sang vi: lần đầu không dấu → gọi lại (dặn giữ dấu) → nhận bản có dấu; hai lần đều không dấu → 502, không nhớ', async () => {
+      datMoTa('The student made good progress in the first week of the month.');
+      gui.length = 0;
+      traVe = (_t, lan) => traChu(lan === 1 ? 'Hoc vien tien bo tot trong tuan dau tien cua thang.' : 'Học viên tiến bộ tốt trong tuần đầu tiên của tháng.');
+      const r = await svc.dich(P.admin, yc);
+      assert(gui.length === 2 && /diacritics/.test(gui[1].messages[0].content) && r.banDich === 'Học viên tiến bộ tốt trong tuần đầu tiên của tháng.', `${gui.length} ${r.banDich}`);
+      datMoTa('Homework is often late and the student rarely reviews vocabulary.');
+      gui.length = 0;
+      const n0 = demNho();
+      traVe = () => traChu('Bai tap thuong nop muon va hoc vien it on tu vung.');
+      const e = await loiCua(() => svc.dich(P.admin, yc));
+      assert(e?.status === 502 && gui.length === 2 && demNho() === n0, `lỗi ${e?.status}, gọi ${gui.length}, nhớ ${demNho()} / ${n0}`);
+    });
+
+    await checkAsync('N228-3 · dịch lô sang vi: không dấu hai lần → bản gốc + chuaDich; đích en không dấu → nhận ngay một lần', async () => {
+      const muc = [{ chu: 'Needs to review grammar before the next mock test.', studentId: hv.id }];
+      gui.length = 0;
+      traVe = traLo(() => 'Can on ngu phap truoc bai thi thu tiep theo.');
+      const r = await svc.dichLo(P.admin, muc, 'vi');
+      assert(r.ban[0] === muc[0].chu && r.chuaDich === 1 && gui.length === 2, `lô vi: ${JSON.stringify(r)} gọi ${gui.length}`);
+      gui.length = 0;
+      traVe = traLo(() => 'Needs to review grammar before the next mock test.');
+      const r2 = await svc.dichLo(P.admin, [{ chu: 'Cần ôn ngữ pháp trước bài thi thử tiếp theo.', studentId: hv.id }], 'en');
+      assert(r2.chuaDich === 0 && gui.length === 1 && !/diacritics/.test(gui[0].messages[0].content), `lô en: ${JSON.stringify(r2)} gọi ${gui.length}`);
     });
 
     check('LAN-7 · migrate prDichLan: xoá dòng ban_dich lẫn hệ chữ khác, giữ dòng sạch; chạy lần hai không làm gì', () => {

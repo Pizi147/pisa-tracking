@@ -199,6 +199,13 @@ export function lanHeChu(goc: string, ra: string): boolean {
   return [...ra.matchAll(KHONG_LATIN)].some(([k]) => { const he = HE_CHU.find((r) => r.test(k)); return he ? !he.test(goc) : !goc.includes(k); });
 }
 
+/** N228 (chủ SP 15/12): bản đích `vi` có ≥ 4 từ chứa chữ thường mà không một ký tự có dấu nào (kể cả đ) → mất dấu. Chỗ giữ, mã viết hoa (SOS, MT, W3 SEP) không tính. */
+export function thieuDau(den: 'vi' | 'en', ra: string): boolean {
+  if (den !== 'vi') return false;
+  const tu = ra.replace(GIU_CHO, ' ').match(/[\p{L}\p{M}]*\p{Ll}[\p{L}\p{M}]*/gu) ?? [];
+  return tu.length >= 4 && !/[̀-ͯ]|đ/iu.test(ra.normalize('NFD'));
+}
+
 // ==================================================================== gọi OpenAI
 
 let fetchDich: typeof fetch = (...a) => fetch(...a);
@@ -213,7 +220,7 @@ const TRAN_TOKEN_RA = 4000;
 /* Trần chữ vào. Cột có giới hạn nhập dài nhất là mô tả Case / PA (2000, `sosAuto.ts`); nhận xét Test chưa có trần nhập ở máy chủ → 4000 đủ rộng. */
 const TRAN_CHU_DICH = 4000;
 /** Đổi prompt → tăng; cùng model + đích + chữ đã che mới dùng lại bản nhớ. */
-const PHIEN_BAN = 'p2';
+const PHIEN_BAN = 'p3';   // N228: bỏ bản nhớ vi mất dấu của p2
 const khoaNho = (model: string, den: string, che: string) => crypto.createHash('sha256').update(`${PHIEN_BAN}\n${model}\n${den}\n${che}`).digest('hex');
 /** N120: trần ký tự (đã che) mỗi lời gọi lô — ~1000 token ra, kịp trong 8 s của một lời gọi. */
 export const TRAN_LO = 1500;
@@ -222,21 +229,26 @@ export const TRAN_LO = 1500;
 const GIU_NGUYEN = 'Keep exactly as written: numbers and scores (6.5, 24/30), week codes (W3 SEP), class codes, every placeholder like [[P1]], '
   + 'and the terms Case, PA, SOS, MT, Target, KCK. Keep every negation.';
 /** DICH-LAN: chỉ viết bằng ngôn ngữ đích — chung cho prompt một đoạn và prompt lô. */
-const CHI_DICH = (den: 'vi' | 'en') => `Write the translation only in ${TEN_NGON_NGU[den]}, in Latin letters: never use a word or letter from any other language or script `
+/* N228: đích vi bắt đủ dấu ("in Latin letters" cũ làm mô hình bỏ dấu); đích en giữ nguyên câu cũ. */
+const CHI_DICH = (den: 'vi' | 'en') => `Write the translation only in ${den === 'vi'
+  ? 'Vietnamese with full Vietnamese diacritics (write "Học viên tiến bộ rõ", never "Hoc vien tien bo ro")'
+  : 'English, in Latin letters'}: never use a word or letter from any other language or script `
   + '(no Arabic, Chinese, Russian, Korean…), except text copied unchanged from the note. Keep names of people, places and products exactly as written.';
-/** Lời dặn thêm khi gọi lại vì lần trước lẫn hệ chữ khác. */
-const DAN_LAI = (den: 'vi' | 'en') => ` Your previous answer mixed in words from another language. Every word you write must be ${TEN_NGON_NGU[den]}.`;
+/** Lời dặn thêm khi gọi lại vì lần trước lẫn hệ chữ khác / mất dấu tiếng Việt. */
+const DAN_LAI = (den: 'vi' | 'en') => den === 'vi'
+  ? ' Your previous answer mixed in words from another language or dropped the Vietnamese diacritics. Every word you write must be Vietnamese, with every accent mark.'
+  : ' Your previous answer mixed in words from another language. Every word you write must be English.';
 
 /**
- * DICH-LAN: MỘT chỗ chung cho dịch một đoạn + lô — gọi, đọc (`doc` ném 502 khi sai dạng), rồi kiểm hệ chữ từng đoạn so với `vao`.
+ * DICH-LAN: MỘT chỗ chung cho dịch một đoạn + lô — gọi, đọc (`doc` ném 502 khi sai dạng), rồi kiểm hệ chữ từng đoạn so với `vao` + dấu tiếng Việt (N228, `thieuDau`).
  * Lẫn → gọi lại MỘT lần (dặn chặt; không đặt temperature — model có reasoning_effort từ chối, PTA 03/12); vẫn lẫn → 502 (người gọi giữ bản gốc, không nhớ).
  */
 async function goiKiemChu(heThong: string, noiDung: string, den: 'vi' | 'en', vao: readonly string[],
   doc: (lua: { content: string; catTran: boolean }) => string[]): Promise<string[]> {
   for (const lai of [false, true]) {
     const ra = doc(await goiMoHinh(lai ? heThong + DAN_LAI(den) : heThong, noiDung));
-    if (!ra.some((x, i) => lanHeChu(vao[i], x))) return ra;
-    console.warn('[dich] OpenAI trả chữ hệ khác');
+    if (!ra.some((x, i) => lanHeChu(vao[i], x) || thieuDau(den, x))) return ra;
+    console.warn('[dich] OpenAI trả chữ hệ khác / mất dấu');
   }
   throw new HttpError(502, LOI_GOI);
 }
