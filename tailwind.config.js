@@ -22,7 +22,8 @@ export default {
     /* PR-TB3: lớp Nhắc việc (.pu .giu .m .han .ok .khan .tra .loai .nd) trùng phủ định JS. */ '!pu', '!giu', '!m', '!han', '!ok', '!khan', '!tra', '!loai', '!nd',
     /* PR-TB3 B2: lớp `.c` (chấm dòng tin) + biến `tb` (`!tb.data`) của hộp chuông trùng phủ định JS. */ '!c', '!tb',
     /* N126 ② (KC-2): .vb.sua (ô đang sửa) · biến `link` của ô soạn trùng phủ định JS. */ '!sua', '!link',
-    /* Vi phạm bộ B: biến `tl` (trả lại) của dòng vi phạm trùng phủ định JS. */ '!tl'],   // LICH-THI-UI: .ngay (.lt-ls .ngay) trùng phủ định JS
+    /* Vi phạm bộ B: biến `tl` (trả lại) của dòng vi phạm trùng phủ định JS. */ '!tl',
+    /* N223: lớp thẻ nội dung (.nd.bo · .nd-m.lop) + biến `tron` trùng phủ định JS. */ '!bo', '!lop', '!tron'],   // LICH-THI-UI: .ngay (.lt-ls .ngay) trùng phủ định JS
   theme: {
     /*
      * NHẸ HƠN (chủ SP 22/11, thay NEN-TYPO-MAU): THANG CHỮ 12 · 13 · 14 · 16 · 20 · 26 — đặt `fontSize` (không extend) để lớp ngoài thang không sinh được.

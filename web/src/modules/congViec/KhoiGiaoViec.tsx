@@ -40,6 +40,7 @@ export type LoaiGiao = 'bao_ph' | 'phoi_hop' | 'tinh_hinh' | 'meeting' | 'tra_la
 export type LoaiKhung = 'buoc_tiep' | 'thi_that' | 'bo_sung_ho_so' | 'ban_giao' | 'ban_giao_mon' | 'ban_giao_gv' | 'chot_lo_trinh' | 'xep_lich_mt';
 type Nguoi = { id: number; ten: string | null };
 export type KhoiGv = {
+  /** N223 ⑤ (chỉ trong kết quả nút trạng thái): việc đã ở trạng thái vừa bấm — người khác vừa bấm / bấm đôi. */ daCo?: true;
   /** `van_hanh` (VH-2): việc Vận hành — thao tác đi `/mgmt-tasks` qua `thaoTac`, không qua `/giao-viec`. */
   loai: LoaiGiao | 'van_hanh'; id: number; tieuDe: string; studentId: number; mo: boolean; branchId: number | null;
   phuTrach: Nguoi[]; macDinh: Nguoi[]; duocGiao: boolean; giaoBoi: Nguoi | null; giaoLuc: string | null;
@@ -108,9 +109,9 @@ export const thaoTacChung: ThaoTacKhoi = {
 };
 /** CV-M2b · N219 A5 Q4 (`them.cung`: việc Trao đổi với PH khác của cùng em xong / mở lại cùng lần bấm). */
 export async function hoanThanhGv(g: KhoiGv, xong: boolean, them: { cung?: readonly number[] } = {}): Promise<KhoiGv> {
-  const d = await api.post<Pick<KhoiGv, 'mo' | 'hoanThanh' | 'ketQua' | 'conMo'> & Partial<Pick<KhoiGv, 'han' | 'hanChon'>> & { lichSuMoi?: KhoiGv['lichSu'] }>(`${duongGiaoViec(g.loai, g.id)}/hoan-thanh`, { xong, ...them });
+  const d = await api.post<Pick<KhoiGv, 'mo' | 'hoanThanh' | 'ketQua' | 'conMo' | 'daCo'> & Partial<Pick<KhoiGv, 'han' | 'hanChon'>> & { lichSuMoi?: KhoiGv['lichSu'] }>(`${duongGiaoViec(g.loai, g.id)}/hoan-thanh`, { xong, ...them });
   /* Bỏ hoàn thành: hạn đã qua → máy chủ dời hôm nay + 3, trả hạn mới. */
-  return { ...g, mo: d.mo, hoanThanh: d.hoanThanh, ketQua: d.ketQua, conMo: d.conMo, lichSu: [...g.lichSu, ...(d.lichSuMoi ?? [])], ...(d.han !== undefined && { han: d.han, hanChon: d.hanChon ?? null }) };
+  return { ...g, mo: d.mo, hoanThanh: d.hoanThanh, ketQua: d.ketQua, conMo: d.conMo, lichSu: [...g.lichSu, ...(d.lichSuMoi ?? [])], ...(d.han !== undefined && { han: d.han, hanChon: d.hanChon ?? null }), ...(d.daCo && { daCo: true as const }) };
 }
 /**
  * Sau mọi thao tác giao việc: danh sách việc + tab Đang theo dõi + hồ sơ HV đọc lại. R3-T5 (rà 24/11): biết em (`sid`) → `/students` chỉ hồ sơ đúng em
@@ -161,7 +162,8 @@ function Cum({ nhan, nut, rong, nutTrong, children }: { nhan: ReactNode; nut?: R
 type Loi = { chu: string; xungDot: boolean };
 const loiCua = (e: any): Loi => ({ chu: e?.message ?? t('Không lưu được'), xungDot: e instanceof ApiError && e.status === 409 });
 
-export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anTheoDoi, anDoi, onDaDoi, onXoa, tenHv, anChu, moTaMacDinh, sauMoTa, sauDau, oHt, sauHan, thaoTac = thaoTacChung }: {
+export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anTheoDoi, anDoi, onDaDoi, onXoa, tenHv, anChu, moTaMacDinh, sauMoTa, sauDau, oHt, sauHan, chuHt, thaoTac = thaoTacChung }: {
+  /** N223: chữ thêm sau tên việc trong toast Hoàn thành ("2 nội dung"). */ chuHt?: string;
   /** N171 [XM-1]: chữ ngay sau ngày hạn (lô: "· n HV khác"). */ sauHan?: ReactNode;
   /** N171 (mockup v35): ô Trạng thái do panel vẽ — lô "n/N đã báo", việc lẻ dấu ○ / ✓ bấm được (thay nút Hoàn thành chung). */ oHt?: ReactNode;
   /** CV-2 (PTA rà #2428): chữ máy điền sẵn cho khối Mô tả khi việc chưa có mô tả (bối cảnh của việc) — bấm là sửa, lưu thành mô tả. */ moTaMacDinh?: string | null;
@@ -261,8 +263,12 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
     setChanHt(false);
     setDangHt(true); setLoi(null);
     try {
-      daDoi(await (thaoTac.hoanThanh ?? thaoTacChung.hoanThanh!)(g, xong), true);
-      if (choHoanTac) toast.hoanTac(xong ? `${t('Hoàn thành')} · ${g.tieuDe.split(' · ')[0]}` : `${t('Bỏ hoàn thành')} · ${g.tieuDe.split(' · ')[0]}`,   /* v35 b1: "✓ Hoàn thành · {việc} · Hoàn tác" · chủ SP 09/12 trưa: không có "Mở lại" */
+      const { daCo, ...moi } = await (thaoTac.hoanThanh ?? thaoTacChung.hoanThanh!)(g, xong);
+      daDoi(moi, true);
+      /* N223 ⑤: máy chủ không làm lại — báo trạng thái thật, đọc lại, không toast "Hoàn thành". */
+      if (daCo) { toast.push('ok', xong ? t('Việc đã xong từ trước — đã tải lại') : t('Việc đã mở từ trước — đã tải lại')); reload(); return; }
+      const ten = [g.tieuDe.split(' · ')[0], chuHt].filter(Boolean).join(' · ');
+      if (choHoanTac) toast.hoanTac(xong ? `${t('Hoàn thành')} · ${ten}` : `${t('Bỏ hoàn thành')} · ${ten}`,   /* v35 b1: "✓ Hoàn thành · {việc} · Hoàn tác" · chủ SP 09/12 trưa: không có "Mở lại" */
         () => void doiHoanThanh(!xong, false), { key: `ht:${g.loai}:${g.id}` });
     } catch (e: any) {
       /* YT-3 (N129 cùng mẫu): việc con Phối hợp SOS — máy chủ đòi Nội dung (`toiThieuGhiChu` theo cấu hình mốc) mà Kết quả trống → lý do dưới nút + mở ô Kết quả. */

@@ -12,8 +12,9 @@ import { useToast } from '../../ui/Toast.tsx';
 import { shortDate } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { PanelBaoPhTvv } from './PanelBaoPhTvv.tsx';
+import { KhoiNoiDung, PanelBaoPhTvv } from './PanelBaoPhTvv.tsx';
 import { KhoiGiaoViec, dongLichSuGiao, thaoTacChung, useGiaoViec, type KhoiGv, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
+import { nguonEm } from './lamTaiCho.ts';
 import { DauEmBaoPh, chiXemAi, ThanEmBaoPh, useEmBaoPh, type EmLo } from './KhoiEmBaoPh.tsx';
 
 import { BinhLuanViec } from './BinhLuanViec.tsx';
@@ -62,6 +63,9 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
     boTheoDoi: async (g, u) => { const r = await thaoTacChung.boTheoDoi(g, u); await khac((id) => api.del(`${duong(id)}/theo-doi/${u}`)); return r; },
   };
 
+  /* N223 (mockup ⑥c): lô trộn nguồn (vi phạm + SOS…) hoặc có em nhiều nội dung → "Trao đổi với PH · n HV", dòng 2 = các nguồn; lô một nguồn giữ tiêu đề v35. */
+  const cacNguon = [...new Set(ds.flatMap(nguonEm))].map((x) => dich(x));
+  const tron = cacNguon.length > 1 || ds.some((c) => c.noiDung);
   const nguon = nguonCua(it);
   const laChuyenLop = ds.length > 0 && ds.every((c) => lo?.[c.viecId!]?.lopMoi);
   const motLop = (k: 'lopCu' | 'lopMoi') => { const s = [...new Set(ds.map((c) => lo?.[c.viecId!]?.[k]))]; return s.length === 1 ? s[0] : null; };
@@ -70,7 +74,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
   const tieu = laChuyenLop
     ? motLop('lopCu') && motLop('lopMoi') ? t('Gọi PH báo chuyển lớp · {cu} → {moi}', { cu: motLop('lopCu')!, moi: motLop('lopMoi')! }) : t('Gọi PH báo chuyển lớp')
 
-    : nguon[0] ? t('Gọi PH báo {bac}', { bac: nguon[0].charAt(0).toLocaleLowerCase('vi') + nguon[0].slice(1) }) : t('Trao đổi với PH');
+    : nguon[0] && !tron ? t('Gọi PH báo {bac}', { bac: nguon[0].charAt(0).toLocaleLowerCase('vi') + nguon[0].slice(1) }) : t('Trao đổi với PH');
   const tieuDe = `${tieu} · ${t('{n} HV', { n: ds.length })}`;
   const soBo = ds.filter((c) => lo?.[c.viecId!]?.trangThai === 'bo').length;
   const tong = ds.length - soBo;
@@ -80,7 +84,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
   /* Mockup v35 p1 dòng 2: "Progress W4 NOV · HV chưa đạt kỳ vọng" (chữ web theo S3: "Dưới kỳ vọng") — lượt chung của lô (từ mô tả đã tải, không request thêm); lượt khác nhau → chữ nguồn như cũ. */
   const luot = [...new Set(ds.map((c) => lo?.[c.viecId!]?.moTa?.luot).filter(Boolean))] as string[];
   const chuaDat = ds.every((c) => lo?.[c.viecId!]?.moTa?.chuaDat);
-  const dong2 = laChuyenLop ? (tuanChinh ? t('vào {tuan}', { tuan: tuanChinh }) : null)
+  const dong2 = tron ? cacNguon.join(' · ') : laChuyenLop ? (tuanChinh ? t('vào {tuan}', { tuan: tuanChinh }) : null)
     : luot.length === 1 ? [dich(luot[0]), chuaDat ? t('Dưới kỳ vọng') : null].filter(Boolean).map((x) => x!.replace(/ /g, '\u00a0')).join(' · ')   // mỗi cụm một dòng (375)
       : nguon.slice(1).join(' · ') || null;
   const dau = dauViec({ lop: it.classCode, ngCanh: dong2 });
@@ -128,7 +132,12 @@ function DongEm({ c, em, mo, tuanChinh, tuCu, nguon, goiY, onMo, onDoi, onLe }: 
   c: Con; em: EmLo; mo: boolean; tuanChinh: string | null; tuCu: boolean; nguon: string; goiY: string;
   onMo: (mo: boolean) => void; onDoi: (doi: boolean, xong?: boolean, ngay?: string | null) => void; onLe: () => void;
 }) {
-  const e = useEmBaoPh(c.viecId!, c.studentId, c.studentName, em, onDoi);
+  /* N223 (mockup ⑥c): em nhiều nội dung — thẻ + ô tích như panel một em; em một nội dung không nguồn TVV — một thẻ (mô tả của nó), không ô tích. */
+  const nds = em.trangThai === 'mo' ? em.noiDung ?? [] : [];
+  const nhieu = nds.length >= 2;
+  const [khongTich, setKhongTich] = useState<ReadonlySet<number>>(new Set());
+  const tich = nhieu ? nds.filter((x) => !khongTich.has(x.id)).map((x) => x.id) : [];
+  const e = useEmBaoPh(c.viecId!, c.studentId, c.studentName, em, onDoi, nhieu ? { tich, tong: nds.length } : null);
   const [chanDau, setChanDau] = useState(false);
   const o = useRef<HTMLTextAreaElement>(null);
   const bo = em.trangThai === 'bo';
@@ -136,6 +145,8 @@ function DongEm({ c, em, mo, tuanChinh, tuCu, nguon, goiY, onMo, onDoi, onLe }: 
   const ngan = chanDau && e.chan && !e.xong ? <span role="alert" className="lo-ngan lo-khac">{e.chan}</span>
     : bo ? <span className="lo-ngan">{t('Đã bỏ việc')}</span>
       : e.xong ? <span className="lo-ngan"><span className="text-dim">{e.ngayBao ? t('Đã báo {ngay}', { ngay: shortDate(e.ngayBao, e.homNay) }) : t('Đã báo PH')} ·</span> {e.chu}</span>
+        : nhieu ? <span className="lo-ngan">{t('{n} nội dung', { n: nds.length })} · {nguonEm(c).map((x) => dich(x)).join(' · ')}</span>
+        : nds[0] ? <span className="lo-ngan">{[nds[0].ten, nds[0].chiTiet].filter(Boolean).map((x) => dich(x!)).join(' · ')}</span>
         : tuCu && em.lopCu ? <span className="lo-ngan">{t('từ {lop}', { lop: em.lopCu })}</span>   // N193: lô nhiều lớp cũ — dòng em ghi lớp cũ
         : em.lopMoi ? <span className="lo-ngan">{em.tuan ? <b
  className={em.tuan !== tuanChinh ? 'lo-khac' : 'font-normal'}>{t('vào {tuan}', { tuan: em.tuan })}</b> : em.lopMoi}</span>
@@ -150,7 +161,9 @@ function DongEm({ c, em, mo, tuanChinh, tuCu, nguon, goiY, onMo, onDoi, onLe }: 
           <svg aria-hidden viewBox="0 0 16 16" className="lo-chev"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
         </button>
       </div>
-      {mo && <ThanEmBaoPh e={e} em={em} ten={c.studentName} nguon={nguon} viecId={c.viecId!} goiY={goiY} oRef={o} onLe={onLe} onDaBo={() => onDoi(true)} />}
+      {mo && <ThanEmBaoPh e={e} em={em} ten={c.studentName} nguon={nguon} viecId={c.viecId!} goiY={goiY} oRef={o} onLe={onLe} onDaBo={() => onDoi(true)}
+        noiDung={nds.length ? <KhoiNoiDung trongLo ds={nds} khongTich={khongTich} tich={nhieu && em.coThe && !e.xong} daBao={null} onTuyen={onLe}
+          onTich={(id, co) => setKhongTich((s0) => { const n = new Set(s0); if (co) n.delete(id); else n.add(id); return n; })} /> : undefined} />}
     </li>
   );
 }

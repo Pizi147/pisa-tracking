@@ -2444,6 +2444,28 @@ CREATE INDEX IF NOT EXISTS idx_viec_bao_ph_hv ON viec_bao_ph(student_id, trang_t
 CREATE UNIQUE INDEX IF NOT EXISTS idx_viec_bao_ph_phoi_hop ON viec_bao_ph(phoi_hop_id) WHERE phoi_hop_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_viec_bao_ph_bao_lai ON viec_bao_ph(bao_lai_cua);   -- YT-BAO-PH / G3-14
 CREATE UNIQUE INDEX IF NOT EXISTS idx_viec_bao_ph_tinh_hinh ON viec_bao_ph(tinh_hinh_id) WHERE tinh_hinh_id IS NOT NULL;
+-- N223 (chủ SP 15/12): mỗi em MỘT việc Trao đổi với PH — hàng mở cùng em = nội dung, chung người giữ của nội dung đầu (prN223.ts).
+CREATE TRIGGER trg_bao_ph_em_moi AFTER INSERT ON viec_bao_ph WHEN NEW.trang_thai = 'mo' AND (SELECT o.id FROM viec_bao_ph o WHERE o.student_id = NEW.student_id AND o.trang_thai = 'mo' AND o.id != NEW.id ORDER BY o.id LIMIT 1) IS NOT NULL
+BEGIN
+  UPDATE viec_bao_ph SET (phu_trach_id, giao_boi, giao_luc, nguoi_luat) =
+    (SELECT o.phu_trach_id, o.giao_boi, o.giao_luc, o.nguoi_luat FROM viec_bao_ph o
+      WHERE o.student_id = NEW.student_id AND o.trang_thai = 'mo' AND o.id != NEW.id ORDER BY o.id LIMIT 1)
+  WHERE id = NEW.id;
+END;
+CREATE TRIGGER trg_bao_ph_em_mo_lai AFTER UPDATE OF trang_thai ON viec_bao_ph
+  WHEN NEW.trang_thai = 'mo' AND OLD.trang_thai != 'mo' AND (SELECT o.id FROM viec_bao_ph o WHERE o.student_id = NEW.student_id AND o.trang_thai = 'mo' AND o.id != NEW.id ORDER BY o.id LIMIT 1) IS NOT NULL
+BEGIN
+  UPDATE viec_bao_ph SET (phu_trach_id, giao_boi, giao_luc, nguoi_luat) =
+    (SELECT o.phu_trach_id, o.giao_boi, o.giao_luc, o.nguoi_luat FROM viec_bao_ph o
+      WHERE o.student_id = NEW.student_id AND o.trang_thai = 'mo' AND o.id != NEW.id ORDER BY o.id LIMIT 1)
+  WHERE id = NEW.id;
+END;
+CREATE TRIGGER trg_bao_ph_em_doi_nguoi AFTER UPDATE OF phu_trach_id, nguoi_luat ON viec_bao_ph
+  WHEN NEW.trang_thai = 'mo' AND (NEW.phu_trach_id IS NOT OLD.phu_trach_id OR NEW.nguoi_luat IS NOT OLD.nguoi_luat)
+BEGIN
+  UPDATE viec_bao_ph SET phu_trach_id = NEW.phu_trach_id, giao_boi = NEW.giao_boi, giao_luc = NEW.giao_luc, nguoi_luat = NEW.nguoi_luat
+   WHERE student_id = NEW.student_id AND trang_thai = 'mo' AND id != NEW.id AND (phu_trach_id IS NOT NEW.phu_trach_id OR nguoi_luat IS NOT NEW.nguoi_luat);
+END;
 -- TINH-HINH (chủ SP 12/11): GV báo tình hình học tập cho TVV (`gv_tvv` — việc TVV ở viec_bao_ph.tinh_hinh_id) · TVV hỏi GVCN (`tvv_gvcn`, hạn 3 ngày tính cả ngày hỏi).
 -- trang_thai: mo | xong (gv_tvv: TVV đã báo PH — đọc từ viec_bao_ph; tvv_gvcn: GVCN đã trả lời) | rut (người gửi rút khi chưa có kết quả).
 CREATE TABLE IF NOT EXISTS tinh_hinh_hoc_tap (

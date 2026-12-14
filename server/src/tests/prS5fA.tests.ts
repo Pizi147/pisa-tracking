@@ -356,7 +356,7 @@ export async function runPrS5fATests(t: YThucTestKit) {
     const bp = Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?,?, 'bao_ph_tvv', 1, 'pending', ?)`)
       .run(aGk.id, e, new Date().toISOString()).lastInsertRowid);
     const [vId] = baoPhS5.dongBoViecTvvLuot([aGk.id], null, { khongChoBc: true });   // N206 Q7: phép này kiểm người giữ, không kiểm bước chờ Báo cáo PH
-    const viec = (myWork(P.mbManager, { nguoi: 'tat-ca' }) as any).items.find((i: any) => i.key === `bao-ph:${vId}`);
+    const viec = (myWork(P.mbManager, { nguoi: 'tat-ca' }) as any).items.find((i: any) => i.key === `bao-ph:${vId}` || i.noiDung?.ids.includes(vId));   // N223: em đã có việc mở → nội dung của việc đó (khoá id đầu)
     const tvvEm = get('SELECT consultant_user_id AS u FROM students WHERE id = ?', e).u ?? P.mbManager.userId;
     assert(vId && viec && viec.ownerId === tvvEm && viec.ownerId !== GV[3], `Trao đổi với PH: ${JSON.stringify(viec ?? null)}`);
     void bp;

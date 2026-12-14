@@ -948,7 +948,9 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
       .replace(/,( +-- GV-1[^\n]*)\n {2}tra_lai_id INTEGER[^\n]*\n\)/, '$1\n)')
       .replace(/-- TL-1 \(N61, chủ SP 20\/11\): TRẢ LẠI VI PHẠM[\s\S]*?idx_tra_lai_xl[^\n]*\n/, '')
       .replace(/,( +--[^\n]*)?\n {2}phu_trach_id INTEGER REFERENCES users\(id\), giao_boi INTEGER[^\n]*\n\)/g, '$1\n)')
-      .replace(/-- GV-1 \(N58, chủ SP 20\/11\): GIAO VIỆC[\s\S]*?idx_meeting_phan_giao[^\n]*\n/, '');
+      .replace(/-- GV-1 \(N58, chủ SP 20\/11\): GIAO VIỆC[\s\S]*?idx_meeting_phan_giao[^\n]*\n/, '')
+      /* N223 (sau GV-1): bỏ khối trigger mỗi em một việc (dùng cột giao việc) — phép kiểm so cột / chỉ mục, không so trigger. */
+      .replace(/-- N223 \(chủ SP 15\/12\): mỗi em MỘT việc[\s\S]*?(?=-- TINH-HINH \(chủ SP 12\/11\))/, '');
     if (/giao_boi|viec_theo_doi|meeting_phan/.test(cat)) throw new Error('schema.sql đổi khuôn — sửa bộ cắt của phép kiểm GV1-9');
     const cu = new SqliteDb(':memory:'); cu.exec(cat);
     const a: string[] = []; migratePrGiaoViec(cu, a);

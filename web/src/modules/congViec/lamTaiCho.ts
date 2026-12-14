@@ -63,6 +63,8 @@ export function lamTaiCho(it: WorkItem): boolean {
   }
 }
 
+/** N223 (mockup ⑥c): nguồn ngắn của một em trong lô (em nhiều nội dung: mọi nguồn) — cùng luật `nguonNgan` máy chủ. */
+export const nguonEm = (c: Pick<WorkItem, 'noiDung' | 'contextLabel'>) => c.noiDung?.nguon ?? [(c.contextLabel ?? '').split(' · ')[0].replace(/^Kết quả /, '')];
 /** OV-13d: dòng gộp Ý thức theo lớp (Xác nhận xử lý · Ghi nhận) → panel lô của đúng các em trong dòng. */
 export const laLo = (it: WorkItem) => !!it.con?.length && it.classId !== null && VIEC_LO_Y_THUC.has(it.group);
 
@@ -78,7 +80,7 @@ export const moCaDong = (it: WorkItem): boolean => !!it.con?.length && !laViecCh
   ? it.con.every((c) => NHOM_CASE_LO.has(c.group) && c.caseId !== null)
   : it.con.every((c) => c.group === it.group)
   && (it.group === 'score' ? it.con.every((c) => !!c.periodId && c.classId !== null)
-    /* TUYEN-2 (mockup v27 T11a): Trao đổi với PH lớp × nguồn "n em" — bấm dòng mở panel nhiều em (khay từng em), như Phối hợp SOS cả lớp. */
-    : it.group === 'bao_ph_yt' && it.con.every((c) => !!c.viecId && !!c.gopNguon)));
+    /* N223 (mockup ⑥c, câu C2): Trao đổi với PH theo lớp × người giữ — bấm dòng mở panel lô (mỗi em một dòng, mở dòng = nội dung của em + một ô kết quả), mọi nguồn. */
+    : it.group === 'bao_ph_yt' && it.con.every((c) => !!c.viecId)));
 /** CV-3b: loại việc Case mở trong khung lô (`CaseLo`). */
 export const NHOM_CASE_LO: ReadonlySet<string> = new Set(['cause', 'ghi_nhan_xet', 'xem_nx_s', 'nhan_case', 'xac_nhan_pa', 'no_plan', 'ghi_ket_qua_pa', 'mini_test']);   // N222 ③: cùng `PANEL_CASE` (gopViec)
