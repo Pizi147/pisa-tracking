@@ -57,13 +57,12 @@ export function ODoiCham({ ds: dau, chu, onTaiLai }: { ds: Mon[]; /** Người g
     } finally { setDang(null); }
   };
   return (
-    /* Không `relative`: hộp neo mép phải khối `.kgv` (rộng 420 / hết khối khi hẹp) như hộp Đổi người của khung việc — không theo bề ngang ô tên. */
     <span>
       <button ref={nut} type="button" className="o-bam" aria-haspopup="dialog" aria-expanded={mo} aria-label={t('Đổi người chấm: {ten}', { ten })} onClick={() => setMo(!mo)}>
         <b>{ten}</b><span aria-hidden className="mui">▾</span>
       </button>
       {mo && (
-        <HopNho nhan={t('Đổi người chấm')} tren="top-full" onDong={dong}>
+        <HopNho nhan={t('Đổi người chấm')} nut={nut} onDong={dong}>
           <div className="grid w-[420px] max-w-full">
             <div className="flex items-start gap-3 border-b px-4 py-3" style={{ borderColor: 'var(--line)' }}>
               <b className="min-w-0 flex-1 text-[14px] font-bold">{t('Đổi người chấm')}</b>

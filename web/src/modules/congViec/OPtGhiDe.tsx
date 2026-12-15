@@ -29,7 +29,7 @@ export function OPtGhiDe({ it, ten }: { it: WorkItem; ten: string }) {
       <button ref={nut} type="button" className="cvA-pt-bam" aria-haspopup="dialog" aria-expanded={mo} title={t('Đổi người phụ trách')} onClick={() => setMo(!mo)}>
         {ten || '—'}<span aria-hidden className="mui">▾</span>
       </button>
-      {mo && <HopNho nhan={t('Đổi người phụ trách')} tren="top-full" onDong={dong}><HopGhiDe loai={d.loai} khoa={d.khoa} dangLam={it.ownerId ?? null} onDong={dong} /></HopNho>}
+      {mo && <HopNho nhan={t('Đổi người phụ trách')} nut={nut} onDong={dong}><HopGhiDe loai={d.loai} khoa={d.khoa} dangLam={it.ownerId ?? null} onDong={dong} /></HopNho>}
     </span>
   );
 }
