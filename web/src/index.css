@@ -849,6 +849,9 @@
   .bong-nut-chu { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 5; display: none; padding: 4px 8px; border-radius: 6px;
     background: var(--text); color: var(--bg); font-size: 12px; font-weight: 500; line-height: 1.3; white-space: nowrap; pointer-events: none; }
   .bong-nut:hover .bong-nut-chu, .bong-nut:focus-within .bong-nut-chu { display: block; }
+  /* K4-04: chữ đủ của ô lưới Thêm HV bị cắt — nổi ngay dưới ô (fixed, ngoài khung cuộn), cùng dáng bóng `.bong-nut-chu`; email dài ngắt chỗ nào cũng được. */
+  .bong-o { position: fixed; z-index: 80; max-width: 360px; padding: 4px 8px; border-radius: 6px; background: var(--text); color: var(--bg);
+    font-size: 12px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; pointer-events: none; }
   .o-xep-ly-do { margin-top: 4px; font-size: 12px; color: var(--text-faint); white-space: nowrap; }
   .nut-them { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 6px;
     background: none; color: var(--text); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }

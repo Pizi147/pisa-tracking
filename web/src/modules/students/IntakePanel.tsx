@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import { api } from '../../lib/api.ts';
 import { taoXemTruoc } from '../../lib/luuChac.ts';
@@ -102,6 +103,22 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
   const [classId, setClassId] = useState<number | null>(defaultClass?.id ?? null);
   /** Tuần cả lô người nhập tự chọn; '' = theo mặc định (K2-19). */
   const [startWeek, setStartWeek] = useState('');
+  /* K4-04 (chủ SP 17/12, N237): giữ bề rộng cột 08/12 — ô gõ bị cắt chữ thì rê / focus hiện đủ chữ ngay dưới ô. Bóng `fixed` qua portal: khung cuộn của
+     bảng (overflow) không cắt mất; cuộn (kể cả focus tự cuộn ô vào khung) thì đặt lại theo ô. */
+  const [bong, setBong] = useState<{ i: number; k: string; el: HTMLInputElement; x: number; y: number } | null>(null);
+  const moBong = (i: number, k: string, el: HTMLInputElement) => {
+    if (el.scrollWidth <= el.clientWidth) { setBong((b) => (b?.i === i && b.k === k ? null : b)); return; }
+    const r = el.getBoundingClientRect();
+    setBong({ i, k, el, x: r.left, y: r.bottom + 4 });
+  };
+  const dongBong = (i: number, k: string) => setBong((b) => (b?.i === i && b.k === k ? null : b));
+  const coBong = !!bong;
+  useEffect(() => {
+    if (!coBong) return undefined;
+    const theoO = () => setBong((b) => { if (!b?.el.isConnected) return null; const r = b.el.getBoundingClientRect(); return { ...b, x: r.left, y: r.bottom + 4 }; });
+    window.addEventListener('scroll', theoO, true);
+    return () => window.removeEventListener('scroll', theoO, true);
+  }, [coBong]);
   /** N155: môn học của cả lô — null = đủ môn (mặc định). `monCfg` từ xem trước: môn chương trình (lớp thường) + quyền đổi môn. */
   const [mon, setMon] = useState<string[] | null>(null);
   const [monCfg, setMonCfg] = useState<{ ds: { k: string; nhan: string }[] | null; co: boolean } | null>(null);
@@ -395,6 +412,8 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                                 toiDa={homNay} onChange={(v) => setCell(i, 'dob', v)} />
                             ) : (
                               <input
+                                onMouseEnter={(e) => moBong(i, c.key, e.currentTarget)} onFocus={(e) => moBong(i, c.key, e.currentTarget)}
+                                onMouseLeave={(e) => { if (document.activeElement !== e.currentTarget) dongBong(i, c.key); }}
                                 className={`field${BAND.has(c.key) ? ' !px-1 text-center tabular-nums' : c.so ? ' text-right tabular-nums' : ''}${c.key === 'email' ? ' placeholder:font-bold placeholder:text-late' : ''}${vien}`}
                                 value={String(r[c.key] ?? '')}
                                 type={c.key === 'email' ? 'email' : 'text'}
@@ -405,8 +424,8 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                                 title={title}
                                 aria-invalid={loiO || undefined}
                                 aria-label={nhan}
-                                onChange={(e) => setCell(i, c.key, e.target.value)}
-                                onBlur={c.key === 'target' ? (e) => { const v = chuanOTarget(e.target.value); if (v !== e.target.value) setCell(i, 'target', v); } : undefined}
+                                onChange={(e) => { setCell(i, c.key, e.target.value); moBong(i, c.key, e.target); }}
+                                onBlur={(e) => { dongBong(i, c.key); if (c.key === 'target') { const v = chuanOTarget(e.target.value); if (v !== e.target.value) setCell(i, 'target', v); } }}
                               />
                             )}
                           </td>
@@ -454,6 +473,8 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
             </tbody>
           </table>
         </div>
+        {bong && rows[bong.i]?.[bong.k as keyof Row] ? createPortal(
+          <span className="bong-o" style={{ left: bong.x, top: bong.y }} aria-hidden="true">{String(rows[bong.i][bong.k as keyof Row])}</span>, document.body) : null}
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => doiLuoi((rs) => [...rs, {}])}>
