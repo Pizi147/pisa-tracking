@@ -7,7 +7,6 @@ export const EN_UI_CV_TVV = {
   '<b>Trao đổi với PH</b>: chọn <b>Đã báo PH</b> hoặc <b>Chưa liên hệ được</b>, ghi chú, <b>Lưu · việc tiếp ›</b>. Chưa liên hệ được: việc vẫn mở, giữ hạn.':
     '<b>Parent call</b>: choose <b>Parent informed</b> or <b>Could not reach</b>, add a note, <b>Save &amp; next task ›</b>. Could not reach: the task stays open, same due date.',
   '<b>Sau thi</b>: lưu điểm thi thật trước, chốt bước tiếp sau.': '<b>After exam</b>: save the real exam scores first, confirm the next step later.',
-  'Trao đổi với PH · {bac}': 'Parent call · {bac}',
   'Trao đổi với PH': 'Parent call',
   'Bước tiếp chưa chốt': 'Next step not confirmed',
   'Bấm dòng để làm việc.': 'Click a row to work on it.',

@@ -181,8 +181,13 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   const daXong = cheDoMo === 'xu-ly' && !tickThem?.length && !daLuu ? dotDaXong(d) : null;
   if (daXong) return daXong.dong
     ? <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} dau={dauTai} onDong={onClose}>
-        <p className="mt-3 grid gap-0.5 text-sm"><b className="font-semibold">{t('Việc đã đóng')}</b>
-          <span className="text-[13px] text-dim">{t('{ten} không còn vi phạm bắt buộc xử lý (vi phạm đã được trả lại, xoá hoặc dừng).', { ten: d.ten })}</span></p>
+        {/* N246: vừa "Chỉ ghi nhận" → nói đúng lý do (không phải "trả lại, xoá hoặc dừng"); Hoàn tác ở thông báo. */}
+        {(() => { const ds = d.viPham.filter((v) => v.trangThai === 'da_ghi_nhan' && !v.dung && v.ghiNhanLuc); const moi = ds.map((v) => v.ghiNhanLuc!).sort().pop();
+          const gn = ds.filter((v) => v.ghiNhanLuc === moi).length; return gn   // đợt ghi nhận gần nhất (cùng `ghi_nhan_luc`)
+          ? <p className="mt-3 grid gap-0.5 text-sm"><b className="font-semibold">{t('Việc đã xong')}</b>
+              <span className="text-[13px] text-dim">{t('Đã ghi nhận · {n} vi phạm · {ten}', { n: gn, ten: d.ten })}</span></p>
+          : <p className="mt-3 grid gap-0.5 text-sm"><b className="font-semibold">{t('Việc đã đóng')}</b>
+              <span className="text-[13px] text-dim">{t('{ten} không còn vi phạm bắt buộc xử lý (vi phạm đã được trả lại, xoá hoặc dừng).', { ten: d.ten })}</span></p>; })()}
       </KhungPanel>
     : <XuLyDaXong studentId={studentId} lan={daXong.lan} vpIds={daXong.vpIds} lop={lop ?? null} dau={dauTai} onClose={onClose} onDone={onDone} />;
   /* Mockup v20 D1: dòng loại "Việc · Ý thức & Phối hợp"; dòng 2 tên em · lớp · chip hạn (chỉ khi Xác nhận — việc có hạn). */

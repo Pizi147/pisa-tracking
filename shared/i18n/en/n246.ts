@@ -19,6 +19,7 @@ export const EN_N246 = {
   'Quá thời gian Hoàn tác — muốn đổi ý thì Khôi phục từng vi phạm.': 'Undo window has passed — restore violations one by one instead.',
   'Vi phạm này không ở trạng thái Đã ghi nhận — mở lại panel.': 'This violation is not noted — reopen the panel.',
   'Đã ghi nhận · {n} vi phạm · {ten}': 'Noted · {n} violations · {ten}',
+  'Việc đã xong': 'Task done',
   'Đã ghi nhận · {ten}': 'Noted · {ten}',
   '→ Đã ghi nhận': '→ Noted',
 } satisfies Record<string, Dich>;

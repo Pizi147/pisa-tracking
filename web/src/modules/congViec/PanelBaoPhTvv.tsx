@@ -18,7 +18,7 @@ import { useNgayHan } from '../../ui/hanNgan.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import {
-  HIEN_PH, bacDu, duongHoSoHocVien, bacNgan, luuRoiTiep, quyCheBaoPhTvv, shortDate, TRAN_CHU_DAI, type KetQuaBaoPh,
+  HIEN_PH, NHAN_LOAI_VIEC, bacDu, duongHoSoHocVien, bacNgan, luuRoiTiep, quyCheBaoPhTvv, shortDate, TRAN_CHU_DAI, type KetQuaBaoPh,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { gioVnNay, lucVn } from './gioVn.ts';
@@ -93,7 +93,7 @@ export function KhoiNoiDung({ ds, khongTich, tich, daBao, onTich, onTuyen, trong
                     onChange={(ev) => onTich(x.id, ev.target.checked)} /></label>}
                 <span className="nd-ten">{dich(x.ten)}</span>
                 <span className="nd-hang2">
-                  {x.chiTiet && <span className="nd-m tabular-nums">{dich(x.chiTiet)}</span>}
+                  {x.chiTiet && <span className="nd-m tabular-nums">{bacNgan(dich(x.chiTiet))}</span>}
                   {x.lop && <span className="nd-m lop">{x.lop}{x.lopCu && <span className="cu"> {t('(lớp cũ)')}</span>}</span>}
                   {!trongLo && <span className="nd-m nd-lk-hep">{tuyen}</span>}
                 </span>
@@ -218,13 +218,12 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const em = it.studentName ? { id: it.studentId!, ten: it.studentName } : v ? { id: v.studentId, ten: v.ten } : null;
   /* N126 ⑰: một tên "Trao đổi với PH" + trao đổi về gì — từ dòng việc, không có (mở từ hồ sơ) thì từ máy chủ (`veGiBaoPh`, cùng hàm). */
   const ve = it.contextLabel ?? v?.ve ?? null;
-  /* N171 (mockup v35 l1): việc nguồn / Chuyển lớp — cùng tiêu đề với lô ("Gọi PH báo …" / "Gọi PH báo chuyển lớp · A → B" — N108 cấm chữ "Báo PH"); tên HV giữ ở dòng 2 (link hồ sơ). */
-  const bacLe = v && !laMeeting && v.nguonTvv && !v.chuyenLop ? dich(ve?.split(' · ')[0] ?? '') : '';
+  /* RC08 (H4, thay N171 "Gọi PH báo …"): một tên với nhóm ở danh sách (`NHAN_LOAI_VIEC`) + trao đổi về gì; bậc qua `bacNgan` như dòng danh sách. Tên HV ở dòng 2 (link hồ sơ). */
+  const nhom = NHAN_LOAI_VIEC.bao_ph_yt;
   const tieuDe = laMeeting ? t('Meeting CX/GĐCN')
-    : (it.noiDung && !motNoiDung) || nhieu || daBaoNd ? t('Trao đổi với PH')   // N223: nhiều nội dung — tên việc chung, nguồn ở thẻ
-    : v?.chuyenLop && !laMeeting ? emLo?.lopCu && emLo.lopMoi ? t('Gọi PH báo chuyển lớp · {cu} → {moi}', { cu: emLo.lopCu, moi: emLo.lopMoi }) : t('Gọi PH báo chuyển lớp')
-    : bacLe ? t('Gọi PH báo {bac}', { bac: bacLe.charAt(0).toLocaleLowerCase('vi') + bacLe.slice(1) })
-    : ve ? t('Trao đổi với PH · {bac}', { bac: ve.split(' · ').map((x) => dich(x)).join(' · ') }) : t('Trao đổi với PH');
+    : (it.noiDung && !motNoiDung) || nhieu || daBaoNd ? nhom   // N223: nhiều nội dung — tên việc chung, nguồn ở thẻ
+    : v?.chuyenLop ? [nhom, t('Chuyển lớp'), emLo?.lopCu && emLo.lopMoi ? `${emLo.lopCu} → ${emLo.lopMoi}` : null].filter(Boolean).join(' · ')
+    : ve ? `${nhom} · ${bacNgan(ve.split(' · ').map((x) => dich(x)).join(' · '))}` : nhom;
   const xong = v?.trangThai === 'xong' || daLuu?.kq === 'da_bao';
   /* NHẸ HƠN PR-2b (v23 P1 `.meta`, luật hạn): đầu panel ghi hạn "21/11/2026 · quá hạn n ngày" (chỗ DUY NHẤT trong panel có "quá hạn n ngày");
      khối Phụ trách · Hạn chỉ tô màu ngày. Hạn tạm dừng (chờ GV sửa) / việc đã đóng → không ghi. */
