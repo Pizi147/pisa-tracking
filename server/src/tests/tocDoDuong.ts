@@ -2546,7 +2546,7 @@ export const TRAN_GHI_LO = {
   /** PR-VN4: Huỷ cả lượt (`huyLuot`) lượt nặng nhất trên dữ liệu cuối run.ts — trước 223–341 câu (bản chính 329): Huỷ điểm từng ô qua `saveScore`. */
   huyCaLuot: 120,
   /** PR-OV4a: Khôi phục lượt (`reopenAttempt` đưa bản cất về: lượt, lịch, điểm, Case / PA / Phối hợp / tín hiệu) — lượt nặng nhất trên dữ liệu cuối run.ts. */
-  khoiPhucLuot: 154,   // OV-13l: đo 118 câu (273 lượt; lượt nặng nhất đưa về 12 Case — em chuyển FT → FT giữ lộ trình) → max(118 + 10, ⌈118 × 1,3⌉); trước 81 → 106
+  khoiPhucLuot: 186,   // N239: lượt nặng nhất (161, tuần cũ đảo thứ tự MT) về "Chưa xếp lịch" + tính lại kết quả như N130 — đo 176 → 176 + 10; trước: OV-13l: đo 118 câu (273 lượt; lượt nặng nhất đưa về 12 Case — em chuyển FT → FT giữ lộ trình) → max(118 + 10, ⌈118 × 1,3⌉); trước 81 → 106
   /** OV-7b: POST /followups/:id/sua — sửa lần ghi Kết quả PA gần nhất: đảo hệ quả cũ + chạy lại `updateResult` (Kết thúc → Tiếp tục) trong một giao dịch, trả Case. */
   suaKetQua: 97,   // N219 A5: rà A2 thêm `chuNghi` / `caseDangGiu` + `giuMatVai` ở `suaDuocCase` — main 92 / 71 → nhánh 96 / 75 câu (sửa đảo / sửa chữ, OV7b-11); đường ghi ít dùng. Trước: 95 — đo 73 câu (~40 là `caseDetail` trả về) → max(73 + 10, ⌈73 × 1,3⌉)
   /** OV-7b: cùng đường, chỉ sửa chữ (giữ lựa chọn) — cập nhật dòng, không đảo. */

@@ -256,7 +256,7 @@ function docLoTrinhMoi(c: any, input: ChonBuocTiepVao, lopMoiId: number | null, 
   if (lopDich && !lopDich.is_fast_track) { monDangKy = null; if (input.monDangKy !== undefined) loiMon = 'Môn học chỉ áp cho lộ trình Fast Track.'; }   // N22 ④
   /* N239: Số lượng MT — cùng luật ô nhập HV / Sửa thông tin (1–20); lớp thường bỏ qua. */
   const soMtGui = input.soMt === undefined || input.soMt === null || input.soMt === '' ? null : Number(input.soMt);
-  const loiSoMt = soMtGui !== null && !(Number.isInteger(soMtGui) && soMtGui >= 1 && soMtGui <= 20) ? 'Số lượng MT: gõ số nguyên 1–20' : null;
+  const loiSoMt = soMtGui !== null && !(Number.isInteger(soMtGui) && soMtGui >= 1 && soMtGui <= 20) ? 'Số lượng MT: số nguyên 1–20' : null;
   const soMt = lopDich && !lopDich.is_fast_track ? null : loiSoMt ? null : soMtGui;
   const loi = (khac && !routeTen ? 'Ghi tên lộ trình "Khác".' : null) ?? loiMon ?? loiSoMt
     ?? (lopDich ? kiemLopLoTrinhMoi(raw, { code: lopDich.code, ft: !!lopDich.is_fast_track, route: lopDich.route }) : 'Chọn lớp cho lộ trình mới.');

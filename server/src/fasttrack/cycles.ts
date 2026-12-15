@@ -337,7 +337,7 @@ export function updateCycle(p: Principal, cycleId: number, patch: any) {
   /* N239: Số lượng MT — trống = mặc định lộ trình (NULL), có số thì nguyên 1–20 (cùng luật ô nhập HV). */
   if (patch.soMt !== undefined) {
     const v = patch.soMt === null || patch.soMt === '' ? null : Number(patch.soMt);
-    if (v !== null && !(Number.isInteger(v) && v >= 1 && v <= 20)) throw badRequest('Số lượng MT: gõ số nguyên 1–20');
+    if (v !== null && !(Number.isInteger(v) && v >= 1 && v <= 20)) throw loiHttp(400, 'Số lượng MT: số nguyên 1–20');
     patch = { ...patch, soMt: v };
   }
   kiemKieuO(patch, ['startWeek', 'examDate', 'note'], [], (k) => ({ startWeek: 'Tuần bắt đầu', examDate: 'Dự kiến thi', note: 'Ghi chú' })[k] ?? k);

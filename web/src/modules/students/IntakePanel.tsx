@@ -38,6 +38,8 @@ const ISO_NGAY = /^\d{4}-\d{2}-\d{2}$/;
 const moiKhoa = () => `intake-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 /** Nhãn cột đã là chữ Anh (Overall, L, Target…) giữ nguyên — từ điển nới "Overall" thành "Overall band", tràn cột 72 px. */
 const nhanCot = (n: string) => (/[^\x00-\x7F]/.test(n) ? dich(n) : n);
+/** N239: luôn gửi ô Số lượng MT — trống = thiếu thông tin (máy chủ: không gửi khoá = mặc định, cho seed / script). Bản sao chỉ để gửi: `gui` giữ đối tượng lưới (RA-LUONG-13). */
+const coSoMt = (r: Row): Row => ({ ...r, soMt: r.soMt ?? '' });
 const dongTrong = (r: Row) => Object.values(r).every((v) => !String(v ?? '').trim());
 
 /* Bề rộng cột theo M2 (px). Cột Tình trạng do panel vẽ, không nằm trong `cotLuoiNhap`. */
@@ -174,7 +176,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
   /* Xem trước chạy TỰ ĐỘNG: người nhập thấy dòng nào cần sửa ngay khi vừa dán hoặc gõ xong, không đợi bấm Thêm.
      N205 A06: phản hồi / lỗi của lưới, lớp, tuần cũ bị bỏ ngay khi đầu vào đổi (kể cả trong 400 ms chờ) hay panel đóng. */
   const xemTruoc = useMemo(() => taoXemTruoc<{ rows: Row[]; classId: number; tuan: string }, Preview>(
-    (x) => api.post<Preview>('/intake/preview', { rows: x.rows, classId: x.classId, defaultStartWeek: x.tuan || null }),
+    (x) => api.post<Preview>('/intake/preview', { rows: x.rows.map(coSoMt), classId: x.classId, defaultStartWeek: x.tuan || null }),
     (r, x) => {
       setPreview(r);
       setTvv({ ds: r.tvv ?? [], macDinh: r.tvvMacDinh ?? null, dong: x.rows.map((_, i) => r.rows.find((y) => y.row === i + 1)?.consultantUserId) });
@@ -202,7 +204,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
     loDaGui.current ??= gui;
     try {
       const r = await api.post<KetQua>('/intake/commit', {
-        rows: gui, classId, defaultStartWeek: tuanChung || null, idempotencyKey: idempotencyKey.current, monDangKy: monCfg?.co ? mon : null,
+        rows: gui.map(coSoMt), classId, defaultStartWeek: tuanChung || null, idempotencyKey: idempotencyKey.current, monDangKy: monCfg?.co ? mon : null,
       });
       /* K2-21: panel Ở LẠI — bỏ các dòng đã thêm, giữ dòng còn lỗi để sửa rồi thêm tiếp (khoá mới, không trả lại kết quả cũ). */
       idempotencyKey.current = moiKhoa(); loDaGui.current = null;

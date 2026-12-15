@@ -164,13 +164,15 @@ export async function runPrN239Tests(t: { check: any; assert: any; conn: any; P:
     assert(ds.every((x, i) => String(x.w).slice(0, 10) === ky[i]), `tuần: ${ds.map((x) => x.w).join()} ≠ ${ky.join()}`);
   }));
 
-  check('N239-B3 · nhập HV lớp FT để trống → lưu được (lưu ý, không lỗi), so_mt 0, MT mặc định 3, "Thiếu thông tin: Số lượng MT"; 25 → lỗi dòng', () => thu(() => {
-    const xem = intake.previewIntake(P.admin, { classId: LOP, rows: [{ fullName: 'N239 xem', target: 6.5, startWeek: tuanNay }, { fullName: 'N239 xem 2', target: 6.5, startWeek: tuanNay, soMt: 25 }] });
+  check('N239-B3 · nhập HV lớp FT để trống ô → lưu được (lưu ý, không lỗi), so_mt 0 (không gửi khoá = NULL), MT mặc định 3, "Thiếu thông tin: Số lượng MT"; 25 → lỗi dòng', () => thu(() => {
+    const xem = intake.previewIntake(P.admin, { classId: LOP, rows: [{ fullName: 'N239 xem', target: 6.5, startWeek: tuanNay, soMt: '' }, { fullName: 'N239 xem 2', target: 6.5, startWeek: tuanNay, soMt: 25 }] });
     const vd = xem.issues.filter((i: any) => i.field === 'soMt');
     assert(vd.some((i: any) => i.row === 1 && i.muc === 'luu_y' && /Thiếu thông tin/.test(i.message)), `trống = lưu ý: ${JSON.stringify(vd)}`);
     assert(vd.some((i: any) => i.row === 2 && i.muc === 'loi' && /1–20/.test(i.message)), `25 = lỗi: ${JSON.stringify(vd)}`);
-    const sid = themHv({});
+    const sid = themHv({ soMt: '' });   // web luôn gửi ô — trống
     const cy = conn.prepare('SELECT * FROM learning_cycles WHERE student_id = ?').get(sid) as any;
+    const khongKhoa = conn.prepare('SELECT so_mt FROM learning_cycles WHERE student_id = ?').get(themHv({})) as any;
+    assert(khongKhoa.so_mt === null, `không gửi khoá (seed, script) = mặc định NULL: ${khongKhoa.so_mt}`);
     assert(cy.so_mt === 0 && mtCua(sid).length === 3, `so_mt ${cy.so_mt}, MT ${mtCua(sid).length}`);
     const thieu = sch.missingForStudent({ cycle: cy, student: { dob: '2010-01-01', email: 'a@b.vn' }, isFastTrack: true }).map((m: any) => m.label);
     assert(thieu.join() === 'Số lượng MT', `thiếu: ${thieu.join()}`);

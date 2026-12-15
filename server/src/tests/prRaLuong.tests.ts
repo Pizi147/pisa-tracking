@@ -134,7 +134,7 @@ export async function runPrRaLuongTests(t: YThucTestKit) {
 
   check('RA-LUONG-13 · Thêm học viên: bỏ dòng đã thêm theo dòng ĐÃ GỬI (đối tượng), không theo chỉ số lưới lúc trả về — sửa / dán đè trong lúc chờ không mất dòng', () => {
     const nguon = fsMod.readFileSync('web/src/modules/students/IntakePanel.tsx', 'utf8') as string;
-    assert(/const gui = rows;/.test(nguon) && /rows: gui,/.test(nguon) && /rs\.filter\(\(x\) => !daThem\.has\(x\)\)/.test(nguon), 'commit chưa chụp dòng đã gửi');
+    assert(/const gui = rows;/.test(nguon) && /rows: gui(\.map\(coSoMt\))?,/.test(nguon) && /rs\.filter\(\(x\) => !daThem\.has\(x\)\)/.test(nguon), 'commit chưa chụp dòng đã gửi');
   });
 
   check('RA-LUONG-14 · Hồ sơ HV tab Ý thức: HV chưa có lộ trình (`cycle` null) không văng trang — đọc `cy?.ratio` như mọi chỗ khác', () => {

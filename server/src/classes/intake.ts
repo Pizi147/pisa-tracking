@@ -370,13 +370,13 @@ export function previewIntake(
       else loi('daThiToiMt', 'Gõ số MT đã thi, 0–8');
     }
     /* N239: Số lượng MT (bán bắt buộc) — lớp thường bỏ qua (có báo); FT trống = lưu, nhắc thiếu thông tin. */
-    let soMt: number | undefined;
-    if (ratio) { if (coDuLieu(r.soMt)) luuY('soMt', 'Bỏ qua — lớp thường không có MT'); }
+    let soMt: number | null | undefined = r.soMt === undefined ? undefined : null;   // null = ô gửi mà trống (thiếu thông tin), undefined = không gửi khoá
+    if (ratio) { soMt = undefined; if (coDuLieu(r.soMt)) luuY('soMt', 'Bỏ qua — lớp thường không có MT'); }
     else if (coDuLieu(r.soMt)) {
       const s = String(r.soMt).trim();
       if (/^\d{1,2}$/.test(s) && Number(s) >= 1 && Number(s) <= 20) soMt = Number(s);
-      else loi('soMt', 'Gõ số MT HV mua, 1–20');
-    } else luuY('soMt', 'Chưa có — vẫn thêm được; HV vào nhóm Thiếu thông tin tới khi ghi số MT');
+      else { soMt = undefined; loi('soMt', 'Gõ số MT HV mua, 1–20'); }
+    } else if (r.soMt !== undefined) luuY('soMt', 'Chưa có — vẫn thêm được; HV vào nhóm Thiếu thông tin tới khi ghi số MT');   // không gửi khoá (seed, script) = mặc định, không lưu ý
 
     /* TUẦN BẮT ĐẦU: ô trống thì dùng mặc định của cả lô. */
     let startWeek: string | null = defaultWeek;
@@ -687,8 +687,8 @@ export function commitIntake(
             examDate, examDate ? tuan.get(mondayOf(examDate))!.id : null,
             ovr, hasEntry ? 'entrance' : null, ...bands, grammar,
             tuan.get(startWeek(r))!.id, startWeek(r), 'active', now,
-            /* N239: lớp FT — số HV mua, trống = 0 (thiếu thông tin); lớp thường NULL. */
-            cls.is_fast_track ? (r.soMt == null || r.soMt === '' ? 0 : Number(r.soMt)) : null];
+            /* N239: lớp FT — số HV mua; ô để trống (web luôn gửi khoá) = 0 (thiếu thông tin); không gửi khoá (seed, script) = NULL (mặc định); lớp thường NULL. */
+            cls.is_fast_track && r.soMt !== undefined ? (r.soMt === null || r.soMt === '' ? 0 : Number(r.soMt)) : null];
         });
       chenNhieuDong(
         `INSERT INTO learning_cycles (student_id, seq, route, programme_code, target_score, khong_cam_ket, exam_month, exam_date, exam_period_id,
