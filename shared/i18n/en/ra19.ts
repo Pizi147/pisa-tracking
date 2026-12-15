@@ -5,4 +5,5 @@ export const EN_RA19 = {
   'Listening / Reading luôn {n} câu.': 'Listening / Reading always has {n} questions.',
   'Đã lưu nháp · thiếu {n} tiêu chí': 'Draft saved · {n} criteria missing',
   'Nháp: {n}/4 tiêu chí': 'Draft: {n}/4 criteria',
+  'Còn ô điểm đang gõ — rời đi sẽ mất.': 'A score is still being typed — leaving will lose it.',
 } satisfies Record<string, Dich>;
