@@ -15,7 +15,7 @@ export async function runPrNtTests(t: YThucTestKit) {
     const th = d.cotLuoiNhap(true).map((c) => c.key).join(',');
     assert(th === 'fullName,dob,email,entryListening,entryReading,entryWriting1,entryWriting2,entryWriting,entrySpeaking,entryGrammar,target,examDate,startWeek', th);
     const f = d.cotLuoiNhap(false).map((c) => c.key).join(',');
-    assert(f === 'fullName,dob,email,baselineScore,entryListening,entryReading,entryWriting1,entryWriting2,entryWriting,entrySpeaking,entryGrammar,target,examDate,daThiToiMt,startWeek', f);
+    assert(f === 'fullName,dob,email,baselineScore,entryListening,entryReading,entryWriting1,entryWriting2,entryWriting,entrySpeaking,entryGrammar,target,examDate,daThiToiMt,soMt,startWeek', f);   // N239: + Số lượng MT
   });
 
   check('NT-1 · previewIntake lớp thường: nhận Target/KCK/ngày/tháng thi; L R W S + Grammar nhận (N195); Overall + Đã thi tới MT vẫn "Bỏ qua"', () => {
@@ -159,7 +159,7 @@ export async function runPrNtTests(t: YThucTestKit) {
     assertThrows(() => intake.parsePaste('An\t\ta@x.vn\nBình\t\tb@x.vn', { classId: thuong, coTieuDe: true }), /Họ và tên/, 'ép tiêu đề mà không có cột Họ tên');
   });
   check('NT-3 · số cột lệch lưới: thừa thì báo số ô bị bỏ, thiếu thì báo cột trống — không lặng lẽ', () => {
-    const thua = intake.parsePaste('An\t\ta@x.vn\t\t\t\t\t\t6\t05/2027\t\t2026-10-05\t\t\t\tô lạ\tô lạ 2', { classId: thuong });   // F09: 12 cột cũ + W1 · W2 · Grammar
+    const thua = intake.parsePaste('An\t\ta@x.vn\t\t\t\t\t\t6\t05/2027\t\t2026-10-05\t\t\t\t\tô lạ\tô lạ 2', { classId: thuong });   // F09: 12 cột cũ + W1 · W2 · Grammar · N239: + Số lượng MT
     assert(thua.cach.thua === 2 && thua.rows[0].fullName === 'An', JSON.stringify(thua.cach));
     const thieu = intake.parsePaste('An\t\ta@x.vn\t\t', { classId: thuong });
     assert(thieu.cach.thieu === 7 && thieu.rows[0].email === 'a@x.vn', JSON.stringify(thieu.cach));

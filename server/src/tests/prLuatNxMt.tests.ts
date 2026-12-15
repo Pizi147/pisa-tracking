@@ -94,8 +94,11 @@ export async function runPrLuatNxMtTests(t: YThucTestKit) {
   }));
 
   // ---------------------------------------------------------------- luật 3: xếp MT nới lỏng
-  check('LNM-3a · dời một kỹ năng MT2 sang SAU tuần đầu MT3 → lưu được; MT3 giữ lịch; ô Kế hoạch Test MT2 nhắc sauMt = 3, kỹ năng khác không', () => thu(() => {
+  check('LNM-3a · dời một kỹ năng MT2 sang SAU tuần đầu MT3 (vẫn xong trước MT3 — N239) → lưu được; MT3 giữ lịch; ô Kế hoạch Test MT2 nhắc sauMt = 3, kỹ năng khác không', () => thu(() => {
     const a = emMoi();
+    /* N239: chặn theo tuần HOÀN THÀNH — MT3 có Speaking ở T+10 thì MT2 xong T+9 vẫn đúng thứ tự, mà Writing MT2 sau tuần đầu MT3 (nhắc sauMt). */
+    conn.prepare(`UPDATE attempt_skills SET planned_period_id = ? WHERE attempt_id = ? AND skill = 'speaking'`).run(tuan(10).id, a.m3);
+    conn.prepare('UPDATE assessment_attempts SET planned_period_id = ? WHERE id = ?').run(tuan(10).id, a.m3);
     const t3 = conn.prepare('SELECT planned_period_id p FROM attempt_skills WHERE attempt_id = ? AND skill = ?').get(a.m3, 'listening') as any;
     keHoach.luuDot(QL, { attemptId: a.m2, kyNang: [{ skill: 'writing', periodId: tuan(9).id }] });
     xoaNho();

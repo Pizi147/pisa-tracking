@@ -280,7 +280,7 @@ function hocVienCuaLop(p: Principal, classId: number, q?: string) {
    * MỚI NHẤT mỗi em — chứ không chỉ em còn `active` (lớp finished thì không còn ai active).
    */
   let sql = `SELECT s.*, e.status AS enrollment_status, e.end_kind AS enrollment_end_kind, e.started_at AS enrollment_started_at,
-                    cy.id AS cycle_id, cy.seq AS cycle_seq, cy.route, cy.target_score, cy.khong_cam_ket,
+                    cy.id AS cycle_id, cy.seq AS cycle_seq, cy.route, cy.target_score, cy.khong_cam_ket, cy.so_mt,
                     cy.baseline_attempt_id, cy.baseline_score, cy.baseline_listening, cy.baseline_reading, cy.baseline_writing, cy.baseline_speaking,
                     cy.baseline_writing1, cy.baseline_writing2, cy.baseline_grammar,
                     cy.start_period_id, cy.exam_month, cy.exam_period_id, cy.exam_date, cy.thi_that_ngay, sp.week_start AS start_week,
@@ -654,7 +654,7 @@ export function classRoster(p: Principal, classId: number, q?: string) {
       missing: missingForStudent({
         cycle: s.cycle_id
           ? {
-            start_period_id: s.start_period_id, exam_month: s.exam_month, target_score: s.target_score, khong_cam_ket: s.khong_cam_ket,
+            start_period_id: s.start_period_id, exam_month: s.exam_month, target_score: s.target_score, khong_cam_ket: s.khong_cam_ket, so_mt: s.so_mt,
             baseline: s.baseline_attempt_id !== null || s.baseline_score !== null,
           }
           : null,

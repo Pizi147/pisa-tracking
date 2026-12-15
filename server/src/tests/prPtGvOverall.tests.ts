@@ -102,6 +102,7 @@ export async function runPrPtGvOverallTests(t: YThucTestKit) {
     assert(!('chuaLich' in bc.baoCao(P.mbManager, { tu: tuanNay, den: D, ct: 'ft' }).chuY), 'Báo cáo còn chuaLich');
     const e = emMoi();
     boLichTuTao(conn, e.cy);
+    luotThu(conn, svc.createAttempt, P.admin, { studentId: e.sid, cycleId: e.cy, classId: MB_FT, no: 3, periodId: week.ensurePeriod(d.addDaysIso(tuanNay, -7)).id });   // N239: MT1–3 trước MT4 (thứ tự MT)
     const a4 = luotThu(conn, svc.createAttempt, P.mbManager, { studentId: e.sid, cycleId: e.cy, classId: MB_FT, no: 4, periodId: week.ensurePeriod(tuanNay).id });
     assert(a4?.id && get('SELECT attempt_no FROM assessment_attempts WHERE id = ?', a4.id).attempt_no === 4, 'MT4 tay');
   }));

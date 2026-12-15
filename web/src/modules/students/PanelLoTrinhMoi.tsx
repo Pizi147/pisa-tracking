@@ -138,6 +138,7 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
   const [mon, setMon] = useState<string[] | null | undefined>(undefined);
   const [batDau, setBatDau] = useState('ngay');
   const [thi, setThi] = useState('');   // N126 ⑫: "Thi tiếp" (ngày HOẶC tháng)
+  const [soMt, setSoMt] = useState('');   // N239: Số lượng MT — trống = mặc định lộ trình (LT 3, RF 2)
   const [lopKhac, setLopKhac] = useState(false);
   const [lopMoiId, setLopMoiId] = useState<number | null>(null);
   const [taoViec, setTaoViec] = useState(false);   // N200 ② (L32): Giữ lớp — ô "Tạo việc" mặc định tắt (tắt → chỉ chuông GVCN)
@@ -160,8 +161,9 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
   const lopDung = (dsLop.data?.lop ?? []).filter((l) => r && !kiemLopLoTrinhMoi(r, { code: l.code, ft: l.ft, route: l.route }));
   const loiTen = khac && !ten.trim() ? t('Ghi tên lộ trình "Khác".') : null;
   const loiMon = mon?.length === 0 ? t('Chọn ít nhất một môn.') : null;
+  const loiSoMt = soMt.trim() && !/^(?:[1-9]|1\d|20)$/.test(soMt.trim()) ? t('Số lượng MT: số nguyên 1–20') : null;
   const loiLop = lopKhac && !lopMoiId ? t('Chọn lớp') : xem.data?.loi && !loiTen && !loiMon ? xem.data.loi : null;
-  const lyDoTat = loiTen ?? loiMon ?? (loiLop ? (lopKhac ? t('Chọn lớp để lưu') : r === 'RF' ? t('Chọn lớp RF để lưu') : t('Chọn lớp đúng loại để lưu')) : null);
+  const lyDoTat = loiTen ?? loiMon ?? loiSoMt ?? (loiLop ? (lopKhac ? t('Chọn lớp để lưu') : r === 'RF' ? t('Chọn lớp RF để lưu') : t('Chọn lớp đúng loại để lưu')) : null);
   const hen = batDau !== 'ngay' ? batDau : null;
   const tenLt = khac ? ten.trim() || t('Khác') : r ?? '';
   const nutChinh = hen ? t('Hẹn bắt đầu {tuan}', { tuan: tuanLich(hen, hn) }) : khac ? t('Mở lộ trình') : t('Mở lộ trình {lt}', { lt: r ?? '' });
@@ -175,6 +177,7 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
       const kq = await api.post<{ dao?: number }>(`/cycles/${bt.cycleId}/buoc-tiep`, {
         chon: 'lo_trinh_moi', route: r, batDau, ...(khac ? { routeTen: ten.trim(), boTarget } : {}), ...(lopKhac && lopMoiId ? { lopMoiId } : {}), ...(tgMoi ? { mucTieu: tgMoi } : {}),
         ...(mon !== undefined ? { monDangKy: mon } : {}), ...(thi ? { thiTiep: thi } : {}), ...(!lopKhac ? { taoViec } : {}),
+        ...(soMt.trim() ? { soMt: Number(soMt.trim()) } : {}),
       });
       setTt(null);
       const lopDich = lopKhac ? lopDung.find((l) => l.id === lopMoiId)?.code ?? null : xem.data?.lopGiu?.code ?? null;
@@ -233,7 +236,14 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
             {khac && !boTarget && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-sm font-semibold sm:min-h-0" onClick={() => setBoTarget(true)}>{t('Bỏ Target')}</button>}
           </div>
         ))}
-        {buoc(4, t('Bắt đầu'), (
+        {buoc(4, t('Số lượng MT'), (
+          <div className="flex flex-wrap items-center gap-2.5 text-[14px]">
+            <input className="field w-24 tabular-nums" type="number" inputMode="numeric" step={1} min={1} max={20} autoComplete="off" aria-label={t('Số lượng MT')}
+              aria-invalid={!!loiSoMt || undefined} placeholder={r === 'RF' ? '2' : '3'} value={soMt} onChange={(e) => setSoMt(e.target.value)} />
+            <span className="text-sm text-slate-500">{loiSoMt ?? t('Trống = mặc định lộ trình')}</span>
+          </div>
+        ))}
+        {buoc(5, t('Bắt đầu'), (
           <div className="flex flex-wrap items-center gap-1.5">
             <NutChon chon={batDau === 'ngay'} onClick={() => setBatDau('ngay')}>{t('Ngay bây giờ')}</NutChon>
             <NutChon chon={batDau !== 'ngay'} onClick={() => setBatDau(tuanChonDuoc(hn, 4)[0] ?? 'ngay')}>{t('Thứ Hai {ngay}', { ngay: thuNgay(tuanChonDuoc(hn, 4)[0] ?? hn, hn).replace(/^[^ ]+ /, '') })}</NutChon>
@@ -244,8 +254,8 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
             )}
           </div>
         ))}
-        {buoc(5, t('Thi tiếp'), <OThiTiep value={thi} onChange={setThi} disabled={tt === 'dang'} />)}
-        {buoc(6, t('Lớp'), (
+        {buoc(6, t('Thi tiếp'), <OThiTiep value={thi} onChange={setThi} disabled={tt === 'dang'} />)}
+        {buoc(7, t('Lớp'), (
           <>
             <div role="radiogroup" aria-label={t('Lớp')} className="flex flex-wrap gap-1.5">
               <NutChon chon={!lopKhac} onClick={() => setLopKhac(false)}>{t('Giữ {lop}', { lop: xem.data?.lopGiu?.code ?? bt.lopNay?.code ?? lop ?? '' })}</NutChon>

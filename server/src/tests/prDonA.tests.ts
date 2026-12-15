@@ -161,7 +161,7 @@ export async function runPrDonATests(t: YThucTestKit) {
     const e = loiCua(() => svc.createAttempt(P.mbManager, { studentId: emMb.sid, cycleId: emCp.cy, attemptNo: 1, periodId: week.ensurePeriod(tuanNay).id, note: 'ghi đè' }));
     assert(e?.status === 400 && /Lộ trình không thuộc học viên này/.test(e.message), `lộ trình HV khác: ${e?.status} ${e?.message}`);
     assert(JSON.stringify(luotCua(emCp.cy)) === truoc, 'lượt của HV CP bị đổi');
-    const moi = svc.createAttempt(P.mbManager, { studentId: emMb.sid, cycleId: emMb.cy, classId: classId('MB FOU 12'), periodId: week.ensurePeriod(t.addDays(tuanNay, 56)).id });
+    const moi = svc.createAttempt(P.mbManager, { studentId: emMb.sid, cycleId: emMb.cy, classId: classId('MB FOU 12'), periodId: week.ensurePeriod(t.addDays(tuanNay, 7 * 30)).id });   // N239: MT mới sau MT3 (thứ tự MT)
     assert(moi.class_id === classId('MB FT 101'), `lớp lượt mới: ${moi.class_id}`);
   });
 

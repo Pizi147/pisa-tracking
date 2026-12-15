@@ -276,7 +276,8 @@ function truongThieuLoTrinh(sid: number, cycleId: number, daLam: readonly string
   /* Rà #2280 P1-A: người được giao đã làm việc → sửa lại đúng các trường của việc (Target chỉ lớp FT). */
   /* Rà #2280 vòng 3: trường còn thiếu (luật thieuHoSoEm) + trường CHÍNH người này vừa bổ sung (dòng việc còn mở). */
   const k = new Set([...thieuHoSoEm(r).map((m: any) => m.key), ...daLam.filter((x) => x === 'start_week' || (x === 'target' && r.is_fast_track))]);
-  return [...(k.has('start_week') ? ['startWeek', 'startPeriodId'] : []), ...(k.has('target') ? ['targetScore', 'lyDo'] : [])];
+  return [...(k.has('start_week') ? ['startWeek', 'startPeriodId'] : []), ...(k.has('target') ? ['targetScore', 'lyDo'] : []),
+    ...(k.has('so_mt') || daLam.includes('so_mt') ? ['soMt'] : [])];   // N239
 }
 
 /**
@@ -330,8 +331,14 @@ export function updateCycle(p: Principal, cycleId: number, patch: any) {
        [XM-C1] (chủ SP 13/11): TVV chi nhánh em sửa thêm Tuần bắt đầu — cùng phạm vi đổi Môn học (`duocDoiMon`); CX, Admin không. */
     const info = coQuyen(p, PERMISSIONS.STUDENT_EDIT_INFO, { studentId: c.student_id });
     if (!info && !giaoMo.length) require_(p, PERMISSIONS.STUDENT_EDIT_INFO, { studentId: c.student_id });
-    const duoc = [...(info ? ['examDate', 'examMonth', 'examPeriodId', ...(duocDoiMon(p, { studentId: c.student_id }) ? ['startWeek', 'startPeriodId'] : [])] : []), ...giaoMo];
+    const duoc = [...(info ? ['examDate', 'examMonth', 'examPeriodId', 'soMt', ...(duocDoiMon(p, { studentId: c.student_id }) ? ['startWeek', 'startPeriodId'] : [])] : []), ...giaoMo];
     if (Object.keys(patch ?? {}).some((k) => !duoc.includes(k))) throw forbidden(CHI_SUA_THONG_TIN);
+  }
+  /* N239: Số lượng MT — trống = mặc định lộ trình (NULL), có số thì nguyên 1–20 (cùng luật ô nhập HV). */
+  if (patch.soMt !== undefined) {
+    const v = patch.soMt === null || patch.soMt === '' ? null : Number(patch.soMt);
+    if (v !== null && !(Number.isInteger(v) && v >= 1 && v <= 20)) throw loiHttp(400, 'Số lượng MT: số nguyên 1–20');
+    patch = { ...patch, soMt: v };
   }
   kiemKieuO(patch, ['startWeek', 'examDate', 'note'], [], (k) => ({ startWeek: 'Tuần bắt đầu', examDate: 'Dự kiến thi', note: 'Ghi chú' })[k] ?? k);
   /* PR-TOC: cận năm (năm nay −3 … +3) chỉ áp khi giá trị ĐỔI — lộ trình cũ gửi lại đúng giá trị đang lưu không bị chặn. */
@@ -405,6 +412,7 @@ export function updateCycle(p: Principal, cycleId: number, patch: any) {
     startPeriodId: 'start_period_id', examMonth: 'exam_month', examPeriodId: 'exam_period_id',
     /* Khoá NỘI BỘ (T9): người gọi gửi `examDate`, khối trên đổi thành `examDateGhi` đã kiểm. */
     examDateGhi: 'exam_date',
+    soMt: 'so_mt',   // N239
   };
   const sets: string[] = []; const params: unknown[] = [];
   for (const [k, v] of Object.entries(patch)) {
@@ -435,11 +443,14 @@ export function updateCycle(p: Principal, cycleId: number, patch: any) {
     if (giaoMo.length && !coSua) {
       /* Rà #2280 vòng 3: ghi người làm theo ĐÚNG việc + trường vừa lưu — đổi ngày thi không đánh dấu Bổ sung hồ sơ (và ngược lại). */
       const k = Object.keys(patchVao ?? {});
-      const hs = [...(k.some((x) => x === 'startWeek' || x === 'startPeriodId') ? ['start_week'] : []), ...(k.includes('targetScore') ? ['target'] : [])];
+      const hs = [...(k.some((x) => x === 'startWeek' || x === 'startPeriodId') ? ['start_week'] : []), ...(k.includes('targetScore') ? ['target'] : []),
+        ...(k.includes('soMt') ? ['so_mt'] : [])];
       if (hs.length) ghiNguoiLam(p, 'bo_sung_ho_so', c.student_id, hs);
     }
     if (doiLoTrinh) apDoiLoTrinh(p.userId, cycleId, patch.route, { lyDo: typeof patch.lyDo === 'string' ? patch.lyDo : null, nhatKy: false });
     if (doiTarget) reviseTarget(p, cycleId, { newTarget: targetGui, reason: patch.lyDo });
+    /* N239: tăng Số lượng MT → máy tạo thêm MT còn thiếu (giữ thứ tự, không sau ngày thi); giảm thì MT đã có giữ nguyên (Head huỷ nếu cần). */
+    if (patch.soMt !== undefined && (patch.soMt ?? null) !== (c.so_mt ?? null)) apLichMacDinh(cycleId, p.userId, { chiTao: true });
   });
   const after = cycleById(cycleId);
   // Đổi dự kiến thi là sự kiện đáng ghi vào hành trình học.

@@ -58,7 +58,7 @@ export function docEmail(raw: unknown): { email: string | null; loi: string | nu
 }
 
 export type CotNhap = 'fullName' | 'dob' | 'email' | 'baselineScore' | 'entryListening' | 'entryReading' | 'entryWriting'
-  | 'entryWriting1' | 'entryWriting2' | 'entrySpeaking' | 'entryGrammar' | 'target' | 'examDate' | 'daThiToiMt' | 'startWeek' | 'classCode' | 'route' | 'consultant';
+  | 'entryWriting1' | 'entryWriting2' | 'entrySpeaking' | 'entryGrammar' | 'target' | 'examDate' | 'daThiToiMt' | 'soMt' | 'startWeek' | 'classCode' | 'route' | 'consultant';
 
 /** Tiêu đề cột đã chuẩn hoá (`chuanTieuDe`) → cột. `classCode`, `route` nhận diện để KHÔNG lệch cột rồi bỏ qua (K2-20). */
 const TIEU_DE: Record<CotNhap, string[]> = {
@@ -76,6 +76,7 @@ const TIEU_DE: Record<CotNhap, string[]> = {
   target: ['target', 'muc tieu', 'diem cam ket', 'cam ket'],
   examDate: ['thi du kien', 'ngay thi', 'ngay thi du kien', 'thang thi', 'thang du kien thi', 'du kien thi', 'ngay thi ielts', 'exam', 'exam date'],
   daThiToiMt: ['da thi toi mt', 'da thi toi', 'mt da thi'],
+  soMt: ['so luong mt', 'so mt', 'so luong mock', 'so mock', 'so mt mua'],
   startWeek: ['tuan bat dau', 'tuan bat dau hoc', 'tuan hoc dau tien', 'start week', 'ngay bat dau', 'bat dau'],
   classCode: ['lop', 'ma lop', 'class'],
   route: ['lo trinh', 'route'],
@@ -199,12 +200,14 @@ const COT_BAND_THUONG: CotLuoi[] = [C('entryListening', 'L'), C('entryReading', 
 const COT_BAND: CotLuoi[] = [C('baselineScore', 'Overall'), ...COT_BAND_THUONG];
 const COT_MUC_TIEU: CotLuoi[] = [{ key: 'target', nhan: 'Target', so: true }, { key: 'examDate', nhan: 'Dự kiến thi' }];
 const COT_DA_THI: CotLuoi = { key: 'daThiToiMt', nhan: 'Đã thi tới MT', so: true };
+/** N239: Số lượng MT HV mua — bán bắt buộc (trống vẫn lưu, HV vào "Thiếu thông tin"). */
+const COT_SO_MT: CotLuoi = { key: 'soMt', nhan: 'Số lượng MT', so: true };
 const COT_TUAN: CotLuoi = { key: 'startWeek', nhan: 'Tuần bắt đầu', batBuoc: true };
 /** YC-5.2 thứ tự cột — quyết định chủ sản phẩm 04/10 (thay K2-41): lớp thường cũng có Target + Dự kiến thi.
- *  FT: Họ tên · Ngày sinh · Email · OVR · L · R · W1 · W2 · W · S · Grammar · Target · Dự kiến thi · Đã thi tới MT (K2-33) · Tuần bắt đầu.
+ *  FT: Họ tên · Ngày sinh · Email · OVR · L · R · W1 · W2 · W · S · Grammar · Target · Dự kiến thi · Đã thi tới MT (K2-33) · Số lượng MT (N239) · Tuần bắt đầu.
  *  Lớp thường (Pre FOU · FOU · BE · ELE): Họ tên · Ngày sinh · Email · L · R · W1 · W2 · W · S · Grammar · Target · Dự kiến thi · Tuần bắt đầu (N195). Cột Tình trạng do giao diện vẽ. */
 export const cotLuoiNhap = (lopThuong: boolean): CotLuoi[] =>
-  lopThuong ? [...COT_DAU, ...COT_BAND_THUONG, ...COT_MUC_TIEU, COT_TUAN] : [...COT_DAU, ...COT_BAND, ...COT_MUC_TIEU, COT_DA_THI, COT_TUAN];
+  lopThuong ? [...COT_DAU, ...COT_BAND_THUONG, ...COT_MUC_TIEU, COT_TUAN] : [...COT_DAU, ...COT_BAND, ...COT_MUC_TIEU, COT_DA_THI, COT_SO_MT, COT_TUAN];
 const NHAN_KHAC: Record<string, string> = { classCode: 'Lớp', route: 'Lộ trình', consultant: 'Tư vấn viên', consultantUserId: 'TVV' };
 export const nhanCotNhap = (field: string) => cotLuoiNhap(false).find((c) => c.key === field)?.nhan ?? NHAN_KHAC[field] ?? field;
 
@@ -243,18 +246,19 @@ export type CachDoc = { coTieuDe: boolean; daDoan: boolean; thuTu: CotNhap[]; bo
  * MỘT MẪU EXCEL CHUNG (chủ sản phẩm 04/10, PR-SL): không tiêu đề → MỌI lớp đọc theo thứ tự cột Fast Track `cotLuoiNhap(false)`. Lớp thường
  * bỏ cột không dùng (Overall, Đã thi tới MT — N195: W1 · W2 · W lớp thường dùng) — tên cột vào `boQua`, một lưu ý cho cả lô.
  */
-const MOI_F09 = new Set<CotNhap>(['entryWriting1', 'entryWriting2', 'entryGrammar']);
+const MOI_F09 = new Set<CotNhap>(['entryWriting1', 'entryWriting2', 'entryGrammar', 'soMt']);   // N239: Số lượng MT nối sau cùng (file cũ không lệch cột)
 export function docDongDan(dong: string[][], lopThuong: boolean, coTieuDe?: boolean): { cot: (CotNhap | null)[]; batDau: 0 | 1; cach: CachDoc } {
   const laTieuDe = coTieuDe ?? laDongTieuDe(dong[0] ?? []);
   const dung = new Set(cotLuoiNhap(lopThuong).map((c) => c.key));
   /* F09: mẫu không tiêu đề GIỮ thứ tự 12 cột cũ (file Excel đang dùng không lệch cột); W1 · W2 · Grammar nối sau Tuần bắt đầu. */
   const cu = cotLuoiNhap(false).filter((c) => !MOI_F09.has(c.key));
   const mau = [...cu, ...cotLuoiNhap(false).filter((c) => MOI_F09.has(c.key))];
-  const { cot, boQua } = laTieuDe ? nhanDangCot(dong[0] ?? [])
-    : { cot: mau.map((c) => (dung.has(c.key) ? c.key : null)), boQua: mau.filter((c) => !dung.has(c.key)).map((c) => c.nhan) };
   const batDau = laTieuDe ? 1 : 0;
   /* Độ dài "thật" của dòng: tới ô cuối có chữ (Excel hay kèm tab trống ở cuối). */
   const dai = dong.slice(batDau).map((d) => { let n = d.length; while (n > 0 && !d[n - 1].trim()) n -= 1; return n; });
+  const daiNhat = Math.max(0, ...dai);
+  const { cot, boQua } = laTieuDe ? nhanDangCot(dong[0] ?? [])   // N239: chỉ báo cột bỏ qua có mặt trong dòng (dòng 12 cột không báo "Số lượng MT")
+    : { cot: mau.map((c) => (dung.has(c.key) ? c.key : null)), boQua: mau.filter((c, i) => !dung.has(c.key) && i < daiNhat).map((c) => c.nhan) };
   const thua = Math.max(0, ...dai.map((n) => n - cot.length));
   /* Chỉ đếm cột lớp này DÙNG (lớp thường không báo thiếu cột band). */
   const thieu = laTieuDe || !dai.length ? 0 : cot.slice(Math.min(...dai)).filter((k) => k && !MOI_F09.has(k)).length;   // file 12 cột cũ không báo thiếu W1 · W2 · Grammar

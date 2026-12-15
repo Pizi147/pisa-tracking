@@ -1,7 +1,7 @@
 import { capNhatConOCho } from './conOCho.ts';
 import { ghiSoLuot } from '../phanTich/soNghiaVu.ts';
 import { DS_JSON, db, theoLo, theoLoJson, tx } from '../db.ts';
-import { ASSESSED_SKILLS, ASSESSED_SKILL_LABEL, boMonDaBo, duongDotTest, ENTRY_SKILLS, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, NO_SHOW_OVERRIDDEN_NOTE, CHAM_CHEO, O_FT_XONG_SQL, addDaysIso, canChamCheo, dotGvCham, mondayOfDate, soSanhLop, LOI_MOT_KIEU, caHaiKieu, PERMISSIONS, awaitingScore, kyNangXongThieu, laChamCheo, cachHuyLuot, kiemBand, kiemTieuChi, LOI_TIEU_CHI_NGUYEN, kiemNhanXet, TRAN_CHU, kiemNhomNguyenNhan, kiemSoMtMoi, nenCoNhanXetMt, canNhomNguyenNhan, docNhomNguyenNhan, issueLabel, thieuNhanXetMt, type ThieuNhanXet, kyNangHuy, kyNangSosMt0, laMt0, laMtCu, laMtCuKyNang, ngay, dauTruCuaO, noShowText, pendingSkillsOf, soMtKeTiep, tenGvCham, tenMon, tuanHocCuaMt, tuanLich, type CachHuy, CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, SYSTEM_CLOSE_REASON_LABEL, categoryOf, type CaseCategory, type InterventionKind, type AssessedSkill, type EntrySkill, type KetQuaVang, type NoShowState, type PendingCell, type SkillProgress, type WorkScope, boMonTheoLuot, daGhiLuot, khoaBai, nhanBai, quaHan30 } from '../../../shared/domain/index.ts';
+import { ASSESSED_SKILLS, ASSESSED_SKILL_LABEL, boMonDaBo, duongDotTest, ENTRY_SKILLS, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, NO_SHOW_OVERRIDDEN_NOTE, CHAM_CHEO, O_FT_XONG_SQL, addDaysIso, canChamCheo, dotGvCham, mondayOfDate, soSanhLop, LOI_MOT_KIEU, caHaiKieu, PERMISSIONS, awaitingScore, kyNangXongThieu, laChamCheo, cachHuyLuot, kiemBand, kiemTieuChi, LOI_TIEU_CHI_NGUYEN, kiemNhanXet, TRAN_CHU, kiemNhomNguyenNhan, kiemSoMtMoi, nenCoNhanXetMt, canNhomNguyenNhan, docNhomNguyenNhan, issueLabel, thieuNhanXetMt, type ThieuNhanXet, kyNangHuy, kyNangSosMt0, laMt0, laMtCu, laMtCuKyNang, ngay, dauTruCuaO, noShowText, pendingSkillsOf, soMtKeTiep, tenGvCham, tenMon, tuanHocCuaMt, tuanLich, type CachHuy, CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, SYSTEM_CLOSE_REASON_LABEL, categoryOf, type CaseCategory, type InterventionKind, type AssessedSkill, type EntrySkill, type KetQuaVang, type NoShowState, type PendingCell, type SkillProgress, type WorkScope, boMonTheoLuot, daGhiLuot, khoaBai, nhanBai, quaHan30, viPhamThuTuMt } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { nguoiGiuO, oCuaToi, phanCongDangHieuLuc } from '../worklist/scoreDebt.ts';
 import { docGvChamCot, docGvChamCotLo } from '../cham/gvChamCot.ts';
@@ -25,7 +25,7 @@ import {
   boMonCuaLuot, checkWeekVsNeighbours, completionWeekOf, ensureSkillRows, kiemDaToiTuanThi, kiemVuot, tuanCuoiSauKhiDoi, loadSkillRows, logSchedule, recomputeCompletionWeek, scoringModeOf, tinhLaiMtCu,
   setSkillScope, setSkillWeek, skillScheduleOf, skippedSkillsOf, viewSkill, boTaskCuaDong, MON_MOT_LUOT_SQL,
   type SkillRow, type SkillScheduleView,
-  chanCuoiTuan, doiVeTuanNayNeuChua, ghiSitStatus, tuanCacKyNang, tuanTheoId, NGUON_LICH_KN,
+  chanCuoiTuan, doiVeTuanNayNeuChua, docMtTuanXong, giuThuTuMt, khongChanThuTu, ghiSitStatus, tuanCacKyNang, tuanTheoId, NGUON_LICH_KN,
 } from './skillSchedule.ts';
 import {
   canRequest as canRequestAbsence, chotVangNgay, dauDaChot, duocGoDau, goVangDaChot, pendingMove, rutDeNghiDoi,
@@ -1461,7 +1461,9 @@ export function createAttempt(p: Principal, input: {
     const cu = conn.prepare('SELECT * FROM assessment_attempts WHERE cycle_id = ? AND attempt_no = ?')
       .get(cycle.id, attemptNo) as any;
     if (cu && cu.status !== 'cancelled') throw loi(400, 'Lộ trình này đã có MT{attemptNo}. Đổi tuần thay vì tạo mới.', { attemptNo });
-    if (cu) return hoiSinhLuot(p, cu, { classId, period, targetScore: cycle.target_score, note: input.note ?? null, studentCode: student.student_code });
+    /* N239: MT tạo / hồi sinh ở tuần vừa chọn phải đúng thứ tự MT (Quản trị vượt qua hộp xác nhận) — `giuThuTuMt`, cùng chốt với mọi đường đổi tuần. */
+    const thuTu = (id: number) => giuThuTuMt({ id, attempt_no: attemptNo, cycle_id: cycle.id }, period.week_start, null, p.userId);
+    if (cu) { const r = hoiSinhLuot(p, cu, { classId, period, targetScore: cycle.target_score, note: input.note ?? null, studentCode: student.student_code }); thuTu(cu.id); return r; }
     const info = conn
       .prepare(
         `INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, planned_period_id,
@@ -1478,6 +1480,7 @@ export function createAttempt(p: Principal, input: {
      * Speaking là thao tác tiếp theo trên chính bốn dòng này, không phải một đợt khác.
      */
     ensureSkillRows(id);
+    thuTu(id);
     logSchedule(id, { action: 'created', field: 'planned_period', newValue: period.code, actor: p.userId });
     addJourney({
       studentId: student.id, eventType: 'mock_scheduled', eventDate: period.week_start,
@@ -2060,7 +2063,9 @@ export function reopenAttempt(p: Principal, attemptId: number, o: { banId?: numb
         WHERE k.attempt_id = ? AND k.required = 1 AND k.sit_status != 'cancelled'`).all(attemptId) as any[])
       .map((r) => String(r.week_start).slice(0, 10)).sort();
     /* N130 (rà #2573): tuần cũ đã có lượt MT khác của HV (`blockers`) cũng về "Chưa xếp lịch" như vướng thứ tự. */
-    const sai = tuan.length > 0 && (!!kiemVuot(attemptId, tuan[tuan.length - 1], tuan[0]).chan || [...new Set(tuan)].some((w) => {
+    /* N239: tuần cũ làm đảo thứ tự MT → cũng về "Chưa xếp lịch" (không chặn khôi phục). */
+    const daoMt = (w: string) => { const v = viPhamThuTuMt(docMtTuanXong(a.cycle_id, attemptId), { no: a.attempt_no, tuan: w }); return !!v.truoc || v.sau.length > 0; };
+    const sai = tuan.length > 0 && (!!kiemVuot(attemptId, tuan[tuan.length - 1], tuan[0]).chan || (a.kind === 'mock' && daoMt(tuan[tuan.length - 1])) || [...new Set(tuan)].some((w) => {
       const c = checkWeekVsNeighbours({ cycleId: a.cycle_id, attemptNo: a.attempt_no, excludeAttemptId: attemptId, newWeekStart: w, kind: a.kind });
       return !!c.thuTu?.length || c.blockers.length > 0;
     }));
@@ -2472,15 +2477,16 @@ export function saveScore(
     const chup = ghiDiem && !o.thiLai ? batDauChupDiem(conn, attemptId, skill) : null;
     /* Rà chặn cứng ⑤: việc máy TỰ làm kèm lần lưu (bỏ vắng / bỏ huỷ / dời tuần) trả về `tuDong` — web báo tại ô, không lặng lẽ. */
     const tuDong: { boVang?: true; boHuy?: true; tuan?: string; giuTuan?: string } = {};
-    if (dauChot) { goVangDaChot(p, attemptId, skill, dauChot, today); scheduleRow = ensureSkillRows(attemptId).find((r) => r.skill === assessed)!; tuDong.boVang = true; }
+    /* N239: tuần máy tự đặt khi lưu điểm (ba việc dưới) không bao giờ bị chặn vì thứ tự MT — `khongChanThuTu`. */
+    if (dauChot) { khongChanThuTu(() => goVangDaChot(p, attemptId, skill, dauChot, today)); scheduleRow = ensureSkillRows(attemptId).find((r) => r.skill === assessed)!; tuDong.boVang = true; }
     if (ghiDiem && (scheduleRow.sit_status === 'cancelled' || scheduleRow.sit_status === 'absent')) {
       if (scheduleRow.sit_status === 'cancelled') tuDong.boHuy = true; else tuDong.boVang = true;
-      ghiSitStatus(p, attemptId, scheduleRow, 'sat', 'Nhập điểm');
+      khongChanThuTu(() => ghiSitStatus(p, attemptId, scheduleRow, 'sat', 'Nhập điểm'));
       scheduleRow = { ...scheduleRow, sit_status: 'sat' };
     }
     /* NHAP-DIEM-a: chưa tới tuần thi → tự dời về tuần này, không hỏi (`doiVeTuanNayNeuChua`; N130 trùng lượt MT → chặn). */
     const doiTuan = ghiDiem ? doiVeTuanNayNeuChua(p, a, scheduleRow, today) : null;
-    const kqDoi = doiTuan?.();
+    const kqDoi = doiTuan ? khongChanThuTu(doiTuan) : undefined;
     if (kqDoi?.tuan) { tuDong.tuan = kqDoi.tuan; scheduleRow = ensureSkillRows(attemptId).find((r) => r.skill === assessed)!; }
     if (kqDoi?.giuTuan) tuDong.giuTuan = kqDoi.giuTuan;   // N130: tuần này đã có MT khác — điểm lưu ở tuần đang xếp
     let existing = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?')

@@ -186,6 +186,11 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
   const [tuan, setTuan] = useState(tuanCu);
   const thiCu: string = cycle?.examDate ?? cycle?.examMonth ?? '';
   const [thi, setThi] = useState(thiCu);
+  /* N239: Số lượng MT (lộ trình FT) — trống = mặc định lộ trình; 0 (nhập HV để trống) hiện trống, là ô "Thiếu". */
+  const coSoMt = !!cycle && !cycle.ratio && !!cycle.route;
+  const soMtCu: string = cycle?.soMt ? String(cycle.soMt) : '';
+  const [soMt, setSoMt] = useState(soMtCu);
+  const doiSoMt = coSoMt && soMt.trim() !== soMtCu;
   /* Target: '' = chưa có, còn lại là band; OV-9: dấu KCK riêng (ô tích), Target giữ. */
   const targetCu: string = cycle?.target != null ? fmtBand(cycle.target) : '';
   const kckCu = !!cycle?.khongCamKet;
@@ -237,14 +242,14 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
   /* Bổ sung hồ sơ thiếu: con trỏ vào ô còn thiếu đầu tiên (thứ tự `missingForStudent`: ngày sinh · email · tuần bắt đầu · Target). */
   useEffect(() => {
     if (!tiep) return;
-    const khoa = !student.dob ? 'ngay-sinh' : !student.email?.trim() ? 'email' : doiTuan && cycle && !tuanCu ? 'tuan' : cycle && !cycle.ratio && !targetCu && !kckCu ? 'target' : null;   // N128 L11: tích KCK = đủ (như máy chủ `missingForStudent`)
+    const khoa = !student.dob ? 'ngay-sinh' : !student.email?.trim() ? 'email' : doiTuan && cycle && !tuanCu ? 'tuan' : cycle && !cycle.ratio && !targetCu && !kckCu ? 'target' : coSoMt && cycle.soMt === 0 ? 'so-mt' : null;   // N128 L11: tích KCK = đủ (như máy chủ `missingForStudent`)
     if (khoa) document.getElementById(lf.oId(khoa))?.focus();
   }, [student.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   const ct = tiep?.chiThieu ?? null;
   /* Ô thiếu chốt lúc mở (cùng luật con trỏ ở trên / `missingForStudent`) — gõ xong ô không nhảy sang mục gập. */
   /* VH3 (#8): máy chủ đòi Tuần / Target theo lộ trình ĐANG CHẠY; hồ sơ có thể chỉ có lộ trình cũ đã đóng (hoặc không có) → web không thấy ô thiếu nào — thì chỉ đường Lộ trình mới. */
   const [thieuLucMo] = useState<string[]>(() => !ct ? [] : ((o: string[]) => (!cycle || !o.length ? [...o, 'lo-trinh'] : o))(
-    [!student.dob && 'ngay-sinh', !student.email?.trim() && 'email', cycle && !tuanCu && 'tuan', cycle && !cycle.ratio && !targetCu && !kckCu && 'target'].filter((x): x is string => !!x)));
+    [!student.dob && 'ngay-sinh', !student.email?.trim() && 'email', cycle && !tuanCu && 'tuan', cycle && !cycle.ratio && !targetCu && !kckCu && 'target', coSoMt && cycle.soMt === 0 && 'so-mt'].filter((x): x is string => !!x)));
   const [busy, setBusy] = useState(false);
   /* Lỗi máy chủ gắn đúng ô (câu lỗi mở đầu bằng tên ô); gõ lại thì bỏ. */
   const [loiMay, setLoiMay] = useState<{ khoa: string; nhan: string; lyDo: string } | null>(null);
@@ -268,6 +273,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
     else if (!thuong && !duKn && dv.o !== '' && !laBand(dv.o)) loi.push({ khoa: 'dau-vao', nhan: t('Điểm đầu vào'), lyDo: t('Overall: band 0–9, bước 0.5') });
     else if (!thuong && !duKn && dv.o === '' && kn.some((x) => x !== '')) loi.push({ khoa: 'dau-vao', nhan: t('Điểm đầu vào'), lyDo: t('Nhập đủ L R W S hoặc nhập Overall') });
   }
+  if (doiSoMt && soMt.trim() && !/^(?:[1-9]|1\d|20)$/.test(soMt.trim())) loi.push({ khoa: 'so-mt', nhan: t('Số lượng MT'), lyDo: t('Số nguyên 1–20') });
   if (doiMon && mon?.length === 0) loi.push({ khoa: 'mon', nhan: t('Môn học'), lyDo: t('Chọn ít nhất một môn.') });
   if (loiMay) loi.push(loiMay);
   const cauDoi = tuan !== tuanCu ? cauMtSeDoi(cycle?.lichMt ?? [], attempts, tuan, homNay) : undefined;   // OV-6b1: lịch MT của lớp (API)
@@ -300,9 +306,9 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
       /* B5-07: Tuần bắt đầu (dời cả MT) gửi RIÊNG để Hoàn tác chỉ đảo đúng lần đổi tuần (máy chủ trả `dao`). */
       const doiTuanBd = !!(doiTuan && cycle && tuan !== tuanCu), doiThi = !!(cycle && thi !== thiCu);
       let daoTuan: number | null = null;
-      if (doiThi || doiTuanBd) {
+      if (doiThi || doiTuanBd || doiSoMt) {
         phan = t('Lộ trình');
-        if (doiThi) await api.patch(`/cycles/${cycle.id}`, { examDate: thi });
+        if (doiThi || doiSoMt) await api.patch(`/cycles/${cycle.id}`, { ...(doiThi ? { examDate: thi } : {}), ...(doiSoMt ? { soMt: soMt.trim() || null } : {}) });
         if (doiTuanBd) daoTuan = (await api.patch<{ dao?: number }>(`/cycles/${cycle.id}`, { startWeek: tuan }))?.dao ?? null;
         xong.push(t('lộ trình'));
       }
@@ -391,6 +397,13 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
             </Truong>
           )}
   </>;
+  /* N239: Số lượng MT — số MT HV mua, máy xếp đủ số này (trống = mặc định lộ trình). */
+  const oSoMt = coSoMt && (
+          <Truong nhan={t('Số lượng MT')} tuyChon thieu={cycle.soMt === 0 && !soMt.trim()} loi={lf.loiCua(loi, 'so-mt')} luat={t('Trống = mặc định lộ trình. Tăng thì máy xếp thêm MT.')}>
+            <input className="field max-w-[8rem] tabular-nums" type="number" inputMode="numeric" step={1} min={1} max={20} aria-label={t('Số lượng MT')}
+              {...lf.o(loi, 'so-mt')} value={soMt} onChange={(e) => sua(setSoMt)(e.target.value)} />
+          </Truong>
+  );
   const oTarget = <>
           {(targetThang || targetDeXuat) && !(targetDeXuat && dx) ? (
             <Truong nhan={kt ? `Target (${kt.ten} ${kt.min}–${kt.max})` : 'Target'} tuyChon as="div" loi={lf.loiCua(loi, 'target')}
@@ -500,6 +513,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
             <ONgay kieu="ngay-hoac-thang" id={lf.oId('thi')} value={thi} goiY={t('dd/mm/yyyy hoặc mm/yyyy')} onChange={sua(setThi)} />
           </Truong>
           {!an('target') && oTarget}
+          {!an('so-mt') && oSoMt}
           {coMon && (
             <Truong as="div" nhan={cycle.route ? `${t('Môn học')} · FT ${doiLt ? lt : cycle.label}` : t('Môn học')} loi={lf.loiCua(loi, 'mon')}>
               <NutMon ariaLabel={t('Môn học')} value={mon} onChange={sua(setMon)} ds={cycle.route ? null : cycle.monLop} />
@@ -567,6 +581,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
             {/* VH3 (#9): không quyền đổi tuần — nói ai sửa được (Head · GVCN · TVV, `doiTuanBatDau`). */}
             {an('tuan') && (doiTuan ? oTuan : <p className="m-0 text-sm text-slate-300">{t('Tuần bắt đầu')}: <span className="text-slate-500">{t('chưa có — Head, GVCN hoặc TVV của HV sửa được')}</span></p>)}
             {an('target') && oTarget}
+            {an('so-mt') && oSoMt}
             {/* VH3 (#8): HV đang học lớp nhưng chưa có lộ trình chạy — máy chủ vẫn đòi Tuần bắt đầu (FT: Target); ô sửa chỉ có khi có lộ trình → chỉ bước thật. */}
             {an('lo-trinh') && <p className="m-0 text-sm text-slate-300">{t('Tuần bắt đầu · Target: HV chưa có lộ trình đang chạy —')} <Link className="link font-semibold" to={duongHoSoHocVien(student.id)}>{t('mở Lộ trình mới ở hồ sơ HV ›')}</Link></p>}
             <details className="bg-chi-tiet" open={!thieuLucMo.length || undefined}>
