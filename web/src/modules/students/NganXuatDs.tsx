@@ -4,7 +4,7 @@ import { useSession } from '../../lib/session.tsx';
 import { Khoi, KhungPanel } from '../../ui/KhungPanel.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { taiXlsx, type SheetXuat } from '../test/keHoach/taiXlsx.ts';
-import { COT_THEO_MAU, COT_XUAT_DS, MAU_XUAT_DS, VAI_XUAT_BC, cotXuatDs, type KhoaCotXuatDs, type MauXuatDs } from '@shared/domain/index.ts';
+import { gioVnHm, COT_THEO_MAU, COT_XUAT_DS, MAU_XUAT_DS, VAI_XUAT_BC, cotXuatDs, type KhoaCotXuatDs, type MauXuatDs } from '@shared/domain/index.ts';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -71,7 +71,7 @@ export function NganXuatDs({ ids, ca, boLoc, macDinh, mauMacDinh, onDong }: {
       const r = await api.post<KetQua & { khongDot: string[]; chuaDich?: number }>('/hoc-vien-lop/xuat-bao-cao-ph',
         { ids: dsId, thang, ...(ghiDiem ? {} : { ghiDiem: false }), ...(banGoc ? { banGoc: true } : {}) });
       await taiXlsx(r.sheets, r.tenTep, true);
-      const gio = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+      const gio = gioVnHm(new Date().toISOString());
       setXong(t('Đã tạo {tep} · {n} HV · {gio}', { tep: r.tenTep, n: r.dem.hocVien, gio })
         + (r.chuaDich ? ` · ${t('{n} đoạn chưa dịch được, chỉ có tiếng Anh', { n: r.chuaDich })}` : ''));
       toast.push('ok', t('Đã xuất {n} học viên — tệp {tep}', { n: r.dem.hocVien, tep: r.tenTep }));
@@ -93,7 +93,7 @@ export function NganXuatDs({ ids, ca, boLoc, macDinh, mauMacDinh, onDong }: {
       const r = await api.post<KetQua>('/hoc-vien-lop/xuat', { ids: dsId, mau, cot: cotThuTu, boLoc: pham === 'ca' && ca ? ca.nhan : boLoc, pham: 'loc' });
       await taiXlsx(r.sheets, r.tenTep);
       try { localStorage.setItem(khoaNho(uid), JSON.stringify({ mau, cot: cotThuTu })); } catch { /* không nhớ được thì lần sau chọn lại */ }
-      const gio = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+      const gio = gioVnHm(new Date().toISOString());
       setXong(t('Đã tạo {tep} · {n} HV · {gio}', { tep: r.tenTep, n: r.dem.hocVien, gio }));
       toast.push('ok', t('Đã xuất {n} học viên — tệp {tep}', { n: r.dem.hocVien, tep: r.tenTep }));
     } catch (e: any) {

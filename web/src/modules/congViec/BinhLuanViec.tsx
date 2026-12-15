@@ -34,7 +34,7 @@ const vaiNgan = (v: string | null) => (v ? VAI_NGAN[v] ?? ROLE_LABEL[v as Role] 
 const chuDau = (ten: string | null) => (ten ?? '?').trim().split(/\s+/).slice(-2).map((w) => w[0] ?? '').join('').toUpperCase();
 const luc = (iso: string) => {
   const s = lucVn(iso);
-  return s.slice(0, 10) === lucVn(new Date().toISOString()).slice(0, 10) ? `${t('Hôm nay')} ${s.slice(11)}` : s;
+  return s.slice(0, 8) === lucVn(new Date().toISOString()).slice(0, 8) ? `${t('Hôm nay')} ${s.slice(9)}` : s;
 };
 const trong = (s: string) => !s.trim();
 

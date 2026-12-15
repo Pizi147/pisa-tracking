@@ -1,4 +1,4 @@
-import { mondayOfDate } from '@shared/domain/index.ts';
+import { fmtDateGioVn, mondayOfDate, ngayNgan } from '@shared/domain/index.ts';
 import {
   ATTEMPT_STATUS_LABEL, CASE_STATUS_LABEL,
   ROLE_LABEL, SKILL_PROGRESS_LABEL, SOS_LABEL, STUDENT_STATUS_LABEL,
@@ -23,18 +23,9 @@ export const caseStatusLabel = (s: string) => CASE_STATUS_LABEL[s as keyof typeo
 export const unitStatusLabel = (s: string | null) => (s === null ? t('Chưa báo cáo') : UNIT_STATUS_LABEL[s as keyof typeof UNIT_STATUS_LABEL] ?? s);
 export const sosLabel = (l: number | null) => (l === null ? t('Chưa đủ điểm') : SOS_LABEL[l as SosLevel] ?? `SOS ${l}`);
 
-export function fmtDate(d?: string | null): string {
-  if (!d) return '—';
-  const s = d.slice(0, 10);
-  return `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}`;
-}
-
-export function fmtDateTime(d?: string | null): string {
-  if (!d) return '—';
-  const dt = new Date(d);
-  if (Number.isNaN(dt.getTime())) return fmtDate(d);
-  return `${fmtDate(d)} ${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
-}
+/* PR-14: ngày / giờ hiện trên web = dd/mm/yy, giờ VN (UTC+7) — hai tên cũ giữ cho nơi gọi, cùng một hàm ở shared. */
+export const fmtDate = ngayNgan;
+export const fmtDateTime = fmtDateGioVn;
 
 /** Band luôn một chữ số thập phân (N53); trống KHÁC điểm 0. Một hàm chung ở shared. */
 export { fmtBand } from '@shared/domain/display.ts';
