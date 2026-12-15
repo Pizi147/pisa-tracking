@@ -522,9 +522,9 @@ export function BangSosGon({ rows, hang, nguCanh, onMo, viec, tvv, onMoViec, lop
     </Fragment>
   );
   return <>
-    <Bang ten={t('Đang SOS')} cot={COT_SOS} hang={rows} khoa={(r) => r.attemptId} oCua={o} khung={false} deu dinh hangRieng={hangCua}
+    <Bang ten={t('Đang SOS')} cot={COT_SOS} hang={rows} khoa={(r) => r.attemptId} oCua={o} khung={false} deu hangRieng={hangCua}
       onHang={doiMo} dangMo={(r) => mo === r.attemptId}
-      sauThe={(r) => mo === r.attemptId && <div id={`mo-${r.studentId}`} className="-mx-3 -mb-2.5 mt-2 px-3 pb-3 [background:var(--surface-2)]" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>{moRong(r)}</div>} />
+      sauThe={(r) => mo === r.attemptId && <div id={`mo-${r.studentId}`} className="-mx-3 -mb-2.5 mt-2 px-3 pb-3 [background:var(--surface-2)]" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>{moRong(r)}</div>} dinh />
     {baoCase && <QuickReport open onClose={() => setBaoCase(null)} studentId={baoCase.r.studentId} studentName={baoCase.r.ten} lop={baoCase.r.classCode}
       kyNangDau={baoCase.kn} onDone={() => { setBaoCase(null); onDoi(); }} />}
   </>;
