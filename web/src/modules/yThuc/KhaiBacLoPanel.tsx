@@ -7,7 +7,6 @@ import { NutDongPanel } from '../../ui/KhuonViec.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { NutLuat } from '../../ui/NutLuat.tsx';
 import { IconKhoa } from '../../ui/BieuTuong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { BAC_0_NHAN, CHU_TOI_THIEU, THANG, dsLoi, luuRoiTiep, nhanLoaiXuLy, ngay, quyCheKhaiBac, bacDu, bacNgan } from '@shared/domain/index.ts';
@@ -193,8 +192,8 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
   return (
     <KhungPanel tieuDe={tieuDe} onDong={onClose} rong="rong" quyChe={duoc.length ? quyCheKhaiBac() : null}
       dau={{ loai: han ? t('Việc') : undefined, han: han ? <ChipHan loai="xu-ly-vi-pham" han={han} /> : undefined,
-        dong2: [lop ?? data.classCode, t('{n} HV', { n: ds.length }),
-          <NutLuat key="luat" label={t('Bậc khai là gì')}>{t('Dùng khi bậc trên web chưa đúng; lần xử lý cũ giữ. R = Report · WL = thư cảnh cáo · R4 = Report 4 + Meeting CX/GĐCN.')}</NutLuat>] }}
+        /* K6-09: bỏ NutLuat ở đầu — L15 không vẽ ⓘ trong panel nên chỉ còn dấu "·" thừa; giải thích bậc ở "?" Quy chế (`quyChe`). */
+        dong2: [lop ?? data.classCode, t('{n} HV', { n: ds.length })] }}
       chan={{
         daSua: gui.length > 0,
         conThieu: lf.conThieu(loi),
