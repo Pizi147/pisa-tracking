@@ -9,7 +9,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { NHAN_VIEC_QUAN_LY, type XemTruocHangLoat } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
-import { chayHangLoat, hoanTacHangLoat } from './hangLoatEm.ts';
+import { chayHangLoat, hoanTacHangLoat, noiTen } from './hangLoatEm.ts';
 
 const LAM_MOI = ['/students', '/classes', '/hoc-vien-lop', '/cases', '/my-work', '/tong-quan', '/hoc-vien-lop/luu-tru'];
 const lamMoi = () => LAM_MOI.forEach((k) => invalidate(k));
@@ -120,7 +120,7 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, chiTamDung = false, on
         const r = await api.post<{ thongBao?: string | null; khongDoi?: boolean }>(`/students/${mot.id}/status`, { status: ketThuc ? 'finished' : 'inactive', date: ngay || undefined, reason: lyDo.trim() || undefined, ...(motXem.data?.huyLenh ? { huyLenh: true } : {}), ...(coOTaoViec ? { taoViec } : {}) });
         lamMoi();
         /* PR-09 (B4-02): em đã ở trạng thái này từ trước (người khác vừa làm) → báo, KHÔNG Hoàn tác (sẽ đảo việc của người khác). */
-        if (r?.khongDoi) toast.push('ok', `${tenCua(mot.id)}: ${dich(r.thongBao ?? '')}`); else hoanTac([mot.id], tenCua(mot.id), r?.thongBao);
+        if (r?.khongDoi) toast.push('info', `${tenCua(mot.id)}: ${dich(r.thongBao ?? '')}`); else hoanTac([mot.id], tenCua(mot.id), r?.thongBao);
         onDone(); onClose();
         return;
       }
@@ -128,7 +128,7 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, chiTamDung = false, on
       const ten = tenCua;
       if (r.ok.length) { lamMoi(); hoanTac(r.ok, t('{n} HV', { n: r.ok.length })); onDone(); }
       /* PR-09: em đã ở đích trước khi bấm — báo một dòng, rời hộp, không mời "Thử lại". */
-      if (r.khongDoi?.length) toast.push('ok', `${r.khongDoi.map((k) => ten(k.studentId)).join(', ')}: ${dich(r.khongDoi[0].message)}`);
+      if (r.khongDoi?.length) toast.push('info', `${noiTen(r.khongDoi.map((k) => ten(k.studentId)))}: ${dich(r.khongDoi[0].message)}`);
       if (!r.failed.length) { onClose(); return; }
       /* Lỗi một phần: em đã lưu rời hộp, em lỗi ở lại giữ lý do — "Thử lại n em" gửi đúng các em đó. */
       setDaLuu((cu) => [...cu, ...r.ok.map(ten)]);

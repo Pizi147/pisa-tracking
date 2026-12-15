@@ -62,3 +62,6 @@ export async function hoanTacTrangThai(id: number, loai: LoaiHoanTac): Promise<s
   for (const k of ['/students', '/hoc-vien-lop', '/classes', '/my-work']) invalidate(k);
   return canhBao;
 }
+
+/** PR-09: tên trong một dòng toast — tối đa 2 tên rồi "+n HV khác" (lô lớn không tràn hộp). */
+export const noiTen = (ds: string[]): string => (ds.length > 2 ? `${ds.slice(0, 2).join(', ')} +${t('{n} HV khác', { n: ds.length - 2 })}` : ds.join(', '));

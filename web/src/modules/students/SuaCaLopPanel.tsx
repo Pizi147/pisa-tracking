@@ -12,6 +12,7 @@ import { useLoiForm } from '../../ui/loiForm.tsx';
 import { HIEN_PH, KCK, chuMon, LIEN_HE_TOI_DA, NHAN_LIEN_HE, QUAN_HE_GOI_Y, TRUONG_LIEN_HE, chiaLoSuaCaLop, ROI_LOP_SUA_CA_LOP, chuTargetKck, chuanOTarget, tachKck, fmtBand, bandWriting, type KyThi, type VanDeNhap } from '@shared/domain/index.ts';
 import { ChonNguoi, type NguoiTrongDs } from '../../ui/PeoplePicker.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
+import { noiTen } from './hangLoatEm.ts';
 
 type Cot = 'fullName' | 'dob' | 'email' | 'consultantUserId' | 'phone' | 'parentName' | 'parentRelation' | 'parentPhone' | 'startWeek' | 'examDate' | 'target' | 'baseline' | 'monDangKy' | 'dvL' | 'dvR' | 'dvW1' | 'dvW2' | 'dvW' | 'dvS' | 'dvGrammar';
 type DongGoc = {
@@ -224,7 +225,7 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
         } catch (e: any) { onDone(); toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
       }, { key });
       onDone();
-      if (boQua.length) toast.push('error', `${boQua.map((b) => b.ten).join(', ')}: ${dich(ROI_LOP_SUA_CA_LOP)}`);
+      if (boQua.length) toast.push('error', `${noiTen(boQua.map((b) => b.ten))}: ${dich(ROI_LOP_SUA_CA_LOP)}`);
       /* Em rời lớp không còn ở lưới (tải lại) — chỉ em có ô cần sửa giữ panel mở. */
       const conSua = emLoi.size - roiLop.length;
       if (conSua) {

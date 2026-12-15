@@ -8,7 +8,7 @@ import { ChonLop } from '../../ui/ChonLop.tsx';
 import { useApi } from '../../lib/useApi.ts';
 import { ErrorState, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { CHU_XAC_NHAN_XOA, NHAN_VIEC_HANG_LOAT, dsLoi, khopXacNhanXoa, type ViecHangLoat, type XemTruocHangLoat } from '@shared/domain/index.ts';
-import { chayHangLoat, hoanTacHangLoat } from './hangLoatEm.ts';
+import { chayHangLoat, hoanTacHangLoat, noiTen } from './hangLoatEm.ts';
 import { hoanTacXoaLo, lamMoiHocVien } from '../../lib/thungRac.ts';
 import { dich as dichChu, t } from '@shared/i18n/index.ts';
 
@@ -77,7 +77,7 @@ export function XemTruocHangLoatPanel({ viec, ids, maLop, onClose, onDone }: {
     const tatCa = [...daLuu, ...kq.ok];
     setDaLuu(tatCa);
     /* PR-09 (B4-02, B4-12): em đã ở đích trước khi bấm (người khác vừa làm / đã xoá) — báo một dòng theo tên, không vào "Chưa lưu", không mời Thử lại. */
-    if (kq.khongDoi?.length) toast.push('ok', `${kq.khongDoi.map((k) => ten(k.studentId)).join(', ')}: ${dichChu(kq.khongDoi[0].message)}`, { key: `hang-loat:${viec}:khong-doi` });
+    if (kq.khongDoi?.length) toast.push('info', `${noiTen(kq.khongDoi.map((k) => ten(k.studentId)))}: ${dichChu(kq.khongDoi[0].message)}`, { key: `hang-loat:${viec}:khong-doi` });
     if (viec === 'xoa') {
       lamMoiHocVien();
       racRef.current = [...racRef.current, ...(kq.thungRac ?? [])];
