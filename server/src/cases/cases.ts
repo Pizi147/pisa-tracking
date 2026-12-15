@@ -2155,7 +2155,7 @@ export function hoanTacThemPa(p: Principal, interventionId: number) {
     /* Kiểm trong giao dịch: kết quả / câu trả lời QL ghi chen giữa lúc kiểm và lúc gỡ không bị xoá theo. */
     if (conn.prepare('SELECT 1 FROM case_followups WHERE intervention_id = ? LIMIT 1').get(interventionId)) throw conflict('PA đã có kết quả — Hoàn tác lần ghi kết quả trước, hoặc Xoá PA (người phụ trách / Head).');
     const tt = (conn.prepare('SELECT approval_state FROM case_interventions WHERE id = ?').get(interventionId) as any)?.approval_state;
-    if (tt && tt !== 'pending') throw conflict('Head đã trả lời đề xuất — nhờ Head Huỷ quyết định (Chờ duyệt › Đã quyết) rồi hoàn tác.');
+    if (tt && tt !== 'pending') throw conflict('Head đã trả lời đề xuất — nhờ Head Huỷ quyết định (Chờ duyệt › Đã xử lý · 30 ngày) rồi hoàn tác.');
     if (conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'de_xuat_pa' AND trang_thai = 'cho' AND doi_tuong_loai = 'intervention' AND doi_tuong_id = ?
         AND json_extract(du_lieu, '$.thayPaId') IS NOT NULL`).get(interventionId)) throw badRequest('PA đề xuất thay PA khác — rút ở thẻ Chờ duyệt.');
     goPaTrongTx(conn, iv, { nguoiDuyet: p.userId, lyDo: 'Giáo viên hoàn tác thêm PA' }, khoaTep);
@@ -5038,7 +5038,7 @@ export function hoanTacKetQua(p: Principal, followupId: number) {
   const caseId = tx(() => {
     /* OV-13b: lần ghi kèm đề xuất đổi PA mà QL đã duyệt — PA mới đang chạy, PA gốc đã khép: không đảo được (nói trước câu chặn chung). */
     if (conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'de_xuat_pa' AND trang_thai = 'duyet' AND json_extract(du_lieu, '$.followupId') = ?`).get(followupId)) {
-      throw badRequest('Head đã duyệt đổi PA — nhờ Head Huỷ quyết định (Chờ duyệt › Đã quyết) rồi Hoàn tác.');   // PTA 03/12 (④b): lối lui = Head huỷ quyết định
+      throw badRequest('Head đã duyệt đổi PA — nhờ Head Huỷ quyết định (Chờ duyệt › Đã xử lý · 30 ngày) rồi Hoàn tác.');   // PTA 03/12 (④b): lối lui = Head huỷ quyết định
     }
     const x = nguCanhSuaKetQua(p, followupId);
     /* Rà #2600 (PTA): Hoàn tác = quyền ghi PA HIỆN TẠI (`kiemQuyenPa`) — hoặc người ghi lần đó còn trong `HOAN_TAC_PHUT` (GV cũ N71), hoặc người ghi / sửa được

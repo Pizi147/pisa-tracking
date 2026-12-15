@@ -7,7 +7,7 @@ export const EN_XOA_CASE_PA = {
   'Xin xoá': 'Delete request',
   'Đã gửi Head duyệt xoá — đang chờ.': 'Already sent to the Head to approve deletion — waiting.',
   'Đã gửi Head duyệt xoá — đang chờ; muốn thôi thì Rút ở thẻ Chờ duyệt.': 'Already sent to the Head to approve deletion — waiting; to cancel, Withdraw on the approval card.',
-  'Head đã duyệt đổi PA — nhờ Head Huỷ quyết định (Chờ duyệt › Đã quyết) rồi Hoàn tác.': 'The Head approved the plan change — ask the Head to Undo the decision (Approvals › Decided), then undo.',
+  'Head đã duyệt đổi PA — nhờ Head Huỷ quyết định (Chờ duyệt › Đã xử lý · 30 ngày) rồi Hoàn tác.': 'The Head approved the plan change — ask the Head to Undo the decision (Approvals › Handled · 30 days), then undo.',
   'Bạn không có quyền xoá Case này.': 'You do not have permission to delete this case.',
   'Bạn không có quyền xoá PA này.': 'You do not have permission to delete this plan.',
   'Đã gửi Head duyệt xoá PA': 'Sent to Head to approve deleting the plan',

@@ -242,7 +242,8 @@ export async function runPrOv14cTests(t: YThucTestKit) {
   /* SUA-LOI-CV ③ (chủ SP 05/11): QL xem việc của Thea (theo dõi) lại hiện "Chờ bạn duyệt 16 yêu cầu" — yêu cầu của NGƯỜI XEM, không phải của GV đang xem. */
   check('OV14c-13 · Công việc xem MỘT GV (theo dõi): không đọc, không vẽ khối "Chờ bạn duyệt" của người xem', () => {
     const tab = docSach('web/src/modules/congViec/HoTroHocVienTab.tsx');
-    const dem = tab.split('\n').find((l) => l.includes("'/yeu-cau/dem") || l.includes('`/yeu-cau/dem')) ?? '';
+    /* PR-05: URL đếm dựng ở `urlDemDuyet` (cùng phạm vi danh sách) — dò dòng gọi useApi của khối duyệt. */
+    const dem = tab.split('\n').find((l) => l.includes('useApi<DemYeuCau>(') && l.includes('workApprove')) ?? '';
     assert(/xemMotGv/.test(dem), `vẫn đọc /yeu-cau/dem khi xem một GV: ${dem.trim()}`);
     assert(/workApprove \|\| xemMotGv\) return ds/.test(tab), 'khối Chờ bạn duyệt vẫn hiện khi xem một GV');   // CV-1: ô Chờ duyệt cuối bảng nhóm
     assert(/const theId = [^\n]*!xemMotGv/.test(tab), 'panel duyệt (?the=) vẫn mở khi xem một GV');

@@ -95,6 +95,9 @@ export type DinhNghiaLoai = {
    * `huyDuoc`: thẻ nào trong lô (đã quyết, trong ngày) bảng nguồn còn cho huỷ — MỘT câu, cho cờ `coTheHuy` ở tab Đã xử lý.
    */
   khiHuy?: (p: Principal, yc: YeuCauRow) => void;
+  /** PR-05 (B1-07): khoá chuông KẾT QUẢ mà bảng nguồn gửi khi áp quyết định (ngoài `duyet_ket_qua:<id>` của hộp) — Huỷ quyết định đổi đuôi các khoá này
+   *  để lần quyết lại tạo chuông MỚI (không thì upsert giữ tin cũ đã đọc → người nhận không biết). */
+  khoaTinKetQua?: (yc: YeuCauRow) => string[];
   /** Có `khiHuy`: huỷ quyết định xong thì thẻ ĐÓNG (`tu_dong` + lý do này) thay vì về "chờ" — loại không còn bước duyệt (N125: thu hồi áp ngay). */
   huyThanhDong?: string;
   /**
@@ -540,6 +543,8 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     loai: 'y_thuc',
     /* TINH-HINH: chốt = da_duyet + việc Trao đổi với PH TVV (N1 sửa 12/11) + tin GVCN "Cần làm" (#6 G3-7) + CX khi Meeting (G3-8). */
     khiDuyet: (p, yc) => { chotDeXuatYThuc(yc.doi_tuong_id, demoToday(), p.userId); },
+    /* PR-05 (B1-07): tin GVCN "ghi Đã thực hiện" · CX Meeting · đổi bậc — `baoSauDuyetDeXuat` / `chotDeXuatYThuc` (xuLy.ts). */
+    khoaTinKetQua: (yc) => [`yt-da-duyet:${yc.doi_tuong_id}`, `yt-meeting-cx:${yc.doi_tuong_id}`, `yt-thay-the:${yc.doi_tuong_id}`],
     /* TINH-HINH: QL có 5 ngày — hết hạn tự chốt theo GVCN. */
     quet: (conn, homNay) => quetYThucHetHan(conn, homNay),
     /* Từ chối → vi phạm về Cần xử lý từ ngày quyết (batBuocTu), bậc giữ; lý do nằm ở thẻ (Q13). */

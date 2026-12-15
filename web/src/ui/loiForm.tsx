@@ -52,8 +52,9 @@ export function useLoiForm() {
     loiCua,
     /** Thuộc tính gắn lên ô (input/select/textarea, hoặc khung bọc nhóm nút — `focusout` nổi bọt): id + rời ô + aria-invalid. */
     o: (loi: readonly LoiTruong[], khoa: string) => ({ id: oId(khoa), onBlur: roi(khoa), 'aria-invalid': !!loiCua(loi, khoa) }),
-    /** Chân form: sau khi bấm mới có "n ô cần sửa ↑", bấm → ô lỗi đầu tiên. */
-    conThieu: (loi: readonly LoiTruong[]): MucThieu[] | undefined => (daBam ? loi.map((l) => ({ nhan: l.nhan, oId: oId(l.khoa) })) : undefined),
+    /** Chân form: sau khi bấm mới có "n ô cần sửa ↑", bấm → ô lỗi đầu tiên. PR-05 (B1-04): đếm theo Ô — một ô hai luật hỏng (thiếu + sai dạng) vẫn là một ô. */
+    conThieu: (loi: readonly LoiTruong[]): MucThieu[] | undefined =>
+      (daBam ? [...new Map(loi.map((l) => [l.khoa, { nhan: l.nhan, oId: oId(l.khoa) }])).values()] : undefined),
   };
 }
 

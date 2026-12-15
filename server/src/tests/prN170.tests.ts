@@ -213,10 +213,10 @@ export async function runPrN170Tests(t: any) {
       return the;
     };
     /* từ chối cùng ngày → hạn cũ (NULL = mặc định) */
-    yc.tuChoiYeuCau(ql, dung().id, 'Vẫn cần'); xoaNho();
+    yc.tuChoiYeuCau(ql, dung().id, 'Vẫn cần bước này'); xoaNho();
     assert(hc() === null, `từ chối cùng ngày: ${hc()}`);
     /* từ chối sau 2 ngày dừng → hạn gốc + 2 */
-    yc.tuChoiYeuCau(ql, dung(2).id, 'Vẫn cần'); xoaNho();
+    yc.tuChoiYeuCau(ql, dung(2).id, 'Vẫn cần bước này'); xoaNho();
     assert(hc() === d.addDaysIso(goc, 2), `từ chối sau 2 ngày: ${hc()} (gốc ${goc})`);
     conn.prepare('UPDATE sos_coordination_actions SET han_chon = NULL WHERE id = ?').run(v.id);
     /* rút cùng ngày → hạn cũ; Hoàn tác rút → dừng lại (hạn tạm), thẻ chờ */
@@ -233,7 +233,7 @@ export async function runPrN170Tests(t: any) {
     /* người đổi hạn trong lúc dừng → thẻ đóng không ghi đè */
     const t4 = dung(2);
     conn.prepare('UPDATE sos_coordination_actions SET han_chon = ? WHERE id = ?').run(d.addDaysIso(TODAY, 9), v.id);
-    yc.tuChoiYeuCau(ql, t4.id, 'Vẫn cần'); xoaNho();
+    yc.tuChoiYeuCau(ql, t4.id, 'Vẫn cần bước này'); xoaNho();
     assert(hc() === d.addDaysIso(TODAY, 9), `đổi hạn lúc dừng bị ghi đè: ${hc()}`);
     conn.prepare('UPDATE sos_coordination_actions SET han_chon = NULL WHERE id = ?').run(v.id);
     /* Head duyệt → bỏ, hạn gốc; Khôi phục → chạy với hạn cũ */

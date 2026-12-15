@@ -7,6 +7,7 @@
 import { hanDuyetNgay, hanGiuPaGvNgay, hanTheoNgay, HAN_DUYET_NGAY } from './cases.ts';
 import type { TrangThai } from './trangThai.ts';
 import { t } from '../i18n/index.ts';
+import { CHU_TOI_THIEU } from './khac.ts';
 import type { DiemHv } from './diemDong.ts';
 
 export const PHAN_LOAI = ['hoc-thuat', 'y-thuc', 'lich-thi', 'thong-tin-hv', 'bao-len', 'cong-viec'] as const;
@@ -151,7 +152,9 @@ export function chonHet<T extends ChonDuoc & { trangThai: string }>(ds: readonly
 
 /** Kết quả hàng loạt một câu: "Đã duyệt 7/9 — 2 không có quyền". Lý do gom theo mã (PR-GVb G7). */
 /** Lỗi "thẻ đã được xử lý" (người khác chốt trước / thẻ chết tự đóng — máy chủ `quyetDinh`): web báo trung tính, không đỏ (chủ SP 07/11, mục 7). */
-export const laDaXuLy = (e: { status?: number; message?: string } | null | undefined): boolean => e?.status === 400 && /đã được xử lý/.test(e.message ?? '');
+/** PR-05 (B1-16): câu mới ghi người + lúc ("đã được A duyệt lúc …", `details.daXuLy`) — vẫn là "đã có người xử lý". */
+export const laDaXuLy = (e: { status?: number; message?: string; details?: { daXuLy?: unknown } } | null | undefined): boolean =>
+  e?.status === 400 && (!!e.details?.daXuLy || /đã được xử lý|^Yêu cầu này đã được .+ lúc /.test(e.message ?? ''));
 export function tomTatKetQuaHangLoat(viec: 'duyet' | 'tu-choi', ok: number, loi: readonly { ma: number; loi: string }[]): string {
   const dong = viec === 'duyet' ? t('duyệt') : t('từ chối');
   const dau = t('Đã {dong} {ok}/{x}', { dong, ok, x: ok + loi.length });
@@ -267,6 +270,27 @@ export type DemYeuCau = {
   chip?: Record<KhoaChip, number>;
   /** N210: chỉ khi hỏi `cuaToi` — số thẻ phải quyết MỌI chi nhánh trong quyền (công tắc tải hộp ở trang chi nhánh khác); `cho` chỉ đếm chi nhánh mình là Head. */
   choPhamVi?: number;
+};
+
+/**
+ * N210 · PR-05 (B1-01, B1-02): chi nhánh người này làm Head / GĐCN = vai `manager` có quyền duyệt. `null` = Head toàn hệ thống · `[]` = không làm Head ở đâu (QT thuần).
+ * Máy chủ (`cuaToi` của `/yeu-cau` và `/yeu-cau/dem`) và web (`phamViChoDuyet`) cùng gọi — một luật.
+ */
+export function cnLamHead(vai: readonly { role: string; branchId: number | null; duyet: boolean }[]): number[] | null {
+  const g = vai.filter((x) => x.role === 'manager' && x.duyet);
+  return g.some((x) => x.branchId === null) ? null : [...new Set(g.map((x) => x.branchId as number))];
+}
+/**
+ * PR-05 (B1-01, B1-02): phạm vi "Chờ duyệt" khi người xem CHƯA chọn chi nhánh (tab Công việc · Tổng quan) — cùng tham số cho danh sách `/yeu-cau` VÀ số `/yeu-cau/dem`,
+ * nên số trên tab = số thẻ liệt kê. Làm Head ≥ 1 chi nhánh → `cuaToi=1` (= chuông, N210). Head toàn hệ thống / QT thuần → '' (mọi chi nhánh trong quyền:
+ * QT thuần không có chuông "Chờ bạn duyệt", nhưng tab đếm đúng các thẻ đang liệt kê).
+ */
+export const phamViChoDuyet = (head: readonly number[] | null): '' | 'cuaToi=1' => (head?.length ? 'cuaToi=1' : '');
+
+/** PR-05 (B1-09): lý do Từ chối theo luật N50 (6) — trống "Chưa điền", ngắn hơn `CHU_TOI_THIEU` báo số ký tự. Web (thẻ, Từ chối nhiều) và máy chủ (`kiemLyDoTuChoi`) cùng ngưỡng. */
+export const loiLyDoTuChoi = (chu: string | null | undefined): string | null => {
+  const n = (chu ?? '').trim().length;
+  return !n ? t('Chưa điền') : n < CHU_TOI_THIEU ? t('Cần ít nhất {n} ký tự', { n: CHU_TOI_THIEU }) : null;
 };
 
 export type ChipDem = { key: string; nhan: string; so: number; den: string; quaHan?: boolean };
