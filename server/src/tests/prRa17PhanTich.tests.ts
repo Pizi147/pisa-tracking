@@ -1,6 +1,7 @@
 /**
  * PR-17 (rà toàn web 16/12): Phân tích — khung thời gian + phạm vi.
  *   K7-02 quaHanTheoKhung: khung quá khứ không đếm việc có hạn SAU khung (Bảng vận hành, bảng + panel).
+ *   K7-04 tên dòng tổng theo phạm vi Head.
  */
 export async function runPrRa17PhanTichTests(t: any) {
   const { check, assert, conn, P } = t;
@@ -11,6 +12,7 @@ export async function runPrRa17PhanTichTests(t: any) {
   const mocHt: any = await import('../platform/mocHeThong.ts');
   const { demoToday } = await import('../demoConfig.ts');
   const homNay = demoToday();
+  const cnMod: any = await import('../phanTich/chiNhanh.ts');
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { return fn(); } finally { conn.exec('ROLLBACK'); } };
   /* Dòng chèn tay ở chi nhánh giả: đọc như GET có mốc sổ vừa ghi (không `lamMoiViec` ghi đè) — như prBangVanHanh. */
   const docSoDangCo = <T>(cn: number, fn: () => T): T => {
@@ -37,4 +39,14 @@ export async function runPrRa17PhanTichTests(t: any) {
     const s2 = d.gopVh(docSoDangCo(CN, () => vh.bangVanHanh(P.admin, { cn: CN, tu: d.addDaysIso(homNay, -7), den: d.addDaysIso(homNay, 7) })).hang.find((x: any) => x.id === gv));
     assert(s2.chuaLam === 3 && s2.quaHan === 3, `khung hiện tại: ${s2.chuaLam} · ${s2.quaHan}`);
   }));
+
+  check('K7-04 · Head hai chi nhánh, không chọn chi nhánh: dòng tổng ghi "2 chi nhánh của bạn", không "Toàn hệ thống"; QT vẫn "Toàn hệ thống"', () => {
+    const cp = (conn.prepare(`SELECT id FROM branches WHERE code = 'CP'`).get() as any).id as number;
+    const g0 = P.mbManager.grants.find((g: any) => g.branchId !== null);
+    const hai = { ...P.mbManager, grants: [...P.mbManager.grants, { ...g0, branchId: cp }] };
+    const k = { tu: d.addDaysIso(homNay, -14), den: homNay };
+    const r = cnMod.chiNhanhV2(hai, { branchId: null, ct: 'ft', ...k });
+    assert(r.tong.ten === '2 chi nhánh của bạn', `Head 2 CN: "${r.tong.ten}"`);
+    assert(cnMod.chiNhanhV2(P.admin, { branchId: null, ct: 'ft', ...k }).tong.ten === 'Toàn hệ thống', 'QT');
+  });
 }
