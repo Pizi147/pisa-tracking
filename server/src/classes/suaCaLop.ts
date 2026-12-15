@@ -1,6 +1,6 @@
 import { db, theoLo, tx } from '../db.ts';
 import {
-  CHI_SUA_THONG_TIN, CO_DIEM_SQL, chuTargetKck, fmtBand, docEmail, PERMISSIONS, LO_LUU_SUA_CA_LOP, TOI_DA_LUU_SUA_CA_LOP, chiaLoSuaCaLop, cauMtSeDoi, coONhapLienHe, NHAN_LIEN_HE, kyThiCuaChuongTrinh, type VanDeNhap, soTenViet, tenMonNgan } from '../../../shared/domain/index.ts';
+  CHI_SUA_THONG_TIN, CO_DIEM_SQL, chuTargetKck, fmtBand, docEmail, PERMISSIONS, LO_LUU_SUA_CA_LOP, TOI_DA_LUU_SUA_CA_LOP, chiaLoSuaCaLop, ROI_LOP_SUA_CA_LOP, cauMtSeDoi, coONhapLienHe, NHAN_LIEN_HE, kyThiCuaChuongTrinh, type VanDeNhap, soTenViet, tenMonNgan } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { chanGiaoDichNeuSapHetGio } from '../platform/hanGio.ts';
 import { voiNguon, writeAudit } from '../platform/audit.ts';
@@ -38,8 +38,6 @@ export type DongSua = {
 type DauVao = { rows: DongSua[]; lyDoTarget?: string };
 
 export const TOI_DA_DONG_SUA_CA_LOP = 60;
-/** PR-09 (B4-06): câu của dòng em không còn học lớp (xem trước + lúc lưu). */
-const ROI_LOP = 'Không còn học lớp này — dòng này không lưu.';
 /** Panel này không có nút "Đề xuất sửa" (khác `CHI_QL_SUA` của đường một em) — chỉ nói ai được đổi. */
 export const CHI_QL_DOI_TARGET = 'Chỉ Head, TVV hoặc CX đổi được Target.';
 /**
@@ -173,16 +171,18 @@ function kiemLo(p: Principal, classId: number, input: DauVao) {
   if (lap !== undefined) throw loiHttp(400, 'Học viên #{lap} có hai dòng trong lô.', { lap });
   const { em, loTrinh, dauVao: dauVaoEm, truocCua } = emVaLoTrinh(cls.id, ids.filter(Number.isInteger));
   /* PR-09 (B4-06): em vừa rời lớp (người khác Tạm dừng / chuyển lớp lúc đang sửa) → dòng đó báo lỗi bằng TÊN, các em khác vẫn lưu được (không 400 cả lô, không id thô).
-     Tên đọc MỘT câu, chỉ khi có em như vậy. */
+     Chỉ em TỪNG học lớp này (có ghi danh của lớp) — em chưa từng thuộc lớp vẫn 400 như cũ, không lộ tên. Tên đọc MỘT câu, chỉ khi có em như vậy. */
   const vang = ids.filter((id) => !em.has(id));
-  const tenVang = new Map(vang.length ? (conn.prepare('SELECT id, full_name FROM students WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(vang)) as any[]).map((x) => [x.id as number, x.full_name as string]) : []);
+  const tenVang = new Map(vang.length ? (conn.prepare(`SELECT s.id, s.full_name FROM students s WHERE s.id IN (SELECT value FROM json_each(?))
+    AND EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = s.id AND e.class_id = ?)`).all(JSON.stringify(vang), cls.id) as any[]).map((x) => [x.id as number, x.full_name as string]) : []);
 
   const dong = input.rows.map((r, i) => {
     const s = em.get(ids[i]);
+    if (!s && !tenVang.has(ids[i])) throw loiHttp(400, 'Học viên #{studentId} không thuộc lớp này.', { studentId: r.studentId });
     if (!s) {
-      return { r, s: { id: ids[i], full_name: tenVang.get(ids[i]) ?? `#${ids[i]}` } as any, c: null as any, hoSo: {} as Record<string, unknown>, doiTarget: false, tuanMoi: undefined as string | undefined,
+      return { r, s: { id: ids[i], full_name: tenVang.get(ids[i])! } as any, c: null as any, hoSo: {} as Record<string, unknown>, doiTarget: false, tuanMoi: undefined as string | undefined,
         cuTuan: null, monTom: undefined as TomTatMon | undefined, dauVao: undefined as Record<string, unknown> | null | undefined, roi: true,
-        issues: [{ row: i + 1, field: 'fullName', message: ROI_LOP, muc: 'loi' }] as VanDeNhap[] };
+        issues: [{ row: i + 1, field: 'fullName', message: ROI_LOP_SUA_CA_LOP, muc: 'loi' }] as VanDeNhap[] };
     }
     kiemKieuO(r as Record<string, unknown>, ['fullName', 'dob', 'email', 'startWeek', 'examDate', 'phone', 'parentName', 'parentRelation', 'parentPhone', 'dvGrammar'], ['target', 'baseline', 'consultantUserId', 'dvL', 'dvR', 'dvW1', 'dvW2', 'dvW', 'dvS'],
       (k) => `${s.full_name} · ${NHAN[k] ?? k}`);

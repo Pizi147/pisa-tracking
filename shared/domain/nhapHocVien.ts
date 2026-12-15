@@ -98,6 +98,9 @@ export function chiaLo<T>(ds: readonly T[], co: number): T[][] {
   return ra;
 }
 
+/** PR-09 (B4-06): câu của dòng Sửa cả lớp mà em không còn học lớp (máy chủ: xem trước + lúc lưu; web: nhận ra dòng đó để báo theo tên). */
+export const ROI_LOP_SUA_CA_LOP = 'Không còn học lớp này — dòng này không lưu.';
+
 /**
  * OV-14a (F05): chia lô Sửa cả lớp mà dòng ĐỔI email cho nhau (em A lấy email em B đang có, em B cũng đổi email) luôn nằm CÙNG lô — mỗi lô
  * một giao dịch, máy chủ chỉ không tính trùng khi em rời email ở cùng lô (VN-1). Nhóm phụ thuộc giữ nguyên, xếp vào lô theo thứ tự dòng;

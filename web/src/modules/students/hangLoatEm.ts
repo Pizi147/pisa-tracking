@@ -23,6 +23,8 @@ export async function chayHangLoat(
       if (r.canhBao?.length) (kq.canhBao ??= []).push(...r.canhBao);
       if (r.khongDoi?.length) (kq.khongDoi ??= []).push(...r.khongDoi);   // PR-09: em đã ở đích trước khi bấm
     } catch (e: any) {
+      /* PR-09 (B4-12): Xoá gửi từng em — em vừa bị người khác xoá → 404 của riêng em đó: "không đổi", các em sau vẫn gửi (trước: cả lô còn lại thành "chưa xoá"). */
+      if (viec === 'xoa' && e?.status === 404 && lo[i].length === 1) { (kq.khongDoi ??= []).push({ studentId: lo[i][0], message: e.message }); continue; }
       for (const sid of lo.slice(i).flat()) kq.failed.push({ studentId: sid, message: e.message });
       break;
     }

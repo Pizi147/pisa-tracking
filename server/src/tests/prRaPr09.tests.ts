@@ -124,5 +124,11 @@ export async function runPrRaPr09Tests(t: { check: any; assert: any; conn: any; 
     const r = suaCaLop.luuSuaCaLop(A, lop, { rows });
     assert(r.daSua === 1 && r.boQua?.length === 1 && r.boQua[0].studentId === y && r.boQua[0].ten === tenY, JSON.stringify(r));
     assert(get('SELECT full_name FROM students WHERE id = ?', x).full_name === 'PR09 Tên mới' && get('SELECT full_name FROM students WHERE id = ?', y).full_name === tenY, 'chỉ em còn trong lớp được ghi');
+    /* Em CHƯA TỪNG học lớp → vẫn 400 cả lô như cũ (không thành dòng "rời lớp", không lộ tên). */
+    const ngoai = get('SELECT id FROM students WHERE id NOT IN (SELECT student_id FROM enrollments WHERE class_id = ?) LIMIT 1', lop).id;
+    xoaNho();
+    let loi: any = null;
+    try { suaCaLop.xemTruocSuaCaLop(A, lop, { rows: [{ studentId: x, fullName: 'PR09 Tên mới' }, { studentId: ngoai, fullName: 'PR09 Ngoài' }] }); } catch (e) { loi = e; }
+    assert(loi?.status === 400 && /không thuộc lớp này/.test(loi.message), String(loi?.message));
   }));
 }
