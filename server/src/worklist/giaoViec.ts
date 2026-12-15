@@ -48,6 +48,7 @@ import { tepCuaNhieu, type AttachmentRow } from '../platform/attachments.ts';
 import { kiemXemTuyen } from '../yThuc/tuyen.ts';
 import { datKhanVh, phamVi as phamViVanHanh, quanLyVanHanh } from './mgmttasks.ts';
 import { CHA_TUYEN_COT, CON_VC_SQL, LENH_VC_SQL, docTuyenCha, theoDoiViecChinh, type TuyenCha } from './tuyenChinh.ts';
+import { noiChuyenLopTuyenLe } from './tuyenLe.ts';
 import { daBoTheoLichSu, gvcnCuaLop, theoDoiMacDinh, type NguoiMacDinh, type NhomTheoDoi } from './theoDoiMacDinh.ts';
 
 /* TL-1 (N61): `tra_lai` = vi_pham_tra_lai — GV xử lý vi phạm / lần xử lý TVV trả lại (người theo luật = `nguoi_nhan`, hết vai → GVCN → Head). */
@@ -349,8 +350,11 @@ export function docViecLo(loai: LoaiKhung, ids: readonly number[]): Map<number, 
  * LPB-0 (N73, N74, N77): việc BPXL "Nhận thông tin" — việc của LỚP. Người theo luật = người chốt lúc sinh (`nguoi_luat`); người đó hết hiệu lực → CVXL nhận lớp →
  * BPXL gán chi nhánh sớm nhất → Head (ổn định, không đếm lại việc — VAI-0 điểm 10). Hai câu.
  */
+/** N240: tên lớp đích của việc Nhận thông tin — lớp của việc + lớp đích khác của dòng còn trong bảng (việc gộp: "CP FT 150, CP BE 75"). Bí danh việc `v`, lớp `c`. */
+export const LOP_NT_SQL = `c.code || COALESCE(', ' || (SELECT replace(group_concat(DISTINCT c2.code), ',', ', ') FROM viec_nhan_tin_dong d2 JOIN classes c2 ON c2.id = d2.lop_dich_id
+    WHERE d2.viec_id = v.id AND d2.lop_dich_id != v.class_id AND COALESCE(d2.mau, '') != 'x'), '')`;
 function docViecNhanTin(id: number): Viec {
-  const r = db().prepare(`SELECT v.*, c.code AS lop_code, xu.full_name AS xong_ten,
+  const r = db().prepare(`SELECT v.*, ${LOP_NT_SQL} AS lop_code, c.code AS lop_chinh, xu.full_name AS xong_ten,
       CASE WHEN v.phu_trach_id IS NOT NULL AND ${HL_NHAN_TIN('v.phu_trach_id', 'v.branch_id')} THEN v.phu_trach_id END AS pt_con
     FROM viec_nhan_tin v JOIN classes c ON c.id = v.class_id LEFT JOIN users xu ON xu.id = v.xong_boi WHERE v.id = ?`).get(id) as any;
   if (!r) throw notFound('Không tìm thấy việc.');
@@ -1104,6 +1108,7 @@ export function sauDoiChiNhanhEm(studentIds: readonly number[], boi: number | nu
   donGiaoHetHieuLuc({ studentIds }, boi);
   theoGvcnHienTai(studentIds);
   theoDoiVaiBaoPh({ studentIds });
+  noiChuyenLopTuyenLe(studentIds, boi);   // N227 ②: việc Lộ trình mới / Quay lại học còn mở — một dòng "Chuyển sang …" + Liên quan lớp mới + việc con GVCN sang GVCN lớp mới
 }
 
 /**
@@ -1696,7 +1701,7 @@ export function moPhanMeeting(phoiHopId: number, studentId: number, baoPhId: num
       ON CONFLICT(phoi_hop_id, phan) DO NOTHING RETURNING id, phan`).all(phoiHopId, branchId, luc) as { id: number; phan: string }[];
   /* N91 (PTA 30/11 — lên SOS trong request lưu điểm): Meeting chưa có phần nào → người nhận + theo dõi theo LÔ (không mở lại / tự xong). */
   if (vuaChen.length) { sinhPhanMeetingMoi(vuaChen, studentId, em?.tvv ?? null, branchId, baoPhId); return; }
-  const moLai = db().prepare(`UPDATE meeting_phan SET trang_thai = 'mo', branch_id = ? WHERE phoi_hop_id = ? AND trang_thai = 'bo' RETURNING id`).all(branchId, phoiHopId) as { id: number }[];   // mở lại: chi nhánh hiện tại
+  const moLai = db().prepare(`UPDATE meeting_phan SET trang_thai = 'mo', branch_id = ?, tao_luc = MAX(tao_luc, ?) WHERE phoi_hop_id = ? AND trang_thai = 'bo' RETURNING id`).all(branchId, luc, phoiHopId) as { id: number }[];   // mở lại: chi nhánh hiện tại
   /* VAI-0 (N74): phần mới / mở lại chốt MỘT người nhận (lúc sinh) — ít việc mở nhất trong nhóm, không đổi khi người mới vào chi nhánh. */
   const canChot = db().prepare(`SELECT id FROM meeting_phan WHERE phoi_hop_id = ? AND trang_thai = 'mo' AND (nguoi_luat IS NULL OR id IN (SELECT value FROM json_each(?)))`)
     .all(phoiHopId, JSON.stringify(moLai.map((r) => r.id))) as { id: number }[];
@@ -2175,7 +2180,7 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
      lead BPXL (lọc chi nhánh ở dưới). Chỉ mục một phần `idx_viec_nhan_tin_giao` / `idx_viec_nhan_tin_luat`; vế "Tất cả" quét việc đang mở (ít dòng). */
   if (!o.studentId) {
     /* LPB-2a (PTA rà #2292): ô `ten` (NULL ở vế này) mang chi tiết dòng — Chuyển lớp: các tuần vào (lệnh còn hiệu lực, em không Lưu trữ) · Đổi GV: {"mon","tu"} — cùng câu. */
-    const COT_NT = `SELECT 'nhan_tin', v.id, NULL, v.phu_trach_id, v.giao_boi, v.han, v.han_chon, c.code, NULL, NULL, v.class_id, v.loai,
+    const COT_NT = `SELECT 'nhan_tin', v.id, NULL, v.phu_trach_id, v.giao_boi, v.han, v.han_chon, ${LOP_NT_SQL}, NULL, NULL, v.class_id, v.loai,
         CASE v.loai WHEN 'doi_gv' THEN (SELECT json_object('mon', json_group_array(p.khoa), 'tu', MIN(p.hieu_luc)) FROM viec_nhan_tin_dong d JOIN doi_phan_cong p ON p.id = d.doi_id WHERE d.viec_id = v.id)
           ELSE (SELECT group_concat(DISTINCT l.tuan_bat_dau) FROM viec_nhan_tin_dong d JOIN lenh_chuyen_lop l ON l.id = d.lenh_id AND l.trang_thai != 'huy' JOIN students s ON s.id = l.student_id AND s.archived_at IS NULL
             WHERE d.viec_id = v.id AND COALESCE(d.mau, '') != 'x') END,
@@ -2555,7 +2560,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
             (SELECT 1 FROM viec_khan k_ WHERE k_.loai = t.loai AND k_.ref_id = t.ref_id) AS khan,   -- KHAN (N84): cùng câu
             (${CAY_VH('vh.id')} SELECT COUNT(*) FROM cay_ JOIN tasks c_ ON c_.id = cay_.id WHERE c_.progress NOT IN ('done','stopped')) AS vh_con_mo,
             nt.trang_thai AS nt_tt, COALESCE(nt.han_chon, nt.han) AS nt_han, COALESCE(nt.xong_luc, nt.bo_luc) AS nt_luc, nt.loai AS nt_loai, nt.nguoi_luat AS nt_nl,
-            CASE WHEN nt.id IS NOT NULL THEN (SELECT nc.code FROM classes nc WHERE nc.id = nt.class_id) END AS nt_lop,
+            CASE WHEN nt.id IS NOT NULL THEN (SELECT ${LOP_NT_SQL} FROM viec_nhan_tin v JOIN classes c ON c.id = v.class_id WHERE v.id = nt.id) END AS nt_lop,   -- N240: tên lớp nhận như panel
             CASE WHEN nt.id IS NOT NULL THEN (SELECT nlu.full_name FROM users nlu WHERE nlu.id = nt.nguoi_luat) END AS nt_nl_ten,
             COALESCE(b.phu_trach_id, x.phu_trach_id, th.phu_trach_id, mp.phu_trach_id, tl.phu_trach_id, vh.assignee_user_id, nt.phu_trach_id) AS pt, pu.full_name AS pt_ten,
             s.id AS student_id, s.full_name, s.consultant_user_id AS tvv, tv.full_name AS tvv_ten, c.code AS class_code, COALESCE(c.branch_id, s.branch_id) AS em_branch, g.user_id AS gvcn_id, gu.full_name AS gvcn_ten

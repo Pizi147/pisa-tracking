@@ -129,6 +129,7 @@ import { migratePrN182b } from './migrate/prN182b.ts';
 import { migratePrN199 } from './migrate/prN199.ts';
 import { migratePrBinhLuan, migratePrN197 } from './migrate/prBinhLuan.ts';
 import { migratePrN204Khung } from './migrate/prN204Khung.ts';
+import { migratePrN240 } from './migrate/prN240.ts';
 import { migrateN219HanHocTiep } from './migrate/prN219HocTiep.ts';
 import { migratePrA3MoLaiPa } from './migrate/prA3DuLieu.ts';
 import { migratePrN172 } from './migrate/prN172.ts';
@@ -186,6 +187,7 @@ import { migratePrN239 } from './migrate/prN239.ts';
 import { migratePrDoiNguoiCham } from './migrate/prDoiNguoiCham.ts';
 import { migratePrN246 } from './migrate/prN246.ts';
 import { migratePrN244 } from './migrate/prN244.ts';
+import { migratePrN227 } from './migrate/prN227.ts';
 import { migratePrGiamDoc0611h } from './migrate/prGiamDoc0611h.ts';
 import { migratePrNgayXong0711 } from './migrate/prNgayXong0711.ts';
 import { migratePrNghiaVu } from './migrate/prNghiaVu.ts';
@@ -750,12 +752,16 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrN235(conn, applied));
   /* N239 (chủ SP 17/12, PR-29): Số lượng MT của lộ trình — cột learning_cycles.so_mt (chạy lặp: đã có cột → không ghi). */
   buoc(() => migratePrN239(conn, applied));
+  /* N240 (chủ SP 17/12, PR-28): viec_nhan_tin_dong.lop_dich_id — một việc Nhận thông tin cho các lớp đích cùng BPXL của một lô (chạy lặp: đã có cột → không ghi). */
+  buoc(() => migratePrN240(conn, applied));
   /* N225 (chủ SP 17/12, PR-32): bảng doi_nguoi_cham — đổi người chấm bài đã thi (chạy lặp: đã có bảng → không ghi). */
   buoc(() => migratePrDoiNguoiCham(conn, applied));
   /* N246 (chủ SP 17/12): một lần — vi phạm cũ hơn 14 ngày chưa xử lý → Đã ghi nhận · máy (khoá `pr_n246_da_chay`; DB mới ghi sẵn). */
   buoc(() => migratePrN246(conn, applied));
   /* N244 (chủ SP 17/12): ảnh dán vào ô chữ — attachments.khoi (chạy lặp: đã có cột → không ghi). */
   buoc(() => migratePrN244(conn, applied));
+  /* N227 (chủ SP duyệt 17/12): một lần theo dữ liệu — việc Lộ trình mới / Quay lại học còn mở: mô tả đủ lộ trình · Target · lớp · tuần + dòng chuyển lớp + việc con GVCN sang GVCN lớp đang học (chạy lặp: không đổi gì). */
+  buoc(() => migratePrN227(conn, applied));
   /* PR-TB3 B2: một lần — tin chưa đọc tạo trước lúc lên bản quá 7 ngày → đã đọc (số chuông = tin chưa đọc; khoá demo_config `tb3_tin_cu`). Cuối danh sách: sau mọi migrate có thể sinh tin. */
   buoc(() => migratePrTb3TinCu(conn, applied));
 

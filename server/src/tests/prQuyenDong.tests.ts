@@ -39,7 +39,7 @@ export async function runPrQuyenDongTests(t: any) {
       return m.phan;
     }
     const k = gv.xemGiaoViec(p, g[0], g[1]);
-    if (g[0] === 'nhan_tin') { const nt = lpb.xemNhanTin(p, k.id); if (nt.loai === 'doi_gv') tuyen.tuyenCuaViec(p, 'nhan_tin', k.id); else tuyen.tuyenNhanTin(p, k.id); }
+    if (g[0] === 'nhan_tin') { const nt = lpb.xemNhanTin(p, k.id); void nt; tuyen.tuyenCuaViec(p, 'nhan_tin', k.id); }
     else if (g[0] === 'tinh_hinh' || g[0] === 'xu_ly' || g[0] === 'da_thuc_hien') tuyen.tuyenCuaViec(p, g[0], k.id);
     return [k];
   };

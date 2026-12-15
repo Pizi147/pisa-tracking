@@ -21,13 +21,16 @@ const NHOM: Record<string, (v: { id: number; mon?: string }, em: number) => [str
  * Quyền vẫn do máy chủ (panel đọc `/giao-viec/:loai/:id` của chính nó). Loại khác → null (nơi gọi giữ đường cũ).
  */
 /** `W` = `WorkItem` của web (kiểu ở tệp .tsx — tệp này giữ thuần .ts để phép kiểm máy chủ nạp được). */
-export function viecCuaBuoc<W>(v: { loai: string; id: number; mon?: string; lenh?: number; han?: string | null; ten?: string | null }, o: { em: { id: number; ten: string } | null; lop: { id: number | null; code: string | null }; cauHoi?: string | null }): W | null {
+export function viecCuaBuoc<W>(v: { loai: string; id: number; mon?: string; lenh?: number; han?: string | null; ten?: string | null; cung?: number[] }, o: { em: { id: number; ten: string } | null; lop: { id: number | null; code: string | null }; cauHoi?: string | null }): W | null {
   const f = NHOM[v.loai];
   /* T4: tuyến không theo em (Đổi GV — `em` null) vẫn dựng được dòng việc; chỉ Xử lý vi phạm khoá theo em. */
   if (!f || (!o.em && v.loai === 'xu_ly')) return null;
   const [group, key] = f(v, o.em?.id ?? 0);
   return { key, group, viecId: v.loai === 'xu_ly' ? null : v.id, studentId: o.em?.id ?? null, studentName: o.em?.ten ?? '', classId: v.loai === 'ban_giao' || v.loai === 'ban_giao_mon' ? v.id : o.lop.id, classCode: o.lop.code,
-    ...(v.lenh ? { lenhId: v.lenh } : {}), tieuDe: v.ten ?? '', due: v.han ?? null, reason: o.cauHoi ?? null, mine: false, ownerId: null, urgency: 'normal' } as unknown as W;
+    ...(v.lenh ? { lenhId: v.lenh } : {}),
+    /* PR-28 [XM-A7]: bước Trao đổi với PH của tuyến LÔ gộp nhiều việc (`cung`) → mở CẢ LÔ (panel lô đọc tên HV theo id, một GET). */
+    ...(v.loai === 'bao_ph' && (v.cung?.length ?? 0) > 1 ? { con: v.cung!.map((id) => ({ key: `bao-ph:${id}`, group: 'bao_ph_yt', viecId: id, studentId: null, studentName: '', due: null })) } : {}),
+    tieuDe: v.ten ?? '', due: v.han ?? null, reason: o.cauHoi ?? null, mine: false, ownerId: null, urgency: 'normal' } as unknown as W;
 }
 
 /**

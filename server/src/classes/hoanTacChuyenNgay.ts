@@ -20,6 +20,7 @@ import { LOI_LENH_HEAD, boiCanhTheoLop, dongTuBody, khoaLenhNguoiKhac, raLenh } 
 import { luuKyVong } from '../normal/kyVong.ts';
 import { coTheChotLoTrinh, duocChuyenLop } from './quyenChuyenLop.ts';
 import { theoGvcnHienTai } from '../worklist/giaoViec.ts';
+import { KHOA_GVCN_MOI } from '../worklist/tuyenLe.ts';
 import { hoiBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { moLaiLop } from './xoaKetThucLop.ts';
 
@@ -74,6 +75,11 @@ export function dongDaoChuyenNgay(sidVao: number | readonly number[], lopIds: re
       /* N178: + việc "Trao đổi với PH · kết luận FT" (khoá = HV) sinh khi chốt Kỳ vọng kèm lần chuyển (`chotCaLop` → `luuKyVong`). */
     ])(`SELECT id FROM tasks WHERE (tuyen_loai = 'chuyen_lop' AND tuyen_khoa IN (SELECT l2.id FROM lenh_chuyen_lop l1 JOIN lenh_chuyen_lop l2 ON l2.lop_nguon_id = l1.lop_nguon_id
       AND l2.ngay_ra_lenh = l1.ngay_ra_lenh WHERE l1.student_id ${em})) OR (tuyen_loai = 'ket_luan_ft' AND tuyen_khoa ${em})`),
+    /* N227 ②: việc Lộ trình mới / Quay lại học còn mở của em được nối dòng "Chuyển sang …" + đổi lớp (`noiChuyenLopTuyenLe`) — Hoàn tác trả mô tả + Liên quan như cũ. */
+    { bang: 'tasks', dk: `id IN (SELECT t.id FROM tasks v JOIN task_students ts ON ts.task_id = v.id JOIN tasks t ON t.id = v.id OR t.parent_task_id = v.id
+      WHERE ts.student_id ${em} AND v.tuyen_loai IN ('lo_trinh_moi', 'quay_lai') AND v.progress NOT IN ('done', 'stopped'))`, args: sids, k: 'sua' },
+    /* PTA 17/12: việc con "GVCN nhận thông tin" sang GVCN lớp mới kèm chuông giao — Hoàn tác thu chuông đó (Phụ trách về người cũ nhờ dòng `sua` trên). */
+    { bang: 'notifications', dk: 'dedup_key GLOB ?', args: [`gv:van_hanh:*:giao:${KHOA_GVCN_MOI}*`], k: 'them' },
     { bang: 'ban_chup_lo_trinh', dk: `student_id ${em}`, args: sids, k: 'them' },
     { bang: 'ban_chup_luot', dk: `ban_chup_id IN (SELECT id FROM ban_chup_lo_trinh WHERE student_id ${em})`, args: sids, k: 'them' },
     { bang: 'nghia_vu', dk: `hoc_vien ${em}`, args: sids, k: 'ca' },
