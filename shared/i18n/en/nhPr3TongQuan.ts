@@ -44,4 +44,5 @@ export const EN_NH_PR3_TONG_QUAN = {
   'Việc quá hạn của từng người phụ trách (GV, TVV, CX, Admin…) — cùng danh sách Công việc "Tất cả" (dòng quá hạn, không tính bài S chấm chéo, không tính việc quản lý của Head / GĐCN / Quản trị). Loại = mục của Công việc.': 'Overdue tasks of each owner (teachers, consultants, CX, Admin…) — the same list as Tasks "All" (overdue rows, excluding cross-marked S tests and management tasks of Head / Branch director / System admin). Type = Tasks category.',
   'mọi chi nhánh': 'all branches',
   'Phạm vi: {cn}': 'Scope: {cn}',
+  'Công việc "Tất cả"': 'Tasks "All"',
 } satisfies Record<string, Dich>;

@@ -197,7 +197,7 @@ function KhoiGiaoVien({ quaHan, tenCn, onMo }: { quaHan: Dong[]; tenCn: ((id: nu
   const moGv = (g: (typeof nhom)[number], loai?: string) => onMo({
     tieuDe: loai ? `${tenGv(g)} · ${nhanLoaiTq(loai)}` : tenGv(g), phu: t('{n} việc quá hạn', { n: (loai ? g.viec.filter((x) => loaiTq(x) === loai) : g.viec).length }),
     nhom: [{ khoa: String(g.ownerId), ten: tenGv(g), viec: loai ? g.viec.filter((x) => loaiTq(x) === loai) : g.viec }],
-    chan: { to: `/cong-viec?nguoi=${g.ownerId ?? 'gv'}`, nhan: t('Công việc "Của GV"') },
+    chan: { to: `/cong-viec?nguoi=${g.ownerId ?? 'gv'}`, nhan: t('Việc của {ten}', { ten: tenGv(g) }) },   // K1-02: người có thể là TVV / CX — không ghi "Của GV"
   });
   return (
     <Card bodyClass="p-0" className="h-full"
@@ -413,7 +413,7 @@ export function TongQuanHead({ d, congTac }: { d: TongQuanV5Data; congTac: React
   const moGvQuaHan = () => setPanel({
     tieuDe: t('Người quá hạn'), phu: t('{n} người · {m} việc', { n: soGv, m: quaHan.length }),
     nhom: nhomTheoGv(quaHan).map((g) => ({ khoa: String(g.ownerId), ten: <>{tenNguoi(g)}<ChipVai g={g} /></>, viec: g.viec })),
-    chan: { to: '/cong-viec?nguoi=gv', nhan: t('Công việc "Của GV"') },
+    chan: { to: congViec(''), nhan: t('Công việc "Tất cả"') },   // K1-02 / K1-03: cùng nguồn "Tất cả" (việc của chính người xem cũng đếm)
   });
   return (
     <>
