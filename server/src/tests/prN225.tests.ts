@@ -17,6 +17,9 @@ export async function runPrN225Tests(t: any) {
   const { capNhatConOCho } = await import('../fasttrack/conOCho.ts');
   const { myWork } = await import('../worklist/mywork.ts');
   const { createApp } = await import('../app.ts');
+  const { soCauSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts');
+  const { doiNguoiCham } = await import('../worklist/doiNguoiCham.ts');
+  const { TRAN_DOI_NGUOI_CHAM } = await import('./tocDoDuong.ts');
 
   const thu = async (ten: string, fn: () => void | Promise<void>) => {
     conn.exec(`SAVEPOINT ${ten}`);
@@ -142,6 +145,23 @@ export async function runPrN225Tests(t: any) {
       xoaNho();
       const cuaMoi = dong(moi).flatMap((x) => x.doiCham).find((x: any) => x.kn === kn && x.tuan === o.tuan);
       assert(cuaMoi?.theoDangDay === true, 'GV mới (đang giữ) thấy lựa chọn để trả lại');
+    });
+  });
+  await checkAsync('⑦ tốc độ: POST đổi người chấm · /my-work người nhận có nhóm đã chuyển — trong trần (không lớn theo số bài)', async () => {
+    await thu('n225h', () => {
+      doiGv(o.gv, moi);
+      const c0 = soCauSql();
+      const r = chayTrongRequest('POST', () => doiNguoiCham(loadPrincipal(o.gv), body(true, o.gv)));
+      const soPost = soCauSql() - c0;
+      assert(r.theoDangDay === true, 'đổi được');
+      xoaNho();
+      const c1 = soCauSql();
+      const mw = chayTrongRequest('GET', () => myWork(loadPrincipal(moi), {}));
+      const soMw = soCauSql() - c1;
+      console.log(`    (đo: POST /doi-nguoi-cham ${soPost} câu · /my-work người nhận ${soMw} câu)`);
+      assert((mw.items as any[]).some((x) => x.doiCham?.some((m: any) => m.kn === kn && m.theoDangDay)), '/my-work người nhận: dòng có lựa chọn đã chuyển');
+      assert(soPost <= TRAN_DOI_NGUOI_CHAM.post, `POST ${soPost} câu > trần ${TRAN_DOI_NGUOI_CHAM.post}`);
+      assert(soMw <= TRAN_DOI_NGUOI_CHAM.myWork, `/my-work ${soMw} câu > trần ${TRAN_DOI_NGUOI_CHAM.myWork}`);
     });
   });
   /* API thật: máy chủ cuộn lại giao dịch bỏ dở ở đầu mỗi request (kể cả SAVEPOINT) → các ca API chạy CUỐI, tuần tự, trên bản chép DB gốc của tệp (DOC_LAP). */
