@@ -17,6 +17,7 @@ import { CHUONG_TRINH_KHONG_CHIA_MON, boMonLich, programmeOf } from './normal.ts
 import { hanTheoNgay } from './cases.ts';
 import { addDaysIso } from './sos.ts';
 import { mondayOfDate } from './week.ts';
+import { ngayTheoGioVN } from './display.ts';
 import { tachKhac } from './khac.ts';
 import { chuMotDong } from './chuDinhDang.ts';
 import type { LoiTruong } from './loiForm.ts';
@@ -307,17 +308,23 @@ export const laChoXuLy = (k: { t: string; dung?: boolean }): boolean => !k.dung 
 /**
  * PR-20b (N242, ca Lê Quang Huy): đợt "Xử lý vi phạm" của em ĐÃ XONG? — không vi phạm chờ, không yêu cầu xử lý còn mở, không lần đang đi / đề xuất chờ.
  * Có → lần cần xem: lần xử lý mới nhất, hoặc đợt "Không xử lý" nếu mới hơn (`lan` null + vi phạm của đợt); không có gì → `dong` (việc tự đóng: vi phạm trả lại / xoá / dừng).
+ * N246 (PTA rà #3047): đợt "Chỉ ghi nhận" mới nhất (cùng `ghiNhanLuc`; GVCN tự ghi có dấu = lúc tạo — không tính) mới hơn lần / "Không xử lý" → `ghiNhan` = lúc + vi phạm của đợt.
  * Panel việc mở bằng khoá việc mở (dòng ✓ vừa xong) dùng để vẽ khung việc đã xong thay cho form rỗng "Chờ xử lý 0".
  */
 export function dotDaXong(d: {
-  viPham: readonly { id: number; trangThai: string; dung?: boolean; yeuCauXuLy?: boolean; khongXuLy?: { luc: string } | null }[];
+  viPham: readonly { id: number; trangThai: string; dung?: boolean; yeuCauXuLy?: boolean; khongXuLy?: { luc: string } | null; ghiNhanLuc?: string | null; createdAt?: string }[];
   lanDangDi?: unknown; deXuat?: { status: string } | null; dongThoiGian: readonly { loai: string; id: number; ngay: string }[];
-}): { lan: number | null; vpIds: number[]; dong?: true } | null {
+}): { lan: number | null; vpIds: number[]; dong?: true; ghiNhan?: string } | null {
   if (d.lanDangDi || d.deXuat?.status === 'cho_duyet' || d.viPham.some((v) => laChoXuLy({ t: v.trangThai, dung: v.dung }))) return null;
   if (d.viPham.some((v) => v.yeuCauXuLy && !v.khongXuLy && v.trangThai === 'can_xu_ly')) return null;
   const lan = d.dongThoiGian.filter((x) => x.loai === 'xu-ly').sort((a, b) => b.ngay.localeCompare(a.ngay) || b.id - a.id)[0];
   const kx = d.viPham.filter((v) => v.khongXuLy).sort((a, b) => b.khongXuLy!.luc.localeCompare(a.khongXuLy!.luc));
   const ngayKx = kx[0]?.khongXuLy!.luc.slice(0, 10);
+  const gn = d.viPham.filter((v) => v.trangThai === 'da_ghi_nhan' && !v.dung && v.ghiNhanLuc && v.ghiNhanLuc !== v.createdAt);
+  const lucGn = gn.map((v) => v.ghiNhanLuc!).sort().pop();
+  if (lucGn && (!lan || (ngayTheoGioVN(lucGn) ?? '') >= lan.ngay) && (!kx.length || lucGn > kx[0].khongXuLy!.luc)) {
+    return { lan: null, vpIds: gn.filter((v) => v.ghiNhanLuc === lucGn).map((v) => v.id), ghiNhan: lucGn };
+  }
   if (ngayKx && (!lan || ngayKx > lan.ngay)) return { lan: null, vpIds: kx.filter((v) => v.khongXuLy!.luc.slice(0, 10) === ngayKx).map((v) => v.id) };
   return lan ? { lan: lan.id, vpIds: [] } : { lan: null, vpIds: [], dong: true };
 }

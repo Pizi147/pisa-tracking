@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { NutLuat } from '../../ui/NutLuat.tsx';
-import { BAC_0_NHAN, bacDu, kindCuaBac, ngay, nhanLoaiXuLy, oThang, type OThang } from '@shared/domain/index.ts';
+import { TEN_GHI_NHAN_XU_LY, BAC_0_NHAN, bacDu, kindCuaBac, ngay, nhanLoaiXuLy, oThang, type OThang } from '@shared/domain/index.ts';
 import { DauTich } from './NhanViPham.tsx';
 import type { BacThangDong, YThucHocVien } from './kieu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -17,7 +17,7 @@ const CUA_TOI = <span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 rou
 const LINK = 'link inline-flex min-h-[44px] appearance-none items-center border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0';
 
 export function ThangYThuc({ d, homNay, onKhai, onSuaKhai, onXuLy, onDeXuat, xuLyChinh = true, phu, chan, lanXuLy = false, khung = true }: {
-  d: Pick<YThucHocVien, 'dongThang' | 'chuoi' | 'khai' | 'coTheKhai' | 'canManage' | 'keTiep' | 'deXuat' | 'viPham' | 'dongThoiGian'>;
+  d: Pick<YThucHocVien, 'dongThang' | 'chuoi' | 'khai' | 'coTheKhai' | 'canManage' | 'keTiep' | 'deXuat' | 'viPham' | 'dongThoiGian'> & { soBatBuoc?: number };
   homNay: string;
   /** Có khi người xem xác nhận được cấp bậc từ trước (Q7, Q8). */
   onKhai?: () => void;
@@ -110,7 +110,7 @@ export function ThangYThuc({ d, homNay, onKhai, onSuaKhai, onXuLy, onDeXuat, xuL
           <span className="ml-auto flex flex-wrap items-center gap-2 max-sm:ml-0 max-sm:w-full max-sm:[&>*]:flex-1 max-sm:[&>*]:justify-center">
             {chan}
             {coNutXuLy && onDeXuat && <button type="button" className={`btn btn-sm min-h-[44px] sm:min-h-0${xuLyDuoc || !xuLyChinh ? '' : ' btn-primary'}`} onClick={onDeXuat}>{t('Đề xuất Head duyệt')}</button>}
-            {xuLyDuoc && <button type="button" className={`btn btn-sm min-h-[44px] sm:min-h-0${xuLyChinh ? ' btn-primary' : ''}`} onClick={onXuLy}>{xuLyChinh && CUA_TOI}{t('Xác nhận xử lý')}</button>}
+            {xuLyDuoc && <button type="button" className={`btn btn-sm min-h-[44px] sm:min-h-0${xuLyChinh ? ' btn-primary' : ''}`} onClick={onXuLy}>{xuLyChinh && CUA_TOI}{d.soBatBuoc === 0 ? TEN_GHI_NHAN_XU_LY : t('Xác nhận xử lý')}</button>}
           </span>
         </div>
       )}

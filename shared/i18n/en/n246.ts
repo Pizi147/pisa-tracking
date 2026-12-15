@@ -22,4 +22,13 @@ export const EN_N246 = {
   'Việc đã xong': 'Task done',
   'Đã ghi nhận · {ten}': 'Noted · {ten}',
   '→ Đã ghi nhận': '→ Noted',
+  /* PTA rà #3047 */
+  'Vi phạm · đã ghi nhận': 'Violations · noted',
+  'Bậc nếu xử lý': 'Level if handled',
+  '**{ten}** đang ở **{bac}**. {n} vi phạm chờ GVCN quyết · nếu xử lý: **{ke}**.': '**{ten}** is at **{bac}**. {n} violations awaiting homeroom decision · if handled: **{ke}**.',
+  '**{ten}** chưa có bậc. {n} vi phạm chờ GVCN quyết · nếu xử lý: **{ke}**.': '**{ten}** has no level yet. {n} violations awaiting homeroom decision · if handled: **{ke}**.',
+  /* N251 */
+  'Vi phạm · đã đóng': 'Violations · closed',
+  'Đã dừng (Lưu trữ)': 'Stopped (archived)',
+  'vi phạm đã được trả lại, xoá hoặc dừng': 'violations returned, deleted or stopped',
 } satisfies Record<string, Dich>;

@@ -8,7 +8,7 @@ import { HopNeo } from '../../ui/HopNeo.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, bacNgan, ngay, quaHanChiXem, type ViolationCategory } from '@shared/domain/index.ts';
+import { TEN_GHI_NHAN_XU_LY, VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, bacNgan, ngay, quaHanChiXem, type ViolationCategory } from '@shared/domain/index.ts';
 import { usePanelYThuc } from './panelYThuc.tsx';
 import { ChiTietViPham } from './ChiTietViPham.tsx';
 import type { CoordTurn } from './PhoiHopSosSection.tsx';
@@ -205,7 +205,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
   if (choVp.length) {
     const nutXem = d.canManage && !d.deXuat && !batBuoc && (
       <span className="flex flex-wrap gap-2 px-4 pb-2.5 max-sm:px-3">
-        <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => mo({ loai: 'xu-ly', studentId })}>{t('Xác nhận xử lý')}</button>
+        <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => mo({ loai: 'xu-ly', studentId })}>{TEN_GHI_NHAN_XU_LY}</button>{/* N246: chỉ chờ GVCN quyết (`!batBuoc`) */}
       </span>
     );
     const coViec = !!tomEm && !tomEm.ketThuc && tomEm.soDang > 0;

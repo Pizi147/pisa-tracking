@@ -10,7 +10,7 @@ import { BangChung } from '../../ui/BangChung.tsx';
 import { ChonNgayGan } from '../../ui/ChonNgay.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { CHU_TOI_THIEU, bacDu, hanDuyetNgay, kindCuaBac, ngay, nguoiThanhPayload, nguoiThieu, nhanLoaiXuLy, quyCheThuHoi, type NguoiChon } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU, bacDu, hanDuyetNgay, kindCuaBac, ngayNgan, nguoiThanhPayload, nguoiThieu, nhanLoaiXuLy, quyCheThuHoi, type NguoiChon } from '@shared/domain/index.ts';
 import { lamMoiYThuc, type XuLyView } from './kieu.ts';
 import { DongViPham } from './DongViPham.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -65,11 +65,11 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone, goiGop 
   const dongThuHoi = !th || !d ? null
     /* LG-10 (chủ SP 15/11): QL quá hạn chưa quyết → máy chốt theo GVCN (thu hồi có hiệu lực). */
     : th.trangThai === 'cho' ? (th.hanDuyet
-      ? t('Chờ Head duyệt thu hồi · gửi {ngay} · quá {han} tự chốt theo GVCN: “{lyDo}”', { ngay: ngay(th.taoLuc, homNay), han: ngay(th.hanDuyet, homNay), lyDo: th.lyDo ?? '' })
-      : t('Chờ Head duyệt thu hồi · gửi {ngay}: “{lyDo}”', { ngay: ngay(th.taoLuc, homNay), lyDo: th.lyDo ?? '' }))
-    : th.trangThai === 'tu_choi' ? t('{x} từ chối thu hồi {ngay}: “{lyDo}”', { x: th.nguoiDuyet ?? 'Head', ngay: ngay(th.xuLyLuc, homNay), lyDo: th.lyDoTuChoi ?? '' })
-    : th.trangThai === 'duyet' && d.status === 'thu_hoi' ? t('Đã thu hồi {ngay} · {x} duyệt: “{lyDo}”', { x: th.nguoiDuyet ?? 'Head', ngay: ngay(th.xuLyLuc, homNay), lyDo: th.lyDo ?? '' })
-    : th.trangThai === 'tu_dong' && d.status === 'thu_hoi' ? t('Đã thu hồi {ngay} · tự chốt vì hết hạn duyệt: “{lyDo}”', { ngay: ngay(th.xuLyLuc, homNay), lyDo: th.lyDo ?? '' })
+      ? t('Chờ Head duyệt thu hồi · gửi {ngay} · quá {han} tự chốt theo GVCN: “{lyDo}”', { ngay: ngayNgan(th.taoLuc), han: ngayNgan(th.hanDuyet), lyDo: th.lyDo ?? '' })
+      : t('Chờ Head duyệt thu hồi · gửi {ngay}: “{lyDo}”', { ngay: ngayNgan(th.taoLuc), lyDo: th.lyDo ?? '' }))
+    : th.trangThai === 'tu_choi' ? t('{x} từ chối thu hồi {ngay}: “{lyDo}”', { x: th.nguoiDuyet ?? 'Head', ngay: ngayNgan(th.xuLyLuc), lyDo: th.lyDoTuChoi ?? '' })
+    : th.trangThai === 'duyet' && d.status === 'thu_hoi' ? t('Đã thu hồi {ngay} · {x} duyệt: “{lyDo}”', { x: th.nguoiDuyet ?? 'Head', ngay: ngayNgan(th.xuLyLuc), lyDo: th.lyDo ?? '' })
+    : th.trangThai === 'tu_dong' && d.status === 'thu_hoi' ? t('Đã thu hồi {ngay} · tự chốt vì hết hạn duyệt: “{lyDo}”', { ngay: ngayNgan(th.xuLyLuc), lyDo: th.lyDo ?? '' })
     : null;
 
   const moSua = () => { if (d) { setChon(d.viPham.map((v) => v.id)); setDaBam(false); setLoiMay(null); setTt(null); setSua(true); } };
@@ -195,7 +195,7 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone, goiGop 
               <Khoi tieuDe={t('Đã thực hiện')}>
                 {d.coTheSua && !sua && <button type="button" className="btn btn-sm min-h-[44px] self-start sm:min-h-0" onClick={moSuaTt}>{t('Sửa')}</button>}
                 <div className="grid grid-cols-2 gap-3 text-sm text-slate-200">
-                  <Truong nhan={t('Ngày thực hiện')} as="div">{ngay(d.performedOn, homNay)}</Truong>
+                  <Truong nhan={t('Ngày thực hiện')} as="div">{ngayNgan(d.performedOn)}</Truong>
                   <Truong nhan={t('Người thực hiện')} as="div">{d.nguoi ?? '—'}</Truong>
                 </div>
                 <Truong nhan={t('Mô tả')} as="div"><p className="m-0 whitespace-pre-wrap break-words text-sm text-slate-200">{d.note ? <ChuNhe chu={d.note} /> : '—'}</p></Truong>
@@ -212,7 +212,7 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone, goiGop 
                 {tt && loiMay && <p className="m-0 text-xs text-late" role="alert">{loiMay}</p>}
                 {the && (
                   <p className="m-0 text-xs text-slate-400">
-                    {t('Gửi {ngay}{x}{x2}{x3}', { ngay: ngay(the.taoLuc, homNay), x: the.trangThai === 'cho' && the.hanDuyet ? t(' · Head trả lời trước {ngay}', { ngay: ngay(the.hanDuyet, homNay) }) : '', x2: the.trangThai === 'duyet' ? t(' · {x} đã duyệt {ngay} — ghi "Đã thực hiện" trong 5 ngày', { x: the.nguoiDuyet ?? 'Head', ngay: ngay(d.quyetLuc, homNay) }) : '', x3: the.trangThai === 'tu_choi' ? t(' · {x} từ chối {ngay}: “{x2}”', { x: the.nguoiDuyet ?? 'Head', ngay: ngay(d.quyetLuc, homNay), x2: the.lyDoTuChoi ?? '' }) : '' })}
+                    {t('Gửi {ngay}{x}{x2}{x3}', { ngay: ngayNgan(the.taoLuc), x: the.trangThai === 'cho' && the.hanDuyet ? t(' · Head trả lời trước {ngay}', { ngay: ngayNgan(the.hanDuyet) }) : '', x2: the.trangThai === 'duyet' ? t(' · {x} đã duyệt {ngay} — ghi "Đã thực hiện" trong 5 ngày', { x: the.nguoiDuyet ?? 'Head', ngay: ngayNgan(d.quyetLuc) }) : '', x3: the.trangThai === 'tu_choi' ? t(' · {x} từ chối {ngay}: “{x2}”', { x: the.nguoiDuyet ?? 'Head', ngay: ngayNgan(d.quyetLuc), x2: the.lyDoTuChoi ?? '' }) : '' })}
                   </p>
                 )}
               </Khoi>
@@ -226,8 +226,8 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone, goiGop 
                     {dsChon.map((v) => (
                       <li key={v.id} className="min-h-[44px] py-1 text-sm text-slate-200 sm:min-h-0">
                         {/* VI-PHAM-MO: ô tick chỉ chọn; bấm TÊN mở mô tả tại chỗ. */}
-                        <DongViPham v={v} ngay={ngay(v.occurredOn, homNay)}
-                          truoc={<label className="-m-3 shrink-0 cursor-pointer p-3"><input type="checkbox" className="mt-0.5 block" checked={chon.includes(v.id)} onChange={() => doi(v.id)} aria-label={`${ngay(v.occurredOn, homNay)} ${dich(v.categoryLabel)}: ${v.ten}`} /></label>}
+                        <DongViPham v={v} ngay={ngayNgan(v.occurredOn)}
+                          truoc={<label className="-m-3 shrink-0 cursor-pointer p-3"><input type="checkbox" className="mt-0.5 block" checked={chon.includes(v.id)} onChange={() => doi(v.id)} aria-label={`${ngayNgan(v.occurredOn)} ${dich(v.categoryLabel)}: ${v.ten}`} /></label>}
                           duoi={<>{dich(v.categoryLabel)}{dangGan.has(v.id) ? '' : t(' · chưa xử lý')}</>} />
                       </li>
                     ))}
@@ -237,7 +237,7 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone, goiGop 
                 </>
               ) : d.viPham.length === 0 ? <p className="m-0 text-xs text-slate-400">{t('Vi phạm đã bị xoá — lần xử lý vẫn giữ, bậc không lùi.')}</p> : (
                 <ul className="m-0 list-none space-y-1 p-0 text-sm text-slate-200">
-                  {d.viPham.map((v) => <li key={v.id} className="min-w-0"><DongViPham v={v} nhom={dich(v.categoryLabel)} ngay={ngay(v.occurredOn, homNay)} /></li>)}
+                  {d.viPham.map((v) => <li key={v.id} className="min-w-0"><DongViPham v={v} nhom={dich(v.categoryLabel)} ngay={ngayNgan(v.occurredOn)} /></li>)}
                 </ul>
               )}
             </Khoi>
@@ -256,7 +256,7 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone, goiGop 
           confirmLabel={rutDuoc ? t('Rút đề xuất') : ql ? t('Thu hồi') : t('Gửi Head')} busyLabel={rutDuoc ? t('Đang rút…') : ql ? t('Đang thu hồi…') : t('Đang gửi…')} daSua={!rutDuoc && !!lyDo.trim()}
           body={<>
             <p className="m-0">
-              {rutDuoc ? t('Rút đề xuất · mất lần xử lý {nhan} ngày {ngay} và {soTep} tệp bằng chứng · {length} vi phạm về chưa xử lý', { nhan: bacDu(dich(d.nhan)), ngay: the?.taoLuc ? ngay(the.taoLuc, homNay) : '—', length: d.viPham.length, soTep: d.soTep }) : t('{nhan} · {length} vi phạm · bậc về {bacVe}', { nhan: bacDu(dich(d.nhan)), length: d.viPham.length, bacVe })}
+              {rutDuoc ? t('Rút đề xuất · mất lần xử lý {nhan} ngày {ngay} và {soTep} tệp bằng chứng · {length} vi phạm về chưa xử lý', { nhan: bacDu(dich(d.nhan)), ngay: the?.taoLuc ? ngayNgan(the.taoLuc) : '—', length: d.viPham.length, soTep: d.soTep }) : t('{nhan} · {length} vi phạm · bậc về {bacVe}', { nhan: bacDu(dich(d.nhan)), length: d.viPham.length, bacVe })}
             </p>
             {!rutDuoc && (
               <div className="pt-3">

@@ -244,8 +244,11 @@ const TEN_NGAN: Record<string, string> = {
   yt_xu_ly: t('Xử lý'), yt_thuc_hien: t('Thực hiện xử lý'), yt_tra_lai: t('Sửa vi phạm'), khai_bac: t('Xác nhận cấp bậc vi phạm HV cũ'),   // K2-18 (rà 16/12): một tên với panel, chuông, hướng dẫn
   meeting_xep_lich: t('Xếp lịch họp'), meeting_ket_qua: t('Kết quả họp'), yt_hoi_tinh_hinh: t('Tình hình học'), ban_giao: t('Bàn giao'), nhan_tin: t('Nhận thông tin'),
 };
-export const tenNganViec = (it: { group: string; key: string; nhomChuyenLop?: unknown }): string | null =>
-  TEN_NGAN[it.group] ?? (it.group === 'bao_ph_yt' && it.nhomChuyenLop ? t('Trao đổi với PH') : null);
+/* RC08 · N246 (PTA rà #3047): việc chỉ có vi phạm chờ GVCN quyết — MỘT tên "Ghi nhận / Xử lý" ở dòng, đầu panel, bước Tuyến, nút tab lớp / hồ sơ (dấu: `actionLabel`). */
+export const TEN_GHI_NHAN_XU_LY = t('Ghi nhận / Xử lý');
+export const tenNganViec = (it: { group: string; key: string; nhomChuyenLop?: unknown; actionLabel?: string }): string | null =>
+  (it.group === 'yt_xu_ly' && it.actionLabel === 'Ghi nhận / Xử lý' ? TEN_GHI_NHAN_XU_LY : null)
+  ?? TEN_NGAN[it.group] ?? (it.group === 'bao_ph_yt' && it.nhomChuyenLop ? t('Trao đổi với PH') : null);
 
 /** Mã mục của một việc (`MUC_CV`) — MỘT nguồn cho mục, nhóm (`tabCuaViec`) và gộp dòng (`khoaGopCua`). */
 export function mucCuaViec(it: { group: string; key: string; kind?: string | null; hangMuc?: string | null; nhomChuyenLop?: unknown }): MaMuc {

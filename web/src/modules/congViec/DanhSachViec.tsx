@@ -690,7 +690,10 @@ function NhanDong({ it, daXong, laCon = false }: { it: WorkItem; daXong: boolean
   return <>
     {sos > 0 && !laCon && <span className={`cv-nhan ${lopSos(sos)}`} title={`SOS ${sos}`}><span className="sr-only">SOS {sos}</span><span aria-hidden>S{sos}</span></span>}
     {!sos && it.level && (it.level.tone as string) !== 'neutral' && !mucSosTheoNhan(it.level.text) && <Level tone={it.level.tone}>{dich(it.level.text)}</Level>}
-    {it.bac && <span className="cv-nhan cv-nhan-bac" title={t('Bậc vi phạm')}>{bacNgan(it.bac)}</span>}
+    {/* N246 (PTA rà #3047): việc chờ GVCN quyết — bậc là bậc NẾU xử lý ("→ RP1"), không đọc nhầm là bậc hiện tại. */}
+    {it.bac && (it.group === 'yt_xu_ly' && it.actionLabel === 'Ghi nhận / Xử lý'
+      ? <span className="cv-nhan cv-nhan-bac" title={t('Bậc nếu xử lý')}>→ {bacNgan(it.bac)}</span>
+      : <span className="cv-nhan cv-nhan-bac" title={t('Bậc vi phạm')}>{bacNgan(it.bac)}</span>)}
     {it.coNhap && <i className="cv-dau-nhap" role="img" aria-label={t('Có nháp')} title={t('Có nháp')} />}
   </>;
 }

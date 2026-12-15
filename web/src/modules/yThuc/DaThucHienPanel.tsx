@@ -8,7 +8,7 @@ import { useLoiForm } from '../../ui/loiForm.tsx';
 import { ChonNgayGan } from '../../ui/ChonNgay.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { CHU_TOI_THIEU, bacNgan, luuRoiTiep, ngay, nguoiThanhPayload, nguoiThieu, quyCheDaThucHien, type NguoiChon, bacDu } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU, bacNgan, luuRoiTiep, ngayNgan, nguoiThanhPayload, nguoiThieu, quyCheDaThucHien, type NguoiChon, bacDu } from '@shared/domain/index.ts';
 import { NutDongPanel, TrangThaiLuu } from '../../ui/KhuonViec.tsx';
 import { lamMoiYThucCua, type XuLyView } from './kieu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -85,7 +85,7 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
       </KhungPanel>
     );
   }
-  const loiNgay = m.quyetLuc && ngayTh < m.quyetLuc.slice(0, 10) ? t('Chọn từ ngày Head duyệt ({ngay}) trở đi', { ngay: ngay(m.quyetLuc, homNay) }) : null;
+  const loiNgay = m.quyetLuc && ngayTh < m.quyetLuc.slice(0, 10) ? t('Chọn từ ngày Head duyệt ({ngay}) trở đi', { ngay: ngayNgan(m.quyetLuc) }) : null;
   const loiNguoi = nguoiThieu(nguoi, true);
   const laMeeting = m.kind === 'meeting_cx';
   const suaXong = m.status === 'done' && ketQua === 'da' && m.coTheSua;
@@ -172,7 +172,7 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
             </Truong>
             </>}
             {m.status === 'done' && !m.coTheSua && ketQua === 'da' && <div className="grid grid-cols-2 gap-3 text-sm">
-              <Truong nhan={t('Ngày thực hiện')} as="div">{m.performedOn ? ngay(m.performedOn, homNay) : '—'}</Truong>
+              <Truong nhan={t('Ngày thực hiện')} as="div">{m.performedOn ? ngayNgan(m.performedOn) : '—'}</Truong>
               <Truong nhan={t('Người thực hiện')} as="div">{m.nguoi ?? '—'}</Truong>
             </div>}
             {m.status === 'da_duyet' && ketQua === 'da' && <>
@@ -203,7 +203,7 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
       })()}
       {/* TUYEN-1: khối "n vi phạm được xử lý" bỏ khi Tuyến có bước "GV ghi n vi phạm" (mở xem từng vi phạm tại chỗ); không có Tuyến thì giữ. */}
       {!m.tuyen && !gv.g?.viPham?.length && <Khoi tieuDe={t('{n} vi phạm được xử lý', { n: m.viPham.length })}>
-        <p className="m-0 text-xs text-slate-400">{m.viPham.map((v) => `${ngay(v.occurredOn, homNay)} ${dich(v.categoryLabel)}`).join(' · ') || '—'}</p>
+        <p className="m-0 text-xs text-slate-400">{m.viPham.map((v) => `${ngayNgan(v.occurredOn)} ${dich(v.categoryLabel)}`).join(' · ') || '—'}</p>
       </Khoi>}
       {gv.g && <div className="flex flex-col gap-4 pt-4"><MucViecCon g={gv.g} onDoi={gv.reload} coTuyen={!!m.tuyen} />
         {(() => { const ls = dongLichSuGiao(gv.g, homNay ?? ''); return <LichSuGap menu so={ls.length}><DsLichSu dong={ls.reverse().map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} /></LichSuGap>; })()}
