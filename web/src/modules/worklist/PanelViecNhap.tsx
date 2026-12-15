@@ -27,10 +27,12 @@ import { tenHangMuc, type NhomViec } from './NhomViec.tsx';
  * cùng `viecCon`, một giao dịch) → panel chuyển sang đã giao TẠI CHỖ (`NganViecVanHanh`, đọc bản máy chủ vừa trả — không GET thêm).
  * Mở panel: 0 request (ô người / HV / lớp / Hạng mục chỉ gọi khi gõ / mở).
  */
-export function PanelViecNhap(props: { onDong: () => void; onDone: () => void; defaultGroup?: string; unitReportId?: number | null; veKyHop?: string | null }) {
+/* PR-03 (K3-21): `onGiao` của trang = mở việc vừa giao qua `?viec=mgmt:<id>` (tải lại vẫn còn panel); vắng → chuyển tại chỗ như cũ. */
+export function PanelViecNhap({ onGiao, ...props }: { onDong: () => void; onDone: () => void; defaultGroup?: string; unitReportId?: number | null; veKyHop?: string | null;
+  onGiao?: (id: number, ten: string) => void }) {
   const [daGiao, setDaGiao] = useState<number | null>(null);
   if (daGiao !== null) return <NganViecVanHanh taskId={daGiao} onClose={props.onDong} onDone={props.onDone} />;
-  return <FormNhap {...props} onGiao={setDaGiao} />;
+  return <FormNhap {...props} onGiao={onGiao ?? setDaGiao} />;
 }
 
 type LapNhap = { kieu: 'khong' | 'ngay' | 'tuan' | 'thang'; thu: number[]; ngay: string };
@@ -62,7 +64,7 @@ const lqGui = (lq: NguoiTrongDs[]) => {
 const ICON_TEP = <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round"><path d="M10.5 4.5 5.6 9.4a1.6 1.6 0 0 0 2.3 2.3l5-5a3 3 0 0 0-4.3-4.3l-5 5a4.4 4.4 0 0 0 6.2 6.2l4.2-4.2" /></svg>;
 
 function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop }: {
-  onDong: () => void; onDone: () => void; onGiao: (id: number) => void; defaultGroup?: string; unitReportId?: number | null; veKyHop?: string | null;
+  onDong: () => void; onDone: () => void; onGiao: (id: number, ten: string) => void; defaultGroup?: string; unitReportId?: number | null; veKyHop?: string | null;
 }) {
   const toast = useToast();
   const navigate = useNavigate();
@@ -142,15 +144,17 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
       /* Bản máy chủ vừa trả (chi tiết đủ) = bản panel đã giao đọc → 0 GET thêm. Có tệp vừa tải: panel đọc lại để thấy tệp. */
       if (!tepSau.length) nhoBanXem(`/mgmt-tasks/${r.id}`, r);
       if (tepSau.some((x) => !x.xong)) toast.push('error', t('Đã giao việc · còn tệp chưa tải lên — đính lại bằng 📎 trong panel.'));
-      else if (!con.length) {
-        /* R2 C8: giao nhầm → Hoàn tác (Thùng rác). */
+      else {
+        /* R2 C8: giao nhầm → Hoàn tác (Thùng rác). PR-03 (K3-20): kèm việc con cũng Hoàn tác — xoá từng việc con rồi việc chính (máy chủ chặn xoá việc chính còn con). */
         const key = `giao-viec-${r.id}`;
-        toast.hoanTac(t('Đã giao việc'), async () => {
-          try { await api.del(`/mgmt-tasks/${r.id}`); invalidate('/mgmt-tasks'); invalidate('/my-work'); onDone(); onDong(); toast.push('ok', t('Đã hoàn tác'), { key }); }
-          catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
+        toast.hoanTac(con.length ? t('Đã giao việc · kèm {n} việc con', { n: con.length }) : t('Đã giao việc'), async () => {
+          try {
+            for (const id of idsCon) await api.del(`/mgmt-tasks/${id}`);
+            await api.del(`/mgmt-tasks/${r.id}`); invalidate('/mgmt-tasks'); invalidate('/my-work'); onDone(); onDong(); toast.push('ok', t('Đã hoàn tác'), { key });
+          } catch (e: any) { invalidate('/mgmt-tasks'); invalidate('/my-work'); toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
         }, { key });
-      } else toast.push('ok', t('Đã giao việc · kèm {n} việc con', { n: con.length }));
-      onDone(); onGiao(r.id);
+      }
+      onDone(); onGiao(r.id, v.ten.trim());
       if (HOP_DON_VI_BAT && unitReportId && veKyHop) navigate(`/cong-viec/bao-cao?periodId=${veKyHop}`);
     } catch (e: any) {
       const mang = !(e instanceof ApiError) || e.status === 0 || e.status >= 500;

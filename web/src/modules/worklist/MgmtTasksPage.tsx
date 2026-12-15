@@ -81,6 +81,7 @@ function khoiCua(d: any): KhoiGv {
     phuTrach: ten ? [{ id: d.assigneeUserId ?? 0, ten }] : [], macDinh: [], duocGiao: !!d.createdBy,
     giaoBoi: d.createdBy ? { id: d.createdBy, ten: d.createdByName ?? null } : null, giaoLuc: null,
     han: d.due ?? null, hanMacDinh: null, hanChon: null, /* việc Vận hành: hạn người giao đặt, không "mặc định" theo luật */ coTheSuaHan: !!d.viewer?.canSuaHan, deNghiHan: !!d.viewer?.deNghiHan, hanDeNghi: d.viewer?.hanDeNghi ?? null,   /* N119 */
+    /* PR-03 (K3-01): người giao (Head / QT chi nhánh là đường lui) Duyệt / Từ chối ngay ở khối Hạn. */ coTheDuyetHan: !!d.viewer?.canDuyetHan,
     theoDoi: (d.theoDoi ?? []).map((x: any) => ({ id: x.id, ten: x.ten, nguon: x.nguon ?? '', vai: x.vai ?? null })), toiTheoDoi: false,
     coTheDoiNguoi: !!(d.viewer?.canDoiNguoi ?? d.viewer?.canEdit) && d.progress !== 'stopped', /* chủ SP 09/12 chiều: việc đã xong vẫn đổi người */ coTheSuaTheoDoi: !!d.viewer?.canSuaTheoDoi, hoanTacDuoc: false, lichSu: [],
     /* GV-3: việc Vận hành có ghi chú riêng (tasks.note) — không dòng Mô tả việc của khối. */ moTa: null, coTheSuaMoTa: false,
@@ -207,7 +208,8 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
     ...(data.viewer.canEdit && !data.note && !themMoTa ? [{ key: 'mo-ta', nhan: t('Thêm mô tả'), onChon: () => setThemMoTa(true) }] : []),
     ...(data.viewer.canThemCon ? [{ key: 'viec-con', nhan: t('Thêm việc con'), onChon: () => setAddingSub(true) }] : []),
     /* CV-2 (N97): Dừng việc (và tiến độ cũ "Tạm ngưng") vào ⋯ — trạng thái thường bằng nút Đang làm ⇄ Hoàn thành. */
-    ...(data.viewer.canUpdate && !dong(data.progress) ? [{ key: 'dung', nhan: t('Dừng việc…'), onChon: () => setUpdating(true) }] : []),
+    /* PR-03 (K3-11): + người giao việc tay (`canDung` — máy chủ cùng điều kiện). */
+    ...((data.viewer.canDung ?? data.viewer.canUpdate) && !dong(data.progress) ? [{ key: 'dung', nhan: t('Dừng việc…'), onChon: () => setUpdating(true) }] : []),
     ...(data.viewer.canXoa ? [{ key: 'xoa', nhan: t('Xoá việc'), keTruoc: data.viewer.canEdit ? ('do' as const) : false, nguyHiem: true, onChon: () => void xoaViec() }] : []),
   ] : [];
   const lichSu: { luc: string; tieu: string; phu: string | null; nguoi: string | null }[] = data ? [
@@ -246,7 +248,8 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
           <BaoCha d={data.cha ? { nhan: data.cha.title, onClick: () => moViec(data.cha.id), khoa: `mgmt:${data.cha.id}` }
             /* N222 ② (B2): việc chính khác loại (`cha_loai`) — mở panel việc chính qua nơi mở (Công việc); ngoài Công việc chỉ chữ. */
             : chaViec ? { nhan: chaViec.ten, onClick: moBuocNgoai?.({ loai: chaViec.loai, id: chaViec.id, ten: chaViec.ten }, chaViec.em ? { ...chaViec.em, lop: null } : undefined) ?? null, khoa: `${chaViec.loai}:${chaViec.id}` } : null} />
-          <KhoiGiaoViec g={khoiCua(data)} dat={() => {}} reload={reload} thaoTac={thaoTac} />
+          {/* PR-03 (K3-05): khối báo bản mới (gửi / rút đề nghị hạn) → ghép `hanDeNghi` vào bản đang vẽ — "chờ … duyệt · Rút" hiện ngay, 0 GET. Thao tác khác đã `setBan` qua `thaoTac`. */}
+          <KhoiGiaoViec g={khoiCua(data)} dat={(g) => setBan((b: any) => { const x = b ?? tai; return x ? { ...x, viewer: { ...x.viewer, hanDeNghi: g.hanDeNghi ?? null } } : b; })} reload={reload} thaoTac={thaoTac} />
 
           {/* Khung thông tin: chỉ vẽ khi có dòng (Tạm ngưng / Dừng · Việc chính · Lặp lại · Liên quan) — việc thường không còn thanh xám rỗng (`empty:hidden`). */}
           <div className="grid grid-cols-[120px_minmax(0,1fr)] items-start gap-x-3 gap-y-2.5 rounded-[10px] px-3 py-3 empty:hidden max-sm:grid-cols-[80px_minmax(0,1fr)]" style={{ background: 'var(--surface-2)' }}>
@@ -290,7 +293,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
           <BangChung kieu="chip" ownerType="task" ownerId={data.id} canEdit={!!data.viewer.canTep} tieuDe="" onChanged={xong} moTep={tepRef} />
 
           {/* N168 (chủ SP 08/12): ⋯ › Dừng việc… mở hộp nổi giữa màn (thay khối cuối thân panel — ô lý do xa nút). */}
-          {data.viewer.canUpdate && updating && <UpdateDialog task={data} onClose={() => setUpdating(false)} onDone={() => { reload(); xong(); invalidate('/my-work'); }} />}
+          {(data.viewer.canDung ?? data.viewer.canUpdate) && updating && <UpdateDialog task={data} onClose={() => setUpdating(false)} onDone={() => { reload(); xong(); invalidate('/my-work'); }} />}
 
           {/* N137 bản sửa (chủ SP 03/12): Tuyến của việc — Giao việc ✓ · người làm · việc con thành bước (bấm tên mở việc con trong cùng panel — CHA-CON). Tick / hạn việc con ở panel việc con. */}
           <MoViecBuoc.Provider value={(v, em) => (v.loai === 'mgmt' ? () => moViec(v.id) : moBuocNgoai?.(v, em) ?? null)}>

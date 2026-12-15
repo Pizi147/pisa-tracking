@@ -28,8 +28,10 @@ const nhanLoai = (l: MucRac['loai']) => (l === 'case' ? 'Case' : l === 'pa' ? t(
  * Khôi phục tại dòng; mục đã khôi phục / hết hạn vẫn hiện để xem lịch sử (Quản trị).
  * Q-RL2b: `loai` = khối "Đã xoá" chỉ một loại (Lưu trữ › học viên): bỏ cột Loại, lọc theo `loc`, rỗng / đang tải thì không vẽ.
  */
-export function DaXoaAdmin({ loai, loc = '', branchId = null, onDoi }: {
+export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: {
   loai?: MucRac['loai']; loc?: string;
+  /** PR-03 (K3-10): nhiều khối cùng trang đọc MỘT danh sách (`hoc_vien,viec` — `useApi` gộp lượt gọi trùng), mỗi khối lọc loại của mình. */
+  taiCung?: string;
   /** GD-16: ô "Xem" của Lưu trữ — một chi nhánh thì chỉ dải đó. */
   branchId?: number | null;
   /** GD-16: báo nơi gọi sau khi khôi phục (số tab). */
@@ -37,7 +39,7 @@ export function DaXoaAdmin({ loai, loc = '', branchId = null, onDoi }: {
 } = {}) {
   const toast = useToast();
   /* GD-16: một loại → máy chủ lọc loại trong SQL (`?loai=`), không đọc mục loại khác. */
-  const { data, error, reload } = useApi<MucRac[]>(loai ? `/thung-rac?loai=${loai}` : '/thung-rac');
+  const { data, error, reload } = useApi<MucRac[]>(loai ? `/thung-rac?loai=${taiCung ?? loai}` : '/thung-rac');
   const [dang, setDang] = useState<number | null>(null);
 
   const khoiPhuc = async (m: MucRac) => {
@@ -54,7 +56,7 @@ export function DaXoaAdmin({ loai, loc = '', branchId = null, onDoi }: {
 
   const COT: CotBang[] = [
     ...(loai ? [] : [{ key: 'loai', nhan: t('Loại'), kieu: 'chu', rong: 96 } as CotBang]),
-    { key: 'muc', nhan: loai === 'hoc_vien' ? t('Học viên') : t('Mục'), kieu: 'ten', rong: loai === 'hoc_vien' ? 300 : 400 },
+    { key: 'muc', nhan: loai === 'hoc_vien' ? t('Học viên') : loai === 'viec' ? t('Việc') : t('Mục'), kieu: 'ten', rong: loai === 'hoc_vien' ? 300 : 400 },
     ...(loai === 'hoc_vien' ? [{ key: 'lop', nhan: t('Lớp lúc xoá'), kieu: 'chu', rong: 130 } as CotBang] : []),
     { key: 'ai', nhan: t('Người xoá'), kieu: 'chu', rong: 170 },
     { key: 'luc', nhan: t('Lúc xoá'), kieu: 'chu', rong: 150 },
@@ -84,6 +86,18 @@ export function DaXoaAdmin({ loai, loc = '', branchId = null, onDoi }: {
     if (error) return <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
     if (!data) return <Skeleton rows={4} />;
     const nhom = theoChiNhanh(hang, (m) => m.chiNhanh ?? null);
+    /* PR-03 (K3-10): khối việc tay (người giao xoá nhầm) chỉ hiện khi có mục — câu 30 ngày đã ở khối học viên. */
+    if (loai === 'viec') return !hang.length ? null : (
+      <section className="space-y-1.5" aria-label={t('Việc đã xoá')}>
+        <div className="text-sm text-dim"><b className="tabular-nums text-slate-100">{hang.filter((m) => m.khoiPhucDuoc).length}</b> {t('việc khôi phục được')}</div>
+        {nhom.map((g) => (
+          <section key={g.khoa} className="space-y-1.5" aria-label={g.ten}>
+            {nhom.length > 1 || !branchId ? <h2 className="m-0 flex items-baseline gap-2 text-[14px] font-bold text-slate-100">{g.ten}<span className="text-[13px] font-normal tabular-nums text-slate-400">{t('{n} việc', { n: g.ds.length })}</span></h2> : null}
+            <Bang ten={`${t('Việc đã xoá')} · ${g.ten}`} cot={COT} hang={g.ds} khoa={(m) => m.id} oCua={oCua} lopHang={(m) => (m.khoiPhucDuoc ? '' : 'opacity-70')} />
+          </section>
+        ))}
+      </section>
+    );
     return (
       <section className="space-y-3" aria-label={t('Đã xoá')}>
         <div className="flex items-center gap-1.5 text-sm text-dim">

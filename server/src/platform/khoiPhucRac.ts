@@ -105,14 +105,15 @@ const TRAN_DS_RAC = 300;
 const mocRac = () => new Date(Date.now() - (GIU_NGAY + 1) * 86_400_000).toISOString();
 
 /** Quản trị › Đã xoá: mục trong `GIU_NGAY` ngày (cả đã khôi phục — lịch sử), mới trước; Quản trị thấy mọi mục, người khác chỉ mục mình khôi phục được. */
-export function danhSachRac(p: Principal, loai?: MucRac['loai'] | null) {
+export function danhSachRac(p: Principal, loaiVao?: MucRac['loai'] | readonly MucRac['loai'][] | null) {
+  const loai = loaiVao == null ? null : typeof loaiVao === 'string' ? [loaiVao] : loaiVao;   // PR-03 (K3-10): một hoặc nhiều loại
   const quanTri = can(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true });
   /* GD-16 (Lưu trữ › Đã xoá): `loai` lọc trong SQL (chỉ đọc mục học viên); chi nhánh của học viên để chia dải (mockup ⑩ L4).
      RA-2511: Quản trị thấy mọi mục → cắt 300 TRONG câu (không xét quyền mục ngoài 300). */
   const ds = db().prepare(`SELECT t.*, u1.full_name AS ten_xoa, u2.full_name AS ten_khoi_phuc, b.id AS cn_id, b.name AS cn_ten, c.code AS lop_ma FROM thung_rac t
       LEFT JOIN users u1 ON u1.id = t.xoa_boi LEFT JOIN users u2 ON u2.id = t.khoi_phuc_boi
       LEFT JOIN branches b ON b.id = t.branch_id LEFT JOIN classes c ON c.id = t.class_id
-      WHERE t.xoa_luc >= ?${loai ? ' AND t.loai = ?' : ''} ORDER BY t.id DESC${quanTri ? ` LIMIT ${TRAN_DS_RAC}` : ''}`).all(...(loai ? [mocRac(), loai] : [mocRac()])) as (MucRac & { ten_xoa: string | null; ten_khoi_phuc: string | null; cn_id: number | null; cn_ten: string | null; lop_ma: string | null })[];
+      WHERE t.xoa_luc >= ?${loai ? ` AND t.loai IN (${loai.map(() => '?').join(',')})` : ''} ORDER BY t.id DESC${quanTri ? ` LIMIT ${TRAN_DS_RAC}` : ''}`).all(mocRac(), ...(loai ?? [])) as (MucRac & { ten_xoa: string | null; ten_khoi_phuc: string | null; cn_id: number | null; cn_ten: string | null; lop_ma: string | null })[];
   /* Người khác: lọc quyền TRƯỚC, giới hạn 300 SAU — mục của người xem không bị mục ngoài phạm vi đẩy khỏi danh sách; đủ 300 thì dừng xét quyền.
      Quản trị (PTA rà #2176): KHÔNG xét quyền từng mục — mục còn hạn là "Khôi phục" được; lúc bấm máy chủ vẫn kiểm gốc + quyền (`khoiPhucRac`).
      ponytail: người khác xét quyền từng mục (≤ 2 câu / mục) — gộp theo loại nếu Thùng rác của Head hay quá vài trăm mục. */
@@ -130,8 +131,9 @@ export function danhSachRac(p: Principal, loai?: MucRac['loai'] | null) {
 }
 
 /** GD-16: số trên tab "Đã xoá" của Lưu trữ — CÙNG tập `danhSachRac` → số tab = số dòng tab. RA-2511: Quản trị (thấy mọi mục) đếm bằng MỘT câu, không xét quyền từng mục. */
-export function demRac(p: Principal, loai: MucRac['loai']): { n: number } {
+export function demRac(p: Principal, loaiVao: MucRac['loai'] | readonly MucRac['loai'][]): { n: number } {
+  const loai = typeof loaiVao === 'string' ? [loaiVao] : loaiVao;
   if (!can(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true })) return { n: danhSachRac(p, loai).length };
-  const n = (db().prepare('SELECT COUNT(*) AS n FROM thung_rac WHERE xoa_luc >= ? AND loai = ?').get(mocRac(), loai) as { n: number }).n;
+  const n = (db().prepare(`SELECT COUNT(*) AS n FROM thung_rac WHERE xoa_luc >= ? AND loai IN (${loai.map(() => '?').join(',')})`).get(mocRac(), ...loai) as { n: number }).n;
   return { n: Math.min(n, TRAN_DS_RAC) };
 }

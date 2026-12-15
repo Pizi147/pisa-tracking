@@ -39,7 +39,7 @@ import { trangThaiYThuc, type EmYThuc } from '../yThuc/trangThai.ts';
 import { apDungDeXuatChuyenLop, kiemDeXuatChuyenLop } from '../classes/lenhChuyen.ts';
 import { apDungSuaKhai, chotDeXuatYThuc, duyetThuHoiYThuc, quetYThucHetHan, huyThuHoiYThuc, kiemNguoiGuiYThuc, kiemRutSuaKhai, rutDeXuatYThuc, soLieuThuHoi, suaDeXuatYThuc } from '../yThuc/xuLy.ts';
 import { dongViecTheoXuLy } from '../yThuc/baoPhTvv.ts';
-import { apDungDeNghiHan, donChuongDeNghiHan } from '../worklist/deNghiHan.ts';
+import { apDungDeNghiHan, donChuongDeNghiHan, huyDuocDoiHan, huyDuyetHan } from '../worklist/deNghiHan.ts';
 import { apDungDeNghiBo, chayLaiSauDung } from '../yThuc/deNghiBo.ts';
 import { VIEC_DA_DONG_SQL } from '../worklist/giaoViec.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
@@ -1081,6 +1081,9 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     khiTuChoi: (_p, yc) => donChuongDeNghiHan(yc),
     khiRut: (_p, yc) => donChuongDeNghiHan(yc),
     hoanTacRut: {},
+    /* PR-03 (E1): Hoàn tác Duyệt / Từ chối của người giao (việc tay) — thẻ về Chờ duyệt, Duyệt thì hạn về hạn cũ. */
+    khiHuy: (p, yc) => huyDuyetHan(p, yc),
+    huyDuoc: (_conn, ds) => huyDuocDoiHan(ds),
     /* Getter: SQL dựng từ bảng của giaoViec lúc quét (không đọc lúc nạp mô-đun — vòng import). */
     get chet() { return { sql: VIEC_DA_DONG_SQL(), lyDo: 'Việc đã kết thúc' }; },
     /* Mọi chữ thẻ đã lưu ở `du_lieu` lúc gửi (tên việc · hạn cũ → mới) — không câu nạp riêng. */

@@ -2547,7 +2547,19 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .kgv-con.chan { color: rgb(var(--late-rgb)); font-weight: 600; max-width: 13rem; }
   .vb-o[aria-invalid='true'], .vb-o[aria-invalid='true']:focus { border-color: rgb(var(--late-rgb)); }
   /* N119: hạn đề nghị đang chờ Head — chữ vàng nhỏ cạnh ngày ("chờ" bằng chữ + màu), Rút là link. */
-  .kgv-dn { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: rgb(var(--soon-rgb)); }
+  /* PR-03 (K3-01, mockup v39 `.vt-dn`): dòng đề nghị hạn — hết bề ngang khối đầu, ngay dưới Hạn (lưới: cả hàng; xếp dòng: sau Hạn). */
+  .kgv-dnd { grid-column: 1 / -1; order: 2; flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 4px 8px; padding: 8px 8px 8px 12px;
+    border: 1px solid rgb(var(--soon-line-rgb)); border-radius: 8px; background: rgb(var(--soon-bg-rgb)); font-size: 14px; }
+  .kgv-dnd > .ic { width: 16px; height: 16px; flex: none; fill: none; stroke: rgb(var(--soon-rgb)); stroke-width: 1.5; stroke-linecap: round; }
+  .kgv-dnd-chu { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; min-width: 0; flex: 1; }
+  .kgv-dnd-ly { flex-basis: 100%; color: var(--text-dim); font-size: 13px; overflow-wrap: anywhere; }
+  .kgv-dnd-nut { display: flex; gap: 8px; flex: none; margin-left: auto; }
+  .kgv-dnd-tc { display: grid; gap: 6px; flex-basis: 100%; }
+  .kgv-dnd .so { font-variant-numeric: tabular-nums; }
+  .kgv-dnd.cho { color: var(--text-dim); }
+  .kgv-dnd.cho > span { flex: 1; min-width: 0; }
+  @container pn (max-width: 559px) { .kgv-dnd { margin: 4px 0 8px; } }
+  @media (max-width: 639px) { .kgv-dnd { margin: 4px 0 8px; } }
   .nut-ht { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px 0 9px; border: 1.5px solid var(--line-strong); border-radius: 999px; background: var(--surface-2);
     font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; cursor: pointer; }   /* S9 (critique S8): nền nút như .btn — không trông như nhãn */
   .nut-ht:hover:not(:disabled) { background: var(--nut-hover); border-color: var(--accent-line); }

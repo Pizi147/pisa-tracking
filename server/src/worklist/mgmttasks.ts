@@ -702,7 +702,11 @@ export function docTask(taskId: number): any {
   /* CV-M2b (PTA 02/12): khối Kết quả / ghi chú (`viec_ket_qua` loai 'van_hanh') đọc cùng câu — 0 câu thêm. */
   const t = db().prepare(`SELECT t.*, (SELECT 1 FROM viec_khan k WHERE k.loai = 'van_hanh' AND k.ref_id = t.id) AS khan, ${DE_NGHI_HAN_SQL("'van_hanh'", 't.id')} AS de_nghi, kq.noi_dung AS kq_noi_dung, kq.sua_luc AS kq_sua_luc, ku.full_name AS kq_ten
       FROM tasks t LEFT JOIN viec_ket_qua kq ON kq.loai = 'van_hanh' AND kq.ref_id = t.id LEFT JOIN users ku ON ku.id = kq.sua_boi WHERE t.id = ?`).get(taskId) as any;
-  if (!t) throw notFound('Không tìm thấy công việc.');
+  if (!t) {
+    /* PR-03 (K3-22): việc đã xoá (còn trong Đã xoá) nói rõ chỗ khôi phục — câu thêm chỉ ở nhánh không thấy (hiếm). */
+    const daXoa = db().prepare(`SELECT 1 FROM thung_rac WHERE loai = 'viec' AND doi_tuong_id = ? AND khoi_phuc_luc IS NULL AND het_han_luc IS NULL LIMIT 1`).get(taskId);
+    throw notFound(daXoa ? 'Việc đã xoá — xem ở Đã xoá.' : 'Không tìm thấy công việc.');
+  }
   return t;
 }
 
@@ -921,6 +925,8 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
       /** N119 ①: đổi Phụ trách — Head / QT / CX · người giữ việc cha · người được giao (chuyển việc) · N167: người giao. Cùng điều kiện `editMgmtTask`. */
       canDoiNguoi: t.progress !== 'stopped' && (coQuyen || q.phuTrach || q.nguoiTao || q.nguoiChuyen()),   // chủ SP 09/12 chiều: việc đã xong vẫn đổi người
       canUpdate: coQuyen || q.phuTrach,
+      /** PR-03 (K3-11): "Dừng việc…" ở ⋯ — CÙNG điều kiện `updateMgmtTask` (`coTheCapNhat`: + người giao việc gốc, N203 #4); `canUpdate` hẹp hơn nên người giao mất nút. */
+      canDung: !closed(t.progress) && (coQuyen || q.phuTrach || coTheCapNhat(p, t)),
       /** VH-1 (N59): người phụ trách + người giao sửa hạn (lý do tuỳ chọn) và người theo dõi; Head / QT / CX sửa mọi thứ. */
       canSuaHan: t.progress !== 'stopped' && (coQuyen || q.phuTrach || q.nguoiTao) && !chiDeNghiHanVh(p, t),   // N226: người chuyển không đổi hạn
       /** N119: người được giao (không phải người giao / quản lý) bấm Hạn = "Đề nghị hạn mới"; thẻ đang chờ (mọi người xem thấy). */
@@ -1525,7 +1531,7 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
   taskType?: unknown;
   /** A2-04 / A2-09: `true` = Hoàn tác lần đổi người gần nhất (panel, 10 giây) — đảo bản ghi, không đổi lần nữa. Web cũ gửi lại người cũ: vẫn chạy như trước. */
   hoanTacGiao?: unknown;
-}) {
+}, o: { /** PR-03: lần đổi hạn đến từ đề nghị hạn (Duyệt / Hoàn tác duyệt) — thẻ do hộp tự chốt, không đóng ở đây. */ tuDeNghi?: number } = {}) {
   const conn = db();
   const t = docTask(taskId);
   kiemPhienBan(t, patch.phienBan);
@@ -1724,6 +1730,14 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
       if (!conn.prepare(`UPDATE tasks SET ${sets.join(', ')} WHERE id = ? AND updated_at IS ?`).run(...params).changes) {
         throw conflict('Công việc vừa được người khác sửa — mở lại để xem.');
       }
+    }
+    /* PR-03 (K3-02): sửa hạn trực tiếp khi đang có đề nghị hạn chờ → thẻ tự đóng (lý do rõ), chuông "Đề nghị hạn mới" chưa đọc rời — không còn gì để duyệt.
+       SQL thẳng (không qua hộp: vòng import); `de_nghi` đã đọc cùng `docTask` (0 câu đọc thêm). */
+    if (doiHan && t.de_nghi && o.tuDeNghi == null) {
+      const yc = JSON.parse(t.de_nghi).id as number;
+      conn.prepare(`UPDATE yeu_cau_duyet SET trang_thai = 'tu_dong', ly_do_dong = 'Hạn đã được sửa trực tiếp', nguoi_duyet = ?, xu_ly_luc = ? WHERE id = ? AND trang_thai = 'cho'`)
+        .run(p.userId, nowIso(), yc);
+      conn.prepare('DELETE FROM notifications WHERE dedup_key = ? AND read_at IS NULL').run(`de-nghi-han:${yc}`);
     }
     for (const h of historyRows) {
       conn.prepare(

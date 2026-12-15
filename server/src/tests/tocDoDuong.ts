@@ -231,8 +231,8 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Học viên & Lớp', vai: MOI_VAI, url: '/hoc-vien-lop/ids' },   // PR-TD2-b: Trước/Sau của hồ sơ lớp
   { trang: 'Học viên & Lớp', vai: MOI_VAI, url: '/hoc-vien-lop/luu-tru?branchId={cn}' },
   /* GD-16: Lưu trữ — số tab Đã xoá khi mở trang (một câu, chỉ mục học viên) · danh sách Đã xoá khi bấm tab. */
-  { trang: 'Lưu trữ', vai: MOI_VAI, url: '/thung-rac/dem?loai=hoc_vien' },
-  { trang: 'Lưu trữ · Đã xoá', vai: MOI_VAI, url: '/thung-rac?loai=hoc_vien' },
+  { trang: 'Lưu trữ', vai: MOI_VAI, url: '/thung-rac/dem?loai=hoc_vien,viec' },
+  { trang: 'Lưu trữ · Đã xoá', vai: MOI_VAI, url: '/thung-rac?loai=hoc_vien,viec' },
 
   // ---------------------------------------------------------------- Hồ sơ lớp (FT)
   { trang: 'Hồ sơ lớp FT', vai: MOI_VAI, url: '/classes/{lopFT}/overview' },
@@ -1353,16 +1353,16 @@ export const TRAN: Record<string, number> = {
   'GVBM /hoc-vien-lop/em/{hv}': 34,   // đo 24
   'GVCN_THUONG /hoc-vien-lop/em/{hv}': 34,   // đo 24
   'QT /hoc-vien-lop/em/{hv}': 30,   // đo 20
-  'QL /thung-rac/dem?loai=hoc_vien': 13,   // đo 3
-  'GVCN /thung-rac/dem?loai=hoc_vien': 13,   // đo 3
-  'GVBM /thung-rac/dem?loai=hoc_vien': 13,   // đo 3
-  'GVCN_THUONG /thung-rac/dem?loai=hoc_vien': 13,   // đo 3
-  'QT /thung-rac/dem?loai=hoc_vien': 13,   // đo 3
-  'QL /thung-rac?loai=hoc_vien': 13,   // đo 3
-  'GVCN /thung-rac?loai=hoc_vien': 13,   // đo 3
-  'GVBM /thung-rac?loai=hoc_vien': 13,   // đo 3
-  'GVCN_THUONG /thung-rac?loai=hoc_vien': 13,   // đo 3
-  'QT /thung-rac?loai=hoc_vien': 13,   // đo 3
+  'QL /thung-rac/dem?loai=hoc_vien,viec': 13,   // đo 3
+  'GVCN /thung-rac/dem?loai=hoc_vien,viec': 13,   // đo 3
+  'GVBM /thung-rac/dem?loai=hoc_vien,viec': 13,   // đo 3
+  'GVCN_THUONG /thung-rac/dem?loai=hoc_vien,viec': 13,   // đo 3
+  'QT /thung-rac/dem?loai=hoc_vien,viec': 13,   // đo 3
+  'QL /thung-rac?loai=hoc_vien,viec': 13,   // đo 3
+  'GVCN /thung-rac?loai=hoc_vien,viec': 13,   // đo 3
+  'GVBM /thung-rac?loai=hoc_vien,viec': 13,   // đo 3
+  'GVCN_THUONG /thung-rac?loai=hoc_vien,viec': 13,   // đo 3
+  'QT /thung-rac?loai=hoc_vien,viec': 13,   // đo 3
   'TVV /classes/{lopFT}/bao-cao-ph': 12,   // đo 2
   'QL /classes/{lopFT}/xoa-ket-thuc': 14,   // đo 17   // TOC-4: đo QL 17 → 4 (trần −13)
   'GVCN /classes/{lopFT}/xoa-ket-thuc': 12,   // đo 2
@@ -1877,16 +1877,16 @@ export const TRAN_DONG: Record<string, number> = {
   'GVBM /hoc-vien-lop/luu-tru?branchId={cn}': 61,   // đo 11
   'GVCN_THUONG /hoc-vien-lop/luu-tru?branchId={cn}': 61,   // đo 11
   'QT /hoc-vien-lop/luu-tru?branchId={cn}': 61,   // đo 11
-  'QL /thung-rac/dem?loai=hoc_vien': 51,   // đo 1
-  'GVCN /thung-rac/dem?loai=hoc_vien': 51,   // đo 1
-  'GVBM /thung-rac/dem?loai=hoc_vien': 51,   // đo 1
-  'GVCN_THUONG /thung-rac/dem?loai=hoc_vien': 51,   // đo 1
-  'QT /thung-rac/dem?loai=hoc_vien': 51,   // đo 1
-  'QL /thung-rac?loai=hoc_vien': 51,   // đo 1
-  'GVCN /thung-rac?loai=hoc_vien': 51,   // đo 1
-  'GVBM /thung-rac?loai=hoc_vien': 51,   // đo 1
-  'GVCN_THUONG /thung-rac?loai=hoc_vien': 51,   // đo 1
-  'QT /thung-rac?loai=hoc_vien': 51,   // đo 1
+  'QL /thung-rac/dem?loai=hoc_vien,viec': 51,   // đo 1
+  'GVCN /thung-rac/dem?loai=hoc_vien,viec': 51,   // đo 1
+  'GVBM /thung-rac/dem?loai=hoc_vien,viec': 51,   // đo 1
+  'GVCN_THUONG /thung-rac/dem?loai=hoc_vien,viec': 51,   // đo 1
+  'QT /thung-rac/dem?loai=hoc_vien,viec': 51,   // đo 1
+  'QL /thung-rac?loai=hoc_vien,viec': 51,   // đo 1
+  'GVCN /thung-rac?loai=hoc_vien,viec': 51,   // đo 1
+  'GVBM /thung-rac?loai=hoc_vien,viec': 51,   // đo 1
+  'GVCN_THUONG /thung-rac?loai=hoc_vien,viec': 51,   // đo 1
+  'QT /thung-rac?loai=hoc_vien,viec': 51,   // đo 1
   'QL /classes/{lopFT}/roster?chiId=1': 84,   // đo 34
   'GVCN /classes/{lopFT}/roster?chiId=1': 84,   // đo 34
   'GVBM /classes/{lopFT}/roster?chiId=1': 84,   // đo 34

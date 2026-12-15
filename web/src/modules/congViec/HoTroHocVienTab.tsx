@@ -44,6 +44,7 @@ import { duongDoiTrang, khopBuoc, lamTaiCho, moCaDong } from './lamTaiCho.ts';
 import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import { BinhLuanViec, type LoaiBinhLuan } from './BinhLuanViec.tsx';
 import { moBuocChung, type EmTuyen } from '../yThuc/moBuocChung.ts';
+import { viecCuaBuoc } from '../yThuc/viecCuaBuoc.ts';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
 import { BaoHoanTac, DaiVuaLuu, ViecVuaLuu, type DaLuuPanel } from '../../ui/KhuonViec.tsx';
 import { useToast } from '../../ui/Toast.tsx';
@@ -765,6 +766,16 @@ export function HoTroHocVienTab() {
   /* NHẸ HƠN: panel bám mép phải (KhungPanel tại chỗ, ≥ 1024) đang mở → đầu trang + danh sách bó về cột trái min(556 px, 42 % − 48 px); không mở → bố cục cũ. */
   /* N226: "+ Giao việc" = panel việc NHÁP tại chỗ (cột phải, như mọi panel việc). Mở việc khác → panel nháp nhường chỗ (đã hỏi "Bỏ chữ đang gõ?" ở `boChuRoi`). */
   useEffect(() => { if (chon || theId || theoChon) setGiaoViec(false); }, [chon?.key, theId, theoChon]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* PR-03 (K3-21): giao xong → mở việc vừa giao bằng `?viec=mgmt:<id>` (dòng tối thiểu, panel đọc bản máy chủ vừa trả — 0 GET); Hoàn tác (toast của panel nháp
+     đã đóng) đóng luôn panel việc đó. `moiNhat` = `viec` / `dong` của lần vẽ mới nhất cho callback chạy sau. */
+  const vuaGiao = useRef<string | null>(null);
+  const moiNhat = useRef({ viec, dong }); moiNhat.current = { viec, dong };
+  const moViecVuaGiao = (id: number, ten: string) => {
+    const w = viecCuaBuoc<WorkItem>({ loai: 'mgmt', id, ten }, { em: null, lop: { id: null, code: null } });
+    if (!w) return;
+    vuaGiao.current = w.key; ngoai.current.set(w.key, w); setGiaoViec(false); mo(w);
+  };
+  const dongGiaoViec = () => { setGiaoViec(false); const m = moiNhat.current; if (m.viec && m.viec === vuaGiao.current) { vuaGiao.current = null; m.dong(); } };
   const moGiaoViec = () => boChuRoi(() => { if (chon) dong(); if (theId) setParam('the', null); if (theoChon) setParam('theo', null); setGiaoViec(true); });
   const coPanel = !!(chon || theId || theoChon || giaoViec);
   /* KHUÔN A (24/11): chưa mở panel: danh sách rộng hết khung (GV / TVV: cạnh khối phải 420 px); mở panel 720 → danh sách min(680 px, 100vw − 784 px), không co thêm. */
@@ -1111,7 +1122,7 @@ export function HoTroHocVienTab() {
           {giaoViec ? (
             <>
               <button type="button" className="link flex min-h-[44px] items-center gap-1.5 appearance-none border-0 bg-transparent p-0 text-[13px] lg:hidden" onClick={() => boChuRoi(() => setGiaoViec(false))}>{t('‹ Công việc')}</button>
-              <KhungTaiCho.Provider value><PanelViecNhap onDong={() => setGiaoViec(false)} onDone={() => invalidate('/my-work')}
+              <KhungTaiCho.Provider value><PanelViecNhap onDong={dongGiaoViec} onGiao={moViecVuaGiao} onDone={() => invalidate('/my-work')}
                 defaultGroup={taoSan?.nhom} unitReportId={taoSan?.baoCao ?? null} veKyHop={taoSan?.ky ?? null} /></KhungTaiCho.Provider>
             </>
           ) : tab === 'theo-doi' ? (theoChon ? (
