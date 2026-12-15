@@ -72,3 +72,11 @@ head-bg33, gvcn-rc02 (1440 + `-dai`), 375: bpxl-nt18, gvcn-bg33, gvbm-bgm33, tvv
 
 - `/giao-viec/nhan_tin/:id` chuyển lớp có khung: bỏ tính tuyến từng em (panel đã GET `/tuyen` lô một lần) → bớt một lượt tính tuyến mỗi lần mở.
 - A17 chỉ ở tuyến mở đơn; danh sách nhiều tuyến không thêm câu (LPB-22).
+
+## critique + audit (impeccable, gọn) · ponytail-review
+
+- Detector (`impeccable detect`) trên KhoiTuyen / PanelNhanTin / PanelBaoPhNhieu / KhoiGiaoViec: 0 phát hiện.
+- Heuristic (ước 32/40): trạng thái hệ thống rõ hơn (Việc này = hình + chữ + `aria-current`, bước khác "Đang làm"); nhất quán (một khối tuyến mọi panel); sửa sai (Hoàn thành bật / tắt, RC02 không còn mất việc đang làm).
+- Audit: trạng thái lịch có chữ đi kèm màu; nút 375 cao 44 px; chip "Việc này" đủ tương phản (chữ nền tối trên accent); không panel lồng panel.
+- Còn: P1 [XM-A7] (một HV, đích nút về) · P2 dòng "Vào W4 DEC" lặp ở 375 khi cả lô cùng tuần (giống mockup, giữ).
+- `/ponytail-review`: không có gì cắt. Không thêm chú thích `ponytail:` ở web; máy chủ có 2 (gộp N240 chỉ trong một lượt ghi; A17 chỉ ở tuyến mở đơn).
