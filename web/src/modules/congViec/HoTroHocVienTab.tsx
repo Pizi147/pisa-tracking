@@ -344,7 +344,8 @@ export function HoTroHocVienTab() {
   /* PR-05 (B1-01, B1-02): số tab Chờ duyệt và danh sách cùng MỘT phạm vi (`usePhamViDuyet`) — Head nhiều chi nhánh: `cuaToi=1`, cùng đường với chuông (App đã tải → 0 request thêm). */
   const pvDuyet = usePhamViDuyet();
   const urlDemDuyet = `/yeu-cau/dem${pvDuyet.qs ? `?${pvDuyet.qs}` : ''}`;
-  const demDuyet = useApi<DemYeuCau>(session?.nav?.workApprove && !xemMotGv ? urlDemDuyet : null, [urlDemDuyet, xemMotGv]).data;
+  /* Bấm thử: App tải xong trước khi tab gắn → tab gọi lần hai. `dungBanLuu`: có bản App rồi thì dùng luôn; vô hiệu thì hai khối tải cùng lúc (GET đang bay được gộp). */
+  const demDuyet = useApi<DemYeuCau>(session?.nav?.workApprove && !xemMotGv ? urlDemDuyet : null, [urlDemDuyet, xemMotGv], { dungBanLuu: true }).data;
   /* V8-CV: panel duyệt (`?the=`, mở từ tab Chờ bạn duyệt) đứng ở cột phải như panel việc — `HopChoDuyet` vẽ vào ô này. */
   const theId = session?.nav?.workApprove && !xemMotGv ? Number(params.get('the')) || null : null;
   const coVanHanh = (!!session?.nav?.workOps || !!session?.nav?.vanHanh) && !chiChamDiem;
