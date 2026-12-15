@@ -478,3 +478,15 @@ PTA Plan · bằng Edit (giữ LF), không session code. Lỗi: K10-02, K10-03, 
 ## PR-29 · N239 thứ tự MT + Số lượng MT
 
 Session mới · Opus 5.5 · high (B: Sonnet 5.5 high). Câu hỏi logic: B, C, H1. Cần mockup: không (thêm ô theo mẫu sẵn có). Thiết kế: `docs/superpowers/specs/2026-12-17-n239-so-mt-design.md` (chủ SP duyệt 17/12). Có migrate (cột `learning_cycles.so_mt`) → thử trên bản chép mig.sqlite.
+
+## PR-33 · N246 vi phạm vào Công việc (máy chủ)
+
+Session mới · Opus 5.5 · high (B: Sonnet 5.5 high). Skill: karpathy-guidelines, ponytail full. Câu hỏi logic: A, B, C, D, E, G, H, U. Cần mockup: không (nút "Chỉ ghi nhận" theo mẫu nút sẵn có trong panel việc Vi phạm; tab Ý thức để PR-34). Thiết kế: `docs/superpowers/specs/2026-12-17-vi-pham-ghi-nhan-design.md` mục 4, 6, 7.
+- [ ] Luật mục 4 (1–8) trong `shared/domain/yThuc.ts` / `server/src/yThuc/trangThai.ts` / `xuLy.ts` / `worklist/mywork.ts`; API "Chỉ ghi nhận" + Hoàn tác (quyền `discipline.manage`, 403 cho vai khác).
+- [ ] Bỏ tin "Vi phạm mới"; bỏ `vaoLichSu` tự 14 ngày; migrate dữ liệu cũ mục 4.8 (thử trên bản chép mig.sqlite).
+- [ ] Phép kiểm mục 7 + bất biến một em một việc; trần `tocDoDuong.ts`; số đo /my-work, badge, Công việc nhóm Ý thức trước / sau.
+- [ ] Nút "Chỉ ghi nhận" trong panel việc Vi phạm (XacNhanXuLy / panel việc) + bấm thử GVCN, GV, Head, CX, Admin, BPXL (Playwright, bản chép).
+
+## PR-34 · N246 tab Ý thức hai tab con (giao diện)
+
+Sau PR-33 merge + chủ SP duyệt mockup `thiet-ke/v42/`. Session mới · Opus 5.5 · high. `/ponytail lite`, impeccable layout / polish / critique / audit. Câu hỏi logic: D, E, U. Thiết kế mục 5. Ảnh cặp toàn trang mockup | web theo từng vai bảng mục 5, 1440 + 375.
