@@ -9,6 +9,9 @@ import { NutLuat } from '../../ui/NutLuat.tsx';
 import { BadgeMo } from '../../ui/Nhan.tsx';
 import { theoChiNhanh } from '../../ui/theoChiNhanh.ts';
 import { Bang, type CotBang } from '../../ui/Bang.tsx';
+import { IconGap } from '../../ui/BieuTuong.tsx';
+import { useDienThoai } from '../../ui/TheDong.tsx';
+import { OChon as OChonThuong } from '../phanTich/dungChung.tsx';
 import { t } from '@shared/i18n/index.ts';
 
 type MucRac = {
@@ -45,6 +48,8 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
   const [timQt, setTimQt] = useState('');
   const [loaiQt, setLoaiQt] = useState('tat-ca');
   const [cnQt, setCnQt] = useState('tat-ca');
+  const dienThoai = useDienThoai();
+  const [moLoc, setMoLoc] = useState(false);
 
   const khoiPhuc = async (m: MucRac) => {
     if (dang) return;
@@ -131,9 +136,9 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
   const khop = tatCa.filter((m) => (loaiDung === 'tat-ca' || m.loai === loaiDung) && (cnDung === 'tat-ca' || String(m.chiNhanh?.id) === cnDung)
     && (!timQ || m.nhan.toLowerCase().includes(timQ) || (m.xoaBoi ?? '').toLowerCase().includes(timQ)));
   const dangLoc = !!timQ || loaiDung !== 'tat-ca' || cnDung !== 'tat-ca';
-  const hangLoc = data && data.length > 0 && (
-    <div className="flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
-      <label className="relative flex-[0_1_340px] max-sm:flex-none">
+  const soLocTam = (loaiDung !== 'tat-ca' ? 1 : 0) + (cnDung !== 'tat-ca' ? 1 : 0);
+  const oTim = (
+      <label className="relative flex-[0_1_340px] max-sm:min-w-0 max-sm:flex-1">
         <span className="sr-only">{t('Tìm mục, người xoá')}</span>
         <input type="search" value={timQt} onChange={(e) => setTimQt(e.target.value)} placeholder={t('Tìm mục, người xoá')}
           onKeyDown={(e) => { if (e.key === 'Escape' && timQt) { e.preventDefault(); setTimQt(''); } }}
@@ -141,6 +146,41 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
         {timQt && <button type="button" aria-label={t('Xoá chữ tìm')} onClick={() => setTimQt('')}
           className="absolute right-1 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded border-0 bg-transparent text-dim hover:text-[color:var(--text)] max-sm:h-11 max-sm:w-11">✕</button>}
       </label>
+  );
+  const soKhop = dangLoc && <span className="text-[13px] text-dim"><b className="tabular-nums text-slate-100">{khop.length}</b> / <span className="tabular-nums">{tatCa.length}</span></span>;
+  /* 375: ô tìm + nút "Lọc n" mở hộp chọn Loại / Chi nhánh (mẫu Quản trị › Tài khoản) — hàng chip không đẩy danh sách xuống. */
+  const hangLoc = data && data.length > 0 && (dienThoai ? (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        {oTim}
+        {(dsLoai.length > 1 || dsCn.length > 1) && (
+          <button type="button" className="btn min-h-[44px] shrink-0 gap-1.5" aria-expanded={moLoc} aria-controls="qt-da-xoa-loc" onClick={() => setMoLoc(!moLoc)}
+            style={soLocTam ? { borderColor: 'var(--accent)', boxShadow: 'inset 0 0 0 1px var(--accent)' } : undefined}>
+            {t('Lọc')}{soLocTam ? <span className="tabular-nums text-slate-400">{soLocTam}</span> : null} <IconGap mo={moLoc} />
+          </button>
+        )}
+      </div>
+      {moLoc && (
+        <div id="qt-da-xoa-loc" role="group" aria-label={t('Lọc')} className="card grid gap-3 p-3">
+          {dsLoai.length > 1 && (
+            <OChonThuong aria-label={t('Loại')} value={loaiDung} onChange={(e) => setLoaiQt(e.target.value)}>
+              <option value="tat-ca">{t('Loại')}: {t('Tất cả')} ({tatCa.length})</option>
+              {dsLoai.map((l) => <option key={l} value={l}>{nhanLoai(l)} ({tatCa.filter((m) => m.loai === l).length})</option>)}
+            </OChonThuong>
+          )}
+          {dsCn.length > 1 && (
+            <OChonThuong aria-label={t('Chi nhánh')} value={cnDung} onChange={(e) => setCnQt(e.target.value)}>
+              <option value="tat-ca">{t('Chi nhánh: Tất cả')}</option>
+              {dsCn.map((b) => <option key={b.id} value={String(b.id)}>{b.ten}</option>)}
+            </OChonThuong>
+          )}
+        </div>
+      )}
+      {soKhop}
+    </div>
+  ) : (
+    <div className="flex flex-wrap items-center gap-2">
+      {oTim}
       {dsLoai.length > 1 && (
         <BoLocDoan ariaLabel={t('Loại')} value={loaiDung} onChange={setLoaiQt}
           muc={[{ key: 'tat-ca', nhan: t('Tất cả'), so: tatCa.length }, ...dsLoai.map((l) => ({ key: l as string, nhan: nhanLoai(l), so: tatCa.filter((m) => m.loai === l).length }))]} />
@@ -149,9 +189,9 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
         <BoLocDoan ariaLabel={t('Chi nhánh')} value={cnDung} onChange={setCnQt}
           muc={[{ key: 'tat-ca', nhan: t('Tất cả chi nhánh') }, ...dsCn.map((b) => ({ key: String(b.id), nhan: b.ten }))]} />
       )}
-      {dangLoc && <span className="text-[13px] text-dim"><b className="tabular-nums text-slate-100">{khop.length}</b> / <span className="tabular-nums">{tatCa.length}</span></span>}
+      {soKhop}
     </div>
-  );
+  ));
 
   return (
     <div className="space-y-2">
