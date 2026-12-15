@@ -236,6 +236,9 @@ export async function runPrTutor5Tests(t: any) {
     assert(o(2).kq === 'moi' && o(3).kq === 'loi' && o(4).kq === 'loi' && o(5).kq === 'moi', `A mới, B (CP) lỗi, C (trống) lỗi, D online mới: ${x.dong.map((d: any) => d.kq)}`);
     assert(o(6).kq === 'loi' && /không thuộc chi nhánh/.test(o(6).loi.join()), `sửa tutor CP bị chặn: ${JSON.stringify(o(6))}`);
     assert(o(7).kq === 'moi', `dòng GV không bị khớp theo tên (thành tutor mới): ${o(7).kq}`);
+    /* K8-15: SĐT sai + nơi dạy ngoài chi nhánh → thấy cả hai lỗi cùng lượt. */
+    const k15 = tl.taiLenTutor(HMB, { rows: [['K8 Tai Hai', '123', 'Cẩm Phả', 'L']], luu: false }).dong[0];
+    assert(k15.kq === 'loi' && /SĐT/.test(k15.loi.join()) && /chi nhánh của bạn/.test(k15.loi.join()), `K8-15 hai lỗi cùng lượt: ${k15.loi}`);
     const luu = tl.taiLenTutor(HMB, { rows, luu: true });
     assert(luu.soMoi === 3 && one('SELECT created_by FROM tutors WHERE ten = ?', 'Thử Tải Bốn').created_by === HMB.userId, 'lưu: 3 mới, Online ghi người tạo');
     assert(one('SELECT ky_nang FROM tutors WHERE id = ?', cp).ky_nang === 'L,R' && one('SELECT ky_nang FROM tutors WHERE id = ?', gv).ky_nang === 'L,R', 'tutor CP và dòng GV không bị đổi');

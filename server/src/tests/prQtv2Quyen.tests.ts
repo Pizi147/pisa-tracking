@@ -53,6 +53,24 @@ export async function runPrQtv2QuyenTests(t: { check: any; assert: any; assertTh
     assert(t1.nguoi.some((x: any) => x.id === P.admin.userId), 'ô lọc người thiếu');
   }));
 
+  check('K8-03 · nhật ký tài khoản / chương trình không lộ JSON hay khoá máy (note, truoc, roleIds…): vai, quyền, môn, kỹ năng thành chữ', () => thu(() => {
+    const ins = conn.prepare(`INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, entity_label, before_json, after_json, created_at)
+      VALUES (?, ?, ?, 1, 'X', ?, ?, '2031-02-01T08:00:00.000Z')`);
+    ins.run(P.admin.userId, 'user_roles_set', 'users', '{"roles":[{"role":"scheduler","branches":["MB","BC"]}]}', '{"note":"scheduler:MB/UB","chuyen":{"soCase":0,"soPa":0,"soTinHieu":0,"soXuLy":0,"ds":[]}}');
+    ins.run(P.admin.userId, 'user_permissions_set', 'users', '{"truoc":["class.assign@MB"]}', '{"sau":["class.assign@MB","class.edit@*"],"them":["class.edit@*"],"bot":[],"lyDo":"trao quyền","note":"x"}');
+    ins.run(P.admin.userId, 'user_skills_set', 'users', null, '{"note":"reading, speaking"}');
+    ins.run(P.admin.userId, 'programme_updated', 'programmes', '{"mon":["listening","reading"]}', '{"mon":["listening_speaking"],"_nguon":"migrate"}');
+    ins.run(P.admin.userId, 'user.delete', 'users', '{"email":"a.pisa@gmail.com","vai":["Giáo viên"],"roleIds":[3]}', '{"cach":"mem","soDauVet":2}');
+    const ds = nk.nhatKyQuanTri(P.admin, { tu: '2031-02-01', den: '2031-02-01' }).dong;
+    const chu = ds.flatMap((d: any) => d.truong.flatMap((x: any) => [x.ten, x.cu ?? '', x.moi ?? ''])).join(' | ');
+    for (const tho of ['[', '{', 'note', 'truoc', 'roleIds', 'soDauVet', '_nguon', 'scheduler', 'class.edit', 'listening_speaking']) assert(!chu.includes(tho), `còn "${tho}": ${chu}`);
+    const tr = (viec: string) => ds.find((d: any) => d.viec === viec).truong;
+    assert(tr('user_roles_set').some((x: any) => x.ten === 'Vai trò' && /· MB, BC$/.test(x.cu) && /· MB, UB$/.test(x.moi)), JSON.stringify(tr('user_roles_set')));
+    assert(tr('user_permissions_set').map((x: any) => x.ten).join() === 'Cấp thêm,Lý do' && /toàn hệ thống/.test(tr('user_permissions_set')[0].moi), JSON.stringify(tr('user_permissions_set')));
+    assert(tr('user_skills_set')[0].ten === 'Kỹ năng' && tr('user_skills_set')[0].moi === 'Reading, Speaking', JSON.stringify(tr('user_skills_set')));
+    assert(tr('programme_updated')[0].ten === 'Môn', JSON.stringify(tr('programme_updated')));
+  }));
+
   check('QTV2-Q-1 · web: không còn `/admin/overview` và chế độ "Sửa quyền"; quyền theo vai dùng công tắc', () => {
     const ap = fs.readFileSync('web/src/modules/platform/AdminPage.tsx', 'utf8');
     const qv = fs.readFileSync('web/src/modules/platform/QuyenTheoVai.tsx', 'utf8');

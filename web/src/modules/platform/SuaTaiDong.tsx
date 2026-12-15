@@ -100,7 +100,8 @@ export function OVaiTaiDong({ u, branches, loiCn, laMinh, mat, onDaLuu }: {
   const [ds, setDs] = useState<CapVai[]>([]);
   const goc = capTuTaiKhoan(u.roles);
   const loi = loiThieuChiNhanh(ds);
-  const moTa = (x: CapVai[]) => x.map((g) => `${dich(roleLabel(g.role))}${g.branches.size ? ` · ${[...g.branches].join(', ')}` : ''}`).join('; ') || t('không vai');
+  /* K8-10: toast ghi TÊN chi nhánh như chip của bảng (không mã). */
+  const moTa = (x: CapVai[]) => x.map((g) => `${dich(roleLabel(g.role))}${g.branches.size ? ` · ${[...g.branches].map((c) => branches.find((b) => b.code === c)?.name ?? c).join(', ')}` : ''}`).join('; ') || t('không vai');
   return (
     <SuaTaiDong nhan={t('Đổi vai trò · chi nhánh')} tieuDe={t('Vai trò · chi nhánh')} ten={u.fullName} mat={mat}
       daDoi={khoaVai(ds) !== khoaVai(goc)} loiTruoc={loi.length > 0}

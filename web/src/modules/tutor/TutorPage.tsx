@@ -279,7 +279,11 @@ export default function TutorPage() {
       {mo && <PanelTutor key={`${mo.id}-${mo.chuY ? 'cy' : ''}`} id={mo.id} tieuChi={mo.tieuChi} xemChuY={mo.chuY} khoang={khoang} dsChiNhanh={data?.dsChiNhanh ?? []} chiNhanhDanhBa={data?.chiNhanhDanhBa ?? null} ds={ds}
         tiep={keTiep(mo.id)} onTiep={(id) => setMo({ id })} onDong={() => setMo(null)} />}
       {(hop === 'them' || tenThem) && <HopTutor dsChiNhanh={data?.dsChiNhanh ?? []} chiNhanhDanhBa={data?.chiNhanhDanhBa ?? null} ds={ds} tenSan={tenThem?.ten}
-        onDong={() => { setHop(hop === 'them' ? null : hop); setTenThem(null); }} onXong={(id) => { tenThem?.xong?.(id); setHop(hop === 'them' ? null : hop); setTenThem(null); }} />}
+        onDong={() => { setHop(hop === 'them' ? null : hop); setTenThem(null); }} onXong={(id) => {
+          /* K8-04: người mới 0 buổi — chip "Đang dạy" (mặc định) không có họ → sang Tất cả + mở panel người vừa thêm. Gộp tên gõ tay giữ chỗ cũ. */
+          if (!tenThem) { dat({ loc: 'tat-ca' }); setMo({ id }); }
+          tenThem?.xong?.(id); setHop(hop === 'them' ? null : hop); setTenThem(null);
+        }} />}
       {hop === 'tai' && <TaiDanhSach dsChiNhanh={data?.dsChiNhanh ?? []} onDong={() => setHop(null)} />}
       {hop === 'gop' && <HopGop onDong={() => setHop(null)} onThem={(ten, xong) => setTenThem({ ten, xong })} />}
       {hop === 'xuat' && <HopXuat phamVi={data?.chiNhanh ?? null} onDong={() => setHop(null)} />}

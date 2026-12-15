@@ -254,7 +254,13 @@ export function AccountsAdmin() {
             </Fragment>
           )) : rows.map((u) => theTk(u, u.id))
         ) : <div className="table-scroll bang-dinh">
-          <table className="w-full text-sm">
+          {/* K8-02 (mockup v21 K1): cột cố định — bảng vừa khung 1280 / 1440, không tràn ngang; Vai (và Quyền cấp riêng khi có) chia phần còn lại. */}
+          <table className="w-full table-fixed text-sm">
+            <colgroup>
+              <col style={{ width: 220 }} /><col style={{ width: 270 }} /><col />
+              {hienQuyenRieng && <col />}
+              <col style={{ width: 250 }} /><col style={{ width: loc === 'da-xoa' ? 200 : 112 }} />
+            </colgroup>
             <thead>
               <tr>
                 <Th className="sticky-col" hint={t('Tên hiện ở mọi nơi trong hệ thống. Chính người đó sửa được ở Hồ sơ cá nhân.')}>{t('Họ tên')}</Th>
@@ -262,7 +268,7 @@ export function AccountsAdmin() {
                 <Th hint={t('Một người mang được nhiều vai ở nhiều chi nhánh. Quyền = vai × chi nhánh của chính lần cấp đó.')}>{t('Vai trò · chi nhánh')}</Th>
                 {/* J10: không ai có quyền cấp riêng thì ẩn cả cột (form Sửa vẫn cấp được). */}
                 {hienQuyenRieng && <Th hint={t('Quyền cấp thêm cho riêng người này, CỘNG vào quyền của vai chứ không thay thế.')}>{t('Quyền cấp riêng')}</Th>}
-                <Th hint={t('Kỹ năng người này phụ trách được — dùng để gợi ý khi phân công, không tự cho quyền nhập điểm.')}>{t('Kỹ năng')}</Th>
+                <Th hint={t('Kỹ năng người này phụ trách được — gợi ý khi phân công. Có S và vai GV thì chấm S Mock lớp FT ở chi nhánh của vai GV.')}>{t('Kỹ năng')}</Th>
                 <th className="th" />
               </tr>
             </thead>
@@ -345,12 +351,12 @@ function HangTaiKhoan({ u, hienQuyenRieng, tai, onSua, onSuaTt, onXoa, onDuyetLa
   const khongDuyet = u.approvalState === 'declined';
   return (
     <tr className={u.status === 'deleted' ? '' : 'row-hover'}>
-      <td className="td sticky-col whitespace-nowrap">
+      <td className="td sticky-col">
         {/* AUDIT-UI C11: tài khoản đã xoá — chữ `text-faint` (không opacity: chữ còn 2,1 : 1 ở chế độ sáng); cột cuối ghi "Đã xoá {ngày}". */}
         <span className={u.status === 'deleted' ? 'text-faint' : 'text-slate-100'}>{u.fullName}</span>
         <span className="block text-[12px] text-slate-500">{u.code}{u.phone ? ` · ${u.phone}` : ''}</span>
       </td>
-      <td className="td text-xs text-slate-300">{u.email ?? <span className="text-rose-200">{t('chưa có')}</span>}</td>
+      <td className="td text-xs text-slate-300 [overflow-wrap:anywhere]">{u.email ?? <span className="text-rose-200">{t('chưa có')}</span>}</td>
       <td className="td">
         <span className="flex flex-wrap gap-1">
           {khongDuyet && <Info pending title={u.declineReason ?? undefined}>{t('Không duyệt')}</Info>}
@@ -580,9 +586,11 @@ function AccountDialog({ account, branches, loiCn, onClose, onDone }: {
   const payloadRoles = () => payloadVai(grants);
   /* Chân panel: chưa đổi gì thì "Đóng", đã đổi thì "Huỷ thay đổi" — nói rõ bấm vào là bỏ những gì vừa sửa. */
   const [vaiGoc] = useState(() => khoaVai(grants));
+  /* K8-09: Tạo — mật khẩu sinh sẵn không tính là "đã đổi" (so với lúc mở), panel vừa mở ghi "Đóng". */
+  const [formGoc] = useState(form);
   const daDoi = editing
     ? khoaVai(grants) !== vaiGoc || quyenDoi || !!newPassword || kyNangDoi
-    : Object.values(form).some((v) => v.trim()) || (coGV && kyNang.size > 0);
+    : (Object.keys(form) as (keyof typeof form)[]).some((k) => form[k].trim() !== formGoc[k].trim()) || khoaVai(grants) !== vaiGoc || (coGV && kyNang.size > 0);
 
   /* Báo sớm dưới ô — máy chủ vẫn kiểm đủ (`checkEmail`, `checkPassword`, "Cấp ít nhất một vai trò"). */
   const lf = useLoiForm();
@@ -675,11 +683,11 @@ function AccountDialog({ account, branches, loiCn, onClose, onDone }: {
           </div>
         </div>
 
-        {/* SUA-TK-GON (M4): "không phải quyền nhập điểm" vào ⓘ cạnh nhãn — không thêm dòng dưới ô. */}
+        {/* SUA-TK-GON (M4): câu kỹ năng (K8-08: S → chấm S chéo) vào ⓘ cạnh nhãn — không thêm dòng dưới ô. */}
         {coGV && (
           <div role="group" aria-label={t('Kỹ năng phụ trách được')}>
             <div className="label flex items-center gap-1.5">{t('Kỹ năng phụ trách được')}
-              <NutLuat label={t('Kỹ năng phụ trách được')}>{t('Năng lực để gợi ý khi phân công — không phải quyền nhập điểm.')}</NutLuat>
+              <NutLuat label={t('Kỹ năng phụ trách được')}>{t('Gợi ý khi phân công. Có S và vai GV thì chấm S Mock lớp FT ở chi nhánh của vai GV.')}</NutLuat>
             </div>
             <ChonKyNang value={kyNang} onToggle={doiKyNang} />
           </div>

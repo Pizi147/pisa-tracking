@@ -90,7 +90,7 @@ export const EN_SOT_QUAN_TRI = {
   'Một người mang được nhiều vai ở nhiều chi nhánh. Quyền = vai × chi nhánh của chính lần cấp đó.': 'One person can hold several roles at several branches. Access = role × the branches of that grant.',
   'Vai trò · chi nhánh': 'Role · branch',
   'Quyền cấp thêm cho riêng người này, CỘNG vào quyền của vai chứ không thay thế.': "Extra permissions for this person only, ADDED to the role's permissions, not replacing them.",
-  'Kỹ năng người này phụ trách được — dùng để gợi ý khi phân công, không tự cho quyền nhập điểm.': 'Skills this person can teach — used for assignment suggestions; does not grant score entry.',
+  'Kỹ năng người này phụ trách được — gợi ý khi phân công. Có S và vai GV thì chấm S Mock lớp FT ở chi nhánh của vai GV.': 'Skills this person can teach — used for assignment suggestions. With S and a Teacher role, they mark S Mock for FT classes in that role\'s branches.',
   'Không có tài khoản nào khớp.': 'No matching accounts.',
   'Chưa xoá tài khoản nào.': 'No deleted accounts.',
   'Chưa có tài khoản.': 'No accounts yet.',
@@ -131,7 +131,7 @@ export const EN_SOT_QUAN_TRI = {
   '+ Thêm vai trò': '+ Add role',
   'Toàn hệ thống — không gắn chi nhánh': 'All branches — no branch attached',
   'Không tự gỡ vai Quản trị của mình': 'You cannot remove your own admin role',
-  'Năng lực để gợi ý khi phân công — không phải quyền nhập điểm.': 'Used to suggest assignments — not a score-entry permission.',
+  'Gợi ý khi phân công. Có S và vai GV thì chấm S Mock lớp FT ở chi nhánh của vai GV.': 'Used to suggest assignments. With S and a Teacher role, they mark S Mock for FT classes in that role\'s branches.',
   '{n} quyền': (b) => so(b.n, 'permission', 'permissions'),
   'Chưa cấp riêng quyền nào': 'None granted',
   'Không còn cấp riêng được, lưu lần này sẽ gỡ: {ds}.': 'No longer grantable individually; saving will remove: {ds}.',
@@ -250,10 +250,6 @@ export const EN_SOT_QUAN_TRI = {
   'Chưa khớp email': 'Email does not match',
   'Đã xoá tài khoản {ten}': 'Deleted account {ten}',
   'chưa có email': 'no email',
-  'Cách xoá': 'How it is deleted',
-  'Có dấu vết ({n} dòng) → khoá, ẩn; lịch sử giữ tên (đã xoá)': 'Has records ({n} rows) → locked, hidden; history keeps the name (deleted)',
-  'Chưa có dấu vết → khoá, ẩn; khôi phục ở Đã xoá': 'No records → locked, hidden; restore under Deleted',
-  'Nên sao lưu dữ liệu trước lần xoá đầu.': 'Back up the data before the first deletion.',
 
   /* CapQuyenRieng */
   '{n} đã cấp': '{n} granted',
