@@ -94,7 +94,7 @@ export type ThaoTacKhoi = {
   /** KHAN (N84): bật / tắt Khẩn cấp — `khanCu` = ngược lại (409 khi người khác vừa đổi). Không truyền → đường chung. */
   datKhan?: (g: KhoiGv, bat: boolean) => Promise<KhoiGv>;
   /** CV-2 (N113): nút trạng thái Đang làm ⇄ Hoàn thành. Không truyền → `POST /giao-viec/:loai/:id/hoan-thanh`. */
-  hoanThanh?: (g: KhoiGv, xong: boolean) => Promise<KhoiGv>;
+  hoanThanh?: (g: KhoiGv, xong: boolean, nhanh?: boolean) => Promise<KhoiGv>;   // PR-10: `nhanh` = Hoàn tác trên toast (máy chủ không dời hạn / chuông)
   /** Chữ khi chưa có người phụ trách (mặc định "Head chi nhánh" — người theo luật). */ trong?: string;
   /** Loại việc không có người phụ trách theo luật → hộp Đổi người không có "Về mặc định". */ khongMacDinh?: boolean;
 };
@@ -106,10 +106,10 @@ export const thaoTacChung: ThaoTacKhoi = {
   boTheoDoi: async (g, userId) => { const r = await api.del<KhoiGv | { ok: true }>(`${duongGiaoViec(g.loai, g.id)}/theo-doi/${userId}`); return r && 'loai' in r ? r : g; },
   datKhan: (g, bat) => api.post<KhoiGv>(`${duongGiaoViec(g.loai, g.id)}/khan`, { khan: bat, khanCu: !bat }),
   /* CV-M2b: máy chủ trả phần đổi (trạng thái · Kết quả · còn n việc con · dòng Nhật ký mới) — ghép vào khối đang có. */
-  hoanThanh: (g, xong) => hoanThanhGv(g, xong),
+  hoanThanh: (g, xong, nhanh) => hoanThanhGv(g, xong, nhanh ? { nhanh } : {}),
 };
 /** CV-M2b · N219 A5 Q4 (`them.cung`: việc Trao đổi với PH khác của cùng em xong / mở lại cùng lần bấm). */
-export async function hoanThanhGv(g: KhoiGv, xong: boolean, them: { cung?: readonly number[] } = {}): Promise<KhoiGv> {
+export async function hoanThanhGv(g: KhoiGv, xong: boolean, them: { cung?: readonly number[]; nhanh?: true } = {}): Promise<KhoiGv> {
   const d = await api.post<Pick<KhoiGv, 'mo' | 'hoanThanh' | 'ketQua' | 'conMo' | 'daCo'> & Partial<Pick<KhoiGv, 'han' | 'hanChon'>> & { lichSuMoi?: KhoiGv['lichSu'] }>(`${duongGiaoViec(g.loai, g.id)}/hoan-thanh`, { xong, ...them });
   /* Bỏ hoàn thành: hạn đã qua → máy chủ dời hôm nay + 3, trả hạn mới. */
   return { ...g, mo: d.mo, hoanThanh: d.hoanThanh, ketQua: d.ketQua, conMo: d.conMo, lichSu: [...g.lichSu, ...(d.lichSuMoi ?? [])], ...(d.han !== undefined && { han: d.han, hanChon: d.hanChon ?? null }), ...(d.daCo && { daCo: true as const }) };
@@ -281,7 +281,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
     setChanHt(false);
     setDangHt(true); setLoi(null);
     try {
-      const { daCo, ...moi } = await (thaoTac.hoanThanh ?? thaoTacChung.hoanThanh!)(g, xong);
+      const { daCo, ...moi } = await (thaoTac.hoanThanh ?? thaoTacChung.hoanThanh!)(g, xong, !choHoanTac);   // PR-10: lần gọi từ toast = Hoàn tác nhanh
       daDoi(moi, true);
       /* N223 ⑤: máy chủ không làm lại — báo trạng thái thật, đọc lại, không toast "Hoàn thành". */
       if (daCo) { toast.push('ok', xong ? t('Việc đã xong từ trước — đã tải lại') : t('Việc đã mở từ trước — đã tải lại')); reload(); return; }

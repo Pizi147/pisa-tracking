@@ -365,12 +365,12 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
     </>
     : <KhoiGiaoViec tenHv={it.studentName} moTaMacDinh={moTaMd} sauMoTa={phGon} g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={daiDoi} gon={laMeeting} anTheoDoi={laMeeting}
       sauDau={khoiNd} chuHt={tich.length > 1 ? t('{n} nội dung', { n: tich.length }) : undefined}
-      thaoTac={laMeeting ? undefined : { ...thaoTacChung, hoanThanh: async (g, xong) => {
+      thaoTac={laMeeting ? undefined : { ...thaoTacChung, hoanThanh: async (g, xong, nhanh) => {
         /* N223: nội dung đã tích; Hoàn tác / Mở lại: đúng các nội dung vừa báo (đã rời danh sách nội dung). Bỏ tích nội dung đầu → gọi nội dung tích đầu, Kết quả lấy từ việc này. */
         const ds = xong ? tich : htDaGui.current;
         const c = chiaTich(g.id, ds);
-        const r = c.id === g.id ? await hoanThanhGv(g, xong, c.khac.length ? { cung: c.khac } : {})   // danh sách: T8 tải lại khi đóng panel (`lamMoiGiaoViec` sau Hoàn thành)
-          : (await api.post(`/giao-viec/bao_ph/${c.id}/hoan-thanh`, { xong, ...(xong && { ngay: hn }), ...(c.khac.length && { cung: c.khac }), ketQuaTu: c.ketQuaTu }), g);
+        const r = c.id === g.id ? await hoanThanhGv(g, xong, { ...(c.khac.length && { cung: c.khac }), ...(nhanh && { nhanh }) })   // danh sách: T8 tải lại khi đóng panel (`lamMoiGiaoViec` sau Hoàn thành)
+          : (await api.post(`/giao-viec/bao_ph/${c.id}/hoan-thanh`, { xong, ...(xong && { ngay: hn }), ...(c.khac.length && { cung: c.khac }), ketQuaTu: c.ketQuaTu, ...(nhanh && { nhanh }) }), g);
         htDaGui.current = xong ? ds : [];
         if (!r.daCo) ganDaBao(xong && c.id === g.id);
         if (ds.length) { for (const k of KHOA_BAO_PH) invalidate(k); reload(); }

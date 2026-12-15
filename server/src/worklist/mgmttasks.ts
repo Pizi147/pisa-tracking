@@ -1395,6 +1395,8 @@ export function updateMgmtTask(p: Principal, taskId: number, input: {
   helpUserId?: number | null; helpName?: string | null;
   /** VH-1 (PTA mục 9): `updatedAt` lúc mở panel — lệch → 409 (web cũ không gửi: như cũ). */
   phienBan?: string | null;
+  /** PR-10 (K2-02): Hoàn tác ngay trên toast (xong → đang làm) — về nguyên trạng: không dời hạn, không chuông. */
+  nhanh?: boolean;
 }) {
   const conn = db();
   const t = docTask(taskId);
@@ -1498,7 +1500,8 @@ export function updateMgmtTask(p: Principal, taskId: number, input: {
     /* VH-1 (N59): chuông "Cập nhật" — xong / dừng hẳn / tiến độ. */
     const suKien: SuKien = input.progress === 'done' ? 'xong' : input.progress === 'stopped' ? 'dung' : 'tien_do';
     /* Chủ SP 09/12 trưa: BỎ hoàn thành (đã xong / dừng → đang làm) — hạn đã qua → hôm nay + 3 (lịch sử hạn) · chuông "A đã bỏ hoàn thành". */
-    if (closed(before) && !closed(input.progress)) {
+    if (closed(before) && !closed(input.progress) && input.nhanh) { /* PR-10: Hoàn tác nhanh — lịch sử tiến độ đã ghi; không dời hạn, không chuông */ }
+    else if (closed(before) && !closed(input.progress)) {
       if (t.due_date && t.due_date < demoToday()) {
         const hanMoi = addDays(demoToday(), 3);
         conn.prepare('UPDATE tasks SET due_date = ? WHERE id = ?').run(hanMoi, taskId);

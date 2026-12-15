@@ -1263,7 +1263,8 @@ export function ketQuaLuotThuongLo(ids: readonly number[]): Map<number, { pct: n
   return ra;
 }
 
-const LOAI_BO_PHOI_HOP = 'bo_phoi_hop';
+/** Loại bản ghi đảo của Bỏ (Khôi phục · PR-10 Huỷ quyết định Đề nghị bỏ). */
+export const LOAI_BO_PHOI_HOP = 'bo_phoi_hop';
 /** BAOPH-0 (N72 ⑤): GVCN / Head thôi bước báo PH — nói lý do + bước tiếp. */
 const NGUON_TVV = 'Việc này TVV báo phụ huynh — ghi kết quả, bỏ hay khôi phục ở việc Trao đổi với PH của TVV (GVCN theo dõi).';
 /** Rà #2233 P2-4 (không khoá cứng): việc TVV do GVCN THÊM TAY (`preset = 0`) mà TVV chưa ghi lần nào — GVCN tự gỡ / khôi phục được (thêm nhầm). */

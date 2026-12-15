@@ -427,7 +427,7 @@ function PanelViecChinhSos({ it, onDong, onTiep }: { it: WorkItem; onDong: () =>
   const sau = (c: ChaSos) => { setBan(c); invalidate('/my-work'); return khoiCuaCha(c); };
   const thaoTac: ThaoTacKhoi = {
     suaHan: async (_g, han) => sau(await api.post<ChaSos>(duong('han'), { han, hanCu: cha?.hanChon ?? null })),
-    hoanThanh: async (_g, xong) => sau(await api.post<ChaSos>(duong('hoan-thanh'), xong ? {} : { hoanTac: true })),
+    hoanThanh: async (_g, xong, nhanh) => sau(await api.post<ChaSos>(duong('hoan-thanh'), xong ? {} : { hoanTac: true, ...(nhanh && { nhanh }) })),
     doiNguoi: async (g) => g, hoanTacNguoi: async (g) => g,   // việc chính: không đổi người (coTheDoiNguoi false)
     /* PR SOS-chính: người theo dõi việc chính (`viec_theo_doi` loai 'sos'). */
     themTheoDoi: async (_g, ids) => sau(await api.post<ChaSos>(duong('theo-doi'), { userIds: ids })),

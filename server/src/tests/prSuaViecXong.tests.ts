@@ -165,4 +165,46 @@ export async function runPrSuaViecXongTests(t: YThucTestKit) {
     const v = mg.createMgmtTask(P.admin, { title: 'S9-3 việc tay', branchId: MB, note: 'Gọi PH trước thứ Sáu' });
     assert(mg.mgmtTaskDetail(P.admin, v.id).note === 'Gọi PH trước thứ Sáu', `note: ${v.note}`);
   }));
+  /* PR-10 (K2-02): Hoàn tác NGAY trên toast ≠ Bỏ hoàn thành — về nguyên trạng: hạn giữ nguyên, không chuông "bỏ hoàn thành". Bấm lại nút (không `nhanh`) vẫn như cũ (SVX-1, SVX-4). */
+  const sc: any = await import('../yThuc/sosCha.ts');
+  check('hoanTacHoanThanhSos · việc chính SOS quá hạn: Hoàn thành rồi Hoàn tác ngay → hạn giữ nguyên, không chuông; bấm "Bỏ hoàn thành" thật vẫn dời hạn + chuông', () => thu(() => {
+    const luot = get(`SELECT DISTINCT x.attempt_id AS id FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id
+        JOIN enrollments e ON e.student_id = a.student_id AND e.status = 'active' JOIN classes c ON c.id = e.class_id AND c.branch_id = ?
+        LEFT JOIN viec_sos_cha vc ON vc.attempt_id = a.id WHERE vc.xong_luc IS NULL AND COALESCE(a.kind, 'mock') = 'mock' ORDER BY x.attempt_id LIMIT 1`, MB)?.id as number;
+    assert(luot, 'seed: cần lượt SOS ở MB, việc chính chưa Hoàn thành');
+    const td = nguoiMb();
+    sc.themTheoDoiCha(P.admin, luot, { userIds: [td] });
+    const qua = addDays(TODAY, -5);
+    conn.prepare(`INSERT INTO viec_sos_cha (attempt_id, han_chon) VALUES (?1, ?2) ON CONFLICT(attempt_id) DO UPDATE SET han_chon = ?2`).run(luot, qua);
+    xoaNho();
+    sc.hoanThanhCha(P.admin, luot, {});
+    const c = sc.hoanThanhCha(P.admin, luot, { hoanTac: true, nhanh: true });
+    assert(c.trangThai !== 'xong', 'Hoàn tác không mở lại việc chính');
+    assert(get('SELECT han_chon FROM viec_sos_cha WHERE attempt_id = ?', luot).han_chon === qua, `Hoàn tác nhanh dời hạn: ${get('SELECT han_chon FROM viec_sos_cha WHERE attempt_id = ?', luot).han_chon}`);
+    assert(chuongSua('sos', luot, td).length === 0, `Hoàn tác nhanh gửi chuông: ${JSON.stringify(chuongSua('sos', luot, td))}`);
+    sc.hoanThanhCha(P.admin, luot, {});
+    sc.hoanThanhCha(P.admin, luot, { hoanTac: true });
+    assert(get('SELECT han_chon FROM viec_sos_cha WHERE attempt_id = ?', luot).han_chon === addDays(TODAY, 3), 'Bỏ hoàn thành thật không dời hạn');
+    assert(chuongSua('sos', luot, td).length === 1, 'Bỏ hoàn thành thật không chuông');
+  }));
+  check('hoanTacHoanThanhViec · Trao đổi với PH + việc tay quá hạn: Hoàn tác ngay → hạn giữ nguyên, không chuông "bỏ hoàn thành"', () => thu(() => {
+    const id = baoPhMo();
+    const td = nguoiMb();
+    gv.themTheoDoiDong('bao_ph', id, [td], 'tay', P.admin.userId, MB);
+    xongVoiKq(id);
+    const qua = addDays(TODAY, -5);
+    conn.prepare('UPDATE viec_bao_ph SET han_chon = ? WHERE id = ?').run(qua, id);
+    const k = ht.hoanThanhViec(P.admin, 'bao_ph', id, { xong: false, nhanh: true });
+    assert(k.mo && k.hoanThanh.xong === false, 'Hoàn tác không về đang làm');
+    assert(get('SELECT han_chon FROM viec_bao_ph WHERE id = ?', id).han_chon === qua, 'Hoàn tác nhanh dời hạn Trao đổi với PH');
+    assert(chuongSua('bao_ph', id, td).length === 0, `Hoàn tác nhanh gửi chuông: ${JSON.stringify(chuongSua('bao_ph', id, td))}`);
+    const t0 = get(`SELECT id FROM tasks WHERE progress NOT IN ('done','stopped') AND kind = 'branch_ops' AND branch_id = ? AND assignee_user_id IS NOT NULL ORDER BY id LIMIT 1`, MB);
+    gv.themTheoDoiDong('van_hanh', t0.id, [td], 'tay', P.admin.userId, MB);
+    conn.prepare('UPDATE tasks SET due_date = ? WHERE id = ?').run(qua, t0.id);
+    mg.updateMgmtTask(P.admin, t0.id, { progress: 'done' });
+    const n0 = all('SELECT id FROM notifications WHERE user_id = ?', td).length;
+    mg.updateMgmtTask(P.admin, t0.id, { progress: 'doing', nhanh: true });
+    assert(get('SELECT due_date FROM tasks WHERE id = ?', t0.id).due_date === qua, 'Hoàn tác nhanh dời hạn việc tay');
+    assert(all('SELECT id FROM notifications WHERE user_id = ?', td).length === n0, 'Hoàn tác nhanh việc tay gửi chuông');
+  }));
 }

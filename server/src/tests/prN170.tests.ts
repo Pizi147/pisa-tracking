@@ -388,4 +388,33 @@ export async function runPrN170Tests(t: any) {
     console.log(`    đo: POST đề nghị bỏ ${nDe} câu · đồng bộ lúc SOS chốt ${nSync} câu (N160: 9 · trước N160: 29)`);
     assert(nDe <= TRAN_DE_NGHI_BO.cau && nSync <= TRAN_DE_NGHI_BO.sync, `đề nghị ${nDe} · đồng bộ ${nSync}`);
   }));
+  /* PR-10 (B1-10): Duyệt / Từ chối "Bỏ bước" có Hoàn tác ngắn (Huỷ quyết định — mẫu thẻ duyệt sẵn có): thẻ về Chờ duyệt, bước về TẠM DỪNG như trước quyết định. */
+  check('N170-8 · Huỷ quyết định "Bỏ bước": Duyệt → bước về đang chờ (hạn tạm như trước), thẻ về Chờ duyệt, duyệt lại được; Từ chối → bước dừng lại (hạn tạm)', () => thu(() => {
+    lenSos();
+    const v = viecHeThong();
+    const ql = taiKhoan('manager');
+    dnb.deNghiBo(gv, v.id, BO);
+    xoaNho();
+    const dung = get('SELECT han_chon FROM sos_coordination_actions WHERE id = ?', v.id).han_chon;
+    const id = theCho(v.id).id;
+    assert(yc.duyetYeuCau(ql, id).coTheHuy === true, 'Duyệt "Bỏ bước" không trả cờ Hoàn tác (toast)');
+    xoaNho();
+    assert(get('SELECT status FROM sos_coordination_actions WHERE id = ?', v.id).status === 'removed', 'duyệt chưa bỏ bước');
+    assert(ma(() => yc.huyQuyetDinh(ql, id)) === 0, 'Huỷ quyết định Duyệt "Bỏ bước" không được');
+    xoaNho();
+    const r = get('SELECT status, han_chon, removed_by FROM sos_coordination_actions WHERE id = ?', v.id);
+    assert(r.status === 'pending' && r.han_chon === dung && r.removed_by == null, `bước sau Huỷ duyệt: ${JSON.stringify(r)} (hạn tạm ${dung})`);
+    assert(theCho(v.id).id === id && theCho(v.id).trang_thai === 'cho', `thẻ sau Huỷ duyệt: ${JSON.stringify(theCho(v.id))}`);
+    assert(ma(() => yc.huyQuyetDinh(ql, id)) === 409, 'huỷ lần hai');
+    yc.tuChoiYeuCau(ql, id, 'Vẫn cần bước này');
+    xoaNho();
+    assert(get('SELECT han_chon FROM sos_coordination_actions WHERE id = ?', v.id).han_chon !== dung, 'từ chối không chạy lại hạn');
+    assert(ma(() => yc.huyQuyetDinh(ql, id)) === 0, 'Huỷ quyết định Từ chối "Bỏ bước" không được');
+    xoaNho();
+    const r2 = get('SELECT status, han_chon FROM sos_coordination_actions WHERE id = ?', v.id);
+    assert(r2.status === 'pending' && r2.han_chon === dung && theCho(v.id).trang_thai === 'cho', `sau Huỷ từ chối: ${JSON.stringify(r2)} · thẻ ${theCho(v.id).trang_thai}`);
+    yc.duyetYeuCau(ql, id);
+    xoaNho();
+    assert(get('SELECT status FROM sos_coordination_actions WHERE id = ?', v.id).status === 'removed', 'duyệt lại sau Huỷ không bỏ bước');
+  }));
 }
