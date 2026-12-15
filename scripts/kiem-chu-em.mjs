@@ -11,10 +11,7 @@ const RE = /(?<![\p{L}\p{N}_\-/=&?.#$@{[])em(?![\p{L}\p{N}_\-/=}[(]|\.[\p{L}\p{N
 const NGOAI_LE = {};
 const RE_LO = /(?<![\p{L}\p{N}_])lô(?![\p{L}\p{N}_])/iu;
 /** Như NGOAI_LE, cho chữ "lô". */
-const NGOAI_LE_LO = {
-  'web/src/modules/congViec/PanelBaoPhNhieu.tsx:': 'N252 đợt 2 (sau PR-28) đổi "Về lô" / "Đã báo cả lô" / aria — gỡ dòng này khi đó',
-  'shared/i18n/en/n171.ts:': 'khoá en của PanelBaoPhNhieu — gỡ cùng dòng trên',
-};
+const NGOAI_LE_LO = {};
 const BO_QUA_TEP = /[\\/](tests|node_modules|dist)[\\/]|\.tests?\.|seed[\\/]students\.ts$/;
 
 function duyet(d, ra = []) {

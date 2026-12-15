@@ -2648,6 +2648,12 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   /* N171 (mockup v35 `bao-ph-lo`): Trao đổi với PH theo lô — mỗi HV một dòng gọn (dấu bấm được · tên · kết quả ngắn · ˅), mở = Mô tả + ô Kết quả riêng + Xong. */
   .lo-ds { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
   .lo-hv { border-top: 1px solid var(--line); }
+  /* N252 (khuôn "Mô tả chung + Sửa riêng" của LoYThucPanel): Kết quả chung của nhóm — khung như danh sách HV, ngay trên danh sách; ô tick thay dấu ○ ở HV đưa vào được. */
+  .lo-chung { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+  .lo-chung textarea { min-height: 72px; resize: vertical; }
+  .lo-chon { width: 18px; height: 18px; margin: 0; cursor: pointer; accent-color: var(--accent); }
+  .lo-chon:disabled { cursor: progress; }
+  .lo-loi { margin: 0; padding: 0 14px 10px 46px; font-size: 13px; font-weight: 600; color: var(--late); }
   .lo-hv:first-child { border-top: 0; }
   .lo-hang { display: flex; align-items: center; padding-left: 14px; }
   .lo-hang:hover { background: var(--surface-2); }
@@ -2753,6 +2759,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .lo-dong { grid-template-columns: minmax(0, 1fr) 16px; grid-template-areas: "t c" "n ."; row-gap: 2px; min-height: 56px; padding: 10px 12px 10px 8px; }
     .lo-ten, .lo-ten-ma { grid-area: t; } .lo-ngan { grid-area: n; } .lo-chev { grid-area: c; }
     .lo-than { padding: 12px; }
+    .lo-loi { padding: 0 12px 10px 40px; }
+    .lo-chung { padding: 12px; }
     .lo-dich { float: none; display: block; margin: 0 0 2px; }
     .lo-chan .lo-chinh { width: 100%; justify-content: center; margin-left: 0; }
     .lo-chan-ly { margin-left: 0; }

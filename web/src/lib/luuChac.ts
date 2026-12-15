@@ -130,3 +130,20 @@ export function taoXemTruoc<I, R>(goi: (x: I) => Promise<R>, nhan: (r: R, x: I) 
     },
   };
 }
+
+/**
+ * N252: chạy `f` cho từng mục, TỐI ĐA `gioiHan` lời gọi cùng lúc (không dồn n lời gọi một lúc lên máy chủ) — kết quả đúng thứ tự `ds`,
+ * một mục lỗi không dừng mục khác (như `Promise.allSettled`).
+ */
+export async function theoLuot<T, R>(ds: readonly T[], gioiHan: number, f: (x: T) => Promise<R>): Promise<PromiseSettledResult<R>[]> {
+  const ra: PromiseSettledResult<R>[] = new Array(ds.length);
+  let i = 0;
+  const chay = async () => {
+    while (i < ds.length) {
+      const k = i++;
+      try { ra[k] = { status: 'fulfilled', value: await f(ds[k]) }; } catch (reason) { ra[k] = { status: 'rejected', reason }; }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(Math.max(1, gioiHan), ds.length) }, chay));
+  return ra;
+}

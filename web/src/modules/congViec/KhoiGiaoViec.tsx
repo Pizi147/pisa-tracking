@@ -121,7 +121,8 @@ export async function hoanThanhGv(g: KhoiGv, xong: boolean, them: { cung?: reado
  * (`lamMoiYThucTheo`), không tải lại hồ sơ em khác đang mở; `/classes` giữ rộng (không rõ lớp — trang Công việc không gắn đường lớp nào).
  */
 /* #2606 lệch 7: + Tuyến (`/tuyen/…`, panel Meeting đọc tuyến cùng `/phoi-hop-sos/:id/meeting`) — sau Hoàn thành / đổi hạn, người, khối Tuyến trong panel vẽ lại (một GET mỗi tuyến đang mở). */
-export const lamMoiGiaoViec = (sid?: number | null) => lamMoiYThucTheo(['/my-work', '/tong-quan', '/students', '/y-thuc', '/classes', '/tuyen', '/phoi-hop-sos'], { studentIds: [sid] });
+/** N252: nhiều HV (Hoàn thành {n} HV) → MỘT lượt làm mới cho cả nhóm, không n lượt. */
+export const lamMoiGiaoViec = (sid?: number | null | readonly (number | null | undefined)[]) => lamMoiYThucTheo(['/my-work', '/tong-quan', '/students', '/y-thuc', '/classes', '/tuyen', '/phoi-hop-sos'], { studentIds: Array.isArray(sid) ? [...sid] : [sid as number | null | undefined] });
 /** P1-02 (AUDIT-2111): Đổi người / Hoàn tác đổi người — báo danh sách Công việc giữ panel (việc rời "Của tôi"), KHÔNG qua `onDaDoi` (không tính "xong"). */
 export const BaoDaGiao = createContext<(() => void) | null>(null);
 /**
