@@ -29,13 +29,14 @@ export async function runPrV34NguoiTests(t: YThucTestKit) {
   const gvCp = tao([{ role: 'teacher', branches: ['CP'] }]);
   const ids = (p: number) => new Set(nguoiChonDuoc(loadPrincipal(p)).map((n) => n.id));
 
-  check('N141-1 · Head MB: chỉ GV chi nhánh MB (không TVV, BPXL, GV CP, Head)', () => {
+  /* A11 (PR-20a): Head / GĐCN chọn MỌI vai nhân sự trong chi nhánh (thay N141 "Head chỉ GV · GĐCN GV + Head"); chi nhánh khác vẫn không. */
+  check('N141-1 · A11 · Head MB: mọi nhân sự chi nhánh MB (GV · TVV · BPXL · GĐCN), không GV / TVV CP', () => {
     const s = ids(head);
-    assert(s.has(gvMb) && !s.has(gvCp) && !s.has(tvvMb) && !s.has(bpxl) && !s.has(gdcn), JSON.stringify([...s]));
+    assert(s.has(gvMb) && s.has(tvvMb) && s.has(bpxl) && s.has(gdcn) && !s.has(gvCp) && !s.has(tvvCp), JSON.stringify([...s]));
   });
-  check('N141-2 · GĐCN MB: GV + Head chi nhánh MB (XM-4), không TVV', () => {
+  check('N141-2 · A11 · GĐCN MB: mọi nhân sự chi nhánh MB (GV · Head · TVV · BPXL), không GV CP', () => {
     const s = ids(gdcn);
-    assert(s.has(gvMb) && s.has(head) && !s.has(gvCp) && !s.has(tvvMb), JSON.stringify([...s]));
+    assert(s.has(gvMb) && s.has(head) && s.has(tvvMb) && s.has(bpxl) && !s.has(gvCp) && !s.has(tvvCp), JSON.stringify([...s]));
   });
   check('N141-3 · Lead TVV MB: chỉ TVV đội (MB), không TVV CP, không GV', () => {
     const s = ids(leadTvv);
@@ -80,7 +81,8 @@ export async function runPrV34NguoiTests(t: YThucTestKit) {
       mong('Lead BPXL → GV MB', await kq(cLeadBpxl, gvMb), (s) => s === 403);
       mong('Head → GV MB', await kq(cHead, gvMb), (s) => s === 200);
       mong('Head → GV CP', await kq(cHead, gvCp), (s) => s === 403);
-      mong('Head → TVV MB', await kq(cHead, tvvMb), (s) => s === 403 || s === 404);
+      mong('Head → TVV MB (A11)', await kq(cHead, tvvMb), (s) => s === 200);
+      mong('Head → TVV CP', await kq(cHead, tvvCp), (s) => s === 403 || s === 404);
       mong('GV → GV khác', await kq(cGv, gvCp), (s) => s === 403);
       assert(!sai.length, sai.join(' | '));
     });
