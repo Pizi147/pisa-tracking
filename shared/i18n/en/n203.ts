@@ -8,6 +8,7 @@ export const EN_N203 = {
   'Chỉ ghi bù được kỹ năng bạn dạy': 'You can only back-fill skills you teach',
   'Chỉ TVV / CX / Lead TVV, Head, GĐCN, Quản trị hoặc người được giao chọn Bước tiếp.': 'Only a consultant / CX / Lead consultant, Head, branch director, Admin or the assignee chooses the next step.',
   'Chỉ TVV / CX / Lead TVV, Head, GĐCN, Quản trị hoặc người được giao chọn được bước tiếp sau thi.': 'Only a consultant / CX / Lead consultant, Head, branch director, Admin or the assignee can choose the next step after the exam.',
+  'Ngày thi không được trước ngày bắt đầu lộ trình.': 'The exam date cannot be before the pathway start date.',
   'Đã có kết quả — chỉ TVV / CX / Lead TVV, Head, GĐCN hoặc Quản trị gia hạn được.': 'A result is in — only a consultant / CX / Lead consultant, Head, branch director or Admin can extend.',
   'Đề xuất này sửa {truong} — gửi đề xuất mới cho thông tin khác': 'This request changes {truong} — send a new request for other fields',
   'Chưa tải được — bấm Xem thêm lại.': 'Could not load — click Show more again.',
