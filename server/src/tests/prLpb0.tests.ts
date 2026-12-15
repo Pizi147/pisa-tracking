@@ -536,6 +536,24 @@ export async function runPrLpb0Tests(t: any) {
     assert(lo.filter((s) => s.khoa.startsWith('ban_giao_mon')).map((s) => s.khoa).join() === mon.map((s) => s.khoa).join(), 'cùng bước môn với tuyến lô');
   }));
 
+  check('LPB-23 · PR-28 [XM-A7]: tuyến LÔ — bước Trao đổi với PH gộp MỌI việc của lô (`cung`); GVCN lớp nguồn chỉ xem đọc được từng việc (panel cả lô, một GET bao-ph-lo); bao-ph-lo trả tên + mã HV', () => thu(() => {
+    const { nguon, dich } = dung();
+    const ls = ra(nguon, dich, [em(nguon), em(nguon), em(nguon)]);
+    const ids = ls.flatMap((l) => tvvCua(l).map((v) => v.id as number)).sort((x, y) => x - y);
+    assert(ids.length === 3, `3 việc TVV: ${ids}`);
+    const lo: any[] = tuyen.dungTuyen(P.mbManager, { loai: 'chuyen_lop_lo', khoa: String(ls[0]) }).buoc;
+    xoaNho();
+    const bPh = lo.filter((s) => /^bao_ph:/.test(s.khoa));
+    assert(bPh.length === 1 && [...(bPh[0].viec?.cung ?? [])].sort((x: number, y: number) => x - y).join() === ids.join(), `một bước, cung = mọi việc: ${JSON.stringify(bPh.map((s) => s.viec))}`);
+    const gvcn = loadPrincipal(GV[0]);
+    assert(ids.every((id) => !bp.coTheGhi(gvcn, { ...get('SELECT * FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.id = ?', id) })
+      && bp.chiXemBaoPh(gvcn, get('SELECT student_id FROM viec_bao_ph WHERE id = ?', id), id)), 'GVCN lớp nguồn: chỉ xem, không ghi');
+    const route = fs.readFileSync(path.join(REPO, 'server/src/routes/index.ts'), 'utf8');
+    assert(/s\.student_code AS ma/.test(route) && /ten: r\.ten, ma: r\.ma, emId: r\.student_id/.test(route), 'bao-ph-lo trả tên + mã + id HV (lô mở từ bước tuyến)');
+    const x = lpb.xemNhanTin(P.mbManager, ntCua(dich)[0].id);
+    assert(x.em.length === 3 && x.em.every((e: any) => /^PISA-LPB\d+$/.test(e.ma)), `Nhận thông tin có mã HV (A5): ${JSON.stringify(x.em.map((e: any) => e.ma))}`);
+  }));
+
   /* ---------------------------------------------------------------- LOI-2 (RA-2711, PTA rà #2290) */
   check('L2-9 · việc Nhận thông tin lớp MB: giao cho BPXL chi nhánh khác (CP) được — N77 BPXL mọi chi nhánh (trước 400); GV chi nhánh khác vẫn 400', () => thu(() => {
     const { nguon, dich } = dung();

@@ -7,4 +7,9 @@ export const EN_PR28 = {
   'Vào': 'Joins',
   'Vào tuần': 'Joins week',
   '{n} HV · {l} lớp': '{n} students · {l} classes',
+  /* RC08: tiêu đề panel = tên bước trong Tuyến + lớp + số HV. */
+  'Nhận thông tin · {lop} · {n} HV': 'Receive info · {lop} · {n} students',
+  'GVCN bàn giao · {n} HV': 'Homeroom handover · {n} students',
+  'Bàn giao môn {mon} · {n} HV': 'Subject handover {mon} · {n} students',
+  'Phần môn (GVBM ghi)': 'Subjects (written by subject teachers)',
 } satisfies Record<string, Dich>;

@@ -583,6 +583,10 @@
   /* L05 c7: ✕ bỏ môn ở cột cuối (hàng không có ✕ để trống cột); môn đã bỏ = hàng mờ + "Khôi phục". */
   .bg-mon.bg-mon-luoi .bg-mon-bo-nut { margin-top: 4px; min-width: 32px; justify-content: center; padding-inline: 0; color: var(--text-faint); }
   .bg-mon.bg-mon-luoi .bg-mon-bo-nut:hover { color: var(--text); }
+  /* PR-28 [XM④] (mockup v41 A2 `.p-mon`): ô môn — đã ghi ✓ viền liền, chưa ghi viền nét đứt. */
+  .bg-mon.bg-mon-luoi > .bg-mon-hang > .bg-mon-o { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; margin-top: 4px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; }
+  .bg-mon.bg-mon-luoi > .bg-mon-hang > .bg-mon-o.cho { border-style: dashed; border-color: var(--line-strong); color: var(--text-dim); }
+  .bg-mon-o svg { width: 14px; height: 14px; fill: none; stroke: var(--ok); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .bg-mon.bg-mon-luoi > .bg-mon-hang.bg-mon-da-bo > :first-child { color: var(--text-faint); font-weight: 500; text-decoration: line-through; }
   @media (max-width: 639px) { .bg-mon.bg-mon-luoi .bg-mon-bo-nut { min-width: 44px; min-height: 44px; margin-top: 0; } }
   .bg-mon.bg-mon-luoi > .bg-mon-hang > span:last-child { padding-top: 9px; }

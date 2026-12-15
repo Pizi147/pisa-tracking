@@ -252,4 +252,25 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
     assert(/case 'bao_ph_yt': return !!it\.viecId && \(it\.studentId !== null \|\| it\.key\.startsWith\('bao-ph:'\)\);/.test(nguon('congViec/lamTaiCho.ts')),
       'lamTaiCho bao_ph_yt đòi HV → bước tuyến lô đóng panel');
   });
+  /* PR-28 [XM-A7] (PTA chốt): bước Trao đổi với PH của tuyến LÔ gộp nhiều việc (`cung`) → mở CẢ LÔ (panel lô), không một HV trong khi tuyến ghi 0/10. */
+  check('TB-12 · XM-A7: bước Trao đổi với PH gộp (`cung` ≥ 2) dựng dòng lô (con = mọi việc) → PanelBaoPhNhieu; một việc giữ panel lẻ; lô khung giữ "Quay lại việc chính"', () => {
+    const w = viecCuaBuoc<any>({ loai: 'bao_ph', id: 548, ten: 'TVV trao đổi với PH', cung: [548, 549, 550] }, { em: null, lop: { id: null, code: null } });
+    assert(w.key === 'bao-ph:548' && w.con?.map((c: any) => c.viecId).join() === '548,549,550' && w.con.every((c: any) => c.key === `bao-ph:${c.viecId}` && c.studentName === ''), `dòng lô: ${JSON.stringify(w)}`);
+    const mot = viecCuaBuoc<any>({ loai: 'bao_ph', id: 548, cung: [548] }, { em: null, lop: { id: null, code: null } });
+    assert(!mot.con, 'một việc → panel lẻ');
+    const nh = nguon('congViec/PanelBaoPhNhieu.tsx');
+    assert(/c=\{coTen\(c\)\}/.test(nh) && /studentName: lo\[c\.viecId!\]\.ten!/.test(nh), 'tên HV lấy từ GET lô khi dòng không mang tên');
+    assert(/khoi && \(khung \? khoi : <BaoDuongCha\.Provider value=\{null\}>\{khoi\}<\/BaoDuongCha\.Provider>\)/.test(nh), 'lô khung Chuyển lớp giữ "Quay lại việc chính" (L16)');
+  });
+  /* PR-28 RC08 (PTA chốt, một khái niệm một tên): tiêu đề panel = tên bước trong Tuyến + lớp + số HV. */
+  check('TB-13 · RC08: tiêu đề panel trùng tên bước Tuyến — "GVCN bàn giao · n HV" · "Bàn giao môn R · n HV" · "Trao đổi với PH · n HV" · "Nhận thông tin · {lớp} · n HV"', () => {
+    const bg = nguon('classes/BanGiaoPanel.tsx');
+    assert(/tieuDe=\{t\('GVCN bàn giao · \{n\} HV', \{ n: dto\.tong \}\)\}/.test(bg) && /tieuDe=\{t\('Bàn giao môn \{mon\} · \{n\} HV'/.test(bg), 'Bàn giao GVCN / GVBM');
+    assert(!/`\$\{t\('Bàn giao'\)\} · \$\{nbsp\(dto\.lop\.code\)\}/.test(bg), 'bỏ "Bàn giao · {lớp}"');
+    const nh = nguon('congViec/PanelBaoPhNhieu.tsx');
+    assert(/const tieu = laChuyenLop \? t\('Trao đổi với PH'\)/.test(nh) && !/Gọi PH báo chuyển lớp/.test(nh), 'lô Chuyển lớp: "Trao đổi với PH · n HV"');
+    assert(/t\('Nhận thông tin · \{lop\} · \{n\} HV'/.test(nguon('congViec/PanelNhanTin.tsx')), 'Nhận thông tin · lớp · n HV');
+    const tu = fs.readFileSync(new URL('../../../../server/src/yThuc/tuyen.ts', import.meta.url), 'utf8');
+    assert(/ten: 'GVCN bàn giao'/.test(tu) && /'Nhận thông tin \(BPXL\)': \['BPXL', 'nhận thông tin'\]/.test(tu) && /'Trao đổi với PH': \['TVV', 'trao đổi với PH'\]/.test(tu), 'tên bước Tuyến cùng gốc');
+  });
 }

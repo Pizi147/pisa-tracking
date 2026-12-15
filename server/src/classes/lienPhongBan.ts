@@ -567,7 +567,7 @@ export function dongBoNhanTinDoi(doiIds: readonly number[], boi: number | null, 
 /** Làm được (Xác nhận / Mở lại): người đang giữ · lead BPXL (toàn hệ thống — N77) · Head / Quản trị / CX của chi nhánh lớp (làm hộ). */
 const coTheLam = (p: Principal, v: ReturnType<typeof docViec>) => v.phuTrach.includes(p.userId) || laLeadBpxl(p) || vaiQuanLyLam(p, v.branchId, v.phuTrach);   // N203: Lead TVV không làm thay việc BPXL
 
-export type DongEmNhanTin = { lenhId: number; studentId: number; ten: string; lopCu: { id: number; code: string }; lopMoi: { id: number; code: string } | null;
+export type DongEmNhanTin = { lenhId: number; studentId: number; ten: string; /** PR-28 (v41 A5): mã HV dưới tên. */ ma: string; lopCu: { id: number; code: string }; lopMoi: { id: number; code: string } | null;
   tuan: string; huong: string | null; trangThai: 'cho' | 'da_chuyen' | 'huy' | 'roi';
   /** Lịch Mock đã xếp (chưa thi) và điều máy làm khi thi hành: đi theo em (FT → FT giữa khoá) · ở lại lớp cũ (mở khoá mới) · huỷ (FT → lớp thường). */
   lichMock: { ten: string; kieu: 'di_theo' | 'o_lai' | 'huy' }[] };
@@ -586,7 +586,7 @@ export function xemNhanTin(p: Principal, id: number): NhanTinView {
      người ra lệnh) chỉ thấy em của lệnh liên quan tới mình — không lộ tên em lớp khác cùng chuyển vào lớp này. */
   const xemHet = coTheLam(p, v) || p.roleKeys.includes('scheduler') || can(p, PERMISSIONS.STUDENT_VIEW, { classId: r.class_id });
   const lopToi = xemHet ? null : new Set((db().prepare(`SELECT class_id FROM teacher_assignments WHERE user_id = ? AND is_core = 1 AND status = 'active'`).all(p.userId) as any[]).map((x) => x.class_id as number));
-  const em: DongEmNhanTin[] = r.loai !== 'chuyen_lop' ? [] : (db().prepare(`SELECT d.lenh_id, l.student_id, s.full_name, l.lop_nguon_id, l.nguoi_ra_lenh, cn.code AS nguon, cn.is_fast_track AS nguon_ft,
+  const em: DongEmNhanTin[] = r.loai !== 'chuyen_lop' ? [] : (db().prepare(`SELECT d.lenh_id, l.student_id, s.full_name, s.student_code, l.lop_nguon_id, l.nguoi_ra_lenh, cn.code AS nguon, cn.is_fast_track AS nguon_ft,
         l.lop_dich_id, cd.code AS dich, cd.is_fast_track AS dich_ft, l.tuan_bat_dau, l.trang_thai, l.huong, l.boi_canh, d.mau, COALESCE(d.lop_dich_id, ?2) AS dong_dich,
         (SELECT json_group_array(json_object('no', a.attempt_no, 'kind', a.kind, 'tuan', rp.week_start)) FROM assessment_attempts a LEFT JOIN report_periods rp ON rp.id = a.planned_period_id
           WHERE a.student_id = l.student_id AND a.status = 'planned' AND a.kind IN ('mock', 'progress', 'final', 'checkpoint') AND a.class_id = l.lop_nguon_id) AS mt
@@ -595,7 +595,7 @@ export function xemNhanTin(p: Principal, id: number): NhanTinView {
     .filter((x) => !lopToi || x.nguoi_ra_lenh === p.userId || lopToi.has(x.lop_nguon_id)).map((x) => {
     const kieu = x.boi_canh === 'cuoi-khoa' ? 'o_lai' : x.nguon_ft && !x.dich_ft ? 'huy' : x.nguon_ft ? 'di_theo' : 'o_lai';
     return {
-      lenhId: x.lenh_id, studentId: x.student_id, ten: x.full_name, lopCu: { id: x.lop_nguon_id, code: x.nguon }, lopMoi: x.lop_dich_id ? { id: x.lop_dich_id, code: x.dich } : null,
+      lenhId: x.lenh_id, studentId: x.student_id, ten: x.full_name, ma: x.student_code, lopCu: { id: x.lop_nguon_id, code: x.nguon }, lopMoi: x.lop_dich_id ? { id: x.lop_dich_id, code: x.dich } : null,
       tuan: x.tuan_bat_dau, huong: NHAN_HUONG[x.huong] ?? null,
       trangThai: x.trang_thai === 'huy' ? 'huy' : x.lop_dich_id !== x.dong_dich ? 'roi' : x.trang_thai,   // N240: so lớp đích của DÒNG (việc gộp nhiều lớp đích)
       /* LPB-2a (PTA rà #2292): lớp FT — lượt Mock đã xếp; lớp thường — Progress / Final / Checkpoint đã xếp (BPXL cần để xếp lịch). Xếp theo tuần rồi số lượt. */

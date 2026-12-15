@@ -1917,7 +1917,7 @@ api.get('/y-thuc/bao-ph-lo', requireAuth, wrap((req) => {
   /* LPB-2b: + việc nguồn Chuyển lớp (`lenh_chuyen_id`; gộp với Kết quả Final thì có cả hai) — cùng câu, cùng quyền. */
   /* N171 (mockup v35): + trạng thái · Kết quả (khối Kết quả, chưa có thì lần ghi cuối) · ngày báo · quyền ghi của từng em — CÙNG câu. Em đã xong rời danh sách việc
      của tôi nhưng ở lại trong lô (✓ + Mở lại) → việc không còn mở đọc được khi người xem ghi được (`coTheGhi`). */
-  const nguon = (db().prepare(`SELECT v.id, v.phoi_hop_id AS ph, x.attempt_id AS luot, v.lenh_chuyen_id AS lenh, v.trang_thai, v.han_chon, v.student_id, v.phu_trach_id, s.full_name AS ten,
+  const nguon = (db().prepare(`SELECT v.id, v.phoi_hop_id AS ph, x.attempt_id AS luot, v.lenh_chuyen_id AS lenh, v.trang_thai, v.han_chon, v.student_id, v.phu_trach_id, s.full_name AS ten, s.student_code AS ma,
         s.consultant_user_id, ${baoPhSvc.CHI_NHANH_EM} AS em_branch, kq.noi_dung AS kq, lc.ghi_chu AS kq_cu, lc.ngay AS ngay_bao,
         (v.id IN (SELECT value FROM json_each(?2)) OR v.phu_trach_id = ?3) AS cua
       FROM viec_bao_ph v JOIN students s ON s.id = v.student_id LEFT JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id
@@ -1956,6 +1956,7 @@ api.get('/y-thuc/bao-ph-lo', requireAuth, wrap((req) => {
       datMon: null,
     } : r.ph != null ? nd.get(r.ph) ?? null : null;
     return [r.id, {
+      /* PR-28 [XM-A7]: lô mở từ bước tuyến (GVCN chỉ xem) không có dòng việc từng HV — tên + mã HV đi cùng câu này. */ ten: r.ten, ma: r.ma, emId: r.student_id,
       chuoi: (r.luot != null ? chuoi[r.luot]?.chuoi : l?.chuoi) ?? null, moTa,
       trangThai: r.trang_thai, ketQua: r.kq ?? null, ketQuaCu: r.kq ? null : r.kq_cu ?? null, ngayBao: r.trang_thai === 'xong' ? r.ngay_bao ?? null : null, coThe: ghi(r),
       /* [XM-1] đầu lô đổi người / hạn cho mọi em chưa xong — giá trị đang thấy của TỪNG em (so-và-đổi). */ ptCu: r.phu_trach_id ?? null, hanChon: r.han_chon ?? null,

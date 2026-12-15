@@ -18,7 +18,7 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 
 import { BinhLuanViec } from './BinhLuanViec.tsx';
 /** `GET /giao-viec/nhan_tin/:id` — khối giao việc + bảng em / cặp GV (`xemNhanTin`, máy chủ LPB-0) + tuyến (Đổi GV: một tuyến · Chuyển lớp: tuyến LÔ qua khung việc chính — PR-28 RC01). */
-type DongEm = { lenhId: number; studentId: number; ten: string; lopCu: { id: number; code: string }; lopMoi: { id: number; code: string } | null; tuan: string;
+type DongEm = { lenhId: number; studentId: number; ten: string; ma?: string; lopCu: { id: number; code: string }; lopMoi: { id: number; code: string } | null; tuan: string;
   trangThai: 'cho' | 'da_chuyen' | 'huy' | 'roi'; lichMock: { ten: string; kieu: 'di_theo' | 'o_lai' | 'huy' }[] };
 type DongDoi = { doiId: number; khoa: string; gvCu: string | null; gvMoi: string | null; hieuLuc: string; trangThai: string };
 type NhanTin = { id: number; loai: 'chuyen_lop' | 'doi_gv'; lop: { id: number; code: string }; trangThai: 'mo' | 'xong' | 'bo';
@@ -59,7 +59,11 @@ export function PanelNhanTin({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
     : [cacLop('lopCu') ? t('từ {lop}', { lop: cacLop('lopCu') }) : null, t('{n} HV', { n: nt.em.length }), tuanVao.length === 1 ? t('vào {tuan}', { tuan: tuanLich(tuanVao[0], hn) }) : null].filter(Boolean).join(' · ')) : null;
   /* N137: Mô tả điền sẵn = thông tin cần nắm (việc đơn: Mô tả + xác nhận đã nắm). */
   const moTaNt = nt ? t('Nắm thông tin {loai} của **{lop}**: {chi}.', { loai: loaiChu!.toLowerCase(), lop: lopDich ?? '', chi: ngCanh ?? '' }) : null;
-  const dau = dauViec({ lop: lopDich ?? it.classCode, ngCanh: [loaiChu, ngCanh].filter(Boolean).join(' · ') || null });
+  /* PR-28 RC08: Chuyển lớp — lớp + số HV đã ở tiêu đề → dòng phụ chỉ "Chuyển lớp · từ {lớp cũ} · vào {tuần}" (mockup v41 A5). */
+  const laCl = nt?.loai === 'chuyen_lop';
+  const dau = dauViec({ lop: laCl ? null : lopDich ?? it.classCode, ngCanh: (laCl
+    ? [loaiChu, cacLop('lopCu') ? t('từ {lop}', { lop: cacLop('lopCu') }) : null, tuanVao.length === 1 ? t('vào {tuan}', { tuan: tuanLich(tuanVao[0], hn) }).replace(/ /g, '\u00a0') : null]
+    : [loaiChu, ngCanh]).filter(Boolean).join(' · ') || null });
 
   /* KC-1: ghép lên bản đang hiện (lần đổi đầu `ban` còn null — trước đây mất, được che bởi tải lại khi đổi thuộc tính). */
   const datKhoi = (k: KhoiGv) => setBan((cu) => { const goc = cu ?? data; return goc ? { ...goc, ...k } : goc; });
@@ -77,7 +81,9 @@ export function PanelNhanTin({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
     } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); if (e?.status === 409) reload(); } finally { setDang(false); }
   };
 
-  const tieuDe = t('Nhận thông tin');
+  /* PR-28 RC08 (một khái niệm một tên): tiêu đề = tên bước "Nhận thông tin" trong Tuyến + lớp + số HV (mockup v41 A5 / A6). */
+  const soLopDich = new Set((nt?.em ?? []).map((e) => e.lopMoi?.id).filter(Boolean)).size;
+  const tieuDe = laCl ? t('Nhận thông tin · {lop} · {n} HV', { lop: soLopDich > 1 ? t('{n} lớp', { n: soLopDich }) : lopDich ?? '', n: nt!.em.length }) : t('Nhận thông tin');
   if (error) return <KhungPanel tieuDe={tieuDe} dau={dau} onDong={onDong}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
   if (!g || !nt) return <KhungPanel tieuDe={tieuDe} dau={dau} onDong={onDong}><div className="pt-3"><Skeleton rows={6} /></div></KhungPanel>;
 
@@ -130,7 +136,7 @@ function BangEm({ em, hn }: { em: DongEm[]; hn: string }) {
     <div key={e.lenhId} role="row" className={`grid min-h-[52px] grid-cols-1 items-center gap-x-4 gap-y-1 border-t px-3.5 py-1.5 max-sm:py-2.5 ${LUOI_EM} ${e.trangThai === 'huy' || e.trangThai === 'roi' ? 'opacity-60' : ''}`} style={{ borderColor: 'var(--line)' }}>
       <span role="cell" className="grid min-w-0 gap-0.5">
         <Link to={duongHoSoHocVien(e.studentId)} className="ten-hv min-w-0 break-words font-semibold text-[color:var(--text)] no-underline hover:underline max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center">{e.ten}</Link>
-        {nhieuLopCu && <small className="text-[13px] text-dim">{t('từ {lop}', { lop: e.lopCu.code })}</small>}
+        {(e.ma || nhieuLopCu) && <small className="text-[13px] text-dim">{[e.ma, nhieuLopCu ? t('từ {lop}', { lop: e.lopCu.code }) : null].filter(Boolean).join(' · ')}</small>}
       </span>
       <span role="cell" className="text-[14px] tabular-nums max-sm:text-[13px]">
         {e.trangThai === 'huy' ? <span className="text-dim">{t('đã huỷ chuyển')}</span> : e.trangThai === 'roi' ? <span className="text-dim">{t('đã đổi lớp chuyển đến')}</span>
