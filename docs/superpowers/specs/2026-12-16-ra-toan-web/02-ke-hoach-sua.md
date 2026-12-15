@@ -318,6 +318,7 @@ Hiện trạng (PTA đọc code 17/12): mở dòng "Xử lý · {GV} yêu cầu"
 - [ ] Khối vi phạm của việc đã xong: thay câu rỗng bằng "Đã xử lý trong lần này": các vi phạm của lần đó (người ghi, ngày, nội dung), bậc + ghi chú + tệp. Dùng lại dòng vi phạm và `KhoiTuyen` sẵn có. Không thêm nút.
 - [ ] Còn vi phạm chờ mới (lần sau) thì giữ khối Chờ xử lý như cũ, nhưng tuyến và lần xử lý của việc đang xem vẫn là của lần đã xong.
 - [ ] Test: việc Xử lý đã xong → API panel trả tuyến `vi_pham:{measureId}` (không phải tuyến chung), danh sách vi phạm của lần đó. Bấm thử: GVCN, Head, BPXL mở lại việc đã xong; ảnh 1440 + 375 trước / sau gửi chủ SP.
+- [ ] **N238 — đồng bộ MỌI loại việc** (chủ SP 17/12: "tôi có nhắc sửa lâu rồi… đồng bộ thôi"): Task đầu là bảng ma trận `loại việc × đã xong` trên bản chép thật. Loại việc gồm: Xử lý vi phạm, Thực hiện xử lý, Head duyệt, Trao đổi với PH (mọi nguồn), Phối hợp SOS việc chính + việc con, Tình hình học tập, Chuyển lớp (khung + Bàn giao + Bàn giao môn), Case, PA, Kết quả PA, Meeting, Khai bậc, việc tay có việc con. Mỗi ô ghi: panel mở ra tuyến gì · có lùi về "Tạo việc · Máy → Thực hiện" không · nội dung đã làm còn không · câu rỗng vô nghĩa không. Sửa mọi ô hỏng ở gốc chung (khoá tuyến theo lần / lượt của việc, không theo "đang chờ"). Phép kiểm D6 tự động cho từng loại. Ma trận đưa vào mô tả PR.
 
 ---
 
