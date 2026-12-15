@@ -14,6 +14,7 @@ export async function runPrRa16Tests(t: any) {
   const tuyen: any = await import('../yThuc/tuyen.ts');
   const vx: any = await import('../phanTich/viecDaXong.ts');
   const baoPh: any = await import('../yThuc/baoPhTvv.ts');
+  const giao: any = await import('../worklist/giaoViec.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   console.log('\nPR-16 · Ý thức / Case: tuyến, nhãn, Thùng rác + N238');
 
@@ -102,5 +103,20 @@ export async function runPrRa16Tests(t: any) {
     xoaNho();
     const k = tuyen.tuyenCuaViec(P.coreTeacher, 'tra_lai', tl)?.khoa;
     assert(k === String(a), `tuyến trả lại: ${k} (lần lúc trả ${a}, lần mới ${b})`);
+  }));
+
+  check('B1 (K6-01) · tuyến "đang chờ xử lý" đếm đúng cụm "Chờ xử lý" của khối việc (vi phạm "Không xử lý" không vào bước GV ghi)', () => thu(() => {
+    const sid = emMoi();
+    const ids = [ghi(sid, 1), ghi(sid, 2), ghi(sid, 3), ghi(sid, 4)];
+    xoaNho();
+    /* Dữ liệu cũ trước N230 (có yêu cầu → "Không xử lý"): ghi thẳng cột — đường bấm đã bỏ. */
+    conn.prepare(`UPDATE violations SET yeu_cau_xu_ly = 1, khong_xu_ly_luc = ?, khong_xu_ly_boi = ?, khong_xu_ly_ly_do = 'Ghi trùng buổi, không tính', khong_xu_ly_vuot = 1 WHERE id = ?`)
+      .run(`${TODAY}T03:00:00.000Z`, P.coreTeacher.userId, ids[3]);
+    xoaNho();
+    const tx = tuyen.tuyenTheoKhoa(P.coreTeacher, { loai: 'vi_pham', khoa: `em${sid}` });
+    const g = (giao as any).xemGiaoViec(P.coreTeacher, 'xu_ly', sid);
+    assert(tx, 'không có tuyến chờ xử lý');
+    const n = Number(tx.buoc[0]?.ten?.match(/ghi (\d+) vi phạm/)?.[1]);
+    assert(n === 3 && g.viPham?.length === 3, `bước ghi: ${tx.buoc[0]?.ten} · khối việc: ${g.viPham?.length}`);
   }));
 }

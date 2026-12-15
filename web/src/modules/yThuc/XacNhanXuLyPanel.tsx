@@ -15,7 +15,7 @@ import { BoLocDoan, ErrorState, NutChon } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import {
   CHU_TOI_THIEU, KHAC_TOI_THIEU, MEASURE_KIND_LABEL, duongHoSoHocVien, addDaysIso, mondayOfDate, QUY_CHE_KHONG_XU_LY, bacDu, bacKhongNgat, luuRoiTiep, hanBaoPh, hanDuyetNgay, vaoLichSuTu, THANG, dsLoi, hanTheoNgay, kiemGhiRoKhac, ngay, nguoiThanhPayload, nguoiThieu, quyCheXuLy, type NguoiChon,
-  TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, laWl, chuTron,
+  TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, laWl, chuTron, laChoXuLy,
 } from '@shared/domain/index.ts';
 import { MuiTenGap } from './NhanViPham.tsx';
 import { DUONG_LAM_MOI_Y_THUC, duongYThucHv, lamMoiYThucTheo, type ViPhamV4, type XuLyView, type YThucHocVien } from './kieu.ts';
@@ -51,8 +51,7 @@ function quaHeadDuyet(tuyen: Tuyen | null | undefined, soNgay: number): Tuyen | 
 }
 
 /** N158: vi phạm thuộc cụm "Chờ xử lý" (chưa xử lý, chưa vào Lịch sử, không Dừng). */
-const CHO_XU_LY: ReadonlySet<string> = new Set(['moi', 'can_xu_ly', 'qua_han']);
-const laCho = (v: ViPhamV4) => !v.dung && CHO_XU_LY.has(v.trangThai);
+const laCho = (v: ViPhamV4) => laChoXuLy({ t: v.trangThai, dung: v.dung });   // K6-01: một hàm với tuyến + khối việc
 
 /** Đề xuất 9 (S4): một ngưỡng với máy chủ (`MO_TA_MIN` = `CHU_TOI_THIEU`, xuLy.ts). */
 const MO_TA_MIN = CHU_TOI_THIEU;

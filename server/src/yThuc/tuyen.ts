@@ -22,6 +22,7 @@ import { badRequest, notFound, nowIso } from '../util.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
 import { trangThaiYThuc } from './trangThai.ts';
+import { laChoXuLy } from '../../../shared/domain/index.ts';
 import type { BangYThucLop } from './board.ts';
 import { xemYThucHv } from './access.ts';
 import { CHI_NHANH_EM, LY_DO_HE_THONG } from './baoPhTvv.ts';
@@ -381,7 +382,7 @@ function dungChoXuLy(sids: number[], homNay: string): TuyenNoi[] {
   const tt = trangThaiYThuc(sids, homNay);
   const can = sids.filter((sid) => (tt.get(sid)?.soBatBuoc ?? 0) > 0);
   if (!can.length) return [];
-  const vIds = can.flatMap((sid) => { const em = tt.get(sid)!; return em.dsViPham.filter((v) => { const x = em.viPham.get(v.id)?.t; return x !== 'da_xu_ly' && x !== 'cho_duyet'; }).map((v) => v.id); });
+  const vIds = can.flatMap((sid) => { const em = tt.get(sid)!; return em.dsViPham.filter((v) => { const k = em.viPham.get(v.id); return !!k && laChoXuLy(k); }).map((v) => v.id); });   // K6-01: cùng cụm "Chờ xử lý" của panel
   const emR = db().prepare(`SELECT ${emCot()}, xl.phu_trach_id AS xl_pt, xpu.full_name AS xl_pt_ten, xl.han_chon AS xl_han FROM students s LEFT JOIN users tv ON tv.id = s.consultant_user_id
       LEFT JOIN viec_xu_ly xl ON xl.id = s.id AND xl.trang_thai = 'mo' LEFT JOIN users xpu ON xpu.id = xl.phu_trach_id WHERE s.id IN (SELECT value FROM json_each(?1))`)
     .all(JSON.stringify(can), homNay) as any[];
