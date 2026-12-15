@@ -9,7 +9,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { NHAN_VIEC_QUAN_LY, type XemTruocHangLoat } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
-import { chayHangLoat, hoanTacHangLoat } from './hangLoatEm.ts';
+import { chayHangLoat, hoanTacHangLoat, noiTen } from './hangLoatEm.ts';
 
 const LAM_MOI = ['/students', '/classes', '/hoc-vien-lop', '/cases', '/my-work', '/tong-quan', '/hoc-vien-lop/luu-tru'];
 const lamMoi = () => LAM_MOI.forEach((k) => invalidate(k));
@@ -92,11 +92,19 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, chiTamDung = false, on
       /* Một em Tạm dừng: đường riêng (TVV / CX có `student.edit_more` hoàn tác được); hàng loạt giữ quyền `cycle.edit`. */
       /* RKC-5b: quyết định chuyển lớp đã huỷ cùng lúc được trả lại; không trả được → toast nói lý do. */
       let canhBao: string | null = null;
+      /* PR-09 (B4-02): `chiCuaToi` — máy chủ chỉ đảo lần chính người bấm vừa làm; người khác đã đổi sau đó → báo, giữ việc của họ. */
       if (mot && !ketThuc) {
-        try { canhBao = (await api.post<{ canhBao?: string }>(`/students/${ids[0]}/hoan-tac-tam-dung`))?.canhBao ?? null; } catch (e: any) { lamMoi(); toast.push('error', e?.message ?? t('Mất kết nối')); return; }
+        try { canhBao = (await api.post<{ canhBao?: string }>(`/students/${ids[0]}/hoan-tac-tam-dung`, { chiCuaToi: true }))?.canhBao ?? null; } catch (e: any) { lamMoi(); toast.push('error', e?.message ?? t('Mất kết nối')); return; }
       } else {
-        const r = await hoanTacHangLoat(viec, ids);
-        if (r.failed.length) { lamMoi(); toast.push('error', r.failed[0].message); return; }
+        const r = await hoanTacHangLoat(viec, ids, { chiCuaToi: true });
+        if (r.failed.length) {
+          /* PR-09 (B4-03): báo theo tên đúng em không hoàn tác được — các em còn lại đã hoàn tác. */
+          lamMoi();
+          const loiEm = r.failed.map((f) => `${tenCua(f.studentId)}: ${dich(f.message)}`).join(' · ');
+          toast.push('error', r.ok.length ? `${t('Đã hoàn tác {n} HV', { n: r.ok.length })} · ${loiEm}` : loiEm);
+          if (r.ok.length) onDone();
+          return;
+        }
         canhBao = r.canhBao?.[0]?.message ?? null;
       }
       lamMoi();
@@ -109,13 +117,18 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, chiTamDung = false, on
     setBusy(true); setLoi(null);
     try {
       if (mot) {
-        const r = await api.post<{ thongBao?: string | null }>(`/students/${mot.id}/status`, { status: ketThuc ? 'finished' : 'inactive', date: ngay || undefined, reason: lyDo.trim() || undefined, ...(motXem.data?.huyLenh ? { huyLenh: true } : {}), ...(coOTaoViec ? { taoViec } : {}) });
-        lamMoi(); hoanTac([mot.id], tenCua(mot.id), r?.thongBao); onDone(); onClose();
+        const r = await api.post<{ thongBao?: string | null; khongDoi?: boolean }>(`/students/${mot.id}/status`, { status: ketThuc ? 'finished' : 'inactive', date: ngay || undefined, reason: lyDo.trim() || undefined, ...(motXem.data?.huyLenh ? { huyLenh: true } : {}), ...(coOTaoViec ? { taoViec } : {}) });
+        lamMoi();
+        /* PR-09 (B4-02): em đã ở trạng thái này từ trước (người khác vừa làm) → báo, KHÔNG Hoàn tác (sẽ đảo việc của người khác). */
+        if (r?.khongDoi) toast.push('info', `${tenCua(mot.id)}: ${dich(r.thongBao ?? '')}`); else hoanTac([mot.id], tenCua(mot.id), r?.thongBao);
+        onDone(); onClose();
         return;
       }
       const r = await chayHangLoat(viec, ds.map((e) => e.id).filter((id) => !boQua.some((b) => b.studentId === id)), { lyDo: lyDo.trim() || undefined, date: ngay || undefined, huyLenh: (nhieuXem?.tong.lenhHuy ?? 0) > 0 });
       const ten = tenCua;
       if (r.ok.length) { lamMoi(); hoanTac(r.ok, t('{n} HV', { n: r.ok.length })); onDone(); }
+      /* PR-09: em đã ở đích trước khi bấm — báo một dòng, rời hộp, không mời "Thử lại". */
+      if (r.khongDoi?.length) toast.push('info', `${noiTen(r.khongDoi.map((k) => ten(k.studentId)))}: ${dich(r.khongDoi[0].message)}`);
       if (!r.failed.length) { onClose(); return; }
       /* Lỗi một phần: em đã lưu rời hộp, em lỗi ở lại giữ lý do — "Thử lại n em" gửi đúng các em đó. */
       setDaLuu((cu) => [...cu, ...r.ok.map(ten)]);

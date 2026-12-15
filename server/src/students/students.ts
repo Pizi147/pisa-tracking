@@ -395,6 +395,8 @@ export function setStudentStatus(
 
 /** N224 ⑦: câu chặn chung của mọi đường Hoàn tác trạng thái (`quyenHoanTac`). */
 const LY_DO_HOAN_TAC = 'Chỉ người đã làm việc này hoặc nhóm xử lý Lưu trữ mới hoàn tác được.';
+/** PR-09 (B4-02): toast Hoàn tác (`chiCuaToi`) chỉ đảo lần CHÍNH người bấm vừa làm — việc cuối của người khác giữ nguyên. */
+const KHONG_PHAI_CUA_TOI = 'Không hoàn tác — người khác đã đổi trạng thái HV này sau lần bạn làm.';
 
 /** Nhật ký lần Kết thúc học GẦN NHẤT của em (`student.status` → finished): đúng id ghi danh / lộ trình / Case đã đóng. Em kết thúc từ trước PR-LUI-b thì không có → `null`. */
 type NhatKyKetThuc = {
@@ -659,7 +661,8 @@ export function coTheHoanTacKetThuc(p: Principal, studentId: number, nk: NhatKyK
   return quyenHoanTac(p, studentId, 'ket_thuc', { action: 'student.status', actor: nk?.actor ?? null, after: null }, () => (ids.length
     ? (db().prepare(`SELECT DISTINCT class_id FROM enrollments WHERE id IN (${ids.map(() => '?').join(',')})`).all(...ids) as { class_id: number }[]).map((l) => l.class_id) : []));
 }
-export function hoanTacKetThuc(p: Principal, studentId: number, o: { /** Kết thúc nối (`giuViec`) của Lộ trình mới: bỏ mốc của nó, không thêm mốc. */ boMoc?: boolean } = {}) {
+export function hoanTacKetThuc(p: Principal, studentId: number, o: { /** Kết thúc nối (`giuViec`) của Lộ trình mới: bỏ mốc của nó, không thêm mốc. */ boMoc?: boolean;
+  /** PR-09: toast Hoàn tác — chỉ lần Kết thúc của chính người bấm (nút Hoàn tác cố định không gửi: nhóm xử lý hoàn tác cả việc người khác). */ chiCuaToi?: boolean } = {}) {
   const conn = db();
   const s = conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId) as any;
   if (!s) throw notFound('Không tìm thấy học viên');
@@ -669,6 +672,7 @@ export function hoanTacKetThuc(p: Principal, studentId: number, o: { /** Kết t
   if (!coTheHoanTacKetThuc(p, studentId, nk)) throw forbidden(LY_DO_HOAN_TAC);
   /* OV-11d: Học lại rồi Hoàn tác Học lại (`rejoin_undo`) trả đúng trạng thái ngay sau Kết thúc học — vẫn hoàn tác được (Bước tiếp đổi lựa chọn). */
   if (s.status !== 'finished' || (cuoi?.action !== 'student.status' && cuoi?.action !== 'student.rejoin_undo') || !nk) throw conflict('Không còn hoàn tác được — học viên đã đổi trạng thái hoặc chuyển lớp sau lần Kết thúc học.');
+  if (o.chiCuaToi && nk.actor !== p.userId) throw conflict(KHONG_PHAI_CUA_TOI);
   return tx(() => {
     const date = demoToday();
     /* P7 (N11): về Tạm dừng → em vẫn ở Lưu trữ đúng ngày cũ (dữ liệu trước P7 chưa ghi → hôm nay); về đang học → ra khỏi Lưu trữ. */
@@ -689,7 +693,13 @@ export function hoanTacKetThuc(p: Principal, studentId: number, o: { /** Kết t
     /* N224 ⑦: về Tạm dừng → không mốc "Hoàn tác Kết thúc học" (mốc resume đóng sớm khoảng tạm dừng — `khoangTamDung`), gỡ mốc Kết thúc như Hoàn tác Tạm dừng. */
     if (!o.boMoc && !veTamDung) addJourney({ studentId, eventType: 'resume', eventDate: date, title: 'Hoàn tác Kết thúc học', detail: null, createdBy: p.userId });
     else if (nk.journeyId) conn.prepare(`DELETE FROM journey_events WHERE id = ? AND student_id = ? AND event_type = 'finish'`).run(nk.journeyId, studentId);
-    writeAudit({ actorUserId: p.userId, action: 'student.finish_undo', entityType: 'student', entityId: studentId, entityLabel: s.student_code,
+    /* PR-09 (B4-04): về Tạm dừng → nhật ký lần Kết thúc thành "đã hoàn tác" + ghi `student.finish_undo_td` (không phải việc trạng thái), như `hoanTacKetThucSangTamDung`
+       → lần Tạm dừng trước lại là việc cuối: người đã Tạm dừng vẫn Hoàn tác được. */
+    if (veTamDung) {
+      const r = conn.prepare(`SELECT id FROM audit_logs WHERE entity_type = 'student' AND entity_id = ? AND action = 'student.status' ORDER BY id DESC LIMIT 1`).get(studentId) as any;
+      if (r) conn.prepare(`UPDATE audit_logs SET action = 'student.status_hoan_tac' WHERE id = ?`).run(r.id);
+    }
+    writeAudit({ actorUserId: p.userId, action: veTamDung ? 'student.finish_undo_td' : 'student.finish_undo', entityType: 'student', entityId: studentId, entityLabel: s.student_code,
       before: { status: 'finished', finishedAt: s.finished_at, archivedAt: s.archived_at }, after: { status: nk.truocStatus, archivedAt: veTamDung ? nk.truocArchivedAt ?? date : null, caseMoLai: cs.moLai, caseBoQua: cs.boQua } });
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em đang học tại hạn đổi theo trạng thái
     return conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId);
@@ -727,13 +737,14 @@ export function ketThucSangTamDung(p: Principal, studentId: number, date: string
  * KHÔNG tính lại hạn Case / Ý thức (khác Quay lại học — hạn chưa từng dừng). Chỉ khi Tạm dừng vẫn là việc trạng thái CUỐI. Ai Tạm dừng được thì Hoàn tác được.
  * Lớp tự đóng vì lần dừng đó (em là người cuối) thì mở lại.
  */
-export function hoanTacTamDung(p: Principal, studentId: number) {
+export function hoanTacTamDung(p: Principal, studentId: number, o: { /** PR-09: toast Hoàn tác — chỉ lần Tạm dừng của chính người bấm. */ chiCuaToi?: boolean } = {}) {
   const conn = db();
   const s = conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId) as any;
   if (!s) throw notFound('Không tìm thấy học viên');
   const cuoi = viecTrangThaiCuoi(studentId);
   /* N224 ⑦: nhóm xử lý, hoặc chính người Tạm dừng (còn `student.edit`) — cùng hàm cờ nút Hoàn tác cố định. */
   if (!quyenHoanTac(p, studentId, 'tam_dung', cuoi ?? { action: '', actor: null, after: null }, () => [])) throw forbidden(LY_DO_HOAN_TAC);
+  if (o.chiCuaToi && cuoi?.actor !== p.userId) throw conflict(KHONG_PHAI_CUA_TOI);
   if (s.status === 'inactive' && cuoi?.action === 'student.status' && cuoi.after?.tuKetThuc) return hoanTacKetThucSangTamDung(p, s, cuoi);   // N224: TD ↔ KT có Hoàn tác
   if (s.status !== 'inactive' || cuoi?.action !== 'student.status' || cuoi.after?.status !== 'inactive' || cuoi.before?.status !== 'active' || !Array.isArray(cuoi.after?.ghiDanhDung)) {
     throw conflict('Không còn hoàn tác được — học viên đã đổi trạng thái sau lần Tạm dừng.');

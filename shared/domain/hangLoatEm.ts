@@ -57,4 +57,6 @@ export type KetQuaHangLoat = { ok: number[]; failed: { studentId: number; messag
   /** Q-RL2b: Xoá — id mục thùng rác của từng em đã xoá (Hoàn tác cả lô). */
   thungRac?: number[];
   /** RKC-5b: Hoàn tác Tạm dừng / Kết thúc học xong nhưng chưa trả lại được quyết định chuyển lớp — câu báo từng em. */
-  canhBao?: { studentId: number; message: string }[] };
+  canhBao?: { studentId: number; message: string }[];
+  /** PR-09 (B4-02, B4-12): em ĐÃ ở trạng thái đích trước khi bấm (người khác vừa làm) — không ghi gì, không Hoàn tác, không mời "Thử lại". */
+  khongDoi?: { studentId: number; message: string }[] };

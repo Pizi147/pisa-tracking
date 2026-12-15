@@ -1,5 +1,5 @@
 import { db } from '../db.ts';
-import { conflict, nowIso } from '../util.ts';
+import { conflict, loi, nowIso } from '../util.ts';
 import { LOAI_CUA_BANG, donViec } from '../worklist/giaoViec.ts';
 
 /**
@@ -110,7 +110,19 @@ const boQua = (bang: string, d: Dong | undefined): Dong | undefined => {
   for (const c of cot) delete x[c];
   return x;
 };
-const KHAC = (bang: string) => `Không hoàn tác được: đã có thay đổi sau thao tác này (${bang}) — sửa trực tiếp ở màn đó.`;
+/**
+ * PR-09 (B1-18, B4-10): câu 409 nói TÊN HV của dòng đã bị đổi — không lộ tên bảng dữ liệu. Tên tìm từ dòng chụp: `students.id` · `student_id` · `cycle_id` (lộ trình)
+ * · `attempt_id` (lượt). Một câu, chỉ khi chặn. Không tìm được → câu không tên.
+ */
+function KHAC(bang: string, d: Dong | undefined) {
+  const so = (k: string) => (d && typeof d[k] === 'number' ? d[k] : null);
+  const ten = d ? (db().prepare(`SELECT full_name AS t FROM students WHERE id = COALESCE(?1, (SELECT student_id FROM learning_cycles WHERE id = COALESCE(?2,
+      (SELECT cycle_id FROM assessment_attempts WHERE id = ?3))))`).get(bang === 'students' ? so('id') : so('student_id'), so('cycle_id'), so('attempt_id')) as { t: string } | undefined)?.t : undefined;
+  return ten ? loi(409, 'Không hoàn tác được: {ten} đã có thay đổi sau thao tác này — sửa trực tiếp ở màn đó.', { ten })
+    : loi(409, 'Không hoàn tác được: đã có thay đổi sau thao tác này — sửa trực tiếp ở màn đó.');
+}
+/** Dòng đủ cột để tìm tên: "trước" (sửa, xoá) đè bằng "sau" khi còn (thêm chỉ có rowid ở "trước"). */
+const dongDu = (m: Muc, i: number): Dong | undefined => (m.sau[i] && !m.sau[i].__mat ? { ...m.truoc[i], ...m.sau[i] } : m.truoc[i]);
 const giongNhau = (a: Dong | undefined, b: Dong) => !!a && JSON.stringify(a) === JSON.stringify(b);
 
 /** SQLite dùng lại rowid lớn nhất vừa xoá: dòng CHÍNH thao tác này tạo sau đó có thể nằm đúng rowid dòng đã xoá — đảo xoá dòng tạo trước rồi mới chèn lại,
@@ -127,17 +139,17 @@ export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
   const tao = rowidTao(muc);
   for (const m of muc) {
     const co = docTheoRowid(conn, m.bang, m.sau.map((s) => s.__r));
-    for (const s of m.sau) {
-      if (m.k === 'xoa') { if (co.has(s.__r) && !tao.has(`${m.bang}:${s.__r}`)) throw conflict(KHAC(m.bang)); continue; }   // dòng đã xoá: rowid phải còn trống
-      if (s.__mat) throw conflict(KHAC(m.bang));   // dòng đã mất ngay lúc chốt (không đảo được)
-      if (!giongNhau(boQua(m.bang, co.get(s.__r)), boQua(m.bang, s)!)) throw conflict(KHAC(m.bang));
+    for (const [i, s] of m.sau.entries()) {
+      if (m.k === 'xoa') { if (co.has(s.__r) && !tao.has(`${m.bang}:${s.__r}`)) throw KHAC(m.bang, dongDu(m, i)); continue; }   // dòng đã xoá: rowid phải còn trống
+      if (s.__mat) throw KHAC(m.bang, dongDu(m, i));   // dòng đã mất ngay lúc chốt (không đảo được)
+      if (!giongNhau(boQua(m.bang, co.get(s.__r)), boQua(m.bang, s)!)) throw KHAC(m.bang, dongDu(m, i));
     }
   }
   for (const m of [...muc].reverse()) {
     if (m.k === 'tao') {
       for (let i = 0; i < m.truoc.length; i += 500) {
         const lo = m.truoc.slice(i, i + 500).map((d) => d.__r);
-        if (conn.prepare(`DELETE FROM ${m.bang} WHERE rowid IN (${lo.map(() => '?').join(',')})`).run(...lo).changes !== lo.length) throw conflict(KHAC(m.bang));
+        if (conn.prepare(`DELETE FROM ${m.bang} WHERE rowid IN (${lo.map(() => '?').join(',')})`).run(...lo).changes !== lo.length) throw KHAC(m.bang, dongDu(m, i));
         /* GV-1 (rà PTA A): dòng VIỆC vừa xoá (Hoàn tác duyệt…) → dọn người theo dõi / lịch sử giao / hạn — id được dùng lại. */
         const loai = LOAI_CUA_BANG[m.bang];
         if (loai) donViec(loai, lo.map(Number));
@@ -156,7 +168,7 @@ export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
       if (JSON.stringify(d) === JSON.stringify(m.sau[i])) continue;
       const cot = Object.keys(d).filter((c) => c !== '__r');
       if (!conn.prepare(`UPDATE ${m.bang} SET ${cot.map((c) => `${c} = ?`).join(', ')} WHERE rowid = ?`).run(...cot.map((c) => d[c]), d.__r).changes) {
-        throw conflict(KHAC(m.bang));
+        throw KHAC(m.bang, d);
       }
     }
   }

@@ -9,9 +9,10 @@ import { ErrorState, NutChon, Skeleton, Th } from '../../ui/ui.tsx';
 import { NutMon } from '../../ui/NutMon.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
-import { HIEN_PH, KCK, chuMon, LIEN_HE_TOI_DA, NHAN_LIEN_HE, QUAN_HE_GOI_Y, TRUONG_LIEN_HE, chiaLoSuaCaLop, chuTargetKck, chuanOTarget, tachKck, fmtBand, bandWriting, type KyThi, type VanDeNhap } from '@shared/domain/index.ts';
+import { HIEN_PH, KCK, chuMon, LIEN_HE_TOI_DA, NHAN_LIEN_HE, QUAN_HE_GOI_Y, TRUONG_LIEN_HE, chiaLoSuaCaLop, ROI_LOP_SUA_CA_LOP, chuTargetKck, chuanOTarget, tachKck, fmtBand, bandWriting, type KyThi, type VanDeNhap } from '@shared/domain/index.ts';
 import { ChonNguoi, type NguoiTrongDs } from '../../ui/PeoplePicker.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
+import { noiTen } from './hangLoatEm.ts';
 
 type Cot = 'fullName' | 'dob' | 'email' | 'consultantUserId' | 'phone' | 'parentName' | 'parentRelation' | 'parentPhone' | 'startWeek' | 'examDate' | 'target' | 'baseline' | 'monDangKy' | 'dvL' | 'dvR' | 'dvW1' | 'dvW2' | 'dvW' | 'dvS' | 'dvGrammar';
 type DongGoc = {
@@ -160,6 +161,8 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
   const soLoi = xem ? xem.rows.reduce((n, x) => n + x.issues.filter((i) => i.muc === 'loi').length, 0) : 0;
   /* RA-LUONG-15 (lô lỗi một phần): em có ô lỗi ở lại lưới để sửa, các em khác vẫn lưu được — một ô lỗi không chặn cả bảng. */
   const emLoi = new Set((xem?.rows ?? []).filter((x) => x.issues.some((i) => i.muc === 'loi')).map((x) => x.studentId));
+  /* PR-09 (B4-06): em không còn học lớp (người khác vừa Tạm dừng / chuyển lớp) — không sửa được ở lưới, sau khi lưu dòng biến mất → báo theo tên. */
+  const roiLop = (xem?.rows ?? []).filter((x) => x.issues.some((i) => i.message === ROI_LOP_SUA_CA_LOP)).map((x) => x.studentId);
   const guiDuoc = payload.filter((r) => !emLoi.has(r.studentId));
   const loiLyDo = doiTarget && !lyDo.trim() ? t('Ghi lý do đổi Target.') : null;   // T7 (PR-MTa): không tối thiểu ký tự
   const loiForm = loiLyDo ? [{ khoa: 'ly-do-target', nhan: t('Lý do đổi Target'), lyDo: loiLyDo }] : [];
@@ -188,18 +191,22 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
       return [r.studentId, o];
     }));
     const daGhi: (Record<string, unknown> & { studentId: number })[] = [];
+    /* PR-09 (B4-06): em rời lớp — xem trước đã thấy (không gửi) hoặc rời sau xem trước (máy chủ bỏ qua) — báo theo tên. */
+    const boQua: { studentId: number; ten: string }[] = roiLop.map((sid) => ({ studentId: sid, ten: goc.get(sid)?.fullName ?? '' }));
     setTienDo({ xong, tong: guiDuoc.length });
     try {
       for (const [i, rows] of lo.entries()) {
-        const r = await api.post<{ daSua: number }>(`/classes/${classId}/sua-ca-lop`, {
+        const r = await api.post<{ daSua: number; boQua?: { studentId: number; ten: string }[] }>(`/classes/${classId}/sua-ca-lop`, {
           rows, lyDoTarget: doiTarget ? lyDo.trim() : undefined, idempotencyKey: `${khoa.current}-${i}`,
         });
-        daGhi.push(...rows.map((x) => truoc.get(x.studentId)!));
+        boQua.push(...(r.boQua ?? []));
+        const ghiRows = rows.filter((x) => !r.boQua?.some((b) => b.studentId === x.studentId));
+        daGhi.push(...ghiRows.map((x) => truoc.get(x.studentId)!));
         daSua += r.daSua;
-        xong += rows.length;
+        xong += ghiRows.length;
         setTienDo({ xong, tong: guiDuoc.length });
         /* Lô này đã ghi: giá trị vừa gửi thành gốc mới → ô thôi tô nhấn (ô gõ thêm trong lúc lưu vẫn còn là "đã sửa"). */
-        const ghi = new Map(rows.map(({ studentId, ...o }) => [studentId, Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v == null ? '' : String(v)]))]));
+        const ghi = new Map(ghiRows.map(({ studentId, ...o }) => [studentId, Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v == null ? '' : String(v)]))]));
         setLuuRoi((m) => ({ ...m, ...Object.fromEntries([...ghi].map(([sid, o]) => [sid, { ...m[sid], ...o }])) }));
         setSua((m) => Object.fromEntries(Object.entries(m).map(([sid, o]) => [sid, ghi.has(Number(sid))
           ? Object.fromEntries(Object.entries(o).filter(([k, v]) => ghi.get(Number(sid))![k] === undefined || chuan(k as Cot, v!) !== ghi.get(Number(sid))![k]))
@@ -218,8 +225,13 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
         } catch (e: any) { onDone(); toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
       }, { key });
       onDone();
-      if (emLoi.size) { khoa.current = moiKhoa(); setLuuDo({ cau: t('Đã lưu {ok} HV · {loi} HV chưa lưu', { ok: xong, loi: emLoi.size }), lyDo: t('{n} ô cần sửa', { n: soLoi }) }); }
-      else onClose();
+      if (boQua.length) toast.push('error', `${noiTen(boQua.map((b) => b.ten))}: ${dich(ROI_LOP_SUA_CA_LOP)}`);
+      /* Em rời lớp không còn ở lưới (tải lại) — chỉ em có ô cần sửa giữ panel mở. */
+      const conSua = emLoi.size - roiLop.length;
+      if (conSua) {
+        khoa.current = moiKhoa();
+        setLuuDo({ cau: t('Đã lưu {ok} HV · {loi} HV chưa lưu', { ok: xong, loi: conSua }), lyDo: t('{n} ô cần sửa', { n: soLoi - roiLop.length }) });
+      } else onClose();
     } catch (e: any) {
       /* Dừng ở lô lỗi; em chưa lưu giữ nguyên để bấm Lưu lại (khoá mới = lần lưu mới). Chưa lưu em nào → báo như cũ. */
       khoa.current = moiKhoa();

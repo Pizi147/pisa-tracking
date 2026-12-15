@@ -8,7 +8,7 @@ import { LO_HANG_LOAT_EM, LO_XOA_EM, VIEC_NGUOC, chiaLo, type KetQuaHangLoat, ty
  * ponytail: lô đang bay mà mất mạng có thể đã ghi xong dù web nhận lỗi — Thử lại gặp học viên "Đã …" thì máy chủ báo lý do ngắn (an toàn, không ghi lại); thêm khoá chống gửi trùng nếu cần nói gọn hơn.
  */
 export async function chayHangLoat(
-  viec: ViecHangLoat, ids: number[], o: { lyDo?: string; date?: string; moLaiLop?: boolean; lopMoiId?: number; xacNhan?: string; huyLenh?: boolean }, onTienDo?: (xong: number, tong: number) => void,
+  viec: ViecHangLoat, ids: number[], o: { lyDo?: string; date?: string; moLaiLop?: boolean; lopMoiId?: number; xacNhan?: string; huyLenh?: boolean; chiCuaToi?: boolean }, onTienDo?: (xong: number, tong: number) => void,
 ): Promise<KetQuaHangLoat> {
   const kq: KetQuaHangLoat = { ok: [], failed: [] };
   const lo = chiaLo(ids, viec === 'xoa' ? LO_XOA_EM : LO_HANG_LOAT_EM);
@@ -16,12 +16,15 @@ export async function chayHangLoat(
     onTienDo?.(kq.ok.length + kq.failed.length, ids.length);
     try {
       const r = await api.post<KetQuaHangLoat>('/hang-loat-hoc-vien', {
-        viec, studentIds: lo[i], lyDo: o.lyDo || undefined, date: o.date || undefined, moLaiLop: o.moLaiLop === true, lopMoiId: o.lopMoiId, xacNhan: o.xacNhan, ...(o.huyLenh ? { huyLenh: true } : {}),
+        viec, studentIds: lo[i], lyDo: o.lyDo || undefined, date: o.date || undefined, moLaiLop: o.moLaiLop === true, lopMoiId: o.lopMoiId, xacNhan: o.xacNhan, ...(o.huyLenh ? { huyLenh: true } : {}), ...(o.chiCuaToi ? { chiCuaToi: true } : {}),
       });
       kq.ok.push(...r.ok); kq.failed.push(...r.failed);
       if (r.thungRac?.length) (kq.thungRac ??= []).push(...r.thungRac);   // Q-RL2b: Xoá — id thùng rác từng em đã xoá
       if (r.canhBao?.length) (kq.canhBao ??= []).push(...r.canhBao);
+      if (r.khongDoi?.length) (kq.khongDoi ??= []).push(...r.khongDoi);   // PR-09: em đã ở đích trước khi bấm
     } catch (e: any) {
+      /* PR-09 (B4-12): Xoá gửi từng em — em vừa bị người khác xoá → 404 của riêng em đó: "không đổi", các em sau vẫn gửi (trước: cả lô còn lại thành "chưa xoá"). */
+      if (viec === 'xoa' && e?.status === 404 && lo[i].length === 1) { (kq.khongDoi ??= []).push({ studentId: lo[i][0], message: e.message }); continue; }
       for (const sid of lo.slice(i).flat()) kq.failed.push({ studentId: sid, message: e.message });
       break;
     }
@@ -33,9 +36,10 @@ export async function chayHangLoat(
  * Hoàn tác = làm việc NGƯỢC cho đúng các học viên đã làm được: Kết thúc học → `hoan-tac-ket-thuc` (mở lại đúng Case / PA đã đóng), Học lại → `hoan-tac-hoc-lai`
  * (gỡ ghi danh / lộ trình mới; có dữ liệu thì máy chủ từ chối kèm câu rõ), lưu trữ ↔ bỏ lưu trữ, huỷ ↔ khôi phục chuyển lớp.
  * Xoá không đi đường này: Hoàn tác = khôi phục thùng rác (`hoanTacXoaLo`, Q-RL2b).
+ * PR-09 (B4-02): toast Hoàn tác gửi `chiCuaToi` — máy chủ chỉ đảo lần chính người bấm làm (nút Hoàn tác cố định không gửi).
  */
-export async function hoanTacHangLoat(viec: Exclude<ViecHangLoat, 'xoa'>, ids: number[]): Promise<KetQuaHangLoat> {
-  return chayHangLoat(VIEC_NGUOC[viec], ids, {});
+export async function hoanTacHangLoat(viec: Exclude<ViecHangLoat, 'xoa'>, ids: number[], o: { chiCuaToi?: boolean } = {}): Promise<KetQuaHangLoat> {
+  return chayHangLoat(VIEC_NGUOC[viec], ids, o);
 }
 
 export type LoaiHoanTac = 'tam_dung' | 'ket_thuc' | 'quay_lai';
@@ -58,3 +62,6 @@ export async function hoanTacTrangThai(id: number, loai: LoaiHoanTac): Promise<s
   for (const k of ['/students', '/hoc-vien-lop', '/classes', '/my-work']) invalidate(k);
   return canhBao;
 }
+
+/** PR-09: tên trong một dòng toast — tối đa 2 tên rồi "+n HV khác" (lô lớn không tràn hộp). */
+export const noiTen = (ds: string[]): string => (ds.length > 2 ? `${ds.slice(0, 2).join(', ')} +${t('{n} HV khác', { n: ds.length - 2 })}` : ds.join(', '));

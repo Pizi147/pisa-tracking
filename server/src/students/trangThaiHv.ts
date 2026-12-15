@@ -129,6 +129,9 @@ function dungGiuaChung(studentId: number): { lop: number; ten: string; tvv: numb
   return r && !r.da_thi && r.ls !== 'finished' ? { lop: r.lop, ten: r.ten, tvv: r.tvv ?? null } : null;
 }
 
+/** PR-09: em đã ở trạng thái đích trước khi bấm — một em (`doiTrangThai`) và hàng loạt (`khongDoi`) cùng câu. */
+export const KHONG_DOI = 'Đã ở trạng thái này từ trước — không đổi gì.';
+
 /** Câu báo sau khi lưu, đọc trạng thái THẬT của em. Web hiện đúng câu này. */
 export function thongBaoTrangThai(s: { status: string; archived_at: string | null } | null | undefined): string | null {
   if (!s) return null;
@@ -144,6 +147,11 @@ export function thongBaoTrangThai(s: { status: string; archived_at: string | nul
 export function doiTrangThai(p: Principal, studentId: number, b: { status: 'active' | 'inactive' | 'finished'; date?: string; reason?: string; endKind?: any; huyLenh?: boolean; taoViec?: unknown }) {
   /* K11-02: ngoài phạm vi → 403 TRƯỚC câu chặn quyết định (không lộ); cùng cổng hộp xem trước. Người đổi được (`quyenTrangThai`) không hỏi thêm. */
   if (!quyenTrangThai(p, studentId)) require_(p, PERMISSIONS.STUDENT_VIEW, { studentId }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
+  /* PR-09 (B4-02): em ĐÃ ở trạng thái đích (người khác vừa làm · Thử lại) → không ghi, không chuông, `khongDoi` để web không mời Hoàn tác (sẽ đảo việc người khác).
+     `setStudentStatus` vẫn chạy để kiểm quyền + ngày như mọi lần lưu (cùng trạng thái → trả em, không ghi). */
+  if ((db().prepare('SELECT status FROM students WHERE id = ?').get(studentId) as any)?.status === b.status) {
+    return { ...(setStudentStatus(p, studentId, b.status, b.date ?? demoToday(), b.reason) as any), khongDoi: true, thongBao: KHONG_DOI };
+  }
   const l = b.status !== 'active' ? lenhChoCua(studentId) : null;
   const chan = l ? chanLenh(p, l) : null;
   if (chan) throw l && khoaLenhNguoiKhac(p, l) ? forbidden(chan) : badRequest(chan);   // kiểm TRƯỚC khi ghi, cùng câu với hộp xem trước
