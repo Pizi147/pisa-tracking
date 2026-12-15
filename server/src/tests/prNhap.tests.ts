@@ -80,7 +80,7 @@ export async function runPrNhapTests(t: YThucTestKit) {
   const { demoToday } = await import('../demoConfig.ts');
   const ft = t.classId('MB FT 101');
   const thuong = (conn.prepare(`SELECT c.id FROM classes c JOIN programmes pg ON pg.code = c.programme_code
-                                 WHERE pg.scoring_mode = 'ratio' AND c.start_date IS NOT NULL LIMIT 1`).get() as any).id;
+                                 WHERE pg.scoring_mode = 'ratio' AND c.start_date IS NOT NULL AND c.status != 'finished' LIMIT 1`).get() as any).id;
 
   check('NHAP (3) · parsePaste nhận cột theo tiêu đề, thứ tự đảo vẫn đúng', () => {
     const r = intake.parsePaste('Email\tHọ và tên\tNgày sinh\na@b.vn\tAn\t31/02/2010');
@@ -230,7 +230,10 @@ export async function runPrNhapTests(t: YThucTestKit) {
     assert(pvt.rows[0].issues.every((i: any) => i.muc === 'luu_y') && pvt.rows[0].issues.some((i: any) => i.field === 'daThiToiMt'),
       JSON.stringify(pvt.rows[0].issues));
     intake.commitIntake(P.admin, { classId: thuong, rows: [th], idempotencyKey: 'nhap-7-thuong' });
-    assert(luotCua('Nhập Lớp Thường MT').length === 0, 'lớp thường không có lượt MT');
+    /* Lớp đang chạy sinh lượt Progress / Final như thường; chỉ không có lượt MT (mock). */
+    const mt = conn.prepare(`SELECT COUNT(*) AS n FROM assessment_attempts a JOIN students s ON s.id = a.student_id
+      WHERE s.full_name = ? AND a.kind = 'mock' AND a.status <> 'cancelled'`).get('Nhập Lớp Thường MT') as any;
+    assert(mt.n === 0, 'lớp thường không có lượt MT');
   });
 
   check('NHAP (7) · N47: bỏ trống tuần → tuần này (lớp đã chạy, không báo MT cũ); chọn tuần khai giảng → xem trước báo MT lịch sử như cũ', () => {

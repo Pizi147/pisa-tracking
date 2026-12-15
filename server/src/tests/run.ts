@@ -168,6 +168,8 @@ const imLang = () => NHOM !== 1 && !trongTep;
 
 /* SỔ NGHĨA VỤ: phép kiểm thấy lỗi ghi sổ (bản thật chỉ ghi log để không hỏng thao tác). */
 process.env.PISA_SO_NEM = '1';
+/* K11-06: DB phép kiểm dựng bằng `runSeed()` (không qua `npm run seed`, không có dấu `du_lieu_demo`) — bật rõ đường demo; phép kiểm nào cần tắt thì tự xoá cờ. */
+process.env.VAO_NHANH ??= '1';
 process.env.PISA_DB = SO_NHOM > 1
   ? path.join(ROOT, 'data', `nhom-${NHOM}`, 'test.sqlite')
   : path.join(ROOT, 'data', 'test.sqlite');
@@ -1638,7 +1640,7 @@ check('[12.1] Lớp là quyết định của cả lô, cột "Lớp" trong file
 check('[12.1] Lớp Normal: nhận L R W S + Grammar đầu vào (N195 — cùng ô với FT); Target nhận (chủ sản phẩm 04/10, PR-NT)', () => {
   const normal = conn
     .prepare(`SELECT c.id FROM classes c JOIN programmes pg ON pg.code = c.programme_code
-               WHERE pg.scoring_mode = 'ratio' LIMIT 1`)
+               WHERE pg.scoring_mode = 'ratio' AND c.status != 'finished' LIMIT 1`)   /* K4-10: lớp đã kết thúc → 409 */
     .get() as any;
   assert(normal, 'Bộ demo thiếu lớp Normal');
   const pv = intake.previewIntake(P.admin, {
@@ -9425,6 +9427,9 @@ await runPrOv13qTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P,
 // ==================================================================== OV-13f (ẩn mã HV + Email là định danh, không trùng — qua HTTP)
 const { runPrOv13fTests } = bocTep('prOv13f', await import('./prOv13f.tests.ts'));
 await runPrOv13fTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+/* PR-01 (rà toàn web 16/12, N237): soát trùng theo phạm vi (K4-01 P0) · lớp đã kết thúc 409 · đổi trạng thái / theo dõi tuyến / Vào nhanh. */
+const { runPrRa01QuyenTests } = bocTep('prRa01Quyen', await import('./prRa01Quyen.tests.ts'));
+await runPrRa01QuyenTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 // ==================================================================== VN-1 (rà OV-13f: Target bước 0,5 mọi đường, email ở Xoá HV, đổi email cho nhau)
 const { runPrVn1Tests } = bocTep('prVn1', await import('./prVn1.tests.ts'));
 await runPrVn1Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
