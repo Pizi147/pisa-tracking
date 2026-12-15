@@ -10357,6 +10357,9 @@ await runPrPr06SauThiTests({ check, assert, conn, P, TODAY, addDays } as any);
 /* N235 (chủ SP 16/12, PR-D): chuông — số mới từ lần mở chuông, 3 tab, đánh dấu. */
 const { runPrN235Tests } = bocTep('prN235', await import('./prN235.tests.ts'));
 await runPrN235Tests({ check, assert, conn } as any);
+/* PR-13 (rà toàn web 16/12): GV chưa có lớp vẫn có Công việc + ô tìm. */
+const { runPrGvChuaLopTests } = bocTep('prGvChuaLop', await import('./prGvChuaLop.tests.ts'));
+await runPrGvChuaLopTests({ check, assert, conn, P, TODAY, addDays } as any);
 /* N234 PR-C (chủ SP 16/12, mockup v40-b): Admin theo dõi Báo cáo PH — dòng gom đợt, chi tiết lớp, tin sáng. */
 const { runPrN234Tests } = bocTep('prN234', await import('./prN234.tests.ts'));
 await runPrN234Tests({ check, assert, conn, P, TODAY, classId } as any);

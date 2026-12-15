@@ -612,7 +612,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
               <Empty title={t('Chưa có học viên nào của bạn')}
                 action={<button type="button" className="btn btn-sm" onClick={() => setParam({ tvv: 'tat-ca', ...(pv?.dangDung === 'cua-toi' ? { phamVi: null } : {}) })}>{t('Xem tất cả')}</button>} />
             ) : data.scopeEmpty || nhomLop.length === 0 ? (
-              <Empty title={data.scopeEmpty ? t('Bạn chưa được cấp phạm vi nào') : q.trim() ? t('Không có học viên nào khớp “{q}”', { q: q.trim() }) : t('Không có học viên nào khớp')}
+              <Empty title={data.scopeEmpty ? (session?.roles?.includes('teacher') ? t('Chưa được phân công lớp nào') : t('Bạn chưa được cấp phạm vi nào')) : q.trim() ? t('Không có học viên nào khớp “{q}”', { q: q.trim() }) : t('Không có học viên nào khớp')}
                 action={dangLoc ? (
                   /* XM-1 (PTA 03/11, mockup khu F): đường đi tiếp — chỉ đổi bộ lọc trên URL, cùng đường danh sách. "Mọi chi nhánh" chỉ khi vai có mục đó. */
                   <span className="flex flex-wrap justify-center gap-2">

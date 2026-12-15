@@ -25,18 +25,19 @@ export function navOf(p: Principal): NavQuyen {
   const board = canSeeBoard(boVaiCx(p));
   /* PR-OV2a: Test và Công việc có quyền vào riêng — TVV, CX xem điểm / Case trong hồ sơ (`attempt.view`) mà không có hai khu này. */
   const test = attempt && (coPhamVi(PERMISSIONS.TEST_VIEW) || gvS(PERMISSIONS.TEST_VIEW));
-  const viec = coPhamVi(PERMISSIONS.WORK_VIEW) || gvS(PERMISSIONS.WORK_VIEW);
-  const support = viec && attempt;
+  /* PR-13 (K9-01 / K1-25): GV chưa có lớp → phạm vi lớp rỗng nhưng vẫn được giao việc (N59): Công việc đi cùng cổng máy chủ (`can` anyScope), không đòi có lớp. */
+  const viec = can(p, PERMISSIONS.WORK_VIEW, { anyScope: true });
+  const support = viec && (attempt || p.roleKeys.includes('teacher'));
   const chamDiem = phamViXemViec(p) === 'cham-diem';
   const analysis = coPhamVi(PERMISSIONS.ANALYSIS_VIEW);
   /* N218: BPXL có mục Phân tích nhưng CHỈ tab Test + SOS (`chiTestSos`); `analysis` ở trên giữ nguyên cho Tổng quan / trang đầu. */
   const chiTestSos = !analysis && xemTestSos(p) !== p;
   const hvCuaToi = p.roleKeys.includes('consultant') && !laVaiQuanLy(p.roleKeys);
   const tutor = coPhamVi(PERMISSIONS.TUTOR_VIEW);
-  const students = coPhamVi(PERMISSIONS.STUDENT_VIEW);
+  const students = can(p, PERMISSIONS.STUDENT_VIEW, { anyScope: true });   // PR-13: GV chưa có lớp vẫn có ô tìm (kết quả rỗng)
   /* UI-CV-TVV (03 mục 3 "CẦN QUYỀN" 1, C05): TVV có Công việc — CHỈ việc của chính mình (`/my-work` lọc `NHOM_VIEC_TVV`), không Chấm điểm / Case / duyệt. */
   const viecTvv = !viec && p.roleKeys.includes('consultant');
-  const work = (viec && (attempt || board || meeting)) || viecTvv;
+  const work = support || (viec && (board || meeting)) || viecTvv;
   const overview = !(work && (!analysis || hvCuaToi)) && !(tutor && !analysis && !work && !students);
   /* BPXL-1 (N57): Chuyên viên Xếp lịch (không kèm vai GV, không Tổng quan) — trang đầu Kế hoạch Test, menu Test · Học viên & Lớp · Công việc. */
   const trangDauTest = !overview && plan && test && p.roleKeys.includes('scheduler') && !p.roleKeys.includes('teacher');
