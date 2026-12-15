@@ -35,8 +35,9 @@ function phamVi(p: Principal, cn: number | null): number[] {
 /* Trạng thái như `trangThai`: xong ≤ hạn hoặc hạn gốc trước mốc W4 OCT → đúng; xong sau → muộn; chưa xong, hôm nay > hạn → chưa (quá hạn). `?1` = hôm nay · `?2` = mốc. */
 const TT_SQL = `CASE WHEN n.xong_luc IS NOT NULL THEN CASE WHEN n.xong_luc <= n.han OR (?2 <> '' AND substr(COALESCE(n.tuan, n.han_goc, n.han), 1, 10) < ?2) THEN 'dung' ELSE 'muon' END
   WHEN ?1 > n.han THEN 'chua' ELSE 'toi' END`;
-/** Dòng đang tính của các chi nhánh: hạn trong khung, HOẶC chưa xong đã qua hạn (Đang quá hạn hôm nay, không theo khung — N81 (3)). Theo chỉ mục (chi_nhanh, han). */
-const DK_SQL = `n.khong_tinh IS NULL AND n.chi_nhanh IN (SELECT value FROM json_each(?3)) AND (n.han BETWEEN ?4 AND ?5 OR (n.xong_luc IS NULL AND n.han < ?1))`;
+/** Dòng đang tính của các chi nhánh: hạn trong khung, HOẶC chưa xong đã qua hạn TỪ TRƯỚC khung (nợ cũ không biến mất — N81 (3), N234 mục 5).
+ *  K7-02 (PR-17): việc hạn SAU khung không vào khung quá khứ (`han < MIN(hôm nay, đầu khung)`). Theo chỉ mục (chi_nhanh, han). */
+const DK_SQL = `n.khong_tinh IS NULL AND n.chi_nhanh IN (SELECT value FROM json_each(?3)) AND (n.han BETWEEN ?4 AND ?5 OR (n.xong_luc IS NULL AND n.han < MIN(?1, ?4)))`;
 
 /** Bảng: mỗi người một dòng, số thô mỗi vai; hàng Chưa có người giữ. ≤ 3 câu (+ `lamMoiViec` khi sổ việc cũ). */
 export function bangVanHanh(p: Principal, f: LocVh): BangVanHanhKq {

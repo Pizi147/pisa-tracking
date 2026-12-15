@@ -101,3 +101,5 @@ export type DongViecHan = {
   /** Hạn gốc khi đã đặt lại hạn (khác `han`) · phân công nhập sau hạn · bài S chéo chung chưa ai nhận · tên chi nhánh (xem tổng mọi chi nhánh). */
   hanGoc?: string | null; pcNhapSau?: boolean; sChung?: boolean; chiNhanh?: string | null;
 };
+/** K7-22: dòng việc GỌN của `/phan-tich/giao-vien/danh-sach` (panel Chưa làm + sheet Danh sách) — bỏ trường hai nơi đó không đọc. */
+export type DongViecGon = Omit<DongViecHan, 'mo' | 'dung' | 'href' | 'hanGoc' | 'pcNhapSau'>;

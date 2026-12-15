@@ -14,13 +14,28 @@ export type CotSo = {
 
 const CAN = { trai: 'text-left', giua: 'text-center', phai: 'text-right' } as const;
 
-export function BangSoPanel<T>({ ten, cot, hang, khoa, o, nhom }: {
+/* NH9: cột cuối SÁT MÉP PHẢI (không để khoảng trống giữa số cuối và mép panel). */
+const canCua = (cot: readonly CotSo[], c: CotSo, i: number) => c.can ?? (i === 0 ? 'trai' : i === cot.length - 1 ? 'phai' : 'giua');
+
+/** Một hàng dữ liệu của bảng (dùng lại khi nơi gọi tự dựng `<tbody>` — nhóm nạp lười của Bảng vận hành). `vien` = kẻ trên. */
+export function HangSo<T>({ cot, h, o, vien }: { cot: readonly CotSo[]; h: T; o: (h: T, c: CotSo) => ReactNode; vien: boolean }) {
+  return (
+    <tr className={`[&>td]:h-12 ${vien ? '[&>td]:border-t' : ''}`} style={{ borderColor: 'var(--line)' }}>
+      {cot.map((c, i) => (
+        <td key={c.key} style={{ ...(c.nen ? { background: 'var(--accent-soft)' } : null), borderColor: 'var(--line)' }}
+          className={`py-1 text-[14px] leading-snug tabular-nums ${CAN[canCua(cot, c, i)]} ${i === 0 ? 'pl-5 max-sm:pl-4' : 'px-1'} ${i === cot.length - 1 && canCua(cot, c, i) === 'phai' ? 'pr-5 max-sm:pr-4' : ''}`}>{o(h, c)}</td>
+      ))}
+    </tr>
+  );
+}
+
+export function BangSoPanel<T>({ ten, cot, hang, khoa, o, nhom, than }: {
   ten: string; cot: readonly CotSo[]; hang: readonly T[]; khoa: (h: T) => string | number; o: (h: T, c: CotSo) => ReactNode;
   /** Bảng vận hành (mockup v32 `.bs tr.nhom`): dòng tên nhóm 36 px nền nhạt TRƯỚC hàng này (vd vai "GVCN 5"); null = không mở nhóm. */
   nhom?: (h: T, i: number) => ReactNode;
+  /** Thân bảng nơi gọi tự dựng (các `<tbody>`, dùng `HangSo`) thay cho `hang` — K7-21 nhóm nạp khi mở. */
+  than?: ReactNode;
 }) {
-  /* NH9: cột cuối SÁT MÉP PHẢI (không để khoảng trống giữa số cuối và mép panel). */
-  const canCua = (c: CotSo, i: number) => c.can ?? (i === 0 ? 'trai' : i === cot.length - 1 ? 'phai' : 'giua');
   return (
     <div className="table-scroll">
       <table className="w-full" style={{ tableLayout: 'fixed' }} aria-label={ten}>
@@ -29,24 +44,19 @@ export function BangSoPanel<T>({ ten, cot, hang, khoa, o, nhom }: {
           <tr>
             {cot.map((c, i) => (
               <th key={c.key} scope="col" aria-label={c.ten} style={c.nen ? { background: 'var(--accent-soft)' } : undefined}
-                className={`whitespace-nowrap border-b py-2.5 text-[12px] font-medium text-[color:var(--text-faint)] ${CAN[canCua(c, i)]} ${i === 0 ? 'pl-5 max-sm:pl-4' : 'px-1'} ${i === cot.length - 1 && canCua(c, i) === 'phai' ? 'pr-5 max-sm:pr-4' : ''}`}
+                className={`whitespace-nowrap border-b py-2.5 text-[12px] font-medium text-[color:var(--text-faint)] ${CAN[canCua(cot, c, i)]} ${i === 0 ? 'pl-5 max-sm:pl-4' : 'px-1'} ${i === cot.length - 1 && canCua(cot, c, i) === 'phai' ? 'pr-5 max-sm:pr-4' : ''}`}
                 data-so-cot={c.key}>{c.nhan}</th>
             ))}
           </tr>
         </thead>
-        <tbody>
+        {than ?? <tbody>
           {hang.map((h, hi) => { const n = nhom?.(h, hi); return (
             <Fragment key={khoa(h)}>
             {n != null && <tr><td colSpan={cot.length} className="h-9 pl-5 text-[13px] font-semibold text-[color:var(--text)] max-sm:pl-4" style={{ background: 'var(--surface-2)' }}>{n}</td></tr>}
-            <tr className={`[&>td]:h-12 ${n != null ? '' : '[&>td]:border-t'}`} style={{ borderColor: 'var(--line)' }}>
-              {cot.map((c, i) => (
-                <td key={c.key} style={{ ...(c.nen ? { background: 'var(--accent-soft)' } : null), borderColor: 'var(--line)' }}
-                  className={`py-1 text-[14px] leading-snug tabular-nums ${CAN[canCua(c, i)]} ${i === 0 ? 'pl-5 max-sm:pl-4' : 'px-1'} ${i === cot.length - 1 && canCua(c, i) === 'phai' ? 'pr-5 max-sm:pr-4' : ''}`}>{o(h, c)}</td>
-              ))}
-            </tr>
+            <HangSo cot={cot} h={h} o={o} vien={n == null} />
             </Fragment>
           ); })}
-        </tbody>
+        </tbody>}
       </table>
     </div>
   );

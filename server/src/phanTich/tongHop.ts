@@ -10,6 +10,7 @@ import { ngay, tuanLich } from '../../../shared/domain/hienThiNgay.ts';
 import { badRequest, forbidden } from '../util.ts';
 import { classScopeSql, scopeFor, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
+import { phamViPhanTich } from './phamVi.ts';
 import { mondayOf } from '../platform/week.ts';
 import { entryBandsOf, loadBundle, resultOf, type AttemptBundle } from '../fasttrack/attempts.ts';
 import { expectationFor, failingEntrySkills } from '../fasttrack/scoring.ts';
@@ -157,15 +158,14 @@ const coDotMoi = (): CoDot => ({ giua: false, cuoi: false, checkpoint: false });
 export type FilterTongHop = { branchId?: number | null; ct: ChuongTrinh; soTuan: number; classId?: number | null; theo: TheoDong; tu?: string | null; den?: string | null };
 
 function tinh(p: Principal, f: FilterTongHop) {
-  const scope = scopeFor(p, PERMISSIONS.ANALYSIS_VIEW);
-  if (scope.none) throw forbidden('Phân tích dành cho Head.');
+  /* K7-10: chi nhánh / lớp ngoài phạm vi → 403 như mọi đường Phân tích (trước đây trả rỗng, /o còn lộ tên chi nhánh). */
+  const { scope, cs } = phamViPhanTich(p, f.branchId ?? null, f.classId ?? null);
   const conn = db();
   const today = demoToday();
   const soTuan = Math.min(Math.max(f.soTuan, 1), 52);
   const tu = f.tu && f.den ? mondayOf(f.tu) : tuDauKhoang(today, soTuan);
   const den = f.tu && f.den ? mondayOf(f.den) : mondayOf(today);
 
-  const cs = classScopeSql(scope);
   const where = [cs.sql, `a.status != 'cancelled'`, 'rp.week_start >= ?', 'rp.week_start <= ?'];
   const args: unknown[] = [...cs.params, tu, den];
   if (f.branchId) { where.push('c.branch_id = ?'); args.push(f.branchId); }

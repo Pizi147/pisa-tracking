@@ -237,9 +237,10 @@ export function rowsFor(unit: ChiSo['donVi'], ids: number[], metricId?: string, 
     const ph = chunk.map(() => '?').join(',');
     if (unit === 'hoc-vien') {
       for (const r of conn.prepare(
+        /* K7-12: không còn ghi danh active (đã kết thúc / chuyển đi) → lớp cuối, không "—". */
         `SELECT s.id, s.full_name, s.student_code,
                 (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id
-                  WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) AS class_code,
+                  WHERE e.student_id = s.id ORDER BY e.status = 'active' DESC, e.id DESC LIMIT 1) AS class_code,
                 (SELECT c.start_date FROM enrollments e JOIN classes c ON c.id = e.class_id
                   WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) AS lop_khai_giang
            FROM students s WHERE s.id IN (${ph})`,

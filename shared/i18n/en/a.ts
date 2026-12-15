@@ -61,6 +61,7 @@ export const EN_A = {
   'Giáo viên': 'Teacher',
   'Tư vấn viên': 'Counsellor',
   'Toàn hệ thống': 'All branches',
+  '{n} chi nhánh của bạn': 'Your {n} branches',
   'Cấp riêng: {quyen} · {phamVi}': 'Granted: {quyen} · {phamVi}',
 
   /* shared/domain/trangThai */

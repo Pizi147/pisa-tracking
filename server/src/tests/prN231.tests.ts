@@ -163,7 +163,8 @@ export async function runPrN231Tests(t: { check: any; assert: any; conn: any; P:
     /* N234 [XM] (PTA 16/12): dòng báo cáo ở tab riêng "Báo cáo PH" (sau Trao đổi với PH, trước Khác), không ở Khác. */
     assert(dong.dongViec.tab === 'bc-ph', 'tab: ' + dong.dongViec.tab);
     assert(d.TAB_VIEC_HAN.indexOf('bc-ph' as any) === d.TAB_VIEC_HAN.indexOf('bao-ph') + 1 && d.TAB_VIEC_HAN.indexOf('khac') === d.TAB_VIEC_HAN.indexOf('bao-ph') + 2, 'thứ tự tab');
-    assert(gv.danhSachSoGv(P.mbManager, fPt()).rows.some((x: any) => x.dongViec?.href === href), 'danh sách có dòng Báo cáo PH');
+    /* K7-22: danh sách gọn (không href) — nhận dòng bằng tên đợt + lớp + tab. */
+    assert(gv.danhSachSoGv(P.mbManager, fPt()).rows.some((x: any) => x.dongViec?.tab === 'bc-ph' && x.dongViec.ten === 'Đợt N231' && x.dongViec.lop?.id === lop), 'danh sách có dòng Báo cáo PH');
   }));
 
   check('N234 viecGvTenBaoCao · việc GV ở Công việc + panel Phân tích + tab HS lớp dùng tên theo loại lớp: lớp FT, đợt thêm không tên → "Báo cáo tuần · W…"', () => thu(() => {

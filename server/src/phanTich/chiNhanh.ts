@@ -103,7 +103,7 @@ export function tapChuaCoKq(p: Principal, f: LocChiNhanh): number[] {
 const tyLe = (dat: number, mau: number): TyLeCn => ({ dat, mau });
 
 export function chiNhanhV2(p: Principal, f: LocChiNhanh): ChiNhanhV2Kq {
-  const { branchId } = phamVi(p, f);
+  const { scope, branchId } = phamVi(p, f);
   const ft = f.ct === 'ft';
   const { lop, hv } = lopVaHv(p, f, branchId);
   const cheDo: ChiNhanhV2Kq['cheDo'] = branchId ? 'lop' : 'chi-nhanh';
@@ -211,7 +211,7 @@ export function chiNhanhV2(p: Principal, f: LocChiNhanh): ChiNhanhV2Kq {
     tenChiNhanh: branchId ? (lop[0]?.branch_name ?? tenChiNhanhNho(branchId)) : null,
     hv: { dangHoc: tong.hv, vao: vk.vao.size, ketThuc: vk.ketThuc.size },
     datMt, tienBo, tienBoKn, datTest, cuoiKhoa, thiThat,
-    hang: [...hang.values()], tong: { ...tong, ten: cheDo === 'lop' ? '' : 'Toàn hệ thống' },
+    hang: [...hang.values()], tong: { ...tong, ten: cheDo === 'lop' ? '' : scope.all ? 'Toàn hệ thống' : `${scope.branchIds.length} chi nhánh của bạn` },
   };
 }
 

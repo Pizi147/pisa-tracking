@@ -10382,6 +10382,9 @@ await runPrRa15TongQuanTests({ check, assert, conn, P } as any);
 /* PR-13 (rà toàn web 16/12): GV chưa có lớp vẫn có Công việc + ô tìm. */
 const { runPrGvChuaLopTests } = bocTep('prGvChuaLop', await import('./prGvChuaLop.tests.ts'));
 await runPrGvChuaLopTests({ check, assert, conn, P, TODAY, addDays } as any);
+/* PR-17 (rà toàn web 16/12): Phân tích — khung thời gian + phạm vi. */
+const { runPrRa17PhanTichTests } = bocTep('prRa17PhanTich', await import('./prRa17PhanTich.tests.ts'));
+await runPrRa17PhanTichTests({ check, assert, conn, P } as any);
 /* N234 PR-C (chủ SP 16/12, mockup v40-b): Admin theo dõi Báo cáo PH — dòng gom đợt, chi tiết lớp, tin sáng. */
 const { runPrN234Tests } = bocTep('prN234', await import('./prN234.tests.ts'));
 await runPrN234Tests({ check, assert, conn, P, TODAY, classId } as any);

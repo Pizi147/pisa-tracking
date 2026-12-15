@@ -46,7 +46,8 @@ export function BaoCao(pv: PhamViPhanTich) {
   const ft = ct === 'ft';
   const q = thamSoLoc({ ...pv, ct, classId: null });
   const api = useApi<ChiNhanhV2Kq>(`/tong-quan/v5?${q}&baoCao=chi-nhanh`, [q]);
-  const pt6 = usePhanTrang(Math.max(0, (api.data?.hang.length ?? 0)), q, t('lớp'), 6);
+  const nHang = api.data?.hang.length ?? 0;
+  const pt6 = usePhanTrang(nHang, q, t('lớp'), nHang <= 8 ? 8 : 6);   // K7-20: ≤ 8 lớp một trang, không để trang 2 chỉ một lớp
   const { homNay } = useNgayNghiepVu();
   const [dangXuat, setDangXuat] = useState(false);
 
@@ -110,7 +111,7 @@ export function BaoCao(pv: PhamViPhanTich) {
                 <i className="not-italic text-sm font-medium text-[color:var(--text-dim)] max-sm:text-[13px]">{t('HV thi')}</i>
                 <b className="so-thi text-[40px] font-bold leading-[1.15] tabular-nums max-sm:text-[26px]"><OSo giaTri={x.emThi} nguon={nThi(tong, 'tong:thi')} tieuDe={t('HV thi')} className="so-chinh" /></b>
                 {/* AUDIT-1611 A2-15: "· hiện tại" một cụm — không ngắt "hiện / tại". */}
-                <span className="text-sm text-[color:var(--text-dim)] max-sm:text-[13px]">{t('Chưa có KQ')} {x.chuaCoKq ? <OSo giaTri={x.chuaCoKq} nguon={nMoi('chua-co-kq')} tieuDe={t('Chưa có KQ')} className="text-soon" /> : <span className="o-so-tinh">0</span>} </span>
+                <span className="text-sm text-[color:var(--text-dim)] max-sm:text-[13px]">{t('Chưa có KQ')} {x.chuaCoKq ? <OSo giaTri={x.chuaCoKq} nguon={nMoi('chua-co-kq')} tieuDe={t('Chưa có KQ')} className="text-soon" /> : <span className="o-so-tinh">0</span>} <span className="whitespace-nowrap">· {t('hiện tại')}</span></span>
               </span>
             </span>
           </SoTo>
