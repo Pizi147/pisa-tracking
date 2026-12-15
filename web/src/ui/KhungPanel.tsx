@@ -13,6 +13,7 @@ import { ghiQuyCheMo, moHuongDan } from '../lib/hdNgCanh.ts';
 import { NutLuat } from './NutLuat.tsx';
 import { NUT_DONG, panelDangSua, TrongKhung } from './khungPanelChung.ts';
 import { MenuDong, MucDauPanel, type MucMenu } from './MenuDong.tsx';
+import { HanNgan } from './hanNgan.ts';
 
 /**
  * NHẸ HƠN (v23 `.pn` top = dưới thanh menu): đáy thanh trên (`header.thanh-xanh`, cộng dải demo / mất mạng phía trên nếu có) — panel bám ngay dưới,
@@ -565,7 +566,8 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
         {hoi && <HopBoChu viec={tieuDe} nut={hoi.nut} onO={() => { setHoi(null); hoi.o?.(); }} onBo={boChu} />}
     </>
   );
-  const voi = (x: ReactNode) => <TrongKhung.Provider value><QuayLaiPanel.Provider value={null}><DongKhungPanel.Provider value={trongCot || (chan && !chan.v3 && huy) ? null : dong}>{x}</DongKhungPanel.Provider></QuayLaiPanel.Provider></TrongKhung.Provider>;
+  /* N246 (PTA rà #3047): mọi hạn / ngày trong panel dạng `dd/mm/yy` (như trang Công việc, N176 ②) — ô nhập `ONgay` không đổi. */
+  const voi = (x: ReactNode) => <HanNgan.Provider value><TrongKhung.Provider value><QuayLaiPanel.Provider value={null}><DongKhungPanel.Provider value={trongCot || (chan && !chan.v3 && huy) ? null : dong}>{x}</DongKhungPanel.Provider></QuayLaiPanel.Provider></TrongKhung.Provider></HanNgan.Provider>;
   if (taiCho) {
     /* OV-14c: Esc từ hộp nằm trong portal (hộp nhập điểm) nổi bọt qua cây React — chỉ đóng panel khi Esc phát ra TRONG khung panel. */
     return (

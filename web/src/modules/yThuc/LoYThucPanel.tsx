@@ -11,7 +11,7 @@ import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { ErrorState, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { BAC_0_NHAN, CHU_TOI_THIEU, THANG, dsLoi, nguoiThanhPayload, nguoiThieu, hanBaoPh, ngay, nhanLoaiXuLy, quyCheXemViPham, quyCheXuLy, type NguoiChon, bacDu, bacNgan } from '@shared/domain/index.ts';
+import { BAC_0_NHAN, CHU_TOI_THIEU, THANG, dsLoi, nguoiThanhPayload, nguoiThieu, hanBaoPh, ngayNgan, nhanLoaiXuLy, quyCheXemViPham, quyCheXuLy, type NguoiChon, bacDu, bacNgan } from '@shared/domain/index.ts';
 import { dich, dichChu, kem, t } from '@shared/i18n/index.ts';
 import { TepCho, taiTepCho, type TepChoMuc } from '../../ui/TepCho.tsx';
 import { lamMoiYThucCua, type BangLo, type EmLo, type KqEm } from './kieu.ts';
@@ -323,7 +323,7 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, 
             </>
           )}
           {/* GD-4b dòng quy chế (lô): xử lý = Q45 (nhiều TVV, không tên) · ghi nhận = Q44 — ngay trên nút chính. */}
-          {!xongHet && viec !== 'cap-bac' && <DongQuyChe px="px-0" qc={viec === 'xu-ly' ? quyCheXuLy('nang', { tvv: null, han: ngay(hanBaoPh(homNay), homNay), soNgay: 0 }) : quyCheXemViPham()} />}
+          {!xongHet && viec !== 'cap-bac' && <DongQuyChe px="px-0" qc={viec === 'xu-ly' ? quyCheXuLy('nang', { tvv: null, han: ngayNgan(hanBaoPh(homNay)), soNgay: 0 }) : quyCheXemViPham()} />}
           <div className="max-sm:hidden">{nutChinh}</div>
         </CanLam>
         {khongDua.length > 0 && viec !== 'cap-bac' && (

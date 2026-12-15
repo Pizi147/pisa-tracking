@@ -23,6 +23,7 @@ export type NoiDung = { id: number; ten: string; chiTiet: string | null; lop: st
 /** Một em của lô (`GET /y-thuc/bao-ph-lo?ids=`) — trạng thái · Kết quả đã lưu (khối Kết quả; `ketQuaCu` = lần ghi cũ khi chưa có khối) · quyền ghi. */
 export type EmLo = {
   chuoi: TrangThaiBuoc[] | null; moTa: MoTaBaoPh | null; trangThai: 'mo' | 'xong' | 'bo'; ketQua: string | null; ketQuaCu: string | null; ngayBao: string | null; coThe: boolean;
+  /** PR-28 [XM-A7]: tên · mã · id HV (lô mở từ bước tuyến không có dòng việc từng HV). */ ten?: string; ma?: string; emId?: number;
   ptCu: number | null; hanChon: string | null; lopCu?: string | null; lopMoi?: string | null; tuan?: string | null; ngayVao?: string | null; tvv?: string | null;
   /** N223 (mockup ⑥c): em nhiều nội dung / em một nội dung không nguồn TVV — các nội dung đang mở (id tăng dần). */ noiDung?: NoiDung[];
 };

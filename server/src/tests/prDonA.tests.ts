@@ -628,7 +628,7 @@ export async function runPrDonATests(t: YThucTestKit) {
     const coViec = itemsCua(gvcn).some((i: any) => i.group === 'khai_bac' && (i.studentId === sid || String(i.href).includes(`hv=${sid}`)));
     assert(truoc === true && sau === true && !coViec, JSON.stringify({ truoc, sau, coViec }));   // RKC-3a: em Tạm dừng vẫn khai được (không thành việc)
     /* N66: việc nhắc (Công việc) theo `khaiDuoc`; nút ở hồ sơ theo `khaiMoDuoc` (khai mọi lúc). */
-    assert(/khaiDuoc\(em\)/.test(docNguon('server/src/worklist/mywork.ts')) && /coTheKhai: canManage && khaiMoDuoc\(em\)/.test(docNguon('server/src/yThuc/xuLy.ts')), 'việc nhắc / nút khai không qua hàm chung');
+    assert(/khaiDuoc\(em\)/.test(docNguon('server/src/worklist/mywork.ts')) && /coTheKhai: quyenGoc && khaiMoDuoc\(em\)/.test(docNguon('server/src/yThuc/xuLy.ts')), 'việc nhắc / nút khai không qua hàm chung');
     /* PTA rà #2016: panel khai một em — chuỗi đã có khai (người khác vừa khai, 409 → tải lại) thì PUT sửa, không POST mãi. */
     const pn = docNguon('web/src/modules/yThuc/KhaiBacPanel.tsx');
     assert(/const laSua = !!sua \|\| !!d\?\.khai;/.test(pn) && /laSua \? await api\.put</.test(pn), 'panel khai: laSua quyết PUT / POST');   // N70: lấy kết quả (`guiDuyet`) nên viết dạng `laSua ? put : post`

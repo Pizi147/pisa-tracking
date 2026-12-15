@@ -1,5 +1,5 @@
 import { useContext, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import { buocNgan, ngay } from '@shared/domain/index.ts';
+import { buocNgan, ngayNgan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { Bang } from '../../ui/Bang.tsx';
 import { ChuoiCham, MoViecBuoc } from './KhoiTuyen.tsx';
@@ -45,9 +45,10 @@ const VP_HOVER = 'hover:bg-[color-mix(in_srgb,var(--accent)_22%,transparent)]';
  * Bấm / Enter → hộp mô tả + tệp + Sửa · Xoá (nơi gọi — `ChiTietViPham` trong `HopNeo`). KHÔNG mở khi rê chuột: mỗi lần mở đọc chi tiết một lần (luật compute:
  * không gọi API cho từng tooltip).
  */
-export function OVanDe({ nhom, dangMo, onMo, chu }: {
+export function OVanDe({ nhom, dangMo, onMo, chu, phu }: {
   nhom: { nhan: string; chua?: boolean; ds: VpO[] }[]; dangMo: number | null; onMo: (v: VpO, nut: HTMLElement) => void;
   /** Dòng không phải vi phạm (Tình hình học tập): nhãn + nội dung. */ chu?: { nhan: string; noiDung: ReactNode };
+  /** Chữ phụ dưới các nhóm (vd "Trong 2 tuần: n / 3" — thông tin vấn đề, không phải bước). */ phu?: ReactNode;
 }) {
   if (chu) return <span className="grid min-w-0 gap-1"><span className="text-xs font-semibold text-faint">{chu.nhan}</span><span className="min-w-0 text-[13px] text-[color:var(--text)]">{chu.noiDung}</span></span>;
   return (
@@ -58,11 +59,11 @@ export function OVanDe({ nhom, dangMo, onMo, chu }: {
           <ul className="m-0 grid list-none gap-px p-0">
             {g.ds.map((v) => (
               <li key={v.id}>
-                <button type="button" aria-expanded={dangMo === v.id} aria-label={t('{ten} {ngay}: xem mô tả và tệp', { ten: v.ten, ngay: ngay(v.ngay) })}
+                <button type="button" aria-expanded={dangMo === v.id} aria-label={t('{ten} {ngay}: xem mô tả và tệp', { ten: v.ten, ngay: ngayNgan(v.ngay) })}
                   onClick={(e) => { e.stopPropagation(); onMo(v, e.currentTarget); }}
                   /* N126 ⑤: rê / focus lộ rõ là bấm được — nền + gạch chân tên + con trỏ tay. */
                   className={`group -ml-1 inline-flex min-h-6 max-w-full cursor-pointer items-center gap-1.5 whitespace-nowrap rounded border-0 px-1 text-left text-[13px] font-medium text-[color:var(--text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:var(--accent)] max-sm:min-h-11 ${dangMo === v.id ? `${VP_NEN} shadow-[inset_0_0_0_1px_var(--accent)]` : v.vua ? VP_NEN : `bg-transparent ${VP_HOVER}`}`}>
-                  <span className="shrink-0 text-xs font-medium tabular-nums text-dim">{ngay(v.ngay).slice(0, 5)}</span>
+                  <span className="shrink-0 text-xs font-medium tabular-nums text-dim">{ngayNgan(v.ngay).slice(0, 5)}</span>
                   <span className="min-w-0 truncate" title={v.ten}><span className="decoration-[color:var(--accent)] underline-offset-[3px] group-hover:underline group-focus-visible:underline">{v.ten}</span>{v.mon && <> · <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded px-0.5 align-middle text-xs font-bold tabular-nums" style={{ background: 'rgb(var(--muted-bg-rgb))' }}>{v.mon}</span></>}</span>
                   {!!v.soTep && <span role="img" aria-label={t('có tệp')}>{KEP}</span>}
                 </button>
@@ -71,6 +72,7 @@ export function OVanDe({ nhom, dangMo, onMo, chu }: {
           </ul>
         </span>
       ))}
+      {phu}
     </span>
   );
 }
@@ -91,7 +93,7 @@ export function ODaXuLy31({ dong }: { dong: { nhan: string; chu: ReactNode }[] }
  */
 export function OBuoc31({ tom, moRieng }: { tom: TomTuyen; /** Mở dự phòng theo quyền ở hồ sơ (panel việc v30 dựng từ bước — `viecCuaBuoc`) khi việc không trong danh sách người xem. */ moRieng?: (v: { loai: string; id: number; han?: string | null }, em?: EmTuyen) => (() => void) | null }) {
   const moViec = useContext(MoViecBuoc);
-  if (tom.ketThuc) return <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1"><ChuoiCham chuoi={tom.chuoi} /><span className="text-[13px] text-dim">{tom.ketThucLuc ? `${t('Xong')} ${ngay(tom.ketThucLuc)}` : t('Xong')}</span></span>;
+  if (tom.ketThuc) return <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1"><ChuoiCham chuoi={tom.chuoi} /><span className="text-[13px] text-dim">{tom.ketThucLuc ? `${t('Xong')} ${ngayNgan(tom.ketThucLuc)}` : t('Xong')}</span></span>;
   const o = tom.dangO;
   const em = { id: tom.em, ten: '', lop: null };   // KC-3: HV của tuyến — nơi mở tự điền tên
   const mo = o?.viec && moDuocBuoc(o) ? moViec?.(o.viec, em) ?? moRieng?.({ ...o.viec, han: o.han }, em) ?? null : null;   // XM: như bước Tuyến — ngoài quyền xem thì chữ thường
@@ -200,9 +202,9 @@ export function BangLs31({ dong, loc }: { dong: DongLs31[]; /** Lọc loại · 
 /** N126 ㉖b: nội dung dòng lớp / lộ trình cũ mờ (nhãn lớp giữ rõ) — rê / focus vào dòng thì rõ lại (vẫn bấm được). */
 const MO = 'opacity-75 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100';
 function oLs(x: DongLs31, key: string): ReactNode {
-  return key === 'ngay' ? <span className="whitespace-nowrap tabular-nums">{ngay(x.ngay)}</span>
+  return key === 'ngay' ? <span className="whitespace-nowrap tabular-nums">{ngayNgan(x.ngay)}</span>
           : key === 'vp' ? x.viPham
           : key === 'xl' ? <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">{x.bac && <ChipBacNho nhan={x.bac} />}{x.daXuLy}</span>
           : x.baoPh == null ? <span className="text-faint">–</span> : typeof x.baoPh === 'string' ? <span className="text-dim">{x.baoPh}</span>
-          : <span className="tabular-nums"><span aria-hidden className="text-ok">✓ </span><span className="sr-only">{t('Đã báo PH')} </span>{ngay(x.baoPh.ngay)}</span>;
+          : <span className="tabular-nums"><span aria-hidden className="text-ok">✓ </span><span className="sr-only">{t('Đã báo PH')} </span>{ngayNgan(x.baoPh.ngay)}</span>;
 }

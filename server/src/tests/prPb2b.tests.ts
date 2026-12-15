@@ -146,13 +146,14 @@ export async function runPrPb2bTests(t: YThucTestKit) {
   };
   const theCho = (measureId: number) => get(`SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ? ORDER BY id DESC`, measureId);
 
-  check('Pb2b (1e) · vi phạm thứ 3 trong cửa sổ → cả 3 có hạn chốt = hạn của trangThaiYThuc; hai vi phạm đầu (chưa bắt buộc) không có hạn', () => {
+  /* N246: vi phạm "Chờ GVCN quyết" có hạn (việc Vi phạm) → chốt ngay khi ghi, như bắt buộc (thay "chưa bắt buộc thì chưa chốt"). */
+  check('Pb2b (1e) · N246: hai vi phạm đầu (chờ GVCN quyết) đã có hạn chốt; vi phạm thứ 3 → cả 3 có hạn chốt = hạn của trangThaiYThuc', () => {
     const sid = hv();
     const v1 = ghiVp(sid, addDays(D, -2)); const v2 = ghiVp(sid, addDays(D, -1));
-    assert(vp(v1).han_xu_ly === null && vp(v2).han_xu_ly === null, 'chưa bắt buộc thì chưa chốt');
+    assert([v1, v2].every((v) => vp(v).han_xu_ly && vp(v).han_xu_ly === hanDung(sid, v)), `chờ GVCN quyết thì chốt hạn: ${[v1, v2].map((v) => vp(v).han_xu_ly)}`);
     const v3 = ghiVp(sid, D);
     const h = hanDung(sid, v3);
-    assert(h && [v1, v2, v3].every((v) => vp(v).han_xu_ly === h), `${h} · ${[v1, v2, v3].map((v) => vp(v).han_xu_ly)}`);
+    assert(h && [v1, v2, v3].every((v) => vp(v).han_xu_ly === hanDung(sid, v)), `${h} · ${[v1, v2, v3].map((v) => vp(v).han_xu_ly)}`);
   });
   check('Pb2b (1f) · vi phạm thứ 4 → 3 hạn cũ không bị ghi đè; vi phạm thứ 4 có hạn riêng', () => {
     const sid = hv();
@@ -162,11 +163,11 @@ export async function runPrPb2bTests(t: YThucTestKit) {
     assert(vp(ids[0]).han_xu_ly === '2026-01-01', 'hạn đã chốt bị ghi đè');
     assert(vp(v4).han_xu_ly === hanDung(sid, v4), `v4: ${vp(v4).han_xu_ly}`);
   });
-  check('Pb2b (1g) · xoá bớt vi phạm → hết bắt buộc → vi phạm chưa phản hồi bỏ hạn chốt', () => {
+  check('Pb2b (1g) · N246: xoá bớt vi phạm → hết bắt buộc → hai vi phạm còn lại vẫn chờ GVCN quyết, giữ hạn chốt (= hạn của trangThaiYThuc)', () => {
     const sid = hv();
     const ids = [ghiVp(sid, addDays(D, -2)), ghiVp(sid, addDays(D, -1)), ghiVp(sid, D)];
     viol.deleteViolation(P.mbManager, ids[2]);
-    assert(vp(ids[0]).han_xu_ly === null && vp(ids[1]).han_xu_ly === null, `${vp(ids[0]).han_xu_ly} · ${vp(ids[1]).han_xu_ly}`);
+    assert([ids[0], ids[1]].every((v) => vp(v).han_xu_ly && vp(v).han_xu_ly === hanDung(sid, v)), `${vp(ids[0]).han_xu_ly} · ${vp(ids[1]).han_xu_ly}`);
   });
   /* Lưu trữ (chủ SP 26/11, thay "hạn tính lại từ ngày quay lại"): vi phạm chưa phản hồi trước lần quay lại dừng hẳn — hạn chốt bỏ; đã phản hồi giữ. */
   check('Pb2b (1h) · Tạm dừng rồi Quay lại: chưa phản hồi → dừng hẳn, bỏ hạn chốt; đã phản hồi → giữ', () => {
@@ -181,10 +182,11 @@ export async function runPrPb2bTests(t: YThucTestKit) {
       studentsSvc.setStudentStatus(P.mbManager, s, 'inactive', addDays(D, -1), 'Tạm nghỉ');   // lần dừng thật (ngày trước ngày quay lại)
       studentsSvc.setStudentStatus(P.mbManager, s, 'active', D, 'Đi học lại');
     }
-    /* Ghi trước ngày quay lại (D−2, D−1) → dừng hẳn, bỏ hạn chốt; ghi đúng ngày quay lại (D) là vi phạm sau lần dừng — còn một mình, hết bắt buộc → cũng bỏ hạn. */
-    assert(hCu && va.every((v) => vp(v).han_xu_ly === null), va.map((v) => vp(v).han_xu_ly).join());
+    /* Ghi trước ngày quay lại (D−2, D−1) → dừng hẳn, bỏ hạn chốt; ghi đúng ngày quay lại (D) là vi phạm sau lần dừng — còn một mình, hết bắt buộc → N246: chờ GVCN quyết, hạn chờ quyết. */
+    assert(hCu && va.slice(0, 2).every((v) => vp(v).han_xu_ly === null), va.map((v) => vp(v).han_xu_ly).join());
     /* Rà #2223 P2-7: nhãn — ghi trước ngày quay lại (D−2, D−1) "Dừng", ghi đúng ngày quay lại (D) không. */
     xoaNhoPb();
+    assert(vp(va[2]).han_xu_ly && vp(va[2]).han_xu_ly === hanDung(a, va[2]), `vi phạm sau quay lại: ${vp(va[2]).han_xu_ly}`);
     const nhan = (id: number) => tt.trangThaiYThuc([a]).get(a).viPham.get(id).nhan as string;
     assert(nhan(va[0]) === 'Dừng — HV vào Lưu trữ' && nhan(va[1]) === 'Dừng — HV vào Lưu trữ' && nhan(va[2]) !== 'Dừng — HV vào Lưu trữ', va.map(nhan).join(' | '));
     assert(vb.every((v) => vp(v).han_xu_ly === addDays(D, -20)), 'đã phản hồi phải giữ hạn');

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { bacDu, ngay } from '@shared/domain/index.ts';
+import { bacDu, ngayNgan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { DongViPham } from './DongViPham.tsx';
 import type { XuLyView } from './kieu.ts';
@@ -54,9 +54,9 @@ export function GopViPham({ m, tickThem, onDoi }: { m: XuLyView; tickThem?: read
         {/* N236: một vi phạm thì không ô tick (không có gì để chọn) — nút "Gộp vào lần này · 1". */}
         {ds.map((v) => (
           <li key={v.id} className="min-h-[48px] px-3 py-2 text-sm text-slate-200">
-            <DongViPham v={v} ngay={ngay(v.occurredOn, homNay)} bo={!chon.has(v.id)} tienTo={dich(v.categoryLabel)}
+            <DongViPham v={v} ngay={ngayNgan(v.occurredOn)} bo={!chon.has(v.id)} tienTo={dich(v.categoryLabel)}
               truoc={ds.length < 2 ? undefined : <label className="-m-3 shrink-0 cursor-pointer p-3"><input type="checkbox" className="mt-0.5 block h-[18px] w-[18px] accent-[color:var(--accent)]" checked={chon.has(v.id)}
-                disabled={busy} onChange={() => doi(v.id)} aria-label={t('Gộp vào lần này: {ten} {ngay}', { ten: v.ten, ngay: ngay(v.occurredOn, homNay) })} /></label>}
+                disabled={busy} onChange={() => doi(v.id)} aria-label={t('Gộp vào lần này: {ten} {ngay}', { ten: v.ten, ngay: ngayNgan(v.occurredOn) })} /></label>}
               duoi={v.reportedByName ?? undefined} />
           </li>
         ))}

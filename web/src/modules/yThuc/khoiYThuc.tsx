@@ -11,7 +11,7 @@ import type { YThucHocVien } from './kieu.ts';
 /** Thẻ meta nhỏ (mockup `.tag.nhat`) thay chuỗi "a · b · c". */
 export const TAG = 'inline-flex h-[22px] items-center whitespace-nowrap rounded-md px-2 text-xs font-semibold text-slate-400 surface-2';
 
-/** Badge việc: khung + chấm theo trạng thái + chữ (mockup `.bv`; chủ SP 03/11 U04). Quá hạn chấm đỏ (V22: không biểu tượng), xong ✓; Chưa xem = viền chấm. */
+/** Badge việc: khung + chấm theo trạng thái + chữ (mockup `.bv`; chủ SP 03/11 U04). Quá hạn chấm đỏ (V22: không biểu tượng), xong ✓; Chờ GVCN quyết = viền chấm. */
 export type TongBv = 'cho' | 'qua' | 'dang' | 'xong' | 'xem' | 'xam';
 const LOP_BV: Record<TongBv, string> = {
   cho: 'border-soon-line bg-soon-bg text-soon',
@@ -56,7 +56,7 @@ export function CanLamEm({ x, onXem, laQl = false }: {
   switch (x.nhom) {
     case 'qua_han': return o(hanChu(x.han ?? x.hanXem));
     case 'bat_buoc': return o(hanChu(x.han));
-    case 'moi': return o(<><BadgeViec tong="xem">{t('Chưa xem')}</BadgeViec>{x.hanXem && <ChipHan loai="xu-ly-vi-pham" han={x.hanXem} />}</>);
+    case 'moi': return o(<><BadgeViec tong="xem">{t('Chờ GVCN quyết')}</BadgeViec>{x.hanXem && <ChipHan loai="xu-ly-vi-pham" han={x.hanXem} />}</>);
     default: return <span className="text-slate-500">—</span>;
   }
 }

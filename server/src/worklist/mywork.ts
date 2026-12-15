@@ -424,7 +424,8 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   /* ---------------------------------------------------- Ý thức (PR-YT4, V4-2…V4-5, K3-37) — người nhận = GVCN lớp đang học */
   yt_xu_ly: {
     label: 'Xử lý vi phạm',
-    get hint() { return chenHan('HV có 3 vi phạm trở lên trong tuần này + tuần trước — phải Xác nhận xử lý trong {han:xu_ly_vi_pham} (tính cả ngày ghi). Quá hạn thì Head được báo.'); },
+    /* N246: nhóm gồm cả vi phạm chờ GVCN quyết (Chỉ ghi nhận / Xử lý) — câu nói cả hai đường, luật 3 thì phải xử lý. */
+    get hint() { return chenHan('Vi phạm mới: GVCN Chỉ ghi nhận hoặc Xử lý trong {han:xu_ly_vi_pham} (tính cả ngày ghi). HV có 3 vi phạm trong tuần này + tuần trước — phải Xác nhận xử lý. Quá hạn thì Head được báo.'); },
   },
   /* PTA 30/11 (kiểm kê 2 L5, N72 ⑤): MỘT loại việc "TVV báo PH" cho mọi nguồn — tên loại không gắn "vi phạm"; nguồn ở tên từng việc ("Trao đổi với PH · {nguồn} · {HV}"). */
   bao_ph_yt: {
@@ -2167,8 +2168,6 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     }
     const duongLop = (lopId: number | null, sid: number, them: string) =>
       lopId ? `/hoc-vien/lop/${lopId}?tab=y-thuc&hv=${sid}${them}` : duongHoSoHocVien(sid, { tab: 'y-thuc' });
-    /* GD-19 (mockup ⑪ K2a): việc bắt buộc CHỈ vì được yêu cầu → thẻ phụ "{người ghi} yêu cầu". Một câu, chỉ khi có việc loại này (thường 0). */
-    const yeuCauCan: { it: WorkItem; sid: number }[] = [];
     /* BAOPH-0 (N72 ⑥, 4.6): Xử lý vi phạm / Đã thực hiện ĐÃ GIAO rời dòng GVCN (người được giao thấy qua `viecGiaoChoToi`; "Tất cả" đứng tên người đó) · hạn đặt tay
        thắng hạn luật. MỘT câu, chỉ khi có em ứng viên (chỉ mục khoá chính / `idx_measure_student`). */
     const giaoYt = new Map<string, { pt: number | null; han: string | null }>();
@@ -2206,18 +2205,23 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         studentId: r.id, studentName: r.ten, classId: em.lopId, classCode: r.lop,
         attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: 'Ý thức', count: null,
       };
-      const quaHan = [...em.viPham.values()];
       const ngXl = cuaAi(`x:${r.id}`);
       if (em.conViecXuLy && ngXl) {   // K2-06: có lần đang đi → chỉ việc của lần đó (N184)
         const ke = nhanLoaiXuLy(em.keTiep.kind);
-        const xl = theoGiao(`xu_ly:${r.id}`, { ...chung, ...ngXl, key: `yt_xu_ly:${r.id}`, group: 'yt_xu_ly', urgency: urgencyOf(em.han, today),
+        const quaHan = !!em.hanXl && today > em.hanXl;
+        /* N246: MỘT việc mỗi em, hạn = min(bắt buộc, chờ quyết). Chỉ có vi phạm chờ GVCN quyết → "Vi phạm · {em}" (Chỉ ghi nhận hoặc Xử lý trong panel);
+           có bắt buộc (luật 3 / yêu cầu / Head từ chối) → chữ cũ "Xử lý vi phạm". */
+        const bb = em.soBatBuoc > 0;
+        const xl = theoGiao(`xu_ly:${r.id}`, { ...chung, ...ngXl, key: `yt_xu_ly:${r.id}`, group: 'yt_xu_ly', urgency: urgencyOf(em.hanXl, today),
           /* LG-12: bắt buộc chỉ vì được yêu cầu → nói rõ "được yêu cầu" (luật 3 thì giữ chữ cũ). */
-          reason: em.theoLuat ? `${em.soBatBuoc} vi phạm trong 2 tuần — bắt buộc xử lý` : `${em.soBatBuoc} vi phạm được yêu cầu xử lý`,   // một số với tiêu đề (rà #1735 P2)
-          tieuDe: `Xử lý vi phạm · ${r.ten} (${em.soBatBuoc}) · bậc kế tiếp: ${ke}`, phu: `GV ghi ${em.soBatBuoc} vi phạm`, bac: ke,   // L62 (mockup v35 v1): chữ dưới dòng việc chính theo mẫu bước Tuyến
-          actionLabel: 'Xác nhận xử lý',
-          href: duongLop(em.lopId, r.id, '&mo=xu-ly'), due: em.han,
-          statusLabel: quaHan.some((x) => x.lyDoQuaHan === 'xu-ly') ? 'Quá hạn' : 'Bắt buộc xử lý' });
-        if (xl) { items.push(xl); if (!em.theoLuat) yeuCauCan.push({ it: xl, sid: r.id }); }
+          reason: !bb ? `${em.soMoi} vi phạm chờ GVCN quyết`
+            : em.theoLuat ? `${em.soBatBuoc} vi phạm trong 2 tuần — bắt buộc xử lý` : `${em.soBatBuoc} vi phạm được yêu cầu xử lý`,   // một số với tiêu đề (rà #1735 P2)
+          tieuDe: bb ? `Xử lý vi phạm · ${r.ten} (${em.soBatBuoc}) · bậc kế tiếp: ${ke}` : `Vi phạm · ${r.ten} (${em.soMoi})`,
+          phu: `GV ghi ${bb ? em.soBatBuoc : em.soMoi} vi phạm`, bac: ke,   // L62 (mockup v35 v1): chữ dưới dòng việc chính theo mẫu bước Tuyến
+          actionLabel: bb ? 'Xác nhận xử lý' : 'Ghi nhận / Xử lý',
+          href: duongLop(em.lopId, r.id, '&mo=xu-ly'), due: em.hanXl,
+          statusLabel: quaHan ? 'Quá hạn' : bb ? 'Bắt buộc xử lý' : 'Chờ GVCN quyết' });
+        if (xl) items.push(xl);   // RC03 (b) · N230: bỏ thẻ phụ "{người ghi} yêu cầu" (GD-19) — tên người ghi chỉ hiện một lần trong panel
       }
       /* PR-S3F #7: MỘT việc cho MỖI lần xử lý đã duyệt (khoá theo id lần xử lý) — hai đề xuất cùng lúc không che nhau. */
       for (const x of em.daDuyet) {
@@ -2229,14 +2233,6 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
           href: duongLop(em.lopId, r.id, `&mo=da-thuc-hien&xl=${x.id}`), due: x.han, statusLabel: 'Đã duyệt · chờ thực hiện' });
         if (it) items.push(it);
       }
-    }
-    if (yeuCauCan.length) {
-      const ten = new Map<number, string[]>();
-      for (const v of conn.prepare(`SELECT v.student_id, u.full_name FROM violations v JOIN users u ON u.id = v.reported_by
-          WHERE v.student_id IN (${DS_JSON}) AND v.yeu_cau_xu_ly = 1 AND v.khong_xu_ly_luc IS NULL ORDER BY v.id`).all(JSON.stringify(yeuCauCan.map((x) => x.sid))) as any[]) {
-        const a = ten.get(v.student_id) ?? []; if (!a.includes(v.full_name)) a.push(v.full_name); ten.set(v.student_id, a);
-      }
-      for (const x of yeuCauCan) if (ten.get(x.sid)?.length) x.it.phu = `${ten.get(x.sid)!.join(', ')} yêu cầu`;
     }
   }
 

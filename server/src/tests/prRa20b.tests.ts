@@ -74,7 +74,27 @@ export async function runPrRa20bTests(t: any) {
     const dg = d.dotDaXong({ viPham: [vp(1, 'tra_lai')], dongThoiGian: [] });
     assert(dg && dg.dong === true, 'không lần, không Không xử lý → việc đã đóng');
     const xn = fs.readFileSync('web/src/modules/yThuc/XacNhanXuLyPanel.tsx', 'utf8');
-    assert(xn.indexOf('dotDaXong(d)') > 0 && xn.indexOf('dotDaXong(d)') < xn.indexOf("{t('Chờ xử lý')}"), 'panel Xử lý xét đợt đã xong TRƯỚC khi vẽ khối "Chờ xử lý"');
+    assert(xn.indexOf('dotDaXong(d)') > 0 && xn.indexOf('dotDaXong(d)') < xn.indexOf("t('Chờ GVCN quyết')"), 'panel Xử lý xét đợt đã xong TRƯỚC khi vẽ khối "Chờ GVCN quyết / Chờ xử lý"');
+    /* N246 (PTA rà #3047): đợt "Chỉ ghi nhận" (dấu ≠ lúc tạo) → khung việc đã xong của đợt (không "việc đã đóng"), kể cả khi em có lần xử lý CŨ hơn;
+       GVCN tự ghi (dấu = lúc tạo) không phải đợt ghi nhận; lần xử lý mới hơn đợt ghi nhận → lần đó. */
+    const gnVp = (id: number, luc: string, tao = '2026-09-10T01:00:00Z') => vp(id, 'da_ghi_nhan', { ghiNhanLuc: luc, createdAt: tao });
+    const gn = d.dotDaXong({ viPham: [gnVp(11, '2026-09-14T03:00:00Z'), gnVp(12, '2026-09-14T03:00:00Z'), gnVp(13, '2026-09-12T03:00:00Z')], dongThoiGian: [lan(7, '2026-08-01')] });
+    assert(gn && gn.ghiNhan === '2026-09-14T03:00:00Z' && gn.lan === null && gn.vpIds.sort().join() === '11,12' && !gn.dong, `Chỉ ghi nhận mới nhất (có lần cũ): ${JSON.stringify(gn)}`);
+    const tuGhi = d.dotDaXong({ viPham: [gnVp(14, '2026-09-10T01:00:00Z'), vp(15, 'tra_lai')], dongThoiGian: [] });
+    assert(tuGhi && tuGhi.dong === true && !tuGhi.ghiNhan, `GVCN tự ghi (dấu = lúc tạo) + trả lại → việc đã đóng: ${JSON.stringify(tuGhi)}`);
+    const lanMoi = d.dotDaXong({ viPham: [gnVp(16, '2026-09-01T03:00:00Z')], dongThoiGian: [lan(30, '2026-09-14')] });
+    assert(lanMoi && lanMoi.lan === 30 && !lanMoi.ghiNhan, `lần xử lý mới hơn đợt ghi nhận → lần: ${JSON.stringify(lanMoi)}`);
+    /* N251 (chủ SP 16/12): việc đã xong / đã đóng vẫn là CHÍNH panel, đủ nội dung + dòng trạng thái, vẫn đổi quyết định trong quyền — không màn rỗng "Việc đã đóng". */
+    assert(!xn.includes('không còn vi phạm bắt buộc xử lý') && !xn.includes("t('Việc đã xong')"), 'panel Xử lý không còn màn rỗng "Việc đã đóng" / "Việc đã xong"');
+    assert(xn.includes('if (daXong && !daXong.dong && !daXong.ghiNhan) return <XuLyDaXong'), 'Chỉ ghi nhận + đã đóng ở lại panel Xử lý; chỉ lần / Không xử lý mở khung đã xong (N238)');
+    assert(xn.includes("<span aria-hidden className=\"text-ok\">✓</span>{t('Đã ghi nhận')}") && xn.includes("[t('Chỉ ghi nhận'), ngayNgan(lucGn), boiGn]") && xn.includes("t('Vi phạm · đã đóng')"),
+      'dòng trạng thái: ✓ Đã ghi nhận · Chỉ ghi nhận · ngày · người / Việc đã đóng · lý do');
+    assert(xn.includes('{dauKhoi.map((v) => dongVp(v, true))}') && xn.includes('const tuyenPanel = d.tuyen ?? tuyenDot;') && xn.includes('tuyen={xl && cach !== \'nang\' && !d.qlApThang ? quaHeadDuyet(tuyenPanel, soNgayQl) : tuyenPanel}'),
+      'đã xong / đã đóng: danh sách vi phạm của đợt (kèm Khôi phục theo quyền) + Tuyến dựng từ vi phạm');
+    assert(xn.includes('/y-thuc/ghi-nhan/hoan-tac') && xn.includes('/khoi-phuc') && xn.includes('oHt={oHt}') && /d\.canManage && <button ref=\{nutXl\}[^>]*onClick=\{xuLyLai\}/.test(xn),
+      'đổi quyết định (GVCN / Head / QT — canManage): ✓ Hoàn thành bấm bỏ (Hoàn tác / Khôi phục) · Xử lý vi phạm (đưa lại vào lần); người theo dõi chỉ thấy ô tĩnh');
+    const dx = fs.readFileSync('web/src/modules/yThuc/XuLyDaXong.tsx', 'utf8');
+    assert(dx.includes("m?.coTheThuHoi && <button") && dx.includes('<XemXuLyPanel measureId={lan}'), 'khung lần xử lý đã xong: "Thu hồi…" theo quyền (mở panel lần — cùng hộp Thu hồi)');
   });
 
   check('RA20b-6 · N242: việc con của tuyến vi phạm đã khép có "Quay lại việc chính" (mở Xử lý đã xong); việc đã xong không ô "Chưa có hạn"; lô không báo việc chính', () => {
@@ -87,7 +107,7 @@ export async function runPrRa20bTests(t: any) {
     const tu = fs.readFileSync('server/src/yThuc/tuyen.ts', 'utf8');
     assert(/loai: 'vi_pham', khoa: String\(m\.id\)/.test(tu), 'tuyến vi phạm của lần: khoa = id lần');
     assert(/\{\(g\.mo \|\| g\.han\) && <span className="kgv-o kgv-han">/.test(fs.readFileSync('web/src/modules/congViec/KhoiGiaoViec.tsx', 'utf8')), 'việc đã xong không hạn: không ô Hạn');
-    assert(/<BaoDuongCha\.Provider value=\{null\}><KhoiGiaoViec/.test(fs.readFileSync('web/src/modules/congViec/PanelBaoPhNhieu.tsx', 'utf8')), 'lô Trao đổi với PH: không báo "Việc chính: SOS"');
+    assert(/khung \? khoi : <BaoDuongCha\.Provider value=\{null\}>\{khoi\}/.test(fs.readFileSync('web/src/modules/congViec/PanelBaoPhNhieu.tsx', 'utf8')), 'lô Trao đổi với PH (không khung): không báo "Việc chính: SOS"; lô khung Chuyển lớp giữ Quay lại (PR-28 XM-A7)');
   });
   check('RA20b-7 · N242: Quay lại việc chính đủ nơi — SOS cha mở được, Bàn giao đã xong (tuyến lô) về khung Vận hành, Theo dõi mở tại chỗ; Bàn giao không HV không "0/0"', () => {
     const mbc = fs.readFileSync('web/src/modules/yThuc/moBuocChung.ts', 'utf8');

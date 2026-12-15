@@ -2608,7 +2608,8 @@ CREATE INDEX IF NOT EXISTS idx_viec_nhan_tin_xong ON viec_nhan_tin(xong_boi) WHE
 CREATE TABLE IF NOT EXISTS viec_nhan_tin_dong (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   viec_id INTEGER NOT NULL REFERENCES viec_nhan_tin(id),
-  lenh_id INTEGER, doi_id INTEGER, mau TEXT
+  lenh_id INTEGER, doi_id INTEGER, mau TEXT,
+  lop_dich_id INTEGER REFERENCES classes(id)   -- N240: lớp đích của dòng (NULL = class_id của việc); một việc gộp các lớp đích cùng BPXL của một lô
 );
 CREATE INDEX IF NOT EXISTS idx_vnt_dong_viec ON viec_nhan_tin_dong(viec_id);
 CREATE INDEX IF NOT EXISTS idx_vnt_dong_lenh ON viec_nhan_tin_dong(lenh_id) WHERE lenh_id IS NOT NULL;
