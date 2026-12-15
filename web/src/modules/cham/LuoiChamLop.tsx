@@ -7,7 +7,7 @@ import { LuoiThuong, type ThuongSheet } from './LuoiThuong.tsx';
 import { MotKyNang } from './MotKyNang.tsx';
 import type { OnHet } from './phienCham.ts';
 import { HangLuoiCtx } from '../fasttrack/ScoreEntry.tsx';
-import { dongCuaBai, type TomTatLuot } from '@shared/domain/index.ts';
+import { conThieuFt, dongCuaBai, type TomTatLuot } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /** Dòng nhỏ "Còn chờ: GV (môn) · …" ở đầu lưới FT / một kỹ năng (lớp thường: nằm trong dòng công cụ của `LuoiThuong`). Rỗng thì không vẽ. */
@@ -160,6 +160,9 @@ export function LuoiChamLop({
     () => (data.ft && locLuot ? { ...data.ft, rows: data.ft.rows.filter((r) => locLuot.has(r.attemptId)) } : data.ft),
     [data.ft, locLuot],
   );
+  /* K5-06: bài còn thiếu của người xem ở các em bị lọc ra (cùng lớp · đợt) — hết bài trong lưới lọc chưa phải "xong phần của bạn". */
+  const conNgoai = useMemo(() => (data.ft && locLuot ? data.ft.rows.filter((r) => !locLuot.has(r.attemptId) && !r.ngungHoc)
+    .reduce((n, r) => n + r.cells.filter((c) => data.ft!.editableSkills.includes(c.skill) && conThieuFt(c)).length, 0) : 0), [data.ft, locLuot]);
   const thuong = useMemo<ThuongSheet | null>(() => {
     const t = thuongTheoBai(data.thuong, kind);
     const loc = t && locLuot ? { ...t, rows: t.rows.filter((r) => locLuot.has(r.attemptId)), rowsTong: t.rows } : t;
@@ -206,7 +209,7 @@ export function LuoiChamLop({
       {conChoRieng && <DongConCho ds={conCho} />}
       {tungKyNang && laFt && ft && <MotKyNang mode="ielts_band" data={ft} onReload={onReload} kn={kn} hv={hv} hangMo={hangMo} tuanDangXem={tuanDangXem} onHet={onHet} />}
       {tungKyNang && !laFt && thuong && <MotKyNang mode="ratio" data={thuong} onReload={onReload} kn={kn} hv={hv} anNutTao={anNutTao} tuanDangXem={tuanDangXem} />}
-      {!tungKyNang && laFt && ft && <LuoiFT data={ft} onReload={onReload} kn={kn} hv={hv} gon={gon} tuanDangXem={tuanDangXem} hangMo={hangMo} chiCot={cotHien} anKetQua={anKetQua} sEx={sEx} the={theHv} onHet={onHet} conCho={conCho} />}
+      {!tungKyNang && laFt && ft && <LuoiFT data={ft} onReload={onReload} kn={kn} hv={hv} gon={gon} tuanDangXem={tuanDangXem} hangMo={hangMo} chiCot={cotHien} anKetQua={anKetQua} sEx={sEx} the={theHv} onHet={onHet} conCho={conCho} conNgoai={conNgoai} />}
       {!tungKyNang && !laFt && thuong && <LuoiThuong data={thuong} onReload={onReload} kn={kn} hv={hv} tuanDangXem={tuanDangXem} anNutTao={anNutTao} gon={luoiGon} conCho={conCho} />}
     </>
   );

@@ -75,7 +75,7 @@ export const nguCanhChiTiet = (d: { id: number; student: { name: string }; class
 });
 
 /** R1-LUU-TIEP: hết phần của người xem — thân hộp "Đã xong phần của bạn · {phamVi}: đã lưu n bài" + nút của nơi gọi (Lớp tiếp / Việc tiếp / Em tiếp) hoặc Đóng. */
-export type KetThucHop = { phamVi: string; daLuu: number; nut: { nhan: string; onClick: () => void } | null };
+export type KetThucHop = { phamVi: string; daLuu: number; conNgoai?: number; nut: { nhan: string; onClick: () => void } | null };
 
 export type HopProps = {
   cell: Cell; anchor: HTMLElement; ctx: NguCanhHop;
