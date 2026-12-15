@@ -39,6 +39,8 @@ import { cnTheoDoiBc, dongTheoDoiBcPh, truongDongBc } from '../classes/theoDoiBc
 
 /** `caseId` / `paId` (VX-WEB): mục "Vừa xong" mở panel Case / Kết quả PA tại chỗ như dòng Công việc (`lamTaiCho`); sổ nghĩa vụ không đọc. */
 export type ViecXong = ViecGopDuoc & { xong: string; dung: boolean; caseId?: number | null; paId?: number | null; lenhId?: number | null;
+  /** N238: việc Xử lý vi phạm đã xong — lần xử lý của đợt (panel mở tuyến `vi_pham:{id}`); null = "Không xử lý". */
+  lanXuLy?: number | null; /** N238: "Không xử lý" — vi phạm của đợt. */ vpIds?: number[];
   /** XM-2: người phụ trách lúc xong (người của danh sách) · người nay giữ việc khi khác (null = vẫn người đó). Chỉ `viecXongCua`. */
   nguoiXong?: string; phuTrachNay?: string | null;
   /** N219 A2: kỳ Kết quả PA Head làm thay người giữ đã mất vai — tên người giữ (web "làm thay {tên}"). */
@@ -63,7 +65,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
   const json = JSON.stringify([...new Set(c.cns)]);
   const trong = (han: string | null | undefined): han is string => !!han && han >= c.tu && han <= c.cuoi;
   const them = (r: { cn: number; owner: number | null; han: string | null; xong: string | null; lop: number | null; ma: string | null; ft: number | null; hv?: number | null; ten?: string | null; daXong?: boolean },
-    x: { key: string; group: string; tieuDe: string; href: string; caseSos?: boolean; sos?: number | null; caseId?: number; paId?: number | null; lenhId?: number | null; viecId?: number; phoiHopId?: number; contextLabel?: string | null; tuanThi?: string | null; kyNang?: string[]; luot?: string; kn?: string }) => {
+    x: { key: string; group: string; tieuDe: string; href: string; caseSos?: boolean; sos?: number | null; caseId?: number; paId?: number | null; lenhId?: number | null; lanXuLy?: number | null; vpIds?: number[]; viecId?: number; phoiHopId?: number; contextLabel?: string | null; tuanThi?: string | null; kyNang?: string[]; luot?: string; kn?: string }) => {
     /* Ngày xong sau hôm nay nghiệp vụ (bản demo: dấu giờ máy đi trước ngày demo) — không tính. */
     if (!r.owner || r.owner <= 0 || !trong(r.han) || (r.xong ? r.xong > c.homNay : !(kemThieuNgay && r.daXong))) return;
     out.get(r.cn)!.push({ contextLabel: null, ...x, urgency: 'normal', due: r.han, studentId: r.hv ?? null, studentName: r.ten ?? (r.ma ? `Lớp ${r.ma}` : ''), classId: r.lop, classCode: r.ma,
@@ -176,14 +178,17 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
 
   /* 6. Xử lý vi phạm bắt buộc (GVCN lớp lúc ghi, theo phân công lúc hạn) — một lần phản hồi (em × ngày phản hồi) một việc, hạn sớm nhất. */
   for (const r of conn.prepare(
+    /* N238 (chủ SP 17/12): lần xử lý của đợt — lần còn hiệu lực mới nhất, không thì lần đã thu hồi; "Không xử lý" không có lần (NULL). Cùng câu. */
     `SELECT v.student_id AS hv, s.full_name AS ten, v.phan_hoi_ngay AS xong, MIN(v.han_xu_ly) AS han, ${gvLop('v.class_id', 'v.phan_hoi_ngay', null)} AS owner,
-            l.id AS lop, l.code AS ma, l.is_fast_track AS ft, l.branch_id AS cn_
+            l.id AS lop, l.code AS ma, l.is_fast_track AS ft, l.branch_id AS cn_,
+            COALESCE(MAX(CASE WHEN m.status NOT IN ('nhap', 'rut', 'thu_hoi') THEN m.id END), MAX(CASE WHEN m.status NOT IN ('nhap', 'rut') THEN m.id END)) AS lan, group_concat(DISTINCT v.id) AS vps
        FROM violations v JOIN students s ON s.id = v.student_id JOIN classes l ON l.id = v.class_id
+       LEFT JOIN measure_violations mv ON mv.violation_id = v.id LEFT JOIN discipline_measures m ON m.id = mv.measure_id
       WHERE l.branch_id ${CN_IN} AND v.phan_hoi_ngay IS NOT NULL AND v.han_xu_ly BETWEEN ? AND ?
       GROUP BY v.student_id, v.phan_hoi_ngay, v.class_id`,
   ).all(json, c.tu, c.cuoi) as any[]) {
     them({ ...lopCua(r), owner: r.owner, han: r.han, xong: String(r.xong).slice(0, 10) },
-      { key: `yt-xong:${r.hv}:${r.xong}`, group: 'yt_xu_ly', tieuDe: 'Xử lý vi phạm', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc' }) });
+      { key: `yt-xong:${r.hv}:${r.xong}`, group: 'yt_xu_ly', tieuDe: 'Xử lý vi phạm', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc' }), lanXuLy: r.lan ?? null, ...(r.lan ? {} : { vpIds: String(r.vps).split(',').map(Number) }) });
   }
 
   /* L24 XM 9: dòng có tên HV + MT# của hành động (Lưu trữ gộp theo HV rồi MT#); `hv` vẫn null — sổ nghĩa vụ giữ đơn vị lớp. Cùng một câu. */

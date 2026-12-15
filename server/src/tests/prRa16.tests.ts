@@ -1,0 +1,67 @@
+/**
+ * PR-16 (rà toàn web 16/12 · `docs/superpowers/specs/2026-12-16-ra-toan-web/02-ke-hoach-sua.md`): Ý thức / Case — tuyến, nhãn, Thùng rác + N238.
+ *   D6 (N238, chủ SP 17/12): việc Xử lý vi phạm ĐÃ XONG mở lại thấy tuyến của ĐÚNG lần xử lý (`vi_pham:{lần}`), không tuyến đợt đang mở / tuyến giả.
+ * Mỗi ca ghi dữ liệu cuộn lại (`thu`).
+ */
+import { emailThu } from '../seed/emailThu.ts';
+
+export async function runPrRa16Tests(t: any) {
+  const { check, assert, conn, P, classId, TODAY } = t;
+  const d: any = await import('../../../shared/domain/index.ts');
+  const intake: any = await import('../classes/intake.ts');
+  const viol: any = await import('../yThuc/violations.ts');
+  const xuLy: any = await import('../yThuc/xuLy.ts');
+  const tuyen: any = await import('../yThuc/tuyen.ts');
+  const vx: any = await import('../phanTich/viecDaXong.ts');
+  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  console.log('\nPR-16 · Ý thức / Case: tuyến, nhãn, Thùng rác + N238');
+
+  const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const LOP = classId('MB FT 101');
+  let seq = 0;
+  const emMoi = (): number => {
+    const ten = `PR16 HV ${++seq}`;
+    intake.commitIntake(P.admin, { classId: LOP, rows: [{ fullName: ten, target: 6.5, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `pr16-${seq}` });
+    xoaNho();
+    return one('SELECT id FROM students WHERE full_name = ?', ten).id as number;
+  };
+  const ghi = (sid: number, i: number) => viol.recordViolation(P.w1Teacher, { studentId: sid, category: 'homework', ten: `PR16 bài ${i}`, skill: 'writing1', occurredOn: d.addDaysIso(TODAY, -i) }).violation.id as number;
+  const xong = (sid: number) => (vx.viecXongCua(P.coreTeacher, { tu: d.addDaysIso(TODAY, -7), den: TODAY }) as any[]).find((v) => v.key === `yt-xong:${sid}:${TODAY}`);
+
+  check('D6 (N238) · việc Xử lý vi phạm đã xong mang `lanXuLy` = lần của đợt; tuyến `vi_pham:{lần}` có bước Xử lý ✓ và đúng vi phạm của lần', () => thu(() => {
+    const sid = emMoi();
+    const ids = [ghi(sid, 1), ghi(sid, 2), ghi(sid, 3)];   // 3 vi phạm / 2 tuần → bắt buộc xử lý (có hạn) → có dòng việc
+    xoaNho();
+    assert(one('SELECT COUNT(*) n FROM violations WHERE student_id = ? AND han_xu_ly IS NOT NULL', sid).n === 3, 'chưa có hạn xử lý — ca thử không sinh việc');
+    const kq = xuLy.xacNhanXuLy(P.coreTeacher, sid, { violationIds: ids, performedOn: TODAY, performerName: 'Cô Thu', note: '' });
+    xoaNho();
+    const r = xong(sid);
+    assert(r, 'không thấy dòng yt-xong của em');
+    assert(r.lanXuLy === kq.id, `lanXuLy ${r.lanXuLy} ≠ lần ${kq.id}`);
+    assert(r.vpIds === undefined, 'có lần thì không kèm vpIds');
+    const tx = tuyen.tuyenTheoKhoa(P.coreTeacher, { loai: 'vi_pham', khoa: String(r.lanXuLy) });
+    assert(tx && tx.khoa === String(kq.id), `tuyến: ${tx?.khoa}`);
+    const b = tx.buoc.find((x: any) => x.khoa === 'xu_ly');
+    assert(b?.trangThai === 'xong', `bước Xử lý: ${b?.trangThai}`);
+    assert(/GV ghi 3 vi phạm/.test(tx.buoc[0]?.ten ?? ''), `bước ghi: ${tx.buoc[0]?.ten}`);
+    const m = xuLy.xemXuLy(P.coreTeacher, kq.id);
+    assert(m.viPham.map((v: any) => v.id).sort().join() === [...ids].sort().join(), `vi phạm của lần: ${m.viPham.map((v: any) => v.id)}`);
+    /* Đợt mới (vi phạm mới, chờ xử lý) không làm dòng cũ trượt sang tuyến `em{sid}`. */
+    ghi(sid, 0); xoaNho();
+    assert(xong(sid)?.lanXuLy === kq.id, 'dòng cũ đổi lần khi có vi phạm mới');
+  }));
+
+  check('D6 (N238) · lần đã thu hồi rồi làm lại cùng ngày → dòng xong mở lần CÒN hiệu lực, không lần đã thu hồi', () => thu(() => {
+    const sid = emMoi();
+    const ids = [ghi(sid, 1), ghi(sid, 2), ghi(sid, 3)];
+    xoaNho();
+    const a = xuLy.xacNhanXuLy(P.coreTeacher, sid, { violationIds: ids, performedOn: TODAY, performerName: 'Cô Thu', note: '' });
+    xuLy.thuHoiXuLy(P.coreTeacher, a.id, { lyDo: 'Bấm nhầm bậc, làm lại' });
+    xoaNho();
+    const b = xuLy.xacNhanXuLy(P.coreTeacher, sid, { violationIds: ids, performedOn: TODAY, performerName: 'Cô Thu', note: '' }).id as number;
+    xoaNho();
+    assert(one('SELECT status s FROM discipline_measures WHERE id = ?', a.id).s === 'thu_hoi', 'lần đầu chưa thu hồi');
+    assert(xong(sid)?.lanXuLy === b, `lanXuLy ${xong(sid)?.lanXuLy} ≠ lần còn hiệu lực ${b}`);
+  }));
+}
