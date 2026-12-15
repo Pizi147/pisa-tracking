@@ -34,4 +34,10 @@ export const EN_N244 = {
   'Đã thêm việc con; {n} ảnh chưa tải được — mở việc, dán lại ảnh.': 'Subtask added; {n} images did not upload — open the task and paste them again.',
   'Đã ghi; {n} ảnh chưa tải được — mở vi phạm, dán lại ảnh.': 'Saved; {n} images did not upload — open the violation and paste them again.',
   'Đã lưu; {n} ảnh chưa tải được — mở lần xử lý, dán lại ảnh.': 'Saved; {n} images did not upload — open the action and paste them again.',
+  /* Lỗi máy chủ (N244) */
+  'Không tìm thấy bình luận.': 'Comment not found.',
+  'Bình luận đã xoá.': 'This comment was deleted.',
+  'Chỉ người viết bình luận thêm / gỡ được ảnh của bình luận.': 'Only the comment author can add or remove its images.',
+  'Chỉ người làm, người giao, Head hoặc Quản trị thêm / gỡ được ảnh của việc này.': 'Only the assignee, assigner, Head or Admin can add or remove images on this task.',
+  'Ô chữ của tệp không hợp lệ.': 'Invalid text field for this file.',
 } satisfies Record<string, Dich>;
