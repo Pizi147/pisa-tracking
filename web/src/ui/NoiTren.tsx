@@ -29,7 +29,8 @@ export function useViTriNoi(neo: RefObject<HTMLElement | null>, hop: RefObject<H
       const cho = Math.max(120, xuong ? duoi : tren);
       const maxH = cao > cho ? cho : null;
       const top = xuong ? r.bottom + cach : r.top - cach - Math.min(cao, cho);
-      const left = Math.max(8, Math.min(canh === 'phai' ? r.right - rong : r.left, vw - 8 - rong));
+      /* N250: canh trái mà tràn mép phải màn → mép phải thẳng ô neo (không trôi xa ô), rồi mới ép vào trong màn. */
+      const left = Math.max(8, Math.min(canh === 'phai' || r.left + rong > vw - 8 ? r.right - rong : r.left, vw - 8 - rong));
       setVt((v) => (v && v.top === top && v.left === left && v.maxH === maxH && v.w === w ? v : { top, left, maxH, w }));
     };
     dat();

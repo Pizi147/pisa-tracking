@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { ApiError, api, invalidate } from '../../lib/api.ts';
 import { lamMoiYThucTheo } from '../yThuc/kieu.ts';
@@ -376,7 +376,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
       </div>
       {!gon && !chiHan && !anChu && g.loai !== 'van_hanh' && <NoiViecChinh g={gGoc} tenHv={tenHv} daDoi={daDoi} reload={reload} />}
       {hop && (
-        <HopNho nhan={t('Đổi người phụ trách')} tren="top-[52px]" onDong={() => { setHop(false); nutDoi.current?.focus(); }}>
+        <HopNho nhan={t('Đổi người phụ trách')} nut={nutDoi} onDong={() => { setHop(false); nutDoi.current?.focus(); }}>
           <HopDoiNguoi g={g} thaoTac={thaoTac} onDong={() => { setHop(false); nutDoi.current?.focus(); }} onXong={(moi, tenMoi) => {
             setHop(false); daGiao(moi);
             /* B3-04 (AUDIT-2111): Về mặc định có cùng dải "✓ … · Hoàn tác" như Giao (máy chủ đã lưu bản đảo — `hoanTacDuoc`). */
@@ -387,7 +387,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
         </HopNho>
       )}
       {hopHan && (
-        <HopNho nhan={t('Đề nghị hạn mới')} tren="top-[52px]" onDong={() => { setHopHan(false); nutHan.current?.focus(); }}>
+        <HopNho nhan={t('Đề nghị hạn mới')} nut={nutHan} onDong={() => { setHopHan(false); nutHan.current?.focus(); }}>
           <HopDeNghiHan g={g} onDong={() => { setHopHan(false); nutHan.current?.focus(); }} onXong={(moi) => {
             setHopHan(false); daDoi(moi); invalidate('/yeu-cau'); toast.push('ok', t('Đã gửi đề nghị — chờ {ten} duyệt', { ten: moi.hanDeNghi?.choTen ?? t('Head') }));
           }} />
@@ -606,19 +606,19 @@ function nguonNguoi(g: KhoiGv[], tenCn: () => ReadonlyMap<string, string>, bo: R
 }
 
 /**
- * HỘP NHỎ nổi ngay dưới khối (mockup G3a / G4a), mép phải thẳng nút. SUA-2211-A (chủ SP 22/11 ý 7): vẽ ra lớp trên cùng (`NoiTren`) neo một mốc vô hình
- * đúng chỗ cũ — thân panel cuộn không cắt hộp; thiếu chỗ dưới thì lật lên / thấp lại + cuộn trong.
- * Bấm ngoài / Esc (khi ô chọn người không tự xử lý Esc) → đóng, focus về nút mở. < 640 px: hết bề ngang khối.
+ * HỘP NHỎ nổi NGAY DƯỚI NÚT vừa bấm (N250, chủ SP 16/12 — thay "mép phải thẳng nút" của mockup G3a / G4a): mép trái thẳng nút, cách 4 px; nút sát mép phải
+ * (hộp tràn) thì mép phải thẳng nút, rồi ép vào trong màn (`NoiTren`). Vẽ ra lớp trên cùng (SUA-2211-A) — thân panel cuộn không cắt hộp; thiếu chỗ dưới thì lật lên / thấp lại + cuộn trong.
+ * Bấm ngoài / Esc (khi ô chọn người không tự xử lý Esc) → đóng, focus về nút mở. Rộng 420; < 640 px: hết bề ngang màn (cách mép 8 px).
+ * Không có nút (mở từ menu ⋯) → mốc vô hình mép phải khối, dòng `tren`.
  */
-export function HopNho({ nhan, tren, onDong, children }: { nhan: string; tren: string; onDong: () => void; children: ReactNode }) {
+export function HopNho({ nhan, nut, tren = 'top-4', onDong, children }: { nhan: string; nut?: RefObject<HTMLElement | null>; tren?: string; onDong: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  const neo = useRef<HTMLSpanElement>(null);
+  const moc = useRef<HTMLSpanElement>(null);
   const bam = useBamNgoai(true, onDong, ref);
   return (
     <>
-    {/* Mốc neo vô hình đúng chỗ hộp cũ (mép phải khối, rộng 420 / hết khối khi hẹp). */}
-    <span ref={neo} aria-hidden className={`pointer-events-none absolute right-0 h-0 w-[420px] max-w-full ${tren}`} />
-    <NoiTren ref={ref} neo={neo} canh="phai" cach={4} rongNeo {...bam} role="dialog" aria-label={nhan} aria-modal="false"
+    {!nut && <span ref={moc} aria-hidden className={`pointer-events-none absolute right-0 h-0 w-[420px] max-w-full ${tren}`} />}
+    <NoiTren ref={ref} neo={nut ?? moc} cach={4} {...bam} role="dialog" aria-label={nhan} aria-modal="false"
       onKeyDown={(e) => {
         if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); onDong(); return; }
         /* Tab vòng trong hộp — focus không lọt ra panel phía sau (PTA rà #1930). */
@@ -629,7 +629,7 @@ export function HopNho({ nhan, tren, onDong, children }: { nhan: string; tren: s
         if (e.shiftKey && document.activeElement === dau) { e.preventDefault(); cuoi.focus(); }
         else if (!e.shiftKey && document.activeElement === cuoi) { e.preventDefault(); dau.focus(); }
       }}
-      className="rounded-xl border"
+      className="w-[420px] rounded-xl border"
       style={{ borderColor: 'var(--line-strong)', background: 'var(--surface)', boxShadow: 'var(--bong-noi)' }}>{children}</NoiTren>
     </>
   );
@@ -876,7 +876,7 @@ export function DongTheoDoi({ ds, dat, reload, rieng, gon, thaoTac = thaoTacChun
               onClick={() => setHop(true)}>{ds1.length ? <b>{chu}</b> : <span className="text-faint">{chu}</span>}<span aria-hidden className="mui">▾</span></button>
             : <span className="text-sm text-faint">{t('Chưa có')}</span>}
           {hop && (
-            <HopNho nhan={t('Theo dõi')} tren="top-full" onDong={dong}>
+            <HopNho nhan={t('Theo dõi')} nut={nut} onDong={dong}>
               {moHet && coThem
                 ? <HopThemTheoDoi ds={ds} da={new Set(nguoi.keys())} onDong={() => setMoHet(false)}
                   onThem={async (ids) => { await goi((g) => (g.coTheSuaTheoDoi ? thaoTac.themTheoDoi(g, ids) : null)); setMoHet(false); }} />
@@ -902,7 +902,7 @@ export function DongTheoDoi({ ds, dat, reload, rieng, gon, thaoTac = thaoTacChun
     {ds1.length > TRAN_THEO_DOI && <button type="button" className="link min-h-[44px] appearance-none whitespace-nowrap border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0"
       aria-expanded={moHet} onClick={() => setMoHet((x) => !x)}>{moHet ? t('Thu gọn') : t('+{n} người', { n: an })}</button>}
     {hop && (
-      <HopNho nhan={t('Thêm người theo dõi')} tren="top-full" onDong={() => { setHop(false); nut.current?.focus(); }}>
+      <HopNho nhan={t('Thêm người theo dõi')} nut={nut} onDong={() => { setHop(false); nut.current?.focus(); }}>
         <HopThemTheoDoi ds={ds} da={new Set(nguoi.keys())} onDong={() => { setHop(false); nut.current?.focus(); }}
           onThem={async (ids) => { await goi((g) => (g.coTheSuaTheoDoi ? thaoTac.themTheoDoi(g, ids) : null)); setHop(false); nut.current?.focus(); }} />
       </HopNho>
