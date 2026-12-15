@@ -406,9 +406,12 @@ export function ChuyenLopNhieuEm({ classId, onClose, onDone, emIds, lop: lopNguo
   const { homNay } = useNgayNghiepVu();
   const dt = useDienThoai();
   const ro = useApi<{ id: number; fullName: string }[]>(`/classes/${classId}/roster`, [classId]);
-  const data: { lop: { id: number; code: string }; em: EmXetLai[] } | null = ro.data ? { lop: { id: classId, code: lopNguon.code }, em: ro.data.filter((r) => emIds.includes(r.id))
+  /* PR-09 (B4-07): danh sách em chụp ở lần nạp đầu — sau khi gửi, sĩ số tải lại không còn em vừa bị người khác Tạm dừng; em đó vẫn ở lại panel với lý do. */
+  const emDau = useRef<{ id: number; fullName: string }[] | null>(null);
+  if (ro.data && !emDau.current) emDau.current = ro.data.filter((r) => emIds.includes(r.id));
+  const data: { lop: { id: number; code: string }; em: EmXetLai[] } | null = emDau.current ? { lop: { id: classId, code: lopNguon.code }, em: emDau.current
     .map((r) => ({ studentId: r.id, ten: r.fullName, huong: null, tyLe: null, lopHienTai: { id: classId, code: lopNguon.code } })) } : null;
-  const { loading, error, reload } = ro;
+  const { error, reload } = ro;
   const [moLop, setMoLop] = useState<number | null>(null);
   const [lopMoi, setLopMoi] = useState(0);
   const [boChon, setBoChon] = useState<ReadonlySet<number>>(new Set());
@@ -479,8 +482,8 @@ export function ChuyenLopNhieuEm({ classId, onClose, onDone, emIds, lop: lopNguo
 
   const tieuDe = data ? `${t('Chuyển lớp')} · ${data.lop.code} · ${t('{n} HV', { n: ds.length })}` : t('Chuyển lớp');
   const dong = () => { if (!busy) onClose(); };
-  if (error) return <KhungPanel hd="chuyen-lop" tieuDe={tieuDe} rong="toan" onDong={onClose}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
-  if (loading || !data) return <KhungPanel hd="chuyen-lop" tieuDe={tieuDe} rong="toan" onDong={onClose}><div className="mt-3"><Skeleton rows={6} /></div></KhungPanel>;
+  if (error && !data) return <KhungPanel hd="chuyen-lop" tieuDe={tieuDe} rong="toan" onDong={onClose}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
+  if (!data) return <KhungPanel hd="chuyen-lop" tieuDe={tieuDe} rong="toan" onDong={onClose}><div className="mt-3"><Skeleton rows={6} /></div></KhungPanel>;
   if (!ds.length) {
     return <KhungPanel hd="chuyen-lop" tieuDe={tieuDe} onDong={onClose} chan={{}}><p className="mt-3 text-sm text-slate-400">{t('Không còn HV cần xét lại.')}</p></KhungPanel>;
   }

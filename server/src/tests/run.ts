@@ -10341,6 +10341,8 @@ await runPrN222BatBienTests({ check, checkAsync, assert, conn, P, TODAY } as any
 /* N224 (chủ SP 15/12): Lưu trữ — nhóm xử lý làm đủ, như nhau với em TD / KT · GV giữ quyền cũ · Bước tiếp không ngõ cụt · cờ web = hàm ghi. */
 const { runPrN224Tests } = bocTep('prN224', await import('./prN224.tests.ts'));
 await runPrN224Tests({ check, assert, conn, P, TODAY, addDays } as any);
+const { runPrRaPr09Tests } = bocTep('prRaPr09', await import('./prRaPr09.tests.ts'));
+await runPrRaPr09Tests({ check, assert, conn, P, TODAY } as any);
 /* N235 (chủ SP 16/12, PR-D): chuông — số mới từ lần mở chuông, 3 tab, đánh dấu. */
 const { runPrN235Tests } = bocTep('prN235', await import('./prN235.tests.ts'));
 await runPrN235Tests({ check, assert, conn } as any);

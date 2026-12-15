@@ -124,4 +124,12 @@ export const EN_P7_SV_LO_TRINH = {
   'Chưa quay lại học được · {ten}': 'Could not return to study · {ten}',
   'Hẹn quay lại học không thành': 'Scheduled return failed',
   'Thao tác không hợp lệ.': 'Invalid action.',
+  /* PR-09 (rà 16/12): thao tác lô — Hoàn tác đúng đối tượng, lỗi theo em. */
+  'Không hoàn tác — người khác đã đổi trạng thái HV này sau lần bạn làm.': 'Not undone — someone else changed this student\'s status after you.',
+  'Đã ở trạng thái này từ trước — không đổi gì.': 'Already in this status — nothing changed.',
+  'Quyết định chuyển lớp đã được huỷ từ trước.': 'The class transfer decision was already cancelled.',
+  'Không còn học lớp này — dòng này không lưu.': 'No longer in this class — this row is not saved.',
+  'Không hoàn tác được: {ten} đã có thay đổi sau thao tác này — sửa trực tiếp ở màn đó.': 'Cannot undo: {ten} has changed since this action — edit it directly on that screen.',
+  'Không hoàn tác được: đã có thay đổi sau thao tác này — sửa trực tiếp ở màn đó.': 'Cannot undo: something changed since this action — edit it directly on that screen.',
+  'Đã hoàn tác {n} HV': 'Undid {n} students',
 };

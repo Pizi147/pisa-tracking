@@ -188,18 +188,21 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
       return [r.studentId, o];
     }));
     const daGhi: (Record<string, unknown> & { studentId: number })[] = [];
+    const boQua: { studentId: number; ten: string }[] = [];   // PR-09 (B4-06): em rời lớp sau xem trước — máy chủ bỏ qua, báo theo tên
     setTienDo({ xong, tong: guiDuoc.length });
     try {
       for (const [i, rows] of lo.entries()) {
-        const r = await api.post<{ daSua: number }>(`/classes/${classId}/sua-ca-lop`, {
+        const r = await api.post<{ daSua: number; boQua?: { studentId: number; ten: string }[] }>(`/classes/${classId}/sua-ca-lop`, {
           rows, lyDoTarget: doiTarget ? lyDo.trim() : undefined, idempotencyKey: `${khoa.current}-${i}`,
         });
-        daGhi.push(...rows.map((x) => truoc.get(x.studentId)!));
+        boQua.push(...(r.boQua ?? []));
+        const ghiRows = rows.filter((x) => !r.boQua?.some((b) => b.studentId === x.studentId));
+        daGhi.push(...ghiRows.map((x) => truoc.get(x.studentId)!));
         daSua += r.daSua;
-        xong += rows.length;
+        xong += ghiRows.length;
         setTienDo({ xong, tong: guiDuoc.length });
         /* Lô này đã ghi: giá trị vừa gửi thành gốc mới → ô thôi tô nhấn (ô gõ thêm trong lúc lưu vẫn còn là "đã sửa"). */
-        const ghi = new Map(rows.map(({ studentId, ...o }) => [studentId, Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v == null ? '' : String(v)]))]));
+        const ghi = new Map(ghiRows.map(({ studentId, ...o }) => [studentId, Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v == null ? '' : String(v)]))]));
         setLuuRoi((m) => ({ ...m, ...Object.fromEntries([...ghi].map(([sid, o]) => [sid, { ...m[sid], ...o }])) }));
         setSua((m) => Object.fromEntries(Object.entries(m).map(([sid, o]) => [sid, ghi.has(Number(sid))
           ? Object.fromEntries(Object.entries(o).filter(([k, v]) => ghi.get(Number(sid))![k] === undefined || chuan(k as Cot, v!) !== ghi.get(Number(sid))![k]))
@@ -218,8 +221,11 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
         } catch (e: any) { onDone(); toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
       }, { key });
       onDone();
-      if (emLoi.size) { khoa.current = moiKhoa(); setLuuDo({ cau: t('Đã lưu {ok} HV · {loi} HV chưa lưu', { ok: xong, loi: emLoi.size }), lyDo: t('{n} ô cần sửa', { n: soLoi }) }); }
-      else onClose();
+      if (emLoi.size || boQua.length) {
+        khoa.current = moiKhoa();
+        setLuuDo({ cau: t('Đã lưu {ok} HV · {loi} HV chưa lưu', { ok: xong, loi: emLoi.size + boQua.length }),
+          lyDo: boQua.length ? `${boQua.map((b) => b.ten).join(', ')}: ${t('Không còn học lớp này — dòng này không lưu.')}` : t('{n} ô cần sửa', { n: soLoi }) });
+      } else onClose();
     } catch (e: any) {
       /* Dừng ở lô lỗi; em chưa lưu giữ nguyên để bấm Lưu lại (khoá mới = lần lưu mới). Chưa lưu em nào → báo như cũ. */
       khoa.current = moiKhoa();

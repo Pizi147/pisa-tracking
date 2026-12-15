@@ -76,6 +76,8 @@ export function XemTruocHangLoatPanel({ viec, ids, maLop, onClose, onDone }: {
     for (const k of ['/students', '/classes', '/hoc-vien-lop', '/cases', '/lenh-chuyen', '/my-work']) invalidate(k);
     const tatCa = [...daLuu, ...kq.ok];
     setDaLuu(tatCa);
+    /* PR-09 (B4-02, B4-12): em đã ở đích trước khi bấm (người khác vừa làm / đã xoá) — báo một dòng theo tên, không vào "Chưa lưu", không mời Thử lại. */
+    if (kq.khongDoi?.length) toast.push('ok', `${kq.khongDoi.map((k) => ten(k.studentId)).join(', ')}: ${dichChu(kq.khongDoi[0].message)}`, { key: `hang-loat:${viec}:khong-doi` });
     if (viec === 'xoa') {
       lamMoiHocVien();
       racRef.current = [...racRef.current, ...(kq.thungRac ?? [])];
@@ -88,19 +90,24 @@ export function XemTruocHangLoatPanel({ viec, ids, maLop, onClose, onDone }: {
       if (kq.failed.length) { setChuaLuu(kq.failed); return; }
       onDone(); onClose(); return;
     }
-    if (kq.failed.length) {
-      setChuaLuu(kq.failed);
-      toast.push('error', chuKetQua(tatCa.length, kq.failed.length));
-      return;
-    }
-    toast.hoanTac(`${nhanViec(viec)} ${t('{n} học viên', { n: tatCa.length })}`, async () => {
-      const r = await hoanTacHangLoat(viec, tatCa);
+    /* PR-09 (B4-08): lô lỗi một phần vẫn có Hoàn tác cho phần đã lưu (toast mới gồm mọi em đã lưu qua các lần Thử lại). `chiCuaToi`: chỉ đảo lần mình làm. */
+    const coHoanTac = (chu: string) => toast.hoanTac(chu, async () => {
+      const r = await hoanTacHangLoat(viec, tatCa, { chiCuaToi: true });
       for (const k of ['/students', '/classes', '/hoc-vien-lop', '/cases', '/lenh-chuyen', '/my-work']) invalidate(k);
       const cb = r.canhBao?.[0]?.message;   // RKC-5b: chưa trả lại được quyết định chuyển lớp
-      toast.push(r.failed.length || cb ? 'error' : 'ok', r.failed.length ? t('Hoàn tác {ok} học viên · {loi} học viên chưa được — {ly}', { ok: r.ok.length, loi: r.failed.length, ly: r.failed[0].message })
+      /* PR-09 (B4-03): em không hoàn tác được báo theo tên, từng em một lý do. */
+      toast.push(r.failed.length || cb ? 'error' : 'ok', r.failed.length ? t('Hoàn tác {ok} học viên · {loi} học viên chưa được — {ly}', { ok: r.ok.length, loi: r.failed.length,
+        ly: r.failed.map((f) => `${ten(f.studentId)}: ${dichChu(f.message)}`).join(' · ') })
         : cb ? `${t('Đã hoàn tác')} · ${dichChu(cb)}` : t('Đã hoàn tác'));
       onDone();
     }, { key: `hang-loat:${viec}` });
+    if (kq.failed.length) {
+      setChuaLuu(kq.failed);
+      if (tatCa.length) coHoanTac(chuKetQua(tatCa.length, kq.failed.length));   // panel ở lại (onDone đóng panel) — em chưa lưu giữ lý do
+      else toast.push('error', chuKetQua(tatCa.length, kq.failed.length));
+      return;
+    }
+    if (tatCa.length) coHoanTac(`${nhanViec(viec)} ${t('{n} học viên', { n: tatCa.length })}`);
     onDone(); onClose();
   };
 
@@ -108,7 +115,8 @@ export function XemTruocHangLoatPanel({ viec, ids, maLop, onClose, onDone }: {
   return (
     <KhungPanel tieuDe={`${nhanViec(viec)} · ${t('{n} học viên', { n: ids.length })}`} lop={maLop} onDong={busy ? () => {} : onClose}
       chan={{
-        daSua: !!lyDo.trim() || !!ngayHl || !!goXoa.trim(),
+        /* PR-09 (B4-08): đã lưu một phần → nút đóng không ghi "Huỷ thay đổi" (phần đã lưu không bị huỷ; đường lui là Hoàn tác trong toast). */
+        daSua: !daLuu.length && (!!lyDo.trim() || !!ngayHl || !!goXoa.trim()),
         conThieu: lf.conThieu(loi),
         dongTren: dangThu ? <p role="alert" className="m-0 px-4 pt-2 text-xs text-late tabular-nums">{chuKetQua(daLuu.length, chuaLuu.length)}</p> : undefined,
         chinh: (

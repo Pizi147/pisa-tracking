@@ -38,6 +38,8 @@ export type DongSua = {
 type DauVao = { rows: DongSua[]; lyDoTarget?: string };
 
 export const TOI_DA_DONG_SUA_CA_LOP = 60;
+/** PR-09 (B4-06): câu của dòng em không còn học lớp (xem trước + lúc lưu). */
+const ROI_LOP = 'Không còn học lớp này — dòng này không lưu.';
 /** Panel này không có nút "Đề xuất sửa" (khác `CHI_QL_SUA` của đường một em) — chỉ nói ai được đổi. */
 export const CHI_QL_DOI_TARGET = 'Chỉ Head, TVV hoặc CX đổi được Target.';
 /**
@@ -170,10 +172,18 @@ function kiemLo(p: Principal, classId: number, input: DauVao) {
   const lap = ids.find((id, i) => ids.indexOf(id) !== i);
   if (lap !== undefined) throw loiHttp(400, 'Học viên #{lap} có hai dòng trong lô.', { lap });
   const { em, loTrinh, dauVao: dauVaoEm, truocCua } = emVaLoTrinh(cls.id, ids.filter(Number.isInteger));
+  /* PR-09 (B4-06): em vừa rời lớp (người khác Tạm dừng / chuyển lớp lúc đang sửa) → dòng đó báo lỗi bằng TÊN, các em khác vẫn lưu được (không 400 cả lô, không id thô).
+     Tên đọc MỘT câu, chỉ khi có em như vậy. */
+  const vang = ids.filter((id) => !em.has(id));
+  const tenVang = new Map(vang.length ? (conn.prepare('SELECT id, full_name FROM students WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(vang)) as any[]).map((x) => [x.id as number, x.full_name as string]) : []);
 
   const dong = input.rows.map((r, i) => {
     const s = em.get(ids[i]);
-    if (!s) throw loiHttp(400, 'Học viên #{studentId} không thuộc lớp này.', { studentId: r.studentId });
+    if (!s) {
+      return { r, s: { id: ids[i], full_name: tenVang.get(ids[i]) ?? `#${ids[i]}` } as any, c: null as any, hoSo: {} as Record<string, unknown>, doiTarget: false, tuanMoi: undefined as string | undefined,
+        cuTuan: null, monTom: undefined as TomTatMon | undefined, dauVao: undefined as Record<string, unknown> | null | undefined, roi: true,
+        issues: [{ row: i + 1, field: 'fullName', message: ROI_LOP, muc: 'loi' }] as VanDeNhap[] };
+    }
     kiemKieuO(r as Record<string, unknown>, ['fullName', 'dob', 'email', 'startWeek', 'examDate', 'phone', 'parentName', 'parentRelation', 'parentPhone', 'dvGrammar'], ['target', 'baseline', 'consultantUserId', 'dvL', 'dvR', 'dvW1', 'dvW2', 'dvW', 'dvS'],
       (k) => `${s.full_name} · ${NHAN[k] ?? k}`);
     const c = loTrinh.get(s.id) ?? null;
@@ -245,7 +255,7 @@ function kiemLo(p: Principal, classId: number, input: DauVao) {
     }
     if (c && r.dvGrammar !== undefined) { const g = docGrammar(r.dvGrammar); if (g.loi !== undefined) issues.push({ row: i + 1, field: 'dvGrammar', message: g.loi, muc: 'loi' }); }
     const cuTuan = c?.start_period_id ?? null;
-    return { r, s, c, issues, hoSo, doiTarget, tuanMoi, cuTuan, monTom, dauVao };
+    return { r, s, c, issues, hoSo, doiTarget, tuanMoi, cuTuan, monTom, dauVao, roi: false };
   });
 
   /*
@@ -307,13 +317,16 @@ export function xemTruocSuaCaLop(p: Principal, classId: number, input: DauVao) {
   };
 }
 
-export function luuSuaCaLop(p: Principal, classId: number, input: DauVao & { idempotencyKey?: string }): { daSua: number } {
+export function luuSuaCaLop(p: Principal, classId: number, input: DauVao & { idempotencyKey?: string }): { daSua: number; boQua?: { studentId: number; ten: string }[] } {
   const conn = db();
   /* Lưu theo lô (web gửi từng `LO_LUU_SUA_CA_LOP` em): một request không ghi cả lớp — 10 s của Netlify. */
   if (Array.isArray(input?.rows) && input.rows.length > TOI_DA_LUU_SUA_CA_LOP) {
     throw loiHttp(400, 'Lưu tối đa {TOI_DA_LUU_SUA_CA_LOP} học viên một lần.', { TOI_DA_LUU_SUA_CA_LOP });
   }
-  const { cls, dong, roiEmail } = kiemLo(p, classId, input);
+  const { cls, dong: tatCa, roiEmail } = kiemLo(p, classId, input);
+  /* PR-09 (B4-06): em rời lớp sau lần xem trước → bỏ qua dòng đó, trả `boQua` (web báo theo tên); các em khác vẫn lưu. */
+  const dong = tatCa.filter((x) => !x.roi);
+  const boQua = tatCa.filter((x) => x.roi).map((x) => ({ studentId: x.s.id as number, ten: x.s.full_name as string }));
   /* Chống gửi trùng như `commitIntake`: khoá gắn NGƯỜI GỬI + LỚP, kiểm sau quyền; đọc lại trong giao dịch. */
   const k = typeof input.idempotencyKey === 'string' ? input.idempotencyKey.trim().slice(0, 100) : '';
   const key = k ? `suacalop:${p.userId}:${cls.id}:${k}` : null;
@@ -356,7 +369,7 @@ export function luuSuaCaLop(p: Principal, classId: number, input: DauVao & { ide
         throw e;
       }
     } });
-    const out = { daSua };
+    const out = { daSua, ...(boQua.length ? { boQua } : {}) };
     /* OV-15i1 (C22 "lô = một lần lưu"): MỘT mục ở Lịch sử lớp, mở ra từng em (đọc các dòng giữa `tu` và mục này). */
     if (daSua) writeAudit({ actorUserId: p.userId, action: 'class.sua_ca_lop', entityType: 'class', entityId: cls.id, entityLabel: cls.code, after: { daSua, tu } });
     if (key) {

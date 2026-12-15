@@ -3704,7 +3704,8 @@ api.post('/students/:id/hoan-tac-tam-dung', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   /* RKC-5b: trả lại quyết định chuyển lớp đã huỷ cùng lần Tạm dừng, cùng giao dịch. */
   const p = principalOf(req), id = pInt(req, 'id');
-  return tx(() => { const s = studentSvc.hoanTacTamDung(p, id) as any; const canhBao = trangThaiHvSvc.traLaiLenhDaHuy(p, id); return canhBao ? { ...s, canhBao } : s; });
+  /* PR-09 (B4-02): toast Hoàn tác gửi `chiCuaToi` — chỉ đảo lần Tạm dừng chính người bấm làm. */
+  return tx(() => { const s = studentSvc.hoanTacTamDung(p, id, { chiCuaToi: req.body?.chiCuaToi === true }) as any; const canhBao = trangThaiHvSvc.traLaiLenhDaHuy(p, id); return canhBao ? { ...s, canhBao } : s; });
 }));
 
 
