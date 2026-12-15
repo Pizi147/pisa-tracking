@@ -21,6 +21,8 @@ summary['Bộ Ý thức YT-0 (GĐCN · Lead TVV · Lead BPXL · trả lại · T
   `${yt.gdcn} · ${yt.leadTvv} · ${yt.leadBpxl} · ${[yt.traLaiViPham, yt.traLaiLan].filter(Boolean).length} · ${yt.thucHien ? 1 : 0} · ${yt.khongNang ? 1 : 0} · ${yt.tinhHinh ? 1 : 0} · ${yt.khaiBac.length}`;
 /* N204 ①: seed xếp / dời tuần bằng SQL thẳng (không qua `recomputeCompletionWeek`) → tuần gốc theo đúng luật điền ngược (chỉ vắng / nghỉ giữ gốc). */
 db().prepare(TUAN_GOC_DIEN_NGUOC_SQL).run();
+/* K11-06: dấu "CSDL demo" — "Vào nhanh" chỉ tự mở trên CSDL có dấu này (`moDuongDemo`); bản chép dữ liệu thật không có → cần cờ VAO_NHANH=1. */
+db().prepare("INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES ('du_lieu_demo', '1', datetime('now'))").run();
 console.log('[seed] Hoàn tất. Toàn bộ dữ liệu là dữ liệu giả.');
 for (const [k, v] of Object.entries(summary)) console.log(`  - ${k}: ${v}`);
 // Đóng kết nối trước khi thoát để native addon dọn dẹp gọn gàng.

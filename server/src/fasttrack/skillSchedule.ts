@@ -16,6 +16,7 @@ import { HEAD_CN_SQL, XEP_LICH_SQL, headCua } from '../worklist/nguoiNhan.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
 import { programmeByCode } from '../normal/regular.ts';
 import { rutDeNghiDoi } from './absence.ts';
+import { capNhatTinVang, tuanDauVang } from '../keHoach/tinVang.ts';
 import { refreshOutcome } from './attempts.ts';
 import { entrySkillsOf } from './scoring.ts';
 import { henDienMoc } from '../cases/sosAuto.ts';
@@ -1120,11 +1121,13 @@ export function setSkillWeek(p: Principal, attemptId: number, skill: string, per
      * OV-1b (ca thật 08/10) · N38 L5: đổi tuần bằng tay = lịch mới — mọi dấu "-" của lịch cũ (cả Không dự thi) hết nghĩa, bỏ đi để ô ở tuần mới là
      * ô cần nhập bình thường. Lớp thường: "-" là chính lần dời (gỡ "-" trả về tuần cũ) — giữ.
      */
+    const tuanTin = xepLai && attempt.kind === 'mock' ? tuanDauVang(attemptId, o) : [];   // B5-08
     const xoaDau = xepLai ? conn.prepare(
       `UPDATE assessment_scores SET no_show_period_id = NULL, no_show_by = NULL, no_show_at = NULL, no_show_late = 0, no_show_settled_at = NULL, no_show_cu = 0
         WHERE attempt_id = ? AND skill IN (${o.map(() => '?').join(',')}) AND no_show_period_id IS NOT NULL`,
     ).run(attemptId, ...o).changes : 0;
     if (xepLai) rutDeNghiDoi(attemptId, row.skill);
+    for (const t of tuanTin) capNhatTinVang(attempt.class_id, t, false, homNay);   // B5-08: tin vắng bớt em đã xếp lại (hết em → xoá)
     /* N38 L5: có gì được xếp lại (lần vắng, vắng / huỷ, dấu "-" cũ) — ghi lý do nhật ký và tính lại kết quả đợt. */
     const coXepLai = xepLai && (row.absence_move_count > 0 || row.sit_status === 'absent' || row.sit_status === 'cancelled' || xoaDau > 0);
     logSchedule(attemptId, {

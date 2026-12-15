@@ -84,7 +84,7 @@ const THOI_GIAN_MS: Record<string, number> = {
   prOv7a: 200, prOv9: 200, prOv14b: 200, prOv14a: 200, prTub: 200, prSvSo3: 200, prUiChamTest: 200, prUiConLai: 200, prMtDem: 200, prDich: 200,
   prSvLoTrinh: 200, prPilotGvTre: 200, prOv11h: 100, khung: 100, hanhTrinh: 100, prNhap: 100, prKck: 100, prSang: 100, prUxd: 100, prHk1: 100,
   prPh: 100, prLm: 100, prBn: 100, prGvb: 100, prBc: 100, prPhh: 100, prDh: 100, prU12: 100, prLuiB: 100, prQrl2cYThuc: 100, prKhung: 100,
-  prOChon: 100, fixXepBaiThuong: 100, prTd2d: 100, fixKqGanNhat: 100, fixDtlOmt: 100, prHan: 100, prViecNho2: 100, prLtGon: 100, prKiemDuLieuMt: 100,
+  prOChon: 100, fixXepBaiThuong: 100, prTd2d: 100, fixKqGanNhat: 100, fixDtlOmt: 100, prHan: 100, prViecNho2: 100, prLtGon: 100, prDoiMoc: 300, prKiemDuLieuMt: 100,
   prHop1: 100, prDon: 100, prVn6: 100, prCache: 100, prOv2c: 100, prOv4b: 100, prBandQuyDoi: 100, prOv6b1: 100, prOv3c: 100, prOv5b: 100,
   prOv6b2: 100, prOv10a: 100, prOv1d: 100, prOv4c: 100, prOv11a: 100, prOv11i: 100, prOv12b: 100, prOv12g: 100, prHd: 100, prVn1: 100, prOv15a: 100,
   prOv15b: 100, prOv15i2: 100, prBang0: 100, prLuat5: 100, prSuaNoRa: 100, prKhungLoi: 100, caseLo: 100, prSvBaiLop: 100, prNenPanel: 100,
@@ -168,6 +168,8 @@ const imLang = () => NHOM !== 1 && !trongTep;
 
 /* SỔ NGHĨA VỤ: phép kiểm thấy lỗi ghi sổ (bản thật chỉ ghi log để không hỏng thao tác). */
 process.env.PISA_SO_NEM = '1';
+/* K11-06: DB phép kiểm dựng bằng `runSeed()` (không qua `npm run seed`, không có dấu `du_lieu_demo`) — bật rõ đường demo; phép kiểm nào cần tắt thì tự xoá cờ. */
+process.env.VAO_NHANH ??= '1';
 process.env.PISA_DB = SO_NHOM > 1
   ? path.join(ROOT, 'data', `nhom-${NHOM}`, 'test.sqlite')
   : path.join(ROOT, 'data', 'test.sqlite');
@@ -1638,7 +1640,7 @@ check('[12.1] Lớp là quyết định của cả lô, cột "Lớp" trong file
 check('[12.1] Lớp Normal: nhận L R W S + Grammar đầu vào (N195 — cùng ô với FT); Target nhận (chủ sản phẩm 04/10, PR-NT)', () => {
   const normal = conn
     .prepare(`SELECT c.id FROM classes c JOIN programmes pg ON pg.code = c.programme_code
-               WHERE pg.scoring_mode = 'ratio' LIMIT 1`)
+               WHERE pg.scoring_mode = 'ratio' AND c.status != 'finished' LIMIT 1`)   /* K4-10: lớp đã kết thúc → 409 */
     .get() as any;
   assert(normal, 'Bộ demo thiếu lớp Normal');
   const pv = intake.previewIntake(P.admin, {
@@ -9183,6 +9185,9 @@ await runPrGopTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, a
 // ==================================================================== PR-LTGON (lớp thường: đổi mốc dời bài theo; "-" trùng Final hoà vào)
 const { runPrLtGonTests } = bocTep('prLtGon', await import('./prLtGon.tests.ts'));
 await runPrLtGonTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+// ==================================================================== PR-12 (đổi mốc / lịch Test: dời = reset vắng, đủ bài, đợt đang chạy, tin vắng, Hoàn tác Tuần bắt đầu)
+const { runPrDoiMocTests } = bocTep('prDoiMoc', await import('./prDoiMoc.tests.ts'));
+await runPrDoiMocTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 // ==================================================================== SUA-LICH-LOP (GVCN / Admin / QL sửa lịch lớp thường; việc gắn mốc dời theo)
 const { runPrSuaLichLopTests } = bocTep('prSuaLichLop', await import('./prSuaLichLop.tests.ts'));
 await runPrSuaLichLopTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
@@ -9425,6 +9430,9 @@ await runPrOv13qTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P,
 // ==================================================================== OV-13f (ẩn mã HV + Email là định danh, không trùng — qua HTTP)
 const { runPrOv13fTests } = bocTep('prOv13f', await import('./prOv13f.tests.ts'));
 await runPrOv13fTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+/* PR-01 (rà toàn web 16/12, N237): soát trùng theo phạm vi (K4-01 P0) · lớp đã kết thúc 409 · đổi trạng thái / theo dõi tuyến / Vào nhanh. */
+const { runPrRa01QuyenTests } = bocTep('prRa01Quyen', await import('./prRa01Quyen.tests.ts'));
+await runPrRa01QuyenTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 // ==================================================================== VN-1 (rà OV-13f: Target bước 0,5 mọi đường, email ở Xoá HV, đổi email cho nhau)
 const { runPrVn1Tests } = bocTep('prVn1', await import('./prVn1.tests.ts'));
 await runPrVn1Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
@@ -10344,6 +10352,9 @@ await runPrN222BatBienTests({ check, checkAsync, assert, conn, P, TODAY } as any
 /* N224 (chủ SP 15/12): Lưu trữ — nhóm xử lý làm đủ, như nhau với em TD / KT · GV giữ quyền cũ · Bước tiếp không ngõ cụt · cờ web = hàm ghi. */
 const { runPrN224Tests } = bocTep('prN224', await import('./prN224.tests.ts'));
 await runPrN224Tests({ check, assert, conn, P, TODAY, addDays } as any);
+/* PR-06 (rà toàn web 16/12): sau thi thật — một nguồn hạn Bước tiếp · không ẩn 30 ngày (N237 ②) · ngày thi ≥ bắt đầu · câu 403 đúng vai. */
+const { runPrPr06SauThiTests } = bocTep('prPr06SauThi', await import('./prPr06SauThi.tests.ts'));
+await runPrPr06SauThiTests({ check, assert, conn, P, TODAY, addDays } as any);
 /* N235 (chủ SP 16/12, PR-D): chuông — số mới từ lần mở chuông, 3 tab, đánh dấu. */
 const { runPrN235Tests } = bocTep('prN235', await import('./prN235.tests.ts'));
 await runPrN235Tests({ check, assert, conn } as any);

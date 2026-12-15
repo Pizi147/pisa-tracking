@@ -1262,6 +1262,7 @@ export function boTheoDoiTuyen(p: Principal, k: KhoaTuyen): { ok: true } {
   return { ok: true };
 }
 export function theoDoiLaiTuyen(p: Principal, k: KhoaTuyen): { ok: true } {
+  dungTuyen(p, k);   // K11-04: 404 như xem / Bỏ theo dõi
   db().prepare('DELETE FROM tuyen_bo_theo_doi WHERE user_id = ? AND loai = ? AND khoa = ?').run(p.userId, k.loai, k.khoa);
   return { ok: true };
 }

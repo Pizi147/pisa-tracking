@@ -6,7 +6,7 @@
 import { dongBoViecTvvLoTrinh } from '../yThuc/baoPhTvv.ts';
 import { DS_JSON, db, theoLoJson, tx } from '../db.ts';
 import { LOP_GAN_NHAT_ORDER } from '../yThuc/access.ts';
-import { hanKqThiThat, PERMISSIONS, TRAN_CHU_DAI, canNamGan, diemThiHopLe, docLayLai, docTargetKyThi, kyThiCuaChuongTrinh, type KyThi, docNgayNhap, duongHoSoHocVien, ngay, trangThaiSauThi, tuanLich, type GiaiDoanSauThi, type TrangThaiSauThi } from '../../../shared/domain/index.ts';
+import { hanKqThiThat, PERMISSIONS, TRAN_CHU_DAI, canNamGan, diemThiHopLe, docLayLai, docTargetKyThi, kyThiCuaChuongTrinh, type KyThi, docNgayNhap, duongHoSoHocVien, ngay, trangThaiSauThi, tuanLich, type DongSauThi, type GiaiDoanSauThi, type TrangThaiSauThi } from '../../../shared/domain/index.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -14,10 +14,10 @@ import { can, coQuyenBuocTiep, coQuyenBuocTiepEm, laAdminCua, lopDayDu, type Pri
 import { coTheGiuViecTvv, khongTvvDong, nguoiGiuTvv } from '../worklist/viecTvv.ts';
 import { addJourney, writeAudit } from '../platform/audit.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
-import { cycleById, examPlanOf } from '../fasttrack/cycles.ts';
+import { cycleById, examPlanOf, kiemNgayThiSauBatDau } from '../fasttrack/cycles.ts';
 import { thiThatCuaCycle } from './banChup.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
-import { chuKhung, duocGiao, ghiNguoiLam, giaoChoNguoi } from '../worklist/khungViec.ts';
+import { BANG_KHUNG, chuKhung, duocGiao, ghiNguoiLam, giaoChoNguoi, giaoCua } from '../worklist/khungViec.ts';
 import { baoSuaXong, docViec } from '../worklist/giaoViec.ts';
 
 const DIEM = ['l', 'r', 'w', 's'] as const;
@@ -106,7 +106,7 @@ export function datKetQuaThiThat(p: Principal, cycleId: number, input: NhapThiTh
   if (input.ngayThi !== undefined) {
     ngayThi = input.ngayThi ? String(input.ngayThi).slice(0, 10) : null;
     if (ngayThi && (!isIsoDate(ngayThi) || ngayThi > homNay)) throw badRequest('Ngày thi không hợp lệ hoặc sau hôm nay.');
-    if (ngayThi && ngayThi < String(c.started_at).slice(0, 10)) throw badRequest('Ngày thi không được trước ngày bắt đầu lộ trình.');
+    if (ngayThi) kiemNgayThiSauBatDau(c, ngayThi);
   }
   const cu: Diem = { l: c.thi_that_l ?? null, r: c.thi_that_r ?? null, w: c.thi_that_w ?? null, s: c.thi_that_s ?? null };
   const moi: Diem = { ...cu };
@@ -319,12 +319,22 @@ export function viecThiThat(p: Principal, f: { today: string; tatCa: boolean; br
 }
 
 // ------------------------------------------------------------------ OV-13q: hạn sau thi + Gia hạn
+/**
+ * PR-06 (B2-01 — "cùng số liệu cùng nguồn, cùng hàm tính"): hạn Chọn bước tiếp ĐANG ÁP DỤNG = hạn đặt tay ở Công việc (khung `viec_buoc_tiep.han_chon`: "Sửa hạn",
+ * duyệt đề nghị hạn) nếu có, không thì hạn luật (`trangThaiSauThi`: ngày thi + 7, gia hạn, ngày có KQ + 7). MỘT hàm cho việc Công việc, panel Bước tiếp, hồ sơ, panel
+ * một em, bảng lớp, HV của tôi. Đọc `giaoKhung` (một câu mỗi request, chung với Công việc) — chỉ khi lộ trình đang chờ bước tiếp.
+ */
+export function sauThiHieuLuc(c: DongSauThi & { id: number }, today: string): TrangThaiSauThi {
+  const st = trangThaiSauThi(c, today);
+  const dat = st.giaiDoan === 'cho_buoc_tiep' ? giaoCua('buoc_tiep', c.id)?.han ?? null : null;
+  return dat && dat !== st.han ? { ...st, han: dat, daGiaHan: false, quaHan: today > dat } : st;
+}
 /** Trạng thái sau thi của MỘT lộ trình (hồ sơ, panel một em, trả lời API gia hạn) — cùng cột, cùng hàm với danh sách. */
 const dongSauThi = (cycleId: number): any =>
   db().prepare(`SELECT c.id, c.student_id, s.status AS em_status, s.archived_at AS em_archived, ${COT_SAU_THI} FROM learning_cycles c JOIN students s ON s.id = c.student_id LEFT JOIN report_periods ep ON ep.id = c.exam_period_id WHERE c.id = ?`).get(cycleId);   // N224: trạng thái em cho quyền Gia hạn (cùng câu)
 export function sauThiCuaLoTrinh(cycleId: number, today = demoToday()): (TrangThaiSauThi & { cycleId: number }) | null {
   const c = dongSauThi(cycleId);
-  return c ? { ...trangThaiSauThi(c, today), cycleId } : null;
+  return c ? { ...sauThiHieuLuc(c, today), cycleId } : null;
 }
 
 /** GET /cycles/:id/han-sau-thi — panel Kết quả thi thật: giai đoạn + hạn + nút Gia hạn. Ai xem được hồ sơ em thì đọc được. */
@@ -332,7 +342,7 @@ export function docHanSauThi(p: Principal, cycleId: number) {
   const c = cycleById(cycleId);
   if (!c || !can(p, PERMISSIONS.STUDENT_VIEW, { studentId: c.student_id })) throw notFound('Không tìm thấy lộ trình');
   const dong = dongSauThi(cycleId);
-  const st = { ...trangThaiSauThi(dong, demoToday()), cycleId };
+  const st = { ...sauThiHieuLuc(dong, demoToday()), cycleId };
   return { ...st, coTheGiaHan: coTheGiaHanSauThi(p, dong, st.giaiDoan) };
 }
 
@@ -347,7 +357,7 @@ export function datHanSauThi(p: Principal, cycleId: number, input: { han?: unkno
   const dong = dongSauThi(cycleId);
   const st = trangThaiSauThi(dong, homNay);
   if (st.giaiDoan !== 'cho_buoc_tiep') throw badRequest('Chỉ gia hạn Chọn bước tiếp (đã có kết quả, chưa chọn) — nhập kết quả thi thật không tính hạn.');
-  if (!coTheGiaHanSauThi(p, dong, st.giaiDoan)) throw forbidden('Đã có kết quả — chỉ TVV của HV hoặc quản lý gia hạn được.');
+  if (!coTheGiaHanSauThi(p, dong, st.giaiDoan)) throw forbidden('Đã có kết quả — chỉ TVV / CX / Lead TVV, Head, GĐCN hoặc Quản trị gia hạn được.');
   const vao = input.han === null || input.han === undefined || input.han === '' ? null : docNgayNhap(input.han, homNay, canNamGan(homNay));
   if (vao && !vao.iso) throw badRequest(`Hạn mới: ${vao.loi ?? 'không hợp lệ'}`);   // rà #436: ngày không có thật (31/09) → 400
   const han = vao?.iso ?? null;
@@ -358,17 +368,24 @@ export function datHanSauThi(p: Principal, cycleId: number, input: { han?: unkno
     if (goc && han <= goc) throw badRequest(`Hạn mới phải sau hạn gốc ${ngay(goc, homNay)}.`);
   }
   const cu = c.han_sau_thi ?? null;
-  if (han === cu) return { ...st, cycleId };
+  /* PR-06 (B2-01): MỘT hạn hiệu lực — gia hạn ở đây là lần sửa mới nhất, nên bỏ hạn đặt tay của việc (khung "Sửa hạn" ở Công việc thắng hạn luật, `sauThiHieuLuc`). */
+  const hanDat = giaoCua('buoc_tiep', cycleId)?.han ?? null;
+  if (han === cu && !hanDat) return { ...st, cycleId };
   tx(() => {
     db().prepare(`UPDATE learning_cycles SET han_sau_thi = ?, han_sau_thi_boi = ?, han_sau_thi_luc = ?, han_sau_thi_ly_do = ?,
         han_sau_thi_so_lan = han_sau_thi_so_lan + ? WHERE id = ?`).run(han, p.userId, nowIso(), lyDo, han ? 1 : 0, cycleId);
+    if (hanDat) {   // lịch sử hạn của việc (panel Công việc) ghi lần đổi này như "Sửa hạn"
+      db().prepare(`UPDATE ${BANG_KHUNG.buoc_tiep} SET han_chon = NULL WHERE id = ? AND trang_thai = 'mo'`).run(cycleId);
+      db().prepare('INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc) VALUES (?,?,?,?,?,?,?)')
+        .run('buoc_tiep', cycleId, hanDat, han ?? st.hanGoc ?? '', han ? 0 : 1, p.userId, nowIso());
+    }
     addJourney({
       studentId: c.student_id, cycleId, eventType: 'han_sau_thi', eventDate: homNay, title: han ? 'Gia hạn sau thi' : 'Bỏ gia hạn sau thi',
       detail: [`${cu ? ngay(cu, homNay) : `hạn gốc ${st.hanGoc ? ngay(st.hanGoc, homNay) : '—'}`} → ${han ? ngay(han, homNay) : 'hạn gốc'}`, lyDo].filter(Boolean).join(' · '),
       refTable: 'learning_cycles', refId: cycleId, createdBy: p.userId, dedupKey: `han_sau_thi:${cycleId}:${nowIso()}`,
     });
     writeAudit({ actorUserId: p.userId, action: 'cycle.han_sau_thi', entityType: 'learning_cycle', entityId: cycleId,
-      before: { hanSauThi: cu }, after: { hanSauThi: han, lyDo } });
+      before: { hanSauThi: cu, ...(hanDat ? { hanDat } : {}) }, after: { hanSauThi: han, lyDo } });
   });
   return sauThiCuaLoTrinh(cycleId, homNay);
 }
@@ -380,9 +397,9 @@ export type NhanSauThiEm = Pick<TrangThaiSauThi, 'giaiDoan' | 'han' | 'quaHan' |
 export function sauThiTheoEm(ids: number[], today = demoToday()): Map<number, NhanSauThiEm> {
   const out = new Map<number, NhanSauThiEm>();
   theoLoJson(ids, (json) => {
-    for (const c of db().prepare(`SELECT c.student_id, ${COT_SAU_THI} FROM learning_cycles c JOIN students s ON s.id = c.student_id LEFT JOIN report_periods ep ON ep.id = c.exam_period_id
+    for (const c of db().prepare(`SELECT c.id, c.student_id, ${COT_SAU_THI} FROM learning_cycles c JOIN students s ON s.id = c.student_id LEFT JOIN report_periods ep ON ep.id = c.exam_period_id
        WHERE c.student_id IN (${DS_JSON}) AND c.route IS NOT NULL AND ${LO_TRINH_MOI_NHAT}`).all(json) as any[]) {
-      const st = trangThaiSauThi(c, today);
+      const st = sauThiHieuLuc(c, today);
       if (st.giaiDoan === 'da_thi_cho_kq' || st.giaiDoan === 'cho_buoc_tiep') out.set(c.student_id, { giaiDoan: st.giaiDoan, han: st.han, quaHan: st.quaHan, daGiaHan: st.daGiaHan });
     }
   });
@@ -398,7 +415,7 @@ export function sauThiCuaEm(p: Principal, studentId: number, today = demoToday()
   const c = db().prepare(`SELECT c.id, c.student_id, s.status AS em_status, s.archived_at AS em_archived, ${COT_SAU_THI} FROM learning_cycles c JOIN students s ON s.id = c.student_id LEFT JOIN report_periods ep ON ep.id = c.exam_period_id
      WHERE c.student_id = ? AND c.route IS NOT NULL AND ${LO_TRINH_MOI_NHAT}`).get(studentId) as any;
   if (!c) return null;
-  const st = trangThaiSauThi(c, today);
+  const st = sauThiHieuLuc(c, today);
   if (st.giaiDoan !== 'da_thi_cho_kq' && st.giaiDoan !== 'cho_buoc_tiep') return null;
   /* Nút của LUỒNG VIỆC = người nhận việc (GVCN lớp cuối, QL, QT, TVV); CX / Admin chỉ xem (CX vẫn nhập được ở ⋯ hồ sơ như OV-8b). */
   const coTheGiaHan = coTheGiaHanSauThi(p, c, st.giaiDoan);

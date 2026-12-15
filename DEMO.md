@@ -309,6 +309,10 @@ npm test          # phép kiểm nghiệp vụ
 `npm run seed` chạy lại bao nhiêu lần cũng cho ra **đúng một bộ dữ liệu**. Nó chỉ đụng vào `data/pisa-demo.sqlite`. Muốn
 sửa một câu chuyện học thuật: `server/src/seed/students.ts`; câu chuyện Ý thức: `server/src/seed/yThucSeed.ts`; rồi `npm run seed`.
 
+**Vào nhanh (K11-06, rà 16/12):** chỉ tự mở trên CSDL do `npm run seed` dựng (CSDL seed trước 12/2026: seed lại). Bản chép dữ liệu thật
+(`mig.sqlite`…) cần đặt cờ trước khi bật máy chủ: `$env:VAO_NHANH='1'` (PowerShell) — kể cả cho kịch bản bấm thử trong `scripts/`.
+Netlify KHÔNG đặt cờ (bản chính luôn tắt Vào nhanh, có cờ cũng vậy).
+
 ---
 
 # Phần B — Những điều đã chốt, và những điều còn treo

@@ -229,15 +229,18 @@ export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maL
     const dungForce = force || canhBao.length > 0;
     /* OV-15h2 (ý 5): ghi chú đi CÙNG lần lưu lịch (một giao dịch máy chủ) — lỗi ghi chú thì lịch cũng chưa lưu, bấm Lưu lại không gửi lịch hai lần. */
     const ghiChu = doiGhi ? { classId, studentId, dot: khoaDot(dot), noiDung: ghi } : undefined;
+    /* K5-13 (memory "Không khoá cứng"): mọi lần lưu lịch có Hoàn tác — máy chủ chụp lịch của em (`hoanTac: true`), toast có nút Hoàn tác. */
+    let dao: number | undefined;
     try {
       if (!luuLich) {
         await luuGhiChu({ classId, studentId, dot: khoaDot(dot) }, ghi);   // chỉ đổi ghi chú: không gọi đường lịch
       } else if (moi) {
         const tuan: Record<string, number> = {};
         for (const k of dungKy) tuan[k] = rows[k].periodId!;
-        if (dot.loai === 'ft') {
-          await api.post('/ke-hoach-test/xep-moi', { studentId, attemptNo: dot.attemptNo, tuan, bo: ky.filter((k) => !rows[k].tick), lyDoBo: null, force: dungForce, ghiChu });
-        } else await api.post('/ke-hoach-test/xep-moi', { classId, studentId, kind: dot.kind, tuan, force: dungForce, ghiChu });
+        const r = dot.loai === 'ft'
+          ? await api.post<{ dao?: number }>('/ke-hoach-test/xep-moi', { studentId, attemptNo: dot.attemptNo, tuan, bo: ky.filter((k) => !rows[k].tick), lyDoBo: null, force: dungForce, ghiChu, hoanTac: true })
+          : await api.post<{ dao?: number }>('/ke-hoach-test/xep-moi', { classId, studentId, kind: dot.kind, tuan, force: dungForce, ghiChu, hoanTac: true });
+        dao = r?.dao;
       } else {
         const kyNang = ky.filter(daDoi).map((k) => (
           !rows[k].tick ? { skill: k, bo: true }
@@ -246,16 +249,17 @@ export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maL
               : { skill: k, periodId: rows[k].periodId, ...(rows[k].periodId === (kn[k]?.periodId ?? null) ? { xepLai: true } : {}) }
         ));
         /* GÓP Ý GV F: kéo lượt sau → một bản chụp Hoàn tác cho cả lần lưu (mọi lượt về như cũ). */
-        const keo = doiSau && coSau ? { doiSau, hoanTac: true } : {};
-        const r = await api.post<{ dao?: number; keoTheo?: string[] }>('/ke-hoach-test/dot', { attemptId, kyNang, lyDoBo: null, reason: lyDo.trim() || null, force: dungForce, ghiChu, ...keo });
+        const keo = doiSau && coSau ? { doiSau } : {};
+        const r = await api.post<{ dao?: number; keoTheo?: string[] }>('/ke-hoach-test/dot', { attemptId, kyNang, lyDoBo: null, reason: lyDo.trim() || null, force: dungForce, ghiChu, hoanTac: true, ...keo });
         if (r?.keoTheo?.length) {
           baoXepCoHoanTac(toast, [r.dao], 'ok', t('Đã lưu lịch · dời theo {ds}', { ds: r.keoTheo.join(', ') }), onSaved);
           invalidate('/ke-hoach-test'); invalidate('/attempts'); invalidate('/cham'); invalidate('/cycles');
           onSaved(); onClose();
           return;
         }
+        dao = r?.dao;
       }
-      toast.push('ok', luuLich ? t('Đã lưu lịch.') : t('Đã lưu ghi chú.'));
+      baoXepCoHoanTac(toast, [dao], 'ok', luuLich ? t('Đã lưu lịch.') : t('Đã lưu ghi chú.'), onSaved);
       invalidate('/ke-hoach-test'); invalidate('/attempts'); invalidate('/cham');
       onSaved(); onClose();
     } catch (e: any) {

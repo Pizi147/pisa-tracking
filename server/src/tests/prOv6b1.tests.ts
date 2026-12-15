@@ -113,7 +113,8 @@ export async function runPrOv6b1Tests(t: YThucTestKit) {
     sysconfig.saveProgramme(P.admin, { code: 'BE', name: be.name, weeks: be.weeks, progressWeek: 5, finalWeek: be.weeks, status: be.status, nguongDat: 75 });
     const moi = lopMoi('BE', null, tuanNay);
     assert(moi.nguong_dat === 0.75, `bản chụp ${moi.nguong_dat}`);
-    const cu = classId('MB BE 08');
+    /* Lớp cũ còn chạy (PR-01 K4-10: lớp đã kết thúc không nhận HV mới). */
+    const cu = one(`SELECT id FROM classes WHERE programme_code = 'BE' AND status != 'finished' AND id != ? ORDER BY id LIMIT 1`, moi.id).id;
     const ketQua = (lop: number) => {
       const sid = them(lop, `OV6B BE ${lop}`, tuanNay);
       const cy = one(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid).id;

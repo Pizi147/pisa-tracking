@@ -19,6 +19,14 @@ export function laBanChinh(env: NodeJS.ProcessEnv = process.env): boolean {
   return coCoBanChinh(env) || !!env.TURSO_DATABASE_URL?.trim();
 }
 
+/**
+ * K11-06 (rà 16/12): các đường demo ("Vào nhanh" không mật khẩu, đổi ngày giả, mật khẩu admin mặc định ở /auth/info) mở CHỈ khi bật rõ — cờ `VAO_NHANH=1`,
+ * hoặc CSDL là dữ liệu demo (`npm run seed` ghi dấu `du_lieu_demo`, `laDuLieuDemo`). Bản chép dữ liệu thật chạy ở máy: tắt, trừ khi đặt cờ. Bản chính: không bao giờ.
+ */
+export function moDuongDemo(laDuLieuDemo: () => boolean, env: NodeJS.ProcessEnv = process.env): boolean {
+  return !laBanChinh(env) && (env.VAO_NHANH === '1' || laDuLieuDemo());
+}
+
 export type CauHinhDb =
   | { kieu: 'file'; duongDan: string }
   | { kieu: 'turso'; url: string; authToken: string };

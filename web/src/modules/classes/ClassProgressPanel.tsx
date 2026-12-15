@@ -2,14 +2,14 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { api, invalidate } from '../../lib/api.ts';
-import { WeekPicker } from '../../ui/Filters.tsx';
+import { WeekPicker, type WindowPeriod } from '../../ui/Filters.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { Field, Skeleton } from '../../ui/ui.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { MOC_KIEM_TRA_NORMAL } from '../../ui/chu.ts';
-import { kyHieuLop, tuanLich, type LoiTruong } from '@shared/domain/index.ts';
+import { addDaysIso, kyHieuLop, tuanLich, type LoiTruong } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { DongXem, PhanThongTin } from './ThongTinLopPanel.tsx';
 
@@ -30,6 +30,8 @@ type Progress = {
   lichMt: number[];
   /** K2-22: tóm tắt MT của lớp FT (null với lớp thường / người không xem được lớp). */
   tomTatMt: { soEm: number; coMocSapToi: number; daXongMtCuoi: number } | null;
+  /** B5-06: số bài chưa điểm đang ở đúng tuần mốc (dời theo khi đổi mốc) — lớp thường; null với FT. */
+  baiTheoMoc: { progress: number; final: number } | null;
 };
 
 /**
@@ -70,6 +72,22 @@ export function PhanLichTest({ classId, tieuDe, suaDuoc, onDone, onChuyenTiep }:
   }
 
   const laLopThuong = !!data?.totalWeeks;
+  /*
+   * B5-06 (N221 ⓐ): xem trước dưới ô — mốc mới rơi vào tuần đã qua thì "n bài sẽ về tuần đã qua". Tuần khai giảng mới lấy từ cửa sổ tuần của
+   * WeekPicker (cùng đường + khoá cache như `usePeriodWindow`, không request thêm; chỉ khi đang sửa lớp thường); mốc = khai giảng + 7·(tuần − 1), tuần trống = mặc định (đã ghi đè thì không đoán được → bỏ qua).
+   */
+  const cuaSo = useApi<WindowPeriod[]>(dangSua && laLopThuong && startPeriodId ? `/ref/period-window?anchorId=${startPeriodId}&scope=planning` : null, [dangSua, laLopThuong, startPeriodId]).data;
+  const khaiMoi = cuaSo?.find((w) => w.isAnchor)?.weekStart?.slice(0, 10) ?? null;
+  const veQua = (() => {
+    if (!dangSua || !data?.baiTheoMoc || !khaiMoi || !homNay) return 0;
+    const moc = (o: string, macDinh: number | null, daGhiDe: boolean) => {
+      const tuan = o.trim() !== '' ? Number(o) : daGhiDe ? null : macDinh;
+      return tuan && Number.isInteger(tuan) && tuan >= 1 ? addDaysIso(khaiMoi, 7 * (tuan - 1)) : null;
+    };
+    const quaKhi = (m: string | null, cu: string | null) => !!m && m !== cu?.slice(0, 10) && addDaysIso(m, 6) < homNay;
+    return (data.coGiuaKhoa && quaKhi(moc(progressWeek, data.progressWeek, data.progressOverridden), data.progressWeekStart) ? data.baiTheoMoc.progress : 0)
+      + (quaKhi(moc(finalWeek, data.finalWeek, data.finalOverridden), data.finalWeekStart) ? data.baiTheoMoc.final : 0);
+  })();
   /* Báo sớm dưới ô — máy chủ vẫn kiểm (tuần trong khoá, Giữa khoá trước Cuối khoá). */
   const ngoaiKhoa = (v: string) => v.trim() !== '' && (!Number.isInteger(Number(v)) || Number(v) < 1 || Number(v) > (data?.totalWeeks ?? 0));
   const loi: LoiTruong[] = !data ? [] : [
@@ -92,13 +110,14 @@ export function PhanLichTest({ classId, tieuDe, suaDuoc, onDone, onChuyenTiep }:
     const cu = data ? { startPeriodId: data.startPeriodId ?? null, progressWeek: data.progressOverridden ? data.progressWeek : null, finalWeek: data.finalOverridden ? data.finalWeek : null } : null;
     const lamMoi = () => { for (const k of ['/classes', '/ke-hoach-test', '/attempts', '/my-work']) invalidate(k); reload(); onDone?.(); };
     try {
-      await api.patch(`/classes/${classId}/progress`, {
+      const r = await api.patch<{ hvDoiMt?: number }>(`/classes/${classId}/progress`, {
         startPeriodId: startPeriodId ?? null,
         progressWeek: progressWeek.trim() === '' ? null : Number(progressWeek),
         finalWeek: finalWeek.trim() === '' ? null : Number(finalWeek),
       });
       invalidate('/classes');
-      const chu = t('Đã lưu {ten}', { ten: tieuDe.toLowerCase() });
+      /* A7: lớp FT đổi khai giảng → HV bắt đầu từ tuần cũ, chưa có điểm, dời lịch MT theo — báo số HV. */
+      const chu = r?.hvDoiMt ? t('Đã lưu {ten} · {n} HV dời lịch MT', { ten: tieuDe.toLowerCase(), n: r.hvDoiMt }) : t('Đã lưu {ten}', { ten: tieuDe.toLowerCase() });
       if (!cu) toast.push('ok', chu);
       else toast.hoanTac(chu, async () => {
         try { await api.patch(`/classes/${classId}/progress`, cu); lamMoi(); toast.push('ok', t('Đã hoàn tác'), { key: `moc-lop-${classId}` }); }
@@ -177,7 +196,8 @@ export function PhanLichTest({ classId, tieuDe, suaDuoc, onDone, onChuyenTiep }:
                   onChange={(e) => { setTouched(true); setFinalWeek(e.target.value); }} />
               </Field>
             </div>
-          ) : <p className="m-0 text-xs text-slate-400">{t('Đổi tuần khai giảng không dời lịch MT của HV đã có.')}</p>}
+          ) : <p className="m-0 text-xs text-slate-400">{t('HV bắt đầu từ tuần khai giảng cũ, chưa có điểm MT: lịch MT dời theo.')}</p>}
+          {veQua > 0 && <p className="m-0 text-xs text-amber-200" role="status">{t('{n} bài sẽ về tuần đã qua', { n: veQua })}</p>}
         </div>
       )}
     </PhanThongTin>

@@ -487,7 +487,6 @@ export const EN_R1_EN = {
   'Final Test': 'Final Test',
   'Progress Test': 'Progress Test',
   /* CHU-GIAI (chủ SP 07/11): lưu ý cần thiết viết lại ngắn. */
-  'Đổi tuần khai giảng không dời lịch MT của HV đã có.': "Changing the start week does not move existing students' MT schedules.",
   'Hiện ở hồ sơ {n} HV lớp {lop} · HV chưa có Case kỹ năng này được mở Case mới': (b) => `Shows on the profiles of ${so(b.n, 'student', 'students')} in ${b.lop} · students without a case in this skill get a new one`,
 } satisfies Record<string, Dich>;
 

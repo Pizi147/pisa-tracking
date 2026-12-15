@@ -15,6 +15,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../../..');
 process.env.PISA_DB = path.join(ROOT, 'data', 'test-tocdo.sqlite');
 for (const k of ['TURSO_DATABASE_URL', 'TURSO_AUTH_TOKEN', 'BAN_CHINH', 'PISA_CHO_PHEP_SEED_TURSO']) delete process.env[k];
+process.env.VAO_NHANH ??= '1'; // PR-01 K11-06: /demo/* chỉ mở khi có cờ hoặc CSDL seed — database tốc độ dựng sẵn có thể chưa có dấu
 for (const suffix of ['', '-wal', '-shm']) {
   const p = process.env.PISA_DB + suffix;
   if (fs.existsSync(p)) fs.rmSync(p);
