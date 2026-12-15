@@ -86,4 +86,21 @@ export async function runPrRa16Tests(t: any) {
     assert(nd === `${a},${b}`, `nội dung đã báo cùng lần: ${nd}`);
     assert(baoPh.xemViecBaoPh(P.admin, c).noiDung.length === 0, 'báo riêng một nội dung → panel lẻ');
   }));
+
+  check('D6 (N238, K6 ⑤) · yêu cầu trả lại MỘT vi phạm (không lần) giữ tuyến của lần lúc trả — thu hồi rồi xử lý lại không kéo tuyến sang lần mới', () => thu(() => {
+    const sid = emMoi();
+    const ids = [ghi(sid, 1), ghi(sid, 2), ghi(sid, 3)];
+    xoaNho();
+    const a = xuLy.xacNhanXuLy(P.coreTeacher, sid, { violationIds: ids, performedOn: TODAY, performerName: 'Cô Thu', note: '' }).id as number;
+    const luc = one('SELECT created_at c FROM discipline_measures WHERE id = ?', a).c as string;
+    const tl = Number(conn.prepare(`INSERT INTO vi_pham_tra_lai (student_id, violation_id, measure_id, ly_do, nguoi_tra, tra_luc, han, nguoi_nhan, trang_thai)
+        VALUES (?, ?, NULL, 'Sai ngày ghi, GV sửa lại giúp', ?, ?, ?, ?, 'xong')`).run(sid, ids[0], P.admin.userId, luc, TODAY, P.coreTeacher.userId).lastInsertRowid);
+    xuLy.thuHoiXuLy(P.coreTeacher, a, { lyDo: 'Bấm nhầm bậc, làm lại' });
+    xoaNho();
+    const b = xuLy.xacNhanXuLy(P.coreTeacher, sid, { violationIds: ids, performedOn: TODAY, performerName: 'Cô Thu', note: '' }).id as number;
+    conn.prepare(`UPDATE discipline_measures SET created_at = '9999-12-31T00:00:00.000Z' WHERE id = ?`).run(b);   // lần mới chắc chắn sau lúc trả
+    xoaNho();
+    const k = tuyen.tuyenCuaViec(P.coreTeacher, 'tra_lai', tl)?.khoa;
+    assert(k === String(a), `tuyến trả lại: ${k} (lần lúc trả ${a}, lần mới ${b})`);
+  }));
 }

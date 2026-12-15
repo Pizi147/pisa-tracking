@@ -992,14 +992,18 @@ export function khoaCuaViec(loai: LoaiViecTuyen, id: number): KhoaTuyen | null {
     meeting: `SELECT 'phoi_hop' AS l, x.attempt_id AS k FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id WHERE mp.id = ?`,
     tinh_hinh: `SELECT 'tinh_hinh' AS l, id AS k FROM tinh_hinh_hoc_tap WHERE id = ?`,
     /* Trả lại một vi phạm → lần xử lý MỚI NHẤT chứa vi phạm đó (Trao đổi với PH đang mở — chỉ khi đó mới trả được). */
-    tra_lai: `SELECT 'vi_pham' AS l, COALESCE(t.measure_id, ${XL_CUA_VI_PHAM('t.violation_id')}) AS k FROM vi_pham_tra_lai t WHERE t.id = ?`,
+    tra_lai: `SELECT 'vi_pham' AS l, COALESCE(t.measure_id, ${XL_CUA_VI_PHAM('t.violation_id', 't.tra_luc')}) AS k FROM vi_pham_tra_lai t WHERE t.id = ?`,
   };
   const r = db().prepare(sql[loai]).get(id) as { l: LoaiTuyen | null; k: number | null } | undefined;
   return r?.l && r.k ? { loai: r.l, khoa: String(r.k) } : null;
 }
-/** Câu con: lần xử lý mới nhất (không nháp) chứa vi phạm `v` — tuyến của yêu cầu trả lại một vi phạm. */
-const XL_CUA_VI_PHAM = (v: string) => `(SELECT MAX(mv.measure_id) FROM measure_violations mv JOIN discipline_measures m_ ON m_.id = mv.measure_id
-  WHERE mv.violation_id = ${v} AND m_.status != 'nhap')`;
+/**
+ * Câu con: lần xử lý (không nháp) chứa vi phạm `v` — tuyến của yêu cầu trả lại một vi phạm. N238 (K6 ⑤): lần MỚI NHẤT TẠI LÚC TRẢ (`luc`) — lần làm lại sau đó
+ * (thu hồi → xử lý lại) không kéo tuyến của yêu cầu cũ sang lần mới; không có lần trước lúc trả → lần mới nhất như cũ.
+ */
+const XL_CUA_VI_PHAM = (v: string, luc: string) => `COALESCE((SELECT MAX(mv.measure_id) FROM measure_violations mv JOIN discipline_measures m_ ON m_.id = mv.measure_id
+  WHERE mv.violation_id = ${v} AND m_.status != 'nhap' AND m_.created_at <= ${luc}), (SELECT MAX(mv.measure_id) FROM measure_violations mv JOIN discipline_measures m_ ON m_.id = mv.measure_id
+  WHERE mv.violation_id = ${v} AND m_.status != 'nhap'))`;
 
 /** Trường `tuyen` của đường panel — tuyến ngoài quyền → null (không lộ khung). `k` đã biết (panel đọc sẵn) thì 0 câu tìm khoá (P2-9). */
 export const tuyenTheoKhoa = (p: Principal, k: KhoaTuyen | null): Tuyen | null => { const t = k ? dungTuyenLo(p, [k])[0] ?? null : null; return t ? kemCha(p, t) : null; };
@@ -1097,7 +1101,7 @@ export const SQL_TUYEN_THEO_DOI = `SELECT 'vi_pham' AS l, m.id AS k, CASE WHEN m
        WHERE y.nguoi_duyet = ?1 AND y.loai IN ('y_thuc', 'thu_hoi_y_thuc') AND y.doi_tuong_loai = 'discipline_measure' AND COALESCE(y.xu_ly_luc, y.tao_luc) >= ?2
      UNION ALL SELECT 'vi_pham', y.doi_tuong_id, y.tao_luc, 'lam', NULL FROM yeu_cau_duyet y
        WHERE y.loai = 'thu_hoi_y_thuc' AND y.nguoi_xin = ?1 AND COALESCE(y.xu_ly_luc, y.tao_luc) >= ?2
-     UNION ALL SELECT 'vi_pham', COALESCE(t.measure_id, ${XL_CUA_VI_PHAM('t.violation_id')}), t.xong_luc, 'lam', NULL
+     UNION ALL SELECT 'vi_pham', COALESCE(t.measure_id, ${XL_CUA_VI_PHAM('t.violation_id', 't.tra_luc')}), t.xong_luc, 'lam', NULL
        FROM vi_pham_tra_lai t WHERE t.xong_boi = ?1 AND t.xong_luc >= ?2
      UNION ALL SELECT 'phoi_hop', x.attempt_id, x.performed_on, 'lam', NULL FROM sos_coordination_actions x WHERE x.performed_by = ?1 AND x.status = 'done' AND x.performed_on >= ?2
      UNION ALL SELECT 'phoi_hop', x.attempt_id, mp.xong_luc, 'lam', NULL FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id
@@ -1123,7 +1127,7 @@ export const SQL_TUYEN_THEO_DOI = `SELECT 'vi_pham' AS l, m.id AS k, CASE WHEN m
      UNION ALL SELECT 'phoi_hop', t.ref_id, t.luc, t.nguon, 'sos:' || t.ref_id FROM viec_theo_doi t WHERE t.user_id = ?1 AND t.loai = 'sos'
      UNION ALL SELECT 'tinh_hinh', th.id, t.luc, t.nguon, 'tinh_hinh:' || th.id FROM viec_theo_doi t JOIN tinh_hinh_hoc_tap th ON th.id = t.ref_id
        WHERE t.user_id = ?1 AND t.loai = 'tinh_hinh' AND (th.trang_thai = 'mo' OR COALESCE(th.tra_loi_luc, th.rut_luc) >= ?3)
-     UNION ALL SELECT 'vi_pham', COALESCE(tl.measure_id, ${XL_CUA_VI_PHAM('tl.violation_id')}), t.luc, t.nguon, 'tra_lai:' || tl.id
+     UNION ALL SELECT 'vi_pham', COALESCE(tl.measure_id, ${XL_CUA_VI_PHAM('tl.violation_id', 'tl.tra_luc')}), t.luc, t.nguon, 'tra_lai:' || tl.id
        FROM viec_theo_doi t JOIN vi_pham_tra_lai tl ON tl.id = t.ref_id WHERE t.user_id = ?1 AND t.loai = 'tra_lai' AND (tl.trang_thai = 'mo' OR tl.xong_luc >= ?3)
      UNION ALL SELECT 'vi_pham', 'em' || xl.id, t.luc, t.nguon, 'xu_ly:' || xl.id FROM viec_theo_doi t JOIN viec_xu_ly xl ON xl.id = t.ref_id
        WHERE t.user_id = ?1 AND t.loai = 'xu_ly' AND xl.trang_thai = 'mo'
