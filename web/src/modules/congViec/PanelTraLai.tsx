@@ -13,6 +13,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { CHU_TOI_THIEU, TRAN_CHU_DAI, VI_PHAM_TEN_TOI_DA, bacDu, duongHoSoHocVien, monViPham, shortDate, tenMonNgan } from '@shared/domain/index.ts';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
+import { useAnhO } from '../../ui/HangAnh.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { XuLyView } from '../yThuc/kieu.ts';
 import { DongViPham } from '../yThuc/DongViPham.tsx';
@@ -71,6 +72,8 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
   const [banMot, setBanMot] = useNhap<string | null>('ban-vi-pham', null);
   const [daLuu, setDaLuu] = useState<Record<number, ViPhamV4>>({});
   const [xungDot, setXungDot] = useState<Record<number, BanMoiVp>>({});
+  /* N244: ảnh Ghi chú GVCN — lần xử lý đã có (ô chỉ hiện khi lần đã thực hiện): ảnh tải ngay vào lần, chữ lưu khi Gửi lại. */
+  const anhGhiChu = useAnhO({ ownerType: 'discipline_measure', ownerId: lan?.status === 'done' ? lan.id : null, khoi: 'noi_dung', tenO: t('Ghi chú GVCN') });
 
   const tieuDe = caLan && d ? t('Lần xử lý bị trả lại · {nhan}', { nhan: d.nhanXuLy ?? '' }) : t('Vi phạm bị trả lại');
   /* TUYEN-1: hạn chỉ ở khối Phụ trách · Hạn (đầu panel không lặp ngày; còn chip khi khối không tải được). */
@@ -118,9 +121,9 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
       ? [{ khoa: 'ghi-chu', nhan: t('Ghi chú GVCN'), lyDo: t('Cần ít nhất {n} ký tự', { n: CHU_TOI_THIEU }) }] : []),
   ];
   const daGo = ngay !== null || mon !== undefined || ten !== null || moTa !== null || !!traLoi.trim() || !!lyDoTh.trim()
-    || chonLan !== undefined || ghiChu !== null || tepBo !== undefined || Object.keys(suaVp).length > 0;
+    || chonLan !== undefined || ghiChu !== null || tepBo !== undefined || Object.keys(suaVp).length > 0 || anhGhiChu.conDo;
 
-  const sau = () => { xoaNhap(); setTt(null); setMoVp(null); setDaLuu({}); setXungDot({}); lf.datLai(); lamMoiTraLai(); reload(); taiLan(); gv.reload(); onDaLam(); };
+  const sau = () => { anhGhiChu.chot(); xoaNhap(); setTt(null); setMoVp(null); setDaLuu({}); setXungDot({}); lf.datLai(); lamMoiTraLai(); reload(); taiLan(); gv.reload(); onDaLam(); };
   /* B1-11 (AUDIT-2111): Gửi lại / Giữ nguyên có Hoàn tác 60 giây (như Trả lại) — máy chủ đảo yêu cầu về "mở", Trao đổi với PH dừng lại, tin TVV gỡ. */
   const coHoanTac = (chu: string) => toast.hoanTac(chu, () => {
     hoanTacTraLai(id).then(() => { reload(); gv.reload(); onDaLam(); toast.push('ok', t('Đã hoàn tác')); },
@@ -244,7 +247,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
             </Truong>
             {c === 'sua' && vp && (
               <>
-                <KhoiSuaVp gt={{ ngay: vNgay, mon: vMon, ten: vTen, moTa: vMoTa }} ct={ct} hn={hn} loi={lf.loiCua(loiO, 'ten')} oTen={lf.o(loiO, 'ten')} khoa={dangLuu}
+                <KhoiSuaVp vid={vp.id} gt={{ ngay: vNgay, mon: vMon, ten: vTen, moTa: vMoTa }} ct={ct} hn={hn} loi={lf.loiCua(loiO, 'ten')} oTen={lf.o(loiO, 'ten')} khoa={dangLuu}
                   onDoi={(x) => { if (banMot === null) setBanMot(banVp(vp)); if (x.ngay !== undefined) setNgay(x.ngay); if (x.mon !== undefined) setMon(x.mon); if (x.ten !== undefined) setTen(x.ten); if (x.moTa !== undefined) setMoTa(x.moTa); }} />
                 {baoXungDot(vp.id)}
                 <LichSuViPham id={vp.id} hn={hn} />
@@ -272,7 +275,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
                               onClick={() => setMoVp(moSua ? null : v.id)}>{moSua ? t('Thu gọn') : t('Sửa')}</button> : undefined}
                             duoi={<>{dich(v.categoryLabel)}{lan.viPham.some((x) => x.id === v.id) ? '' : t(' · chưa xử lý')}{s ? t(' · đã sửa, lưu khi gửi lại') : daLuu[v.id] ? t(' · đã lưu') : ''}</>} />
                           {moSua && <div className="mt-2 flex flex-col gap-3 rounded-lg p-3" style={{ background: 'var(--surface-2)' }}>
-                            <KhoiSuaVp gt={goc} ct={ctV} hn={hn} loi={lf.loiCua(loiO, `vp-${v.id}`)} oTen={lf.o(loiO, `vp-${v.id}`)} onDoi={doi} khoa={dangLuu} />
+                            <KhoiSuaVp vid={v.id} gt={goc} ct={ctV} hn={hn} loi={lf.loiCua(loiO, `vp-${v.id}`)} oTen={lf.o(loiO, `vp-${v.id}`)} onDoi={doi} khoa={dangLuu} />
                           </div>}
                           {baoXungDot(v.id)}
                         </li>
@@ -283,7 +286,8 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
                 <TepTuViPham studentId={d.studentId} ids={vChon} bo={new Set(tepBo ?? lan.tepBo)} onBo={(x) => setTepBo([...x])} khoa={tt === 'dang'} />
                 {lan.status === 'done' && (
                   <Truong nhan={t('Ghi chú GVCN')} loi={lf.loiCua(loiO, 'ghi-chu')}>
-                    <OSoan thap toiDa={TRAN_CHU_DAI} id={lf.oId('ghi-chu')} invalid={!!lf.loiCua(loiO, 'ghi-chu')} onBlur={lf.roi('ghi-chu')} ariaLabel={t('Ghi chú GVCN')} readOnly={dangLuu} value={vGhiChu} placeholder={t('Để trống: máy ghi bậc · vi phạm')} onChange={setGhiChu} />
+                    <OSoan thap toiDa={TRAN_CHU_DAI} id={lf.oId('ghi-chu')} invalid={!!lf.loiCua(loiO, 'ghi-chu')} onBlur={lf.roi('ghi-chu')} ariaLabel={t('Ghi chú GVCN')} readOnly={dangLuu} value={vGhiChu} placeholder={t('Để trống: máy ghi bậc · vi phạm')} onChange={setGhiChu}
+                      anh={{ o: anhGhiChu, coTheGo: () => true }} />
                   </Truong>
                 )}
               </>
@@ -322,11 +326,13 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
 }
 
 /** N187: bốn ô sửa một vi phạm (Ngày · Môn · Vi phạm · Mô tả) — trả lại một vi phạm và từng dòng của "cả lần" dùng chung. `ct` = mã chương trình (môn). */
-function KhoiSuaVp({ gt, ct, hn, loi, oTen, onDoi, khoa }: {
+function KhoiSuaVp({ vid, gt, ct, hn, loi, oTen, onDoi, khoa }: {
+  /** N244: vi phạm đang sửa — ảnh dán vào Mô tả tải ngay vào vi phạm này (chữ lưu khi Gửi lại). */ vid: number;
   gt: { ngay: string; mon: string[]; ten: string; moTa: string }; ct: string | null; hn: string; loi: string | null;
   oTen: { id: string; onBlur: () => void; 'aria-invalid': boolean }; onDoi: (x: Partial<SuaVp>) => void; /** N205 A02: đang lưu — ô soạn chữ không nhận gõ (ô thường khoá theo fieldset bọc ngoài). */ khoa?: boolean;
 }) {
   const dsMon = monViPham(ct);
+  const anh = useAnhO({ ownerType: 'violation', ownerId: vid, khoi: 'mo_ta', tenO: t('Mô tả vi phạm') });
   return (
     <>
       <div className="grid grid-cols-[220px_minmax(0,1fr)] gap-4 max-sm:grid-cols-1">
@@ -339,7 +345,8 @@ function KhoiSuaVp({ gt, ct, hn, loi, oTen, onDoi, khoa }: {
         <input className="field w-full" name="vi-pham" {...oTen} autoComplete="off" value={gt.ten} onChange={(e) => onDoi({ ten: e.target.value })} />
       </Truong>
       <Truong nhan={t('Mô tả vi phạm')}>
-        <OSoan thap toiDa={TRAN_CHU_DAI} ariaLabel={t('Mô tả')} readOnly={khoa} value={gt.moTa} placeholder={t('Ghi rõ HV làm gì, bao lâu, đã nhắc chưa')} onChange={(x) => onDoi({ moTa: x })} />
+        <OSoan thap toiDa={TRAN_CHU_DAI} ariaLabel={t('Mô tả')} readOnly={khoa} value={gt.moTa} placeholder={t('Ghi rõ HV làm gì, bao lâu, đã nhắc chưa')} onChange={(x) => onDoi({ moTa: x })}
+          anh={{ o: anh, coTheGo: () => true }} />
       </Truong>
     </>
   );

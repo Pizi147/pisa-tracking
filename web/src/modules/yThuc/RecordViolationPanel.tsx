@@ -1,5 +1,5 @@
 import { xoaViPham } from './DeleteViolationConfirm.tsx';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { api } from '../../lib/api.ts';
 import { lamMoiYThuc } from './kieu.ts';
 import { useApi } from '../../lib/useApi.ts';
@@ -19,6 +19,7 @@ import {
   TRAN_CHU_DAI,
 } from '@shared/domain/index.ts';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
+import { useAnhO, type AnhO } from '../../ui/HangAnh.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { xungDotCua } from '../congViec/traLaiNhap.ts';
@@ -82,6 +83,10 @@ export function RecordViolationPanel({
   const [chiNhac, setChiNhac] = useState(false);
   /** N205 A04: phiên bản vi phạm đang sửa (lúc mở; sau 409 = bản người dùng vừa được xem). */
   const [ban, setBan] = useState<string | null>(null);
+  /** N244: hàng ảnh ô Mô tả — mỗi dòng một hook (trong `DongViPham`), đăng ký theo `key` dòng. `anhDo[key]`: ghi mới = có ảnh · sửa = còn ảnh đang tải / lỗi. */
+  const anhO = useRef(new Map<number, AnhO>());
+  const [anhDo, setAnhDo] = useState<Record<number, boolean>>({});
+  const baoAnh = (k: number, v: boolean) => setAnhDo((m) => (!!m[k] === v ? m : { ...m, [k]: v }));
   useEffect(() => { if (open) setChiNhac(!!violation?.chiNhac); }, [open, violation?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const idempotencyKey = useMemo(() => `violation:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`, [open]);
@@ -146,6 +151,18 @@ export function RecordViolationPanel({
     else { lamMoiCache(); setLuu(null); setDaGhi({ ids, cau }); }
   };
 
+  /** N244: ảnh chờ của từng dòng → vi phạm của dòng đó. `ids` phẳng theo em, mỗi em đủ `nDong` id theo thứ tự dòng (máy chủ `recordViolations`; nhiều em thì một dòng)
+   *  → dòng k = id thứ k, k + nDong… Chỉ gọi SAU khi vi phạm đã lưu; ảnh lỗi không làm mất vi phạm — báo riêng. */
+  const taiAnh = async (ids: number[]) => {
+    let loiAnh = 0;
+    for (const [k, d] of dong.entries()) {
+      const o = anhO.current.get(d.key);
+      const cua = ids.filter((_, i) => i % dong.length === k);
+      if (o && cua.length) loiAnh += await o.taiLen(cua.length === 1 ? cua[0] : cua);
+    }
+    if (loiAnh) toast.push('error', t('Đã ghi; {n} ảnh chưa tải được — mở vi phạm, dán lại ảnh.', { n: loiAnh }), { key: 'anh-vi-pham' });
+  };
+
   const guiLo = async (): Promise<{ daXong: number[]; ids: number[]; loi: Record<number, string> }> => {
     const daXong = [...(luu?.daXong ?? [])]; const ids = [...(luu?.ids ?? [])]; const loiMoi: Record<number, string> = {};
     const lines = dong.map((d) => ({ categories: d.nhom, occurredOn: d.ngay || undefined, ten: d.ten.trim(), moTa: d.moTa.trim(),
@@ -186,6 +203,7 @@ export function RecordViolationPanel({
         const d = dong[0];
         await api.patch(`/violations/${violation.id}`, { categories: d.nhom, skills: d.mon, occurredOn: d.ngay || undefined, ten: d.ten.trim(), description: d.moTa.trim(), chiNhac,
           capNhatLuc: ban ?? undefined });
+        for (const o of anhO.current.values()) o.chot();
         lamMoiCache();
         toast.push('ok', t('Đã lưu vi phạm'));
         onDone?.(); onClose();
@@ -193,6 +211,7 @@ export function RecordViolationPanel({
       }
       const kq = await guiLo();
       if (Object.keys(kq.loi).length) { lamMoiCache(); setLuu({ ...kq, tien: null }); return; }
+      await taiAnh(kq.ids);
       await taiTep(kq.ids, tomTat, tep);
     } catch (e: any) {
       /* N205 A04: người khác vừa sửa — form giữ nguyên chữ, báo bản mới; Lưu lần nữa (theo phiên bản vừa xem) = ghi bản của bạn. */
@@ -212,7 +231,10 @@ export function RecordViolationPanel({
   /* ✕ / Esc / nền / `Xong`: đã lưu (dở hoặc tệp lỗi) thì làm mới danh sách; đã ghi mà tệp lỗi thì báo kết quả. */
   const dongPanel = () => {
     if (daGhi) { lamMoiCache(); toast.hoanTac(daGhi.cau, () => void hoanTacGhi(daGhi.ids), { key: 'ghi-vi-pham' }); onClose(); onDone?.({ ids: daGhi.ids, chiNhac }); return; }
-    if (luu?.daXong.length) { lamMoiCache(); onClose(); onDone?.(); return; }
+    /* Lưu dở rồi đóng: ảnh chờ vẫn gửi vào các vi phạm ĐÃ lưu (em chưa lưu thì không có gì để gắn). */
+    if (luu?.daXong.length) { void taiAnh(luu.ids); lamMoiCache(); onClose(); onDone?.(); return; }
+    /* Sửa mà đóng không lưu: bỏ ảnh mới dán trong lượt sửa (có Hoàn tác). */
+    if (editing) for (const o of anhO.current.values()) void o.huyMoi();
     onClose();
   };
 
@@ -234,9 +256,10 @@ export function RecordViolationPanel({
   const chuaLuu = luu ? hocVien.filter((s) => !luu.daXong.includes(s)) : [];
   const khoa = busy || !!luu;
   const nhan = busy ? (luu?.tien ? t('Đang lưu {x}/{x2}…', { x: luu.tien[0], x2: luu.tien[1] }) : t('Đang lưu…')) : chiNhac ? t('Lưu nhắc nhở') : t('Lưu vi phạm');
+  const coAnhDo = dong.some((d) => anhDo[d.key]);
   const daSua = editing && violation
-    ? !luu && (chiNhac !== !!violation.chiNhac || dong[0].ten !== violation.ten || dong[0].moTa !== violation.moTa || dong[0].nhom.join() !== (violation.categories ?? [violation.category]).join() || dong[0].ngay !== violation.occurredOn || dong[0].mon.join() !== (violation.skills ?? (violation.skill ? [violation.skill] : [])).join())
-    : dong.some((d) => d.ten || d.moTa || d.nhom.length) || tep.length > 0;
+    ? !luu && (coAnhDo || chiNhac !== !!violation.chiNhac || dong[0].ten !== violation.ten || dong[0].moTa !== violation.moTa || dong[0].nhom.join() !== (violation.categories ?? [violation.category]).join() || dong[0].ngay !== violation.occurredOn || dong[0].mon.join() !== (violation.skills ?? (violation.skill ? [violation.skill] : [])).join())
+    : coAnhDo || dong.some((d) => d.ten || d.moTa || d.nhom.length) || tep.length > 0;
   /* GD-3 (mockup v21 K5d): đầu "Ý thức" · tiêu đề · "{em} · {lớp}" (chọn nhiều: "{lớp} · n học viên"). */
   const dau = { loai: t('Ý thức'), dong2: (chonNhieu ? [lop, hocVien.length ? t('{n} học viên', { n: hocVien.length }) : null] : [tenChon, lop]).filter(Boolean) as string[] };
 
@@ -280,6 +303,7 @@ export function RecordViolationPanel({
           {dong.map((d, k) => (
             <DongViPham key={d.key} d={d} k={k} nhieu={nDong > 1} today={today} ct={ct} defaultSkill={defaultSkill} editing={editing}
               sid={hocVien.length === 1 ? hocVien[0] : 0} loi={loi} lf={lf} chiNhac={chiNhac} onSua={(v) => suaDong(d.key, v)}
+              vpId={violation?.id ?? null} anhO={anhO} baoAnh={baoAnh}
               onXoa={() => setDong((ds) => ds.filter((x) => x.key !== d.key))} />
           ))}
           {!editing && hocVien.length <= 1 && nDong < VI_PHAM_TOI_DA_DONG && (
@@ -302,14 +326,20 @@ export function RecordViolationPanel({
 }
 
 /** Một dòng vi phạm: Ngày · Môn · Nhóm · Vi phạm (đếm n/60) · Mô tả (mở sẵn). Nhiều dòng: tiêu đề `Vi phạm n` + `Xoá dòng`. */
-function DongViPham({ d, k, nhieu, today, ct, defaultSkill, editing, sid, loi, lf, onSua, onXoa, chiNhac = false }: {
+function DongViPham({ d, k, nhieu, today, ct, defaultSkill, editing, sid, loi, lf, onSua, onXoa, chiNhac = false, vpId, anhO, baoAnh }: {
   d: Dong; k: number; nhieu: boolean; today: string; ct: string | null; defaultSkill: string | null; editing: boolean;
+  /** N244: vi phạm đang sửa (ảnh tải ngay) · null = ghi mới (ảnh chờ, cha gọi `taiLen` sau khi lưu). */ vpId: number | null;
+  anhO: MutableRefObject<Map<number, AnhO>>; baoAnh: (key: number, v: boolean) => void;
   /** TINH-HINH (mockup v20 B1): nhãn ô "Nhắc nhở" khi chọn Chỉ nhắc nhở. */ chiNhac?: boolean;
   /** Một học viên (không sửa): hỏi cảnh báo trùng theo nhóm + ngày của DÒNG này. 0 = nhiều học viên, không hỏi. */
   sid: number; loi: readonly LoiTruong[]; lf: ReturnType<typeof useLoiForm>;
   onSua: (v: Partial<Dong>) => void; onXoa: () => void;
 }) {
   const [xemTrung, setXemTrung] = useState(false);
+  const anh = useAnhO({ ownerType: 'violation', ownerId: vpId, khoi: 'mo_ta', tenO: t('Mô tả') });
+  useEffect(() => { anhO.current.set(d.key, anh); });
+  useEffect(() => baoAnh(d.key, vpId ? anh.conDo : anh.coAnh), [anh.coAnh, anh.conDo]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { anhO.current.delete(d.key); baoAnh(d.key, false); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const n = k + 1;
   const nhomDs = d.nhom.join(',');   // N82: cảnh báo trùng theo MỌI nhóm đã chọn (máy chủ: chung ít nhất một nhóm)
   const trung = useApi<{ rows: any[] }>(!editing && sid && nhomDs ? `/violations/similar?studentId=${sid}&category=${nhomDs}${d.ngay ? `&occurredOn=${d.ngay}` : ''}` : null, [sid, nhomDs, d.ngay, editing]);
@@ -376,7 +406,7 @@ function DongViPham({ d, k, nhieu, today, ct, defaultSkill, editing, sid, loi, l
 
       <Truong nhan={t('Mô tả')} tuyChon>
         {/* N174 ②: ô soạn có định dạng như mọi Mô tả (N126 ②) — dữ liệu cũ (chữ trơn) đọc được. */}
-        <OSoan thap toiDa={TRAN_CHU_DAI} ariaLabel={t('Mô tả')} value={d.moTa} onChange={(v) => onSua({ moTa: v })} placeholder={t('Chi tiết nếu cần')} />
+        <OSoan thap toiDa={TRAN_CHU_DAI} ariaLabel={t('Mô tả')} value={d.moTa} onChange={(v) => onSua({ moTa: v })} placeholder={t('Chi tiết nếu cần')} anh={{ o: anh, coTheGo: () => true }} />
       </Truong>
 
       {/* K2-6b (Q6): MỘT dòng vàng, không chặn Lưu — "Xem" mở ngay dưới dòng, không mở panel thứ hai. */}

@@ -1924,7 +1924,9 @@ CREATE TABLE attachments (
   mime_type TEXT,
   size_bytes INTEGER,
   uploaded_by INTEGER NOT NULL REFERENCES users(id),
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  -- N244: ô chữ có hàng ảnh (mo_ta | ket_qua | noi_dung); NULL = dòng tệp như cũ
+  khoi TEXT
 );
 CREATE INDEX idx_attachment_owner ON attachments(owner_type, owner_id);
 

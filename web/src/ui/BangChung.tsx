@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { laTepDong } from './HangAnh.tsx';
 import { CHIP_NGUOI, NUT_X_CHIP } from './Nhan.tsx';
 import { ApiError, api, invalidate } from '../lib/api.ts';
 import { hoanTacXoa } from '../lib/thungRac.ts';
@@ -10,7 +11,7 @@ import { t } from '@shared/i18n/index.ts';
 
 type Row = {
   id: number; kind: 'file' | 'link'; displayName: string; href: string;
-  sizeBytes: number | null; uploadedByName: string | null; createdAt: string;
+  sizeBytes: number | null; uploadedByName: string | null; createdAt: string; mimeType: string | null; uploadedBy: number; khoi?: string | null;
 };
 
 /** Một lần tải tệp ĐANG CHỜ hoặc BỊ LỖI. Giữ cả tệp để bấm "Thử lại" mà không phải chọn lại. */
@@ -178,7 +179,7 @@ export function BangChung({ ownerType, ownerId, canEdit, tieuDe = t('Bằng ch�
     catch (e) { setRowError({ id, message: e instanceof ApiError ? e.message : t('Không gỡ được — thử lại.') }); }
   };
 
-  const rows = data?.rows ?? [];
+  const rows = (data?.rows ?? []).filter(laTepDong);   // N244: ảnh đã thuộc một ô chữ hiện ở hàng ảnh của ô đó
 
   /* U10.8 (mockup audit-0311 `.bc`): một dòng, không khung — [nhãn 72px] + Tệp · + Liên kết; trống: người sửa được chỉ thấy hai nút; gợi ý dán ảnh / kéo thả ở `title` của "+ Tệp" (AUDIT-UI 08/11 HS3). */
   const trong = !!data && rows.length === 0 && uploads.length === 0;

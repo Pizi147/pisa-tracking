@@ -21,6 +21,7 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 import type { Tuyen } from '../yThuc/kieu.ts';
 import { MucViecCon, TuyenViec } from './MucViecCon.tsx';
 import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
+import { useAnhO } from '../../ui/HangAnh.tsx';
 
 import { BinhLuanViec } from './BinhLuanViec.tsx';
 /** `GET /phoi-hop-sos/:id/meeting` — hai phần (Xếp lịch họp · Kết quả meeting) + id việc Trao đổi với PH sau Meeting của TVV. */
@@ -188,6 +189,8 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai, chi
   const [ngay, setNgay] = useState(m.ngayGio?.slice(0, 10) ?? '');
   const [gio, setGio] = useState(m.ngayGio?.slice(11, 16) ?? '');
   const [kq, setKq] = useState(m.ketQua ?? '');
+  /* N244: ảnh Kết quả phần họp (`gv_meeting`) — tải ngay (tệp đi cùng khối `g.tep`). */
+  const anh = useAnhO({ ownerType: 'gv_meeting', ownerId: g.id, khoi: 'ket_qua', tenO: t('Kết quả'), tep: g.tep, onDoi: reload });
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const [vuaXong, setVuaXong] = useState<number | null>(null);
@@ -276,7 +279,7 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai, chi
             <input className="field" name="ket-qua" autoComplete="off" value={kq} placeholder={t('Ghi chú nếu cần')} onChange={(e) => setKq(e.target.value)} />
           </label> : <div className="grid gap-1.5">   {/* N188: ô soạn không nằm trong <label> (nhãn bấm hộ nút B) */}
             <span className="text-sm font-bold">{t('Kết quả')} <span className="font-normal text-faint text-[13px]">{t('tuỳ chọn')}</span></span>
-            <OSoan toiDa={TRAN_CHU_DAI} thap ariaLabel={t('Kết quả')} value={kq} onChange={setKq} />
+            <OSoan anh={{ o: anh, coTheGo: () => m.coTheLam }} toiDa={TRAN_CHU_DAI} thap ariaLabel={t('Kết quả')} value={kq} onChange={setKq} />
           </div>)}
         </div>
         {loi && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loi}</p>}

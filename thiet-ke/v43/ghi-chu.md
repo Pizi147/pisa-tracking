@@ -43,7 +43,7 @@ Nền: panel việc tay web hiện tại (main b261929a6), chụp trên bản ch
 | Gỡ ảnh | ✕ trên chip (người sửa được việc) | ✕ trên ảnh nhỏ hoặc "Gỡ ảnh" trong xem to (cùng quyền) + Hoàn tác |
 | Huỷ khi đang sửa | Bỏ chữ sửa | Bỏ chữ sửa + ảnh mới dán trong lượt sửa (Hoàn tác được) |
 | Ảnh tải lỗi | Báo lỗi tệp | Ô ảnh đỏ + "Thử lại"; chữ đang gõ giữ nguyên |
-| Ảnh cũ đã đính bằng 📎 | Chip | Ảnh cũ (đuôi ảnh) hiện ở hàng ảnh; tệp khác vẫn chip |
+| Ảnh cũ đã đính bằng 📎 | Chip | Vẫn chip như cũ (cột `khoi` NULL = dòng tệp — [XM] 1 PTA 17/12); chỉ ảnh dán / chọn trong ô mới hiện ở hàng ảnh |
 | Danh sách | Chỉ gạch đầu dòng | Thêm danh sách đánh số |
 | Link trong chữ | Chữ thường | Bấm được |
 | Dán từ Zalo / Word | Mất xuống dòng / gạch đầu dòng | Giữ xuống dòng + gạch đầu dòng, bỏ màu / phông lạ |
