@@ -36,7 +36,7 @@ export function KhoiDauCham({ it, theoDoi, onTaiLai }: { it: Pick<WorkItem, 'key
   /* N225: bài đã thi mà GV lúc thi ≠ GV đang dạy, người xem đổi được → tên là ô bấm ▾ (máy chủ chỉ gửi `doiCham` khi bấm được). */
   const doi = nhomDoiCham(it as WorkItem);
   /* key theo nhóm: đổi việc → hộp mới; cùng việc đọc lại sau lưu → giữ trạng thái vừa chọn trong ô. */
-  return <KhoiPtHan pt={doi.length ? <ODoiCham key={doi.map((m) => `${m.classId}|${m.kn}|${m.tuan}`).join(',')} ds={doi} chu={pt} chuId={it.nguoiGop?.length ? null : it.ownerId ?? null} onTaiLai={onTaiLai} /> : pt} han={it.due} loaiHan={LOAI_HAN_CUA_VIEC.score ?? 'nhap-diem'} theoDoi={theoDoi} />;
+  return <KhoiPtHan pt={doi.length ? <ODoiCham key={doi.map((m) => `${m.classId}|${m.kn}|${m.tuan}`).join(',')} ds={doi} chu={pt} onTaiLai={onTaiLai} /> : pt} han={it.due} loaiHan={LOAI_HAN_CUA_VIEC.score ?? 'nhap-diem'} theoDoi={theoDoi} />;
 }
 /** GOPY-CON-BAI: gọi `onDaLam` MỘT lần khi `xongViecCham` thành đúng; trả hàm đánh dấu "vừa lưu một ô". */
 export function useXongViecCham(con: number | null | undefined, onDaLam: () => void): () => void {

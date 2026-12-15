@@ -26,7 +26,7 @@ mở hộp nhỏ `HopNho` như Đổi người phụ trách (`OPtGhiDe`). Không
 - **Không bỏ lớp khỏi phân công cũ** của GV lúc thi: GV cũ vẫn thấy lớp tới khi hết bài như trước PR.
 - **Sau lưu** đọc lại `/my-work` NGAY (bỏ hoãn T8 riêng thao tác này), panel giữ mở (`BaoDaGiao`). **Chuyển một phần** (PTA rà 15/12: GV giữ L R W, chuyển riêng L):
   máy chủ bỏ L khỏi dòng của GV cũ (cùng key) → panel dựng lại theo môn mới: Phụ trách một tên = người giữ việc, chip / dòng phụ / cột lưới chỉ R W; không lọc ở web (prN225 ⑧).
-  Trong lúc danh sách chưa đọc xong, nhóm đã chuyển hiện dòng nhỏ "L · {người} chấm" dưới tên.
+  Không dòng nhỏ "L · {người} chấm" cho nhóm vừa chuyển (PTA 16/12): toast + Hoàn tác đã báo, việc L nằm hẳn ở người nhận; không thêm trường máy chủ.
 - **Speaking chấm chéo** không có lựa chọn (không theo GV lúc thi) — web không hiện ô, API trả 409.
 
 ## Bảng thao tác TRƯỚC → SAU
