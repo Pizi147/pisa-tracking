@@ -415,11 +415,13 @@ function PanelViecChinhSos({ it, onDong, onTiep }: { it: WorkItem; onDong: () =>
   /* L17 (mockup v35 c1): tiêu đề = chip "SOS n" + "MTn – Tên HV" (tên là link hồ sơ); dòng phụ lớp · tuần thi (bỏ MTn đã lên tiêu đề).
      Mở ngoài Công việc (Đang theo dõi, Case, việc con) dòng không mang số MT / SOS / tuần → lấy từ việc chính máy chủ trả (`cha`). */
   const soMt = it.attemptNo ?? cha?.attemptNo ?? null, mucSos = it.sos ?? cha?.sos ?? null;
+  /* Chủ SP 17/12: mở từ link chuông (dòng tối thiểu, chưa có tên HV) → tên + hồ sơ theo việc chính máy chủ trả (`cha.ten` = "SOS · {HV}"). */
+  const tenHv = it.studentName || cha?.ten.replace(/^SOS · /, '') || '', hvId = it.studentId ?? cha?.studentId ?? null;
   const mt = soMt != null ? `MT${soMt}` : null;
   const dauSos = {
     ...dauViec({ em: null, lop: it.classCode, ngCanh: it.contextLabel?.replace(/^MT\d+(?: · )?/, '') || (cha?.tuanThi ? tuanLich(cha.tuanThi, hn) : null) }),
-    tieu: <>{!!mucSos && <ChipSos muc={mucSos} dot={mt} ten={it.studentName} />}
-      <span>{mt && `${mt} – `}{it.studentId != null ? <Link className="text-slate-100 no-underline hover:underline" to={duongHoSoHocVien(it.studentId)}>{it.studentName}</Link> : it.studentName}</span></>,
+    tieu: <>{!!mucSos && <ChipSos muc={mucSos} dot={mt} ten={tenHv} />}
+      <span>{mt && `${mt} – `}{hvId != null ? <Link className="text-slate-100 no-underline hover:underline" to={duongHoSoHocVien(hvId)}>{tenHv}</Link> : tenHv}</span></>,
   };
   const duong = (x: string) => `/phoi-hop-sos/luot/${cha?.attemptId}/viec-chinh/${x}`;
   const sau = (c: ChaSos) => { setBan(c); invalidate('/my-work'); return khoiCuaCha(c); };

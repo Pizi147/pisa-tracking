@@ -486,8 +486,17 @@ export function HoTroHocVienTab() {
     return () => { huy = true; };
   }, [traChiTiet, viec]);   // eslint-disable-line react-hooks/exhaustive-deps
   const timDx = useDaXong(traXong ? `/my-work/da-xong?khoa=${encodeURIComponent(viec!)}` : null);
+  /* Chủ SP 17/12 (TVV): chuông việc chính SOS (`viec=sos_cha:<lượt>` — gửi cả người theo dõi / người giữ việc con) mà việc không ở danh sách đang làm lẫn Đã hoàn thành
+     → dòng tối thiểu như Đang theo dõi (`PanelSosTheoDoi`): panel tự đọc tuyến theo quyền máy chủ ("Chỉ xem" khi không sửa được), 0 request thêm. Có `bl=`: giữ N220
+     (không mở được việc → chỉ khối Bình luận). */
+  const chaToiThieu = (k: string): WorkItem | undefined => {
+    const m = params.get('bl') ? null : /^sos_cha:(\d+)$/.exec(k);
+    return m ? { key: k, group: 'phoi_hop_sos', attemptId: Number(m[1]), tieuDe: 'SOS', studentId: null, studentName: '', classId: null, classCode: null, due: null,
+      mine: false, ownerId: null, owner: null, urgency: 'normal' } as unknown as WorkItem : undefined;
+  };
   useEffect(() => {
-    const x = viec && !timThay && !ngoai.current.has(viec) ? [...(taiDx.ds ?? []), ...(timDx.ds ?? [])].find((y) => y.key === viec) : undefined;
+    const x = viec && !timThay && !ngoai.current.has(viec) ? [...(taiDx.ds ?? []), ...(timDx.ds ?? [])].find((y) => y.key === viec)
+      ?? (taiDx.ds || timDx.ds ? chaToiThieu(viec) : undefined) : undefined;
     if (!x) return;
     ngoai.current.set(x.key, x);
     setNgoaiLan((n) => n + 1);
@@ -806,11 +815,15 @@ export function HoTroHocVienTab() {
     const m = /^([a-z_]+):(\d+)$/.exec(k);
     if (!m) return;
     const loaiK = m[1], id = Number(m[2]);
-    const moViec = (l: string) => moBuocChung({ loai: l, id }, null, (w) => { ngoai.current.set(w.key, w); mo(w); }, (chu) => toast.push('error', chu))?.();
-    if (!params.get('bl')) { moViec(loaiK); return; }
+    /* Chủ SP 17/12 (TVV): CÙNG đường bước tuyến (`moBuoc`) — dòng có sẵn trong danh sách (việc tôi phụ trách: link chuông cũ `theo-doi=`) mở bằng dòng đó; trước: dòng
+       tối thiểu không có HV → Trao đổi với PH không "làm tại chỗ" → đổi trang về Công việc trống. Việc Vận hành: bước `mgmt`. */
+    const buoc = { loai: loaiK === 'van_hanh' ? 'mgmt' : loaiK, id };
+    const moViec = () => moBuoc(buoc)?.();
+    /* Dòng có trong danh sách = việc của tôi → mở luôn, không GET thử quyền bình luận. */
+    if (!params.get('bl') || phang(dsGoc).some((y) => khopBuoc(buoc, y) && lamTaiCho(y))) { moViec(); return; }
     /* N220: chuông bình luận tới việc mình chỉ được bình luận (cùng hệ việc) → chỉ khối Bình luận. Một GET thử quyền, chỉ ở đường này. */
-    void api.get(loaiK === 'van_hanh' ? `/mgmt-tasks/${id}` : `/giao-viec/${loaiK}/${id}`).then(() => moViec(loaiK === 'van_hanh' ? 'mgmt' : loaiK),
-      (e: any) => (e?.status === 403 ? setBlRieng({ loai: loaiK as LoaiBinhLuan, id }) : moViec(loaiK)));
+    void api.get(loaiK === 'van_hanh' ? `/mgmt-tasks/${id}` : `/giao-viec/${loaiK}/${id}`).then(moViec,
+      (e: any) => (e?.status === 403 ? setBlRieng({ loai: loaiK as LoaiBinhLuan, id }) : moViec()));
   };
   /* A-5 (rà luồng 30/11): `viec=` trỏ tới việc đã xong / không còn → MỘT câu chung ở mọi tab (trước: mỗi tab một kiểu, có tab im lặng). */
   const viecMat = !!viec && !chon && !doiTrang && !!data && !data.scopeEmpty && !theId && !(coMucDx && tt !== 'chua' && !taiDx.ds && !taiDx.loi) && !(traXong && !timDx.ds && !timDx.loi) && !(traChiTiet && loiTiet?.khoa !== viec);   // XM SVX: đang tra việc đã xong — chưa báo · PR-04: đang đọc chi tiết việc tay — chưa báo
