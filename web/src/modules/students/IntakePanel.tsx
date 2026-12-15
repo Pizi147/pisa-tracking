@@ -235,7 +235,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
         idempotencyKey.current = moiKhoa(); loDaGui.current = null;
         doiLuoi((rs) => { const con = rs.filter((x) => !daThem.has(x)); return con.length ? con : [{}]; });
         if (truoc.added > 0) { onDone(); classes.reload(); }
-        toast.push('info', t('Lần gửi trước đã lưu {n} học viên — kiểm lại lưới rồi bấm Thêm lần nữa.', { n: truoc.added }));
+        toast.push('info', t('Nhóm gửi trước đã lưu {n} học viên — kiểm lại lưới rồi bấm Thêm lần nữa.', { n: truoc.added }));
       } else toast.push('error', e.message);        // giữ nguyên lưới + khoá (lô có thể đã lưu): thử lại không tạo trùng
     } finally { setBusy(false); }
   };

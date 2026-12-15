@@ -108,7 +108,7 @@ export const EN_HD_V2B = {
   'Xem lại: <b>⋯ › Lưu trữ</b> ở Học viên & Lớp; mỗi HV <b>Tổng kết</b> · <b>Học lại</b> · <b>Bỏ lưu trữ</b>.': 'To look again: <b>⋯ › Archive</b> on Students & Classes; each student has <b>Summary</b> · <b>Study again</b> · <b>Unarchive</b>.',
   'Hồ sơ HV › ⋯ › Lịch sử': 'Student profile › ⋯ › History',
   'Hồ sơ HV: <b>⋯ › Lịch sử</b>; hồ sơ lớp: <b>⋯ › Lịch sử</b> hoặc <b>⋯ › Lịch sử góp ý tuần</b>.': 'Student profile: <b>⋯ › History</b>; class profile: <b>⋯ › History</b> or <b>⋯ › Weekly feedback history</b>.',
-  'Mỗi lần lưu một mục: ai · lúc · nguồn · lý do · trước → sau; lưu nhiều HV / Excel bấm <b>Xem</b> mở từng HV.': 'Each save is one entry: who · when · source · reason · before → after; for multi-student saves / Excel press <b>View</b> to open each student.',
+  'Mỗi lần lưu một mục: ai · lúc · nguồn · lý do · trước → sau; nhóm / Excel bấm <b>Xem</b> mở từng HV.': 'Each save is one entry: who · when · source · reason · before → after; for batches / Excel press <b>View</b> to open each student.',
   'Chốt lộ trình lớp thường': 'Set the pathway of a regular class',
   'Công việc › Chốt lộ trình': 'Tasks › Set pathway',
   'mở cùng bảng lộ trình.': 'opens the same pathway table.',

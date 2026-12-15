@@ -185,7 +185,7 @@ function kiemLo(p: Principal, classId: number, input: DauVao) {
   const sai = input.rows.find((_, i) => !Number.isInteger(ids[i]));
   if (sai) throw loiHttp(400, 'Mã học viên "{studentId}" không hợp lệ.', { studentId: String(sai.studentId) });
   const lap = ids.find((id, i) => ids.indexOf(id) !== i);
-  if (lap !== undefined) throw loiHttp(400, 'Học viên #{lap} có hai dòng trong bảng.', { lap });
+  if (lap !== undefined) throw loiHttp(400, 'Học viên #{lap} có hai dòng trong nhóm.', { lap });
   const { em, loTrinh, dauVao: dauVaoEm, truocCua } = emVaLoTrinh(cls.id, ids.filter(Number.isInteger));
   /* PR-09 (B4-06): em vừa rời lớp (người khác Tạm dừng / chuyển lớp lúc đang sửa) → dòng đó báo lỗi bằng TÊN, các em khác vẫn lưu được (không 400 cả lô, không id thô).
      Chỉ em TỪNG học lớp này (có ghi danh của lớp) — em chưa từng thuộc lớp vẫn 400 như cũ, không lộ tên. Tên đọc MỘT câu, chỉ khi có em như vậy. */

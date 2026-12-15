@@ -1,7 +1,7 @@
 // N89 (chủ SP 30/11) — chữ "em" chỉ học viên KHÔNG quay lại trên web: mọi chuỗi / JSX người dùng thấy (web/src, shared, server/src) dùng "HV".
 // Quét chuỗi (không quét chú thích, tên biến). Bỏ qua: tệp kiểm (tests), seed dữ liệu mẫu (chữ GV viết sẵn — dữ liệu người dùng), mã nội bộ đúng
 // `'em'` (khoá / loại / tham số URL), và "em" dính đường dẫn / tham số / {biến} (xem RE). Ngoại lệ cố ý: thêm vào NGOAI_LE kèm lý do.
-// N252 (chủ SP 16/12): chữ "lô" (nhóm HV / lần thêm) cũng không xuất hiện trên web — dùng số HV, "lần thêm / lần gửi", "bảng", "cả nhóm".
+// N252 (chủ SP 16/12): chữ "lô" (nhóm HV / lần thêm) cũng không xuất hiện trên web — thay đồng loạt bằng "nhóm" ("Lô" → "Nhóm").
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
@@ -57,6 +57,6 @@ for (const d of ['web/src', 'shared', 'server/src']) for (const f of duyet(d)) {
   }
 }
 if (loi.length) console.error(`kiem-chu-em: còn ${loi.length} chuỗi dùng "em" chỉ HV (N89) — đổi thành "HV":\n${loi.join('\n')}`);
-if (loiLo.length) console.error(`kiem-chu-em: còn ${loiLo.length} chuỗi dùng chữ "lô" (N252) — đổi thành số HV / "lần thêm" / "bảng" / "cả nhóm":\n${loiLo.join('\n')}`);
+if (loiLo.length) console.error(`kiem-chu-em: còn ${loiLo.length} chuỗi dùng chữ "lô" (N252) — đổi thành "nhóm":\n${loiLo.join('\n')}`);
 if (loi.length || loiLo.length) process.exit(1);
 console.log('kiem-chu-em: OK — không còn chữ "em" chỉ HV và chữ "lô" trong chuỗi giao diện / máy chủ');
