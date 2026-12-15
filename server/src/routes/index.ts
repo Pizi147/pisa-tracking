@@ -2994,10 +2994,10 @@ api.get('/giao-viec/:loai/:id', requireAuth, wrap((req) => {
   const p = principalOf(req);
   const loai = giaoViecSvc.docLoai(req.params.loai);
   const g = giaoViecSvc.xemGiaoViec(p, loai, pInt(req, 'id'));
-  /* LPB-0 (N73): việc BPXL Nhận thông tin — bảng em / cặp GV + tuyến (Đổi GV: một tuyến · Chuyển lớp: chuỗi chấm từng em). */
+  /* LPB-0 (N73): việc BPXL Nhận thông tin — bảng em / cặp GV + tuyến (Đổi GV: một tuyến). Chuyển lớp: tuyến LÔ (PR-28 RC01 — bỏ chuỗi chấm từng em). */
   if (loai === 'nhan_tin') {
     const nhanTin = lienPhongSvc.xemNhanTin(p, g.id);
-    return { ...g, nhanTin, ...(nhanTin.loai === 'doi_gv' ? { tuyen: tuyenSvc.tuyenCuaViec(p, 'nhan_tin', g.id) } : { chuoiTuyen: tuyenSvc.tuyenNhanTin(p, g.id) }) };
+    return { ...g, nhanTin, tuyen: tuyenSvc.tuyenCuaViec(p, 'nhan_tin', g.id) };
   }
   /* TUYEN-0: Tình hình học tập (TVV hỏi → GVCN trả lời) không có đường panel riêng · BAOPH-0 Xử lý vi phạm / Đã thực hiện — tuyến đi cùng khối giao việc. */
   return kemTuyen(p, loai, g.id, g);

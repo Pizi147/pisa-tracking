@@ -129,6 +129,7 @@ import { migratePrN182b } from './migrate/prN182b.ts';
 import { migratePrN199 } from './migrate/prN199.ts';
 import { migratePrBinhLuan, migratePrN197 } from './migrate/prBinhLuan.ts';
 import { migratePrN204Khung } from './migrate/prN204Khung.ts';
+import { migratePrN240 } from './migrate/prN240.ts';
 import { migrateN219HanHocTiep } from './migrate/prN219HocTiep.ts';
 import { migratePrA3MoLaiPa } from './migrate/prA3DuLieu.ts';
 import { migratePrN172 } from './migrate/prN172.ts';
@@ -744,6 +745,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrN224(conn, applied));
   /* N235 (chủ SP 16/12): chuông — users.chuong_xem_luc + notifications.danh_dau (chạy lặp: đã có cột → không ghi). */
   buoc(() => migratePrN235(conn, applied));
+  /* N240 (chủ SP 17/12, PR-28): viec_nhan_tin_dong.lop_dich_id — một việc Nhận thông tin cho các lớp đích cùng BPXL của một lô (chạy lặp: đã có cột → không ghi). */
+  buoc(() => migratePrN240(conn, applied));
   /* PR-TB3 B2: một lần — tin chưa đọc tạo trước lúc lên bản quá 7 ngày → đã đọc (số chuông = tin chưa đọc; khoá demo_config `tb3_tin_cu`). Cuối danh sách: sau mọi migrate có thể sinh tin. */
   buoc(() => migratePrTb3TinCu(conn, applied));
 
