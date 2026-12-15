@@ -3,13 +3,13 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 17/12 khuya — merge #3021 PR-31 · #3035 PR-30 · #3034 mockup v41 · #3032 rà UX Công việc (21 lỗi, 5 P0). Chủ SP: UX HÀNG ĐẦU (CLAUDE.md #3029) + nhóm câu U (#3028). N246 vi phạm vào Công việc + tab Ý thức (#3031), N247 duyệt v41 [XM] 1–9 + 3 đề xuất rà UX (#3036). KHÔNG deploy. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878…#3036 (code + docs). Log Netlify 24h → PR-21.
+Cập nhật: 16/12 đêm (~01:00) — merge #3038 PR-20b · #3040 PR-29 · #3043 PR-32 · #3041 mockup v43 dán ảnh (N248) · docs N248–N251 (#3042 #3045 #3046 #3049 #3050). Chủ SP ngủ, cho PTA TỰ merge PR giao diện khi rà đạt (rà theo vai + ma trận N251, ≥ 90 % khớp, check xanh); không chắc → giữ cho sáng. KHÔNG deploy. Deploy gần nhất 11/12 DB `pisatracking-261211`. Đang sắp xếp lại luật: CLAUDE.md gọn + `docs/pta/so-tay.md` + bộ nhớ chia nhóm (chủ SP 16/12).
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
 |---|---|
 | Rà toàn web 16/12 | `docs/superpowers/specs/2026-12-16-ra-toan-web/` (00 tóm tắt · 01 lỗi 210 dòng · 02 kế hoạch 26 PR · 03 nâng cấp) · báo cáo từng khu + ảnh: scratchpad `ra-web/ket-qua/` (máy PTA) |
-| Luật đợt này | `grep -n -E "^\| N(22[4-9]|23[0-5]) " plan.md` (cắt `cut -c1-400`) |
+| Luật đợt này | `grep -n -E "^\| N2[2-5][0-9] " plan.md` (cắt `cut -c1-400`; N251 / N250 ~dòng 387) |
 | N234 / N235 | `docs/superpowers/specs/2026-12-16-n234-bao-cao-ph-chuong/` (01 thiết kế · 02 kế hoạch PR) · mockup `thiet-ke/v40/` + `v40-ghi-chu.md` mục 3 (PTA chốt XM) |
 | Rà Lưu trữ N224 | `docs/superpowers/specs/2026-12-15-n224-luu-tru/01-ra-soat.md` |
 | Mockup + truy vết N223 | `thiet-ke/mockup-n223-truy-vet.md` (mục 5 dữ liệu, 6 PTA chốt, 7 câu hỏi logic) |
@@ -19,14 +19,15 @@ Cập nhật: 17/12 khuya — merge #3021 PR-31 · #3035 PR-30 · #3034 mockup v
 | Việc để sau | `grep -n "Việc để sau (13/12" plan.md` |
 | Khớp / khác Nhắc việc | `docs/superpowers/specs/2026-12-11-thong-bao-nhac-viec/khop-khac-tb3.md` |
 | Rà UX Công việc 17/12 | `docs/superpowers/specs/2026-12-17-ra-cong-viec-ux/` (01 lỗi RC01–21 · 02 kế hoạch) · thiết kế N246 `2026-12-17-vi-pham-ghi-nhan-design.md` · N239 `2026-12-17-n239-so-mt-design.md` |
+| N251 panel một khung | `docs/superpowers/specs/2026-12-16-n251-panel-mot-khung/01-ra-va-ke-hoach.md` (11 nhóm lỗi, PR-38a/b) |
 | PR / CI | `gh pr list` |
 
 ## Session (`list_sessions {"linked": true}` là nguồn đúng)
 | Việc | Nhánh / PR | Trạng thái | Việc tiếp của PTA |
 |---|---|---|---|
-| Đang code | PR-20b `local_c7c821e1` (panel; N242 N243 + RC03/07/08②/13/16; ĐÃ cấp check 17/12) · PR-29 `local_9c42704a` (N239; đã gửi lại chốt vắng) · PR-32 `local_1e044942` (N225) · PR-33 `local_c624e43a` (N246 máy chủ + RC03 phần còn) | xin lượt check qua PTA (≤ 2 song song khi RAM ≥ 2 GB) | ảnh cặp → chủ SP |
-| Mockup | v42 tab Ý thức `local_9c870bbb` (N246) | đang làm, chưa PR | soát ảnh theo vai → chủ SP → PR-34 |
-| Hàng chờ | PR-28 (v41 + A3 + A17 + N240 + N245 + RC01/02/06 + N247) · PR-35 (RC04/19) · PR-36 (RC05/11/12/15, rà sâu) · PR-37 (chân panel, RC09 …) · PR-25 · việc tay phần B · N227 (sau PR-29) · Head xoá tutor (→ PR-24) · PR-22 → PR-24 → PR-21 | sau PR-20b merge | lời gốc: `02-ke-hoach-sua.md` cuối tệp |
+| Đang code | PR-28 `local_ebb74529` #3044 (tuyến Chuyển lớp v41 + N249; DIRTY, cần gộp main) · PR-33 `local_c624e43a` #3047 (N246 vi phạm; đang sửa N251 `XacNhanXuLyPanel`) · N227 `local_f0b4789b` #3048 (Lộ trình mới; đang sửa mẫu mô tả + việc con sang GVCN mới) · việc tay B `local_29f5e862` (dán ảnh, check chạy lại) · N250 hộp nhỏ `local_7b0f730b` (đang check) | xin lượt check qua PTA (≤ 2 song song khi RAM ≥ 2 GB) | rà ảnh theo vai + N251 → merge |
+| Mockup | v42 tab Ý thức `local_9c870bbb` (N246) | dừng giữa chừng, PTA nhắn làm tiếp 16/12 | rà ảnh → chủ SP duyệt (mockup = chủ SP) → PR-34 |
+| Hàng chờ | PR-38a → PR-38b (N251, sau PR-28 + PR-33) · PR-35 (RC04/19, sau PR-28) · PR-36 (RC05/11/12/15, rà sâu, sau PR-33) · PR-37 (chân panel, RC09 …, sau PR-28) · PR-25 · Head xoá tutor (→ PR-24) · PR-22 → PR-24 → PR-21 | | lời gốc: `02-ke-hoach-sua.md` cuối tệp |
 
 - Worktree cũ trong `.claude/worktrees/` (awesome-euclid, n218-sos-cn, n222-bat-bien, n229-lop-tu-luu-tru, tb3-nhac-viec) sạch, đã đẩy hết — xoá được khi dọn.
 - Session "Lập kế hoạch sau soát 4 gói" (pisa-lms, nhóm PISA LMS - Phong) là việc LMS riêng: KHÔNG archive.
@@ -49,6 +50,8 @@ Cập nhật: 17/12 khuya — merge #3021 PR-31 · #3035 PR-30 · #3034 mockup v
 - (h) A5 Q4: chủ SP 15/12 sáng nhận A (#2914), chiều ĐỔI sang B = N223 (mockup #2920; PTA chốt 4 [XM] ở truy-vet mục 6). [XM] VN3-2 ĐẢO nhận: Thêm PA về chủ Case khi lớp không có GV đúng kỹ năng. A2-3: ghi danh huỷ loại khỏi C02.
 - (g) TB3 B2: số chuông = tin chưa đọc; migrate `prTb3TinCu` đánh dấu đã đọc tin chưa đọc > 7 ngày (PTA chọn mốc 7 ngày) — chỉ có tác dụng nếu TB2 lên trước; TB2 lên cùng đợt thì đã về 0.
 - (e) B1 375: lớp phủ tối + khoá cuộn, tab xếp 2 + 2 + 1 (cả trang Lưu trữ dùng chung BangNhom); giữ chip số vàng / đỏ của `HangTab`.
+- (i) N227 XM(3): em chuyển lớp mà việc con "GVCN nhận thông tin" còn mở → Phụ trách sang GVCN lớp mới + chuông, Hoàn tác được; đã xong giữ nguyên (luật cứng "làm điều hiển nhiên"). Mẫu mô tả: "Lộ trình mới: X (trước: Y) · Lớp: A → B · bắt đầu Wx · Lý do: … · Chuyển sang C từ Wy" (đầu mô tả không ghi lớp).
+- (j) Panel lẻ Trao đổi PH giữ nút "Chưa báo / Đã báo PH" (N243 chỉ cho dòng trong lô) · K2-08 cách A · PR-29 nhập điểm không chặn vì thứ tự MT.
 
 ## Việc khác
 - Không đẩy sang cloud: check cần bản chép thật `D:\Github\pisa-mig\mig.sqlite` (CHỈ ĐỌC, chép ra scratchpad), Playwright + phông cục bộ.
@@ -58,6 +61,6 @@ Cập nhật: 17/12 khuya — merge #3021 PR-31 · #3035 PR-30 · #3034 mockup v
 
 ## Ghi chép PTA
 - Sửa plan.md: script Python UTF-8 `newline=''`; TRƯỚC merge `git diff --cached --numstat` (đổi hàng nghìn dòng = hỏng CRLF → dừng).
-- Merge PR session con: cần chủ SP nói "Merge #…" / duyệt ảnh. Merge không `--delete-branch`; xong `git push origin --delete <nhánh>`.
+- Merge PR session con: cần chủ SP nói "Merge #…" / duyệt ảnh (đêm 16/12: chủ SP cho PTA tự merge khi rà đạt). Merge không `--delete-branch`; xong `git push origin --delete <nhánh>`.
 - Cả máy một `npm run check` một lúc khi chủ SP ở máy; thư mục chính thiếu gói → `npm ci`.
 - Lỗi code-review → gửi session chủ tệp sửa, không hỏi chủ SP; sửa xong ReportFindings outcome.
