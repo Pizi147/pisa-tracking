@@ -474,3 +474,7 @@ PTA Plan · bằng Edit (giữ LF), không session code. Lỗi: K10-02, K10-03, 
 - [ ] N29, N69 ghi "(thay bởi N140 phần Case)"; N170 ghi "(hạn tạm dừng theo N179 ①)"; sửa ngày N160; các luật cũ đã bị thay có dấu "(sửa bởi …)".
 - [ ] Sửa câu chú thích `server/src/platform/xoaTaiKhoan.ts:233` đi kèm PR-24 (session code).
 - [ ] Chép các [XM] / "để sau" mới phát sinh từ các PR trên vào Việc để sau.
+
+## PR-29 · N239 thứ tự MT + Số lượng MT
+
+Session mới · Opus 5.5 · high (B: Sonnet 5.5 high). Câu hỏi logic: B, C, H1. Cần mockup: không (thêm ô theo mẫu sẵn có). Thiết kế: `docs/superpowers/specs/2026-12-17-n239-so-mt-design.md` (chủ SP duyệt 17/12). Có migrate (cột `learning_cycles.so_mt`) → thử trên bản chép mig.sqlite.
