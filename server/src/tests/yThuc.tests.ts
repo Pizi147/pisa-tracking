@@ -109,9 +109,9 @@ export async function runYThucTests(t: YThucTestKit) {
     assert(!rows('SELECT id FROM violations WHERE id = ? AND student_id = ? AND description = ?', del[0].entity_id, b.studentId, b.description).length, 'Vi phạm đã xoá mà còn dòng');
   });
 
-  check('YT4 (11) · DEMO (a) → N158 Trần Thu Hà: 2 vi phạm của GVBM, dấu "Đã xem" cũ không đổi gì → vẫn Mới ở cụm chờ (chưa đủ 2 tuần)', () => {
+  check('YT4 (11) · DEMO (a) → N246 Trần Thu Hà: 2 vi phạm của GVBM có dấu "Đã xem" cũ → "Đã ghi nhận" (chưa đủ 3 / 2 tuần, không việc)', () => {
     const e = em('Trần Thu Hà');
-    assert(e.vp.length === 2 && e.vp.every((v) => v.t === 'moi' && v.ghiNhan) && e.nhom === 'moi', JSON.stringify(e));
+    assert(e.vp.length === 2 && e.vp.every((v) => v.t === 'da_ghi_nhan' && v.ghiNhan) && e.nhom === null, JSON.stringify(e));
   });
 
   check('YT4 (11) · DEMO (b) Lê Quang Huy: 3 vi phạm 08–10/09 ghi 10/09 → Cần xử lý, hạn hôm nay (còn 1 ngày), bậc kế Report 1', () => {
@@ -120,17 +120,17 @@ export async function runYThucTests(t: YThucTestKit) {
     assert(e.ke === 'report_1' && t.addDays(TODAY, 0) === e.han, 'bậc kế / hạn');
   });
 
-  check('YT4 (11) · DEMO (c) Phạm Bảo Ngọc: 3 vi phạm ghi 07–09/09 → "Quá hạn 1 ngày" (vì chưa xử lý), không thẻ Báo Head (N206 Q1)', () => {
+  check('YT4 (11) · DEMO (c) Phạm Bảo Ngọc: 3 vi phạm ghi 07–09/09 → Quá hạn (vì chưa xử lý; N246: vi phạm chưa ghi nhận lấy hạn chờ quyết nếu sớm hơn), không thẻ Báo Head (N206 Q1)', () => {
     const e = em('Phạm Bảo Ngọc');
     const q = e.vp.filter((v) => v.t === 'qua_han');
-    assert(e.nhom === 'qua_han' && q.length === 3 && q.every((v) => v.nhan === 'Quá hạn 1 ngày' && v.lyDo === 'xu-ly'), JSON.stringify(e.vp));
+    assert(e.nhom === 'qua_han' && q.length === 3 && q.every((v) => v.lyDo === 'xu-ly' && !!v.han && v.han <= '2026-09-13') && q.some((v) => v.nhan === 'Quá hạn 1 ngày'), JSON.stringify(e.vp));
     assert(!the('bao_len_y_thuc', 'Phạm Bảo Ngọc').some((x) => x.trangThai === 'cho'), 'không thẻ Báo Head');
   });
 
-  /* Chủ SP 06/11: vi phạm chưa xem vẫn Quá hạn (việc Xem đỏ của GVCN) nhưng KHÔNG Báo QL — thẻ seed (nếu có) tự đóng ở lượt quét. */
-  check('YT4 (11) · DEMO (d) Vũ Hải Đăng: 1 vi phạm cô Trang ghi 04/09, chưa ai xem → Mới (LG-11: không hạn, không Quá hạn), KHÔNG thẻ Báo QL đang chờ', () => {
+  /* Chủ SP 06/11: vi phạm chưa xem vẫn Quá hạn (việc đỏ của GVCN) nhưng KHÔNG Báo QL — thẻ seed (nếu có) tự đóng ở lượt quét. */
+  check('YT4 (11) · DEMO (d) → N246 Vũ Hải Đăng: 1 vi phạm cô Trang ghi 04/09, GVCN chưa quyết → Quá hạn chờ quyết (hạn 08/09), KHÔNG thẻ Báo QL đang chờ', () => {
     const e = em('Vũ Hải Đăng');
-    assert(e.nhom === 'moi' && e.vp.length === 1 && e.vp[0].t === 'moi' && !e.vp[0].lyDo && !e.vp[0].han && !e.vp[0].ghiNhan, JSON.stringify(e.vp));
+    assert(e.vp.length === 1 && e.vp[0].t === 'qua_han' && e.vp[0].lyDo === 'xem' && e.vp[0].han === '2026-09-08' && !e.vp[0].ghiNhan, JSON.stringify(e.vp));
     assert(!the('bao_len_y_thuc', 'Vũ Hải Đăng').some((x) => x.trangThai === 'cho'), 'không thẻ Báo QL đang chờ');
   });
 
@@ -187,9 +187,9 @@ export async function runYThucTests(t: YThucTestKit) {
     assert(the('y_thuc', 'Hà Phương Linh').some((x) => x.trangThai === 'duyet'), 'thẻ đã duyệt');
   });
 
-  check('YT4 (11) · DEMO Q5 + T27 → N158: vi phạm GVCN tự ghi vẫn Mới (Đỗ Minh Khôi); N36: lớp thường → FT giữ bậc (Trần Hải Kiên: Report 1, 2 ở lớp BE → sang FT vẫn bậc 2, kế WL 1)', () => {
+  check('YT4 (11) · DEMO Q5 + T27 → N246: vi phạm GVCN tự ghi → Đã ghi nhận (Đỗ Minh Khôi); N36: lớp thường → FT giữ bậc (Trần Hải Kiên: Report 1, 2 ở lớp BE → sang FT vẫn bậc 2, kế WL 1)', () => {
     const k = em('Đỗ Minh Khôi');
-    assert(k.vp.length === 2 && k.vp.every((v) => v.t === 'moi'), JSON.stringify(k.vp));
+    assert(k.vp.length === 2 && k.vp.every((v) => v.t === 'da_ghi_nhan'), JSON.stringify(k.vp));
     const ki = em('Trần Hải Kiên');
     assert(ki.bac === 2 && ki.ke === 'wl_1' && ki.vp.filter((v) => v.t === 'da_xu_ly').length === 4, JSON.stringify(ki));
   });
@@ -468,7 +468,7 @@ export async function runYThucTests(t: YThucTestKit) {
     assert(vid(record(gvbm, a.id, { idempotencyKey: 'pj-v07-scope' })) === vid(first), 'Người ghi gửi lại đúng khoá cho đúng HV vẫn phải nhận lại bản cũ');
   });
 
-  check('PR-J · V08 (PR-YT4) Ghi vi phạm KHÔNG sinh biện pháp, case, tín hiệu, việc — LG-11: MỘT tin Cập nhật cho GVCN mỗi vi phạm', () => {
+  check('PR-J · V08 (PR-YT4) Ghi vi phạm KHÔNG sinh biện pháp, case, tín hiệu, việc — N246 luật 5: KHÔNG tin "Vi phạm mới" (việc thay tin)', () => {
     const st = makeStudent('V08');
     const count = () => ['discipline_measures', 'measure_violations', 'sos_cases', 'case_signals', 'tasks', 'case_interventions']
       .map((tb) => `${tb}=${one(`SELECT COUNT(*) n FROM ${tb}`)}`).join(' ');
@@ -476,7 +476,7 @@ export async function runYThucTests(t: YThucTestKit) {
     record(gvbm, st.id, { occurredOn: addDays(TODAY, -8), description: 'Vi phạm cũ hơn năm ngày, vẫn không sinh gì' });
     record(gvbm, st.id, { category: 'attendance', description: 'Nghỉ không phép ba buổi liên tiếp' });
     assert(count() === before, `Ghi vi phạm đã sinh dữ liệu ở nơi khác:\n  trước: ${before}\n  sau:   ${count()}`);
-    assert(one(`SELECT COUNT(*) n FROM notifications WHERE kind = 'discipline_de_biet' AND entity_id = ? AND dedup_key LIKE 'yt-moi:%'`, st.id) === 2, 'Mỗi vi phạm một tin "Vi phạm mới" cho GVCN');
+    assert(one(`SELECT COUNT(*) n FROM notifications WHERE kind = 'discipline_de_biet' AND entity_id = ? AND dedup_key LIKE 'yt-moi:%'`, st.id) === 0, 'N246: không còn tin "Vi phạm mới"');
   });
 
   console.log('\nPR-J · 4. Sửa vi phạm (V09–V10) — phần xoá (V11′–V14′) do PR-T thay, xem sosV3.tests.ts');

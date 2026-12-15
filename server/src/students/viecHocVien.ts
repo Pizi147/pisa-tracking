@@ -228,11 +228,14 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   /* Ý thức: bắt buộc xử lý, chưa có đề xuất chờ duyệt → GVCN (`mywork.ts` 5b). */
   const em = n.yThuc;
   /* N219 A3: người giữ việc Ý thức — CÙNG hàm Công việc (`nguoiGiuYThuc`: quá hạn / em rời lớp gốc trước hạn / Head làm thay); không khoá = GVCN hôm nay. */
-  const giuYt = em && !em.tamDung && em.gvcnId && (em.soBatBuoc > 0 || em.daDuyet.length) ? nguoiGiuYThuc(new Map([[sid, em]]), today) : null;
+  const giuYt = em && !em.tamDung && em.gvcnId && (em.soBatBuoc > 0 || em.soMoi > 0 || em.daDuyet.length) ? nguoiGiuYThuc(new Map([[sid, em]]), today) : null;
   if (em && em.gvcnId && em.conViecXuLy) {
     const ke = nhanLoaiXuLy(em.keTiep.kind);
-    ds.push({ key: `yt_xu_ly:${sid}`, loai: 'y-thuc', ...kem('Xác nhận xử lý Ý thức · {ke}', { ke }), kyNang: null, caseId: null, paId: null,
-      han: em.han, tone: 'warn', nguoiId: giuYt?.get(`x:${sid}`) ?? em.gvcnId, nut: 'Xác nhận xử lý', mo: { loai: 'tab', tab: 'y-thuc' } });
+    /* N246: chỉ vi phạm chờ GVCN quyết → "Ghi nhận / Xử lý vi phạm" (động từ đầu như mọi việc đầu hồ sơ; nút cùng chữ); có bắt buộc → chữ cũ. Hạn = min(bắt buộc, chờ quyết). */
+    const bb = em.soBatBuoc > 0;
+    ds.push({ key: `yt_xu_ly:${sid}`, loai: 'y-thuc', ...(bb ? kem('Xác nhận xử lý Ý thức · {ke}', { ke }) : kem('Ghi nhận / Xử lý vi phạm ({n})', { n: em.soMoi })),
+      kyNang: null, caseId: null, paId: null,
+      han: em.hanXl, tone: 'warn', nguoiId: giuYt?.get(`x:${sid}`) ?? em.gvcnId, nut: bb ? 'Xác nhận xử lý' : 'Ghi nhận / Xử lý', mo: { loai: 'tab', tab: 'y-thuc' } });
   }
   /* PR-S6F-b (Q5): việc Ý thức còn lại của GVCN — cùng khoá, chữ, hạn với `mywork.ts` 5b (`yt_thuc_hien`; LG-11 bỏ `yt_xem`). */
   if (em && !em.tamDung && em.gvcnId) {

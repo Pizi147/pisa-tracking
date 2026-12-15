@@ -3,7 +3,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { NoiTren } from '../../ui/NoiTren.tsx';
-import { chuMotDong, nhanMocViPham, ngay, bacDu } from '@shared/domain/index.ts';
+import { chuMotDong, nhanMocViPham, ngayNgan, bacDu } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { BadgeViec } from './khoiYThuc.tsx';
 import { HangTab } from '../../ui/HangTab.tsx';
@@ -70,7 +70,7 @@ export function NhomLan({ chu, dem, i, tong, children }: { chu: string; dem: Rea
 /** Hộp thông tin khi rê / focus tên vi phạm (chủ SP 11/11) — chỉ máy có chuột; chạm (375) thì mở tại chỗ. Dữ liệu đã nạp. */
 function HopVp({ v, homNay, neo }: { v: VpDong; homNay: string; neo: RefObject<HTMLElement | null> }) {
   const truong: [string, ReactNode][] = [
-    [t('Nhóm'), v.nhom], [t('Xảy ra'), ngay(v.ngay, homNay)], [t('Người ghi'), v.nguoiGhi], [t('Mô tả'), chuMotDong(v.moTa) || null], [t('Trạng thái'), v.nhanTrangThai ? dich(v.nhanTrangThai) : null],
+    [t('Nhóm'), v.nhom], [t('Xảy ra'), ngayNgan(v.ngay)], [t('Người ghi'), v.nguoiGhi], [t('Mô tả'), chuMotDong(v.moTa) || null], [t('Trạng thái'), v.nhanTrangThai ? dich(v.nhanTrangThai) : null],
   ];
   return (
     /* SUA-2211-A (chủ SP 22/11 ý 5): vẽ ra lớp trên cùng — khung khối / panel / đáy trang không cắt; thiếu chỗ dưới thì lật lên. */
@@ -114,7 +114,7 @@ function DsVp({ ds, homNay, moId, onMo, chiTiet }: { ds: VpDong[]; homNay: strin
       {ds.map((v) => (
         <li key={v.id} className="border-t border-dashed py-2 first:border-t-0 first:pt-0" style={{ borderColor: 'var(--line)' }}>
           <span className="grid grid-cols-[80px_minmax(0,1fr)] items-start gap-x-2">
-            <span className="whitespace-nowrap pt-px text-[13px] font-medium tabular-nums text-dim max-sm:pt-3">{ngay(v.ngay)}</span>
+            <span className="whitespace-nowrap pt-px text-[13px] font-medium tabular-nums text-dim max-sm:pt-3">{ngayNgan(v.ngay)}</span>
             <TenVp v={v} homNay={homNay} mo={moId === v.id} onMo={() => onMo(v.id)} />
           </span>
           {/* NHẸ HƠN PR-6 (v23 ⑧ Y1 `.vpd-ct`, chủ SP 22/11 "bấm từng vi phạm thì vẫn hiện mô tả"): mở dưới dòng — Nhóm · Người ghi (đậm tên + ngày)
@@ -124,7 +124,7 @@ function DsVp({ ds, homNay, moId, onMo, chiTiet }: { ds: VpDong[]; homNay: strin
               <span className="grid grid-cols-[88px_minmax(0,1fr)] gap-x-3 gap-y-1.5 max-sm:grid-cols-1 max-sm:gap-y-0.5">
                 {v.nhom && <><span className="text-[13px] text-dim">{t('Nhóm')}</span><span className="text-[color:var(--text)] max-sm:mb-1">{v.nhom}</span></>}
                 <span className="text-[13px] text-dim">{t('Người ghi')}</span>
-                <span className="text-[color:var(--text)]">{v.nguoiGhi && <><b className="font-semibold">{v.nguoiGhi}</b> · </>}<b className="font-semibold tabular-nums">{ngay(v.ngay)}</b></span>
+                <span className="text-[color:var(--text)]">{v.nguoiGhi && <><b className="font-semibold">{v.nguoiGhi}</b> · </>}<b className="font-semibold tabular-nums">{ngayNgan(v.ngay)}</b></span>
               </span>
               {chiTiet(v)}
             </div>
@@ -186,17 +186,17 @@ export function OBaoPh({ b, homNay, tvv, moDu, onXemDu, onSuaHan }: {
 }) {
   if (!b) return <span className="text-slate-500">—</span>;
   const chuaLh = b.lan?.ketQua === 'chua_lien_he';
-  const badge = b.trangThai === 'xong' ? <BadgeViec tong="xong">{b.ngay ? t('Đã báo {ngay}', { ngay: ngay(b.ngay, homNay) }) : t('Đã báo PH')}</BadgeViec>
+  const badge = b.trangThai === 'xong' ? <BadgeViec tong="xong">{b.ngay ? t('Đã báo {ngay}', { ngay: ngayNgan(b.ngay) }) : t('Đã báo PH')}</BadgeViec>
     : b.trangThai === 'bo' ? <BadgeViec tong="xam">{t('Đã bỏ')}</BadgeViec>
     : <BadgeViec tong={b.quaHan ? 'qua' : 'cho'}>{chuaLh ? t('Chưa liên hệ được · lần {n}', { n: b.soLan }) : t('Chưa báo')}</BadgeViec>;
   return (
     <span className="flex flex-col items-start gap-[5px]">
       {badge}
-      {b.trangThai === 'mo' && b.lan && <span className="text-xs tabular-nums text-slate-400">{t('ghi {ngay}', { ngay: ngay(b.lan.ngay, homNay) })}</span>}
+      {b.trangThai === 'mo' && b.lan && <span className="text-xs tabular-nums text-slate-400">{t('ghi {ngay}', { ngay: ngayNgan(b.lan.ngay) })}</span>}
       {b.trangThai === 'mo' && (
         <span className="text-xs tabular-nums text-slate-400">
           {/* Chủ SP 26/11: bấm chính hạn để sửa (không nút "Sửa hạn"). */}
-          {b.coTheSuaHan && onSuaHan ? <HanBam ten={ngay(b.han, homNay)} onClick={onSuaHan} className="max-sm:min-h-[44px]">{t('hạn {ngay}', { ngay: ngay(b.han, homNay) })}</HanBam> : t('hạn {ngay}', { ngay: ngay(b.han, homNay) })}
+          {b.coTheSuaHan && onSuaHan ? <HanBam ten={ngayNgan(b.han)} onClick={onSuaHan} className="max-sm:min-h-[44px]">{t('hạn {ngay}', { ngay: ngayNgan(b.han) })}</HanBam> : t('hạn {ngay}', { ngay: ngayNgan(b.han) })}
           {tvv ? ` · ${t('TVV {ten}', { ten: tvv })}` : ''}
         </span>
       )}
@@ -233,9 +233,9 @@ export function BaoPhDu({ id, homNay, onSuaHan }: { id: number; homNay: string; 
       <div className="flex flex-wrap items-center gap-2.5">
         <h4 className="m-0 text-[14px] font-bold text-slate-100">{t('Trao đổi với PH · lần {nhan}', { nhan: bacDu(dich(v.nhan)) })}</h4>
         {v.trangThai === 'mo' && (() => {
-          const chu = t('hạn {ngay}', { ngay: ngay(v.han, homNay) });
+          const chu = t('hạn {ngay}', { ngay: ngayNgan(v.han) });
           const the = 'rounded-md px-2 text-xs font-semibold leading-[22px] text-slate-400 surface-2';
-          return v.coTheSuaHan && onSuaHan ? <HanBam ten={ngay(v.han, homNay)} onClick={onSuaHan}>{chu}</HanBam> : <span className={the}>{chu}</span>;
+          return v.coTheSuaHan && onSuaHan ? <HanBam ten={ngayNgan(v.han)} onClick={onSuaHan}>{chu}</HanBam> : <span className={the}>{chu}</span>;
         })()}
       </div>
       {v.bo && <p className="m-0 text-[13px] text-slate-400">{t('Đã bỏ')}{v.bo.nhan ? ` · ${bacDu(dich(v.bo.nhan))}` : ''}{v.bo.chu ? ` · ${v.bo.chu}` : ''}</p>}
@@ -243,7 +243,7 @@ export function BaoPhDu({ id, homNay, onSuaHan }: { id: number; homNay: string; 
         <div key={i} className={`grid gap-x-4 gap-y-1.5 py-2 text-sm sm:grid-cols-[120px_180px_minmax(0,1fr)] ${i ? 'border-t' : ''}`} style={{ borderColor: 'var(--line)' }}>
           <span className="text-[13px] font-semibold tabular-nums text-slate-400">{lucVn(l.luc)}{l.nguoi && <span className="block text-xs font-medium text-slate-500">{l.nguoi}</span>}</span>
           <span className="flex flex-col items-start gap-1"><BadgeViec tong={l.ketQua === 'da_bao' ? 'xong' : 'cho'}>{dich(l.nhan)}</BadgeViec>
-            {l.ngay !== l.luc.slice(0, 10) && <span className="text-xs tabular-nums text-slate-500">{t('ngày {ngay}', { ngay: ngay(l.ngay, homNay) })}</span>}</span>
+            {l.ngay !== l.luc.slice(0, 10) && <span className="text-xs tabular-nums text-slate-500">{t('ngày {ngay}', { ngay: ngayNgan(l.ngay) })}</span>}</span>
           <span className="grid grid-cols-[86px_minmax(0,1fr)] gap-x-3"><span className="text-[13px] text-slate-500">{t('Nội dung')}</span><span className="whitespace-pre-line break-words text-slate-100">{l.ghiChu || '—'}</span></span>
         </div>
       ))}
@@ -292,11 +292,11 @@ export function TomLanXuLy({ ngayVp, gvcn, nhan, ngayXl, choHead }: {
   return (
     <p className="m-0 text-[13px] leading-relaxed text-dim">
       <b className={B}>{t('{n} vi phạm', { n: ds.length })}</b>
-      {ds.length > 0 && <span className="tabular-nums"> · {ngay(ds[0])}{ds.length > 1 && ds[0] !== ds[ds.length - 1] ? ` – ${ngay(ds[ds.length - 1])}` : ''}</span>}
+      {ds.length > 0 && <span className="tabular-nums"> · {ngayNgan(ds[0])}{ds.length > 1 && ds[0] !== ds[ds.length - 1] ? ` – ${ngayNgan(ds[ds.length - 1])}` : ''}</span>}
       {' · '}{gvcn && <>{t('GVCN')} <b className={B}>{gvcn}</b> </>}
       {choHead
-        ? <>{t('đề xuất')} <b className={B}>{nhan}</b> · {t('Chờ Head duyệt')}{choHead.han && <> · {t('Head trả lời trước {ngay}', { ngay: ngay(choHead.han) })}</>}</>
-        : <>{t('đã xử lý')} <b className={B}>{nhan}</b>{ngayXl && <> {t('ngày {ngay}', { ngay: ngay(ngayXl) })}</>}</>}
+        ? <>{t('đề xuất')} <b className={B}>{nhan}</b> · {t('Chờ Head duyệt')}{choHead.han && <> · {t('Head trả lời trước {ngay}', { ngay: ngayNgan(choHead.han) })}</>}</>
+        : <>{t('đã xử lý')} <b className={B}>{nhan}</b>{ngayXl && <> {t('ngày {ngay}', { ngay: ngayNgan(ngayXl) })}</>}</>}
     </p>
   );
 }
@@ -402,7 +402,7 @@ export function DongLan({ vp, dx, tiep, nen, duoi, ls = false, homNay, moVp, onM
   return (
     <div className={`border-t border-dashed first:border-t-0 ${nen === 'vua' ? 'bg-ok-bg' : ''}`} style={{ borderColor: 'var(--line-strong)' }}>
       <div className={moc !== undefined ? LUOI_DONG_NGAY : LUOI_DONG}>
-        {moc !== undefined && <div className={`${o} pb-0 text-[13px] font-semibold tabular-nums leading-[22px] whitespace-nowrap text-slate-400 [@container(min-width:1220px)]:pb-3`}>{moc ? ngay(moc, homNay) : ''}</div>}
+        {moc !== undefined && <div className={`${o} pb-0 text-[13px] font-semibold tabular-nums leading-[22px] whitespace-nowrap text-slate-400 [@container(min-width:1220px)]:pb-3`}>{moc ? ngayNgan(moc) : ''}</div>}
         <div className={o}>{the && <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">{the}</div>}{vanDe ?? <DsVp ds={vp} homNay={homNay} moId={moVp} onMo={onMoVp} chiTiet={chiTietVp} />}</div>
         <div className={`${o} ${dx == null ? `hidden [@container(min-width:1220px)]:block` : ''} max-sm:pt-0`}>{nhan(t('Đã xử lý'))}{dx ?? <ODaXuLy />}</div>
         {ls

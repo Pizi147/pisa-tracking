@@ -17,6 +17,7 @@ import { CHUONG_TRINH_KHONG_CHIA_MON, boMonLich, programmeOf } from './normal.ts
 import { hanTheoNgay } from './cases.ts';
 import { addDaysIso } from './sos.ts';
 import { mondayOfDate } from './week.ts';
+import { ngayTheoGioVN } from './display.ts';
 import { tachKhac } from './khac.ts';
 import { chuMotDong } from './chuDinhDang.ts';
 import type { LoiTruong } from './loiForm.ts';
@@ -238,13 +239,17 @@ export const HAN_Y_THUC_NGAY = 5;
 export const TRANG_THAI_VP = ['moi', 'da_ghi_nhan', 'can_xu_ly', 'qua_han', 'cho_duyet', 'da_xu_ly'] as const;
 export type TrangThaiVp = (typeof TRANG_THAI_VP)[number];
 export const TRANG_THAI_VP_LABEL: Record<TrangThaiVp, string> = {
-  moi: t('Mới'), da_ghi_nhan: t('Lịch sử'), can_xu_ly: t('Cần xử lý'), qua_han: t('Quá hạn'), cho_duyet: t('Chờ Head duyệt'), da_xu_ly: t('Đã xử lý'),
+  moi: t('Chờ GVCN quyết'), da_ghi_nhan: t('Đã ghi nhận'), can_xu_ly: t('Cần xử lý'), qua_han: t('Quá hạn'), cho_duyet: t('Chờ Head duyệt'), da_xu_ly: t('Đã xử lý'),
 };
 
 export type ViPhamVao = {
   id: number; occurredOn: string; reportedOn: string;
-  /** N158: ngày (giờ VN) của lần xử lý ĐẦU TIÊN ghi sau vi phạm (và sau lần Khôi phục) mà KHÔNG gồm vi phạm này, hoặc ngày "Đã xem" cũ — null = chưa bị bỏ ra. */
+  /** N158: ngày (giờ VN) của lần xử lý ĐẦU TIÊN ghi sau vi phạm (và sau lần Khôi phục) mà KHÔNG gồm vi phạm này — null = chưa bị bỏ ra. */
   boRaTu?: string | null;
+  /** N246: ngày (giờ VN) GVCN "Chỉ ghi nhận" (`ghi_nhan_luc`, kể cả dấu "Đã xem" cũ / máy lúc deploy) còn hiệu lực — Khôi phục sau đó thì null. */
+  ghiNhan?: string | null;
+  /** N246: ngày (giờ VN) Khôi phục gần nhất — hạn chờ quyết đặt lại từ đây. */
+  khoiPhuc?: string | null;
   /** LG-12: người ghi yêu cầu GVCN xử lý (`yeu_cau_xu_ly`) · ngày GVCN "Không xử lý" (null = chưa / đã Hoàn tác). */
   yeuCau?: boolean; khongXuLy?: string | null;
   /** N50 (5) (rà PTA ④): Quản lý "Không xử lý" VƯỢT luật — vi phạm ra khỏi luật 3 / 2 tuần như đã đóng (việc xử lý hết). */ vuotLuat?: boolean;
@@ -252,8 +257,9 @@ export type ViPhamVao = {
   /** N203: vi phạm của lộ trình đã kết thúc (ngoài chuỗi lộ trình đang tính, như bậc) — chỉ xem: ra khỏi luật, không việc, không hạn, không chặn. */ loTrinhCu?: boolean;
   xuLy: { id: number; kind: string; status: MeasureStatus; performedOn: string | null; quyetLuc: string | null }[];
 };
-/** `mocLop` = max(ngày vào lớp đang học, ngày Quay lại học) — hạn đặt lại từ đây (M-08). `tamDung`: em đang Tạm dừng (T65). */
-export type NguCanhHan = { homNay: string; mocLop: string | null; tamDung: boolean };
+/** `mocLop` = max(ngày vào lớp đang học, ngày Quay lại học) — hạn đặt lại từ đây (M-08). `tamDung`: em đang Tạm dừng (T65).
+ *  N246: `dangDi` — em có lần xử lý đang đi (N184): vi phạm chờ quyết gộp vào lần đó, không hạn · `xongGanNhat` — ngày lần xử lý xong gần nhất (hạn chờ quyết không trước ngày này). */
+export type NguCanhHan = { homNay: string; mocLop: string | null; tamDung: boolean; dangDi?: boolean; xongGanNhat?: string | null };
 
 const DONG_VP: ReadonlySet<string> = new Set(['done', 'cho_duyet', 'da_duyet']);
 /** Vi phạm "đã đóng bằng xử lý": nằm trong một lần xử lý xong, đang chờ QL, hoặc đã duyệt. Từ chối / nháp không tính. */
@@ -295,39 +301,43 @@ export function batBuocTu(ds: readonly ViPhamVao[]): Map<number, string> {
 export type TrangThaiViPhamKq = {
   t: TrangThaiVp; nhan: string; han: string | null; quaHanNgay: number | null; lyDoQuaHan: 'xu-ly' | 'xem' | null;
   /** Lưu trữ (chủ SP 26/11): vi phạm Dừng — không vào số "đang mở / chờ xử lý" nào. */ dung?: true;
-  /** N158 (S2 giao diện): ngày vi phạm bị bỏ ra (tự) vào Lịch sử — còn chờ thì là mốc sắp tới ("→ Lịch sử dd/mm"), đã vào thì là ngày vào. Vi phạm có người yêu cầu / Không xử lý: không có. */
-  vaoLichSu?: string;
 };
-/** K6-01: vi phạm thuộc cụm "Chờ xử lý" (chưa vào lần nào, chưa vào Lịch sử, không Dừng / Không xử lý) — MỘT hàm cho tuyến, khối việc, panel Xử lý. */
+/** K6-01: vi phạm thuộc cụm "Chờ xử lý" (chưa vào lần nào, chưa ghi nhận, không Dừng / Không xử lý) — MỘT hàm cho tuyến, khối việc, panel Xử lý. */
 export const laChoXuLy = (k: { t: string; dung?: boolean }): boolean => !k.dung && (k.t === 'moi' || k.t === 'can_xu_ly' || k.t === 'qua_han');
 
 /**
  * PR-20b (N242, ca Lê Quang Huy): đợt "Xử lý vi phạm" của em ĐÃ XONG? — không vi phạm chờ, không yêu cầu xử lý còn mở, không lần đang đi / đề xuất chờ.
  * Có → lần cần xem: lần xử lý mới nhất, hoặc đợt "Không xử lý" nếu mới hơn (`lan` null + vi phạm của đợt); không có gì → `dong` (việc tự đóng: vi phạm trả lại / xoá / dừng).
+ * N246 (PTA rà #3047): đợt "Chỉ ghi nhận" mới nhất (cùng `ghiNhanLuc`; GVCN tự ghi có dấu = lúc tạo — không tính) mới hơn lần / "Không xử lý" → `ghiNhan` = lúc + vi phạm của đợt.
  * Panel việc mở bằng khoá việc mở (dòng ✓ vừa xong) dùng để vẽ khung việc đã xong thay cho form rỗng "Chờ xử lý 0".
  */
 export function dotDaXong(d: {
-  viPham: readonly { id: number; trangThai: string; dung?: boolean; yeuCauXuLy?: boolean; khongXuLy?: { luc: string } | null }[];
+  viPham: readonly { id: number; trangThai: string; dung?: boolean; yeuCauXuLy?: boolean; khongXuLy?: { luc: string } | null; ghiNhanLuc?: string | null; createdAt?: string }[];
   lanDangDi?: unknown; deXuat?: { status: string } | null; dongThoiGian: readonly { loai: string; id: number; ngay: string }[];
-}): { lan: number | null; vpIds: number[]; dong?: true } | null {
+}): { lan: number | null; vpIds: number[]; dong?: true; ghiNhan?: string } | null {
   if (d.lanDangDi || d.deXuat?.status === 'cho_duyet' || d.viPham.some((v) => laChoXuLy({ t: v.trangThai, dung: v.dung }))) return null;
   if (d.viPham.some((v) => v.yeuCauXuLy && !v.khongXuLy && v.trangThai === 'can_xu_ly')) return null;
   const lan = d.dongThoiGian.filter((x) => x.loai === 'xu-ly').sort((a, b) => b.ngay.localeCompare(a.ngay) || b.id - a.id)[0];
   const kx = d.viPham.filter((v) => v.khongXuLy).sort((a, b) => b.khongXuLy!.luc.localeCompare(a.khongXuLy!.luc));
   const ngayKx = kx[0]?.khongXuLy!.luc.slice(0, 10);
+  const gn = d.viPham.filter((v) => v.trangThai === 'da_ghi_nhan' && !v.dung && v.ghiNhanLuc && v.ghiNhanLuc !== v.createdAt);
+  const lucGn = gn.map((v) => v.ghiNhanLuc!).sort().pop();
+  if (lucGn && (!lan || (ngayTheoGioVN(lucGn) ?? '') >= lan.ngay) && (!kx.length || lucGn > kx[0].khongXuLy!.luc)) {
+    return { lan: null, vpIds: gn.filter((v) => v.ghiNhanLuc === lucGn).map((v) => v.id), ghiNhan: lucGn };
+  }
   if (ngayKx && (!lan || ngayKx > lan.ngay)) return { lan: null, vpIds: kx.filter((v) => v.khongXuLy!.luc.slice(0, 10) === ngayKx).map((v) => v.id) };
   return lan ? { lan: lan.id, vpIds: [] } : { lan: null, vpIds: [], dong: true };
 }
 
 /**
  * TRẠNG THÁI MỘT VI PHẠM — ĐÚNG MỘT NHÃN (bảng §5.4). Thứ tự (M-10):
- *   da_xu_ly (trong lần xử lý done) › cho_duyet (cho_duyet: "Chờ QL duyệt"; da_duyet: "Đã duyệt · chờ thực hiện", hạn = ngày quyết + 4)
- *   › bắt buộc: hạn = hanTheoNgay(max(batBuoc, mocLop), 5) → qua_han ('xu-ly') khi hôm nay > hạn, còn lại can_xu_ly
- *   › chưa vào lần xử lý nào: moi — KHÔNG hạn, không quá hạn (LG-11) — N158 (PTA chốt 09/12): BỊ BỎ RA ở một lần xử lý ghi sau nó → từ ngày lần đó + 14
- *     tự vào Lịch sử (da_ghi_nhan "Vào lịch sử"); chưa lần xử lý nào thì ở lại cụm chờ.
- *     Bắt buộc theo luật 3 cũng vào Lịch sử khi bị bỏ ra (PTA 09/12) — trừ vi phạm có người yêu cầu xử lý (ở lại cụm chờ — chủ SP chốt).
- *     N158 bỏ "Đã xem": dấu cũ `ghi_nhan_luc` tính như một lần bỏ ra (máy chủ đưa vào `boRaTu`).
- * Em Tạm dừng (T65): không bao giờ qua_han, không hạn.
+ *   da_xu_ly (trong lần xử lý done) › Dừng / Lộ trình cũ › cho_duyet (cho_duyet: "Chờ Head duyệt"; da_duyet: "Đã duyệt · chờ thực hiện", hạn = ngày quyết + 4)
+ *   › N246 ĐÃ GHI NHẬN: GVCN "Chỉ ghi nhận" (`ghiNhan`) hoặc bị bỏ ra khỏi một lần xử lý (`boRaTu`, N158 — ngay, bỏ độ trễ 14 ngày) → da_ghi_nhan "Đã ghi nhận",
+ *     TRỪ khi luật 3 / 2 tuần chạm ngưỡng TỪ ngày ghi nhận trở đi (vi phạm mới làm em chạm ngưỡng — kể cả GVCN tự ghi, luật 4) hoặc còn người YÊU CẦU xử lý
+ *     (chủ SP chốt N158): khi đó bắt buộc thắng. "Đã ghi nhận" vẫn đếm vào cửa sổ 3 (`batBuocTu`).
+ *   › bắt buộc: hạn = hanTheoNgay(max(batBuoc, mocLop), 5) — vi phạm còn chờ quyết lấy hạn SỚM hơn của hai (không bao giờ lùi) → qua_han ('xu-ly') / can_xu_ly
+ *   › "Không xử lý" (LG-12) › moi "Chờ GVCN quyết": hạn 5 ngày từ max(ngày ghi, Khôi phục, mốc lớp, lần xử lý xong gần nhất) → qua_han ('xem').
+ * Em Tạm dừng (T65): không bao giờ qua_han, không hạn. Em có lần xử lý đang đi (N184): vi phạm chờ quyết không hạn (gộp vào lần đó).
  */
 export function trangThaiViPham(v: ViPhamVao, batBuoc: string | null, n: NguCanhHan): TrangThaiViPhamKq {
   const xong = v.xuLy.filter((x) => x.status === 'done')
@@ -345,38 +355,43 @@ export function trangThaiViPham(v: ViPhamVao, batBuoc: string | null, n: NguCanh
       quaHanNgay: han && n.homNay > han ? ngayCach(han, n.homNay) : null, lyDoQuaHan: null,
     };
   }
-  /* N158 (PTA 09/12): bị bỏ ra + 14 ngày → Lịch sử, KỂ CẢ bắt buộc theo luật 3 (cụm luật 3 đã được đáp ứng bằng chính lần xử lý).
-     Ngoại lệ (chủ SP chốt): vi phạm có người YÊU CẦU xử lý (còn hiệu lực) không tự vào Lịch sử, ở lại cụm chờ. "Không xử lý" giữ nhãn riêng. */
-  const vls = v.boRaTu && !v.khongXuLy && !v.yeuCau ? vaoLichSuTu(v.boRaTu) : null;
-  if (vls && n.homNay >= vls) return { t: 'da_ghi_nhan', nhan: t('Vào lịch sử'), han: null, quaHanNgay: null, lyDoQuaHan: null, vaoLichSu: vls };
-  const kq = trangThaiChua(v, batBuoc, n);
-  return vls ? { ...kq, vaoLichSu: vls } : kq;
+  /* N246: ghi nhận (trực tiếp hoặc bị bỏ ra) — "Không xử lý" giữ nhãn riêng. Bắt buộc thắng khi ngưỡng chạm từ ngày ghi nhận trở đi hoặc còn yêu cầu xử lý. */
+  const ghiNhanTu = v.khongXuLy ? null : [v.ghiNhan, v.boRaTu].filter((x): x is string => !!x).map((x) => x.slice(0, 10)).sort()[0] ?? null;
+  const bb = batBuoc && (!ghiNhanTu || batBuoc >= ghiNhanTu || (v.yeuCau && !v.khongXuLy)) ? batBuoc : null;
+  if (ghiNhanTu && !bb) return { t: 'da_ghi_nhan', nhan: t('Đã ghi nhận'), han: null, quaHanNgay: null, lyDoQuaHan: null };
+  /* Vi phạm đã vào một lần xử lý bị Head từ chối: GVCN đã quyết (xử lý) — chỉ còn hạn bắt buộc tính từ ngày từ chối, không hạn chờ quyết. */
+  return trangThaiChua(v, bb, !ghiNhanTu && !v.xuLy.some((x) => x.status === 'tu_choi'), n);
 }
-/** Vi phạm chưa đóng, chưa vào Lịch sử: bắt buộc (hạn / quá hạn) · Không xử lý · Mới. */
-function trangThaiChua(v: ViPhamVao, batBuoc: string | null, n: NguCanhHan): TrangThaiViPhamKq {
+/** N246: hạn chờ GVCN quyết (null = không hạn: Tạm dừng / có lần đang đi). */
+function hanChoQuyet(v: ViPhamVao, n: NguCanhHan): string | null {
+  if (n.tamDung || n.dangDi) return null;
+  const moc = maxNgay(v.reportedOn, v.khoiPhuc, n.mocLop, n.xongGanNhat)!;
+  return hanTheoNgay(moc, hanTai('xu_ly_vi_pham', moc).ngay);
+}
+/** Vi phạm chưa đóng: bắt buộc (hạn / quá hạn) · Không xử lý · Chờ GVCN quyết. `cho`: chưa ghi nhận (hạn chờ quyết còn tính). */
+function trangThaiChua(v: ViPhamVao, batBuoc: string | null, cho: boolean, n: NguCanhHan): TrangThaiViPhamKq {
   if (batBuoc) {
     const k = 'can_xu_ly';
     if (n.tamDung) return { t: k, nhan: TRANG_THAI_VP_LABEL[k], han: null, quaHanNgay: null, lyDoQuaHan: null };
     const moc = maxNgay(batBuoc, n.mocLop)!;
-    const han = hanTheoNgay(moc, hanTai('xu_ly_vi_pham', moc).ngay);   // QTV2-HAN
+    const hanBb = hanTheoNgay(moc, hanTai('xu_ly_vi_pham', moc).ngay);   // QTV2-HAN
+    const hanCho = cho && !v.khongXuLy ? hanChoQuyet(v, n) : null;
+    const han = hanCho && hanCho < hanBb ? hanCho : hanBb;   // N246 luật 3: hạn = min(hạn chờ quyết, hạn bắt buộc) — không lùi
     if (n.homNay > han) {
       const q = ngayCach(han, n.homNay);
       return { t: 'qua_han', nhan: t('Quá hạn {q} ngày', { q }), han, quaHanNgay: q, lyDoQuaHan: 'xu-ly' };
     }
     return { t: k, nhan: TRANG_THAI_VP_LABEL[k], han, quaHanNgay: null, lyDoQuaHan: null };
   }
-  /* LG-12: "Không xử lý" = việc xong (không hạn, không nhóm chờ); trạng thái trung tính như Đã xem, nhãn riêng. */
+  /* LG-12: "Không xử lý" = việc xong (không hạn, không nhóm chờ); trạng thái trung tính như Đã ghi nhận, nhãn riêng. */
   if (v.khongXuLy) return { t: 'da_ghi_nhan', nhan: t('Không xử lý'), han: null, quaHanNgay: null, lyDoQuaHan: null };
-  return { t: 'moi', nhan: TRANG_THAI_VP_LABEL.moi, han: null, quaHanNgay: null, lyDoQuaHan: null };
+  const han = hanChoQuyet(v, n);
+  if (han && n.homNay > han) {
+    const q = ngayCach(han, n.homNay);
+    return { t: 'qua_han', nhan: t('Quá hạn {q} ngày', { q }), han, quaHanNgay: q, lyDoQuaHan: 'xem' };
+  }
+  return { t: 'moi', nhan: TRANG_THAI_VP_LABEL.moi, han, quaHanNgay: null, lyDoQuaHan: null };
 }
-
-/**
- * N158 (chủ SP 09/12: "xử lý mà không đưa một số vi phạm vào thì vi phạm đó tự chuyển vào lịch sử sau 2 tuần") — mốc = ngày lần xử lý bỏ vi phạm ra + 14,
- * tính lúc đọc, không hàm đêm. Vẫn xem được; Khôi phục (`khoi_phuc_luc`) đưa về cụm chờ — chỉ lần xử lý ghi sau Khôi phục mới tính lại.
- * Dấu "Đã xem" cũ (`ghi_nhan_luc`, trước N158) tính như một lần bỏ ra (PTA 09/12). Vi phạm có người yêu cầu xử lý không tự vào Lịch sử (chủ SP chốt).
- */
-export const NGAY_VAO_LICH_SU = 14;
-export const vaoLichSuTu = (boRaTu: string): string => addDaysIso(boRaTu.slice(0, 10), NGAY_VAO_LICH_SU);
 
 /**
  * CHUỖI ĐẾM THANG (T27, Q-C, M-07; N36 chủ SP 05/11) — id các lộ trình cùng chuỗi với `hienTai`, theo `seq`.
@@ -432,7 +447,7 @@ export type NhomEm = 'qua_han' | 'bat_buoc' | 'cho_duyet' | 'moi' | 'da_xu_ly';
 export type NhanYThucEm = { nhom: 'qua_han' | 'bat_buoc'; so: number; han: string | null; quaHanNgay: number | null };
 export const NHOM_EM: readonly NhomEm[] = ['qua_han', 'bat_buoc', 'cho_duyet', 'moi', 'da_xu_ly'];
 export const NHOM_EM_LABEL: Record<NhomEm, string> = {
-  qua_han: t('Quá hạn'), bat_buoc: t('Bắt buộc xử lý'), cho_duyet: t('Chờ Head duyệt'), moi: t('Mới, chưa ghi nhận'), da_xu_ly: t('Đã xử lý (7 ngày)'),
+  qua_han: t('Quá hạn'), bat_buoc: t('Bắt buộc xử lý'), cho_duyet: t('Chờ Head duyệt'), moi: t('Chờ GVCN quyết'), da_xu_ly: t('Đã xử lý (7 ngày)'),
 };
 
 /**

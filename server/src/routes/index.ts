@@ -1707,6 +1707,15 @@ api.post('/violations/:id/khoi-phuc/hoan-tac', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return xuLySvc.hoanTacKhoiPhuc(principalOf(req), pInt(req, 'id'));
 }));
+/** N246: GVCN "Chỉ ghi nhận" mọi vi phạm chờ quyết của em · Hoàn tác (60 giây). Quyền như Xác nhận xử lý. */
+api.post('/students/:id/y-thuc/ghi-nhan', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return xuLySvc.chiGhiNhan(principalOf(req), pInt(req, 'id'));
+}));
+api.post('/students/:id/y-thuc/ghi-nhan/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return xuLySvc.hoanTacGhiNhan(principalOf(req), pInt(req, 'id'));
+}));
 api.get('/violations/:id', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   return violationSvc.violationDetail(principalOf(req), pInt(req, 'id'));

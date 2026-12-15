@@ -28,7 +28,7 @@ import {
  * biện pháp, Case, tín hiệu, việc hay thông báo (V08) — nó chỉ xuất hiện trong hồ sơ học viên để GVCN theo dõi.
  *
  * TRẠNG THÁI KHÔNG ĐƯỢC LƯU Ở ĐÂY (PR-YT4): sáu nhãn §5.4 (`Mới · Đã ghi nhận · Cần xử lý · Quá hạn · Chờ QL duyệt · Đã xử lý`) đọc qua
- * MỘT cửa `trangThaiYThuc()` (trangThai.ts). Cột `ghi_nhan_luc` = "Đã xem" CŨ (N158 bỏ — không ghi mới; dấu cũ tính như một lần bỏ ra: Lịch sử sau 14 ngày).
+ * MỘT cửa `trangThaiYThuc()` (trangThai.ts). Cột `ghi_nhan_luc` = "Đã ghi nhận" (N246: "Chỉ ghi nhận", GVCN tự ghi, dấu "Đã xem" cũ).
  *
  * GHI SAI THÌ SỬA HOẶC XOÁ THẲNG (rulebook v3, V11′–V14′ — thay "đánh dấu không chính xác" của PR-J): không còn trạng thái `Không còn hiệu lực`.
  * Các cột `valid`/`invalid_*` của bảng `violations` NGỪNG DÙNG (giữ trong schema để `migrate` an toàn; mọi dòng cũ `valid = 0` đã được xoá khi nâng cấp).
@@ -50,7 +50,7 @@ export type ViolationView = {
   trangThai: TrangThaiVp; nhanTrangThai: string;
   /** Hạn (Mới: ghi nhận/xử lý; bắt buộc: xử lý) và số ngày quá hạn — null khi không có. */
   han: string | null; quaHanNgay: number | null;
-  /** Quá hạn vì bắt buộc chưa xử lý (`xu-ly`) hay vì chưa ai xem (`xem`) — chỉ `xem` còn Ghi nhận được (V4-2). */
+  /** Quá hạn vì bắt buộc chưa xử lý (`xu-ly`) hay vì GVCN chưa quyết (`xem`, N246) — chỉ `xem` còn "Chỉ ghi nhận" được. */
   lyDoQuaHan: 'xu-ly' | 'xem' | null;
   ghiNhanLuc: string | null; ghiNhanBoiName: string | null;
   createdAt: string; updatedAt: string | null;
@@ -60,8 +60,6 @@ export type ViolationView = {
   /** LG-12: người ghi yêu cầu GVCN xử lý · GVCN "Không xử lý" (null = chưa / đã Hoàn tác). */
   yeuCauXuLy: boolean;
   khongXuLy: { luc: string; lyDo: string; boiName: string | null } | null;
-  /** N158: `TrangThaiViPhamKq.vaoLichSu` — mốc (còn chờ) / ngày vào Lịch sử của vi phạm bị bỏ ra. */
-  vaoLichSu?: string;
 };
 
 const SELECT = `
@@ -103,9 +101,8 @@ export function shapeViolation(r: any, em?: EmYThuc): ViolationView {
     occurredOn: r.occurred_on, reportedOn: r.reported_on,
     reportedBy: r.reported_by, reportedByName: r.reported_by_name ?? null,
     ten: tm.ten, moTa: tm.moTa, description: r.description,
-    trangThai: tt?.t ?? 'moi', nhanTrangThai: tt?.nhan ?? 'Mới', han: tt?.han ?? null, quaHanNgay: tt?.quaHanNgay ?? null, lyDoQuaHan: tt?.lyDoQuaHan ?? null,
+    trangThai: tt?.t ?? 'moi', nhanTrangThai: tt?.nhan ?? 'Chờ GVCN quyết', han: tt?.han ?? null, quaHanNgay: tt?.quaHanNgay ?? null, lyDoQuaHan: tt?.lyDoQuaHan ?? null,
     ...(tt?.dung ? { dung: true } : {}),   // Lưu trữ (26/11): vi phạm Dừng — web không đếm vào "Trong 2 tuần"
-    ...(tt?.vaoLichSu ? { vaoLichSu: tt.vaoLichSu } : {}),   // N158: mốc / ngày vào Lịch sử của vi phạm bị bỏ ra (panel Xử lý vi phạm)
     ghiNhanLuc: r.ghi_nhan_luc ?? null, ghiNhanBoiName: r.ghi_nhan_boi_name ?? null,
     createdAt: r.created_at, updatedAt: r.updated_at ?? null,
     chiNhac,
@@ -259,22 +256,26 @@ export function similarViolations(
 }
 
 /** Một dòng vi phạm đã kiểm (dùng cho cả ghi một em và ghi nhiều em). */
-type DongDaKiem = { categories: ViolationCategory[]; skills: string[]; occurredOn: string; ten: string; moTa: string; chiNhac?: boolean };
+type DongDaKiem = { categories: ViolationCategory[]; skills: string[]; occurredOn: string; ten: string; moTa: string; chiNhac?: boolean;
+  /** N246 luật 4: người ghi là GVCN của em → vi phạm tự "Đã ghi nhận" (người ghi nhận = GVCN), không sinh việc cho chính mình. */ gvcnTuGhi?: boolean };
 
 /**
  * Phần ghi của MỘT vi phạm — gọi TRONG `tx` của nơi gọi. KHÔNG báo GVCN / chốt hạn: nơi gọi làm MỘT lần cho cả em (sau mọi dòng) vì hai việc đó
  * tính lại trạng thái Ý thức của em (nhiều câu SQL) — làm mỗi dòng thì 10 dòng vượt trần 10 s của Netlify.
  */
 function ghiMotViPham(p: Principal, student: any, classId: number, cycleId: number | null, today: string, dong: DongDaKiem, key: string | null): number {
+  const luc = nowIso();
+  const tuGhiNhan = !!dong.gvcnTuGhi && !dong.chiNhac;
   const info = db()
     .prepare(
       `INSERT INTO violations (student_id, cycle_id, class_id, category, nhom_ds, skill, ky_nang_ds, occurred_on, reported_on, reported_by,
-                               ten, description, idempotency_key, created_at, chi_nhac)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+                               ten, description, idempotency_key, created_at, chi_nhac, ghi_nhan_luc, ghi_nhan_boi)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     )
-    .run(student.id, cycleId, classId, ...cotViPham(dong.categories), ...cotViPham(dong.skills), dong.occurredOn, today, p.userId, dong.ten, dong.moTa, key, nowIso(), dong.chiNhac ? 1 : 0);   // N230: không còn "Yêu cầu GVCN xử lý" — yeu_cau_xu_ly giữ mặc định 0, dòng cũ đã bật giữ nguyên
+    .run(student.id, cycleId, classId, ...cotViPham(dong.categories), ...cotViPham(dong.skills), dong.occurredOn, today, p.userId, dong.ten, dong.moTa, key, luc, dong.chiNhac ? 1 : 0,   // N230: không còn "Yêu cầu GVCN xử lý" — yeu_cau_xu_ly giữ mặc định 0, dòng cũ đã bật giữ nguyên
+      ...(tuGhiNhan ? [luc, p.userId] : [null, null]));
   const newId = Number(info.lastInsertRowid);
-  /* N158 (chủ SP 09/12): bỏ "Đã xem" — GVCN tự ghi không còn tự đặt `ghi_nhan_luc` (vi phạm vào cụm chờ xử lý như mọi vi phạm). */
+  /* N246 luật 4: GVCN tự ghi → "Đã ghi nhận" ngay (nhắc nhở không cần — ngoài luật). Chạm ngưỡng 3 / 2 tuần vẫn sinh việc bắt buộc (`trangThaiViPham`). */
   writeAudit({
     actorUserId: p.userId, action: 'violation.record', entityType: 'violation', entityId: newId,
     entityLabel: `${student.student_code} · ${nhanNhomViPham(dong.categories)}`,
@@ -326,11 +327,12 @@ export function recordViolation(p: Principal, input: {
 
   /* Tính bản trùng TRƯỚC khi ghi để không tự thấy chính mình. */
   const similar = similarViolations(p, { studentId: input.studentId, category: categories.join(','), occurredOn });
-  const truocBatBuoc = dangBatBuoc(input.studentId);
+  const emTruoc = trangThaiYThuc([input.studentId]).get(input.studentId)!;
+  const truocBatBuoc = dangBatBuoc(input.studentId, emTruoc);
 
   const id = tx(() => {
     const newId = ghiMotViPham(p, student, classId, currentCycle(input.studentId)?.id ?? null, demoToday(),
-      { categories, skills, occurredOn, ten, moTa, chiNhac: !!input.chiNhac }, key);
+      { categories, skills, occurredOn, ten, moTa, chiNhac: !!input.chiNhac, gvcnTuGhi: emTruoc.gvcnId === p.userId }, key);
     xoaNho();   // báo GVCN đọc trạng thái SAU khi ghi (vừa đủ 3 vi phạm / 2 tuần?)
     baoKhiGhiViPham(p, input.studentId, newId, categories, truocBatBuoc, undefined, { chiNhac: !!input.chiNhac });   // LG-11: nhắc nhở cũng là tin
     chotHanXuLy([input.studentId]);
@@ -401,7 +403,7 @@ export function recordViolations(p: Principal, input: {
       const cycleId = currentCycle(sid)?.id ?? null;
       const moi = tx(() => dong.map((dg, i) => cu[i] ?? ghiMotViPham(p, student, classId, cycleId, today, {
         categories: dg.categories, occurredOn: dg.occurredOn, ten: dg.ten, moTa: moTaRieng.get(sid) ?? dg.moTa,
-        skills: dg.skills ?? monMacDinh(p, classId, today), chiNhac: !!input.chiNhac,
+        skills: dg.skills ?? monMacDinh(p, classId, today), chiNhac: !!input.chiNhac, gvcnTuGhi: emT.gvcnId === p.userId,
       }, khoa(sid, i))));
       ok.push({ studentId: sid, ids: moi });
       const dongMoi = cu.map((x, i) => (x === null ? i : -1)).filter((i) => i >= 0);

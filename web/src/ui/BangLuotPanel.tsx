@@ -425,7 +425,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
     const tt = h.trangThaiT as TrangThaiVp | null | undefined;
     if (!tt) return mo(dich(h.trangThai));
     const [dau, chu, lop] = tt === 'da_xu_ly' ? [<span key="d" aria-hidden className={`${O_DAU} font-bold text-ok`}>✓</span>, bacNgan(dich(h.trangThai).replace(/^Đã xử lý\s*·\s*/, '')) || t('Đã xử lý'), 'text-dim']
-      /* K7-01 · K7-13: chữ = nhãn máy chủ (`trangThaiViPham` — một hàm cho mọi panel): "Chờ Head duyệt" / "Đã duyệt · chờ thực hiện", "Không xử lý" / "Vào lịch sử" / "Dừng…" (bỏ "Đã xem" N158). */
+      /* K7-01 · K7-13: chữ = nhãn máy chủ (`trangThaiViPham` — một hàm cho mọi panel): "Chờ Head duyệt" / "Đã duyệt · chờ thực hiện", "Không xử lý" / "Đã ghi nhận" / "Dừng…" (N246). */
       : tt === 'da_ghi_nhan' ? [<span key="d" aria-hidden className={`${O_DAU} font-bold text-faint`}>✓</span>, dich(h.trangThai), 'text-dim']
       : tt === 'cho_duyet' ? [<span key="d" aria-hidden className={VONG} style={{ border: '1.5px dashed rgb(var(--soon-rgb))' }} />, dich(h.trangThai), 'text-[color:var(--text)]']
       : [<span key="d" aria-hidden className={`${VONG} border-[1.5px] border-current text-faint`} />, tt === 'moi' ? t('Mới') : t('Cần xử lý'), 'text-[color:var(--text)]'];

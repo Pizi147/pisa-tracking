@@ -7,7 +7,6 @@ export const EN_GD19 = {
   'Yêu cầu xử lý': 'Action requested',
   'Trong 2 tuần:': 'Within 2 weeks:',
   'Đã lưu · Không xử lý · {ten}': 'Saved · Not handled · {ten}',
-  '{x} yêu cầu': 'requested by {x}',
   'Người ghi nhận lý do · vi phạm vẫn tính vào luật 3 vi phạm / 2 tuần': 'The recorder gets the reason · the incident still counts toward 3 incidents / 2 weeks',
   'GVCN đổi ý thì vẫn Xác nhận xử lý được ở tab Ý thức.': 'The homeroom teacher can still confirm an action later in the Conduct tab.',
   'Lưu không xử lý': 'Save as not handled',

@@ -10,6 +10,7 @@ import { dienCauHinh } from '../migrate/prOv6b1.ts';
 import { chenPetKet } from '../migrate/prOv6b2.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV, KHOA_BO_BC_PH_CU } from '../migrate/prBcPhViecGv.ts';
 import { KHOA_N206_Q2, KHOA_N206_Q6, KHOA_N219_CHU_LUOT_CU } from '../migrate/prN206.ts';
+import { KHOA_PR_N246 } from '../migrate/prN246.ts';
 import { KHOA_BAOPH0 } from '../migrate/prBaoPh0.ts';
 import { KHOA_PR_VAN_HANH, dienNhomKhoiDau } from '../migrate/prVanHanh.ts';
 import { KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_TRA_LAI_MOC, KHOA_YT3 } from '../../../shared/domain/index.ts';
@@ -133,6 +134,7 @@ export function napDuLieuNen(conn: any, now: string): { roleId: Map<string, numb
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_BAOPH0, now, now);   // rà #2914 (1): DB mới đã đúng — việc TVV chờ Báo cáo PH do lượt đêm sinh khi tới điểm thả, không do migrate một lần
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N206_Q6, now, now);   // N206 Q6: DB mới không có Case thiếu mô tả cũ
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N219_CHU_LUOT_CU, now, now);   // N219 A5: DB mới đã theo luật A2
+  conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_PR_N246, now, now);   // N246: DB mới — vi phạm ghi theo luật mới từ đầu
   /* VH-1 (N59): 4 nhóm Vận hành khởi đầu + khoá — migrate `prVanHanh` chỉ chuyển group_key / người theo dõi cũ một lần trên DB cũ. */
   dienNhomKhoiDau(conn);
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_PR_VAN_HANH, now, now);
