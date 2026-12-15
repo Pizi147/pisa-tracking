@@ -107,11 +107,11 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang }: PropTuyen & { t
   hien.forEach((b, i) => {
     /* Song song (`cungLuc`): dòng nhãn "Cùng lúc · n bước" trước dải bước cùng lúc, các bước đó thụt như bước con. */
     if (b.cungLuc && !hien[i - 1]?.cungLuc) {
-      let n = 0; while (hien[i + n]?.cungLuc) n++;
+      let n = 0, nCha = 0; while (hien[i + n]?.cungLuc) { if (!hien[i + n].cha) nCha++; n++; }   // bước con trong dải (Bàn giao · Chuyển lớp) không tính vào "n bước"
       /* TUYEN-3 (mockup v27 T9): các bước cùng lúc CHỜ bước người xem đang giữ → "Sau khi bạn duyệt · cùng lúc" (Head duyệt) / "Sau bước của bạn · cùng lúc". */
       const truoc = hien[i - 1];
       const sauToi = !!truoc?.laToi && truoc.trangThai === 'dang' && hien.slice(i, i + n).every((x) => x.trangThai === 'cho');
-      dong.push(<li key={`nhom-${b.khoa}`} className="nhom"><span>{sauToi ? (truoc!.khoa === 'duyet' ? t('Sau khi bạn duyệt · cùng lúc') : t('Sau bước của bạn · cùng lúc')) : t('Cùng lúc · {n} bước', { n })}</span></li>);
+      dong.push(<li key={`nhom-${b.khoa}`} className="nhom"><span>{sauToi ? (truoc!.khoa === 'duyet' ? t('Sau khi bạn duyệt · cùng lúc') : t('Sau bước của bạn · cùng lúc')) : t('Cùng lúc · {n} bước', { n: nCha })}</span></li>);
     }
     const con = !!b.cha || b.cungLuc;
     const rieng = thanRieng?.(b) ?? null;
@@ -145,7 +145,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang }: PropTuyen & { t
     const chiTiet = cho || b.trangThai === 'tam_dung' ? null : (b.chiTiet ? bacNgan(b.chiTiet) : null) ?? ((tenDu ? [] : tenPhu).filter((x) => !trongTieuDe.has(x)).join(' · ') || null);
     dong.push(
       /* Cả dòng bấm được nhờ lớp phủ `::after` của nút ˅ (`.tb-mo`) — không gắn click lên <li>. */
-      <li key={b.khoa} className={`tb ${LOP[b.trangThai]}${con ? ' con' : ''}${dang?.(b) ? ' dang-xem' : ''}`} aria-current={dang?.(b) ? 'step' : undefined} title={b.khongQuyen ? t('Không xem được nội dung') : undefined}>
+      <li key={b.khoa} className={`tb ${LOP[b.trangThai]}${con ? ' con' : ''}${b.cha && b.cungLuc ? ' chau' : ''}${dang?.(b) ? ' dang-xem' : ''}`} aria-current={dang?.(b) ? 'step' : undefined} title={b.khongQuyen ? t('Không xem được nội dung') : undefined}>
         <Dau tt={b.trangThai} />
         <span className="tb-ten"><span className="sr-only">{DOC[b.trangThai]}: </span>{(() => { const f = b.viec && !dang?.(b) && moDuocBuoc(b) && moViec?.({ ...b.viec, han: b.han ?? null, ten: tenB }, tuyen.em);   /* rà 03/12: tên bước → tiêu đề dòng dựng (panel không vỡ khi thiếu `tieuDe`) */ const ten = b.chiTiet || tenDu ? tenB : tenChinh; return f
           ? <button type="button" className="tb-lk" onClick={f} aria-label={t('Mở việc {ten}', { ten: tenB })}>{ten}</button> : ten; })()}</span>

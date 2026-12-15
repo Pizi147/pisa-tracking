@@ -52,7 +52,7 @@ export function LoYThucPanel(props: Omit<Parameters<typeof LoYThucPanelBa>[0], '
   if (props.viec === 'cap-bac') return <KhaiBacLoPanel classId={props.classId} lop={props.lop} han={props.han} studentIds={props.studentIds} onClose={props.onClose} onDone={props.onDone} />;
   if (giu === null) return <LoYThucPanelBa {...props} onKhongNang={setGiu} giuLai={giuLai} />;
   return (
-    <QuayLaiPanel.Provider value={{ nhan: props.studentIds ? t('Xử lý · {n} HV', { n: props.studentIds.length }) : t('Xử lý vi phạm'), onClick: () => setGiu(null) }}>
+    <QuayLaiPanel.Provider value={{ nhan: props.studentIds ? t('Xử lý · {n} HV', { n: props.studentIds.length }) : t('Xử lý vi phạm'), giu: true, onClick: () => setGiu(null) }}>
       <XacNhanXuLyPanel key={giu} studentId={giu} cheDo="giu" lop={props.lop} classId={props.classId} onClose={props.onClose} onDone={props.onDone} />
     </QuayLaiPanel.Provider>
   );

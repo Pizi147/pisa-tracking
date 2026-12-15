@@ -302,6 +302,24 @@ export type TrangThaiViPhamKq = {
 export const laChoXuLy = (k: { t: string; dung?: boolean }): boolean => !k.dung && (k.t === 'moi' || k.t === 'can_xu_ly' || k.t === 'qua_han');
 
 /**
+ * PR-20b (N242, ca Lê Quang Huy): đợt "Xử lý vi phạm" của em ĐÃ XONG? — không vi phạm chờ, không yêu cầu xử lý còn mở, không lần đang đi / đề xuất chờ.
+ * Có → lần cần xem: lần xử lý mới nhất, hoặc đợt "Không xử lý" nếu mới hơn (`lan` null + vi phạm của đợt); không có gì → `dong` (việc tự đóng: vi phạm trả lại / xoá / dừng).
+ * Panel việc mở bằng khoá việc mở (dòng ✓ vừa xong) dùng để vẽ khung việc đã xong thay cho form rỗng "Chờ xử lý 0".
+ */
+export function dotDaXong(d: {
+  viPham: readonly { id: number; trangThai: string; dung?: boolean; yeuCauXuLy?: boolean; khongXuLy?: { luc: string } | null }[];
+  lanDangDi?: unknown; deXuat?: { status: string } | null; dongThoiGian: readonly { loai: string; id: number; ngay: string }[];
+}): { lan: number | null; vpIds: number[]; dong?: true } | null {
+  if (d.lanDangDi || d.deXuat?.status === 'cho_duyet' || d.viPham.some((v) => laChoXuLy({ t: v.trangThai, dung: v.dung }))) return null;
+  if (d.viPham.some((v) => v.yeuCauXuLy && !v.khongXuLy && v.trangThai === 'can_xu_ly')) return null;
+  const lan = d.dongThoiGian.filter((x) => x.loai === 'xu-ly').sort((a, b) => b.ngay.localeCompare(a.ngay) || b.id - a.id)[0];
+  const kx = d.viPham.filter((v) => v.khongXuLy).sort((a, b) => b.khongXuLy!.luc.localeCompare(a.khongXuLy!.luc));
+  const ngayKx = kx[0]?.khongXuLy!.luc.slice(0, 10);
+  if (ngayKx && (!lan || ngayKx > lan.ngay)) return { lan: null, vpIds: kx.filter((v) => v.khongXuLy!.luc.slice(0, 10) === ngayKx).map((v) => v.id) };
+  return lan ? { lan: lan.id, vpIds: [] } : { lan: null, vpIds: [], dong: true };
+}
+
+/**
  * TRẠNG THÁI MỘT VI PHẠM — ĐÚNG MỘT NHÃN (bảng §5.4). Thứ tự (M-10):
  *   da_xu_ly (trong lần xử lý done) › cho_duyet (cho_duyet: "Chờ QL duyệt"; da_duyet: "Đã duyệt · chờ thực hiện", hạn = ngày quyết + 4)
  *   › bắt buộc: hạn = hanTheoNgay(max(batBuoc, mocLop), 5) → qua_han ('xu-ly') khi hôm nay > hạn, còn lại can_xu_ly

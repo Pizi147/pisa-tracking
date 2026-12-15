@@ -32,7 +32,7 @@ import { traLaiNhieuViPham, type TraLaiMo } from '../yThuc/traLai.ts';
 import { dongBoPhoiHopTheoKetQuaMeeting, lucHanCuaToi, suaHanPhoiHop } from '../yThuc/phoiHop.ts';
 import { hanHoiTinhHinh, suaCauHoiDuoc, suaTinhHinh } from '../yThuc/tinhHinh.ts';
 import { giuViecQl, tvvConVai } from './viecTvv.ts';
-import { nhanCoQuyetBac, trangThaiYThuc } from '../yThuc/trangThai.ts';
+import { hanThucHienTu, nhanCoQuyetBac, trangThaiYThuc } from '../yThuc/trangThai.ts';
 import { nguoiLucHan } from '../cases/lucHan.ts';
 import type { WorkItem } from './mywork.ts';
 import { VAI_GIAO_VIEC } from '../platform/timNguoi.ts';
@@ -306,7 +306,8 @@ function docViecMay(loai: LoaiGiao, id: number): Viec {
     const em = trangThaiYThuc([r.student_id], homNay).get(r.student_id);
     macDinh = gvcn ? [gvcn] : ql(branchId);
     mo = loai === 'xu_ly' ? !!em?.conViecXuLy : r.status === 'da_duyet';
-    r.han_luat = loai === 'xu_ly' ? em?.han ?? null : em?.daDuyet.find((x) => x.id === id)?.han ?? null;
+    r.han_luat = loai === 'xu_ly' ? em?.han ?? null
+      : em?.daDuyet.find((x) => x.id === id)?.han ?? (r.status === 'done' ? hanThucHienTu(r.quyet_luc ?? null) : null);   // PR-20b K2-20: lần đã xong vẫn hiện hạn cũ
     /* L61: cụm vi phạm của việc Xử lý vi phạm = mọi vi phạm Mới / bắt buộc (cùng cụm panel Xử lý tích sẵn) — dùng lại `em`, không tính lại ở khối. */
     if (loai === 'xu_ly') r.bac_ke = em?.keTiep.kind ?? null;   // N174: bậc kế cho Mô tả lập sẵn — dùng lại `em`
     if (loai === 'xu_ly') r.vp_cum = em ? [...em.viPham].filter(([, k]) => laChoXuLy(k)).map(([vid]) => vid) : [];

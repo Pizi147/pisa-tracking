@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { api } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
-import { KhungPanel } from '../../ui/KhungPanel.tsx';
+import { BaoDuongCha, KhungPanel } from '../../ui/KhungPanel.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
 import { Skeleton } from '../../ui/ui.tsx';
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
@@ -25,7 +25,7 @@ const nguonCua = (it: WorkItem) => (it.con?.[0]?.contextLabel ?? it.contextLabel
 /**
  * N171 (mockup v35 `bao-ph-lo`, chủ SP 08/12): TRAO ĐỔI VỚI PH THEO LÔ — tiêu đề nói việc; Phụ trách · Hạn · Theo dõi MỘT lần cho lô (đổi = mọi HV chưa xong, [XM-1]);
  * mỗi HV một dòng gọn (dấu ○ / nháp / ✓ bấm được · tên · kết quả ngắn) — bấm dòng mở Mô tả + ô Kết quả của RIÊNG HV + Xong; Xong → HV chưa xong kế tiếp tự mở.
- * HV xong ở lại với ✓ (danh sách id giữ từ lúc mở). "Tuyến · Nhật ký ›" mở việc lẻ của HV (‹ về lô, đúng HV).
+ * HV xong ở lại với ✓ (danh sách id giữ từ lúc mở). "Tuyến ›" (chân dòng em, N243) mở việc lẻ của HV (‹ về lô, đúng HV).
  */
 export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: () => void; onDaLam: () => void; onTiep: (() => void) | null }) {
   const [ds] = useState<Con[]>(() => (it.con ?? []).filter((c) => c.viecId));
@@ -97,7 +97,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
 
   if (le) return (
     <PanelBaoPhTvv it={{ ...it, ...le, con: undefined } as WorkItem} onDaLam={() => { onDaLam(); reload(); }} onTiep={null}
-      quayLai={{ nhan: t('Về lô'), onClick: () => { setMo(le.viecId!); setLe(null); reload(); } }} onDong={onDong} />
+      quayLai={{ nhan: t('Về lô'), giu: true, onClick: () => { setMo(le.viecId!); setLe(null); reload(); } }} onDong={onDong} />
   );
   const tien = <span className={`lo-tien ${du ? 'du' : ''}`}>{du && <svg aria-hidden viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>}<b>{daBao}/{tong}</b>&nbsp;{t('đã báo')}</span>;
   const goiY = laChuyenLop ? t('PH đã nắm lịch lớp mới chưa, hỏi gì') : t('PH nói gì, hẹn gì, cần trung tâm làm gì');
@@ -108,8 +108,9 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
           : coThe ? <span role="status">{t('Còn {n} HV chưa báo', { n: tong - daBao })}</span> : <span className="text-dim">{chiXemAi(gv.g)}</span>,
         chinh: du && onTiep ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined }}>
       <div className="flex flex-col gap-4 pt-4">
-        {gv.g && <KhoiGiaoViec g={gv.g as KhoiGv} dat={gv.dat} reload={gv.reload} onDaDoi={reload} anChu thaoTac={thaoTac} oHt={tien}
-          sauHan={hanKhac ? <span className="text-[13px] text-dim">· {t('{n} HV khác', { n: hanKhac })}</span> : null} />}
+        {/* PR-20b (N242): lô nhiều HV không có MỘT việc chính — khối dùng việc của HV đầu, không báo "Việc chính: SOS" (chữ thừa, không bấm được). */}
+        {gv.g && <BaoDuongCha.Provider value={null}><KhoiGiaoViec g={gv.g as KhoiGv} dat={gv.dat} reload={gv.reload} onDaDoi={reload} anChu thaoTac={thaoTac} oHt={tien}
+          sauHan={hanKhac ? <span className="text-[13px] text-dim">· {t('{n} HV khác', { n: hanKhac })}</span> : null} /></BaoDuongCha.Provider>}
         {!lo ? <Skeleton rows={4} /> : <div className="muc-pn">
           <DauMuc chu={t('Học viên')} so={ds.length} />
           <ul className="lo-ds" aria-label={t('Học viên trong lô')}>
@@ -127,6 +128,20 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
   );
 }
 
+/**
+ * PR-20b (N243, chủ SP): cột thứ hai của dòng em = LÝ DO trao đổi, một dòng — không chữ trạng thái ("Chưa báo": dấu ○ / ✓ đã nói, luật 30/11).
+ * Sau Test: "MT1 · 5.5 / 6" + kỹ năng trượt (từ mô tả đã tải, 0 request); khác: nguồn của dòng ("Vi phạm · Report 1", "Phối hợp SOS · MT1").
+ */
+const bo2 = (x: string) => x.replace(/\*\*/g, '');
+function lyDoEm(em: Pick<EmLo, 'moTa'>, c: { contextLabel?: string | null }): { chu: string; truot: string[] } | null {
+  const mt = em.moTa;
+  const ov = mt?.dong.find((d) => d.nhan === 'Overall')?.chu;
+  const diem = ov ? bo2(ov).replace(/kỳ vọng\s*/, '').trim() : '';
+  const truot = (mt?.dong.find((d) => d.nhan === 'Kỹ năng trượt')?.chu ?? '').split(',').map((x) => bo2(x).trim()).filter(Boolean);
+  if (mt?.luot) return { chu: [mt.luot.split(' · ')[0], diem && !diem.startsWith('—') ? diem : null].filter(Boolean).join(' · '), truot };
+  return c.contextLabel ? { chu: dich(c.contextLabel), truot: [] } : null;
+}
+
 /** Một HV của lô: dấu (nút) · dòng bấm mở / gập · thân (Mô tả + Kết quả + Xong). Hook trạng thái nằm ở dòng — gập lại không mất chữ đang gõ. */
 function DongEm({ c, em, mo, tuanChinh, tuCu, nguon, goiY, onMo, onDoi, onLe }: {
   c: Con; em: EmLo; mo: boolean; tuanChinh: string | null; tuCu: boolean; nguon: string; goiY: string;
@@ -142,6 +157,7 @@ function DongEm({ c, em, mo, tuanChinh, tuCu, nguon, goiY, onMo, onDoi, onLe }: 
   const o = useRef<HTMLTextAreaElement>(null);
   const bo = em.trangThai === 'bo';
   const m = em.moTa?.datMon;
+  const lyDo = lyDoEm(em, c);
   const ngan = chanDau && e.chan && !e.xong ? <span role="alert" className="lo-ngan lo-khac">{e.chan}</span>
     : bo ? <span className="lo-ngan">{t('Đã bỏ việc')}</span>
       : e.xong ? <span className="lo-ngan"><span className="text-dim">{e.ngayBao ? t('Đã báo {ngay}', { ngay: shortDate(e.ngayBao, e.homNay) }) : t('Đã báo PH')} ·</span> {e.chu}</span>
@@ -151,7 +167,7 @@ function DongEm({ c, em, mo, tuanChinh, tuCu, nguon, goiY, onMo, onDoi, onLe }: 
         : em.lopMoi ? <span className="lo-ngan">{em.tuan ? <b
  className={em.tuan !== tuanChinh ? 'lo-khac' : 'font-normal'}>{t('vào {tuan}', { tuan: em.tuan })}</b> : em.lopMoi}</span>
           : m ? <span className="lo-ngan"><span className="so">{m.dat}/{m.tong}<span className="font-normal text-dim"> {t('môn đạt')}</span></span>{m.truot.map((k) => <span key={k} className="lo-kn" title={t('chưa đạt')}>{k}</span>)}</span>
-            : <span className="lo-ngan text-dim">{c.statusLabel}</span>;
+            : lyDo ? <span className="lo-ngan">{lyDo.chu}{lyDo.truot.map((k) => <span key={k} className="lo-kn" title={t('chưa đạt')}>{k}</span>)}</span> : null;
   return (
     <li className={`lo-hv ${mo ? 'mo' : ''} ${e.xong ? 'xong' : ''}`}>
       <div className="lo-hang">

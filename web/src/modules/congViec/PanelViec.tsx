@@ -6,7 +6,7 @@ import { LuoiTrongPanel } from '../../ui/LuoiTrongPanel.tsx';
 import { ApiError, api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { DauViecCongViec, HienLaiPanel, KhungPanel, NUT_DONG, NhapViec, Truong } from '../../ui/KhungPanel.tsx';
+import { BaoDuongCha, DauViecCongViec, HienLaiPanel, KhungPanel, NUT_DONG, NhapViec, Truong } from '../../ui/KhungPanel.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
@@ -44,7 +44,7 @@ import { LoYThucPanel } from '../yThuc/LoYThucPanel.tsx';
 import { PanelTraLai } from './PanelTraLai.tsx';
 import type { CoordTurn } from '../yThuc/PhoiHopSosSection.tsx';
 import type { TomTuyen, Tuyen } from '../yThuc/kieu.ts';
-import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
+import { KhoiTuyen, MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import { BangPhoiHop, FormBo, TheDeNghiBo, khoiPhucDuoc, nhanBo } from '../yThuc/BangPhoiHop.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { DsEmBanGiao } from '../classes/banGiaoChung.tsx';
@@ -160,6 +160,15 @@ const khungBuoc = (it: WorkItem): WorkItem['khungViec'] | null => {
 /** N238: Bàn giao GVCN / GVBM đã xong — Tuyến của LẦN chuyển đó (`chuyen_lop_lo:{lệnh neo}`), một GET khi mở; lỗi / không quyền → không vẽ. */
 function TuyenLoXong({ neo }: { neo: number }) {
   const { data, error } = useApi<Tuyen>(`/tuyen/chuyen_lop_lo/${neo}`, [neo]);
+  /* PR-20b (N242): việc con của khung Chuyển lớp — đã xong vẫn có "Quay lại việc chính" (như lúc còn mở, KhoiGiaoViec `khungChinh`). */
+  const baoCha = useContext(BaoDuongCha);
+  const moViec = useContext(MoViecBuoc);
+  const k = data?.khung ?? null;
+  useEffect(() => {
+    if (!baoCha || !k) return undefined;
+    baoCha({ nhan: k.ten, onClick: moViec?.({ loai: 'mgmt', id: k.id }) ?? null, khoa: `mgmt:${k.id}` });
+    return () => baoCha(null);
+  }, [baoCha, k?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   return error ? null : <div className="pt-3"><KhoiTuyen tuyen={data} /></div>;
 }
 const khungCua = (it: WorkItem): KhungCuaViec | null => {
@@ -266,7 +275,7 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
       return <DaThucHienPanel key={it.key} measureId={soCuaKhoa(it.key)} dau={dauTuViec(it)} onClose={onDong} onDone={doi} onTiep={onTiep} />;
     case 'khai_bac':
       /* GD-4d: gọi thẳng panel lô (LoYThucPanel chỉ chuyển tiếp 'cap-bac') để truyền việc kế. */
-      if (it.studentId === null) return <KhaiBacLoPanel key={it.key} classId={it.classId!} lop={lop} han={it.due} studentIds={it.emIds ?? null} onClose={onDong} onDone={doi} onTiep={onTiep} />;
+      if (it.studentId === null) return <KhaiBacLoPanel key={it.key} classId={it.classId!} lop={lop} han={it.due} studentIds={it.emIds ?? null} onClose={onDong} onDone={doi} onTiep={onTiep} tenViec={t('Xác nhận cấp bậc vi phạm HV cũ')} />;
       return <KhaiBacPanel key={it.key} studentId={it.studentId} lop={lop} dau={dauTuViec(it)} onClose={onDong} onDone={doi} onTiep={onTiep} />;
     case 'mgmt':
       return <NganViecVanHanh key={it.key} taskId={soCuaKhoa(it.key)} onClose={onDong} onDone={doi} />;
@@ -283,7 +292,7 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
       return <PanelPhoiHop key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
     case 'phoi_hop_sos':
       /* N91: dòng việc chính "SOS · {HV}" (GVCN hết việc con) → panel Tuyến của lượt (việc chính + mọi việc con). */
-      if (it.key.startsWith('sos_cha:')) return <PanelViecChinhSos key={it.key} it={it} onDong={onDong} onTiep={onTiep} />;
+      if (it.key.startsWith('sos_cha:')) return <PanelViecChinhSos key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
       return <PanelPhoiHop key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
     /* GV-2 (B2, mockup v22 G8): Xếp lịch họp (BPXL) · Kết quả meeting (CX) — panel Meeting ba phần. */
     case 'meeting_xep_lich': case 'meeting_ket_qua':
@@ -408,7 +417,7 @@ export function PanelNhapDiem({ it, onDong, onDaLam, quayLai, tuMo = false, onTi
  * N91 + CV-2 (N113, mockup v30 d9): panel việc chính "SOS · {HV}" — CÙNG khối đầu panel mọi việc (Đang làm ⇄ Hoàn thành · Phụ trách · Hạn), ô Mô tả việc chính
  * bấm-là-sửa, rồi khối Tuyến (mọi việc con). Đường lưu riêng của việc chính (`/phoi-hop-sos/luot/:id/viec-chinh/*`) qua `thaoTac`; `GET /tuyen/phoi_hop/{lượt}` mang việc chính.
  */
-function PanelViecChinhSos({ it, onDong, onTiep }: { it: WorkItem; onDong: () => void; onTiep?: (() => void) | null }) {
+function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: () => void; onDaLam?: () => void; onTiep?: (() => void) | null }) {
   const hn = useNgayNghiepVu().homNay ?? '';
   const { data, error, reload } = useApi<Tuyen>(`/tuyen/phoi_hop/${soCuaKhoa(it.key)}`, [it.key]);
   const [ban, setBan] = useState<ChaSos | null>(null);
@@ -437,7 +446,8 @@ function PanelViecChinhSos({ it, onDong, onTiep }: { it: WorkItem; onDong: () =>
   const sau = (c: ChaSos) => { setBan(c); invalidate('/my-work'); return khoiCuaCha(c); };
   const thaoTac: ThaoTacKhoi = {
     suaHan: async (_g, han) => sau(await api.post<ChaSos>(duong('han'), { han, hanCu: cha?.hanChon ?? null })),
-    hoanThanh: async (_g, xong, nhanh) => sau(await api.post<ChaSos>(duong('hoan-thanh'), xong ? {} : { hoanTac: true, ...(nhanh && { nhanh }) })),
+    /* K2-21: Hoàn thành → dòng "SOS · HV" đổi ngay (✓ như việc vừa làm); mở lại / Hoàn tác → `BaoDoiViec` (moLai) bỏ dấu dòng. */
+    hoanThanh: async (_g, xong, nhanh) => { const k = sau(await api.post<ChaSos>(duong('hoan-thanh'), xong ? {} : { hoanTac: true, ...(nhanh && { nhanh }) })); if (xong) onDaLam?.(); return k; },
     doiNguoi: async (g) => g, hoanTacNguoi: async (g) => g,   // việc chính: không đổi người (coTheDoiNguoi false)
     /* PR SOS-chính: người theo dõi việc chính (`viec_theo_doi` loai 'sos'). */
     themTheoDoi: async (_g, ids) => sau(await api.post<ChaSos>(duong('theo-doi'), { userIds: ids })),

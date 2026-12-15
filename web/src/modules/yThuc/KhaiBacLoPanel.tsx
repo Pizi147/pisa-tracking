@@ -29,8 +29,10 @@ export const nganBac = (b: number) => NGAN_BAC[b] ?? dich(BAC[b] ?? '');
  * N70 (chủ SP 24/11): ô thời điểm nhận NGÀY hoặc THÁNG. GVCN (`!laQl`): em chưa khai lưu là áp ngay, em ĐÃ KHAI → gửi Head duyệt từng em (ghi chú chung = lý do,
  * bắt buộc); sau lưu "n em đã lưu · m em gửi Head duyệt", Hoàn tác đảo phần đã áp + rút phần đã gửi. Head / Quản trị lưu là áp ngay như cũ.
  */
-export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone, onTiep = null }: {
+export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone, onTiep = null, tenViec }: {
   classId: number; lop?: string | null; han?: string | null;
+  /** K2-18: mở từ dòng Công việc → tiêu đề = tên việc (một tên với dòng). */
+  tenViec?: string;
   /** Em đã chọn (Chọn nhiều); null = mọi em của lớp. */
   studentIds: number[] | null;
   onClose: () => void; onDone?: () => void;
@@ -58,7 +60,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
   const lf = useLoiForm();
   useEffect(() => { if (!thang && homNay) setThang(homNay.slice(0, 7)); }, [homNay]);
 
-  const tieuDe = t('Xác nhận / sửa cấp bậc vi phạm');
+  const tieuDe = tenViec ?? t('Xác nhận / sửa cấp bậc vi phạm');
   const ds: EmLo[] = data ? (studentIds ? data.em.filter((e) => studentIds.includes(e.studentId)) : data.em) : [];
   const duoc = ds.filter((e) => e.capBac.duoc);
   const tickDuoc = duoc.filter((e) => tick.has(e.studentId)).length;
@@ -66,9 +68,9 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
     if (tatCaRef.current) tatCaRef.current.indeterminate = tickDuoc > 0 && tickDuoc < duoc.length;
   });
   /* R4 P7: đầu panel dựng từ props (hạn · lớp) ngay lúc tải / lỗi; lỗi tải có Thử lại. */
-  const dauTai = { loai: t('Việc'), han: han ? <ChipHan loai="xu-ly-vi-pham" han={han} /> : undefined, dong2: [lop ?? null] };
-  if (error) return <KhungPanel tieuDe={tieuDe} dau={dauTai} onDong={onClose}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
-  if (!data) return <KhungPanel tieuDe={tieuDe} dau={dauTai} onDong={onClose}><div className="pt-3"><Skeleton rows={4} /></div></KhungPanel>;
+  const dauTai = { loai: t('Việc · Ý thức & Phối hợp'), han: han ? <ChipHan loai="xu-ly-vi-pham" han={han} /> : undefined, dong2: [lop ?? null] };
+  if (error) return <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} dau={dauTai} onDong={onClose}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
+  if (!data) return <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} dau={dauTai} onDong={onClose}><div className="pt-3"><Skeleton rows={4} /></div></KhungPanel>;
 
   /* Em gửi = em làm được, có ô Bậc mới khác bậc đã khai. */
   const gui = duoc.filter((e) => bacMoi[e.studentId] !== undefined && bacMoi[e.studentId] !== e.capBac.khai);
@@ -190,8 +192,8 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
   /* L08 (T4): chip nhãn ngắn N126 ③ ("RP4+M") rộng 345 px — cột 316 px cắt WL2 / cuộn ngang; điểm gãy 720 px giữ cột tên ≥ 120 px. */
   const COT = '[@container(min-width:720px)]:grid-cols-[28px_minmax(0,1fr)_150px_348px] [@container(min-width:720px)]:items-center';
   return (
-    <KhungPanel tieuDe={tieuDe} onDong={onClose} rong="rong" quyChe={duoc.length ? quyCheKhaiBac() : null}
-      dau={{ loai: han ? t('Việc') : undefined, han: han ? <ChipHan loai="xu-ly-vi-pham" han={han} /> : undefined,
+    <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} onDong={onClose} rong="rong" quyChe={duoc.length ? quyCheKhaiBac() : null}
+      dau={{ loai: han ? t('Việc · Ý thức & Phối hợp') : undefined, han: han ? <ChipHan loai="xu-ly-vi-pham" han={han} /> : undefined,
         /* K6-09: bỏ NutLuat ở đầu — L15 không vẽ ⓘ trong panel nên chỉ còn dấu "·" thừa; giải thích bậc ở "?" Quy chế (`quyChe`). */
         dong2: [lop ?? data.classCode, t('{n} HV', { n: ds.length })] }}
       chan={{

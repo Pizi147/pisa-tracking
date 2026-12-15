@@ -197,7 +197,7 @@ export const tabTuThamSo = (k: string): string => TAB_CU[k] ?? k;
 const MUC_CV = [
   ['mock', t('Mock Test'), 'cham-diem'], ['pf', t('Progress / Final'), 'cham-diem'], ['cp', t('Checkpoint'), 'cham-diem'], ['cham-cheo', t('Speaking'), 'cham-diem'],
   ['mt-cu', t('MT cũ'), 'cham-diem'],
-  ['mo-ta', t('Mô tả Case'), 'case-hoc-thuat'], ['pa', t('Phương án'), 'case-hoc-thuat'], ['kq-pa', t('Kết quả PA'), 'case-hoc-thuat'],
+  ['nhan-case', t('Nhận Case'), 'case-hoc-thuat'], ['mo-ta', t('Mô tả Case'), 'case-hoc-thuat'], ['pa', t('Phương án'), 'case-hoc-thuat'], ['kq-pa', t('Kết quả PA'), 'case-hoc-thuat'],
   ['vi-pham', t('Vi phạm'), 'y-thuc'], ['phoi-hop', t('Phối hợp SOS'), 'y-thuc'], ['bao-ph', t('Trao đổi với PH'), 'y-thuc'],
   ['chuyen-lop', t('Chuyển lớp'), 'ho-so'], ['lo-trinh', t('Chốt lộ trình'), 'ho-so'], ['ky-vong', t('Xét kỳ vọng sau lên FT'), 'ho-so'], ['thi-that', t('Thi thật'), 'ho-so'],
   ['lich-mt', t('Lịch MT'), 'ho-so'], ['bo-sung', t('Bổ sung hồ sơ'), 'ho-so'], ['phan-cong', t('Phân công'), 'ho-so'],
@@ -210,7 +210,8 @@ export const nhanMucCv = (k: string): string => MUC_CV.find(([m]) => m === k)?.[
 export const nhomCuaMucCv = (k: string): NhomViec | undefined => NHOM_CUA_MUC[k as MaMuc];
 const MUC_CUA_LOAI: Record<string, MaMuc> = {
   score: 'mock',
-  cause: 'mo-ta', ghi_nhan_xet: 'mo-ta', xem_nx_s: 'mo-ta', nhan_case: 'mo-ta',   // N140 PR-A2: bước của cả Case
+  cause: 'mo-ta', ghi_nhan_xet: 'mo-ta', xem_nx_s: 'mo-ta',
+  nhan_case: 'nhan-case',   // B3-07 (rà 16/12): Nhận Case (N140 PR-A2, bước của cả Case) là mục riêng, không nằm dưới "Mô tả Case"
   no_plan: 'pa', xac_nhan_pa: 'pa',
   ghi_ket_qua_pa: 'kq-pa', mini_test: 'kq-pa',   // N106: Mini Test là một dạng kết quả PA
   yt_xu_ly: 'vi-pham', yt_thuc_hien: 'vi-pham', khai_bac: 'vi-pham', yt_tra_lai: 'vi-pham',
@@ -226,7 +227,7 @@ const MUC_CUA_LOAI: Record<string, MaMuc> = {
  * ("Việc được giao" / "Khác"). Máy chủ kiểm khoá bằng danh sách này.
  */
 export const HANG_MUC_CV: readonly (readonly [string, string])[] = MUC_CV
-  .filter(([k]) => !['giao', 'khac', 'cham-cheo', 'mt-cu', 'lich-mt'].includes(k)).map(([k, ten]) => [k, ten] as const);
+  .filter(([k]) => !['giao', 'khac', 'cham-cheo', 'mt-cu', 'lich-mt', 'nhan-case'].includes(k)).map(([k, ten]) => [k, ten] as const);
 /** Khoá hạng mục trước CV-M1 (việc tay đã lưu, web cũ gửi) → mục mới chứa nó. */
 const HANG_MUC_CU: Record<string, string> = {
   'bao-ph-test': 'bao-ph', 'tinh-hinh': 'bao-ph', 'tra-lai': 'vi-pham', 'xep-lich': 'phoi-hop', 'kq-meeting': 'phoi-hop', 'nhan-tin': 'chuyen-lop', 'ban-giao': 'chuyen-lop',
@@ -240,7 +241,7 @@ export const laHangMucCv = (k: unknown): k is string => typeof k === 'string' &&
  * null = tên mục đã đủ (dòng chỉ còn HV + chi tiết).
  */
 const TEN_NGAN: Record<string, string> = {
-  yt_xu_ly: t('Xử lý'), yt_thuc_hien: t('Thực hiện xử lý'), yt_tra_lai: t('Sửa vi phạm'), khai_bac: t('Cấp bậc HV cũ'),
+  yt_xu_ly: t('Xử lý'), yt_thuc_hien: t('Thực hiện xử lý'), yt_tra_lai: t('Sửa vi phạm'), khai_bac: t('Xác nhận cấp bậc vi phạm HV cũ'),   // K2-18 (rà 16/12): một tên với panel, chuông, hướng dẫn
   meeting_xep_lich: t('Xếp lịch họp'), meeting_ket_qua: t('Kết quả họp'), yt_hoi_tinh_hinh: t('Tình hình học'), ban_giao: t('Bàn giao'), nhan_tin: t('Nhận thông tin'),
 };
 export const tenNganViec = (it: { group: string; key: string; nhomChuyenLop?: unknown }): string | null =>

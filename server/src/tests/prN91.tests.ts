@@ -224,11 +224,12 @@ export async function runPrN91Tests(t: any) {
     assert(b0.khoa === 'len_sos' && b0.ten === `Máy báo SOS ${dd.sos}` && b0.trangThai === 'xong' && b0.nguoi === null && !b0.viec && b0.chiTiet === (dd.overall != null ? `Overall ${d.fmtBand(dd.overall)}` : null), `bước đầu: ${JSON.stringify(b0)}`);
     assert(b0.them?.diem?.overall === dd.overall && b0.them.diem.kyVong === dd.kyVong && b0.them.diem.mt === dd.mt, `Điểm: ${JSON.stringify(b0.them)}`);
     assert(JSON.stringify(b0.them.thieu ?? []) === JSON.stringify(dd.thieu) && dd.thieu.every((k: any) => k.x > 0), `Thiếu: ${JSON.stringify(b0.them.thieu)}`);
-    /* PTA 09/12: bước máy không tính vào "Xong a/b" — panel = danh sách / chuỗi chấm (`dungTuyenLo`) khi không việc chính; = dòng "SOS · HV" (`conTong`) khi có. */
+    /* PTA 09/12: bước máy không tính vào "Xong a/b". K2-08 (rà 16/12): panel = danh sách / chuỗi chấm (`dungTuyenLo`) = `demBuocSos` (dòng "SOS · HV"), có việc chính hay không. */
     xoaNho();
     const lo = tuyen.dungTuyenLo(P.admin, [{ loai: 'phoi_hop', khoa: String(aId) }])[0];
     assert(!lo.buoc.some((x: any) => x.khoa === 'len_sos') && t.buoc.length === lo.buoc.length + 1, 'bước máy chỉ ở đường một tuyến');
-    assert(t.cha ? t.xong === t.cha.conTong - t.cha.conMo && t.tong === t.cha.conTong : t.xong === lo.xong && t.tong === lo.tong, `Xong ${t.xong}/${t.tong} lệch (danh sách ${lo.xong}/${lo.tong})`);
+    const dm = tuyen.demBuocSos([aId]).get(aId);
+    assert(t.xong === lo.xong && t.tong === lo.tong && dm?.xong === lo.xong && dm?.tong === lo.tong, `Xong ${t.xong}/${t.tong} lệch (danh sách ${lo.xong}/${lo.tong}, dòng ${JSON.stringify(dm)})`);
     {   // N134: hệ thống bỏ mọi việc con (mức SOS đổi) → không việc chính — panel vẫn cùng số danh sách, bước máy vẫn có
       conn.prepare(`UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = 'system_sos_doi' WHERE attempt_id = ?`).run(aId);
       xoaNho(); const t0 = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(aId) });

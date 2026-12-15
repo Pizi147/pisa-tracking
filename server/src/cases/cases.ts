@@ -55,6 +55,9 @@ import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { GhiDao, HOAN_TAC_PHUT, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { boSungYeuCau, chotYeuCau, taoYeuCau, theCuaDoiTuong } from '../duyet/yeuCau.ts';
 import { tomChaSosCuaHv } from '../yThuc/sosCha.ts';
+import { demBuocSos } from '../yThuc/tuyen.ts';
+/** K2-08: dòng SOS ở Case "xong / tổng" = bước tuyến (cùng `demBuocSos` với khối Tuyến). */
+const demSosCha = <T extends { attemptId: number; xong: number; tong: number }>(c: T | null): T | null => { const d = c && demBuocSos([c.attemptId]).get(c.attemptId); return c && d ? { ...c, ...d } : c; };
 
 /**
  * CASE HỌC VỤ — một vòng đời cho cả hai nguồn.
@@ -2817,7 +2820,7 @@ export function caseDetail(p: Principal, caseId: number) {
 
   return {
     /** E2 (mockup v33): HV đang SOS → dòng đầu panel Case "SOS n · MTn W… · Phối hợp · Xong a/b ›" mở việc chính (một câu). */
-    sosCha: student ? tomChaSosCuaHv(student.id) : null,
+    sosCha: student ? demSosCha(tomChaSosCuaHv(student.id)) : null,
     /** PR-VAI-b (T65): em đang Tạm dừng → ngày dừng (nhãn vàng thay "Quá hạn" ở Ngăn Case). */
     tamDungTu: tamDungTuCua(student),
     id: c.id,

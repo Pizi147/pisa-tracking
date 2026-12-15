@@ -550,6 +550,9 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
     try { await boMonPhieu(toast, e, m, bo, reload); } finally { setBoBan(false); }
   };
   const conThieu = dem.filter((x) => x.can > x.da);
+  /* B3-09 (rà 16/12): ô cuối vừa lưu (hết ô thiếu) → Tuyến của khối việc (`/giao-viec/ban_giao_mon`) và tuyến mở nơi khác đọc lại — không còn "chưa ghi · Bạn". Một lần, chỉ lúc chuyển sang đủ. */
+  const du = conThieu.length === 0, duTruoc = useRef(du);
+  useEffect(() => { if (du && !duTruoc.current) { invalidate('/giao-viec'); invalidate('/tuyen'); } duTruoc.current = du; }, [du]);
   /* PTA rà #2449: HV còn ô trống lên đầu (thay "Còn n HV ↑"). */
   const dsHang = useXepThieuDau(dto.ds, (e) => e.lenhId, (e) => Number(mons.every((m) => !can(e, m) || daCo(e, m))));
   const ngan = (m: string) => dto.lop.mon.find((y) => y.ma === m)?.ngan ?? m;
@@ -557,7 +560,9 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
   /* CV-5b (mockup v30 d18): mỗi HV một hàng — tên + kết quả gọn bên trái, các ô môn xếp dọc bên phải (chữ môn ở đầu ô). */
   const cot = 'sm:grid-cols-[220px_minmax(0,1fr)]';
   const dsDichMon = [...new Set(dto.ds.map((e) => e.lopDich?.code).filter(Boolean))];
-  const daCoDu = dto.ds.filter((e) => mons.every((m) => !can(e, m) || daCo(e, m))).length;
+  /* PR-20b (N242): không HV cần ghi → không ô "0/0". K2-10 (rà 16/12): mẫu số = HV cần ghi môn này (bỏ em không học / cùng GV) — cùng số "n HV" của dòng Công việc và "n HV chưa ghi" ở Tuyến. */
+  const canEm = dto.ds.filter((e) => mons.some((m) => can(e, m)));
+  const daCoDu = canEm.filter((e) => mons.every((m) => !can(e, m) || daCo(e, m))).length;
   const oTrong = (chuO: string) => (
     <span className="flex min-h-[44px] items-center rounded-lg border border-dashed px-2.5 text-[13px] text-slate-500 sm:min-h-[40px]" style={{ borderColor: 'var(--line-strong)' }}>{chuO}</span>
   );
@@ -567,7 +572,7 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
     <KhungPanel hd="ban-giao" quayLai={quayLai} rong={hai ? 'vua' : 'rong'} loai={t('Việc · Bàn giao')} onDong={dong}
       quyChe={conThieu.length ? quyCheBanGiao(false, han, homNay) : null}
       tieuDe={`${t('Bàn giao môn')} · ${dto.lop.code}${dsDichMon.length === 1 ? ` → ${dsDichMon[0]}` : ''}`}
-      dau={{ dong2: [<span key="mon" className="tabular-nums">{t('môn {mon}', { mon: mDs.map((x) => x.ngan).join(' · ') })} · <b className="font-semibold text-slate-200">{t('{a}/{b} HV', { a: daCoDu, b: dto.tong })}</b></span>] }}
+      dau={{ dong2: [<span key="mon" className="tabular-nums">{mDs.map((x) => x.ngan).join(' · ')}{canEm.length > 0 && <> · <b className="font-semibold text-slate-200">{t('{a}/{b} HV đã ghi', { a: daCoDu, b: canEm.length })}</b></>}</span>] }}
       /* d18: dòng phụ không lặp hạn (hạn ở khối đầu); chân không "Đóng" — ✕ đóng (chờ ô đang lưu như cũ). */
       chan={{
         daSua,

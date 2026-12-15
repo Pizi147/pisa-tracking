@@ -774,7 +774,7 @@ function MoTaCase({ data, sua, viec, tuMo, nhomNhap, onDoi, onXong }: {
       <div className="duoi-o" aria-live="polite">
         {nS > TRAN_CHU.moTaCase ? <span className="tt-luu loi">⚠ {t('Dài quá {toiDa} — rút bớt {n} ký tự để lưu', { toiDa: TRAN_CHU.moTaCase, n: nS - TRAN_CHU.moTaCase })}</span>
           : nS > 0 && nS < toiThieu ? <span className="tt-luu nhap">{t('Cần ít nhất {n} ký tự để lưu', { n: toiThieu })}</span>
-          : <span className="tt-luu nhap">{t('Nháp · bấm Xác nhận để lưu')}</span>}
+          : nS > 0 ? <span className="tt-luu nhap">{t('Nháp · bấm Xác nhận để lưu')}</span> : null}   {/* PR-20b K2-05: ô trống chưa gõ không báo "nháp" */}
       </div>
     </div>
   ) : go ? (

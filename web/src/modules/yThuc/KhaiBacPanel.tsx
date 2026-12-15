@@ -68,7 +68,8 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
   }, [studentId, laSua, d?.khai?.bac, cho?.id, canDuyet]);
 
   if (!studentId) return null;
-  const tieuDe = t('Xác nhận / sửa cấp bậc vi phạm');   // AUDIT-1611 A1-21 + PTA 30/11: một tên với việc "Xác nhận cấp bậc" (như panel cả lớp)
+  /* K2-18 (rà 16/12): khai lần đầu = đúng tên việc "Xác nhận cấp bậc vi phạm HV cũ" (dòng Công việc, chuông); sửa bậc đã khai giữ tên thao tác. */
+  const tieuDe = laSua ? t('Xác nhận / sửa cấp bậc vi phạm') : t('Xác nhận cấp bậc vi phạm HV cũ');
   if (loiTai) return <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} dau={dauTai} onDong={onClose}><ErrorState message={loiTai.message} hint={loiTai.hint} status={loiTai.status} onRetry={reload} /></KhungPanel>;
   if (!d) return <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} dau={dauTai} onDong={onClose}><p className="mt-3 text-sm text-slate-400">{t('Đang tải…')}</p></KhungPanel>;
 
