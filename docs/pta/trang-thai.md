@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 16/12 đêm (~01:00) — merge #3038 PR-20b · #3040 PR-29 · #3043 PR-32 · #3041 mockup v43 dán ảnh (N248) · docs N248–N251 (#3042 #3045 #3046 #3049 #3050). Chủ SP ngủ, cho PTA TỰ merge PR giao diện khi rà đạt (rà theo vai + ma trận N251, ≥ 90 % khớp, check xanh); không chắc → giữ cho sáng. KHÔNG deploy. Deploy gần nhất 11/12 DB `pisatracking-261211`. Đang sắp xếp lại luật: CLAUDE.md gọn + `docs/pta/so-tay.md` + bộ nhớ chia nhóm (chủ SP 16/12).
+Cập nhật: 16/12 đêm (sau 02:00) — merge #3044 PR-28 · #3047 PR-33 · #3059 PR-33b · #3061 N252 · #3048 N227 · #3052 N244 · #3053 N250 · docs #3056 (CLAUDE.md gọn K1–K30 + `docs/pta/so-tay.md` + `so-tay-bao-cao.md`), #3057, #3058, #3060. Bộ nhớ đã chia nhóm (36 tệp + `luu-tru.md`; bản cũ sao lưu scratchpad `memory-cu-1612`). Chủ SP ngủ, cho PTA TỰ merge PR giao diện khi rà đạt; không chắc → giữ cho sáng. KHÔNG deploy. Deploy gần nhất 11/12 DB `pisatracking-261211`; lần tới có migrate PR-29, PR-32, N227, N244, N225, PR-28 (`prN240` thêm cột).
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -25,9 +25,9 @@ Cập nhật: 16/12 đêm (~01:00) — merge #3038 PR-20b · #3040 PR-29 · #304
 ## Session (`list_sessions {"linked": true}` là nguồn đúng)
 | Việc | Nhánh / PR | Trạng thái | Việc tiếp của PTA |
 |---|---|---|---|
-| Đang code | PR-28 `local_ebb74529` #3044 (tuyến Chuyển lớp v41 + N249; DIRTY, cần gộp main) · PR-33 `local_c624e43a` #3047 (N246 vi phạm; đang sửa N251 `XacNhanXuLyPanel`) · N227 `local_f0b4789b` #3048 (Lộ trình mới; đang sửa mẫu mô tả + việc con sang GVCN mới) · việc tay B `local_29f5e862` (dán ảnh, check chạy lại) · N250 hộp nhỏ `local_7b0f730b` (đang check) | xin lượt check qua PTA (≤ 2 song song khi RAM ≥ 2 GB) | rà ảnh theo vai + N251 → merge |
-| Mockup | v42 tab Ý thức `local_9c870bbb` (N246) | dừng giữa chừng, PTA nhắn làm tiếp 16/12 | rà ảnh → chủ SP duyệt (mockup = chủ SP) → PR-34 |
-| Hàng chờ | PR-38a → PR-38b (N251, sau PR-28 + PR-33) · PR-35 (RC04/19, sau PR-28) · PR-36 (RC05/11/12/15, rà sâu, sau PR-33) · PR-37 (chân panel, RC09 …, sau PR-28) · PR-25 · Head xoá tutor (→ PR-24) · PR-22 → PR-24 → PR-21 | | lời gốc: `02-ke-hoach-sua.md` cuối tệp |
+| Đang code | (không) | | |
+| Mockup | v42 tab Ý thức `local_9c870bbb` #3054 (N246) | đã sửa 4 ý, 22 khung | CHỦ SP duyệt → PR-34 |
+| Hàng chờ | PR-38a (thẻ `task_a5d8b5c0` chờ chủ SP bấm; Opus high + `/code-review high`) → PR-38b · PR-35, PR-37 (PR-28 đã merge) · PR-36 (PR-33 đã merge, rà sâu) · PR-25 · Head xoá tutor (→ PR-24) · PR-22 → PR-24 → PR-21 · PR nhỏ: thứ tự cột KhoiTuyen, 2 dải ngày hồ sơ HV (Việc để sau 16/12 đêm) | | lời gốc: `02-ke-hoach-sua.md` cuối tệp |
 
 - Worktree cũ trong `.claude/worktrees/` (awesome-euclid, n218-sos-cn, n222-bat-bien, n229-lop-tu-luu-tru, tb3-nhac-viec) sạch, đã đẩy hết — xoá được khi dọn.
 - Session "Lập kế hoạch sau soát 4 gói" (pisa-lms, nhóm PISA LMS - Phong) là việc LMS riêng: KHÔNG archive.
@@ -58,6 +58,10 @@ Cập nhật: 16/12 đêm (~01:00) — merge #3038 PR-20b · #3040 PR-29 · #304
 - Thiết kế thông báo: `docs/superpowers/specs/2026-12-11-thong-bao-nhac-viec-design.md`. N206 Q6: dọn 128 Case thiếu mô tả > 14 ngày lúc deploy.
 - ~18/12: xoá DB Turso `pisatracking-261210` — chủ SP tự làm. Đợt tốc độ tiếp: chờ log Netlify 24h sau deploy.
 - pisa-lms (Phong: Task + TVV) — memory `chuyen-giao-lms`, `lms-*`; "Tracking - LMS Plan" là việc riêng, KHÔNG archive.
+
+## Chờ chủ SP sáng 17/12
+- 5 câu "Hỏi chủ SP" ở `docs/pta/so-tay-bao-cao.md` mục 2 (PTA tự merge PR docs ban ngày? · `polish` cho PR nhỏ? · "Quá hạn n ngày" · `pisa-slot` · check main sau loạt merge?).
+- Duyệt mockup v42 (#3054) · bấm thẻ PR-38a · "Xong 2/7" theo bước hay "0/4 việc" (PR-28, PTA giữ theo bước).
 
 ## Ghi chép PTA
 - Sửa plan.md: script Python UTF-8 `newline=''`; TRƯỚC merge `git diff --cached --numstat` (đổi hàng nghìn dòng = hỏng CRLF → dừng).
