@@ -23,7 +23,7 @@ Chủ SP duyệt kế hoạch: "Còn lại ok, sửa đi và nâng cấp đi".
 - **Làm:** K1-02 → PR-15 (đổi tên "Người quá hạn" + nhãn vai) · K10-10 → PR-06 · K5-05 → PR-12 (đặt lại) · K6-04 + B5-04 → PR-25 · K3-08 → PR-20b (GĐCN KHÔNG tự vào theo dõi) · K3-11 → PR-03 (có "Dừng việc") · B1-19 → PR-16 (huỷ lần) · K4-04 → PR-18 (giữ bề rộng 08/12, rê hiện đủ chữ).
 - **B1-03: CX KHÔNG duyệt "sửa khai bậc"** → PR-05: `duyetDuocThe` (yeuCau.ts:315) bỏ CX với `sua_khai_bac`; API duyệt / từ chối trả 403; test `cxKhongDuyetSuaKhaiBac`.
 - **Không làm:** K8-06 (tự nối tên tutor gõ tay) — bỏ khỏi PR-23 · nâng cấp A6 · nâng cấp A2 (Netlify đã nén br cả JS lẫn API, PTA đo 17/12).
-- **Chờ chốt:** K7-03 ("Toàn bộ" nhỏ hơn tháng) — PR-17 KHÔNG làm K7-03 tới khi plan.md N237 ⑧ có câu chốt.
+- **K7-03: KHÔNG làm** — chủ SP 17/12 giữ "Toàn bộ" đến Chủ nhật tuần này, không thêm chữ ghi chú (plan.md N237 ⑧). PR-17 bỏ K7-03.
 
 ### Nâng cấp đã duyệt (`03-nang-cap.md` mục A) → PR
 | Nâng cấp | PR |

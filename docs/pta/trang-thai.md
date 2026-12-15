@@ -23,7 +23,7 @@ Cập nhật: 17/12 sáng — N234 XONG cả 4 PR (A #2959 · B #2970 · C #2972
 ## Session (16/12: chủ SP chuyển sang session / tài khoản mới — mọi session con ĐÃ ARCHIVE, không còn ai chạy)
 | Việc | Nhánh / PR | Trạng thái | Việc tiếp của PTA |
 |---|---|---|---|
-| Rà toàn web 16/12 | PR docs | Chờ chủ SP: duyệt thứ tự / phạm vi 26 PR + 9 câu quyết (00-tom-tat mục cuối) | Duyệt → giao đợt 1 (PR-01 P0, 03, 06, 08, 09, 12, 13; ≤ 3 check); PR-26 bảng luật PTA tự làm |
+| Rà toàn web — đợt 1 (chủ SP chốt 17/12, plan.md N237) | 7 session `ra-pr01-quyen` · `ra-pr03-viec-tay` · `ra-pr06-sau-thi` · `ra-pr08-doi-gv` · `ra-pr09-thao-tac-lo` · `ra-pr12-doi-moc` · `ra-pr13-gv-chua-lop` | Đang code; xin lượt check qua PTA (ban ngày MỘT check cả máy) | Xếp lượt check · rà PR (PR-01 `/security-review`) · ảnh → chủ SP · sau đó đợt 1b (PR-04, 05, 07) |
 | N226 PR-B, PR-C | — (#2956 đã merge) | Chưa giao | Prompt mới: dòng việc con nhanh, gỡ form `CreateTask`, chip N233 ① mọi panel |
 | Chờ chủ SP | — | 3 điểm sửa N227 · N225 đổi người chấm (`2026-12-15-n225-doi-nguoi-cham/01-thiet-ke.md`) · việc tay phần B (`2026-12-15-overhaul-viec-tay/02-thiet-ke-b-anh.md`) · phần C chưa brainstorm | — |
 
