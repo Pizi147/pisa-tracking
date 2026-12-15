@@ -1,5 +1,5 @@
 import { db } from '../db.ts';
-import { can, vaiVoiEm, type Principal } from '../permissions.ts';
+import { can, vaiPhVoiEm, type Principal } from '../permissions.ts';
 import { badRequest, forbidden, notFound } from '../util.ts';
 import { NHAN_SAU_THI, coONhapLienHe, kyThiCuaChuongTrinh, nhanHanhDongNhatKy, PERMISSIONS, STUDENT_STATUS_LABEL, tuanLich, type LuaChonSauThi } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -138,7 +138,7 @@ export function lichSuSua(p: Principal, studentId: number, q: { loai?: string; t
 
 /** PR-27 A1: trường PH trong lịch sử sửa (tên hiện) + ai xem được — cùng luật `locLienHe` (`coONhapLienHe` theo vai ở chi nhánh em). */
 export const TEN_TRUONG_PH: ReadonlySet<string> = new Set(['parent_name', 'parent_relation', 'parent_phone'].map((c) => TRUONG[c][0]));
-export const xemPhCuaEm = (p: Principal, studentId: number): boolean => coONhapLienHe(vaiVoiEm(p, studentId));
+export const xemPhCuaEm = (p: Principal, studentId: number): boolean => coONhapLienHe(vaiPhVoiEm(p, studentId));
 
 /** Cùng cờ `viewer.coTheSuaThongTin` của hồ sơ: QL / QT / GVCN lớp đang học (`student.edit`) · TVV / CX / Admin (`student.edit_info`), đúng phạm vi. GVBM → không.
  *  OV-15i1: một cổng cho mọi lịch sử của em (hồ sơ + thi thật / Bước tiếp / Gia hạn — `lichSu.ts`). */

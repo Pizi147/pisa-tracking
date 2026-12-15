@@ -157,9 +157,9 @@ import * as tuanDaySvc from '../phanTich/tuanDay.ts';
 import { khungPtGvTuThamSo } from '../../../shared/domain/index.ts';   // PR-Pb2-b: dòng riêng (Hợp đồng a↔b — không sửa import chung)
 import { O_KE_HOACH } from '../../../shared/domain/index.ts';   // MON-CT-1311: ô xếp lịch (cả L+S, R+W)
 import { locLienHe } from '../../../shared/domain/index.ts';   // PR-27 A1
-import { vaiVoiEm } from '../permissions.ts';   // PR-27 A1
+import { vaiPhVoiEm } from '../permissions.ts';   // PR-27 A1
 /** PR-27 A1: đường ghi trả HÀNG `students` — tên / quan hệ / SĐT PH theo luật xem PH (`locLienHe`). Vai đọc TRƯỚC khi ghi: chung bộ nhớ chi nhánh em với kiểm quyền, không thêm câu. */
-const voiPh = <T,>(p: Principal, id: number, lam: () => T): T => { const vai = vaiVoiEm(p, id); const r = lam(); return r && typeof r === 'object' ? locLienHe(r, vai) : r; };
+const voiPh = <T,>(p: Principal, id: number, lam: () => T): T => { const vai = vaiPhVoiEm(p, id); const r = lam(); return r && typeof r === 'object' ? locLienHe(r, vai) : r; };
 import { metricResponse, metricSet, rowsFor, PA_CHUA_CO_KET_QUA } from '../worklist/metrics.ts';
 import { NHOM_VIEC_BPXL, NHOM_VIEC_TVV, boQuaViec, demSo, gvDangXem, myWork, viecCuaNguoi, type WorkItem } from '../worklist/mywork.ts';
 import { datKhanDong, ganKhanDuoc } from '../worklist/khanDong.ts';

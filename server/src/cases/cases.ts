@@ -24,7 +24,7 @@ import { mucPaCua, maNhomHopLe, cauHinh, mondayOfDate,
   type CaseOutcome, type FollowUpOutcome, type InterventionKind,
 } from '../../../shared/domain/index.ts';
 import { HttpError, addDays, badRequest, canXacNhan, conflict, loi, chuTuDo, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
-import { boLopCu, boVaiBpxl, can, isCoreTeacherOf, khongQuyenTam, napTruocPhamVi, require_, scopeFor, vaiVoiEm, type Principal } from '../permissions.ts';
+import { boLopCu, boVaiBpxl, can, isCoreTeacherOf, khongQuyenTam, napTruocPhamVi, require_, scopeFor, vaiPhVoiEm, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { coNho, daXacNhan, datNho, nho, nhoTheoId, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { addJourney, notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
@@ -2827,7 +2827,7 @@ export function caseDetail(p: Principal, caseId: number) {
     student: student ? {
       id: student.id, code: student.student_code, name: student.full_name, status: student.status,
       /** OV-12e: Phụ huynh ở Ngăn Case chỉ đọc của TVV / CX (cùng liên hệ đầu hồ sơ — mọi vai xem hồ sơ đã thấy, OV-10b). */
-      phuHuynh: locLienHe({ parentName: student.parent_name ?? null, parentRelation: student.parent_relation ?? null, parentPhone: student.parent_phone ?? null }, vaiVoiEm(p, student.id)),   // PR-27 A1
+      phuHuynh: locLienHe({ parentName: student.parent_name ?? null, parentRelation: student.parent_relation ?? null, parentPhone: student.parent_phone ?? null }, vaiPhVoiEm(p, student.id)),   // PR-27 A1
     } : null,
     cycle,
     classId: c.class_id,
