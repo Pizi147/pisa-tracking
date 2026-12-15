@@ -12,9 +12,9 @@ import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 import { demoToday } from '../demoConfig.ts';
 import { luaChonCham, monNhomCham, noDiemKemTuan, type LuaChonCham } from './scoreDebt.ts';
 
-/** Quản lý chi nhánh của lớp đổi được (Head, GĐCN mang `manager`, QT, CX — thiết kế N225). 0 câu. */
+/** Quản lý chi nhánh của lớp đổi được (Head, GĐCN mang `manager`, QT — thiết kế N225). CX chỉ thấy tên (N52: CX không sửa học thuật — PTA 17/12). 0 câu. */
 export const quanLyDoiCham = (p: Principal, branchId: number | null): boolean =>
-  p.grants.some((g) => (g.roleKey === 'manager' || g.roleKey === 'system_admin' || g.roleKey === 'cx') && (g.branchId === null || g.branchId === branchId));
+  p.grants.some((g) => (g.roleKey === 'manager' || g.roleKey === 'system_admin') && (g.branchId === null || g.branchId === branchId));
 
 /** Người đang giữ nhóm theo lựa chọn. */
 export const nguoiGiuNhom = (lc: LuaChonCham) => (lc.theoDangDay ? lc.dangDay : lc.lucThi);

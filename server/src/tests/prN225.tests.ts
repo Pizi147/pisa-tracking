@@ -204,7 +204,7 @@ export async function runPrN225Tests(t: any) {
     }
   });
 
-  await checkAsync('⑤ ai bấm được: người thứ ba 403 · Head chi nhánh 200 (chuông người nhận + người bị chuyển) · CX theo thiết kế', async () => {
+  await checkAsync('⑤ ai bấm được: người thứ ba 403 · Head chi nhánh 200 (chuông người nhận + người bị chuyển) · CX chỉ xem 403 (N52)', async () => {
     {
       await voiMayChu(async (goi) => {
         let r = await goi(ba, body(true, o.gv));
@@ -222,7 +222,7 @@ export async function runPrN225Tests(t: any) {
         assert(r.status === 200 && nguoiO() === o.gv, 'Head đưa về GV lúc thi');
         if (cx) {
           r = await goi(cx, body(true, o.gv));
-          assert(r.status === 200, `CX chi nhánh phải 200 theo thiết kế (được ${r.status})`);
+          assert(r.status === 403, `CX chỉ xem người chấm (N52) — phải 403 (được ${r.status})`);
         }
       });
     }

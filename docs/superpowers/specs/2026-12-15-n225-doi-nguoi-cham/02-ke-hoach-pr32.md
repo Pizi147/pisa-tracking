@@ -6,9 +6,9 @@ Lịch Test, quyền nhập, sổ nghĩa vụ đi theo vì cùng hàm. Một POS
 **Spec:** `01-thiet-ke.md` (cùng thư mục). Luật: plan.md N225, N244 ②.
 
 ## Quyết định của người làm (thiết kế để mở)
-- Bảng `doi_nguoi_cham (class_id, mon, tuan, tao_boi, tao_luc)`, khoá (class_id, mon, tuan). `mon` = ô W1 / W2 gộp `writing` (W1 · W2 cùng tuần một người chấm).
+- Bảng `doi_nguoi_cham (class_id, mon, tuan, tao_boi, tao_luc)`, khoá (class_id, mon, tuan). `mon` = lớp thường gộp ô W1 / W2 thành `writing` (W1 · W2 cùng tuần một người chấm); lớp FT giữ `writing1` / `writing2` riêng (FT phân công riêng từng phần).
 - Đường: `POST /api/doi-nguoi-cham` `{ classId, kn, tuan, theoDangDay, nguoiGiu, hoanTac? }` → `{ mon }` (lựa chọn mới). `nguoiGiu` ≠ người đang giữ → 409.
-- Ai bấm: người đang giữ, hoặc grant `manager` / `system_admin` / `cx` phủ chi nhánh lớp ([XM] CX đã hỏi PTA — N52).
+- Ai bấm: người đang giữ, hoặc grant `manager` / `system_admin` phủ chi nhánh lớp. CX chỉ thấy tên (N52 — PTA trả lời [XM] 17/12, sửa `01-thiet-ke.md` #3026).
 - Không bỏ lớp khỏi `phanCongCu` của GV cũ (chỉ xem lớp tới khi bài chấm xong — như trước PR).
 - Hoàn tác: cùng POST chiều ngược, nhật ký `doi_nguoi_cham.hoan_tac`, xoá chuông chưa đọc của lần đổi (cùng `dedup_key`) thay vì gửi chuông mới.
 - Ô đã có điểm: không chuyển (POST chặn khi nhóm hết bài chưa chấm). Sổ nghĩa vụ ô đã xong: người lúc thi như cũ, trừ ô nhóm đã chuyển mà GV đang dạy nhập → GV đang dạy.
