@@ -38,6 +38,8 @@ head-bg33, gvcn-rc02 (1440 + `-dai`), 375: bpxl-nt18, gvcn-bg33, gvbm-bgm33, tvv
 | A5 BPXL · một lớp | Meta từ lớp; 3 cột; lịch có màu + chữ | KHỚP; BỎ "Xếp lịch ›" + "còn n bài cần xếp" [XM-A5] | bpxl-nt18 |
 | A6 BPXL · hai lớp | Một việc, nhóm theo lớp đích | KHỚP (máy chủ LPB-20; bản chép chưa có ca hai lớp để chụp — nhóm vẽ khi >1 lớp đích) | — |
 | A7 GVCN xem bước TVV | Mở tại chỗ, chỉ đọc | KHỚP phần chính; KHÁC: mở một HV (không cả lô 10 HV), nút về là "Quay lại việc chính" (khung Chuyển lớp) chứ không "‹ Quay lại" về Bàn giao [XM-A7] | gvcn-rc02 |
+| Chung · khối "Việc cần làm" | Câu máy điền đầu panel | GIỮ khối Mô tả / Kết quả theo thứ tự khối chủ SP 17/12 (PR-20b); mockup đổi khối đầu cho mọi việc → PR riêng [XM-VCL] | pr28-a5 |
+| A5 · mã HV dưới tên | HV2561… | KHÁC: web chưa trả mã HV trong bảng em Nhận thông tin [XM-A5] | pr28-a5 |
 | BỎ | Tuyến lô đầu panel · cột chấm Tuyến · tuyến thứ hai từng em · "○ Đang làm" xám · "Đang ở bước này" | Đã bỏ | bpxl-nt18 |
 
 ## Thao tác TRƯỚC → SAU
