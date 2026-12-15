@@ -17,6 +17,7 @@ export async function runPrRa16Tests(t: any) {
   const giao: any = await import('../worklist/giaoViec.ts');
   const cases: any = await import('../cases/cases.ts');
   const ttMod: any = await import('../yThuc/trangThai.ts');
+  const sosChaMod: any = await import('../yThuc/sosCha.ts');
   const myWorkMod: any = await import('../worklist/mywork.ts');
   const accountsMod: any = await import('../platform/accounts.ts');
   const permsMod: any = await import('../permissions.ts');
@@ -154,5 +155,18 @@ export async function runPrRa16Tests(t: any) {
     const items = (myWorkMod as any).myWork(P.coreTeacher, {}).items.filter((x: any) => x.studentId === sid);
     const nhom = items.map((x: any) => x.group).sort().join();
     assert(!items.some((x: any) => x.group === 'yt_xu_ly') && items.some((x: any) => x.group === 'yt_thuc_hien'), `việc của em: ${nhom}`);
+  }));
+
+  check('E2 (K6-12) · mô tả lập sẵn việc chính SOS: BPXL không thấy dòng Overall / Kỳ vọng (như bước Máy báo SOS), GVCN / Quản trị vẫn thấy', () => thu(() => {
+    const sosCha: any = sosChaMod; const accounts: any = accountsMod; const { loadPrincipal } = permsMod;
+    const ds = conn.prepare(`SELECT DISTINCT x.attempt_id AS id, (SELECT b.code FROM students s JOIN branches b ON b.id = s.branch_id WHERE s.id = x.student_id) AS cn
+        FROM sos_coordination_actions x WHERE x.status != 'removed' ORDER BY x.attempt_id LIMIT 40`).all() as any[];
+    const c = ds.map((r) => ({ ...r, m: sosCha.chaCuaLuot([r.id], P.admin).get(r.id) })).find((r) => r.m?.moTaTuDong && /\n- Overall/.test(r.m.moTa ?? ''));
+    assert(c, 'DB thử không có lượt SOS có mô tả lập sẵn');
+    const bpxl = loadPrincipal(accounts.createAccount(P.admin, { email: `pr16.bpxl2${accounts.EMAIL_SUFFIX}`, password: 'matkhau-pr16-bpxl2', fullName: 'PR16 BPXL 2',
+      roles: [{ role: 'scheduler', branches: [c.cn] }] }).userId as number);
+    xoaNho();
+    const m = sosCha.chaCuaLuot([c.id], bpxl).get(c.id);
+    assert(m.moTa && !/Overall|Kỳ vọng tiếp theo/.test(m.moTa) && m.moTa.split('\n')[0] === c.m.moTa.split('\n')[0], `BPXL: ${m.moTa}`);
   }));
 }

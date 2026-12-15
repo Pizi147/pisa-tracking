@@ -8,8 +8,8 @@
  *  · Mô tả: GVCN sửa (lịch sử); chưa sửa → lập sẵn (`moTaSosTuDong`: lượt · Overall / kỳ vọng · kỹ năng thiếu bao nhiêu). Mọi bước của tuyến (việc con) đọc chung.
  */
 import { db, tx } from '../db.ts';
-import { HAN_SOS_CON_NGAY, TRAN_CHU_DAI, KHOA_QUA_HAN_CHUNG, KHONG_VIEC_GVCN_SOS, addDaysIso, issueLabel, ngayTheoGioVN } from '../../../shared/domain/index.ts';
-import type { Principal } from '../permissions.ts';
+import { HAN_SOS_CON_NGAY, PERMISSIONS, TRAN_CHU_DAI, KHOA_QUA_HAN_CHUNG, KHONG_VIEC_GVCN_SOS, addDaysIso, issueLabel, ngayTheoGioVN } from '../../../shared/domain/index.ts';
+import { boVaiBpxl, can, type Principal } from '../permissions.ts';
 import type { ViecTiepNguoi } from '../cases/caseLop.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
 import { notifyLo, writeAudit } from '../platform/audit.ts';
@@ -122,6 +122,10 @@ export function tomChaSosCuaHv(studentId: number): { attemptId: number; attemptN
   return { attemptId: r.id, attemptNo: r.attempt_no, tuan: r.w ?? null, sos: r.sos ?? null, xong: tong - r.con_mo, tong, cases };
 }
 
+/** K6-12 (L14, mockup c1): mô tả LẬP SẴN với người không xem điểm / Case của em (BPXL — như bước "Máy báo SOS" ẩn Overall) bỏ dòng Overall + Kỳ vọng tiếp theo. */
+const anDiemMoTa = (p: Principal | undefined, sid: number, moTa: string | null): string | null =>
+  moTa && p && !can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { studentId: sid }) ? moTa.split('\n').filter((d) => !/^- (?:Overall|Kỳ vọng tiếp theo)\b/.test(d)).join('\n') : moTa;
+
 export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?: boolean } = {}): Map<number, ChaSos> {
   const out = new Map<number, ChaSos>();
   if (!ids.length) return out;
@@ -185,7 +189,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
     out.set(r.id, {
       attemptId: r.id, attemptNo: r.mt_so ?? null, sos: r.sos_muc ?? null, tuanThi: r.tuan_thi ?? null, sosLuc: r.sos_luc ?? null, studentId: r.sid, ten: `SOS · ${r.ten}`, phuTrach: pt ? { id: pt, ten: tenCua.get(pt) ?? null } : null,
       han: r.han_chon ?? md, hanMacDinh: md, hanChon: r.han_chon ?? null, trangThai, xongLuc: r.xong_luc ?? null, xongBoi: r.xong_ten ?? null,
-      moTa: r.mo_ta ?? tuDong.get(r.id) ?? null, moTaTuDong: r.mo_ta == null, conMo: r.con_mo, conTong: Math.max(r.con_tong ?? 0, r.con_mo), coTheSua, lichSu,
+      moTa: r.mo_ta ?? anDiemMoTa(p, r.sid, tuDong.get(r.id) ?? null), moTaTuDong: r.mo_ta == null, conMo: r.con_mo, conTong: Math.max(r.con_tong ?? 0, r.con_mo), coTheSua, lichSu,
       branchId: r.cn ?? null, theoDoi: td, macDinh: (mdCua.get(r.id) ?? []).map((x) => x.u), viecCon: JSON.parse(r.vcon ?? '[]'), ...(o.kemCase ? { cases: (JSON.parse(r.cs ?? '[]') as any[]).filter(Boolean).map(caseLuot) } : {}), quanViecCon: coTheSua && trangThai !== 'xong',
       ketQua: r.kq != null ? { noiDung: r.kq, suaBoi: r.kq_ten ?? null, suaLuc: r.kq_luc ?? null } : null,
     });
