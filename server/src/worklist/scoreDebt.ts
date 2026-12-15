@@ -80,7 +80,7 @@ function themKhoaW(m: Map<string, NguoiPc>): Map<string, NguoiPc> {
  * (`nguoiPcLuc`: ngày đổi — người mới). Nợ điểm, Công việc ("Của GV", "của tôi"), Lịch Test, quyền nhập đi qua đây.
  */
 export function nguoiGiuO(classIds: readonly number[], today: string): (classId: number, skill: string, tuan: string | null | undefined) => NguoiPc | null {
-  const f = giuVaLuaChon(classIds, today);
+  const f = nguoiVaLuaChon(classIds, today);
   return (classId, skill, tuan) => f(classId, skill, tuan).giu;
 }
 /**
@@ -89,13 +89,14 @@ export function nguoiGiuO(classIds: readonly number[], today: string): (classId:
  */
 export type LuaChonCham = { lucThi: NguoiPc; dangDay: NguoiPc; theoDangDay: boolean };
 export function luaChonCham(classIds: readonly number[], today: string): (classId: number, skill: string, tuan: string | null | undefined) => LuaChonCham | null {
-  const f = giuVaLuaChon(classIds, today);
+  const f = nguoiVaLuaChon(classIds, today);
   return (classId, skill, tuan) => f(classId, skill, tuan).lc;
 }
 /** N225: khoá môn của nhóm — lớp thường phân công MỘT môn `writing` nên ô W1 / W2 gộp `writing`; FT phân công W1 / W2 riêng (giữ nguyên). 0 câu (`bangLop`). */
 export const monNhomCham = (classId: number, skill: string): string =>
   (/^writing[12]$/.test(skill) && bangLop().get(classId)?.isFastTrack === false ? 'writing' : skill);
-function giuVaLuaChon(classIds: readonly number[], today: string): (classId: number, skill: string, tuan: string | null | undefined) => { giu: NguoiPc | null; lc: LuaChonCham | null } {
+/** N225: người giữ ô + lựa chọn đổi người chấm trong MỘT lượt tính (sổ nghĩa vụ cần cả hai). */
+export function nguoiVaLuaChon(classIds: readonly number[], today: string): (classId: number, skill: string, tuan: string | null | undefined) => { giu: NguoiPc | null; lc: LuaChonCham | null } {
   const nay = phanCongDangHieuLuc(classIds, today);
   let cu: Map<string, (DongPc & { ten: string })[]> | null = null;
   let doi: Map<number, { mon: string; tuan: string }[]> | null = null;

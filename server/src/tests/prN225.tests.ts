@@ -127,6 +127,19 @@ export async function runPrN225Tests(t: any) {
         const cv = listAttempts(loadPrincipal(uid), { classIds: [o.class_id], chiDangHoc: true, chiConO: true }).rows.reduce((s: number, r: any) => s + (r.myPendingDetail ?? []).length, 0);
         assert(cv === no, `GV ${uid}: Công việc ${cv} ≠ nợ điểm ${no}`);
       }
+      /* Sổ nghĩa vụ ô ĐÃ XONG: nhóm đã chuyển, GV đang dạy nhập → tính cho GV đang dạy; người khác nhập (vd Head) → giữ người lúc thi như cũ. */
+      const nhap = (uid: number) => {
+        conn.prepare(`DELETE FROM assessment_scores WHERE attempt_id = ? AND skill = ?`).run(o.id, kn);
+        conn.prepare(`INSERT INTO assessment_scores (attempt_id, skill, raw_score, band, entered_by, entered_at, nhap_dau_ngay) VALUES (?, ?, 30, 6.5, ?, ?, ?)`).run(o.id, kn, uid, `${TODAY}T03:00:00Z`, TODAY);
+        xoaNho();
+        return tinhBai(o.id).find((d: any) => d.kieu === kn);
+      };
+      let d = nhap(moi);
+      assert(d?.xongLuc && d?.nguoi === moi, `sổ ô đã xong (GV đang dạy nhập): phải ${moi} (được ${d?.nguoi}, xong ${d?.xongLuc})`);
+      d = nhap(head);
+      assert(d?.nguoi === o.gv, `sổ ô đã xong (người khác nhập): giữ người lúc thi ${o.gv} (được ${d?.nguoi})`);
+      conn.prepare(`DELETE FROM assessment_scores WHERE attempt_id = ? AND skill = ?`).run(o.id, kn);
+      xoaNho();
       const cuaMoi = dong(moi).flatMap((x) => x.doiCham).find((x: any) => x.kn === kn && x.tuan === o.tuan);
       assert(cuaMoi?.theoDangDay === true, 'GV mới (đang giữ) thấy lựa chọn để trả lại');
     });
