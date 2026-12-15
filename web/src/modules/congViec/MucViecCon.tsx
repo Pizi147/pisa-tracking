@@ -94,7 +94,7 @@ export const laBuocCua = (g: { loai: string; id: number }, mon?: string | null) 
   && (g.loai === 'ban_giao_mon' ? b.viec.mon === mon : b.viec.id === g.id || !!b.viec.cung?.includes(g.id));
 
 /** Loại việc mà tuyến do máy chủ dựng (panel vẽ qua `TuyenViec`) — không bao giờ thay bằng `tuyenViecDon`. */
-const LOAI_TUYEN_MAY: ReadonlySet<string> = new Set(['xu_ly', 'da_thuc_hien', 'bao_ph', 'tra_lai', 'phoi_hop']);
+const LOAI_TUYEN_MAY: ReadonlySet<string> = new Set(['xu_ly', 'da_thuc_hien', 'bao_ph', 'tra_lai', 'phoi_hop', 'meeting']);
 
 /**
  * VIỆC CON (N59; N137 bản sửa): không khối "Việc con" riêng — việc con là bước trong Tuyến (`TuyenViec`); thêm = chữ-nút "+ Việc con" phía dưới (sau Tuyến, trước Nhật ký) + mục ⋯ đầu panel, form tại chỗ.
@@ -117,7 +117,7 @@ export function MucViecCon({ g, onDoi, chaLoai, coTuyen, mon }: { g: KhoiGv; onD
   const kc = useKhungCua(g);
   const khung = coTuyen ? null : kc;
   /* N216 (N219 A4): Thi thật / Bước tiếp không có tuyến — không dựng tuyến giả "Tạo việc ✓ · Thực hiện" (Xong 1/2); có việc con thì vẫn dựng để việc con thành bước. */
-  /* K6-06 (PR-16): loại có tuyến MÁY CHỦ (Xử lý · Đã thực hiện · Trao đổi với PH · Trả lại · Phối hợp) mà lúc này máy chủ không trả tuyến (chưa sinh việc / đã xong
+  /* K6-06 (PR-16): loại có tuyến MÁY CHỦ (Xử lý · Đã thực hiện · Trao đổi với PH · Trả lại · Phối hợp · Meeting) mà lúc này máy chủ không trả tuyến (chưa sinh việc / đã xong
      đợt) → không dựng chuỗi giả "Tạo việc ✓ · Thực hiện ✓ — Xong 2/2" thay cho tuyến thật. */
   const khongTuyen = !g.tuyen && (g.loai === 'thi_that' || g.loai === 'buoc_tiep' || LOAI_TUYEN_MAY.has(g.loai)) && !g.viecCon?.length;
   const tuyen = coTuyen || khung || khongTuyen ? null : gopViecCon(g.tuyen ?? tuyenViecDon({ loai: g.loai, id: g.id, tieuDe: g.tieuDe, giaoBoi: g.giaoBoi?.ten ?? null, giaoLuc: g.giaoLuc,
