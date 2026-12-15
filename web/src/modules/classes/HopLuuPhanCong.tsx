@@ -222,7 +222,7 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
         {!c.cotMo && (boTao.has(k)
           ? <span className="ct">{t('Không tạo việc nào cho cặp này')}</span>
           : <span className="ct">{t('Bàn giao · hạn {ngay}', { ngay: ngay(hanBg, hn) })}<br />{t('BPXL nhận thông tin · hạn {ngay}', { ngay: ngay(hanChuNhat(hn), hn) })}</span>)}
-        {soGiu > 0 && <span className="ct">{t('{cu} giữ tới hết kỳ cuối, rồi chuyển sang {gv}: {n} Case.', { cu: ten(c.nguoiCu), gv: ten(c.nguoiMoi), n: soGiu })}</span>}
+        {soGiu > 0 && <span className="ct">{t('{cu} giữ tới hết kỳ cuối, rồi chuyển sang {gv}: {n} Case.', { cu: c.nguoiGiu.map(ten).join(', '), gv: ten(c.nguoiMoi), n: soGiu })}</span>}
         {soTha > 0 && <span className="ct">{t('{gv} nhận ngay, chọn Tiếp tục / Dừng hẳn: {n} Case.', { gv: ten(c.nguoiMoi), n: soTha })}</span>}
         {c.soPa > 0 && <span className="ct">{t('Luôn chuyển sang {gv}: {ds}.', { gv: ten(c.nguoiMoi), ds: t('{n} PA', { n: c.soPa }) })}</span>}
         {c.nguoiViet.loai !== 'gv-cu' && (

@@ -680,7 +680,7 @@ export function xemTruocLuu(p: Principal, body: { lop?: unknown }): XemTruocLuu 
           const soGiu = giu.length - soTha;
           return {
             ...d, nhan: d.khoa === 'gvcn' ? 'GVCN' : tenMonNgan(ct, d.khoa),
-            soCase: soGiu + soTha, soGiu, soTha, soPa: v?.paIds.length ?? 0,
+            soCase: soGiu + soTha, soGiu, soTha, nguoiGiu: [...new Set(giu.map((x) => x.u))], soPa: v?.paIds.length ?? 0,
             nguoiViet: nguoiVietBanGiao({ cuNghi: xep.get(d.nguoiCu!) === 'nghi', nguoiCu: d.nguoiCu!, gvcn, gvcnNghi: gvcn !== null && xep.get(gvcn) === 'nghi' }),
             cotMo: ((c) => (c ? { nguoiCuViec: c.nguoi_cu as number, veLai: c.nguoi_cu === d.nguoiMoi } : null))(
               cotMo.find((c) => c.class_id === classId && c.mon === d.khoa && c.nguoi_moi === d.nguoiCu)),

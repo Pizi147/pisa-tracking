@@ -115,6 +115,8 @@ export type CapXemTruoc = DoiO & { nhan: string; soCase: number; soPa: number; n
   cotMo?: { nguoiCuViec: number; veLai: boolean } | null;
   /** N140 (PR-08 B3-02), lưu "Ngay hôm nay": Case GV cũ còn kỳ cuối → giữ tới khi xong (`soGiu`); không còn gì → người nhận chọn ngay (`soTha`). soCase = soGiu + soTha. */
   soGiu: number; soTha: number;
+  /** Người đang giữ các Case đó (thường = GV cũ của ô; đổi tiếp trong ngày A → B → C thì vẫn là A). */
+  nguoiGiu: number[];
   /** PR-08 (B3-06): sửa nhầm trong ngày — người mất ô vừa nhận chính ô này hôm nay → mặc định không tạo bàn giao / báo BPXL. */
   suaNham: boolean };
 export type XemTruocLuu = { lop: { classId: number; code: string; soEm: number; cap: CapXemTruoc[] }[] };

@@ -440,8 +440,12 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
   check('A4 · PR-08: A → B rồi B → C cùng ngày: Case chờ nhận của A chuyển người nhận sang C (chuông C, gỡ chuông B)', giuaTuan(() => {
     const c = caseMoi(emX, 'listening', gA);
     paMoi(c, gA);
+    const g = caseMoi(emX, 'listening', gA);   // chưa PA → A giữ, người nhận B
     pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gB) }] });
+    const xt = pc.xemTruocLuu(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gF) }] }).lop[0].cap[0];
+    assert(xt.soCase === 2 && JSON.stringify(xt.nguoiGiu) === JSON.stringify([gA]), `hộp: người giữ là A, không phải B: ${JSON.stringify(xt)}`);
     pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gF) }] });
+    assert(chu(g) === gA && nhanCua(g)?.loai === 'cho_chuyen' && nhanCua(g)?.nguoi_moi === gF, `A vẫn giữ, người nhận C: ${JSON.stringify(nhanCua(g))}`);
     assert(chu(c) === gA && nhanCua(c)?.loai === 'cho_nhan' && nhanCua(c)?.nguoi_moi === gF, JSON.stringify(nhanCua(c)));
     assert(chuongNhan(c, gF) && !chuongNhan(c, gB), 'chuông C, không B');
   }));
