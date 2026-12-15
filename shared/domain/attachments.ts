@@ -20,3 +20,12 @@ export const ATTACHMENT_MIME_BY_EXT: Record<string, string> = {
 };
 
 export const ATTACHMENT_EXTENSIONS: readonly string[] = Object.keys(ATTACHMENT_MIME_BY_EXT);
+
+/**
+ * N244: ô chữ có hàng ảnh (`attachments.khoi`). Ảnh dán / chọn vào ô nào mang khoá ô đó → hiện ở hàng ảnh dưới ô; NULL = dòng tệp như cũ.
+ * Mỗi bản ghi chủ dùng các khoá nó có (việc: Mô tả + Kết quả; bình luận, vi phạm, PA…: một ô).
+ */
+export const KHOI_TEP = ['mo_ta', 'ket_qua', 'noi_dung'] as const;
+export type KhoiTep = (typeof KHOI_TEP)[number];
+/** Ảnh xem được trong trang (`<img>`): chỉ ảnh raster đã nhận — không SVG. */
+export const MIME_ANH_XEM: readonly string[] = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
