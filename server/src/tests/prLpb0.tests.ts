@@ -599,6 +599,18 @@ export async function runPrLpb0Tests(t: any) {
     assert(lpb.xemNhanTin(giu, mo.id).trangThai === 'mo', 'bấm lại → chưa xong');
   }));
 
+  check('LPB-26 · PTA 16/12 (PR-20b "tuyến đếm theo bước"): "Xong x/y" của tuyến lô Chuyển lớp đếm bước người dùng thấy — bước con gập trong dải (Bàn giao chung, từng môn) không tính', () => thu(() => {
+    const { nguon, dich } = dung();
+    gan(nguon, GV[1], 'listening', false);
+    xoaNho();
+    const [la] = ra(nguon, dich, [em(nguon), em(nguon)]);
+    const ty: any = tuyen.dungTuyen(P.mbManager, { loai: 'chuyen_lop_lo', khoa: String(la) });
+    xoaNho();
+    const thay = ty.buoc.filter((b: any) => !(b.cha && b.cungLuc));
+    assert(ty.buoc.some((b: any) => b.cha && b.cungLuc), 'có bước con gập (để phép kiểm có nghĩa)');
+    assert(ty.tong === thay.length && ty.xong === thay.filter((b: any) => b.trangThai === 'xong').length, `tong ${ty.tong} / thấy ${thay.length} / mọi bước ${ty.buoc.length}`);
+  }));
+
   /* ---------------------------------------------------------------- LOI-2 (RA-2711, PTA rà #2290) */
   check('L2-9 · việc Nhận thông tin lớp MB: giao cho BPXL chi nhánh khác (CP) được — N77 BPXL mọi chi nhánh (trước 400); GV chi nhánh khác vẫn 400', () => thu(() => {
     const { nguon, dich } = dung();

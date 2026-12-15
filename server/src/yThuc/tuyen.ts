@@ -128,7 +128,9 @@ const tenGop = (ten: readonly (string | null | undefined)[]): string | null => {
  * BPXL / GĐCN / CX / Head); người được giao tay → vai mặc định theo luật. Việc phối hợp tên do Quản trị đặt (`themVai`): thêm vai khi tên chưa bắt đầu bằng vai.
  * Tên đã có vai (Head duyệt, GV ghi…) giữ. Dòng danh sách Công việc giữ tên ngắn (`tenNganViec`). Phần sau " · " giữ.
  */
-const coVai = tenBuocTuyen;   // PR-28 RC08: một hàm tên bước, chung với tiêu đề panel (shared/domain/tenBuoc.ts)
+const coVai = tenBuocTuyen;
+/** PR-20b "tuyến đếm theo bước" + PTA 16/12: "Xong x/y" đếm bước người dùng THẤY — bước con trong dải cùng lúc (Bàn giao chung, từng môn: `cha` + `cungLuc`, gập dưới bước cha) không tính (cùng luật "n bước" ở KhoiTuyen). */
+const demBuoc = (ds: readonly Pick<BuocNoi, 'cha' | 'cungLuc' | 'trangThai'>[]) => { const h = ds.filter((b) => !(b.cha && b.cungLuc)); return { xong: h.filter((b) => b.trangThai === 'xong').length, tong: h.length }; };   // PR-28 RC08: một hàm tên bước, chung với tiêu đề panel (shared/domain/tenBuoc.ts)
 type VaoBuoc = Partial<BuocNoi> & Pick<BuocNoi, 'khoa' | 'ten' | 'trangThai'> & { vaiTen?: string; themVai?: boolean };
 const buoc = ({ vaiTen, themVai, ...b }: VaoBuoc): BuocNoi =>
   ({ chiTiet: null, nguoi: null, ngay: null, han: null, cha: null, cungLuc: false, viec: null, ids: [], lam: [], nd: null, ...b, ten: coVai(b.ten, vaiTen, themVai) });
@@ -873,7 +875,7 @@ function xuat(p: Principal, t: TuyenNoi): Tuyen {
   return {
     loai: t.loai, khoa: t.khoa, tieuDe: t.tieuDe, em: t.em, lop: t.lop ?? null, phuTrachChinh: t.chinh?.ten ?? null, chiXem: t.chiXem, buoc: buocRa,
     ...(t.lanTruoc && xemEm ? { lanTruoc: t.lanTruoc } : {}),   // TUYEN-3: lần xử lý trước — người xem được Ý thức em (Head, GVCN…)
-    xong: t.buoc.filter((b) => b.trangThai === 'xong').length, tong: t.buoc.length, soDang: dang.length,
+    ...demBuoc(t.buoc), soDang: dang.length,
     dangO: dau ? { ten: tenB(dau), nguoi: dau.nguoi, han: dau.han, viec: viecMo(dau), laToi: dau.ids.includes(p.userId),
       ...(buocRa[t.buoc.indexOf(dau)]?.khongQuyen ? { khongQuyen: true } : {}) } : dang.length ? { ten: `${dang.length} bước cùng lúc`, nguoi: null, han: null } : null,
     ketThuc, ketThucLuc: ketThuc ? t.buoc.map((b) => b.ngay).filter((x): x is string => !!x).sort().at(-1) ?? null : null,
@@ -1025,7 +1027,7 @@ export function demBuocSos(ids: readonly number[]): Map<number, { xong: number; 
   if (!ids.length) return new Map();   // người không có dòng SOS: 0 câu
   /* Chỉ đếm bước, không hỏi quyền theo em → không nạp phạm vi (`nap` false): /my-work nạp phạm vi mọi dòng sau đó một lần (TV2). */
   return new Map(dungLo([...new Set(ids)].map((id) => ({ loai: 'phoi_hop' as const, khoa: String(id) })), true, false)
-    .map((t) => [Number(t.khoa), { xong: t.buoc.filter((b) => b.trangThai === 'xong').length, tong: t.buoc.length }]));
+    .map((t) => [Number(t.khoa), demBuoc(t.buoc)]));
 }
 
 /* ---------------------------------------------------------------- tìm tuyến của một việc (đường panel thêm trường `tuyen`) */
