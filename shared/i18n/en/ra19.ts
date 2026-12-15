@@ -7,4 +7,5 @@ export const EN_RA19 = {
   'Nháp: {n}/4 tiêu chí': 'Draft: {n}/4 criteria',
   'Còn ô điểm đang gõ — rời đi sẽ mất.': 'A score is still being typed — leaving will lose it.',
   '{phamVi}: đã lưu {n} bài · còn {m} bài khác của bạn ở lớp này': '{phamVi}: {n} saved · {m} more of yours in this class',
+  'Lớp ngoài phạm vi của bạn': 'Class outside your access',
 } satisfies Record<string, Dich>;

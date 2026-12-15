@@ -392,7 +392,8 @@ export function LichTestTab() {
               {/* GD-11a (⑦ A4, R7.5): một tên "Lớp: X ✕" — cùng dáng chip bỏ lọc ở Kế hoạch Test. */}
               <button type="button" onClick={() => datThamSo({ classId: null, kn: null })} aria-label={t('Bỏ lọc lớp')}
                 className="nut-loc nut-loc-dang">
-                {t('Lớp: {ma}', { ma: data.lopDangLoc?.code ?? `#${urlClassId}` })} <span aria-hidden>✕</span>
+                {/* K5-08: lớp ngoài phạm vi (máy chủ không trả mã) — nói thẳng, không lộ id thô "#86". */}
+                {data.lopDangLoc ? t('Lớp: {ma}', { ma: data.lopDangLoc.code }) : t('Lớp ngoài phạm vi của bạn')} <span aria-hidden>✕</span>
               </button>
             </div>
           )}
@@ -446,7 +447,7 @@ export function LichTestTab() {
         ? <span className="inline-flex shrink-0" data-hd={session?.nav?.students ? 'test-lich-thi-that' : undefined}>{nutBaCham}</span> : nutXuat, choNut)}
       {moXuat && data.tuan && (
         <NganXuatTest dau="diem" lich={{ branchId, classIds: [] }} onDong={() => setMoXuat(false)}
-          diem={{ khung: loai ?? 'ft', chiNhanh: branchId, lop: urlClassId ? { id: urlClassId, ma: data.lopDangLoc?.code ?? `#${urlClassId}` } : null, tvv: data.tvv?.ds?.find((v) => v.id === data.tvv?.dang) ?? null,
+          diem={{ khung: loai ?? 'ft', chiNhanh: branchId, lop: data.lopDangLoc ? { id: data.lopDangLoc.id, ma: data.lopDangLoc.code } : null, tvv: data.tvv?.ds?.find((v) => v.id === data.tvv?.dang) ?? null,
             thoiGianMacDinh: { kieu: 'tuan', tu: data.tuan.weekStart, den: data.tuan.weekStart } }}   /* SL1 (V3B-07 #6): đúng tuần đang xem, không từ đầu tháng */ />
       )}
     </div>
