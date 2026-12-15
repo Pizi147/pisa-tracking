@@ -76,7 +76,8 @@ export function gocNhinTuThamSo(params: { get(key: string): string | null }): Ke
  * OV-15e (C29): `kieu`/`tu`/`den` là bộ chọn thời gian CHUNG — giữ khi đổi tab; `thang` cũ của GV đã đổi sang `kieu=thang`.
  */
 export function thamSoXoaKhiDoiGoc(goc: GocNhin, _tuGoc?: GocNhin): readonly string[] {
-  return goc === 'tong-hop' ? ['hang-doi', 'tinh-hinh', 'ky-nang'] : ['hang-doi', 'tinh-hinh', 'ky-nang', 'gv'];   // `gv` = lọc khối PA của SOS
+  /* K7-16 / K7-17: `mo-hang` (hàng mở của SOS) và bộ lọc Bảng vận hành (`vai`/`tim`/`chon`/`xep`) chỉ thuộc tab của nó — rời tab thì dọn. */
+  return [...['hang-doi', 'tinh-hinh', 'ky-nang'], ...(goc === 'tong-hop' ? [] : ['gv', 'mo-hang']), ...(goc === 'van-hanh' ? [] : ['vai', 'tim', 'chon', 'xep'])];   // `gv` = lọc khối PA của SOS
 }
 
 // ------------------------------------------------------------------ khoảng thời gian (Q5)

@@ -8,8 +8,7 @@ import { classScopeSql, scopeFor, type Principal } from '../permissions.ts';
  * `yThucPhanTich`) không mỗi nơi tự viết lại một phiên bản hơi khác.
  *
  * - Không có `analysis.view` (giáo viên) → 403.
- * - Quản lý hỏi một chi nhánh / một lớp NGOÀI phạm vi của mình → 403 (khác `tongHop.ts` cũ vốn trả rỗng —
- *   phép kiểm Pb đang đòi hành vi đó nên `tongHop.ts` không đổi).
+ * - Quản lý hỏi một chi nhánh / một lớp NGOÀI phạm vi của mình → 403 (cả `tongHop.ts` — K7-10, PR-17).
  */
 export function phamViPhanTich(p: Principal, branchId: number | null, classId: number | null) {
   const scope = scopeFor(p, PERMISSIONS.ANALYSIS_VIEW);

@@ -37,9 +37,9 @@ const KHONG_PHAN_CONG = t('Bạn không được phân công kỹ năng này');
 
 type Chung = { onReload: () => void; kn?: string | null; hv?: number | null; onHet?: OnHet };
 
-export function MotKyNang(p: Chung & ({ mode: 'ielts_band'; data: FtSheet; hangMo?: HangMo[]; tuanDangXem?: string | null } | { mode: 'ratio'; data: ThuongSheet; anNutTao?: boolean; tuanDangXem?: string | null })) {
+export function MotKyNang(p: Chung & ({ mode: 'ielts_band'; data: FtSheet; hangMo?: HangMo[]; tuanDangXem?: string | null; conNgoai?: number } | { mode: 'ratio'; data: ThuongSheet; anNutTao?: boolean; tuanDangXem?: string | null })) {
   return p.mode === 'ielts_band'
-    ? <MotKyNangFt data={p.data} onReload={p.onReload} kn={p.kn ?? null} hv={p.hv ?? null} hangMo={p.hangMo ?? []} tuanDangXem={p.tuanDangXem ?? null} onHet={p.onHet} />
+    ? <MotKyNangFt data={p.data} onReload={p.onReload} kn={p.kn ?? null} hv={p.hv ?? null} hangMo={p.hangMo ?? []} tuanDangXem={p.tuanDangXem ?? null} onHet={p.onHet} conNgoai={p.conNgoai ?? 0} />
     : <MotKyNangThuong data={p.data} onReload={p.onReload} kn={p.kn ?? null} hv={p.hv ?? null} anNutTao={p.anNutTao} tuanDangXem={p.tuanDangXem ?? null} />;
 }
 
@@ -156,8 +156,10 @@ const oCua = (r: FtSheet['rows'][number], k: string): Cell | undefined => r.cell
 /** Ô tính vào "{đã nhập}/{tổng}" của chip: kỹ năng bắt buộc, không huỷ, không vắng chờ xếp lại. "-" tính là đã nhập. */
 const tinhFt = (c: Cell | undefined): c is Cell => !!c && c.required && c.progress !== 'cancelled' && c.progress !== 'absent';
 
-function MotKyNangFt({ data, onReload, kn, hv, hangMo, tuanDangXem, onHet }: {
+function MotKyNangFt({ data, onReload, kn, hv, hangMo, tuanDangXem, onHet, conNgoai }: {
   data: FtSheet; onReload: () => void; kn: string | null; hv: number | null; hangMo: HangMo[]; tuanDangXem: string | null; onHet?: OnHet;
+  /** K5-06: như `LuoiFT` — bài còn thiếu của người xem ở các em bị lọc ra (màn hẹp). */
+  conNgoai: number;
 }) {
   const minh = useMemo(() => new Set(data.editableSkills), [data.editableSkills]);
   const dsKn = useMemo(
@@ -178,7 +180,7 @@ function MotKyNangFt({ data, onReload, kn, hv, hangMo, tuanDangXem, onHet }: {
   const [gvCot, setGvCot] = useGvChamCot(data.classId, dot, data.gvChamCot);
   const thaoO = useThaoTacO(data, onReload);
 
-  if (data.rows.length === 0 || !chon) return <LuoiFT data={data} onReload={onReload} kn={kn} hv={hv} hangMo={hangMo} onHet={onHet} />;
+  if (data.rows.length === 0 || !chon) return <LuoiFT data={data} onReload={onReload} kn={kn} hv={hv} hangMo={hangMo} onHet={onHet} conNgoai={conNgoai} />;
 
   const chips = dsKn.map((k) => {
     const cs = data.rows.filter((r) => !r.ngungHoc).map((r) => oCua(r, k)).filter(tinhFt).filter((c) => !khac(c));   // OV-1d: em đã Kết thúc học / Lưu trữ không tính
@@ -206,7 +208,7 @@ function MotKyNangFt({ data, onReload, kn, hv, hangMo, tuanDangXem, onHet }: {
   const cellMo = rowMo && oCua(rowMo, chon);
   const hop: PhienO = {
     nhanTiep: keMo && tenKe ? (keMo.kyNang !== chon ? `${skillLabel(keMo.kyNang)} · ${tenKe}` : tenKe) : null,
-    ketThuc: phien.het ? { phamVi: `${data.classCode} · ${tuanXem ? tuanLich(tuanXem) : tenDotFt(data)}`, daLuu: phien.soDaLuu(), nut: onHet?.() ?? null } : null,
+    ketThuc: phien.het ? { phamVi: `${data.classCode} · ${tuanXem ? tuanLich(tuanXem) : tenDotFt(data)}`, daLuu: phien.soDaLuu(), conNgoai, nut: onHet?.() ?? null } : null,
     thaoTac: rowMo && cellMo ? thaoO.cua(rowMo, cellMo) : undefined,
   };
 

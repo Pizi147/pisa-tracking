@@ -18,7 +18,7 @@ import {
 import { moiKhoaGui } from '@shared/domain/khoaGui.ts';
 import { dich as dichMay, t } from '@shared/i18n/index.ts';
 import { useLuoiNhieuLop } from './luoiNhieuLop.ts';
-import type { DanhSachLop, HangFT, LopKH } from './kieu.ts';
+import type { DanhSachLop, HangFT, LopDaChon, LopKH } from './kieu.ts';
 import { TuanNho, resolveTuan, type Tuan } from './TuanNho.tsx';
 import { XepTheoHocVien } from './XepTheoHocVien.tsx';
 
@@ -58,6 +58,13 @@ type NganProps = {
 export function NganXepLichMt(props: NganProps) {
   const [tab, setTab] = useState<'tuan' | 'hv'>('tuan');
   const coHv = props.lopDs.some((l) => l.loai === 'ft' && !l.chiXem);
+  /* K5-14: lớp đã chọn giữ khi đổi "Xếp theo tuần" ↔ "Xếp theo học viên" (không chọn lại). Mở ra 0 lớp; chọn sẵn khi trang đang mở một lớp
+     (`?classId=`) hoặc khung chỉ có 1 lớp FT. */
+  const chon = useState<number[]>(() => {
+    const lopFT = props.lopDs.filter((l) => l.loai === 'ft');
+    const dau = props.lopMoSan ?? (lopFT.length === 1 ? lopFT[0].id : undefined);
+    return dau ? [dau] : [];
+  });
   const tabs = (
     <div>
       <KhungXepLich value="ft" onChange={props.onDoiKhung} coFt coThuong={props.coThuong} />
@@ -70,11 +77,11 @@ export function NganXepLichMt(props: NganProps) {
     </div>
   );
   return tab === 'hv' && coHv
-    ? <XepTheoHocVien lopDs={props.lopDs} lopMoSan={props.lopMoSan} tabs={tabs} onClose={props.onClose} onDone={props.onDone} />
-    : <XepTheoTuan {...props} tabs={tabs} />;
+    ? <XepTheoHocVien lopDs={props.lopDs} chon={chon} tabs={tabs} onClose={props.onClose} onDone={props.onDone} />
+    : <XepTheoTuan {...props} chon={chon} tabs={tabs} />;
 }
 
-function XepTheoTuan({ chiNhanhDau, lopDs, lopMoSan, onClose, onDone, tabs }: NganProps & { tabs: ReactNode }) {
+function XepTheoTuan({ chiNhanhDau, lopDs, onClose, onDone, tabs, chon }: NganProps & { tabs: ReactNode; chon: LopDaChon }) {
   const toast = useToast();
   const homNay = useNgayNghiepVu().homNay || null;
   /* Chi nhánh (QL một chi nhánh thì `BranchFilter` tự ẩn): danh sách lớp để "+ lớp" tải lại theo chi nhánh; lớp đã chọn giữ nguyên. */
@@ -82,11 +89,7 @@ function XepTheoTuan({ chiNhanhDau, lopDs, lopMoSan, onClose, onDone, tabs }: Ng
   const dsLop = useApi<DanhSachLop>(branchId ? `/ke-hoach-test/lop?branchId=${branchId}` : null);
   const lopFT = useMemo(() => lopDs.filter((l) => l.loai === 'ft'), [lopDs]);
   const lopTheoChiNhanh = useMemo(() => (branchId ? (dsLop.data?.lop ?? []).filter((l) => l.loai === 'ft') : lopFT), [lopFT, branchId, dsLop.data]);
-  const [lopChon, setLopChon] = useState<number[]>(() => {
-    /* Mở ra với 0 lớp; chỉ chọn sẵn khi trang đang mở một lớp (`?classId=`) hoặc khung chỉ có 1 lớp. */
-    const dau = lopMoSan ?? (lopFT.length === 1 ? lopFT[0].id : undefined);
-    return dau ? [dau] : [];
-  });
+  const [lopChon, setLopChon] = chon;
   const [tim, setTim] = useState('');
 
   /* Lưới từng lớp đã chọn — N201: một GET lô `/ke-hoach-test/ft?lop=` (cùng `luoiFT` từng lớp như route lẻ Q4). */

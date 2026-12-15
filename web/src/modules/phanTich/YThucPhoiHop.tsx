@@ -8,6 +8,7 @@ import { TheDong, useDienThoai } from '../../ui/TheDong.tsx';
 import { PhanTrang, usePhanTrang } from '../../ui/PhanTrang.tsx';
 import { DINH_TRAI, DaiChiSo, DauThe, MAU_SO_VOI_TRUOC, NutXemToanBo, NutXuat, RongDau, SoO as OSo, VaoHangLoc, thamSoLoc, type PhamViPhanTich } from './dungChung.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
+import { tenTepXuat } from './xuatV2.ts';
 import {
   COT_XUAT_HV_CAN_CHU_Y, KHOA_LOAI_XU_LY, nhanKhoang, duongHoSoHocVien, nhanLoaiXuLy, nhanSoVoiTruoc, ngay, coViPhamLop,
   type DongHvCanChuY, type DongLopViPham, type YThucPhanTichKetQua, bacDu, bacNgan } from '@shared/domain/index.ts';
@@ -31,7 +32,7 @@ function SoCuon({ n, den, nhan }: { n: number; den: string; nhan: string }) {
   );
 }
 
-export function YThucPhoiHop(props: PhamViPhanTich) {
+export function YThucPhoiHop(props: PhamViPhanTich & { tenLop: string | null }) {
   const demoDate = useNgayNghiepVu().homNay || null;
   const dienThoai = useDienThoai();
   const query = thamSoLoc(props);
@@ -47,10 +48,9 @@ export function YThucPhoiHop(props: PhamViPhanTich) {
   }, [data]);
   const doiMo = (khoa: string) => setMo((cu) => { const n = new Set(cu); if (n.has(khoa)) n.delete(khoa); else n.add(khoa); return n; });
 
-  const classes = useApi<any[]>(`/ref/classes${props.branchId ? `?branchId=${props.branchId}` : ''}`, [props.branchId]);
   const branches = useApi<any[]>('/ref/branches');
   const tenChiNhanh = props.branchId ? branches.data?.find((b) => b.id === props.branchId)?.name ?? null : null;
-  const tenLop = props.classId ? classes.data?.find((c) => c.id === props.classId)?.code ?? null : null;
+  const tenLop = props.tenLop;   // K7-06: trang đã nạp `/ref/classes`
 
   async function xuatExcel() {
     if (!data || !demoDate) return;
@@ -80,7 +80,7 @@ export function YThucPhoiHop(props: PhamViPhanTich) {
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(hv), t('HV cần chú ý'));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(lop), t('Lớp nhiều vi phạm'));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(pa), t('Xử lý theo loại'));
-    XLSX.writeFile(wb, `y-thuc-${ngay(demoDate).split('/').join('-')}.xlsx`);
+    XLSX.writeFile(wb, tenTepXuat({ bao: t('Ý thức'), cn: tenChiNhanh, ct: null, khoang: props.khoang, homNay: demoDate }));   // K7-19: cùng mẫu tên tệp 5 tab kia
   }
 
   const soVoi = (x: Pick<DongLopViPham, 'soVoiTruoc'>) => {

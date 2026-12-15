@@ -42,7 +42,7 @@ const TEN_VAI: Record<string, string> = {
 
 /**
  * N141 (chủ SP 06/12 + 07/12): ai được chọn xem việc của ai — luật theo VAI THẬT của grant (không theo quyền gộp):
- * Quản trị: mọi nhân sự (GV · TVV · BPXL · Quản lý) trong phạm vi grant · Head: GV chi nhánh · GĐCN: GV + Head chi nhánh (XM-4) ·
+ * Quản trị: mọi nhân sự (GV · TVV · BPXL · Quản lý) trong phạm vi grant · Head / GĐCN: mọi nhân sự chi nhánh (A11, PR-20a; trước: GV / GV + Head) ·
  * Lead TVV: TVV chi nhánh mình (đội) · Lead BPXL (BPXL không chi nhánh): mọi BPXL. CX / Admin không có luật ở đây (giữ đường cũ `phamViHoSoGv`).
  */
 function luatChon(p: Principal): { vai: ReadonlySet<string>; cn: number | null }[] {
@@ -50,8 +50,8 @@ function luatChon(p: Principal): { vai: ReadonlySet<string>; cn: number | null }
   for (const g of p.grants) {
     const vai = g.vaiThat ?? g.roleKey;
     if (vai === 'system_admin') out.push({ vai: new Set(Object.keys(LOAI_VAI)), cn: g.branchId });
-    else if (vai === 'manager') out.push({ vai: new Set(['teacher']), cn: g.branchId });
-    else if (vai === 'branch_director') out.push({ vai: new Set(['teacher', 'manager']), cn: g.branchId });
+    /* A11 (PR-20a, 03-nang-cap mục 11): Head / GĐCN chọn MỌI vai nhân sự trong chi nhánh (như Quản trị) — việc Vận hành của TVV / BPXL / Admin lọc được theo người. */
+    else if (vai === 'manager' || vai === 'branch_director') out.push({ vai: new Set(Object.keys(LOAI_VAI)), cn: g.branchId });
     else if (vai === 'lead_consultant' && g.branchId !== null) out.push({ vai: new Set(['consultant']), cn: g.branchId });
     else if (vai === 'scheduler' && g.branchId === null) out.push({ vai: new Set(['scheduler']), cn: null });
   }

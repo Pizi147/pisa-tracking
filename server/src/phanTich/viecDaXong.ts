@@ -24,7 +24,7 @@ import { LA_CASE_MT, LA_CASE_SOS } from '../cases/sosState.ts';
 import { COT_SAU_THI, NGAY_CO_KQ } from '../loTrinh/cotSauThi.ts';
 import { tuNgayKhaiBac } from '../worklist/mywork.ts';
 import { nguoiGiuMiniTest } from '../normal/cuoiKhoa.ts';
-import { HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, hanThemPa, INTERVENTION_KIND_LABEL, kyHieuKyNang, laMeetingCx, nhanDotNgan, laViecTvvBaoPh, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
+import { HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, hanThemPa, INTERVENTION_KIND_LABEL, kyHieuKyNang, skillShort, laMeetingCx, nhanDotNgan, laViecTvvBaoPh, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { gomBaiNhapDiem, sauCham, type BaiChuaCham } from '../worklist/mywork.ts';
 import { viecTayXongCuaToi } from '../worklist/giaoViec.ts';
@@ -176,7 +176,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
       WHERE l.branch_id ${CN_IN} AND g.trang_thai = 'xong' AND COALESCE(g.han_chon, g.han) BETWEEN ? AND ?`,
   ).all(json, c.tu, c.cuoi, json, c.tu, c.cuoi, json, c.tu, c.cuoi) as any[]) {
     them({ ...lopCua(r), hv: null, ten: null, owner: r.owner, han: r.han, xong: ngayTheoGioVN(r.xong) },
-      { key: `ban-giao-xong:${r.loai}:${r.id}${r.mon ? `:${r.mon}` : ''}`, group: 'ban_giao', tieuDe: 'Bàn giao', href: `/hoc-vien/lop/${r.lop}`, lenhId: r.lenh ?? null, neoLo: r.neo ?? null });
+      { key: `ban-giao-xong:${r.loai}:${r.id}${r.mon ? `:${r.mon}` : ''}`, group: 'ban_giao', tieuDe: r.loai === 'gvbm' && r.mon ? `Bàn giao môn ${skillShort(r.mon)}` : r.loai === 'gv' ? 'Bàn giao đổi GV' : 'Bàn giao', href: `/hoc-vien/lop/${r.lop}`, lenhId: r.lenh ?? null, neoLo: r.neo ?? null });
   }
 
   /* 6. Xử lý vi phạm bắt buộc (GVCN lớp lúc ghi, theo phân công lúc hạn) — một lần phản hồi (em × ngày phản hồi) một việc, hạn sớm nhất. */

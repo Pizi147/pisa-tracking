@@ -130,7 +130,7 @@ const ThanhGv = ({ conCho, phai, className }: { conCho: string; phai: ReactNode;
   </div>
 );
 
-export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuanDangXem = null, hangMo = [], chiCot = null, anKetQua = false, sEx, the = false, onHet, gvCham, hienTuan = false, conCho = '' }: {
+export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuanDangXem = null, hangMo = [], chiCot = null, anKetQua = false, sEx, the = false, onHet, gvCham, hienTuan = false, conCho = '', conNgoai = 0 }: {
   data: FtSheet; onReload: () => void; kn?: string | null; hv?: number | null;
   /** S-CHEO-CN: lưới nhiều tuần (panel Chấm Speaking) — tuần thi dưới tên em cả khi không vắng (`DongVang`). */
   hienTuan?: boolean;
@@ -151,6 +151,8 @@ export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuan
   onHet?: OnHet;
   /** GD-2 (V6 K3): GV chấm do nơi gọi giữ (ô "GV chấm" ở đầu ngăn lớp của panel Chấm Speaking) — lưới không vẽ nút "GV chấm S" của mình. */
   gvCham?: NguoiChon | null;
+  /** K5-06: lưới đang lọc vài em (khối Quá hạn chấm) — số bài còn thiếu của người xem ở các em bị lọc ra: > 0 thì hộp không báo "Đã xong phần của bạn". */
+  conNgoai?: number;
 }) {
   /* Hộp đang mở: lượt × kỹ năng. */
   const [mo, setMo] = useState<{ aid: number; s: string } | null>(null);
@@ -270,7 +272,7 @@ export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuan
   const cellMo = mo ? rowMo?.cells.find((c) => c.skill === mo.s) : undefined;
   const hop: PhienO = {
     nhanTiep: keMo && tenKe ? (keMo.kyNang !== mo?.s ? `${skillLabel(keMo.kyNang)} · ${tenKe}` : tenKe) : null,
-    ketThuc: phien.het ? { phamVi: `${data.classCode} · ${tuanXem ? tuanLich(tuanXem) : tenDotFt(data)}`, daLuu: phien.soDaLuu(), nut: onHet?.() ?? null } : null,
+    ketThuc: phien.het ? { phamVi: `${data.classCode} · ${tuanXem ? tuanLich(tuanXem) : tenDotFt(data)}`, daLuu: phien.soDaLuu(), conNgoai, nut: onHet?.() ?? null } : null,
     thaoTac: rowMo && cellMo ? thaoO.cua(rowMo, cellMo) : undefined,
   };
 

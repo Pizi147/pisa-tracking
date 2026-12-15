@@ -107,3 +107,6 @@ export function chuTinhTrang(kn: KnO, ct: string | null = null): string {
   if (g.xong) return g.tuanXong ? `Xong · ${tuanLich(g.tuanXong)}` : 'Xong';
   return g.chip.map((c) => `${c.kyNang.map((k) => tenMonNgan(ct, k)).join(' ')} · ${c.tuan ? tuanLich(c.tuan) : 'chưa xếp'}`).join(' · ');
 }
+
+/** K5-14: lớp đã chọn của ngăn Xếp nhiều MT — một state, hai tab (theo tuần / theo học viên) dùng chung. */
+export type LopDaChon = [number[], import('react').Dispatch<import('react').SetStateAction<number[]>>];

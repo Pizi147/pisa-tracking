@@ -30,7 +30,7 @@ export async function runPrBangVanHanhTests(t: YThucTestKit) {
   /** Tính lại bằng `trangThai` từ chính các dòng sổ (một dòng một lần) — tổng theo người (cộng mọi vai). */
   const tinhTay = (cns: number[], tu: string, den: string) => {
     const rows = conn.prepare(`SELECT * FROM nghia_vu WHERE khong_tinh IS NULL AND chi_nhanh IN (SELECT value FROM json_each(?))
-        AND (han BETWEEN ? AND ? OR (xong_luc IS NULL AND han < ?))`).all(JSON.stringify(cns), tu, den, homNay) as any[];
+        AND (han BETWEEN ? AND ? OR (xong_luc IS NULL AND han < MIN(?, ?)))`).all(JSON.stringify(cns), tu, den, homNay, tu) as any[];   // K7-02: nợ cũ = hạn trước khung
     const out = new Map<number | null, { dung: number; muon: number; chua: number; quaHan: number }>();
     for (const r of rows) {
       const tt = dem.trangThai({ han: r.han, hanGoc: r.han_goc, tuan: r.tuan, xongLuc: r.xong_luc }, homNay);

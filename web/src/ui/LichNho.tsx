@@ -57,7 +57,9 @@ export function LichNho({ kieu, value, homNay, luat, neo, onChon, onDong, goNgay
   /* Ô khởi đầu: ngày đang chọn (tháng → ngày 1 của tháng đó), không có thì hôm nay. */
   const goc = value && NGAY.test(value) ? value : value && THANG.test(value) ? `${value}-01` : homNay;
   const [tro, setTro] = useState(goc);
-  const [xem, setXem] = useState(() => ({ nam: Number(goc.slice(0, 4)), thang: Number(goc.slice(5, 7)) }));
+  /* K7-14: kiểu tuần mở đúng tháng chứa tuần đang chọn (tháng của thứ Năm — `owningMonthOf`), không theo ngày Thứ Hai (W1 DEC = 30/11 → Tháng 12). */
+  const [xem, setXem] = useState(() => (kieu === 'tuan' && NGAY.test(goc) ? (({ year, month }) => ({ nam: year, thang: month }))(owningMonthOf(mondayOfDate(goc)))
+    : { nam: Number(goc.slice(0, 4)), thang: Number(goc.slice(5, 7)) }));
   const [text, setText] = useState('');
   const [loiGo, setLoiGo] = useState<string | null>(null);
   const khung = useRef<HTMLDivElement>(null);

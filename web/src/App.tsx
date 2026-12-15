@@ -2,7 +2,7 @@ import { Component, Suspense, useEffect, useLayoutEffect, useRef, useState, type
 import { flushSync } from 'react-dom';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useSession } from './lib/session.tsx';
-import { DemYeuCauCtx, ViecCuaToiCtx, useDuongViecCuaToi, type SoViecCuaToi } from './lib/viecCuaToi.ts';
+import { DemYeuCauCtx, ViecCuaToiCtx, useDuongViecCuaToi, useViecSauLam, type SoViecCuaToi } from './lib/viecCuaToi.ts';
 import { MOI_MY_WORK_MS, dangGanDuong, henTaiLaiKhiCu, onHetPhien, onLoiTaiLai, taiTruocKem, thuLaiNen, useApi } from './lib/useApi.ts';
 import { duongTongQuanV5, vaiTongQuan } from './modules/worklist/duongTongQuan.ts';
 import { useChiNhanhMacDinh } from './ui/chiNhanhMacDinh.ts';
@@ -371,7 +371,9 @@ export default function App() {
   const viecGv = useApi<{ summary: SoViecCuaToi; tinMoi?: TinMoi } & ViecChuong>(duongViec, [lanViec], { chiNghe: true }).data;
   /* Bản mới đã về (của badge hay của trang) → hết cũ, bỏ hẹn 60 s, mốc 60 s tính lại từ đây. */
   useEffect(() => { henViec.coBan(); }, [viecGv, henViec]);
-  const gv = viecGv ? { n: viecGv.summary?.canLamNgay ?? 0, quaHan: viecGv.summary?.viecQuaHan ?? 0 } : null;
+  /* K2-14 (PR-20a): việc vừa làm trong panel trừ ngay tại máy (cùng `demDongViec` như máy chủ `demSo`) — badge · Nhắc việc · ô Việc của tôi một số, không GET lại. */
+  const sauLam = useViecSauLam(viecGv as { summary: SoViecCuaToi; dong?: WorkItem[] } | undefined);
+  const gv = viecGv ? { n: sauLam.summary?.canLamNgay ?? 0, quaHan: sauLam.summary?.viecQuaHan ?? 0 } : null;
   const so: SoBadge = gv?.n ? { n: gv.n, quaHan: gv.quaHan > 0, sr: t('{n} việc cần làm ngay', { n: gv.n }) + (gv.quaHan ? t(', {n} quá hạn', { n: gv.quaHan }) : '') } : null;
 
   const daDangNhap = !!session?.authenticated;
@@ -401,7 +403,7 @@ export default function App() {
 
   return (
     /* XM 3 (rà 11/11): số Việc của tôi của badge — ô Tổng quan đọc chung (`useSoViecCuaToi`), không GET thêm. */
-    <ViecCuaToiCtx.Provider value={viecGv?.summary ?? null}><DemYeuCauCtx.Provider value={dem ?? null}>
+    <ViecCuaToiCtx.Provider value={sauLam.summary}><DemYeuCauCtx.Provider value={dem ?? null}>
     <div className="h-full flex flex-col">
       <a href="#noi-dung" onClick={(e) => { e.preventDefault(); document.getElementById('noi-dung')?.focus(); }}
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[110] btn btn-sm">{t('Bỏ qua tới nội dung')}</a>
@@ -501,7 +503,7 @@ export default function App() {
       {/* Điện thoại: thanh dưới 4 nút (G-11). z-30 — dưới menu tài khoản/thông báo ở đầu trang (z-40), Drawer/Modal (z-50),
           menu ⋯ của dòng (z-[60]) và Toast (z-[100]). */}
       <KhoanhPhanTu />
-      {coNhacViec && mangYen && <Suspense fallback={null}><NhacViec dong={viecGv?.dong as WorkItem[] | undefined} tinMoi={viecGv?.tinMoi} dem={dem} /></Suspense>}
+      {coNhacViec && mangYen && <Suspense fallback={null}><NhacViec dong={sauLam.dong as WorkItem[] | undefined} tinMoi={viecGv?.tinMoi} dem={dem} /></Suspense>}
       {/* KHUNG-LOI (A1-05): ≤ 5 nút — QL / QT: 4 + "Thêm" (Phân tích, Tutor); Head tutor: Tổng quan · Tutor (2 nút). */}
       {duoi.hien.length > 0 && (
         <nav data-thanh-duoi aria-label={t('Điều hướng chính')} className="md:hidden fixed bottom-0 inset-x-0 z-30 flex border-t bg-[color:var(--surface)] print:hidden"

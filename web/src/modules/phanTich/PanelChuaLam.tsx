@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { addDaysIso, duongHoSoGv, ngay, TAB_VIEC_HAN, TAB_VIEC_HAN_LABEL, type DongViecHan, soTenViet } from '@shared/domain/index.ts';
+import { addDaysIso, duongHoSoGv, ngay, TAB_VIEC_HAN, TAB_VIEC_HAN_LABEL, type DongViecGon, soTenViet } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
@@ -17,7 +17,7 @@ import { LOP_MUC_HAN } from '../../ui/Nhan.tsx';
  * nhóm cuối "S chéo chung · chưa ai nhận" không vào tỉ lệ (XM-6). Nguồn: `/phan-tich/giao-vien/danh-sach` (đường Excel đang có, chỉ khi mở panel) lọc `chua`.
  * Số đầu tab = số ô của dải (Σ Chưa làm của người, không gồm S chéo chung, không gồm Chưa phân công — ô riêng).
  */
-type DongDs = { id: number; gv: string | null; gvId: number | null; dongViec?: DongViecHan };
+type DongDs = { id: number; gv: string | null; gvId: number | null; dongViec?: DongViecGon };
 export type TabChuaLam = 'cham' | 'viec';
 
 const THE = 'h-5 min-w-0 shrink truncate rounded-md px-1.5 text-xs font-medium leading-5 text-dim';
@@ -26,8 +26,8 @@ const THE = 'h-5 min-w-0 shrink truncate rounded-md px-1.5 text-xs font-medium l
  * PTA rà #1681 (⑨ D5): bài Chấm Test gộp MỘT dòng mỗi lớp × lượt × kỹ năng ("MB FT 101 · W2" · thẻ MT1 · W1 SEP · 2 bài); một bài thì thẻ tên em (link).
  * Hạn quá = bài quá hạn lâu nhất của dòng. Việc giữ mỗi việc một dòng. Nguồn bài: `ten` = "đợt · môn".
  */
-type Dong = { d: DongViecHan; n: number };
-function gopBai(ds: readonly DongViecHan[]): Dong[] {
+type Dong = { d: DongViecGon; n: number };
+function gopBai(ds: readonly DongViecGon[]): Dong[] {
   const m = new Map<string, Dong>();
   for (const d of ds) {
     const k = d.tab === 'cham' ? `${d.lop?.ma}|${d.ten}|${d.phu ?? ''}|${d.chiNhanh ?? ''}` : `v:${m.size}`;
@@ -72,23 +72,23 @@ export function PanelChuaLam({ nguon, tab: tabDau, tieuDe, ngCanh, onDong }: { n
   const { data, loading, error, reload } = useApi<{ rows: DongDs[] }>(nguon, [nguon]);
   const { homNay, ngan } = useNgayNghiepVu();
   const [tab, setTab] = useState<TabChuaLam>(tabDau);
-  const chua = (data?.rows ?? []).filter((r): r is DongDs & { dongViec: DongViecHan } => r.dongViec?.trangThai === 'chua');
+  const chua = (data?.rows ?? []).filter((r): r is DongDs & { dongViec: DongViecGon } => r.dongViec?.trangThai === 'chua');
   const theoTab = (k: TabChuaLam) => chua.filter((r) => (r.dongViec.tab === 'cham') === (k === 'cham'));
   const rieng = (ds: typeof chua) => ds.filter((r) => r.gvId != null && !r.dongViec.sChung);
   const ds = theoTab(tab);
-  const nhom = new Map<number, { ten: string; ds: DongViecHan[] }>();
+  const nhom = new Map<number, { ten: string; ds: DongViecGon[] }>();
   for (const r of rieng(ds)) (nhom.get(r.gvId!) ?? nhom.set(r.gvId!, { ten: r.gv ?? '', ds: [] }).get(r.gvId!)!).ds.push(r.dongViec);
   const nhomDs = [...nhom].sort((a, b) => soTenViet(a[1].ten, b[1].ten));
   const sc = ds.filter((r) => r.dongViec.sChung).map((r) => r.dongViec);
   const soTab = (k: TabChuaLam) => rieng(theoTab(k)).length;
   const donVi = tab === 'cham' ? t('bài') : t('việc');
   /* GD-21 (⑬ H9, XM-6): chữ thuần theo tab đang xem — đơn vị theo badge ("n bài" ở Chấm Test, "n việc" ở Việc); không tên học viên. */
-  const chuChep = (ten: string, dong: DongViecHan[]) => [t('{gv} · {n} {dv} quá hạn (tới {ngay})', { gv: ten, n: dong.length, dv: donVi, ngay: ngan(homNay) }),
+  const chuChep = (ten: string, dong: DongViecGon[]) => [t('{gv} · {n} {dv} quá hạn (tới {ngay})', { gv: ten, n: dong.length, dv: donVi, ngay: ngan(homNay) }),
     ...gopBai(dong).map(({ d, n }) => {
       const cat = d.tab === 'cham' ? d.ten.indexOf(' · ') : -1;
       return `• ${[d.lop?.ma, cat >= 0 ? `${d.ten.slice(0, cat)} · ${d.ten.slice(cat + 3)}` : d.ten, d.tab === 'cham' ? t('{n} bài', { n }) : null, d.treNgay ? t('hạn {ngay}', { ngay: ngay(addDaysIso(homNay, -d.treNgay)) }) : null].filter(Boolean).join(' · ')}`;
     })].join('\n');
-  const khoi = (khoa: string, ten: ReactNode, n: number, dong: DongViecHan[], phu?: string, tenChep?: string) => (
+  const khoi = (khoa: string, ten: ReactNode, n: number, dong: DongViecGon[], phu?: string, tenChep?: string) => (
     <section key={khoa} className="overflow-clip rounded-lg border" style={{ borderColor: 'var(--line-strong)' }}>
       <h3 className="m-0 flex min-h-11 items-center gap-2 px-4 py-2 text-[14px] font-bold text-[color:var(--text)] shadow-[inset_3px_0_0_var(--hang-lon-vach)]" style={{ background: 'var(--hang-lon-bg)' }}>
         {ten}

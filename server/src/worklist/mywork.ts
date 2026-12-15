@@ -1490,7 +1490,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         contextLabel: v.dich ? `→ ${v.dich}` : `${v.n - v.daGhi} HV`, kyNang: kyHieuKyNang(ctCua(v.lopId), ...v.mon.split(',')),   // rà #2545 ①: một bộ ô L · R · W · G · S (CV-M1)
         /* #8: việc gộp nhiều môn — số EM còn thiếu ít nhất một môn (số từng môn ở contextLabel), cùng mẫu câu một môn. */
         reason: `${v.tung ? v.emIds.length : v.n - v.daGhi} HV chưa có câu bàn giao môn ${v.monNgan}`,
-        tieuDe: v.motEm ? `Bàn giao môn ${v.monNgan} · ${v.motEm.ten}${v.motEm.lopDich ? ` → ${v.motEm.lopDich}` : ''}` : `Bàn giao môn ${v.monNgan} · ${v.code}`, actionLabel: `Bàn giao môn ${v.monNgan}`,
+        /* B3-08: môn ghép ", " trong tên (dòng tách tên theo " · " — "W1 · W2" bị tách thành mẩu rời). */
+        tieuDe: v.motEm ? `Bàn giao môn ${v.monNgan.replaceAll(' · ', ', ')} · ${v.motEm.ten}${v.motEm.lopDich ? ` → ${v.motEm.lopDich}` : ''}` : `Bàn giao môn ${v.monNgan.replaceAll(' · ', ', ')} · ${v.code}`, actionLabel: `Bàn giao môn ${v.monNgan}`,
         href: `/hoc-vien/lop/${v.lopId}?viec=ban-giao&mon=${v.mon}`, statusLabel: 'Chờ bàn giao',
       });
     }

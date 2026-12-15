@@ -466,7 +466,7 @@ export function HanA({ it, daXong, xanh = false }: { it: WorkItem; daXong: boole
   const ngayHan = useNgayHan();
   if (daXong && xanh) return (
     <span className="cvA-hn text-ok"><svg aria-hidden viewBox="0 0 16 16" className="h-3.5 w-3.5 fill-none stroke-current" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 8.5l3 3 6-7" /></svg>
-      <span className="sr-only">{t('Đã hoàn thành')} </span>{ngayHan(it.xong ?? homNay)}</span>);
+      <span className="sr-only">{t('Xong')} </span>{ngayHan(it.xong ?? homNay)}</span>);   // K2-19: một nhãn "Xong" cho mọi dòng đã xong (cùng nhánh dưới)
   /* PTA 08/12 (mockup v34 b2, thay v30 b10): dòng xong — ✓ một lần đầu tên, tên không gạch; cột này chỉ NGÀY XONG (máy chủ `xong`; vừa lưu trong phiên = hôm nay). */
   if (daXong) return <span className="cvA-hn"><span className="sr-only">{t('Xong')} </span>{ngayHan(it.xong ?? homNay)}</span>;
   if (!it.due) {
@@ -532,17 +532,13 @@ export function xepTin(mau: readonly string[], loaiDaNoi: boolean, tuan: string 
     }
   }
   const phan = duyNhat([loaiDaNoi ? null : loai, ...rest]);
-  /* Có tuần: MỘT dấu " - " ngay sau tuần, các phần sau cách nhau " · " (chủ SP 25/11: "W3 AUG - Progress · R", "W3 SEP - 3 bài"). */
-  return tuanTin ? (phan.length ? [`${tuanTin} - ${phan[0]}`, ...phan.slice(1)] : [tuanTin]) : phan;
+  /* K3-26 (PR-20a, kế hoạch N237 — thay luật " - " sau tuần của chủ SP 25/11): một dấu phân cách " · " cho cả dòng ("W3 AUG · Progress · R"). */
+  return tuanTin ? (phan.length ? [`${tuanTin} · ${phan[0]}`, ...phan.slice(1)] : [tuanTin]) : phan;
 }
-const LA_MA_TUAN = /^W[1-5] [A-Z]{3}$/;
-/** Ghép các phần thông tin (đã có "tuần - …" ở phần đầu): `·` giữa các phần; chỉ có mỗi tuần mà còn phần sau (GV…) thì vẫn " - " sau tuần. */
-export const ghepChu = (parts: readonly (string | null | undefined | false)[]): string => {
-  const p = parts.filter((x): x is string => !!x);
-  return LA_MA_TUAN.test(p[0] ?? '') && p.length > 1 ? `${p[0]} - ${p.slice(1).join(' · ')}` : p.join(' · ');
-};
+/** Ghép các phần thông tin: `·` giữa các phần (K3-26: một dấu phân cách, kể cả sau tuần). */
+export const ghepChu = (parts: readonly (string | null | undefined | false)[]): string => parts.filter((x): x is string => !!x).join(' · ');
 /** Dấu đứng trước tên GV (phần cuối) cho ô thông tin `chu`. */
-const dauGv = (chu: string) => (!chu ? '' : LA_MA_TUAN.test(chu) ? ' - ' : ' · ');
+const dauGv = (chu: string) => (chu ? ' · ' : '');
 
 /** Việc TVV theo từng em (Trao đổi với PH · Sau thi). */
 const laViecTvvTheoEm = (it: WorkItem) => it.studentId !== null && !it.con?.length
@@ -591,7 +587,17 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
   /* G4-18: dòng vừa xong không ghi tiến độ cũ (bàn giao, việc cả lớp). */
   const boNgucCanh = daXong && (it.group === 'ban_giao' || it.group === 'chot_len_ft' || it.group === 'ky_vong_dau_ra');
   const lead = ghiLoai && !it.ten ? tenLoaiNgan(it).replace(/^Trao đổi với PH\s*/, '').replace(/^./, (c) => c.toUpperCase()) : '';
-  if (boNgucCanh) return lead ? [lead] : [];
+  /* B3-10: bàn giao đã xong giữ phần tên việc ("Môn R", "Đổi GV" — máy chủ `viecDaXong`), chỉ bỏ tiến độ — ba dòng cùng lớp không còn giống hệt. */
+  const bgXong = it.group === 'ban_giao' ? /^Bàn giao (?:môn (.+)|(đổi GV))$/.exec(it.tieuDe) : null;
+  const tenBg = bgXong?.[1] ?? (bgXong?.[2] ? t('Đổi GV') : '');   // tên ngắn "Bàn giao" đã ở ô Chi tiết — chỉ thêm môn ("R") / "Đổi GV"
+  if (boNgucCanh) return [lead, tenBg].filter(Boolean);
+  /* B3-08: bàn giao đang chờ — "W1, W2" (ô kỹ năng chỉ có W) · tên em → lớp đích (dòng một em) hoặc "→ lớp đích"; trước bị tách theo " · " rồi cắt còn "môn L". */
+  if (it.group === 'ban_giao' && !it.key.startsWith('ban_giao_gv:')) {
+    const [dau, ...sauBg] = it.tieuDe.split(' · ');
+    const mon = /^Bàn giao môn (.+)$/.exec(dau)?.[1];
+    const em = [dau.replace(/^Bàn giao (?!môn )/, ''), ...sauBg].find((x) => x.includes(' → ')) ?? (it.contextLabel?.startsWith('→') ? it.contextLabel : null);
+    return [[mon && /\d/.test(mon) ? mon : null, em].filter(Boolean).join(' · ')].filter(Boolean);
+  }
   /* Xử lý vi phạm (cha · con · lẻ): số vi phạm của chính dòng (N126 ③: bậc ở nhãn cạnh tên, máy chủ không ghi "bậc kế tiếp"); cha = tổng số vi phạm của các em. */
   if (it.group === 'yt_xu_ly') {
     if (!it.con?.length) return it.phu ? [dich(it.phu)] : daXong ? [t('Xử lý')] : [];   // v35 b2: dòng đã xong (máy chủ không ghi số vi phạm) vẫn ghi việc như mockup
@@ -612,6 +618,8 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
   const hang = [lead, ...tenCon, ...monCon, ctx]
     .flatMap((x) => (x ? x.split(' · ').map((y) => bo(dich(y))) : []))
     /* N126 ⑪: mẩu trùng / là tiền tố của tên việc ngắn (ô Chi tiết đã hiện `ten`) — một luật cho mọi nhóm, mọi vai. */
+    /* K2-11: "Quá hạn" (từ "n HV quá hạn" sau khi bỏ số em) — cột hạn đã nói; không lặp trên dòng. */
+    .filter((x) => x.toLowerCase() !== t('quá hạn').toLowerCase())
     .filter((x) => !laThe(x) && !/^SOS \d/.test(x) && x !== it.studentName && x !== t('Công việc quản lý') && x !== t('Ý thức') && !deMuc.includes(x) && !trungTenViec(it.ten && dich(it.ten), x));
   /* LPB-2b (mockup v28 L2a / L2c): Trao đổi với PH · Chuyển lớp — dòng gộp ghi "vào {tuần}" (chỉ khi cả lô cùng một tuần); dòng em ghi hướng · lớp mới ("Lên MB ELE 02"). */
   const sau: string[] = [];
@@ -707,13 +715,15 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
   /* L24 XM 9: Phối hợp SOS đã xong — máy chủ trả tên HV (sổ nghĩa vụ giữ `studentId` null, đơn vị lớp) → ô HV ghi tên. */
   const moiEm = (it.studentId !== null || (daXong && it.group === 'phoi_hop_sos' && !!it.studentName)) && !gop && !(it.emTen && it.emTen.length > 1);
   const motEm = moiEm || (gop && emCon === 1 && !diem);
+  /* K2-11: dòng gộp của MỘT em (vd Mô tả Case 2 việc) — ô HV ghi tên em, không "Lớp …" của dòng gộp. */
+  const tenEm = gop && emCon === 1 ? it.con![0].studentName : it.studentName;
   /* Chấm Speaking của GV S: MỘT dòng nhiều lớp — ô lớp "n lớp", ô em "n em" (cùng bốn ô với dòng lớp). */
   const chamS = it.key === KHOA_CHAM_SPEAKING;
   const boSung = it.group === 'bo_sung_ho_so';   // Bổ sung hồ sơ: không lớp — ô lớp trống, ô em "n HV", thông tin "Thiếu: …" (tên việc đã ở đề mục)
   /* [XM7] #2070 (SUA-GOP-2511): một em → ô lớp + ô em ghi đúng lớp · tên em (máy chủ trả `emBoSung`); nhiều em giữ "n HV", panel ghi tên + lớp từng em. */
   const motBs = boSung && it.emBoSung?.length === 1 ? it.emBoSung[0] : null;
   const soEm = diem ? diem.n : gop ? emCon : chamS ? it.count ?? 0 : it.emTen?.length ? it.count ?? it.emTen.length : soTong || it.count || 0;
-  const aiChu = motEm ? it.studentName : it.gopLop && it.soBai ? t('{n} bài', { n: it.soBai }) : soEm ? t('{n} HV', { n: soEm }) : null;
+  const aiChu = motEm ? tenEm : it.gopLop && it.soBai ? t('{n} bài', { n: it.soBai }) : soEm ? t('{n} HV', { n: soEm }) : null;
   /* N234 PR-C (mockup v40-b b1): dòng đợt theo dõi Báo cáo PH — Lớp "n lớp" · Việc = tên đợt · Chi tiết "n lớp thiếu" + tối đa 3 mã. */
   const dotBc = it.group === 'bc_ph_dot';
   const tenViecKl = !it.classCode && !motEm && !chamS && !boSung && !dotBc;   // việc không lớp (Task Vận hành được giao): tên việc chiếm ô lớp + ô em
@@ -736,7 +746,7 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
         <span className="cvA-ai">
           <button type="button" className="cvA-ten" aria-expanded={con && !laCha ? mo : undefined} aria-controls={con && mo ? maDs : undefined}
             aria-current={dangChon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); bam(); }}>
-            <span>{motEm ? it.studentName : tenNut}</span>{con && !laCha && <MuiXo />}
+            <span>{motEm ? tenEm : tenNut}</span>{con && !laCha && <MuiXo />}
           </button>
           <NhanDong it={it} daXong={daXong} />
         </span>
