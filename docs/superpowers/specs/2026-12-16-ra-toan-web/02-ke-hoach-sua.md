@@ -490,3 +490,13 @@ Session mới · Opus 5.5 · high (B: Sonnet 5.5 high). Skill: karpathy-guidelin
 ## PR-34 · N246 tab Ý thức hai tab con (giao diện)
 
 Sau PR-33 merge + chủ SP duyệt mockup `thiet-ke/v42/`. Session mới · Opus 5.5 · high. `/ponytail lite`, impeccable layout / polish / critique / audit. Câu hỏi logic: D, E, U. Thiết kế mục 5. Ảnh cặp toàn trang mockup | web theo từng vai bảng mục 5, 1440 + 375.
+
+## Rà UX Công việc 17/12 (#3032, `docs/superpowers/specs/2026-12-17-ra-cong-viec-ux/`) — PTA đánh số lại
+
+Session rà đặt số tạm PR-33…36; PR-33 / PR-34 đã dùng cho N246, nên đổi: kế hoạch "PR-33" của rà → **PR-35**, "PR-34" → gộp PR-20b / PR-33, "PR-35" → **PR-36**, "PR-36" → **PR-37**. Nội dung từng PR: `02-ke-hoach.md` mục 2 của rà.
+- PR-20b nhận thêm: RC07, RC08 ②, RC13 phần đã xong, RC16 phần lặp; soát RC03 (ca Huy N242) đã hết chưa — phần còn (dòng em làm được, cột lý do RC08 ①, bậc WL ↔ Report một hàm) chuyển PR-33.
+- PR-28 + mockup v41 nhận: RC01, RC02 (bấm bước TVV panel đóng), RC06 ("việc này" cho cả việc chính + việc đã xong, mọi tuyến).
+- **PR-35** tuyến việc đã xong + tuyến chung (RC04, RC19) — sau PR-20b + PR-28 (cùng `KhoiTuyen` / `tuyen.ts`).
+- **PR-36** chủ việc khi chuyển lớp + xem bước người khác (RC05, RC11, RC12, RC15) · rà sâu `/code-review high` + `/security-review` — sau PR-20b.
+- **PR-37** chân panel một mẫu + hạn (RC09 theo chủ SP, RC10, RC14, RC16, RC17, RC18, RC21) — sau PR-20b.
+- RC20 kiểm lại sau PR-29. DESIGN.md dòng 36–81 còn thang chữ cũ → PTA sửa (impeccable báo nhầm).
