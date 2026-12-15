@@ -117,8 +117,8 @@ export function PanelViec(p: PropsViec) {
   /* Nút vừa bấm ("Xem Case" / ‹) ẩn theo lớp của nó — focus sang lớp vừa hiện, người dùng bàn phím không mất chỗ. */
   const lopViec = useRef<HTMLDivElement>(null);
   const lopCase = useRef<HTMLDivElement>(null);
-  const { xong, nguoiXong, phuTrachNay } = p.it;
-  const dauXong = useMemo(() => (xong ? <HangHoanThanh xong={xong} nguoi={nguoiXong} nay={phuTrachNay} /> : null), [xong, nguoiXong, phuTrachNay]);
+  const { xong, nguoiXong, phuTrachNay, neoLo } = p.it;
+  const dauXong = useMemo(() => (xong ? <><HangHoanThanh xong={xong} nguoi={nguoiXong} nay={phuTrachNay} />{neoLo ? <TuyenLoXong neo={neoLo} /> : null}</> : null), [xong, nguoiXong, phuTrachNay, neoLo]);
   const truoc = useRef(dangXemCase);
   useEffect(() => {
     if (truoc.current === dangXemCase) return;   // chỉ khi đổi lớp — mở panel (kể cả StrictMode chạy effect hai lần) không giành focus (CV-09)
@@ -152,9 +152,16 @@ export function PanelViec(p: PropsViec) {
 /** LPB-3: khung chung của dòng (máy chủ `khungViec`); Bàn giao môn chưa có dòng → lớp + môn để mở (`ban_giao_mon:{lớp}:{môn,…}` — gộp nhiều môn: môn đầu, như máy chủ `khungId`). */
 /* N212: dòng dựng từ bước Tuyến (`viecCuaBuoc`, không `khungViec`) của Bàn giao (lớp · môn · đổi GV) → cùng khung như dòng danh sách (khối việc + Tuyến của việc chính). */
 const khungBuoc = (it: WorkItem): WorkItem['khungViec'] | null => {
-  const [l, id] = it.key.split(':');
+  const [l, id, id2] = it.key.split(':');
+  /* N238: Bàn giao Đổi GV đã xong — khung của chính phiếu (`ban_giao_gv` không dùng lại cho đợt sau). GVCN / GVBM: khung theo lớp dùng lại mọi đợt → không gắn; tuyến lô vẽ ở `TuyenLoXong`. */
+  if (l === 'ban-giao-xong' && id === 'gv') return { loai: 'ban_giao_gv', id: Number(id2) || null };
   return l === 'ban_giao' ? { loai: 'ban_giao', id: it.classId ?? null } : l === 'ban_giao_gv' ? { loai: 'ban_giao_gv', id: Number(id) || null } : l === 'ban_giao_mon' ? { loai: 'ban_giao_mon', id: null } : null;
 };
+/** N238: Bàn giao GVCN / GVBM đã xong — Tuyến của LẦN chuyển đó (`chuyen_lop_lo:{lệnh neo}`), một GET khi mở; lỗi / không quyền → không vẽ. */
+function TuyenLoXong({ neo }: { neo: number }) {
+  const { data, error } = useApi<Tuyen>(`/tuyen/chuyen_lop_lo/${neo}`, [neo]);
+  return error ? null : <div className="pt-3"><KhoiTuyen tuyen={data} /></div>;
+}
 const khungCua = (it: WorkItem): KhungCuaViec | null => {
   const k = it.khungViec ?? khungBuoc(it);
   return k ? { ...k, lopId: it.classId, mon: it.key.startsWith('ban_giao_mon:') ? it.key.split(':')[2]?.split(',')[0] ?? null : null } : null;
@@ -593,7 +600,8 @@ function PanelPhoiHop({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: (
   /* `includeDone`: em vừa xong việc cuối của lượt vẫn ở lại tại dòng (nền xanh, Hoàn tác) tới khi đóng panel — một lớp, một request.
      ponytail: giữ includeDone (đọc cả lượt đã xong) chỉ để dòng vừa lưu không mất; bỏ được nếu giữ ảnh dòng ở trình duyệt. */
   /* GV-2 (N58): một việc Phối hợp (`phoi_hop_viec:<id>` — việc đã giao / một em) → khối giao việc đầu thân + thẻ Phối hợp CỦA EM (người được giao không cần quyền xem cả lớp). */
-  const mot = it.key.startsWith('phoi_hop_viec:') && it.viecId ? it.viecId : null;
+  /* N238: việc con đã xong (`phoi-hop-giao-xong:`) mở lại CÙNG panel một việc — thẻ của em + Tuyến của lượt. */
+  const mot = (it.key.startsWith('phoi_hop_viec:') || it.key.startsWith('phoi-hop-giao-xong:')) && it.viecId ? it.viecId : null;
   const gv = useGiaoViec('phoi_hop', mot);
   /* YT-3 (mockup v30 d10, N126 ①; N137 bản sửa): panel MỘT việc con có khối Tuyến của lần lên SOS (bấm được, KHÔNG khối việc chính) + việc con của việc này thành bước. Tải khi mở. */
   const { data, error, reload } = useApi<{ rows: CoordTurn[]; chuoiTuyen?: Record<number, TomTuyen> }>(mot && it.studentId ? `/students/${it.studentId}/phoi-hop-sos` : `/classes/${it.classId}/phoi-hop-sos?includeDone=1`, [it.classId, mot]);

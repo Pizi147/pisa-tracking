@@ -55,6 +55,8 @@ export type WorkItem = {
   lenhId?: number;
   /** N238: việc Xử lý vi phạm ĐÃ XONG — lần xử lý của đợt (null = "Không xử lý"); có trường này = mở chế độ xem lại. */
   lanXuLy?: number | null; vpIds?: number[];
+  /** N238: Bàn giao GVCN / GVBM đã xong — lệnh neo của lần chuyển: panel vẽ tuyến `chuyen_lop_lo:{neo}` cố định. */
+  neoLo?: number | null;
   /** CV-5 (N107): Xét kỳ vọng — lớp BE/ELE nguồn. */
   lopNguon?: number[];
   /** [XM7] SUA-GOP-2511: Bổ sung hồ sơ — lớp · tên · thiếu gì từng em (hiển thị; không phải việc con). */
