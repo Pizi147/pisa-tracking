@@ -151,6 +151,8 @@ export type KetQuaTestGanNhat = {
 export function ketQuaTestGanNhat(attempts: readonly LuotTomTat[], homNay?: string | null): KetQuaTestGanNhat | null {
   const a = [...attempts]
     .filter((x) => x.status !== 'cancelled' && x.scored > 0 && x.kind !== 'mt0')   // PR-MT0: không là kết quả gần nhất
+    /* PR-18 (K4-17): lượt có tuần SAU hôm nay (điểm nhập trước / dữ liệu lạc) không là "gần nhất" — đầu hồ sơ từng ghi "MT5 · W1 FEB" khi MT4 W4 DEC còn trống. */
+    .filter((x) => !homNay || !x.weekStart || x.weekStart <= homNay)
     .sort((x, y) => moiNhatTruoc({ kind: x.kind, attempt_no: x.attemptNo }, { kind: y.kind, attempt_no: y.attemptNo }))[0];   // lớp thường theo loại
   if (!a) return null;
   const ratio = a.mode === 'ratio';

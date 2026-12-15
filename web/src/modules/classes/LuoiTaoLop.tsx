@@ -8,14 +8,14 @@ import { useToast } from '../../ui/Toast.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import {
   CHO_TAO_PRE_FOU, ENTRY_SKILLS, PROGRAMME_TEMPLATES, TOI_DA_DONG_TAO_LOP, thuTuKyHieu,
-  chuanHoaMaLop, ghepMaLop, goiYSoTiep, gopLoiTheoDong, kiemPhanCong, kiemSoLop, kyHieuLop, locSoLop, oPhanCong, slotsTuO,
+  chuanHoaMaLop, dienTheoGvcn, ghepMaLop, goiYSoTiep, gopLoiTheoDong, kiemPhanCong, kiemSoLop, kyHieuLop, locSoLop, oPhanCong, slotsTuO,
   themDongGiong, type LoiDong, type OPhanCong, type TruongDongTaoLop,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
 type Branch = { id: number; code: string; name: string; phanCong?: boolean };
 type Programme = { code: string; skills: readonly string[] };
-type GiaoVien = { id: number; name: string; classCount: number };
+type GiaoVien = { id: number; name: string; classCount: number; skills?: string[] };
 type O = TruongDongTaoLop | 'chung';
 type LoiO = Partial<Record<O, string>>;
 
@@ -354,7 +354,8 @@ function DongThe({ t: dong, i, soDong, busy, routes, dsCt, branches, gv, hienLoi
                   ariaLabel={t('{nhan}: chọn giáo viên', { nhan: x.nhan })} choTrong={t('— Chưa chọn —')} ds={dsChon}
                   value={(() => { const id = d.chon[x.khoa]; const g = id ? dsChon.find((z) => z.id === id) : undefined;
                     return id ? { kieu: 'tai_khoan' as const, id, ten: g?.ten ?? '…', phu: g?.phu } : null; })()}
-                  onChange={(v) => sua({ chon: { ...d.chon, [x.khoa]: v?.kieu === 'tai_khoan' ? v.id : '' } })} />
+                  onChange={(v) => { const u = v?.kieu === 'tai_khoan' ? v.id : '';   // B5-15: chọn GVCN điền sẵn ô môn như panel một lớp (cùng `dienTheoGvcn`)
+                    sua({ chon: dienTheoGvcn(dong.oList, { ...d.chon, [x.khoa]: u }, x.khoa, u, dsGv, d.chuongTrinh) }); }} />
               </O1>
             );
           })}

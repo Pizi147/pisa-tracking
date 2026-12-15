@@ -591,7 +591,7 @@ export function classRoster(p: Principal, classId: number, q?: string) {
       }));
 
     return {
-      id: s.id, studentCode: s.student_code, fullName: s.full_name, status: s.status, tvv: (s.tvv_ten ?? null) as string | null,
+      id: s.id, studentCode: s.student_code, fullName: s.full_name, dob: (s.dob ?? null) as string | null, status: s.status, tvv: (s.tvv_ten ?? null) as string | null,
       /*
        * CÁCH CHẤM CỦA LỚP đi kèm từng dòng, để bảng biết bày bộ cột nào (mục 5.1 · 5.2).
        * Lặp lại ở mỗi dòng là thừa một chút, nhưng nó giữ cho mọi màn đang đọc danh sách

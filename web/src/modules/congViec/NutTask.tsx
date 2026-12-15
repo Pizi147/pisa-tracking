@@ -142,11 +142,12 @@ function useTimEm(lopId?: number, dsEm?: EmLop[]): TimEm {
   const hang = (e: Em) => (e.lopId === lopId ? 0 : lopToi.has(e.lopId) ? 1 : 2);
   const tenNhom = (e: Em) => (hang(e) === 0 ? `${t('Lớp này')} · ${e.lop}` : hang(e) === 1 ? (chuNhiem.has(e.lopId) ? `${e.lop} · ${t('chủ nhiệm')}` : e.lop) : t('Lớp khác'));
   /* GD-6: em của lớp đã nạp → lọc tại chỗ (không dấu, từ một chữ), dòng phụ = tình trạng em. */
+  /* PR-18 (B3-13): ô trống → cả lớp hiện sẵn (chọn bằng một bấm, không phải gõ tên); gõ thì lọc, tối đa 12 dòng. */
   const timTaiCho: TimXa | null = dsEm ? {
-    toiThieu: 1, goiY: t('Gõ tên HV'),
+    toiThieu: 0, goiY: t('Gõ tên HV'),
     goi: async (q) => {
       const kim = boDau(q).toLowerCase().trim();
-      return dsEm.filter((e) => boDau(e.ten).toLowerCase().includes(kim)).slice(0, 12)
+      return dsEm.filter((e) => boDau(e.ten).toLowerCase().includes(kim)).slice(0, kim ? 12 : undefined)
         .map((e) => { emCua.set(e.id, e); return { id: e.id, ten: e.ten, phu: e.phu ?? e.lop, nhom: `${t('Lớp này')} · ${e.lop}` }; });
     },
   } : null;

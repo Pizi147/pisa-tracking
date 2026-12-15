@@ -15,6 +15,14 @@ export const EN_GD6_HO_SO_LOP = {
   'Chờ chấm · {n} bài': 'To grade · {n} tests',
   'Chờ chấm · {n} việc': 'To grade · {n} tasks',   // AUDIT-2111 B2-08
   'Thiếu thông tin · {n}': 'Missing info · {n}',
+  'Thiếu GVCN': 'No homeroom teacher',   // PR-18 (K4-12)
+  'Thiếu GVCN, GV {mon}': 'No homeroom teacher, no teacher {mon}',
+  'Sinh {ngay}': 'Born {ngay}',   // PR-18 (K4-18): chữ phụ khi trùng tên
+  'Chưa có ngày sinh': 'No date of birth',
+  'Thiếu tuần đầu': 'No start week',
+  'Lớp chưa có tuần bắt đầu': 'Class has no start week',
+  'Head {ten} (lớp chưa có GVCN)': 'Head {ten} (class has no homeroom teacher)',   // PR-18 (K4-05)
+  'Head {ten} bàn giao (lớp {lop} chưa có GVCN), hạn hết {han}.': 'Head {ten} hands over ({lop} has no homeroom teacher), due end of {han}.',
   'Chờ duyệt · {n}': 'Awaiting approval · {n}',
   'Quá hạn · {n} việc': 'Overdue · {n} tasks',
   'Quá hạn của lớp · {n} việc': 'Class overdue · {n} tasks',

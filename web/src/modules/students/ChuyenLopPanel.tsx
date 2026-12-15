@@ -37,7 +37,7 @@ export type XemChuyenLopData = {
   /** Rà #1879: lớp đang chọn KHÁC gợi ý Cuối khoá → Lý do bắt buộc (máy chủ tính như lúc ra lệnh); còn lại Lý do tuỳ chọn (N56 ②). */
   canLyDo?: boolean;
   /** LPB-2b: người nhận ba việc tự giao khi lưu lệnh (máy chủ, cùng GET). */
-  seGiao?: { banGiao: string | null; /** PR-08 B3-11: lệnh có sẵn, Bàn giao đã xác nhận. */ banGiaoXong?: boolean; baoPh: { ten: string | null; vai: 'TVV' | 'Lead TVV' | 'Head' }; nhanTin: string | null; han: string } | null;
+  seGiao?: { banGiao: string | null; /** PR-18 (K4-05): false = lớp nguồn chưa có GVCN, Head nhận việc. */ banGiaoGvcn?: boolean; /** PR-08 B3-11: lệnh có sẵn, Bàn giao đã xác nhận. */ banGiaoXong?: boolean; baoPh: { ten: string | null; vai: 'TVV' | 'Lead TVV' | 'Head' }; nhanTin: string | null; han: string } | null;
 };
 
 /**
@@ -46,7 +46,7 @@ export type XemChuyenLopData = {
  */
 function SeGiao({ g, hanBanGiao, ngayNay, tao, onTao, disabled }: { g: NonNullable<XemChuyenLopData['seGiao']>; hanBanGiao: string; ngayNay: boolean; tao: boolean; onTao: (v: boolean) => void; disabled?: boolean }) {
   const hang: [string, string | null, string | null][] = [
-    [t('Bàn giao'), tao ? `${g.banGiao ? t('GVCN {ten} + GV bộ môn', { ten: g.banGiao }) : t('GV bộ môn')}${g.banGiaoXong ? ` · ${t('đã xác nhận')}` : ''}` : t('Không tạo'), tao && !g.banGiaoXong ? hanBanGiao : null],
+    [t('Bàn giao'), tao ? `${g.banGiao ? (g.banGiaoGvcn ? t('GVCN {ten} + GV bộ môn', { ten: g.banGiao }) : t('Head {ten} (lớp chưa có GVCN)', { ten: g.banGiao })) : t('GV bộ môn')}${g.banGiaoXong ? ` · ${t('đã xác nhận')}` : ''}` : t('Không tạo'), tao && !g.banGiaoXong ? hanBanGiao : null],
     ...(ngayNay ? [] : [
       [t('Trao đổi với PH'), g.baoPh.ten ? `${g.baoPh.vai} ${g.baoPh.ten}` : null, g.han],
       [t('Nhận thông tin'), g.nhanTin ? `BPXL ${g.nhanTin}` : null, g.han],
@@ -110,7 +110,7 @@ export async function huyQuyetDinhNgay(toast: ReturnType<typeof useToast>, lenhI
     const r = await hoanTacHangLoat('huy-lenh', [studentId]);
     xongChuyen(); onDoi?.();
     toast.push(r.failed.length ? 'error' : 'ok', r.failed.length ? r.failed[0].message : t('Đã khôi phục quyết định'));
-  }, { key: `huy-lenh-${studentId}` });
+  }, { key: `chuyen-lop-${studentId}` });   // PR-18 (K4-23): cùng khoá toast lưu quyết định — Huỷ thay toast cũ, không hai Hoàn tác chồng
 }
 
 /**
@@ -311,7 +311,9 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
         conThieu: conThieuChu(lf.daBam, loi),
         chinh: <button type="button" className="btn btn-primary min-h-[44px] max-sm:flex-1 sm:min-h-0" onClick={gui} disabled={busy || !!loiNap || choXem}>{busy ? (ngayNay ? t('Đang chuyển…') : t('Đang lưu…')) : nhanChinh}</button>,
         dongTren: !dx && dangHoc && taoBanGiao ? (   // N153 ②: tắt Bàn giao → không còn hạn bàn giao
-          <p className="m-0 px-4 pt-2 text-xs text-slate-400">{t('GVCN {lop} bàn giao, hạn hết {han}.', { lop: dangHoc.lop.code, han: ngay(hanGvcn, homNay) })}</p>
+          <p className="m-0 px-4 pt-2 text-xs text-slate-400">{xem.data?.seGiao && !xem.data.seGiao.banGiaoGvcn && xem.data.seGiao.banGiao
+            ? t('Head {ten} bàn giao (lớp {lop} chưa có GVCN), hạn hết {han}.', { ten: xem.data.seGiao.banGiao, lop: dangHoc.lop.code, han: ngay(hanGvcn, homNay) })
+            : t('GVCN {lop} bàn giao, hạn hết {han}.', { lop: dangHoc.lop.code, han: ngay(hanGvcn, homNay) })}</p>
         ) : undefined,
       }}>
       {loiNap ? <ErrorState message={loiNap.message} hint={loiNap.hint} status={loiNap.status} onRetry={() => { lopDich.reload(); xem.reload(); }} />

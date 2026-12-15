@@ -220,7 +220,7 @@ export function danhSachHocVienLop(
   const coTheTaoLop = chiNhanhTaoLop(p).length > 0;
   /* HV-LOC-TVV: ô "TVV ▾" — đang chọn + TVV của chi nhánh (`dsTvv`, cùng ô Lịch Test); MỘT câu. */
   const phamVi = { coThe, dangDung, chiNhanh, tvv: { dang: tvvDang, ds: dsTvv(null, cnTvv).map(({ id, ten }) => ({ id, ten })) } };
-  const demLuuTru = demLuuTruChiDem(p);   // N201: chỉ đếm (trước: dựng cả danh sách Lưu trữ để lấy hai độ dài)
+  const demLuuTru = demLuuTruChiDem(p, chiNhanh);   // N201: chỉ đếm · PR-18 (K4-02): theo chi nhánh đang xem = `?cn=` của link Lưu trữ
   const xt = lopXemTam(p, today);
   const maLopXt = new Map(xt.length ? (conn.prepare(`SELECT id, code FROM classes WHERE id IN (${xt.map(() => '?').join(',')})`).all(...xt.map((x) => x.classId)) as any[])
     .map((r) => [r.id as number, r.code as string]) : []);

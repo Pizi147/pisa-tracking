@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { docNguCanhDs, keBen, type NguCanhDs, type TenTrang } from '@shared/domain/index.ts';
 import { useChongVe, useTenTrang, useVe } from '../lib/quayLai.ts';
@@ -48,26 +48,31 @@ export function DuongVe({ cha, ten, chiTiet, tieuDe, children }: {
  * Danh sách: (1) `location.state.ds` — danh sách vừa mở, đúng bộ lọc + thứ tự đang dùng; (2) `sessionStorage` (tải lại trang);
  * (3) `dsDuPhong` (mở thẳng bằng link: lớp của em, A→Z). Chuyển hồ sơ dùng `replace` để "Quay lại" vẫn về danh sách, không qua từng hồ sơ.
  */
-export function ThanhTruocSau({ loai, id, duong, dsDuPhong, cha, ten, chiTiet, giua }: {
+export function ThanhTruocSau({ loai, id, duong, dsDuPhong, cha, ten, chiTiet, giua, nguon }: {
   loai: NguCanhDs['loai']; id: number; duong: (id: number) => string;
   dsDuPhong?: () => Promise<{ ids: number[]; nhan: string }>;
   cha: Cha; ten?: string | null; chiTiet?: string | null;
   /** GD-6 (mockup v21 ② hàng 1): nội dung giữa nút ‹ nguồn và ‹ n/N › (mã lớp, chip, nút) — một hàng; ‹ n/N › sau vạch, tên danh sách chỉ ở `title`. */
   giua?: ReactNode;
+  /** K4-23: nguồn của danh sách dự phòng (vd id lớp của em) — đổi (Chuyển lớp ngay) thì bỏ danh sách cũ, nạp lại `dsDuPhong`. */
+  nguon?: string | number | null;
 }) {
   const navigate = useNavigate();
   const location = useLocation();
   const tuState = docNguCanhDs((location.state as { ds?: unknown } | null)?.ds, loai, id);
   const [ds, setDs] = useState<NguCanhDs | null>(() => tuState ?? doc(loai, id));
+  const nguonTruoc = useRef(nguon);
   useEffect(() => {
-    const co = tuState ?? doc(loai, id);
+    const doiNguon = nguonTruoc.current !== nguon;
+    nguonTruoc.current = nguon;
+    const co = doiNguon ? null : tuState ?? doc(loai, id);
     if (co) { setDs(co); luu(co); return undefined; }
     if (!dsDuPhong) { setDs(null); return undefined; }
     let huy = false;
     dsDuPhong().then((r) => { if (!huy && r.ids.includes(id)) setDs({ loai, ids: r.ids, nhan: r.nhan }); }).catch(() => { if (!huy) setDs(null); });
     return () => { huy = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loai, id]);
+  }, [loai, id, nguon]);
 
   const ben = ds ? keBen(ds.ids, id) : null;
   const sang = (to: number | null) => { if (to !== null && ds) navigate(duong(to), { state: { ds }, replace: true }); };

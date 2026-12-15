@@ -124,7 +124,7 @@ export function transitionPlan(p: Principal, classId: number) {
 
   const students = (conn
     .prepare(
-      `SELECT s.id, s.student_code, s.full_name, s.status,
+      `SELECT s.id, s.student_code, s.full_name, s.status, s.dob,
               cy.id AS cycle_id, cy.target_score, cy.khong_cam_ket, cy.route, cy.programme_code AS cy_ct, sp.week_start AS start_week
          FROM enrollments e
          JOIN students s ON s.id = e.student_id
@@ -278,7 +278,7 @@ export function transitionPlan(p: Principal, classId: number) {
     gvcn: ((conn.prepare(`SELECT u.full_name FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id WHERE ta.class_id = ? AND ta.is_core = 1 AND ta.status = 'active' ORDER BY ta.id LIMIT 1`).get(classId) as any)?.full_name ?? null) as string | null,
     tuanChon: raLenhDuoc ? tuanChonDuoc(demoToday()) : [],
     students: students.map((s) => ({
-      id: s.id, studentCode: s.student_code, fullName: s.full_name,
+      id: s.id, studentCode: s.student_code, fullName: s.full_name, dob: (s.dob ?? null) as string | null,   // K4-18: chữ phụ khi trùng tên
       /** N36: bậc vi phạm hiện tại (chỉ lớp thường, người ra lệnh được) — có em > 0 thì chân trang hiện ô chung "Reset bậc vi phạm". */
       bacYThuc: bacEm.get(s.id) ?? 0,
       cycleId: s.cycle_id ?? null, target: s.target_score ?? null,

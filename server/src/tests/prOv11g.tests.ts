@@ -266,7 +266,7 @@ export async function runPrOv11gTests(t: YThucTestKit) {
     const tt = xoaKetThuc.xemXoaKetThuc(QL, FOU12);
     assert(new RegExp(`^Còn \\d+ HV (chưa chốt Lộ trình tiếp theo|chờ tới tuần chuyển lớp)\\.$`).test(tt.luuYKetThuc ?? '') && n > 0, `lớp thường: ${tt.luuYKetThuc}`);
     assert(/chuyển lớp từng HV/.test(xoaKetThuc.xemXoaKetThuc(QL, FT101).luuYKetThuc ?? ''), 'FT');
-    assert(d.badgeLop({ vai: 'ql', needsPlacement: false, canXepLop: 0, missingSkills: [], soBaiChoCham: 0, needScoresTitle: null, phase: 'running', missingCount: 0, soChuaLoTrinhTiep: 4 })
+    assert(d.badgeLop({ vai: 'ql', needsPlacement: false, canXepLop: 0, missingSkills: [], soBaiChoCham: 0, needScoresTitle: null, phase: 'running', thieuLop: [], soChuaLoTrinhTiep: 4 })
       .hien.some((b: any) => b.nhan === 'Chưa chốt lộ trình · 4'), 'badge "n HV chưa chốt lộ trình"');
   }));
 }

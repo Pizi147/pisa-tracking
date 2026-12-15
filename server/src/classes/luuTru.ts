@@ -41,6 +41,10 @@ export type HocVienLuuTru = {
   henQuayLai: string | null;
 };
 
+/** PR-18 (K4-02): một điều kiện chi nhánh cho danh sách em đã lưu trữ VÀ số "Lưu trữ N ›" (`demLuuTru`) — hai tham số cùng branchId. */
+const HV_THEO_CN = `(s.branch_id = ? OR EXISTS (SELECT 1 FROM enrollments e2 JOIN classes c2 ON c2.id = e2.class_id
+      WHERE e2.student_id = s.id AND c2.branch_id = ?))`;
+
 /** GET /hoc-vien-lop/luu-tru — cùng phạm vi lớp với `/hoc-vien-lop` chính (ATTEMPT_VIEW); HV theo đúng luật STUDENT_VIEW. */
 export function danhSachLuuTru(p: Principal, f: { branchId?: number | null; q?: string | null } = {}): {
   lop: LopLuuTru[]; hocVien: HocVienLuuTru[]; phamVi: { chiNhanh: number | null };
@@ -80,11 +84,7 @@ export function danhSachLuuTru(p: Principal, f: { branchId?: number | null; q?: 
   // ---------------------------------------------------------------- học viên đã lưu trữ
   const whereHv: string[] = [`s.archived_at IS NOT NULL`];
   const paramsHv: unknown[] = [];
-  if (f.branchId) {
-    whereHv.push(`(s.branch_id = ? OR EXISTS (SELECT 1 FROM enrollments e2 JOIN classes c2 ON c2.id = e2.class_id
-      WHERE e2.student_id = s.id AND c2.branch_id = ?))`);
-    paramsHv.push(f.branchId, f.branchId);
-  }
+  if (f.branchId) { whereHv.push(HV_THEO_CN); paramsHv.push(f.branchId, f.branchId); }
   if (q) {
     whereHv.push('(s.full_name LIKE ? OR s.normalized_name LIKE ? OR s.student_code LIKE ?)');
     paramsHv.push(`%${q}%`, `%${q.toLowerCase()}%`, `%${q.toUpperCase()}%`);
@@ -160,13 +160,15 @@ const sapLop = (r: { code: string; branch_id: number; is_fast_track: number }) =
  * N201: chỉ hai số đếm của menu ⋯ Học viên & Lớp — CÙNG phạm vi `danhSachLuuTru(p, {})` (phép kiểm PR-LT (9) so hai đường), không đọc phần hiển thị
  * (cột lớp, ghi danh, bản chụp lộ trình): lớp một dòng đếm thay mọi lớp đã kết thúc, em chỉ đọc id rồi lọc theo `can`.
  */
-export function demLuuTru(p: Principal): { lop: number; hv: number } {
+export function demLuuTru(p: Principal, branchId: number | null = null): { lop: number; hv: number } {
   const conn = db();
   const scope = scopeFor(p, PERMISSIONS.ATTEMPT_VIEW);
   const cs = classScopeSql(scope);
+  /* PR-18 (K4-02): cùng chi nhánh trang đích nhận qua `?cn=` — trước đếm mọi chi nhánh trong phạm vi (Head 3 CN: 112 so với 82 ở Lưu trữ Monbay). */
+  const cn = branchId ? { lop: ' AND c.branch_id = ?', hv: ` AND ${HV_THEO_CN}`, ts: [branchId], tsHv: [branchId, branchId] } : { lop: '', hv: '', ts: [], tsHv: [] };
   const lop = scope.none ? 0 : (conn.prepare(`SELECT COUNT(*) AS n FROM classes c JOIN branches b ON b.id = c.branch_id
-      WHERE ${cs.sql} AND c.status = 'finished'`).get(...cs.params) as { n: number }).n;
-  const ids = (conn.prepare(`SELECT id FROM students s WHERE s.archived_at IS NOT NULL`).all() as { id: number }[]).map((r) => r.id);
+      WHERE ${cs.sql} AND c.status = 'finished'${cn.lop}`).get(...cs.params, ...cn.ts) as { n: number }).n;
+  const ids = (conn.prepare(`SELECT id FROM students s WHERE s.archived_at IS NOT NULL${cn.hv}`).all(...cn.tsHv) as { id: number }[]).map((r) => r.id);
   if (!ids.length) return { lop, hv: 0 };
   napTruocPhamVi(ids);
   return { lop, hv: ids.filter((id) => can(boLopCu(p), PERMISSIONS.STUDENT_VIEW, { studentId: id })).length };

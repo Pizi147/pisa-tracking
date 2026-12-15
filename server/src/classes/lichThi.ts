@@ -9,7 +9,7 @@
  */
 import { DS_JSON, db, theoLo, theoLoJson } from '../db.ts';
 import {
-  PERMISSIONS, chuanHoaMaLop, mondayOfDate, dsThangLichThi, ketLuanHienTai, suaLichTheoKetLuan, trangThaiLichThi, KET_LUAN_LICH_THI, laThangIso,
+  PERMISSIONS, chuanHoaMaLop, mondayOfDate, dsThangLichThi, ketLuanHienTai, suaLichTheoKetLuan, trangThaiLichThi, vaoLichThi, KET_LUAN_LICH_THI, laThangIso,
   trangThaiSauThi, ketQuaThiThat, buocLichThi,
   type ExamPlan, type KetLuanLichThi, type KetQuaVao, type LichThi, type TrangThaiSauThi, type BuocLichThi,
 } from '../../../shared/domain/index.ts';
@@ -169,13 +169,13 @@ export function danhSachLichThi(
          LEFT JOIN users gu ON gu.id = cy.lich_thi_ghi_chu_boi
         WHERE e.class_id IN (${ph}) AND e.status = 'active' AND s.archived_at IS NULL${w.sql}
           AND (cy.id IS NULL OR (cy.exam_month IS NULL AND cy.exam_date IS NULL AND cy.exam_period_id IS NULL)${mm
-            ? ` OR cy.exam_month IN (${mm}) OR substr(cy.exam_date, 1, 7) IN (${mm}) OR substr(rp.week_start, 1, 7) IN (${mm})` : ''})
-        ORDER BY e.id`).all(...lo, ...w.ts, ...(mm ? [...thang, ...thang, ...thang] : [])) as any[]);
+            ? ` OR cy.exam_month IN (${mm}) OR substr(cy.exam_date, 1, 7) IN (${mm}) OR substr(rp.week_start, 1, 7) IN (${mm}) OR substr(cy.thi_that_ngay, 1, 7) IN (${mm})` : ''})
+        ORDER BY e.id`).all(...lo, ...w.ts, ...(mm ? [...thang, ...thang, ...thang, ...thang] : [])) as any[]);
   });
   const dau = new Map<number, any>();
   for (const r of em) if (!dau.has(r.id) && khop(r)) dau.set(r.id, r);
-  const chon = [...dau.values()].map((r) => ({ r, lich: examPlanOf(r) }))
-    .filter(({ r, lich }) => (lich.confidence === 'none' ? lop.get(r.class_id)?.scoring_mode !== 'ratio' : !!lich.month && thang.includes(lich.month)));
+  const chon = [...dau.values()].map((r) => ({ r }))
+    .filter(({ r }) => vaoLichThi(trangThaiLichThi(r, examPlanOf(r), hom), lop.get(r.class_id)?.scoring_mode !== 'ratio', thang));
 
   const gvcn = new Map<number, string>();
   theoLo([...new Set(chon.map((x) => x.r.class_id as number))], (lo, ph) => {

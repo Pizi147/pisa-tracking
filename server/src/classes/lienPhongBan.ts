@@ -319,20 +319,21 @@ export function chinhTuGv(gv: string | null, cnLop: number | null, layHead: (cn:
   const h = layHead(cnLop);
   return h ? { id: h, ten: null } : null;
 }
-export function phuTrachChinh(ids: readonly number[]): Map<number, { id: number; ten: string } | null> {
-  const ra = new Map<number, { id: number; ten: string } | null>();
+/** `gvcn`: người là GVCN thật của lớp (false = Head thay vì lớp chưa có GVCN — PR-18 K4-05, chữ panel Chuyển lớp). */
+export function phuTrachChinh(ids: readonly number[]): Map<number, { id: number; ten: string; gvcn: boolean } | null> {
+  const ra = new Map<number, { id: number; ten: string; gvcn: boolean } | null>();
   if (!ids.length) return ra;
   const rows = db().prepare(`SELECT c.id, c.branch_id, ${GV_CHINH_SQL('c.id')} AS gv FROM classes c WHERE c.id IN (SELECT value FROM json_each(?1))`)
     .all(J([...new Set(ids)]), demoToday()) as { id: number; branch_id: number | null; gv: string | null }[];
   const thieu: [number, number][] = [];
   for (const r of rows) {
     const c = chinhTuGv(r.gv, r.branch_id);
-    if (c?.ten != null) ra.set(r.id, { id: c.id, ten: c.ten });
+    if (c?.ten != null) ra.set(r.id, { id: c.id, ten: c.ten, gvcn: true });
     else if (c) thieu.push([r.id, c.id]); else ra.set(r.id, null);
   }
   if (thieu.length) {
     const ten = new Map((db().prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`).all(J([...new Set(thieu.map((x) => x[1]))])) as any[]).map((u) => [u.id as number, u.full_name as string]));
-    for (const [c, h] of thieu) ra.set(c, { id: h, ten: ten.get(h) ?? '' });
+    for (const [c, h] of thieu) ra.set(c, { id: h, ten: ten.get(h) ?? '', gvcn: false });
   }
   return ra;
 }
@@ -342,7 +343,7 @@ export function phuTrachChinh(ids: readonly number[]): Map<number, { id: number;
  * Bàn giao → GVCN lớp nguồn (không GVCN → Head) · Trao đổi với PH → TVV của em còn vai ở chi nhánh em, không thì Lead TVV, rồi Head (N76b) · Nhận thông tin → người nhận của lớp đích (`boChonNhanTin`).
  * Hạn Trao đổi với PH / Nhận thông tin: Chủ nhật từ hôm nay (`hanChuNhat`); hạn Bàn giao do web tính bằng `hanBanGiaoLenh` (đã có `tuanFinal`, `boiCanh` trong cùng GET).
  */
-export function seGiaoChuyenLop(sid: number, lopNguonId: number, lopDich: { id: number; branch_id: number | null }): { banGiao: string | null; banGiaoXong: boolean; baoPh: { ten: string | null; vai: 'TVV' | 'Lead TVV' | 'Head' }; nhanTin: string | null; han: string } {
+export function seGiaoChuyenLop(sid: number, lopNguonId: number, lopDich: { id: number; branch_id: number | null }): { banGiao: string | null; banGiaoGvcn: boolean; banGiaoXong: boolean; baoPh: { ten: string | null; vai: 'TVV' | 'Lead TVV' | 'Head' }; nhanTin: string | null; han: string } {
   /* PR-08 (rà 16/12 B3-11): mở lại lệnh đang chờ CÙNG lớp đích → việc đã sinh là nguồn: BPXL = người đang giữ việc Nhận thông tin (có thể đã giao lại), Bàn giao đã xác nhận nói rõ. */
   const lenh = db().prepare(`SELECT l.xac_nhan_luc AS xn, (SELECT COALESCE(v.phu_trach_id, v.nguoi_luat) FROM viec_nhan_tin_dong d JOIN viec_nhan_tin v ON v.id = d.viec_id
       WHERE d.lenh_id = l.id AND v.trang_thai != 'bo' LIMIT 1) AS giu FROM lenh_chuyen_lop l WHERE l.student_id = ? AND l.trang_thai = 'cho' AND l.lop_dich_id = ?`).get(sid, lopDich.id) as { xn: string | null; giu: number | null } | undefined;
@@ -354,8 +355,10 @@ export function seGiaoChuyenLop(sid: number, lopNguonId: number, lopDich: { id: 
   const head = headCua(s?.cn);
   const bpxl = lenh?.giu ?? boChonNhanTin(cvxlCacLop([lopDich.id]))(lopDich.id, lopDich.branch_id);
   const ten = new Map((db().prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`).all(J([tvv, lead, head, bpxl].filter((x): x is number => x != null))) as { id: number; full_name: string }[]).map((u) => [u.id, u.full_name]));
+  const bg = phuTrachChinh([lopNguonId]).get(lopNguonId) ?? null;
   return {
-    banGiao: phuTrachChinh([lopNguonId]).get(lopNguonId)?.ten ?? null,
+    banGiao: bg?.ten ?? null,
+    banGiaoGvcn: !!bg?.gvcn,   // PR-18 (K4-05): lớp nguồn chưa có GVCN → Head nhận, panel không ghi "GVCN <Head>"
     banGiaoXong: !!lenh?.xn,
     baoPh: { ten: ten.get(tvv ?? lead ?? head ?? 0) ?? null, vai: tvv ? 'TVV' : lead ? 'Lead TVV' : 'Head' },
 

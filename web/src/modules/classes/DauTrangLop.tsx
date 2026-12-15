@@ -153,7 +153,7 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
     vai: laQl ? 'ql' : 'gv', needsPlacement: !!s?.needsPlacement, canXepLop: s?.canXepLop ?? 0, missingSkills: s?.missingSkills ?? [],
     /* GD-6 (XM-2, PTA 14/11): GV không có badge "n việc quá hạn của lớp" — máy chủ đếm việc của chính GV, trùng chip đỏ của Việc cần làm; QL giữ (cả lớp). */
     phase: s?.phase ?? 'running', soChoDuyet: data.soChoDuyet, soViecQuaHan: laQl ? soViecQuaHan : 0,
-    missingCount: (s?.missing ?? []).filter((m) => m.key !== 'teachers').length,
+    thieuLop: (s?.missing ?? []).map((m) => m.key),
     soChuaLoTrinhTiep: s?.soChuaLoTrinhTiep ?? 0,
     chuongTrinh: data.programme?.code ?? null,
   });
@@ -171,9 +171,10 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
     x.key === 'qua-han' ? () => navigate(laQl ? `/cong-viec?nguoi=tat-ca&khung=tat-ca&loc=qua-han&lop=${data.id}` : `/hoc-vien?view=qua-han&classId=${data.id}`)
       : x.key === 'xep-lop' && data.viewer.coTheChuyenTiep ? () => onViec('chuyen-tiep')
       : x.key === 'cho-duyet' && session?.nav?.workApprove ? () => navigate(`/cong-viec?nhom=duyet&lop=${data.id}`)
-      /* DH: "Thiếu GV …" → panel Phân công (chỉ ai sửa được phân công, người khác để chữ); "Thiếu n thông tin" → em thiếu của lớp. */
+      /* DH: "Thiếu GV …" / "Thiếu GVCN" → panel Phân công (chỉ ai sửa được phân công, người khác để chữ). PR-18 (K4-12): "Thiếu tuần đầu" (mục thiếu của LỚP)
+         → Thông tin lớp, nơi sửa tuần bắt đầu — trước mở danh sách HV thiếu (rỗng với lớp 0 HV). */
       : x.key === 'thieu-gv' && (data.viewer.canAssign || data.viewer.canAssignSubject) ? () => onViec('phan-cong')
-      : x.key === 'thieu-tt' ? () => navigate(`/hoc-vien?view=thieu_tt&classId=${data.id}`)
+      : x.key === 'thieu-tt' && (data.viewer.canEditProgress || data.viewer.canEditSchedule) ? () => onViec('thong-tin')
       : null;
   /* Quản trị hoặc Quản lý của lớp gọi được đường này (403 với người khác) — nên chỉ hỏi khi có cờ. `coTheXoa` do máy chủ trả: lớp trống (OV-12a). */
   const hoiXk = !!data.viewer.coTheXoaKetThuc || !!data.viewer.coTheKetThucLop;

@@ -24,7 +24,7 @@ export async function runPrSoLieu4Tests(t: YThucTestKit) {
   check('B2-08 · chủ SP 29/11: hồ sơ lớp không còn ô "Chờ chấm" (badgeLop không có key cham; máy chủ không trả soChoChamLop)', () => {
     xoaNho();
     assert(!('soChoChamLop' in viecTheoEmCuaLop(P.mbManager, lop, { chiToi: true })), 'soChoChamLop còn');
-    const b = d.badgeLop({ vai: 'ql', needsPlacement: false, canXepLop: 0, missingSkills: [], phase: 'running', missingCount: 0 });
+    const b = d.badgeLop({ vai: 'ql', needsPlacement: false, canXepLop: 0, missingSkills: [], phase: 'running', thieuLop: [] });
     assert(![...b.hien, ...b.an].some((x: any) => x.key === 'cham'), 'badge cham còn');
   });
 

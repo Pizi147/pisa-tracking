@@ -27,7 +27,7 @@ import type { CaseDetail } from '../cases/CasePanel.tsx';
 import {
   CASE_CATEGORY_LABEL, GIAI_THICH_KCK, INTERVENTION_KIND_LABEL, KCK, OUTCOME_TONE, chipSosTuKetQua, dangChay, dongTieuChi, duongDotTest, duongHoSoHocVien, ketQuaGanNhat,
   lyDoChuaDu, maLoTrinhNgan, nhanThang, outcomeLabelFor, soKyVong, tuanLich, dongTabHocVien, type DinhNghiaCot, type EntrySkill, type KetQuaVao, type LichThi, type NguCanhDs, ngay,
-  HIEN_PH, oWDauVao,
+  HIEN_PH, oWDauVao, idTrungTen,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { NutDiemMt } from '../fasttrack/NutDiemMt.tsx';
@@ -129,6 +129,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
   for (const c of cases.data?.rows ?? []) if (c.studentId !== null && c.status !== 'done') caseCua.set(c.studentId, [...(caseCua.get(c.studentId) ?? []), c]);
   const tatCa = dongTabHocVien(roster.data, daKetThuc);
   const kq = new Map(tatCa.map((r) => [r.id, ketQua(r)]));
+  const trungTen = idTrungTen(tatCa);
   const dem = { 'tat-ca': tatCa.length, sos: tatCa.filter((r) => kq.get(r.id) === 'sos').length, thieu: tatCa.filter((r) => kq.get(r.id) === 'thieu').length };
   /* N180: Kết quả SOS (mức cao trước) → đạt → chưa đủ dữ liệu; HV không xét (KCK dưới, đã nghỉ) như ô trống — cuối. Điểm: ô trống / không học cuối. */
   const giaTri = (r: Hang, k: string): number | null => {
@@ -197,7 +198,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
         <span className="inline-flex min-w-0 items-center gap-1.5">
           {chon?.bat && <OChon chon={chon} id={r.id} ten={r.fullName} />}
           <span className="flex min-w-0 flex-col items-start">
-            <TenEm s={r} mo={mo?.sid === r.id} onMo={() => moTen(r)} ds={ngCanh} />
+            <TenEm s={r} mo={mo?.sid === r.id} onMo={() => moTen(r)} ds={ngCanh} trung={trungTen.has(r.id) ? r : null} />
             {/* Dòng dưới tên (mockup v10 `.chip-phu`): TVV (chữ mờ) · mới vào (chữ) · thiếu thông tin · Ý thức — chỉ việc cần làm có màu. */}
             {(ltKhac(r) || r.archived || r.moiVao || r.missing.length > 0 || r.canhBaoYThuc) && <span className="mt-0.5 flex flex-wrap items-center gap-1.5">{chuLt(r)}{nhanPhu(r)}</span>}
           </span>
@@ -230,7 +231,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
       <div className="flex cursor-pointer flex-col gap-2" onClick={bamHang(() => moTen(r))}>
         <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2">
           <span className="inline-flex min-w-0 items-center gap-2.5 text-[14px]">{chon?.bat && <OChon chon={chon} id={r.id} ten={r.fullName} />}
-            <span className="flex min-w-0 flex-col items-start"><TenEm s={r} mo={mo?.sid === r.id} onMo={() => moTen(r)} ds={ngCanh} />{ltKhac(r) && <span className="flex flex-wrap gap-1.5">{chuLt(r)}</span>}</span></span>
+            <span className="flex min-w-0 flex-col items-start"><TenEm s={r} mo={mo?.sid === r.id} onMo={() => moTen(r)} ds={ngCanh} trung={trungTen.has(r.id) ? r : null} />{ltKhac(r) && <span className="flex flex-wrap gap-1.5">{chuLt(r)}</span>}</span></span>
           {o(r, 'kq')}
           <MenuDong muc={r.archived ? [] : tt.mucCua({ id: r.id, ten: r.fullName, dangHoc: r.status === 'active', nhapDiem: nhapDiemCua(classId, false, r.timeline as any), status: r.status, xuLyYThuc: !!r.canhBaoYThuc, tvv: r.tvv ?? null })}
             lopNut={NUT_BA_CHAM} />
@@ -567,8 +568,8 @@ export function ChipLoc({ chon, so, onBam, children }: { chon: boolean; so: numb
  * TEN-HV-LINK (chủ SP 07/11): tên em = link mở hồ sơ HV (mang `state.ds` — Trước / Sau, Quay lại về lớp); nút ▾ cạnh tên (Tab + Enter) hoặc
  * bấm phần còn lại của hàng / thẻ (`bamHang`) = mở / đóng vùng mở rộng ngay dưới hàng.
  */
-export function TenEm({ s, mo, onMo, ds }: { s: { id: number; fullName: string; xemHoSo?: boolean }; mo: boolean; onMo: () => void; ds: NguCanhDs }) {
-  return (
+export function TenEm({ s, mo, onMo, ds, trung }: { s: { id: number; fullName: string; xemHoSo?: boolean }; mo: boolean; onMo: () => void; ds: NguCanhDs; /** K4-18: em trùng tên trong lớp — ngày sinh dưới tên (`ChuTrungTen`). */ trung?: { dob?: string | null } | null }) {
+  const hang = (
     <span className="inline-flex min-w-0 max-w-full items-center gap-0.5">
       {/* GV-CU-BO-TRO [XM-2]: người dạy bổ trợ chỉ xem lớp mới — em khác chữ thường, không link (máy chủ `xemHoSo: false`). */}
       {s.xemHoSo === false
@@ -579,6 +580,12 @@ export function TenEm({ s, mo, onMo, ds }: { s: { id: number; fullName: string; 
       </button>
     </span>
   );
+  return trung ? <span className="inline-flex min-w-0 max-w-full flex-col items-start">{hang}<ChuTrungTen dob={trung.dob} /></span> : hang;
+}
+
+/** K4-18: hai em cùng họ tên trong lớp — chữ phụ ngày sinh (không in mã HV: luật OV-13f / C24); thiếu ngày sinh thì nói rõ để bổ sung. */
+export function ChuTrungTen({ dob }: { dob?: string | null }) {
+  return <span className="whitespace-nowrap text-xs tabular-nums text-faint">{dob ? t('Sinh {ngay}', { ngay: ngay(dob) }) : t('Chưa có ngày sinh')}</span>;
 }
 
 const VUNG_BAM = 'a,button,input,select,textarea,label,summary,[role="button"],[role="menuitem"],[role="checkbox"],[tabindex]';
