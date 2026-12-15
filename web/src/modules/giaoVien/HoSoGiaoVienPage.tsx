@@ -161,7 +161,8 @@ export function HoSoGiaoVienPage() {
         </div>
       </div>
 
-      <DaiDungHan id={gv.id} cs={cs} ky={ky} />
+      {/* K4-22: số đúng hạn theo phạm vi người xem (cố ý, giaoVien.ts) — người khác xem thì ghi rõ phạm vi để hai người thấy số khác vẫn hiểu vì sao. */}
+      <DaiDungHan id={gv.id} cs={cs} ky={ky} phamVi={gv.laChinhMinh ? null : data.phamVi.chiNhanh?.join(', ') ?? t('mọi chi nhánh')} />
       <div data-hd="hsgv-tab">
         <HangTab panelId="hsgv-vung" ariaLabel={t('Nội dung hồ sơ giáo viên')} value={tab} onChange={setTab}
           tabs={[
@@ -275,16 +276,17 @@ function BaThi({ cot, fail, pass, exceed, nguonCua, ten, motDong, gon }: {
  * Hộp % → panel sổ nghĩa vụ mở thẳng tab Đúng hạn (đúng hạn / làm muộn xem ở đó); Chưa làm → tab Chưa làm (đỏ khi > 0 — V22 chỉ màu). Cố định trên tab.
  * Chưa có số liệu trong kỳ (chưa phân công / Head tutor) → một câu, không sáu số 0 (H6).
  */
-function DaiDungHan({ id, cs, ky }: { id: number; cs: ApiCs; ky: string }) {
+function DaiDungHan({ id, cs, ky, phamVi }: { id: number; cs: ApiCs; ky: string; phamVi: string | null }) {
   const d = cs.data;
+  const nhanDai = phamVi ? `${t('Đúng hạn trong kỳ')} · ${phamVi}` : t('Đúng hạn trong kỳ');
   /* PT-SO-LOI (PTA 12/11): `tt` = tab mở sẵn của panel (`BangLuotPanel` đọc từ nguồn). */
   const nguonO = (cot: string, tt: 'dung' | 'chua') => `/giao-vien/${id}/chi-so/o?cot=${cot}&${ky}&tt=${tt}`;
   if (cs.error) return <ErrorState message={cs.error.message} hint={cs.error.hint} status={cs.error.status} onRetry={cs.reload} />;
   if (d && d.viecDungHan.k !== 'so' && d.diemDungHan.k !== 'so') {
-    return <DaiChiSoMong nhan={t('Đúng hạn trong kỳ')}><ODai nhan={<span className="text-dim">{t('Chưa có số liệu trong kỳ')}</span>} /></DaiChiSoMong>;
+    return <DaiChiSoMong nhan={nhanDai}><ODai nhan={<span className="text-dim">{t('Chưa có số liệu trong kỳ')}</span>} /></DaiChiSoMong>;
   }
   const nhom = (ten: string, cot: 'viec-dung-han' | 'cham-diem', o: OPtGv | undefined) => [
-    <ODai key={`${cot}-n`} nhom nhan={ten} />,
+    <ODai key={`${cot}-n`} nhom nhan={ten} phu={phamVi && cot === 'viec-dung-han' ? t('Phạm vi: {cn}', { cn: phamVi }) : undefined} />,
     <ODai key={`${cot}-pt`} nhan={t('% đúng hạn')}>{d ? <PhanTram gon x={tyLeGv(o)} nguon={nguonO(cot, 'dung')} tieuDe={`${ten} · ${t('% đúng hạn')}`} /> : <SoTinh n="…" />}</ODai>,
     <ODai key={`${cot}-chua`} nhan={t('Chưa làm')}>
       {!d ? <SoTinh n="…" /> : o?.k === 'so'
@@ -293,7 +295,7 @@ function DaiDungHan({ id, cs, ky }: { id: number; cs: ApiCs; ky: string }) {
     </ODai>,
   ];
   return (
-    <DaiChiSoMong nhan={t('Đúng hạn trong kỳ')} className="dai-cs-2nhom">
+    <DaiChiSoMong nhan={nhanDai} className="dai-cs-2nhom">
       {nhom(t('Việc'), 'viec-dung-han', d?.viecDungHan)}
       {nhom(t('Chấm Test'), 'cham-diem', d?.diemDungHan)}
     </DaiChiSoMong>

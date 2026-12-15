@@ -15,6 +15,7 @@ export async function runPrRa15TongQuanTests(t: any) {
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const { tx, db } = await import('../db.ts');
   const d: any = await import('../../../shared/domain/index.ts');
+  const fs: any = await import('node:fs'); const path: any = await import('node:path'); const { fileURLToPath } = await import('node:url');
   console.log('\nPR-15 — Tổng quan: số khớp nhau');
   const mb = (conn.prepare(`SELECT id FROM branches WHERE code = 'MB'`).get() as any).id as number;
   const cxId = (conn.prepare(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'cx' AND ur.status = 'active' ORDER BY ur.user_id LIMIT 1`).get() as any)?.id;
@@ -75,5 +76,14 @@ export async function runPrRa15TongQuanTests(t: any) {
       const o = hv.oChoBuocTiep(p, {});
       assert(o.n === hv.soHocVien(p, {}).dem['cho-buoc-tiep'] && o.rows.length === o.n, `panel ${o.n} ≠ ô`);
     }
+  });
+
+  check('PR-15 web · ô SOS đọc `d.sos` + panel `tong=1` (không id trên URL); số % qua `chuDiem`; "Xem hết" lớp mở tại chỗ; đúng hạn hồ sơ GV ghi phạm vi', () => {
+    const doc = (f: string) => fs.readFileSync(path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..'), f), 'utf8') as string;
+    const tq = doc('web/src/modules/worklist/TongQuanVai.tsx');
+    assert(/const \[, s2, s3\] = d\.sos;/.test(tq) && /sos23\?\$\{thamSoTq\(d\.branchId, d\.ct\)\}&tong=1/.test(tq) && !/sos23Ids\.join|ids=\$\{ids\.join/.test(tq), 'ô SOS không theo Tình hình / còn gửi id tổng');
+    assert(!/t\('GV quá hạn'\)/.test(tq) && /<ChipVai/.test(tq) && /t\('\+ \{n\} lớp'/.test(tq), 'Người quá hạn / + n lớp');
+    assert(/chuDiem\(d\.overall, d\.donVi === '%'\)/.test(doc('web/src/ui/SoLieu.tsx')), 'Overall % còn fmtBand thô');
+    assert(/phamVi=\{gv\.laChinhMinh \? null/.test(doc('web/src/modules/giaoVien/HoSoGiaoVienPage.tsx')), 'đúng hạn hồ sơ GV không ghi phạm vi');
   });
 }
