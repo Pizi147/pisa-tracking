@@ -397,7 +397,7 @@ export async function runPrN170Tests(t: any) {
     xoaNho();
     const dung = get('SELECT han_chon FROM sos_coordination_actions WHERE id = ?', v.id).han_chon;
     const id = theCho(v.id).id;
-    yc.duyetYeuCau(ql, id);
+    assert(yc.duyetYeuCau(ql, id).coTheHuy === true, 'Duyệt "Bỏ bước" không trả cờ Hoàn tác (toast)');
     xoaNho();
     assert(get('SELECT status FROM sos_coordination_actions WHERE id = ?', v.id).status === 'removed', 'duyệt chưa bỏ bước');
     assert(ma(() => yc.huyQuyetDinh(ql, id)) === 0, 'Huỷ quyết định Duyệt "Bỏ bước" không được');
