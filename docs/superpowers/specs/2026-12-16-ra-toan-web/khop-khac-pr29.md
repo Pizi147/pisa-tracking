@@ -22,13 +22,19 @@ Thiết kế: `docs/superpowers/specs/2026-12-17-n239-so-mt-design.md` (chủ SP
 | 3.3 / 7.4 MT rơi sau ngày thi: không tạo, ghi lý do trong việc | `apLichMacDinhLo` bỏ MT từ tuần ngày thi; `viecMoc` "MTn không còn tuần trước ngày thi dd/mm — xếp tay sớm hơn hoặc giảm Số lượng MT" | N239-B5 | KHỚP |
 | 3.3 thiếu MT so với số mua | `thieuMt(..., so_mt)` ở Kế hoạch Test, việc `moc:`, Công việc | N239-B1 | KHỚP |
 | 7.5 nhập HV trống vẫn có MT mặc định | `soMtCan(0, lịch) = lịch` | N239-B3 | KHỚP |
+| 3.1 (PTA 18/12) nhập điểm không bao giờ bị chặn vì thứ tự (như ô "-") | `saveScore` chạy trong `khongChanThuTu`: kỹ năng chưa xếp tuần về tuần này dù đứng trước / sau MT khác → lưu, chip "Lệch thứ tự MT"; xếp tay vẫn chặn | N239-A8 · ảnh ca1-* | KHỚP |
+| (PTA 18/12) xem trước Xếp đợt / Xếp hàng loạt / Xếp nhiều MT báo trước vi phạm tại dòng | `kiemDotNoi(..., { thuTu })` + nhánh tạo MT của `xetMotEmFT` (danh sách MT lấy từ lô đã nạp, 0 câu thêm); câu chung `cauThuTuMt` = đúng câu lúc lưu. Head: dòng "Chặn" + Lưu tắt; Quản trị: cảnh báo + "Vẫn xếp vào tuần này", bấm là lưu (không hỏi lần hai — `dongYThuTuQt`) | N239-C5, C6 · ảnh ca2-* | KHỚP |
+| lô lỗi một phần | Xếp hàng loạt: em vi phạm thành hàng "loi" kèm câu ngay ở xem trước, em hợp lệ vẫn lưu | N239-C4, C6 | KHỚP |
+| (PTA 18/12) Bước tiếp "đi thẳng" áp Số lượng MT | nhánh em đã ở lộ trình sau gọi `updateCycle(moi, { soMt })` — cùng đường Sửa thông tin (`soMtCan` / `apLichMacDinh`) | N239-B7 | KHỚP |
 
 ## Thao tác TRƯỚC → SAU PR
 
 | Thao tác | Trước | Sau |
 |---|---|---|
 | Head / GV xếp MT sau ra trước MT trước (mọi đường: ô lưới, Xếp đợt, Xếp hàng loạt, panel lượt, đổi tuần kỹ năng) | lưu được, lịch đảo | chặn 400, câu nói MT nào + bước tiếp |
-| Quản trị xếp đảo | lưu được | hộp xác nhận "MT2 sẽ đứng trước MT1 — vẫn lưu?", lưu + nhật ký |
+| Quản trị xếp đảo | lưu được | xem trước báo "MT2 sẽ đứng trước MT1 (W.. ..) — vẫn lưu?" tại dòng, nút "Vẫn xếp vào tuần này" → lưu + nhật ký (đường không có xem trước: hộp xác nhận 409) |
+| Hộp Xếp đợt / Xếp hàng loạt / Xếp nhiều MT: chọn tuần làm đảo thứ tự | xem trước không báo, lưu mới lỗi | xem trước báo ngay tại dòng (câu + bước tiếp), Lưu tắt với vai thường; lô: em lỗi giữ lại kèm lý do, em khác lưu |
+| Nhập điểm kỹ năng chưa xếp tuần (điểm về muộn) | lưu, máy dời về tuần này | như cũ — không bao giờ bị chặn vì thứ tự; lệch thì chip "Lệch thứ tự MT" |
 | Vắng dời MT1 vào / qua tuần MT2 | MT2 đứng yên → đảo | ô "-" luôn ghi được; MT2 chưa điểm (tự động hay xếp tay) lùi theo; MT2 đã có điểm đứng yên → lộ trình hiện chip "Lệch thứ tự MT", không sinh việc Xếp lại |
 | Khôi phục KQ đã huỷ khi MT trước đã dời ra sau | khôi phục, đảo | chặn 400 "Dời MT1 trước" |
 | Mở lại lượt làm đảo thứ tự | mở lại, đảo | lượt về "Chưa xếp lịch" |
@@ -39,9 +45,11 @@ Thiết kế: `docs/superpowers/specs/2026-12-17-n239-so-mt-design.md` (chủ SP
 | Chuyển lớp / Học lại FT → FT | — | lộ trình mới giữ Số lượng MT của lộ trình cũ |
 | Không thao tác nào bị bỏ. | | |
 
-## [XM] chờ PTA
+## [XM]
 
-(Vắng khi MT sau đã chốt tay / có điểm — PTA đã chốt 18/12, thiết kế mục 3.1.)
+Không còn [XM] mở. Ba [XM] vòng 1 (nhập điểm bị chặn, xem trước chưa báo, Bước tiếp đi thẳng) đã sửa trong PR theo PTA 18/12 — xem ba dòng cuối bảng truy vết.
 
-1. Nhập điểm cho kỹ năng chưa xếp tuần: máy tự xếp về tuần này; nếu tuần này đứng trước MT trước → GV bị chặn 400 (đúng luật, có thể làm GV kẹt).
-2. Xem trước của Xếp đợt / Xếp hàng loạt chưa báo trước vi phạm thứ tự (lưu mới 400 kèm câu).
+## Ảnh bấm thử (bản chép, không commit)
+
+Vòng 1: head-chan-1440/375, qt-xac-nhan-1440, qt-lech-thu-tu-1440, tvv-nhap-1440/375, tvv-da-them-1440.
+Vòng 2 (PTA 18/12): ca1-nhap-diem-1440, ca1-lech-thu-tu-1440, ca2-xem-truoc-head-1440/375, ca2-xem-truoc-qt-1440, ca2-qt-da-luu-1440, ca2-qt-lech-1440.

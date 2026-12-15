@@ -18,7 +18,10 @@ export async function runPrN239Tests(t: { check: any; assert: any; conn: any; P:
   const ss: any = await import('../fasttrack/skillSchedule.ts');
   const kh: any = await import('../keHoach/keHoachTest.ts');
   const abs: any = await import('../fasttrack/absence.ts');
-  const { xoaNho, voiXacNhan } = await import('../platform/nguCanhRequest.ts');
+  const at: any = await import('../fasttrack/attempts.ts');
+  const thiThat: any = await import('../loTrinh/thiThat.ts');
+  const bt: any = await import('../loTrinh/buocTiep.ts');
+  const { xoaNho, voiXacNhan, chayTrongRequest } = await import('../platform/nguCanhRequest.ts');
   console.log('\nN239 · thứ tự MT chặn · Số lượng MT');
 
   const QL = P.mbManager;
@@ -128,12 +131,62 @@ export async function runPrN239Tests(t: { check: any; assert: any; conn: any; P:
     const r = loi(() => abs.restoreCancelledSkill(QL, a.m[0], 'listening', tuan(8).id));
     assert(r.status === 400 && /^MT1 phải trước MT2/.test(r.msg), JSON.stringify(r));
   }));
+  check('N239-A8 · nhập điểm (PTA 18/12): kỹ năng chưa xếp tuần, máy dời về tuần này đứng trước MT1 → vẫn lưu điểm, lộ trình lệch (chip), không 400, không về Chưa xếp lịch', () => thu(() => {
+    const a = emMoi([3, 6, 10]);
+    conn.prepare(`UPDATE attempt_skills SET planned_period_id = NULL WHERE attempt_id = ?`).run(a.m[1]);   // MT2 chưa xếp tuần
+    xoaNho();
+    const r = loi(() => at.saveScore(QL, a.m[1], 'listening', { band: 6 }, TODAY));
+    assert(r.status === 0, `nhập điểm không được chặn: ${JSON.stringify(r)}`);
+    const diem = conn.prepare(`SELECT band FROM assessment_scores WHERE attempt_id = ? AND skill = 'listening'`).get(a.m[1]) as any;
+    assert(diem?.band === 6, `điểm phải lưu: ${JSON.stringify(diem)}`);
+    assert(tuanXong(a.m[1]) === tuanNay && tuanXong(a.m[0]) === tuan(3).weekStart, `MT2 về tuần này, MT1 giữ: ${tuanXong(a.m[1])} · ${tuanXong(a.m[0])}`);
+    assert(d.lechThuTuMt([{ no: 1, tuan: tuanXong(a.m[0]) }, { no: 2, tuan: tuanXong(a.m[1]) }]), 'lộ trình lệch thứ tự (chip)');
+    assert(!conn.prepare(`SELECT 1 FROM attempt_schedule_history WHERE attempt_id = ? AND action = 'skill_unscheduled'`).get(a.m[1]), 'không về Chưa xếp lịch');
+    /* Xếp tay vẫn chặn: Head dời MT1 sang sau MT3 → 400. */
+    const r2 = loi(() => ss.setSkillWeek(QL, a.m[0], 'listening', tuan(11).id, { force: true }));
+    assert(r2.status === 400, `xếp tay vẫn chặn: ${JSON.stringify(r2)}`);
+  }));
+
   check('N239-C4 · Xếp hàng loạt: em đảo thứ tự MT ở hàng "loi" kèm câu chặn, em khác vẫn lưu', () => thu(() => {
     const ok = emMoi([2, 10, 14]), hong = emMoi([2, 6, 10]);
     const kq = kh.xepHangLoat(QL, { classId: LOP, attemptNo: 1, studentIds: [ok.sid, hong.sid], tuan: Object.fromEntries(KN.map((k) => [k, tuan(8).id])), force: true, xemTruoc: false });
     const dong = kq.dong.find((x: any) => x.studentId === hong.sid);
     assert(kq.daLuu === 1 && dong?.hanhDong === 'loi' && /MT1 phải trước MT2/.test(dong.loi ?? ''), JSON.stringify(kq));
     assert(tuanXong(ok.m[0]) === tuan(8).weekStart && tuanXong(hong.m[0]) === tuan(2).weekStart, 'em đúng lưu, em đảo giữ tuần cũ');
+  }));
+
+  check('N239-C5 · xem trước Xếp đợt (PTA 18/12): dời MT1 qua MT2 → dòng "chan" kèm đúng câu 400 lúc lưu (Head); Quản trị → "canh-bao" câu hỏi, "Vẫn xếp" (force) lưu không hỏi lần hai; trong khoảng → không báo', () => thu(() => {
+    const a = emMoi();
+    const ky = (n: number) => KN.map((skill) => ({ skill, periodId: tuan(n).id }));
+    const head = kh.kiemDot(QL, { attemptId: a.m[0], kyNang: ky(8) });
+    assert(head.bai.length === 4 && head.bai.every((b: any) => b.ghiChu === 'chan' && /^MT1 phải trước MT2 \(W\d [A-Z]{3}\)\. Dời MT2 trước/.test(b.cau ?? '')), `Head: ${JSON.stringify(head.bai)}`);
+    const qt = kh.kiemDot(P.admin, { attemptId: a.m[0], kyNang: ky(8) });
+    assert(qt.bai.every((b: any) => b.ghiChu === 'canh-bao' && /^MT2 sẽ đứng trước MT1 \(W\d [A-Z]{3}\) — vẫn lưu\?$/.test(b.cau ?? '')), `QT: ${JSON.stringify(qt.bai)}`);
+    const ok = kh.kiemDot(QL, { attemptId: a.m[0], kyNang: ky(4) });
+    assert(ok.bai.every((b: any) => b.ghiChu !== 'chan' && !/MT\d (phải|sẽ)/.test(b.cau ?? '')), `trong khoảng: ${JSON.stringify(ok.bai)}`);
+    assert(tuanXong(a.m[0]) === tuan(2).weekStart, 'xem trước không ghi');
+    /* Quản trị đã đồng ý cảnh báo ở xem trước ("Vẫn xếp vào tuần này" = `force`) → lưu không hỏi lại lần hai; không `force` → vẫn hộp 409. */
+    const r = loi(() => chayTrongRequest('POST', () => kh.luuDot(P.admin, { attemptId: a.m[0], kyNang: ky(8) })));
+    assert(r.status === 409 && /^MT2 sẽ đứng trước MT1/.test(r.msg), `QT không force: ${JSON.stringify(r)}`);
+    chayTrongRequest('POST', () => kh.luuDot(P.admin, { attemptId: a.m[0], kyNang: ky(8), force: true }));
+    assert(tuanXong(a.m[0]) === tuan(8).weekStart, 'QT force phải lưu');
+    assert(conn.prepare(`SELECT 1 FROM attempt_schedule_history WHERE attempt_id = ? AND action = 'vuot_thu_tu'`).get(a.m[0]), 'nhật ký vuot_thu_tu');
+  }));
+
+  check('N239-C6 · xem trước Xếp hàng loạt: em đảo thứ tự ở hàng "loi" kèm câu + bước tiếp, em khác "doi"; Quản trị → cảnh báo tại dòng, không lỗi; MT mới đứng trước MT có sẵn cũng báo', () => thu(() => {
+    const ok = emMoi([2, 10, 14]), hong = emMoi([2, 6, 10]);
+    const vao = { classId: LOP, attemptNo: 1, studentIds: [ok.sid, hong.sid], tuan: Object.fromEntries(KN.map((k) => [k, tuan(8).id])), xemTruoc: true };
+    const kq = kh.xepHangLoat(QL, vao);
+    const dong = (r: any, sid: number) => r.dong.find((x: any) => x.studentId === sid);
+    assert(dong(kq, hong.sid)?.hanhDong === 'loi' && /^MT1 phải trước MT2 \(W\d [A-Z]{3}\)\. Dời MT2 trước/.test(dong(kq, hong.sid).loi ?? ''), `em đảo: ${JSON.stringify(dong(kq, hong.sid))}`);
+    assert(dong(kq, ok.sid)?.hanhDong === 'doi', `em đúng: ${JSON.stringify(dong(kq, ok.sid))}`);
+    const qt = kh.xepHangLoat(P.admin, vao);
+    const h = dong(qt, hong.sid);
+    assert(h?.hanhDong === 'doi' && h.bai.some((b: any) => b.ghiChu === 'canh-bao' && /^MT2 sẽ đứng trước MT1/.test(b.cau ?? '')), `QT: ${JSON.stringify(h)}`);
+    /* MT mới (MT4) ở tuần trước MT3 → lỗi dòng ngay ở xem trước. */
+    const moi = kh.xepHangLoat(QL, { ...vao, attemptNo: 4, studentIds: [hong.sid] });
+    assert(dong(moi, hong.sid)?.hanhDong === 'loi' && /^MT4 phải sau MT3/.test(dong(moi, hong.sid).loi ?? ''), `MT mới: ${JSON.stringify(dong(moi, hong.sid))}`);
+    assert(tuanXong(hong.m[0]) === tuan(2).weekStart, 'xem trước không ghi');
   }));
 
   // ---------------------------------------------------------------- B. Số lượng MT
@@ -209,5 +262,25 @@ export async function runPrN239Tests(t: { check: any; assert: any; conn: any; P:
     const w1 = tuanXong(a.m[0])!, w2 = tuanXong(a.m[1])!, w3 = tuanXong(a.m[2])!;
     assert(w1 < w2 && w2 < w3, `thứ tự: MT1 ${w1} · MT2 ${w2} · MT3 ${w3}`);
     assert(w2 === tuan(6).weekStart, 'MT2 chốt tay đứng yên');
+  }));
+
+  check('N239-B7 · Lộ trình mới "đi thẳng" (hoàn tác chính xác không được, em đã ở lộ trình mới): Số lượng MT 5 vẫn áp vào lộ trình mới, máy xếp đủ MT1..5 tăng dần', () => thu(() => {
+    const sid = themHv({});
+    const cy = (conn.prepare('SELECT id FROM learning_cycles WHERE student_id = ?').get(sid) as any).id;
+    conn.prepare('UPDATE learning_cycles SET target_score = 7, khong_cam_ket = 0 WHERE id = ?').run(cy);
+    thiThat.datKetQuaThiThat(QL, cy, { ngayThi: TODAY, l: 6, r: 6, w: 6, s: 6 });
+    xoaNho();
+    bt.chonBuocTiep(QL, cy, { chon: 'lo_trinh_moi' });
+    const moi = (conn.prepare('SELECT id FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC LIMIT 1').get(sid) as any).id;
+    assert(moi !== cy, 'tiền đề lộ trình mới');
+    conn.prepare(`UPDATE assessment_attempts SET status = 'done' WHERE id = (SELECT id FROM assessment_attempts WHERE cycle_id = ? ORDER BY attempt_no LIMIT 1)`).run(moi);   // hoàn tác chính xác vướng
+    xoaNho();
+    const r = bt.chonBuocTiep(QL, cy, { chon: 'lo_trinh_moi', soMt: 5 });
+    const g = JSON.parse((conn.prepare('SELECT buoc_tiep_json j FROM learning_cycles WHERE id = ?').get(cy) as any).j);
+    assert(r.chon === 'lo_trinh_moi' && g.diThang, `phải đi thẳng: ${JSON.stringify({ chon: r.chon, diThang: g.diThang })}`);
+    assert((conn.prepare('SELECT so_mt FROM learning_cycles WHERE id = ?').get(moi) as any).so_mt === 5, 'so_mt lộ trình mới');
+    const ds = conn.prepare(`SELECT a.attempt_no no, pr.week_start w FROM assessment_attempts a LEFT JOIN report_periods pr ON pr.id = a.planned_period_id
+      WHERE a.cycle_id = ? AND a.kind = 'mock' AND a.status != 'cancelled' ORDER BY a.attempt_no`).all(moi) as any[];
+    assert(ds.length === 5, `đủ 5 MT: ${JSON.stringify(ds)}`);
   }));
 }

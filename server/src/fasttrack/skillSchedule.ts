@@ -5,6 +5,7 @@ import {
   ASSESSED_SKILLS, CHU_KY_NANG, MON_GOP, boMonTheoLuot, daGhiLuot, docBoMonLuot, CO_DIEM_SQL, DAU_KHONG_HOC, LY_DO_KHONG_HOC, dauBoMon, KY_NANG_KE_HOACH, PERMISSIONS, SIT_STATUSES, boMonLich, duongBangDiemThuong, duongDotTest,
   gvcnDoiMtCu, khoaCuoiTuan, kiemTuanMt0, kiemTuanXep, laMtCu, nhanDot, tenMon, tuanLich, tuanMuonNhatMt0, viPhamThuTuMt, type MtTuanXong,
   type AssessedSkill, type SitStatus, type SkillProgress, nhanBaiThuong, soThuTuLuot } from '../../../shared/domain/index.ts';
+import type { Bien, Khoa } from '../../../shared/i18n/index.ts';
 import { HttpError, addDays, badRequest, canXacNhan, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
 import { can, explain, isCoreTeacherOf, loadPrincipal, require_, type Principal } from '../permissions.ts';
 import { boKhoaCuoiTuan, chanBpxlCoDiem, choSuaLichTest, laBpxlXepLich, requireSuaLichTest, vuotKhoaCuoiTuan } from '../platform/moSuaLichTest.ts';
@@ -637,6 +638,14 @@ export function recomputeCompletionWeek(attemptId: number, actorUserId: number |
   return cw;
 }
 
+let dangNhapDiem = 0;
+/** N239 (PTA 18/12): nhập điểm KHÔNG BAO GIỜ bị chặn vì thứ tự MT (như ô vắng "-") — tuần máy tự đặt khi lưu điểm (bỏ vắng / bỏ huỷ / dời về tuần này)
+ *  có đảo thì vẫn lưu, lộ trình hiện chip "Lệch thứ tự MT" (N38). Chỉ đường xếp lịch tay mới chặn. Đồng bộ (trong tx của nơi gọi). */
+export function khongChanThuTu<T>(fn: () => T): T {
+  dangNhapDiem += 1;
+  try { return fn(); } finally { dangNhapDiem -= 1; }
+}
+
 /** N239: tuần hoàn thành các MT khác (chưa huỷ) của lộ trình — MỘT câu; `chuaDiem` = chưa có điểm (vắng không tính là điểm); `tuDong` = chưa điểm + mọi kỹ năng lịch tự động. Chỉ đọc. */
 export function docMtTuanXong(cycleId: number, boId: number): MtTuanXong[] {
   return (db().prepare(
@@ -688,18 +697,31 @@ export function giuThuTuMt(a: { id: number; attempt_no: number; cycle_id: number
     }
     sau = sau.filter((x) => !luiDuoc(x) && !daLech(x, false));
   }
-  if ((!truoc && !sau.length) || actorUserId == null || o.nguon) return;   // máy (migrate, seed) và vắng / nghỉ: chỉ lùi theo, không chặn   // máy (chốt vắng tự động, migrate, seed): chỉ lùi theo, không chặn
+  if ((!truoc && !sau.length) || actorUserId == null || o.nguon || dangNhapDiem) return;   // máy (migrate, seed), vắng / nghỉ, nhập điểm: không chặn
   const p = loadPrincipal(actorUserId);
+  const c = cauThuTuMt(a.attempt_no, truoc, sau, w);
   if ((p.vaiGoc ?? p.roleKeys).includes('system_admin')) {
-    canXacNhan('MT{a} sẽ đứng trước MT{b} ({tuan}) — vẫn lưu?', truoc
-      ? { a: a.attempt_no, b: truoc.no, tuan: tuanLich(truoc.tuan!) }
-      : { a: sau[0].no, b: a.attempt_no, tuan: tuanLich(w) }, 'Vẫn lưu');
+    canXacNhan(c.hoi[0], c.hoi[1], 'Vẫn lưu');
     logSchedule(a.id, { action: 'vuot_thu_tu', field: 'planned_period', newValue: tuanLich(w),
       reason: `Vượt thứ tự MT — Quản trị xác nhận (${truoc ? `MT${a.attempt_no} trước MT${truoc.no}` : `MT${sau[0].no} trước MT${a.attempt_no}`})`, actor: actorUserId });
     return;
   }
-  if (truoc) throw loi(400, 'MT{n} phải sau MT{m} ({tuan}). Dời MT{m} trước hoặc chọn tuần sau {tuan}.', { n: a.attempt_no, m: truoc.no, tuan: tuanLich(truoc.tuan!) });
-  throw loi(400, 'MT{n} phải trước MT{m} ({tuan}). Dời MT{m} trước hoặc chọn tuần trước {tuan}.', { n: a.attempt_no, m: sau[0].no, tuan: tuanLich(sau[0].tuan!) });
+  throw loi(400, c.chan[0], c.chan[1]);
+}
+
+/** N239: câu hỏi Quản trị khi vượt thứ tự MT (mã `canXacNhan`). */
+export const HOI_THU_TU_MT = 'MT{a} sẽ đứng trước MT{b} ({tuan}) — vẫn lưu?' satisfies Khoa;
+
+/** N239: câu chặn (vai thường) / câu hỏi (Quản trị) khi MT{no} ở tuần `w` vi phạm thứ tự — một nguồn cho lưu (`giuThuTuMt`) và xem trước (Xếp đợt, Xếp hàng loạt). */
+export function cauThuTuMt(no: number, truoc: MtTuanXong | null, sau: MtTuanXong[], w: string): { chan: [Khoa, Bien]; hoi: [Khoa, Bien] } {
+  return {
+    chan: truoc
+      ? ['MT{n} phải sau MT{m} ({tuan}). Dời MT{m} trước hoặc chọn tuần sau {tuan}.', { n: no, m: truoc.no, tuan: tuanLich(truoc.tuan!) }]
+      : ['MT{n} phải trước MT{m} ({tuan}). Dời MT{m} trước hoặc chọn tuần trước {tuan}.', { n: no, m: sau[0].no, tuan: tuanLich(sau[0].tuan!) }],
+    hoi: [HOI_THU_TU_MT, truoc
+      ? { a: no, b: truoc.no, tuan: tuanLich(truoc.tuan!) }
+      : { a: sau[0].no, b: no, tuan: tuanLich(w) }],
+  };
 }
 
 /**

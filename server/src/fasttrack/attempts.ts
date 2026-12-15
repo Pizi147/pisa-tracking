@@ -25,7 +25,7 @@ import {
   boMonCuaLuot, checkWeekVsNeighbours, completionWeekOf, ensureSkillRows, kiemDaToiTuanThi, kiemVuot, tuanCuoiSauKhiDoi, loadSkillRows, logSchedule, recomputeCompletionWeek, scoringModeOf, tinhLaiMtCu,
   setSkillScope, setSkillWeek, skillScheduleOf, skippedSkillsOf, viewSkill, boTaskCuaDong, MON_MOT_LUOT_SQL,
   type SkillRow, type SkillScheduleView,
-  chanCuoiTuan, doiVeTuanNayNeuChua, docMtTuanXong, giuThuTuMt, ghiSitStatus, tuanCacKyNang, tuanTheoId, NGUON_LICH_KN,
+  chanCuoiTuan, doiVeTuanNayNeuChua, docMtTuanXong, giuThuTuMt, khongChanThuTu, ghiSitStatus, tuanCacKyNang, tuanTheoId, NGUON_LICH_KN,
 } from './skillSchedule.ts';
 import {
   canRequest as canRequestAbsence, chotVangNgay, dauDaChot, duocGoDau, goVangDaChot, pendingMove, rutDeNghiDoi,
@@ -2477,15 +2477,16 @@ export function saveScore(
     const chup = ghiDiem && !o.thiLai ? batDauChupDiem(conn, attemptId, skill) : null;
     /* Rà chặn cứng ⑤: việc máy TỰ làm kèm lần lưu (bỏ vắng / bỏ huỷ / dời tuần) trả về `tuDong` — web báo tại ô, không lặng lẽ. */
     const tuDong: { boVang?: true; boHuy?: true; tuan?: string; giuTuan?: string } = {};
-    if (dauChot) { goVangDaChot(p, attemptId, skill, dauChot, today); scheduleRow = ensureSkillRows(attemptId).find((r) => r.skill === assessed)!; tuDong.boVang = true; }
+    /* N239: tuần máy tự đặt khi lưu điểm (ba việc dưới) không bao giờ bị chặn vì thứ tự MT — `khongChanThuTu`. */
+    if (dauChot) { khongChanThuTu(() => goVangDaChot(p, attemptId, skill, dauChot, today)); scheduleRow = ensureSkillRows(attemptId).find((r) => r.skill === assessed)!; tuDong.boVang = true; }
     if (ghiDiem && (scheduleRow.sit_status === 'cancelled' || scheduleRow.sit_status === 'absent')) {
       if (scheduleRow.sit_status === 'cancelled') tuDong.boHuy = true; else tuDong.boVang = true;
-      ghiSitStatus(p, attemptId, scheduleRow, 'sat', 'Nhập điểm');
+      khongChanThuTu(() => ghiSitStatus(p, attemptId, scheduleRow, 'sat', 'Nhập điểm'));
       scheduleRow = { ...scheduleRow, sit_status: 'sat' };
     }
     /* NHAP-DIEM-a: chưa tới tuần thi → tự dời về tuần này, không hỏi (`doiVeTuanNayNeuChua`; N130 trùng lượt MT → chặn). */
     const doiTuan = ghiDiem ? doiVeTuanNayNeuChua(p, a, scheduleRow, today) : null;
-    const kqDoi = doiTuan?.();
+    const kqDoi = doiTuan ? khongChanThuTu(doiTuan) : undefined;
     if (kqDoi?.tuan) { tuDong.tuan = kqDoi.tuan; scheduleRow = ensureSkillRows(attemptId).find((r) => r.skill === assessed)!; }
     if (kqDoi?.giuTuan) tuDong.giuTuan = kqDoi.giuTuan;   // N130: tuần này đã có MT khác — điểm lưu ở tuần đang xếp
     let existing = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?')

@@ -639,8 +639,9 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
       if (r.failed.length) throw badRequest(r.failed[0].message);
       ghi.lenhId = (conn.prepare('SELECT id FROM lenh_chuyen_lop WHERE student_id = ? ORDER BY id DESC LIMIT 1').get(c.student_id) as any).id;
     } else if (chon === 'lo_trinh_moi' && coLtSau && !hen && c.em_status === 'active') {
-      /* Đi thẳng, em đang học lộ trình sau (của lựa chọn cũ): đã ở lộ trình mới — chỉ ghi lựa chọn. */
-      if (thiTiep) { const moi = loTrinhCuoiCua(c.student_id); if (moi) updateCycle(q, moi, { examDate: thiTiep }); }
+      /* Đi thẳng, em đang học lộ trình sau (của lựa chọn cũ): đã ở lộ trình mới — chỉ ghi lựa chọn; ngày thi + Số lượng MT (N239, cùng `updateCycle` như Sửa thông tin: tăng thì máy xếp thêm MT) áp vào lộ trình đó. */
+      const vaoMoi = { ...(thiTiep ? { examDate: thiTiep } : {}), ...(lt?.soMt != null ? { soMt: lt.soMt } : {}) };
+      if (Object.keys(vaoMoi).length) { const moi = loTrinhCuoiCua(c.student_id); if (moi) updateCycle(q, moi, vaoMoi); }
     } else if (chon === 'lo_trinh_moi' && hen) {
       /* Hẹn bắt đầu: chưa đổi gì — tới Thứ Hai đó `batDauHenDenHan` bắt đầu bằng đúng đường "Ngay bây giờ" (đọc `thiTiep`). */
       Object.assign(ghi, { lopMoiId, mucTieu, ...(thiTiep ? { thiTiep } : {}) });
