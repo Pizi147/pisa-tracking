@@ -20,7 +20,7 @@ function NhanLop({ l, chuaLuu = 0 }: { l: LopLichTest; chuaLuu?: number }) {
   if (l.phan && (l.phan.toi || l.phan.khac)) {
     const { toi, khac } = l.phan;
     if (toi && toi.con > 0) return <Vien muc="cho">{t('Chờ bạn chấm')}</Vien>;
-    if (khac && khac.con > 0) return <Vien muc="mo">{t('Chờ GV khác')}</Vien>;
+    if (khac && khac.con > 0) return <Vien muc="mo">{khac.chamCheo ? CHAM_CHEO : t('Chờ GV khác')}</Vien>;
     return <Vien muc="xong">{t('Đã chấm')}</Vien>;
   }
   /* Người không chấm (Quản lý): "Chờ chấm" tách theo tiến độ — đã có bài chấm = Đang chấm, chưa bài nào = Chưa chấm (⑦ A3). */

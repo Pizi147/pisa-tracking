@@ -75,7 +75,7 @@ export const nguCanhChiTiet = (d: { id: number; student: { name: string }; class
 });
 
 /** R1-LUU-TIEP: hết phần của người xem — thân hộp "Đã xong phần của bạn · {phamVi}: đã lưu n bài" + nút của nơi gọi (Lớp tiếp / Việc tiếp / Em tiếp) hoặc Đóng. */
-export type KetThucHop = { phamVi: string; daLuu: number; nut: { nhan: string; onClick: () => void } | null };
+export type KetThucHop = { phamVi: string; daLuu: number; conNgoai?: number; nut: { nhan: string; onClick: () => void } | null };
 
 export type HopProps = {
   cell: Cell; anchor: HTMLElement; ctx: NguCanhHop;
@@ -144,6 +144,9 @@ function hienO(c: Cell, vangGoc: boolean): { chu: ReactNode; phu?: string; doc: 
     return { chu: c.band !== null ? fmtBand(c.band) : String(c.rawScore), doc: t('{rawScore} câu, band {fmtBand}', { rawScore: c.rawScore, fmtBand: fmtBand(c.band) }), kieu: null };
   }
   if (c.band !== null) return { chu: fmtBand(c.band), doc: `band ${fmtBand(c.band)}`, kieu: null };
+  /* PR-19 K5-01 (N98 dấu nhìn): W / S mới có 1–3 tiêu chí, band chưa có = NHÁP — viền vàng nét đứt + "3/4" (số tiêu chí đã có), không "Nhập". */
+  const soTc = c.criteria.filter((v) => v !== null).length;
+  if (soTc > 0) return { chu: `${soTc}/4`, doc: t('Nháp: {n}/4 tiêu chí', { n: soTc }), kieu: 'nhap' };
   /* OV-15b (mục 1, ô "cần nhập"): khung rỗng — chữ "Nhập" chỉ còn cho trình đọc màn hình. */
   return { chu: null, doc: t('Nhập'), kieu: 'trong' };
 }
@@ -174,6 +177,7 @@ function DongDau({ cell, thiBu = false }: { cell: Cell; thiBu?: boolean }) {
 const KIEU_O = {
   vang: 'border-[color:rgb(var(--muted-line-rgb))] text-[13px] text-[color:rgb(var(--muted-rgb))]',
   trong: 'border-dashed border-[color:var(--accent)]',
+  nhap: 'border-dashed !border-[color:rgb(var(--soon-rgb))] text-[13px] text-[color:var(--text-dim)]',
   huy: '!border-muted-line bg-muted-bg text-xs font-semibold text-muted',   // SUA-2211-B: cùng dáng `ChipDaHuy`
   /* OV-11a (CA3-2): Không dự thi — hai dòng chữ như ô Vắng, màu trung tính (trạng thái cuối, không phải việc). */
   chot: 'text-[13px] text-slate-400',

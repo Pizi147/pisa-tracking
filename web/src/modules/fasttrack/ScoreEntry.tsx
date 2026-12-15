@@ -5,6 +5,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { thongBaoSuaDiem, thongBaoTuDong, thongBaoVang } from '../cham/thongBaoVang.ts';
 import { Info, Status } from '../../ui/ui.tsx';
 import { useTrangThaiLuuO } from '../../ui/SaveState.tsx';
+import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
 import { Han } from '../../ui/Han.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
@@ -289,6 +290,8 @@ function DongLoiNhap({ id, cau }: { id: string; cau: string | null }) {
   if (!cau) return null;
   return <span id={id} role="alert" data-phu-odiem="" className="block max-w-[10rem] text-xs leading-4 text-bad [overflow-wrap:anywhere] max-sm:max-w-[14rem] max-sm:text-right">{cau}</span>;
 }
+/** K5-02: rời trang (link, Back) khi ô còn chữ đang gõ chưa gửi — URL khác là mất chữ. Khai ngoài component (hàm ổn định). */
+const cungUrl = (tu: { pathname: string; search: string }, den: { pathname: string; search: string }) => tu.pathname === den.pathname && tu.search === den.search;
 function useBaoLoiNhap(cau: string | null, onLoiNhap?: (cau: string | null) => void) {
   const bao = useRef(onLoiNhap);
   bao.current = onLoiNhap;
@@ -494,6 +497,10 @@ export function ODiemThuong({
   /* PR-BV (L2): ô "-" của tuần cũ khi tuần mới đã có điểm — chỉ nhận xoá. */
   const [conDau, setConDau] = useState(true);
   useBaoLoiNhap(canhBao?.cau ?? null, onLoiNhap);
+  /* K5-02: ô còn chữ đang gõ (chưa rời ô, hoặc lỗi chưa sửa) → rời trang hỏi một lần. Đang gửi thì không giữ (lưu xong là xong);
+     tổng ↓ điền sẵn của ô chưa có điểm không tính là chữ đang gõ. */
+  useChanRoiNhap(dirty && !busy && (diem.trim() !== diemDaLuu() || (coDiem && tong.trim() !== tongDaLuu()) || !!canhBao),
+    t('Còn điểm đang gõ — rời đi sẽ mất.'), cungUrl);
 
   useEffect(() => {
     if (!dirty) { setDiem(diemDaLuu()); setTong(tongDaLuu()); }

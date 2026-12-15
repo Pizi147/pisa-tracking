@@ -392,7 +392,8 @@ export function LichTestTab() {
               {/* GD-11a (⑦ A4, R7.5): một tên "Lớp: X ✕" — cùng dáng chip bỏ lọc ở Kế hoạch Test. */}
               <button type="button" onClick={() => datThamSo({ classId: null, kn: null })} aria-label={t('Bỏ lọc lớp')}
                 className="nut-loc nut-loc-dang">
-                {t('Lớp: {ma}', { ma: data.lopDangLoc?.code ?? `#${urlClassId}` })} <span aria-hidden>✕</span>
+                {/* K5-08: lớp ngoài phạm vi (máy chủ không trả mã) — nói thẳng, không lộ id thô "#86". */}
+                {data.lopDangLoc ? t('Lớp: {ma}', { ma: data.lopDangLoc.code }) : t('Lớp ngoài phạm vi của bạn')} <span aria-hidden>✕</span>
               </button>
             </div>
           )}
@@ -410,7 +411,9 @@ export function LichTestTab() {
             <DaiSo tq={((tq) => ({ ...tq, no: { bai: quaHan?.n ?? 0, lop: quaHan?.lop ?? 0 }, khac: { ...tq.khac, no: quaHan?.khac ?? 0 } }))(loai ? data.tongQuanKhung[loai] : data.tongQuan)}
               onBam={bamSo} dangTaiNo={!quaHan && !oQuaHan.error} thuLaiNo={!quaHan && oQuaHan.error ? oQuaHan.reload : undefined} nhom={dienThoai ? undefined : coPhan ? t('Của bạn:')
                 /* LOC-TVV: đang lọc theo TVV thì số là của em TVV đó, không phải cả chi nhánh. */
-                : data.tvv?.dang ? t('HV của TVV:') : t('Cả chi nhánh:')} />
+                : data.tvv?.dang ? t('HV của TVV:')
+                /* K5-10: chưa chọn chi nhánh — vai toàn hệ thống (`branchCount` 99) "Toàn hệ thống:", nhiều chi nhánh "Mọi chi nhánh:". */
+                : !branchId && branchCount === 99 ? t('Toàn hệ thống:') : !branchId && branchCount > 1 ? t('Mọi chi nhánh:') : t('Cả chi nhánh:')} />
             <DanhSachNguon nguon={`/cham/lich-test/qua-han?${qsQuaHan}&rows=1`} tieuDe={t('Quá hạn chấm')} open={moQuaHan} onClose={() => setMoQuaHan(false)} />
             <div className="card overflow-clip p-0">
             <KhoiNo no={noTab} mo={moKhoi.k1} onMo={() => thuKhoi('k1')}
@@ -446,7 +449,7 @@ export function LichTestTab() {
         ? <span className="inline-flex shrink-0" data-hd={session?.nav?.students ? 'test-lich-thi-that' : undefined}>{nutBaCham}</span> : nutXuat, choNut)}
       {moXuat && data.tuan && (
         <NganXuatTest dau="diem" lich={{ branchId, classIds: [] }} onDong={() => setMoXuat(false)}
-          diem={{ khung: loai ?? 'ft', chiNhanh: branchId, lop: urlClassId ? { id: urlClassId, ma: data.lopDangLoc?.code ?? `#${urlClassId}` } : null, tvv: data.tvv?.ds?.find((v) => v.id === data.tvv?.dang) ?? null,
+          diem={{ khung: loai ?? 'ft', chiNhanh: branchId, lop: data.lopDangLoc ? { id: data.lopDangLoc.id, ma: data.lopDangLoc.code } : null, tvv: data.tvv?.ds?.find((v) => v.id === data.tvv?.dang) ?? null,
             thoiGianMacDinh: { kieu: 'tuan', tu: data.tuan.weekStart, den: data.tuan.weekStart } }}   /* SL1 (V3B-07 #6): đúng tuần đang xem, không từ đầu tháng */ />
       )}
     </div>

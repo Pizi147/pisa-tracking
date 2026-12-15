@@ -1,4 +1,4 @@
-import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { HangTab } from '../../ui/HangTab.tsx';
@@ -21,6 +21,7 @@ export default function TestPage() {
   const { tab: seg } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const { key: khoaViTri } = useLocation();
   const nav = session?.nav ?? NAV_RONG;
   const tabs = tabTestHienThi(nav);
   const macDinh = tabTestMacDinh(nav);
@@ -35,7 +36,9 @@ export default function TestPage() {
   }
 
   const branchId = params.get('cn') ?? params.get('branchId');
-  const dongLopCu = () => navigate(`${DUONG_TAB_TEST.lich}${branchId ? `?cn=${branchId}` : ''}`, { replace: true });
+  /* K2-01: ✕ về đúng nguồn (Công việc + bộ lọc, Lịch Test…) khi mở bằng link trong app; mở thẳng URL (không có trang trước) thì về Lịch Test. */
+  const dongLopCu = () => (khoaViTri !== 'default' ? navigate(-1)
+    : navigate(`${DUONG_TAB_TEST.lich}${branchId ? `?cn=${branchId}` : ''}`, { replace: true }));
   const go = (k: TabTest) => navigate(`${DUONG_TAB_TEST[k]}${branchId ? `?cn=${branchId}` : ''}`);
 
   return (
