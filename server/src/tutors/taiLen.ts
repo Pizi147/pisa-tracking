@@ -28,6 +28,8 @@ export type DongTai = {
   kq: 'moi' | 'capNhat' | 'giuNguyen' | 'loi'; doi?: string[]; loi?: string[]; id?: number;
 };
 
+const NOI_NGOAI = 'Nơi dạy cần là chi nhánh của bạn hoặc Chỉ online';
+
 /** "L, R" · "L · R" · "W" (= W1 + W2) → mã theo thứ tự cố định; chữ lạ → lỗi. */
 function docKyNang(s: string): { kn: string[] } | { loi: string } {
   const tu = s.toUpperCase().split(/[\s,·;/+]+/).filter(Boolean);
@@ -80,6 +82,8 @@ function xemTruoc(conn: any, rows: unknown, p: Principal, q: QuyenDanhBa) {
       const n = normalizeName(noiChu);
       noiDay = n === 'online' || n === 'chi online' ? 'online' : maCn.get(n) ?? null;
       if (noiDay === null) loi.push(`Nơi dạy "${noiChu}" không có`);
+      /* K8-15: báo luôn cùng lượt với lỗi ô khác (trước đây chỉ hiện sau khi sửa xong SĐT / kỹ năng). */
+      else if (!noiDayHopLe(q, { noiDayBranchId: noiDay === 'online' ? null : noiDay, chiOnline: noiDay === 'online' ? 1 : 0 })) loi.push(NOI_NGOAI);
     }
     const kn = docKyNang(o(r, 'kyNang'));
     if ('loi' in kn) loi.push(kn.loi);
@@ -110,7 +114,7 @@ function xemTruoc(conn: any, rows: unknown, p: Principal, q: QuyenDanhBa) {
     };
     const k = kiemTutor(conn, v, cu?.id ?? null, tra);
     if ('loi' in k) return { ...d, loi: Object.values(k.loi) as string[] };
-    if (!noiDayHopLe(q, k.ok)) return { ...d, loi: ['Nơi dạy cần là chi nhánh của bạn hoặc Chỉ online'] };
+    if (!noiDayHopLe(q, k.ok)) return { ...d, loi: [NOI_NGOAI] };
     return { ...d, kq: cu ? 'capNhat' : 'moi', id: cu?.id, _sach: k.ok, _cu: cu };
   });
 
