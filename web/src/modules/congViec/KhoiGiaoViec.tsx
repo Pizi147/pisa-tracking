@@ -20,7 +20,7 @@ import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
 import { ChuDich, type NguonDich } from '../../ui/ChuDich.tsx';
 import { DauKhan, IconKhan } from '../../ui/BieuTuong.tsx';
 import { GiuChoKhanDong, NutKhanDong } from '../../ui/NutKhanDong.tsx';
-import { ROLE_LABEL, TRAN_CHU_DAI, locNguoiChon, ngay, ngayGioHop, shortDate, vuotTran, type NguoiChon } from '@shared/domain/index.ts';
+import { ROLE_LABEL, TRAN_CHU_DAI, locNguoiChon, loiLyDoTuChoi, ngay, ngayGioHop, shortDate, vuotTran, type NguoiChon } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
@@ -649,6 +649,8 @@ function DongDeNghiHan({ dn, han, ngay, nguoiDuyet, duyetDuoc, onRut, onQuyet }:
     try { if (await onQuyet(duyet, duyet ? undefined : (tuChoi ?? '').trim())) setTuChoi(null); } finally { setDang(false); }
   };
   const qua = (tuChoi?.length ?? 0) > TRAN_LY_DO_HAN;
+  /* PR-05 (B1-09): cùng ngưỡng máy chủ (N50 (6)) — báo khi đã gõ mà chưa đủ, nút Gửi khoá tới khi đủ. */
+  const ngan = tuChoi?.trim() ? loiLyDoTuChoi(tuChoi) : null;
   const icon = <svg aria-hidden viewBox="0 0 16 16" className="ic"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" /><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" /></svg>;
   if (!duyetDuoc) return (
     <div className="kgv-dnd cho" role="status">{icon}
@@ -674,9 +676,10 @@ function DongDeNghiHan({ dn, han, ngay, nguoiDuyet, duyetDuoc, onRut, onQuyet }:
             placeholder={t('Lý do từ chối — {ten} nhận qua chuông', { ten: dn.nguoi ?? t('người đề nghị') })}
             onKeyDown={(e) => { if (e.key === 'Escape' && !dang) { e.stopPropagation(); setTuChoi(null); } }} />
           {qua && <span id={`${idLy}-qua`} className="text-[13px] text-bad">{t('Tối đa {n} ký tự', { n: TRAN_LY_DO_HAN })}</span>}
+          {ngan && <span className="text-[13px] text-late">{ngan}</span>}
           <span className="kgv-dnd-nut">
             <button type="button" className="btn nut-nho" disabled={dang} onClick={() => setTuChoi(null)}>{t('Đóng')}</button>
-            <button type="button" className="btn btn-primary nut-nho" disabled={dang || !tuChoi.trim() || qua} onClick={() => void quyet(false)}>{dang ? t('Đang gửi…') : t('Gửi từ chối')}</button>
+            <button type="button" className="btn btn-primary nut-nho" disabled={dang || !!loiLyDoTuChoi(tuChoi) || qua} onClick={() => void quyet(false)}>{dang ? t('Đang gửi…') : t('Gửi từ chối')}</button>
           </span>
         </span>
       )}

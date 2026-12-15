@@ -74,6 +74,18 @@ function hocVien(studentId: number): { id: number; full_name: string; student_co
   return s;
 }
 const emCua = (studentId: number): EmYThuc => trangThaiYThuc([studentId], demoToday()).get(studentId)!;
+/**
+ * PR-05 (B1-17): chủ ngữ chuông "… đã duyệt" theo VAI THẬT của người duyệt ở chi nhánh em — Head (`manager` chi nhánh đó / toàn hệ thống) · QT (`system_admin`,
+ * không làm Head ở đó) · khác: tên người. Tự chốt (`boi` null) → "Tự chốt". Một câu, chỉ chạy khi gửi chuông.
+ */
+function aiDaDuyet(boi: number | null, branchId: number | null, tuChot = false): string {
+  if (tuChot || boi == null) return 'Tự chốt';
+  const r = db().prepare(
+    `SELECT MAX(r.key = 'manager' AND (ur.branch_id IS NULL OR ur.branch_id = ?2)) AS head, MAX(r.key = 'system_admin') AS qt, u.full_name AS ten
+       FROM users u LEFT JOIN user_roles ur ON ur.user_id = u.id AND ur.status = 'active' LEFT JOIN roles r ON r.id = ur.role_id WHERE u.id = ?1`,
+  ).get(boi, branchId) as { head: number | null; qt: number | null; ten: string | null } | undefined;
+  return `${r?.head ? 'Head' : r?.qt ? 'QT' : (r?.ten ?? 'Head')} đã duyệt`;
+}
 
 /** Quản lý chi nhánh của em (kể cả QL toàn hệ thống) — người nhận "để biết" (K5-16). */
 function quanLyCua(studentId: number): number[] {
@@ -376,9 +388,10 @@ export function kiemRutSuaKhai(p: Principal, studentId: number): void {
  * ÁP thẻ sửa bậc (TRONG tx của nơi gọi): Head Duyệt (`boi` = Head) hoặc hết hạn máy chốt theo GVCN (`boi` = người gửi, `tuChot`). So-và-đổi: bậc
  * khai đã khác lúc gửi → 409 (`luuSuaKhai`), thẻ không áp.
  */
-export function apDungSuaKhai(boi: number, yc: { id: number; doi_tuong_id: number; du_lieu: string | null }, o: { tuChot?: boolean } = {}): void {
+export function apDungSuaKhai(boi: number, yc: { id: number; doi_tuong_id: number; du_lieu: string | null; nguoi_xin?: number | null }, o: { tuChot?: boolean } = {}): void {
   const d = JSON.parse(yc.du_lieu ?? '{}') as Partial<DuLieuSuaKhai>;
-  luuSuaKhai({ userId: boi }, hocVien(yc.doi_tuong_id), yc.doi_tuong_id, kiemKhai(d, true), demoToday(), { bacCu: d.bacCu, cycleId: d.cycleId, yeuCauId: yc.id, tuChot: o.tuChot });
+  luuSuaKhai({ userId: boi }, hocVien(yc.doi_tuong_id), yc.doi_tuong_id, kiemKhai(d, true), demoToday(),
+    { bacCu: d.bacCu, cycleId: d.cycleId, yeuCauId: yc.id, tuChot: o.tuChot, suaBoi: yc.nguoi_xin ?? null });
   xoaNho();
 }
 
@@ -387,7 +400,7 @@ export function luuSuaKhai(p: { userId: number }, hv: { student_code: string }, 
   /** KHAI-BAC-LO Hoàn tác: `bacCu` = bậc phải còn nguyên (so TRONG giao dịch — lần sửa xen giữa không bị đè); `hoanTac` ghi nhật ký loại hoàn tác.
    *  N70: `yeuCauId` = áp từ thẻ sửa bậc (Head duyệt / `tuChot` hết hạn) — ghi vào nhật ký; `cycleId` = lộ trình của dòng khai LÚC GỬI thẻ — em sang chuỗi
    *  mới rồi khai lại đúng bậc cũ thì dòng khai hiện tại là dòng khác → 409, không ghi nhầm (PTA rà lần 2 #2058). */
-  o: { bacCu?: number; cycleId?: number; hoanTac?: (em: EmYThuc) => void; yeuCauId?: number; tuChot?: boolean } = {}) {
+  o: { bacCu?: number; cycleId?: number; hoanTac?: (em: EmYThuc) => void; yeuCauId?: number; tuChot?: boolean; suaBoi?: number | null } = {}) {
   const { bac, thang, ghiChu } = k;
   return tx(() => {
     const em = trangThaiYThuc([studentId], homNay).get(studentId)!;
@@ -398,7 +411,7 @@ export function luuSuaKhai(p: { userId: number }, hv: { student_code: string }, 
     }
     o.hoanTac?.(em);
     db().prepare(`UPDATE y_thuc_khai_bac SET bac = ?, thang = ?, ghi_chu = ?, sua_boi = ?, sua_luc = ? WHERE student_id = ? AND chuoi_cycle_id = ?`)
-      .run(bac, thang, ghiChu, p.userId, nowIso(), studentId, em.khai.cycleId);
+      .run(bac, thang, ghiChu, o.suaBoi ?? p.userId, nowIso(), studentId, em.khai.cycleId);   // PR-05 (B1-17): áp từ thẻ → người SỬA = người gửi; người duyệt ở thẻ + nhật ký
     writeAudit({ actorUserId: o.tuChot ? null : p.userId, action: o.hoanTac ? 'discipline.declare_level_undo' : 'discipline.declare_level_edit', entityType: 'student', entityId: studentId,
       entityLabel: `${hv.student_code} · ${o.hoanTac ? 'hoàn tác cấp bậc' : o.tuChot ? 'tự chốt vì hết hạn duyệt · sửa cấp bậc' : 'sửa cấp bậc'}`,
       /* Rà Hoàn tác 25/11: `before` đủ bậc · tháng · ghi chú · lộ trình — Hoàn tác lô đọc lại bản máy chủ ghi này (`banTruocCuaMinh`), không tin `truoc` web gửi. */
@@ -1392,9 +1405,9 @@ function apThayThe(n: { id: number; thay_cho: number }, homNay: string, boi: num
   chotHanXuLy([m.student_id]);
   if (m.status === 'da_duyet') baoSauDuyetDeXuat(boi, m.id, homNay, tuChot);
   else {
-    const em = emCua(m.student_id); const ten = hocVien(m.student_id).full_name;
+    const em = emCua(m.student_id); const h = hocVien(m.student_id); const ten = h.full_name;
     for (const uid of new Set([em.gvcnId, m.created_by].filter((x): x is number => !!x && x !== boi))) {
-      notify({ nhom: 'biet', userId: uid, kind: 'discipline_de_biet', title: `${tuChot ? 'Tự chốt' : 'Head đã duyệt'} đổi ${nhanLoaiXuLy(c.kind, c.custom_name)} → ${nhanLoaiXuLy(m.kind, m.custom_name)} · ${ten}`,
+      notify({ nhom: 'biet', userId: uid, kind: 'discipline_de_biet', title: `${aiDaDuyet(boi, h.branch_id, tuChot)} đổi ${nhanLoaiXuLy(c.kind, c.custom_name)} → ${nhanLoaiXuLy(m.kind, m.custom_name)} · ${ten}`,
         entityType: 'discipline_measure', entityId: m.id, dedupKey: `yt-thay-the:${m.id}`, duong: duongHoSoHocVien(m.student_id, { tab: 'y-thuc' }) });
     }
   }
@@ -1527,7 +1540,7 @@ export function hoanTacThuHoi(p: Principal, measureId: number): XuLyView {
   const y = db().prepare(`SELECT id, nguoi_xin FROM yeu_cau_duyet WHERE loai = 'thu_hoi_y_thuc' AND doi_tuong_loai = 'discipline_measure' AND doi_tuong_id = ?
       AND trang_thai = 'duyet' ORDER BY id DESC LIMIT 1`).get(measureId) as { id: number; nguoi_xin: number } | undefined;
   if (m.status !== 'thu_hoi' || !y || y.nguoi_xin !== p.userId || Date.now() - Date.parse(m.updated_at) > HOAN_TAC_THU_HOI_MS) {
-    throw badRequest('Quá thời gian Hoàn tác — nhờ Head "Huỷ quyết định" ở Chờ duyệt › Đã quyết.');
+    throw badRequest('Quá thời gian Hoàn tác — nhờ Head "Huỷ quyết định" ở Chờ duyệt › Đã xử lý · 30 ngày.');
   }
   tx(() => {
     huyThuHoiYThuc(p, measureId);
@@ -1726,7 +1739,7 @@ export function baoSauDuyetDeXuat(boi: number | null, measureId: number, homNay:
   const nhan = nhanLoaiXuLy(m.kind, m.custom_name);
   const lop = em.lopId ? db().prepare('SELECT code, branch_id FROM classes WHERE id = ?').get(em.lopId) as { code: string; branch_id: number | null } | undefined : undefined;
   for (const uid of new Set([em.gvcnId, m.created_by].filter((x): x is number => !!x && x !== boi))) {
-    notify({ nhom: 'viec', userId: uid, kind: 'yt_da_duyet', title: `${tuChot ? 'Tự chốt' : 'Head đã duyệt'} ${nhan} · ${hv.full_name} · ghi "Đã thực hiện"`,
+    notify({ nhom: 'viec', userId: uid, kind: 'yt_da_duyet', title: `${aiDaDuyet(boi, lop?.branch_id ?? hv.branch_id, tuChot)} ${nhan} · ${hv.full_name} · ghi "Đã thực hiện"`,
       entityType: 'discipline_measure', entityId: measureId, dedupKey: `yt-da-duyet:${measureId}`,
       duong: `/cong-viec?viec=${encodeURIComponent(`yt_thuc_hien:${measureId}`)}`, han: hanTheoNgay(homNay, hanTai('xu_ly_vi_pham', homNay).ngay) });
   }
@@ -1760,7 +1773,7 @@ export function chotDeXuatYThuc(measureId: number, homNay: string, boi: number |
   return true;
 }
 
-/** Lý do đóng thẻ khi tự chốt (hiện ở "Đã quyết"). */
+/** Lý do đóng thẻ khi tự chốt (hiện ở "Đã xử lý · 30 ngày"). */
 export const LY_DO_TU_CHOT_Y_THUC = 'Quá 5 ngày Head chưa duyệt — giữ quyết định GVCN';
 /** N125 ①: thẻ thu hồi còn chờ từ trước khi bỏ bước duyệt. */
 export const LY_DO_THU_HOI_N125 = 'Thu hồi không cần duyệt — áp theo GVCN';

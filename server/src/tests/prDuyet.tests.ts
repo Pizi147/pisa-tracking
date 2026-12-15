@@ -106,7 +106,7 @@ export async function runPrDuyetTests(t: YThucTestKit) {
       const id = tao();
       const r = yc.duyetYeuCau(P.mbManager, id, { ghiChu: 'Đồng ý' });
       assert(r.ok && docThe(id).trang_thai === 'duyet' && docThe(id).nguoi_duyet === P.mbManager.userId && docThe(id).tra_loi === 'Đồng ý', JSON.stringify(docThe(id)));
-      assert(maLoi(() => yc.duyetYeuCau(P.mbManager, id)) === 400 && /đã được xử lý/.test(chuLoi(() => yc.duyetYeuCau(P.mbManager, id))), 'lần hai');
+      assert(maLoi(() => yc.duyetYeuCau(P.mbManager, id)) === 400 && /đã được .+ duyệt lúc /.test(chuLoi(() => yc.duyetYeuCau(P.mbManager, id))), 'lần hai');   // PR-05 (B1-16): ghi người + lúc
       assert(daDuyet.filter((x) => x === id).length === 1, 'khiDuyet chạy lại');
       assert(yc.chotYeuCau(conn, { doiTuongLoai: 'thu', doiTuongId: docThe(id).doi_tuong_id }, 'duyet', {}) === 0, 'chốt lần hai phải trả 0');
       const kq = conn.prepare(`SELECT title FROM notifications WHERE user_id = ? AND kind = 'duyet_ket_qua' AND entity_id = ?`).all(P.coreTeacher.userId, id) as any[];
@@ -155,7 +155,7 @@ export async function runPrDuyetTests(t: YThucTestKit) {
       assert(daDuyet.length === truoc, 'khiDuyet chạy trên đối tượng đã mất');
       assert(docThe(a).trang_thai === 'tu_dong' && docThe(a).ly_do_dong === 'Đối tượng thử đã mất', JSON.stringify(docThe(a)));
       const b = tao({ doiTuongId: -(++seq) });
-      assert(/đã được xử lý/.test(chuLoi(() => yc.tuChoiYeuCau(P.mbManager, b, 'Không'))) && docThe(b).trang_thai === 'tu_dong', 'từ chối thẻ chết');
+      assert(/đã được xử lý/.test(chuLoi(() => yc.tuChoiYeuCau(P.mbManager, b, 'Không đồng ý'))) && docThe(b).trang_thai === 'tu_dong', 'từ chối thẻ chết');
       const c = tao({ doiTuongId: -(++seq) }), song = tao();
       const r = yc.duyetNhieu(P.mbManager, [c, song]);
       assert(r.ok.includes(song) && r.loi.length === 1 && r.loi[0].id === c && r.loi[0].ma === 400 && /đã được xử lý/.test(r.loi[0].loi), JSON.stringify(r));

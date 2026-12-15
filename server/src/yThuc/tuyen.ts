@@ -174,6 +174,15 @@ const headId = (cn: number | null): number | null => {
 };
 const head = (cn: number | null): NguoiVai[] => { const h = headId(cn); const x = h ? nguoiVai().find((y) => y.u === h) : undefined; return x ? [x] : []; };
 const theoVai = (ng: NguoiVai[], nhan: string) => ({ ids: ng.map((x) => x.u), nguoi: tenGop(ng.map((x) => x.ten)) ?? nhan, vai: true, vaiTen: nhan === 'Head chi nhánh' ? 'Head' : nhan });
+/**
+ * PR-05 (B1-14): bước "Head duyệt" đang chờ = MỌI Head / GĐCN của chi nhánh (cùng tập "Chờ bạn duyệt" — `cnLamHead`), không một Head lùi (`headCua`): Head nào xem
+ * cũng thấy "Bạn"; nhiều Head → ghi vai "Head chi nhánh", không tên một người. Chi nhánh không có Head → người lùi như cũ.
+ */
+const headDuyet = (cn: number | null) => {
+  const ng = vaiO('manager', cn);
+  if (!ng.length) return theoVai(head(cn), 'Head chi nhánh');
+  return { ...theoVai(ng, 'Head chi nhánh'), ...(ng.length > 1 ? { nguoi: 'Head chi nhánh' } : {}) };
+};
 /** Em vào Lưu trữ (`students/dongLuuTru.ts`): mã / lý do đóng hệ thống. */
 const LUU_TRU = 'system_luu_tru';
 /** N170: bước còn mở có "Đề nghị bỏ" chờ Head (còn hạn — như `deNghiBoCua`) → chữ cột giữa; cột con của câu đọc tuyến sẵn có (chỉ mục `idx_ycd_loai_doi_tuong_cho`), 0 câu thêm. */
@@ -286,8 +295,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
     if (de) {
       /* Khác mặc định (N1): GVCN gửi → Head duyệt (5 ngày, quá hạn tự chốt) → Đã thực hiện (GVCN). */
       t.buoc.push(buoc({ khoa: 'xu_ly', ten: 'Xử lý vi phạm', trangThai: 'xong', chiTiet: `đề xuất ${nhan}`, ...tao, ...moc(de.tao), nd: m.note ?? null, nhanNd: 'ghi_chu' }));
-      const hd = head(t.cn);
-      if (de.tt === 'cho') t.buoc.push(buoc({ khoa: 'duyet', ten: 'Head duyệt', trangThai: 'dang', ...theoVai(hd, 'Head chi nhánh'), han: de.han ?? null }));
+      if (de.tt === 'cho') t.buoc.push(buoc({ khoa: 'duyet', ten: 'Head duyệt', trangThai: 'dang', ...headDuyet(t.cn), han: de.han ?? null }));
       else if (de.tt === 'tu_choi') t.buoc.push(buoc({ khoa: 'duyet', ten: 'Head duyệt', trangThai: 'bo', chiTiet: 'Từ chối', nguoi: de.duyetTen ?? null, ...moc(de.xuLy),
         ids: de.duyet ? [de.duyet] : [], lam: de.duyet ? [de.duyet] : [], nd: de.tuChoi ?? null, nhanNd: 'ly_do' }));
       else if (luuTru) t.buoc.push(buoc({ khoa: 'duyet', ten: 'Head duyệt', trangThai: 'bo', chiTiet: DONG_LUU_TRU, ...moc(de.xuLy) }));
@@ -339,7 +347,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
     /* Thu hồi (N5): thẻ chờ Head → bước đang ở; đã áp → tuyến kết thúc ✕; Trao đổi với PH đã xong → "Báo lại PH". */
     const th = the.filter((y) => y.loai === 'thu_hoi_y_thuc').at(-1);
     if (th?.tt === 'cho') {
-      t.buoc.push(buoc({ khoa: 'thu_hoi', ten: 'Thu hồi · Head duyệt', trangThai: 'dang', chiTiet: `${th.xinTen ?? 'GVCN'} xin thu hồi`, ...theoVai(head(t.cn), 'Head chi nhánh'),
+      t.buoc.push(buoc({ khoa: 'thu_hoi', ten: 'Thu hồi · Head duyệt', trangThai: 'dang', chiTiet: `${th.xinTen ?? 'GVCN'} xin thu hồi`, ...headDuyet(t.cn),
         han: th.han ?? null, lam: th.xin ? [th.xin] : [], nd: th.lyDo ?? null, nhanNd: 'ly_do' }));
       t.buoc.at(-1)!.ids.push(...(th.xin ? [th.xin] : []));
     } else if (th?.tt === 'tu_choi') {
@@ -600,7 +608,7 @@ function dungCapBac(ids: number[], homNay: string): TuyenNoi[] {
       ...moc(y.tao_luc), ids: xin, lam: xin, nd: y.ly_do ?? null, nhanNd: 'ly_do' }));
     const duyet = y.nguoi_duyet ? [y.nguoi_duyet] : [];
     t.buoc.push(y.trang_thai === 'cho'
-      ? buoc({ khoa: 'duyet', ten: 'Head duyệt', trangThai: 'dang', ...theoVai(head(t.cn), 'Head chi nhánh'), han: y.han_duyet ?? null })
+      ? buoc({ khoa: 'duyet', ten: 'Head duyệt', trangThai: 'dang', ...headDuyet(t.cn), han: y.han_duyet ?? null })
       : y.trang_thai === 'tu_choi'
         ? buoc({ khoa: 'duyet', ten: 'Head duyệt', trangThai: 'bo', chiTiet: 'Từ chối', nguoi: y.duyet_ten ?? null, ...moc(y.xu_ly_luc), ids: duyet, lam: duyet, nd: y.ly_do_tu_choi ?? null, nhanNd: 'ly_do' })
         : ['duyet', 'tu_dong'].includes(y.trang_thai)

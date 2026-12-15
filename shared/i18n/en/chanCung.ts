@@ -20,6 +20,6 @@ export const EN_CHAN_CUNG = {
   'Phương án này đã huỷ — thêm PA mới nếu cần.': 'This plan was cancelled — add a new plan if needed.',
   'Phương án này đã kết thúc — muốn ghi tiếp thì Hoàn tác / Sửa lần ghi cuối, hoặc Mở lại PA ở thẻ PA.': 'This plan has ended — to record more, undo / edit the last entry, or reopen the plan on its card.',
   'PA đã có kết quả — Hoàn tác lần ghi kết quả trước, hoặc Xoá PA (người phụ trách / Head).': 'The plan already has results — undo the result entry first, or delete the plan (owner / Head).',
-  'Head đã trả lời đề xuất — nhờ Head Huỷ quyết định (Chờ duyệt › Đã quyết) rồi hoàn tác.': 'Head has answered the proposal — ask Head to cancel the decision (Approvals › Decided), then undo.',
+  'Head đã trả lời đề xuất — nhờ Head Huỷ quyết định (Chờ duyệt › Đã xử lý · 30 ngày) rồi hoàn tác.': 'Head has answered the proposal — ask Head to cancel the decision (Approvals › Handled · 30 days), then undo.',
   'Kết quả cuối của bổ trợ miễn phí thì nhập Mini Test (số câu đúng / tổng và ngày làm). HV vắng Mini Test → "Xếp bù tuần sau"; kết thúc sớm → "Không làm Mini Test" + lý do.': 'The final result of free support needs the Mini Test (correct / total and date). Student missed the Mini Test → "Make up next week"; ended early → "No Mini Test" + reason.',
 } as const;

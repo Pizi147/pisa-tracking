@@ -22,7 +22,7 @@ import { useSession } from '../../lib/session.tsx';
 import {
   CASE_DISMISS_REASONS, CHU_TOI_THIEU, bacDu, CASE_DISMISS_REASON_LABEL, LOAI_NGUOI_XIN_SUA, deadlineView, kiemGhiRoKhac, nhanTrangThaiYc, reasonNeedsText,
   type TheYeuCauDto, type TruongDeXuat,
-  kyThiCuaChuongTrinh, laDaXuLy, quyCheDuyet, hanDuyetNgay,
+  kyThiCuaChuongTrinh, laDaXuLy, quyCheDuyet, hanDuyetNgay, loiLyDoTuChoi,
 } from '@shared/domain/index.ts';
 import { lazyTai } from '../../lib/taiLaiManh.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -169,7 +169,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, chon, nhanManh, onThemP
     } catch (e: any) {
       /* Người khác đã xử lý / thẻ tự đóng: nói rõ rồi làm mới — không để người dùng bấm lại vào một thẻ đã chết. */
       /* Chủ SP 07/11 (mục 7): báo trung tính, không đỏ — thẻ chết đã được máy chủ đóng (`dongNeuChet`). */
-      if (laDaXuLy(e)) { toast.push('info', t('Yêu cầu này đã được xử lý.')); onXong(yc.id); return; }
+      if (laDaXuLy(e)) { toast.push('info', e.message); onXong(yc.id); return; }   // PR-05 (B1-16): câu máy chủ ghi ai đã quyết, quyết gì, lúc nào
       /* Lỗi mạng (không phải câu của máy chủ): nói bằng tiếng Việt, chữ đang gõ giữ nguyên để bấm lại. */
       setLoiMay(e instanceof ApiError ? e.message : t('Mất kết nối, chưa lưu gì. Kiểm tra mạng rồi bấm lại — chữ bạn gõ vẫn còn.'));
     } finally { setBusy(false); }
@@ -248,7 +248,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, chon, nhanManh, onThemP
 
   const hanV = yc.hanDuyet ? deadlineView({ kind: 'duyet', due: yc.hanDuyet, today: homNay }) : null;
   const tt = nhanTrangThaiYc(yc.trangThai, yc.tuDuyet);
-  /* LUAT-5: thẻ Thu hồi — ô Sửa là "Lý do" (không tối thiểu ký tự, như Từ chối). */
+  /* LUAT-5: thẻ Thu hồi — ô Sửa là "Lý do" (không tối thiểu ký tự). */
   const thuHoi = yc.loai === 'thu_hoi_y_thuc';
   const nhanO = o?.loai === 'tu-choi' ? (dong ? t('Lý do từ chối') : t('Lý do từ chối (người gửi sẽ đọc)')) : o?.loai === 'tra-loi' || o?.loai === 'sua-tra-loi' ? t('Câu trả lời cho giáo viên')
     : o?.loai === 'sua' ? (thuHoi ? t('Lý do') : t('Mô tả đề xuất')) : t('Ghi chú việc đã xử lý ở màn gốc');
@@ -257,7 +257,8 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, chon, nhanManh, onThemP
   const duyetCoBuoc = yc.loai === 'lich_thi' || canGhiChu || !!yc.duLieu?.moPanelChuyenLop;
   const loiChu = !daBam || !o || o.loai === 'tuan' || o.loai === 'rut' ? null
     : suaKtd ? (!lyDoKtd ? t('Chọn một lý do') : reasonNeedsText(lyDoKtd) ? kiemGhiRoKhac(chu) : null)
-    : !chu.trim() ? t('Chưa điền')   // T7 (PR-MTa): không tối thiểu ký tự
+    : o.loai === 'tu-choi' ? loiLyDoTuChoi(chu)   // PR-05 (B1-09): N50 (6) — thay T7 (PR-MTa) "không tối thiểu"
+    : !chu.trim() ? t('Chưa điền')
     : o.loai === 'sua' && !thuHoi && chu.trim().length < CHU_TOI_THIEU ? t('Mô tả cần ít nhất {n} ký tự', { n: CHU_TOI_THIEU }) : null;
   /* DUYET-QL: ở chân panel thứ tự như mockup (Từ chối… · Duyệt chính bên phải); thẻ tự vẽ giữ Duyệt trước. */
   const btnChan = chanEl !== undefined || dong ? 'btn min-h-[44px] sm:min-h-0' : 'btn btn-sm min-h-[44px] sm:min-h-0';

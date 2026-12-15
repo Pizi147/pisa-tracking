@@ -1,6 +1,7 @@
+import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useSession } from '../lib/session.tsx';
-import { chiNhanhMacDinh, chiNhanhPhanTich, coDichLienKet, gocNhinTuThamSo } from '@shared/domain/index.ts';
+import { chiNhanhMacDinh, chiNhanhPhanTich, cnLamHead, coDichLienKet, gocNhinTuThamSo, phamViChoDuyet } from '@shared/domain/index.ts';
 import { hauToGocNhin } from './CongTacKhung.tsx';
 
 /* PR-NV (T9): MỘT giá trị nhớ cho mọi ô chi nhánh — id hoặc 'tat-ca', mỗi tài khoản một khoá (máy dùng chung). localStorage hỏng /
@@ -40,4 +41,24 @@ export function useChiNhanhMacDinh(o?: { cuoi?: number | null; /** DEM-VIEC: khu
   /* ponytail: chi nhánh ngừng hoạt động vẫn qua kiểm này — người dùng chọn lại một lần; kiểm theo /ref/branches nếu gặp */
   const hopLe = nho === 'tat-ca' || (nho !== null && g.some((x) => x.branchId === null || x.branchId === nho));
   return chiNhanhMacDinh({ daChon: hopLe ? nho : null, quanLy: [], lopDay: [], cuoi: session?.chiNhanhGoiY ?? o?.cuoi ?? null });
+}
+
+/** N210 · PR-05: chi nhánh mình làm Head (luật chung `cnLamHead`, đọc vai của phiên — không request). */
+export function useCnLamHead(): number[] | null {
+  const g = useSession().session?.grants;
+  return useMemo(() => cnLamHead((g ?? []).map((x) => ({ role: x.role, branchId: x.branchId, duyet: x.permissions.includes('request.approve') }))), [g]);
+}
+/**
+ * PR-05 (B1-01, B1-02): phạm vi tab Chờ duyệt của Công việc — `qs` dùng CHUNG cho số trên tab (`/yeu-cau/dem`) và danh sách (`/yeu-cau`), nên hai số luôn bằng nhau.
+ * `cn` trên URL thì theo đó; link trỏ một thẻ (`the=`) → mọi chi nhánh trong quyền; chưa chọn → `phamViChoDuyet` (= chuông). KHÔNG theo chi nhánh mặc định của
+ * các tab khác (Head hai chi nhánh từng thấy chuông 5 · tab 3). `branchId` = giá trị hiện ở ô Chi nhánh (Head đúng một chi nhánh → chi nhánh đó).
+ */
+export function usePhamViDuyet(): { qs: string; branchId: number | null } {
+  const [params] = useSearchParams();
+  const head = useCnLamHead();
+  const cn = params.get('cn');
+  if (cn === 'tat-ca') return { qs: '', branchId: null };
+  if (cn && Number(cn) > 0) return { qs: `branchId=${Number(cn)}`, branchId: Number(cn) };
+  if (params.has('the')) return { qs: '', branchId: null };
+  return { qs: phamViChoDuyet(head), branchId: head?.length === 1 ? head[0] : null };
 }

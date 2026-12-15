@@ -7,6 +7,7 @@ import { useSoViecCuaToi } from '../../lib/viecCuaToi.ts';
 import { useManHinh } from '../../ui/TheDong.tsx';
 import { BoLocDoan, Card, Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { BranchFilter, useChiNhanhMacDinh } from '../../ui/Filters.tsx';
+import { usePhamViDuyet } from '../../ui/chiNhanhMacDinh.ts';
 import { COT_VIEC, DaiNhom, DanhSachViec, tenBoEm } from './DanhSachViec.tsx';
 import { BangNhom, CapXem } from './BangNhom.tsx';
 import { IconKhan } from '../../ui/BieuTuong.tsx';
@@ -340,7 +341,11 @@ export function HoTroHocVienTab() {
   const khoaTim = `${tim}|${lopLoc ?? ''}|${nguoi}`;
   const [demTim, setDemTim] = useState<{ k: string; dem: Record<string, number> } | null>(null);
   const demDx = dangTim && coDaXong && demTim?.k === khoaTim ? demTim.dem : null;
-  const demDuyet = useApi<DemYeuCau>(session?.nav?.workApprove && !xemMotGv ? `/yeu-cau/dem${branchId ? `?branchId=${branchId}` : params.get('cn') === 'tat-ca' ? '' : '?cuaToi=1'}` : null, [branchId, xemMotGv]).data;
+  /* PR-05 (B1-01, B1-02): số tab Chờ duyệt và danh sách cùng MỘT phạm vi (`usePhamViDuyet`) — Head nhiều chi nhánh: `cuaToi=1`, cùng đường với chuông (App đã tải → 0 request thêm). */
+  const pvDuyet = usePhamViDuyet();
+  const urlDemDuyet = `/yeu-cau/dem${pvDuyet.qs ? `?${pvDuyet.qs}` : ''}`;
+  /* Bấm thử: App tải xong trước khi tab gắn → tab gọi lần hai. `dungBanLuu`: có bản App rồi thì dùng luôn; vô hiệu thì hai khối tải cùng lúc (GET đang bay được gộp). */
+  const demDuyet = useApi<DemYeuCau>(session?.nav?.workApprove && !xemMotGv ? urlDemDuyet : null, [urlDemDuyet, xemMotGv], { dungBanLuu: true }).data;
   /* V8-CV: panel duyệt (`?the=`, mở từ tab Chờ bạn duyệt) đứng ở cột phải như panel việc — `HopChoDuyet` vẽ vào ô này. */
   const theId = session?.nav?.workApprove && !xemMotGv ? Number(params.get('the')) || null : null;
   const coVanHanh = (!!session?.nav?.workOps || !!session?.nav?.vanHanh) && !chiChamDiem;
@@ -734,6 +739,8 @@ export function HoTroHocVienTab() {
   const loiVanHanh = <NutNhomViec branchId={branchId} cnMot={cnGrant.length === 1 && cnGrant[0] != null ? cnGrant[0] : null} onDoi={() => invalidate('/my-work')} />;
   /* GV-2 (mockup v22 G8a): BPXL (`trangDauTest`, không dạy lớp) — không khối "Lớp của tôi" / "+ Task" của GV. */
   const laGv = laGvThuong && !session?.nav?.trangDauTest;
+  /* PR-05 (B1-06): số trên "Yêu cầu của tôi" — GV không có `/yeu-cau/dem` của khung App (chỉ người duyệt): MỘT GET nhẹ (một câu GROUP BY), không tải danh sách thẻ. */
+  const demToi = useApi<DemYeuCau>(laGv && session?.nav?.workRequests ? '/yeu-cau/dem' : null, []).data;
   /* GD-1: "Lớp của tôi" — phân công trong phiên + việc đã nạp (`/my-work`), không request thêm. */
   const dongLop = useMemo(() => (laGv ? dungLopCuaToi(session?.assignments ?? [], dsGoc, data?.testSapToi, moCaDong, data?.lopKetThuc) : []),
     [laGv, session?.assignments, dsGoc, data?.testSapToi, data?.lopKetThuc]);
@@ -940,7 +947,10 @@ export function HoTroHocVienTab() {
         muc={[{ key: 'tat-ca', nhan: hep ? t('Tất cả CN') : t('Tất cả chi nhánh'), so: demCn(null) },
           ...dsCn.map((b) => ({ key: String(b.id), nhan: b.name, so: demCn(b.id) }))]} />
     </span>
-  ) : !laGvThuong && branchCount > 1 ? <BranchFilter branchId={branchId} onBranch={(id) => setParam('cn', id ? String(id) : null)} /> : null;   /* N93: chỉ vai > 1 chi nhánh — không tải danh sách chi nhánh khi không cần */
+  ) : !laGvThuong && branchCount > 1 ? (tab === 'duyet'
+    /* PR-05 (B1-01): tab Chờ duyệt hiện đúng phạm vi đang đếm; chọn "Tất cả" = `cn=tat-ca` (bỏ `cn` thì về mặc định "chi nhánh mình làm Head"). */
+    ? <BranchFilter branchId={pvDuyet.branchId} onBranch={(id) => setParam('cn', id ? String(id) : 'tat-ca')} />
+    : <BranchFilter branchId={branchId} onBranch={(id) => setParam('cn', id ? String(id) : null)} />) : null;   /* N93: chỉ vai > 1 chi nhánh — không tải danh sách chi nhánh khi không cần */
   /* N142 (mockup v34 a2 · b1 · b4 · b5) → v35 L19: ô tìm + "Mọi lớp" — một bộ lọc cho đang làm + đã hoàn thành. */
   const elTim = coTim && (
     <label className={`cv-tim relative flex-[0_1_420px] max-sm:flex-1 ${gonLoc ? 'min-w-0' : 'min-w-[240px]'}`}>
@@ -1114,7 +1124,7 @@ export function HoTroHocVienTab() {
           {!error && loading && !data && <Card><Skeleton rows={8} /></Card>}
           {data && data.scopeEmpty && <Card><Empty title={t('Bạn chưa được cấp phạm vi nào')} /></Card>}
           {/* V8-CV → CV-TAB → AUDIT-UI B6: "Chờ bạn duyệt" là một tab VÀ là Hộp duyệt — hàng lọc (loại · Báo QL · Đã xử lý · Lớp) + thẻ chờ (bấm chữ dòng = panel duyệt bên phải). */}
-          {tab === 'duyet' && <HopChoDuyet branchId={branchId} khuPanel={khuDuyet} khuLoc={khuLocDuyet} />}
+          {tab === 'duyet' && <HopChoDuyet phamVi={pvDuyet.qs} khuPanel={khuDuyet} khuLoc={khuLocDuyet} />}
           {/* RA-LOI-0711i: tab đang hiện chính danh sách bài chấm chéo thì không ghi "không có việc" ngay trên danh sách đó. */}
           {chiCc && tab !== 'duyet' && !trongTab.some(laViecChamCheo) && <p className="m-0 mb-3 text-sm text-slate-400">{t('Bạn không có việc đang mở.')}</p>}
           {tab === 'theo-doi' && <DsTheoDoi chon={theo} onMo={(d) => boChuRoi(() => moTheo(d))} onCo={(d) => { setTheoDong(d); if (khoaTheo(d) !== theo) setParam('theo', khoaTheo(d)); }} onThieu={moTheoDoiThieu} nho={uid != null ? `u${uid}:theo-doi` : undefined} />}
@@ -1145,7 +1155,11 @@ export function HoTroHocVienTab() {
           {laGv && data && !data.scopeEmpty && tab !== 'theo-doi' && !dangTim && session?.nav?.workRequests && (
             /* U01 #21 (khung A1): Yêu cầu của tôi giữ cuối trang, nhóm GẬP SẴN — chỉ tải khi mở (bớt đọc Turso). GD-1: "Lớp tôi dạy" gập đã lên khung phải ("Lớp của tôi"). */
             <div className="mt-3.5 flex flex-col gap-3.5">
-              <NhomGap k="yeu-cau" nhan={t('Yêu cầu của tôi')}><YeuCauCuaToi gon /></NhomGap>
+              {/* PR-05 (B1-06): số trên tiêu đề; có thẻ Bị từ chối (người xin phải làm lại) thì MỞ SẴN. */}
+              <NhomGap k="yeu-cau" nhan={t('Yêu cầu của tôi')} moSan={!!demToi?.cuaToiTuChoi}
+                chip={demToi && (demToi.cuaToiCho || demToi.cuaToiTuChoi) ? [demToi.cuaToiCho ? t('{n} chờ duyệt', { n: demToi.cuaToiCho }) : '', demToi.cuaToiTuChoi ? t('{n} bị từ chối', { n: demToi.cuaToiTuChoi }) : ''].filter(Boolean).join(' · ') : undefined}>
+                <YeuCauCuaToi gon />
+              </NhomGap>
             </div>
           )}
         </div>
@@ -1254,11 +1268,13 @@ function HetViecNhom({ nhom, ke, con, daLuu, dai, tenNhom, onDong, onTiep, onXem
 }
 
 
-function NhomGap({ k, nhan, children }: { k: string; nhan: string; children: ReactNode }) {
-  const [mo, setMo] = useState(false);
+function NhomGap({ k, nhan, chip, moSan = false, children }: { k: string; nhan: string; chip?: string; moSan?: boolean; children: ReactNode }) {
+  /* `null` = chưa bấm → theo `moSan` (số tới sau lần vẽ đầu vẫn mở được); bấm rồi thì theo người dùng. */
+  const [chon, setMo] = useState<boolean | null>(null);
+  const mo = chon ?? moSan;
   return (
     <section className="card overflow-clip p-0" aria-label={nhan}>
-      <DaiNhom k={k} nhan={nhan} mo={mo} onMo={() => setMo((x) => !x)} trungTinh />
+      <DaiNhom k={k} nhan={nhan} chip={chip} mo={mo} onMo={() => setMo(!mo)} trungTinh />
       {mo && <div className="p-3 [&>.card]:border-0 [&>.card]:shadow-none">{children}</div>}
     </section>
   );

@@ -185,12 +185,12 @@ export async function runPrLuiA2Tests(t: YThucTestKit) {
     const the = pa.map((id) => theCuaPa(id).id as number);
     assert(chuLoi(() => yc.tuChoiNhieu(QL, the, '   ')) === 'Ghi lý do từ chối.' && the.every((id) => mot('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?', id).trang_thai === 'cho'), 'lý do trống');
     assert(maLoi(() => yc.tuChoiNhieu(P.coreTeacher, the, 'x')) === 403, 'GV');
-    assert(maLoi(() => yc.tuChoiNhieu(QL, Array.from({ length: 51 }, (_, i) => i + 1), 'x')) === 400, '> 50');
+    assert(maLoi(() => yc.tuChoiNhieu(QL, Array.from({ length: 51 }, (_, i) => i + 1), 'Chưa đủ căn cứ')) === 400, '> 50');
     const khacLoai = mot(`SELECT id FROM yeu_cau_duyet WHERE loai != 'de_xuat_pa' AND trang_thai = 'cho' LIMIT 1`);
-    if (khacLoai) assert(chuLoi(() => yc.tuChoiNhieu(QL, [the[0], khacLoai.id], 'x')) === 'Chỉ từ chối hàng loạt các yêu cầu cùng một loại.', 'trộn loại');
+    if (khacLoai) assert(chuLoi(() => yc.tuChoiNhieu(QL, [the[0], khacLoai.id], 'Chưa đủ căn cứ')) === 'Chỉ từ chối hàng loạt các yêu cầu cùng một loại.', 'trộn loại');
     yc.duyetYeuCau(QL, the[3]);
     const r = yc.tuChoiNhieu(QL, the.slice(0, 4), 'Chưa đủ căn cứ');
-    assert(r.ok.length === 3 && r.loi.length === 1 && r.loi[0].id === the[3] && /đã được xử lý/.test(r.loi[0].loi), JSON.stringify(r));
+    assert(r.ok.length === 3 && r.loi.length === 1 && r.loi[0].id === the[3] && /đã được (xử lý|.+ lúc )/.test(r.loi[0].loi), JSON.stringify(r));
     const n0 = soCauSql();
     assert(yc.tuChoiNhieu(QL, the.slice(4), 'Chưa đủ căn cứ').ok.length === 5, 'lô 5');
     const cau = Math.ceil((soCauSql() - n0) / 5 * 6);   // web gửi lô 6 (rà #229)
