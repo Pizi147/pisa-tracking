@@ -1,5 +1,5 @@
 import { DS_JSON, db, theoLoJson } from './db.ts';
-import { C02_GVCN_XU_LY_CASE_TRAI_MON, PERMISSIONS, PHIEU_BAN_GIAO_MO_SQL, addDaysIso, xemCuDen, type WorkScope } from '../../shared/domain/index.ts';
+import { C02_GVCN_XU_LY_CASE_TRAI_MON, PERMISSIONS, coONhapLienHe, PHIEU_BAN_GIAO_MO_SQL, addDaysIso, xemCuDen, type WorkScope } from '../../shared/domain/index.ts';
 import { demoToday } from './demoConfig.ts';
 import { forbidden } from './util.ts';
 import { coKhoa, coNho, datNho, nho, nhoTheoBang } from './platform/nguCanhRequest.ts';
@@ -313,6 +313,15 @@ export const vaiTaiChiNhanh = (p: Pick<Principal, 'grants'>, chiNhanh: readonly 
   [...new Set(p.grants.filter((g) => g.roleKey !== 'granted' && (g.branchId === null || chiNhanh.includes(g.branchId))).map((g) => g.roleKey))];
 /** Vai ở chi nhánh của em (`branchesOfStudent`, nhớ theo request). */
 export const vaiVoiEm = (p: Pick<Principal, 'grants'>, studentId: number) => vaiTaiChiNhanh(p, branchesOfStudent(studentId));
+/**
+ * PR-27 A1: vai cho luật xem PH (`locLienHe`) — như `vaiVoiEm` nhưng 0 câu khi kết quả không phụ thuộc chi nhánh: không vai nào nhập được liên hệ (GV, BPXL) → [];
+ * có vai toàn hệ thống nhập được bất kể vai kèm (Quản trị, QL, TVV) → vai đó. Kết quả luôn bằng `coONhapLienHe(vaiVoiEm(…))`. Chỉ tài khoản nắm vai nhập được ở MỘT SỐ chi nhánh mới đọc chi nhánh em (nhớ theo request).
+ */
+export const vaiPhVoiEm = (p: Pick<Principal, 'grants'>, studentId: number): string[] => {
+  const nhap = p.grants.filter((g) => g.roleKey !== 'granted' && coONhapLienHe([g.roleKey]));
+  const tq = nhap.find((g) => g.branchId === null && (g.roleKey === 'system_admin' || g.roleKey === 'manager' || g.roleKey === 'consultant'));   // vai nhập được BẤT KỂ vai kèm (CX / Admin kiêm GV thì không — `vaiXemHocVien`)
+  return !nhap.length ? [] : tq ? [tq.roleKey] : vaiVoiEm(p, studentId);
+};
 
 /**
  * N48 (rà bảo mật #1804): lớp em "đang giữ" cho quyền theo PHÂN CÔNG khi ngữ cảnh chỉ có em — ghi danh đang học / tạm dừng + ghi danh CUỐI CÙNG của em

@@ -48,6 +48,8 @@ function capText(value: string | null | undefined, max: number, label: string): 
 /* PR-S5F-b: dùng chung lượt Mock FT và Giữa khoá lớp thường — không nói "SOS" (lớp thường không có SOS). */
 const ACT_MESSAGE = 'Chỉ giáo viên chủ nhiệm của lớp HV đang học và Head trong phạm vi mới xử lý được việc phối hợp — giáo viên bộ môn chỉ xem.';
 /** GV-1 (N58): người được giao (`phu_trach_id`) làm được đúng việc này; còn lại = GVCN lớp em + Head (`discipline.manage`). */
+/** PR-27 A8: phạm vi TRƯỚC loại / trạng thái — xem được Ý thức của em hoặc làm được việc (người được giao…); ngoài cả hai → 403 như cổng làm, không lộ việc có / loại gì. */
+const kiemPhamVi = (p: Principal, r: Parameters<typeof requireLam>[1]): void => { if (!xemYThucHv(p, r.student_id)) requireLam(p, r); };
 function requireLam(p: Principal, r: { id?: number; student_id: number; phu_trach_id?: number | null; kind?: string; status?: string; created_at?: string; han_chon?: string | null; pb_moc?: number | null }): void {
   if (r.phu_trach_id != null && r.phu_trach_id === p.userId && conHieuLuc(p.userId, r.student_id)) return;   // (2) chỉ khi người được giao còn hiệu lực
   if (r.id != null && r.kind && lucHanCuaToi(p, [r as any]).has(r.id)) return;   // N83 (PR-B): GVCN lớp em lúc hạn giữ việc quá hạn
@@ -946,10 +948,10 @@ export function viewOf(id: number, p?: Principal): CoordinationAction {
  * (không mở lại); việc không hạn (P10) không có hạn để sửa. Lịch sử chung bảng `viec_han_lan` (loại `phoi_hop`).
  */
 export function suaHanPhoiHop(p: Principal, id: number, body: { han?: unknown; hanCu?: unknown }, o: { daKiem?: boolean } = {}): CoordinationAction {
-  const { han, hanCu } = docSuaHan(body);
   const r = loadAction(id);
   /* GV-1 (N58): + người được giao, người giao; việc không hạn đặt hạn được (sửa N34 ②). N167: `daKiem` = đường /giao-viec đã kiểm khung quyền tuyến. */
   if (!o.daKiem && !laNguoiGiao(p, r)) requireLam(p, r);   // AU-2111 P0-01: người giao còn hoạt động + còn vai
+  const { han, hanCu } = docSuaHan(body);   // PR-27 A8: phạm vi trước thân
   if (r.status !== 'pending' && r.status !== 'done') throw badRequest('Việc đã bỏ — không sửa hạn.');   // chủ SP 09/12 chiều: việc đã xong sửa hạn được
   tx(() => {
     /* ponytail: bỏ hạn của việc không hạn ghi `han_moi` = '' (cột NOT NULL) — đọc lại là "không hạn"; tách cột nếu cần. */
@@ -1025,6 +1027,7 @@ export function addCoordination(p: Principal, attemptId: number, input: { kind?:
 export function confirmCoordination(p: Principal, id: number, input: { performedOn?: string | null; note?: string | null; performerName?: string | null;
   /** L3-web: `updatedAt` của bản panel đã thấy (null = việc chưa từng sửa). Không gửi (web cũ) → chỉ so-và-đổi trong giao dịch như R1. */ updatedAt?: string | null }): CoordinationAction {
   const r = loadAction(id);
+  kiemPhamVi(p, r);
   if (laViecTvvBaoPh(r.kind)) throw badRequest(NGUON_TVV);
   requireLam(p, r);
   if (input.updatedAt !== undefined && (input.updatedAt ?? null) !== (r.updated_at ?? null)) throw conflict('Việc vừa được người khác cập nhật — tải lại.');
@@ -1085,6 +1088,7 @@ export function removeCoordination(p: Principal, id: number, input: { reasonCode
 /** Đọc + kiểm chung của Bỏ / Đề nghị bỏ: việc TVV chỉ gỡ khi GVCN thêm nhầm; người làm được việc; việc chưa bỏ. */
 export function kiemBo(p: Principal, id: number): any {
   const r = loadAction(id);
+  kiemPhamVi(p, r);
   if (laViecTvvBaoPh(r.kind) && !themNham(r)) throw badRequest(NGUON_TVV);
   requireLam(p, r);
   /* RKC-3a: việc ĐÃ XONG cũng bỏ được (khỏi "Đưa lại" trước) — bản ghi đảo chụp nguyên dòng xong, Khôi phục trả về xong. Việc đã bỏ: không làm gì thêm. */
@@ -1277,6 +1281,7 @@ const themNham = (r: { id: number; preset: number }): boolean =>
  */
 export function moLaiCoordination(p: Principal, id: number): CoordinationAction {
   const r = loadAction(id);
+  if (!(r.status === 'done' && laNguoiLucXong(p.userId, `phoi-hop-giao-xong:${id}`))) kiemPhamVi(p, r);
   if (laViecTvvBaoPh(r.kind) && !(themNham(r) && r.status === 'removed')) throw badRequest(NGUON_TVV);
   if (!(r.status === 'done' && laNguoiLucXong(p.userId, `phoi-hop-giao-xong:${id}`))) requireLam(p, r);   // XM-2 N142: người lúc xong
   if (r.status === 'pending') throw conflict('Việc này đang ở trạng thái Cần xử lý.');   // Q-RL2c: bấm lần hai / đã có người mở lại → 409

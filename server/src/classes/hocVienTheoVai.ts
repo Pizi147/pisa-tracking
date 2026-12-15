@@ -6,7 +6,7 @@
  */
 import { chuKhung } from '../worklist/khungViec.ts';
 import { db, theoLo } from '../db.ts';
-import { PERMISSIONS, hanKqThiThat, kyThiCuaChuongTrinh, trangThaiSauThi, vaiXemHocVien, type ExamPlan, type GiaiDoanSauThi, type LienHe } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, hanKqThiThat, kyThiCuaChuongTrinh, trangThaiSauThi, vaiXemHocVien, type ExamPlan, type GiaiDoanSauThi, type LienHe, locLienHe } from '../../../shared/domain/index.ts';
 import { forbidden } from '../util.ts';
 import { can, scopeFor, type Principal } from '../permissions.ts';
 import { chipHocVien, type ChipHocVien, type LyDoChuY, type SoHocVien } from '../worklist/hvCuaToi.ts';
@@ -109,7 +109,7 @@ export function hocVienTheoVai(p: Principal, f: { phamVi?: string | null; branch
       kyThi: !s.cy_route && !!kyThiCuaChuongTrinh(s.cy_ct),
       standing: chip.standing.get(id) ?? null,
       chuY: chip.lyDo.get(id) ?? null,
-      lienHe: { phone: s.phone ?? null, parentName: s.parent_name ?? null, parentRelation: s.parent_relation ?? null, parentPhone: s.parent_phone ?? null },
+      lienHe: locLienHe({ phone: s.phone ?? null, parentName: s.parent_name ?? null, parentRelation: s.parent_relation ?? null, parentPhone: s.parent_phone ?? null }, p.roleKeys),   // PR-27 A1: trang chỉ TVV / CX (vai luôn xem PH) — vẫn qua một luật
       viewer: { suaThongTin: can(p, PERMISSIONS.STUDENT_EDIT_INFO, { studentId: id }), suaThem: can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId: id }) },
     }];
   });

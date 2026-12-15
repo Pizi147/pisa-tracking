@@ -16,7 +16,7 @@ import { require_, requireXemLuotCham, type Principal } from '../permissions.ts'
 import { badRequest, forbidden, notFound } from '../util.ts';
 import { CYCLE_OUTCOME_LABEL, docMaLuot, kyThiCuaChuongTrinh, NHAN_SAU_THI, nhanMaLuot, PERMISSIONS, tenMon, tuanLich, type LuaChonSauThi } from '../../../shared/domain/index.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
-import { lichSuSua, truongSuaCaLop, xemLichSuHv } from '../students/lichSuSua.ts';
+import { TEN_TRUONG_PH, lichSuSua, truongSuaCaLop, xemLichSuHv, xemPhCuaEm } from '../students/lichSuSua.ts';
 import { scoreHistoryOf } from '../fasttrack/attempts.ts';
 import { coTheNhapThiThat } from '../loTrinh/thiThat.ts';
 import { MOC_LICH_SU } from '../migrate/prOv15g.ts';
@@ -227,7 +227,7 @@ function cuaLop(p: Principal, loai: 'lop' | 'phan-cong' | 'gop-y' | 'nhap-hv', c
     const xem = new Map<string, boolean>();
     for (const x of ds) if (!xem.has(x.khoa)) xem.set(x.khoa, x.sid !== null && xemLichSuHv(p, x.sid));
     const an = [...xem.values()].filter((v) => !v).length;
-    return [...ds.filter((x) => xem.get(x.khoa)).map(({ sid: _s, khoa: _k, ...x }) => x),
+    return [...ds.filter((x) => xem.get(x.khoa) && !(TEN_TRUONG_PH.has(x.ten) && !xemPhCuaEm(p, x.sid!))).map(({ sid: _s, khoa: _k, ...x }) => x),   // PR-27 A1: ô PH theo luật xem PH
       ...(an ? [{ ten: `Sửa cả lớp · ${an} HV`, cu: null, moi: null }] : [])];
   };
   const dong = tho.dong.map((d) => ({

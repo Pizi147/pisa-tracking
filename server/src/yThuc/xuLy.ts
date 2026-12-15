@@ -1417,6 +1417,7 @@ function apThayThe(n: { id: number; thay_cho: number }, homNay: string, boi: num
 /** N159: Hoàn tác Sửa cả lần (người vừa lưu, ≤ 60 giây) — mọi dòng về như trước (`daoLai`); ai đã đổi tiếp → 409 nói rõ. */
 export function hoanTacSuaLan(p: Principal, measureId: number): XuLyView {
   const m = loadXuLy(measureId);
+  if (!lamXuLyDuocGiao(p, m)) requireViewStudent(p, m.student_id);   // PR-27 A8: phạm vi trước (cùng cổng `xemXuLy`)
   const hv = hocVien(m.student_id);
   const g = timGhiDao(db(), LOAI_DAO_SUA_LAN, 'discipline_measures', measureId);
   if (!g || g.nguoi !== p.userId || Date.now() - Date.parse(g.luc) > HOAN_TAC_SUA_LAN_MS) throw badRequest('Quá thời gian Hoàn tác — sửa lại lần xử lý.');
@@ -1537,6 +1538,7 @@ export function thuHoiXuLy(p: Principal, measureId: number, v: { lyDo?: unknown;
 const HOAN_TAC_THU_HOI_MS = 60_000;
 export function hoanTacThuHoi(p: Principal, measureId: number): XuLyView {
   const m = loadXuLy(measureId);
+  if (!lamXuLyDuocGiao(p, m)) requireViewStudent(p, m.student_id);   // PR-27 A8: phạm vi trước (cùng cổng `xemXuLy`)
   const y = db().prepare(`SELECT id, nguoi_xin FROM yeu_cau_duyet WHERE loai = 'thu_hoi_y_thuc' AND doi_tuong_loai = 'discipline_measure' AND doi_tuong_id = ?
       AND trang_thai = 'duyet' ORDER BY id DESC LIMIT 1`).get(measureId) as { id: number; nguoi_xin: number } | undefined;
   if (m.status !== 'thu_hoi' || !y || y.nguoi_xin !== p.userId || Date.now() - Date.parse(m.updated_at) > HOAN_TAC_THU_HOI_MS) {

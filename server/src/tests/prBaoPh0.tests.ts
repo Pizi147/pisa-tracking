@@ -74,7 +74,7 @@ export async function runPrBaoPh0Tests(t: any) {
     assert(khoa(pT).has(`bao-ph:${v.id}`), 'TVV chưa có việc');
     assert(/TVV báo phụ huynh/.test(loi(() => ph.confirmCoordination(pG, tf.id, { performedOn: TODAY, note: 'Đã gọi cho mẹ HV' }))), 'GVCN xác nhận được nguồn TVV');
     assert(/TVV báo phụ huynh/.test(loi(() => ph.removeCoordination(pG, tf.id, { reasonCode: 'not_needed' }))), 'GVCN bỏ được nguồn TVV');
-    assert(/Trao đổi với PH của TVV/.test(loi(() => gv.xemGiaoViec(pG, 'phoi_hop', tf.id))), 'giao việc trên dòng nguồn');
+    assert(/Trao đổi với PH của TVV/.test(loi(() => gv.xemGiaoViec(pG, 'phoi_hop', tf.id))), 'giao việc trên dòng nguồn');   // PR-27 A8: 404 (không phải việc giao), giữ câu hướng dẫn
     bp.ghiKetQuaBaoPh(pT, { viecIds: [v.id], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Đã báo mẹ HV kết quả MT và lịch họp.' });
     assert(nguon(tf.id).status === 'done' && nguon(tf.id).boi === tf.tvv, `Đã báo PH → nguồn xong, người làm = TVV: ${JSON.stringify(nguon(tf.id))}`);
     assert(!khoa(pT).has(`bao-ph:${v.id}`), 'TVV còn việc sau khi báo');

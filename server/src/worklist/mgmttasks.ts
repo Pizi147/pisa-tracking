@@ -458,8 +458,8 @@ export function dungLap(p: Principal, taskId: number, dung: boolean) {
   const t = docTask(taskId);
   const gocId = gocLapId(t);
   const g = gocId === t.id ? t : docTask(gocId);
+  if (!coQuyenViec(p, g) && !laNguoiGiaoVh(p, g)) throw forbidden('Chỉ người giao, Head, Quản trị hoặc CX của chi nhánh dừng lặp được.');   // N226: + người giao  · PR-27 A8: phạm vi trước
   if (!g.lap_kieu) throw badRequest('Việc này không lặp lại.');
-  if (!coQuyenViec(p, g) && !laNguoiGiaoVh(p, g)) throw forbidden('Chỉ người giao, Head, Quản trị hoặc CX của chi nhánh dừng lặp được.');   // N226: + người giao
   if (!!g.lap_dung_luc === dung) return mgmtTaskDetail(p, taskId);
   tx(() => {
     /* PTA mục 8: Hoàn tác Dừng lặp → kỳ kế tính từ hôm nay (`lap_tu` = hôm qua), không sinh bản cho kỳ đã qua lúc đang dừng. */

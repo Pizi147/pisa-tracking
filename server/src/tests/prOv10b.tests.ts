@@ -149,12 +149,16 @@ export async function runPrOv10bTests(t: YThucTestKit) {
     });
   });
 
-  check('OV10b-8 · mọi vai đọc được liên hệ ở hồ sơ HV (chỉ đọc), cùng một giá trị', () => {
+  /* PR-27 A1 (rà toàn web 16/12): phụ huynh chỉ vai nhập được liên hệ (`locLienHe`) — GV đọc SĐT em, PH = null. */
+  check('OV10b-8 · mọi vai đọc SĐT em ở hồ sơ HV (chỉ đọc), cùng một giá trị; phụ huynh chỉ TVV / CX / QL / QT / Admin (PR-27 A1)', () => {
     thu(() => {
       const v = vai();
       students.updateStudent(v.QL, em[0], LH);
-      for (const k of ['TVV', 'CX', 'QL', 'QT', 'ADMIN', 'GVCN', 'GVBM'] as const) {
+      for (const k of ['TVV', 'CX', 'QL', 'QT', 'ADMIN'] as const) {
         assert(JSON.stringify(profile.studentProfile(v[k], em[0]).lienHe) === JSON.stringify(LH), `${k} không đọc được liên hệ`);
+      }
+      for (const k of ['GVCN', 'GVBM'] as const) {
+        assert(JSON.stringify(profile.studentProfile(v[k], em[0]).lienHe) === JSON.stringify({ ...LH, parentName: null, parentRelation: null, parentPhone: null }), `${k} phải chỉ thấy SĐT em`);
       }
     });
   });
