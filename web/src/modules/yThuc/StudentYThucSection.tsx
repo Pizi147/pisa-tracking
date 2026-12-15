@@ -8,7 +8,7 @@ import { HopNeo } from '../../ui/HopNeo.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { TEN_GHI_NHAN_XU_LY, VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, bacNgan, ngay, quaHanChiXem, type ViolationCategory } from '@shared/domain/index.ts';
+import { TEN_GHI_NHAN_XU_LY, VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, bacNgan, ngayNgan, quaHanChiXem, type ViolationCategory } from '@shared/domain/index.ts';
 import { usePanelYThuc } from './panelYThuc.tsx';
 import { ChiTietViPham } from './ChiTietViPham.tsx';
 import type { CoordTurn } from './PhoiHopSosSection.tsx';
@@ -20,6 +20,7 @@ import { viecCuaBuoc } from './viecCuaBuoc.ts';
 import { TabNho } from './BangLan.tsx';
 import { duongYThucHv, lamMoiYThucCua, type BaoPhLan, type DongThoiGianYt, type TinhHinhView, type TomTuyen, type ViPhamV4, type YThucHocVien } from './kieu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
+import { HanNgan } from '../../ui/hanNgan.ts';
 import { moBuocChung } from './moBuocChung.ts';
 const PanelBaoPhTvv = lazyHop(() => import('../congViec/PanelBaoPhTvv.tsx').then((x) => x.PanelBaoPhTvv));
 
@@ -152,10 +153,10 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
   const khoangNgay = (ds: VpO[]) => {
     const n = ds.map((v) => v.ngay).sort();
     if (!n.length) return '';
-    return n[0] === n[n.length - 1] ? ngay(n[0]) : `${ngay(n[0]).slice(0, 2)}–${ngay(n[n.length - 1])}`;
+    return n[0] === n[n.length - 1] ? ngayNgan(n[0]) : `${ngayNgan(n[0]).slice(0, 2)}–${ngayNgan(n[n.length - 1])}`;
   };
   const tvvLine = (b: BaoPhLan | null | undefined): { nhan: string; chu: ReactNode } | null => !b ? null
-    : { nhan: 'TVV', chu: b.trangThai === 'xong' ? `${t('đã báo PH')} ${b.ngay ? ngay(b.ngay) : ''}`.trim() : b.trangThai === 'bo' ? t('bỏ việc') : t('chưa báo PH') };
+    : { nhan: 'TVV', chu: b.trangThai === 'xong' ? `${t('đã báo PH')} ${b.ngay ? ngayNgan(b.ngay) : ''}`.trim() : b.trangThai === 'bo' ? t('bỏ việc') : t('chưa báo PH') };
 
   /* ---------------- Mở bước khi việc không trong "Việc cần làm" của người xem: PR4 — CÙNG panel việc v30 theo quyền (giữ nút cũ trong panel) ---------------- */
   const baoPhCua = new Map<number, BaoPhLan>([...xls.flatMap((x) => [x.baoPh, x.baoLai]).filter((b): b is BaoPhLan => !!b).map((b) => [b.id, b] as const)]);
@@ -197,7 +198,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
     const bac = tenBac;
     const gv = dx?.id === id ? (dx.status === 'da_duyet' ? t('Head đã duyệt {nhan}', { nhan: bac(dx.nhan) }) : t('Đề xuất {nhan} · chờ Head', { nhan: bac(dx.nhan) }))
       : th?.id === id ? t('Xin thu hồi {nhan} · chờ Head', { nhan: bac(th.nhan) })
-      : x ? <><b className="font-semibold">{bac(x.nhan)}</b> · {ngay(x.ngay)}</> : null;
+      : x ? <><b className="font-semibold">{bac(x.nhan)}</b> · {ngayNgan(x.ngay)}</> : null;
     dong.push({ key: `xl${id}`, ngay: khoangNgay(vp), moc: vp[0]?.ngay ?? x?.ngay ?? '', nhom: [{ nhan: t('Trong đợt xử lý'), ds: vp }], gv, tvv: tvvLine(x?.baoPh), tom });
   }
   /* Vi phạm chờ GVCN: có việc Xử lý (bắt buộc / được yêu cầu) → dòng riêng; chưa có việc → nhóm "Chưa xử lý" của lần đang mở mới nhất (v31 a1), không có thì dòng riêng. */
@@ -224,7 +225,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
     const dxl: { nhan: string; chu: ReactNode }[] = [];
     if (xl.gv) dxl.push({ nhan: 'GVCN', chu: xl.gv });
     if (xl.tvv) dxl.push({ nhan: 'TVV', chu: xl.tvv });
-    if (!dxl.length) dxl.push({ nhan: x.chieu === 'gv_tvv' ? 'GVCN' : 'TVV', chu: `${x.nguoiGui ?? ''} ${x.chieu === 'gv_tvv' ? t('báo') : t('hỏi')} ${ngay(x.taoLuc.slice(0, 10))}`.trim() });
+    if (!dxl.length) dxl.push({ nhan: x.chieu === 'gv_tvv' ? 'GVCN' : 'TVV', chu: `${x.nguoiGui ?? ''} ${x.chieu === 'gv_tvv' ? t('báo') : t('hỏi')} ${ngayNgan(x.taoLuc.slice(0, 10))}`.trim() });
     return { x, dxl, tom: tomCua('tinh_hinh', String(x.id)) };
   });
   const soCanLam = dong.length + dongTh.length;
@@ -243,9 +244,9 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
     ...dongLs.filter((x) => loc === 'tat-ca' || loaiCua(x) === loc).map((x): DongLs31 => {
       if (x.loai === 'vi-pham') {
         return { key: `v${x.id}`, ngay: x.ngay, vua: lsVua.includes(x.id), cu: x.trongChuoi === false ? lopVp.get(x.id) ?? '' : undefined, viPham: nutVp(x.id, x.mon ? `${x.nhom || x.viPham} · ${x.mon}` : x.nhom || x.viPham), baoPh: null,
-          daXuLy: x.rutLuc ? <span className="text-dim">{t('Đã rút · GV không phản hồi')} · {ngay(x.rutLuc.slice(0, 10))}</span>
+          daXuLy: x.rutLuc ? <span className="text-dim">{t('Đã rút · GV không phản hồi')} · {ngayNgan(x.rutLuc.slice(0, 10))}</span>
             : x.chiNhac ? <span className="text-dim">{t('Nhắc nhở')}</span>
-            : x.khongXuLy ? <span className="text-dim">{t('Không xử lý · {ngay}', { ngay: ngay(x.khongXuLy.luc.slice(0, 10)) })} · «{x.khongXuLy.lyDo}»</span>
+            : x.khongXuLy ? <span className="text-dim">{t('Không xử lý · {ngay}', { ngay: ngayNgan(x.khongXuLy.luc.slice(0, 10)) })} · «{x.khongXuLy.lyDo}»</span>
             : <span className="text-dim">{x.xemBoi ? `${t('Đã xem')} · ${x.xemBoi}` : t('Đã xem')}</span> };
       }
       const b = x.baoPh;
@@ -267,6 +268,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
   const ten = tenBac;
 
   return (
+    <HanNgan.Provider value>{/* PTA rà #3047: Ý thức dd/mm/yy như Công việc — cả Tuyến bung trong dòng. */}
     <section ref={dauRef} className="grid scroll-mt-24 gap-3.5 [container-type:inline-size]" aria-label={t('Ý thức & Phối hợp')}>
       {/* N126 ㉖c (N115): hai tab con như hồ sơ lớp — Ý thức không xếp chung trang với Phối hợp SOS. */}
       <TabNho value={phan} onChange={setPhan}
@@ -325,7 +327,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
                   buoc={x.tom ? <OBuoc31 tom={x.tom} moRieng={moRieng} /> : <span className="text-[13px] text-faint">–</span>} />
               ))}
               {dongTh.map(({ x, dxl, tom }) => (
-                <DongYt31 key={`th${x.id}`} ngayO={ngay(x.taoLuc.slice(0, 10))} tom={tom}
+                <DongYt31 key={`th${x.id}`} ngayO={ngayNgan(x.taoLuc.slice(0, 10))} tom={tom}
                   vanDe={<OVanDe nhom={[]} dangMo={null} onMo={moVp} chu={{ nhan: t('Tình hình học tập'), noiDung: <NoiDungTinhHinh chu={x.noiDung} /> }} />}
                   daXuLy={<ODaXuLy31 dong={dxl} />}
                   buoc={<span className="grid gap-1">{tom ? <OBuoc31 tom={tom} moRieng={moRieng} /> : <span className="text-[13px] text-faint">–</span>}
@@ -363,7 +365,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
               <div className="flex items-start gap-2">
                 <span className="grid min-w-0 gap-0.5">
                   <b className="text-sm font-bold text-[color:var(--text)]">{v?.ten ?? o?.ten}{o?.mon ? ` · ${o.mon}` : ''}</b>
-                  <span className="text-xs text-dim">{[o ? ngay(o.ngay) : null, v?.reportedByName].filter(Boolean).join(' · ')}</span>
+                  <span className="text-xs text-dim">{[o ? ngayNgan(o.ngay) : null, v?.reportedByName].filter(Boolean).join(' · ')}</span>
                 </span>
                 <button type="button" className="btn btn-sm ml-auto h-8 w-8 shrink-0 justify-center p-0 max-sm:h-11 max-sm:w-11" aria-label={t('Đóng')} onClick={() => setVpMo(null)}>✕</button>
               </div>
@@ -383,6 +385,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
       {hop && <HopTinhHinh neo={hop.neo} che={hop.che} homNay={homNay} onDong={() => setHop(null)} onXong={reload} />}
       {panels}
     </section>
+    </HanNgan.Provider>
   );
 }
 

@@ -9,7 +9,7 @@ import { useLoiForm } from '../../ui/loiForm.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { NutDongPanel } from '../../ui/KhuonViec.tsx';
 import { HopBoChu } from '../../ui/Drawer.tsx';
-import { CHU_TOI_THIEU, HAN_HANG, TRAN_CHU_DAI, addDaysIso, chenHan, dsLoi, hanBaoPh, luuRoiTiep, ngay, quyCheBaoTinhHinh, quyCheHoiTinhHinh, quyCheTraLoiTinhHinh } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU, HAN_HANG, TRAN_CHU_DAI, addDaysIso, chenHan, dsLoi, hanBaoPh, luuRoiTiep, ngayNgan, quyCheBaoTinhHinh, quyCheHoiTinhHinh, quyCheTraLoiTinhHinh } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { BadgeViec } from './khoiYThuc.tsx';
 import { TheLoai } from './BangLan.tsx';
@@ -35,7 +35,7 @@ export function TheTinhHinh({ x, homNay }: { x: TinhHinhView; homNay: string }) 
       <TheLoai loai={x.chieu === 'gv_tvv' ? 'th' : 'hoi'} />
       <span className="text-[13px] text-slate-400">
         {x.chieu === 'gv_tvv' && x.nguoiGui && <b className="font-semibold text-slate-200">{x.nguoiGui} · </b>}
-        <span className="tabular-nums">{ngay(x.taoLuc.slice(0, 10), homNay)}</span>
+        <span className="tabular-nums">{ngayNgan(x.taoLuc.slice(0, 10))}</span>
       </span>
     </>
   );
@@ -64,7 +64,7 @@ export function daXuLyTinhHinh(x: TinhHinhView, homNay: string): { gv?: ReactNod
       tvv: (
         <span className="flex flex-col items-start gap-[5px]">
           <BadgeViec tong={l.ketQua === 'da_bao' ? 'xong' : x.quaHan ? 'qua' : 'cho'}>
-            {l.ketQua === 'da_bao' ? t('Đã báo PH · {ngay}', { ngay: ngay(l.ngay, homNay) }) : t('Chưa liên hệ được · {ngay}', { ngay: ngay(l.ngay, homNay) })}
+            {l.ketQua === 'da_bao' ? t('Đã báo PH · {ngay}', { ngay: ngayNgan(l.ngay) }) : t('Chưa liên hệ được · {ngay}', { ngay: ngayNgan(l.ngay) })}
           </BadgeViec>
           {l.noiDung && <span className="line-clamp-2 text-[13px] leading-snug text-slate-300">{l.noiDung}</span>}
         </span>
@@ -76,7 +76,7 @@ export function daXuLyTinhHinh(x: TinhHinhView, homNay: string): { gv?: ReactNod
   return {
     gv: (
       <span className="flex flex-col items-start gap-[5px]">
-        <BadgeViec tong="xong">{t('Đã trả lời · {ngay}', { ngay: ngay((x.traLoiLuc ?? '').slice(0, 10), homNay) })}</BadgeViec>
+        <BadgeViec tong="xong">{t('Đã trả lời · {ngay}', { ngay: ngayNgan((x.traLoiLuc ?? '').slice(0, 10)) })}</BadgeViec>
         <span className="whitespace-pre-line break-words text-[13px] leading-snug text-slate-300">{x.traLoi}</span>
         {x.traLoiBoi && <span className="text-xs text-slate-500">{x.traLoiBoi}</span>}
       </span>
@@ -100,8 +100,8 @@ export function BuocTinhHinh({ x, homNay, tvv, gvcn, f }: { x: TinhHinhView; hom
   const han = x.han ? (
     <span className="flex flex-col items-start gap-1.5">
       <BadgeViec tong={x.quaHan ? 'qua' : x.han <= addDaysIso(homNay, 1) ? 'cho' : 'dang'}>
-        {x.chieu === 'gv_tvv' ? t('TVV báo PH · hạn {ngay}', { ngay: ngay(x.han, homNay) })
-          : x.coTheTraLoi ? t('Bạn trả lời · hạn {ngay}', { ngay: ngay(x.han, homNay) }) : t('GVCN trả lời · hạn {ngay}', { ngay: ngay(x.han, homNay) })}
+        {x.chieu === 'gv_tvv' ? t('TVV báo PH · hạn {ngay}', { ngay: ngayNgan(x.han) })
+          : x.coTheTraLoi ? t('Bạn trả lời · hạn {ngay}', { ngay: ngayNgan(x.han) }) : t('GVCN trả lời · hạn {ngay}', { ngay: ngayNgan(x.han) })}
       </BadgeViec>
     </span>
   ) : null;
@@ -246,7 +246,7 @@ export function HopTinhHinh({ neo, che, homNay, onDong, onXong }: {
               <span key={tv} className="block"><b className="font-semibold text-slate-100">{tv ? t('TVV {ten}', { ten: tv }) : t('Head chi nhánh')}</b>{/* PTA rà #1708: một em → chỉ người nhận (tên em đã ở dòng Học viên); nhiều em → em nào gửi ai */}{em.length > 1 && <> · {em.filter((e) => (e.tvv ?? '') === tv).map((e) => e.ten).join(', ')}</>}</span>
             ))}</dd>
           <dt>{che.loai === 'bao' ? t('Hạn TVV') : t('Hạn')}</dt>
-          <dd className="m-0"><b className="font-semibold text-slate-100">{chenHan(che.loai === 'hoi' ? '{hang:tinh_hinh}' : '{han:bao_ph_vi_pham}')}</b> · {t('tới {ngay}', { ngay: ngay(che.loai === 'hoi' ? addDaysIso(homNay, HAN_HANG.tinh_hinh - 1) : hanBaoPh(homNay), homNay) })}</dd>
+          <dd className="m-0"><b className="font-semibold text-slate-100">{chenHan(che.loai === 'hoi' ? '{hang:tinh_hinh}' : '{han:bao_ph_vi_pham}')}</b> · {t('tới {ngay}', { ngay: ngayNgan(che.loai === 'hoi' ? addDaysIso(homNay, HAN_HANG.tinh_hinh - 1) : hanBaoPh(homNay)) })}</dd>
         </dl>
       )}
       <label className="grid gap-1.5">
@@ -315,7 +315,7 @@ export function PanelHoiTinhHinh({ id, ten, lop, cauHoi, han, dau, onDong, onDaL
   return (
     /* TUYEN-1: hạn chỉ ở khối Phụ trách · Hạn — đầu panel không lặp ngày khi khối đã có. */
     <KhungPanel tieuDe={t('Tình hình học tập · TVV hỏi')} hocVien={ten} lop={lop} dau={dau && gv.g ? { ...dau, han: null } : dau} onDong={() => { if (!luu) onDong(); }} daSua={!xong && !luu && !!chu.trim()}
-      quyChe={xong || moi ? null : quyCheTraLoiTinhHinh(han ? ngay(han, homNay) : null)}
+      quyChe={xong || moi ? null : quyCheTraLoiTinhHinh(han ? ngayNgan(han) : null)}
       chan={moi ? { huy: { nhan: t('Đóng'), onClick: onDong }, chinh: onTiep ? <button type="button" className="btn btn-primary max-sm:h-11" onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined } : { conThieu: lf.conThieu(loiO),
         /* GD-18 (lời 36, dòng 40c ⓪): còn việc kế → "Đóng" · "Lưu · gửi TVV" · "Lưu · việc tiếp ›" (chính); mở lẻ → "Lưu · gửi TVV" (chính). */
         ...(xong ? { chinh: nutTiep ?? undefined }
@@ -328,7 +328,7 @@ export function PanelHoiTinhHinh({ id, ten, lop, cauHoi, han, dau, onDong, onDaL
         {/* N137: việc đơn hỏi → trả lời — câu TVV hỏi là Mô tả của khối việc (máy chủ), Kết quả là câu trả lời; không khối Tuyến hai bước, không khối Việc con rỗng.
             Hộp câu hỏi riêng chỉ khi khối việc chưa tải / không đọc được. */}
         {!gv.g && <div className="grid gap-1.5 rounded-[10px] border px-4 py-3" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
-          <span className="flex flex-wrap items-center gap-2"><TheLoai loai="hoi" />{han && !gv.g && !dau && <BadgeViec tong={han < homNay ? 'qua' : 'cho'}>{t('hạn {ngay}', { ngay: ngay(han, homNay) })}</BadgeViec>}</span>
+          <span className="flex flex-wrap items-center gap-2"><TheLoai loai="hoi" />{han && !gv.g && !dau && <BadgeViec tong={han < homNay ? 'qua' : 'cho'}>{t('hạn {ngay}', { ngay: ngayNgan(han) })}</BadgeViec>}</span>
           <NoiDungTinhHinh chu={cauHoi} />
         </div>}
         {moi ? null : xong ? (

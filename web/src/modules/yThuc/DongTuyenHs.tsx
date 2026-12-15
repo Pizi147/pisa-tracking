@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useApi } from '../../lib/useApi.ts';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { buocNgan, mucHan, ngay } from '@shared/domain/index.ts';
+import { buocNgan, mucHan, ngayNgan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { ChuoiCham, KhoiTuyen } from './KhoiTuyen.tsx';
 import { MoCaseTaiCho } from '../congViec/KhoiCasePa.tsx';
@@ -11,7 +11,7 @@ import type { TomTuyen, Tuyen } from './kieu.ts';
 
 /** "Đang ở {bước ngắn} · {người}" / "Xong {ngày}" — cùng khuôn dòng Đang theo dõi (TUYEN-3). */
 export function chuTomTuyen(tom: TomTuyen): string {
-  if (tom.ketThuc) return tom.ketThucLuc ? `${t('Xong')} ${ngay(tom.ketThucLuc)}` : t('Xong');
+  if (tom.ketThuc) return tom.ketThucLuc ? `${t('Xong')} ${ngayNgan(tom.ketThucLuc)}` : t('Xong');
   if (!tom.dangO) return '';
   return [`${t('Đang ở')} ${dich(buocNgan(tom.dangO.ten))}`, tom.dangO.nguoi].filter(Boolean).join(' · ');
 }
@@ -24,7 +24,7 @@ export function HanTomTuyen({ tom }: { tom: TomTuyen }) {
   const khan = !tom.ketThuc && tom.dangO?.khan ? <b className="cv-nhan-khan">{t('Khẩn')}</b> : null;
   if (!han) return khan ?? <span />;
   const muc = homNay ? mucHan(han, homNay) : 'xa';
-  return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] tabular-nums ${muc === 'qua' ? 'font-semibold text-late' : muc === 'sap' ? 'font-semibold text-soon' : 'text-dim'}`}>{khan}{ngay(han)}</span>;
+  return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] tabular-nums ${muc === 'qua' ? 'font-semibold text-late' : muc === 'sap' ? 'font-semibold text-soon' : 'text-dim'}`}>{khan}{ngayNgan(han)}</span>;
 }
 
 /**

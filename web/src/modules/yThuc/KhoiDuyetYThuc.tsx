@@ -2,7 +2,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { fmtSize } from '../../ui/TepCho.tsx';
-import { chuMotDong, ngay } from '@shared/domain/index.ts';
+import { chuMotDong, ngayNgan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { ChipMon } from './BangLan.tsx';
 import type { XuLyView } from './kieu.ts';
@@ -42,7 +42,7 @@ export function KhoiDuyetYThuc({ measureId, luoi = false }: {
           {data.viPham.map((v) => (
             <li key={v.id} className="min-w-0">
               <span className="flex flex-wrap items-baseline gap-x-2">
-                <b className="whitespace-nowrap font-semibold tabular-nums">{ngay(v.occurredOn, homNay)}</b>
+                <b className="whitespace-nowrap font-semibold tabular-nums">{ngayNgan(v.occurredOn)}</b>
                 <span className="inline-flex items-baseline"><ChipMon skill={v.skill} skills={v.skills} /><span>{v.ten}</span></span>
               </span>
               <span className="block text-[13px] text-dim">
@@ -76,7 +76,7 @@ export function KhoiDuyetYThuc({ measureId, luoi = false }: {
       <ul className="m-0 mt-1.5 list-none divide-y p-0" style={{ borderColor: 'var(--line)' }}>
         {data.viPham.map((v) => (
           <li key={v.id} className="grid grid-cols-[44px_minmax(0,1fr)] gap-x-2 py-2">
-            <span className="pt-0.5 text-[13px] font-semibold tabular-nums text-dim">{ngay(v.occurredOn, homNay)}</span>
+            <span className="pt-0.5 text-[13px] font-semibold tabular-nums text-dim">{ngayNgan(v.occurredOn)}</span>
             <span className="min-w-0">
               <span className="flex items-start"><ChipMon skill={v.skill} skills={v.skills} /><b className="font-semibold text-[color:var(--text)]">{v.ten}</b></span>
               <span className="block text-[13px] text-slate-400">

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { NutLuat } from '../../ui/NutLuat.tsx';
-import { TEN_GHI_NHAN_XU_LY, BAC_0_NHAN, bacDu, kindCuaBac, ngay, nhanLoaiXuLy, oThang, type OThang } from '@shared/domain/index.ts';
+import { TEN_GHI_NHAN_XU_LY, BAC_0_NHAN, bacDu, kindCuaBac, ngayNgan, nhanLoaiXuLy, oThang, type OThang } from '@shared/domain/index.ts';
 import { DauTich } from './NhanViPham.tsx';
 import type { BacThangDong, YThucHocVien } from './kieu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -45,7 +45,7 @@ export function ThangYThuc({ d, homNay, onKhai, onSuaKhai, onXuLy, onDeXuat, xuL
   /* Ngày của ô đã qua = lần xử lý xong gần nhất cùng loại (dữ liệu đã nạp, không thêm câu). */
   const xl = d.dongThoiGian.filter((x): x is Extract<typeof x, { loai: 'xu-ly' }> => x.loai === 'xu-ly' && x.status === 'done').sort((a, b) => b.ngay.localeCompare(a.ngay));
   const ngayCua = (kind: string) => xl.find((x) => x.kind === kind);
-  const khaiTitle = d.khai ? t('xác nhận {ngay}{x}', { ngay: ngay(d.khai.luc), x: d.khai.boi ? ` · ${d.khai.boi}` : '' }) : undefined;
+  const khaiTitle = d.khai ? t('xác nhận {ngay}{x}', { ngay: ngayNgan(d.khai.luc), x: d.khai.boi ? ` · ${d.khai.boi}` : '' }) : undefined;
   /* So phần tên trước " +" — bậc gộp "Report 4 + Meeting CX/GĐCN" vẫn khớp đề xuất "Report 4". */
   const goc = (x: string) => x.split(' +')[0].trim();
   const deXuatTrenThang = !!d.deXuat && goc(d.keTiep.nhan) === goc(d.deXuat.nhan);
@@ -53,8 +53,8 @@ export function ThangYThuc({ d, homNay, onKhai, onSuaKhai, onXuLy, onDeXuat, xuL
   const o = oThang(d.dongThang).map((x): ONut => {
     const ten = x.tt === 'gop' ? t('{x} bậc trước đó đã xử lý', { x: x.soGop ?? 0 }) : bacDu(dich(x.nhan));
     const lan = x.tt === 'qua' || x.tt === 'dang' ? ngayCua(x.kind) : undefined;
-    const duoi = x.khai ? t('khai') : lan ? ngay(lan.ngay) : x.tt === 'ke' ? (deXuatTrenThang ? nhanDeXuat : t('kế tiếp')) : null;
-    const title = x.khai ? `${ten} · ${khaiTitle ?? t('xác nhận từ trước')}` : lan ? `${ten} · ${ngay(lan.ngay)}${lan.nguoi ? ` · ${lan.nguoi}` : ''}` : x.tt === 'ke' ? `${ten} · ${duoi}` : ten;
+    const duoi = x.khai ? t('khai') : lan ? ngayNgan(lan.ngay) : x.tt === 'ke' ? (deXuatTrenThang ? nhanDeXuat : t('kế tiếp')) : null;
+    const title = x.khai ? `${ten} · ${khaiTitle ?? t('xác nhận từ trước')}` : lan ? `${ten} · ${ngayNgan(lan.ngay)}${lan.nguoi ? ` · ${lan.nguoi}` : ''}` : x.tt === 'ke' ? `${ten} · ${duoi}` : ten;
     return { key: x.kind, ten: x.ngan, duoi, title, tt: x.tt === 'gop' ? 'qua' : x.tt, khai: x.khai, ngayDuoi: !!lan };
   });
   const dang = oThang(d.dongThang).find((x) => x.tt === 'dang');
@@ -72,7 +72,7 @@ export function ThangYThuc({ d, homNay, onKhai, onSuaKhai, onXuLy, onDeXuat, xuL
         <span className="text-[13px] text-dim">{phu ?? nhanChuoi}</span>
         <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
           {/* N70 (PTA chốt [XM 4]): yêu cầu sửa bậc của GVCN đang chờ — nói ngay cạnh "Sửa cấp bậc", ai xem hồ sơ cũng thấy (bậc trên thang vẫn là bậc cũ). */}
-          {d.khai?.cho && <span className="whitespace-nowrap text-[13px] font-semibold text-soon" title={d.khai.cho.han ? t('hạn {ngay}', { ngay: ngay(d.khai.cho.han) }) : undefined}>
+          {d.khai?.cho && <span className="whitespace-nowrap text-[13px] font-semibold text-soon" title={d.khai.cho.han ? t('hạn {ngay}', { ngay: ngayNgan(d.khai.cho.han) }) : undefined}>
             {t('chờ Head duyệt {bac}', { bac: bacCho })}</span>}
           {d.coTheKhai && onKhai ? <button type="button" className={LINK} title={t('Đã có mức độ vi phạm từ trước?')} onClick={onKhai}>{t('Xác nhận cấp bậc vi phạm')}</button>
             : d.khai && onSuaKhai ? <button type="button" className={LINK} title={khaiTitle} onClick={onSuaKhai}>{t('Sửa cấp bậc')}</button> : null}
@@ -98,7 +98,7 @@ export function ThangYThuc({ d, homNay, onKhai, onSuaKhai, onXuLy, onDeXuat, xuL
           <details className="rounded-lg border" style={{ borderColor: 'var(--line)' }}>
             <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 text-sm font-semibold text-[color:var(--text)]">
               {t('Các lần xử lý')}
-              <span className="text-[13px] font-normal text-dim">{t('{n} lần · mới nhất {ngay} {nhan}', { n: lanDs.length, ngay: ngay(lanDs[0].ngay), nhan: bacDu(dich(lanDs[0].nhan)) })}</span>
+              <span className="text-[13px] font-normal text-dim">{t('{n} lần · mới nhất {ngay} {nhan}', { n: lanDs.length, ngay: ngayNgan(lanDs[0].ngay), nhan: bacDu(dich(lanDs[0].nhan)) })}</span>
             </summary>
             <div className="border-t px-3" style={{ borderColor: 'var(--line)' }}><DsLan ds={lanDs} /></div>
           </details>
@@ -123,7 +123,7 @@ function DsLan({ ds }: { ds: Extract<YThucHocVien['dongThoiGian'][number], { loa
     <ul className="m-0 list-none p-0">
       {ds.map((x) => (
         <li key={x.id} className="grid grid-cols-[88px_minmax(0,1fr)] gap-x-3 border-t py-1.5 text-[13px] first:border-t-0" style={{ borderColor: 'var(--line)' }}>
-          <time className="text-xs tabular-nums text-faint">{ngay(x.ngay)}</time>
+          <time className="text-xs tabular-nums text-faint">{ngayNgan(x.ngay)}</time>
           <span className="min-w-0"><b className="font-semibold text-[color:var(--text)]">{bacDu(dich(x.nhan))}</b>{x.nguoi && <span className="text-dim"> · {x.nguoi}</span>}{x.soViPham > 0 && <span className="text-dim"> · {t('{n} vi phạm', { n: x.soViPham })}</span>}</span>
         </li>
       ))}

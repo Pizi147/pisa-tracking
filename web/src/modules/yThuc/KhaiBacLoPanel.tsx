@@ -9,7 +9,7 @@ import { ChipHan } from '../../ui/Nhan.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { IconKhoa } from '../../ui/BieuTuong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { BAC_0_NHAN, CHU_TOI_THIEU, THANG, dsLoi, luuRoiTiep, nhanLoaiXuLy, ngay, quyCheKhaiBac, bacDu, bacNgan } from '@shared/domain/index.ts';
+import { BAC_0_NHAN, CHU_TOI_THIEU, THANG, dsLoi, luuRoiTiep, nhanLoaiXuLy, ngayNgan, quyCheKhaiBac, bacDu, bacNgan } from '@shared/domain/index.ts';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { dich, dichChu, t } from '@shared/i18n/index.ts';
 import { CO_LO, guiTheoLo } from './LoYThucPanel.tsx';
@@ -162,7 +162,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
     const cu = e.capBac.khai;
     if (doi && cu !== null) return `${ngan(cu)} → ${ngan(bacMoi[e.studentId])}${bacMoi[e.studentId] < cu ? ' ↓' : ''}`;
     if (cu !== null && e.capBac.cho) return `${ngan(cu)} · ${t('chờ duyệt {bac}', { bac: ngan(e.capBac.cho.bac) })}`;   // N70
-    return cu !== null ? `${ngan(cu)}${e.capBac.luc ? ` · ${t('khai {ngay}', { ngay: ngay(e.capBac.luc, homNay) })}` : ''}`
+    return cu !== null ? `${ngan(cu)}${e.capBac.luc ? ` · ${t('khai {ngay}', { ngay: ngayNgan(e.capBac.luc) })}` : ''}`
       : e.bacNhan ? `${bacNgan(dich(e.bacNhan))} · ${t('trên web')}` : t('Chưa khai');
   };
   const coXuLy = (e: EmLo) => e.capBac.khai !== null || !!e.bacNhan;

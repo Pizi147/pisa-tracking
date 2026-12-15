@@ -308,7 +308,7 @@ function docViecMay(loai: LoaiGiao, id: number): Viec {
     const em = trangThaiYThuc([r.student_id], homNay).get(r.student_id);
     macDinh = gvcn ? [gvcn] : ql(branchId);
     mo = loai === 'xu_ly' ? !!em?.conViecXuLy : r.status === 'da_duyet';
-    r.han_luat = loai === 'xu_ly' ? em?.hanXl ?? null   // N246: hạn chờ quyết + bắt buộc — cùng `due` của /my-work
+    r.han_luat = loai === 'xu_ly' ? em?.hanXl ?? (mo ? null : hanDotCuoi(r.student_id))   // N246: hạn chờ quyết + bắt buộc — cùng `due` của /my-work
       : em?.daDuyet.find((x) => x.id === id)?.han ?? (r.status === 'done' ? hanThucHienTu(r.quyet_luc ?? null) : null);   // PR-20b K2-20: lần đã xong vẫn hiện hạn cũ
     /* L61: cụm vi phạm của việc Xử lý vi phạm = mọi vi phạm Mới / bắt buộc (cùng cụm panel Xử lý tích sẵn) — dùng lại `em`, không tính lại ở khối. */
     if (loai === 'xu_ly') r.bac_ke = em?.keTiep.kind ?? null;   // N174: bậc kế cho Mô tả lập sẵn — dùng lại `em`
@@ -688,6 +688,12 @@ export const ghiLan = (loai: LoaiTheoDoi, refId: number, truong: string, cu: unk
  * (1) TRONG tx của chỗ XOÁ dòng việc: dọn người theo dõi, lịch sử giao, lịch sử hạn, bản ghi đảo giao việc — id dòng việc được dùng lại
  * (`INTEGER PRIMARY KEY` không AUTOINCREMENT), không dọn thì việc mới thừa hưởng người theo dõi của việc cũ.
  */
+/** PTA rà #3047: việc Xử lý vi phạm đã xong (ghi nhận / xử lý) vẫn hiện hạn cũ — hạn đã chốt (`han_xu_ly`) của đợt phản hồi mới nhất. Một câu, chỉ khi việc đóng. */
+function hanDotCuoi(sid: number): string | null {
+  return (db().prepare(`SELECT MIN(han_xu_ly) AS h FROM violations WHERE student_id = ?1 AND han_xu_ly IS NOT NULL
+      AND phan_hoi_ngay = (SELECT MAX(phan_hoi_ngay) FROM violations WHERE student_id = ?1)`).get(sid) as { h: string | null } | undefined)?.h ?? null;
+}
+
 export function donViec(loai: LoaiTheoDoi, ids: readonly number[]): void {
   if (!ids.length) return;
   const json = JSON.stringify(ids);
