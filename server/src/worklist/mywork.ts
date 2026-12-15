@@ -2437,7 +2437,7 @@ function ganTenNguoi(items: WorkItem[], toi: number, kemVai?: boolean): void {
   for (const r of db()
     .prepare(`SELECT u.id, u.full_name${kemVai ? `, (SELECT group_concat(DISTINCT r.key) FROM user_roles ur JOIN roles r ON r.id = ur.role_id
         WHERE ur.user_id = u.id AND ur.status = 'active') AS vai` : ''} FROM users u WHERE u.id IN (${DS_JSON})`)
-    .all(JSON.stringify(ownerIds)) as any[]) { names.set(r.id, r.full_name); if (r.vai) vai.set(r.id, String(r.vai).split(',').sort()); }
+    .all(JSON.stringify(ownerIds)) as any[]) { names.set(r.id, r.full_name); if (r.vai) vai.set(r.id, String(r.vai).split(',')); }
   const ql = nguoiQuanLy();
   for (const it of items) {
     if (it.ownerId === null) continue;   // đã có tên chữ, hoặc thật sự chưa có ai
