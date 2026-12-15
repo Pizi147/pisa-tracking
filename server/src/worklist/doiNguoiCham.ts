@@ -47,6 +47,7 @@ export function doiNguoiCham(p: Principal, body: Record<string, unknown>): LuaCh
   const benNhom = p.userId === lc.lucThi.userId || p.userId === lc.dangDay.userId;
   if (!ql && !benNhom) throw forbidden('Chỉ người đang giữ bài hoặc quản lý chi nhánh đổi được người chấm.');
   if (nguoiGiuVao !== giu.userId) throw new HttpError(409, 'Người chấm vừa được người khác đổi — mở lại việc để xem.');
+  /* ponytail: Hoàn tác nhận từ CẢ HAI GV của nhóm (không soi người bấm lần đổi trước) — chỉ đổi giữa hai người vốn đã nhập được môn; cần chặt thì so nhật ký lần đổi cuối. */
   if (!ql && p.userId !== giu.userId && !hoanTac) throw forbidden('Chỉ người đang giữ bài hoặc quản lý chi nhánh đổi được người chấm.');
   if (body.theoDangDay === lc.theoDangDay) return traVe(classId, kn, tuan, lc);
   const mon = monNhomCham(classId, kn);

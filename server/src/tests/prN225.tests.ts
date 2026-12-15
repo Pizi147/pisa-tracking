@@ -15,7 +15,7 @@ export async function runPrN225Tests(t: any) {
   const { listAttempts } = await import('../fasttrack/attempts.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const { capNhatConOCho } = await import('../fasttrack/conOCho.ts');
-  const { myWork } = await import('../worklist/mywork.ts');
+  const { myWork, viecCuaNguoi } = await import('../worklist/mywork.ts');
   const { createApp } = await import('../app.ts');
   const { soCauSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts');
   const { doiNguoiCham } = await import('../worklist/doiNguoiCham.ts');
@@ -123,6 +123,10 @@ export async function runPrN225Tests(t: any) {
       const m = cua.flatMap((x) => x.doiCham).find((x: any) => x.kn === kn && x.tuan === o.tuan);
       assert(m?.lucThi?.id === o.gv && m?.dangDay?.id === moi && m?.theoDangDay === false, `dòng việc GV cũ thiếu lựa chọn: ${JSON.stringify(cua.map((x) => x.doiCham))}`);
       assert(!dong(ba).length, 'người thứ ba: không có lựa chọn');
+      /* Xem "việc của GV" (việc dựng theo góc nhìn GV): ô đổi theo NGƯỜI XEM — Head có, CX chỉ thấy tên (N52; bấm thử 15/12 bắt lỗi CX thấy ô). */
+      const cuaGvXem = (uid: number) => { xoaNho(); return (viecCuaNguoi(loadPrincipal(uid), o.gv).items as any[]).some((x) => x.classId === o.class_id && x.doiCham); };
+      assert(cuaGvXem(head), 'Head xem việc GV: có ô đổi người chấm');
+      if (cx) assert(!cuaGvXem(cx), 'CX xem việc GV: không có ô đổi người chấm');
       conn.prepare(`INSERT INTO doi_nguoi_cham (class_id, mon, tuan, tao_boi, tao_luc) VALUES (?, ?, ?, ?, ?)`).run(o.class_id, kn, o.tuan, o.gv, new Date().toISOString());
       for (const uid of [o.gv, moi]) {
         xoaNho();

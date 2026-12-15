@@ -55,7 +55,8 @@ export function ODoiCham({ ds: dau }: { ds: Mon[] }) {
     } finally { setDang(null); }
   };
   return (
-    <span className="relative">
+    /* Không `relative`: hộp neo mép phải khối `.kgv` (rộng 420 / hết khối khi hẹp) như hộp Đổi người của khung việc — không theo bề ngang ô tên. */
+    <span>
       <button ref={nut} type="button" className="o-bam" aria-haspopup="dialog" aria-expanded={mo} aria-label={t('Đổi người chấm: {ten}', { ten })} onClick={() => setMo(!mo)}>
         <b>{ten}</b><span aria-hidden className="mui">▾</span>
       </button>
@@ -72,7 +73,7 @@ export function ODoiCham({ ds: dau }: { ds: Mon[] }) {
                   {(ds.length > 1 || nhieuLop) && <span className="text-[13px] text-dim">{m.ten} · {tuanLich(m.tuan)}{nhieuLop && m.classCode ? ` · ${m.classCode}` : ''}</span>}
                   {([[false, m.lucThi, t('GV lúc thi')], [true, m.dangDay, t('GV đang dạy môn {mon}', { mon: m.ten })]] as const).map(([theo, ng, nhan]) => (
                     <button key={String(theo)} type="button" aria-pressed={m.theoDangDay === theo} disabled={!!dang}
-                      className="btn min-h-[44px] w-full justify-start gap-2 text-left sm:min-h-[36px]" onClick={() => void chon(m, theo)}>
+                      className="btn min-h-[44px] w-full justify-start gap-2 whitespace-normal text-left sm:min-h-[36px]" onClick={() => void chon(m, theo)}>
                       <span aria-hidden className="w-4 shrink-0 text-ok">{m.theoDangDay === theo ? '✓' : ''}</span>
                       <span className="min-w-0"><b>{ng.ten}</b><span className="text-dim"> · {nhan}</span></span>
                       {dang === khoa(m) && m.theoDangDay !== theo && <span className="ml-auto text-[13px] text-dim">{t('Đang lưu…')}</span>}

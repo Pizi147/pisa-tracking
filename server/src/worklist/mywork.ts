@@ -2556,6 +2556,8 @@ export function viecCuaNguoi(p: Principal, nguoi: number, branchId?: number | nu
       owner: it.ownerId === x.userId ? x.fullName : it.owner,
       mine: false,
       lamThay: lt(it),
+      /* N225: việc dựng theo góc nhìn GV `x` — ô đổi người chấm theo NGƯỜI XEM (quản lý chi nhánh lớp; CX chỉ thấy tên, N52). 0 câu (`bangLop`). */
+      doiCham: it.doiCham && quanLyDoiCham(p, bangLop().get(it.classId)?.branchId ?? null) ? it.doiCham : undefined,
     }));
   const groupsByKey = new Map<string, any[]>();
   for (const it of items) (groupsByKey.get(it.group) ?? groupsByKey.set(it.group, []).get(it.group)!).push(it);
