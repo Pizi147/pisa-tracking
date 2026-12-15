@@ -168,6 +168,36 @@ export async function runPrN225Tests(t: any) {
       assert(soMw <= TRAN_DOI_NGUOI_CHAM.myWork, `/my-work ${soMw} câu > trần ${TRAN_DOI_NGUOI_CHAM.myWork}`);
     });
   });
+  await checkAsync('⑧ chuyển MỘT PHẦN (PTA rà ảnh 15/12): GV giữ L + môn khác, chuyển riêng L → việc GV cũ còn môn kia (cùng key), L sang GV mới; GV mới trả L → GV cũ lại đủ môn, một dòng', async () => {
+    await thu('n225i', () => {
+      /* Môn thứ hai của cùng nhóm bài (tuần thi, lớp) chưa chấm — GV lúc thi dạy luôn môn đó từ trước (không đổi GV môn này → không có lựa chọn). */
+      const k2 = conn.prepare(`SELECT k.skill FROM attempt_skills k JOIN assessment_attempts a ON a.id = k.attempt_id JOIN report_periods rp ON rp.id = k.planned_period_id
+          WHERE a.class_id = ? AND rp.week_start = ? AND k.skill NOT IN ('listening', 'speaking') AND k.required = 1 AND k.sit_status = 'scheduled'
+            AND NOT EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = k.attempt_id AND sc.skill = k.skill AND sc.band IS NOT NULL)
+          ORDER BY k.skill LIMIT 1`).get(o.class_id, o.tuan)?.skill as string | undefined;
+      assert(k2, 'seed: cần môn thứ hai chưa chấm cùng tuần thi');
+      conn.prepare(`UPDATE teacher_assignments SET status = 'ended', effective_to = ? WHERE class_id = ? AND skill = ? AND status = 'active'`).run(TODAY, o.class_id, k2);
+      conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?, ?, ?, 0, '2000-01-01', 'active', ?)`)
+        .run(o.gv, o.class_id, k2, new Date().toISOString());
+      doiGv(o.gv, moi);
+      const viec = (uid: number) => { xoaNho(); return (myWork(loadPrincipal(uid), {}).items as any[]).filter((x) => x.group === 'score' && x.classId === o.class_id && x.tuanThi === o.tuan); };
+      const truoc = viec(o.gv);
+      assert(truoc.length === 1 && truoc[0].kns.includes(kn) && truoc[0].kns.includes(k2), `trước: một dòng có ${kn} + ${k2} (được ${JSON.stringify(truoc.map((x) => x.kns))})`);
+      doiNguoiCham(loadPrincipal(o.gv), body(true, o.gv));
+      const cu = viec(o.gv), moiV = viec(moi);
+      assert(cu.length === 1 && cu[0].key === truoc[0].key && !cu[0].kns.includes(kn) && cu[0].kns.includes(k2) && cu[0].ownerId === o.gv,
+        `sau chuyển L: việc GV cũ còn ${k2}, bỏ ${kn}, cùng key (được ${JSON.stringify(cu.map((x) => [x.key, x.kns, x.ownerId]))})`);
+      assert(!cu[0].doiCham?.length, 'việc GV cũ: không còn nhóm L (không đứng tên hai người)');
+      assert(moiV.length === 1 && moiV[0].ownerId === moi && JSON.stringify(moiV[0].kns) === JSON.stringify([kn]) && moiV[0].doiCham?.some((m: any) => m.kn === kn && m.theoDangDay),
+        `việc GV mới: chỉ ${kn}, có lựa chọn trả lại (được ${JSON.stringify(moiV.map((x) => [x.kns, x.ownerId, x.doiCham]))})`);
+      /* Kiểm ngược: GV mới trả L về GV lúc thi. */
+      doiNguoiCham(loadPrincipal(moi), body(false, moi));
+      const lai = viec(o.gv);
+      assert(lai.length === 1 && lai[0].key === truoc[0].key && lai[0].kns.includes(kn) && lai[0].kns.includes(k2) && lai[0].ownerId === o.gv,
+        `trả lại: GV cũ một dòng đủ ${kn} + ${k2} (được ${JSON.stringify(lai.map((x) => [x.key, x.kns]))})`);
+      assert(!viec(moi).length, 'trả lại: GV mới hết việc chấm của nhóm');
+    });
+  });
   /* API thật: máy chủ cuộn lại giao dịch bỏ dở ở đầu mỗi request (kể cả SAVEPOINT) → các ca API chạy CUỐI, tuần tự, trên bản chép DB gốc của tệp (DOC_LAP). */
   await checkAsync('④ đổi qua lại qua API: GV cũ chuyển → việc / nợ / Lịch Test / sổ / quyền nhập theo GV mới, chuông người nhận; Hoàn tác về GV cũ, chuông chưa đọc gỡ', async () => {
     {

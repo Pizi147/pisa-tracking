@@ -24,7 +24,9 @@ mở hộp nhỏ `HopNho` như Đổi người phụ trách (`OPtGhiDe`). Không
 - **Hoàn tác** gỡ chuông CHƯA ĐỌC của lần đổi (cùng khoá) thay vì gửi chuông mới; nhật ký `doi_nguoi_cham.hoan_tac`.
 - **Ô đã có điểm không chuyển**: nhóm hết bài chưa chấm → 409. Sổ nghĩa vụ ô đã xong: như cũ (người lúc thi), trừ ô của nhóm đã chuyển mà chính GV đang dạy nhập → tính cho GV đang dạy.
 - **Không bỏ lớp khỏi phân công cũ** của GV lúc thi: GV cũ vẫn thấy lớp tới khi hết bài như trước PR.
-- **Sau lưu** đọc lại `/my-work` (như mọi thao tác đổi người sẵn có), ô trong panel cập nhật ngay theo kết quả trả về; panel giữ mở (`BaoDaGiao`).
+- **Sau lưu** đọc lại `/my-work` NGAY (bỏ hoãn T8 riêng thao tác này), panel giữ mở (`BaoDaGiao`). **Chuyển một phần** (PTA rà 15/12: GV giữ L R W, chuyển riêng L):
+  máy chủ bỏ L khỏi dòng của GV cũ (cùng key) → panel dựng lại theo môn mới: Phụ trách một tên = người giữ việc, chip / dòng phụ / cột lưới chỉ R W; không lọc ở web (prN225 ⑧).
+  Trong lúc danh sách chưa đọc xong, nhóm đã chuyển hiện dòng nhỏ "L · {người} chấm" dưới tên.
 - **Speaking chấm chéo** không có lựa chọn (không theo GV lúc thi) — web không hiện ô, API trả 409.
 
 ## Bảng thao tác TRƯỚC → SAU
@@ -53,8 +55,10 @@ Câu thêm là cố định (đọc bảng `doi_nguoi_cham` một lần mỗi re
 Trần ở `tocDoDuong.ts` `TRAN_DOI_NGUOI_CHAM` (seed: POST 32 · `/my-work` người nhận 60 → trần đo + 6), phép kiểm prN225 ⑦.
 Migrate trên bản chép thật: chạy hai lần, lần hai không làm gì; bảng rỗng, không đụng dữ liệu cũ. Dữ liệu thật hiện có 3 nhóm đổi được (lớp 15 L / R, lớp 92 L).
 
-## Bấm thử (Playwright tự viết, seed + tình huống đổi GV như prN225) — 19 / 19 đạt
+## Bấm thử (Playwright tự viết, seed + tình huống đổi GV như prN225) — 27 / 27 đạt
 GV cũ: ô ▾ → hộp hai lựa chọn → chuyển (POST 200 · 32 ms, toast + Hoàn tác, panel giữ mở) → Hoàn tác → chuyển lại, GV cũ hết ô · GV mới: ✓ ở "GV đang dạy" ·
+chuyển MỘT PHẦN (GV cũ giữ L R W, chuyển L): panel GV cũ Phụ trách một tên, dòng phụ + cột chỉ R W, Head xem việc GV cũ cũng vậy; GV mới trả L → GV cũ một dòng đủ L R W cùng key ·
 Head, QT (xem việc của GV): đổi được · CX: chỉ tên, không ô · 375: không cuộn ngang ngoài lưới điểm (lưới cuộn ngang sẵn có). Không lỗi trang.
 Lỗi bấm thử bắt được và đã sửa: (1) "xem việc của GV" dựng việc theo góc nhìn GV nên CX thấy ô — `viecCuaNguoi` giờ lọc ô theo NGƯỜI XEM (thêm phép kiểm prN225 ③);
-(2) hộp neo theo ô tên, ở 375 lòi khỏi panel — neo mép phải khối Phụ trách như hộp Đổi người phụ trách; chữ lựa chọn xuống dòng.
+(2) hộp neo theo ô tên, ở 375 lòi khỏi panel — neo mép phải khối Phụ trách như hộp Đổi người phụ trách; chữ lựa chọn xuống dòng;
+(3) PTA rà ảnh: chuyển một phần, panel GV cũ ghi Phụ trách = GV mới và còn cột L (danh sách hoãn tải khi panel mở) — Phụ trách theo người giữ việc, đọc lại danh sách ngay, panel dựng lại theo môn.

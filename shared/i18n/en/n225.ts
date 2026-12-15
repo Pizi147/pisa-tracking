@@ -7,6 +7,7 @@ export const EN_N225 = {
   'GV lúc thi': 'Teacher at test time',
   'GV đang dạy môn {mon}': 'Current {mon} teacher',
   'Đã chuyển bài {mon} cho {ten} chấm': '{mon} papers moved to {ten} for marking',
+  '{mon} · {ten} chấm': '{mon} · marked by {ten}',
   /* Câu lỗi máy chủ (`doiNguoiCham`). */
   'Nhóm bài này không còn đổi được người chấm (chưa thi, hoặc GV lúc thi và GV đang dạy là một người) — mở lại việc để xem.': 'These papers can no longer change marker (not tested yet, or the teacher at test time is the current teacher) — reopen the task to check.',
   'Chỉ người đang giữ bài hoặc quản lý chi nhánh đổi được người chấm.': 'Only the current marker or the branch managers can change the marker.',

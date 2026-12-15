@@ -18,7 +18,8 @@ export const nhomDoiCham = (it: Pick<WorkItem, 'doiCham' | 'classId' | 'classCod
  * N225 (chủ SP 17/12): ô Phụ trách của việc chấm — bài đã thi chưa chấm mà GV lúc thi ≠ GV đang dạy: tên thành ô bấm ▾ (như Phụ trách việc giao tay, TUYEN-1),
  * hộp nhỏ hai lựa chọn mỗi nhóm "{tên} · GV lúc thi" / "{tên} · GV đang dạy môn {môn}". Chọn là lưu, toast Hoàn tác. Máy chủ ép quyền + 409 khi người khác vừa đổi.
  */
-export function ODoiCham({ ds: dau }: { ds: Mon[] }) {
+export function ODoiCham({ ds: dau, chu, chuId, onTaiLai }: { ds: Mon[]; /** Người giữ CẢ việc (Phụ trách) — nhóm đã chuyển đi không đổi tên việc. */ chu: string; chuId: number | null;
+  /** Danh sách Công việc đọc lại NGAY (T8 hoãn tải khi panel mở): chuyển một phần bỏ môn khỏi việc này — cột / dòng phụ theo máy chủ, không lọc ở web. */ onTaiLai?: () => void }) {
   const toast = useToast();
   const baoDaGiao = useContext(BaoDaGiao);
   const [ds, setDs] = useState(dau);
@@ -28,11 +29,13 @@ export function ODoiCham({ ds: dau }: { ds: Mon[] }) {
   const nut = useRef<HTMLButtonElement>(null);
   const nhieuLop = new Set(ds.map((m) => m.classId)).size > 1;
   const khoa = (m: Mon) => `${m.classId}|${m.kn}|${m.tuan}`;
-  const ten = [...new Set(ds.map((m) => giu(m).ten))].join(', ');
+  /* PTA rà 15/12: Phụ trách = người giữ việc; nhóm do người khác giữ (vừa chuyển, trước khi danh sách đọc lại bỏ nhóm khỏi việc này) ghi dòng nhỏ riêng. */
+  const ten = chu;
+  const khac = ds.filter((m) => chuId !== null && giu(m).id !== chuId);
   const dong = () => { setMo(false); setLoi(null); nut.current?.focus(); };
   const gui = (m: Mon, theoDangDay: boolean, nguoiGiu: number, hoanTac = false) =>
     api.post<{ theoDangDay: boolean }>('/doi-nguoi-cham', { classId: m.classId, kn: m.kn, tuan: m.tuan, theoDangDay, nguoiGiu, ...(hoanTac ? { hoanTac } : {}) });
-  const lamMoi = (classId: number) => { invalidate('/my-work'); invalidate('/tong-quan'); invalidate('/cham/lich-test'); invalidate(`/classes/${classId}`); };
+  const lamMoi = (classId: number) => { invalidate('/my-work'); invalidate('/tong-quan'); invalidate('/cham/lich-test'); invalidate(`/classes/${classId}`); onTaiLai?.(); };
   const dat = (m: Mon, theoDangDay: boolean) => setDs((cu) => cu.map((x) => (khoa(x) === khoa(m) ? { ...x, theoDangDay } : x)));
   const chon = async (m: Mon, theoDangDay: boolean) => {
     if (m.theoDangDay === theoDangDay || dang) return;
@@ -60,6 +63,11 @@ export function ODoiCham({ ds: dau }: { ds: Mon[] }) {
       <button ref={nut} type="button" className="o-bam" aria-haspopup="dialog" aria-expanded={mo} aria-label={t('Đổi người chấm: {ten}', { ten })} onClick={() => setMo(!mo)}>
         <b>{ten}</b><span aria-hidden className="mui">▾</span>
       </button>
+      {khac.map((m) => (
+        <span key={khoa(m)} className="block pt-1 text-[13px] text-dim">
+          {t('{mon} · {ten} chấm', { mon: `${m.ten}${nhieuLop && m.classCode ? ` · ${m.classCode}` : ''}`, ten: giu(m).ten })}
+        </span>
+      ))}
       {mo && (
         <HopNho nhan={t('Đổi người chấm')} tren="top-full" onDong={dong}>
           <div className="grid w-[420px] max-w-full">
