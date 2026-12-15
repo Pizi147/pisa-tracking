@@ -48,6 +48,25 @@ export async function runPrPanelRiengTests(t: YThucTestKit & { P: any; checkAsyn
     }
   });
 
+  await checkAsync('PR-30 · panelMotEm.diemGan: ≤ 2 lượt (mới trước, lượt đầu = lượt SOS); lớp thường có tổng + kết quả theo ngưỡng; web Đang SOS mở rộng bằng MoRongSos', async () => {
+    const { panelMotEm, dangSos } = await import('../classes/hocVienSos.ts');
+    const rows = dangSos(P.admin).rows;
+    assert(rows.length > 0, 'demo phải có em Đang SOS');
+    let coHai = 0;
+    for (const r of rows.slice(0, 40)) {
+      const dg = panelMotEm(P.admin, r.studentId).diemGan;
+      if (!dg) continue;
+      assert(dg.luot.length <= 2 && new Set(dg.luot.map((l) => l.id)).size === dg.luot.length, `HV ${r.studentId}: lượt trùng / quá 2`);
+      assert(dg.luot[0]?.id === r.attemptId, `HV ${r.studentId}: lượt đầu ${dg.luot[0]?.id} ≠ lượt SOS ${r.attemptId}`);
+      if (dg.luot.length === 2) { coHai++; assert(dg.dauVao === null || !dg.ratio, 'lớp thường không có Đầu vào'); }
+      assert(dg.ratio === !r.ft, `HV ${r.studentId}: ratio ${dg.ratio} ≠ lớp thường ${!r.ft}`);
+      if (dg.ratio) for (const o of Object.values(dg.luot[0].o)) if (o.v !== null) assert(o.tong !== null, `HV ${r.studentId}: ô lớp thường thiếu tổng`);
+    }
+    assert(coHai > 0, 'demo phải có em SOS có 2 lượt điểm');
+    const bang = doc('web/src/modules/students/DanhSachHvLop.tsx');
+    assert(bang.includes('<MoRongSos r={r}') && bang.includes('hangRieng={hangCua}') && bang.includes('onClick={() => doiMo(r)}'), 'BangSosGon chưa mở rộng tại chỗ (ô Case · PA = mở rộng)');
+  });
+
   check('R2 · không còn "Cần bổ sung đánh giá" / "PA chờ kết quả" trong web; NeedsEvaluation dùng NganDanhSach + ⓘ', () => {
     const quet = (d: string): string[] => fs.readdirSync(path.join(REPO, d), { withFileTypes: true })
       .flatMap((f) => (f.isDirectory() ? quet(path.join(d, f.name)) : /\.tsx?$/.test(f.name) ? [path.join(d, f.name)] : []));

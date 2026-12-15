@@ -20,9 +20,9 @@ Cách kiểm mỗi câu:
 | Thay đổi | Nhóm |
 |---|---|
 | Sinh việc mới / sửa nguồn việc (worklist, giao việc) | A, B (nếu có tuyến), F, H |
-| Tuyến / việc con | B, D, E |
-| Gộp / lô nhiều HV | C, H |
-| Panel / màn Công việc | D, E, F2, H3 |
+| Tuyến / việc con | B, D, E, U |
+| Gộp / lô nhiều HV | C, H, U6, U7 |
+| Panel / màn Công việc | D, E, F2, H3, U |
 | Sự kiện HV (chuyển lớp, kết thúc, học tiếp, tạm dừng, thi lại) | G, A4, E5 |
 | Chuông / Nhắc việc / badge | H, D1 |
 | Quyền / chặn | F |
@@ -87,3 +87,13 @@ Cách kiểm mỗi câu:
 - I1 [M] Chạy hai lần có đổi thêm gì không? DB mới có bị ghi gì không? Phép kiểm sẵn có: DEPLOY-1c / 2a / 2g, SO-4b.
 - I2 [Đ] Đã thử trên bản chép thật và ghi số trước → sau chưa?
 - I3 [Đ] Có đè lên chỗ người dùng sửa tay không? Cần làm gì trước / sau deploy?
+
+## U. Rõ ràng panel / tuyến (chủ SP 17/12 khuya — N242–N245: "không hiểu tôi đang ở đâu, làm cái gì")
+- U1 [B] Mở việc bất kỳ (1440 + 375): trong 3 giây thấy VIỆC CỦA TÔI là gì và NÚT CHÍNH để xong, không cuộn.
+- U2 [M][B] Panel có đúng MỘT khối tuyến — không tuyến lồng theo từng em, không cột chấm tuyến trong bảng em.
+- U3 [B] Trong tuyến, bước "việc này" khác hẳn các bước khác (đang làm của người khác / xong / chưa tới), không chỉ bằng màu — mọi loại tuyến.
+- U4 [M] Đúng MỘT lối vào tuyến, cùng chỗ, cùng tên ở mọi panel / dòng trong lô.
+- U5 [M] Không khối rỗng / vô nghĩa: "… 0", "Chưa có hạn", "Không còn … chờ", chữ trạng thái lặp lại dấu ○ / ✓ ("Chưa báo").
+- U6 [B] Bảng em trong lô chỉ có cột bước đó cần; cột cạnh tên = lý do của em ("Vi phạm · WL 3", "MT2 · 5.5 / 6").
+- U7 [Đ] Gộp (nhiều em / nhiều bước "Cùng lúc" / nhiều lớp): gộp có rõ hơn tách không? Không rõ thì TÁCH.
+- U8 [B] Ma trận ảnh CẢ MÀN: mọi loại việc × (việc chính / việc con / dòng trong lô) × (đang làm / đã xong) × vai mở. Thiếu ô = PR chưa xong.

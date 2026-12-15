@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, useRef, useState, type ReactNode } from 'react';
 import { NoiTren } from '../../ui/NoiTren.tsx';
 import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
@@ -31,6 +31,7 @@ import {
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { NutDiemMt } from '../fasttrack/NutDiemMt.tsx';
+import { TenEm, ChuTrungTen, bamHang } from './TenEm.tsx';
 
 /** Một dòng `GET /cases?classId=` (MappedCase) — phần bảng lớp đọc. */
 type CaseLop = {
@@ -42,17 +43,17 @@ type Moc = RosterRow['history'][number] & { writing?: number | null; expectation
 type Loc = 'tat-ca' | 'sos' | 'thieu';
 type KyO = 'l' | 'r' | 'w' | 'w1' | 'w2' | 's' | 'ovr';
 /** U03: năm ô kỹ năng của vùng mở rộng (W tách W1 · W2). */
-type Kn = 'l' | 'r' | 'w1' | 'w2' | 's';
-const KN: Kn[] = ['l', 'r', 'w1', 'w2', 's'];
-const BAND = { l: 'listening', r: 'reading', s: 'speaking', w1: 'writing1', w2: 'writing2' } as const;
-const NHAN_KN: Record<Kn, string> = { l: 'L', r: 'R', w1: 'W1', w2: 'W2', s: 'S' };
+export type Kn = 'l' | 'r' | 'w1' | 'w2' | 's';
+export const KN: Kn[] = ['l', 'r', 'w1', 'w2', 's'];
+export const BAND = { l: 'listening', r: 'reading', s: 'speaking', w1: 'writing1', w2: 'writing2' } as const;
+export const NHAN_KN: Record<Kn, string> = { l: 'L', r: 'R', w1: 'W1', w2: 'W2', s: 'S' };
 /* Chip lọc — cùng dáng chip của `CongTacKhung` (kieu chip). */
 const CHIP_CHON = 'font-semibold border-[color:var(--accent)] bg-[color:var(--accent-soft)] text-[color:var(--accent)]';
 const CHIP_THUONG = 'font-medium border-[color:var(--line-strong)] bg-transparent text-slate-400 hover:text-slate-100';
 /* Mockup U03 `.khoi` / `.muc-h`: khối nền thẻ trong vùng mở rộng, tiêu đề 15/700 có vạch nhấn trái. */
 export const KHOI = 'grid min-w-0 content-start [&>*]:min-w-0 gap-2.5 rounded-[10px] border bg-[color:var(--surface)] px-3.5 py-3 max-sm:px-2.5';
 export const MUC_H = "m-0 flex items-center gap-2 text-[14px] font-bold text-slate-100 before:h-[18px] before:w-[3px] before:shrink-0 before:rounded-sm before:bg-[color:var(--accent)] before:content-['']";
-const TAG = 'inline-flex h-[22px] items-center gap-1 whitespace-nowrap rounded-md border px-2 text-xs font-semibold text-dim [&_b]:font-bold [&_b]:text-slate-100';
+export const TAG = 'inline-flex h-[22px] items-center gap-1 whitespace-nowrap rounded-md border px-2 text-xs font-semibold text-dim [&_b]:font-bold [&_b]:text-slate-100';
 
 /** Lượt hiện của em (P8 — lượt của TỪNG HV): lượt máy chủ kết luận (`standing`, cùng `standingFor` của Học viên & Lớp); chưa có → lượt mới nhất có điểm. */
 const mocCua = (r: Hang): Moc | null => (r.history.find((h) => h.id === r.standing?.attemptId) ?? r.history[0] ?? null) as Moc | null;
@@ -63,7 +64,7 @@ const ketQua = (r: Hang): 'sos' | 'dat' | 'thieu' | 'khac' => {
   return k.sos ? 'sos' : k.dat ? 'dat' : 'thieu';
 };
 /** Case đang mở của một kỹ năng (Case Writing cũ chung hai bài → cả W1, W2). */
-const caseKn = (ca: CaseLop[], k: Kn) => ca.filter((c) => c.category === BAND[k] || (c.category === 'writing' && (k === 'w1' || k === 'w2')));
+export const caseKn = <C extends { category: string | null }>(ca: readonly C[], k: Kn): C[] => ca.filter((c) => c.category === BAND[k] || (c.category === 'writing' && (k === 'w1' || k === 'w2')));
 /** Bấm ô W trên hàng → bài W thấp hơn (mockup U03 A1); bằng nhau → W2 (bài nặng hơn trong W). */
 const knCuaO = (h: Moc | null, k: 'l' | 'r' | 'w' | 's'): Kn => {
   if (k !== 'w') return k;
@@ -564,38 +565,7 @@ export function ChipLoc({ chon, so, onBam, children }: { chon: boolean; so: numb
   );
 }
 
-/**
- * TEN-HV-LINK (chủ SP 07/11): tên em = link mở hồ sơ HV (mang `state.ds` — Trước / Sau, Quay lại về lớp); nút ▾ cạnh tên (Tab + Enter) hoặc
- * bấm phần còn lại của hàng / thẻ (`bamHang`) = mở / đóng vùng mở rộng ngay dưới hàng.
- */
-export function TenEm({ s, mo, onMo, ds, trung }: { s: { id: number; fullName: string; xemHoSo?: boolean }; mo: boolean; onMo: () => void; ds: NguCanhDs; /** K4-18: em trùng tên trong lớp — ngày sinh dưới tên (`ChuTrungTen`). */ trung?: { dob?: string | null } | null }) {
-  const hang = (
-    <span className="inline-flex min-w-0 max-w-full items-center gap-0.5">
-      {/* GV-CU-BO-TRO [XM-2]: người dạy bổ trợ chỉ xem lớp mới — em khác chữ thường, không link (máy chủ `xemHoSo: false`). */}
-      {s.xemHoSo === false
-        ? <span className="ten-hv min-w-0 font-semibold" style={{ color: 'var(--text)' }}>{s.fullName}</span>
-        : <Link className="ten-hv ten-ho-so min-w-0"   /* N55 (thay AU-GON A1-12): 1440 lẫn 375 tên em xuống dòng, không "…" */ to={duongHoSoHocVien(s.id)} state={{ ds }}>{s.fullName}</Link>}
-      <button type="button" className="lt-mo-ct ten-mo" aria-expanded={mo} aria-controls={`mo-${s.id}`} aria-label={t('Chi tiết {ten}', { ten: s.fullName })} onClick={onMo}>
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5" /></svg>
-      </button>
-    </span>
-  );
-  return trung ? <span className="inline-flex min-w-0 max-w-full flex-col items-start">{hang}<ChuTrungTen dob={trung.dob} /></span> : hang;
-}
-
-/** K4-18: hai em cùng họ tên trong lớp — chữ phụ ngày sinh (không in mã HV: luật OV-13f / C24); thiếu ngày sinh thì nói rõ để bổ sung. */
-export function ChuTrungTen({ dob }: { dob?: string | null }) {
-  return <span className="whitespace-nowrap text-xs tabular-nums text-faint">{dob ? t('Sinh {ngay}', { ngay: ngay(dob) }) : t('Chưa có ngày sinh')}</span>;
-}
-
-const VUNG_BAM = 'a,button,input,select,textarea,label,summary,[role="button"],[role="menuitem"],[role="checkbox"],[tabindex]';
-/** Bấm vào hàng / thẻ mà không trúng link, nút, ô nhập (và không trong popover cổng, không đang bôi chữ) = `onMo`. */
-export const bamHang = (onMo: () => void) => (e: MouseEvent<HTMLElement>) => {
-  const el = e.target as Element;
-  const vung = el.closest(VUNG_BAM);
-  if (!e.currentTarget.contains(el) || (vung && e.currentTarget.contains(vung)) || window.getSelection()?.toString()) return;
-  onMo();
-};
+export { TenEm, ChuTrungTen, bamHang } from './TenEm.tsx';
 
 /**
  * Kết quả lượt của em: SOS (thay "Chưa đạt" — không hai badge) · Đạt · Chưa đủ dữ liệu; em KCK / đã kết thúc giữ kết luận cũ (`KetLuan`).

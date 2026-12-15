@@ -406,6 +406,7 @@ Mọi chuyển lớp thật chỉ đi qua `thiHanhLenhDenHan`; `applyTransition`
 | Vai BPXL — Chuyên viên Xếp lịch (N57: xếp / dời MT + lịch lớp thường, chỉ xem phần còn lại, không bị giao việc; migrate `server/src/migrate/prBpxl.ts`) | `server/src/seed/data.ts` (`scheduler`) · `server/src/permissions.ts` (`boVaiBpxl` — bỏ vai BPXL khi tính quyền điểm / Case / Ý thức, N63 ⑤, `qlDiem`, `duocSuaLichLop`) · `server/src/platform/nav.ts` (`trangDauTest`) · phép kiểm `server/src/tests/prBpxl.tests.ts` |
 | Bảng quyền theo vai | `server/src/platform/sysconfig.ts` (`setRolePermission`, `maTranQuyen`) · `web/src/modules/platform/AdminPage.tsx` |
 | Ai được làm gì ở đâu | `server/src/permissions.ts` (`can`, `teacherAllows`, `scoreEditPath`, `editableSkills`) |
+| Ai xem liên hệ phụ huynh (tên / quan hệ / SĐT PH) — mọi đường trả `lienHe` / hàng `students` | `shared/domain/lienHe.ts` (`locLienHe`, luật `coONhapLienHe` theo vai ở chi nhánh em) · phép kiểm `server/src/tests/prRa27Quyen.tests.ts` |
 | Chương trình, lộ trình FT, chương trình mới | `server/src/platform/sysconfig.ts` (`saveProgramme`, `saveRoute`, `taoChuongTrinh`) · `web/src/modules/platform/CatalogAdmin.tsx` |
 | Chi nhánh: tên, địa chỉ, SĐT (đầu tệp Báo cáo PH) | `server/src/platform/sysconfig.ts` (`listChiNhanh`, `luuChiNhanh`) · migrate `prChiNhanhLienHe.ts` · `web/src/modules/platform/ChiNhanhAdmin.tsx` |
 | Báo cáo PH xuất PDF như mẫu (FT dọc, lớp thường ngang; mỗi em một tệp, cả lớp .zip) | nội dung chung Excel / PDF `server/src/classes/xuatBaoCaoPh.ts` (`noiDung`, `baoCaoPdf`, `?kieu=pdf`) · dựng PDF `shared/domain/pdfBaoCaoPh.ts` (pdf-lib, không qua `index.ts`) · tải `web/src/modules/classes/xuatPdfBaoCaoPh.ts` (nạp lười + phông `web/src/assets/quicksand`) · nút ở `TabBaoCaoPh.tsx` |
@@ -515,3 +516,4 @@ Sửa một chỗ dưới đây là ảnh hưởng nhiều màn. Đọc trước
 - **Case học thuật và Ý thức là hai vòng đời.** Đừng đưa vi phạm vào `sos_cases`, đừng đưa hạn vào vi phạm.
 - **Hành trình học viên** tổng hợp từ dữ liệu nguồn, không giữ bộ điểm hay trạng thái riêng.
 - **Cùng một số liệu ở nhiều nơi = cùng một hàm.** Thêm màn thì gọi hàm sẵn có, không đếm lại.
+- **Máy chủ: kiểm PHẠM VI trước, ĐẦU VÀO / TRẠNG THÁI sau** (PR-27 A8). Đọc đối tượng → kiểm người gọi xem / làm được (403 / 404) → rồi mới kiểm thân yêu cầu và trạng thái (400 / 409). Ngược lại thì người ngoài phạm vi đọc được "đối tượng có / đang ở trạng thái gì" qua câu 400. Ma trận tự động `server/src/tests/prRa27Quyen.tests.ts` đọc bảng routes: đường mới có `:id` phải xếp loại đối tượng hoặc ghi miễn trừ kèm lý do ngay trong tệp đó.

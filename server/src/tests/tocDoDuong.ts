@@ -1359,11 +1359,11 @@ export const TRAN: Record<string, number> = {
   'QT /hoc-vien-lop?goc=sos&tuan=tat-ca': 31,   // đo 21
   'CX /hoc-vien-lop?goc=sos&tuan=tat-ca': 37,   // đo 27
   'ADMIN /hoc-vien-lop?goc=sos': 12,   // đo 2
-  'QL /hoc-vien-lop/em/{hv}': 33,   // đo 23
-  'GVCN /hoc-vien-lop/em/{hv}': 34,   // đo 24
-  'GVBM /hoc-vien-lop/em/{hv}': 34,   // đo 24
-  'GVCN_THUONG /hoc-vien-lop/em/{hv}': 34,   // đo 24
-  'QT /hoc-vien-lop/em/{hv}': 30,   // đo 20
+  'QL /hoc-vien-lop/em/{hv}': 33,   // đo 23 · PR-30 24 (điểm 2 lượt + Đầu vào cho vùng mở rộng Đang SOS)
+  'GVCN /hoc-vien-lop/em/{hv}': 34,   // đo 24 · PR-30 25
+  'GVBM /hoc-vien-lop/em/{hv}': 34,   // đo 24 · PR-30 25
+  'GVCN_THUONG /hoc-vien-lop/em/{hv}': 34,   // đo 24 · PR-30 25
+  'QT /hoc-vien-lop/em/{hv}': 30,   // đo 20 · PR-30 22
   'QL /thung-rac/dem?loai=hoc_vien,viec': 13,   // đo 3
   'GVCN /thung-rac/dem?loai=hoc_vien,viec': 13,   // đo 3
   'GVBM /thung-rac/dem?loai=hoc_vien,viec': 13,   // đo 3
@@ -1864,11 +1864,11 @@ export const TRAN_DONG: Record<string, number> = {
   'TVV /hoc-vien-lop?kem=sos': 3311,   // đo 290 · B2-14: TVV MB 49 em đo 2552 (trần cũ 377, TVV Cẩm Phả 4 em)
   'CX /hoc-vien-lop?kem=sos': 5983,   // đo 4607
   'ADMIN /hoc-vien-lop?kem=sos': 3381,   // đo 2606
-  'QL /hoc-vien-lop/em/{hv}': 95,   // đo 45
-  'GVCN /hoc-vien-lop/em/{hv}': 98,   // đo 48
-  'GVBM /hoc-vien-lop/em/{hv}': 98,   // đo 48
-  'GVCN_THUONG /hoc-vien-lop/em/{hv}': 98,   // đo 48
-  'QT /hoc-vien-lop/em/{hv}': 90,   // đo 40
+  'QL /hoc-vien-lop/em/{hv}': 95,   // đo 45 · PR-30 58
+  'GVCN /hoc-vien-lop/em/{hv}': 98,   // đo 48 · PR-30 61
+  'GVBM /hoc-vien-lop/em/{hv}': 98,   // đo 48 · PR-30 61
+  'GVCN_THUONG /hoc-vien-lop/em/{hv}': 98,   // đo 48 · PR-30 61
+  'QT /hoc-vien-lop/em/{hv}': 90,   // đo 40 · PR-30 52
   'CX /students/{hv}': 187,   // đo 137
   'ADMIN /students/{hv}': 187,   // đo 137
   'QL /hoc-vien-lop/luu-tru': 65,   // đo 15

@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 17/12 đêm — merge #3007 PR-19 · #3009 PR-20a · #3010 PR-17 · #3013 PR-16 · #3014 PR-23 (trước đó #2999 PR-05 · #2998 PR-18 · PR-15 · PR-10); check main dde0c29f1 EXIT 0 · 7304. Giao PR-20b + PR-27. N239 (thứ tự MT + Số lượng MT) đang brainstorm: thiết kế chờ chủ SP duyệt → PR-29. KHÔNG deploy. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878…#2924, #2939, #2947, #2948, #2949, #2951, #2956, #2958, #2959, #2968, #2969, #2970, #2972, #2976…#3014 (+ docs). Log Netlify 24h → PR-21 (#2992), làm sau đợt sửa.
+Cập nhật: 17/12 khuya — merge #3021 PR-31 · #3035 PR-30 · #3034 mockup v41 · #3032 rà UX Công việc (21 lỗi, 5 P0). Chủ SP: UX HÀNG ĐẦU (CLAUDE.md #3029) + nhóm câu U (#3028). N246 vi phạm vào Công việc + tab Ý thức (#3031), N247 duyệt v41 [XM] 1–9 + 3 đề xuất rà UX (#3036). KHÔNG deploy. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878…#3036 (code + docs). Log Netlify 24h → PR-21.
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -18,14 +18,15 @@ Cập nhật: 17/12 đêm — merge #3007 PR-19 · #3009 PR-20a · #3010 PR-17 �
 | Cách deploy | `DEPLOY_2026-10.md` 15 dòng đầu + memory `cach-deploy` |
 | Việc để sau | `grep -n "Việc để sau (13/12" plan.md` |
 | Khớp / khác Nhắc việc | `docs/superpowers/specs/2026-12-11-thong-bao-nhac-viec/khop-khac-tb3.md` |
+| Rà UX Công việc 17/12 | `docs/superpowers/specs/2026-12-17-ra-cong-viec-ux/` (01 lỗi RC01–21 · 02 kế hoạch) · thiết kế N246 `2026-12-17-vi-pham-ghi-nhan-design.md` · N239 `2026-12-17-n239-so-mt-design.md` |
 | PR / CI | `gh pr list` |
 
 ## Session (`list_sessions {"linked": true}` là nguồn đúng)
 | Việc | Nhánh / PR | Trạng thái | Việc tiếp của PTA |
 |---|---|---|---|
-| Rà toàn web — đợt 3 (N237) | PR-20b (Công việc panel) · PR-27 (A1 lọc PH máy chủ + A8 ma trận quyền) — session mới 17/12 đêm | Đang code; xin lượt check qua PTA | Còn: PR-28 (sau PR-20b, cùng Tuyến / Bàn giao) · PR-22 → PR-24 (cuối, nối tiếp) · PR-25 (chờ chủ SP B5-04, K6-04) · PR-21 (cuối cùng) · mockup #2997 chờ duyệt (XM-1, XM-5) · tab "Vận hành –" gạch khi 0 việc → PR-24 · N239 → PR-29 sau khi chủ SP duyệt |
-| N226 PR-B, PR-C | — (#2956 đã merge) | Chưa giao | Prompt mới: dòng việc con nhanh, gỡ form `CreateTask`, chip N233 ① mọi panel |
-| Chờ chủ SP | — | 3 điểm sửa N227 · N225 đổi người chấm (`2026-12-15-n225-doi-nguoi-cham/01-thiet-ke.md`) · việc tay phần B (`2026-12-15-overhaul-viec-tay/02-thiet-ke-b-anh.md`) · phần C chưa brainstorm | — |
+| Đang code | PR-20b `local_c7c821e1` (panel; N242 N243 + RC03/07/08②/13/16; ĐÃ cấp check 17/12) · PR-29 `local_9c42704a` (N239; đã gửi lại chốt vắng) · PR-32 `local_1e044942` (N225) · PR-33 `local_c624e43a` (N246 máy chủ + RC03 phần còn) | xin lượt check qua PTA (≤ 2 song song khi RAM ≥ 2 GB) | ảnh cặp → chủ SP |
+| Mockup | v42 tab Ý thức `local_9c870bbb` (N246) | đang làm, chưa PR | soát ảnh theo vai → chủ SP → PR-34 |
+| Hàng chờ | PR-28 (v41 + A3 + A17 + N240 + N245 + RC01/02/06 + N247) · PR-35 (RC04/19) · PR-36 (RC05/11/12/15, rà sâu) · PR-37 (chân panel, RC09 …) · PR-25 · việc tay phần B · N227 (sau PR-29) · Head xoá tutor (→ PR-24) · PR-22 → PR-24 → PR-21 | sau PR-20b merge | lời gốc: `02-ke-hoach-sua.md` cuối tệp |
 
 - Worktree cũ trong `.claude/worktrees/` (awesome-euclid, n218-sos-cn, n222-bat-bien, n229-lop-tu-luu-tru, tb3-nhac-viec) sạch, đã đẩy hết — xoá được khi dọn.
 - Session "Lập kế hoạch sau soát 4 gói" (pisa-lms, nhóm PISA LMS - Phong) là việc LMS riêng: KHÔNG archive.

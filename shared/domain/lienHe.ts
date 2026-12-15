@@ -1,10 +1,26 @@
+import { coONhapLienHe } from './hocVienLop.ts';
+
 /**
  * LIÊN HỆ HỌC VIÊN (OV-10b, chủ SP 13/10) — SĐT em · phụ huynh (tên, quan hệ, SĐT). Không bắt buộc, trống = xoá; KHÔNG tính "Thiếu thông tin".
- * Mọi vai xem (dòng Liên hệ đầu hồ sơ HV); chỉ nhập ở Sửa thông tin hồ sơ HV + Sửa thông tin cả lớp; GV không thấy ô nhập.
+ * SĐT em mọi vai xem; phụ huynh chỉ vai nhập được (PR-27, `locLienHe`). Chỉ nhập ở Sửa thông tin hồ sơ HV + Sửa thông tin cả lớp; GV không thấy ô nhập.
  * Một phụ huynh / em — cần hai người thì ghi chung ô tên ("Long (bố) / Hoa (mẹ)").
  */
 /** L42 (chủ SP 07/12): TẠM ẨN tên + SĐT phụ huynh ở mọi màn, không ô nhập nào hỏi PH. Dữ liệu cũ giữ trong CSDL — bật lại: `true`. */
 export const HIEN_PH = false;
+
+const KHOA_PH = ['parentName', 'parentRelation', 'parentPhone', 'parent_name', 'parent_relation', 'parent_phone'] as const;
+/**
+ * PR-27 (A1, rà toàn web 16/12): MỘT luật xem liên hệ PHỤ HUYNH ở MÁY CHỦ — mọi chỗ trả `lienHe` / hàng `students` gọi hàm này.
+ * Thấy PH = vai nhập được liên hệ (`coONhapLienHe`: QL, Quản trị, GĐCN, TVV, Lead TVV, CX, Admin) ở chi nhánh của em / lớp (`vai` = `vaiTaiChiNhanh` / `vaiVoiEm`).
+ * Vai khác (GV, BPXL, Head tutor…) nhận tên / quan hệ / SĐT PH = null (khoá camelCase lẫn snake_case). `HIEN_PH` chỉ là cờ HIỂN THỊ ở web (L42):
+ * máy chủ vẫn gửi cho vai được xem — dữ liệu cũ giữ cho Sửa (không ghi đè) và bật lại cờ là có. Việc có luật riêng (Meeting `xemLienHePh`, Trao đổi với PH `coTheGhi`) giữ luật của việc.
+ */
+export function locLienHe<T extends object>(o: T, vai: readonly string[] | null | undefined): T {
+  if (coONhapLienHe(vai)) return o;
+  const r = { ...o } as Record<string, unknown>;
+  for (const k of KHOA_PH) if (k in r) r[k] = null;
+  return r as T;
+}
 export type LienHe = { phone: string | null; parentName: string | null; parentRelation: string | null; parentPhone: string | null };
 export const TRUONG_LIEN_HE = ['phone', 'parentName', 'parentRelation', 'parentPhone'] as const;
 export const NHAN_LIEN_HE: Record<(typeof TRUONG_LIEN_HE)[number], string> = {

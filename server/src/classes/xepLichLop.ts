@@ -51,6 +51,7 @@ export function ganXepLich(p: Principal, classId: number, body: { userId?: unkno
   if (!Number.isInteger(classId) || classId <= 0) throw badRequest('Lớp không hợp lệ.');
   const lop = db().prepare(`SELECT id, code, status FROM classes WHERE id = ?`).get(classId) as any;
   if (!lop) throw notFound('Không tìm thấy lớp.');
+  if (!coVaiBpxl(p) && !ganHoDuoc(p, classId)) throw forbidden('Chỉ BPXL tự nhận lớp; Head, GĐCN, Quản trị hoặc lead BPXL gán hộ được.');   // PR-27 A8: phạm vi trước thân (BPXL mọi chi nhánh — N77)
   if (!('cu' in body)) throw badRequest('Thiếu người đang nhận lớp — mở lại rồi thử lại.');
   const moi = body.userId == null || body.userId === '' ? null : Number(body.userId);
   const cu = body.cu == null || body.cu === '' ? null : Number(body.cu);

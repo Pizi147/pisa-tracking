@@ -1,13 +1,13 @@
 import { DS_JSON, db } from '../db.ts';
 import { ghiSoTheoLop } from '../phanTich/soNghiaVu.ts';
 import { CASE_THAT } from '../cases/sosState.ts';
-import { ATTEMPT_KIND_SHORT, ENTRY_SKILLS, PERMISSIONS, awaitingScore, chuanHoaMaLop, soSanhLop, kiemPhanCong, nhanKetThucVi, nhanTiepTheo, oPhanCong, pendingSkillsOf, laLienTuc, tenMonNgan, danhGiaDauRa, type AssessedSkill, type DoiChoPc, type SlotPhanCong, type AttemptKind, type PendingCell, type ProgrammeCode, type WorkScope, coMocTiepTheo, coMocTiepTheoThuong, mocKeTiep, NORMAL_LADDER, chuMonTruot, coBoTroFinal, nhanHuongNgan, trangThaiLichThi, type Huong, boMonTheoLuot, daGhiLuot, soTenViet } from '../../../shared/domain/index.ts';
+import { ATTEMPT_KIND_SHORT, ENTRY_SKILLS, PERMISSIONS, awaitingScore, chuanHoaMaLop, soSanhLop, kiemPhanCong, nhanKetThucVi, nhanTiepTheo, oPhanCong, pendingSkillsOf, laLienTuc, tenMonNgan, danhGiaDauRa, type AssessedSkill, type DoiChoPc, type SlotPhanCong, type AttemptKind, type PendingCell, type ProgrammeCode, type WorkScope, coMocTiepTheo, coMocTiepTheoThuong, mocKeTiep, NORMAL_LADDER, chuMonTruot, coBoTroFinal, nhanHuongNgan, trangThaiLichThi, type Huong, boMonTheoLuot, daGhiLuot, soTenViet, locLienHe } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { mondayOf } from '../platform/week.ts';
 import { badRequest, forbidden, loi as loiCo, notFound, nowIso } from '../util.ts';
 import { ganChuCaseThieu } from '../cases/owner.ts';
 import {
-  can, classScopeSql, coTheXemLuotCham, emChiXemBoTro, defaultWorkScope, duocDoiChuongTrinhLop, duocSuaLichLop, editableSkills, hasAssignment, isCoreTeacherOf, laAdminCua, lopDayDu, mySkills, require_, scopeFor,
+  bangLop, can, classScopeSql, coTheXemLuotCham, emChiXemBoTro, defaultWorkScope, duocDoiChuongTrinhLop, duocSuaLichLop, editableSkills, hasAssignment, isCoreTeacherOf, laAdminCua, lopDayDu, mySkills, require_, scopeFor, vaiTaiChiNhanh,
   type Principal,
 } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
@@ -323,6 +323,7 @@ export function classRoster(p: Principal, classId: number, q?: string) {
   if (!students.length) return [];
   const sids = students.map((s) => s.id);
   const ph = DS_JSON, json = JSON.stringify(sids);   // S5: một tham số JSON
+  const vaiLop = vaiTaiChiNhanh(p, [bangLop().get(classId)?.branchId ?? null]);   // PR-27 A1: vai ở chi nhánh lớp → xem PH (`locLienHe`), 0 câu
   const emBoTro = emChiXemBoTro(p, classId);   // GV-CU-BO-TRO [XM-2]: em khác `xemHoSo: false` (không link tới 403)
   const attempts = conn
     .prepare(
@@ -612,7 +613,7 @@ export function classRoster(p: Principal, classId: number, q?: string) {
       /** SUA-2211-B (chủ SP 22/11 ý 8): dòng điểm lượt gần nhất (cùng hàm panel một em, 0 câu) — panel "Đạt MT" đầu hồ sơ lớp ghi L R W S · Overall / KV. */
       diemHv: standing.has(s.id) ? diemTuStanding(standing.get(s.id)!) : null,
       /** OV-10b: liên hệ — cột Phụ huynh của TVV / CX (mọi vai xem được ở hồ sơ HV). */
-      lienHe: { phone: s.phone ?? null, parentName: s.parent_name ?? null, parentRelation: s.parent_relation ?? null, parentPhone: s.parent_phone ?? null },
+      lienHe: locLienHe({ phone: s.phone ?? null, parentName: s.parent_name ?? null, parentRelation: s.parent_relation ?? null, parentPhone: s.parent_phone ?? null }, vaiLop),
       /** Giữ tên cũ cho các màn đang đọc, nhưng nay lấy từ KẾT QUẢ BÀI chứ không từ case. */
       sosLevel: standing.get(s.id)?.sosLevel ?? null,
       /** OV-9: em KCK dưới kỳ vọng — chip trung tính, không SOS. */

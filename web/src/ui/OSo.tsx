@@ -1,4 +1,4 @@
-import { Suspense, useId, useLayoutEffect, useSyncExternalStore } from 'react';
+import { Suspense, useEffect, useId, useLayoutEffect, useSyncExternalStore } from 'react';
 import type { DuLieuBangLuot } from './BangLuotPanel.tsx';
 import { METRIC_UNIT_LABEL, khoaSoLieu, metricById, taoChuSoLieu, tenMonNgan, type ChiSo } from '@shared/domain/index.ts';
 import { useMoSoLieu } from '../lib/quayLai.ts';
@@ -12,8 +12,11 @@ import { t } from '@shared/i18n/index.ts';
 
 /* M6 6b-4: panel "GV chấm quá hạn" (lưới Nhập hộ) chỉ tải khi bấm — trang có ô số không kéo lưới chấm vào lần tải đầu. */
 const PanelGvTre = lazyTai(() => import('../modules/worklist/PanelGvTre.tsx').then((m) => ({ default: m.PanelGvTre })));
-/* TAI-NHANH-0611: panel bảng có điểm cũng chỉ tải khi máy chủ trả `bangLuot` (sau khi bấm số). */
-const BangLuotPanel = lazyTai(() => import('./BangLuotPanel.tsx').then((m) => ({
+/* TAI-NHANH-0611: panel bảng có điểm cũng chỉ tải khi máy chủ trả `bangLuot` (sau khi bấm số).
+   N241 (PR-31): mảnh này nạp NGAY khi panel mở (song song với dữ liệu) — trước đây nạp sau khi dữ liệu về, `Suspense` vẽ rỗng trong lúc chờ:
+   panel hiện (khung đang tải) → biến mất → hiện lại = "giật 2 lần" ở lần bấm đầu mỗi trang. */
+const napBangLuot = () => import('./BangLuotPanel.tsx');
+const BangLuotPanel = lazyTai(() => napBangLuot().then((m) => ({
   default: ({ nguon, ...p }: Omit<Parameters<typeof m.BangLuotPanel>[0], 'loai'> & { nguon: string }) => <m.BangLuotPanel {...p} nguon={nguon} loai={m.loaiBangLuot(nguon)} />,
 })));
 
@@ -75,15 +78,17 @@ export function OSo(props: Props) {
 
 export function DanhSachNguon({ nguon, tieuDe, open, onClose }: { nguon: string; tieuDe: string; open: boolean; onClose: () => void }) {
   const { data, loading, error, reload } = useApi<{ n: number; tieuDe: string; unit?: ChiSo['donVi']; rows: DongSoLieu[] } & Omit<DuLieuBangLuot, 'n' | 'rows'>>(open ? nguon : null, [nguon, open]);
+  useEffect(() => { if (open) void napBangLuot().catch(() => undefined); }, [open]);   // N241: lỗi nạp để `lazyTai` lo khi vẽ
   if (!open) return null;
-  /* PT-PANEL (mockup v13 A1 / A2): máy chủ trả `bangLuot` → panel BẢNG có điểm (lượt / Tăng · Giữ · Giảm). */
-  if (data?.bangLuot) {
-    return <Suspense fallback={null}><BangLuotPanel tieuDe={tieuDe} nguon={nguon} data={data as DuLieuBangLuot} loading={loading} error={error} reload={reload} onDong={onClose} /></Suspense>;
-  }
   /* OV-12e: cùng panel mở rộng dòng với ô số trong sổ (`NganDanhSach`). M6 6b-1 (bảng kê 0.2): tiêu đề = chữ nơi gọi (kèm ngữ cảnh: chi nhánh, lớp)
      — không đổi sang tiêu đề máy chủ khi tải xong (đầu panel không nhảy, không mất ngữ cảnh). */
   /* PANEL-V10: chỉ số theo một kỹ năng (`skill=` trong nguồn) → cột đó nền nhấn trong dòng điểm. */
   const kn = new URLSearchParams(nguon.split('?')[1] ?? '').get('skill');
   /* PANEL-RIENG (XM-1): đơn vị cạnh số ở dòng tiêu đề — `unit` máy chủ trả kèm (cùng nhãn `DanhSachSoLieu`). */
-  return <NganDanhSach nguon={nguon} tieuDe={tieuDe} dv={data?.unit ? METRIC_UNIT_LABEL[data.unit] ?? null : null} data={data} loading={loading} error={error} reload={reload} onDong={onClose} knNhan={kn ? tenMonNgan(null, kn) : null} />;
+  const ngan = (d: typeof data) => <NganDanhSach nguon={nguon} tieuDe={tieuDe} dv={d?.unit ? METRIC_UNIT_LABEL[d.unit] ?? null : null} data={d} loading={loading} error={error} reload={reload} onDong={onClose} knNhan={kn ? tenMonNgan(null, kn) : null} />;
+  /* PT-PANEL (mockup v13 A1 / A2): máy chủ trả `bangLuot` → panel BẢNG có điểm (lượt / Tăng · Giữ · Giảm). N241: mảnh chưa về → vẫn khung đang tải, không rỗng. */
+  if (data?.bangLuot) {
+    return <Suspense fallback={ngan(null)}><BangLuotPanel tieuDe={tieuDe} nguon={nguon} data={data as DuLieuBangLuot} loading={loading} error={error} reload={reload} onDong={onClose} /></Suspense>;
+  }
+  return ngan(data);
 }

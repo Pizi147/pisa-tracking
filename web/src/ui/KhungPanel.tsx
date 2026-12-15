@@ -159,6 +159,9 @@ export const KhungTaiCho = createContext(false);
 /** ĐB-2 (N101 + N115 "bấm bước → panel 60 %"): panel VIỆC mở từ hồ sơ lớp / HV (thanh Việc cần làm, tab Ý thức, Báo cáo PH, Bàn giao) rộng 60vw như Công việc (≥ 1024; dưới đó như cũ).
  *  Nơi gọi bọc đúng vùng mở panel việc — panel khác (Thông tin lớp, thêm HV…) và hộp lồng trong (`longTrong`) giữ bề rộng riêng. */
 export const PanelViec60 = createContext(false);
+/** N241 (PR-31, chủ SP 17/12): panel số `so720` (chỉ đọc) có NỀN MỜ bên trái — bấm nền thì đóng, khoá cuộn trang như panel nổi. Trang báo cáo thuần
+ *  (Phân tích) bọc context này; mặc định `false` = như cũ (trang bên trái vẫn bấm được — Tổng quan, hồ sơ lớp). Chỉ áp `so720`: panel có ô nhập không đổi. */
+export const NenMoPanel720 = createContext(false);
 /**
  * UI-HO-SO-HV-2: panel đặt THẲNG trong một cột của trang (cột Case & PA hồ sơ HV — Case A + form tại chỗ): như `KhungTaiCho` nhưng không vỏ thẻ, không ✕
  * (nơi gọi giữ khối luôn mở; ‹ / Huỷ / Esc về view trước), không dòng loại "VIỆC", không dòng em · lớp (đang ở chính hồ sơ em), cao theo nội dung.
@@ -319,6 +322,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   const chuoi = useContext(XemCha);
   const rong = rongRieng ?? chuoi?.rong ?? 'viec';
   const la720 = rong === 'so720';   // SO-720: không nền mờ, không khoá cuộn trang, cao hết như panel Công việc
+  const nenMo720 = useContext(NenMoPanel720) && la720;   // N241: trừ khi trang bật nền mờ (Phân tích)
   const rong60 = useContext(PanelViec60) && !longTrong;   // ĐB-2 / ĐB-1: panel việc ở hồ sơ lớp / HV rộng 60vw (≥ 1024) — vẫn là panel nổi (nền mờ)
   const laBang = rong === 'bang' || rong === 'vua' || rong === 'so' || rong === 'viet' || la720;
   const top = useDayThanhTren();
@@ -363,11 +367,11 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   }, [id, longTrong, taiCho]);
 
   useEffect(() => {
-    if (taiCho || la720) return undefined;
+    if (taiCho || (la720 && !nenMo720)) return undefined;
     const cu = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = cu; };
-  }, [taiCho, la720]);
+  }, [taiCho, la720, nenMo720]);
 
   /* Panel tại chỗ của Công việc không giữ focus (danh sách bên trái vẫn đi phím được) — nhưng đóng (✕ / Esc) thì trả focus về dòng đã mở nó, không rơi về <body>.
      Chỉ khi focus đang ở <body> (không giành focus của chỗ người dùng đã chuyển sang). Panel mở sau thay panel cũ: dòng mở là dòng đang focus lúc dựng. */
@@ -579,8 +583,10 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
     /* SO-720 (chủ SP 25/11, #2119): CAO HẾT như panel Công việc — từ dưới thanh menu tới đáy; danh sách ngắn chừa trống bên dưới. Bọc `pointer-events-none`:
        chỉ panel nhận chuột, trang bên trái vẫn bấm được. ≤ 639 toàn màn. */
     return createPortal(
-      <div className={`pointer-events-none fixed inset-x-0 !mt-0 ${z} flex items-stretch justify-end`} style={{ top, bottom: 'var(--ban-phim, 0px)' }}>
-        <div ref={khung} tabIndex={-1} role="dialog" aria-label={tieuDe} data-pn="so720"
+      <div className={`${nenMo720 ? '' : 'pointer-events-none '}fixed inset-x-0 !mt-0 ${z} flex items-stretch justify-end`} style={{ top, bottom: 'var(--ban-phim, 0px)' }}>
+        {/* N241: nền mờ cùng dáng panel nổi (`bg-black/60`, từ dưới thanh menu) — bấm nền = ✕. */}
+        {nenMo720 && <div aria-hidden className="absolute inset-0 bg-black/60" onClick={dong} />}
+        <div ref={khung} tabIndex={-1} role="dialog" aria-modal={nenMo720 || undefined} aria-label={tieuDe} data-pn="so720"
           className="pointer-events-auto relative flex h-full w-full flex-col rounded-none border-l shadow-2xl -outline-offset-2 max-sm:border-l-0 sm:w-[720px] sm:max-w-full"
           style={{ background: 'var(--surface)', borderColor: 'var(--line-strong)' }}>
           {voi(than)}

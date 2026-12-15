@@ -91,7 +91,7 @@ export function oSapThiSos(p: Principal, f: LocKetQuaThi & { o: string }): {
   const em = m[1] ? tap.filter((x) => x.muc === Number(m[1])) : tap;
   const ids = em.map((x) => x.sid);
   const lop = lopCuaTap('hoc-vien', ids);
-  const tt = thongTinEm(ids);
+  const tt = thongTinEm(p, ids);
   const rows = em.map((x): DongSapThi => {
     const l = lop.get(x.sid);
     return {

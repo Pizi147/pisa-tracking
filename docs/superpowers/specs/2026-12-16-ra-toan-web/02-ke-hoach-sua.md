@@ -39,7 +39,7 @@ Chủ SP duyệt kế hoạch: "Còn lại ok, sửa đi và nâng cấp đi".
 | A12 bảng dùng lại bản đã tải `useApi.ts` · A16 đếm request trùng không StrictMode (kèm bấm thử bản build ở máy) | PR-21 |
 | A14 câu chặn khi vừa mất phân công | PR-24 |
 | A1 lọc liên hệ PH ở máy chủ · A8 phép kiểm ma trận quyền tự động | **PR-27** (mới, sau PR-01; Opus 5.5 high; `/security-review`) |
-| A3 hạn bước sau tự dời khi bước trước trễ · A17 bước Bàn giao môn cho tuyến chuyển lớp từng em | **PR-28** (mới, đợt 2; Opus 5.5 high; câu hỏi logic B, C, H1) |
+| A3 hạn bước sau tự dời khi bước trước trễ · A17 bước Bàn giao môn cho tuyến chuyển lớp từng em · N240 BPXL các lớp đích cùng người → MỘT việc nhận tin (sinh việc + Hoàn thành gộp; PR-20b đã gộp phần hiển thị tuyến) | **PR-28** (mới, đợt 2; Opus 5.5 high; câu hỏi logic B, C, H1) |
 | A19 một số "việc của tôi" · A20 phát hiện + gộp hồ sơ HV trùng | Cần mockup → PTA giao session mockup trước, code sau khi chủ SP duyệt |
 | Thấp: Head xoá tutor 0 buổi · góc nhìn mọi tài khoản ≥ 2 vai | Chưa làm (chờ chủ SP) |
 
@@ -474,3 +474,29 @@ PTA Plan · bằng Edit (giữ LF), không session code. Lỗi: K10-02, K10-03, 
 - [ ] N29, N69 ghi "(thay bởi N140 phần Case)"; N170 ghi "(hạn tạm dừng theo N179 ①)"; sửa ngày N160; các luật cũ đã bị thay có dấu "(sửa bởi …)".
 - [ ] Sửa câu chú thích `server/src/platform/xoaTaiKhoan.ts:233` đi kèm PR-24 (session code).
 - [ ] Chép các [XM] / "để sau" mới phát sinh từ các PR trên vào Việc để sau.
+
+## PR-29 · N239 thứ tự MT + Số lượng MT
+
+Session mới · Opus 5.5 · high (B: Sonnet 5.5 high). Câu hỏi logic: B, C, H1. Cần mockup: không (thêm ô theo mẫu sẵn có). Thiết kế: `docs/superpowers/specs/2026-12-17-n239-so-mt-design.md` (chủ SP duyệt 17/12). Có migrate (cột `learning_cycles.so_mt`) → thử trên bản chép mig.sqlite.
+
+## PR-33 · N246 vi phạm vào Công việc (máy chủ)
+
+Session mới · Opus 5.5 · high (B: Sonnet 5.5 high). Skill: karpathy-guidelines, ponytail full. Câu hỏi logic: A, B, C, D, E, G, H, U. Cần mockup: không (nút "Chỉ ghi nhận" theo mẫu nút sẵn có trong panel việc Vi phạm; tab Ý thức để PR-34). Thiết kế: `docs/superpowers/specs/2026-12-17-vi-pham-ghi-nhan-design.md` mục 4, 6, 7.
+- [ ] Luật mục 4 (1–8) trong `shared/domain/yThuc.ts` / `server/src/yThuc/trangThai.ts` / `xuLy.ts` / `worklist/mywork.ts`; API "Chỉ ghi nhận" + Hoàn tác (quyền `discipline.manage`, 403 cho vai khác).
+- [ ] Bỏ tin "Vi phạm mới"; bỏ `vaoLichSu` tự 14 ngày; migrate dữ liệu cũ mục 4.8 (thử trên bản chép mig.sqlite).
+- [ ] Phép kiểm mục 7 + bất biến một em một việc; trần `tocDoDuong.ts`; số đo /my-work, badge, Công việc nhóm Ý thức trước / sau.
+- [ ] Nút "Chỉ ghi nhận" trong panel việc Vi phạm (XacNhanXuLy / panel việc) + bấm thử GVCN, GV, Head, CX, Admin, BPXL (Playwright, bản chép).
+
+## PR-34 · N246 tab Ý thức hai tab con (giao diện)
+
+Sau PR-33 merge + chủ SP duyệt mockup `thiet-ke/v42/`. Session mới · Opus 5.5 · high. `/ponytail lite`, impeccable layout / polish / critique / audit. Câu hỏi logic: D, E, U. Thiết kế mục 5. Ảnh cặp toàn trang mockup | web theo từng vai bảng mục 5, 1440 + 375.
+
+## Rà UX Công việc 17/12 (#3032, `docs/superpowers/specs/2026-12-17-ra-cong-viec-ux/`) — PTA đánh số lại
+
+Session rà đặt số tạm PR-33…36; PR-33 / PR-34 đã dùng cho N246, nên đổi: kế hoạch "PR-33" của rà → **PR-35**, "PR-34" → gộp PR-20b / PR-33, "PR-35" → **PR-36**, "PR-36" → **PR-37**. Nội dung từng PR: `02-ke-hoach.md` mục 2 của rà.
+- PR-20b nhận thêm: RC07, RC08 ②, RC13 phần đã xong, RC16 phần lặp; soát RC03 (ca Huy N242) đã hết chưa — phần còn (dòng em làm được, cột lý do RC08 ①, bậc WL ↔ Report một hàm) chuyển PR-33.
+- PR-28 + mockup v41 nhận: RC01, RC02 (bấm bước TVV panel đóng), RC06 ("việc này" cho cả việc chính + việc đã xong, mọi tuyến).
+- **PR-35** tuyến việc đã xong + tuyến chung (RC04, RC19) — sau PR-20b + PR-28 (cùng `KhoiTuyen` / `tuyen.ts`).
+- **PR-36** chủ việc khi chuyển lớp + xem bước người khác (RC05, RC11, RC12, RC15) · rà sâu `/code-review high` + `/security-review` — sau PR-20b.
+- **PR-37** chân panel một mẫu + hạn (RC09 theo chủ SP, RC10, RC14, RC16, RC17, RC18, RC21) — sau PR-20b.
+- RC20 kiểm lại sau PR-29. DESIGN.md dòng 36–81 còn thang chữ cũ → PTA sửa (impeccable báo nhầm).

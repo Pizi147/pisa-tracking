@@ -9,19 +9,22 @@ import { db, theoLo } from '../db.ts';
 import {
   ATTEMPT_KIND_SHORT, NHOM_THEO_COT, chipSosTuKetQua, PERMISSIONS, tenPaGon, outcomeLabelFor, vaiXemHocVien, chuanHoaMaLop,
   trangThaiLichThi,
-  type AttemptKind, type LienHe, type NhomXuLy, type PhamVi, soTenViet } from '../../../shared/domain/index.ts';
+  type AttemptKind, type LienHe, type NhomXuLy, type PhamVi, soTenViet, locLienHe } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { forbidden } from '../util.ts';
-import { can, type Principal } from '../permissions.ts';
+import { can, vaiTaiChiNhanh, type Principal } from '../permissions.ts';
 import { metricSet } from '../worklist/metrics.ts';
-import { latestAttempts, type AttemptEval } from '../worklist/danhGia.ts';
+import { attemptsNewestFirst, evaluateAttemptRow, latestAttempts, type AttemptEval } from '../worklist/danhGia.ts';
+import { loadBundle } from '../fasttrack/attempts.ts';
+import { allProgrammes, programmeByCode } from '../normal/regular.ts';
+import { dauVaoCua, type DauVaoFt } from '../loTrinh/dauVao.ts';
 import { lopCuaTap } from '../worklist/chuongTrinh.ts';
 import { listCases, type MappedCase } from '../cases/cases.ts';
 import { chiTietCaseMo, viecTiepNguoi } from '../cases/caseLop.ts';
 import { xuLyCaseMany } from '../cases/sosState.ts';
 import { emTheoTvv, phamViTrang } from './hocVienLop.ts';
 import { standingFor } from '../students/standing.ts';
-import { diemTuStanding } from '../worklist/diemDong.ts';
+import { diemTuStanding, nhanLuot } from '../worklist/diemDong.ts';
 import { sauThiCuaEm } from '../loTrinh/thiThat.ts';
 import { examPlanOf } from '../fasttrack/cycles.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
@@ -37,6 +40,8 @@ export type CaseTomTat = {
   viecTiep: { chu: string; han: string | null; loaiHan: string | null; quaHan: boolean; nguoi: string | null } | null;
   /** Lượt sinh / lặp Case — panel ghép Case với lượt SOS ("MT2"). */
   attemptId: number | null; attemptNo: number | null; done: boolean;
+  /** PR-30 (vùng mở rộng Đang SOS, 0 câu — cùng dòng `MappedCase`): kỹ năng gốc (thẻ L R W1 W2 S theo `caseKn`), người giữ Case, ngày mở, mã kết quả PA (màu). */
+  category: string | null; ownerName: string | null; moNgay: string | null; ketQuaMa: string | null;
 };
 export type DongSos = {
   attemptId: number; studentId: number; ten: string; ma: string; classId: number; classCode: string; branchName: string | null; ft: boolean;
@@ -44,6 +49,8 @@ export type DongSos = {
   /** OV-15f: lượt chưa chấm đủ (SOS tạm) — tệp xuất "Tạm / Chính thức". */
   tam: boolean;
   cases: CaseTomTat[]; tvv: string | null; lienHe: LienHe;
+  /** PR-30: lớp thường — mã chương trình + bộ môn chương trình (thẻ môn của vùng mở rộng, `hangCanHoTro`). FT: null. Cùng câu lớp sẵn có, 0 câu thêm. */
+  ct: string | null; mon: readonly string[] | null;
 };
 export type TrangSos = { phamVi: PhamVi; rows: DongSos[] };
 
@@ -69,22 +76,28 @@ export function tomTatCase(cases: readonly MappedCase[]): Map<number, CaseTomTat
       nhom: NHOM_THEO_COT[xl.get(c.id)?.cot ?? 'choDuyet'], trangThai: x.trangThai.chu,
       viecTiep: viecTiepNguoi(x, c.ownerName ?? null, homNay),
       attemptId: c.attemptId, attemptNo: c.attemptNo, done: c.status === 'done',
+      category: c.category, ownerName: c.ownerName ?? null, moNgay: c.detectedAt ?? null, ketQuaMa: c.lastOutcome,
     });
   }
   return out;
 }
 
-/** Tên + mã + TVV + liên hệ của các em (một câu mỗi lô). */
-export function thongTinEm(ids: readonly number[]): Map<number, { ten: string; ma: string; tvv: string | null; lienHe: LienHe }> {
+/**
+ * Tên + mã + TVV + liên hệ của các em (một câu mỗi lô). PR-27 A1: PH theo vai người xem ở chi nhánh của em (`locLienHe`) — chi nhánh lấy TRONG câu này
+ * (`students.branch_id` + lớp đang học, như `branchesOfStudent` với em đang học), không thêm câu.
+ */
+export function thongTinEm(p: Pick<Principal, 'grants'>, ids: readonly number[]): Map<number, { ten: string; ma: string; tvv: string | null; lienHe: LienHe }> {
   const out = new Map<number, { ten: string; ma: string; tvv: string | null; lienHe: LienHe }>();
   theoLo([...new Set(ids)], (lo, ph) => {
     for (const s of db().prepare(
-      `SELECT s.id, s.full_name, s.student_code, s.phone, s.parent_name, s.parent_relation, s.parent_phone, u.full_name AS tvv
+      `SELECT s.id, s.full_name, s.student_code, s.phone, s.parent_name, s.parent_relation, s.parent_phone, u.full_name AS tvv, s.branch_id,
+              (SELECT group_concat(DISTINCT c.branch_id) FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = s.id AND e.status = 'active') AS cn_lop
          FROM students s LEFT JOIN users u ON u.id = s.consultant_user_id WHERE s.id IN (${ph})`,
     ).all(...lo) as any[]) {
+      const cn = [s.branch_id as number | null, ...String(s.cn_lop ?? '').split(',').filter(Boolean).map(Number)];
       out.set(s.id, {
         ten: s.full_name, ma: s.student_code ?? '', tvv: s.tvv ?? null,
-        lienHe: { phone: s.phone ?? null, parentName: s.parent_name ?? null, parentRelation: s.parent_relation ?? null, parentPhone: s.parent_phone ?? null },
+        lienHe: locLienHe({ phone: s.phone ?? null, parentName: s.parent_name ?? null, parentRelation: s.parent_relation ?? null, parentPhone: s.parent_phone ?? null }, vaiTaiChiNhanh(p, cn)),
       });
     }
   });
@@ -125,7 +138,7 @@ function tapSos(p: Principal, f: LocSos) {
     const em = emTheoTvv(theoTvv);
     ids = ids.filter((id) => em.has(id));
   }
-  const em = thongTinEm(ids);
+  const em = thongTinEm(p, ids);
   const q = (f.q ?? '').trim().toLowerCase();
   const qMa = chuanHoaMaLop(f.q ?? '');
   if (q) ids = ids.filter((id) => (em.get(id)?.ten ?? '').toLowerCase().includes(q) || (em.get(id)?.ma ?? '').toLowerCase().includes(q)
@@ -151,10 +164,10 @@ export function dangSos(p: Principal, f: LocSos = {}): TrangSos {
   const { dangDung, sos, lop, ids, em, luot } = tapSos(p, f);
   const tam = new Set(sos.splits?.tamThoi ?? []);
   const lopIds = [...new Set(ids.map((id) => lop.get(id)?.classId).filter((x): x is number => !!x))];
-  const cn = new Map<number, { branchId: number; ten: string | null }>();
+  const cn = new Map<number, { branchId: number; ten: string | null; ct: string | null }>();
   theoLo(lopIds, (lo, ph) => {
-    for (const r of db().prepare(`SELECT c.id, c.branch_id, b.name FROM classes c LEFT JOIN branches b ON b.id = c.branch_id WHERE c.id IN (${ph})`).all(...lo) as any[]) {
-      cn.set(r.id, { branchId: r.branch_id, ten: r.name ?? null });
+    for (const r of db().prepare(`SELECT c.id, c.branch_id, c.programme_code, b.name FROM classes c LEFT JOIN branches b ON b.id = c.branch_id WHERE c.id IN (${ph})`).all(...lo) as any[]) {
+      cn.set(r.id, { branchId: r.branch_id, ten: r.name ?? null, ct: r.programme_code ?? null });
     }
   });
 
@@ -184,6 +197,7 @@ export function dangSos(p: Principal, f: LocSos = {}): TrangSos {
       branchName: cn.get(l.classId)?.ten ?? null, ft: !!l.isFt,
       ...sosCuaLuot(a),
       tam: tam.has(id), cases: cuaLuot, tvv: e?.tvv ?? null, lienHe: e?.lienHe ?? { phone: null, parentName: null, parentRelation: null, parentPhone: null },
+      ...monThuong(l.isFt ? null : cn.get(l.classId)?.ct ?? null),
     }];
   }).sort((a, b) => b.sosLevel - a.sosLevel || soTenViet(a.ten, b.ten));
   return { phamVi: dangDung, rows };
@@ -203,7 +217,7 @@ export function panelMotEm(p: Principal, studentId: number) {
       WHERE s.id = ?`,
   ).get(studentId) as any;
   if (!s) throw forbidden('Bạn không xem được học viên này.');
-  const em = thongTinEm([studentId]).get(studentId)!;
+  const em = thongTinEm(p, [studentId]).get(studentId)!;
   const ds = can(p, PERMISSIONS.CASE_VIEW, { studentId }) ? listCases(p, { studentId, kemTam: true }).rows : [];   // OV-13a: panel một em hiện cả Case tạm
   const tt = tomTatCase(ds);
   const cases = [...tt.values()].sort((a, b) => Number(a.done) - Number(b.done) || (b.attemptNo ?? 0) - (a.attemptNo ?? 0) || b.id - a.id);
@@ -211,7 +225,9 @@ export function panelMotEm(p: Principal, studentId: number) {
   const chip = st ? chipSosTuKetQua(st) : null;
   /* PANEL-RIENG (B5, mockup `.em-dau .gt`): hàng Lớp · Target · TVV · Thi — lộ trình mới nhất của em (+1 câu, 1 dòng). Lịch thi cùng hàm đầu hồ sơ (`trangThaiLichThi`). */
   const lt = db().prepare(
-    `SELECT c.target_score, c.khong_cam_ket, c.exam_date, c.exam_month, c.exam_period_id, c.thi_that_ngay, pr.code AS exam_week_code, pr.week_start AS exam_week_start
+    `SELECT c.id, c.target_score, c.khong_cam_ket, c.exam_date, c.exam_month, c.exam_period_id, c.thi_that_ngay, pr.code AS exam_week_code, pr.week_start AS exam_week_start,
+            c.baseline_attempt_id, c.baseline_score, c.baseline_listening, c.baseline_reading, c.baseline_writing, c.baseline_speaking,
+            c.baseline_writing1, c.baseline_writing2, c.baseline_grammar
        FROM learning_cycles c LEFT JOIN report_periods pr ON pr.id = c.exam_period_id
       WHERE c.student_id = ? ORDER BY (c.status = 'active') DESC, c.seq DESC LIMIT 1`,
   ).get(studentId) as any;
@@ -228,5 +244,48 @@ export function panelMotEm(p: Principal, studentId: number) {
     cases,
     /* OV-13q: dòng "Đã thi · chờ kết quả · hạn …" + nút Nhập kết quả / Chọn bước tiếp / Gia hạn (cùng hàm với việc Công việc). */
     sauThi: sauThiCuaEm(p, studentId),
+    /* PR-30: 2 lượt gần nhất theo kỹ năng / môn — vùng mở rộng Đang SOS (thẻ "trước → mới" + dòng Điểm). */
+    diemGan: st?.attemptId ? diemGan(studentId, st.cycleId, st.attemptId, lt?.id === st.cycleId ? lt : null) : null,
   };
+}
+
+/** PR-30: lớp thường → mã chương trình + bộ môn (`programmeByCode`, nhớ trong request); FT → null. */
+function monThuong(ct: string | null): { ct: string | null; mon: readonly string[] | null } {
+  const prog = ct && ct !== 'FT' ? programmeByCode(ct) : null;
+  return prog?.scoringMode === 'ratio' ? { ct: prog.code, mon: prog.skills } : { ct: null, mon: null };
+}
+
+/** Ô điểm một kỹ năng / môn của một lượt: FT `v` = band; lớp thường `v` = điểm đúng, `tong` = tổng, `kq` theo ngưỡng lớp (`evaluateRegular`). */
+export type ODiemGan = { v: number | null; tong: number | null; kq: 'pass' | 'fail' | null };
+export type LuotGan = { id: number; nhan: string; kyVong: number | null; o: Record<string, ODiemGan> };
+/**
+ * PR-30 (thiết kế 17/12 mục 6): điểm 2 lượt gần nhất của lộ trình đang xét (lượt `standing` + lượt có điểm liền trước), mới nhất trước, + Đầu vào khi
+ * lộ trình < 3 lượt có điểm và không có MT0 (cùng luật bảng hồ sơ lớp `classRoster`). Lượt đọc từ `attemptsNewestFirst` (`standingFor` vừa nạp — 0 câu);
+ * điểm + lịch kỹ năng qua `loadBundle` (lượt mới nhất đã nhớ) — thêm tối đa 2 câu (lượt trước + bài Đầu vào gộp một lô). Chấm cùng `evaluateAttemptRow`.
+ */
+function diemGan(studentId: number, cycleId: number | null, attemptId: number, cycle: any): { ratio: boolean; luot: LuotGan[]; dauVao: DauVaoFt | null } {
+  const ds = (attemptsNewestFirst([studentId]).get(studentId) ?? []).filter((a) => a.cycle_id === cycleId && a._co_diem);
+  const tu = ds.findIndex((a) => a.id === attemptId);
+  const hai = tu < 0 ? [] : ds.slice(tu, tu + 2);
+  const coDv = ds.length < 3 && !ds.some((a) => a.kind === 'mt0');
+  const dvId = coDv ? cycle?.baseline_attempt_id ?? null : null;
+  const bundle = loadBundle([...hai.map((a) => a.id as number), ...(dvId ? [dvId] : [])], { boCase: true });
+  const prog = allProgrammes();
+  let ratio = false;
+  const luot = hai.map((a): LuotGan => {
+    const ev = evaluateAttemptRow(a, bundle, prog);
+    const diem = bundle.scores.get(a.id) ?? [];
+    if (ev.nguong !== undefined) {
+      ratio = true;
+      return { id: a.id, nhan: nhanLuot(a.kind, a.attempt_no), kyVong: ev.kyVong, o: Object.fromEntries(Object.entries(ev.skills).map(([k, s]) => {
+        const r = diem.find((x) => x.skill === k);
+        return [k, { v: r?.raw_score ?? null, tong: r?.raw_total ?? null, kq: s.under ? 'fail' : s.evaluable ? 'pass' : null }];
+      })) };
+    }
+    return { id: a.id, nhan: nhanLuot(a.kind, a.attempt_no), kyVong: ev.kyVong,
+      o: Object.fromEntries(diem.map((r) => [r.skill, { v: r.band ?? null, tong: null, kq: null }])) };
+  });
+  const dauVao = !ratio && coDv && cycle
+    ? dauVaoCua(cycle, dvId ? Object.fromEntries((bundle.scores.get(dvId) ?? []).map((r) => [r.skill, r.band ?? null])) : undefined) : null;
+  return { ratio, luot, dauVao };
 }
