@@ -18,6 +18,31 @@
 - PR đụng Công việc / tuyến / sinh việc / chuông / quyền / migrate: mô tả PR có bảng `mã câu | trả lời | phép kiểm` theo nhóm ghi ở PR; mọi PR thêm F1, H1.
 - Bấm thử theo vai bằng Playwright tự viết (N126), ghi vai đã thử.
 
+## Chủ SP chốt 17/12 (plan.md N237) — THẮNG mọi chữ "nếu chủ SP duyệt / chờ chủ SP" bên dưới
+Chủ SP duyệt kế hoạch: "Còn lại ok, sửa đi và nâng cấp đi".
+- **Làm:** K1-02 → PR-15 (đổi tên "Người quá hạn" + nhãn vai) · K10-10 → PR-06 · K5-05 → PR-12 (đặt lại) · K6-04 + B5-04 → PR-25 · K3-08 → PR-20b (GĐCN KHÔNG tự vào theo dõi) · K3-11 → PR-03 (có "Dừng việc") · B1-19 → PR-16 (huỷ lần) · K4-04 → PR-18 (giữ bề rộng 08/12, rê hiện đủ chữ).
+- **B1-03: CX KHÔNG duyệt "sửa khai bậc"** → PR-05: `duyetDuocThe` (yeuCau.ts:315) bỏ CX với `sua_khai_bac`; API duyệt / từ chối trả 403; test `cxKhongDuyetSuaKhaiBac`.
+- **Không làm:** K8-06 (tự nối tên tutor gõ tay) — bỏ khỏi PR-23 · nâng cấp A6 · nâng cấp A2 (Netlify đã nén br cả JS lẫn API, PTA đo 17/12).
+- **Chờ chốt:** K7-03 ("Toàn bộ" nhỏ hơn tháng) — PR-17 KHÔNG làm K7-03 tới khi plan.md N237 ⑧ có câu chốt.
+
+### Nâng cấp đã duyệt (`03-nang-cap.md` mục A) → PR
+| Nâng cấp | PR |
+|---|---|
+| A4 miễn ẩn Bước tiếp / thi thật | PR-06 (chính là K10-10) |
+| A7 đổi khai giảng FT mới: lịch MT HV chưa điểm dời theo + toast Hoàn tác | PR-12 (thêm Task) |
+| A10 Hoàn tác sau Chốt Cuối khoá tuần thường | PR-07 (thêm Task) |
+| A5 "Xem hết" Lớp cần chú ý mở đủ N lớp | PR-15 |
+| A15 nhắc vi phạm trùng dưới ô · A18 Khôi phục Thùng rác chạy phép kiểm gốc | PR-16 |
+| A9 "Áp lớp này cho n HV" + Hoàn tác (Chuyển lớp) | PR-18 |
+| A13 số S chung quá hạn ở tab Chấm bài | PR-19 |
+| A11 Head / GĐCN "Chọn người" mọi vai | PR-20a |
+| A12 bảng dùng lại bản đã tải `useApi.ts` · A16 đếm request trùng không StrictMode (kèm bấm thử bản build ở máy) | PR-21 |
+| A14 câu chặn khi vừa mất phân công | PR-24 |
+| A1 lọc liên hệ PH ở máy chủ · A8 phép kiểm ma trận quyền tự động | **PR-27** (mới, sau PR-01; Opus 5.5 high; `/security-review`) |
+| A3 hạn bước sau tự dời khi bước trước trễ · A17 bước Bàn giao môn cho tuyến chuyển lớp từng em | **PR-28** (mới, đợt 2; Opus 5.5 high; câu hỏi logic B, C, H1) |
+| A19 một số "việc của tôi" · A20 phát hiện + gộp hồ sơ HV trùng | Cần mockup → PTA giao session mockup trước, code sau khi chủ SP duyệt |
+| Thấp: Head xoá tutor 0 buổi · góc nhìn mọi tài khoản ≥ 2 vai | Chưa làm (chờ chủ SP) |
+
 ## Thứ tự chạy
 
 | Đợt | PR | Chạy song song? |
