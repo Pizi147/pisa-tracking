@@ -29,7 +29,7 @@ export async function runPrN252Tests(t: { check: any; checkAsync: any; assert: a
     assert(/theoLuot\(gui, 3, \(c\) => hang\.get\(c\.viecId!\)!\.xongChung\(chung, ngay\)\)/.test(p), 'gửi theo lượt 3');
     assert((p.match(/useApi</g) ?? []).length === 1, 'không thêm GET mới');
     assert(/toast\.hoanTac\(t\('Đã báo PH · \{n\} HV'/.test(p) && /xong: false, nhanh: true/.test(p), 'một Hoàn tác, mở lại nhanh');
-    assert(/noiDung: '', noiDungCu: x\.chu/.test(p), 'Hoàn tác xoá lại Kết quả chung đã ghi (409 giữ chữ người khác)');
+    assert(!/noiDungCu: x\./.test(p), 'Hoàn tác giữ Kết quả đã ghi vào HV (không xoá chữ — như Hoàn tác một HV)');
     assert(/t\('\{a\}\/\{b\} HV đã chọn', \{ a: dsChon\.length/.test(p) && /t\('Hoàn thành \{n\} HV', \{ n: dsChon\.length \}\)/.test(p), 'C3: số trên nút = số HV đã chọn');
     assert(/const khoiChung = duocChung\.length > 0 &&/.test(p), 'U5: không khối chung rỗng');
     const b = fs.readFileSync('web/src/modules/classes/BanGiaoPanel.tsx', 'utf8');
