@@ -1,6 +1,6 @@
 # N225 — Đổi người chấm bài đã thi (bản thiết kế ngắn)
 
-**Trạng thái:** chủ SP chọn cách 1 (15/12 tối); bản này chờ chủ SP duyệt. Lời gốc: `plan.md` ("ĐỔI NGƯỜI CHẤM BÀI ĐÃ THI").
+**Trạng thái:** chủ SP chọn cách 1 (15/12 tối); chủ SP DUYỆT 17/12 khuya (plan.md N244). Lời gốc: `plan.md` ("ĐỔI NGƯỜI CHẤM BÀI ĐÃ THI").
 
 ## Ý định
 
@@ -32,7 +32,7 @@ Mặc định vẫn theo N71 Q2 (GV lúc thi).
   `nguoiGiuO` có dòng thì trả người đang dạy hôm nay. Chỉ đọc bảng ở nhánh "GV lúc thi ≠ GV đang dạy", nên đa số ô không tốn câu thêm.
 - **Đổi GV thêm lần nữa:** nhóm bài đã chuyển đi theo GV mới nhất ("bài tồn theo người đang dạy"), không kẹt ở người giữa (PTA chốt).
 - **Người nhận nghỉ / mất vai ở chi nhánh:** như N69 P1-1, bài về người đang hiệu lực; không có ai thì "Chưa có người".
-- **Ai bấm được** (máy chủ ép): người đang giữ nhóm bài đó, hoặc quản lý chi nhánh của lớp (Head, GĐCN, QT, CX). Người khác chỉ thấy tên.
+- **Ai bấm được** (máy chủ ép): người đang giữ nhóm bài đó, hoặc quản lý chi nhánh của lớp (Head, GĐCN, QT). CX và người khác chỉ thấy tên (N52: CX không sửa học thuật — PTA sửa 17/12 theo [XM] PR-32).
 - **Giao diện:** khối Phụ trách · Hạn đầu panel việc chấm (`KhoiDauCham` → `KhoiPtHan`, `web/src/modules/congViec/PanelNhapDiemTuan.tsx`).
   Có lựa chọn thì tên người phụ trách thành **ô bấm ▾**, như ô Phụ trách của việc giao tay (`KhoiGiaoViec.tsx`, TUYEN-1).
   Bấm mở hộp nhỏ, hai lựa chọn có nhãn: "{GV lúc thi} · GV lúc thi" và "{GV đang dạy} · GV đang dạy môn {môn}". Chọn là lưu, toast có Hoàn tác.

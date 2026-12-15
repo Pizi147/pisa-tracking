@@ -33,6 +33,7 @@ Tệp này tự nạp vào mọi session của repo (planning, code, worktree), 
 - Mặc định làm điều hiển nhiên (vd đổi mốc lớp thì bài dời theo) — không hỏi lại.
 
 ## Nguyên tắc workflow + UX (chủ SP 11/10, gốc: prompt Overhaul mục A)
+- **UX HÀNG ĐẦU (chủ SP 17/12):** mọi thiết kế, prompt, code, rà PR nhìn từ TỪNG VAI: họ là ai, mở màn này để làm gì, thấy gì, cần thấy gì, chỗ nào thừa / thiếu / chưa hợp lý — trả lời trước khi bàn cách làm; rà bằng nhóm câu U (`docs/pta/cau-hoi-logic.md`).
 - Trước mỗi quyết định ảnh hưởng workflow, trả lời: việc phát sinh từ đâu · ai làm / ai chốt / ai cần biết · cần thông tin gì để làm ngay ·
   đầu ra và thế nào là xong · bước nào bắt buộc, bước nào gộp/bỏ được · làm sai thì sửa / huỷ / khôi phục đường nào. Không thêm bước cho "đủ quy trình".
 - Xử lý tại chỗ: thao tác mở panel / hộp ngay trang đang làm; tách nút **làm việc** với link **xem hồ sơ**; chỉ chuyển trang khi cần không gian lớn;
