@@ -234,6 +234,129 @@ export async function runPrTuyenLeTests(t: any) {
     assert(!chinh('dung_hoc', sid2), 'đã thi thật: không việc');
   }));
 
+  /* ---------------------------------------------------------------- N227 (chủ SP duyệt 17/12): mô tả việc Lộ trình mới đủ trường · chuyển lớp nối một dòng · migrate */
+  const llt: any = await import('../classes/luatLoTrinh.ts');
+  const lenh: any = await import('../classes/lenhChuyen.ts');
+  const htcn: any = await import('../classes/hoanTacChuyenNgay.ts');
+  const tl: any = await import('../worklist/tuyenLe.ts');
+  const { migratePrN227 } = await import('../migrate/prN227.ts');
+  const ma = (l: number) => get('SELECT code FROM classes WHERE id = ?', l).code as string;
+  const TUAN = d.tuanLich(TODAY, demoToday());
+  /** Em ở lớp L1 Kết thúc học → Học lại sang L2 (lộ trình mới, ô Tạo việc mặc định bật) → việc chính Lộ trình mới + việc con GVCN. */
+  const emLtm = (ten: string) => {
+    const L1 = lop(), L2 = lop();
+    const sid = them(L1, [ten], false).studentIds[0] as number;
+    students.setStudentStatus(P.mbManager, sid, 'finished', TODAY, 'Thử N227');
+    xoaNho();
+    students.hocLai(P.mbManager, sid, { lopMoiId: L2 });
+    const cy = get(`SELECT id FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC LIMIT 1`, sid).id as number;
+    const c = chinh('lo_trinh_moi', cy);
+    return { L1, L2, sid, cy, c };
+  };
+  const viecEm = (cha: number) => all(`SELECT id, note, class_id, progress FROM tasks WHERE id = ? OR parent_task_id = ? ORDER BY id`, cha, cha);
+  const chuyen = (sid: number, den: number) => { xoaNho(); llt.apDungMotDong(P.mbManager, { sid, toClassId: den, ngay: TODAY, lyDo: 'Thử N227', boiCanh: 'giua-khoa' }); xoaNho(); };
+  const soDong = (note: string, dong: string) => note.split('\n').filter((x) => x === dong).length;
+  /** Chuông / việc liên quan tuyến (không được tăng khi em chuyển lớp). */
+  const demTuyen = (cha: number) => ({
+    viec: get(`SELECT COUNT(*) n FROM tasks WHERE tuyen_loai IN ('lo_trinh_moi', 'quay_lai') OR parent_task_id = ?`, cha).n,
+    chuong: get(`SELECT COUNT(*) n FROM notifications WHERE title LIKE 'Lộ trình mới ·%' OR (entity_type = 'task' AND entity_id IN (SELECT id FROM tasks WHERE id = ? OR parent_task_id = ?))`, cha, cha).n,
+  });
+
+  check('N227-1 · Học lại sang lớp mới → mô tả việc Lộ trình mới ghi lộ trình · Target · Từ lớp · tuần bắt đầu bằng MÃ TUẦN (không còn "Bắt đầu từ dd/mm")', () => thu(() => {
+    const { L1, L2, c } = emLtm('Tle Ltm Mot');
+    assert(c && con(c.id).some((x) => x.assignee_user_id === GV), `có việc: ${JSON.stringify(c)}`);
+    const dong = c.note.split('\n');
+    assert(dong[0] === `**Tle Ltm Mot** · ${ma(L2)}` && dong.some((x: string) => /^- Lộ trình mới: \S+/.test(x)) && dong.includes(`- Từ lớp: ${ma(L1)}`)
+      && dong.includes(`- Bắt đầu: ${TUAN}`) && !/Bắt đầu từ \d/.test(c.note), c.note);
+    assert(con(c.id).every((x) => x.note === c.note), 'việc con cùng mô tả');
+  }));
+
+  check('N227-2 · dongLoTrinh: "Lộ trình mới: RF (trước: LT1)" · Target · KCK · Quay lại học "Học lại từ W…"', () => thu(() => {
+    const sid = Number(conn.prepare(`INSERT INTO students (student_code, full_name, normalized_name, branch_id, status, created_at) VALUES ('PISA-N227', 'Tle Ltm Hai', 'tle ltm hai', ?, 'active', ?)`).run(MB, new Date().toISOString()).lastInsertRowid);
+    const cy = (s: number, route: string, tg: number | null, kck = 0) => Number(conn.prepare(`INSERT INTO learning_cycles (student_id, seq, route, programme_code, target_score, khong_cam_ket, started_at, status, created_at)
+      VALUES (?,?,?,'FT',?,?,?, 'active', ?)`).run(sid, s, route, tg, kck, TODAY, new Date().toISOString()).lastInsertRowid);
+    cy(1, 'LT1', 6.5);
+    const rf = cy(2, 'RF', 5.5);
+    const ds = tl.dongLoTrinh(conn, 'lo_trinh_moi', rf, { ngay: TODAY, lyDo: 'Sau thi' });
+    assert(JSON.stringify(ds) === JSON.stringify(['- Lộ trình mới: RF (trước: LT1)', '- Target: 5.5', `- Bắt đầu: ${TUAN}`, '- Lý do: Sau thi']), JSON.stringify(ds));
+    const rf2 = cy(3, 'RF', null, 1);
+    assert(JSON.stringify(tl.dongLoTrinh(conn, 'lo_trinh_moi', rf2, { ngay: TODAY })) === JSON.stringify(['- Lộ trình mới: RF 2 (trước: RF)', `- Target: ${d.hienTargetKck(null, true)}`, `- Bắt đầu: ${TUAN}`]), 'RF lần 2 + KCK');
+    assert(JSON.stringify(tl.dongLoTrinh(conn, 'quay_lai', rf, { ngay: TODAY })) === JSON.stringify(['- Lộ trình: RF', '- Target: 5.5', `- Học lại từ ${TUAN}`]), 'quay lại: không "trước"');
+  }));
+
+  check('N227-3 · em chuyển lớp khi việc còn mở → việc chính + việc con thêm ĐÚNG MỘT dòng "Chuyển sang … từ W…" + Liên quan lớp mới; không thêm việc, không chuông; '
+    + 'chuyển lần hai thêm dòng thứ hai; việc con đã xong giữ nguyên; gọi lại không đổi', () => thu(() => {
+    const { sid, c } = emLtm('Tle Ltm Ba');
+    const L3 = lop(), L4 = lop();
+    const truoc = demTuyen(c.id);
+    chuyen(sid, L3);
+    const d3 = tl.dongChuyenLop(ma(L3), TODAY);
+    assert(d3 === `- Chuyển sang ${ma(L3)} từ ${TUAN}`, d3);
+    const v1 = viecEm(c.id);
+    assert(v1.every((x) => soDong(x.note, d3) === 1 && x.note === `${c.note}\n${d3}` && x.class_id === L3), JSON.stringify(v1));
+    assert(JSON.stringify(demTuyen(c.id)) === JSON.stringify(truoc), `không việc / chuông thêm: ${JSON.stringify([truoc, demTuyen(c.id)])}`);
+    /* việc con đã xong → không đụng; chuyển lần hai */
+    const xong = v1.find((x) => x.id !== c.id)!;
+    conn.prepare(`UPDATE tasks SET progress = 'done' WHERE id = ?`).run(xong.id);
+    chuyen(sid, L4);
+    const d4 = tl.dongChuyenLop(ma(L4), TODAY);
+    const v2 = viecEm(c.id);
+    const chinh2 = v2.find((x) => x.id === c.id)!;
+    assert(chinh2.note === `${c.note}\n${d3}\n${d4}` && chinh2.class_id === L4, chinh2.note);
+    const xong2 = v2.find((x) => x.id === xong.id)!;
+    assert(xong2.note === `${c.note}\n${d3}` && xong2.class_id === L3, 'việc con đã xong giữ nguyên');
+    tl.noiChuyenLopTuyenLe([sid]);
+    assert(JSON.stringify(viecEm(c.id)) === JSON.stringify(v2), 'gọi lại không đổi');
+  }));
+
+  check('N227-4 · mô tả đã sửa tay → chỉ nối dòng, không ghi đè; việc đã Xong không đổi', () => thu(() => {
+    const { sid, c } = emLtm('Tle Ltm Bon');
+    conn.prepare(`UPDATE tasks SET note = 'GV ghi tay: gọi PH thứ 6' WHERE id = ?`).run(c.id);
+    const L3 = lop();
+    chuyen(sid, L3);
+    assert(get('SELECT note FROM tasks WHERE id = ?', c.id).note === `GV ghi tay: gọi PH thứ 6\n${tl.dongChuyenLop(ma(L3), TODAY)}`, 'nối dòng');
+    conn.prepare(`UPDATE tasks SET progress = 'done' WHERE id = ? OR parent_task_id = ?`).run(c.id, c.id);
+    const truoc = viecEm(c.id);
+    chuyen(sid, lop());
+    assert(JSON.stringify(viecEm(c.id)) === JSON.stringify(truoc), 'việc đã xong: không đổi');
+  }));
+
+  check('N227-5 · Chuyển lớp "Ngay hôm nay" có Hoàn tác → mô tả + Liên quan của việc Lộ trình mới về như cũ', () => thu(() => {
+    const { sid, c } = emLtm('Tle Ltm Nam');
+    const truoc = viecEm(c.id);
+    const L3 = lop();
+    const enr = llt.lopHienTaiCua(sid);
+    const dich = llt.lopDichHopLe(L3, enr.class_id);
+    const { boiCanh, huong } = llt.huongChuyenMotEm(enr, dich, TODAY, llt.tuCuoiKhoaCua(enr, TODAY, undefined));
+    xoaNho();
+    const kq = htcn.chuyenNgayCoHoanTac(P.mbManager, sid, [enr.class_id, dich.id], () => lenh.raLenh(P.mbManager, { lopNguonId: enr.class_id, boiCanh, tuanChung: TODAY,
+      dongs: [lenh.dongTuBody({ studentId: sid, huong, toClassId: dich.id, lyDo: 'Thử N227' })] }), (x: any) => x.daChuyen.includes(sid));
+    assert(kq.dao && viecEm(c.id).every((x) => x.class_id === L3), `đã chuyển: ${JSON.stringify(viecEm(c.id))}`);
+    xoaNho();
+    htcn.hoanTacChuyenNgay(P.mbManager, sid, kq.dao);
+    assert(JSON.stringify(viecEm(c.id)) === JSON.stringify(truoc), `Hoàn tác: ${JSON.stringify(viecEm(c.id))}`);
+  }));
+
+  check('N227-6 · migrate prN227: mô tả chữ cũ → viết lại đủ trường + dòng chuyển lớp + Liên quan lớp đang học; sửa tay → chỉ nối; chạy lần hai không đổi gì', () => thu(() => {
+    const { L2, sid, cy, c } = emLtm('Tle Ltm Sau');
+    const L3 = lop();
+    chuyen(sid, L3);
+    const cu = `**Tle Ltm Sau** · ${ma(L2)}\n- Bắt đầu từ ${TODAY.split('-').reverse().join('/')}\n- Lý do: Học lại cũ`;
+    conn.prepare(`UPDATE tasks SET note = ?, class_id = ? WHERE id = ? OR parent_task_id = ?`).run(cu, L2, c.id, c.id);
+    const tay = con(c.id)[0];
+    conn.prepare(`UPDATE tasks SET note = 'GV ghi tay' WHERE id = ?`).run(tay.id);
+    const a1: string[] = [];
+    migratePrN227(conn, a1);
+    const moi = [`**Tle Ltm Sau** · ${ma(L2)}`, ...tl.dongLoTrinh(conn, 'lo_trinh_moi', cy, { ngay: TODAY, lyDo: 'Học lại cũ' }), tl.dongChuyenLop(ma(L3), TODAY)].join('\n');
+    const v = viecEm(c.id);
+    assert(v.find((x) => x.id === c.id)!.note === moi && v.every((x) => x.class_id === L3), JSON.stringify(v));
+    assert(v.find((x) => x.id === tay.id)!.note === `GV ghi tay\n${tl.dongChuyenLop(ma(L3), TODAY)}`, 'sửa tay: chỉ nối');
+    assert(a1.length === 1 && /N227/.test(a1[0]), JSON.stringify(a1));
+    const a2: string[] = [];
+    migratePrN227(conn, a2);
+    assert(!a2.length && JSON.stringify(viecEm(c.id)) === JSON.stringify(v), `lần hai: ${JSON.stringify(a2)}`);
+  }));
+
   check('TLE-6 · tốc độ: thêm 1 HV có tích so với bỏ tích — số câu thêm ≤ trần', () => {
     const do_ = (tao: boolean) => {
       let n = 0;

@@ -9,7 +9,7 @@
  * Chạy TRONG tx của nơi gọi. Câu: lớp + GVCN (một) · BPXL (một) · [tạo: việc chính ~8 · mã + chèn con + id + HV + tin] · [không: chuông].
  */
 import { DS_JSON, chenNhieuDong, db } from '../db.ts';
-import { duongHoSoHocVien, hanChuNhat } from '../../../shared/domain/index.ts';
+import { duongHoSoHocVien, hanChuNhat, hienTargetKck, nhanLoTrinhMt, tuanLich } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notify, notifyLo, writeAuditLo } from '../platform/audit.ts';
 import { badRequest, nowIso } from '../util.ts';
@@ -108,6 +108,54 @@ export function tuyenLeHv(p: Principal, loai: LoaiTuyenLe, sid: number, khoa: nu
   const r = db().prepare(`SELECT s.full_name AS ten, (SELECT e.class_id FROM enrollments e WHERE e.student_id = s.id AND e.status IN ('active', 'paused')
       ORDER BY e.status = 'active' DESC, e.id DESC LIMIT 1) AS lop FROM students s WHERE s.id = ?`).get(sid) as { ten: string; lop: number | null } | undefined;
   if (r?.lop) tuyenLe(p, loai, { khoa, lop: r.lop, hv: [{ id: sid, ten: r.ten }], dong, tao: docTaoViec(loai, tao) });
+}
+
+/**
+ * N227 (chủ SP duyệt 17/12): dòng mô tả việc tuyến Lộ trình mới / Quay lại học (Học lại) — lộ trình (+ lộ trình trước) · Target · lớp trước (Học lại sang lớp mới) ·
+ * tuần bắt đầu bằng mã tuần · lý do. Một câu (lộ trình + lộ trình liền trước). `conn` để migrate `prN227` dùng chung.
+ */
+export function dongLoTrinh(conn: { prepare: (s: string) => any }, loai: 'lo_trinh_moi' | 'quay_lai', cycleId: number | null,
+  o: { ngay: string; lyDo?: string | null; tuLop?: string | null }): string[] {
+  const c = cycleId ? conn.prepare(`SELECT c.route, c.route_ten, c.programme_code AS ct, c.target_score, c.khong_cam_ket,
+      (SELECT COUNT(*) FROM learning_cycles x WHERE x.student_id = c.student_id AND x.route = c.route AND x.seq <= c.seq) AS thu_tu,
+      p.route AS p_route, p.route_ten AS p_route_ten, p.programme_code AS p_ct,
+      (SELECT COUNT(*) FROM learning_cycles x WHERE x.student_id = p.student_id AND x.route = p.route AND x.seq <= p.seq) AS p_thu_tu
+    FROM learning_cycles c LEFT JOIN learning_cycles p ON p.id = (SELECT y.id FROM learning_cycles y WHERE y.student_id = c.student_id AND y.seq < c.seq ORDER BY y.seq DESC LIMIT 1)
+    WHERE c.id = ?`).get(cycleId) as any : null;
+  const nhan = (r: string | null, ten: string | null, tt: number | null, ct: string | null) => nhanLoTrinhMt({ route: r, routeTen: ten, thuTu: tt }) || ct || '';
+  const lt = c ? nhan(c.route, c.route_ten, c.thu_tu, c.ct) : '';
+  const truoc = c && loai === 'lo_trinh_moi' && (c.p_route || c.p_ct) ? nhan(c.p_route, c.p_route_ten, c.p_thu_tu, c.p_ct) : '';
+  const tuan = tuanLich(o.ngay, demoToday());
+  return [
+    ...(lt ? [`- ${loai === 'lo_trinh_moi' ? 'Lộ trình mới' : 'Lộ trình'}: ${lt}${truoc ? ` (trước: ${truoc})` : ''}`] : []),
+    ...(c && (c.target_score != null || c.khong_cam_ket) ? [`- Target: ${hienTargetKck(c.target_score, !!c.khong_cam_ket)}`] : []),
+    ...(o.tuLop ? [`- Từ lớp: ${o.tuLop}`] : []),
+    loai === 'lo_trinh_moi' ? `- Bắt đầu: ${tuan}` : `- Học lại từ ${tuan}`,
+    ...(o.lyDo ? [`- Lý do: ${o.lyDo}`] : []),
+  ];
+}
+
+/** N227 ②: dòng em chuyển lớp — cùng chữ ở đường chạy (`noiChuyenLopTuyenLe`) và migrate (`prN227`). */
+export const dongChuyenLop = (lop: string, ngay: string): string => `- Chuyển sang ${lop} từ ${tuanLich(ngay, demoToday())}`;
+/** Nối một dòng vào cuối mô tả (đã có đúng dòng đó → giữ nguyên; chữ người dùng sửa tay không bị ghi đè). */
+export const noiDong = (note: string | null, dong: string): string => (note ?? '').split('\n').includes(dong) ? note ?? '' : [note, dong].filter(Boolean).join('\n');
+
+/**
+ * N227 ② (chủ SP duyệt 17/12): em chuyển lớp khi việc tuyến Lộ trình mới / Quay lại học còn mở → việc chính + việc con còn mở thêm MỘT dòng "Chuyển sang {lớp} từ {W…}"
+ * vào cuối mô tả + Liên quan (`class_id`) đổi sang lớp mới. Không thêm việc, không chuông. Gọi từ `sauDoiChiNhanhEm` — chỗ chung mọi đường đổi ghi danh
+ * (Chuyển lớp một em / cả lớp, xếp lớp, Học lại sang lớp mới). Câu: đọc (một) · mỗi việc lệch lớp một câu ghi.
+ */
+export function noiChuyenLopTuyenLe(sids: readonly number[]): void {
+  if (!sids.length) return;
+  const conn = db();
+  const ds = conn.prepare(`SELECT t.id, t.note, e.class_id AS lop, c.code, e.started_at AS ngay
+      FROM tasks v JOIN task_students ts ON ts.task_id = v.id
+      JOIN enrollments e ON e.id = (SELECT MAX(x.id) FROM enrollments x WHERE x.student_id = ts.student_id AND x.status = 'active')
+      JOIN classes c ON c.id = e.class_id
+      JOIN tasks t ON (t.id = v.id OR t.parent_task_id = v.id) AND t.progress NOT IN ('done', 'stopped') AND COALESCE(t.class_id, 0) != e.class_id
+      WHERE ts.student_id IN (SELECT value FROM json_each(?)) AND v.tuyen_loai IN ('lo_trinh_moi', 'quay_lai') AND v.progress NOT IN ('done', 'stopped')`)
+    .all(J(sids)) as { id: number; note: string | null; lop: number; code: string; ngay: string }[];
+  for (const r of ds) conn.prepare('UPDATE tasks SET note = ?, class_id = ? WHERE id = ?').run(noiDong(r.note, dongChuyenLop(r.code, r.ngay)), r.lop, r.id);
 }
 
 /**

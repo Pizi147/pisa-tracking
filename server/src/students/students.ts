@@ -1,5 +1,5 @@
 import { db, tx } from '../db.ts';
-import { dungTuyenLe, ghiKetThucHoc, tuyenLeHv } from '../worklist/tuyenLe.ts';
+import { dongLoTrinh, dungTuyenLe, ghiKetThucHoc, tuyenLeHv } from '../worklist/tuyenLe.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
 import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 import { laVaiQuanLy, tuanHopLe, chuTargetKck, NO_HANDOVER_NOTE, PERMISSIONS, STUDENT_STATUSES, luatDoiLop, NGAY_SINH_TOI_THIEU, docEmail, docNgayNhap, type LoaiLop, type ProgrammeCode, CHI_SUA_THONG_TIN, LIEN_HE_TOI_DA, NHAN_LIEN_HE, docSoDienThoai, CAU_KET_THUC_CHUYEN_LOP, CAU_LO_TRINH_MOI_LUU_TRU, TRUONG_LIEN_HE, coONhapLienHe, soTenViet } from '../../../shared/domain/index.ts';
@@ -555,8 +555,9 @@ export function hocLai(p: Principal, studentId: number, o: {
     });
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em đang học tại hạn đổi theo trạng thái
     /* S3 L32 (lộ trình mới) / L34 (học lại về lộ trình cũ): việc chính + GVCN · BPXL nhận thông tin, hoặc chỉ chuông. */
-    if (o.baoSau) { /* nơi gọi báo */ } else if (moi.loTrinhId) tuyenLeHv(p, 'lo_trinh_moi', studentId, moi.loTrinhId, [`- Bắt đầu từ ${date.split('-').reverse().join('/')}`, ...(lyDo ? [`- Lý do: ${lyDo}`] : [])], o.taoViec);
-    else tuyenLeHv(p, 'quay_lai', studentId, studentId, [`- Học lại từ ${date.split('-').reverse().join('/')}`, ...(lyDo ? [`- Lý do: ${lyDo}`] : [])], o.taoViec);
+    /* N227: mô tả ghi lộ trình (+ trước) · Target · lớp trước (sang lớp mới) · tuần bắt đầu (mã tuần) · lý do. */
+    if (o.baoSau) { /* nơi gọi báo */ } else if (moi.loTrinhId) tuyenLeHv(p, 'lo_trinh_moi', studentId, moi.loTrinhId, dongLoTrinh(conn, 'lo_trinh_moi', moi.loTrinhId, { ngay: date, lyDo, tuLop: lopMoi && khoiPhuc[0] ? enr.code : null }), o.taoViec);
+    else tuyenLeHv(p, 'quay_lai', studentId, studentId, dongLoTrinh(conn, 'quay_lai', loTrinhKhoiPhuc[0] ?? null, { ngay: date, lyDo }), o.taoViec);
     return conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId);
   });
 }

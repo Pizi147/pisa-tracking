@@ -185,6 +185,7 @@ import { migratePrN235 } from './migrate/prN235.ts';
 import { migratePrN239 } from './migrate/prN239.ts';
 import { migratePrDoiNguoiCham } from './migrate/prDoiNguoiCham.ts';
 import { migratePrN244 } from './migrate/prN244.ts';
+import { migratePrN227 } from './migrate/prN227.ts';
 import { migratePrGiamDoc0611h } from './migrate/prGiamDoc0611h.ts';
 import { migratePrNgayXong0711 } from './migrate/prNgayXong0711.ts';
 import { migratePrNghiaVu } from './migrate/prNghiaVu.ts';
@@ -753,6 +754,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrDoiNguoiCham(conn, applied));
   /* N244 (chủ SP 17/12): ảnh dán vào ô chữ — attachments.khoi (chạy lặp: đã có cột → không ghi). */
   buoc(() => migratePrN244(conn, applied));
+  /* N227 (chủ SP duyệt 17/12): một lần theo dữ liệu — việc Lộ trình mới / Quay lại học còn mở: mô tả đủ lộ trình · Target · tuần + dòng chuyển lớp (chạy lặp: không đổi gì). */
+  buoc(() => migratePrN227(conn, applied));
   /* PR-TB3 B2: một lần — tin chưa đọc tạo trước lúc lên bản quá 7 ngày → đã đọc (số chuông = tin chưa đọc; khoá demo_config `tb3_tin_cu`). Cuối danh sách: sau mọi migrate có thể sinh tin. */
   buoc(() => migratePrTb3TinCu(conn, applied));
 
