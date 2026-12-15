@@ -5,7 +5,6 @@ export const EN_RA03 = {
   'Đã duyệt hạn {ngay}': 'Due date {ngay} approved',
   'Đã từ chối đề nghị hạn — {ten} nhận lý do': 'Due-date request declined — {ten} gets the reason',
   'người đề nghị': 'the requester',
-  'chưa có hạn': 'no due date',
   'Đã gửi đề nghị — chờ {ten} duyệt': 'Request sent — waiting for {ten}',
   'Đã đề nghị hạn': 'Requested due date',
   'đề nghị hạn': 'requested due date',

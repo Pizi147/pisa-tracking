@@ -367,7 +367,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
             {nutKhan ? <>{nutKhan}<GiuChoKhanDong /></> : <NutKhanDong />}</span></>}
             tamDung={g.tamDung} han={g.han} hanMacDinh={g.hanMacDinh} hanChon={g.hanChon} xong={!g.mo} suaDuoc={g.coTheSuaHan} onLuu={suaHan} onTaiLai={reload} />
         </span>
-        {dn && <DongDeNghiHan dn={dn} han={g.han ? ngayHan(g.han) : t('chưa có hạn')} ngay={ngayHan(dn.han)} nguoiDuyet={nguoiDuyet} duyetDuoc={!!g.coTheDuyetHan && !dn.cuaToi}
+        {dn && <DongDeNghiHan dn={dn} han={g.han ? ngayHan(g.han) : null} ngay={ngayHan(dn.han)} nguoiDuyet={nguoiDuyet} duyetDuoc={!!g.coTheDuyetHan && !dn.cuaToi}
           onRut={() => void rutDeNghi()} onQuyet={quyetHan} />}
       </div>
       {!gon && !chiHan && !anChu && g.loai !== 'van_hanh' && <NoiViecChinh g={gGoc} tenHv={tenHv} daDoi={daDoi} reload={reload} />}
@@ -636,7 +636,7 @@ function useTenCn(): () => ReadonlyMap<string, string> {
  * PR-03 (K3-01 · K3-04, mockup v39 `.vt-dn`): dòng đề nghị hạn — hết bề ngang khối đầu, ngay dưới Hạn. Người duyệt: "{người} đề nghị hạn {ngày} (đang {hạn}) “lý do”" ·
  * Từ chối (ô lý do tại chỗ — hộp duyệt bắt lý do) · Duyệt. Người khác: "… · chờ {người giao} duyệt" (+ Rút khi thẻ của mình).
  */
-function DongDeNghiHan({ dn, han, ngay, nguoiDuyet, duyetDuoc, onRut, onQuyet }: { dn: NonNullable<KhoiGv['hanDeNghi']>; han: string; ngay: string; nguoiDuyet: string;
+function DongDeNghiHan({ dn, han, ngay, nguoiDuyet, duyetDuoc, onRut, onQuyet }: { dn: NonNullable<KhoiGv['hanDeNghi']>; /** null = việc chưa có hạn → bỏ "(đang …)". */ han: string | null; ngay: string; nguoiDuyet: string;
   duyetDuoc: boolean; onRut: () => void; onQuyet: (duyet: boolean, lyDo?: string) => Promise<boolean> }) {
   const [tuChoi, setTuChoi] = useState<string | null>(null);
   const [dang, setDang] = useState(false);
@@ -659,7 +659,7 @@ function DongDeNghiHan({ dn, han, ngay, nguoiDuyet, duyetDuoc, onRut, onQuyet }:
   return (
     <div className="kgv-dnd" role="group" aria-label={t('Đề nghị hạn mới')}>{icon}
       <span className="kgv-dnd-chu">
-        <span><b>{dn.nguoi}</b> {t('đề nghị hạn')} <b className="so">{ngay}</b> <span className="text-dim">{t('(đang {han})', { han })}</span></span>
+        <span><b>{dn.nguoi}</b> {t('đề nghị hạn')} <b className="so">{ngay}</b> {han && <span className="text-dim">{t('(đang {han})', { han })}</span>}</span>
         {dn.lyDo && <span className="kgv-dnd-ly">“{dn.lyDo}”</span>}
       </span>
       {tuChoi === null ? (
