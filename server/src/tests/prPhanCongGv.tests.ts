@@ -411,6 +411,40 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
     assert(!one(`SELECT 1 FROM notifications WHERE user_id = ? AND kind = 'phan_cong_moi'`, gB) && !one(`SELECT 1 FROM doi_phan_cong WHERE id = ?`, r.lo), 'thông báo + dòng đổi gỡ');
     assert(one(`SELECT dao_luc FROM ghi_dao WHERE loai = 'phan_cong.luu' AND doi_tuong_id = ?`, r.lo)?.dao_luc, 'dao_luc');
   }));
+  /* PR-08 (rà 16/12 B3-01 · B3-06): đổi A → B rồi B → A cùng ngày (sửa nhầm) — Case giữ / chờ nhận của A không còn trỏ B, chuông "Nhận Case" của B gỡ,
+     lần sửa nhầm mặc định KHÔNG tạo bàn giao / việc BPXL thứ hai; Hoàn tác trả lại như sau lần đầu. */
+  const nhanCua = (cid: number) => one(`SELECT loai, nguoi_moi FROM viec_han_lan WHERE loai IN ('cho_chuyen', 'cho_khep', 'cho_nhan') AND viec_id = ?`, cid);
+  const chuongNhan = (cid: number, u: number) => !!one(`SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key = ?`, u, `case_nhan:${cid}:${u}`);
+  check('A4 · PR-08: A → B rồi B → A cùng ngày: Case chờ nhận / giữ của A hết trỏ B, chuông B gỡ; không bàn giao, không việc BPXL thứ hai; Hoàn tác trả lại', giuaTuan(() => {
+    const cNhan = caseMoi(emX, 'listening', gA);
+    paMoi(cNhan, gA);   // không còn gì của A → thả ngay, chờ B nhận
+    const cGiu = caseMoi(emX, 'listening', gA);   // chưa PA (Thêm PA trước mốc — việc của A) → giữ A, người nhận B
+    pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gB) }] });
+    assert(nhanCua(cNhan)?.loai === 'cho_nhan' && nhanCua(cNhan)?.nguoi_moi === gB && chuongNhan(cNhan, gB), `lần 1 chờ B nhận: ${JSON.stringify(nhanCua(cNhan))}`);
+    assert(nhanCua(cGiu)?.loai === 'cho_chuyen' && nhanCua(cGiu)?.nguoi_moi === gB, `lần 1 giữ A cho B: ${JSON.stringify(nhanCua(cGiu))}`);
+    conn.prepare(`UPDATE ban_giao_gv SET trang_thai = 'xong' WHERE class_id = ? AND nguoi_cu = ? AND trang_thai = 'mo'`).run(X, gA);   // A đã xác nhận bàn giao (không còn cột mở)
+    const xt = pc.xemTruocLuu(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gA) }] }).lop[0].cap[0];
+    assert(xt.suaNham === true && xt.soCase === 0, `xem trước: sửa nhầm, không Case nào chuyển: ${JSON.stringify(xt)}`);
+    const nt = () => one(`SELECT COUNT(*) n FROM viec_nhan_tin WHERE loai = 'doi_gv' AND class_id = ?`, X).n;
+    const nt1 = nt();
+    const r2 = pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gA) }] });
+    assert(ai(X, 'listening')[0] === gA && chu(cNhan) === gA && chu(cGiu) === gA, 'về A');
+    assert(!nhanCua(cNhan) && !nhanCua(cGiu), `không còn dòng giữ / chờ nhận: ${JSON.stringify([nhanCua(cNhan), nhanCua(cGiu)])}`);
+    assert(!chuongNhan(cNhan, gB), 'chuông Nhận Case của B gỡ');
+    assert(one(`SELECT tao_ban_giao t FROM doi_phan_cong WHERE id = ?`, r2.lo).t === 0 && r2.viec === 0, 'sửa nhầm: không tạo bàn giao');
+    assert(!one(`SELECT 1 FROM ban_giao_gv WHERE class_id = ? AND nguoi_cu = ? AND trang_thai = 'mo'`, X, gB), 'B không có việc bàn giao');
+    assert(nt() === nt1, `không việc BPXL Đổi GV thứ hai: ${nt1} → ${nt()}`);
+    pc.hoanTacLuu(QL, { lo: r2.lo });
+    assert(nhanCua(cNhan)?.nguoi_moi === gB && chuongNhan(cNhan, gB) && nhanCua(cGiu)?.nguoi_moi === gB, 'Hoàn tác: chờ B nhận như sau lần đầu');
+  }));
+  check('A4 · PR-08: A → B rồi B → C cùng ngày: Case chờ nhận của A chuyển người nhận sang C (chuông C, gỡ chuông B)', giuaTuan(() => {
+    const c = caseMoi(emX, 'listening', gA);
+    paMoi(c, gA);
+    pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gB) }] });
+    pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gF) }] });
+    assert(chu(c) === gA && nhanCua(c)?.loai === 'cho_nhan' && nhanCua(c)?.nguoi_moi === gF, JSON.stringify(nhanCua(c)));
+    assert(chuongNhan(c, gF) && !chuongNhan(c, gB), 'chuông C, không B');
+  }));
   check('A4 · RF3: lưu ngay → đổi chủ Case vừa chuyển → Hoàn tác 409, phân công KHÔNG đổi', giuaTuan(() => {
     const cL = caseMoi(emX, 'listening', gA);
     paMoi(cL, gA);   // N140: Case không còn gì của A → thả ngay
