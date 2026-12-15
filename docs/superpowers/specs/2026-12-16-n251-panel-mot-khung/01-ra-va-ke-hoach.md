@@ -1,0 +1,31 @@
+# N251 — Panel việc một khung, đóng / xong vẫn nguyên (rà 16/12 + kế hoạch)
+
+Luật (plan.md N251, chủ SP 16/12): mọi loại việc = cùng khung panel (khối Phụ trách · Hạn · Theo dõi + phần đặc thù + Tuyến + Việc con + Bình luận + Nhật ký).
+Xong / đóng / bị dừng = cùng panel, cùng nội dung + một dòng trạng thái; vẫn sửa, Hoàn tác về chưa xong, trong quyền từng vai; người theo dõi / trong tuyến mở được mọi bước.
+CẤM màn rỗng ("Việc đã đóng", "Không còn …", "Đã lưu") thay cho nội dung.
+
+## Khung chung hiện nay (đã kiểm, đường dẫn dưới `web/src/modules/`)
+- `congViec/PanelViec.tsx:210-333` định tuyến; khung chung do `BocThan` / `KhungViecChung` (`congViec/KhungViecChung.tsx:31-83`) bọc ngoài: `KhoiGiaoViec`, `MucViecCon` (Tuyến + Việc con), `BinhLuanViec`, `LichSuGap`.
+- Chỉ bọc khi dòng có `khungViec` hoặc khoá khớp `khungBuoc` (`PanelViec.tsx:154-177`). Máy chủ đặt `khungViec` ở `server/src/worklist/mywork.ts:1483/1498/1528/2051`, `loTrinh/buocTiep.ts:867`, `loTrinh/thiThat.ts:314`.
+- Dòng ĐÃ XONG (`server/src/phanTich/viecDaXong.ts:154/179/288/309/311`) KHÔNG có `khungViec` → mất khung.
+- `ui/KhungPanel.tsx:313`: có `quayLai` (màn con "‹ Quay lại") → bỏ khung.
+- `MucViecCon.tsx:123` `khongTuyen`: Thi thật / Bước tiếp cố ý ẩn Tuyến.
+
+## Vi phạm (xếp theo số lần người dùng gặp)
+1. Cấp trang: link / chuông tới việc không còn trong danh sách → chỉ chữ "Việc này đã xong hoặc không còn." (`congViec/HoTroHocVienTab.tsx:838, 845-852`); biến thể chỉ còn Bình luận (`:847, :851`).
+2. Phối hợp SOS theo lớp (`PanelViec.tsx` `PanelPhoiHop` :609-676): xong / mở từ Đã hoàn thành chỉ "Xong việc này ở {lop}" (`yThuc/BangPhoiHop.tsx:101-107`); dòng lớp thiếu khối giao việc, Tuyến, Việc con, Bình luận, Nhật ký; việc lẻ thiếu Bình luận, Nhật ký.
+3. Dòng Đã hoàn thành mất khung: Thi thật / Bước tiếp (không khối, không Tuyến cả khi mở); Bàn giao GVCN / GVBM xong (`PanelViec.tsx:156-158`) chỉ còn Tuyến.
+4. Chấm Speaking hết bài → chỉ "Không có bài Speaking chờ chấm" (`congViec/PanelChamSpeaking.tsx:82`).
+5. Viết Báo cáo PH → chỉ "Không còn phần nào của bạn ở đợt này." (`classes/TabBaoCaoPh.tsx:711-716`).
+6. SOS việc chính `hetCha` → "Không còn việc chính · SOS đã đổi", mất hết trừ Tuyến (`PanelViec.tsx:462-482`).
+7. Xong mà không sửa / Hoàn tác được: `yThuc/XuLyDaXong.tsx:40, 80` (`mo={false}`); `congViec/PanelTraLai.tsx:224, 238`; `classes/BanGiaoGvPanel.tsx` không Mở lại.
+8. `yThuc/KhaiBacPanel.tsx:78-86` lưu xong thay thân bằng hộp "Đã lưu".
+9. Không có khung chung: `PanelXetKyVong` (khối giả :90-93), `PanelTheoDoiBc`, `yThuc/LoYThucPanel`, `KhaiBacPanel`, `KhaiBacLoPanel`, `PanelSauThi` → `PanelChotNgayThi`, `SuaThongTinMotEm`, `PanelPhanCongMon`, `PanelChonPhuTrach` (chữ trống :593-596), `XemXuLyPanel`; panel chấm (`PanelNhapDiem`, `PanelNhapDiemTuan`, `PanelChamSpeaking`) chỉ khối riêng.
+10. Thiếu một phần: không Bình luận — `DaThucHienPanel`, `PanelHoiTinhHinh` (cả Nhật ký), `PanelPhoiHop` việc lẻ; không Tuyến / Việc con — `CasePanel` / `NganCase`, `PanelBaoPhNhieu`, `PanelBaoPhTvv` biến thể meeting (:410-414, :485), `PanelMeeting` nhánh dự phòng (:115-134).
+11. Chữ trống ở ca biên: `BanGiaoPanel.tsx:296`, `BanGiaoGvPanel.tsx:151`, `DaThucHienPanel.tsx:156`, `worklist/MgmtTasksPage.tsx:244`.
+Đã sửa trong PR đang mở: `XacNhanXuLyPanel` (PR-33), `PanelNhanTin` (PR-28). Ô "Vai trò của bạn không có khu Công việc" khi mở việc ngoài quyền (thấy ở ảnh N227 vai TVV) → gộp mục 1.
+
+## Kế hoạch PR (sau khi PR-28, PR-33 merge — cùng tệp)
+- **PR-38a · Khung chung tại gốc** (rà sâu `/code-review high`; Opus 5.5 high): ① mở việc theo id cả khi đã xong (máy chủ trả chi tiết việc + `khungViec`, có quyền theo vai) → bỏ mục 1; ② dòng `viecDaXong` mang `khungViec` như dòng đang mở → mục 3; ③ `KhungPanel` có `quayLai` vẫn giữ khung khi màn con là CHÍNH việc đó; ④ bỏ `khongTuyen` (Thi thật / Bước tiếp hiện Tuyến); ⑤ không quyền xem → không ô chữ; người theo dõi / trong tuyến mở được. Trần câu đường chi tiết + đo trước / sau.
+- **PR-38b · Từng panel** (sau 38a; Opus 5.5 medium): mục 2, 4–11 — dùng `BocThan` cho mọi panel, bỏ mọi nhánh màn rỗng (thay bằng nội dung + một dòng trạng thái), thêm Mở lại / Hoàn tác theo quyền, đủ Bình luận / Nhật ký / Tuyến / Việc con.
+- Cổng nghiệm thu chung: ma trận loại việc × trạng thái (đang làm / xong / đóng / bị dừng) × vai (người làm, người theo dõi, Head, QT) — ảnh cả màn 1440 + 375; phép kiểm "không còn chuỗi màn rỗng" (grep các chuỗi trên trong `web/src` = 0, trừ danh sách rỗng ở trang danh sách).

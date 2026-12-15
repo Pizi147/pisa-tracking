@@ -20,12 +20,14 @@ import { caseTitleOf, kiemXemCase } from '../cases/cases.ts';
 import { kiemXemTuyen } from '../yThuc/tuyen.ts';
 import { chaCuaLuot } from '../yThuc/sosCha.ts';
 import { heCua, type He } from './heViec.ts';
+import { tepCuaNhieu, type AttachmentRow } from '../platform/attachments.ts';
 
 export type LoaiBinhLuan = LoaiGiao | 'van_hanh' | 'case' | 'sos';
 export type DongBinhLuan = {
   id: number; chaId: number | null; nguoi: { id: number; ten: string | null; vai: string | null };
   /** null = đã xoá (chỉ còn khi luồng còn trả lời — chỗ mờ "Bình luận đã xoá"). */ noiDung: string | null;
   taoLuc: string; suaLuc: string | null; traLoi: string | null; cuaToi: boolean; xoaDuoc: boolean;
+  /** N244: ảnh của bình luận (`task_comment`) — cùng lượt đọc danh sách; bình luận đã xoá: rỗng. */ tep: AttachmentRow[];
 };
 export type NguoiNhac = { id: number; ten: string | null; vai?: string | null };
 /** Kết quả gửi / sửa: dòng + người vừa được thêm vào Theo dõi (web: "Đã thêm {tên} vào theo dõi · Hoàn tác"). */
@@ -91,21 +93,40 @@ const CHON = `SELECT b.id, b.loai, b.ref_id, b.cha_id, b.nguoi_id, u.full_name A
   FROM viec_binh_luan b LEFT JOIN users u ON u.id = b.nguoi_id
   LEFT JOIN viec_binh_luan tl ON tl.id = b.tra_loi_id AND tl.id != b.cha_id LEFT JOIN users tu ON tu.id = tl.nguoi_id`;
 
-const raDong = (p: Principal, r: any): DongBinhLuan => ({
+const raDong = (p: Principal, r: any, tep: AttachmentRow[] = []): DongBinhLuan => ({
   id: r.id, chaId: r.cha_id ?? null, nguoi: { id: r.nguoi_id, ten: r.ten ?? null, vai: r.vai ?? null },
   noiDung: r.xoa_luc ? null : r.noi_dung, taoLuc: r.tao_luc, suaLuc: r.sua_luc ?? null, traLoi: r.tra_loi_ten ?? null,
-  cuaToi: r.nguoi_id === p.userId, xoaDuoc: !r.xoa_luc && (r.nguoi_id === p.userId || laQt(p)),
+  cuaToi: r.nguoi_id === p.userId, xoaDuoc: !r.xoa_luc && (r.nguoi_id === p.userId || laQt(p)), tep: r.xoa_luc ? [] : tep,
 });
 
 /** Danh sách của một việc — MỘT câu. Cũ trên, mới dưới; dòng đã xoá chỉ còn khi là gốc của luồng còn trả lời. */
 export function dsBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number): DongBinhLuan[] {
   congBinhLuan(p, loai, id);
-  return (db().prepare(`${CHON} WHERE b.loai = ?1 AND b.ref_id = ?2 AND (b.xoa_luc IS NULL
-      OR (b.cha_id IS NULL AND EXISTS (SELECT 1 FROM viec_binh_luan c WHERE c.cha_id = b.id AND c.xoa_luc IS NULL))) ORDER BY b.id`).all(loai, id) as any[])
-    .map((r) => raDong(p, r));
+  const rows = db().prepare(`${CHON} WHERE b.loai = ?1 AND b.ref_id = ?2 AND (b.xoa_luc IS NULL
+      OR (b.cha_id IS NULL AND EXISTS (SELECT 1 FROM viec_binh_luan c WHERE c.cha_id = b.id AND c.xoa_luc IS NULL))) ORDER BY b.id`).all(loai, id) as any[];
+  const tep = tepCuaNhieu('task_comment', rows.filter((r) => !r.xoa_luc).map((r) => r.id as number));   // N244: một câu cho ảnh của mọi bình luận
+  return rows.map((r) => raDong(p, r, tep.get(r.id)));
+}
+
+/** N244: quyền tệp `task_comment` — xem = cổng bình luận của việc; thêm / gỡ = CHỈ người viết (bình luận chưa xoá) còn qua cổng. */
+export function binhLuanOwnerAccess(id: number) {
+  const r = db().prepare('SELECT loai, ref_id, nguoi_id, xoa_luc FROM viec_binh_luan WHERE id = ?').get(id) as { loai: LoaiBinhLuan; ref_id: number; nguoi_id: number; xoa_luc: string | null } | undefined;
+  if (!r) throw notFound('Không tìm thấy bình luận.');
+  const xem = (p: Principal) => {
+    if (r.xoa_luc) throw notFound('Bình luận đã xoá.');
+    congBinhLuan(p, r.loai, r.ref_id);
+  };
+  return {
+    requireView: xem,
+    requireEdit: (p: Principal) => {
+      if (r.nguoi_id !== p.userId) throw forbidden('Chỉ người viết bình luận thêm / gỡ được ảnh của bình luận.');
+      xem(p);
+    },
+  };
 }
 
 const motDong = (id: number): any => db().prepare(`${CHON} WHERE b.id = ?`).get(id);
+const tepBl = (id: number) => tepCuaNhieu('task_comment', [id]).get(id);
 
 const docChu = (v: unknown): string => {
   const s = chuTuDo(v, 'Bình luận', TRAN_CHU_DAI);
@@ -298,14 +319,14 @@ export function suaBinhLuan(p: Principal, blId: number, body: { noiDung?: unknow
   const loai = docLoaiBinhLuan(r.loai);
   const cu = JSON.parse(r.nhac ?? '[]') as number[];
   const k = kiemNhac(loai, r.ref_id, v, docNhac(body.nhac, p).filter((u) => !cu.includes(u)));
-  if (noiDung === r.noi_dung && !k.ids.length) return { ...raDong(p, motDong(blId)), daThem: [] };
+  if (noiDung === r.noi_dung && !k.ids.length) return { ...raDong(p, motDong(blId), tepBl(blId)), daThem: [] };
   return tx(() => {
     db().prepare('UPDATE viec_binh_luan SET noi_dung = ?, sua_luc = ?, nhac = ? WHERE id = ?')
       .run(noiDung, noiDung !== r.noi_dung ? nowIso() : r.sua_luc ?? null, cu.length || k.ids.length ? JSON.stringify([...cu, ...k.ids]) : null, blId);
     if (k.ids.length && loai === 'sos') v.them();   // SOS: tên việc chính nạp khi gọi `them()`
     const tieuDe = v.tieuDe || (loai === 'van_hanh' ? (db().prepare('SELECT title FROM tasks WHERE id = ?').get(r.ref_id) as { title: string } | undefined)?.title ?? '' : '');
     const daThem = apNhac(p, loai, r.ref_id, v, blId, k, noiDung, tieuDe, duongBl(loai, r.ref_id, v, blId));
-    return { ...raDong(p, motDong(blId)), daThem };
+    return { ...raDong(p, motDong(blId), tepBl(blId)), daThem };
   });
 }
 
@@ -313,5 +334,5 @@ export function suaBinhLuan(p: Principal, blId: number, body: { noiDung?: unknow
 export function xoaBinhLuan(p: Principal, blId: number, xoa: boolean): DongBinhLuan {
   const { r } = dongCuaToi(p, blId, true);
   if (!!r.xoa_luc !== xoa) db().prepare('UPDATE viec_binh_luan SET xoa_luc = ? WHERE id = ?').run(xoa ? nowIso() : null, blId);
-  return raDong(p, motDong(blId));
+  return raDong(p, motDong(blId), tepBl(blId));
 }

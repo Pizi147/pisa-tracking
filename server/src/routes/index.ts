@@ -32,6 +32,7 @@ import * as giaoViecSvc from '../worklist/giaoViec.ts';
 import * as binhLuanSvc from '../worklist/binhLuan.ts';
 import { laXoaBanGiao, xoaBanGiao } from '../classes/xoaBanGiao.ts';
 import * as ghiDeSvc from '../worklist/ghiDe.ts';
+import * as doiNguoiChamSvc from '../worklist/doiNguoiCham.ts';
 import * as deNghiHanSvc from '../worklist/deNghiHan.ts';
 import * as tinhHinhSvc from '../yThuc/tinhHinh.ts';
 import * as traLaiSvc from '../yThuc/traLai.ts';
@@ -1539,7 +1540,7 @@ api.post('/attachments/file', requireAuth, (req, res, next) => {
   const fileName = Buffer.from(file.originalname, 'latin1').toString('utf8');
   return attachmentSvc.addFile(principalOf(req), {
     ownerType: String(req.body?.ownerType ?? ''), ownerId: toInt(req.body?.ownerId) ?? 0,
-    fileName, data: file.buffer, displayName: req.body?.displayName || null,
+    fileName, data: file.buffer, displayName: req.body?.displayName || null, khoi: req.body?.khoi ? String(req.body.khoi) : null,
   });
 }));
 
@@ -1553,13 +1554,16 @@ api.post('/attachments/chep', requireAuth, wrap((req) => {
   }) };
 }));
 
-/** Tải về — kiểm quyền XEM bản ghi chủ trước, luôn dạng tải về (không bao giờ hiển thị nội dung tệp trong trang). */
+/** Tải về — kiểm quyền XEM bản ghi chủ trước, luôn dạng tải về (không bao giờ mở như một trang). N244: ảnh raster (png / jpg / gif / webp — không SVG) vẫn hiện được qua `<img>` cùng gốc;
+ *  `nosniff` + CSP sandbox giữ nguyên. */
 api.get('/attachments/:id/download', requireAuth, wrap(async (req, res) => {
   const o = await attachmentSvc.openAttachment(principalOf(req), pInt(req, 'id'));
   if (o.kind === 'link') { res.redirect(o.url); return undefined; }
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
   res.setHeader('Content-Type', o.mimeType);
+  /* N244: tệp theo id không bao giờ đổi nội dung → ảnh nhỏ mở lại panel không tải lại (riêng trình duyệt người đó). */
+  if (o.mimeType.startsWith('image/')) res.setHeader('Cache-Control', 'private, max-age=3600');
   res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(o.downloadName)}`);
   res.send(o.duLieu);
   return undefined;
@@ -3134,6 +3138,11 @@ api.get('/ghi-de/:loai', requireAuth, wrap((req) => ghiDeSvc.xemHopGhiDe(princip
 api.post('/ghi-de/:loai', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return ghiDeSvc.doiGhiDe(principalOf(req), req.params.loai, (req.body ?? {}) as Record<string, unknown>);
+}));
+/* N225: đổi người chấm nhóm bài đã thi (lớp × môn × tuần thi) GV lúc thi ↔ GV đang dạy. { classId, kn, tuan, theoDangDay, nguoiGiu, hoanTac? } → lựa chọn mới. */
+api.post('/doi-nguoi-cham', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return doiNguoiChamSvc.doiNguoiCham(principalOf(req), (req.body ?? {}) as Record<string, unknown>);
 }));
 /* { han: YYYY-MM-DD | null, hanCu } — việc không hạn đặt hạn được (sửa N34 ②). */
 api.post('/giao-viec/:loai/:id/han', requireAuth, wrap((req) => {

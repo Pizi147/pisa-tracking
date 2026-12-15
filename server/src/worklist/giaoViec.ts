@@ -26,7 +26,7 @@ import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung,
 import { nho } from '../platform/nguCanhRequest.ts';
 import { nhoThamChieu } from '../platform/mocHeThong.ts';
 import { canManageDiscipline, gvcnCuaEm, quanYThucNho, xemLienHePh, xemYThucHv } from '../yThuc/access.ts';
-import { chaCuaLuot, type ChaSos } from '../yThuc/sosCha.ts';
+import { chaCuaLuot, chaSua, type ChaSos } from '../yThuc/sosCha.ts';
 import { CHI_NHANH_EM, CHO_GV_SUA, HOP_MEETING_SQL, MOI_SQL, chuHop, coTheGhi, coTheSuaHan as coTheSuaHanBaoPh, moTaViPham, suaHanBaoPh, viPhamXuLy, xuLyCon, type ViPhamXuLy } from '../yThuc/baoPhTvv.ts';
 import { traLaiNhieuViPham, type TraLaiMo } from '../yThuc/traLai.ts';
 import { dongBoPhoiHopTheoKetQuaMeeting, lucHanCuaToi, suaHanPhoiHop } from '../yThuc/phoiHop.ts';
@@ -44,6 +44,8 @@ import { docViecKhung, docViecKhungLo, type ViecKhung } from './khungDoc.ts';
 import { coTheChotLoTrinh } from '../classes/quyenChuyenLop.ts';
 import { quyenBanGiao, viecBanGiao } from '../classes/banGiao.ts';
 import { mocNghiepVu } from '../duyet/yeuCau.ts';
+import { tepCuaNhieu, type AttachmentRow } from '../platform/attachments.ts';
+import { kiemXemTuyen } from '../yThuc/tuyen.ts';
 import { datKhanVh, phamVi as phamViVanHanh, quanLyVanHanh } from './mgmttasks.ts';
 import { CHA_TUYEN_COT, CON_VC_SQL, LENH_VC_SQL, docTuyenCha, theoDoiViecChinh, type TuyenCha } from './tuyenChinh.ts';
 import { daBoTheoLichSu, gvcnCuaLop, theoDoiMacDinh, type NguoiMacDinh, type NhomTheoDoi } from './theoDoiMacDinh.ts';
@@ -1422,6 +1424,8 @@ export type KhoiGiaoViec = {
   hoanThanh: { xong: boolean; coThe: boolean } | null;
   /** CV-M2 (N100): khối "Kết quả / ghi chú" — ghi dở khi việc còn mở, Hoàn thành dùng chữ này. Chưa ghi ở khối → chữ của luồng cũ (đọc như ghi chú). */
   ketQua: { noiDung: string; suaBoi: string | null; suaLuc: string | null } | null; coTheSuaKetQua: boolean;
+  /** N244: tệp `gv_<loai>` của việc (ảnh Mô tả / Kết quả theo `khoi`) — đi cùng lượt đọc khối, không gọi thêm. */
+  tep: AttachmentRow[];
   /** CV-M2 (N100, N91): khối "Mô tả việc chính" — việc con của "SOS · {HV}" đọc mô tả việc chính (lượt `attemptId`); GVCN / Head sửa. */
   viecChinh: { attemptId: number; moTa: string | null; tuDong: boolean; coTheSua: boolean; ketQua: ChaSos['ketQua']; } | null;
   /** N204 ④ (L16): việc chính Chuyển lớp / Đổi GV (khung `tasks`) chứa việc — web vẽ "‹ Quay lại việc chính". */
@@ -1522,6 +1526,25 @@ export function phanHoanThanh(v: Viec, tu?: string): { ketQua: KhoiGiaoViec['ket
 const ketQuaCu = (loai: LoaiGiao, r: any): string | null =>
   (loai === 'meeting' ? r.ket_qua : loai === 'tinh_hinh' ? r.tra_loi : loai === 'phoi_hop' ? r.note : loai === 'bao_ph' ? r.kq_cu : null) ?? null;
 
+/**
+ * N244: quyền tệp `gv_<loai>` (ảnh Mô tả / Kết quả) — xem = cổng đọc việc (`requireDoc`; `sos` = việc chính SOS, id lượt: cổng tuyến Phối hợp như bình luận);
+ * thêm / gỡ = người sửa được Mô tả hoặc Kết quả / làm được việc (CÙNG cờ của khối); `sos`: GVCN · Head (`chaSua`).
+ */
+export function giaoViecOwnerAccess(loai: string, id: number) {
+  if (loai === 'sos') return {
+    requireView: (p: Principal) => kiemXemTuyen(p, { loai: 'phoi_hop', khoa: String(id) }),
+    requireEdit: (p: Principal) => { chaSua(p, id); },
+  };
+  const l = docLoai(loai);
+  return {
+    requireView: (p: Principal) => requireDoc(p, docViec(l, id)),
+    requireEdit: (p: Principal) => {
+      const g = xemGiaoViec(p, l, id);
+      if (!g.coTheSuaMoTa && !g.coTheSuaKetQua && !g.hoanThanh?.coThe && !g.meeting?.coTheLam) throw forbidden('Chỉ người làm, người giao, Head hoặc Quản trị thêm / gỡ được ảnh của việc này.');
+    },
+  };
+}
+
 export function xemGiaoViec(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoViec {
   const v = docViec(loai, id);
   requireDoc(p, v);
@@ -1542,6 +1565,7 @@ export function xemGiaoViecChiDoc(p: Principal, loai: LoaiGiao, id: number, o: {
   return { ...g, chiXem: true, tieuDe: o.ten,
     coTheSuaHan: false, deNghiHan: false, coTheDoiNguoi: false, coTheSuaTheoDoi: false, hoanTacDuoc: false, coTheSuaMoTa: false, coTheSuaTen: false, coTheKhan: false, quanViecCon: false,
     coTheSuaKetQua: false, hoanThanh: g.hoanThanh && { ...g.hoanThanh, coThe: false },
+    tep: [],   // N244: tải tệp qua cổng đọc việc (`requireDoc`) — người chỉ xem qua tuyến không mở được ảnh, nên không liệt kê
     viecChinh: g.viecChinh && { ...g.viecChinh, coTheSua: false, ...(nd ? {} : { moTa: null, ketQua: null }) },
     viPham: nd ? g.viPham && g.viPham.map((x) => ({ ...x, coTheTraLai: false })) : null, moTaTuDong: nd ? g.moTaTuDong : null,
     ...(g.meeting ? { meeting: { ...g.meeting, coTheLam: false, coTheHuy: false, coTheKhoiPhuc: false, ...(nd ? {} : { ketQua: null, huy: g.meeting.huy && { ...g.meeting.huy, lyDo: null } }) } } : {}),
@@ -1599,6 +1623,7 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
   const moTaTuDong = viPham?.length ? moTaViPham(ten(r), viPham, bac, loai === 'da_thuc_hien' ? r.note ?? null : null) : null;
   return {
     moTaTuDong,
+    tep: tepCuaNhieu(`gv_${loai}`, [id]).get(id) ?? [],
     /* N187: chữ GV ghi trong Mô tả lập sẵn (tên + mô tả vi phạm) — web đoán ngôn ngữ trên phần này để hiện nút Dịch (cả đoạn có khung chữ Việt của máy). */
     chuGv: viPham?.length ? viPham.flatMap((x) => [x.ten, x.moTa]).filter(Boolean) : undefined,
     hoanThanh: coHt ? { xong: laXong(v), coThe: htDuoc } : null,
