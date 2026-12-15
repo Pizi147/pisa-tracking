@@ -670,10 +670,10 @@ function DongDeNghiHan({ dn, han, ngay, nguoiDuyet, duyetDuoc, onRut, onQuyet }:
       ) : (
         <span className="kgv-dnd-tc">
           <label htmlFor={idLy} className="sr-only">{t('Lý do từ chối')}</label>
-          <textarea ref={o} id={idLy} className="field w-full" rows={2} value={tuChoi} onChange={(e) => setTuChoi(e.target.value)} aria-invalid={qua || undefined}
+          <textarea ref={o} id={idLy} className="field w-full" rows={2} value={tuChoi} onChange={(e) => setTuChoi(e.target.value)} aria-invalid={qua || undefined} aria-describedby={qua ? `${idLy}-qua` : undefined}
             placeholder={t('Lý do từ chối — {ten} nhận qua chuông', { ten: dn.nguoi ?? t('người đề nghị') })}
             onKeyDown={(e) => { if (e.key === 'Escape' && !dang) { e.stopPropagation(); setTuChoi(null); } }} />
-          {qua && <span className="text-[13px] text-bad">{t('Tối đa {n} ký tự', { n: TRAN_LY_DO_HAN })}</span>}
+          {qua && <span id={`${idLy}-qua`} className="text-[13px] text-bad">{t('Tối đa {n} ký tự', { n: TRAN_LY_DO_HAN })}</span>}
           <span className="kgv-dnd-nut">
             <button type="button" className="btn nut-nho" disabled={dang} onClick={() => setTuChoi(null)}>{t('Đóng')}</button>
             <button type="button" className="btn btn-primary nut-nho" disabled={dang || !tuChoi.trim() || qua} onClick={() => void quyet(false)}>{dang ? t('Đang gửi…') : t('Gửi từ chối')}</button>
@@ -722,9 +722,9 @@ function HopDeNghiHan({ g, onDong, onXong }: { g: KhoiGv; onDong: () => void; on
         </div>
         <div className="grid gap-1">
           <label htmlFor={idLy} className="text-[13px] font-medium text-dim">{t('Lý do')}</label>
-          <textarea id={idLy} className="field w-full" rows={2} value={lyDo} onChange={(e) => setLyDo(e.target.value)} aria-invalid={qua || undefined}
+          <textarea id={idLy} className="field w-full" rows={2} value={lyDo} onChange={(e) => setLyDo(e.target.value)} aria-invalid={qua || undefined} aria-describedby={qua ? `${idLy}-qua` : undefined}
             placeholder={t('Vì sao cần dời hạn')} />
-          {qua && <span className="text-[13px] text-bad">{t('Tối đa {n} ký tự', { n: TRAN_LY_DO_HAN })}</span>}
+          {qua && <span id={`${idLy}-qua`} className="text-[13px] text-bad">{t('Tối đa {n} ký tự', { n: TRAN_LY_DO_HAN })}</span>}
         </div>
         {loi && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loi.chu}</p>}
       </div>
