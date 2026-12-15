@@ -11,7 +11,7 @@ import { assessedSkillOf } from '../fasttrack/scoring.ts';
 import { allProgrammes } from '../normal/regular.ts';
 import { mocTreNhapDiem } from '../platform/week.ts';
 import { LOP_CON_VIEC_SQL, LUOT_CON_KE_HOACH_SQL, LUOT_LO_TRINH_CUOI_SQL, QUAY_LAI_SQL, khoangTamDung, oConNoKhiDung } from '../students/tamDung.ts';
-import { nguoiGiuO } from '../worklist/scoreDebt.ts';
+import { nguoiVaLuaChon } from '../worklist/scoreDebt.ts';
 import { layMoc, trongBoNho } from '../platform/nguCanhRequest.ts';
 import type { MocHeThong } from '../platform/mocHeThong.ts';
 import { lopDayDu, type Principal } from '../permissions.ts';
@@ -93,7 +93,7 @@ export function tinhBaiNhieu(ids: readonly number[]): Map<number, DongNv[]> {
     (pc.get(k) ?? pc.set(k, []).get(k)!).push({ id: a.id, gv: a.user_id, tu: a.effective_from, den: a.effective_to ?? null });
   }
   const tamDung = khoangTamDung(sids);
-  const giu = nguoiGiuO(lopCo, today);
+  const giu = nguoiVaLuaChon(lopCo, today);   // N225: cùng lượt tính trả cả lựa chọn đổi người chấm (ô đã xong của nhóm đã chuyển)
   for (const a of rows) {
     const scores = bundle.scores.get(a.id) ?? [];
     const skillRows = bundle.skillRows.get(a.id);
@@ -131,7 +131,13 @@ export function tinhBaiNhieu(ids: readonly number[]): Map<number, DongNv[]> {
         }
         /* N71 (P2-5): ô CHƯA xong là việc đang mở — đúng người Công việc giao (`nguoiGiuO`: người lúc thi còn dạy ở chi nhánh, không có thì người đang
            hiệu lực / chưa có người). Ô đã xong giữ người theo lịch sử phân công ở trên. */
-        if (!xongLuc && tuan <= today) nguoi = giu(l, x.skill, tuan)?.userId ?? null;
+        if (!xongLuc && tuan <= today) nguoi = giu(l, x.skill, tuan).giu?.userId ?? null;
+        /* N225: ô đã xong của nhóm đã chuyển cho GV đang dạy mà chính GV đang dạy nhập → tính cho người nhập (bài đã chuyển là việc của họ).
+           ponytail: so GV đang dạy HÔM NAY — đổi GV thêm lần nữa thì ô người giữa đã nhập về người lúc thi; cần lưu người giữ lúc xong nếu chủ SP muốn giữ. */
+        else if (xongLuc && row?.entered_by != null) {
+          const lc = giu(l, x.skill, tuan).lc;
+          if (lc?.theoDangDay && lc.dangDay.userId === row.entered_by) nguoi = row.entered_by;
+        }
       }
       /* N81 (3): ô huỷ vì quá hạn chấm > 30 ngày (`huy_vang = 3`) vẫn là bài GV chưa làm — không loại như ô huỷ khác. */
       const huy30 = x.progress === 'cancelled' && skillRows?.find((k: any) => k.skill === (scoringModeOf(a) === 'ratio' ? x.skill : assessedSkillOf(x.skill)))?.huy_vang === 3;

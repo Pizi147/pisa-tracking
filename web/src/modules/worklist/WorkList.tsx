@@ -90,6 +90,8 @@ export type WorkItem = {
   giaoBoi?: string | null;
   /** N154 PR2: người xem (Head / GĐCN / QT) đổi được người phụ trách việc tính lúc đọc — cột Phụ trách bấm được (`OPtGhiDe`). */
   doiNguoi?: { loai: string; khoa: string };
+  /** N225: việc chấm — nhóm bài (môn × tuần thi) người xem đổi được người chấm GV lúc thi ↔ GV đang dạy (`ODoiCham`). Không có = tên chữ trơn. */
+  doiCham?: { kn: string; ten: string; tuan: string; lucThi: { id: number; ten: string }; dangDay: { id: number; ten: string }; theoDangDay: boolean }[];
   /** KHAN (N84): việc Khẩn cấp · việc con của việc tay đang khẩn (chữ nhỏ "việc chính khẩn", không vào lọc Khẩn cấp). */
   khan?: boolean; chaKhan?: boolean; /** KC-1b (N127): người xem bật / tắt được Khẩn việc theo luật (máy chủ `ganKhanDuoc`). */ khanDuoc?: boolean;
   /** VH-1 / VH-1b: việc Vận hành được giao — nhóm tự đặt (vạch trong mục "Việc được giao", V5) · hạng mục chính thống (N62, mục chứa dòng). */

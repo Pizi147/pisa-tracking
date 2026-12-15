@@ -28,7 +28,8 @@ import { quyenBoTro } from '../cases/boTro.ts';
 import { MINI_TEST_CHO_SQL, MINI_TEST_TOI_LUOT_SQL, boKetQuaChoMiniTest, henTyLe, nguoiGiuMiniTest, tyLeTongLo } from '../normal/cuoiKhoa.ts';
 import { dongPhoiHopTheoViec, nguoiGiuPhoiHop } from '../yThuc/phoiHop.ts';
 import { lopKyVong } from '../normal/kyVong.ts';
-import { nguoiGiuO, phanCongDangHieuLuc } from './scoreDebt.ts';
+import { luaChonCham, monNhomCham, nguoiGiuO, phanCongDangHieuLuc, type LuaChonCham } from './scoreDebt.ts';
+import { nguoiGiuNhom, quanLyDoiCham } from './doiNguoiCham.ts';
 import { NGUOI_DAY_NHOM, nguoiGiuKetQua, nguoiLucHan } from '../cases/giuKetQua.ts';
 import { caseDangGiu, giuMatVai } from '../cases/hanChuyenLop.ts';
 import { keHoachMocQuyChe } from '../cases/sosAuto.ts';
@@ -197,6 +198,8 @@ export type WorkItem = {
   tuGiao?: boolean;
   /** N154 PR2: người xem đổi được người phụ trách việc tính lúc đọc (`worklist/ghiDe.ts`) — web vẽ tên bấm được, mở hộp Đổi người. */
   doiNguoi?: { loai: string; khoa: string };
+  /** N225: việc chấm — nhóm bài (môn × tuần thi) người xem đổi được người chấm GV lúc thi ↔ GV đang dạy (`worklist/doiNguoiCham.ts`). Không có = tên là chữ trơn. */
+  doiCham?: DoiChamMon[];
   /** LPB-1 (N73 ⑤): việc có khung (Phụ trách · Hạn · Theo dõi · Việc con) — `/giao-viec/{loai}/{id}`; Bàn giao môn chưa có dòng → id null (`POST /giao-viec/ban_giao_mon/mo`). */
   khungViec?: { loai: LoaiKhung; id: number | null };
   /** VAI-1 XM-2 (mockup v29 V4): việc TVV về Lead TVV / Head vì em chưa có TVV / TVV đã nghỉ — web ghi "· chưa có TVV" / "· TVV đã nghỉ" + "Gán TVV cho em ›". */
@@ -775,8 +778,25 @@ export type BaiChuaCham = {
  * KHOÁ mỗi dòng kèm hậu tố người phụ trách (`|u…`) — để cùng một khoá dù nhìn từ Quản lý hay
  * từ chính giáo viên (nút Nhắc dựa vào khoá này để tìm lại đúng dòng).
  */
-export function gomBaiNhapDiem(p: Principal, today: string, ctCua: (classId: number | null | undefined) => string | null, dongs: BaiChuaCham[]): WorkItem[] {
+export type DoiChamMon = { kn: string; ten: string; tuan: string; lucThi: { id: number; ten: string }; dangDay: { id: number; ten: string }; theoDangDay: boolean };
+/** N225: nhóm bài của một dòng chấm mà người xem đổi được người chấm (người đang giữ nhóm, hoặc quản lý chi nhánh lớp). Chấm chéo / chưa thi / cùng người: không. */
+function doiChamCua(p: Principal, lcCua: (classId: number, skill: string, tuan: string) => LuaChonCham | null, classId: number, ct: string | null, list: readonly ScoreBucket[]): DoiChamMon[] | undefined {
+  const ql = quanLyDoiCham(p, bangLop().get(classId)?.branchId ?? null);
+  const mon = new Map<string, DoiChamMon>();
+  for (const b of list) {
+    if (!b.weekStart || laChamCheo(b.kind, b.skill)) continue;
+    const kn = monNhomCham(classId, b.skill), tuan = b.weekStart.slice(0, 10);
+    if (mon.has(`${kn}|${tuan}`)) continue;
+    const lc = lcCua(classId, b.skill, tuan);
+    if (!lc || !(ql || nguoiGiuNhom(lc).userId === p.userId)) continue;
+    mon.set(`${kn}|${tuan}`, { kn, ten: tenMon(ct, kn), tuan, lucThi: { id: lc.lucThi.userId, ten: lc.lucThi.ten }, dangDay: { id: lc.dangDay.userId, ten: lc.dangDay.ten }, theoDangDay: lc.theoDangDay });
+  }
+  return mon.size ? [...mon.values()] : undefined;
+}
+/** `kemDoiCham` (N225): gắn `doiCham` — Công việc + việc theo em; sổ việc đã xong / Theo dõi việc không cần (không đọc thêm). */
+export function gomBaiNhapDiem(p: Principal, today: string, ctCua: (classId: number | null | undefined) => string | null, dongs: BaiChuaCham[], kemDoiCham = false): WorkItem[] {
   const buckets = new Map<string, ScoreBucket>();
+  const lcCua = kemDoiCham ? luaChonCham([...new Set(dongs.map((d) => d.classId).filter((x): x is number => !!x))], today) : null;
   for (const d of dongs) {
     const testLabel = d.kind && d.kind !== 'mock'
       ? (ATTEMPT_KIND_SHORT[d.kind as AttemptKind] ?? 'Bài kiểm tra')
@@ -831,7 +851,9 @@ export function gomBaiNhapDiem(p: Principal, today: string, ctCua: (classId: num
      */
     const only = students.size === 1 ? [...students.entries()][0] : null;
     const where = only ? only[1] : (first.classCode ? `Lớp ${first.classCode}` : 'Bài kiểm tra');
+    const doiCham = lcCua && first.classId ? doiChamCua(p, lcCua, first.classId, ctCua(first.classId), list) : undefined;
     out.push({
+      ...(doiCham ? { doiCham } : {}),
       key: `score:${k}`,
       group: 'score', urgency: u,
       /*
@@ -877,7 +899,7 @@ export function viecNhapDiemCuaEm(p: Principal, studentId: number, today: string
         studentName: a.studentName, skill: c.skill, deadline: c.deadline, ownerId: p.userId, overdue: !!c.overdue, periodId: c.periodId ?? null, weekStart: c.weekStart ?? null });
     }
   }
-  return dongs.length ? gomBaiNhapDiem(p, today, (id) => (id ? bangLop().get(id)?.ct ?? null : null), dongs) : [];
+  return dongs.length ? gomBaiNhapDiem(p, today, (id) => (id ? bangLop().get(id)?.ct ?? null : null), dongs, true) : [];
 }
 
 /**
@@ -1105,7 +1127,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
 
   // ---------------------------------------------------------------- 1. nhập điểm
   const gomBaiChuaCham = (dongs: BaiChuaCham[]): WorkItem[] => gomBaiNhapDiem(p, today, ctCua, f.kemQuaHan30 ? dongs
-    : dongs.filter((d) => !(d.overdue && quaHan30(d.deadline, today) && d.classId && lopDayDu().get(d.classId)?.status !== 'active')));
+    : dongs.filter((d) => !(d.overdue && quaHan30(d.deadline, today) && d.classId && lopDayDu().get(d.classId)?.status !== 'active')), true);
 
   const minhDongs: BaiChuaCham[] = [];
   for (const a of attempts as any[]) {
@@ -2530,6 +2552,8 @@ export function viecCuaNguoi(p: Principal, nguoi: number, branchId?: number | nu
       owner: it.ownerId === x.userId ? x.fullName : it.owner,
       mine: false,
       lamThay: lt(it),
+      /* N225: việc dựng theo góc nhìn GV `x` — ô đổi người chấm theo NGƯỜI XEM (quản lý chi nhánh lớp; CX chỉ thấy tên, N52). 0 câu (`bangLop`). */
+      doiCham: it.doiCham && quanLyDoiCham(p, bangLop().get(it.classId)?.branchId ?? null) ? it.doiCham : undefined,
     }));
   const groupsByKey = new Map<string, any[]>();
   for (const it of items) (groupsByKey.get(it.group) ?? groupsByKey.set(it.group, []).get(it.group)!).push(it);

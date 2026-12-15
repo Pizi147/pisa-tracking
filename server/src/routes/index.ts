@@ -32,6 +32,7 @@ import * as giaoViecSvc from '../worklist/giaoViec.ts';
 import * as binhLuanSvc from '../worklist/binhLuan.ts';
 import { laXoaBanGiao, xoaBanGiao } from '../classes/xoaBanGiao.ts';
 import * as ghiDeSvc from '../worklist/ghiDe.ts';
+import * as doiNguoiChamSvc from '../worklist/doiNguoiCham.ts';
 import * as deNghiHanSvc from '../worklist/deNghiHan.ts';
 import * as tinhHinhSvc from '../yThuc/tinhHinh.ts';
 import * as traLaiSvc from '../yThuc/traLai.ts';
@@ -3142,6 +3143,11 @@ api.get('/ghi-de/:loai', requireAuth, wrap((req) => ghiDeSvc.xemHopGhiDe(princip
 api.post('/ghi-de/:loai', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return ghiDeSvc.doiGhiDe(principalOf(req), req.params.loai, (req.body ?? {}) as Record<string, unknown>);
+}));
+/* N225: đổi người chấm nhóm bài đã thi (lớp × môn × tuần thi) GV lúc thi ↔ GV đang dạy. { classId, kn, tuan, theoDangDay, nguoiGiu, hoanTac? } → lựa chọn mới. */
+api.post('/doi-nguoi-cham', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return doiNguoiChamSvc.doiNguoiCham(principalOf(req), (req.body ?? {}) as Record<string, unknown>);
 }));
 /* { han: YYYY-MM-DD | null, hanCu } — việc không hạn đặt hạn được (sửa N34 ②). */
 api.post('/giao-viec/:loai/:id/han', requireAuth, wrap((req) => {
