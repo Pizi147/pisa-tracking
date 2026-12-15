@@ -189,7 +189,7 @@ export function BangLs31({ dong, loc }: { dong: DongLs31[]; /** Lọc loại · 
       {/* Chia cột theo % (cột chữ đầu của `Bang` là cột co giãn, còn lại 240 px → lệch) · chữ xuống dòng, không "…" (PTA rà #2450). */}
       <div className="[&_col:nth-child(1)]:!w-[22%] [&_col:nth-child(2)]:!w-[28%] [&_col:nth-child(3)]:!w-[30%] [&_col:nth-child(4)]:!w-[20%] [&_table]:!min-w-0 [&_td]:!whitespace-normal [&_td]:[overflow-wrap:anywhere]">
       <Bang ten={t('Lịch sử vi phạm')} khung={false} khoa={(x) => x.key} hang={dong} lopHang={(x) => `${x.vua ? 'bg-[color:var(--accent-soft)]' : ''} ${x.cu !== undefined ? 'group' : ''}`}
-        rong={{ tieuDe: t('Chưa có vi phạm.') }}
+        rong={{ tieuDe: t('Chưa có vi phạm trong lịch sử.') }}  /* B1-15: bảng chỉ có vi phạm đã xong / vào lịch sử — vi phạm chờ xử lý ở khối trên */
         cot={[{ key: 'ngay', nhan: t('Ngày'), kieu: 'chu' }, { key: 'vp', nhan: t('Vi phạm'), kieu: 'chu' }, { key: 'xl', nhan: t('Đã xử lý'), kieu: 'chu' }, { key: 'ph', nhan: t('Trao đổi với PH'), kieu: 'chu' }]}
         oCua={(x, c) => { const o = oLs(x, c.key); return x.cu === undefined ? o : c.key === 'ngay' ? <span className="grid"><span className={MO}>{o}</span><span className="text-xs text-dim">{x.cu || t('Lớp cũ')}</span></span> : <span className={MO}>{o}</span>; }} />
       </div>
