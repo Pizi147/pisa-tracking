@@ -269,6 +269,21 @@ export type DemYeuCau = {
   choPhamVi?: number;
 };
 
+/**
+ * N210 · PR-05 (B1-01, B1-02): chi nhánh người này làm Head / GĐCN = vai `manager` có quyền duyệt. `null` = Head toàn hệ thống · `[]` = không làm Head ở đâu (QT thuần).
+ * Máy chủ (`cuaToi` của `/yeu-cau` và `/yeu-cau/dem`) và web (`phamViChoDuyet`) cùng gọi — một luật.
+ */
+export function cnLamHead(vai: readonly { role: string; branchId: number | null; duyet: boolean }[]): number[] | null {
+  const g = vai.filter((x) => x.role === 'manager' && x.duyet);
+  return g.some((x) => x.branchId === null) ? null : [...new Set(g.map((x) => x.branchId as number))];
+}
+/**
+ * PR-05 (B1-01, B1-02): phạm vi "Chờ duyệt" khi người xem CHƯA chọn chi nhánh (tab Công việc · Tổng quan) — cùng tham số cho danh sách `/yeu-cau` VÀ số `/yeu-cau/dem`,
+ * nên số trên tab = số thẻ liệt kê. Làm Head ≥ 1 chi nhánh → `cuaToi=1` (= chuông, N210). Head toàn hệ thống / QT thuần → '' (mọi chi nhánh trong quyền:
+ * QT thuần không có chuông "Chờ bạn duyệt", nhưng tab đếm đúng các thẻ đang liệt kê).
+ */
+export const phamViChoDuyet = (head: readonly number[] | null): '' | 'cuaToi=1' => (head?.length ? 'cuaToi=1' : '');
+
 export type ChipDem = { key: string; nhan: string; so: number; den: string; quaHan?: boolean };
 /**
  * PR-GVb (J5): hàng chip dải Chờ duyệt ở Tổng quan QL — từng phân loại phải quyết (> 0, thứ tự `PHAN_LOAI_CAN_QUYET`) · "Quá hạn". PR-NV (T8): không còn chip Nhắc việc — dải chỉ nói việc phải quyết.

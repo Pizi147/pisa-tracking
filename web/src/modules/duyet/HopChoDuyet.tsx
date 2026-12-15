@@ -52,13 +52,13 @@ export function useTheNhanManh(ds: TheYeuCauDto[] | undefined, theGoc?: number |
  * Dưới hàng lọc: danh sách khối em (V8-CV) · panel duyệt ở cột phải (`?the=`). Thẻ quá hạn đứng đầu (máy chủ xếp).
  * Duyệt hàng loạt (PR-GVb D01/Q-B): chỉ ở Chờ duyệt, cùng MỘT loại `hangLoat`, tối đa `TRAN_HANG_LOAT`; kết quả một câu.
  */
-export function HopChoDuyet({ branchId, khuLoc, gon, dau }: {
+export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
   /** AUDIT-UI B6: ô hàng lọc hết bề ngang dưới hàng tab của Công việc (không có → vẽ ngay trên danh sách). */
   khuLoc?: HTMLElement | null;
   /** Không còn dùng (v24 H1: duyệt mở TẠI DÒNG, không panel phải) — giữ để chỗ gọi cũ không đổi. */
   khuPanel?: HTMLElement | null;
-  /** SL1 (A7-01): chi nhánh của Công việc — số trên hàng lọc và thẻ cùng một phạm vi. `null` = mọi chi nhánh trong quyền. */
-  branchId: number | null;
+  /** PR-05 (B1-01): phạm vi (`usePhamViDuyet` / `phamViChoDuyet`) — '' mọi chi nhánh trong quyền · `branchId=n` · `cuaToi=1`; CÙNG tham số với số trên tab / ô Tổng quan. */
+  phamVi: string;
   /** PANEL TỔNG QUAN (chủ SP 25/11): CHÍNH danh sách này trong panel — chỉ thẻ đang chờ, không hàng lọc, không đọc / ghi bộ lọc trên địa chỉ trang; `dau` = thẻ mở sẵn. */
   gon?: boolean;
   dau?: number | null;
@@ -101,7 +101,7 @@ export function HopChoDuyet({ branchId, khuLoc, gon, dau }: {
   const qs = new URLSearchParams({ hop: 'cho-duyet' });
   if (phan !== 'tat-ca') qs.set('phanLoai', phan);
   if (xem !== 'cho') qs.set('xem', xem);
-  if (branchId) qs.set('branchId', String(branchId));
+  for (const [k, v] of new URLSearchParams(phamVi)) qs.set(k, v);
   if (lopId) qs.set('lop', String(lopId));
   if (quaHan) qs.set('quaHan', '1');
   /* DUYET-QL: dòng mở ra xin chip SOS + dòng điểm + số Lịch sử (PANEL-MC, +1 câu `latestAttempts`, Lịch sử đếm trong câu đọc thẻ). */

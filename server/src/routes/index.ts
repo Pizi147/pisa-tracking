@@ -3206,6 +3206,7 @@ api.get('/yeu-cau', requireAuth, wrap((req) => {
     phanLoai: (qStr(req, 'phanLoai') as any) ?? null, xem: xem === 'da-xu-ly' || xem === 'de-biet' ? xem : 'cho',
     studentId: qInt(req, 'studentId') ?? null, branchId: qInt(req, 'branchId') ?? null, classId: qInt(req, 'lop') ?? null,
     quaHan: qStr(req, 'quaHan') === '1', boiCanh: qStr(req, 'boiCanh') === '1',   // PANEL-MC: panel duyệt QL xin chip SOS + điểm + Lịch sử · n
+    cuaToi: qStr(req, 'cuaToi') === '1',   // PR-05 (B1-01): trang chưa chọn chi nhánh = chi nhánh mình làm Head (như chuông)
   });
 }));
 /* OV-15h1: `branchId` — "Chờ bạn duyệt" ở Công việc đếm theo chi nhánh đang lọc (badge menu không gửi: mọi chi nhánh). */

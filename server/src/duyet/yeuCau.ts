@@ -16,7 +16,7 @@ import { quetTheoMoc } from '../platform/mocHeThong.ts';
 import { GhiDao, HOAN_TAC_PHUT, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import {
   PERMISSIONS, LOAI_NGUOI_XIN_SUA, LOAI_YC_META, LY_DO_RUT, LY_DO_HET_HAN_BO, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, demHop, duongHoSoHocVien, hanDuyetMacDinh, laPhanLoai, laTuDuyet,
-  nhanHanhDongNhatKy, nhomCuaLoai, sapThe,
+  nhanHanhDongNhatKy, nhomCuaLoai, sapThe, cnLamHead,
   type DemYeuCau, type LoaiYcMeta, type LoaiYeuCau, type PhanLoai, type TheYeuCauDto, type VaiNguoiXin,
 } from '../../../shared/domain/index.ts';
 import { DINH_NGHIA_LOAI, dinhNghiaCua, type NguCanhThe, type YeuCauRow } from './loaiYeuCau.ts';
@@ -337,7 +337,7 @@ const tuNgay = (n: number) => `${addDays(demoToday(), -n)}T00:00:00.000Z`;
 const xepDaXuLy = (a: TheYeuCauDto, b: TheYeuCauDto) => ((b.xuLyLuc ?? '') < (a.xuLyLuc ?? '') ? -1 : 1);
 
 export function hopChoDuyet(p: Principal, f: {
-  phanLoai?: PhanLoai | null; xem?: 'cho' | 'de-biet' | 'da-xu-ly'; studentId?: number | null; branchId?: number | null; classId?: number | null;
+  phanLoai?: PhanLoai | null; xem?: 'cho' | 'de-biet' | 'da-xu-ly'; studentId?: number | null; branchId?: number | null; classId?: number | null; cuaToi?: boolean;
   /** PR-VAI-a (Q17): chỉ thẻ quá hạn — cùng điều kiện `quaHan` của `demHop`; chip vẫn đếm cả hộp (như lọc phân loại). */
   quaHan?: boolean;
   /** PANEL-MC: kèm chip SOS / dòng điểm / số Lịch sử (`ganBoiCanh`) — chỉ panel duyệt Công việc xin; Tổng quan, hồ sơ HV không trả thêm câu. */
@@ -359,7 +359,12 @@ export function hopChoDuyet(p: Principal, f: {
   if (f.studentId) rows = rows.filter((r) => r.hoc_vien_id === f.studentId);
   /* SL1 (A7-01, X-03): hộp theo chi nhánh của trang — thẻ đang chờ ở chi nhánh khác không giấu, chỉ đếm để hiện dòng "n thẻ ở chi nhánh khác". */
   let khacChiNhanh = 0;
-  if (f.branchId) {
+  /* PR-05 (B1-01, N210): `cuaToi` (trang chưa chọn chi nhánh) = chi nhánh mình làm Head — CÙNG luật `demYeuCau` (chuông, số tab); thẻ chi nhánh khác như `branchId`. */
+  const head = !f.branchId && f.cuaToi ? headCua(p) : null;
+  if (head) {
+    if (xem === 'cho' && !f.classId) khacChiNhanh = rows.filter((r) => !cuaHead(r, head) && nhomCuaLoai(r.loai) === 'can-quyet').length;
+    rows = rows.filter((r) => cuaHead(r, head) || (xem === 'da-xu-ly' && head.includes(r.chi_nhanh_id)));
+  } else if (f.branchId) {
     /* SL2: đang lọc một lớp → thẻ chi nhánh khác không thuộc lớp đó, không có gì để "Xem". */
     const cn = f.branchId;
     if (xem === 'cho' && !f.classId) khacChiNhanh = rows.filter((r) => !theOChiNhanh(r, cn) && nhomCuaLoai(r.loai) === 'can-quyet').length;
@@ -461,10 +466,8 @@ export function yeuCauCuaToi(p: Principal) {
  * N210 (chủ SP 11/12): chi nhánh người này là Head / GĐCN (grant `manager` — GĐCN mang `roleKey: 'manager'`); `null` = Head toàn hệ thống.
  * Quyền Quản trị toàn hệ thống KHÔNG tính: QT vẫn xem / duyệt chi nhánh khác ở trang, nhưng thẻ đó không là "Chờ bạn duyệt" của QT.
  */
-function cnLamHead(p: Principal): Set<number> | null {
-  const g = p.grants.filter((x) => x.roleKey === 'manager' && x.permissions.has(P_DUYET));
-  return g.some((x) => x.branchId === null) ? null : new Set(g.map((x) => x.branchId as number));
-}
+const headCua = (p: Principal) => cnLamHead(p.grants.map((x) => ({ role: x.roleKey, branchId: x.branchId, duyet: x.permissions.has(P_DUYET) })));
+const cuaHead = (r: DongThe, head: readonly number[]) => cnCuaThe(r).some((cn) => cn != null && head.includes(cn));
 
 export function demYeuCau(p: Principal, f: { branchId?: number | null; cuaToi?: boolean } = {}): DemYeuCau {
   const homNay = demoToday();
@@ -481,8 +484,8 @@ export function demYeuCau(p: Principal, f: { branchId?: number | null; cuaToi?: 
     else if (f.cuaToi) {
       /* N210: chuông / badge / ô Tổng quan "Chờ bạn duyệt" = chi nhánh mình là Head; `choPhamVi` giữ tổng trong quyền cho công tắc tải hộp (không câu thêm). */
       kq.choPhamVi = rows.filter((r) => nhomCuaLoai(r.loai) === 'can-quyet').length;
-      const head = cnLamHead(p);
-      if (head) rows = rows.filter((r) => cnCuaThe(r).some((cn) => cn != null && head.has(cn)));
+      const head = headCua(p);
+      if (head) rows = rows.filter((r) => cuaHead(r, head));
     }
     /* CÙNG hàm đếm với chip của hộp — badge, dải Tổng quan và chip "Tất cả" luôn một số. */
     const d = demHop(rows.map((r) => ({ loai: r.loai, phanLoai: metaCua(r.loai).phanLoai, hanDuyet: r.han_duyet })), homNay);

@@ -7,6 +7,7 @@ import { useSoViecCuaToi } from '../../lib/viecCuaToi.ts';
 import { useManHinh } from '../../ui/TheDong.tsx';
 import { BoLocDoan, Card, Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { BranchFilter, useChiNhanhMacDinh } from '../../ui/Filters.tsx';
+import { usePhamViDuyet } from '../../ui/chiNhanhMacDinh.ts';
 import { COT_VIEC, DaiNhom, DanhSachViec, tenBoEm } from './DanhSachViec.tsx';
 import { BangNhom, CapXem } from './BangNhom.tsx';
 import { IconKhan } from '../../ui/BieuTuong.tsx';
@@ -340,7 +341,10 @@ export function HoTroHocVienTab() {
   const khoaTim = `${tim}|${lopLoc ?? ''}|${nguoi}`;
   const [demTim, setDemTim] = useState<{ k: string; dem: Record<string, number> } | null>(null);
   const demDx = dangTim && coDaXong && demTim?.k === khoaTim ? demTim.dem : null;
-  const demDuyet = useApi<DemYeuCau>(session?.nav?.workApprove && !xemMotGv ? `/yeu-cau/dem${branchId ? `?branchId=${branchId}` : params.get('cn') === 'tat-ca' ? '' : '?cuaToi=1'}` : null, [branchId, xemMotGv]).data;
+  /* PR-05 (B1-01, B1-02): số tab Chờ duyệt và danh sách cùng MỘT phạm vi (`usePhamViDuyet`) — Head nhiều chi nhánh: `cuaToi=1`, cùng đường với chuông (App đã tải → 0 request thêm). */
+  const pvDuyet = usePhamViDuyet();
+  const urlDemDuyet = `/yeu-cau/dem${pvDuyet.qs ? `?${pvDuyet.qs}` : ''}`;
+  const demDuyet = useApi<DemYeuCau>(session?.nav?.workApprove && !xemMotGv ? urlDemDuyet : null, [urlDemDuyet, xemMotGv]).data;
   /* V8-CV: panel duyệt (`?the=`, mở từ tab Chờ bạn duyệt) đứng ở cột phải như panel việc — `HopChoDuyet` vẽ vào ô này. */
   const theId = session?.nav?.workApprove && !xemMotGv ? Number(params.get('the')) || null : null;
   const coVanHanh = (!!session?.nav?.workOps || !!session?.nav?.vanHanh) && !chiChamDiem;
@@ -940,7 +944,10 @@ export function HoTroHocVienTab() {
         muc={[{ key: 'tat-ca', nhan: hep ? t('Tất cả CN') : t('Tất cả chi nhánh'), so: demCn(null) },
           ...dsCn.map((b) => ({ key: String(b.id), nhan: b.name, so: demCn(b.id) }))]} />
     </span>
-  ) : !laGvThuong && branchCount > 1 ? <BranchFilter branchId={branchId} onBranch={(id) => setParam('cn', id ? String(id) : null)} /> : null;   /* N93: chỉ vai > 1 chi nhánh — không tải danh sách chi nhánh khi không cần */
+  ) : !laGvThuong && branchCount > 1 ? (tab === 'duyet'
+    /* PR-05 (B1-01): tab Chờ duyệt hiện đúng phạm vi đang đếm; chọn "Tất cả" = `cn=tat-ca` (bỏ `cn` thì về mặc định "chi nhánh mình làm Head"). */
+    ? <BranchFilter branchId={pvDuyet.branchId} onBranch={(id) => setParam('cn', id ? String(id) : 'tat-ca')} />
+    : <BranchFilter branchId={branchId} onBranch={(id) => setParam('cn', id ? String(id) : null)} />) : null;   /* N93: chỉ vai > 1 chi nhánh — không tải danh sách chi nhánh khi không cần */
   /* N142 (mockup v34 a2 · b1 · b4 · b5) → v35 L19: ô tìm + "Mọi lớp" — một bộ lọc cho đang làm + đã hoàn thành. */
   const elTim = coTim && (
     <label className={`cv-tim relative flex-[0_1_420px] max-sm:flex-1 ${gonLoc ? 'min-w-0' : 'min-w-[240px]'}`}>
@@ -1114,7 +1121,7 @@ export function HoTroHocVienTab() {
           {!error && loading && !data && <Card><Skeleton rows={8} /></Card>}
           {data && data.scopeEmpty && <Card><Empty title={t('Bạn chưa được cấp phạm vi nào')} /></Card>}
           {/* V8-CV → CV-TAB → AUDIT-UI B6: "Chờ bạn duyệt" là một tab VÀ là Hộp duyệt — hàng lọc (loại · Báo QL · Đã xử lý · Lớp) + thẻ chờ (bấm chữ dòng = panel duyệt bên phải). */}
-          {tab === 'duyet' && <HopChoDuyet branchId={branchId} khuPanel={khuDuyet} khuLoc={khuLocDuyet} />}
+          {tab === 'duyet' && <HopChoDuyet phamVi={pvDuyet.qs} khuPanel={khuDuyet} khuLoc={khuLocDuyet} />}
           {/* RA-LOI-0711i: tab đang hiện chính danh sách bài chấm chéo thì không ghi "không có việc" ngay trên danh sách đó. */}
           {chiCc && tab !== 'duyet' && !trongTab.some(laViecChamCheo) && <p className="m-0 mb-3 text-sm text-slate-400">{t('Bạn không có việc đang mở.')}</p>}
           {tab === 'theo-doi' && <DsTheoDoi chon={theo} onMo={(d) => boChuRoi(() => moTheo(d))} onCo={(d) => { setTheoDong(d); if (khoaTheo(d) !== theo) setParam('theo', khoaTheo(d)); }} onThieu={moTheoDoiThieu} nho={uid != null ? `u${uid}:theo-doi` : undefined} />}

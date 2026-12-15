@@ -17,8 +17,9 @@ import { HopChoDuyet } from '../duyet/HopChoDuyet.tsx';
 import type { WorkItem } from './WorkList.tsx';
 import { PhanTram, ChuaCoDl, kyChu, thamSoTq, type TongQuanV5Data } from './TongQuanV5.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
+import { useCnLamHead } from '../../ui/chiNhanhMacDinh.ts';
 import {
-  laViec, mucHan, ngay, tenMonNgan, tuanLich, loaiTq, maTranLop, nhanLoaiTq, nhomTheoGv, quaHanCuaGv, tabCuaViec, type CotLop, type HangLop, type KhoaChip, type TheYeuCauDto,
+  laViec, mucHan, ngay, phamViChoDuyet, tenMonNgan, tuanLich, loaiTq, maTranLop, nhanLoaiTq, nhomTheoGv, quaHanCuaGv, tabCuaViec, type CotLop, type HangLop, type KhoaChip, type TheYeuCauDto,
 } from '@shared/domain/index.ts';
 import { dich, donViHv, t } from '@shared/i18n/index.ts';
 import { lamTaiCho } from '../congViec/lamTaiCho.ts';
@@ -316,11 +317,11 @@ type Hop = { the: TheYeuCauDto[]; dem: Record<KhoaChip, number>; homNay: string 
  * Duyệt / Từ chối / Trả lời, cùng quyền) trong khung 720; thân cuộn, chân "Công việc · Chờ duyệt ›" cố định dưới thân (không che dòng cuối).
  * `n` = số của thẻ Tổng quan (một nguồn: `dem['tat-ca']` của hộp, cùng chi nhánh với trang).
  */
-function PanelDuyet({ n, branchId, dau, onDong }: { n: number | null; branchId: number | null; dau: number | null; onDong: () => void }) {
+function PanelDuyet({ n, phamVi, dau, onDong }: { n: number | null; phamVi: string; dau: number | null; onDong: () => void }) {
   return (
     <KhungPanel rong="viec" tieuDe={t('Chờ duyệt')} phu={n != null ? t('{n} yêu cầu', { n }) : undefined} onDong={onDong}
       chan={{ huy: null, chinh: <Link to="/cong-viec?nhom=duyet" className="btn min-h-[44px] sm:min-h-[36px]">{t('Công việc · Chờ duyệt')} ›</Link> }}>
-      <HopChoDuyet branchId={branchId} gon dau={dau} />
+      <HopChoDuyet phamVi={phamVi} gon dau={dau} />
     </KhungPanel>
   );
 }
@@ -344,8 +345,8 @@ function DongDuyet({ ds, onMo }: { ds: TheYeuCauDto[]; onMo: (y: TheYeuCauDto) =
 
 /* ───────────── Trang theo vai ───────────── */
 
-function useHop(branchId: number | null, co: boolean) {
-  return useApi<Hop>(co ? `/yeu-cau?hop=cho-duyet${branchId ? `&branchId=${branchId}` : ''}` : null, [branchId, co]);
+function useHop(phamVi: string, co: boolean) {
+  return useApi<Hop>(co ? `/yeu-cau?hop=cho-duyet${phamVi ? `&${phamVi}` : ''}` : null, [phamVi, co]);
 }
 
 /**
@@ -356,12 +357,13 @@ export function TongQuanHead({ d, congTac }: { d: TongQuanV5Data; congTac: React
   const { session } = useSession();
   const { homNay } = useNgayNghiepVu();
   const duyet = !!session?.nav?.workApprove;
-  /* MỘT SỐ "Chờ duyệt" (chủ SP 25/11: ô 12 ≠ panel 10): `dem` của khung App là mọi chi nhánh — Tổng quan một chi nhánh thì số đúng là `dem['tat-ca']` của CHÍNH
-     hộp theo chi nhánh trang (cùng hàm `demHop` với tab Công việc). `dem.cho` chỉ làm công tắc tải hộp: 0 toàn hệ thống thì 0 ở chi nhánh, khỏi GET. */
+  /* MỘT SỐ "Chờ duyệt" (chủ SP 25/11: ô 12 ≠ panel 10) = `dem['tat-ca']` của CHÍNH hộp (cùng hàm `demHop` với tab Công việc).
+     PR-05 (B1-01, N210): ô / khối / panel là "Chờ bạn duyệt" — phạm vi `phamViChoDuyet` (Head: chi nhánh mình làm Head = chuông = tab Công việc mặc định),
+     KHÔNG theo ô Chi nhánh của trang (Head hai chi nhánh từng thấy chuông 5 · Tổng quan 3). `dem` của khung App chỉ làm công tắc tải hộp: 0 thì khỏi GET. */
   const dem = useDemYeuCau();
-  /* N210: `dem.cho` của khung App chỉ là chi nhánh mình là Head — công tắc đọc `choPhamVi` (mọi chi nhánh trong quyền), QT xem chi nhánh khác vẫn tải hộp. */
-  const tongPhamVi = dem ? (dem.choPhamVi ?? dem.cho) : 0;
-  const hop = useHop(d.branchId, duyet && tongPhamVi > 0);
+  const pvDuyet = phamViChoDuyet(useCnLamHead());
+  const tongPhamVi = dem ? (pvDuyet ? dem.cho : dem.choPhamVi ?? dem.cho) : 0;
+  const hop = useHop(pvDuyet, duyet && tongPhamVi > 0);
   const choN = hop.data ? hop.data.dem['tat-ca'] : dem && !tongPhamVi ? 0 : null;
   const coKhoiDuyet = duyet && (choN ?? tongPhamVi) > 0;   // chưa có hộp: theo công tắc → khối hiện Skeleton, không nhảy bố cục
   const viec = { data: d.viec ? { dong: d.viec as Dong[] } : null };
@@ -413,7 +415,7 @@ export function TongQuanHead({ d, congTac }: { d: TongQuanV5Data; congTac: React
         </div>
       )}
       {panel && <PanelDsViec {...panel} onDong={() => setPanel(null)} />}
-      {duyetMo && hop.data && <PanelDuyet n={choN} branchId={d.branchId} dau={duyetMo.dau?.id ?? null} onDong={() => setDuyetMo(null)} />}
+      {duyetMo && hop.data && <PanelDuyet n={choN} phamVi={pvDuyet} dau={duyetMo.dau?.id ?? null} onDong={() => setDuyetMo(null)} />}
     </>
   );
 }

@@ -1,0 +1,79 @@
+/**
+ * PHÉP KIỂM PR-05 (rà toàn web 16/12 — `02-ke-hoach-sua.md` PR-05 "Chờ duyệt: một nguồn đếm").
+ *  RA05-1 demChoDuyetMotNguon: chuông (`demYeuCau cuaToi`) = danh sách (`hopChoDuyet cuaToi`) = chip — Head hai chi nhánh, QT kiêm Head một chi nhánh (B1-01)
+ *  RA05-2 qtThuanChoDuyet: QT thuần — chuông 0 (N210), tab = số thẻ liệt kê (B1-02); web dùng MỘT phạm vi cho số và danh sách
+ * Mọi thẻ thử là loại GIẢ đăng ký tạm, chạy trong giao dịch cuộn lại.
+ */
+export async function runPrRa05Tests(t: any) {
+  const { check, assert, conn, P } = t;
+  const yc: any = await import('../duyet/yeuCau.ts');
+  const { DINH_NGHIA_LOAI } = await import('../duyet/loaiYeuCau.ts');
+  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const dom: any = await import('../../../shared/domain/index.ts');
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  console.log('\nPR-05 · Chờ duyệt: một nguồn đếm');
+
+  const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
+  const doc = (f: string) => fs.readFileSync(path.join(REPO, f), 'utf8');
+  const eq = (a: unknown, b: unknown, m: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${m}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
+  const cn = (code: string) => (conn.prepare('SELECT id FROM branches WHERE code = ?').get(code) as any).id as number;
+  const MB = cn('MB'); const BC = cn('BC'); const CP = cn('CP');
+  const vaiCua = (p: any) => p.grants.map((g: any) => ({ role: g.roleKey, branchId: g.branchId, duyet: g.permissions.has('request.approve') }));
+  const them = (p: any, ...k: any[]) => ({ ...p, grants: [...p.grants, ...k.flatMap((q) => q.grants.filter((g: any) => g.roleKey === 'manager'))] });
+  const head2 = them(P.mbManager, P.bcManager);
+  const qtHeadCp = them(P.admin, P.cpManager);
+  const ids = (h: any) => h.the.map((x: any) => x.id).sort((a: number, b: number) => a - b);
+
+  const GIA = 'thu_ra05' as any;
+  (dom.LOAI_YC_META as any)[GIA] = { phanLoai: 'hoc-thuat', nhan: 'Thử PR-05', kieuNut: 'duyet-tu-choi', hanNgay: 5 };
+  DINH_NGHIA_LOAI.push({ loai: GIA, khiDuyet: () => {}, chet: { sql: 'y.doi_tuong_id < 0', lyDo: 'Đối tượng thử đã mất' },
+    moTa: () => ({ tieuDe: 'Thử PR-05', dong: [] }) } as any);
+  let seq = 950000;
+  const tao = (chiNhanhId: number) => yc.taoYeuCau(conn, { loai: GIA, doiTuongLoai: 'thu', doiTuongId: ++seq, chiNhanhId, nguoiXin: P.coreTeacher.userId, lyDo: 'Thử' });
+  const thu = (fn: () => void) => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); tao(MB); tao(MB); tao(BC); tao(CP); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+
+  try {
+    check('RA05-1 · demChoDuyetMotNguon: chuông = danh sách = chip (Head hai chi nhánh; QT kiêm Head CP) — cùng phạm vi "chi nhánh mình làm Head"', () => thu(() => {
+      for (const [ten, p, cnHead] of [['Head MB + BC', head2, [MB, BC]], ['QT + Head CP', qtHeadCp, [CP]]] as const) {
+        const dem = yc.demYeuCau(p, { cuaToi: true });
+        const hop = yc.hopChoDuyet(p, { cuaToi: true });
+        eq(dem.cho, hop.dem['tat-ca'], `${ten}: chuông = chip Tất cả`);
+        eq(dem.cho, hop.the.length, `${ten}: chuông = số thẻ liệt kê`);
+        eq(dem.chip, hop.dem, `${ten}: chip từng phân loại`);
+        const hop1 = cnHead.map((b) => ids(yc.hopChoDuyet(p, { branchId: b })));
+        eq(ids(hop), [...new Set(hop1.flat())].sort((a, b) => a - b), `${ten}: danh sách = hợp các chi nhánh mình làm Head`);
+        eq(dom.phamViChoDuyet(dom.cnLamHead(vaiCua(p))), 'cuaToi=1', `${ten}: web gửi cuaToi=1 cho cả số và danh sách`);
+      }
+      assert(yc.demYeuCau(head2, { cuaToi: true }).cho >= 3, 'Head MB + BC thấy ≥ 3 thẻ thử');
+      const qt = yc.hopChoDuyet(qtHeadCp, { cuaToi: true });
+      assert(qt.khacChiNhanh >= 3, `QT + Head CP: thẻ MB / BC đếm "ở chi nhánh khác", không lẫn vào danh sách (${qt.khacChiNhanh})`);
+      assert(yc.hopChoDuyet(qtHeadCp, { cuaToi: true, branchId: MB }).the.length === yc.hopChoDuyet(qtHeadCp, { branchId: MB }).the.length, 'có branchId thì theo chi nhánh trang');
+    }));
+
+    check('RA05-2 · qtThuanChoDuyet: QT thuần — chuông 0 (N210); tab Chờ duyệt = số thẻ liệt kê (mọi chi nhánh trong quyền); web một phạm vi cho số + danh sách', () => thu(() => {
+      eq(dom.cnLamHead(vaiCua(P.admin)), [], 'QT thuần không làm Head ở đâu');
+      eq(dom.phamViChoDuyet(dom.cnLamHead(vaiCua(P.admin))), '', 'QT thuần: tab không gửi cuaToi');
+      eq(dom.phamViChoDuyet(null), '', 'Head toàn hệ thống: mọi chi nhánh');
+      eq(yc.demYeuCau(P.admin, { cuaToi: true }).cho, 0, 'chuông QT thuần = 0');
+      const dem = yc.demYeuCau(P.admin, {});
+      const hop = yc.hopChoDuyet(P.admin, {});
+      eq([dem.cho, dem.cho], [hop.dem['tat-ca'], hop.the.length], 'tab = chip = số thẻ liệt kê');
+      assert(dem.cho >= 4, 'QT thuần thấy cả bốn thẻ thử');
+
+      const tab = doc('web/src/modules/congViec/HoTroHocVienTab.tsx');
+      assert(/const pvDuyet = usePhamViDuyet\(\)/.test(tab) && /`\/yeu-cau\/dem\$\{pvDuyet\.qs/.test(tab) && /<HopChoDuyet phamVi=\{pvDuyet\.qs\}/.test(tab),
+        'Công việc: số tab và danh sách cùng `pvDuyet.qs`');
+      assert(!/<HopChoDuyet branchId=/.test(tab), 'không còn danh sách theo chi nhánh mặc định của tab khác');
+      const tq = doc('web/src/modules/worklist/TongQuanVai.tsx');
+      assert(/const pvDuyet = phamViChoDuyet\(useCnLamHead\(\)\)/.test(tq) && /useHop\(pvDuyet/.test(tq) && /<PanelDuyet[^>]*phamVi=\{pvDuyet\}/.test(tq),
+        'Tổng quan: ô + panel Chờ duyệt cùng phạm vi chuông');
+      const chi = doc('web/src/ui/chiNhanhMacDinh.ts');
+      assert(/cnLamHead\(/.test(chi) && /phamViChoDuyet\(head\)/.test(chi), 'web dùng CHUNG luật `cnLamHead` / `phamViChoDuyet` với máy chủ');
+    }));
+  } finally {
+    DINH_NGHIA_LOAI.splice(DINH_NGHIA_LOAI.findIndex((x: any) => x.loai === GIA), 1);
+    delete (dom.LOAI_YC_META as any)[GIA];
+  }
+}
