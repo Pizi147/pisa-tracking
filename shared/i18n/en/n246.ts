@@ -3,7 +3,7 @@ import type { Dich } from '../en.ts';
 
 export const EN_N246 = {
   'Chờ GVCN quyết': 'Awaiting homeroom decision',
-  'Vi phạm chờ GVCN quyết ({n})': 'Violations awaiting homeroom decision ({n})',
+  'Ghi nhận / Xử lý vi phạm ({n})': 'Note / Handle violations ({n})',
   '{n} vi phạm chờ GVCN quyết': '{n} violations awaiting homeroom decision',
   'Vi phạm · {ten} ({n})': 'Violations · {ten} ({n})',
   'Vi phạm · chờ GVCN quyết': 'Violations · awaiting homeroom decision',

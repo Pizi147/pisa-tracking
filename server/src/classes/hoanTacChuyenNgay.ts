@@ -51,6 +51,8 @@ export function dongDaoChuyenNgay(sidVao: number | readonly number[], lopIds: re
     { bang: 'case_milestones', dk: caseEm, args: sids, k: 'them' },
     { bang: 'sos_case_history', dk: caseEm, args: sids, k: 'them' },
     { bang: 'case_signals', dk: `student_id ${em}`, args: sids, k: 'ca' },
+    /* N246: chuyển lớp chốt lại hạn vi phạm chờ GVCN quyết theo mốc lớp mới (`chotHanXuLy` ghiDe) — Hoàn tác trả hạn cũ. */
+    { bang: 'violations', dk: `student_id ${em}`, args: sids, k: 'sua' },
     /* B-1 (N24 ③): Lộ trình mới / Cuối khoá đóng việc Phối hợp SOS chờ (`dongPhoiHopLoTrinh`) — Hoàn tác trả việc về như cũ. */
     { bang: 'sos_coordination_actions', dk: `student_id ${em}`, args: sids, k: 'ca' },
     /* BAOPH-0 (rà #2233 P1-3): việc TVV đóng / sinh theo nguồn ở trên — chụp cùng (+ người theo dõi việc mới) để Hoàn tác không để việc mồ côi. */

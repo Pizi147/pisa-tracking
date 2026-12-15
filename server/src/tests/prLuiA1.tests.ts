@@ -52,7 +52,7 @@ export async function runPrLuiA1Tests(t: YThucTestKit) {
   const gvbm = P.w1Teacher; const gvcn = P.coreTeacher;
   const dongChung = { category: 'homework', skill: 'reading', ten: 'Không nộp BTVN Reading' };
 
-  await checkAsync('LUIa1-4 · ghi MỘT vi phạm cho 3 HV: 3 dòng, mô tả riêng HV 2, mỗi HV một nhật ký, GVCN một chuông mỗi HV', () => thu(() => {
+  await checkAsync('LUIa1-4 · ghi MỘT vi phạm cho 3 HV: 3 dòng, mô tả riêng HV 2, mỗi HV một nhật ký; N246 luật 5: không tin "Vi phạm mới" — mỗi HV một việc Vi phạm của GVCN', () => thu(async () => {
     const [a, b, c] = emLop('MB FT 101', 3);
     const r = viol.recordViolations(gvbm, { studentIds: [a, b, c], lines: [dongChung], moTaRieng: { [b]: 'Nộp nửa bài' }, idempotencyKey: 'luia1-4-khoa' });
     assert(r.loi.length === 0 && r.ok.length === 3, JSON.stringify(r));
@@ -62,9 +62,14 @@ export async function runPrLuiA1Tests(t: YThucTestKit) {
     for (const sid of [a, b, c]) {
       const vid = r.ok.find((o: any) => o.studentId === sid).ids[0];
       assert(hang("SELECT 1 FROM audit_logs WHERE action = 'violation.record' AND entity_id = ?", vid).length === 1, 'nhật ký HV ' + sid);
-      const chuong = hang('SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key = ?', gvcn.userId, `yt-moi:${vid}`);   // LG-11: một tin mỗi vi phạm
-      assert(chuong.length === 1, `chuông GVCN HV ${sid}: ${chuong.length}`);
+      const chuong = hang('SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key = ?', gvcn.userId, `yt-moi:${vid}`);   // N246 luật 5: việc thay tin
+      assert(chuong.length === 0, `chuông GVCN HV ${sid}: ${chuong.length}`);
     }
+    const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+    const { trangThaiYThuc } = await import('../yThuc/trangThai.ts');
+    xoaNho();
+    const tt = trangThaiYThuc([a, b, c]);
+    assert([a, b, c].every((sid) => tt.get(sid)!.conViecXuLy && tt.get(sid)!.soMoi === 1), 'mỗi HV một việc Vi phạm (chờ GVCN quyết)');
   }));
 
   await checkAsync('LUIa1-5 · một HV nhiều dòng; nhiều HV + nhiều dòng, > 10 dòng, > 8 HV đều 400', () => thu(() => {

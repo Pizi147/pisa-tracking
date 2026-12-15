@@ -1217,11 +1217,11 @@ export const TRAN: Record<string, number> = {
   'GVCN_THUONG /lenh-chuyen/ban-giao?lop=6': 18,
   /* PR-YT4: tab Ý thức của HV — đo 29/09: QL/GVCN/GVBM 23, QT 20 → trần max(sau+10, ⌈sau×1,3⌉). */
   'QL /students/1/y-thuc': 27,
-  'QT /students/1/y-thuc': 24,
+  'QT /students/1/y-thuc': 27,   // N246: HV 1 có việc Vi phạm chờ GVCN quyết → người giữ việc (`nguoiGiuYThuc`, "Người xử lý" + nút của người giữ — RC03 a): QT đo 24 → 26, trần như vai khác
   'GVCN /students/1/y-thuc': 27,
   'GVBM /students/1/y-thuc': 27,
   'QL /students/1/y-thuc?pham-vi=tat-ca': 27,
-  'QT /students/1/y-thuc?pham-vi=tat-ca': 24,
+  'QT /students/1/y-thuc?pham-vi=tat-ca': 27,   // N246: như trên
   'GVCN /students/1/y-thuc?pham-vi=tat-ca': 27,
   'GVBM /students/1/y-thuc?pham-vi=tat-ca': 27,
   /* PR-CL (B2): + câu sĩ số (QL/QT), branchCode cùng câu lớp — đo 08/10 QL 14 / QT 13 / GVCN 13; min(trần cũ, max(đo+10, ⌈đo×1,3⌉)) = trần cũ. */

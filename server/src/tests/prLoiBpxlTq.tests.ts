@@ -34,15 +34,17 @@ export async function runPrLoiBpxlTqTests(t: any) {
     const { tx, db } = dbMod;
     const gd = nguoi('branch_director', 'MB');
     const qh = () => d.quaHanCuaGv(myWork(loadPrincipal(gd), { branchId: mb, nguoi: 'tat-ca', tachCuaToi: true }).dong!);
-    const x = qh().find((r: any) => ['cham-diem', 'case-hoc-thuat'].includes(d.nhomCuaViec(r)));
+    /* N246: GV còn có việc Vi phạm quá hạn (vận hành, không học thuật) — Head kiêm GVCN thì việc vận hành của họ không ở "GV quá hạn"; luật này chỉ nói học thuật. */
+    const hocThuat = (r: any) => ['cham-diem', 'case-hoc-thuat'].includes(d.nhomCuaViec(r));
+    const x = qh().find(hocThuat);
     assert(x, 'bộ demo cần việc chấm / Case quá hạn của GV');
-    const truoc = qh().filter((r: any) => r.ownerId === x.ownerId).length;
+    const truoc = qh().filter((r: any) => r.ownerId === x.ownerId && hocThuat(r)).length;
     let sau = -1;
     try {
       tx(() => {
         db().prepare(`INSERT INTO user_roles (user_id, role_id, branch_id, status, created_at) VALUES (?, (SELECT id FROM roles WHERE key = 'manager'), ?, 'active', '2099-01-01T00:00:00.000Z')`).run(x.ownerId, mb);
         xoaNho();
-        sau = qh().filter((r: any) => r.ownerId === x.ownerId).length;
+        sau = qh().filter((r: any) => r.ownerId === x.ownerId && hocThuat(r)).length;
         throw new Error('tra-lai');
       });
     } catch (e: any) { if (e.message !== 'tra-lai') throw e; }

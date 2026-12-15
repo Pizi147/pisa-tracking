@@ -231,9 +231,9 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   const giuYt = em && !em.tamDung && em.gvcnId && (em.soBatBuoc > 0 || em.soMoi > 0 || em.daDuyet.length) ? nguoiGiuYThuc(new Map([[sid, em]]), today) : null;
   if (em && em.gvcnId && em.conViecXuLy) {
     const ke = nhanLoaiXuLy(em.keTiep.kind);
-    /* N246: chỉ vi phạm chờ GVCN quyết → "Vi phạm chờ GVCN quyết" (Chỉ ghi nhận hoặc Xử lý); có bắt buộc → chữ cũ. Hạn = min(bắt buộc, chờ quyết). */
+    /* N246: chỉ vi phạm chờ GVCN quyết → "Ghi nhận / Xử lý vi phạm" (động từ đầu như mọi việc đầu hồ sơ; nút cùng chữ); có bắt buộc → chữ cũ. Hạn = min(bắt buộc, chờ quyết). */
     const bb = em.soBatBuoc > 0;
-    ds.push({ key: `yt_xu_ly:${sid}`, loai: 'y-thuc', ...(bb ? kem('Xác nhận xử lý Ý thức · {ke}', { ke }) : kem('Vi phạm chờ GVCN quyết ({n})', { n: em.soMoi })),
+    ds.push({ key: `yt_xu_ly:${sid}`, loai: 'y-thuc', ...(bb ? kem('Xác nhận xử lý Ý thức · {ke}', { ke }) : kem('Ghi nhận / Xử lý vi phạm ({n})', { n: em.soMoi })),
       kyNang: null, caseId: null, paId: null,
       han: em.hanXl, tone: 'warn', nguoiId: giuYt?.get(`x:${sid}`) ?? em.gvcnId, nut: bb ? 'Xác nhận xử lý' : 'Ghi nhận / Xử lý', mo: { loai: 'tab', tab: 'y-thuc' } });
   }

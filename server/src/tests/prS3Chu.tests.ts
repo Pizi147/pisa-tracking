@@ -240,7 +240,7 @@ export async function runPrS3ChuTests(t: YThucTestKit) {
   check('S3 (6) · Tiêu đề thông báo theo mẫu "việc · HV · lớp" (dấu · , không còn "— tên")', () => {
     const yc = docNguon('server/src/duyet/yeuCau.ts');
     for (const mau of ['Yêu cầu ${meta.nhan}']   /* N206 Q5: tin "Chờ duyệt" / "Bổ sung" / "Quá hạn duyệt" đã bỏ */) assert(yc.includes(mau), mau);
-    assert(/Vi phạm mới · \$\{hv\.full_name\}/.test(docNguon('server/src/yThuc/xuLy.ts')), 'xuLy');
+    assert(/Nhắc nhở · \$\{hv\.full_name\}/.test(docNguon('server/src/yThuc/xuLy.ts')), 'xuLy');   // N246 luật 5: tin "Vi phạm mới" đã bỏ (việc thay tin) — còn tin Nhắc nhở cùng mẫu
     /* BAOPH-0 (N72 ⑤): tin "Trao đổi với PH về kết quả Test" cho GVCN đã bỏ (việc TVV) — tiêu đề việc TVV theo mẫu "Trao đổi với PH · {nguồn} · em". */
     assert(/Trao đổi với PH · \$\{nguon\} · \$\{r\.full_name\}/.test(docNguon('server/src/yThuc/baoPhTvv.ts')), 'baoPhTvv');
     assert(/Bị từ chối · Không cần theo dõi/.test(docNguon('server/src/cases/sosAuto.ts')), 'sosAuto');

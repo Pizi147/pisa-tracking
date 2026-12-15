@@ -189,11 +189,12 @@ export async function runPrOv7aTests(t: YThucTestKit) {
     assert(maLoi(() => xu.suaKhaiBac(gvbm, sid, { bac: 1, ghiChu: 'GVBM sửa khai bậc' })) === 403, 'GVBM 403');
   }));
 
-  await checkAsync('OV7a-2d → N158 · Ý thức: dấu "Đã xem" cũ (ghi_nhan_luc) không đổi trạng thái — vi phạm vẫn Mới; không còn Bỏ ghi nhận', () => thu(() => {
+  /* N246 (thay N158): `ghi_nhan_luc` = "Đã ghi nhận" — dấu "Đã xem" cũ cũng đọc là Đã ghi nhận; đường ghi duy nhất là "Chỉ ghi nhận" (+ Hoàn tác / Khôi phục). */
+  await checkAsync('OV7a-2d → N246 · Ý thức: dấu "Đã xem" cũ (ghi_nhan_luc) đọc là Đã ghi nhận; không còn Đã xem / Bỏ ghi nhận — chỉ "Chỉ ghi nhận"', () => thu(() => {
     const sid = moiEm(); const [v1] = nVp(sid, 1);
     conn.prepare('UPDATE violations SET ghi_nhan_luc = ?, ghi_nhan_boi = ? WHERE id = ?').run(TODAY, gvcn.userId, v1);
-    assert(trangThaiVp(sid, v1) === 'moi', 'dấu cũ không làm vi phạm rời cụm');
-    assert(!('boGhiNhan' in xu) && !('ghiNhan' in xu), 'không còn đường Đã xem / Bỏ ghi nhận');
+    assert(trangThaiVp(sid, v1) === 'da_ghi_nhan', `dấu cũ = Đã ghi nhận: ${trangThaiVp(sid, v1)}`);
+    assert(!('boGhiNhan' in xu) && !('ghiNhan' in xu) && typeof xu.chiGhiNhan === 'function', 'không còn đường Đã xem / Bỏ ghi nhận; có Chỉ ghi nhận');
   }));
 
   await checkAsync('OV7a-2e · Ý thức: đề xuất "Gửi QL" còn chờ — GVCN sửa ghi chú (thẻ + lần xử lý cùng đổi, đếm bằng chứng lại), Rút (thẻ đóng, không chuông, vi phạm về chưa xử lý); QL đã duyệt → 400', () => thu(() => {

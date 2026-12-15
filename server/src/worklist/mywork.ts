@@ -421,7 +421,8 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   /* ---------------------------------------------------- Ý thức (PR-YT4, V4-2…V4-5, K3-37) — người nhận = GVCN lớp đang học */
   yt_xu_ly: {
     label: 'Xử lý vi phạm',
-    get hint() { return chenHan('HV có 3 vi phạm trở lên trong tuần này + tuần trước — phải Xác nhận xử lý trong {han:xu_ly_vi_pham} (tính cả ngày ghi). Quá hạn thì Head được báo.'); },
+    /* N246: nhóm gồm cả vi phạm chờ GVCN quyết (Chỉ ghi nhận / Xử lý) — câu nói cả hai đường, luật 3 thì phải xử lý. */
+    get hint() { return chenHan('Vi phạm mới: GVCN Chỉ ghi nhận hoặc Xử lý trong {han:xu_ly_vi_pham} (tính cả ngày ghi). HV có 3 vi phạm trong tuần này + tuần trước — phải Xác nhận xử lý. Quá hạn thì Head được báo.'); },
   },
   /* PTA 30/11 (kiểm kê 2 L5, N72 ⑤): MỘT loại việc "TVV báo PH" cho mọi nguồn — tên loại không gắn "vi phạm"; nguồn ở tên từng việc ("Trao đổi với PH · {nguồn} · {HV}"). */
   bao_ph_yt: {
