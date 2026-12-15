@@ -142,6 +142,8 @@ export function thongBaoTrangThai(s: { status: string; archived_at: string | nul
  * Hộp đã nêu dòng "Huỷ quyết định…" thì gửi `huyLenh: true` (không hỏi lại); đường khác → hỏi một câu. Người không huỷ được quyết định → câu chỉ đường.
  */
 export function doiTrangThai(p: Principal, studentId: number, b: { status: 'active' | 'inactive' | 'finished'; date?: string; reason?: string; endKind?: any; huyLenh?: boolean; taoViec?: unknown }) {
+  /* K11-02: ngoài phạm vi → 403 TRƯỚC câu chặn quyết định (không lộ); cùng cổng hộp xem trước. Người đổi được (`quyenTrangThai`) không hỏi thêm. */
+  if (!quyenTrangThai(p, studentId)) require_(p, PERMISSIONS.STUDENT_VIEW, { studentId }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
   const l = b.status !== 'active' ? lenhChoCua(studentId) : null;
   const chan = l ? chanLenh(p, l) : null;
   if (chan) throw l && khoaLenhNguoiKhac(p, l) ? forbidden(chan) : badRequest(chan);   // kiểm TRƯỚC khi ghi, cùng câu với hộp xem trước

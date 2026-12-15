@@ -1470,6 +1470,8 @@ const EN_B_MAY = {
   'Số lượt MT không hợp lệ.': 'Invalid MT number.',
   'Lớp thường dùng bảng điểm riêng (số câu đúng / tổng số câu), không dùng bảng điểm Mock Test.': 'Normal classes use their own score sheet (correct / total), not the Mock Test sheet.',
   'Lớp đã kết thúc': 'Class finished',
+  'Lớp đã kết thúc — Mở lại lớp trước': 'Class finished — reopen the class first',
+  'Email đã có trong hệ thống': 'This email is already in use',
   'Số câu đúng phải là số nguyên.': 'Correct answers must be a whole number.',
   'Số câu đúng phải nằm trong khoảng 0–40.': 'Correct answers must be 0–40.',
   'Điểm tiêu chí phải nằm trong khoảng 0–9.': 'Criteria scores must be 0–9.',

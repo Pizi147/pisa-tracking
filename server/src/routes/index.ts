@@ -1,7 +1,7 @@
 import { Router, type Request } from 'express';
 import multer from 'multer';
 import { db, isInitialised, tx } from '../db.ts';
-import { cauHinhDay, cauHinhDich, laBanChinh } from '../moiTruong.ts';
+import { cauHinhDay, cauHinhDich, laBanChinh, moDuongDemo } from '../moiTruong.ts';
 import { dangKyDay, docDangKy, huyDay } from '../platform/dayTin.ts';
 import {
   ENTRY_SKILLS, THEO_DONG, ghepMucTieu, tenMonNgan, canNamGan, docBoLocXuatMt, kiemGhiRoKhac, laKhac, soSanhLop, chuanHoaMaLop, transferReasonText,
@@ -262,9 +262,12 @@ api.use((req, res, next) => {
  *   GET    /demo/session  — biết đã đăng nhập chưa, và ngày nghiệp vụ (`demoDate` = ngày thật ở bản chính)
  *   DELETE /demo/session  — đăng xuất
  * POST /demo/session là "Vào nhanh": đăng nhập bằng id KHÔNG cần mật khẩu — trên mạng là cửa sau, phải 404.
+ * K11-06: bản chép dữ liệu thật chạy ở máy cũng tắt như bản chính, trừ khi bật rõ (`moDuongDemo`: cờ VAO_NHANH=1 hoặc CSDL seed).
  */
+/** CSDL chưa khởi tạo (chưa có gì để lộ — web cần 503 "chạy seed") hoặc do `npm run seed` dựng (dấu `du_lieu_demo`). */
+const laDuLieuDemo = () => !isInitialised() || !!db().prepare("SELECT 1 FROM demo_config WHERE key = 'du_lieu_demo'").get();
 api.use('/demo', (req, res, next) => {
-  if (!laBanChinh()) return next();
+  if (moDuongDemo(laDuLieuDemo)) return next();
   const choQua = req.path === '/session' && (req.method === 'GET' || req.method === 'DELETE');
   if (choQua) return next();
   next(loi(404, 'Không tìm thấy endpoint.'));
@@ -3979,8 +3982,8 @@ api.get('/auth/branches', wrap(() => {
 /** Thông tin cần cho màn đăng nhập: đuôi email bắt buộc và tài khoản mặc định của bản demo. */
 api.get('/auth/info', wrap(() => ({
   emailSuffix: accountSvc.EMAIL_SUFFIX,
-  /* Bản chính: không bao giờ gửi mật khẩu mặc định ra ngoài. */
-  ...(laBanChinh() ? {} : { demoAdmin: { email: accountSvc.DEFAULT_ADMIN_EMAIL, password: accountSvc.DEFAULT_ADMIN_PASSWORD } }),
+  /* Bản chính + bản chép dữ liệu thật (K11-06): không bao giờ gửi mật khẩu mặc định ra ngoài. */
+  ...(moDuongDemo(laDuLieuDemo) ? { demoAdmin: { email: accountSvc.DEFAULT_ADMIN_EMAIL, password: accountSvc.DEFAULT_ADMIN_PASSWORD } } : {}),
   /* MH1: kỹ năng phụ trách được chỉ 5 ô L · R · W1 · W2 · S. */
   skills: [...ENTRY_SKILLS],
 })));
