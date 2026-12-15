@@ -268,7 +268,7 @@ function kiemLo(p: Principal, classId: number, input: DauVao) {
     return e && e !== String(x.s.email ?? '').trim().toLowerCase() ? [{ x, i, e }] : [];
   });
   const roiEmail = doiEmail.map((d) => d.x.s.id as number);
-  const dungEmail = emailDangDung(doiEmail.map((d) => d.e), roiEmail);
+  const dungEmail = emailDangDung(p, doiEmail.map((d) => d.e), roiEmail);
   const trongLo = new Map<string, string>();
   for (const { x, i, e } of doiEmail) {
     const em = dungEmail.get(e);

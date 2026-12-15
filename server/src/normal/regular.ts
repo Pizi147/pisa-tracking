@@ -1389,6 +1389,8 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
           const v = views.get(k)!;
           const row = rows.find((r: any) => r.skill === k);
           const scored = row?.raw_score !== null && row?.raw_score !== undefined;
+          /* K5-05: "-" chỉ là "đã dời" khi tuần môn đang giữ SAU tuần của dấu — dấu ở tuần muộn hơn là dấu cũ của lịch trước (dữ liệu trước khi đổi mốc đặt lại dấu), coi như không có. */
+          const dau: number | null = row?.no_show_period_id && !((periodStart.get(row.no_show_period_id) ?? '') > (v.weekStart ?? '')) ? row.no_show_period_id : null;
           /* N71 · Q2 (P1-3): GV cũ sửa được đúng ô mình giữ lúc thi. */
           const sua = (canEditSkill.get(k) ?? false) || (giuOCu(p, classId, k) && oCuaToi(p, classId, k, v.weekStart, today, false));
           return {
@@ -1400,7 +1402,7 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
             deadline: v.deadline, progress: v.progress, sitStatus: v.sitStatus,
             overdue: !scored && v.overdue && oConNoKhiDung(a.hv_archived, v.weekStart, a.hv_quay_lai),   // Lưu trữ (26/11): em Lưu trữ / ô trước tuần quay lại không quá hạn
             /** C08: ô mang dấu "-" — môn đã tự dời khỏi tuần `movedFrom`. Dấu "-" không phải điểm 0. */
-            noShow: !!row?.no_show_period_id,
+            noShow: !!dau,
             /** OV-11a (Q1): "-" ở tuần thi đã qua ≥ 2 tuần — Không dự thi, không dời, không nợ (`regularSkillViews` đã bỏ khỏi việc). */
             khongDuThi: !scored && !!row?.no_show_cu && row.no_show_period_id === v.periodId,
             /** LG-9: môn GV đã Huỷ tay (⋯ › Huỷ môn) — web hiện "Khôi phục" một bấm. Cờ từ dòng lịch đã đọc, không thêm câu. */
@@ -1411,11 +1413,11 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
             nhanXet: (row?.comment ?? null) as string | null,
             /** HSL-MAY-CHU: người nhập điểm môn này (null = chưa có điểm). */
             nguoiNhap: (scored ? row?.entered_by_name ?? null : null) as string | null,
-            movedFrom: row?.no_show_period_id ? periodCode.get(row.no_show_period_id) ?? null : null,
+            movedFrom: dau ? periodCode.get(dau) ?? null : null,
             /** Thứ Hai của tuần `movedFrom` — để lưới viết "trả lịch về W3 SEP" bằng `tuanLich`. */
-            movedFromStart: row?.no_show_period_id ? periodStart.get(row.no_show_period_id) ?? null : null,
+            movedFromStart: dau ? periodStart.get(dau) ?? null : null,
             /** PR-BV: người xem gỡ được dấu "-" (QL, GV chấm môn, GVCN — mọi lúc từ OV-13h). */
-            goDau: !huy && !!row?.no_show_period_id && duocGoDau(p, { classId, skill: k, today, duocNhap: sua }) === null,
+            goDau: !huy && !!dau && duocGoDau(p, { classId, skill: k, today, duocNhap: sua }) === null,
             /** Người đang xem có nhập được điểm / ghi được "-" ở ô này không (phân công hoặc nhập bù). */
             /* NHAP-DIEM-a (thay T19): chưa tới tuần / đã huỷ không khoá ô — lưu thì máy tự dời về tuần này / bỏ huỷ. */
             canEdit: !huy && sua,

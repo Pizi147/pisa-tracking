@@ -15,7 +15,7 @@ import { activeRouteCodes } from '../platform/sysconfig.ts';
 import { HttpError, addDays, badRequest, conflict, forbidden, isIsoDate, kiemKieuO, normalizeName, notFound, nowIso, padCode, loi as loiHttp } from '../util.ts';
 import { xoaHocVien } from '../students/xoaHocVien.ts';
 import { HOAN_TAC_PHUT } from '../platform/ghiDao.ts';
-import { can, require_, type Principal } from '../permissions.ts';
+import { can, napTruocPhamVi, require_, type Principal } from '../permissions.ts';
 import { writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { ensurePeriods, mondayOf, periodById } from '../platform/week.ts';
 import { taoMtMacDinhLo } from '../fasttrack/mtMacDinh.ts';
@@ -240,6 +240,8 @@ export function previewIntake(
       canPlanWeeks: false, programme: cls.programme_code ?? null, ratio: false, classCode: cls.code,
     };
   }
+  /* K4-10 (RKC-4b): lớp đã kết thúc → Mở lại lớp trước (web hỏi "Mở lại lớp để thêm học viên?"). `commitIntake` đi qua đây nên cũng chặn. */
+  if (cls.status === 'finished') throw conflict('Lớp đã kết thúc — Mở lại lớp trước');
 
   /* Chương trình quyết định bộ cột: Fast Track có band đầu vào từng kỹ năng, Normal không. */
   const ratio = laLopThuong(cls.programme_code ?? null);
@@ -280,9 +282,12 @@ export function previewIntake(
       cungTen.get(d.normalized_name)!.push(d);
     }
   });
+  /* K4-01 (P0, rà 16/12): gợi ý trùng chỉ nêu em người nhập XEM được (`STUDENT_VIEW`, cùng cổng hồ sơ HV) — em ngoài phạm vi không lộ tên / email. */
+  napTruocPhamVi([...cungTen.values()].flat().map((d) => d.id));
+  for (const [k, ds] of cungTen) cungTen.set(k, ds.filter((d) => can(p, PERMISSIONS.STUDENT_VIEW, { studentId: d.id })));
 
   /* OV-13f (Q8): email không trùng — với em đã có (một câu cho cả lô) và với dòng TRƯỚC trong cùng lô (dòng đầu giữ, dòng sau báo lỗi). */
-  const dungEmail = emailDangDung(input.rows.map((r) => docEmail(r.email).email ?? ''));
+  const dungEmail = emailDangDung(p, input.rows.map((r) => docEmail(r.email).email ?? ''));
   const emailTrongLo = new Map<string, { row: number; ten: string }>();
 
   const rows = input.rows.map((r, i) => {
@@ -607,7 +612,7 @@ export function commitIntake(
       ok.push(r);
     }
     /* OV-13f: kiểm lại email trong giao dịch (đã giữ khoá ghi) — hai lô lưu cùng lúc cùng email thì lô sau bị chặn đúng dòng. */
-    const dungLai = emailDangDung(ok.map((r) => r.email ?? ''));
+    const dungLai = emailDangDung(p, ok.map((r) => r.email ?? ''));
     for (let i = ok.length - 1; i >= 0; i -= 1) {
       const em = ok[i].email ? dungLai.get(ok[i].email!) : undefined;
       if (em) { failed.push({ row: ok[i].row, field: 'email', message: cauEmailTrung(em), muc: 'loi' }); skipped += 1; ok.splice(i, 1); }

@@ -17,7 +17,8 @@ import { taoMtMacDinh } from './mtMacDinh.ts';
 import { activeRouteCodes } from '../platform/sysconfig.ts';
 import { ghiBanChup } from '../loTrinh/banChup.ts';
 import { dauVaoLoTrinhMoi } from '../classes/luatLoTrinh.ts';
-import { apDoiLoTrinh } from './doiLoTrinh.ts';
+import { apDoiLoTrinh, dongDaoDoiLoTrinh } from './doiLoTrinh.ts';
+import { chayCoChup, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { duocDoiLoTrinh, duocDoiMon } from './monDangKy.ts';
 import { programmeByCode } from '../normal/regular.ts';
 import { duocGiao, ghiNguoiLam, truongDaLam } from '../worklist/khungViec.ts';
@@ -241,7 +242,14 @@ export function docDuKienThi(c: any, v: unknown): string | null {
   const t = docNgayNhap(v, demoToday(), { choThang: true });
   const ngoai = t.iso && t.iso !== (c.exam_date ?? c.exam_month) ? docNgayNhap(t.iso, demoToday(), { choThang: true, ...canNamGan(demoToday()) }).loi : null;
   if (t.loi || ngoai) throw loiHttp(400, 'Dự kiến thi: {x}', { x: t.loi ?? ngoai });
+  if (t.iso && t.iso !== (c.exam_date ?? c.exam_month)) kiemNgayThiSauBatDau(c, t.iso);
   return t.iso;
+}
+
+/** PR-06 (B2-09): MỘT luật cho Chốt ngày thi (hồ sơ / Lịch thi) và KQ thi thật — ngày (hoặc tháng) thi không trước ngày (tháng) bắt đầu lộ trình. */
+export function kiemNgayThiSauBatDau(c: { started_at?: string | null }, ngayThi: string): void {
+  const batDau = c.started_at ? String(c.started_at).slice(0, ngayThi.length) : null;
+  if (batDau && ngayThi < batDau) throw badRequest('Ngày thi không được trước ngày bắt đầu lộ trình.');
 }
 
 /** Điểm xuất phát gõ tay → số 0–9; trống / sai → 400. Chung cho `setBaseline` và PR-SL. */
@@ -269,6 +277,44 @@ function truongThieuLoTrinh(sid: number, cycleId: number, daLam: readonly string
   /* Rà #2280 vòng 3: trường còn thiếu (luật thieuHoSoEm) + trường CHÍNH người này vừa bổ sung (dòng việc còn mở). */
   const k = new Set([...thieuHoSoEm(r).map((m: any) => m.key), ...daLam.filter((x) => x === 'start_week' || (x === 'target' && r.is_fast_track))]);
   return [...(k.has('start_week') ? ['startWeek', 'startPeriodId'] : []), ...(k.has('target') ? ['targetScore', 'lyDo'] : [])];
+}
+
+/**
+ * B5-07 (memory "Không khoá cứng"): đổi Tuần bắt đầu (dời cả MT) có Hoàn tác — chụp `ghi_dao` cùng giao dịch như đổi lộ trình (`dongDaoDoiLoTrinh`).
+ * Chỉ PATCH /cycles/:id (panel) — lần lưu không gửi Tuần bắt đầu đi thẳng `updateCycle` (không tốn thêm câu); Sửa cả lớp gọi `updateCycle`. Trả `dao` khi có dòng đổi.
+ */
+const LOAI_DAO_TUAN = 'lo_trinh.tuan';
+export function updateCycleCoHoanTac(p: Principal, cycleId: number, patch: any): any {
+  if (patch?.startWeek === undefined && patch?.startPeriodId === undefined) return updateCycle(p, cycleId, patch);
+  const c = cycleById(cycleId);
+  if (!c) throw notFound('Không tìm thấy lộ trình');
+  const conn = db();
+  return tx(() => {
+    const { kq, g } = chayCoChup(conn, dongDaoDoiLoTrinh(cycleId, c.student_id), () => updateCycle(p, cycleId, patch));
+    return g.rong ? kq : { ...kq, dao: luuGhiDao(conn, { loai: LOAI_DAO_TUAN, bang: 'learning_cycles', id: cycleId, nguoi: p.userId, ghi: g }) };
+  });
+}
+
+/** Quyền sửa Tuần bắt đầu — cùng luật `updateCycle` (Sửa HV · TVV chi nhánh em `duocDoiMon` · người được giao Bổ sung hồ sơ). */
+const duocSuaTuanBatDau = (p: Principal, c: any) => coQuyen(p, PERMISSIONS.STUDENT_EDIT, { studentId: c.student_id })
+  || (coQuyen(p, PERMISSIONS.STUDENT_EDIT_INFO, { studentId: c.student_id }) && duocDoiMon(p, { studentId: c.student_id }))
+  || truongGiaoLoTrinh(p, c).includes('startWeek');
+
+/** POST /cycles/:id/tuan-bat-dau/hoan-tac { dao } — đảo lần đổi Tuần bắt đầu (mọi dòng còn y như sau lúc đổi, không thì 409 nói rõ). */
+export function hoanTacTuanBatDau(p: Principal, cycleId: number, daoId: unknown): { ok: true } {
+  const c = cycleById(cycleId);
+  if (!c) throw notFound('Không tìm thấy lộ trình');
+  if (!duocSuaTuanBatDau(p, c)) throw forbidden(CHI_SUA_THONG_TIN);
+  const conn = db();
+  return tx(() => {
+    const g = conn.prepare(`SELECT * FROM ghi_dao WHERE id = ? AND loai = ? AND bang = 'learning_cycles' AND doi_tuong_id = ?`)
+      .get(Number(daoId), LOAI_DAO_TUAN, cycleId) as BanGhiDao | undefined;
+    if (!g) throw notFound('Không còn bản ghi để hoàn tác.');
+    daoLai(conn, g, p.userId);
+    writeAudit({ actorUserId: p.userId, action: 'cycle.update', entityType: 'learning_cycle', entityId: cycleId,
+      before: { start_period_id: c.start_period_id }, after: { start_period_id: cycleById(cycleId)?.start_period_id ?? null, _hoan: true } });
+    return { ok: true as const };
+  });
 }
 
 export function updateCycle(p: Principal, cycleId: number, patch: any) {

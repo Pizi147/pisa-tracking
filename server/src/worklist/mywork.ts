@@ -1,6 +1,6 @@
 import { boLeadTvv, cnLuatChon, coBoChonNguoi, nguoiChonDuoc, nhinNhuQl, phamViXemViec } from './xemViec.ts';
 import { t } from '../../../shared/i18n/index.ts';
-import { ENTRY_SKILLS, HAN_HANG, chenHan, hanKqPaHieuLuc, hanTai, quaHan30, HAN_KHAI_BAC_NGAY, KHOA_QUA_HAN_CHUNG, hanTheoNgay } from '../../../shared/domain/index.ts';
+import { ENTRY_SKILLS, HAN_HANG, chenHan, hanKqPaHieuLuc, hanTai, quaHan30, anQuaHan30, HAN_KHAI_BAC_NGAY, KHOA_QUA_HAN_CHUNG, hanTheoNgay } from '../../../shared/domain/index.ts';
 import { coKhoa, coNho, nho } from '../platform/nguCanhRequest.ts';
 import { CHU_CON_LAM, COT_THIEU_GVCN, COT_THIEU_GV_MON, KHONG_CHU_SQL, caseChuaCoNguoi } from '../cases/owner.ts';
 import { DS_JSON, db, docNho, tx } from '../db.ts';
@@ -275,8 +275,7 @@ export type WorkGroupKey =
 
 /* Kết quả PA: hạn đã sang kỳ kế (`hanKqPaHieuLuc`) — PA bổ trợ miễn phí hạn cố định cũng không ẩn (việc biến thì không ai ghi Kết quả cuối). */
 /* N203 (chủ SP 10/12, THAY phần "không ẩn" của N90 + PR-B): mọi việc quá hạn > 30 ngày rời Công việc — việc có dòng / Case thì hàm đêm ĐÓNG
-   (`worklist/dongQuaHan30.ts`), việc tính khi đọc thì ẩn ở đây. Chỉ còn Kết quả PA: không bao giờ quá 30 ngày (tự sang kỳ kế — `hanKqPaHieuLuc`). */
-const KHONG_AN_30: ReadonlySet<WorkGroupKey> = new Set<WorkGroupKey>(['ghi_ket_qua_pa']);
+   (`worklist/dongQuaHan30.ts`), việc tính khi đọc thì ẩn ở đây. Không ẩn: `KHONG_AN_30` (shared — Kết quả PA, Chọn bước tiếp, KQ thi thật: N237 ②). */
 
 /**
  * Mỗi nhóm có MỘT DÒNG nói rõ nhóm đó nghĩa là gì.
@@ -966,7 +965,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     const h = demoToday();
     for (let i = ds.length - 1; i >= 0; i--) {
       const it = ds[i];
-      if (it.group === 'score' || it.urgency !== 'overdue' || KHONG_AN_30.has(it.group) || !quaHan30(it.due, h)) continue;   // chấm: lọc từng bài (`gomBaiChuaCham`)
+      if (it.group === 'score' || it.urgency !== 'overdue' || !anQuaHan30(it.group, it.due, h)) continue;   // chấm: lọc từng bài (`gomBaiChuaCham`)
       ds.splice(i, 1);
     }
   };

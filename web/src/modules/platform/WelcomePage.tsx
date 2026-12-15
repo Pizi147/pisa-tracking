@@ -128,7 +128,9 @@ export default function WelcomePage() {
   const [mode, setMode] = useState<'login' | 'register' | 'demo'>('login');
 
   const serverDown = accounts.error?.status === 500 || accounts.error?.status === 502;
-  const noData = !accounts.loading && (accounts.error || (accounts.data && accounts.data.length === 0));
+  /* K11-06: 404 = máy chủ tắt đường demo (bản chép dữ liệu thật, không cờ VAO_NHANH) — vẫn đăng nhập bằng mật khẩu, chỉ ẩn Vào nhanh. */
+  const demoTat = LA_BAN_CHINH || accounts.error?.status === 404;
+  const noData = !accounts.loading && ((accounts.error && !demoTat) || (accounts.data && accounts.data.length === 0));
 
   return (
     <div className="min-h-full flex items-start justify-center p-6">
@@ -155,12 +157,12 @@ export default function WelcomePage() {
             <div className="flex flex-wrap gap-1 mt-4 mb-4 border-b pb-2" style={{ borderColor: 'var(--line)' }}>
               <Tab active={mode === 'login'} onClick={() => setMode('login')}>{t('Đăng nhập')}</Tab>
               <Tab active={mode === 'register'} onClick={() => setMode('register')}>{t('Đăng ký')}</Tab>
-              {!LA_BAN_CHINH && <Tab active={mode === 'demo'} onClick={() => setMode('demo')}>{t('Vào nhanh bằng tài khoản demo')}</Tab>}
+              {!demoTat && <Tab active={mode === 'demo'} onClick={() => setMode('demo')}>{t('Vào nhanh bằng tài khoản demo')}</Tab>}
             </div>
 
             {mode === 'login' && <LoginForm info={info.data ?? null} />}
             {mode === 'register' && <RegisterForm info={info.data ?? null} onDone={() => setMode('login')} />}
-            {!LA_BAN_CHINH && mode === 'demo' && <DemoAccounts accounts={accounts.data ?? []} loading={accounts.loading} />}
+            {!demoTat && mode === 'demo' && <DemoAccounts accounts={accounts.data ?? []} loading={accounts.loading} />}
           </>
         )}
       </div>

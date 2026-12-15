@@ -1156,7 +1156,7 @@ export function updateStudent(p: Principal, studentId: number, patch: any, email
   /* OV-13f (Q8): chỉ lần ĐỔI email bị kiểm trùng — em cũ đang trùng gửi lại đúng email cũ vẫn lưu được các ô khác. Kiểm lại trong giao dịch khi ghi. */
   const kiemEmail = () => {
     if (!patch.email || patch.email === String(s.email ?? '').trim().toLowerCase()) return;
-    const em = emailDangDung([patch.email], [studentId, ...emailRoiDi]).get(patch.email);
+    const em = emailDangDung(p, [patch.email], [studentId, ...emailRoiDi]).get(patch.email);
     if (em) throw badRequest(cauEmailTrung(em));
   };
   kiemEmail();
