@@ -21,6 +21,7 @@ import { trangThaiYThuc } from '../yThuc/trangThai.ts';
 import { nguoiNhanGoiY } from './luatLoTrinh.ts';
 import { mocNghiepVu } from '../duyet/yeuCau.ts';
 import { HOAN_TAC_PHUT } from '../platform/ghiDao.ts';
+import { LOAI_CHO_SQL } from '../cases/hanChuyenLop.ts';
 import { coTheRaLenh, phanCongO } from './quyenChuyenLop.ts';
 import { duocGiao, ghiNguoiLam, giaoChoNguoi, giaoCua, giaoKhung } from '../worklist/khungViec.ts';
 
@@ -204,10 +205,13 @@ export function tuDienTheoLo(nguon: { id: number; ct: string | null }, ds: { id:
   const sids = [...new Set(ds.map((l) => l.student_id))];
   const ketQua = ketQuaTheoLo(nguon, sids, giuStanding, giuDiem);
   const yt = trangThaiYThuc(sids);
-  const cases: { id: number; student_id: number; title: string | null; category: string | null; owner: string | null }[] = [];
+  const cases: { id: number; student_id: number; title: string | null; category: string | null; owner: string | null; nhan: string | null }[] = [];
   theoLo(sids, (lo, ph) => {
+    /* PR-08 (B3-05): N140 — Case đang giữ / chờ nhận đã có người nhận (`viec_han_lan.nguoi_moi`, vd GV mới của ô đổi) → gợi ý người đó, không phải chủ hiện tại. */
     cases.push(...conn.prepare(
-      `SELECT sc.id, sc.student_id, sc.title, sc.category, u.full_name AS owner FROM sos_cases sc LEFT JOIN users u ON u.id = sc.owner_user_id
+      `SELECT sc.id, sc.student_id, sc.title, sc.category, u.full_name AS owner,
+          (SELECT un.full_name FROM viec_han_lan h JOIN users un ON un.id = h.nguoi_moi WHERE h.viec_id = sc.id AND h.loai IN ${LOAI_CHO_SQL} LIMIT 1) AS nhan
+        FROM sos_cases sc LEFT JOIN users u ON u.id = sc.owner_user_id
         WHERE sc.status != 'done' AND sc.student_id IN (${ph}) ORDER BY sc.id`,
     ).all(...lo) as any[]);
   });
@@ -243,7 +247,7 @@ export function tuDienTheoLo(nguon: { id: number; ct: string | null }, ds: { id:
     out.set(l.id, {
       ketQua: ketQua.get(l.student_id) ?? 'Chưa có kết quả',
       caseMo: cases.filter((c) => c.student_id === l.student_id).map((c) => ({
-        id: c.id, ten: c.title ?? 'Case', nguoiNhan: goiY?.get(c.id)?.ten ?? c.owner ?? null,
+        id: c.id, ten: c.title ?? 'Case', nguoiNhan: goiY?.get(c.id)?.ten ?? c.nhan ?? c.owner ?? null,
       })),
       yThuc: `${bacTen} · ${cho > 0 ? `${cho} vi phạm chờ xử lý` : 'không có vi phạm chờ xử lý'}`,
       viecConDo: [...(n > 0 ? [`${n} bài chưa làm`] : []), ...(paDo.get(l.student_id) ?? [])].join(' · ') || 'Không có',

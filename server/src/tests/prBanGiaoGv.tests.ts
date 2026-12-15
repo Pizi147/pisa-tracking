@@ -235,6 +235,15 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
     assert(one(`SELECT COUNT(*) n FROM audit_logs WHERE action = 'ban_giao_gv.go_chen'`).n >= 1, 'có nhật ký');
   }));
 
+  check('B3-05 · PR-08: phiếu Bàn giao đổi GV · Tự điền — Case của ô đổi gợi ý người nhận là GV MỚI (người nhận của dòng giữ), không phải chính GV cũ', () => thu(() => {
+    const cid = Number(conn.prepare(`INSERT INTO sos_cases (student_id, category, topic, owner_user_id, status, created_at, origin_kind) VALUES (?, 'listening', 'listening', ?, 'open', ?, 'teacher_report')`)
+      .run(emX[0], gA, NOW).lastInsertRowid);
+    luu(X, { listening: gB });
+    const v = viecCua(X)[0];
+    const caseMo = bg.phieuBanGiaoGv(loadPrincipal(gA), v.id).em.find((e: any) => e.studentId === emX[0]).tuDien.caseMo;
+    const tenB = one(`SELECT full_name FROM users WHERE id = ?`, gB).full_name;
+    assert(caseMo.find((c: any) => c.id === cid)?.nguoiNhan === tenB, JSON.stringify(caseMo));
+  }));
   check('B2 · xác nhận thiếu 1 HV → 400 "Còn 1 HV thiếu góp ý."; đủ → xong, B nhận đúng 1 thông báo, B đọc được, tự điền chụp', () => thu(() => {
     luu(X, { listening: gB });
     const v = viecCua(X)[0];
