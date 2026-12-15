@@ -567,7 +567,7 @@ export type LopLichTest = {
 };
 export type PhanCuaBan = {
   toi: { kyNang: string[]; con: number } | null;
-  khac: { kyNang: string[]; con: number; quaHanNgay: number | null } | null;
+  khac: { kyNang: string[]; con: number; quaHanNgay: number | null; chamCheo?: true } | null;
 };
 /**
  * Dải số (UI-LICH-TUAN): đã chấm x/y + còn phải chấm của tuần đang xem (khối 3) · quá hạn chấm (khối 1).
@@ -832,7 +832,11 @@ function hangLopTuan(
       tongCuaToi: _tongToi,
       phan: phanRieng ? {
         toi: _toiKn.size ? { kyNang: gopW(_toiKn), con: l.conBaiCuaToi } : null,
-        khac: _khacCon ? { kyNang: gopW(_khacKn), con: _khacCon, quaHanNgay: _khacTre } : null,
+        /* K5-11 (T18): còn lại chỉ S Mock chấm chéo chưa ai nhập + người xem là GV Speaking lớp → chữ "GV chấm chéo", không "Chờ GV khác". */
+        khac: _khacCon ? {
+          kyNang: gopW(_khacKn), con: _khacCon, quaHanNgay: _khacTre,
+          ...(_conKhac.every((o) => laChamCheo(o.kind, o.kn)) && monCuaToi(l.classId, 'speaking') ? { chamCheo: true } : {}),
+        } : null,
       } : null,
       dotLabel: _dot.join(', '),
       soHv: _hv.size,
