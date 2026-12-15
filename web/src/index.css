@@ -3468,10 +3468,6 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
   }
 }
 
-/* N55 (chủ SP 19/11): tên học viên KHÔNG BAO GIỜ bị cắt "…" — hết chỗ thì xuống dòng ở chỗ cách. Ngoài @layer để thắng `truncate` /
-   `whitespace-nowrap` / `line-clamp` và luật cắt chung của ô bảng (`.bang td[data-kieu="ten"]`). Phép kiểm nguồn: `scripts/kiem-ten-hv.mjs`. */
-.ten-hv { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; -webkit-line-clamp: none; }
-
 /* N244 (mockup v43, chủ SP duyệt): HÀNG ẢNH dưới ô chữ + XEM TO phủ trang — `web/src/ui/HangAnh.tsx`. */
 @layer components {
 /* ---------- hàng ảnh ---------- */
@@ -3571,3 +3567,7 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
 .xem-to-giua.phong-to { overflow: auto; place-items: start center; }
 .xem-to-giua.phong-to img { max-width: none; max-height: none; cursor: zoom-out; }
 }
+
+/* N55 (chủ SP 19/11): tên học viên KHÔNG BAO GIỜ bị cắt "…" — hết chỗ thì xuống dòng ở chỗ cách. Ngoài @layer để thắng `truncate` /
+   `whitespace-nowrap` / `line-clamp` và luật cắt chung của ô bảng (`.bang td[data-kieu="ten"]`). Phép kiểm nguồn: `scripts/kiem-ten-hv.mjs`. */
+.ten-hv { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; -webkit-line-clamp: none; }
