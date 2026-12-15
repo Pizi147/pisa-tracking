@@ -39,7 +39,7 @@ Chủ SP duyệt kế hoạch: "Còn lại ok, sửa đi và nâng cấp đi".
 | A12 bảng dùng lại bản đã tải `useApi.ts` · A16 đếm request trùng không StrictMode (kèm bấm thử bản build ở máy) | PR-21 |
 | A14 câu chặn khi vừa mất phân công | PR-24 |
 | A1 lọc liên hệ PH ở máy chủ · A8 phép kiểm ma trận quyền tự động | **PR-27** (mới, sau PR-01; Opus 5.5 high; `/security-review`) |
-| A3 hạn bước sau tự dời khi bước trước trễ · A17 bước Bàn giao môn cho tuyến chuyển lớp từng em | **PR-28** (mới, đợt 2; Opus 5.5 high; câu hỏi logic B, C, H1) |
+| A3 hạn bước sau tự dời khi bước trước trễ · A17 bước Bàn giao môn cho tuyến chuyển lớp từng em · N240 BPXL các lớp đích cùng người → MỘT việc nhận tin (sinh việc + Hoàn thành gộp; PR-20b đã gộp phần hiển thị tuyến) | **PR-28** (mới, đợt 2; Opus 5.5 high; câu hỏi logic B, C, H1) |
 | A19 một số "việc của tôi" · A20 phát hiện + gộp hồ sơ HV trùng | Cần mockup → PTA giao session mockup trước, code sau khi chủ SP duyệt |
 | Thấp: Head xoá tutor 0 buổi · góc nhìn mọi tài khoản ≥ 2 vai | Chưa làm (chờ chủ SP) |
 
