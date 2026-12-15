@@ -886,19 +886,19 @@ export function docKhoaTuyen(loai: unknown, khoa: unknown): KhoaTuyen {
 }
 
 /** Dựng theo LÔ (thứ tự kết quả theo `keys`, khoá không có dữ liệu bị bỏ) — số câu không theo số tuyến. Chưa lọc quyền. */
-function dungLo(keys: readonly KhoaTuyen[], mon = true): TuyenNoi[] {
+function dungLo(keys: readonly KhoaTuyen[], mon = true, nap = true): TuyenNoi[] {
   if (!keys.length) return [];
   const ngoai = lo;
   lo ??= { head: new Map() };
-  try { return dungLoTho(keys, mon); } finally { lo = ngoai; }
+  try { return dungLoTho(keys, mon, nap); } finally { lo = ngoai; }
 }
-function dungLoTho(keys: readonly KhoaTuyen[], mon: boolean): TuyenNoi[] {
+function dungLoTho(keys: readonly KhoaTuyen[], mon: boolean, nap: boolean): TuyenNoi[] {
   const homNay = demoToday();
   const so = (l: LoaiTuyen) => [...new Set(keys.filter((k) => k.loai === l && !k.khoa.startsWith('em')).map((k) => Number(k.khoa)))];
   const em = [...new Set(keys.filter((k) => k.khoa.startsWith('em')).map((k) => Number(k.khoa.slice(2))))];
   const tat = [...dungViPham(so('vi_pham'), homNay), ...dungChoXuLy(em, homNay), ...dungPhoiHop(so('phoi_hop'), homNay), ...dungTinhHinh(so('tinh_hinh'), homNay), ...dungCapBac(so('cap_bac'), homNay),
     ...dungChuyenLop(so('chuyen_lop'), homNay), ...dungDoiGv(so('doi_gv'), homNay), ...dungChuyenLopLo(so('chuyen_lop_lo'), homNay, mon)];   // LPB-0 · N204
-  napTruocPhamVi(tat.flatMap((t) => (t.em ? [t.em.id] : [])));   // `xemYThucHv` từng em đọc bộ nhớ — không N+1
+  if (nap) napTruocPhamVi(tat.flatMap((t) => (t.em ? [t.em.id] : [])));   // `xemYThucHv` từng em đọc bộ nhớ — không N+1
   const theo = new Map(tat.map((t) => [`${t.loai}:${t.khoa}`, t]));
   return keys.map((k) => theo.get(`${k.loai}:${k.khoa}`)).filter((t): t is TuyenNoi => !!t);
 }
@@ -1005,7 +1005,8 @@ const kemCha = (p: Principal, t: Tuyen): Tuyen => {
  *  cùng số với đầu khối Tuyến. Số câu cố định theo lô (không theo dòng). */
 export function demBuocSos(ids: readonly number[]): Map<number, { xong: number; tong: number }> {
   if (!ids.length) return new Map();   // người không có dòng SOS: 0 câu
-  return new Map(dungLo([...new Set(ids)].map((id) => ({ loai: 'phoi_hop' as const, khoa: String(id) })))
+  /* Chỉ đếm bước, không hỏi quyền theo em → không nạp phạm vi (`nap` false): /my-work nạp phạm vi mọi dòng sau đó một lần (TV2). */
+  return new Map(dungLo([...new Set(ids)].map((id) => ({ loai: 'phoi_hop' as const, khoa: String(id) })), true, false)
     .map((t) => [Number(t.khoa), { xong: t.buoc.filter((b) => b.trangThai === 'xong').length, tong: t.buoc.length }]));
 }
 
