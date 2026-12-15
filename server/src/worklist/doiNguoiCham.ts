@@ -71,7 +71,7 @@ export function doiNguoiCham(p: Principal, body: Record<string, unknown>): LuaCh
       db().prepare(`DELETE FROM notifications WHERE dedup_key = ? AND read_at IS NULL`).run(khoa);
       return;
     }
-    const ten = (db().prepare('SELECT full_name FROM users WHERE id = ?').get(p.userId) as any)?.full_name ?? 'Quản lý';
+    const ten = p.fullName;
     if (sang.userId !== p.userId) {
       notify({ nhom: 'viec', userId: sang.userId, kind: 'giao_viec', title: `${ten} chuyển ${bai.length} bài ${nhom} cho bạn chấm`, entityType: 'class', entityId: classId,
         dedupKey: khoa, duong: '/cong-viec' });
