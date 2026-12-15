@@ -612,7 +612,8 @@ export function HoTroHocVienTab() {
     if (!v.moLai) return;
     /* Chủ SP 09/12 trưa: bỏ hoàn thành việc mở từ "Đã hoàn thành" — đầu panel thôi ghi "Hoàn thành {ngày}". */
     const n = chon && ngoai.current.get(chon.key); if (n?.xong) ngoai.current.set(n.key, { ...n, xong: '' });
-    for (const r of khop.length ? khop : chon ? [chon.key] : []) {
+    /* N252: + dòng đang mở — panel nhóm báo id việc của HV đầu (khớp dòng con), dòng nhóm đang giữ "✓ đã xong" cũng phải hiện lại. */
+    for (const r of new Set([...khop, ...(chon ? [chon.key] : [])])) {
       boAnCho(r);
       setGiu((m) => { if (!m.has(r)) return m; const n = new Map(m); n.delete(r); return n; });
       setDai((m) => { if (!m.has(r)) return m; const n = new Map(m); n.delete(r); return n; });

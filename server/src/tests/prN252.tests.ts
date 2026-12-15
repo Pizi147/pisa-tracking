@@ -32,6 +32,8 @@ export async function runPrN252Tests(t: { check: any; checkAsync: any; assert: a
     assert(!/noiDungCu: x\./.test(p), 'Hoàn tác giữ Kết quả đã ghi vào HV (không xoá chữ — như Hoàn tác một HV)');
     assert(/t\('\{a\}\/\{b\} HV đã chọn', \{ a: dsChon\.length/.test(p) && /t\('Hoàn thành \{n\} HV', \{ n: dsChon\.length \}\)/.test(p), 'C3: số trên nút = số HV đã chọn');
     assert(/const khoiChung = duocChung\.length > 0 &&/.test(p), 'U5: không khối chung rỗng');
+    assert(/baoDoi\?\.\(\{ loai: 'bao_ph', id: gv\.g\.id, khan: !!gv\.g\.khan, han: gv\.g\.han, moLai: true \}\)/.test(p)
+      && /new Set\(\[\.\.\.khop, \.\.\.\(chon \? \[chon\.key\] : \[\]\)\]\)/.test(fs.readFileSync('web/src/modules/congViec/HoTroHocVienTab.tsx', 'utf8')), 'H3: Hoàn tác cả nhóm → danh sách bỏ giữ dòng nhóm "✓ đã xong"');
     const b = fs.readFileSync('web/src/modules/classes/BanGiaoPanel.tsx', 'utf8');
     assert(/t\('Dùng cho \{n\} HV chưa ghi'/.test(b) && /theoLuot\(ds, 3,/.test(b), 'Bàn giao chép nhận xét');
     assert(/!e\.xacNhan && !e\.gvcnCung && !\(nhanXet\[e\.lenhId\] \?\? e\.nhanXetChung \?\? ''\)\.trim\(\)/.test(b), 'chỉ HV chưa xác nhận, ô trống');

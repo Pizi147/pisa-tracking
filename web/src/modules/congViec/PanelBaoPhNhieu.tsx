@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { api, invalidate } from '../../lib/api.ts';
 import { theoLuot } from '../../lib/luuChac.ts';
@@ -15,7 +15,7 @@ import { bacNgan, BUOC_CL, NHAN_LOAI_VIEC, shortDate, tenBuocTuyen, TRAN_CHU_DAI
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { KhoiNoiDung, PanelBaoPhTvv } from './PanelBaoPhTvv.tsx';
-import { KhoiGiaoViec, dongLichSuGiao, lamMoiGiaoViec, thaoTacChung, useGiaoViec, type KhoiGv, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
+import { BaoDoiViec, KhoiGiaoViec, dongLichSuGiao, lamMoiGiaoViec, thaoTacChung, useGiaoViec, type KhoiGv, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
 import { nguonEm } from './lamTaiCho.ts';
 import { DauEmBaoPh, DauXong, chiXemAi, KHOA_BAO_PH, ThanEmBaoPh, useEmBaoPh, type EmBaoPh, type EmLo } from './KhoiEmBaoPh.tsx';
 
@@ -64,6 +64,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
   /* Đầu lô: khối giao việc của HV chưa xong có hạn sớm nhất (cả lô xong → HV đầu, chỉ đọc). */
   const dai = [...conMo].sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9'))[0] ?? ds[0];
   const gv = useGiaoViec('bao_ph', dai?.viecId);
+  const baoDoi = useContext(BaoDoiViec);
   const khung = useKhungCua(gv.g as KhoiGv | null);   // PR-28: tuyến lô (Chuyển lớp) — một GET `/tuyen` khi có khung
   const hn = useNgayNghiepVu().homNay ?? '';
   const hanKhac = conMo.filter((c) => c !== dai && c.due !== dai?.due).length;
@@ -144,6 +145,8 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
     lamMoiGiaoViec(vua.map((x) => x.sid));
     setDoiTt((d) => { const n = { ...d }; for (const x of vua) delete n[x.viecId]; return n; });
     onDaLam();
+    /* Như Hoàn tác một HV (`KhoiGiaoViec` · `moLai`): danh sách bỏ giữ dòng "✓ đã xong" của nhóm. */
+    if (gv.g) baoDoi?.({ loai: 'bao_ph', id: gv.g.id, khan: !!gv.g.khan, han: gv.g.han, moLai: true });
     const hong = ra.filter((r) => r.status === 'rejected').length;
     if (hong) toast.push('error', t('{n} HV chưa mở lại được — mở HV đó để mở lại.', { n: hong }));
   };
