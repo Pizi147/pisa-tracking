@@ -17,6 +17,16 @@ export const VANG_TUAN_SQL = (sc: string) =>
 export const laVangTuan = (s: { no_show_settled_at?: string | null; no_show_cu?: number | null; no_show_week_start?: string | null }, tuan: string) =>
   !!s.no_show_settled_at && !s.no_show_cu && String(s.no_show_week_start ?? '').slice(0, 10) === tuan;
 
+/**
+ * B5-08: tuần các dấu "-" ĐÃ CHỐT (tính vào tin vắng) của các ô — đọc TRƯỚC khi xếp lại / khôi phục xoá dấu, rồi `capNhatTinVang(…, false, …)`
+ * từng tuần để tin gộp bớt em (hết em → xoá).
+ */
+export const tuanDauVang = (attemptId: number, skills: string[]): string[] =>
+  (db().prepare(
+    `SELECT DISTINCT rp.week_start AS w FROM assessment_scores sc JOIN report_periods rp ON rp.id = sc.no_show_period_id
+      WHERE sc.attempt_id = ? AND sc.skill IN (${skills.map(() => '?').join(',')}) AND sc.no_show_settled_at IS NOT NULL AND sc.no_show_cu = 0`,
+  ).all(attemptId, ...skills) as Array<{ w: string }>).map((r) => r.w.slice(0, 10));
+
 /** Một em trong tin gộp — web dựng chữ (có bản EN) từ đây. */
 export type EmVang = { ten: string; mt: number; kn: string[]; huy: boolean; tuanMoi: string | null; luc: string | null };
 

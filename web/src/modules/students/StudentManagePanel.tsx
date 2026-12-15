@@ -297,10 +297,13 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
       const khoaDoi = Object.keys(moiTt).filter((k) => JSON.stringify(moiTt[k]) !== JSON.stringify(cuTt[k]));
       xong.push(t('thông tin'));
       /* Lộ trình — chỉ trường đã đổi (máy chủ kiểm lại). */
-      const doi = { ...(doiTuan && cycle && tuan !== tuanCu ? { startWeek: tuan } : {}), ...(cycle && thi !== thiCu ? { examDate: thi } : {}) };
-      if (cycle && Object.keys(doi).length) {
+      /* B5-07: Tuần bắt đầu (dời cả MT) gửi RIÊNG để Hoàn tác chỉ đảo đúng lần đổi tuần (máy chủ trả `dao`). */
+      const doiTuanBd = !!(doiTuan && cycle && tuan !== tuanCu), doiThi = !!(cycle && thi !== thiCu);
+      let daoTuan: number | null = null;
+      if (doiThi || doiTuanBd) {
         phan = t('Lộ trình');
-        await api.patch(`/cycles/${cycle.id}`, doi);
+        if (doiThi) await api.patch(`/cycles/${cycle.id}`, { examDate: thi });
+        if (doiTuanBd) daoTuan = (await api.patch<{ dao?: number }>(`/cycles/${cycle.id}`, { startWeek: tuan }))?.dao ?? null;
         xong.push(t('lộ trình'));
       }
       if (doiTarget) {
@@ -328,7 +331,15 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
           api.patch(`/students/${student.id}`, Object.fromEntries(khoaDoi.map((k) => [k, cuTt[k]])))
             .then(() => { for (const k of ['/students', '/hoc-vien-lop']) invalidate(k); invalidateGop('/my-work'); toast.push('ok', t('Đã hoàn tác')); }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
         }, { key: `sua-hv:${student.id}` });
-      } else if (!daLt) toast.push('ok', cau);
+      } else if (!daLt && !daoTuan) toast.push('ok', cau);
+      if (daoTuan) {
+        const dao = daoTuan;
+        toast.hoanTac([!khoaDoi.length && !daLt && targetDeXuat && doiTarget ? cau : null, t('Đã đổi Tuần bắt đầu')].filter(Boolean).join(' · '), () => {
+          api.post(`/cycles/${cycle.id}/tuan-bat-dau/hoan-tac`, { dao })
+            .then(() => { for (const k of ['/students', '/cycles', '/attempts', '/classes', '/hoc-vien-lop', '/ke-hoach-test']) invalidate(k); toast.push('ok', t('Đã hoàn tác')); },
+              (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
+        }, { key: `doi-tuan:${cycle.id}` });
+      }
       if (daLt) {
         const r = daLt;
         /* Không ô thông tin nào đổi → toast chung không hiện; giữ câu "Target gửi Quản lý duyệt" ở đây. */
