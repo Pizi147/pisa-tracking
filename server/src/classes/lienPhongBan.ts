@@ -577,12 +577,14 @@ export type NhanTinView = { id: number; loai: LoaiNhanTin; tieuDe: string; lop: 
 
 const THU_TU_MON = ['listening', 'reading', 'writing', 'writing1', 'writing2', 'speaking'];
 /** N249: GV các lớp đích tại tuần vào (sớm nhất của lớp, không trước hôm nay) — từ phân công đã nhớ (0 câu khi đã nạp). */
-function gvLopMoi(em: DongEmNhanTin[], homNay: string): GvLopMoi[] {
+function gvLopMoi(em: DongEmNhanTin[], homNay: string, lopViec: { id: number; code: string }): GvLopMoi[] {
   const lop = new Map<number, { code: string; tuan: string }>();
   for (const e of em) if (e.lopMoi && e.trangThai !== 'huy' && e.trangThai !== 'roi') {
     const cu = lop.get(e.lopMoi.id);
     if (!cu || e.tuan < cu.tuan) lop.set(e.lopMoi.id, { code: e.lopMoi.code, tuan: e.tuan });
   }
+  /* N251: việc tự đóng (mọi em đã rời / huỷ) vẫn đủ nội dung — GV của lớp của việc. */
+  if (!lop.size && em.length) lop.set(lopViec.id, { code: lopViec.code, tuan: homNay });
   if (!lop.size) return [];
   const pc = phanCongDangHoatDong();
   return [...lop].map(([id, l]) => {
@@ -609,11 +611,11 @@ export function xemNhanTin(p: Principal, id: number): NhanTinView {
   const em: DongEmNhanTin[] = r.loai !== 'chuyen_lop' ? [] : (db().prepare(`SELECT d.lenh_id, l.student_id, s.full_name, s.student_code, l.lop_nguon_id, l.nguoi_ra_lenh, cn.code AS nguon,
         l.lop_dich_id, cd.code AS dich, l.tuan_bat_dau, l.trang_thai, l.huong, d.mau, COALESCE(d.lop_dich_id, ?2) AS dong_dich
       FROM viec_nhan_tin_dong d JOIN lenh_chuyen_lop l ON l.id = d.lenh_id JOIN students s ON s.id = l.student_id AND s.archived_at IS NULL
-      JOIN classes cn ON cn.id = l.lop_nguon_id LEFT JOIN classes cd ON cd.id = l.lop_dich_id WHERE d.viec_id = ?1 AND ${CON_DONG('d')} ORDER BY s.full_name, d.id`).all(id, r.class_id) as any[])
+      JOIN classes cn ON cn.id = l.lop_nguon_id LEFT JOIN classes cd ON cd.id = l.lop_dich_id WHERE d.viec_id = ?1 AND ${r.trang_thai === 'bo' ? 'true' : CON_DONG('d')} ORDER BY s.full_name, d.id`).all(id, r.class_id) as any[])
     .filter((x) => !lopToi || x.nguoi_ra_lenh === p.userId || lopToi.has(x.lop_nguon_id)).map((x) => ({
       lenhId: x.lenh_id, studentId: x.student_id, ten: x.full_name, ma: x.student_code, lopCu: { id: x.lop_nguon_id, code: x.nguon }, lopMoi: x.lop_dich_id ? { id: x.lop_dich_id, code: x.dich } : null,
       tuan: x.tuan_bat_dau, huong: NHAN_HUONG[x.huong] ?? null,
-      trangThai: x.trang_thai === 'huy' ? 'huy' : x.lop_dich_id !== x.dong_dich ? 'roi' : x.trang_thai,   // N240: so lớp đích của DÒNG (việc gộp nhiều lớp đích)
+      trangThai: x.trang_thai === 'huy' ? 'huy' : x.lop_dich_id !== x.dong_dich || x.mau === ROI ? 'roi' : x.trang_thai,   // N240: so lớp đích của DÒNG (việc gộp nhiều lớp đích); N251: dòng đã rời (việc tự đóng)
     }) as DongEmNhanTin);
   const doi: DongDoiNhanTin[] = r.loai !== 'doi_gv' ? [] : (db().prepare(`SELECT d.doi_id, p.khoa, uc.full_name AS cu, um.full_name AS moi, p.hieu_luc, p.trang_thai
       FROM viec_nhan_tin_dong d JOIN doi_phan_cong p ON p.id = d.doi_id LEFT JOIN users uc ON uc.id = p.nguoi_cu LEFT JOIN users um ON um.id = p.nguoi_moi
@@ -622,7 +624,7 @@ export function xemNhanTin(p: Principal, id: number): NhanTinView {
   return {
     id, loai: r.loai, tieuDe: v.tieuDe, lop: { id: r.class_id, code: r.lop_code }, trangThai: r.trang_thai,
     xong: r.trang_thai === 'xong' ? { nguoi: r.xong_ten ?? null, luc: r.xong_luc } : null,
-    coTheXacNhan: r.trang_thai === 'mo' && lam, coTheMoLai: r.trang_thai === 'xong' && lam, em, gvLopMoi: gvLopMoi(em, homNay), doi,
+    coTheXacNhan: r.trang_thai === 'mo' && lam, coTheMoLai: r.trang_thai === 'xong' && lam, em, gvLopMoi: gvLopMoi(em, homNay, { id: r.class_id, code: r.lop_code }), doi,
   };
 }
 

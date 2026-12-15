@@ -11,6 +11,7 @@
  * Dựng theo LÔ: mỗi loại tuyến MỘT câu (bước con đọc bằng câu con json) + vài câu chung (vai, theo dõi tay) — không N+1.
  */
 import { db } from '../db.ts';
+import { BUOC_CL, tenBuocTuyen } from '../../../shared/domain/tenBuoc.ts';
 import { demoToday } from '../demoConfig.ts';
 import {
   COORDINATION_KINDS, COORDINATION_REMOVE_REASON_LABEL, PERMISSIONS, addDaysIso, buocTvvViec, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, laMeetingCx, ngay, ngayTheoGioVN, nhanLoaiXuLy, tenViec,
@@ -127,19 +128,7 @@ const tenGop = (ten: readonly (string | null | undefined)[]): string | null => {
  * BPXL / GĐCN / CX / Head); người được giao tay → vai mặc định theo luật. Việc phối hợp tên do Quản trị đặt (`themVai`): thêm vai khi tên chưa bắt đầu bằng vai.
  * Tên đã có vai (Head duyệt, GV ghi…) giữ. Dòng danh sách Công việc giữ tên ngắn (`tenNganViec`). Phần sau " · " giữ.
  */
-const VAI_BUOC: Record<string, readonly [string, string]> = {
-  'Xử lý vi phạm': ['GVCN', 'xử lý'], 'Đã thực hiện': ['GVCN', 'thực hiện xử lý'], 'Trao đổi với PH': ['TVV', 'trao đổi với PH'], 'Báo lại PH': ['TVV', 'báo lại PH'],
-  'Vi phạm bị trả lại': ['GV', 'sửa vi phạm'], 'Lần xử lý bị trả lại': ['GVCN', 'sửa lần xử lý'], 'Tình hình học tập': ['GVCN', 'trả lời tình hình'],
-  'Nhận thông tin (BPXL)': ['BPXL', 'nhận thông tin'], 'Bàn giao': ['GV cũ', 'bàn giao'], 'Lưu phân công': ['Head', 'lưu phân công'], 'Quyết định chuyển lớp': ['Head', 'chuyển lớp'],
-  'Xếp lịch họp': ['BPXL', 'xếp lịch họp'], 'Kết quả meeting': ['GĐCN/CX', 'ghi kết quả họp'],
-};
-const LA_VAI = /^(GVCN|GVBM|GV|TVV|Lead TVV|Head|BPXL|CX|GĐCN|Quản trị)\s/;
-const coVai = (ten: string, vai?: string, themVai = false) => {
-  const [dau, ...sau] = ten.split(' · ');
-  const m = VAI_BUOC[dau];
-  const moi = m ? `${vai ?? m[0]} ${m[1]}` : themVai && vai && !LA_VAI.test(`${dau} `) ? `${vai} ${dau.charAt(0).toLowerCase()}${dau.slice(1)}` : dau;
-  return [moi, ...sau].join(' · ');
-};
+const coVai = tenBuocTuyen;   // PR-28 RC08: một hàm tên bước, chung với tiêu đề panel (shared/domain/tenBuoc.ts)
 type VaoBuoc = Partial<BuocNoi> & Pick<BuocNoi, 'khoa' | 'ten' | 'trangThai'> & { vaiTen?: string; themVai?: boolean };
 const buoc = ({ vaiTen, themVai, ...b }: VaoBuoc): BuocNoi =>
   ({ chiTiet: null, nguoi: null, ngay: null, han: null, cha: null, cungLuc: false, viec: null, ids: [], lam: [], nd: null, ...b, ten: coVai(b.ten, vaiTen, themVai) });
@@ -639,10 +628,10 @@ const NHAN_TIN_JSON = (dk: string) => `json((SELECT json_group_array(json_object
 const buocNhanTin = (n: any, khoa: string): BuocNoi => {
   const viec: ViecBuoc = { loai: 'nhan_tin', id: n.id };
   const giu = n.pt ?? n.nl ?? null;
-  if (n.tt === 'xong') return buoc({ khoa, ten: 'Nhận thông tin (BPXL)', trangThai: 'xong', chiTiet: 'Đã xác nhận', nguoi: n.xongTen ?? null, ...moc(n.xongLuc), viec, cungLuc: true,
+  if (n.tt === 'xong') return buoc({ khoa, ten: BUOC_CL.bpxl, trangThai: 'xong', chiTiet: 'Đã xác nhận', nguoi: n.xongTen ?? null, ...moc(n.xongLuc), viec, cungLuc: true,
     ids: n.xongBoi ? [n.xongBoi] : [], lam: n.xongBoi ? [n.xongBoi] : [] });
-  if (n.tt === 'bo') return buoc({ khoa, ten: 'Nhận thông tin (BPXL)', trangThai: 'bo', chiTiet: 'Tự đóng', ...moc(n.boLuc), viec, cungLuc: true });
-  return buoc({ khoa, ten: 'Nhận thông tin (BPXL)', trangThai: 'dang', nguoi: n.ptTen ?? n.nlTen ?? null, ids: giu ? [giu] : [], han: n.han ?? null, viec, cungLuc: true });
+  if (n.tt === 'bo') return buoc({ khoa, ten: BUOC_CL.bpxl, trangThai: 'bo', chiTiet: 'Tự đóng', ...moc(n.boLuc), viec, cungLuc: true });
+  return buoc({ khoa, ten: BUOC_CL.bpxl, trangThai: 'dang', nguoi: n.ptTen ?? n.nlTen ?? null, ids: giu ? [giu] : [], han: n.han ?? null, viec, cungLuc: true });
 };
 
 /** Việc Bàn giao môn (GVBM) còn mở của các lớp nguồn — `viecBanGiao` (cùng hàm /my-work) MỘT lần cho mọi tuyến đang dựng + tên GVBM (một câu khi có). */
@@ -655,7 +644,7 @@ function docMon(lopNguon: readonly number[]): { gvbm: Extract<ViecBanGiao, { loa
 /** Bước Bàn giao môn của các em `sids` (lớp nguồn `lopId`): một bước mỗi (GV, môn) còn em chưa ghi; hết mà cần bàn giao môn (`canMon`) → một bước xong. */
 function buocMon(m: ReturnType<typeof docMon>, lopId: number, sids: ReadonlySet<number>, canMon: boolean): BuocNoi[] {
   const cua = m.gvbm.filter((v) => v.lopId === lopId && v.emIds.some((x) => sids.has(x)));
-  const ra = cua.map((v) => buoc({ khoa: `ban_giao_mon:${v.userId}:${v.mon}`, ten: `Bàn giao môn ${v.monNgan}`, vaiTen: 'GVBM', themVai: true, trangThai: 'dang', nguoi: m.tenGv.get(v.userId) ?? null,
+  const ra = cua.map((v) => buoc({ khoa: `ban_giao_mon:${v.userId}:${v.mon}`, ten: BUOC_CL.mon(v.monNgan), vaiTen: 'GVBM', themVai: true, trangThai: 'dang', nguoi: m.tenGv.get(v.userId) ?? null,
     ids: [v.userId], han: v.han ?? null, cungLuc: true, chiTiet: sids.size > 1 ? `${v.emIds.filter((x) => sids.has(x)).length} HV chưa ghi` : 'Chưa ghi', viec: { loai: 'ban_giao_mon', id: v.lopId, mon: v.mon } }));
   if (!cua.length && canMon) ra.push(buoc({ khoa: 'ban_giao_mon', ten: 'Bàn giao môn', vaiTen: 'GVBM', themVai: true, trangThai: 'xong', cungLuc: true }));
   return ra;
@@ -672,7 +661,7 @@ function themMon(t: TuyenNoi, m: ReturnType<typeof docMon>): void {
   const monB = buocMon(m, t.lop.id, new Set([t.em.id]), true);
   const con = [{ ...bg, ten: 'GVCN bàn giao chung', cha: 'ban_giao_nhom' }, ...monB.map((b) => ({ ...b, cha: 'ban_giao_nhom' }))];
   const xong = con.filter((b) => b.trangThai === 'xong' || b.trangThai === 'bo').length;
-  t.buoc.splice(i, 1, { ...bg, khoa: 'ban_giao_nhom', ten: 'GVCN bàn giao', trangThai: xong === con.length ? 'xong' : 'dang', chiTiet: `${xong}/${con.length} việc con xong`,
+  t.buoc.splice(i, 1, { ...bg, khoa: 'ban_giao_nhom', ten: BUOC_CL.gvcn, trangThai: xong === con.length ? 'xong' : 'dang', chiTiet: `${xong}/${con.length} việc con xong`,
     han: con.filter((b) => b.trangThai === 'dang').map((b) => b.han).filter((h): h is string => !!h).sort()[0] ?? null, ngay: xong === con.length ? bg.ngay : null }, ...con);
 }
 
@@ -708,7 +697,7 @@ function dungChuyenLop(ids: number[], homNay: string, theoLo = false): TuyenNoi[
         ? buoc({ khoa: 'ban_giao', ten: 'Bàn giao', trangThai: 'xong', nguoi: r.xn_ten ?? null, ...moc(r.xac_nhan_luc), ids: [r.xac_nhan_boi], lam: [r.xac_nhan_boi], cungLuc: true, viec })
         : buoc({ khoa: 'ban_giao', ten: 'Bàn giao', trangThai: 'dang', nguoi: kb?.[0] ? kb[1] ?? null : chinh?.ten ?? null, ids: gv, han: kb?.[2] ?? r.han_gvcn, cungLuc: true, viec }));
     }
-    ds(r.bp).forEach((b, i) => t.buoc.push(...buocBaoPh(t, b, { khoa: `bao_ph:${b.id}`, ten: i ? 'Báo lại PH' : 'Trao đổi với PH', tvvTen: r.tvv_ten ?? null }).map((x) => Object.assign(x, { cungLuc: true }))));
+    ds(r.bp).forEach((b, i) => t.buoc.push(...buocBaoPh(t, b, { khoa: `bao_ph:${b.id}`, ten: i ? 'Báo lại PH' : BUOC_CL.tvv, tvvTen: r.tvv_ten ?? null }).map((x) => Object.assign(x, { cungLuc: true }))));
     for (const n of ds(r.nt)) t.buoc.push(buocNhanTin(n, `nhan_tin:${n.id}`));
     if (r.lop_dich_id && !huy) {
       t.buoc.push(r.trang_thai === 'da_chuyen'
@@ -765,7 +754,7 @@ function dungChuyenLopLo(ids: number[], emLo: TuyenNoi[], mon_: ReturnType<typeo
       else {
         const conB = [{ ...chung, ten: 'GVCN bàn giao chung', cha: 'ban_giao_nhom' }, ...monB.map((b) => ({ ...b, cha: 'ban_giao_nhom' }))];
         const xongC = conB.filter((b) => b.trangThai === 'xong' || b.trangThai === 'bo');
-        t.buoc.push({ ...gop(conB, { khoa: 'ban_giao_nhom', cungLuc: true, ten: 'GVCN bàn giao', nguoi: chung.nguoi, ids: chung.ids, lam: chung.lam, viec: chung.viec }),
+        t.buoc.push({ ...gop(conB, { khoa: 'ban_giao_nhom', cungLuc: true, ten: BUOC_CL.gvcn, nguoi: chung.nguoi, ids: chung.ids, lam: chung.lam, viec: chung.viec }),
           chiTiet: `${xongC.length}/${conB.length} việc con xong` }, ...conB);
       }
     }

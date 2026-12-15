@@ -10,8 +10,9 @@ export const EN_PR28 = {
   'Lớp chưa có GV': 'No teachers assigned yet',
   '{n} HV · {l} lớp': '{n} students · {l} classes',
   /* RC08: tiêu đề panel = tên bước trong Tuyến + lớp + số HV. */
-  'Nhận thông tin · {lop} · {n} HV': 'Receive info · {lop} · {n} students',
-  'GVCN bàn giao · {n} HV': 'Homeroom handover · {n} students',
-  'Bàn giao môn {mon} · {n} HV': 'Subject handover {mon} · {n} students',
+  'TVV trao đổi với PH': 'Counselor talks with parents',
+  'BPXL nhận thông tin': 'Scheduling receives info',
+  'GVCN bàn giao': 'Homeroom handover',
+  'HV xong': 'students done',
   'Phần môn (GVBM ghi)': 'Subjects (written by subject teachers)',
 } satisfies Record<string, Dich>;

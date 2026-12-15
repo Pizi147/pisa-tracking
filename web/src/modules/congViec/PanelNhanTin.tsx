@@ -7,8 +7,8 @@ import { dauViec } from '../../ui/KhuonViec.tsx';
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { duongHoSoHocVien, tenMon, tuanLich } from '@shared/domain/index.ts';
-import { t } from '@shared/i18n/index.ts';
+import { BUOC_CL, duongHoSoHocVien, tenBuocTuyen, tenMon, tuanLich } from '@shared/domain/index.ts';
+import { dich, t } from '@shared/i18n/index.ts';
 import { KhoiGiaoViec, dongLichSuGiao, duongGiaoViec, useHn, type KhoiGv } from './KhoiGiaoViec.tsx';
 import { MucViecCon } from './MucViecCon.tsx';
 import { lucVn } from './gioVn.ts';
@@ -83,7 +83,8 @@ export function PanelNhanTin({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
 
   /* PR-28 RC08 (một khái niệm một tên): tiêu đề = tên bước "Nhận thông tin" trong Tuyến + lớp + số HV (mockup v41 A5 / A6). */
   const soLopDich = new Set((nt?.em ?? []).map((e) => e.lopMoi?.id).filter(Boolean)).size;
-  const tieuDe = laCl ? t('Nhận thông tin · {lop} · {n} HV', { lop: soLopDich > 1 ? t('{n} lớp', { n: soLopDich }) : lopDich ?? '', n: nt!.em.length }).replace(/ (\S+)$/, '\u00a0$1') : t('Nhận thông tin');   // "13 HV" không tách dòng (375)
+  /* PR-28 RC08: tiêu đề = tên bước trong Tuyến (`tenBuocTuyen`, cùng hàm máy chủ) · lớp · n HV (mỗi cụm một dòng ở 375: "CP FT 150", "13 HV"). */
+  const tieuDe = laCl ? [dich(tenBuocTuyen(BUOC_CL.bpxl)), soLopDich > 1 ? t('{n} lớp', { n: soLopDich }) : lopDich, t('{n} HV', { n: nt!.em.length })].filter(Boolean).map((x) => x!.replace(/ /g, '\u00a0')).join(' · ') : t('Nhận thông tin');
   if (error) return <KhungPanel tieuDe={tieuDe} dau={dau} onDong={onDong}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
   if (!g || !nt) return <KhungPanel tieuDe={tieuDe} dau={dau} onDong={onDong}><div className="pt-3"><Skeleton rows={6} /></div></KhungPanel>;
 

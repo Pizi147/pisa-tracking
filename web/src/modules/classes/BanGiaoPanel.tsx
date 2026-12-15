@@ -10,7 +10,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ChuDich } from '../../ui/ChuDich.tsx';
 import { DsEmBanGiao, TuDienEm, useHangLuu, useXepThieuDau } from './banGiaoChung.tsx';
 import { dongSauKhiLuu, type HangLuu } from '../../lib/luuChac.ts';
-import { CHU_CHUYEN_LOP, NHAN_XET_TOI_THIEU, chuDiem, dauDiem, mucDiem, luuRoiTiep, ngay, nhanDocDiem, quyCheBanGiao, tuanLich, gopCase, viecDoNgoaiLe, type DiemHv, type PhieuBanGiaoDto, type PhieuEm } from '@shared/domain/index.ts';
+import { BUOC_CL, tenBuocTuyen, CHU_CHUYEN_LOP, NHAN_XET_TOI_THIEU, chuDiem, dauDiem, mucDiem, luuRoiTiep, ngay, nhanDocDiem, quyCheBanGiao, tuanLich, gopCase, viecDoNgoaiLe, type DiemHv, type PhieuBanGiaoDto, type PhieuEm } from '@shared/domain/index.ts';
 import { lopKq } from '../../ui/BieuTuong.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
@@ -265,7 +265,7 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
   const monCungGv = em ? em.mon.filter((m) => m.cungGv && !m.noiDung) : [];
 
   return (
-    <KhungPanel hd="ban-giao" quayLai={quayLai} rong="vua" loai={ghi ? t('Việc · Bàn giao') : t('Bàn giao · đọc')} tieuDe={t('GVCN bàn giao · {n} HV', { n: dto.tong })} onDong={onClose}
+    <KhungPanel hd="ban-giao" quayLai={quayLai} rong="vua" loai={ghi ? t('Việc · Bàn giao') : t('Bàn giao · đọc')} tieuDe={`${dich(tenBuocTuyen(BUOC_CL.gvcn))} · ${t('{n} HV', { n: dto.tong })}`} onDong={onClose}
       quyChe={ghi && em && !em.xacNhan ? quyCheBanGiao(true, dto.hanGvcn, homNay) : null}
       /* CV-5b (mockup v30 d17): dòng phụ "GVCN · a/b HV đã xác nhận"; Phụ trách · Theo dõi · Hạn ở khối đầu của khung việc chung (Công việc, LPB-3) — không lặp ở đây. */
       /* N126 ⑩ (d17): dòng phụ CHỈ "GVCN · a/b HV đã xác nhận" — hạn ở khối đầu (không lặp tên HV + hạn). */
@@ -573,8 +573,8 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
   return (
     <KhungPanel hd="ban-giao" quayLai={quayLai} rong={hai ? 'vua' : 'rong'} loai={t('Việc · Bàn giao')} onDong={dong}
       quyChe={conThieu.length ? quyCheBanGiao(false, han, homNay) : null}
-      /* PR-28 RC08: tên bước "Bàn giao môn R" trong Tuyến + số HV cần ghi; lớp cũ → mới xuống dòng phụ (mockup v41 A3). */
-      tieuDe={t('Bàn giao môn {mon} · {n} HV', { mon: mDs.map((x) => x.ngan).join(' + '), n: canEm.length })}
+      /* PR-28 RC08: tên bước "GVBM bàn giao môn R" trong Tuyến (`tenBuocTuyen`) + số HV cần ghi; lớp cũ → mới xuống dòng phụ (mockup v41 A3). */
+      tieuDe={`${dich(tenBuocTuyen(BUOC_CL.mon(mDs.map((x) => x.ngan).join(' + ')), 'GVBM', true))} · ${t('{n} HV', { n: canEm.length })}`}
       dau={{ dong2: [<span key="mon" className="tabular-nums">{t('Chuyển lớp')} · {dto.lop.code}{dsDichMon.length === 1 ? ` → ${dsDichMon[0]}` : ''}{canEm.length > 0 && <> · <b className="font-semibold text-slate-200">{t('{a}/{b} HV đã ghi', { a: daCoDu, b: canEm.length })}</b></>}</span>] }}
       /* d18: dòng phụ không lặp hạn (hạn ở khối đầu); chân không "Đóng" — ✕ đóng (chờ ô đang lưu như cũ). */
       chan={{

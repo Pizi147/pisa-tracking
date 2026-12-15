@@ -37,8 +37,8 @@ head-bg33, gvcn-rc02 (1440 + `-dai`), 375: bpxl-nt18, gvcn-bg33, gvbm-bgm33, tvv
 | A4 TVV · lô | Một khối tuyến sau bảng HV, bỏ Tuyến › từng dòng | KHỚP | tvv-lo |
 | A5 BPXL · một lớp | Meta từ lớp; 3 cột; lịch có màu + chữ | KHÁC theo N249 (chủ SP 16/12, mới hơn mockup): khối "GV lớp mới" (GVCN rồi từng môn, "môn · tên") + bảng Học viên · Vào tuần (hai cột cả 375); BỎ cột "Lịch đã xếp", chữ "đi theo HV / ở lại lớp cũ / huỷ", "Xếp lịch ›", "còn n bài cần xếp" | bpxl-nt18 |
 | A6 BPXL · hai lớp | Một việc, nhóm theo lớp đích (GV lớp mới cũng chia theo lớp đích — N249) | KHỚP (máy chủ LPB-20; bản chép chưa có ca hai lớp để chụp — nhóm vẽ khi >1 lớp đích) | — |
-| A7 GVCN xem bước TVV | Mở tại chỗ, chỉ đọc, cả lô x/n | KHỚP (PTA chốt [XM-A7]): mở CẢ LÔ (10 HV, "0/10 đã báo", chỉ xem); GIỮ "‹ Quay lại việc chính" (L16). KHÁC nhỏ: danh sách lô sẵn có (PR-20b — ✓/○ + kết quả ở cột 2 khi xong, bấm dòng xem Mô tả) thay bảng hai cột — một danh sách một kiểu | gvcn-rc02 |
-| Tiêu đề panel (RC08) | Tên bước + số HV | KHỚP (PTA chốt): "GVCN bàn giao · 15 HV" · "Bàn giao môn L · 14 HV" · "Trao đổi với PH · 10 HV" · "Nhận thông tin · CP FT 150 · 13 HV" — cùng tên bước Tuyến; lớp / tuần xuống dòng phụ "Chuyển lớp · …" | a2, a3, a5, a7 |
+| A7 GVCN xem bước TVV | Mở tại chỗ, chỉ đọc, cả lô x/n; mỗi dòng ✓/○ · tên · Kết quả | KHỚP (PTA chốt [XM-A7] + PTA 16/12): mở CẢ LÔ, đầu "0/10 HV xong" (cùng chữ bước Tuyến); mỗi dòng ○/✓ · tên (mã HV dưới) · Kết quả ngắn ("—" khi TVV chưa ghi), mở dòng mới thấy Mô tả đủ; người chỉ xem không tự mở dòng nào (người ghi được vẫn mở sẵn dòng đầu còn mở); GIỮ "‹ Quay lại việc chính" (L16). KHÁC nhỏ: không hàng tiêu đề cột (danh sách lô sẵn có, một danh sách một kiểu) | gvcn-rc02 |
+| Tiêu đề panel (RC08) | Tên bước + số HV | KHỚP (PTA 16/12: TRÙNG tên bước Tuyến, MỘT hàm `tenBuocTuyen` ở `shared/domain/tenBuoc.ts` cho máy chủ + web): "GVCN bàn giao · 15 HV" · "GVBM bàn giao môn L · 14 HV" · "TVV trao đổi với PH · 10 HV" · "BPXL nhận thông tin · CP FT 150 · 13 HV"; lớp / tuần xuống dòng phụ "Chuyển lớp · …" | a2, a3, a5, a7 |
 | Chung · khối "Việc cần làm" | Câu máy điền đầu panel | GIỮ khối Mô tả / Kết quả (PR-20b); PTA chốt để PR-37 [XM-VCL] | pr28-a5 |
 | A5 · mã HV dưới tên | HV2561… | KHỚP (PTA chốt): mã HV dưới tên, cùng lượt đọc (không thêm câu) | pr28-a5 |
 | BỎ | Tuyến lô đầu panel · cột chấm Tuyến · tuyến thứ hai từng em · "○ Đang làm" xám · "Đang ở bước này" | Đã bỏ | bpxl-nt18 |
@@ -58,7 +58,9 @@ head-bg33, gvcn-rc02 (1440 + `-dai`), 375: bpxl-nt18, gvcn-bg33, gvbm-bgm33, tvv
 ## [XM] — PTA đã chốt (16/12)
 
 - **[XM-A7]** LÀM: bước TVV từ tuyến lô mở cả lô (`viecCuaBuoc` dựng dòng lô từ `cung`; tên + mã HV từ GET `/y-thuc/bao-ph-lo` sẵn có, không thêm câu); GIỮ "Quay lại việc chính" (L16). Phép kiểm TB-12, LPB-23.
-- **RC08** LÀM: tiêu đề panel = tên bước Tuyến + số HV. Phép kiểm TB-13.
+- **RC08** LÀM: tiêu đề panel = tên bước Tuyến (cùng hàm `tenBuocTuyen` + tên gốc `BUOC_CL`, tuyến.ts dùng lại) + số HV. Phép kiểm TB-13.
+- **A7 (PTA 16/12)** LÀM: kết quả đọc ngay trên dòng + "x/n HV xong". Phép kiểm TB-15.
+- **N251** (chủ SP 16/12, một khung panel): Nhận thông tin tự đóng (mọi HV huỷ / rời) trước trả bảng rỗng ("Không còn HV nào") vì máy chủ lọc dòng đã rời → nay việc đóng vẫn trả đủ HV (mờ, "đã huỷ chuyển" / "đã đổi lớp chuyển đến") + GV lớp mới của lớp của việc, dòng trạng thái "Việc đã đóng · lý do" giữ; việc đã xác nhận vẫn đủ nội dung, bấm Hoàn thành lại → chưa xong. Phép kiểm LPB-25 (cả hai ca), TB-15.
 - **[XM-A5]** LÀM mã HV (LPB-23); "Xếp lịch ›" + "còn n bài cần xếp" BỎ hẳn theo N249 (cùng cột lịch).
 - **N249** (chủ SP 16/12): panel Nhận thông tin = GV lớp mới + Học viên · Vào tuần. Phép kiểm LPB-24 (thứ tự GVCN · môn, lớp đích), LPB2a-1 (HTTP: không `lichMock`, có `gvLopMoi`), TB-14 (bố cục).
 - **[XM④]** LÀM ✓ / nét đứt Phần môn (ảnh a2 / m2).
@@ -80,6 +82,7 @@ head-bg33, gvcn-rc02 (1440 + `-dai`), 375: bpxl-nt18, gvcn-bg33, gvbm-bgm33, tvv
 
 - `/giao-viec/nhan_tin/:id` chuyển lớp có khung: bỏ tính tuyến từng em (panel đã GET `/tuyen` lô một lần) → bớt một lượt tính tuyến mỗi lần mở.
 - A17 chỉ ở tuyến mở đơn; danh sách nhiều tuyến không thêm câu (LPB-22).
+- N251 · việc Nhận thông tin đã đóng: cùng số câu (bỏ điều kiện lọc dòng, không thêm câu).
 - N249 · GET `/giao-viec/nhan_tin/:id` (LPB-13, 8 HV): trước 13 câu · ~1,3 ms → sau 14 câu · ~1,35 ms khi phép kiểm tắt nhớ. Câu thêm là bảng phân công (`phanCongDangHoatDong`), chạy thật được nhớ theo tiến trình nên thường 0 câu. Bỏ câu con đọc lượt Test mỗi HV (nhẹ hơn khi lô đông).
 
 ## critique + audit (impeccable, gọn) · ponytail-review

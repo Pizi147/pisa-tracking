@@ -2660,6 +2660,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .lo-xong { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--ok); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .lo-bo-dau { color: var(--text-faint); font-weight: 700; }
   .lo-ten { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lo-ten-ma { display: flex; flex-direction: column; min-width: 0; }   /* PR-28 A7: mã HV dưới tên (như Nhận thông tin) */
+  .lo-ma { font-size: 12px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
   .lo-ngan { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
   .lo-hv.xong .lo-ngan { display: block; color: var(--text-dim); }
   .lo-ngan .so { margin-right: 4px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -2739,7 +2741,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   @media (max-width: 639px) {
     .lo-hang { padding-left: 8px; }
     .lo-dong { grid-template-columns: minmax(0, 1fr) 16px; grid-template-areas: "t c" "n ."; row-gap: 2px; min-height: 56px; padding: 10px 12px 10px 8px; }
-    .lo-ten { grid-area: t; } .lo-ngan { grid-area: n; } .lo-chev { grid-area: c; }
+    .lo-ten, .lo-ten-ma { grid-area: t; } .lo-ngan { grid-area: n; } .lo-chev { grid-area: c; }
     .lo-than { padding: 12px; }
     .lo-dich { float: none; display: block; margin: 0 0 2px; }
     .lo-chan .lo-chinh { width: 100%; justify-content: center; margin-left: 0; }

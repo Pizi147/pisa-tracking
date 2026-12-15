@@ -570,6 +570,35 @@ export async function runPrLpb0Tests(t: any) {
     assert(vd.gvLopMoi.every((l: any) => l.gv.length > 0), 'lớp có GV');
   }));
 
+  check('LPB-25 · N251 (chủ SP 16/12): Nhận thông tin tự đóng (mọi HV huỷ) vẫn đủ HV + GV lớp mới, không bảng rỗng; đã xác nhận vẫn đủ nội dung, bấm lại → chưa xong', () => thu(() => {
+    const { nguon, dich } = dung();
+    const ls = ra(nguon, dich, [em(nguon), em(nguon)]);
+    for (const l of ls) lenh.huyLenh(P.mbManager, l, 'thử');
+    xoaNho();
+    const bo = ntCua(dich)[0];
+    assert(bo.trang_thai === 'bo' && bo.so === 0, `việc tự đóng: ${JSON.stringify(bo)}`);
+    const x = lpb.xemNhanTin(P.mbManager, bo.id);
+    assert(x.trangThai === 'bo' && x.em.length === 2 && x.em.every((e: any) => e.trangThai === 'huy' && e.ma), `đóng vẫn đủ HV (mờ, "đã huỷ chuyển"): ${JSON.stringify(x.em)}`);
+    assert(x.gvLopMoi.length === 1 && x.gvLopMoi[0].lop.id === dich && x.gvLopMoi[0].gv[0]?.mon === 'GVCN', `đóng vẫn có GV lớp mới: ${JSON.stringify(x.gvLopMoi)}`);
+    /* Việc còn mở: HV đã huỷ vẫn rời bảng như cũ (LPB-5). */
+    const { nguon: n2, dich: d2 } = dung();
+    const [la] = ra(n2, d2, [em(n2), em(n2)]);
+    lenh.huyLenh(P.mbManager, la, 'thử');
+    xoaNho();
+    const mo = ntCua(d2)[0];
+    assert(mo.trang_thai === 'mo' && lpb.xemNhanTin(P.mbManager, mo.id).em.length === 1, 'việc mở: HV huỷ rời bảng');
+    const giu = loadPrincipal(mo.phu_trach_id ?? mo.nguoi_luat);
+    lpb.xacNhanNhanTin(giu, mo.id);
+    xoaNho();
+    const xg = lpb.xemNhanTin(giu, mo.id);
+    const k = gv.xemGiaoViec(giu, 'nhan_tin', mo.id);
+    assert(xg.trangThai === 'xong' && xg.em.length === 1 && xg.gvLopMoi.length === 1 && xg.coTheMoLai && k.hoanThanh?.xong && k.hoanThanh.coThe,
+      `đã xong vẫn đủ + bấm lại được: ${JSON.stringify({ tt: xg.trangThai, em: xg.em.length, gv: xg.gvLopMoi.length, ht: k.hoanThanh })}`);
+    lpb.moLaiNhanTin(giu, mo.id);
+    xoaNho();
+    assert(lpb.xemNhanTin(giu, mo.id).trangThai === 'mo', 'bấm lại → chưa xong');
+  }));
+
   /* ---------------------------------------------------------------- LOI-2 (RA-2711, PTA rà #2290) */
   check('L2-9 · việc Nhận thông tin lớp MB: giao cho BPXL chi nhánh khác (CP) được — N77 BPXL mọi chi nhánh (trước 400); GV chi nhánh khác vẫn 400', () => thu(() => {
     const { nguon, dich } = dung();

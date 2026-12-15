@@ -10,6 +10,7 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
   const { check, assert, conn, P } = t as any;
   console.log('\nTUYẾN-BẤM · bước Tuyến mở panel không vỡ, bước xong ghi người phụ trách');
   const { viecCuaBuoc, buocDaiDien } = await import('../../../web/src/modules/yThuc/viecCuaBuoc.ts');
+  const { tenBuocTuyen, BUOC_CL } = await import('../../../shared/domain/tenBuoc.ts');
   const gv: any = await import('../worklist/giaoViec.ts');
   const ty: any = await import('../yThuc/tuyen.ts');
   const { loadPrincipal } = await import('../permissions.ts');
@@ -262,16 +263,24 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
     assert(/c=\{coTen\(c\)\}/.test(nh) && /studentName: lo\[c\.viecId!\]\.ten!/.test(nh), 'tên HV lấy từ GET lô khi dòng không mang tên');
     assert(/khoi && \(khung \? khoi : <BaoDuongCha\.Provider value=\{null\}>\{khoi\}<\/BaoDuongCha\.Provider>\)/.test(nh), 'lô khung Chuyển lớp giữ "Quay lại việc chính" (L16)');
   });
-  /* PR-28 RC08 (PTA chốt, một khái niệm một tên): tiêu đề panel = tên bước trong Tuyến + lớp + số HV. */
-  check('TB-13 · RC08: tiêu đề panel trùng tên bước Tuyến — "GVCN bàn giao · n HV" · "Bàn giao môn R · n HV" · "Trao đổi với PH · n HV" · "Nhận thông tin · {lớp} · n HV"', () => {
+  /* PR-28 RC08 (PTA 16/12, một khái niệm một tên): tiêu đề panel TRÙNG tên bước trong Tuyến — cùng MỘT hàm `tenBuocTuyen` (shared) cho máy chủ + web. */
+  check('TB-13 · RC08: tiêu đề panel = tên bước Tuyến từ một hàm — "GVCN bàn giao" · "GVBM bàn giao môn R" · "TVV trao đổi với PH · n HV" · "BPXL nhận thông tin · {lớp} · n HV"', () => {
+    assert(tenBuocTuyen(BUOC_CL.tvv) === 'TVV trao đổi với PH' && tenBuocTuyen(BUOC_CL.bpxl) === 'BPXL nhận thông tin' && tenBuocTuyen(BUOC_CL.gvcn) === 'GVCN bàn giao'
+      && tenBuocTuyen(BUOC_CL.mon('R'), 'GVBM', true) === 'GVBM bàn giao môn R' && tenBuocTuyen(BUOC_CL.tvv, 'Lead TVV') === 'Lead TVV trao đổi với PH', 'tên bước');
     const bg = nguon('classes/BanGiaoPanel.tsx');
-    assert(/tieuDe=\{t\('GVCN bàn giao · \{n\} HV', \{ n: dto\.tong \}\)\}/.test(bg) && /tieuDe=\{t\('Bàn giao môn \{mon\} · \{n\} HV'/.test(bg), 'Bàn giao GVCN / GVBM');
-    assert(!/`\$\{t\('Bàn giao'\)\} · \$\{nbsp\(dto\.lop\.code\)\}/.test(bg), 'bỏ "Bàn giao · {lớp}"');
-    const nh = nguon('congViec/PanelBaoPhNhieu.tsx');
-    assert(/const tieu = laChuyenLop \? t\('Trao đổi với PH'\)/.test(nh) && !/Gọi PH báo chuyển lớp/.test(nh), 'lô Chuyển lớp: "Trao đổi với PH · n HV"');
-    assert(/t\('Nhận thông tin · \{lop\} · \{n\} HV'/.test(nguon('congViec/PanelNhanTin.tsx')), 'Nhận thông tin · lớp · n HV');
+    assert(/tieuDe=\{`\$\{dich\(tenBuocTuyen\(BUOC_CL\.gvcn\)\)\} · /.test(bg) && /tenBuocTuyen\(BUOC_CL\.mon\(/.test(bg), 'Bàn giao GVCN / GVBM');
+    assert(/const tieu = laChuyenLop \? dich\(tenBuocTuyen\(BUOC_CL\.tvv\)\)/.test(nguon('congViec/PanelBaoPhNhieu.tsx')), 'lô Chuyển lớp: "TVV trao đổi với PH · n HV"');
+    assert(/dich\(tenBuocTuyen\(BUOC_CL\.bpxl\)\)/.test(nguon('congViec/PanelNhanTin.tsx')), 'BPXL nhận thông tin · lớp · n HV');
     const tu = fs.readFileSync(new URL('../../../../server/src/yThuc/tuyen.ts', import.meta.url), 'utf8');
-    assert(/ten: 'GVCN bàn giao'/.test(tu) && /'Nhận thông tin \(BPXL\)': \['BPXL', 'nhận thông tin'\]/.test(tu) && /'Trao đổi với PH': \['TVV', 'trao đổi với PH'\]/.test(tu), 'tên bước Tuyến cùng gốc');
+    assert(/const coVai = tenBuocTuyen;/.test(tu) && /ten: BUOC_CL\.gvcn/.test(tu) && /ten: BUOC_CL\.bpxl/.test(tu) && /BUOC_CL\.tvv, tvvTen/.test(tu) && !/const VAI_BUOC/.test(tu), 'Tuyến dùng cùng hàm + cùng tên gốc');
+  });
+  /* PR-28 A7 (PTA 16/12, mockup v41 a7) + N251 (chủ SP 16/12: một khung panel, đóng / xong vẫn đủ nội dung). */
+  check('TB-15 · A7: lô TVV Chuyển lớp — dòng = dấu · tên (mã dưới) · Kết quả ngắn ("—" khi chưa ghi), đầu "x/n HV xong"; N251: Nhận thông tin đóng không trả màn rỗng', () => {
+    const nh = nguon('congViec/PanelBaoPhNhieu.tsx');
+    assert(/kq=\{laChuyenLop\}/.test(nh) && /: kq \? <span className="lo-ngan">.*e\.chu\.trim\(\) \|\| <span className="text-dim">—<\/span>/.test(nh), 'kết quả ngắn trên dòng');
+    assert(/kq && em\.ma \? <span className="lo-ten-ma">/.test(nh) && /\{laChuyenLop \? t\('HV xong'\) : t\('đã báo'\)\}/.test(nh), 'mã dưới tên · "HV xong"');
+    const nt = nguon('congViec/PanelNhanTin.tsx');
+    assert(!/trangThai === 'bo'\) return/.test(nt) && /nt\.trangThai === 'bo' && \(/.test(nt) && /<BangGvMoi ds=\{nt\.gvLopMoi \?\? \[\]\} \/><BangEm/.test(nt), 'đóng: dòng trạng thái + đủ GV lớp mới + HV');
   });
   /* N249 (chủ SP 16/12): Nhận thông tin của BPXL chỉ còn GV lớp mới + Học viên · Vào tuần — không cột lịch, không chữ "đi theo HV / ở lại lớp cũ", không "Xếp lịch ›". */
   check('TB-14 · N249: panel Nhận thông tin = khối "GV lớp mới" (môn · tên) TRƯỚC bảng Học viên hai cột; bỏ cột lịch', () => {
