@@ -48,7 +48,7 @@ const DANG = [  // đang có lần xử lý đi (chỉ đọc ở tab — làm t
     da: 'WL2 · 10/12', xong: 1, tong: 3, buoc: 'Head duyệt', ai: 'Phan Quốc Bảo' },
 ];
 const KHAC = [  // các HV khác — gọn một dòng
-  { ten: 'Võ Quốc Việt', bac: 'RP2', ls: 4, gan: '27/11 · BTVN — Nộp thiếu', kq: 'Report 2 · 28/11' },
+  { ten: 'Võ Quốc Việt', bac: 'RP2', ls: 4, gan: '27/11 · BTVN — Nộp thiếu', kq: 'RP2 · 28/11' },
   { ten: 'Bùi Ngọc Diệp', bac: '', ls: 2, gan: '10/12 · Nhắc nhở: Quên sách', kq: 'Chỉ nhắc nhở' },
   { ten: 'Hồ Anh Thư', bac: 'RP1', ls: 2, gan: '02/12 · Đi muộn', kq: '✓ Đã ghi nhận · Trần Thu Hà · 03/12' },
   { ten: 'Mai Đức Long', bac: '', ls: 0 },
@@ -58,11 +58,11 @@ const LS_HAN = [
   ['14/12', 'BTVN — Nộp thiếu', 'L R W1', '<span class="v42-kq-cho">○ Chờ GVCN quyết · hạn 19/12/26</span>', '—'],
   ['10/12', 'Nhắc nhở: Quên sách', '', '<span class="text-dim">Chỉ nhắc nhở</span>', '—'],
   ['08/12', 'Thái độ — Nói chuyện riêng', 'S', '<span class="text-ok">✓ Đã ghi nhận</span> · Trần Thu Hà · 09/12', '—'],
-  ['18/11', 'BTVN — Nộp thiếu', 'L', '<a class="link v42-lan" href="#">Report 2 · 21/11</a>', '<span class="text-ok">✓</span> 23/11 · Vũ Thanh Mai'],
-  ['17/11', 'Đi muộn', '', '<a class="link v42-lan" href="#">Report 2 · 21/11</a>', '<span class="text-ok">✓</span> 23/11 · Vũ Thanh Mai'],
+  ['18/11', 'BTVN — Nộp thiếu', 'L', '<a class="link v42-lan" href="#">RP2 · 21/11</a>', '<span class="text-ok">✓</span> 23/11 · Vũ Thanh Mai'],
+  ['17/11', 'Đi muộn', '', '<a class="link v42-lan" href="#">RP2 · 21/11</a>', '<span class="text-ok">✓</span> 23/11 · Vũ Thanh Mai'],
   ['06/10', 'BTVN — Chép bài', 'R', '<span class="text-dim">Không xử lý</span>', '—'],
   ['29/09', 'Thái độ', 'S', '<span class="text-faint v42-thu-hoi">Đã thu hồi</span>', '—'],
-  ['10/09', 'BTVN — Nộp thiếu', 'W1', '<a class="link v42-lan" href="#">Report 1 · 14/09</a>', '<span class="text-ok">✓</span> 16/09 · Vũ Thanh Mai'],
+  ['10/09', 'BTVN — Nộp thiếu', 'W1', '<a class="link v42-lan" href="#">RP1 · 14/09</a>', '<span class="text-ok">✓</span> 16/09 · Vũ Thanh Mai'],
 ];
 
 /* ---------- TAB CON + THANH CÔNG CỤ ---------- */
@@ -94,8 +94,9 @@ function dongCho(e, o) {
     <span class="v42-vp"><span class="v42-nhan-o">${e.vp.length} vi phạm chờ quyết${e.ghi ? ` · ${e.ghi.length} đã ghi nhận trong 2 tuần` : ''}</span><ul class="v42-ds-vp">${e.vp.map((v) => vp(...v)).join('')}${(e.ghi || []).map((v) => vp(...v)).join('')}</ul>${luat}</span>
     <span class="v42-han-o"><span class="v42-nhan-o v42-chi-dt">Hạn</span>${han(e.han)}</span>${nut}<span class="v42-ls-duoi">${lsNut(e.ls, e.ten, o.moLs === e.id)}</span></div>${ls}`;
 }
+const laCuaBan = (e, vai) => vai === 'tvv' && e.ai === 'Vũ Thanh Mai';
 function dongDang(e, vai) {
-  const ban = vai === 'tvv' && e.ai === 'Vũ Thanh Mai';
+  const ban = laCuaBan(e, vai);
   return `<div class="v42-dong v42-dong-dang${ban ? ' v42-cua-ban' : ''}" role="button" tabindex="0" aria-label="Mở tuyến xử lý · ${e.ten}">
     <span class="v42-em">${ten(e.ten)}<span class="v42-em-phu">${bac(e.bac)}${lsNut(e.ls, e.ten)}</span></span>
     <span class="v42-vp"><span class="v42-nhan-o">Trong đợt xử lý · ${e.vp.length}</span><ul class="v42-ds-vp">${e.vp.map((v) => vp(...v)).join('')}</ul></span>
@@ -119,8 +120,10 @@ function tabViPham(o) {
   const khac = o.khac ?? KHAC;
   const dauCot = (cot) => `<div class="v42-dau-cot ${cot}" aria-hidden="true">${{ cho: '<span>Học viên</span><span>Vi phạm chờ quyết</span><span>Hạn</span><span></span>', dang: '<span>Học viên</span><span>Vấn đề</span><span>Đã xử lý</span><span>Bước đang làm</span><span>Hạn</span>' }[cot]}</div>`;
   let h = '';
+  const cuaBan = DANG.filter((e) => laCuaBan(e, o.vai)), dang = DANG.filter((e) => !laCuaBan(e, o.vai));
+  if (cuaBan.length && o.dang !== false) h += nhom('Chờ bạn trao đổi với PH', `${cuaBan.length} HV`, `<div class="v42-bang">${dauCot('dang')}${cuaBan.map((e) => dongDang(e, o.vai)).join('')}</div>`);
   if (cho.length) h += nhom(ai, `${cho.length} HV`, `<div class="v42-bang${o.vai === 'gvcn' ? '' : ' v42-doc'}">${dauCot('cho')}${cho.map((e) => dongCho(e, { lam: o.vai === 'gvcn', moLs: o.moLs })).join('')}</div>`);
-  if (o.dang !== false) h += nhom('Đang xử lý', `${DANG.length} HV`, `<div class="v42-bang">${dauCot('dang')}${DANG.map((e) => dongDang(e, o.vai)).join('')}</div>`);
+  if (o.dang !== false && dang.length) h += nhom('Đang xử lý', `${dang.length} HV`, `<div class="v42-bang">${dauCot('dang')}${dang.map((e) => dongDang(e, o.vai)).join('')}</div>`);
   h += nhom('Các HV khác', `${khac.length} HV`, `<div class="v42-bang v42-bang-gon">${khac.map((e) => dongKhac(e, o.moLsKhac === e.ten)).join('')}</div>`);
   return h;
 }
@@ -231,7 +234,8 @@ function tuyen(o) {
     : tb('dang', 'GVCN quyết', o.batBuoc ? 'phải xử lý' : '', ban, `<span class="chu">hạn </span>${o.han}`, qua) + tb('cho', 'Head duyệt', '', 'Phan Quốc Bảo', '') + tb('cho', 'TVV trao đổi với PH', '', 'Vũ Thanh Mai', '');
   return `<section class="tn muc-pn" aria-label="Tuyến · Vi phạm · ${o.em}"><div class="tn-dau"><h3 class="muc-h">Tuyến</h3><span class="phai"><span class="tien">Xong <b>${o.xong ? '1/1' : '0/3'}</b></span></span></div><ul class="tn-ds">${ds}</ul></section>`;
 }
-function panel(o) {
+const panel = (o) => panel0(o).replace(/\b(\d\d\/\d\d)\/20(\d\d)\b/g, '$1/$2').replace(/dd\/mm\/yyyy/g, 'dd/mm/yy');
+function panel0(o) {
   const dau = P_DAU.replace('aria-label="Xử lý vi phạm"', `aria-label="Vi phạm · ${o.em}"`)
     .replace(/Xử lý · <a([^>]*)>Nguyễn Gia Hân<\/a>/, `Vi phạm · <a$1>${o.em}</a>`)
     .replace('<span class="min-w-0">MB FT 101</span>', `<span class="min-w-0">MB FT 101</span></span><span class="flex min-w-0 items-center"><span aria-hidden="true" class="w-5 flex-none text-center text-faint">·</span><span class="min-w-0">${o.bac || 'Chưa có bậc'}</span>`);
@@ -243,7 +247,7 @@ function panel(o) {
   const luat = o.luat ? `<p class="v42-luat ${o.luat[1]}">${o.luat[0]}</p>` : '';
   const ds = o.cho.map((v) => liVp(...v, o.xong ? { phu: `${v[3]} · <span class="text-ok">✓ Đã ghi nhận</span> · Trần Thu Hà · 15/12` } : { tich: 1 })).join('')
     + (o.ghiNhan?.length && !o.xong ? '<li class="v42-ghi-dau">Đã ghi nhận · vẫn tính vào 2 tuần</li>' : '') + (o.ghiNhan || []).map((v) => liVp(v[0], v[1], v[2], v[3], { tich: o.tichGhiNhan, phu: `${v[3]} · <span class="text-ok">✓ Đã ghi nhận</span> · Trần Thu Hà · ${v[4]}` })).join('');
-  const sec = `<section aria-label="Vi phạm" class="grid grid-cols-[minmax(0,1fr)] gap-2.5 rounded-[10px] border px-3.5 pb-2.5 pt-3 max-sm:px-2.5" style="background: var(--surface-2); border-color: var(--accent-line);"><div class="flex min-h-[30px] flex-wrap items-center gap-2.5"><h4 class="m-0 flex items-center gap-1.5 text-sm font-semibold">${o.xong ? 'Vi phạm' : 'Chờ quyết'}<span class="inline-grid h-5 min-w-[22px] place-items-center rounded-[10px] border px-1.5 text-xs font-semibold tabular-nums" style="background: var(--surface); border-color: var(--line-strong);">${o.cho.length}</span></h4>${dem}</div>${luat}<ul class="m-0 list-none divide-y divide-[color:var(--line)] rounded-lg border p-0" style="background: var(--surface); border-color: var(--line);">${ds}</ul>${P_LS_NUT.replace(/>2<\/span>/, `>${o.ls}</span>`)}${P_FORM.replace(/RP7 → RP8/g, `${o.bac} → ${o.ke}`).replace('RP8 · kế tiếp', `${o.ke} · kế tiếp`).replace('Giữ RP7', `Giữ ${o.bac}`).replace(/Report 8/g, o.ke.replace('RP', 'Report ').replace('WL', 'Warning Letter ')).replace('Nộp thiếu BTVN&quot;', `${o.cho[0][2]}&quot;`)}</section>`;
+  const sec = `<section aria-label="Vi phạm" class="grid grid-cols-[minmax(0,1fr)] gap-2.5 rounded-[10px] border px-3.5 pb-2.5 pt-3 max-sm:px-2.5" style="background: var(--surface-2); border-color: var(--accent-line);"><div class="flex min-h-[30px] flex-wrap items-center gap-2.5"><h4 class="m-0 flex items-center gap-1.5 text-sm font-semibold">${o.xong ? 'Vi phạm' : 'Chờ quyết'}<span class="inline-grid h-5 min-w-[22px] place-items-center rounded-[10px] border px-1.5 text-xs font-semibold tabular-nums" style="background: var(--surface); border-color: var(--line-strong);">${o.xong ? o.cho.length + (o.ghiNhan?.length || 0) : o.cho.length}</span></h4>${dem}</div>${luat}<ul class="m-0 list-none divide-y divide-[color:var(--line)] rounded-lg border p-0" style="background: var(--surface); border-color: var(--line);">${ds}</ul>${P_LS_NUT.replace(/>2<\/span>/, `>${o.ls}</span>`)}${P_FORM.replace(/RP7 → RP8/g, `${o.bac} → ${o.ke}`).replace('RP8 · kế tiếp', `${o.ke} · kế tiếp`).replace('Giữ RP7', `Giữ ${o.bac}`).replace(/Report 8/g, o.ke.replace('RP', 'Report ').replace('WL', 'Warning Letter ')).replace('Nộp thiếu BTVN&quot;', `${o.cho[0][2]}&quot;`)}</section>`;
   const than = `<div class="pn-than min-h-0 flex-1 px-4 sm:px-5 pb-4 overflow-y-auto overscroll-contain"><div class="flex flex-col gap-4 pt-4"><div class="relative flex flex-col gap-4">${kgv}${xong}${moTa}${sec}${tuyen(o)}</div>${P_BL}</div></div>`;
   const chan = o.xong
     ? '<button type="button" class="btn min-h-[44px] sm:min-h-0">Đóng</button><span class="flex-1 max-sm:hidden"></span><button type="button" class="btn min-h-[40px] px-4">Bỏ ghi nhận</button><button type="button" class="btn btn-primary min-h-[40px] px-4 font-bold">Việc tiếp ›</button>'
@@ -255,13 +259,13 @@ function panel(o) {
 const PN_HAN = { em: 'Nguyễn Gia Hân', bac: 'RP2', ke: 'RP3', han: '19/12/26', ls: 8, dua: 1,
   moTa: '<b>Nguyễn Gia Hân</b> đang ở <b>RP2</b>. 1 vi phạm chờ quyết; nếu xử lý, bậc kế tiếp <b>RP3</b>.',
   luat: ['Thêm 1 vi phạm trong 2 tuần → phải xử lý', 'text-soon'],
-  cho: [['14/12/2026', 'L · R · W1', 'BTVN — Nộp thiếu', 'Lê Minh Khoa']],
-  ghiNhan: [['08/12/2026', 'S', 'Thái độ — Nói chuyện riêng', 'Ngô Bảo Ngọc', '09/12']] };
+  cho: [['14/12/26', 'L · R · W1', 'BTVN — Nộp thiếu', 'Lê Minh Khoa']],
+  ghiNhan: [['08/12/26', 'S', 'Thái độ — Nói chuyện riêng', 'Ngô Bảo Ngọc', '09/12']] };
 const PN_KHOI = { em: 'Trần Minh Khôi', bac: 'WL1', ke: 'WL2', han: '14/12/26', ls: 6, dua: 3, batBuoc: true, tichGhiNhan: true,
   moTa: '<b>Trần Minh Khôi</b> đang ở <b>WL1</b>. 3 vi phạm trong 2 tuần → bậc kế tiếp <b>WL2</b>.',
   luat: ['3 vi phạm trong 2 tuần — phải xử lý', 'text-late'],
-  cho: [['09/12/2026', 'L', 'BTVN — Nộp thiếu', 'Lê Minh Khoa'], ['11/12/2026', '', 'Đi muộn', 'Trần Thu Hà']],
-  ghiNhan: [['03/12/2026', 'S', 'Thái độ — Dùng điện thoại', 'Ngô Bảo Ngọc', '04/12']] };
+  cho: [['09/12/26', 'L', 'BTVN — Nộp thiếu', 'Lê Minh Khoa'], ['11/12/26', '', 'Đi muộn', 'Trần Thu Hà']],
+  ghiNhan: [['03/12/26', 'S', 'Thái độ — Dùng điện thoại', 'Ngô Bảo Ngọc', '04/12']] };
 const coPanel = (nen, pn) => nen.replace('</main>', () => '</main>' + pn);   // panel phủ trên trang (đúng chỗ web gắn: sau main)
 
 /* Công việc: nền trang Công việc thật (vai GVCN) */
@@ -292,7 +296,7 @@ const CHO_SAU = CHO.filter((e) => e.id !== 'han');
 const sauGN = (h) => h.replace(/title="7 việc cần làm ngay, 4 quá hạn"([^>]*)>7</g, 'title="6 việc cần làm ngay, 4 quá hạn"$1>6<')
   .replace('Nhắc việc, 5 việc, 4 muộn', 'Nhắc việc, 4 việc, 4 muộn').replace('<span class="nv-so do" aria-hidden="true">5</span>', '<span class="nv-so do" aria-hidden="true">4</span>');
 const KHAC_A5 = [
-  { ten: 'Trần Minh Khôi', bac: 'WL2', ls: 7, gan: '11/12 · Đi muộn', kq: 'Warning Letter 2 · 15/12' },
+  { ten: 'Trần Minh Khôi', bac: 'WL2', ls: 7, gan: '11/12 · Đi muộn', kq: 'WL2 · 15/12' },
   { ten: 'Phạm Bảo Anh', bac: '', ls: 1, gan: '12/12 · Thái độ — Dùng điện thoại', kq: '✓ Đã ghi nhận · Trần Thu Hà · 15/12' },
   { ten: 'Nguyễn Gia Hân', bac: 'RP2', ls: 8, gan: '14/12 · BTVN — Nộp thiếu', kq: '✓ Đã ghi nhận · Trần Thu Hà · 15/12' }, ...KHAC];
 const KHAC_SAU = [{ ten: 'Nguyễn Gia Hân', bac: 'RP2', ls: 8, gan: '14/12 · BTVN — Nộp thiếu', kq: '✓ Đã ghi nhận · Trần Thu Hà · 15/12' }, ...KHAC];
@@ -300,13 +304,13 @@ const MK = [
   { id: 'a1', p: 'a', t: 'GVCN · Vi phạm / Nhắc nhở', k: () => lopVp('gvcn'),
     g: 'Ba nhóm theo việc: <b>Chờ bạn quyết</b> (hạn gần trước) · Đang xử lý (chỉ đọc, làm trong tuyến) · Các HV khác (một dòng / em). Khôi đủ 3 / 2 tuần: không có "Chỉ ghi nhận". Câu "Thêm 1 vi phạm…" chỉ ở em còn thiếu 1. Bấm dòng chờ = mở panel việc tại chỗ (c1).' },
   { id: 'a8', p: 'a', t: 'GVCN · mở Lịch sử một em', k: () => lopVp('gvcn', { moLs: 'han' }),
-    g: 'Lịch sử 4 cột Ngày · Vi phạm · Kết quả · Trao đổi với PH, đủ kiểu Kết quả. "Report 2 · 21/11 ›" mở lần xử lý đó (tuyến, N238). Hai vi phạm chung một lần xử lý: mỗi dòng đều chỉ tới lần đó.' },
+    g: 'Lịch sử 4 cột Ngày · Vi phạm · Kết quả · Trao đổi với PH, đủ kiểu Kết quả. "RP2 · 21/11 ›" mở lần xử lý đó (tuyến, N238). Hai vi phạm chung một lần xử lý: mỗi dòng đều chỉ tới lần đó.' },
   { id: 'a9', p: 'a', t: 'GVCN · ⋯ mở', k: () => lopVp('gvcn', { moMenu: true }),
     g: 'N250: hộp nhỏ mở ngay dưới nút ⋯ đã bấm, mép phải theo nút. Giữ hai thao tác cũ: Xác nhận / sửa cấp bậc · Chọn nhiều (N236, khi ≥ 2 em gộp được).' },
   { id: 'a2', p: 'a', t: 'GV bộ môn · Vi phạm', k: () => lopVp('gvbm'),
     g: 'Nhóm đổi tên "Chờ GVCN quyết"; không nút Chỉ ghi nhận / Xử lý; không bộ lọc "Việc của tôi" (không có việc, U5). Nút: + Vi phạm / Nhắc nhở.' },
   { id: 'a3', p: 'a', t: 'TVV · Vi phạm', k: () => lopVp('tvv'),
-    g: 'Chỉ đọc + Tìm HV. Việc TVV (trao đổi với PH) thấy ở dòng Đang xử lý → mở tuyến; việc vẫn nằm ở Công việc của TVV.' },
+    g: 'Nhóm có việc của TVV lên đầu: <b>Chờ bạn trao đổi với PH</b> (nhãn Bạn) → mở tuyến; rồi Chờ GVCN quyết (chỉ đọc) · Đang xử lý · Các HV khác. Việc vẫn nằm ở Công việc của TVV.' },
   { id: 'a4', p: 'a', t: 'Admin · Vi phạm (chỉ đọc)', k: () => lopVp('admin'),
     g: 'Không nút nào trong tab (đặc tả mục 5). Dòng vẫn bấm được để xem.' },
   { id: 'a5', p: 'a', t: 'GVCN · lớp không ai chờ quyết', k: () => lopVp('gvcn', { cho: [], khac: KHAC_A5, soVp: 0, soQua: 0 }),

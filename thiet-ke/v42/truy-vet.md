@@ -16,7 +16,7 @@ panel Xác nhận xử lý, trang Công việc). Phần mới vẽ bằng lớp 
 |---|---|---|---|---|
 | GVCN | quyết vi phạm mới của lớp mình | em nào chờ mình quyết, hạn nào gần, em nào đã đủ 3 / 2 tuần | Chỉ ghi nhận · Xử lý ngay trên dòng; + Vi phạm / Nhắc nhở; ⋯ (Xác nhận / sửa cấp bậc, Chọn nhiều) | đếm "n / 3" ở mọi em; dòng "Nhắc nhở · Không cần làm gì" |
 | GV bộ môn | ghi vi phạm, xem em đã được xử lý chưa | GVCN đã quyết chưa (nhóm "Chờ GVCN quyết") | + Vi phạm / Nhắc nhở · Báo tình hình · Sửa / Rút lượt của mình | nút quyết, bộ lọc "Việc của tôi" |
-| TVV | biết em nào đang tới bước mình, trả lời / hỏi tình hình | dòng Đang xử lý có bước "TVV trao đổi với PH"; lượt chờ mình báo PH | Hỏi tình hình · Ghi kết quả báo PH | nút vi phạm |
+| TVV | biết em nào đang tới bước mình, trả lời / hỏi tình hình | nhóm đầu "Chờ bạn trao đổi với PH" (nhãn Bạn); lượt chờ mình báo PH | Hỏi tình hình · Ghi kết quả báo PH | nút vi phạm |
 | Admin | xem | đủ hai tab | không nút nào | mọi nút |
 
 Quyết định cấu trúc: một tab = ba nhóm theo VIỆC (chờ quyết → đang xử lý → còn lại), không theo trạng thái dữ liệu; nhóm rỗng không vẽ (U5).
@@ -32,8 +32,8 @@ Quyết định cấu trúc: một tab = ba nhóm theo VIỆC (chờ quyết →
 | 5 · "Thêm 1 vi phạm trong 2 tuần → phải xử lý" chỉ ở em thiếu ≤ 1; bỏ đếm "n / 3" ở mọi em | a1 (Gia Hân), c1 | câu vàng |
 | 4.3 · Vi phạm "Đã ghi nhận" vẫn đếm vào cửa sổ 3 và đưa được vào lần xử lý sau | a1, c1, c2 | dòng mờ "· ✓ Đã ghi nhận" trong danh sách em; ở panel có ô tích |
 | 5 · Dưới: các em khác gọn, không cột Hạn, không "Bước đang làm" khi không có việc | a1, a6, ma1 | nhóm "Các HV khác", một dòng / em: tên · bậc · lần gần nhất · kết quả · Lịch sử n; em chưa có gì: "Chưa có vi phạm" |
-| 5 · Lịch sử 4 cột Ngày · Vi phạm · Kết quả · Trao đổi với PH; đủ kiểu Kết quả | a8, ma2 | `table.v42-ls`: "○ Chờ GVCN quyết · hạn 19/12/26" · "Chỉ nhắc nhở" · "✓ Đã ghi nhận · Trần Thu Hà · 09/12" · "Report 2 · 21/11" · "Không xử lý" · "Đã thu hồi"; 375 thành thẻ từng dòng |
-| 5 · Bấm "Report 1 · 14/09" mở lần xử lý (tuyến, N238) | a8 | link, không "›" (mở tại chỗ, Luật V5) |
+| 5 · Lịch sử 4 cột Ngày · Vi phạm · Kết quả · Trao đổi với PH; đủ kiểu Kết quả | a8, ma2 | `table.v42-ls`: "○ Chờ GVCN quyết · hạn 19/12/26" · "Chỉ nhắc nhở" · "✓ Đã ghi nhận · Trần Thu Hà · 09/12" · "RP2 · 21/11" · "Không xử lý" · "Đã thu hồi"; 375 thành thẻ từng dòng |
+| 5 · Bấm "Report 1 · 14/09" (mockup ghi "RP1 · 14/09") mở lần xử lý (tuyến, N238) | a8 | link, không "›" (mở tại chỗ, Luật V5) |
 | 4.2 · Chỉ ghi nhận một bấm + toast Hoàn tác; vi phạm → "Đã ghi nhận · {người} · {ngày}", việc xong | a6, c3 | toast đúng `Toast.tsx`; em xuống "Các HV khác"; số tab 3 → 2 |
 | 4.2 · Xử lý = panel Xác nhận xử lý như nay (cả cụm, bỏ tích được) | c1, c2, mc1, mc2 | khung `XacNhanXuLyPanel` thật: Bậc xử lý, Ngày, Người thực hiện, Ghi chú, Tệp, Bình luận, Nhật ký |
 | N251 · panel việc một khung: Phụ trách · Hạn · Theo dõi + phần đặc thù + Tuyến + Bình luận + Nhật ký; xong vẫn nguyên, sửa + Hoàn tác được | c1, c2, c3 (`-cuoi`) | khối Tuyến đúng `KhoiTuyen.tsx`: ● GVCN quyết (Bạn, hạn) · ○ Head duyệt · ○ TVV trao đổi với PH; c3: ✓ GVCN quyết "Đã ghi nhận" · × hai bước "không cần"; c3 GIỮ ô tích + form xử lý, chân Đóng · Bỏ ghi nhận · Việc tiếp › |
@@ -82,12 +82,14 @@ Không mất thao tác nào.
 
 - Vòng 1: 27/40. P1 số SOS không cùng nguồn; P2 việc TVV chìm, Lịch sử hai chỗ, "chờ quyết" lẫn đã ghi nhận, thiếu ảnh ⋯; P3 ngày, tên tab 375, "›", ô tìm khi rỗng, cột Admin. Detector: 24 phát hiện, đều ở nền web (`nen-web.css`), phần mới sạch; 2 vùng bấm < 44 px ở 375 (Sửa · Rút, chân panel) — đã sửa. Tất cả đã sửa.
 - Vòng 2: **29/40, không P0 / P1** (A kiểm lại đủ lỗi vòng 1 đã sửa). Đã sửa thêm: a6 / c3 số "Công việc" thanh trên 7 → 6 và nút Nhắc việc 5 → 4 (cùng nguồn với tab); a5 đủ 9 HV (3 em đã quyết về "Các HV khác"); c3 bỏ câu "Đã ghi nhận" lặp trong Mô tả.
-- Giữ, không sửa (ghi để chủ SP biết):
-  - Kết quả "Report 2 · 28/11" bên cạnh nhãn bậc "RP2": đặc tả mục 5 ghi "Report 1 · 14/09", web form cũng ghi "Warning Letter 2" → giữ theo đặc tả. Muốn một dạng ngắn thì sửa đặc tả cùng.
+- **PTA chốt (16/12, sáng mai chủ SP vẫn đổi được)** — đã sửa + chụp lại:
+  1. Kết quả lần xử lý ghi **"RP2 · 28/11"** (cả "Các HV khác", bảng Lịch sử, "WL2 · 15/12"), không "Report 2" — một khái niệm một tên với nhãn bậc. Đặc tả mục 5 ("Report 1 · 14/09") cần sửa theo. Riêng ghi chú máy tự điền trong form ("Report 3 · BTVN — Nộp thiếu") là chữ web hiện có, PR-34 đổi cùng nếu chủ SP đồng ý.
+  2. TVV: nhóm có việc của người xem lên đầu — **"Chờ bạn trao đổi với PH"** (a3), rồi Chờ GVCN quyết · Đang xử lý · Các HV khác; như "Chờ bạn quyết" của GVCN.
+  3. Số trên tiêu đề = số dòng: c3 "Vi phạm 2" (1 vừa ghi nhận + 1 đã ghi nhận trước). Ca chưa quyết giữ "Chờ quyết n" = số dòng chờ, vi phạm đã ghi nhận nằm dưới dòng tách "Đã ghi nhận · vẫn tính vào 2 tuần"; "Đưa vào xử lý k / tổng" đếm cả hai. Đã soát số ở 22 khung (tab, nhóm "n HV", bộ lọc, Việc cần làm, thanh trên, nút Nhắc việc).
+  4. Ngày **dd/mm/yy** ở mọi chỗ trong panel: vi phạm "14/12/26", ô Ngày "15/12/26" (gợi ý "dd/mm/yy"), Hạn "19/12/26". Còn "dd/mm/2026" chỉ ở tooltip của nền web ngoài phạm vi (khai giảng, hạn việc khác).
+- Giữ, không sửa:
   - Nút "?" tròn bên trái panel = nút Hướng dẫn nổi của panel web (`nut-hd-noi`, có sẵn), không phải ⓘ mới.
-  - Ngày vi phạm trong panel `14/12/2026` = dạng của panel Xác nhận xử lý web hiện tại.
   - c3 vẫn mở form Bậc xử lý (N251: việc xong vẫn đủ nội dung, sửa được) — gợi ý thu form tới khi tích để PR-34 cân nhắc.
-  - TVV: nhóm "Chờ GVCN quyết" vẫn đứng đầu; việc của TVV có nhãn "Bạn" + bộ lọc "Việc của tôi 1". Xếp nhóm có việc của người xem lên đầu → hỏi chủ SP.
 
 ## 6. Ảnh (không commit)
 
