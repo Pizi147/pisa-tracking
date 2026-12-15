@@ -18,6 +18,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { BangChung } from '../../ui/BangChung.tsx';
+import { useAnhO } from '../../ui/HangAnh.tsx';
 import { DauKhan } from '../../ui/BieuTuong.tsx';
 import { KhoiGiaoViec, OChu, type KhoiGv, type ThaoTacKhoi } from '../congViec/KhoiGiaoViec.tsx';
 import { TuyenViecChinh, type ViecConBuoc } from '../congViec/MucViecCon.tsx';
@@ -142,7 +143,10 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
   const [editing, setEditing] = useState(false);
   const [addingSub, setAddingSub] = useState(false);
   const [themMoTa, setThemMoTa] = useState(false);   // N137: "Thêm mô tả" ở ⋯ (không khối Mô tả rỗng)
-  const tepRef = useRef<(() => void) | null>(null);   // chủ SP 03/12: 📎 trên thanh định dạng mở hộp chọn tệp của khối chip
+  const tepRef = useRef<(() => void) | null>(null);
+  /* N244: hàng ảnh của Mô tả / Kết quả — tệp đi cùng chi tiết (`data.tep`); thêm / gỡ ảnh → đọc lại chi tiết. */
+  const anhMoTa = useAnhO({ ownerType: 'task', ownerId: data?.id ?? null, khoi: 'mo_ta', tenO: t('Mô tả'), tep: data?.tep ?? [], onDoi: reload });
+  const anhKq = useAnhO({ ownerType: 'task', ownerId: data?.id ?? null, khoi: 'ket_qua', tenO: t('Kết quả'), tep: data?.tep ?? [], onDoi: reload });   // chủ SP 03/12: 📎 trên thanh định dạng mở hộp chọn tệp của khối chip
   /* Chân panel: đang lưu / đã lưu / lỗi của MỌI thao tác lưu ngay (đổi người, hạn, theo dõi, tick việc con, dừng lặp). */
   const [luu, setLuu] = useState<{ tt: TtLuu; loi: string | null } | null>(null);
   const ghi = async <T,>(f: () => Promise<T>): Promise<T> => {
@@ -281,10 +285,10 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
             {lienQuan && <DongBc k={t('Liên quan')}>{lienQuan}</DongBc>}
           </div>
           {/* CV-2 (N100, N97): Mô tả bấm-là-sửa (PATCH ghi chú việc — cùng đường Sửa công việc, so phiên bản). */}
-          {(data.note || themMoTa) && <OChu thanhThem={nutTep} nhan={data.cha ? t('Mô tả việc con') : data.subtasks.length ? t('Mô tả việc chính') : t('Mô tả')} chu={data.note ?? null} suaDuoc={!!data.viewer.canEdit} tran={TRAN_MO_TA} moSan={themMoTa && !data.note}
+          {(data.note || themMoTa || anhMoTa.coAnh) && <OChu thanhThem={nutTep} anh={{ o: anhMoTa, coTheGo: () => !!data.viewer.canTep }} nhan={data.cha ? t('Mô tả việc con') : data.subtasks.length ? t('Mô tả việc chính') : t('Mô tả')} chu={data.note ?? null} suaDuoc={!!data.viewer.canEdit} tran={TRAN_MO_TA} moSan={themMoTa && !data.note}
             placeholder={t('Cần làm gì, lưu ý gì')} onLuu={async (note) => { await patch({ note: note || null }); }} onTaiLai={reload} onXong={() => setThemMoTa(false)} />}
           {/* CV-M2b (mockup v30 d22): Kết quả / ghi chú — bấm là sửa; lưu trả phần đổi, vẽ ngay (không GET lại). */}
-          {(data.ketQua || data.coTheSuaKetQua) && <OChu thanhThem={nutTep} nhan={t('Kết quả / ghi chú')} chu={data.ketQua?.noiDung ?? null} suaDuoc={!!data.coTheSuaKetQua} tran={TRAN_CHU_DAI} luc={data.ketQua?.suaLuc ?? null}
+          {(data.ketQua || data.coTheSuaKetQua || anhKq.coAnh) && <OChu thanhThem={nutTep} anh={{ o: anhKq, coTheGo: () => !!data.viewer.canTep }} nhan={t('Kết quả / ghi chú')} chu={data.ketQua?.noiDung ?? null} suaDuoc={!!data.coTheSuaKetQua} tran={TRAN_CHU_DAI} luc={data.ketQua?.suaLuc ?? null}
             placeholder={t('Ghi kết quả, ghi chú')} onTaiLai={reload} onLuu={async (noiDung) => {
               const r = await api.put<{ ketQua: any }>(`/giao-viec/van_hanh/${data.id}/chu`, { khoi: 'ket_qua', noiDung, noiDungCu: data.ketQua?.noiDung ?? '' });
               setBan({ ...data, ketQua: r.ketQua }); invalidate('/my-work');
@@ -519,6 +523,8 @@ function SuaViec({ onClose, dongCa, task, onDone, nhom: nhomSan }: {
   const [loaiViec, setLoaiViec] = useState<string>(task.taskType);
   const [noi, setNoi] = useState<NoiViec>(noiDau);
   const [note, setNote] = useState(task.note ?? '');
+  /* N244: ảnh Mô tả dán ở form sửa tải ngay vào việc; Huỷ bỏ ảnh mới dán (Hoàn tác), Lưu giữ. */
+  const anhNote = useAnhO({ ownerType: 'task', ownerId: task.id, khoi: 'mo_ta', tenO: t('Mô tả'), tep: task.tep ?? [] });
   const [lopId, setLopId] = useState<number | null>(task.classId ?? null);
   const hvDau: NguoiTrongDs[] = (task.hocVien ?? []).map((h: any) => ({ id: h.id, ten: h.ten }));
   const [hv, setHv] = useState<NguoiTrongDs[]>(hvDau);
@@ -548,16 +554,17 @@ function SuaViec({ onClose, dongCa, task, onDone, nhom: nhomSan }: {
         ...(goc && doiLap ? { lap: lapGui(lap) } : {}),
         phienBan: task.updatedAt,
       });
-      toast.push('ok', t('Đã lưu')); onDone(moi); onClose();
+      anhNote.chot(); toast.push('ok', t('Đã lưu')); onDone(moi); onClose();
     } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); }
     finally { setBusy(false); }
   };
+  const huySua = () => { void anhNote.huyMoi(); onClose(); };
 
   return (
-    <KhungPanel tieuDe={t('Sửa công việc')} hocVien={task.title} rong="rong" quayLai={{ nhan: task.title, onClick: onClose }} onDong={dongCa}
+    <KhungPanel tieuDe={t('Sửa công việc')} hocVien={task.title} rong="rong" quayLai={{ nhan: task.title, onClick: huySua }} onDong={() => { void anhNote.huyMoi(); dongCa(); }}
       chan={{
-        daSua: title !== task.title || loaiViec !== task.taskType || note !== (task.note ?? '') || doiNoi || doiHv || doiLap || lopId !== (task.classId ?? null),
-        huy: { onClick: onClose, disabled: busy },
+        daSua: title !== task.title || loaiViec !== task.taskType || note !== (task.note ?? '') || doiNoi || doiHv || doiLap || lopId !== (task.classId ?? null) || anhNote.conDo,
+        huy: { onClick: huySua, disabled: busy },
         conThieu: lf.conThieu(loi),
         chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={luu}>{busy ? t('Đang lưu…') : t('Lưu')}</button>,
       }}>
@@ -582,7 +589,7 @@ function SuaViec({ onClose, dongCa, task, onDone, nhom: nhomSan }: {
         )}
         {goc && <Field label={t('Lặp lại')} as="div" loi={lf.loiCua(loi, 'lap')}><OLap value={lap} onChange={setLap} id={lf.oId('lap')} /></Field>}
         <Field label={t('Mô tả việc')} as="div">
-          <OSoan thap toiDa={TRAN_MO_TA} ariaLabel={t('Mô tả việc')} value={note} onChange={setNote} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} />
+          <OSoan anh={{ o: anhNote, coTheGo: () => true }} thap toiDa={TRAN_MO_TA} ariaLabel={t('Mô tả việc')} value={note} onChange={setNote} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} />
         </Field>
       </div>
     </KhungPanel>
@@ -635,10 +642,12 @@ function CreateTaskForm({ onClose, onDone, parent }: CreateTaskProps) {
   const [theoDoi, setTheoDoi] = useState<NguoiTrongDs[]>([]);
   const [due, setDue] = useState(dau.due);
   const [note, setNote] = useState('');
+  /* N244: ảnh dán vào Mô tả của việc con chưa tạo — chờ, tải lên ngay sau khi tạo. */
+  const anhNote = useAnhO({ ownerType: 'task', ownerId: null, khoi: 'mo_ta', tenO: t('Mô tả') });
   const [busy, setBusy] = useState(false);
   /* PR-GVa (F01 = D13): MỘT khoá gửi cho MỘT lần mở form — bấm đúp / thử lại sau lỗi mạng gửi lại đúng khoá này nên máy chủ trả việc đã có. */
   const khoa = useRef(moiKhoaGui('cv'));
-  const daSua = !!(title || note || assignee || theoDoi.length) || due !== dau.due;
+  const daSua = !!(title || note || assignee || theoDoi.length || anhNote.coAnh) || due !== dau.due;
   /* N226 (L-VT4): tên · người làm · hạn bắt buộc (máy chủ cùng luật). */
   const loi: LoiTruong[] = dsLoi([
     { khoa: 'ten', nhan: t('Tên công việc'), toiThieu: 1 },
@@ -652,12 +661,13 @@ function CreateTaskForm({ onClose, onDone, parent }: CreateTaskProps) {
     if (loi.length > 0 || busy) return;
     setBusy(true);
     try {
-      await api.post('/mgmt-tasks', {
+      const viec = await api.post<{ id: number }>('/mgmt-tasks', {
         title, assigneeUserId: idCua(assignee), theoDoiIds: theoDoi.map((x) => x.id),
         due, note: note || null, parentTaskId: parent.id, idempotencyKey: khoa.current,
       });
+      const conLoi = await anhNote.taiLen(viec.id);
       invalidate('/mgmt-tasks'); invalidate('/my-work');
-      toast.push('ok', t('Đã thêm việc con'));
+      toast.push(conLoi ? 'error' : 'ok', conLoi ? t('Đã thêm việc con; {n} ảnh chưa tải được — mở việc, dán lại ảnh.', { n: conLoi }) : t('Đã thêm việc con'));
       onDone(); onClose();
     } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); }
     finally { setBusy(false); }
@@ -689,7 +699,7 @@ function CreateTaskForm({ onClose, onDone, parent }: CreateTaskProps) {
             placeholder={t('Thêm người')} ariaLabel={t('Người theo dõi')} tieuDe={t('Người theo dõi')} />
         </Field>
         <Field label={t('Mô tả việc')} as="div">
-          <OSoan thap toiDa={TRAN_MO_TA} ariaLabel={t('Mô tả việc')} value={note} onChange={setNote} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} />
+          <OSoan anh={{ o: anhNote, coTheGo: () => true }} thap toiDa={TRAN_MO_TA} ariaLabel={t('Mô tả việc')} value={note} onChange={setNote} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} />
         </Field>
       </fieldset>
     </KhungPanel>

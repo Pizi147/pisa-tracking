@@ -10,6 +10,7 @@ import { useDienThoai } from '../../ui/TheDong.tsx';
 import { ChonNguoi, type NguoiTrongDs, type TimXa } from '../../ui/PeoplePicker.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
+import { useAnhO } from '../../ui/HangAnh.tsx';
 import { OChonThuong } from '../../ui/OChonThuong.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { TepCho, loiChonTep, taiTepCho, type TepChoMuc } from '../../ui/TepCho.tsx';
@@ -83,6 +84,8 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
   const gSan = defaultGroup ? nhomSan.data?.rows.find((x) => String(x.id) === defaultGroup || x.khoa === defaultGroup) : null;
   const noiHl: Noi = noi ?? (gSan && !gSan.an ? { hangMuc: gSan.hangMuc ?? null, groupId: gSan.id, tenLoai: gSan.ten } : { hangMuc: null, groupId: null, tenLoai: null });
   const [tep, setTep] = useState<TepChoMuc[]>([]);
+  /* N244: ảnh dán vào Mô tả việc chính — chờ tới khi giao (việc có id) rồi tải lên. Việc con nháp: dán ảnh sau khi giao (mở việc con) — [XM] khop-khac. */
+  const anh = useAnhO({ ownerType: 'task', ownerId: null, khoi: 'mo_ta', tenO: t('Mô tả') });
   const [con, setCon] = useState<Con[]>([]);
   /** Tệp của việc con nháp (theo `k`) — tải lên sau khi giao, khi việc con đã có id (mockup a3: 📎 cùng kiểu việc chính). */
   const [tepCon, setTepCon] = useState<Record<number, TepChoMuc[]>>({});
@@ -104,7 +107,7 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
   const conLoi = (c: Con) => thieuCua(c, t('Người thực hiện')).length > 0 || !!lapLoi(c.lap);
   const thieu = [...thieuCua(v, t('Phụ trách')), ...con.flatMap((c, i) => (conLoi(c) ? [t('Việc con {n}', { n: i + 1 })] : []))];
   const loiLap = lapLoi(v.lap);
-  const daSua = !!(v.ten || v.moTa || v.nguoi || v.han || v.theo.length || v.lq.length || v.khan || con.length || tep.length || noi) || v.lap.kieu !== 'khong';
+  const daSua = !!(v.ten || v.moTa || v.nguoi || v.han || v.theo.length || v.lq.length || v.khan || con.length || tep.length || noi || anh.coAnh) || v.lap.kieu !== 'khong';
   const conMo = con.find((c) => c.k === moCon) ?? null;
   const tepDang = conMo ? tepCon[conMo.k] ?? [] : tep;
   const datTep = (f: (ds: TepChoMuc[]) => TepChoMuc[]) => (conMo ? setTepCon((m) => ({ ...m, [conMo.k]: f(m[conMo.k] ?? []) })) : setTep(f));
@@ -134,6 +137,8 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
       });
       /* Tệp đi SAU khi việc có id (luật `attachments.ts`: lỗi tải tệp không làm mất việc). */
       const tepSau = tep.length ? await taiTepCho(tep, { ownerType: 'task', ownerIds: [r.id] }) : [];
+      const coAnh = anh.anh.length + anh.dang.length > 0;
+      const loiAnh = coAnh ? await anh.taiLen(r.id) : 0;
       /* Việc con: id theo thứ tự tạo (= thứ tự dòng gửi, id tăng dần). Không khớp id → để lại chưa tải, báo như tệp lỗi. */
       const idsCon = (((r as any).subtasks ?? []) as { id: number }[]).map((x) => x.id).sort((a, b) => a - b);
       for (const [i, c] of con.entries()) {
@@ -142,8 +147,8 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
       }
       invalidate('/mgmt-tasks'); invalidate('/my-work');
       /* Bản máy chủ vừa trả (chi tiết đủ) = bản panel đã giao đọc → 0 GET thêm. Có tệp vừa tải: panel đọc lại để thấy tệp. */
-      if (!tepSau.length) nhoBanXem(`/mgmt-tasks/${r.id}`, r);
-      if (tepSau.some((x) => !x.xong)) toast.push('error', t('Đã giao việc · còn tệp chưa tải lên — đính lại bằng 📎 trong panel.'));
+      if (!tepSau.length && !coAnh) nhoBanXem(`/mgmt-tasks/${r.id}`, r);
+      if (tepSau.some((x) => !x.xong) || loiAnh) toast.push('error', t('Đã giao việc · còn tệp chưa tải lên — đính lại bằng 📎 trong panel.'));
       else {
         /* R2 C8: giao nhầm → Hoàn tác (Thùng rác). PR-03 (K3-20): kèm việc con cũng Hoàn tác — xoá từng việc con rồi việc chính (máy chủ chặn xoá việc chính còn con). */
         const key = `giao-viec-${r.id}`;
@@ -198,7 +203,7 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
         {!conMo && <ChipHangMuc noi={noiHl} onDoi={setNoi} />}
         <section className="grid gap-2" aria-label={conMo ? t('Mô tả việc con') : t('Mô tả')}>
           <h3 className="muc-h m-0">{conMo ? t('Mô tả việc con') : t('Mô tả')}</h3>
-          <OSoan key={conMo?.k ?? 0} thap toiDa={TRAN_CHU_DAI} ariaLabel={conMo ? t('Mô tả việc con') : t('Mô tả')} value={cur.moTa} onChange={(s) => dc({ moTa: s })} placeholder={t('Thêm mô tả…')}
+          <OSoan key={conMo?.k ?? 0} anh={conMo ? undefined : { o: anh, coTheGo: () => true }} thap toiDa={TRAN_CHU_DAI} ariaLabel={conMo ? t('Mô tả việc con') : t('Mô tả')} value={cur.moTa} onChange={(s) => dc({ moTa: s })} placeholder={t('Thêm mô tả…')}
             thanhThem={<button type="button" aria-label={t('Đính tệp')} title={t('Đính tệp')} onClick={() => tepInput.current?.click()}>{ICON_TEP}</button>} />
           <input ref={tepInput} type="file" multiple hidden aria-hidden tabIndex={-1}
             onChange={(e) => { const f = Array.from(e.target.files ?? []); e.target.value = '';

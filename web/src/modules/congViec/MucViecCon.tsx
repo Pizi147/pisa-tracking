@@ -8,6 +8,7 @@ import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { BaoCha, BaoMucDau, useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
+import { useAnhO } from '../../ui/HangAnh.tsx';
 import { TRAN_CHU_DAI, moiKhoaGui, type NguoiChon } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { KhoiTuyen, MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
@@ -140,19 +141,22 @@ function ThemViecCon({ g, chaLoai, onHuy, onXong }: { g: KhoiGv; chaLoai?: strin
   const [nguoi, setNguoi] = useState<NguoiChon | null>(null);
   const [han, setHan] = useState('');
   const [moTa, setMoTa] = useState('');
+  /* N244: ảnh dán vào Mô tả việc con chưa tạo — tải lên ngay sau khi tạo. */
+  const anh = useAnhO({ ownerType: 'task', ownerId: null, khoi: 'mo_ta', tenO: t('Mô tả việc con') });
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const khoa = useRef(moiKhoaGui('viec-con'));
   const id = useId();
-  const coChu = !!(ten.trim() || moTa.trim());
+  const coChu = !!(ten.trim() || moTa.trim() || anh.coAnh);
   useBaoDangSua(coChu);   // S8: còn chữ → Đóng panel / Việc tiếp hỏi "Bỏ chữ đang gõ?"
   const gui = async () => {
     if (!ten.trim() || busy) return;
     setBusy(true); setLoi(null);
     try {
       const uid = nguoi?.kieu === 'toi' ? session?.user?.id ?? null : nguoi?.kieu === 'tai_khoan' ? nguoi.id : null;
-      await api.post('/mgmt-tasks', { title: ten.trim(), chaLoai: chaLoai ?? g.loai, chaId: g.id, assigneeUserId: uid, due: han || null, note: moTa.trim() || null, idempotencyKey: khoa.current });
-      toast.push('ok', t('Đã thêm việc con'));
+      const viec = await api.post<{ id: number }>('/mgmt-tasks', { title: ten.trim(), chaLoai: chaLoai ?? g.loai, chaId: g.id, assigneeUserId: uid, due: han || null, note: moTa.trim() || null, idempotencyKey: khoa.current });
+      const conLoi = await anh.taiLen(viec.id);
+      toast.push(conLoi ? 'error' : 'ok', conLoi ? t('Đã thêm việc con; {n} ảnh chưa tải được — mở việc, dán lại ảnh.', { n: conLoi }) : t('Đã thêm việc con'));
       onXong();
     } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
   };
@@ -164,7 +168,7 @@ function ThemViecCon({ g, chaLoai, onHuy, onXong }: { g: KhoiGv; chaLoai?: strin
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void gui(); } }} />
       {/* N137: nội dung việc lưu thẳng thành Mô tả việc con (tasks.note) — một nguồn với khối Mô tả của panel. */}
       <span className="text-[13px] font-semibold" aria-hidden>{t('Mô tả việc con')}</span>
-      <OSoan thap toiDa={TRAN_CHU_DAI} ariaLabel={t('Mô tả việc con')} value={moTa} onChange={setMoTa} readOnly={busy} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} />
+      <OSoan anh={{ o: anh, coTheGo: () => true }} thap toiDa={TRAN_CHU_DAI} ariaLabel={t('Mô tả việc con')} value={moTa} onChange={setMoTa} readOnly={busy} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} />
       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_200px]">
         <ChonNguoi nhom="nhan_vien" value={nguoi} onChange={setNguoi} choNgoai={false} ariaLabel={t('Người phụ trách')} placeholder={t('Người phụ trách')} />
         <ONgay kieu="ngay" value={han} onChange={setHan} ariaLabel={t('Hạn')} />

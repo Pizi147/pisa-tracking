@@ -83,7 +83,9 @@ const DK_TEP = `(owner_type = 'sos_case' AND owner_id IN (${C}))
   OR (owner_type = 'case_intervention' AND owner_id IN (${I}))
   OR (owner_type = 'violation' AND owner_id IN (${V}))
   OR (owner_type = 'discipline_measure' AND owner_id IN (${M}))
-  OR (owner_type = 'sos_coordination_action' AND owner_id IN (${X}))`;
+  OR (owner_type = 'sos_coordination_action' AND owner_id IN (${X}))
+  OR (owner_type LIKE 'gv\\_%' ESCAPE '\\' AND ${VIEC_CUA_EM('substr(owner_type, 4)', 'owner_id')})   -- N244: ảnh Mô tả / Kết quả của việc của em
+  OR (owner_type = 'task_comment' AND owner_id IN (SELECT id FROM viec_binh_luan WHERE ${VIEC_CUA_EM('loai', 'ref_id')} OR (loai = 'case' AND ref_id IN (${C}))))`;
 
 /** Thông báo theo liên kết mềm `entity_type/entity_id` (Q2). `nhac_viec` (entity_id NULL) giữ. */
 const DK_THONG_BAO = `(entity_type = 'student' AND entity_id = ?1)
