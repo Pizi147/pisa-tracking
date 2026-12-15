@@ -32,14 +32,15 @@ head-bg33, gvcn-rc02 (1440 + `-dai`), 375: bpxl-nt18, gvcn-bg33, gvbm-bgm33, tvv
 |---|---|---|---|
 | A1 Head · việc chính | Tuyến một khối, bước Head = Bạn + link | KHỚP (không chip vì đang ở việc chính — mockup cũng không) | head-khung14 |
 | A2 GVCN · Bàn giao | Danh sách em + phiếu; tuyến bung bước con, cha = Việc này | KHỚP phần tuyến; phiếu giữ mẫu F | gvcn-bg33 |
-| A2 · Phần môn (GVBM ghi) | ✓ môn đã ghi / nét đứt chưa ghi + tên GVBM | GIỮ khối "Môn cần bàn giao" sẵn có (tên GVBM + "chưa ghi · ngày", ô ghi hộ giữ nguyên) — đã nói được chờ ai; đổi kiểu ✓ / nét đứt để PR sau [XM④] | gvcn-bg33 |
+| A2 · Phần môn (GVBM ghi) | ✓ môn đã ghi / nét đứt chưa ghi + tên GVBM | KHỚP (PTA chốt [XM④]): nhãn "Phần môn (GVBM ghi)", ô môn viền liền + ✓ khi đã ghi / nét đứt khi chưa; GIỮ ô ghi hộ + "chưa ghi · ngày" | gvcn-bg33 |
 | A3 GVBM · Bàn giao môn | Quay lại việc chính về Bàn giao | KHỚP | gvbm-bgm33, gvbm-ve |
 | A4 TVV · lô | Một khối tuyến sau bảng HV, bỏ Tuyến › từng dòng | KHỚP | tvv-lo |
-| A5 BPXL · một lớp | Meta từ lớp; 3 cột; lịch có màu + chữ | KHỚP; BỎ "Xếp lịch ›" + "còn n bài cần xếp" [XM-A5] | bpxl-nt18 |
+| A5 BPXL · một lớp | Meta từ lớp; 3 cột; lịch có màu + chữ | KHỚP; BỎ "Xếp lịch ›" + "còn n bài cần xếp" (PTA chốt giữ bỏ → Việc để sau) | bpxl-nt18 |
 | A6 BPXL · hai lớp | Một việc, nhóm theo lớp đích | KHỚP (máy chủ LPB-20; bản chép chưa có ca hai lớp để chụp — nhóm vẽ khi >1 lớp đích) | — |
-| A7 GVCN xem bước TVV | Mở tại chỗ, chỉ đọc | KHỚP phần chính; KHÁC: mở một HV (không cả lô 10 HV), nút về là "Quay lại việc chính" (khung Chuyển lớp) chứ không "‹ Quay lại" về Bàn giao [XM-A7] | gvcn-rc02 |
-| Chung · khối "Việc cần làm" | Câu máy điền đầu panel | GIỮ khối Mô tả / Kết quả theo thứ tự khối chủ SP 17/12 (PR-20b); mockup đổi khối đầu cho mọi việc → PR riêng [XM-VCL] | pr28-a5 |
-| A5 · mã HV dưới tên | HV2561… | KHÁC: web chưa trả mã HV trong bảng em Nhận thông tin [XM-A5] | pr28-a5 |
+| A7 GVCN xem bước TVV | Mở tại chỗ, chỉ đọc, cả lô x/n | KHỚP (PTA chốt [XM-A7]): mở CẢ LÔ (10 HV, "0/10 đã báo", chỉ xem); GIỮ "‹ Quay lại việc chính" (L16). KHÁC nhỏ: danh sách lô sẵn có (PR-20b — ✓/○ + kết quả ở cột 2 khi xong, bấm dòng xem Mô tả) thay bảng hai cột — một danh sách một kiểu | gvcn-rc02 |
+| Tiêu đề panel (RC08) | Tên bước + số HV | KHỚP (PTA chốt): "GVCN bàn giao · 15 HV" · "Bàn giao môn L · 14 HV" · "Trao đổi với PH · 10 HV" · "Nhận thông tin · CP FT 150 · 13 HV" — cùng tên bước Tuyến; lớp / tuần xuống dòng phụ "Chuyển lớp · …" | a2, a3, a5, a7 |
+| Chung · khối "Việc cần làm" | Câu máy điền đầu panel | GIỮ khối Mô tả / Kết quả (PR-20b); PTA chốt để PR-37 [XM-VCL] | pr28-a5 |
+| A5 · mã HV dưới tên | HV2561… | KHỚP (PTA chốt): mã HV dưới tên, cùng lượt đọc (không thêm câu) | pr28-a5 |
 | BỎ | Tuyến lô đầu panel · cột chấm Tuyến · tuyến thứ hai từng em · "○ Đang làm" xám · "Đang ở bước này" | Đã bỏ | bpxl-nt18 |
 
 ## Thao tác TRƯỚC → SAU
@@ -49,14 +50,16 @@ head-bg33, gvcn-rc02 (1440 + `-dai`), 375: bpxl-nt18, gvcn-bg33, gvbm-bgm33, tvv
 | Hoàn thành việc thường | "○ Đang làm" xám | "○ Hoàn thành" viền xanh, cùng chỗ, bấm lại = tắt (không mất thao tác) |
 | Xem tuyến từ panel Nhận thông tin | Tuyến lô đầu + cột Tuyến từng em mở tuyến thứ hai | Một khối tuyến lô cuối panel; bước là link (lý do bỏ cột: lặp, RC01) |
 | Mở tuyến từ dòng em lô TĐ PH (có khung) | "Tuyến ›" từng dòng | Khối tuyến lô trong panel (N243 một lối vào) |
-| Bấm bước TVV trong tuyến Bàn giao | Panel đóng, rơi về danh sách | Mở panel chỉ xem tại chỗ |
+| Bấm bước TVV trong tuyến Bàn giao | Panel đóng, rơi về danh sách | Mở panel cả lô chỉ xem tại chỗ; "‹ Quay lại việc chính" về Bàn giao |
 | Quay lại việc chính · Phụ trách · Hạn · Theo dõi · ⋯ · ✕ · Việc tiếp | Có | Giữ |
 
-## [XM] — hỏi PTA, chép vào Việc để sau
+## [XM] — PTA đã chốt (16/12)
 
-- **[XM-A5]** "Xếp lịch ›" + "còn n bài cần xếp": dữ liệu lịch `o_lai` (vd Final cuối khoá ở lớp cũ) không nói bài nào CẦN xếp lại; chưa có đích cho nút. Cần luật: bài ở lại lớp cũ khi nào là "cần xếp".
-- **[XM-A7]** Mở xem bước TVV từ tuyến lô: (a) hiện cả lô (10 HV) cần máy chủ trả tên HV theo `cung`; (b) "‹ Quay lại" về Bàn giao trái L16 (bỏ nút về theo lịch sử) — chờ PTA chốt.
-- **[XM④]** Phần môn trong phiếu GVCN: đổi kiểu sang ✓ / nét đứt như mockup.
+- **[XM-A7]** LÀM: bước TVV từ tuyến lô mở cả lô (`viecCuaBuoc` dựng dòng lô từ `cung`; tên + mã HV từ GET `/y-thuc/bao-ph-lo` sẵn có, không thêm câu); GIỮ "Quay lại việc chính" (L16). Phép kiểm TB-12, LPB-23.
+- **RC08** LÀM: tiêu đề panel = tên bước Tuyến + số HV. Phép kiểm TB-13.
+- **[XM-A5]** LÀM mã HV (LPB-23); "Xếp lịch ›" + "còn n bài cần xếp" GIỮ BỎ → PTA chép Việc để sau.
+- **[XM④]** LÀM ✓ / nét đứt Phần môn (ảnh a2 / m2).
+- **[XM-VCL]** khối "Việc cần làm" → PR-37.
 - Follow-up A3 (không trong PR): `classes/schedule.ts:780` dời Final tính lại hạn bàn giao từ ngày ra lệnh cũ; `lenhChuyen.ts:232` COALESCE giữ `han_gvcn` cũ.
 
 ## Câu hỏi logic (`docs/pta/cau-hoi-logic.md`)
@@ -80,5 +83,5 @@ head-bg33, gvcn-rc02 (1440 + `-dai`), 375: bpxl-nt18, gvcn-bg33, gvbm-bgm33, tvv
 - Detector (`impeccable detect`) trên KhoiTuyen / PanelNhanTin / PanelBaoPhNhieu / KhoiGiaoViec: 0 phát hiện.
 - Heuristic (ước 32/40): trạng thái hệ thống rõ hơn (Việc này = hình + chữ + `aria-current`, bước khác "Đang làm"); nhất quán (một khối tuyến mọi panel); sửa sai (Hoàn thành bật / tắt, RC02 không còn mất việc đang làm).
 - Audit: trạng thái lịch có chữ đi kèm màu; nút 375 cao 44 px; chip "Việc này" đủ tương phản (chữ nền tối trên accent); không panel lồng panel.
-- Còn: P1 [XM-A7] (một HV, đích nút về) · P2 dòng "Vào W4 DEC" lặp ở 375 khi cả lô cùng tuần (giống mockup, giữ).
+- Còn: P2 dòng "Vào W4 DEC" lặp ở 375 khi cả lô cùng tuần (giống mockup, giữ).
 - `/ponytail-review`: không có gì cắt. Không thêm chú thích `ponytail:` ở web; máy chủ có 2 (gộp N240 chỉ trong một lượt ghi; A17 chỉ ở tuyến mở đơn).
