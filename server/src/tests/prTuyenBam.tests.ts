@@ -279,6 +279,8 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
     const nh = nguon('congViec/PanelBaoPhNhieu.tsx');
     assert(/kq=\{laChuyenLop\}/.test(nh) && /: kq \? <span className="lo-ngan">.*e\.chu\.trim\(\) \|\| <span className="text-dim">—<\/span>/.test(nh), 'kết quả ngắn trên dòng');
     assert(/kq && em\.ma \? <span className="lo-ten-ma">/.test(nh) && /\{laChuyenLop \? t\('HV xong'\) : t\('đã báo'\)\}/.test(nh), 'mã dưới tên · "HV xong"');
+    assert(/\{laChuyenLop && <li className="lo-tieu" aria-hidden><span className="lo-dau" \/><span>\{t\('Học viên'\)\}<\/span><span>\{t\('Kết quả'\)\}<\/span><\/li>\}/.test(nh)
+      && /\.lo-tieu \{ display: grid;/.test(fs.readFileSync(new URL('../../../../web/src/index.css', import.meta.url), 'utf8')), 'a7: hàng tiêu đề chữ "Học viên | Kết quả" (không điều khiển)');
     const nt = nguon('congViec/PanelNhanTin.tsx');
     assert(!/trangThai === 'bo'\) return/.test(nt) && /nt\.trangThai === 'bo' && \(/.test(nt) && /<BangGvMoi ds=\{nt\.gvLopMoi \?\? \[\]\} \/><BangEm/.test(nt), 'đóng: dòng trạng thái + đủ GV lớp mới + HV');
   });

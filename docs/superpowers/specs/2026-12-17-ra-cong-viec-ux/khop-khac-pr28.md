@@ -78,6 +78,7 @@ head-bg33, gvcn-rc02 (1440 + `-dai`), 375: bpxl-nt18, gvcn-bg33, gvbm-bgm33, tvv
 | H1 (một nguồn số) | Số HV / bước lấy từ tuyến lô (một hàm), panel không tính thêm tuyến từng em | LPB-20, LPB-22 |
 | H1b (đếm theo bước, PTA 16/12) | "Xong x/y" của tuyến đếm bước người dùng thấy: bước con gập trong dải cùng lúc (Bàn giao chung, từng môn) không tính. Cùng một hàm `demBuoc` cho đầu khối Tuyến và số SOS (K2-08). Ví dụ lô CP BE 73: trước "Xong 2/10", nay "Xong 2/7" | LPB-26, ảnh a5 / a7 |
 | Bảng Nhận thông tin (PTA 16/12) | Cột thứ hai của bảng GV lớp mới và bảng Học viên chung một mốc: 40 % ở 1440, 50 % ở 375 để tên HV không xuống dòng | TB-14, ảnh a5 / m5 |
+| Bảng HV a7 (PTA 16/12) | Thêm hàng tiêu đề chữ "Học viên · Kết quả" như mockup a7 (chỉ chữ, không điều khiển); thẳng cột với dòng HV; 375 ẩn như mockup | TB-15, ảnh a7 / m7 |
 | U (từng vai) | BPXL thấy việc mình + 3 cột cần; GVCN / GVBM / TVV / Head một khối tuyến, "Việc này" rõ bằng chữ + hình | ảnh trên |
 
 ## Tốc độ + compute
