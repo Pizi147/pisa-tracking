@@ -663,7 +663,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
                   {/* HVL-GON (M3): phân trang chỉ cuối bảng như Tất cả (B-04) — neo đầu bảng giữ để lật ở thanh dưới cuộn về đây. */}
                   <div ref={pt.thanh.dauBang} />
                   <BangSosGon rows={pt.cat(sosRows)} hang={hangTheoEm} nguCanh={dsHocVien} viec={viecHien} tvv={vai === 'tvv'} onMoViec={moViec}
-                    onMo={(r: DongSos) => setPanelEm({ id: r.studentId, caseMo: r.cases.find((c) => !c.done)?.id ?? null })} />
+                    lop={lop} onDoi={lamMoi} onMo={(r: DongSos, caseId: number | null) => setPanelEm({ id: r.studentId, caseMo: caseId ?? r.cases.find((c) => !c.done)?.id ?? null })} />
                   {sosRows.length > pt.thanh.co && <div className="px-3"><PhanTrang {...pt.thanh} duoi /></div>}
                 </>
               )}

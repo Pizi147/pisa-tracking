@@ -8,7 +8,7 @@ import type { AttemptEval, SkillEval } from './danhGia.ts';
 import type { Standing } from '../students/standing.ts';
 
 /** "MT3" (Mock / MT0) · "Progress Test" · "Final Test" · "Checkpoint 2" — CÙNG `nhanBai` của dòng bài lớp thường. */
-const nhanLuot = (kind: string | null, no: number | null) =>
+export const nhanLuot = (kind: string | null, no: number | null) =>
   !kind || kind === 'mock' || kind === 'mt0' ? `MT${no ?? '?'}` : nhanBai(khoaBai(kind, no));
 
 /** `dat`: chưa đủ căn cứ / môn bỏ → null; còn lại = không dưới kỳ vọng của chính lượt. */
