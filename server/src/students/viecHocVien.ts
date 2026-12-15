@@ -229,7 +229,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   const em = n.yThuc;
   /* N219 A3: người giữ việc Ý thức — CÙNG hàm Công việc (`nguoiGiuYThuc`: quá hạn / em rời lớp gốc trước hạn / Head làm thay); không khoá = GVCN hôm nay. */
   const giuYt = em && !em.tamDung && em.gvcnId && (em.soBatBuoc > 0 || em.daDuyet.length) ? nguoiGiuYThuc(new Map([[sid, em]]), today) : null;
-  if (em && !em.tamDung && em.gvcnId && em.soBatBuoc > 0 && !em.coChoDuyet) {
+  if (em && em.gvcnId && em.conViecXuLy) {
     const ke = nhanLoaiXuLy(em.keTiep.kind);
     ds.push({ key: `yt_xu_ly:${sid}`, loai: 'y-thuc', ...kem('Xác nhận xử lý Ý thức · {ke}', { ke }), kyNang: null, caseId: null, paId: null,
       han: em.han, tone: 'warn', nguoiId: giuYt?.get(`x:${sid}`) ?? em.gvcnId, nut: 'Xác nhận xử lý', mo: { loai: 'tab', tab: 'y-thuc' } });

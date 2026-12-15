@@ -2178,7 +2178,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       };
       const quaHan = [...em.viPham.values()];
       const ngXl = cuaAi(`x:${r.id}`);
-      if (em.soBatBuoc > 0 && !em.coChoDuyet && ngXl) {
+      if (em.conViecXuLy && ngXl) {   // K2-06: có lần đang đi → chỉ việc của lần đó (N184)
         const ke = nhanLoaiXuLy(em.keTiep.kind);
         const xl = theoGiao(`xu_ly:${r.id}`, { ...chung, ...ngXl, key: `yt_xu_ly:${r.id}`, group: 'yt_xu_ly', urgency: urgencyOf(em.han, today),
           /* LG-12: bắt buộc chỉ vì được yêu cầu → nói rõ "được yêu cầu" (luật 3 thì giữ chữ cũ). */

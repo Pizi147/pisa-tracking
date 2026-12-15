@@ -305,7 +305,7 @@ function docViecMay(loai: LoaiGiao, id: number): Viec {
     /* 4.6: người theo luật = GVCN lớp em đang học, không có → Head (N1). Việc còn khi luật Ý thức còn đòi (một nguồn với /my-work — `trangThaiYThuc`). */
     const em = trangThaiYThuc([r.student_id], homNay).get(r.student_id);
     macDinh = gvcn ? [gvcn] : ql(branchId);
-    mo = loai === 'xu_ly' ? !!em && !em.tamDung && em.soBatBuoc > 0 && !em.coChoDuyet : r.status === 'da_duyet';
+    mo = loai === 'xu_ly' ? !!em?.conViecXuLy : r.status === 'da_duyet';
     r.han_luat = loai === 'xu_ly' ? em?.han ?? null : em?.daDuyet.find((x) => x.id === id)?.han ?? null;
     /* L61: cụm vi phạm của việc Xử lý vi phạm = mọi vi phạm Mới / bắt buộc (cùng cụm panel Xử lý tích sẵn) — dùng lại `em`, không tính lại ở khối. */
     if (loai === 'xu_ly') r.bac_ke = em?.keTiep.kind ?? null;   // N174: bậc kế cho Mô tả lập sẵn — dùng lại `em`
@@ -2172,7 +2172,7 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
   const emYt = yt.length ? trangThaiYThuc([...new Set(yt.map((r) => r.student_id as number))], o.today) : null;
   for (const r of yt) {
     const e = emYt!.get(r.student_id);
-    r.con = r.loai === 'xu_ly' ? !!e && !e.tamDung && e.soBatBuoc > 0 && !e.coChoDuyet : true;
+    r.con = r.loai === 'xu_ly' ? !!e?.conViecXuLy : true;
     r.han = r.han_chon ?? (r.loai === 'xu_ly' ? e?.han : e?.daDuyet.find((x) => x.id === r.id)?.han) ?? null;
   }
   const coVai = (key: string, b: number | null) => p.grants.some((g) => laVaiThat(g, key) && (g.branchId === null || g.branchId === b));
