@@ -47,7 +47,7 @@ export function useTheNhanManh(ds: TheYeuCauDto[] | undefined, theGoc?: number |
 
 /**
  * CÔNG VIỆC › CHỜ BẠN DUYỆT (PR-DUYET, M8, Q27-3 → AUDIT-UI B6, chủ SP 08/11: MỘT nơi làm việc — trang "Chờ duyệt" riêng đã bỏ, hộp là tab của Công việc).
- * HÀNG LỌC (mockup `.hang-loc .chip-loc`): phân loại phải quyết (đứng cố định kể cả số 0, Q12) · Báo QL · Đã xử lý · 30 ngày · Lớp ▾ (+ chip "Quá hạn ✕" từ
+ * HÀNG LỌC (mockup `.hang-loc .chip-loc`): phân loại phải quyết (số 0 ẩn trừ ô đang chọn — K3-23 PR-20a, thay Q12) · Báo QL · Đã xử lý · 30 ngày · Lớp ▾ (+ chip "Quá hạn ✕" từ
  * Tổng quan). Mọi bộ lọc trên URL (`xem` · `phan` · `lop` · `qua-han`; `cn` = chi nhánh của Công việc) — link cũ `/cong-viec/cho-duyet?…` giữ nguyên nghĩa.
  * Dưới hàng lọc: danh sách khối em (V8-CV) · panel duyệt ở cột phải (`?the=`). Thẻ quá hạn đứng đầu (máy chủ xếp).
  * Duyệt hàng loạt (PR-GVb D01/Q-B): chỉ ở Chờ duyệt, cùng MỘT loại `hangLoat`, tối đa `TRAN_HANG_LOAT`; kết quả một câu.
@@ -287,7 +287,9 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
       {/* 375: một hàng cuộn ngang (như hàng tab), mép phải mờ — không gãy 4 dòng đẩy danh sách xuống. */}
       <div role="group" aria-label={t('Lọc yêu cầu')} data-hd="cd-loc"
         className="flex flex-wrap items-center gap-2 max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:pr-8 max-sm:[mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)] max-sm:[scrollbar-width:none]">
-        {[{ key: 'tat-ca' as KhoaChip, nhan: t('Tất cả') }, ...PHAN_LOAI_CAN_QUYET.map((k) => ({ key: k as KhoaChip, nhan: PHAN_LOAI_LABEL[k] }))].map((c) => (
+        {/* K3-23 (PR-20a, thay Q12 "đứng cố định kể cả số 0"): ô phân loại số 0 ẩn, trừ ô đang chọn (luật "ít bộ lọc"). */}
+        {[{ key: 'tat-ca' as KhoaChip, nhan: t('Tất cả') }, ...PHAN_LOAI_CAN_QUYET.map((k) => ({ key: k as KhoaChip, nhan: PHAN_LOAI_LABEL[k] }))]
+          .filter((c) => c.key === 'tat-ca' || phan === c.key || dem?.[c.key] !== 0).map((c) => (
           <ChipLoc key={c.key} bat={phan === c.key} so={dem?.[c.key] ?? null} onClick={() => chonLoc(xem, c.key)}>{c.nhan}</ChipLoc>
         ))}
         <span aria-hidden className="h-6 w-px max-sm:hidden" style={{ background: 'var(--line-strong)' }} />

@@ -24,7 +24,7 @@ export async function runPrTqViecCuaToiTests(t: any) {
     assert(/<OViecCuaToi lienKet \/>/.test(fs.readFileSync(path.join(ROOT, 'web/src/modules/worklist/OverviewPage.tsx'), 'utf8')), 'Tổng quan thiếu link Việc của tôi');
     /* Không GET /my-work riêng: đọc `summary` khung App đã tải cho badge (context) — hết lần gọi đôi. */
     assert(/function OViecCuaToi\([^)]*\)[\s\S]{0,300}useSoViecCuaToi\(\)/.test(s) && !/useApi<[^>]*>\([^)]*'\/my-work'/.test(s), 'ô đọc số từ khung App, Tổng quan không GET /my-work');
-    assert(/<ViecCuaToiCtx\.Provider value=\{viecGv\?\.summary \?\? null\}>/.test(fs.readFileSync(path.join(ROOT, 'web/src/App.tsx'), 'utf8')), 'App cấp số Việc của tôi');
+    assert(/<ViecCuaToiCtx\.Provider value=\{sauLam\.summary\}>/.test(fs.readFileSync(path.join(ROOT, 'web/src/App.tsx'), 'utf8')), 'App cấp số Việc của tôi');
   });
 
   check('XM 3 · TVV · QL · Admin seed có `workSupport` (khung App đã tải /my-work cho badge → ô không thêm request)', () => {

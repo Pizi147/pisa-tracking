@@ -10354,6 +10354,9 @@ await runPrRa04Tests({ check, assert, conn, TODAY, P, addDays } as any);
 /* PR-05 (rà toàn web 16/12): Chờ duyệt một nguồn đếm — chuông = Tổng quan = tab = danh sách; QT thuần chuông 0, tab = số thẻ liệt kê. */
 const { runPrRa05Tests } = bocTep('prRa05', await import('./prRa05.tests.ts'));
 await runPrRa05Tests({ check, assert, conn, P } as any);
+/* PR-20a (rà toàn web 16/12): Công việc — số tab = mục = đầu trang (bỏ chấm chéo), badge trừ tại chỗ, Bàn giao giữ môn / em / lớp đích, một dấu " · ". */
+const { runPrRa20aTests } = bocTep('prRa20a', await import('./prRa20a.tests.ts'));
+await runPrRa20aTests({ check, assert, conn, P } as any);
 /* PR-19 (rà toàn web 16/12): Test & điểm — tổng câu L/R cố định, dấu nháp, khoá ô S, phạm vi dải. */
 const { runPrRaPr19Tests } = bocTep('prRaPr19', await import('./prRaPr19.tests.ts'));
 await runPrRaPr19Tests({ check, assert, conn, P, classId } as any);
