@@ -109,6 +109,7 @@ export const EN_CASE_PA_UI = {
   'Head từ chối xoá · {lyDo}': 'Head declined deletion · {lyDo}',
   'Head từ chối xoá': 'Head declined deletion',
   'Không có Case.': 'No cases.',
+  'Bạn không có quyền xem Case / PA của học viên này.': 'You do not have access to this student\'s cases / plans.',
   'Không có Case đang mở.': 'No open cases.',
   'Đổi người thực hiện': 'Change who carries it out',
 } satisfies Record<string, Dich>;

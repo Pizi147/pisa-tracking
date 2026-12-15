@@ -12,5 +12,5 @@ export async function xoaViPham(toast: ReturnType<typeof useToast>, violationId:
   const r = await api.del<{ thungRacId?: number; removedFromMeasures?: number }>(`/violations/${violationId}`);
   const lamMoi = () => { invalidate('/violations'); invalidate('/measures'); invalidate('/classes'); invalidate('/students'); invalidate('/y-thuc'); };
   lamMoi();
-  if (!imLang) hoanTacXoa(toast, r?.thungRacId, r?.removedFromMeasures ? t('Đã xoá vi phạm · lần xử lý vẫn giữ, bậc không lùi') : t('Đã xoá vi phạm'), lamMoi);
+  if (!imLang) hoanTacXoa(toast, r?.thungRacId, r?.removedFromMeasures ? t('Đã xoá vi phạm vào Thùng rác · lần xử lý vẫn giữ, bậc không lùi') : t('Đã xoá vi phạm vào Thùng rác'), lamMoi);
 }

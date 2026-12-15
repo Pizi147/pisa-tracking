@@ -4,6 +4,7 @@ export const EN_DB_1 = {
   'Chi tiết vi phạm': 'Violation details',
   'Chưa có lượt Phối hợp SOS.': 'No SOS coordination rounds yet.',
   'Chưa có vi phạm.': 'No violations yet.',
+  'Chưa có vi phạm trong lịch sử.': 'No violations in history yet.',
   'Chỉ lượt chưa xong': 'Open rounds only',
   'Cấp bậc': 'Level',
   /* N146 (06/12): WL cần bằng chứng khi chốt. */

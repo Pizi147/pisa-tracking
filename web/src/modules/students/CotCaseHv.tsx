@@ -27,13 +27,15 @@ const dong = (c: CaseCard) => c.status === 'done' || c.trangThaiV4.t === 'da-huy
  * mở sẵn, bấm dòng mở / gập, mở nhiều được; Case đã đóng / huỷ gập "n Case đã đóng". Case mở = Ngăn Case đặt THẲNG trong cột (`KhungTrongCot`, giữ mọi thao tác)
  * — chỉ Case đang mở mới gọi `/cases/:id`. Nút việc của người xem ở dòng tóm tắt (một việc một chỗ).
  */
-export function CotCaseHv({ rows, tenKn, mo, hocVien, lop, onReport, onChanged, onMoNgan, daThi = false }: {
+export function CotCaseHv({ rows, tenKn, mo, hocVien, lop, onReport, onChanged, onMoNgan, daThi = false, khongXem = false }: {
   rows: SkillBoardRow[]; tenKn: string; mo: MoCot | null; hocVien: string; lop?: string | null;
   onReport?: (category: string) => void; onChanged: () => void;
   /** GD-7 (③ K8a): điện thoại — bấm dòng Case mở Ngăn Case toàn màn (nơi gọi), không bung Case trong trang. */
   onMoNgan?: (caseId: number) => void;
   /** A3-21 · N46 (③ K9a): em đã có KQ thi thật — việc Case / PA không còn (máy chủ ẩn): một câu đầu cột, ô hạn trống; Case vẫn hiện (dữ liệu giữ). */
   daThi?: boolean;
+  /** K6-07 (N57 · N63 ⑤): vai không xem Case / PA (BPXL) — máy chủ không trả Case; câu nói rõ thay "Không có Case.". */
+  khongXem?: boolean;
 }) {
   const toi = useSession().session?.user?.id ?? null;
   const { homNay } = useNgayNghiepVu();
@@ -141,7 +143,7 @@ export function CotCaseHv({ rows, tenKn, mo, hocVien, lop, onReport, onChanged, 
       {!dangMo.length && vuaXoa.length > 0 && <div>{vuaXoa.map(daiXoa)}</div>}
       {!dangMo.length && !daDongDs.length ? (
         <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-4 text-[14px] text-slate-400">
-          {mot ? t('Không có Case {kn}.', { kn: tenKn }) : t('Không có Case.')}
+          {khongXem ? t('Bạn không có quyền xem Case / PA của học viên này.') : mot ? t('Không có Case {kn}.', { kn: tenKn }) : t('Không có Case.')}
           {mot && onReport && <button type="button" className="btn btn-sm max-sm:min-h-[44px]" onClick={() => onReport(mot.category)}>{t('+ Case cho {label}', { label: dich(mot.label) })}</button>}
         </p>
       ) : (

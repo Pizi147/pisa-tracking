@@ -268,4 +268,18 @@ export async function runPrThungRacTests(t: YThucTestKit) {
     const lech = soAnh(truoc, anh());
     assert(!lech.length, `bảng lệch: ${lech.join(', ')}`);
   }));
+
+  check('khoiPhucPaTranBa (PR-16 K6-05 · A18) · Case đã có 3 PA chạy → khôi phục PA đã xoá bị chặn, nói lý do, không nửa chừng; xoá bớt một PA → khôi phục được', () => thu(() => {
+    const caseId = taoCase(moiEm());
+    const [a, b, c] = [themPa(caseId), themPa(caseId), themPa(caseId)];
+    const r = cases.xoaPa(QL, a);
+    const moi = themPa(caseId);   // lại đủ 3 PA chạy
+    const loi = chuLoi(() => kp.khoiPhucRac(QL, r.thungRacId));
+    assert(/Đủ 3 PA đang chạy/.test(loi), `phải chặn: ${loi || 'không ném'}`);
+    assert(!mot('SELECT 1 FROM case_interventions WHERE id = ?', a) && !mot('SELECT khoi_phuc_luc FROM thung_rac WHERE id = ?', r.thungRacId).khoi_phuc_luc, 'khôi phục nửa chừng');
+    assert(hang(`SELECT id FROM case_interventions WHERE case_id = ? AND status IN ('planned', 'started')`, caseId).length === 3, 'số PA chạy đổi');
+    cases.xoaPa(QL, moi);
+    kp.khoiPhucRac(QL, r.thungRacId);
+    assert(mot('SELECT 1 FROM case_interventions WHERE id = ? AND case_id = ?', a, caseId) && [b, c].every((x) => mot('SELECT 1 FROM case_interventions WHERE id = ?', x)), 'PA về Case');
+  }));
 }

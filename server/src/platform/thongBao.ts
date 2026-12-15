@@ -175,7 +175,7 @@ function hoanThien(rows: any[]) {
     r.mon = r.mon_goc ? tenMon(r.ct ?? null, r.mon_goc) : null;
     if (yt && r.kind === 'discipline' && r.entity_type === 'student') {
       const em = yt.get(r.entity_id);
-      r.con_viec = em && !em.tamDung && em.soBatBuoc > 0 && !em.coChoDuyet ? 1 : 0;   // LG-11: vi phạm mới chưa xem không còn là việc
+      r.con_viec = em?.conViecXuLy ? 1 : 0;   // LG-11: vi phạm mới chưa xem không còn là việc
     }
     r.han = r.han ?? r.han_the ?? (r.entity_type === 'sos_case' ? xl?.get(r.entity_id)?.han ?? null : null);
     delete r.mon_goc; delete r.ct; delete r.han_the;

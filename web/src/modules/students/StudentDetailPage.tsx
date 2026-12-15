@@ -493,6 +493,7 @@ export default function StudentDetailPage() {
                 : <CotCaseHv rows={hangChon ? [hangChon] : skillRows} tenKn={tenChon} mo={moCot} hocVien={data.fullName} lop={data.currentClass?.code}
                   onReport={data.viewer.canReport ? baoCase : undefined} onMoNgan={(caseId) => setOpenCase({ caseId })}
                   daThi={!!homNay && !cy.ratio && (thiThatCua(cy as LoTrinhD, homNay) as ThiThatD | null)?.loai === 'kq'}
+                  khongXem={!!(data.bangKyNang as { khongXemCase?: true } | undefined)?.khongXemCase}
                   onChanged={reload} />}
               </div>
             </div>

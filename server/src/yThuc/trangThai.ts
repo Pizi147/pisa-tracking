@@ -78,6 +78,8 @@ export type EmYThuc = {
    * Dữ liệu cũ có hai lần → lần cũ nhất.
    */
   lanDangDi: { id: number; kind: string; customName: string | null; status: 'cho_duyet' | 'da_duyet' } | null;
+  /** K2-06 (N184): còn việc "Xử lý vi phạm" — có vi phạm bắt buộc, không Tạm dừng, không đề xuất chờ duyệt, không lần đang đi (vi phạm mới gộp vào lần đó). MỘT điều kiện cho /my-work, khối việc, chuông, hồ sơ. */
+  conViecXuLy: boolean;
   /** Ngày lần xử lý xong gần nhất (mọi chuỗi) — nhóm "Đã xử lý (7 ngày)". */
   xuLyGanNhat: string | null;
 };
@@ -290,7 +292,7 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
       nhom: nhomEm({ ds, coDeXuatCho: !!dx, xuLyGanNhat: xong }, homNay),
       han: minHan(batBuoc), soMoi: moi.length, soBatBuoc: batBuoc.length, hanXem: minHan(moi), soYeuCau, theoLuat, batBuocLuat: new Set(luat.keys()),
       deXuat: dx ? { id: dx.id, kind: dx.kind, customName: dx.customName, status: dx.status, han: hanDx, quaHan: dxQuaHan } : null,
-      daDuyet, coChoDuyet: !!choDuyet, lanDangDi,
+      daDuyet, coChoDuyet: !!choDuyet, lanDangDi, conViecXuLy: !g.tamDung && batBuoc.length > 0 && !choDuyet && !lanDangDi,
       gocXl: [...viPham].filter(([, x]) => x.t === 'can_xu_ly' || x.lyDoQuaHan === 'xu-ly').map(([id]) => lopVp.get(id)).find((x) => x != null) ?? null,
       xuLyGanNhat: xong,
     });

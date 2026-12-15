@@ -298,6 +298,8 @@ export type TrangThaiViPhamKq = {
   /** N158 (S2 giao diện): ngày vi phạm bị bỏ ra (tự) vào Lịch sử — còn chờ thì là mốc sắp tới ("→ Lịch sử dd/mm"), đã vào thì là ngày vào. Vi phạm có người yêu cầu / Không xử lý: không có. */
   vaoLichSu?: string;
 };
+/** K6-01: vi phạm thuộc cụm "Chờ xử lý" (chưa vào lần nào, chưa vào Lịch sử, không Dừng / Không xử lý) — MỘT hàm cho tuyến, khối việc, panel Xử lý. */
+export const laChoXuLy = (k: { t: string; dung?: boolean }): boolean => !k.dung && (k.t === 'moi' || k.t === 'can_xu_ly' || k.t === 'qua_han');
 
 /**
  * TRẠNG THÁI MỘT VI PHẠM — ĐÚNG MỘT NHÃN (bảng §5.4). Thứ tự (M-10):

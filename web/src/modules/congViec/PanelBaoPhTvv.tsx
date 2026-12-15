@@ -179,13 +179,16 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const { data: loEm, reload: reloadEm } = useApi<Record<number, EmLo>>(laLo ? `/y-thuc/bao-ph-lo?ids=${it.viecId}` : null, [it.viecId, laLo]);
   const emLo = laLo && it.viecId ? loEm?.[it.viecId] : undefined;
   /* N223 (mockup ①): mặc định tích mọi nội dung (một lần gọi PH báo hết) — bỏ tích nội dung chưa báo, nó ở lại việc. */
-  const nds = motNoiDung ? [] : v?.noiDung ?? [];
+  const ndsMay = motNoiDung ? [] : v?.noiDung ?? [];
+  const nds = v?.trangThai === 'xong' ? [] : ndsMay;   // N238: việc đã xong — máy chủ trả nội dung đã báo cùng lần (khối "đã báo", không ô tích)
   const nhieu = nds.length >= 2;
   const [khongTich, setKhongTich] = useState<ReadonlySet<number>>(new Set());
   const tich = nhieu ? nds.filter((x) => !khongTich.has(x.id)).map((x) => x.id) : [];
   const phanTich = nhieu && tich.length < nds.length ? `${tich.length}/${nds.length}` : null;
   /* Các thẻ vừa báo (máy chủ chỉ trả nội dung đang mở) — giữ để panel việc đã xong vẫn thấy đã báo những gì (mockup ③); Mở lại / Hoàn tác thì bỏ. */
-  const [daBaoNd, setDaBaoNd] = useState<{ ds: NoiDung[]; ngay: string } | null>(null);
+  const [daBaoVua, setDaBaoNd] = useState<{ ds: NoiDung[]; ngay: string } | null>(null);
+  const lanBao = v?.lan.filter((l) => l.ketQua === 'da_bao').at(-1);   // lần báo cuối — cùng lần máy chủ đọc nội dung
+  const daBaoNd = daBaoVua ?? (v?.trangThai === 'xong' && ndsMay.length >= 2 ? { ds: ndsMay, ngay: shortDate(lanBao?.ngay ?? hn, hn) } : null);
   const ganDaBao = (xong: boolean | undefined, ngayBao?: string | null) => setDaBaoNd(xong && tich.length > 1 && tich.includes(it.viecId ?? 0) ? { ds: nds.filter((x) => tich.includes(x.id)), ngay: shortDate(ngayBao ?? hn, hn) } : null);
   const htDaGui = useRef<readonly number[]>([]);
   const [xemNd, setXemNd] = useState<NoiDung | null>(null);

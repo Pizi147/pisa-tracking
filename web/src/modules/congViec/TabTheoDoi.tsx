@@ -18,7 +18,7 @@ import { DaiNhom, docGap, ghiGap } from './DanhSachViec.tsx';
 import { DaiChiXem, KhoiGiaoViec, dongLichSuGiao, useGiaoViec, useHn, type LoaiGiao } from './KhoiGiaoViec.tsx';
 import { PhanMeeting } from './PanelMeeting.tsx';
 import { PanelBaoPhTvv } from './PanelBaoPhTvv.tsx';
-import { KhungNguon, type TuyenCha } from './MucViecCon.tsx';
+import { KhungNguon, MucViecCon, TuyenViec, type TuyenCha } from './MucViecCon.tsx';
 import { lucVn } from './gioVn.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { NganViecVanHanh } from '../worklist/MgmtTasksPage.tsx';
@@ -253,6 +253,9 @@ function PanelTheoDoiChung({ d, onDong }: { d: DongTd; onDong: () => void }) {
           <DaiChiXem g={g} onBo={onDong} />
           {g.meeting && <PhanMeeting g={g} dat={dat} reload={reload} />}
           <KhoiGiaoViec g={g} dat={dat} reload={reload} />
+          {/* N238 (K6 ⑥): cùng khung lúc làm — Tuyến máy chủ (Tình hình · Xử lý · Đã thực hiện) + việc con thành bước; loại khác: khung việc chính / việc con. */}
+          {g.tuyen && <TuyenViec g={g} tuyen={g.tuyen} />}
+          <MucViecCon g={g} onDoi={reload} coTuyen={!!g.tuyen} />
           <BinhLuanViec loai={g.loai} id={g.id} />
           <LichSuGap muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
             <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
