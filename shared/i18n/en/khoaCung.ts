@@ -85,7 +85,6 @@ export const EN_KHOA_CUNG = {
   'Case đã hoàn thành — mở lại Case rồi huỷ quyết định?': 'The Case is completed — reopen it and undo the decision?',
   'Còn {n} việc con chưa khép ({ds}) — khép luôn các việc con rồi lưu?': '{n} subtasks are still open ({ds}) — close them too and save?',
   'Khép cả việc con': 'Close subtasks too',
-  '{n} HV đang phải xử lý bắt buộc — vẫn chỉ Ghi nhận cả lô (bỏ qua luật xử lý)?': '{n} students must be disciplined — acknowledge the whole batch anyway (bypassing the rule)?',
   '{n} HV đã có lần xử lý trên web — vẫn xác nhận cấp bậc đã có trước đó?': '{n} students already have actions recorded on the web — confirm their earlier levels anyway?',
   'Việc này đã bỏ rồi — bấm Khôi phục nếu cần làm lại.': 'This task is already dropped — press Restore to do it again.',
   '{n} HV đang có quyết định chuyển lớp chờ — huỷ các quyết định đó rồi lưu?': '{n} students have a pending transfer — cancel those transfers and save?',

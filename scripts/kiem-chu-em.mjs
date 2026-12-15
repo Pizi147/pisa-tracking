@@ -1,6 +1,7 @@
 // N89 (chủ SP 30/11) — chữ "em" chỉ học viên KHÔNG quay lại trên web: mọi chuỗi / JSX người dùng thấy (web/src, shared, server/src) dùng "HV".
 // Quét chuỗi (không quét chú thích, tên biến). Bỏ qua: tệp kiểm (tests), seed dữ liệu mẫu (chữ GV viết sẵn — dữ liệu người dùng), mã nội bộ đúng
 // `'em'` (khoá / loại / tham số URL), và "em" dính đường dẫn / tham số / {biến} (xem RE). Ngoại lệ cố ý: thêm vào NGOAI_LE kèm lý do.
+// N252 (chủ SP 16/12): chữ "lô" (nhóm HV / lần thêm) cũng không xuất hiện trên web — thay đồng loạt bằng "nhóm" ("Lô" → "Nhóm").
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
@@ -8,6 +9,9 @@ import ts from 'typescript';
 const RE = /(?<![\p{L}\p{N}_\-/=&?.#$@{[])em(?![\p{L}\p{N}_\-/=}[(]|\.[\p{L}\p{N}_]|:?\$\{|'\s*\|\|)/iu;
 /** "tệp:chuỗi bắt đầu bằng" → lý do. Rỗng = không có ngoại lệ. */
 const NGOAI_LE = {};
+const RE_LO = /(?<![\p{L}\p{N}_])lô(?![\p{L}\p{N}_])/iu;
+/** Như NGOAI_LE, cho chữ "lô". */
+const NGOAI_LE_LO = {};
 const BO_QUA_TEP = /[\\/](tests|node_modules|dist)[\\/]|\.tests?\.|seed[\\/]students\.ts$/;
 
 function duyet(d, ra = []) {
@@ -20,13 +24,13 @@ function duyet(d, ra = []) {
 }
 const LOAI = new Set([ts.SyntaxKind.StringLiteral, ts.SyntaxKind.NoSubstitutionTemplateLiteral, ts.SyntaxKind.TemplateHead, ts.SyntaxKind.TemplateMiddle, ts.SyntaxKind.TemplateTail, ts.SyntaxKind.JsxText]);
 
-export function chuoiCoEm(nguon, ten = 'x.tsx') {
+export function chuoiCoEm(nguon, ten = 'x.tsx', re = RE) {
   const sf = ts.createSourceFile(ten, nguon, ts.ScriptTarget.Latest, true, ten.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const ra = [];
   (function v(n) {
     if (LOAI.has(n.kind)) {
       const t = nguon.slice(n.getStart(sf), n.end);
-      if (!/^['"`]em['"`]$/.test(t) && RE.test(t)) ra.push({ dong: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, chu: t.replace(/\s+/g, ' ').slice(0, 90) });
+      if (re === RE ? !/^['"`]em['"`]$/.test(t) && RE.test(t) : re.test(t.normalize('NFC'))) ra.push({ dong: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, chu: t.replace(/\s+/g, ' ').slice(0, 90) });
     }
     ts.forEachChild(n, v);
   })(sf);
@@ -37,13 +41,19 @@ export function chuoiCoEm(nguon, ten = 'x.tsx') {
 if (chuoiCoEm("const a = t('Em chăm học');").length !== 1 || chuoiCoEm("const a = `/hoc-vien/lop/7?em=3&x=${y}`; const b = 'em'; const c = t('{em} HV');").length !== 0) {
   console.error('kiem-chu-em: phép tự kiểm hỏng'); process.exit(1);
 }
+if (chuoiCoEm("t('Đã báo cả lô'); t('Lô gửi trước'); t('cả lo\u0302')", 'x.tsx', RE_LO).length !== 3 || chuoiCoEm("const a = t('lộ trình · lố · lối · lỗ'); const b = 'lo';", 'x.tsx', RE_LO).length !== 0) {
+  console.error('kiem-chu-em: phép tự kiểm chữ "lô" hỏng'); process.exit(1);
+}
 
-const loi = [];
+const loi = [], loiLo = [];
 for (const d of ['web/src', 'shared', 'server/src']) for (const f of duyet(d)) {
-  for (const x of chuoiCoEm(fs.readFileSync(f, 'utf8'), f)) {
-    const k = `${f.split(path.sep).join('/')}:${x.chu.slice(1, 25)}`;
-    if (!Object.keys(NGOAI_LE).some((n) => k.startsWith(n))) loi.push(`${f.split(path.sep).join('/')}:${x.dong}  ${x.chu}`);
+  const nguon = fs.readFileSync(f, 'utf8'), ten = f.split(path.sep).join('/');
+  for (const [re, ngoaiLe, ds] of [[RE, NGOAI_LE, loi], [RE_LO, NGOAI_LE_LO, loiLo]]) for (const x of chuoiCoEm(nguon, f, re)) {
+    const k = `${ten}:${x.chu.slice(1, 25)}`;
+    if (!Object.keys(ngoaiLe).some((n) => k.startsWith(n))) ds.push(`${ten}:${x.dong}  ${x.chu}`);
   }
 }
-if (loi.length) { console.error(`kiem-chu-em: còn ${loi.length} chuỗi dùng "em" chỉ HV (N89) — đổi thành "HV":\n${loi.join('\n')}`); process.exit(1); }
-console.log('kiem-chu-em: OK — không còn chữ "em" chỉ HV trong chuỗi giao diện / máy chủ');
+if (loi.length) console.error(`kiem-chu-em: còn ${loi.length} chuỗi dùng "em" chỉ HV (N89) — đổi thành "HV":\n${loi.join('\n')}`);
+if (loiLo.length) console.error(`kiem-chu-em: còn ${loiLo.length} chuỗi dùng chữ "lô" (N252) — đổi thành "nhóm":\n${loiLo.join('\n')}`);
+if (loi.length || loiLo.length) process.exit(1);
+console.log('kiem-chu-em: OK — không còn chữ "em" chỉ HV và chữ "lô" trong chuỗi giao diện / máy chủ');

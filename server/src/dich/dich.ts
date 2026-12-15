@@ -282,7 +282,7 @@ async function goiOpenAiLo(ds: readonly string[], den: 'vi' | 'en'): Promise<str
     try { ra = JSON.parse(lua.content.trim().replace(/^```(?:json)?\s*|\s*```$/g, '').replace(/^<ghi_chu>|<\/ghi_chu>$/g, '')); } catch { /* kiểm dưới */ }
     if (lua.catTran || !Array.isArray(ra) || ra.length !== ds.length
       || !ra.every((x, i) => typeof x === 'string' && x.trim() !== '' && kiemGiuCho(ds[i], x))) {
-      console.warn('[dich] OpenAI trả lô không hợp lệ');
+      console.warn('[dich] OpenAI trả nhóm không hợp lệ');
       throw new HttpError(502, LOI_GOI);
     }
     return (ra as string[]).map((x) => x.trim());

@@ -1634,7 +1634,7 @@ check('[12.1] Lớp là quyết định của cả lô, cột "Lớp" trong file
   });
   assert(pv.rows[0].classCode === 'MB FT 101',
     `Cột lớp trong file đã đè lên ô chọn lớp: ${pv.rows[0].classCode}`);
-  assert(pv.rows[0].issues.some((i) => i.field === 'classCode' && /Bỏ qua — cả lô vào MB FT 101/.test(i.message)),
+  assert(pv.rows[0].issues.some((i) => i.field === 'classCode' && /Bỏ qua — cả nhóm vào MB FT 101/.test(i.message)),
     'Bỏ qua cột lớp mà không nói — người nhập tưởng HV vào lớp ghi trong file');
 });
 
@@ -10348,6 +10348,9 @@ const { runPrN219A5Tests } = bocTep('prN219A5', await import('./prN219A5.tests.t
 await runPrN219A5Tests({ check, assert, conn, P } as any);
 const { runPrN223Tests } = bocTep('prN223', await import('./prN223.tests.ts'));
 await runPrN223Tests({ check, assert, conn, P } as any);
+/* N252 (chủ SP 16/12): ghi chung cho nhóm — Trao đổi PH Kết quả chung + Bàn giao chép nhận xét. */
+const { runPrN252Tests } = bocTep('prN252', await import('./prN252.tests.ts'));
+await runPrN252Tests({ check, checkAsync, assert, conn } as any);
 /* N226 (chủ SP 15/12): overhaul việc tay — PR máy chủ (mọi vai giao, người giao cố định, tạo gộp, nhân bản, hạng mục, lặp, đề nghị hạn → người giao). */
 const { runPrN226Tests } = bocTep('prN226', await import('./prN226.tests.ts'));
 await runPrN226Tests({ check, assert, conn, TODAY, P, addDays } as any);

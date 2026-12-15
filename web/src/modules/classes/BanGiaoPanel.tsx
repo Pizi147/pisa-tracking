@@ -9,7 +9,7 @@ import { KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ChuDich } from '../../ui/ChuDich.tsx';
 import { DsEmBanGiao, TuDienEm, useHangLuu, useXepThieuDau } from './banGiaoChung.tsx';
-import { dongSauKhiLuu, type HangLuu } from '../../lib/luuChac.ts';
+import { dongSauKhiLuu, theoLuot, type HangLuu } from '../../lib/luuChac.ts';
 import { BUOC_CL, tenBuocTuyen, CHU_CHUYEN_LOP, NHAN_XET_TOI_THIEU, chuDiem, dauDiem, mucDiem, luuRoiTiep, ngay, nhanDocDiem, quyCheBanGiao, tuanLich, gopCase, viecDoNgoaiLe, type DiemHv, type PhieuBanGiaoDto, type PhieuEm } from '@shared/domain/index.ts';
 import { lopKq } from '../../ui/BieuTuong.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -132,6 +132,24 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
   const luuNhapNx = () => {
     if (!em || em.xacNhan || !ghi || nhanXet[em.lenhId] === undefined) return;
     void oCua(em).luu();
+  };
+  /* N252 ②: nhận xét đủ dài → chép sang các HV CHƯA xác nhận, cần nhận xét, ô còn trống (kể cả chữ đang gõ). Xác nhận vẫn từng HV. */
+  const chuaGhi = ghi && em && !em.xacNhan && canNx && nhap.trim().length >= NHAN_XET_TOI_THIEU
+    ? dto.ds.filter((e) => e.lenhId !== em.lenhId && !e.xacNhan && !e.gvcnCung && !(nhanXet[e.lenhId] ?? e.nhanXetChung ?? '').trim()) : [];
+  const ghiNhieu = (ds: PhieuEm[], v: string) => {
+    setNhanXet((m) => ({ ...m, ...Object.fromEntries(ds.map((e) => [e.lenhId, v])) }));
+    return theoLuot(ds, 3, (e) => { const o = oCua(e); o.go(v); return o.luu(); }).then(() => ds.filter((e) => !oCua(e).chuaLuu()));
+  };
+  const chepNx = async () => {
+    const v = nhap.trim();
+    const ds = chuaGhi;
+    setBusy(true);
+    try {
+      const ok = await ghiNhieu(ds, v);
+      if (ok.length < ds.length) toast.push('error', t('{n} HV chưa lưu được nhận xét — mở HV đó để ghi.', { n: ds.length - ok.length }));
+      /* Hoàn tác chỉ xoá ô còn đúng chữ vừa chép (ô đã gõ lại thì giữ). */
+      if (ok.length) toast.hoanTac(t('Đã chép nhận xét · {n} HV', { n: ok.length }), () => void ghiNhieu(ok.filter((e) => oCua(e).nhap().trim() === v), ''));
+    } finally { setBusy(false); }
   };
 
   const xacNhan = async (): Promise<boolean> => {
@@ -396,6 +414,9 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
                 {nxLuu === 'luu' ? t('Đang lưu…') : nxLuu === 'da' ? <span className={LOP_DA_LUU}>{t('✓ Đã lưu')}</span> : nxLuu === 'loi' ? <span className="text-late">{t('Không lưu được — chữ vẫn giữ, thử lại khi rời ô.')}</span> : null}
                 {!canNx && nxLuu === 'yen' && t('GVCN lớp mới là bạn — nhận xét chung không bắt buộc.')}
               </p>
+            )}
+            {chuaGhi.length > 0 && (
+              <button type="button" className="btn btn-ghost -mt-2 min-h-[44px] sm:min-h-0" onClick={() => void chepNx()} disabled={busy}>{t('Dùng cho {n} HV chưa ghi', { n: chuaGhi.length })}</button>
             )}
             {/* P14 DICH: dịch nhận xét ĐÃ LƯU (chưa gõ đổi) — bản dịch hiện dưới ô, không vào ô; ngoài <label> để nút không bấm nhầm vào ô. */}
             {em.nhanXetChung && nhap === em.nhanXetChung && (

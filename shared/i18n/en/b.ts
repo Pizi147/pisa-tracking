@@ -92,7 +92,6 @@ const EN_B_WEB = {
   'Ghi rõ nguyên nhân': 'Describe the cause',
   'Mô tả': 'Description',   // D8: ô Mô tả của Case (EN tách khỏi nút Describe Case)
   '{x}: PA theo quy chế khác mức các HV còn lại — bỏ chọn, xác nhận riêng.': '{x}: rule-based PA differs from the others — untick and confirm separately.',
-  'Đã xác nhận {xong} HV. Lỗi ở lô sau: {message}': 'Confirmed {xong}. Error in the next batch: {message}',
   'Không cần theo dõi…': 'Stop tracking…',
   'Xác nhận {n} HV': (b) => `Confirm ${so(b.n, 'student', 'students')}`,
   'Xác nhận · việc tiếp ›': 'Confirm · next task ›',

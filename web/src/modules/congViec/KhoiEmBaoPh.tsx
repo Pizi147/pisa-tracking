@@ -9,7 +9,7 @@ import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, TRAN_CHU_DAI, kiemGhiRoKhac, reasonNeedsText, shortDate } from '@shared/domain/index.ts';
+import { COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, TRAN_CHU_DAI, kiemGhiRoKhac, reasonNeedsText, ngayNgan } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import type { TrangThaiBuoc } from '../yThuc/kieu.ts';
 import { lamMoiGiaoViec } from './KhoiGiaoViec.tsx';
@@ -116,7 +116,36 @@ export function useEmBaoPh(viecId: number, studentId: number | null | undefined,
   const chan = nd && !tich.length ? t('Tích nội dung đã báo') : !coChu ? t('Ghi kết quả rồi bấm Xong') : loiLuu ? t('Lưu được kết quả rồi bấm Xong') : null;
   /** N223 [XM-4]: tích một phần → "2/3"; tích hết / một nội dung → null (nhãn như cũ). */
   const phan = nd && tich.length && tich.length < nd.tong ? `${tich.length}/${nd.tong}` : null;
-  return { tich, phan, nhieu: !!nd, chu, setChu: (v: string) => { setChu(v); if (tt?.k !== 'dang') setTt(null); }, doi, tt, ghi, ngay, setNgay, xong, ngayBao, dangXong, loiXong, chan, datXong, homNay: homNay ?? '' };
+  /**
+   * N252 ("Hoàn thành {n} HV" của panel nhóm): Kết quả RIÊNG đang gõ / đã lưu của HV thắng; trống thì Kết quả chung — rồi Xong qua ĐÚNG hai đường của nút Xong
+   * (`PUT …/chu` so-và-đổi · `POST …/hoan-thanh`, nội dung đang tích như N223). KHÔNG toast / làm mới từng HV — panel nhóm làm một lần. Trả `{ loi }` khi HV này chưa xong.
+   * `chungCu`: chữ chung cũ (lần vừa Hoàn tác / mọi HV cùng có) — chữ của HV trùng nó không phải riêng → ghi Kết quả chung MỚI đè lên.
+   */
+  const xongChung = async (chung: string, ngayGoi: string, chungCu = ''): Promise<{ id: number; cung: number[]; daCo: boolean } | { loi: string }> => {
+    if (xong) return { loi: t('Việc đã xong từ trước — đã tải lại') };
+    if (nd && !tich.length) return { loi: t('Tích nội dung đã báo') };
+    const laChungCu = !!chungCu && chu.trim() === chungCu;
+    /* Máy chủ đang giữ: chữ vừa lưu (ghi() bên dưới, khi khác) hoặc chữ đã lưu (`luu`; chữ từ lần báo cũ thì chưa có Kết quả → ''). */
+    const cu = laChungCu ? (doi ? chungCu : luu ?? '') : '';
+    if (!(await (dangLuu.current ?? ghi()))) return { loi: t('Không lưu được kết quả riêng — mở HV để xem') };
+    const rieng = laChungCu ? '' : chu.trim();
+    const noiDung = rieng || chung.trim();
+    if (!noiDung) return { loi: t('Ghi kết quả rồi bấm Xong') };
+    try {
+      /* Chữ riêng trống = máy chủ đang giữ '' — hoặc chữ chung cũ `cu` (ghi() vừa lưu nếu khác) → ghi Kết quả chung với noiDungCu đó. */
+      if (!rieng) { await api.put(`/giao-viec/bao_ph/${viecId}/chu`, { khoi: 'ket_qua', noiDung, noiDungCu: cu }); setLuu(noiDung); setChu(noiDung); }
+    } catch (e: any) { return { loi: e?.status === 409 ? t('Người khác vừa sửa — mở HV để xem') : e?.message ?? t('Không lưu được') }; }
+    try {
+      const c = chiaTich(viecId, tich);
+      const nb = ngayGoi || homNay || null;
+      const r = await api.post<{ daCo?: true }>(`/giao-viec/bao_ph/${c.id}/hoan-thanh`, { xong: true, ngay: nb, ...(c.khac.length && { cung: c.khac }), ...(c.ketQuaTu && { ketQuaTu: c.ketQuaTu }) });
+      daGui.current = tich;
+      if (!tich.length || tich.includes(viecId)) { setXong(true); setNgayBao(nb); }
+      setTt(null);
+      return { id: c.id, cung: c.khac, daCo: !!r?.daCo };   // daCo: người khác vừa xong — không đưa vào Hoàn tác của nhóm
+    } catch (e: any) { return { loi: e?.message ?? t('Không lưu được') }; }
+  };
+  return { tich, phan, nhieu: !!nd, chu, setChu: (v: string) => { setChu(v); if (tt?.k !== 'dang') setTt(null); }, doi, tt, ghi, ngay, setNgay, xong, ngayBao, dangXong, loiXong, chan, datXong, xongChung, homNay: homNay ?? '' };
 }
 export type EmBaoPh = ReturnType<typeof useEmBaoPh>;
 
@@ -125,7 +154,7 @@ export const chiXemAi = (g: { phuTrach: { ten: string | null }[] } | null | unde
   const ai = g?.phuTrach.map((x) => x.ten).filter(Boolean).join(', ');
   return ai ? t('Chỉ xem · {ten} hoặc Head làm', { ten: ai }) : t('Chỉ xem · người phụ trách hoặc Head làm');
 };
-const DauXong = () => <svg aria-hidden viewBox="0 0 16 16" className="lo-xong"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>;
+export const DauXong = () => <svg aria-hidden viewBox="0 0 16 16" className="lo-xong"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>;
 
 /** ⑫ (chủ SP 08/12): dấu ○ / nháp / ✓ là NÚT — ○ = Xong · đã báo PH, ✓ = Mở lại (cùng điều kiện + Hoàn tác). Không quyền → dấu tĩnh. `onChan` = bị chặn (mở ô Kết quả). */
 export function DauEmBaoPh({ e, ten, coThe, bo, nhan, onChan }: { e: EmBaoPh; ten: string; coThe: boolean; bo?: boolean; /** Việc lẻ (ô Trạng thái): chữ cạnh dấu. */ nhan?: boolean; onChan?: () => void }) {
@@ -188,7 +217,7 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, o
   const nhanTt = e.tt?.k === 'dang' ? <span role="status" className="vb-tt">{t('Đang lưu…')}</span>
     : e.tt?.k === 'da' ? <span role="status" className="vb-tt da">{t('✓ Đã lưu')}</span>
       : e.doi && sua ? <span className="vb-tt nhap">{t('Nháp')}</span>
-        : e.xong && e.ngayBao ? <span className="vb-tt da">{t('✓ Đã báo {ngay}', { ngay: shortDate(e.ngayBao, e.homNay) })}</span> : null;
+        : e.xong && e.ngayBao ? <span className="vb-tt da">{t('✓ Đã báo {ngay}', { ngay: ngayNgan(e.ngayBao) })}</span> : null;
   return (
     <div className={`lo-than ${le ? 'le' : ''}`}>
       {noiDung ?? (em.moTa && <MoTaEmBaoPh moTa={em.moTa} ten={`${nguon} · ${ten}`} />)}

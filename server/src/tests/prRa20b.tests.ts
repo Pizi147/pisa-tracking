@@ -154,7 +154,7 @@ export async function runPrRa20bTests(t: any) {
     assert(!/\{t\('Việc chính'\)\}: \{duongCha\.nhan\}/.test(kp), 'không còn dòng chữ "Việc chính: …"');
     assert(/const coNutCha = [^;]*!gopCha && !lui\?\.giu;/.test(kp) && /const luiHien = coNutCha \? undefined : lui;/.test(kp), 'có nút việc chính → không thêm nút view trước');
     assert(/\{luiHien && \(gopCha/.test(kp) && !/\{lui && \(gopCha/.test(kp), 'hàng nút chỉ vẽ luiHien');
-    assert(/t\('Về lô'\), giu: true/.test(fs.readFileSync('web/src/modules/congViec/PanelBaoPhNhieu.tsx', 'utf8')), 'lô Trao đổi PH → em: giữ "‹ Về lô"');
+    assert(/t\('Về nhóm'\), giu: true/.test(fs.readFileSync('web/src/modules/congViec/PanelBaoPhNhieu.tsx', 'utf8')), 'nhóm Trao đổi PH → em: giữ "‹ Về nhóm"');
     assert(/t\('Xử lý vi phạm'\), giu: true/.test(fs.readFileSync('web/src/modules/yThuc/LoYThucPanel.tsx', 'utf8')), 'lô Xử lý → một em: giữ nút về lô');
     assert(/t\('Về việc'\), giu: true/.test(fs.readFileSync('web/src/modules/congViec/PanelBaoPhTvv.tsx', 'utf8')), 'màn nội dung → về việc: giữ');
     assert(/dang=\{o\.dang \?\? \(g \? laBuocCua\(g\) : undefined\)\}/.test(fs.readFileSync('web/src/modules/congViec/MucViecCon.tsx', 'utf8')), 'TuyenViec: bước của chính việc không là link (mặc định theo g)');
