@@ -3875,7 +3875,7 @@ export function skillSupportBoard(p: Principal, studentId: number, cycleId?: num
     ...[...nhomTruoc].map(([k, g]) => dongKyNang(k.split('|')[0], g)),
   ];
 
-  return { studentId, cycleId: cycle?.id ?? null, chuongTrinh: ctBang, rows, tamDungTu: tamDungTuCua(student) };
+  return { studentId, cycleId: cycle?.id ?? null, chuongTrinh: ctBang, rows, tamDungTu: tamDungTuCua(student), ...(xemCase ? {} : { khongXemCase: true as const }) };   // K6-07: BPXL — web nói rõ, không "Không có Case."
 }
 
 /**

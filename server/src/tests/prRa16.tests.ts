@@ -15,6 +15,9 @@ export async function runPrRa16Tests(t: any) {
   const vx: any = await import('../phanTich/viecDaXong.ts');
   const baoPh: any = await import('../yThuc/baoPhTvv.ts');
   const giao: any = await import('../worklist/giaoViec.ts');
+  const cases: any = await import('../cases/cases.ts');
+  const accountsMod: any = await import('../platform/accounts.ts');
+  const permsMod: any = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   console.log('\nPR-16 · Ý thức / Case: tuyến, nhãn, Thùng rác + N238');
 
@@ -118,5 +121,19 @@ export async function runPrRa16Tests(t: any) {
     assert(tx, 'không có tuyến chờ xử lý');
     const n = Number(tx.buoc[0]?.ten?.match(/ghi (\d+) vi phạm/)?.[1]);
     assert(n === 3 && g.viPham?.length === 3, `bước ghi: ${tx.buoc[0]?.ten} · khối việc: ${g.viPham?.length}`);
+  }));
+
+  check('E2 (K6-07) · BPXL mở bảng kỹ năng của HV có Case → máy chủ báo `khongXemCase` (web nói "không có quyền xem"), không trả Case; GV xem được thì không cờ', () => thu(() => {
+    const accounts: any = accountsMod; const { loadPrincipal } = permsMod;
+    const bpxl = loadPrincipal(accounts.createAccount(P.admin, { email: `pr16.bpxl${accounts.EMAIL_SUFFIX}`, password: 'matkhau-pr16-bpxl', fullName: 'PR16 BPXL',
+      roles: [{ role: 'scheduler', branches: ['MB'] }] }).userId as number);
+    const sid = emMoi();
+    cases.reportIssue(P.lrTeacher, { studentId: sid, topic: 'listening', title: 'Nghe sót số liệu PR16', summary: 'Section 1–2 sai 6/20 câu điền số, nhầm 15 và 50.',
+      primaryCode: d.issuesForTopic('listening')[0].code, idempotencyKey: 'pr16-k607' });
+    xoaNho();
+    const b = cases.skillSupportBoard(bpxl, sid);
+    assert(b.khongXemCase === true && b.rows.every((r: any) => !r.cases.length), `BPXL: cờ ${b.khongXemCase} · Case ${b.rows.flatMap((r: any) => r.cases).length}`);
+    const g = cases.skillSupportBoard(P.lrTeacher, sid);
+    assert(g.khongXemCase === undefined && g.rows.some((r: any) => r.cases.length), 'GV phải thấy Case, không cờ');
   }));
 }
