@@ -270,7 +270,8 @@ api.use('/demo', (req, res, next) => {
   if (moDuongDemo(laDuLieuDemo)) return next();
   const choQua = req.path === '/session' && (req.method === 'GET' || req.method === 'DELETE');
   if (choQua) return next();
-  next(loi(404, 'Không tìm thấy endpoint.'));
+  /* Bản chính: câu chung (không gợi ý gì). Máy (bản chép dữ liệu thật): nói cách bật — kịch bản bấm thử in ra câu này. */
+  next(loi(404, laBanChinh() ? 'Không tìm thấy endpoint.' : 'Vào nhanh đang tắt (CSDL không phải bản seed) — chạy máy chủ với VAO_NHANH=1.'));
 });
 
 api.get('/demo/accounts', wrap(() => {
