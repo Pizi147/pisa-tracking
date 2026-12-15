@@ -34,7 +34,8 @@ const phanDoi = (p: Principal, loai: LoaiGiao, id: number, tu?: string, han = fa
   return { loai, id, mo: v.mo, hoanThanh: { xong: laXong(v), coThe: coTheHoanThanh(p, v) }, ...phanHoanThanh(v, tu), ...(h && { han: h.han, hanChon: h.chon }) };
 };
 
-export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { xong?: unknown; ngay?: unknown; cung?: unknown; ketQuaTu?: unknown }): DoiHoanThanh {
+/** PR-10 (K2-02): `nhanh` (khi `xong` = false) = Hoàn tác ngay trên toast — về nguyên trạng: không dời hạn, không chuông "bỏ hoàn thành". */
+export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { xong?: unknown; ngay?: unknown; cung?: unknown; ketQuaTu?: unknown; nhanh?: unknown }): DoiHoanThanh {
   if (typeof body.xong !== 'boolean') throw badRequest('Thiếu trạng thái: xong = true (Hoàn thành) hoặc false (Đang làm).');
   if (!LOAI_HOAN_THANH.has(loai)) throw badRequest('Việc này dùng nút của luồng — không có nút Hoàn thành.');
   const v = docViec(loai, id);
@@ -79,6 +80,7 @@ export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { 
     else if (loai === 'nhan_tin') moLaiNhanTin(p, id, { traVe: false });
     else chuaThucHien(p, id, { traVe: false });
     /* Chủ SP 09/12 trưa: bỏ hoàn thành = về đang làm — hạn đã qua → hôm nay + 3; chuông người theo dõi + người giữ việc. */
+    if (body.nhanh === true) return false;   // PR-10: Hoàn tác nhanh — không dời hạn, không chuông
     const doi = hanKhiBoXong(p, v);
     baoSuaXong(v, p, 'bỏ hoàn thành');
     return doi;

@@ -378,7 +378,7 @@ function diemLuotThuong(daCham: Set<number>, cua: Map<number, any>): Map<number,
 const dauBang = (f: LocBaoCao, rows: MetricRow[], cachTinh: string | null, knNhan?: string) =>
   ({ ...kieuBang(rows, cachTinh), ...(knNhan ? { knNhan } : {}), chiNhanh: tenChiNhanh(f.branchId) });
 
-export function oBaoCao(p: Principal, f: LocBaoCao & { o: string }): { n: number; tieuDe: string; rows: MetricRow[]; chiNhanh?: string | null } {
+export function oBaoCao(p: Principal, f: LocBaoCao & { o: string }): { n: number; tieuDe: string; rows: MetricRow[]; chiNhanh?: string | null; unit?: 'hoc-vien' } {
   /* O-TQ-BAM (chủ SP 07/11): `dat-target-thi` = ô "Đạt Target thi thật" (Tổng quan QT, CX) — CHÍNH hàng Thi của `tapKqMt` như số %:
      mẫu = em có Overall + Target (bỏ "chưa đủ"), tab Đạt = tử; chưa đạt lên trước. */
   const ttt = f.o === 'dat-target-thi';
@@ -447,8 +447,10 @@ export function oBaoCao(p: Principal, f: LocBaoCao & { o: string }): { n: number
       ? new Map([...tapThiThangNayLop(p, f, f)].filter(([, x]) => !f.classId || x.lop === f.classId).map(([s, x]) => [s, x.ngay]))
       : tapThiThangNay(p, f);
     const ids = [...tap.keys()].sort((a, b) => tap.get(a)!.localeCompare(tap.get(b)!) || a - b);
-    const rows = rowsFor('hoc-vien', ids, undefined, p).map((row) => ({ ...row, sub: [row.sub, t('thi {ngay}', { ngay: `${tap.get(row.id)!.slice(8, 10)}/${tap.get(row.id)!.slice(5, 7)}` })].filter(Boolean).join(' · ') }));
-    return { n: ids.length, tieuDe: f.o === 'thi-dot-nay' ? t('{n} HV — thi trong kỳ', { n: ids.length }) : t('{n} HV — thi tháng này', { n: ids.length }), rows };
+    /* PR-15 K1-10: `ngayThi` = cột Ngày thi của bảng HV (web cắt `sub` lấy lớp nên ngày trong `sub` bị mất); `unit` → đầu panel ghi "HV", không "mục". */
+    const rows = rowsFor('hoc-vien', ids, undefined, p).map((row) => ({ ...row, ngayThi: tap.get(row.id)!,
+      sub: [row.sub, t('thi {ngay}', { ngay: `${tap.get(row.id)!.slice(8, 10)}/${tap.get(row.id)!.slice(5, 7)}` })].filter(Boolean).join(' · ') }));
+    return { n: ids.length, unit: 'hoc-vien' as const, tieuDe: f.o === 'thi-dot-nay' ? t('{n} HV — thi trong kỳ', { n: ids.length }) : t('{n} HV — thi tháng này', { n: ids.length }), rows };
   }
   if (f.o === 'pa-co-ket-qua') {
     /* Panel chỉ đọc "PA cải thiện": mẫu = CHÍNH tập `pa-co-ket-qua` của kỳ (cùng số ô), chưa cải thiện lên đầu. */

@@ -244,22 +244,26 @@ export function suaHanCha(p: Principal, attemptId: number, body: { han?: unknown
   return chaCuaLuot([attemptId], p).get(attemptId)!;
 }
 
-/** GVCN bấm Hoàn thành việc chính bất cứ lúc nào (việc con còn mở giữ nguyên — N86) · `hoanTac` = mở lại. */
-export function hoanThanhCha(p: Principal, attemptId: number, body: { hoanTac?: unknown }): ChaSos {
+/**
+ * GVCN bấm Hoàn thành việc chính bất cứ lúc nào (việc con còn mở giữ nguyên — N86) · `hoanTac` = mở lại.
+ * PR-10 (K2-02): `nhanh` = Hoàn tác ngay trên toast — về nguyên trạng (hạn giữ, không chuông); không có = "Bỏ hoàn thành" (dời hạn đã qua + chuông).
+ */
+export function hoanThanhCha(p: Principal, attemptId: number, body: { hoanTac?: unknown; nhanh?: unknown }): ChaSos {
   const c = chaSua(p, attemptId);
   const lai = body.hoanTac === true;
+  const boXong = lai && body.nhanh !== true;
   if (lai ? c.trangThai !== 'xong' : c.trangThai === 'xong') throw conflict(lai ? 'Việc chính chưa Hoàn thành — không có gì để hoàn tác.' : 'Việc chính đã Hoàn thành.');
   tx(() => {
     db().prepare(`INSERT INTO viec_sos_cha (attempt_id, xong_luc, xong_boi) VALUES (?1, ?2, ?3) ON CONFLICT(attempt_id) DO UPDATE SET xong_luc = ?2, xong_boi = ?3`)
       .run(attemptId, lai ? null : nowIso(), lai ? null : p.userId);
     ghiLanSos(attemptId, lai ? 'mo_lai' : 'xong', null, lai ? null : String(c.conMo), p.userId);
     /* Chủ SP 09/12 trưa: bỏ hoàn thành — hạn đã qua → hôm nay + 3 (như `suaHanCha`) · chuông người theo dõi. */
-    if (lai && c.han && c.han < demoToday()) {
+    if (boXong && c.han && c.han < demoToday()) {
       const moi = addDays(demoToday(), 3);
       db().prepare('UPDATE viec_sos_cha SET han_chon = ? WHERE attempt_id = ?').run(moi, attemptId);
       ghiLanSos(attemptId, 'han', c.han, moi, p.userId);
     }
-    if (lai) baoSuaCha(c, p, 'bỏ hoàn thành');
+    if (boXong) baoSuaCha(c, p, 'bỏ hoàn thành');
     writeAudit({ actorUserId: p.userId, action: lai ? 'sos_cha.mo_lai' : 'sos_cha.xong', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten, after: { conMo: c.conMo } });
   });
   return chaCuaLuot([attemptId], p).get(attemptId)!;

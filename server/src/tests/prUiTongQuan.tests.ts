@@ -37,13 +37,13 @@ export async function runPrUiTongQuanTests(t: any) {
   });
 
   /* NHẸ HƠN PR-3: mọi số Giáo viên / Lớp cần chú ý lọc từ `dong` Công việc "Tất cả" (CHÍNH `myWork` của `/my-work?nguoi=tat-ca`) — số ô = số dòng panel = số Công việc. */
-  check('NHẸ HƠN PR-3 · GV quá hạn = Công việc "Của GV" quá hạn (demDongViec); Σ theo GV / loại = tổng; ô ma trận = việc trong panel; SOS 2–3 lớp = id HV', () => {
+  check('NHẸ HƠN PR-3 · Người quá hạn = Công việc "Tất cả" quá hạn trừ việc quản lý (demDongViec); Σ theo GV / loại = tổng; ô ma trận = việc trong panel; SOS 2–3 lớp = id HV', () => {
     const homNay = demoToday();
     for (const p of [P.mbManager, P.admin]) {
       const r: any = myWork(p, { nguoi: 'tat-ca', tachCuaToi: true });
       const qh = d.quaHanCuaGv(r.dong);
-      const cv = d.demDongViec(r.dong.filter((x: any) => d.khopNguoiViec(x, 'gv'))).quaHan;   // "Của GV" bỏ việc của quản lý (`ownerQl`)
-      assert(qh.length === cv, `GV quá hạn ${qh.length} ≠ Công việc "Của GV" ${cv}`);
+      const cv = d.demDongViec(r.dong.filter((x: any) => !x.ownerQl)).quaHan;   // PR-15 K1-03: Công việc "Tất cả" bỏ việc của quản lý (`ownerQl`) — không lọc theo người xem
+      assert(qh.length === cv, `Người quá hạn ${qh.length} ≠ Công việc "Tất cả" (bỏ việc quản lý) ${cv}`);
       const nhom = d.nhomTheoGv(qh);
       assert(nhom.reduce((s: number, g: any) => s + g.viec.length, 0) === qh.length, 'Σ việc theo GV ≠ tổng');
       for (const g of nhom) assert(g.loai.reduce((s: number, [, n]: [string, number]) => s + n, 0) === g.viec.length, `${g.owner}: Σ loại ≠ số quá hạn`);

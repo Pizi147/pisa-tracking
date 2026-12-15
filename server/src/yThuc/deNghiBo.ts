@@ -9,7 +9,8 @@ import { db, tx } from '../db.ts';
 import { badRequest, conflict, nowIso } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { taoYeuCau } from '../duyet/yeuCau.ts';
-import { DOI_TUONG_BO, boThang, ghiBo, kiemBo, kiemLyDoBo, loadAction, tieuDeViec, viewOf, type CoordinationAction } from './phoiHop.ts';
+import { daoLai, timGhiDao } from '../platform/ghiDao.ts';
+import { DOI_TUONG_BO, LOAI_BO_PHOI_HOP as LOAI_BO, boThang, ghiBo, kiemBo, kiemLyDoBo, loadAction, tieuDeViec, viewOf, type CoordinationAction } from './phoiHop.ts';
 
 /**
  * `POST /phoi-hop-sos/:id/de-nghi-bo` { reasonCode, reasonText } — GVCN (hoặc người được giao) đề nghị bỏ một việc HỆ THỐNG sinh. Thẻ Chờ duyệt cho Head chi nhánh em
@@ -69,7 +70,37 @@ export function chayLaiSauDung(yc: { id: number }): void {
   const t = db().prepare('SELECT doi_tuong_id, du_lieu FROM yeu_cau_duyet WHERE id = ?').get(yc.id) as { doi_tuong_id: number; du_lieu: string | null } | undefined;
   const d = JSON.parse(t?.du_lieu ?? '{}') as Partial<DungHan>;
   if (!t || !d.dung || !d.hanDung || !d.hanGoc || !d.ngayDung) return;
-  const n = soNgay(d.ngayDung, demoToday());
-  datHanChon(t.doi_tuong_id, n ? addDaysIso(d.hanGoc, n) : d.hanCu ?? null, d.hanDung);
+  datHanChon(t.doi_tuong_id, hanChayLai(d, demoToday()), d.hanDung);
+}
+/** Hạn khi việc chạy lại vào ngày `ngay`: hạn gốc + số ngày đã dừng (0 ngày → hạn cũ y nguyên). */
+const hanChayLai = (d: Partial<DungHan>, ngay: string): string | null => {
+  const n = soNgay(d.ngayDung!, ngay);
+  return n ? addDaysIso(d.hanGoc!, n) : d.hanCu ?? null;
+};
+
+/**
+ * PR-10 (B1-10): Huỷ quyết định / Hoàn tác ngắn (TRONG tx của hộp, mẫu `khiHuy`) — thẻ về Chờ duyệt, bước về TẠM DỪNG như lúc chờ duyệt.
+ * Duyệt: trả đúng dòng trước khi bỏ (bản ghi đảo của `ghiBo`; đã đổi sau → 409) rồi đặt lại hạn tạm. Từ chối: hạn đã chạy lại → hạn tạm
+ * (người đã sửa hạn sau khi từ chối → 409, giữ hạn họ chọn).
+ */
+export function huyQuyetDinhBo(p: Principal, yc: { trang_thai: string; doi_tuong_id: number; du_lieu: string | null; xu_ly_luc?: string | null }): void {
+  const d = JSON.parse(yc.du_lieu ?? '{}') as Partial<DungHan>;
+  const r = loadAction(yc.doi_tuong_id);
+  let han: string | null = r.han_chon ?? null;
+  if (yc.trang_thai === 'duyet') {
+    const g = r.status === 'removed' ? timGhiDao(db(), LOAI_BO, 'sos_coordination_actions', r.id) : null;
+    if (!g) throw conflict('Bước đã đổi sau khi duyệt — không huỷ quyết định được; GVCN Khôi phục ở việc nếu cần.');
+    daoLai(db(), g, p.userId);   // dòng đã khác ảnh chụp → 409 nói rõ
+    han = d.hanCu ?? null;   // `apDungDeNghiBo` trả hạn trước lúc dừng rồi mới bỏ
+  } else {
+    if (r.status !== 'pending') throw conflict('Bước đã đổi sau khi từ chối — không huỷ quyết định được.');
+    if (d.dung && d.hanGoc && d.ngayDung && yc.xu_ly_luc) {
+      const ngay = new Date(Date.parse(yc.xu_ly_luc) + 7 * 3_600_000).toISOString().slice(0, 10);   // ngày nghiệp vụ lúc từ chối (`mocNghiepVu`)
+      if (han !== hanChayLai(d, ngay)) throw conflict('Hạn bước đã sửa sau khi từ chối — sửa hạn trực tiếp ở việc.');
+    }
+  }
+  if (d.dung && d.hanDung) datHanChon(r.id, d.hanDung, han);
+  writeAudit({ actorUserId: p.userId, action: 'sos_coordination.huy_quyet_dinh_bo', entityType: 'sos_coordination_action', entityId: r.id,
+    entityLabel: tieuDeViec(r), before: { status: r.status, han: r.han_chon ?? null }, after: { status: 'pending', han: d.hanDung ?? han } });
 }
 

@@ -95,7 +95,7 @@ export function useEmBaoPh(viecId: number, studentId: number | null | undefined,
     try {
       const c = chiaTich(viecId, ds);
       const r = await api.post<{ daCo?: true }>(`/giao-viec/bao_ph/${c.id}/hoan-thanh`,
-        { ...(bat ? { xong: true, ngay: ngay || homNay } : { xong: false }), ...(c.khac.length && { cung: c.khac }), ...(c.ketQuaTu && { ketQuaTu: c.ketQuaTu }) });
+        { ...(bat ? { xong: true, ngay: ngay || homNay } : { xong: false, ...(!choHoanTac && { nhanh: true }) }), ...(c.khac.length && { cung: c.khac }), ...(c.ketQuaTu && { ketQuaTu: c.ketQuaTu }) });   // PR-10: Hoàn tác trên toast
       if (ds.length) for (const k of KHOA_BAO_PH) invalidate(k);
       /* N223 ⑤: người khác vừa bấm / bấm đôi — máy chủ không làm lại; báo rồi đọc lại, không báo "đã lưu". */
       if (r?.daCo) { toast.push('ok', bat ? t('Việc đã xong từ trước — đã tải lại') : t('Việc đã mở từ trước — đã tải lại')); onDoi(true); return; }

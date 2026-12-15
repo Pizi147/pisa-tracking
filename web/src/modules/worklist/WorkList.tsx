@@ -14,6 +14,8 @@ export type WorkItem = {
   /** Tiêu đề dòng: động từ + đối tượng (B-2). */
   tieuDe: string;
   ownerId: number | null; owner: string | null; mine: boolean;
+  /** PR-15 K1-02: khoá vai của người phụ trách (chỉ `/tong-quan/v5?kemViec=1`). */
+  ownerVai?: string[];
   due: string | null; statusLabel: string;
   /** N234 PR-C: dòng đợt theo dõi Báo cáo PH có hạn sửa riêng (tách khỏi hạn chung). */
   hanRieng?: boolean;

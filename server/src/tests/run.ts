@@ -10373,6 +10373,9 @@ await runPrPr06SauThiTests({ check, assert, conn, P, TODAY, addDays } as any);
 /* N235 (chủ SP 16/12, PR-D): chuông — số mới từ lần mở chuông, 3 tab, đánh dấu. */
 const { runPrN235Tests } = bocTep('prN235', await import('./prN235.tests.ts'));
 await runPrN235Tests({ check, assert, conn } as any);
+/* PR-15 (rà toàn web 16/12): Tổng quan — ô SOS = Tình hình, Người quá hạn cùng số mọi Head, Thi tháng này có ngày, Chưa chốt bước tiếp mở tại chỗ. */
+const { runPrRa15TongQuanTests } = bocTep('prRa15TongQuan', await import('./prRa15TongQuan.tests.ts'));
+await runPrRa15TongQuanTests({ check, assert, conn, P } as any);
 /* PR-13 (rà toàn web 16/12): GV chưa có lớp vẫn có Công việc + ô tìm. */
 const { runPrGvChuaLopTests } = bocTep('prGvChuaLop', await import('./prGvChuaLop.tests.ts'));
 await runPrGvChuaLopTests({ check, assert, conn, P, TODAY, addDays } as any);

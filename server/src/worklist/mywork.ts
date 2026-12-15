@@ -183,6 +183,8 @@ export type WorkItem = {
   lamThay?: boolean;
   /** Người phụ trách giữ vai Head / GĐCN / Quản trị — không phải "GV" (Tổng quan "GV quá hạn", Công việc "Của GV"). Chỉ có khi đúng. */
   ownerQl?: true;
+  /** PR-15 K1-02: mã vai còn hiệu lực của người phụ trách — chỉ khi nơi gọi xin (`kemVai`, Tổng quan "Người quá hạn" ghi nhãn vai). */
+  ownerVai?: string[];
   /** BO-QUA-XEP-MT: việc QL bỏ qua được ngay trên dòng (`moc:` — Xếp lịch MT / Nhập dự kiến thi). */
   boQuaDuoc?: boolean;
   /** PHOI-HOP-V2 (mockup #1368): dòng Phối hợp SOS (lớp × việc) — loại việc + khoá (việc "Khác" theo tên) để panel lọc đúng việc; `emIds` + `emTen` (tên ≤ 3 em đầu, chip ở ô việc). */
@@ -939,7 +941,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
    * Xác nhận PA, Ý thức, hồ sơ TVV, MT cũ, Bàn giao chỉ đọc tập cha theo lớp đó (trước đọc cả chi nhánh). Việc của lớp trả về y hệt; việc lớp khác có thể thiếu.
    */ chiLop?: number;
   /** GV-1: lượt gọi lồng (phần GV của Admin, vai khác của CX) — việc giao cho tôi đã đọc ở lượt ngoài, khỏi câu thứ hai. */ boGiao?: boolean;
-  /** N81: giữ việc quá hạn > 30 ngày (`quaHan30`) — chỉ Phân tích (sổ nghĩa vụ) vẫn đếm thiếu; mọi nơi khác bỏ. */ kemQuaHan30?: boolean } = {}) {
+  /** N81: giữ việc quá hạn > 30 ngày (`quaHan30`) — chỉ Phân tích (sổ nghĩa vụ) vẫn đếm thiếu; mọi nơi khác bỏ. */ kemQuaHan30?: boolean;
+  /** PR-15 K1-02: kèm `ownerVai` (vai người phụ trách) — cùng câu tên người, 0 câu thêm. Chỉ Tổng quan. */ kemVai?: boolean } = {}) {
   /*
    * GV-1 (N58): việc người khác giao cho tôi + phần Meeting CX (BPXL / CX / TVV / Head) — MỘT câu, đọc trước mọi nhánh sớm (CX thuần, ngoài phạm vi lượt cũng có).
    * Ghép vào danh sách sau lọc nhóm (Admin: việc giao không bị cắt về nhóm Chấm điểm); việc trùng khoá với việc theo luật giữ một. TVV (`NHOM_VIEC_TVV`): mọi việc giao.
@@ -972,7 +975,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   boQua30(giao);
   const chiGiao = () => {
     gomBaoPhTheoEm(giao);   // N223: mỗi em một việc Trao đổi với PH
-    ganTenNguoi(giao, p.userId);
+    ganTenNguoi(giao, p.userId, f.kemVai);
     ganKhan(giao);   // KHAN (N84)
     const dong = dungDong(giao);
     const groups = [...new Set(giao.map((i) => i.group))].map((g) => {
@@ -2342,7 +2345,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   }
   boQua30(items);
   gomBaoPhTheoEm(items);   // N223: SAU lọc 30 ngày (lọc từng nội dung), sau ghép việc giao (trùng khoá đã bỏ theo từng nội dung)
-  ganTenNguoi(items, p.userId);
+  ganTenNguoi(items, p.userId, f.kemVai);
 
   ganKhung(items, lopCua);
   ganKhan(items);   // KHAN (N84): một câu, sau khi đủ dòng (giao + theo luật)
@@ -2426,16 +2429,19 @@ export const huongDanNhomViec = (g: string) => GROUP_META[g as WorkGroupKey]?.hi
  * đầy đủ và đường chỉ việc được giao (BPXL / CX thuần — Lead BPXL "Tất cả" trước đây trống cột Phụ trách).
  */
 const HOC_THUAT: ReadonlySet<string> = new Set(['cham-diem', 'case-hoc-thuat']);
-function ganTenNguoi(items: WorkItem[], toi: number): void {
+function ganTenNguoi(items: WorkItem[], toi: number, kemVai?: boolean): void {
   const ownerIds = [...new Set(items.map((i) => i.ownerId).filter((x): x is number => x !== null))];
   if (!ownerIds.length) return;
   const names = new Map<number, string>();
+  const vai = new Map<number, string[]>();
   for (const r of db()
-    .prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`)
-    .all(JSON.stringify(ownerIds)) as any[]) names.set(r.id, r.full_name);
+    .prepare(`SELECT u.id, u.full_name${kemVai ? `, (SELECT group_concat(DISTINCT r.key) FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+        WHERE ur.user_id = u.id AND ur.status = 'active') AS vai` : ''} FROM users u WHERE u.id IN (${DS_JSON})`)
+    .all(JSON.stringify(ownerIds)) as any[]) { names.set(r.id, r.full_name); if (r.vai) vai.set(r.id, String(r.vai).split(',')); }
   const ql = nguoiQuanLy();
   for (const it of items) {
     if (it.ownerId === null) continue;   // đã có tên chữ, hoặc thật sự chưa có ai
+    if (vai.has(it.ownerId)) it.ownerVai = vai.get(it.ownerId);
     it.owner = it.ownerId === toi ? null : (names.get(it.ownerId) ?? null);   // việc của chính người xem: không ghi tên (J7)
     it.mine = it.ownerId === toi || !!it.thayCho;   // N219 A2: `thayCho` chỉ có khi người xem là Head làm thay
     /* PTA rà #2619: bài chấm / Case & PA luôn tính vai GV (Head kiêm dạy lớp vẫn ở "GV quá hạn") — chỉ việc quản lý của người giữ vai QL mới `ownerQl`. */

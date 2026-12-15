@@ -162,7 +162,7 @@ import { datKhanDong, ganKhanDuoc } from '../worklist/khanDong.ts';
 import { bangGvChiNhanh, hoSoGiaoVien, oHoSoGv, viecHoSoGv } from '../giaoVien/hoSo.ts';
 import { timGiaoVien } from '../giaoVien/phamVi.ts';
 import { nguoiChonDuoc, nhinNhuQl, phamViXemViec } from '../worklist/xemViec.ts';
-import { emCuaTvv, soHocVien } from '../worklist/hvCuaToi.ts';
+import { emCuaTvv, oChoBuocTiep, soHocVien } from '../worklist/hvCuaToi.ts';
 import { tongQuanMt } from '../worklist/tongQuanMt.ts';
 import { gvTre } from '../worklist/gvTre.ts';   // M6 6b-4
 import * as caseSvc from '../cases/cases.ts';
@@ -2751,6 +2751,7 @@ api.get('/tong-quan/quan-ly', requireAuth, wrap((req) => {
 /* OV-10c: Tổng quan TVV ("Học viên của tôi") / CX ("Số liệu") — ô đếm học viên, cùng nguồn chip Học viên & Lớp. */
 api.get('/tong-quan/hoc-vien', requireAuth, wrap((req) => {
   maybeSimulateReadError();
+  if (qStr(req, 'o') === 'cho-buoc-tiep') return oChoBuocTiep(principalOf(req), { branchId: qInt(req, 'branchId') ?? null });   // PR-15 K1-20: panel của ô
   return soHocVien(principalOf(req), { branchId: qInt(req, 'branchId') ?? null });
 }));
 /* OV-10c: Tổng quan Admin — tab "Mock Test" (4 ô + GV chấm quá hạn); mỗi số từ hàm của màn ô đó mở. */
@@ -2808,7 +2809,7 @@ api.get('/tong-quan/v5', requireAuth, wrap((req) => {
     const cuaToiCn = qStr(req, 'cuaToi');
     const cuaToi = cuaToiCn === undefined ? {} : (lenhSvc.quetLenhDenHan(), { cuaToi: viecCuaToi(p, Number(cuaToiCn) || null) });
     if (!can(p, PERMISSIONS.WORK_VIEW, { anyScope: true }) || !phamViXemViec(p)) return { ...tq, viec: null, ...cuaToi };
-    return { ...tq, viec: nheMyWork(myWork(p, { branchId: tq.branchId, nguoi: 'tat-ca', tachCuaToi: true })).dong, ...cuaToi };
+    return { ...tq, viec: nheMyWork(myWork(p, { branchId: tq.branchId, nguoi: 'tat-ca', tachCuaToi: true, kemVai: true })).dong, ...cuaToi };
   }
   return tq;
 }));
@@ -2852,7 +2853,8 @@ api.get('/tong-quan/chi-nhanh/o', requireAuth, wrap((req) => {
 api.get('/tong-quan/chi-nhanh/sos23', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const ids = (qStr(req, 'ids') ?? '').split(',').map(Number).filter((x) => Number.isInteger(x) && x > 0);
-  return bangSvc.sos23ChiNhanh(principalOf(req), { branchId: qInt(req, 'branchId') ?? null, ids });
+  /* PR-15 K1-21: `tong=1` = em SOS 2–3 của CẢ phạm vi (ô Cần xử lý / HV cần chú ý) — máy chủ tự lấy tập, URL không mang ~227 id. */
+  return bangSvc.sos23ChiNhanh(principalOf(req), { branchId: qInt(req, 'branchId') ?? null, ids, tong: qStr(req, 'tong') === '1' ? chuongTrinhTuThamSo(qStr(req, 'ct')) : null });
 }));
 
 /** P14 DICH (N19): dịch chữ GV nhập — máy chủ tự đọc chữ theo (bang, cot) cố định, quyền như đường đọc; không ghi đè chữ gốc. */
@@ -3894,6 +3896,7 @@ api.post('/mgmt-tasks/:id/update', requireAuth, wrap((req) => {
     on: b.on ?? null, reviewOn: b.reviewOn ?? null,
     helpUserId: b.helpUserId ? Number(b.helpUserId) : null, helpName: b.helpName ?? null,
     ...('phienBan' in b ? { phienBan: b.phienBan ?? null } : {}),   // VH-1 (PTA mục 9)
+    nhanh: b.nhanh === true,   // PR-10: Hoàn tác ngay trên toast
   });
 }));
 
