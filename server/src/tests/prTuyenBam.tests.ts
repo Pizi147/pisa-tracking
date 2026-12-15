@@ -287,6 +287,6 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
     const nt = nguon('congViec/PanelNhanTin.tsx');
     assert(/<BangGvMoi ds=\{nt\.gvLopMoi \?\? \[\]\} \/><BangEm/.test(nt), 'GV lớp mới trước bảng HV');
     assert(!/lichMock|đi theo HV|ở lại lớp cũ|Lịch đã xếp|Xếp lịch/.test(nt), 'không cột / chữ lịch');
-    assert(/const LUOI_EM = 'grid-cols-\[minmax\(0,1fr\)_max-content\] sm:grid-cols-\[minmax\(0,1fr\)_120px\]'/.test(nt), 'bảng HV hai cột (cả 375)');
+    assert(/const LUOI_EM = 'grid-cols-2 sm:grid-cols-\[minmax\(0,2fr\)_minmax\(0,3fr\)\]'/.test(nt) && /const LUOI_GV = LUOI_EM;/.test(nt), 'bảng HV hai cột (cả 375), cột 2 ở ~40 % cùng mốc bảng GV lớp mới');
   });
 }

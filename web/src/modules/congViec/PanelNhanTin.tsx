@@ -29,8 +29,9 @@ const DUONG = (id: number) => duongGiaoViec('nhan_tin' as KhoiGv['loai'], id);
 type KhoiNhanTin = KhoiGv & { nhanTin: NhanTin; tuyen?: Tuyen | null };
 
 /** N249 (chủ SP 16/12): BPXL chỉ cần GV lớp mới + HV vào khi nào — bảng Học viên · Vào tuần (bỏ cột lịch). */
-const LUOI_EM = 'grid-cols-[minmax(0,1fr)_max-content] sm:grid-cols-[minmax(0,1fr)_120px]';   // 375 cũng hai cột (tên | tuần)
-const LUOI_GV = 'grid-cols-[minmax(72px,140px)_minmax(0,1fr)]';
+/* PTA 16/12: cột thứ hai của hai bảng (GV lớp mới · Học viên) cùng một mốc ~40 % bề ngang — không dồn hai mép; 375: mốc 50 % (tên HV / GV không xuống dòng). */
+const LUOI_EM = 'grid-cols-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]';
+const LUOI_GV = LUOI_EM;
 const LUOI_3 = 'sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_max-content]';
 
 /**
