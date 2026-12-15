@@ -1,8 +1,8 @@
 import { db } from '../db.ts';
-import { conflict, forbidden } from '../util.ts';
+import { badRequest, conflict, forbidden } from '../util.ts';
 import { PERMISSIONS } from '../../../shared/domain/index.ts';
 import { can, require_, type Principal } from '../permissions.ts';
-import { dongBoTrangThaiCase } from '../cases/sosState.ts';
+import { TOI_DA_PA_CHAY, dongBoTrangThaiCase, soPaDangChay } from '../cases/sosState.ts';
 import { cachXoaCase, loadCase, quyenXoaPa } from '../cases/cases.ts';
 import { EDIT_VIOLATION_MESSAGE, canEditViolation, canManageDiscipline, requireViewStudent } from '../yThuc/access.ts';
 import { GHI_CHU_KHOI_PHUC_XU_LY, khoiPhucXuLyHuy } from '../yThuc/tuyenQuaHan.ts';
@@ -91,7 +91,12 @@ export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string;
   }
   const moiId = khoiPhucMuc(p.userId, m, BANG_CHINH[m.loai], (conn, anh) => {
     if (m.loai === 'xu_ly') khoiPhucXuLyHuy(m.id, Number(anh.get('discipline_measures')?.get(m.doi_tuong_id) ?? m.doi_tuong_id));
-    if (m.loai === 'pa') dongBoTrangThaiCase(dongGoc(m, 'case_interventions').case_id);
+    if (m.loai === 'pa') {
+      /* K6-05 · A18: cùng phép kiểm Thêm PA (N157 — tối đa 3 PA đang chạy), sau khi chép lại, trong giao dịch: vượt trần → huỷ cả lần khôi phục, nói lý do. */
+      const caseId = dongGoc(m, 'case_interventions').case_id;
+      if (soPaDangChay(caseId) > TOI_DA_PA_CHAY) throw badRequest(`Đủ ${TOI_DA_PA_CHAY} PA đang chạy — hoàn thành hoặc xoá một PA rồi khôi phục PA này.`);
+      dongBoTrangThaiCase(caseId);
+    }
     if (m.loai === 'ket_qua_pa') dongBoTrangThaiCase(dongGoc(m, 'case_followups').case_id);   // N37: Case đã hoàn thành giữ nguyên (xoá PA không chặn Case xong)
     if (m.loai === 'vi_pham') chotHanXuLy([dongGoc(m, 'violations').student_id]);
     if (m.loai === 'viec') dongBoViecChinh({ task: [Number(anh.get('tasks')?.get(m.doi_tuong_id) ?? m.doi_tuong_id)] });   // S3: việc con về → việc chính đã tự xong mở lại
