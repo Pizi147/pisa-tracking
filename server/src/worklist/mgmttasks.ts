@@ -735,6 +735,10 @@ function quyenXem(p: Principal, t: any) {
  * AU-2111 P1-01 (cổng khu Công việc, `routes/index.ts`): người gọi có quyền theo MỘT việc Vận hành — cùng `quyenXem` của chi tiết (người phụ trách / phụ trách
  * việc con / người theo dõi / người tạo, còn hoạt động + còn vai). Không có việc → false (cổng trả 403, không lộ id). Quyền ghi vẫn do hàm dịch vụ kiểm.
  */
+/** PR-03 (K3-22): việc không còn mà chính người gọi đã xoá (còn trong Đã xoá) — cổng khu Công việc cho GET qua để `docTask` trả 404 "Việc đã xoá" thay vì 403 vai. */
+export const toiDaXoaViec = (p: Principal, taskId: number): boolean =>
+  !db().prepare('SELECT 1 FROM tasks WHERE id = ?').get(taskId)
+  && !!db().prepare(`SELECT 1 FROM thung_rac WHERE loai = 'viec' AND doi_tuong_id = ? AND xoa_boi = ? AND khoi_phuc_luc IS NULL AND het_han_luc IS NULL LIMIT 1`).get(taskId, p.userId);
 export function coQuyenTheoViec(p: Principal, taskId: number): boolean {
   const t = db().prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as any;
   return !!t && quyenXem(p, t).xem;

@@ -181,7 +181,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
     hoanThanh: (_g, xongViec) => ghi(async () => {
       await api.post(`/mgmt-tasks/${data.id}/update`, { progress: xongViec ? 'done' : 'doing' });
       const moi = await api.get<any>(`/mgmt-tasks/${data.id}`);
-      setBan(moi); xong(); invalidate('/my-work');
+      setBan(moi); invalidate('/mgmt-tasks'); invalidate('/my-work');   // PR-03: `onDone` đi qua `onDaDoi` của khối (daDoi(…, true)), không gọi hai lần
       return khoiCua(moi);
     }),
     datKhan: (_g, bat) => ghi(async () => {
@@ -249,7 +249,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
             /* N222 ② (B2): việc chính khác loại (`cha_loai`) — mở panel việc chính qua nơi mở (Công việc); ngoài Công việc chỉ chữ. */
             : chaViec ? { nhan: chaViec.ten, onClick: moBuocNgoai?.({ loai: chaViec.loai, id: chaViec.id, ten: chaViec.ten }, chaViec.em ? { ...chaViec.em, lop: null } : undefined) ?? null, khoa: `${chaViec.loai}:${chaViec.id}` } : null} />
           {/* PR-03 (K3-05): khối báo bản mới (gửi / rút đề nghị hạn) → ghép `hanDeNghi` vào bản đang vẽ — "chờ … duyệt · Rút" hiện ngay, 0 GET. Thao tác khác đã `setBan` qua `thaoTac`. */}
-          <KhoiGiaoViec g={khoiCua(data)} dat={(g) => setBan((b: any) => { const x = b ?? tai; return x ? { ...x, viewer: { ...x.viewer, hanDeNghi: g.hanDeNghi ?? null } } : b; })} reload={reload} thaoTac={thaoTac} />
+          <KhoiGiaoViec g={khoiCua(data)} dat={(g) => setBan((b: any) => { const x = b ?? tai; return x ? { ...x, viewer: { ...x.viewer, hanDeNghi: g.hanDeNghi ?? null } } : b; })} reload={reload} thaoTac={thaoTac} onDaDoi={onDone} />
 
           {/* Khung thông tin: chỉ vẽ khi có dòng (Tạm ngưng / Dừng · Việc chính · Lặp lại · Liên quan) — việc thường không còn thanh xám rỗng (`empty:hidden`). */}
           <div className="grid grid-cols-[120px_minmax(0,1fr)] items-start gap-x-3 gap-y-2.5 rounded-[10px] px-3 py-3 empty:hidden max-sm:grid-cols-[80px_minmax(0,1fr)]" style={{ background: 'var(--surface-2)' }}>

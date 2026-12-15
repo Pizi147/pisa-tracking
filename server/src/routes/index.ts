@@ -210,7 +210,7 @@ const laViecVhCuaToi = (p: Principal, duong: string, method: string, body?: any)
   /* N226: người giao Dừng lặp (`/lap`) · Xoá việc mình giao (`DELETE`) — hàm dịch vụ kiểm người giao. */
   const m = (method === 'GET' || method === 'PATCH' || method === 'DELETE' ? /^\/mgmt-tasks\/(\d+)\/?$/
     : method === 'POST' ? /^\/mgmt-tasks\/(\d+)\/(?:update|lap)\/?$/ : null)?.exec(duong);
-  return !!m && mgmtSvc.coQuyenTheoViec(p, Number(m[1]));
+  return !!m && (mgmtSvc.coQuyenTheoViec(p, Number(m[1])) || (method === 'GET' && mgmtSvc.toiDaXoaViec(p, Number(m[1]))));
 };
 api.use((req, _res, next) => {
   const p = req.principal;

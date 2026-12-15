@@ -234,7 +234,8 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   };
   /* PR-03 (K3-01, mockup v39 `.vt-dn`): người giao Duyệt / Từ chối ngay ở khối Hạn — cùng đường hộp `/yeu-cau/:id/duyet|tu-choi`; xong = MỘT GET chi tiết (hạn + bản mới)
      + danh sách Công việc (dòng "Duyệt hạn" rời). Hoàn tác = Huỷ quyết định (thẻ về chờ; Duyệt thì hạn về hạn cũ — máy chủ chặn khi hạn đã đổi sau). */
-  const sauQuyet = () => { reload(); lamMoiGiaoViec(g.studentId); invalidate('/yeu-cau'); if (g.loai === 'van_hanh') invalidate('/mgmt-tasks'); };
+  /* PR-03 (K3-01): quyết / Hoàn tác đề nghị hạn = đổi trạng thái dòng "Duyệt hạn" → `onDaDoi` (danh sách giữ dòng mờ + gạch khi máy chủ không còn trả, hiện lại sau Hoàn tác). */
+  const sauQuyet = () => { reload(); lamMoiGiaoViec(g.studentId); invalidate('/yeu-cau'); if (g.loai === 'van_hanh') invalidate('/mgmt-tasks'); onDaDoi?.(); };
   const quyetHan = async (duyet: boolean, lyDo?: string): Promise<boolean> => {
     if (!dn) return false;
     setLoi(null);

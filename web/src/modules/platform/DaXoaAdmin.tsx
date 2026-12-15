@@ -59,8 +59,9 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
     { key: 'muc', nhan: loai === 'hoc_vien' ? t('Học viên') : loai === 'viec' ? t('Việc') : t('Mục'), kieu: 'ten', rong: loai === 'hoc_vien' ? 300 : 400 },
     ...(loai === 'hoc_vien' ? [{ key: 'lop', nhan: t('Lớp lúc xoá'), kieu: 'chu', rong: 130 } as CotBang] : []),
     { key: 'ai', nhan: t('Người xoá'), kieu: 'chu', rong: 170 },
-    { key: 'luc', nhan: t('Lúc xoá'), kieu: 'chu', rong: 150 },
-    { key: 'den', nhan: t('Giữ đến'), kieu: 'tuan', rong: 110 },
+    /* PR-03: ngày + giờ / ngày đủ 4 số năm không xuống dòng, không cắt (110 / 150 px làm "14/01/202 | 7"). */
+    { key: 'luc', nhan: t('Lúc xoá'), kieu: 'chu', rong: 170 },
+    { key: 'den', nhan: t('Giữ đến'), kieu: 'tuan', rong: 120 },
     { key: 'nut', nhan: '', kieu: 'nut', rong: 280 },
   ];
   const oCua = (m: MucRac, c: CotBang) => {

@@ -115,5 +115,7 @@ export async function runPrRa03Tests(t: any) {
     assert(!rac.danhSachRac(ai(a), ['viec']).some((m: any) => m.id === thungRacId), 'người phụ trách (không phải người giao) không thấy');
     assert(ma(() => mg.mgmtTaskDetail(ai(giao), v.id)) === 404 && loiCua(() => mg.mgmtTaskDetail(ai(giao), v.id)) === 'Việc đã xoá — xem ở Đã xoá.', 'việc đã xoá → 404 đúng chữ');
     assert(loiCua(() => mg.mgmtTaskDetail(ai(giao), 99999999)) === 'Không tìm thấy công việc.', 'id không có → câu cũ');
+    /* Cổng khu Công việc (TVV không có quyền khu): chỉ người đã xoá được GET qua để thấy câu 404 — người khác vẫn 403 vai. */
+    assert(mg.toiDaXoaViec(ai(giao), v.id) === true && mg.toiDaXoaViec(ai(a), v.id) === false && mg.toiDaXoaViec(ai(giao), 99999999) === false, 'cổng: chỉ người xoá qua');
   }));
 }
