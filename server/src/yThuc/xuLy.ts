@@ -67,8 +67,9 @@ export const MO_TA_TOI_DA = TRAN_CHU_DAI;   // N138 (PTA 03/12): Mô tả xử l
 
 const duongXuLy = (sid: number) => `${duongHoSoHocVien(sid, { tab: 'y-thuc' })}&mo=xu-ly`;
 
-function hocVien(studentId: number): { id: number; full_name: string; student_code: string; branch_id: number | null; consultant_user_id: number | null; tvv: string | null } {
-  const s = db().prepare(`SELECT s.id, s.full_name, s.student_code, s.branch_id, s.consultant_user_id, u.full_name AS tvv
+function hocVien(studentId: number): { id: number; full_name: string; student_code: string; branch_id: number | null; consultant_user_id: number | null; tvv: string | null;
+  status: string; archived_at: string | null } {
+  const s = db().prepare(`SELECT s.id, s.full_name, s.student_code, s.branch_id, s.consultant_user_id, u.full_name AS tvv, s.status, s.archived_at
     FROM students s LEFT JOIN users u ON u.id = s.consultant_user_id WHERE s.id = ?`).get(studentId) as any;
   if (!s) throw notFound('Không tìm thấy học viên');
   return s;
@@ -771,6 +772,8 @@ export type YThucHocVien = {
   lanDangDi: { id: number; nhan: string; status: 'cho_duyet' | 'da_duyet' } | null;
   /** Đã có thẻ Báo QL đang chờ cho em (thanh cam "đã báo QL"). */
   daBaoQl: boolean;
+  /** PTA rà #3047 (K8): em đang ở Lưu trữ (Kết thúc học / Tạm dừng) — dòng trạng thái "Đã dừng · HV kết thúc học · ngày" của việc đã đóng. Cùng câu đọc học viên. */
+  luuTru: { luc: string; ketThuc: boolean } | null;
   gvcn: string | null;
   phamVi: 'chuoi' | 'tat-ca';
   viPham: (ViolationView & { soTep: number })[];
@@ -837,6 +840,7 @@ export function yThucHocVien(p: Principal, studentId: number, o: { phamVi?: 'chu
     nhom: em.nhom, han: em.han, hanXem: em.hanXem, soBatBuoc: em.soBatBuoc, soMoi: em.soMoi, quaHanNgay: quaHan,
     deXuat: em.deXuat ? { id: em.deXuat.id, nhan: nhanLoaiXuLy(em.deXuat.kind, em.deXuat.customName), status: em.deXuat.status, han: em.deXuat.han, quaHan: em.deXuat.quaHan } : null,
     lanDangDi: em.lanDangDi ? { id: em.lanDangDi.id, nhan: nhanLoaiXuLy(em.lanDangDi.kind, em.lanDangDi.customName), status: em.lanDangDi.status } : null,
+    luuTru: hv.archived_at && hv.status !== 'active' ? { luc: hv.archived_at.slice(0, 10), ketThuc: hv.status === 'finished' } : null,
     daBaoQl, phamVi, viPham: viPham.map((v) => ({ ...v, soTep: soTep.get(v.id) ?? 0 })),
     /* UI-3 (mockup U10 K3): "Người xử lý" — người giữ việc Vi phạm (N219 A3), không có thì GVCN lớp em đang học (một câu, chỉ khi có). */
     gvcn: mot.gvcn ?? null,

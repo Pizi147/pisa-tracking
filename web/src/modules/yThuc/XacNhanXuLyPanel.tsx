@@ -636,7 +636,9 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
               {d.canManage && <button ref={nutXl} type="button" className="btn btn-sm min-h-[44px] sm:min-h-[32px]" onClick={xuLyLai}>{t('Xử lý vi phạm · {n}', { n: dotGn.length })}</button>}
             </span>
           )
-          : daDong ? <span className="ml-auto text-[13px] text-dim">{t('vi phạm đã được trả lại, xoá hoặc dừng')}</span>
+          /* PTA rà #3047 (K8 / B37 · K6): việc đã đóng có MỘT dòng trạng thái như lần đã xong (lý do · ngày), không chú thích tĩnh — mỗi dòng vi phạm tự ghi lý do. */
+          : daDong ? <span className="ml-auto text-[13px] text-dim">{d.luuTru ? [t('Đã dừng'), d.luuTru.ketThuc ? t('HV kết thúc học') : t('HV tạm dừng'), ngayNgan(d.luuTru.luc)].join(' · ')
+            : dauKhoi?.length ? t('Đã dừng') : t('Vi phạm đã trả lại hoặc xoá')}</span>
           : d.canManage && cho.length > 0 && (
             /* N246 (2): hai đường ngay trong panel — "Chỉ ghi nhận" (một bấm, Hoàn tác) cạnh "Xử lý vi phạm"; em đang bắt buộc thì không có, lý do đặt tại chỗ. */
             <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
