@@ -50,8 +50,8 @@ Nền: panel việc tay web hiện tại (main b261929a6), chụp trên bản ch
 
 Không mất thao tác nào.
 
-## [XM] — hỏi PTA Plan
+## [XM] — PTA Plan đã trả lời (15/12, chờ chủ SP duyệt mockup)
 
-1. **Ảnh của Mô tả và Kết quả tách riêng** (mỗi ô một hàng, số riêng): bảng `attachments` hiện gắn theo bản ghi (`task`), chưa phân biệt ô. Đề xuất thêm một cột nhãn khối (vd `khoi`: mo_ta / ket_qua) — migrate nhỏ, không đổi dữ liệu cũ (ảnh cũ coi là Mô tả). Đồng ý?
-2. **Bình luận chưa là loại chủ tệp** (`OWNER_TYPES` không có bình luận việc) → thêm loại chủ `task_comment`, quyền xem theo quyền xem việc, gỡ chỉ người viết (02 đã cho phép "người làm thêm loại chủ").
-3. Các ô khác trong danh sách "Nơi có" (Báo PH TVV, Meeting, Vi phạm, Case / PA…) dùng chung `OSoan` → tự có hàng ảnh nếu bản ghi đã là loại chủ tệp; ô nào chưa có thì làm theo cùng cách ở PR code, không vẽ thêm mockup.
+1. **ĐỒNG Ý — cột nhãn khối cho `attachments`** (vd `khoi`: mo_ta / ket_qua / …), cho phép NULL. Tệp cũ để NULL → vẫn hiện ở dòng tệp như hiện nay (không coi là Mô tả). Migrate chỉ thêm cột, không sửa dữ liệu cũ. Danh sách tệp đi chung lượt đọc chi tiết panel, không thêm request.
+2. **ĐỒNG Ý — loại chủ tệp `task_comment`.** Xem ảnh theo quyền xem việc; gỡ ảnh chỉ người viết bình luận. Có phép kiểm quyền cho cả xem lẫn gỡ.
+3. **ĐỒNG Ý — các ô `OSoan` khác** (Báo PH TVV, Meeting, Vi phạm, Case / PA…) tự có hàng ảnh theo cùng cách, dùng chung một thành phần, không vẽ thêm mockup. Bấm thử mỗi loại ô ít nhất một lần, đủ các vai.
