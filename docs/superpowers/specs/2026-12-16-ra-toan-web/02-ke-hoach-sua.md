@@ -501,3 +501,4 @@ Session rà đặt số tạm PR-33…36; PR-33 / PR-34 đã dùng cho N246, nê
 - **PR-37** chân panel một mẫu + hạn (RC09 theo chủ SP, RC10, RC14, RC16, RC17, RC18, RC21) — sau PR-20b.
 - RC20 kiểm lại sau PR-29. DESIGN.md dòng 36–81 còn thang chữ cũ → PTA sửa (impeccable báo nhầm).
 - Sót sau PR-20b (#3038): RC03 (a) seed u7 giao người không quyền, (b) "· … yêu cầu", (c) ca mig 026 → PR-33 · RC08 phần còn (tên nhóm ↔ tiêu đề, bậc WL ↔ Report một hàm) → PR-33 · việc đang mở chưa có hạn (RC13), chân Bàn giao 2 nút (RC16 / GD-4d), câu tĩnh "Ghi kết quả rồi bấm Xong" → PR-37 · TVV mở "Thực hiện xử lý" của GVCN vẫn thấy nút Lưu (lỗi có từ trước) → PR-36.
+- Sót sau PR-28 (#3044): khối "Việc cần làm" đầu panel (v41, câu máy điền + tiến độ x/n + Phụ trách · Hạn) cho MỌI việc → PR-37 · Nhận thông tin BPXL: "Xếp lịch ›" + "còn n bài cần xếp" chờ luật bài ở lại lớp cũ khi nào "cần xếp" (Việc để sau, hỏi chủ SP khi tới lượt).
