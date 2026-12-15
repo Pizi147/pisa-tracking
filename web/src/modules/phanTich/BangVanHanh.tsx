@@ -2,16 +2,16 @@ import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useGhiThamSoUrl } from '../../lib/quayLai.ts';
 import {
-  NHOM_VIEC, NHOM_VIEC_LABEL, VAI_VH, duongHoSoGv, gopVh, maTuan, nhomRong, ptQuaHan, vaiCua,
+  NHOM_VIEC, NHOM_VIEC_LABEL, VAI_VH, duongHoSoGv, gopVh, maTuan, nhomRong, ptQuaHan, soTenViet, vaiCua,
   type BangVanHanhKq, type HangVh, type KhoangNgay, type NhomViec, type SoNhomVh, type SoVhGop, type VaiVh, type ViecVh,
 } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { Bang, NutXep, OBang, type CotBang } from '../../ui/Bang.tsx';
-import { BangSoPanel, type CotSo } from '../../ui/BangSoPanel.tsx';
+import { BangSoPanel, HangSo, type CotSo } from '../../ui/BangSoPanel.tsx';
 import { HangTab } from '../../ui/HangTab.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
-import { MuiChev } from '../../ui/HangNhom.tsx';
+import { MuiChev, MuiTenMo, boQuaNutCon } from '../../ui/HangNhom.tsx';
 import { ChonLoc } from '../../ui/PeoplePicker.tsx';
 import { VUNG_BAM_SO, mauOSo } from '../../ui/SoLieu.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
@@ -29,6 +29,8 @@ import type { OXlsx } from '../../lib/xlsxDep.ts';
  */
 type TabVh = 'chua' | 'qh' | 'tre' | 'xong';
 /** Panel đang mở: một người (id > 0), dòng không người giữ (0), hoặc cả phạm vi (null). `nhom` = ô Nhóm chọn sẵn (null = Mọi nhóm). */
+/** K7-21: nhóm của panel cả phạm vi — số lấy từ bảng đã tải (`data.hang` + Chưa có người giữ), chi tiết nạp khi mở nhóm. id 0 = Chưa có người giữ. */
+type NhomCa = { id: number; ten: string; s: { chuaLam: number; quaHan: number; nhom: Record<NhomViec, SoNhomVh> } };
 type MoPanel = { nguoi: number | null; ten: string; vai: VaiVh | null; tab: TabVh; nhom: NhomViec | null; vaiNhan?: string };
 type Dong = { khoa: string; h: HangVh; vai: VaiVh | null; con: boolean; s: SoVhGop };
 
@@ -243,7 +245,8 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
             ds={(data?.hang ?? []).map((h) => ({ gt: String(h.id), ten: h.ten, phu: vaiCua(h).join(' · ') || undefined }))} />
         </span>
       </VaoHangLoc>
-      {mo && <PanelVanHanh key={`${mo.nguoi}:${mo.vai}:${mo.tab}:${mo.nhom}`} q={q} mo={mo} gv={new Set((data?.hang ?? []).filter((h) => h.laGv).map((h) => h.id))} nhanKhung={nhanKhung}
+      {mo && <PanelVanHanh key={`${mo.nguoi}:${mo.vai}:${mo.tab}:${mo.nhom}`} q={q} mo={mo}
+        nhomCa={[...nguoi.map(({ h, s }) => ({ id: h.id, ten: h.ten, s })), ...(loc || !data ? [] : [{ id: 0, ten: t('Chưa có người giữ'), s: data.chuaGiu }])]} gv={new Set((data?.hang ?? []).filter((h) => h.laGv).map((h) => h.id))} nhanKhung={nhanKhung}
         cnTen={data?.tenChiNhanh ?? null} khoang={khoang} onDong={() => setMo(null)} />}
       {error ? (
         <div role="alert"><ErrorState message={t('Không tải được Bảng vận hành')} hint={`${error.message}${error.hint ? ` · ${error.hint}` : ''} · ${t('Bộ lọc đang chọn vẫn giữ.')}`} status={error.status} onRetry={reload} /></div>
@@ -298,17 +301,23 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
  * Chưa có người giữ — "Chưa làm" hoặc "Quá hạn" · trong khung, nhóm theo người (nhiều việc trước), cuối "Chưa có người giữ". Mỗi dòng: Việc › (đổi trang tới việc) ·
  * Học viên · lớp · Hạn · Trạng thái (Trễ / Đã xong: Xong · Trễ). Nạp MỘT lần khi mở; đổi tab / nhóm không gọi lại.
  */
-function PanelVanHanh({ q, mo, gv, nhanKhung, cnTen, khoang, onDong }: { q: URLSearchParams; mo: MoPanel; gv: ReadonlySet<number>; nhanKhung: string; cnTen: string | null; khoang: KhoangNgay; onDong: () => void }) {
+function PanelVanHanh({ q, mo, nhomCa, gv, nhanKhung, cnTen, khoang, onDong }: { q: URLSearchParams; mo: MoPanel; nhomCa: NhomCa[]; gv: ReadonlySet<number>; nhanKhung: string; cnTen: string | null; khoang: KhoangNgay; onDong: () => void }) {
   const dienThoai = useDienThoai();
   const ca = mo.nguoi == null;
   const motNguoi = !ca && mo.nguoi !== 0;
-  const nguon = `/phan-tich/van-hanh/viec?${q}${ca ? '' : `&nguoi=${mo.nguoi}`}`;
-  const { data, loading, error, reload } = useApi<{ rows: ViecVh[] }>(nguon, [nguon]);
+  const nguon = `/phan-tich/van-hanh/viec?${q}`;
+  /* K7-21: cả phạm vi KHÔNG nạp mọi dòng một lần — mỗi nhóm (người) nạp `&nguoi=` khi mở (`NhomCaVh`). */
+  const { data, loading, error, reload } = useApi<{ rows: ViecVh[] }>(ca ? null : `${nguon}&nguoi=${mo.nguoi}`, [nguon, ca, mo.nguoi]);
   const [tab, setTab] = useState<TabVh>(mo.tab);
   const [nhomLoc, setNhomLoc] = useState<NhomViec | null>(mo.nhom);
-  const rows = (data?.rows ?? []).filter((r) => (!mo.vai || r.vai === mo.vai) && (!nhomLoc || r.nhom === nhomLoc));
-  const theoTab = (k: TabVh) => rows.filter((r) => (k === 'chua' ? r.trangThai === 'chua' || r.trangThai === 'toi' : k === 'qh' ? r.trangThai === 'chua'
-    : r.trongKhung && (k === 'tre' ? r.trangThai === 'muon' || r.trangThai === 'chua' : r.trangThai === 'dung' || r.trangThai === 'muon')));
+  const locDong = (ds: readonly ViecVh[]) => ds.filter((r) => (!mo.vai || r.vai === mo.vai) && (!nhomLoc || r.nhom === nhomLoc));
+  const rows = locDong(data?.rows ?? []);
+  const soCa = (x: NhomCa) => { const c = nhomLoc ? x.s.nhom[nhomLoc] : null; return tab === 'qh' ? (c ? c.quaHan : x.s.quaHan) : (c ? c.chua : x.s.chuaLam); };
+  const dsCa = !ca ? [] : nhomCa.map((x) => ({ x, n: soCa(x) })).filter((y) => y.n > 0)
+    .sort((a, b) => Number(a.x.id === 0) - Number(b.x.id === 0) || b.n - a.n || soTenViet(a.x.ten, b.x.ten));
+  const [moCa, setMoCa] = useState<ReadonlySet<number>>(() => new Set(dsCa.slice(0, 1).map((y) => y.x.id)));   // mở sẵn nhóm đầu
+  const doiMoCa = (id: number) => setMoCa((cu) => { const n = new Set(cu); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const theoTab = (k: TabVh) => rows.filter((r) => theoTabMot(k, r));
   const ds = theoTab(tab);
   /* Nhóm: một người → theo vai (thứ tự cột vai); cả phạm vi → theo người (nhiều việc trước), cuối Chưa có người giữ. */
   const nhom = new Map<string, ViecVh[]>();
@@ -349,6 +358,20 @@ function PanelVanHanh({ q, mo, gv, nhanKhung, cnTen, khoang, onDong }: { q: URLS
     : c.key === 'xong' ? (r.xongLuc ? <span className="tabular-nums text-[color:var(--text-dim)]">{dm(r.xongLuc)}</span> : <span className="font-semibold text-bad">{t('Chưa xong')}</span>)
     : treO(r));
 
+  const dongDt = (r: ViecVh, vien: boolean) => (
+    <div key={r.khoa} className={`grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 px-4 py-2.5 text-[14px] ${vien ? 'border-t' : ''}`} style={{ borderColor: 'var(--line)' }}>
+      {tenViec(r)}<span className="self-center whitespace-nowrap text-[13px]">{viecMo ? tinhO(r) : treO(r)}</span>
+      <span className="col-span-2 text-[13px] text-[color:var(--text)]">{r.hocVien ? <Link to={`/hoc-vien/${r.hocVien.id}`} className="ten-hv">{r.hocVien.ten}</Link> : t('Cả lớp')}{r.lop ? ` · ${r.lop}` : ''}</span>
+      <span className="col-span-2 text-xs tabular-nums text-[color:var(--text-faint)]">{r.vai ? `${r.vai} · ` : ''}{t('hạn {ngay}', { ngay: dm(r.han) })}{viecMo ? '' : <> · {r.xongLuc ? t('xong {ngay}', { ngay: dm(r.xongLuc) }) : <span className="text-bad">{t('chưa xong')}</span>}</>}</span>
+    </div>
+  );
+  /* K7-21: một nhóm của panel cả phạm vi — tên (GV: link hồ sơ) · số của bảng; mở thì nạp việc của người đó, lọc đúng tab / vai / nhóm. */
+  const nhomCaNode = ({ x, n }: { x: NhomCa; n: number }) => {
+    const ten = x.id && gv.has(x.id) ? <Link to={duongHoSoGv(x.id, khoang, null)} className="ten-ho-so">{x.ten}</Link> : <span>{x.ten}</span>;
+    return <NhomCaVh key={x.id} nguon={`${nguon}&nguoi=${x.id}`} ten={x.ten} tenNode={ten} n={n} mo={moCa.has(x.id)} onMo={() => doiMoCa(x.id)} dienThoai={dienThoai}
+      soCot={cot.length} loc={(ds) => locDong(ds).filter((r) => theoTabMot(tab, r))} rongChu={rongChu}
+      dongBang={(r, vien) => <HangSo key={r.khoa} cot={cot} h={{ r }} o={o} vien={vien} />} dongDt={dongDt} />;
+  };
   const soTab = (k: TabVh) => (data ? theoTab(k).length : null);
   const nhanTab: Record<TabVh, string> = { chua: t('Chưa làm'), qh: t('Quá hạn'), tre: t('Trễ'), xong: t('Đã xong') };
   const tieu = ca ? `${nhanTab[tab]} · ${t('trong khung')}` : mo.nguoi === 0 ? t('Chưa có người giữ') : mo.ten;
@@ -358,7 +381,8 @@ function PanelVanHanh({ q, mo, gv, nhanKhung, cnTen, khoang, onDong }: { q: URLS
       dau={{
         tieu: !motNguoi || !gv.has(mo.nguoi!) ? <span className="min-w-0">{tieu}</span> : <Link to={duongHoSoGv(mo.nguoi!, khoang, null)} className="ten-ho-so min-w-0">{mo.ten}</Link>,
         dong2: !motNguoi
-          ? [data ? t('{n} việc · {g} người', { n: ds.length, g: [...nhom.keys()].filter(Boolean).length }) : null, cnTen, ca ? t('người nhiều việc nhất trước') : null]
+          ? [ca ? t('{n} việc · {g} người', { n: dsCa.reduce((a, y) => a + y.n, 0), g: dsCa.filter((y) => y.x.id !== 0).length })
+            : data ? t('{n} việc · {g} người', { n: ds.length, g: [...nhom.keys()].filter(Boolean).length }) : null, cnTen, ca ? t('người nhiều việc nhất trước') : null]
           : [mo.vaiNhan ?? mo.vai ?? null, `${nhanKhung}${cnTen ? ` · ${cnTen}` : ''}`],
       }}
       tabs={!motNguoi ? undefined : (
@@ -376,7 +400,10 @@ function PanelVanHanh({ q, mo, gv, nhanKhung, cnTen, khoang, onDong }: { q: URLS
           {NHOM_VIEC.map((k) => <option key={k} value={k}>{NHOM_VIEC_LABEL[k]}</option>)}
         </OChon>
       </div>
-      {error ? <div className="px-4 pt-3 sm:px-5"><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></div>
+      {ca ? (!dsCa.length ? <p className="m-0 px-4 py-4 text-sm text-[color:var(--text-dim)] sm:px-5">{rongChu}</p>
+        : dienThoai ? <ul className="m-0 list-none p-0">{dsCa.map(nhomCaNode)}</ul>
+        : <BangSoPanel ten={tieu} cot={cot} hang={[]} khoa={() => 0} o={() => null} than={dsCa.map(nhomCaNode)} />)
+        : error ? <div className="px-4 pt-3 sm:px-5"><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></div>
         : loading || !data ? <div className="px-4 pt-3 sm:px-5"><Skeleton rows={6} /></div>
         : !phang.length ? <p className="m-0 px-4 py-4 text-sm text-[color:var(--text-dim)] sm:px-5">{rongChu}</p>
         : dienThoai ? (
@@ -384,15 +411,41 @@ function PanelVanHanh({ q, mo, gv, nhanKhung, cnTen, khoang, onDong }: { q: URLS
             {phang.map(({ r, dau }) => (
               <li key={r.khoa}>
                 {dau != null && <div className="px-4 py-2 text-[13px] font-semibold" style={{ background: 'var(--surface-2)' }}>{nhanNhom(dau)}</div>}
-                <div className={`grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 px-4 py-2.5 text-[14px] ${dau != null ? '' : 'border-t'}`} style={{ borderColor: 'var(--line)' }}>
-                  {tenViec(r)}<span className="self-center whitespace-nowrap text-[13px]">{viecMo ? tinhO(r) : treO(r)}</span>
-                  <span className="col-span-2 text-[13px] text-[color:var(--text)]">{r.hocVien ? <Link to={`/hoc-vien/${r.hocVien.id}`} className="ten-hv">{r.hocVien.ten}</Link> : t('Cả lớp')}{r.lop ? ` · ${r.lop}` : ''}</span>
-                  <span className="col-span-2 text-xs tabular-nums text-[color:var(--text-faint)]">{r.vai ? `${r.vai} · ` : ''}{t('hạn {ngay}', { ngay: dm(r.han) })}{viecMo ? '' : <> · {r.xongLuc ? t('xong {ngay}', { ngay: dm(r.xongLuc) }) : <span className="text-bad">{t('chưa xong')}</span>}</>}</span>
-                </div>
+                {dongDt(r, dau == null)}
               </li>
             ))}
           </ul>
         ) : <BangSoPanel ten={tieu} cot={cot} hang={phang} khoa={(x) => x.r.khoa} o={o} nhom={(x) => (x.dau != null ? nhanNhom(x.dau) : null)} />}
     </KhungPanel>
+  );
+}
+
+/** Một dòng thuộc tab nào của panel việc (Chưa làm gồm chưa tới hạn; Trễ / Đã xong chỉ việc hạn trong khung). */
+const theoTabMot = (k: TabVh, r: ViecVh) => (k === 'chua' ? r.trangThai === 'chua' || r.trangThai === 'toi' : k === 'qh' ? r.trangThai === 'chua'
+  : r.trongKhung && (k === 'tre' ? r.trangThai === 'muon' || r.trangThai === 'chua' : r.trangThai === 'dung' || r.trangThai === 'muon'));
+
+/** K7-21: nhóm (người) của panel cả phạm vi — đầu nhóm luôn hiện (số của bảng), mở thì nạp `&nguoi=`; đóng thì không giữ yêu cầu nào. */
+function NhomCaVh({ nguon, ten, tenNode, n, mo, onMo, dienThoai, soCot, loc, rongChu, dongBang, dongDt }: {
+  nguon: string; ten: string; tenNode: ReactNode; n: number; mo: boolean; onMo: () => void; dienThoai: boolean; soCot: number;
+  loc: (ds: readonly ViecVh[]) => ViecVh[]; rongChu: string; dongBang: (r: ViecVh, vien: boolean) => ReactNode; dongDt: (r: ViecVh, vien: boolean) => ReactNode;
+}) {
+  const { data, error, reload } = useApi<{ rows: ViecVh[] }>(mo ? nguon : null, [nguon, mo]);
+  const rows = data ? loc(data.rows) : [];
+  const dau = <span className="flex min-w-0 items-center gap-2"><MuiTenMo mo={mo} onMo={onMo} nhan={ten} />{tenNode}<span className="tabular-nums font-normal text-[color:var(--text-dim)]">{n}</span></span>;
+  const cho = !mo ? null : error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
+    : !data ? <Skeleton rows={Math.min(n, 3)} /> : !rows.length ? <p className="m-0 text-sm text-[color:var(--text-dim)]">{rongChu}</p> : null;
+  if (dienThoai) return (
+    <li>
+      <div className="cursor-pointer px-4 py-2 text-[13px] font-semibold" style={{ background: 'var(--surface-2)' }} onClick={(e) => boQuaNutCon(e, onMo)}>{dau}</div>
+      {cho ? <div className="px-4 py-2">{cho}</div> : mo && rows.map((r, i) => dongDt(r, i > 0))}
+    </li>
+  );
+  return (
+    <tbody>
+      <tr className="cursor-pointer" onClick={(e) => boQuaNutCon(e, onMo)}>
+        <td colSpan={soCot} className="h-9 pl-5 text-[13px] font-semibold text-[color:var(--text)] max-sm:pl-4" style={{ background: 'var(--surface-2)' }}>{dau}</td>
+      </tr>
+      {cho ? <tr><td colSpan={soCot} className="px-5 py-2">{cho}</td></tr> : mo && rows.map((r, i) => dongBang(r, i > 0))}
+    </tbody>
   );
 }

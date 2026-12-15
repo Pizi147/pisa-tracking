@@ -31,7 +31,7 @@ import { lamMoiViec } from './soNghiaVu.ts';
 import { mucThiTheoGv, oThiGv, SKILL_KN, type MucThiGv } from './thiThatThongKe.ts';
 import { t } from '../../../shared/i18n/index.ts';
 import { dongBaiThuongCua, dongLuotDiemCua, ganLuotDiem, nguongCua } from './tongHop.ts';
-import { KN_LUOT_CUA, NHAN_KN_LUOT, docMaDot, kieuLopBc, tenBaoCaoPh, type KieuLopBc, duongCaseRieng, duongDotTest, tabViecHanCua, tachBaiId, type DongTangGiam, type DongViecHan } from '../../../shared/domain/index.ts';
+import { KN_LUOT_CUA, NHAN_KN_LUOT, docMaDot, kieuLopBc, tenBaoCaoPh, type KieuLopBc, duongCaseRieng, duongDotTest, tabViecHanCua, tachBaiId, type DongTangGiam, type DongViecHan, type DongViecGon } from '../../../shared/domain/index.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 
 const LO = 400;
@@ -844,7 +844,7 @@ function phanTichGiaoVienTong(p: Principal, f: LocPtGv, cns: number[] | null): P
  * + tên người chịu (`gv`, null = Chưa phân công). Một chi nhánh: ghi lại sổ việc như bảng; Tất cả chi nhánh: đọc sổ đang có như bảng tổng.
  * Chỉ gọi lúc bấm Xuất. Một câu sổ + 4 câu tên (em, lớp, lượt, người).
  */
-export function danhSachSoGv(p: Principal, f: LocPtGv): { rows: (MetricRow & { gv: string | null; gvId: number | null })[] } {
+export function danhSachSoGv(p: Principal, f: LocPtGv): { rows: { id: number; gv: string | null; gvId: number | null; dongViec?: DongViecGon }[] } {
   let v: PhamViSo;
   const tong = f.cn == null ? phamViTong(p) : null;
   if (tong) v = phamViSoTong(f, tong.cns);
@@ -858,7 +858,14 @@ export function danhSachSoGv(p: Principal, f: LocPtGv): { rows: (MetricRow & { g
   const ten = new Map(ids.length ? (db().prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`).all(JSON.stringify(ids)) as any[]).map((r) => [r.id as number, r.full_name as string]) : []);
   const dong = dongPanelSo(ds, !!tong);
   /* GD-12a: `gvId` — panel "Chưa làm" (tab Giáo viên) nhóm theo người, tên là link hồ sơ GV. */
-  return { rows: dong.map((d, i) => ({ ...d.row, gv: ds[i].nguoi != null ? ten.get(ds[i].nguoi!) ?? null : null, gvId: ds[i].nguoi ?? null })) };
+  /* K7-22: chỉ trường panel Chưa làm + sheet Danh sách đọc (QT Tất cả CN 1,3 MB → gọn); bỏ title / sub / href / lop của dòng và mo / dung / href / hanGoc / pcNhapSau của việc. */
+  const gon = (v: DongViecHan | undefined): DongViecGon | undefined => {
+    if (!v) return undefined;
+    const { mo: _m, dung: _d, href: _h, hanGoc: _g, pcNhapSau: _p, ...con } = v;
+    return con;
+  };
+  return { rows: dong.map((d, i) => ({ id: d.row.id, gv: ds[i].nguoi != null ? ten.get(ds[i].nguoi!) ?? null : null, gvId: ds[i].nguoi ?? null,
+    dongViec: gon((d.row as MetricRow & { dongViec?: DongViecHan }).dongViec) })) };
 }
 
 /** Tiêu đề panel "{nhãn} · {ai / kỳ} · {đúng}/{tổng} {đơn vị}" — qua `t()` để web tiếng Anh dịch theo mẫu (K5: đơn vị ghi đúng chữ). */

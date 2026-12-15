@@ -14,6 +14,7 @@ export async function runPrRa17PhanTichTests(t: any) {
   const homNay = demoToday();
   const cnMod: any = await import('../phanTich/chiNhanh.ts');
   const metricsMod: any = await import('../worklist/metrics.ts');
+  const gvMod: any = await import('../phanTich/giaoVien.ts');
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { return fn(); } finally { conn.exec('ROLLBACK'); } };
   /* Dòng chèn tay ở chi nhánh giả: đọc như GET có mốc sổ vừa ghi (không `lamMoiViec` ghi đè) — như prBangVanHanh. */
   const docSoDangCo = <T>(cn: number, fn: () => T): T => {
@@ -74,4 +75,30 @@ export async function runPrRa17PhanTichTests(t: any) {
     const dong = mt.rowsFor('hoc-vien', [r.em])[0];
     assert(dong.sub.includes(r.code), `sub = "${dong.sub}" (mong có ${r.code})`);
   }));
+
+  check('K7-21 · panel cả phạm vi nạp theo người: Σ việc Chưa làm / Quá hạn của từng người (+ Chưa có người giữ) = số đầu nhóm lấy từ bảng', () => {
+    const tu = d.addDaysIso(homNay, -13), den = homNay;
+    const cn = (conn.prepare(`SELECT id FROM branches WHERE code = 'MB'`).get() as any).id as number;
+    const bang = vh.bangVanHanh(P.admin, { cn, tu, den });
+    const nhom = [...bang.hang.map((h: any) => ({ id: h.id, s: d.gopVh(h) })), { id: 0, s: bang.chuaGiu }].filter((x: any) => x.s);
+    const lech: string[] = [];
+    for (const x of nhom.filter((y: any) => y.s.chuaLam > 0).slice(0, 8)) {
+      const rows = vh.viecVanHanh(P.admin, { cn, tu, den, nguoi: x.id }).rows as any[];
+      const chua = rows.filter((r) => r.trangThai === 'chua' || r.trangThai === 'toi').length, qh = rows.filter((r) => r.trangThai === 'chua').length;
+      if (chua !== x.s.chuaLam || qh !== x.s.quaHan) lech.push(`#${x.id}: ${chua}/${qh} ≠ ${x.s.chuaLam}/${x.s.quaHan}`);
+    }
+    assert(!lech.length, lech.join(' · '));
+  });
+
+  check('K7-22 · /giao-vien/danh-sach gọn: dòng chỉ id · gv · gvId · dongViec; việc không mo / dung / href / hanGoc / pcNhapSau', () => {
+    const gv: any = gvMod;
+    const ds = gv.danhSachSoGv(P.admin, { ct: 'ft', tu: d.mondayOfDate(d.addDaysIso(homNay, -13)), den: d.mondayOfDate(homNay) }).rows as any[];
+    assert(ds.length > 0, 'có dòng');
+    const thua = new Set<string>();
+    for (const r of ds) {
+      for (const k of Object.keys(r)) if (!['id', 'gv', 'gvId', 'dongViec'].includes(k)) thua.add(k);
+      for (const k of ['mo', 'dung', 'href', 'hanGoc', 'pcNhapSau']) if (r.dongViec && k in r.dongViec) thua.add(`dongViec.${k}`);
+    }
+    assert(!thua.size, [...thua].join(', '));
+  });
 }
