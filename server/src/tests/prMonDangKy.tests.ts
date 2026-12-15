@@ -256,7 +256,9 @@ export async function runPrMonDangKyTests(t: { check: any; checkAsync: any; asse
       const ha = emDu({ caseS: true });
       mdk.apMonDangKy(P.mbManager, ha.id, ['listening', 'reading', 'writing1']);
       const mt3 = ha.mt(3);
-      const moi = attempts.createAttempt(P.admin, { studentId: ha.sid, cycleId: ha.id, attemptNo: 4, periodId: mt3.planned_period_id });
+      /* N239: MT4 phải sau MT3 — tuần kế tiếp tuần MT3. */
+      const sauMt3 = get(`SELECT id FROM report_periods WHERE week_start > (SELECT week_start FROM report_periods WHERE id = ?) ORDER BY week_start LIMIT 1`, mt3.planned_period_id).id;
+      const moi = attempts.createAttempt(P.admin, { studentId: ha.sid, cycleId: ha.id, attemptNo: 4, periodId: sauMt3 });
       const s = dong(moi.id, 'speaking'), w = dong(moi.id, 'writing');
       assert(s.required === 0 && s.scope_reason === d.LY_DO_KHONG_HOC, `MT4 S: ${s.required}`);
       assert(w.required === 1 && w.bo_task === 'writing2', `MT4 W: ${w.required} ${w.bo_task}`);
@@ -265,7 +267,7 @@ export async function runPrMonDangKyTests(t: { check: any; checkAsync: any; asse
       conn.prepare(`UPDATE assessment_attempts SET status = 'cancelled' WHERE id = ?`).run(moi.id);
       mdk.apMonDangKy(P.mbManager, ha.id, ['listening', 'reading', 'writing1', 'writing2']);
       conn.prepare(`UPDATE attempt_skills SET required = 1, scope_reason = NULL, bo_task = NULL WHERE attempt_id = ?`).run(moi.id);   // như lượt huỷ trước khi đổi môn
-      const lai = attempts.createAttempt(P.admin, { studentId: ha.sid, cycleId: ha.id, attemptNo: 4, periodId: mt3.planned_period_id });
+      const lai = attempts.createAttempt(P.admin, { studentId: ha.sid, cycleId: ha.id, attemptNo: 4, periodId: sauMt3 });
       assert(lai.id === moi.id && dong(moi.id, 'speaking').required === 0 && dong(moi.id, 'writing').bo_task === null, `hồi sinh: S ${dong(moi.id, 'speaking').required}`);
       const thuong = get(`SELECT id FROM learning_cycles WHERE route IS NULL AND status = 'active' LIMIT 1`);
       assertThrows(() => mdk.apMonDangKy(P.admin, thuong.id, KHONG_S), /không hợp lệ/, 'lớp thường gửi môn FT (W1 / W2) → 400 (N155: lớp thường chọn môn chương trình)');

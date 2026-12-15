@@ -258,13 +258,14 @@ export async function runPrMtbTests(t: YThucTestKit) {
       VALUES (?,?,?,(SELECT branch_id FROM classes WHERE id = ?), 'active', ?)`).run(`PISA-MTB-${++dem}`, `PRMTB Không lộ trình ${dem}`, `prmtb khong lo trinh ${dem}`, LOP, new Date().toISOString()).lastInsertRowid);
     conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`).run(khong, LOP, tuanNay, new Date().toISOString());
     const tot = emMt1Xong();
-    const r = keHoach.xepHangLoat(QL, { classId: LOP, attemptNo: 'moi', studentIds: [day.sid, khong, tot.sid], tuan: bon(3), xemTruoc: true }, TODAY);
+    /* N239: MT9 phải sau MT8 (T+17) — xếp T+20. */
+    const r = keHoach.xepHangLoat(QL, { classId: LOP, attemptNo: 'moi', studentIds: [day.sid, khong, tot.sid], tuan: bon(20), xemTruoc: true }, TODAY);
     const dd = dongCua(r, day.sid), dk = dongCua(r, khong), dt = dongCua(r, tot.sid);
     assert(dd.hanhDong === 'tao' && dd.attemptNo === 9, JSON.stringify(dd));
     assert(dk.hanhDong === 'loi' && /chưa có lộ trình/.test(dk.loi), JSON.stringify(dk));
     assert(dt.hanhDong === 'tao' && dt.attemptNo === 2, JSON.stringify(dt));
     assert(d.nhanSeXep(dk, null).tone === 'bad', 'dòng chưa có lộ trình đỏ');
-    const luu = keHoach.xepHangLoat(QL, { classId: LOP, attemptNo: 'moi', studentIds: [day.sid, khong, tot.sid], tuan: bon(3), force: true }, TODAY);
+    const luu = keHoach.xepHangLoat(QL, { classId: LOP, attemptNo: 'moi', studentIds: [day.sid, khong, tot.sid], tuan: bon(20), force: true }, TODAY);
     assert(luu.daLuu === 2 && luotSo(tot.sid, 2) && luotSo(day.sid, 9), 'HV khác vẫn lưu; HV đủ MT8 có MT9');
   });
 

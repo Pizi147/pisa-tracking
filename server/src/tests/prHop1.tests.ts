@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { YThucTestKit } from './yThuc.tests.ts';
 import { emailThu } from '../seed/emailThu.ts';
+import { voiXacNhan } from '../platform/nguCanhRequest.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 const nguon = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -77,12 +78,14 @@ export async function runPrHop1Tests(t: YThucTestKit) {
     assert(band(a.m2, 'listening') === 6, 'mất điểm L');
   });
 
-  check('HOP1-c → LUAT-NX-MT · dời vượt MT sau từ hộp: kiem không chặn, lưu được (chỉ nhắc ở ô)', () => {
+  check('HOP1-c → N239 · dời MT2 qua MT3 từ hộp: Head bị chặn 400 (lịch giữ); Quản trị xác nhận thì lưu', () => {
     const a = em();
     const kyNang = [{ skill: 'speaking', periodId: tuan(9).id }];
-    const k = keHoach.kiemDot(QL, { attemptId: a.m2, kyNang });
-    assert(k.bai.every((b: any) => b.ghiChu !== 'chan'), JSON.stringify(k.bai));
-    keHoach.luuDot(QL, { attemptId: a.m2, kyNang, lyDoBo: null, reason: null, force: true });
-    assert(tuanKn(a.m2, 'speaking') === t.addDays(tuanNay, 63), 'lịch phải đổi');
+    let msg = '';
+    try { keHoach.luuDot(QL, { attemptId: a.m2, kyNang, lyDoBo: null, reason: null, force: true }); } catch (e: any) { msg = `${e.status} ${e.message}`; }
+    assert(/^400 MT2 phải trước MT3/.test(msg), msg);
+    assert(tuanKn(a.m2, 'speaking') === t.addDays(tuanNay, 28), 'bị chặn mà lịch vẫn đổi');
+    voiXacNhan(() => keHoach.luuDot(P.admin, { attemptId: a.m2, kyNang, lyDoBo: null, reason: null, force: true }));
+    assert(tuanKn(a.m2, 'speaking') === t.addDays(tuanNay, 63), 'Quản trị xác nhận mà lịch không đổi');
   });
 }

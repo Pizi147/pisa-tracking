@@ -1,4 +1,5 @@
 import { coNguoiPa } from '../../../shared/domain/paDongBo.ts';
+import { voiXacNhan } from '../platform/nguCanhRequest.ts';
 /**
  * PR-MT — dữ liệu thử cho phép kiểm CŨ dựng lượt MT bằng tay (sosV3, PR-N …).
  *
@@ -15,8 +16,9 @@ export function boLichTuTao(conn: any, cycleId: number) {
 
 export function luotThu(conn: any, createAttempt: (p: any, input: any) => any, p: any,
   o: { studentId: number; cycleId: number; classId: number; no: number; periodId: number; chot?: boolean }): any {
+  /* N239 (thứ tự MT): dữ liệu dựng tay hay đặt MT cùng tuần / đảo — Quản trị xác nhận vượt (đường thật, hộp "vẫn lưu?"); vai khác vẫn bị chặn. */
   const tao = (attemptNo: number) =>
-    createAttempt(p, { studentId: o.studentId, cycleId: o.cycleId, attemptNo, periodId: o.periodId });
+    voiXacNhan(() => createAttempt(p, { studentId: o.studentId, cycleId: o.cycleId, attemptNo, periodId: o.periodId }));
   for (let n = 1; n < o.no; n += 1) {
     if (conn.prepare(`SELECT 1 FROM assessment_attempts WHERE cycle_id = ? AND attempt_no = ? AND status != 'cancelled'`).get(o.cycleId, n)) continue;
     conn.prepare('UPDATE assessment_attempts SET lich_su = 1 WHERE id = ?').run(tao(n).id);

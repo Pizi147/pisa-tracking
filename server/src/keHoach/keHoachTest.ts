@@ -10,7 +10,7 @@
  */
 import { DA_THI_THAT_SQL, HV_DANG_HOC_SQL, LUOT_CON_KE_HOACH_SQL, LUOT_HIEN_TAI_SQL, LUOT_LO_TRINH_CUOI_SQL, LUOT_XUAT_SQL } from '../students/tamDung.ts';
 import { db, theoLo, tx } from '../db.ts';
-import { CONG_TAC_CP, CO_DIEM_SQL, tuanLich, KY_NANG_KE_HOACH, LUOT_HUY_HET_SQL, khoaCuoiTuan, oXepMt, soCotMt, LUOT_MT_DA_CO_SQL, thieuMt, khoaBai, nhanBai, nhanBaiThuong, kiemTuanMt0, O_KE_HOACH, dotMtMoi, PERMISSIONS, boMonLich, kiemTuanXep, laLichSu, viecXepMt, laVaoMuon, luotBiVuot, soMtKeTiep, soSanhLop, tenMon, tenMonNgan, tieuDeKeHoach, tomTatLopFT, trangThaiKyNang, tuanKhoa as tuanKhoaCua, type BaiXemTruoc, type DongHangLoat, type KetQuaHuy, type KyNangKH, type LuotSo, type LuotXep, type OKyNang, ATTEMPT_KIND_SHORT, bangKeHoachXuat, bangThongTinXuat, chuTep, chuanHoaMaLop, gioVn, soTenVi, type HvKeHoach, type KnLich } from '../../../shared/domain/index.ts';
+import { CONG_TAC_CP, CO_DIEM_SQL, tuanLich, KY_NANG_KE_HOACH, LUOT_HUY_HET_SQL, khoaCuoiTuan, oXepMt, soCotMt, LUOT_MT_DA_CO_SQL, thieuMt, lechThuTuMt, viPhamThuTuMt, type MtTuanXong, khoaBai, nhanBai, nhanBaiThuong, kiemTuanMt0, O_KE_HOACH, dotMtMoi, PERMISSIONS, boMonLich, kiemTuanXep, laLichSu, viecXepMt, laVaoMuon, luotBiVuot, soMtKeTiep, soSanhLop, tenMon, tenMonNgan, tieuDeKeHoach, tomTatLopFT, trangThaiKyNang, tuanKhoa as tuanKhoaCua, type BaiXemTruoc, type DongHangLoat, type KetQuaHuy, type KyNangKH, type LuotSo, type LuotXep, type OKyNang, ATTEMPT_KIND_SHORT, bangKeHoachXuat, bangThongTinXuat, chuTep, chuanHoaMaLop, gioVn, soTenVi, type HvKeHoach, type KnLich } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, forbidden, normalizeName, notFound, nowIso } from '../util.ts';
 import { donKhoaGuiCu } from '../classes/intake.ts';
 import { can, classScopeSql, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, scopeFor, scoreEditPath, teachesClass, type Principal } from '../permissions.ts';
@@ -21,7 +21,7 @@ import { createAttempt, loadBundle, oXongCua, refreshOutcome, resultOf, saveScor
 import { henDienMoc } from '../cases/sosAuto.ts';
 import { currentCycle, nextAttemptNo } from '../fasttrack/cycles.ts';
 import {
-  TUAN_BAN_KN_SQL, TUAN_BAN_LUOT_SQL, baoDoiLichMt, baoDoiLichMtLop, baoGvcnDoiLichThuongLop, chanCuoiTuan, recomputeCompletionWeek, checkWeekVsNeighbours, kiemVuot, laLuotMt, loadSkillRows, scoringModeOf, setSitStatus, setSkillWeek, tinhLaiMtCu, tuanCuoiSauKhiDoi,
+  TUAN_BAN_KN_SQL, TUAN_BAN_LUOT_SQL, baoDoiLichMt, cauThuTuMt, docMtTuanXong, HOI_THU_TU_MT, baoDoiLichMtLop, baoGvcnDoiLichThuongLop, chanCuoiTuan, recomputeCompletionWeek, checkWeekVsNeighbours, kiemVuot, laLuotMt, loadSkillRows, scoringModeOf, setSitStatus, setSkillWeek, tinhLaiMtCu, tuanCuoiSauKhiDoi,
 } from '../fasttrack/skillSchedule.ts';
 import { mt0TheoHocVien } from '../fasttrack/mt0.ts';
 import { chanLuotLtDong } from '../fasttrack/loTrinhDong.ts';
@@ -36,6 +36,8 @@ import { planRegularTests, programmeByCode, programmeOfClass, taoCheckpointTay }
 import { sExCuaHv } from '../cham/sExpert.ts';
 import { CON_VAI_BPXL } from '../worklist/nguoiNhan.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
+import { t as dich } from '../../../shared/i18n/index.ts';
+import { dongYThem } from '../platform/nguCanhRequest.ts';
 
 const KIND_NHAN: Record<'progress' | 'final', string> = { progress: ATTEMPT_KIND_SHORT.progress, final: ATTEMPT_KIND_SHORT.final };
 const CAU_XAC_NHAN = 'Xác nhận lại nếu vẫn muốn xếp vào tuần này.';
@@ -134,7 +136,7 @@ export function danhSachLop(p: Principal, i: { branchId?: number | null } = {}) 
   if (ftClassIds.length) {
     for (const r of conn
       .prepare(
-        `SELECT e.class_id AS class_id, s.id AS student_id, c.lich_mt, c.route AS lop_route, cy.route,
+        `SELECT e.class_id AS class_id, s.id AS student_id, c.lich_mt, c.route AS lop_route, cy.route, cy.so_mt,
                 /* XEP-MT-NHAC (chủ SP 07/11): số MT đã có của lộ trình đang chạy — chưa có lộ trình / đã thi thật (PTA 28/10) → NULL, không nhắc. */
                 CASE WHEN cy.id IS NOT NULL AND NOT ${DA_THI_THAT_SQL('cy')}
                   THEN (SELECT COUNT(*) FROM assessment_attempts a WHERE a.cycle_id = cy.id AND ${LUOT_MT_DA_CO_SQL('a')}) END AS so_mt_co
@@ -149,7 +151,7 @@ export function danhSachLop(p: Principal, i: { branchId?: number | null } = {}) 
       hvCuaLop.get(r.class_id)!.push(r.student_id);
       if (!soMacDinh.has(r.class_id)) soMacDinh.set(r.class_id, lichMtCua({ lich_mt: r.lich_mt, route: r.lop_route }, r.lop_route).length);
       /* XEP-MT-NHAC: "Chưa đủ MT" = lộ trình thiếu MT (`thieuMt`) — đủ 3 (RF 2) MT đã có thì không nhắc. */
-      if (r.so_mt_co != null && thieuMt(r.so_mt_co, lichMtCua({ lich_mt: r.lich_mt, route: r.lop_route }, r.route).length)) chuaCoLichTiep.set(r.class_id, (chuaCoLichTiep.get(r.class_id) ?? 0) + 1);
+      if (r.so_mt_co != null && thieuMt(r.so_mt_co, lichMtCua({ lich_mt: r.lich_mt, route: r.lop_route }, r.route).length, r.so_mt)) chuaCoLichTiep.set(r.class_id, (chuaCoLichTiep.get(r.class_id) ?? 0) + 1);
     }
     /*
      * MỘT câu lượt cho cả hai số (KHT-GON, trần tocDo): lượt của em đang học ở lớp FT — (1) `luotCuaLop` = lượt ở CHÍNH lớp đó, còn hiệu lực, còn là
@@ -381,7 +383,8 @@ export function luoiFT(p: Principal, classId: number, today: string = demoToday(
               (SELECT cy.id FROM learning_cycles cy WHERE cy.student_id = s.id AND cy.status = 'active' ORDER BY cy.id DESC LIMIT 1) AS cycle_id,
               /* XEP-MT-NHAC: lộ trình cho cờ thieuMt — đã thi thật → NULL (không nhắc), như danhSachLop. */
               (SELECT CASE WHEN ${DA_THI_THAT_SQL('cy')} THEN NULL ELSE cy.route END FROM learning_cycles cy
-                WHERE cy.student_id = s.id AND cy.status = 'active' ORDER BY cy.id DESC LIMIT 1) AS route_nhac
+                WHERE cy.student_id = s.id AND cy.status = 'active' ORDER BY cy.id DESC LIMIT 1) AS route_nhac,
+              (SELECT cy.so_mt FROM learning_cycles cy WHERE cy.student_id = s.id AND cy.status = 'active' ORDER BY cy.id DESC LIMIT 1) AS so_mt   -- N239
          FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active'
         WHERE e.class_id = ? AND ${HV_DANG_HOC_SQL('s')}
         ORDER BY s.full_name`,
@@ -499,7 +502,10 @@ export function luoiFT(p: Principal, classId: number, today: string = demoToday(
       /* K4-08: chỉ ô MT kế tiếp có "+ xếp" (Q11) — tính trên cả lộ trình của em (Q12). */
       soKeTiep: soKeTiepCua.get(s.id)!,
       /* XEP-MT-NHAC: lọc "Chưa đủ MT" của lưới — cùng `thieuMt` với `chuaCoLichTiep` (MT đã có = mọi lượt Mock, `LUOT_MT_DA_CO_SQL`). */
-      thieuMt: thieuMt((tatCaCua.get(s.id) ?? []).length, lichMtCua(cls, s.route_nhac).length),
+      thieuMt: thieuMt((tatCaCua.get(s.id) ?? []).length, lichMtCua(cls, s.route_nhac).length, s.so_mt),
+      /* N239: lộ trình đang lệch thứ tự MT (dữ liệu trước luật chặn) — chip "Lệch thứ tự MT" để Head chỉnh một lần; tuần hoàn thành = muộn nhất kỹ năng bắt buộc. */
+      ...(lechThuTuMt(cot.filter((n) => dot[n].attemptId).map((n) => ({ no: n,
+        tuan: Object.values(dot[n].kn).filter(conHieuLuc).map((o) => o.tuan.slice(0, 10)).sort().at(-1) ?? null }))) ? { lechThuTu: true } : {}),
       /* BPXL-2: lọc "Vắng tuần này" của lưới — cùng luật `laVangTuan` với số "Vắng · n em" (`danhSachLop`), trên điểm đã nạp (0 câu). */
       ...((tatCaCua.get(s.id) ?? []).some((a) => (bundle.scores.get(a.id) ?? []).some((sc: any) => laVangTuan(sc, mondayOf(today)))) ? { vangTuan: true } : {}),
       mt0: mt0Cua.get(s.id) ?? null,
@@ -627,6 +633,9 @@ function kiemDotNoi(a: any, kyNang: YeuCauKyNang[], duaLai: Set<KyNangKH> = new 
     quanTri?: boolean;
     /** GÓP Ý GV F: lượt sau dời theo cùng lần lưu — không so lân cận / N130 với tuần CŨ của chúng (`luotSau` kiểm lịch sau khi dời). */
     boQua?: readonly number[];
+    /** N239 (PTA 18/12): CHỈ xem trước (hộp Xếp đợt, Xếp hàng loạt) — tuần hoàn thành các MT khác + vai gốc Quản trị: báo trước vi phạm thứ tự
+     *  tại dòng (vai thường `chan` = đúng câu 400 lúc lưu; Quản trị `canh-bao` = câu hỏi — lưu kèm `force` coi là đã đồng ý, `dongYThuTuQt`). Đường lưu để `giuThuTuMt` chốt. */
+    thuTu?: { ds: MtTuanXong[]; quanTri: boolean };
   } = {},
 ): { bai: BaiXemTruoc[]; canLyDo: boolean } {
   const conn = db();
@@ -680,6 +689,15 @@ function kiemDotNoi(a: any, kyNang: YeuCauKyNang[], duaLai: Set<KyNangKH> = new 
     }
     if (c.blockers.length) { b.ghiChu = 'chan'; b.cau = c.blockers.join(' '); }
     else if (c.warnings.length) { b.ghiChu = 'canh-bao'; b.cau = c.warnings.join(' '); }
+  }
+  if (pre.thuTu && a.kind === 'mock' && doi.length) {
+    const ds = pre.thuTu.ds.filter((x) => !pre.boQua?.includes(x.id));   // lượt kéo theo cùng lần lưu không so tuần cũ
+    const v = viPhamThuTuMt(ds, { no: a.attempt_no, tuan: tuanCuoi });
+    if (v.truoc || v.sau.length) {
+      const c = cauThuTuMt(a.attempt_no, v.truoc, v.sau, tuanCuoi);
+      const [ghiChu, cau] = pre.thuTu.quanTri ? ['canh-bao', dich(c.hoi[0], c.hoi[1])] as const : ['chan', dich(c.chan[0], c.chan[1])] as const;
+      for (const d of doi) { const b = bai[d.i]; if (b.ghiChu !== 'chan') { b.ghiChu = ghiChu; b.cau = cau; } }
+    }
   }
   return { bai, canLyDo };
 }
@@ -803,16 +821,23 @@ function ghiDoiTheoLo(p: Principal, dong: readonly DongDoiLo[], homNay: string):
   })));
 }
 
+/** N239: vai gốc Quản trị hệ thống — cùng điều kiện `giuThuTuMt` cho vượt thứ tự MT qua hộp xác nhận. */
+const laQuanTriGoc = (p: Principal) => (p.vaiGoc ?? p.roleKeys).includes('system_admin');
+/** N239 (PTA 18/12): xem trước (hộp Xếp đợt, Xếp hàng loạt, Xếp nhiều MT) đã báo Quản trị vượt thứ tự MT tại dòng; gửi `force` = đã đồng ý cảnh báo đó
+ *  ("Vẫn xếp vào tuần này") → lúc lưu `giuThuTuMt` không hỏi lại lần hai. Không `force` → vẫn hộp 409 như trước. */
+const dongYThuTuQt = (p: Principal, force?: boolean) => { if (force && laQuanTriGoc(p)) dongYThem(HOI_THU_TU_MT); };
+
 export function kiemDot(p: Principal, i: { attemptId: number; kyNang: YeuCauKyNang[]; doiSau?: number }) {
   const a = docDot(i.attemptId);
   requireSuaLichTest(p, { classId: a.class_id, studentId: a.student_id }, PLAN_MSG);
   for (const k of i.kyNang) chonKyNang(k.skill);
   const quanTri = quanTriCua(p, a);
   const keo = chuanBiKeo(a, soTuanKeo(i.doiSau));
-  if (!keo) return kiemDotNoi(a, i.kyNang, new Set(), { choHuyLich: true, quanTri });
+  const thuTu = a.kind === 'mock' ? { ds: docMtTuanXong(a.cycle_id, a.id), quanTri: laQuanTriGoc(p) } : undefined;   // N239: báo trước vi phạm thứ tự
+  if (!keo) return kiemDotNoi(a, i.kyNang, new Set(), { choHuyLich: true, quanTri, thuTu });
   /* Lượt kéo cần biết trước để bỏ khỏi phép so — đọc với lịch chính chưa đổi, rồi kiểm N130 lại với tuần mới của lượt đang dời (cùng dòng đã đọc, 0 câu thêm). */
   const truoc = keo(new Map(), { homNay: demoToday(), quanTri });
-  const kq = kiemDotNoi(a, i.kyNang, new Set(), { choHuyLich: true, quanTri, boQua: truoc.sau.map((l) => l.id) });
+  const kq = kiemDotNoi(a, i.kyNang, new Set(), { choHuyLich: true, quanTri, boQua: truoc.sau.map((l) => l.id), thuTu });
   const { sau, chan } = keo(tuanMoiCua(kq.bai), { homNay: demoToday(), quanTri });
   return { ...kq, sau: { nhan: sau.map((l) => `MT${l.no}`), chan } };
 }
@@ -834,6 +859,7 @@ export function luuDot(p: Principal, i: {
   requireSuaLichTest(p, { classId: a.class_id, studentId: a.student_id }, PLAN_MSG);
   chanLuotLtDong(p, i.attemptId);   // N198
   for (const k of i.kyNang) chonKyNang(k.skill);
+  dongYThuTuQt(p, i.force);
 
   const duaLai = new Set(i.kyNang.filter((k) => k.bo === false).map((k) => k.skill));
   const datTuan = i.kyNang.filter((k) => k.periodId && !k.bo) as YeuCauKyNang[];
@@ -994,6 +1020,7 @@ export function xepMoi(p: Principal, i: {
 }) {
   const conn = db();
   requireSuaLichTest(p, { classId: lopDangHocCua(i.studentId), studentId: i.studentId }, PLAN_MSG);
+  dongYThuTuQt(p, i.force);
   const bo = (i.bo ?? []).map(chonKyNang);
   const tuan = tuanDayDu(i.tuan, bo);
   /* CÙNG CÁCH CHỌN LỘ TRÌNH VỚI `createAttempt` (ưu tiên `active`, không có thì lộ trình gần nhất). */
@@ -1310,6 +1337,8 @@ function xetMotEmFT(i: {
   studentId: number; ten: string; chon: number | 'moi'; ep: boolean; thiLai?: KyNangKH[];
   tuan: Partial<Record<KyNangKH, number>>; periods: Map<number, any>; homNay: string;
   lo: ReturnType<typeof docFtTheoLo>; kyChon?: readonly KyNangKH[]; quanTri: boolean;
+  /** N239: vai gốc Quản trị — vi phạm thứ tự MT là cảnh báo (hỏi lúc lưu), không phải lỗi dòng. */
+  laQt: boolean;
 }): { dong: DongHangLoat; attemptId: number | null; tuan?: Partial<Record<KyNangKH, number>> } {
   const dong = (x: Partial<DongHangLoat>): DongHangLoat => ({ studentId: i.studentId, ten: i.ten, hanhDong: 'loi', bai: [], loi: null, ...x });
   const cycle = i.lo.cycleCua.get(i.studentId);
@@ -1351,6 +1380,11 @@ function xetMotEmFT(i: {
     }
     return t2;
   };
+  /* N239: tuần hoàn thành các MT khác của em — từ lô đã nạp (0 câu), cùng định nghĩa `docMtTuanXong` (muộn nhất kỹ năng bắt buộc chưa huỷ). */
+  const mtKhac = (tru: number | null): MtTuanXong[] => cuaEm.filter((x) => x.kind === 'mock' && x.status !== 'cancelled' && x.id !== tru).map((x) => ({
+    id: x.id, no: x.attempt_no,
+    tuan: rowsCua(x).filter((r) => r.required && r.sit_status !== 'cancelled' && r.week_start).map((r) => String(r.week_start).slice(0, 10)).sort().pop() ?? null,
+  }));
   const viec = viecXepMt(ds, i.chon === 'moi' ? dotMtMoi(ds, so) : i.chon, so, i.ep);
   const attemptNo = viec.no;
   if (viec.loai === 'chan') return { dong: dong({ loi: viec.cau, viec: 'chan', attemptNo }), attemptId: null };
@@ -1370,6 +1404,15 @@ function xetMotEmFT(i: {
     const khoa = khoaCuoiTuan({ tuan: co.map((k) => i.periods.get(tuanEm[k]!).week_start), homNay: i.homNay, quanTri: i.quanTri });
     if (khoa) return { dong: dong({ loi: khoa, bai, viec: 'tao', attemptNo }), attemptId: null };
     if (kiem.blockers.length) return { dong: dong({ loi: kiem.blockers.join(' '), bai, viec: 'tao', attemptNo }), attemptId: null };
+    /* N239: MT tạo mới đứng sai thứ tự với MT đã có → báo trước tại dòng (vai thường: lỗi dòng; Quản trị: cảnh báo, lưu thì hỏi). */
+    const wTao = co.map((k) => String(i.periods.get(tuanEm[k]!).week_start).slice(0, 10)).sort().pop()!;
+    const vTao = viPhamThuTuMt(mtKhac(null), { no: attemptNo, tuan: wTao });
+    if (vTao.truoc || vTao.sau.length) {
+      const c = cauThuTuMt(attemptNo, vTao.truoc, vTao.sau, wTao);
+      if (!i.laQt) return { dong: dong({ loi: dich(c.chan[0], c.chan[1]), bai, viec: 'tao', attemptNo }), attemptId: null };
+      const cau = dich(c.hoi[0], c.hoi[1]);
+      for (const b of bai) if (b.ghiChu !== 'chan') { b.ghiChu = 'canh-bao'; b.cau = cau; }
+    }
     return { dong: dong({ hanhDong: 'tao', bai, viec: 'tao', attemptNo, lichSu: qua.mtCu }), attemptId: null, tuan: tuanEm };
   }
 
@@ -1399,7 +1442,7 @@ function xetMotEmFT(i: {
   const tuanEm = nhayTuan(tuanBan(a.id), ks);
   const kiem = kiemDotNoi(a, ks.map((k) => ({ skill: k, periodId: tuanEm[k]! })), duaLai,
     {
-      rows: rowsCua(a), scores: diemCua(a), periods: i.periods, homNay: i.homNay, theoLo: true, quanTri: i.quanTri,
+      rows: rowsCua(a), scores: diemCua(a), periods: i.periods, homNay: i.homNay, theoLo: true, quanTri: i.quanTri, thuTu: { ds: mtKhac(a.id), quanTri: i.laQt },
       tuanMt0: cuaEm.filter((x) => x.kind === 'mt0' && x.status !== 'cancelled')
         .flatMap((x) => rowsCua(x).filter((r) => r.required && r.sit_status !== 'cancelled' && r.week_start).map((r) => String(r.week_start))).sort().pop() ?? null,
     });
@@ -1423,6 +1466,7 @@ export function xepHangLoat(p: Principal, i: {
 }, today: string = demoToday()): { dong: DongHangLoat[]; daLuu: number; dao?: number } {
   const conn = db();
   requireSuaLichTest(p, { classId: i.classId }, PLAN_MSG);
+  if (!i.xemTruoc) dongYThuTuQt(p, i.force);
   if (i.attemptNo !== undefined && i.attemptNo !== 'moi' && !Number.isInteger(i.attemptNo)) throw badRequest('Đợt không hợp lệ.');
   if ((i.attemptNo ? 1 : 0) + (i.kind ? 1 : 0) !== 1) throw badRequest('Cần chọn đúng một đợt để xếp.');
   const cls = conn
@@ -1462,6 +1506,7 @@ export function xepHangLoat(p: Principal, i: {
   );
 
   const lo = laThuong ? null : docFtTheoLo(studentIds);
+  const laQt = laQuanTriGoc(p);
   const boKhoa = laThuong ? false : (boKhoaCuoiTuan(p, { classId: i.classId }) || vuotKhoaCuoiTuan(p, { classId: i.classId }));   // một lần cho cả lô — không một câu đọc công tắc mỗi em
   const xet = studentIds.map((studentId) => {
     const ten = hv.get(studentId)?.ten ?? '';
@@ -1469,7 +1514,7 @@ export function xepHangLoat(p: Principal, i: {
     const rieng = Number(i.dotTheoEm?.[studentId]) || 0;
     return xetMotEmFT({
       studentId, ten, chon: rieng || i.attemptNo!, ep: !!rieng, thiLai: (i.thiLai?.[studentId] ?? []).map(chonKyNang),
-      tuan, periods, homNay: today, lo: lo!, kyChon, quanTri: boKhoa,
+      tuan, periods, homNay: today, lo: lo!, kyChon, quanTri: boKhoa, laQt,
     });
   });
   if (i.xemTruoc) return { dong: xet.map((x) => x.dong), daLuu: 0 };

@@ -2456,7 +2456,7 @@ export const TRAN_L61 = { baoPh: 24, daThucHien: 25 };   // đo 09/12: Trao đ�
 export const TRAN_TEP_XU_LY = { doc: 1, viPham: 6 };
 
 /** N71 (rà sâu #2111 ④): chip tab Báo cáo PH (đầu hồ sơ lớp) — mọi đợt ứng viên đọc chung (ghi danh + số bản đủ), không một cặp câu mỗi đợt. Đo ở prN71. */
-export const TRAN_DOI_LUOT_SAU = { luu: 116, kiemThem: 1 };   // S5 L43 (08/12): +2 câu chuông "để biết" dời MT (một câu đọc em + Head + CVXL / BPXL, một INSERT lô) → đo 112 · GÓP Ý GV F (đo 03/12): lưu MT2 + kéo MT3 MT4 (`luuDot` doiSau, ghi theo lô `ghiDoiTheoLo`) 110 câu (trước: 515 qua `setSkillWeek` từng kỹ năng; dời một lượt đường cũ 179) → đo + 6 · xem trước +1 (một câu lịch MT của HV)
+export const TRAN_DOI_LUOT_SAU = { luu: 120, kiemThem: 1 };   // N239 (PR-29): câu đọc tuần các MT khác (`docMtTuanXong`) mỗi lần một MT đổi tuần — lưu MT2 + kéo MT3 MT4 đo 115 → 118 (+3) · S5 L43 (08/12): +2 câu chuông "để biết" dời MT (một câu đọc em + Head + CVXL / BPXL, một INSERT lô) → đo 112 · GÓP Ý GV F (đo 03/12): lưu MT2 + kéo MT3 MT4 (`luuDot` doiSau, ghi theo lô `ghiDoiTheoLo`) 110 câu (trước: 515 qua `setSkillWeek` từng kỹ năng; dời một lượt đường cũ 179) → đo + 6 · xem trước +1 (một câu lịch MT của HV)
 /** N224 rà ⑩-6: chỉ GET Quay lại học nạp danh sách lớp; lưu hẹn / sửa hẹn / quay lại ngay chỉ kiểm lớp đến. Đo trước → sau (seed):
  *  GET 74 → 74 · lưu hẹn 80 → 12 · Hoàn tác hẹn 78 → 9 · quay lại ngay sang lớp khác 236 → 168. */
 export const TRAN_QUAY_LAI = { get: 80, hen: 15, sua: 12, ngay: 180 };
@@ -2547,7 +2547,7 @@ export const TRAN_GHI_LO = {
   /** PR-VN4: Huỷ cả lượt (`huyLuot`) lượt nặng nhất trên dữ liệu cuối run.ts — trước 223–341 câu (bản chính 329): Huỷ điểm từng ô qua `saveScore`. */
   huyCaLuot: 120,
   /** PR-OV4a: Khôi phục lượt (`reopenAttempt` đưa bản cất về: lượt, lịch, điểm, Case / PA / Phối hợp / tín hiệu) — lượt nặng nhất trên dữ liệu cuối run.ts. */
-  khoiPhucLuot: 154,   // OV-13l: đo 118 câu (273 lượt; lượt nặng nhất đưa về 12 Case — em chuyển FT → FT giữ lộ trình) → max(118 + 10, ⌈118 × 1,3⌉); trước 81 → 106
+  khoiPhucLuot: 186,   // N239: lượt nặng nhất (161, tuần cũ đảo thứ tự MT) về "Chưa xếp lịch" + tính lại kết quả như N130 — đo 176 → 176 + 10; trước: OV-13l: đo 118 câu (273 lượt; lượt nặng nhất đưa về 12 Case — em chuyển FT → FT giữ lộ trình) → max(118 + 10, ⌈118 × 1,3⌉); trước 81 → 106
   /** OV-7b: POST /followups/:id/sua — sửa lần ghi Kết quả PA gần nhất: đảo hệ quả cũ + chạy lại `updateResult` (Kết thúc → Tiếp tục) trong một giao dịch, trả Case. */
   suaKetQua: 97,   // N219 A5: rà A2 thêm `chuNghi` / `caseDangGiu` + `giuMatVai` ở `suaDuocCase` — main 92 / 71 → nhánh 96 / 75 câu (sửa đảo / sửa chữ, OV7b-11); đường ghi ít dùng. Trước: 95 — đo 73 câu (~40 là `caseDetail` trả về) → max(73 + 10, ⌈73 × 1,3⌉)
   /** OV-7b: cùng đường, chỉ sửa chữ (giữ lựa chọn) — cập nhật dòng, không đảo. */
