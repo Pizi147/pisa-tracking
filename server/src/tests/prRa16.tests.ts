@@ -13,6 +13,7 @@ export async function runPrRa16Tests(t: any) {
   const xuLy: any = await import('../yThuc/xuLy.ts');
   const tuyen: any = await import('../yThuc/tuyen.ts');
   const vx: any = await import('../phanTich/viecDaXong.ts');
+  const baoPh: any = await import('../yThuc/baoPhTvv.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   console.log('\nPR-16 · Ý thức / Case: tuyến, nhãn, Thùng rác + N238');
 
@@ -63,5 +64,26 @@ export async function runPrRa16Tests(t: any) {
     xoaNho();
     assert(one('SELECT status s FROM discipline_measures WHERE id = ?', a.id).s === 'thu_hoi', 'lần đầu chưa thu hồi');
     assert(xong(sid)?.lanXuLy === b, `lanXuLy ${xong(sid)?.lanXuLy} ≠ lần còn hiệu lực ${b}`);
+  }));
+
+  check('D6 (N238) · Trao đổi với PH báo nhiều nội dung một lần → việc đã xong mở lại vẫn thấy đúng các nội dung đã báo cùng lần (không nội dung báo lần khác)', () => thu(() => {
+    const sid = emMoi();
+    const NOW = new Date().toISOString();
+    const moi = (nhan: string) => {   // nguồn Tình hình học tập (việc không nguồn = "đã rút")
+      const th = Number(conn.prepare(`INSERT INTO tinh_hinh_hoc_tap (student_id, class_id, chieu, noi_dung, nguoi_gui, tao_luc, han, trang_thai) VALUES (?, ?, 'tvv_gvcn', ?, ?, ?, ?, 'mo')`)
+        .run(sid, LOP, nhan, P.admin.userId, NOW, TODAY).lastInsertRowid);
+      return Number(conn.prepare(`INSERT INTO viec_bao_ph (student_id, nhan, han, trang_thai, tao_luc, tinh_hinh_id) VALUES (?, ?, ?, 'mo', ?, ?)`).run(sid, nhan, TODAY, NOW, th).lastInsertRowid);
+    };
+    const a = moi('PR16 nội dung A'), b = moi('PR16 nội dung B'), c = moi('PR16 nội dung C');
+    xoaNho();
+    const v0 = baoPh.xemViecBaoPh(P.admin, a);
+    assert(v0.noiDung.length === 3, `lúc mở: ${v0.noiDung.length} nội dung · xuLy ${v0.xuLy} · ${v0.trangThai}`);
+    baoPh.ghiKetQuaBaoPh(P.admin, { viecIds: [a, b], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'PH đã nắm hai nội dung' });
+    xoaNho();
+    baoPh.ghiKetQuaBaoPh(P.admin, { viecIds: [c], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Gọi riêng nội dung C' });
+    xoaNho();
+    const nd = baoPh.xemViecBaoPh(P.admin, a).noiDung.map((x: any) => x.id).join();
+    assert(nd === `${a},${b}`, `nội dung đã báo cùng lần: ${nd}`);
+    assert(baoPh.xemViecBaoPh(P.admin, c).noiDung.length === 0, 'báo riêng một nội dung → panel lẻ');
   }));
 }

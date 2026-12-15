@@ -645,7 +645,8 @@ export function xemViecBaoPh(p: Principal, id: number): ViecBaoPhView {
     choGvSua: !!v.tra_lai_id,
     traLai: v.measure_id ? traLaiDangMo({ violationIds: vp.map((x) => x.id), measureIds: [v.measure_id] }) : [],
     coTheTraLai: v.trang_thai === 'mo' && !!v.measure_id && xl === 'con' && coTheTraLai(p, v),
-    noiDung: v.trang_thai === 'mo' && xl === 'con' ? noiDungCacEm(p, [v.student_id], homNay, { [v.student_id]: khoang ?? [] }).get(v.student_id) ?? [] : [],   // N223 D2: người theo dõi cũng thấy thẻ (chỉ xem, web không ô tích)
+    noiDung: v.trang_thai === 'mo' && xl === 'con' ? noiDungCacEm(p, [v.student_id], homNay, { [v.student_id]: khoang ?? [] }).get(v.student_id) ?? []   // N223 D2: người theo dõi cũng thấy thẻ (chỉ xem, web không ô tích)
+      : v.trang_thai === 'xong' ? noiDungDaBao(p, id, homNay) : [],   // N238: việc đã xong — các nội dung đã báo CÙNG lần (xem lại cùng khung)
     chuyenLop: v.lenh_chuyen_id == null ? null : {
       lenhId: v.lenh_chuyen_id, loai: v.lenh_mau === 'huy' ? 'huy' : /^Báo lại/.test(v.nhan) ? 'bao_lai' : 'moi',
       lopCu: v.lc_nguon_id ? { id: v.lc_nguon_id, code: v.lc_nguon } : null, lopMoi: v.lc_dich_id ? { id: v.lc_dich_id, code: v.lc_dich } : null,
@@ -682,6 +683,20 @@ export function noiDungCacEm(p: Principal, sids: readonly number[], homNay: stri
   }
   for (const [sid, ds] of kq) kq.set(sid, ds.map((r, i) => noiDungCua(p, r, i, homNay, khoang[sid], vpLo)));
   return kq;
+}
+/**
+ * N238 (chủ SP 17/12): việc Trao đổi với PH ĐÃ XONG mở lại thấy đúng các nội dung đã báo trong cùng một lần ghi (một lần gọi PH báo nhiều nội dung — N223) — MỘT câu,
+ * chỉ khi mở việc đã xong. Một nội dung → [] (panel lẻ như cũ).
+ * ponytail: "cùng lần" = cùng người ghi · ngày · ghi chú, giờ ghi cách nhau < 5 giây (`ghiKetQuaBaoPh` ghi từng việc trong một giao dịch, không mã lô); thêm cột lô nếu cần chính xác tuyệt đối.
+ */
+function noiDungDaBao(p: Principal, id: number, homNay: string): NoiDungBaoPh[] {
+  const rows = db().prepare(`SELECT x.*, (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = x.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) AS lop_hien,
+      '9999' AS ghi_cuoi
+    FROM (${CAU_VIEC} WHERE v.trang_thai = 'xong' AND v.id IN (SELECT l2.viec_id FROM viec_bao_ph_lan l1 JOIN viec_bao_ph_lan l2 ON l2.ket_qua = 'da_bao' AND l2.ghi_boi = l1.ghi_boi
+        AND l2.ngay = l1.ngay AND l2.ghi_chu IS l1.ghi_chu AND abs(julianday(l2.ghi_luc) - julianday(l1.ghi_luc)) * 86400 < 5
+      WHERE l1.id = (SELECT MAX(z.id) FROM viec_bao_ph_lan z WHERE z.viec_id = ? AND z.ket_qua = 'da_bao'))) x
+    WHERE x.student_id = (SELECT student_id FROM viec_bao_ph WHERE id = ?) ORDER BY x.id`).all(id, id) as any[];
+  return rows.length < 2 ? [] : rows.map((r, i) => noiDungCua(p, r, i, homNay, undefined, null));
 }
 function noiDungCua(p: Principal, r: any, i: number, homNay: string, khoang: ReturnType<typeof khoangTamDung>[number] | undefined, vpLo: ((v: any) => ViPhamXuLy[]) | null): NoiDungBaoPh {
   const v = { ...r, nhan: nhanViec(r) };
