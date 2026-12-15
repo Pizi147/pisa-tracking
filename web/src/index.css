@@ -2653,7 +2653,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .lo-chung textarea { min-height: 72px; resize: vertical; }
   .lo-chon { width: 18px; height: 18px; margin: 0; cursor: pointer; accent-color: var(--accent); }
   .lo-chon:disabled { cursor: progress; }
-  .lo-loi { margin: 0; padding: 0 14px 10px 46px; font-size: 13px; font-weight: 600; color: var(--late); }
+  .lo-loi { margin: 0; padding: 0 14px 10px 46px; font-size: 13px; font-weight: 600; color: rgb(var(--bad-rgb)); }
   .lo-hv:first-child { border-top: 0; }
   .lo-hang { display: flex; align-items: center; padding-left: 14px; }
   .lo-hang:hover { background: var(--surface-2); }

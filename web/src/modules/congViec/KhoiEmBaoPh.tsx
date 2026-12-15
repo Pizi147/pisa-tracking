@@ -123,7 +123,7 @@ export function useEmBaoPh(viecId: number, studentId: number | null | undefined,
   const xongChung = async (chung: string, ngayGoi: string): Promise<{ id: number; cung: number[]; daCo: boolean; chu: string | null } | { loi: string }> => {
     if (xong) return { loi: t('Việc đã xong từ trước — đã tải lại') };
     if (nd && !tich.length) return { loi: t('Tích nội dung đã báo') };
-    if (!(await (dangLuu.current ?? ghi()))) return { loi: t('Chưa lưu được kết quả riêng — mở HV để xem') };
+    if (!(await (dangLuu.current ?? ghi()))) return { loi: t('Không lưu được kết quả riêng — mở HV để xem') };
     const rieng = chu.trim();
     const noiDung = rieng || chung.trim();
     if (!noiDung) return { loi: t('Ghi kết quả rồi bấm Xong') };

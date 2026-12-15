@@ -2,7 +2,7 @@
 import type { Dich } from '../en.ts';
 
 export const EN_N252 = {
-  'Chưa lưu được kết quả riêng — mở HV để xem': 'Own result not saved — open the student to check',
+  'Không lưu được kết quả riêng — mở HV để xem': 'Own result not saved — open the student to check',
   'Người khác vừa sửa — mở HV để xem': 'Someone just edited — open the student to check',
   'Ghi kết quả chung': 'Write shared result',
   'Kết quả chung': 'Shared result',
