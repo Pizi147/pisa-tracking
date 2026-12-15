@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { useApi } from '../../lib/useApi.ts';
+import { nhoBanXem, useApi } from '../../lib/useApi.ts';
 import { api, invalidate } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useSoViecCuaToi } from '../../lib/viecCuaToi.ts';
@@ -466,7 +466,25 @@ export function HoTroHocVienTab() {
   const taiDx = useDaXong(coMucDx && (tt !== 'chua' || dangTim) ? `/my-work/da-xong?${qsDx}` : null);
   useEffect(() => { if (taiDx.dem) setDemTim({ k: khoaTim, dem: taiDx.dem }); }, [taiDx.dem]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* XM SVX: `?viec=` (chuông, F5) không có trong việc đang mở, Đã hoàn thành chưa tải → tra MỘT việc đã xong theo khoá (1 request, chỉ khi thiếu). */
-  const traXong = !!viec && !chon && !doiTrang && !!data && !data.scopeEmpty && !theId && !chiChamDiem && !(coMucDx && tt !== 'chua');
+  const canTra = !!viec && !chon && !doiTrang && !!data && !data.scopeEmpty && !theId && !chiChamDiem;
+  /* PR-04 (K3-03 · B5-03): khoá việc tay `mgmt:<id>` ngoài danh sách (người giao không phụ trách, chi nhánh khác, đã xong / xoá) → MỘT GET chi tiết (quyền máy chủ) thay vì tra Đã hoàn thành. */
+  const idMgmt = viec ? /^mgmt:(\d+)$/.exec(viec)?.[1] ?? null : null;
+  const traXong = canTra && !idMgmt && !(coMucDx && tt !== 'chua');
+  const traChiTiet = canTra && !!idMgmt && !(coMucDx && tt !== 'chua' && !taiDx.ds && !taiDx.loi);
+  const [loiTiet, setLoiTiet] = useState<{ khoa: string; chu: string; xoa: boolean } | null>(null);
+  useEffect(() => {
+    if (!traChiTiet || !idMgmt || !viec) return;
+    let huy = false;
+    api.get<{ id: number; title: string; due: string | null }>(`/mgmt-tasks/${idMgmt}`).then((d) => {
+      if (huy) return;
+      const w = viecCuaBuoc<WorkItem>({ loai: 'mgmt', id: d.id, ten: d.title, han: d.due }, { em: null, lop: { id: null, code: null } });
+      if (!w) return;
+      nhoBanXem(`/mgmt-tasks/${idMgmt}`, d);   // panel dùng lại bản này — không GET thứ hai
+      ngoai.current.set(w.key, w); setNgoaiLan((n) => n + 1);
+      if (!trongTabK(w, tab) && !params.get('loai')) setParam('nhom', tabCua(w));   // danh sách sang đúng nhóm của việc (như việc đã xong tìm thấy)
+    }, (e: any) => { if (!huy) setLoiTiet({ khoa: viec, chu: e?.message ?? '', xoa: e?.status === 404 }); });
+    return () => { huy = true; };
+  }, [traChiTiet, viec]);   // eslint-disable-line react-hooks/exhaustive-deps
   const timDx = useDaXong(traXong ? `/my-work/da-xong?khoa=${encodeURIComponent(viec!)}` : null);
   useEffect(() => {
     const x = viec && !timThay && !ngoai.current.has(viec) ? [...(taiDx.ds ?? []), ...(timDx.ds ?? [])].find((y) => y.key === viec) : undefined;
@@ -795,15 +813,17 @@ export function HoTroHocVienTab() {
       (e: any) => (e?.status === 403 ? setBlRieng({ loai: loaiK as LoaiBinhLuan, id }) : moViec(loaiK)));
   };
   /* A-5 (rà luồng 30/11): `viec=` trỏ tới việc đã xong / không còn → MỘT câu chung ở mọi tab (trước: mỗi tab một kiểu, có tab im lặng). */
-  const viecMat = !!viec && !chon && !doiTrang && !!data && !data.scopeEmpty && !theId && !(coMucDx && tt !== 'chua' && !taiDx.ds && !taiDx.loi) && !(traXong && !timDx.ds && !timDx.loi);   // XM SVX: đang tra việc đã xong — chưa báo
+  const viecMat = !!viec && !chon && !doiTrang && !!data && !data.scopeEmpty && !theId && !(coMucDx && tt !== 'chua' && !taiDx.ds && !taiDx.loi) && !(traXong && !timDx.ds && !timDx.loi) && !(traChiTiet && loiTiet?.khoa !== viec);   // XM SVX: đang tra việc đã xong — chưa báo · PR-04: đang đọc chi tiết việc tay — chưa báo
   /* N220: chỉ bình luận — chuông theo dõi (403 ở trên) hoặc chuông việc chính SOS mà không mở được việc. */
   const blSos = params.get('bl') ? /^sos_cha:(\d+)$/.exec(viec ?? '') : null;
   const riengBl = !!blRieng && `${blRieng.loai}:${blRieng.id}` === theoDoiUrl;
   const chiBl = riengBl ? blRieng : viecMat && blSos ? { loai: 'sos' as const, id: Number(blSos[1]) } : null;
   const boBlRieng = () => { setBlRieng(null); const x = new URLSearchParams(params); x.delete('theo-doi'); x.delete('bl'); x.set('nhom', 'theo-doi'); setParams(x, { replace: true }); };
+  const loiViec = loiTiet?.khoa === viec ? loiTiet : null;   // PR-04: 404 "đã xoá — xem ở Đã xoá" · 403 câu lý do quyền của máy chủ
   const baoViecMat = (<>
     <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-dashed px-4 py-3" style={{ borderColor: 'var(--line-strong)' }}>
-      <p className="m-0 text-[14px] text-dim">{riengBl ? t('Bạn được bình luận ở việc này, không mở được nội dung.') : chiBl ? t('Việc này đã xong, hoặc bạn chỉ được bình luận.') : t('Việc này đã xong hoặc không còn.')}</p>
+      <p className="m-0 text-[14px] text-dim">{riengBl ? t('Bạn được bình luận ở việc này, không mở được nội dung.') : chiBl ? t('Việc này đã xong, hoặc bạn chỉ được bình luận.')
+        : loiViec?.xoa ? <>{t('Việc đã xoá — xem ở')} <Link className="font-semibold underline" to="/hoc-vien/luu-tru?tab=xoa">{t('Đã xoá')}</Link>.</> : loiViec?.chu || t('Việc này đã xong hoặc không còn.')}</p>
       <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => boChuRoi(riengBl ? boBlRieng : dong)}>{t('Về danh sách')}</button>
     </div>
     {chiBl && <BinhLuanViec loai={chiBl.loai} id={chiBl.id} />}
