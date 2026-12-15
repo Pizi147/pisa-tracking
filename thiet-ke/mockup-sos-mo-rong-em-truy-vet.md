@@ -69,3 +69,16 @@ Vấn đề còn lại (P2–P3): khoảng trống bên phải khi một Case (P
 - **[XM-6] Kết quả PA chưa có:** hiện "Chưa có" (như "–" ở hồ sơ lớp) hay ẩn dòng? Mockup hiện; Case chưa có PA thì ẩn.
 - **[XM-7] PR-18 (Đang SOS xếp theo lớp)** sẽ thêm hàng lớp trên các em; vùng mở rộng không đổi, chỉ thụt theo hàng em.
 - **[XM-8] Lớp thường không có Overall:** cột Overall / kỳ vọng ghi "—"; chip SOS lớp thường lấy mức từ `ChipSos thuong` (mockup vẽ viền vàng, không số mức).
+
+## Chốt (chủ SP duyệt 17/12 đêm — "ok duyệt, nhớ là xếp HV theo thứ tự lớp đấy nhé")
+
+| XM | Chốt |
+|---|---|
+| XM-1 | Theo luật NH4 / V22: chữ "hạn 10/12/26" tô đỏ, KHÔNG chữ "quá hạn" (hàng đã có nhãn "Quá hạn"; `sr-only` vẫn đọc "quá hạn"). Code sửa so với mockup. |
+| XM-2 | Thêm `ownerName` vào `CaseTomTat` trong cùng câu ở `hocVienSos.ts`, không thêm request. |
+| XM-3 | Dùng lại luật `caseKn` của hồ sơ lớp (một hàm), không viết luật mới. |
+| XM-4 | Thẻ "Chung" cuối hàng như `MoRongThuong`. |
+| XM-5 | "Đầu vào → MT1" khi < 3 lượt, khớp hồ sơ lớp (một khái niệm một kiểu). Code sửa so với mockup. |
+| XM-6 | Theo mockup: có PA chưa kết quả → "Chưa có"; Case chưa có PA → ẩn dòng. |
+| XM-7 | **Chủ SP 17/12: HV xếp theo thứ tự lớp** (hàng lớp như PR-18 #2998 đã làm); vùng mở rộng thụt theo hàng em, không đổi thứ tự. |
+| XM-8 | Theo mockup: lớp thường Overall / kỳ vọng "—", chip SOS từ `ChipSos thuong`. |
