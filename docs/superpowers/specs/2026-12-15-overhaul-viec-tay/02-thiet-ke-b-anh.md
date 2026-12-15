@@ -1,6 +1,6 @@
 # Overhaul việc tay — phần B: dán ảnh + định dạng chữ (bản thiết kế ngắn)
 
-**Trạng thái:** chủ SP chọn "hàng ảnh dưới ô" (15/12 tối); bản này chờ chủ SP duyệt. Phần A: `01-thiet-ke.md` (luật N226).
+**Trạng thái:** chủ SP chọn "hàng ảnh dưới ô" (15/12 tối); chủ SP DUYỆT 17/12 khuya (plan.md N244). Phần A: `01-thiet-ke.md` (luật N226).
 
 ## Ý định
 

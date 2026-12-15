@@ -1,6 +1,6 @@
 # N225 — Đổi người chấm bài đã thi (bản thiết kế ngắn)
 
-**Trạng thái:** chủ SP chọn cách 1 (15/12 tối); bản này chờ chủ SP duyệt. Lời gốc: `plan.md` ("ĐỔI NGƯỜI CHẤM BÀI ĐÃ THI").
+**Trạng thái:** chủ SP chọn cách 1 (15/12 tối); chủ SP DUYỆT 17/12 khuya (plan.md N244). Lời gốc: `plan.md` ("ĐỔI NGƯỜI CHẤM BÀI ĐÃ THI").
 
 ## Ý định
 
