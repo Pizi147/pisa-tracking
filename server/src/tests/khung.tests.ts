@@ -11,6 +11,18 @@ export async function runKhungTests(t: YThucTestKit) {
   const d = await import('../../../shared/domain/index.ts');
   console.log('\nPR-O · Khung 4 khu vực');
 
+  check('PR-14 · fmtDateGioVn: giờ VN, dd/mm/yy HH:mm — 18:30Z ngày 14 = 01:30 ngày 15 (không lệch một ngày)', () => {
+    const eq = (got: string, want: string, m: string) => assert(got === want, `${m}: "${got}" ≠ "${want}"`);
+    eq(d.fmtDateGioVn('2026-12-14T18:30:00Z'), '15/12/26 01:30', 'ngày + giờ');
+    eq(d.ngayNgan('2026-12-14T18:30:00Z'), '15/12/26', 'ngày');
+    eq(d.gioVnHm('2026-12-14T18:30:00Z'), '01:30', 'giờ');
+    eq(d.fmtDateGioVn('2026-12-14T16:59:00.000Z'), '14/12/26 23:59', 'sát mốc 17:00Z');
+    eq(d.fmtDateGioVn('2026-12-14'), '14/12/26', 'chỉ ngày: không đổi ngày, không giờ');
+    eq(d.fmtDateGioVn('2026-12-14 18:30:00'), '15/12/26 01:30', 'dạng SQL không Z coi là UTC');
+    eq(d.fmtDateGioVn(null), '—', 'trống');
+    eq(d.gioVnHm('abc'), '', 'chuỗi lạ');
+  });
+
   check('NHẸ HƠN · ngày LUÔN dd/mm/yyyy (cùng năm cũng có năm), không bao giờ ISO', () => {
     const eq = (got: string, want: string, m: string) => assert(got === want, `${m}: "${got}" ≠ "${want}"`);
     eq(d.ngay('2026-11-21', '2026-11-22'), '21/11/2026', 'Cùng năm vẫn có năm (luật hạn chủ SP 22/11)');

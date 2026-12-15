@@ -10,7 +10,7 @@ import { Bang, type CotBang } from '../../ui/Bang.tsx';
 import { ConfirmDialog, HopBoChu } from '../../ui/Drawer.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { useToast } from '../../ui/Toast.tsx';
-import { maTuan, ngay, type KhoangNgay, type LoiTruong } from '@shared/domain/index.ts';
+import { gioVnHm, maTuan, ngay, type KhoangNgay, type LoiTruong } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import {
   KET_LUAN, NHAN_KET_LUAN, NX_TOI_THIEU, TIEU_CHI, nhanKyNang, nhanNoiDay, nhanSdt,
@@ -92,7 +92,7 @@ export function PanelTutor({ id, tieuChi, xemChuY, khoang, dsChiNhanh, chiNhanhD
       /* Gõ tiếp vào nhận xét vừa TẠO → giữ chữ, lần Lưu sau sửa đúng nhận xét đó (không tạo bản trùng). Đã chuyển sang sửa nhận xét khác → để nguyên. */
       else if (f.dangSua === gui0.dangSua && !gui0.dangSua && moi?.id) setDangSua(moi.id);
       invalidate('/tutors');
-      setDaLuu(new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }));
+      setDaLuu(gioVnHm(new Date().toISOString()));
     } catch (e) {
       /* Lỗi lưu: GIỮ chữ đang gõ, báo dưới form. */
       setLoiChung(e instanceof ApiError ? e.message : t('Không lưu được — thử lại.'));

@@ -411,6 +411,7 @@ Tốc độ + compute: không đường mới.
 - [ ] Thêm tutor xong thấy người mới; bảng Kết quả không cuộn ngang (Nội dung xuống dòng phụ).
 - [ ] (Nếu duyệt) tên gõ tay trùng y hệt người có sẵn → tự nối.
 - [ ] Panel Tạo vừa mở không báo "Huỷ thay đổi"; dòng lỗi báo mọi lỗi một lần; toast đổi vai ghi tên chi nhánh; mục hệ thống xoá ghi "Hệ thống" nhất quán; hộp Xoá tài khoản bỏ chữ kỹ thuật + lưu ý tĩnh.
+- [ ] **Chủ SP 17/12: "phần xoá cũng có thêm lọc nhé"** → Quản trị › Đã xoá (hiện 95 mục, không lọc gì) có hàng lọc như các trang khác: ô tìm (tên mục, người xoá) + `BoLocDoan` Loại (Tất cả · Case · Vi phạm · Học viên · Việc … chỉ loại có mục, kèm số) + Chi nhánh khi người xem có > 1 chi nhánh. Lọc trên danh sách đã tải, không request mới. Rỗng sau lọc → câu "Không có mục khớp". Lưu trữ › Đã xoá đã lọc theo ô tìm + dải chi nhánh của trang — giữ. **Tách PR nhỏ riêng (PR-23a), làm trước PR-23.**
 
 ---
 

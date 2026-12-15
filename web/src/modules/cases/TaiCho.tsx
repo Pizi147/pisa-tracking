@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { api } from '../../lib/api.ts';
 import { useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
-import { TRAN_CHU_DAI } from '@shared/domain/index.ts';
+import { TRAN_CHU_DAI, gioVnHm } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /**
@@ -15,7 +15,7 @@ const IC_BUT = <svg className="ic-sd" viewBox="0 0 16 16" aria-hidden><path d="M
 const IC_MUI = <svg className="ic-sd" viewBox="0 0 16 16" aria-hidden><path d="M4 6l4 4 4-4" /></svg>;
 
 /** Giờ:phút của lần lưu ("14:02") — chân panel và dòng dưới ô cùng chữ. */
-export const gioLuu = () => new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+export const gioLuu = () => gioVnHm(new Date().toISOString());
 
 /**
  * Trạng thái lưu tại chỗ của panel Case — ô tự lưu báo lên để chân panel nói "Đang lưu… / ✓ Đã lưu 14:02 / ⚠ Chưa lưu được" (mockup `pn-chan .trai`).
