@@ -156,6 +156,8 @@ export type YThucHocVien = {
   deXuat: { id: number; nhan: string; status: 'cho_duyet' | 'da_duyet'; han: string | null; quaHan: boolean } | null;
   /** N184: lần xử lý đang đi — có thì "Xử lý vi phạm" mở lần này, vi phạm mới gộp vào (không tạo lần mới). Máy chủ cũ không trả → undefined. */
   lanDangDi?: { id: number; nhan: string; status: 'cho_duyet' | 'da_duyet' } | null;
+  /** PTA rà #3047 (K8): em ở Lưu trữ — dòng trạng thái việc đã đóng. Máy chủ cũ không trả → undefined. */
+  luuTru?: { luc: string; ketThuc: boolean } | null;
   daBaoQl: boolean;
   /** UI-3: GVCN lớp em đang học — "Người xử lý" cho người chỉ xem. */
   gvcn: string | null;
