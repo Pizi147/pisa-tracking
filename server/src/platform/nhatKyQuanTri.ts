@@ -7,7 +7,7 @@
  */
 import { db } from '../db.ts';
 import { can, type Principal } from '../permissions.ts';
-import { PERMISSIONS, laMaHanNhatKy, nhanTruongHan } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, PERMISSION_LABEL, laMaHanNhatKy, nhanTruongHan, roleLabel, tenMon } from '../../../shared/domain/index.ts';
 import { badRequest, forbidden } from '../util.ts';
 import { xemDuocBangQuyDoi } from './bangQuyDoi.ts';
 
@@ -32,7 +32,49 @@ const TEN_TRUONG: Record<string, string> = {
   name: 'Tên', fullName: 'Họ tên', email: 'Email', phone: 'Số điện thoại', title: 'Chức danh', diaChi: 'Địa chỉ', soDienThoai: 'Số điện thoại',
   status: 'Trạng thái', weeks: 'Số tuần', scoringMode: 'Cách chấm', nguongDat: 'Đạt từ', lapMoiTuan: 'Checkpoint mỗi', lichMt: 'Lịch MT', roles: 'Vai trò', skills: 'Kỹ năng',
   granted: 'Có quyền', permission: 'Quyền', bat: 'Mở', scoring: 'Cách chấm', trangThai: 'Trạng thái', soNguoiAnhHuong: 'Số tài khoản ảnh hưởng',
+  /* K8-03 (rà 16/12): khoá còn lộ thô trên Nhật ký chung. */
+  them: 'Cấp thêm', bot: 'Gỡ', quyenRieng: 'Quyền cấp riêng', lyDo: 'Lý do', mon: 'Môn', vai: 'Vai trò', chuyen: 'Việc đã chuyển', chuyenMoi: 'Việc đã chuyển',
+  traLai: 'Việc trả lại', giu: 'Việc giữ người mới', lopDangChay: 'Lớp đang học', luotDoi: 'Bài Test đổi môn', luotGiu: 'Bài giữ bộ môn cũ', lopChonLaiGv: 'Lớp cần chọn lại GV',
 };
+/**
+ * K8-03: chỉ hiện trường có tên cho người đọc — khoá trong `TEN_TRUONG`, khoá hạn mặc định, hoặc khoá đã là chữ (có dấu cách / dấu tiếng Việt, vd "L 10",
+ * "Thay đổi"). Khoá máy (`note`, `truoc`, `roleIds`, `nhatKyId`, `_nguon`…) không hiện — `note` đã được `chuanHoa` đổi sang trường thật.
+ */
+const hienDuoc = (k: string) => !!TEN_TRUONG[k] || /[\s\u00C0-\u1EF9]/.test(k) || (k.includes('.') && laMaHanNhatKy(k.split('.')[0]));
+const quyenDoc = (x: string) => { const [k, cn] = x.split('@'); return `${PERMISSION_LABEL[k] ?? k}${cn ? ` · ${cn === '*' ? 'toàn hệ thống' : cn}` : ''}`; };
+/** "scheduler:MB/UB · teacher:toàn hệ thống" (ô `note` của lần đổi vai) → danh sách vai như `before.roles`. */
+const vaiTuNote = (n: string) => (n === 'gỡ hết vai' ? [] : n.split(' · ').map((x) => { const [role, cn = ''] = x.split(':'); return { role, branches: cn === 'toàn hệ thống' ? [] : cn.split('/').filter(Boolean) }; }));
+/**
+ * K8-03: giá trị mảng / đối tượng → chữ đọc được (không JSON): vai · chi nhánh, quyền · chi nhánh, kỹ năng, môn, số việc đã chuyển. Mảng rỗng = trống.
+ */
+function chuDoc(k: string, v: unknown): string | null {
+  if (v === null || v === undefined || v === '') return null;
+  if (Array.isArray(v)) {
+    if (!v.length) return null;
+    if (k === 'roles') return v.map((r: any) => `${roleLabel(r.role)} · ${r.branches?.length ? r.branches.join(', ') : 'toàn hệ thống'}`).join('; ');
+    if (k === 'them' || k === 'bot' || k === 'quyenRieng') return v.map((x) => quyenDoc(String(x))).join('; ');
+    if (k === 'skills' || k === 'mon') return v.map((x) => tenMon(null, String(x))).join(', ');
+    return v.map((x) => (typeof x === 'object' ? JSON.stringify(x) : String(x))).join(', ');
+  }
+  if (k === 'lichMt' && typeof v === 'string' && /^\[[\d,\s]*\]$/.test(v)) { const ds = JSON.parse(v) as number[]; return ds.length ? `tuần ${ds.join(', ')}` : null; }
+  if ((k === 'chuyen' || k === 'chuyenMoi') && typeof v === 'object') {
+    const c = v as Record<string, number>;
+    const ds = [c.soCase && `${c.soCase} Case`, c.soPa && `${c.soPa} PA`, c.soTinHieu && `${c.soTinHieu} Case chờ xác nhận nguyên nhân`, c.soXuLy && `${c.soXuLy} lần xử lý`].filter(Boolean);
+    return ds.length ? ds.join(' · ') : null;
+  }
+  return typeof v === 'object' ? JSON.stringify(v) : String(v);
+}
+/** Lần đổi vai / kỹ năng ghi phần SAU vào `note` — đưa về cùng khoá với phần TRƯỚC để thành một dòng "Vai trò: cũ → mới". */
+function chuanHoa(action: string, sau: Record<string, unknown>): Record<string, unknown> {
+  const n = typeof sau.note === 'string' ? sau.note : null;
+  if (n === null) return sau;
+  if ((action === 'user_roles_set' || action === 'user_created') && !('roles' in sau)) return { ...sau, roles: vaiTuNote(n) };
+  if (action === 'user_approved') { const m = /^Vai (\S+) · (.*)$/.exec(n); if (m) return { ...sau, roles: [{ role: m[1], branches: m[2].split(', ').filter(Boolean) }] }; }
+  if (action === 'user_skills_set' && !('skills' in sau)) return { ...sau, skills: n === 'bỏ hết kỹ năng' ? [] : n.split(', ') };
+  if (action === 'user_declined' && !('lyDo' in sau)) return { ...sau, lyDo: n };
+  if (action === 'user_permissions_set' && !('them' in sau)) return { ...sau, quyenRieng: n === 'gỡ hết quyền riêng' ? [] : n.split(' · ').map((x) => x.replace(' (toàn hệ thống)', '@*')) };
+  return sau;
+}
 /**
  * GD-17 (PTA rà #1675): GIÁ TRỊ cho người đọc — cùng chữ với ô ở trang (một tên một khái niệm): Đạt từ 0.65 → "65 %"; trạng thái chương trình
  * active / inactive → "Còn dùng: Có / Không"; Mở sửa lịch Test true / false → "Có / Không"; cách chấm ratio / band → "Đúng / tổng" / "Band IELTS"; số tuần → "n tuần".
@@ -48,7 +90,6 @@ export function giaTriDoc(k: string, v: string | null, entity: string): string |
   if (k === 'weeks' || k === 'lapMoiTuan') return /^\d+$/.test(v) ? `${v} tuần` : v;
   return v;
 }
-const chu = (v: unknown): string | null => (v === null || v === undefined || v === '' ? null : typeof v === 'object' ? JSON.stringify(v) : String(v));
 /** Quyền vai ghi before = 'có' / 'không' (chuỗi) — đặt cùng khoá với `after.trangThai` để so được. */
 const docJson = (s: string | null): Record<string, unknown> => { try { const v = s ? JSON.parse(s) : {}; return v && typeof v === 'object' && !Array.isArray(v) ? v : { trangThai: v }; } catch { return {}; } };
 
@@ -78,9 +119,9 @@ export function nhatKyQuanTri(p: Principal, q: { muc?: string | null; nguoi?: nu
        FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id WHERE ${where.join(' AND ')} ORDER BY a.id DESC LIMIT ${gioiHan ?? TRANG + 1}`,
   ).all(...ts) as any[];
   const dong: DongNhatKy[] = rows.slice(0, TRANG).map((r) => {
-    const truoc = docJson(r.before_json); const sau = docJson(r.after_json);
-    const truong = [...new Set([...Object.keys(truoc), ...Object.keys(sau)])].filter((k) => !k.startsWith('_') && chu(truoc[k]) !== chu(sau[k]))
-      .map((k) => ({ ten: tenTruongCua(k, r.entity_type), cu: giaTriDoc(k, chu(truoc[k]), r.entity_type), moi: giaTriDoc(k, chu(sau[k]), r.entity_type) }));
+    const truoc = docJson(r.before_json); const sau = chuanHoa(r.action, docJson(r.after_json));
+    const truong = [...new Set([...Object.keys(truoc), ...Object.keys(sau)])].filter((k) => hienDuoc(k) && chuDoc(k, truoc[k]) !== chuDoc(k, sau[k]))
+      .map((k) => ({ ten: tenTruongCua(k, r.entity_type), cu: giaTriDoc(k, chuDoc(k, truoc[k]), r.entity_type), moi: giaTriDoc(k, chuDoc(k, sau[k]), r.entity_type) }));
     /* Hạn mặc định: tên việc đã nằm trong "Sửa hạn mặc định" — bỏ "· Hạn mặc định" lặp. */
     const doiTuong = r.entity_type.startsWith('cau_hinh.') ? null : r.entity_label ?? null;   // tên mục đã nằm trong việc ("Sửa hạn mặc định")
     return { id: r.id, luc: r.created_at, nguoi: r.ten ?? 'Hệ thống', muc: mucCua.get(r.entity_type)!, viec: r.action, doiTuong, truong };
