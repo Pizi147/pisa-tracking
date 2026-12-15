@@ -1,7 +1,7 @@
 # PR-20b · Công việc: panel — khớp / khác
 
 Không đổi bố cục trang; sửa trạng thái, số, tên và thứ tự khối trong panel việc theo luật đã chốt. Không cần mockup (kế hoạch PR).
-Thêm theo lời chủ SP 17/12 (nhắn thẳng vào session): thứ tự khối panel, và tuyến Chuyển lớp (Bàn giao một bước có việc con, BPXL cùng người một bước).
+Thêm theo lời chủ SP 17/12 (nhắn thẳng vào session; Bàn giao ghi plan.md N240): thứ tự khối panel, và tuyến Chuyển lớp (Bàn giao một bước có việc con, BPXL cùng người một bước).
 Ảnh trước / sau ở scratchpad, không commit:
 - `truoc-*` / `sau-*`: xnpa, xemnx, sos917, sos2232, bgm29, bgm4, kqpa, khaibac, meeting, ytth ở 1440 / 1280 / 375
 - `sau-tvv63`, `sau-head35`, `sau-qt1`, `sau-bpxl88` (1440) · `bgn-1440`, `bgn-375` (tuyến Chuyển lớp) · `k221-sau-bam2`, `v1-ytth198`, `v1-meeting`
@@ -67,7 +67,7 @@ Còn lại không đường mới; Chuyển lớp, tên, thứ tự khối khôn
 
 ## [XM]
 
-- **[XM] BPXL một việc cho nhiều lớp đích** (chủ SP 17/12 "cho 1 task con thôi"): PR này chỉ gộp ở Tuyến. Ở Công việc vẫn mỗi lớp đích một việc (`viec_nhan_tin`), bấm bước gộp mở việc lớp đầu. Gộp thật cần đổi cách sinh việc / gộp dòng + Hoàn thành gộp: PR riêng (đã báo PTA).
+- **[XM] BPXL một việc cho nhiều lớp đích** (chủ SP 17/12 "cho 1 task con thôi"): PR này chỉ gộp ở Tuyến. Ở Công việc vẫn mỗi lớp đích một việc (`viec_nhan_tin`), bấm bước gộp mở việc lớp đầu. Gộp thật cần đổi cách sinh việc / gộp dòng + Hoàn thành gộp → PR-28 (plan.md N240).
 - **Vị trí khối Tuyến ở panel khác** (chủ SP 17/12 thứ tự khối): SOS việc chính vẫn để Kết quả / ghi chú trước Tuyến. Chưa rà mọi panel: PR riêng.
 - **Hạn ở đầu panel đổi khi mở lại việc chính** (mở việc con rồi "‹ Quay lại việc chính"): chưa tìm gốc.
 - **Bấm Hoàn thành:** đầu panel chưa hiện dòng "Hoàn thành {ngày}" cho tới khi tải lại (hạn đã thôi tô).
