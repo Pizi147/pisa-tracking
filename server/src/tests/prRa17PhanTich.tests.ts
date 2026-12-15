@@ -13,6 +13,7 @@ export async function runPrRa17PhanTichTests(t: any) {
   const { demoToday } = await import('../demoConfig.ts');
   const homNay = demoToday();
   const cnMod: any = await import('../phanTich/chiNhanh.ts');
+  const metricsMod: any = await import('../worklist/metrics.ts');
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { return fn(); } finally { conn.exec('ROLLBACK'); } };
   /* Dòng chèn tay ở chi nhánh giả: đọc như GET có mốc sổ vừa ghi (không `lamMoiViec` ghi đè) — như prBangVanHanh. */
   const docSoDangCo = <T>(cn: number, fn: () => T): T => {
@@ -65,4 +66,12 @@ export async function runPrRa17PhanTichTests(t: any) {
       assert(!['kieu', 'tu', 'den', 'cn'].some((k) => x.includes(k)), `${g}: không xoá khoảng / chi nhánh`);
     }
   });
+
+  check('K7-12 · panel HV đã kết thúc học (không còn ghi danh active): cột Lớp = lớp cuối, không "—"', () => thu(() => {
+    const mt = metricsMod;
+    const r = conn.prepare(`SELECT e.student_id AS em, c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.status = 'active' ORDER BY e.id LIMIT 1`).get() as any;
+    conn.prepare(`UPDATE enrollments SET status = 'completed' WHERE student_id = ?`).run(r.em);
+    const dong = mt.rowsFor('hoc-vien', [r.em])[0];
+    assert(dong.sub.includes(r.code), `sub = "${dong.sub}" (mong có ${r.code})`);
+  }));
 }
