@@ -10346,6 +10346,9 @@ await runPrN226Tests({ check, assert, conn, TODAY, P, addDays } as any);
 /* PR-03 (rà toàn web 16/12): việc tay — đề nghị hạn trọn vòng (người giao duyệt / Hoàn tác, sửa tay đóng thẻ), Dừng việc của người giao, Đã xoá. */
 const { runPrRa03Tests } = bocTep('prRa03', await import('./prRa03.tests.ts'));
 await runPrRa03Tests({ check, assert, conn, TODAY, P, addDays } as any);
+/* PR-04 (rà toàn web 16/12): link `?viec=` ngoài danh sách — người giao / GĐCN / đã xong / đã xoá / không quyền không bị báo nhầm "đã xong". */
+const { runPrRa04Tests } = bocTep('prRa04', await import('./prRa04.tests.ts'));
+await runPrRa04Tests({ check, assert, conn, TODAY, P, addDays } as any);
 /* N222-K (chủ SP 14/12, docs/pta/cau-hoi-logic.md): bất biến trên mọi loại việc × mọi người — D1 · B2/B3 · C3/H1 · A4 · E4 · link tin. */
 const { runPrN222BatBienTests } = bocTep('prN222BatBien', await import('./prN222BatBien.tests.ts'));
 await runPrN222BatBienTests({ check, checkAsync, assert, conn, P, TODAY } as any);
