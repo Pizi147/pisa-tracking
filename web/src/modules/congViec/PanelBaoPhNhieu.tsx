@@ -18,6 +18,7 @@ import { nguonEm } from './lamTaiCho.ts';
 import { DauEmBaoPh, chiXemAi, ThanEmBaoPh, useEmBaoPh, type EmLo } from './KhoiEmBaoPh.tsx';
 
 import { BinhLuanViec } from './BinhLuanViec.tsx';
+import { TuyenViecChinh, laBuocCua, useKhungCua } from './MucViecCon.tsx';
 type Con = NonNullable<WorkItem['con']>[number];
 /** Chữ nguồn của lô (dòng việc) → tiêu đề nói rõ việc (mockup v35: "Gọi PH báo kết quả Progress · 3 HV"). */
 const nguonCua = (it: WorkItem) => (it.con?.[0]?.contextLabel ?? it.contextLabel ?? '').split(' · ').map((x) => dich(x));
@@ -26,6 +27,7 @@ const nguonCua = (it: WorkItem) => (it.con?.[0]?.contextLabel ?? it.contextLabel
  * N171 (mockup v35 `bao-ph-lo`, chủ SP 08/12): TRAO ĐỔI VỚI PH THEO LÔ — tiêu đề nói việc; Phụ trách · Hạn · Theo dõi MỘT lần cho lô (đổi = mọi HV chưa xong, [XM-1]);
  * mỗi HV một dòng gọn (dấu ○ / nháp / ✓ bấm được · tên · kết quả ngắn) — bấm dòng mở Mô tả + ô Kết quả của RIÊNG HV + Xong; Xong → HV chưa xong kế tiếp tự mở.
  * HV xong ở lại với ✓ (danh sách id giữ từ lúc mở). "Tuyến ›" (chân dòng em, N243) mở việc lẻ của HV (‹ về lô, đúng HV).
+ * PR-28 (mockup v41 A4): lô có tuyến lô (khung việc chính — Chuyển lớp) → MỘT khối Tuyến sau bảng HV (bước của lô = "Việc này"), bỏ "Tuyến ›" từng dòng.
  */
 export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: () => void; onDaLam: () => void; onTiep: (() => void) | null }) {
   const [ds] = useState<Con[]>(() => (it.con ?? []).filter((c) => c.viecId));
@@ -44,6 +46,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
   /* Đầu lô: khối giao việc của HV chưa xong có hạn sớm nhất (cả lô xong → HV đầu, chỉ đọc). */
   const dai = [...conMo].sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9'))[0] ?? ds[0];
   const gv = useGiaoViec('bao_ph', dai?.viecId);
+  const khung = useKhungCua(gv.g as KhoiGv | null);   // PR-28: tuyến lô (Chuyển lớp) — một GET `/tuyen` khi có khung
   const hn = useNgayNghiepVu().homNay ?? '';
   const hanKhac = conMo.filter((c) => c !== dai && c.due !== dai?.due).length;
   /* [XM-1]: đổi ở đầu lô → HV đại diện qua đường chung, rồi mọi HV chưa xong khác (so-và-đổi bằng giá trị của TỪNG HV); lỗi một phần thì báo số HV chưa đổi. */
@@ -115,9 +118,10 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
           <DauMuc chu={t('Học viên')} so={ds.length} />
           <ul className="lo-ds" aria-label={t('Học viên trong lô')}>
             {ds.map((c) => lo[c.viecId!] && <DongEm key={c.viecId} c={c} em={lo[c.viecId!]} mo={moThat === c.viecId} tuanChinh={tuanChinh} tuCu={laChuyenLop && !motLop('lopCu')} nguon={laChuyenLop ? t('Chuyển lớp') : nguon[0] ?? ''} goiY={goiY}
-              onMo={(m) => setMo(m ? c.viecId! : null)} onDoi={sauDoi(c.viecId!)} onLe={() => setLe(c)} />)}
+              onMo={(m) => setMo(m ? c.viecId! : null)} onDoi={sauDoi(c.viecId!)} onLe={khung ? undefined : () => setLe(c)} />)}
           </ul>
         </div>}
+        {gv.g && khung && <TuyenViecChinh cha={khung} dang={laBuocCua(gv.g)} />}
         {/* PTA chốt 09/12 (XM ⋯ mockup p1): không ⋯ một mục — Nhật ký gập cuối lô, cùng kiểu panel lẻ (đổi người / hạn / theo dõi của lô). */}
         <BinhLuanViec loai="bao_ph" id={gv.g?.id} />
         <LichSuGap menu muc so={gv.g?.lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
@@ -145,7 +149,7 @@ function lyDoEm(em: Pick<EmLo, 'moTa'>, c: { contextLabel?: string | null }): { 
 /** Một HV của lô: dấu (nút) · dòng bấm mở / gập · thân (Mô tả + Kết quả + Xong). Hook trạng thái nằm ở dòng — gập lại không mất chữ đang gõ. */
 function DongEm({ c, em, mo, tuanChinh, tuCu, nguon, goiY, onMo, onDoi, onLe }: {
   c: Con; em: EmLo; mo: boolean; tuanChinh: string | null; tuCu: boolean; nguon: string; goiY: string;
-  onMo: (mo: boolean) => void; onDoi: (doi: boolean, xong?: boolean, ngay?: string | null) => void; onLe: () => void;
+  onMo: (mo: boolean) => void; onDoi: (doi: boolean, xong?: boolean, ngay?: string | null) => void; /** PR-28: lô có khối Tuyến lô → không truyền (không "Tuyến ›" từng dòng). */ onLe?: () => void;
 }) {
   /* N223 (mockup ⑥c): em nhiều nội dung — thẻ + ô tích như panel một em; em một nội dung không nguồn TVV — một thẻ (mô tả của nó), không ô tích. */
   const nds = em.trangThai === 'mo' ? em.noiDung ?? [] : [];
@@ -178,7 +182,7 @@ function DongEm({ c, em, mo, tuanChinh, tuCu, nguon, goiY, onMo, onDoi, onLe }: 
         </button>
       </div>
       {mo && <ThanEmBaoPh e={e} em={em} ten={c.studentName} nguon={nguon} viecId={c.viecId!} goiY={goiY} oRef={o} onLe={onLe} onDaBo={() => onDoi(true)}
-        noiDung={nds.length ? <KhoiNoiDung trongLo ds={nds} khongTich={khongTich} tich={nhieu && em.coThe && !e.xong} daBao={null} onTuyen={onLe}
+        noiDung={nds.length ? <KhoiNoiDung trongLo ds={nds} khongTich={khongTich} tich={nhieu && em.coThe && !e.xong} daBao={null} onTuyen={() => onLe?.()}
           onTich={(id, co) => setKhongTich((s0) => { const n = new Set(s0); if (co) n.delete(id); else n.add(id); return n; })} /> : undefined} />}
     </li>
   );

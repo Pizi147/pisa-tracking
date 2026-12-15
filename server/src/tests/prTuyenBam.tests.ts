@@ -245,4 +245,11 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
     assert(/case 'xem_viec': return true;/.test(nguon('congViec/lamTaiCho.ts')), 'lamTaiCho thiếu xem_viec → bấm bước chỉ xem đóng panel');
     assert(/it\.group !== 'xem_viec'\) next\.set\('nhom'/.test(nguon('congViec/HoTroHocVienTab.tsx')), 'mở việc chỉ xem đổi tab danh sách');
   });
+  /* RC02 (PR-28): tuyến LÔ Chuyển lớp không mang em (`em` null) — bước "TVV trao đổi với PH" dựng dòng `bao-ph:{id}` không HV; lamTaiCho đòi HV thì đi `href` rỗng → panel đóng. */
+  check('TB-11 · RC02: bước Trao đổi với PH của tuyến lô (em null) mở tại chỗ, không đóng panel', () => {
+    const w = viecCuaBuoc<any>({ loai: 'bao_ph', id: 548, ten: 'TVV trao đổi với PH' }, { em: null, lop: { id: null, code: null } });
+    assert(w.key === 'bao-ph:548' && w.group === 'bao_ph_yt' && w.viecId === 548 && w.studentId === null, `dòng dựng: ${JSON.stringify(w)}`);
+    assert(/case 'bao_ph_yt': return !!it\.viecId && \(it\.studentId !== null \|\| it\.key\.startsWith\('bao-ph:'\)\);/.test(nguon('congViec/lamTaiCho.ts')),
+      'lamTaiCho bao_ph_yt đòi HV → bước tuyến lô đóng panel');
+  });
 }

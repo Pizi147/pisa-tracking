@@ -1,0 +1,74 @@
+# PR-28 · Tuyến Chuyển lớp + panel việc trong tuyến (mockup v41) — khớp / khác
+
+Nguồn: `thiet-ke/v41/` (chủ SP duyệt #3034, N247 ①–⑨), N240, N245, rà UX `01-loi.md` RC01 · RC02 · RC06.
+Ảnh trước / sau (KHÔNG commit, luật 08/12) ở scratchpad session: `anh-truoc/`, `anh-sau/` — bpxl-nt18, gvcn-bg33, gvbm-bgm33, tvv-lo, head-khung14,
+head-bg33, gvcn-rc02 (1440 + `-dai`), 375: bpxl-nt18, gvcn-bg33, gvbm-bgm33, tvv-lo. Thử trên BẢN CHÉP `mig.sqlite` đã migrate bằng code nhánh này.
+
+## Máy chủ (commit 4472cfb90)
+
+| Mã | Sửa | Kiểm |
+|---|---|---|
+| N240 / v41 ⑤ | Một lô sang hai lớp đích cùng BPXL → MỘT việc Nhận thông tin (dòng + panel ghi các lớp đích). Gộp chỉ trong cùng một lượt ghi, chỉ khi trùng người. Việc cũ không gộp lại ở migrate (`prN240` chỉ thêm cột) | LPB-20 |
+| RC01 | Panel Nhận thông tin dùng tuyến LÔ (`khungChinh`), không gửi thêm tuyến từng em | LPB-20; route `/giao-viec/nhan_tin/:id` chỉ gửi `tuyen` khi Đổi GV hoặc không có khung |
+| A17 | Tuyến một em có "GVCN bàn giao" (x/y) + con "GVCN bàn giao chung" + "Bàn giao môn" của em, như tuyến lô; chỉ tính ở tuyến mở đơn (danh sách nhiều tuyến không thêm câu) | LPB-22 |
+| A3 | Việc TVV mở lại (khôi phục lệnh) khi hạn gốc đã qua → hạn = max(hạn gốc, Chủ nhật từ hôm nay), không đỏ ngay | LPB-21 |
+
+## Web
+
+| Mã | Sửa | Kiểm (ảnh) |
+|---|---|---|
+| RC06 / v41 "Việc này" | `KhoiTuyen`: bước của việc đang mở = viền trái + nền nhấn + vòng-trong-vòng + chip **Việc này** + tên đậm không link + `aria-current="step"`; bước khác đang làm = vòng viền + chấm, chữ thường "Đang làm". Bỏ "Đang ở bước này" ở mọi bước. Bước con chỉ bung khi việc đang mở thuộc nhánh đó | bpxl-nt18 (chip ở BPXL), gvcn-bg33 (chip ở GVCN bàn giao), gvcn-rc02 (chip ở bước đang xem) |
+| RC01 / v41 A5 | Panel Nhận thông tin: bỏ chuỗi chấm + cột Tuyến + tuyến thứ hai; meta "Chuyển lớp · từ {lớp} · n HV · vào W…"; bảng Học viên · Vào tuần · Lịch đã xếp (đi theo HV xanh, ở lại vàng + chữ, huỷ đỏ); nhiều lớp đích → nhóm theo lớp đích; MỘT khối tuyến lô cuối panel | bpxl-nt18 1440 / 375 |
+| v41 ① | Phần cần làm (bảng em) đặt TRƯỚC tuyến / việc con | bpxl-nt18 |
+| v41 ② | Nút "○ Đang làm" → "○ Hoàn thành" viền + chữ xanh (chỉ chữ + viền, cùng chỗ, bấm lại = tắt); nhãn tĩnh không quyền "Hoàn thành" / "Chưa hoàn thành" | bpxl-nt18, head-khung14 |
+| v41 A4 / N243 | Lô Trao đổi với PH có tuyến lô (Chuyển lớp) → MỘT khối Tuyến sau bảng HV, bỏ "Tuyến ›" từng dòng. Lô không khung giữ "Tuyến ›" (N243 ②) | tvv-lo 1440 / 375 |
+| RC02 / v41 A7 | Bấm bước "TVV trao đổi với PH" trong tuyến lô (Bàn giao GVCN) không còn đóng panel: dòng dựng từ bước (`bao-ph:{id}`, không HV) được mở tại chỗ (`lamTaiCho`), panel tự đọc HV của việc; GVCN thấy chỉ xem ("Chỉ xem · … làm"), bước đang xem = Việc này | gvcn-rc02 |
+| v41 ③ | GVBM "‹ Quay lại việc chính" về Bàn giao (cha trực tiếp) — đã đúng sẵn, bấm thử xác nhận | gvbm-ve (URL `viec=ban_giao:33`) |
+| v41 ⑦ | Mở việc Bàn giao: bước "GVCN bàn giao" gắn chip Việc này, không link tự mở lại | gvcn-bg33 |
+
+## Bảng truy vết khung → thành phần → ảnh
+
+| Khung v41 | Thành phần | Web | Ảnh |
+|---|---|---|---|
+| A1 Head · việc chính | Tuyến một khối, bước Head = Bạn + link | KHỚP (không chip vì đang ở việc chính — mockup cũng không) | head-khung14 |
+| A2 GVCN · Bàn giao | Danh sách em + phiếu; tuyến bung bước con, cha = Việc này | KHỚP phần tuyến; phiếu giữ mẫu F | gvcn-bg33 |
+| A2 · Phần môn (GVBM ghi) | ✓ môn đã ghi / nét đứt chưa ghi + tên GVBM | GIỮ khối "Môn cần bàn giao" sẵn có (tên GVBM + "chưa ghi · ngày", ô ghi hộ giữ nguyên) — đã nói được chờ ai; đổi kiểu ✓ / nét đứt để PR sau [XM④] | gvcn-bg33 |
+| A3 GVBM · Bàn giao môn | Quay lại việc chính về Bàn giao | KHỚP | gvbm-bgm33, gvbm-ve |
+| A4 TVV · lô | Một khối tuyến sau bảng HV, bỏ Tuyến › từng dòng | KHỚP | tvv-lo |
+| A5 BPXL · một lớp | Meta từ lớp; 3 cột; lịch có màu + chữ | KHỚP; BỎ "Xếp lịch ›" + "còn n bài cần xếp" [XM-A5] | bpxl-nt18 |
+| A6 BPXL · hai lớp | Một việc, nhóm theo lớp đích | KHỚP (máy chủ LPB-20; bản chép chưa có ca hai lớp để chụp — nhóm vẽ khi >1 lớp đích) | — |
+| A7 GVCN xem bước TVV | Mở tại chỗ, chỉ đọc | KHỚP phần chính; KHÁC: mở một HV (không cả lô 10 HV), nút về là "Quay lại việc chính" (khung Chuyển lớp) chứ không "‹ Quay lại" về Bàn giao [XM-A7] | gvcn-rc02 |
+| BỎ | Tuyến lô đầu panel · cột chấm Tuyến · tuyến thứ hai từng em · "○ Đang làm" xám · "Đang ở bước này" | Đã bỏ | bpxl-nt18 |
+
+## Thao tác TRƯỚC → SAU
+
+| Thao tác | Trước | Sau |
+|---|---|---|
+| Hoàn thành việc thường | "○ Đang làm" xám | "○ Hoàn thành" viền xanh, cùng chỗ, bấm lại = tắt (không mất thao tác) |
+| Xem tuyến từ panel Nhận thông tin | Tuyến lô đầu + cột Tuyến từng em mở tuyến thứ hai | Một khối tuyến lô cuối panel; bước là link (lý do bỏ cột: lặp, RC01) |
+| Mở tuyến từ dòng em lô TĐ PH (có khung) | "Tuyến ›" từng dòng | Khối tuyến lô trong panel (N243 một lối vào) |
+| Bấm bước TVV trong tuyến Bàn giao | Panel đóng, rơi về danh sách | Mở panel chỉ xem tại chỗ |
+| Quay lại việc chính · Phụ trách · Hạn · Theo dõi · ⋯ · ✕ · Việc tiếp | Có | Giữ |
+
+## [XM] — hỏi PTA, chép vào Việc để sau
+
+- **[XM-A5]** "Xếp lịch ›" + "còn n bài cần xếp": dữ liệu lịch `o_lai` (vd Final cuối khoá ở lớp cũ) không nói bài nào CẦN xếp lại; chưa có đích cho nút. Cần luật: bài ở lại lớp cũ khi nào là "cần xếp".
+- **[XM-A7]** Mở xem bước TVV từ tuyến lô: (a) hiện cả lô (10 HV) cần máy chủ trả tên HV theo `cung`; (b) "‹ Quay lại" về Bàn giao trái L16 (bỏ nút về theo lịch sử) — chờ PTA chốt.
+- **[XM④]** Phần môn trong phiếu GVCN: đổi kiểu sang ✓ / nét đứt như mockup.
+- Follow-up A3 (không trong PR): `classes/schedule.ts:780` dời Final tính lại hạn bàn giao từ ngày ra lệnh cũ; `lenhChuyen.ts:232` COALESCE giữ `han_gvcn` cũ.
+
+## Câu hỏi logic (`docs/pta/cau-hoi-logic.md`)
+
+| Mã | Trả lời | Phép kiểm |
+|---|---|---|
+| B (tuyến bấm được) | Mọi bước có việc mở được panel tại chỗ; bước lô không HV (`bao-ph:`) nay mở được | bấm thử gvcn-rc02 |
+| C (gộp) | Gộp Nhận thông tin chỉ khi cùng lô + cùng BPXL, trong một lượt ghi | LPB-20 |
+| D (đã xong) | Không đổi | prRa20b |
+| E (hạn) | Mở lại không đỏ ngay | LPB-21 |
+| H1 (một nguồn số) | Số HV / bước lấy từ tuyến lô (một hàm), panel không tính thêm tuyến từng em | LPB-20, LPB-22 |
+| U (từng vai) | BPXL thấy việc mình + 3 cột cần; GVCN / GVBM / TVV / Head một khối tuyến, "Việc này" rõ bằng chữ + hình | ảnh trên |
+
+## Tốc độ + compute
+
+- `/giao-viec/nhan_tin/:id` chuyển lớp có khung: bỏ tính tuyến từng em (panel đã GET `/tuyen` lô một lần) → bớt một lượt tính tuyến mỗi lần mở.
+- A17 chỉ ở tuyến mở đơn; danh sách nhiều tuyến không thêm câu (LPB-22).
