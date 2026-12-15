@@ -2,7 +2,8 @@ import { phimHangTab } from '../../ui/HangTab.tsx';
 import { t } from '@shared/i18n/index.ts';
 
 /** Một ô của bảng nhóm: `so` = số việc (dòng) trong phạm vi đang nhìn; `do` = có việc quá hạn (số đỏ). `so` null = không đếm (Đang theo dõi tải khi mở). */
-export type ONhom = { key: string; nhan: string; so: number | null; do?: boolean; /** N142 (mockup v34 b4): đang tìm và nhóm không khớp — ô mờ. */ mo?: boolean };
+export type ONhom = { key: string; nhan: string; so: number | null; do?: boolean; /** N142 (mockup v34 b4): đang tìm và nhóm không khớp — ô mờ. */ mo?: boolean;
+  /** A13 (PR-19): số việc Speaking chung quá hạn — vế chữ "· n S chung quá hạn" sau số (không vào số đỏ, T18). */ sChung?: number };
 
 /* Mockup v36 `#i-mat` · `#i-duyet`: biểu tượng chỗ xem (chỉ khung ≥ 1200 px). */
 const IC: Record<string, string> = {
@@ -18,10 +19,10 @@ function OTab({ x, chon, tab, laXem, onChange, pid }: { x: ONhom; chon: boolean;
   return (
     <button type="button" role="tab" aria-selected={chon} aria-controls={pid} tabIndex={tab ? 0 : -1} data-hd={`cv-nhom-${x.key}`}
       className={`cv-nhom-o ${laXem ? 'cv-nhom-o-xem' : ''} ${x.mo && !chon ? 'cv-nhom-o-mo' : ''}`} onClick={() => onChange(x.key)}
-      aria-label={x.so == null ? x.nhan : `${x.nhan} · ${x.key === 'duyet' ? t('{n} yêu cầu', { n: x.so }) : t('{n} việc', { n: x.so })}${x.do ? ` · ${t('có việc quá hạn')}` : ''}`}>
+      aria-label={x.so == null ? x.nhan : `${x.nhan} · ${x.key === 'duyet' ? t('{n} yêu cầu', { n: x.so }) : t('{n} việc', { n: x.so })}${x.do ? ` · ${t('có việc quá hạn')}` : ''}${x.sChung ? ` ${t('· {n} S chung quá hạn', { n: x.sChung })}` : ''}`}>
       <span className="cv-nhom-chu">
         {laXem && IC[x.key] && <svg className="cv-nhom-ic" viewBox="0 0 16 16" aria-hidden><path d={IC[x.key]} /></svg>}
-        <span className="cv-nhom-ten">{dau}<span className="cv-nhom-duoi">{duoi}{x.so != null && <span aria-hidden className={`cv-nhom-so ${x.do ? 'do' : x.so === 0 ? 'rong' : ''}`}>{x.so || '–'}</span>}</span></span>
+        <span className="cv-nhom-ten">{dau}<span className="cv-nhom-duoi">{duoi}{x.so != null && <span aria-hidden className={`cv-nhom-so ${x.do ? 'do' : x.so === 0 ? 'rong' : ''}`}>{x.so || '–'}</span>}{!!x.sChung && <span aria-hidden className="cv-nhom-s">{t('· {n} S chung quá hạn', { n: x.sChung })}</span>}</span></span>
       </span>
     </button>
   );

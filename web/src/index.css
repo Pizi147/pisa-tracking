@@ -2481,6 +2481,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cv-nhom-so { margin-left: 6px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
   .cv-nhom-so.do { color: var(--danger); font-weight: 700; }
   .cv-nhom-so.rong { color: var(--text-faint); font-weight: 500; }
+  /* A13 (PR-19): vế "· n S chung quá hạn" sau số ô Chấm bài — chữ nhỏ màu quá hạn, một dòng. */
+  .cv-nhom-s { margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--danger); white-space: nowrap; }
   .cv-nhom-ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   /* Chỗ xem = viên của B: ≥ 1200 không viền, chữ nhạt + biểu tượng; chọn = nền accent đặc, chữ đậm; số quá hạn trên nền accent = chip đỏ (cặp màu "quá hạn"). */
   .cv-nhom-o-xem { height: 40px; padding: 0 12px; border: 1px solid transparent; border-radius: 999px; font-size: 13px; font-weight: 500; }

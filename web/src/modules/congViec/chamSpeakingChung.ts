@@ -33,6 +33,8 @@ export const duongChamSpeaking = (nguoi: number | null, cnKhac: boolean) => {
 export const chuan = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
 export const soCho = (rows: readonly Dong[]) => rows.filter((r) => r.cho).length;
 export const soQua = (rows: readonly Dong[]) => rows.filter((r) => r.cho && r.cell.overdue).length;
+/** A13 (PR-19): số lớp (= việc, N102) còn bài S quá hạn — số "quá hạn" đầu mục Speaking và vế "· n S chung quá hạn" ở ô Chấm bài. */
+export const lopQuaHan = (rows: Dong[]) => gom(rows).filter((l) => soQua(l.rows) > 0).length;
 /** Hạn sớm nhất của bài còn chờ ("25/08"). */
 export const hanSom = (rows: readonly Dong[]) => rows.filter((r) => r.cho && r.cell.deadline).map((r) => r.cell.deadline!).sort()[0] ?? null;
 export const locQ = (rows: Dong[], q: string) => {

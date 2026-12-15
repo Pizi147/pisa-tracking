@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { nhoBanXem, useApi } from '../../lib/useApi.ts';
+import { duongChamSpeaking, lopQuaHan, type DuLieu as DuLieuChamS } from './chamSpeakingChung.ts';
 import { api, invalidate } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useSoViecCuaToi } from '../../lib/viecCuaToi.ts';
@@ -57,7 +58,7 @@ import { useDaXong } from './useDaXong.ts';
 import { gopVuaXong } from './vuaXong.ts';
 import { boDau } from '@shared/huongDan/kieu.ts';
 import {
-  LOC_NHANH_LABEL, NHOM_VIEC_LABEL, demLocNhanh, donViDem, khoaGopCua, khopLocNhanh, nhomViecCua, nhomCuaViec, tabTuThamSo, TAB_CV, tabCuaViec, nhanTabCv, dongTab, chiaMucTab, badgeTab, tabMacDinh,
+  LOC_NHANH_LABEL, NHOM_VIEC_LABEL, demLocNhanh, donViDem, khoaGopCua, khopLocNhanh, nhomViecCua, nhomCuaViec, tabTuThamSo, TAB_CV, tabCuaViec, nhanTabCv, dongTab, chiaMucTab, badgeTab, tabMacDinh, KHOA_CHAM_SPEAKING,
   LOC_NHANH, viecKeTiepVong, chenTheoViTri, choDaiVuaLuu, soMucPanel, type LocNhanh, type BadgeTab, demDongViec, laViecChamCheo, shortDate,
   LOC_NGUOI_VIEC, LOC_NGUOI_VIEC_LABEL, LOAI_HAN_CUA_VIEC, INTERVENTION_KIND_LABEL, khopNguoiViec, boViecLacKhoiUrl, dongCuaToi, type DemYeuCau, type LocNguoiViec,
   NHAN_LOAI_VIEC, giaoCuaDong, type PaDangChay, viecGapCuaGv, TAB_ADMIN, tabAdminCua, NHAN_TAB_ADMIN, gopDiemAdmin, addDaysIso,
@@ -342,6 +343,10 @@ export function HoTroHocVienTab() {
   const [demTim, setDemTim] = useState<{ k: string; dem: Record<string, number> } | null>(null);
   const demDx = dangTim && coDaXong && demTim?.k === khoaTim ? demTim.dem : null;
   /* PR-05 (B1-01, B1-02): số tab Chờ duyệt và danh sách cùng MỘT phạm vi (`usePhamViDuyet`) — Head nhiều chi nhánh: `cuaToi=1`, cùng đường với chuông (App đã tải → 0 request thêm). */
+  /* A13 (PR-19): ô Chấm bài thêm vế "· n S chung quá hạn" — CÙNG số "quá hạn" của đầu mục Speaking (`ChamSpeakingMuc`: cùng đường, cùng hàm đếm). Chỉ khi người xem
+     có việc "Chấm Speaking"; `chiNghe` + `dungBanLuu`: mục Speaking tải cùng đường thì gộp một lời gọi, không tự tải lại khi vô hiệu (nhận bản mới của mục). */
+  const coChamS = !xemMotGv && items.some((x) => x.key === KHOA_CHAM_SPEAKING && x.mine);
+  const sChung = lopQuaHan(useApi<DuLieuChamS>(coChamS ? duongChamSpeaking(null, false) : null, [coChamS], { chiNghe: true, dungBanLuu: true }).data?.rows ?? []);
   const pvDuyet = usePhamViDuyet();
   const urlDemDuyet = `/yeu-cau/dem${pvDuyet.qs ? `?${pvDuyet.qs}` : ''}`;
   /* Bấm thử: App tải xong trước khi tab gắn → tab gọi lần hai. `dungBanLuu`: có bản App rồi thì dùng luôn; vô hiệu thì hai khối tải cùng lúc (GET đang bay được gộp). */
@@ -1007,13 +1012,14 @@ export function HoTroHocVienTab() {
   );
   const hangDk = gonLoc ? <>{elTim}{hopLoc}</> : <>{elPhamVi}{elChonGv}{elTim}{elLop}{elKhan}{elCn}{elTt}</>;
   /* Số trên ô nhóm = số việc (dòng, cùng đơn vị đầu trang) trong phạm vi đang nhìn — chip Khẩn cấp bật thì theo chip; đỏ khi có quá hạn. */
-  const soO = (k: string, b: BadgeTab | null): { so: number | null; do: boolean; mo?: boolean } => {
+  const soO = (k: string, b: BadgeTab | null): { so: number | null; do: boolean; mo?: boolean; sChung?: number } => {
     if (k === 'theo-doi') return { so: null, do: false };
     if (k === 'duyet') return { so: b?.n ?? 0, do: !!b?.quaHan };
     const x = loc === 'khan' ? badgeTab(dongCuaTab(cuaBan(locItems), k), homNay) : b;
+    const s = k === 'cham-diem' && sChung ? { sChung } : {};
     /* v35 (rà A, thay N142 b4): số trên ô luôn là việc ĐANG LÀM khớp; ô mờ khi không khớp cả việc đã hoàn thành. */
-    if (dangTim) return { so: x?.n ?? 0, do: !!x?.quaHan, mo: !x?.n && !demDx?.[k] };
-    return { so: x?.n ?? 0, do: !!x?.quaHan };
+    if (dangTim) return { so: x?.n ?? 0, do: !!x?.quaHan, mo: !x?.n && !demDx?.[k], ...s };
+    return { so: x?.n ?? 0, do: !!x?.quaHan, ...s };
   };
   const nhomXem = tabs.filter((x) => x.key === 'theo-doi' || x.key === 'duyet').map((x) => ({ key: x.key, nhan: x.nhan, ...soO(x.key, x.badge) }));
   const doiNhom = (k: string) => boChuRoi(() => {
