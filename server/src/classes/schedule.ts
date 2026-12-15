@@ -16,7 +16,7 @@ import { requireSuaLichTest } from '../platform/moSuaLichTest.ts';
 import { chanLtDong } from '../fasttrack/loTrinhDong.ts';
 import { ensurePeriod, ensurePeriods, mondayOf, periodById, weekInfo } from '../platform/week.ts';
 import { TUAN_BAN_KN_SQL, TUAN_BAN_LUOT_SQL, apMonChoLuotMoi, recomputeCompletionWeek, tinhLaiMtCu, tuanTheoId } from '../fasttrack/skillSchedule.ts';
-import { allProgrammes, programmeByCode, type ProgrammeInfo } from '../normal/regular.ts';
+import { allProgrammes, programmeByCode, taoBaiThuongMacDinh, type ProgrammeInfo } from '../normal/regular.ts';
 import { coNho, nho } from '../platform/nguCanhRequest.ts';
 
 /**
@@ -680,6 +680,22 @@ export const XONG_MT_CUOI_SQL = (cy: string, c: string) => `EXISTS (SELECT 1 FRO
   AND a2.attempt_no >= (CASE WHEN ${c}.route = ${cy}.route THEN json_array_length(${c}.lich_mt)
     ELSE (SELECT json_array_length(r.lich_mt) FROM routes r WHERE r.code = ${cy}.route) END) AND a2.status = 'done')`;   // OV-11f (Q5): "xong" = đủ điểm bắt buộc (lượt `done`), cùng nghĩa Kế hoạch Test
 
+/** Bài Progress / Final của lớp `?` dời được theo mốc: của em ĐANG học lớp, chưa có điểm, chưa kỹ năng nào "đã thi" (đã thi = chờ chấm, coi như có điểm). */
+const BAI_CHO_DOI_SQL = `FROM assessment_attempts a JOIN enrollments e ON e.student_id = a.student_id AND e.class_id = a.class_id AND e.status = 'active'
+                WHERE a.class_id = ? AND a.status != 'cancelled'
+                  AND NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL))
+                  AND NOT EXISTS (SELECT 1 FROM attempt_skills s2 WHERE s2.attempt_id = a.id AND s2.sit_status = 'sat')`;
+
+/** B5-06: số bài sẽ dời theo mốc (`doiBaiTheoMoc`) ở mốc hiện tại — panel Thông tin lớp báo "n bài sẽ về tuần đã qua" dưới ô khi mốc mới đã qua. Một câu. */
+export function soBaiTheoMoc(classId: number, pr: { progressWeekStart: string | null; finalWeekStart: string | null }): { progress: number; final: number } {
+  const r = db().prepare(
+    `SELECT SUM(a.kind = 'progress') AS p, SUM(a.kind = 'final') AS f ${BAI_CHO_DOI_SQL} AND a.kind IN ('progress', 'final')
+       AND EXISTS (SELECT 1 FROM attempt_skills k0 JOIN report_periods rp ON rp.id = k0.planned_period_id
+                    WHERE k0.attempt_id = a.id AND k0.sit_status != 'cancelled' AND rp.week_start = CASE a.kind WHEN 'progress' THEN ? ELSE ? END)`,
+  ).get(classId, pr.progressWeekStart ?? '', pr.finalWeekStart ?? '') as any;
+  return { progress: r?.p ?? 0, final: r?.f ?? 0 };
+}
+
 /**
  * PR-LTGON (luật 6): đổi mốc Progress/Final của lớp → bài chưa có điểm của các em đang học dời theo, không hỏi. Chỉ kỹ năng đang ở ĐÚNG tuần mốc cũ
  * (đã dời tay / dời do vắng thì giữ), của bài chưa có điểm và chưa kỹ năng nào đã thi; bài đó giữ nguyên cả bài. Ghi `attempt_schedule_history` một câu cho cả lớp. Số câu SQL không phụ thuộc số em. Final: MT0 chưa thi đi theo.
@@ -689,18 +705,24 @@ function doiBaiTheoMoc(p: Principal, classId: number, kind: 'progress' | 'final'
   const cu = ensurePeriods([tuCu]).get(tuCu)!, moi = ensurePeriods([sangMoi]).get(sangMoi)!;
   const now = nowIso();
   /* Bài của các em ĐANG học lớp, chưa có điểm và chưa kỹ năng nào "đã thi" (đã thi = chờ chấm, coi như có điểm) → cả bài giữ nguyên nếu không thoả. */
-  const cua = `SELECT a.id FROM assessment_attempts a JOIN enrollments e ON e.student_id = a.student_id AND e.class_id = a.class_id AND e.status = 'active'
-                WHERE a.class_id = ? AND a.kind = ? AND a.status != 'cancelled'
-                  AND NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL))
-                  AND NOT EXISTS (SELECT 1 FROM attempt_skills s2 WHERE s2.attempt_id = a.id AND s2.sit_status = 'sat')`;
+  const cua = `SELECT a.id ${BAI_CHO_DOI_SQL} AND a.kind = ?`;
   const dangOCu = `EXISTS (SELECT 1 FROM attempt_skills k0 WHERE k0.attempt_id = a.id AND k0.planned_period_id = ? AND k0.sit_status != 'cancelled')`;
   conn.prepare(
     `INSERT INTO attempt_schedule_history (attempt_id, action, field, old_value, new_value, reason, actor_user_id, created_at)
      SELECT a.id, 'week_set', 'planned_period', ?, ?, 'Đổi mốc ' || ? || ' của lớp', ?, ?
        FROM assessment_attempts a WHERE a.id IN (${cua}) AND ${dangOCu}`,
   ).run(cu.code, moi.code, kind === 'final' ? 'Final' : 'Progress', p.userId, now, classId, kind, cu.id);
+  /* K5-05 (N237 ③ · N38 ①: dời = reset): kỹ năng dời theo mốc mới coi như chưa vắng lần nào — dấu "-" (cả Không dự thi) của nó bỏ, lần vắng về 0.
+     Kỹ năng không ở tuần mốc cũ (đã dời do "-" / dời tay) không dời nên giữ dấu. */
+  conn.prepare(
+    `UPDATE assessment_scores SET no_show_period_id = NULL, no_show_by = NULL, no_show_at = NULL, no_show_late = 0, no_show_settled_at = NULL, no_show_cu = 0
+      WHERE attempt_id IN (${cua}) AND no_show_period_id IS NOT NULL
+        AND EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = assessment_scores.attempt_id AND k.planned_period_id = ? AND k.sit_status != 'cancelled'
+                      AND k.skill = CASE WHEN assessment_scores.skill IN ('writing1', 'writing2') THEN 'writing' ELSE assessment_scores.skill END)`,
+  ).run(classId, kind, cu.id);
   const soKn = (conn.prepare(
-    `UPDATE attempt_skills SET planned_period_id = ?, plan_source = 'auto', updated_at = ?
+    `UPDATE attempt_skills SET planned_period_id = ?, plan_source = 'auto', absence_move_count = 0, absent_from_no_show = 0,
+            sit_status = CASE WHEN sit_status = 'absent' THEN 'scheduled' ELSE sit_status END, updated_at = ?
       WHERE attempt_id IN (${cua}) AND planned_period_id = ? AND sit_status != 'cancelled'`,
   ).run(moi.id, now, classId, kind, cu.id) as any).changes ?? 0;
   /* Tuần của bài = tuần muộn nhất của kỹ năng bắt buộc (như `recomputeCompletionWeek`) — tính lại cho MỌI bài trong `cua`, kể cả bài có kỹ năng đã dời do vắng.
@@ -823,6 +845,7 @@ export function setClassProgress(p: Principal, classId: number, input: {
 
   params.push(classId);
   const cu = classProgress(classId);
+  let hvDoiMt = 0;
   tx(() => {
     conn.prepare(`UPDATE classes SET ${sets.join(', ')} WHERE id = ?`).run(...params);
     const moi = classProgress(classId);
@@ -832,17 +855,39 @@ export function setClassProgress(p: Principal, classId: number, input: {
     for (const [kind, tuCu, sangMoi] of [['progress', cu.progressWeekStart, moi.progressWeekStart], ['final', cu.finalWeekStart, moi.finalWeekStart]] as const) {
       if (tuCu && sangMoi && tuCu !== sangMoi) { doiBaiTheoMoc(p, classId, kind, tuCu, sangMoi); doiViecTheoMoc(classId, kind, tuCu, sangMoi, moi.finalWeekStart); }
     }
+    /* B5-01 (luật cứng 08/10 "đổi mốc thì bài dời theo"): em vào lớp lúc mốc đã qua chưa có bài đó — mốc mới chưa qua thì có bài (cùng luật lúc vào lớp, không trùng). */
+    if (code !== 'FT' && (cu.progressWeekStart !== moi.progressWeekStart || cu.finalWeekStart !== moi.finalWeekStart)) {
+      taoBaiThuongMacDinh((conn.prepare(
+        `SELECT cy.id FROM enrollments e JOIN students s ON s.id = e.student_id JOIN learning_cycles cy ON cy.student_id = s.id AND cy.status = 'active' AND cy.route IS NULL
+          WHERE e.class_id = ? AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')}`,
+      ).all(classId) as any[]).map((r) => r.id as number), p.userId);
+    }
+    /* A7 (N237): lớp FT đổi khai giảng → HV có Tuần bắt đầu = khai giảng cũ, chưa có điểm nào: Tuần bắt đầu theo khai giảng mới, lịch MT dời theo
+       (cùng luật đổi Tuần bắt đầu ở Sửa thông tin: chỉ lượt máy tự xếp, không về tuần đã qua). Hoàn tác = gửi lại khai giảng cũ (cùng đường). */
+    if (code === 'FT' && c.start_period_id && input.startPeriodId && input.startPeriodId !== c.start_period_id) {
+      const cys = (conn.prepare(
+        `SELECT cy.id FROM enrollments e JOIN students s ON s.id = e.student_id JOIN learning_cycles cy ON cy.student_id = s.id AND cy.status = 'active' AND cy.route IS NOT NULL
+          WHERE e.class_id = ? AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')} AND cy.start_period_id = ?
+            AND NOT EXISTS (SELECT 1 FROM assessment_attempts a JOIN assessment_scores sc ON sc.attempt_id = a.id
+                             WHERE a.cycle_id = cy.id AND (sc.band IS NOT NULL OR sc.raw_score IS NOT NULL))`,
+      ).all(classId, c.start_period_id) as any[]).map((r) => r.id as number);
+      if (cys.length) {
+        conn.prepare('UPDATE learning_cycles SET start_period_id = ? WHERE id IN (SELECT value FROM json_each(?))').run(input.startPeriodId, JSON.stringify(cys));
+        /* ponytail: dời từng lộ trình (apLichMacDinh dời từng lượt) — lớp FT mới vài chục em; gom lô nếu lớp đông đo thấy chậm. */
+        for (const id of cys) if (apLichMacDinh(id, p.userId, { theoMoc: true, khongVeQua: true }).moved.length) hvDoiMt++;
+      }
+    }
     /* OV-15g: nhật ký trong CÙNG giao dịch, chỉ khi có trường đổi (Lịch sử thay đổi của lớp không có mục rỗng). */
     const before: Record<string, unknown> = { startPeriodId: c.start_period_id, progressWeek: c.progress_week_override, finalWeek: c.final_week_override };
     if (Object.keys(input).some((k) => k in before && ((input as any)[k] ?? null) !== (before[k] ?? null))) {
-      writeAudit({ actorUserId: p.userId, action: 'class.progress', entityType: 'class', entityId: classId, entityLabel: c.code, before, after: input });
+      writeAudit({ actorUserId: p.userId, action: 'class.progress', entityType: 'class', entityId: classId, entityLabel: c.code, before, after: hvDoiMt ? { ...input, hvDoiMt } : input });
       const hn = demoToday();
       const tom = ([['khai giảng', cu.startWeekStart, moi.startWeekStart], ['Progress', cu.progressWeekStart, moi.progressWeekStart], ['Final', cu.finalWeekStart, moi.finalWeekStart]] as const)
         .filter(([, a, b]) => a !== b).map(([ten, a, b]) => `${ten} ${a ? tuanLich(a, hn) : '—'} → ${b ? tuanLich(b, hn) : '—'}`).join(' · ');
       if (tom) baoGvDoiLich(p, c, tom);
     }
   });
-  return classProgress(classId);
+  return { ...classProgress(classId), hvDoiMt };   // A7: toast "n HV dời lịch MT · Hoàn tác"
 }
 
 // ==================================================================== thiếu thông tin

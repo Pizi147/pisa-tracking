@@ -84,7 +84,7 @@ const THOI_GIAN_MS: Record<string, number> = {
   prOv7a: 200, prOv9: 200, prOv14b: 200, prOv14a: 200, prTub: 200, prSvSo3: 200, prUiChamTest: 200, prUiConLai: 200, prMtDem: 200, prDich: 200,
   prSvLoTrinh: 200, prPilotGvTre: 200, prOv11h: 100, khung: 100, hanhTrinh: 100, prNhap: 100, prKck: 100, prSang: 100, prUxd: 100, prHk1: 100,
   prPh: 100, prLm: 100, prBn: 100, prGvb: 100, prBc: 100, prPhh: 100, prDh: 100, prU12: 100, prLuiB: 100, prQrl2cYThuc: 100, prKhung: 100,
-  prOChon: 100, fixXepBaiThuong: 100, prTd2d: 100, fixKqGanNhat: 100, fixDtlOmt: 100, prHan: 100, prViecNho2: 100, prLtGon: 100, prKiemDuLieuMt: 100,
+  prOChon: 100, fixXepBaiThuong: 100, prTd2d: 100, fixKqGanNhat: 100, fixDtlOmt: 100, prHan: 100, prViecNho2: 100, prLtGon: 100, prDoiMoc: 300, prKiemDuLieuMt: 100,
   prHop1: 100, prDon: 100, prVn6: 100, prCache: 100, prOv2c: 100, prOv4b: 100, prBandQuyDoi: 100, prOv6b1: 100, prOv3c: 100, prOv5b: 100,
   prOv6b2: 100, prOv10a: 100, prOv1d: 100, prOv4c: 100, prOv11a: 100, prOv11i: 100, prOv12b: 100, prOv12g: 100, prHd: 100, prVn1: 100, prOv15a: 100,
   prOv15b: 100, prOv15i2: 100, prBang0: 100, prLuat5: 100, prSuaNoRa: 100, prKhungLoi: 100, caseLo: 100, prSvBaiLop: 100, prNenPanel: 100,
@@ -9183,6 +9183,9 @@ await runPrGopTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, a
 // ==================================================================== PR-LTGON (lớp thường: đổi mốc dời bài theo; "-" trùng Final hoà vào)
 const { runPrLtGonTests } = bocTep('prLtGon', await import('./prLtGon.tests.ts'));
 await runPrLtGonTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+// ==================================================================== PR-12 (đổi mốc / lịch Test: dời = reset vắng, đủ bài, đợt đang chạy, tin vắng, Hoàn tác Tuần bắt đầu)
+const { runPrDoiMocTests } = bocTep('prDoiMoc', await import('./prDoiMoc.tests.ts'));
+await runPrDoiMocTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 // ==================================================================== SUA-LICH-LOP (GVCN / Admin / QL sửa lịch lớp thường; việc gắn mốc dời theo)
 const { runPrSuaLichLopTests } = bocTep('prSuaLichLop', await import('./prSuaLichLop.tests.ts'));
 await runPrSuaLichLopTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);

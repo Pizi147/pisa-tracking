@@ -17,7 +17,7 @@ import {
 import { moLaiLuotNeuHuy, refreshOutcome, resultOf, saveScore, setSkillSkip } from './attempts.ts';
 import { banMoCuaO, catDiemO, traDiemCat } from './ketQuaHuy.ts';
 import { refreshRegularOutcome, reportRegularNoShow } from '../normal/regular.ts';
-import { capNhatTinVang } from '../keHoach/tinVang.ts';
+import { capNhatTinVang, tuanDauVang } from '../keHoach/tinVang.ts';
 import { chanBpxlCoDiem } from '../platform/moSuaLichTest.ts';
 
 /**
@@ -591,10 +591,12 @@ export function restoreCancelledSkill(p: Principal, attemptId: number, skill: st
     /* OV-11a (TE-3): khôi phục = lịch mới, chuỗi mới — mọi dấu "-" cũ (cả Không dự thi) hết nghĩa. */
     if (!ratio) {
       const o = entrySkillsOf(skill as AssessedSkill);
+      const tuanTin = attempt.kind === 'mock' ? tuanDauVang(attemptId, o) : [];   // B5-08
       conn.prepare(
         `UPDATE assessment_scores SET no_show_period_id = NULL, no_show_by = NULL, no_show_at = NULL, no_show_late = 0, no_show_settled_at = NULL, no_show_cu = 0
           WHERE attempt_id = ? AND skill IN (${o.map(() => '?').join(',')}) AND no_show_period_id IS NOT NULL`,
       ).run(attemptId, ...o);
+      for (const t of tuanTin) capNhatTinVang(attempt.class_id, t, false, demoToday());
     }
     /* PR-MTb sau rà (I1): đề nghị dời đang chờ của kỹ năng này rút cùng lúc — không rút thì hết hạn quét huỷ lại kỹ năng vừa khôi phục. */
     rutDeNghiDoi(attemptId, skill);

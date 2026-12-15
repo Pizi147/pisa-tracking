@@ -2507,6 +2507,12 @@ export const TRAN_GHI_LO = {
   /** [XM-C1]: POST /classes/:id/sua-ca-lop { rows: [1 em, startWeek] } của TVV — kiểm lô + `updateCycle` + nhật ký lô; đo trong prOv13i OV13i-4. */
   doiTuanCaLop1Em: 58,   // đo 44 câu, 57 dòng (QL cùng lô 40 câu, 53 dòng) → max(44 + 10, ⌈44 × 1,3⌉) · N221: +1 câu (lộ trình trước ở `updateCycle`; xem trước dùng lộ trình đã nạp) — đo 42, trần giữ
   /** LO-TRINH-THEO-HV: POST /cycles/:id/lo-trinh/hoan-tac — daoLai một bản ghi + nhật ký. */
+  /** PR-12 B5-07: PATCH /cycles/:id { startWeek } có Hoàn tác (Sửa thông tin) — đường `doiTuanBatDau` + chụp `ghi_dao` 6 bảng của MỘT lộ trình; đo trong prDoiMoc DM-7. */
+  doiTuanBatDauHoanTac: 156,   // đo PR-12: 120 câu, 326 dòng (lớp mới, dời cả 3 MT; cùng ca không chụp 98 câu → chụp + 22) → max(120 + 10, ⌈120 × 1,3⌉)
+  /** PR-12 B5-07: POST /cycles/:id/tuan-bat-dau/hoan-tac — quyền + daoLai một bản ghi + nhật ký; đo trong prDoiMoc DM-7. */
+  hoanTacTuanBatDau: 36,
+  /** PR-12 K5-13: POST /ke-hoach-test/dot từ hộp kỹ năng luôn `hoanTac` — dời một kỹ năng MT1 + chụp `ghi_dao`; đo PR-12: 115 câu (không chụp 83) → ⌈115 × 1,3⌉. */
+  dotCoHoanTac: 150,   // đo PR-12: 26 câu, 20 dòng → max(26 + 10, ⌈26 × 1,3⌉)
   hoanTacDoiLoTrinh: 31,   // đo 21 câu, 14 dòng → max(21 + 10, ⌈21 × 1,3⌉)
   /** PC-GV-A: POST /phan-cong/luu 8 lớp (trần một lần lưu) mỗi lớp một ô + 1 Case + 1 PA chuyển, hôm nay — lõi chung (kiểm + ghi_dao + áp + chuyển + nhật ký); đo trong prPhanCongGv. */
   luuPhanCong8Lop: 166,   // LUU-PC-LO: đo 127 câu (trước gom theo lô: 241, ~30 / lớp; nay ~16 / lớp, phần còn lại chủ yếu là câu GHI mỗi lớp) → max(127 + 10, ⌈127 × 1,3⌉)

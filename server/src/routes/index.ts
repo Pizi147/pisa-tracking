@@ -2344,8 +2344,10 @@ api.get('/cycles/:id/tuan-day', requireAuth, wrap((req) => tuanDaySvc.tuanDayLoT
 
 api.patch('/cycles/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return cycleSvc.updateCycle(principalOf(req), pInt(req, 'id'), req.body ?? {});
+  return cycleSvc.updateCycleCoHoanTac(principalOf(req), pInt(req, 'id'), req.body ?? {});
 }));
+/** B5-07: Hoàn tác lần đổi Tuần bắt đầu (toast) { dao }. */
+api.post('/cycles/:id/tuan-bat-dau/hoan-tac', requireAuth, wrap((req) => cycleSvc.hoanTacTuanBatDau(principalOf(req), pInt(req, 'id'), (req.body ?? {}).dao)));
 
 /** P8 MON-DANG-KY (N13): đổi môn đăng ký lộ trình FT { monDangKy: string[] | null, xemTruoc? } — xem trước = cùng hàm, không ghi. */
 api.post('/cycles/:id/mon-dang-ky', requireAuth, wrap((req) => {
@@ -2473,7 +2475,9 @@ api.get('/classes/:id/progress', requireAuth, wrap((req) => {
   const pr = scheduleSvc.classProgress(id);
   /* K2-22: dòng tóm tắt MT của lớp FT (panel Tuần khai giảng) — chỉ người xem được lớp; người khác không có dòng này. */
   const tomTatMt = pr.programmeCode === 'FT' && can(principalOf(req), PERMISSIONS.ATTEMPT_VIEW, { classId: id }) ? scheduleSvc.tomTatMt(id) : null;
-  return { ...pr, tomTatMt };
+  /* B5-06: số bài dời theo mốc — panel báo "n bài sẽ về tuần đã qua" khi sửa mốc (lớp thường, một câu). */
+  const baiTheoMoc = pr.totalWeeks ? scheduleSvc.soBaiTheoMoc(id, pr) : null;
+  return { ...pr, tomTatMt, baiTheoMoc };
 }));
 
 /**
