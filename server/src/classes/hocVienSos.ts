@@ -9,10 +9,10 @@ import { db, theoLo } from '../db.ts';
 import {
   ATTEMPT_KIND_SHORT, NHOM_THEO_COT, chipSosTuKetQua, PERMISSIONS, tenPaGon, outcomeLabelFor, vaiXemHocVien, chuanHoaMaLop,
   trangThaiLichThi,
-  type AttemptKind, type LienHe, type NhomXuLy, type PhamVi, soTenViet } from '../../../shared/domain/index.ts';
+  type AttemptKind, type LienHe, type NhomXuLy, type PhamVi, soTenViet, locLienHe } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { forbidden } from '../util.ts';
-import { can, type Principal } from '../permissions.ts';
+import { can, vaiTaiChiNhanh, type Principal } from '../permissions.ts';
 import { metricSet } from '../worklist/metrics.ts';
 import { latestAttempts, type AttemptEval } from '../worklist/danhGia.ts';
 import { lopCuaTap } from '../worklist/chuongTrinh.ts';
@@ -74,17 +74,22 @@ export function tomTatCase(cases: readonly MappedCase[]): Map<number, CaseTomTat
   return out;
 }
 
-/** Tên + mã + TVV + liên hệ của các em (một câu mỗi lô). */
-export function thongTinEm(ids: readonly number[]): Map<number, { ten: string; ma: string; tvv: string | null; lienHe: LienHe }> {
+/**
+ * Tên + mã + TVV + liên hệ của các em (một câu mỗi lô). PR-27 A1: PH theo vai người xem ở chi nhánh của em (`locLienHe`) — chi nhánh lấy TRONG câu này
+ * (`students.branch_id` + lớp đang học, như `branchesOfStudent` với em đang học), không thêm câu.
+ */
+export function thongTinEm(p: Pick<Principal, 'grants'>, ids: readonly number[]): Map<number, { ten: string; ma: string; tvv: string | null; lienHe: LienHe }> {
   const out = new Map<number, { ten: string; ma: string; tvv: string | null; lienHe: LienHe }>();
   theoLo([...new Set(ids)], (lo, ph) => {
     for (const s of db().prepare(
-      `SELECT s.id, s.full_name, s.student_code, s.phone, s.parent_name, s.parent_relation, s.parent_phone, u.full_name AS tvv
+      `SELECT s.id, s.full_name, s.student_code, s.phone, s.parent_name, s.parent_relation, s.parent_phone, u.full_name AS tvv, s.branch_id,
+              (SELECT group_concat(DISTINCT c.branch_id) FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = s.id AND e.status = 'active') AS cn_lop
          FROM students s LEFT JOIN users u ON u.id = s.consultant_user_id WHERE s.id IN (${ph})`,
     ).all(...lo) as any[]) {
+      const cn = [s.branch_id as number | null, ...String(s.cn_lop ?? '').split(',').filter(Boolean).map(Number)];
       out.set(s.id, {
         ten: s.full_name, ma: s.student_code ?? '', tvv: s.tvv ?? null,
-        lienHe: { phone: s.phone ?? null, parentName: s.parent_name ?? null, parentRelation: s.parent_relation ?? null, parentPhone: s.parent_phone ?? null },
+        lienHe: locLienHe({ phone: s.phone ?? null, parentName: s.parent_name ?? null, parentRelation: s.parent_relation ?? null, parentPhone: s.parent_phone ?? null }, vaiTaiChiNhanh(p, cn)),
       });
     }
   });
@@ -125,7 +130,7 @@ function tapSos(p: Principal, f: LocSos) {
     const em = emTheoTvv(theoTvv);
     ids = ids.filter((id) => em.has(id));
   }
-  const em = thongTinEm(ids);
+  const em = thongTinEm(p, ids);
   const q = (f.q ?? '').trim().toLowerCase();
   const qMa = chuanHoaMaLop(f.q ?? '');
   if (q) ids = ids.filter((id) => (em.get(id)?.ten ?? '').toLowerCase().includes(q) || (em.get(id)?.ma ?? '').toLowerCase().includes(q)
@@ -203,7 +208,7 @@ export function panelMotEm(p: Principal, studentId: number) {
       WHERE s.id = ?`,
   ).get(studentId) as any;
   if (!s) throw forbidden('Bạn không xem được học viên này.');
-  const em = thongTinEm([studentId]).get(studentId)!;
+  const em = thongTinEm(p, [studentId]).get(studentId)!;
   const ds = can(p, PERMISSIONS.CASE_VIEW, { studentId }) ? listCases(p, { studentId, kemTam: true }).rows : [];   // OV-13a: panel một em hiện cả Case tạm
   const tt = tomTatCase(ds);
   const cases = [...tt.values()].sort((a, b) => Number(a.done) - Number(b.done) || (b.attemptNo ?? 0) - (a.attemptNo ?? 0) || b.id - a.id);

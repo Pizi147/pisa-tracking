@@ -356,6 +356,7 @@ export function datHanSauThi(p: Principal, cycleId: number, input: { han?: unkno
   const homNay = demoToday();
   const dong = dongSauThi(cycleId);
   const st = trangThaiSauThi(dong, homNay);
+  if (!coQuyenBuocTiepEm(p, dong.student_id, !!dong.em_archived)) throw forbidden('Đã có kết quả — chỉ TVV / CX / Lead TVV, Head, GĐCN hoặc Quản trị gia hạn được.');   // PR-27 A8: phạm vi trước giai đoạn
   if (st.giaiDoan !== 'cho_buoc_tiep') throw badRequest('Chỉ gia hạn Chọn bước tiếp (đã có kết quả, chưa chọn) — nhập kết quả thi thật không tính hạn.');
   if (!coTheGiaHanSauThi(p, dong, st.giaiDoan)) throw forbidden('Đã có kết quả — chỉ TVV / CX / Lead TVV, Head, GĐCN hoặc Quản trị gia hạn được.');
   const vao = input.han === null || input.han === undefined || input.han === '' ? null : docNgayNhap(input.han, homNay, canNamGan(homNay));

@@ -24,7 +24,7 @@ import { mucPaCua, maNhomHopLe, cauHinh, mondayOfDate,
   type CaseOutcome, type FollowUpOutcome, type InterventionKind,
 } from '../../../shared/domain/index.ts';
 import { HttpError, addDays, badRequest, canXacNhan, conflict, loi, chuTuDo, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
-import { boLopCu, boVaiBpxl, can, isCoreTeacherOf, khongQuyenTam, napTruocPhamVi, require_, scopeFor, type Principal } from '../permissions.ts';
+import { boLopCu, boVaiBpxl, can, isCoreTeacherOf, khongQuyenTam, napTruocPhamVi, require_, scopeFor, vaiVoiEm, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { coNho, daXacNhan, datNho, nho, nhoTheoId, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { addJourney, notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
@@ -33,7 +33,7 @@ import { expectationFor } from '../fasttrack/scoring.ts';
 import { CASE_SAU_THI_SQL, dongHocVien, khoangTamDung } from '../students/tamDung.ts';
 import { activeClassOf } from '../yThuc/access.ts';
 import { isRatioCycle, nguongDatLop, programmeByCode, programmeCodeOfCycle } from '../normal/regular.ts';
-import { TRAN_CHU_DAI, ngayTheoGioVN } from '../../../shared/domain/index.ts';   // R1-L6: khoá chống trùng theo ngày VN
+import { TRAN_CHU_DAI, locLienHe, ngayTheoGioVN } from '../../../shared/domain/index.ts';   // R1-L6: khoá chống trùng theo ngày VN
 import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 import { KHONG_CHU_SQL, TEN_CHU_SQL, chuCaseTheoKyNang, doiChuCua, suggestCaseOwner } from './owner.ts';
 import { caseKhacChuongTrinh, chuongTrinhCuaLop } from './sos.ts';
@@ -1663,10 +1663,10 @@ export function suaCase(p: Principal, caseId: number, input: {
 export function xacNhanCaseS(p: Principal, caseId: number, body: { cach?: unknown; moTa?: unknown }) {
   const conn = db();
   const c = loadCase(caseId);
+  if (!quyenPhuTrachS(p, c.attempt_class_id ?? null)) throw forbidden('Chỉ GV phụ trách Speaking của lớp, GVCN hoặc Head xác nhận được Case này.');   // PR-27 A8: phạm vi trước trạng thái
   if (c.status === 'done' || c.tam || c.topic !== 'speaking' || c.attempt_kind !== 'mock') throw badRequest('Case này không có nhận xét Speaking chấm chéo chờ xác nhận.');
   const o = conn.prepare(`SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = 'speaking'`).get(c.attempt_id) as any;
   if (!o?.cho_phu_trach_xem) throw badRequest('Nhận xét Speaking chấm chéo đã được xác nhận.');
-  if (!quyenPhuTrachS(p, c.attempt_class_id ?? null)) throw forbidden('Chỉ GV phụ trách Speaking của lớp, GVCN hoặc Head xác nhận được Case này.');
   const cach = body.cach;
   if (cach !== 'dung' && cach !== 'giu' && cach !== 'viet') throw badRequest('Chọn: dùng nhận xét chấm chéo, giữ mô tả, hoặc viết mô tả khác.');
   const chinh = conn.prepare(`SELECT * FROM case_issues WHERE case_id = ? AND role = 'primary' ORDER BY id LIMIT 1`).get(caseId) as any;
@@ -2827,7 +2827,7 @@ export function caseDetail(p: Principal, caseId: number) {
     student: student ? {
       id: student.id, code: student.student_code, name: student.full_name, status: student.status,
       /** OV-12e: Phụ huynh ở Ngăn Case chỉ đọc của TVV / CX (cùng liên hệ đầu hồ sơ — mọi vai xem hồ sơ đã thấy, OV-10b). */
-      phuHuynh: { parentName: student.parent_name ?? null, parentRelation: student.parent_relation ?? null, parentPhone: student.parent_phone ?? null },
+      phuHuynh: locLienHe({ parentName: student.parent_name ?? null, parentRelation: student.parent_relation ?? null, parentPhone: student.parent_phone ?? null }, vaiVoiEm(p, student.id)),   // PR-27 A1
     } : null,
     cycle,
     classId: c.class_id,

@@ -156,6 +156,10 @@ import { oSapThiSos } from '../phanTich/sapThiSos.ts';
 import * as tuanDaySvc from '../phanTich/tuanDay.ts';
 import { khungPtGvTuThamSo } from '../../../shared/domain/index.ts';   // PR-Pb2-b: dòng riêng (Hợp đồng a↔b — không sửa import chung)
 import { O_KE_HOACH } from '../../../shared/domain/index.ts';   // MON-CT-1311: ô xếp lịch (cả L+S, R+W)
+import { locLienHe } from '../../../shared/domain/index.ts';   // PR-27 A1
+import { vaiVoiEm } from '../permissions.ts';   // PR-27 A1
+/** PR-27 A1: đường ghi trả HÀNG `students` — tên / quan hệ / SĐT PH theo luật xem PH (`locLienHe`). Vai đọc TRƯỚC khi ghi: chung bộ nhớ chi nhánh em với kiểm quyền, không thêm câu. */
+const voiPh = <T,>(p: Principal, id: number, lam: () => T): T => { const vai = vaiVoiEm(p, id); const r = lam(); return r && typeof r === 'object' ? locLienHe(r, vai) : r; };
 import { metricResponse, metricSet, rowsFor, PA_CHUA_CO_KET_QUA } from '../worklist/metrics.ts';
 import { NHOM_VIEC_BPXL, NHOM_VIEC_TVV, boQuaViec, demSo, gvDangXem, myWork, viecCuaNguoi, type WorkItem } from '../worklist/mywork.ts';
 import { datKhanDong, ganKhanDuoc } from '../worklist/khanDong.ts';
@@ -3540,7 +3544,8 @@ api.get('/lich-su', requireAuth, wrap((req) => (qStr(req, 'loai') === 'yeu-cau'
 
 api.patch('/students/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return studentSvc.updateStudent(principalOf(req), pInt(req, 'id'), req.body ?? {});
+  const p = principalOf(req), id = pInt(req, 'id');
+  return voiPh(p, id, () => studentSvc.updateStudent(p, id, req.body ?? {}));
 }));
 
 api.post('/students/:id/transfer', requireAuth, wrap((req) => {
@@ -3691,7 +3696,8 @@ api.post('/students/:id/status', requireAuth, wrap((req) => {
   const status = req.body?.status;
   if (!['active', 'inactive', 'finished'].includes(status)) throw badRequest('Trạng thái không hợp lệ.');
   /* RKC: em có quyết định chuyển lớp chờ → huỷ quyết định cùng lúc (`huyLenh: true` khi hộp đã nêu dòng đó; không thì máy hỏi). */
-  return trangThaiHvSvc.doiTrangThai(principalOf(req), pInt(req, 'id'), { status, date: req.body?.date ?? demoToday(), reason: req.body?.reason, endKind: req.body?.endKind ?? null, huyLenh: req.body?.huyLenh === true, taoViec: req.body?.taoViec });
+  const p = principalOf(req), id = pInt(req, 'id');
+  return voiPh(p, id, () => trangThaiHvSvc.doiTrangThai(p, id, { status, date: req.body?.date ?? demoToday(), reason: req.body?.reason, endKind: req.body?.endKind ?? null, huyLenh: req.body?.huyLenh === true, taoViec: req.body?.taoViec }));
 }));
 /** P7 (N11, k2): "Khi lưu, web sẽ" của hộp Tạm dừng / Kết thúc học (`ketThuc=1` = ô "Có thể quay lại học" tắt) + câu chặn nếu có. */
 api.get('/students/:id/trang-thai/xem-truoc', requireAuth, wrap((req) => trangThaiHvSvc.xemTruocTrangThai(principalOf(req), pInt(req, 'id'), qStr(req, 'ketThuc') === '1')));
@@ -3699,7 +3705,8 @@ api.get('/students/:id/trang-thai/xem-truoc', requireAuth, wrap((req) => trangTh
 api.get('/students/:id/quay-lai', requireAuth, wrap((req) => trangThaiHvSvc.thongTinQuayLai(principalOf(req), pInt(req, 'id'))));
 api.post('/students/:id/quay-lai', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return trangThaiHvSvc.quayLaiHoc(principalOf(req), pInt(req, 'id'), req.body ?? {});
+  const p = principalOf(req), id = pInt(req, 'id');
+  return voiPh(p, id, () => trangThaiHvSvc.quayLaiHoc(p, id, req.body ?? {}));
 }));
 /** N224 ⑩: hẹn Quay lại học tới tuần { lam: 'huy' | 'khoi_phuc' | 'hoan_tac' } — Huỷ hẹn / Hoàn tác (sửa hẹn = POST /quay-lai lại). */
 api.post('/students/:id/hen-quay-lai', requireAuth, wrap((req) => {
@@ -3713,7 +3720,8 @@ api.post('/students/:id/hoan-tac-chuyen-ngay', requireAuth, wrap((req) => {
 }));
 api.post('/students/:id/hoan-tac-quay-lai', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return trangThaiHvSvc.hoanTacQuayLai(principalOf(req), pInt(req, 'id'));
+  const p = principalOf(req), id = pInt(req, 'id');
+  return voiPh(p, id, () => trangThaiHvSvc.hoanTacQuayLai(p, id));
 }));
 
 /** OV-11d (HV-21): Hoàn tác Tạm dừng — trả nguyên trạng, không tính lại hạn (ai Tạm dừng được thì hoàn tác được). */
@@ -3722,7 +3730,7 @@ api.post('/students/:id/hoan-tac-tam-dung', requireAuth, wrap((req) => {
   /* RKC-5b: trả lại quyết định chuyển lớp đã huỷ cùng lần Tạm dừng, cùng giao dịch. */
   const p = principalOf(req), id = pInt(req, 'id');
   /* PR-09 (B4-02): toast Hoàn tác gửi `chiCuaToi` — chỉ đảo lần Tạm dừng chính người bấm làm. */
-  return tx(() => { const s = studentSvc.hoanTacTamDung(p, id, { chiCuaToi: req.body?.chiCuaToi === true }) as any; const canhBao = trangThaiHvSvc.traLaiLenhDaHuy(p, id); return canhBao ? { ...s, canhBao } : s; });
+  return voiPh(p, id, () => tx(() => { const s = studentSvc.hoanTacTamDung(p, id, { chiCuaToi: req.body?.chiCuaToi === true }) as any; const canhBao = trangThaiHvSvc.traLaiLenhDaHuy(p, id); return canhBao ? { ...s, canhBao } : s; }));
 }));
 
 
@@ -3730,10 +3738,11 @@ api.post('/students/:id/hoan-tac-tam-dung', requireAuth, wrap((req) => {
 api.post('/students/:id/hoc-lai', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const b = req.body ?? {};
-  return studentSvc.hocLai(principalOf(req), pInt(req, 'id'), {
+  const p = principalOf(req), id = pInt(req, 'id');
+  return voiPh(p, id, () => studentSvc.hocLai(p, id, {
     date: b.date ?? undefined, lyDo: b.lyDo, moLaiLop: b.moLaiLop === true,
     lopMoiId: b.lopMoiId ? Number(b.lopMoiId) : null, mucTieu: b.mucTieu ?? null, thangThi: b.thangThi ?? null, taoViec: b.taoViec,
-  });
+  }));
 }));
 /** PR-LUI-b: làm nhiều học viên một lần — Kết thúc học · Lưu trữ · Bỏ lưu trữ · Học lại · Huỷ / Khôi phục chuyển lớp. Chỉ Quản lý / Quản trị (kiểm từng học viên ở máy chủ). */
 api.post('/hang-loat-hoc-vien/xem-truoc', requireAuth, wrap((req) => hangLoatSvc.xemTruoc(principalOf(req), req.body ?? {})));
