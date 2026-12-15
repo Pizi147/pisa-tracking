@@ -134,9 +134,15 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
   const chanChung = !dsChon.length ? t('Chọn HV')
     : canChung && !chung.trim() ? t('Ghi kết quả chung')
       : chung.trim().length > TRAN_CHU_DAI ? t('Quá {n} ký tự — bớt chữ để lưu', { n: chung.trim().length - TRAN_CHU_DAI }) : null;
-  /** Hoàn tác cả nhóm: mở lại đúng các việc vừa xong (Hoàn tác nhanh — không dời hạn, không chuông), tối đa 3 lời gọi cùng lúc, làm mới MỘT lần. */
-  const hoanTacChung = async (vua: { id: number; cung: number[]; sid: number | null | undefined; viecId: number }[]) => {
-    const ra = await theoLuot(vua, 3, (x) => api.post(`/giao-viec/bao_ph/${x.id}/hoan-thanh`, { xong: false, nhanh: true, ...(x.cung.length && { cung: x.cung }) }));
+  /**
+   * Hoàn tác cả nhóm: mở lại đúng các việc vừa xong (Hoàn tác nhanh — không dời hạn, không chuông), tối đa 3 HV cùng lúc, làm mới MỘT lần.
+   * Kết quả chung vừa ghi vào HV có ô riêng trống thì xoá lại (về nguyên trạng — không để thành "Riêng"); người khác vừa sửa (409) thì giữ chữ của họ.
+   */
+  const hoanTacChung = async (vua: Vua[]) => {
+    const ra = await theoLuot(vua, 3, async (x) => {
+      await api.post(`/giao-viec/bao_ph/${x.id}/hoan-thanh`, { xong: false, nhanh: true, ...(x.cung.length && { cung: x.cung }) });
+      if (x.chu) await api.put(`/giao-viec/bao_ph/${x.viecId}/chu`, { khoi: 'ket_qua', noiDung: '', noiDungCu: x.chu }).catch(() => {});
+    });
     for (const k of KHOA_BAO_PH) invalidate(k);
     lamMoiGiaoViec(vua.map((x) => x.sid));
     setDoiTt((d) => { const n = { ...d }; for (const x of vua) delete n[x.viecId]; return n; });
@@ -151,14 +157,14 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
     const gui = dsChon;
     const ngay = ngayChung || hn;
     const ra = await theoLuot(gui, 3, (c) => hang.get(c.viecId!)!.xongChung(chung, ngay));
-    const vua: { id: number; cung: number[]; sid: number | null | undefined; viecId: number }[] = [];
+    const vua: Vua[] = [];
     const loi: Record<number, string> = {};
     let daCo = 0;
     ra.forEach((r, i) => {
       const c = gui[i];
       const v = r.status === 'fulfilled' ? r.value : { loi: (r.reason as any)?.message ?? t('Không lưu được') };
       if ('loi' in v) loi[c.viecId!] = v.loi;
-      else { setDoiTt((d) => ({ ...d, [c.viecId!]: { trangThai: 'xong', ngayBao: ngay } })); if (v.daCo) daCo++; else vua.push({ id: v.id, cung: v.cung, sid: c.studentId ?? lo?.[c.viecId!]?.emId, viecId: c.viecId! }); }
+      else { setDoiTt((d) => ({ ...d, [c.viecId!]: { trangThai: 'xong', ngayBao: ngay } })); if (v.daCo) daCo++; else vua.push({ id: v.id, cung: v.cung, sid: c.studentId ?? lo?.[c.viecId!]?.emId, viecId: c.viecId!, chu: v.chu }); }
     });
     setLoiChung(loi); setDangChung(false);
     if (!vua.length && !daCo) return;
@@ -237,6 +243,7 @@ function lyDoEm(em: Pick<EmLo, 'moTa'>, c: { contextLabel?: string | null }): { 
 
 /** Một HV của lô: dấu (nút) · dòng bấm mở / gập · thân (Mô tả + Kết quả + Xong). Hook trạng thái nằm ở dòng — gập lại không mất chữ đang gõ. */
 /** N223: HV đang có ≥ 2 nội dung mở — N252: không tick sẵn ở Hoàn thành {n} HV (ghi riêng từng nội dung). */
+type Vua = { id: number; cung: number[]; sid: number | null | undefined; viecId: number; chu: string | null };
 const nhieuNoiDung = (em: EmLo | undefined) => em?.trangThai === 'mo' && (em.noiDung?.length ?? 0) >= 2;
 
 function DongEm({ c, em, mo, tuanChinh, tuCu, nguon, goiY, kq, onMo, onDoi, onLe, hang, chon, khoaChon, loi, onChon }: {

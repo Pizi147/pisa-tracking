@@ -120,7 +120,7 @@ export function useEmBaoPh(viecId: number, studentId: number | null | undefined,
    * N252 ("Hoàn thành {n} HV" của panel nhóm): Kết quả RIÊNG đang gõ / đã lưu của HV thắng; trống thì Kết quả chung — rồi Xong qua ĐÚNG hai đường của nút Xong
    * (`PUT …/chu` so-và-đổi · `POST …/hoan-thanh`, nội dung đang tích như N223). KHÔNG toast / làm mới từng HV — panel nhóm làm một lần. Trả `{ loi }` khi HV này chưa xong.
    */
-  const xongChung = async (chung: string, ngayGoi: string): Promise<{ id: number; cung: number[]; daCo: boolean } | { loi: string }> => {
+  const xongChung = async (chung: string, ngayGoi: string): Promise<{ id: number; cung: number[]; daCo: boolean; chu: string | null } | { loi: string }> => {
     if (xong) return { loi: t('Việc đã xong từ trước — đã tải lại') };
     if (nd && !tich.length) return { loi: t('Tích nội dung đã báo') };
     if (!(await (dangLuu.current ?? ghi()))) return { loi: t('Chưa lưu được kết quả riêng — mở HV để xem') };
@@ -138,7 +138,7 @@ export function useEmBaoPh(viecId: number, studentId: number | null | undefined,
       daGui.current = tich;
       if (!tich.length || tich.includes(viecId)) { setXong(true); setNgayBao(nb); }
       setTt(null);
-      return { id: c.id, cung: c.khac, daCo: !!r?.daCo };   // daCo: người khác vừa xong — không đưa vào Hoàn tác của nhóm
+      return { id: c.id, cung: c.khac, daCo: !!r?.daCo, chu: rieng ? null : noiDung };   // daCo: người khác vừa xong — không đưa vào Hoàn tác của nhóm · chu: Kết quả chung đã ghi vào HV
     } catch (e: any) { return { loi: e?.message ?? t('Không lưu được') }; }
   };
   return { tich, phan, nhieu: !!nd, chu, setChu: (v: string) => { setChu(v); if (tt?.k !== 'dang') setTt(null); }, doi, tt, ghi, ngay, setNgay, xong, ngayBao, dangXong, loiXong, chan, datXong, xongChung, homNay: homNay ?? '' };
