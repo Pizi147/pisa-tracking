@@ -21,7 +21,7 @@ Không có mockup mới (plan.md N252: dùng khuôn sẵn có "Mô tả chung + 
 | Báo PH cho cả nhóm cùng nội dung | Mở từng HV → gõ Kết quả → Xong (n lần) | Gõ Kết quả chung một lần → "Hoàn thành {n} HV" |
 | HV có kết quả riêng | Gõ trong dòng HV | Như cũ; chữ riêng thắng chữ chung (dòng ghi "Riêng: …") |
 | HV có ≥ 2 nội dung (N223) | Ghi trong dòng HV | Không tick sẵn, dòng ghi "có thêm nội dung — ghi riêng"; tick tay được |
-| Hoàn tác | Từng HV trên toast | Một Hoàn tác cho cả nhóm: mở lại các việc vừa xong, Kết quả đã ghi giữ nguyên (như Hoàn tác một HV) — dòng hiện "Riêng: …", danh sách Công việc hiện lại dòng nhóm |
+| Hoàn tác | Từng HV trên toast | Một Hoàn tác cho cả nhóm: panel về như trước khi bấm — mở lại các việc vừa xong, chữ chung về ô Kết quả chung (dòng HV không hiện "Riêng"), danh sách Công việc hiện lại dòng nhóm; sửa chữ chung rồi Hoàn thành lại → cả nhóm nhận chữ mới |
 | HV lưu lỗi khi Hoàn thành chung | — | HV đó giữ nguyên, lý do ngay dòng HV; chân "⚠ {n} HV chưa lưu" |
 | Xong / Mở lại một HV (dấu ✓) | Có | GIỮ |
 | Bàn giao: nhận xét nhiều HV | Gõ ≥ 15 ký tự × từng HV | Gõ cho một HV → "Dùng cho {n} HV chưa ghi" (ô đã có chữ không bị ghi đè) · Hoàn tác xoá đúng ô còn chữ vừa chép |
@@ -32,7 +32,7 @@ Không có mockup mới (plan.md N252: dùng khuôn sẵn có "Mô tả chung + 
 
 | Vai | Thấy | Kết quả |
 |---|---|---|
-| TVV phụ trách (nhóm 5 HV Vi phạm) | Kết quả chung + Hoàn thành 5 HV; xong → 5 ✓, chân "✓ Đã báo cả nhóm", dòng xong vẫn đủ kết quả (N251); Hoàn tác → 5 HV mở, kết quả giữ ("Riêng: …"), danh sách về 36 việc / 0 xong | đạt |
+| TVV phụ trách (nhóm 5 HV Vi phạm) | Kết quả chung + Hoàn thành 5 HV; xong → 5 ✓, chân "✓ Đã báo cả nhóm", dòng xong vẫn đủ kết quả (N251); Hoàn tác → 5 HV mở, ô chung có lại chữ cũ, 0 dòng "Riêng", danh sách về 36 việc / 0 xong; sửa chữ → Hoàn thành lại → 5/5 HV chữ mới (DB) | đạt |
 | Head TVV, QT (`?nguoi=` TVV) | Cùng khối, làm được (cùng quyền dòng HV) | đạt |
 | Người theo dõi | Tab Đang theo dõi: từng HV, panel một việc — không có panel nhóm | không áp dụng |
 | GVCN Bàn giao (14 HV chưa xác nhận) | Nút hiện khi nhận xét ≥ 15 ký tự; chép 14 HV → toast; Hoàn tác → 14 ô trống, nút hiện lại | đạt |
