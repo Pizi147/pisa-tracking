@@ -1472,6 +1472,7 @@ const EN_B_MAY = {
   'Lớp đã kết thúc': 'Class finished',
   'Lớp đã kết thúc — Mở lại lớp trước': 'Class finished — reopen the class first',
   'Email đã có trong hệ thống': 'This email is already in use',
+  'Vào nhanh đang tắt (CSDL không phải bản seed) — chạy máy chủ với VAO_NHANH=1.': 'Quick sign-in is off (not a seeded database) — start the server with VAO_NHANH=1.',
   'Số câu đúng phải là số nguyên.': 'Correct answers must be a whole number.',
   'Số câu đúng phải nằm trong khoảng 0–40.': 'Correct answers must be 0–40.',
   'Điểm tiêu chí phải nằm trong khoảng 0–9.': 'Criteria scores must be 0–9.',
