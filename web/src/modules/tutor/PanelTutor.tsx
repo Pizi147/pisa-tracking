@@ -52,6 +52,7 @@ export function PanelTutor({ id, tieuChi, xemChuY, khoang, dsChiNhanh, chiNhanhD
 }) {
   const { homNay } = useNgayNghiepVu();
   const toast = useToast();
+  const dienThoai = useDienThoai();   // K8-05 — gọi trước mọi return sớm (luật hook)
   /* N56 ⑥: id dòng gây chú ý lấy từ bảng đã nạp (không thêm request); sau khi nhận xét, bảng tải lại → hết id → tự về khoảng. */
   const [cy, setCy] = useState(!!xemChuY);
   const idsCy = cy ? (ds.find((d) => d.id === id)?.chuYIds ?? []).join(',') : '';
@@ -143,7 +144,6 @@ export function PanelTutor({ id, tieuChi, xemChuY, khoang, dsChiNhanh, chiNhanhD
   };
   /* K8-05 (rà 16/12): bảng 902 px trong panel 720 phải cuộn ngang → Nội dung thành DÒNG PHỤ cả hàng dưới mỗi lần ghi (`hangRieng`), các cột còn lại
      vừa khung 679 px. Thẻ 375 giữ cột Nội dung (thẻ không có dòng cả hàng). */
-  const dienThoai = useDienThoai();
   const cot: CotBang[] = [
     /* PTA Tutor 20/11: bảng ĐỌC — ba cột tiêu chí đủ "✗ Không" nguyên chữ. */
     { key: 'ngay', nhan: t('Ngày ghi'), kieu: 'chu', rong: 96 },   // dd/mm/yy (N176 ②)
