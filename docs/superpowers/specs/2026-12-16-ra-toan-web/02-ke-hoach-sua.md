@@ -311,6 +311,14 @@ Tốc độ + compute: không đường mới.
 - [ ] Một HV hai việc vi phạm mở đúng panel từng việc, đếm đúng.
 - [ ] BPXL không thấy điểm chi tiết ở "Mô tả việc chính" khi bước ẩn Overall; toast xoá vi phạm nói "vào Thùng rác".
 
+### Task thêm (chủ SP 17/12): xem lại việc "Xử lý" đã xong phải thấy tuyến thật
+Chủ SP: "việc xem lại công việc này vẫn rất là vô lý và khó chịu, tôi cần xem được lại tuyến công việc để theo dõi xem công việc được làm đến đâu như thế nào".
+Hiện trạng (PTA đọc code 17/12): mở dòng "Xử lý · {GV} yêu cầu" đã ✓ → `XacNhanXuLyPanel` chỉ vẽ tuyến `vi_pham:em{sid}` (tuyến "đang chờ xử lý"). Hết vi phạm chờ thì tuyến đó rỗng → khối Tuyến lùi về tuyến chung "Tạo việc · Máy → Thực hiện · Bạn". Khối vi phạm thì ghi "Chờ xử lý 0 · Vi phạm GV ghi mới sẽ hiện ở đây". Vi phạm đã xử lý trong lần đó không hiện ở đâu trong panel (không phải `da_ghi_nhan` nên không vào "Lịch sử").
+- [ ] Việc Xử lý đã xong → panel vẽ tuyến của LẦN XỬ LÝ việc đó tạo ra (`vi_pham:{measureId}`, dữ liệu có sẵn trong `chuoiTuyen` / `/tuyen/vi_pham/:id`): Ghi vi phạm (ai, ngày) → Xác nhận xử lý (bậc, ai, ngày) → Head duyệt → Đã thực hiện → Trao đổi với PH. Bước còn mở vẫn hiện người + hạn.
+- [ ] Khối vi phạm của việc đã xong: thay câu rỗng bằng "Đã xử lý trong lần này": các vi phạm của lần đó (người ghi, ngày, nội dung), bậc + ghi chú + tệp. Dùng lại dòng vi phạm và `KhoiTuyen` sẵn có. Không thêm nút.
+- [ ] Còn vi phạm chờ mới (lần sau) thì giữ khối Chờ xử lý như cũ, nhưng tuyến và lần xử lý của việc đang xem vẫn là của lần đã xong.
+- [ ] Test: việc Xử lý đã xong → API panel trả tuyến `vi_pham:{measureId}` (không phải tuyến chung), danh sách vi phạm của lần đó. Bấm thử: GVCN, Head, BPXL mở lại việc đã xong; ảnh 1440 + 375 trước / sau gửi chủ SP.
+
 ---
 
 ## PR-17 · Phân tích: khung thời gian + phạm vi
