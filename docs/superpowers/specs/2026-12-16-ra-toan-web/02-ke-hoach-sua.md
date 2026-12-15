@@ -388,6 +388,25 @@ Tốc độ + compute: ĐÂY là PR tốc độ — bảng request / KB / ms t�
 - [ ] Hồ sơ lớp không quyền không gửi 3 request 403; `baoGvDoiLich` không truy vấn người nhận rồi bỏ.
 - [ ] (Nếu PTA gộp K9-07) nén API ở máy chủ / kiểm Netlify đã nén.
 
+### Log Netlify thật 24h (chủ SP 17/12 — `D:\Github\netlify-api-24h.txt`, bản chạy thật = main 92bb6a090, 14–15/12)
+8 966 request · 1 185 s máy chủ (dòng `[t]`; Duration Netlify 1 527 s) · 188 cold start · 664 lệnh ghi. Gom bằng `scripts`-tạm của PTA (tên đường, id → `:id`).
+| Đường | Lần | Tổng s | % | tb ms | tb câu | tb dòng | Ghi chú |
+|---|---|---|---|---|---|---|---|
+| GET `/my-work` | 577 | 284 | **24 %** | 492 | 52 | 2 413 | 151 lần (70 s) chạy trong 3 s sau một lệnh ghi |
+| GET `/hoc-vien-lop/em/:id` (PanelMotEm) | 861 | 82 | 7 % | 95 | 19 | 46 | gọi nhiều nhất |
+| GET `/hoc-vien-lop` | 151 | 79 | 7 % | 524 | 45 | 4 114 | danh sách nặng |
+| GET `/classes/:id/ho-so` | 320 | 71 | 6 % | 221 | 32 | 928 | |
+| GET `/students/:id` | 266 | 70 | 6 % | 262 | 56 | 267 | 56 câu / lần |
+| GET `/cases/:id` | 296 | 53 | 4,5 % | 179 | 37 | 140 | 123 lần sau lệnh ghi |
+| GET `/classes/:id/cham` + `/cham/lich-test` + `/qua-han` | 640 + 129 + 124 | 93 | 8 % | 68 / 205 / 190 | | 87 / 1 455 / 1 360 | lưu MỘT ô điểm → tải lại cả bó ~7 request (5 lớp + 2 lịch) — 415/640 lần sau lệnh ghi |
+| PUT `/attempts/:id/scores/*` | ~165 | 50 | 4 % | 250–340 | 48–76 | | mỗi ô điểm 48–76 câu |
+| GET `/tong-quan/v5` | 14 | 9 | | 627 | 37 | 4 627 | ít gọi, nặng |
+- [ ] **Bước 0 (bắt buộc):** đo lại các đường trên ở main mới (bản build, bản chép thật, `scripts/do-ban-chep.mjs`) — main đã đi ~115 commit sau bản chạy thật; đường nào đã nhẹ thì bỏ.
+- [ ] `/my-work`: giảm câu / dòng (52 câu, 2,4 k dòng) — chỉ nạp chi tiết khi mở; sau lệnh ghi chỉ cập nhật dòng vừa đổi, không tải lại cả danh sách.
+- [ ] Lưu điểm (Lịch test / chấm): sau PUT chỉ cập nhật lớp + ô vừa lưu, không tải lại 5 lớp + 2 lịch; PUT điểm giảm câu (48–76 → mục tiêu ≤ 30).
+- [ ] `/students/:id`, `/classes/:id/ho-so`, `/hoc-vien-lop`: soát câu lặp / N+1, dòng thừa; trần mới ở `tocDoDuong.ts`.
+- [ ] Mô tả PR: bảng đường | lần/ngày (log) | tb ms trước → sau | câu trước → sau | ước tính s máy chủ/ngày tiết kiệm.
+
 ---
 
 ## PR-22 · Màn 375 + nút nổi
