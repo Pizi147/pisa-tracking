@@ -26,6 +26,7 @@ import type { BuocTuyen, Tuyen } from './kieu.ts';
 import { TepTuViPham } from './TepTuViPham.tsx';
 import { KhoiGiaoViec, dongLichSuGiao, useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
 import { MucViecCon, TuyenViec } from '../congViec/MucViecCon.tsx';
+import { XuLyDaXong } from './XuLyDaXong.tsx';
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { lucVn } from '../congViec/gioVn.ts';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
@@ -125,6 +126,8 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   const [loiLuu, setLoiLuu] = useState<string | null>(null);
   /** Sau khi lưu xử lý mà tệp tải lỗi: lần xử lý vừa tạo (ở lại để Thử lại tệp). */
   const [daLuu, setDaLuu] = useState<{ id: number; loai: 'xu-ly'; nhan: string } | null>(null);
+  /** K6-02 (N150 L20): vừa lưu xong (tệp tải xong) → panel GIỮ MỞ, hiện lần vừa lưu bằng CÙNG khung việc đã xong (`XuLyDaXong`); "Không xử lý" = `lan` null + vi phạm. Hoàn tác → về form. */
+  const [vua, setVua] = useState<{ lan: number | null; vpIds: number[] } | null>(null);
   /** #6: nháp đề xuất đã tạo nhưng chưa gửi (tệp lỗi) — đóng panel thì xoá. */
   const nhapDo = useRef<number | null>(null);
   const lf = useLoiForm();
@@ -145,7 +148,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
     setChon(new Set([...con.filter(laCho).map((v) => v.id), ...them]));
     if (daNapEm.current !== null) setMoTa('');   // NEN-PANEL: lần nạp đầu giữ nháp (K12); đổi em thì bỏ chữ của em trước
     daNapEm.current = d.studentId;
-    setTep([]); setNgayTh(homNay); setNguoi({ kieu: 'toi' }); setLoai(cheDoMo === 'giu' && d.bac > 0 ? THANG[Math.min(d.bac, THANG.length) - 1] : ''); if (cheDoMo === 'giu' && d.bac === 0) setCach('nang'); setTenKhac(''); setDaLuu(null); setMoLs(them.some((id) => con.find((v) => v.id === id)?.trangThai === 'da_ghi_nhan')); lf.datLai();
+    setTep([]); setNgayTh(homNay); setNguoi({ kieu: 'toi' }); setLoai(cheDoMo === 'giu' && d.bac > 0 ? THANG[Math.min(d.bac, THANG.length) - 1] : ''); if (cheDoMo === 'giu' && d.bac === 0) setCach('nang'); setTenKhac(''); setDaLuu(null); setVua(null); setMoLs(them.some((id) => con.find((v) => v.id === id)?.trangThai === 'da_ghi_nhan')); lf.datLai();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d?.studentId]);
 
@@ -170,6 +173,8 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
       ? <DaThucHienPanel measureId={di.id} dau={dauTai} onClose={dongDi} onDone={onDone} onTiep={onTiep} goiGop={tickThem} />
       : <XemXuLyPanel measureId={di.id} onClose={dongDi} onDone={onDone} goiGop={tickThem} />;
   }
+  /* K6-02 (N150 L20): vừa lưu → ở lại, lần vừa lưu trong cùng khung việc đã xong (chờ duyệt / đã duyệt thì nhánh `lanDangDi` trên mở lần đó). */
+  if (vua) return <XuLyDaXong studentId={studentId} lan={vua.lan} vpIds={vua.vpIds} lop={lop ?? null} dau={dauTai} onClose={onClose} onDone={onDone} />;
   /* Mockup v20 D1: dòng loại "Việc · Ý thức & Phối hợp"; dòng 2 tên em · lớp · chip hạn (chỉ khi Xác nhận — việc có hạn). */
   const dau = (han: boolean) => {
     const x = dauViec({ em: { id: d.studentId, ten: d.ten }, lop });
@@ -266,7 +271,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   const hoanTac = async (id: number, traNhap?: () => void) => {
     try {
       await api.post(`/y-thuc/xu-ly/${id}/hoan-tac`);
-      traNhap?.(); lamMoi(); onDone?.();
+      traNhap?.(); setVua(null); lamMoi(); onDone?.();
       toast.push('ok', t('Đã hoàn tác — vi phạm về như trước.'));
     } catch (e: any) { toast.push('error', e.message); }
   };
@@ -275,8 +280,8 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
     setTep(kq);
     if (kq.every((x) => x.xong)) {
       toast.hoanTac(cauXong(nhan), () => void hoanTac(id, traNhap));
-      /* Chữ đã lưu — xoá khỏi ô rồi mới đóng (đóng lúc ô còn chữ thì khung hỏi "Bỏ chữ đang gõ?"). Sang việc kế: nơi gọi thay panel, không đóng. */
-      setMoTa(''); if (!diTiep) setTimeout(onClose, 0);
+      /* Chữ đã lưu — xoá khỏi ô. Sang việc kế: nơi gọi thay panel; không thì ở lại, hiện lần vừa lưu (K6-02). */
+      setMoTa(''); if (!diTiep) setVua({ lan: id, vpIds: [] });
       return true;
     }
     setDaLuu({ id, loai: 'xu-ly', nhan });
@@ -305,7 +310,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
       xoaNhap(); setMoTa(''); lamMoi(); onDone?.();
       /* MA-QL-VIEC: QL / Quản trị áp thẳng (máy chủ chốt ngay) — sai thì Thu hồi ở lần xử lý. */
       toast.push('ok', d.qlApThang ? cauXong(m.nhan) : t('Đã gửi Head duyệt {nhan} cho {ten}. Head trả lời trong {n} ngày.', { nhan: bacDu(dich(m.nhan)), ten: d.ten, n: hanDuyetNgay(homNay) }));
-      if (!diTiep) setTimeout(onClose, 0);
+      if (!diTiep) setVua({ lan: m.id, vpIds: [] });   // K6-02: lần chờ duyệt → tải lại mở lần đó (`lanDangDi`); áp thẳng → khung lần vừa lưu
       return true;
     } catch (e: any) {
       if (e instanceof ApiError && e.status === 409 && e.details?.lanDangDi) reload();   // N184: như `luuXuLy`
@@ -339,6 +344,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
     const hoanTacKx = async (ids: number[]) => {
       let hong = 0;
       for (const id of ids) { try { await api.post(`/violations/${id}/khong-xu-ly/hoan-tac`); } catch { hong++; } }
+      if (!hong) setVua(null);
       lamMoi(); onDone?.();
       toast.push(hong ? 'error' : 'ok', hong ? t('Chưa hoàn tác được — thử lại.') : t('Đã hoàn tác'), { key: 'khong-xu-ly' });
     };
@@ -351,7 +357,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
         for (const v of yc) { await api.post(`/violations/${v.id}/khong-xu-ly`, { lyDo: lyDo.trim() }); da.push(v.id); }
         lamMoi(); onDone?.(); setLyDo('');
         toast.hoanTac(t('Đã lưu · Không xử lý · {ten}', { ten: d.ten }), () => void hoanTacKx(da), { key: 'khong-xu-ly' });
-        if (!diTiep) setTimeout(onClose, 0);
+        if (!diTiep) setVua({ lan: null, vpIds: da });
         return true;
       } catch (e: any) {
         if (da.length) { lamMoi(); onDone?.(); }
