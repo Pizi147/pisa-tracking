@@ -315,11 +315,11 @@ export const vaiTaiChiNhanh = (p: Pick<Principal, 'grants'>, chiNhanh: readonly 
 export const vaiVoiEm = (p: Pick<Principal, 'grants'>, studentId: number) => vaiTaiChiNhanh(p, branchesOfStudent(studentId));
 /**
  * PR-27 A1: vai cho luật xem PH (`locLienHe`) — như `vaiVoiEm` nhưng 0 câu khi kết quả không phụ thuộc chi nhánh: không vai nào nhập được liên hệ (GV, BPXL) → [];
- * có vai nhập được toàn hệ thống (Quản trị) → vai đó. Chỉ tài khoản nắm vai nhập được ở MỘT SỐ chi nhánh mới đọc chi nhánh em (nhớ theo request).
+ * có vai toàn hệ thống nhập được bất kể vai kèm (Quản trị, QL, TVV) → vai đó. Kết quả luôn bằng `coONhapLienHe(vaiVoiEm(…))`. Chỉ tài khoản nắm vai nhập được ở MỘT SỐ chi nhánh mới đọc chi nhánh em (nhớ theo request).
  */
 export const vaiPhVoiEm = (p: Pick<Principal, 'grants'>, studentId: number): string[] => {
   const nhap = p.grants.filter((g) => g.roleKey !== 'granted' && coONhapLienHe([g.roleKey]));
-  const tq = nhap.find((g) => g.branchId === null);
+  const tq = nhap.find((g) => g.branchId === null && (g.roleKey === 'system_admin' || g.roleKey === 'manager' || g.roleKey === 'consultant'));   // vai nhập được BẤT KỂ vai kèm (CX / Admin kiêm GV thì không — `vaiXemHocVien`)
   return !nhap.length ? [] : tq ? [tq.roleKey] : vaiVoiEm(p, studentId);
 };
 

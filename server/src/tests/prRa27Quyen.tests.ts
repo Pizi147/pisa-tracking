@@ -14,8 +14,8 @@ export async function runPrRa27QuyenTests(t: YThucTestKit) {
   const { check, checkAsync, assert, conn, P } = t;
   const { api } = await import('../routes/index.ts');
   const { createApp } = await import('../app.ts');
-  const { can, loadPrincipal } = await import('../permissions.ts');
-  const { PERMISSIONS } = await import('../../../shared/domain/index.ts');
+  const { can, loadPrincipal, vaiPhVoiEm, vaiVoiEm } = await import('../permissions.ts');
+  const { PERMISSIONS, coONhapLienHe } = await import('../../../shared/domain/index.ts');
   console.log('\nPR-27 · Quyền máy chủ: lọc liên hệ PH (A1) · ma trận quyền tự động (A8)');
 
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a)[0] as any;
@@ -237,6 +237,19 @@ export async function runPrRa27QuyenTests(t: YThucTestKit) {
     const lo = (text: string) => [...soPh].find((x) => text.includes(x)) ?? [...tenPh].find((x) => text.includes(x)) ?? (/"parent_?(phone|Phone|name|Name)":"[^"]/.test(text) ? 'khoá parent_*' : null);
     const getKhongThamSo = tatCa.filter((d) => d.m === 'GET' && !d.p.includes('/:') && !/^\/(demo|auth|health)/.test(d.p));
     const getLopEm = coThamSo.filter((d) => d.m === 'GET' && /^\/(regular\/)?(classes\/:(id|classId)|students\/:id|hoc-vien-lop\/em\/:id)/.test(d.p));
+
+    check('PR-27 A1 vaiPhVoiEm · đường tắt 0 câu luôn cùng kết quả coONhapLienHe(vaiVoiEm) — mọi tổ hợp vai × chi nhánh (MB / HD / toàn hệ thống), kể cả CX / Admin kiêm GV', () => {
+      const emHdPh = one(`SELECT id FROM students s WHERE ${EM('s.id')} ORDER BY id`).id as number;
+      const VAI = ['system_admin', 'manager', 'consultant', 'cx', 'office_admin', 'teacher', 'scheduler', 'branch_director', 'lead_consultant'];
+      const CN: (number | null)[] = [MB, HD, null];
+      const g1 = VAI.flatMap((r) => CN.map((b) => ({ roleKey: r, branchId: b, permissions: new Set<string>() })));
+      let n = 0;
+      for (const a of g1) for (const b of g1) for (const em of [emMb, emHdPh]) {
+        const p = { grants: [a, b] } as any;
+        assert(coONhapLienHe(vaiPhVoiEm(p, em)) === coONhapLienHe(vaiVoiEm(p, em)), `lệch: ${a.roleKey}@${a.branchId} + ${b.roleKey}@${b.branchId} · em ${em}`); n++;
+      }
+      assert(n > 1000, `ít tổ hợp: ${n}`);
+    });
 
     await checkAsync('PR-27 A1 locPhMoiDuong · GV (GVCN MB FT 101) + BPXL MB gọi mọi GET không tham số + lớp / em trong phạm vi → không tên / SĐT phụ huynh nào', async () => {
       assert(soPh.size > 50, `seed thiếu SĐT phụ huynh: ${soPh.size}`);
