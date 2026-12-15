@@ -309,6 +309,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   const metricsSvc: any = await import('../worklist/metrics.ts');
   const tongQuanSvc: any = await import('../worklist/tongQuan.ts');
   const myworkYt: any = await import('../worklist/mywork.ts');
+  const giaoViecYt: any = await import('../worklist/giaoViec.ts');
   const { soCauSql, voiXacNhan } = await import('../platform/nguCanhRequest.ts');
   const mbId = (conn.prepare("SELECT id FROM branches WHERE code = 'MB'").get() as any).id as number;
   const LOP = t.classId('MB FT 101');
@@ -771,6 +772,8 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const it = viecEm();
     assert(it.length === 1 && it[0].tieuDe === `Vi phạm · ${hocVienTen(sid)} (2)` && it[0].reason === '2 vi phạm chờ GVCN quyết' && it[0].actionLabel === 'Ghi nhận / Xử lý'
       && it[0].statusLabel === 'Chờ GVCN quyết' && it[0].due === addDays(TODAY, 4) && /mo=xu-ly/.test(it[0].href), JSON.stringify(it));
+    const khoi = giaoViecYt.xemGiaoViec(gvcn, 'xu_ly', sid);
+    assert(khoi.han === it[0].due && khoi.hanMacDinh === it[0].due, `khối Phụ trách · Hạn = hạn việc (chờ quyết): ${khoi.han} ≠ ${it[0].due}`);
     const v3 = ghiVp(gvbm, sid, TODAY);
     const bb = thongBao(gvcn.userId, `yt-bat-buoc:${sid}:%`);
     assert(bb.length === 1 && /3 vi phạm trong 2 tuần · trước \d\d\/\d\d/.test(bb[0].title) && !thongBao(gvcn.userId, `yt-moi:${v3}`).length, JSON.stringify(bb.map((x) => x.title)));

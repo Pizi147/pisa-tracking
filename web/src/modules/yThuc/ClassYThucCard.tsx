@@ -337,8 +337,11 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
    */
   const tuHaiTuan = dauCuaSoLuat3(homNay);   // MỘT hàm cửa sổ luật 3 vi phạm / 2 tuần (shared)
   const vpKhongViec = new Map<number, Extract<DongThoiGianYt, { loai: 'vi-pham' }>[]>();
+  /* N246: vi phạm Chờ GVCN quyết là VIỆC (có hạn, quá hạn được) — hiện mọi ngày, không chỉ trong 2 tuần; em chỉ quá hạn chờ quyết (`quaHanChiXem`) cũng vậy. */
+  const chiXem = new Set(d.nhom.qua_han.filter((x) => quaHanChiXem('qua_han', x)).map((x) => x.studentId));
   for (const x of d.dongThoiGian) {
-    if (x.loai !== 'vi-pham' || x.chiNhac || x.dung || x.ngay < tuHaiTuan || !(x.trangThai === 'moi' || x.khongXuLy)) continue;
+    if (x.loai !== 'vi-pham' || x.chiNhac || x.dung) continue;
+    if (!(x.trangThai === 'moi' || (x.trangThai === 'qua_han' && chiXem.has(x.studentId)) || (x.khongXuLy && x.ngay >= tuHaiTuan))) continue;
     vpKhongViec.set(x.studentId, [...(vpKhongViec.get(x.studentId) ?? []), x]);
   }
   const nhomKv = (kv: readonly Extract<DongThoiGianYt, { loai: 'vi-pham' }>[]) => ({ nhom: kv.length ? [{ nhan: t('Chưa xử lý'), chua: true, ds: vpO(kv.map((x) => x.id)) }] : [], cho: kv });
@@ -369,6 +372,8 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
       tom: null, buoc: <span className="text-xs text-slate-400">{t('Trong 2 tuần:')} <b className="font-semibold tabular-nums text-slate-100">{soHai}</b> / 3</span>,
       cuoi: g.cho.length ? nutXuLy(sid, emLop.get(sid)?.ten ?? '', g.cho.map((x) => x.id)) || undefined : undefined };
   };
+  /* N246: em có vi phạm Chờ GVCN quyết = có việc → nhóm "Chưa xong", không "Các HV khác · không có vi phạm chờ". */
+  for (const [sid, ds] of vpKhongViec) if (!theoEm.has(sid) && ds.some((x) => !x.khongXuLy)) { const r = dongKhongViec(sid); if (r) theoEm.set(sid, [r]); }
   const veDong = (r: DongV) => (
     <DongYt31 key={r.key} tom={r.tom} cuoi={r.cuoi}
       vanDe={<OVanDe nhom={r.nhom} dangMo={vpMo?.id ?? null} onMo={moVp} chu={r.chu} />}
