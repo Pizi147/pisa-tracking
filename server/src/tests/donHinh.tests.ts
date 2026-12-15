@@ -36,7 +36,7 @@ export async function runDonHinhTests(t: any) {
   });
   check('DON-HINH · QL mặc định "Của tôi", nhớ trong phiên; link tổng hợp ghi nguoi=tat-ca; việc mở từ link tìm cả danh sách', () => {
     const s = doc('web/src/modules/congViec/HoTroHocVienTab.tsx');
-    assert(/nguoiDaNho\(uid\) \?\? 'toi'/.test(s) && /sessionStorage\.setItem\(khoaNguoi/.test(s), 'chưa có mặc định / nhớ phiên');
+    assert(/nguoiDaNho\(uid\) \?\? nguoiMacDinh/.test(s) && /const nguoiMacDinh = [^;]*: 'toi'/.test(s) && /sessionStorage\.setItem\(khoaNguoi/.test(s), 'chưa có mặc định / nhớ phiên');
     assert(/phang\(dsGoc\)\.find\(\(y\) => y\.key === viec\)/.test(s), 'việc ngoài "Của tôi" không mở được');
     for (const m of doc('server/src/worklist/tongQuan.ts').matchAll(/`\/cong-viec\?[^`]*`/g)) assert(m[0].includes('nguoi=tat-ca'), `link thiếu nguoi=tat-ca: ${m[0]}`);
   });
