@@ -275,13 +275,14 @@ export async function runPrBpxlTests(t: any) {
       assert(hv.status === 403 || hv.status === 404, `HV CP: ${hv.status}`);
     });
 
-    await checkAsync('N218-3 · Admin / Lead TVV chi nhánh MB: chỉ CN mình phụ trách, lọc CN khác rỗng; TVV 403', async () => {
+    await checkAsync('N218-3 · Admin / Lead TVV chi nhánh MB: chỉ CN mình phụ trách, lọc CN khác 403 (K7-10); TVV 403', async () => {
       for (const role of ['office_admin', 'lead_consultant'] as const) {
         seq += 1;
         const id = accounts.createAccount(P.admin, { email: `n218.${seq}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-n218', fullName: `Thử N218 ${seq}`, roles: [{ role, branches: ['MB'] }] }).userId;
         const k = await vao(id);
         assert(await khoaCua('', k) === `cn:${MB}`, `${role}: ${await khoaCua('', k)}`);
-        assert(await khoaCua(`&branchId=${CP}`, k) === '', `${role} lọc CP`);
+        const cpR = await sos(`&branchId=${CP}`, k), cpO = await goi('GET', `/phan-tich/tong-hop/o?ct=ft&tu=2026-01-01&den=2026-12-31&theo=cn&branchId=${CP}&khoa=tong&cot=luot`, k);
+        assert(cpR.status === 403 && cpO.status === 403 && !JSON.stringify(cpO.json ?? {}).includes('Cẩm Phả'), `${role} lọc CP → 403 (K7-10): ${cpR.status} · ô ${cpO.status}`);
         const o = await goi('GET', `/phan-tich/tong-hop/o?ct=ft&tu=2026-01-01&den=2026-12-31&theo=cn&khoa=tong&cot=case`, k);
         assert(o.status === 200, `${role} danh sách Case: ${o.status} ${o.json?.error}`);
       }

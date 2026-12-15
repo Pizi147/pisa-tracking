@@ -267,16 +267,18 @@ export async function runPhanTichTests(t: YThucTestKit) {
     }
   });
 
-  check('PR-Pb · Quyền: giáo viên (không có meeting.view) bị 403; Quản lý một chi nhánh hỏi chi nhánh khác → rỗng, không phải toàn hệ thống', () => {
+  check('PR-Pb · Quyền: giáo viên (không có meeting.view) bị 403; Quản lý một chi nhánh hỏi chi nhánh khác → 403 (K7-10), không phải toàn hệ thống', () => {
     let bi403 = false;
     try { tongHopSvc.tongHop(P.coreTeacher, { branchId: null, ct: 'ft', soTuan: 8, classId: null, theo: 'tuan' }); }
     catch (e: any) { bi403 = e?.status === 403; }
     assert(bi403, 'Giáo viên không có meeting.view phải bị 403');
 
-    const oCp = tongHopSvc.oTongHop(P.admin, { branchId: cpBranch, ct: 'ft', soTuan: 8, classId: null, theo: 'tuan', khoa: 'tong', cot: 'luot' });
-    const kqMbHoiCp = tongHopSvc.tongHop(P.mbManager, { branchId: cpBranch, ct: 'ft', soTuan: 8, classId: null, theo: 'tuan' });
-    assert(kqMbHoiCp.tong.luot === 0 && kqMbHoiCp.hang.length === 0,
-      `QL Monbay hỏi chi nhánh CP phải ra rỗng (0 lượt, 0 dòng), không phải toàn hệ thống (CP có ${oCp.n} lượt thật)`);
+    let bi403Cp = 0;
+    for (const goi of [() => tongHopSvc.tongHop(P.mbManager, { branchId: cpBranch, ct: 'ft', soTuan: 8, classId: null, theo: 'tuan' }),
+      () => tongHopSvc.oTongHop(P.mbManager, { branchId: cpBranch, ct: 'ft', soTuan: 8, classId: null, theo: 'tuan', khoa: 'tong', cot: 'luot' })]) {
+      try { goi(); } catch (e: any) { if (e?.status === 403) bi403Cp++; }
+    }
+    assert(bi403Cp === 2, `K7-10: QL Monbay hỏi chi nhánh CP phải 403 ở bảng + ô (không rỗng, không lộ tên CN) — ${bi403Cp}/2`);
 
     for (const ct of ['ft', 'thuong'] as const) {
     const oTong = tongHopSvc.oTongHop(P.mbManager, { branchId: null, ct, soTuan: 8, classId: null, theo: 'tuan', khoa: 'tong', cot: 'luot' });
