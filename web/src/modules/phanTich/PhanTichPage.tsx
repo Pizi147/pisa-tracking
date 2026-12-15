@@ -4,6 +4,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ngay } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { PhanTich } from './PhanTich.tsx';
+import { NenMoPanel720 } from '../../ui/KhungPanel.tsx';
 
 /**
  * TRANG PHÂN TÍCH (OV-15e, plan §7) — mục riêng trên thanh trên (trước là tab của Tổng quan). Đầu trang: "Phân tích" · Dữ liệu đến · ô chi nhánh;
@@ -27,7 +28,8 @@ export default function PhanTichPage() {
         </div>
         <BranchFilter luon={moiCn} branchId={branchId} onBranch={setBranchId} />
       </div>
-      <PhanTich />
+      {/* N241: panel số mở từ trang này có nền mờ, bấm ngoài thì đóng (báo cáo thuần — không có chữ đang gõ để mất). */}
+      <NenMoPanel720.Provider value><PhanTich /></NenMoPanel720.Provider>
     </div>
   );
 }
