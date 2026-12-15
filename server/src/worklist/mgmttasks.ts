@@ -20,7 +20,7 @@ import { laKhung } from './khungViec.ts';
 import { headGdcnO } from './nguoiNhan.ts';
 import { TU_GIAO_SQL, laTuGiao } from './hieuLuc.ts';
 import { GhiDao, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
-import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
+import { BoChup, ghiThungRac, soCvLonNhat } from '../platform/thungRac.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 
 /**
@@ -982,8 +982,8 @@ export function datKhanVh(p: Principal, taskId: number, khan: boolean, khanCu: b
  */
 export function nextCode(conn: any, sau?: string): string {
   /* Rà #2947 C6: `sau` = mã vừa cấp trong CÙNG giao dịch (tạo gộp) — bắt đầu dò từ mã kế, bỏ câu tìm mã lớn nhất. */
-  const max = sau ?? (conn.prepare("SELECT code FROM tasks WHERE code >= 'CV-0' AND code < 'CV-:' ORDER BY code DESC LIMIT 1").get() as any)?.code as string | undefined;
-  let n = (max ? Number(max.slice(3)) || 0 : 0) + 1;   // mã thật `CV-0001` (`padCode`); ponytail: thứ tự chữ sai từ CV-10000 — vòng dò bù
+  /* PR-03 (PTA rà #2982): số lớn nhất tính cả mã trong Đã xoá (`soCvLonNhat`, theo SỐ — hết lỗi thứ tự chữ từ CV-10000); vòng dò giữ phòng mã lạ. */
+  let n = (sau ? Number(sau.slice(3)) || 0 : soCvLonNhat(conn)) + 1;
   while (conn.prepare('SELECT 1 FROM tasks WHERE code = ?').get(padCode('CV', n, 4))) n += 1;
   return padCode('CV', n, 4);
 }

@@ -118,4 +118,23 @@ export async function runPrRa03Tests(t: any) {
     /* Cổng khu Công việc (TVV không có quyền khu): chỉ người đã xoá được GET qua để thấy câu 404 — người khác vẫn 403 vai. */
     assert(mg.toiDaXoaViec(ai(giao), v.id) === true && mg.toiDaXoaViec(ai(a), v.id) === false && mg.toiDaXoaViec(ai(giao), 99999999) === false, 'cổng: chỉ người xoá qua');
   }));
+
+  check('RA03-7 · PTA rà #2982: mã việc không dùng lại mã trong Đã xoá — xoá A → tạo B → khôi phục A: cả hai còn, mã khác nhau; mã cũ đã bị chiếm (dữ liệu cũ) → khôi phục cấp mã mới + báo', () => thu(() => {
+    const giao = tk('mg'); const a = tk('ma');
+    const maCua = (id: number) => mot('SELECT code FROM tasks WHERE id = ?', id)?.code as string | undefined;
+    const A = mg.createMgmtTask(giao, { title: 'Việc A', assigneeUserId: a.userId, due: addDays(TODAY, 4) });
+    const maA = maCua(A.id)!;
+    const { thungRacId } = mg.xoaViec(ai(giao), A.id);
+    const B = mg.createMgmtTask(giao, { title: 'Việc B', assigneeUserId: a.userId, due: addDays(TODAY, 4) });
+    assert(maCua(B.id) !== maA, `việc mới không nhận lại mã ${maA} của việc trong Đã xoá`);
+    const kq = rac.khoiPhucRac(ai(giao), thungRacId);
+    assert(maCua(kq.doiTuongId) === maA && maCua(B.id) !== maA && kq.maMoi === undefined, 'khôi phục A: giữ mã cũ, B còn nguyên, không báo mã mới');
+    /* Dữ liệu cũ (xoá trước bản sửa): mã của việc đã xoá đã bị việc khác chiếm → khôi phục cấp mã mới, không 409. */
+    const C = mg.createMgmtTask(giao, { title: 'Việc C', assigneeUserId: a.userId, due: addDays(TODAY, 4) });
+    const maC = maCua(C.id)!;
+    const xoaC = mg.xoaViec(ai(giao), C.id).thungRacId;
+    conn.prepare('UPDATE tasks SET code = ? WHERE id = ?').run(maC, B.id);
+    const kqC = rac.khoiPhucRac(ai(giao), xoaC);
+    assert(maCua(B.id) === maC && maCua(kqC.doiTuongId) !== maC && kqC.maMoi === maCua(kqC.doiTuongId), 'mã bị chiếm → việc về với mã mới, trả maMoi');
+  }));
 }

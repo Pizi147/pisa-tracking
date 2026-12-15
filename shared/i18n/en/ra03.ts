@@ -17,4 +17,5 @@ export const EN_RA03 = {
   'Việc đã xoá — xem ở Đã xoá.': 'This task was deleted — see Deleted.',
   'Việc đã xoá': 'Deleted tasks',
   'việc khôi phục được': 'restorable tasks',
+  'Đã khôi phục · mã cũ đã có việc khác, việc mang mã {ma}': 'Restored · the old code is used by another task, so this task is now {ma}',
 } satisfies Record<string, Dich>;

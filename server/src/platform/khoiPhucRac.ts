@@ -83,7 +83,7 @@ function kiemQuyen(p: Principal, m: MucRac): void {
 /** Gốc còn đúng + có quyền (danh sách chỉ đọc — lỗi nào cũng là "không khôi phục được"). */
 const coQuyen = (p: Principal, m: MucRac) => { try { kiemGoc(db(), duLieu(m)); kiemQuyen(p, m); return true; } catch { return false; } };
 
-export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string; doiTuongId: number; ghiChu?: string } {
+export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string; doiTuongId: number; ghiChu?: string; maMoi?: string } {
   const m = docMucRac(id);
   if (!m.het_han_luc && !m.khoi_phuc_luc) {
     kiemGoc(db(), duLieu(m));   // trước quyền: quyền xét theo bản ghi cha — phải đúng bản ghi lúc xoá
@@ -98,7 +98,10 @@ export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string;
     /* P1-03 (AUDIT-2111): yêu cầu trả lại đã về "mở" theo bản chụp → Trao đổi với PH "Chờ GV sửa", hạn như trước, TVV nhận tin. */
     if (m.loai === 'vi_pham') khoiPhucTraLaiKhiXoa(duLieu(m).phu?.traLai as TraLaiKhiXoa | undefined, p.userId, m.id);
   });
-  return { ok: true, loai: m.loai, doiTuongId: moiId, ...(m.loai === 'xu_ly' ? { ghiChu: GHI_CHU_KHOI_PHUC_XU_LY } : {}) };
+  /* PR-03 (PTA rà #2982): mã cũ đã có việc khác → việc về với mã mới (`traLai`) — báo mã mới. */
+  const maCu = m.loai === 'viec' ? dongGoc(m, 'tasks')?.code as string | undefined : undefined;
+  const maSau = maCu ? (db().prepare('SELECT code FROM tasks WHERE id = ?').get(moiId) as { code: string } | undefined)?.code : undefined;
+  return { ok: true, loai: m.loai, doiTuongId: moiId, ...(m.loai === 'xu_ly' ? { ghiChu: GHI_CHU_KHOI_PHUC_XU_LY } : {}), ...(maSau && maSau !== maCu ? { maMoi: maSau } : {}) };
 }
 
 const TRAN_DS_RAC = 300;
