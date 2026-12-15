@@ -658,6 +658,9 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const hs = xuLy.yThucHocVien(pCu, s2);
     assert(hs.canManage && !hs.coTheKhai && hs.gvcn === gvcn.fullName, `RC03 (a): panel của người giữ việc có nút, "Người xử lý" = người giữ: ${JSON.stringify([hs.canManage, hs.coTheKhai, hs.gvcn])}`);
     assert(viecYtCu(pCu, s2)?.mine, 'việc nằm ở GVCN lớp gốc');
+    /* PTA (PR-33): người giữ việc không có quyền gốc → không có nút Xác nhận / sửa cấp bậc (cờ máy chủ tắt) và máy chủ trả 403 — giao diện đi cùng quyền. */
+    assert(!hs.coTheKhai && !hs.canSuaKhai, `người giữ việc: không cờ khai / sửa khai ${JSON.stringify([hs.coTheKhai, hs.canSuaKhai])}`);
+    assert(loiCua(() => xuLy.khaiBac(pCu, s2, { bac: 1, thang: '2026-08' })).status === 403, 'người giữ việc khai bậc → 403');
     assert(xl(pCu, s2, [v2]).kind === 'report_1', 'N219 A3: GVCN lớp gốc giữ việc chờ quyết, làm được');
   });
   check('YT4 (4) · Khai bậc 2 (H5) → lần kế WL 1; thang có hai bậc "khai"; khai lần hai 400', () => {
@@ -1372,9 +1375,9 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   });
   check('YT4 (9) · GVBM (canManage = false) không thấy Ghi nhận / Xác nhận xử lý / Xác nhận cấp bậc trên tab lớp; vẫn có + Vi phạm / Nhắc nhở (canRecord)', () => {
     const s = docW(`${YT}/ClassYThucCard.tsx`);
-    /* Y-THUC-V2: Bước tiếp — Xác nhận xử lý / Đề xuất / Đã xem chỉ khi canManage; Khai bậc trong hộp thang theo hv.canManage. */
+    /* Y-THUC-V2: Bước tiếp — Xác nhận xử lý / Đề xuất / Đã xem chỉ khi canManage; Khai bậc trong hộp thang theo quyền gốc (hv.coTheKhai / canSuaKhai — PR-33). */
     assert(/const nutXuLy = .*=> d\.canManage && \(/.test(s) && /v\.loai === 'xu_ly'\) return d\.canManage \? /.test(s) && /cho_duyet' && d\.coTheDuyet \? khayDuyet/.test(s)   /* GD-19: \"Đã xem\" bỏ; vi phạm không việc — nút Xác nhận xử lý theo canManage */
-      && /const coNut = d\.canManage/.test(docW(`${YT}/ThangYThuc.tsx`)) && /hv\?\.canManage && <button/.test(s) && /d\.canManage && \(\s*<MenuDong[\s\S]{0,200}?key: 'cap-bac', nhan: t\('Xác nhận \/ sửa cấp bậc'\)/.test(s), 'ẩn theo quyền');   // TINH-HINH (mockup v20): Khai / Chọn nhiều trong ⋯, chỉ khi canManage
+      && /const coNut = d\.canManage/.test(docW(`${YT}/ThangYThuc.tsx`)) && /\(hv\?\.coTheKhai \|\| hv\?\.canSuaKhai\) && <button/.test(s) && /d\.canManage && \(\s*<MenuDong[\s\S]{0,200}?key: 'cap-bac', nhan: t\('Xác nhận \/ sửa cấp bậc'\)/.test(s), 'ẩn theo quyền');   // TINH-HINH (mockup v20): Khai / Chọn nhiều trong ⋯, chỉ khi canManage
     assert(/d\.canRecord && <button[\s\S]{0,200}?\+ Vi phạm \/ Nhắc nhở/.test(s), '+ Vi phạm / Nhắc nhở');
   });
   check('YT4 (9) · Phối hợp (K3-38): "Meeting CX/GĐCN (sau Mock)" — nhãn một chỗ; UI-3 (mockup U10 K8) bỏ chữ phụ thừa, hàng 3 cột tên · hạn · nút', () => {

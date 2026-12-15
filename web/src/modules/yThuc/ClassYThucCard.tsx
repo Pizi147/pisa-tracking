@@ -273,9 +273,8 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
 
   const kBb = nhomBb.map(({ x }): DongV => {
     const vp = x.viPhamCho.filter((v) => v.trangThai !== 'cho_duyet');
-    /* GD-19 (mockup ⑪ K7a): bắt buộc CHỈ vì được yêu cầu → "{người} yêu cầu". */
-    const yc = vp.length > 0 && vp.every((v) => v.yeuCau != null) ? [...new Set(vp.map((v) => v.yeuCau).filter(Boolean))].join(', ') : null;
-    const gv = x.tuChoi ? <>{t('Head từ chối')} {tenBac(x.tuChoi.nhan)}</> : yc != null ? (yc ? t('{x} yêu cầu', { x: yc }) : t('Yêu cầu xử lý')) : <>{t('Lần này')}: <b className="font-semibold">{tenBac(x.keTiep.nhan)}</b></>;
+    /* N230 (thay GD-19): bỏ "Yêu cầu xử lý" — không ghi "{người} yêu cầu"; dòng ghi bậc lần này. */
+    const gv = x.tuChoi ? <>{t('Head từ chối')} {tenBac(x.tuChoi.nhan)}</> : <>{t('Lần này')}: <b className="font-semibold">{tenBac(x.keTiep.nhan)}</b></>;
     const tom = tomCua('vi_pham', `em${x.studentId}`);
     return { key: `bb${x.studentId}`, sid: x.studentId, moc: vp.map((v) => v.ngay).sort().pop() ?? '', nhom: [{ nhan: t('Chưa xử lý'), chua: true, ds: vpO(vp.map((v) => v.id), vp) }],
       dxl: [{ nhan: 'GVCN', chu: gv }], tom, cuoi: !tom && !x.deXuat ? nutXuLy(x.studentId, x.ten) : undefined };
@@ -419,7 +418,19 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   /* ---------------- Danh sách: em còn bước (khối) rồi các em khác theo tên (dòng gọn) ---------------- */
   const timChu = tim.trim().toLocaleLowerCase('vi');
   const hien = (sid: number) => (!timChu || (emLop.get(sid)?.ten ?? '').toLocaleLowerCase('vi').includes(timChu)) && (locEm === 'tat-ca' || cuaToi.has(sid));
-  const emCho = [...theoEm.entries()].filter(([sid]) => hien(sid));
+  /* Thứ tự (nhãn "Thứ tự" + N246 thiết kế mục 4: em chờ quyết xếp hạn gần nhất trước): bắt buộc / quá hạn → chờ GVCN quyết → chờ Head → chờ TVV → tình hình;
+     cùng bậc thì hạn gần nhất trước; còn lại giữ thứ tự cũ (sort ổn định). */
+  const hanCho = (sid: number) => d.dongThoiGian.filter((x) => x.loai === 'vi-pham' && x.studentId === sid && (x.trangThai === 'moi' || x.trangThai === 'qua_han') && !x.dung)
+    .map((x) => (x as { han: string | null }).han).filter(Boolean).sort()[0] ?? '';
+  const hang = (sid: number, ds: DongV[]) => {
+    const co = (p: string) => ds.some((r) => r.key.startsWith(p));
+    if (co('bb') || (co('kv') && d.dongThoiGian.some((x) => x.loai === 'vi-pham' && x.studentId === sid && x.trangThai === 'qua_han' && !x.dung))) return 0;
+    return co('kv') ? 1 : co('dx') || co('th') ? 2 : co('tvv') ? 3 : co('ti') ? 4 : 5;
+  };
+  const emCho = [...theoEm.entries()].filter(([sid]) => hien(sid))
+    .map(([sid, ds]) => ({ sid, ds, h: hang(sid, ds), han: hanCho(sid) }))
+    .sort((a, b) => a.h - b.h || (a.han && b.han ? a.han.localeCompare(b.han) : a.han ? -1 : b.han ? 1 : 0))
+    .map((x) => [x.sid, x.ds] as const);
   const emKhac = d.emLop.filter((e) => !theoEm.has(e.studentId) && hien(e.studentId));
   const dauNhom = (chu: string, dem: string, i?: ReactNode) => (
     <div className="flex flex-wrap items-baseline gap-x-2.5 pb-2 pt-4">
@@ -623,7 +634,8 @@ function ThangEm({ sid, ten, homNay, onKhai, onLichSu }: { sid: number; ten: str
       {error ? <LoiTaiNho chu={error.message} onRetry={reload} className="px-0 py-1" /> : !hv ? <Skeleton rows={2} /> : <ThangYThuc d={hv} homNay={homNay} phu={ten} lanXuLy khung={false} />}
       <span className="flex items-center justify-between gap-3">
         <button type="button" className="link min-h-[30px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold max-sm:min-h-[44px]" onClick={onLichSu}>{t('Lịch sử của HV ›')}</button>
-        {hv?.canManage && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={onKhai}>{t('Xác nhận / sửa cấp bậc')}</button>}
+        {/* Giao diện đi cùng quyền máy chủ: khai / sửa bậc theo quyền GỐC (`coTheKhai` / `canSuaKhai`), không theo `canManage` (gồm người giữ việc — RC03 a). */}
+        {(hv?.coTheKhai || hv?.canSuaKhai) && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={onKhai}>{t('Xác nhận / sửa cấp bậc')}</button>}
       </span>
     </>
   );
