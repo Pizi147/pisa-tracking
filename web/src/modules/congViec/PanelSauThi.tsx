@@ -229,6 +229,8 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
     }),
   };
   if (chon === 'lo_trinh_moi' && !khoaBuoc2 && !moDiem && moChon) {
+    /* PR-06 (B2-03): vừa lưu điểm thì `buoc-tiep` còn bản cũ (chưa có cycleId / Target) đang tải lại — chờ bản đủ, không dựng form thiếu Target, không gọi `cycles/undefined`. */
+    if (!bt.data?.cycleId) return <KhungPanel hd="sau-thi" tieuDe={tieuDe} dau={dau} quayLai={quayLai} rong={rong} onDong={onDong}><div className="pt-3"><Skeleton rows={6} /></div></KhungPanel>;
     return (
       <PanelLoTrinhMoi bt={b} hocVien={em} lop={lop} dau={dau} onClose={onDong} quayLai={{ nhan: t('Thi thật'), onClick: () => setChon(null) }}
         onSaved={(x) => { LAM_MOI.forEach((k) => invalidate(k)); setChon(null); lf.datLai();   /* VH3: về panel Thi thật không báo "Chọn một bước" của lần rời ô trước */
@@ -321,7 +323,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
               )}
               {/* N203 (D): khoá vì không quyền → nói ai chọn (máy chủ: `coQuyenBuocTiep` — TVV của em, quản lý Head / GĐCN / QT / CX / Lead TVV, người được giao). */}
               {/* N224: Lưu trữ không khoá — chỉ vai không chọn được (cả lúc chưa có KQ) mới thấy câu này. */}
-              {!b.coTheChon && <p className="m-0 mt-1.5 text-[13px] text-slate-400">{t('Chỉ TVV của HV hoặc quản lý chọn Bước tiếp.')}</p>}
+              {!b.coTheChon && <p className="m-0 mt-1.5 text-[13px] text-slate-400">{t('Chỉ TVV / CX / Lead TVV, Head, GĐCN, Quản trị hoặc người được giao chọn Bước tiếp.')}</p>}
             </Truong>
             {chon === 'dung' && !khoaBuoc2 && moChon && <KhoiDung v={dung} onChange={setDung} loTrinh={c.route ?? null} disabled={tt === 'dang'} />}
             {chon === 'hoc_tiep' && !khoaBuoc2 && !moDiem && moChon && <KhoiHocTiep bt={b} v={hocTiep} onChange={setHocTiep} loTrinh={c.route ?? null} bamLuu={lf.daBam} disabled={tt === 'dang'} nen="var(--surface-2)" />}

@@ -241,7 +241,14 @@ export function docDuKienThi(c: any, v: unknown): string | null {
   const t = docNgayNhap(v, demoToday(), { choThang: true });
   const ngoai = t.iso && t.iso !== (c.exam_date ?? c.exam_month) ? docNgayNhap(t.iso, demoToday(), { choThang: true, ...canNamGan(demoToday()) }).loi : null;
   if (t.loi || ngoai) throw loiHttp(400, 'Dự kiến thi: {x}', { x: t.loi ?? ngoai });
+  if (t.iso && t.iso !== (c.exam_date ?? c.exam_month)) kiemNgayThiSauBatDau(c, t.iso);
   return t.iso;
+}
+
+/** PR-06 (B2-09): MỘT luật cho Chốt ngày thi (hồ sơ / Lịch thi) và KQ thi thật — ngày (hoặc tháng) thi không trước ngày (tháng) bắt đầu lộ trình. */
+export function kiemNgayThiSauBatDau(c: { started_at?: string | null }, ngayThi: string): void {
+  const batDau = c.started_at ? String(c.started_at).slice(0, ngayThi.length) : null;
+  if (batDau && ngayThi < batDau) throw badRequest('Ngày thi không được trước ngày bắt đầu lộ trình.');
 }
 
 /** Điểm xuất phát gõ tay → số 0–9; trống / sai → 400. Chung cho `setBaseline` và PR-SL. */
