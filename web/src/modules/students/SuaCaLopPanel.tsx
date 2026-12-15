@@ -131,13 +131,15 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
   const soDoiTarget = dongDoi.filter((x) => x.doi.target !== undefined).length;
   const doiTarget = soDoiTarget > 0;
 
-  /* Gửi lên máy chủ: chuỗi đã cắt; ô trống → null (xoá); Target theo chữ (KCK / số); điểm đầu vào nhận dấu phẩy. */
+  /* Gửi lên máy chủ: chuỗi đã cắt; ô trống → null (xoá); Target theo chữ (KCK / số); điểm đầu vào nhận dấu phẩy.
+     PR-11 (B4-05): `cu` = giá trị ô đang thấy (gốc / vừa lưu) của đúng các ô gửi — người khác đã đổi ô đó thì máy chủ báo tại ô, không đè. */
+  const giaTri = (k: string, v0: string) => { const v = chuan(k as Cot, v0); return k === 'fullName' ? v : k === 'monDangKy' ? monCuaO(v) : v || null; };
   const payload = dongDoi.map(({ sid, doi }) => {
+    const g = goc.get(sid)!;
     const r: Record<string, unknown> & { studentId: number } = { studentId: sid };
-    for (const [k, v0] of Object.entries(doi)) {
-      const v = chuan(k as Cot, v0!);
-      r[k] = k === 'fullName' ? v : k === 'monDangKy' ? monCuaO(v) : v || null;
-    }
+    const cu: Record<string, unknown> = {};
+    for (const [k, v0] of Object.entries(doi)) { r[k] = giaTri(k, v0!); cu[k] = giaTri(k, nen(g, k as Cot)); }
+    r.cu = cu;
     return r;
   });
   const payloadKey = JSON.stringify(payload);
@@ -167,6 +169,8 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
   const loiLyDo = doiTarget && !lyDo.trim() ? t('Ghi lý do đổi Target.') : null;   // T7 (PR-MTa): không tối thiểu ký tự
   const loiForm = loiLyDo ? [{ khoa: 'ly-do-target', nhan: t('Lý do đổi Target'), lyDo: loiLyDo }] : [];
 
+  /* PR-11: lấy bản mới nhất của lớp — gốc mới thay "vừa lưu", ô đang gõ giữ (còn khác gốc mới thì vẫn là đã sửa, Lưu sẽ đè có chủ ý). */
+  const taiLai = () => { setLuuRoi({}); du.reload(); };
   const datO = (sid: number, k: Cot, v: string) => setSua((s) => ({ ...s, [sid]: { ...s[sid], [k]: v } }));
   const hoanTac = (sid: number, k: Cot) => setSua((s) => {
     const { [k]: _bo, ...con } = s[sid] ?? {};
@@ -183,13 +187,9 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
     /* F05: em đổi email cho nhau chung một lô (một giao dịch) — xem trước đã báo nhóm quá một lô. */
     const lo = chiaLoSuaCaLop(guiDuoc, (sid) => (luuRoi[sid]?.email ?? goc.get(sid)?.email) || null).lo;
     let xong = 0, daSua = 0;
-    /* R2 C4: giá trị TRƯỚC lần lưu của đúng các ô gửi đi (cùng cách chuẩn hoá) — Hoàn tác gửi lại qua cùng đường. */
-    const truoc = new Map(guiDuoc.map((r) => {
-      const g = goc.get(r.studentId)!;
-      const o: Record<string, unknown> & { studentId: number } = { studentId: r.studentId };
-      for (const k of Object.keys(r)) if (k !== 'studentId') { const v = chuan(k as Cot, nen(g, k as Cot)); o[k] = k === 'fullName' ? v : k === 'monDangKy' ? monCuaO(v) : v || null; }
-      return [r.studentId, o];
-    }));
+    /* R2 C4: giá trị TRƯỚC lần lưu của đúng các ô gửi đi (= `cu`) — Hoàn tác gửi lại qua cùng đường, kèm `cu` = giá trị vừa lưu
+       (PR-11: ô người khác sửa sau lần lưu này thì máy chủ giữ bản của họ). */
+    const truoc = new Map(guiDuoc.map(({ studentId, cu, ...moi }) => [studentId, { studentId, ...(cu as Record<string, unknown>), cu: moi }]));
     const daGhi: (Record<string, unknown> & { studentId: number })[] = [];
     /* PR-09 (B4-06): em rời lớp — xem trước đã thấy (không gửi) hoặc rời sau xem trước (máy chủ bỏ qua) — báo theo tên. */
     const boQua: { studentId: number; ten: string }[] = roiLop.map((sid) => ({ studentId: sid, ten: goc.get(sid)?.fullName ?? '' }));
@@ -206,7 +206,7 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
         xong += ghiRows.length;
         setTienDo({ xong, tong: guiDuoc.length });
         /* Lô này đã ghi: giá trị vừa gửi thành gốc mới → ô thôi tô nhấn (ô gõ thêm trong lúc lưu vẫn còn là "đã sửa"). */
-        const ghi = new Map(ghiRows.map(({ studentId, ...o }) => [studentId, Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v == null ? '' : String(v)]))]));
+        const ghi = new Map(ghiRows.map(({ studentId, cu: _cu, ...o }) => [studentId, Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v == null ? '' : String(v)]))]));
         setLuuRoi((m) => ({ ...m, ...Object.fromEntries([...ghi].map(([sid, o]) => [sid, { ...m[sid], ...o }])) }));
         setSua((m) => Object.fromEntries(Object.entries(m).map(([sid, o]) => [sid, ghi.has(Number(sid))
           ? Object.fromEntries(Object.entries(o).filter(([k, v]) => ghi.get(Number(sid))![k] === undefined || chuan(k as Cot, v!) !== ghi.get(Number(sid))![k]))
@@ -215,13 +215,15 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
       const key = `sua-ca-lop-${classId}-${khoa.current}`;
       const coTarget = daGhi.some((x) => 'target' in x);
       toast.hoanTac(t('Đã cập nhật {n} học viên', { n: daSua }), async () => {
+        let giu = 0;
         try {
           /* Cùng cách chia lô với lần lưu (F05: em đổi email cho nhau chung một lô); lô sau lỗi thì báo, lô trước đã về. */
           const loCu = chiaLoSuaCaLop(daGhi, (sid) => (daGhi.find((x) => x.studentId === sid)?.email as string | null | undefined) ?? goc.get(sid)?.email ?? null).lo;
           for (const [i, rows] of loCu.entries()) {
-            await api.post(`/classes/${classId}/sua-ca-lop`, { rows, lyDoTarget: coTarget ? t('Hoàn tác') : undefined, idempotencyKey: `${key}-hoan-${i}` });
+            const h = await api.post<{ giu?: number }>(`/classes/${classId}/sua-ca-lop`, { rows, lyDoTarget: coTarget ? t('Hoàn tác') : undefined, idempotencyKey: `${key}-hoan-${i}`, hoanTac: true });
+            giu += h.giu ?? 0;
           }
-          onDone(); toast.push('ok', t('Đã hoàn tác'), { key });
+          onDone(); toast.push('ok', giu ? t('Đã hoàn tác · giữ {n} ô người khác vừa sửa', { n: giu }) : t('Đã hoàn tác'), { key });
         } catch (e: any) { onDone(); toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
       }, { key });
       onDone();
@@ -238,7 +240,8 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
       if (xong) {
         setLuuDo({ cau: t('Đã lưu {ok} HV · {loi} HV chưa lưu', { ok: xong, loi: payload.length - xong }), lyDo: e.message });
         onDone();
-      } else toast.push('error', e.message);
+      } else if (e?.status === 409) toast.push('error', e.message, { hanhDong: { nhan: t('Tải lại'), onBam: taiLai } });
+      else toast.push('error', e.message);
     } finally { setBusy(false); setTienDo(null); }
   };
 
@@ -343,8 +346,9 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
                         {cot.map((c) => {
                           const v = sua[r.studentId]?.[c.key] ?? nen(r, c.key);
                           const daSuaO = doi[c.key] !== undefined;
-                          const loi = daSuaO
-                            ? vanDe(r.studentId, c.key).find((i) => i.muc === 'loi')?.message ?? null : null;
+                          const vdLoi = daSuaO ? vanDe(r.studentId, c.key).find((i) => i.muc === 'loi') ?? null : null;
+                          /* PR-11 (B4-05): ô người khác vừa sửa — câu dịch theo tên + "Tải lại" (chữ đang gõ giữ). */
+                          const loi = vdLoi?.xungDot ? (vdLoi.ten ? t('{ten} vừa sửa, tải lại?', { ten: vdLoi.ten }) : t('Người khác vừa sửa, tải lại?')) : vdLoi?.message ?? null;
                           const khoaO = (O_LO_TRINH.has(c.key) && !r.coLoTrinh) || !!khoaCot(c.key) || (c.key === 'monDangKy' && !hopMon(r));
                           /* QUYEN-CN: ô Liên hệ của em ở chi nhánh mình không có vai sửa liên hệ — chỉ đọc (máy chủ 403 nếu gửi). */
                           const chiDoc = (TRUONG_LIEN_HE as readonly string[]).includes(c.key) && !r.nhapLienHe ? t('HV thuộc chi nhánh bạn không sửa được liên hệ — báo TVV / Head chi nhánh HV') : null;
@@ -394,7 +398,8 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
                                     onClick={() => hoanTac(r.studentId, c.key)}>↺</button>
                                 )}
                               </div>
-                              {loi && <span id={idLoi} className="mt-1 block text-xs text-late">{dich(loi)}</span>}
+                              {loi && <span id={idLoi} className="mt-1 block text-xs text-late">{dich(loi)}{vdLoi?.xungDot && <> <button type="button"
+                                className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" onClick={taiLai}>{t('Tải lại')}</button></>}</span>}
                             </td>
                           );
                         })}

@@ -222,6 +222,13 @@ export function loCapBac(p: Principal, classId: number, v: { em?: unknown; thang
       const ld = lyDoCapBac(em);
       if (ld) throw loiEm(ld);
       const x = theoEm.get(sid)!;
+      /* PR-11 (B4-11): `luc` = mốc khai web đang thấy (null = chưa khai) — người khác vừa khai / sửa sau khi mở bảng → em này 409, không đè; em khác vẫn lưu.
+         So với trạng thái đã đọc một lượt (`chuanBi`); trong giao dịch ghi so tiếp `bacCu` (luuSuaKhai / guiSuaKhai) hoặc "đã khai" (luuKhai) — không thêm câu đọc. */
+      const soMoc = 'luc' in x;
+      if (soMoc && (em.khai?.luc ?? null) !== (x.luc ?? null)) {
+        throw em.khai?.boi ? loi(409, '{ten} vừa sửa, tải lại?', { ten: em.khai.boi }) : new HttpError(409, 'Người khác vừa sửa, tải lại?');
+      }
+      const bacCu = soMoc && em.khai ? { bacCu: em.khai.bac } : {};
       /* Tháng riêng từng em (web: em khai mới / người dùng đã chạm ô tháng) thắng tháng chung; không gửi → giữ tháng cũ của em đã khai. */
       const k = kiemKhai({
         bac: x.bac,
@@ -232,10 +239,10 @@ export function loCapBac(p: Principal, classId: number, v: { em?: unknown; thang
       const nhan = k.bac > 0 ? nhanLoaiXuLy(kindCuaBac(k.bac)) : BAC_0_NHAN;
       /* N70 (chủ SP 24/11): em ĐÃ KHAI mà người lưu không phải người duyệt (GVCN) → gửi Head duyệt từng em, bậc cũ giữ; lý do = ghi chú chung (bắt buộc). */
       if (em.khai && !c.laQl) {
-        const g = guiSuaKhai(p, hv, sid, { ...k, ghiChu: chung.ghiChu }, c.homNay);
+        const g = guiSuaKhai(p, hv, sid, { ...k, ghiChu: chung.ghiChu }, c.homNay, bacCu);
         return { nhan, truoc, bac: k.bac, guiDuyet: true as const, ycId: g.yeuCauId, ...(g.ghiDe ? { ghiDe: true as const } : {}) };
       }
-      if (em.khai) luuSuaKhai(p, hv, sid, k, c.homNay);
+      if (em.khai) luuSuaKhai(p, hv, sid, k, c.homNay, bacCu);
       else luuKhai(p, hv, sid, k, c.homNay);
       return { nhan, truoc, bac: k.bac };
     }),

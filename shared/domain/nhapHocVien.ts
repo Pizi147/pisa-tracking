@@ -9,7 +9,8 @@ import { fmtBand } from './display.ts';
 
 export type MucVanDe = 'loi' | 'luu_y';
 /** Một vấn đề của một ô. `loi` chặn thêm dòng đó; `luu_y` chỉ để biết. `row` = số dòng trong lưới (0 = cả lô). */
-export type VanDeNhap = { row: number; field: string; message: string; muc: MucVanDe };
+export type VanDeNhap = { row: number; field: string; message: string; muc: MucVanDe;
+  /** PR-11 (Sửa cả lớp): ô người khác vừa sửa (so-và-đổi) — `ten` = người sửa cuối, web dịch câu + nút Tải lại. */ xungDot?: true; ten?: string };
 
 const ISO_NGAY = /^\d{4}-\d{2}-\d{2}$/;
 const ISO_THANG = /^\d{4}-\d{2}$/;

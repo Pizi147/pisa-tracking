@@ -1,6 +1,6 @@
 import { db, theoLo, tx } from '../db.ts';
 import {
-  CHI_SUA_THONG_TIN, CO_DIEM_SQL, chuTargetKck, fmtBand, docEmail, PERMISSIONS, LO_LUU_SUA_CA_LOP, TOI_DA_LUU_SUA_CA_LOP, chiaLoSuaCaLop, ROI_LOP_SUA_CA_LOP, cauMtSeDoi, coONhapLienHe, NHAN_LIEN_HE, kyThiCuaChuongTrinh, type VanDeNhap, soTenViet, tenMonNgan } from '../../../shared/domain/index.ts';
+  CHI_SUA_THONG_TIN, CO_DIEM_SQL, chuTargetKck, fmtBand, docEmail, PERMISSIONS, LO_LUU_SUA_CA_LOP, TOI_DA_LUU_SUA_CA_LOP, chiaLoSuaCaLop, ROI_LOP_SUA_CA_LOP, cauMtSeDoi, coONhapLienHe, NHAN_LIEN_HE, kyThiCuaChuongTrinh, type VanDeNhap, soTenViet, tenMonNgan, luuMon, luuMonCt } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { chanGiaoDichNeuSapHetGio } from '../platform/hanGio.ts';
 import { voiNguon, writeAudit } from '../platform/audit.ts';
@@ -34,8 +34,11 @@ export type DongSua = {
   /** N195 (thay #2699): đầu vào từng ô, mọi lớp — band L · R · W1 · W2 · W gộp · S (`baseline` = Overall), Grammar chữ (cùng luật Sửa thông tin một em). */
   dvL?: number | string | null; dvR?: number | string | null; dvW1?: number | string | null; dvW2?: number | string | null; dvW?: number | string | null;
   dvS?: number | string | null; dvGrammar?: string | null;
+  /** PR-11 (B4-05): giá trị web đang thấy của các ô gửi đi — ô đã khác lúc lưu → 409 (Hoàn tác: bỏ ô đó). */
+  cu?: Record<string, unknown>;
 };
-type DauVao = { rows: DongSua[]; lyDoTarget?: string };
+/** PR-11: `hoanTac` = lần lưu là Hoàn tác — ô lệch `cu` thì bỏ (giữ sửa của người khác), không 409. */
+type DauVao = { rows: DongSua[]; lyDoTarget?: string; hoanTac?: boolean };
 
 export const TOI_DA_DONG_SUA_CA_LOP = 60;
 /** Panel này không có nút "Đề xuất sửa" (khác `CHI_QL_SUA` của đường một em) — chỉ nói ai được đổi. */
@@ -96,6 +99,28 @@ const giaTriDv = (d: DauVaoFt | null): Record<ODv, number | null> => ({
   dvW: d && d.writing1 == null && d.writing2 == null ? d.writing : null, dvS: d?.speaking ?? null,
 });
 
+/** Giá trị HIỆN TẠI các ô sửa được của một em — panel (`duLieuSuaCaLop`) và so-và-đổi lúc lưu (PR-11) cùng một hàm. Tuần bắt đầu = `tuan_bd` (`emVaLoTrinh`). */
+const giaTriO = (s: any, c: any, dv: DauVaoFt | null) => ({
+  fullName: s.full_name as string, dob: (s.dob ?? null) as string | null, email: (s.email ?? null) as string | null,
+  consultantUserId: (s.consultant_user_id ?? null) as number | null,
+  startWeek: (c?.tuan_bd ?? null) as string | null,
+  examDate: (c ? c.exam_date ?? c.exam_month ?? null : null) as string | null,
+  target: (c ? (c.khong_cam_ket ? chuTargetKck(c.target_score ?? null, true) : c.target_score ?? null) : null) as number | string | null,   // OV-9: "6.5 KCK"
+  ...giaTriDv(dv), dvGrammar: (c?.baseline_grammar ?? null) as string | null,
+  monDangKy: (c?.mon_dang_ky ? JSON.parse(c.mon_dang_ky) : null) as string[] | null,
+  phone: (s.phone ?? null) as string | null, parentName: (s.parent_name ?? null) as string | null,
+  parentRelation: (s.parent_relation ?? null) as string | null, parentPhone: (s.parent_phone ?? null) as string | null,
+});
+/** PR-11: chuẩn hoá ô để so (cùng cách web gửi: trống = null, số "6,50" = "6.5", Môn học = JSON mảng). */
+const SO_O = new Set(['target', 'baseline', 'dvL', 'dvR', 'dvW1', 'dvW2', 'dvW', 'dvS', 'consultantUserId']);
+const chuO = (k: string, v: unknown) => {
+  if (v == null) return '';
+  if (Array.isArray(v)) return JSON.stringify(v);
+  const t = String(v).trim();
+  const n = Number(t.replace(',', '.'));
+  return SO_O.has(k) && t && Number.isFinite(n) ? String(n) : t;
+};
+
 /**
  * Dữ liệu panel "Sửa thông tin học viên": mọi em đang học, A→Z, giá trị HIỆN TẠI của bảy ô (Q-0310-3). `coTheSuaTarget` chỉ để panel
  * khoá cột Target (máy chủ vẫn kiểm `duocDoiTarget` từng em khi lưu).
@@ -106,10 +131,6 @@ export function duLieuSuaCaLop(p: Principal, classId: number) {
   if (!cls) throw notFound('Không tìm thấy lớp');
   if (!duocSuaCaLop(p, { classId: cls.id })) require_(p, PERMISSIONS.STUDENT_EDIT, { classId: cls.id }, `Lớp ${cls.code} nằm ngoài phạm vi bạn được cấp quyền.`);
   const { em, loTrinh, dauVao } = emVaLoTrinh(cls.id, null);
-  const tuan = new Map<number, string>();
-  theoLo([...new Set([...loTrinh.values()].map((c) => c.start_period_id).filter((v): v is number => v != null))], (lo, ph) => {
-    for (const w of conn.prepare(`SELECT id, week_start FROM report_periods WHERE id IN (${ph})`).all(...lo) as any[]) tuan.set(w.id, w.week_start);
-  });
   /* QUYEN-CN: ô Liên hệ theo CHI NHÁNH EM — cùng luật lúc lưu (`chanDoiLienHe` → `vaiVoiEm`). Em đang học lớp này nên chi nhánh em ⊇ chi nhánh lớp:
      tài khoản không có vai ở chi nhánh nào khác thì mọi em như lớp, không đọc thêm; có thì nạp chi nhánh cả lớp một câu (`napTruocPhamVi`). */
   const cnLop = cls.branch_id ?? null;
@@ -120,17 +141,10 @@ export function duLieuSuaCaLop(p: Principal, classId: number) {
     const c = loTrinh.get(s.id) ?? null;
     return {
       nhapLienHe: theoEm ? coONhapLienHe(vaiVoiEm(p, s.id)) : lhLop,
-      studentId: s.id as number, fullName: s.full_name as string, dob: (s.dob ?? null) as string | null, email: (s.email ?? null) as string | null,
-      consultantUserId: (s.consultant_user_id ?? null) as number | null, consultantName: (s.consultant_name ?? null) as string | null,
+      studentId: s.id as number, ...giaTriO(s, c, dauVao(c)), consultantName: (s.consultant_name ?? null) as string | null,
       coLoTrinh: !!c,
-      startWeek: (c?.start_period_id != null ? tuan.get(c.start_period_id) ?? null : null) as string | null,
-      examDate: (c ? c.exam_date ?? c.exam_month ?? null : null) as string | null,
-      target: (c ? (c.khong_cam_ket ? chuTargetKck(c.target_score ?? null, true) : c.target_score ?? null) : null) as number | string | null,   // OV-9: "6.5 KCK"
-      ...giaTriDv(dauVao(c)), dvGrammar: (c?.baseline_grammar ?? null) as string | null,
       /* P8 (N13, N22 ④): ô Môn học chỉ ở lộ trình FT. */
-      laFt: !!c?.route, monDangKy: (c?.mon_dang_ky ? JSON.parse(c.mon_dang_ky) : null) as string[] | null,
-      phone: (s.phone ?? null) as string | null, parentName: (s.parent_name ?? null) as string | null,
-      parentRelation: (s.parent_relation ?? null) as string | null, parentPhone: (s.parent_phone ?? null) as string | null,
+      laFt: !!c?.route,
     };
   }).sort((a, b) => soTenViet(a.fullName, b.fullName));
   return {
@@ -176,18 +190,29 @@ function kiemLo(p: Principal, classId: number, input: DauVao) {
   const tenVang = new Map(vang.length ? (conn.prepare(`SELECT s.id, s.full_name FROM students s WHERE s.id IN (SELECT value FROM json_each(?))
     AND EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = s.id AND e.class_id = ?)`).all(JSON.stringify(vang), cls.id) as any[]).map((x) => [x.id as number, x.full_name as string]) : []);
 
-  const dong = input.rows.map((r, i) => {
+  const hoanTac = input.hoanTac === true;
+  const dong = input.rows.map((r0, i) => {
     const s = em.get(ids[i]);
-    if (!s && !tenVang.has(ids[i])) throw loiHttp(400, 'Học viên #{studentId} không thuộc lớp này.', { studentId: r.studentId });
+    if (!s && !tenVang.has(ids[i])) throw loiHttp(400, 'Học viên #{studentId} không thuộc lớp này.', { studentId: r0.studentId });
     if (!s) {
-      return { r, s: { id: ids[i], full_name: tenVang.get(ids[i])! } as any, c: null as any, hoSo: {} as Record<string, unknown>, doiTarget: false, tuanMoi: undefined as string | undefined,
-        cuTuan: null, monTom: undefined as TomTatMon | undefined, dauVao: undefined as Record<string, unknown> | null | undefined, roi: true,
+      return { r: r0, s: { id: ids[i], full_name: tenVang.get(ids[i])! } as any, c: null as any, hoSo: {} as Record<string, unknown>, doiTarget: false, tuanMoi: undefined as string | undefined,
+        cuTuan: null, monTom: undefined as TomTatMon | undefined, dauVao: undefined as Record<string, unknown> | null | undefined, roi: true, giu: 0,
         issues: [{ row: i + 1, field: 'fullName', message: ROI_LOP_SUA_CA_LOP, muc: 'loi' }] as VanDeNhap[] };
     }
+    const c = loTrinh.get(s.id) ?? null;
+    /* PR-11 (B4-05): so-và-đổi theo Ô — `cu` = giá trị web đang thấy của đúng các ô gửi đi; ô đã khác (người khác vừa sửa) → lỗi tại ô (lưu: 409), không đè.
+       Hoàn tác (`hoanTac`): ô đã khác giá trị lần lưu đó → bỏ ô (giữ sửa của người khác), các ô khác vẫn về cũ. So với bản đọc sẵn của lô — không thêm câu đọc. */
+    const { cu: cu0, ...r1 } = r0 as DongSua & { cu?: unknown };
+    const cu = cu0 && typeof cu0 === 'object' && !Array.isArray(cu0) ? cu0 as Record<string, unknown> : {};
+    const hienTai: Record<string, unknown> = giaTriO(s, c, dauVaoEm(c));
+    /* Môn học: so theo bộ môn đã chuẩn (đủ môn = null, thứ tự theo bộ) — web giữ mảng vừa gửi, máy chủ lưu bản chuẩn. */
+    const monChuan = (v: unknown) => { try { return (c?.route ? luuMon(v as any) : luuMonCt(v as any, boMonThuong(cls.programme_code))) ?? ''; } catch { return chuO('monDangKy', v); } };
+    const so = (k: string, v: unknown) => (k === 'monDangKy' ? monChuan(v) : chuO(k, v));
+    const lech = Object.keys(cu).filter((k) => k in hienTai && (r1 as Record<string, unknown>)[k] !== undefined && so(k, cu[k]) !== so(k, hienTai[k]));
+    const r = (hoanTac ? Object.fromEntries(Object.entries(r1).filter(([k]) => !lech.includes(k))) : r1) as DongSua;
     kiemKieuO(r as Record<string, unknown>, ['fullName', 'dob', 'email', 'startWeek', 'examDate', 'phone', 'parentName', 'parentRelation', 'parentPhone', 'dvGrammar'], ['target', 'baseline', 'consultantUserId', 'dvL', 'dvR', 'dvW1', 'dvW2', 'dvW', 'dvS'],
       (k) => `${s.full_name} · ${NHAN[k] ?? k}`);
-    const c = loTrinh.get(s.id) ?? null;
-    const issues: VanDeNhap[] = [];
+    const issues: VanDeNhap[] = hoanTac ? [] : lech.map((k) => ({ row: i + 1, field: k, message: 'Người khác vừa sửa, tải lại?', muc: 'loi' as const, xungDot: true as const }));
     const thu = <T>(field: string, fn: () => T): T | undefined => {
       try { return fn(); } catch (e) {
         if (!(e instanceof HttpError) || e.status !== 400) throw e;
@@ -255,8 +280,19 @@ function kiemLo(p: Principal, classId: number, input: DauVao) {
     }
     if (c && r.dvGrammar !== undefined) { const g = docGrammar(r.dvGrammar); if (g.loi !== undefined) issues.push({ row: i + 1, field: 'dvGrammar', message: g.loi, muc: 'loi' }); }
     const cuTuan = c?.start_period_id ?? null;
-    return { r, s, c, issues, hoSo, doiTarget, tuanMoi, cuTuan, monTom, dauVao, roi: false };
+    return { r, s, c, issues, hoSo, doiTarget, tuanMoi, cuTuan, monTom, dauVao, roi: false, giu: hoanTac ? lech.length : 0 };
   });
+  /* PR-11: tên người sửa cuối (nhật ký hồ sơ em hoặc lộ trình) — MỘT câu, chỉ khi có ô lệch. */
+  const xungDot = dong.filter((x) => x.issues.some((i) => i.xungDot));
+  if (xungDot.length) {
+    const ten = new Map((conn.prepare(`SELECT json_extract(j.value, '$[0]') AS sid, (SELECT u.full_name FROM audit_logs a JOIN users u ON u.id = a.actor_user_id
+        WHERE (a.entity_type = 'student' AND a.entity_id = json_extract(j.value, '$[0]')) OR (a.entity_type = 'learning_cycle' AND a.entity_id = json_extract(j.value, '$[1]'))
+        ORDER BY a.id DESC LIMIT 1) AS ten FROM json_each(?) j`).all(JSON.stringify(xungDot.map((x) => [x.s.id, x.c?.id ?? null]))) as any[]).map((x) => [x.sid as number, x.ten as string | null]));
+    for (const x of xungDot) {
+      const t = ten.get(x.s.id);
+      if (t) for (const i of x.issues) if (i.xungDot) { i.ten = t; i.message = `${t} vừa sửa, tải lại?`; }
+    }
+  }
 
   /*
    * OV-13f (Q8): email không trùng — cùng luật `updateStudent` (chỉ dòng ĐỔI email). Báo ở xem trước đúng dòng: trùng em khác (một câu cả lô)
@@ -317,7 +353,7 @@ export function xemTruocSuaCaLop(p: Principal, classId: number, input: DauVao) {
   };
 }
 
-export function luuSuaCaLop(p: Principal, classId: number, input: DauVao & { idempotencyKey?: string }): { daSua: number; boQua?: { studentId: number; ten: string }[] } {
+export function luuSuaCaLop(p: Principal, classId: number, input: DauVao & { idempotencyKey?: string }): { daSua: number; boQua?: { studentId: number; ten: string }[]; giu?: number } {
   const conn = db();
   /* Lưu theo lô (web gửi từng `LO_LUU_SUA_CA_LOP` em): một request không ghi cả lớp — 10 s của Netlify. */
   if (Array.isArray(input?.rows) && input.rows.length > TOI_DA_LUU_SUA_CA_LOP) {
@@ -336,6 +372,13 @@ export function luuSuaCaLop(p: Principal, classId: number, input: DauVao & { ide
 
   /* N195: chỉ lỗi chặn lưu — lưu ý ("Overall tự tính 6.0") không. */
   const laLoi = (x: (typeof dong)[number]) => x.issues.some((i) => i.muc === 'loi');
+  /* PR-11 (B4-05): ô người khác vừa sửa → 409 (web giữ chữ đang gõ, cho tải lại), trước mọi lỗi dữ liệu khác. */
+  const xd = dong.find((x) => x.issues.some((i) => i.xungDot));
+  const xdO = xd?.issues.find((i) => i.xungDot);
+  if (xd && xdO) {
+    const rows = { rows: dong.filter(laLoi).map((x) => ({ studentId: x.s.id, issues: x.issues })) };
+    throw xdO.ten ? loiHttp(409, '{hv}: {ten} vừa sửa, tải lại?', { hv: xd.s.full_name, ten: xdO.ten }, rows) : loiHttp(409, '{hv}: Người khác vừa sửa, tải lại?', { hv: xd.s.full_name }, rows);
+  }
   const loi = dong.find(laLoi);
   const dau = loi?.issues.find((i) => i.muc === 'loi');
   if (loi && dau) throw badRequest(`${loi.s.full_name} · ${NHAN[dau.field] ?? dau.field}: ${dau.message}`,
@@ -369,7 +412,8 @@ export function luuSuaCaLop(p: Principal, classId: number, input: DauVao & { ide
         throw e;
       }
     } });
-    const out = { daSua, ...(boQua.length ? { boQua } : {}) };
+    const giu = dong.reduce((n, x) => n + x.giu, 0);   // PR-11: Hoàn tác — số ô giữ bản người khác vừa sửa
+    const out = { daSua, ...(boQua.length ? { boQua } : {}), ...(giu ? { giu } : {}) };
     /* OV-15i1 (C22 "lô = một lần lưu"): MỘT mục ở Lịch sử lớp, mở ra từng em (đọc các dòng giữa `tu` và mục này). */
     if (daSua) writeAudit({ actorUserId: p.userId, action: 'class.sua_ca_lop', entityType: 'class', entityId: cls.id, entityLabel: cls.code, after: { daSua, tu } });
     if (key) {

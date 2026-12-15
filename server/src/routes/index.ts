@@ -2221,7 +2221,7 @@ api.post('/classes/:id/sua-ca-lop/xem-truoc', requireAuth, wrap((req) => {
 api.post('/classes/:id/sua-ca-lop', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const b = req.body ?? {};
-  return suaCaLopSvc.luuSuaCaLop(principalOf(req), pInt(req, 'id'), { rows: b.rows, lyDoTarget: b.lyDoTarget, idempotencyKey: b.idempotencyKey });
+  return suaCaLopSvc.luuSuaCaLop(principalOf(req), pInt(req, 'id'), { rows: b.rows, lyDoTarget: b.lyDoTarget, idempotencyKey: b.idempotencyKey, hoanTac: b.hoanTac === true });
 }));
 
 // ============================================================ Thêm học viên hàng loạt
