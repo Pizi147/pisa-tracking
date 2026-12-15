@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 17/12 sáng — N234 XONG cả 4 PR (A #2959 · B #2970 · C #2972 · D #2968); N236 #2969. Đợt rà toàn web qua đêm 16/12 xong → chờ chủ SP duyệt kế hoạch sửa. KHÔNG deploy. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878…#2924, #2939, #2947, #2948, #2949, #2951, #2956, #2958, #2959, #2968, #2969, #2970, #2972 (+ docs).
+Cập nhật: 17/12 chiều — rà toàn web ĐỢT 1 XONG (7 PR merge: #2976 #2977 #2978 #2979 #2980 #2981 #2982; check main sau #2981 EXIT 0 · 7246). Đang đợt 1b / 2. KHÔNG deploy. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878…#2924, #2939, #2947, #2948, #2949, #2951, #2956, #2958, #2959, #2968, #2969, #2970, #2972, #2976…#2982 (+ docs).
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -20,10 +20,10 @@ Cập nhật: 17/12 sáng — N234 XONG cả 4 PR (A #2959 · B #2970 · C #2972
 | Khớp / khác Nhắc việc | `docs/superpowers/specs/2026-12-11-thong-bao-nhac-viec/khop-khac-tb3.md` |
 | PR / CI | `gh pr list` |
 
-## Session (16/12: chủ SP chuyển sang session / tài khoản mới — mọi session con ĐÃ ARCHIVE, không còn ai chạy)
+## Session (`list_sessions {"linked": true}` là nguồn đúng)
 | Việc | Nhánh / PR | Trạng thái | Việc tiếp của PTA |
 |---|---|---|---|
-| Rà toàn web — đợt 1 (chủ SP chốt 17/12, plan.md N237) | 7 session `ra-pr01-quyen` · `ra-pr03-viec-tay` · `ra-pr06-sau-thi` · `ra-pr08-doi-gv` · `ra-pr09-thao-tac-lo` · `ra-pr12-doi-moc` · `ra-pr13-gv-chua-lop` | Đang code; xin lượt check qua PTA (ban ngày MỘT check cả máy) | Xếp lượt check · rà PR (PR-01 `/security-review`) · ảnh → chủ SP · sau đó đợt 1b (PR-04, 05, 07) |
+| Rà toàn web — đợt 1b / 2 (plan.md N237) | `ra-pr02-vong-doi-lop` · `ra-pr07-cuoi-khoa` · `ra-pr11-ghi-dong-thoi` · PR-04 link `?viec=` · PR-14 ngày giờ VN | Đang code; xin lượt check qua PTA (tối đa 2 check khi RAM trống ≥ 2 GB) | Xếp lượt · rà PR · ảnh → chủ SP merge · PR-05 sau PR-04 (cùng `HoTroHocVienTab.tsx`) · PR-10 sau PR-05 · B5-05 gộp PR đụng `cycles.ts` |
 | N226 PR-B, PR-C | — (#2956 đã merge) | Chưa giao | Prompt mới: dòng việc con nhanh, gỡ form `CreateTask`, chip N233 ① mọi panel |
 | Chờ chủ SP | — | 3 điểm sửa N227 · N225 đổi người chấm (`2026-12-15-n225-doi-nguoi-cham/01-thiet-ke.md`) · việc tay phần B (`2026-12-15-overhaul-viec-tay/02-thiet-ke-b-anh.md`) · phần C chưa brainstorm | — |
 
