@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 17/12 khuya — merge #2999 PR-05 · #2998 PR-18; giao PR-10 · 15 · 19. Trước đó 17/12 tối — rà toàn web ĐỢT 1 + 1b/2 phần lớn XONG (merge thêm #2984 PR-14 · #2986 PR-04 · #2987 PR-11 · #2988 PR-02 · #2989 PR-23a · #2991 PR-07; check main dc66d8bc5 EXIT 0 · 7268). KHÔNG deploy. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878…#2924, #2939, #2947, #2948, #2949, #2951, #2956, #2958, #2959, #2968, #2969, #2970, #2972, #2976…#2991 (+ docs). Log Netlify 24h → PR-21 (#2992), làm sau đợt sửa.
+Cập nhật: 17/12 đêm — merge #3007 PR-19 · #3009 PR-20a · #3010 PR-17 · #3013 PR-16 · #3014 PR-23 (trước đó #2999 PR-05 · #2998 PR-18 · PR-15 · PR-10); check main dde0c29f1 EXIT 0 · 7304. Giao PR-20b + PR-27. N239 (thứ tự MT + Số lượng MT) đang brainstorm: thiết kế chờ chủ SP duyệt → PR-29. KHÔNG deploy. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878…#2924, #2939, #2947, #2948, #2949, #2951, #2956, #2958, #2959, #2968, #2969, #2970, #2972, #2976…#3014 (+ docs). Log Netlify 24h → PR-21 (#2992), làm sau đợt sửa.
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -23,7 +23,7 @@ Cập nhật: 17/12 khuya — merge #2999 PR-05 · #2998 PR-18; giao PR-10 · 15
 ## Session (`list_sessions {"linked": true}` là nguồn đúng)
 | Việc | Nhánh / PR | Trạng thái | Việc tiếp của PTA |
 |---|---|---|---|
-| Rà toàn web — đợt 3 (plan.md N237) | `ra-pr15-tong-quan` · `ra-pr10-hoan-tac` · `ra-pr19-test-diem` · PR-18 làm thêm PR nhỏ K4-04 (rê hiện đủ chữ lưới Thêm HV) | Đang code; xin lượt check qua PTA (≤ 2 check, RAM ≥ 2 GB) | Rà PR · ảnh → chủ SP merge · còn PR-16 · 17 · 20a → 20b · 22 · 23 · 24 · 25 · 21 (cuối) · mockup #2997 chờ duyệt → code sau PR-18 |
+| Rà toàn web — đợt 3 (N237) | PR-20b (Công việc panel) · PR-27 (A1 lọc PH máy chủ + A8 ma trận quyền) — session mới 17/12 đêm | Đang code; xin lượt check qua PTA | Còn: PR-28 (sau PR-20b, cùng Tuyến / Bàn giao) · PR-22 → PR-24 (cuối, nối tiếp) · PR-25 (chờ chủ SP B5-04, K6-04) · PR-21 (cuối cùng) · mockup #2997 chờ duyệt (XM-1, XM-5) · tab "Vận hành –" gạch khi 0 việc → PR-24 · N239 → PR-29 sau khi chủ SP duyệt |
 | N226 PR-B, PR-C | — (#2956 đã merge) | Chưa giao | Prompt mới: dòng việc con nhanh, gỡ form `CreateTask`, chip N233 ① mọi panel |
 | Chờ chủ SP | — | 3 điểm sửa N227 · N225 đổi người chấm (`2026-12-15-n225-doi-nguoi-cham/01-thiet-ke.md`) · việc tay phần B (`2026-12-15-overhaul-viec-tay/02-thiet-ke-b-anh.md`) · phần C chưa brainstorm | — |
 
