@@ -6,6 +6,7 @@
 export async function runPrLopVongDoiTests(t: { check: any; assert: any; assertThrows: any; conn: any; P: any; TODAY: string; addDays: (d: string, n: number) => string }) {
   const { check, assert, assertThrows, conn, P, TODAY, addDays } = t;
   const xk: any = await import('../classes/xoaKetThucLop.ts');
+  const require_classes: any = await import('../classes/classes.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   console.log('\nPR-02 — vòng đời lớp: xoá lớp sau huỷ quyết định · tự đóng đúng ngày');
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -59,5 +60,15 @@ export async function runPrLopVongDoiTests(t: { check: any; assert: any; assertT
     conn.prepare('UPDATE enrollments SET ended_at = ? WHERE class_id = ?').run(`${addDays(TODAY, -14)}T09:30:00.000Z`, id);
     xk.dongLopTrong(TODAY);
     assert(get('SELECT status FROM classes WHERE id = ?', id).status === 'finished', 'đủ 14 ngày (ISO có giờ) vẫn chưa đóng — so chuỗi ngày với dấu thời gian');
+  }));
+
+  check('PR02-2 · lớp đã kết thúc: nút Nhập điểm chỉ cho người sửa được sau hoàn tất (Quản lý / Quản trị), GV thì không (HL-10 / Q4)', () => thu(() => {
+    const { classOverview } = require_classes;
+    const id = get(`SELECT id FROM classes WHERE status = 'active' ORDER BY id LIMIT 1`).id;
+    assert(classOverview(P.admin, id).viewer.coTheSuaDiemKetThuc === false, 'lớp đang chạy phải false');
+    conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(TODAY, id);
+    xoaNho();
+    assert(classOverview(P.admin, id).viewer.coTheSuaDiemKetThuc === true, 'QT phải true');
+    assert(classOverview(P.coreTeacher, id).viewer.coTheSuaDiemKetThuc === false, 'GV phải false');
   }));
 }
