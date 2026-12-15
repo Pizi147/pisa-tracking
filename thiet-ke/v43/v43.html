@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="vi" class="dark" style="color-scheme: dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>v43 · Dán ảnh vào ô chữ — hàng ảnh dưới ô (N244) — chờ chủ SP duyệt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+<style>
+  body { margin: 0; background: #070b14; color: #e7edf7; font: 14px/1.5 "Be Vietnam Pro", system-ui, sans-serif; }
+  header { padding: 20px 28px 8px; }
+  h1 { margin: 0 0 4px; font-size: 20px; }
+  header p { margin: 0; color: #9fb0cc; max-width: 900px; }
+  main { display: grid; gap: 28px; padding: 16px 28px 48px; }
+  section h2 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+  section h2 a { color: #9cbde7; font-weight: 500; margin-left: 8px; font-size: 13px; }
+  .khung { overflow: hidden; border: 1px solid #22324f; border-radius: 8px; background: #0b1220; }
+  .khung iframe { border: 0; display: block; transform-origin: 0 0; }
+  .r1440 { width: 1080px; height: 675px; } .r1440 iframe { width: 1440px; height: 900px; transform: scale(.75); }
+  .r375 { width: 375px; height: 812px; } .r375 iframe { width: 375px; height: 812px; }
+  .hang375 { display: flex; flex-wrap: wrap; gap: 28px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>v43 · Dán ảnh vào ô chữ — hàng ảnh dưới ô</h1>
+  <p>Đề bài: <code>docs/superpowers/specs/2026-12-15-overhaul-viec-tay/02-thiet-ke-b-anh.md</code> (chủ SP duyệt 17/12, N244). Nền = panel việc tay web hiện tại, chụp trên bản chép dữ liệu, tên giả. Tối · 1440 + 375. Ghi chú, truy vết, bảng thao tác: <code>ghi-chu.md</code>.</p>
+</header>
+<main id="ds"></main>
+<script src="khuon.js"></script>
+<script src="v43.js"></script>
+<script>
+  const ds = document.getElementById('ds');
+  const rong = Object.entries(KHUNG).filter(([, f]) => !f.rong), hep = Object.entries(KHUNG).filter(([, f]) => f.rong);
+  const o = ([k, f], lop) => `<section><h2>${k.toUpperCase()} · ${f.ten}<a href="khung.html?k=${k}">mở riêng ›</a></h2><div class="khung ${lop}"><iframe src="khung.html?k=${k}" title="${f.ten}" loading="lazy"></iframe></div></section>`;
+  ds.innerHTML = rong.map((x) => o(x, 'r1440')).join('') + `<div class="hang375">${hep.map((x) => o(x, 'r375')).join('')}</div>`;
+</script>
+</body>
+</html>

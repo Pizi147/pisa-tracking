@@ -1,0 +1,109 @@
+/* v43 · Việc tay phần B — HÀNG ẢNH dưới ô chữ + xem to (thiết kế 02-thiet-ke-b-anh.md, chủ SP duyệt 17/12 · N244).
+   Nền = CSS web thật (web-nen.css, lọc từ bản chép 15/12). Tệp này CHỈ thêm thành phần mới; màu lấy biến của web. */
+
+/* Chữ số Inter (như web: cùng tên Be Vietnam Pro, unicode-range số). */
+@font-face { font-family: 'Be Vietnam Pro'; font-weight: 400; unicode-range: U+0030-0039; src: url('../../web/src/fonts/inter-so-400.woff2') format('woff2'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-weight: 500; unicode-range: U+0030-0039; src: url('../../web/src/fonts/inter-so-500.woff2') format('woff2'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-weight: 600; unicode-range: U+0030-0039; src: url('../../web/src/fonts/inter-so-600.woff2') format('woff2'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-weight: 700; unicode-range: U+0030-0039; src: url('../../web/src/fonts/inter-so-700.woff2') format('woff2'); }
+
+/* ---------- hàng ảnh ---------- */
+.ha { display: flex; flex-wrap: wrap; gap: 14px; margin: 0; padding: 0; list-style: none; white-space: normal; }
+/* Trong ô soạn: hàng ảnh nằm TRONG khung ô (giữa chữ và thanh định dạng) — ảnh thuộc ô này. */
+.vb-soan .vb-soan-o.co-anh { min-height: 48px; border-bottom: 0; border-radius: 8px 8px 0 0; clip-path: inset(-4px -4px 0 -4px); }
+.ha-soan { position: relative; margin-top: -1px; padding: 5px 14px 12px; border: 1px solid var(--o-nhap-vien); border-top: 0; border-bottom: 0; background: var(--o-nhap-nen); }
+.vb.sua .ha-soan, .vb-soan:focus-within .ha-soan { border-color: var(--accent); box-shadow: -3px 0 0 0 var(--accent-soft), 3px 0 0 0 var(--accent-soft); }
+/* Khi chỉ xem: cùng chỗ — trong khung chữ, dưới phần chữ. */
+.vb-nd .ha, .bl-nd .ha { margin-top: 10px; }
+
+.anh-o { position: relative; width: 96px; height: 72px; flex: none; }
+.anh { display: block; width: 100%; height: 100%; padding: 0; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; background: var(--surface-2); cursor: zoom-in; }
+.anh:hover { border-color: var(--accent); }
+.anh:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.anh img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.anh-so { position: absolute; left: 4px; top: 4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; display: grid; place-items: center;
+  background: rgb(5 10 22 / .82); color: #fff; font-size: 12px; font-weight: 700; line-height: 1; pointer-events: none; font-variant-numeric: tabular-nums; }
+.anh-x { position: absolute; top: -8px; right: -8px; width: 24px; height: 24px; padding: 0; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--text-dim); cursor: pointer; }
+.anh-x svg { width: 12px; height: 12px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; }
+.anh-x:hover { color: rgb(var(--bad-rgb)); border-color: rgb(var(--bad-line-rgb)); }
+.anh-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* đang tải: ảnh mờ + vòng + chữ */
+.anh-o.tai .anh { cursor: progress; }
+.anh-o.tai img { opacity: .28; }
+.anh-o.loi img { opacity: .08; }
+.anh-tt { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 18px 4px 4px; text-align: center; pointer-events: none; }
+.anh-tt b { font-size: 12px; font-weight: 600; line-height: 1.25; color: var(--text); }
+.vong { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgb(var(--doing-rgb) / .3); border-top-color: rgb(var(--doing-rgb)); animation: vong 0.9s linear infinite; }
+@keyframes vong { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .vong { animation: none; border-top-color: rgb(var(--doing-rgb) / .3); border-right-color: rgb(var(--doing-rgb)); } }
+
+/* lỗi: viền + nền đỏ, chữ + dấu (không chỉ màu) */
+.anh-o.loi .anh { border: 1.5px solid rgb(var(--bad-rgb)); background: rgb(var(--bad-bg-rgb)); cursor: default; }
+.anh-o.loi .anh-tt b { color: rgb(var(--bad-rgb)); display: inline-flex; align-items: center; gap: 3px; }
+.anh-o.loi .anh-tt b svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.anh-thu { pointer-events: auto; padding: 0 6px; height: 22px; border: 1px solid rgb(var(--bad-line-rgb)); border-radius: 5px; background: rgb(var(--bad-bg-rgb));
+  font: inherit; font-size: 12px; font-weight: 600; color: var(--text); cursor: pointer; }
+.anh-thu:hover { border-color: rgb(var(--bad-rgb)); }
+.ha-loi { margin: 8px 0 0; font-size: 13px; font-weight: 500; color: rgb(var(--bad-rgb)); }
+
+/* nút danh sách số trên thanh định dạng */
+.vb-thanh .so-ds { font-size: 11px; }
+
+/* ---------- xem to (phủ trang, không panel lồng panel) ---------- */
+.xt { position: fixed; inset: 0; z-index: 300; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: rgb(3 6 14 / .94); color: var(--text); }
+.xt-dau { background: var(--bg); display: flex; align-items: center; gap: 12px; padding: 12px 16px 12px 24px; border-bottom: 1px solid rgb(255 255 255 / .08); }
+.xt-ten { min-width: 0; flex: 1; display: grid; gap: 2px; }
+.xt-ten b { font-size: 16px; font-weight: 700; }
+.xt-ten span { font-size: 13px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xt-nut { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface);
+  font: inherit; font-size: 14px; font-weight: 600; color: var(--text); cursor: pointer; text-decoration: none; }
+.xt-nut:hover { border-color: var(--accent); }
+.xt-nut svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.xt-nut.go { color: rgb(var(--bad-rgb)); }
+.xt-dong { width: 40px; padding: 0; justify-content: center; }
+.xt-giua { position: relative; display: grid; place-items: center; padding: 20px 88px; min-height: 0; }
+.xt-giua img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; box-shadow: 0 12px 40px rgb(0 0 0 / .55); }
+.xt-qua { position: absolute; top: 50%; translate: 0 -50%; width: 48px; height: 48px; padding: 0; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); cursor: pointer; }
+.xt-qua svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.xt-qua:hover { border-color: var(--accent); }
+.xt-qua:disabled { opacity: .35; cursor: default; }
+.xt-qua.trai { left: 24px; } .xt-qua.phai { right: 24px; }
+.xt-duoi { display: flex; justify-content: center; gap: 8px; padding: 10px 16px 16px; }
+.xt-duoi .xt-anh-nho { width: 64px; height: 48px; padding: 0; border-radius: 6px; overflow: hidden; border: 1px solid var(--line-strong); background: var(--surface-2); cursor: pointer; opacity: .6; }
+.xt-duoi .xt-anh-nho[aria-current='true'] { opacity: 1; border: 2px solid var(--accent); }
+.xt-duoi img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.xt-so { display: none; }
+
+/* ---------- toast (chép dáng toast web: card · góc trái dưới ở Công việc) ---------- */
+.mk-toast { position: fixed; left: 24px; bottom: 20px; z-index: 250; display: flex; align-items: center; gap: 12px; max-width: 28rem; padding: 10px 8px 10px 16px;
+  border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); box-shadow: 0 12px 30px rgb(0 0 0 / .5); font-size: 14px; color: var(--text); }
+.mk-toast .btn { height: 32px; }
+
+/* ---------- 375 ---------- */
+@media (max-width: 639px) {
+  .ha { gap: 18px; }
+  .anh-o { width: 76px; height: 56px; }
+  .anh-so { min-width: 18px; height: 18px; font-size: 11px; left: 3px; top: 3px; }
+  .anh-x { width: 26px; height: 26px; top: -9px; right: -9px; }
+  .anh-x::after { content: ''; position: absolute; inset: -9px; }   /* vùng bấm 44 px */
+  .anh-tt b { font-size: 11px; }
+  .anh-thu { height: 20px; font-size: 11px; padding: 0 4px; }
+  .xt { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .xt-dau { padding: 8px 8px 8px 16px; gap: 6px; }
+  .xt-ten b { font-size: 15px; }
+  .xt-nut .chu-nut { display: none; }
+  .xt-nut { width: 44px; height: 44px; padding: 0; justify-content: center; }
+  .xt-giua { padding: 12px 8px; }
+  .xt-qua { position: static; translate: none; width: 44px; height: 44px; }
+  .xt-duoi { align-items: center; gap: 24px; padding: 8px 16px 20px; }
+  .xt-duoi .xt-anh-nho { display: none; }
+  .xt-so { display: block; font-size: 15px; font-weight: 600; min-width: 48px; text-align: center; }
+  .mk-toast { left: 12px; right: 12px; bottom: 84px; max-width: none; }
+}
+
+/* Lỗi: cả ô ảnh là vùng bấm Thử lại (✕ vẫn nằm trên). */
+.anh-thu::after { content: ''; position: absolute; inset: 0; }
+.anh-o.loi .anh-x { z-index: 2; }
