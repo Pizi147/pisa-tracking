@@ -3063,3 +3063,9 @@ CREATE TABLE IF NOT EXISTS push_dang_ky (
   id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL, created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_push_dang_ky_user ON push_dang_ky(user_id);
+-- N225 (chủ SP 17/12): nhóm bài đã thi chưa chấm (lớp, môn, tuần thi) chấm theo GV ĐANG DẠY (không dòng = người lúc thi, N71 Q2). W1 / W2 → `writing`.
+-- Khớp migrate/prDoiNguoiCham.ts.
+CREATE TABLE IF NOT EXISTS doi_nguoi_cham (
+  class_id INTEGER NOT NULL REFERENCES classes(id), mon TEXT NOT NULL, tuan TEXT NOT NULL, tao_boi INTEGER REFERENCES users(id), tao_luc TEXT NOT NULL,
+  PRIMARY KEY (class_id, mon, tuan)
+);

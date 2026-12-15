@@ -1,0 +1,85 @@
+/**
+ * N225 (chủ SP 17/12, thiết kế `docs/superpowers/specs/2026-12-15-n225-doi-nguoi-cham/01-thiet-ke.md`): ĐỔI NGƯỜI CHẤM nhóm bài đã thi chưa chấm
+ * (lớp × môn × tuần thi) giữa GV lúc thi (mặc định N71 Q2) và GV đang dạy môn. Có dòng `doi_nguoi_cham` = nhóm theo GV đang dạy; xoá dòng = về GV lúc thi.
+ * Người giữ ô tính ở `nguoiGiuO` (scoreDebt) — Công việc, Nợ điểm, Lịch Test, quyền nhập, sổ nghĩa vụ đi theo. Không mở quyền mới: GV đang dạy đã nhập được cả môn.
+ */
+import { db, tx } from '../db.ts';
+import { ENTRY_SKILLS, REGULAR_SKILLS, tenMon, tuanLich } from '../../../shared/domain/index.ts';
+import { bangLop, type Principal } from '../permissions.ts';
+import { HttpError, badRequest, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
+import { notify, writeAudit } from '../platform/audit.ts';
+import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
+import { demoToday } from '../demoConfig.ts';
+import { luaChonCham, monNhomCham, noDiemKemTuan, type LuaChonCham } from './scoreDebt.ts';
+
+/** Quản lý chi nhánh của lớp đổi được (Head, GĐCN mang `manager`, QT, CX — thiết kế N225). 0 câu. */
+export const quanLyDoiCham = (p: Principal, branchId: number | null): boolean =>
+  p.grants.some((g) => (g.roleKey === 'manager' || g.roleKey === 'system_admin' || g.roleKey === 'cx') && (g.branchId === null || g.branchId === branchId));
+
+/** Người đang giữ nhóm theo lựa chọn. */
+export const nguoiGiuNhom = (lc: LuaChonCham) => (lc.theoDangDay ? lc.dangDay : lc.lucThi);
+
+export type LuaChonTraVe = { classId: number; kn: string; tuan: string; lucThi: { id: number; ten: string }; dangDay: { id: number; ten: string }; theoDangDay: boolean };
+const traVe = (classId: number, kn: string, tuan: string, lc: LuaChonCham): LuaChonTraVe => ({
+  classId, kn, tuan, lucThi: { id: lc.lucThi.userId, ten: lc.lucThi.ten }, dangDay: { id: lc.dangDay.userId, ten: lc.dangDay.ten }, theoDangDay: lc.theoDangDay,
+});
+
+const KN = new Set<string>([...ENTRY_SKILLS, ...REGULAR_SKILLS]);
+
+/**
+ * POST `/doi-nguoi-cham` `{ classId, kn, tuan, theoDangDay, nguoiGiu, hoanTac? }` — `nguoiGiu` = người giữ nhóm người bấm đang thấy (lệch → 409, hai người
+ * cùng bấm). Ai bấm: người đang giữ, hoặc quản lý chi nhánh lớp; Hoàn tác (toast của người bấm): thêm GV lúc thi / GV đang dạy của chính nhóm đó.
+ */
+export function doiNguoiCham(p: Principal, body: Record<string, unknown>): LuaChonTraVe {
+  const classId = Number(body.classId);
+  const kn = String(body.kn ?? '');
+  const tuan = String(body.tuan ?? '').slice(0, 10);
+  if (!Number.isInteger(classId) || classId <= 0 || !KN.has(kn) || !isIsoDate(tuan) || typeof body.theoDangDay !== 'boolean') throw badRequest('Thông tin đổi người chấm không hợp lệ.');
+  const nguoiGiuVao = body.nguoiGiu == null ? null : Number(body.nguoiGiu);
+  const hoanTac = body.hoanTac === true;
+  const lop = bangLop().get(classId);
+  if (!lop) throw notFound('Không tìm thấy lớp.');
+  const today = demoToday();
+  const lc = luaChonCham([classId], today)(classId, kn, tuan);
+  if (!lc) throw new HttpError(409, 'Nhóm bài này không còn đổi được người chấm (chưa thi, hoặc GV lúc thi và GV đang dạy là một người) — mở lại việc để xem.');
+  const ql = quanLyDoiCham(p, lop.branchId);
+  const giu = nguoiGiuNhom(lc);
+  const benNhom = p.userId === lc.lucThi.userId || p.userId === lc.dangDay.userId;
+  if (!ql && !benNhom) throw forbidden('Chỉ người đang giữ bài hoặc quản lý chi nhánh đổi được người chấm.');
+  if (nguoiGiuVao !== giu.userId) throw new HttpError(409, 'Người chấm vừa được người khác đổi — mở lại việc để xem.');
+  if (!ql && p.userId !== giu.userId && !hoanTac) throw forbidden('Chỉ người đang giữ bài hoặc quản lý chi nhánh đổi được người chấm.');
+  if (body.theoDangDay === lc.theoDangDay) return traVe(classId, kn, tuan, lc);
+  const mon = monNhomCham(classId, kn);
+  const bai = noDiemKemTuan(p, today, [classId]).filter((c) => !c.chamCheo && monNhomCham(classId, c.skill) === mon && c.tuanThi?.slice(0, 10) === tuan);
+  if (!bai.length) throw new HttpError(409, 'Nhóm bài này đã chấm xong — không còn bài để chuyển.');
+  const sang = body.theoDangDay ? lc.dangDay : lc.lucThi;
+  const khoa = `doi-cham:${classId}|${mon}|${tuan}`;
+  tx(() => {
+    chotTruocDoiNguoi({ cns: [lop.branchId] });   // như đổi người các việc khác (XM-2): việc vừa xong giữ người lúc xong
+    if (body.theoDangDay) {
+      db().prepare(`INSERT INTO doi_nguoi_cham (class_id, mon, tuan, tao_boi, tao_luc) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`).run(classId, mon, tuan, p.userId, nowIso());
+    } else {
+      db().prepare(`DELETE FROM doi_nguoi_cham WHERE class_id = ? AND mon = ? AND tuan = ?`).run(classId, mon, tuan);
+    }
+    const ma = (db().prepare('SELECT code FROM classes WHERE id = ?').get(classId) as any)?.code ?? '';
+    const nhom = `${tuanLich(tuan)} · ${tenMon(lop.ct, mon)} lớp ${ma}`;
+    writeAudit({ actorUserId: p.userId, action: hoanTac ? 'doi_nguoi_cham.hoan_tac' : 'doi_nguoi_cham.doi', entityType: 'class', entityId: classId, entityLabel: nhom,
+      before: { mon, tuan, nguoiCham: giu.userId }, after: { mon, tuan, nguoiCham: sang.userId, soBai: bai.length } });
+    if (hoanTac) {
+      /* Hoàn tác: gỡ chuông CHƯA ĐỌC của lần đổi (cùng khoá) thay vì gửi chuông mới. */
+      db().prepare(`DELETE FROM notifications WHERE dedup_key = ? AND read_at IS NULL`).run(khoa);
+      return;
+    }
+    const ten = (db().prepare('SELECT full_name FROM users WHERE id = ?').get(p.userId) as any)?.full_name ?? 'Quản lý';
+    if (sang.userId !== p.userId) {
+      notify({ nhom: 'viec', userId: sang.userId, kind: 'giao_viec', title: `${ten} chuyển ${bai.length} bài ${nhom} cho bạn chấm`, entityType: 'class', entityId: classId,
+        dedupKey: khoa, duong: '/cong-viec' });
+    }
+    /* Quản lý bấm (không phải người đang giữ) → báo cả người bị chuyển đi. Tối đa hai chuông. */
+    if (giu.userId !== p.userId) {
+      notify({ nhom: 'biet', userId: giu.userId, kind: 'giao_viec', title: `${ten} chuyển ${bai.length} bài ${nhom} sang ${sang.ten} chấm`, entityType: 'class', entityId: classId,
+        dedupKey: khoa, duong: '/cong-viec' });
+    }
+  });
+  return traVe(classId, kn, tuan, { ...lc, theoDangDay: body.theoDangDay });
+}

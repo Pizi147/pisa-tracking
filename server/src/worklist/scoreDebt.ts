@@ -1,6 +1,6 @@
 import { DS_JSON, db, theoLoJson } from '../db.ts';
 import { LUOT_TINH_NO_SQL, boMonLich, conPhaiNhap, laChamCheo, boMonTheoLuot, daGhiLuot } from '../../../shared/domain/index.ts';
-import { GV_CON_DAY_SQL, activeAt, khopMon, phanCongDaNap, type Principal } from '../permissions.ts';
+import { GV_CON_DAY_SQL, activeAt, bangLop, khopMon, phanCongDaNap, type Principal } from '../permissions.ts';
 import { loadBundle, regularSkillViews, skillCells } from '../fasttrack/attempts.ts';
 import { scoringModeOf } from '../fasttrack/skillSchedule.ts';
 import { LT_DONG_SQL } from '../fasttrack/loTrinhDong.ts';
@@ -24,7 +24,7 @@ export type DebtCell = { attemptId: number; classId: number; skill: string; user
   han: string | null;
   /** T18 (PR-LT3): Speaking Mock — `userId` null nhưng KHÔNG phải "chưa phân công": không nợ của GVBM S / GVCN, QL vẫn thấy ở chỉ số quá hạn. */
   chamCheo?: boolean;
-  /** OV-13o: tuần thi của ô (chỉ ô chấm chéo) — `canChamCheo` lọc bài đã tới lượt chấm như Công việc. */
+  /** OV-13o: tuần thi của ô (ô chấm chéo; N225: mọi ô khi gọi `noDiemKemTuan`) — `canChamCheo` lọc bài đã tới lượt chấm như Công việc. */
   tuanThi?: string | null };
 
 
@@ -80,16 +80,47 @@ function themKhoaW(m: Map<string, NguoiPc>): Map<string, NguoiPc> {
  * (`nguoiPcLuc`: ngày đổi — người mới). Nợ điểm, Công việc ("Của GV", "của tôi"), Lịch Test, quyền nhập đi qua đây.
  */
 export function nguoiGiuO(classIds: readonly number[], today: string): (classId: number, skill: string, tuan: string | null | undefined) => NguoiPc | null {
+  const f = giuVaLuaChon(classIds, today);
+  return (classId, skill, tuan) => f(classId, skill, tuan).giu;
+}
+/**
+ * N225 (chủ SP 17/12): ô đã thi mà GV lúc thi ≠ GV đang dạy môn → chọn được người chấm cả nhóm (lớp × môn × tuần thi). null = không có lựa chọn
+ * (chưa thi, cùng một người, lúc thi không ai / hôm nay không ai dạy môn). `theoDangDay` = có dòng `doi_nguoi_cham` (nhóm theo người đang dạy).
+ */
+export type LuaChonCham = { lucThi: NguoiPc; dangDay: NguoiPc; theoDangDay: boolean };
+export function luaChonCham(classIds: readonly number[], today: string): (classId: number, skill: string, tuan: string | null | undefined) => LuaChonCham | null {
+  const f = giuVaLuaChon(classIds, today);
+  return (classId, skill, tuan) => f(classId, skill, tuan).lc;
+}
+/** N225: khoá môn của nhóm — lớp thường phân công MỘT môn `writing` nên ô W1 / W2 gộp `writing`; FT phân công W1 / W2 riêng (giữ nguyên). 0 câu (`bangLop`). */
+export const monNhomCham = (classId: number, skill: string): string =>
+  (/^writing[12]$/.test(skill) && bangLop().get(classId)?.isFastTrack === false ? 'writing' : skill);
+function giuVaLuaChon(classIds: readonly number[], today: string): (classId: number, skill: string, tuan: string | null | undefined) => { giu: NguoiPc | null; lc: LuaChonCham | null } {
   const nay = phanCongDangHieuLuc(classIds, today);
   let cu: Map<string, (DongPc & { ten: string })[]> | null = null;
+  let doi: Map<number, { mon: string; tuan: string }[]> | null = null;
   return (classId, skill, tuan) => {
     const hienTai = nay.get(`${classId}|${skill}`) ?? null;
     const t = tuan ? tuan.slice(0, 10) : null;
-    if (!t || t > today || (hienTai && hienTai.tu.slice(0, 10) <= t)) return hienTai;
+    if (!t || t > today || (hienTai && hienTai.tu.slice(0, 10) <= t)) return { giu: hienTai, lc: null };
     cu ??= phanCongDaKetThuc(classIds);
     const ds = [...(cu.get(`${classId}|${skill}`) ?? []), ...(/^writing[12]$/.test(skill) ? cu.get(`${classId}|writing`) ?? [] : [])];
     const g = nguoiPcLuc(ds, t);
-    return g == null ? hienTai : { userId: g, ten: ds.find((x) => x.gv === g)!.ten, tu: '' };
+    if (g == null) return { giu: hienTai, lc: null };
+    const lucThi = { userId: g, ten: ds.find((x) => x.gv === g)!.ten, tu: '' };
+    if (!hienTai || hienTai.userId === g) return { giu: lucThi, lc: null };
+    /* N225: chỉ nhánh "lúc thi ≠ đang dạy" đọc bảng — một câu cho cả tập lớp, nhớ theo request (quên khi ghi bảng). */
+    doi ??= nhoTheoId('doi-cham:', [...new Set(classIds)], (thieu) => {
+      const m = new Map<number, { mon: string; tuan: string }[]>();
+      theoLoJson(thieu, (json) => {
+        for (const r of db().prepare(`SELECT class_id, mon, tuan FROM doi_nguoi_cham WHERE class_id IN (${DS_JSON})`).all(json) as any[])
+          (m.get(r.class_id) ?? m.set(r.class_id, []).get(r.class_id)!).push({ mon: r.mon, tuan: r.tuan });
+      });
+      return m;
+    }, ['doi_nguoi_cham']);
+    const mon = monNhomCham(classId, skill);
+    const theoDangDay = !!doi.get(classId)?.some((r) => r.mon === mon && r.tuan === t);
+    return { giu: theoDangDay ? hienTai : lucThi, lc: { lucThi, dangDay: hienTai, theoDangDay } };
   };
 }
 /**
@@ -106,7 +137,7 @@ export function oCuaToi(p: Principal, classId: number | null | undefined, skill:
 }
 /** P2-4: người giữ ô nhớ theo request — cả request GHI (`nhoTheoBang`: quên khi ghi vào phân công / tài khoản / vai / lớp): lưới, đường ghi nhiều ô không đọc lại. */
 export function laNguoiGiuO(p: Principal, classId: number, skill: string, tuan: string, today: string): boolean {
-  return nhoTheoBang(['teacher_assignments', 'users', 'user_roles', 'roles', 'classes'], `giu-o:${classId}|${skill}|${tuan.slice(0, 10)}|${today}`,
+  return nhoTheoBang(['teacher_assignments', 'users', 'user_roles', 'roles', 'classes', 'doi_nguoi_cham'], `giu-o:${classId}|${skill}|${tuan.slice(0, 10)}|${today}`,
     () => nguoiGiuO([classId], today)(classId, skill, tuan)?.userId ?? null) === p.userId;
 }
 /** Tuần thi (thứ Hai) của ô nhập `skill` ở lượt — dòng lịch của kỹ năng (W1 / W2 → `writing`), thiếu thì tuần của lượt (như `TUAN_O` của cờ ô chờ). */
@@ -149,7 +180,11 @@ export function scoreDebtCells(p: Principal, today: string, branchIds: number[] 
   /* OV-15h1: nhớ trong request — Tổng quan QL đọc cùng tập nợ điểm ở "bài trễ chấm", "bài chưa có người chấm", Chưa điểm, Trễ chấm (một lần quét). */
   return nho(`no-diem:${p.userId}:${today}:${branchIds?.join(',') ?? '*'}`, () => tinhNoDiem(p, today, branchIds));
 }
-function tinhNoDiem(p: Principal, today: string, branchIds: number[] | null, classIds?: readonly number[]): DebtCell[] {
+/** N225: ô nợ của các lớp KÈM tuần thi mọi ô — POST đổi người chấm đếm bài của nhóm lớp × môn × tuần (không nhớ: request ghi). */
+export function noDiemKemTuan(p: Principal, today: string, classIds: readonly number[]): DebtCell[] {
+  return tinhNoDiem(p, today, null, classIds, true);
+}
+function tinhNoDiem(p: Principal, today: string, branchIds: number[] | null, classIds?: readonly number[], kemTuan = false): DebtCell[] {
   const conn = db();
   /* PR-MT (M3, K4-01): MT lịch sử không bao giờ là nợ — bỏ từ câu SQL (phủ Theo giáo viên, bai-qua-han-nhap-diem, Tổng quan). */
   /* PR-UXF-a T65 → PR-S6F-a Q2: em không đang học (Tạm dừng, Kết thúc học, lưu trữ) không sinh nợ điểm. Hồ sơ HV vẫn hiện ô (đường riêng). */
@@ -196,7 +231,8 @@ function tinhNoDiem(p: Principal, today: string, branchIds: number[] | null, cla
       for (const skill of bo) {
         const v = views.get(skill);
         if (!v || !conPhaiNhap(v) || !oConNoKhiDung(a.hv_archived, v.weekStart, a.hv_quay_lai)) continue;   // NHAP-DIEM-a: một luật
-        out.push({ attemptId: a.id, classId: a.class_id, skill, userId: teacherOf(a.class_id, skill, v.weekStart), overdue: v.overdue, han: v.deadline ?? null });
+        out.push({ attemptId: a.id, classId: a.class_id, skill, userId: teacherOf(a.class_id, skill, v.weekStart), overdue: v.overdue, han: v.deadline ?? null,
+          ...(kemTuan ? { tuanThi: v.weekStart } : {}) });
       }
     } else {
       /* Không truyền `hoanTat` (R11) có chủ ý: nợ điểm đọc band/noShow/lịch, không đọc canEdit/khoa — đỡ 3 câu SQL. */
@@ -205,7 +241,7 @@ function tinhNoDiem(p: Principal, today: string, branchIds: number[] | null, cla
         if (!oConNoKhiDung(a.hv_archived, c.weekStart, a.hv_quay_lai)) continue;
         const chamCheo = laChamCheo(a.kind, c.skill);
         out.push({ attemptId: a.id, classId: a.class_id, skill: c.skill, userId: chamCheo ? null : teacherOf(a.class_id, c.skill, c.weekStart),
-          overdue: c.overdue, han: c.deadline ?? null, ...(chamCheo ? { chamCheo, tuanThi: c.weekStart } : {}) });
+          overdue: c.overdue, han: c.deadline ?? null, ...(chamCheo ? { chamCheo, tuanThi: c.weekStart } : kemTuan ? { tuanThi: c.weekStart } : {}) });
       }
     }
   }
