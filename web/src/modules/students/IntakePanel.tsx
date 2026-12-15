@@ -47,8 +47,9 @@ const RONG: Partial<Record<CotNhap, number>> = {
   /* TVV-THEM (PTA rà #2328): thêm cột TVV mà lưới FT vẫn vừa 1440 (vùng lưới 1399 px) — các cột gọn lại. */
   /* F09: + W1 · W2 · Grammar mà lưới FT vẫn vừa 1440 — tiêu đề đệm 6 px như ô nhập (`DEM_TH`), ô band 32 đệm 2 px (`BAND`), các cột chữ gọn lại. */
   /* Chủ SP 08/12 (cân đối, tổng giữ 1396 px): Lộ trình 84 (không cắt "LT2"); ô band 40 bằng nhau, đệm trong 4 px — "6.5" hiện trọn; bớt Email, Dự kiến thi, Đã thi tới MT, Họ tên. Ngày sinh giữ 172 (dưới đó cắt "dd/mm/yyyy"). */
-  fullName: 98, dob: 164, email: 114, baselineScore: 54, entryListening: 40, entryReading: 40, entryWriting1: 40, entryWriting2: 40, entryWriting: 40,
-  entrySpeaking: 40, entryGrammar: 68, target: 80, examDate: 82, daThiToiMt: 60, startWeek: 128, route: 76,   // OV-9: Target 80 cho "6.5 KCK"
+  /* N239: + "Số lượng MT" 56 mà tổng giữ nguyên — bớt Tuần bắt đầu, Grammar, Email, Họ tên, Target, Lộ trình, Dự kiến thi, Đã thi tới MT. */
+  fullName: 92, dob: 164, email: 104, baselineScore: 54, entryListening: 40, entryReading: 40, entryWriting1: 40, entryWriting2: 40, entryWriting: 40,
+  entrySpeaking: 40, entryGrammar: 60, target: 76, examDate: 78, daThiToiMt: 56, soMt: 56, startWeek: 112, route: 72,   // OV-9: Target 76 cho "6.5 KCK"
 };
 const BAND = new Set<CotNhap>(['entryListening', 'entryReading', 'entryWriting1', 'entryWriting2', 'entryWriting', 'entrySpeaking']);
 const DEM_TH = '!px-1.5';
@@ -60,6 +61,7 @@ const GOI_Y_COT: Partial<Record<CotNhap, string>> = {
   target: t('Band 0–9, bước 0,5. Không cam kết đầu ra: thêm KCK (vd 6.5 KCK) — có kỳ vọng MT, không SOS. Trống = chưa có Target. Lớp thường: chỉ theo dõi.'),
   examDate: t('Gõ dd/mm/yyyy nếu đã biết ngày, mm/yyyy nếu mới biết tháng.'),
   daThiToiMt: t('HV cũ đã thi tới MT mấy ngoài web — web tạo sẵn MT cũ để nhập bù. Trống = HV mới.'),
+  soMt: t('Số MT HV mua (1–20) — máy xếp đủ số này. Trống vẫn lưu, HV vào nhóm Thiếu thông tin tới khi ghi.'),
   startWeek: t('Theo tuần ở đầu panel; đổi từng dòng được.'),
   route: t('Lộ trình của HV — mặc định theo lớp; đổi riêng từng HV. Lịch MT tạo theo lộ trình HV.'),
 };
@@ -365,7 +367,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
               <tr>
                 <th className={`th ${DEM_TH}`}>#</th>
                 {cols.map((c) => (
-                  <Th key={c.key} hint={c.key === 'target' && ktLop ? t('{ten}: số nguyên {min}–{max}, không KCK. Bỏ trống = chưa có Target.', { ten: ktLop.ten, min: ktLop.min, max: ktLop.max }) : GOI_Y_COT[c.key]} align={c.so ? 'right' : 'left'} className={BAND.has(c.key) ? '!px-0.5' : c.key === 'daThiToiMt' ? `${DEM_TH} !whitespace-normal` : DEM_TH}>
+                  <Th key={c.key} hint={c.key === 'target' && ktLop ? t('{ten}: số nguyên {min}–{max}, không KCK. Bỏ trống = chưa có Target.', { ten: ktLop.ten, min: ktLop.min, max: ktLop.max }) : GOI_Y_COT[c.key]} align={c.so ? 'right' : 'left'} className={BAND.has(c.key) ? '!px-0.5' : c.key === 'daThiToiMt' || c.key === 'soMt' ? `${DEM_TH} !whitespace-normal` : DEM_TH}>
                     {nhanCot(c.nhan)}{c.batBuoc && <span className="text-bad"> *</span>}
                   </Th>
                 ))}

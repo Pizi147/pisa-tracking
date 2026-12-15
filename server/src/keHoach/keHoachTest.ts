@@ -10,7 +10,7 @@
  */
 import { DA_THI_THAT_SQL, HV_DANG_HOC_SQL, LUOT_CON_KE_HOACH_SQL, LUOT_HIEN_TAI_SQL, LUOT_LO_TRINH_CUOI_SQL, LUOT_XUAT_SQL } from '../students/tamDung.ts';
 import { db, theoLo, tx } from '../db.ts';
-import { CONG_TAC_CP, CO_DIEM_SQL, tuanLich, KY_NANG_KE_HOACH, LUOT_HUY_HET_SQL, khoaCuoiTuan, oXepMt, soCotMt, LUOT_MT_DA_CO_SQL, thieuMt, khoaBai, nhanBai, nhanBaiThuong, kiemTuanMt0, O_KE_HOACH, dotMtMoi, PERMISSIONS, boMonLich, kiemTuanXep, laLichSu, viecXepMt, laVaoMuon, luotBiVuot, soMtKeTiep, soSanhLop, tenMon, tenMonNgan, tieuDeKeHoach, tomTatLopFT, trangThaiKyNang, tuanKhoa as tuanKhoaCua, type BaiXemTruoc, type DongHangLoat, type KetQuaHuy, type KyNangKH, type LuotSo, type LuotXep, type OKyNang, ATTEMPT_KIND_SHORT, bangKeHoachXuat, bangThongTinXuat, chuTep, chuanHoaMaLop, gioVn, soTenVi, type HvKeHoach, type KnLich } from '../../../shared/domain/index.ts';
+import { CONG_TAC_CP, CO_DIEM_SQL, tuanLich, KY_NANG_KE_HOACH, LUOT_HUY_HET_SQL, khoaCuoiTuan, oXepMt, soCotMt, LUOT_MT_DA_CO_SQL, thieuMt, lechThuTuMt, khoaBai, nhanBai, nhanBaiThuong, kiemTuanMt0, O_KE_HOACH, dotMtMoi, PERMISSIONS, boMonLich, kiemTuanXep, laLichSu, viecXepMt, laVaoMuon, luotBiVuot, soMtKeTiep, soSanhLop, tenMon, tenMonNgan, tieuDeKeHoach, tomTatLopFT, trangThaiKyNang, tuanKhoa as tuanKhoaCua, type BaiXemTruoc, type DongHangLoat, type KetQuaHuy, type KyNangKH, type LuotSo, type LuotXep, type OKyNang, ATTEMPT_KIND_SHORT, bangKeHoachXuat, bangThongTinXuat, chuTep, chuanHoaMaLop, gioVn, soTenVi, type HvKeHoach, type KnLich } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, forbidden, normalizeName, notFound, nowIso } from '../util.ts';
 import { donKhoaGuiCu } from '../classes/intake.ts';
 import { can, classScopeSql, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, scopeFor, scoreEditPath, teachesClass, type Principal } from '../permissions.ts';
@@ -134,7 +134,7 @@ export function danhSachLop(p: Principal, i: { branchId?: number | null } = {}) 
   if (ftClassIds.length) {
     for (const r of conn
       .prepare(
-        `SELECT e.class_id AS class_id, s.id AS student_id, c.lich_mt, c.route AS lop_route, cy.route,
+        `SELECT e.class_id AS class_id, s.id AS student_id, c.lich_mt, c.route AS lop_route, cy.route, cy.so_mt,
                 /* XEP-MT-NHAC (chủ SP 07/11): số MT đã có của lộ trình đang chạy — chưa có lộ trình / đã thi thật (PTA 28/10) → NULL, không nhắc. */
                 CASE WHEN cy.id IS NOT NULL AND NOT ${DA_THI_THAT_SQL('cy')}
                   THEN (SELECT COUNT(*) FROM assessment_attempts a WHERE a.cycle_id = cy.id AND ${LUOT_MT_DA_CO_SQL('a')}) END AS so_mt_co
@@ -149,7 +149,7 @@ export function danhSachLop(p: Principal, i: { branchId?: number | null } = {}) 
       hvCuaLop.get(r.class_id)!.push(r.student_id);
       if (!soMacDinh.has(r.class_id)) soMacDinh.set(r.class_id, lichMtCua({ lich_mt: r.lich_mt, route: r.lop_route }, r.lop_route).length);
       /* XEP-MT-NHAC: "Chưa đủ MT" = lộ trình thiếu MT (`thieuMt`) — đủ 3 (RF 2) MT đã có thì không nhắc. */
-      if (r.so_mt_co != null && thieuMt(r.so_mt_co, lichMtCua({ lich_mt: r.lich_mt, route: r.lop_route }, r.route).length)) chuaCoLichTiep.set(r.class_id, (chuaCoLichTiep.get(r.class_id) ?? 0) + 1);
+      if (r.so_mt_co != null && thieuMt(r.so_mt_co, lichMtCua({ lich_mt: r.lich_mt, route: r.lop_route }, r.route).length, r.so_mt)) chuaCoLichTiep.set(r.class_id, (chuaCoLichTiep.get(r.class_id) ?? 0) + 1);
     }
     /*
      * MỘT câu lượt cho cả hai số (KHT-GON, trần tocDo): lượt của em đang học ở lớp FT — (1) `luotCuaLop` = lượt ở CHÍNH lớp đó, còn hiệu lực, còn là
@@ -381,7 +381,8 @@ export function luoiFT(p: Principal, classId: number, today: string = demoToday(
               (SELECT cy.id FROM learning_cycles cy WHERE cy.student_id = s.id AND cy.status = 'active' ORDER BY cy.id DESC LIMIT 1) AS cycle_id,
               /* XEP-MT-NHAC: lộ trình cho cờ thieuMt — đã thi thật → NULL (không nhắc), như danhSachLop. */
               (SELECT CASE WHEN ${DA_THI_THAT_SQL('cy')} THEN NULL ELSE cy.route END FROM learning_cycles cy
-                WHERE cy.student_id = s.id AND cy.status = 'active' ORDER BY cy.id DESC LIMIT 1) AS route_nhac
+                WHERE cy.student_id = s.id AND cy.status = 'active' ORDER BY cy.id DESC LIMIT 1) AS route_nhac,
+              (SELECT cy.so_mt FROM learning_cycles cy WHERE cy.student_id = s.id AND cy.status = 'active' ORDER BY cy.id DESC LIMIT 1) AS so_mt   -- N239
          FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active'
         WHERE e.class_id = ? AND ${HV_DANG_HOC_SQL('s')}
         ORDER BY s.full_name`,
@@ -499,7 +500,10 @@ export function luoiFT(p: Principal, classId: number, today: string = demoToday(
       /* K4-08: chỉ ô MT kế tiếp có "+ xếp" (Q11) — tính trên cả lộ trình của em (Q12). */
       soKeTiep: soKeTiepCua.get(s.id)!,
       /* XEP-MT-NHAC: lọc "Chưa đủ MT" của lưới — cùng `thieuMt` với `chuaCoLichTiep` (MT đã có = mọi lượt Mock, `LUOT_MT_DA_CO_SQL`). */
-      thieuMt: thieuMt((tatCaCua.get(s.id) ?? []).length, lichMtCua(cls, s.route_nhac).length),
+      thieuMt: thieuMt((tatCaCua.get(s.id) ?? []).length, lichMtCua(cls, s.route_nhac).length, s.so_mt),
+      /* N239: lộ trình đang lệch thứ tự MT (dữ liệu trước luật chặn) — chip "Lệch thứ tự MT" để Head chỉnh một lần; tuần hoàn thành = muộn nhất kỹ năng bắt buộc. */
+      ...(lechThuTuMt(cot.filter((n) => dot[n].attemptId).map((n) => ({ no: n,
+        tuan: Object.values(dot[n].kn).filter(conHieuLuc).map((o) => o.tuan.slice(0, 10)).sort().at(-1) ?? null }))) ? { lechThuTu: true } : {}),
       /* BPXL-2: lọc "Vắng tuần này" của lưới — cùng luật `laVangTuan` với số "Vắng · n em" (`danhSachLop`), trên điểm đã nạp (0 câu). */
       ...((tatCaCua.get(s.id) ?? []).some((a) => (bundle.scores.get(a.id) ?? []).some((sc: any) => laVangTuan(sc, mondayOf(today)))) ? { vangTuan: true } : {}),
       mt0: mt0Cua.get(s.id) ?? null,

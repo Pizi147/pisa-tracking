@@ -1,7 +1,7 @@
 import { capNhatConOCho } from './conOCho.ts';
 import { tinhBaiNhieu } from '../phanTich/soNghiaVu.ts';
 import { db, tx } from '../db.ts';
-import { PERMISSIONS, duocHoanTacVang, kiemLyDoThaoTac, laMtCuKyNang, quaHan30, tenMon, tenMonNgan, tuanLich, viPhamThuTuMt, type AssessedSkill } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, duocHoanTacVang, kiemLyDoThaoTac, laMtCuKyNang, quaHan30, tenMon, tenMonNgan, tuanLich, type AssessedSkill } from '../../../shared/domain/index.ts';
 import { assessedSkillOf, entrySkillsOf } from './scoring.ts';
 import { addDays, badRequest, canXacNhan, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { laLopKetThuc } from './hoanTat.ts';
@@ -12,7 +12,7 @@ import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
 import { chotYeuCau } from '../duyet/yeuCau.ts';
 import { ensurePeriod, mondayOf } from '../platform/week.ts';
 import {
-  baoDoiLichMt, checkSkillWeekMove, docMtTuanXong, laLuotMt, mtKhacCungTuan, ensureSkillRows, kiemVuot, logSchedule, recomputeCompletionWeek, scoringModeOf, tinhLaiMtCu, tuanCuoiSauKhiDoi,
+  baoDoiLichMt, checkSkillWeekMove, laLuotMt, mtKhacCungTuan, ensureSkillRows, kiemVuot, logSchedule, recomputeCompletionWeek, scoringModeOf, tinhLaiMtCu, tuanCuoiSauKhiDoi,
 } from './skillSchedule.ts';
 import { moLaiLuotNeuHuy, refreshOutcome, resultOf, saveScore, setSkillSkip } from './attempts.ts';
 import { banMoCuaO, catDiemO, traDiemCat } from './ketQuaHuy.ts';
@@ -210,15 +210,7 @@ function xuLyVangMotKyNang(conn: any, actor: number | null, attempt: any, row: a
     for (; i < 12 && mtKhacCungTuan(attempt.cycle_id, attempt.id, target.week_start).length; i += 1) target = nextWeekOf(target.week_start);
     if (i === 12) return veChuaXep('12 tuần kế đều đã có lượt MT khác', 'không còn tuần trống (mỗi tuần một lượt MT)');
   }
-  /* N239 (PTA [XM] 17/12): dời vắng làm MT đứng sau MT kế đã chốt tay / có điểm (không lùi theo được) → không ghi đảo thứ tự, không chặn ghi vắng:
-     kỹ năng về "Chưa xếp lịch" + việc Head "Xếp lại lịch" (mẫu N130 ở trên). MT kế lịch tự động thì lùi theo (`giuThuTuMt`). Lộ trình lệch sẵn: không xét. */
-  if (attempt.kind === 'mock') {
-    const rows = ensureSkillRows(attempt.id);
-    const cu = tuanCuoiSauKhiDoi(rows, new Map());
-    const v = viPhamThuTuMt(docMtTuanXong(attempt.cycle_id, attempt.id), { no: attempt.attempt_no, tuan: tuanCuoiSauKhiDoi(rows, new Map([[skill, target.week_start]]))! });
-    const vuong = v.sau.find((x) => !x.tuDong && !(cu && x.tuan! <= cu));
-    if (vuong) return veChuaXep(`dời sang ${tuanLich(target.week_start)} sẽ đứng sau MT${vuong.no}`, `dời sang ${tuanLich(target.week_start)} sẽ đứng sau MT${vuong.no} (${tuanLich(vuong.tuan!)})`);
-  }
+  /* N239 (PTA chốt 18/12): ô vắng LUÔN ghi — MT sau chưa điểm lùi theo, MT sau đã có điểm để lệch (chip), trong `giuThuTuMt` (nguồn 'vang'). */
   /* L4: vướng thứ tự đợt (MT0 trước MT1) hay trùng / sát lượt khác → VẪN dời; câu chặn / cảnh báo của dời tay thành cảnh báo. */
   const check = checkSkillWeekMove({ attemptId: attempt.id, skill, newWeekStart: target.week_start });
   const vuot = kiemVuot(attempt.id, tuanCuoiSauKhiDoi(ensureSkillRows(attempt.id), new Map([[skill, target.week_start]]))!, target.week_start).chan;
@@ -614,7 +606,7 @@ export function restoreCancelledSkill(p: Principal, attemptId: number, skill: st
       oldValue: row.period_code, newValue: period.code,
       reason: opts.reason ?? 'Head khôi phục và đặt tuần mới', actor: p.userId,
     });
-    const cw = recomputeCompletionWeek(attemptId, p.userId, 'vang');
+    const cw = recomputeCompletionWeek(attemptId, p.userId, 'vang', { xepTay: true });   // N239: tuần do Head chọn — chặn đảo thứ tự MT như xếp tay
     tinhLaiMtCu(attemptId, demoToday());
     refreshOutcome(p, attemptId);   // OV-1c: khôi phục phần thi có thể làm lượt hết chốt (Case đã có giữ nguyên)
     writeAudit({

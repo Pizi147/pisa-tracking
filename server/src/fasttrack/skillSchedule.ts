@@ -603,7 +603,7 @@ export type NguonDoiTuan = 'vang' | 'nghi';
  * nguyên tên cột nhưng đổi Ý NGHĨA — từ "tuần thi của cả đợt" thành "tuần kế hoạch hoàn
  * tất" — là cách để một quy tắc chỉ có một nơi sở hữu mà không phải đi vá mười màn hình.
  */
-export function recomputeCompletionWeek(attemptId: number, actorUserId: number | null, nguon?: NguonDoiTuan, o: { luiTheo?: boolean } = {}): CompletionWeek {
+export function recomputeCompletionWeek(attemptId: number, actorUserId: number | null, nguon?: NguonDoiTuan, o: { luiTheo?: boolean; xepTay?: boolean } = {}): CompletionWeek {
   const conn = db();
   const rows = ensureSkillRows(attemptId);
   const cw = completionWeekOf(rows);
@@ -621,8 +621,9 @@ export function recomputeCompletionWeek(attemptId: number, actorUserId: number |
   const before = truoc?.code ?? null;
   /* N239: MỌI đường đổi tuần MT đi qua đây — giữ thứ tự MT (máy / migrate / seed: actor null → không chặn). */
   const tuanMoi = cw.periodId != null ? rows.find((r) => r.planned_period_id === cw.periodId)?.week_start ?? null : null;
-  const luiTheo = !!nguon || !!o.luiTheo;
-  if (a.kind === 'mock' && tuanMoi && (actorUserId != null || luiTheo)) giuThuTuMt(a, tuanMoi, truoc?.week_start ?? null, actorUserId, { luiTheo, nguon });
+  /* `xepTay`: người chọn tuần (khôi phục kỹ năng đã huỷ — nguồn 'vang' chỉ cho gốc tuần N204) → chặn như xếp tay, không lùi theo. */
+  const luiTheo = (!!nguon && !o.xepTay) || !!o.luiTheo;
+  if (a.kind === 'mock' && tuanMoi && (actorUserId != null || luiTheo)) giuThuTuMt(a, tuanMoi, truoc?.week_start ?? null, actorUserId, { luiTheo, nguon: o.xepTay ? undefined : nguon });
   conn.prepare('UPDATE assessment_attempts SET planned_period_id = ?, updated_at = ? WHERE id = ?')
     .run(cw.periodId, nowIso(), attemptId);
   logSchedule(attemptId, {
@@ -636,7 +637,7 @@ export function recomputeCompletionWeek(attemptId: number, actorUserId: number |
   return cw;
 }
 
-/** N239: tuần hoàn thành các MT khác (chưa huỷ) của lộ trình — MỘT câu; `tuDong` = chưa điểm / vắng, mọi kỹ năng lịch tự động. Chỉ đọc. */
+/** N239: tuần hoàn thành các MT khác (chưa huỷ) của lộ trình — MỘT câu; `chuaDiem` = chưa có điểm (vắng không tính là điểm); `tuDong` = chưa điểm + mọi kỹ năng lịch tự động. Chỉ đọc. */
 export function docMtTuanXong(cycleId: number, boId: number): MtTuanXong[] {
   return (db().prepare(
     `SELECT x.id, x.attempt_no AS no,
@@ -644,17 +645,20 @@ export function docMtTuanXong(cycleId: number, boId: number): MtTuanXong[] {
               WHERE k.attempt_id = x.id AND k.required = 1 AND k.sit_status != 'cancelled') AS tuan,
             (x.status = 'planned' AND NOT EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = x.id AND k.plan_source != 'auto')
               AND NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = x.id
-                               AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL OR s.no_show_period_id IS NOT NULL))) AS tu_dong
+                               AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL OR s.no_show_period_id IS NOT NULL))) AS tu_dong,
+            NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = x.id AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL)) AS chua_diem
        FROM assessment_attempts x WHERE x.cycle_id = ? AND x.kind = 'mock' AND x.status != 'cancelled' AND x.id != ?`,
-  ).all(cycleId, boId) as any[]).map((r): MtTuanXong => ({ id: r.id, no: r.no, tuan: r.tuan ? String(r.tuan).slice(0, 10) : null, tuDong: r.tu_dong === 1 }));
+  ).all(cycleId, boId) as any[]).map((r): MtTuanXong => ({ id: r.id, no: r.no, tuan: r.tuan ? String(r.tuan).slice(0, 10) : null, tuDong: r.tu_dong === 1, chuaDiem: r.chua_diem === 1 }));
 }
 
 /**
  * N239 (chủ SP 17/12, sửa N9 + LUAT-NX-MT) — THỨ TỰ MT: tuần hoàn thành MT(n) > MT(n−1). Một câu đọc tuần hoàn thành mọi MT khác của lộ trình
  * (muộn nhất các kỹ năng bắt buộc chưa huỷ — đọc từ kỹ năng nên nơi gọi dời nhiều MT rồi mới tính lại không vướng trạng thái giữa chừng).
  * Vi phạm:
- *   · `luiTheo` (dời do vắng / nghỉ, đổi Tuần bắt đầu): MT SAU chưa điểm, lịch tự động → lùi theo cùng số tuần (rồi tính lại — dây chuyền);
+ *   · `luiTheo` (đổi Tuần bắt đầu): MT SAU chưa điểm, lịch tự động → lùi theo cùng số tuần (rồi tính lại — dây chuyền);
  *     MT đã lệch thứ tự từ trước (so với tuần cũ) không chặn — máy không làm người dùng kẹt ở 33 lộ trình lệch sẵn.
+ *   · dời do vắng / nghỉ (`nguon`, PTA chốt 18/12 — thiết kế 3.1): ô vắng LUÔN ghi được. MT sau chưa điểm (kể cả xếp tay) lùi theo (N130);
+ *     MT sau đã có điểm không lùi — để lệch, lộ trình hiện chip "Lệch thứ tự MT", không việc / thẻ "Xếp lại lịch" (N38 ③). Không bao giờ chặn.
  *   · còn vi phạm (người làm — máy `actorUserId` null thì thôi): Quản trị (vai gốc `system_admin`) → hộp xác nhận nêu đúng "MT3 sẽ đứng trước MT2", ghi nhật ký lịch; vai khác → 400 câu tại chỗ.
  * Gọi trong tx của nơi gọi (lỗi → cuộn lại cả lần lưu).
  */
@@ -671,7 +675,8 @@ export function giuThuTuMt(a: { id: number; attempt_no: number; cycle_id: number
   if (o.luiTheo) {
     const daLech = (x: MtTuanXong, laTruoc: boolean) => !!cu && (laTruoc ? x.tuan! >= cu : x.tuan! <= cu);
     if (truoc && daLech(truoc, true)) truoc = null;
-    for (const m of sau.filter((x) => x.tuDong && !daLech(x, false))) {
+    const luiDuoc = (x: MtTuanXong) => (o.nguon ? !!x.chuaDiem : !!x.tuDong) && !daLech(x, false);
+    for (const m of sau.filter(luiDuoc)) {
       const soNgay = Math.max(cu ? daysBetween(cu, w) : 0, daysBetween(m.tuan!, w) + 7);
       for (const k of conn.prepare(`SELECT k.id, k.skill, pr.week_start, pr.code FROM attempt_skills k JOIN report_periods pr ON pr.id = k.planned_period_id
           WHERE k.attempt_id = ? AND k.sit_status = 'scheduled'`).all(m.id) as any[]) {
@@ -681,9 +686,9 @@ export function giuThuTuMt(a: { id: number; attempt_no: number; cycle_id: number
       }
       recomputeCompletionWeek(m.id, actorUserId, o.nguon, { luiTheo: true });
     }
-    sau = sau.filter((x) => !x.tuDong && !daLech(x, false));
+    sau = sau.filter((x) => !luiDuoc(x) && !daLech(x, false));
   }
-  if ((!truoc && !sau.length) || actorUserId == null) return;   // máy (chốt vắng tự động, migrate, seed): chỉ lùi theo, không chặn
+  if ((!truoc && !sau.length) || actorUserId == null || o.nguon) return;   // máy (migrate, seed) và vắng / nghỉ: chỉ lùi theo, không chặn   // máy (chốt vắng tự động, migrate, seed): chỉ lùi theo, không chặn
   const p = loadPrincipal(actorUserId);
   if ((p.vaiGoc ?? p.roleKeys).includes('system_admin')) {
     canXacNhan('MT{a} sẽ đứng trước MT{b} ({tuan}) — vẫn lưu?', truoc

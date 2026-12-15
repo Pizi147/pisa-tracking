@@ -324,6 +324,7 @@ CREATE TABLE learning_cycles (
   programme_code TEXT REFERENCES programmes(code),
   target_score REAL,                  -- điểm cam kết của CHÍNH lộ trình này
   reset_bac_y_thuc INTEGER NOT NULL DEFAULT 0,  -- N36: 1 = chuỗi đếm thang Ý thức bắt đầu lại ở lộ trình này (GVCN chọn khi đề xuất hoặc Quản lý khi ra lệnh / duyệt: "Reset bậc vi phạm" lúc chuyển)
+  so_mt INTEGER,                      -- N239: Số lượng MT HV mua (máy xếp đủ số này); NULL = mặc định lộ trình (LT 3, RF 2); 0 = nhập HV FT để trống (thiếu thông tin)
   khong_cam_ket INTEGER NOT NULL DEFAULT 0,  -- Q29-1 (PR-KCK) + OV-9: 1 = dấu KCK — Target giữ (có thể trống); dưới kỳ vọng không SOS, chỉ Case nhẹ
 
   /*

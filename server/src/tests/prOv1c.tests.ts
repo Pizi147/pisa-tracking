@@ -57,6 +57,8 @@ export async function runPrOv1cTests(t: YThucTestKit) {
     conn.prepare(`UPDATE sos_cases SET status = 'done', dedup_key = NULL WHERE student_id = ?`).run(a.student_id);
     /* Lượt khác của em không còn điểm — "kết quả gần nhất" (danh sách lớp, hồ sơ) là chính lượt dựng. */
     conn.prepare('DELETE FROM assessment_scores WHERE attempt_id IN (SELECT id FROM assessment_attempts WHERE student_id = ? AND id != ?)').run(a.student_id, aid);
+    /* N239: lượt dựng kéo về tuần W (SQL thô) — MT khác của em bỏ lịch, không để lộ trình đảo thứ tự MT sẵn (Head dời / bỏ kỹ năng sẽ bị chặn đúng luật). */
+    conn.prepare(`UPDATE attempt_skills SET planned_period_id = NULL WHERE attempt_id IN (SELECT id FROM assessment_attempts WHERE student_id = ? AND id != ? AND kind = 'mock')`).run(a.student_id, aid);
     conn.prepare('DELETE FROM case_signals WHERE student_id = ?').run(a.student_id);
     conn.prepare(`UPDATE attempt_skills SET planned_period_id = ?, sit_status = 'scheduled', required = 1, absence_move_count = 0, huy_vang = 0,
       absent_from_no_show = 0, deadline_override = NULL WHERE attempt_id = ?`).run(W, aid);

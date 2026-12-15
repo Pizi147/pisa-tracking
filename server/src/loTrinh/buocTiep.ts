@@ -203,6 +203,8 @@ export type ChonBuocTiepVao = {
   thiTiep?: unknown;
   /** N200 ② (L32): Lộ trình mới · Giữ lớp — ô "Tạo việc" (web mặc định tắt → chỉ chuông GVCN); không gửi = mặc định máy chủ. */
   taoViec?: unknown;
+  /** N239: Số lượng MT của lộ trình mới (1–20); trống = mặc định lộ trình. */
+  soMt?: unknown;
 };
 
 /** N126 ⑫: đọc "Thi tiếp" — trống = không đổi; ngày không trước hôm nay, tháng không trước tháng này; sai dạng → 400. */
@@ -242,7 +244,7 @@ const lopGiuCua = (c: any): any => {
 };
 
 /** P7 (N12): đọc + kiểm lựa chọn Lộ trình mới (lộ trình, tên Khác, Bỏ Target, lớp đích hợp loại). Một hàm cho chọn (400) và xem trước (câu `loi`). */
-function docLoTrinhMoi(c: any, input: ChonBuocTiepVao, lopMoiId: number | null, chiKiem = false): { route: string; routeTen: string | null; boTarget: boolean; monDangKy: string | null; lopDich: any; loi: string | null } {
+function docLoTrinhMoi(c: any, input: ChonBuocTiepVao, lopMoiId: number | null, chiKiem = false): { route: string; routeTen: string | null; boTarget: boolean; monDangKy: string | null; soMt: number | null; lopDich: any; loi: string | null } {
   const raw = input.route === undefined || input.route === null || input.route === '' ? routeGoiYLoTrinhMoi(c.route) : String(input.route);
   if (!(ROUTE_LO_TRINH_MOI as readonly string[]).includes(raw)) throw badRequest('Lộ trình không hợp lệ — chọn LT1, LT2, RF hoặc Khác.');
   const khac = raw === ROUTE_KHAC;
@@ -252,10 +254,14 @@ function docLoTrinhMoi(c: any, input: ChonBuocTiepVao, lopMoiId: number | null, 
   let monDangKy: string | null = c.mon_dang_ky ?? null, loiMon: string | null = null;
   if (input.monDangKy !== undefined) try { monDangKy = luuMon(input.monDangKy as MonVao); } catch (e: any) { loiMon = e.message; }
   if (lopDich && !lopDich.is_fast_track) { monDangKy = null; if (input.monDangKy !== undefined) loiMon = 'Môn học chỉ áp cho lộ trình Fast Track.'; }   // N22 ④
-  const loi = (khac && !routeTen ? 'Ghi tên lộ trình "Khác".' : null) ?? loiMon
+  /* N239: Số lượng MT — cùng luật ô nhập HV / Sửa thông tin (1–20); lớp thường bỏ qua. */
+  const soMtGui = input.soMt === undefined || input.soMt === null || input.soMt === '' ? null : Number(input.soMt);
+  const loiSoMt = soMtGui !== null && !(Number.isInteger(soMtGui) && soMtGui >= 1 && soMtGui <= 20) ? 'Số lượng MT: gõ số nguyên 1–20' : null;
+  const soMt = lopDich && !lopDich.is_fast_track ? null : loiSoMt ? null : soMtGui;
+  const loi = (khac && !routeTen ? 'Ghi tên lộ trình "Khác".' : null) ?? loiMon ?? loiSoMt
     ?? (lopDich ? kiemLopLoTrinhMoi(raw, { code: lopDich.code, ft: !!lopDich.is_fast_track, route: lopDich.route }) : 'Chọn lớp cho lộ trình mới.');
   if (loi && !chiKiem) throw badRequest(loi);
-  return { route: raw, routeTen, boTarget: khac && input.boTarget === true, monDangKy, lopDich, loi };
+  return { route: raw, routeTen, boTarget: khac && input.boTarget === true, monDangKy, soMt, lopDich, loi };
 }
 
 
@@ -564,7 +570,7 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
   const thiTiep = chon === 'hoc_tiep' || chon === 'lo_trinh_moi' ? docThiTiep(input.thiTiep, homNay) : null;
   const monHocTiep = chon === 'hoc_tiep' && input.monDangKy !== undefined ? luuMon(input.monDangKy as MonVao) : undefined;
   /* Ghi chú vào khoá chỉ khi có — lựa chọn cũ (không ghi chú) gửi lại vẫn là "không làm lại gì". */
-  const thamSo = JSON.stringify([lopMoiId, hen, mucTieu === null ? null : String(mucTieu), ...(ghiChu ? [ghiChu] : []), ...(lt ? [lt.route, lt.routeTen, lt.boTarget, ...(lt.monDangKy ? [lt.monDangKy] : [])] : []),
+  const thamSo = JSON.stringify([lopMoiId, hen, mucTieu === null ? null : String(mucTieu), ...(ghiChu ? [ghiChu] : []), ...(lt ? [lt.route, lt.routeTen, lt.boTarget, ...(lt.monDangKy ? [lt.monDangKy] : []), ...(lt.soMt ? [`soMt:${lt.soMt}`] : [])] : []),
     ...(thiTiep ? [`thi:${thiTiep}`] : []), ...(monHocTiep !== undefined ? [`mon:${monHocTiep}`] : []), ...(taoViec === false ? ['khongViec'] : [])]);
   return tx(() => {
     /* Đọc lại TRONG giao dịch: hai người bấm cùng lúc thì người sau hoàn tác đúng lựa chọn người trước vừa ghi. */
@@ -576,7 +582,7 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
     const gCu = JSON.parse(cu.buoc_tiep_json ?? '{}') as GhiBuocTiep;
     const vao: ChonBuocTiepVao = {
       chon, ...(lopMoiId ? { lopMoiId } : {}), ...(hen ? { batDau: hen } : {}), ...(mucTieu !== null ? { mucTieu } : {}), ...(ghiChu ? { ghiChu } : {}),
-      ...(lt ? { route: lt.route, routeTen: lt.routeTen, boTarget: lt.boTarget, monDangKy: lt.monDangKy ? JSON.parse(lt.monDangKy) : null } : {}),
+      ...(lt ? { route: lt.route, routeTen: lt.routeTen, boTarget: lt.boTarget, monDangKy: lt.monDangKy ? JSON.parse(lt.monDangKy) : null, ...(lt.soMt ? { soMt: lt.soMt } : {}) } : {}),
       ...(chon === 'tam_dung' || chon === 'ket_thuc' ? { date: ngayDung, ...(lyDoDung ? { lyDo: lyDoDung } : {}) } : {}),
       ...(input.thangThi ? { thangThi: input.thangThi } : {}), ...(input.moLaiLop === true ? { moLaiLop: true } : {}),
       ...(thiTiep ? { thiTiep } : {}), ...(monHocTiep !== undefined ? { monDangKy: monHocTiep ? JSON.parse(monHocTiep) : null } : {}),
@@ -587,7 +593,7 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
     /* HOTFIX-MO-KHOA: lựa chọn Kết thúc / Tạm dừng ghi trước #1172 (không `vao`) — Hoàn tác sau Đổi vẫn về đúng nó. */
     const vaoCu = gCu.vao ?? (cu.buoc_tiep === 'ket_thuc' || cu.buoc_tiep === 'tam_dung' ? { chon: cu.buoc_tiep } : null);
     const truoc: TruocDoi | null = o.truoc !== undefined ? o.truoc : cu.buoc_tiep && vaoCu && !quayLaiTuTamDung ? { vao: vaoCu, kq: gCu.kq, truoc: gCu.truoc ?? null } : null;
-    const ghi: GhiBuocTiep = { thamSo, kq: o.kq ?? dauKq(kemKqHocTiep(cu)), vao, ...(cu.em_archived ? { tuLuuTru: nowIso() } : {}), ...(truoc ? { truoc } : {}), ...(ghiChu ? { ghiChu } : {}), ...(lt ? { loTrinhMoi: { route: lt.route, routeTen: lt.routeTen, boTarget: lt.boTarget, monDangKy: lt.monDangKy, cuoiId: cycleId } } : {}) };
+    const ghi: GhiBuocTiep = { thamSo, kq: o.kq ?? dauKq(kemKqHocTiep(cu)), vao, ...(cu.em_archived ? { tuLuuTru: nowIso() } : {}), ...(truoc ? { truoc } : {}), ...(ghiChu ? { ghiChu } : {}), ...(lt ? { loTrinhMoi: { route: lt.route, routeTen: lt.routeTen, boTarget: lt.boTarget, monDangKy: lt.monDangKy, soMt: lt.soMt, cuoiId: cycleId } } : {}) };
     /* OV-13m: em Tạm dừng sau thi → Lộ trình mới = Quay lại học (hạn tính lại từ hôm nay), không gỡ Tạm dừng; hoàn tác thì Tạm dừng lại. */
     if (quayLaiTuTamDung) {
       if (cu.em_status === 'inactive') setStudentStatus(q, cu.student_id, 'active', homNay, 'Quay lại học', null, { lopKetThucDuoc: true, buocTiep: true });   // P7 (E2): lớp giữ đã kết thúc → mở lại ở dưới

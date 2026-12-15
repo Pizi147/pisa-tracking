@@ -3,7 +3,7 @@ import { chenNhieuDong, db, theoLo, tx } from '../db.ts';
 import {
   CHO_TAO_PRE_FOU, ENTRY_SKILLS, PERMISSIONS, PROGRAMME_TEMPLATES, chuanHoaMaLop, ghepMaLop, khoaMaLopSql, kiemSoLop,
   moRongPhanCong, programmeOf, laLienTuc, type ProgrammeCode, TOI_DA_DONG_TAO_LOP, type LoiDong, type Route, type SlotPhanCong,
-  NGAY_SINH_TOI_THIEU, canNamGan, chuTargetKck, chuanOTarget, hienTargetKck, tachKck, docDongDan, docEmail, docNgayNhap, laDongTieuDe, laMtCu, nhanCotNhap, mtDaThiChuaQua, tuanBatDauMacDinh, tuanHocCuaMt, tuanLich, type CachDoc, type VanDeNhap,
+  NGAY_SINH_TOI_THIEU, canNamGan, chuTargetKck, chuanOTarget, hienTargetKck, tachKck, docDongDan, docEmail, docNgayNhap, laDongTieuDe, laMtCu, nhanCotNhap, mtDaThiChuaQua, tuanBatDauMacDinh, soMtCan, tuanHocCuaMt, tuanLich, type CachDoc, type VanDeNhap,
   docTargetKyThi, kyThiCuaChuongTrinh, ROUTE_KHAC, luuMonCt, tenMonNgan,
 } from '../../../shared/domain/index.ts';
 import { boMonThuong, docMon, duocDoiMon } from '../fasttrack/monDangKy.ts';
@@ -76,6 +76,8 @@ export type IntakeRow = {
   examDate?: string;
   /** K2-33(1) · Đã thi tới MT (0–8, lớp FT): em cũ đã thi ngoài web tới MT mấy — web tạo sẵn các lượt đó (MT lịch sử) để nhập điểm bù. */
   daThiToiMt?: number | string | null;
+  /** N239 · Số lượng MT HV mua (1–20, lớp FT): máy xếp đủ số này. Trống vẫn lưu — HV vào nhóm "Thiếu thông tin" tới khi có người ghi. */
+  soMt?: number | string | null;
   /** Thứ Hai của TUẦN BẮT ĐẦU HỌC. Có mặc định cho cả lô, ghi đè được từng dòng. */
   startWeek?: string;
   /** #9 (LO-TRINH-THEO-HV, chủ SP 11/11): lộ trình của EM ở lớp FT — trống = lộ trình lớp; lớp thường bỏ qua (có báo). */
@@ -96,7 +98,7 @@ const COT_CHU = ['fullName', 'classCode', 'dob', 'email', 'examDate', 'startWeek
 /** OV-9: ô Target đã qua xem trước ("6.5 KCK" / "KCK" / số) → Target + dấu KCK để ghi lộ trình. */
 const targetCua = (v: unknown) => { const t = tachKck(v); return { so: t.so === '' || t.so == null ? null : Number(t.so), kck: t.kck }; };
 
-const COT_SO = ['baselineScore', 'entryListening', 'entryReading', 'entryWriting', 'entryWriting1', 'entryWriting2', 'entrySpeaking', 'entryGrammar', 'target', 'daThiToiMt', 'consultantUserId'] as const;
+const COT_SO = ['baselineScore', 'entryListening', 'entryReading', 'entryWriting', 'entryWriting1', 'entryWriting2', 'entrySpeaking', 'entryGrammar', 'target', 'daThiToiMt', 'soMt', 'consultantUserId'] as const;
 
 export type IntakePreview = {
   rows: (IntakeRow & {
@@ -367,6 +369,14 @@ export function previewIntake(
       if (/^\d$/.test(s) && Number(s) <= 8) daThiToiMt = Number(s);
       else loi('daThiToiMt', 'Gõ số MT đã thi, 0–8');
     }
+    /* N239: Số lượng MT (bán bắt buộc) — lớp thường bỏ qua (có báo); FT trống = lưu, nhắc thiếu thông tin. */
+    let soMt: number | undefined;
+    if (ratio) { if (coDuLieu(r.soMt)) luuY('soMt', 'Bỏ qua — lớp thường không có MT'); }
+    else if (coDuLieu(r.soMt)) {
+      const s = String(r.soMt).trim();
+      if (/^\d{1,2}$/.test(s) && Number(s) >= 1 && Number(s) <= 20) soMt = Number(s);
+      else loi('soMt', 'Gõ số MT HV mua, 1–20');
+    } else luuY('soMt', 'Chưa có — vẫn thêm được; HV vào nhóm Thiếu thông tin tới khi ghi số MT');
 
     /* TUẦN BẮT ĐẦU: ô trống thì dùng mặc định của cả lô. */
     let startWeek: string | null = defaultWeek;
@@ -396,7 +406,7 @@ export function previewIntake(
      */
     if (cls.is_fast_track && route && startWeek) {
       const lich = lichMtCua(cls, route);
-      const soLuot = Math.max(lich.length, daThiToiMt ?? 0);
+      const soLuot = Math.max(soMtCan(soMt, lich.length), daThiToiMt ?? 0);
       const lichSu = Array.from({ length: soLuot }, (_, k) => k + 1).filter((n) =>
         laMtCu(addDays(startWeek!, (tuanHocCuaMt(lich, n) - 1) * 7 + 6), homNay));
       if (lichSu.length) {
@@ -462,6 +472,7 @@ export function previewIntake(
       target,
       examDate,
       daThiToiMt,
+      soMt,
       startWeek: startWeek ?? undefined,
       route: route ?? undefined,
       consultant: r.consultant,
@@ -675,22 +686,24 @@ export function commitIntake(
             thi ? thi.slice(0, 7) : null,
             examDate, examDate ? tuan.get(mondayOf(examDate))!.id : null,
             ovr, hasEntry ? 'entrance' : null, ...bands, grammar,
-            tuan.get(startWeek(r))!.id, startWeek(r), 'active', now];
+            tuan.get(startWeek(r))!.id, startWeek(r), 'active', now,
+            /* N239: lớp FT — số HV mua, trống = 0 (thiếu thông tin); lớp thường NULL. */
+            cls.is_fast_track ? (r.soMt == null || r.soMt === '' ? 0 : Number(r.soMt)) : null];
         });
       chenNhieuDong(
         `INSERT INTO learning_cycles (student_id, seq, route, programme_code, target_score, khong_cam_ket, exam_month, exam_date, exam_period_id,
                                       baseline_score, baseline_source,
                                       baseline_listening, baseline_reading, baseline_writing, baseline_speaking, baseline_writing1, baseline_writing2, baseline_grammar,
-                                      start_period_id, started_at, status, created_at)`, dongLt);
+                                      start_period_id, started_at, status, created_at, so_mt)`, dongLt);
       /* OV-13j: mỗi em một dòng "Thêm học viên" — Lịch sử sửa thấy giá trị lúc nhập (cũ = trống). */
       writeAuditLo(ok.map((r, i) => {
         const [, , , , target_score, khong_cam_ket, exam_month, exam_date, , baseline_score, , baseline_listening, baseline_reading, baseline_writing,
-          baseline_speaking, baseline_writing1, baseline_writing2, baseline_grammar, start_period_id] = dongLt[i];
+          baseline_speaking, baseline_writing1, baseline_writing2, baseline_grammar, start_period_id, , , , so_mt] = dongLt[i];
         return { actorUserId: p.userId, action: 'student.create', entityType: 'student', entityId: sids[i], entityLabel: ma[i],
           after: { full_name: r.fullName, dob: r.dob ?? null, email: r.email ?? null, consultant_name: r.consultant ?? null, consultant_user_id: r.consultantUserId ?? null, branch_id: cls.branch_id,
             class_id: r.classId, target_score, khong_cam_ket, exam_month, exam_date, start_period_id,
             baseline_score, baseline_listening, baseline_reading, baseline_writing, baseline_speaking, baseline_writing1, baseline_writing2, baseline_grammar,
-            _nguon: `Thêm học viên · ${cls.code}` } };
+            so_mt, _nguon: `Thêm học viên · ${cls.code}` } };
       }));
       /* Em mới tạo nên mỗi em đúng một lộ trình. */
       const cycOf = new Map<number, number>();

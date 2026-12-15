@@ -3,7 +3,7 @@ import { henDienMoc } from '../cases/sosAuto.ts';
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, theoLoJson, tx } from '../db.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import {
-  CHUONG_TRINH_KHONG_CHIA_MON, ROUTE_KHAC, boMonLich, CLASS_PHASE_LABEL, CO_DIEM_SQL, MOC_KE_TIEP_SQL, PERMISSIONS, docLichMt, kiemSoMtMoi, laMtCu, lichMtGoc, tuanHocCuaMt, tuanLich,
+  CHUONG_TRINH_KHONG_CHIA_MON, ROUTE_KHAC, boMonLich, CLASS_PHASE_LABEL, CO_DIEM_SQL, MOC_KE_TIEP_SQL, PERMISSIONS, docLichMt, kiemSoMtMoi, laMtCu, lichMtGoc, lechThuTuMt, soMtCan, tuanHocCuaMt, tuanLich,
   NHAN_THIEU_EMAIL, PROGRAMME_TEMPLATES, CO_PHIEU_SQL, hanBanGiaoLenh, kyHieuLop, laLienTuc, nextStepsAfter, programmeOf, studyWeekOf,
   type ClassPhase, type ProgrammeCode,
 } from '../../../shared/domain/index.ts';
@@ -118,7 +118,8 @@ function goiYLo(yc: readonly YeuCauLichMt[]): Map<number, { cy: any; lopId: numb
     const cy = cyOf.get(y.cycleId);
     const start = startOf.get(cy.start_period_id)!;
     const lich = lichMtCua(lopOf.get(cy.student_id), cy.route);
-    const soLuot = Math.max(lich.length, y.daThiToiMt ?? 0);
+    /* N239: đủ "Số lượng MT" HV mua (`so_mt`, trống = mặc định lộ trình); MT đã thi ngoài web (`daThiToiMt`) luôn tạo. */
+    const soLuot = Math.max(soMtCan(cy.so_mt, lich.length), y.daThiToiMt ?? 0);
     return { cy, luot: Array.from({ length: soLuot }, (_, i) => {
       const week = tuanHocCuaMt(lich, i + 1);
       return { no: i + 1, week, monday: addDays(start, 7 * (week - 1)) };
@@ -203,8 +204,8 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
     const daCo = new Set<number>();
     theoLo(cycleIds, (lo, ph) => {
       for (const a of conn.prepare(
-        `SELECT a.id, a.cycle_id, a.attempt_no, a.status, a.plan_source, a.planned_period_id, a.created_at, ${CO_DIEM_SQL('a')} AS coDiem${o.khongVeQua
-          ? ', (SELECT p.week_start FROM report_periods p WHERE p.id = a.planned_period_id) AS tuan_cu' : ''}
+        `SELECT a.id, a.cycle_id, a.attempt_no, a.kind, a.status, a.plan_source, a.planned_period_id, a.created_at, ${CO_DIEM_SQL('a')} AS coDiem,
+                (SELECT p.week_start FROM report_periods p WHERE p.id = a.planned_period_id) AS tuan_cu   -- N239: thứ tự MT (tuần hoàn thành)
            FROM assessment_attempts a WHERE a.cycle_id IN (${ph})`).all(...lo) as any[]) {
         dsOf.get(a.cycle_id)!.push(a); daCo.add(a.id);
       }
@@ -247,19 +248,39 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
         doi.push({ had, s });
         cuoi.set(had.id, new Set([s.weekStart]));   // ponytail: coi cả lượt sang tuần mới (kỹ năng xếp tay đứng yên ít gặp ở lượt 'auto')
       }
-      /* Lượt dời vào tuần còn lượt MT khác ở trạng thái cuối → giữ nguyên tuần cũ; lặp tới khi ổn định (giữ một lượt có thể làm lượt khác vướng). */
+      /* N239: thứ tự MT ở trạng thái cuối — tuần hoàn thành mỗi MT Mock còn hiệu lực (lượt dời: tuần mới). */
+      const mtCon = ds.filter((x) => x.id && x.kind === 'mock' && x.status !== 'cancelled');
+      const tuanCuoi = (x: any) => doi.find((d) => d.had.id === x.id)?.s.weekStart ?? (x.tuan_cu ? String(x.tuan_cu).slice(0, 10) : null);
+      const lechGoc = lechThuTuMt(mtCon.map((x) => ({ no: x.attempt_no, tuan: x.tuan_cu ? String(x.tuan_cu).slice(0, 10) : null })));
+      const daoThuTu = (id: number) => {
+        const me = mtCon.find((x) => x.id === id);
+        if (!me || lechGoc) return false;   // lộ trình lệch sẵn (dữ liệu trước luật): máy không xét — Head chỉnh một lần (chip "Lệch thứ tự MT")
+        const w = tuanCuoi(me)!;
+        return mtCon.some((x) => x.id !== id && tuanCuoi(x) && (x.attempt_no < me.attempt_no ? tuanCuoi(x)! >= w : tuanCuoi(x)! <= w));
+      };
+      /* Lượt dời vào tuần còn lượt MT khác ở trạng thái cuối (N130) hay làm đảo thứ tự MT (N239) → giữ nguyên tuần cũ; lặp tới khi ổn định
+         (giữ một lượt có thể làm lượt khác vướng). */
       for (let doiNua = true; doiNua;) {
         doiNua = false;
         for (let i = doi.length - 1; i >= 0; i -= 1) {
-          if (!ban(doi[i].s.weekStart, doi[i].had.id)) continue;
+          if (!ban(doi[i].s.weekStart, doi[i].had.id) && !daoThuTu(doi[i].had.id)) continue;
           cuoi.set(doi[i].had.id, banGoc.get(doi[i].had.id) ?? new Set());
           doi.splice(i, 1); kq.kept += 1; doiNua = true;
         }
       }
+      /* N239: MT tạo mới đứng sau mọi MT số nhỏ hơn (tuần hoàn thành + 7); không tạo MT có tuần từ tuần ngày thi trở đi (trừ MT đã thi ngoài web) —
+         việc "Xếp lịch MT" ghi lý do (`mocQuyChe`). Chỉ ngày thi cụ thể (thi thật / dự kiến), không xét tháng thi. */
+      const ngayThi = String(cy.thi_that_ngay ?? cy.exam_date ?? '');
+      const tuanThi = ngayThi.length === 10 ? mondayOf(ngayThi) : null;
+      const daThi = yc.find((y) => y.cycleId === cycleId)?.daThiToiMt ?? 0;
+      let truocMoi = mtCon.reduce((m, x) => (tuanCuoi(x) && tuanCuoi(x)! > m ? tuanCuoi(x)! : m), '');
       /* Lượt TẠO mới: tuần gợi ý đã bận (lượt khác của HV, mọi lộ trình) → tuần trống kế tiếp (luật N130, ≤ 12 tuần). */
       moiCy.forEach((m, i) => {
         let w = m.s.weekStart;
+        if (truocMoi && w <= truocMoi) w = addDays(truocMoi, 7);
         for (let k = 0; k < 12 && ban(w, -1 - i); k += 1) w = addDays(w, 7);
+        if (tuanThi && w >= tuanThi && m.s.attemptNo > daThi) { kq.kept += 1; return; }
+        truocMoi = w;
         if (w !== m.s.weekStart) { const p = ensurePeriod(w); m.s = { ...m.s, weekStart: w, periodId: p.id, code: p.code }; }
         cuoi.set(-1 - i, new Set([w]));
         moi.push({ cy, s: m.s, lichSu: laMtCu(addDays(w, 6), ngayTao), kq });
@@ -277,10 +298,13 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
           .prepare(`UPDATE attempt_skills SET planned_period_id = ?, updated_at = ?
                      WHERE attempt_id = ? AND plan_source = 'auto' AND sit_status = 'scheduled'`)
           .run(s.periodId, nowIso(), had.id);
-        recomputeCompletionWeek(had.id, actorUserId);
+        kq.moved.push({ attemptNo: s.attemptNo, weekStart: s.weekStart });
+      }
+      /* N239: dời HẾT rồi mới tính lại (tuần các MT khác đã ở trạng thái cuối — không vướng thứ tự giữa chừng); `luiTheo`: máy dời, không chặn lệch sẵn. */
+      for (const { had } of doi) {
+        recomputeCompletionWeek(had.id, actorUserId, undefined, { luiTheo: true });
         /* Dời theo tuần bắt đầu → tính lại cờ MT cũ so với NGÀY XẾP (T1, PR-MTa). */
         tinhLaiMtCu(had.id, ngayTao);
-        kq.moved.push({ attemptNo: s.attemptNo, weekStart: s.weekStart });
       }
     }
 
@@ -898,7 +922,7 @@ export function setClassProgress(p: Principal, classId: number, input: {
 export type MissingInfo = {
   /** Mã ngắn để giao diện và bộ lọc dùng chung một từ vựng. */
   key: 'start_week' | 'exam_month' | 'target' | 'dob' | 'email' | 'class_start_week' | 'teachers' | 'core_teacher'
-     | 'next_milestone' | 'baseline';
+     | 'next_milestone' | 'baseline' | 'so_mt';
   label: string;
   /** Ai là người điền được — để badge nói đúng với đúng vai, không đổ việc lung tung. */
   who: string;
@@ -915,6 +939,7 @@ const MISSING_LABEL: Record<MissingInfo['key'], { label: string; who: string }> 
   core_teacher: { label: 'Giáo viên chủ nhiệm', who: 'Admin CN · Head' },
   next_milestone: { label: 'Mốc đánh giá tiếp theo', who: 'Admin CN · Head' },
   baseline: { label: 'Điểm đầu vào', who: 'Admin CN · Head' },
+  so_mt: { label: 'Số lượng MT', who: 'TVV · Admin CN · Head' },   // N239: nhập HV lớp FT để trống
 };
 
 const miss = (key: MissingInfo['key']): MissingInfo => ({ key, ...MISSING_LABEL[key] });
@@ -938,6 +963,8 @@ export function missingForStudent(input: {
     /** Q29-1: dấu KCK — N128 L11 (02/12, thay OV-9): KCK = đủ, không đòi Target. */
     khong_cam_ket?: number | null;
     baseline?: boolean;
+    /** N239: 0 = nhập HV lớp FT để trống (bán bắt buộc) → thiếu; NULL = mặc định lộ trình, đủ. */
+    so_mt?: number | null;
   } | null;
   /** Q3 (chủ SP 14/10): ngày sinh + email vào badge — không bắt buộc lúc nhập, TVV bổ sung sau (việc không hạn). */
   student: { dob: string | null; email: string | null } | null;
@@ -968,6 +995,7 @@ export function missingForStudent(input: {
   if (!input.cycle?.start_period_id) out.push(miss('start_week'));
   /* N128 (PTA chốt 02/12, L11 — thay OV-9): HV đã tích KCK (không cam kết Target) = ĐỦ, không đòi Target / không sinh "Bổ sung hồ sơ · Thiếu: Target". */
   if (input.isFastTrack && !input.cycle?.khong_cam_ket && (input.cycle?.target_score === null || input.cycle?.target_score === undefined)) out.push(miss('target'));
+  if (input.isFastTrack && input.cycle?.so_mt === 0) out.push(miss('so_mt'));
   return out;
 }
 

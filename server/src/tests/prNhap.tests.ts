@@ -40,11 +40,11 @@ export async function runPrNhapTests(t: YThucTestKit) {
     assert(JSON.stringify(r.boQua) === JSON.stringify(['Ghi chú', 'Họ tên']), JSON.stringify(r.boQua));
   });
 
-  check('NHAP (1) · cotLuoiNhap: lớp thường 13 cột (L R W1 W2 W S Grammar — N195), FT 15 cột (… Dự kiến thi · Đã thi tới MT · Tuần bắt đầu)', () => {
+  check('NHAP (1) · cotLuoiNhap: lớp thường 13 cột (L R W1 W2 W S Grammar — N195), FT 16 cột (… Dự kiến thi · Đã thi tới MT · Số lượng MT (N239) · Tuần bắt đầu)', () => {
     const thuong = d.cotLuoiNhap(true).map((c) => c.key).join(',');
     assert(thuong === 'fullName,dob,email,entryListening,entryReading,entryWriting1,entryWriting2,entryWriting,entrySpeaking,entryGrammar,target,examDate,startWeek', thuong);
     const ft = d.cotLuoiNhap(false).map((c) => c.key);
-    assert(ft.length === 15 && ft[12] === 'examDate' && ft[13] === 'daThiToiMt' && ft[14] === 'startWeek', ft.join(','));
+    assert(ft.length === 16 && ft[12] === 'examDate' && ft[13] === 'daThiToiMt' && ft[14] === 'soMt' && ft[15] === 'startWeek', ft.join(','));
   });
 
   check('NHAP (1) · tuanBatDauMacDinh (N47, chủ SP 16/11): lớp đã chạy → tuần này; lớp chưa khai giảng → tuần khai giảng; FT chưa có ngày khai giảng → tuần này', () => {
