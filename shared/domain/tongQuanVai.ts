@@ -1,6 +1,5 @@
 import { donViDem, HANG_MUC_CV, mucCuaViec, type DongDem } from './tongQuan.ts';
 import { laViecChamCheo } from './gopViec.ts';
-import { khopNguoiViec } from './congViec.ts';
 import { mucHan, type MucHan } from './hienThiNgay.ts';
 import { t } from '../i18n/index.ts';
 
@@ -12,15 +11,23 @@ import { t } from '../i18n/index.ts';
 export type DongTq = DongDem & {
   group: string; mine: boolean; ownerId: number | null; owner: string | null; classId: number | null; classCode: string | null;
   due: string | null; kind?: string | null; hangMuc?: string | null; soBai?: number; cn?: number | null; con?: readonly DongTq[] | null; ownerQl?: boolean;
+  /** PR-15 K1-02: mã vai người phụ trách (máy chủ `kemVai`). */ ownerVai?: readonly string[] | null;
 };
 
 /** Việc thật trong dòng (dòng gộp lớp × loại → từng việc con). */
 export const laViec = <T extends DongTq>(ds: readonly T[]): T[] => ds.flatMap((d) => (d.con?.length ? (d.con as unknown as T[]) : [d]));
 
-/** Việc quá hạn của GV khác (Công việc "Của GV" — `khopNguoiViec`), đơn vị = dòng của Công việc (`demDongViec(...).quaHan`). Việc của Head / GĐCN / Quản trị
- *  (`ownerQl`) không đếm: GĐCN và Head cùng chi nhánh thấy cùng số (lỗi cẩm nang 03/12). */
+/** "Người quá hạn" (PR-15 K1-02, chủ SP 17/12): việc quá hạn của MỌI người phụ trách (GV, TVV, CX, Admin… — nhãn vai `nhanVaiNguoi`), đơn vị = dòng Công việc
+ *  (`demDongViec(...).quaHan`). Việc quản lý của Head / GĐCN / Quản trị (`ownerQl`) không đếm. K1-03: KHÔNG lọc theo người xem (`mine`) — mọi Head / GĐCN cùng chi
+ *  nhánh thấy cùng số (trước: việc của chính Head đang xem bị bỏ, hai Head lệch nhau). */
 export const quaHanCuaGv = <T extends DongTq>(ds: readonly T[]): T[] =>
-  donViDem(ds.filter((d) => khopNguoiViec(d, 'gv'))).filter((x) => x.urgency === 'overdue' && !laViecChamCheo(x));   // CV-M1: cùng đơn vị `demDongViec`
+  donViDem(ds.filter((d) => !d.ownerQl)).filter((x) => x.urgency === 'overdue' && !laViecChamCheo(x));   // CV-M1: cùng đơn vị `demDongViec`
+
+/** PR-15 K1-02: nhãn vai ngắn của người phụ trách (tối đa hai, GV trước) — "GV" · "TVV" · "CX · Admin"… Không có vai → null. */
+const VAI_NGAN: [string, string][] = [['teacher', 'GV'], ['consultant', 'TVV'], ['lead_consultant', 'Lead TVV'], ['cx', 'CX'], ['office_admin', 'Admin'],
+  ['scheduler', 'BPXL'], ['head_tutor', 'Head tutor'], ['manager', 'Head'], ['branch_director', 'GĐCN'], ['system_admin', 'QT']];
+export const nhanVaiNguoi = (vai: readonly string[] | null | undefined): string | null =>
+  VAI_NGAN.filter(([k]) => vai?.includes(k)).slice(0, 2).map(([, n]) => n).join(' · ') || null;
 
 /** Loại ở Tổng quan = mục của Công việc (`mucCuaViec`), riêng Mock / Progress / Checkpoint gộp "chấm" (mockup "3 chấm · 2 Case"). */
 export const loaiTq = (it: { group: string; key: string; kind?: string | null; hangMuc?: string | null }): string => {

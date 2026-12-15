@@ -21,6 +21,8 @@ import { choBuocTiep } from '../loTrinh/buocTiep.ts';
 import { loTrinhChoKetQuaThi } from '../loTrinh/thiThat.ts';
 import { addDays, badRequest, forbidden } from '../util.ts';
 import { tongQuanTvv } from './tongQuanV5.ts';
+import { rowsFor, type MetricRow } from './metrics.ts';
+import { t } from '../../../shared/i18n/index.ts';
 
 /** "Sắp thi" = dự kiến thi trong từng này tuần tới. "Mới" = trong 14 ngày gần nhất. */
 const SAP_THI_TUAN = 6;
@@ -119,6 +121,12 @@ export function chipHocVien(p: Principal, f: { branchId?: number | null; phamVi?
   /* U04-3 / XM-4 (PTA 03/11): "Tất cả" = em đang học + tạm dừng — em Kết thúc học (chờ KQ thi thật) không trong danh sách nên không đếm; vẫn ở chip 'da-thi' / 'cho-buoc-tiep'. */
   const tatCa = [...em.values()].filter((r) => r.status !== 'finished').map((r) => r.id as number);
   return { phamVi, tong: tatCa.length, ids, tatCa, lyDo, standing, thieu };
+}
+
+/** PR-15 K1-20: panel ô "Chưa chốt bước tiếp" (Tổng quan CX / Lead TVV) — CHÍNH tập chip `cho-buoc-tiep` của số, mở tại chỗ (link đổi trang ở tên ô). */
+export function oChoBuocTiep(p: Principal, f: { branchId?: number | null } = {}): { n: number; unit: 'hoc-vien'; tieuDe: string; rows: MetricRow[] } {
+  const ids = [...chipHocVien(p, f).ids['cho-buoc-tiep']].sort((a, b) => a - b);
+  return { n: ids.length, unit: 'hoc-vien', tieuDe: t('{n} HV — chưa chốt bước tiếp', { n: ids.length }), rows: rowsFor('hoc-vien', ids, undefined, p) };
 }
 
 export function soHocVien(p: Principal, f: { branchId?: number | null } = {}): SoHocVien {

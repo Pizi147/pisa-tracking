@@ -1,7 +1,7 @@
 import { Fragment, Suspense, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { OTuanDay, type KnHop } from './TuanDayGv.tsx';
 import { Link } from 'react-router-dom';
-import { INTERVENTION_KIND_LABEL, METRIC_UNIT_LABEL, caseTiep, chuDiem, dauDiem, mucDiem, deadlineView, duongHoSoHocVien, maView, metricById, nhanDocDiem, tenMonNgan, thamSoCt, tuanLich, BUOC_CASE, NHAN_BUOC_CASE, buocCuaDong, type BuocCase, type ChiSo, type ChuongTrinh, type DeadlineKind, type DiemHv, type NhomCaseChuaChot } from '@shared/domain/index.ts';
+import { INTERVENTION_KIND_LABEL, METRIC_UNIT_LABEL, caseTiep, chuDiem, ngay, dauDiem, mucDiem, deadlineView, duongHoSoHocVien, maView, metricById, nhanDocDiem, tenMonNgan, thamSoCt, tuanLich, BUOC_CASE, NHAN_BUOC_CASE, buocCuaDong, type BuocCase, type ChiSo, type ChuongTrinh, type DeadlineKind, type DiemHv, type NhomCaseChuaChot } from '@shared/domain/index.ts';
 import { useApi } from '../lib/useApi.ts';
 import { XemCha, useThamSoUrl, useXem } from '../lib/quayLai.ts';
 import { api, invalidate, type ApiError } from '../lib/api.ts';
@@ -51,7 +51,7 @@ export type ViecDongSoLieu = {
 /** PR-VAI-a (Q26): dòng Case/PA có người phụ trách + hạn — panel ghi "người · quá hạn n ngày". OV-12e: đầu dòng v3 + việc của dòng. */
 export type DongSoLieu = {
   id: number; title: string; sub: string; href: string; nguoi?: string | null; han?: string | null;
-  em?: { id: number; ten: string } | null; lop?: string | null; ngCanh?: string | null; nguoiId?: number | null; ngayThiThat?: string; /** SO-720 (B6): ngày khai giảng lớp đang học (dòng HV). */ khaiGiang?: string | null;
+  em?: { id: number; ten: string } | null; lop?: string | null; ngCanh?: string | null; nguoiId?: number | null; ngayThiThat?: string; /** PR-15 K1-10: ISO ngày thi (panel Thi tháng này) — cột Ngày thi. */ ngayThi?: string | null; /** SO-720 (B6): ngày khai giảng lớp đang học (dòng HV). */ khaiGiang?: string | null;
   /** TQ-SOS-CN: mức SOS của em (panel SOS 2–3) — badge cạnh tên, cùng dáng chip SOS mọi nơi. */
   sos?: { muc: number; tam: boolean } | null;
   viec?: ViecDongSoLieu | null; tinhTrang?: string | null;
@@ -375,15 +375,17 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
      thi thật, SOS hay việc làm được giữ dạng dòng cũ. */
   const bangHv = !nhomCase && hien.length > 0 && hien.every((r) => r.diemHv !== undefined && r.khaiGiang !== undefined && !r.xuHuong && !r.ketQua && !r.ngayThiThat && !r.sos && !r.viec?.lam);
   const cotHv: CotSo[] = [{ key: 'hv', nhan: t('Học viên') }, { key: 'lop', nhan: t('Lớp'), can: 'trai' }, { key: 'tuan', nhan: t('Tuần học') }, { key: 'mt', nhan: t('MT gần nhất'), can: 'trai', rong: 168 }, { key: 'ov', nhan: 'Overall / KV', nen: true }];
+  if (bangHv && hien.some((r) => r.ngayThi)) cotHv.splice(2, 0, { key: 'thi', nhan: t('Ngày thi'), can: 'trai' });
   const oHv = (r: DongSoLieu & { xong?: string }, c: CotSo): ReactNode => {
     const d = r.diemHv;
     if (c.key === 'hv') return <Link to={r.em ? duongHoSoHocVien(r.em.id) : r.href} className="font-semibold text-slate-100 no-underline hover:text-[color:var(--accent)] hover:underline">{r.em?.ten ?? r.title}</Link>;
     if (c.key === 'lop') return <span className="text-dim">{r.lop ?? (r.sub.split(' · ')[0] || '—')}</span>;
+    if (c.key === 'thi') return r.ngayThi ? <span className="whitespace-nowrap tabular-nums">{ngay(r.ngayThi)}</span> : <span className="text-faint">—</span>;
     if (c.key === 'tuan') { const n = r.khaiGiang ? tuanHocTu(r.khaiGiang, homNay) : null; return n ? <span>{t('Tuần {n}', { n })}</span> : <span className="text-faint">—</span>; }
     if (c.key === 'mt') { const chu = d ? [d.luot, d.tuan && tuanLich(d.tuan), d.tam && t('tạm')].filter(Boolean).join(' · ') : ''; return d ? <span className="block truncate" title={chu}>{d.luot}{d.tuan && <span className="text-dim"> · {tuanLich(d.tuan)}</span>}{d.tam && <span className="text-faint"> · {t('tạm')}</span>}</span> : <span className="text-faint">{t('Chưa có')}</span>; }
     if (!d || d.overall == null) return <span className="text-faint">—</span>;
     const dat = d.soVoi ? d.overall >= d.soVoi.v : null;
-    return <span className="whitespace-nowrap"><span className={`font-semibold ${dat === false ? 'text-kq-duoi' : dat ? lopKq('dat') : ''}`}>{dat === null ? '' : dat ? '✓ ' : '✗ '}{fmtBand(d.overall)}</span>{d.soVoi && <span className="text-dim"> / {fmtBand(d.soVoi.v)}</span>}</span>;
+    return <span className="whitespace-nowrap"><span className={`font-semibold ${dat === false ? 'text-kq-duoi' : dat ? lopKq('dat') : ''}`}>{dat === null ? '' : dat ? '✓ ' : '✗ '}{chuDiem(d.overall, d.donVi === '%')}</span>{d.soVoi && <span className="text-dim"> / {chuDiem(d.soVoi.v, d.donVi === '%')}</span>}</span>;   // K1-05: 57,5 %, không 57.49999…
   };
   /* 6c-2 (PTA 28/10, "một danh sách một kiểu mở" + tách nút làm việc / link xem hồ sơ): MỌI dòng có link "Hồ sơ" CÙNG một chỗ — cuối dòng 1 — là link đổi trang
      tới hồ sơ (BO-MUI-TEN 28/10: chữ thay ký hiệu mũi tên — tên em nằm trong nút mở nên không làm link được); thân dòng chỉ bấm được khi có việc mở tại chỗ; dòng chỉ đọc thì thân không bấm. Không còn dòng mà cả dòng là link. */

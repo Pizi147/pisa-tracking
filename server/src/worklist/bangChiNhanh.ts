@@ -252,11 +252,13 @@ export function oBangChiNhanh(p: Principal, f: { branchId?: number | null; ct: C
  * dữ liệu ×3) mà chỉ: (1) giữ em trong phạm vi người xem (+ đúng chi nhánh khi có) — một câu theo đúng các em; (2) đánh giá lượt mới nhất CỦA các em đó,
  * giữ SOS ≥ 2 (danh sách luôn đúng tại lúc bấm). QL chi nhánh khác → 403; Quản trị / CX mọi chi nhánh. Thứ tự cố định: SOS 3 → SOS 2 → id em.
  */
-export function sos23ChiNhanh(p: Principal, f: { branchId: number | null; ids: readonly number[] }): { n: number; unit: 'hoc-vien'; tieuDe: string; rows: MetricRow[] } {
+export function sos23ChiNhanh(p: Principal, f: { branchId: number | null; ids: readonly number[];
+  /** PR-15 K1-01 / K1-21: ô SOS 2–3 của CẢ phạm vi — CHÍNH tập `hv-sos-hien-tai` mà `bangChiNhanh` chia ra SOS 1 / 2 / 3 của Tình hình (gồm em lớp đã kết thúc /
+   *  đã chuyển lớp); bỏ `ids`. Khác null = chương trình của công tắc. */ tong?: ChuongTrinh | null }): { n: number; unit: 'hoc-vien'; tieuDe: string; rows: MetricRow[] } {
   const pt = scopeFor(p, PERMISSIONS.ANALYSIS_VIEW);
   if (pt.none || (f.branchId && !pt.all && !pt.branchIds.includes(f.branchId))) throw forbidden('Bạn không xem được chi nhánh này.');
-  const xin = [...new Set(f.ids)].filter((x) => Number.isInteger(x) && x > 0).slice(0, 2000);
-  const giu = new Set<number>();
+  const xin = f.tong ? [] : [...new Set(f.ids)].filter((x) => Number.isInteger(x) && x > 0).slice(0, 2000);
+  const giu = new Set<number>(f.tong ? metricSet(p, 'hv-sos-hien-tai', { branchId: f.branchId, program: f.tong }).ids : []);
   if (xin.length) {
     const cs = classScopeSql(scopeFor(p, PERMISSIONS.ATTEMPT_VIEW));
     const thuCn = f.branchId ? ' AND c.branch_id = ?' : '';
