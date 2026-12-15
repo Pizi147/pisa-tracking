@@ -1527,7 +1527,7 @@ export function hoanTacThuHoi(p: Principal, measureId: number): XuLyView {
   const y = db().prepare(`SELECT id, nguoi_xin FROM yeu_cau_duyet WHERE loai = 'thu_hoi_y_thuc' AND doi_tuong_loai = 'discipline_measure' AND doi_tuong_id = ?
       AND trang_thai = 'duyet' ORDER BY id DESC LIMIT 1`).get(measureId) as { id: number; nguoi_xin: number } | undefined;
   if (m.status !== 'thu_hoi' || !y || y.nguoi_xin !== p.userId || Date.now() - Date.parse(m.updated_at) > HOAN_TAC_THU_HOI_MS) {
-    throw badRequest('Quá thời gian Hoàn tác — nhờ Head "Huỷ quyết định" ở Chờ duyệt › Đã quyết.');
+    throw badRequest('Quá thời gian Hoàn tác — nhờ Head "Huỷ quyết định" ở Chờ duyệt › Đã xử lý · 30 ngày.');
   }
   tx(() => {
     huyThuHoiYThuc(p, measureId);
@@ -1760,7 +1760,7 @@ export function chotDeXuatYThuc(measureId: number, homNay: string, boi: number |
   return true;
 }
 
-/** Lý do đóng thẻ khi tự chốt (hiện ở "Đã quyết"). */
+/** Lý do đóng thẻ khi tự chốt (hiện ở "Đã xử lý · 30 ngày"). */
 export const LY_DO_TU_CHOT_Y_THUC = 'Quá 5 ngày Head chưa duyệt — giữ quyết định GVCN';
 /** N125 ①: thẻ thu hồi còn chờ từ trước khi bỏ bước duyệt. */
 export const LY_DO_THU_HOI_N125 = 'Thu hồi không cần duyệt — áp theo GVCN';

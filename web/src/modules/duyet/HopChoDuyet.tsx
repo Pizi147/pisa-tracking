@@ -18,7 +18,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { TheYeuCau } from './TheYeuCau.tsx';
-import { DsDuyet, type LenhDong } from './DsDuyet.tsx';
+import { DsDuyet, catHien, type LenhDong } from './DsDuyet.tsx';
 import { LichSuYeuCau } from './LichSuYeuCau.tsx';
 import {
   LOAI_YC_META, bacDu, PHAN_LOAI_CAN_QUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, chiaLo, chonHet, chonMot, laPhanLoai, tomTatKetQuaHangLoat, laDaXuLy, hanDuyetNgay, quyCheDuyet, loiLyDoTuChoi,
@@ -135,7 +135,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
   const [soHien, setSoHien] = useState(5);
   const loaiChon = useMemo(() => (ds.find((x) => chon.has(x.id))?.loai ?? null) as LoaiYeuCau | null, [ds, chon]);
   /* CV-LOI (A1-14): "Chọn hết" chỉ lấy thẻ ĐANG HIỆN — không duyệt thẻ chưa đọc sau "Xem thêm". */
-  const dsChonHet = ds.slice(0, soHien);
+  const dsChonHet = useMemo(() => catHien(ds, soHien), [ds, soHien]);   // PR-05 (B1-11): = thẻ đang hiện
   const nHet = loaiChon ? chonHet(dsChonHet, loaiChon).size : 0;
   const biCatTran = !!loaiChon && ds.filter((x) => x.loai === loaiChon && x.hangLoat && x.trangThai === 'cho').length > TRAN_HANG_LOAT;
   const choHangLoat = xem === 'cho';
@@ -269,7 +269,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
     } finally { setBusy(false); }
   };
   const dem = data?.dem;
-  const dsHien = ds.slice(0, soHien);
+  const dsHien = dsChonHet;
   const chonCua = (y: TheYeuCauDto) => (choHangLoat && y.hangLoat && y.trangThai === 'cho' ? {
     checked: chon.has(y.id), onChange: (v: boolean) => setChon((s) => chonMot(ds, s, y.id, v)),
   } : null);
@@ -366,16 +366,16 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
         </div>
       )}
       {dsHien.length > 0 && (
-        <DsDuyet ds={dsHien} mo={mo} dangO={dangO} nhanId={nhanId} lenh={lenh} dangGui={dangGui} toi={session?.user?.id ?? null} chon={chonCua} loi={loiThe}
+        <DsDuyet ds={dsHien} tatCa={ds} mo={mo} dangO={dangO} nhanId={nhanId} lenh={lenh} dangGui={dangGui} toi={session?.user?.id ?? null} chon={chonCua} loi={loiThe}
           onBam={bamDong} onNut={bamNut} onXong={(id) => xongDong(id)} onThemPa={setNgan}
           onO={(id, d) => setDangO((s) => { if (s.has(id) === d) return s; const n = new Set(s); if (d) n.add(id); else n.delete(id); return n; })} />
       )}
-      {data && (ds.length > soHien || (!!data.khacChiNhanh && !gon)) && (
+      {data && (ds.length > dsHien.length || (!!data.khacChiNhanh && !gon)) && (
         /* V8-CV: chân danh sách — Xem thêm · n ở chi nhánh khác · Xem › (AUDIT-UI B6: bỏ "Mở hộp duyệt ›" — hộp là chính tab này). */
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[13px]">
-          {ds.length > soHien && (
+          {ds.length > dsHien.length && (
             <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => setSoHien((n) => n + 10)}>
-              {t('Xem thêm {n} yêu cầu', { n: Math.min(10, ds.length - soHien) })}
+              {t('Xem thêm {n} yêu cầu', { n: catHien(ds, soHien + 10).length - dsHien.length })}
             </button>
           )}
           {!!data.khacChiNhanh && !gon && (

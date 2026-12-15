@@ -32,23 +32,33 @@ export type ChungDsDuyet = {
   loi?: ReadonlyMap<number, string>;
 };
 
-/** Nhóm theo loại thẻ; các loại Ý thức (xử lý · thu hồi · sửa cấp bậc…) gộp một nhóm "Ý thức". Thứ tự nhóm = thẻ đầu tiên của nhóm (máy chủ đã xếp quá hạn trước). */
-const nhomCua = (y: TheYeuCauDto) => (y.phanLoai === 'y-thuc' ? dich(PHAN_LOAI_LABEL['y-thuc']) : dich(y.nhanLoai));
+/**
+ * PR-05 (B1-11): nhóm = PHÂN LOẠI — CÙNG tên với chip lọc ở hàng trên (Học thuật · Ý thức · Dời lịch Test…; trước nhóm theo loại thẻ, chip theo phân loại: hai tên
+ * cho một thứ). Thứ tự nhóm = thẻ đầu tiên của nhóm (máy chủ đã xếp quá hạn trước).
+ */
+const nhomCua = (y: TheYeuCauDto) => dich(PHAN_LOAI_LABEL[y.phanLoai]);
+/** PR-05 (B1-11): "Xem thêm" cắt `n` thẻ đầu nhưng KHÔNG giấu trọn một nhóm — nhóm nào cũng hiện ít nhất thẻ đầu (số trên đầu nhóm vẫn đếm đủ, `tatCa`). */
+export function catHien(ds: readonly TheYeuCauDto[], n: number): TheYeuCauDto[] {
+  const da = new Set<string>();
+  return ds.filter((y, i) => { const k = nhomCua(y); const dau = !da.has(k); da.add(k); return i < n || dau; });
+}
 
-export function DsDuyet({ ds, ...c }: { ds: readonly TheYeuCauDto[] } & ChungDsDuyet) {
+export function DsDuyet({ ds, tatCa, ...c }: { ds: readonly TheYeuCauDto[]; /** Cả danh sách (trước "Xem thêm") — số trên đầu nhóm. */ tatCa?: readonly TheYeuCauDto[] } & ChungDsDuyet) {
   const { homNay } = useNgayNghiepVu();
   const nhom = useMemo(() => {
     const m = new Map<string, TheYeuCauDto[]>();
     for (const y of ds) { const k = nhomCua(y); m.set(k, [...(m.get(k) ?? []), y]); }
-    return [...m];
-  }, [ds]);
+    const du = new Map<string, TheYeuCauDto[]>();
+    for (const y of tatCa ?? ds) { const k = nhomCua(y); du.set(k, [...(du.get(k) ?? []), y]); }
+    return [...m].map(([ten, the]) => [ten, the, du.get(ten) ?? the] as const);
+  }, [ds, tatCa]);
   return (
     <div className="dyc"><div className="dyc-ds" aria-label={t('Yêu cầu chờ duyệt')}>
-      {nhom.map(([ten, the]) => {
-        const qua = the.filter((y) => y.trangThai === 'cho' && !!y.hanDuyet && y.hanDuyet < homNay).length;
+      {nhom.map(([ten, the, du]) => {
+        const qua = du.filter((y) => y.trangThai === 'cho' && !!y.hanDuyet && y.hanDuyet < homNay).length;
         return (
           <section key={ten} className="dyc-nhom" aria-label={ten}>
-            <div className="dyc-dau"><h3>{ten}</h3><span>{t('{n} yêu cầu', { n: the.length })}{qua > 0 && <> · <span className="dyc-qua">{t('{quaHan} quá hạn', { quaHan: qua })}</span></>}</span></div>
+            <div className="dyc-dau"><h3>{ten}</h3><span>{t('{n} yêu cầu', { n: du.length })}{qua > 0 && <> · <span className="dyc-qua">{t('{quaHan} quá hạn', { quaHan: qua })}</span></>}</span></div>
             {the.map((y) => <DongYc key={y.id} y={y} nhom={ten} {...c} />)}
           </section>
         );
@@ -69,9 +79,9 @@ function DongYc({ y, nhom, mo, dangO, nhanId, lenh, dangGui, toi, chon, onBam, o
   const dangMo = mo.has(y.id);
   const khoa = dangO.has(y.id) || dangGui === y.id;
   const o = chon(y);
-  /* Tên việc: bỏ tiền tố trùng đầu nhóm / loại ("Đề xuất PA · Speaking" → "Speaking"). */
   const tieuDe = dich(y.tieuDe);
-  const viec = [nhom, dich(y.nhanLoai)].map((p) => `${p} · `).find((p) => tieuDe.startsWith(p) && tieuDe.length > p.length);
+  /* PR-05 (B1-11): nhóm là phân loại (nhiều loại thẻ) — chỉ bỏ tiền tố trùng TÊN NHÓM, giữ tên loại ("Đề xuất PA · Speaking" trong nhóm Học thuật). */
+  const viec = [nhom].map((p) => `${p} · `).find((p) => tieuDe.startsWith(p) && tieuDe.length > p.length);
   const viecHien = viec ? tieuDe.slice(viec.length) : tieuDe;
   const chip = y.loai === 'de_xuat_pa' || y.loai === 'giu_pa_gv';
   const phu = y.phu ? dich(y.phu) : null;

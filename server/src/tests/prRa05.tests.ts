@@ -3,6 +3,8 @@
  *  RA05-1 demChoDuyetMotNguon: chuông (`demYeuCau cuaToi`) = danh sách (`hopChoDuyet cuaToi`) = chip — Head hai chi nhánh, QT kiêm Head một chi nhánh (B1-01)
  *  RA05-2 qtThuanChoDuyet: QT thuần — chuông 0 (N210), tab = số thẻ liệt kê (B1-02); web dùng MỘT phạm vi cho số và danh sách
  *  RA05-4 lyDoTuChoiToiThieu: lý do từ chối (một thẻ / nhiều thẻ) ≥ `CHU_TOI_THIEU` (B1-09, N50 (6)); web cùng hàm `loiLyDoTuChoi`
+ *  RA05-5 chữ + danh sách: Đã xử lý ghi kết quả · ai · ngày (B1-05) · Yêu cầu của tôi có số, mở sẵn khi bị từ chối (B1-06) · câu trỏ "Đã xử lý · 30 ngày" (B1-08)
+ *         · nhóm = tên chip, "Xem thêm" không giấu trọn nhóm (B1-11)
  *  RA05-3 cxKhongDuyetSuaKhaiBac: CX không duyệt / từ chối thẻ sửa cấp bậc (B1-03, chủ SP 17/12) — 403, thẻ vẫn chờ (Head duyệt: prN70 N70-12)
  * Mọi thẻ thử là loại GIẢ đăng ký tạm, chạy trong giao dịch cuộn lại.
  */
@@ -105,6 +107,19 @@ export async function runPrRa05Tests(t: any) {
         assert(/loiLyDoTuChoi\(/.test(doc(f)), `${f}: ô lý do từ chối dùng loiLyDoTuChoi`);
       }
     }));
+
+    check('RA05-5 · chữ + danh sách: Đã xử lý = kết quả · ai · ngày; Yêu cầu của tôi có số + mở sẵn khi bị từ chối; câu trỏ đúng tab; nhóm = tên chip; Xem thêm không giấu trọn nhóm', () => {
+      const ds = doc('web/src/modules/duyet/DsDuyet.tsx');
+      assert(/t="da-huy" chu=\{t\('Từ chối'\)\}/.test(ds) && /chu=\{dich\(tt\.chu\)\}/.test(ds) && /y\.nguoiDuyet, y\.xuLyLuc && ngan\(y\.xuLyLuc\)/.test(ds), 'B1-05: nhãn kết quả + người quyết + ngày');
+      assert(/const nhomCua = \(y: TheYeuCauDto\) => dich\(PHAN_LOAI_LABEL\[y\.phanLoai\]\)/.test(ds), 'B1-11: nhóm theo phân loại = tên chip');
+      assert(/return i < n \|\| dau;/.test(ds) && /n: du\.length/.test(ds), 'B1-11: mỗi nhóm hiện ít nhất thẻ đầu, số đầu nhóm đếm đủ');
+      const hop = doc('web/src/modules/duyet/HopChoDuyet.tsx');
+      assert(/catHien\(ds, soHien\)/.test(hop) && !/ds\.slice\(0, soHien\)/.test(hop) && /tatCa=\{ds\}/.test(hop), 'B1-11: HopChoDuyet cắt bằng catHien');
+      const tab = doc('web/src/modules/congViec/HoTroHocVienTab.tsx');
+      assert(/moSan=\{!!demToi\?\.cuaToiTuChoi\}/.test(tab) && /'\{n\} bị từ chối'/.test(tab), 'B1-06: số + mở sẵn');
+      for (const f of ['server/src/yThuc/xuLy.ts', 'server/src/duyet/yeuCau.ts', 'server/src/cases/cases.ts']) assert(!/Đã quyết\)|Đã quyết\./.test(doc(f)), `B1-08: ${f} còn "Đã quyết"`);
+      assert(/Chờ duyệt › Đã xử lý · 30 ngày/.test(doc('server/src/cases/cases.ts')), 'B1-08: câu mới');
+    });
   } finally {
     DINH_NGHIA_LOAI.splice(DINH_NGHIA_LOAI.findIndex((x: any) => x.loai === GIA), 1);
     delete (dom.LOAI_YC_META as any)[GIA];
