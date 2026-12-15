@@ -124,7 +124,7 @@ export default function ProfilePage() {
       <Card title={t('Thông tin liên hệ')}
         action={<NutLuat label={t('Thông tin liên hệ')} phai>
           <span className="block">{t('Email khác: cách nhau bằng dấu phẩy, chỉ để liên lạc, không đăng nhập được.')}</span>
-          {nguoiDay && <span className="block">{t('Kỹ năng: dùng để gợi ý khi phân công, không phải quyền nhập điểm.')}</span>}
+          {nguoiDay && <span className="block">{t('Kỹ năng: gợi ý khi phân công. Có S thì chấm S Mock lớp FT ở chi nhánh của bạn.')}</span>}
         </NutLuat>}>
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
