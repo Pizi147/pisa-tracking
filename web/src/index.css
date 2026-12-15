@@ -3552,6 +3552,7 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
   .xem-to { grid-template-rows: auto minmax(0, 1fr) auto; }
   .xem-to-dau { padding: 8px 8px 8px 16px; gap: 6px; }
   .xem-to-ten b { font-size: 16px; }
+  .xem-to-ten span { white-space: normal; overflow-wrap: anywhere; }   /* 375: đủ người dán + lúc dán, xuống dòng thay vì cắt */
   .xem-to-nut .chu-nut { display: none; }
   .xem-to-nut { width: 44px; height: 44px; padding: 0; justify-content: center; }
   .xem-to-giua { padding: 12px 8px; }
