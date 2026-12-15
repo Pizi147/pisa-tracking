@@ -167,6 +167,7 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Công việc', vai: ['GVCN', 'GVBM', 'QL'], url: '/my-work/cham-speaking?cn=khac' },
   /* PR-DUYET: hộp Chờ duyệt (GV 403), Yêu cầu của tôi, số đếm cho badge/dải Tổng quan. */
   { trang: 'Công việc', vai: ['QL', 'QT', 'GVCN'], url: '/yeu-cau?hop=cho-duyet', maChuDich: { GVCN: 403 } },
+  { trang: 'Công việc', vai: ['QL', 'QT'], url: '/yeu-cau?hop=cho-duyet&cuaToi=1' },   // PR-05 (B1-01): danh sách cùng phạm vi chuông — chi nhánh mình làm Head
   { trang: 'Công việc', vai: ['QL', 'QT'], url: '/yeu-cau?hop=cho-duyet&xem=da-xu-ly' },
   { trang: 'Công việc · panel duyệt', vai: ['QL', 'QT'], url: '/yeu-cau?hop=cho-duyet&boiCanh=1' },   // PANEL-MC: + chip SOS, điểm, Lịch sử · n
   { trang: 'Công việc', vai: ['GVCN', 'GVBM'], url: '/yeu-cau?hop=cua-toi' },
@@ -912,6 +913,7 @@ export const TRAN: Record<string, number> = {
   'QL /yeu-cau?hop=cho-duyet': 26,   // PR-CT gộp LT2b: 34 → 38   // PR-LT2a (11): demo G1–G5 có thẻ ke_hoach_bo_tro → loại thẻ thêm câu nạp (đo 32, MỘT lần mỗi loại, không theo số thẻ); PR-YT4 sau khi gộp PR-SOS: thẻ khong_theo_doi + bao_len_y_thuc cùng nạp (đo 29, +3,6%); PR-HVL (10): demo H1 thêm một thẻ "không theo dõi" chờ duyệt → đo 30   // PR-LT2b: hai loại thẻ Báo QL mới (+1–2 câu nap); TL-NEN: đo 16 (trước 27)
   'QT /yeu-cau?hop=cho-duyet': 26,   // PR-CT gộp LT2b: 33 → 37; TL-NEN: đo 16 (trước 26)
   'GVCN /yeu-cau?hop=cho-duyet': 12,
+  'QL /yeu-cau?hop=cho-duyet&cuaToi=1': 24, 'QT /yeu-cau?hop=cho-duyet&cuaToi=1': 14,   // PR-05: đo 14 / 4 (QT thuần không làm Head → rỗng) — max(đo + 10, ⌈đo × 1,3⌉)
   /* PR-VAI-b (V1/K3-47): dải chờ duyệt của hồ sơ HV — đo 21/20/7, trần max(sau+10, ⌈sau×1,3⌉). */
   'QL /yeu-cau?studentId=1': 14,   // TL-NEN: đo 4 (trước 15)
   'QT /yeu-cau?studentId=1': 14,   // TL-NEN: đo 4 (trước 14)
@@ -1798,6 +1800,7 @@ export const TRAN_DONG: Record<string, number> = {
   'QL /yeu-cau?hop=cho-duyet': 113,   // đo 63
   'QT /yeu-cau?hop=cho-duyet': 121,   // đo 71
   'GVCN /yeu-cau?hop=cho-duyet': 51,   // đo 1
+  'QL /yeu-cau?hop=cho-duyet&cuaToi=1': 106, 'QT /yeu-cau?hop=cho-duyet&cuaToi=1': 73,   // PR-05: đo 56 / 23 — max(đo + 50, ⌈đo × 1,3⌉)
   'QL /yeu-cau?hop=cho-duyet&xem=da-xu-ly': 91,   // đo 41
   'QT /yeu-cau?hop=cho-duyet&xem=da-xu-ly': 91,   // đo 41
   'GVCN /yeu-cau?hop=cua-toi': 97,   // đo 47
@@ -2640,7 +2643,7 @@ export const TAI_TRANG: Record<string, { vai: Vai; urls: string[]; tran: number 
     /* OV-15h1: GET dữ liệu 4 → 2 — Lớp cần chú ý + Tuần này + Trễ chấm thành một `/tong-quan/ql`; Cần bạn quyết giữ `/tong-quan/quan-ly` (gộp khung). */
     /* UI-TONG-QUAN: Tổng quan V5 — một `/tong-quan/v5` (chỉ số + Lớp cần chú ý + Trễ chấm) · Chờ bạn duyệt dòng gọn · GV cần chú ý (bảng Phân tích GV). */
     /* NHẸ HƠN PR-3: khối Giáo viên + Lớp cần chú ý đọc Công việc "Tất cả" (`/my-work?branchId&nguoi=tat-ca`, chính URL trang Công việc) THAY `/phan-tich/giao-vien`. */
-    urls: ['/demo/session', '/ref/branches', '/yeu-cau/dem?cuaToi=1', '/tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0', '/yeu-cau?hop=cho-duyet&branchId={cn}'],
+    urls: ['/demo/session', '/ref/branches', '/yeu-cau/dem?cuaToi=1', '/tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0', '/yeu-cau?hop=cho-duyet&cuaToi=1'],   // PR-05 (B1-01): ô Chờ duyệt = phạm vi chuông
   },
   'QT trang Tổng quan (Toàn hệ thống)': {
     vai: 'QT', tran: 151,   // TQ-QT-NHE A2: như QL — đo 116; trang + badge 132 → 116 · TQ-QT-NHE: đo 100 (trước 101) → max(100 + 10, ⌈100 × 1,3⌉) · NHẸ HƠN PR-3 (PTA #1994, rà #2002): Tổng quan Quản trị Toàn hệ thống — đo 101 → max(101 + 10, ⌈101 × 1,3⌉)
