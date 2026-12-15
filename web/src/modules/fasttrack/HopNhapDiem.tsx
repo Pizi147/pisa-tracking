@@ -24,7 +24,7 @@ import { OKhongHoc } from '../../ui/ODiem.tsx';
 import { ChipDaHuy } from '../../ui/Nhan.tsx';
 import { useContext, useState, type ReactNode } from 'react';
 import { OHaiTang, OTrongPanel } from '../../ui/LuoiTrongPanel.tsx';
-import { CHU_O_THIEU, chuDoiVang, demNguocSuaDau, laChamCheo, lyDoHuy, ngay, type NguoiChon } from '@shared/domain/index.ts';
+import { gioVnHm, CHU_O_THIEU, chuDoiVang, demNguocSuaDau, laChamCheo, lyDoHuy, ngay, type NguoiChon } from '@shared/domain/index.ts';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { DongThoiGianLuot } from './DongThoiGianLuot.tsx';
@@ -109,7 +109,7 @@ export const HopNhanXetThuong = lazyHop(() => import('./HopNhapDiemHop.tsx').the
 export const O_NGUOI_CHAM = 9;
 export const laLR = (s: string) => s === 'listening' || s === 'reading';
 /** "18/10 14:05" — ngày (như `ngay`) + giờ máy người xem. */
-export const lucNgan = (iso: string, homNay: string) => `${ngay(iso, homNay)} ${new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`;
+export const lucNgan = (iso: string, homNay: string) => `${ngay(iso, homNay)} ${gioVnHm(iso)}`;
 
 /**
  * OV-11a (TE-2/TE-3): ô mở hộp ở chế độ VẮNG (dòng "Vắng lần n", không nút Vắng) khi dấu "-" đã chốt là của CHÍNH tuần thi (vắng chờ

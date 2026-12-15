@@ -72,6 +72,21 @@ export function ngayNgan(iso: string | null | undefined): string {
   return s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(2, 4)}` : '—';
 }
 
+/** PR-14 (K4-11…): `HH:mm` giờ Việt Nam (UTC+7) từ ISO UTC; không có giờ / sai → `''`. */
+export function gioVnHm(iso: string | null | undefined): string {
+  if (!iso || !/[T ]\d{2}:\d{2}/.test(iso)) return '';
+  const t = Date.parse(/(Z|[+-]\d{2}:?\d{2})$/.test(iso) ? iso : `${iso.replace(' ', 'T')}Z`);
+  return Number.isNaN(t) ? '' : new Date(t + 7 * 3_600_000).toISOString().slice(11, 16);
+}
+
+/** PR-14: MỘT hàm ngày + giờ cho cả web — `dd/mm/yy HH:mm` giờ Việt Nam ("15/12/26 01:30"); chỉ ngày (không giờ) thì `dd/mm/yy`. */
+export function fmtDateGioVn(iso: string | null | undefined): string {
+  const ngay = ngayNgan(iso);
+  if (ngay === '—') return ngay;
+  const gio = gioVnHm(iso);
+  return gio ? `${ngay} ${gio}` : ngay;
+}
+
 /** NEN-V5 (P7, chủ SP 22/10): MỘT nhãn hạn cho cả web — ngày / tháng thật "hạn 28/10" (khác năm thì kèm năm); không thứ, không "tuần này / tuần sau". */
 export function nhanHan(han: string | null | undefined, today: string): string {
   return t('hạn {ngan}', { ngan: shortDate(han, today) });
