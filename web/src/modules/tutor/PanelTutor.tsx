@@ -6,11 +6,12 @@ import { hoanTacXoa } from '../../lib/thungRac.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
 import { BoLocDoan, ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { Bang, type CotBang } from '../../ui/Bang.tsx';
+import { Bang, OBang, type CotBang } from '../../ui/Bang.tsx';
+import { useDienThoai } from '../../ui/TheDong.tsx';
 import { ConfirmDialog, HopBoChu } from '../../ui/Drawer.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { useToast } from '../../ui/Toast.tsx';
-import { gioVnHm, maTuan, ngay, type KhoangNgay, type LoiTruong } from '@shared/domain/index.ts';
+import { gioVnHm, maTuan, ngay, ngayNgan, type KhoangNgay, type LoiTruong } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import {
   KET_LUAN, NHAN_KET_LUAN, NX_TOI_THIEU, TIEU_CHI, nhanKyNang, nhanNoiDay, nhanSdt,
@@ -140,22 +141,33 @@ export function PanelTutor({ id, tieuChi, xemChuY, khoang, dsChiNhanh, chiNhanhD
   const NHAN_LOC: Record<Exclude<LocKq, 'tat-ca' | 'khong'>, string> = {
     chuanBi: t('Chuẩn bị · Không'), taiLieu: t('Tài liệu · Không'), feedbackGv: t('Feedback GV · Không'), sao: t('Đánh giá ≤ 2'),
   };
+  /* K8-05 (rà 16/12): bảng 902 px trong panel 720 phải cuộn ngang → Nội dung thành DÒNG PHỤ cả hàng dưới mỗi lần ghi (`hangRieng`), các cột còn lại
+     vừa khung 679 px. Thẻ 375 giữ cột Nội dung (thẻ không có dòng cả hàng). */
+  const dienThoai = useDienThoai();
   const cot: CotBang[] = [
-    /* PTA Tutor 20/11: bảng ĐỌC — ba cột tiêu chí đủ "✗ Không" nguyên chữ; bớt Ngày / Buổi / Đánh giá; Nội dung co và xuống dòng. */
-    { key: 'ngay', nhan: t('Ngày ghi'), kieu: 'chu', rong: 128 },
-    { key: 'hv', nhan: t('Học viên'), kieu: 'ten', rong: 160 },
-    { key: 'kn', nhan: 'KN', kieu: 'chu', rong: 48 },
-    { key: 'buoi', nhan: t('Buổi'), kieu: 'so', rong: 50 },
-    ...TIEU_CHI.map((c): CotBang => ({ key: c.k, nhan: c.nhan, kieu: 'chu', rong: c.k === 'feedbackGv' ? 112 : 92 })),
+    /* PTA Tutor 20/11: bảng ĐỌC — ba cột tiêu chí đủ "✗ Không" nguyên chữ. */
+    { key: 'ngay', nhan: t('Ngày ghi'), kieu: 'chu', rong: 96 },   // dd/mm/yy (N176 ②)
+    { key: 'hv', nhan: t('Học viên'), kieu: 'ten', linhHoat: true },   // linh hoạt: sàn 140 (Bang) — tổng sàn 672 ≤ khung 679
+    { key: 'kn', nhan: 'KN', kieu: 'chu', rong: 40 },
+    { key: 'buoi', nhan: t('Buổi'), kieu: 'so', rong: 48 },
+    ...TIEU_CHI.map((c): CotBang => ({ key: c.k, nhan: c.nhan, kieu: 'chu', rong: c.k === 'feedbackGv' ? 100 : 84 })),
     { key: 'sao', nhan: t('Đánh giá'), kieu: 'so', rong: 80 },   // tiêu đề "Đánh giá" cần 56 px chữ — 76 làm tiêu đề tràn lệch tâm 3 px (do-bang g1)
-    { key: 'nd', nhan: t('Nội dung'), kieu: 'chu', linhHoat: true },
+    ...(dienThoai ? [{ key: 'nd', nhan: t('Nội dung'), kieu: 'chu', linhHoat: true } as CotBang] : []),
   ];
   /* Dòng phụ qua `phuCua` của `Bang` (lớp · người ghi; về tutor) — đủ chữ, xuống dòng (`.bang-doc`, index.css). */
   const phuKq = (b: BuoiDay, c: CotBang): ReactNode => (c.key === 'hv' ? [b.lop, b.nguoiGhi ? t('ghi: {ten}', { ten: b.nguoiGhi }) : null].filter(Boolean).join(' · ')
     : c.key === 'nd' && b.nhanXetTutor ? `${t('Về tutor')}: ${b.nhanXetTutor}` : null);
+  /* K8-05: hàng chính + dòng Nội dung (nhận xét · về tutor) trải cả hàng, không vạch ngăn giữa hai dòng của cùng lần ghi. */
+  const hangKq = (b: BuoiDay) => {
+    const nd = [b.nhanXet, b.nhanXetTutor ? `${t('Về tutor')}: ${b.nhanXetTutor}` : null].filter(Boolean).join(' · ');
+    return <>
+      <tr>{cot.map((c) => { const phu = c.key === 'nd' ? null : phuKq(b, c); return <OBang key={c.key} c={c} data-linh={c.linhHoat || undefined} style={nd ? { borderBottom: 0, boxShadow: 'none' } : undefined}>{oKq(b, c)}{phu && <span className="bang-phu">{phu}</span>}</OBang>; })}</tr>
+      {nd && <tr className="dong-nd-tutor"><td className="td" colSpan={cot.length} style={{ paddingTop: 0 }}><span className="text-[13px] text-slate-300">{nd}</span></td></tr>}
+    </>;
+  };
   const oKq = (b: BuoiDay, c: CotBang): ReactNode => {
     switch (c.key) {
-      case 'ngay': return <span className="tabular-nums">{ngay(b.ngay, homNay)}</span>;
+      case 'ngay': return <span className="tabular-nums">{ngayNgan(b.ngay)}</span>;
       case 'hv': return <b className="ten-hv font-semibold text-slate-100">{b.hocVien}</b>;
       case 'kn': return b.kn || '—';
       case 'buoi': return <span className="tabular-nums">{b.soBuoi}</span>;
@@ -262,7 +274,7 @@ export function PanelTutor({ id, tieuChi, xemChuY, khoang, dsChiNhanh, chiNhanhD
               </div>
             )}
             {/* PTA Tutor 20/11: bảng Head tutor ĐỌC để đánh giá — không theo chuẩn hàng 44 / 64: đủ chữ ngay, hàng cao theo nội dung (`.bang-doc`). */}
-            <div className="bang-doc"><Bang<BuoiDay> ten={t('Kết quả đã ghi')} khung={false} cot={cot} hang={kq} khoa={(b) => b.id} oCua={oKq} phuCua={phuKq}
+            <div className="bang-doc"><Bang<BuoiDay> ten={t('Kết quả đã ghi')} khung={false} cot={cot} hang={kq} khoa={(b) => b.id} oCua={oKq} phuCua={phuKq} hangRieng={dienThoai ? undefined : hangKq}
               rong={{ tieuDe: tatCa.length ? t('Không có lần ghi khớp bộ lọc.') : t('Chưa có kết quả nào trong khoảng này.'),
                 nut: tatCa.length && loc !== 'tat-ca' ? <button type="button" className="btn btn-sm" onClick={() => setLoc('tat-ca')}>{t('Xoá lọc')}</button> : undefined }} /></div>
           </div>
