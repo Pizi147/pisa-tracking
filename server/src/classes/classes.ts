@@ -15,7 +15,7 @@ import { CON_O_SQL, loadBundle, pendingInputOf, regularSkillViews, resultOf, ski
 import { examPlanOf } from '../fasttrack/cycles.ts';
 import { dauVaoCua, type DauVaoFt } from '../loTrinh/dauVao.ts';
 export type { DauVaoFt };
-import { dotHoanTatMany, type HoanTatInfo } from '../fasttrack/hoanTat.ts';
+import { dotHoanTatMany, quyenSuaSauHoanTat, type HoanTatInfo } from '../fasttrack/hoanTat.ts';
 import { caseMoTheoEm, standingFor, standingLine } from '../students/standing.ts';
 import { allProgrammes, evaluateRegular, nguongDatLop, programmeOfClass } from '../normal/regular.ts';
 import { cuoiKhoaTheoHocVien, type EmCuoiKhoa } from '../normal/cuoiKhoa.ts';
@@ -917,6 +917,8 @@ function classOverviewThat(p: Principal, classId: number) {
       /** PR-LUI-b (06/10): Quản lý của lớp cũng Kết thúc lớp / Mở lại lớp được (Xoá lớp vẫn chỉ Quản trị). `coTheMoLaiLop` nằm ngoài nhánh `finished`: lớp đã đóng thì mọi cờ khác false. */
       coTheKetThucLop: !finished && can(p, PERMISSIONS.CLASS_EDIT, { classId }),
       coTheMoLaiLop: finished && can(p, PERMISSIONS.CLASS_EDIT, { classId }),
+      /** PR-02 (HL-10 / Q4): lớp đã kết thúc chỉ người có quyền sửa sau hoàn tất (Quản lý) còn nút Nhập điểm — cùng hàm với máy chủ `kiemLopKetThuc`. */
+      coTheSuaDiemKetThuc: finished && quyenSuaSauHoanTat(p, classId),
       /** PR-DL: ⋮ "Điểm MT cả lớp" + khối cuối trang — cùng luật `requireXemLuotCham` của `/classes/:id/diem-theo-luot`. */
       coTheXemDiem: coTheXemLuotCham(p, { classId }),
     },

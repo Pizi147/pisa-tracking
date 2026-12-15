@@ -13,7 +13,7 @@ import { coNho, nho } from '../platform/nguCanhRequest.ts';
 import { kyVongCuaLuot } from '../fasttrack/attempts.ts';
 import { writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { badRequest, chuTuDo, forbidden, loi, notFound, nowIso, toInt } from '../util.ts';
+import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso, toInt } from '../util.ts';
 import { classProgressMany, tienDoMocLop, type ClassProgress } from './schedule.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import {
@@ -562,11 +562,17 @@ export function luuBaoCaoPh(p: Principal, classId: number, body: any) {
   /* N172: lịch sử — MỘT câu đọc bản đang lưu + dòng lịch sử cuối của ô; đọc + ghi lịch sử + ghi bài cùng MỘT giao dịch (hai người lưu cùng ô: lịch sử không lệch bài; bài lỗi → lịch sử cuộn lại). */
   tx(() => {
     const cu = db().prepare(
-      `SELECT b.id, b.muc, b.dat_san, b.chu, b.diem_sua, b.bo_diem, l.id AS ls_id, l.nguoi AS ls_nguoi, l.luc AS ls_luc, l.kieu AS ls_kieu
+      `SELECT b.id, b.muc, b.dat_san, b.chu, b.diem_sua, b.bo_diem, b.sua_luc, u.full_name AS sua_ten, l.id AS ls_id, l.nguoi AS ls_nguoi, l.luc AS ls_luc, l.kieu AS ls_kieu
          FROM (SELECT ? AS dot, ? AS sid, ? AS phan) k
          LEFT JOIN bao_cao_ph b ON b.dot = k.dot AND b.student_id = k.sid AND b.phan = k.phan
+         LEFT JOIN users u ON u.id = b.sua_boi
          LEFT JOIN bao_cao_ph_ls l ON l.id = (SELECT MAX(id) FROM bao_cao_ph_ls WHERE dot = k.dot AND student_id = k.sid AND phan = k.phan)`,
     ).get(d.ma, sid, ph.khoa) as any;
+    /* PR-11 (K10-01): so-và-đổi — `suaLuc` = mốc ô web đang thấy (null = ô trống); ô đã được lưu sau mốc đó → 409, không đè. So trong CÙNG giao dịch
+       (BEGIN IMMEDIATE) với câu đọc sẵn có — không thêm vòng đọc. Thân không có `suaLuc` (đường cũ) thì không so. */
+    if (body && 'suaLuc' in body && (cu?.sua_luc ?? null) !== (body.suaLuc ?? null)) {
+      throw cu?.sua_ten ? loi(409, '{ten} vừa sửa, tải lại?', { ten: cu.sua_ten }) : conflict('Người khác vừa sửa, tải lại?');
+    }
     const truoc = cu?.id ? anhBc(docBanGhi(cu)) : null;
     const sau = anhBc(b);
     if (truoc !== sau) {

@@ -56,7 +56,7 @@ export function tinhTrangLop(classId: number) {
               /* VH-1b (N62): việc tay (Vận hành) gắn lớp chỉ là liên kết — không làm lớp "có dữ liệu"; xoá lớp thì gỡ liên kết. */
               `(SELECT COUNT(*) FROM ${bang} WHERE class_id = ?1${bang === 'tasks' ? " AND kind != 'branch_ops'" : ''}) AS b${i},`).join('\n')}
             (SELECT COUNT(*) FROM lo_trinh_tiep_theo WHERE class_id = ?1 OR lop_du_kien_id = ?1) AS lo_trinh,
-            (SELECT COUNT(*) FROM lenh_chuyen_lop WHERE lop_nguon_id = ?1 OR lop_dich_id = ?1) AS lenh,
+            (SELECT COUNT(*) FROM lenh_chuyen_lop WHERE (lop_nguon_id = ?1 OR lop_dich_id = ?1) AND trang_thai != 'huy') AS lenh,   -- PR-02 (B2-10): quyết định đã huỷ không làm lớp "có dữ liệu"
             (SELECT COUNT(*) FROM classes WHERE previous_class_id = ?1) AS hoc_tiep,
             (SELECT COUNT(*) FROM mini_test m JOIN assessment_attempts a ON a.id = m.tu_attempt_id WHERE a.class_id = ?1 AND m.ty_le IS NULL AND m.khong_lam IS NULL) AS mini,   -- N131 PR-2: "Không làm" thôi treo
             (SELECT COUNT(*) FROM lenh_chuyen_lop WHERE lop_nguon_id = ?1 AND trang_thai = 'cho') AS cho_n,
@@ -147,6 +147,9 @@ export function xoaLop(p: Principal, classId: number) {
     chup.chay('DELETE FROM bao_cao_ph_dot WHERE class_id = ?', classId);
     chup.chay('DELETE FROM bao_cao_ph_ls WHERE class_id = ?', classId);   // N172: lịch sử còn lại sau Hoàn tác đặt nhanh (bài đã xoá dòng)
     chup.chay('DELETE FROM bao_cao_ph_bo_em WHERE class_id = ?', classId);   // BO-BAO-CAO-PH: em đã rời lớp trống từng được bỏ báo cáo ở lớp này   // BC-DOT-QL: đợt báo cáo PH bỏ / thêm của lớp trống (cấu hình)
+    /* PR-02 (B2-10): quyết định chuyển lớp ĐÃ HUỶ gắn lớp — gỡ liên kết (lớp đến → NULL; lớp nguồn bắt buộc nên bỏ dòng); Khôi phục trả lại. */
+    chup.chay("UPDATE lenh_chuyen_lop SET lop_dich_id = NULL WHERE lop_dich_id = ? AND trang_thai = 'huy'", classId);
+    chup.chay("DELETE FROM lenh_chuyen_lop WHERE lop_nguon_id = ? AND trang_thai = 'huy'", classId);
     chup.chay("UPDATE tasks SET class_id = NULL WHERE class_id = ? AND kind = 'branch_ops'", classId);   // VH-1b: việc tay gắn lớp — gỡ liên kết (Khôi phục trả lại)
     chup.chay('DELETE FROM classes WHERE id = ?', classId);
     const thungRacId = ghiThungRac(conn, { loai: 'lop', doiTuongId: classId, nhan: `${c.code} · ${c.branch_name}`, branchId: c.branch_id, nguoi: p.userId, chup });
@@ -259,7 +262,7 @@ const sqlLopTrong = () => `
          EXISTS (SELECT 1 FROM audit_logs h WHERE h.entity_type = 'class' AND h.action = 'class.finish_scheduled' AND h.entity_id = c.id
            AND NOT EXISTS (SELECT 1 FROM audit_logs a WHERE a.entity_type = 'class' AND a.action = 'class.reopened' AND a.entity_id = c.id AND a.id > h.id)
            AND NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.class_id = c.id AND substr(e.started_at, 1, 10) > substr(h.created_at, 1, 10))) AS hen,
-         (SELECT MAX(COALESCE(e.ended_at, e.started_at)) FROM enrollments e WHERE e.class_id = c.id) <= ?1 AS du_ngay,
+         substr((SELECT MAX(COALESCE(e.ended_at, e.started_at)) FROM enrollments e WHERE e.class_id = c.id), 1, 10) <= ?1 AS du_ngay,   -- K10-07: so NGÀY với ngày (ended_at có thể là dấu thời gian ISO)
          CASE WHEN ${LA_FT} THEN NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.class_id = c.id
            AND (NOT EXISTS (SELECT 1 FROM learning_cycles cy WHERE ${LT_CUA_GHI_DANH})
              OR EXISTS (SELECT 1 FROM learning_cycles cy WHERE ${LT_CUA_GHI_DANH} AND NOT ${CO_KET_QUA_THI_SQL('cy')}))) END AS du_kq,

@@ -10054,6 +10054,8 @@ await runSoNghiaVuTests({ check, assert, assertThrows, conn, P, TODAY, addDays }
 // ==================================================================== LOP-TRONG (chủ SP 07/11: lớp trống 7 ngày tự Kết thúc lớp + vào Lưu trữ)
 const { runPrLopTrongTests } = bocTep('prLopTrong', await import('./prLopTrong.tests.ts'));
 await runPrLopTrongTests({ check, assert, conn, P, TODAY, addDays } as any);
+const { runPrLopVongDoiTests } = bocTep('prLopVongDoi', await import('./prLopVongDoi.tests.ts'));
+await runPrLopVongDoiTests({ check, assert, assertThrows, conn, P, TODAY, addDays } as any);
 // ==================================================================== N229 (chủ SP 15/12 khuya: lớp tự vào Lưu trữ — FT 14 ngày / đủ KQ · lớp thường đủ Báo cáo PH + điểm)
 const { runPrN229Tests } = bocTep('prN229', await import('./prN229.tests.ts'));
 await runPrN229Tests({ check, assert, conn, P, TODAY, addDays } as any);
@@ -10357,6 +10359,8 @@ const { runPrN224Tests } = bocTep('prN224', await import('./prN224.tests.ts'));
 await runPrN224Tests({ check, assert, conn, P, TODAY, addDays } as any);
 const { runPrRaPr09Tests } = bocTep('prRaPr09', await import('./prRaPr09.tests.ts'));
 await runPrRaPr09Tests({ check, assert, conn, P, TODAY } as any);
+const { runPrRaPr11Tests } = bocTep('prRaPr11', await import('./prRaPr11.tests.ts'));
+await runPrRaPr11Tests({ check, assert, conn, P } as any);
 /* PR-06 (rà toàn web 16/12): sau thi thật — một nguồn hạn Bước tiếp · không ẩn 30 ngày (N237 ②) · ngày thi ≥ bắt đầu · câu 403 đúng vai. */
 const { runPrPr06SauThiTests } = bocTep('prPr06SauThi', await import('./prPr06SauThi.tests.ts'));
 await runPrPr06SauThiTests({ check, assert, conn, P, TODAY, addDays } as any);

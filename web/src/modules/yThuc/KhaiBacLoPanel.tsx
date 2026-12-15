@@ -106,7 +106,8 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
     try {
       /* N70: em gửi Head duyệt tốn nhiều câu hơn em áp ngay (thẻ + chuông Head) → lô nhỏ như Xác nhận xử lý để một lời gọi vừa giờ Netlify. */
       await guiTheoLo(ids, soGuiDuyet ? CO_LO['xu-ly'] : CO_LO['cap-bac'], (lo) => api.post<{ em: KqEm[] }>(`/classes/${classId}/y-thuc/lo/cap-bac`, {
-        em: lo.map((sid) => ({ studentId: sid, bac: daGui.get(sid), thang: thangCua(theoId.get(sid)!) })), ghiChu: ghiChu.trim() || undefined,
+        /* PR-11 (B4-11): `luc` = mốc khai đang thấy — người khác vừa khai em đó thì máy chủ trả 409 cho riêng em đó, không đè. */
+        em: lo.map((sid) => ({ studentId: sid, bac: daGui.get(sid), thang: thangCua(theoId.get(sid)!), luc: theoId.get(sid)!.capBac.luc })), ghiChu: ghiChu.trim() || undefined,
       }), (em) => {
         okMoi.push(...em.filter((x) => x.ok));
         setKq((m) => { const n = new Map(m); for (const x of em) n.set(x.studentId, x); return n; });
@@ -295,10 +296,13 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
                   )}
                 </span>
                 <span className={`ten-hv text-[14px] font-semibold ${khoa ? 'font-medium text-dim' : 'text-slate-100'}`}>{e.ten}</span>
-                <span role={loiDong ? 'alert' : undefined} title={chuHt}
-                  className={`truncate text-[13px] ${loiDong ? 'font-semibold text-bad' : vuaLuu ? 'font-semibold text-ok' : ha ? 'font-semibold text-soon' : doi ? 'font-semibold text-[color:var(--accent)]' : e.capBac.khai === null && !e.bacNhan ? 'text-faint' : 'text-dim'}`}>
+                <span className="flex min-w-0 items-center gap-2"><span role={loiDong ? 'alert' : undefined} title={chuHt}
+                  className={`min-w-0 truncate text-[13px] ${loiDong ? 'font-semibold text-bad' : vuaLuu ? 'font-semibold text-ok' : ha ? 'font-semibold text-soon' : doi ? 'font-semibold text-[color:var(--accent)]' : e.capBac.khai === null && !e.bacNhan ? 'text-faint' : 'text-dim'}`}>
                   {loiDong ? `⚠ ${chuHt}` : chuHt}
                 </span>
+                {/* PR-11: em người khác vừa khai — tải bảng mới (bậc đang chọn giữ, lưu lại là đè có chủ ý). */}
+                {k && !k.ok && k.ma === 409 && <button type="button" className="link min-h-[44px] shrink-0 appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0"
+                  onClick={() => { boKq([e.studentId]); reload(); }}>{t('Tải lại')}</button>}</span>
                 <span className="col-span-3 min-w-0 [@container(min-width:720px)]:col-span-1">
                   {khoa ? (
                     <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-faint" title={lyDoKhoa(e)}>
