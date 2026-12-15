@@ -205,7 +205,8 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
   const bConLai = b.an.length === 1 ? { hien: [...b.hien, ...b.an], an: [] as typeof b.an } : b;
   const nhom = nhomGiaoVienBoMon(data.skills.map((x) => x.skill), data.skillTeachers, data.programme?.code ?? null);
   /* HSL-GON (M1, M4): viên chương trình · HV · tuần chữ 500 mờ (không số đậm trong viên); "khai giảng" không thành viên — rê chuột viên tuần (`title`). */
-  const khaiGiang = data.startDate ? t('khai giảng {ngay}', { ngay: ngay(data.startDate) }) : undefined;
+  /* PR-02 (K4-15): lớp đã kết thúc — mốc khai giảng bằng mã tuần (CLAUDE.md: thời gian ưu tiên mã tuần), như dải "Lớp đã kết thúc W…". */
+  const khaiGiang = data.startDate ? t('khai giảng {ngay}', { ngay: data.status === 'finished' ? tuanLich(data.startDate, homNay) : ngay(data.startDate) }) : undefined;
   const meta: ReactNode[] = [
     dich(data.programme?.name ?? data.kind),
     <><span className="tabular-nums">{s?.studentCount ?? 0}</span> HV</>,
@@ -266,7 +267,7 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
             </span>
           </span>
           <div className="ml-auto flex items-center gap-2 max-sm:order-3 max-sm:ml-0 max-sm:w-full max-sm:[&>button:not([aria-haspopup])]:flex-1">
-            {data.viewer.canEnterScores && <button type="button" className={NUT_DAU_HO_SO} onClick={() => moLuoiDiemLop(data.id)}>{t('Nhập điểm')}</button>}
+            {data.viewer.canEnterScores && data.status !== 'finished' && <button type="button" className={NUT_DAU_HO_SO} onClick={() => moLuoiDiemLop(data.id)}>{t('Nhập điểm')}</button>}
             {/* GD-6 (mockup ② K1, R2.2): "+ Task" (Case · Vi phạm / Nhắc nhở · Tình hình học tập) thay "+ Case" — mục theo quyền, chọn em trong lớp
                 từ `/roster` đã nạp ([XM-7], không request). Lớp đã kết thúc: không nút ([XM-9]). */}
             {loaiTask.length > 0 && data.status !== 'finished' && <>
