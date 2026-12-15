@@ -178,8 +178,8 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
     themTheoDoi: (_g, ids) => patch({ theoDoiIds: [...new Set([...data.theoDoi.map((x: any) => x.id), ...ids])] }),
     boTheoDoi: (_g, id) => patch({ theoDoiIds: data.theoDoi.map((x: any) => x.id).filter((x: number) => x !== id) }),
     /* KHAN (N84): đường chung `/giao-viec/van_hanh/:id/khan` trả chi tiết việc → vẽ ngay. */
-    hoanThanh: (_g, xongViec) => ghi(async () => {
-      await api.post(`/mgmt-tasks/${data.id}/update`, { progress: xongViec ? 'done' : 'doing' });
+    hoanThanh: (_g, xongViec, nhanh) => ghi(async () => {
+      await api.post(`/mgmt-tasks/${data.id}/update`, { progress: xongViec ? 'done' : 'doing', ...(nhanh && { nhanh }) });
       const moi = await api.get<any>(`/mgmt-tasks/${data.id}`);
       setBan(moi); invalidate('/mgmt-tasks'); invalidate('/my-work');   // PR-03: `onDone` đi qua `onDaDoi` của khối (daDoi(…, true)), không gọi hai lần
       return khoiCua(moi);
