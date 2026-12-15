@@ -10,7 +10,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ChuDich } from '../../ui/ChuDich.tsx';
 import { DsEmBanGiao, TuDienEm, useHangLuu, useXepThieuDau } from './banGiaoChung.tsx';
 import { dongSauKhiLuu, type HangLuu } from '../../lib/luuChac.ts';
-import { CHU_CHUYEN_LOP, NHAN_XET_TOI_THIEU, chuDiem, dauDiem, mucDiem, luuRoiTiep, ngay, nhanDocDiem, quyCheBanGiao, tuanLich, gopCase, viecDoNgoaiLe, type DiemHv, type PhieuBanGiaoDto, type PhieuEm } from '@shared/domain/index.ts';
+import { BUOC_CL, tenBuocTuyen, CHU_CHUYEN_LOP, NHAN_XET_TOI_THIEU, chuDiem, dauDiem, mucDiem, luuRoiTiep, ngay, nhanDocDiem, quyCheBanGiao, tuanLich, gopCase, viecDoNgoaiLe, type DiemHv, type PhieuBanGiaoDto, type PhieuEm } from '@shared/domain/index.ts';
 import { lopKq } from '../../ui/BieuTuong.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
@@ -265,12 +265,13 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
   const monCungGv = em ? em.mon.filter((m) => m.cungGv && !m.noiDung) : [];
 
   return (
-    <KhungPanel hd="ban-giao" quayLai={quayLai} rong="vua" loai={ghi ? t('Việc · Bàn giao') : t('Bàn giao · đọc')} tieuDe={`${t('Bàn giao')} · ${nbsp(dto.lop.code)}${lopDich ? ` → ${nbsp(lopDich)}` : ''}`} onDong={onClose}
+    <KhungPanel hd="ban-giao" quayLai={quayLai} rong="vua" loai={ghi ? t('Việc · Bàn giao') : t('Bàn giao · đọc')} tieuDe={`${dich(tenBuocTuyen(BUOC_CL.gvcn))} · ${t('{n} HV', { n: dto.tong })}`} onDong={onClose}
       quyChe={ghi && em && !em.xacNhan ? quyCheBanGiao(true, dto.hanGvcn, homNay) : null}
       /* CV-5b (mockup v30 d17): dòng phụ "GVCN · a/b HV đã xác nhận"; Phụ trách · Theo dõi · Hạn ở khối đầu của khung việc chung (Công việc, LPB-3) — không lặp ở đây. */
       /* N126 ⑩ (d17): dòng phụ CHỈ "GVCN · a/b HV đã xác nhận" — hạn ở khối đầu (không lặp tên HV + hạn). */
       /* VH3 (d17 · d18): dòng phụ qua `dau.dong2` — cùng cỡ + thẳng mép tiêu đề như mọi panel việc (ngCanh 12 px lệch trái). */
-      dau={{ dong2: chiDoc ? [] : [<span key="xn" className="tabular-nums">{t('GVCN')} · <b className="font-semibold text-slate-200">{t('{a}/{b} HV đã xác nhận', { a: dto.daXacNhan, b: dto.tong })}</b></span>] }}
+      /* PR-28 RC08 (một khái niệm một tên): tiêu đề = tên bước "GVCN bàn giao" trong Tuyến + số HV; lớp cũ → mới xuống dòng phụ (mockup v41 A2). */
+      dau={{ dong2: [<span key="lop">{t('Chuyển lớp')} · {nbsp(dto.lop.code)}{lopDich ? ` → ${nbsp(lopDich)}` : ''}</span>, ...(chiDoc ? [] : [<span key="xn" className="tabular-nums">{t('GVCN')} · <b className="font-semibold text-slate-200">{t('{a}/{b} HV đã xác nhận', { a: dto.daXacNhan, b: dto.tong })}</b></span>])] }}
       chan={{
         daSua: daSuaNx,
         /* d17: chân không "Đóng" (✕ ở đầu panel); chỉ "Huỷ thay đổi" khi đang sửa phiếu đã xác nhận. */
@@ -314,7 +315,7 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
             )}
 
             <section aria-label={t('Thông tin bàn giao của GVBM')}>
-              <p className="cs-nhan !mt-0">{t('Môn cần bàn giao')}</p>
+              <p className="cs-nhan !mt-0">{t('Phần môn (GVBM ghi)')}</p>
               {/* d17: lưới hai cột — ô môn (đủ rộng cho "L + R + G+V + P" một dòng) | câu; hàng thẳng nhau. */}
               <ul className="bg-mon bg-mon-luoi m-0 list-none p-0">
                 {monCungGv.length > 0 && (
@@ -331,7 +332,8 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
                   const cho = `${m.gvbm.length ? t('{ten} chưa ghi', { ten: m.gvbm.join(', ') }) : t('Chưa ghi')}${em.xacNhan ? '' : ` · ${ngay(em.hanGvbm, homNay)}`}`;
                   return (
                     <li key={m.ma} className="bg-mon-hang">
-                      <abbr title={m.ten} className="no-underline">{m.ngan}</abbr>
+                      {/* PR-28 [XM④] (mockup v41 A2): ô môn — đã ghi = ✓ viền liền · chưa ghi = viền nét đứt; chữ "chưa ghi · ngày" cạnh ô vẫn nói trạng thái (không chỉ hình). */}
+                      <span className={`bg-mon-o ${m.noiDung && !m.lamLai ? 'xong' : 'cho'}`}>{m.noiDung && !m.lamLai && <svg aria-hidden viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>}<abbr title={m.ten} className="no-underline">{m.ngan}</abbr></span>
                       <div className="min-w-0">
                         {viet ? (
                           <textarea id={`o-mon-${kk}`} rows={1} className="field block w-full resize-none overflow-hidden leading-normal sm:text-[14px]" maxLength={500} autoComplete="off"
@@ -571,8 +573,9 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
   return (
     <KhungPanel hd="ban-giao" quayLai={quayLai} rong={hai ? 'vua' : 'rong'} loai={t('Việc · Bàn giao')} onDong={dong}
       quyChe={conThieu.length ? quyCheBanGiao(false, han, homNay) : null}
-      tieuDe={`${t('Bàn giao môn')} · ${dto.lop.code}${dsDichMon.length === 1 ? ` → ${dsDichMon[0]}` : ''}`}
-      dau={{ dong2: [<span key="mon" className="tabular-nums">{mDs.map((x) => x.ngan).join(' · ')}{canEm.length > 0 && <> · <b className="font-semibold text-slate-200">{t('{a}/{b} HV đã ghi', { a: daCoDu, b: canEm.length })}</b></>}</span>] }}
+      /* PR-28 RC08: tên bước "GVBM bàn giao môn R" trong Tuyến (`tenBuocTuyen`) + số HV cần ghi; lớp cũ → mới xuống dòng phụ (mockup v41 A3). */
+      tieuDe={`${dich(tenBuocTuyen(BUOC_CL.mon(mDs.map((x) => x.ngan).join(' + ')), 'GVBM', true))} · ${t('{n} HV', { n: canEm.length })}`}
+      dau={{ dong2: [<span key="mon" className="tabular-nums">{t('Chuyển lớp')} · {dto.lop.code}{dsDichMon.length === 1 ? ` → ${dsDichMon[0]}` : ''}{canEm.length > 0 && <> · <b className="font-semibold text-slate-200">{t('{a}/{b} HV đã ghi', { a: daCoDu, b: canEm.length })}</b></>}</span>] }}
       /* d18: dòng phụ không lặp hạn (hạn ở khối đầu); chân không "Đóng" — ✕ đóng (chờ ô đang lưu như cũ). */
       chan={{
         daSua,

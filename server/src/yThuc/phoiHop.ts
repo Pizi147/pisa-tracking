@@ -151,10 +151,11 @@ export function syncSosCoordination(attempt: { id: number; student_id: number; a
     } else if (row.status === 'removed' && COORDINATION_SYNC_REVIVE_REASONS.includes(row.remove_reason_code)) {
       conn
         .prepare(
+          /* A3 (03-nang-cap #3): hồi việc — hạn = max(hạn gốc, hôm nay + n) qua mốc hạn `created_at` (không đỏ ngay khi bước trước trễ). */
           `UPDATE sos_coordination_actions SET status = 'pending', remove_reason_code = NULL, remove_reason_text = NULL,
-                  removed_by = NULL, removed_at = NULL, updated_at = ? WHERE id = ?`,
+                  removed_by = NULL, removed_at = NULL, updated_at = ?, created_at = MAX(created_at, ?) WHERE id = ?`,
         )
-        .run(now, row.id);
+        .run(now, nowNghiepVu(), row.id);
       revived += 1;
       if (laMeetingCx(kind)) meetingMoi.push(row.id);
     }
@@ -613,8 +614,8 @@ export function dongBoPhoiHopTheoKetQuaMeeting(actionId: number, suKien: 'xong' 
     db().prepare(`UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = 'system_huy_hop', remove_reason_text = ?, removed_by = ?, removed_at = ?, updated_at = ?
         WHERE id = ? AND status = 'pending'`).run(o.ketQua ?? null, o.boi, luc, luc, actionId);
   } else if (suKien === 'khoi_phuc' && r.status === 'removed' && r.remove_reason_code === 'system_huy_hop') {
-    db().prepare(`UPDATE sos_coordination_actions SET status = 'pending', remove_reason_code = NULL, remove_reason_text = NULL, removed_by = NULL, removed_at = NULL, updated_at = ?
-        WHERE id = ? AND status = 'removed'`).run(luc, actionId);
+    db().prepare(`UPDATE sos_coordination_actions SET status = 'pending', remove_reason_code = NULL, remove_reason_text = NULL, removed_by = NULL, removed_at = NULL, updated_at = ?,
+        created_at = MAX(created_at, ?) WHERE id = ? AND status = 'removed'`).run(luc, nowNghiepVu(), actionId);   // A3: khôi phục — hạn không lùi về mốc cũ
   }
 }
 
