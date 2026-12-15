@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { useToast } from '../../ui/Toast.tsx';
@@ -153,11 +153,13 @@ export function QuickReport({
     if (chon.some((k) => !topics.includes(k))) setChon(chon.filter((k) => topics.includes(k)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [topicsKey]);
+  /* PR-30: kỹ năng hộp TỰ chọn sẵn (hai effect dưới) không tính là "đã sửa" — mở "+ Case" từ thẻ kỹ năng rồi ✕ ngay thì đóng luôn, không hỏi "Bỏ chữ đang gõ?". */
+  const chonSan = useRef('');
   /* CV-LOI (X-74): mở từ "+ Case cho {kỹ năng}" → chọn sẵn kỹ năng đó khi danh sách tải xong (chỉ khi chưa chọn gì, kỹ năng có trong chương trình). */
   useEffect(() => {
     if (!open || !kyNangDau || chon.length) return;
     const k = topics.find((x) => x === kyNangDau || categoryOf(x) === kyNangDau);
-    if (k && !khongGhiBu(k)) chonChip(k);
+    if (k && !khongGhiBu(k)) { chonChip(k); chonSan.current = k; }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, kyNangDau, topicsKey]);
 
@@ -165,7 +167,7 @@ export function QuickReport({
   const duocGhi = chuDe.data?.ghiBuDuoc;
   useEffect(() => {
     if (!open || kyNangDau || chon.length || duocGhi?.length !== 1 || !topics.includes(duocGhi[0])) return;
-    chonChip(duocGhi[0]);
+    chonChip(duocGhi[0]); chonSan.current = duocGhi[0];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, kyNangDau, topicsKey, duocGhi?.join('|')]);
 
@@ -195,7 +197,7 @@ export function QuickReport({
   };
 
   const reset = () => {
-    setChon([]); setThe({}); setLoiThe({}); setUrgency(MUC_DO_MAC_DINH);
+    chonSan.current = ''; setChon([]); setThe({}); setLoiThe({}); setUrgency(MUC_DO_MAC_DINH);
     setDetectedAt(''); lf.datLai(); setMoSua([0]);
     setMode('now'); setBfFrom(''); setBfTo('');
     setBfActions([{ description: '', nguoi: { kieu: 'toi' }, fromDate: '', toDate: '', ketQua: '' }]);
@@ -501,7 +503,7 @@ export function QuickReport({
   const tenChon = (students ?? []).find((st) => st.id === studentId)?.name ?? studentName;
   const nhanTuan = (iso: string) => (iso ? tuanLich(iso, homNay) : '');
   /* Luật S3 (I1): đã gõ / chọn ô nào → nút trái "Huỷ thay đổi". Chọn học viên (trang lớp) không tính là sửa. */
-  const daSua = !!(chon.length || Object.values(the).some((v) => v.title.trim() || v.summary.trim() || v.primaryCode || v.ghiRo.trim()) || detectedAt || urgency !== MUC_DO_MAC_DINH || tep.length
+  const daSua = !!((chon.length && chon.join('|') !== chonSan.current) || Object.values(the).some((v) => v.title.trim() || v.summary.trim() || v.primaryCode || v.ghiRo.trim()) || detectedAt || urgency !== MUC_DO_MAC_DINH || tep.length
     || bfFrom || bfTo || bfOutcome || bfNote.trim() || bfActions.some((a) => a.description.trim()));
 
   /* ─────────────── bước "Đã lưu" (chỉ khi có tệp lỗi — PR-LUI-a2): tệp lỗi + `Thử lại`, tệp đã tải ở Bằng chứng; chân chỉ còn "Xong". */

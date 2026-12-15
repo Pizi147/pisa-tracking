@@ -8,10 +8,14 @@ export type CaseTomTat = {
   ketQua: string | null; ketQuaNgay: string | null; nhom: NhomXuLy; trangThai: string;
   viecTiep: { chu: string; han: string | null; loaiHan: DeadlineKind | null; quaHan: boolean; nguoi: string | null } | null;
   attemptId: number | null; attemptNo: number | null; done: boolean;
+  /** PR-30: kỹ năng gốc (`caseKn`) · người giữ Case · ngày mở · mã kết quả PA (`OUTCOME_TONE`). */
+  category: string | null; ownerName: string | null; moNgay: string | null; ketQuaMa: string | null;
 };
 export type DongSos = {
   attemptId: number; studentId: number; ten: string; ma: string; classId: number; classCode: string; branchName: string | null; ft: boolean;
   luot: string; tuan: string; sosLevel: number; kyNang: string[]; cases: CaseTomTat[]; tvv: string | null; lienHe: LienHe;
+  /** PR-30: lớp thường — mã chương trình + bộ môn (thẻ môn vùng mở rộng). FT: null. */
+  ct: string | null; mon: readonly string[] | null;
 };
 /** SL2: Đang SOS = SOS hiện tại — một em một dòng (lượt = đợt mới nhất hợp lệ), không lọc tuần. */
 export type TrangSos = { rows: DongSos[] };

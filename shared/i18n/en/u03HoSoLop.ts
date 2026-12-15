@@ -19,4 +19,8 @@ export const EN_U03_HO_SO_LOP = {
   'Bảng vẫn dùng được.': 'The table still works.',
   'Lưu · kỹ năng tiếp ›': 'Save · next skill ›',
   'Điểm MT{n}': 'MT{n} score',
+  /* PR-30: Đang SOS mở rộng một em. */
+  'Chưa tải được điểm': 'Could not load scores',
+  'Đang tải điểm': 'Loading scores',
+  'Tiếp': 'Next',
 } satisfies Record<string, Dich>;

@@ -16,6 +16,7 @@ import { skillShort } from '../../lib/format.ts';
 import { nhapDiemCua, useThaoTacDongHocVien, type QuyenDong } from '../classes/thaoTacDongHocVien.tsx';
 import { ChipLichThi, kqOverall } from './GocLichThi.tsx';
 import { type DongSos } from './BangSos.tsx';
+import { TenEm as TenMoRong, bamHang } from '../classes/TenEm.tsx';
 import { NutChipViec, chipViecEm } from '../congViec/LopCuaToi.tsx';
 import { OPhuHuynh } from './HocVienTheoVai.tsx';
 import { NhanSauThi } from './HopGiaHan.tsx';
@@ -25,6 +26,9 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 import { fmtBand } from '../../lib/format.ts';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
 const XacNhanXuLyPanel = lazyHop(() => import('../yThuc/XacNhanXuLyPanel.tsx').then((x) => x.XacNhanXuLyPanel));
+/* PR-30: vùng mở rộng em SOS — mảnh riêng (kéo theo phần dùng chung của hồ sơ lớp), nạp ngầm khi mạng yên như hộp. */
+const MoRongSos = lazyHop(() => import('./MoRongSos.tsx').then((x) => x.MoRongSos), () => false);
+const QuickReport = lazyHop(() => import('../cases/QuickReport.tsx').then((x) => x.QuickReport));
 
 /** Một em của danh sách gọn (`GET /hoc-vien-lop` → `hocVien`, SV-SO3 `hang` + UI-HV-LOP `tvv` / `lich`). */
 export type HvGon = {
@@ -458,17 +462,23 @@ const COT_SOS: CotBang[] = [
 ];
 
 /**
- * CHẾ ĐỘ ĐANG SOS (khu d — làm lại theo dõi SOS): Học viên · Mức · kỹ năng · Từ (tuần của lượt SOS) · Overall / kỳ vọng · Case · PA (bấm = panel một em, như nút "Mở" cũ) · Việc cần làm (GD-13a: việc CỦA TÔI, như Tất cả).
+ * CHẾ ĐỘ ĐANG SOS (khu d — làm lại theo dõi SOS): Học viên · Mức · kỹ năng · Từ (tuần của lượt SOS) · Overall / kỳ vọng · Case · PA · Việc cần làm (GD-13a: việc CỦA TÔI, như Tất cả).
+ * PR-30 (mockup `mockup-sos-mo-rong-em-2026-12-17.html`): tên = link hồ sơ · nút ▾ · bấm chỗ trống của hàng · ô "n Case · n PA" = MỞ RỘNG em ngay dưới hàng
+ * (`MoRongSos`, một em một lúc; 375 cuối thẻ). Ghi vẫn qua panel: "Xem chi tiết" → panel một em, Case đang chọn mở sẵn (`onMo`).
  */
-export function BangSosGon({ rows, hang, nguCanh, onMo, viec, tvv, onMoViec }: {
-  rows: DongSos[]; hang: Map<number, HangHv | undefined>; nguCanh: NguCanhDs; onMo: (r: DongSos) => void; viec: Map<number, ViecEm[]>; tvv?: boolean; onMoViec: MoViec;
+export function BangSosGon({ rows, hang, nguCanh, onMo, viec, tvv, onMoViec, lop, onDoi }: {
+  rows: DongSos[]; hang: Map<number, HangHv | undefined>; nguCanh: NguCanhDs; onMo: (r: DongSos, caseId: number | null) => void; viec: Map<number, ViecEm[]>; tvv?: boolean; onMoViec: MoViec;
+  /** Quyền của người xem theo lớp của em (`coTheBaoCase` → "+ Case" trong vùng mở rộng). */ lop: ReadonlyMap<number, LopGon>; onDoi: () => void;
 }) {
   const { homNay } = useNgayNghiepVu();
+  const [mo, setMo] = useState<number | null>(null);
+  const [baoCase, setBaoCase] = useState<{ r: DongSos; kn: string | null } | null>(null);
+  const doiMo = (r: DongSos) => setMo((m) => (m === r.attemptId ? null : r.attemptId));
   const o = (r: DongSos, c: CotBang) => {
     switch (c.key) {
       case 'ten': return (
         <span className="block min-w-0">
-          <Link className="ten-hv ten-ho-so khong-mui block" to={`/hoc-vien/${r.studentId}`} state={{ ds: nguCanh }}>{r.ten}</Link>
+          <TenMoRong s={{ id: r.studentId, fullName: r.ten }} mo={mo === r.attemptId} onMo={() => doiMo(r)} ds={nguCanh} />
           <span className="block text-xs font-normal text-slate-400">{r.classCode}</span>
         </span>);
       case 'muc': return <ChipSos muc={r.sosLevel} kyNang={r.kyNang.map((k) => skillShort(k))} dot={r.luot} ten={r.ten} thuong={!r.ft} />;
@@ -486,13 +496,36 @@ export function BangSosGon({ rows, hang, nguCanh, onMo, viec, tvv, onMoViec }: {
         const tt = trangThaiCase(r);
         return (
           <span className="flex flex-wrap items-center gap-1.5">
-            <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 tabular-nums sm:min-h-0" onClick={() => onMo(r)}
-              aria-label={t('Mở Case của {ten}', { ten: r.ten })}>{t('{c} Case · {p} PA', { c: r.cases.length, p: r.cases.reduce((s, x) => s + x.pa.length, 0) })}</button>
+            <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 tabular-nums sm:min-h-0" onClick={() => doiMo(r)}
+              aria-expanded={mo === r.attemptId} aria-controls={`mo-${r.studentId}`} aria-label={t('Case của {ten}', { ten: r.ten })}>{t('{c} Case · {p} PA', { c: r.cases.length, p: r.cases.reduce((s, x) => s + x.pa.length, 0) })}</button>
             <Nhan tone={tt.tone}>{tt.chu}</Nhan>
           </span>);
       }
       default: return <OViecCan v={viec.get(r.studentId)} tvv={tvv} onMo={onMoViec} />;
     }
   };
-  return <Bang ten={t('Đang SOS')} cot={COT_SOS} hang={rows} khoa={(r) => r.attemptId} oCua={o} khung={false} deu dinh />;
+  const moRong = (r: DongSos) => (
+    <MoRongSos r={r} viec={viec.get(r.studentId)} ds={nguCanh} coTheBaoCase={!!lop.get(r.classId)?.viewer.coTheBaoCase}
+      onChiTiet={(caseId) => onMo(r, caseId)} onThemCase={(kn) => setBaoCase({ r, kn })} />
+  );
+  /* Bảng: hàng tự vẽ để có hàng mở ngay dưới (`tr.mo-em`, như hồ sơ lớp); 375: vùng mở cuối thẻ (`sauThe`) — bấm trong vùng mở không đóng thẻ. */
+  const hangCua = (r: DongSos) => (
+    <Fragment key={r.attemptId}>
+      <tr className={`cursor-pointer ${mo === r.attemptId ? 'dang-mo' : ''}`} onClick={bamHang(() => doiMo(r))}>
+        {COT_SOS.map((c) => <OBang key={c.key} c={c}>{o(r, c)}</OBang>)}
+      </tr>
+      {mo === r.attemptId && (
+        <tr id={`mo-${r.studentId}`} className="mo-em">
+          <td colSpan={COT_SOS.length} className="!h-auto !px-4 !pb-3.5 !pt-0 [background:var(--surface-2)]">{moRong(r)}</td>
+        </tr>
+      )}
+    </Fragment>
+  );
+  return <>
+    <Bang ten={t('Đang SOS')} cot={COT_SOS} hang={rows} khoa={(r) => r.attemptId} oCua={o} khung={false} deu dinh hangRieng={hangCua}
+      onHang={doiMo} dangMo={(r) => mo === r.attemptId}
+      sauThe={(r) => mo === r.attemptId && <div id={`mo-${r.studentId}`} className="-mx-3 -mb-2.5 mt-2 px-3 pb-3 [background:var(--surface-2)]" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>{moRong(r)}</div>} />
+    {baoCase && <QuickReport open onClose={() => setBaoCase(null)} studentId={baoCase.r.studentId} studentName={baoCase.r.ten} lop={baoCase.r.classCode}
+      kyNangDau={baoCase.kn} onDone={() => { setBaoCase(null); onDoi(); }} />}
+  </>;
 }
