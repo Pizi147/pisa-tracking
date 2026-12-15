@@ -135,13 +135,12 @@ export async function runPrLmMayChu(t: YThucTestKit) {
 
   /* LUAT-NX-MT (chủ SP 22/10, `10` mục 7.3) thay PR-MTGON (luật 1): dời vượt MT sau KHÔNG chặn — lưu được, MT sau giữ lịch, ô Kế hoạch Test nhắc
    * `sauMt` (chi tiết ở prLuatNxMt.tests.ts). Một phép đại diện ở đây. */
-  check('PR-LM (2.1) → LUAT-NX-MT · dời cả 4 kỹ năng MT1 sang T+5 (vượt MT2 ở T+4) → kiểm trước "doi", lưu được, MT2 giữ lịch', () => {
+  check('PR-LM (2.1) → N239 · dời cả 4 kỹ năng MT1 sang T+5 (vượt MT2 ở T+4, chốt tay) → 400 "MT1 phải trước MT2", không ghi; MT2 giữ lịch', () => {
     const a = emMoi();
-    const k = keHoach.kiemDot(QL, { attemptId: a.m1, kyNang: bonKyNang(5) });
-    assert(k.bai.every((b: any) => b.ghiChu === 'doi'), JSON.stringify(k));
-    const t2 = tuanCua(a.m2);
-    keHoach.luuDot(QL, { attemptId: a.m1, kyNang: bonKyNang(5) });
-    assert(tuanCua(a.m1).split(',').every((x) => x === t.addDays(tuanNay, 35)) && tuanCua(a.m2) === t2, `${tuanCua(a.m1)} | ${tuanCua(a.m2)}`);
+    const t1 = tuanCua(a.m1), t2 = tuanCua(a.m2);
+    const e = loiCua(() => keHoach.luuDot(QL, { attemptId: a.m1, kyNang: bonKyNang(5) }));
+    assert(e.status === 400 && /^MT1 phải trước MT2/.test(e.message), `${e.status} ${e.message}`);
+    assert(tuanCua(a.m1) === t1 && tuanCua(a.m2) === t2, `${tuanCua(a.m1)} | ${tuanCua(a.m2)}`);
   });
 
   check('PR-LM (2.7) → LUAT-NX-MT · D2: dời MT2 về trước MT1 không còn 400', () => {

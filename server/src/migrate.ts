@@ -183,6 +183,7 @@ import { migratePrN206 } from './migrate/prN206.ts';
 import { migratePrN226 } from './migrate/prN226.ts';
 import { migratePrN224 } from './migrate/prN224.ts';
 import { migratePrN235 } from './migrate/prN235.ts';
+import { migratePrN239 } from './migrate/prN239.ts';
 import { migratePrGiamDoc0611h } from './migrate/prGiamDoc0611h.ts';
 import { migratePrNgayXong0711 } from './migrate/prNgayXong0711.ts';
 import { migratePrNghiaVu } from './migrate/prNghiaVu.ts';
@@ -745,6 +746,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrN224(conn, applied));
   /* N235 (chủ SP 16/12): chuông — users.chuong_xem_luc + notifications.danh_dau (chạy lặp: đã có cột → không ghi). */
   buoc(() => migratePrN235(conn, applied));
+  /* N239 (chủ SP 17/12, PR-29): Số lượng MT của lộ trình — cột learning_cycles.so_mt (chạy lặp: đã có cột → không ghi). */
+  buoc(() => migratePrN239(conn, applied));
   /* N240 (chủ SP 17/12, PR-28): viec_nhan_tin_dong.lop_dich_id — một việc Nhận thông tin cho các lớp đích cùng BPXL của một lô (chạy lặp: đã có cột → không ghi). */
   buoc(() => migratePrN240(conn, applied));
   /* PR-TB3 B2: một lần — tin chưa đọc tạo trước lúc lên bản quá 7 ngày → đã đọc (số chuông = tin chưa đọc; khoá demo_config `tb3_tin_cu`). Cuối danh sách: sau mọi migrate có thể sinh tin. */

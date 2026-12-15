@@ -363,6 +363,7 @@ export async function runPrMtaTests(t: YThucTestKit) {
   check('R2-C10 · khôi phục KQ khi kỹ năng đã huỷ phần thi: HỎI (409 canXacNhan) rồi mở lại kỹ năng cùng giao dịch, điểm về; không còn "chặn không nói bước tiếp"', () => {
     const a = emCoDiemMt2();
     huyCu(a);
+    keHoach.luuDot(QL, { attemptId: a.m1, kyNang: bonKyNang(1) });   // N239: MT1 về trước MT2 rồi mới khôi phục (MT2 có điểm không lùi theo)
     conn.prepare(`UPDATE attempt_skills SET sit_status = 'cancelled', huy_vang = 1 WHERE attempt_id = ? AND skill = 'listening'`).run(a.m2);
     const e = loiCua(() => ketQuaHuy.khoiPhucKetQua(QL, a.m2));
     assert(e.status === 409 && e.details?.canXacNhan === true && /đã huỷ — mở lại/.test(e.message), `phải hỏi: ${e.status} ${e.message}`);
@@ -381,11 +382,14 @@ export async function runPrMtaTests(t: YThucTestKit) {
     assert(w?.c1 === 6 && w.band === 6 && w.comment === 'Ý rõ' && w.nhap_dau_ngay === t.addDays(TODAY, -3), JSON.stringify(w));
   });
 
-  check('MTa T2 (R3, R4) → LUAT-NX-MT · MT1 vẫn sau tuần cũ của MT2 → khôi phục được (không chặn thứ tự MT); GVCN → 403', () => {
+  check('MTa T2 (R3, R4) → N239 · MT1 vẫn sau tuần cũ của MT2 → khôi phục CHẶN, nói bước tiếp (dời MT1 trước); dời MT1 về rồi khôi phục được; GVCN → 403', () => {
     const a = emCoDiemMt2();
     huyCu(a);
     assert(loiCua(() => ketQuaHuy.khoiPhucKetQua(P.coreTeacher, a.m2)).status === 403, 'R4');
     assert(soDiem(a.m2) === 0, 'GVCN bị chặn mà DB đổi');
+    const e = loiCua(() => ketQuaHuy.khoiPhucKetQua(QL, a.m2));
+    assert(e.status === 400 && /^MT2 phải sau MT1 \(W\d [A-Z]{3}\)\. Dời MT1 trước/.test(e.message) && soDiem(a.m2) === 0, `N239: ${e.status} ${e.message}`);
+    keHoach.luuDot(QL, { attemptId: a.m1, kyNang: bonKyNang(1) });
     ketQuaHuy.khoiPhucKetQua(QL, a.m2);
     assert(soDiem(a.m2) > 0, 'R3: khôi phục phải trả điểm');
   });
@@ -658,7 +662,7 @@ export async function runPrMtaTests(t: YThucTestKit) {
   });
 
   check('MTa T19 (F8, F9) → RKC · kỹ năng chưa xếp tuần → hỏi "xếp vào tuần này"; "-" lớp thường trước tuần thi → hỏi; xoá điểm giữ luật cũ', () => {
-    const a = emMoi([-2, 4, 8]);   // rà chặn cứng ⑤ (N130): MT1 không ở tuần này — tự xếp MT3 vào tuần đã có MT1 nay bị chặn (keHoachTest "Rà chặn cứng ⑤")
+    const a = emMoi([-2, -1, 8]);   // N239: MT2 trước tuần này (MT3 tự xếp tuần này phải sau MT2) · rà chặn cứng ⑤ (N130): MT1 không ở tuần này — tự xếp MT3 vào tuần đã có MT1 nay bị chặn (keHoachTest "Rà chặn cứng ⑤")
     skillSch.boTuanLuot(QL, a.m3, {});
     /* NHAP-DIEM-a: chưa xếp tuần / "-" lớp thường trước tuần thi → tự xếp / dời về tuần này, không hỏi. */
     attemptsSvc.saveScore(P.admin, a.m3, 'listening', { rawScore: 30 });

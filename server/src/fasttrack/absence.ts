@@ -198,18 +198,19 @@ function xuLyVangMotKyNang(conn: any, actor: number | null, attempt: any, row: a
   let target = nextWeekOf(row.week_start);
   /* N130: tuần dời rơi vào tuần đã có lượt MT KHÁC của HV → dời tiếp sang tuần trống kế tiếp (tối đa 12 tuần). Rà #2573 ④: 12 tuần đều bận →
      KHÔNG lưu trùng: kỹ năng về "Chưa xếp lịch" (giữ số lần vắng) + việc QL "Xếp lại lịch" (Công việc, `mywork`). */
+  const veChuaXep = (lyDo: string, cau: string): MoveOutcome => {
+    conn.prepare(`UPDATE attempt_skills SET planned_period_id = NULL, plan_source_truoc_vang = COALESCE(plan_source_truoc_vang, plan_source), plan_source = 'manual',
+        sit_status = 'scheduled', sit_note = NULL, absent_from_no_show = 0, huy_vang = 0, absence_move_count = ?, updated_at = ? WHERE id = ?`).run(moveNo, nowIso(), row.id);
+    logSchedule(attempt.id, { action: 'skill_unscheduled', field: skill, oldValue: row.period_code, newValue: null, reason: `Vắng lần ${moveNo} — ${lyDo}, chờ Head xếp lại`, actor });
+    recomputeCompletionWeek(attempt.id, actor, 'vang');
+    return { skill, result: 'moved', toWeek: null, moveNo, canhBao: null, message: `${skillName(skill)}: vắng lần ${moveNo} — ${cau}, chờ Head xếp lại.` };
+  };
   if (laLuotMt(attempt.kind)) {
     let i = 0;
     for (; i < 12 && mtKhacCungTuan(attempt.cycle_id, attempt.id, target.week_start).length; i += 1) target = nextWeekOf(target.week_start);
-    if (i === 12) {
-      conn.prepare(`UPDATE attempt_skills SET planned_period_id = NULL, plan_source_truoc_vang = COALESCE(plan_source_truoc_vang, plan_source), plan_source = 'manual',
-          sit_status = 'scheduled', sit_note = NULL, absent_from_no_show = 0, huy_vang = 0, absence_move_count = ?, updated_at = ? WHERE id = ?`).run(moveNo, nowIso(), row.id);
-      logSchedule(attempt.id, { action: 'skill_unscheduled', field: skill, oldValue: row.period_code, newValue: null, reason: `Vắng lần ${moveNo} — 12 tuần kế đều đã có lượt MT khác, chờ Head xếp lại`, actor });
-      recomputeCompletionWeek(attempt.id, actor, 'vang');
-      return { skill, result: 'moved', toWeek: null, moveNo, canhBao: null,
-        message: `${skillName(skill)}: vắng lần ${moveNo} — không còn tuần trống (mỗi tuần một lượt MT), chờ Head xếp lại.` };
-    }
+    if (i === 12) return veChuaXep('12 tuần kế đều đã có lượt MT khác', 'không còn tuần trống (mỗi tuần một lượt MT)');
   }
+  /* N239 (PTA chốt 18/12): ô vắng LUÔN ghi — MT sau chưa điểm lùi theo, MT sau đã có điểm để lệch (chip), trong `giuThuTuMt` (nguồn 'vang'). */
   /* L4: vướng thứ tự đợt (MT0 trước MT1) hay trùng / sát lượt khác → VẪN dời; câu chặn / cảnh báo của dời tay thành cảnh báo. */
   const check = checkSkillWeekMove({ attemptId: attempt.id, skill, newWeekStart: target.week_start });
   const vuot = kiemVuot(attempt.id, tuanCuoiSauKhiDoi(ensureSkillRows(attempt.id), new Map([[skill, target.week_start]]))!, target.week_start).chan;
@@ -605,7 +606,7 @@ export function restoreCancelledSkill(p: Principal, attemptId: number, skill: st
       oldValue: row.period_code, newValue: period.code,
       reason: opts.reason ?? 'Head khôi phục và đặt tuần mới', actor: p.userId,
     });
-    const cw = recomputeCompletionWeek(attemptId, p.userId, 'vang');
+    const cw = recomputeCompletionWeek(attemptId, p.userId, 'vang', { xepTay: true });   // N239: tuần do Head chọn — chặn đảo thứ tự MT như xếp tay
     tinhLaiMtCu(attemptId, demoToday());
     refreshOutcome(p, attemptId);   // OV-1c: khôi phục phần thi có thể làm lượt hết chốt (Case đã có giữ nguyên)
     writeAudit({
