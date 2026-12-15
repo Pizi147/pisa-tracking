@@ -586,9 +586,11 @@ function AccountDialog({ account, branches, loiCn, onClose, onDone }: {
   const payloadRoles = () => payloadVai(grants);
   /* Chân panel: chưa đổi gì thì "Đóng", đã đổi thì "Huỷ thay đổi" — nói rõ bấm vào là bỏ những gì vừa sửa. */
   const [vaiGoc] = useState(() => khoaVai(grants));
+  /* K8-09: Tạo — mật khẩu sinh sẵn không tính là "đã đổi" (so với lúc mở), panel vừa mở ghi "Đóng". */
+  const [formGoc] = useState(form);
   const daDoi = editing
     ? khoaVai(grants) !== vaiGoc || quyenDoi || !!newPassword || kyNangDoi
-    : Object.values(form).some((v) => v.trim()) || (coGV && kyNang.size > 0);
+    : (Object.keys(form) as (keyof typeof form)[]).some((k) => form[k].trim() !== formGoc[k].trim()) || khoaVai(grants) !== vaiGoc || (coGV && kyNang.size > 0);
 
   /* Báo sớm dưới ô — máy chủ vẫn kiểm đủ (`checkEmail`, `checkPassword`, "Cấp ít nhất một vai trò"). */
   const lf = useLoiForm();

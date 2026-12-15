@@ -65,30 +65,28 @@ export function XoaTaiKhoanPanel({ userId, onClose, onDone }: { userId: number; 
                   .filter(Boolean).join(' · ')}
               </p>
             </Khoi>
-            <Khoi tieuDe={t('Cách xoá')}>
+            {/* K8-14: câu thường thay chữ kỹ thuật ("dấu vết", "→"); bỏ lưu ý tĩnh sao lưu (xoá mềm, Hoàn tác được). */}
+            <Khoi tieuDe={t('Khi xoá')}>
               {d.chan ? (
                 <p className="m-0 text-sm text-late">{d.chan}</p>
-              ) : d.soDauVet > 0 ? (
-                <>
-                  <p className="m-0 text-sm text-slate-200">
-                    {t('Có dấu vết ({n} dòng) → khoá, ẩn; lịch sử giữ tên (đã xoá)', { n: d.soDauVet })}
-                  </p>
-                  <table className="w-full text-sm" style={{ tableLayout: 'fixed' }}>
-                    <tbody>
-                      {d.chiTiet.slice(0, 4).map((c) => (
-                        <tr key={c.nhan} className="border-t first:border-t-0" style={{ borderColor: 'var(--line)' }}>
-                          <td className="py-1 pr-3 text-slate-300 first-letter:uppercase">{dich(c.nhan)}</td>
-                          <td className="w-20 py-1 text-center tabular-nums text-slate-100">{c.so}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </>
               ) : (
-                <p className="m-0 text-sm text-slate-200">{t('Chưa có dấu vết → khoá, ẩn; khôi phục ở Đã xoá')}</p>
+                <>
+                  <p className="m-0 text-sm text-slate-200">{t('Khoá đăng nhập, ẩn khỏi danh sách; lịch sử vẫn giữ tên. Khôi phục được ở Đã xoá.')}</p>
+                  {d.soDauVet > 0 && (
+                    <table className="w-full text-sm" style={{ tableLayout: 'fixed' }} aria-label={t('Đã có trong hệ thống')}>
+                      <tbody>
+                        {d.chiTiet.slice(0, 4).map((c) => (
+                          <tr key={c.nhan} className="border-t first:border-t-0" style={{ borderColor: 'var(--line)' }}>
+                            <td className="py-1 pr-3 text-slate-300 first-letter:uppercase">{dich(c.nhan)}</td>
+                            <td className="w-20 py-1 text-center tabular-nums text-slate-100">{c.so}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </>
               )}
               {d.canhBao.map((c) => <p key={c} className="m-0 text-xs text-soon">{c}</p>)}
-              {!d.chan && d.soDauVet > 0 && <p className="m-0 text-xs text-slate-400">{t('Nên sao lưu dữ liệu trước lần xoá đầu.')}</p>}
             </Khoi>
           </>
         )}

@@ -78,7 +78,7 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
     if (c.key === 'loai') return <span className="text-[13px] text-slate-400">{nhanLoai(m.loai)}</span>;
     if (c.key === 'muc') return m.hocVienId ? <Link className="ten-hv ten-ho-so" to={`/hoc-vien/${m.hocVienId}`}>{m.nhan}</Link> : m.nhan;
     if (c.key === 'lop') return m.lop ?? '—';
-    if (c.key === 'ai') return m.xoaBoi ?? '—';
+    if (c.key === 'ai') return m.xoaBoi ?? t('Hệ thống');   // K8-11: máy xoá (vd SOS tự đóng) — cùng chữ với nhật ký
     if (c.key === 'luc') return <span className="tabular-nums">{fmtDateTime(m.xoaLuc)}</span>;
     if (c.key === 'den') return <span className="tabular-nums">{m.khoiPhucLuc || m.hetHanLuc ? '—' : fmtDate(m.xoaHanLuc)}</span>;
     return m.khoiPhucDuoc ? (
@@ -134,7 +134,7 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
   const loaiDung = loaiQt === 'tat-ca' || dsLoai.includes(loaiQt as MucRac['loai']) ? loaiQt : 'tat-ca';
   const cnDung = cnQt === 'tat-ca' || dsCn.some((b) => String(b.id) === cnQt) ? cnQt : 'tat-ca';
   const khop = tatCa.filter((m) => (loaiDung === 'tat-ca' || m.loai === loaiDung) && (cnDung === 'tat-ca' || String(m.chiNhanh?.id) === cnDung)
-    && (!timQ || m.nhan.toLowerCase().includes(timQ) || (m.xoaBoi ?? '').toLowerCase().includes(timQ)));
+    && (!timQ || m.nhan.toLowerCase().includes(timQ) || (m.xoaBoi ?? t('Hệ thống')).toLowerCase().includes(timQ)));
   const dangLoc = !!timQ || loaiDung !== 'tat-ca' || cnDung !== 'tat-ca';
   const soLocTam = (loaiDung !== 'tat-ca' ? 1 : 0) + (cnDung !== 'tat-ca' ? 1 : 0);
   const oTim = (
