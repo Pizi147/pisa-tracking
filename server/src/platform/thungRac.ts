@@ -73,13 +73,14 @@ const LOAI_BANG: Record<string, string> = {
   discipline_measure: 'discipline_measures', sos_coordination_action: 'sos_coordination_actions', assessment_attempt: 'assessment_attempts',
   attempt: 'assessment_attempts', student: 'students', case_signal: 'case_signals', skill_move_requests: 'skill_move_requests', yeu_cau_duyet: 'yeu_cau_duyet',
   task: 'tasks',   // VH-1: tệp của việc Vận hành
+  task_comment: 'viec_binh_luan',   // N244: ảnh bình luận
 };
 /* P1-04 (AUDIT-2111 B1-02): khung giao việc trỏ việc theo (loại, id) — bảng việc không AUTOINCREMENT, khôi phục cấp id mới thì người theo dõi / lịch sử giao /
    hạn / mô tả / bản ghi đảo "giao_viec" + liên kết mềm của việc Trao đổi với PH phải theo id mới, không dính sang việc của em khác đã nhận lại id cũ. */
 const bangViec = (loai: unknown) => Object.entries(LOAI_CUA_BANG).find(([, l]) => l === loai)?.[0] ?? null;   // trong hàm: giaoViec ↔ ghiDao nạp vòng
 const VIEC = (id: string) => [{ id, bang: (d: Dong) => bangViec(d.loai) }];
 const MEM: Record<string, { id: string; bang: (d: Dong) => string | null }[]> = {
-  attachments: [{ id: 'owner_id', bang: (d) => LOAI_BANG[String(d.owner_type)] ?? null }],
+  attachments: [{ id: 'owner_id', bang: (d) => bangCuaLoai(String(d.owner_type)) }],
   notifications: [{ id: 'entity_id', bang: (d) => LOAI_BANG[String(d.entity_type)] ?? null }],
   journey_events: [{ id: 'ref_id', bang: (d) => (typeof d.ref_table === 'string' ? d.ref_table : null) }],
   yeu_cau_duyet: [{ id: 'doi_tuong_id', bang: (d) => LOAI_BANG[String(d.doi_tuong_loai)] ?? null }],
@@ -88,7 +89,8 @@ const MEM: Record<string, { id: string; bang: (d: Dong) => string | null }[]> = 
   viec_bao_ph: [{ id: 'phoi_hop_id', bang: () => 'sos_coordination_actions' }, { id: 'tinh_hinh_id', bang: () => 'tinh_hinh_hoc_tap' }, { id: 'tra_lai_id', bang: () => 'vi_pham_tra_lai' }],
 };
 /** Bảng đích của liên kết mềm từ `owner_type` (tệp) — dùng ở khôi phục tệp / quyền. */
-export const bangCuaLoai = (loai: string): string | null => LOAI_BANG[loai] ?? null;
+/* N244: `gv_<loai>` (ảnh Mô tả / Kết quả của việc giao) → bảng việc; `gv_sos` = việc chính SOS (id lượt). */
+export const bangCuaLoai = (loai: string): string | null => LOAI_BANG[loai] ?? (loai === 'gv_sos' ? 'assessment_attempts' : loai.startsWith('gv_') ? bangViec(loai.slice(3)) : null);
 
 export class BoChup {
   ban: Ban[] = [];

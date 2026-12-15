@@ -2,12 +2,14 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { DB_PATH, ROOT, db, laDbTuXa, tx } from '../db.ts';
 import { badRequest, loi, notFound, nowIso } from '../util.ts';
-import { ATTACHMENT_EXTENSIONS, ATTACHMENT_MAX_BYTES, ATTACHMENT_MIME_BY_EXT, PERMISSIONS, LO_GHI_VI_PHAM } from '../../../shared/domain/index.ts';
+import { ATTACHMENT_EXTENSIONS, ATTACHMENT_MAX_BYTES, ATTACHMENT_MIME_BY_EXT, KHOI_TEP, PERMISSIONS, LO_GHI_VI_PHAM } from '../../../shared/domain/index.ts';
 import { can, khongQuyenTam, require_, type Principal } from '../permissions.ts';
 import { caseAccess } from '../cases/cases.ts';
 import { coordinationOwner, measureOwner, violationOwner } from '../yThuc/access.ts';
 import { writeAudit } from './audit.ts';
 import { taskOwnerAccess } from '../worklist/mgmttasks.ts';
+import { giaoViecOwnerAccess } from '../worklist/giaoViec.ts';
+import { binhLuanOwnerAccess } from '../worklist/binhLuan.ts';
 import { BoChup, bangCuaLoai, ghiThungRac, tepConTrongRac } from './thungRac.ts';
 import { ghiNhanViecNenKhoTep, khoTepHienTai } from './khoTep.ts';
 
@@ -30,8 +32,11 @@ import { ghiNhanViecNenKhoTep, khoTepHienTai } from './khoTep.ts';
  * phục vụ dạng tải về. Liên kết chỉ nhận http/https — không `javascript:`, `data:`, `file:`.
  */
 
-export const OWNER_TYPES = ['sos_case', 'case_intervention', 'violation', 'discipline_measure', 'sos_coordination_action', 'unit_report', 'task'] as const;
-export type AttachmentOwnerType = (typeof OWNER_TYPES)[number];
+export const OWNER_TYPES = ['sos_case', 'case_intervention', 'violation', 'discipline_measure', 'sos_coordination_action', 'unit_report', 'task',
+  /* N244: ảnh trong bình luận việc — xem theo quyền xem việc, gỡ chỉ người viết. */ 'task_comment'] as const;
+/** N244: ảnh Mô tả / Kết quả của việc giao: `gv_<loai>` (`loai` ∈ LOAI_GIAO, hoặc `sos` = việc chính SOS, id = lượt) — quyền theo quyền xem / sửa việc đó. */
+export type AttachmentOwnerType = (typeof OWNER_TYPES)[number] | `gv_${string}`;
+const laGv = (t: string) => t.startsWith('gv_');
 
 /** Dung lượng và đuôi tệp được nhận nằm ở `shared/domain/attachments.ts` — giao diện đọc cùng danh sách. */
 export const MAX_FILE_BYTES = ATTACHMENT_MAX_BYTES;
@@ -59,7 +64,7 @@ export type OwnerAccess = {
  * chúng do chính module Ý thức quyết định (`server/src/yThuc/access.ts`).
  */
 export function ownerAccess(ownerType: string, ownerId: number): OwnerAccess {
-  if (!(OWNER_TYPES as readonly string[]).includes(ownerType)) throw loi(400, 'Loại bản ghi "{ownerType}" không hợp lệ.', { ownerType });
+  if (!(OWNER_TYPES as readonly string[]).includes(ownerType) && !laGv(ownerType)) throw loi(400, 'Loại bản ghi "{ownerType}" không hợp lệ.', { ownerType });
   if (!Number.isInteger(ownerId) || ownerId <= 0) throw badRequest('Bản ghi chủ không hợp lệ.');
   if (ownerType === 'sos_case') return caseOwner(ownerId);
   if (ownerType === 'case_intervention') {
@@ -72,6 +77,8 @@ export function ownerAccess(ownerType: string, ownerId: number): OwnerAccess {
   if (ownerType === 'sos_coordination_action') return coordinationOwner(ownerId);
   if (ownerType === 'unit_report') return unitReportOwner(ownerId);
   if (ownerType === 'task') return taskOwnerAccess(ownerId);   // VH-1 (N59): tệp của việc Vận hành — quyền ở mgmttasks.ts
+  if (ownerType === 'task_comment') return binhLuanOwnerAccess(ownerId);   // N244: quyền ở binhLuan.ts
+  if (laGv(ownerType)) return giaoViecOwnerAccess(ownerType.slice(3), ownerId);   // N244: quyền ở giaoViec.ts (sos: sosCha.ts)
   throw loi(400, 'Loại bản ghi "{ownerType}" chưa hỗ trợ đính kèm.', { ownerType });
 }
 
@@ -126,6 +133,8 @@ export type AttachmentRow = {
   uploadedBy: number;
   uploadedByName: string | null;
   createdAt: string;
+  /** N244: ô chữ có hàng ảnh (`KHOI_TEP`); null = dòng tệp như cũ. */
+  khoi: string | null;
 };
 
 function shape(r: any): AttachmentRow {
@@ -134,7 +143,7 @@ function shape(r: any): AttachmentRow {
     displayName: r.display_name,
     href: r.kind === 'link' ? r.url : `/api/attachments/${r.id}/download`,
     mimeType: r.mime_type ?? null, sizeBytes: r.size_bytes ?? null,
-    uploadedBy: r.uploaded_by, uploadedByName: r.uploader_name ?? null, createdAt: r.created_at,
+    uploadedBy: r.uploaded_by, uploadedByName: r.uploader_name ?? null, createdAt: r.created_at, khoi: r.khoi ?? null,
   };
 }
 
@@ -169,23 +178,34 @@ export function countAttachments(ownerType: AttachmentOwnerType, ownerIds: numbe
   return out;
 }
 
+/** N244: tệp của nhiều bản ghi cùng loại — MỘT câu (lượt đọc chi tiết panel / danh sách bình luận). Nơi gọi đã kiểm quyền xem bản ghi. */
+export function tepCuaNhieu(ownerType: AttachmentOwnerType, ownerIds: readonly number[]): Map<number, AttachmentRow[]> {
+  const out = new Map<number, AttachmentRow[]>();
+  if (!ownerIds.length) return out;
+  for (const r of (db().prepare(`${SELECT} WHERE a.owner_type = ? AND a.owner_id IN (SELECT value FROM json_each(?)) ORDER BY a.id`)
+    .all(ownerType, JSON.stringify(ownerIds)) as any[]).map(shape)) {
+    const ds = out.get(r.ownerId) ?? []; ds.push(r); out.set(r.ownerId, ds);
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- thêm
 
 const cleanName = (s: string) => s.replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 200);
 
 function insert(p: Principal, ownerType: string, ownerId: number, o: {
-  kind: 'file' | 'link'; url: string; displayName: string; mimeType: string | null; sizeBytes: number | null;
+  kind: 'file' | 'link'; url: string; displayName: string; mimeType: string | null; sizeBytes: number | null; khoi?: string | null;
 }): AttachmentRow {
   const info = db()
     .prepare(
-      `INSERT INTO attachments (owner_type, owner_id, kind, url, display_name, mime_type, size_bytes, uploaded_by, created_at)
-       VALUES (?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO attachments (owner_type, owner_id, kind, url, display_name, mime_type, size_bytes, uploaded_by, created_at, khoi)
+       VALUES (?,?,?,?,?,?,?,?,?,?)`,
     )
-    .run(ownerType, ownerId, o.kind, o.url, o.displayName, o.mimeType, o.sizeBytes, p.userId, nowIso());
+    .run(ownerType, ownerId, o.kind, o.url, o.displayName, o.mimeType, o.sizeBytes, p.userId, nowIso(), o.khoi ?? null);
   const id = Number(info.lastInsertRowid);
   writeAudit({
     actorUserId: p.userId, action: 'attachment.add', entityType: 'attachment', entityId: id, entityLabel: o.displayName,
-    after: { ownerType, ownerId, kind: o.kind, sizeBytes: o.sizeBytes },
+    after: { ownerType, ownerId, kind: o.kind, sizeBytes: o.sizeBytes, khoi: o.khoi ?? null },
   });
   return shape(db().prepare(`${SELECT} WHERE a.id = ?`).get(id));
 }
@@ -202,8 +222,11 @@ export function addLink(p: Principal, input: { ownerType: string; ownerId: numbe
 
 export async function addFile(p: Principal, input: {
   ownerType: string; ownerId: number; fileName: string; data: Buffer; mimeType?: string | null; displayName?: string | null;
+  /** N244: ô chữ của ảnh (`KHOI_TEP`) — chỉ ảnh mang ô; tệp khác / rỗng = dòng tệp. */ khoi?: string | null;
 }): Promise<AttachmentRow> {
   ownerAccess(input.ownerType, input.ownerId).requireEdit(p);
+  const khoi = input.khoi || null;
+  if (khoi && !(KHOI_TEP as readonly string[]).includes(khoi)) throw badRequest('Ô chữ của tệp không hợp lệ.');
   const original = path.basename(String(input.fileName ?? '').replace(/\\/g, '/'));
   const ext = path.extname(original).slice(1).toLowerCase();
   if (!ext || !(ext in ALLOWED_EXT) || original !== String(input.fileName ?? '').replace(/\\/g, '/')) {
@@ -221,6 +244,8 @@ export async function addFile(p: Principal, input: {
       kind: 'file', url: khoa,
       displayName: cleanName(input.displayName ?? '') || cleanName(original),
       mimeType: ALLOWED_EXT[ext], sizeBytes: input.data.length,
+      /* Chỉ ảnh mang ô (hàng ảnh); PDF / Word chọn bằng 📎 của ô vẫn là dòng tệp. */
+      khoi: khoi && ALLOWED_EXT[ext].startsWith('image/') ? khoi : null,
     });
   } catch (e) {
     /* Không để tệp mồ côi khi ghi bảng lỗi; dọn lỗi thì thôi — lỗi GHI BẢNG mới là lỗi cần báo lên. */
@@ -245,7 +270,7 @@ export function chepTep(p: Principal, input: { tuId: number; ownerType: string; 
   const co = new Set((db().prepare(`SELECT owner_id FROM attachments WHERE owner_type = ? AND url = ? AND owner_id IN (${ids.map(() => '?').join(',')})`)
     .all(input.ownerType, src.url, ...ids) as any[]).map((r) => r.owner_id as number));
   return tx(() => ids.filter((id) => !co.has(id)).map((id) => insert(p, input.ownerType, id, {
-    kind: src.kind, url: src.url, displayName: src.display_name, mimeType: src.mime_type, sizeBytes: src.size_bytes,
+    kind: src.kind, url: src.url, displayName: src.display_name, mimeType: src.mime_type, sizeBytes: src.size_bytes, khoi: src.khoi ?? null,
   })));
 }
 
