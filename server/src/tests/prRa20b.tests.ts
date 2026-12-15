@@ -89,6 +89,11 @@ export async function runPrRa20bTests(t: any) {
     assert(xn.includes('if (daXong && !daXong.dong && !daXong.ghiNhan) return <XuLyDaXong'), 'Chỉ ghi nhận + đã đóng ở lại panel Xử lý; chỉ lần / Không xử lý mở khung đã xong (N238)');
     assert(xn.includes("<span aria-hidden className=\"text-ok\">✓</span>{t('Đã ghi nhận')}") && xn.includes("[t('Chỉ ghi nhận'), ngayNgan(lucGn), boiGn]") && xn.includes("t('Vi phạm · đã đóng')"),
       'dòng trạng thái: ✓ Đã ghi nhận · Chỉ ghi nhận · ngày · người / Việc đã đóng · lý do');
+    /* PTA rà #3047 (K8 / B37 · K6): việc đã đóng — MỘT dòng trạng thái "Đã dừng · HV kết thúc học · dd/mm/yy" (máy chủ `luuTru`, cùng câu đọc HV), không chú thích tĩnh. */
+    assert(xn.includes("[t('Đã dừng'), d.luuTru.ketThuc ? t('HV kết thúc học') : t('HV tạm dừng'), ngayNgan(d.luuTru.luc)]") && !xn.includes('vi phạm đã được trả lại, xoá hoặc dừng'),
+      'việc đã đóng: dòng trạng thái Đã dừng · lý do · ngày, không chú thích tĩnh');
+    assert(fs.readFileSync('server/src/yThuc/xuLy.ts', 'utf8').includes("luuTru: hv.archived_at && hv.status !== 'active' ? { luc: hv.archived_at.slice(0, 10), ketThuc: hv.status === 'finished' } : null"),
+      '/students/:id/y-thuc trả luuTru từ câu đọc học viên (không câu mới)');
     assert(xn.includes('{dauKhoi.map((v) => dongVp(v, true))}') && xn.includes('const tuyenPanel = d.tuyen ?? tuyenDot;') && xn.includes('tuyen={xl && cach !== \'nang\' && !d.qlApThang ? quaHeadDuyet(tuyenPanel, soNgayQl) : tuyenPanel}'),
       'đã xong / đã đóng: danh sách vi phạm của đợt (kèm Khôi phục theo quyền) + Tuyến dựng từ vi phạm');
     assert(xn.includes('/y-thuc/ghi-nhan/hoan-tac') && xn.includes('/khoi-phuc') && xn.includes('oHt={oHt}') && /d\.canManage && <button ref=\{nutXl\}[^>]*onClick=\{xuLyLai\}/.test(xn),

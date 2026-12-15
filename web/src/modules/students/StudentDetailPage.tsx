@@ -42,7 +42,7 @@ import { PhoiHopHocVien, StudentYThucSection } from '../yThuc/StudentYThucSectio
 import { attemptHref, fmtBand, skillLabel, sosTone, studentStatusLabel } from '../../lib/format.ts';
 import {
   HO_SO_TAB_LABEL, caseCategoriesFor, tenMonNgan, docThamSoHoSo, duongHoSoHocVien,
-  nhanKetQuaThuong, tenBaiThuong, CHUONG_TRINH_KHONG_CHIA_MON, ngay, tuanLich, trangCha, type HoSoTab,
+  nhanKetQuaThuong, tenBaiThuong, CHUONG_TRINH_KHONG_CHIA_MON, ngay, ngayNgan, tuanLich, trangCha, type HoSoTab,
 } from '@shared/domain/index.ts';
 import { HangTab } from '../../ui/HangTab.tsx';
 import { TuanGoc } from '../../ui/TuanGoc.tsx';
@@ -344,9 +344,9 @@ export default function StudentDetailPage() {
             <h1 className="m-0 flex flex-wrap items-center gap-2 text-xl font-bold leading-tight text-slate-100">
               {data.fullName}
               <MissingBadge items={data.missing} />
-              {/* P7 (k6): em Tạm dừng ở Lưu trữ — "Tạm dừng 14/09 · Có thể quay lại"; em Kết thúc học — "Kết thúc học 22/08". */}
-              {data.status === 'inactive' && data.archivedAt ? <Info>{t('Tạm dừng {ngay} · Có thể quay lại', { ngay: ngay(data.archivedAt, homNay) })}</Info>
-                : data.status === 'finished' && data.finishedAt ? <Info>{t('Kết thúc học {ngay}', { ngay: ngay(data.finishedAt, homNay) })}</Info>
+              {/* P7 (k6): em Tạm dừng ở Lưu trữ — "Tạm dừng 14/09/26 · Có thể quay lại"; em Kết thúc học — "Kết thúc học 22/08/26" (dd/mm/yy — PTA rà #3047). */}
+              {data.status === 'inactive' && data.archivedAt ? <Info>{t('Tạm dừng {ngay} · Có thể quay lại', { ngay: ngayNgan(data.archivedAt) })}</Info>
+                : data.status === 'finished' && data.finishedAt ? <Info>{t('Kết thúc học {ngay}', { ngay: ngayNgan(data.finishedAt) })}</Info>
                   : data.status !== 'active' && <Info>{studentStatusLabel(data.status)}</Info>}
               {data.archivedAt && data.status === 'active' && <Info>{t('Đã lưu trữ')}</Info>}
               {/* N48 (③ K9f): GV / GVCN lớp cũ xem chỉ đọc 30 ngày từ ngày em rời lớp. */}

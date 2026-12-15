@@ -30,5 +30,8 @@ export const EN_N246 = {
   /* N251 */
   'Vi phạm · đã đóng': 'Violations · closed',
   'Đã dừng (Lưu trữ)': 'Stopped (archived)',
-  'vi phạm đã được trả lại, xoá hoặc dừng': 'violations returned, deleted or stopped',
+  'Đã dừng': 'Stopped',
+  'HV kết thúc học': 'student finished',
+  'HV tạm dừng': 'student paused',
+  'Vi phạm đã trả lại hoặc xoá': 'Violations returned or deleted',
 } satisfies Record<string, Dich>;
