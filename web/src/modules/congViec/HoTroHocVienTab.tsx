@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { nhoBanXem, useApi } from '../../lib/useApi.ts';
 import { api, invalidate } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.tsx';
-import { useSoViecCuaToi } from '../../lib/viecCuaToi.ts';
+import { danhDauVuaLam, useSoViecCuaToi } from '../../lib/viecCuaToi.ts';
 import { useManHinh } from '../../ui/TheDong.tsx';
 import { BoLocDoan, Card, Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { BranchFilter, useChiNhanhMacDinh } from '../../ui/Filters.tsx';
@@ -142,7 +142,9 @@ export function HoTroHocVienTab() {
   const macDinhCx = soCuaToi && !soCuaToi.viec ? 'tat-ca' : 'toi';
   /* VAI-1 (N75, mockup v29 V3c): GĐCN (chỉ nhận Kết quả meeting) mở như CX — có việc → "Của tôi", không → "Tất cả". Kiêm Head thật thì như Head. */
   const laGdcn = !!session?.grants?.some((g) => g.vaiThat === 'branch_director') && !session?.grants?.some((g) => g.role === 'manager' && !g.vaiThat);
-  const nguoi = laQuanLy ? thamSoNguoi(params.get('nguoi') ?? (chiChamDiem ? null : laCx || laGdcn || laLeadBpxl ? nguoiDaNho(uid) ?? macDinhCx : nguoiDaNho(uid) ?? 'toi')) : 'tat-ca';
+  /* K3-25: phạm vi MẶC ĐỊNH theo vai (CX / GĐCN / Lead BPXL không việc → Tất cả) — so với đây mới tính là "lọc" ("Khớp:", số trên nút Lọc). */
+  const nguoiMacDinh = laCx || laGdcn || laLeadBpxl ? macDinhCx : 'toi';
+  const nguoi = laQuanLy ? thamSoNguoi(params.get('nguoi') ?? (chiChamDiem ? null : nguoiDaNho(uid) ?? nguoiMacDinh)) : 'tat-ca';
   /* UI-CV-TVV (mockup `tvv.html`): TVV — chỉ việc của mình, chia nhóm theo việc TVV (Trao đổi với PH · Sau thi · Chốt ngày thi · Bổ sung hồ sơ). */
   const laTvv = !laQuanLy && !!session?.nav?.hvCuaToi;
   /* VAI-1 (N76b, mockup v29 V4): Lead TVV ở "Của tôi" giữ việc TVV của em chưa có TVV — chia tab như TVV (Trao đổi với PH · Sau thi · Chốt ngày thi · Bổ sung hồ sơ);
@@ -176,10 +178,10 @@ export function HoTroHocVienTab() {
     }, 300);
     return () => clearTimeout(h);
   }, [go]);   // eslint-disable-line react-hooks/exhaustive-deps
-  /* N141 (mockup v34 a1 · a7 · a8 · a12): bộ chọn người theo vai — cùng luật máy chủ `luatChon` (QT mọi nhân sự · Head GV · GĐCN GV + Head · Lead TVV đội TVV · Lead BPXL đội BPXL). */
+  /* N141 (mockup v34 a1 · a7 · a8 · a12): bộ chọn người theo vai — cùng luật máy chủ `luatChon` (QT · Head · GĐCN mọi nhân sự — A11 PR-20a · Lead TVV đội TVV · Lead BPXL đội BPXL). */
   const vaiGrant = (session?.grants ?? []).map((g) => ({ vai: g.vaiThat ?? g.role, cn: g.branchId }));
   const coVai = (v: string, cn?: 'co' | 'khong') => vaiGrant.some((g) => g.vai === v && (!cn || (cn === 'co') === (g.cn != null)));
-  const nhanChon = !laQuanLy ? null : coVai('system_admin') ? t('Chọn người') : coVai('manager') || coVai('branch_director') ? t('Chọn GV')
+  const nhanChon = !laQuanLy ? null : coVai('system_admin') || coVai('manager') || coVai('branch_director') ? t('Chọn người')
     : coVai('lead_consultant', 'co') ? t('Chọn TVV') : coVai('scheduler', 'khong') ? t('Chọn BPXL') : null;
   const [tenNguoi, setTenNguoi] = useState<{ id: number; ten: string } | null>(null);
   /* KHUÔN A (25/11): Chấm Speaking — `lc=` lớp đang mở ở panel (mỗi lớp một dòng). */
@@ -368,7 +370,7 @@ export function HoTroHocVienTab() {
     /* N142 b4: đang tìm — tab giữ như khi không tìm, cộng tab chỉ có kết quả ở Đã hoàn thành (`demDx`, máy chủ đếm theo nhóm). */
     if (dangTim) for (const k of thuTuTab) if ((demDx?.[k] ?? 0) > 0 || dongCuaTab(cuaBan(itemsGoc), k).length) conGiu.add(k);
     const ds = thuTuTab.map((k) => ({ key: k, nhan: tenTab(k), badge: badgeTab(dongCuaTab(cuaBan(items), k), homNay) as BadgeTab | null }))
-      .filter((x) => x.badge!.n > 0 || conGiu.has(x.key) || (x.key === 'van-hanh' && (coVanHanh || !!data?.daBoQua?.length)))
+      .filter((x) => (x.badge!.tong ?? x.badge!.n) > 0 || conGiu.has(x.key) || (x.key === 'van-hanh' && (coVanHanh || !!data?.daBoQua?.length)))
       .map((x) => (x.badge!.n > 0 ? x : { ...x, badge: null }));
     /* GV-2 (N58, mockup v22 G5): "Đang theo dõi" cuối hàng tab, MỌI vai, không số (danh sách chỉ tải khi mở tab). */
     if (data && !data.scopeEmpty) ds.push({ key: 'theo-doi', nhan: tenTab('theo-doi'), badge: null });
@@ -601,7 +603,7 @@ export function HoTroHocVienTab() {
   useEffect(() => { setHet(null); }, [viec]);
   /* G1-13 / G4-18: giữ bản dòng lúc lưu LẦN ĐẦU — lưu tiếp (Lưu L rồi Vắng R) không đổi dòng vừa xong thành phần còn lại ("✓ Reading · 1 bài"). */
   /* T8: đã hoàn tác → dòng hiện lại ngay từ bản đang có (danh sách chưa tải lại khi panel còn mở). */
-  const boAnCho = (k: string) => setAnCho((m) => { if (!m.has(k)) return m; const n = new Map(m); n.delete(k); return n; });
+  const boAnCho = (k: string) => { danhDauVuaLam(k, false); setAnCho((m) => { if (!m.has(k)) return m; const n = new Map(m); n.delete(k); return n; }); };
   /* KC-1: panel báo đổi thuộc tính (`BaoDoiViec`) — không giấu dòng; mở lại sau Hoàn thành → dòng hiện lại (bỏ giữ chỗ "✓ Đã lưu"). */
   const baoDoiViec = (v: DoiViec) => {
     const k = `${v.loai}:${v.id}`;
@@ -616,7 +618,7 @@ export function HoTroHocVienTab() {
       setDai((m) => { if (!m.has(r)) return m; const n = new Map(m); n.delete(r); return n; });
     }
   };
-  const daLam = (it: WorkItem) => { if (pdcMo.current.has(it.key)) return; setAnCho((m) => new Map(m).set(it.key, data)); setGiu((m) => (m.has(it.key) ? m : new Map(m).set(it.key, it))); setOLai((s) => new Set(s).add(it.key)); datDai(it.key, {}); };   // TU2-4: việc dựng từ PA chưa tới hạn không phải dòng giữ chỗ
+  const daLam = (it: WorkItem) => { if (pdcMo.current.has(it.key)) return; danhDauVuaLam(it.key, true); setAnCho((m) => new Map(m).set(it.key, data)); setGiu((m) => (m.has(it.key) ? m : new Map(m).set(it.key, it))); setOLai((s) => new Set(s).add(it.key)); datDai(it.key, {}); };   // TU2-4: việc dựng từ PA chưa tới hạn không phải dòng giữ chỗ
   /*
    * M6 6b-3 (mockup panel-pilot ②b, ②d): việc vừa lưu bằng "· việc tiếp ›" — dải "✓ … · Hoàn tác" ở đầu việc kế (`den`) hoặc thẻ "Hết việc" (`den` = null);
    * Hoàn tác xong mở lại việc đó để làm lại (`lan` dựng lại panel đang mở, không giữ "✓ Đã lưu" cũ).
@@ -897,8 +899,8 @@ export function HoTroHocVienTab() {
     document.addEventListener('keydown', esc, true);
     return () => document.removeEventListener('keydown', esc, true);
   }, [locMo]);
-  const soLocKhac = [coPhamVi && nguoi !== 'toi', !!lopLoc, tt !== 'chua', loc === 'khan'].filter(Boolean).length;
-  const khopDau = dangTim || [coPhamVi && nguoi === 'tat-ca', tt !== 'chua', loc === 'khan'].some(Boolean);
+  const soLocKhac = [coPhamVi && nguoi !== nguoiMacDinh, !!lopLoc, tt !== 'chua', loc === 'khan'].filter(Boolean).length;
+  const khopDau = dangTim || [coPhamVi && nguoi === 'tat-ca' && nguoiMacDinh !== 'tat-ca', tt !== 'chua', loc === 'khan'].some(Boolean);
   const nutTao = (
     <>
       {/* GD-1 (mockup v21 K1, K5): "+ Task" — chỉ GV có lớp (K7: GV mới chưa có em để ghi). 375: nút tròn nổi (K8a). */}
@@ -980,7 +982,7 @@ export function HoTroHocVienTab() {
     const next = new URLSearchParams(params);
     for (const k of ['lop', 'tt']) next.delete(k);
     if (next.get('loc') === 'khan') next.delete('loc');
-    if (coPhamVi && nguoi !== 'toi') { nhoNguoi(uid, 'toi'); next.set('nguoi', 'toi'); }
+    if (coPhamVi && nguoi !== nguoiMacDinh) { nhoNguoi(uid, nguoiMacDinh); next.set('nguoi', nguoiMacDinh); }
     setParams(next, { replace: true });
   });
   const hopLoc = (
