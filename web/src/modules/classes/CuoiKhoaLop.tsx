@@ -22,10 +22,11 @@ import { chayHangLoat, hoanTacHangLoat } from '../students/hangLoatEm.ts';
 import { ClassCreatePanel } from './ClassCreatePanel.tsx';
 import { KHOI_VANG, NutHomNay, OResetBac, OTuan, guiTheoLo } from './chuyenLopChung.tsx';
 import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
+import { ChuTrungTen } from './BangHoSoLop.tsx';
 import {
   KY_VONG_DAU_RA, LO_CHUYEN_NGAY_THUONG, NGUONG_KY_VONG, NORMAL_LADDER, REGULAR_SKILLS, addDaysIso, boMonLich, canLopDich, datFinalMon, datMt0Mon,
   ghepMucTieu, mucHan, ngay, khacGoiY, kiemDongLenh, laChuyenNgay, maHocLai, mocLoTrinh, mocThuong, tutorHvMacDinh, nhanKetQuaThuong, shortDate, tachMucTieu, tacDongChot, coBaoPhKhiChot, coPhieu, conTrongCuoiKhoa, tenMonNgan,
-  quyCheChotLoTrinh, thuNgay, tuanLich, vaiXemHocVien, type GoiYCuoiKhoa, type HuongLenh, type MucTieuLenh, type ProgrammeCode, type RegularSkill,
+  quyCheChotLoTrinh, thuNgay, tuanLich, vaiXemHocVien, idTrungTen, type GoiYCuoiKhoa, type HuongLenh, type MucTieuLenh, type ProgrammeCode, type RegularSkill,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { fmtBand } from '../../lib/format.ts';
@@ -40,7 +41,7 @@ type Lenh = {
 type Nhap = { huong: HuongLenh; lopDichId: number | null; tuan: string | null; mucTieu: MucTieuLenh | null; ngayXemLai: string | null; ghiChu: string | null };
 type KetLuanKv = { dat: boolean; nguyenNhan: 'trung_tam' | 'hoc_sinh' | null; mon: string[]; ghiChu: string | null };
 type Em = {
-  id: number; fullName: string; target: number | null; kck: boolean;
+  id: number; fullName: string; dob?: string | null; target: number | null; kck: boolean;
   /** N36: bậc vi phạm hiện tại (0 = chưa bậc; chỉ Quản lý nhận). */ bacYThuc?: number;
   cuoiKhoa: { tyLe: number | null; scored: number; required: number; nguong: number | null; mon: { skill: string; ratio: number | null; dung: number | null; tong: number | null }[]; goiY: GoiYCuoiKhoa | null } | null;
   progress: { tuan: string | null; scored: number; required: number; monTruot: string[]; tyLe: number | null; mon?: { skill: string; ratio: number | null; dung: number | null; tong: number | null }[] } | null;
@@ -231,6 +232,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
     : x.kv.nn === 'hoc_sinh' && !x.kv.phuongAn.trim() ? 'Ghi phương án' : null);
 
   const ds = d.students;
+  const trung = idTrungTen(ds);   // K4-18
   const dongs = ds.map((e) => { const x = dongCua(e); return { e, x, sai: kiem(e, x) ?? (doiKv(e, x) ? kvLoi(x) : null), lenh: doiLenh(e, x), kv: doiKv(e, x) }; });
   const guiDuoc = dongs.filter((r) => (r.lenh || r.kv) && !r.sai);
   /* Dòng QL đã sửa mà chưa gửi được: lý do hiện ngay dưới ô Hướng (trừ "chọn lớp" — đếm riêng "chờ chọn lớp"; "Ghi lý do ngắn" đã hiện ở ô Lý do). */
@@ -911,6 +913,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
     return (
       <>
         <span className="flex flex-wrap items-center gap-x-1.5"><Link className="ten-ho-so" to={`/hoc-vien/${e.id}`}>{e.fullName}</Link>
+          {trung.has(e.id) && <ChuTrungTen dob={e.dob} />}
           {sua[e.id] && Object.keys(sua[e.id]).some((k) => k !== 'mo') && !loi[e.id] && !(laQl && !khoa(e) && theoNhom(e, x)) && <Nhan tone="doing">{t('đã sửa')}</Nhan>}</span>
         {((mot && nhomCua(e) !== 'cho' && !anNhan) || e.cuoiKhoa?.goiY?.baoPhTvv || bg) && (
           <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs">

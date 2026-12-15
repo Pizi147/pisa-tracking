@@ -594,7 +594,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     assert(/<KhungPanel\b/.test(pn) && /btn btn-danger/.test(pn) && /disabled=\{busy \|\| !d\}/.test(pn) && !/CHU_XAC_NHAN_XOA/.test(pn), 'thiếu khuôn / nút đỏ, hoặc còn ô gõ XOÁ');
     assert(pn.includes('navigate(d.lopId ? `/hoc-vien/lop/${d.lopId}`'), 'xoá xong phải về hồ sơ lớp của HV');
     /* PR-N1 A7: không lộ lệnh npm trên màn hình — câu nhắc sao lưu nói với người dùng, không nói lệnh. */
-    assert(pn.includes('Khôi phục được trong 30 ngày (Quản trị › Đã xoá hoặc Lưu trữ).'), 'thiếu dòng nhắc khôi phục (Q-RL2b)');
+    assert(pn.includes('Khôi phục được trong 30 ngày ở Lưu trữ › Đã xoá.'), 'thiếu dòng nhắc khôi phục (Q-RL2b)');
     assert(!/SectionNote|fmtDate\(|<Modal\b/.test(pn), 'panel xoá HV dùng thứ bị cấm');
     assert(/tabular-nums/.test(pn), 'cột số phải tabular-nums');
     const trang = docNguon('web/src/modules/students/StudentDetailPage.tsx');

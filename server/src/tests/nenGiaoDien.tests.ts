@@ -123,7 +123,7 @@ export async function runNenGiaoDienTests(t: YThucTestKit) {
 
   check('UX0 · N-3: badge hộp lớp là danh từ + số, câu cũ vào tooltip', () => {
     const goc = { vai: 'gv' as const, needsPlacement: true, canXepLop: 4, soChuaLoTrinhTiep: 5, missingSkills: ['writing'], 
-      phase: 'final_week', missingCount: 2, soChoDuyet: 2, soViecQuaHan: 3 };
+      phase: 'final_week', thieuLop: ['class_start_week'], soChoDuyet: 2, soViecQuaHan: 3 };
     const b = d.badgeLop(goc);
     const tatCa = [...b.hien, ...b.an];
     assert(tatCa.length === 6, `Bộ đủ phải có 6 badge, đang ${tatCa.length}`);

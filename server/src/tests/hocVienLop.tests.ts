@@ -143,7 +143,7 @@ export async function runHocVienLopTests(t: YThucTestKit) {
 
   check('PR-Qa · Q7 hộp lớp: tối đa 2 badge theo thứ tự ưu tiên, phần còn lại gom "+n"', () => {
     const goc = { needsPlacement: true, canXepLop: 4, missingSkills: ['writing'], 
-      phase: 'final_week', missingCount: 1, soChoDuyet: 2, soViecQuaHan: 1 };
+      phase: 'final_week', thieuLop: ['class_start_week'], soChoDuyet: 2, soViecQuaHan: 1 };
     const ql = d.badgeLop({ ...goc, vai: 'ql' });
     eq(ql.hien.map((x: any) => x.nhan), ['Chờ duyệt · 2', 'Cần xếp lớp tiếp · 4'], 'B4: Head — chờ duyệt, cần xếp lớp trước');
     eq(ql.an.map((x: any) => x.key), ['qua-han', 'thieu-gv', 'chang', 'thieu-tt'], 'Phần gom (Head)');
@@ -152,7 +152,7 @@ export async function runHocVienLopTests(t: YThucTestKit) {
     eq(gv.an.map((x: any) => x.key), ['thieu-gv', 'thieu-tt', 'xep-lop', 'cho-duyet'], 'Phần gom (GV)');
     eq([...ql.hien, ...ql.an].find((x: any) => x.key === 'qua-han').tone, 'danger', 'qua-han tone danger');
     eq([...ql.hien, ...ql.an].find((x: any) => x.key === 'cho-duyet').tone, 'muted', 'cho-duyet tone muted (OV-15a bỏ tím)');
-    const c = d.badgeLop({ vai: 'gv', needsPlacement: false, canXepLop: 8, missingSkills: [], phase: 'running', missingCount: 0 });
+    const c = d.badgeLop({ vai: 'gv', needsPlacement: false, canXepLop: 8, missingSkills: [], phase: 'running', thieuLop: [] });
     eq(c.hien, [], 'Không còn badge "Case mở" (K2-06)');
     assert(!/Progress(?! Test)|Final(?! Test)/.test(Object.values(d.CLASS_PHASE_LABEL).join(' ')), 'CLASS_PHASE_LABEL còn Progress/Final');
     eq(d.CLASS_PHASE_LABEL.progress_week, 'Progress Test tuần này', 'Chữ chặng thi');
@@ -713,6 +713,37 @@ export async function runHocVienLopTests(t: YThucTestKit) {
       'HV đã tạm dừng không còn trong roster "Cần hỗ trợ" — badge phải về 0, không đếm Case của HV qua fallback lớp lúc đánh giá');
     eq(roster, 1, 'Nợ để lại quirk cases.ts: listCases({classId}) vẫn trả case này qua fallback a.class_id — badge KHÔNG được dùng con số này thẳng');
   });
+  const lt: any = await import('../classes/lichThi.ts');
+  check('PR-18 (K4-13, K5-15) · Lịch thi: mọi dòng trang = đúng điều kiện `vaoLichThi` mà chip "Lịch thi N" dùng trên danh sách đã tải; em ngoài tháng không vào', () => {
+    for (const thang of [null, TODAY.slice(0, 7)]) {
+      const trang = lt.danhSachLichThi(P.admin, { thang });
+      for (const r of trang.rows) assert(d.vaoLichThi(r.lichThi, !r.thuong, trang.thang), `HV ${r.studentId} (${JSON.stringify(r.lichThi)}) không thuộc ${trang.thang}`);
+    }
+    const l = (trangThai: string, thang: string | null) => ({ trangThai, ngay: null, thang, tuan: null });
+    assert(d.vaoLichThi(l('chua-co', null), true, ['2026-09']) && !d.vaoLichThi(l('chua-co', null), false, ['2026-09']), 'chưa có dự kiến: chỉ em FT');
+    assert(d.vaoLichThi(l('da-thi', '2026-09'), false, ['2026-09']) && !d.vaoLichThi(l('da-thi', '2026-07'), true, ['2026-09']), 'đã thi tháng ngoài khoảng không vào');
+  });
+
+  check('PR-18 (K4-12) · badgeLop: thiếu GVCN → chip "Thiếu GVCN" (Phân công), thiếu tuần bắt đầu → "Thiếu tuần đầu" không số', () => {
+    const goc = { vai: 'ql' as const, needsPlacement: false, canXepLop: 0, missingSkills: [] as string[], phase: 'running' };
+    const tat = (b: any) => [...b.hien, ...b.an];
+    const gv = tat(d.badgeLop({ ...goc, thieuLop: ['core_teacher'] }));
+    assert(gv.some((x: any) => x.key === 'thieu-gv' && /Thiếu GVCN/.test(x.nhan)) && !gv.some((x: any) => x.key === 'thieu-tt'), JSON.stringify(gv));
+    const tt = tat(d.badgeLop({ ...goc, thieuLop: ['class_start_week'] }));
+    assert(tt.some((x: any) => x.key === 'thieu-tt' && x.nhan === 'Thiếu tuần đầu'), JSON.stringify(tt));
+    assert(!tat(d.badgeLop({ ...goc, thieuLop: [] })).some((x: any) => /^thieu-/.test(x.key)), 'không thiếu → không chip');
+  });
+
+  check('PR-18 (K4-18, B5-15, K4-20) · idTrungTen; dienTheoGvcn điền ô dạy được một phần khi không ô nào khớp đủ; hoàn tác chuyển ngay ghi before.classId', () => {
+    const tr = d.idTrungTen([{ id: 1, fullName: 'Nguyễn An' }, { id: 2, fullName: ' nguyễn  an' }, { id: 3, fullName: 'Lê Bình' }]);
+    assert(tr.has(1) && tr.has(2) && !tr.has(3), JSON.stringify([...tr]));
+    const o = d.oPhanCong('FOU', ['listening', 'reading', 'writing', 'speaking'], { tach: false });
+    const c = d.dienTheoGvcn(o, { gvcn: 7 }, 'gvcn', 7, [{ id: 7, skills: ['reading', 'writing'] }], 'FOU');
+    assert(c['gop-fou'] === 7 && d.kiemPhanCong('FOU', ['listening', 'reading', 'writing', 'speaking'], d.slotsTuO(o, c)).every((x: any) => x.khoa !== 'gvcn'), JSON.stringify(c));
+    const src = fsMod.readFileSync(pathMod.join(REPO, 'server/src/classes/hoanTacChuyenNgay.ts'), 'utf8');
+    assert(/before: \{ classId: lopDang\.get\(em\) \}/.test(src), 'audit hoàn tác thiếu before.classId');
+  });
+
   /* HV-LOC-TVV (chủ SP 28/11): ô TVV — chạy trong tệp này (cùng trang Học viên & Lớp), không đăng ký tệp riêng ở run.ts: tệp độc lập mới đổi cách
      chia nhóm của check và làm lộ lỗi có sẵn (libsql panic khi `prOv11f` rồi `khung` chung một nhóm). */
   await (await import('./prHvLocTvv.tests.ts')).runPrHvLocTvvTests(t as any);

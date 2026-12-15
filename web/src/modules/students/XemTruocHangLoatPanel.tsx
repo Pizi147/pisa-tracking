@@ -158,7 +158,7 @@ export function XemTruocHangLoatPanel({ viec, ids, maLop, onClose, onDone }: {
             )}
             {viec === 'xoa' && (
               <>
-                <p className="m-0 text-sm text-slate-200">{t('Xoá hồ sơ và mọi dữ liệu của các HV này.')} <span className="text-slate-400">{t('Khôi phục được trong 30 ngày (Quản trị › Đã xoá hoặc Lưu trữ).')}</span></p>
+                <p className="m-0 text-sm text-slate-200">{t('Xoá hồ sơ và mọi dữ liệu của các HV này.')} <span className="text-slate-400">{t('Khôi phục được trong 30 ngày ở Lưu trữ › Đã xoá.')}</span></p>
                 <ul className="m-0 list-none space-y-0.5 p-0" aria-label={t('Học viên sẽ xoá')}>
                   {xem.rows.filter((r) => !r.lyDoBo).map((r) => (
                     <li key={r.studentId} className="text-sm text-slate-200">{r.ten}{r.lop && <span className="text-slate-400"> · {r.lop}</span>}</li>

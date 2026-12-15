@@ -67,6 +67,12 @@ export function dienTheoGvcn(oList: readonly OPhanCong[], chon: Record<string, n
     const can = o.gop ?? (o.skill ? [o.skill] : []);
     if (can.length && nhanDayDuoc(ct, o, gv.skills ?? []).length === can.length) c[o.khoa] = gv.id;
   }
+  /* B5-15: không ô nào khớp đủ (FOU: GVCN dạy R, G+V mà không L) → điền ô trống đầu tiên người đó dạy được một phần — đúng điều `kiemPhanCong`
+     đòi ("GVCN dạy ít nhất một kỹ năng"), thay vì báo lỗi ngay trong khi chọn tay ô đó vẫn hợp lệ. */
+  if (!oList.some((o) => !o.laGvcn && c[o.khoa] === gv.id)) {
+    const o = oList.find((x) => !x.laGvcn && !c[x.khoa] && nhanDayDuoc(ct, x, gv.skills ?? []).length > 0);
+    if (o) c[o.khoa] = gv.id;
+  }
   return c;
 }
 

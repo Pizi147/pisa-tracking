@@ -32,8 +32,10 @@ type Kieu = 'FT' | 'THUONG';
  * Lỗi ô thường theo PR-N1 (YC-12.5.2, `useLoiForm`): hiện khi rời ô / sau khi bấm; chân một dòng xám `n ô cần sửa ↑`.
  * PR-QU (C): "Nhiều lớp" = lưới `LuoiTaoLop` (một lớp là trường hợp riêng); chỉ hiện khi mở từ "+ Lớp mới" (không `macDinh`).
  */
-export function ClassCreatePanel({ onClose, onDone, macDinh, moHoSo, khoa, quayLai }: {
+export function ClassCreatePanel({ onClose, onDone, macDinh, moHoSo, khoa, quayLai, cnDangXem }: {
   onClose: () => void;
+  /** PR-18 (K4-07): chi nhánh trang gọi đang xem (Học viên & Lớp) — chọn sẵn nếu người này tạo lớp được ở đó; không khoá ô như `macDinh`. */
+  cnDangXem?: number | null;
   /** CHOT-LO-TRINH-PANEL (v25): mở THAY nội dung khe panel (không đè) — "‹ Quay lại" về panel gọi, phần đang sửa của nơi gọi giữ nguyên. */
   quayLai?: { nhan: string; onClick: () => void };
   /** P9b (trang Cuối khoá, "+ Mở lớp mới…"): chương trình (suy từ hướng) + chi nhánh (lớp nguồn) khoá theo `macDinh`; `khoa` = ngữ cảnh dưới tiêu đề. */
@@ -72,9 +74,10 @@ export function ClassCreatePanel({ onClose, onDone, macDinh, moHoSo, khoa, quayL
 
   const lopDaCo = useApi<{ code: string }[]>(branchId ? `/ref/classes?branchId=${branchId}` : null, [branchId]);
 
-  /* A2 §2.5: người tạo chỉ có một chi nhánh → chọn sẵn. */
+  /* A2 §2.5: người tạo chỉ có một chi nhánh → chọn sẵn. PR-18 (K4-07): nhiều chi nhánh → chi nhánh trang đang xem (nếu tạo lớp được ở đó). */
   const dsCn = branches.data ?? [];
-  useEffect(() => { if (branchId === null && dsCn.length === 1) setBranchId(dsCn[0].id); }, [branches.data, branchId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cnGoiY = dsCn.length === 1 ? dsCn[0].id : dsCn.find((b) => b.id === cnDangXem)?.id ?? null;
+  useEffect(() => { if (branchId === null && cnGoiY !== null) setBranchId(cnGoiY); }, [branches.data, branchId]); // eslint-disable-line react-hooks/exhaustive-deps
   const branch = dsCn.find((b) => b.id === branchId) ?? null;
   /* Lỗi 5: chi nhánh đang tải → khoá ô; tải lỗi → ErrorState + Thử lại (không im lặng coi là "không có chi nhánh"). Mở từ Chuyển lớp / Cuối khoá với chi nhánh
      NGOÀI quyền tạo lớp (`macDinh.branchId` không có trong danh sách) → báo rõ, không tự đổi sang chi nhánh khác. */
@@ -133,7 +136,7 @@ export function ClassCreatePanel({ onClose, onDone, macDinh, moHoSo, khoa, quayL
     Object.entries(chon).filter(([, v]) => v !== '').sort(([a], [b]) => a.localeCompare(b))]);
   const tuanDau = useRef<number | null>(macDinh?.startPeriodId ?? null);
   if (tuanDau.current === null && startPeriodId !== null) tuanDau.current = startPeriodId;
-  const cn0 = macDinh?.branchId ?? (dsCn.length === 1 ? dsCn[0].id : null);
+  const cn0 = macDinh?.branchId ?? cnGoiY;
   const goc = branches.data && tuanDau.current !== null ? JSON.stringify([cn0, kieu0, loTrinh0, chuongTrinh0, so0, tuanDau.current, []]) : null;
   const daSua = !daTao && (goc !== null ? chup !== goc : so !== so0 || kieu !== kieu0 || chuongTrinh !== chuongTrinh0 || loTrinh !== loTrinh0 || Object.values(chon).some((v) => v !== ''));
 

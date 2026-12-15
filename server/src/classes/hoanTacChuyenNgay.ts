@@ -175,10 +175,15 @@ export function hoanTacChuyenNgay(p: Principal, sid: number, daoVao: unknown, ba
     conn.pragma('defer_foreign_keys = ON');
     for (const id of new Set(ds.flatMap((x) => x.lopQuetDong))) moLaiLop(p, id, { heQua: true, lyDo: 'Hoàn tác chuyển lớp — lớp đã tự vào Lưu trữ sau lần chuyển' });
     for (const x of [...ds].sort((a, b) => b.g.id - a.g.id)) {
+      const dsEm = [...new Set(x.ghiDanh.map((e) => e.student_id as number))];
+      /* PR-18 (K4-20): lớp em đang ở (lớp đích của lần chuyển) TRƯỚC khi đảo — Lịch sử ghi "Lớp: MB FT 998 → MB FT 997", không "trống → …". Một câu mỗi bản ghi. */
+      const lopDang = new Map((conn.prepare(`SELECT student_id, class_id FROM enrollments WHERE status = 'active' AND student_id IN (SELECT value FROM json_each(?))`)
+        .all(JSON.stringify(dsEm)) as { student_id: number; class_id: number }[]).map((r) => [r.student_id, r.class_id]));
       daoLai(conn, x.g, p.userId);
       /* Lịch sử sửa của TỪNG em thấy lần Hoàn tác. */
-      for (const em of new Set(x.ghiDanh.map((e) => e.student_id as number))) {
-        writeAudit({ actorUserId: p.userId, action: 'student.transfer', entityType: 'student', entityId: em, after: { classId: x.lopNguon, _hoan: true, _nguon: 'Hoàn tác chuyển ngay' } });
+      for (const em of dsEm) {
+        writeAudit({ actorUserId: p.userId, action: 'student.transfer', entityType: 'student', entityId: em,
+          ...(lopDang.has(em) ? { before: { classId: lopDang.get(em) } } : {}), after: { classId: x.lopNguon, _hoan: true, _nguon: 'Hoàn tác chuyển ngay' } });
       }
     }
     /* BAOPH-0 (lộ ra khi em có việc Trao đổi với PH mới): người theo dõi nguồn `gvcn` của việc còn mở về GVCN lớp cũ — tính lại sau khi đảo (như Hoàn tác phân công). */

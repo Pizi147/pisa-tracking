@@ -54,7 +54,7 @@ export async function runPrUxGTests(t: YThucTestKit) {
     for (const l of dong) assert(/TONE_TRANG_THAI\['cho-cham'\]/.test(l), `nhãn chờ chấm chưa tra bảng: ${l.trim()}`);
   });
   check('G2b · badge "n chờ duyệt" ở hộp lớp / đầu hồ sơ lớp mang tone chờ (OV-15a: xám `muted`), không phải xanh dương (đang chạy)', () => {
-    const b = d.badgeLop({ vai: 'ql', needsPlacement: false, canXepLop: 0, missingSkills: [], soBaiChoCham: 0, needScoresTitle: null, phase: 'running', missingCount: 0, soChoDuyet: 3 });
+    const b = d.badgeLop({ vai: 'ql', needsPlacement: false, canXepLop: 0, missingSkills: [], soBaiChoCham: 0, needScoresTitle: null, phase: 'running', thieuLop: [], soChoDuyet: 3 });
     const x = [...b.hien, ...b.an].find((k: any) => k.key === 'cho-duyet');
     assert(x?.tone === 'muted', `tone cho-duyet = ${x?.tone}`);
   });

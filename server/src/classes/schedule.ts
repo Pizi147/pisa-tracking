@@ -387,6 +387,8 @@ export type ClassProgress = {
   /** Người đã xếp lại mốc, khác mốc mặc định của chương trình. */
   progressOverridden: boolean;
   finalOverridden: boolean;
+  /** B5-14: tuần Progress mặc định của chương trình (gợi ý dưới ô khi đã sửa tay). */
+  progressWeekMacDinh: number | null;
   /** Tuần lịch của hai mốc, để hiện "Progress Test tuần này". */
   progressWeekStart: string | null;
   finalWeekStart: string | null;
@@ -637,6 +639,7 @@ function computeProgress(
     progressWeek, finalWeek,
     progressOverridden: c.progress_week_override !== null && c.progress_week_override !== undefined,
     finalOverridden: c.final_week_override !== null && c.final_week_override !== undefined,
+    progressWeekMacDinh: defProgress,
     progressWeekStart, finalWeekStart,
     checkpointThisWeek,
     phase, phaseLabel: CLASS_PHASE_LABEL[phase],

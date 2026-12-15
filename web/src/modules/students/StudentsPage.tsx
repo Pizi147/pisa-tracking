@@ -32,7 +32,7 @@ import {
   khoangMacDinh, khopLocThem, locThemBat, nhanKhoang, type BadgeLop, type KieuKhoang,
   PHAM_VI_NHAN, coDichLienKet, laVaiQuanLy, docGoc, docThamSoLoc, duongHocVienLop, khungCua, vaiXemHocVien,
   type HangHv, type KhoaCotXuatDs, type LichThi, type LocHocVien, type NguCanhDs, type PhamVi, type ThemEm, type WorkScope, type VaiXemHocVien,
-  type ChipVai, soTenViet } from '@shared/domain/index.ts';
+  type ChipVai, soTenViet, thangTrongKhoang, vaoLichThi } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
 const IntakePanel = lazyHop(() => import('./IntakePanel.tsx').then((x) => x.IntakePanel));
@@ -302,12 +302,15 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   const trongLoc = (classId: number, ft: boolean) => (!chiLop || classId === chiLop) && (khung === 'tat-ca' || (ft ? 'ft' : 'thuong') === khung);
   const sosTat = (sos.data?.rows ?? []).filter((r) => trongLoc(r.classId, r.ft));
   const soSos = demSos ? soEm(demSos.filter((r) => trongLoc(r.classId, r.ft)).map((r) => ({ id: r.studentId }))) : null;
-  const sosRows = sosTat.filter((r) => (mucSos === 'pa' ? coPaQuaHan(r) : mucSos === '23' ? (r.sosLevel ?? 0) >= 2 : mucSos ? r.sosLevel === Number(mucSos) : true));
+  /* PR-18 (chủ SP 17/12): xếp theo lớp (cùng `thuTu` với tab Tất cả, em ngoài danh sách lớp cuối) → mức SOS cao trước → tên. Máy chủ chỉ xếp mức → tên. */
+  const sosRows = sosTat.filter((r) => (mucSos === 'pa' ? coPaQuaHan(r) : mucSos === '23' ? (r.sosLevel ?? 0) >= 2 : mucSos ? r.sosLevel === Number(mucSos) : true))
+    .sort((a, b) => thuTu(a.classId) - thuTu(b.classId) || (b.sosLevel ?? 0) - (a.sosLevel ?? 0) || soTenViet(a.ten, b.ten));
   const hangTheoEm = useMemo(() => new Map((data?.hocVien ?? []).map((h) => [h.id, h.hang])), [data]);
 
   /* Số trên tab Lịch thi = "Tất cả" của chính chế độ đó (luật cùng số liệu cùng nguồn; mockup v16: tab 11 = Tất cả 11): em có tháng thi trong khoảng đang xem + em Fast Track chưa có tháng thi (luôn ở danh sách Lịch thi). */
   const [tuThang, denThang] = khoangThang(params.get('thang'), homNay);
-  const demLich = new Set(goc0.filter((h) => (h.lich?.thang ? h.lich.thang >= tuThang && h.lich.thang <= denThang : h.lich?.trangThai === 'chua-co' && h.khung === 'ft')).map((h) => h.id)).size;
+  const thangLich = thangTrongKhoang(tuThang, denThang);   // PR-18 (K4-13): cùng `vaoLichThi` với hàng GET /hoc-vien-lop/lich-thi (chip "Tất cả")
+  const demLich = new Set(goc0.filter((h) => !!h.lich && vaoLichThi(h.lich, h.khung === 'ft', thangLich)).map((h) => h.id)).size;
 
   const khoaLoc = [goc, q, khung, chiLop, tvvUrl, locThiThang, locQuaHan, locDaThi, chipVai, mucSos, branchId, phamViUrl, sapXep, ...['lc', 'lk', 'lq', 'ltu', 'lden'].map((k) => params.get(k))].join('|');
   /*
@@ -487,8 +490,10 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   const boLoc = () => { setDraftQ(''); setParam({ q: null, thi: null, qh: null, loc: null, view: null, classId: null, sx: null, ...BO_LOC_THEM }); };
   const chuDangLoc = [q.trim() ? `“${q.trim()}”` : null, lopDangLoc?.code ?? null, locThiThang ? t('Thi tháng này') : null, locQuaHan ? t('Có việc quá hạn') : null,
     locDaThi ? LOC_HOC_VIEN_NHAN['da-thi'].nhan : null, chipVai ? CHIP_VAI_NHAN[chipVai].nhan : null, ...chuLocThem].filter(Boolean).join(' · ');
+  /* PR-18 (K4-09): chưa có phạm vi (GV chưa phân công lớp, người chưa cấp phạm vi) → chỉ câu báo; không Xuất Excel tắt, tab, chip không dùng được. */
+  const khongPhamVi = !!data?.scopeEmpty;
   const menuTrang: MucMenu[] = [
-    ...(dienThoai ? [{ key: 'xuat', nhan: t('Xuất Excel'), tat: !idsXuat.length, onChon: () => setXuat(true) }] : []),
+    ...(dienThoai && !khongPhamVi ? [{ key: 'xuat', nhan: t('Xuất Excel'), tat: !idsXuat.length, onChon: () => setXuat(true) }] : []),
     ...(dienThoai && data?.coTheThemHocVien ? [{ key: 'hoc-vien-moi', nhan: t('+ Thêm học viên'), onChon: () => setThem(null) }] : []),
     /* AU-GON A2-18: máy tính — "+ Lớp" là nút cạnh "+ Thêm học viên" (⋯ một mục = bấm thêm một lần); điện thoại giữ trong ⋯ cùng Xuất / Thêm. */
     ...(dienThoai && data?.coTheTaoLop ? [{ key: 'lop-moi', nhan: t('+ Lớp mới'), keTruoc: dienThoai, onChon: () => setTaoLop(true) }] : []),
@@ -497,7 +502,8 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
      máy chủ lọc lớp / HV theo quyền xem (`luuTru.ts`), không ẩn lối theo tên vai. */
   const soLuuTru = (data?.demLuuTru.lop ?? 0) + (data?.demLuuTru.hv ?? 0);
   const lkLuuTru = data && (
-    <Link to="/hoc-vien/luu-tru" className="lk-trang" aria-label={nhanLuuTru(data.demLuuTru)}>
+    /* PR-18 (K4-02): số đếm theo chi nhánh đang xem (máy chủ) → link mang đúng chi nhánh đó, trang đích ra cùng số. */
+    <Link to={`/hoc-vien/luu-tru${data.phamVi.dangDung === 'chi-nhanh' && data.phamVi.chiNhanh ? `?cn=${data.phamVi.chiNhanh}` : ''}`} className="lk-trang" aria-label={nhanLuuTru(data.demLuuTru)}>
       {t('Lưu trữ')}{soLuuTru > 0 && <span className="so tabular-nums">{soLuuTru}</span>}<span aria-hidden>&nbsp;›</span>
     </Link>
   );
@@ -513,7 +519,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
         {!dienThoai && chonKhung}
         <div className="ml-auto flex items-center gap-2">
           {lkLuuTru}
-          {!dienThoai && <button type="button" className="btn h-9 whitespace-nowrap text-sm font-semibold" data-hd="hvl-xuat" disabled={!idsXuat.length} aria-expanded={xuat} onClick={() => setXuat(true)}>{t('Xuất Excel')}</button>}
+          {!dienThoai && !khongPhamVi && <button type="button" className="btn h-9 whitespace-nowrap text-sm font-semibold" data-hd="hvl-xuat" disabled={!idsXuat.length} aria-expanded={xuat} onClick={() => setXuat(true)}>{t('Xuất Excel')}</button>}
           {!dienThoai && data?.coTheThemHocVien && <button type="button" className="btn btn-primary h-9 text-sm max-sm:hidden" onClick={() => setThem(null)}>{t('+ Thêm học viên')}</button>}
           {!dienThoai && data?.coTheTaoLop && <button type="button" className="btn h-9 whitespace-nowrap text-sm font-semibold" onClick={() => setTaoLop(true)}>{t('+ Lớp')}</button>}
           {menuTrang.length > 0 && nutMenuTrang}
@@ -522,12 +528,12 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
       {dienThoai && (oXem || chonKhung) && <div className="flex items-center gap-2 [&>.doan]:shrink-0 [&>.doan:only-child]:flex-1">{oXem}{chonKhung}</div>}
 
       {/* PTA rà #1690: 375 nhãn "Phân công" gọn. PTA rà #1704: "Đang SOS" một tên ở mọi cỡ màn (mockup K8b "Đang SOS 10"); hàng tab cuộn ngang khi chật. */}
-      <HangTab className="max-sm:[&>[role=tab]]:flex-1 max-sm:[&>[role=tab]]:justify-center" panelId="hvl-vung" ariaLabel={t('Chế độ xem')} value={goc} onChange={doiGoc} tabs={[
+      {!khongPhamVi && <HangTab className="max-sm:[&>[role=tab]]:flex-1 max-sm:[&>[role=tab]]:justify-center" panelId="hvl-vung" ariaLabel={t('Chế độ xem')} value={goc} onChange={doiGoc} tabs={[
         { key: 'tat-ca', label: t('Tất cả'), so: data && (!laVai || vaiTrang) ? soEm(goc0) : null },
         ...(admin ? [] : [{ key: 'sos' as const, label: t('Đang SOS'), so: soSos }]),
         { key: 'lich-thi', label: t('Lịch thi'), so: data ? demLich : null },
         ...(coGocPc ? [{ key: 'phan-cong' as const, label: dienThoai ? t('Phân công') : t('Phân công GV') }] : []),
-      ]} />
+      ]} />}
 
       {/* DON-NHO-3 (TAB-A11Y): vùng tab cùng space-y-3 của trang → khoảng cách không đổi. */}
       <div id="hvl-vung" role="tabpanel" aria-label={t('Chế độ xem')} className="space-y-3">
@@ -540,7 +546,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
         {goc === 'tat-ca' && data && (
           <>
             {/* Thanh lọc (mockup `.loc`): tìm · chip (số 0 mờ) · Bộ lọc thêm · phải: n HV · m lớp · Mở / Thu gọn tất cả. 375: chip vào nút "Lọc" (B26). */}
-            <div className="loc-hvl flex flex-wrap items-center gap-2" data-hd="hvl-goc">
+            {!khongPhamVi && <div className="loc-hvl flex flex-wrap items-center gap-2" data-hd="hvl-goc">
               {locTim}
               {dienThoai && (
                 <button type="button" className={`btn btn-sm min-h-[44px] ${moLoc || anLopRong ? 'nut-loc-dang' : ''}`} aria-expanded={moLoc} onClick={() => setMoLoc(!moLoc)}>{t('Lọc')}</button>
@@ -562,7 +568,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
               </>}
               {/* HVL-GON (M3): bỏ "51 HV · 6 lớp" — chưa lọc = số ở tab Tất cả / Fast Track; đang lọc = dòng "Đang lọc … n HV ở m lớp" ngay dưới. */}
               <span className="ml-auto inline-flex items-center whitespace-nowrap text-[13px] max-sm:w-full max-sm:justify-end">{nutMoHet}</span>
-            </div>
+            </div>}
             {dangLoc && (
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-dim" role="status">
                 <span>{q.trim() ? t('Đang tìm') : t('Đang lọc')}: <b className="text-slate-100">{chuDangLoc}</b>{[locTvvBat ? tenTvv : null, tenCn, khung === 'ft' ? 'Fast Track' : khung === 'thuong' ? t('Lớp thường') : null].filter(Boolean).map((x) => ` · ${x}`).join('')}
@@ -700,7 +706,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
           onDoi={lamMoi} />
       )}
       {taoLop && (
-        <ClassCreatePanel onClose={() => setTaoLop(false)}
+        <ClassCreatePanel onClose={() => setTaoLop(false)} cnDangXem={pv?.dangDung === 'chi-nhanh' ? pv.chiNhanh : null}
           onDone={() => { invalidate('/classes'); invalidate('/hoc-vien-lop'); trang.reload(); }} />
       )}
       {them !== false && (
@@ -728,7 +734,7 @@ function NhanLop({ lop, vai, soViecQuaHan, bo }: { lop: LopTrenTrang; vai: VaiXe
   const bGoc = badgeLop({
     vai: laVaiQuanLy(session?.roles) ? 'ql' : 'gv', needsPlacement: lop.needsPlacement, canXepLop: lop.canXepLop, missingSkills: lop.missingSkills,
     phase: lop.phase, soChoDuyet: lop.soChoDuyet, soViecQuaHan,
-    missingCount: lop.missing.filter((m) => m.key !== 'teachers').length, soChuaLoTrinhTiep: lop.soChuaLoTrinhTiep, chuongTrinh: lop.programmeCode,
+    thieuLop: lop.missing.map((m) => m.key), soChuaLoTrinhTiep: lop.soChuaLoTrinhTiep, chuongTrinh: lop.programmeCode,
   });
   const badge = [...bGoc.hien, ...bGoc.an].filter((x) => badgeHienTheoVai(vai, x.key) && !bo?.(x.key));
   const denBadge = (x: BadgeLop): string | null =>

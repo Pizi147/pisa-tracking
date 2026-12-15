@@ -11,10 +11,11 @@ function Dai({ nhan, do: doHan, children, nut }: { nhan: string; do?: boolean; c
   return (
     <div role="status" className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border px-3 py-2 text-sm ${
       doHan ? 'border-late-line bg-late-bg' : ''}`} style={doHan ? undefined : { borderColor: 'var(--line)', background: 'var(--surface-2, transparent)' }}>
-      <span className={`shrink-0 font-bold ${doHan ? 'text-late' : 'text-slate-100'}`}>{nhan}</span>
+      {/* PR-18 (K9-04): nhãn dài ("Bàn giao R, W2 cho <GV>, <GV>…") ở 375 được co + xuống dòng — trước `shrink-0` đẩy dải tràn 41 px. */}
+      <span className={`min-w-0 break-words font-bold sm:shrink-0 ${doHan ? 'text-late' : 'text-slate-100'}`}>{nhan}</span>
       {/* Dưới sm (375 px): chữ một dòng riêng, nút xuống dưới — không ép ba cột dồn chữ (PR-S5F-a, mockup 20). */}
       <span className="min-w-0 basis-full text-slate-300 sm:basis-0 sm:flex-1">{children}</span>
-      {nut && <span className="flex shrink-0 flex-wrap items-center gap-1.5">{nut}</span>}
+      {nut && <span className="flex min-w-0 flex-wrap items-center gap-1.5 max-sm:basis-full sm:shrink-0">{nut}</span>}
     </div>
   );
 }

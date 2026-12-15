@@ -82,6 +82,12 @@ export function thangTrongKhoang(tu: string, den: string): string[] {
   return out;
 }
 
+/**
+ * PR-18 (K4-13 + K5-15): MỘT điều kiện "em có trong Lịch thi của khoảng `thang`" — số tab Lịch thi (web, danh sách đã tải) và hàng của GET /hoc-vien-lop/lich-thi
+ * (chip "Tất cả"). `l` = `trangThaiLichThi` (thi thật đã nhập thắng dự kiến: em đã thi tháng 10 không còn là "chưa có dự kiến"); chưa có gì → chỉ em Fast Track.
+ */
+export const vaoLichThi = (l: LichThi, ft: boolean, thang: readonly string[]): boolean => (l.trangThai === 'chua-co' ? ft : !!l.thang && thang.includes(l.thang));
+
 /** `2026-08` → `2026-09` (S4-GD: "Dời tháng dự kiến" điền sẵn tháng kế của tháng dự kiến). */
 export const thangKe = (m: string): string => congThang(m, 1);
 

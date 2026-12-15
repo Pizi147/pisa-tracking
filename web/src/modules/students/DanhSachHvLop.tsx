@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
@@ -179,7 +179,9 @@ function OMtGan({ g, mo, onMo }: { g: HangHv; mo: boolean; onMo: () => void }) {
   return (
     <span className="block">
       <NutOvr g={g} mo={mo} onMo={onMo} />
-      <span className="dong2 tabular-nums">{[m.kyVong != null ? t('kỳ vọng {kv}', { kv: chuSo(m.kyVong)! }) : null, `MT${m.mt}`, m.tuan ? tuanLich(m.tuan, homNay) : null].filter(Boolean).join(' · ')}</span>
+      {/* PR-18 (K4-03): cột hẹp (1280, cột chia đều) thì xuống dòng GIỮA các phần, không cắt "…" — mã tuần vẫn một dòng. */}
+      <span className="dong2 tabular-nums !whitespace-normal">{[m.kyVong != null ? t('kỳ vọng {kv}', { kv: chuSo(m.kyVong)! }) : null, `MT${m.mt}`, m.tuan ? tuanLich(m.tuan, homNay) : null]
+        .filter(Boolean).map((x, i) => <Fragment key={i}>{i > 0 && ' · '}<span className="whitespace-nowrap">{x}</span></Fragment>)}</span>
     </span>
   );
 }
@@ -273,13 +275,13 @@ function OYThuc({ h, g, lop, onDoi }: { h: HvGon; g: HangHv; lop: LopGon | undef
 }
 
 /*
- * U04 cân đối cột (chủ SP 03/11 khuya: vừa màn 1280, không cuộn ngang): Học viên 190 · Lộ trình 96 · MT gần nhất 200 · Hỗ trợ 172 (chip "SOS 3 · L, R, W, S" đủ) · Ý thức 100 · Lịch thi 150 ·
+ * U04 cân đối cột (chủ SP 03/11 khuya: vừa màn 1280, không cuộn ngang): Học viên 190 · Lộ trình 128 · MT gần nhất 150 · Hỗ trợ 172 (chip "SOS 3 · L, R, W, S" đủ) · Ý thức 100 · Lịch thi 150 ·
  * Việc cần làm giãn · ⋯ cuối 48. Tổng cố định 956 + Việc ≥ 240 < bề ngang thẻ ở 1280.
  */
 const COT_HV: CotBang[] = [
   { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: 190 },
-  { key: 'lo', nhan: t('Lộ trình'), kieu: 'chu', rong: 96 },
-  { key: 'mt', nhan: t('MT gần nhất'), kieu: 'chu', rong: 182 },   // chủ SP 26/11: −18 cho cột Lịch thi (chip ngày đầy đủ), tổng giữ 956
+  { key: 'lo', nhan: t('Lộ trình'), kieu: 'chu', rong: 128 },   // PR-18 (K4-03): "LT2 · MT 0/3" / "Target 6.5 · KCK" một dòng, không cắt
+  { key: 'mt', nhan: t('MT gần nhất'), kieu: 'chu', rong: 150 },   // chủ SP 26/11: −18 cho cột Lịch thi; PR-18 (K4-03): −32 cho Lộ trình — tổng giữ 956
   { key: 'ho', nhan: t('Hỗ trợ'), kieu: 'chu', rong: 172 },
   { key: 'y', nhan: t('Ý thức'), kieu: 'chu', rong: 116 },   // PTA rà #1685: chip "REPORT 5" cần ~113 px — không "…"
   { key: 'lich', nhan: t('Lịch thi'), kieu: 'chu', rong: 152 },   // GD-13a: ô Lịch thi nay là chữ (⑥ .lt-nho) — bớt 16 px cho Ý thức, tổng cố định giữ 956

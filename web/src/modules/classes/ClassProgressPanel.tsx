@@ -18,7 +18,7 @@ type Progress = {
   totalWeeks: number | null; currentWeek: number | null;
   startPeriodId: number | null; startWeekStart: string | null;
   progressWeek: number | null; finalWeek: number | null;
-  progressOverridden: boolean; finalOverridden: boolean;
+  progressOverridden: boolean; finalOverridden: boolean; progressWeekMacDinh?: number | null;
   progressWeekStart: string | null; finalWeekStart: string | null;
   phase: string; phaseLabel: string; weeksLeft: number | null;
   needsPlacement: boolean;
@@ -183,9 +183,9 @@ export function PhanLichTest({ classId, tieuDe, suaDuoc, onDone, onChuyenTiep }:
               {/* K2-23: Pre FOU chỉ có Cuối khoá — không vẽ ô Giữa khoá. */}
               {data.coGiuaKhoa && (
                 <Field label={t('Tuần Progress Test (tuần học)')} loi={lf.loiCua(loi, 'giua-khoa')}
-                  hint={t('Mặc định của {ct}: tuần {tuan}. Để trống là dùng mặc định.', { ct: kyHieuLop(data.programmeCode, null) ?? data.programmeCode, tuan: data.progressOverridden ? '—' : data.progressWeek ?? '—' })}>
+                  hint={t('Mặc định của {ct}: tuần {tuan}. Để trống là dùng mặc định.', { ct: kyHieuLop(data.programmeCode, null) ?? data.programmeCode, tuan: data.progressWeekMacDinh ?? '—' })}>
                   <input type="number" min={1} max={data.totalWeeks ?? undefined} className="field w-full"
-                    {...lf.o(loi, 'giua-khoa')} value={progressWeek} placeholder={String(data.progressWeek ?? '')}
+                    {...lf.o(loi, 'giua-khoa')} value={progressWeek} placeholder={String(data.progressWeekMacDinh ?? '')}
                     onChange={(e) => { setTouched(true); setProgressWeek(e.target.value); }} />
                 </Field>
               )}

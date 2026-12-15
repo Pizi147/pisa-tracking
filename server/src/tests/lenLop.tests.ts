@@ -155,7 +155,7 @@ export async function runLenLopTests(t: YThucTestKit) {
   // ==================================================================== badgeLop — thứ tự và cắt 2 badge
 
   check('PR-LT (1) · badgeLop (PR-HVL B4): hết khoá và chưa có lộ trình gộp một badge "xep-lop"; vẫn cắt tối đa 2 badge hiện', () => {
-    const goc = { vai: 'gv' as const, soChuaLoTrinhTiep: 5, missingSkills: ['writing'], phase: 'final_week', missingCount: 0 };
+    const goc = { vai: 'gv' as const, soChuaLoTrinhTiep: 5, missingSkills: ['writing'], phase: 'final_week', thieuLop: [] };
     const het = d.badgeLop({ ...goc, needsPlacement: true, canXepLop: 3 });
     assert(het.hien.map((x: any) => x.key).join(',') === 'chang,thieu-gv', `Hai badge đầu: ${JSON.stringify(het.hien)}`);
     assert(het.an.map((x: any) => x.key).join(',') === 'xep-lop', `Phần gom: ${JSON.stringify(het.an)}`);
@@ -1024,6 +1024,17 @@ export async function runLenLopTests(t: YThucTestKit) {
     const luuTru = luuTruSvc.danhSachLuuTru(P.mbManager, {});
     assert(trang.demLuuTru.lop === luuTru.lop.length, `demLuuTru.lop (${trang.demLuuTru.lop}) phải khớp luuTru.lop.length (${luuTru.lop.length})`);
     assert(trang.demLuuTru.hv === luuTru.hocVien.length, `demLuuTru.hv (${trang.demLuuTru.hv}) phải khớp luuTru.hocVien.length (${luuTru.hocVien.length})`);
+  });
+
+  check('PR-18 (K4-02) · demLuuTru(p, chiNhánh) = độ dài danhSachLuuTru(p, { branchId }) từng chi nhánh — "Lưu trữ N ›" khớp trang đích ?cn=', () => {
+    const { sid } = taoLopVaKetThuc9();
+    studentsSvc4.archiveStudent(P.mbManager, sid);
+    const cns = (conn.prepare(`SELECT id FROM branches`).all() as { id: number }[]).map((r) => r.id);
+    for (const b of [null, ...cns]) {
+      const dem = luuTruSvc.demLuuTru(P.admin, b);
+      const ds = luuTruSvc.danhSachLuuTru(P.admin, { branchId: b });
+      assert(dem.lop === ds.lop.length && dem.hv === ds.hocVien.length, `CN ${b}: đếm ${JSON.stringify(dem)} ≠ trang ${ds.lop.length}/${ds.hocVien.length}`);
+    }
   });
 
   check('PR-LT (9) · Tập HV lưu trữ trả về khớp can(STUDENT_VIEW) từng HV: QL chi nhánh khác không thấy; GV không dạy lớp HV không thấy', () => {

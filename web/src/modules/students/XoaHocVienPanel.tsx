@@ -18,7 +18,7 @@ export type XemXoaHocVien = {
 /**
  * ⋮ HỒ SƠ HV › XOÁ HỌC VIÊN (PR-XOA, đặc tả §1) — chỉ Quản trị hệ thống; máy chủ kiểm quyền và kiểm lại mã. Panel nêu em là ai, bảng
  * "Những gì sẽ mất" (hai cột thẳng, số canh phải). Rà 11/11 G5-12: không gõ "XOÁ" (Thùng rác 30 ngày + Hoàn tác đã là đường sửa sai).
- * Xoá xong về hồ sơ lớp của em (không lớp: Học viên & Lớp) + toast Hoàn tác (Q-RL2b: khôi phục ở Quản trị › Đã xoá hoặc Lưu trữ).
+ * Xoá xong về hồ sơ lớp của em (không lớp: Học viên & Lớp) + toast Hoàn tác (Q-RL2b → PR-18: khôi phục ở Lưu trữ › Đã xoá).
  */
 export function XoaHocVienPanel({ studentId, studentName, lop, onClose }: {
   studentId: number; studentName: string; lop?: string | null; onClose: () => void;
@@ -74,9 +74,8 @@ export function XoaHocVienPanel({ studentId, studentName, lop, onClose }: {
                 <p className="m-0 text-xs text-slate-400">{t('{n} công việc giữ lại, bỏ liên kết với HV.', { n: d.congViecGoLienKet })}</p>
               )}
             </Khoi>
-            <Khoi tieuDe={t('Xác nhận')}>
-              <p className="m-0 text-xs text-slate-400">{t('Khôi phục được trong 30 ngày (Quản trị › Đã xoá hoặc Lưu trữ).')}</p>
-            </Khoi>
+            {/* PR-18 (K4-21): bỏ mục "Xác nhận" không có ô nào; chỉ đường một nơi mọi vai vào được (Lưu trữ › Đã xoá — Head không có Quản trị). */}
+            <p className="m-0 pt-3 text-xs text-slate-400">{t('Khôi phục được trong 30 ngày ở Lưu trữ › Đã xoá.')}</p>
           </>
         )}
     </KhungPanel>

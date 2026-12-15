@@ -126,7 +126,7 @@ export async function runPrGvbTests(t: YThucTestKit) {
   });
 
   check('GVb (7) · U01: bảng tone "Chờ chấm" (Lịch Test) vẫn xám muted (OV-15a bỏ tím); badge lớp "Chờ chấm" đã bỏ (chủ SP 29/11)', () => {
-    const b = d.badgeLop({ vai: 'gv', needsPlacement: false, canXepLop: 0, missingSkills: [], phase: 'running', missingCount: 0 } as any);
+    const b = d.badgeLop({ vai: 'gv', needsPlacement: false, canXepLop: 0, missingSkills: [], phase: 'running', thieuLop: [] } as any);
     assert(![...b.hien, ...b.an].some((x) => (x.key as string) === 'cham'), 'badge cham còn');
     assert(d.TONE_TRANG_THAI['cho-cham'] === 'muted' && d.TONE_BADGE_TRANG_THAI['cho-cham'] === 'muted' && d.TONE_TRANG_THAI['cho-duyet'] === 'muted', 'bảng tone lệch');
   });

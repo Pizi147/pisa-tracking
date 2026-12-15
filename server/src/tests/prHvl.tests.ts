@@ -62,7 +62,7 @@ export async function runPrHvlTests(t: YThucTestKit) {
   });
 
   check('PR-HVL (1) · B4 badge theo vai: thứ tự GV ≠ Quản lý; gộp xep-lop; qua-han danger, cho-duyet info; bỏ "Case mở"', () => {
-    const goc = { needsPlacement: false, canXepLop: 0, soChuaLoTrinhTiep: 3, missingSkills: [], phase: 'running', missingCount: 0, soChoDuyet: 1, soViecQuaHan: 4 };
+    const goc = { needsPlacement: false, canXepLop: 0, soChuaLoTrinhTiep: 3, missingSkills: [], phase: 'running', thieuLop: [], soChoDuyet: 1, soViecQuaHan: 4 };
     const gv = d.badgeLop({ ...goc, vai: 'gv' });
     eq([...gv.hien, ...gv.an].map((x: any) => x.key), ['qua-han', 'xep-lop', 'cho-duyet'], 'Thứ tự GV');
     const ql = d.badgeLop({ ...goc, vai: 'ql' });

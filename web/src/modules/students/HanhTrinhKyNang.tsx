@@ -72,7 +72,7 @@ export function DiemDau({ rows, attempts, ketQuaId, chon, onChon, homNay, mon = 
   /* HS1 (mockup v18, chủ SP 10/11): nguồn ghi MỘT lần trên dải — "Mock Test gần nhất · MT3 · W2 SEP" (lượt Kết quả gần nhất); thẻ chỉ ghi khi khác thường
      ("từ MT2" đậm, "chưa có điểm", "không học từ MT4"). Chưa có MT nào: "Chưa có điểm Mock Test", thẻ "—". Thi thật / lớp thường: giữ như cũ. */
   const ft = !ratio && !daThi;
-  const nguon = ft && a && !laMt0(a) && a.weekStart ? `${tenLuot(a)} · ${tuanLich(a.weekStart)}` : null;
+  const nguon = ft && a && !laMt0(a) && a.weekStart ? `${tenLuot(a)} · ${tuanLich(a.weekStart, homNay)}` : null;   // PR-18 (K4-17): khác năm → kèm năm
   const coDiem = !!a || ds.some((r) => r.band !== null);
   const lech = (v: number, tg: number) => (v > tg ? `+${fmtBand(v - tg)}` : v < tg ? `−${fmtBand(tg - v)}` : '=');
   const oDau = daThi ? (

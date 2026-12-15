@@ -861,7 +861,7 @@ export async function runPrDonATests(t: YThucTestKit) {
       const coCo = roster.filter((s) => s.chuaLoTrinh).map((s) => s.id).sort((a: number, b: number) => a - b);
       assert(r.soChuaLoTrinhTiep === ds.length && JSON.stringify(coCo) === JSON.stringify(ds), `${r.code}: badge ${r.soChuaLoTrinhTiep} · HV chưa có lệnh ${ds.length} · cờ ${coCo.length}`);
     }
-    const b = d.badgeLop({ vai: 'ql', needsPlacement: false, canXepLop: 0, soChuaLoTrinhTiep: 3, missingSkills: [], soBaiChoCham: 0, needScoresTitle: null, phase: 'running', missingCount: 0 });
+    const b = d.badgeLop({ vai: 'ql', needsPlacement: false, canXepLop: 0, soChuaLoTrinhTiep: 3, missingSkills: [], soBaiChoCham: 0, needScoresTitle: null, phase: 'running', thieuLop: [] });
     const x = [...b.hien, ...b.an].find((y: any) => y.key === 'xep-lop');
     assert(x?.nhan === 'Chưa chốt lộ trình · 3' &&   /* OV-11g CA2-4: một tên */ x.title === 'Head quyết định ở Lộ trình tiếp theo', JSON.stringify(x));
   });

@@ -15,7 +15,7 @@ export const EN_Q_RL2A = {
   'Giữ 30 ngày, sau đó xoá hẳn.': 'Kept for 30 days, then permanently deleted.',
   /* Q-RL2b: xoá học viên (một em / hàng loạt) + khối Đã xoá ở Lưu trữ. */
   'Đã xoá học viên · {ten}': 'Student deleted · {ten}',
-  'Khôi phục được trong 30 ngày (Quản trị › Đã xoá hoặc Lưu trữ).': 'Can be restored within 30 days (Admin › Deleted or Archive).',
+  'Khôi phục được trong 30 ngày ở Lưu trữ › Đã xoá.': 'Can be restored within 30 days in Archive › Deleted.',   // PR-18 (K4-21)
   'Khôi phục {ok}, lỗi {loi}: {ly}': 'Restored {ok}, failed {loi}: {ly}',
   'Đã khôi phục {n} học viên': '{n} students restored',
   'Xoá hồ sơ và mọi dữ liệu của các HV này.': 'Deletes the profile and all data of these students.',
