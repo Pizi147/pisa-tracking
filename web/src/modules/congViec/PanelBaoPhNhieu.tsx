@@ -97,7 +97,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
 
   if (le) return (
     <PanelBaoPhTvv it={{ ...it, ...le, con: undefined } as WorkItem} onDaLam={() => { onDaLam(); reload(); }} onTiep={null}
-      quayLai={{ nhan: t('Về lô'), onClick: () => { setMo(le.viecId!); setLe(null); reload(); } }} onDong={onDong} />
+      quayLai={{ nhan: t('Về lô'), giu: true, onClick: () => { setMo(le.viecId!); setLe(null); reload(); } }} onDong={onDong} />
   );
   const tien = <span className={`lo-tien ${du ? 'du' : ''}`}>{du && <svg aria-hidden viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>}<b>{daBao}/{tong}</b>&nbsp;{t('đã báo')}</span>;
   const goiY = laChuyenLop ? t('PH đã nắm lịch lớp mới chưa, hỏi gì') : t('PH nói gì, hẹn gì, cần trung tâm làm gì');

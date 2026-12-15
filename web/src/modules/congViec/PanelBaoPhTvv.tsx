@@ -157,7 +157,7 @@ const ngayGioHop = (s: string | null) => (s ? `${shortDate(s.slice(0, 10))}${s.l
 export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nhung, quayLai, motNoiDung }: {
   it: WorkItem; onDong: () => void; onDaLam: () => void; onTiep: (() => void) | null; tenTiep?: string | null;
   /** N223: mở một nội dung từ thẻ ("Tuyến ›") — panel một nguồn, không khối Nội dung. */ motNoiDung?: boolean;
-  /** N171 ⑪: mở từ lô ("Tuyến ›", N243) — ‹ về lô, đúng HV đang mở. */ quayLai?: { nhan: string; onClick: () => void };
+  /** N171 ⑪: mở từ lô ("Tuyến ›", N243) — ‹ về lô, đúng HV đang mở. */ quayLai?: { nhan: string; onClick: () => void; giu?: boolean };
   /** TUYEN-2 (mockup v27 T11a): nằm trong khay một em của panel nhiều em — không khung panel, nút Lưu cuối khay. */
   nhung?: boolean;
   /** GV-2 (mockup v22 G5): mở từ tab "Đang theo dõi" — dải "Bạn đang theo dõi · chỉ xem · Bỏ theo dõi" (bỏ xong thì đóng panel). */
@@ -248,7 +248,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   /* N223: "Tuyến ›" của một thẻ — panel nội dung đó (Tuyến · Nhật ký của nguồn), ‹ về việc. */
   if (xemNd) return (
     <PanelBaoPhTvv motNoiDung it={{ ...it, key: `bao-ph:${xemNd.id}`, viecId: xemNd.id, contextLabel: [xemNd.ten, xemNd.chiTiet].filter(Boolean).join(' · '), due: xemNd.han, noiDung: undefined, con: undefined }}
-      onDaLam={onDaLam} onTiep={null} onDong={onDong} quayLai={{ nhan: t('Về việc'), onClick: () => { setXemNd(null); reload(); gv.reload(); } }} />
+      onDaLam={onDaLam} onTiep={null} onDong={onDong} quayLai={{ nhan: t('Về việc'), giu: true, onClick: () => { setXemNd(null); reload(); gv.reload(); } }} />
   );
   if (error) return nhung ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : <KhungPanel hd="bao-ph" tieuDe={tieuDe} dau={dau} onDong={onDong} quayLai={quayLai}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
   if (!v) return nhung ? <Skeleton rows={4} /> : <KhungPanel hd="bao-ph" tieuDe={tieuDe} dau={dau} onDong={onDong} quayLai={quayLai}><div className="pt-3"><Skeleton rows={6} /></div></KhungPanel>;

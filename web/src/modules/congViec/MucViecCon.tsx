@@ -85,7 +85,8 @@ export function TuyenViec({ g, tuyen, ...o }: { g: Pick<KhoiGv, 'loai' | 'id' | 
   const em = tuyen?.em ?? null;
   return <>
     <BaoCha d={xl && em ? { nhan: `${t('Xử lý vi phạm')} · ${em.ten}`, onClick: (xl.viec ? moViec?.(xl.viec, em) : /^\d+$/.test(tuyen!.khoa) ? moViec?.({ loai: 'xu_ly_xong', id: Number(tuyen!.khoa) }, em) : null) ?? null, khoa: `yt_xu_ly:${em.id}` } : null} />
-    <KhoiTuyen tuyen={tuyen && g ? gopViecCon(tuyen, g, g.viecCon ?? [], session?.user?.fullName) : tuyen} {...o} />
+    {/* RC07 (PR-20b): bước của CHÍNH việc đang mở không là link (không mở lại chính nó) — mặc định theo `g`, nơi gọi truyền `dang` riêng thì theo nơi gọi. */}
+    <KhoiTuyen tuyen={tuyen && g ? gopViecCon(tuyen, g, g.viecCon ?? [], session?.user?.fullName) : tuyen} {...o} dang={o.dang ?? (g ? laBuocCua(g) : undefined)} />
   </>;
 }
 

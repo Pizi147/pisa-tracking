@@ -106,8 +106,8 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
       dau={{ dong2: [], su: [[t('Phụ trách'), dto.nguoiXem.lamThay?.ten ?? null]] }}
       ngCanh={(
         <span className="flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
-          <span><b className="text-slate-100">{ds.length}</b> {donViHv(ds.length)}</span>
-          {cho && <span>{t('{a}/{b} HV đủ góp ý', { a: du, b: ds.length })}</span>}
+          {/* RC16 (PR-20b): đang chờ → chỉ "a/b HV đủ góp ý" (đã có tổng số HV), không thêm "b HV" lặp. */}
+          {cho ? <span>{t('{a}/{b} HV đủ góp ý', { a: du, b: ds.length })}</span> : <span><b className="text-slate-100">{ds.length}</b> {donViHv(ds.length)}</span>}
           {cho && <Han loai="viec-van-hanh" han={dto.han} />}
           {dto.xacNhan && <span>{t('xác nhận {ngay} bởi {ten}', { ngay: ngay(dto.xacNhan.luc, h), ten: dto.xacNhan.boi })}</span>}
           <span>{t('hiệu lực {tuan}', { tuan: hl })}</span>

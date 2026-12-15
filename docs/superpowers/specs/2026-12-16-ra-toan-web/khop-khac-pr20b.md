@@ -26,6 +26,8 @@ Thêm theo lời chủ SP 17/12 (nhắn thẳng vào session; Bàn giao ghi plan
 | N242 · Quay lại việc chính | Việc con nào cũng có "‹ Quay lại việc chính" mở tại chỗ: tuyến vi phạm đã khép (mở Xử lý đã xong theo lần), SOS (`sos_cha`), Bàn giao đã xong (khung Vận hành của lần chuyển — tuyến lô mang `khung`), Đang theo dõi (bộ mở tại chỗ `MoChinhTheoDoi`; "Bị trả lại" dùng panel của chính việc). Lô Trao đổi với PH không còn chữ "Việc chính: SOS". Bàn giao không HV: không "0/0 HV đã ghi" | RA20b-6, RA20b-7; ma trận dưới |
 | N243 ① · lô Trao đổi với PH | Cột thứ hai của dòng em = LÝ DO một dòng ("MT1 · 5.5 / 6" + kỹ năng trượt, "Vi phạm · Report 1", "Phối hợp SOS · MT1"), không chữ "Chưa báo" (dấu ○ / ✓ đã nói). Rà lô khác: Xác nhận cấp bậc lô có "Chưa khai" là GIÁ TRỊ cột bậc, giữ; Mô tả Case / PA / Nhập điểm lô không có chữ trạng thái lặp | RA20b-8; ảnh `sau-lo-lydo-1440`, `sau-lo-lydo-375` |
 | N243 ② · một lối vào tuyến | Dòng em trong lô: một link "Tuyến ›" ở chân (cả người chỉ xem), bỏ link "Tuyến ›" trên thẻ nội dung (cạnh Hạn) và chữ "Tuyến · Nhật ký ›". Panel một việc: khối Tuyến trong panel là lối vào; panel nhiều nội dung: mỗi thẻ một link (mỗi thẻ một tuyến khác nhau, mockup ① N223) | RA20b-8; cột "Tuyến" của ma trận |
+| RC07 (rà UX 17/12) · lối về việc chính một kiểu | Việc con chỉ MỘT nút "‹ Quay lại việc chính" (cả khi mở bằng bấm bước tuyến); bỏ dòng chữ "Việc chính: …" và nút "‹ {view trước}" khi đã có nút việc chính; lô → một em / màn nội dung giữ "‹ Về lô" / "‹ Về việc" (`giu` — lô không phải việc chính, một khái niệm một tên). Bước của chính việc đang mở trong Tuyến không là link (`TuyenViec` mặc định `laBuocCua(g)`) | RA20b-10; ảnh bản chép thật `sau-019-b2-1440`, `sau-038-b2-1440`, `sau-044-1440` / `-375`; seed `sau-043-em-1440`, `sau-043-lo-375` |
+| RC16 · Bàn giao GVCN | Đầu panel đang chờ chỉ "a/b HV đủ góp ý" (bỏ "b HV" lặp); chân giữ "Còn n HV thiếu góp ý ↑" (link nhảy tới em thiếu) | RA20b-10 |
 
 ## Ma trận panel việc (loại × vị trí × trạng thái × vai) — bấm thử `mt.mjs` trên bản chép demo
 
@@ -63,6 +65,7 @@ Người đã chạy (id bộ mẫu): 7, 8, 23, 24, 28, 34, 35 · 2 và 1 xem `n
 | GVCN | Xác nhận cấp bậc HV cũ (một / lô) | Tên khác nhau, panel lô kiểu riêng | Một tên, khung panel chung |
 | Mọi vai | Mở việc Xử lý của đợt đã xong | Form "Chờ xử lý" trống | Khung Xử lý đã xong của lần đó |
 | Mọi vai | Từ việc con về việc chính (đã khép, SOS, Bàn giao xong, Theo dõi) | Chỉ chữ "Việc chính: …" hoặc không có | "‹ Quay lại việc chính" mở tại chỗ |
+| Mọi vai | Bấm bước tuyến sang việc con khác | Hai nút ("‹ {việc trước}" + "‹ Quay lại việc chính") hoặc chỉ chữ "Việc chính:" | Một nút "‹ Quay lại việc chính"; bước của chính việc không bấm được (trước: mở lại chính nó) |
 | GVCN / TVV | Đọc dòng em trong lô Trao đổi với PH | "Chưa báo" | Lý do một dòng |
 | GVCN / TVV | Mở tuyến của một em trong lô | Hai link ("Tuyến ›" trên thẻ + "Tuyến · Nhật ký ›") | Một link "Tuyến ›" ở chân |
 
@@ -108,4 +111,6 @@ Còn lại không đường mới; Chuyển lớp, tên, thứ tự khối khôn
 - **[XM] Việc đã xong > 30 ngày (Đã hoàn thành `?cu=1`)**: link `?viec=` không mở được vì `/my-work/da-xong?khoa=` chỉ tìm trong 30 ngày (vd `action:8`). Có từ trước PR → Việc để sau.
 - **Panel lẻ Trao đổi với PH**: ô Trạng thái vẫn ghi "Chưa báo / Đã báo PH" cạnh dấu — đó là NÚT bật / tắt (N171 ⑫), không phải cột dòng em; N243 chỉ áp dòng em trong lô. PTA xác nhận nếu cần bỏ.
 - **N245**: tuyến Chuyển lớp + Bàn giao làm lại ở mockup v41 / PR-28 — PR này giữ N240 tối thiểu (KhoiTuyen 3 dòng, PanelNhanTin không đổi), thêm `khung` ở tuyến lô cho nút Quay lại (đã báo PTA).
+- **RC03 (soát)**: lô → một em ("Không nâng") có "‹ Xử lý · n HV" về lô. Còn lại → PR-33: (a) seed — việc Xử lý giao cho người không có quyền DISCIPLINE_MANAGE (u7, yt_xu_ly:93) hiện trong danh sách nhưng panel không nút xử lý, "Phụ trách" hiện GVCN khác người giữ việc; (b) chữ "· … yêu cầu" thuộc N230; (c) ca mig 026 (dòng em lô không nút) chưa tái hiện trên bản chép.
+- **RC08 khác ②, RC16 chân 2 nút (GD-4d), RC13 việc đang mở chưa hạn**: ngoài PR-20b.
 - **Bàn giao môn:** đầu panel "0/14 HV đã ghi" (cả lớp) và bước Tuyến "13 HV chưa ghi" (em của lô) đếm hai tập khác nhau — chưa sửa.
