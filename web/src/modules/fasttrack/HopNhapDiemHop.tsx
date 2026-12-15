@@ -133,6 +133,9 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   const thieu = nhapDuoc ? thieuNhanXetMt({ nenCo, coDiem: coDiemSau, band: bandSau, kyVong: kv, nhanXet: nx, nhom }) : null;
   const anh = JSON.stringify([tho, vals, bandText, nx, nhom, gv, lyDo]);
   const daLuu = luuAnh === anh;
+  /* PR-19 K5-01: W / S mới gõ 1–3 tiêu chí, không Band = NHÁP (máy chủ giữ tiêu chí, band chưa có) — lưu xong ở lại hộp, báo thiếu mấy tiêu chí. */
+  const thieuTc = motO || vang || bandText.trim() ? 0 : 4 - vals.filter((v) => v.trim() !== '' && v.trim() !== '-').length;
+  const nhap = thieuTc > 0 && thieuTc < 4;
   const daGo = !daLuu && !ketThuc && (doiDiem || doiNx || doiGv || doiNhom || lyDo.trim() !== '');
   const hoiLyDo = !daLuu && coDiemChinhThuc(cell) && doiDiem && !!diem.patch && !('noShow' in diem.patch);
   const nhanVang = nhapDuoc && !vang && !chanDau(cell) && !doiDiem;   // NHAP-DIEM-b: ô đã có điểm vẫn ghi vắng — máy chủ cất điểm (không hỏi), toast Hoàn tác = Khôi phục
@@ -210,6 +213,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
     if (!lenh.length) {
       /* Luật 3 — không đổi gì: ô còn trống → ở lại, nhắc; bài đã xong → "Lưu · bài tiếp" sang ngay (không gọi máy chủ), "Lưu" ở lại. */
       if (vang) onDong();
+      else if (nhap) setLuuAnh(anh);   // PR-19 K5-01: nháp đã lưu — nói rõ thiếu mấy tiêu chí, Enter lần nữa mới sang bài tiếp
       else if (!coDiemChinhThuc(cell) && !cell.noShow) setLoi({ cau: t('Ô còn trống — nhập điểm hoặc Vắng'), o: 0 });
       else if (tiep && onTiep) onTiep(false);
       else if (dong) onDong();
@@ -218,7 +222,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
     }
     /* Ô vắng ("Lưu điểm · đóng" — tên nói đúng hành vi, V12): đóng sau lưu như cũ. V12: "Lưu" ở lại; "Lưu · bài tiếp ›" chỉ chuyển khi máy chủ đã nhận. */
     if (vang) void gui(lenh, onDong, 'luu');
-    else void gui(lenh, tiep && onTiep ? () => onTiep(true) : dong ? onDong : () => undefined, tiep ? 'tiep' : 'luu');
+    else void gui(lenh, nhap ? () => undefined : tiep && onTiep ? () => onTiep(true) : dong ? onDong : () => undefined, tiep ? 'tiep' : 'luu');
   };
 
   /* CA3-8: đã gõ thì `KhungHop` hỏi ngay chân hộp ("Bỏ điểm Listening · {em}?" · Bỏ · Gõ tiếp) — không hộp trình duyệt. */
@@ -441,7 +445,9 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
       <LyDoThieu thieu={thieu} />
       {daLuu ? (
         <>
-          <span role="status" className={`text-[13px] font-semibold ${LOP_DA_LUU}`}>{t('✓ Đã lưu')}</span>
+          {nhap
+            ? <span role="status" className="text-[13px] font-semibold text-soon">{t('Đã lưu nháp · thiếu {n} tiêu chí', { n: thieuTc })}</span>
+            : <span role="status" className={`text-[13px] font-semibold ${LOP_DA_LUU}`}>{t('✓ Đã lưu')}</span>}
           {onTiep
             ? <button ref={nutHetRef} type="button" className={`${nut} btn-primary`} onClick={() => onTiep(true)}>{tiepEm ? t('HV tiếp ›') : t('Bài tiếp ›')}</button>
             : <button ref={nutHetRef} type="button" className={nut} onClick={onDong}>{t('Đóng')}</button>}
