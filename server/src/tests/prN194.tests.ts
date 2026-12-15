@@ -180,4 +180,17 @@ export async function runPrN194Tests(t: YThucTestKit) {
       assert(r.daThem.length === 0, 'Case: không thêm theo dõi');
     }
   });
+
+  check('Chủ SP 17/12 · chuông bình luận: TVV phụ trách THEO LUẬT (cột rỗng) nhận tin, link `?viec=bao-ph:&bl=`; người theo dõi không nhận', () => {
+    assert(mot('SELECT phu_trach_id FROM viec_bao_ph WHERE id = ?', id).phu_trach_id === null, 'việc chưa giao tay: phụ trách theo luật');
+    const t0 = chuong(tvv.userId), g0 = chuong(gvcn.userId);
+    const b = viet(gvcn, 'PH hẹn gọi lại sáng mai.');
+    assert(chuong(tvv.userId) === t0 + 1, `TVV phụ trách theo luật: +${chuong(tvv.userId) - t0} (trước: 0 — nhóm "bo")`);
+    assert(chuong(gvcn.userId) === g0, 'người viết không nhận');
+    const duong = mot(`SELECT duong FROM notifications WHERE user_id = ? AND dedup_key = ?`, tvv.userId, `gv:bao_ph:${id}:binh_luan:${b.id}`).duong;
+    assert(duong === `/cong-viec?viec=bao-ph:${id}&bl=${b.id}`, `link phụ trách mở việc của mình: ${duong}`);
+    const g1 = chuong(gvcn.userId);
+    viet(tvv, 'Dạ em gọi rồi.');
+    assert(chuong(gvcn.userId) === g1, 'PR-TB2 XM-1: người theo dõi (GVCN mặc định) không chuông bình luận thường');
+  });
 }

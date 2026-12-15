@@ -607,7 +607,7 @@ function requireDoc(p: Principal, v: Viec): void {
 export function docViecBinhLuan(p: Principal | null, loai: LoaiGiao, id: number) {
   const v = docViec(loai, id);
   if (p) requireDoc(p, v);   // N220: null = người được mở bình luận nhờ hệ việc (kiểm ở `congBinhLuan`)
-  return { tieuDe: v.tieuDe, studentId: v.studentId, cn: () => v.branchId, damBao: () => { if (v.mo) damBaoDong(loai, id); }, them: () => [...v.phuTrach, ...themMacDinh(v), ...(v.row.giao_boi ? [v.row.giao_boi as number] : [])] };
+  return { tieuDe: v.tieuDe, studentId: v.studentId, pt: v.phuTrach, cn: () => v.branchId, damBao: () => { if (v.mo) damBaoDong(loai, id); }, them: () => [...v.phuTrach, ...themMacDinh(v), ...(v.row.giao_boi ? [v.row.giao_boi as number] : [])] };
 }
 
 /** N220: MỌI việc chính (khung tuyến Chuyển lớp / Đổi GV) chứa việc — Bàn giao / Bàn giao môn / Nhận thông tin là việc chung của lớp, nằm trong nhiều hệ. */
@@ -741,6 +741,7 @@ export function baoTheoDoi(loai: LoaiTheoDoi, refId: number, boi: number, o: { s
   /** PR ① (N167): người theo dõi MẶC ĐỊNH (tính khi đọc, không dòng) — nơi gọi đã trừ người đã bỏ. */ them?: readonly number[];
   /** PR-TB2 XM-1 (PTA 12/12): người được trả lời bình luận — nhận như người phụ trách (`biet`), không như người theo dõi (`bo`). */ traLoi?: readonly number[];
   /** TB3 B2 (N222 ④): người phụ trách THEO LUẬT (cột phụ trách rỗng, vd Báo PH em chưa có TVV) — nhận như người phụ trách, link `?viec=`. */ phuTrach?: readonly number[];
+  /** Chủ SP 17/12 (chuông TVV): tin bình luận — link theo từng người (`duongTinViec`) kèm `&bl=` (khối Bình luận cuộn tới dòng). */ bl?: number;
   /** Chữ đầu tin thay nhãn sự kiện ("A đã sửa kết quả" — `baoSuaXong`). */ nhan?: string }): Set<number> {
   return baoTheoDoiLo(loai, [{ ...o, id: refId }], boi).get(refId) ?? new Set();
 }
@@ -779,7 +780,7 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
       if (nhom === 'bo') { nhan.delete(uid); continue; }   // PR-TB2: trả về chỉ người ĐÃ nhận tin — nơi gọi (tin riêng) vẫn báo người đó
       tin.push({ nhom, userId: uid, kind: 'giao_viec', title: `${o.nhan ?? NHAN_SU_KIEN[o.suKien]} · ${o.tieuDe}`, body: o.chiTiet?.slice(0, 160) ?? null,
         entityType: o.studentId ? 'student' : null, entityId: o.studentId ?? null, dedupKey: `gv:${loai}:${o.id}:${o.suKien}:${o.khoa}`,
-        duong: o.duong ?? duongTinViec(loai, o.id, giu.has(`${o.id}:${uid}`)) });
+        duong: o.duong ?? `${duongTinViec(loai, o.id, giu.has(`${o.id}:${uid}`))}${o.bl ? `&bl=${o.bl}` : ''}` });
     }
   }
   notifyLo(tin);

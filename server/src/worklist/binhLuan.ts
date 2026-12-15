@@ -272,8 +272,9 @@ export function vietBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number, body:
         dedupKey: `bl:${loai}:${id}:${moi}`, duong })));
     } else {
       tieuDe = v.tieuDe || (db().prepare('SELECT title FROM tasks WHERE id = ?').get(id) as { title: string } | undefined)?.title || '';
-      baoTheoDoiLo(loai, [{ id, suKien: 'binh_luan', nhan, tieuDe, chiTiet: noiDung, khoa: moi, studentId: v.studentId, them, traLoi, boQua: k.ids,
-        ...(loai !== 'van_hanh' && { duong }) }], p.userId);
+      /* Chủ SP 17/12 (TVV bấm tin bình luận không thấy việc): người phụ trách THEO LUẬT (cột rỗng — TVV của em) nhận như người phụ trách; link theo từng người:
+         phụ trách `?viec=…&bl=` (việc của mình), người theo dõi `?theo-doi=…&bl=` — trước: mọi người `?theo-doi=`, phụ trách theo luật bị bỏ (nhóm `bo`). */
+      baoTheoDoiLo(loai, [{ id, suKien: 'binh_luan', nhan, tieuDe, chiTiet: noiDung, khoa: moi, studentId: v.studentId, them, traLoi, boQua: k.ids, bl: moi, phuTrach: v.pt }], p.userId);
     }
     const daThem = apNhac(p, loai, id, v, moi, k, noiDung, tieuDe, duong);
     return { ...raDong(p, motDong(moi)), daThem };
