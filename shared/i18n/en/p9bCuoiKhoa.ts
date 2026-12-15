@@ -36,6 +36,7 @@ export const EN_P9B_CUOI_KHOA = {
   "Lên {ke}": "Up to {ke}",
   "Lý do huỷ": "Cancellation reason",
   "Lý do · {ten}": "Reason · {ten}",
+  "Lý do huỷ · {ten}": "Cancellation reason · {ten}",
   "Lưu nháp": "Save draft",
   "Lưu nhận xét · {n} HV": "Save comments · {n} students",
   "Lớp cho các HV đã chọn": "Class for selected students",

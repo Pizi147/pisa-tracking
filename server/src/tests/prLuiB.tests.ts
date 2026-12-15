@@ -345,10 +345,12 @@ export async function runPrLuiBTests(t: YThucTestKit) {
     const l = doc('web/src/modules/students/LuuTruPage.tsx');
     for (const chu of ['Chọn nhiều học viên', "nhan: t('Quay lại học')", 'ThanhChonNhieu', 'coTheQuayLai', 'useQuayLaiHoc']) assert(l.includes(chu), `thiếu "${chu}"`);
   });
-  check('LUIb-19 · web Cuối khoá (P9b thay Chuyển tiếp lớp): "Huỷ quyết định" có lý do bắt buộc, đi qua chayHangLoat("huy-lenh"), Hoàn tác', () => {
+  check('LUIb-19 · web Cuối khoá (P9b thay Chuyển tiếp lớp): "Huỷ quyết định" lý do KHÔNG bắt buộc (PR-07 B2-02), đi qua chayHangLoat("huy-lenh"), Hoàn tác, ô lý do có aria-label; chốt đủ cả lớp ẩn chân (B2-11)', () => {
     const t = doc('web/src/modules/classes/CuoiKhoaLop.tsx');
-    for (const chu of ["chayHangLoat('huy-lenh'", "hoanTacHangLoat('huy-lenh'", 'Huỷ quyết định', 'Lý do huỷ']) assert(t.includes(chu), `thiếu "${chu}"`);
-    assert(!/length < 3/.test(t.slice(t.indexOf('huy?.lyDo'))), 'không tối thiểu ký tự');
+    for (const chu of ["chayHangLoat('huy-lenh'", "hoanTacHangLoat('huy-lenh'", 'Huỷ quyết định', 'Lý do huỷ', "aria-label={t('Lý do huỷ · {ten}'", 'const xongHet']) assert(t.includes(chu), `thiếu "${chu}"`);
+    const hamHuy = t.slice(t.indexOf('const huyQuyetDinh'), t.indexOf('const luuNhanXet'));
+    assert(!/lyDo\.trim\(\)\)\s*return/.test(hamHuy), 'lý do rỗng không được chặn huỷ');
+    assert(!/length < 3/.test(hamHuy), 'không tối thiểu ký tự');
   });
 
   // ---------------------------------------------------------------- Sau rà #213 (I1–I3, mục 4–5)

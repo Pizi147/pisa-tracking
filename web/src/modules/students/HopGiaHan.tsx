@@ -53,11 +53,11 @@ export function HopGiaHan({ x, hocVien, lop, onClose, onDone }: { x: HanSauThi; 
       {hoi && <HopBoChu viec={t('Gia hạn')} nut={t('Bỏ chữ, đóng')} onO={() => setHoi(false)} onBo={onClose} />}
       <div className="space-y-3">
         <Truong nhan={t('Hạn mới')} batBuoc loi={lf.loiCua(loiO, 'han')}>
-          <ONgay kieu="ngay" value={han} onChange={setHan} toiThieu={homNay ?? undefined} id={lf.oId('han')} onBlur={lf.roi('han')} invalid={!!lf.loiCua(loiO, 'han')} />
+          <ONgay kieu="ngay" value={han} onChange={setHan} toiThieu={homNay ?? undefined} ariaLabel={t('Hạn mới')} id={lf.oId('han')} onBlur={lf.roi('han')} invalid={!!lf.loiCua(loiO, 'han')} />
           {x.han && <span className="mt-1 block text-xs text-slate-500">{t('Hạn đang áp dụng')}{' '}{ngay(x.han, homNay)}{x.daGiaHan ? ` · ${t('đã gia hạn')}` : ''}</span>}
         </Truong>
         <Truong nhan={t('Lý do')} tuyChon>
-          <textarea className="field w-full" rows={2} maxLength={500} value={lyDo} onChange={(e) => setLyDo(e.target.value)} placeholder={t('Ví dụ: HV chờ phiếu điểm từ IDP')} />
+          <textarea className="field w-full" rows={2} maxLength={500} aria-label={t('Lý do')} value={lyDo} onChange={(e) => setLyDo(e.target.value)} placeholder={t('Ví dụ: HV chờ phiếu điểm từ IDP')} />
         </Truong>
         {loi && <p className="m-0 text-xs font-semibold text-bad" role="alert">{loi}</p>}
       </div>

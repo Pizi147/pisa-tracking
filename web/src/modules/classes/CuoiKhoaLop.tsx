@@ -389,9 +389,10 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
     } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
   };
   const huyQuyetDinh = async () => {
-    if (!huy?.lyDo.trim()) return;
+    if (!huy) return;
     const em = huy.em;
     setBusy(true);
+    /* B2-02: lý do không bắt buộc (nhãn hộp nói vậy) → để trống vẫn huỷ; máy chủ nhận null. */
     const kq = await chayHangLoat('huy-lenh', [em.id], { lyDo: huy.lyDo.trim() });
     setBusy(false);
     if (kq.failed.length) { toast.push('error', kq.failed[0].message); return; }
@@ -840,7 +841,9 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   ) : laGvcn ? (
     <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0" disabled={busy || !nxDoi} onClick={luuNhanXet}>{t('Lưu nhận xét · {n} HV', { n: nxDoi })}</button>
   ) : null;
-  const chan = chanNut && <><span className="min-w-0 flex-1 text-[13px] text-slate-300">{chanTrai}</span>{chanNut}</>;
+  /* B2-11: chốt đủ cả lớp, không còn dòng đang sửa / lỗi → không chân "Khi chốt: 0 HV sẵn sàng". */
+  const xongHet = laQl && ds.length > 0 && daChot >= ds.length && !guiDuoc.length && !(soLoi && ketQua);
+  const chan = chanNut && !xongHet && <><span className="min-w-0 flex-1 text-[13px] text-slate-300">{chanTrai}</span>{chanNut}</>;
 
   /* Thanh áp (có em được chọn): chọn bước tiếp / lớp / tuần / Kỳ vọng là ÁP NGAY cho các em đã chọn (MOCKUP-1111 K4; PTA 22/11 XM-A giữ áp ngay).
      NHẸ HƠN PR-5: một hàng theo thứ tự làm — n em đã chọn › Bước tiếp ▾ › Lớp ▾ › Tuần ▾. */
@@ -1139,7 +1142,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
           </>}>
           <label className="block text-sm">
             <span className="text-[12px] font-semibold text-slate-300">{t('Lý do huỷ')} <span className="font-normal text-slate-500">{t('(không bắt buộc)')}</span></span>
-            <input className="field mt-1 w-full" autoFocus maxLength={2000} value={huy.lyDo} onChange={(e) => setHuy({ ...huy, lyDo: e.target.value })} />
+            <input className="field mt-1 w-full" autoFocus maxLength={2000} aria-label={t('Lý do huỷ · {ten}', { ten: huy.em.fullName })} value={huy.lyDo} onChange={(e) => setHuy({ ...huy, lyDo: e.target.value })} />
           </label>
         </Modal>
       )}
