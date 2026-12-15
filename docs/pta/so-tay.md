@@ -1,0 +1,265 @@
+# Sổ tay luật PISA Tracking (16/12)
+
+Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KHÔNG đổi luật nào, chỉ gom và gộp chỗ trùng. Hai nguồn nói khác nhau về cùng một điều thì lấy lời mới hơn; chỗ còn phải hỏi chủ SP ghi [MT n] (xem `bao-cao.md` mục 2). Chi tiết hình ảnh (màu, cỡ chữ, badge, thành phần) vẫn nằm ở `DESIGN.md` (NH → V → G); luật nghiệp vụ ở `plan.md` 1.6.
+
+## A. Nghiệp vụ cốt lõi
+- **A1** Luật nghiệp vụ đã chốt nằm ở bảng `plan.md` 1.6 (N…): tra bảng bằng `grep -n "^| N" plan.md` trước khi viết luật vào plan, prompt hay mockup, không viết theo trí nhớ · CLAUDE.md; N8 27/10 · PTA từng quên, bị hỏi "bạn quên hả?".
+- **A2** Thứ tự khi các nguồn nói khác nhau: (1) luật nghiệp vụ, quyết định chủ SP (lời mới hơn thắng) và phần nghiệp vụ / quyền / chống mất dữ liệu của Rulebook → (2) khung mockup đã duyệt → (3) kế hoạch PR, đặc tả, `DESIGN.md` → (4) skill · CLAUDE.md 20–21/10 · tránh mỗi nơi một ý.
+- **A3** Không tự đổi luật nghiệp vụ. Không tự thêm luật hay điều kiện chặn khi diễn giải lời chủ SP · CLAUDE.md; thi thật 27/10 · chủ SP gắt 2 lần vì "thêm luật lung tung".
+- **A4** Những luật PTA hay làm sai (chỉ là con trỏ; nội dung đúng ở `plan.md` 1.6, bộ nhớ `luat-nghiep-vu-hay-quen`):
+  - thi thật không tự kết thúc lộ trình;
+  - N8: nhận xét không bắt buộc, không có nhận xét thì Case cần "Mô tả", S chéo giao GV phụ trách S;
+  - N78: tuyến chưa sinh việc khi bước đầu chưa xác nhận;
+  - N38: vắng không có việc "xếp lại";
+  - QL ngang hoặc hơn QT về nghiệp vụ;
+  - 5 luật overhaul, việc TVV, S chéo theo kỹ năng hồ sơ GV (CLAUDE.md).
+
+  Nguồn: 08/10 → 28/11 · đều bị chủ SP nhắc lại nhiều lần.
+
+## B. UX và giao diện
+**Nguyên tắc**
+- **B1** UX là hàng đầu. Mọi thiết kế, prompt, code hay lần rà PR đều nhìn từ từng vai trước khi bàn cách làm: ai mở màn, để làm gì, thấy gì, cần thấy gì, chỗ nào thừa / thiếu / chưa hợp lý. Rà theo nhóm câu U (`docs/pta/cau-hoi-logic.md`) · 17/12 · đúng luật nhưng người dùng vẫn lạc (N242–N245).
+- **B2** Nghĩ tới đầu ra trước. Việc không ảnh hưởng đầu ra thì không thêm bước, câu hỏi, trạng thái hay điều kiện chặn · luật cứng 08/10 · workflow gọn, không ai bị kẹt.
+- **B3** Mặc định làm điều hiển nhiên, không hỏi lại (vd đổi mốc lớp thì bài dời theo) · 08/10 · bớt thao tác.
+- **B4** Trước mỗi quyết định về workflow, trả lời 6 câu: việc từ đâu ra · ai làm, ai chốt, ai cần biết · cần thông tin gì · đầu ra là gì · bước nào bắt buộc · sửa sai bằng đường nào · 11/10 · không thêm bước "cho đủ quy trình".
+- **B5** Chấm phương án bằng tình huống thật (số bước, số lần chuyển trang, nhập lại, thiếu dữ liệu, lô lỗi một phần), rồi đưa MỘT khuyến nghị kèm lý do · 11/10 · không bày nhiều lựa chọn.
+
+**Thao tác**
+- **B6** Làm thẳng trên ô sẵn có: gõ "-" là vắng, xoá "-" là hết vắng; tẩy điểm + Lưu là xoá. Chưa thật cần thì không thêm nút riêng, kho khôi phục hay màn xem trước. Khuyến nghị bản tối giản, kèm bảng rủi ro · 06/10 · chủ SP bác PR-BV vì phức tạp.
+- **B7** Bấm vào đâu sửa ngay ở đó, không thêm nút ("Sửa", "Gia hạn"…). Thao tác ít dùng cho vào ⋯; không có menu ⋯ chỉ chứa một mục · N97 30/11; N37 06/11 · chủ SP: "SỬA LẠI HẾT CHO TÔI".
+- **B8** Gộp về thao tác sẵn có thay vì thêm nút mới (quay lại / học lại = Chuyển lớp) · 08/10 · ít nút.
+- **B9** Ít bộ lọc: Công việc chỉ còn phạm vi + vài chip + một dải tab; cuộn dài cũng được · N93 30/11 · 5 tầng lọc bị chê "dày kinh khủng".
+- **B10** Làm tại chỗ: mở panel / hộp ngay trên trang đang làm, chỉ chuyển trang khi cần không gian lớn. Tách nút làm việc với link xem hồ sơ. Quay lại về đúng nguồn (bộ lọc, tab, vị trí cuộn). Không panel lồng panel · 11/10; G4, G5, V19 · không mất chỗ đang làm.
+- **B11** Hộp nhỏ mở ngay dưới nút vừa bấm · N250 16/12 · mắt không phải đi tìm.
+- **B12** Có quyền sửa việc của người khác thì bấm là làm ngay trên cùng form, không qua panel đọc trung gian · N88 30/11 · bớt một bước.
+
+**Lưu, sửa sai, trạng thái**
+- **B13** Không khoá cứng. Xoá / bỏ / đổi trạng thái đều có Hoàn tác, khôi phục được về sau và lịch sử "ai · lúc · trước → sau". Xoá là xoá mềm. Chỉ khoá khi đó là luật nghiệp vụ thật · 21/10; 06/11 · người dùng không bị kẹt.
+- **B14** Ô lưu ngay: không có nút Huỷ sửa; rời ô mà không đổi gì = thôi. Hiện "✓ Đã lưu · Hoàn tác" ngay tại ô, không dùng toast. Ô vẫn sửa lại được, không tự đóng · 13/11; 07/12 · sửa lại chính là đường lui [MT 11].
+- **B15** Chỉ hỏi xác nhận khi hậu quả lớn, và nêu đúng đối tượng bị ảnh hưởng. Bị chặn thì nói lý do + bước tiếp, đặt lý do ngay tại nút · 11/10; 06/11 · không chặn mà không giải thích.
+- **B16** Trạng thái phải rõ: đang lưu / đã lưu / lỗi / nháp / đã chốt. Không báo xong khi chưa lưu. Không làm mất chữ đang gõ · 11/10 · chống mất dữ liệu.
+
+**Chữ và ký hiệu**
+- **B17** Chữ trên màn ngắn: nhãn 1–3 từ, không câu giải thích dưới nút / ô. Mockup dùng đúng chữ sẽ hiện trên web · 05/10; plan 1.1 · chữ dài trông buồn cười.
+- **B18** Không chú thích / lưu ý tĩnh. Vẫn giữ: lưu ý cần thiết (hậu quả, bước kế, ràng buộc, chỗ dễ sai), lỗi, lý do chặn, trạng thái lưu, câu khi ô rỗng · 07/11 · màn rối chữ.
+- **B19** Không có dòng phụ lặp lại thông tin của hàng trên · 27/10 · chủ SP: "QUÁ THỪA THÃI".
+- **B20** Trợ giúp = nút "?" đầu trang. Không đặt ⓘ trong panel; "?" trong panel chỉ khi panel che đầu trang hoặc mở kiểu popup · L15 07/12, thay V6 / NH5 / 07/11 [MT 4].
+- **B21** Không dùng ký hiệu ↗. Tên HV, mã lớp, chip lượt tự là link · 28/10 (G6) · ký hiệu thừa.
+- **B22** Một khái niệm một tên:
+  - "việc chính", không "việc cha";
+  - "HV", không "em";
+  - "nhóm", không "lô" (N252 16/12: "nghe thiếu chuyên nghiệp", thay đồng loạt, `kiem-chu-em` chặn);
+  - Thi = thi thật; Test = MT / Progress / Final….
+
+  Nguồn: N96, N89, G2 · nhất quán.
+- **B23** Trạng thái lặp trên nhiều dòng (chưa / nháp / xong) thể hiện bằng dấu nhìn: ✓ xanh, viền vàng nét đứt, để trống. Có aria-label, hình khác nhau, không chỉ khác màu · N98 30/11 · chữ "chưa", "nháp" không giúp gì.
+- **B24** Mỗi dòng là các trường tách bằng · hoặc cột, không viết thành câu. Bớt badge: dòng việc tối đa 2 chip, tối đa một điểm màu nổi · 12/12; NH1, NH3 · dễ quét mắt.
+- **B25** Dòng việc không ghi "ai giao" · N94 · người giao xem trong panel.
+- **B26** Thời gian: ưu tiên mã tuần `W2 OCT`, luôn trên một dòng. Ngày chỉ dùng cho hạn cụ thể, ngày thi, ngày sinh, nhật ký · 30/09; 20/11 · dễ đọc.
+- **B27** Hạn: hiện ngày dd/mm/yy, chỉ tô màu chữ (thường / vàng / đỏ), không kèm ⚠ · 12/12; NH4; V22 [MT 2, 17].
+
+**Ô nhập, bảng, số**
+- **B28** Ô ngày ở mọi nơi: ô gõ được + nút lịch (`ONgay`), không có hàng nút "Hôm nay · Hôm qua" · 06/10 · gọn.
+- **B29** Mọi chỗ chọn tên / lớp / HV / người đều là ô tìm + chọn · N45 14/11 · danh sách dài.
+- **B30** Ô nhập nhìn rõ, khác chữ chỉ đọc · N136 03/12. Điểm band luôn có một chữ số thập phân ("7.0") · N53. Tên HV không bao giờ bị cắt "…", hạn chế xuống dòng · N55.
+- **B31** Cột bảng / lưới cân hết bề ngang: cột tên co giãn, các cột số rộng bằng nhau, cột cuối sát mép phải. Không để thừa một khoảng ở cột cuối; bảng ít cột thì thu khung lại · NH9 24/11 · chủ SP: "nói rất nhiều rồi".
+- **B32** Không đặt điều khiển trong tiêu đề bảng; công cụ bảng ở hàng riêng ngoài khung · G9.
+- **B33** Báo cáo thuần: báo cáo / Phân tích không lồng việc, không có cột quá hạn. "Toàn bộ" chỉ có ở Phân tích · G8, G10.
+- **B34** Số trên trang = số dòng trong panel (cùng hàm, cùng tập dữ liệu). Việc đã xong thì không nơi nào còn báo chờ / quá hạn · G7; 11/10 · một số liệu một nguồn.
+- **B35** Một nghĩa một dáng: ô số = mở tại chỗ; chữ + "›" = đổi trang. Một danh sách chỉ có một kiểu mở · G4, G6.
+- **B36** Giao diện theo vai đi cùng quyền ở máy chủ · 11/10. Đọc bảng, dùng bàn phím và màn 375 đều phải tốt; vùng bấm ở 375 ≥ 44 px · 11/10; NH2.
+
+**Panel việc, Case**
+- **B37** Mọi loại việc dùng MỘT khung panel: Phụ trách · Hạn · Theo dõi, phần riêng của loại việc, Tuyến, Việc con, Bình luận, Nhật ký. Việc xong / đóng / dừng vẫn đủ nội dung, chỉ thêm một dòng trạng thái, vẫn sửa và Hoàn tác được. Cấm màn rỗng "Việc đã đóng" · N251 16/12; N185; N238 · chủ SP: "nói bao nhiêu lần".
+- **B38** Hoàn thành là một nút bật / tắt. Chỉ ba khối chữ: Mô tả việc chính · Mô tả việc con · Kết quả / ghi chú. Không có ô Tiến độ hay Trạng thái · N100, N113 · đồng bộ, ít chữ.
+- **B39** Mọi việc con có nút "Quay lại việc chính" và khối Tuyến. Không hiện khối rỗng ("Chờ xử lý 0", "Hạn: Chưa có hạn") · N212; N242 17/12 · người dùng không biết mình đang ở đâu.
+- **B40** Bước Tuyến: bấm vào dòng = bung tại chỗ đủ thông tin; bấm vào tên = mở panel, có nút ‹ · N95.
+- **B41** Panel rộng 60 %, không cuộn ngang ở 1440 / 1280 / 375. Dải tab nhóm và nút không trượt ngang · N101, N111 [MT 3].
+- **B42** Khẩn: nhãn chữ nhỏ "Khẩn" cùng họ với nhãn SOS, đứng trước ngày hạn. Không dùng ⚡, không nhãn đỏ đặc to · N102 · chủ SP chê "xấu kinh hồn".
+- **B43** Một HV có SOS = một dòng, không lồng việc con bên dưới · N139. Mô tả việc do máy tự sinh luôn trình bày gọn, đẹp · N156.
+- **B44** Case → Phương án → Kết quả PA là một tuyến trong một thân Case (`CasePanel`), không xé thành các mục rời. Mini Test là kết quả của PA · 01/12 · chủ SP: "không hiểu đang nhìn cái gì".
+
+## C. Mockup và PR giao diện
+- **C1** Màn / luồng mới hoặc đổi bố cục phải có mockup HTML trong `thiet-ke/`, được chủ SP duyệt TRƯỚC khi code: 1440 + 375, chế độ tối, đủ các trạng thái khác nhau, đúng chữ thật, ghi rõ nằm ở đâu. Chưa có thì dừng lại và soạn mockup · 06/10; CLAUDE.md · không tự chế giao diện.
+- **C2** Đổi chữ, thêm nút / ô theo mẫu có sẵn, dời vị trí nhỏ: không cần mockup, chỉ mô tả bằng chữ · plan 1.3b · tiết kiệm.
+- **C3** Nền mockup vẽ đúng web hiện tại (chụp web main làm nền), chỉ vẽ phần thay đổi, ghi "phần trang không đổi" · 12/12 · để session code khỏi sửa lung tung.
+- **C4** Mockup dựng trên nền cũ phải soát lại mọi luật N mới hơn ngày của nền · 06/12 · v34 vẽ lại việc con SOS đã bỏ ở N139.
+- **C5** Session vẽ mockup lập bảng "ý trong file yêu cầu → chỗ trong mockup". PTA tự rà từng ý trước khi gửi chủ SP; điểm critique cao chưa chắc đúng ý · 03/11 · chủ SP chán mockup audit.
+- **C6** Cổng critique: nhắm ≥ 35/40. Đã chạm 30 thì sửa thêm tối đa 2 vòng, sau đó chỉ cần không còn lỗi P0/P1. Bảng trong mockup là bảng đơn giản (hàng · cột). Dữ liệu demo hợp lý theo luật · 27–28/10.
+- **C7** Mockup đã duyệt thắng luật giao diện cũ hơn ngày duyệt. Quyết định mới trái với mockup → sửa mockup · 20–21/10 (G1).
+- **C8** PR giao diện là NÂNG CẤP:
+  - giữ mọi thao tác đã có;
+  - sửa đồng bộ cả phần mockup không vẽ (panel, hộp, popover, chân lưu, trạng thái rỗng / lỗi);
+  - gặp xung đột → ghi [XM] và hỏi, không tự bỏ;
+  - khop-khac.md có bảng thao tác TRƯỚC → SAU.
+
+  Nguồn: 22/10 · Hồ sơ lớp từng mất Nhập điểm, + Case.
+- **C9** Hài hoà hai phía. HÌNH ẢNH (màu, nền, viền, độ đậm, cỡ chữ, khoảng cách, cân đối) theo mockup thật sát, so tầng nền bằng `getComputedStyle`. TÍNH NĂNG theo luật + plan. Lệch hình ảnh mà không có lý do là lỗi · 28–29/10 · chủ SP chê "nửa mùa".
+- **C10** Cổng PR đổi bố cục:
+  - một màn một PR;
+  - bảng truy vết khung → thành phần → ảnh (có dòng BỎ / GIỮ);
+  - ảnh cặp toàn trang;
+  - ≥ 90 % KHỚP, đây chỉ là mức sàn, vẫn phải rà theo vai.
+
+  Nguồn: 20–21/10 [MT 12].
+- **C11** Trước khi gửi ảnh: BẤM THỬ từng loại việc theo từng vai, kể cả QT, bằng kịch bản Playwright tự viết (mở panel, bấm bước tuyến, định dạng, Khẩn, sửa hạn) · N126 02/12 · ảnh tĩnh không bắt được lỗi thao tác [MT 7].
+- **C12** PR đụng panel việc: rà bằng ma trận loại việc × vị trí (việc chính / việc con / dòng con trong lô) × trạng thái × vai, trên bản chép thật. Prompt phải ghi N251 · 17/12; 16/12 · vá từng ca thì vẫn lọt.
+- **C13** Chụp ảnh CẢ MÀN (danh sách + panel) ở 1440 / 1280 tối và 375, với việc ít cột lẫn nhiều cột, kể cả trạng thái rỗng của từng tab × vai · 24/11 · ảnh cắt riêng panel che mất lỗi.
+- **C14** Soi từng chi tiết:
+  - dò từng cột của MỌI bảng trong ảnh, kể cả phần ngoài phạm vi PR;
+  - ✕ / ⋯ lệch không quá 1 px (đo bằng `getBoundingClientRect`, kèm ảnh zoom);
+  - chip không tràn, không đè;
+  - xem cả trạng thái rê chuột.
+
+  Nguồn: 14–15/11, 08/12 · chủ SP phải tự bắt.
+- **C15** Chỗ xấu hiển nhiên (chữ xuống dòng lạ, cột hẹp) thì sửa luôn, không treo [XM]. Chỉ hỏi khi phải đổi thao tác hoặc luật · 20/11.
+- **C16** Không commit ảnh duyệt PR. Ảnh để ở scratchpad hoặc `docs/anh/` (đã gitignore); PTA gom thành trang ảnh (artifact). `khop-khac.md` vẫn commit · 08/12 · repo từng nặng ~30 GB.
+- **C17** Skill giao diện:
+  - Intent dùng TRƯỚC khi vẽ / sửa bố cục;
+  - impeccable lúc dựng: `layout` / `polish` / `clarify` / `harden` / `adapt`;
+  - `critique` + `audit` trước khi mở PR;
+  - KHÔNG dùng frontend-ui-engineering, web-design-guidelines, webapp-testing, ui-ux-pro-max, claude-frontforge, frontend-design*, taste-skill.
+
+  Nguồn: 02/12 [MT 8, 9].
+- **C18** Session code không chạy impeccable `init` / `document` / `hooks on` / `install|update`. PRODUCT.md và DESIGN.md chỉ session planning tạo. Không commit `.impeccable/`. PR có sửa giao diện gõ `/ponytail lite` đầu phiên · CLAUDE.md.
+- **C19** Tinh chỉnh, không làm lại: phông Be Vietnam Pro (chữ số lấy từ Inter), bảng màu và bố cục đã khoá thì giữ, trừ khi kế hoạch PR ghi đổi hoặc có mockup mới được duyệt · CLAUDE.md.
+- **C20** Mọi prompt mockup / PR giao diện chép các câu: cột cân (B31), ✕ / ⋯ (C14), ít chữ (B17–B19), N251 nếu đụng panel · 24/11; 14/11 · lỗi lặp lại.
+
+## D. Code, PR, check, RAM
+- **D1** Tạo nhánh mới từ `origin/main` mới nhất; một PR một session. Migrate để ở tệp riêng `server/src/migrate/<tênPR>.ts` · plan 1.2.
+- **D2** Worktree chỉ tạo trong `.claude/worktrees/<tên-nhánh>`. Mỗi session chỉ ghi trong worktree của mình. Hai PR đụng cùng tệp thì xếp nhánh chồng và chạy một check · CLAUDE.md; 11/11 · hook chặn ghi chéo.
+- **D3** Kế hoạch:
+  - `writing-plans`, tối đa 200 dòng;
+  - điểm cần chủ SP quyết → `brainstorming` hỏi trước;
+  - làm từng Task ngay trong session (`executing-plans`, không `subagent-driven-development`), theo TDD, gặp lỗi lạ dùng `systematic-debugging`.
+
+  Nguồn: plan 1.2, 1.3b · tiết kiệm token.
+- **D4** Dùng `karpathy-guidelines` ở mọi session có viết / sửa / rà code hoặc viết kế hoạch PR (prompt phải ghi tên skill). `ponytail` luôn bật mức full · CLAUDE.md 11/10.
+- **D5** Không bao giờ bớt: kiểm tra dữ liệu nhập, xử lý lỗi chống mất dữ liệu, phân quyền, bảo mật. Việc kế hoạch đã ghi thì làm đủ, không cắt theo YAGNI. Ghi các chú thích `ponytail:` vào mô tả PR; chạy `/ponytail-review` trước khi mở PR · CLAUDE.md.
+- **D6** Session code commit WIP sau mỗi bước xong. Cập nhật `ban-giao-<tên>.md` trước khi xin lượt check và trước khi dừng · plan 1.3c 07/12 · compact không làm mất việc.
+- **D7** Chỉ `git add <tệp>`; fetch + gộp origin/main trước khi commit; soi `--stat` xem có tệp ngoài phạm vi không · 15/11 · #1734 suýt xoá 82 tệp mockup.
+- **D8** Gộp commit theo đúng thứ tự: fetch → rebase origin/main → kiểm is-ancestor → reset --soft → commit. Thấy tệp lạ thì dừng · 02–03/12 · #2592 gỡ nhầm #2591 [MT 19].
+- **D9** Session code chạy `npm run check` đầy đủ trước khi mở PR, sau khi đã đưa nhánh lên origin/main mới nhất; lượt này tính là check chung · 31/10; 16/11; trang-thai [MT 15].
+- **D10** Chỉ báo check "đạt" khi thấy dòng EXIT 0 VÀ mọi bước kiem-* sau phần máy chủ đều qua · 05/11; 26/11 · từng báo sai 2 lần.
+- **D11** RAM:
+  - ban ngày (chủ SP đang dùng máy): cả máy chạy 1 check;
+  - RAM còn trống ≥ 2 GB: được 2 check;
+  - 3 check chỉ khi máy rảnh hoặc qua đêm;
+  - PTA xếp lượt; tối đa 4–5 session cùng lúc; tắt dev server / Playwright ngay khi chụp xong.
+
+  Nguồn: 03/12, 17/12 · máy từng còn 0,2 GB [MT 1].
+- **D12** Check chết chập chờn (0xC0000005, malloc, OOM / 127) → chạy lại (từng bước nếu cần), không merge. Phép kiểm gói (vd multer) đỏ → `npm ci` trước khi kết luận · 31/10; 05/11.
+- **D13** Khi check đang chạy:
+  - không đổi nhánh, không sửa tệp;
+  - không đưa worktree cho agent khác (agent rà chỉ đọc bằng `git show` / `git diff`);
+  - không dừng check giữa chừng để thêm PR.
+
+  Nguồn: 29/10, 05/11, 11/11 · kết quả check hỏng.
+- **D14** Mỗi bước dài có timeout tối đa 4–5 phút. Quá 10 phút không tiến triển thì dừng và báo; session im quá 20 phút thì PTA hỏi · 02/12 · một lượt chụp ảnh từng treo 35 phút.
+- **D15** PR đụng trạng thái / hoàn tác / lịch sử / migrate: thử trên bản chép thật `mig.sqlite` (chép ra rồi dùng, không ghi vào bản gốc) và báo số ca thành công · 07/11 · seed khác bản chính.
+- **D16** Mọi kế hoạch PR có dòng "Tốc độ + compute": ít request, ít câu SQL, không N+1. Đường gọi nhiều phải ghi số đo trước / sau. Giữ trần ở `tocDoDuong.ts`. Không cần lo số dòng đọc Turso · 23/11; 30/11 [MT 10].
+- **D17** Thêm chỉ mục cho câu SQL không có ORDER BY: chỉ mục khoá theo id, hoặc sắp xếp lại trong JS; đo bằng `do-ban-chep.mjs` trên bản chép · 12/11 · thứ tự dòng bị đổi.
+- **D18** Kỹ thuật:
+  - biên dịch bằng `tsc`, không dùng tsx / esbuild để chạy TS; import ghi đủ đuôi `.ts`;
+  - `npm run build:server` sau khi sửa máy chủ;
+  - Turso: không dùng tham số đặt tên, UNION tối đa 20 vế, tối đa 900 tham số;
+  - mốc tính hạn dùng `nowNghiepVu()`;
+  - giữ phần nhớ câu lệnh trong `db.ts` (libsql rò bộ nhớ).
+
+  Nguồn: plan 1.4–1.5; CLAUDE.md.
+- **D19** Mỗi session dùng một cặp cổng riêng `PORT` / `WEB_PORT` và mở web bằng `<tên>.localhost` · plan 1.4 · tránh đè phiên đăng nhập của nhau.
+- **D20** Chụp ảnh trong worktree: chép `@fontsource` vào node_modules của worktree và kiểm `document.fonts` trước. Chụp ảnh "trước": commit WIP trước, khôi phục bằng tên nhánh · 03/11; 07/11.
+- **D21** Mô tả PR tối đa 30 dòng. PR đụng Công việc / tuyến / sinh việc / chuông / quyền / migrate có bảng `mã câu | trả lời | phép kiểm` · plan 1.2; N222.
+- **D22** Tệp tạm (log, PR nháp, ảnh thô) chỉ để trong scratchpad; lỡ ghi ra D:\Github hay repo thì tự xoá. Chỉ tắt tiến trình theo đường worktree / cổng của mình · 22/11; 20/10.
+- **D23** Sửa plan.md bằng công cụ Edit (giữ LF). Trước khi merge PR tài liệu, chạy `git diff --numstat` · 19/11; 09/12 · CRLF làm đổi cả tệp [MT 16].
+
+## E. Merge và deploy
+- **E1** PTA merge PR của session con khi chủ SP nói "Merge #…" hoặc đã duyệt ảnh. Ban đêm chỉ tự merge khi chủ SP nói rõ cho riêng đêm đó, trong phạm vi chủ SP nêu · trang-thai 16/12; 06/11 khuya; 02/12 [MT 6].
+- **E2** Điều kiện merge: rà đạt · check EXIT 0 · GitHub báo MERGEABLE · numstat không có tệp lạ. PR đổi số liệu HV thật thì giữ lại, kèm câu SQL · 08/10; 03/11.
+- **E3** Rà mặc định = đọc diff + xem ảnh. Chỉ rà sâu (`/security-review`, `/code-review high`) khi PR đổi quyền, có thể mất dữ liệu / có migrate, sửa luồng chính hoặc logic máy chủ lớn · plan 1.3; CLAUDE.md.
+- **E4** Lỗi tìm ra khi rà → gửi thẳng session đang giữ tệp đó để sửa, không hỏi chủ SP. Sửa xong gọi ReportFindings với `fixed` · 02/12 [MT 20].
+- **E5** Merge không dùng `--delete-branch`. Mẫu lệnh: `gh pr merge N --squash --match-head-commit <sha> && [state = MERGED] && git push origin --delete <nhánh>`; chờ GitHub báo CLEAN trước khi merge; không bao giờ nối bằng `;` · 06/12; 08/12 · từng xoá mất worktree và nhánh.
+- **E6** PR mở thẳng vào main. PR xếp chồng phải đổi base sang main trước khi merge; cuối đợt lọc PR có base ≠ main · 12/11; plan 1.5.
+- **E7** Tự gỡ xung đột (`run.ts`, `plan.md`: giữ cả hai bên); merge xong `git pull` thư mục chính · 08/10.
+- **E8** Không nhắc tới deploy. Chủ SP bảo thì mới đưa hướng dẫn từng khối · 02/11.
+- **E9** PTA không bao giờ chạy `deploy --prod` / `--context production` hay chạm vào DB `pisatracking`; đó là bước tay của chủ SP · plan 1.4.
+- **E10** Các bước deploy:
+  1. sao lưu (`sao-luu`);
+  2. migrate trên `mig.sqlite` — chạy thử trên bản chép trước;
+  3. `nap-so`;
+  4. tạo DB mới;
+  5. `khoi-phuc` sang DB mới;
+  6. `chep-kho-tep`;
+  7. `env:set` rồi `env:get`;
+  8. `deploy --prod`.
+
+  Nguồn: 16/10, 12/11, 11/12 · không migrate thẳng trên Turso.
+- **E11** Bảng / cột nằm trong câu đăng nhập hoặc câu phiên phải có trên DB mới TRƯỚC khi mã mới chạy. Không deploy preview trên DB chưa migrate · 30/10; TL-NEN · thiếu là mọi request lỗi 500.
+
+## F. Làm việc với chủ SP và PTA
+- **F1** Nói với chủ SP bằng tiếng Việt đơn giản, ngắn: nói theo cái thấy trên màn trước, tên tệp sau. Ở chat vẫn phải giải thích đủ hiểu · 05/10; plan 1.1.
+- **F2** Hỏi gộp một lần, tối đa 4 câu, mỗi câu có phương án + khuyến nghị. Đủ tự tin thì tự quyết và liệt kê "tôi đã tự quyết" · plan 1.1.
+- **F3** Ghi rõ đâu là hiện trạng đã kiểm, lỗi chủ SP báo, yêu cầu đã chốt, đề xuất hay câu hỏi. "Đề xuất" chưa phải là đã duyệt · 11/10.
+- **F4** Chủ SP nhắc / bảo gì → ghi vào plan.md + kế hoạch PR NGAY trong lượt đó. Mọi [XM] / "PR riêng" / "để sau" chép vào Việc để sau · 30/10; 28/10 · "liên tục sót".
+- **F5** PR chờ duyệt → gửi ảnh cặp + nút duyệt trong cùng lượt. Mỗi báo cáo ghi ai đang chạy việc gì; việc cần chủ SP đặt lên đầu · 21/11 · chủ SP: "đừng bị động".
+- **F6** Session planning tên "PTA Plan"; session con nhắn "sẵn sàng rà" tới tên này · 17/10; 15/11.
+- **F7** Việc xong làm bỏ chặn việc khác → PTA tự giao ngay · 16/12. Việc mới = session mới với prompt ngắn mà đủ, không dồn vào session cũ · 30/10.
+- **F8** Mọi prompt / `start_session` ghi model + effort + phương án B (Sonnet). Fable 5.2 cho planning lớn; code dùng Opus 5.5 / Sonnet 5.5. Session con không tự mở session con khác · 30/10; 13/11; 01/12.
+- **F9** Prompt phụ thuộc PR chưa merge thì giữ lại (ban ngày). Qua đêm thì mở trước, kèm câu "chờ PTA nhắn" · 15/10; 27/10 [MT 14].
+- **F10** Chỉ mở được session ở lượt chủ SP nhắn. Qua đêm: mở hết session ngay ở lượt chủ SP bảo "chạy"; mọi session cùng chế độ Auto · 27/10; 20/10.
+- **F11** Session con xong (PR đã merge) → archive ngay; còn PR chờ duyệt thì giữ. Không archive nhóm "LMS - Phong" · 16/11; 10/12.
+- **F12** Dọn worktree TRƯỚC khi giao việc. Trước mỗi lần xoá, so cwd trong `list_sessions`; giữ worktree của session chưa archive · 07/11; 29/10 · từng xoá trúng 3 session.
+- **F13** PTA không commit / push WIP hộ session con; chỉ ghi trạng thái vào `trang-thai.md` · 13/12.
+- **F14** Sau compact / session mới: đọc `trang-thai.md` (planning) hoặc `ban-giao` (code), rồi `git log` + `gh pr list` trước khi làm. Tóm tắt lệch thì tin tệp + git. `trang-thai.md` tối đa 80 dòng, ghi đè ở mỗi mốc · 07/12.
+- **F15** Không cài thêm plugin / skill khi chưa hỏi chủ SP · CLAUDE.md · mỗi plugin luôn bật đều tốn token.
+- **F16** Chủ SP bảo "chỉ đánh giá + kế hoạch" thì không tự sửa web. Rà khách quan, không bảo vệ thiết kế cũ, kể cả của chính mình · 20/10.
+- **F17** Tiết kiệm token: báo cáo session code tối đa 15 dòng; planning trả lời ngắn, không chép lại diff; đọc tệp lớn bằng grep / từng đoạn · plan 1.3b, 1.3c.
+
+## G. Bẫy kỹ thuật (đã gặp — đừng lặp)
+- **G1** Bản chính có cột `ACTION` / `KEY` viết hoa, seed thì không → phép kiểm xanh mà bản thật lỗi 409 · 07/11 → D15.
+- **G2** Dev server trong worktree bị 403 phông → ảnh hiện phông dự phòng, trông "xấu" · 03/11 → D20.
+- **G3** prMulter đỏ do node_modules cũ · 05/11 → D12.
+- **G4** `gh pr merge --delete-branch` xoá luôn worktree đang giữ nhánh · 06/12 → E5.
+- **G5** Lệnh merge nối bằng `;` xoá nhánh của PR merge hỏng → PR tự đóng · 08/12 → E5.
+- **G6** `reset --soft` lên main đã tiến → gỡ nhầm thay đổi của PR khác · 02–03/12 → D8.
+- **G7** Worktree cũ + `add -A` → xoá tệp mới trên main · 15/11 → D7.
+- **G8** plan.md bị đổi sang CRLF (do autocrlf) → diff cả tệp · 19/11; 09/12 → D23.
+- **G9** `git checkout HEAD -- <thư mục>` ghi đè phần sửa chưa commit · 07/11 → D20.
+- **G10** PR xếp chồng merge vào base cũ, check chung vẫn xanh · 12/11 → E6.
+- **G11** Chỉ mục mới đổi thứ tự dòng của câu không có ORDER BY · 12/11 → D17.
+- **G12** TaskStop chỉ giết lớp bash bên ngoài; `run.js` vẫn chạy mồ côi · 29/10 → D13.
+- **G13** App đặt session mới vào thư mục worktree tên cũ · 07/11 → F12.
+- **G14** Lỗi chỉ lộ trên Turso (tham số đặt tên, UNION > 20 vế, SQLITE_BUSY) · plan 1.5 → D18.
+- **G15** Giờ thật lọt vào dữ liệu demo → hạn trôi theo ngày chạy · 24/10 → D18.
+- **G16** Cookie `localhost` dùng chung mọi cổng → các session đè phiên đăng nhập của nhau · 03/11 → D19.
+- **G17** Revert rồi merge lại nhánh cũ không đưa code vào; phải revert chính commit revert · 08/10 · plan 1.5.
+- **G18** GitHub Desktop cất tệp chưa commit vào stash khi đổi nhánh → commit + push ngay · plan 1.5.
+- **G19** PR tài liệu đã merge trước khi kịp đẩy thêm commit → kiểm state trước khi đẩy · plan 1.5.
+- **G20** Session con bị máy chặn force-push → gộp main bằng merge · trang-thai [MT 19].
+
+## H. LMS (pisa-lms — Phong làm Task + TVV)
+- **H1** LMS là pisa-lms của anh Huy (PO). Phong chỉ phụ trách Task + TVV; khi nói về LMS gọi là "Task", không gọi "Công việc" · 07/12.
+- **H2** Trong pisa-lms: không push, không deploy, không áp migration; làm xong thì gửi gói `.bundle` theo CLAUDE.md của pisa-lms mục 3; tên nhánh bắt đầu `phong/` · bộ nhớ toàn máy.
+- **H3** App pisa-lms trên máy dùng DB thật:
+  - chỉ thử bằng tài khoản có tên chứa "demo";
+  - Claude không gõ mật khẩu;
+  - task thử chỉ giao cho tài khoản demo;
+  - không chạy script ghi dữ liệu.
+
+  Nguồn: 07/12; bộ nhớ toàn máy.
+- **H4** Gói .zip để ở `D:\Download\Claude stuff\Pisa tracking web\goi-phong\<việc>-<ngày giờ>`; gói bỏ chuyển vào `cu` · 07/12; 09/12.
+- **H5** Session kế hoạch LMS chỉ làm plan và rà; code thì giao session con, tự chọn model + effort · 08/12.
+- **H6** Không archive session "Tracking - LMS Plan" và nhóm "LMS - Phong" · 10/12.
+- **H7** Ý L… mới: từ 09/12 làm ở Tracking. Tệp luật LMS (`docs/chuyen-giao-lms/luat-cong-viec.md`) vẫn giữ. Phần ngoài Task / TVV gửi anh Huy quyết · 07/12; 09/12.
+- **H8** Giao diện Task ở LMS trình bày gần giống Tracking nhưng giữ tính năng hay của LMS, dựng bằng component + token của LMS · 08/12.
+- **H9** Quyết định sau họp 7/12:
+  - Lead TVV / Lead BPXL làm bằng cờ trên vai có sẵn;
+  - người theo dõi mặc định điền sẵn trong form;
+  - có nút tạo bản sao task;
+  - chỉ người theo dõi xem được task, Head giữ quyền xem toàn cơ sở;
+  - tự thêm GVBM;
+  - người giao task chính được sửa subtask.
+
+  Nguồn: 09–10/12.
+- **H10** L42 không áp cho LMS: TVV vẫn thấy SĐT + thông tin phụ huynh, chỉ không bắt nhập · 09/12.
+- **H11** Đề xuất Task ở LMS phải chừa chỗ cho Task tự sinh từ các tuyến Progress và từ sự kiện điểm mock. Chưa code phần chuyển Progress khi anh Huy chưa chốt · 07/12.
