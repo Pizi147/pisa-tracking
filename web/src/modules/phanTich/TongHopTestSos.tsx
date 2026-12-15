@@ -66,8 +66,8 @@ const DAU_THE_KQ = ['luot', 'dat', 'chuaDu'];
 /** Dòng phụ tuần dạng ngắn một dòng: "14/09/2026-20/09/2026 · tuần này" → "14/09 – 20/09 · tuần này" (đủ chữ ở title; không cắt "…"). */
 const ngayNganTuan = (x: string) => x.replace(/(\d\d\/\d\d)\/\d{4}\s*[-–]\s*(\d\d\/\d\d)\/\d{4}/, '$1 – $2');
 
-export function TongHopTestSos({ branchId, ct, khoang, classId }: {
-  branchId: number | null; ct: ChuongTrinh; khoang: KhoangNgay; classId: number | null;
+export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
+  branchId: number | null; ct: ChuongTrinh; khoang: KhoangNgay; classId: number | null; tenLop: string | null;
 }) {
   const nhanKy = nhanKhoang(khoang).chinh;
   const { session } = useSession();
@@ -100,8 +100,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId }: {
   const paRef = useRef<HieuQuaPaKetQua | null>(null);
   const nhanPa = useRef((d: HieuQuaPaKetQua | null) => { paRef.current = d; }).current;
   /* N218: Chuyên viên Xếp lịch — ô Lớp mọi chi nhánh; số Case chỉ đọc (không mở danh sách Case), không khối PA. */
-  const { moiCn, anPhanRieng } = useChiNhanhPhanTich();
-  const classes = useApi<any[]>(`/ref/classes?${new URLSearchParams({ ...(branchId ? { branchId: String(branchId) } : {}), ...(moiCn ? { muc: 'test-sos' } : {}) })}`);
+  const { anPhanRieng } = useChiNhanhPhanTich();
   const anCotChiNhanh = !!branchId || (branches.data?.length ?? 0) <= 1;
 
   const qs = new URLSearchParams();
@@ -187,7 +186,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId }: {
   };
 
   const branchName = branchId ? branches.data?.find((b) => b.id === branchId)?.name ?? null : null;
-  const className = classId ? classes.data?.find((c) => c.id === classId)?.code ?? null : null;
+  const className = tenLop;   // K7-06: trang đã nạp `/ref/classes`
 
   /*
    * PR-5 Excel (đặc tả 7): sheet Test + SOS = ĐỦ cột Excel cũ (`bangXuatTongHop`, giữ "Cột hiện") có định dạng · PA do GV thêm · PA theo quy chế (dữ liệu khối PA

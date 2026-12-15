@@ -31,7 +31,7 @@ function SoCuon({ n, den, nhan }: { n: number; den: string; nhan: string }) {
   );
 }
 
-export function YThucPhoiHop(props: PhamViPhanTich) {
+export function YThucPhoiHop(props: PhamViPhanTich & { tenLop: string | null }) {
   const demoDate = useNgayNghiepVu().homNay || null;
   const dienThoai = useDienThoai();
   const query = thamSoLoc(props);
@@ -47,10 +47,9 @@ export function YThucPhoiHop(props: PhamViPhanTich) {
   }, [data]);
   const doiMo = (khoa: string) => setMo((cu) => { const n = new Set(cu); if (n.has(khoa)) n.delete(khoa); else n.add(khoa); return n; });
 
-  const classes = useApi<any[]>(`/ref/classes${props.branchId ? `?branchId=${props.branchId}` : ''}`, [props.branchId]);
   const branches = useApi<any[]>('/ref/branches');
   const tenChiNhanh = props.branchId ? branches.data?.find((b) => b.id === props.branchId)?.name ?? null : null;
-  const tenLop = props.classId ? classes.data?.find((c) => c.id === props.classId)?.code ?? null : null;
+  const tenLop = props.tenLop;   // K7-06: trang đã nạp `/ref/classes`
 
   async function xuatExcel() {
     if (!data || !demoDate) return;

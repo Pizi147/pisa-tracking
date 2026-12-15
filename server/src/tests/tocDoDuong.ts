@@ -2667,6 +2667,15 @@ export const TAI_TRANG: Record<string, { vai: Vai; urls: string[]; tran: number 
     vai: 'CX', tran: 80,   // NHẸ HƠN PR-3: `gon=1` + "Em cần chú ý" (sos23) — đo 61 (không đổi) ·   // CHUONG-V2: bỏ /notifications khỏi lượt mở trang — đo 61 → max(61 + 10, ⌈61 × 1,3⌉) ·   // RA-DOC-0611: đo 109 (trước 111) → max(109 + 10, ⌈109 × 1,3⌉)
     urls: ['/demo/session', '/ref/branches', '/tong-quan/hoc-vien', '/tong-quan/v5?ct=ft&gon=1', '/my-work', '/tong-quan/chi-nhanh/sos23?ids={sos23}'],   // UI-TONG-QUAN: một GET · N52: + badge `/my-work` · NHẸ HƠN PR-3: + "Em cần chú ý" (panel SOS 2–3)
   },
+  /* K7-06 (PR-17): tab Ý thức / SOS của Phân tích — ô Lớp + tên lớp đang chọn dùng CHUNG một `/ref/classes` của trang (trước: tab con gọi lại, 3 lần / tab). */
+  'QL Phân tích · Ý thức': {
+    vai: 'QL', tran: 29,   // K7-06: đo 19 câu / 4 GET (trước: + một `/ref/classes` của tab con — 5 GET) → max(19 + 10, ⌈19 × 1,3⌉)
+    urls: ['/demo/session', '/ref/branches', '/ref/classes?kieu=2-tuan', '/phan-tich/y-thuc?kieu=2-tuan'],
+  },
+  'QL Phân tích · SOS': {
+    vai: 'QL', tran: 28,   // K7-06: đo 18 câu / 4 GET (trước: 5 GET) → max(18 + 10, ⌈18 × 1,3⌉)
+    urls: ['/demo/session', '/ref/branches', '/ref/classes?kieu=2-tuan&muc=test-sos', '/phan-tich/tong-hop?ct=ft&kieu=2-tuan&theo=cn'],
+  },
   'Admin trang Tổng quan': {
     vai: 'ADMIN', tran: 57,   // TOC-DO-2511c: −3 câu lặp   // TQ-QT-NHE A2: như QL — đo 45; trang + badge 50 → 45 · NHẸ HƠN PR-3: `/tong-quan/v5?gon=1&kemViec=1` thay Mock Test + Lịch sắp tới — đo 41 (trước 46) ·   // CHUONG-V2: bỏ /notifications khỏi lượt mở trang — đo 46 → max(46 + 10, ⌈46 × 1,3⌉) ·
     urls: ['/demo/session', '/ref/branches', '/tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0'],   // NHẸ HƠN PR-3 ([XM-P3-3]): bỏ khối Mock Test + Lịch sắp tới

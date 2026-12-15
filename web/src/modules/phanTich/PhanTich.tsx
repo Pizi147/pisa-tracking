@@ -122,6 +122,8 @@ export function PhanTich() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [classId, classesApi.data, ct, goc]);
 
+  /* K7-06: tên lớp đang chọn lấy từ `/ref/classes` trang đã nạp — tab con không gọi lại. */
+  const tenLop: string | null = classId ? classesApi.data?.find((c) => c.id === classId)?.code ?? null : null;
   const pv: PhamViPhanTich = { branchId, ct: laYThuc ? null : ctLop, khoang, classId: coLop ? classId : null };
   /* V8-PT: hai khe của hàng lọc — tab đặt ô riêng (giữa) và Xuất / In / ⋯ (cuối phải) qua `VaoHangLoc`. */
   const [dau, setDau] = useState<HTMLSpanElement | null>(null);
@@ -170,9 +172,9 @@ export function PhanTich() {
 
         {choCn ? <Skeleton rows={6} /> : <KheHangLoc.Provider value={{ dau, giua, phai }}>
           {goc === 'bao-cao' && <BaoCao {...pv} />}
-          {goc === 'tong-hop' && <TongHopTestSos {...pv} ct={ct} />}
+          {goc === 'tong-hop' && <TongHopTestSos {...pv} ct={ct} tenLop={tenLop} />}
           {goc === 'ket-qua-thi' && <KetQuaThi {...pv} />}
-          {goc === 'y-thuc' && <YThucPhoiHop {...pv} ct={null} />}
+          {goc === 'y-thuc' && <YThucPhoiHop {...pv} ct={null} tenLop={tenLop} />}
           {goc === 'giao-vien' && <PhanTichGiaoVien branchId={branchId} ct={ct} khoang={khoang} />}
           {goc === 'van-hanh' && <BangVanHanh branchId={branchId} khoang={khoang} />}
         </KheHangLoc.Provider>}
