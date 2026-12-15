@@ -339,6 +339,7 @@ Tốc độ + compute: số tab và chip dùng một hàm trên danh sách đã 
 - [ ] "+ Lớp" chọn sẵn chi nhánh đang xem; GV không phạm vi không thấy Xuất Excel tắt.
 - [ ] Dải Bàn giao 375 không tràn; Tạo Case từ hồ sơ lớp gợi HV của lớp.
 - [ ] Lớp nguồn chưa có GVCN → panel không ghi bàn giao GVCN; "Mock Test gần nhất" không chọn lượt tương lai.
+- [ ] (Chủ SP 17/12) Tab Đang SOS xếp theo lớp (cùng thứ tự lớp của tab Tất cả) → trong lớp mức SOS cao trước → tên; hiện máy chủ xếp mức → tên, lẫn lớp.
 
 ---
 
