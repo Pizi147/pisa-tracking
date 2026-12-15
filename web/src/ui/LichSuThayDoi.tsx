@@ -5,6 +5,7 @@ import { useApi } from '../lib/useApi.ts';
 import { BaoMucDau, KhungPanel } from './KhungPanel.tsx';
 import { HanNgan } from './hanNgan.ts';
 import { BoLocDoan, Empty, ErrorState, Skeleton } from './ui.tsx';
+import { fmtDateGioVn, ngayNgan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
 export type LoaiLichSu = 'hv' | 'lop' | 'phan-cong' | 'gop-y' | 'nhap-hv' | 'thi-that' | 'o';
@@ -17,14 +18,9 @@ const DAI = 120;
 /** Nhãn hệ thống (máy chủ đánh `heThong`) dịch theo tiếng của trang; chữ người gõ giữ nguyên. */
 const giaTri = (x: Truong, v: string | null) => (v === null ? <i>{t('trống')}</i> : x.heThong ? dich(v) : v);
 
-/** "15/10 14:02" theo giờ máy; khác năm nay thì kèm năm. */
-export function lucNgan(iso: string): string {
-  const d = new Date(iso);
-  const h = (n: number) => String(n).padStart(2, '0');
-  const nam = d.getFullYear() !== new Date().getFullYear() ? `/${d.getFullYear()}` : '';
-  return `${h(d.getDate())}/${h(d.getMonth() + 1)}${nam} ${h(d.getHours())}:${h(d.getMinutes())}`;
-}
-const ngayVn = (s: string) => `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}`;
+/** "15/10/26 14:02" giờ Việt Nam (PR-14: một hàm chung `fmtDateGioVn`). */
+export const lucNgan = (iso: string): string => fmtDateGioVn(iso);
+const ngayVn = ngayNgan;
 
 /** Một trường "trước → sau"; chữ dài → "đã sửa {tên}" + Xem mở hai bản. */
 function DongTruong({ x }: { x: Truong }) {
