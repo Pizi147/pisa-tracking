@@ -96,13 +96,13 @@ export function TaiDanhSach({ dsChiNhanh, onDong }: { dsChiNhanh: ChiNhanh[]; on
   const NHAN_COT: Record<Cot, string> = { ten: t('Tên'), sdt: t('SĐT'), noiDay: t('Nơi dạy'), kyNang: t('Kỹ năng') };
   const nhanNoi = (d: DongTai) => (d.noiDay === 'online' ? t('Chỉ online') : d.noiDay ? dsChiNhanh.find((c) => c.id === d.noiDay)?.ten ?? '' : '');
   const cot: CotBang[] = [
-    { key: 'so', nhan: t('Dòng'), kieu: 'so', rong: 56 }, { key: 'ten', nhan: t('Tên'), kieu: 'ten', rong: 170 }, { key: 'sdt', nhan: t('SĐT'), kieu: 'chu', rong: 124 },
+    { key: 'so', nhan: t('Dòng'), kieu: 'so', rong: 56 }, { key: 'ten', nhan: t('Tên'), kieu: 'ten', rong: 140 }, { key: 'sdt', nhan: t('SĐT'), kieu: 'chu', rong: 112 },
     { key: 'noiDay', nhan: t('Nơi dạy'), kieu: 'chu', rong: 110 }, { key: 'kyNang', nhan: t('Kỹ năng'), kieu: 'chu', rong: 96 }, { key: 'kq', nhan: t('Kết quả'), kieu: 'chu', linhHoat: true },
   ];
   const dong = (kq?.dong ?? []).filter((d) => loc === 'tat-ca' || d.kq === loc);
   const soLuu = (kq?.soMoi ?? 0) + (kq?.soCapNhat ?? 0);
   const ketQua = (d: DongTai) => (
-    d.kq === 'loi' ? <span className="text-xs text-late"><b className="font-semibold">{t('Lỗi')}</b><span className="block">{(d.loi ?? []).map((x) => dich(x)).join(' · ')}</span></span>
+    d.kq === 'loi' ? <span className="text-xs text-late"><b className="font-semibold">{t('Lỗi')}</b>{(d.loi ?? []).map((x) => <span key={x} className="block">{dich(x)}</span>)}</span>
       : d.kq === 'capNhat' ? <span className="text-xs text-slate-200"><b className="font-semibold">{t('Cập nhật')}</b><span className="block text-slate-400">{(d.doi ?? []).map((x) => dich(x)).join(' · ')}</span></span>
         : d.kq === 'moi' ? <b className="text-xs font-semibold text-ok">{t('Mới')}</b> : <span className="text-xs text-slate-500">{t('Không đổi')}</span>
   );
@@ -114,7 +114,7 @@ export function TaiDanhSach({ dsChiNhanh, onDong }: { dsChiNhanh: ChiNhanh[]; on
   return (
     <KhungPanel tieuDe={t('Tải danh sách tutor')} rong="rong" onDong={onDong}
       chan={{ huy: { onClick: onDong, nhan: t('Đóng') }, daSua: !!kq && soLuu > 0,
-        dongTren: kq?.soLoi ? <span className="text-xs text-slate-400">{t('{n} dòng lỗi chưa lưu', { n: kq.soLoi })}</span> : undefined,
+        trai: kq?.soLoi ? <span className="text-slate-400">{t('{n} dòng lỗi chưa lưu', { n: kq.soLoi })}</span> : undefined,
         chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={gui || !soLuu || !rows} onClick={() => rows && xemTruoc(rows, true)}>
           {t('Lưu {n} dòng', { n: soLuu })}</button> }}>
       <div className="space-y-3">
@@ -149,13 +149,13 @@ export function TaiDanhSach({ dsChiNhanh, onDong }: { dsChiNhanh: ChiNhanh[]; on
               muc={[{ key: 'tat-ca', nhan: t('Tất cả'), so: kq.dong.length }, { key: 'moi', nhan: t('Mới'), so: kq.soMoi },
                 { key: 'capNhat', nhan: t('Cập nhật'), so: kq.soCapNhat }, { key: 'loi', nhan: t('Lỗi'), so: kq.soLoi }]} />
             {!dong.length ? <p className="m-0 text-xs text-slate-500">{t('Không có dòng nào.')}</p> : (
-              <Bang<DongTai> ten={t('Xem trước')} khung={false} cot={cot} hang={dong} khoa={(d) => d.so} oCua={(d, c) => (
+              <div className="bang-doc">{/* K8-15: Kết quả xuống dòng, đủ mọi lỗi của dòng */}<Bang<DongTai> ten={t('Xem trước')} khung={false} cot={cot} hang={dong} khoa={(d) => d.so} oCua={(d, c) => (
                 c.key === 'so' ? <span className="tabular-nums text-faint">{d.so}</span>
                   : c.key === 'kq' ? ketQua(d)
                   : c.key === 'sdt' ? o(d, 'sdt', nhanSdt(d.sdt))
                   : c.key === 'noiDay' ? o(d, 'noiDay', nhanNoi(d))
                   : c.key === 'kyNang' ? o(d, 'kyNang', d.kq === 'loi' ? d.kyNang : nhanKyNang(d.kyNang.split(',')))
-                  : o(d, 'ten', d.ten))} />
+                  : o(d, 'ten', d.ten))} /></div>
             )}
           </>
         )}
