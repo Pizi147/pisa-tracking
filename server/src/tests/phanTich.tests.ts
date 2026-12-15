@@ -792,8 +792,8 @@ export async function runPhanTichTests(t: YThucTestKit) {
     next.set('goc', 'tong-hop');   // OV-15e: setGoc luôn ghi `goc` (không `goc` = Báo cáo)
     for (const k of d.thamSoXoaKhiDoiGoc('tong-hop')) next.delete(k);
     eq(d.gocNhinTuThamSo(next).goc, 'tong-hop', 'Sau khi bấm Tổng hợp: phải sang Tổng hợp, không kẹt lại Danh sách Case');
-    eq(d.thamSoXoaKhiDoiGoc('y-thuc'), ['hang-doi', 'tinh-hinh', 'ky-nang', 'gv'], 'Sang góc nhìn khác: xoá `gv` của Hiệu quả PA; OV-15e: tu/den là khoảng chung — giữ');
-    eq(d.thamSoXoaKhiDoiGoc('tong-hop'), ['hang-doi', 'tinh-hinh', 'ky-nang'], 'Vào SOS (có khối PA): giữ gv/tu/den');
+    eq(d.thamSoXoaKhiDoiGoc('y-thuc'), ['hang-doi', 'tinh-hinh', 'ky-nang', 'gv', 'mo-hang', 'vai', 'tim', 'chon', 'xep'], 'Sang góc nhìn khác: xoá `gv` của Hiệu quả PA; OV-15e: tu/den là khoảng chung — giữ');
+    eq(d.thamSoXoaKhiDoiGoc('tong-hop'), ['hang-doi', 'tinh-hinh', 'ky-nang', 'vai', 'tim', 'chon', 'xep'], 'Vào SOS (có khối PA): giữ gv/tu/den');
     // gocNhinTuThamSo tự nó cũng phải để `goc` tường minh thắng heuristic, không cần chờ dọn tham số.
     eq(d.gocNhinTuThamSo(new URLSearchParams('goc=tong-hop&tinh-hinh=no_plan')).goc, 'tong-hop',
       'goc=tong-hop tường minh phải thắng dù tinh-hinh còn sót trên URL');

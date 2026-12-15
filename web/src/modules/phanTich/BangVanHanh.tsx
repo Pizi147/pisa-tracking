@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useGhiThamSoUrl } from '../../lib/quayLai.ts';
 import {
   NHOM_VIEC, NHOM_VIEC_LABEL, VAI_VH, duongHoSoGv, gopVh, maTuan, nhomRong, ptQuaHan, vaiCua,
   type BangVanHanhKq, type HangVh, type KhoangNgay, type NhomViec, type SoNhomVh, type SoVhGop, type VaiVh, type ViecVh,
@@ -67,13 +68,16 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
   const { data, loading, error, reload } = useApi<BangVanHanhKq>(`/phan-tich/van-hanh?${q}`, [q.toString()]);
   const { homNay } = useNgayNghiepVu();
   const dienThoai = useDienThoai();
-  const [vai, setVai] = useState<VaiVh | null>(null);
-  const [tim, setTim] = useState('');
-  const [chon, setChon] = useState('');
+  /* K7-17: vai / tìm người / người đã chọn / xếp cột nằm trên URL — Quay lại từ hồ sơ giữ đúng bộ lọc. */
+  const [sp] = useSearchParams();
+  const [vai, setVai] = useState<VaiVh | null>(() => ((VAI_VH as readonly string[]).includes(sp.get('vai') ?? '') ? sp.get('vai') as VaiVh : null));
+  const [tim, setTim] = useState(() => sp.get('tim') ?? '');
+  const [chon, setChon] = useState(() => sp.get('chon') ?? '');
   const [tach, setTach] = useState<Set<number>>(new Set());
   const [mo, setMo] = useState<MoPanel | null>(null);
   const [dangXuat, setDangXuat] = useState(false);
-  const { xep, xepDs } = useXepCot(['ten', ...NHOM_VIEC, 'chua', 'qh', 'pt']);
+  const { xep, xepDs } = useXepCot(['ten', ...NHOM_VIEC, 'chua', 'qh', 'pt'], 'ten', sp.get('xep'));
+  useGhiThamSoUrl({ vai: vai ?? '', tim: tim.trim(), chon, xep: xep.cot === 'ten' && xep.chieu === 'tang' ? '' : `${xep.cot}.${xep.chieu}` });
 
   const nhanKhung = khoang.kieu === 'toan-bo' ? t('Toàn bộ') : `${maTuan(khoang.tu).ma} – ${maTuan(khoang.den).ma}`;
   const boDau = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();

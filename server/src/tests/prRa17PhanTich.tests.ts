@@ -49,4 +49,20 @@ export async function runPrRa17PhanTichTests(t: any) {
     assert(r.tong.ten === '2 chi nhánh của bạn', `Head 2 CN: "${r.tong.ten}"`);
     assert(cnMod.chiNhanhV2(P.admin, { branchId: null, ct: 'ft', ...k }).tong.ten === 'Toàn hệ thống', 'QT');
   });
+
+  check('K7-15 · URL có tu > den: khoangTuUrl đảo hai ngày (không lỗi "Ngày đầu phải trước ngày cuối")', () => {
+    const k = d.khoangTuUrl(new URLSearchParams('kieu=tuan&tu=2026-12-14&den=2026-12-01'), homNay);
+    assert(k.tu === '2026-11-30' && k.den === '2026-12-20' && d.loiKhoang(k) == null, JSON.stringify(k));
+    const k2 = d.khoangTuUrl(new URLSearchParams('kieu=tuy-chon&tu=2026-12-14&den=2026-12-01'), homNay);
+    assert(k2.tu === '2026-12-01' && k2.den === '2026-12-14', JSON.stringify(k2));
+  });
+
+  check('K7-16 / K7-17 · đổi tab: mo-hang chỉ ở SOS; vai / tim / chon / xep chỉ ở Bảng vận hành; kieu/tu/den giữ', () => {
+    for (const g of d.GOC_NHIN) {
+      const x = d.thamSoXoaKhiDoiGoc(g) as string[];
+      assert(x.includes('mo-hang') === (g !== 'tong-hop'), `${g}: mo-hang`);
+      assert(['vai', 'tim', 'chon', 'xep'].every((k) => x.includes(k) === (g !== 'van-hanh')), `${g}: bộ lọc vận hành`);
+      assert(!['kieu', 'tu', 'den', 'cn'].some((k) => x.includes(k)), `${g}: không xoá khoảng / chi nhánh`);
+    }
+  });
 }

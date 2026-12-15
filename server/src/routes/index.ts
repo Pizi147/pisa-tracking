@@ -960,8 +960,10 @@ api.get('/ke-hoach-test/thuong/:classId', requireAuth, wrap((req) => {
 function khoangOf(req: Request): { tu: string; den: string } | null {
   const get = (k: string) => qStr(req, k) ?? null;
   if (!get('kieu') && !(get('tu') && get('den'))) return null;
+  /* K7-15: web đảo khoảng ngược ngay khi đọc URL (`khoangTuUrl`); API vẫn 400 với `tu` > `den` gửi thẳng — không đoán ý người gọi. */
+  const tuGoc = get('tu'), denGoc = get('den');
   const k = khoangTuUrl({ get }, demoToday());
-  const l = loiKhoang(k);
+  const l = loiKhoang(tuGoc && denGoc && tuGoc > denGoc ? { tu: tuGoc, den: denGoc } : k);
   if (l) throw badRequest(l);
   return { tu: k.tu, den: k.den };
 }

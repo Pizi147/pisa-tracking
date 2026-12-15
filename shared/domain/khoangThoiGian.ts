@@ -78,8 +78,9 @@ export function khoangTuUrl(q: { get(k: string): string | null }, homNay: string
     if (k) return { kieu: 'thang', ...k };
   }
   if (laNgay(tu) && laNgay(den) && (kieu === 'tuy-chon' || kieu === 'tuan' || kieu === '2-tuan' || !kieu)) {
-    if (kieu === 'tuy-chon') return { kieu, tu, den };
-    return { kieu: kieu === '2-tuan' ? '2-tuan' : 'tuan', tu: mondayOfDate(tu), den: addDaysIso(mondayOfDate(den), 6) };
+    const [a, b] = tu <= den ? [tu, den] : [den, tu];   // K7-15: link gõ tay / cũ có `tu` > `den` → đảo, không báo lỗi kèm "Thử lại" vô ích
+    if (kieu === 'tuy-chon') return { kieu, tu: a, den: b };
+    return { kieu: kieu === '2-tuan' ? '2-tuan' : 'tuan', tu: mondayOfDate(a), den: addDaysIso(mondayOfDate(b), 6) };
   }
   const tg = Number(q.get('tg'));
   if (Number.isInteger(tg) && tg > 0 && tg <= 53) {
