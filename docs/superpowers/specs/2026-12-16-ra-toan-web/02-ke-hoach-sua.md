@@ -34,7 +34,7 @@ Chủ SP duyệt kế hoạch: "Còn lại ok, sửa đi và nâng cấp đi".
 | A5 "Xem hết" Lớp cần chú ý mở đủ N lớp | PR-15 |
 | A15 nhắc vi phạm trùng dưới ô · A18 Khôi phục Thùng rác chạy phép kiểm gốc | PR-16 |
 | A9 "Áp lớp này cho n HV" + Hoàn tác (Chuyển lớp) | PR-18 |
-| A13 số S chung quá hạn ở tab Chấm bài | PR-19 |
+| ~~A13 số S chung quá hạn ở tab Chấm bài~~ — **BỎ** (chủ SP 17/12: "Không cần ghi cái S chung quá hạn đâu vừa rồi vừa xấu") | — |
 | A11 Head / GĐCN "Chọn người" mọi vai | PR-20a |
 | A12 bảng dùng lại bản đã tải `useApi.ts` · A16 đếm request trùng không StrictMode (kèm bấm thử bản build ở máy) | PR-21 |
 | A14 câu chặn khi vừa mất phân công | PR-24 |
