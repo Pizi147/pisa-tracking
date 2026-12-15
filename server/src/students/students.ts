@@ -556,8 +556,9 @@ export function hocLai(p: Principal, studentId: number, o: {
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em đang học tại hạn đổi theo trạng thái
     /* S3 L32 (lộ trình mới) / L34 (học lại về lộ trình cũ): việc chính + GVCN · BPXL nhận thông tin, hoặc chỉ chuông. */
     /* N227: mô tả ghi lộ trình (+ trước) · Target · lớp trước (sang lớp mới) · tuần bắt đầu (mã tuần) · lý do. */
-    if (o.baoSau) { /* nơi gọi báo */ } else if (moi.loTrinhId) tuyenLeHv(p, 'lo_trinh_moi', studentId, moi.loTrinhId, dongLoTrinh(conn, 'lo_trinh_moi', moi.loTrinhId, { ngay: date, lyDo, tuLop: lopMoi && khoiPhuc[0] ? enr.code : null }), o.taoViec);
-    else tuyenLeHv(p, 'quay_lai', studentId, studentId, dongLoTrinh(conn, 'quay_lai', loTrinhKhoiPhuc[0] ?? null, { ngay: date, lyDo }), o.taoViec);
+    const lopViec = { lop: lopMoi?.code ?? (khoiPhuc[0] ? enr.code : null), tuLop: lopMoi && khoiPhuc[0] ? enr.code : null };   // N227: "Lớp: {cũ} → {mới} · …"
+    if (o.baoSau) { /* nơi gọi báo */ } else if (moi.loTrinhId) tuyenLeHv(p, 'lo_trinh_moi', studentId, moi.loTrinhId, dongLoTrinh(conn, 'lo_trinh_moi', moi.loTrinhId, { ngay: date, lyDo, ...lopViec }), o.taoViec);
+    else tuyenLeHv(p, 'quay_lai', studentId, studentId, dongLoTrinh(conn, 'quay_lai', loTrinhKhoiPhuc[0] ?? null, { ngay: date, lyDo, ...lopViec }), o.taoViec);
     return conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId);
   });
 }

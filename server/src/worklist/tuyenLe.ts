@@ -15,7 +15,7 @@ import { notify, notifyLo, writeAuditLo } from '../platform/audit.ts';
 import { badRequest, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { boChonNhanTin, cvxlCacLop, phuTrachChinh } from '../classes/lienPhongBan.ts';
-import { baoTheoDoi } from './giaoViec.ts';
+import { baoTheoDoi, baoTheoDoiLo, type TinTheoDoi } from './giaoViec.ts';
 import { headCua } from './nguoiNhan.ts';
 import { leadTvvCua, tvvConVai } from './viecTvv.ts';
 import { dungViecChinh, maMoi, taoViecChinh, type DongChinh, type LoaiTuyenLe } from './tuyenChinh.ts';
@@ -71,7 +71,8 @@ export function tuyenLe(p: Principal, loai: LoaiTuyenLe, e: SuKienLe): number[] 
   const ai = e.hv.length === 1 ? e.hv[0].ten : e.hv.length ? `${lop.code} · ${e.hv.length} HV` : lop.code;
   const tieuDe = `${TEN[loai]} · ${ai}`;
   const han = hanChuNhat(demoToday());
-  const moTa = [e.hv.length ? `**${ai}** · ${lop.code}` : `**${lop.code}**`, ...e.dong].join('\n');
+  /* N227 (PTA 17/12): dòng "- Lớp: …" (Lộ trình mới / Học lại) đã nói lớp → đầu mô tả chỉ tên, không ba lớp lẫn nhau. */
+  const moTa = [!e.hv.length ? `**${lop.code}**` : e.dong.some((d) => d.startsWith(DAU_LOP)) ? `**${ai}**` : `**${ai}** · ${lop.code}`, ...e.dong].join('\n');
   const cha = e.tao ? taoViecChinh(loai, [{ khoa: e.khoa, boi: p.userId, tieuDe, moTa, cn: lop.branch_id, lop: lop.id, hv: e.hv.map((h) => h.id), han }]).get(e.khoa) : undefined;
   if (!cha) {   // không tích, hoặc việc cùng khoá còn mở (không tạo lần hai) → chuông để người nhận vẫn biết lần này (dừng học: chuông Kết thúc học đã báo)
     if (loai !== 'dung_hoc') for (const [, u] of con) notify({ nhom: NHOM_KHONG_VIEC[loai], userId: u, kind: 'giao_viec', title: tieuDe, body: `${lop.code} · ${e.tao ? 'việc cùng tuyến đang mở' : 'không tạo việc'}`,
@@ -111,11 +112,11 @@ export function tuyenLeHv(p: Principal, loai: LoaiTuyenLe, sid: number, khoa: nu
 }
 
 /**
- * N227 (chủ SP duyệt 17/12): dòng mô tả việc tuyến Lộ trình mới / Quay lại học (Học lại) — lộ trình (+ lộ trình trước) · Target · lớp trước (Học lại sang lớp mới) ·
- * tuần bắt đầu bằng mã tuần · lý do. Một câu (lộ trình + lộ trình liền trước). `conn` để migrate `prN227` dùng chung.
+ * N227 (chủ SP duyệt 17/12; mẫu PTA 17/12): dòng mô tả việc tuyến Lộ trình mới / Quay lại học (Học lại) — lộ trình (+ lộ trình trước) · Target ·
+ * "Lớp: {lớp trước} → {lớp} · bắt đầu {W…}" · lý do. Một câu (lộ trình + lộ trình liền trước). `conn` để migrate `prN227` dùng chung.
  */
 export function dongLoTrinh(conn: { prepare: (s: string) => any }, loai: 'lo_trinh_moi' | 'quay_lai', cycleId: number | null,
-  o: { ngay: string; lyDo?: string | null; tuLop?: string | null }): string[] {
+  o: { ngay: string; lyDo?: string | null; lop?: string | null; tuLop?: string | null }): string[] {
   const c = cycleId ? conn.prepare(`SELECT c.route, c.route_ten, c.programme_code AS ct, c.target_score, c.khong_cam_ket,
       (SELECT COUNT(*) FROM learning_cycles x WHERE x.student_id = c.student_id AND x.route = c.route AND x.seq <= c.seq) AS thu_tu,
       p.route AS p_route, p.route_ten AS p_route_ten, p.programme_code AS p_ct,
@@ -125,38 +126,56 @@ export function dongLoTrinh(conn: { prepare: (s: string) => any }, loai: 'lo_tri
   const nhan = (r: string | null, ten: string | null, tt: number | null, ct: string | null) => nhanLoTrinhMt({ route: r, routeTen: ten, thuTu: tt }) || ct || '';
   const lt = c ? nhan(c.route, c.route_ten, c.thu_tu, c.ct) : '';
   const truoc = c && loai === 'lo_trinh_moi' && (c.p_route || c.p_ct) ? nhan(c.p_route, c.p_route_ten, c.p_thu_tu, c.p_ct) : '';
-  const tuan = tuanLich(o.ngay, demoToday());
+  const tuan = tuanDinh(o.ngay);
+  const moc = loai === 'lo_trinh_moi' ? `bắt đầu ${tuan}` : `học lại từ ${tuan}`;
   return [
     ...(lt ? [`- ${loai === 'lo_trinh_moi' ? 'Lộ trình mới' : 'Lộ trình'}: ${lt}${truoc ? ` (trước: ${truoc})` : ''}`] : []),
     ...(c && (c.target_score != null || c.khong_cam_ket) ? [`- Target: ${hienTargetKck(c.target_score, !!c.khong_cam_ket)}`] : []),
-    ...(o.tuLop ? [`- Từ lớp: ${o.tuLop}`] : []),
-    loai === 'lo_trinh_moi' ? `- Bắt đầu: ${tuan}` : `- Học lại từ ${tuan}`,
+    o.lop ? `${DAU_LOP}${o.tuLop && o.tuLop !== o.lop ? `${o.tuLop} → ` : ''}${o.lop} · ${moc}` : loai === 'lo_trinh_moi' ? `- Bắt đầu: ${tuan}` : `- Học lại từ ${tuan}`,
     ...(o.lyDo ? [`- Lý do: ${o.lyDo}`] : []),
   ];
 }
 
+const DAU_LOP = '- Lớp: ';
+/** Mã tuần dính một khối (NBSP, như SUA-375 `lichMt.ts`) — panel 375 không gãy "W3 / SEP". */
+const tuanDinh = (ngay: string): string => tuanLich(ngay, demoToday()).replace(' ', '\u00a0');
 /** N227 ②: dòng em chuyển lớp — cùng chữ ở đường chạy (`noiChuyenLopTuyenLe`) và migrate (`prN227`). */
-export const dongChuyenLop = (lop: string, ngay: string): string => `- Chuyển sang ${lop} từ ${tuanLich(ngay, demoToday())}`;
+export const dongChuyenLop = (lop: string, ngay: string): string => `- Chuyển sang ${lop} từ ${tuanDinh(ngay)}`;
 /** Nối một dòng vào cuối mô tả (đã có đúng dòng đó → giữ nguyên; chữ người dùng sửa tay không bị ghi đè). */
 export const noiDong = (note: string | null, dong: string): string => (note ?? '').split('\n').includes(dong) ? note ?? '' : [note, dong].filter(Boolean).join('\n');
 
 /**
  * N227 ② (chủ SP duyệt 17/12): em chuyển lớp khi việc tuyến Lộ trình mới / Quay lại học còn mở → việc chính + việc con còn mở thêm MỘT dòng "Chuyển sang {lớp} từ {W…}"
- * vào cuối mô tả + Liên quan (`class_id`) đổi sang lớp mới. Không thêm việc, không chuông. Gọi từ `sauDoiChiNhanhEm` — chỗ chung mọi đường đổi ghi danh
- * (Chuyển lớp một em / cả lớp, xếp lớp, Học lại sang lớp mới). Câu: đọc (một) · mỗi việc lệch lớp một câu ghi.
+ * vào cuối mô tả + Liên quan (`class_id`) đổi sang lớp mới. Không thêm việc. Gọi từ `sauDoiChiNhanhEm` — chỗ chung mọi đường đổi ghi danh
+ * (Chuyển lớp một em / cả lớp, xếp lớp, Học lại sang lớp mới).
+ * PTA 17/12 ("mặc định làm điều hiển nhiên"): việc con "GVCN nhận thông tin" còn mở → Phụ trách = GVCN lớp mới (+ chuông "giao" cho GVCN mới, khoá theo ghi danh mới
+ * để Hoàn tác thu lại); GVCN cũ không còn trong việc (theo dõi mặc định tính khi đọc). Lớp mới chưa có GVCN → Head chi nhánh lớp (cùng `phuTrachChinh` lúc tạo việc).
+ * Câu: đọc (một) · mỗi việc lệch lớp một câu ghi · [có việc con GVCN: GVCN lớp (một) + đọc người nhận + chèn tin].
  */
-export function noiChuyenLopTuyenLe(sids: readonly number[]): void {
+export function noiChuyenLopTuyenLe(sids: readonly number[], boi: number | null = null): void {
   if (!sids.length) return;
   const conn = db();
-  const ds = conn.prepare(`SELECT t.id, t.note, e.class_id AS lop, c.code, e.started_at AS ngay
+  const ds = conn.prepare(`SELECT t.id, t.note, t.title, t.parent_task_id AS cha, t.assignee_user_id AS u, e.id AS ghi_danh, e.class_id AS lop, c.code, e.started_at AS ngay
       FROM tasks v JOIN task_students ts ON ts.task_id = v.id
       JOIN enrollments e ON e.id = (SELECT MAX(x.id) FROM enrollments x WHERE x.student_id = ts.student_id AND x.status = 'active')
       JOIN classes c ON c.id = e.class_id
       JOIN tasks t ON (t.id = v.id OR t.parent_task_id = v.id) AND t.progress NOT IN ('done', 'stopped') AND COALESCE(t.class_id, 0) != e.class_id
       WHERE ts.student_id IN (SELECT value FROM json_each(?)) AND v.tuyen_loai IN ('lo_trinh_moi', 'quay_lai') AND v.progress NOT IN ('done', 'stopped')`)
-    .all(J(sids)) as { id: number; note: string | null; lop: number; code: string; ngay: string }[];
-  for (const r of ds) conn.prepare('UPDATE tasks SET note = ?, class_id = ? WHERE id = ?').run(noiDong(r.note, dongChuyenLop(r.code, r.ngay)), r.lop, r.id);
+    .all(J(sids)) as { id: number; note: string | null; title: string; cha: number | null; u: number | null; ghi_danh: number; lop: number; code: string; ngay: string }[];
+  if (!ds.length) return;
+  const laGvcn = (r: (typeof ds)[number]) => r.cha != null && r.title.startsWith('GVCN nhận thông tin');
+  const gvcn = ds.some(laGvcn) ? phuTrachChinh([...new Set(ds.filter(laGvcn).map((r) => r.lop))]) : new Map<number, { id: number }>();
+  const tin: TinTheoDoi[] = [];
+  for (const r of ds) {
+    const moi = laGvcn(r) ? gvcn.get(r.lop)?.id ?? null : null;
+    const doiNguoi = moi != null && moi !== r.u;
+    conn.prepare('UPDATE tasks SET note = ?, class_id = ?, assignee_user_id = ? WHERE id = ?').run(noiDong(r.note, dongChuyenLop(r.code, r.ngay)), r.lop, doiNguoi ? moi : r.u, r.id);
+    if (doiNguoi) tin.push({ id: r.id, suKien: 'giao', tieuDe: r.title, chiTiet: `HV chuyển sang ${r.code}`, khoa: `${KHOA_GVCN_MOI}${r.ghi_danh}` });
+  }
+  if (tin.length) baoTheoDoiLo('van_hanh', tin, boi ?? 0);
 }
+/** Khoá chuông GVCN mới (`gv:van_hanh:{việc}:giao:{khoá}`) — Hoàn tác Chuyển lớp "Ngay hôm nay" thu lại theo khoá này. */
+export const KHOA_GVCN_MOI = 'n227-gvcn-';
 
 /**
  * TRONG tx: Hoàn tác thao tác khởi đầu → việc chính + việc con còn mở Dừng hẳn (hệ thống) + chuông của lần này thu lại (`thuChuong`). Không có việc → một câu.
