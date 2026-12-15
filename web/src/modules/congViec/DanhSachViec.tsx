@@ -603,8 +603,8 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
   const phan = it.group === 'mgmt' ? [] : (it.group === 'bao_ph_yt' && it.phu ? it.phu : it.tieuDe).split(' · ').map((x) => x.trim());
   const meet = it.group.startsWith('meeting_');
   const tenCon = LA_GON.has(it.group) && it.group !== 'phoi_hop_sos' ? [] : phan.map((x, i) => (i === 0 ? x.replace(DONG_TU_DAU, '').trim() : x)).filter((x) => x && x !== it.classCode && x !== t('Công việc quản lý') && !x.startsWith(it.studentName) && !laThe(x) && !MA_TUAN.test(x)).map((x) => tenViec(x))
-    /* N126 ⑥: Meeting — "Kết quả meeting CX/GĐCN" là tên cũ của "Kết quả họp" (chữ trùng tên việc bỏ ở `trungTenViec` dưới, một luật cho mọi nhóm). */
-    .map((x) => (meet ? x.replace(/^Kết quả meeting CX\/GĐCN$/, t('Kết quả họp')) : x));
+    /* N126 ⑥ · K6-10: Meeting — "Kết quả meeting CX/GĐCN" (tên cũ) và "GĐCN/CX ghi kết quả họp" (tên bước N164) cùng ý "Kết quả họp" (chữ trùng tên việc bỏ ở `trungTenViec` dưới). */
+    .map((x) => (meet ? x.replace(/^(?:Kết quả meeting CX\/GĐCN|GĐCN\/CX ghi kết quả họp)$/, t('Kết quả họp')) : x));
   const ctx = laViecTvvTheoEm(it) && it.group === 'bao_ph_yt' ? null : it.group === 'thi_that' ? it.contextLabel?.replace(/^Đã thi (?:T[2-7]|CN) /, t('Thi') + ' ') : meet ? it.phu : it.contextLabel ?? it.phu;
   const monCon = gop && CO_MON.has(it.group) ? [duyNhat(it.con!.map((c) => c.phu && dich(c.phu))).join(', ')] : [];
   const bo = (x: string) => { const y = x.replace(/^\d+ (?:em|HV) (?=\S)/, ''); return y === x ? y : y.charAt(0).toUpperCase() + y.slice(1); };   // "1 em chưa chọn" → "Chưa chọn" (số em đã ở ô ai)
