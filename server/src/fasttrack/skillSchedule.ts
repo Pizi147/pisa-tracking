@@ -3,10 +3,11 @@ import { ghiSoLuot } from '../phanTich/soNghiaVu.ts';
 import { DS_JSON, THAM_SO_TOI_DA, db, theoLo, theoLoJson, tuanTheoKetNoi, tx } from '../db.ts';
 import {
   ASSESSED_SKILLS, CHU_KY_NANG, MON_GOP, boMonTheoLuot, daGhiLuot, docBoMonLuot, CO_DIEM_SQL, DAU_KHONG_HOC, LY_DO_KHONG_HOC, dauBoMon, KY_NANG_KE_HOACH, PERMISSIONS, SIT_STATUSES, boMonLich, duongBangDiemThuong, duongDotTest,
-  gvcnDoiMtCu, khoaCuoiTuan, kiemTuanMt0, kiemTuanXep, laMtCu, nhanDot, tenMon, tuanLich, tuanMuonNhatMt0,
+  gvcnDoiMtCu, khoaCuoiTuan, kiemTuanMt0, kiemTuanXep, laMtCu, nhanDot, tenMon, tuanLich, tuanMuonNhatMt0, viPhamThuTuMt, type MtTuanXong,
   type AssessedSkill, type SitStatus, type SkillProgress, nhanBaiThuong, soThuTuLuot } from '../../../shared/domain/index.ts';
-import { HttpError, badRequest, canXacNhan, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
-import { can, explain, isCoreTeacherOf, require_, type Principal } from '../permissions.ts';
+import type { Bien, Khoa } from '../../../shared/i18n/index.ts';
+import { HttpError, addDays, badRequest, canXacNhan, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
+import { can, explain, isCoreTeacherOf, loadPrincipal, require_, type Principal } from '../permissions.ts';
 import { boKhoaCuoiTuan, chanBpxlCoDiem, choSuaLichTest, laBpxlXepLich, requireSuaLichTest, vuotKhoaCuoiTuan } from '../platform/moSuaLichTest.ts';
 import { demoToday } from '../demoConfig.ts';
 import { chuaGhiBang, layMoc, nho, nhoTheoBang, nhoTheoId } from '../platform/nguCanhRequest.ts';
@@ -603,11 +604,11 @@ export type NguonDoiTuan = 'vang' | 'nghi';
  * nguyên tên cột nhưng đổi Ý NGHĨA — từ "tuần thi của cả đợt" thành "tuần kế hoạch hoàn
  * tất" — là cách để một quy tắc chỉ có một nơi sở hữu mà không phải đi vá mười màn hình.
  */
-export function recomputeCompletionWeek(attemptId: number, actorUserId: number | null, nguon?: NguonDoiTuan): CompletionWeek {
+export function recomputeCompletionWeek(attemptId: number, actorUserId: number | null, nguon?: NguonDoiTuan, o: { luiTheo?: boolean; xepTay?: boolean } = {}): CompletionWeek {
   const conn = db();
   const rows = ensureSkillRows(attemptId);
   const cw = completionWeekOf(rows);
-  const a = conn.prepare('SELECT planned_period_id, tuan_goc_id, kind, cycle_id FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
+  const a = conn.prepare('SELECT id, attempt_no, planned_period_id, tuan_goc_id, kind, cycle_id FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
   if (a?.kind === 'final') mt0TheoFinal(a.cycle_id, rows, actorUserId);
   /* N204 ①: tuần của lượt đổi không vì vắng / nghỉ = kế hoạch mới → gốc theo; lượt chưa có gốc (tạo khi chưa xếp tuần) cũng nhận gốc. */
   if (a && cw.periodId != null && a.tuan_goc_id !== cw.periodId && (a.tuan_goc_id == null || (!nguon && a.planned_period_id !== cw.periodId))) {
@@ -616,19 +617,111 @@ export function recomputeCompletionWeek(attemptId: number, actorUserId: number |
   if (!a || a.planned_period_id === cw.periodId) { capNhatConOCho([attemptId]); return cw; }
 
   const codeOf = (id: number | null) =>
-    id ? ((conn.prepare('SELECT code FROM report_periods WHERE id = ?').get(id) as any)?.code ?? null) : null;
-  const before = codeOf(a.planned_period_id);
+    id ? ((conn.prepare('SELECT code, week_start FROM report_periods WHERE id = ?').get(id) as any) ?? null) : null;
+  const truoc = codeOf(a.planned_period_id);
+  const before = truoc?.code ?? null;
+  /* N239: MỌI đường đổi tuần MT đi qua đây — giữ thứ tự MT (máy / migrate / seed: actor null → không chặn). */
+  const tuanMoi = cw.periodId != null ? rows.find((r) => r.planned_period_id === cw.periodId)?.week_start ?? null : null;
+  /* `xepTay`: người chọn tuần (khôi phục kỹ năng đã huỷ — nguồn 'vang' chỉ cho gốc tuần N204) → chặn như xếp tay, không lùi theo. */
+  const luiTheo = (!!nguon && !o.xepTay) || !!o.luiTheo;
+  if (a.kind === 'mock' && tuanMoi && (actorUserId != null || luiTheo)) giuThuTuMt(a, tuanMoi, truoc?.week_start ?? null, actorUserId, { luiTheo, nguon: o.xepTay ? undefined : nguon });
   conn.prepare('UPDATE assessment_attempts SET planned_period_id = ?, updated_at = ? WHERE id = ?')
     .run(cw.periodId, nowIso(), attemptId);
   logSchedule(attemptId, {
     action: 'completion_week', field: 'planned_period',
-    oldValue: before, newValue: codeOf(cw.periodId),
+    oldValue: before, newValue: codeOf(cw.periodId)?.code ?? null,
     reason: 'Tính lại theo tuần muộn nhất của các kỹ năng bắt buộc',
     actor: actorUserId,
   });
   /* TD7b: MỌI đổi lịch kỹ năng (đổi tuần, phạm vi, xác nhận vắng / huỷ phần thi, Xoá lịch, khôi phục…) kết thúc ở đây → cờ "còn ô chờ" cập nhật ở cuối. */
   capNhatConOCho([attemptId]);
   return cw;
+}
+
+let dangNhapDiem = 0;
+/** N239 (PTA 18/12): nhập điểm KHÔNG BAO GIỜ bị chặn vì thứ tự MT (như ô vắng "-") — tuần máy tự đặt khi lưu điểm (bỏ vắng / bỏ huỷ / dời về tuần này)
+ *  có đảo thì vẫn lưu, lộ trình hiện chip "Lệch thứ tự MT" (N38). Chỉ đường xếp lịch tay mới chặn. Đồng bộ (trong tx của nơi gọi). */
+export function khongChanThuTu<T>(fn: () => T): T {
+  dangNhapDiem += 1;
+  try { return fn(); } finally { dangNhapDiem -= 1; }
+}
+
+/** N239: tuần hoàn thành các MT khác (chưa huỷ) của lộ trình — MỘT câu; `chuaDiem` = chưa có điểm (vắng không tính là điểm); `tuDong` = chưa điểm + mọi kỹ năng lịch tự động. Chỉ đọc. */
+export function docMtTuanXong(cycleId: number, boId: number): MtTuanXong[] {
+  return (db().prepare(
+    `SELECT x.id, x.attempt_no AS no,
+            (SELECT MAX(pr.week_start) FROM attempt_skills k JOIN report_periods pr ON pr.id = k.planned_period_id
+              WHERE k.attempt_id = x.id AND k.required = 1 AND k.sit_status != 'cancelled') AS tuan,
+            (x.status = 'planned' AND NOT EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = x.id AND k.plan_source != 'auto')
+              AND NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = x.id
+                               AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL OR s.no_show_period_id IS NOT NULL))) AS tu_dong,
+            NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = x.id AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL)) AS chua_diem
+       FROM assessment_attempts x WHERE x.cycle_id = ? AND x.kind = 'mock' AND x.status != 'cancelled' AND x.id != ?`,
+  ).all(cycleId, boId) as any[]).map((r): MtTuanXong => ({ id: r.id, no: r.no, tuan: r.tuan ? String(r.tuan).slice(0, 10) : null, tuDong: r.tu_dong === 1, chuaDiem: r.chua_diem === 1 }));
+}
+
+/**
+ * N239 (chủ SP 17/12, sửa N9 + LUAT-NX-MT) — THỨ TỰ MT: tuần hoàn thành MT(n) > MT(n−1). Một câu đọc tuần hoàn thành mọi MT khác của lộ trình
+ * (muộn nhất các kỹ năng bắt buộc chưa huỷ — đọc từ kỹ năng nên nơi gọi dời nhiều MT rồi mới tính lại không vướng trạng thái giữa chừng).
+ * Vi phạm:
+ *   · `luiTheo` (đổi Tuần bắt đầu): MT SAU chưa điểm, lịch tự động → lùi theo cùng số tuần (rồi tính lại — dây chuyền);
+ *     MT đã lệch thứ tự từ trước (so với tuần cũ) không chặn — máy không làm người dùng kẹt ở 33 lộ trình lệch sẵn.
+ *   · dời do vắng / nghỉ (`nguon`, PTA chốt 18/12 — thiết kế 3.1): ô vắng LUÔN ghi được. MT sau chưa điểm (kể cả xếp tay) lùi theo (N130);
+ *     MT sau đã có điểm không lùi — để lệch, lộ trình hiện chip "Lệch thứ tự MT", không việc / thẻ "Xếp lại lịch" (N38 ③). Không bao giờ chặn.
+ *   · còn vi phạm (người làm — máy `actorUserId` null thì thôi): Quản trị (vai gốc `system_admin`) → hộp xác nhận nêu đúng "MT3 sẽ đứng trước MT2", ghi nhật ký lịch; vai khác → 400 câu tại chỗ.
+ * Gọi trong tx của nơi gọi (lỗi → cuộn lại cả lần lưu).
+ */
+export function giuThuTuMt(a: { id: number; attempt_no: number; cycle_id: number }, tuanMoi: string, tuanCu: string | null, actorUserId: number | null,
+  o: { luiTheo?: boolean; nguon?: NguonDoiTuan } = {}): void {
+  const conn = db();
+  const ds = docMtTuanXong(a.cycle_id, a.id);
+  const v = viPhamThuTuMt(ds, { no: a.attempt_no, tuan: tuanMoi });
+  let truoc = v.truoc;
+  let sau = v.sau;
+  if (!truoc && !sau.length) return;
+  const w = tuanMoi.slice(0, 10);
+  const cu = tuanCu?.slice(0, 10) ?? null;
+  if (o.luiTheo) {
+    const daLech = (x: MtTuanXong, laTruoc: boolean) => !!cu && (laTruoc ? x.tuan! >= cu : x.tuan! <= cu);
+    if (truoc && daLech(truoc, true)) truoc = null;
+    const luiDuoc = (x: MtTuanXong) => (o.nguon ? !!x.chuaDiem : !!x.tuDong) && !daLech(x, false);
+    for (const m of sau.filter(luiDuoc)) {
+      const soNgay = Math.max(cu ? daysBetween(cu, w) : 0, daysBetween(m.tuan!, w) + 7);
+      for (const k of conn.prepare(`SELECT k.id, k.skill, pr.week_start, pr.code FROM attempt_skills k JOIN report_periods pr ON pr.id = k.planned_period_id
+          WHERE k.attempt_id = ? AND k.sit_status = 'scheduled'`).all(m.id) as any[]) {
+        const t = ensurePeriod(addDays(String(k.week_start).slice(0, 10), soNgay));
+        conn.prepare('UPDATE attempt_skills SET planned_period_id = ?, updated_at = ? WHERE id = ?').run(t.id, nowIso(), k.id);
+        logSchedule(m.id, { action: 'skill_week_set', field: k.skill, oldValue: k.code, newValue: t.code, reason: `Lùi theo MT${a.attempt_no} — giữ thứ tự MT`, actor: actorUserId });
+      }
+      recomputeCompletionWeek(m.id, actorUserId, o.nguon, { luiTheo: true });
+    }
+    sau = sau.filter((x) => !luiDuoc(x) && !daLech(x, false));
+  }
+  if ((!truoc && !sau.length) || actorUserId == null || o.nguon || dangNhapDiem) return;   // máy (migrate, seed), vắng / nghỉ, nhập điểm: không chặn
+  const p = loadPrincipal(actorUserId);
+  const c = cauThuTuMt(a.attempt_no, truoc, sau, w);
+  if ((p.vaiGoc ?? p.roleKeys).includes('system_admin')) {
+    canXacNhan(c.hoi[0], c.hoi[1], 'Vẫn lưu');
+    logSchedule(a.id, { action: 'vuot_thu_tu', field: 'planned_period', newValue: tuanLich(w),
+      reason: `Vượt thứ tự MT — Quản trị xác nhận (${truoc ? `MT${a.attempt_no} trước MT${truoc.no}` : `MT${sau[0].no} trước MT${a.attempt_no}`})`, actor: actorUserId });
+    return;
+  }
+  throw loi(400, c.chan[0], c.chan[1]);
+}
+
+/** N239: câu hỏi Quản trị khi vượt thứ tự MT (mã `canXacNhan`). */
+export const HOI_THU_TU_MT = 'MT{a} sẽ đứng trước MT{b} ({tuan}) — vẫn lưu?' satisfies Khoa;
+
+/** N239: câu chặn (vai thường) / câu hỏi (Quản trị) khi MT{no} ở tuần `w` vi phạm thứ tự — một nguồn cho lưu (`giuThuTuMt`) và xem trước (Xếp đợt, Xếp hàng loạt). */
+export function cauThuTuMt(no: number, truoc: MtTuanXong | null, sau: MtTuanXong[], w: string): { chan: [Khoa, Bien]; hoi: [Khoa, Bien] } {
+  return {
+    chan: truoc
+      ? ['MT{n} phải sau MT{m} ({tuan}). Dời MT{m} trước hoặc chọn tuần sau {tuan}.', { n: no, m: truoc.no, tuan: tuanLich(truoc.tuan!) }]
+      : ['MT{n} phải trước MT{m} ({tuan}). Dời MT{m} trước hoặc chọn tuần trước {tuan}.', { n: no, m: sau[0].no, tuan: tuanLich(sau[0].tuan!) }],
+    hoi: [HOI_THU_TU_MT, truoc
+      ? { a: no, b: truoc.no, tuan: tuanLich(truoc.tuan!) }
+      : { a: sau[0].no, b: no, tuan: tuanLich(w) }],
+  };
 }
 
 /**

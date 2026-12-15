@@ -483,7 +483,7 @@ export async function runMtTrangThaiTests(t: YThucTestKit) {
     assert(loi(() => attempts.huyLuot(QL, a, { quaWeb: true }))?.status === 400, 'quaWeb → 400');
   }));
 
-  check('T26 → LUAT-NX-MT · Dời MT trước vượt MT sau: KHÔNG chặn', () => thu(() => {
+  check('T26 → N239 · Dời MT trước vượt MT sau: Quản lý bị CHẶN (400), Quản trị qua hộp xác nhận', () => thu(() => {
     const a = luot[0];
     dung(a);
     const truoc = one(`SELECT x.id FROM assessment_attempts x JOIN assessment_attempts a ON a.cycle_id = x.cycle_id
@@ -491,7 +491,10 @@ export async function runMtTrangThaiTests(t: YThucTestKit) {
     assert(truoc, 'tiền đề: có MT trước');
     conn.prepare(`UPDATE attempt_skills SET sit_status = 'scheduled', required = 1 WHERE attempt_id = ?`).run(truoc.id);
     xoaNho();
-    skillSchedule.setSkillWeek(QL, truoc.id, 'listening', W3, { today: TRONG, force: true });   // không ném = không chặn
+    let st = 0;
+    try { skillSchedule.setSkillWeek(QL, truoc.id, 'listening', W3, { today: TRONG, force: true }); } catch (e: any) { st = e?.status; }
+    assert(st === 400, `Quản lý vượt MT sau phải 400, ra ${st}`);
+    voiXacNhan(() => skillSchedule.setSkillWeek(P.admin, truoc.id, 'listening', W3, { today: TRONG, force: true }));
   }));
 
   check('T27 · mọi xếp / dời (cả QL duyệt thẻ dời cũ do vắng) → cờ MT cũ tính lại', () => thu(() => {

@@ -171,7 +171,7 @@ function tachSoLuot(hv: any[]): void {
 /** Ô còn thiếu của một dòng em (`docHocVien`) — chip / cờ "Thiếu thông tin". */
 const thieuCua = (h: any, ft: boolean) => missingForStudent({
   cycle: h.cycle_id
-    ? { start_period_id: h.start_period_id, exam_month: h.exam_month, target_score: h.target_score, khong_cam_ket: h.khong_cam_ket,
+    ? { start_period_id: h.start_period_id, exam_month: h.exam_month, target_score: h.target_score, khong_cam_ket: h.khong_cam_ket, so_mt: h.so_mt,
         baseline: h.baseline_attempt_id !== null || h.baseline_score !== null }
     : null,
   student: { dob: h.dob, email: h.email },
@@ -189,7 +189,7 @@ function docHocVien(ids: readonly number[], f: { tvv?: number | 'chua' | null })
   const thu2 = mondayOfDate(demoToday());   // tuần này — mốc kế tiếp (SO_LUOT_SQL dùng hai lần)
   const hv = db().prepare(
     `SELECT e.class_id, s.id, s.full_name, s.normalized_name, s.student_code, s.dob, s.email, s.status,
-            cy.id AS cycle_id, cy.start_period_id, cy.exam_month, cy.target_score, cy.khong_cam_ket, cy.baseline_attempt_id, cy.baseline_score,
+            cy.id AS cycle_id, cy.start_period_id, cy.exam_month, cy.target_score, cy.khong_cam_ket, cy.so_mt, cy.baseline_attempt_id, cy.baseline_score,
             cy.route, cy.exam_period_id, cy.exam_date, cy.thi_that_ngay, erp.week_start AS exam_week_start, erp.code AS exam_week_code, tv.full_name AS tvv,
             c.lich_mt AS lop_lich_mt, c.route AS lop_route,
             ${hocVienLopCuKhiKiem.soLuot ?? SO_LUOT_SQL}

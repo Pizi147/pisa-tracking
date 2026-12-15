@@ -45,6 +45,8 @@ export type HangFT = {
   studentId: number; ten: string; ma: string; cycleId?: number | null; vaoMuon: boolean; dot: Record<number, DotFT>; soKeTiep: number;
   /** XEP-MT-NHAC (chủ SP 07/11): lộ trình thiếu MT (`thieuMt` máy chủ) — lọc "Chưa đủ MT". */
   thieuMt?: boolean;
+  /** N239: tuần hoàn thành các MT không tăng dần (dữ liệu trước luật chặn) — nhãn "Lệch thứ tự MT" dưới tên. */
+  lechThuTu?: boolean;
   /** BPXL-2: em vắng tuần thi này — lọc "Vắng tuần này" (cùng luật số "Vắng · n em"). */
   vangTuan?: boolean;
   /** MT0-THEO-EM (chủ SP 06/11): MT0 em mang từ lớp thường — ô chỉ xem trước MT1. */

@@ -81,6 +81,13 @@ export function voiXacNhan<T>(fn: () => T): T {
   return kho.run(s ? { ...s, xacNhan: '*' } : { nho: null, dem: demMoi(), xacNhan: '*' }, fn);
 }
 
+/** N239: request này coi câu `ma` là ĐÃ đồng ý từ đây về sau — người dùng đã đồng ý cảnh báo đó ở xem trước (vd Quản trị bấm "Vẫn xếp vào tuần này"
+ *  khi xem trước báo vượt thứ tự MT), lúc lưu không hỏi lại lần hai. Ngoài request: không làm gì. */
+export function dongYThem(ma: string): void {
+  const s = kho.getStore();
+  if (s && s.xacNhan !== '*') s.xacNhan = new Set([...(s.xacNhan ?? []), ma]);
+}
+
 /** db.ts gọi ở mỗi `run` / `exec`: request đang chạy đã ghi DB (TL-NEN — bảng tham chiếu có thể vừa đổi, xem `nhoThamChieu`). */
 export function daGhiDb(): void {
   const s = kho.getStore();

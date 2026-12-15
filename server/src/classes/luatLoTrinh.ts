@@ -239,7 +239,9 @@ export type LoTrinhMoiSauThi = { route: string; routeTen: string | null; boTarge
   /** P8 (N13): môn đăng ký đã chuẩn hoá (`luuMon`) — lượt MT mặc định tạo theo môn này. Dữ liệu hẹn cũ không có → đủ môn. */
   monDangKy?: string | null;
   /** N224 ⑧: Quay lại học › Lộ trình mới (không sau thi) — giữ dự kiến thi lộ trình cũ khi không gửi "Thi tiếp" (như Học lại trước đó). */
-  giuThi?: boolean };
+  giuThi?: boolean;
+  /** N239: Số lượng MT ở panel Lộ trình mới — trống = mặc định lộ trình (NULL); không chép số của lộ trình đã thi. */
+  soMt?: number | null };
 
 /** Điểm đầu vào của lộ trình mới (E3): KQ thi thật của lộ trình vừa xong (đủ 4 kỹ năng); không có → MT có Overall gần nhất của lộ trình đó, ghi nguồn. Không ghép điểm nhiều lần thi. */
 export type DauVaoLoTrinh = { score: number | null; l: number | null; r: number | null; w: number | null; s: number | null; attemptId: number | null; nguon: string };
@@ -331,8 +333,8 @@ export function moLoTrinhMoi(p: Principal, o: {
       `INSERT INTO learning_cycles (student_id, seq, route, route_ten, programme_code, target_score, khong_cam_ket, exam_month, exam_date, exam_period_id,
                                     baseline_score, baseline_listening, baseline_reading, baseline_writing, baseline_speaking, baseline_writing1, baseline_writing2, baseline_grammar,
                                     baseline_attempt_id, baseline_source, baseline_note,
-                                    start_period_id, started_at, status, created_at, mon_dang_ky, reset_bac_y_thuc)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'active', ?, ?, ?)`,
+                                    start_period_id, started_at, status, created_at, mon_dang_ky, reset_bac_y_thuc, so_mt)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'active', ?, ?, ?, ?)`,
     )
     .run(o.sid, seq, route, route === ROUTE_KHAC ? st?.routeTen ?? null : null, o.denLop.ma,
       boTg ? null : o.target ?? (giuTarget ? cu?.target_score ?? null : null),
@@ -342,7 +344,9 @@ export function moLoTrinhMoi(p: Principal, o: {
       giuThi ? cu?.exam_date ?? null : o.thangThi && o.thangThi.length === 10 ? o.thangThi : null, giuThi ? cu?.exam_period_id ?? null : null,
       dv?.score ?? null, dv?.l ?? null, dv?.r ?? null, dv?.w ?? null, dv?.s ?? null, dv?.w1 ?? null, dv?.w2 ?? null, dv?.grammar ?? null, dv?.attemptId ?? null,
       dv?.source ?? null, dv?.note ?? null,
-      startPeriodId, o.ngay, nowIso(), o.denLop.ft ? st?.monDangKy ?? null : null, o.resetBac ? 1 : 0).lastInsertRowid);   // P8: chỉ FT
+      startPeriodId, o.ngay, nowIso(), o.denLop.ft ? st?.monDangKy ?? null : null, o.resetBac ? 1 : 0,   // P8: chỉ FT
+      /* N239: Lộ trình mới sau thi = ô của panel; Chuyển lớp / Học lại FT → FT = số HV đã mua của lộ trình cũ. */
+      !o.denLop.ft ? null : st ? st.soMt ?? null : o.tuLop.ft ? cu?.so_mt ?? null : null).lastInsertRowid);
   if (o.denLop.ft) taoMtMacDinh(moiId, { actorUserId: p.userId });   // M1: vào lớp FT / đổi LT ↔ RF = lộ trình mới có lịch MT mặc định
   else taoBaiThuongMacDinh([moiId], p.userId, o.ngay);               // PR-LT2a M1b: sang lớp thường = tự có bài Progress / Final Test (OV-13l: bài tuần này vẫn có)
   return { moiId, route };
