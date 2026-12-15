@@ -16,7 +16,7 @@ import { quetTheoMoc } from '../platform/mocHeThong.ts';
 import { GhiDao, HOAN_TAC_PHUT, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import {
   PERMISSIONS, LOAI_NGUOI_XIN_SUA, LOAI_YC_META, LY_DO_RUT, LY_DO_HET_HAN_BO, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, demHop, duongHoSoHocVien, hanDuyetMacDinh, laPhanLoai, laTuDuyet,
-  nhanHanhDongNhatKy, nhomCuaLoai, sapThe, cnLamHead,
+  nhanHanhDongNhatKy, nhomCuaLoai, sapThe, cnLamHead, CHU_TOI_THIEU,
   type DemYeuCau, type LoaiYcMeta, type LoaiYeuCau, type PhanLoai, type TheYeuCauDto, type VaiNguoiXin,
 } from '../../../shared/domain/index.ts';
 import { DINH_NGHIA_LOAI, dinhNghiaCua, type NguCanhThe, type YeuCauRow } from './loaiYeuCau.ts';
@@ -573,9 +573,14 @@ export function duyetYeuCau(p: Principal, id: number, v: { ghiChu?: string | nul
   });
 }
 
+/** PR-05 (B1-09): lý do từ chối theo luật N50 (6) — MỘT ngưỡng `CHU_TOI_THIEU` cho mọi ô lý do (thay T7 PR-MTa "chỉ cần không trống"). Trống giữ câu cũ. */
+function kiemLyDoTuChoi(ld: string) {
+  if (!ld) throw badRequest('Ghi lý do từ chối.');
+  if (ld.length < CHU_TOI_THIEU) throw loi(400, 'Lý do từ chối cần ít nhất {n} ký tự.', { n: CHU_TOI_THIEU });
+}
 export function tuChoiYeuCau(p: Principal, id: number, lyDo: unknown, o: { boCo?: boolean } = {}) {
   const ld = typeof lyDo === 'string' ? chuTuDo(lyDo, 'Lý do', 2000) ?? '' : '';   // PR-Dọn (Q4, quét #24)
-  if (!ld) throw badRequest('Ghi lý do từ chối.');   // T7 (PR-MTa): không tối thiểu ký tự
+  kiemLyDoTuChoi(ld);
   return quyetDinh(p, id, (yc, meta) => {
     if (meta.kieuNut !== 'duyet-tu-choi') throw badRequest('Yêu cầu này không có Từ chối.');
     voiGhiDao(p, yc, 'tu_choi', () => {
@@ -726,7 +731,7 @@ export function duyetNhieu(p: Principal, ids: unknown): { ok: number[]; loi: { i
 export function tuChoiNhieu(p: Principal, ids: unknown, lyDo: unknown): { ok: number[]; loi: { id: number; loi: string; ma: number }[] } {
   require_(p, P_DUYET, { anyScope: true }, 'Chỉ Head và Quản trị hệ thống từ chối được yêu cầu.');
   const ld = typeof lyDo === 'string' ? chuTuDo(lyDo, 'Lý do', 2000) ?? '' : '';
-  if (!ld) throw badRequest('Ghi lý do từ chối.');
+  kiemLyDoTuChoi(ld);
   return lamNhieu(p, ids, 'từ chối', (id) => { tuChoiYeuCau(p, id, ld, { boCo: true }); });
 }
 

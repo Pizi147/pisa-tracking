@@ -21,7 +21,7 @@ import { TheYeuCau } from './TheYeuCau.tsx';
 import { DsDuyet, type LenhDong } from './DsDuyet.tsx';
 import { LichSuYeuCau } from './LichSuYeuCau.tsx';
 import {
-  LOAI_YC_META, bacDu, PHAN_LOAI_CAN_QUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, chiaLo, chonHet, chonMot, laPhanLoai, tomTatKetQuaHangLoat, laDaXuLy, hanDuyetNgay, quyCheDuyet,
+  LOAI_YC_META, bacDu, PHAN_LOAI_CAN_QUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, chiaLo, chonHet, chonMot, laPhanLoai, tomTatKetQuaHangLoat, laDaXuLy, hanDuyetNgay, quyCheDuyet, loiLyDoTuChoi,
   type KhoaChip, type LoaiYeuCau, type TheYeuCauDto,
 } from '@shared/domain/index.ts';
 
@@ -246,7 +246,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
   };
   const tuChoiNhieu = async () => {
     setTcDaBam(true);
-    if (busy || !chon.size || !lyDoTc?.trim()) return;
+    if (busy || !chon.size || loiLyDoTuChoi(lyDoTc)) return;
     setBusy(true);
     try {
       /* Lô 6 thẻ mỗi request (~21 câu SQL mỗi thẻ, Case nhiều PA nhiều hơn → ≤ 200 câu, kịp trần 10 s). Lô lỗi mạng giữa chừng: báo, làm mới để thấy thẻ nào đã xong. */
@@ -254,7 +254,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
       if (!ids?.length) return;
       const r = { ok: [] as number[], loi: [] as { id: number; loi: string; ma: number }[] };
       for (const lo of chiaLo(ids, LO_TU_CHOI)) {
-        const k = await api.post<typeof r>('/yeu-cau/tu-choi-nhieu', { ids: lo, lyDo: lyDoTc.trim() });
+        const k = await api.post<typeof r>('/yeu-cau/tu-choi-nhieu', { ids: lo, lyDo: (lyDoTc ?? '').trim() });
         r.ok.push(...k.ok); r.loi.push(...k.loi);
         /* Lô sau lỗi mạng: thẻ của lô đã xong rời lựa chọn ngay — bấm lại chỉ gửi phần chưa gửi (chữ lý do giữ nguyên). */
         setChon((s) => { const n = new Set(s); for (const id of k.ok) n.delete(id); return n; });
@@ -335,10 +335,10 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
               <div className="w-full space-y-1.5 border-t py-2.5" style={{ borderColor: 'var(--line)' }}>
                 <label className="block">
                   <span className="mb-1.5 block text-[13px] font-semibold text-[color:var(--text)]">{t('Lý do từ chối (người gửi sẽ đọc)')}<span aria-hidden className="text-bad"> *</span></span>
-                  <textarea className="field w-full max-w-[640px]" rows={3} maxLength={2000} autoFocus aria-label={t('Lý do từ chối')} value={lyDoTc} aria-invalid={tcDaBam && !lyDoTc.trim()}
+                  <textarea className="field w-full max-w-[640px]" rows={3} maxLength={2000} autoFocus aria-label={t('Lý do từ chối')} value={lyDoTc} aria-invalid={tcDaBam && !!loiLyDoTuChoi(lyDoTc)}
                     onChange={(e) => setLyDoTc(e.target.value)} />
                 </label>
-                {tcDaBam && !lyDoTc.trim() && <span className="block text-xs text-late">{t('Chưa điền')}</span>}
+                {tcDaBam && loiLyDoTuChoi(lyDoTc) && <span className="block text-xs text-late">{loiLyDoTuChoi(lyDoTc)}</span>}
                 <div className="flex gap-2">
                   <button type="button" className="btn" disabled={busy} onClick={() => { setLyDoTc(null); setTcDaBam(false); }}>{t('Huỷ')}</button>
                   <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void tuChoiNhieu()}>

@@ -2,6 +2,7 @@
  * PHÉP KIỂM PR-05 (rà toàn web 16/12 — `02-ke-hoach-sua.md` PR-05 "Chờ duyệt: một nguồn đếm").
  *  RA05-1 demChoDuyetMotNguon: chuông (`demYeuCau cuaToi`) = danh sách (`hopChoDuyet cuaToi`) = chip — Head hai chi nhánh, QT kiêm Head một chi nhánh (B1-01)
  *  RA05-2 qtThuanChoDuyet: QT thuần — chuông 0 (N210), tab = số thẻ liệt kê (B1-02); web dùng MỘT phạm vi cho số và danh sách
+ *  RA05-4 lyDoTuChoiToiThieu: lý do từ chối (một thẻ / nhiều thẻ) ≥ `CHU_TOI_THIEU` (B1-09, N50 (6)); web cùng hàm `loiLyDoTuChoi`
  *  RA05-3 cxKhongDuyetSuaKhaiBac: CX không duyệt / từ chối thẻ sửa cấp bậc (B1-03, chủ SP 17/12) — 403, thẻ vẫn chờ (Head duyệt: prN70 N70-12)
  * Mọi thẻ thử là loại GIẢ đăng ký tạm, chạy trong giao dịch cuộn lại.
  */
@@ -87,6 +88,22 @@ export async function runPrRa05Tests(t: any) {
       eq([ma(() => yc.duyetYeuCau(cx, id)), ma(() => yc.tuChoiYeuCau(cx, id, 'Hồ sơ giấy chỉ có Report 2'))], [403, 403], 'CX MB duyệt / từ chối');
       eq((conn.prepare('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?').get(id) as any).trang_thai, 'cho', 'thẻ vẫn chờ');
       eq([ma(() => yc.hopChoDuyet(cx)), yc.demYeuCau(cx).cho], [403, 0], 'CX: không hộp Chờ duyệt, không số');
+    }));
+
+    check('RA05-4 · lyDoTuChoiToiThieu: lý do < 8 ký tự → 400 nêu ngưỡng, thẻ vẫn chờ; 8 ký tự nhận; Từ chối nhiều cùng luật; web dùng chung `loiLyDoTuChoi`', () => thu(() => {
+      const [a, b] = [tao(MB), tao(MB)];
+      const loi = (fn: () => unknown) => { try { xoaNho(); fn(); return ''; } catch (e: any) { return `${e?.status} ${e?.message}`; } finally { xoaNho(); } };
+      eq(loi(() => yc.tuChoiYeuCau(P.mbManager, a, 'a')), '400 Lý do từ chối cần ít nhất 8 ký tự.', 'một ký tự');
+      eq(loi(() => yc.tuChoiYeuCau(P.mbManager, a, '  1234567  ')), '400 Lý do từ chối cần ít nhất 8 ký tự.', '7 ký tự sau khi bỏ khoảng trắng');
+      eq(loi(() => yc.tuChoiYeuCau(P.mbManager, a, '   ')), '400 Ghi lý do từ chối.', 'trống giữ câu cũ');
+      eq(loi(() => yc.tuChoiNhieu(P.mbManager, [a, b], 'ngắn')), '400 Lý do từ chối cần ít nhất 8 ký tự.', 'Từ chối nhiều');
+      eq((conn.prepare('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?').get(a) as any).trang_thai, 'cho', 'lý do ngắn: thẻ vẫn chờ');
+      yc.tuChoiYeuCau(P.mbManager, a, '12345678');
+      eq((conn.prepare('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?').get(a) as any).trang_thai, 'tu_choi', '8 ký tự: nhận');
+      eq([dom.loiLyDoTuChoi(''), dom.loiLyDoTuChoi('1234567'), dom.loiLyDoTuChoi('12345678')], ['Chưa điền', 'Cần ít nhất 8 ký tự', null], 'web: cùng ngưỡng');
+      for (const f of ['web/src/modules/duyet/TheYeuCau.tsx', 'web/src/modules/duyet/HopChoDuyet.tsx', 'web/src/modules/congViec/KhoiGiaoViec.tsx']) {
+        assert(/loiLyDoTuChoi\(/.test(doc(f)), `${f}: ô lý do từ chối dùng loiLyDoTuChoi`);
+      }
     }));
   } finally {
     DINH_NGHIA_LOAI.splice(DINH_NGHIA_LOAI.findIndex((x: any) => x.loai === GIA), 1);

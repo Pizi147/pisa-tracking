@@ -157,7 +157,7 @@ export async function runPrN226Tests(t: any) {
     /* Head chi nhánh vẫn là đường lui (bấm ở panel). */
     dn.deNghiHan(ai(a), 'van_hanh', v.id, { han: addDays(TODAY, 10), lyDo: 'Lùi thêm' });
     const the2 = mot(`SELECT id FROM yeu_cau_duyet WHERE loai = 'doi_han' AND doi_tuong_id = ? AND trang_thai = 'cho'`, v.id);
-    yc.tuChoiYeuCau(ql, the2.id, 'Giữ hạn');
+    yc.tuChoiYeuCau(ql, the2.id, 'Giữ hạn cũ');
     assert(han(v.id) === addDays(TODAY, 8), 'Head từ chối → hạn giữ');
   }));
   check('N226-9 · rà #2947 S1 · S2 · C5: chi nhánh không phải số / không có → 400; gắn báo cáo đơn vị không có MEETING_EDIT (kể cả id không có) → cùng 403; viecCon không phải mảng → 400 đúng chữ', () => thu(() => {

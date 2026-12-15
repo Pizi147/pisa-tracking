@@ -51,7 +51,7 @@ export async function runPrRa03Tests(t: any) {
     assert(han(v.id) === addDays(TODAY, 4), `Hoàn tác duyệt → hạn cũ: ${han(v.id)}`);
     assert(theCho(v.id)?.id === the.id, 'Hoàn tác duyệt → thẻ về chờ');
     /* Từ chối rồi Hoàn tác: hạn không đổi, thẻ về chờ. */
-    yc.tuChoiYeuCau(ai(giao), the.id, 'Giữ hạn');
+    yc.tuChoiYeuCau(ai(giao), the.id, 'Giữ hạn cũ');
     assert(han(v.id) === addDays(TODAY, 4) && !theCho(v.id), 'từ chối → hạn giữ, thẻ rời chờ');
     yc.huyQuyetDinh(ai(giao), the.id);
     assert(theCho(v.id)?.id === the.id, 'Hoàn tác từ chối → thẻ về chờ');

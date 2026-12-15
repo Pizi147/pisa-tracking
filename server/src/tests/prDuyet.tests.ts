@@ -155,7 +155,7 @@ export async function runPrDuyetTests(t: YThucTestKit) {
       assert(daDuyet.length === truoc, 'khiDuyet chạy trên đối tượng đã mất');
       assert(docThe(a).trang_thai === 'tu_dong' && docThe(a).ly_do_dong === 'Đối tượng thử đã mất', JSON.stringify(docThe(a)));
       const b = tao({ doiTuongId: -(++seq) });
-      assert(/đã được xử lý/.test(chuLoi(() => yc.tuChoiYeuCau(P.mbManager, b, 'Không'))) && docThe(b).trang_thai === 'tu_dong', 'từ chối thẻ chết');
+      assert(/đã được xử lý/.test(chuLoi(() => yc.tuChoiYeuCau(P.mbManager, b, 'Không đồng ý'))) && docThe(b).trang_thai === 'tu_dong', 'từ chối thẻ chết');
       const c = tao({ doiTuongId: -(++seq) }), song = tao();
       const r = yc.duyetNhieu(P.mbManager, [c, song]);
       assert(r.ok.includes(song) && r.loi.length === 1 && r.loi[0].id === c && r.loi[0].ma === 400 && /đã được xử lý/.test(r.loi[0].loi), JSON.stringify(r));

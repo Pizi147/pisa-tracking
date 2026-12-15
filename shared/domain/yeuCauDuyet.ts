@@ -7,6 +7,7 @@
 import { hanDuyetNgay, hanGiuPaGvNgay, hanTheoNgay, HAN_DUYET_NGAY } from './cases.ts';
 import type { TrangThai } from './trangThai.ts';
 import { t } from '../i18n/index.ts';
+import { CHU_TOI_THIEU } from './khac.ts';
 import type { DiemHv } from './diemDong.ts';
 
 export const PHAN_LOAI = ['hoc-thuat', 'y-thuc', 'lich-thi', 'thong-tin-hv', 'bao-len', 'cong-viec'] as const;
@@ -283,6 +284,12 @@ export function cnLamHead(vai: readonly { role: string; branchId: number | null;
  * QT thuần không có chuông "Chờ bạn duyệt", nhưng tab đếm đúng các thẻ đang liệt kê).
  */
 export const phamViChoDuyet = (head: readonly number[] | null): '' | 'cuaToi=1' => (head?.length ? 'cuaToi=1' : '');
+
+/** PR-05 (B1-09): lý do Từ chối theo luật N50 (6) — trống "Chưa điền", ngắn hơn `CHU_TOI_THIEU` báo số ký tự. Web (thẻ, Từ chối nhiều) và máy chủ (`kiemLyDoTuChoi`) cùng ngưỡng. */
+export const loiLyDoTuChoi = (chu: string | null | undefined): string | null => {
+  const n = (chu ?? '').trim().length;
+  return !n ? t('Chưa điền') : n < CHU_TOI_THIEU ? t('Cần ít nhất {n} ký tự', { n: CHU_TOI_THIEU }) : null;
+};
 
 export type ChipDem = { key: string; nhan: string; so: number; den: string; quaHan?: boolean };
 /**

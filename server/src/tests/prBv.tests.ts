@@ -421,7 +421,7 @@ export async function runPrBvTests(t: YThucTestKit) {
     assert(the.trang_thai === 'duyet' && the.ly_do_dong === 'vắng đã gỡ', JSON.stringify(the));
     const b = vangCho(-3);
     const [rq2] = deNghi(b.m1);
-    yeuCau.tuChoiYeuCau(QL, theCua(rq2.id).id, 'x');
+    yeuCau.tuChoiYeuCau(QL, theCua(rq2.id).id, 'Chưa đủ căn cứ');
     const tc = kyNang(b.m1, 'listening');
     go(QL, b.m1, 'listening');
     const k2 = kyNang(b.m1, 'listening');

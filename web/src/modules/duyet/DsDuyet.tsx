@@ -98,7 +98,12 @@ function DongYc({ y, nhom, mo, dangO, nhanId, lenh, dangGui, toi, chon, onBam, o
           </span>
           {cho
             ? <span className="dyc-hn" data-muc={muc ?? undefined} title={y.hanDuyet ? ngayHien(y.hanDuyet) : undefined}>{y.hanDuyet ? ngayHan(y.hanDuyet) : ''}</span>
-            : <span className="dyc-hn flex items-center gap-1.5"><NhanTrangThai t={tt.t} />{y.xuLyLuc && <span className="text-[12px]">{ngan(y.xuLyLuc)}</span>}</span>}
+            /* PR-05 (B1-05): Đã xử lý ghi KẾT QUẢ duyệt (không nhãn chung "Cần làm / Xong") · ai quyết · ngày. Phía người duyệt thẻ từ chối là "Từ chối" (việc đã xong
+               của họ — nhãn xám), "Bị từ chối" chỉ phía người xin. */
+            : <span className="dyc-hn flex flex-wrap items-center justify-end gap-x-1.5">
+              {y.trangThai === 'tu_choi' ? <NhanTrangThai t="da-huy" chu={t('Từ chối')} /> : <NhanTrangThai t={tt.t} chu={dich(tt.chu)} />}
+              {(y.nguoiDuyet || y.xuLyLuc) && <span className="text-[12px]">{[y.nguoiDuyet, y.xuLyLuc && ngan(y.xuLyLuc)].filter(Boolean).join(' · ')}</span>}
+            </span>}
           <Xo />
         </button>
         <span className="dyc-nut" data-yc-nut={y.id}>

@@ -468,14 +468,14 @@ export async function runPrMtaTests(t: YThucTestKit) {
     assert(kyNang(a.m1, 'speaking').huy_vang === 1, 'vắng lần 3');
   });
 
-  check('MTa T3 (H5) · QL từ chối thẻ dời cũ (lý do "x") của kỹ năng huỷ vắng 2 lần → không mock lại, đợt hoàn thành được; biên: lớp thường, đề nghị đang chờ', () => {
+  check('MTa T3 (H5) · QL từ chối thẻ dời cũ (lý do "Chưa đủ căn cứ" — PR-05 B1-09: ≥ 8 ký tự) của kỹ năng huỷ vắng 2 lần → không mock lại, đợt hoàn thành được; biên: lớp thường, đề nghị đang chờ', () => {
     const a = emVangMot(0);
     for (const [k, b, r] of [['listening', 6, 30], ['reading', 6, 30], ['writing1', 6, null], ['writing2', 6, null]] as const) diem(a.m1, k, b, r);
     absence.baoVang(GVCN, a.m1, 'speaking', '');
     const reqId = theCu(a.m1, 'speaking', { moveNo: 2 });
-    yeuCau.tuChoiYeuCau(QL, theCua(reqId), 'x');
+    yeuCau.tuChoiYeuCau(QL, theCua(reqId), 'Chưa đủ căn cứ');
     const k = kyNang(a.m1, 'speaking');
-    assert(k.required === 0 && k.scope_reason === 'x' && luot(a.m1).status === 'done', `${JSON.stringify(k)} ${luot(a.m1).status}`);
+    assert(k.required === 0 && k.scope_reason === 'Chưa đủ căn cứ' && luot(a.m1).status === 'done', `${JSON.stringify(k)} ${luot(a.m1).status}`);
     /* Lớp thường: "-" lần 2 vẫn dời tuần sau tuần thi, không huỷ (N38 mục 3). */
     const b = baiThuong(0);
     regular.reportRegularNoShow(P.admin, b.aid, 'speaking', true);

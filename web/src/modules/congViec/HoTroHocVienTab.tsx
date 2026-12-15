@@ -738,6 +738,8 @@ export function HoTroHocVienTab() {
   const loiVanHanh = <NutNhomViec branchId={branchId} cnMot={cnGrant.length === 1 && cnGrant[0] != null ? cnGrant[0] : null} onDoi={() => invalidate('/my-work')} />;
   /* GV-2 (mockup v22 G8a): BPXL (`trangDauTest`, không dạy lớp) — không khối "Lớp của tôi" / "+ Task" của GV. */
   const laGv = laGvThuong && !session?.nav?.trangDauTest;
+  /* PR-05 (B1-06): số trên "Yêu cầu của tôi" — GV không có `/yeu-cau/dem` của khung App (chỉ người duyệt): MỘT GET nhẹ (một câu GROUP BY), không tải danh sách thẻ. */
+  const demToi = useApi<DemYeuCau>(laGv && session?.nav?.workRequests ? '/yeu-cau/dem' : null, []).data;
   /* GD-1: "Lớp của tôi" — phân công trong phiên + việc đã nạp (`/my-work`), không request thêm. */
   const dongLop = useMemo(() => (laGv ? dungLopCuaToi(session?.assignments ?? [], dsGoc, data?.testSapToi, moCaDong, data?.lopKetThuc) : []),
     [laGv, session?.assignments, dsGoc, data?.testSapToi, data?.lopKetThuc]);
@@ -1152,7 +1154,11 @@ export function HoTroHocVienTab() {
           {laGv && data && !data.scopeEmpty && tab !== 'theo-doi' && !dangTim && session?.nav?.workRequests && (
             /* U01 #21 (khung A1): Yêu cầu của tôi giữ cuối trang, nhóm GẬP SẴN — chỉ tải khi mở (bớt đọc Turso). GD-1: "Lớp tôi dạy" gập đã lên khung phải ("Lớp của tôi"). */
             <div className="mt-3.5 flex flex-col gap-3.5">
-              <NhomGap k="yeu-cau" nhan={t('Yêu cầu của tôi')}><YeuCauCuaToi gon /></NhomGap>
+              {/* PR-05 (B1-06): số trên tiêu đề; có thẻ Bị từ chối (người xin phải làm lại) thì MỞ SẴN. */}
+              <NhomGap k="yeu-cau" nhan={t('Yêu cầu của tôi')} moSan={!!demToi?.cuaToiTuChoi}
+                chip={demToi && (demToi.cuaToiCho || demToi.cuaToiTuChoi) ? [demToi.cuaToiCho ? t('{n} chờ duyệt', { n: demToi.cuaToiCho }) : '', demToi.cuaToiTuChoi ? t('{n} bị từ chối', { n: demToi.cuaToiTuChoi }) : ''].filter(Boolean).join(' · ') : undefined}>
+                <YeuCauCuaToi gon />
+              </NhomGap>
             </div>
           )}
         </div>
@@ -1261,11 +1267,13 @@ function HetViecNhom({ nhom, ke, con, daLuu, dai, tenNhom, onDong, onTiep, onXem
 }
 
 
-function NhomGap({ k, nhan, children }: { k: string; nhan: string; children: ReactNode }) {
-  const [mo, setMo] = useState(false);
+function NhomGap({ k, nhan, chip, moSan = false, children }: { k: string; nhan: string; chip?: string; moSan?: boolean; children: ReactNode }) {
+  /* `null` = chưa bấm → theo `moSan` (số tới sau lần vẽ đầu vẫn mở được); bấm rồi thì theo người dùng. */
+  const [chon, setMo] = useState<boolean | null>(null);
+  const mo = chon ?? moSan;
   return (
     <section className="card overflow-clip p-0" aria-label={nhan}>
-      <DaiNhom k={k} nhan={nhan} mo={mo} onMo={() => setMo((x) => !x)} trungTinh />
+      <DaiNhom k={k} nhan={nhan} chip={chip} mo={mo} onMo={() => setMo(!mo)} trungTinh />
       {mo && <div className="p-3 [&>.card]:border-0 [&>.card]:shadow-none">{children}</div>}
     </section>
   );
