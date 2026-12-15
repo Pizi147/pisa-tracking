@@ -21,7 +21,7 @@ import { useToast } from './ui/Toast.tsx';
 import { CHIP_TRON } from './ui/Nhan.tsx';
 import { KhoanhPhanTu } from './modules/huongDan/chiChoToi.tsx';
 import { MenuDong } from './ui/MenuDong.tsx';
-import { NAV_RONG, chiaMucThanh, chiaThanhDuoi, duongMoi, duongNhapDiemCu, moDiemLopCu, khuVucCuaDuong, khuVucHienThi, type DemYeuCau, type KhuVuc, type KhuVucMuc } from '@shared/domain/index.ts';
+import { fmtDateGioVn, NAV_RONG, chiaMucThanh, chiaThanhDuoi, duongMoi, duongNhapDiemCu, moDiemLopCu, khuVucCuaDuong, khuVucHienThi, type DemYeuCau, type KhuVuc, type KhuVucMuc } from '@shared/domain/index.ts';
 import { NGON_NGU, t } from '@shared/i18n/index.ts';
 /* Khoá 'Thêm' của từ điển là "Add" (thêm mới); nút gom menu là "More". */
 const THEM = NGON_NGU === 'en' ? 'More' : 'Thêm';
@@ -333,8 +333,7 @@ export default function App() {
       cu = document.documentElement.dataset.theme;
       document.documentElement.dataset.theme = 'light';
       /* Trình duyệt chụp trang ngay sau `beforeprint` — vẽ dòng đầu trang in đồng bộ. */
-      const d = new Date(), h = (n: number) => String(n).padStart(2, '0');
-      flushSync(() => setInLuc(`${h(d.getDate())}/${h(d.getMonth() + 1)} ${h(d.getHours())}:${h(d.getMinutes())}`));
+      flushSync(() => setInLuc(fmtDateGioVn(new Date().toISOString())));
     };
     const sau = () => { if (cu === undefined) delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = cu; };
     window.addEventListener('beforeprint', truoc);

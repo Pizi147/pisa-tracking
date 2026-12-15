@@ -62,7 +62,22 @@ export function apDungDeNghiHan(p: Principal, yc: { id: number; doi_tuong_id: nu
   donChuongDeNghiHan(yc);
   const d = JSON.parse(yc.du_lieu ?? '{}') as { loaiViec: LoaiDeNghi; han: string };
   const id = yc.doi_tuong_id;
-  if (d.loaiViec === 'van_hanh') { editMgmtTask(p, id, { due: d.han, lyDoDoiHan: yc.ly_do }); return; }
+  if (d.loaiViec === 'van_hanh') { editMgmtTask(p, id, { due: d.han, lyDoDoiHan: yc.ly_do }, { tuDeNghi: yc.id }); return; }
   const g = xemGiaoViec(p, d.loaiViec, id);
   suaHan(p, d.loaiViec, id, { han: d.han, hanCu: d.loaiViec === 'tinh_hinh' ? g.han : g.hanChon });   // cùng `hanCu` web gửi (`KhoiGiaoViec` thaoTacChung)
 }
+
+/**
+ * PR-03 (E1, mockup v39 "Đã duyệt hạn · Hoàn tác"): Huỷ quyết định (TRONG tx của hộp) — Duyệt việc tay: hạn về hạn cũ, CHỈ khi hạn vẫn là hạn đã duyệt (người khác đổi
+ * sau → 409, sửa hạn trực tiếp). Từ chối: việc chưa đổi gì — thẻ về Chờ duyệt. Loại việc khác (Head duyệt ở hộp) không có Hoàn tác duyệt (`huyDuoc`).
+ */
+export function huyDuyetHan(p: Principal, yc: { id: number; trang_thai: string; doi_tuong_id: number; du_lieu: string | null }): void {
+  if (yc.trang_thai !== 'duyet') return;
+  const d = JSON.parse(yc.du_lieu ?? '{}') as { loaiViec: LoaiDeNghi; han: string; hanCu?: string | null };
+  if (d.loaiViec !== 'van_hanh') throw badRequest('Duyệt hạn loại việc này không huỷ được — sửa hạn trực tiếp ở việc.');
+  if ((docTask(yc.doi_tuong_id).due_date ?? null) !== d.han) throw conflict('Hạn đã đổi sau khi duyệt — sửa hạn trực tiếp ở việc.');
+  editMgmtTask(p, yc.doi_tuong_id, { due: d.hanCu ?? null }, { tuDeNghi: yc.id });
+}
+/** Thẻ `doi_han` nào hiện Hoàn tác / Huỷ quyết định: chỉ việc tay (0 câu — đọc `du_lieu` của thẻ). */
+export const huyDuocDoiHan = (ds: { id: number; du_lieu: string | null }[]): Set<number> =>
+  new Set(ds.filter((y) => { try { return JSON.parse(y.du_lieu ?? '{}').loaiViec === 'van_hanh'; } catch { return false; } }).map((y) => y.id));

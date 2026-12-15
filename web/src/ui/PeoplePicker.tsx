@@ -238,7 +238,8 @@ export function ChonNguoi({
   /* KIEM-TAY-1011: "Tôi" chỉ khi chính mình qua được `laNguoiHopLe` của máy chủ (vai GV / QL, đúng chi nhánh của việc, GV S có S) — Quản trị chỉ có
      vai hệ thống chọn "Tôi" thì Tạo bị trả "Người phụ trách không hợp lệ". Chưa có phiên thì giữ như cũ. */
   const vaiHopLe = nhom === 'nhan_vien' ? ['teacher', 'manager'] : ['teacher'];
-  const toiHopLe = !session?.grants || (session.grants.some((g) => vaiHopLe.includes(g.role) && (!chiNhanh || g.branchId === chiNhanh))
+  /* PR-03 (K3-09): ô tìm qua máy chủ (`tim` — Giao việc tay) — máy chủ cho mọi vai tự giao (N226 ①), "Tôi" luôn hợp lệ. */
+  const toiHopLe = !!tim || !session?.grants || (session.grants.some((g) => vaiHopLe.includes(g.role) && (!chiNhanh || g.branchId === chiNhanh))
     && (nhom !== 'gv_speaking' || !!session.gvS));
   const [suaState, setEditing] = useState(!value && khongDoi === undefined && macDinhTrong === undefined);
   const editing = !!nhieu || suaState;   // chọn nhiều: luôn là ô gõ (chip nằm trong ô)

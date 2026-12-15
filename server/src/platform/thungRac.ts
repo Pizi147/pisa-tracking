@@ -1,5 +1,5 @@
 import { db, tx } from '../db.ts';
-import { conflict, notFound, nowIso } from '../util.ts';
+import { conflict, notFound, nowIso, padCode } from '../util.ts';
 import { writeAudit } from './audit.ts';
 import { xoaTepSauGiaoDich } from './attachments.ts';
 import { LOAI_CUA_BANG } from '../worklist/giaoViec.ts';
@@ -27,6 +27,16 @@ type Ban =
 export type Goc = { bang: string; id: number; dau: string };
 /** `phu`: dữ liệu riêng của thao tác xoá cho bước đồng bộ khi khôi phục (P1-03: yêu cầu trả lại + hạn Trao đổi với PH lúc xoá vi phạm). */
 export type DuLieuRac = { ban: Ban[]; tep: string[]; goc?: Goc[]; phu?: Record<string, unknown> };
+
+/**
+ * PR-03 (PTA rà #2982): số lớn nhất của mã việc `CV-…` — cả việc đang có lẫn việc đã xoá còn khôi phục được (MỘT câu; mục `viec` theo chỉ mục `loai`).
+ * Mã mới không lấy lại mã trong Đã xoá: trước đây xoá việc mang số lớn nhất → việc tạo sau nhận lại mã đó (hai việc cùng mã, khôi phục vỡ UNIQUE `code`).
+ */
+export const soCvLonNhat = (conn: any): number => (conn.prepare(`SELECT MAX(
+    COALESCE((SELECT MAX(CAST(substr(code, 4) AS INTEGER)) FROM tasks WHERE code GLOB 'CV-[0-9]*'), 0),
+    COALESCE((SELECT MAX(CAST(substr(json_extract(d.value, '$.code'), 4) AS INTEGER)) FROM thung_rac t, json_each(t.du_lieu, '$.ban') b, json_each(b.value, '$.dong') d
+      WHERE t.loai = 'viec' AND t.khoi_phuc_luc IS NULL AND t.het_han_luc IS NULL AND json_extract(b.value, '$.bang') = 'tasks'
+        AND json_extract(d.value, '$.code') GLOB 'CV-[0-9]*'), 0)) AS n`).get() as { n: number }).n;
 
 // ---------------------------------------------------------------- lược đồ (nhớ theo kết nối)
 type Fk = { con: string; cot: string; cha: string; den: string; khi: string };
@@ -221,6 +231,8 @@ function traLai(conn: any, ban: Ban[]): Map<string, Map<unknown, unknown>> {
       if (b.k === 'xoa') {
         const pk = pkCua(conn, b.bang);
         if (pk && conn.prepare(`SELECT 1 FROM ${b.bang} WHERE ${pk} = ?`).get(dong[pk])) delete dong[pk];   // id cũ đã có dòng mới → id mới
+        /* PR-03 (PTA rà #2982): mã việc cũ đã có việc khác (mục xoá trước bản sửa `soCvLonNhat`, hoặc việc trong mục loại khác) → mã mới, không 409. */
+        if (b.bang === 'tasks' && typeof dong.code === 'string' && conn.prepare('SELECT 1 FROM tasks WHERE code = ?').get(dong.code)) dong.code = padCode('CV', soCvLonNhat(conn) + 1, 4);
         const cot = Object.keys(dong);
         const chen = () => conn.prepare(`INSERT INTO ${b.bang} (${cot.join(', ')}) VALUES (${cot.map(() => '?').join(', ')})`).run(...cot.map((c) => dong[c]));
         let r;

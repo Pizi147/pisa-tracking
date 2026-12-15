@@ -88,8 +88,10 @@ export const laGanHan = (x: { urgency: string; due?: string | null; choGvSua?: b
 export type DemDongViec = { n: number; quaHan: number; homNay: number; ganHan: number; canLamNgay: number };
 /** N234 PR-C: dòng Admin theo dõi Báo cáo PH (`bc_ph_dot`) — đếm vào số việc, KHÔNG vào quá hạn / gần hạn (Admin không làm thay GV được). */
 export const laTheoDoiBc = (x: { key: string }): boolean => x.key.startsWith('bc-dot:');
+/** PR-03 (K3-06): dòng "Duyệt hạn" của người giao (`mgmt-han:`) — quyết một đề nghị, không phải việc đang làm: không vào số việc / quá hạn / gần hạn (chuông riêng đã báo). */
+export const laDuyetHanVh = (x: { key: string }): boolean => x.key.startsWith('mgmt-han:');
 export function demDongViec(ds: readonly DongDem[], ngay = ''): DemDongViec {
-  const la = donViDem(ds).filter((x) => !laViecChamCheo(x));
+  const la = donViDem(ds).filter((x) => !laViecChamCheo(x) && !laDuyetHanVh(x));
   const quaHan = la.filter((x) => x.urgency === 'overdue').length, homNay = la.filter((x) => x.urgency === 'today').length;
   const ganHan = la.filter((x) => laGanHan(x, ngay) && !laTheoDoiBc(x)).length;
   return { n: la.length, quaHan, homNay, ganHan, canLamNgay: quaHan + ganHan };

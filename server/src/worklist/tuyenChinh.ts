@@ -12,6 +12,7 @@ import { DS_JSON, chenNhieuDong, db } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { writeAuditLo } from '../platform/audit.ts';
 import { nowIso, padCode } from '../util.ts';
+import { soCvLonNhat } from '../platform/thungRac.ts';
 import { baoTheoDoiLo, type TinTheoDoi } from './giaoViec.ts';
 import { daBoTheoLichSu, theoDoiMacDinh, type NguoiMacDinh } from './theoDoiMacDinh.ts';
 import { viecMoCuaTuyen, type KhoaTuyen, type LoaiTuyen } from '../yThuc/tuyen.ts';
@@ -71,7 +72,7 @@ export function docViecChinh(loai: LoaiTuyenChinh, khoas: readonly number[]): Ma
 /** Mã việc `CV-…` cho `n` việc mới: số lớn nhất + 1… (MỘT câu). Rà PTA #2777 (1): lấy MAX theo SỐ — thứ tự chữ xếp 'CV-9999' trên 'CV-10000'.
  * Mã sau số lớn nhất luôn trống (mã có số lớn hơn đã là MAX) → không cần dò. ponytail: MAX quét các mã `CV-` theo chỉ mục — một lần mỗi lô tạo việc. */
 export function maMoi(n: number): string[] {
-  const max = (db().prepare("SELECT MAX(CAST(substr(code, 4) AS INTEGER)) AS n FROM tasks WHERE code GLOB 'CV-[0-9]*'").get() as { n: number | null }).n ?? 0;
+  const max = soCvLonNhat(db());   // PR-03 (PTA rà #2982): cả mã trong Đã xoá — không cấp lại mã của việc còn khôi phục được
   return Array.from({ length: n }, (_, i) => padCode('CV', max + 1 + i, 4));
 }
 
