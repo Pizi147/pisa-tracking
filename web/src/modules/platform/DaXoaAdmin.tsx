@@ -4,7 +4,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { api, invalidate } from '../../lib/api.ts';
 import { fmtDate, fmtDateTime } from '../../lib/format.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { Card, Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
+import { BoLocDoan, Card, Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { BadgeMo } from '../../ui/Nhan.tsx';
 import { theoChiNhanh } from '../../ui/theoChiNhanh.ts';
@@ -41,6 +41,10 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
   /* GD-16: một loại → máy chủ lọc loại trong SQL (`?loai=`), không đọc mục loại khác. */
   const { data, error, reload } = useApi<MucRac[]>(loai ? `/thung-rac?loai=${taiCung ?? loai}` : '/thung-rac');
   const [dang, setDang] = useState<number | null>(null);
+  /* PR-23a (chủ SP 17/12): Quản trị › Đã xoá có hàng lọc — ô tìm + Loại + Chi nhánh, lọc trên danh sách đã tải (không request mới). */
+  const [timQt, setTimQt] = useState('');
+  const [loaiQt, setLoaiQt] = useState('tat-ca');
+  const [cnQt, setCnQt] = useState('tat-ca');
 
   const khoiPhuc = async (m: MucRac) => {
     if (dang) return;
@@ -117,6 +121,38 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
     );
   }
 
+  /* PR-23a: nhánh Quản trị (không `loai`) — loại / chi nhánh chỉ liệt kê cái CÓ mục; chi nhánh chỉ hiện khi > 1. */
+  const tatCa = data ?? [];
+  const dsLoai = [...new Set(tatCa.map((m) => m.loai))];
+  const dsCn = [...new Map(tatCa.filter((m) => m.chiNhanh).map((m) => [m.chiNhanh!.id, m.chiNhanh!])).values()].sort((a, b) => a.id - b.id);
+  const timQ = timQt.trim().toLowerCase();
+  const loaiDung = loaiQt === 'tat-ca' || dsLoai.includes(loaiQt as MucRac['loai']) ? loaiQt : 'tat-ca';
+  const cnDung = cnQt === 'tat-ca' || dsCn.some((b) => String(b.id) === cnQt) ? cnQt : 'tat-ca';
+  const khop = tatCa.filter((m) => (loaiDung === 'tat-ca' || m.loai === loaiDung) && (cnDung === 'tat-ca' || String(m.chiNhanh?.id) === cnDung)
+    && (!timQ || m.nhan.toLowerCase().includes(timQ) || (m.xoaBoi ?? '').toLowerCase().includes(timQ)));
+  const dangLoc = !!timQ || loaiDung !== 'tat-ca' || cnDung !== 'tat-ca';
+  const hangLoc = data && data.length > 0 && (
+    <div className="flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
+      <label className="relative flex-[0_1_340px] max-sm:flex-none">
+        <span className="sr-only">{t('Tìm mục, người xoá')}</span>
+        <input type="search" value={timQt} onChange={(e) => setTimQt(e.target.value)} placeholder={t('Tìm mục, người xoá')}
+          onKeyDown={(e) => { if (e.key === 'Escape' && timQt) { e.preventDefault(); setTimQt(''); } }}
+          className="field h-9 w-full text-[14px] max-sm:h-[46px] [&::-webkit-search-cancel-button]:hidden" />
+        {timQt && <button type="button" aria-label={t('Xoá chữ tìm')} onClick={() => setTimQt('')}
+          className="absolute right-1 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded border-0 bg-transparent text-dim hover:text-[color:var(--text)] max-sm:h-11 max-sm:w-11">✕</button>}
+      </label>
+      {dsLoai.length > 1 && (
+        <BoLocDoan ariaLabel={t('Loại')} value={loaiDung} onChange={setLoaiQt}
+          muc={[{ key: 'tat-ca', nhan: t('Tất cả'), so: tatCa.length }, ...dsLoai.map((l) => ({ key: l as string, nhan: nhanLoai(l), so: tatCa.filter((m) => m.loai === l).length }))]} />
+      )}
+      {dsCn.length > 1 && (
+        <BoLocDoan ariaLabel={t('Chi nhánh')} value={cnDung} onChange={setCnQt}
+          muc={[{ key: 'tat-ca', nhan: t('Tất cả chi nhánh') }, ...dsCn.map((b) => ({ key: String(b.id), nhan: b.ten }))]} />
+      )}
+      {dangLoc && <span className="text-[13px] text-dim"><b className="tabular-nums text-slate-100">{khop.length}</b> / <span className="tabular-nums">{tatCa.length}</span></span>}
+    </div>
+  );
+
   return (
     <div className="space-y-2">
       {/* GD-17c (mockup ⑩ K9, R10.4): đầu bảng "Đã xoá · n" + ⓘ (câu 30 ngày — thay chú thích tĩnh), cùng cách tab Đã xoá của Lưu trữ. */}
@@ -124,9 +160,10 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
         <b className="font-bold text-slate-100">{t('Đã xoá')}</b>{data && <BadgeMo so={data.length} />}
         <NutLuat label={t('Đã xoá')}>{t('Giữ 30 ngày, sau đó xoá hẳn.')}</NutLuat>
       </div>
+      {hangLoc}
       {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !data ? <Skeleton rows={6} /> : (
-        <Bang ten={t('Đã xoá')} cot={COT} hang={data} khoa={(m) => m.id} oCua={oCua} lopHang={(m) => (m.khoiPhucDuoc ? '' : 'opacity-70')}
-          rong={{ tieuDe: t('Không có mục nào đã xoá trong 30 ngày.') }} />
+        <Bang ten={t('Đã xoá')} cot={COT} hang={khop} khoa={(m) => m.id} oCua={oCua} lopHang={(m) => (m.khoiPhucDuoc ? '' : 'opacity-70')}
+          rong={{ tieuDe: dangLoc ? t('Không có mục nào khớp bộ lọc.') : t('Không có mục nào đã xoá trong 30 ngày.') }} />
       )}
     </div>
   );
