@@ -471,10 +471,10 @@ const HD_QL_DAY: HuongDan = {
     },
     {
       id: 'phan-tich', ten: 'Phân tích', duong: ['/phan-tich'],
-      dangO: { cau: 'Thống kê theo kỳ: chi nhánh, thi thật, SOS, giáo viên, Ý thức.', truoc: { chu: 'Tổng quan', duong: '/' } },
+      dangO: { cau: 'Thống kê theo kỳ: chi nhánh, thi thật, SOS, giáo viên, Ý thức, Bảng vận hành.', truoc: { chu: 'Tổng quan', duong: '/' } },
       khongLam: [{ ten: 'Duyệt yêu cầu', den: { chu: 'Công việc › Chờ duyệt', duong: CV } }, { ten: 'Nhập bù, sửa điểm', den: { chu: 'Lịch Test tuần', duong: TEST } }],
       muc: [
-        { id: 'ql-pt-goc', viec: 'phan-tich', ten: 'Năm tab phân tích', buoc: ['<b>Chi nhánh</b> (mặc định): số to để trình chiếu, bảng theo lớp; <b>In</b> ra A4 ngang.', '<b>Thi thật</b> (Đạt Target, Tổng thể; KCK chỉ ở danh sách) · <b>SOS</b> (lớp thường ghi <b>Test</b>) · <b>Giáo viên</b> (Hành chính | Học thuật) · <b>Ý thức</b>.'],
+        { id: 'ql-pt-goc', viec: 'phan-tich', ten: 'Sáu tab phân tích', buoc: ['<b>Chi nhánh</b> (mặc định): số to để trình chiếu, bảng theo lớp; <b>In</b> ra A4 ngang.', '<b>Thi thật</b> (Đạt Target, Tổng thể; KCK chỉ ở danh sách) · <b>SOS</b> (lớp thường ghi <b>Test</b>) · <b>Giáo viên</b> (Hành chính | Học thuật) · <b>Ý thức</b> · <b>Bảng vận hành</b> (việc chưa làm, quá hạn theo người).'],
           chi: { hd: 'pt-goc', duong: '/phan-tich', chu: 'Chọn tab ở hàng này.' } },
         { id: 'ql-pt-thoi-gian', ten: 'Khoảng thời gian', buoc: ['<b>Từ tuần</b> → <b>Đến tuần</b> cho mọi tab (Chi nhánh một tháng, tab khác 2 tuần), thêm <b>Toàn bộ</b> · <b>Chọn khoảng tuần</b>.', 'Hàng lọc giống nhau ở mọi tab; ô không dùng ở tab đó mờ đi (điện thoại: ẩn).', 'Bảng dài: 10 dòng một trang, chọn 20 / 50 ở đầu hoặc cuối bảng.'],
           chi: { hd: 'pt-thoi-gian', duong: '/phan-tich', chu: 'Đổi khoảng cho mọi tab ở đây.' } },

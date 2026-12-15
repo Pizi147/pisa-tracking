@@ -8,6 +8,7 @@ import { TheDong, useDienThoai } from '../../ui/TheDong.tsx';
 import { PhanTrang, usePhanTrang } from '../../ui/PhanTrang.tsx';
 import { DINH_TRAI, DaiChiSo, DauThe, MAU_SO_VOI_TRUOC, NutXemToanBo, NutXuat, RongDau, SoO as OSo, VaoHangLoc, thamSoLoc, type PhamViPhanTich } from './dungChung.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
+import { tenTepXuat } from './xuatV2.ts';
 import {
   COT_XUAT_HV_CAN_CHU_Y, KHOA_LOAI_XU_LY, nhanKhoang, duongHoSoHocVien, nhanLoaiXuLy, nhanSoVoiTruoc, ngay, coViPhamLop,
   type DongHvCanChuY, type DongLopViPham, type YThucPhanTichKetQua, bacDu, bacNgan } from '@shared/domain/index.ts';
@@ -79,7 +80,7 @@ export function YThucPhoiHop(props: PhamViPhanTich & { tenLop: string | null }) 
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(hv), t('HV cần chú ý'));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(lop), t('Lớp nhiều vi phạm'));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(pa), t('Xử lý theo loại'));
-    XLSX.writeFile(wb, `y-thuc-${ngay(demoDate).split('/').join('-')}.xlsx`);
+    XLSX.writeFile(wb, tenTepXuat({ bao: t('Ý thức'), cn: tenChiNhanh, ct: null, khoang: props.khoang, homNay: demoDate }));   // K7-19: cùng mẫu tên tệp 5 tab kia
   }
 
   const soVoi = (x: Pick<DongLopViPham, 'soVoiTruoc'>) => {
