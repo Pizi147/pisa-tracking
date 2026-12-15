@@ -275,7 +275,7 @@ export async function runPrTuTests(t: any) {
     });
 
     /* LG-7 (chủ SP 14/11 "Head tutor vẫn là GV là chính", phương án duyệt: KHÔNG thêm quyền — Head tutor dạy lớp = có thêm vai Giáo viên). */
-    await t.checkAsync('LG-7 · Head tutor như GV: kiêm vai GV → nav + /my-work y hệt GV (thêm cờ tutor); chỉ Head tutor → như GV chưa có lớp, khu dữ liệu 403 / rỗng', async () => {
+    await t.checkAsync('LG-7 · Head tutor như GV: kiêm vai GV → nav + /my-work y hệt GV (thêm cờ tutor); chỉ Head tutor → menu chỉ Tutor, khu dữ liệu 403 / rỗng', async () => {
       const { navOf } = await import('../platform/nav.ts');
       const { loadPrincipal } = await import('../permissions.ts');
       const dh: any = await import('../../../shared/domain/dieuHuong.ts');
@@ -291,12 +291,13 @@ export async function runPrTuTests(t: any) {
         const viec = await goi(GV.userId, '/my-work');
         assert(viec.status === 200 && (await viec.text()) === viecTruoc, 'GV + Head tutor: /my-work khác GV');
       } finally { conn.prepare('DELETE FROM user_roles WHERE id = ?').run(urId); }
-      /* Chỉ Head tutor = GV chưa có lớp (`scopeFor` rỗng) + Tutor: menu chỉ Tutor (S4-LUAT b · N56 ⑦ — không Tổng quan), không Công việc / HV & Lớp / Test / Phân tích. */
+      /* Chỉ Head tutor: menu chỉ Tutor (S4-LUAT b · N56 ⑦ — không Tổng quan), không Công việc / HV & Lớp / Test / Phân tích.
+         GV chưa có lớp thì KHÁC: vẫn có Công việc + HV & Lớp (PR-13, K9-01 — vẫn được giao việc). */
       const ht = loadPrincipal(htId);
       const nHt = navOf(ht);
       const gvChuaLop = navOf({ ...loadPrincipal(GV.userId), assignments: [], kyNang: [], xemTam: [], boTro: [] });
       const khu = (x: any) => dh.khuVucHienThi(x).map((k: any) => k.key).join();
-      assert(khu(nHt) === 'tutor' && !nHt.overview && khu(gvChuaLop) === 'tong-quan' && !nHt.work && !nHt.students && !nHt.test && !nHt.analysis, `Head tutor: ${khu(nHt)} · GV chưa lớp: ${khu(gvChuaLop)}`);
+      assert(khu(nHt) === 'tutor' && !nHt.overview && khu(gvChuaLop) === 'cong-viec,hoc-vien' && !nHt.work && !nHt.students && !nHt.test && !nHt.analysis, `Head tutor: ${khu(nHt)} · GV chưa lớp: ${khu(gvChuaLop)}`);
       for (const url of ['/my-work', '/cham/lich-test', '/yeu-cau/dem']) {
         const s = (await goi(htId, url)).status;
         assert(s === 403, `Head tutor ${url}: ${s}`);
