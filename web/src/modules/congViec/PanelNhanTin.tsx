@@ -19,23 +19,23 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 import { BinhLuanViec } from './BinhLuanViec.tsx';
 /** `GET /giao-viec/nhan_tin/:id` — khối giao việc + bảng em / cặp GV (`xemNhanTin`, máy chủ LPB-0) + tuyến (Đổi GV: một tuyến · Chuyển lớp: tuyến LÔ qua khung việc chính — PR-28 RC01). */
 type DongEm = { lenhId: number; studentId: number; ten: string; ma?: string; lopCu: { id: number; code: string }; lopMoi: { id: number; code: string } | null; tuan: string;
-  trangThai: 'cho' | 'da_chuyen' | 'huy' | 'roi'; lichMock: { ten: string; kieu: 'di_theo' | 'o_lai' | 'huy' }[] };
+  trangThai: 'cho' | 'da_chuyen' | 'huy' | 'roi' };
+type GvLopMoi = { lop: { id: number; code: string }; gv: { mon: string; ten: string }[] };
 type DongDoi = { doiId: number; khoa: string; gvCu: string | null; gvMoi: string | null; hieuLuc: string; trangThai: string };
 type NhanTin = { id: number; loai: 'chuyen_lop' | 'doi_gv'; lop: { id: number; code: string }; trangThai: 'mo' | 'xong' | 'bo';
-  xong: { nguoi: string | null; luc: string } | null; coTheXacNhan: boolean; coTheMoLai: boolean; em: DongEm[]; doi: DongDoi[] };
+  xong: { nguoi: string | null; luc: string } | null; coTheXacNhan: boolean; coTheMoLai: boolean; em: DongEm[]; gvLopMoi?: GvLopMoi[]; doi: DongDoi[] };
 /* Loại khối `nhan_tin` chưa có trong `LoaiGiao` của web (TabTheoDoi — PR TUYEN-3 đang mở) — đường đi qua `DUONG`. */
 const DUONG = (id: number) => duongGiaoViec('nhan_tin' as KhoiGv['loai'], id);
 type KhoiNhanTin = KhoiGv & { nhanTin: NhanTin; tuyen?: Tuyen | null };
 
-const NHAN_LICH: Record<DongEm['lichMock'][number]['kieu'], () => string> = { di_theo: () => t('đi theo HV'), o_lai: () => t('ở lại lớp cũ'), huy: () => t('huỷ') };
-/** PR-28 (mockup v41 A5 `.be.bpxl`): Học viên · Vào tuần · Lịch đã xếp — bỏ cột Tuyến (RC01); ≤ 639: tên · "Vào W…" · lịch xếp dòng. */
-const LUOI_EM = 'sm:grid-cols-[minmax(150px,1.1fr)_96px_minmax(0,1.6fr)]';
+/** N249 (chủ SP 16/12): BPXL chỉ cần GV lớp mới + HV vào khi nào — bảng Học viên · Vào tuần (bỏ cột lịch). */
+const LUOI_EM = 'grid-cols-[minmax(0,1fr)_max-content] sm:grid-cols-[minmax(0,1fr)_120px]';   // 375 cũng hai cột (tên | tuần)
+const LUOI_GV = 'grid-cols-[minmax(72px,140px)_minmax(0,1fr)]';
 const LUOI_3 = 'sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_max-content]';
 
 /**
  * NHẬN THÔNG TIN (LPB-2a — N73 ① ②, N77; mockup v28 L3a–L3f · L4a–L4b): việc BPXL "Nhận thông tin · Chuyển lớp" (một việc mỗi LỚP ĐÍCH) / "· Đổi GV" (một lần lưu × lớp).
- * Khối Phụ trách · Hạn · Theo dõi (`KhoiGiaoViec`) → bảng em (Học viên · Lớp mới · Lịch Mock đã xếp · Tuyến — bấm tên mở Tuyến của em ngay dưới dòng) hoặc
- * Tuyến + bảng cặp GV (Đổi GV) → Việc con → Lịch sử. Chân: một nút "Xác nhận đã nhận" (không ô nhập); xong → "Đã xác nhận · ai · lúc" + Hoàn tác ở toast.
+ * Khối Phụ trách · Hạn · Theo dõi (`KhoiGiaoViec`) → GV lớp mới + bảng em (Học viên · Vào tuần — N249) hoặc bảng cặp GV (Đổi GV) → Việc con → Lịch sử. Chân: một nút "Xác nhận đã nhận" (không ô nhập); xong → "Đã xác nhận · ai · lúc" + Hoàn tác ở toast.
  * Máy chủ quyết mọi cờ (`coTheXacNhan`, `coTheMoLai`, quyền khối) — web không tự suy.
  */
 export function PanelNhanTin({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: () => void; onDaLam: () => void; onTiep: (() => void) | null }) {
@@ -83,7 +83,7 @@ export function PanelNhanTin({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
 
   /* PR-28 RC08 (một khái niệm một tên): tiêu đề = tên bước "Nhận thông tin" trong Tuyến + lớp + số HV (mockup v41 A5 / A6). */
   const soLopDich = new Set((nt?.em ?? []).map((e) => e.lopMoi?.id).filter(Boolean)).size;
-  const tieuDe = laCl ? t('Nhận thông tin · {lop} · {n} HV', { lop: soLopDich > 1 ? t('{n} lớp', { n: soLopDich }) : lopDich ?? '', n: nt!.em.length }) : t('Nhận thông tin');
+  const tieuDe = laCl ? t('Nhận thông tin · {lop} · {n} HV', { lop: soLopDich > 1 ? t('{n} lớp', { n: soLopDich }) : lopDich ?? '', n: nt!.em.length }).replace(/ (\S+)$/, '\u00a0$1') : t('Nhận thông tin');   // "13 HV" không tách dòng (375)
   if (error) return <KhungPanel tieuDe={tieuDe} dau={dau} onDong={onDong}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
   if (!g || !nt) return <KhungPanel tieuDe={tieuDe} dau={dau} onDong={onDong}><div className="pt-3"><Skeleton rows={6} /></div></KhungPanel>;
 
@@ -111,7 +111,7 @@ export function PanelNhanTin({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
         {/* PR-28 ([XM]① N247, mockup v41): nội dung làm (bảng em / cặp GV) TRƯỚC Tuyến; Tuyến = MỘT khối (chuyển lớp: tuyến lô của khung việc chính, bước Nhận thông tin = "Việc này"). */}
         {nt.loai === 'doi_gv'
           ? <BangDoi doi={nt.doi} hn={hn} />
-          : <BangEm em={nt.em} hn={hn} />}
+          : <><BangGvMoi ds={nt.gvLopMoi ?? []} /><BangEm em={nt.em} hn={hn} /></>}
         <MucViecCon g={g} onDoi={reload} />
         <BinhLuanViec loai={g.loai} id={g.id} />
         <LichSuGap menu muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
@@ -122,32 +122,45 @@ export function PanelNhanTin({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   );
 }
 
+/** N249: GV lớp mới — GVCN rồi từng môn, mỗi người một dòng "môn · tên"; nhiều lớp đích → một nhóm mỗi lớp. */
+function BangGvMoi({ ds }: { ds: GvLopMoi[] }) {
+  if (!ds.length) return null;
+  const nhieu = ds.length > 1;
+  return (
+    <section className="flex flex-col gap-2" aria-label={t('GV lớp mới')}>
+      <DauMuc chu={t('GV lớp mới')} />
+      <div role="table" aria-label={t('GV lớp mới')} className="overflow-hidden rounded-[10px] border text-sm" style={{ borderColor: 'var(--line)' }}>
+        {ds.map((l, i) => (
+          <div key={l.lop.id} role="rowgroup" aria-label={l.lop.code}>
+            {nhieu && <div role="row" className={`flex min-h-[36px] items-center px-3.5 text-[13px] font-bold ${i ? 'border-t' : ''}`} style={{ borderColor: 'var(--line)', background: 'color-mix(in srgb, var(--surface-2) 60%, transparent)' }}><span role="cell">{l.lop.code}</span></div>}
+            {l.gv.length ? l.gv.map((g, j) => (
+              <div key={`${g.mon}:${g.ten}`} role="row" className={`grid min-h-[44px] items-center gap-x-4 px-3.5 py-1.5 ${LUOI_GV} ${i || j || nhieu ? 'border-t' : ''}`} style={{ borderColor: 'var(--line)' }}>
+                <span role="cell" className="font-semibold">{g.mon}</span><span role="cell" className="min-w-0 break-words">{g.ten}</span>
+              </div>
+            )) : <div role="row" className={`flex min-h-[44px] items-center px-3.5 text-dim ${i || nhieu ? 'border-t' : ''}`} style={{ borderColor: 'var(--line)' }}><span role="cell">{t('Lớp chưa có GV')}</span></div>}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /**
- * Bảng em chuyển vào (PR-28, mockup v41 A5 / A6): Học viên (mã lớp cũ dưới tên khi gộp nhiều lớp cũ) · Vào tuần · Lịch đã xếp — tiến độ ở khối Tuyến, không cột / khay tuyến từng em (RC01).
- * Hai lớp đích cùng BPXL (N240) → nhóm theo lớp đích ("MB BE 05 · 4 HV"). Lịch: chữ + màu ("đi theo HV" xanh · "ở lại lớp cũ" vàng · "huỷ" đỏ) — không chỉ bằng màu.
+ * Bảng em chuyển vào (PR-28 + N249): Học viên (mã HV dưới tên; gộp nhiều lớp cũ → thêm "từ lớp") · Vào tuần. Hai lớp đích cùng BPXL (N240) → nhóm theo lớp đích ("MB BE 05 · 4 HV").
  */
 function BangEm({ em, hn }: { em: DongEm[]; hn: string }) {
-  /* PTA rà #2292: cột lịch LUÔN có (thông tin BPXL cần để xếp lịch) — lớp FT "Lịch Mock đã xếp", lớp thường "Lịch đã xếp" (Progress / Final). */
-  const moc = em.some((e) => e.lichMock.some((m) => m.ten.startsWith('MT')));
   if (!em.length) return <p className="m-0 text-sm text-dim">{t('Không còn HV nào trong việc này.')}</p>;
   const nhom = [...em.reduce((m, e) => m.set(e.lopMoi?.code ?? '—', [...(m.get(e.lopMoi?.code ?? '—') ?? []), e]), new Map<string, DongEm[]>())];
   const nhieuLopCu = new Set(em.map((e) => e.lopCu.id)).size > 1;
   const dong = (e: DongEm) => (
-    <div key={e.lenhId} role="row" className={`grid min-h-[52px] grid-cols-1 items-center gap-x-4 gap-y-1 border-t px-3.5 py-1.5 max-sm:py-2.5 ${LUOI_EM} ${e.trangThai === 'huy' || e.trangThai === 'roi' ? 'opacity-60' : ''}`} style={{ borderColor: 'var(--line)' }}>
+    <div key={e.lenhId} role="row" className={`grid min-h-[52px] items-center gap-x-4 gap-y-1 border-t px-3.5 py-1.5 ${LUOI_EM} ${e.trangThai === 'huy' || e.trangThai === 'roi' ? 'opacity-60' : ''}`} style={{ borderColor: 'var(--line)' }}>
       <span role="cell" className="grid min-w-0 gap-0.5">
         <Link to={duongHoSoHocVien(e.studentId)} className="ten-hv min-w-0 break-words font-semibold text-[color:var(--text)] no-underline hover:underline max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center">{e.ten}</Link>
         {(e.ma || nhieuLopCu) && <small className="text-[13px] text-dim">{[e.ma, nhieuLopCu ? t('từ {lop}', { lop: e.lopCu.code }) : null].filter(Boolean).join(' · ')}</small>}
       </span>
       <span role="cell" className="text-[14px] tabular-nums max-sm:text-[13px]">
         {e.trangThai === 'huy' ? <span className="text-dim">{t('đã huỷ chuyển')}</span> : e.trangThai === 'roi' ? <span className="text-dim">{t('đã đổi lớp chuyển đến')}</span>
-          : <><span className="text-dim sm:hidden">{t('Vào')} </span>{tuanLich(e.tuan, hn)}</>}
-      </span>
-      <span role="cell" className="grid min-w-0 gap-0.5 text-[13px]">
-        {e.lichMock.length ? e.lichMock.map((m, i) => (
-          <span key={`${m.ten}:${i}`}>
-            <b className="font-semibold">{m.ten.split(' · ')[0]}</b>{m.ten.includes(' · ') ? ` · ${m.ten.split(' · ').slice(1).join(' · ')}` : ''} · <span className={m.kieu === 'o_lai' ? 'text-[color:var(--warn)]' : m.kieu === 'huy' ? 'text-bad' : 'text-ok'}>{NHAN_LICH[m.kieu]()}</span>
-          </span>
-        )) : <span className="text-dim">—</span>}
+          : tuanLich(e.tuan, hn)}
       </span>
     </div>
   );
@@ -155,8 +168,8 @@ function BangEm({ em, hn }: { em: DongEm[]; hn: string }) {
     <section className="flex flex-col gap-2" aria-label={t('Học viên')}>
       <DauMuc chu={t('Học viên')} phai={<span className="text-[13px] font-medium text-dim">{nhom.length > 1 ? t('{n} HV · {l} lớp', { n: em.length, l: nhom.length }) : t('{n} HV', { n: em.length })}</span>} />
       <div role="table" aria-label={t('Học viên chuyển lớp')} className="overflow-hidden rounded-[10px] border text-sm" style={{ borderColor: 'var(--line)' }}>
-        <div role="row" className={`grid h-9 items-center gap-x-4 px-3.5 text-xs font-semibold text-faint max-sm:hidden ${LUOI_EM}`}>
-          <span role="columnheader">{t('Học viên')}</span><span role="columnheader">{t('Vào tuần')}</span><span role="columnheader">{moc ? t('Lịch Mock đã xếp') : t('Lịch đã xếp')}</span>
+        <div role="row" className={`grid h-9 items-center gap-x-4 px-3.5 text-xs font-semibold text-faint ${LUOI_EM}`}>
+          <span role="columnheader">{t('Học viên')}</span><span role="columnheader">{t('Vào tuần')}</span>
         </div>
         {nhom.length > 1 ? nhom.map(([lop, ds]) => (
           <div key={lop} role="rowgroup" aria-label={lop}>

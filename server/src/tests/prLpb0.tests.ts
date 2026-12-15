@@ -355,7 +355,8 @@ export async function runPrLpb0Tests(t: any) {
     assert(ntCua(dich).length === 1 && ntCua(dich2).length === 1 && ntCua(dich2)[0].so === 8, 'mỗi lớp đích một việc mới');
     /* Panel 1 em vs 8 em — trong request (nhớ trong request như thật). */
     const doXem = (nt: any) => { const bp0 = loadPrincipal(nt.nguoi_luat); xoaNho(); const c0 = soCauSql();
-      chayTrongRequest('GET', () => { gv.xemGiaoViec(bp0, 'nhan_tin', nt.id); lpb.xemNhanTin(bp0, nt.id); }); return soCauSql() - c0; };
+      const m0 = performance.now(); chayTrongRequest('GET', () => { gv.xemGiaoViec(bp0, 'nhan_tin', nt.id); lpb.xemNhanTin(bp0, nt.id); }); msXem = performance.now() - m0; return soCauSql() - c0; };
+    let msXem = 0;
     const nt1 = ntCua(dich)[0], nt8 = ntCua(dich2)[0];
     const xem1 = doXem(nt1), xem = doXem(nt8);
     const bpxl = loadPrincipal(nt8.nguoi_luat);
@@ -367,7 +368,7 @@ export async function runPrLpb0Tests(t: any) {
     const t0 = tin();
     const nSua = doRa(dich2, ss.slice(1), TUAN[1]);
     assert(ntCua(dich2).length === 1 && (nt8.nguoi_luat === P.mbManager.userId || tin() === t0 + 1), `một tin mỗi việc: ${t0} → ${tin()}`);
-    console.log(`    (đo GET /giao-viec/nhan_tin/:id 1 HV ${xem1} câu · 8 HV ${xem} câu · Xác nhận ${xn} câu · sửa 8 lệnh đã xác nhận ${nSua} câu)`);
+    console.log(`    (đo GET /giao-viec/nhan_tin/:id 1 HV ${xem1} câu · 8 HV ${xem} câu ${msXem.toFixed(1)} ms · Xác nhận ${xn} câu · sửa 8 lệnh đã xác nhận ${nSua} câu)`);
     assert(xem <= xem1 + 3, `panel tăng theo số HV: ${xem1} → ${xem}`);
     assert(nSua <= n8 + 3, `sửa cả lô: ${nSua} câu`);   // sửa 8 lệnh đã xác nhận không đắt hơn lần ra lệnh
     assert(xem <= TRAN_GHI_LO.xemNhanTin && xn <= TRAN_GHI_LO.xacNhanNhanTin, `${xem} / ${xn}`);
@@ -554,6 +555,21 @@ export async function runPrLpb0Tests(t: any) {
     assert(x.em.length === 3 && x.em.every((e: any) => /^PISA-LPB\d+$/.test(e.ma)), `Nhận thông tin có mã HV (A5): ${JSON.stringify(x.em.map((e: any) => e.ma))}`);
   }));
 
+  check('LPB-24 · N249 (chủ SP 16/12): panel Nhận thông tin — GV lớp mới GVCN trước rồi từng môn (một người một dòng "môn · tên"); hai lớp đích → hai nhóm; HV đã huỷ không kéo lớp vào', () => thu(() => {
+    const { nguon, dich, dich2 } = dung();
+    gan(dich, GV[2], 'listening', false); gan(dich, GV[0], 'reading', false); xoaNho();
+    const [a1] = [em(nguon)];
+    ra(nguon, dich, [a1, em(nguon)]);
+    const ten = (u: number) => get('SELECT full_name FROM users WHERE id = ?', u).full_name as string;
+    const x = lpb.xemNhanTin(P.mbManager, ntCua(dich)[0].id);
+    const g = x.gvLopMoi;
+    assert(g.length === 1 && g[0].gv.map((r: any) => r.ten).join('|') === [ten(GV[1]), ten(GV[2]), ten(GV[0])].join('|') && g[0].gv[0].mon === 'GVCN'
+      && g[0].gv[1].mon === d.tenMon(null, 'listening') && g[0].gv[2].mon === d.tenMon(null, 'reading'), `thứ tự GVCN · L · R: ${JSON.stringify(g)}`);
+    assert(x.em.every((e: any) => !('lichMock' in e)), 'không còn cột lịch');
+    const vd = lpb.xemNhanTin(P.mbManager, ntCua(dich2)[0]?.id ?? ntCua(dich)[0].id);
+    assert(vd.gvLopMoi.every((l: any) => l.gv.length > 0), 'lớp có GV');
+  }));
+
   /* ---------------------------------------------------------------- LOI-2 (RA-2711, PTA rà #2290) */
   check('L2-9 · việc Nhận thông tin lớp MB: giao cho BPXL chi nhánh khác (CP) được — N77 BPXL mọi chi nhánh (trước 400); GV chi nhánh khác vẫn 400', () => thu(() => {
     const { nguon, dich } = dung();
@@ -587,7 +603,7 @@ export async function runPrLpb0Tests(t: any) {
   await t.checkAsync('LPB2a-1 · HTTP đầu-cuối: MỌI dòng tab Nhận thông tin của Head và của CVXL lớp đích → GET panel 200 (bảng HV, chuỗi chấm) → Xác nhận 200 (rời danh sách) → Hoàn tác 200 (về lại)', async () => {
     const { nguon, dich } = dung();
     const e1 = em(nguon);
-    /* PTA rà #2292: lớp thường — lượt Progress đã xếp ở lớp cũ hiện ở cột "Lịch đã xếp" của bảng (BPXL cần để xếp lịch). */
+    /* N249 (chủ SP 16/12, thay PTA rà #2292): bảng chỉ còn Học viên · Vào tuần — lượt Progress đã xếp KHÔNG còn trong dữ liệu panel; GV lớp mới thay cột lịch. */
     const cyc = get('SELECT id FROM learning_cycles WHERE student_id = ?', e1).id;
     conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, planned_period_id, status, created_at) VALUES (?, ?, 2, 'progress', ?, ?, 'planned', ?)`)
       .run(cyc, e1, nguon, week.ensurePeriod(d.mondayOfDate(addDays(TODAY, 14))).id, new Date().toISOString());
@@ -620,8 +636,10 @@ d.contextLabel ?? ''), `${ten}: chữ dòng "${d.contextLabel}"`);
       const ck = await vao(cvxl);
       const nt = ntCua(dich)[0];
       const bang = (await goi(ck, `/giao-viec/nhan_tin/${nt.id}`)).j?.nhanTin?.em ?? [];
-      const lich = bang.find((x: any) => x.studentId === e1)?.lichMock ?? [];
-      assert(lich.length === 1 && /^Progress 2 · W\d [A-Z]{3}$/.test(lich[0].ten), `cột lịch lớp thường: ${JSON.stringify(lich)}`);
+      const pn0 = (await goi(ck, `/giao-viec/nhan_tin/${nt.id}`)).j?.nhanTin;
+      assert(bang.every((x: any) => !('lichMock' in x)) && bang.find((x: any) => x.studentId === e1)?.ma, `N249: không cột lịch, có mã HV: ${JSON.stringify(bang[0])}`);
+      const gvDich = get('SELECT full_name FROM users WHERE id = ?', GV[1]).full_name;
+      assert(pn0.gvLopMoi.length === 1 && pn0.gvLopMoi[0].lop.id === dich && pn0.gvLopMoi[0].gv[0].mon === 'GVCN' && pn0.gvLopMoi[0].gv[0].ten === gvDich, `N249 GV lớp mới: ${JSON.stringify(pn0.gvLopMoi)}`);
       assert(/^Chuyển lớp · vào W\d [A-Z]{3}$/.test(((await goi(ck, '/my-work')).j?.dong ?? []).find((i: any) => i.key === `nhan_tin:${nt.id}`)?.contextLabel ?? ''), 'chữ dòng CVXL');
       const coDong = async () => ((await goi(ck, '/my-work')).j?.dong ?? []).some((i: any) => i.key === `nhan_tin:${nt.id}`);
       assert(await coDong(), 'CVXL lớp đích không có dòng việc lớp đích');

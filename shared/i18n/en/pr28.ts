@@ -6,6 +6,8 @@ export const EN_PR28 = {
   'Xong ✓ · đang làm ◉ · chưa tới lượt ○ · đã bỏ × · tạm dừng ⏸. "Việc này" = việc bạn đang mở.': 'Done ✓ · in progress ◉ · not yet ○ · dropped × · paused ⏸. "This task" = the task you have open.',
   'Vào': 'Joins',
   'Vào tuần': 'Joins week',
+  'GV lớp mới': 'New class teachers',
+  'Lớp chưa có GV': 'No teachers assigned yet',
   '{n} HV · {l} lớp': '{n} students · {l} classes',
   /* RC08: tiêu đề panel = tên bước trong Tuyến + lớp + số HV. */
   'Nhận thông tin · {lop} · {n} HV': 'Receive info · {lop} · {n} students',

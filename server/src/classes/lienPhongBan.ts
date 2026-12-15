@@ -22,7 +22,7 @@ import { LUAT_QUA_HAN, PERMISSIONS, hanChuNhat, lenhDemHv, tenMon, tuanLich } fr
 import { demoToday } from '../demoConfig.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { badRequest, conflict, forbidden, nowIso } from '../util.ts';
-import { can, type Principal } from '../permissions.ts';
+import { can, phanCongDangHoatDong, type Principal } from '../permissions.ts';
 import { HOAT_DONG_O } from '../worklist/hieuLuc.ts';
 import { CON_VAI_BPXL, chonLanLuot, headCua, nhomVaiCn } from '../worklist/nguoiNhan.ts';
 import { leadTvvCua, tvvConVai } from '../worklist/viecTvv.ts';
@@ -568,16 +568,35 @@ export function dongBoNhanTinDoi(doiIds: readonly number[], boi: number | null, 
 const coTheLam = (p: Principal, v: ReturnType<typeof docViec>) => v.phuTrach.includes(p.userId) || laLeadBpxl(p) || vaiQuanLyLam(p, v.branchId, v.phuTrach);   // N203: Lead TVV không làm thay việc BPXL
 
 export type DongEmNhanTin = { lenhId: number; studentId: number; ten: string; /** PR-28 (v41 A5): mã HV dưới tên. */ ma: string; lopCu: { id: number; code: string }; lopMoi: { id: number; code: string } | null;
-  tuan: string; huong: string | null; trangThai: 'cho' | 'da_chuyen' | 'huy' | 'roi';
-  /** Lịch Mock đã xếp (chưa thi) và điều máy làm khi thi hành: đi theo em (FT → FT giữa khoá) · ở lại lớp cũ (mở khoá mới) · huỷ (FT → lớp thường). */
-  lichMock: { ten: string; kieu: 'di_theo' | 'o_lai' | 'huy' }[] };
+  tuan: string; huong: string | null; trangThai: 'cho' | 'da_chuyen' | 'huy' | 'roi' };
+/** N249 (chủ SP 16/12): GV lớp mới — GVCN rồi GV từng môn, mỗi người một dòng "môn · tên" (một lớp đích một nhóm). */
+export type GvLopMoi = { lop: { id: number; code: string }; gv: { mon: string; ten: string }[] };
 export type DongDoiNhanTin = { doiId: number; khoa: string; gvCu: string | null; gvMoi: string | null; hieuLuc: string; trangThai: string };
 export type NhanTinView = { id: number; loai: LoaiNhanTin; tieuDe: string; lop: { id: number; code: string }; trangThai: 'mo' | 'xong' | 'bo';
-  xong: { nguoi: string | null; luc: string } | null; coTheXacNhan: boolean; coTheMoLai: boolean; em: DongEmNhanTin[]; doi: DongDoiNhanTin[] };
+  xong: { nguoi: string | null; luc: string } | null; coTheXacNhan: boolean; coTheMoLai: boolean; em: DongEmNhanTin[]; gvLopMoi: GvLopMoi[]; doi: DongDoiNhanTin[] };
 
-/** Tên lượt ngắn trong cột lịch của bảng Nhận thông tin: MT2 · Progress 1 · Final · Checkpoint. */
-const TEN_LUOT: Record<string, string> = { mock: 'MT', progress: 'Progress', final: 'Final', checkpoint: 'Checkpoint' };
-/** Bảng của panel (sau `docViec` đã kiểm quyền đọc ở `xemGiaoViec`) — hai câu. Em vào Lưu trữ không còn trong bảng. */
+const THU_TU_MON = ['listening', 'reading', 'writing', 'writing1', 'writing2', 'speaking'];
+/** N249: GV các lớp đích tại tuần vào (sớm nhất của lớp, không trước hôm nay) — từ phân công đã nhớ (0 câu khi đã nạp). */
+function gvLopMoi(em: DongEmNhanTin[], homNay: string): GvLopMoi[] {
+  const lop = new Map<number, { code: string; tuan: string }>();
+  for (const e of em) if (e.lopMoi && e.trangThai !== 'huy' && e.trangThai !== 'roi') {
+    const cu = lop.get(e.lopMoi.id);
+    if (!cu || e.tuan < cu.tuan) lop.set(e.lopMoi.id, { code: e.lopMoi.code, tuan: e.tuan });
+  }
+  if (!lop.size) return [];
+  const pc = phanCongDangHoatDong();
+  return [...lop].map(([id, l]) => {
+    const ngay = l.tuan > homNay ? l.tuan : homNay;
+    const gv: { mon: string; ten: string; k: number }[] = [];
+    for (const r of pc) if (r.classId === id && r.effectiveFrom <= ngay && (r.effectiveTo == null || r.effectiveTo >= ngay)) {
+      if (r.isCore) gv.push({ mon: 'GVCN', ten: r.ten, k: -1 });
+      if (r.skill) gv.push({ mon: tenMon(r.ct, r.skill), ten: r.ten, k: THU_TU_MON.indexOf(r.skill) >>> 0 });
+    }
+    gv.sort((a, b) => a.k - b.k || a.ten.localeCompare(b.ten));
+    return { lop: { id, code: l.code }, gv: gv.filter((x, i) => gv.findIndex((y) => y.mon === x.mon && y.ten === x.ten) === i).map(({ mon, ten }) => ({ mon, ten })) };
+  });
+}
+/** Bảng của panel (sau `docViec` đã kiểm quyền đọc ở `xemGiaoViec`) — hai câu + phân công (đã nhớ). Em vào Lưu trữ không còn trong bảng. */
 export function xemNhanTin(p: Principal, id: number): NhanTinView {
   const v = docViec('nhan_tin', id);
   const r = v.row;
@@ -586,24 +605,16 @@ export function xemNhanTin(p: Principal, id: number): NhanTinView {
      người ra lệnh) chỉ thấy em của lệnh liên quan tới mình — không lộ tên em lớp khác cùng chuyển vào lớp này. */
   const xemHet = coTheLam(p, v) || p.roleKeys.includes('scheduler') || can(p, PERMISSIONS.STUDENT_VIEW, { classId: r.class_id });
   const lopToi = xemHet ? null : new Set((db().prepare(`SELECT class_id FROM teacher_assignments WHERE user_id = ? AND is_core = 1 AND status = 'active'`).all(p.userId) as any[]).map((x) => x.class_id as number));
-  const em: DongEmNhanTin[] = r.loai !== 'chuyen_lop' ? [] : (db().prepare(`SELECT d.lenh_id, l.student_id, s.full_name, s.student_code, l.lop_nguon_id, l.nguoi_ra_lenh, cn.code AS nguon, cn.is_fast_track AS nguon_ft,
-        l.lop_dich_id, cd.code AS dich, cd.is_fast_track AS dich_ft, l.tuan_bat_dau, l.trang_thai, l.huong, l.boi_canh, d.mau, COALESCE(d.lop_dich_id, ?2) AS dong_dich,
-        (SELECT json_group_array(json_object('no', a.attempt_no, 'kind', a.kind, 'tuan', rp.week_start)) FROM assessment_attempts a LEFT JOIN report_periods rp ON rp.id = a.planned_period_id
-          WHERE a.student_id = l.student_id AND a.status = 'planned' AND a.kind IN ('mock', 'progress', 'final', 'checkpoint') AND a.class_id = l.lop_nguon_id) AS mt
+  /* N249 (chủ SP 16/12): bỏ cột "Lịch đã xếp" — không đọc lượt Test nữa (bớt một câu con mỗi HV). */
+  const em: DongEmNhanTin[] = r.loai !== 'chuyen_lop' ? [] : (db().prepare(`SELECT d.lenh_id, l.student_id, s.full_name, s.student_code, l.lop_nguon_id, l.nguoi_ra_lenh, cn.code AS nguon,
+        l.lop_dich_id, cd.code AS dich, l.tuan_bat_dau, l.trang_thai, l.huong, d.mau, COALESCE(d.lop_dich_id, ?2) AS dong_dich
       FROM viec_nhan_tin_dong d JOIN lenh_chuyen_lop l ON l.id = d.lenh_id JOIN students s ON s.id = l.student_id AND s.archived_at IS NULL
       JOIN classes cn ON cn.id = l.lop_nguon_id LEFT JOIN classes cd ON cd.id = l.lop_dich_id WHERE d.viec_id = ?1 AND ${CON_DONG('d')} ORDER BY s.full_name, d.id`).all(id, r.class_id) as any[])
-    .filter((x) => !lopToi || x.nguoi_ra_lenh === p.userId || lopToi.has(x.lop_nguon_id)).map((x) => {
-    const kieu = x.boi_canh === 'cuoi-khoa' ? 'o_lai' : x.nguon_ft && !x.dich_ft ? 'huy' : x.nguon_ft ? 'di_theo' : 'o_lai';
-    return {
+    .filter((x) => !lopToi || x.nguoi_ra_lenh === p.userId || lopToi.has(x.lop_nguon_id)).map((x) => ({
       lenhId: x.lenh_id, studentId: x.student_id, ten: x.full_name, ma: x.student_code, lopCu: { id: x.lop_nguon_id, code: x.nguon }, lopMoi: x.lop_dich_id ? { id: x.lop_dich_id, code: x.dich } : null,
       tuan: x.tuan_bat_dau, huong: NHAN_HUONG[x.huong] ?? null,
       trangThai: x.trang_thai === 'huy' ? 'huy' : x.lop_dich_id !== x.dong_dich ? 'roi' : x.trang_thai,   // N240: so lớp đích của DÒNG (việc gộp nhiều lớp đích)
-      /* LPB-2a (PTA rà #2292): lớp FT — lượt Mock đã xếp; lớp thường — Progress / Final / Checkpoint đã xếp (BPXL cần để xếp lịch). Xếp theo tuần rồi số lượt. */
-      lichMock: (JSON.parse(x.mt ?? '[]') as { no: number | null; kind: string; tuan: string | null }[])
-        .sort((a, b) => (a.tuan ?? '9').localeCompare(b.tuan ?? '9') || (a.no ?? 0) - (b.no ?? 0))
-        .map((m) => ({ ten: `${TEN_LUOT[m.kind] ?? m.kind}${m.kind === 'mock' || m.kind === 'progress' ? (m.kind === 'mock' ? '' : ' ') + (m.no ?? '') : ''}${m.tuan ? ` · ${tuanLich(m.tuan, homNay)}` : ''}`, kieu })),
-    } as DongEmNhanTin;
-  });
+    }) as DongEmNhanTin);
   const doi: DongDoiNhanTin[] = r.loai !== 'doi_gv' ? [] : (db().prepare(`SELECT d.doi_id, p.khoa, uc.full_name AS cu, um.full_name AS moi, p.hieu_luc, p.trang_thai
       FROM viec_nhan_tin_dong d JOIN doi_phan_cong p ON p.id = d.doi_id LEFT JOIN users uc ON uc.id = p.nguoi_cu LEFT JOIN users um ON um.id = p.nguoi_moi
       WHERE d.viec_id = ? ORDER BY d.id`).all(id) as any[]).map((x) => ({ doiId: x.doi_id, khoa: x.khoa, gvCu: x.cu ?? null, gvMoi: x.moi ?? null, hieuLuc: x.hieu_luc, trangThai: x.trang_thai }));
@@ -611,7 +622,7 @@ export function xemNhanTin(p: Principal, id: number): NhanTinView {
   return {
     id, loai: r.loai, tieuDe: v.tieuDe, lop: { id: r.class_id, code: r.lop_code }, trangThai: r.trang_thai,
     xong: r.trang_thai === 'xong' ? { nguoi: r.xong_ten ?? null, luc: r.xong_luc } : null,
-    coTheXacNhan: r.trang_thai === 'mo' && lam, coTheMoLai: r.trang_thai === 'xong' && lam, em, doi,
+    coTheXacNhan: r.trang_thai === 'mo' && lam, coTheMoLai: r.trang_thai === 'xong' && lam, em, gvLopMoi: gvLopMoi(em, homNay), doi,
   };
 }
 

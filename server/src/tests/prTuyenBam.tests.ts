@@ -273,4 +273,11 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
     const tu = fs.readFileSync(new URL('../../../../server/src/yThuc/tuyen.ts', import.meta.url), 'utf8');
     assert(/ten: 'GVCN bàn giao'/.test(tu) && /'Nhận thông tin \(BPXL\)': \['BPXL', 'nhận thông tin'\]/.test(tu) && /'Trao đổi với PH': \['TVV', 'trao đổi với PH'\]/.test(tu), 'tên bước Tuyến cùng gốc');
   });
+  /* N249 (chủ SP 16/12): Nhận thông tin của BPXL chỉ còn GV lớp mới + Học viên · Vào tuần — không cột lịch, không chữ "đi theo HV / ở lại lớp cũ", không "Xếp lịch ›". */
+  check('TB-14 · N249: panel Nhận thông tin = khối "GV lớp mới" (môn · tên) TRƯỚC bảng Học viên hai cột; bỏ cột lịch', () => {
+    const nt = nguon('congViec/PanelNhanTin.tsx');
+    assert(/<BangGvMoi ds=\{nt\.gvLopMoi \?\? \[\]\} \/><BangEm/.test(nt), 'GV lớp mới trước bảng HV');
+    assert(!/lichMock|đi theo HV|ở lại lớp cũ|Lịch đã xếp|Xếp lịch/.test(nt), 'không cột / chữ lịch');
+    assert(/const LUOI_EM = 'grid-cols-\[minmax\(0,1fr\)_max-content\] sm:grid-cols-\[minmax\(0,1fr\)_120px\]'/.test(nt), 'bảng HV hai cột (cả 375)');
+  });
 }
