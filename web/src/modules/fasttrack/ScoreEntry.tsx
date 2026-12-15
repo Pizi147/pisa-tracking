@@ -500,7 +500,7 @@ export function ODiemThuong({
   /* K5-02: ô còn chữ đang gõ (chưa rời ô, hoặc lỗi chưa sửa) → rời trang hỏi một lần. Đang gửi thì không giữ (lưu xong là xong);
      tổng ↓ điền sẵn của ô chưa có điểm không tính là chữ đang gõ. */
   useChanRoiNhap(dirty && !busy && (diem.trim() !== diemDaLuu() || (coDiem && tong.trim() !== tongDaLuu()) || !!canhBao),
-    t('Còn ô điểm đang gõ — rời đi sẽ mất.'), cungUrl);
+    t('Còn điểm đang gõ — rời đi sẽ mất.'), cungUrl);
 
   useEffect(() => {
     if (!dirty) { setDiem(diemDaLuu()); setTong(tongDaLuu()); }
