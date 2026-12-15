@@ -2385,6 +2385,8 @@ export const TRAN_SUA_LAN = { sua: 74, hoanTac: 55, ghiBaoPh: 27, doiBac: 51, du
 /** N153 ③: Xoá việc Bàn giao (`DELETE /giao-viec/ban_giao/:lop`) · khôi phục (`POST /thung-rac/:id/khoi-phuc`) — đo trong prChuyenLopSuaSai CLSS-N153 ③. */
 export const TRAN_XOA_BAN_GIAO = { xoa: 11, khoiPhuc: 17, xoaMon: 30 };   // đo 08/12: xoá 5 · khôi phục 11 câu → đo + 6 · N189 (10/12) xoá Bàn giao môn một em một môn: 24 câu (tính lại việc `viecBanGiao` ~8 + chụp + bỏ môn) → đo + 6
 export const TRAN_KHAN = { bat: { cau: 30 }, tat: { cau: 29 } };
+/** PR-11 (ghi đồng thời, so-và-đổi): lưu một ô Báo cáo PH có `suaLuc` · Sửa cả lớp một em có `cu` · xem trước có ô xung đột (+1 câu tên người sửa) · Khai bậc lô một em có `luc` — đo ở prRaPr11 PR11-4. */
+export const TRAN_GHI_DONG_THOI = { baoCaoPh: { cau: 17, dong: 131 }, suaCaLop: { cau: 17, dong: 95 }, xemTruocXungDot: { cau: 12, dong: 93 }, capBacLo: { cau: 16, dong: 111 } };   // đo 15/12: 11·81 · 11·45 · 6·43 · 10·61 (bằng đường không mốc — so trên bản đã đọc) → câu đo + 6, dòng max(đo + 50, ⌈đo × 1,3⌉)
 /** KC-1b (N127): bật / tắt Khẩn việc THEO LUẬT (`POST /viec-khan`, khoá dòng) — kiểm việc bằng hàm danh sách thu hẹp theo nhóm (`nhom`). Trần = đo + 6 (ghi số đo ở tocDo.run KC1B). */
 export const TRAN_KHAN_DONG = { bat: { cau: 39 }, tat: { cau: 37 } };   // đo 02/12 (QT, việc chấm): bật 33 · tắt 31 câu → đo + 6 (không `nhom` = 1306 câu → nay 400)
 /**

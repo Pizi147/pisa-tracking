@@ -10357,6 +10357,8 @@ const { runPrN224Tests } = bocTep('prN224', await import('./prN224.tests.ts'));
 await runPrN224Tests({ check, assert, conn, P, TODAY, addDays } as any);
 const { runPrRaPr09Tests } = bocTep('prRaPr09', await import('./prRaPr09.tests.ts'));
 await runPrRaPr09Tests({ check, assert, conn, P, TODAY } as any);
+const { runPrRaPr11Tests } = bocTep('prRaPr11', await import('./prRaPr11.tests.ts'));
+await runPrRaPr11Tests({ check, assert, conn, P } as any);
 /* PR-06 (rà toàn web 16/12): sau thi thật — một nguồn hạn Bước tiếp · không ẩn 30 ngày (N237 ②) · ngày thi ≥ bắt đầu · câu 403 đúng vai. */
 const { runPrPr06SauThiTests } = bocTep('prPr06SauThi', await import('./prPr06SauThi.tests.ts'));
 await runPrPr06SauThiTests({ check, assert, conn, P, TODAY, addDays } as any);

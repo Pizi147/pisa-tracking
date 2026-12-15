@@ -746,25 +746,27 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep
   const [, ve] = useState(0);
   /* Mỗi em: form đang sửa + hàng lưu riêng (đổi em không mất chữ / lần lưu đang chạy). */
   const hang = useState(() => taoHangLuu(() => ve((x) => x + 1)))[0];
-  const ban = useRef(new Map<number, { form: Form; daLuu: Form; o: ReturnType<typeof hang.o>; tt: TrangThaiO; loi: string; luc: string | null }>());
+  /* PR-11 (K10-01): `moc` = `sua_luc` bản đang thấy — gửi kèm mỗi lần lưu (so-và-đổi); `xd` = máy chủ báo người khác vừa lưu ô này (409): chữ giữ, không tự lưu tiếp đè. */
+  const ban = useRef(new Map<number, { form: Form; daLuu: Form; o: ReturnType<typeof hang.o>; tt: TrangThaiO; loi: string; luc: string | null; moc: string | null; xd: boolean }>());
   const lay = (e: EmPhan) => {
     let b = ban.current.get(e.id);
     if (!b) {
       const dau = formDau(e);
-      const moi = { form: dau, daLuu: e.banGhi ?? rong(), tt: 'idle' as TrangThaiO, loi: '', luc: null as string | null, o: null as any };
+      const moi = { form: dau, daLuu: e.banGhi ?? rong(), tt: 'idle' as TrangThaiO, loi: '', luc: null as string | null, moc: e.sua?.luc ?? null, xd: false, o: null as any };
       moi.o = hang.o(String(e.id), json(dau), async (v) => {
         const f: Form = JSON.parse(v ?? json(rong()));
+        if (moi.xd) return moi.loi;   // đã biết người khác vừa lưu: không gửi lại (vẫn 409) — chữ giữ, chờ "Tải lại"
         try {
           const duTruoc = phanDu(phan, moi.daLuu);
-          const r = await api.put<{ du: boolean; suaLuc: string }>(`/classes/${lopId}/bao-cao-ph`, { dot, phan: phan.khoa, studentId: e.id, ...f });
-          moi.daLuu = f; moi.luc = r.suaLuc;
+          const r = await api.put<{ du: boolean; suaLuc: string }>(`/classes/${lopId}/bao-cao-ph`, { dot, phan: phan.khoa, studentId: e.id, ...f, suaLuc: moi.moc });
+          moi.daLuu = f; moi.luc = r.suaLuc; moi.moc = r.suaLuc; moi.xd = false;
           /* RA-LOI-0611: quên bản vừa xem của tab + panel — mở lại panel trong 10 s không dựng form từ bản cũ (lưu tiếp sẽ xoá chữ vừa lưu). Không tải lại. */
           quenBanXem(`/classes/${lopId}/bao-cao-ph`);
           /* PTA 30/11: em vừa đủ / hết đủ → số việc "Viết Báo cáo PH" đổi — badge / Công việc đánh dấu cũ (gộp, 0 request lúc lưu; tải lại khi đổi trang / ≥ 60 s). */
           if (r.du !== duTruoc) invalidateGop('/my-work');
           onDoi(e.id, r.du ? 'du' : 'nhap');
           return null;
-        } catch (err: any) { return err?.message ?? ''; }
+        } catch (err: any) { moi.xd = err?.status === 409; return err?.message ?? ''; }
       }, (tt, lyDo) => { moi.tt = tt; moi.loi = lyDo; ve((x) => x + 1); });
       ban.current.set(e.id, moi);
       b = moi;
@@ -775,6 +777,20 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep
      `hen` = hẹn giờ chờ gửi theo HV. Ô đang chờ hẹn KHÔNG tính "chưa lưu" cho hộp "Bỏ chữ, đóng" (đóng sẽ đẩy ngay, không bỏ chữ). */
   const hen = useRef(new Map<number, ReturnType<typeof setTimeout>>());
   const luuNgayEm = (id: number) => { clearTimeout(hen.current.get(id)); hen.current.delete(id); return ban.current.get(id)?.o.luu() ?? Promise.resolve(); };
+  /* PR-11: "Tải lại" (sau 409) — người dùng chọn lấy bản mới nhất của em này: bỏ form đang giữ KHI bản mới về (dựng lại từ máy chủ, mốc mới); em khác giữ nguyên. */
+  const taiLaiSau = useRef(new Set<number>());
+  const taiLaiEm = (id: number) => {
+    clearTimeout(hen.current.get(id)); hen.current.delete(id);
+    taiLaiSau.current.add(id);
+    quenBanXem(`/classes/${lopId}/bao-cao-ph`);
+    reload();
+  };
+  useEffect(() => {
+    if (!taiLaiSau.current.size) return;
+    for (const id of taiLaiSau.current) { ban.current.delete(id); hang.chuaLuu.delete(String(id)); }
+    taiLaiSau.current.clear();
+    ve((x) => x + 1);
+  }, [data]);   // eslint-disable-line react-hooks/exhaustive-deps -- chỉ dùng ref
   const xaHet = () => { for (const id of [...hen.current.keys()]) void luuNgayEm(id); };
   const chuaLuu = [...ban.current.entries()].some(([id, b]) => b.tt !== 'dang' && ((b.o.chuaLuu() && !hen.current.has(id)) || b.tt === 'loi'));
   /* Đổi HV (`chon`) / đóng panel (gỡ) → đẩy ngay phần chờ; ẩn tab / rời trang → đẩy ngay, và nếu còn đang gửi / chưa lưu thì để trình duyệt hỏi (không mất chữ). */
@@ -836,7 +852,10 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep
   const chan = xong || !em || chiDoc ? { huy: { nhan: t('Đóng'), onClick: dongNut } } : {
     huy: null, daSua: chuaLuu, tuHoi: false,
     /* CV-6 (mockup v30 d14 chân "còn 5 / 6 HV"): trái = trạng thái lưu + số HV còn; phải = "Lưu · HV tiếp ›" (HV kế ở title). Đóng bằng ✕ / Esc. */
-    trai: <span className="flex flex-wrap items-center gap-x-2 text-[13px] text-slate-400">{tt && <ChuLuu tt={tt} loi={b?.loi} luc={gio} gon />}
+    trai: <span className="flex flex-wrap items-center gap-x-2 text-[13px] text-slate-400">{b?.xd && em
+      ? <span role="alert" className="font-semibold text-bad">⚠ {b.loi} <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0"
+          onMouseDown={(ev) => ev.preventDefault()} onClick={() => taiLaiEm(em.id)}>{t('Tải lại')}</button></span>
+      : tt && <ChuLuu tt={tt} loi={b?.loi} luc={gio} gon />}
       <span className="tabular-nums">{t('còn {con} / {tong} HV', { con: ds.length - soDu, tong: ds.length })}</span></span>,
     chinh: <button type="button" className="btn btn-primary min-h-[44px] font-semibold max-sm:w-full sm:min-h-0" onClick={() => void luuTiep()}
       title={keTiep ? `${t('Tiếp:')} ${keTiep.ten}` : undefined}>
