@@ -25,6 +25,13 @@ const daysBetweenIso = (from: string, to: string): number =>
  */
 export const NGAY_QUA_HAN_BO = 30;
 export const quaHan30 = (han: string | null | undefined, homNay: string): boolean => !!han && daysBetweenIso(han, homNay) > NGAY_QUA_HAN_BO;
+/**
+ * Loại việc KHÔNG ẩn sau 30 ngày quá hạn — Kết quả PA (N90: tự sang kỳ kế) · Chọn bước tiếp + Cập nhật KQ thi thật (N237 ② chủ SP 17/12: "như N90" —
+ * HV có KQ mà chưa có bước tiếp không được biến khỏi Công việc). MỘT tập cho Công việc (`boQua30`) và Đang theo dõi.
+ */
+export const KHONG_AN_30: ReadonlySet<string> = new Set(['ghi_ket_qua_pa', 'buoc_tiep', 'thi_that']);
+/** Việc mở loại `loai` hạn `han` thôi hiện (N81) — đã trừ `KHONG_AN_30`. */
+export const anQuaHan30 = (loai: string, han: string | null | undefined, homNay: string): boolean => !KHONG_AN_30.has(loai) && quaHan30(han, homNay);
 
 /**
  * N90 (chủ SP 30/11): kỳ Kết quả PA quá hạn > 30 ngày → kỳ đó "không ghi" và việc SANG KỲ KẾ — hạn kỳ kế theo CHÍNH lịch kỳ của PA (`hanKyGhiKetQua`:

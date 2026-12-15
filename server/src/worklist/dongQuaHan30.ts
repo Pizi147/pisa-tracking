@@ -4,7 +4,7 @@
  *  - Kịch bản dọn lúc deploy (`scripts/n203-don.mjs`): lý do `don_qua_han` "Dọn quá hạn > 30 ngày (10/12)", không chuông. CÙNG hàm này.
  * Đóng THẬT: Case (+ PA đang chạy) của việc gắn Case · Trao đổi với PH · Phối hợp SOS · Tình hình · Meeting · Trả lại vi phạm · Nhận thông tin · việc Vận hành.
  * Việc tính khi đọc (không có dòng để đóng: Bước tiếp, Bàn giao, KQ thi thật, Khai bậc, Xử lý vi phạm bắt buộc, Đã thực hiện, Phối hợp SOS theo lớp, xem NX S)
- * → `boQua30` của Công việc ẩn như N81 (`KHONG_AN_30` chỉ còn Kết quả PA — tự sang kỳ kế). Chấm điểm: `huyQuaHan30` (N81) như cũ.
+ * → `boQua30` của Công việc ẩn như N81 (trừ `KHONG_AN_30`: Kết quả PA tự sang kỳ kế; Chọn bước tiếp, KQ thi thật không ẩn — N237 ②). Chấm điểm: `huyQuaHan30` (N81) như cũ.
  * Mỗi lần ghi một nhật ký `qua_han_30.dong` (ảnh chụp trước) — `moLaiQuaHan30(id)` trả đúng các dòng lần đó đóng (dòng người đã sửa sau thì giữ).
  * Đã mở lại thì 30 ngày sau mới đóng lại: dòng có trong nhật ký đóng 30 ngày gần nhất (mở lại ở chính việc) hoặc được `moLaiQuaHan30` trong 30 ngày qua — bỏ qua.
  */

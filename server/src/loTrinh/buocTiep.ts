@@ -42,6 +42,7 @@ import { apMonDangKy } from '../fasttrack/monDangKy.ts';
 import { henDienMoc } from '../cases/sosAuto.ts';
 import { datLaiHanKhiHocTiep, hoanTacHanHocTiep } from '../cases/hanChuyenLop.ts';
 import { COT_SAU_THI, NGAY_CO_KQ } from './cotSauThi.ts';
+import { sauThiHieuLuc } from './thiThat.ts';
 import { chuViecTvv, coTheGiuViecTvv, khongTvvDong } from '../worklist/viecTvv.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
@@ -143,6 +144,8 @@ export type TrangThaiBuocTiep = {
   /** N51: Học tiếp làm được — em đang học CHÍNH lộ trình này (hoặc đã có lựa chọn: Đổi hoàn tác trước rồi máy chủ kiểm lại). false → web tắt kèm lý do. */
   hocTiepDuoc: boolean;
   monDangKy: string[] | null;
+  /** PR-06 (B2-05): mã lộ trình — ô Kỹ năng học / lớp gợi ý của Học tiếp ở hồ sơ như panel Công việc. */
+  route: string | null;
   /** Rà PTA #1839: Học tiếp mà lần thi sau đã có dữ liệu (lịch thi / KQ một phần / gia hạn) — Hoàn tác / Đổi giữ phần đó; web nhắc một dòng. */
   lanSauGiu: string[];
 };
@@ -168,7 +171,7 @@ export function trangThaiBuocTiep(p: Principal, cycleId: number): TrangThaiBuocT
   return {
     chon, luc: c.buoc_tiep_luc ?? (ketThucSan ? c.em_finished ?? null : null), boi: c.boi_ten ?? null,
     goiY: goiYSauThi({ khongThi: !!c.thi_that_khong_thi, ketLuan: ketLuanCua(c) }),
-    coTheChon, luuTru: !!c.em_archived, daGiaHan: trangThaiSauThi({ ...c, buoc_tiep: null }, demoToday()).daGiaHan,
+    coTheChon, luuTru: !!c.em_archived, daGiaHan: sauThiHieuLuc({ ...c, buoc_tiep: null }, demoToday()).daGiaHan,
     coTheGiaHan: !chon && coTheChon,   // rà #436: giai đoạn chờ bước tiếp — chỉ người chọn được (`coTheGiaHanSauThi`)
     daXong: daXongCua(c), han: hanBuocTiep(c, demoToday()), hen: c.buoc_tiep_hen ?? null, henLop: c.buoc_tiep_hen ? g.lopMoiCode ?? c.lop_code ?? c.bc_class_code ?? null : null,
     lopNay: c.lop_id ? { id: c.lop_id, code: c.lop_code } : c.bc_class_id ? { id: c.bc_class_id, code: c.bc_class_code } : null,
@@ -178,6 +181,7 @@ export function trangThaiBuocTiep(p: Principal, cycleId: number): TrangThaiBuocT
     targetGoiY: targetGoiYSauDat(c, ketLuanCua(c)),
     hocTiepDuoc: !!c.buoc_tiep || dangHocLoTrinh(c) || hocTiepSauQuayLai(c),
     monDangKy: c.mon_dang_ky ? JSON.parse(c.mon_dang_ky) as string[] : null,   // N126 ⑫: ô Kỹ năng học của Học tiếp
+    route: c.route ?? null,
     lanSauGiu: c !== c0 ? nhomLanSau(c0, g.lichThiDat).map((n) => NHAN_NHOM_HOC_TIEP[n]) : [],
   };
 }
@@ -219,7 +223,7 @@ const chupLichThi = (cycleId: number): Record<string, unknown> => {
 /** N126 ⑫: lộ trình mới nhất của HV (Lộ trình mới vừa mở) — nơi ghi "Thi tiếp". */
 const loTrinhCuoiCua = (sid: number): number | null => (db().prepare('SELECT id FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC, id DESC LIMIT 1').get(sid) as any)?.id ?? null;
 
-const CHI_QL = 'Chỉ TVV của HV hoặc quản lý chọn được bước tiếp sau thi.';   // N203: quản lý = Head / GĐCN / QT / CX / Lead TVV (`coQuyenBuocTiep`)
+const CHI_QL = 'Chỉ TVV / CX / Lead TVV, Head, GĐCN, Quản trị hoặc người được giao chọn được bước tiếp sau thi.';   // PR-06 (B2-08): đúng vai `coQuyenBuocTiep` + `duocGiao` (TVV mọi em chi nhánh, không riêng TVV của HV)
 const LY_DO_MOI = 'Lộ trình mới sau thi';
 
 /** Ngày của hộp "Tạm dừng / Kết thúc học" trong panel Bước tiếp: trống → hôm nay; sai dạng / sau hôm nay → 400. */
@@ -804,8 +808,8 @@ export const emDongConGhiDanh = (conn: any): any[] => conn.prepare(SQL_DONG_CON_
 
 // ------------------------------------------------------------------ việc QL / TVV "Chọn bước tiếp"
 /** OV-13q: hạn chọn bước tiếp = hạn sau thi (ngày thi + 7, gia hạn) hoặc ngày có kết quả nếu muộn hơn (`trangThaiSauThi`) — việc Công việc, góc Cần làm của TVV,
- * panel Bước tiếp, hồ sơ cùng hàm. Không có ngày nào (dữ liệu cũ) → hôm nay. */
-export const hanBuocTiep = (c: DongSauThi, today: string): string => trangThaiSauThi({ ...c, buoc_tiep: null }, today).han ?? today;
+ * panel Bước tiếp, hồ sơ cùng hàm. PR-06 (B2-01): hạn đặt tay ở Công việc thắng (`sauThiHieuLuc`). Không có ngày nào (dữ liệu cũ) → hôm nay. */
+export const hanBuocTiep = (c: DongSauThi & { id: number }, today: string): string => sauThiHieuLuc({ ...c, buoc_tiep: null }, today).han ?? today;
 
 /**
  * Lộ trình chờ chọn bước tiếp (chưa lọc quyền) — một nguồn cho việc QL / TVV (`viecBuocTiep`), ô "Chờ chọn bước tiếp" (OV-10c) và đếm trước deploy (`SQL_CHO_BUOC_TIEP`).
@@ -839,8 +843,8 @@ export function viecBuocTiep(p: Principal, f: { today: string; branchId: number 
     /* LPB-1 (N73 ⑤): việc đã giao rời dòng TVV / Head; hạn đặt tay thắng hạn sau thi. */
     const chu = chuKhung(p, !!f.tatCa, 'buoc_tiep', c.id, coTheGiuViecTvv(p) ? chuViecTvv(p, c.student_id, c.tvv ?? null, f.tatCa, c.branch_id ?? null) : null);
     if (!chu) continue;
-    const st = trangThaiSauThi(c, f.today);
-    const han = chu.han ?? st.han ?? f.today;
+    const st = sauThiHieuLuc(c, f.today);   // PR-06 (B2-01): cùng hàm hạn với hồ sơ / HV của tôi (hạn đặt tay = `chu.han`)
+    const han = st.han ?? f.today;
     /* SAU-THI-GON A3-13: phụ dòng việc "OVR 7.0 · Đạt Target" — không "Đã xong · …" (đọc như việc đã xong). */
     const kq = nhanDaXong({ khongThi: !!c.thi_that_khong_thi, ovr: c.outcome_score ?? null, ketLuan: ketLuanCua({ ...c, bc_ket_luan: c.ket_luan }) }, true);
     const ketQua = nhanDaXong({ khongThi: !!c.thi_that_khong_thi, ovr: c.outcome_score ?? null, ketLuan: c.ket_luan ?? c.outcome ?? null }, true);
