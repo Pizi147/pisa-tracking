@@ -2462,6 +2462,7 @@ export const TRAN_DOI_LUOT_SAU = { luu: 120, kiemThem: 1 };   // N239 (PR-29): c
 export const TRAN_QUAY_LAI = { get: 80, hen: 15, sua: 12, ngay: 180 };
 export const TRAN_CHIP_BC = 10;   // đo 9 (gồm đọc lớp, quyền, tiến độ, tuỳ chỉnh đợt) — không đổi theo số đợt
 /** N71: `/my-work` của GV lớp đã kết thúc còn việc (Báo cáo PH, bàn giao, Ghi kết quả PA GV cũ) — đo ở prN71 (myWork trong request). */
+export const TRAN_DOI_NGUOI_CHAM = { post: 38, myWork: 66 };   // N225 (PR-32): đo seed 15/12 POST 32 câu (cổng + `noDiemKemTuan` một lớp + chốt việc vừa xong + ghi + nhật ký + chuông) · /my-work người nhận có nhóm đã chuyển 60 → đo + 6. Bản chép thật (lớp 15 L, 23/11 → nay): POST 29 · /my-work 55 (main 52)
 export const TRAN_MY_WORK_GV_LOP_CU = 64;   // N167 tên ghi đè +1: `tenGhiDeMap` (nhớ theo bảng — nguội trong phép kiểm sau xoaNho; request thật 0 câu khi không ai đổi tên việc) · N154 PR2 +1: `ghiDeHieuLuc` (một câu mỗi request) → đo 63 · đo 54 (GV demo dạy ~15 lớp) · N140: +1 câu đọc Case giữ (`caseDangGiu`, nhớ theo bảng — một lần mỗi request) → đo 61 · N140 PR-A2: +1 câu dòng "Nhận Case" (chỉ khi có Case chờ nhận người xem thấy) → đo 62
 export const TRAN_GHI_LO = {
   /**

@@ -244,7 +244,8 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
       /* CV-SUA-1011: dòng theo dõi (việc của GV khác) — hàng đợi của chính GV đó, không của người xem. */
       if (it.key === KHOA_CHAM_SPEAKING) return <PanelChamSpeaking key={it.key} nguoi={it.mine ? null : it.ownerId} lop={lopCham} onLop={onLopCham} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
       /* N39 (chủ SP 05/11): việc chấm có tuần thi — kể cả Speaking chấm chéo — mở lưới TUẦN + LỚP, chỉ em có bài tuần đó; không mở bảng cả lớp theo đợt MT. */
-      if (it.con || it.periodId) return <PanelNhapDiemTuan key={it.key} it={it} tuMo={tuMo} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
+      /* N225: key theo môn của việc — chuyển một phần (máy chủ bỏ môn khỏi dòng, cùng key) dựng lại panel với cột / dòng phụ mới. */
+      if (it.con || it.periodId) return <PanelNhapDiemTuan key={`${it.key}:${[it, ...(it.con ?? [])].map((x) => (x.kns ?? []).join('')).join('|')}`} it={it} tuMo={tuMo} onDong={onDong} onDaLam={doi} onTiep={onTiep} onTaiLai={onTaiLai} />;
       return <PanelNhapDiem key={it.key} it={it} tuMo={tuMo} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
     case 'bao_cao_ph':
       /* Rà #2353 P1-2 (N83): khoá `bc-ph:{người}:{lớp}:{đợt}` — đợt có dấu ":" (`thang:2026-11`). */
