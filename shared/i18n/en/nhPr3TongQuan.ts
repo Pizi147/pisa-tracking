@@ -36,4 +36,5 @@ export const EN_NH_PR3_TONG_QUAN = {
   'Điểm chưa đủ': 'Scores missing',
   'đã có kết quả': 'with results',
   '✓ Không lớp nào có việc tới hạn.': '✓ No class has work due.',
+  '{n} HV — chưa chốt bước tiếp': '{n} students — next step not set',
 } satisfies Record<string, Dich>;
