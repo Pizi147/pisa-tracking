@@ -225,6 +225,7 @@ const effectiveness = await import('../cases/effectiveness.ts');
 const { ratioResult: domainRatio } = await import('../../../shared/domain/index.ts');
 const { demoToday } = await import('../demoConfig.ts');
 const { addDays } = await import('../util.ts');
+const { voiXacNhan } = await import('../platform/nguCanhRequest.ts');
 
 runSeed();
 cases.kyGhi.chan = false;   // N151: phép kiểm cũ ghi KQ ngay sau khi tạo PA — chặn kỳ chỉ kiểm ở N151 (prHoanTacXn), bật lại tại chỗ
@@ -5600,7 +5601,7 @@ check('[10.4] R/L/W và Speaking của CÙNG một đợt không bị gọi là 
 });
 
 /* PR-MTa T20 thay [10.4] cho Quản lý / Quản trị: dời được phần đã có điểm (điểm đi theo) — GV vẫn bị chặn (prMta T20). */
-check('[10.4→T20] Quản trị dời phần đã có điểm: không còn chặn "đã có điểm"; LUAT-NX-MT: vượt MT sau cũng không chặn (cuộn lại — lượt seed)', () => {
+check('[10.4→T20] Quản trị dời phần đã có điểm: không còn chặn "đã có điểm"; N239: vượt thứ tự MT qua hộp xác nhận (cuộn lại — lượt seed)', () => {
   const scored = conn
     .prepare(
       `SELECT a.id, a.class_id FROM assessment_attempts a
@@ -5611,7 +5612,7 @@ check('[10.4→T20] Quản trị dời phần đã có điểm: không còn ch�
   assert(scored, 'Seed thiếu lượt đã có điểm Listening');
   let loi: any = null;
   conn.exec('BEGIN IMMEDIATE');
-  try { skillSchedule.setSkillWeek(P.admin, scored.id, 'listening', periodOf(addDays(demoToday(), 28)), { force: true }); } catch (e) { loi = e; } finally { conn.exec('ROLLBACK'); }
+  try { voiXacNhan(() => skillSchedule.setSkillWeek(P.admin, scored.id, 'listening', periodOf(addDays(demoToday(), 28)), { force: true })); } catch (e) { loi = e; } finally { conn.exec('ROLLBACK'); }
   assert(!loi, `Quản trị: ${loi?.message}`);
 });
 
@@ -6187,7 +6188,8 @@ check('[10.6] Thẻ dời cũ bị từ chối: Fast Track huỷ PHẦN THI (gi�
   /* N130: tuần đích không trùng tuần một lượt MT khác của HV (chặn). */
   let k = cleanWeeksAhead(a, 4);
   while (k < 40 && skillSchedule.checkSkillWeekMove({ attemptId: a.id, skill: 'speaking', newWeekStart: week.periodById(periodOf(addDays(demoToday(), k * 7)))!.week_start }).blockers.length) k += 1;
-  skillSchedule.setSkillWeek(mgr, a.id, 'speaking', periodOf(addDays(demoToday(), k * 7)), { reason: 'Xếp lại cho HV thi bù', force: true });
+  /* N239: tuần trống sau MT kế thì Head bị chặn thứ tự — phép kiểm này về "xếp lại = bộ đếm 0", Quản trị vượt qua hộp xác nhận. */
+  voiXacNhan(() => skillSchedule.setSkillWeek(P.admin, a.id, 'speaking', periodOf(addDays(demoToday(), k * 7)), { reason: 'Xếp lại cho HV thi bù', force: true }));
   const after = conn.prepare(`SELECT sit_status, absence_move_count AS n FROM attempt_skills WHERE attempt_id = ? AND skill = 'speaking'`).get(a.id) as any;
   assert(after.sit_status === 'scheduled' && after.n === 0, JSON.stringify(after));
 });
@@ -7959,7 +7961,6 @@ const prgA = prgLrw[0], prgB = prgLrw[1], prgE = prgLrw[2];
  *   5 W1 và W2 cùng "-" (Writing của E) · 6 quyền và xác nhận C10 (Listening của E) · 7 từ chối C10 (Listening của B)
  */
 const prgAttempts = [prgA, prgA, prgE, prgB, prgB, prgE, prgE, prgB];
-const { voiXacNhan } = await import('../platform/nguCanhRequest.ts');
 const prgCell = (attemptId: number, skill: string, today: string = TODAY, period: number = prgWeek) => {
   const sheet = attempts.classScoreSheet(P.admin, mbClass, period, today) as any;
   return sheet.rows.find((r: any) => r.attemptId === attemptId)?.cells.find((c: any) => c.skill === skill);
@@ -10397,6 +10398,9 @@ await runPrN234Tests({ check, assert, conn, P, TODAY, classId } as any);
 /* PR-27 (rà toàn web 16/12, A1 + A8): lọc liên hệ PH ở máy chủ · ma trận quyền tự động (mọi đường có tham số × vai MB × đối tượng HD). */
 const { runPrRa27QuyenTests } = bocTep('prRa27Quyen', await import('./prRa27Quyen.tests.ts'));
 await runPrRa27QuyenTests({ check, checkAsync, assert, conn, P } as any);
+/* PR-29 (N239, chủ SP 17/12): chặn đảo thứ tự MT (Quản trị vượt) · ô Số lượng MT · máy xếp đủ số MT. */
+const { runPrN239Tests } = bocTep('prN239', await import('./prN239.tests.ts'));
+await runPrN239Tests({ check, assert, conn, P, TODAY, classId, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

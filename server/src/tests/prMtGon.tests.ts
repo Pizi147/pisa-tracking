@@ -73,21 +73,23 @@ export async function runPrMtGonTests(t: YThucTestKit) {
   });
 
   /* LUAT-NX-MT (chủ SP 22/10, `10` mục 7.3) thay PR-MTGON luật 1: giữa các MT không chặn thứ tự — dời vượt / trùng tuần MT khác lưu được. */
-  check('MTG-1b → LUAT-NX-MT · dời MT2 vượt MT3 (có / không có điểm): mọi cổng lưu được, không ket_qua_huy, MT3 giữ lịch + điểm', () => {
-    const T9 = t.addDays(tuanNay, 63);
+  check('MTG-1b → N239 · dời MT2 vượt MT3 (có / không có điểm, chốt tay): MỌI cổng chặn "MT2 phải trước MT3", MT2 + MT3 giữ lịch, không ket_qua_huy', () => {
     for (const coDiem of [true, false]) {
       for (const [ten, fn] of [
         ['luuDot', (a: any) => keHoach.luuDot(QL, { attemptId: a.m2, kyNang: bonKyNang(9) })],
         ['setSkillWeek', (a: any) => skillSch.setSkillWeek(QL, a.m2, 'speaking', tuan(9).id, {})],
         ['setPlanningWeek', (a: any) => attemptsSvc.setPlanningWeek(QL, a.m2, tuan(9).id)],
-        ['xepHangLoat', (a: any) => assert(keHoach.xepHangLoat(QL, { classId: LOP, attemptNo: 2, studentIds: [a.sid], tuan: bonTuan(9) }).daLuu === 1, 'hàng loạt')],
+        ['xepHangLoat', (a: any) => {   // lô: dòng lỗi riêng, HV khác vẫn lưu (Lưu một phần) — ném lại để so như các cổng kia
+          const r = keHoach.xepHangLoat(QL, { classId: LOP, attemptNo: 2, studentIds: [a.sid], tuan: bonTuan(9) });
+          if (r.daLuu === 0 && r.dong[0]?.hanhDong === 'loi') throw Object.assign(new Error(r.dong[0].loi), { status: 400 });
+        }],
       ] as const) {
         const a = emMoi();
         if (coDiem) diem(a.m3, 'reading');
-        const t3 = tuanCua(a.m3), kq = soKqHuy();
-        fn(a);
-        assert(tuanCua(a.m2).includes(T9), `${ten} (${coDiem}): MT2 phải sang T+9 — ${tuanCua(a.m2)}`);
-        assert(tuanCua(a.m3) === t3 && soKqHuy() === kq, `${ten} (${coDiem}): MT3 đổi / có ket_qua_huy`);
+        const t2 = tuanCua(a.m2), t3 = tuanCua(a.m3), kq = soKqHuy();
+        const e = loiCua(() => fn(a));
+        assert(/MT2 phải trước MT3/.test(String(e?.message)), `${ten} (${coDiem}): phải chặn — ${e?.status} ${e?.message}`);
+        assert(tuanCua(a.m2) === t2 && tuanCua(a.m3) === t3 && soKqHuy() === kq, `${ten} (${coDiem}): MT2 / MT3 đổi / có ket_qua_huy`);
         if (coDiem) assert(band(a.m3, 'reading') === 6, 'MT3 mất điểm');
       }
     }
@@ -153,15 +155,15 @@ export async function runPrMtGonTests(t: YThucTestKit) {
     }
     const a = emMoi();
     conn.prepare(`UPDATE attempt_skills SET sit_status = 'cancelled' WHERE attempt_id = ? AND skill IN ('speaking', 'reading')`).run(a.m1);
-    conn.prepare(`UPDATE attempt_skills SET planned_period_id = ? WHERE attempt_id = ? AND skill = 'speaking'`).run(tuan(5).id, a.m1);
+    conn.prepare(`UPDATE attempt_skills SET planned_period_id = ? WHERE attempt_id = ? AND skill = 'speaking'`).run(tuan(3).id, a.m1);   // N239: trước MT2 (T+4)
     conn.prepare('UPDATE assessment_attempts SET lich_su = 1 WHERE id = ?').run(a.m1);
     conn.prepare(`INSERT INTO skill_move_requests (attempt_id, skill, move_no, from_period_id, to_period_id, requested_on, decide_by, status, created_at)
-      VALUES (?, 'speaking', 2, ?, ?, ?, ?, 'pending', ?)`).run(a.m1, tuan(5).id, tuan(6).id, TODAY, t.addDays(TODAY, 6), TODAY);
+      VALUES (?, 'speaking', 2, ?, ?, ?, ?, 'pending', ?)`).run(a.m1, tuan(3).id, tuan(6).id, TODAY, t.addDays(TODAY, 6), TODAY);
     attemptsSvc.setSkillSkip(QL, a.m1, 'speaking', false, null);
     assert(!conn.prepare(`SELECT 1 FROM skill_move_requests WHERE attempt_id = ? AND status = 'pending'`).get(a.m1), 'đưa lại phải rút đề nghị dời đang chờ');
     attemptsSvc.setSkillSkip(QL, a.m1, 'reading', false, null);
     const s = kn(a.m1, 'speaking'), r = kn(a.m1, 'reading');
-    assert(s.sit_status === 'scheduled' && s.required === 1 && s.planned_period_id === tuan(5).id, `speaking sau MT2 giữ tuần (LUAT-NX-MT không chặn): ${JSON.stringify(s)}`);
+    assert(s.sit_status === 'scheduled' && s.required === 1 && s.planned_period_id === tuan(3).id, `speaking giữ tuần: ${JSON.stringify(s)}`);
     assert(r.sit_status === 'scheduled' && r.planned_period_id === tuan(1).id, `reading giữ tuần hợp lệ: ${JSON.stringify(r)}`);
   });
 
@@ -189,26 +191,25 @@ export async function runPrMtGonTests(t: YThucTestKit) {
     assert(e.status === 403, `GV: ${e.status}`);
   });
 
-  check('MTG-3b · xếp lại MT2 → hồi sinh đúng dòng MT2, không mang điểm; bản cất giữ (PR-OV4a); sau MT3 cũng được (LUAT-NX-MT)', () => {
+  check('MTG-3b · xếp lại MT2 → hồi sinh đúng dòng MT2, không mang điểm; bản cất giữ (PR-OV4a); tuần giữa MT1 và MT3 (N239)', () => {
     const a = emMoi();
     diem(a.m2, 'listening');
     attemptsSvc.huyLuot(QL, a.m2, { lyDo: 'HV nghỉ đợt này' });
     conn.prepare(`INSERT INTO ket_qua_huy (attempt_id, vuot_boi_attempt_id, diem_json, lich_json, so_diem, ly_do, huy_boi, huy_luc)
       VALUES (?, ?, '[]', '[]', 1, 'cũ', NULL, '2026-01-01')`).run(a.m2, a.m1);
-    const mt = keHoach.xepMoi(QL, { studentId: a.sid, attemptNo: 2, tuan: bonTuan(9) });   // LUAT-NX-MT: sau MT3 cũng được
+    const mt = keHoach.xepMoi(QL, { studentId: a.sid, attemptNo: 2, tuan: bonTuan(6) });
     assert(mt.id === a.m2 && mt.status === 'planned', JSON.stringify(mt));
     assert(band(a.m2, 'listening') === null, 'mang điểm cũ');
     const kq = conn.prepare('SELECT COUNT(*) n FROM ket_qua_huy WHERE attempt_id = ? AND khoi_phuc_luc IS NULL').get(a.m2) as any;
     assert(kq.n === 2, `bản cất (huỷ lượt + dời vượt) phải còn để Khôi phục: ${kq.n}`);   // PR-OV4a: không bỏ khi xếp lại
   });
 
-  check('MTG-3c → LUAT-NX-MT · "Mở lại lượt" vào tuần trước MT1 đã dời → giữ tuần cũ (không chặn thứ tự MT)', () => {
+  check('MTG-3c → N239 · "Mở lại lượt" mà tuần cũ trước MT1 đã dời → lượt mở lại ở "Chưa xếp lịch" (không ghi đảo thứ tự, không chặn)', () => {
     const a = emMoi();
     attemptsSvc.huyLuot(QL, a.m2, { lyDo: 'HV nghỉ đợt này' });
     keHoach.luuDot(QL, { attemptId: a.m1, kyNang: bonKyNang(5) });   // MT2 huỷ → MT1 dời qua tuần cũ của MT2 được
     attemptsSvc.reopenAttempt(QL, a.m2);
-    const T4 = t.addDays(tuanNay, 28);
-    assert(luot(a.m2).status === 'planned' && tuanCua(a.m2) === [T4, T4, T4, T4].join(','), tuanCua(a.m2));
+    assert(luot(a.m2).status === 'planned' && tuanCua(a.m2) === '-,-,-,-', tuanCua(a.m2));
   });
 
   check('MTG-3d · lượt mọi kỹ năng "cancelled": hàng loạt chọn được; "Đưa lại cả 4 kỹ năng" một lần', () => {

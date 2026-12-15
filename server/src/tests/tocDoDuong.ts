@@ -2456,7 +2456,7 @@ export const TRAN_L61 = { baoPh: 24, daThucHien: 25 };   // đo 09/12: Trao đ�
 export const TRAN_TEP_XU_LY = { doc: 1, viPham: 6 };
 
 /** N71 (rà sâu #2111 ④): chip tab Báo cáo PH (đầu hồ sơ lớp) — mọi đợt ứng viên đọc chung (ghi danh + số bản đủ), không một cặp câu mỗi đợt. Đo ở prN71. */
-export const TRAN_DOI_LUOT_SAU = { luu: 116, kiemThem: 1 };   // S5 L43 (08/12): +2 câu chuông "để biết" dời MT (một câu đọc em + Head + CVXL / BPXL, một INSERT lô) → đo 112 · GÓP Ý GV F (đo 03/12): lưu MT2 + kéo MT3 MT4 (`luuDot` doiSau, ghi theo lô `ghiDoiTheoLo`) 110 câu (trước: 515 qua `setSkillWeek` từng kỹ năng; dời một lượt đường cũ 179) → đo + 6 · xem trước +1 (một câu lịch MT của HV)
+export const TRAN_DOI_LUOT_SAU = { luu: 120, kiemThem: 1 };   // N239 (PR-29): câu đọc tuần các MT khác (`docMtTuanXong`) mỗi lần một MT đổi tuần — lưu MT2 + kéo MT3 MT4 đo 115 → 118 (+3) · S5 L43 (08/12): +2 câu chuông "để biết" dời MT (một câu đọc em + Head + CVXL / BPXL, một INSERT lô) → đo 112 · GÓP Ý GV F (đo 03/12): lưu MT2 + kéo MT3 MT4 (`luuDot` doiSau, ghi theo lô `ghiDoiTheoLo`) 110 câu (trước: 515 qua `setSkillWeek` từng kỹ năng; dời một lượt đường cũ 179) → đo + 6 · xem trước +1 (một câu lịch MT của HV)
 /** N224 rà ⑩-6: chỉ GET Quay lại học nạp danh sách lớp; lưu hẹn / sửa hẹn / quay lại ngay chỉ kiểm lớp đến. Đo trước → sau (seed):
  *  GET 74 → 74 · lưu hẹn 80 → 12 · Hoàn tác hẹn 78 → 9 · quay lại ngay sang lớp khác 236 → 168. */
 export const TRAN_QUAY_LAI = { get: 80, hen: 15, sua: 12, ngay: 180 };

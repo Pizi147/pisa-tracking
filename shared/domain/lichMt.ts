@@ -245,6 +245,33 @@ export function luotBiVuot(ds: readonly LuotLanCan[], o: { attemptNo: number; tu
   };
 }
 
+/**
+ * N239 (chủ SP 17/12, sửa N9 + LUAT-NX-MT): THỨ TỰ MT — tuần hoàn thành MT(n) > tuần hoàn thành MT(n−1) (tuần hoàn thành = muộn nhất các kỹ năng
+ * bắt buộc chưa huỷ, `planned_period`). So theo tuần hoàn thành, không so từng kỹ năng (PTA 17/12 mục 7.2). `tuan` null = chưa xếp: không có gì để so.
+ * `tuDong` (máy chủ điền): MT chưa điểm, lịch tự động — máy được lùi theo khi dời do vắng / nghỉ.
+ */
+export type MtTuanXong = { id: number; no: number; tuan: string | null; tuDong?: boolean };
+export type ViPhamThuTuMt = { truoc: MtTuanXong | null; sau: MtTuanXong[] };
+/** MT `no` đặt ở tuần hoàn thành `tuan`: MT trước có tuần ≥ (lấy MT muộn nhất) · các MT sau có tuần ≤ (theo số MT). */
+export function viPhamThuTuMt(ds: readonly MtTuanXong[], o: { no: number; tuan: string }): ViPhamThuTuMt {
+  const w = o.tuan.slice(0, 10);
+  const co = ds.filter((x): x is MtTuanXong & { tuan: string } => x.no !== o.no && !!x.tuan);
+  return {
+    truoc: co.filter((x) => x.no < o.no && x.tuan.slice(0, 10) >= w).sort((a, b) => b.tuan.localeCompare(a.tuan) || b.no - a.no)[0] ?? null,
+    sau: co.filter((x) => x.no > o.no && x.tuan.slice(0, 10) <= w).sort((a, b) => a.no - b.no),
+  };
+}
+/** Lộ trình đang LỆCH thứ tự MT (chip "Lệch thứ tự MT" ở Kế hoạch Test): có MT nào tuần hoàn thành không sau mọi MT số nhỏ hơn. */
+export function lechThuTuMt(ds: readonly Pick<MtTuanXong, 'no' | 'tuan'>[]): boolean {
+  let max = '';
+  for (const x of [...ds].filter((d) => d.tuan).sort((a, b) => a.no - b.no)) {
+    const w = x.tuan!.slice(0, 10);
+    if (w <= max) return true;
+    max = w;
+  }
+  return false;
+}
+
 /** Kết quả đã huỷ (chưa khôi phục) của một lượt (T2). `vuotBoi` = nhãn lượt đã vượt ("MT1"). */
 export type KetQuaHuy = { id: number; attemptId: number; luc: string; lyDo: string; nguoi: string | null; soDiem: number; vuotBoi: string | null };
 

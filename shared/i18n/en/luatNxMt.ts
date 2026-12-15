@@ -10,4 +10,8 @@ export const EN_LUAT_NX_MT = {
   'vắng {tuan}': 'absent {tuan}',
   '{ten} sau MT{n}': '{ten} after MT{n}',
   'S Expert {tuan} — chỉ hiện, không tính điểm': 'Expert S {tuan} — shown only, not counted',
+  /* N239 (chủ SP 17/12): chặn đảo thứ tự MT — Quản trị vượt qua hộp xác nhận. */
+  'MT{n} phải sau MT{m} ({tuan}). Dời MT{m} trước hoặc chọn tuần sau {tuan}.': 'MT{n} must come after MT{m} ({tuan}). Move MT{m} first or pick a week after {tuan}.',
+  'MT{n} phải trước MT{m} ({tuan}). Dời MT{m} trước hoặc chọn tuần trước {tuan}.': 'MT{n} must come before MT{m} ({tuan}). Move MT{m} first or pick a week before {tuan}.',
+  'MT{a} sẽ đứng trước MT{b} ({tuan}) — vẫn lưu?': 'MT{a} will come before MT{b} ({tuan}) — save anyway?',
 } satisfies Record<string, Dich>;
