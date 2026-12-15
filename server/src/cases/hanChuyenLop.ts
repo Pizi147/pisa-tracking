@@ -315,7 +315,8 @@ export function banGiaoCaseCho(caseIds?: readonly number[], luc = nowIso(), /** 
      như trước, Case không kẹt. 0 câu thêm: còn vai xét trong câu trên (`cu_con_lam`, cùng điều kiện `giuMatVai`), `headCua` chỉ khi GV cũ mất vai. */
   const khongAiThay = (r: any) => !r.cu_con_lam && headCua(r.cn_em ?? null) == null;
   for (const r of cho) {
-    if (!dangGiu(r)) { bo.push(r.hid); if (r.status !== 'done' && r.loai === 'cho_chuyen' && r.han_cu && !khoa.has(r.han_cu)) khoa.set(r.han_cu, r.case_id); continue; }
+    /* PR-08 (B3-01): người nhận chọn = chính chủ (đổi A → B rồi B → A) — không còn gì để bàn giao, bỏ dòng giữ ngay (không chờ kỳ cuối), dựng lại khoá. */
+    if (!dangGiu(r) || (r.loai === 'cho_chuyen' && r.nguoi_chon === r.owner_user_id)) { bo.push(r.hid); if (r.status !== 'done' && r.loai === 'cho_chuyen' && r.han_cu && !khoa.has(r.han_cu)) khoa.set(r.han_cu, r.case_id); continue; }
     /* chưa tới mốc / chưa xong kỳ cuối (GV cũ hoặc Head làm thay) — còn giữ (K2 Head "Bàn giao ngay" — `o.ngay` — không chờ) */
     if (!o.ngay && (!toiMoc(r) || (!xong.has(r.case_id) && !khongAiThay(r)))) continue;
     let k: string | null = r.loai === 'cho_chuyen' ? r.han_cu : null;

@@ -354,7 +354,8 @@ export function caseThieuChuLop(classId: number): number[] {
  * mà chưa có chủ hoặc chủ là một trong `nguoiCu`, và PA `planned | started` của các GV đó. Dòng đủ cột (`rowid AS __r, *`) để chụp `ghi_dao` không đọc lại;
  * `__cid` = lớp, `__cat` = hạng mục Case của PA (bỏ khi chụp — `bo`). Cùng điều kiện lớp / em đang học với các câu từng lớp.
  */
-export type ViecLop = { cases: any[]; pas: any[]; /** N140: Case GV cũ đã xong kỳ cuối với mốc `xongMoc` — tính MỘT lần cho cả lô (`kyCuoiXong`). */ xong?: ReadonlySet<number>; xongMoc?: string };
+export type ViecLop = { cases: any[]; pas: any[]; /** N140: Case GV cũ đã xong kỳ cuối với mốc `xongMoc` — tính MỘT lần cho cả lô (`kyCuoiXong`). */ xong?: ReadonlySet<number>; xongMoc?: string;
+  /** PR-08 (B3-01): Case đang giữ / chờ nhận mà NGƯỜI NHẬN (`__nhan`) là một trong `nguoiCu` — đổi tiếp ô đó thì người nhận theo người mới. */ giuNhan?: any[] };
 export function docViecLo(classIds: readonly number[], nguoiCu: readonly number[]): Map<number, ViecLop> {
   const conn = db();
   const kq = new Map<number, ViecLop>(classIds.map((id) => [id, { cases: [], pas: [] }]));
@@ -375,11 +376,18 @@ export function docViecLo(classIds: readonly number[], nguoiCu: readonly number[
     ).all(...classIds, ...nguoiCu) as any[]) {
       if (!da.has(`${r.id}|${r.__cid}`)) { da.add(`${r.id}|${r.__cid}`); kq.get(r.__cid)?.pas.push(r); }
     }
+    da.clear();
+    for (const r of conn.prepare(
+      `SELECT sc.rowid AS __r, sc.*, ${cid} AS __cid, h.nguoi_moi AS __nhan FROM sos_cases sc JOIN viec_han_lan h ON h.viec_id = sc.id AND h.loai IN ${LOAI_CHO_SQL}
+         AND h.nguoi_moi IN (${ph}) ${NOI_CASE_MO} AND ${cid} IN (${lop}) ORDER BY sc.id`,
+    ).all(...nguoiCu, ...classIds) as any[]) {
+      if (!da.has(`${r.id}|${r.__cid}`)) { da.add(`${r.id}|${r.__cid}`); const v = kq.get(r.__cid); if (v) (v.giuNhan ??= []).push(r); }
+    }
   }
   return kq;
 }
 /** Dòng đọc ở `docViecLo` → dạng `rowid AS __r, *` của bảng (bỏ cột phụ `__cid` / `__cat` / `__khong_chu`). */
-export const boCotPhu = (r: Record<string, unknown>) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== '__cid' && k !== '__cat' && k !== '__khong_chu'));
+export const boCotPhu = (r: Record<string, unknown>) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== '__cid' && k !== '__cat' && k !== '__khong_chu' && k !== '__nhan'));
 
 /**
  * Case / PA SẼ chuyển khi đổi người (KHÔNG ghi) — dùng chung cho xem trước hộp Lưu và lúc áp. Chỉ cặp có người giao + người nhận khác nhau.
@@ -420,6 +428,20 @@ export function chonViecChuyen(classId: number, ct: string | null, doi: readonly
   for (const { r, d } of ve) {
     const v = m.get(d.khoa)!;
     (v.giu ??= []).push({ caseId: r.id, u: r.u, moc, nguoiMoi: d.nguoiMoi ?? null });
+    if (xong) v.xong = xong;
+    giuCase.add(r.id);
+  }
+  /* PR-08 (rà 16/12 B3-01): Case của người KHÁC đang giữ / chờ nhận mà người nhận là GV cũ của ô (A → B rồi B → A / B → C cùng ngày) → giữ lại với người nhận mới
+     (`henChuyenCase` giữ người cũ + mốc lần đầu; người nhận = chủ thì `banGiaoCaseCho` bỏ dòng giữ). Chỉ cặp có người nhận — B → Chưa có giữ người nhận B. */
+  const dongNhan = san ? (san.giuNhan ?? []).filter((r) => cu.includes(r.__nhan)).map((r) => ({ id: r.id, chu: r.owner_user_id, u: r.__nhan, category: r.category }))
+    : conn.prepare(`SELECT sc.id, sc.owner_user_id AS chu, h.nguoi_moi AS u, sc.category FROM sos_cases sc JOIN viec_han_lan h ON h.viec_id = sc.id AND h.loai IN ${LOAI_CHO_SQL}
+        AND h.nguoi_moi IN (${ph}) ${NOI_CASE_LOP} ORDER BY sc.id`).all(...cu, classId) as any[];
+  for (const r of dongNhan) {
+    const d = !da.has(r.id) && r.chu != null && theoO(r.u, r.category);
+    if (!d) continue;
+    da.add(r.id);
+    const v = m.get(d.khoa)!;
+    (v.giu ??= []).push({ caseId: r.id, u: r.chu, moc, nguoiMoi: d.nguoiMoi ?? null });
     if (xong) v.xong = xong;
     giuCase.add(r.id);
   }
@@ -499,7 +521,7 @@ export function chuyenViecKhiDoi(o: {
     /* N140 PR-A2: Case giữ không đổi chủ lúc lưu (chờ kỳ cuối / chờ người nhận chọn — chuông "Nhận Case" riêng) nhưng là Case sẽ về người nhận → tính vào thông báo phân công. */
     const giu = (v.giu ?? []).map((g) => ({ caseId: g.caseId, nguoiCu: g.u, moc: g.moc, nguoiMoi: g.nguoiMoi }));
     if (o.gomGiu) { o.gomGiu.ds.push(...giu); if (v.xong) o.gomGiu.xong = v.xong; } else if (giu.length) giuVaTha(giu, o.actorId, o.luc, v.xong);
-    kq.set(khoa, { soCase: caseCu.length + giu.length, soPa: paCu.length });
+    kq.set(khoa, { soCase: caseCu.length + giu.filter((x) => x.nguoiCu !== x.nguoiMoi).length, soPa: paCu.length });   // PR-08: Case về lại chủ (sửa nhầm) không tính
   }
   for (let i = 0; i < ls.length; i += 100) {   // ≤ 600 tham số một câu
     const lo = ls.slice(i, i + 100);

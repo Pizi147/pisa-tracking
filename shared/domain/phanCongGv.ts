@@ -8,7 +8,6 @@ import { CHUONG_TRINH_KHONG_CHIA_MON, kyNangPhuTrach } from './normal.ts';
 import { gopChonSau409, kiemPhanCong, moRongPhanCong, oPhanCong, type LoiPhanCong, type OPhanCong, type SlotPhanCong } from './phanCong.ts';
 import { soSanhLop } from './tenLop.ts';
 import { addDaysIso } from './sos.ts';
-import { mondayOfDate } from './week.ts';
 
 /** Một ô đổi người. `khoa` = 'gvcn' | kỹ năng của lớp. `null` = ô trống (Chưa có). */
 export type DoiO = { khoa: string; nguoiCu: number | null; nguoiMoi: number | null };
@@ -80,14 +79,8 @@ export function demPhanCong(lop: readonly { ft: boolean; slots: readonly SlotPha
 /** Hạn việc bàn giao: 5 ngày tính cả ngày tạo (hàm chung). */
 export const hanBanGiaoGv = (ngayTao: string) => hanTheoNgay(ngayTao, hanTai('ban_giao_doi_gv', ngayTao).ngay);   // QTV2-HAN
 export const xemDen = (hieuLuc: string) => addDaysIso(hieuLuc, hanTai('ban_giao_doi_gv', hieuLuc).xemNgay);
-/**
- * N79 (chủ SP 28/11): đổi GV hiệu lực thứ Hai / thứ Ba → Case / PA đang mở của GV cũ CHƯA chuyển: GV cũ theo dõi + ghi kết quả cuối tới THỨ BA tuần đó
- * (trả ngày đó), sau đó chuyển GV mới. Hiệu lực giữa tuần → null (chuyển ngay lúc áp). Máy chủ (áp / chuyển sau hạn) và hộp Lưu phân công dùng chung.
- */
-export const hanGhiCuoiDoiGv = (hieuLuc: string): string | null => {
-  const thuBa = addDaysIso(mondayOfDate(hieuLuc), 1);
-  return hieuLuc <= thuBa ? thuBa : null;
-};
+/** PR-08 (B3-04): hạn việc bàn giao THẬT — tạo hôm nay; hiệu lực "Từ tuần" sau → tính từ hiệu lực (không quá hạn trước khi đổi người). Máy chủ + hộp Lưu cùng gọi. */
+export const hanViecBanGiaoGv = (hieuLuc: string, homNay: string) => hanBanGiaoGv(hieuLuc > homNay ? hieuLuc : homNay);
 /** Còn bàn giao mở: xem tới khi xong. */
 export const XEM_TOI_KHI_XONG = '9999-12-31';
 /**
@@ -119,7 +112,13 @@ export type TrangPhanCongGv = { chiNhanh: { id: number; code: string } | null; c
  * `nguoiCuViec` bị huỷ khi đổi về đúng người cũ (`veLai`), không thì đổi người nhận (cùng luật `dongBoViecBanGiao`).
  */
 export type CapXemTruoc = DoiO & { nhan: string; soCase: number; soPa: number; nguoiViet: { loai: 'gv-cu' | 'gvcn' | 'ql'; id: number | null };
-  cotMo?: { nguoiCuViec: number; veLai: boolean } | null };
+  cotMo?: { nguoiCuViec: number; veLai: boolean } | null;
+  /** N140 (PR-08 B3-02), lưu "Ngay hôm nay": Case GV cũ còn kỳ cuối → giữ tới khi xong (`soGiu`); không còn gì → người nhận chọn ngay (`soTha`). soCase = soGiu + soTha. */
+  soGiu: number; soTha: number;
+  /** Người đang giữ các Case đó (thường = GV cũ của ô; đổi tiếp trong ngày A → B → C thì vẫn là A). */
+  nguoiGiu: number[];
+  /** PR-08 (B3-06): sửa nhầm trong ngày — người mất ô vừa nhận chính ô này hôm nay → mặc định không tạo bàn giao / báo BPXL. */
+  suaNham: boolean };
 export type XemTruocLuu = { lop: { classId: number; code: string; soEm: number; cap: CapXemTruoc[] }[] };
 
 /* ================= PC-GV-C · góc Phân công GV (web) — hàm thuần, kiểm ở `prGocPhanCong.tests.ts` ================= */

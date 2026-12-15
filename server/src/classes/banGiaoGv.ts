@@ -7,7 +7,7 @@
 import { DS_JSON, db, theoLoJson, tx } from '../db.ts';
 import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import {
-  PERMISSIONS, hanBanGiaoGv, laCapBanGiao, nguoiVietBanGiao, nhanCotBg, tenMon,
+  PERMISSIONS, hanViecBanGiaoGv, laCapBanGiao, nguoiVietBanGiao, nhanCotBg, tenMon,
   type PhieuBanGiaoGvDto, type SlotPhanCong, type TuDien, soTenViet } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { boVaiBpxl, boVaiCx, can, type Principal } from '../permissions.ts';
@@ -25,7 +25,7 @@ const inHang = (n: number) => Array.from({ length: n }, () => '?').join(',');
 export type DoiBg = { id: number; khoa: string; nguoiCu: number | null; nguoiMoi: number | null; hieuLuc: string; taoBanGiao: boolean };
 
 /** Hạn việc: 5 ngày tính cả ngày tạo; hiệu lực "Từ tuần" sau → tính từ hiệu lực (PTA 30/10: không quá hạn trước khi đổi người). */
-const hanViec = (hieuLuc: string, h = demoToday()) => { return hanBanGiaoGv(hieuLuc > h ? hieuLuc : h); };
+const hanViec = (hieuLuc: string, h = demoToday()) => hanViecBanGiaoGv(hieuLuc, h);   // PR-08 (B3-04): cùng hàm hộp Lưu
 
 /** Việc hết cột đang mở → `huy` (góp ý đã viết giữ làm lịch sử). */
 function dongViecHetCot(ids: readonly number[], g: GhiDao) {

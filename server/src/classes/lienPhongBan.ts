@@ -342,17 +342,21 @@ export function phuTrachChinh(ids: readonly number[]): Map<number, { id: number;
  * Bàn giao → GVCN lớp nguồn (không GVCN → Head) · Trao đổi với PH → TVV của em còn vai ở chi nhánh em, không thì Lead TVV, rồi Head (N76b) · Nhận thông tin → người nhận của lớp đích (`boChonNhanTin`).
  * Hạn Trao đổi với PH / Nhận thông tin: Chủ nhật từ hôm nay (`hanChuNhat`); hạn Bàn giao do web tính bằng `hanBanGiaoLenh` (đã có `tuanFinal`, `boiCanh` trong cùng GET).
  */
-export function seGiaoChuyenLop(sid: number, lopNguonId: number, lopDich: { id: number; branch_id: number | null }): { banGiao: string | null; baoPh: { ten: string | null; vai: 'TVV' | 'Lead TVV' | 'Head' }; nhanTin: string | null; han: string } {
+export function seGiaoChuyenLop(sid: number, lopNguonId: number, lopDich: { id: number; branch_id: number | null }): { banGiao: string | null; banGiaoXong: boolean; baoPh: { ten: string | null; vai: 'TVV' | 'Lead TVV' | 'Head' }; nhanTin: string | null; han: string } {
+  /* PR-08 (rà 16/12 B3-11): mở lại lệnh đang chờ CÙNG lớp đích → việc đã sinh là nguồn: BPXL = người đang giữ việc Nhận thông tin (có thể đã giao lại), Bàn giao đã xác nhận nói rõ. */
+  const lenh = db().prepare(`SELECT l.xac_nhan_luc AS xn, (SELECT COALESCE(v.phu_trach_id, v.nguoi_luat) FROM viec_nhan_tin_dong d JOIN viec_nhan_tin v ON v.id = d.viec_id
+      WHERE d.lenh_id = l.id AND v.trang_thai != 'bo' LIMIT 1) AS giu FROM lenh_chuyen_lop l WHERE l.student_id = ? AND l.trang_thai = 'cho' AND l.lop_dich_id = ?`).get(sid, lopDich.id) as { xn: string | null; giu: number | null } | undefined;
   const s = db().prepare(`SELECT s.consultant_user_id AS tvv, c.branch_id AS cn FROM students s JOIN classes c ON c.id = ?2 WHERE s.id = ?1`).get(sid, lopNguonId) as { tvv: number | null; cn: number | null } | undefined;
   const tvv = s?.tvv && tvvConVai(s.tvv, s.cn) ? s.tvv : null;
   /* N200 ④ (N76b): em chưa có TVV → Lead TVV chi nhánh → Head, như lúc sinh việc (`chotLeadBaoPh`).
      ponytail: chi nhánh nhiều Lead TVV → xem trước ghi Lead gán sớm nhất (`leadTvvCua`); lúc sinh chia người ít việc nhất — đổi khi cần đúng từng người. */
   const lead = tvv ? null : leadTvvCua(s?.cn);
   const head = headCua(s?.cn);
-  const bpxl = boChonNhanTin(cvxlCacLop([lopDich.id]))(lopDich.id, lopDich.branch_id);
+  const bpxl = lenh?.giu ?? boChonNhanTin(cvxlCacLop([lopDich.id]))(lopDich.id, lopDich.branch_id);
   const ten = new Map((db().prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`).all(J([tvv, lead, head, bpxl].filter((x): x is number => x != null))) as { id: number; full_name: string }[]).map((u) => [u.id, u.full_name]));
   return {
     banGiao: phuTrachChinh([lopNguonId]).get(lopNguonId)?.ten ?? null,
+    banGiaoXong: !!lenh?.xn,
     baoPh: { ten: ten.get(tvv ?? lead ?? head ?? 0) ?? null, vai: tvv ? 'TVV' : lead ? 'Lead TVV' : 'Head' },
 
     nhanTin: bpxl != null ? ten.get(bpxl) ?? null : null,

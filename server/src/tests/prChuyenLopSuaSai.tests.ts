@@ -62,6 +62,21 @@ export async function runPrChuyenLopSuaSaiTests(t: any) {
     assert(k2.ok.length === 1 && !id(b), `hàng loạt không lý do: ${JSON.stringify(k2)}`);
   }));
 
+  check('B3-11 · PR-08: mở lại lệnh chuyển lớp có sẵn — "việc tự giao" ghi BPXL đang giữ việc thật (giao lại), Bàn giao đã xác nhận nói rõ', () => thu(() => {
+    const ft = lop('MB FT 101'), den = lop('MB FT 102');
+    const a = one(`SELECT student_id id FROM enrollments WHERE class_id = ? AND status = 'active' ORDER BY student_id LIMIT 1`, ft).id as number;
+    const tuan = llt.xemChuyenLop(P.mbManager, a).tuanChon[1];
+    lenh.raLenh(P.mbManager, { lopNguonId: ft, boiCanh: 'giua-khoa', tuanChung: tuan, dongs: [lenh.dongTuBody({ studentId: a, huong: 'chuyen_lop', toClassId: den, lyDo: 'Thử' })] });
+    const l = one(`SELECT id FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`, a);
+    const v = one(`SELECT v.id, COALESCE(v.phu_trach_id, v.nguoi_luat) giu FROM viec_nhan_tin_dong d JOIN viec_nhan_tin v ON v.id = d.viec_id WHERE d.lenh_id = ?`, l.id);
+    assert(v, 'lệnh có việc Nhận thông tin');
+    const khac = one(`SELECT id, full_name FROM users WHERE id != ? AND status = 'active' ORDER BY id LIMIT 1`, v.giu);
+    conn.prepare('UPDATE viec_nhan_tin SET phu_trach_id = ? WHERE id = ?').run(khac.id, v.id);   // Head giao lại cho người khác
+    conn.prepare('UPDATE lenh_chuyen_lop SET xac_nhan_luc = ?, xac_nhan_boi = ? WHERE id = ?').run(new Date().toISOString(), P.mbManager.userId, l.id);
+    const g = llt.xemChuyenLop(P.mbManager, a, den).seGiao;
+    assert(g.nhanTin === khac.full_name && g.banGiaoXong === true, JSON.stringify(g));
+    assert(llt.xemChuyenLop(P.mbManager, a, lop('MB FT RF 12')).seGiao.banGiaoXong === false, 'lớp đích khác lệnh → tính như lệnh mới');
+  }));
   for (const [ten, tu, den] of [['FT → FT', 'MB FT 101', 'MB FT 102'], ['FT → RF', 'MB FT 101', 'MB FT RF 12'], ['thường → thường', 'MB BE 03', 'MB BE 04'],
     ['thường → FT', 'MB BE 03', 'MB FT 101'], ['FT → thường', 'MB FT 102', 'MB BE 04']] as const) {
     check(`CLSS-2 · "Ngay hôm nay" ${ten} → Hoàn tác: HV về y như trước (so mọi bảng trừ nhật ký / chuông), chuông của HV gỡ; lần hai 409`, () => thu(() => {

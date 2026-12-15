@@ -18,7 +18,7 @@ import { HttpError, badRequest, canXacNhan, conflict, forbidden, loi, notFound, 
 import { moLaiLop } from './xoaKetThucLop.ts';
 import { allProgrammes, programmeByCode, programmeOfClass } from '../normal/regular.ts';
 import { classProgressMany } from './schedule.ts';
-import { boCotPhu, caseThieuChuLop, chonViecChuyen, chuyenViecKhiDoi, docViecLo, giuVaTha, type GomGiu, type ViecLop } from '../cases/owner.ts';
+import { boCotPhu, caseThieuChuLop, chonViecChuyen, chuyenViecKhiDoi, docViecLo, giuVaTha, type GomGiu, type ViecChuyen, type ViecLop } from '../cases/owner.ts';
 import { LOAI_CHO_SQL, kyCuoiXong } from '../cases/hanChuyenLop.ts';
 import { theoGvcnCacLop } from '../worklist/giaoViec.ts';
 import { docSlots, ghiPhanCong, kiemTruocPhanCong, monGopConCanMany, phienBanPhanCong, teacherCandidatesBranch, type TeacherSlot } from './classes.ts';
@@ -188,6 +188,7 @@ export function luuPhanCong(p: Principal, body: { lop?: unknown; hieuLuc?: HieuL
     const sanHn = homNay ? sanLo(lop, sau.active) : null;
     let bgDoc: ReturnType<typeof docBanGiaoLo> | undefined;
     const ntLo: Parameters<typeof sinhNhanTinDoiGv>[1][number][] = []; const ntThay: number[] = [];
+    const nham = homNay ? vuaNhanHomNay(ids, hom) : null;   // PR-08 (B3-06): sửa nhầm trong ngày
     const bgLo = () => (bgDoc ??= docBanGiaoLo(ids));   // đọc lười, một lần cho cả lô
     const kq = theoDoiMoi(g, ['ban_giao_gv_mon', 'ban_giao_gv', 'doi_phan_cong', 'teacher_assignments', 'sos_case_history', 'notifications'], () => { const ra = lop.map((l) => {
       const khoa = [...new Set(l.doi.map((d) => d.khoa))].filter((k) => sau.cho.get(l.classId)!.some((c) => c.khoa === k));
@@ -199,7 +200,7 @@ export function luuPhanCong(p: Principal, body: { lop?: unknown; hieuLuc?: HieuL
           .run(luc, p.userId, l.classId, ...khoa);
       }
       const rows: (DongDoi & { taoBanGiao: number })[] = l.doi.map((d) => {
-        const taoBanGiao = d.nguoiCu !== null && d.nguoiMoi !== null && (l.vao.banGiao?.[d.khoa] ?? true) ? 1 : 0;
+        const taoBanGiao = d.nguoiCu !== null && d.nguoiMoi !== null && (l.vao.banGiao?.[d.khoa] ?? !nham?.has(`${l.classId}|${d.khoa}|${d.nguoiCu}`)) ? 1 : 0;
         const id = Number(conn.prepare(
           `INSERT INTO doi_phan_cong (lo, class_id, khoa, nguoi_cu, nguoi_moi, hieu_luc, trang_thai, tao_ban_giao, xem_den, tao_boi, tao_luc, ap_luc)
            VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
@@ -248,16 +249,36 @@ export function luuPhanCong(p: Principal, body: { lop?: unknown; hieuLuc?: HieuL
   });
 }
 
+/**
+ * PR-08 (rà 16/12 B3-06): ô người đó vừa nhận HÔM NAY (dòng đổi đã áp, hiệu lực hôm nay) — `lớp|ô|người nhận`. Lần lưu hôm nay đổi người đó đi khỏi chính ô ấy = sửa nhầm
+ * trong ngày: mặc định không tạo bàn giao / không báo BPXL lần hai (xem trước trả cờ `suaNham`, hộp bỏ tích sẵn; lưu không gửi `banGiao` cũng theo cờ). Một câu.
+ */
+function vuaNhanHomNay(ids: readonly number[], homNay: string): Set<string> {
+  return new Set((db().prepare(`SELECT class_id, khoa, nguoi_moi FROM doi_phan_cong WHERE trang_thai = 'da_ap' AND hieu_luc = ? AND nguoi_moi IS NOT NULL
+      AND class_id IN (${inHang(ids.length)})`).all(homNay, ...ids) as any[]).map((r) => `${r.class_id}|${r.khoa}|${r.nguoi_moi}`));
+}
+
 /** N140: chụp cho Hoàn tác quanh lần giữ / thả các Case `giuIds` — PA (Case đang chờ khép thì máy khép kèm PA), dòng giữ / chờ nhận cũ (thay) + dòng `viec_han_lan` mới. */
-function giuCoDao<T>(g: GhiDao, giuIds: readonly number[], fn: () => T): T {
-  g.sua('case_interventions', `case_id IN (${inHang(giuIds.length)}) AND status IN ('planned', 'started')`, ...giuIds);
-  g.xoa('viec_han_lan', `loai IN ${LOAI_CHO_SQL} AND viec_id IN (${inHang(giuIds.length)})`, ...giuIds);
-  return g.theoDoi('viec_han_lan', 'id > ?', [(db().prepare('SELECT COALESCE(MAX(id), 0) m FROM viec_han_lan').get() as any).m], fn);
+function giuCoDao<T>(g: GhiDao | undefined, giuIds: readonly number[], fn: () => T): T {
+  const conn = db();
+  if (g) {
+    g.sua('case_interventions', `case_id IN (${inHang(giuIds.length)}) AND status IN ('planned', 'started')`, ...giuIds);
+    g.xoa('viec_han_lan', `loai IN ${LOAI_CHO_SQL} AND viec_id IN (${inHang(giuIds.length)})`, ...giuIds);
+  }
+  const kq = g ? g.theoDoi('viec_han_lan', 'id > ?', [(conn.prepare('SELECT COALESCE(MAX(id), 0) m FROM viec_han_lan').get() as any).m], fn) : fn();
+  /* PR-08 (B3-01): chuông "Nhận Case" của người không còn là người nhận (đổi tiếp ô A → B → A / → C, kể cả trong một lô) gỡ. Khoảng khoá `case_nhan:{id}:` đi chỉ mục dedup. */
+  const dk = `rowid IN (SELECT n.rowid FROM json_each(?) j JOIN notifications n ON n.dedup_key > 'case_nhan:' || j.value || ':' AND n.dedup_key < 'case_nhan:' || j.value || ';'
+      WHERE n.entity_type = 'sos_case' AND NOT EXISTS (SELECT 1 FROM viec_han_lan h WHERE h.loai = 'cho_nhan' AND h.viec_id = n.entity_id AND h.nguoi_moi = n.user_id))`;
+  g?.xoa('notifications', dk, JSON.stringify(giuIds));
+  conn.prepare(`DELETE FROM notifications WHERE ${dk}`).run(JSON.stringify(giuIds));
+  return kq;
 }
 /** N140 PR-A2 (PTA: gom cả lô, trần lưu 8 lớp giữ 166): giữ + thả MỘT lần mọi Case giữ đã gom của lần lưu nhiều lớp. */
 function giuCaLo(g: GhiDao, gom: GomGiu, boi: number, luc: string): void {
   if (!gom.ds.length) return;
-  giuCoDao(g, gom.ds.map((x) => x.caseId), () => giuVaTha(gom.ds, boi, luc, gom.xong));
+  /* PR-08: một Case gom ở hai lớp của lô (HV hai ghi danh) → lớp sau thắng, như lưu lẻ lần lượt (không hai dòng chờ nhận một Case). */
+  const ds = [...new Map(gom.ds.map((x) => [x.caseId, x])).values()];
+  giuCoDao(g, ds.map((x) => x.caseId), () => giuVaTha(ds, boi, luc, gom.xong));
 }
 
 /** Chụp dòng MỚI của các bảng (rowid > rowid lớn nhất lúc bắt đầu) — một lần cho cả thao tác. */
@@ -300,7 +321,8 @@ export function apDoiLop(p: Principal, classId: number, rows: DongDoi[], ngay: s
     if (viec) {
       /* Ảnh chụp từ dòng đã đọc cả lô — cùng dòng, cùng thứ tự rowid như câu `WHERE id IN (…)`. */
       const chup = (rs: any[], ids: number[]) => { const co = new Set(ids); return rs.filter((r) => co.has(r.id)).sort((a, b) => a.__r - b.__r).map(boCotPhu); };
-      o.g.suaDong('sos_cases', chup(viec.cases, caseIds));
+      const daCo = new Set(viec.cases.map((r) => r.id));
+      o.g.suaDong('sos_cases', chup([...viec.cases, ...(viec.giuNhan ?? []).filter((r) => !daCo.has(r.id))], caseIds));
       o.g.suaDong('case_interventions', chup(viec.pas, paIds));
       o.g.suaDong('teacher_assignments', [...o.san!.active].sort((a, b) => a.__r - b.__r));
     } else {
@@ -313,7 +335,7 @@ export function apDoiLop(p: Principal, classId: number, rows: DongDoi[], ngay: s
      dòng `viec_han_lan` mới (giữ, chờ nhận). PA của Case giữ không đổi lúc lưu (đi theo khi người nhận chọn Tiếp tục). */
   const chay = () => chuyenViecKhiDoi({ classId, ct, doi: rows.map((r, i) => ({ ...doi[i], id: r.id })), conDay, actorId: p.userId, luc: nowIso(), code: c.code, chon, gvcnSau,
     ...(o.san ? { ten: o.san.lo.ten, gomGiu: o.san.lo.giu } : {}) });
-  const chuyen = o.g && giuIds.length && !o.san ? giuCoDao(o.g, giuIds, chay) : chay();
+  const chuyen = giuIds.length && !o.san ? giuCoDao(o.g, giuIds, chay) : chay();
   const tom = (ds: SlotPhanCong[]) => ds.map((x) => `${x.isCore ? 'GVCN' : x.skill}:${x.userId}`).sort();
   const kq = ghiPhanCong(p, classId, slots, ngay,
     { via: o.via ?? 'quan_ly', truoc: tom(cu), sau: tom(slots), doi: rows.map((r) => r.id), chuyen: Object.fromEntries(chuyen) }, c.code,
@@ -331,7 +353,7 @@ export function apDoiLop(p: Principal, classId: number, rows: DongDoi[], ngay: s
  */
 function boLopChungCase(m: Map<number, ViecLop>): Map<number, ViecLop> {
   const lopCua = new Map<number, Set<number>>();
-  for (const [lop, v] of m) for (const id of [...v.cases.map((r) => r.id as number), ...v.pas.map((r) => r.case_id as number)]) {
+  for (const [lop, v] of m) for (const id of [...v.cases.map((r) => r.id as number), ...v.pas.map((r) => r.case_id as number), ...(v.giuNhan ?? []).map((r) => r.id as number)]) {
     lopCua.set(id, (lopCua.get(id) ?? new Set()).add(lop));
   }
   for (const lops of lopCua.values()) if (lops.size > 1) for (const lop of lops) m.delete(lop);
@@ -349,7 +371,7 @@ function sanLo(lop: readonly LopChuan[], active: ReadonlyMap<number, any[]>): Sa
       const m = boLopChungCase(docViecLo(ids, nguoiCu));
       /* N140: một lần `kyCuoiXong` cho mọi Case có chủ của cả lô (mốc hôm nay) thay vì mỗi lớp một lượt. */
       const homNay = demoToday();
-      const xong = kyCuoiXong([...m.values()].flatMap((v) => v.cases.filter((r) => r.owner_user_id != null).map((r) => ({ caseId: r.id as number, moc: homNay }))));
+      const xong = kyCuoiXong([...m.values()].flatMap((v) => [...v.cases, ...(v.giuNhan ?? [])].filter((r) => r.owner_user_id != null).map((r) => ({ caseId: r.id as number, moc: homNay }))));
       for (const v of m.values()) { v.xong = xong; v.xongMoc = homNay; }
       return m;
     })()),
@@ -624,33 +646,47 @@ export function xemTruocLuu(p: Principal, body: { lop?: unknown }): XemTruocLuu 
     `SELECT b.class_id, m.mon, m.nguoi_moi, b.nguoi_cu FROM ban_giao_gv_mon m JOIN ban_giao_gv b ON b.id = m.ban_giao_id
       WHERE b.class_id IN (${inHang(ids.length)}) AND b.trang_thai = 'mo' AND m.trang_thai = 'mo'`,
   ).all(...ids) as any[];
+  const homNay = demoToday();
+  const nham = vuaNhanHomNay(ids, homNay);
+  const lop = vao.map((l) => {
+    const classId = Number(l.classId);
+    const c = cls.get(classId);
+    const full = can(p, PERMISSIONS.CLASS_ASSIGN, { classId });
+    if (!full) require_(p, PERMISSIONS.CLASS_ASSIGN_SUBJECT, { classId, branchId: c.branch_id }, 'Chỉ Head hoặc GVCN của lớp mới phân công giáo viên.');
+    const prog = progCua(classId);
+    const ct = prog?.code ?? null;
+    const kyNang: string[] = prog?.skills ?? [...ENTRY_SKILLS];
+    const cu = hienTai.active.get(classId)!.map(slotCua);
+    const doi = doiTheoO(ct, kyNang, cu, moRongPhanCong(ct, kyNang, docSlots(l.slots)));
+    if (!full && doi.some((d) => d.khoa === 'gvcn')) throw forbidden('GVCN chỉ đổi được GV bộ môn. Đổi GVCN thì nhờ Head chi nhánh.', { classId });
+    const sau = moRongPhanCong(ct, kyNang, apDoi(cu, doi, kyNang));
+    const conDay = (u: number) => new Set(sau.filter((s) => s.userId === u && !s.isCore && s.skill).map((s) => s.skill!));
+    return { classId, c, ct, doi, cu, chon: chonViecChuyen(classId, ct, doi, conDay) };
+  });
+  /* N140 (PR-08 B3-02): Case sẽ về người nhận (không tính Case về lại chính chủ — sửa nhầm) — kỳ cuối xét MỘT lần cho cả lô, mốc hôm nay (cùng hàm lúc lưu). */
+  const veNguoiNhan = (v: ViecChuyen | undefined) => (v?.giu ?? []).filter((x) => x.u !== x.nguoiMoi);
+  const xong = kyCuoiXong(lop.flatMap((l) => [...l.chon.values()].flatMap((v) => veNguoiNhan(v).map((x) => ({ caseId: x.caseId, moc: homNay })))));
   return {
-    lop: vao.map((l) => {
-      const classId = Number(l.classId);
-      const c = cls.get(classId);
-      const full = can(p, PERMISSIONS.CLASS_ASSIGN, { classId });
-      if (!full) require_(p, PERMISSIONS.CLASS_ASSIGN_SUBJECT, { classId, branchId: c.branch_id }, 'Chỉ Head hoặc GVCN của lớp mới phân công giáo viên.');
-      const prog = progCua(classId);
-      const ct = prog?.code ?? null;
-      const kyNang: string[] = prog?.skills ?? [...ENTRY_SKILLS];
-      const cu = hienTai.active.get(classId)!.map(slotCua);
-      const doi = doiTheoO(ct, kyNang, cu, moRongPhanCong(ct, kyNang, docSlots(l.slots)));
-      if (!full && doi.some((d) => d.khoa === 'gvcn')) throw forbidden('GVCN chỉ đổi được GV bộ môn. Đổi GVCN thì nhờ Head chi nhánh.', { classId });
-      const sau = moRongPhanCong(ct, kyNang, apDoi(cu, doi, kyNang));
-      const conDay = (u: number) => new Set(sau.filter((s) => s.userId === u && !s.isCore && s.skill).map((s) => s.skill!));
-      const chon = chonViecChuyen(classId, ct, doi, conDay);
+    lop: lop.map(({ classId, c, ct, doi, cu, chon }) => {
       const gvcn = cu.find((s) => s.isCore)?.userId ?? null;
       const cap = doi.filter(laCapBanGiao);
       const xep = duocXepCua(xepNho, c.branch_id, [...cap.map((d) => d.nguoiCu!), ...(gvcn !== null ? [gvcn] : [])]);
       return {
         classId, code: c.code, soEm: tienDo.get(classId)?.activeStudents ?? 0,
-        cap: cap.map((d) => ({
-          ...d, nhan: d.khoa === 'gvcn' ? 'GVCN' : tenMonNgan(ct, d.khoa),
-          soCase: (chon.get(d.khoa)?.caseIds.length ?? 0) + (chon.get(d.khoa)?.giu?.length ?? 0), soPa: chon.get(d.khoa)?.paIds.length ?? 0,
-          nguoiViet: nguoiVietBanGiao({ cuNghi: xep.get(d.nguoiCu!) === 'nghi', nguoiCu: d.nguoiCu!, gvcn, gvcnNghi: gvcn !== null && xep.get(gvcn) === 'nghi' }),
-          cotMo: ((c) => (c ? { nguoiCuViec: c.nguoi_cu as number, veLai: c.nguoi_cu === d.nguoiMoi } : null))(
-            cotMo.find((c) => c.class_id === classId && c.mon === d.khoa && c.nguoi_moi === d.nguoiCu)),
-        })),
+        cap: cap.map((d) => {
+          const v = chon.get(d.khoa);
+          const giu = veNguoiNhan(v);
+          const soTha = giu.filter((x) => xong.has(x.caseId)).length;   // N140: mọi Case đi đường giữ (caseIds luôn rỗng)
+          const soGiu = giu.length - soTha;
+          return {
+            ...d, nhan: d.khoa === 'gvcn' ? 'GVCN' : tenMonNgan(ct, d.khoa),
+            soCase: soGiu + soTha, soGiu, soTha, nguoiGiu: [...new Set(giu.map((x) => x.u))], soPa: v?.paIds.length ?? 0,
+            nguoiViet: nguoiVietBanGiao({ cuNghi: xep.get(d.nguoiCu!) === 'nghi', nguoiCu: d.nguoiCu!, gvcn, gvcnNghi: gvcn !== null && xep.get(gvcn) === 'nghi' }),
+            cotMo: ((c) => (c ? { nguoiCuViec: c.nguoi_cu as number, veLai: c.nguoi_cu === d.nguoiMoi } : null))(
+              cotMo.find((c) => c.class_id === classId && c.mon === d.khoa && c.nguoi_moi === d.nguoiCu)),
+            suaNham: nham.has(`${classId}|${d.khoa}|${d.nguoiCu}`),
+          };
+        }),
       };
     }),
   };

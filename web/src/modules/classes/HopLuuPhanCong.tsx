@@ -8,7 +8,7 @@ import { useGiuFocus } from '../../ui/giuFocus.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { addDaysStr } from '../../lib/format.ts';
 import {
-  hanBanGiaoGv, hanChuNhat, hanGhiCuoiDoiGv, mondayOfDate, ngay, tuanLich, xemDen,
+  hanChuNhat, hanViecBanGiaoGv, mondayOfDate, ngay, tuanLich, xemDen,
   type DoiChoPc, type HieuLucVao, type KetQuaLuuPc, type SlotPhanCong, type XemTruocLuu,
 } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -110,7 +110,7 @@ const hieuLucGui = async (loai: 'hom-nay' | 'tuan', tuan: string): Promise<HieuL
 
 /**
  * HỘP LƯU PHÂN CÔNG (PC-GV-C, mockup v9 khu 5; PR-D dùng ở hồ sơ lớp): mở khi có ít nhất một cặp A → B. Gọi `xem-truoc` MỘT lần; hiệu lực
- * (Ngay hôm nay / Từ tuần, nhớ trong phiên) · mỗi cặp một ô tích "Tạo việc bàn giao" (mặc định có) + dòng "Luôn chuyển sang B: n Case · n PA." NGOÀI
+ * (Ngay hôm nay / Từ tuần, nhớ trong phiên) · mỗi cặp một ô tích "Tạo việc bàn giao" (mặc định có) + dòng Case giữ / nhận ngay (N140) · PA chuyển luôn NGOÀI
  * vùng bấm (việc đang mở luôn chuyển) · tải bàn giao · quyền xem của GV cũ · nút chính nói kết quả. Lỗi lưu (409 / 400 có `classId`) trả về nơi gọi
  * (`onLoi`) — nơi gọi giữ mọi dòng nháp.
  */
@@ -139,7 +139,12 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
   useEffect(() => {
     let huy = false;
     api.post<XemTruocLuu>('/phan-cong/xem-truoc', { lop: lop.map((l) => ({ classId: l.classId, slots: l.slots })) })
-      .then((r) => { if (!huy) setXt(r); })
+      .then((r) => {
+        if (huy) return;
+        setXt(r);
+        /* PR-08 (B3-06): sửa nhầm trong ngày (người mất ô vừa nhận chính ô này hôm nay) → bỏ tích sẵn "Tạo việc bàn giao" — tích lại được. */
+        setBoTao(new Set(r.lop.flatMap((l) => l.cap.filter((c) => c.suaNham).map((c) => `${l.classId}|${c.khoa}`))));
+      })
       .catch((e: any) => { if (!huy) setLoiXt(e?.message ?? t('Không đọc được')); });
     return () => { huy = true; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -166,7 +171,7 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
   const tenCu = motCap ? ten(nguoiCu[0]) : t('GV cũ');
   const tenMoi = motCap ? ten(nguoiMoi[0]) : t('GV mới');
   const ngayHl = loai === 'hom-nay' ? hn : tuan;
-  const hanCuoi = ngayHl ? hanGhiCuoiDoiGv(ngayHl) : null;
+  const hanBg = ngayHl ? hanViecBanGiaoGv(ngayHl, hn) : hn;   // PR-08 (B3-04): cùng hàm hạn việc thật của máy chủ
   const soO = lop.reduce((n, l) => n + (xt?.lop.find((x) => x.classId === l.classId)?.cap.length ?? 0), 0);
   const soHv = (xt?.lop ?? []).reduce((n, l) => n + l.soEm, 0);
 
@@ -195,7 +200,9 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
   const tieuDe = nhieu ? t('Lưu phân công · {n} lớp', { n: lop.length }) : t('Lưu phân công · {lop}', { lop: lop[0]?.code ?? '' });
   const capHtml = (c: (typeof cap)[number]) => {
     const k = khoa(c.classId, c.khoa);
-    const chuyen = [c.soCase ? t('{n} Case', { n: c.soCase }) : '', c.soPa ? t('{n} PA', { n: c.soPa }) : ''].filter(Boolean).join(' · ');
+    /* N140 (PR-08 B3-02): Case của GV cũ giữ tới hết kỳ cuối rồi mới sang; không còn gì (lưu hôm nay) → người nhận chọn Tiếp tục / Dừng hẳn ngay. PA của Case khác chuyển luôn. */
+    const soGiu = loai === 'hom-nay' ? c.soGiu : c.soCase;
+    const soTha = loai === 'hom-nay' ? c.soTha : 0;
     return (
       <div key={k} className="pc-cap">
         <span className="ky">{c.nhan}</span>
@@ -214,11 +221,10 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
         {/* LPB-2b (mockup v28 L1c / L1d): một tích = hai việc (Bàn giao cho GV cũ + Nhận thông tin cho BPXL), mỗi việc một dòng hạn; bỏ tích nói rõ không việc nào. */}
         {!c.cotMo && (boTao.has(k)
           ? <span className="ct">{t('Không tạo việc nào cho cặp này')}</span>
-          : <span className="ct">{t('Bàn giao · hạn {ngay}', { ngay: ngay(hanBanGiaoGv(hn), hn) })}<br />{t('BPXL nhận thông tin · hạn {ngay}', { ngay: ngay(hanChuNhat(hn), hn) })}</span>)}
-        {/* N79: hiệu lực thứ Hai / thứ Ba → GV cũ ghi kết quả cuối tới thứ Ba rồi mới chuyển (cùng hàm máy chủ). */}
-        {chuyen && (hanCuoi
-          ? <span className="ct">{t('{cu} ghi kết quả cuối tới {ngay}, rồi chuyển sang {gv}: {ds}.', { cu: ten(c.nguoiCu), ngay: ngay(hanCuoi, hn), gv: ten(c.nguoiMoi), ds: chuyen })}</span>
-          : <span className="ct">{t('Luôn chuyển sang {gv}: {ds}.', { gv: ten(c.nguoiMoi), ds: chuyen })}</span>)}
+          : <span className="ct">{t('Bàn giao · hạn {ngay}', { ngay: ngay(hanBg, hn) })}<br />{t('BPXL nhận thông tin · hạn {ngay}', { ngay: ngay(hanChuNhat(hn), hn) })}</span>)}
+        {soGiu > 0 && <span className="ct">{t('{cu} giữ tới hết kỳ cuối, rồi chuyển sang {gv}: {n} Case.', { cu: c.nguoiGiu.map(ten).join(', '), gv: ten(c.nguoiMoi), n: soGiu })}</span>}
+        {soTha > 0 && <span className="ct">{t('{gv} nhận ngay, chọn Tiếp tục / Dừng hẳn: {n} Case.', { gv: ten(c.nguoiMoi), n: soTha })}</span>}
+        {c.soPa > 0 && <span className="ct">{t('Luôn chuyển sang {gv}: {ds}.', { gv: ten(c.nguoiMoi), ds: t('{n} PA', { n: c.soPa }) })}</span>}
         {c.nguoiViet.loai !== 'gv-cu' && (
           <span className="ct">{c.nguoiViet.loai === 'gvcn'
             ? t('{gv} đã nghỉ → việc bàn giao do GVCN {x} viết.', { gv: ten(c.nguoiCu), x: ten(c.nguoiViet.id) })
@@ -245,8 +251,8 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
               <ChonHieuLuc loai={loai} tuan={tuan} homNay={hn} onLoai={setLoai} onTuan={setTuan} />
               <div className="chu-hl">
                 {nhieu ? t('Lớp cần mốc khác: bấm Lưu ở cuối dòng lớp đó.')
-                  : loai === 'hom-nay' ? t('{b} dạy và nhận Case / PA / việc từ hôm nay.', { b: tenMoi })
-                    : t('Tới hết {truoc} {a} dạy như cũ. Từ {tuan} ({ngay}) {b} dạy, nhận Case / PA / việc.', { truoc: tuanLich(addDaysStr(tuan, -7), hn), a: tenCu, tuan: tuanLich(tuan, hn), ngay: ngay(tuan, hn), b: tenMoi })}
+                  : loai === 'hom-nay' ? t('{b} dạy và nhận Case mới / việc từ hôm nay.', { b: tenMoi })
+                    : t('Tới hết {truoc} {a} dạy như cũ. Từ {tuan} ({ngay}) {b} dạy, nhận Case mới / việc.', { truoc: tuanLich(addDaysStr(tuan, -7), hn), a: tenCu, tuan: tuanLich(tuan, hn), ngay: ngay(tuan, hn), b: tenMoi })}
               </div>
             </div>
             <div>
@@ -269,7 +275,7 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
                   ? <><b>{t('1 việc')}</b> {t('cho {gv}', { gv: [...viec.values()][0].nguoi })} · {[...viec.values()][0].cot.join(', ')} × {t('{n} HV', { n: [...viec.values()][0].soEm })} = <b>{t('{n} góp ý', { n: soGopY })}</b></>
                   : <b>{t('{n} việc · {k} góp ý', { n: soViec, k: soGopY })}</b>}</span>
                 {/* LPB-2b: hạn là MỘT khối — cả khối xuống dòng cùng nhau, không rơi lẻ một viên. */}
-                <span className="pc-han">{t('hạn {ngay}', { ngay: ngay(hanBanGiaoGv(hn), hn) })}</span>
+                <span className="pc-han">{t('hạn {ngay}', { ngay: ngay(hanBg, hn) })}</span>
               </div>
             )}
             {cap.length > 0 && (
