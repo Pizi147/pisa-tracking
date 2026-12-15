@@ -153,8 +153,8 @@ export async function runPrNvTests(t: YThucTestKit) {
   const REPO_NV = pathNv.resolve(pathNv.dirname(fuNv(import.meta.url)), '../../../..');
   const docNguon = (f: string) => fsNv.readFileSync(pathNv.join(REPO_NV, f), 'utf8');
 
-  check('NV-5 (rà) · link trỏ một thẻ / lớp / việc (the, lop, classId, mo-viec, open) KHÔNG áp chi nhánh mặc định', () => {
-    for (const q of ['the=21', 'lop=3', 'classId=3', 'mo-viec=9', 'open=4', 'xem=de-biet&the=5']) {
+  check('NV-5 (rà) · link trỏ một thẻ / lớp / việc (the, lop, classId, mo-viec, open, viec) KHÔNG áp chi nhánh mặc định', () => {
+    for (const q of ['the=21', 'lop=3', 'classId=3', 'mo-viec=9', 'open=4', 'viec=mgmt:15', 'xem=de-biet&the=5']) {
       assert(d.coDichLienKet(new URLSearchParams(q)) === true, q);
     }
     for (const q of ['', 'cn=2', 'xem=de-biet', 'periodId=4']) assert(d.coDichLienKet(new URLSearchParams(q)) === false, q);

@@ -267,7 +267,7 @@ export async function runPrChuongV2Tests(t: any) {
     assert(/if \(!lamTaiCho\(it\)\) \{ navigate\(duongDoiTrang\(it\)\); return; \}/.test(cv), 'Công việc: cùng luật duongDoiTrang');
     /* Link `?viec=` (tin, Khẩn, F5) tới việc tìm thấy mà không làm tại chỗ → đổi trang, không tra Đã xong, không báo "đã xong". */
     assert(/const doiTrang = hTrang && !hTrang\.startsWith\('\/cong-viec\?viec='\)/.test(cv) && /if \(doiTrang\) navigate\(doiTrang, \{ replace: true \}\)/.test(cv), 'Công việc: ?viec= việc không tại chỗ chưa đổi trang');
-    assert(/const traXong = !!viec && !chon && !doiTrang/.test(cv) && /const viecMat = !!viec && !chon && !doiTrang/.test(cv), 'Công việc: việc đổi trang vẫn tra Đã xong / báo mất');
+    assert(/const canTra = !!viec && !chon && !doiTrang/.test(cv) && /const viecMat = !!viec && !chon && !doiTrang/.test(cv), 'Công việc: việc đổi trang vẫn tra Đã xong / báo mất');
     assert(!ltc.includes(`case 'bc_ph_qua_han'`), 'bc_ph_qua_han thành làm tại chỗ — cập nhật phép kiểm');
     /* Dữ liệu thật: mọi dòng loại này có trang để mở (không rỗng, không trỏ lại Công việc theo khoá). */
     const ds: any[] = [];
