@@ -148,7 +148,7 @@ function tungEm(c: Lo, fn: (sid: number, em: EmYThuc, hv: HvLo) => Omit<KqEm, 's
       return { studentId: sid, ten, ok: true, ...fn(sid, em, hv) };
     } catch (e: any) {
       if (e instanceof HttpError) return { studentId: sid, ten, ok: false, loi: { chu: e.message, khoa: e.khoa, bien: e.bien }, ma: e.status };
-      console.error('[y-thuc lô]', sid, e);
+      console.error('[y-thuc nhóm]', sid, e);
       return { studentId: sid, ten, ok: false, loi: kem('Lỗi máy chủ — chưa lưu HV này, thử lại.') };
     }
   });

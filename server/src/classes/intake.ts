@@ -231,7 +231,7 @@ export function previewIntake(
     : null;
   if (!cls) {
     return {
-      rows: [], issues: [{ row: 0, field: 'classId', message: 'Chưa chọn lớp cho lô này.', muc: 'loi' }],
+      rows: [], issues: [{ row: 0, field: 'classId', message: 'Chưa chọn lớp để thêm học viên.', muc: 'loi' }],
       canPlanWeeks: false, programme: null, ratio: false, classCode: null,
     };
   }
@@ -420,7 +420,7 @@ export function previewIntake(
     }
 
     if (r.classCode && r.classCode.trim() && r.classCode.trim().toLowerCase() !== cls.code.toLowerCase()) {
-      luuY('classCode', `Bỏ qua — cả lô vào ${cls.code} (lớp chọn ở đầu panel)`);
+      luuY('classCode', `Bỏ qua — mọi học viên vào ${cls.code} (lớp chọn ở đầu panel)`);
     }
 
     /*
@@ -515,12 +515,12 @@ export type IntakeResult = {
  */
 export function hoanTacNhap(p: Principal, nhapVao: unknown, homNayIso = nowIso()): { ok: number[]; thungRac: number[]; failed: { studentId: number; message: string }[] } {
   const nhap = Number(nhapVao);
-  if (!Number.isInteger(nhap) || nhap <= 0) throw badRequest('Thiếu lô cần hoàn tác.');
+  if (!Number.isInteger(nhap) || nhap <= 0) throw badRequest('Thiếu lần thêm cần hoàn tác.');
   const conn = db();
   const a = conn.prepare(`SELECT entity_id, actor_user_id, after_json, created_at FROM audit_logs WHERE id = ? AND action = 'student.bulk_add'`).get(nhap) as any;
-  if (!a) throw loiHttp(404, 'Không còn lô thêm học viên này.');
+  if (!a) throw loiHttp(404, 'Không còn lần thêm học viên này.');
   /* PTA rà #2026: chỉ CHÍNH người thêm lô, hoặc người xoá được học viên của lớp (`cycle.edit`) — không phải ai thêm được HV ở lớp cũng bỏ được lô người khác. */
-  if (a.actor_user_id !== p.userId) require_(p, PERMISSIONS.CYCLE_EDIT, { classId: a.entity_id }, 'Chỉ người thêm lô này hoặc Head của lớp hoàn tác được.');
+  if (a.actor_user_id !== p.userId) require_(p, PERMISSIONS.CYCLE_EDIT, { classId: a.entity_id }, 'Chỉ người đã thêm hoặc Head của lớp hoàn tác được.');
   /* E-9: người thêm cũng phải CÒN quyền thêm HV ở lớp (bị gỡ vai / đổi lớp trong 15 phút thì không bỏ được nữa). */
   else require_(p, PERMISSIONS.STUDENT_ADD, { classId: a.entity_id }, 'Bạn không còn quyền thêm học viên ở lớp này — nhờ Head của lớp hoàn tác.');
   if (Date.parse(homNayIso) - Date.parse(a.created_at) > HOAN_TAC_PHUT * 60_000) throw loiHttp(409, 'Đã quá {n} phút — xoá từng HV ở danh sách học viên.', { n: HOAN_TAC_PHUT });
@@ -568,7 +568,7 @@ export function commitIntake(
    * bị bỏ qua). Kiểm trước cả khoá idempotency để người khác không đọc được kết quả đã lưu của một lô.
    */
   const classId = input.classId ?? input.defaultClassId ?? null;
-  if (!classId) throw badRequest('Chưa chọn lớp cho lô này.');
+  if (!classId) throw badRequest('Chưa chọn lớp để thêm học viên.');
   const cls = conn.prepare('SELECT * FROM classes WHERE id = ?').get(classId) as any;
   if (!cls) throw notFound('Không tìm thấy lớp');
   require_(p, PERMISSIONS.STUDENT_ADD, { classId: cls.id }, `Lớp ${cls.code} nằm ngoài phạm vi bạn được cấp quyền.`);
@@ -597,7 +597,7 @@ export function commitIntake(
     const r = key ? (conn.prepare('SELECT value FROM demo_config WHERE key = ?').get(key) as any) : null;
     if (!r) return null;
     const { vanTay: cu, ...kq } = JSON.parse(r.value);
-    if (cu && cu !== vanTay) throw conflict('Lô gửi trước đã được lưu — dữ liệu trong lưới đã khác lô đó. Kiểm lại lưới rồi bấm Thêm lần nữa.', { loTruoc: kq });
+    if (cu && cu !== vanTay) throw conflict('Lần gửi trước đã được lưu — dữ liệu trong lưới đã khác lần đó. Kiểm lại lưới rồi bấm Thêm lần nữa.', { loTruoc: kq });
     return kq as IntakeResult;
   };
   const seen = daGhi();

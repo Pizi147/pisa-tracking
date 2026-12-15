@@ -170,7 +170,7 @@ const HD_QL_DAY: HuongDan = {
       id: 'lich-su', ten: 'Xem Lịch sử', nhom: 'hv',
       loiChinh: { man: 'ho-so-hv', chu: 'Hồ sơ HV › ⋯ › Lịch sử' },
       loiTat: ['ho-so-lop'], cung: 'mở cùng chỗ.',
-      buoc: ['Hồ sơ HV: <b>⋯ › Lịch sử</b>; hồ sơ lớp: <b>⋯ › Lịch sử</b> hoặc <b>⋯ › Lịch sử góp ý tuần</b>.', 'Mỗi lần lưu một mục: ai · lúc · nguồn · lý do · trước → sau; lô / Excel bấm <b>Xem</b> mở từng HV.'],
+      buoc: ['Hồ sơ HV: <b>⋯ › Lịch sử</b>; hồ sơ lớp: <b>⋯ › Lịch sử</b> hoặc <b>⋯ › Lịch sử góp ý tuần</b>.', 'Mỗi lần lưu một mục: ai · lúc · nguồn · lý do · trước → sau; lưu nhiều HV / Excel bấm <b>Xem</b> mở từng HV.'],
       tuKhac: ['nhật ký', 'ai sửa', 'history', 'audit', 'log'],
     },
     {

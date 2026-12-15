@@ -46,5 +46,5 @@ export function migratePrN204Khung(conn: any, applied: string[]): void {
     xoa += bo.length; dung += giuVet.length;
   }
   dongBoKhungChuyenLop(lo.map((x) => x.lenh));
-  applied.push(`N204 H1: việc chính Chuyển lớp gom về một khung mỗi lần chuyển — ${lo.length} lô, xoá ${xoa} việc thừa (không dấu vết), dừng ${dung} (có dấu vết).`);
+  applied.push(`N204 H1: việc chính Chuyển lớp gom về một khung mỗi lần chuyển — ${lo.length} lần chuyển, xoá ${xoa} việc thừa (không dấu vết), dừng ${dung} (có dấu vết).`);
 }
