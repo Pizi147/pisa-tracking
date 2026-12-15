@@ -250,10 +250,6 @@ export const EN_SOT_QUAN_TRI = {
   'Chưa khớp email': 'Email does not match',
   'Đã xoá tài khoản {ten}': 'Deleted account {ten}',
   'chưa có email': 'no email',
-  'Cách xoá': 'How it is deleted',
-  'Có dấu vết ({n} dòng) → khoá, ẩn; lịch sử giữ tên (đã xoá)': 'Has records ({n} rows) → locked, hidden; history keeps the name (deleted)',
-  'Chưa có dấu vết → khoá, ẩn; khôi phục ở Đã xoá': 'No records → locked, hidden; restore under Deleted',
-  'Nên sao lưu dữ liệu trước lần xoá đầu.': 'Back up the data before the first deletion.',
 
   /* CapQuyenRieng */
   '{n} đã cấp': '{n} granted',

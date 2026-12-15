@@ -882,8 +882,8 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     const pn = docNguon('web/src/modules/platform/XoaTaiKhoanPanel.tsx');
     assert(/<KhungPanel\b/.test(pn) && /btn btn-danger/.test(pn) && /disabled=\{busy \|\| !d \|\| !!d\.chan\}/.test(pn) && !/khop|Gõ lại email/.test(pn), 'thiếu khuôn / nút đỏ / còn ô gõ lại');
     assert(/toast\.hoanTac\(/.test(pn) && pn.includes('/khoi-phuc`'), 'G5-10: Hoàn tác sau xoá phải gọi Khôi phục');
-    assert(pn.includes('Nên sao lưu dữ liệu trước lần xoá đầu.') && pn.includes('Chưa có dấu vết → khoá, ẩn; khôi phục ở Đã xoá')
-      && pn.includes('→ khoá, ẩn; lịch sử giữ tên (đã xoá)'), 'thiếu câu của đặc tả');   // GON-CHU 02/12: rút câu, giữ hậu quả
+    /* PR-23 K8-14 (rà 16/12): câu thường nêu hậu quả + đường khôi phục; chữ trên màn không còn "dấu vết" / lưu ý tĩnh sao lưu. */
+    assert(pn.includes('Khoá đăng nhập, ẩn khỏi danh sách; lịch sử vẫn giữ tên. Khôi phục được ở Đã xoá.') && !/t\('[^']*(dấu vết|sao lưu)/.test(pn), 'thiếu câu hậu quả / còn chữ kỹ thuật');
     assert(!/SectionNote|fmtDate\(|<Modal\b/.test(pn), 'panel xoá tài khoản dùng thứ bị cấm');
   });
 
