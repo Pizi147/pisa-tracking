@@ -29,7 +29,8 @@ export type DongNoLop = DongNo & { luoi: LuoiNoLop[]; soDong: number; luot: Luot
 /** OV-1b (3.5) "Phần của bạn" (kỹ năng L R W S; W1 + W2 cùng người gộp "W"). */
 export type PhanCuaBan = {
   toi: { kyNang: string[]; con: number } | null;
-  khac: { kyNang: string[]; con: number; quaHanNgay: number | null } | null;
+  /** K5-11 (T18): `chamCheo` — còn lại chỉ S Mock chấm chéo, người xem là GV Speaking lớp. */
+  khac: { kyNang: string[]; con: number; quaHanNgay: number | null; chamCheo?: true } | null;
 };
 export type LopLichTest = {
   key: string; classId: number; classCode: string; mode: 'ielts_band' | 'ratio'; branchName: string;

@@ -15,7 +15,7 @@ import {
   KY_NANG_KE_HOACH, mondayOfDate, tenMon, tenMonNgan, thuTuLuuLuot, tuanLich,
   type BaiXemTruoc, type DongHangLoat, type KyNangKH, type LoiTruong, type OKyNang, soTenViet } from '@shared/domain/index.ts';
 import { useLuoiNhieuLop } from './luoiNhieuLop.ts';
-import type { HangFT, KnO, LopKH } from './kieu.ts';
+import type { HangFT, KnO, LopDaChon, LopKH } from './kieu.ts';
 import { TuanNho, resolveTuan, type Tuan } from './TuanNho.tsx';
 /* `t` trùng tên biến tuần / hẹn giờ trong tệp → đặt tên khác. */
 import { t as tChu } from '@shared/i18n/index.ts';
@@ -52,16 +52,13 @@ type Dong = { n: number; luot: HangGoiY['luot']; goiY: HangGoiY | undefined; nha
  * `/ke-hoach-test/dot`, lượt mới `/xep-moi`, theo `thuTuLuuLuot`; lượt lỗi thì dừng em đó và báo lượt đã lưu. Không đánh số lại
  * (luật 08/10: vượt thì báo). Lưu xong panel KHÔNG đóng. 375: hai màn (danh sách → chi tiết em).
  */
-export function XepTheoHocVien({ lopDs, lopMoSan, tabs, onClose, onDone }: {
-  lopDs: LopKH[]; lopMoSan: number | null; tabs: ReactNode; onClose: () => void; onDone: () => void;
+export function XepTheoHocVien({ lopDs, chon: lopDaChon, tabs, onClose, onDone }: {
+  lopDs: LopKH[]; chon: LopDaChon; tabs: ReactNode; onClose: () => void; onDone: () => void;
 }) {
   const toast = useToast();
   const homNay = useNgayNghiepVu().homNay || null;
   const lopFT = useMemo(() => lopDs.filter((l) => l.loai === 'ft'), [lopDs]);
-  const [lopChon, setLopChon] = useState<number[]>(() => {
-    const dau = lopMoSan ?? (lopFT.length === 1 ? lopFT[0].id : undefined);
-    return dau ? [dau] : [];
-  });
+  const [lopChon, setLopChon] = lopDaChon;
   const [tim, setTim] = useState('');
   const [loc, setLoc] = useState<Loc>('tat');
   const [taiLai, setTaiLai] = useState(0);
@@ -285,7 +282,7 @@ export function XepTheoHocVien({ lopDs, lopMoSan, tabs, onClose, onDone }: {
   );
 
   return (
-    <KhungPanel tieuDe={tChu('Xếp lịch Mock Test')} rong="toan" onDong={onClose} tabs={tabs}
+    <KhungPanel tieuDe={tChu('Xếp nhiều MT')} rong="toan" onDong={onClose} tabs={tabs}
       chan={{
         huy: soThayDoi ? { nhan: tChu('Huỷ thay đổi'), onClick: huyNhap } : { nhan: tChu('Đóng'), onClick: onClose }, daSua: soThayDoi > 0,
         phu: soLoiKiem ? <span className="text-xs text-bad">{tChu('{n} HV còn lỗi', { n: soLoiKiem })}</span> : undefined,

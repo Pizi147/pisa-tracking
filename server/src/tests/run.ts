@@ -10357,6 +10357,9 @@ await runPrRa05Tests({ check, assert, conn, P } as any);
 /* PR-20a (rà toàn web 16/12): Công việc — số tab = mục = đầu trang (bỏ chấm chéo), badge trừ tại chỗ, Bàn giao giữ môn / em / lớp đích, một dấu " · ". */
 const { runPrRa20aTests } = bocTep('prRa20a', await import('./prRa20a.tests.ts'));
 await runPrRa20aTests({ check, assert, conn, P } as any);
+/* PR-19 (rà toàn web 16/12): Test & điểm — tổng câu L/R cố định, dấu nháp, khoá ô S, phạm vi dải. */
+const { runPrRaPr19Tests } = bocTep('prRaPr19', await import('./prRaPr19.tests.ts'));
+await runPrRaPr19Tests({ check, assert, conn, P, classId } as any);
 /* N222-K (chủ SP 14/12, docs/pta/cau-hoi-logic.md): bất biến trên mọi loại việc × mọi người — D1 · B2/B3 · C3/H1 · A4 · E4 · link tin. */
 const { runPrN222BatBienTests } = bocTep('prN222BatBien', await import('./prN222BatBien.tests.ts'));
 await runPrN222BatBienTests({ check, checkAsync, assert, conn, P, TODAY } as any);
