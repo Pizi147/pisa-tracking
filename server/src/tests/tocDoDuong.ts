@@ -70,6 +70,11 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Tổng quan V5 v23', vai: ['CX'], url: '/tong-quan/v5?ct=ft&gon=1' },
   { trang: 'Tổng quan V5 · Công việc Tất cả', vai: ['ADMIN'], url: '/my-work?nguoi=tat-ca&branchId={cn}' },
   { trang: 'Tổng quan V5 · HV cần chú ý', vai: ['CX'], url: '/tong-quan/chi-nhanh/sos23?ids={sos23}' },
+  /* PR-15 (K1-01 · K1-21): ô HV SOS cần chú ý / CX "HV cần chú ý" = SOS 2 + 3 của Tình hình — panel lọc `tong=1&ct=` (tập `hv-sos-hien-tai`), không id trên URL. */
+  { trang: 'Tổng quan V5 · panel SOS 2–3 tổng', vai: ['QL', 'QT', 'CX'], url: '/tong-quan/chi-nhanh/sos23?branchId={cn}&ct=ft&tong=1' },
+  { trang: 'Tổng quan V5 · panel SOS 2–3 tổng', vai: ['QT', 'CX'], url: '/tong-quan/chi-nhanh/sos23?ct=thuong&tong=1' },
+  /* PR-15 K1-20: CX ô Chưa chốt bước tiếp mở panel tại chỗ (cùng chip `cho-buoc-tiep`). */
+  { trang: 'Tổng quan CX · panel Chưa chốt bước tiếp', vai: ['CX', 'QT'], url: '/tong-quan/hoc-vien?o=cho-buoc-tiep&branchId={cn}' },
   { trang: 'Tổng quan V5', vai: ['TVV'], url: '/tong-quan/tvv/o?o=bao-ph' },
   /* GD-8a: trang đầu TVV MỘT GET — em của TVV (HV của tôi) + chỉ số; thay `/tong-quan/tvv` + `/tong-quan/hoc-vien` khi GD-8 giao diện merge. */
   { trang: 'Trang đầu TVV', vai: ['TVV', 'QL', 'GVCN'], url: '/tong-quan/tvv/em', maChuDich: { QL: 400, GVCN: 400 } },
@@ -1323,7 +1328,11 @@ export const TRAN: Record<string, number> = {
   'QL /phan-tich/y-thuc/o?dong=tong&cot=lop': 22,   // đo 12
   'QT /phan-tich/y-thuc/o?dong=tong&cot=lop': 22,   // đo 12
   'QL /tong-quan/v5?ct=ft': 46,   // DOC-PT: đo 35 (trước 40) · NHẸ HƠN PR-3: bỏ Trễ chấm + caseGv — đo 34
-  'ADMIN /my-work?nguoi=tat-ca&branchId={cn}': 26, 'CX /tong-quan/chi-nhanh/sos23?ids={sos23}': 18,   // NHẸ HƠN PR-3: đo 16 · 8 → max(đo + 10, ⌈đo × 1,3⌉)
+  'ADMIN /my-work?nguoi=tat-ca&branchId={cn}': 26, 'CX /tong-quan/chi-nhanh/sos23?ids={sos23}': 18,
+  /* PR-15 (K1-01 · K1-21 · K1-20): panel SOS 2–3 tổng `tong=1` đo 8 câu (= đường theo id 7–8) · panel Chưa chốt bước tiếp đo 18 (= `/tong-quan/hoc-vien` CX) → max(đo + 10, ⌈đo × 1,3⌉). */
+  'QL /tong-quan/chi-nhanh/sos23?branchId={cn}&ct=ft&tong=1': 18, 'QT /tong-quan/chi-nhanh/sos23?branchId={cn}&ct=ft&tong=1': 18, 'CX /tong-quan/chi-nhanh/sos23?branchId={cn}&ct=ft&tong=1': 18,
+  'QT /tong-quan/chi-nhanh/sos23?ct=thuong&tong=1': 18, 'CX /tong-quan/chi-nhanh/sos23?ct=thuong&tong=1': 18,
+  'CX /tong-quan/hoc-vien?o=cho-buoc-tiep&branchId={cn}': 28, 'QT /tong-quan/hoc-vien?o=cho-buoc-tiep&branchId={cn}': 28,   // NHẸ HƠN PR-3: đo 16 · 8 → max(đo + 10, ⌈đo × 1,3⌉)
   'QL /tong-quan/v5?ct=ft&gon=1&kemViec=1': 94, 'QT /tong-quan/v5?ct=ft&gon=1&kemViec=1': 99, 'ADMIN /tong-quan/v5?ct=ft&gon=1&kemViec=1': 46, 'QL /tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0': 111, 'QT /tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0': 115, 'ADMIN /tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0': 48,   // TQ-QT-NHE A2: kèm "Của tôi" của badge — đo 89 · 91 · 39 (không kèm 73 · 77 · 35 + `/my-work` riêng 32 · 32 · 9) → max(đo + 10, ⌈đo × 1,3⌉)   // TOC-DO-2511c: Admin −3 câu lặp (việc giao, Báo cáo PH ×2 — `docNho`) → 51 − 3   // TOC-4: đo QL 73 → 72 (trần −1) · QT 75 → 74
   'CX /tong-quan/v5?ct=ft&gon=1': 35,   // TQ-QT-NHE: đo QL 73 · QT 77 (trước 74 · 78) → max(đo + 10, ⌈đo × 1,3⌉) · NHẸ HƠN PR-3 (PTA rà #2002): đo 74 · 78 · 35 · 25 → max(đo + 10, ⌈đo × 1,3⌉)
   'QT /tong-quan/v5?ct=ft': 47,   // TL-TQ: đo 36 (trước 49)
@@ -1535,6 +1544,11 @@ export const TRAN_DONG: Record<string, number> = {
   'CX /my-work?nguoi=tat-ca': 1541, 'CX /my-work?nguoi=tat-ca&branchId={cn}': 1203,
   /* TQ-SOS-CN: đo 477 / 477 / 476 dòng (×3: chi nhánh đo 36 em, cả hệ thống 36 em) → max(đo + 50, ⌈đo × 1,3⌉). */
   'QL /tong-quan/chi-nhanh/sos23?branchId={cn}&ids={sos23}': 621, 'QT /tong-quan/chi-nhanh/sos23?branchId={cn}&ids={sos23}': 621, 'QT /tong-quan/chi-nhanh/sos23?ids={sos23}': 619,
+  /* PR-15: panel SOS 2–3 tổng đo 1 127 (FT một chi nhánh) · 1 654 (lớp thường cả hệ thống) dòng — dựng tập `hv-sos-hien-tai` (cùng hàm ô Tình hình) thay id trên URL;
+     Chưa chốt bước tiếp đo 1 617 (cùng `chipHocVien` của ô) → ⌈đo × 1,3⌉. */
+  'QL /tong-quan/chi-nhanh/sos23?branchId={cn}&ct=ft&tong=1': 1466, 'QT /tong-quan/chi-nhanh/sos23?branchId={cn}&ct=ft&tong=1': 1466, 'CX /tong-quan/chi-nhanh/sos23?branchId={cn}&ct=ft&tong=1': 1466,
+  'QT /tong-quan/chi-nhanh/sos23?ct=thuong&tong=1': 2151, 'CX /tong-quan/chi-nhanh/sos23?ct=thuong&tong=1': 2151,
+  'CX /tong-quan/hoc-vien?o=cho-buoc-tiep&branchId={cn}': 2103, 'QT /tong-quan/hoc-vien?o=cho-buoc-tiep&branchId={cn}': 2103,
   /* MYWORK-TVV: đo 13 dòng (seed, không kèm quét nền) → max(đo + 50, ⌈đo × 1,3⌉). Bản chép 12/11, TVV 66 (109 em): 920–1 121 dòng (14–21 câu); lượt quét nền đầu ngày ~200 câu chạy một lần cho cả hệ thống, không thuộc TVV. */
   'TVV /my-work': 117,   // BAOPH-0: + việc TVV Trao đổi gia đình / kết quả Progress / Final — đo 67 → đo + 50
   /* GD-8a: em của TVV (HV của tôi) — đo 74 dòng (thay /tong-quan/hoc-vien 234 + /tong-quan/tvv 2) → max(đo + 50, ⌈đo × 1,3⌉). Bản chép 12/11, TVV 109 em: 1 641 dòng (trước 2 168). */
