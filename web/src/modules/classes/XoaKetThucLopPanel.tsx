@@ -91,12 +91,15 @@ export function KetThucLopPanel({ classId, classCode, onClose, onDone, diTiep }:
       const chu = r?.hen ? t('Đã Kết thúc học {k} HV — lớp {classCode} tự vào Lưu trữ khi {c} HV chuyển đi', { k: em.length, classCode, c: r.conCho ?? 0 })
         : t('Đã kết thúc lớp {classCode}', { classCode });
       /* RKC-4b: Hoàn tác = Mở lại lớp (nếu đã kết thúc) + Hoàn tác Kết thúc học các em (quyết định chuyển lớp huỷ cùng lúc được trả lại). */
-      if (em.length) {
+      /* PR-02 (K4-14): kết thúc lớp không còn em đang học cũng có Hoàn tác = Mở lại lớp (luật Không khoá cứng). Lớp chỉ "hẹn" mà không có em: không có gì để hoàn. */
+      if (em.length || !r?.hen) {
         toast.hoanTac(chu, async () => {
-          if (!r?.hen) await api.post(`/classes/${classId}/mo-lai`, {});
-          await hoanTacHangLoat('ket-thuc', em);
-          invalidate('/classes'); invalidate('/hoc-vien-lop'); invalidate('/students');
-          onDone();
+          try {
+            if (!r?.hen) await api.post(`/classes/${classId}/mo-lai`, {});
+            if (em.length) await hoanTacHangLoat('ket-thuc', em);
+            invalidate('/classes'); invalidate('/hoc-vien-lop'); invalidate('/students');
+            onDone();
+          } catch (e: any) { toast.push('error', e.message); }
         }, { key: `ket-thuc-lop:${classId}` });
       } else toast.push('ok', chu);
       onDone(); onClose();
