@@ -2,6 +2,7 @@
  * PHÉP KIỂM PR-05 (rà toàn web 16/12 — `02-ke-hoach-sua.md` PR-05 "Chờ duyệt: một nguồn đếm").
  *  RA05-1 demChoDuyetMotNguon: chuông (`demYeuCau cuaToi`) = danh sách (`hopChoDuyet cuaToi`) = chip — Head hai chi nhánh, QT kiêm Head một chi nhánh (B1-01)
  *  RA05-2 qtThuanChoDuyet: QT thuần — chuông 0 (N210), tab = số thẻ liệt kê (B1-02); web dùng MỘT phạm vi cho số và danh sách
+ *  RA05-3 cxKhongDuyetSuaKhaiBac: CX không duyệt / từ chối thẻ sửa cấp bậc (B1-03, chủ SP 17/12) — 403, thẻ vẫn chờ (Head duyệt: prN70 N70-12)
  * Mọi thẻ thử là loại GIẢ đăng ký tạm, chạy trong giao dịch cuộn lại.
  */
 export async function runPrRa05Tests(t: any) {
@@ -9,6 +10,8 @@ export async function runPrRa05Tests(t: any) {
   const yc: any = await import('../duyet/yeuCau.ts');
   const { DINH_NGHIA_LOAI } = await import('../duyet/loaiYeuCau.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const accounts: any = await import('../platform/accounts.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
   const dom: any = await import('../../../shared/domain/index.ts');
   const fs = await import('node:fs');
   const path = await import('node:path');
@@ -71,6 +74,19 @@ export async function runPrRa05Tests(t: any) {
         'Tổng quan: ô + panel Chờ duyệt cùng phạm vi chuông');
       const chi = doc('web/src/ui/chiNhanhMacDinh.ts');
       assert(/cnLamHead\(/.test(chi) && /phamViChoDuyet\(head\)/.test(chi), 'web dùng CHUNG luật `cnLamHead` / `phamViChoDuyet` với máy chủ');
+    }));
+
+    check('RA05-3 · cxKhongDuyetSuaKhaiBac: CX (cả chi nhánh của HV) duyệt / từ chối thẻ sửa cấp bậc → 403, thẻ vẫn chờ; không có hộp, không số (Head duyệt / từ chối: N70-12)', () => thu(() => {
+      const cx = loadPrincipal(accounts.createAccount(P.admin, { email: `ra05.cx${accounts.EMAIL_SUFFIX}`, password: 'matkhau-ra05-cx', fullName: 'RA05 CX MB',
+        roles: [{ role: 'cx', branches: ['MB'] }] }).userId as number);
+      const hv = (conn.prepare(`SELECT e.student_id AS id FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE c.branch_id = ? AND e.status = 'active'
+          AND (SELECT COUNT(*) FROM enrollments x WHERE x.student_id = e.student_id AND x.status = 'active') = 1 ORDER BY e.id LIMIT 1`).get(MB) as any).id as number;
+      const id = yc.taoYeuCau(conn, { loai: 'sua_khai_bac', doiTuongLoai: 'hoc_vien_khai_bac', doiTuongId: hv, hocVienId: hv, nguoiXin: P.coreTeacher.userId,
+        lyDo: 'Thử PR-05', duLieu: { bac: 1 } });
+      const ma = (fn: () => unknown) => { try { xoaNho(); fn(); return 200; } catch (e: any) { return e?.status ?? 500; } finally { xoaNho(); } };
+      eq([ma(() => yc.duyetYeuCau(cx, id)), ma(() => yc.tuChoiYeuCau(cx, id, 'Hồ sơ giấy chỉ có Report 2'))], [403, 403], 'CX MB duyệt / từ chối');
+      eq((conn.prepare('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?').get(id) as any).trang_thai, 'cho', 'thẻ vẫn chờ');
+      eq([ma(() => yc.hopChoDuyet(cx)), yc.demYeuCau(cx).cho], [403, 0], 'CX: không hộp Chờ duyệt, không số');
     }));
   } finally {
     DINH_NGHIA_LOAI.splice(DINH_NGHIA_LOAI.findIndex((x: any) => x.loai === GIA), 1);

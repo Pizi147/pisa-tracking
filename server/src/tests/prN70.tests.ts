@@ -273,7 +273,8 @@ export async function runPrN70Tests(t: YThucTestKit) {
     assert(hs(gvcn, cu).khai.cho.bac === 1 && the(moi)[0].trang_thai === 'tu_dong' && khai(cu).bac === 2 && khai(moi).bac === 2, 'thẻ cũ còn chờ đúng nội dung; thẻ mới của lô đã rút');
   }));
 
-  await checkAsync('N70-12 · Quyền: người DUYỆT thẻ sửa bậc = đúng tập người sửa thẳng (`duyetYThuc`) — CX chi nhánh của HV duyệt / từ chối được, CX chi nhánh khác 403; CX sửa thẳng áp ngay; cờ mở hộp Chờ duyệt chỉ cho người có hộp', () => thu(() => {
+  /* PR-05 (B1-03, chủ SP 17/12 — N237): CX KHÔNG duyệt thẻ sửa bậc (thay luật "người duyệt = tập người sửa thẳng") — chỉ Head / QT, như hộp Chờ duyệt. */
+  await checkAsync('N70-12 · Quyền: thẻ sửa bậc CHỈ Head duyệt / từ chối — CX (cả chi nhánh của HV) 403 (B1-03); CX sửa thẳng áp ngay; cờ mở hộp Chờ duyệt chỉ cho người có hộp', () => thu(() => {
     const taoCx = (cn: string) => loadPrincipal(accounts.createAccount(P.admin, { email: `cxn70.${cn.toLowerCase()}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-cxn70', fullName: `Thử CX N70 ${cn}`,
       roles: [{ role: 'cx', branches: [cn] }] }).userId);
     const cxMb = taoCx('MB'), cxCp = taoCx('CP');
@@ -281,9 +282,12 @@ export async function runPrN70Tests(t: YThucTestKit) {
     xu.khaiBac(gvcn, a, { bac: 2, ghiChu: 'Report 2' }); xu.khaiBac(gvcn, b, { bac: 2, ghiChu: 'Report 2' });
     const ra = xu.suaKhaiBac(gvcn, a, { bac: 1, ghiChu: 'Hạ về Report 1', bacCu: 2 });
     const rb = xu.suaKhaiBac(gvcn, b, { bac: 3, ghiChu: 'Lên WL 1', bacCu: 2 });
-    assert(loi(() => yc.duyetYeuCau(cxCp, ra.yeuCauId)).status === 403 && loi(() => yc.tuChoiYeuCau(cxCp, rb.yeuCauId, 'x')).status === 403 && khai(a).bac === 2, 'CX chi nhánh khác: 403');
-    yc.duyetYeuCau(cxMb, ra.yeuCauId);
-    yc.tuChoiYeuCau(cxMb, rb.yeuCauId, 'Hồ sơ giấy chỉ có Report 2');
+    for (const cx of [cxCp, cxMb]) {
+      assert(loi(() => yc.duyetYeuCau(cx, ra.yeuCauId)).status === 403 && loi(() => yc.tuChoiYeuCau(cx, rb.yeuCauId, 'Hồ sơ giấy chỉ có Report 2')).status === 403, 'CX: 403');
+    }
+    assert(khai(a).bac === 2 && khai(b).bac === 2 && the(a)[0].trang_thai === 'cho' && the(b)[0].trang_thai === 'cho', 'CX bị chặn: thẻ vẫn chờ, bậc giữ');
+    yc.duyetYeuCau(head, ra.yeuCauId);
+    yc.tuChoiYeuCau(head, rb.yeuCauId, 'Hồ sơ giấy chỉ có Report 2');
     assert(khai(a).bac === 1 && the(a)[0].trang_thai === 'duyet' && khai(b).bac === 2 && the(b)[0].trang_thai === 'tu_choi', JSON.stringify([the(a)[0], the(b)[0]]));
     const t2 = xu.suaKhaiBac(cxMb, b, { bac: 4, ghiChu: 'CX sửa theo hồ sơ', bacCu: 2 });
     assert(!t2.guiDuyet && khai(b).bac === 4, 'CX sửa thẳng áp ngay');

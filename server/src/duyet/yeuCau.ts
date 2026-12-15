@@ -311,9 +311,9 @@ export function trongPhamVi(p: Principal, rows: any[]): any[] {
   return rows.filter((r) => duyetDuocThe(p, r) || (r.trang_thai !== 'cho' && r.nguoi_duyet != null && r.nguoi_duyet === p.userId));
 }
 /** Duyệt được thẻ này: `request.approve` theo phạm vi thẻ; N52 — thẻ Ý thức thêm CX (`duyetYThuc`), loại khác vẫn chỉ Head.
- *  N70: thẻ sửa cấp bậc cùng luật — người duyệt = đúng tập người sửa thẳng bậc đã khai (`suaKhaiBac`). */
+ *  PR-05 (B1-03, chủ SP 17/12 — N237): thẻ sửa cấp bậc (N70) CHỈ Head / QT — CX không duyệt, cùng phạm vi hộp Chờ duyệt (`request.approve`). */
 const duyetDuocThe = (p: Principal, r: any): boolean => (laDeNghiHanVh(r) ? duyetDeNghiHanVh(p, r)
-  : r.loai === 'y_thuc' || r.loai === 'sua_khai_bac' ? duyetYThuc(p, ctxThe(r)) : can(p, P_DUYET, ctxThe(r)));
+  : r.loai === 'y_thuc' ? duyetYThuc(p, ctxThe(r)) : can(p, P_DUYET, ctxThe(r)));
 /** N226 (L-VT2): thẻ đề nghị hạn của việc tay (việc gốc / việc con — mọi `tasks`). */
 export const laDeNghiHanVh = (r: { loai: string; doi_tuong_loai?: string | null }) => r.loai === 'doi_han' && r.doi_tuong_loai === 'viec:van_hanh';
 /**
