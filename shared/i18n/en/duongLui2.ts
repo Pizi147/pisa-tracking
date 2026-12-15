@@ -15,6 +15,8 @@ export const EN_DUONG_LUI_2 = {
   'Case có {n} PA — PA đi theo Case sang kỹ năng mới. Đổi kỹ năng?': (b) => `The case has ${b.n} ${Number(b.n) === 1 ? 'plan' : 'plans'} — they move with the case to the new skill. Change the skill?`,
   'Đổi kỹ năng': 'Change skill',
   'Đã xoá vi phạm · lần xử lý vẫn giữ, bậc không lùi': 'Incident deleted · the action is kept, the level does not go back',
+  'Đã xoá vi phạm vào Thùng rác · lần xử lý vẫn giữ, bậc không lùi': 'Incident moved to the Bin · the action is kept, the level does not go back',
+  'Đã xoá vi phạm vào Thùng rác': 'Incident moved to the Bin',
   'Học viên ở chi nhánh khác — Head chi nhánh của HV nhập điểm.': "The student is in another branch — that branch's Head enters the score.",
   'Quyết định đã thi hành — HV đã sang lớp mới. Muốn đổi: Chuyển lớp lại từ lớp hiện tại của HV.': 'The decision has been carried out — the student is in the new class. To change it: move the student again from their current class.',
   'Việc này do hệ thống đóng theo lần xử lý — muốn mở lại: Thu hồi lần xử lý ở tab Ý thức của HV.': "The system closed this task with the disciplinary action — to reopen it: withdraw the action in the student's Conduct tab.",
