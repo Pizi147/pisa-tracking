@@ -1002,8 +1002,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   }
   const today = demoToday();
   const scope = scopeFor(p, PERMISSIONS.ATTEMPT_VIEW);
-  /* OV-14c: GV Speaking không phân công (GV nước ngoài) vẫn có việc Chấm Speaking. */
-  if (scope.none && !lopFtChoGvSpeaking(p, today).length && !lopMt0ChoGvSpeaking(p, today).length) return giao.length ? chiGiao() : { summary: demSo([]), groups: [], scopeEmpty: true, xemNguoiKhac: false };
+  /* PR-13: GV chưa / không còn lớp nào vẫn đi hết hàm — việc theo NGƯỜI (Case đang giữ N140, bàn giao, ô nợ chấm, chấm S chéo OV-14c) không theo lớp đang dạy. */
+  if (scope.none && !p.roleKeys.includes('teacher')) return giao.length ? chiGiao() : { summary: demSo([]), groups: [], scopeEmpty: true, xemNguoiKhac: false };
   /* PR-OV2a: Admin chỉ có nhóm Chấm điểm (của mình và của GV trong phạm vi, để Nhắc). */
   const xemViec = phamViXemViec(p);
   const chiNhomGoc = f.chiNhom;   // GV-KIEM-ADMIN: nơi gọi muốn tập nhóm nào thì phần GV cũng chỉ tập đó (chuông nhẹ, tab, Admin xem một GV)
