@@ -420,7 +420,7 @@ export function dongXuLyHetDot(homNay: string): void {
   const ids = (db().prepare(`SELECT id FROM viec_xu_ly WHERE trang_thai = 'mo' AND (phu_trach_id IS NOT NULL OR han_chon IS NOT NULL)`).all() as { id: number }[]).map((r) => r.id);
   if (!ids.length) return;
   const tt = trangThaiYThuc(ids, homNay);
-  xongViecXuLy(ids.filter((id) => { const e = tt.get(id); return !e || (!e.tamDung && e.soBatBuoc === 0); }));
+  xongViecXuLy(ids.filter((id) => { const e = tt.get(id); return !e || (!e.tamDung && e.soBatBuoc === 0 && e.soMoi === 0); }));   // N246: còn vi phạm chờ quyết = còn đợt
 }
 
 /**

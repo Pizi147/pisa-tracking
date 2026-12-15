@@ -59,8 +59,10 @@ export type EmYThuc = {
   soYeuCau: number; theoLuat: boolean;
   /** LG-12: vi phạm bắt buộc THEO LUẬT 3 vi phạm / 2 tuần (bỏ phần "được yêu cầu") — `khongXuLy` chặn trước khi ghi. */
   batBuocLuat: ReadonlySet<number>;
-  /** Hạn sớm nhất trong các vi phạm Mới chưa ai Ghi nhận (V4-5). */
+  /** N246: hạn sớm nhất trong các vi phạm "Chờ GVCN quyết" (chưa ghi nhận, chưa vào lần xử lý). */
   hanXem: string | null;
+  /** N246: hạn việc "Vi phạm / Xử lý vi phạm" của em = min(hạn bắt buộc, hạn chờ quyết) — không bao giờ lùi. */
+  hanXl: string | null;
   /**
    * Đề xuất ĐẠI DIỆN (PR-S3F #7): đã duyệt có ngày duyệt SỚM NHẤT (chưa "Đã thực hiện" — không để đề xuất gửi thêm sau che mất nó); không có thì
    * đề xuất chờ QL mới nhất. `han`: hạn duyệt (chờ) / hạn thực hiện (đã duyệt). `quaHan`: BẤT KỲ đề xuất đã duyệt nào quá 5 ngày chưa thực hiện.
@@ -78,7 +80,8 @@ export type EmYThuc = {
    * Dữ liệu cũ có hai lần → lần cũ nhất.
    */
   lanDangDi: { id: number; kind: string; customName: string | null; status: 'cho_duyet' | 'da_duyet' } | null;
-  /** K2-06 (N184): còn việc "Xử lý vi phạm" — có vi phạm bắt buộc, không Tạm dừng, không đề xuất chờ duyệt, không lần đang đi (vi phạm mới gộp vào lần đó). MỘT điều kiện cho /my-work, khối việc, chuông, hồ sơ. */
+  /** K2-06 (N184, N246): còn việc "Vi phạm / Xử lý vi phạm" — có vi phạm bắt buộc HOẶC chờ GVCN quyết, không Tạm dừng, không đề xuất chờ duyệt, không lần đang đi
+   *  (vi phạm mới gộp vào lần đó — một em một việc). MỘT điều kiện cho /my-work, khối việc, chuông, hồ sơ. */
   conViecXuLy: boolean;
   /** Ngày lần xử lý xong gần nhất (mọi chuỗi) — nhóm "Đã xử lý (7 ngày)". */
   xuLyGanNhat: string | null;
@@ -216,15 +219,17 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
     const truocQl = (luc: string | null | undefined) => !!ql && !!luc && (ngayTheoGioVN(luc) ?? luc.slice(0, 10)) < ql;
     const coXuLySau = new Set(dsXl.filter((m) => !truocQl(m.createdAt)).flatMap((m) => m.violationIds));
     /* N158: lần xử lý bỏ vi phạm ra = lần ghi SAU vi phạm (và sau Khôi phục) không gồm nó; Head từ chối không tính (xử lý không diễn ra). */
+    /* N246: ngày (giờ VN) của dấu thời gian thật — không quá `homNay` (bản thử có ngày demo lùi: so được với ngày ghi / ngày chạm ngưỡng theo ngày demo). */
+    const ngayVN = (luc: string | null): string | null => { if (!luc) return null; const x = ngayTheoGioVN(luc) ?? luc.slice(0, 10); return x > homNay ? homNay : x; };
     const xlBoRa = dsXl.filter((m) => m.status !== 'tu_choi').sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
     const boRaTu = (v: ViPhamEm): string | null => {
       const tu = v.khoiPhucLuc && v.khoiPhucLuc > v.createdAt ? v.khoiPhucLuc : v.createdAt;
       /* N159 (sửa [XM] panel mở): so với lúc GVCN MỞ panel — vi phạm ghi trong lúc panel đang mở chưa được thấy, không tính là bị bỏ ra. */
       const m = xlBoRa.find((x) => (x.moLuc ?? x.createdAt) > tu && !x.violationIds.includes(v.id));
-      /* PTA 09/12: dấu "Đã xem" cũ (`ghi_nhan_luc`, ngày — trước N158) = một lần bỏ ra; Khôi phục / rời lần xử lý sau đó thì bỏ qua. */
-      const xem = v.ghiNhanLuc && !v.khoiPhucLuc ? v.ghiNhanLuc.slice(0, 10) : null;
-      return [m ? ngayTheoGioVN(m.createdAt) ?? m.createdAt.slice(0, 10) : null, xem].filter((x): x is string => !!x).sort()[0] ?? null;
+      return m ? ngayVN(m.createdAt) : null;
     };
+    /* N246: "Chỉ ghi nhận" (`ghi_nhan_luc` — cả dấu "Đã xem" cũ, máy lúc deploy) còn hiệu lực khi không có Khôi phục SAU nó. */
+    const ghiNhan = (v: ViPhamEm) => (v.ghiNhanLuc && (!v.khoiPhucLuc || v.ghiNhanLuc > v.khoiPhucLuc) ? ngayVN(v.ghiNhanLuc) : null);
     /* N203 (chủ SP 10/12): Ý thức tính RIÊNG theo lộ trình — cùng chuỗi với bậc (`chuoiThang`). Vi phạm / lần xử lý của lộ trình đã kết thúc: không chặn,
        không đếm, không sinh việc ở lộ trình mới; chỉ xem (vi phạm "Lộ trình cũ"). Vi phạm không gắn lộ trình (dữ liệu cũ) vẫn tính như trước. */
     const cycles = lt.get(sid) ?? [];
@@ -235,12 +240,17 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
     const xlChuoi = chuoi.length ? dsXl.filter((m) => m.cycleId != null && trongChuoi.has(m.cycleId)) : dsXl;
     /* Việc / hạn / chặn: lần xử lý của chuỗi đang tính + lần không gắn lộ trình (dữ liệu cũ — như vi phạm). */
     const xlTinh = chuoi.length ? dsXl.filter((m) => m.cycleId == null || trongChuoi.has(m.cycleId)) : dsXl;
-    const vao: ViPhamVao[] = dsVp.map((v) => ({ id: v.id, occurredOn: v.occurredOn, reportedOn: v.reportedOn, boRaTu: boRaTu(v), yeuCau: v.yeuCau, khongXuLy: v.khongXuLy, vuotLuat: v.vuotLuat,
+    const vao: ViPhamVao[] = dsVp.map((v) => ({ id: v.id, occurredOn: v.occurredOn, reportedOn: v.reportedOn, boRaTu: boRaTu(v), ghiNhan: ghiNhan(v), khoiPhuc: ngayVN(v.khoiPhucLuc),
+      yeuCau: v.yeuCau, khongXuLy: v.khongXuLy, vuotLuat: v.vuotLuat,
       dungLuuTru: !!g.ketThuc || (truocQl(v.reportedOn) && !coXuLySau.has(v.id)),
       ...(chuoi.length && v.cycleId != null && !trongChuoi.has(v.cycleId) ? { loTrinhCu: true } : {}), xuLy: theoVp.get(v.id) ?? [] }));
     const bb = batBuocTu(vao);
     const mocLop = [g.batDau?.slice(0, 10), quayLai.get(sid)?.slice(0, 10)].filter((x): x is string => !!x).sort().pop() ?? null;
-    const n = { homNay, mocLop, tamDung: g.tamDung };
+    const dd = xlTinh.filter((m) => (m.status === 'cho_duyet' || m.status === 'da_duyet') && !m.thayCho
+      && !truocQl(m.status === 'da_duyet' ? m.quyetLuc ?? m.createdAt : m.createdAt)).sort((a, b) => a.id - b.id)[0];
+    const lanDangDi = dd ? { id: dd.id, kind: dd.kind, customName: dd.customName, status: dd.status as 'cho_duyet' | 'da_duyet' } : null;
+    const xong = dsXl.filter((m) => m.status === 'done' && m.performedOn).map((m) => m.performedOn!).sort().pop() ?? null;
+    const n = { homNay, mocLop, tamDung: g.tamDung, dangDi: !!lanDangDi, xongGanNhat: xong };
     const viPham = new Map(vao.map((v) => [v.id, trangThaiViPham(v, bb.get(v.id) ?? null, n)]));
 
     /* Khai trỏ lộ trình đầu chuỗi lúc khai. N36: lớp thường → FT nay nối chuỗi — dòng khai ở lộ trình FT (đầu chuỗi theo luật cũ) vẫn tính; nhiều dòng
@@ -262,13 +272,9 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
     const dx = daDuyet[0] ? { ...daDuyet[0], status: 'da_duyet' as const } : choDuyet ? { id: choDuyet.id, kind: choDuyet.kind, customName: choDuyet.customName, status: 'cho_duyet' as const } : null;
     const hanDx = daDuyet[0] ? daDuyet[0].han : choDuyet ? choDuyet.hanDuyet : null;
     const dxQuaHan = daDuyet.some((x) => x.quaHan);
-    const dd = xlTinh.filter((m) => (m.status === 'cho_duyet' || m.status === 'da_duyet') && !m.thayCho
-      && !truocQl(m.status === 'da_duyet' ? m.quyetLuc ?? m.createdAt : m.createdAt)).sort((a, b) => a.id - b.id)[0];
-    const lanDangDi = dd ? { id: dd.id, kind: dd.kind, customName: dd.customName, status: dd.status as 'cho_duyet' | 'da_duyet' } : null;
 
     const ds: TrangThaiVp[] = [...viPham.values()].map((x) => x.t);
     if (dxQuaHan) ds.push('qua_han');
-    const xong = dsXl.filter((m) => m.status === 'done' && m.performedOn).map((m) => m.performedOn!).sort().pop() ?? null;
     const batBuoc = [...viPham.values()].filter((x) => x.t === 'can_xu_ly' || x.lyDoQuaHan === 'xu-ly');
     const moi = [...viPham.values()].filter((x) => x.t === 'moi' || x.lyDoQuaHan === 'xem');
     const dangBb = (id: number) => { const x = viPham.get(id); return !!x && (x.t === 'can_xu_ly' || x.lyDoQuaHan === 'xu-ly'); };
@@ -294,10 +300,11 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
       soXuLyChuoi: xongChuoi.length,
       viPham, dsViPham: dsVp, xuLy: dsXl, thuHoi: tatCaXl.filter((m) => m.status === 'thu_hoi'),
       nhom: nhomEm({ ds, coDeXuatCho: !!dx, xuLyGanNhat: xong }, homNay),
-      han: minHan(batBuoc), soMoi: moi.length, soBatBuoc: batBuoc.length, hanXem: minHan(moi), soYeuCau, theoLuat, batBuocLuat: new Set(luat.keys()),
+      han: minHan(batBuoc), soMoi: moi.length, soBatBuoc: batBuoc.length, hanXem: minHan(moi), hanXl: minHan([...batBuoc, ...moi]), soYeuCau, theoLuat, batBuocLuat: new Set(luat.keys()),
       deXuat: dx ? { id: dx.id, kind: dx.kind, customName: dx.customName, status: dx.status, han: hanDx, quaHan: dxQuaHan } : null,
-      daDuyet, coChoDuyet: !!choDuyet, lanDangDi, conViecXuLy: !g.tamDung && batBuoc.length > 0 && !choDuyet && !lanDangDi,
-      gocXl: [...viPham].filter(([, x]) => x.t === 'can_xu_ly' || x.lyDoQuaHan === 'xu-ly').map(([id]) => lopVp.get(id)).find((x) => x != null) ?? null,
+      daDuyet, coChoDuyet: !!choDuyet, lanDangDi, conViecXuLy: !g.tamDung && batBuoc.length + moi.length > 0 && !choDuyet && !lanDangDi,
+      /* N219 A3 + N246: lớp gốc = lớp vi phạm SỚM NHẤT còn chờ (bắt buộc hoặc chờ GVCN quyết). */
+      gocXl: [...viPham].filter(([, x]) => x.t === 'can_xu_ly' || x.t === 'moi' || x.t === 'qua_han').map(([id]) => lopVp.get(id)).find((x) => x != null) ?? null,
       xuLyGanNhat: xong,
     });
   }
@@ -319,9 +326,10 @@ export function chotHanXuLy(studentIds: readonly number[], o: { ghiDe?: boolean;
   const bo: number[] = [];
   for (const em of (o.trang ?? trangThaiYThuc(studentIds)).values()) {
     for (const [id, t] of em.viPham) {
-      if (t.t === 'can_xu_ly' || t.lyDoQuaHan === 'xu-ly') {
+      /* N246: vi phạm chờ GVCN quyết cũng có hạn (việc Vi phạm) → chốt như bắt buộc; ghi nhận / Không xử lý mà chưa phản hồi → bỏ hạn chốt. */
+      if (t.t === 'can_xu_ly' || t.t === 'moi' || t.t === 'qua_han') {
         if (t.han) theoHan.set(t.han, [...(theoHan.get(t.han) ?? []), id]);
-      } else if (t.t === 'moi' || t.t === 'da_ghi_nhan' || t.lyDoQuaHan === 'xem') bo.push(id);
+      } else if (t.t === 'da_ghi_nhan') bo.push(id);
     }
   }
   const conn = db();
@@ -445,7 +453,7 @@ export function nguoiGiuYThuc(ems: ReadonlyMap<number, EmYThuc>, homNay: string)
   const dong: { k: string; sid: number; han: string | null; lop: number | null }[] = [];
   for (const [sid, em] of ems) {
     if (em.tamDung) continue;
-    if (em.soBatBuoc > 0) dong.push({ k: `x:${sid}`, sid, han: em.han, lop: em.gocXl });
+    if (em.soBatBuoc > 0 || em.soMoi > 0) dong.push({ k: `x:${sid}`, sid, han: em.hanXl, lop: em.gocXl });   // N246: việc Vi phạm cả khi chỉ có vi phạm chờ quyết
     for (const x of em.daDuyet) dong.push({ k: `d:${x.id}`, sid, han: x.han, lop: x.goc });
   }
   const goc = roiLop(dong.flatMap((d) => (d.lop != null && d.lop !== ems.get(d.sid)?.lopId ? [[d.sid, d.lop] as [number, number]] : [])));   // lớp gốc = lớp đang học → chưa rời, 0 câu

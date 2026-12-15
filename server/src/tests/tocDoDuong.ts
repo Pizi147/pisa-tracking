@@ -2504,6 +2504,8 @@ export const TRAN_GHI_LO = {
   /** LG-12: POST /violations/:id/khong-xu-ly/hoan-tac — như trên, gỡ tin chưa đọc; đo trong prYt4 LG-12 (5). */
   hoanTacKhongXuLy: 36,
   /** N158: POST /violations/:id/khoi-phuc · …/khoi-phuc/hoan-tac — đọc vi phạm + trạng thái Ý thức em + ghi cột, hạn, lịch sử, nhật ký; đo trong prYt4 YT4 (4) N158. */
+  /** N246 (2): POST /students/:id/y-thuc/ghi-nhan "Chỉ ghi nhận" · …/ghi-nhan/hoan-tac (cả HTTP: phiên, quyền, trạng thái em trước + sau, ghi cột, lịch sử, nhật ký); đo trong prYt4 N246 (2). */
+  chiGhiNhan: 29, hoanTacChiGhiNhan: 27,   // đo 15/12 (seed, cả HTTP): 19 · 17 câu → đo + 10
   khoiPhuc: 33, hoanTacKhoiPhuc: 30,   // đo 09/12 (seed, ngoài request): 23 · 20 câu → đo + 10   // đo 15/11: 26 câu → max(26 + 10, ⌈26 × 1,3⌉)
   /** BAO-PH-DAT-NHANH: POST /classes/:id/bao-cao-ph/dat-nhanh — một phần × cả lớp một lần (MB FT 101): lớp, đợt, em, MỘT câu bản ghi, MỘT câu ghi nhiều dòng, MỘT câu nhật ký; đo trong prBaoCaoPh BC-23. */
   datNhanhBaoCaoPh: 24,   // đo 15/11: 14 câu, 50 dòng (33 em, gồm 2 câu báo Admin khi có em vừa đủ) → max(14 + 10, ⌈14 × 1,3⌉)

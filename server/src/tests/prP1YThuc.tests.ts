@@ -30,19 +30,19 @@ export async function runPrP1YThucTests(t: any) {
     assert(!d.quaHanChiXem('bat_buoc', { soBatBuoc: 0, deXuat: null }) && !d.quaHanChiXem('moi', { soBatBuoc: 0, deXuat: null }), 'nhóm khác');
   });
 
-  check('G3-1 → LG-11 · seed: vi phạm Mới không hạn, không quá hạn "xem" — HV chỉ có vi phạm Mới không ở nhóm Quá hạn, không việc yt_xem (N158: không còn "Đã xem")', () => {
+  check('G3-1 → N246 · seed: HV chỉ có vi phạm chờ GVCN quyết → có hạn chờ quyết; quá hạn thì nhóm Quá hạn (lý do "xem"), chưa thì Mới; GVCN có ĐÚNG MỘT việc yt_xu_ly', () => {
     const lop = all(`SELECT DISTINCT e.class_id, e.student_id FROM enrollments e JOIN violations v ON v.student_id = e.student_id WHERE e.status = 'active'`);
     xoaNho();
     const tt = trangThaiYThuc([...new Set(lop.map((r) => r.student_id as number))]);
-    assert(![...tt.values()].some((x: any) => [...x.viPham.values()].some((v: any) => v.lyDoQuaHan === 'xem')), 'không còn quá hạn lý do xem');
-    const em = [...tt.values()].filter((x: any) => x.soMoi > 0 && x.soBatBuoc === 0 && !x.deXuat && x.gvcnId && !x.tamDung);
-    assert(em.length > 0, 'seed: có HV chỉ có vi phạm Mới');
+    const em = [...tt.values()].filter((x: any) => x.soMoi > 0 && x.soBatBuoc === 0 && !x.deXuat && !x.lanDangDi && x.gvcnId && !x.tamDung);
+    assert(em.length > 0, 'seed: có HV chỉ có vi phạm chờ quyết');
     for (const x of em as any[]) {
-      assert(x.nhom === 'moi' && x.hanXem === null, `HV ${x.studentId}: nhóm ${x.nhom}, hạn xem ${x.hanXem}`);
+      const quaHan = [...x.viPham.values()].some((v: any) => v.lyDoQuaHan === 'xem');
+      assert(x.hanXem !== null && x.nhom === (quaHan ? 'qua_han' : 'moi') && (!quaHan || d.quaHanChiXem(x.nhom, x)), `HV ${x.studentId}: nhóm ${x.nhom}, hạn xem ${x.hanXem}`);
       const gvcn = loadPrincipal(x.gvcnId);
       xoaNho();
-      const keys = [...new Set<string>((myWork(gvcn, {}) as any).items.map((i: any) => String(i.key)))].filter((k) => k.endsWith(`:${x.studentId}`));
-      assert(!keys.some((k) => k.startsWith('yt_')), `HV ${x.studentId}: Công việc ${keys.join(', ')}`);
+      const keys = [...new Set<string>((myWork(gvcn, {}) as any).items.map((i: any) => String(i.key)))].filter((k) => k.endsWith(`:${x.studentId}`) && k.startsWith('yt_'));
+      assert(keys.length === 1 && keys[0] === `yt_xu_ly:${x.studentId}`, `HV ${x.studentId}: Công việc ${keys.join(', ')}`);
     }
   });
 

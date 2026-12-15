@@ -181,7 +181,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
   /* P1 G3-1: chỉ quá hạn "xem" (không vi phạm bắt buộc) → như Mới (Đã xem). */
   const batBuoc = (d.nhom === 'bat_buoc' || d.nhom === 'qua_han') && !quaHanChiXem(d.nhom, d);
   const choGv = d.viPham.filter((v) => CHO_GV.has(v.trangThai));
-  /* N158: bỏ nhóm vi phạm đã xem còn trong cửa sổ 2 tuần — vi phạm chỉ "Vào lịch sử" sau ≥ 14 ngày kể từ lần bỏ ra, luôn ngoài cửa sổ 2 tuần → mọi `da_ghi_nhan` ở Lịch sử. */
+  /* N158 · N246: mọi `da_ghi_nhan` (Chỉ ghi nhận / bị bỏ ra / GVCN tự ghi) ở Lịch sử — vẫn đếm luật 3 ở máy chủ. */
   const theoNgay = (a: VpO, b: VpO) => b.ngay.localeCompare(a.ngay);
   const choVp = choGv.map((v) => ({ ...vpO(v), vua: lsVua.includes(v.id) })).sort(theoNgay);
   const nhomCho = choVp.length ? [{ nhan: t('Chưa xử lý'), chua: true, ds: choVp }] : [];

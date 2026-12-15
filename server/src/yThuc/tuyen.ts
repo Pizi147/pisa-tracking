@@ -378,11 +378,11 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
   });
 }
 
-/** Tuyến "đang chờ xử lý" của em (chưa có lần xử lý): bắt buộc xử lý (luật 3 vi phạm / 2 tuần · yêu cầu xử lý) → GVCN · rồi Trao đổi với PH. */
+/** Tuyến "đang chờ xử lý" của em (chưa có lần xử lý): bắt buộc xử lý (luật 3 vi phạm / 2 tuần · yêu cầu xử lý) hoặc N246 chờ GVCN quyết (có việc) → GVCN · rồi Trao đổi với PH. */
 function dungChoXuLy(sids: number[], homNay: string): TuyenNoi[] {
   if (!sids.length) return [];
   const tt = trangThaiYThuc(sids, homNay);
-  const can = sids.filter((sid) => (tt.get(sid)?.soBatBuoc ?? 0) > 0);
+  const can = sids.filter((sid) => { const em = tt.get(sid); return !!em && (em.soBatBuoc > 0 || (em.soMoi > 0 && em.conViecXuLy)); });
   if (!can.length) return [];
   const vIds = can.flatMap((sid) => { const em = tt.get(sid)!; return em.dsViPham.filter((v) => { const k = em.viPham.get(v.id); return !!k && laChoXuLy(k); }).map((v) => v.id); });   // K6-01: cùng cụm "Chờ xử lý" của panel
   const emR = db().prepare(`SELECT ${emCot()}, xl.phu_trach_id AS xl_pt, xpu.full_name AS xl_pt_ten, xl.han_chon AS xl_han FROM students s LEFT JOIN users tv ON tv.id = s.consultant_user_id
@@ -396,15 +396,17 @@ function dungChoXuLy(sids: number[], homNay: string): TuyenNoi[] {
     const em = tt.get(sid)!;
     const vp = vR.filter((r) => r.sid === sid).sort((a, b) => a.ngay.localeCompare(b.ngay) || a.id - b.id);
     const gv = e.gvcn ? JSON.parse(e.gvcn) as [number, string] : null;
-    const t: TuyenNoi = { loai: 'vi_pham', khoa: `em${sid}`, tieuDe: 'Vi phạm · chờ xử lý', em: { id: sid, ten: e.em_ten, lop: e.lop ?? null }, chiXem: !!e.archived_at,
+    const bb = em.soBatBuoc > 0;   // N246: chỉ chờ GVCN quyết → bước "Ghi nhận / Xử lý"
+    const t: TuyenNoi = { loai: 'vi_pham', khoa: `em${sid}`, tieuDe: bb ? 'Vi phạm · chờ xử lý' : 'Vi phạm · chờ GVCN quyết', em: { id: sid, ten: e.em_ten, lop: e.lop ?? null }, chiXem: !!e.archived_at,
       buoc: [], luc: null, tvv: e.tvv ?? null, cn: e.cn ?? null };
     t.buoc.push(buoc({ khoa: 'ghi', ten: `GV ghi ${vp.length} vi phạm`, trangThai: 'xong', nguoi: tenGop(vp.map((v) => v.boi_ten)), ngay: vp.at(-1)?.ngay ?? null,
       ids: [...new Set(vp.map((v) => v.boi as number))], nd: vp.map((v) => `${ngay(v.ngay)} · ${v.ten}${v.boi_ten ? ` · ${v.boi_ten}` : ''}`).join('\n') || null, nhanNd: 'vi_pham' }));
     /* BAOPH-0 (N72 ⑥): "Xử lý vi phạm" giao được (`viec_xu_ly`, id = em) — người được giao thắng GVCN. */
     const giu = e.xl_pt ? { ids: [e.xl_pt], nguoi: e.xl_pt_ten ?? null, vai: false } : gv ? { ids: [gv[0]], nguoi: gv[1], vai: false, vaiTen: 'GVCN' } : theoVai(head(t.cn), 'Head chi nhánh');
     /* PTA rà #2231 P2-5: em Lưu trữ — không bước "đang" kèm hạn, không bước sau (tuyến chỉ để xem). */
-    if (t.chiXem) { t.buoc.push(buoc({ khoa: 'xu_ly', ten: 'Xử lý vi phạm', trangThai: 'bo', chiTiet: DONG_LUU_TRU, ...giu })); return [t]; }
-    t.buoc.push(buoc({ khoa: 'xu_ly', ten: 'Xử lý vi phạm', trangThai: 'dang', chiTiet: nhanLoaiXuLy(em.keTiep.kind), ...giu, han: e.xl_han ?? em.han ?? null,
+    const tenXl = bb ? 'Xử lý vi phạm' : 'Ghi nhận / Xử lý';
+    if (t.chiXem) { t.buoc.push(buoc({ khoa: 'xu_ly', ten: tenXl, trangThai: 'bo', chiTiet: DONG_LUU_TRU, ...giu })); return [t]; }
+    t.buoc.push(buoc({ khoa: 'xu_ly', ten: tenXl, trangThai: 'dang', chiTiet: nhanLoaiXuLy(em.keTiep.kind), ...giu, han: e.xl_han ?? em.hanXl ?? null,
       viec: { loai: 'xu_ly', id: sid } }));
     t.buoc.push(baoPhCho(t, { khoa: 'bao_ph', ten: 'Trao đổi với PH', sau: 'sau khi xử lý', tvvTen: e.tvv_ten ?? null }));
     return [t];

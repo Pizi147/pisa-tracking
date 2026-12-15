@@ -164,7 +164,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
 
   /* ---------------- Lịch sử: dữ liệu đã nạp (bảng lớp cắt 150 dòng → `/students/:id/y-thuc` khi bấm) ---------------- */
   /* N126 ⑤ (đồng bộ ㉖b): Lịch sử xem HẾT — bỏ "Lộ trình | Cả lịch sử"; dòng ngoài chuỗi (`trongChuoi === false`) mờ + mã lớp (`lopCu`).
-     N158: bỏ nhóm vi phạm đã xem còn trong cửa sổ 2 tuần — vi phạm chỉ "Vào lịch sử" sau ≥ 14 ngày kể từ lần bỏ ra, luôn ngoài cửa sổ 2 tuần → mọi `da_ghi_nhan` ở Lịch sử. */
+     N158 · N246: mọi `da_ghi_nhan` (Chỉ ghi nhận / bị bỏ ra / GVCN tự ghi) ở Lịch sử — vẫn đếm luật 3 ở máy chủ. */
   const lsDaNap = (sid: number) => d.dongThoiGian.filter((x) => x.studentId === sid && laDongLs(x));
   const thieuLs = (sid: number) => d.catLs && lsDaNap(sid).length < (emLop.get(sid)?.soLs ?? 0);
   const thLs = (sid: number) => d.tinhHinh.filter((x) => x.studentId === sid && x.trangThai !== 'mo');

@@ -168,16 +168,16 @@ export async function runPrS3fTests(t: YThucTestKit) {
     (viol.recordViolation(who, { studentId: sid, category, description: 'Vi phạm ghi qua máy chủ cho PR-S3F', skill: 'writing1', occurredOn: ngay }) as any).violation.id as number;
   const emYt = (sid: number) => tt.trangThaiYThuc([sid], TODAY).get(sid);
 
-  check('S3F (6) → N158 · GVCN ghi vi phạm thứ 3 (Cần xử lý): không còn dấu "Đã ghi nhận"; xoá bớt một vi phạm của GVBM → cả hai vi phạm còn lại về cụm chờ (Mới)', () => {
+  check('S3F (6) → N246 luật 4 · GVCN ghi vi phạm thứ 3 (Cần xử lý dù có dấu Đã ghi nhận); xoá bớt một vi phạm của GVBM → vi phạm GVCN tự ghi về Đã ghi nhận, của GVBM về chờ quyết', () => {
     const sid = hvYt();
     const a = ghiVp(gvbm, sid, addDays(TODAY, -2));
     const b = ghiVp(gvbm, sid, addDays(TODAY, -1));
     const c = ghiVp(gvcn, sid, TODAY);
     assert(emYt(sid).viPham.get(c).t === 'can_xu_ly', `vi phạm thứ 3 phải Cần xử lý: ${emYt(sid).viPham.get(c).t}`);
-    assert(get('SELECT ghi_nhan_luc g FROM violations WHERE id = ?', c).g === null, 'N158: GVCN tự ghi không còn tự đặt Đã ghi nhận');
+    assert(get('SELECT ghi_nhan_luc g FROM violations WHERE id = ?', c).g !== null, 'N246: GVCN tự ghi → có dấu Đã ghi nhận');
     viol.deleteViolation(gvcn, a);
-    assert(emYt(sid).viPham.get(c).t === 'moi', `vi phạm của GVCN: ${emYt(sid).viPham.get(c).t}`);
-    assert(emYt(sid).viPham.get(b).t === 'moi', 'vi phạm của GVBM vẫn Mới');
+    assert(emYt(sid).viPham.get(c).t === 'da_ghi_nhan', `vi phạm của GVCN: ${emYt(sid).viPham.get(c).t}`);
+    assert(emYt(sid).viPham.get(b).t === 'moi', 'vi phạm của GVBM vẫn chờ quyết');
   });
 
   const theCho = (loai: string, doiTuongId: number) => get('SELECT * FROM yeu_cau_duyet WHERE loai = ? AND doi_tuong_id = ? ORDER BY id DESC', loai, doiTuongId);

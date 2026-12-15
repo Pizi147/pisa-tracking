@@ -10,10 +10,11 @@ export async function runPrYt4Tests(t: YThucTestKit) {
 
   // ------------------------------------------------------------------ Task 1 · luật thuần (ngày cố định: 14/09/2026 là Thứ Hai)
   type Xl = { id: number; kind: string; status: any; performedOn: string | null; quyetLuc: string | null };
-  const vp = (id: number, occurredOn: string, reportedOn = occurredOn, ghiNhanLuc: string | null = null, xuLy: Xl[] = []) =>
-    ({ id, occurredOn, reportedOn, ghiNhanLuc, xuLy });
-  const n = (homNay: string, mocLop: string | null = null, tamDung = false) => ({ homNay, mocLop, tamDung });
-  const ba = [vp(1, '2026-09-07'), vp(2, '2026-09-09'), vp(3, '2026-09-15')];
+  const vp = (id: number, occurredOn: string, reportedOn = occurredOn, ghiNhan: string | null = null, xuLy: Xl[] = []) =>
+    ({ id, occurredOn, reportedOn, ghiNhan, xuLy } as { id: number; occurredOn: string; reportedOn: string; ghiNhan: string | null; xuLy: Xl[]; boRaTu?: string | null; khoiPhuc?: string | null });
+  const n = (homNay: string, mocLop: string | null = null, tamDung = false, them: { dangDi?: boolean; xongGanNhat?: string | null } = {}) => ({ homNay, mocLop, tamDung, ...them });
+  /* N246: hai vi phạm đầu GVCN đã "Chỉ ghi nhận" — vi phạm thứ 3 làm em chạm ngưỡng → cả ba bắt buộc, hạn theo ngày chạm ngưỡng. */
+  const ba = [vp(1, '2026-09-07', '2026-09-07', '2026-09-08'), vp(2, '2026-09-09', '2026-09-09', '2026-09-10'), vp(3, '2026-09-15')];
   const tt = (ds: ReturnType<typeof vp>[], id: number, nn: ReturnType<typeof n>) => {
     const bb = d.batBuocTu(ds);
     return d.trangThaiViPham(ds.find((v) => v.id === id)!, bb.get(id) ?? null, nn);
@@ -74,17 +75,33 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(r.t === 'can_xu_ly' && r.han === null, JSON.stringify(r));
     assert(tt([vp(1, '2026-09-20')], 1, n('2026-09-29', null, true)).t === 'moi', 'Mới vẫn Mới');
   });
-  check('YT4 (1) · LG-11: Mới chưa ai xem KHÔNG hạn, không bao giờ Quá hạn (bỏ việc "Đã xem")', () => {
-    const r = tt([vp(1, '2026-09-08', '2026-09-10')], 1, n('2026-09-23'));
-    assert(r.t === 'moi' && r.lyDoQuaHan === null && r.han === null && r.quaHanNgay === null, JSON.stringify(r));
-    assert(tt([vp(1, '2026-09-08', '2026-09-10')], 1, n('2026-09-14')).t === 'moi', 'còn hạn');
-    /* N158 (chủ SP 09/12, PTA chốt): bỏ "Đã xem" — dấu cũ không đổi gì; chưa có lần xử lý nào bỏ nó ra thì ở lại cụm chờ mãi;
-       bị một lần xử lý bỏ ra (`boRaTu`, máy chủ tính) → vào Lịch sử từ ngày lần đó + 14. */
-    assert(tt([vp(1, '2026-09-08', '2026-09-10', '2026-09-11')], 1, n('2026-12-23')).t === 'moi', 'luật thuần: chưa có boRaTu (máy chủ tính, kể cả từ dấu Đã xem cũ) thì Mới mãi');
-    const bo = (homNay: string) => d.trangThaiViPham({ ...vp(1, '2026-09-08', '2026-09-10'), boRaTu: '2026-09-15' }, null, n(homNay));
-    assert(bo('2026-09-28').t === 'moi', 'bị bỏ ra 13 ngày vẫn Mới');
-    const ls = bo('2026-09-29');
-    assert(ls.t === 'da_ghi_nhan' && ls.nhan === 'Vào lịch sử' && ls.han === null && d.vaoLichSuTu('2026-09-15') === '2026-09-29', JSON.stringify(ls));
+  check('N246 (1) · Chờ GVCN quyết: hạn 5 ngày từ ngày ghi (tính cả ngày đầu); hôm sau hạn → Quá hạn (`xem`)', () => {
+    const r = tt([vp(1, '2026-09-08', '2026-09-10')], 1, n('2026-09-14'));
+    assert(r.t === 'moi' && r.nhan === 'Chờ GVCN quyết' && r.han === '2026-09-14' && r.lyDoQuaHan === null, JSON.stringify(r));
+    const q = tt([vp(1, '2026-09-08', '2026-09-10')], 1, n('2026-09-16'));
+    assert(q.t === 'qua_han' && q.lyDoQuaHan === 'xem' && q.quaHanNgay === 2, JSON.stringify(q));
+  });
+  check('N246 (1) · hạn chờ quyết đặt lại từ max(ngày ghi, Khôi phục, mốc lớp, lần xử lý xong gần nhất); có lần đang đi → không hạn', () => {
+    const v = vp(1, '2026-09-08', '2026-09-10');
+    assert(d.trangThaiViPham({ ...v, khoiPhuc: '2026-09-20' }, null, n('2026-09-22')).han === '2026-09-24', 'Khôi phục');
+    assert(tt([v], 1, n('2026-09-22', '2026-09-21')).han === '2026-09-25', 'mốc lớp');
+    assert(tt([v], 1, n('2026-09-22', null, false, { xongGanNhat: '2026-09-19' })).han === '2026-09-23', 'lần xử lý xong gần nhất');
+    const di = tt([v], 1, n('2026-09-29', null, false, { dangDi: true }));
+    assert(di.t === 'moi' && di.han === null, JSON.stringify(di));
+  });
+  check('N246 (1) · "Chỉ ghi nhận" hoặc bị lần xử lý bỏ ra → Đã ghi nhận NGAY (bỏ 14 ngày), không hạn', () => {
+    const g = tt([vp(1, '2026-09-08', '2026-09-10', '2026-09-11')], 1, n('2026-12-23'));
+    assert(g.t === 'da_ghi_nhan' && g.nhan === 'Đã ghi nhận' && g.han === null, JSON.stringify(g));
+    const bo = d.trangThaiViPham({ ...vp(1, '2026-09-08', '2026-09-10'), boRaTu: '2026-09-15' }, null, n('2026-09-15'));
+    assert(bo.t === 'da_ghi_nhan' && bo.nhan === 'Đã ghi nhận', JSON.stringify(bo));
+  });
+  check('N246 (1) · luật 3: ngưỡng chạm TRƯỚC ngày ghi nhận (dấu cũ) không sống lại; chờ quyết + chạm ngưỡng → hạn = min(chờ quyết, bắt buộc)', () => {
+    const cu = d.trangThaiViPham(vp(1, '2026-09-07', '2026-09-07', '2026-09-20'), '2026-09-15', n('2026-09-22'));
+    assert(cu.t === 'da_ghi_nhan', `ghi nhận sau ngưỡng: ${JSON.stringify(cu)}`);
+    const ds = [vp(1, '2026-09-07'), vp(2, '2026-09-09', '2026-09-09', '2026-09-10'), vp(3, '2026-09-15')];
+    const r1 = tt(ds, 1, n('2026-09-16'));
+    assert(r1.t === 'qua_han' && r1.han === '2026-09-11' && r1.quaHanNgay === 5 && r1.lyDoQuaHan === 'xu-ly', `chờ quyết quá hạn trước ngưỡng: ${JSON.stringify(r1)}`);
+    assert(tt(ds, 3, n('2026-09-16')).han === '2026-09-19', 'vi phạm làm chạm ngưỡng: hạn bắt buộc');
   });
   check('YT4 (1) · chuoiThang: lớp thường FOU → BE → ELE liền nhau một chuỗi (Q-C)', () => {
     const c = [{ id: 1, seq: 1, route: null, status: 'completed' }, { id: 2, seq: 2, route: null, status: 'completed' }, { id: 3, seq: 3, route: null, status: 'active' }];
@@ -187,6 +204,8 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   const { themCotPrTepXuLy } = await import('../migrate/prTepXuLy.ts');
   const { migratePrN159 } = await import('../migrate/prN159.ts');
   const { catN159 } = await import('./catBaoPh0.ts');
+  const { migratePrN246, KHOA_PR_N246 } = await import('../migrate/prN246.ts');
+  const { demoToday } = await import('../demoConfig.ts');
   const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
   const SCHEMA = fs.readFileSync(path.join(REPO, 'server/src/schema.sql'), 'utf8');
   const cot = (db: any, bang: string) => (db.prepare(`PRAGMA table_info(${bang})`).all() as any[]).map((c) => `${c.name}:${c.type}:${c.notnull}:${c.pk}`);
@@ -241,6 +260,26 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   ${cot(m, b).join(',')}
   ${cot(moi, b).join(',')}`);
     }
+  });
+  /* N246 mục 4.8: migrate một lần — vi phạm cũ (> 14 ngày, chưa xử lý, không yêu cầu, không "Không xử lý") → Đã ghi nhận · máy; vi phạm mới / bắt buộc / đã thuộc lần xử lý giữ; chạy lại không đổi. */
+  check('N246 · migrate một lần: vi phạm cũ hơn 14 ngày → Đã ghi nhận · máy; vi phạm 14 ngày gần nhất, cờ yêu cầu, đã thuộc lần xử lý giữ nguyên; DB mới đã có khoá; chạy lại không đổi', () => {
+    const m = new SqliteDb(':memory:');
+    m.exec(SCHEMA);
+    m.exec('PRAGMA foreign_keys = OFF');
+    const hom = demoToday();
+    const vp = (ngay: string, yc = 0) => Number(m.prepare(`INSERT INTO violations (student_id, class_id, category, occurred_on, reported_on, reported_by, description, created_at, yeu_cau_xu_ly)
+      VALUES (1, 1, 'homework', ?, ?, 1, 'Vi phạm thử N246', ?, ?)`).run(ngay, ngay, `${ngay}T03:00:00.000Z`, yc).lastInsertRowid);
+    const cu = vp(t.addDays(hom, -20)); const moi = vp(t.addDays(hom, -3)); const ycCu = vp(t.addDays(hom, -20), 1); const daXl = vp(t.addDays(hom, -20));
+    m.prepare(`INSERT INTO discipline_measures (id, student_id, kind, status, note, created_at, created_by) VALUES (1, 1, 'other', 'done', 'x', ?, 1)`).run(`${hom}T03:00:00.000Z`);
+    m.prepare('INSERT INTO measure_violations (measure_id, violation_id, added_at) VALUES (1, ?, ?)').run(daXl, `${hom}T03:00:00.000Z`);
+    const a: string[] = []; migratePrN246(m, a);
+    const gn = (id: number) => (m.prepare('SELECT ghi_nhan_luc AS g, ghi_nhan_boi AS b FROM violations WHERE id = ?').get(id) as any);
+    assert(a.length === 1 && /^N246: 1 vi phạm cũ/.test(a[0]) && gn(cu).g && gn(cu).b == null && !gn(moi).g && !gn(ycCu).g && !gn(daXl).g, `${a.join(' | ')} · ${JSON.stringify([cu, moi, ycCu, daXl].map(gn))}`);
+    const cu2 = vp(t.addDays(hom, -30));
+    const b: string[] = []; migratePrN246(m, b);
+    assert(!b.length && !gn(cu2).g && m.prepare('SELECT 1 AS x FROM demo_config WHERE key = ?').get(KHOA_PR_N246), 'chạy lại không đổi (khoá một lần)');
+    const c: string[] = []; migratePrN246(t.conn, c);
+    assert(!c.length, `DB dựng mới phải có sẵn khoá: ${c.join(' | ')}`);
   });
   check('YT4 (2) · UNIQUE (HV, chuỗi) chặn khai bậc lần hai; nhãn nhật ký tiếng Việt cho 6 thao tác mới', () => {
     const m = new SqliteDb(':memory:');
@@ -329,13 +368,15 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(!ids.includes(sid), 'không ở hv-can-xu-ly');
     assert(!dongHv.canhBaoTheoHocVien(P.coreTeacher, LOP).has(sid), 'không nhãn dòng HV');
   });
-  check('YT4 (3) · LG-11: Mới chưa ai xem 7 ngày → nhóm Mới (không Quá hạn); không vào hv-can-xu-ly, không nhãn dòng HV', () => {
+  check('YT4 (3) · N246 (thay LG-11): chờ GVCN quyết 7 ngày → Quá hạn (`xem`, hạn ngày ghi + 4) — vào hv-can-xu-ly + nhãn dòng HV như mọi Quá hạn; 3 ngày → chưa', () => {
     const sid = hv();
     const v = vpDb(sid, addDays(TODAY, -7));
     const e = em(sid);
-    assert(e.nhom === 'moi' && e.viPham.get(v).lyDoQuaHan === null && e.hanXem === null, JSON.stringify(e.viPham.get(v)));
-    assert(!(metricsSvc.metricSet(P.mbManager, 'hv-can-xu-ly', { branchId: mbId }).ids as number[]).includes(sid), 'hv-can-xu-ly');
-    assert(!dongHv.canhBaoTheoHocVien(P.coreTeacher, LOP).get(sid), 'nhãn dòng HV');
+    assert(e.nhom === 'qua_han' && e.viPham.get(v).lyDoQuaHan === 'xem' && e.hanXem === addDays(TODAY, -3) && e.soBatBuoc === 0, JSON.stringify(e.viPham.get(v)));
+    assert((metricsSvc.metricSet(P.mbManager, 'hv-can-xu-ly', { branchId: mbId }).ids as number[]).includes(sid), 'hv-can-xu-ly');
+    assert(dongHv.canhBaoTheoHocVien(P.coreTeacher, LOP).get(sid)?.nhom === 'qua_han', 'nhãn dòng HV');
+    const moi = hv(); vpDb(moi, addDays(TODAY, -3));
+    assert(em(moi).nhom === 'moi' && !dongHv.canhBaoTheoHocVien(P.coreTeacher, LOP).get(moi), 'còn hạn: nhóm chờ quyết, không nhãn');
   });
   check('YT4 (3) · chuyển lớp (M-08): hạn đặt lại từ ngày vào lớp mới; GVCN cũ mất quyền xử lý, GVCN mới có quyền (K5-34)', () => {
     const sid = hv();
@@ -399,7 +440,8 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const tat = Object.values(bd.nhom).flat() as any[];
     assert(tat.length === 3 && new Set(tat.map((x) => x.studentId)).size === 3, 'mỗi HV một nhóm, HV sạch không có');
     assert(bd.nhom.qua_han[0].studentId === a && bd.nhom.bat_buoc[0].studentId === b && bd.nhom.moi[0].studentId === c, 'đúng nhóm');
-    assert(bd.nhom.bat_buoc[0].keTiep.nhan === 'Report 1' && bd.nhom.bat_buoc[0].soBatBuoc === 3 && bd.nhom.bat_buoc[0].han === addDays(TODAY, 3), JSON.stringify(bd.nhom.bat_buoc[0]));
+    /* N246 luật 3: hạn = min(hạn chờ quyết của vi phạm đầu — ghi TODAY−3, hạn bắt buộc TODAY+3) = TODAY+1. */
+    assert(bd.nhom.bat_buoc[0].keTiep.nhan === 'Report 1' && bd.nhom.bat_buoc[0].soBatBuoc === 3 && bd.nhom.bat_buoc[0].han === addDays(TODAY, 1), JSON.stringify(bd.nhom.bat_buoc[0]));
     assert(bd.nhom.moi[0].moiTuoi === 0, 'tuổi vi phạm Mới');
   });
   check('UI-Y-THUC-LOP · Hàng HV: vi phạm chờ (cũ nhất trước) · Trao đổi với PH mới nhất · HV sạch còn việc Trao đổi với PH mở vào "Chờ TVV báo PH" · UI-Y-THUC-HV: tab HV cùng ô', () => {
@@ -457,10 +499,10 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   });
   check('YT4 (3) · Huy hiệu tab Ý thức của lớp = số HV Quá hạn + Bắt buộc = số nhãn ở danh sách lớp', () => {
     const lop = lopMoi('MB FT YT4HH');
-    ba3(hv(lop.id)); ba3(hv(lop.id), addDays(TODAY, -12)); vpDb(hv(lop.id), addDays(TODAY, -9)); vpDb(hv(lop.id), TODAY);   // LG-11: Mới quá 5 ngày không còn nhãn
+    ba3(hv(lop.id)); ba3(hv(lop.id), addDays(TODAY, -12)); vpDb(hv(lop.id), addDays(TODAY, -9)); vpDb(hv(lop.id), TODAY);   // N246: chờ quyết quá 5 ngày = Quá hạn (có nhãn); ghi hôm nay thì chưa
     const ov = classesSvc.classOverview(P.admin, lop.id) as any;
     const roster = classesSvc.classRoster(P.admin, lop.id) as any[];
-    assert(ov.canhBaoYThuc === 2 && roster.filter((s) => s.canhBaoYThuc).length === 2, `${ov.canhBaoYThuc} · ${roster.filter((s) => s.canhBaoYThuc).length}`);
+    assert(ov.canhBaoYThuc === 3 && roster.filter((s) => s.canhBaoYThuc).length === 3, `${ov.canhBaoYThuc} · ${roster.filter((s) => s.canhBaoYThuc).length}`);
   });
   check('YT4 (3) · (PR-VAI-a) Tổng quan GV: Ý thức nằm ở việc yt_* của khối "Việc của tôi" — Quá hạn / Cần làm theo hạn, có hạn (K1-17)', () => {
     const q = hv(); ba3(q, addDays(TODAY, -12));   // LG-11: việc Ý thức quá hạn = Xử lý vi phạm quá hạn (Mới không còn việc)
@@ -497,23 +539,61 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   const { createApp } = await import('../app.ts');
   const { createSession } = await import('../auth.ts');
 
-  await t.checkAsync('YT4 (4) → N158 · bỏ "Đã xem": POST /y-thuc/ghi-nhan · /bo-ghi-nhan · /lo/ghi-nhan không còn (404)', async () => {
+  const { TRAN_GHI_LO } = await import('./tocDoDuong.ts');
+  await t.checkAsync('N246 (2) · POST /students/:id/y-thuc/ghi-nhan "Chỉ ghi nhận": GVCN 200 → mọi vi phạm chờ quyết Đã ghi nhận, việc xong; GVBM 403; Hoàn tác 60 s → chờ quyết lại; /bo-ghi-nhan · /lo/ghi-nhan vẫn 404', async () => {
     const sid = hv();
-    const v = ghiVp(gvbm, sid);
+    const v = ghiVp(gvbm, sid, addDays(TODAY, -1)); const w = ghiVp(gvbm, sid);
     const server = createApp().listen(0);
     const port = (server.address() as any).port as number;
-    const goi = async (url: string) => (await fetch(`http://127.0.0.1:${port}/api${url}`, {
-      method: 'POST', headers: { 'content-type': 'application/json', cookie: `pisa_demo_session=${createSession(gvcn.userId)}` }, body: JSON.stringify({ violationIds: [v], studentIds: [sid] }) })).status;
-    const st = [await goi(`/students/${sid}/y-thuc/ghi-nhan`), await goi(`/students/${sid}/y-thuc/bo-ghi-nhan`), await goi(`/classes/${LOP}/y-thuc/lo/ghi-nhan`)];
-    server.close();
-    assert(st.every((x) => x === 404), `còn đường: ${st}`);
-    assert((conn.prepare('SELECT ghi_nhan_luc FROM violations WHERE id = ?').get(v) as any).ghi_nhan_luc === null && em(sid).viPham.get(v).t === 'moi', 'không đổi gì');
+    const viecYt = (who: any, s: number) => (myworkYt.myWork(loadPrincipal(who.userId)).items as any[]).find((i) => i.key === `yt_xu_ly:${s}`);
+    const goi = async (url: string, uid = gvcn.userId) => { const r = await fetch(`http://127.0.0.1:${port}/api${url}`, {
+      method: 'POST', headers: { 'content-type': 'application/json', cookie: `pisa_demo_session=${createSession(uid)}` }, body: JSON.stringify({ violationIds: [v], studentIds: [sid] }) });
+      return { st: r.status, body: await r.json().catch(() => null) as any }; };
+    try {
+      assert((await goi(`/students/${sid}/y-thuc/bo-ghi-nhan`)).st === 404 && (await goi(`/classes/${LOP}/y-thuc/lo/ghi-nhan`)).st === 404, 'đường cũ còn');
+      assert((await goi(`/students/${sid}/y-thuc/ghi-nhan`, gvbm.userId)).st === 403, 'GVBM phải 403');
+      xoaNho();
+      assert(viecYt(gvcn, sid)?.actionLabel === 'Ghi nhận / Xử lý', 'trước: việc chờ quyết');
+      const truoc = soCauSql();
+      const r = await goi(`/students/${sid}/y-thuc/ghi-nhan`);
+      const cauGn = soCauSql() - truoc;
+      if (process.env.PISA_IN_DO) console.log(`      [đo] Chỉ ghi nhận ${cauGn} câu (cả HTTP)`);
+      assert(cauGn <= TRAN_GHI_LO.chiGhiNhan, `Chỉ ghi nhận ${cauGn} câu > ${TRAN_GHI_LO.chiGhiNhan}`);
+      xoaNho();
+      assert(r.st === 200 && r.body.ids.sort().join() === [v, w].sort().join(), JSON.stringify(r));
+      const e = em(sid);
+      assert([v, w].every((x) => e.viPham.get(x).t === 'da_ghi_nhan' && e.viPham.get(x).nhan === 'Đã ghi nhận') && !viecYt(gvcn, sid), 'đã ghi nhận + việc xong');
+      const row = conn.prepare('SELECT ghi_nhan_boi, phan_hoi_ngay FROM violations WHERE id = ?').get(v) as any;
+      assert(row.ghi_nhan_boi === gvcn.userId && row.phan_hoi_ngay, `người ghi nhận + phản hồi: ${JSON.stringify(row)}`);
+      assert(conn.prepare(`SELECT 1 FROM audit_logs WHERE action = 'violation.ghi_nhan' AND entity_id = ?`).get(sid)
+        && conn.prepare(`SELECT 1 FROM violation_history WHERE violation_id = ? AND field = 'ghi_nhan'`).get(v), 'nhật ký + lịch sử');
+      assert((await goi(`/students/${sid}/y-thuc/ghi-nhan`)).st === 409, 'không còn gì chờ → 409');
+      const tuGhi = ghiVp(gvcn, sid, addDays(TODAY, -20));   // GVCN tự ghi (ngoài 2 tuần — không chạm luật 3) trong 60 s: Hoàn tác "Chỉ ghi nhận" không đụng vào
+      const truocHt = soCauSql();
+      const ht = await goi(`/students/${sid}/y-thuc/ghi-nhan/hoan-tac`);
+      const cauHt = soCauSql() - truocHt;
+      if (process.env.PISA_IN_DO) console.log(`      [đo] Hoàn tác Chỉ ghi nhận ${cauHt} câu (cả HTTP)`);
+      assert(cauHt <= TRAN_GHI_LO.hoanTacChiGhiNhan, `Hoàn tác Chỉ ghi nhận ${cauHt} câu > ${TRAN_GHI_LO.hoanTacChiGhiNhan}`);
+      xoaNho();
+      assert(ht.st === 200 && em(sid).viPham.get(v).t === 'moi' && viecYt(gvcn, sid) && em(sid).viPham.get(tuGhi).t === 'da_ghi_nhan', `Hoàn tác: ${JSON.stringify(ht)}`);
+      assert((conn.prepare('SELECT ghi_nhan_luc, phan_hoi_ngay FROM violations WHERE id = ?').get(v) as any).phan_hoi_ngay === null, 'Hoàn tác bỏ phản hồi');
+      conn.prepare('UPDATE violations SET ghi_nhan_luc = ?, ghi_nhan_boi = ? WHERE id = ?').run(new Date(Date.now() - 61_000).toISOString(), gvcn.userId, v);
+      assert((await goi(`/students/${sid}/y-thuc/ghi-nhan/hoan-tac`)).st === 409, 'quá 60 s → 409');
+      /* Luật 3: đủ 3 vi phạm / 2 tuần → 400 kèm câu lý do, không đổi gì. */
+      const s3 = hv(); ba3(s3);
+      const l = await goi(`/students/${s3}/y-thuc/ghi-nhan`);
+      assert(l.st === 400 && /3 vi phạm trong 2 tuần — phải xử lý/.test(JSON.stringify(l.body)), JSON.stringify(l));
+      assert(!(conn.prepare('SELECT COUNT(*) n FROM violations WHERE student_id = ? AND ghi_nhan_luc IS NOT NULL').get(s3) as any).n, 'bắt buộc: không ghi gì');
+    } finally { server.close(); }
   });
-  check('YT4 (4) · Q5 → N158: GVCN lớp đang học tự ghi → Mới (không tự Đã ghi nhận); GVBM ghi → Mới; lần ghi làm bắt buộc → Cần xử lý (M-10)', () => {
+  check('YT4 (4) · Q5 → N246 luật 4: GVCN lớp đang học tự ghi → Đã ghi nhận (người ghi nhận = GVCN); GVBM ghi → Chờ GVCN quyết; lần ghi làm bắt buộc (kể cả GVCN tự ghi) → Cần xử lý (M-10)', () => {
     const sid = hv();
     const a = ghiVp(gvcn, sid, addDays(TODAY, -2));
     const b = ghiVp(gvbm, sid, addDays(TODAY, -1));
-    assert(em(sid).viPham.get(a).t === 'moi' && em(sid).viPham.get(b).t === 'moi', 'cả hai Mới');
+    assert(em(sid).viPham.get(a).t === 'da_ghi_nhan' && em(sid).viPham.get(b).t === 'moi', 'GVCN tự ghi: Đã ghi nhận · GVBM: chờ quyết');
+    assert((conn.prepare('SELECT ghi_nhan_boi FROM violations WHERE id = ?').get(a) as any).ghi_nhan_boi === gvcn.userId, 'người ghi nhận');
+    const n = (viol.recordViolation(gvcn, { studentId: sid, category: 'homework', description: 'Nhắc nhở GVCN tự ghi', skill: 'writing1', chiNhac: true }) as any).violation.id;
+    assert(!(conn.prepare('SELECT ghi_nhan_luc FROM violations WHERE id = ?').get(n) as any).ghi_nhan_luc, 'nhắc nhở: không dấu ghi nhận');
     const c = ghiVp(gvcn, sid, TODAY);
     const e = em(sid);
     assert([a, b, c].every((x) => e.viPham.get(x).t === 'can_xu_ly'), JSON.stringify([...e.viPham.values()].map((x: any) => x.t)));
@@ -562,10 +642,22 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   check('YT4 (4) · Quyền: GVBM không Xác nhận xử lý (403); GVCN cũ sau chuyển lớp 403, GVCN mới làm được (K5-34, M-08)', () => {
     const sid = hv(); const v = ghiVp(gvbm, sid);
     assert(loiCua(() => xl(gvbm, sid, [v])).status === 403, 'GVBM');
+    /* Vi phạm đã Đã ghi nhận (không việc): GVCN cũ sau chuyển lớp hết quyền. N246 + N219 A3: vi phạm còn CHỜ QUYẾT khi em rời lớp trước hạn → GVCN cũ giữ việc. */
+    conn.prepare('UPDATE violations SET ghi_nhan_luc = ? WHERE id = ?').run(`${TODAY}T01:00:00.000Z`, v);
     const moi = lopMoi('MB FT YT4Q4');
     chuyen(sid, moi.id, TODAY);
+    xoaNho();
     assert(loiCua(() => xl(loadPrincipal(gvcn.userId), sid, [v])).status === 403, 'GVCN cũ');
     assert(xl(moi.gvcn, sid, [v]).kind === 'report_1', 'GVCN mới');
+    const viecYtCu = (who: any, s: number) => (myworkYt.myWork(who).items as any[]).find((i) => i.key === `yt_xu_ly:${s}`);
+    const s2 = hv(); const v2 = ghiVp(gvbm, s2);
+    chuyen(s2, moi.id, TODAY);
+    xoaNho();
+    const pCu = loadPrincipal(gvcn.userId);
+    const hs = xuLy.yThucHocVien(pCu, s2);
+    assert(hs.canManage && !hs.coTheKhai && hs.gvcn === gvcn.fullName, `RC03 (a): panel của người giữ việc có nút, "Người xử lý" = người giữ: ${JSON.stringify([hs.canManage, hs.coTheKhai, hs.gvcn])}`);
+    assert(viecYtCu(pCu, s2)?.mine, 'việc nằm ở GVCN lớp gốc');
+    assert(xl(pCu, s2, [v2]).kind === 'report_1', 'N219 A3: GVCN lớp gốc giữ việc chờ quyết, làm được');
   });
   check('YT4 (4) · Khai bậc 2 (H5) → lần kế WL 1; thang có hai bậc "khai"; khai lần hai 400', () => {
     const sid = hv();
@@ -671,47 +763,48 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(em(sid).bac === 0 && em(sid).keTiep.kind === 'report_1', 'bậc giữ 0');
     assert(xl(gvcn, sid, [ghiVp(gvbm, sid)]).kind === 'report_1', 'vẫn xử lý được');
   });
-  check('YT4 (4) · LG-11: người khác ghi → MỘT tin Cập nhật mỗi vi phạm "Vi phạm mới · HV · nhóm · người ghi ghi" (Để biết, N158: mở thẳng panel Xử lý, không việc Đã xem); lần ghi thứ 3 → "có 3 vi phạm trong 2 tuần"; GVCN tự ghi không tự báo', () => {
+  check('YT4 (4) · N246 luật 1 + 5: người khác ghi → KHÔNG tin "Vi phạm mới"; GVCN có MỘT việc "Vi phạm · {HV} (n)" (Ghi nhận / Xử lý, hạn ngày ghi + 4); lần ghi thứ 3 → tin "3 vi phạm trong 2 tuần" + việc chuyển bắt buộc (vẫn một việc); GVCN tự ghi không việc, không tin', () => {
     const sid = hv();
     const v1 = ghiVp(gvbm, sid, addDays(TODAY, -2)); const v2 = ghiVp(gvbm, sid, addDays(TODAY, -1));
-    const moi = [v1, v2].flatMap((v) => thongBao(gvcn.userId, `yt-moi:${v}`));
-    assert(moi.length === 2 && moi.every((x) => x.kind === 'discipline_de_biet' && x.title === `Vi phạm mới · ${hocVienTen(sid)} · BTVN · ${gvbm.fullName} ghi`
-      && /tab=y-thuc/.test(x.duong) && /mo=xu-ly/.test(x.duong)), JSON.stringify(moi.map((x) => [x.kind, x.title, x.duong])));
-    assert(d.nhomThongBao({ kind: 'discipline_de_biet', con_viec: null }) === 'de-biet' && !d.laTinViec({ kind: 'discipline_de_biet' }), 'tin Để biết, hiện ở Cập nhật');
-    assert(!(myworkYt.myWork(gvcn).items as any[]).some((i) => i.studentId === sid), 'không vào số việc (bỏ yt_xem)');
+    assert(![v1, v2].flatMap((v) => thongBao(gvcn.userId, `yt-moi:${v}`)).length, 'không tin Vi phạm mới');
+    const viecEm = () => (myworkYt.myWork(gvcn).items as any[]).filter((i) => i.studentId === sid && /^yt_/.test(i.group));
+    const it = viecEm();
+    assert(it.length === 1 && it[0].tieuDe === `Vi phạm · ${hocVienTen(sid)} (2)` && it[0].reason === '2 vi phạm chờ GVCN quyết' && it[0].actionLabel === 'Ghi nhận / Xử lý'
+      && it[0].statusLabel === 'Chờ GVCN quyết' && it[0].due === addDays(TODAY, 4) && /mo=xu-ly/.test(it[0].href), JSON.stringify(it));
     const v3 = ghiVp(gvbm, sid, TODAY);
     const bb = thongBao(gvcn.userId, `yt-bat-buoc:${sid}:%`);
     assert(bb.length === 1 && /3 vi phạm trong 2 tuần · trước \d\d\/\d\d/.test(bb[0].title) && !thongBao(gvcn.userId, `yt-moi:${v3}`).length, JSON.stringify(bb.map((x) => x.title)));
+    const it3 = viecEm();
+    assert(it3.length === 1 && it3[0].actionLabel === 'Xác nhận xử lý' && it3[0].due === addDays(TODAY, 4) && /^Xử lý vi phạm · /.test(it3[0].tieuDe), `một em một việc: ${JSON.stringify(it3)}`);
     const v4 = ghiVp(gvbm, sid, TODAY);
-    assert(thongBao(gvcn.userId, `yt-bat-buoc:${sid}:%`).length === 1 && thongBao(gvcn.userId, `yt-moi:${v4}`).length === 1, 'không đôi bắt buộc; vi phạm thứ 4 vẫn có tin');
+    assert(thongBao(gvcn.userId, `yt-bat-buoc:${sid}:%`).length === 1 && !thongBao(gvcn.userId, `yt-moi:${v4}`).length && viecEm().length === 1, 'không đôi tin bắt buộc; vẫn một việc');
     const sid2 = hv(); const v5 = ghiVp(gvcn, sid2);
     assert(thongBao(gvcn.userId, `yt-moi:${v5}`).length === 0 && thongBao(gvcn.userId, `yt-%:${sid2}:%`).length === 0, 'tự ghi không tự báo');
+    assert(!(myworkYt.myWork(gvcn).items as any[]).some((i) => i.studentId === sid2), 'tự ghi không việc cho chính mình');
   });
-  /* N158 (chủ SP 09/12, PTA chốt): bỏ "Đã xem" — cụm chờ xử lý cả cụm (bỏ tích được); vi phạm bị một lần xử lý bỏ ra → Lịch sử sau 14 ngày, vẫn chọn được để xử lý (L07). */
-  check('YT4 (4) · N158: xử lý cả cụm — tích sẵn Mới / bắt buộc, bỏ tích một vi phạm thì vi phạm đó còn ở cụm; vi phạm Lịch sử không tích sẵn nhưng chọn được', () => {
+  /* N158 (cụm) + N246 luật 2: xử lý cả cụm (bỏ tích được); vi phạm bị một lần xử lý bỏ ra → Đã ghi nhận NGAY (bỏ 14 ngày), vẫn chọn được để xử lý (L07). */
+  check('YT4 (4) · N158 + N246: xử lý cả cụm — tích sẵn chờ quyết / bắt buộc, bỏ tích một vi phạm → Đã ghi nhận ngay; vi phạm Đã ghi nhận không tích sẵn nhưng chọn được', () => {
     const sid = hv();
     const cu = vpCu(sid, addDays(TODAY, -20)); boRaDb(sid, addDays(TODAY, -20));
     const a = ghiVp(gvbm, sid, addDays(TODAY, -2)); const b = ghiVp(gvbm, sid, addDays(TODAY, -1));
     const e0 = em(sid);
-    assert(e0.viPham.get(cu).t === 'da_ghi_nhan' && e0.viPham.get(cu).nhan === 'Vào lịch sử' && e0.soMoi === 2, JSON.stringify([...e0.viPham]));
+    assert(e0.viPham.get(cu).t === 'da_ghi_nhan' && e0.viPham.get(cu).nhan === 'Đã ghi nhận' && e0.soMoi === 2, JSON.stringify([...e0.viPham]));
     const tick = d.macDinhTick(e0.dsViPham.map((v: any) => ({ id: v.id, t: e0.viPham.get(v.id).t, occurredOn: v.occurredOn })), TODAY);
     assert(tick.tick.sort().join() === [a, b].sort().join() && tick.cuHon.join() === String(cu), `tick ${JSON.stringify(tick)}`);
     xl(gvcn, sid, [a]);   // bỏ tích b
     const e1 = em(sid);
-    assert(e1.viPham.get(a).t === 'da_xu_ly' && e1.viPham.get(b).t === 'moi', `bỏ tích: ${e1.viPham.get(a).t} · ${e1.viPham.get(b).t}`);
-    /* b bị lần này bỏ ra: còn ở cụm 13 ngày, ngày thứ 14 vào Lịch sử (mốc = ngày ghi lần xử lý theo giờ VN). */
-    const ngayXl = d.ngayTheoGioVN((conn.prepare('SELECT created_at FROM discipline_measures WHERE student_id = ? ORDER BY id DESC LIMIT 1').get(sid) as any).created_at)!;
-    assert(em(sid, addDays(ngayXl, 13)).viPham.get(b).t === 'moi' && em(sid, addDays(ngayXl, 14)).viPham.get(b).nhan === 'Vào lịch sử', 'b vào Lịch sử sau 14 ngày');
-    xl(gvcn, sid, [b, cu]);   // Lịch sử → chọn lại vào lần xử lý
-    assert(em(sid).viPham.get(cu).t === 'da_xu_ly' && em(sid).viPham.get(b).t === 'da_xu_ly', 'vi phạm Lịch sử xử lý được');
+    assert(e1.viPham.get(a).t === 'da_xu_ly' && e1.viPham.get(b).t === 'da_ghi_nhan' && !e1.conViecXuLy, `bỏ tích: ${e1.viPham.get(a).t} · ${e1.viPham.get(b).t}`);
+    xl(gvcn, sid, [b, cu]);   // Đã ghi nhận → chọn lại vào lần xử lý
+    assert(em(sid).viPham.get(cu).t === 'da_xu_ly' && em(sid).viPham.get(b).t === 'da_xu_ly', 'vi phạm Đã ghi nhận xử lý được');
   });
   const { TRAN_GHI_LO: TRAN_KP } = await import('./tocDoDuong.ts');
-  check('YT4 (4) · N158: chưa có lần xử lý nào → ở cụm chờ mãi; Khôi phục từ Lịch sử → Mới, lần xử lý TRƯỚC Khôi phục không tính lại; Hoàn tác về Lịch sử; GVBM 403', () => {
+  check('YT4 (4) · N246: GVCN chưa quyết → chờ mãi (Quá hạn, không tự vào Lịch sử); Khôi phục Đã ghi nhận → chờ quyết, lần xử lý TRƯỚC Khôi phục không tính lại; Hoàn tác về Đã ghi nhận; GVBM 403', () => {
     const sid = hv();
     const le = vpDb(sid, addDays(TODAY, -60), { tao: `${addDays(TODAY, -60)}T03:00:00.000Z` });
-    assert(em(sid).viPham.get(le).t === 'moi', 'chưa có lần xử lý nào: vẫn Mới');
+    assert(em(sid).viPham.get(le).t === 'qua_han' && em(sid).viPham.get(le).lyDoQuaHan === 'xem', 'chưa quyết: chờ mãi, Quá hạn');
+    assert(!(myworkYt.myWork(gvcn).items as any[]).some((i) => i.studentId === sid && /^yt_/.test(i.group)), 'N246 luật 6: chờ quyết quá hạn > 30 ngày → việc ẩn (N203), vi phạm vẫn Quá hạn ở tab Ý thức');
     const cu = vpCu(sid, addDays(TODAY, -20)); boRaDb(sid, addDays(TODAY, -20), [le]);
-    assert(em(sid).viPham.get(cu).nhan === 'Vào lịch sử', 'bị bỏ ra 20 ngày → Lịch sử');
+    assert(em(sid).viPham.get(cu).nhan === 'Đã ghi nhận', 'bị bỏ ra → Đã ghi nhận');
     assert(loiCua(() => xuLy.khoiPhucViPham(gvbm, cu)).status === 403, 'GVBM không Khôi phục');
     assert(loiCua(() => xuLy.khoiPhucViPham(gvcn, le)).status === 409, 'vi phạm đã xử lý không Khôi phục');
     let truoc = soCauSql();
@@ -719,7 +812,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const cauKp = soCauSql() - truoc;
     if (process.env.PISA_IN_DO) console.log(`      [đo] Khôi phục ${cauKp} câu`);
     assert(cauKp <= TRAN_KP.khoiPhuc, `Khôi phục ${cauKp} câu > ${TRAN_KP.khoiPhuc}`);
-    assert(em(sid).viPham.get(cu).t === 'moi', 'Khôi phục → Mới (lần xử lý cũ không tính lại)');
+    assert(em(sid).viPham.get(cu).t === 'moi' && em(sid).viPham.get(cu).han === addDays(TODAY, 4), `Khôi phục → chờ quyết, hạn từ hôm nay: ${JSON.stringify(em(sid).viPham.get(cu))}`);
     assert(loiCua(() => xuLy.khoiPhucViPham(gvcn, cu)).status === 409, 'Khôi phục hai lần → 409');
     const ls = () => conn.prepare(`SELECT old_value, new_value, reason FROM violation_history WHERE violation_id = ? AND field = 'khoi_phuc' ORDER BY id`).all(cu) as any[];
     assert(ls().length === 1 && !!ls()[0].new_value, JSON.stringify(ls()));
@@ -728,23 +821,22 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const cauHt = soCauSql() - truoc;
     if (process.env.PISA_IN_DO) console.log(`      [đo] Hoàn tác Khôi phục ${cauHt} câu`);
     assert(cauHt <= TRAN_KP.hoanTacKhoiPhuc, `Hoàn tác ${cauHt} câu > ${TRAN_KP.hoanTacKhoiPhuc}`);
-    assert(em(sid).viPham.get(cu).nhan === 'Vào lịch sử' && ls().length === 2 && ls()[1].new_value === null, `Hoàn tác: ${JSON.stringify(ls())}`);
+    assert(em(sid).viPham.get(cu).nhan === 'Đã ghi nhận' && ls().length === 2 && ls()[1].new_value === null, `Hoàn tác: ${JSON.stringify(ls())}`);
     assert(loiCua(() => xuLy.hoanTacKhoiPhuc(gvcn, cu)).status === 409, 'Hoàn tác khi chưa Khôi phục → 409');
     xuLy.khoiPhucViPham(gvcn, cu);
-    const moi = ghiVp(gvbm, sid); xl(gvcn, sid, [moi]);   // lần xử lý SAU Khôi phục bỏ cu ra → đếm lại 14 ngày
-    const ngayXl = d.ngayTheoGioVN((conn.prepare('SELECT created_at FROM discipline_measures WHERE student_id = ? ORDER BY id DESC LIMIT 1').get(sid) as any).created_at)!;
-    assert(em(sid, addDays(ngayXl, 13)).viPham.get(cu).t === 'moi' && em(sid, addDays(ngayXl, 14)).viPham.get(cu).nhan === 'Vào lịch sử', 'bỏ ra lại sau Khôi phục → 14 ngày');
+    const moi = ghiVp(gvbm, sid); xl(gvcn, sid, [moi]);   // lần xử lý SAU Khôi phục bỏ cu ra → Đã ghi nhận ngay
+    assert(em(sid).viPham.get(cu).nhan === 'Đã ghi nhận', 'bỏ ra lại sau Khôi phục → Đã ghi nhận');
   });
-  check('YT4 (4) · N158 (PTA 09/12): luật 3 bị bỏ ra + 14 ngày → Lịch sử (không Quá hạn); vi phạm có người yêu cầu thì KHÔNG ([XM]); dấu Đã xem cũ = một lần bỏ ra', () => {
+  check('YT4 (4) · N246: luật 3 bị bỏ ra → Đã ghi nhận (ngưỡng chạm TRƯỚC ngày ghi nhận không sống lại, không Quá hạn); vi phạm có người yêu cầu thì giữ việc; dấu Đã xem cũ = Đã ghi nhận', () => {
     const tao = (sid: number, ngay: string) => vpDb(sid, ngay, { tao: `${ngay}T02:00:00.000Z` });
     const a = hv(); const ba = [-22, -21, -20].map((k) => tao(a, addDays(TODAY, k))); boRaDb(a, addDays(TODAY, -19));
-    assert(ba.every((id) => em(a).viPham.get(id).nhan === 'Vào lịch sử') && em(a).soBatBuoc === 0 && em(a).nhom !== 'qua_han', JSON.stringify([...em(a).viPham]));
+    assert(ba.every((id) => em(a).viPham.get(id).nhan === 'Đã ghi nhận') && em(a).soBatBuoc === 0 && em(a).nhom !== 'qua_han', JSON.stringify([...em(a).viPham]));
     const b = hv(); const yc = tao(b, addDays(TODAY, -21)); conn.prepare('UPDATE violations SET yeu_cau_xu_ly = 1 WHERE id = ?').run(yc); boRaDb(b, addDays(TODAY, -20));
     assert(em(b).viPham.get(yc).t === 'qua_han', `yêu cầu xử lý giữ việc: ${JSON.stringify(em(b).viPham.get(yc))}`);
     const c = hv(); const cu = vpDb(c, addDays(TODAY, -20), { ghiNhan: addDays(TODAY, -14) }); const moi = vpDb(c, addDays(TODAY, -5), { ghiNhan: addDays(TODAY, -5) });
-    assert(em(c).viPham.get(cu).nhan === 'Vào lịch sử' && em(c).viPham.get(moi).t === 'moi', 'Đã xem cũ: 14 ngày → Lịch sử, 5 ngày → Mới');
+    assert(em(c).viPham.get(cu).nhan === 'Đã ghi nhận' && em(c).viPham.get(moi).nhan === 'Đã ghi nhận', 'Đã xem cũ = Đã ghi nhận');
     xuLy.khoiPhucViPham(gvcn, cu);
-    assert(em(c).viPham.get(cu).t === 'moi', 'Khôi phục bỏ qua dấu Đã xem cũ');
+    assert(em(c).viPham.get(cu).t === 'moi', 'Khôi phục bỏ qua dấu Đã xem cũ → chờ quyết');
   });
   check('YT4 (4) · N158 (rà code-review): bỏ vi phạm khỏi lần xử lý CŨ (> 14 ngày) khi Sửa → về cụm chờ (Mới), không vào Lịch sử ngay', () => {
     const sid = hv();
@@ -753,21 +845,19 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     xuLy.suaViPhamXuLy(gvcn, m, { violationIds: [x] });
     assert(em(sid).viPham.get(y).t === 'moi', `bỏ khỏi lần cũ: ${JSON.stringify(em(sid).viPham.get(y))}`);
   });
-  check('YT4 (4) · LG-11 · PR-TB2: "Chỉ nhắc nhở" là nhật ký — không tin; Vi phạm mới, lớp không có GVCN → tin cho Quản lý chi nhánh (không cho người ghi)', () => {
+  check('YT4 (4) · PR-TB2 + N246 luật 5: "Chỉ nhắc nhở" là nhật ký — không tin; lớp không có GVCN → KHÔNG tin "Vi phạm mới" cho Head (việc thay tin)', () => {
     const sid = hv();
     const n = (viol.recordViolation(gvbm, { studentId: sid, category: 'homework', description: 'Nhắc nhở thử', skill: 'writing1', chiNhac: true }) as any).violation.id;
     const tin = thongBao(gvcn.userId, `yt-moi:${n}`);
     assert(!tin.length, `PR-TB2: Nhắc nhở vẫn có tin: ${JSON.stringify(tin)}`);
+    assert(!(myworkYt.myWork(gvcn).items as any[]).some((i) => i.studentId === sid && /^yt_/.test(i.group)), 'N246 mục 7: nhắc nhở không sinh việc');
     conn.exec('SAVEPOINT lg11');
     try {
       conn.prepare('UPDATE teacher_assignments SET is_core = 0 WHERE class_id = ?').run(LOP);
       xoaNho();
       const sid3 = hv(); const v = ghiVp(gvbm, sid3);
       const ql = conn.prepare(`SELECT user_id FROM notifications WHERE dedup_key = ?`).all(`yt-moi:${v}`).map((r: any) => r.user_id as number);
-      const mong = qlCn(mbId) as number[];
-      assert(mong.includes(P.mbManager.userId) && ql.sort().join() === mong.sort().join(), `QL nhận: ${ql} · mong: ${mong}`);
-      const v2 = ghiVp(P.mbManager, sid3);
-      assert(!conn.prepare(`SELECT 1 FROM notifications WHERE dedup_key = ? AND user_id = ?`).get(`yt-moi:${v2}`, P.mbManager.userId), 'QL tự ghi không tự nhận');
+      assert(!ql.length && (qlCn(mbId) as number[]).includes(P.mbManager.userId), `không tin: ${ql}`);
     } finally { conn.exec('ROLLBACK TO lg11'); conn.exec('RELEASE lg11'); xoaNho(); }
   });
   /* ---------------------------------------------------------------- LG-12 VI-PHAM-YEU-CAU-XU-LY (chủ SP lời 47, 48) */
@@ -781,15 +871,15 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     return viol.loadViolation(id) as any;
   };
   const viecYt = (who: any, sid: number) => (myworkYt.myWork(loadPrincipal(who.userId)).items as any[]).find((i) => i.key === `yt_xu_ly:${sid}`);
-  check('LG-12 (1) · N230: gửi `yeuCauXuLy: true` (một HV và theo lô) → máy chủ bỏ qua: không cờ, không việc GVCN, tin "Vi phạm mới" như thường', () => {
+  check('LG-12 (1) · N230 + N246: gửi `yeuCauXuLy: true` (một HV và theo lô) → máy chủ bỏ qua: không cờ, việc GVCN chỉ là "chờ GVCN quyết" (không bắt buộc), không tin', () => {
     const sid = hv();
     const v = (viol.recordViolation(gvbm, { studentId: sid, category: 'homework', description: 'Không làm bài, cần GVCN xử lý', skill: 'writing1', yeuCauXuLy: true } as any) as any).violation;
-    assert(v.yeuCauXuLy === false && !viecYt(gvcn, sid), JSON.stringify(v));
+    assert(v.yeuCauXuLy === false && v.trangThai === 'moi' && viecYt(gvcn, sid)?.actionLabel === 'Ghi nhận / Xử lý', JSON.stringify(v));
     assert((conn.prepare('SELECT yeu_cau_xu_ly y FROM violations WHERE id = ?').get(v.id) as any).y === 0, 'cột giữ 0');
-    assert(thongBao(gvcn.userId, `yt-moi:${v.id}`).length === 1 && !thongBao(gvcn.userId, `yt-yc:${v.id}`).length, 'tin Vi phạm mới, không tin Yêu cầu xử lý');
+    assert(!thongBao(gvcn.userId, `yt-moi:${v.id}`).length && !thongBao(gvcn.userId, `yt-yc:${v.id}`).length, 'không tin Vi phạm mới, không tin Yêu cầu xử lý');
     const a = hv(), b = hv();
     const r = viol.recordViolations(gvbm, { studentIds: [a, b], lines: [{ category: 'homework', ten: 'Không nộp bài', skill: 'writing1' }], idempotencyKey: `lg12-lo-${a}`, yeuCauXuLy: true } as any);
-    assert(r.loi.length === 0 && !viecYt(gvcn, a) && !viecYt(gvcn, b), JSON.stringify(r));
+    assert(r.loi.length === 0 && [a, b].every((x) => viecYt(gvcn, x)?.actionLabel === 'Ghi nhận / Xử lý'), JSON.stringify(r));
   });
   check('LG-12 (2) · N230: vi phạm CŨ đã bật cờ → GVCN vẫn có việc Xử lý vi phạm, hạn như luật 3 (ngày ghi + 4)', () => {
     const sid = hv(); const v = ghiYc(gvbm, sid);
@@ -828,8 +918,8 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert((conn.prepare('SELECT khong_xu_ly_luc FROM violations WHERE id = ?').get(v2.id) as any).khong_xu_ly_luc, 'QL vượt → đã ghi');
     const au = conn.prepare(`SELECT after_json a FROM audit_logs WHERE action = 'violation.khong_xu_ly' AND entity_id = ? ORDER BY id DESC LIMIT 1`).get(v2.id) as any;
     assert(JSON.parse(au.a).vuotLuat === true, `nhật ký vuotLuat: ${au?.a}`);
-    /* Rà PTA ④: vượt xong thì vi phạm ra khỏi luật 3 / 2 tuần — việc xử lý của GVCN hết, em hết bắt buộc. */
-    assert(!viecYt(gvcn, s2) && em(s2).soBatBuoc === 0, `vượt xong việc phải hết: ${JSON.stringify(viecYt(gvcn, s2))} · ${em(s2).soBatBuoc}`);
+    /* Rà PTA ④: vượt xong thì vi phạm ra khỏi luật 3 / 2 tuần — em hết bắt buộc; N246: hai vi phạm kia còn chờ GVCN quyết (việc chuyển về "Ghi nhận / Xử lý"). */
+    assert(viecYt(gvcn, s2)?.actionLabel === 'Ghi nhận / Xử lý' && em(s2).soBatBuoc === 0, `vượt xong hết bắt buộc: ${JSON.stringify(viecYt(gvcn, s2))} · ${em(s2).soBatBuoc}`);
   });
   check('LG-12 (5) · Hoàn tác "Không xử lý": việc quay lại (hạn cũ), tin chưa đọc của người ghi bị gỡ, phản hồi bỏ, lịch sử ghi; Hoàn tác lần hai → 409', () => {
     const sid = hv(); const v = ghiYc(gvbm, sid);
@@ -975,7 +1065,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const v = xuLy.xemXuLy(P.mbManager, m.id);
     assert(!theCho('y_thuc', m.id) && v.status === 'da_duyet' && v.nhan === 'Gặp phụ huynh tại trung tâm', JSON.stringify(v));
   });
-  check('YT4 (5) · N206 Q1: HV Quá hạn / Head đã duyệt chưa thực hiện quá 5 ngày → KHÔNG thẻ Báo Head (Head xem quá hạn ở Tổng quan); LG-11: vi phạm Mới không hạn, không quá hạn, không việc Xem', () => {
+  check('YT4 (5) · N206 Q1: HV Quá hạn / Head đã duyệt chưa thực hiện quá 5 ngày → KHÔNG thẻ Báo Head (Head xem quá hạn ở Tổng quan); N246: chờ quyết quá 5 ngày = Quá hạn ở việc GVCN', () => {
     const sid0 = hv(); ba3(sid0, addDays(TODAY, -12));
     const sid = hv(); vpDb(sid, addDays(TODAY, -8));
     const sid2 = hv(); const v2 = ghiVp(gvbm, sid2);
@@ -985,8 +1075,9 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     yc.quetYeuCau(TODAY);
     for (const x of [sid0, sid, sid2]) assert(!theCho('bao_len_y_thuc', x), `HV ${x}: không thẻ Báo Head`);
     const e = em(sid);
-    assert(e.nhom === 'moi' && [...e.viPham.values()].every((x: any) => x.t === 'moi' && !x.han && !x.lyDoQuaHan) && e.hanXem === null, `Mới không hạn: ${JSON.stringify([...e.viPham.values()])}`);
-    assert(!(myworkYt.myWork(P.coreTeacher).items as any[]).some((i) => i.studentId === sid), 'không việc Xem ở Công việc GVCN');
+    assert(e.nhom === 'qua_han' && [...e.viPham.values()].every((x: any) => x.t === 'qua_han' && x.lyDoQuaHan === 'xem') && e.hanXem === addDays(TODAY, -4), `chờ quyết quá hạn: ${JSON.stringify([...e.viPham.values()])}`);
+    const it = (myworkYt.myWork(P.coreTeacher).items as any[]).find((i) => i.studentId === sid);
+    assert(it?.urgency === 'overdue' && it.statusLabel === 'Quá hạn' && it.actionLabel === 'Ghi nhận / Xử lý', `việc GVCN quá hạn: ${JSON.stringify(it)}`);
   });
   check('YT4 (5) · Thẻ Ý thức tự đóng khi đề xuất không còn chờ (HV lưu trữ) — "Không còn chờ duyệt"', () => {
     const sid = hv(); const m = deXuatGui(gvcn, sid, 'suspension', [ghiVp(gvbm, sid)]);
@@ -1003,10 +1094,10 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   const ltSvc: any = await import('../classes/luatLoTrinh.ts');
   const viec = (who: any, key: string, o: Record<string, unknown> = {}) => (myworkSvc.myWork(who, o).items as any[]).find((x) => x.key === key);
 
-  check('YT4 (6) · GVCN có việc "Xử lý vi phạm · {HV} (3) · bậc kế tiếp: Report 1", hạn = ngày ghi thứ 3 + 4, mở tab lớp chọn sẵn HV + panel', () => {
+  check('YT4 (6) · GVCN có việc "Xử lý vi phạm · {HV} (3) · bậc kế tiếp: Report 1", hạn = min(chờ quyết của vi phạm đầu, ngày ghi thứ 3 + 4) (N246), mở tab lớp chọn sẵn HV + panel', () => {
     const sid = hv(); ba3(sid);
     const it = viec(gvcn, `yt_xu_ly:${sid}`);
-    assert(it && it.group === 'yt_xu_ly' && it.due === addDays(TODAY, 3) && it.urgency === 'normal' && it.mine, JSON.stringify(it));
+    assert(it && it.group === 'yt_xu_ly' && it.due === addDays(TODAY, 1) && it.mine, JSON.stringify(it));
     assert(/^Xử lý vi phạm · YT4 HV \d+ \(3\) · bậc kế tiếp: Report 1$/.test(it.tieuDe) && it.href === `/hoc-vien/lop/${LOP}?tab=y-thuc&hv=${sid}&mo=xu-ly`, `${it.tieuDe} · ${it.href}`);
     assert(d.nhomViecCua('yt_xu_ly') === 'y-thuc' && d.LOAI_HAN_CUA_VIEC.yt_xu_ly === 'xu-ly-vi-pham', 'nhóm + loại hạn');
   });
@@ -1088,11 +1179,12 @@ export async function runPrYt4Tests(t: YThucTestKit) {
       assert(!viec(P.mbManager, `yt_xu_ly:${sid}`, { nguoi: 'tat-ca' }) && !viec(gvcn, `yt_xu_ly:${sid}`), 'làm thay xong: việc hết ở cả QL lẫn GVCN');
     } finally { conn.exec('ROLLBACK TO n64'); conn.exec('RELEASE n64'); xoaNho(); }
   });
-  check('YT4 (6) · LG-11: vi phạm người khác ghi KHÔNG sinh việc "Xem vi phạm mới" (Công việc + hồ sơ HV)', () => {
+  check('YT4 (6) · N246: vi phạm người khác ghi → việc `yt_xu_ly` (một việc, không loại "Xem" riêng) ở Công việc + hồ sơ HV', () => {
     const sid = hv(); const v = ghiVp(gvbm, sid);
-    assert(!(myworkSvc.myWork(gvcn, {}).items as any[]).some((i) => i.studentId === sid), 'Công việc');
+    const ds = (myworkSvc.myWork(gvcn, {}).items as any[]).filter((i) => i.studentId === sid);
+    assert(ds.length === 1 && ds[0].key === `yt_xu_ly:${sid}`, `Công việc: ${JSON.stringify(ds)}`);
     assert(!/yt_xem/.test(fs.readFileSync(path.join(REPO3, 'server/src/students/viecHocVien.ts'), 'utf8').replace(/LG-11 bỏ `yt_xem`/, '')), 'hồ sơ HV');
-    assert(em(sid).viPham.get(v)?.t === 'moi', 'Mới');
+    assert(em(sid).viPham.get(v)?.t === 'moi', 'chờ quyết');
   });
   check('YT4 (6) · QL duyệt → việc "Ghi \\"Đã thực hiện\\" …" hạn ngày duyệt + 4; Đã thực hiện xong → hết', () => {
     const sid = hv(); const m = deXuatGui(gvcn, sid, 'suspension', [ghiVp(gvbm, sid)]);
