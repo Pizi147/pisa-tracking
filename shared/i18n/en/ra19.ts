@@ -10,4 +10,5 @@ export const EN_RA19 = {
   'Lớp ngoài phạm vi của bạn': 'Class outside your access',
   'Toàn hệ thống:': 'All branches:',
   'Mọi chi nhánh:': 'All your branches:',
+  '{n} lượt khác tuần đề xuất · giữ lịch đã xếp': '{n} rounds differ from the suggested week · scheduled weeks kept',
 } satisfies Record<string, Dich>;

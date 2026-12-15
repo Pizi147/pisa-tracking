@@ -58,6 +58,9 @@ export function StudentPlanPanel({ cycleId, studentName, ratio, onSuaThongTin, o
   const rows = bang?.hang ?? [];
   /* Có gì để áp không — cờ `apDuoc` của máy chủ (cùng luật với lúc Áp lịch): chỉ lượt chưa có lịch; lượt đã có lịch giữ nguyên (chủ SP 10/11). */
   const actionable = rows.filter((r) => r.apDuoc).length;
+  /* B5-10: lượt chưa thi đã xếp KHÁC tuần đề xuất (người dời, chuyển lớp…) — Áp lịch giữ nguyên (quyết định, không phải lỗi) nhưng không phải "Lịch đã đúng". */
+  const khacDeXuat = rows.filter((r) => r.luot && !r.luot.lichSu && (r.luot.trangThai === 'da-xep' || r.luot.trangThai === 'chua-xep')
+    && r.periodId !== null && r.existingPeriodId !== null && r.existingPeriodId !== r.periodId).length;
   /* MT-QUA-THI (PTA 26/11): ngày thi cụ thể (thi thật đã nhập, không thì dự kiến — như `ngayThiSauThi`) ở đầu panel; Head dời MT về trước ngày này. */
   const ngayThi: string | null = (cycle.data?.thi_that_ngay ?? cycle.data?.exam_date ?? null)?.slice(0, 10) ?? null;
   const soSauThi = rows.filter((r) => sauNgayThi(r.luot, ngayThi)).length;
@@ -95,7 +98,7 @@ export function StudentPlanPanel({ cycleId, studentName, ratio, onSuaThongTin, o
                 {/* OV-11d (HV-22): không áp được thì nói lý do bằng chữ (không nút mờ). */}
                 {!bang?.coTheXep ? <span className="text-xs text-slate-400">{t('Head xếp lịch MT')}</span>
                   : actionable ? <button className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={applyPlan}>{t('Áp lịch cho {n} lượt', { n: actionable })}</button>
-                  : !trungTuan.length && <span className="text-xs text-slate-400">{t('Lịch đã đúng')}</span>}
+                  : !trungTuan.length && <span className="text-xs text-slate-400">{khacDeXuat ? t('{n} lượt khác tuần đề xuất · giữ lịch đã xếp', { n: khacDeXuat }) : t('Lịch đã đúng')}</span>}
               </div>
               {trungTuan.map(([w, ds]) => (
                 <p key={w} className="mb-2 text-sm font-semibold text-late">
