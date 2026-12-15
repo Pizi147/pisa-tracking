@@ -2321,8 +2321,8 @@ function baoPhuTrachS(p: Principal, a: any, comment: string | null, cu: string |
 export function luuNhanXetPhuTrach(p: Principal, attemptId: number, body: { nhanXetPhuTrach?: unknown; nhomNguyenNhan?: unknown }) {
   const conn = db();
   const a = loadAttempt(attemptId);
+  if (!quyenPhuTrachS(p, a.class_id)) throw forbidden('Chỉ GV phụ trách Speaking của lớp, GVCN hoặc Head ghi được nhận xét GV phụ trách.');   // PR-27 A8: phạm vi trước kiểu bài
   if (!laChamCheo(a.kind, 'speaking')) throw badRequest('Chỉ bài Speaking Mock Test (chấm chéo) có nhận xét GV phụ trách.');
-  if (!quyenPhuTrachS(p, a.class_id)) throw forbidden('Chỉ GV phụ trách Speaking của lớp, GVCN hoặc Head ghi được nhận xét GV phụ trách.');
   const coNx = body.nhanXetPhuTrach !== undefined, coNhom = body.nhomNguyenNhan !== undefined;
   if (!coNx && !coNhom) throw badRequest('Không có gì để lưu.');
   /* N35: nhận xét MT ≤ 500 (thành mô tả Case); chữ cũ dài gửi lại nguyên văn thì giữ — chỉ đọc chữ cũ khi chữ mới đã vượt. */
