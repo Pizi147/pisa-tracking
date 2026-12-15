@@ -2646,10 +2646,12 @@ export function saveScore(
         raw = null;
         crit = [null, null, null, null];
         band = patch.band ?? null;
-        if (patch.rawTotal !== undefined) total = patch.rawTotal;
+        total = null;   // PR-19 K5-03: band nhập thẳng không có số câu
       } else if (isRawSkill(skill)) {
         if (patch.rawScore !== undefined) raw = patch.rawScore;
-        if (patch.rawTotal !== undefined) total = patch.rawTotal;
+        /* PR-19 K5-03: L/R bài FT luôn 40 câu — không nhận tổng tuỳ ý; ô mất số câu (xoá / huỷ rồi nhập lại) không giữ tổng cũ. */
+        if (patch.rawTotal != null && patch.rawTotal !== 40) throw loi(400, 'Listening / Reading luôn {n} câu.', { n: 40 });
+        total = raw === null || raw === undefined ? null : patch.rawTotal !== undefined ? patch.rawTotal : existing?.raw_score == null ? null : total;
         /* Ô chỉ có band nhập thẳng (T10) mà lần ghi này không đụng số câu → giữ band. BAND-QUY-DOI: band tính lại theo bảng ĐANG DÙNG chỉ khi số câu
            đổi (hoặc xoá, hoặc ô chưa có band) — sửa ghi chú / ngày / gửi lại y số cũ (dán lại cả bảng) giữ band đã lưu, nên đổi bảng không đổi điểm cũ.
            Ô cũ có số câu mà band NULL (dữ liệu cũ): lần ghi không gửi số câu vẫn tính band như trước (rà #666). */

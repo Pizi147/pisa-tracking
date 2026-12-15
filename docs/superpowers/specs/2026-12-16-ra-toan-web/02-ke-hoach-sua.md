@@ -34,7 +34,7 @@ Chủ SP duyệt kế hoạch: "Còn lại ok, sửa đi và nâng cấp đi".
 | A5 "Xem hết" Lớp cần chú ý mở đủ N lớp | PR-15 |
 | A15 nhắc vi phạm trùng dưới ô · A18 Khôi phục Thùng rác chạy phép kiểm gốc | PR-16 |
 | A9 "Áp lớp này cho n HV" + Hoàn tác (Chuyển lớp) | PR-18 |
-| A13 số S chung quá hạn ở tab Chấm bài | PR-19 |
+| ~~A13 số S chung quá hạn ở tab Chấm bài~~ — **BỎ** (chủ SP 17/12: "Không cần ghi cái S chung quá hạn đâu vừa rồi vừa xấu") | — |
 | A11 Head / GĐCN "Chọn người" mọi vai | PR-20a |
 | A12 bảng dùng lại bản đã tải `useApi.ts` · A16 đếm request trùng không StrictMode (kèm bấm thử bản build ở máy) | PR-21 |
 | A14 câu chặn khi vừa mất phân công | PR-24 |
@@ -310,6 +310,15 @@ Tốc độ + compute: không đường mới.
 - [ ] Một hàm nhãn trạng thái vi phạm cho mọi panel (bỏ "Chờ Head duyệt" sai, bỏ "Đã xem" N158).
 - [ ] Một HV hai việc vi phạm mở đúng panel từng việc, đếm đúng.
 - [ ] BPXL không thấy điểm chi tiết ở "Mô tả việc chính" khi bước ẩn Overall; toast xoá vi phạm nói "vào Thùng rác".
+
+### Task thêm (chủ SP 17/12): xem lại việc "Xử lý" đã xong phải thấy tuyến thật
+Chủ SP: "việc xem lại công việc này vẫn rất là vô lý và khó chịu, tôi cần xem được lại tuyến công việc để theo dõi xem công việc được làm đến đâu như thế nào".
+Hiện trạng (PTA đọc code 17/12): mở dòng "Xử lý · {GV} yêu cầu" đã ✓ → `XacNhanXuLyPanel` chỉ vẽ tuyến `vi_pham:em{sid}` (tuyến "đang chờ xử lý"). Hết vi phạm chờ thì tuyến đó rỗng → khối Tuyến lùi về tuyến chung "Tạo việc · Máy → Thực hiện · Bạn". Khối vi phạm thì ghi "Chờ xử lý 0 · Vi phạm GV ghi mới sẽ hiện ở đây". Vi phạm đã xử lý trong lần đó không hiện ở đâu trong panel (không phải `da_ghi_nhan` nên không vào "Lịch sử").
+- [ ] Việc Xử lý đã xong → panel vẽ tuyến của LẦN XỬ LÝ việc đó tạo ra (`vi_pham:{measureId}`, dữ liệu có sẵn trong `chuoiTuyen` / `/tuyen/vi_pham/:id`): Ghi vi phạm (ai, ngày) → Xác nhận xử lý (bậc, ai, ngày) → Head duyệt → Đã thực hiện → Trao đổi với PH. Bước còn mở vẫn hiện người + hạn.
+- [ ] Khối vi phạm của việc đã xong: thay câu rỗng bằng "Đã xử lý trong lần này": các vi phạm của lần đó (người ghi, ngày, nội dung), bậc + ghi chú + tệp. Dùng lại dòng vi phạm và `KhoiTuyen` sẵn có. Không thêm nút.
+- [ ] **Chủ SP làm rõ 17/12:** "mỗi lần xử lý vi phạm là 1 công việc chính có tuyến việc riêng, sau khi xong hết thì là xong, nhưng xem lại thì vẫn là khung như thế chứ không thay đổi giao diện… chứ không phải liên tục liên tục". → Việc đã xong mở lại = ĐÚNG khung lúc đang làm (cùng bố cục, cùng khối), chỉ khác dấu ✓ xong. Khung đó gắn cố định với lần xử lý của nó: KHÔNG kéo vi phạm mới ghi sau vào, KHÔNG đổi sang khung khác. Vi phạm mới ghi sau = việc chính MỚI có tuyến riêng.
+- [ ] Test: việc Xử lý đã xong → API panel trả tuyến `vi_pham:{measureId}` (không phải tuyến chung), danh sách vi phạm của lần đó. Bấm thử: GVCN, Head, BPXL mở lại việc đã xong; ảnh 1440 + 375 trước / sau gửi chủ SP.
+- [ ] **N238 — đồng bộ MỌI loại việc** (chủ SP 17/12: "tôi có nhắc sửa lâu rồi… đồng bộ thôi"): Task đầu là bảng ma trận `loại việc × đã xong` trên bản chép thật. Loại việc gồm: Xử lý vi phạm, Thực hiện xử lý, Head duyệt, Trao đổi với PH (mọi nguồn), Phối hợp SOS việc chính + việc con, Tình hình học tập, Chuyển lớp (khung + Bàn giao + Bàn giao môn), Case, PA, Kết quả PA, Meeting, Khai bậc, việc tay có việc con. Mỗi ô ghi: panel mở ra tuyến gì · có lùi về "Tạo việc · Máy → Thực hiện" không · nội dung đã làm còn không · câu rỗng vô nghĩa không. Sửa mọi ô hỏng ở gốc chung (khoá tuyến theo lần / lượt của việc, không theo "đang chờ"). Phép kiểm D6 tự động cho từng loại. Ma trận đưa vào mô tả PR.
 
 ---
 
