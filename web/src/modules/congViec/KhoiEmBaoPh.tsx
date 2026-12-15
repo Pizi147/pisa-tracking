@@ -9,7 +9,7 @@ import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, TRAN_CHU_DAI, kiemGhiRoKhac, reasonNeedsText, shortDate } from '@shared/domain/index.ts';
+import { COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, TRAN_CHU_DAI, kiemGhiRoKhac, reasonNeedsText, ngayNgan } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import type { TrangThaiBuoc } from '../yThuc/kieu.ts';
 import { lamMoiGiaoViec } from './KhoiGiaoViec.tsx';
@@ -119,17 +119,21 @@ export function useEmBaoPh(viecId: number, studentId: number | null | undefined,
   /**
    * N252 ("Hoàn thành {n} HV" của panel nhóm): Kết quả RIÊNG đang gõ / đã lưu của HV thắng; trống thì Kết quả chung — rồi Xong qua ĐÚNG hai đường của nút Xong
    * (`PUT …/chu` so-và-đổi · `POST …/hoan-thanh`, nội dung đang tích như N223). KHÔNG toast / làm mới từng HV — panel nhóm làm một lần. Trả `{ loi }` khi HV này chưa xong.
+   * `chungCu`: chữ chung cũ (lần vừa Hoàn tác / mọi HV cùng có) — chữ của HV trùng nó không phải riêng → ghi Kết quả chung MỚI đè lên.
    */
-  const xongChung = async (chung: string, ngayGoi: string): Promise<{ id: number; cung: number[]; daCo: boolean } | { loi: string }> => {
+  const xongChung = async (chung: string, ngayGoi: string, chungCu = ''): Promise<{ id: number; cung: number[]; daCo: boolean } | { loi: string }> => {
     if (xong) return { loi: t('Việc đã xong từ trước — đã tải lại') };
     if (nd && !tich.length) return { loi: t('Tích nội dung đã báo') };
+    const laChungCu = !!chungCu && chu.trim() === chungCu;
+    /* Máy chủ đang giữ: chữ vừa lưu (ghi() bên dưới, khi khác) hoặc chữ đã lưu (`luu`; chữ từ lần báo cũ thì chưa có Kết quả → ''). */
+    const cu = laChungCu ? (doi ? chungCu : luu ?? '') : '';
     if (!(await (dangLuu.current ?? ghi()))) return { loi: t('Không lưu được kết quả riêng — mở HV để xem') };
-    const rieng = chu.trim();
+    const rieng = laChungCu ? '' : chu.trim();
     const noiDung = rieng || chung.trim();
     if (!noiDung) return { loi: t('Ghi kết quả rồi bấm Xong') };
     try {
-      /* Chữ riêng trống = máy chủ đang giữ '' (ghi() vừa lưu nếu khác) → ghi Kết quả chung với noiDungCu ''. */
-      if (!rieng) { await api.put(`/giao-viec/bao_ph/${viecId}/chu`, { khoi: 'ket_qua', noiDung, noiDungCu: '' }); setLuu(noiDung); setChu(noiDung); }
+      /* Chữ riêng trống = máy chủ đang giữ '' — hoặc chữ chung cũ `cu` (ghi() vừa lưu nếu khác) → ghi Kết quả chung với noiDungCu đó. */
+      if (!rieng) { await api.put(`/giao-viec/bao_ph/${viecId}/chu`, { khoi: 'ket_qua', noiDung, noiDungCu: cu }); setLuu(noiDung); setChu(noiDung); }
     } catch (e: any) { return { loi: e?.status === 409 ? t('Người khác vừa sửa — mở HV để xem') : e?.message ?? t('Không lưu được') }; }
     try {
       const c = chiaTich(viecId, tich);
@@ -213,7 +217,7 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, o
   const nhanTt = e.tt?.k === 'dang' ? <span role="status" className="vb-tt">{t('Đang lưu…')}</span>
     : e.tt?.k === 'da' ? <span role="status" className="vb-tt da">{t('✓ Đã lưu')}</span>
       : e.doi && sua ? <span className="vb-tt nhap">{t('Nháp')}</span>
-        : e.xong && e.ngayBao ? <span className="vb-tt da">{t('✓ Đã báo {ngay}', { ngay: shortDate(e.ngayBao, e.homNay) })}</span> : null;
+        : e.xong && e.ngayBao ? <span className="vb-tt da">{t('✓ Đã báo {ngay}', { ngay: ngayNgan(e.ngayBao) })}</span> : null;
   return (
     <div className={`lo-than ${le ? 'le' : ''}`}>
       {noiDung ?? (em.moTa && <MoTaEmBaoPh moTa={em.moTa} ten={`${nguon} · ${ten}`} />)}

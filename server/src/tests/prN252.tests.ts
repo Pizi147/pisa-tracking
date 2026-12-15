@@ -26,10 +26,16 @@ export async function runPrN252Tests(t: { check: any; checkAsync: any; assert: a
   check('Nguồn: Trao đổi PH nhóm — Kết quả chung + Hoàn thành {n} HV gửi 3 HV một lượt, một lần làm mới, một Hoàn tác; Bàn giao có nút chép nhận xét', () => {
     const p = fs.readFileSync('web/src/modules/congViec/PanelBaoPhNhieu.tsx', 'utf8');
     assert(/t\('Kết quả chung'\)/.test(p) && /t\('Hoàn thành \{n\} HV'/.test(p), 'khối Kết quả chung');
-    assert(/theoLuot\(gui, 3, \(c\) => hang\.get\(c\.viecId!\)!\.xongChung\(chung, ngay\)\)/.test(p), 'gửi theo lượt 3');
+    assert(/theoLuot\(gui, 3, \(c\) => hang\.get\(c\.viecId!\)!\.xongChung\(chung, ngay, chungCu\)\)/.test(p), 'gửi theo lượt 3');
     assert((p.match(/useApi</g) ?? []).length === 1, 'không thêm GET mới');
     assert(/toast\.hoanTac\(t\('Đã báo PH · \{n\} HV'/.test(p) && /xong: false, nhanh: true/.test(p), 'một Hoàn tác, mở lại nhanh');
     assert(!/noiDungCu: x\./.test(p), 'Hoàn tác giữ Kết quả đã ghi vào HV (không xoá chữ — như Hoàn tác một HV)');
+    const k = fs.readFileSync('web/src/modules/congViec/KhoiEmBaoPh.tsx', 'utf8');
+    assert(/hoanTacChung\(vua, chuChung\)/.test(p) && /setChungVua\(chuChung\); setChung\(\(c\) => \(c\.trim\(\) \? c : chuChung\)\)/.test(p)
+      && /chuLo\.every\(\(x\) => x === chuLo\[0\]\)/.test(p) && /useBaoDangSua\(!!chung\.trim\(\) && chung\.trim\(\) !== chungCu\)/.test(p)
+      && /e\.chu\.trim\(\) !== chungCu \? <span/.test(p) && /chu\.trim\(\) !== chungCu/.test(p), 'Hoàn tác cả nhóm → chữ chung về ô Kết quả chung, dòng HV mang chữ chung không "Riêng"');
+    assert(/const cu = laChungCu \? \(doi \? chungCu : luu \?\? ''\) : '';/.test(k) && /const rieng = laChungCu \? '' : chu\.trim\(\);/.test(k) && /noiDungCu: cu \}/.test(k), 'Hoàn thành lại sau Hoàn tác → HV mang chữ chung cũ nhận chữ chung MỚI');
+    assert(/ngayNgan\(e\.ngayBao\)/.test(p) && /ngayNgan\(e\.ngayBao\)/.test(k) && !/shortDate\(e\.ngayBao/.test(p + k), 'K7: "Đã báo dd/mm/yy"');
     assert(/t\('\{a\}\/\{b\} HV đã chọn', \{ a: dsChon\.length/.test(p) && /t\('Hoàn thành \{n\} HV', \{ n: dsChon\.length \}\)/.test(p), 'C3: số trên nút = số HV đã chọn');
     assert(/const khoiChung = duocChung\.length > 0 &&/.test(p), 'U5: không khối chung rỗng');
     assert(/baoDoi\?\.\(\{ loai: 'bao_ph', id: gv\.g\.id, khan: !!gv\.g\.khan, han: gv\.g\.han, moLai: true \}\)/.test(p)
@@ -62,6 +68,11 @@ export async function runPrN252Tests(t: { check: any; checkAsync: any; assert: a
       hoanThanhViec(p, 'bao_ph', v.id, { xong: false, nhanh: true });
       const s = get('SELECT trang_thai t, han FROM viec_bao_ph WHERE id = ?', v.id);
       assert(s.t === 'mo' && s.han === v.han, `mở lại, hạn giữ: ${s.t} ${s.han} / ${v.han}`);
+      /* Sau Hoàn tác: sửa chữ chung rồi Hoàn thành lại → HV nhận chữ MỚI (web gửi noiDungCu = chữ chung cũ). */
+      const moi = 'PH hẹn gặp GVCN thứ Bảy';
+      suaKhoiChu(p, 'bao_ph', v.id, { khoi: 'ket_qua', noiDung: moi, noiDungCu: chung });
+      hoanThanhViec(p, 'bao_ph', v.id, { xong: true });
+      assert(get(`SELECT noi_dung n FROM viec_ket_qua WHERE loai = 'bao_ph' AND ref_id = ?`, v.id)?.n === moi, 'Hoàn thành lại → kết quả = chữ chung mới');
     }
   }));
 }

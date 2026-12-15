@@ -11,7 +11,7 @@ import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { lucVn } from './gioVn.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { bacNgan, BUOC_CL, NHAN_LOAI_VIEC, shortDate, tenBuocTuyen, TRAN_CHU_DAI } from '@shared/domain/index.ts';
+import { bacNgan, BUOC_CL, NHAN_LOAI_VIEC, ngayNgan, tenBuocTuyen, TRAN_CHU_DAI } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { KhoiNoiDung, PanelBaoPhTvv } from './PanelBaoPhTvv.tsx';
@@ -56,8 +56,14 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
   const [ngayChung, setNgayChung] = useState('');
   const [dangChung, setDangChung] = useState(false);
   const [loiChung, setLoiChung] = useState<Record<number, string>>({});
+  /* Chữ chung cũ: Kết quả chung của lần vừa Hoàn tác, hoặc (mở lại panel) chữ mọi HV đang chọn cùng có — dòng HV có đúng chữ này là chữ chung, không "Riêng". */
+  const [chungVua, setChungVua] = useState('');
+  const chuLo = dsChon.map((c) => (lo![c.viecId!].ketQua ?? lo![c.viecId!].ketQuaCu ?? '').trim());
+  const chungLo = chuLo.length >= 2 && chuLo[0] && chuLo.every((x) => x === chuLo[0]) ? chuLo[0] : '';
+  const chungCu = chungVua || chungLo;
+  useEffect(() => { if (chungLo) setChung((c) => (c.trim() ? c : chungLo)); }, [chungLo]);
   const hang = useRef(new Map<number, EmBaoPh>()).current;   // hook của từng dòng (chữ riêng đang gõ, đường Xong) — dòng tự ghi mỗi lần vẽ
-  useBaoDangSua(!!chung.trim());
+  useBaoDangSua(!!chung.trim() && chung.trim() !== chungCu);
   /* PR-28 A7 (mockup v41 a7): người chỉ xem đọc kết quả ngay trên dòng — không tự mở dòng nào; người ghi được → mở sẵn dòng đầu còn mở để gõ.
      N252: ≥ 2 HV ghi được → có Kết quả chung, không mở sẵn dòng nào (sửa riêng thì mở dòng). */
   const moThat = mo === undefined ? (duocChung.length >= 2 ? null : duocChung[0]?.viecId ?? null) : mo;
@@ -131,16 +137,19 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
   const goiY = laChuyenLop ? t('PH đã nắm lịch lớp mới chưa, hỏi gì') : t('PH nói gì, hẹn gì, cần trung tâm làm gì');
 
   /* N252: HV đã chọn chưa có Kết quả riêng → cần Kết quả chung. Lý do không bấm được đặt cạnh nút (luật 21/10). */
-  const canChung = dsChon.some((c) => !hang.get(c.viecId!)?.chu.trim());
+  const laRieng = (chu: string | undefined) => !!chu?.trim() && chu.trim() !== chungCu;
+  const canChung = dsChon.some((c) => !laRieng(hang.get(c.viecId!)?.chu));
   const chanChung = !dsChon.length ? t('Chọn HV')
     : canChung && !chung.trim() ? t('Ghi kết quả chung')
       : chung.trim().length > TRAN_CHU_DAI ? t('Quá {n} ký tự — bớt chữ để lưu', { n: chung.trim().length - TRAN_CHU_DAI }) : null;
   /**
    * Hoàn tác cả nhóm: mở lại đúng các việc vừa xong (Hoàn tác nhanh — không dời hạn, không chuông), tối đa 3 lời gọi cùng lúc, làm mới MỘT lần.
-   * Kết quả đã ghi vào từng HV GIỮ (như Hoàn tác một HV; xoá đi thì máy chủ vẫn hiện ghi chú lần báo cuối) — dòng hiện "Riêng: …", bấm lại Hoàn thành là xong.
+   * Kết quả đã ghi vào từng HV GIỮ trên máy chủ (xoá đi thì máy chủ vẫn hiện ghi chú lần báo cuối); panel về như trước khi bấm: chữ chung về ô Kết quả chung
+   * (ô đang có chữ gõ thì giữ), dòng HV mang chữ chung không hiện "Riêng" — sửa chữ chung rồi Hoàn thành lại thì HV nhận chữ MỚI (`xongChung` · `chungCu`).
    */
-  const hoanTacChung = async (vua: { id: number; cung: number[]; sid: number | null | undefined; viecId: number }[]) => {
+  const hoanTacChung = async (vua: { id: number; cung: number[]; sid: number | null | undefined; viecId: number }[], chuChung: string) => {
     const ra = await theoLuot(vua, 3, (x) => api.post(`/giao-viec/bao_ph/${x.id}/hoan-thanh`, { xong: false, nhanh: true, ...(x.cung.length && { cung: x.cung }) }));
+    if (chuChung) { setChungVua(chuChung); setChung((c) => (c.trim() ? c : chuChung)); }
     for (const k of KHOA_BAO_PH) invalidate(k);
     lamMoiGiaoViec(vua.map((x) => x.sid));
     setDoiTt((d) => { const n = { ...d }; for (const x of vua) delete n[x.viecId]; return n; });
@@ -156,7 +165,8 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
     setDangChung(true); setLoiChung({});
     const gui = dsChon;
     const ngay = ngayChung || hn;
-    const ra = await theoLuot(gui, 3, (c) => hang.get(c.viecId!)!.xongChung(chung, ngay));
+    const chuChung = chung.trim();
+    const ra = await theoLuot(gui, 3, (c) => hang.get(c.viecId!)!.xongChung(chung, ngay, chungCu));
     const vua: { id: number; cung: number[]; sid: number | null | undefined; viecId: number }[] = [];
     const loi: Record<number, string> = {};
     let daCo = 0;
@@ -168,12 +178,12 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
     });
     setLoiChung(loi); setDangChung(false);
     if (!vua.length && !daCo) return;
-    if (!Object.keys(loi).length) setChung('');
+    if (!Object.keys(loi).length) { setChung(''); setChungVua(''); }
     setMo(null);
     for (const k of KHOA_BAO_PH) invalidate(k);
     lamMoiGiaoViec(gui.map((c) => c.studentId ?? lo?.[c.viecId!]?.emId));
     onDaLam();
-    if (vua.length) toast.hoanTac(t('Đã báo PH · {n} HV', { n: vua.length }), () => void hoanTacChung(vua), { key: `bao-ph-chung:${it.key}` });
+    if (vua.length) toast.hoanTac(t('Đã báo PH · {n} HV', { n: vua.length }), () => void hoanTacChung(vua, chuChung), { key: `bao-ph-chung:${it.key}` });
     else toast.push('ok', t('Việc đã xong từ trước — đã tải lại'));
   };
   const soLoiChung = Object.keys(loiChung).filter((k) => lo?.[+k]?.trangThai === 'mo').length;
@@ -212,7 +222,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
             {laChuyenLop && <li className="lo-tieu" aria-hidden><span className="lo-dau" /><span>{t('Học viên')}</span><span>{t('Kết quả')}</span></li>}
             {ds.map((c) => lo[c.viecId!] && <DongEm key={c.viecId} c={coTen(c)} em={lo[c.viecId!]} mo={moThat === c.viecId} tuanChinh={tuanChinh} tuCu={laChuyenLop && !motLop('lopCu')} nguon={laChuyenLop ? t('Chuyển lớp') : nguon[0] ?? ''} goiY={goiY} kq={laChuyenLop}
               onMo={(m) => setMo(m ? c.viecId! : null)} onDoi={sauDoi(c.viecId!)} onLe={khung ? undefined : () => setLe(c)}
-              hang={hang} chon={duocChung.includes(c) ? chonCua(c) : undefined} khoaChon={dangChung} loi={lo[c.viecId!].trangThai === 'mo' ? loiChung[c.viecId!] : undefined}
+              hang={hang} chon={duocChung.includes(c) ? chonCua(c) : undefined} khoaChon={dangChung} chungCu={chungCu} loi={lo[c.viecId!].trangThai === 'mo' ? loiChung[c.viecId!] : undefined}
               onChon={(v) => setDoiChon((d) => ({ ...d, [c.viecId!]: v }))} />)}
           </ul>
         </div>}
@@ -245,12 +255,12 @@ function lyDoEm(em: Pick<EmLo, 'moTa'>, c: { contextLabel?: string | null }): { 
 /** N223: HV đang có ≥ 2 nội dung mở — N252: không tick sẵn ở Hoàn thành {n} HV (ghi riêng từng nội dung). */
 const nhieuNoiDung = (em: EmLo | undefined) => em?.trangThai === 'mo' && (em.noiDung?.length ?? 0) >= 2;
 
-function DongEm({ c, em, mo, tuanChinh, tuCu, nguon, goiY, kq, onMo, onDoi, onLe, hang, chon, khoaChon, loi, onChon }: {
+function DongEm({ c, em, mo, tuanChinh, tuCu, nguon, goiY, kq, onMo, onDoi, onLe, hang, chon, khoaChon, chungCu, loi, onChon }: {
   c: Con; em: EmLo; mo: boolean; tuanChinh: string | null; tuCu: boolean; nguon: string; goiY: string;
   /** PR-28 A7 (mockup v41 a7): lô Chuyển lớp — dòng = dấu · tên (mã dưới) · Kết quả ngắn ("—" khi TVV chưa ghi); mở dòng mới thấy mô tả đủ. */ kq?: boolean;
   onMo: (mo: boolean) => void; onDoi: (doi: boolean, xong?: boolean, ngay?: string | null) => void; /** PR-28: lô có khối Tuyến lô → không truyền (không "Tuyến ›" từng dòng). */ onLe?: () => void;
   /** N252: hook dòng cho "Hoàn thành {n} HV" · ô tick (undefined = không có: HV đã xong / chỉ xem) · lý do HV này chưa lưu. */
-  hang?: Map<number, EmBaoPh>; chon?: boolean; khoaChon?: boolean; loi?: string; onChon?: (chon: boolean) => void;
+  hang?: Map<number, EmBaoPh>; chon?: boolean; khoaChon?: boolean; chungCu?: string; loi?: string; onChon?: (chon: boolean) => void;
 }) {
   /* N223 (mockup ⑥c): em nhiều nội dung — thẻ + ô tích như panel một em; em một nội dung không nguồn TVV — một thẻ (mô tả của nó), không ô tích. */
   const nds = em.trangThai === 'mo' ? em.noiDung ?? [] : [];
@@ -267,9 +277,9 @@ function DongEm({ c, em, mo, tuanChinh, tuCu, nguon, goiY, kq, onMo, onDoi, onLe
   const lyDo = lyDoEm(em, c);
   const ngan = chanDau && e.chan && !e.xong ? <span role="alert" className="lo-ngan lo-khac">{e.chan}</span>
     : bo ? <span className="lo-ngan">{t('Đã bỏ việc')}</span>
-      : e.xong ? <span className="lo-ngan"><span className="text-dim">{e.ngayBao ? t('Đã báo {ngay}', { ngay: shortDate(e.ngayBao, e.homNay) }) : t('Đã báo PH')} ·</span> {e.chu}</span>
+      : e.xong ? <span className="lo-ngan"><span className="text-dim">{e.ngayBao ? t('Đã báo {ngay}', { ngay: ngayNgan(e.ngayBao) }) : t('Đã báo PH')} ·</span> {e.chu}</span>
         : coChon && nhieu ? <span className="lo-ngan">{t('{n} nội dung', { n: nds.length })} · <b className="lo-khac">{t('có thêm nội dung — ghi riêng')}</b></span>
-        : coChon && !kq && e.chu.trim() ? <span className="lo-ngan"><b className="font-semibold">{t('Riêng')}:</b> {e.chu}</span>
+        : coChon && !kq && e.chu.trim() && e.chu.trim() !== chungCu ? <span className="lo-ngan"><b className="font-semibold">{t('Riêng')}:</b> {e.chu}</span>
         : kq ? <span className="lo-ngan">{em.tuan && em.tuan !== tuanChinh && <b className="lo-khac">{t('vào {tuan}', { tuan: em.tuan })} ·</b>}{e.chu.trim() || <span className="text-dim">—</span>}</span>
         : nhieu ? <span className="lo-ngan">{t('{n} nội dung', { n: nds.length })} · {nguonEm(c).map((x) => dich(x)).join(' · ')}</span>
         : nds[0] ? <span className="lo-ngan">{bacNgan([nds[0].ten, nds[0].chiTiet].filter(Boolean).map((x) => dich(x!)).join(' · '))}</span>
