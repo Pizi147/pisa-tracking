@@ -152,7 +152,9 @@ export function chonHet<T extends ChonDuoc & { trangThai: string }>(ds: readonly
 
 /** Kết quả hàng loạt một câu: "Đã duyệt 7/9 — 2 không có quyền". Lý do gom theo mã (PR-GVb G7). */
 /** Lỗi "thẻ đã được xử lý" (người khác chốt trước / thẻ chết tự đóng — máy chủ `quyetDinh`): web báo trung tính, không đỏ (chủ SP 07/11, mục 7). */
-export const laDaXuLy = (e: { status?: number; message?: string } | null | undefined): boolean => e?.status === 400 && /đã được xử lý/.test(e.message ?? '');
+/** PR-05 (B1-16): câu mới ghi người + lúc ("đã được A duyệt lúc …", `details.daXuLy`) — vẫn là "đã có người xử lý". */
+export const laDaXuLy = (e: { status?: number; message?: string; details?: { daXuLy?: unknown } } | null | undefined): boolean =>
+  e?.status === 400 && (!!e.details?.daXuLy || /đã được xử lý|^Yêu cầu này đã được .+ lúc /.test(e.message ?? ''));
 export function tomTatKetQuaHangLoat(viec: 'duyet' | 'tu-choi', ok: number, loi: readonly { ma: number; loi: string }[]): string {
   const dong = viec === 'duyet' ? t('duyệt') : t('từ chối');
   const dau = t('Đã {dong} {ok}/{x}', { dong, ok, x: ok + loi.length });

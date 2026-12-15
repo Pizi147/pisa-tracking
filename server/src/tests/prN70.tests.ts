@@ -97,7 +97,7 @@ export async function runPrN70Tests(t: YThucTestKit) {
     assert(loi(() => yc.duyetYeuCau(gvcn, r.yeuCauId)).status === 403 && khai(sid).bac === 2, 'GVCN tự duyệt: 403');
     const kq = yc.duyetYeuCau(head, r.yeuCauId);
     const k = khai(sid);
-    assert(k.bac === 1 && k.thang === NGAY && k.ghi_chu === 'Thực ra mới Report 1' && k.sua_boi === head.userId, JSON.stringify(k));
+    assert(k.bac === 1 && k.thang === NGAY && k.ghi_chu === 'Thực ra mới Report 1' && k.sua_boi === gvcn.userId, JSON.stringify(k));   // PR-05 (B1-17): người sửa = người gửi; Head ở thẻ
     assert(the(sid)[0].trang_thai === 'duyet' && hs(gvcn, sid).bac === 1 && hs(gvcn, sid).khai.cho === null, 'thẻ đã duyệt, hồ sơ bậc mới');
     assert(get("SELECT kind FROM notifications WHERE user_id = ? AND dedup_key = ?", gvcn.userId, `duyet_ket_qua:${r.yeuCauId}`)?.kind === 'duyet_ket_qua', 'chuông kết quả cho GVCN');
     assert(get("SELECT COUNT(*) n FROM audit_logs WHERE action = 'discipline.declare_level_edit' AND entity_type = 'student' AND entity_id = ?", sid).n === 1, 'nhật ký');

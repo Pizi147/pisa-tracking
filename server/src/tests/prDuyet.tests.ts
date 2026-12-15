@@ -106,7 +106,7 @@ export async function runPrDuyetTests(t: YThucTestKit) {
       const id = tao();
       const r = yc.duyetYeuCau(P.mbManager, id, { ghiChu: 'Đồng ý' });
       assert(r.ok && docThe(id).trang_thai === 'duyet' && docThe(id).nguoi_duyet === P.mbManager.userId && docThe(id).tra_loi === 'Đồng ý', JSON.stringify(docThe(id)));
-      assert(maLoi(() => yc.duyetYeuCau(P.mbManager, id)) === 400 && /đã được xử lý/.test(chuLoi(() => yc.duyetYeuCau(P.mbManager, id))), 'lần hai');
+      assert(maLoi(() => yc.duyetYeuCau(P.mbManager, id)) === 400 && /đã được .+ duyệt lúc /.test(chuLoi(() => yc.duyetYeuCau(P.mbManager, id))), 'lần hai');   // PR-05 (B1-16): ghi người + lúc
       assert(daDuyet.filter((x) => x === id).length === 1, 'khiDuyet chạy lại');
       assert(yc.chotYeuCau(conn, { doiTuongLoai: 'thu', doiTuongId: docThe(id).doi_tuong_id }, 'duyet', {}) === 0, 'chốt lần hai phải trả 0');
       const kq = conn.prepare(`SELECT title FROM notifications WHERE user_id = ? AND kind = 'duyet_ket_qua' AND entity_id = ?`).all(P.coreTeacher.userId, id) as any[];

@@ -190,7 +190,7 @@ export async function runPrLuiA2Tests(t: YThucTestKit) {
     if (khacLoai) assert(chuLoi(() => yc.tuChoiNhieu(QL, [the[0], khacLoai.id], 'Chưa đủ căn cứ')) === 'Chỉ từ chối hàng loạt các yêu cầu cùng một loại.', 'trộn loại');
     yc.duyetYeuCau(QL, the[3]);
     const r = yc.tuChoiNhieu(QL, the.slice(0, 4), 'Chưa đủ căn cứ');
-    assert(r.ok.length === 3 && r.loi.length === 1 && r.loi[0].id === the[3] && /đã được xử lý/.test(r.loi[0].loi), JSON.stringify(r));
+    assert(r.ok.length === 3 && r.loi.length === 1 && r.loi[0].id === the[3] && /đã được (xử lý|.+ lúc )/.test(r.loi[0].loi), JSON.stringify(r));
     const n0 = soCauSql();
     assert(yc.tuChoiNhieu(QL, the.slice(4), 'Chưa đủ căn cứ').ok.length === 5, 'lô 5');
     const cau = Math.ceil((soCauSql() - n0) / 5 * 6);   // web gửi lô 6 (rà #229)

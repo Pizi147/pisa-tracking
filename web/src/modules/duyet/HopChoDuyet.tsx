@@ -189,7 +189,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
       if (kq?.coTheHuy) toast.hoanTac(chu, () => { void huyQd(y.id); }, { key: `yc-${y.id}` }); else toast.push('ok', chu);
     } catch (e: any) {
       /* Chủ SP 07/11 (mục 7): thẻ đã xử lý / chết — báo trung tính, danh sách làm mới (`xong`). */
-      if (laDaXuLy(e)) { toast.push('info', t('Yêu cầu này đã được xử lý.')); lamMoi(); return; }
+      if (laDaXuLy(e)) { toast.push('info', e.message); lamMoi(); return; }   // PR-05 (B1-16): câu máy chủ ghi ai đã quyết, quyết gì, lúc nào
       toast.push('error', e instanceof ApiError ? e.message : t('Mất kết nối, chưa lưu gì. Kiểm tra mạng rồi bấm lại.'));
     } finally { setDangGui(null); xong(); }
   };

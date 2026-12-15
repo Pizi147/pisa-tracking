@@ -9,6 +9,7 @@ import { DS_JSON, db, theoLo, tx } from '../db.ts';
 import { kem, t, type Khoa } from '../../../shared/i18n/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso, addDays, todayInBusinessTz, canXacNhan } from '../util.ts';
+import { fmtDateGioVn } from '../../../shared/domain/display.ts';
 import { branchesOfStudent, can, duyetYThuc, napTruocPhamVi, require_, type Principal } from '../permissions.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
@@ -519,6 +520,18 @@ function dongNeuChet(yc: YeuCauRow): void {
     if (chotYeuCau(db(), doiTuongCua(yc), 'tu_dong', { lyDo: chet.lyDo })) chet.sau?.(yc);
   });
 }
+/**
+ * PR-05 (B1-16): người chậm chân (hai Head cùng xử lý) biết AI đã quyết, quyết gì, lúc nào — "Yêu cầu này đã được A duyệt lúc 15/12/26 09:30."; thẻ tự đóng /
+ * không người quyết → câu chung như cũ. Một câu đọc tên, chỉ chạy khi đã lỗi.
+ */
+function loiDaXuLy(yc: YeuCauRow & { nguoi_duyet?: number | null; xu_ly_luc?: string | null }) {
+  const ten = yc.nguoi_duyet != null ? (db().prepare('SELECT full_name FROM users WHERE id = ?').get(yc.nguoi_duyet) as { full_name: string } | undefined)?.full_name : undefined;
+  const luc = fmtDateGioVn(yc.xu_ly_luc);
+  const khoa = !ten ? null : yc.trang_thai === 'duyet' ? 'Yêu cầu này đã được {ten} duyệt lúc {luc}. Danh sách đã được làm mới.'
+    : yc.trang_thai === 'tu_choi' ? 'Yêu cầu này đã được {ten} từ chối lúc {luc}. Danh sách đã được làm mới.'
+    : yc.trang_thai === 'da_tra_loi' ? 'Yêu cầu này đã được {ten} trả lời lúc {luc}. Danh sách đã được làm mới.' : null;
+  return khoa ? loi(400, khoa, { ten: ten!, luc }, { daXuLy: true }) : badRequest('Yêu cầu này đã được xử lý. Danh sách đã được làm mới.');
+}
 /** Đọc thẻ, kiểm quyền theo phạm vi CỦA THẺ; trong giao dịch đọc lại để hai người bấm cùng lúc chỉ một người chốt. */
 function quyetDinh<T>(p: Principal, id: number, lam: (yc: YeuCauRow, meta: LoaiYcMeta) => T): T {
   const truoc = docThe(id);
@@ -526,7 +539,7 @@ function quyetDinh<T>(p: Principal, id: number, lam: (yc: YeuCauRow, meta: LoaiY
   dongNeuChet(truoc);
   return tx(() => {
     const yc = docThe(id);
-    if (yc.trang_thai !== 'cho') throw badRequest('Yêu cầu này đã được xử lý. Danh sách đã được làm mới.');
+    if (yc.trang_thai !== 'cho') throw loiDaXuLy(yc);
     return lam(yc, metaCua(yc.loai));
   });
 }
@@ -866,7 +879,8 @@ export function huyQuyetDinh(p: Principal, id: number) {
     }
     /* Chuông kết quả cũ đổi khoá (giữ làm lịch sử) — quyết lại vẫn báo được người gửi. */
     const duoi = `:huy:${nowIso()}`;
-    conn.prepare('UPDATE notifications SET dedup_key = dedup_key || ? WHERE dedup_key IN (?, ?)').run(duoi, `duyet_ket_qua:${id}`, `tu_duyet:${id}`);
+    conn.prepare('UPDATE notifications SET dedup_key = dedup_key || ? WHERE dedup_key IN (SELECT value FROM json_each(?))')
+      .run(duoi, JSON.stringify([`duyet_ket_qua:${id}`, `tu_duyet:${id}`, ...(def.khoaTinKetQua?.(yc) ?? [])]));   // PR-05 (B1-07): + khoá kết quả của bảng nguồn
     writeAudit({ actorUserId: p.userId, action: 'request.undo', entityType: 'yeu_cau_duyet', entityId: id, entityLabel: meta.nhan,
       before: { trangThai: yc.trang_thai, nguoiDuyet: yc.nguoi_duyet, lyDoTuChoi: yc.ly_do_tu_choi, traLoi: yc.tra_loi, xuLyLuc: yc.xu_ly_luc },
       after: { trangThai: def.huyThanhDong ? 'tu_dong' : 'cho' } });
