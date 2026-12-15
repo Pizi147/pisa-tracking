@@ -37,3 +37,5 @@
 9. K8-06 Tên tutor gõ tay trùng đúng một người → tự nối khi ghi buổi, vẫn Hoàn tác được.
 
 **Đề nghị chạy:** đợt 1 song song PR-01 (P0), PR-03, PR-06, PR-08, PR-09, PR-12, PR-13; tối đa 3 check một lúc.
+
+**Chủ SP chốt 17/12 (plan.md N237):** theo khuyến nghị cả 9 câu, trừ: câu 7 — CX KHÔNG duyệt "sửa khai bậc" · câu 8 K7-03 — chờ chốt (chủ SP hỏi lý do) · câu 9 — không làm. Nâng cấp mục A duyệt hết trừ A2 (Netlify đã nén br) và A6. Phân về PR: `02-ke-hoach-sua.md` mục "Chủ SP chốt 17/12".
