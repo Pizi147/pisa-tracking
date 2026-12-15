@@ -33,7 +33,13 @@ export function useLoiForm() {
   /* A1-04: bấm nút chính còn lỗi → ô lỗi đầu vào giữa thân panel (chân dính không che dòng lỗi dưới ô). Một panel một lúc. */
   useEffect(() => {
     if (!lanBam) return undefined;
-    const h = requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.scrollIntoView({ block: 'center' }));
+    /* PR-20b K2-17: con trỏ cũng vào ô lỗi đầu (khung bọc nhóm nút → nút đầu trong khung) — người dùng bàn phím sửa ngay. */
+    const h = requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>('[aria-invalid="true"]');
+      el?.scrollIntoView({ block: 'center' });
+      const NHAN = 'input, select, textarea, button, [tabindex]';
+      (el?.matches(NHAN) ? el : el?.querySelector<HTMLElement>(NHAN))?.focus({ preventScroll: true });
+    });
     return () => cancelAnimationFrame(h);
   }, [lanBam]);
   const roi = useCallback((khoa: string) => () => setDaRoi((s) => (s.has(khoa) ? s : new Set(s).add(khoa))), []);

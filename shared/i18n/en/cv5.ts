@@ -31,5 +31,6 @@ export const EN_CV_5 = {
   "Việc dở": "Open work",
   "Xác nhận · {n} HV": "Confirm · {n} students",
   "{a}/{b} HV đã xác nhận": "{a}/{b} students confirmed",
+  "{a}/{b} HV đã ghi": "{a}/{b} students written",
   "môn {mon}": "subjects {mon}",
 };

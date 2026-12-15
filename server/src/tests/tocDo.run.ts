@@ -1767,7 +1767,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        ("Progress · W2 SEP" → "Báo cáo Progress · W2 SEP", "Tháng 9" → "Báo cáo tháng · Tháng 9"…). Đã kiểm: đảo đúng chữ đó trong bản build (`nhanDot` = `nhanDotBc`)
        → cả 11 băm trùng ảnh cũ (tocDo EXIT 0). Trước: GVCN toi / GVCN_THUONG toi 32afb857ad7fd149 · GVBM toi d718a41624683d13 · QL tat-ca 85a47111867bd361 ·
        QT tat-ca 575b121e213b992c · QT tat-ca cn fc565179b931ae1a · QL gvcn 4846f6a8155473b8 · GVS toi 33cd2a5714e91b68 */
-    'QL toi': '7376912ec50edb2a', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '59320b4da0280749', 'GVBM toi': 'e094d675dd790180',
+    'QL toi': '7376912ec50edb2a', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': 'a39a293914a4fc42', 'GVBM toi': 'e094d675dd790180',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
@@ -1802,8 +1802,13 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* N234 PR-C (chủ SP 16/12, mockup v40-b): chụp lại 'ADMIN toi' / 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý: dòng Admin theo dõi Báo cáo PH
        (`bc_ph_dot`, một dòng mỗi đợt × hạn của chi nhánh; Head / QT thấy ở "Tất cả"). Đã kiểm: tắt khối `co('bc_ph_dot')` trong bản build → cả 11 băm trùng ảnh trước.
        Trước: ADMIN toi 4ed1fc3fa34653f2 · QL tat-ca e110fd41f975470d · QT tat-ca ccbdc14fdb554100 · QT tat-ca cn 02081f597f14967e */
-    'GVCN_THUONG toi': '59320b4da0280749', 'ADMIN toi': '8f285befb5f8b945', 'QL tat-ca': '3606835966575fe5', 'QT tat-ca': '5ac95f880455a8d0',
-    'QT tat-ca cn': 'b64bfe43dac2020d', 'QL gvcn': '8c42acdf9cfb0a06', 'GVS toi': '92d784fafe1b6c1b',
+    /* PR-20b (rà 16/12): chụp lại 7 băm (QL / QT / GVBM / ADMIN toi giữ) — đổi CÓ CHỦ Ý: K2-08 `conTong` / `conXong` dòng SOS = số BƯỚC tuyến (`demBuocSos`),
+       K2-18 tên ngắn khai_bac "Xác nhận cấp bậc vi phạm HV cũ", B3-07 nhan_case thành mục riêng "Nhận Case" (dòng gộp / tên mục của 4 góc có việc Nhận Case —
+       QL / QT tat-ca, QT tat-ca cn, GVS toi; như ghi chú N140). Đã kiểm: tắt khối demBuocSos + trả tên khai_bac cũ trong bản build → 7 băm GVCN / QL gvcn trùng ảnh
+       trước; 4 góc còn lại chỉ lệch thêm do mục Nhận Case (tocDo EXIT 0 trước khi tách mục). Trước: GVCN toi / GVCN_THUONG toi 59320b4da0280749 · QL tat-ca 3606835966575fe5 · QT tat-ca 5ac95f880455a8d0 ·
+       QT tat-ca cn b64bfe43dac2020d · QL gvcn 8c42acdf9cfb0a06 · GVS toi 92d784fafe1b6c1b */
+    'GVCN_THUONG toi': 'a39a293914a4fc42', 'ADMIN toi': '8f285befb5f8b945', 'QL tat-ca': '03535ba1cce3c4d1', 'QT tat-ca': '47969703b476a737',
+    'QT tat-ca cn': '8bfec8aa6ce83af7', 'QL gvcn': '84cc7b932c27e2dd', 'GVS toi': '787910c316c72e1e',
     /* N219 A5 (chủ SP 13/12, N206): chụp lại 7 băm (QT / ADMIN / GVBM / GVS toi giữ) — đổi CÓ CHỦ Ý. So JSON main 49c6be746 ↔ nhánh, 11 góc: lệch CHỈ
        Q7 (Kết quả Progress TVV chờ Báo cáo PH → seed bớt việc, id việc Trao đổi với PH dịch), Q2 (Kết quả họp chỉ sinh khi Xếp lịch xong; seed Xếp lịch Châu / Linh
        đã xong "họp 17/09 09:00" → `phu` + `conXong`), Q3 (việc chính SOS rời Công việc khi người giữ hết việc con: sos_cha 121 / 123 / 185), Q1 (bỏ thẻ Báo Head → `conTong` bớt).

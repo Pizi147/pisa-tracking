@@ -49,6 +49,7 @@ import { chuKhung, giaoChoNguoi, type LoaiKhung } from './khungViec.ts';
 import { SQL_MOC, viecMoc } from './mocQuyChe.ts';
 import { headCua, nguoiQuanLy } from './nguoiNhan.ts';
 import { dongChaCongViec, nguoiGiuCha } from '../yThuc/sosCha.ts';
+import { demBuocSos } from '../yThuc/tuyen.ts';
 import { quanLyVanHanh } from './mgmttasks.ts';
 import { TUAN_BAN_KN_SQL, TUAN_BAN_LUOT_SQL } from '../fasttrack/skillSchedule.ts';
 
@@ -1796,6 +1797,12 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       ownerId: chu ?? null, owner: null, mine: chu === p.userId, due: c.han,   // rà PTA (6): hạn của CHÍNH việc chính — cờ Khẩn (`viec_khan_dong` lưu kèm hạn) không mất khi một việc con xong
       statusLabel: 'Việc con đang chạy',
     });
+  }
+  /* K2-08: "xong / tổng" của dòng SOS = bước của tuyến (cùng `demBuocSos` với khối Tuyến) — một lô, chỉ khi có dòng. */
+  const dongSos = items.filter((i) => i.key.startsWith('sos_cha:'));
+  if (dongSos.length) {
+    const dem = demBuocSos(dongSos.map((i) => i.attemptId!));
+    for (const i of dongSos) { const d = dem.get(i.attemptId!); if (d) { i.conTong = d.tong; i.conXong = d.xong; } }
   }
   /* Việc con mà việc chính đã Hoàn thành tay (N86: việc con còn mở giữ nguyên) — đứng riêng. */
   for (const ds of conTheoLuot.values()) items.push(...ds);

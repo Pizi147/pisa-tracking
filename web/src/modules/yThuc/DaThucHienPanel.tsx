@@ -145,56 +145,62 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
         } : {
           chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy || m.status !== 'da_duyet'} onClick={() => void luu()}>{t('Lưu · Đã thực hiện')}</button>,
         }) }}>
-      {/* TUYEN-1 (mockup v27 T2): khối việc → Tuyến → form → Việc con → Lịch sử. */}
-      {/* L61 (mockup v35 w1): vi phạm của lần xử lý ngay dưới Mô tả — đọc nội dung + Trả lại tại chỗ (người có quyền). */}
-      {gv.g && <div className="pt-4"><KhoiGiaoViec g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={onDone}
-        sauMoTa={gv.g.viPham?.length ? <ViPhamCuaViec ds={gv.g.viPham} hn={homNay ?? ''} onDoi={() => { gv.reload(); onDone?.(); }} /> : null} /></div>}
-      <div className="pt-4 empty:hidden"><GopViPham m={m} tickThem={goiGop} onDoi={() => { onDone?.(); lamMoiYThucCua({ studentIds: [m.studentId] }); reload(); gv.reload(); }} /></div>
-      <div className="pt-4"><TuyenViec g={gv.g} tuyen={m.tuyen} /></div>
-      <div className="muc-pn space-y-3">
-        {m.status !== 'da_duyet' && m.status !== 'done' && <p className="m-0 text-sm text-slate-400">{t('Lần xử lý này không còn chờ "Đã thực hiện" ({statusLabel}).', { statusLabel: m.statusLabel })}</p>}
-        {(m.status === 'da_duyet' || m.status === 'done') && <Truong nhan={t('Kết quả')} as="div">
-          <ChipRadio nhan={t('Kết quả')} value={m.status === 'done' && ketQua === 'da' ? 'da' : ketQua} onChange={setKetQua} disabled={busy}
-            muc={[{ k: 'da', chu: t('Đã thực hiện') }, { k: 'chua', chu: t('Chưa thực hiện') }]} />
-        </Truong>}
-        {suaXong && <>
-        <Hang2>
-          <Truong nhan={t('Ngày thực hiện')} batBuoc loi={lf.daBam && !ngayTh ? t('Chọn ngày thực hiện') : null}>
-            <ChonNgayGan value={ngayTh} onChange={setNgayTh} soNgay={30} />
-          </Truong>
-          <Truong nhan={t('Người thực hiện')} batBuoc as="div" loi={lf.daBam ? loiNguoi : null}>
-            <ChonNguoi nhom="nhan_vien" value={nguoi} onChange={setNguoi} studentId={m.studentId} />
-          </Truong>
-        </Hang2>
-        <Truong nhan={t('Mô tả')} tuyChon loi={lf.daBam ? loiMoTa : null}>
-          <textarea className="field w-full" rows={2} value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} placeholder={t('Để trống: máy ghi bậc · vi phạm')} />
-        </Truong>
-        </>}
-        {m.status === 'done' && !m.coTheSua && ketQua === 'da' && <div className="grid grid-cols-2 gap-3 text-sm">
-          <Truong nhan={t('Ngày thực hiện')} as="div">{m.performedOn ? ngay(m.performedOn, homNay) : '—'}</Truong>
-          <Truong nhan={t('Người thực hiện')} as="div">{m.nguoi ?? '—'}</Truong>
-        </div>}
-        {m.status === 'da_duyet' && ketQua === 'da' && <>
-        <Hang2>
-          <Truong nhan={t('Ngày thực hiện')} batBuoc loi={lf.daBam ? loiNgay : null}>
-            <ChonNgayGan value={ngayTh} onChange={setNgayTh} soNgay={30} />
-          </Truong>
-          <Truong nhan={t('Người thực hiện')} batBuoc as="div" loi={lf.daBam ? loiNguoi : null}>
-            <ChonNguoi nhom="nhan_vien" value={nguoi} onChange={setNguoi} studentId={m.studentId} />
-          </Truong>
-        </Hang2>
-        <Truong nhan={t('Ghi chú')} tuyChon>
-          <textarea className="field w-full" rows={2} value={ghiChu} onChange={(e) => setGhiChu(e.target.value)}
-            placeholder={t('Ví dụ: Đã họp PH chiều 30/09, có biên bản')} />
-        </Truong>
-        {laMeeting && (
-          <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-200 sm:min-h-0">
-            <input type="checkbox" className="h-[18px] w-[18px] accent-[color:var(--accent)]" checked={phDu} onChange={(e) => setPhDu(e.target.checked)} />
-            {t('PH dự họp — việc Trao đổi với PH của TVV tự xong')}
-          </label>
-        )}
-        </>}
-      </div>
+      {/* TUYEN-1 (mockup v27 T2) · chủ SP 15/12 (PR-20b): Mô tả → vi phạm → Gộp + Tuyến (thông tin) → form Kết quả (làm việc) → Kết quả / ghi chú → Việc con → Lịch sử. */}
+      {(() => {
+        const thongTin = <>
+          <div className="pt-4 empty:hidden"><GopViPham m={m} tickThem={goiGop} onDoi={() => { onDone?.(); lamMoiYThucCua({ studentIds: [m.studentId] }); reload(); gv.reload(); }} /></div>
+          <div className="pt-4"><TuyenViec g={gv.g} tuyen={m.tuyen} /></div>
+        </>;
+        const form = (
+          <div className="muc-pn space-y-3">
+            {m.status !== 'da_duyet' && m.status !== 'done' && <p className="m-0 text-sm text-slate-400">{t('Lần xử lý này không còn chờ "Đã thực hiện" ({statusLabel}).', { statusLabel: m.statusLabel })}</p>}
+            {(m.status === 'da_duyet' || m.status === 'done') && <Truong nhan={t('Kết quả')} as="div">
+              <ChipRadio nhan={t('Kết quả')} value={m.status === 'done' && ketQua === 'da' ? 'da' : ketQua} onChange={setKetQua} disabled={busy}
+                muc={[{ k: 'da', chu: t('Đã thực hiện') }, { k: 'chua', chu: t('Chưa thực hiện') }]} />
+            </Truong>}
+            {suaXong && <>
+            <Hang2>
+              <Truong nhan={t('Ngày thực hiện')} batBuoc loi={lf.daBam && !ngayTh ? t('Chọn ngày thực hiện') : null}>
+                <ChonNgayGan value={ngayTh} onChange={setNgayTh} soNgay={30} />
+              </Truong>
+              <Truong nhan={t('Người thực hiện')} batBuoc as="div" loi={lf.daBam ? loiNguoi : null}>
+                <ChonNguoi nhom="nhan_vien" value={nguoi} onChange={setNguoi} studentId={m.studentId} />
+              </Truong>
+            </Hang2>
+            <Truong nhan={t('Mô tả')} tuyChon loi={lf.daBam ? loiMoTa : null}>
+              <textarea className="field w-full" rows={2} value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} placeholder={t('Để trống: máy ghi bậc · vi phạm')} />
+            </Truong>
+            </>}
+            {m.status === 'done' && !m.coTheSua && ketQua === 'da' && <div className="grid grid-cols-2 gap-3 text-sm">
+              <Truong nhan={t('Ngày thực hiện')} as="div">{m.performedOn ? ngay(m.performedOn, homNay) : '—'}</Truong>
+              <Truong nhan={t('Người thực hiện')} as="div">{m.nguoi ?? '—'}</Truong>
+            </div>}
+            {m.status === 'da_duyet' && ketQua === 'da' && <>
+            <Hang2>
+              <Truong nhan={t('Ngày thực hiện')} batBuoc loi={lf.daBam ? loiNgay : null}>
+                <ChonNgayGan value={ngayTh} onChange={setNgayTh} soNgay={30} />
+              </Truong>
+              <Truong nhan={t('Người thực hiện')} batBuoc as="div" loi={lf.daBam ? loiNguoi : null}>
+                <ChonNguoi nhom="nhan_vien" value={nguoi} onChange={setNguoi} studentId={m.studentId} />
+              </Truong>
+            </Hang2>
+            <Truong nhan={t('Ghi chú')} tuyChon>
+              <textarea className="field w-full" rows={2} value={ghiChu} onChange={(e) => setGhiChu(e.target.value)}
+                placeholder={t('Ví dụ: Đã họp PH chiều 30/09, có biên bản')} />
+            </Truong>
+            {laMeeting && (
+              <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-200 sm:min-h-0">
+                <input type="checkbox" className="h-[18px] w-[18px] accent-[color:var(--accent)]" checked={phDu} onChange={(e) => setPhDu(e.target.checked)} />
+                {t('PH dự họp — việc Trao đổi với PH của TVV tự xong')}
+              </label>
+            )}
+            </>}
+          </div>
+        );
+        return gv.g ? <div className="pt-4"><KhoiGiaoViec g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={onDone} sauDau={form}
+          sauMoTa={<>{gv.g.viPham?.length ? <ViPhamCuaViec ds={gv.g.viPham} hn={homNay ?? ''} onDoi={() => { gv.reload(); onDone?.(); }} /> : null}{thongTin}</>} /></div>
+          : <>{thongTin}{form}</>;
+      })()}
       {/* TUYEN-1: khối "n vi phạm được xử lý" bỏ khi Tuyến có bước "GV ghi n vi phạm" (mở xem từng vi phạm tại chỗ); không có Tuyến thì giữ. */}
       {!m.tuyen && !gv.g?.viPham?.length && <Khoi tieuDe={t('{n} vi phạm được xử lý', { n: m.viPham.length })}>
         <p className="m-0 text-xs text-slate-400">{m.viPham.map((v) => `${ngay(v.occurredOn, homNay)} ${dich(v.categoryLabel)}`).join(' · ') || '—'}</p>

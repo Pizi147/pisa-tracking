@@ -10382,6 +10382,9 @@ await runPrRa15TongQuanTests({ check, assert, conn, P } as any);
 /* PR-16 (rà toàn web 16/12): Ý thức / Case — tuyến, nhãn, Thùng rác + N238 việc đã xong thấy tuyến của đúng lần. */
 const { runPrRa16Tests } = bocTep('prRa16', await import('./prRa16.tests.ts'));
 await runPrRa16Tests({ check, assert, conn, TODAY, P, classId } as any);
+/* PR-20b (rà toàn web 16/12): Công việc — panel; chủ SP 17/12 tuyến Chuyển lớp Bàn giao một bước có bước con. */
+const { runPrRa20bTests } = bocTep('prRa20b', await import('./prRa20b.tests.ts'));
+await runPrRa20bTests({ check, assert, conn, TODAY, P, classId } as any);
 /* PR-13 (rà toàn web 16/12): GV chưa có lớp vẫn có Công việc + ô tìm. */
 const { runPrGvChuaLopTests } = bocTep('prGvChuaLop', await import('./prGvChuaLop.tests.ts'));
 await runPrGvChuaLopTests({ check, assert, conn, P, TODAY, addDays } as any);

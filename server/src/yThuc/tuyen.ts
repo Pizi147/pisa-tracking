@@ -727,19 +727,38 @@ function dungChuyenLopLo(ids: number[], homNay: string, mon = true): TuyenNoi[] 
     const lenh = ts.flatMap((x) => x.buoc.filter((b) => b.khoa === 'lenh'));
     t.buoc.push(gop(lenh, { khoa: 'lenh', trangThai: con.length ? 'xong' : 'bo', chiTiet: con.length ? `${con.length} HV` : 'Đã huỷ', han: null }));
     const bg = tat.filter((b) => b.khoa === 'ban_giao');
-    if (bg.length) t.buoc.push(gop(bg, { khoa: 'ban_giao', cungLuc: true }));
     /* H3: Bàn giao môn — việc GVBM còn mở có em của lô; hết việc mở mà lô cần bàn giao môn (`han_gvbm`) → một bước xong. */
     const sids = new Set(con.map((x) => x.em!.id));
     const cuaMon = gvbm.filter((v) => v.lopId === g.lop!.id && v.emIds.some((s) => sids.has(s)));
-    for (const v of cuaMon) {
-      t.buoc.push(buoc({ khoa: `ban_giao_mon:${v.userId}:${v.mon}`, ten: `Bàn giao môn ${v.monNgan}`, vaiTen: 'GVBM', themVai: true, trangThai: 'dang', nguoi: tenGv.get(v.userId) ?? null,
-        ids: [v.userId], han: v.han ?? null, cungLuc: true, chiTiet: `${v.emIds.filter((s) => sids.has(s)).length} HV chưa ghi`, viec: { loai: 'ban_giao_mon', id: v.lopId, mon: v.mon } }));
-    }
+    const monB = cuaMon.map((v) => buoc({ khoa: `ban_giao_mon:${v.userId}:${v.mon}`, ten: `Bàn giao môn ${v.monNgan}`, vaiTen: 'GVBM', themVai: true, trangThai: 'dang', nguoi: tenGv.get(v.userId) ?? null,
+      ids: [v.userId], han: v.han ?? null, cungLuc: true, chiTiet: `${v.emIds.filter((s) => sids.has(s)).length} HV chưa ghi`, viec: { loai: 'ban_giao_mon', id: v.lopId, mon: v.mon } }));
     if (mon && !cuaMon.length && bg.length && con.some((x) => x.hanGvbm))
-      t.buoc.push(buoc({ khoa: 'ban_giao_mon', ten: 'Bàn giao môn', vaiTen: 'GVBM', themVai: true, trangThai: 'xong', cungLuc: true }));
+      monB.push(buoc({ khoa: 'ban_giao_mon', ten: 'Bàn giao môn', vaiTen: 'GVBM', themVai: true, trangThai: 'xong', cungLuc: true }));
+    /* Chủ SP 17/12: Bàn giao là MỘT bước (GVCN phụ trách); bàn giao chung (GVCN) + bàn giao từng môn (GVBM) là bước con của nó (`cha`, vẫn trong dải cùng lúc). */
+    if (bg.length) {
+      const chung = gop(bg, { khoa: 'ban_giao', cungLuc: true });
+      if (!monB.length) t.buoc.push(chung);
+      else {
+        const conB = [{ ...chung, ten: 'GVCN bàn giao chung', cha: 'ban_giao_nhom' }, ...monB.map((b) => ({ ...b, cha: 'ban_giao_nhom' }))];
+        const xongC = conB.filter((b) => b.trangThai === 'xong' || b.trangThai === 'bo');
+        t.buoc.push({ ...gop(conB, { khoa: 'ban_giao_nhom', cungLuc: true, ten: 'GVCN bàn giao', nguoi: chung.nguoi, ids: chung.ids, lam: chung.lam, viec: chung.viec }),
+          chiTiet: `${xongC.length}/${conB.length} việc con xong` }, ...conB);
+      }
+    }
     /* Trao đổi với PH: một bước mỗi người giữ (dòng /my-work gộp theo người); chỉ bước chính của việc (không dòng "Chưa liên hệ được" lần trước). */
     for (const [, bs] of theo((b) => /^bao_ph:\d+$/.test(b.khoa), (b) => `${b.ten}|${b.ids[0] ?? b.nguoi}`)) t.buoc.push(gop(bs, { khoa: `bao_ph:${bs[0].viec!.id}`, cungLuc: true, viec: { ...bs[0].viec!, cung: bs.map((b) => b.viec!.id) } }));
-    for (const [, bs] of theo((b) => b.khoa.startsWith('nhan_tin:'), (b) => b.khoa)) t.buoc.push({ ...bs[0] });
+    /* K2-10 (rà 16/12): nhiều bước Nhận thông tin (mỗi lớp đích một việc) → chi tiết "→ {lớp đích}" để phân biệt (tên giữ nguyên — bảng vai / tên bước). */
+    const nt = [...theo((b) => b.khoa.startsWith('nhan_tin:'), (b) => b.khoa).values()];
+    const dichNt = (khoa: string) => con.find((x) => x.buoc.some((b) => b.khoa === khoa))?.dich ?? null;
+    /* Chủ SP 17/12: các lớp đích cùng MỘT BPXL → một bước (chi tiết "→ lớp A, lớp B"); mở bước = việc đầu (mỗi lớp đích vẫn một việc ở Công việc — [XM] PR-20b). */
+    const theoNguoi = new Map<string, BuocNoi[][]>();
+    for (const bs of nt) { const k = String(bs[0].ids[0] ?? bs[0].nguoi ?? bs[0].khoa); (theoNguoi.get(k) ?? theoNguoi.set(k, []).get(k)!).push(bs); }
+    for (const nhom of theoNguoi.values()) {
+      const dau = nhom[0][0];
+      const d = theoNguoi.size > 1 || nhom.length > 1 ? nhom.map((bs) => dichNt(bs[0].khoa)).filter(Boolean).join(', ') : '';
+      t.buoc.push(nhom.length > 1 ? { ...gop(nhom.map((bs) => bs[0]), { khoa: dau.khoa, viec: dau.viec }), ...(d ? { chiTiet: `→ ${d}` } : {}) }
+        : { ...dau, ...(d && !dau.chiTiet ? { chiTiet: `→ ${d}` } : {}) });
+    }
     const vao = tat.filter((b) => b.khoa === 'vao_lop');
     if (vao.length) t.buoc.push(gop(vao, { khoa: 'vao_lop', trangThai: vao.every((b) => b.trangThai === 'xong') ? 'xong' : 'cho',
       chiTiet: vao.every((b) => b.trangThai === 'xong') ? 'Hệ thống tự chuyển' : vao.find((b) => b.trangThai === 'cho')!.chiTiet, han: null }));
@@ -950,7 +969,8 @@ export function xemViecQuaTuyen(p: Principal, k: KhoaTuyen, loai: unknown, id: n
   return { ...xemGiaoViecChiDoc(p, b.viec!.loai, id, { ten: b.ten, docNd }), tuyen: kemCha(p, xuat(p, t)) };
 }
 /** N91: tuyến Phối hợp SOS (Mock) một tuyến → kèm việc chính (một câu + lô điểm cho mô tả lập sẵn); tuyến khác / Trao đổi với PH về kết quả Test lớp thường: không có. */
-/* Chủ SP 03/12: đầu Tuyến SOS "Xong n/m" = số việc con của việc chính (`conTong` / `conMo`) — CÙNG hàm với dòng "SOS · HV" ở Công việc (trước: đếm bước, lệch dòng). 0 câu thêm. */
+/* K2-08 (rà 16/12, thay chủ SP 03/12): đầu Tuyến SOS "Xong n/m" đếm theo BƯỚC của tuyến đủ (`xuat`: mọi bước kể cả bước chờ) — khớp nhãn "Cùng lúc · m bước",
+   mẫu số không đổi khi bước sau mới sinh. Bước máy "Máy báo SOS" không tính. */
 const kemCha = (p: Principal, t: Tuyen): Tuyen => {
   if (t.loai !== 'phoi_hop') return t;
   /* E1 (mockup v33 e1): khối Case & phương án — CÙNG câu việc chính; chỉ người xem được Case của HV (cùng quyền `kiemXemCase`). */
@@ -969,10 +989,18 @@ const kemCha = (p: Principal, t: Tuyen): Tuyen => {
   const len: BuocTuyen[] = d ? [{ khoa: 'len_sos', ten: `Máy báo SOS ${d.sos}`, trangThai: 'xong', chiTiet: kemCase && d.overall != null ? `Overall ${fmtBand(d.overall)}` : null,   // L14 (mockup c1): tuần · MT đã ở tiêu đề → chỉ Overall; BPXL không thấy điểm
     nguoi: null, laToi: false, ngay: ngay10(cha?.sosLuc), han: null, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false, viec: null,
     ...(kemCase ? { them: { diem: { overall: d.overall, kyVong: d.kyVong, mt: d.mt, target: d.target, tam: d.tam }, ...(d.thieu.length ? { thieu: d.thieu } : {}) } } : {}) }] : [];
-  /* PTA 09/12: bước máy KHÔNG tính vào "Xong a/b" — cùng số với danh sách / chuỗi chấm (`xuat`) và dòng "SOS · HV" (`conTong`). */
+  /* PTA 09/12: bước máy KHÔNG tính vào "Xong a/b" — cùng số với danh sách / chuỗi chấm (`xuat`) và dòng "SOS · HV" (`demBuocSos`). */
   const t2 = { ...t, buoc: [...len, ...t.buoc] };
-  return cha ? { ...t2, cha, xong: cha.conTong - cha.conMo, tong: cha.conTong } : { ...t2, cha: null };
+  return { ...t2, cha };
 };
+
+/** K2-08 (rà 16/12): "xong / tổng" BƯỚC của tuyến Phối hợp SOS theo lô (`dungLo`, cùng cách đếm `xuat`) — dòng "SOS · HV" ở Công việc và dòng SOS ở Case
+ *  cùng số với đầu khối Tuyến. Số câu cố định theo lô (không theo dòng). */
+export function demBuocSos(ids: readonly number[]): Map<number, { xong: number; tong: number }> {
+  if (!ids.length) return new Map();   // người không có dòng SOS: 0 câu
+  return new Map(dungLo([...new Set(ids)].map((id) => ({ loai: 'phoi_hop' as const, khoa: String(id) })))
+    .map((t) => [Number(t.khoa), { xong: t.buoc.filter((b) => b.trangThai === 'xong').length, tong: t.buoc.length }]));
+}
 
 /* ---------------------------------------------------------------- tìm tuyến của một việc (đường panel thêm trường `tuyen`) */
 

@@ -102,6 +102,10 @@ function khaiCho(k: { chuoi_cycle_id: number; bac: number; cho?: string | null }
   return { id: y.id, bac: y.d.bac, thang: y.d.thang ?? null, ghiChu: y.d.ghiChu ?? '', han: y.han, nguoiXin: y.nguoiXin };
 }
 
+/** Hạn "Đã thực hiện" của lần xử lý tính từ ngày Head duyệt (`quyet_luc`). PR-20b K2-20: panel lần đã xong đọc cùng hàm (không còn "Chưa có hạn"). */
+export const hanThucHienTu = (quyetLuc: string | null): string | null =>
+  (quyetLuc ? hanTheoNgay(quyetLuc.slice(0, 10), hanTai('xu_ly_vi_pham', quyetLuc.slice(0, 10)).ngay) : null);
+
 export function trangThaiYThuc(studentIds: readonly number[], homNay = demoToday()): Map<number, EmYThuc> {
   const ids = [...new Set(studentIds)];
   const khoa = (id: number) => `yt4:${homNay}:${id}`;
@@ -249,7 +253,7 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
     const bac = bacHienTai(xongChuoi, khaiRow?.bac ?? null, mocKhai);
 
     /* PR-S3F #7: V4-9 cho đề xuất bất cứ lúc nào nên có thể hai đề xuất cùng lúc — đã duyệt (sớm nhất) thắng, rồi mới tới chờ duyệt (mới nhất). */
-    const hanThucHien = (m: XuLyEm) => (m.quyetLuc && !g.tamDung ? hanTheoNgay(m.quyetLuc.slice(0, 10), hanTai('xu_ly_vi_pham', m.quyetLuc.slice(0, 10)).ngay) : null);
+    const hanThucHien = (m: XuLyEm) => (g.tamDung ? null : hanThucHienTu(m.quyetLuc ?? null));
     const daDuyet = xlTinh.filter((m) => m.status === 'da_duyet' && !truocQl(m.quyetLuc ?? m.createdAt))
       .sort((a, b) => (a.quyetLuc ?? '').localeCompare(b.quyetLuc ?? '') || a.id - b.id)
       .map((m) => { const han = hanThucHien(m); return { id: m.id, kind: m.kind, customName: m.customName, han, quaHan: !!han && homNay > han,
