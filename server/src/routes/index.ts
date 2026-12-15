@@ -210,7 +210,7 @@ const laViecVhCuaToi = (p: Principal, duong: string, method: string, body?: any)
   /* N226: người giao Dừng lặp (`/lap`) · Xoá việc mình giao (`DELETE`) — hàm dịch vụ kiểm người giao. */
   const m = (method === 'GET' || method === 'PATCH' || method === 'DELETE' ? /^\/mgmt-tasks\/(\d+)\/?$/
     : method === 'POST' ? /^\/mgmt-tasks\/(\d+)\/(?:update|lap)\/?$/ : null)?.exec(duong);
-  return !!m && mgmtSvc.coQuyenTheoViec(p, Number(m[1]));
+  return !!m && (mgmtSvc.coQuyenTheoViec(p, Number(m[1])) || (method === 'GET' && mgmtSvc.toiDaXoaViec(p, Number(m[1]))));
 };
 api.use((req, _res, next) => {
   const p = req.principal;
@@ -3448,10 +3448,14 @@ api.delete('/s-expert/:id', requireAuth, wrap((req) => {
 }));
 /* Q-RL2a THÙNG RÁC: Quản trị › Đã xoá (đọc) · Khôi phục một mục (Hoàn tác 5 s của web gọi cùng đường) — quyền như thao tác gốc. */
 const LOAI_RAC = ['case', 'pa', 'ket_qua_pa', 'vi_pham', 'tep', 'hoc_vien', 'lop', 'tutor', 'nhan_xet_tutor', 'viec', 'xu_ly'] as const;
-const loaiRac = (v: string | undefined) => ((LOAI_RAC as readonly string[]).includes(v ?? '') ? v as (typeof LOAI_RAC)[number] : null);
+/* PR-03 (K3-10): `loai` nhận nhiều loại cách dấu phẩy (Lưu trữ › Đã xoá: học viên + việc tay — một request); loại lạ bỏ qua, không còn loại nào → null. */
+const loaiRac = (v: string | undefined) => {
+  const ds = (v ?? '').split(',').filter((x): x is (typeof LOAI_RAC)[number] => (LOAI_RAC as readonly string[]).includes(x));
+  return ds.length ? ds : null;
+};
 api.get('/thung-rac', requireAuth, wrap((req) => khoiPhucRacSvc.danhSachRac(principalOf(req), loaiRac(qStr(req, 'loai')))));
 /* GD-16: số tab "Đã xoá" ở Lưu trữ khi mở trang (danh sách chỉ nạp khi bấm tab). `loai` lạ → bỏ qua (null). */
-api.get('/thung-rac/dem', requireAuth, wrap((req) => khoiPhucRacSvc.demRac(principalOf(req), loaiRac(qStr(req, 'loai')) ?? 'hoc_vien')));
+api.get('/thung-rac/dem', requireAuth, wrap((req) => khoiPhucRacSvc.demRac(principalOf(req), loaiRac(qStr(req, 'loai')) ?? ['hoc_vien'])));
 api.post('/thung-rac/:id/khoi-phuc', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return khoiPhucRacSvc.khoiPhucRac(principalOf(req), pInt(req, 'id'));

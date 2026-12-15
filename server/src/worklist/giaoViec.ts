@@ -558,15 +558,16 @@ export function chiDeNghiHan(p: Principal, v: Viec): boolean {
 }
 /* N119: thẻ "Đề nghị đổi hạn" đang chờ — ở đây (không ở `deNghiHan.ts`) để mgmttasks đọc được mà không thêm vòng import. */
 /** Thẻ đang chờ trên khối Hạn: hạn đề nghị · lý do · người gửi · `cuaToi` = người xem là người gửi (nút Rút). */
-export type DeNghiHan = { id: number; han: string; lyDo: string | null; nguoi: string | null; cuaToi: boolean };
+/** PR-03 (K3-04): `choTen` = người giao việc tay mà thẻ chờ (dấu `nguoiGiao` lúc gửi) — null = hộp Chờ duyệt của Head. */
+export type DeNghiHan = { id: number; han: string; lyDo: string | null; nguoi: string | null; cuaToi: boolean; choTen: string | null };
 /** Biểu thức con (chỉ mục `ux_ycd_dang_cho`): thẻ "Đề nghị đổi hạn" đang chờ của việc (`loai`, `id` là biểu thức SQL) → JSON | NULL — ghép vào câu sẵn có (0 câu thêm). */
 export const DE_NGHI_HAN_SQL = (loai: string, id: string) => `(SELECT json_object('id', y_.id, 'han', json_extract(y_.du_lieu, '$.han'), 'lyDo', y_.ly_do, 'nguoiXin', y_.nguoi_xin,
-    'nguoi', (SELECT full_name FROM users WHERE id = y_.nguoi_xin)) FROM yeu_cau_duyet y_ WHERE y_.loai = 'doi_han' AND y_.doi_tuong_loai = 'viec:' || ${loai} AND y_.doi_tuong_id = ${id}
+    'nguoi', (SELECT full_name FROM users WHERE id = y_.nguoi_xin), 'choTen', (SELECT full_name FROM users WHERE id = json_extract(y_.du_lieu, '$.nguoiGiao'))) FROM yeu_cau_duyet y_ WHERE y_.loai = 'doi_han' AND y_.doi_tuong_loai = 'viec:' || ${loai} AND y_.doi_tuong_id = ${id}
     AND y_.trang_thai = 'cho')`;
 export const docDeNghiHan = (json: string | null | undefined, toi: number): DeNghiHan | null => {
   if (!json) return null;
   const d = JSON.parse(json);
-  return { id: d.id, han: d.han, lyDo: d.lyDo ?? null, nguoi: d.nguoi ?? null, cuaToi: d.nguoiXin === toi };
+  return { id: d.id, han: d.han, lyDo: d.lyDo ?? null, nguoi: d.nguoi ?? null, cuaToi: d.nguoiXin === toi, choTen: d.choTen ?? null };
 };
 export const CHI_DE_NGHI_HAN = 'Việc được giao cho bạn: đổi hạn cần Head duyệt — bấm Hạn để gửi "Đề nghị hạn mới".';
 /** N226 (L-VT2): việc tay — người giao duyệt. */
@@ -2217,8 +2218,9 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
 function dongDuyetHan(r: any, today: string, uid: number): WorkItem {
   const nhan = 'Duyệt hạn';
   return {
-    key: `mgmt-han:${r.id}`, group: 'mgmt', urgency: urgencyOf(r.han, today), studentId: null, studentName: r.nhan, classId: null, classCode: null,
-    attemptId: null, attemptNo: null, caseId: null, level: null, count: null, contextLabel: `Đề nghị hạn ${ngayNgan(r.ten)}`,
+    /* PR-03 (K3-06): `studentName` rỗng — tên việc (r.nhan) đặt ở đây làm web gọt mất tên việc khỏi "Duyệt hạn · {việc}"; dòng phụ nói ai đề nghị. */
+    key: `mgmt-han:${r.id}`, group: 'mgmt', urgency: urgencyOf(r.han, today), studentId: null, studentName: '', classId: null, classCode: null,
+    attemptId: null, attemptNo: null, caseId: null, level: null, count: null, contextLabel: r.giao_ten ? `${r.giao_ten} đề nghị hạn ${ngayNgan(r.ten)}` : `Đề nghị hạn ${ngayNgan(r.ten)}`,
     reason: nhan, tieuDe: `${nhan} · ${r.nhan}`, actionLabel: nhan, href: `/cong-viec?viec=mgmt:${r.id}`, cn: r.pb ?? null,
     ownerId: uid, owner: null, mine: true, due: r.han ?? null, statusLabel: 'Chờ duyệt', ...(r.giao_ten ? { giaoBoi: r.giao_ten } : {}),
   };

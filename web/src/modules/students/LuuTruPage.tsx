@@ -107,7 +107,7 @@ export default function LuuTruPage() {
   })();
   const { data, loading, error, reload, cu } = useApi<DuLieuLuuTru>(qs, [], { giuCu: true });
   /* GD-16: số tab "Đã xoá" khi mở trang (+1 câu); danh sách thùng rác chỉ nạp khi bấm tab (`DaXoaAdmin` gắn ở tab đó). */
-  const demXoa = useApi<{ n: number }>('/thung-rac/dem?loai=hoc_vien');
+  const demXoa = useApi<{ n: number }>('/thung-rac/dem?loai=hoc_vien,viec');   // PR-03 (K3-10): + việc tay đã xoá (người giao khôi phục được)
 
   /* L24 (XM-10, mockup v35 f0 – f4): tab Công việc — việc ĐÃ XONG cũ hơn 30 ngày của tôi (hoặc GV `nguoi` từ Công việc), chỉ tải khi mở tab. Tìm (ô chung)
      + Ngày hoàn thành Từ – Đến lọc ở máy chủ; `dem` = số khớp từng nhóm (ô nhóm); danh sách chỉ của nhóm đang chọn, "Xem thêm" theo lượt. */
@@ -409,7 +409,8 @@ export default function LuuTruPage() {
             </>
       )}
       {tab === 'viec' && <div id="luu-tru-viec" role="tabpanel" aria-label={NHOM_VIEC_LABEL[nhom]}><DanhSachLuuTru tai={viec} tim={loc} onOpen={(it) => navigate(it.href)} /></div>}
-      {tab === 'xoa' && <DaXoaAdmin loai="hoc_vien" loc={loc} branchId={branchId} onDoi={() => { demXoa.reload(); reload(); }} />}
+      {tab === 'xoa' && <DaXoaAdmin loai="hoc_vien" taiCung="hoc_vien,viec" loc={loc} branchId={branchId} onDoi={() => { demXoa.reload(); reload(); }} />}
+      {tab === 'xoa' && <DaXoaAdmin loai="viec" taiCung="hoc_vien,viec" loc={loc} branchId={branchId} onDoi={() => { demXoa.reload(); invalidate('/mgmt-tasks'); }} />}
       {data && tab === 'hv' && (
         <ThanhChonNhieu chon={chon} viec={[{ key: 'quay-lai', nhan: t('Quay lại học') }]} dangChay={dangChay} dongTren={dongKetQua} onViec={() => void quayLaiNhieu([...chon.chon])} />
       )}
