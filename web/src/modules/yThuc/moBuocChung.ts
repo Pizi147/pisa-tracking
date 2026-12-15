@@ -20,6 +20,20 @@ export function moBuocChung(v: { loai: string; id: number; mon?: string; lenh?: 
       classCode: em?.lop ?? null, tieuDe: v.ten ?? '', due: v.han ?? null, reason: null, mine: false, ownerId: null, urgency: 'normal' } as unknown as WorkItem;
     return () => mo(w);
   }
+  /* PR-20b (N242): bước "Xử lý vi phạm" của đợt đã khép (id = lần xử lý) — mở khung việc đã xong (`XuLyDaXong`, khoá `yt-xong:`), để việc con
+     (Trao đổi với PH, Đã thực hiện…) luôn có nút "Quay lại việc chính". */
+  /* PR-20b (N242): việc chính "SOS · {HV}" (khoá = lượt) — panel tự đọc tuyến theo quyền máy chủ (như `PanelSosTheoDoi`); nơi không có dòng việc chính trong danh sách
+     (Đang theo dõi, hồ sơ, người xem) vẫn có nút "Quay lại việc chính". */
+  if (v.loai === 'sos_cha') {
+    const w = { key: `sos_cha:${v.id}`, group: 'phoi_hop_sos', attemptId: v.id, tieuDe: v.ten ?? `SOS · ${em?.ten ?? ''}`, studentId: em?.id ?? null, studentName: em?.ten ?? '',
+      classId: null, classCode: em?.lop ?? null, due: null, reason: null, mine: false, ownerId: null, owner: null, urgency: 'normal' } as unknown as WorkItem;
+    return () => mo(w);
+  }
+  if (v.loai === 'xu_ly_xong') {
+    const w = { key: `yt-xong:${em?.id ?? 0}:lan${v.id}`, group: 'yt_xu_ly', lanXuLy: v.id, studentId: em?.id ?? null, studentName: em?.ten ?? '', classId: null,
+      classCode: em?.lop ?? null, tieuDe: t('Xử lý vi phạm'), due: null, reason: null, mine: false, ownerId: null, urgency: 'normal' } as unknown as WorkItem;
+    return em ? () => mo(w) : null;
+  }
   if (v.loai === 'meeting') {
     let dang = false;   // critique KC-3 P2-4: bấm hai lần không gọi / mở hai lần
     return () => { if (dang) return; dang = true; void api.get<{ han?: string | null; meeting?: { phan: 'xep_lich' | 'ket_qua'; phoiHopId: number } | null }>(`/giao-viec/meeting/${v.id}`).then((g) => {

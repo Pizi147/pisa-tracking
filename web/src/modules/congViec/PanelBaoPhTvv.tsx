@@ -95,14 +95,14 @@ export function KhoiNoiDung({ ds, khongTich, tich, daBao, onTich, onTuyen, trong
                 <span className="nd-hang2">
                   {x.chiTiet && <span className="nd-m tabular-nums">{dich(x.chiTiet)}</span>}
                   {x.lop && <span className="nd-m lop">{x.lop}{x.lopCu && <span className="cu"> {t('(lớp cũ)')}</span>}</span>}
-                  <span className="nd-m nd-lk-hep">{tuyen}</span>
+                  {!trongLo && <span className="nd-m nd-lk-hep">{tuyen}</span>}
                 </span>
                 <span className="nd-phai">
                   {x.moi && !daBao && <span className="nd-moi">{t('mới')}</span>}
                   {bo && <span className="nd-o-lai">{t('ở lại việc')}</span>}
                   {daBao ? <span className="nd-da">{t('Đã báo {ngay}', { ngay: daBao })}</span>
                     : x.han && <span className="nd-han" title={ngayHan(x.han)}><span className="lb">{t('Hạn')}</span><ChipHan chuThuong loai="viec-van-hanh" han={x.han} /></span>}
-                  {tuyen}
+                  {!trongLo && tuyen}
                 </span>
               </div>
               {x.moTa && <div className="nd-mt"><ChuNhe chu={x.moTa} /></div>}
@@ -157,7 +157,7 @@ const ngayGioHop = (s: string | null) => (s ? `${shortDate(s.slice(0, 10))}${s.l
 export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nhung, quayLai, motNoiDung }: {
   it: WorkItem; onDong: () => void; onDaLam: () => void; onTiep: (() => void) | null; tenTiep?: string | null;
   /** N223: mở một nội dung từ thẻ ("Tuyến ›") — panel một nguồn, không khối Nội dung. */ motNoiDung?: boolean;
-  /** N171 ⑪: mở từ lô ("Tuyến · Nhật ký ›") — ‹ về lô, đúng HV đang mở. */ quayLai?: { nhan: string; onClick: () => void };
+  /** N171 ⑪: mở từ lô ("Tuyến ›", N243) — ‹ về lô, đúng HV đang mở. */ quayLai?: { nhan: string; onClick: () => void };
   /** TUYEN-2 (mockup v27 T11a): nằm trong khay một em của panel nhiều em — không khung panel, nút Lưu cuối khay. */
   nhung?: boolean;
   /** GV-2 (mockup v22 G5): mở từ tab "Đang theo dõi" — dải "Bạn đang theo dõi · chỉ xem · Bỏ theo dõi" (bỏ xong thì đóng panel). */

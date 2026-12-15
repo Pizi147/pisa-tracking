@@ -15,7 +15,7 @@ import { BoLocDoan, ErrorState, NutChon } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import {
   CHU_TOI_THIEU, KHAC_TOI_THIEU, MEASURE_KIND_LABEL, duongHoSoHocVien, addDaysIso, mondayOfDate, QUY_CHE_KHONG_XU_LY, bacDu, bacKhongNgat, luuRoiTiep, hanBaoPh, hanDuyetNgay, vaoLichSuTu, THANG, dsLoi, hanTheoNgay, kiemGhiRoKhac, ngay, nguoiThanhPayload, nguoiThieu, quyCheXuLy, type NguoiChon,
-  TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, laWl, chuTron, laChoXuLy,
+  TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, laWl, chuTron, laChoXuLy, dotDaXong,
 } from '@shared/domain/index.ts';
 import { MuiTenGap } from './NhanViPham.tsx';
 import { DUONG_LAM_MOI_Y_THUC, duongYThucHv, lamMoiYThucTheo, type ViPhamV4, type XuLyView, type YThucHocVien } from './kieu.ts';
@@ -53,6 +53,7 @@ function quaHeadDuyet(tuyen: Tuyen | null | undefined, soNgay: number): Tuyen | 
 
 /** N158: vi phạm thuộc cụm "Chờ xử lý" (chưa xử lý, chưa vào Lịch sử, không Dừng). */
 const laCho = (v: ViPhamV4) => laChoXuLy({ t: v.trangThai, dung: v.dung });   // K6-01: một hàm với tuyến + khối việc
+
 
 /** Đề xuất 9 (S4): một ngưỡng với máy chủ (`MO_TA_MIN` = `CHU_TOI_THIEU`, xuLy.ts). */
 const MO_TA_MIN = CHU_TOI_THIEU;
@@ -175,6 +176,15 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   }
   /* K6-02 (N150 L20): vừa lưu → ở lại, lần vừa lưu trong cùng khung việc đã xong (chờ duyệt / đã duyệt thì nhánh `lanDangDi` trên mở lần đó). */
   if (vua) return <XuLyDaXong studentId={studentId} lan={vua.lan} vpIds={vua.vpIds} lop={lop ?? null} dau={dauTai} onClose={onClose} onDone={onDone} />;
+  /* PR-20b (N242, ca Lê Quang Huy): mở như VIỆC (không tick thêm, không đề xuất / giữ bậc) mà đợt đã xong — dòng ✓ vừa xong trong lô vẫn mang khoá việc mở
+     `yt_xu_ly:{em}` — thì không vẽ form rỗng "Chờ xử lý 0": mở CÙNG khung việc đã xong (N238) của lần mới nhất / đợt "Không xử lý"; không có gì thì nói việc đã đóng. */
+  const daXong = cheDoMo === 'xu-ly' && !tickThem?.length && !daLuu ? dotDaXong(d) : null;
+  if (daXong) return daXong.dong
+    ? <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} dau={dauTai} onDong={onClose}>
+        <p className="mt-3 grid gap-0.5 text-sm"><b className="font-semibold">{t('Việc đã đóng')}</b>
+          <span className="text-[13px] text-dim">{t('{ten} không còn vi phạm bắt buộc xử lý (vi phạm đã được trả lại, xoá hoặc dừng).', { ten: d.ten })}</span></p>
+      </KhungPanel>
+    : <XuLyDaXong studentId={studentId} lan={daXong.lan} vpIds={daXong.vpIds} lop={lop ?? null} dau={dauTai} onClose={onClose} onDone={onDone} />;
   /* Mockup v20 D1: dòng loại "Việc · Ý thức & Phối hợp"; dòng 2 tên em · lớp · chip hạn (chỉ khi Xác nhận — việc có hạn). */
   const dau = (han: boolean) => {
     const x = dauViec({ em: { id: d.studentId, ten: d.ten }, lop });

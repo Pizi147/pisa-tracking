@@ -31,7 +31,7 @@ import { TEN_VAI_PHAN, laLeadBpxl, nguoiMeeting, tenGhiDeMap, vaiMeetingXemTruoc
 import { tvvConVai } from '../worklist/viecTvv.ts';
 import { GV_CHINH_SQL, chinhTuGv } from '../classes/lienPhongBan.ts';
 import { conVaiO as giuVaiO, headCua } from '../worklist/nguoiNhan.ts';
-import { HOAT_DONG_O } from '../worklist/hieuLuc.ts';
+import { HOAT_DONG_O, LO_LENH_SQL } from '../worklist/hieuLuc.ts';
 import { chaCuaLuot, type ChaSos } from './sosCha.ts';
 import { diemSosLuot } from './phoiHop.ts';
 import { listCases } from '../cases/cases.ts';
@@ -94,6 +94,8 @@ export type Tuyen = {
   lanTruoc?: string;
   /** N91 (chủ SP 30/11): việc chính "SOS · {HV}" của tuyến Phối hợp SOS — chỉ đường đọc MỘT tuyến (panel việc con, `GET /tuyen`), không ở danh sách Đang theo dõi. */
   cha?: ChaSos | null;
+  /** PR-20b (N242): việc chính (khung Vận hành) của tuyến một LẦN chuyển lớp — panel Bàn giao đã xong có "Quay lại việc chính". Chỉ đường đọc MỘT tuyến. */
+  khung?: { id: number; ten: string } | null;
 };
 
 /* ---------------------------------------------------------------- phần dùng chung */
@@ -972,6 +974,11 @@ export function xemViecQuaTuyen(p: Principal, k: KhoaTuyen, loai: unknown, id: n
 /* K2-08 (rà 16/12, thay chủ SP 03/12): đầu Tuyến SOS "Xong n/m" đếm theo BƯỚC của tuyến đủ (`xuat`: mọi bước kể cả bước chờ) — khớp nhãn "Cùng lúc · m bước",
    mẫu số không đổi khi bước sau mới sinh. Bước máy "Máy báo SOS" không tính. */
 const kemCha = (p: Principal, t: Tuyen): Tuyen => {
+  /* PR-20b (N242): khung việc chính của lần chuyển (cùng câu `TU_CHINH.ban_giao` của giaoViec: lệnh trong lô của neo) — một câu, chỉ khi mở một tuyến. */
+  if (t.loai === 'chuyen_lop_lo') {
+    const k = db().prepare(`SELECT t.id, t.title AS ten FROM tasks t WHERE t.tuyen_loai = 'chuyen_lop' AND t.tuyen_khoa IN ${LO_LENH_SQL('?')} ORDER BY t.id DESC LIMIT 1`).get(Number(t.khoa)) as { id: number; ten: string } | undefined;
+    return { ...t, khung: k ?? null };
+  }
   if (t.loai !== 'phoi_hop') return t;
   /* E1 (mockup v33 e1): khối Case & phương án — CÙNG câu việc chính; chỉ người xem được Case của HV (cùng quyền `kiemXemCase`). */
   const kemCase = !!t.em && can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { studentId: t.em.id });

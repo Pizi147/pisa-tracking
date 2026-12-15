@@ -59,4 +59,69 @@ export async function runPrRa20bTests(t: any) {
     assert(ts.length > 0, 'bộ mẫu có tuyến Chuyển lớp');
     if (!coNhom) console.log('    (bộ mẫu chưa có lô có bàn giao môn — phần nhóm chỉ soát không có bước nhóm thừa)');
   });
+
+  check('RA20b-5 · N242 ca Lê Quang Huy: dotDaXong — đợt đã xong mở khung việc đã xong (lần mới nhất / "Không xử lý" mới hơn), không gì thì "việc đã đóng"; còn chờ → form', () => {
+    const vp = (id: number, trangThai: string, o: any = {}) => ({ id, trangThai, ...o });
+    const lan = (id: number, ngay: string) => ({ loai: 'xu-ly', id, ngay });
+    assert(d.dotDaXong({ viPham: [vp(1, 'moi')], dongThoiGian: [lan(9, '2026-09-01')] }) === null, 'còn vi phạm chờ → form');
+    assert(d.dotDaXong({ viPham: [], lanDangDi: { id: 3 }, dongThoiGian: [] }) === null, 'lần đang đi → nhánh lần đang đi');
+    assert(d.dotDaXong({ viPham: [], deXuat: { status: 'cho_duyet' }, dongThoiGian: [] }) === null, 'đề xuất chờ duyệt → form');
+    assert(d.dotDaXong({ viPham: [vp(1, 'can_xu_ly', { yeuCauXuLy: true, dung: true })], dongThoiGian: [] }) === null, 'yêu cầu xử lý còn mở → form');
+    const r = d.dotDaXong({ viPham: [vp(1, 'da_xu_ly')], dongThoiGian: [lan(7, '2026-08-01'), lan(24, '2026-09-14'), { loai: 'vi-pham', id: 99, ngay: '2026-09-15' }] });
+    assert(r && r.lan === 24 && !r.dong, `lần mới nhất: ${JSON.stringify(r)}`);
+    const k = d.dotDaXong({ viPham: [vp(5, 'da_ghi_nhan', { khongXuLy: { luc: '2026-09-15T02:00:00Z' } }), vp(6, 'da_ghi_nhan', { khongXuLy: { luc: '2026-09-15T03:00:00Z' } })], dongThoiGian: [lan(24, '2026-09-14')] });
+    assert(k && k.lan === null && k.vpIds.sort().join() === '5,6' && !k.dong, `Không xử lý mới hơn: ${JSON.stringify(k)}`);
+    const dg = d.dotDaXong({ viPham: [vp(1, 'tra_lai')], dongThoiGian: [] });
+    assert(dg && dg.dong === true, 'không lần, không Không xử lý → việc đã đóng');
+    const xn = fs.readFileSync('web/src/modules/yThuc/XacNhanXuLyPanel.tsx', 'utf8');
+    assert(xn.indexOf('dotDaXong(d)') > 0 && xn.indexOf('dotDaXong(d)') < xn.indexOf("{t('Chờ xử lý')}"), 'panel Xử lý xét đợt đã xong TRƯỚC khi vẽ khối "Chờ xử lý"');
+  });
+
+  check('RA20b-6 · N242: việc con của tuyến vi phạm đã khép có "Quay lại việc chính" (mở Xử lý đã xong); việc đã xong không ô "Chưa có hạn"; lô không báo việc chính', () => {
+    const mvc = fs.readFileSync('web/src/modules/congViec/MucViecCon.tsx', 'utf8');
+    assert(/xl\.viec \? moViec\?\.\(xl\.viec, em\) : \/\^\\d\+\$\/\.test\(tuyen!\.khoa\) \? moViec\?\.\(\{ loai: 'xu_ly_xong', id: Number\(tuyen!\.khoa\) \}, em\)/.test(mvc), 'TuyenViec: đợt khép → xu_ly_xong theo lần');
+    const mbc = fs.readFileSync('web/src/modules/yThuc/moBuocChung.ts', 'utf8');
+    assert(/v\.loai === 'xu_ly_xong'[\s\S]{0,200}key: `yt-xong:\$\{em\?\.id \?\? 0\}:lan\$\{v\.id\}`, group: 'yt_xu_ly', lanXuLy: v\.id/.test(mbc), 'moBuocChung dựng dòng yt-xong mang lần');
+    assert(/it\.key\.startsWith\('yt-xong:'\)\) return <XuLyDaXong/.test(fs.readFileSync('web/src/modules/congViec/PanelViec.tsx', 'utf8')), 'PanelViec: yt-xong → XuLyDaXong');
+    /* Mọi tuyến vi phạm của một LẦN có khoá là số (lần) — điều kiện để nút Quay lại mở được khi đợt đã khép. */
+    const tu = fs.readFileSync('server/src/yThuc/tuyen.ts', 'utf8');
+    assert(/loai: 'vi_pham', khoa: String\(m\.id\)/.test(tu), 'tuyến vi phạm của lần: khoa = id lần');
+    assert(/\{\(g\.mo \|\| g\.han\) && <span className="kgv-o kgv-han">/.test(fs.readFileSync('web/src/modules/congViec/KhoiGiaoViec.tsx', 'utf8')), 'việc đã xong không hạn: không ô Hạn');
+    assert(/<BaoDuongCha\.Provider value=\{null\}><KhoiGiaoViec/.test(fs.readFileSync('web/src/modules/congViec/PanelBaoPhNhieu.tsx', 'utf8')), 'lô Trao đổi với PH: không báo "Việc chính: SOS"');
+  });
+  check('RA20b-7 · N242: Quay lại việc chính đủ nơi — SOS cha mở được, Bàn giao đã xong (tuyến lô) về khung Vận hành, Theo dõi mở tại chỗ; Bàn giao không HV không "0/0"', () => {
+    const mbc = fs.readFileSync('web/src/modules/yThuc/moBuocChung.ts', 'utf8');
+    assert(/v\.loai === 'sos_cha'[\s\S]{0,120}key: `sos_cha:\$\{v\.id\}`, group: 'phoi_hop_sos'/.test(mbc), 'moBuocChung dựng dòng sos_cha');
+    assert(/baoCha\(\{ nhan: gGoc\.tuyen\?\.cha\?\.ten[\s\S]{0,120}moViec\?\.\(\{ loai: 'sos_cha'/.test(fs.readFileSync('web/src/modules/congViec/KhoiGiaoViec.tsx', 'utf8')), 'việc con SOS báo việc chính sos_cha');
+    const tu = fs.readFileSync('server/src/yThuc/tuyen.ts', 'utf8');
+    assert(/khung\?: \{ id: number; ten: string \} \| null/.test(tu) && /return \{ \.\.\.t, khung: k \?\? null \}/.test(tu), 'tuyến lô chuyển lớp mang khung việc chính');
+    assert(/baoCha\(\{ nhan: k\.ten, onClick: moViec\?\.\(\{ loai: 'mgmt', id: k\.id \}\)/.test(fs.readFileSync('web/src/modules/congViec/PanelViec.tsx', 'utf8')), 'TuyenLoXong: Quay lại khung mgmt');
+    assert(/canEm\.length > 0 && <>/.test(fs.readFileSync('web/src/modules/classes/BanGiaoPanel.tsx', 'utf8')), 'Bàn giao không HV: không "0/0 HV đã ghi"');
+    const td = fs.readFileSync('web/src/modules/congViec/TabTheoDoi.tsx', 'utf8');
+    assert(/return <MoChinhTheoDoi key=\{khoaTd\(d\)\}[\s\S]{0,80}<ThanTheoDoi/.test(td), 'Theo dõi: panel bọc bộ mở tại chỗ + Quay lại');
+  });
+
+  check('RA20b-8 · N243: dòng em trong lô hiện LÝ DO (không chữ "Chưa báo"); mỗi em một lối vào tuyến "Tuyến ›" ở chân, thẻ nội dung trong lô không link riêng', () => {
+    const lo = fs.readFileSync('web/src/modules/congViec/PanelBaoPhNhieu.tsx', 'utf8');
+    assert(!/c\.statusLabel/.test(lo), 'lô không vẽ statusLabel ("Chưa báo") ở dòng em');
+    assert(/const lyDo = lyDoEm\(em, c\)/.test(lo), 'dòng em dùng lyDoEm');
+    const em = fs.readFileSync('web/src/modules/congViec/KhoiEmBaoPh.tsx', 'utf8');
+    assert(!/Tuyến · Nhật ký ›/.test(em) && /onClick=\{onLe\}>\{t\('Tuyến ›'\)\}/.test(em), 'chân dòng em: một link "Tuyến ›"');
+    const tvv = fs.readFileSync('web/src/modules/congViec/PanelBaoPhTvv.tsx', 'utf8');
+    assert((tvv.match(/\{!trongLo && (<span className="nd-m nd-lk-hep">)?\{?tuyen\}/g) ?? []).length === 2, 'thẻ nội dung trong lô: không link tuyến riêng (cả hai chỗ vẽ)');
+  });
+  check('RA20b-9 · N242 tốc độ: GET /tuyen chuyen_lop_lo thêm ĐÚNG 1 câu (khung việc chính) và mang khung của lần chuyển; đường lô (dungTuyenLo) không thêm câu', () => {
+    const neo = (conn.prepare(`SELECT MIN(id) AS n FROM lenh_chuyen_lop GROUP BY lop_nguon_id, ngay_ra_lenh`).all() as { n: number }[]).map((r) => r.n);
+    assert(neo.length > 0, 'bộ mẫu có lệnh chuyển lớp');
+    const k = { loai: 'chuyen_lop_lo', khoa: String(neo[0]) };
+    const dem = (fn: () => any) => { let c = 0; let r: any; xoaNho(); chayTrongRequest('GET', () => { const c0 = soCauSql(); r = fn(); c = soCauSql() - c0; }); xoaNho(); return { c, r }; };
+    const lo = dem(() => tuyen.dungTuyenLo(P.admin, [k])[0]);
+    const mot = dem(() => tuyen.dungTuyen(P.admin, k));
+    console.log(`    đo: /tuyen chuyen_lop_lo ${mot.c} câu (dựng lô ${lo.c} + khung)`);
+    assert(mot.c <= lo.c + 1, `thêm quá 1 câu: ${lo.c} → ${mot.c}`);
+    assert(lo.r && !('khung' in lo.r), 'đường lô không kèm khung');
+    assert(mot.r.khung === null || (typeof mot.r.khung.id === 'number' && typeof mot.r.khung.ten === 'string'), `khung: ${JSON.stringify(mot.r.khung)}`);
+    const co = conn.prepare(`SELECT 1 FROM tasks WHERE tuyen_loai = 'chuyen_lop' LIMIT 1`).get();
+    if (co) assert(neo.some((n) => tuyen.dungTuyen(P.admin, { loai: 'chuyen_lop_lo', khoa: String(n) }).khung), 'có khung Vận hành Chuyển lớp → ít nhất một tuyến lô mang khung');
+  });
 }

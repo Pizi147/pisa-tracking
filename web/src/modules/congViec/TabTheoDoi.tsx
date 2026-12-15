@@ -29,6 +29,7 @@ import { NganCase } from '../students/NganCaseLuoi.tsx';
 import { KhoiTheoDoiCase } from './KhoiTheoDoiCase.tsx';
 
 import { BinhLuanViec } from './BinhLuanViec.tsx';
+import { PanelTraLai } from './PanelTraLai.tsx';
 /** `GET /my-work/theo-doi` (máy chủ `viecTheoDoi`). */
 /** VH-1: việc Vận hành (`van_hanh`) cũng có người theo dõi — không gắn học viên (`studentId` null), panel = panel Vận hành sẵn có. */
 /** PR Theo dõi việc: + việc chấm / Báo cáo PH / Case (máy chủ `nhomTheoDoiViec`, câu riêng). */
@@ -218,6 +219,21 @@ function DongTheoDoiViec({ d, chon, onMo }: { d: DongTd; chon: boolean; onMo: ()
  * loại khác → khối Phụ trách · Hạn · Theo dõi (nút theo quyền máy chủ — GVCN vẫn "Sửa hạn" theo N34) · phần Meeting · Lịch sử.
  */
 export function PanelTheoDoi({ d, onDong }: { d: DongTd; onDong: () => void }) {
+  return <MoChinhTheoDoi key={khoaTd(d)} nhan={d.tieuDe} onDong={onDong}><ThanTheoDoi d={d} onDong={onDong} /></MoChinhTheoDoi>;
+}
+/**
+ * PR-20b (N242, chủ SP: "bấm việc con… không thấy nút về công việc chính"): việc con mở từ Đang theo dõi → "‹ Quay lại việc chính" mở việc chính TẠI CHỖ
+ * (`moBuocChung`, 0 request khi vẽ); trong việc chính, "‹ {việc con}" về lại. Panel có bộ mở riêng (tuyến, Vận hành) ghi đè bên trong.
+ */
+function MoChinhTheoDoi({ nhan, onDong, children }: { nhan: string; onDong: () => void; children: ReactNode }) {
+  const [w, setW] = useState<WorkItem | null>(null);
+  const toast = useToast();
+  const mo = (v: Parameters<typeof moBuocChung>[0], e?: EmTuyen | null) => moBuocChung(v, e ?? null, setW, (chu) => toast.push('error', chu));
+  if (w) return <MoViecBuoc.Provider value={mo}><QuayLaiPanel.Provider value={{ nhan: dich(nhan), onClick: () => setW(null) }}>
+    <PanelViec key={w.key} it={w} onDong={onDong} onDaLam={() => {}} onTiep={null} /></QuayLaiPanel.Provider></MoViecBuoc.Provider>;
+  return <MoViecBuoc.Provider value={mo}>{children}</MoViecBuoc.Provider>;
+}
+function ThanTheoDoi({ d, onDong }: { d: DongTd; onDong: () => void }) {
   if (d.tuyen?.loai === 'phoi_hop' && !d.tuyen.khoaLo) return <PanelSosTheoDoi key={khoaTd(d)} x={d.tuyen} onDong={onDong} />;
   if (d.tuyen) return <PanelTuyenTheoDoi key={khoaTd(d)} x={d.tuyen} onDong={onDong} />;
   if (d.loai === 'van_hanh') return <PanelVanHanhTheoDoi key={khoaTd(d)} d={d} onDong={onDong} />;
@@ -231,6 +247,8 @@ export function PanelTheoDoi({ d, onDong }: { d: DongTd; onDong: () => void }) {
   if (d.loai === 'case') {
     return <KhoiTheoDoiCase key={khoaTd(d)} caseId={d.refId}><NganCase caseId={d.refId} hocVien={d.studentName} lop={d.classCode} onClose={onDong} onChanged={() => {}} /></KhoiTheoDoiCase>;
   }
+  /* PR-20b (N242 ma trận): bị trả lại — panel của chính việc (chỉ xem theo `coTheLam` máy chủ): khối Tuyến vi phạm + Quay lại việc chính như ở danh sách. */
+  if (d.loai === 'tra_lai') return <PanelTraLai key={khoaTd(d)} id={d.refId} lop={d.classCode} onDong={onDong} onDaLam={() => {}} onTiep={null} />;
   if (d.loai === 'bao_ph') {
     const it = { key: `td:${khoaTd(d)}`, group: 'bao_ph_yt', viecId: d.refId, studentId: d.studentId, studentName: d.studentName, classCode: d.classCode,
       classId: null, contextLabel: d.tieuDe.match(/^Trao đổi với PH · (?!Meeting)(.+) · /)?.[1] ?? null, urgency: 'normal', due: d.han } as unknown as WorkItem;

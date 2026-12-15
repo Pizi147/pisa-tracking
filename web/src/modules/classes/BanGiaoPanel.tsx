@@ -560,7 +560,7 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
   /* CV-5b (mockup v30 d18): mỗi HV một hàng — tên + kết quả gọn bên trái, các ô môn xếp dọc bên phải (chữ môn ở đầu ô). */
   const cot = 'sm:grid-cols-[220px_minmax(0,1fr)]';
   const dsDichMon = [...new Set(dto.ds.map((e) => e.lopDich?.code).filter(Boolean))];
-  /* K2-10 (rà 16/12): mẫu số = HV cần ghi môn này (bỏ em không học / cùng GV) — cùng số "n HV" của dòng Công việc và "n HV chưa ghi" ở Tuyến. */
+  /* PR-20b (N242): không HV cần ghi → không ô "0/0". K2-10 (rà 16/12): mẫu số = HV cần ghi môn này (bỏ em không học / cùng GV) — cùng số "n HV" của dòng Công việc và "n HV chưa ghi" ở Tuyến. */
   const canEm = dto.ds.filter((e) => mons.some((m) => can(e, m)));
   const daCoDu = canEm.filter((e) => mons.every((m) => !can(e, m) || daCo(e, m))).length;
   const oTrong = (chuO: string) => (
@@ -572,7 +572,7 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
     <KhungPanel hd="ban-giao" quayLai={quayLai} rong={hai ? 'vua' : 'rong'} loai={t('Việc · Bàn giao')} onDong={dong}
       quyChe={conThieu.length ? quyCheBanGiao(false, han, homNay) : null}
       tieuDe={`${t('Bàn giao môn')} · ${dto.lop.code}${dsDichMon.length === 1 ? ` → ${dsDichMon[0]}` : ''}`}
-      dau={{ dong2: [<span key="mon" className="tabular-nums">{mDs.map((x) => x.ngan).join(' · ')} · <b className="font-semibold text-slate-200">{t('{a}/{b} HV đã ghi', { a: daCoDu, b: canEm.length })}</b></span>] }}
+      dau={{ dong2: [<span key="mon" className="tabular-nums">{mDs.map((x) => x.ngan).join(' · ')}{canEm.length > 0 && <> · <b className="font-semibold text-slate-200">{t('{a}/{b} HV đã ghi', { a: daCoDu, b: canEm.length })}</b></>}</span>] }}
       /* d18: dòng phụ không lặp hạn (hạn ở khối đầu); chân không "Đóng" — ✕ đóng (chờ ô đang lưu như cũ). */
       chan={{
         daSua,

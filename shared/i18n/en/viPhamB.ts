@@ -36,4 +36,5 @@ export const EN_VI_PHAM_B = {
   'Gộp vào lần này: {ten} {ngay}': 'Add to this action: {ten} {ngay}',
   'Gộp vào lần này · {n}': 'Add to this action · {n}',
   'Đã gộp {n} vi phạm vào {nhan}': 'Added {n} violations to {nhan}',
+  '{ten} không còn vi phạm bắt buộc xử lý (vi phạm đã được trả lại, xoá hoặc dừng).': '{ten} has no violations that must be handled (returned, deleted or stopped).',   // PR-20b N242
 } as const;

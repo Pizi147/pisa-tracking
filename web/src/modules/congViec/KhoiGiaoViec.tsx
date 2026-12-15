@@ -303,7 +303,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   const khung = gGoc.khungChinh ?? null;
   useEffect(() => {
     if (!baoCha || chiHan) return undefined;   // L16: khối gọn (Meeting của SOS) cũng là việc con — có nút Quay lại việc chính
-    if (chinhId != null) baoCha({ nhan: gGoc.tuyen?.cha?.ten ?? (tenHv ? `SOS · ${tenHv}` : 'SOS'), onClick: moViec?.({ loai: 'sos_cha', id: chinhId }) ?? null, khoa: `sos_cha:${chinhId}` });
+    if (chinhId != null) baoCha({ nhan: gGoc.tuyen?.cha?.ten ?? (tenHv ? `SOS · ${tenHv}` : 'SOS'), onClick: moViec?.({ loai: 'sos_cha', id: chinhId, ten: gGoc.tuyen?.cha?.ten ?? null }) ?? null, khoa: `sos_cha:${chinhId}` });
     /* N204 ④: việc con của khung Chuyển lớp — mở việc chính (panel Vận hành, tuyến khung). */
     else if (khung) baoCha({ nhan: khung.ten, onClick: moViec?.({ loai: 'mgmt', id: khung.id }) ?? null, khoa: `mgmt:${khung.id}` });
     else return undefined;
@@ -361,13 +361,14 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
           </span>
         )}
         {!anTheoDoi && !chiHan && <span className="kgv-o kgv-theo"><DongTheoDoi gon ds={[g]} dat={(x) => daDoi(x[0])} reload={reload} thaoTac={thaoTac} /></span>}
-        <span className="kgv-o kgv-han">
+        {/* PR-20b (N242): việc đã xong không có hạn → không vẽ ô "Hạn: Chưa có hạn" (khối vô nghĩa; Khẩn cũng không còn dùng). */}
+        {(g.mo || g.han) && <span className="kgv-o kgv-han">
           <DongHan khoi={(giaTri) => <><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">
             {g.deNghiHan && g.mo && !dn && !g.tamDung
               ? <HanBam ref={nutHan} nhan={t('Đề nghị hạn mới')} ten={g.han ? ngayHan(g.han) : t('Chưa có hạn')} onClick={() => setHopHan(true)}>{giaTri}</HanBam> : giaTri}{sauHan}
             {nutKhan ? <>{nutKhan}<GiuChoKhanDong /></> : <NutKhanDong />}</span></>}
             tamDung={g.tamDung} han={g.han} hanMacDinh={g.hanMacDinh} hanChon={g.hanChon} xong={!g.mo} suaDuoc={g.coTheSuaHan} onLuu={suaHan} onTaiLai={reload} />
-        </span>
+        </span>}
         {dn && <DongDeNghiHan dn={dn} han={g.han ? ngayHan(g.han) : null} ngay={ngayHan(dn.han)} nguoiDuyet={nguoiDuyet} duyetDuoc={!!g.coTheDuyetHan && !dn.cuaToi}
           onRut={() => void rutDeNghi()} onQuyet={quyetHan} />}
       </div>

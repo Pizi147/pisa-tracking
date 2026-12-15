@@ -172,7 +172,7 @@ export function MoTaEmBaoPh({ moTa, ten }: { moTa: MoTaBaoPh; ten: string }) {
 }
 
 /**
- * N171 (mockup v35 `thanLo`): THÂN một em — Mô tả · Kết quả trao đổi với PH (ô của RIÊNG em) · Ngày gọi · chân (Tuyến · Nhật ký › · Bỏ việc… · Xong / Mở lại).
+ * N171 (mockup v35 `thanLo`): THÂN một em — Mô tả · Kết quả trao đổi với PH (ô của RIÊNG em) · Ngày gọi · chân (Tuyến › · Bỏ việc… · Xong / Mở lại).
  * Lô và việc lẻ dùng chung (`le`: không link Tuyến — panel lẻ tự có Tuyến + Nhật ký). Không quyền → ô là chữ, không nút.
  */
 export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, onDaBo, noiDung }: {
@@ -215,10 +215,11 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, o
         }} />;
       })()}
       {e.loiXong && <p role="alert" className="m-0 text-[13px] font-semibold text-late">⚠ {e.loiXong}</p>}
-      {em.coThe && (em.trangThai !== 'bo' || !le) && (
+      {/* PR-20b (N243): MỘT lối vào tuyến của dòng em trong lô — "Tuyến ›" ở chân (cả người chỉ xem); thẻ nội dung trong lô không còn link riêng. */}
+      {((em.coThe && (em.trangThai !== 'bo' || !le)) || (!le && onLe)) && (
         <div className="lo-chan">
-          {!le && onLe && <button type="button" className="link" onClick={onLe}>{t('Tuyến · Nhật ký ›')}</button>}
-          {em.trangThai === 'bo' ? null : e.xong
+          {!le && onLe && <button type="button" className="link" onClick={onLe}>{t('Tuyến ›')}</button>}
+          {!em.coThe || em.trangThai === 'bo' ? null : e.xong
             ? <button type="button" className="btn btn-sm lo-chinh min-h-[44px] sm:min-h-[32px]" aria-disabled={e.dangXong || undefined} onClick={() => void e.datXong(false)}>{t('Mở lại')}</button>
             : <>
               <button type="button" className="link lo-bo" disabled={e.nhieu && !e.tich.length} title={e.nhieu && !e.tich.length ? t('Tích nội dung cần bỏ') : undefined} onClick={() => setBo(true)}>{e.phan ? t('Bỏ {n} nội dung…', { n: e.phan }) : t('Bỏ việc…')}</button>

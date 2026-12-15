@@ -6,7 +6,7 @@ import { LuoiTrongPanel } from '../../ui/LuoiTrongPanel.tsx';
 import { ApiError, api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { DauViecCongViec, HienLaiPanel, KhungPanel, NUT_DONG, NhapViec, Truong } from '../../ui/KhungPanel.tsx';
+import { BaoDuongCha, DauViecCongViec, HienLaiPanel, KhungPanel, NUT_DONG, NhapViec, Truong } from '../../ui/KhungPanel.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
@@ -44,7 +44,7 @@ import { LoYThucPanel } from '../yThuc/LoYThucPanel.tsx';
 import { PanelTraLai } from './PanelTraLai.tsx';
 import type { CoordTurn } from '../yThuc/PhoiHopSosSection.tsx';
 import type { TomTuyen, Tuyen } from '../yThuc/kieu.ts';
-import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
+import { KhoiTuyen, MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import { BangPhoiHop, FormBo, TheDeNghiBo, khoiPhucDuoc, nhanBo } from '../yThuc/BangPhoiHop.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { DsEmBanGiao } from '../classes/banGiaoChung.tsx';
@@ -160,6 +160,15 @@ const khungBuoc = (it: WorkItem): WorkItem['khungViec'] | null => {
 /** N238: Bàn giao GVCN / GVBM đã xong — Tuyến của LẦN chuyển đó (`chuyen_lop_lo:{lệnh neo}`), một GET khi mở; lỗi / không quyền → không vẽ. */
 function TuyenLoXong({ neo }: { neo: number }) {
   const { data, error } = useApi<Tuyen>(`/tuyen/chuyen_lop_lo/${neo}`, [neo]);
+  /* PR-20b (N242): việc con của khung Chuyển lớp — đã xong vẫn có "Quay lại việc chính" (như lúc còn mở, KhoiGiaoViec `khungChinh`). */
+  const baoCha = useContext(BaoDuongCha);
+  const moViec = useContext(MoViecBuoc);
+  const k = data?.khung ?? null;
+  useEffect(() => {
+    if (!baoCha || !k) return undefined;
+    baoCha({ nhan: k.ten, onClick: moViec?.({ loai: 'mgmt', id: k.id }) ?? null, khoa: `mgmt:${k.id}` });
+    return () => baoCha(null);
+  }, [baoCha, k?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   return error ? null : <div className="pt-3"><KhoiTuyen tuyen={data} /></div>;
 }
 const khungCua = (it: WorkItem): KhungCuaViec | null => {
