@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 17/12 chiều — rà toàn web ĐỢT 1 XONG (7 PR merge: #2976 #2977 #2978 #2979 #2980 #2981 #2982; check main sau #2981 EXIT 0 · 7246). Đang đợt 1b / 2. KHÔNG deploy. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878…#2924, #2939, #2947, #2948, #2949, #2951, #2956, #2958, #2959, #2968, #2969, #2970, #2972, #2976…#2982 (+ docs).
+Cập nhật: 17/12 tối — rà toàn web ĐỢT 1 + 1b/2 phần lớn XONG (merge thêm #2984 PR-14 · #2986 PR-04 · #2987 PR-11 · #2988 PR-02 · #2989 PR-23a · #2991 PR-07; check main dc66d8bc5 EXIT 0 · 7268). KHÔNG deploy. Deploy gần nhất 11/12 DB `pisatracking-261211`. ĐÃ MERGE chưa deploy: #2878…#2924, #2939, #2947, #2948, #2949, #2951, #2956, #2958, #2959, #2968, #2969, #2970, #2972, #2976…#2991 (+ docs). Log Netlify 24h → PR-21 (#2992), làm sau đợt sửa.
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -23,7 +23,7 @@ Cập nhật: 17/12 chiều — rà toàn web ĐỢT 1 XONG (7 PR merge: #2976 #
 ## Session (`list_sessions {"linked": true}` là nguồn đúng)
 | Việc | Nhánh / PR | Trạng thái | Việc tiếp của PTA |
 |---|---|---|---|
-| Rà toàn web — đợt 1b / 2 (plan.md N237) | `ra-pr02-vong-doi-lop` · `ra-pr07-cuoi-khoa` · `ra-pr11-ghi-dong-thoi` · PR-04 link `?viec=` · PR-14 ngày giờ VN | Đang code; xin lượt check qua PTA (tối đa 2 check khi RAM trống ≥ 2 GB) | Xếp lượt · rà PR · ảnh → chủ SP merge · PR-05 sau PR-04 (cùng `HoTroHocVienTab.tsx`) · PR-10 sau PR-05 · B5-05 gộp PR đụng `cycles.ts` |
+| Rà toàn web — đợt 2 / 3 (plan.md N237) | `pr-chuong-mo-viec` (TVV bấm tin Cập nhật không mở việc) · `ra-pr05-cho-duyet` · `ra-pr18-hoc-vien-lop` | Đang code; xin lượt check qua PTA (tối đa 2 check khi RAM trống ≥ 2 GB) | Xếp lượt · rà PR · ảnh → chủ SP merge · PR-10 sau PR-05 · PR-15 sau PR-05 · PR-20a sau PR-03/04 · B5-05 gộp PR đụng `cycles.ts` · PR-21 tốc độ sau đợt 3 (đo lại main) |
 | N226 PR-B, PR-C | — (#2956 đã merge) | Chưa giao | Prompt mới: dòng việc con nhanh, gỡ form `CreateTask`, chip N233 ① mọi panel |
 | Chờ chủ SP | — | 3 điểm sửa N227 · N225 đổi người chấm (`2026-12-15-n225-doi-nguoi-cham/01-thiet-ke.md`) · việc tay phần B (`2026-12-15-overhaul-viec-tay/02-thiet-ke-b-anh.md`) · phần C chưa brainstorm | — |
 
