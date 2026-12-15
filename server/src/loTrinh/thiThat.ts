@@ -352,7 +352,7 @@ export function docHanSauThi(p: Principal, cycleId: number) {
  */
 export function datHanSauThi(p: Principal, cycleId: number, input: { han?: unknown; lyDo?: unknown }) {
   const c = cycleById(cycleId);
-  if (!c) throw notFound('Không tìm thấy lộ trình');
+  if (!c || !can(p, PERMISSIONS.STUDENT_VIEW, { studentId: c.student_id })) throw notFound('Không tìm thấy lộ trình');   // PR-27 A8: phạm vi (xem em, như `docHanSauThi`) trước giai đoạn
   const homNay = demoToday();
   const dong = dongSauThi(cycleId);
   const st = trangThaiSauThi(dong, homNay);

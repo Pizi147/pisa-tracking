@@ -57,6 +57,7 @@ export function tienDoLop(p: Principal, classId: number, tuan?: string | null) {
 export function ghiTienDoLop(p: Principal, classId: number, body: Record<string, unknown>) {
   const today = demoToday();
   const c = docLop(classId);
+  require_(p, PERMISSIONS.ATTEMPT_VIEW, { classId }, 'Lớp này nằm ngoài phạm vi bạn được xem.');   // PR-27 A8: phạm vi trước đầu vào (cùng cổng đọc)
   if (!isIsoDate(body.tuan)) throw badRequest('Tuần không hợp lệ.');
   const tuan = mondayOf(body.tuan);
   if (tuan > mondayOf(today)) throw badRequest('Chưa tới tuần này — chỉ ghi từ tuần này trở về trước.');

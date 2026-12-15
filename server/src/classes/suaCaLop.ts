@@ -1,6 +1,6 @@
 import { db, theoLo, tx } from '../db.ts';
 import {
-  CHI_SUA_THONG_TIN, CO_DIEM_SQL, chuTargetKck, fmtBand, docEmail, PERMISSIONS, LO_LUU_SUA_CA_LOP, TOI_DA_LUU_SUA_CA_LOP, chiaLoSuaCaLop, ROI_LOP_SUA_CA_LOP, cauMtSeDoi, coONhapLienHe, NHAN_LIEN_HE, kyThiCuaChuongTrinh, type VanDeNhap, soTenViet, tenMonNgan, luuMon, luuMonCt } from '../../../shared/domain/index.ts';
+  CHI_SUA_THONG_TIN, CO_DIEM_SQL, chuTargetKck, fmtBand, docEmail, PERMISSIONS, LO_LUU_SUA_CA_LOP, TOI_DA_LUU_SUA_CA_LOP, chiaLoSuaCaLop, ROI_LOP_SUA_CA_LOP, cauMtSeDoi, coONhapLienHe, locLienHe, NHAN_LIEN_HE, kyThiCuaChuongTrinh, type VanDeNhap, soTenViet, tenMonNgan, luuMon, luuMonCt } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { chanGiaoDichNeuSapHetGio } from '../platform/hanGio.ts';
 import { voiNguon, writeAudit } from '../platform/audit.ts';
@@ -134,14 +134,17 @@ export function duLieuSuaCaLop(p: Principal, classId: number) {
   /* QUYEN-CN: ô Liên hệ theo CHI NHÁNH EM — cùng luật lúc lưu (`chanDoiLienHe` → `vaiVoiEm`). Em đang học lớp này nên chi nhánh em ⊇ chi nhánh lớp:
      tài khoản không có vai ở chi nhánh nào khác thì mọi em như lớp, không đọc thêm; có thì nạp chi nhánh cả lớp một câu (`napTruocPhamVi`). */
   const cnLop = cls.branch_id ?? null;
-  const lhLop = coONhapLienHe(vaiTaiChiNhanh(p, [cnLop]));
+  const vaiLop = vaiTaiChiNhanh(p, [cnLop]);
+  const lhLop = coONhapLienHe(vaiLop);
   const theoEm = p.grants.some((g) => g.roleKey !== 'granted' && g.branchId !== null && g.branchId !== cnLop);
   if (theoEm) napTruocPhamVi([...em.keys()]);
   const rows = [...em.values()].map((s) => {
     const c = loTrinh.get(s.id) ?? null;
+    const vaiEm = theoEm ? vaiVoiEm(p, s.id) : vaiLop;
     return {
-      nhapLienHe: theoEm ? coONhapLienHe(vaiVoiEm(p, s.id)) : lhLop,
-      studentId: s.id as number, ...giaTriO(s, c, dauVao(c)), consultantName: (s.consultant_name ?? null) as string | null,
+      nhapLienHe: coONhapLienHe(vaiEm),
+      /* PR-27 A1: vai không xem PH nhận ô PH = null (`locLienHe`) — web chỉ gửi ô ĐÃ ĐỔI (`daDoi`), nên null này không đè dữ liệu. */
+      studentId: s.id as number, ...locLienHe(giaTriO(s, c, dauVao(c)), vaiEm), consultantName: (s.consultant_name ?? null) as string | null,
       coLoTrinh: !!c,
       /* P8 (N13, N22 ④): ô Môn học chỉ ở lộ trình FT. */
       laFt: !!c?.route,

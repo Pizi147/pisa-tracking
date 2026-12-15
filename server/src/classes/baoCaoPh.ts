@@ -516,6 +516,8 @@ export function lichSuBaoCaoPh(p: Principal, classId: number, dotMa: string | nu
 export function luuBaoCaoPh(p: Principal, classId: number, body: any) {
   const c = docLop(classId);
   const homNay = demoToday();
+  const q = quyenBc(p, c, homNay);
+  if (!q.xem && !q.gvCu().size) throw forbidden('Lớp này nằm ngoài phạm vi bạn được xem.');   // PR-27 A8: phạm vi trước đợt / phần
   /* BC-GOP-HANG: chỉ cần mốc tuần để tính đợt — bỏ câu đếm em đang học của `classProgressMany` (tự lưu chạy nhiều lần mỗi ngày). */
   const moc = tienDoMocLop(classId);
   const d0 = dotCuaLop(c, homNay, moc ? new Map([[classId, moc]]) : undefined);
@@ -524,7 +526,6 @@ export function luuBaoCaoPh(p: Principal, classId: number, body: any) {
   if (!d) throw badRequest('Đợt báo cáo chưa mở hoặc không có ở lớp này');
   const ph = d0.bo.find((x) => x.khoa === body?.phan);
   if (!ph) throw badRequest('Phần báo cáo không hợp lệ');
-  const q = quyenBc(p, c, homNay);
   const toi = q.cuaToi(d).has(ph.khoa);
   if (!toi && !q.vietHo) throw forbidden('Bạn không được phân công viết phần này.');
   const sid = toInt(body?.studentId);
@@ -603,13 +604,14 @@ export function luuBaoCaoPh(p: Principal, classId: number, body: any) {
 export function datNhanhBaoCaoPh(p: Principal, classId: number, body: any) {
   const c = docLop(classId);
   const homNay = demoToday();
+  const q = quyenBc(p, c, homNay);
+  if (!q.xem && !q.gvCu().size) throw forbidden('Lớp này nằm ngoài phạm vi bạn được xem.');   // PR-27 A8: phạm vi trước đợt / phần
   const d0 = dotCuaLop(c, homNay);
   if (!d0) throw badRequest('Chương trình của lớp chưa có mẫu báo cáo PH');
   const d = d0.ds.find((x) => x.ma === String(body?.dot ?? ''));
   if (!d) throw badRequest('Đợt báo cáo chưa mở hoặc không có ở lớp này');
   const ph = d0.bo.find((x) => x.khoa === body?.phan);
   if (!ph) throw badRequest('Phần báo cáo không hợp lệ');
-  const q = quyenBc(p, c, homNay);
   const toi = q.cuaToi(d).has(ph.khoa);
   if (!toi && !q.vietHo) throw forbidden('Bạn không được phân công viết phần này.');
   const muc = body?.muc as MucBc;
