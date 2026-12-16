@@ -1428,4 +1428,12 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(d.nhanLichSuViPham({ id: 1, field: 'measure', oldValue: null, newValue: '3', actorUserId: 1, actorName: null, createdAt: '2026-09-01T00:00:00Z' }, TODAY).moi === 'Gắn vào lần xử lý', 'lịch sử');
     assert(d.cauCanhBaoTrung([{ category: 'homework', occurredOn: TODAY, trangThai: 'cho_duyet' }], TODAY) === `Đã có 1 vi phạm BTVN ngày ${d.ngay(TODAY, TODAY)}`, 'chờ duyệt không "chưa xử lý"');
   });
+  check('YT4 (11) · PR-34 N246 (v42): số tab con cùng hàm với chip (H1), nhóm rỗng không vẽ (U5), dòng chờ quyết mở việc của người xem (D1), Chỉ ghi nhận có Hoàn tác (E1)', () => {
+    const s = docW(`${YT}/ClassYThucCard.tsx`);
+    assert(/const soTabCon = [^\n]*donViDem\(ds\)[^\n]*badgeTab\(ds/.test(s), 'H1: số tab con = donViDem + badgeTab (như chip Việc cần làm)');
+    assert(/\{nhomBan\.length > 0 && <NhomLop/.test(s) && /\{choHien\.length > 0 && \(/.test(s), 'U5: nhóm rỗng không vẽ');
+    assert(/const moDongCho = [^\n]*viecVp\(sid\)[^\n]*setViecMo\(w\)/.test(s), 'D1: dòng chờ quyết mở PanelViec của việc "Vi phạm · {HV}" khi là việc người xem');
+    assert(/y-thuc\/ghi-nhan`\)/.test(s) && /toast\.hoanTac\(t\('Đã ghi nhận · \{n\} vi phạm · \{ten\}'/.test(s) && /y-thuc\/ghi-nhan\/hoan-tac`/.test(s), 'E1: Chỉ ghi nhận + Hoàn tác');
+    assert(/x\.luat !== 'phai' && x\.luat !== 'phai-khac' && <button/.test(s), 'luật 4.3: bắt buộc thì không "Chỉ ghi nhận"');
+  });
 }
