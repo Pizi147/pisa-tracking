@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 16/12 đêm (sau 02:00) — merge #3044 PR-28 · #3047 PR-33 · #3059 PR-33b · #3061 N252 · #3048 N227 · #3052 N244 · #3053 N250 · docs #3056 (CLAUDE.md gọn K1–K30 + `docs/pta/so-tay.md` + `so-tay-bao-cao.md`), #3057, #3058, #3060. Bộ nhớ đã chia nhóm (36 tệp + `luu-tru.md`; bản cũ sao lưu scratchpad `memory-cu-1612`). Chủ SP ngủ, cho PTA TỰ merge PR giao diện khi rà đạt; không chắc → giữ cho sáng. KHÔNG deploy. Deploy gần nhất 11/12 DB `pisatracking-261211`; lần tới có migrate PR-29, PR-32, N227, N244, N225, PR-28 (`prN240` thêm cột).
+Cập nhật: 16/12 tối — merge #3102 · #3086 PR-38c · #3110 PR-25 · #3112 PR-42 · #3097 PR-39 · #3107 PR-41b; luật N263–N265. Chưa deploy. Migrate lần tới: PR-29, PR-32, N227, N244, N225, PR-28, PR-41 `idx_cycle_hen_hoc_tiep`, PR-25 `migratePrB504` + `migratePrN258`.
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -25,9 +25,9 @@ Cập nhật: 16/12 đêm (sau 02:00) — merge #3044 PR-28 · #3047 PR-33 · #3
 ## Session (`list_sessions {"linked": true}` là nguồn đúng)
 | Việc | Nhánh / PR | Trạng thái | Việc tiếp của PTA |
 |---|---|---|---|
-| Đang code | PR-38a `local_87c97624` (khung chung panel, Opus high, `/code-review high` khi rà) · PR-34 `local_dbee0dab` (tab Ý thức theo mockup v42, không đụng `KhungPanel` / `BocThan`) | xin lượt check qua PTA | rà ảnh theo vai + N251 → chủ SP duyệt ảnh → merge |
+| Đang code | PR-43 `local_569f3d06` (N264 MT0 là đầu vào) · PR-44 trong session PR-42 `local_fadb508b` (N265 ô Cả lớp không đè) | xin lượt check qua PTA | ảnh trước / sau |
 | Mockup | v42 đã DUYỆT + merge #3054 (16/12) | | |
-| Hàng chờ | PR-38b (sau 38a) · PR-37 (chân panel, sau 38a) · PR-35 · PR-36 (rà sâu) · PR-25 · Head xoá tutor (→ PR-24) · PR-22 → PR-24 → PR-21 · PR nhỏ: thứ tự cột KhoiTuyen, 2 dải ngày hồ sơ HV, `ONgay` dd/mm/yy, ⚠ trước hạn quá hạn (B27 mới) | | lời gốc: `02-ke-hoach-sua.md` cuối tệp |
+| Hàng chờ | PR-35 (chủ việc khi HV chuyển lớp + xem bước người khác) · PR-36 = PR-37 (chân panel một mẫu + hạn) · Head xoá tutor (→ PR-24) · PR-24 chữ / câu chặn · PR-21 tốc độ · PR-22 chỉ còn phần nút nổi (bỏ 375, chủ SP 16/12) · Việc để sau 16/12 (plan.md: PR-38c/39/25/42) · PR nhỏ: thứ tự cột KhoiTuyen, 2 dải ngày hồ sơ HV | | lời gốc: `02-ke-hoach-sua.md` cuối tệp |
 
 - Worktree cũ trong `.claude/worktrees/` (awesome-euclid, n218-sos-cn, n222-bat-bien, n229-lop-tu-luu-tru, tb3-nhac-viec) sạch, đã đẩy hết — xoá được khi dọn.
 - Session "Lập kế hoạch sau soát 4 gói" (pisa-lms, nhóm PISA LMS - Phong) là việc LMS riêng: KHÔNG archive.
