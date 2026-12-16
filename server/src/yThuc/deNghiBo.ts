@@ -69,6 +69,8 @@ export function apDungDeNghiBo(p: Principal, yc: { doi_tuong_id: number; du_lieu
  */
 type Phu = { bang: 'meeting_phan' | 'viec_bao_ph'; id: number; hanCu: string | null; hanGoc: string; hanDung: string };
 type DungHan = { dung?: true; hanCu?: string | null; hanGoc?: string; hanDung?: string; ngayDung: string; phu?: Phu[] };
+/** Việc phụ đã dừng cùng thẻ (lưu lúc gửi) — Hoàn tác Rút chụp chúng cùng dòng chính. */
+export const phuDungCua = (yc: { du_lieu?: string | null }): Phu[] => (JSON.parse(yc.du_lieu ?? '{}') as Partial<DungHan>).phu ?? [];
 const soNgay = (tu: string, den: string) => Math.max(0, Math.round((Date.parse(den.slice(0, 10)) - Date.parse(tu.slice(0, 10))) / 864e5));
 const datHanChon = (id: number, moi: string | null, cu: string | null) =>
   db().prepare(`UPDATE sos_coordination_actions SET han_chon = ?, updated_at = ? WHERE id = ? AND status = 'pending' AND han_chon IS ?`).run(moi, nowIso(), id, cu);
@@ -108,6 +110,20 @@ export function chayLaiSauDung(yc: { id: number }): void {
   const homNay = demoToday();
   if (d.dung && d.hanDung && d.hanGoc) datHanChon(t.doi_tuong_id, hanChayLai(d, d.ngayDung, homNay), d.hanDung);
   for (const x of d.phu ?? []) datHanPhu(x, hanChayLai(x, d.ngayDung, homNay), x.hanDung);
+}
+/**
+ * PR-25 (N179 ①): việc Xong trong lúc đề nghị chờ → thẻ hết ("Việc đã đổi") nhưng dòng đã xong giữ hạn tạm (không sửa dòng đã xong — Hoàn tác Xong so cả dòng).
+ * Mở lại → TRONG tx, sau khi dòng mở lại: trả hạn như lúc thẻ đóng. Hạn đã chạy lại / người đã sửa (≠ hạn tạm) → không đụng; gọi lặp không đổi.
+ * ponytail: chỉ đường Mở lại của việc TVV; Mở lại phần Meeting / Hoàn tác Xong vẫn mang hạn tạm — thêm lời gọi nếu gặp.
+ */
+export function traHanKhiMoLai(phoiHopId: number): void {
+  const t = db().prepare(`SELECT du_lieu, xu_ly_luc FROM yeu_cau_duyet WHERE loai = 'bo_phoi_hop' AND doi_tuong_loai = ? AND doi_tuong_id = ? ORDER BY id DESC LIMIT 1`)
+    .get(DOI_TUONG_BO, phoiHopId) as { du_lieu: string | null; xu_ly_luc: string | null } | undefined;
+  const d = JSON.parse(t?.du_lieu ?? '{}') as Partial<DungHan>;
+  if (!t?.xu_ly_luc || !d.ngayDung) return;
+  const ngay = new Date(Date.parse(t.xu_ly_luc) + 7 * 3_600_000).toISOString().slice(0, 10);   // ngày nghiệp vụ lúc thẻ đóng (`mocNghiepVu`)
+  if (d.dung && d.hanDung && d.hanGoc) datHanChon(phoiHopId, hanChayLai(d, d.ngayDung, ngay), d.hanDung);
+  for (const x of d.phu ?? []) datHanPhu(x, hanChayLai(x, d.ngayDung, ngay), x.hanDung);
 }
 /** Hạn khi việc chạy lại vào ngày `ngay`: hạn gốc + số ngày đã dừng (0 ngày → hạn cũ y nguyên). */
 const hanChayLai = (x: { hanGoc?: string; hanCu?: string | null }, ngayDung: string, ngay: string): string | null => {

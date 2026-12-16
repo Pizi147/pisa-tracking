@@ -311,7 +311,7 @@ export function BoViec({ id, ids = [], tieuDe, deNghi = null, onDong, onDaBo }: 
         <div className="flex flex-wrap gap-1.5">
           {COORDINATION_USER_REMOVE_REASONS.map((r) => <NutChon key={r} nho chon={lyDo === r} onClick={() => setLyDo(r)}>{COORDINATION_REMOVE_REASON_LABEL[r]}</NutChon>)}
         </div>
-        <OKhac hien={reasonNeedsText(lyDo)} value={chu} onChange={setChu} loi={loiGhiRo && chu ? loiGhiRo : null} />
+        <OKhac hien={reasonNeedsText(lyDo)} value={chu} onChange={setChu} goiY={t('Ví dụ: Gia đình xin dời sang tuần sau')} loi={loiGhiRo && chu ? loiGhiRo : null} />
         {loi && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loi}</p>}
       </div>} />
   );

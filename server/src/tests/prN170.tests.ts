@@ -463,6 +463,32 @@ export async function runPrN170Tests(t: any) {
     assert(ma(() => bp.boViecBaoPh(P.admin, v2.id, { lyDo: 'not_needed' })) === 0, 'Quản trị không bỏ thẳng được');
   }));
 
+  /* Người dùng bấm thử PR-25 (agent 16/12): Hoàn tác Rút · Xong lúc chờ rồi Mở lại · tin kết quả của TVV (không có "Yêu cầu của tôi"). */
+  check('N237-④ (bấm thử) · TVV Rút đề nghị rồi Hoàn tác → việc TVV về tạm dừng; Xong lúc đề nghị chờ → thẻ hết, Mở lại trả hạn cũ; tin Từ chối của TVV trỏ hồ sơ em', () => thu(() => {
+    lenSos();
+    const x = talkFam(), tvv = tvvEm(), ql = taiKhoan('manager');
+    const v = viecTvv(x.id);
+    const hc = () => viecTvv(x.id).han_chon as string | null;
+    dnb.deNghiBo(tvv, x.id, BO); xoaNho();
+    const t1 = theCho(x.id), hanDung = JSON.parse(t1.du_lieu).phu[0].hanDung;
+    yc.rutYeuCau(tvv, t1.id); xoaNho();
+    assert(hc() === v.han_chon, `Rút cùng ngày: ${hc()} (cũ ${v.han_chon})`);
+    yc.boRutYeuCau(tvv, t1.id); xoaNho();
+    assert(theCho(x.id)?.trang_thai === 'cho' && hc() === hanDung, `Hoàn tác Rút → việc TVV về hạn tạm: ${hc()} (tạm ${hanDung})`);
+    bp.ghiKetQuaBaoPh(tvv, { viecIds: [v.id], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Đã báo mẹ HV.' }); xoaNho();
+    yc.quetYeuCau(); xoaNho();
+    assert(get('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?', t1.id).trang_thai === 'tu_dong' && viecTvv(x.id).trang_thai === 'xong', 'Xong lúc chờ: thẻ chưa hết');
+    bp.moLaiBaoPh(tvv, v.id); xoaNho();
+    assert(viecTvv(x.id).trang_thai === 'mo' && hc() === v.han_chon, `Mở lại → hạn cũ: ${hc()} (cũ ${v.han_chon})`);
+    bp.moLaiBaoPh(tvv, v.id); xoaNho();
+    dnb.deNghiBo(tvv, x.id, BO); xoaNho();
+    const t2 = theCho(x.id);
+    assert(JSON.parse(t2.du_lieu).phu[0].hanDung === hanDung, `gửi lại sau Mở lại: hạn tạm cộng dồn ${JSON.parse(t2.du_lieu).phu[0].hanDung} (lần đầu ${hanDung})`);
+    yc.tuChoiYeuCau(ql, t2.id, 'Vẫn cần báo PH'); xoaNho();
+    const tin = get('SELECT duong FROM notifications WHERE user_id = ? AND dedup_key = ?', tvv.userId, `duyet_ket_qua:${t2.id}`);
+    assert(tin?.duong === d.duongHoSoHocVien(luot.student_id, { tab: 'y-thuc', sub: 'phoi-hop' }), `tin Từ chối của TVV: ${JSON.stringify(tin)}`);
+  }));
+
   check('K10-08 · GVCN đề nghị bỏ Meeting CX/GĐCN: phần Meeting đang mở tạm dừng (hạn đẩy, Tuyến tạm dừng); từ chối sau 2 ngày → hạn gốc + 2; Huỷ quyết định → về hạn tạm', () => thu(() => {
     lenSos();
     const m = meetingCx(), ql = taiKhoan('manager');
