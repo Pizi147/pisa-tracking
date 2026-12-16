@@ -114,4 +114,32 @@ export async function runPrTienDoLopTests(t: any) {
     assert(kq === 'writing1:false,writing2:true', `hồ sơ HV (GV W2) ${kq}`);
     assert(hs.lop.find((l: any) => l.classId === LOP).kyNang.join() === 'writing2', 'hồ sơ HV: GV W2 chỉ ghi W2');
   }));
+  check('TDL-6 · N265: ô Cả lớp không đè chữ người khác — mốc cũ → 409 kèm chữ mới + người + giờ, không ghi; "Giữ của tôi" (mốc mới) ghi được; xoá cùng luật; ô vừa bị xoá → người xoá; không gửi mốc (Hoàn tác) ghi như cũ; mốc sai kiểu 400', () => thu(() => {
+    const ghiMoc = (p: any, noiDung: unknown, moc: unknown) => tdl.ghiTienDoLop(p, LOP, { skill: 'listening', tuan, noiDung, moc });
+    const loiCua = (fn: () => unknown): any => { try { fn(); return null; } catch (e: any) { return e; } };
+    // GVCN và QL cùng mở ô trống (mốc null); QL lưu trước → GVCN nhận 409, chữ QL còn nguyên.
+    const a = ghiMoc(P.mbManager, 'Part 1 form.', null);
+    assert(a.doi && a.moi, `QL ghi ${JSON.stringify(a)}`);
+    const e1 = loiCua(() => ghiMoc(P.coreTeacher, 'Part 2 map.', null));
+    assert(e1?.status === 409 && e1.details?.xungDot && e1.details.nguoi === P.mbManager.fullName && e1.details.luc === a.luc && e1.details.moc === a.luc
+      && e1.details.o?.noiDung === 'Part 1 form.' && e1.details.o.id === a.id, `409 ${JSON.stringify(e1?.details)} ${e1?.message}`);
+    assert(o('listening').noiDung === 'Part 1 form.', 'không đè chữ QL');
+    // "Giữ của tôi" = gửi lại với mốc vừa nhận → ghi được.
+    const b = ghiMoc(P.coreTeacher, 'Part 2 map.', e1.details.moc);
+    assert(b.doi && !b.moi && o('listening').noiDung === 'Part 2 map.' && o('listening').suaBoi === P.coreTeacher.fullName, `giữ của tôi ${JSON.stringify(b)}`);
+    // QL còn mốc cũ (a.luc) → sửa lại: 409, người sửa = GVCN; xoá (chữ rỗng) cùng luật.
+    const e2 = loiCua(() => ghiMoc(P.mbManager, 'Part 3.', a.luc));
+    assert(e2?.status === 409 && e2.details.nguoi === P.coreTeacher.fullName && e2.details.o.suaLuc === b.luc, `sửa mốc cũ ${JSON.stringify(e2?.details)}`);
+    assert(loiCua(() => ghiMoc(P.mbManager, '  ', a.luc))?.status === 409 && o('listening'), 'xoá mốc cũ → 409, ô còn');
+    // Lưu y nguyên dù mốc cũ: không ghi, không báo.
+    assert(!ghiMoc(P.mbManager, 'Part 2 map.', a.luc).doi, 'y nguyên → không ghi');
+    // GVCN xoá ô (mốc đúng); QL còn mốc b.luc → 409 "vừa xoá", o = null, mốc mới = null → gửi lại được.
+    assert(ghiMoc(P.coreTeacher, '', b.luc).doi && !o('listening'), 'xoá với mốc đúng');
+    const e3 = loiCua(() => ghiMoc(P.mbManager, 'Part 4.', b.luc));
+    assert(e3?.status === 409 && e3.details.o === null && e3.details.moc === null && e3.details.nguoi === P.coreTeacher.fullName && /vừa xoá/.test(e3.message), `ô vừa xoá ${JSON.stringify(e3?.details)} ${e3?.message}`);
+    assert(ghiMoc(P.mbManager, 'Part 4.', e3.details.moc).moi, 'gửi lại sau khi ô bị xoá');
+    // Không gửi mốc (Hoàn tác) → ghi như cũ.
+    assert(ghi(P.coreTeacher, 'listening', 'Part 5.').doi && o('listening').noiDung === 'Part 5.', 'không mốc → ghi');
+    assert(maLoi(() => ghiMoc(P.coreTeacher, 'x', 123)) === 400, 'mốc sai kiểu → 400');
+  }));
 }

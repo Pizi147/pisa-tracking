@@ -6,7 +6,7 @@
  * Quyền ghi = `cotCua(…, tach)` (N263: FT W1 · W2 riêng; GV kỹ năng → cột mình; GVCN, Quản lý / Quản trị → mọi cột) — cùng luật với bài của em. Đọc = xem lớp (`attempt.view`).
  */
 import { db, tx } from '../db.ts';
-import { BAI_LOP_NHAN_XET_TOI_DA, PERMISSIONS, tuanLich } from '../../../shared/domain/index.ts';
+import { BAI_LOP_NHAN_XET_TOI_DA, PERMISSIONS, gioVnHm, tuanLich } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays, badRequest, chuTuDo, isIsoDate, loi, nowIso } from '../util.ts';
 import { require_, type Principal } from '../permissions.ts';
@@ -53,7 +53,11 @@ export function tienDoLop(p: Principal, classId: number, tuan?: string | null) {
   };
 }
 
-/** PUT /classes/:id/tien-do { skill, tuan, noiDung } — ghi / sửa ô của lớp; chữ rỗng = xoá. Lưu lại y nguyên = không ghi. */
+/**
+ * PUT /classes/:id/tien-do { skill, tuan, noiDung, moc? } — ghi / sửa ô của lớp; chữ rỗng = xoá. Lưu lại y nguyên = không ghi.
+ * N265: `moc` = mốc bản người gửi đang sửa (`suaLuc ?? ghiLuc`, null = ô trống). Ô đã bị đổi sau mốc đó → 409 `{ xungDot, o, nguoi, luc }`, không ghi.
+ * Không gửi `moc` (Hoàn tác) = không so. Mốc đọc cùng câu đọc ô sẵn có (0 câu thêm); chỉ khi ô vừa bị XOÁ mới đọc nhật ký tìm người xoá.
+ */
 export function ghiTienDoLop(p: Principal, classId: number, body: Record<string, unknown>) {
   const today = demoToday();
   const c = docLop(classId);
@@ -66,12 +70,26 @@ export function ghiTienDoLop(p: Principal, classId: number, body: Record<string,
   if (!k) throw badRequest('Kỹ năng không thuộc lớp này.');
   if (!k.ghiDuoc) throw loi(403, 'Bạn không ghi được tiến độ {nhan} của lớp {code} — chỉ GV dạy {nhan2}, GVCN hoặc Head.', { nhan: k.nhan, code: c.code, nhan2: k.nhan });
   const conn = db();
-  const cu = conn.prepare('SELECT id, noi_dung FROM tien_do_lop WHERE class_id = ? AND skill = ? AND tuan = ?').get(classId, k.skill, tuan) as
-    { id: number; noi_dung: string } | undefined;
+  if (body.moc !== undefined && body.moc !== null && typeof body.moc !== 'string') throw badRequest('Mốc bản sửa không hợp lệ.');
+  const cu = conn.prepare(
+    `SELECT t.id, t.noi_dung, t.ghi_luc, t.sua_luc, g.full_name AS ghi_ten, s.full_name AS sua_ten FROM tien_do_lop t
+       LEFT JOIN users g ON g.id = t.ghi_boi LEFT JOIN users s ON s.id = t.sua_boi WHERE t.class_id = ? AND t.skill = ? AND t.tuan = ?`,
+  ).get(classId, k.skill, tuan) as { id: number; noi_dung: string; ghi_luc: string; sua_luc: string | null; ghi_ten: string | null; sua_ten: string | null } | undefined;
   const noiDung = chuTuDo(body.noiDung ?? null, 'Tiến độ trên lớp', BAI_LOP_NHAN_XET_TOI_DA, cu?.noi_dung);
   if ((noiDung ?? null) === (cu?.noi_dung ?? null)) return { doi: false };
-  const luc = nowIso();
   const nhan = `${tuanLich(tuan, today)} · ${k.nhan}`;
+  if (body.moc !== undefined && (body.moc ?? null) !== (cu ? cu.sua_luc ?? cu.ghi_luc : null)) {
+    const xoa = cu ? null : conn.prepare(
+      `SELECT u.full_name AS ten, a.created_at AS luc FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id
+        WHERE a.entity_type = 'class' AND a.entity_id = ? AND a.action = 'tien_do_lop.xoa' AND a.entity_label = ? ORDER BY a.id DESC LIMIT 1`,
+    ).get(classId, nhan) as { ten: string | null; luc: string } | undefined;
+    const nguoi = cu ? cu.sua_ten ?? cu.ghi_ten : xoa?.ten ?? null;
+    const lucDoi = cu ? cu.sua_luc ?? cu.ghi_luc : xoa?.luc ?? null;
+    const o = cu ? { id: cu.id, skill: k.skill, noiDung: cu.noi_dung, ghiBoi: cu.ghi_ten, ghiLuc: cu.ghi_luc, suaBoi: cu.sua_ten, suaLuc: cu.sua_luc } : null;
+    throw loi(409, cu ? '{nguoi} vừa sửa lúc {luc}' : '{nguoi} vừa xoá lúc {luc}',
+      { nguoi: nguoi ?? 'Người khác', luc: gioVnHm(lucDoi) }, { xungDot: true, o, nguoi, luc: lucDoi, moc: cu ? lucDoi : null });
+  }
+  const luc = nowIso();
   return tx(() => {
     let id = cu?.id ?? null;
     if (!noiDung) conn.prepare('DELETE FROM tien_do_lop WHERE id = ?').run(cu!.id);
