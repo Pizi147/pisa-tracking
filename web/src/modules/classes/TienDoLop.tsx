@@ -91,7 +91,8 @@ export function TienDoLop({ classId, ct, tuan, onTuan, cachXem, daKetThuc = fals
 
   const cot: CotBang[] = [
     { key: 'ten', nhan: t('Học viên'), kieu: 'ten' },
-    ...cotDs.map((c): CotBang => ({ key: c.skill, nhan: c.nhan, kieu: 'chu', linhHoat: true, ...(c.gv.length ? { goiY: c.gv.join(', ') } : {}) })),
+    /* N263: FT 5 cột kỹ năng (W1 · W2) — sàn 170 để 1280 vừa khung (205 + 140 + 4 × 170), cột vẫn chia đều phần còn lại. */
+    ...cotDs.map((c): CotBang => ({ key: c.skill, nhan: c.nhan, kieu: 'chu', linhHoat: true, rong: 170, ...(c.gv.length ? { goiY: c.gv.join(', ') } : {}) })),
   ];
   /* Lớp chưa có em → bảng rỗng "Lớp chưa có học viên" như các cách xem khác (K5 ②), không vẽ riêng hàng Cả lớp. */
   const hang: Hang[] = ems.length ? [{ loai: 'lop' }, ...ems.map((em) => ({ loai: 'em' as const, em }))] : [];
@@ -113,7 +114,7 @@ export function TienDoLop({ classId, ct, tuan, onTuan, cachXem, daKetThuc = fals
       }} /> };
     }
     const noiDung = ds.length
-      ? <span className="grid gap-1">{ds.map((b) => <span key={b.id} className="min-w-0 break-words"><KetQuaBai b={b} />{b.nhanXet && <ChuDich chu={b.nhanXet} nguon={{ bang: 'bai_tren_lop', id: b.id, cot: 'nhan_xet' }} />}</span>)}</span>
+      ? <span className="grid gap-1">{ds.map((b) => <span key={b.id} className="min-w-0 break-words"><KetQuaBai b={b} />{b.nhanXet && <span className="block"><ChuDich chu={b.nhanXet} nguon={{ bang: 'bai_tren_lop', id: b.id, cot: 'nhan_xet' }} /></span>}</span>)}</span>
       : <span className="text-[color:var(--text-faint)]">–</span>;
     // ponytail: em có 2 bài cùng kỹ năng × tuần → ô liệt kê cả hai, bấm mở bài đầu sửa được; bài kia sửa ở hồ sơ HV. Tách bấm từng bài nếu GV hay ghi 2 bài.
     const baiSua = ds.find((b) => b.sua) ?? null;
@@ -439,18 +440,18 @@ function ONhap({ classId, em, lo, bai, tuan, onLuu }: {
   };
   const luuRoi = !!daLuu && !dang && !loi && v.trim() === giaTriBai(daLuu) && nx.trim() === (daLuu.nhanXet ?? '').trim();
   return (
-    <span ref={o} className="grid gap-1" onBlur={roi} data-o-loi={loi ? em.fullName : undefined}>
-      <span className="flex items-center gap-1.5">
+    <span ref={o} className="grid min-w-0 gap-1" onBlur={roi} data-o-loi={loi ? em.fullName : undefined}>
+      <span className="flex min-w-0 items-center gap-1.5">
         {lo.kieu !== 'khong' && (
           <>
-            <input data-o-so="" className={`h-8 w-12 rounded-md border text-center text-[14px] font-semibold tabular-nums ${loi ? 'border-[color:var(--danger)] shadow-[0_0_0_1px_var(--danger)]' : dang ? 'border-[color:var(--accent)]' : ''}`}
+            <input data-o-so="" className={`h-8 w-12 shrink-0 rounded-md border text-center text-[14px] font-semibold tabular-nums ${loi ? 'border-[color:var(--danger)] shadow-[0_0_0_1px_var(--danger)]' : dang ? 'border-[color:var(--accent)]' : ''}`}
               style={{ background: 'var(--chim, var(--bg))', borderColor: loi || dang ? undefined : 'var(--line-strong)', color: 'var(--text)' }}
               inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} onKeyDown={xuong} aria-invalid={!!loi || undefined}
               aria-label={lo.kieu === 'diem' ? t('Điểm {ten}', { ten: em.fullName }) : t('Band {ten}', { ten: em.fullName })} placeholder={lo.kieu === 'band' ? '6.0' : undefined} />
             {lo.kieu === 'diem' && <span className="text-[13px] tabular-nums text-[color:var(--text-faint)]">/{so(lo.thang)}</span>}
           </>
         )}
-        <input {...(lo.kieu === 'khong' ? { 'data-o-so': '', onKeyDown: xuong } : {})} className="h-8 min-w-0 flex-1 rounded-md border bg-transparent px-2 text-[13px]"
+        <input {...(lo.kieu === 'khong' ? { 'data-o-so': '', onKeyDown: xuong } : {})} className="h-8 w-0 min-w-0 flex-1 rounded-md border bg-transparent px-2 text-[13px]"
           style={{ borderColor: 'var(--line)', color: 'var(--text)' }} maxLength={BAI_LOP_NHAN_XET_TOI_DA} value={nx} onChange={(e) => setNx(e.target.value)}
           placeholder={t('Nhận xét (tuỳ chọn)')} aria-label={t('Nhận xét {ten}', { ten: em.fullName })} />
         <span className="w-3.5 font-bold text-ok" aria-label={luuRoi ? t('Đã lưu') : undefined}>{luuRoi ? '✓' : ''}</span>

@@ -3,7 +3,7 @@
  * KHÔNG BẮT BUỘC: không sinh việc, không nhắc, không đếm "chưa ghi", không vào MT / Overall / KPI.
  *  · Ô của LỚP (bảng `tien_do_lop`): mỗi lớp × kỹ năng × tuần một ô chữ; chữ rỗng = xoá. Nhật ký `tien_do_lop.ghi / .xoa` (entity lớp, Lịch sử loai=lop).
  *  · Ô của EM = `bai_tren_lop` (đường cũ của hồ sơ HV, không đổi).
- * Quyền ghi = `cotCua` (GV kỹ năng → cột mình; GVCN, Quản lý / Quản trị → mọi cột) — cùng luật với bài của em. Đọc = xem lớp (`attempt.view`).
+ * Quyền ghi = `cotCua(…, tach)` (N263: FT W1 · W2 riêng; GV kỹ năng → cột mình; GVCN, Quản lý / Quản trị → mọi cột) — cùng luật với bài của em. Đọc = xem lớp (`attempt.view`).
  */
 import { db, tx } from '../db.ts';
 import { BAI_LOP_NHAN_XET_TOI_DA, PERMISSIONS, tuanLich } from '../../../shared/domain/index.ts';
@@ -21,7 +21,7 @@ export function tienDoLop(p: Principal, classId: number, tuan?: string | null) {
   const today = demoToday();
   const nay = mondayOf(today);
   const xem = isIsoDate(tuan) && mondayOf(tuan) < nay ? mondayOf(tuan) : nay;
-  const cot = cotCua(p, c, today);
+  const cot = cotCua(p, c, today, true);
   const ghi = new Set(cot.filter((k) => k.ghiDuoc).map((k) => k.skill));
   const conn = db();
   const lop = (conn.prepare(
@@ -62,7 +62,7 @@ export function ghiTienDoLop(p: Principal, classId: number, body: Record<string,
   const tuan = mondayOf(body.tuan);
   if (tuan > mondayOf(today)) throw badRequest('Chưa tới tuần này — chỉ ghi từ tuần này trở về trước.');
   if (typeof body.skill !== 'string') throw badRequest('Thiếu kỹ năng.');
-  const k = cotCua(p, c, today).find((x) => x.skill === body.skill);
+  const k = cotCua(p, c, today, true).find((x) => x.skill === body.skill);
   if (!k) throw badRequest('Kỹ năng không thuộc lớp này.');
   if (!k.ghiDuoc) throw loi(403, 'Bạn không ghi được tiến độ {nhan} của lớp {code} — chỉ GV dạy {nhan2}, GVCN hoặc Head.', { nhan: k.nhan, code: c.code, nhan2: k.nhan });
   const conn = db();
