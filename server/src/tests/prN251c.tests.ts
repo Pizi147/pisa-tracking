@@ -114,4 +114,15 @@ export async function runPrN251cTests(t: { check: any; assert: any; conn: any; P
     r = moViecTheoKhoa(P.mbManager, khoa);
     assert(r.khungViec?.id === id, `khung môn đầu: ${JSON.stringify(r.khungViec)}`);
   }));
+
+  check('N251c-8 · (agent PR-40) link `sos_cha:` mở được cho người xem tuyến — dòng có HV + lớp + "SOS · HV"; ngoài phạm vi 404 "Bạn không xem được việc này."', () => thu(() => {
+    const l = conn.prepare(`SELECT a.id, a.student_id sid, s.full_name ten FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id
+      JOIN students s ON s.id = a.student_id WHERE s.branch_id = ? ORDER BY a.id LIMIT 1`).get(cnLop) as any;
+    assert(l, 'tiền đề: có lượt SOS có việc phối hợp ở chi nhánh MB');
+    const r = moViecTheoKhoa(P.admin, `sos_cha:${l.id}`);
+    assert(r.studentId === l.sid && r.studentName === l.ten && r.classCode && r.tieuDe === `SOS · ${l.ten}`, `dòng: ${JSON.stringify(r)}`);
+    let loi: any = null;
+    try { moViecTheoKhoa(P.cpManager, `sos_cha:${l.id}`); } catch (e: any) { loi = e; } finally { xoaNho(); }
+    assert(loi?.status === 404 && loi.message === 'Bạn không xem được việc này.', `ngoài phạm vi: ${loi?.status} ${loi?.message}`);
+  }));
 }
