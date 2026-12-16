@@ -9,7 +9,6 @@ import {
 import { addDays, badRequest, canXacNhan, chuTuDo, conflict, diffDays, forbidden, isIsoDate, notFound, nowIso, padCode, loi } from '../util.ts';
 import { chaCuaLuot } from '../yThuc/sosCha.ts';
 import { khoaCuaViec, kiemXemTuyen } from '../yThuc/tuyen.ts';
-import { xemYThucHv } from '../yThuc/access.ts';
 import { can, scopeFor, type Principal, type Scope } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { ensurePeriod } from '../platform/week.ts';
@@ -716,25 +715,24 @@ export const laHieuLuc = (uid: number, branchId: number | null) =>
   (db().prepare(`SELECT ${HOAT_DONG_O('?', CN_VH('?'))} AS ok`).get(uid, branchId) as any).ok === 1;
 
 /**
- * RC12 (N152 "thấy bước tuyến = xem được việc đó, chỉ đọc"): việc con là bước trong Tuyến của việc chính — ai thấy Tuyến đó thì mở xem được việc con.
- * Trả 'doc' (đọc cả chữ) · 'khung' (chỉ khung: người, hạn, trạng thái — KHÔNG mô tả / kết quả / chữ lịch sử / tệp, cùng luật `docNd` của `kiemViecQuaTuyen`, N244) · false.
- * 'doc' chỉ khi tuyến có HV và người xem xem được Ý thức HV đó (`xemYThucHv`); còn lại 'khung'. Quyền ghi vẫn theo `coTheCapNhat` / cờ `can…`.
+ * RC12 (N152 · N267, chủ SP 17/12 "Đọc và trả lời được hết"): việc con là bước trong Tuyến của việc chính — ai thấy Tuyến đó thì mở việc con CHỈ ĐỌC, đủ nội dung
+ * (mô tả, kết quả, lý do, lịch sử, tệp xem / tải) + đọc / trả lời bình luận. Quyền ghi vẫn theo `coTheCapNhat` / cờ `can…` (người phụ trách…).
  * Tốc độ: chỉ chạy khi các cửa khác đã đóng — việc chính tay: 1 câu; việc chính máy: cổng tuyến, rồi 1 câu anh em khi cổng trượt; không chạy cho từng bước.
  */
-function xemQuaTuyen(p: Principal, t: any): 'doc' | 'khung' | false {
+function xemQuaTuyen(p: Principal, t: any): boolean {
   if (t.parent_task_id) {
     const cha = db().prepare('SELECT * FROM tasks WHERE id = ?').get(t.parent_task_id);
-    return !!cha && quyenXem(p, cha).xem ? 'khung' : false;
+    return !!cha && quyenXem(p, cha).xem;
   }
   if (!t.cha_loai || t.cha_id == null) return false;
   const k = t.cha_loai === 'sos' ? { loai: 'phoi_hop' as const, khoa: String(t.cha_id) }
     : LOAI_CO_TUYEN.has(t.cha_loai) ? khoaCuaViec(t.cha_loai as Parameters<typeof khoaCuaViec>[0], t.cha_id) : null;
   if (k) {
-    try { const em = kiemXemTuyen(p, k); return em && xemYThucHv(p, em.id) ? 'doc' : 'khung'; }
+    try { kiemXemTuyen(p, k); return true; }
     catch (e: any) { if (e?.status !== 403 && e?.status !== 404) throw e; }
   }
-  return db().prepare(`SELECT 1 FROM tasks WHERE cha_loai = ?1 AND cha_id = ?2 AND id != ?3 AND (assignee_user_id = ?4 OR created_by = ?4) LIMIT 1`).get(t.cha_loai, t.cha_id, t.id, p.userId)
-    && laHieuLuc(p.userId, t.branch_id ?? null) ? 'khung' : false;
+  return !!db().prepare(`SELECT 1 FROM tasks WHERE cha_loai = ?1 AND cha_id = ?2 AND id != ?3 AND (assignee_user_id = ?4 OR created_by = ?4) LIMIT 1`).get(t.cha_loai, t.cha_id, t.id, p.userId)
+    && laHieuLuc(p.userId, t.branch_id ?? null);
 }
 /** Người xem một việc: quản lý · người phụ trách · người tạo · người theo dõi (còn hiệu lực) · người phụ trách việc con / cháu (CHA-CON: đi ngược lên tới việc gốc). */
 function quyenXem(p: Principal, t: any) {
@@ -748,12 +746,12 @@ function quyenXem(p: Principal, t: any) {
     /* PR ① (N167): người theo dõi mặc định của việc chính (không dòng) — kể cả người đã tự bỏ theo dõi: vẫn là người liên quan tới tuyến, chỉ thôi nhận tin. */
     || (!!t.tuyen_loai && macDinhVh(t, []).tat.some((x) => x.u === p.userId) && laHieuLuc(p.userId, t.branch_id ?? null))
     || (t.progress === 'done' && nguoiLucXongVh(t.id) === p.userId && laHieuLuc(p.userId, t.branch_id ?? null));   // N203 #4 (N142): người phụ trách lúc xong
-  /* RC12 (N152): cửa cuối — chỉ chạy khi mọi cửa trên đã đóng. `chiKhung` = chỉ thấy bước trong Tuyến: không chữ tự do, không tệp. */
-  const qt = thuong ? false : xemQuaTuyen(p, t);
-  const xem = thuong || !!qt, chiKhung = qt === 'khung';
+  /* RC12 (N152 · N267): cửa cuối — chỉ chạy khi mọi cửa trên đã đóng. Người chỉ thấy bước trong Tuyến: đọc đủ, không ghi. */
+  const quaTuyen = !thuong && xemQuaTuyen(p, t);
+  const xem = thuong || quaTuyen;
   let nc: boolean | undefined;
   /* N226: người giao = người tạo (cố định, `nguoiTao`); người chuyển gần nhất (N167) — một câu, nhớ trong lượt. */
-  return { quanLy, phuTrach, nguoiTao, xem, chiKhung, nguoiChuyen: () => (nc ??= !nguoiTao && laNguoiChuyenVh(p, t)) };
+  return { quanLy, phuTrach, nguoiTao, xem, quaTuyen, nguoiChuyen: () => (nc ??= !nguoiTao && laNguoiChuyenVh(p, t)) };
 }
 
 /**
@@ -768,12 +766,11 @@ export function coQuyenTheoViec(p: Principal, taskId: number): boolean {
   const t = db().prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as any;
   return !!t && quyenXem(p, t).xem;
 }
-/** RC12 (N152 · N218): đọc được CHỮ của việc (bình luận…) — người chỉ thấy bước trong Tuyến (`chiKhung`) thì không. */
-export function docDuocViec(p: Principal, taskId: number): boolean {
+/** PR-35b (N152 · N267): mức xem — 'tuyen' = chỉ nhờ thấy bước trong Tuyến: đọc đủ, không ghi, "@" không mở quyền xem cho ai (như người chỉ-bình-luận N220). */
+export function mucXemViec(p: Principal, taskId: number): 'du' | 'tuyen' | false {
   const t = db().prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as any;
-  if (!t) return false;
-  const q = quyenXem(p, t);
-  return q.xem && !q.chiKhung;
+  const q = t ? quyenXem(p, t) : null;
+  return !q?.xem ? false : q.quaTuyen ? 'tuyen' : 'du';
 }
 
 /** Người cập nhật được việc (tiến độ, Kết quả): Head / Quản trị / CX · người được giao (còn vai — PTA mục 7) · người giữ việc cha. Người theo dõi thì không (mục 8.3). */
@@ -793,9 +790,8 @@ const nguoiLucXongVh = (taskId: number): number | null => {
 /** CV-M2b (PTA 02/12): khối Kết quả / ghi chú của việc tay — chữ đang lưu + quyền ghi (`PUT /giao-viec/van_hanh/:id/chu`). */
 export function ketQuaVh(p: Principal, taskId: number): { ten: string; ketQua: { noiDung: string; suaBoi: string | null; suaLuc: string | null } | null; coThe: boolean } {
   const t = docTask(taskId);
-  const q = quyenXem(p, t);
-  if (!q.xem) throw forbidden('Công việc này không được giao cho bạn.');
-  return { ten: t.title, ketQua: t.kq_noi_dung != null && !q.chiKhung ? { noiDung: t.kq_noi_dung, suaBoi: t.kq_ten ?? null, suaLuc: t.kq_sua_luc ?? null } : null, coThe: coTheCapNhat(p, t) };
+  if (!quyenXem(p, t).xem) throw forbidden('Công việc này không được giao cho bạn.');
+  return { ten: t.title, ketQua: t.kq_noi_dung != null ? { noiDung: t.kq_noi_dung, suaBoi: t.kq_ten ?? null, suaLuc: t.kq_sua_luc ?? null } : null, coThe: coTheCapNhat(p, t) };
 }
 
 /**
@@ -827,8 +823,6 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
   const q = quyenXem(p, t);
   if (!q.xem) throw forbidden('Công việc này không được giao cho bạn.');
   const coQuyen = q.quanLy;
-  /* RC12 (N152 · N244): chỉ thấy bước trong Tuyến → khung (người, hạn, trạng thái); bỏ chữ tự do (mô tả, kết quả, lý do, chữ lịch sử, tên việc con, Case) + tệp. */
-  const kh = q.chiKhung;
 
   const subs = conn
     .prepare('SELECT * FROM tasks WHERE parent_task_id = ? ORDER BY due_date IS NULL, due_date, id')
@@ -875,11 +869,9 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
   ];
 
   return {
-    id: t.id, code: t.code, title: t.title, note: kh ? null : t.note ?? null,
-    /** RC12 (N152): true = người chỉ thấy bước trong Tuyến — web vẽ khung chỉ đọc. */
-    chiKhung: kh,
+    id: t.id, code: t.code, title: t.title, note: t.note ?? null,
     /** CV-M2b (PTA 02/12): khối Kết quả / ghi chú — `PUT /giao-viec/van_hanh/:id/chu {khoi: 'ket_qua'}`. */
-    ketQua: t.kq_noi_dung != null && !kh ? { noiDung: t.kq_noi_dung as string, suaBoi: (t.kq_ten ?? null) as string | null, suaLuc: (t.kq_sua_luc ?? null) as string | null } : null,
+    ketQua: t.kq_noi_dung != null ? { noiDung: t.kq_noi_dung as string, suaBoi: (t.kq_ten ?? null) as string | null, suaLuc: (t.kq_sua_luc ?? null) as string | null } : null,
     coTheSuaKetQua: coTheCapNhat(p, t),
     /** KHAN (N84): cờ Khẩn cấp. */
     khan: !!t.khan && !closed(t.progress),
@@ -922,17 +914,17 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
     overdue: !closed(t.progress) && !!t.due_date && t.due_date < today,
     /* PR-UXF-a Q16 (G-10): chi tiết trả CÙNG `hanGoc` với danh sách (web đang đọc `data.hanGoc` mà trước đây không có). */
     ...hanGocCua(dueHistory),
-    dueHistory: kh ? dueHistory.map((h) => ({ ...h, reason: null })) : dueHistory,
+    dueHistory,
     /** VH-2 (V3): giao / bản lặp · đổi người · nhóm · hạng mục · lặp · dừng lặp · theo dõi (tên đã đọc sẵn). */
-    lichSu: kh ? lichSu.map((l) => (l.truong === 'ket_qua' ? { ...l, cu: null, moi: null } : l)) : lichSu,
+    lichSu,
     /** VH-1: lặp lại của việc gốc (bản theo kỳ đọc việc gốc) — `ky` = kỳ của bản này. */
     lap: goc?.lap_kieu ? { ...lapCua(goc)!, dung: !!goc.lap_dung_luc, gocId: goc.id, ky: t.lap_ky ?? null } : null,
-    tep: kh ? [] : (conn.prepare(`SELECT a.id, a.kind, a.display_name, a.url, a.mime_type, a.size_bytes, a.uploaded_by, u.full_name AS uploader_name, a.created_at, a.khoi
+    tep: (conn.prepare(`SELECT a.id, a.kind, a.display_name, a.url, a.mime_type, a.size_bytes, a.uploaded_by, u.full_name AS uploader_name, a.created_at, a.khoi
         FROM attachments a LEFT JOIN users u ON u.id = a.uploaded_by WHERE a.owner_type = 'task' AND a.owner_id = ? ORDER BY a.id`).all(taskId) as any[])
       .map((a) => ({ id: a.id, kind: a.kind, displayName: a.display_name, href: a.kind === 'link' ? a.url : `/api/attachments/${a.id}/download`,
         mimeType: a.mime_type ?? null, sizeBytes: a.size_bytes ?? null, uploadedBy: a.uploaded_by, uploadedByName: a.uploader_name ?? null, createdAt: a.created_at, khoi: a.khoi ?? null })),
-    openSubTitles: kh ? [] : openSubs.map((x) => x.title as string),
-    subtasks: (kh ? [] : subs).map((x) => ({
+    openSubTitles: openSubs.map((x) => x.title as string),
+    subtasks: subs.map((x) => ({
       id: x.id, title: x.title, due: x.due_date ?? null, progress: x.progress,
       progressLabel: TASK_PROGRESS_LABEL[x.progress as TaskProgress] ?? x.progress,
       assigneeUserId: x.assignee_user_id, assigneeName: names.get(x.assignee_user_id) ?? null,
@@ -948,10 +940,10 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
       .all(taskId) as any[]).map((u) => ({
         id: u.id, on: u.updated_on, progress: u.progress,
         progressLabel: TASK_PROGRESS_LABEL[u.progress as TaskProgress] ?? u.progress,
-        note: kh ? null : u.note ?? null, by: u.actor_name ?? null,
+        note: u.note ?? null, by: u.actor_name ?? null,
       })),
     /* Case làm CĂN CỨ — chỉ để tra, không điều khiển gì (mục 8.7). */
-    cases: kh ? [] : conn
+    cases: conn
       .prepare(
         `SELECT sc.id, sc.title, s.full_name AS student_name
            FROM task_case_links l JOIN sos_cases sc ON sc.id = l.case_id
@@ -971,7 +963,7 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
       /** VH-1 (N59): người phụ trách + người giao sửa hạn (lý do tuỳ chọn) và người theo dõi; Head / QT / CX sửa mọi thứ. */
       canSuaHan: t.progress !== 'stopped' && (coQuyen || q.phuTrach || q.nguoiTao) && !chiDeNghiHanVh(p, t),   // N226: người chuyển không đổi hạn
       /** N119: người được giao (không phải người giao / quản lý) bấm Hạn = "Đề nghị hạn mới"; thẻ đang chờ (mọi người xem thấy). */
-      deNghiHan: chiDeNghiHanVh(p, t), hanDeNghi: ((d) => (kh && d ? { ...d, lyDo: null } : d))(docDeNghiHan(t.de_nghi, p.userId)),
+      deNghiHan: chiDeNghiHanVh(p, t), hanDeNghi: docDeNghiHan(t.de_nghi, p.userId),
       /** N226 (L-VT2): Duyệt / Từ chối đề nghị hạn tại khối Hạn (`/yeu-cau/:id/duyet|tu-choi`) — người giao còn vai · Head / GĐCN / QT chi nhánh. Cùng điều kiện `duyetDeNghiHanVh`. */
       canDuyetHan: !!t.de_nghi && ((t.created_by === p.userId && laHieuLuc(p.userId, t.branch_id ?? null)) || can(p, PERMISSIONS.REQUEST_APPROVE, { branchId: t.branch_id ?? null })),
       canSuaTheoDoi: coQuyen || q.phuTrach || q.nguoiTao || q.nguoiChuyen(),
@@ -1295,8 +1287,7 @@ function taoViecVh(p: Principal, input: {
   const tepTu = [...new Set((input.tepTu as number[] | undefined) ?? [])].map((tid) => {
     const r = conn.prepare(`SELECT * FROM attachments WHERE id = ? AND owner_type = 'task'`).get(tid) as any;
     if (!r) throw badRequest('Không tìm thấy tệp để chép.');
-    const qn = quyenXem(p, docTask(r.owner_id));
-    if (!qn.xem || qn.chiKhung) throw forbidden('Có tệp thuộc việc bạn không xem được.');   // RC12 (N244): chỉ thấy bước trong Tuyến → không chép tệp
+    if (!quyenXem(p, docTask(r.owner_id)).xem) throw forbidden('Có tệp thuộc việc bạn không xem được.');
     return r;
   });
   /*
@@ -1872,7 +1863,7 @@ function hoanTacGiaoVh(p: Principal, t: any) {
 export function taskOwnerAccess(taskId: number) {
   const t = docTask(taskId);
   return {
-    requireView: (p: Principal) => { const q = quyenXem(p, t); if (!q.xem || q.chiKhung) throw forbidden('Công việc này nằm ngoài phạm vi bạn được xem.'); },   // RC12 (N244)
+    requireView: (p: Principal) => { if (!quyenXem(p, t).xem) throw forbidden('Công việc này nằm ngoài phạm vi bạn được xem.'); },
     requireEdit: (p: Principal) => {
       const q = quyenXem(p, t);
       if (!q.quanLy && !q.phuTrach && !q.nguoiTao) throw forbidden('Chỉ người phụ trách, người giao, Head, Quản trị hoặc CX thêm / xoá được tệp của công việc.');

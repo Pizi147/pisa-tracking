@@ -14,6 +14,7 @@ import { t } from '@shared/i18n/index.ts';
 import { KhoiTuyen, MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import type { BuocTuyen, TrangThaiBuoc, Tuyen } from '../yThuc/kieu.ts';
 import type { KhoiGv } from './KhoiGiaoViec.tsx';
+import { useTimNguoi } from '../worklist/MgmtTasksPage.tsx';
 
 /** Việc con (N59) gắn một việc — đủ để vẽ thành bước Tuyến. */
 export type ViecConBuoc = { id: number; ten: string; nguoi: string | null; han: string | null; tienDo: string };
@@ -146,6 +147,8 @@ function ThemViecCon({ g, chaLoai, onHuy, onXong }: { g: KhoiGv; chaLoai?: strin
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const khoa = useRef(moiKhoaGui('viec-con'));
+  /* N267 (chủ SP 17/12): người nhận = mọi vai ở chi nhánh việc chính (TVV, BPXL… — cùng nguồn Giao việc tay, máy chủ `kiemNguoiVh`), không chỉ GV / Head. */
+  const tim = useTimNguoi(g.branchId);
   const id = useId();
   const coChu = !!(ten.trim() || moTa.trim() || anh.coAnh);
   useBaoDangSua(coChu);   // S8: còn chữ → Đóng panel / Việc tiếp hỏi "Bỏ chữ đang gõ?"
@@ -170,7 +173,7 @@ function ThemViecCon({ g, chaLoai, onHuy, onXong }: { g: KhoiGv; chaLoai?: strin
       <span className="text-[13px] font-semibold" aria-hidden>{t('Mô tả việc con')}</span>
       <OSoan anh={{ o: anh, coTheGo: () => true }} thap toiDa={TRAN_CHU_DAI} ariaLabel={t('Mô tả việc con')} value={moTa} onChange={setMoTa} readOnly={busy} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} />
       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_200px]">
-        <ChonNguoi nhom="nhan_vien" value={nguoi} onChange={setNguoi} choNgoai={false} ariaLabel={t('Người phụ trách')} placeholder={t('Người phụ trách')} />
+        <ChonNguoi nhom="nhan_vien" tim={tim} value={nguoi} onChange={setNguoi} choNgoai={false} ariaLabel={t('Người phụ trách')} placeholder={t('Người phụ trách')} />
         <ONgay kieu="ngay" value={han} onChange={setHan} ariaLabel={t('Hạn')} />
       </div>
       {loi && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loi}</p>}
