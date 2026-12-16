@@ -22,7 +22,7 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 import type { Tuyen } from '../yThuc/kieu.ts';
 import { MucViecCon, TuyenViec } from './MucViecCon.tsx';
 import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
-import { useAnhO } from '../../ui/HangAnh.tsx';
+import { boAnhVuaDan, useAnhO } from '../../ui/HangAnh.tsx';
 
 import { BinhLuanViec } from './BinhLuanViec.tsx';
 /** `GET /phoi-hop-sos/:id/meeting` — hai phần (Xếp lịch họp · Kết quả meeting) + id việc Trao đổi với PH sau Meeting của TVV. */
@@ -219,9 +219,11 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai, chi
     try {
       const moi = await api.post<KhoiGv>(`${duongGiaoViec('meeting', g.id)}/xong`, { ngayGio: xep && ngay ? `${ngay}${gio ? ` ${gio}` : ''}` : null, ketQua: (chiNgayGio ? g.ketQua?.noiDung : kq)?.trim() || null });   // panel kiểu mới: Kết quả ở ô Kết quả / ghi chú của panel
       dat(moi, true); lamMoiGiaoViec(g.studentId); if (!xep && !xong) reload();   // N67: Xếp lịch họp tự xong theo Kết quả
+      const anhVua = anh.chot();
       if (!xong) setVuaXong(Date.now() + 10_000);
       else toast.hoanTac(t('Đã lưu'), async () => {
         try {
+          await boAnhVuaDan(anhVua);   // N244 ③: Hoàn tác lần lưu gỡ cả ảnh dán trong lần sửa đó
           dat(await api.post<KhoiGv>(`${duongGiaoViec('meeting', g.id)}/xong`, cu), true);
           setNgay(cu.ngayGio?.slice(0, 10) ?? ''); setGio(cu.ngayGio?.slice(11, 16) ?? ''); setKq(cu.ketQua ?? ''); lamMoiGiaoViec(g.studentId);
         } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); reload(); }

@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { LOP_DA_LUU } from '../../ui/KhuonViec.tsx';
 import { api, invalidate, invalidateGop } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
@@ -30,8 +30,9 @@ import { BaoDoiViec } from '../congViec/KhoiGiaoViec.tsx';
  * Lối vào: Công việc › việc Bàn giao · hồ sơ lớp › dải Bàn giao / Sắp nhận · hồ sơ học viên › dải Sắp chuyển (mở thẳng em đó — `lenhId`).
  * BAN-GIAO-NHAN (chủ SP 05/11): `docLenh` — hồ sơ HV (dải Đã chuyển, thẻ chương, chuông) đọc MỘT phiếu theo lệnh, chỉ đọc, không cần quyền xem lớp cũ.
  */
-export function BanGiaoPanel({ classId, docLenh, mon, lenhId, onClose, onDone, quayLai, onTiep = null }: {
-  classId?: number; docLenh?: number; mon?: string | null; lenhId?: number | null; onClose: () => void; onDone: () => void;
+export function BanGiaoPanel({ classId, docLenh, dich, sap, mon, lenhId, onClose, onDone, quayLai, onTiep = null }: {
+  /** N261: `dich` = mở từ lớp đích (dải Đã nhận / Sắp nhận — `sap`) — máy chủ chỉ trả em vào lớp này, đúng dải; panel chỉ đọc. */
+  classId?: number; docLenh?: number; dich?: number | null; sap?: boolean; mon?: string | null; lenhId?: number | null; onClose: () => void; onDone: () => void;
   /** Việc kế ở danh sách Công việc (GD-4d) — GVCN: "Xác nhận · việc tiếp ›" ở em cuối; GVBM: "Việc tiếp ›". */
   onTiep?: (() => void) | null;
   /** OV-15h1: mở thay panel Lộ trình ở Tổng quan — "‹ Lộ trình" về lại panel đó. */
@@ -39,7 +40,7 @@ export function BanGiaoPanel({ classId, docLenh, mon, lenhId, onClose, onDone, q
 }) {
   const { data, loading, error, reload } = useApi<PhieuBanGiaoDto>(
     /* BAN-GIAO-DOT: `lenh` — em mở thẳng (Cuối khoá, hồ sơ HV) thuộc đợt đã xong vẫn có trong panel (máy chủ thêm đúng đợt đó). */
-    docLenh ? `/lenh-chuyen/${docLenh}/ban-giao` : `/lenh-chuyen/ban-giao?lop=${classId}${mon ? `&mon=${mon}` : ''}${lenhId ? `&lenh=${lenhId}` : ''}`, [docLenh, classId, mon, lenhId]);
+    docLenh ? `/lenh-chuyen/${docLenh}/ban-giao` : `/lenh-chuyen/ban-giao?lop=${classId}${dich ? `&dich=${dich}${sap ? '&sap=1' : ''}` : ''}${mon ? `&mon=${mon}` : ''}${lenhId ? `&lenh=${lenhId}` : ''}`, [docLenh, classId, dich, sap, mon, lenhId]);
   if (error) {
     return (
       <KhungPanel hd="ban-giao" quayLai={quayLai} tieuDe={t('Bàn giao')} onDong={onClose} chan={{ huy: { nhan: t('Đóng'), onClick: onClose } }}>
@@ -57,10 +58,10 @@ export function BanGiaoPanel({ classId, docLenh, mon, lenhId, onClose, onDone, q
    * xác nhận và xếp theo đủ mọi môn → GV đã ghi xong môn mình vẫn thấy "chưa xong" vì GV môn khác chưa ghi.
    */
   const monViec = (mon ?? '').split(',').filter((m) => monToi.includes(m));
-  const cheDoG = !docLenh && data.nguoiXem.xemTuNguon && (monViec.length > 0 || (!data.nguoiXem.gvcn && !data.nguoiXem.xacNhan && monToi.length > 0));
+  const cheDoG = !docLenh && !dich && data.nguoiXem.xemTuNguon && (monViec.length > 0 || (!data.nguoiXem.gvcn && !data.nguoiXem.xacNhan && monToi.length > 0));
   return cheDoG
     ? <BangGvbm dto={data} mons={monMo(mon, monToi)} lenhId={lenhId ?? null} onClose={onClose} onDone={onDone} reload={reload} quayLai={quayLai} onTiep={onTiep} />
-    : <MasterDetail dto={data} lenhId={docLenh ?? lenhId ?? null} chiDoc={!!docLenh} laMon={!!mon} onClose={onClose} onDone={onDone} reload={reload} quayLai={quayLai} onTiep={docLenh ? null : onTiep} />;
+    : <MasterDetail dto={data} lenhId={docLenh ?? lenhId ?? null} chiDoc={!!docLenh || !!dich} dsHv={!docLenh} laMon={!!mon} onClose={onClose} onDone={onDone} reload={reload} quayLai={quayLai} onTiep={docLenh ? null : onTiep} />;
 }
 
 /*
@@ -84,7 +85,7 @@ type Chung = { dto: PhieuBanGiaoDto; lenhId: number | null; chiDoc?: boolean; on
 
 // ==================================================================== F · GVCN
 
-function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, reload, quayLai, onTiep = null }: Chung & { laMon?: boolean }) {
+function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose, onDone, reload, quayLai, onTiep = null }: Chung & { laMon?: boolean; dsHv?: boolean }) {
   const ngayHan = useNgayHan();
   const toast = useToast();
   const baoDoi = useContext(BaoDoiViec);
@@ -165,9 +166,16 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
       await hang.xong();
       await api.post(`/lenh-chuyen/${em.lenhId}/xac-nhan`, { nhanXetChung: nhap.trim() });
       invalidate('/lenh-chuyen'); invalidate('/classes'); invalidate('/my-work'); invalidate('/students'); invalidate('/yeu-cau'); invalidate('/giao-viec');
-      toast.push('ok', t('Đã xác nhận bàn giao {ten}', { ten: em.ten }));
+      /* K5 (bấm thử N261): Hoàn tác = Mở lại (cùng đường nút "Mở lại", giữ nhận xét làm nháp). */
+      const id = em.lenhId;
+      toast.hoanTac(t('Đã xác nhận bàn giao {ten}', { ten: em.ten }), async () => {
+        try { await api.post(`/lenh-chuyen/${id}/mo-lai`, {}); invalidate('/lenh-chuyen'); invalidate('/classes'); invalidate('/my-work'); invalidate('/students'); invalidate('/giao-viec'); setChon(id); reload(); }
+        catch (e: any) { toast.push('error', e.message); }
+      });
       const con = dto.ds.filter((e) => !e.xacNhan && e.lenhId !== em.lenhId);
-      onDone(); reload();
+      /* Bấm thử N261: còn HV chờ thì việc chưa xong — không báo "vừa làm" cho dòng Công việc. */
+      if (!con.length) onDone();
+      reload();
       if (con.length) setChon(con[0].lenhId);
       return true;
     } catch (e: any) { toast.push('error', e.message); return false; } finally { setBusy(false); }
@@ -320,8 +328,8 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
       }}>
       {dto.ds.length === 0 && <p className="mt-3 text-sm text-slate-400">{t('Không có HV nào cần bàn giao.')}</p>}
       {em && (
-        <div className={`grid gap-4 pt-3 ${chiDoc ? '' : 'md:grid-cols-[auto_minmax(0,1fr)]'}`}>
-          {!chiDoc && <CotDsHv><DsEmBanGiao nhan={t('Học viên cần bàn giao')} ds={dsXep.map((e) => ({ ...e, id: e.lenhId }))} chon={em.lenhId} onChon={setChon}
+        <div className={`grid gap-4 pt-3 ${dsHv ? 'md:grid-cols-[auto_minmax(0,1fr)]' : ''}`}>
+          {dsHv && <CotDsHv><DsEmBanGiao nhan={t('Học viên cần bàn giao')} ds={dsXep.map((e) => ({ ...e, id: e.lenhId }))} chon={em.lenhId} onChon={setChon}
             /* BAN-GIAO-DOT (PTA rà #2249): nhiều đợt còn chờ → mỗi đợt một khối theo mã tuần chuyển, đợt mới trên cùng, "a/b đã xác nhận" từng đợt. */
             nhom={dto.dot.length > 1 ? { khoa: (e) => e.dot, nhan: (k) => { const d = dto.dot.find((x) => x.tuan === k); return d ? <>{tuanLich(d.tuan, homNay)} · {d.daXacNhan}/{d.tong}</> : null; } } : undefined}
             dauNhin={dauEm} phu={phuEm} /></CotDsHv>}
@@ -353,7 +361,7 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
                   const s0 = ttMon[kk];
                   const viet = vietMon(em, m);
                   const ai = m.noiDung && s0?.tt !== 'go' ? `${m.nguoiGhi}${m.dienThay ? ` · ${t('viết thay')}` : ''} · ${ngayHan(m.ghiLuc)}${em.xacNhan && m.ghiLuc && m.ghiLuc > em.xacNhan.luc ? ` · ${t('bổ sung')}` : ''}` : null;
-                  const cho = `${m.gvbm.length ? t('{ten} chưa ghi', { ten: m.gvbm.join(', ') }) : t('Chưa ghi')}${em.xacNhan ? '' : ` · ${ngayHan(em.hanGvbm)}`}`;
+                  const cho = `${m.gvbm.length ? t('{ten} chưa ghi', { ten: m.gvbm.join(', ') }) : t('Chưa ghi')}${em.xacNhan || !em.hanGvbm ? '' : ` · ${ngayHan(em.hanGvbm)}`}`;
                   return (
                     <li key={m.ma} className="bg-mon-hang">
                       {/* PR-28 [XM④] (mockup v41 A2): ô môn — đã ghi = ✓ viền liền · chưa ghi = viền nét đứt; chữ "chưa ghi · ngày" cạnh ô vẫn nói trạng thái (không chỉ hình). */}
@@ -409,12 +417,13 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
               </ul>
             </section>
 
-            <Truong nhan={t('Nhận xét')} batBuoc={canNx && ((ghi && !em.xacNhan) || suaPhieu)} dem={canNx && ((ghi && !em.xacNhan) || suaPhieu) ? { co: nhap.trim().length, can: NHAN_XET_TOI_THIEU, toiDa: 500 } : undefined}
+            {/* N261: chỉ đọc mà GVCN chưa nhận xét → không vẽ ô trống. */}
+            {!(docThoi && !nhap.trim()) && <Truong nhan={t('Nhận xét')} batBuoc={canNx && ((ghi && !em.xacNhan) || suaPhieu)} dem={canNx && ((ghi && !em.xacNhan) || suaPhieu) ? { co: nhap.trim().length, can: NHAN_XET_TOI_THIEU, toiDa: 500 } : undefined}
               loi={daBam && thieu && (ghi || suaPhieu) ? t('Cần ít nhất {n} ký tự', { n: NHAN_XET_TOI_THIEU }) : null}>
               <textarea id="o-nhan-xet" className="field !min-h-[132px] w-full leading-normal" rows={3} readOnly={docThoi || (!!em.xacNhan && !suaPhieu)} aria-invalid={daBam && thieu && (ghi || suaPhieu)}
                 value={nhap} placeholder={docThoi ? undefined : t('Ví dụ: HV chăm, ngại nói trước lớp. Mẹ theo sát, liên hệ qua Zalo.')}
                 onChange={(e) => { setNhanXet((m) => ({ ...m, [em.lenhId]: e.target.value })); if (!em.xacNhan) oCua(em).go(e.target.value); }} onBlur={suaPhieu ? () => { if (doiNx) void luuSua(); } : luuNhapNx} />
-            </Truong>
+            </Truong>}
             {ghi && !em.xacNhan && (nxLuu !== 'yen' || !canNx) && (
               <p className="m-0 -mt-2 text-xs text-slate-500" aria-live="polite">
                 {nxLuu === 'luu' ? t('Đang lưu…') : nxLuu === 'da' ? <span className={LOP_DA_LUU}>{t('✓ Đã lưu')}</span> : nxLuu === 'loi' ? <span className="text-late">{t('Không lưu được — chữ vẫn giữ, thử lại khi rời ô.')}</span> : null}
@@ -523,7 +532,8 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
   const oMon = (e: PhieuEm, m: string) => e.mon.find((x) => x.ma === m);
   /* Em không học môn (N13) không có dòng môn đó; "Cùng GV" → không cần câu (chủ SP 30/10). AUDIT-1611 A1-22: cùng tập với dải hồ sơ lớp và việc
      "Bàn giao môn" (`viecBanGiao`, `daiLop`: bỏ em cùng GV) — một số ở ba nơi. Ô của em cùng GV vẫn vẽ, vẫn sửa được. */
-  const can = (e: PhieuEm, m: string) => !!oMon(e, m) && !oMon(e, m)!.cungGv;
+  /* PR-39 (chủ SP 16/12): cờ máy chủ `canGhi` = tập em của việc GVBM / Tuyến (bỏ cả em đã nghỉ, phiếu trước mốc…) — "a/b HV đã ghi" khớp "n HV chưa ghi". */
+  const can = (e: PhieuEm, m: string) => !!oMon(e, m)?.canGhi;
   const daCo = (e: PhieuEm, m: string) => (!!oMon(e, m)?.noiDung && !oMon(e, m)?.lamLai) || tt[k(e, m)]?.tt === 'xong';
   const dem = mons.map((m) => ({ m, can: dto.ds.filter((e) => can(e, m)).length, da: dto.ds.filter((e) => can(e, m) && daCo(e, m)).length }));
   const han = useMemo(() => mons.map((m) => dto.theoMon.find((x) => x.ma === m)?.han).filter((x): x is string => !!x).sort()[0] ?? null, [dto, mons]);
@@ -590,9 +600,15 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
   /* CV-5b (mockup v30 d18): mỗi HV một hàng — tên + kết quả gọn bên trái, các ô môn xếp dọc bên phải (chữ môn ở đầu ô). */
   const cot = 'sm:grid-cols-[220px_minmax(0,1fr)]';
   const dsDichMon = [...new Set(dto.ds.map((e) => e.lopDich?.code).filter(Boolean))];
+  /* N261 (PTA 16/12): HV đi nhiều lớp đích → một việc, chia khối "→ <lớp đích>"; khối có HV còn thiếu lên trước (giữ thứ tự thiếu-đầu trong khối). */
+  const theoDich = dsDichMon.length > 1, dichCua = (e: (typeof dsHang)[number]) => e.lopDich?.code ?? '';
+  const thuTuDich = new Map<string, number>();
+  dsHang.forEach((e, i) => { if (!thuTuDich.has(dichCua(e))) thuTuDich.set(dichCua(e), i); });
+  const dsKhoi = theoDich ? [...dsHang].sort((a, b) => thuTuDich.get(dichCua(a))! - thuTuDich.get(dichCua(b))!) : dsHang;
   /* PR-20b (N242): không HV cần ghi → không ô "0/0". K2-10 (rà 16/12): mẫu số = HV cần ghi môn này (bỏ em không học / cùng GV) — cùng số "n HV" của dòng Công việc và "n HV chưa ghi" ở Tuyến. */
-  const canEm = dto.ds.filter((e) => mons.some((m) => can(e, m)));
-  const daCoDu = canEm.filter((e) => mons.every((m) => !can(e, m) || daCo(e, m))).length;
+  /* PR-39: đếm theo HV (một HV có hai lệnh = một HV, như `emIds` của việc / Tuyến). */
+  const canEm = [...new Set(dto.ds.filter((e) => mons.some((m) => can(e, m))).map((e) => e.studentId))];
+  const daCoDu = canEm.length - new Set(dto.ds.filter((e) => mons.some((m) => can(e, m) && !daCo(e, m))).map((e) => e.studentId)).size;
   const oTrong = (chuO: string) => (
     <span className="flex min-h-[44px] items-center rounded-lg border border-dashed px-2.5 text-[13px] text-slate-500 sm:min-h-[40px]" style={{ borderColor: 'var(--line-strong)' }}>{chuO}</span>
   );
@@ -616,13 +632,19 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
           </span>
         ),
       }}>
-      <div className="bg-mon mt-4 divide-y" style={{ borderColor: 'var(--line)' }} role="table" aria-label={t('Bàn giao môn {mon}', { mon: mDs.map((x) => x.ngan).join(' · ') })}>
-        {dsHang.map((e) => {
-          const khoa = !!e.xacNhan && !e.suaDuoc;   // OV-13h: đã xác nhận vẫn sửa được, cả sau ngày chuyển lớp (khoá chỉ khi lệnh huỷ / không quyền)
+      {/* PTA 16/12: `!pt-0` — luật khối `.than-rieng >` đệm 20px trên làm dải rỗng trong khung bảng. */}
+      <div className="bg-mon mt-4 divide-y !pt-0" style={{ borderColor: 'var(--line)' }} role="table" aria-label={t('Bàn giao môn {mon}', { mon: mDs.map((x) => x.ngan).join(' · ') })}>
+        {dsKhoi.map((e, iHang) => {
+          const khoa = !!e.xacNhan && !e.suaDuoc;
+          const dauKhoi = theoDich && (iHang === 0 || dichCua(dsKhoi[iHang - 1]) !== dichCua(e));   // OV-13h: đã xác nhận vẫn sửa được, cả sau ngày chuyển lớp (khoá chỉ khi lệnh huỷ / không quyền)
           return (
-            <div key={e.lenhId} role="row" className={`grid gap-x-4 gap-y-2 px-3.5 py-3 text-sm ${cot}`}>
+            <Fragment key={e.lenhId}>
+            {/* PTA 16/12: đầu khối ra dáng đầu nhóm — chữ đậm màu chính, nền, kèm số HV. */}
+            {dauKhoi && <div role="row" className={`px-3.5 py-2.5 text-sm font-semibold text-slate-100 tabular-nums ${iHang === 0 ? 'rounded-t-[9px]' : ''}`} style={{ background: 'var(--surface-2)' }}>
+              <span role="cell">→ {e.lopDich?.code ?? '–'} · <span className="text-slate-400">{t('{n} HV', { n: new Set(dsKhoi.filter((x) => dichCua(x) === dichCua(e)).map((x) => x.studentId)).size })}</span></span></div>}
+            <div role="row" className={`grid gap-x-4 gap-y-2 px-3.5 py-3 text-sm ${cot}`}>
               <span role="cell" className="ten-hv min-w-0 pt-2 font-semibold text-slate-100">{e.ten}
-                {e.lopDich && dsDichMon.length > 1 && <span className="block text-xs font-semibold text-slate-500">→ {e.lopDich.code} · {tuanLich(e.tuan, homNay)}</span>}
+                {theoDich && <span className="block text-xs font-semibold text-slate-500">{tuanLich(e.tuan, homNay)}</span>}
                 {/* Mockup v11 (GD-20b, chủ SP duyệt #1745): kết quả gọn — giữ, nằm dưới tên (CV-5b: bảng không còn cột riêng). */}
                 <span className="mt-1 block text-[12px] font-normal text-slate-400">{e.diemMon ? <KetQuaBanGiao d={e.diemMon} monBanGiao={mDs.map((x) => x.ngan)} /> : e.tuDien?.ketQua ? dich(e.tuDien.ketQua) : null}</span>
               </span>
@@ -640,7 +662,9 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
                           disabled={boBan} aria-label={t('Khôi phục môn {mon} vào bàn giao {ten}', { mon: mDs[i].ngan, ten: e.ten })} onClick={() => void boMon(e, mDs[i], false)}>{t('Khôi phục')}</button></>}
                       </span>
                     ) : !om ? oTrong(`${mDs[i].ngan}  ${t('Không học {mon} · không cần bàn giao', { mon: mDs[i].ngan })}`)
-                      : om.cungGv && !cu ? oTrong(`${mDs[i].ngan}  ${t('Cùng GV · không cần bàn giao')}`) : <>
+                      : om.cungGv && !cu ? oTrong(`${mDs[i].ngan}  ${t('Cùng GV · không cần bàn giao')}`)
+                      /* PR-39 (người dùng bấm thử): ô ngoài tập việc (`canGhi`) không gõ được — cùng số "a/b HV" ở đầu panel. */
+                      : !om.canGhi && !cu ? oTrong(`${mDs[i].ngan}  ${t('Không cần bàn giao')}`) : <>
                       <span className="bg-o-mon"><span className="bg-o-mon-nhan" aria-hidden>{mDs[i].ngan}</span>
                       {/* GD-20b (chủ SP duyệt #1745): ô tự giãn theo chữ, xuống dòng — không cắt câu. Một câu: Enter không xuống dòng. */}
                       <textarea id={idO(e.lenhId, m)} rows={1} className="field block w-full resize-none overflow-hidden leading-normal sm:text-[14px]" maxLength={500} readOnly={khoa} autoComplete="off"
@@ -678,6 +702,7 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
               })}
               </span>
             </div>
+            </Fragment>
           );
         })}
       </div>

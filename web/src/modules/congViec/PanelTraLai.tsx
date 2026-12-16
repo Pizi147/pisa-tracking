@@ -13,7 +13,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { CHU_TOI_THIEU, TRAN_CHU_DAI, VI_PHAM_TEN_TOI_DA, bacDu, duongHoSoHocVien, monViPham, tenMonNgan } from '@shared/domain/index.ts';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
-import { useAnhO } from '../../ui/HangAnh.tsx';
+import { boAnhVuaDan, useAnhO } from '../../ui/HangAnh.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { XuLyView } from '../yThuc/kieu.ts';
 import { DongViPham } from '../yThuc/DongViPham.tsx';
@@ -161,8 +161,9 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
           const mid = lan.id;
           await api.put(`/discipline-measures/${mid}/lan`, { violationIds: vChon, ...(ghiChu !== null && lan.status === 'done' ? { note: ghiChu.trim() } : {}),
             ...(tepBo !== undefined ? { tepBo } : {}), traLaiId: id, capNhatLuc: lan.capNhatLuc });
+          const anhVua = anhGhiChu.chot();   // N244 ③: Hoàn tác gỡ cả ảnh dán vào Ghi chú trong lần sửa này
           toast.hoanTac(t('Đã sửa lần xử lý · TVV nhận tin'), () => {
-            api.post(`/discipline-measures/${mid}/lan/hoan-tac`).then(() => { lamMoiTraLai(); reload(); taiLan(); gv.reload(); onDaLam(); toast.push('ok', t('Đã hoàn tác')); },
+            boAnhVuaDan(anhVua).then(() => api.post(`/discipline-measures/${mid}/lan/hoan-tac`)).then(() => { lamMoiTraLai(); reload(); taiLan(); gv.reload(); onDaLam(); toast.push('ok', t('Đã hoàn tác')); },
               (e: any) => toast.push('error', e?.message ?? t('Không hoàn tác được')));
           }, { ms: HOAN_TAC_MS });
         } else {

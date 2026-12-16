@@ -2,6 +2,8 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { api } from '../../lib/api.ts';
 import { useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
+import { OSoan } from '../../ui/ChuDinhDang.tsx';
+import type { AnhO } from '../../ui/HangAnh.tsx';
 import { TRAN_CHU_DAI, gioVnHm } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
@@ -67,7 +69,7 @@ const cauLoiLuu = (loi: string | null | undefined) => {
   return /giữ/.test(ly) ? `${ly}.` : `${ly}. ${t('Chữ vẫn giữ.')}`;
 };
 
-export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder, chan = null, goiY, kem, luu, onDong }: {
+export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder, chan = null, goiY, kem, anh, luu, onDong }: {
   dau: string; toiThieu: number; /** Trần riêng (vd Số buổi) — có thì hiện "n / trần"; không có = N138, chỉ trần kỹ thuật `TRAN_CHU_DAI`, không bộ đếm. */ toiDa?: number; nhan: string;
   /** Ô một dòng (Enter = lưu + đóng). */
   mot?: boolean; placeholder?: string;
@@ -77,6 +79,8 @@ export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder,
   goiY?: ReactNode;
   /** Phần kèm dưới ô, cùng khung (vd tick "Dùng chung cho W2") — chuyển focus vào đây không đóng ô. */
   kem?: ReactNode;
+  /** N244 ④ (PR-39): hàng ảnh của ô (Mô tả Case, Nội dung PA) → ô `OSoan` dán / kéo thả ảnh; Esc bỏ cả ảnh mới dán. */
+  anh?: AnhO;
   luu: (v: string) => Promise<unknown>; onDong: () => void;
 }) {
   const bao = useContext(BaoLuuCase);
@@ -94,7 +98,10 @@ export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder,
   const dai = n > tran;
   const chuaLuu = v.trim() !== daLuu.current;
   useBaoDangSua(chuaLuu);
-  useEffect(() => { const el = o.current; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, []);
+  useEffect(() => {
+    const el = o.current;
+    if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } else khung.current?.querySelector<HTMLElement>('[contenteditable="true"]')?.focus();
+  }, []);
 
   /** Gửi bản đang gõ; `true` = máy chủ đã có đúng chữ này. */
   const gui = async (): Promise<boolean> => {
@@ -105,6 +112,7 @@ export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder,
     try {
       await luu(x);
       daLuu.current = x;
+      anh?.chot();
       const g = gioLuu();
       setTt('da'); setLuc(g); bao({ tt: 'da', luc: g });
       return true;
@@ -118,13 +126,14 @@ export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder,
     const h = setTimeout(() => { void gui(); }, 1000);
     return () => clearTimeout(h);
   }, [v, chan]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const roi = async (e: React.FocusEvent) => {
-    if (khung.current?.contains(e.relatedTarget as Node | null)) return;   // bấm "Thử lại" trong ô
+  const roi = async (e?: React.FocusEvent) => {
+    if (e && khung.current?.contains(e.relatedTarget as Node | null)) return;   // bấm "Thử lại" trong ô
     if (!(await gui())) return;
+    anh?.chot();   // rời ô: ảnh vừa dán thành ảnh của bản ghi
     if (!chuotDangNhan) onDong();
     else document.addEventListener('pointerup', () => { setTimeout(onDong, 0); }, { once: true });
   };
-  const ban = () => { setV(daLuu.current); onDong(); };
+  const ban = () => { setV(daLuu.current); void anh?.huyMoi(); onDong(); };
   const lopO = 'field w-full';
   const coLoi = dai || tt === 'loi';
   return (
@@ -132,6 +141,9 @@ export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder,
       {mot ? (
         <input ref={o} className={lopO} aria-label={nhan} value={v} placeholder={placeholder} onChange={(e) => { setV(e.target.value); if (tt === 'loi') setTt('go'); }}
           onBlur={(e) => void roi(e)} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); ban(); } else if (e.key === 'Enter') { e.preventDefault(); void gui().then((ok) => ok && onDong()); } }} />
+      ) : anh ? (
+        <OSoan value={v} ariaLabel={nhan} placeholder={placeholder} thap anh={{ o: anh, coTheGo: () => true }} onChange={(x) => { setV(x); if (tt === 'loi') setTt('go'); }}
+          onBlur={() => void roi()} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); ban(); } }} />
       ) : (
         <textarea ref={o} className={lopO} rows={3} aria-label={nhan} value={v} placeholder={placeholder} onChange={(e) => { setV(e.target.value); if (tt === 'loi') setTt('go'); }}
           onBlur={(e) => void roi(e)} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); ban(); } }} />

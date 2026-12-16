@@ -5,7 +5,7 @@ import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import { baoSuaXong, docViec, thuSuaXong } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import {
-  NHAN_XET_TOI_THIEU, PERMISSIONS, dotBanGiao, ngayTheoGioVN, tuanDotBanGiao, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, CO_PHIEU_SQL, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
+  NHAN_XET_TOI_THIEU, PERMISSIONS, dotBanGiao, ngayTheoGioVN, tuanDotBanGiao, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, CO_PHIEU_SQL, CO_PHIEU_GOC_SQL, LENH_BI_THAY_SQL, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { GV_CON_DAY_SQL, bangLop, boVaiBpxl, boVaiCx, can, phanCongDaNap, type Principal } from '../permissions.ts';
@@ -265,8 +265,8 @@ export function tuDienTheoLo(nguon: { id: number; ct: string | null }, ds: { id:
  */
 /** MON-CT-1311 PR 2: một bộ nhớ cho cả lượt gọi (cả NGOÀI request) — bộ môn chương trình (`boMonCt`) đọc một lần, không một câu mỗi lệnh / em. */
 /** `chon` (BAN-GIAO-DOT): lệnh người dùng mở thẳng trong panel cả lớp — panel hiện thêm đúng đợt của lệnh đó (Sửa phiếu đã xác nhận của em đợt cũ). */
-export function phieuBanGiao(p: Principal, f: { lopNguonId?: number; lenhId?: number; mon?: string; chon?: number | null }): PhieuBanGiaoDto { return trongBoNho(() => phieuBanGiaoGoc(p, f)); }
-function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number; mon?: string; chon?: number | null }): PhieuBanGiaoDto {
+export function phieuBanGiao(p: Principal, f: { lopNguonId?: number; lenhId?: number; mon?: string; chon?: number | null; dich?: number | null; sap?: boolean }): PhieuBanGiaoDto { return trongBoNho(() => phieuBanGiaoGoc(p, f)); }
+function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number; mon?: string; chon?: number | null; dich?: number | null; sap?: boolean }): PhieuBanGiaoDto {
   const conn = db();
   let lopId = f.lopNguonId ?? 0;
   if (f.lenhId) {
@@ -274,7 +274,7 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
     if (!r) throw notFound('Không tìm thấy quyết định chuyển lớp');
     lopId = r.lop_nguon_id;
   }
-  const nguon = conn.prepare('SELECT id, code, programme_code, is_fast_track FROM classes WHERE id = ?').get(lopId) as any;
+  const nguon = conn.prepare('SELECT id, code, programme_code, is_fast_track, branch_id FROM classes WHERE id = ?').get(lopId) as any;
   if (!nguon) throw notFound('Không tìm thấy lớp');
   const homNay = demoToday();
   const ct = (nguon.programme_code ?? null) as string | null;
@@ -283,9 +283,11 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
     `SELECT l.*, s.full_name, s.student_code, d.code AS dich_code, xn.full_name AS xn_ten, ${MDK_SQL('l')} AS mdk, ${XAC_NHAN_CU_SQL('l')}
        FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id
        LEFT JOIN classes d ON d.id = l.lop_dich_id LEFT JOIN users xn ON xn.id = l.xac_nhan_boi
-      WHERE l.lop_nguon_id = ? AND l.trang_thai != 'huy' AND ${CO_PHIEU_SQL('l')} ${f.lenhId ? 'AND l.id = ?' : ''}
+      WHERE l.lop_nguon_id = ? AND l.trang_thai != 'huy' AND ${f.lenhId ? `${CO_PHIEU_GOC_SQL('l')} AND l.id = ?`
+        /* N261 (chủ SP 16/12): mở từ lớp đích (dải Đã nhận / Sắp nhận) — CHỈ em vào đúng lớp đó; em chưa có phiếu (hạn rỗng) vẫn hiện tên + môn "chưa ghi". */
+        : f.dich ? `l.lop_dich_id = ? AND l.trang_thai = '${f.sap ? 'cho' : 'da_chuyen'}' AND NOT ${LENH_BI_THAY_SQL('l')}` : CO_PHIEU_SQL('l')}   -- dải Sắp nhận = chờ, Đã nhận = đã chuyển
       ORDER BY l.id`,
-  ).all(...(f.lenhId ? [lopId, f.lenhId] : [lopId])) as any[]).sort((x, y) => soTenViet(x.full_name, y.full_name));   // L41 (N123); sort ổn định giữ l.id
+  ).all(...(f.lenhId ? [lopId, f.lenhId] : f.dich ? [lopId, f.dich] : [lopId])) as any[]).sort((x, y) => soTenViet(x.full_name, y.full_name));   // L41 (N123); sort ổn định giữ l.id
 
   const gv = conn.prepare(
     `SELECT ta.user_id, ta.is_core, ta.skill, u.full_name FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id
@@ -306,7 +308,8 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
       });
       for (const id of dich) if (!laGvDich.has(id) && can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { classId: id })) laGvDich.add(id);   // RA-2511 (N57)
     }
-    thay = rows.filter((r) => r.lop_dich_id && laGvDich.has(r.lop_dich_id) && (r.xac_nhan_luc || r.trang_thai === 'da_chuyen'));
+    thay = rows.filter((r) => r.lop_dich_id && laGvDich.has(r.lop_dich_id) && (r.xac_nhan_luc || r.trang_thai === 'da_chuyen')
+      && (!f.chon || r.id === f.chon));   // N261: phía đích mở theo một em (`lenh`) — chỉ em đó, không kéo em khác
     if (!thay.length) throw forbidden('Bạn không có quyền đọc bàn giao của lớp này.');
   }
   if (f.lenhId && !thay.length) throw forbidden('Bạn không có quyền đọc bàn giao này.');
@@ -329,10 +332,13 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
   /* N80: GVBM mở panel (môn của việc, hoặc môn mình) — đợt còn môn đó chưa ghi vẫn hiện dù GVCN đã xác nhận (cùng luật việc GVBM). */
   const monXet = f.mon ? f.mon.split(',') : !q.laGvcn && !q.qlThay ? boMonBanGiaoCt(ct).filter((m) => kyNangPhuTrach(ct, m).some((k) => q.kyNang.has(k))) : [];
   const thieuMon = (r: any) => conViecGvbm(r) && monXet.some((m) => boMonBanGiaoCt(ct, r.mdk).includes(m) && !monBoCua(r).has(m) && (!dongMon.get(r.id)?.get(m) || !!dongMon.get(r.id)!.get(m).lam_lai));
-  if (q.doNguon && !f.lenhId) thay = dotBanGiao(thay, f.chon, monXet.length ? (r) => !r.xac_nhan_luc || thieuMon(r) : undefined);
+  if (q.doNguon && !f.lenhId && !f.dich) thay = dotBanGiao(thay, f.chon, monXet.length ? (r) => !r.xac_nhan_luc || thieuMon(r) : undefined);
   thay = [...thay].sort((a, b) => tuanDotBanGiao(b.tuan_bat_dau).localeCompare(tuanDotBanGiao(a.tuan_bat_dau)));
 
   const cung = cungGvTheoLo(thay);
+  /* PR-39 (chủ SP 16/12): em cần ghi từng môn = ĐÚNG tập của việc GVBM / Tuyến (cùng hàm) — một nguồn cho "a/b HV đã ghi" và "n HV chưa ghi". Chỉ phía nguồn. */
+  const canGhiMon = new Map<string, Set<number>>();
+  if (q.doNguon && thay.length) viecBanGiaoGoc(null, nguon.branch_id ?? null, [lopId], canGhiMon);   // chi nhánh của lớp: vế GV cũ (N83) chỉ quét lớp cùng chi nhánh
   const chuaXacNhan = thay.filter((r) => !r.xac_nhan_luc);
   const stEm = new Map<number, Standing>();
   const diemCk = new Map<number, DiemHv>();
@@ -378,6 +384,7 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
       return {
         ...m, noiDung: x?.noi_dung ?? null, nguoiGhi: x?.ten_ghi ?? null, ghiLuc: x?.ghi_luc ?? null, dienThay: !!x?.dien_thay, gvbm: gvbmCua(m.ma),
         lamLai: !!x?.lam_lai, id: (x?.id ?? null) as number | null, cungGv: !!cung.get(r.id)?.mon.has(m.ma),
+        canGhi: !!canGhiMon.get(m.ma)?.has(r.id),
       };
     });
     const daGhi = mon.filter((m) => (m.noiDung && !m.lamLai) || m.cungGv).length;
@@ -736,7 +743,8 @@ export function viecBanGiao(userId: number | null, branchId?: number | null, lop
 }
 /** Có dòng khung Bàn giao (giao / hạn) nào đang mở — bỏ phần tính thêm khi không có (thường). */
 const giaoCoBanGiao = () => [...giaoKhung().values()].some((g) => g.loai === 'ban_giao' || g.loai === 'ban_giao_mon');
-function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?: readonly number[] | null): ViecBanGiao[] {
+/** `canOut` (PR-39): ghi lệnh cần ghi từng môn (`mon` → id lệnh, mọi GV) — panel Bàn giao môn đếm đúng tập của việc / Tuyến, kể cả khi đã ghi đủ (việc không còn). */
+function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?: readonly number[] | null, canOut?: Map<string, Set<number>>): ViecBanGiao[] {
   const conn = db();
   const dk = [`ta.status = 'active'`, ...(userId !== null ? ['ta.user_id = ?'] : []), ...(branchId ? ['c.branch_id = ?'] : [])];
   const da = phanCongDaNap();   // TL-VIEC: Công việc đã nạp mọi phân công một câu — lọc đúng WHERE dưới
@@ -870,13 +878,14 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
     for (const m of mons) {
       if (!x.chiMon.has(m) && !kyNangPhuTrach(x.ct, m).some((k) => x.kyNang.has(k))) continue;
       const cuaNguoi = (l: any) => x.chiMon.has(m) || giuMon(l, x.ct, m).has(x.userId);
+      const canGhi = tat.filter((l) => hoc(l, m) && !cung.get(l.id)?.mon.has(m) && cuaNguoi(l));   // em cùng GV / không học môn không tính vào việc của GVBM
+      if (canOut) for (const l of canGhi) (canOut.get(m) ?? canOut.set(m, new Set()).get(m)!).add(l.id as number);
       const chua = tat.filter((l) => canMon(l, m) && cuaNguoi(l));
       if (!chua.length) continue;
-      const canGhi = tat.filter((l) => hoc(l, m) && !cung.get(l.id)?.mon.has(m) && cuaNguoi(l));   // em cùng GV / không học môn không tính vào việc của GVBM
       out.push({
         loai: 'gvbm', userId: x.userId, lopId, code: x.code, mon: m, monNgan: tenMonNgan(x.ct, m), daGhi: canGhi.length - chua.length, n: canGhi.length,
         han: chua.map((l) => l.han_gvbm as string).filter(Boolean).sort()[0] ?? '',
-        emIds: chua.map((l) => l.student_id as number),
+        emIds: [...new Set(chua.map((l) => l.student_id as number))],   // PR-39: một HV hai lệnh = một HV (như việc gộp nhiều môn)
         motEm: chua.length === 1 ? { ten: chua[0].full_name, lopDich: chua[0].dich ?? null } : null, dich: dichCua(chua),
       });
     }

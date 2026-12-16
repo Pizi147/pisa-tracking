@@ -50,7 +50,7 @@ import { LOAI_CHO_SQL, caseDangGiu, ctxLopNhan, giuMatVai } from './hanChuyenLop
 import { NAP_DIEU_CHINH, apDungDieuChinh, chuanHoaDieuChinh, daDayCua, ghiBanDieuChinh, lichSuDieuChinhCuaCase, nguoiSauSua, soBuoiMoi } from './planRevisions.ts';
 import { chuanHoaNguoiThucHien } from './nguoiThucHien.ts';
 import { CAU_RUT_KTD, NUT_RUT_KTD, chanPaSauXacNhan, kiemNoiDungCase, mtCuoiNho, nhatKyXacNhan, rutKhongTheoDoiTrongTx, napTenGiua, tenGiuaCua, traXacNhanNgam, xacNhanCase } from './sosAuto.ts';
-import { xoaTepSauGiaoDich } from '../platform/attachments.ts';
+import { tepCuaNhieu, xoaTepSauGiaoDich } from '../platform/attachments.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { GhiDao, HOAN_TAC_PHUT, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { boSungYeuCau, chotYeuCau, taoYeuCau, theCuaDoiTuong } from '../duyet/yeuCau.ts';
@@ -2811,6 +2811,9 @@ export function caseDetail(p: Principal, caseId: number) {
   const hoanThanh = c.status === 'done' ? null : chanHoanThanhCua(caseId);
   const sosSt = sosCaseState(caseId);
   const suaDuoc = coTheSuaCase(p, c);
+  /* N244 ④ (PR-39): ảnh dán vào ô Nội dung PA — MỘT câu cho mọi PA (không mỗi thẻ PA một GET). */
+  const tepPa = tepCuaNhieu('case_intervention', interventions.map((iv: any) => iv.id as number));
+  for (const iv of interventions as any[]) iv.tep = tepPa.get(iv.id) ?? [];
   const history = conn
     .prepare(
       `SELECT h.*, u.full_name AS actor_name FROM sos_case_history h

@@ -73,11 +73,11 @@ export async function runPrN254Tests(t: { check: any; assert: any; conn: any; P:
     assert(x.buoc_tiep === 'hoc_tiep' && x.buoc_tiep_hen === null && x.target_score === 7.5 && x.so_mt === 5 && x.thi_that_l === null && x.ls === 1 && x.exam_month === thang,
       `sau khi áp: ${JSON.stringify(x)}`);
     assert(x.soLt === truoc.soLt && x.status === 'active' && x.soMtCo >= truoc.soMtCo, `cùng lộ trình, MT cũ còn: ${JSON.stringify({ truoc, x })}`);
-    /* PTA soi ảnh 16/12: Số lượng MT 5 = TỔNG 5 MT (N239) — MT cũ giữ kỳ vọng, MT mới kỳ vọng 7.5, từ tuần hẹn. */
+    /* PTA soi ảnh 16/12: Số lượng MT 5 = TỔNG 5 MT (N239), MT mới từ tuần hẹn. N262: MT chưa có điểm (cũ + mới) kỳ vọng theo Target mới 7.5. */
     const mtSau = mtCua();
     const moi = mtSau.filter((a) => !mtTruoc.some((b) => b.id === a.id));
     assert(mtSau.length === 5 && mtSau.map((a) => a.so).join() === '1,2,3,4,5', `đúng 5 MT: ${JSON.stringify(mtSau)}`);
-    assert(mtTruoc.every((b) => mtSau.find((a) => a.id === b.id)?.kv === b.kv), 'MT cũ giữ kỳ vọng');
+    assert(mtSau.every((a) => a.kv === 7.5), `N262 · MT chưa có điểm kỳ vọng 7.5: ${JSON.stringify(mtSau)}`);
     assert(moi.length === 5 - mtTruoc.length && moi.every((a) => a.kv === 7.5 && a.tuan >= hen), `MT mới kỳ vọng 7.5, từ tuần hẹn ${hen}: ${JSON.stringify(moi)}`);
     assert(bt.trangThaiBuocTiep(QL, cy).chiTiet?.tuan === hen, 'ô Bắt đầu đã lưu ghi tuần đã áp');
     assert(toiHen() === 0 && lt(cy).ls === 1, 'quét lần hai không làm lại');
@@ -203,7 +203,7 @@ export async function runPrN254Tests(t: { check: any; assert: any; conn: any; P:
     assert(lai.sca === null && lai.cha === null && lai.ph === null, `Hoàn tác trả hạn cũ: ${JSON.stringify(lai)}`);
     assert(!get(`SELECT 1 AS c FROM viec_han_lan WHERE loai LIKE 'hoc_tiep:%' AND viec_id IN (?, ?, ?)`, x, luot, v), 'Hoàn tác bỏ nhật ký');
   }));
-  check('N254-9 · Học tiếp đổi Target + tăng Số MT: MT đã có giữ kỳ vọng cũ, chỉ MT mới theo Target mới · MT mới số nối tiếp, từ tuần bắt đầu Học tiếp, sau mọi MT cũ', () => thu(() => {
+  check('N254-9 · Học tiếp đổi Target + tăng Số MT: MT chưa có điểm theo Target mới (N262) · MT mới số nối tiếp, từ tuần bắt đầu Học tiếp, sau mọi MT cũ', () => thu(() => {
     const { cy } = emCoKq();
     const mt = () => conn.prepare(`SELECT a.id, a.attempt_no, a.target_at_attempt AS kv, p.week_start AS tuan FROM assessment_attempts a LEFT JOIN report_periods p ON p.id = a.planned_period_id
       WHERE a.cycle_id = ? AND a.status != 'cancelled' ORDER BY a.attempt_no`).all(cy) as any[];
@@ -216,7 +216,7 @@ export async function runPrN254Tests(t: { check: any; assert: any; conn: any; P:
     bt.chonBuocTiep(QL, cy, { chon: 'hoc_tiep', mucTieu: '8', soMt: truoc.length + 1 });
     xoaNho();
     const sau = mt();
-    for (const a of truoc) assert(sau.find((x) => x.id === a.id)?.kv === a.kv, `MT${a.attempt_no} giữ kỳ vọng ${a.kv}: ${JSON.stringify(sau.find((x) => x.id === a.id))}`);
+    assert(sau.every((x) => x.kv === 8), `N262 · MT chưa có điểm kỳ vọng 8: ${JSON.stringify(sau)}`);
     const moi = sau.filter((x) => !truoc.some((a) => a.id === x.id));
     const tuanCu = truoc.reduce((m, a) => (a.tuan > m ? a.tuan : m), '');
     assert(moi.length === 1 && moi[0].attempt_no === truoc.length + 1 && moi[0].kv === 8, `MT mới: ${JSON.stringify(moi)}`);

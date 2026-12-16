@@ -170,8 +170,8 @@ export function useAnhO({ ownerType, ownerId, khoi, tenO, tep, onDoi }: {
     } catch (e) { toast.push('error', e instanceof ApiError ? e.message : t('Không gỡ được ảnh — thử lại.')); }
   };
 
-  /** Lưu xong: ảnh mới dán thành ảnh của bản ghi (Huỷ lần sau không bỏ chúng). */
-  const chot = () => { moi.current = []; };
+  /** Lưu xong: ảnh mới dán thành ảnh của bản ghi (Huỷ lần sau không bỏ chúng). Trả id ảnh dán trong lượt — Hoàn tác lần lưu đó gỡ chúng (`boAnhVuaDan`). */
+  const chot = () => { const ids = moi.current; moi.current = []; return ids; };
   /** Huỷ khi đang sửa: bỏ cả ảnh mới dán trong lượt sửa (thùng rác) + Hoàn tác. */
   const huyMoi = async () => {
     for (const d of dangRef.current) URL.revokeObjectURL(d.url);
@@ -196,6 +196,11 @@ export function useAnhO({ ownerType, ownerId, khoi, tenO, tep, onDoi }: {
   };
 }
 export type AnhO = ReturnType<typeof useAnhO>;
+
+/** N244 ③ (PR-39): Hoàn tác một lần Lưu chữ → gỡ luôn ảnh dán trong lần sửa đó (vào thùng rác). Không cần hook còn sống (panel đã đóng vẫn gỡ); nơi gọi tải lại. */
+export async function boAnhVuaDan(ids: readonly number[]) {
+  for (const id of ids) { try { await api.del(`/attachments/${id}`); } catch { /* đã gỡ ở nơi khác */ } }
+}
 
 const IC = {
   x: <svg aria-hidden viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6" /></svg>,

@@ -37,7 +37,7 @@ export const EN_TRA_LAI_2 = {
   'Về {ten}': 'To {ten}',
   'buổi {mon}': '{mon} lesson',
   'hạn sửa {ngay}': 'fix by {ngay}',
-  'về GVCN {ten}': 'to homeroom teacher {ten}',
+  'về {ten}': 'to {ten}',
   '{ten} trả': 'returned by {ten}',
   '{ten} trả lại': '{ten} returned',
   '{ten} trả lại cả lần xử lý': '{ten} returned the whole action',

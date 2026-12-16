@@ -256,6 +256,13 @@ function ghiDaoGv(r: any, boi: number, fn: () => void): void {
   luuGhiDao(db(), { loai: LOAI_DAO_GV, bang: 'vi_pham_tra_lai', id: r.id, nguoi: boi, ghi: g });
 }
 
+/** Người dùng bấm thử PR-39: "Sửa rồi gửi lại" cả lần đi qua Sửa lần xử lý (`suaLanXuLy` đóng yêu cầu, bản đảo `xu_ly.sua_lan`, không `tra_lai.gv`) →
+ *  link Hoàn tác của yêu cầu đi đường đó (route gọi `hoanTacSuaLan`) thay vì 409. Trả id lần xử lý, hoặc null nếu yêu cầu có bản đảo riêng. */
+export function suaLanCuaTraLai(id: number): number | null {
+  const r = load(id);
+  return r.trang_thai === 'xong' && r.ket_qua === 'da_sua' && r.measure_id && !timGhiDao(db(), LOAI_DAO_GV, 'vi_pham_tra_lai', id) ? r.measure_id : null;
+}
+
 function hoanTacGv(p: Principal, r: any): { ok: true } {
   if (!gvHoanTacDuoc(p, r)) throw badRequest('Quá thời gian Hoàn tác — nhờ TVV trả lại lần nữa nếu cần sửa.');
   const g = timGhiDao(db(), LOAI_DAO_GV, 'vi_pham_tra_lai', r.id);

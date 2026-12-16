@@ -40,4 +40,8 @@ export const EN_N244 = {
   'Chỉ người viết bình luận thêm / gỡ được ảnh của bình luận.': 'Only the comment author can add or remove its images.',
   'Chỉ người làm, người giao, Head hoặc Quản trị thêm / gỡ được ảnh của việc này.': 'Only the assignee, assigner, Head or Admin can add or remove images on this task.',
   'Ô chữ của tệp không hợp lệ.': 'Invalid text field for this file.',
+  /* PR-39 (N244 ⑤): bình luận chỉ có ảnh. */
+  'Bình luận trống — gõ nội dung hoặc dán ảnh rồi gửi.': 'Comment is empty — type something or paste an image, then send.',
+  '{n} ảnh chưa tải được — bấm Thử lại trên ảnh.': '{n} images did not upload — tap Retry on the image.',
+  'Ảnh': 'Image',
 } satisfies Record<string, Dich>;
