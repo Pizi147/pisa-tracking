@@ -187,6 +187,7 @@ import { migratePrN239 } from './migrate/prN239.ts';
 import { migratePrDoiNguoiCham } from './migrate/prDoiNguoiCham.ts';
 import { migratePrN246 } from './migrate/prN246.ts';
 import { migratePrB504 } from './migrate/prB504.ts';
+import { migratePrN258 } from './migrate/prN258.ts';
 import { migratePrN244 } from './migrate/prN244.ts';
 import { migratePrN227 } from './migrate/prN227.ts';
 import { migratePrGiamDoc0611h } from './migrate/prGiamDoc0611h.ts';
@@ -761,6 +762,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrN246(conn, applied));
   /* B5-04 (N237 ⑤, chủ SP 17/12): một lần — Mốc SOS thêm bản = bản đang dùng + Trao đổi với PH ở ô SOS3 thiếu (khoá `pr_b504_sos3_ph_da_chay`). */
   buoc(() => migratePrB504(conn, applied));
+  /* N258 (chủ SP 16/12): một lần — xoá dòng theo dõi máy tự thêm ở Trao đổi với PH sinh từ SOS + phần Meeting (lưu ghi_dao 'don_n258'; khoá `pr_n258_don_theo_doi_da_chay`). */
+  buoc(() => migratePrN258(conn, applied));
   /* N244 (chủ SP 17/12): ảnh dán vào ô chữ — attachments.khoi (chạy lặp: đã có cột → không ghi). */
   buoc(() => migratePrN244(conn, applied));
   /* N227 (chủ SP duyệt 17/12): một lần theo dữ liệu — việc Lộ trình mới / Quay lại học còn mở: mô tả đủ lộ trình · Target · lớp · tuần + dòng chuyển lớp + việc con GVCN sang GVCN lớp đang học (chạy lặp: không đổi gì). */

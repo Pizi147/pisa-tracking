@@ -561,5 +561,40 @@ export async function runPrN170Tests(t: any) {
     assert(!ap2.length && get(`SELECT MAX(id) m FROM cau_hinh_phien_ban`).m === moi.id + 1, 'chạy lại vẫn ghi');
     quenNhoCauHinh();
   }));
+  const n258: any = await import('../migrate/prN258.ts');
+  check('N258 · migrate dọn một lần: xoá dòng theo dõi máy thêm ở Trao đổi với PH SOS (cả "người tạo" lúc GVCN thêm tay) + Meeting; giữ tay / tag / tự thêm / bao_ph nguồn khác; chạy lại không đổi; khôi phục đủ', () => thu(() => {
+    lenSos();
+    const v = viecTvv(talkFam().id);
+    const u = all('SELECT id FROM users ORDER BY id LIMIT 9').map((r) => r.id as number);
+    assert(v && u.length === 9, 'seed thiếu việc / người');
+    const khac = Number(conn.prepare(`INSERT INTO viec_bao_ph (student_id, nhan, han, trang_thai, tao_luc) VALUES (?, 'Vi phạm', ?, 'mo', ?)`).run(v.student_id, TODAY, v.tao_luc).lastInsertRowid);
+    conn.prepare(`DELETE FROM viec_theo_doi WHERE (loai = 'bao_ph' AND ref_id IN (?, ?)) OR (loai = 'meeting' AND ref_id = 987654)`).run(v.id, khac);
+    const them = conn.prepare('INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES (?,?,?,?,?,?)');
+    const xoa = [them.run('bao_ph', v.id, u[0], 'gvcn', null, v.tao_luc), them.run('bao_ph', v.id, u[1], 'head', null, v.tao_luc), them.run('bao_ph', v.id, u[2], 'cx', null, v.tao_luc),
+      them.run('bao_ph', v.id, u[3], 'tay', u[3], v.tao_luc), them.run('meeting', 987654, u[0], 'gvcn', null, v.tao_luc), them.run('meeting', 987654, u[1], 'tvv', null, v.tao_luc)]
+      .map((r) => Number(r.lastInsertRowid));
+    const giu = [them.run('bao_ph', v.id, u[4], 'tay', u[4], v.tao_luc), them.run('bao_ph', v.id, u[5], 'tag', u[0], v.tao_luc), them.run('bao_ph', v.id, u[6], 'tay', u[6], '2026-01-02T03:04:05.000Z'),
+      them.run('bao_ph', khac, u[1], 'head', null, v.tao_luc), them.run('meeting', 987654, u[2], 'head', u[2], v.tao_luc)].map((r) => Number(r.lastInsertRowid));
+    conn.prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES ('bao_ph', ?, 'theo_doi', NULL, ?, ?, ?)`).run(v.id, String(u[4]), u[4], v.tao_luc);   // u[4] tự bấm theo dõi
+    const con = (ids: number[]) => all(`SELECT id FROM viec_theo_doi WHERE id IN (SELECT value FROM json_each(?))`, JSON.stringify(ids)).length;
+    const tong0 = get('SELECT COUNT(*) n FROM viec_theo_doi').n;
+    conn.prepare('DELETE FROM demo_config WHERE key = ?').run(n258.KHOA_PR_N258);
+    const ap: string[] = [];
+    n258.migratePrN258(conn, ap);
+    const tong1 = get('SELECT COUNT(*) n FROM viec_theo_doi').n;
+    assert(con(xoa) === 0 && con(giu) === giu.length, `sau dọn: còn ${con(xoa)}/${xoa.length} dòng máy thêm · giữ ${con(giu)}/${giu.length}`);
+    assert(ap.length === 1 && get('SELECT 1 k FROM demo_config WHERE key = ?', n258.KHOA_PR_N258)?.k === 1, `nhật ký / khoá: ${ap}`);
+    const luu = JSON.parse(get(`SELECT before_json b FROM audit_logs WHERE action = 'viec_theo_doi.don_n258' ORDER BY id DESC LIMIT 1`).b) as any[];
+    assert(luu.length === tong0 - tong1 && xoa.every((id) => luu.some((r) => r.id === id)), `bảng lưu ${luu.length} dòng · xoá ${tong0 - tong1}`);
+    /* chạy lại: có khoá → không làm; bỏ khoá chạy lại → không còn gì để xoá, dòng giữ nguyên */
+    const ap2: string[] = [];
+    n258.migratePrN258(conn, ap2);
+    conn.prepare('DELETE FROM demo_config WHERE key = ?').run(n258.KHOA_PR_N258);
+    n258.migratePrN258(conn, ap2);
+    assert(!ap2.length && get('SELECT COUNT(*) n FROM viec_theo_doi').n === tong1 && con(giu) === giu.length, `chạy lại vẫn đổi: ${ap2}`);
+    /* khôi phục: trả đủ, đúng id cũ; lần hai không trả thêm */
+    assert(n258.khoiPhucDonN258(conn) === tong0 - tong1 && con(xoa) === xoa.length && get('SELECT COUNT(*) n FROM viec_theo_doi').n === tong0, 'khôi phục thiếu');
+    assert(n258.khoiPhucDonN258(conn) === 0, 'khôi phục lần hai vẫn trả');
+  }));
 }
 
