@@ -92,14 +92,15 @@ export async function runPrCpHvLopTests(t: YThucTestKit) {
   const veSau = (ms: number) => { Date.now = () => gocNow() + ms; };
   const nap = async (p: string) => { const x = ua.taiVaNho(p); tra(p, { p }); await x; };
   try {
-    await checkAsync('CP-HV-LOP-4 · web: /hoc-vien-lop[?…] dùng lại 5 phút khi chưa ghi; ghi bất kỳ → gọi lại; đường con (lich-thi) vẫn 10 s', async () => {
+    await checkAsync('CP-HV-LOP-4 · web: /hoc-vien-lop[?…] dùng lại 5 phút khi chưa ghi; + /theo-vai; ghi bất kỳ → gọi lại; đường con (lich-thi) vẫn 10 s', async () => {
       api.invalidateAll(); cho = [];
       try {
         const trang = '/hoc-vien-lop?phamVi=chi-nhanh&kem=sos-dem';
-        for (const p of ['/hoc-vien-lop', trang, '/hoc-vien-lop/lich-thi?thang=2026-09']) await nap(p);
+        const theoVai = '/hoc-vien-lop/theo-vai?theoTrang=1';   // PR-21 (K9-02): trang CX / TVV (~1 MB) cùng luật 5 phút
+        for (const p of ['/hoc-vien-lop', trang, theoVai, '/hoc-vien-lop/lich-thi?thang=2026-09']) await nap(p);
         veSau(4 * 60_000);
-        for (const p of ['/hoc-vien-lop', trang, '/hoc-vien-lop/lich-thi?thang=2026-09']) ua.taiTruoc(p);
-        assert(soGoi('/hoc-vien-lop') === 0 && soGoi(trang) === 0, 'trang còn trong 5 phút phải dùng lại');
+        for (const p of ['/hoc-vien-lop', trang, theoVai, '/hoc-vien-lop/lich-thi?thang=2026-09']) ua.taiTruoc(p);
+        assert(soGoi('/hoc-vien-lop') === 0 && soGoi(trang) === 0 && soGoi(theoVai) === 0, 'trang còn trong 5 phút phải dùng lại');
         assert(soGoi('/hoc-vien-lop/lich-thi?thang=2026-09') === 1, 'đường con quá 10 s phải gọi lại');
         tra('/hoc-vien-lop/lich-thi?thang=2026-09', {});
         const ghi = api.api.put('/classes/1/bao-cao-ph', {});

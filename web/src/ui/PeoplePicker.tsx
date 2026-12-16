@@ -1,6 +1,7 @@
 import { Fragment, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '../lib/api.ts';
+import { getChung } from '../lib/useApi.ts';
 import { BaoOTrongNhan } from './ONgay.tsx';
 import { ToKhop } from './ToKhop.tsx';
 import { NoiTren } from './NoiTren.tsx';
@@ -40,7 +41,7 @@ function useNguoiSearch(
         if (studentId) qs.set('studentId', String(studentId));
         if (cungChiNhanh) qs.set('cungChiNhanh', '1');
         if (chiNhanh) qs.set('chiNhanh', String(chiNhanh));
-        const r = await api.get<NguoiKetQua[]>(`/ref/nguoi?${qs.toString()}`);
+        const r = await getChung<NguoiKetQua[]>(`/ref/nguoi?${qs.toString()}`);   // PR-21 (K9-09): hai ô chọn cùng nhóm mở cùng lúc dùng chung một GET đang bay
         if (my === seq.current) { setRows(r); setLoi(null); }          // bỏ qua kết quả của lượt gõ cũ
       } catch (e: any) { if (my === seq.current) { setRows([]); setLoi(e?.message ?? ''); } } finally { if (my === seq.current) setLoading(false); }
     }, 250);
