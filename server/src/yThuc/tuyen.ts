@@ -1236,12 +1236,15 @@ function sosMacDinh(p: Principal, tu: string): number[] {
   const lop = [...new Set(phanCongDangHoatDong().filter((r) => r.userId === p.userId && r.isCore && r.effectiveFrom <= homNay && (r.effectiveTo == null || r.effectiveTo >= homNay))
     .map((r) => r.classId))];
   if (!cn.length && !lop.length) return [];
-  /* ponytail: "mới đổi" đọc ở dòng Phối hợp (pending / đổi trong 7 ngày) — việc con Trao đổi với PH / Meeting mở mà dòng Phối hợp cũ thì sót; đúng hẳn thì thêm vế CON_MO. */
-  const ids = (db().prepare(`SELECT DISTINCT x.attempt_id AS id FROM sos_coordination_actions x JOIN students s ON s.id = x.student_id
-      LEFT JOIN viec_sos_cha vc ON vc.attempt_id = x.attempt_id
-     WHERE (${CHI_NHANH_EM} IN (SELECT value FROM json_each(?1))
-         OR EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = s.id AND e.status = 'active' AND e.class_id IN (SELECT value FROM json_each(?2))))
-       AND (vc.xong_luc IS NULL OR vc.xong_luc >= ?3) AND (x.status = 'pending' OR COALESCE(x.removed_at, x.updated_at, x.created_at) >= ?3 OR vc.xong_luc >= ?3)
+  /* Còn mở = dòng Phối hợp còn chờ / việc con (Trao đổi với PH · phần Meeting · việc tay) còn mở; vừa xong = đổi trong 7 ngày (như `CON_MO` / `con_luc` của chaCuaLuot). */
+  const ids = (db().prepare(`WITH cn_(id) AS (SELECT value FROM json_each(?1)),
+      lop_(id) AS (SELECT value FROM json_each(?2) UNION SELECT c.id FROM classes c WHERE c.branch_id IN (SELECT id FROM cn_)),
+      hv(sid) AS (SELECT e.student_id FROM enrollments e WHERE e.class_id IN (SELECT id FROM lop_) AND e.status = 'active' UNION SELECT s.id FROM students s WHERE s.branch_id IN (SELECT id FROM cn_))
+    SELECT DISTINCT x.attempt_id AS id FROM hv JOIN sos_coordination_actions x ON x.student_id = hv.sid LEFT JOIN viec_sos_cha vc ON vc.attempt_id = x.attempt_id
+     WHERE x.attempt_id IS NOT NULL AND (vc.xong_luc IS NULL OR vc.xong_luc >= ?3) AND (x.status = 'pending' OR COALESCE(x.removed_at, x.updated_at, x.created_at) >= ?3 OR vc.xong_luc >= ?3
+         OR EXISTS (SELECT 1 FROM viec_bao_ph v WHERE v.phoi_hop_id = x.id AND v.trang_thai = 'mo')
+         OR (x.status != 'removed' AND EXISTS (SELECT 1 FROM meeting_phan mp WHERE mp.phoi_hop_id = x.id AND mp.trang_thai = 'mo'))
+         OR EXISTS (SELECT 1 FROM tasks t_ WHERE t_.cha_loai = 'sos' AND t_.cha_id = x.attempt_id AND t_.progress NOT IN ('done', 'stopped')))
        AND NOT EXISTS (SELECT 1 FROM viec_theo_doi z WHERE z.loai = 'sos' AND z.ref_id = x.attempt_id AND z.user_id = ?4)`)
     .all(JSON.stringify(cn), JSON.stringify(lop), tu, p.userId) as { id: number }[]).map((r) => r.id);
   if (!ids.length) return [];
