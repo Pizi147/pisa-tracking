@@ -234,7 +234,7 @@ function tuyen(o) {
     : tb('dang', 'GVCN quyết', o.batBuoc ? 'phải xử lý' : '', ban, `<span class="chu">hạn </span>${o.han}`, qua) + tb('cho', 'Head duyệt', '', 'Phan Quốc Bảo', '') + tb('cho', 'TVV trao đổi với PH', '', 'Vũ Thanh Mai', '');
   return `<section class="tn muc-pn" aria-label="Tuyến · Vi phạm · ${o.em}"><div class="tn-dau"><h3 class="muc-h">Tuyến</h3><span class="phai"><span class="tien">Xong <b>${o.xong ? '1/1' : '0/3'}</b></span></span></div><ul class="tn-ds">${ds}</ul></section>`;
 }
-const panel = (o) => panel0(o).replace(/\b(\d\d\/\d\d)\/20(\d\d)\b/g, '$1/$2').replace(/dd\/mm\/yyyy/g, 'dd/mm/yy');
+const panel = (o) => panel0(o).replace(/<button[^>]*data-hd="nut-hd-noi"[^>]*>[\s\S]*?<\/button>/, '').replace(/\b(\d\d\/\d\d)\/20(\d\d)\b/g, '$1/$2').replace(/dd\/mm\/yyyy/g, 'dd/mm/yy');
 function panel0(o) {
   const dau = P_DAU.replace('aria-label="Xử lý vi phạm"', `aria-label="Vi phạm · ${o.em}"`)
     .replace(/Xử lý · <a([^>]*)>Nguyễn Gia Hân<\/a>/, `Vi phạm · <a$1>${o.em}</a>`)
@@ -246,7 +246,7 @@ function panel0(o) {
   const dem = `<span aria-live="polite" class="ml-auto text-[13px] text-dim">Đưa vào xử lý <b class="font-semibold text-slate-100 tabular-nums">${o.xong ? 0 : o.dua}</b> / ${o.cho.length + (o.ghiNhan?.length || 0)}</span>`;
   const luat = o.luat ? `<p class="v42-luat ${o.luat[1]}">${o.luat[0]}</p>` : '';
   const ds = o.cho.map((v) => liVp(...v, o.xong ? { phu: `${v[3]} · <span class="text-ok">✓ Đã ghi nhận</span> · Trần Thu Hà · 15/12` } : { tich: 1 })).join('')
-    + (o.ghiNhan?.length && !o.xong ? '<li class="v42-ghi-dau">Đã ghi nhận · vẫn tính vào 2 tuần</li>' : '') + (o.ghiNhan || []).map((v) => liVp(v[0], v[1], v[2], v[3], { tich: o.tichGhiNhan, phu: `${v[3]} · <span class="text-ok">✓ Đã ghi nhận</span> · Trần Thu Hà · ${v[4]}` })).join('');
+    + (o.ghiNhan?.length && !o.xong ? '<li class="v42-ghi-dau">Đã ghi nhận</li>' : '') + (o.ghiNhan || []).map((v) => liVp(v[0], v[1], v[2], v[3], { tich: o.tichGhiNhan, phu: `${v[3]} · <span class="text-ok">✓ Đã ghi nhận</span> · Trần Thu Hà · ${v[4]}` })).join('');
   const sec = `<section aria-label="Vi phạm" class="grid grid-cols-[minmax(0,1fr)] gap-2.5 rounded-[10px] border px-3.5 pb-2.5 pt-3 max-sm:px-2.5" style="background: var(--surface-2); border-color: var(--accent-line);"><div class="flex min-h-[30px] flex-wrap items-center gap-2.5"><h4 class="m-0 flex items-center gap-1.5 text-sm font-semibold">${o.xong ? 'Vi phạm' : 'Chờ quyết'}<span class="inline-grid h-5 min-w-[22px] place-items-center rounded-[10px] border px-1.5 text-xs font-semibold tabular-nums" style="background: var(--surface); border-color: var(--line-strong);">${o.xong ? o.cho.length + (o.ghiNhan?.length || 0) : o.cho.length}</span></h4>${dem}</div>${luat}<ul class="m-0 list-none divide-y divide-[color:var(--line)] rounded-lg border p-0" style="background: var(--surface); border-color: var(--line);">${ds}</ul>${P_LS_NUT.replace(/>2<\/span>/, `>${o.ls}</span>`)}${P_FORM.replace(/RP7 → RP8/g, `${o.bac} → ${o.ke}`).replace('RP8 · kế tiếp', `${o.ke} · kế tiếp`).replace('Giữ RP7', `Giữ ${o.bac}`).replace(/Report 8/g, o.ke.replace('RP', 'Report ').replace('WL', 'Warning Letter ')).replace('Nộp thiếu BTVN&quot;', `${o.cho[0][2]}&quot;`)}</section>`;
   const than = `<div class="pn-than min-h-0 flex-1 px-4 sm:px-5 pb-4 overflow-y-auto overscroll-contain"><div class="flex flex-col gap-4 pt-4"><div class="relative flex flex-col gap-4">${kgv}${xong}${moTa}${sec}${tuyen(o)}</div>${P_BL}</div></div>`;
   const chan = o.xong

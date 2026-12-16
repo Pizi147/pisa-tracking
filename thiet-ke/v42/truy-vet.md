@@ -1,7 +1,7 @@
 # v42 · N246 — Tab Ý thức hồ sơ lớp (Vi phạm / Nhắc nhở · Tình hình học tập) + panel việc "Vi phạm · {em}" — truy vết
 
 Nguồn: `docs/superpowers/specs/2026-12-17-vi-pham-ghi-nhan-design.md` mục 4–5 · `plan.md` N246. Model: Opus 5.5 · high.
-**Chờ chủ SP duyệt** — duyệt rồi mới code (PR-34 web; PR-33 máy chủ chạy song song). Theo cả N250 (hộp nhỏ dưới nút) + N251 (việc xong vẫn đủ panel) chủ SP 16/12.
+**Chủ SP DUYỆT 16/12** ("Đồng ý hết" với đề xuất PTA) — được code (PR-34 web; PR-33 máy chủ chạy song song). Theo cả N250 (hộp nhỏ dưới nút) + N251 (việc xong vẫn đủ panel) chủ SP 16/12.
 
 Mở: `python -m http.server 8742 --directory thiet-ke` → `http://localhost:8742/v42/v42.html?k=a1` (`&mau=sang` nền sáng, `&chup=1` ẩn dải chú thích vàng).
 22 khung: a1–a9 + ma1–ma2 · b1–b5 + mb1 · c1–c3 + mc1–mc2. 1440 tối, 375 tối + sáng (mở ở cửa sổ rộng 375).
@@ -85,11 +85,12 @@ Không mất thao tác nào.
 - **PTA chốt (16/12, sáng mai chủ SP vẫn đổi được)** — đã sửa + chụp lại:
   1. Kết quả lần xử lý ghi **"RP2 · 28/11"** (cả "Các HV khác", bảng Lịch sử, "WL2 · 15/12"), không "Report 2" — một khái niệm một tên với nhãn bậc. Đặc tả mục 5 ("Report 1 · 14/09") cần sửa theo. Riêng ghi chú máy tự điền trong form ("Report 3 · BTVN — Nộp thiếu") là chữ web hiện có, PR-34 đổi cùng nếu chủ SP đồng ý.
   2. TVV: nhóm có việc của người xem lên đầu — **"Chờ bạn trao đổi với PH"** (a3), rồi Chờ GVCN quyết · Đang xử lý · Các HV khác; như "Chờ bạn quyết" của GVCN.
-  3. Số trên tiêu đề = số dòng: c3 "Vi phạm 2" (1 vừa ghi nhận + 1 đã ghi nhận trước). Ca chưa quyết giữ "Chờ quyết n" = số dòng chờ, vi phạm đã ghi nhận nằm dưới dòng tách "Đã ghi nhận · vẫn tính vào 2 tuần"; "Đưa vào xử lý k / tổng" đếm cả hai. Đã soát số ở 22 khung (tab, nhóm "n HV", bộ lọc, Việc cần làm, thanh trên, nút Nhắc việc).
+  3. Số trên tiêu đề = số dòng: c3 "Vi phạm 2" (1 vừa ghi nhận + 1 đã ghi nhận trước). Ca chưa quyết giữ "Chờ quyết n" = số dòng chờ, vi phạm đã ghi nhận nằm dưới dòng tách "Đã ghi nhận"; "Đưa vào xử lý k / tổng" đếm cả hai. Đã soát số ở 22 khung (tab, nhóm "n HV", bộ lọc, Việc cần làm, thanh trên, nút Nhắc việc).
   4. Ngày **dd/mm/yy** ở mọi chỗ trong panel: vi phạm "14/12/26", ô Ngày "15/12/26" (gợi ý "dd/mm/yy"), Hạn "19/12/26". Còn "dd/mm/2026" chỉ ở tooltip của nền web ngoài phạm vi (khai giảng, hạn việc khác).
 - Giữ, không sửa:
-  - Nút "?" tròn bên trái panel = nút Hướng dẫn nổi của panel web (`nut-hd-noi`, có sẵn), không phải ⓘ mới.
   - c3 vẫn mở form Bậc xử lý (N251: việc xong vẫn đủ nội dung, sửa được) — gợi ý thu form tới khi tích để PR-34 cân nhắc.
+
+- **Chủ SP duyệt 16/12, sửa thêm:** bỏ nút "?" nổi bên trái panel (`nut-hd-noi`) ở mọi khung có panel — trợ giúp chỉ có "?" đầu trang (PR-34 bỏ cả trên web); dòng tách trong panel rút còn "Đã ghi nhận" (K6). Quá hạn = chữ đỏ + ⚠ trước ngày, không "Quá hạn n ngày" (so-tay B27) — mockup đã đúng.
 
 ## 6. Ảnh (không commit)
 
