@@ -19,7 +19,7 @@ import {
   boTaskTrong, oNhapHoc, expectationFor, failingEntrySkills, isCriteriaSkill, isRawSkill, type AttemptResult,
 } from './scoring.ts';
 import { mondayOf, quaHanNhapDiem, weekInfo } from '../platform/week.ts';
-import { coKhoa, datNho, nho, nhoTheoBang, nhoTheoId } from '../platform/nguCanhRequest.ts';
+import { coKhoa, datGoiY, datNho, nho, nhoTheoBang, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { batDauChupDiem, ketThucChupDiem } from './hoanTacDiem.ts';
 import {
   boMonCuaLuot, checkWeekVsNeighbours, completionWeekOf, ensureSkillRows, kiemDaToiTuanThi, kiemVuot, tuanCuoiSauKhiDoi, loadSkillRows, logSchedule, recomputeCompletionWeek, scoringModeOf, tinhLaiMtCu,
@@ -869,10 +869,12 @@ export function listAttempts(p: Principal, f: AttemptFilters = {}) {
         ORDER BY period_start DESC, full_name, id`).all(...params, today, ...params, today)
     : conn.prepare(`${CHON} WHERE ${w} ORDER BY pr.week_start DESC, s.full_name, a.id`).all(...params)) as any[];
 
+  const lopLuot = rows.map((r) => r.class_id).filter((id): id is number => id !== null);
+  datGoiY('lop-giu-o', lopLuot);   // PR-21b: quyền nhập ô trong `loadBundle` (`laNguoiGiuO`) nạp người giữ cho cả tập lớp một lần
   const bundle = loadBundle(rows.map((r) => r.id));
   /* Tập bài cần chấm THEO PHẠM VI ĐANG XEM — cùng hàm với badge ở danh sách lớp. */
   const workScope: WorkScope = f.scope ?? defaultWorkScope(p);
-  const giuLop = nguoiGiuO(rows.map((r) => r.class_id).filter((id): id is number => id !== null), today);
+  const giuLop = nguoiGiuO(lopLuot, today);
   const ownersOf = (classId: number | null, skills: string[], kind: string, tuanOf: (s: string) => string | null | undefined) =>
     nguoiLamMon(giuLop, classId, skills, kind, tuanOf);
 

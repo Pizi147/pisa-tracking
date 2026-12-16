@@ -6,7 +6,7 @@ import { scoringModeOf } from '../fasttrack/skillSchedule.ts';
 import { LT_DONG_SQL } from '../fasttrack/loTrinhDong.ts';
 import { allProgrammes } from '../normal/regular.ts';
 import { LOP_CON_VIEC_SQL, LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
-import { nho, nhoTheoBang, nhoTheoId } from '../platform/nguCanhRequest.ts';
+import { goiY, nho, nhoTheoBang, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { nguoiPcLuc, type DongPc } from '../phanTich/luatBai.ts';
 
 /**
@@ -138,8 +138,9 @@ export function oCuaToi(p: Principal, classId: number | null | undefined, skill:
 }
 /** P2-4: người giữ ô nhớ theo request — cả request GHI (`nhoTheoBang`: quên khi ghi vào phân công / tài khoản / vai / lớp): lưới, đường ghi nhiều ô không đọc lại. */
 export function laNguoiGiuO(p: Principal, classId: number, skill: string, tuan: string, today: string): boolean {
+  const tap = goiY('lop-giu-o');   // PR-21b: danh sách lượt đặt — một câu phân công cũ / đổi người chấm cho cả tập (nhớ theo lớp)
   return nhoTheoBang(['teacher_assignments', 'users', 'user_roles', 'roles', 'classes', 'doi_nguoi_cham'], `giu-o:${classId}|${skill}|${tuan.slice(0, 10)}|${today}`,
-    () => nguoiGiuO([classId], today)(classId, skill, tuan)?.userId ?? null) === p.userId;
+    () => nguoiGiuO(tap.includes(classId) ? [...tap] : [classId], today)(classId, skill, tuan)?.userId ?? null) === p.userId;
 }
 /** Tuần thi (thứ Hai) của ô nhập `skill` ở lượt — dòng lịch của kỹ năng (W1 / W2 → `writing`), thiếu thì tuần của lượt (như `TUAN_O` của cờ ô chờ). */
 export function tuanThiCuaO(attemptId: number, skill: string): string | null {
