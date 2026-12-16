@@ -17,7 +17,7 @@ import { useNgayHan } from '../../ui/hanNgan.ts';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { laBand } from '../students/StudentPlanPanel.tsx';
 import { PanelBuocTiep, useKhoiPhucThiThat, type TrangThaiBuocTiep } from '../students/PanelBuocTiep.tsx';
-import { duongHoSoHocVien, HUONG_SAU_THI, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, chuGradeKyThi, ketQuaKyThi, ketQuaThiThat, kiemDiemKyThi, kyThiCuaChuongTrinh, ngay, quyCheChotNgayThi, quyCheDungHoc, quyCheKqThiThat, shortDate, luuRoiTiep, thangKe, type HuongSauThi } from '@shared/domain/index.ts';
+import { duongHoSoHocVien, HUONG_SAU_THI, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, chuGradeKyThi, ketQuaKyThi, ketQuaThiThat, kiemDiemKyThi, kyThiCuaChuongTrinh, quyCheChotNgayThi, quyCheDungHoc, quyCheKqThiThat, luuRoiTiep, thangKe, type HuongSauThi } from '@shared/domain/index.ts';
 import { HOC_TIEP_TRONG, KhoiDung, KhoiHocTiep, PanelLoTrinhMoi, loiHocTiep, thanHocTiep, type GiaTriDung, type GiaTriHocTiep } from '../students/PanelLoTrinhMoi.tsx';
 import { t } from '@shared/i18n/index.ts';
 import { DongDangDoi, LuaChonRadio } from './PanelBaoPhTvv.tsx';
@@ -53,7 +53,6 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
 }) {
   const { homNay } = useNgayNghiepVu();
   const toast = useToast();
-  const hn = homNay ?? '';
   const ngayHan = useNgayHan();
   const cy = useApi<any>(`/cycles/${cycleId}`, [cycleId]);
   /* N224 lệch 1: `quyen=1` — chưa có KQ (mục chưa có) máy chủ vẫn trả `coTheChon` (cùng hàm lúc chọn): bước 2 mở / khoá theo quyền thật. */
@@ -105,7 +104,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
   const target: number | null = c?.target_score ?? null;
   /* CV-5c (mockup v30 d20): dòng 2 = lớp · ngày thi (hạn ở ô Hạn của khung việc — bỏ chip hạn R4 P3 trùng); Target / thang ở dải căn cứ trong thân; trạng thái nằm ở chân (bỏ chip trùng). */
   const dau = {
-    ...dauViec({ lop, ngCanh: c && ngayThi ? (kt ? `${kt.ten} ${ngay(ngayThi, hn)}` : t('thi {ngay}', { ngay: ngay(ngayThi, hn) })) : null }),
+    ...dauViec({ lop, ngCanh: c && ngayThi ? (kt ? `${kt.ten} ${ngayHan(ngayThi)}` : t('thi {ngay}', { ngay: ngayHan(ngayThi) })) : null }),
     tieu: <>{t('Thi thật')} · <Link className="text-slate-100 no-underline hover:underline" to={duongHoSoHocVien(em.id)}>{em.ten}</Link></>,
   };
   const rong = quayLai ? 'rong' as const : undefined;
@@ -277,7 +276,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
           {moDiem ? (
             <span className="inline-flex items-center"><span className="tt-lb" aria-hidden>{t('Ngày thi')}</span>
               <span className="w-[190px]"><ONgay kieu="ngay" ariaLabel={t('Ngày thi')} toiDa={homNay} toiThieu={c.started_at?.slice(0, 10)} id={lfD.oId('ngay-thi')} invalid={!!loiNgayThi} value={ngayNhap} onChange={setNgayNhap} /></span></span>
-          ) : ngayThi ? <span><span className="tt-lb">{t('Ngày thi')}</span><b>{ngay(ngayThi, hn)}</b></span> : null}
+          ) : ngayThi ? <span><span className="tt-lb">{t('Ngày thi')}</span><b>{ngayHan(ngayThi)}</b></span> : null}
         </div>
         {loiNgayThi && <p role="alert" className="m-0 -mt-2 text-[13px] text-bad">{t('Ngày thi')}: {loiNgayThi}</p>}
         <div className="flex flex-col gap-2">

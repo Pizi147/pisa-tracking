@@ -18,7 +18,7 @@ import { useNgayHan } from '../../ui/hanNgan.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import {
-  HIEN_PH, NHAN_LOAI_VIEC, bacDu, duongHoSoHocVien, bacNgan, luuRoiTiep, quyCheBaoPhTvv, shortDate, TRAN_CHU_DAI, type KetQuaBaoPh,
+  HIEN_PH, NHAN_LOAI_VIEC, bacDu, duongHoSoHocVien, bacNgan, luuRoiTiep, quyCheBaoPhTvv, TRAN_CHU_DAI, type KetQuaBaoPh,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { gioVnNay, lucVn } from './gioVn.ts';
@@ -117,13 +117,14 @@ export function KhoiNoiDung({ ds, khongTich, tich, daBao, onTich, onTuyen, trong
 
 /** LPB-2b (mockup v28 L2a / L2b): khối "Chuyển lớp · máy điền sẵn" — lớp cũ → mới · tuần bắt đầu · hướng · lý do, đọc thẳng từ lệnh (lệnh sửa thì đổi theo). */
 function KhoiChuyenLop({ c }: { c: NonNullable<ViecBaoPh['chuyenLop']> }) {
+  const ngayHan = useNgayHan();
   const huy = c.loai === 'huy' || c.lenhDaHuy;
   return (
     <div className="flex flex-col gap-1.5">
       <h3 className="m-0 text-[14px] font-bold">{huy ? t('Huỷ chuyển lớp · máy điền sẵn') : t('Chuyển lớp · máy điền sẵn')}</h3>
       <BoiCanh dong={[
         [t('Lớp'), c.lopCu || c.lopMoi ? <span className="font-normal"><span className="whitespace-nowrap">{c.lopCu?.code}</span>{c.lopMoi && <> → <b className="whitespace-nowrap font-semibold">{c.lopMoi.code}</b></>}{c.gvcnMoi ? ` · ${t('GVCN')} ${c.gvcnMoi}` : ''}{huy ? ` · ${t('đã huỷ')}` : ''}</span> : null],
-        [t('Bắt đầu'), c.tuan ? <span className="font-normal"><b className="whitespace-nowrap font-semibold tabular-nums">{c.maTuan}</b> · {t('thứ Hai {ngay}', { ngay: shortDate(c.tuan) })}</span> : null],
+        [t('Bắt đầu'), c.tuan ? <span className="font-normal"><b className="whitespace-nowrap font-semibold tabular-nums">{c.maTuan}</b> · {t('thứ Hai {ngay}', { ngay: ngayHan(c.tuan) })}</span> : null],
         [t('Hướng'), c.huong ? <span className="font-normal">{dich(c.huong)}</span> : null],
         [t('Lý do'), c.lyDo ? <span className="whitespace-pre-line font-normal">{c.lyDo}</span> : null],
       ]} />
@@ -148,7 +149,7 @@ function KhoiKhongTvv({ loai, studentId }: { loai: NonNullable<WorkItem['khongTv
 /** "0912 345 678" — chỉ để đọc (N126 ⑱: không nút gọi). */
 const sdtDoc = (s: string) => s.replace(/\D/g, '').replace(/^(\d{4})(\d{3})(\d+)$/, '$1 $2 $3');
 /** "10/12 · 09:00" từ `YYYY-MM-DD[ HH:MM]`. */
-const ngayGioHop = (s: string | null) => (s ? `${shortDate(s.slice(0, 10))}${s.length > 10 ? ` · ${s.slice(11, 16)}` : ''}` : t('chưa có ngày'));
+const ngayGioHop = (s: string | null, f: (d: string) => string) => (s ? `${f(s.slice(0, 10))}${s.length > 10 ? ` · ${s.slice(11, 16)}` : ''}` : t('chưa có ngày'));
 
 /**
  * BÁO PH (UI-CV-TVV, mockup `thiet-ke/v5/tvv.html` panelBph; C15, T10, T15, T16, T21, T22) — TVV ghi kết quả báo phụ huynh sau lần xử lý vi phạm.
@@ -189,8 +190,8 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   /* Các thẻ vừa báo (máy chủ chỉ trả nội dung đang mở) — giữ để panel việc đã xong vẫn thấy đã báo những gì (mockup ③); Mở lại / Hoàn tác thì bỏ. */
   const [daBaoVua, setDaBaoNd] = useState<{ ds: NoiDung[]; ngay: string } | null>(null);
   const lanBao = v?.lan.filter((l) => l.ketQua === 'da_bao').at(-1);   // lần báo cuối — cùng lần máy chủ đọc nội dung
-  const daBaoNd = daBaoVua ?? (v?.trangThai === 'xong' && ndsMay.length >= 2 ? { ds: ndsMay, ngay: shortDate(lanBao?.ngay ?? hn, hn) } : null);
-  const ganDaBao = (xong: boolean | undefined, ngayBao?: string | null) => setDaBaoNd(xong && tich.length > 1 && tich.includes(it.viecId ?? 0) ? { ds: nds.filter((x) => tich.includes(x.id)), ngay: shortDate(ngayBao ?? hn, hn) } : null);
+  const daBaoNd = daBaoVua ?? (v?.trangThai === 'xong' && ndsMay.length >= 2 ? { ds: ndsMay, ngay: ngayHan(lanBao?.ngay ?? hn) } : null);
+  const ganDaBao = (xong: boolean | undefined, ngayBao?: string | null) => setDaBaoNd(xong && tich.length > 1 && tich.includes(it.viecId ?? 0) ? { ds: nds.filter((x) => tich.includes(x.id)), ngay: ngayHan(ngayBao ?? hn) } : null);
   const htDaGui = useRef<readonly number[]>([]);
   const [xemNd, setXemNd] = useState<NoiDung | null>(null);
   const eLo = useEmBaoPh(it.viecId ?? 0, it.studentId, it.studentName, emLo, (doi, xg, nb) => {
@@ -318,7 +319,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   /* Lịch sử: lần liên hệ + lần đổi người / hạn / theo dõi (GV-2: khối giao việc — gồm cả lần đổi hạn) + phần Meeting, mới nhất trước. */
   const phan = laMeeting ? meet.phan ?? [] : [];
   const lichSu = [
-    ...v.lan.map((l) => ({ luc: l.luc, tieu: l.nhan, nguoi: l.nguoi, phu: [l.ngay !== l.luc.slice(0, 10) ? t('ngày {ngay}', { ngay: shortDate(l.ngay, hn) }) : null, l.ghiChu].filter(Boolean) as string[] })),
+    ...v.lan.map((l) => ({ luc: l.luc, tieu: l.nhan, nguoi: l.nguoi, phu: [l.ngay !== l.luc.slice(0, 10) ? t('ngày {ngay}', { ngay: ngayHan(l.ngay) }) : null, l.ghiChu].filter(Boolean) as string[] })),
     ...dongLichSuGiao(gv.g, hn, laMeeting ? t('Trao đổi với PH') : undefined),
     ...phan.flatMap((g) => dongLichSuGiao(g, hn, g.meeting?.ten)),
   ].sort((a, b) => b.luc.localeCompare(a.luc));
@@ -448,7 +449,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
         {/* PTA 30/11 (kiểm kê 2 Q3): lần đổi / huỷ lịch họp gần nhất. CV-M2: bỏ "Báo lại PH" — mở lại bằng nút trạng thái (CV-2). */}
         {v.lichHop && <BoiCanh dong={[[t('Lịch họp'), <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-normal">
           <span>{v.lichHop.loai === 'huy' ? [t('Huỷ họp'), v.lichHop.lyDo].filter(Boolean).join(' · ') : v.lichHop.loai === 'khoi_phuc' ? t('Khôi phục họp')
-            : <>{ngayGioHop(v.lichHop.cu)} → <b className="font-semibold">{ngayGioHop(v.lichHop.moi)}</b></>}</span>
+            : <>{ngayGioHop(v.lichHop.cu, ngayHan)} → <b className="font-semibold">{ngayGioHop(v.lichHop.moi, ngayHan)}</b></>}</span>
           <span className="text-[13px] text-dim">{[v.lichHop.nguoi, lucVn(v.lichHop.luc)].filter(Boolean).join(' · ')}</span>
         </span>]]} />}
         {/* UI-1 (mockup U10 K5): mỗi trường một hàng — không nối "a · b · c". */}
@@ -484,7 +485,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
             </Truong>
           </>
         )}
-        {gv.g && !laMeeting && <MucViecCon g={gv.g} onDoi={gv.reload} coTuyen={!!v.tuyen || !!khung} />}
+        {gv.g && <MucViecCon g={gv.g} onDoi={gv.reload} coTuyen={!!v.tuyen || !!khung} />}
         {/* GD-4c (H4): một kiểu lịch sử — "Lịch sử · n"; chưa có lần ghi thì không vẽ (lời 40). Chủ SP 22/11 ý 12: luôn gập sẵn. */}
         <BinhLuanViec loai="bao_ph" id={gv.g?.id} />
         <LichSuGap menu muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>

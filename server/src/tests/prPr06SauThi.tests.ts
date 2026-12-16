@@ -117,7 +117,7 @@ export async function runPrPr06SauThiTests(t: { check: any; assert: any; conn: a
     assert(pb.includes('loTrinh={bt.route ?? null}') && !pb.includes('loTrinh={null}'), 'Học tiếp / Kết thúc ở hồ sơ phải nhận mã lộ trình như panel Công việc');
     const kq = pb.slice(pb.indexOf('const dongKetQua'), pb.indexOf('const dongKetQua') + 2500);
     assert(/const dongKetQua = \(\s*<div/.test(kq) && kq.includes('HopGiaHan'), 'dòng kết quả chứa HopGiaHan phải là <div> (validateDOMNesting)');
-    assert(pb.includes('ngCanh: bt?.chon ? CHU_DA_XONG : null'), 'đầu panel chỉ ghi "Đã xong" khi đã chọn bước');
+    assert(!/ngCanh:[^,]*CHU_DA_XONG/.test(pb), 'N251: đầu panel không lặp trạng thái "Đã xong" (một dòng trạng thái ở chân)');
     xoaNho();
     const a = get(`SELECT cy.id FROM learning_cycles cy WHERE cy.route IS NOT NULL AND cy.thi_that_l IS NOT NULL LIMIT 1`);
     if (a) { const r = bt.trangThaiBuocTiep(P.admin, a.id); assert(!r || 'route' in r, 'GET buoc-tiep phải trả route'); }

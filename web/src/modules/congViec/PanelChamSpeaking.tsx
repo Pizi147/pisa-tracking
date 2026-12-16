@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LOP_DA_LUU } from '../../ui/KhuonViec.tsx';
 import { useApi } from '../../lib/useApi.ts';
-import { Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
+import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { LuoiTrongPanel } from '../../ui/LuoiTrongPanel.tsx';
 import { KHOA_CHAM_SPEAKING, dotGvCham, quyCheChamSpeaking } from '@shared/domain/index.ts';
@@ -42,7 +42,8 @@ export function PanelChamSpeaking({ onDong, onDaLam, lop: lopUrl = null, onLop =
   const dsKhac = useMemo(() => gom(khac.data?.rows ?? []), [khac.data]);
   const ds = laKhac ? dsKhac : dsChinh;
   const dl = laKhac ? khac.data : data;
-  const hien = lopNoi !== null ? ds.find((l) => l.classId === lopNoi) ?? null : dsChinh.find((l) => soCho(l.rows)) ?? null;
+  /* N251: hết bài chờ → vẫn mở lớp đầu (ngăn "Đã có điểm" sửa được), không màn chữ rỗng. */
+  const hien = lopNoi !== null ? ds.find((l) => l.classId === lopNoi) ?? null : dsChinh.find((l) => soCho(l.rows)) ?? dsChinh[0] ?? null;
   /* K3 chân: "✓ Đã lưu n bài" — số lần lưu trong lần mở panel này (cả chi nhánh khác). */
   const [soLuu, setSoLuu] = useState(0);
   /* KHUÔN A: việc chung còn bài ở lớp khác → KHÔNG báo "đã làm" (sẽ ẩn cả danh sách lớp sau lần lưu đầu); chỉ báo khi hàng đợi hết hẳn. */
@@ -79,7 +80,7 @@ export function PanelChamSpeaking({ onDong, onDaLam, lop: lopUrl = null, onLop =
       {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
         : !data || (laKhac && !khac.data && !khac.error) ? <div className="pt-3"><Skeleton rows={6} /></div>
           : khac.error && laKhac ? <ErrorState message={khac.error.message} hint={khac.error.hint} status={khac.error.status} onRetry={khac.reload} />
-            : !hien || !dl ? <div className="pt-3"><Empty title={t('Không có bài Speaking chờ chấm')} /></div>
+            : !hien || !dl ? <p role="status" className={`m-0 pt-4 text-[14px] font-semibold ${LOP_DA_LUU}`}>✓ {t('Đã chấm hết')}</p>
               : <>
                 <div className="pt-4"><KhoiDauCham it={{ key: KHOA_CHAM_SPEAKING, mine: false, owner: null, ownerId: null, due: hetLop ? null : hanSom(hien.rows) }} /></div>
                 <ThanLop key={hien.khoa} n={hien} onDaLuu={laKhac ? daLuuKhac : daLuu} onHet={onHet} gvChamCot={dl.gvChamCot} />

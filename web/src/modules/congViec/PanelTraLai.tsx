@@ -11,7 +11,7 @@ import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
-import { CHU_TOI_THIEU, TRAN_CHU_DAI, VI_PHAM_TEN_TOI_DA, bacDu, duongHoSoHocVien, monViPham, shortDate, tenMonNgan } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU, TRAN_CHU_DAI, VI_PHAM_TEN_TOI_DA, bacDu, duongHoSoHocVien, monViPham, tenMonNgan } from '@shared/domain/index.ts';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { useAnhO } from '../../ui/HangAnh.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -27,6 +27,7 @@ import { MucViecCon, TuyenViec } from './MucViecCon.tsx';
 import { BinhLuanViec } from './BinhLuanViec.tsx';
 import type { ViPhamV4 } from '../yThuc/kieu.ts';
 import { banNen, banVp, boNhapDaGui, duongGuiSua, xungDotCua, type BanMoiVp, type SuaVp } from './traLaiNhap.ts';
+import { useNgayHan } from '../../ui/hanNgan.ts';
 type Cach = 'sua' | 'giu' | 'xoa' | 'thu_hoi';
 const cungTap = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((x) => b.includes(x));
 
@@ -42,6 +43,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
   id: number; lop: string | null; onDong: () => void; onDaLam: () => void; onTiep: (() => void) | null;
 }) {
   const { homNay } = useNgayNghiepVu();
+  const ngayHan = useNgayHan();
   const hn = homNay ?? '';
   const { data: d, error, reload } = useApi<TraLaiView>(`/y-thuc/tra-lai/${id}`, [id]);
   const gv = useGiaoViec('tra_lai', id);
@@ -210,7 +212,8 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
     chinh: <button type="button" className={`btn min-h-[44px] sm:min-h-0 ${c === 'xoa' ? 'btn-danger' : 'btn-primary'}`} disabled={tt === 'dang' || duong === 'cho'} onClick={() => void gui()}>
       {tt === 'loi' ? t('Thử lại') : nutChinh}</button>,
   } : {
-    huy: null, trai: <span className="text-slate-400">{d.trangThai === 'rut' ? t('TVV đã rút yêu cầu') : d.nhanKetQua ?? (mo ? t('Bạn chỉ xem') : null)}</span>, phu: null,
+    /* N251: xong / rút → trạng thái MỘT chỗ (khối ngay dưới lời trả), chân không lặp. */
+    huy: null, trai: mo ? <span className="text-slate-400">{t('Bạn chỉ xem')}</span> : undefined, phu: null,
     chinh: onTiep ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={onTiep}>{t('Việc tiếp ›')}</button>
       : <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={onDong}>{t('Đóng')}</button>,
   };
@@ -236,6 +239,9 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
             <b>{d.trangThai === 'rut' ? t('TVV đã rút yêu cầu') : d.nhanKetQua}</b>
             {(d.xongBoi || d.xongLuc) && <span className="text-dim">{[d.xongBoi, d.xongLuc && lucVn(d.xongLuc)].filter(Boolean).join(' · ')}</span>}
             {d.traLoi && <span className="whitespace-pre-line break-words">«{d.traLoi}»</span>}
+            {/* N251: việc xong vẫn Hoàn tác được trong quyền (máy chủ `hoanTacDuoc`: người vừa làm, trong hạn Hoàn tác). */}
+            {d.trangThai === 'xong' && d.hoanTacDuoc && <span><button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0"
+              onClick={() => void hoanTacTraLai(id).then(() => { reload(); gv.reload(); onDaLam(); }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được')))}>{t('Hoàn tác')}</button></span>}
           </div>
         )}
         {lamDuoc && (
@@ -268,9 +274,9 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
                       const doi = (x: Partial<SuaVp>) => setSuaVp((m) => ({ ...m, [v.id]: { ngay: goc.ngay, ten: goc.ten, moTa: goc.moTa, ...(s?.mon ? { mon: s.mon } : {}), ban: s?.ban ?? banVp(v), ...x } }));
                       return (
                         <li key={v.id} className="px-3 py-2 text-sm text-slate-200">
-                          <DongViPham v={{ ...v, ten: goc.ten, moTa: goc.moTa }} ngay={shortDate(goc.ngay, hn)} bo={!trong}
+                          <DongViPham v={{ ...v, ten: goc.ten, moTa: goc.moTa }} ngay={ngayHan(goc.ngay)} bo={!trong}
                             truoc={<label className="-m-3 shrink-0 cursor-pointer p-3"><input type="checkbox" className="mt-0.5 block" checked={trong} disabled={tt === 'dang'}
-                              onChange={() => setChonLan(trong ? vChon.filter((x) => x !== v.id) : [...vChon, v.id])} aria-label={`${shortDate(goc.ngay, hn)} ${goc.ten}`} /></label>}
+                              onChange={() => setChonLan(trong ? vChon.filter((x) => x !== v.id) : [...vChon, v.id])} aria-label={`${ngayHan(goc.ngay)} ${goc.ten}`} /></label>}
                             phu={lan.canManage ? <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-xs sm:min-h-0" aria-expanded={moSua}
                               onClick={() => setMoVp(moSua ? null : v.id)}>{moSua ? t('Thu gọn') : t('Sửa')}</button> : undefined}
                             duoi={<>{dich(v.categoryLabel)}{lan.viPham.some((x) => x.id === v.id) ? '' : t(' · chưa xử lý')}{s ? t(' · đã sửa, lưu khi gửi lại') : daLuu[v.id] ? t(' · đã lưu') : ''}</>} />
@@ -295,7 +301,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
             {(c === 'giu' || c === 'xoa') && vp && (
               <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-[10px] px-4 py-3 text-sm max-sm:grid-cols-1" style={{ background: 'var(--surface-2)' }}>
                 <span className="text-[13px] text-dim">{c === 'xoa' ? t('Sẽ xoá') : t('Vi phạm')}</span>
-                <span className="min-w-0 break-words">{[shortDate(vp.occurredOn, hn), (vp.skills ?? (vp.skill ? [vp.skill] : [])).map((m) => tenMonNgan(ct, m)).join(' · '), vp.ten].filter(Boolean).join(' · ')}</span>
+                <span className="min-w-0 break-words">{[ngayHan(vp.occurredOn), (vp.skills ?? (vp.skill ? [vp.skill] : [])).map((m) => tenMonNgan(ct, m)).join(' · '), vp.ten].filter(Boolean).join(' · ')}</span>
                 {c === 'xoa' && d.lanXuLy && <>
                   <span className="text-[13px] text-dim">{t('Còn')}</span>
                   <span className="min-w-0">{t('{n} vi phạm trong {lan}', { n: d.lanXuLy.soViPham - 1, lan: bacDu(d.lanXuLy.nhan) })}</span>

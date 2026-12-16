@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { TRAN_CHU_DAI, shortDate } from '@shared/domain/index.ts';
+import { TRAN_CHU_DAI } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { api, invalidate } from '../../lib/api.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { useToast } from '../../ui/Toast.tsx';
-import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import type { ChaSos } from './kieu.ts';
 import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
 import { HangAnh, useAnhO } from '../../ui/HangAnh.tsx';
+import { useNgayHan } from '../../ui/hanNgan.ts';
 
 /**
  * N91 (chủ SP 30/11) — VIỆC CHÍNH "SOS · {HV}" đầu khối Tuyến Phối hợp SOS (mọi việc con thấy mô tả). GVCN / Head: bấm chữ mô tả là sửa, bấm hạn là gia hạn
@@ -15,13 +15,13 @@ import { HangAnh, useAnhO } from '../../ui/HangAnh.tsx';
  * Chỉ dùng mẫu sẵn có (khối viền nhạt, ô ngày `ONgay`, nút nhỏ) — overhaul v30 vẽ lại.
  */
 export function KhoiViecChinh({ cha: goc }: { cha: ChaSos }) {
+  const ngayHan = useNgayHan();
   const [cha, setCha] = useState(goc);
   useEffect(() => setCha(goc), [goc]);
   const [sua, setSua] = useState(false);
   const [nd, setNd] = useState('');
   const [dang, setDang] = useState(false);
   const toast = useToast();
-  const { homNay } = useNgayNghiepVu();
   /* N244: ảnh Mô tả việc chính (`gv_sos`) — tự tải khi khối hiện (chung request với panel việc chính nếu cùng mở). */
   const anh = useAnhO({ ownerType: 'gv_sos', ownerId: cha.attemptId, khoi: 'mo_ta', tenO: t('Mô tả việc chính') });
   const goAnh = () => cha.coTheSua;
@@ -43,7 +43,7 @@ export function KhoiViecChinh({ cha: goc }: { cha: ChaSos }) {
         <span className="ml-auto flex flex-wrap items-center gap-2">
           {sua0 ? <span className="w-[180px]"><ONgay kieu="ngay" value={cha.han} disabled={dang} ariaLabel={t('Hạn việc chính')}
             onChange={(v) => { if (v && v !== cha.han) void goi('han', { han: v, hanCu: cha.hanChon }); }} /></span>
-            : cha.han ? <span className="text-[13px] text-dim tabular-nums">{t('Hạn {ngay}', { ngay: shortDate(cha.han, homNay ?? '') })}</span> : null}
+            : cha.han ? <span className="text-[13px] text-dim tabular-nums">{t('Hạn {ngay}', { ngay: ngayHan(cha.han) })}</span> : null}
           {cha.coTheSua && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" disabled={dang}
             onClick={() => void goi('hoan-thanh', cha.trangThai === 'xong' ? { hoanTac: true } : {}).then((ok) => { if (ok && cha.trangThai !== 'xong') toast.push('ok', t('Xong')); })}>
             {cha.trangThai === 'xong' ? t('Hoàn tác') : t('Hoàn thành')}</button>}

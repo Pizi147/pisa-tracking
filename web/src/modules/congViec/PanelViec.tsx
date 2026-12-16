@@ -51,7 +51,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 import { DsEmBanGiao } from '../classes/banGiaoChung.tsx';
 import { ghiViecMo } from '../../lib/hdNgCanh.ts';
 import { useGiaoViec } from './KhoiGiaoViec.tsx';
-import { BocThan, HangHoanThanh, type KhungCuaViec } from './KhungViecChung.tsx';
+import { BlNhatKy, BocThan, HangHoanThanh, type KhungCuaViec } from './KhungViecChung.tsx';
 import { KhoiDauCham, PanelNhapDiemTuan, chanViecTiep, hetViec, useXongViecCham } from './PanelNhapDiemTuan.tsx';
 import { KhoiTheoDoiCase, caseCuaViec } from './KhoiTheoDoiCase.tsx';
 import { khoaChamTheoDoi, useTheoDoiViec } from './theoDoiViec.tsx';
@@ -465,7 +465,8 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
       quyChe={{ chu: t('Hoàn thành việc chính không đóng việc con.') }}>
       <div className="flex flex-col gap-4 pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !data ? <Skeleton rows={5} /> : <>
-          {hetCha && <p className="rounded-[10px] border px-4 py-3 text-sm leading-relaxed text-slate-200">{t('Không còn việc chính · SOS đã đổi')}</p>}
+          {/* N251: việc chính đã bị dừng (N134 — mức SOS đổi) → MỘT dòng trạng thái, Tuyến của lượt vẫn đủ ngay dưới (không hộp chữ thay nội dung). */}
+          {hetCha && <p role="status" className="m-0 text-[14px] font-semibold text-slate-300">{t('Đã dừng · SOS đã đổi')}</p>}
           {cha && <KhoiGiaoViec g={khoiCuaCha(cha)} dat={() => {}} reload={reload} thaoTac={thaoTac} anChu />}
           {cha && <OChu anh={{ o: anhMoTa, coTheGo: () => cha.coTheSua }} nhan={t('Mô tả việc chính')} chu={cha.moTa} suaDuoc={cha.coTheSua} tran={TRAN_CHU_DAI} placeholder={t('Cần làm gì, lưu ý gì')}
             onLuu={async (moTa) => { sau(await api.post<ChaSos>(duong('mo-ta'), { moTa: moTa || null, moTaCu: cha.moTaTuDong ? null : cha.moTa })); }} onTaiLai={reload} />}
@@ -676,6 +677,8 @@ function PanelPhoiHop({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: (
               onChanged={() => { reload(); onDaLam(); }} />}
         {mot && tuyenCon.data && <TuyenViec g={gv.g} tuyen={tuyenCon.data} anCha />}
         {mot && gv.g && <MucViecCon g={gv.g} onDoi={gv.reload} coTuyen />}
+        {/* N251: việc lẻ đủ Bình luận + Nhật ký như mọi panel việc. */}
+        {mot && gv.g && <BlNhatKy g={gv.g} />}
       </div>
     </KhungPanel>
   );

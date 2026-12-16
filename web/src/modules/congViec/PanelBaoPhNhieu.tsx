@@ -20,7 +20,7 @@ import { nguonEm } from './lamTaiCho.ts';
 import { DauEmBaoPh, DauXong, chiXemAi, KHOA_BAO_PH, ThanEmBaoPh, useEmBaoPh, type EmBaoPh, type EmLo } from './KhoiEmBaoPh.tsx';
 
 import { BinhLuanViec } from './BinhLuanViec.tsx';
-import { TuyenViecChinh, laBuocCua, useKhungCua } from './MucViecCon.tsx';
+import { MucViecCon, TuyenViecChinh, laBuocCua, useKhungCua } from './MucViecCon.tsx';
 type Con = NonNullable<WorkItem['con']>[number];
 /** Chữ nguồn của lô (dòng việc): "Vi phạm · Report 1" → tiêu đề "Trao đổi với PH · Vi phạm", dòng 2 "RP1" (RC08). */
 const nguonCua = (it: WorkItem) => (it.con?.[0]?.contextLabel ?? it.contextLabel ?? '').split(' · ').map((x) => dich(x));
@@ -227,6 +227,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
           </ul>
         </div>}
         {gv.g && khung && <TuyenViecChinh cha={khung} dang={laBuocCua(gv.g)} />}
+        {gv.g && <MucViecCon g={gv.g as KhoiGv} onDoi={gv.reload} coTuyen={!!khung} />}
         {/* PTA chốt 09/12 (XM ⋯ mockup p1): không ⋯ một mục — Nhật ký gập cuối lô, cùng kiểu panel lẻ (đổi người / hạn / theo dõi của lô). */}
         <BinhLuanViec loai="bao_ph" id={gv.g?.id} />
         <LichSuGap menu muc so={gv.g?.lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
