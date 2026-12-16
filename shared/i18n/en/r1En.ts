@@ -363,6 +363,7 @@ export const EN_R1_EN = {
   'Cần ít nhất {n} ký tự': 'At least {n} characters',
   'Ví dụ: HV chăm, ngại nói trước lớp. Mẹ theo sát, liên hệ qua Zalo.': 'E.g. Hard-working, shy about speaking in class. Mum follows closely, contact via Zalo.',
   'Xác nhận bởi {ai}': 'Confirmed by {ai}',
+  'Đang sửa · chưa xác nhận': 'Being edited · not confirmed',
   'GVCN lớp cũ xác nhận · hạn {han:ban_giao_chuyen_lop} · Head xác nhận được': 'The old class\'s core teacher confirms · due in {han:ban_giao_chuyen_lop} · a Head can confirm instead',
   'Đã xác nhận đủ {n} HV.': (b) => `All ${so(b.n, 'student', 'students')} confirmed.`,
   'Bàn giao môn {mon} ({ten})': 'Handover {mon} ({ten})',

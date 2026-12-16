@@ -1755,7 +1755,7 @@ const EN_B_MAY = {
   '{x}Giáo viên ghi nhận vấn đề{x2}': '{x}Teacher noted an issue{x2}',
   '{x}Hoàn thành Case: {x2}': '{x}Case closed: {x2}',
   '{x}Hỗ trợ: {x2}': '{x}Support: {x2}',
-  'Đã có bàn giao · {full_name}': 'Handover ready · {full_name}',
+  'Đã có bàn giao · {full_name} · {nguon_code} → {dich}': 'Handover ready · {full_name} · {nguon_code} → {dich}',
   'Đã huỷ quyết định chuyển lớp · {x}': 'Transfer decision cancelled · {x}',
   'Đã huỷ {length} quyết định chuyển lớp · {x}': (b) => `${so(b.length, 'transfer decision', 'transfer decisions')} cancelled · ${b.x}`,
   'Đã xử lý {nhanLoaiXuLy} · {full_name} · để biết': 'Handled {nhanLoaiXuLy} · {full_name} · for info',

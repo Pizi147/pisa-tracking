@@ -350,13 +350,13 @@
 
   /* VN17: có panel / hộp thoại mở thì toast không che nút ở chân panel. Rà 11/11 G2-16: cũng không đè ĐẦU panel (tên em · lớp) — màn hẹp: ngay trên chân
      panel (chân ~4.5rem); từ 1280 (panel ≤ 760 px bên phải): góc trái dưới, ngoài panel. */
+  /* N268 ④ (chủ SP 17/12): nút Nhắc việc ở góc dưới phải (mép 20 · cỡ 52) — toast góc phải dưới đứng trên nút (20 + 52 + 12); < 768 nút trên thanh dưới (68 + 56 + 12). */
+  body:has(.nv-nut) .vung-toast { bottom: 8.5rem; }
+  @media (min-width: 768px) { body:has(.nv-nut) .vung-toast { bottom: 5.25rem; } }
   body:has([aria-modal="true"]) .vung-toast { top: auto; bottom: 5.25rem; }
   @media (min-width: 1280px) { body:has([aria-modal="true"]) .vung-toast { bottom: 1rem; right: auto; left: 1rem; } }
   /* v35 b1 (mockup v30 `.man .toast`): Công việc — thông báo ở góc trái dưới, trên cột danh sách, không che chân panel bám mép phải. */
   @media (min-width: 1024px) { body:has(.cv-trang) .vung-toast { bottom: 1.25rem; right: auto; left: 1.5rem; } }
-  /* Mockup v42 c3 ([XM] PR-34): toast góc trái dưới bị nút tròn "Nhắc việc" (trái 20 · cỡ 52) đè → nhích sang phải nút: 20 + 52 + 16 = 5.5rem. */
-  @media (min-width: 1024px) { body:has(.cv-trang):has(.nv-nut) .vung-toast { left: 5.5rem; } }
-  @media (min-width: 1280px) { body:has([aria-modal="true"]):has(.nv-nut) .vung-toast { left: 5.5rem; } }
 
   .btn {
     display: inline-flex; align-items: center; gap: 0.4rem;
@@ -3201,15 +3201,15 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
 }
 
 /*
- * PR-TB3 NHẮC VIỆC (N209 4.1–4.2, mockup `thiet-ke/2026-12-12-nhac-viec/nhac-viec.css` — chủ SP duyệt 12/12): nút tròn góc dưới trái, hộp 3 tab neo trên nút,
+ * PR-TB3 NHẮC VIỆC (N209 4.1–4.2, mockup `thiet-ke/2026-12-12-nhac-viec/nhac-viec.css` — chủ SP duyệt 12/12): nút tròn góc dưới PHẢI (N268 ④, chủ SP 17/12), hộp 3 tab neo trên nút,
  * pop-up tin mới trên nút 12 px. ≥ 768: nút 52 · mép 20. < 768 (có thanh dưới 57): nút 56 · mép 12, đứng trên thanh; hộp = tấm đáy ≤ 86 %, nút ẩn khi tấm mở.
  * Trang có chân lưu dính 375 (`.chan-dinh-375`): nút + pop-up đứng trên chân. Panel phủ chỗ hộp (< 1280 / panel toàn màn) → ẩn hộp, nút giữ chỗ.
  */
 @layer components {
-  .nv { --nv-trai: 20px; --nv-day: 20px; --nv-co: 52px; }   /* màu + bóng: token `--nv-*` ở :root */
+  .nv { --nv-mep: 20px; --nv-day: 20px; --nv-co: 52px; }   /* màu + bóng: token `--nv-*` ở :root */
   .nv .ic { width: 16px; height: 16px; flex: none; }
   .nv-phu { display: none; }
-  .nv-nut { position: fixed; left: var(--nv-trai); bottom: var(--nv-day); z-index: 45; display: grid; place-items: center; width: var(--nv-co); height: var(--nv-co); padding: 0;
+  .nv-nut { position: fixed; right: var(--nv-mep); bottom: var(--nv-day); z-index: 45; display: grid; place-items: center; width: var(--nv-co); height: var(--nv-co); padding: 0;
     border-radius: 50%; border: 1px solid var(--nut-chinh-vien, var(--accent)); background: var(--nut-chinh-nen, var(--accent)); color: var(--nut-chinh-chu, var(--accent-ink));
     box-shadow: var(--nv-bong-nut); cursor: pointer; }
   .nv-nut .ic { width: 24px; height: 24px; stroke-width: 1.75; }
@@ -3219,7 +3219,7 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
     font-size: 12px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; background: var(--nv-so-nen); color: var(--nv-so-chu); box-shadow: 0 0 0 2px var(--bg); }
   .nv-so.do { background: var(--nv-do-nen); color: var(--nv-do-chu); box-shadow: 0 0 0 2px var(--bg), inset 0 0 0 1px var(--nv-do-vien); }
 
-  .nv-hop { position: fixed; left: var(--nv-trai); bottom: calc(var(--nv-day) + var(--nv-co) + 8px); z-index: 55; width: 440px; max-width: calc(100vw - 2 * var(--nv-trai));
+  .nv-hop { position: fixed; right: var(--nv-mep); bottom: calc(var(--nv-day) + var(--nv-co) + 8px); z-index: 55; width: 440px; max-width: calc(100vw - 2 * var(--nv-mep));
     max-height: calc(100dvh - 64px - var(--nv-day) - var(--nv-co) - 24px); display: flex; flex-direction: column;
     background: var(--surface); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: var(--nv-bong-hop); }
   .nv-dau { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 6px 0 16px; }
@@ -3254,7 +3254,7 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
   .nv-rong.nho { padding: 22px 16px; }
   .nv-rong.nho .ic { width: 20px; height: 20px; }
 
-  .nv .pu { position: fixed; left: var(--nv-trai); bottom: calc(var(--nv-day) + var(--nv-co) + 12px); z-index: 45; width: 380px; max-width: calc(100vw - 2 * var(--nv-trai));
+  .nv .pu { position: fixed; right: var(--nv-mep); bottom: calc(var(--nv-day) + var(--nv-co) + 12px); z-index: 45; width: 380px; max-width: calc(100vw - 2 * var(--nv-mep));
     display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 4px; padding: 12px 4px 14px 16px; border-radius: 12px; overflow: hidden;
     background: var(--surface-2); border: 1px solid var(--accent-line, var(--line-strong)); box-shadow: var(--nv-bong-pu); cursor: pointer;
     animation: nv-pu-vao .2s cubic-bezier(.2, .8, .2, 1) both, nv-pu-ra .4s ease-in 6s forwards; }
@@ -3274,11 +3274,13 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
 
   /* Panel việc phủ chỗ hộp: < 1280 (panel 720 / toàn màn) ẩn hộp khi panel mở; đóng panel → hộp hiện lại đúng tab. */
   @media (max-width: 1279px) { .nv-co-panel .nv-hop { display: none; } }
+  /* N268 ④: ≥ 1280 panel việc bám mép phải → hộp đang mở sang góc trái dưới, không che panel. */
+  @media (min-width: 1280px) { .nv-co-panel .nv-hop { right: auto; left: var(--nv-mep); } }
   /* PR-22: panel / hộp phủ đang mở → ẩn nút nổi. Panel tại chỗ có `.card`; Case vẽ trong thân trang (không `.card`) là nội dung trang, nút vẫn hiện. */
   body:has(section.card[data-pn], [data-pn="so720"], [role="dialog"][aria-modal="true"]) .nv-nut { display: none; }
   /* < 768: có thanh điều hướng dưới (57) — nút 56 · mép 12, đứng trên thanh; hộp = tấm đáy. */
   @media (max-width: 767px) {
-    .nv { --nv-trai: 12px; --nv-day: calc(68px + env(safe-area-inset-bottom)); --nv-co: 56px; }
+    .nv { --nv-mep: 12px; --nv-day: calc(68px + env(safe-area-inset-bottom)); --nv-co: 56px; }
     .nv-nut .ic { width: 26px; height: 26px; }
     .nv-mo .nv-nut, .nv-co-panel .nv-nut { display: none; }
     /* Tấm đáy: lớp phủ tối như panel (bg-black/60) dưới thanh đầu (thanh đầu vẫn sáng, như mockup), nền không cuộn theo (vùng cuộn của trang là `main`). */
