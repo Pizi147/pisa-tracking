@@ -16,6 +16,7 @@ Không đổi bố cục (K10 không cần mockup mới): chỉ bỏ màn rỗng
 | Trả lại (`PanelTraLai`) xong | Không Hoàn tác; chân lặp trạng thái | Nút Hoàn tác (đường `hoanTacTraLai` có sẵn) khi máy chủ cho; chân không lặp | — |
 | Xử lý đã xong (`XuLyDaXong`) | `mo={false}` thừa | bỏ | — |
 | Báo PH nhiều HV, Báo PH TVV biến thể meeting | Không Việc con | Có `MucViecCon` | Tuyến việc chính (khung) |
+| Mọi panel nổi (`KhungPanel`) | Nút "?" nổi bên trái panel (`nutHd`, PR-34 mới tắt ở Vi phạm) | Bỏ ở mọi panel; trợ giúp = nút "?" đầu trang (K6) | ? 375 trong panel có Quy chế (`hoi375`) giữ |
 | Theo dõi BC xong | ngày `dd/mm/yyyy` | `dd/mm/yy` | — |
 | Ngày trong panel (Bàn giao GVCN / GVBM, Báo PH TVV, Meeting, Sau thi, Trả lại, Việc chính SOS, lịch sử giao việc, Đã bỏ qua) | `shortDate` / `ngay` = `dd/mm/yyyy` | `useNgayHan()` → `dd/mm/yy` trong panel / Công việc, trang khác giữ nguyên | ô `ONgay` không đổi |
 

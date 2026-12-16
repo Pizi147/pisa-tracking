@@ -143,7 +143,7 @@ export function PanelHuongDanManNay({ onDong, dong }: { onDong: () => void; /** 
   } else than = <TrangNay tang={tang === 1 ? 3 : tang} hd={hd} manNen={manNen} manPanel={manPanel} tab2={tab2} soViec={soViec} ctx={ctx} />;
 
   return (
-    <KhungPanel tieuDe={t('Hướng dẫn')} anDau longTrong nutHd={false} tabs={dau} vungTab={{ id: idThan, nhan: kq ? t('Tìm trong hướng dẫn') : TEN_TAB[tab] }} onDong={onDong}
+    <KhungPanel tieuDe={t('Hướng dẫn')} anDau longTrong tabs={dau} vungTab={{ id: idThan, nhan: kq ? t('Tìm trong hướng dẫn') : TEN_TAB[tab] }} onDong={onDong}
       chan={{ huy: null, trai: <Link to="/huong-dan" className="link inline-flex min-h-[44px] items-center text-[13px] font-semibold max-sm:text-sm sm:min-h-6" onClick={onDong}>{t('Mở trang Hướng dẫn ›')}</Link> }}>
       <div key={`${vai}-${tab}-${tang}-${kq ? 'tim' : ''}`} className="flex flex-col gap-[18px] pb-1 pt-4 max-sm:gap-[22px] sm:px-1">{than}</div>
     </KhungPanel>

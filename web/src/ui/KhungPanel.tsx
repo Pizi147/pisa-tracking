@@ -238,7 +238,7 @@ export const DemViecPanel = createContext<{ i: number; n: number; nhan: string }
  */
 export const BocThanPanel = createContext<((than: ReactNode) => ReactNode) | null>(null);
 
-export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRieng, tabs, vungTab, ngCanh, quayLai: quayLaiRieng, chan, quyChe, daSua: daSuaRieng, longTrong, z = 'z-50', dau, anDau = false, hd, nutHd = true, onDong, children: thanGoc }: {
+export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRieng, tabs, vungTab, ngCanh, quayLai: quayLaiRieng, chan, quyChe, daSua: daSuaRieng, longTrong, z = 'z-50', dau, anDau = false, hd, onDong, children: thanGoc }: {
   tieuDe: string;
   /** NHẸ HƠN: phần phụ CÙNG DÒNG đầu panel, sau tên việc (em · lớp · hạn) — chữ phụ, "·" giữa các mục. */
   phu?: ReactNode;
@@ -292,8 +292,6 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   daSua?: boolean;
   /** HD-V2: panel Case (`ngan-case`) / Nhập điểm — bấm "?" khi panel này mở thì tab Màn này đưa mục của panel lên trước (kể cả panel trong cột hồ sơ). */
   hd?: PanelHd;
-  /** HD3-1 (15 mục 8.3): panel nổi có nút "?" nổi trên nền mờ, sát mép trái panel — "?" thanh trên bị panel che. `false`: chính panel Hướng dẫn. */
-  nutHd?: boolean;
   onDong: () => void; children: ReactNode;
 }) {
   const id = useId();
@@ -605,13 +603,6 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
       <div className="absolute inset-0 bg-black/60" onClick={dong} />
       <div ref={khung} tabIndex={-1} data-pn={rong === 'toan' ? undefined : laBang ? 'bang' : 'viec'} className={`relative flex h-full w-full flex-col rounded-none border-l shadow-2xl -outline-offset-2 ${rong === 'toan' ? 'max-w-[1440px]' : rong === 'viet' ? 'sm:w-[960px] sm:max-w-full' : 'sm:w-[720px] sm:max-w-full'} ${rong === 'toan' ? '' : rong60 ? 'lg:w-[60vw]' : rong === 'viet' ? 'lg:w-[960px]' : 'lg:w-[720px]'}`}
         style={{ background: 'var(--surface)', borderColor: 'var(--line-strong)' }}>
-        {/* HD3-1 (15 mục 8.3): "?" nổi trên nền mờ, sát mép trái panel, cùng dáng "?" thanh trên — "?" thanh trên bị panel che. ≥ 640 px (375 panel phủ hết). */}
-        {nutHd && rong !== 'toan' && (
-          <button type="button" onClick={moHuongDan} aria-label={t('Hướng dẫn')} title={t('Hướng dẫn')} data-hd="nut-hd-noi"
-            className="absolute -left-12 top-2.5 grid h-9 w-9 cursor-pointer place-items-center bam rounded-full border-0 bg-transparent text-white max-sm:hidden">
-            <span aria-hidden className="grid h-[22px] w-[22px] place-items-center rounded-full border-[1.5px] border-current text-[13px] font-bold leading-none">?</span>
-          </button>
-        )}
         {voi(than)}
       </div>
     </div>,
