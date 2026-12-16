@@ -10417,7 +10417,9 @@ const { runPrN251bTests } = bocTep('prN251b', await import('./prN251b.tests.ts')
 await runPrN251bTests({ check, assert, conn, P, TODAY, classId, addDays } as any);
 /* PR-41 (N254, chủ SP 16/12): Học tiếp có đủ lựa chọn như Lộ trình mới — Bắt đầu hẹn tuần, Số lượng MT, MT của lộ trình. */
 const { runPrN254Tests } = bocTep('prN254', await import('./prN254.tests.ts'));
+const { runPrN262Tests } = bocTep('prN262', await import('./prN262.tests.ts'));
 await runPrN254Tests({ check, assert, conn, P, TODAY, classId, addDays } as any);
+await runPrN262Tests({ check, assert, conn, P, TODAY, classId, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
