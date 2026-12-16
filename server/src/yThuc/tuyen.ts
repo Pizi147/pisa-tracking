@@ -382,9 +382,12 @@ function dungChoXuLy(sids: number[], homNay: string): TuyenNoi[] {
     .all(JSON.stringify(can), homNay) as any[];
   const vR = db().prepare(`SELECT v.id, v.student_id AS sid, COALESCE(NULLIF(v.ten, ''), v.description) AS ten, v.occurred_on AS ngay, v.reported_by AS boi, u.full_name AS boi_ten
       FROM violations v LEFT JOIN users u ON u.id = v.reported_by WHERE v.id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(vIds)) as any[];
-  /* PR-35 RC05 (N219 A3): em rời lớp gốc trước hạn → bước "Xử lý vi phạm" là GVCN lớp gốc, cùng nguồn với danh sách + panel (`nguoiGiuYThuc`). Một câu tên, chỉ khi có. */
+  /* PR-35 RC05 (N83 · N219 A3): quá hạn → GVCN lúc hạn; em rời lớp gốc trước hạn → GVCN lớp gốc — bước "Xử lý vi phạm" cùng nguồn với danh sách + panel (`nguoiGiuYThuc`).
+     Tên: lấy từ GVCN đã đọc; một câu chỉ cho người giữ khác GVCN hiện tại (hiếm). */
   const giuA3 = nguoiGiuYThuc(new Map(can.map((sid) => [sid, tt.get(sid)!])), homNay);
-  const tenA3 = new Map((giuA3.size ? db().prepare(`SELECT id, full_name FROM users WHERE id IN (SELECT value FROM json_each(?))`).all(JSON.stringify([...new Set(giuA3.values())])) as any[] : []).map((r) => [r.id as number, r.full_name as string]));
+  const tenA3 = new Map(emR.flatMap((r) => (r.gvcn ? [JSON.parse(r.gvcn) as [number, string]] : [])));
+  const thieu = [...new Set(giuA3.values())].filter((id) => !tenA3.has(id));
+  if (thieu.length) for (const r of db().prepare(`SELECT id, full_name FROM users WHERE id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(thieu)) as any[]) tenA3.set(r.id, r.full_name);
   return can.flatMap((sid) => {
     const e = emR.find((r) => r.sid === sid);
     if (!e) return [];
