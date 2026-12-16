@@ -565,8 +565,7 @@ export function xacNhanBanGiao(p: Principal, lenhId: number, nhanXetChung: strin
     if (q.quaGiaoGvcn) ghiNguoiLam(p, 'ban_giao', l.lop_nguon_id);   // rà #2280 P1-A
     writeAudit({ actorUserId: p.userId, action: 'ban_giao.xac_nhan', entityType: 'student', entityId: l.student_id, entityLabel: l.full_name, after: { lenhId, thay: q.xacNhanThay, gvbmChuaBanGiao: chuaBanGiao } });
     baoBanGiao(p, l, nx);
-    baoHeadXacNhan(p.userId, p.fullName ?? null, l);
-    baoGvDich(p.userId, l);   // N268 ③
+    baoHeadXacNhan(p.userId, p.fullName ?? null, l, baoGvDich(p.userId, l));   // N268 ③: Head cũng là GV lớp đích → chỉ một tin
     dongBoViecChinh({ lenh: [lenhId] , boi: p.userId });   // S3 D1: việc con cuối xong → việc chính Chuyển lớp tự xong
   });
 }
@@ -576,10 +575,10 @@ export function xacNhanBanGiao(p: Principal, lenhId: number, nhanXetChung: strin
 const KHOA_TIN_XN = (lenhId: number) => `ban_giao_xn:${lenhId}`;
 /** Tin "Mở lại" trong chuông gộp sửa-việc-đã-xong (`baoSuaXong`) — cùng chữ khi thu hồi. */
 const MUC_MO_LAI = (ten: string) => `mở lại bàn giao ${ten}`;
-function baoHeadXacNhan(boi: number, tenBoi: string | null, l: any): void {
+function baoHeadXacNhan(boi: number, tenBoi: string | null, l: any, daBao: ReadonlySet<number> = new Set()): void {
   const cn = (db().prepare('SELECT branch_id FROM classes WHERE id = ?').get(l.lop_nguon_id) as { branch_id: number | null } | undefined)?.branch_id;
   const head = headCua(cn);
-  if (!head || head === boi) return;
+  if (!head || head === boi || daBao.has(head)) return;
   notify({ nhom: 'biet', userId: head, kind: 'giao_viec', title: `${tenBoi ?? 'GVCN'} đã xác nhận bàn giao ${l.full_name} · ${l.nguon_code}`,
     entityType: 'student', entityId: l.student_id, dedupKey: KHOA_TIN_XN(l.id), duong: `/cong-viec?viec=ban_giao:${l.lop_nguon_id}` });
 }
@@ -589,8 +588,8 @@ function baoHeadXacNhan(boi: number, tenBoi: string | null, l: any): void {
  * bấm mở hồ sơ lớp đích + phiếu của HV. Sửa không báo lại (`suaBanGiao` không gọi; khoá theo lệnh). Mở lại thu hồi, Hoàn tác Mở lại gửi lại. Câu: 1 đọc + 1 ghi.
  */
 const KHOA_TIN_DICH = (lenhId: number) => `ban_giao_xong:${lenhId}`;
-function baoGvDich(boi: number, l: any): void {
-  if (!l.lop_dich_id) return;
+function baoGvDich(boi: number, l: any): Set<number> {
+  if (!l.lop_dich_id) return new Set();
   const homNay = demoToday();
   const gv = db().prepare(
     `SELECT ta.user_id, ta.is_core, ta.skill, c.programme_code AS ct, c.code AS dich FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id
@@ -602,6 +601,7 @@ function baoGvDich(boi: number, l: any): void {
   const dich = gv[0]?.dich;   // chuông: loại "Đã có bàn giao" · dòng "{nguồn} → {đích}" · HV (một dòng, không lặp — `truongTin`)
   notifyLo([...nhan].map((userId) => ({ nhom: 'biet' as const, userId, kind: 'ban_giao_xong', title: `Đã có bàn giao · ${l.full_name} · ${l.nguon_code} → ${dich}`,
     entityType: 'student', entityId: l.student_id, dedupKey: KHOA_TIN_DICH(l.id), duong: `/hoc-vien/lop/${l.lop_dich_id}?ban-giao=${l.id}` })));
+  return nhan;
 }
 
 /** Hành trình bàn giao (khoá `ban_giao:{lệnh}`). Chuông GV lớp đích: `baoGvDich` (N268 ③). */
@@ -675,11 +675,11 @@ export function hoanTacMoLaiBanGiao(p: Principal, lenhId: number): void {
     dongBoViecChinh({ lenh: [lenhId] , boi: p.userId });   // S3 D1
     /* Agent PR-38c · Cần thiết 5: thu hồi tin "Mở lại"; N260: Head nhận lại tin xác nhận cũ (người xác nhận cũ; người đang bấm không nhận tin của mình). */
     thuSuaXong(docViec('ban_giao', l.lop_nguon_id), p, MUC_MO_LAI(l.full_name));
+    const daBao = baoGvDich(p.userId, l);   // N268 ③: GV lớp đích nhận lại tin
     if (m.xacNhanBoi) {
       const tenXn = (conn.prepare('SELECT full_name FROM users WHERE id = ?').get(m.xacNhanBoi) as { full_name: string } | undefined)?.full_name ?? null;
-      if (headCua((conn.prepare('SELECT branch_id FROM classes WHERE id = ?').get(l.lop_nguon_id) as any)?.branch_id) !== p.userId) baoHeadXacNhan(m.xacNhanBoi, tenXn, l);
+      if (headCua((conn.prepare('SELECT branch_id FROM classes WHERE id = ?').get(l.lop_nguon_id) as any)?.branch_id) !== p.userId) baoHeadXacNhan(m.xacNhanBoi, tenXn, l, daBao);
     }
-    baoGvDich(p.userId, l);   // N268 ③: GV lớp đích nhận lại tin
   });
 }
 

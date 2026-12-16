@@ -706,11 +706,16 @@ export async function runPrCtTests(t: YThucTestKit) {
     assert(!chuong(GV[3].userId, l1.id).length, 'mở lại: thu hồi tin');
     bg.xacNhanBanGiao(gCu, l1.id, 'HV chăm, ngại nói trước lớp. Mẹ theo sát qua Zalo.');
     assert(chuong(GV[3].userId, l1.id).length === 1 && !chuong(GV[3].userId, l1.id)[0].read_at, 'xác nhận lại: một tin');
+    /* Agent bấm thử: Head CN cũng là GV lớp đích → chỉ tin "Đã có bàn giao", không thêm tin Head (một việc một tin). */
+    const head = (await import('../worklist/nguoiNhan.ts')).headCua((get('SELECT branch_id FROM classes WHERE id = ?', nguonB) as any).branch_id);
+    assert(head && head !== GV[0].userId, 'tiền đề: lớp có Head khác GVCN');
+    ganGv(dichB, head!, 'listening', false);
     /* Lệnh thi hành khi phiếu chưa xác nhận rồi GVCN cũ xác nhận sau — vẫn chuông GV lớp đích. */
     chay(THU_HAI);
     assert(lenhCua(e2).trang_thai === 'da_chuyen', 'đã chuyển');
     bg.xacNhanBanGiao(gCu, l2.id, 'HV học đều, cần nhắc nộp bài đúng hạn.');
     assert(chuong(GV[4].userId, l2.id).length === 1 && chuong(GV[3].userId, l2.id).length === 1, 'xác nhận sau khi chuyển: có chuông');
+    assert(chuong(head!, l2.id).length === 1 && !all(`SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key = ?`, head, `ban_giao_xn:${l2.id}`).length, 'Head kiêm GV lớp đích: một tin');
     await voiMayChu(async (goi) => {
       const doc = await goi(GV[4].userId, `/lenh-chuyen/${l1.id}/ban-giao`);
       const cu = await goi(GV[4].userId, `/classes/${nguonB}/overview`);
