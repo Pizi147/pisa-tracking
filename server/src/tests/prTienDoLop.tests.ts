@@ -142,4 +142,36 @@ export async function runPrTienDoLopTests(t: any) {
     assert(ghi(P.coreTeacher, 'listening', 'Part 5.').doi && o('listening').noiDung === 'Part 5.', 'không mốc → ghi');
     assert(maLoi(() => ghiMoc(P.coreTeacher, 'x', 123)) === 400, 'mốc sai kiểu → 400');
   }));
+  check('TDL-7 · PR-44b: Hoàn tác trả ô về bản trước lần ghi của chính mình — đủ chữ + người ghi / sửa + giờ (không hiện tên người bấm); ô trống → xoá; người khác sửa tiếp → 409; xung đột với chính mình → "Bạn vừa sửa"; hoanTac thiếu mốc 400', () => thu(() => {
+    // Mốc là giờ ghi (mili-giây): chờ sang mili-giây mới để hai lần ghi liền nhau không trùng mốc.
+    const cho = () => { const t0 = Date.now(); while (Date.now() < t0 + 2) { /* chờ */ } };
+    const ghiMoc = (p: any, b: Record<string, unknown>) => { cho(); return tdl.ghiTienDoLop(p, LOP, { skill: 'listening', tuan, ...b }); };
+    const loiCua = (fn: () => unknown): any => { try { fn(); return null; } catch (e: any) { return e; } };
+    const a = ghiMoc(P.mbManager, { noiDung: 'Bản QL.', moc: null });
+    const goc = o('listening');
+    const b = ghiMoc(P.coreTeacher, { noiDung: 'Bản GVCN.', moc: a.luc });
+    assert(b.doi && o('listening').suaBoi === P.coreTeacher.fullName, 'GVCN sửa');
+    // GVCN Hoàn tác → về đúng bản QL: chữ, người ghi, giờ ghi, không người sửa.
+    const h = ghiMoc(P.coreTeacher, { hoanTac: true, moc: b.luc });
+    const sau = o('listening');
+    assert(h.doi && sau.noiDung === 'Bản QL.' && sau.ghiBoi === P.mbManager.fullName && sau.ghiLuc === goc.ghiLuc && sau.suaBoi === null && sau.suaLuc === null,
+      `hoàn tác ${JSON.stringify(sau)} / gốc ${JSON.stringify(goc)}`);
+    // Ô trống → GVCN ghi → Hoàn tác = xoá.
+    const w = tdl.ghiTienDoLop(P.coreTeacher, LOP, { skill: 'reading', tuan, noiDung: 'R mới.', moc: null });
+    assert(tdl.ghiTienDoLop(P.coreTeacher, LOP, { skill: 'reading', tuan, hoanTac: true, moc: w.luc }).doi && !o('reading'), 'hoàn tác ô mới → trống');
+    // Người khác sửa tiếp sau lần ghi của mình → Hoàn tác 409, không đè.
+    const c = ghiMoc(P.coreTeacher, { noiDung: 'Bản GVCN 2.', moc: goc.ghiLuc });
+    ghiMoc(P.mbManager, { noiDung: 'Bản QL 2.', moc: c.luc });
+    const e = loiCua(() => ghiMoc(P.coreTeacher, { hoanTac: true, moc: c.luc }));
+    assert(e?.status === 409 && o('listening').noiDung === 'Bản QL 2.', `hoàn tác sau khi người khác sửa ${e?.status}`);
+    // Xung đột với chính mình (hai thẻ): báo "Bạn vừa sửa", không tên mình.
+    const m = o('listening'); const mocCu = m.suaLuc ?? m.ghiLuc;
+    ghiMoc(P.mbManager, { noiDung: 'Thẻ 1.', moc: mocCu });
+    const e2 = loiCua(() => ghiMoc(P.mbManager, { noiDung: 'Thẻ 2.', moc: mocCu }));
+    assert(e2?.status === 409 && /^Bạn vừa sửa/.test(e2.message), `tự xung đột ${e2?.message}`);
+    assert(maLoi(() => ghiMoc(P.mbManager, { hoanTac: true })) === 400 && maLoi(() => ghiMoc(P.mbManager, { hoanTac: 'x', moc: null })) === 400, 'hoanTac sai → 400');
+    // Lịch sử vẫn chỉ một trường chữ mỗi lần (before thêm người + giờ không lộ ra Lịch sử).
+    const ls = lichSu(P.mbManager, { loai: 'lop', id: LOP }).dong.flatMap((d: any) => d.truong).filter((x: any) => /^Tiến độ trên lớp · /.test(x.ten));
+    assert(ls.every((x: any) => x.cu === null || typeof x.cu === 'string'), 'Lịch sử chỉ chữ');
+  }));
 }
