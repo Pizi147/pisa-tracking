@@ -21,10 +21,21 @@ Agent tool, `subagent_type: "nguoi-dung-bam-thu"`. Session không có loại age
 
 1. **Mục tiêu**: phần vừa sửa nói bằng lời người dùng. Ví dụ: "GVCN mở việc vi phạm thấy ngay nút Đề xuất xử lý; Head duyệt xong GVCN nhận chuông".
 2. **Vai và nhóm tình huống**: các vai đụng tới + mã nhóm trong `tinh-huong.md` (vd `TH-B`, `TH-G`), thêm "mốc ngay trước và ngay sau" phần sửa.
-3. **Cách chạy**: đường worktree, lệnh build (`npm run build:server`), DB nguồn `D:\Github\pisa-mig\mig.sqlite`, cặp cổng riêng chưa ai dùng, thư mục ra trong scratchpad của session.
+3. **Cách chạy**: thư mục repo / worktree, nguồn dữ liệu (bảng "Chạy ở đâu"), cặp cổng riêng chưa ai dùng, thư mục ra (scratchpad của session; cloud: thư mục tạm ngoài repo).
 4. **Đúng là gì**: mã luật / quyết định chủ SP mà phần này theo (`N…`), để agent đối chiếu SAU khi bấm.
 
 Đề bài không có diff, không giải thích code, không kể cách sửa.
+
+## Chạy ở đâu
+
+Skill và agent nằm trong repo nên dùng được ở mọi nơi mở repo này: máy Phong, session cloud, account khác.
+
+| Nơi | Dữ liệu | Playwright |
+|---|---|---|
+| Máy Phong (có `D:\Github\pisa-mig\mig.sqlite`) | Bản chép thật, chép ra thư mục ra rồi dùng, `VAO_NHANH=1` | Bản có sẵn trong npx cache, trình duyệt Edge |
+| Cloud, máy khác | `PISA_DB=<thư mục ra>/demo.sqlite npm run seed`: dữ liệu giả, đủ vai, đường demo tự mở | Cài vào thư mục ra (agent tự làm) |
+
+Bản chép thật có dữ liệu HV và PH: không đưa lên cloud, không commit, không gửi đi đâu. Trên cloud, tình huống nào cần dữ liệu thật thì agent ghi vào "Chưa thử được".
 
 ## Nhận báo cáo
 
@@ -47,5 +58,5 @@ Thêm mục **Người dùng bấm thử**: số tình huống × vai đã chạ
 | Dán diff / giải thích code vào đề bài | Agent nhìn bằng mắt người code, mất nghĩa "người dùng" |
 | Chỉ giao một vai | Sót người nhận tin, người kế tiếp, người giao, người chỉ xem |
 | Gạt ý "khó / thừa" vì "đúng luật rồi" | Vẫn gửi chủ SP: đúng luật chưa chắc dễ dùng |
-| Chạy trên DB thật hoặc ghi vào `mig.sqlite` gốc | Cấm (K22, K25) |
+| Chạy trên DB thật, ghi vào `mig.sqlite` gốc, hoặc đưa bản chép thật lên cloud | Cấm (K22, K25) |
 | Gọi agent sau khi đã chạy check đầy đủ | Sửa xong phải xếp lượt check lại, tốn RAM của cả máy |
