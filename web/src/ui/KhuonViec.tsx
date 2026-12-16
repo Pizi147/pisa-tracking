@@ -240,6 +240,8 @@ export function KhoiDaLuu({ x, luc, nutChinh, phu, onHoanTac }: {
  * `null` = hết đường đảo (đã hoàn tác ở panel). Ngoài Công việc: không có.
  */
 export const BaoHoanTac = createContext<((f: (() => Promise<void>) | null) => void) | null>(null);
+/** N259 ② (PTA 17/12): khung nhóm Kết quả PA nghe PA vừa Hoàn tác (thẻ PA) → bỏ ✓ của PA đó (lần lưu báo qua `onChanged(paId)`). */
+export const BaoHoanTacPa = createContext<((paId: number) => void) | null>(null);
 
 /** Hoàn tác 10 giây (mockup OV-13 §1) — chân "✓ Đã lưu" và dải việc vừa lưu (6b-3) dùng chung. */
 function useHoanTac(hoanTac: (() => Promise<void>) | undefined, onHoanTac?: () => void) {

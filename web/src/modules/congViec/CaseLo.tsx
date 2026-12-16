@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { invalidate } from '../../lib/api.ts';
-import { KhungPanel, KhungTrongCot, boChuRoi, coPanelDangSua } from '../../ui/KhungPanel.tsx';
+import { HienLaiPanel, KhungPanel, KhungTrongCot, boChuRoi } from '../../ui/KhungPanel.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { phimHangTab } from '../../ui/HangTab.tsx';
 import { NganCase, type DaXoaCase } from '../students/NganCase.tsx';
@@ -14,10 +14,24 @@ import { LOAI_HAN_CUA_VIEC } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { CotDsHv } from '../../ui/CotDsHv.tsx';
 import { TheoDoiDauViec } from '../../ui/KhoiPtHan.tsx';
+import { BaoHoanTacPa } from '../../ui/KhuonViec.tsx';
 import { KhanDongCtx, NutKhanDong, useKhanViec } from '../../ui/NutKhanDong.tsx';
 import { useTheoDoiViec } from './theoDoiViec.tsx';
 
 type Em = NonNullable<WorkItem['con']>[number];
+/* PTA 17/12 (N266 + K8): mở lại nhóm thì HV đã lưu trong lần mở trước VẪN ở danh sách (✓), tiêu đề giữ đủ N HV, chân "còn n / N".
+   Máy chủ chỉ trả việc còn chờ → nhớ ở máy khách theo dòng nhóm (thứ tự HV + việc đã lưu) tới khi tải lại trang (như L20 việc vừa xong ở lại).
+   ponytail: nhớ trong bộ nhớ trang — tải lại thì HV đã xong rời nhóm (vào "Đã hoàn thành"); cần giữ qua tải lại thì máy chủ trả kèm việc xong của nhóm. */
+const nhoNhom = new Map<string, { ds: readonly Em[]; xong: ReadonlySet<string> }>();
+function dsMoLai(it: WorkItem): { ds: Em[]; xong: Set<string> } {
+  const con = it.con ?? [];
+  const nho = nhoNhom.get(it.key);
+  if (!nho) return { ds: [...con], xong: new Set() };
+  const conKey = new Set(con.map((x) => x.key));
+  const ds = [...nho.ds.filter((x) => nho.xong.has(x.key) || conKey.has(x.key)).map((x) => con.find((c) => c.key === x.key) ?? x),
+    ...con.filter((x) => !nho.ds.some((y) => y.key === x.key))];
+  return { ds, xong: new Set([...nho.xong].filter((k) => ds.some((x) => x.key === k))) };
+}
 type LoaiLo = 'mo-ta' | 'xac-nhan-pa' | 'ghi-ket-qua';
 const TEN_VIEC: Record<LoaiLo, string> = { 'mo-ta': 'Mô tả Case', 'xac-nhan-pa': 'Phương án', 'ghi-ket-qua': 'Kết quả PA' };
 /** Phần mở sẵn của thân Case theo loại việc CỦA TỪNG HV (một dòng Phương án có cả Thêm PA lẫn Xác nhận PA). */
@@ -36,17 +50,21 @@ const viecCua = (g: string): 'xac-nhan' | 'ghi-nhan-xet' | 'xac-nhan-pa' | 'them
  * Danh sách HV chốt lúc mở (Công việc tải lại không làm nhảy). Thay lưới `LuoiKetQuaPa` và bung "n HV ˅" của Mô tả Case.
  */
 export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; loai: LoaiLo; onDong: () => void; onDaLam: () => void; onTiep?: (() => void) | null }) {
-  const [ds] = useState<Em[]>(() => it.con ?? []);
+  const [dau] = useState(() => dsMoLai(it));
+  const ds = dau.ds;
   const toi = useSession().session?.user?.fullName ?? null;
   const hvs = [...new Map(ds.map((x) => [x.studentId ?? -1, x])).values()];
   const cuaHv = (sid: number | null) => ds.filter((x) => (x.studentId ?? -1) === (sid ?? -1));
   const nhomHv = (sid: number | null) => gomTheoCase(cuaHv(sid));
   const nhomCua = (x: Em) => ds.filter((y) => khoaCaseLo(y) === khoaCaseLo(x));
-  const [chon, setChon] = useState<string>(ds[0]?.key ?? '');
-  const [xong, setXong] = useState<ReadonlySet<string>>(new Set());
+  const [chon, setChon] = useState<string>((ds.find((x) => !dau.xong.has(x.key)) ?? ds[0])?.key ?? '');
+  const [xong, setXong] = useState<ReadonlySet<string>>(dau.xong);
+  useEffect(() => { nhoNhom.set(it.key, { ds, xong }); }, [xong]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [cheDo, setCheDo] = useState<'mot' | 'lo'>('mot');
   /* Đóng sau "Bỏ chữ, đóng": gỡ thân Case trước (form lồng trong thân gỡ nguồn nháp của nó), rồi mới đóng — không bị hộp "rời đi" hỏi lần hai. */
   const [dong, setDong] = useState(false);
+  /* ✕ / Esc (khung ngoài hoặc thân Case): còn chữ ở BẤT KỲ thân nào đang giữ (kể cả HV đang ẩn) → hỏi tại thân đó (mở lại đúng HV) rồi mới đóng. */
+  const dongPanel = () => boChuRoi(() => setDong(true), t('Bỏ chữ, đóng'));
   useEffect(() => { if (dong) onDong(); }, [dong]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* N236: dải "Đã xoá Case · Hoàn tác" giữ ở CaseLo (theo việc) — Hoàn tác thì HV đó bỏ ✓, làm tiếp được. */
   const [daXoa, setDaXoa] = useState<Readonly<Record<string, DaXoaCase>>>({});
@@ -59,7 +77,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   const sauHv = () => {
     const i = hvs.findIndex((x) => x.studentId === em?.studentId);
     const ke = [...hvs.slice(i + 1), ...hvs.slice(0, i)].find((x) => !hvXong(x.studentId));
-    boChuRoi(() => { if (ke) { moNhom(cuaHv(ke.studentId)); setCheDo('mot'); } else if (onTiep) onTiep(); }, ke ? t('Bỏ chữ, sang HV khác') : undefined);
+    if (ke) { moNhom(cuaHv(ke.studentId)); setCheDo('mot'); } else if (onTiep) boChuRoi(onTiep);
   };
   /* Mở một nhóm (HV / Case): PA đầu còn chờ ghi, hết thì PA đầu. */
   const moNhom = (cac: Em[]) => setChon((cac.find((x) => !xong.has(x.key)) ?? cac[0]).key);
@@ -75,6 +93,8 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
     }
     baoXong(da ? [da.key] : []);
   };
+  /* N259 ② (PTA 17/12): Hoàn tác lần lưu ở thẻ PA → PA đó về chờ ghi (bỏ ✓, HV vào lại "còn n"). */
+  const boXongPa = (paId: number) => setXong((s) => new Set([...s].filter((k) => ds.find((y) => y.key === k)?.paId !== paId)));
   /* Chỉ báo danh sách "đã làm" (✓ cả dòng nhóm) khi MỌI việc trong nhóm đã lưu — lưu một PA / vài HV thì dòng nhóm vẫn còn (agent bấm thử PR-45). */
   const baoXong = (them: string[]) => { if (ds.every((y) => xong.has(y.key) || them.includes(y.key))) onDaLam(); };
   const tenViec = t(TEN_VIEC[loai] as 'Mô tả Case');
@@ -87,7 +107,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
         const dang = cac.some((x) => x.key === em?.key) && cheDo === 'mot';
         return (
           <div key={h.key} role="listitem" className={`cs-lo-hv ${dang ? 'dang' : ''}`}>
-            <button type="button" className="cs-lo-ten" aria-current={dang ? 'true' : undefined} onClick={() => boChuRoi(() => { moNhom(cac); setCheDo('mot'); }, t('Bỏ chữ, sang HV khác'))}>
+            <button type="button" className="cs-lo-ten" aria-current={dang ? 'true' : undefined} onClick={() => { moNhom(cac); setCheDo('mot'); }}>
               <span className="ten-hv min-w-0">{h.studentName}</span>
               {hvXong(h.studentId) && <span className="text-ok" aria-label={t('Đã lưu')}>✓</span>}
             </button>
@@ -99,7 +119,10 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
 
   const cacCase = em ? nhomHv(em.studentId) : [];
   const kEm = em ? khoaCaseLo(em) : '';
-  const emXong = !!em && nhomCua(em).every((x) => xong.has(x.key));
+  /* Thân Case đã mở trong lần mở panel này (giữ lại, ẩn) — xem dưới. */
+  const [daMo, setDaMo] = useState<readonly string[]>([]);
+  useEffect(() => { if (kEm && !daMo.includes(kEm)) setDaMo((m) => [...m, kEm]); }, [kEm]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const daMoDu = kEm && !daMo.includes(kEm) ? [...daMo, kEm] : daMo;
   /* Tab: tên kỹ năng; tên việc chỉ khi khác tiêu đề panel (vd "Mini Test" trong nhóm Kết quả PA) — tiêu đề đã ghi việc (chủ SP 16/12). */
   const tenNhomViec = (g: string) => g === 'no_plan' || g === 'xac_nhan_pa' ? 'Phương án' : g === 'ghi_ket_qua_pa' ? 'Kết quả PA' : g === 'mini_test' ? 'Mini Test' : g === 'nhan_case' ? 'Nhận Case' : 'Mô tả Case';
   const than = dong ? null : cheDo === 'lo' && loai === 'xac-nhan-pa' ? (
@@ -116,7 +139,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
             const viec = [...new Set(g.map((y) => tenNhomViec(y.group)))].filter((v) => v !== TEN_VIEC[loai]);
             return (
               <button key={x.key} type="button" role="tab" aria-selected={chonG} tabIndex={chonG ? 0 : -1} className="cs-lo-tab-o"
-                onClick={() => { if (!chonG) boChuRoi(() => moNhom(g), t('Bỏ chữ, sang kỹ năng khác')); }} onFocus={() => { if (!chonG && !coPanelDangSua()) moNhom(g); }}>
+                onClick={() => { if (!chonG) moNhom(g); }} onFocus={() => { if (!chonG) moNhom(g); }}>
                 <b>{tenKyNangViec(x) ?? x.conTen}</b>{/* chủ SP 08/12: tab ghi kỹ năng (Kết quả PA không có `kn`) — không lặp tên HV */}{viec.length > 0 && <span>{viec.map((v) => t(v as 'Mô tả Case')).join(' · ')}</span>}{g.every((y) => xong.has(y.key)) && <span className="text-ok" aria-hidden> ✓</span>}
               </button>
             );
@@ -134,11 +157,22 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
             }} />
         </div>
       ) : (
-      <KhungTrongCot.Provider value><TheoDoiDauViec.Provider value={{ theoDoi: null, nhatKy: td.nhatKy }}>
-        <NganCase key={kEm} caseId={em.caseId!} paId={em.paId ?? null} viec={emXong && viecCua(em.group) === 'ghi-ket-qua' ? 'da-ghi-ket-qua' : viecCua(em.group)} hocVien={em.studentName} lop={em.classCode}
-          onClose={onDong} onChanged={(paId) => daLuu(em, paId)} anPhuTrach
-          onDaXoa={(x) => { setDaXoa((m) => ({ ...m, [kEm]: x })); const ks = nhomCua(em).map((y) => y.key); setXong((s) => new Set([...s, ...ks])); }} />
-      </TheoDoiDauViec.Provider></KhungTrongCot.Provider>
+      <KhungTrongCot.Provider value><TheoDoiDauViec.Provider value={{ theoDoi: null, nhatKy: td.nhatKy }}><BaoHoanTacPa.Provider value={boXongPa}>
+        {/* PTA 17/12 (K3, K5): thân Case đã mở giữ lại (ẩn) trong lúc panel mở — đổi HV / kỹ năng rồi quay lại vẫn còn chữ đang gõ ở mọi ô, không hỏi.
+            Chỉ ✕ / Esc hỏi "Bỏ chữ?"; chữ nằm ở thân đang ẩn → `HienLaiPanel` mở lại đúng HV / kỹ năng đó rồi mới hỏi. */}
+        {daMoDu.filter((k) => k === kEm || !daXoa[k]).map((k) => {
+          const x = k === kEm ? em : (ds.find((y) => khoaCaseLo(y) === k && !xong.has(y.key)) ?? ds.find((y) => khoaCaseLo(y) === k));
+          if (!x) return null;
+          const xXong = nhomCua(x).every((y) => xong.has(y.key));
+          return (
+            <div key={k} hidden={k !== kEm}><HienLaiPanel.Provider value={k === kEm ? null : () => { setChon(x.key); setCheDo('mot'); }}>
+              <NganCase caseId={x.caseId!} paId={x.paId ?? null} viec={xXong && viecCua(x.group) === 'ghi-ket-qua' ? 'da-ghi-ket-qua' : viecCua(x.group)} hocVien={x.studentName} lop={x.classCode}
+                onClose={dongPanel} onChanged={(paId) => daLuu(x, paId)} anPhuTrach
+                onDaXoa={(d) => { setDaXoa((m) => ({ ...m, [k]: d })); const ks = nhomCua(x).map((y) => y.key); setXong((s2) => new Set([...s2, ...ks])); }} />
+            </HienLaiPanel.Provider></div>
+          );
+        })}
+      </BaoHoanTacPa.Provider></TheoDoiDauViec.Provider></KhungTrongCot.Provider>
       )}
     </>
   ) : null;
@@ -157,7 +191,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   };
   const phu = [it.classCode, it.luot ? it.luot.replace(/^mt:(\d+)$/i, 'MT$1') : null, it.sos ? `SOS ${it.sos}` : null].filter(Boolean) as string[];
   return (
-    <KhungPanel hd="ngan-case" tieuDe={`${tenViec} · ${t('{n} HV', { n: hvs.length })}`} onDong={() => boChuRoi(() => setDong(true), t('Bỏ chữ, đóng'))} chan={chan}
+    <KhungPanel hd="ngan-case" tieuDe={`${tenViec} · ${t('{n} HV', { n: hvs.length })}`} onDong={dongPanel} chan={chan}
       dau={{ dong2: phu }}>
       {/* Khối đầu chung của việc (như khối giao việc N113): người phụ trách dòng việc · hạn — mỗi HV giữ người / hạn riêng trong thân Case. */}
       <div className="kgv mt-4">

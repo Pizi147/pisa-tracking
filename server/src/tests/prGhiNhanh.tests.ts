@@ -22,7 +22,22 @@ export async function runPrGhiNhanhTests(t: YThucTestKit) {
     const cp = readFileSync(join(process.cwd(), 'web/src/modules/cases/CasePanel.tsx'), 'utf8');
     const lo = readFileSync(join(process.cwd(), 'web/src/modules/congViec/CaseLo.tsx'), 'utf8');
     assert(/if \(!dichMo \|\| !vw\.canEdit \|\| dichGhiXong\) return null;/.test(cp) && /data-pa-da-ghi/.test(cp), 'CasePanel chưa gập PA đã ghi');
-    assert(/emXong && viecCua\(em\.group\) === 'ghi-ket-qua' \? 'da-ghi-ket-qua'/.test(lo), 'CaseLo chưa báo PA vừa ghi');
+    assert(/xXong && viecCua\(x\.group\) === 'ghi-ket-qua' \? 'da-ghi-ket-qua'/.test(lo), 'CaseLo chưa báo PA vừa ghi');
+    /* PTA 17/12 (K8): mở từ Đã hoàn thành (`sua`) cũng khối gọn — không form Sửa điền sẵn. */
+    assert(/return !!dichMo\.daGhi \|\| !!dichMo\.sua \|\|/.test(cp) && !/suaKq: f\.id/.test(cp), 'mở việc đã xong còn ra form Sửa');
+  });
+
+  check('GN-9 · N259 ② (PTA 17/12): lưu kết quả PA mới → "✓ Đã lưu · Hoàn tác" (đường đảo máy chủ), khung nhóm bỏ ✓ PA vừa hoàn tác; Kết quả PA đếm theo dòng', () => {
+    const cn = readFileSync(join(process.cwd(), 'web/src/modules/cases/CapNhatTuan.tsx'), 'utf8');
+    const cp = readFileSync(join(process.cwd(), 'web/src/modules/cases/CasePanel.tsx'), 'utf8');
+    const lo = readFileSync(join(process.cwd(), 'web/src/modules/congViec/CaseLo.tsx'), 'utf8');
+    assert(/const fMoi = sua \|\| daHt \? null/.test(cn) && /hoanTac: fMoi \? async \(\) => \{ await api\.post\(`\/followups\/\$\{fMoi\.id\}\/hoan-tac`/.test(cn), 'lưu kết quả chưa có Hoàn tác');
+    assert(/if \(baoHtPa\) \{ reload\(\); baoHtPa\(iv\.id\); \}/.test(cp) && /<BaoHoanTacPa\.Provider value=\{boXongPa\}>/.test(lo), 'Hoàn tác không bỏ ✓ ở khung nhóm');
+    /* Mở lại nhóm: HV đã lưu vẫn ở danh sách (✓), N giữ nguyên. */
+    assert(/const nhoNhom = new Map/.test(lo) && /useState\(\(\) => dsMoLai\(it\)\)/.test(lo) && /nhoNhom\.set\(it\.key, \{ ds, xong \}\)/.test(lo), 'mở lại nhóm mất HV đã xong');
+    /* Số đếm = số dòng: hai kỳ (hạn) Kết quả PA cùng lớp × người là MỘT dòng → MỘT việc. */
+    const v = (due: string, sid: number) => ({ group: 'ghi_ket_qua_pa', due, studentId: sid });
+    assert(d.khoaDemCu(v('2026-12-01', 1) as any) === d.khoaDemCu(v('2026-12-15', 2) as any), 'Kết quả PA còn đếm tách theo hạn');
   });
 
   check('GN-8 · PR-45 (chủ SP 16/12): HV 2 PA cùng Case (cùng kỹ năng) → MỘT nút kỹ năng (L → R → W → S); N266 trái mỗi HV một dòng, không gộp ghi', () => {
@@ -37,10 +52,11 @@ export async function runPrGhiNhanhTests(t: YThucTestKit) {
     /* N266 (chủ SP 17/12): Kết quả PA không gộp ghi — không ô tick, không "ghi riêng", không dòng con kỹ năng, không form Ghi nhanh lô. */
     assert(!/type="checkbox"/.test(lo) && !/ghi riêng/.test(lo) && !/cs-lo-con/.test(lo) && !/function GhiNhanh/.test(lo) && !/ket-qua-lo/.test(lo), 'panel nhóm còn phần ghi gộp (N266)');
     assert(/hvXong\(h\.studentId\) && <span className="text-ok"/.test(lo), 'dòng HV chưa có ✓ khi xong');
-    /* K5 (agent bấm thử N266): thân Case dựng lại theo Case → đổi HV / kỹ năng / HV tiếp / đóng khi còn chữ phải qua hộp "Bỏ chữ?"; hết HV thì ẩn "HV tiếp ›". */
-    assert((lo.match(/boChuRoi\(/g) ?? []).length >= 4 && /onDong=\{\(\) => boChuRoi\(/.test(lo), 'đổi HV / đóng không hỏi bỏ chữ');
+    /* PTA 17/12 (K3 + K5): thân Case đã mở giữ lại (ẩn) — đổi HV / kỹ năng không hỏi, quay lại còn chữ; chỉ ✕ / Esc / Việc tiếp hỏi (mở lại đúng HV còn chữ). */
+    assert(/<div key=\{k\} hidden=\{k !== kEm\}><HienLaiPanel\.Provider/.test(lo) && /const dongPanel = \(\) => boChuRoi\(\(\) => setDong\(true\)/.test(lo)
+      && /onDong=\{dongPanel\}/.test(lo) && /onClose=\{dongPanel\}/.test(lo) && (lo.match(/boChuRoi\(/g) ?? []).length === 2, 'đổi HV còn hỏi bỏ chữ / đóng không hỏi');
+    assert(/if \(daBo\.current\) \{ tiep\(\); return; \}/.test(readFileSync(join(process.cwd(), 'web/src/ui/KhungPanel.tsx'), 'utf8')), 'Bỏ chữ rồi còn hỏi lần hai');
     assert(/hvs\.length > 1 && conLai > 0 && <button/.test(lo), '"HV tiếp ›" còn hiện khi đã còn 0');
-    assert(/<NganCase key=\{kEm\}/.test(lo), 'thân Case dựng lại khi đổi PA trong cùng Case');
     assert(/const baoXong = \(them: string\[\]\) => \{ if \(ds\.every\(/.test(lo) && !/\n\s*onDaLam\(\);\r?\n\s*\};/.test(lo), 'lưu một PA / vài HV không được báo cả nhóm đã làm (✓ dòng nhóm)');
   });
 }

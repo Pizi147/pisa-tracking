@@ -31,7 +31,7 @@ import type { CaseLuot } from '../yThuc/kieu.ts';
 import { nhatKyPa, quyCheMoTaCase, quyCheXacNhanS } from '@shared/domain/index.ts';
 import { LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { FormDoiPa, useDoiPa } from './DoiPa.tsx';
-import { BaoHoanTac, CanLam, NUT_MO, NutChu, type DaLuuPanel } from '../../ui/KhuonViec.tsx';
+import { BaoHoanTac, BaoHoanTacPa, CanLam, NUT_MO, NutChu, type DaLuuPanel } from '../../ui/KhuonViec.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { BuocPaXacNhan, KhongTheoDoiForm, XacNhanCasePanel, XacNhanPaPanel, ketQuaGanNhat, type PaQuyChe } from '../yThuc/CaseSosControls.tsx';
@@ -254,20 +254,17 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
 
   /* Thẻ mở · form trong thẻ · thẻ vừa đổi (viền nhấn + "✓ … · Hoàn tác" 10 giây) · dải đã xoá PA. Đích mở sẵn theo lối vào. */
   /* N259 ② (chủ SP 16/12): mở theo việc Kết quả PA mà PA đã ghi kỳ này (chưa tới kỳ sau / PA đã xong / nơi mở báo vừa ghi) → không bày form rỗng
-     để gõ rồi bị chặn: thẻ gập + khối gọn ✓ (ThePa `daGhi`), bấm thẻ vẫn xem đủ, "Sửa" mở form Sửa kết quả. */
+     để gõ rồi bị chặn: thẻ gập + khối gọn ✓ (ThePa `daGhi`), bấm thẻ vẫn xem đủ, "Sửa" mở form Sửa kết quả. PTA 17/12 (K8): mở từ Đã hoàn thành
+     (`sua`) cũng khối gọn — không bày form Sửa điền sẵn (thay XM-2 09/12); chưa có lần ghi → form ghi như cũ. */
   const dichGhiXong = (() => {
-    if (dichMo?.loai !== 'ghi-ket-qua' || dichMo.sua) return false;
+    if (dichMo?.loai !== 'ghi-ket-qua') return false;
     const iv = (data.interventions ?? []).find((x: any) => x.id === dichMo.paId);
     if (!iv || !(data.followups ?? []).some((f: any) => f.interventionId === iv.id && f.outcome)) return false;
-    return !!dichMo.daGhi || !(iv.status === 'started' || iv.status === 'planned') || (!!iv.actionDue && !iv.gvCuCuoi && !toiKyGhi(iv.actionDue, homNay));
+    return !!dichMo.daGhi || !!dichMo.sua || !(iv.status === 'started' || iv.status === 'planned') || (!!iv.actionDue && !iv.gvCuCuoi && !toiKyGhi(iv.actionDue, homNay));
   })();
   const dauForm = (): [number, FormThe] | null => {
     if (!dichMo || !vw.canEdit || dichGhiXong) return null;   // KC-2 (N88): người chỉ xem (CX · Head CN khác…) mở Case từ Công việc → thẻ đọc, không mở sẵn form ghi
-    if (dichMo.loai === 'ghi-ket-qua') {
-      /* XM-2 (PTA 09/12): mở từ Đã hoàn thành → form Sửa lần ghi cuối (điền sẵn, `/followups/:id/sua`); chưa có lần ghi → form ghi như cũ. */
-      const f = dichMo.sua ? (data.followups ?? []).find((x: any) => x.interventionId === dichMo.paId && x.outcome) : null;
-      return [dichMo.paId, f ? { suaKq: f.id } : 'ghi'];
-    }
+    if (dichMo.loai === 'ghi-ket-qua') return [dichMo.paId, 'ghi'];   // đã có lần ghi → khối gọn (`dichGhiXong`), không tới đây
     if (dichMo.loai === 'xac-nhan-pa') return [dichMo.paId, 'xac-nhan'];
     return null;
   };
@@ -307,6 +304,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const lamMoi = () => { reload(); onChanged?.(); };
+  const baoHtPa = useContext(BaoHoanTacPa);
   /* S5 (chỗ 5): lưu nháp KQ PA (`baoNhapPa`, máy chủ trả bản nháp) → đặt vào PA của Case đang mở, không tải lại `/cases`. */
   const dataRef = useRef(data); dataRef.current = data;
   useEffect(() => ngheNhapPa((paId, nhap) => {
@@ -444,7 +442,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
     <ThePa key={iv.id} iv={iv} data={data} homNay={homNay} ngan={ngan} toi={toi}
       mo={!!mo[iv.id]} setMo={(v) => setMo((m) => ({ ...m, [iv.id]: v }))}
       form={form[iv.id] ?? null} setForm={(f) => { setForm((x) => ({ ...x, [iv.id]: f ?? undefined })); if (f) setMo((m) => ({ ...m, [iv.id]: true })); }}
-      dich={dichPa === iv.id} daGhi={dichGhiXong && dichPa === iv.id} vua={vuaDoi?.paId === iv.id ? vuaDoi : null} onHoanTac={() => { setVuaDoi(null); lamMoi(); }}
+      dich={dichPa === iv.id} daGhi={dichGhiXong && dichPa === iv.id} vua={vuaDoi?.paId === iv.id ? vuaDoi : null} onHoanTac={() => { setVuaDoi(null); if (baoHtPa) { reload(); baoHtPa(iv.id); } else lamMoi(); }}
       onXongForm={xongForm(iv.id)} onDoi={(d) => nhan(d, true)} lamMoi={lamMoi} kyNangTiep={kyNangTiep}
       onCoOHt={(co) => setOHtGhi((x) => (!!x[iv.id] === co ? x : { ...x, [iv.id]: co }))}
       onDaXoa={(x) => { setDaXoaPa({ ...x, paId: iv.id, viTri: dsPa.indexOf(iv) }); lamMoi(); }} />
@@ -1198,7 +1196,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
         <button type="button" className="mui-pa" aria-expanded={mo} aria-label={mo ? t('Gập PA {ten}', { ten: tenLoai }) : t('Mở PA {ten}', { ten: tenLoai })}
           onClick={() => { setMo(!mo); if (mo) setForm(null); }}>{IC_PA}</button>
       </div>
-      {/* Chủ SP 13/11: lưu kết quả xong không Hoàn tác — "Sửa" mở ngay form Sửa kết quả (lần ghi gần nhất sửa được). */}
+      {/* N259 ② (16/12, thay lời 13/11): lưu kết quả xong "✓ Đã lưu · Hoàn tác" 10 giây, rồi "Sửa" mở form Sửa kết quả (lần ghi gần nhất). */}
       {vua && !mo && <div className="px-3.5 pb-2"><DaiVuaDoi x={vua} onHoanTac={onHoanTac} onSua={fSua ? () => { setMo(true); setForm({ suaKq: fSua.id }); } : undefined} /></div>}
       {daGhi && !mo && !vua && fGan && (
         <div className="px-3.5 pb-2.5 text-[13px]" data-pa-da-ghi>
