@@ -9,4 +9,5 @@ export const EN_DAU_VAO = {
   'Đầu vào W1': 'Entry W1',
   'Đầu vào W2': 'Entry W2',
   'Đầu vào OVR · L · R · W1 · W2 · S · Grammar': 'Entry OVR · L · R · W1 · W2 · S · Grammar',
+  'mới có điểm {ten}': 'only {ten} scored',
 };

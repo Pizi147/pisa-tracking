@@ -508,3 +508,5 @@ export const chuWDauVao = (o: OWDauVao): string => (o.kieu === 'w12' ? `W1 ${fmt
   : o.kieu === 'w' ? `W ${fmtBand(o.w)}` : o.kieu === 'grammar' ? `Grammar ${o.chu}` : '');
 /** N264 (chủ SP 16/12): lượt này là MT0 làm đầu vào của lộ trình (`baseline_attempt_id`) → bảng Mock Test vẽ nó thành dòng "Đầu vào · MT0", không thêm dòng Đầu vào riêng. */
 export const laMt0DauVao = (a: { id: number; attemptNo: number }, dauVaoId: number | null | undefined): boolean => a.attemptNo === 0 && a.id === dauVaoId;
+/** N264 (PR-43b, chủ SP 16/12): MỘT tên cho lượt MT0 ở mọi chỗ xem điểm (bảng Mock Test, bảng kỹ năng, hồ sơ lớp, hộp điểm). */
+export const tenMt0DauVao = (): string => `${t('Đầu vào')} · MT0`;

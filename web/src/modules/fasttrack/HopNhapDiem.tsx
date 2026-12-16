@@ -24,7 +24,7 @@ import { OKhongHoc } from '../../ui/ODiem.tsx';
 import { ChipDaHuy } from '../../ui/Nhan.tsx';
 import { useContext, useState, type ReactNode } from 'react';
 import { OHaiTang, OTrongPanel } from '../../ui/LuoiTrongPanel.tsx';
-import { gioVnHm, CHU_O_THIEU, chuDoiVang, demNguocSuaDau, laChamCheo, lyDoHuy, ngay, type NguoiChon } from '@shared/domain/index.ts';
+import { gioVnHm, CHU_O_THIEU, chuDoiVang, demNguocSuaDau, laChamCheo, lyDoHuy, ngay, tenMt0DauVao, type NguoiChon } from '@shared/domain/index.ts';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { DongThoiGianLuot } from './DongThoiGianLuot.tsx';
@@ -70,7 +70,7 @@ export function LichSuO({ attemptId, skill }: { attemptId: number; skill: string
 export const nguCanhChiTiet = (d: { id: number; student: { name: string }; classCode: string | null; kind: string; attemptNo: number; result?: any; loTrinh?: { nhan: string } | null }) => ({
   /* N120: `attemptId` — nút Dịch nhận xét + Lịch sử ô trong hộp. N198: đầu hộp ghi "LT1 · MT2" (lộ trình FT) — chỗ rộng, phân biệt MT cùng số của hai lộ trình. */
   attemptId: d.id, tenHv: d.student.name, lop: d.classCode,
-  luot: [d.loTrinh?.nhan, d.kind === 'mt0' ? 'MT0' : `MT${d.attemptNo}`].filter(Boolean).join(' · '),
+  luot: [d.loTrinh?.nhan, d.kind === 'mt0' ? tenMt0DauVao() : `MT${d.attemptNo}`].filter(Boolean).join(' · '),
   kyVong: d.result?.expectation ?? null, mt0: d.kind === 'mt0', khongCheo: !laChamCheo(d.kind, 'speaking'),
 });
 

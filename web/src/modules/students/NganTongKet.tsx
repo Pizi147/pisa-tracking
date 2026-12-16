@@ -5,7 +5,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { Nhan, type ToneNhan } from '../../ui/Nhan.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { NHAN_SAU_THI, chuGradeKyThi, chuWDauVao, oWDauVao, diemW12, duongHoSoHocVien, hienTargetKck, ngay, tenKyNang, tuanLich, type KetQuaKyThi } from '@shared/domain/index.ts';
+import { NHAN_SAU_THI, chuGradeKyThi, chuWDauVao, oWDauVao, diemW12, duongHoSoHocVien, hienTargetKck, ngay, tenKyNang, tenMt0DauVao, tuanLich, type KetQuaKyThi } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { toneHuong } from './CacLoTrinh.tsx';
 import { OTuanDay } from '../../ui/TuanDayGv.tsx';
@@ -120,7 +120,7 @@ function BangLuot({ luot, ft, dauVao, thiThat, dvMt0 = false }: { luot: Luot[]; 
   /* N264: MT0 làm đầu vào → dòng MT0 thành "Đầu vào · MT0" (Kỳ vọng / Kết quả trống), không vẽ dòng Đầu vào riêng; Thi thật vẫn so đầu vào. */
   const laDv = (l: Luot) => ft && dvMt0 && l.kind === 'mt0' && l.trangThai !== 'cancelled';
   const hienDauVao = ft && coDauVao && !luot.some(laDv);
-  const nhanCua = (l: Luot) => (laDv(l) ? `${t('Đầu vào')} · MT0` : dich(l.nhan));
+  const nhanCua = (l: Luot) => (laDv(l) ? tenMt0DauVao() : dich(l.nhan));
   const tt = ft ? thiThat : null;
   const coDiemThi = !!tt && [tt.l, tt.r, tt.w, tt.s, tt.ovr].some((v) => v !== null);
   const hangThi = !!tt && (coDiemThi || coDauVao);
