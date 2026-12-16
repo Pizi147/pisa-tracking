@@ -965,6 +965,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
    * Xác nhận PA, Ý thức, hồ sơ TVV, MT cũ, Bàn giao chỉ đọc tập cha theo lớp đó (trước đọc cả chi nhánh). Việc của lớp trả về y hệt; việc lớp khác có thể thiếu.
    */ chiLop?: number;
   /** GV-1: lượt gọi lồng (phần GV của Admin, vai khác của CX) — việc giao cho tôi đã đọc ở lượt ngoài, khỏi câu thứ hai. */ boGiao?: boolean;
+  /** PR-49 ②: tìm một dòng cho link (`/my-work/mo`) — CX không ẩn Chấm bài / Case & PA (ẩn là bộ lọc hiển thị của "Tất cả", không phải quyền). */ timLink?: boolean;
   /** N81: giữ việc quá hạn > 30 ngày (`quaHan30`) — chỉ Phân tích (sổ nghĩa vụ) vẫn đếm thiếu; mọi nơi khác bỏ. */ kemQuaHan30?: boolean;
   /** PR-15 K1-02: kèm `ownerVai` (vai người phụ trách) — cùng câu tên người, 0 câu thêm. Chỉ Tổng quan. */ kemVai?: boolean } = {}) {
   /*
@@ -1059,6 +1060,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   /** CV-M1: trường riêng của dòng Case — kỹ năng (N109 ①), mức SOS S1–S3 (N106), Case GV / Head tạo tay → "Case tự tạo" (N110, L55 — mô tả dài ở `reason`, rê chuột / panel). 0 câu (cột đã đọc). */
   const truongCase = (c: { topic?: string | null; sos_level?: number | null; origin_kind?: string | null; summary?: string | null; eff_class_id?: number | null }) => ({
     kyNang: kyHieuKyNang(ctCua(c.eff_class_id), c.topic ?? ''),
+    /* PR-49 ⑤ (N263: W tách W1 · W2): ô kỹ năng gộp W1 / W2 thành "W" → HV có hai Case Writing ra hai tab "Writing" ở khung lô; môn riêng như Mô tả Case (`kn`) → "Writing Task 1 / 2". */
+    ...(c.topic === 'writing1' || c.topic === 'writing2' ? { kn: c.topic } : {}),
     ...(c.sos_level ? { sos: c.sos_level } : {}),
     ...((c.origin_kind === 'teacher_report' || c.origin_kind === 'manager_task') ? { ten: 'Case tự tạo' } : {}),
   });
@@ -1691,6 +1694,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       classId: c.eff_class_id ?? null, classCode: c.class_code ?? null,
       attemptId: c.attempt_id ?? null, attemptNo: c.attempt_no ?? null,
       caseId: c.id as number, level: levelOf(c), kyNang: kyHieuKyNang(ctCua(c.eff_class_id), c.topic ?? ''),
+      ...(c.topic === 'writing1' || c.topic === 'writing2' ? { kn: c.topic } : {}),   // PR-49 ⑤: như `truongCase`
       contextLabel: nhanDot(c.attempt_kind, c.attempt_no),
       count: null,
       reason: [chu.ly, mine ? null : 'người phụ trách chưa làm'].filter(Boolean).join(' — '),
@@ -2372,7 +2376,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     }
     /* Rà soát 03/12 Q3 (PTA, "thông tin vừa đủ, đúng vai"): CX không làm Chấm bài / Case & PA / Mini Test — ẩn hai nhóm đó ở "Tất cả" của CX (trừ việc của
        chính tài khoản ở vai khác). CX vẫn xem qua hồ sơ HV / lớp theo quyền; quyền máy chủ không đổi. */
-    for (let i = items.length - 1; i >= 0; i -= 1) {
+    if (!f.timLink) for (let i = items.length - 1; i >= 0; i -= 1) {
       if (!items[i].mine && (['cham-diem', 'case-hoc-thuat'] as string[]).includes(nhomCuaViec(items[i]))) items.splice(i, 1);
     }
   }

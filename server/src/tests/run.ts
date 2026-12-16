@@ -10131,8 +10131,6 @@ await runPrSuaTutorP1Tests({ check, assert, conn, TODAY, P, addDays, classId } a
 // ==================================================================== S4-LUAT (chủ SP 20/11, N56 ② ③ ⑤ + đề xuất 9)
 const { runPrS4LuatTests } = bocTep('prS4Luat', await import('./prS4Luat.tests.ts'));
 await runPrS4LuatTests({ check, assert, conn, TODAY, P, classId } as any);
-const { runPrLuoiKqTests } = bocTep('prLuoiKq', await import('./prLuoiKq.tests.ts'));
-await runPrLuoiKqTests({ check, assert, assertThrows, conn, TODAY, P, classId } as any);
 // ==================================================================== OV6-DOC-CHON (14/11: ô chọn / ô tìm đọc ít — LIMIT, /classes gọn)
 const { runPrOv6DocChonTests } = bocTep('prOv6DocChon', await import('./prOv6DocChon.tests.ts'));
 await runPrOv6DocChonTests({ check, assert, conn, P } as any);
@@ -10243,6 +10241,8 @@ const { runPrGhiNhanhTests } = bocTep('prGhiNhanh', await import('./prGhiNhanh.t
 await runPrGhiNhanhTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
 const { runPrRa36bTests } = bocTep('prRa36b', await import('./prRa36b.tests.ts'));
 await runPrRa36bTests({ check, assert } as any);
+const { runPrRa49Tests } = bocTep('prRa49', await import('./prRa49.tests.ts'));
+await runPrRa49Tests({ check, assert, conn, TODAY, P, addDays, classId } as any);
 const { runPrFormPaGonTests } = bocTep('prFormPaGon', await import('./prFormPaGon.tests.ts'));
 await runPrFormPaGonTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
 // ==================================================================== TUTOR-LO (góp ý GV 03/12 B): Kết quả PA Tutor theo lô, một lời gọi

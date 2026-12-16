@@ -340,7 +340,7 @@ function OKetQua({ a, tvv, du, onDu, onGhi, anHan = false }: { a: CoordAction; t
   const v = a.tvv;
   const chu = (s: string | null) => s ? (
     <>
-      <p className={`m-0 text-sm leading-normal text-[color:var(--text)] ${du ? '' : 'line-clamp-2'}`}><ChuNhe chu={s} /></p>
+      <div className={`m-0 text-sm leading-normal text-[color:var(--text)] ${du ? '' : 'line-clamp-2'}`}><ChuNhe chu={s} /></div>
       {s.length > 90 && <button type="button" className="link mt-1 appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold" aria-expanded={du} onClick={onDu}>{du ? t('Thu gọn') : t('Xem đủ')}</button>}
     </>
   ) : null;

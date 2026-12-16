@@ -9,7 +9,6 @@ export async function runPrSuaTutorP1Tests(t: any) {
   const { check, assert, conn, P, TODAY, addDays } = t;
   const d: any = await import('../../../shared/domain/index.ts');
   const cases: any = await import('../cases/cases.ts');
-  const luoi: any = await import('../cases/luoiKetQua.ts');
   const tr: any = await import('../tutors/trang.ts');
   const chonSvc: any = await import('../tutors/chon.ts');
   const { loadPrincipal } = await import('../permissions.ts');
@@ -86,16 +85,6 @@ export async function runPrSuaTutorP1Tests(t: any) {
     assert(!loiCua(() => ghiKq(ivId, { ky: 1, nhapCoSo: coSo, buoi: hai.map((b) => ({ ...b, soBuoi: 1 })) })), 'form đầy đủ chốt được');
   }));
 
-  check('S1 T2 · lưới nhận cờ `lanCuoi` (cùng `laLanGhiCuoi` máy chủ dùng khi ghi): PA quy chế qua mốc → true; PA thường → false', () => thu(() => {
-    const { ivId: cuoi } = pa();
-    const { ivId: thuong } = pa();
-    run(`UPDATE case_interventions SET preset = 1, confirmed_at = ?, moc_quy_che = 'until_next_mt', followup_due = ? WHERE id = ?`, `${TODAY}T01:00:00.000Z`, addDays(TODAY, -1), cuoi);
-    xoaNho();
-    const ds = luoi.luoiKetQua(GV, [cuoi, thuong]).ds as any[];
-    const x = (id: number) => ds.find((r) => r.id === id);
-    assert(x(cuoi).lanCuoi === true && x(thuong).lanCuoi === false, JSON.stringify(ds.map((r) => [r.id, r.lanCuoi])));
-  }));
-
   check('S1 T3 · dòng danh bạ của GV đọc tên / kỹ năng / nơi dạy từ TÀI KHOẢN: bảng + panel trang Tutor, file xuất, buổi mới, điền sẵn kỳ sau; số câu không tăng', () => thu(() => {
     const { ivId } = pa();
     ghiKq(ivId, { buoi: [{ gvId: GV2, tutor: 'x', nhanXet: 'Chữa Section 3 điền bảng, đúng 9/13', soBuoi: 2 }] });
@@ -115,9 +104,6 @@ export async function runPrSuaTutorP1Tests(t: any) {
     xoaNho();
     const x = tr.xuatSoBuoi(HT, TODAY.slice(0, 7), TODAY.slice(0, 7));
     assert(x.sheets[0].aoa.some((r: any[]) => r[0] === 'Tên GV Đã Đổi'), `xuất: ${JSON.stringify(x.sheets[0].aoa.map((r: any[]) => r[0]))}`);
-    xoaNho();
-    const l = luoi.luoiKetQua(GV, [ivId]).ds[0];
-    assert(l.tutorTruoc?.ten === 'Tên GV Đã Đổi', `lưới điền sẵn: ${JSON.stringify(l.tutorTruoc)}`);
     xoaNho();
     const c = chonSvc.chonTutor(GV, { paId: ivId });
     assert(c.dienSan?.ten === 'Tên GV Đã Đổi', `ô chọn điền sẵn: ${JSON.stringify(c.dienSan)}`);
@@ -186,19 +172,14 @@ export async function runPrSuaTutorP1Tests(t: any) {
     assert(e4?.status === 400, `đổi kết quả + chữ ngắn mới: ${e4?.status}`);
   }));
 
-  check('S1 P2-15 · điền sẵn tutor kỳ trước dùng cùng `laNguoiHopLe`: GV kỳ trước mất vai GV → lưới + ô chọn không điền sẵn', () => thu(() => {
+  check('S1 P2-15 · điền sẵn tutor kỳ trước dùng cùng `laNguoiHopLe`: GV kỳ trước mất vai GV → ô chọn không điền sẵn', () => thu(() => {
     const { ivId } = pa();
     ghiKq(ivId, { buoi: [{ gvId: GV2, tutor: 'x', nhanXet: 'Chữa Section 3 điền bảng, đúng 9/13', soBuoi: 2 }] });
     xoaNho();
-    assert(luoi.luoiKetQua(GV, [ivId]).ds[0].tutorTruoc?.gvId === GV2, 'còn vai: điền sẵn');
+    assert(chonSvc.chonTutor(GV, { paId: ivId }).dienSan !== null, 'còn vai: điền sẵn');
     run(`UPDATE user_roles SET status = 'inactive' WHERE user_id = ? AND role_id IN (SELECT id FROM roles WHERE key = 'teacher')`, GV2);
     xoaNho();
-    assert(luoi.luoiKetQua(GV, [ivId]).ds[0].tutorTruoc === null, 'mất vai GV: lưới không điền sẵn');
-    xoaNho();
     assert(chonSvc.chonTutor(GV, { paId: ivId }).dienSan === null, 'mất vai GV: ô chọn không điền sẵn');
-    xoaNho();
-    const s0 = soCauSql(); trongBoNho(() => luoi.luoiKetQua(GV, [ivId])); const cau = soCauSql() - s0;
-    assert(cau <= TRAN_GHI_LO.luoiKetQua, `${cau} câu > ${TRAN_GHI_LO.luoiKetQua}`);
   }));
 
   check('S1 P2-16/17 · nhật ký PA ghi "dạy a / b buổi"; PA Tutor quy chế SOS không có ô "Tổng số buổi" (giaTriCuaPa.quyCheSos)', () => {

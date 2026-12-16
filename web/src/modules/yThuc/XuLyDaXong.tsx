@@ -77,7 +77,7 @@ export function XuLyDaXong({ studentId, lan, vpIds, lop, dau: dauTai, onClose, o
   const moTa = m?.note ? (
     <section aria-label={t('Mô tả')} className="grid gap-1">
       <span className="text-[13px] font-semibold text-slate-300">{t('Mô tả')}</span>
-      <p className="m-0 whitespace-pre-wrap break-words text-sm text-slate-200"><ChuNhe chu={m.note} /></p>
+      <div className="m-0 whitespace-pre-wrap break-words text-sm text-slate-200"><ChuNhe chu={m.note} /></div>
     </section>
   ) : null;
   return (

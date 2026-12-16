@@ -750,7 +750,6 @@ export async function runPrDonATests(t: YThucTestKit) {
     '/tuyen/': 'TheYeuCau (TUYEN-3) — khối Tuyến của thẻ Ý thức, chỉ khi mở dòng Chờ duyệt',
     '/y-thuc/bao-ph-lo': 'PanelBaoPhNhieu (TUYEN-2) — chỉ khi mở dòng Trao đổi với PH "n HV"',
     '/lich-su': 'LichSuYeuCau (panel Chờ duyệt Tổng quan = HopChoDuyet của tab Công việc) — chỉ khi mở một dòng yêu cầu rồi mở Lịch sử',
-    '/interventions/luoi-ket-qua': 'PanelViec (GD-20c) — lưới Ghi kết quả PA, chỉ khi bấm dòng gộp',
     '/ke-hoach-test/ghi-chu/lich-su': 'HopKyNang (OV-15c) — chỉ khi bấm Lịch sử của ghi chú lịch thi',
     '/tutors/chon': 'ChonNguoi (TU-a) — ô chọn tutor, chỉ khi mở danh sách',
     '/attempts/': 'PanelViec (OV-13b) — chỉ khi bấm việc',

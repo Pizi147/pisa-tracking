@@ -16,7 +16,6 @@ export async function runPrSuaQuyenTests(t: any) {
   const { TRAN_GHI_LO } = await import('./tocDoDuong.ts');
   const dm: any = await import('../../../shared/domain/index.ts');
   const accounts: any = await import('../platform/accounts.ts');
-  const luoi: any = await import('../cases/luoiKetQua.ts');
   const tutor: any = await import('../tutors/trang.ts');
   const xuLy: any = await import('../yThuc/xuLy.ts');
   const lo: any = await import('../yThuc/lo.ts');
@@ -58,15 +57,6 @@ export async function runPrSuaQuyenTests(t: any) {
   const emFt = (dieuKien = '1 = 1') => one(`SELECT s.id, c.id AS cy FROM enrollments e JOIN students s ON s.id = e.student_id AND s.status = 'active'
       JOIN learning_cycles c ON c.student_id = s.id AND c.status = 'active' AND c.route IS NOT NULL
      WHERE e.class_id = ? AND e.status = 'active' AND ${dieuKien} ORDER BY s.id LIMIT 1`, MB_FT);
-
-  check('SQ-1 · lưới Kết quả PA (N57 / N63 ⑤): BPXL MB đọc 0 PA; Head MB đọc được cùng PA', () => thu(() => {
-    const pa = one(`SELECT iv.id FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id JOIN enrollments e ON e.student_id = sc.student_id AND e.status = 'active'
-       WHERE e.class_id = ? AND iv.status IN ('planned', 'started') ORDER BY iv.id LIMIT 1`, MB_FT)?.id;
-    assert(pa, 'seed thiếu PA đang chạy ở MB FT 101');
-    assert(luoi.luoiKetQua(P.mbManager, [pa]).ds.length === 1, 'Head MB phải đọc được PA');
-    const bp = loadPrincipal(taoBpxl());
-    assert(luoi.luoiKetQua(bp, [pa]).ds.length === 0, 'BPXL đọc được PA qua lưới Kết quả PA');
-  }));
 
   check('SQ-1b · PTA rà #2176 (N57 / N63 ⑤): BPXL không đọc Case / PA ở bảng kỹ năng, "+ Case", hồ sơ HV, Hành trình, lượt lớp thường, bảng vấn đề lớp, chỉ số PA, Phối hợp SOS (Head đối chứng)', () => thu(() => {
     const c = one(`SELECT sc.id, sc.student_id AS sid, sc.title, sc.summary, e.class_id AS lop FROM sos_cases sc JOIN enrollments e ON e.student_id = sc.student_id AND e.status = 'active'

@@ -10,7 +10,6 @@ export async function runPrTu22Tests(t: any) {
   const cases: any = await import('../cases/cases.ts');
   const tq: any = await import('../worklist/tongQuan.ts');
   const mw: any = await import('../worklist/mywork.ts');
-  const luoi: any = await import('../cases/luoiKetQua.ts');
   const { xoaNho, soCauSql, trongBoNho } = await import('../platform/nguCanhRequest.ts');
   const { createApp } = await import('../app.ts');
   const { createSession } = await import('../auth.ts');
@@ -138,30 +137,4 @@ export async function runPrTu22Tests(t: any) {
     });
   } finally { httpApp.close(); }
 
-  check('TU2-2 (5) · lưới Kết quả PA: nhận PA chưa tới kỳ; b điền sẵn (lần trước → so_buoi quy chế cũ); tutor kỳ trước; nháp có a / b + dòng Tutor; số câu cố định', () => thu(() => {
-    const quyChe = pa({ soBuoi: 2, sau: 12 }).ivId, tong = pa({ soBuoi: 10, sau: 12 }).ivId, tuHoc = pa({ kind: 'self_study', sau: 12 }).ivId, ghi = pa({ sau: 12 }).ivId;
-    conn.prepare("UPDATE case_interventions SET moc_quy_che = 'until_next_mt' WHERE id = ?").run(quyChe);
-    const lan = get("SELECT id FROM tutors WHERE ten = 'Nguyễn Thu Lan'").id as number;
-    cases.updateResult(GV, ghi, { decision: 'keep', outcome: 'partial', note: 'Hai buổi tutor, đúng thêm 3 câu', observedOn: TODAY, soBuoi: 2, buoiDuKien: 3,
-      buoi: [{ tutorId: lan, tutor: 'Nguyễn Thu Lan', nhanXet: 'Chữa Section 3 điền bảng, đúng 9/13', soBuoi: 2 }] });
-    cases.luuNhapKetQua(GV, quyChe, { note: '', outcome: '', soBuoi: 1, buoiDuKien: 2, buoi: [{ tutor: 'Cô Hà', nhanXet: 'Nghe Part 1', soBuoi: 1 }] });
-    xoaNho();
-    const s0 = soCauSql();
-    const ds = trongBoNho(() => luoi.luoiKetQua(GV, [quyChe, tong, tuHoc, ghi]).ds) as any[];   // như một request (cùng cách đo prLuoiKq)
-    const cau = soCauSql() - s0;
-    const x = (id: number) => ds.find((r) => r.id === id);
-    assert(ds.length === 4, `PA chưa tới kỳ vẫn có dòng: ${ds.length}`);
-    assert(x(quyChe).buoiKy === 2 && x(quyChe).tutorTruoc === null, `quy chế: ${JSON.stringify(x(quyChe))}`);
-    assert(x(tong).buoiKy === null && x(tong).tutorTruoc === null, 'PA có Tổng số buổi: không điền b từ tổng');
-    assert(x(tuHoc).buoiKy === null && x(tuHoc).tutorTruoc === null, 'PA không đếm buổi: null');
-    assert(x(ghi).buoiKy === 3 && JSON.stringify(x(ghi).tutorTruoc) === JSON.stringify({ tutorId: lan, gvId: null, ten: 'Nguyễn Thu Lan' }), `kỳ sau: ${JSON.stringify(x(ghi))}`);
-    const n = x(quyChe).nhap;
-    assert(n && n.soBuoi === 1 && n.buoiDuKien === 2 && n.buoi.length === 1 && n.buoi[0].tutor === 'Cô Hà', `nháp: ${JSON.stringify(n)}`);
-    assert(x(tong).nhap === null, 'không nháp: null');
-    assert(cau <= TRAN_GHI_LO.luoiKetQua, `${cau} câu > ${TRAN_GHI_LO.luoiKetQua}`);
-    /* Tutor kỳ trước đã ngừng (kết luận "ngung") → không điền sẵn, như `/tutors/chon`. */
-    conn.prepare(`INSERT INTO tutor_nhan_xet (tutor_id, ket_luan, noi_dung, luc, nguoi_id) VALUES (?, 'ngung', 'Ngừng hợp tác', ?, ?)`).run(lan, new Date().toISOString(), GV.userId);
-    xoaNho();
-    assert(luoi.luoiKetQua(GV, [ghi]).ds[0].tutorTruoc === null, 'tutor ngừng: không điền sẵn');
-  }));
 }

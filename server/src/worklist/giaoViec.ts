@@ -1578,10 +1578,13 @@ export function giaoViecOwnerAccess(loai: string, id: number) {
 }
 
 /** N251 ① (`GET /my-work/mo`): mở việc theo khoá — CÙNG cổng đọc `requireDoc` của panel, chỉ phần đủ dựng dòng (không dựng khối: panel tự đọc). */
-export function docViecMo(p: Principal, loai: LoaiGiao, id: number): { studentId: number | null; tenEm: string; row: any } {
+export function docViecMo(p: Principal, loai: LoaiGiao, id: number): { studentId: number | null; tenEm: string; row: any; xong: { ngay: string; nguoi: string | null } | null } {
   const v = docViec(loai, id);
   requireDoc(p, v);
-  return { studentId: v.studentId, tenEm: v.tenEm, row: v.row };
+  /* PR-49 ⑥ (K8): việc đã xong mở từ lối khác (người khác, Tuyến, chuông) — ngày + người lúc xong từ sổ (`viec_xong_nguoi`) để panel có dòng "Hoàn thành …". Một câu, chỉ việc đã xong. */
+  const k = laXong(v) ? KHOA_XONG[v.loai]?.(v) : undefined;
+  const lx = k ? db().prepare('SELECT x.xong, u.full_name AS ten FROM viec_xong_nguoi x LEFT JOIN users u ON u.id = x.nguoi WHERE x.khoa = ?').get(k) as { xong: string; ten: string | null } | undefined : undefined;
+  return { studentId: v.studentId, tenEm: v.tenEm, row: v.row, xong: lx ? { ngay: lx.xong, nguoi: lx.ten } : null };
 }
 
 export function xemGiaoViec(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoViec {

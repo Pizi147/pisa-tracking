@@ -202,7 +202,7 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone, goiGop 
                   <Truong nhan={t('Ngày thực hiện')} as="div">{ngayNgan(d.performedOn)}</Truong>
                   <Truong nhan={t('Người thực hiện')} as="div">{d.nguoi ?? '—'}</Truong>
                 </div>
-                <Truong nhan={t('Mô tả')} as="div"><p className="m-0 whitespace-pre-wrap break-words text-sm text-slate-200">{d.note ? <ChuNhe chu={d.note} /> : '—'}</p></Truong>
+                <Truong nhan={t('Mô tả')} as="div"><div className="m-0 whitespace-pre-wrap break-words text-sm text-slate-200">{d.note ? <ChuNhe chu={d.note} /> : '—'}</div></Truong>
                 {!tt && !sua && !hoiXoa && loiMay && <p className="m-0 text-xs text-late" role="alert">{loiMay}</p>}
               </Khoi>
             ) : (
@@ -212,7 +212,7 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone, goiGop 
                   <Truong nhan={t('Mô tả')} batBuoc loi={daBam && tt.moTa.trim().length < CHU_TOI_THIEU ? t('Cần ít nhất {n} ký tự', { n: CHU_TOI_THIEU }) : null} dem={{ co: tt.moTa.trim().length, can: CHU_TOI_THIEU }}>
                     <textarea className="field w-full" rows={3} value={tt.moTa} onChange={(e) => setTt({ ...tt, moTa: e.target.value })} />
                   </Truong>
-                ) : <p className="m-0 whitespace-pre-wrap break-words text-sm text-slate-200">{d.note ? <ChuNhe chu={d.note} /> : '—'}</p>}
+                ) : <div className="m-0 whitespace-pre-wrap break-words text-sm text-slate-200">{d.note ? <ChuNhe chu={d.note} /> : '—'}</div>}
                 {tt && loiMay && <p className="m-0 text-xs text-late" role="alert">{loiMay}</p>}
                 {the && (
                   <p className="m-0 text-xs text-slate-400">

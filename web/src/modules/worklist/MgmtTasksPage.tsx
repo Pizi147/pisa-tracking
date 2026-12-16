@@ -308,7 +308,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
           <MoViecBuoc.Provider value={(v, em) => (v.loai === 'mgmt' ? () => moViec(v.id, { ten: v.ten ?? null, pt: v.nguoi ?? null, han: v.han ?? null }) : moBuocNgoai?.(v, em) ?? null)}>
             {/* N212 (chủ SP 12/12): việc con → Tuyến của VIỆC CHÍNH (bước này nhấn); việc chính → tuyến của chính nó — cùng một khối. */}
             <TuyenViecChinh cha={data.cha?.tuyen ?? (chaViec?.tuyen ? { id: chaViec.id, ten: chaViec.ten, tuyen: chaViec.tuyen, loai: chaViec.loai === 'sos_cha' ? 'phoi_hop' : chaViec.loai, giaoBoi: null, giaoLuc: null, lam: null, han: null, xong: false, con: chaViec.con } : null) ?? { id: data.id, ten: data.title, tuyen: data.tuyen ?? null, giaoBoi: data.createdByName ?? null,
-              giaoLuc: data.createdAt ? String(data.createdAt).slice(0, 10) : null, lam: data.assigneeName ?? null, han: data.due ?? null, xong: dong(data.progress),
+              giaoLuc: data.createdAt ?? null,   /* PR-49 ⑧: ISO nguyên — khối Tuyến đổi ngày theo giờ VN (`ngayNgan`) */ lam: data.assigneeName ?? null, han: data.due ?? null, xong: dong(data.progress),
               con: data.subtasks.map((x: any) => ({ id: x.id, ten: x.title, nguoi: x.assigneeName ?? null, han: x.due ?? null, tienDo: x.progress })) }}
               dang={data.cha || chaViec?.tuyen ? (b) => b.viec?.loai === 'mgmt' && b.viec.id === data.id : undefined}
               /* PR-47 ①: panel việc con — việc cháu thụt dưới bước của việc này. */
