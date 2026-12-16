@@ -28,9 +28,10 @@ export type ViPhamV4 = {
 
 /**
  * Sau mọi thay đổi vi phạm / lần xử lý: làm mới các danh sách đọc dữ liệu Ý thức (`pham`: xem `lamMoiYThucTheo`). S5 [NGHI] 2: + `/my-work` — ghi vi phạm
- * đổi dòng việc "Xử lý Ý thức" của lớp (số em, quá hạn); trước đây Công việc giữ dòng cũ tới 5 phút.
+ * đổi dòng việc "Xử lý Ý thức" của lớp (số em, quá hạn); trước đây Công việc giữ dòng cũ tới 5 phút. PR-48 ④: + `/giao-viec` — khối Phụ trách · Hạn của panel
+ * việc đang mở (thu hồi / hoàn tác đổi hạn, người giữ); chỉ khối đang gắn tải lại.
  */
-export const lamMoiYThuc = (pham: PhamViYThuc = null) => lamMoiYThucTheo(['/violations', '/measures', '/classes', '/students', '/y-thuc', '/my-work'], pham);
+export const lamMoiYThuc = (pham: PhamViYThuc = null) => lamMoiYThucTheo(['/violations', '/measures', '/classes', '/students', '/y-thuc', '/my-work', '/giao-viec'], pham);
 
 /**
  * S5 (chỗ 2): đường của MỘT lớp có thể đọc Ý thức — mọi `GET /classes/:id/…` TRỪ phần điểm / người dạy (`diem-theo-luot`, `cham`, `chu-da-ghi`,

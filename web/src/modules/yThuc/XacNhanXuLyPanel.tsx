@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ApiError } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
@@ -24,7 +24,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 import { KhoiTuyen } from './KhoiTuyen.tsx';
 import type { BuocTuyen, Tuyen } from './kieu.ts';
 import { TepTuViPham } from './TepTuViPham.tsx';
-import { KhoiGiaoViec, dongLichSuGiao, useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
+import { BaoDoiViec, KhoiGiaoViec, dongLichSuGiao, useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
 import { MucViecCon, TuyenViec } from '../congViec/MucViecCon.tsx';
 import { XuLyDaXong } from './XuLyDaXong.tsx';
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
@@ -95,6 +95,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   onTiep?: (() => void) | null;
 }) {
   const toast = useToast();
+  const baoDoi = useContext(BaoDoiViec);
   const { homNay } = useNgayNghiepVu();
   const { data: d, error: loiTai, reload } = useApi<YThucHocVien>(studentId ? duongYThucHv(studentId) : null, [studentId]);   // ㉖b: cùng URL hồ sơ
   /* TUYEN-1 (N72 ⑥, 4.6): khối Phụ trách · Hạn · Theo dõi của việc Xử lý vi phạm (id = em) — một GET song song; tuyến đi cùng `/students/:id/y-thuc`. */
@@ -293,6 +294,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
     try {
       await api.post(`/y-thuc/xu-ly/${id}/hoan-tac`);
       traNhap?.(); setVua(null); lamMoi(); onDone?.();
+      baoDoi?.({ loai: 'xu_ly', id: studentId, han: null, taiLai: true });   // PR-48 ④: sau `onDone` (nó giữ dòng "✓") — việc mở lại, danh sách tải lại một lần
       toast.push('ok', t('Đã hoàn tác — vi phạm về như trước.'));
     } catch (e: any) { toast.push('error', e.message); }
   };

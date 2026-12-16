@@ -130,7 +130,8 @@ export const BaoDaGiao = createContext<(() => void) | null>(null);
  * áp ngay Khẩn / hạn vào dòng đang hiện (nhãn "Khẩn", lên đầu mục), không giấu dòng. `moLai` = vừa bấm lại Hoàn thành → dòng hiện lại.
  */
 /** `khan` bỏ trống = không đổi cờ Khẩn của dòng (nơi báo không biết cờ, vd Bàn giao Mở lại). */
-export type DoiViec = { loai: string; id: number; khan?: boolean; han: string | null; moLai?: boolean };
+/** `taiLai` (PR-48): Hoàn tác đổi trạng thái việc ngoài khối (hoàn tác thu hồi / lần lưu xử lý) — danh sách tải lại MỘT lần (ngoại lệ T8), bỏ giữ chỗ "✓". */
+export type DoiViec = { loai: string; id: number; khan?: boolean; han: string | null; moLai?: boolean; taiLai?: boolean };
 export const BaoDoiViec = createContext<((v: DoiViec) => void) | null>(null);
 
 /** Đọc khối + bản máy chủ vừa trả sau thao tác (`dat`) — không GET lại. */

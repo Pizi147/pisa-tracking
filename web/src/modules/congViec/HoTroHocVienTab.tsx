@@ -627,9 +627,12 @@ export function HoTroHocVienTab() {
     const k = `${v.loai}:${v.id}`;
     const khop = phang(dsGoc).filter((y) => giaoCuaDong(y)?.join(':') === k).map((y) => y.key);
     setDoiTam((m) => new Map(m).set(khop.length || !chon ? k : `dong:${chon.key}`, { ...v, ban: data }));
-    if (!v.moLai) return;
+    if (!v.moLai && !v.taiLai) return;
+    /* PR-48 ④: việc mở lại mà bản danh sách đang hiện không có dòng của nó (mở từ ngoài danh sách / máy chủ đã bỏ — vd Thu hồi lần xử lý sau khi tải lại),
+       hoặc Hoàn tác đổi trạng thái (`taiLai`) → tải danh sách MỘT lần (ngoại lệ T8) để dòng + số lô đúng ngay. */
+    if (v.taiLai || !phang(data?.dong ?? []).some((y) => y.key === chon?.key || giaoCuaDong(y)?.join(':') === k)) reload();
     /* Chủ SP 09/12 trưa: bỏ hoàn thành việc mở từ "Đã hoàn thành" — đầu panel thôi ghi "Hoàn thành {ngày}". */
-    const n = chon && ngoai.current.get(chon.key); if (n?.xong) ngoai.current.set(n.key, { ...n, xong: '' });
+    const n = v.moLai && chon && ngoai.current.get(chon.key); if (n && n.xong) ngoai.current.set(n.key, { ...n, xong: '' });
     /* N252: + dòng đang mở — panel nhóm báo id việc của HV đầu (khớp dòng con), dòng nhóm đang giữ "✓ đã xong" cũng phải hiện lại. */
     for (const r of new Set([...khop, ...(chon ? [chon.key] : [])])) {
       boAnCho(r);

@@ -25,7 +25,7 @@ import { GhiDao, HOAN_TAC_PHUT, daoLai, luuGhiDao, timGhiDao } from '../platform
 import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung, khoangTuSuKien } from '../students/tamDung.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { nhoThamChieu } from '../platform/mocHeThong.ts';
-import { canManageDiscipline, gvcnCuaEm, quanYThucNho, xemLienHePh, xemYThucHv } from '../yThuc/access.ts';
+import { canManageDiscipline, gvcnCuaEm, nguoiGiuDot, quanYThucNho, xemLienHePh, xemYThucHv } from '../yThuc/access.ts';
 import { chaCuaLuot, chaSua, type ChaSos } from '../yThuc/sosCha.ts';
 import { CHI_NHANH_EM, CHO_GV_SUA, HOP_MEETING_SQL, MOI_SQL, chuHop, coTheGhi, coTheSuaHan as coTheSuaHanBaoPh, moTaViPham, suaHanBaoPh, viPhamXuLy, xuLyCon, type ViPhamXuLy } from '../yThuc/baoPhTvv.ts';
 import { traLaiNhieuViPham, type TraLaiMo } from '../yThuc/traLai.ts';
@@ -315,9 +315,12 @@ function docViecMay(loai: LoaiGiao, id: number): Viec {
     const em = trangThaiYThuc([r.student_id], homNay).get(r.student_id);
     /* RC05 (G1 · H1): người giữ theo lớp gốc (em rời lớp / quá hạn / Head làm thay) — CÙNG hàm với dòng /my-work và quyền ghi (`nguoiGiuYThuc`). */
     const giu = em ? nguoiGiuYThuc(new Map([[r.student_id, em]]), homNay).get(loai === 'xu_ly' ? `x:${r.student_id}` : `d:${id}`) : undefined;
-    macDinh = giu ? [giu] : gvcn ? [gvcn] : ql(branchId);
     mo = loai === 'xu_ly' ? !!em?.conViecXuLy : r.status === 'da_duyet';
-    r.han_luat = loai === 'xu_ly' ? em?.hanXl ?? (mo ? null : hanDotCuoi(r.student_id))   // N246: hạn chờ quyết + bắt buộc — cùng `due` của /my-work
+    /* PR-48 ③: việc đã xong giữ người giữ của đợt đó (em rời lớp gốc — N219 A3) + hạn cũ (K8), không nhảy sang GVCN lớp mới. */
+    const dot = loai === 'xu_ly' && !mo ? dotCuoi(r.student_id) : null;
+    const giuDot = dot && !giu ? nguoiGiuDot(r.student_id, dot.lop, dot.h) : undefined;
+    macDinh = giu ? [giu] : giuDot ? [giuDot] : gvcn ? [gvcn] : ql(branchId);
+    r.han_luat = loai === 'xu_ly' ? em?.hanXl ?? dot?.h ?? null   // N246: hạn chờ quyết + bắt buộc — cùng `due` của /my-work
       : em?.daDuyet.find((x) => x.id === id)?.han ?? (r.status === 'done' ? hanThucHienTu(r.quyet_luc ?? null) : null);   // PR-20b K2-20: lần đã xong vẫn hiện hạn cũ
     /* L61: cụm vi phạm của việc Xử lý vi phạm = mọi vi phạm Mới / bắt buộc (cùng cụm panel Xử lý tích sẵn) — dùng lại `em`, không tính lại ở khối. */
     if (loai === 'xu_ly') r.bac_ke = em?.keTiep.kind ?? null;   // N174: bậc kế cho Mô tả lập sẵn — dùng lại `em`
@@ -700,10 +703,12 @@ export const ghiLan = (loai: LoaiTheoDoi, refId: number, truong: string, cu: unk
  * (1) TRONG tx của chỗ XOÁ dòng việc: dọn người theo dõi, lịch sử giao, lịch sử hạn, bản ghi đảo giao việc — id dòng việc được dùng lại
  * (`INTEGER PRIMARY KEY` không AUTOINCREMENT), không dọn thì việc mới thừa hưởng người theo dõi của việc cũ.
  */
-/** PTA rà #3047: việc Xử lý vi phạm đã xong (ghi nhận / xử lý) vẫn hiện hạn cũ — hạn đã chốt (`han_xu_ly`) của đợt phản hồi mới nhất. Một câu, chỉ khi việc đóng. */
-function hanDotCuoi(sid: number): string | null {
-  return (db().prepare(`SELECT MIN(han_xu_ly) AS h FROM violations WHERE student_id = ?1 AND han_xu_ly IS NOT NULL
-      AND phan_hoi_ngay = (SELECT MAX(phan_hoi_ngay) FROM violations WHERE student_id = ?1)`).get(sid) as { h: string | null } | undefined)?.h ?? null;
+/** PTA rà #3047: việc Xử lý vi phạm đã xong (ghi nhận / xử lý) vẫn hiện hạn cũ — hạn đã chốt (`han_xu_ly`) của đợt phản hồi mới nhất; PR-48 ③: + lớp gốc
+ *  (lớp vi phạm của đợt) cho người giữ. Một câu, chỉ khi việc đóng. */
+function dotCuoi(sid: number): { h: string | null; lop: number | null } {
+  const r = db().prepare(`SELECT MIN(han_xu_ly) AS h, MIN(class_id) AS lop FROM violations WHERE student_id = ?1
+      AND phan_hoi_ngay = (SELECT MAX(phan_hoi_ngay) FROM violations WHERE student_id = ?1)`).get(sid) as { h: string | null; lop: number | null } | undefined;
+  return { h: r?.h ?? null, lop: r?.lop ?? null };
 }
 
 export function donViec(loai: LoaiTheoDoi, ids: readonly number[]): void {

@@ -11,7 +11,8 @@ export async function runPrN219A3Tests(t: { check: any; assert: any; conn: any; 
   const util: any = await import('../util.ts');
   const { nguoiGiuGoc, roiLop } = await import('../cases/lucHan.ts');
   const { nguoiGiuYThuc, trangThaiYThuc } = await import('../yThuc/trangThai.ts');
-  const { giuQuanYThuc, canManageDiscipline, lopGanNhat } = await import('../yThuc/access.ts');
+  const { giuQuanYThuc, canManageDiscipline, lopGanNhat, lamXuLyDuocGiao, measureOwner } = await import('../yThuc/access.ts');
+  const { xemXuLy } = await import('../yThuc/xuLy.ts');
   const { ghiBanChup } = await import('../loTrinh/banChup.ts');
   const { lopCuoiCuaLoTrinh } = await import('../loTrinh/thiThat.ts');
   const { nguoiGiuMiniTest } = await import('../normal/cuoiKhoa.ts');
@@ -52,6 +53,7 @@ export async function runPrN219A3Tests(t: { check: any; assert: any; conn: any; 
     return sid;
   };
   const p = (u: number) => { xoaNho(); return loadPrincipal(u); };
+  const loi = (fn: () => void) => { try { fn(); return false; } catch { return true; } };
 
   check('Người giữ theo lớp gốc: em rời X trước hạn / việc không hạn → GVCN X lúc rời; hạn trước ngày rời → GVCN lúc hạn; em chưa rời, chưa quá hạn → không khoá', thu('2026-12-02', () => {
     gvcn(A, X); gvcn(B, Y);
@@ -102,6 +104,30 @@ export async function runPrN219A3Tests(t: { check: any; assert: any; conn: any; 
       const b = tuyenCuaViec(p(u), 'xu_ly', sid)?.buoc.find((x) => x.khoa === 'xu_ly');
       assert(!!b && b.laToi === (u === A) && !!b.nguoi, `user ${u} · Tuyến bước Xử lý = A (${A}), không B: ${JSON.stringify(b)}`);
     }
+  }));
+
+  check('PR-48 ① ③ (N219 A3 · N268): em chuyển X → Y sau khi GVCN X đã xử lý — A (GVCN X) vẫn Hoàn tác / Thu hồi / thêm tệp; Phụ trách + hạn việc xong giữ A + hạn cũ; C (không giữ) không', thu('2026-12-02', () => {
+    gvcn(A, X); gvcn(B, Y);
+    const sid = em();
+    const v = Number(conn.prepare(`INSERT INTO violations (student_id, class_id, category, occurred_on, reported_on, reported_by, description, yeu_cau_xu_ly, phan_hoi_ngay, han_xu_ly, created_at)
+        VALUES (?, ?, 'homework', '2026-11-20', '2026-11-20', ?, '', 1, '2026-11-20', '2026-11-25', ?)`).run(sid, X, A, NOW).lastInsertRowid);
+    const m = Number(conn.prepare(`INSERT INTO discipline_measures (student_id, kind, status, performed_on, performed_by, created_at, created_by) VALUES (?, 'report_1', 'done', '2026-11-21', ?, ?, ?)`)
+      .run(sid, A, NOW, A).lastInsertRowid);
+    conn.prepare(`INSERT INTO measure_violations (measure_id, violation_id, added_by, added_at) VALUES (?,?,?,?)`).run(m, v, A, NOW);
+    xoaNho();
+    const dm = get(`SELECT * FROM discipline_measures WHERE id = ?`, m);
+    assert(!canManageDiscipline(p(A), sid) && lamXuLyDuocGiao(p(A), dm), 'A (lớp gốc) làm được lần xử lý dù em đã sang Y');
+    assert(!lamXuLyDuocGiao(p(C), dm), 'C không giữ → không');
+    assert(!loi(() => measureOwner(m).requireEdit(p(A))) && loi(() => measureOwner(m).requireEdit(p(C))), 'thêm tệp: A được, C 403');
+    assert(xemXuLy(p(A), m).canManage && xemXuLy(p(A), m).coTheSua, 'panel A: hiện + Tệp / + Liên kết, Thu hồi');
+    for (const u of [A, B]) {
+      const k = xemGiaoViec(p(u), 'xu_ly', sid);
+      assert(k.phuTrach.length === 1 && k.phuTrach[0].id === A && k.han === '2026-11-25', `user ${u} · việc xong: Phụ trách A + hạn 25/11: ${JSON.stringify(k.phuTrach)} ${k.han}`);
+    }
+    conn.prepare(`UPDATE enrollments SET status = 'active', ended_at = NULL WHERE student_id = ? AND class_id = ?`).run(sid, X);
+    conn.prepare(`DELETE FROM enrollments WHERE student_id = ? AND class_id = ?`).run(sid, Y);
+    xoaNho();
+    assert(!lamXuLyDuocGiao(p(A), dm) && canManageDiscipline(p(A), sid), 'em còn ở X: A đi cửa GVCN thường, vế mới không mở thêm');
   }));
 
   check('Mini Test: không Người dạy, có chủ Case → chủ Case giữ (không GVCN lớp mới); chưa có chủ → GVCN lớp đang học như cũ', thu('2026-12-02', () => {
