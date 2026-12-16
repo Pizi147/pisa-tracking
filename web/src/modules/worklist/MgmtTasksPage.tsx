@@ -90,6 +90,7 @@ function khoiCua(d: any): KhoiGv {
     /* KHAN (N84) */ khan: !!d.khan, coTheKhan: !!d.viewer?.canKhan,
     /* CV-2 (N100, N105, N112): việc tay có nút trạng thái Đang làm ⇄ Hoàn thành; "còn n việc con" khi đã xong. */
     hoanThanh: { xong: d.progress === 'done', coThe: !!d.viewer?.canUpdate && d.progress !== 'stopped' }, conMo: d.openSubTitles?.length ?? 0,
+    /* PR-36b (a): chân panel biết đã ghi Kết quả → nút chính "Hoàn thành" (RC09) — ô Kết quả vẫn vẽ ở trang này, khối không vẽ lại. */ ketQua: d.ketQua ?? null,
   };
 }
 
@@ -292,7 +293,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
           {(data.note || themMoTa || anhMoTa.coAnh) && <OChu thanhThem={nutTep} anh={{ o: anhMoTa, coTheGo: () => !!data.viewer.canTep }} nhan={data.cha ? t('Mô tả việc con') : data.subtasks.length ? t('Mô tả việc chính') : t('Mô tả')} chu={data.note ?? null} suaDuoc={!!data.viewer.canEdit} tran={TRAN_MO_TA} moSan={themMoTa && !data.note}
             placeholder={t('Cần làm gì, lưu ý gì')} onLuu={async (note) => { await patch({ note: note || null }); }} onTaiLai={reload} onXong={() => setThemMoTa(false)} />}
           {/* CV-M2b (mockup v30 d22): Kết quả / ghi chú — bấm là sửa; lưu trả phần đổi, vẽ ngay (không GET lại). */}
-          {(data.ketQua || data.coTheSuaKetQua || anhKq.coAnh) && <OChu thanhThem={nutTep} anh={{ o: anhKq, coTheGo: () => !!data.viewer.canTep }} nhan={t('Kết quả / ghi chú')} chu={data.ketQua?.noiDung ?? null} suaDuoc={!!data.coTheSuaKetQua} tran={TRAN_CHU_DAI} luc={data.ketQua?.suaLuc ?? null}
+          {(data.ketQua || data.coTheSuaKetQua || anhKq.coAnh) && <OChu xong={data.progress === 'done'} thanhThem={nutTep} anh={{ o: anhKq, coTheGo: () => !!data.viewer.canTep }} nhan={t('Kết quả / ghi chú')} chu={data.ketQua?.noiDung ?? null} suaDuoc={!!data.coTheSuaKetQua} tran={TRAN_CHU_DAI} luc={data.ketQua?.suaLuc ?? null}
             placeholder={t('Ghi kết quả, ghi chú')} onTaiLai={reload} onLuu={async (noiDung) => {
               const r = await api.put<{ ketQua: any }>(`/giao-viec/van_hanh/${data.id}/chu`, { khoi: 'ket_qua', noiDung, noiDungCu: data.ketQua?.noiDung ?? '' });
               setBan({ ...data, ketQua: r.ketQua }); invalidate('/my-work');

@@ -124,6 +124,7 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
       chan={daLuu && !doiSauLuu ? { huy: null, chinh: onTiep
           ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={onTiep}>{t('Việc tiếp ›')}</button>
           : <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={onClose}>{t('Đóng')}</button> } : {
+        htRieng: true,   // PR-36b (mục 12): nút lưu của form là nút chính — không thêm "Hoàn thành" của công tắc
         daSua: doiSauLuu,
         conThieu: lf.conThieu(loi),
         trai: loiLuu ? <TrangThaiLuu tt="loi" loi={loiLuu} onThuLai={() => void luu()} /> : undefined,
