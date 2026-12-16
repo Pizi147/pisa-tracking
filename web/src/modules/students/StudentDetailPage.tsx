@@ -18,7 +18,7 @@ import { CacLoTrinh } from './CacLoTrinh.tsx';
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { NhanSauThi } from './HopGiaHan.tsx';
 import { Nhan, NhanLich } from '../../ui/Nhan.tsx';
-import { CHU_DA_XONG, NHAN_VIEC_QUAN_LY, chuSauThi, bacNgan, diemW12, mucQuanLyHocVien, xemYThucTheoVai, soTenViet, oWDauVao, chuWDauVao } from '@shared/domain/index.ts';
+import { CHU_DA_XONG, NHAN_VIEC_QUAN_LY, chuSauThi, bacNgan, diemW12, mucQuanLyHocVien, xemYThucTheoVai, soTenViet, oWDauVao, chuWDauVao, laMt0DauVao } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { DaiChoDuyet, DaiTamDung, DongLienHe, DongThongTin, ThanhViec, viecSangPanel, type Viec } from './DauHoSo.tsx';
 import { NutTask } from '../congViec/NutTask.tsx';
@@ -638,7 +638,7 @@ function KhoiMockTest({ cy, ten, attempts: tatCa, dotId, homNay, ketThuc, onOpen
     <>
       {attempts.length === 0 && !th && !cy.baseline?.dauVao ? <div className="p-4"><Empty title={t('Chưa có lượt đánh giá nào trong lộ trình này')} /></div> : <>
         {/* Tăng dần như mockup M5: đọc cùng chiều chart, Thi thật là hàng cuối (kết quả cuối của lộ trình). */}
-        <IeltsAttempts attempts={[...attempts].sort((x, y) => (x.weekStart ?? '9999').localeCompare(y.weekStart ?? '9999') || x.attemptNo - y.attemptNo)} dotId={dotId} homNay={homNay} onOpen={onOpen} thi={th} truoc={homNay ? thiThatTruocCua(cy as LoTrinhD, homNay) : []} cycleId={cy.id} ten={ten} nhanLt={cy.nhanLt ?? null} dauVao={cy.baseline?.dauVao ?? null} />
+        <IeltsAttempts attempts={[...attempts].sort((x, y) => (x.weekStart ?? '9999').localeCompare(y.weekStart ?? '9999') || x.attemptNo - y.attemptNo)} dotId={dotId} homNay={homNay} onOpen={onOpen} thi={th} truoc={homNay ? thiThatTruocCua(cy as LoTrinhD, homNay) : []} cycleId={cy.id} ten={ten} nhanLt={cy.nhanLt ?? null} dauVao={cy.baseline?.dauVao ?? null} dauVaoId={cy.baseline?.attemptId ?? null} />
       </>}
       <GhiChuLoTrinh cy={cy} homNay={homNay} />
     </>
@@ -710,12 +710,14 @@ const KN_MOCK = ['listening', 'reading', 'writing1', 'writing2', 'speaking'] as 
  * phải. Ô MT{n} là liên kết (Tab vào được); cả hàng vẫn bấm được. Nhãn nhỏ cạnh MT: lịch sử · đã huỷ · huỷ phần · dời S —
  * tối đa hai, còn lại "+n" có tooltip.
  */
-function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, truoc = [], cycleId, ten, nhanLt = null, dauVao = null }: {
+function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, truoc = [], cycleId, ten, nhanLt = null, dauVao = null, dauVaoId = null }: {
   attempts: any[]; dotId?: number; homNay: string | null; onOpen: (a: any) => void; cycleId: number; ten: string;
   /** N198: "LT1" / "RF 2" của lộ trình FT — link lượt đọc "LT1 · MT2 ›" (chỗ rộng, phân biệt MT cùng số của hai lộ trình); lớp thường null. */
   nhanLt?: string | null;
   /** N153 ④: điểm đầu vào của lộ trình (máy chủ `dauVaoCua`, cùng danh sách lớp) — hàng đầu bảng, trước MT1. */
   dauVao?: { overall: number | null; listening: number | null; reading: number | null; writing: number | null; speaking: number | null; writing1: number | null; writing2: number | null; grammar: string | null } | null;
+  /** N264: lượt làm đầu vào (`baseline_attempt_id`) — là MT0 của lộ trình này thì dòng MT0 LÀ dòng Đầu vào. */
+  dauVaoId?: number | null;
   /** UI-CHART-D: hàng Thi thật cuối bảng (null = chưa có kế hoạch thi). */
   thi?: ThiThatD | 'khong' | null;
   /** N254: các lần thi thật trước Học tiếp (`thiThatTruocCua`) — mỗi lần một hàng Thi thật, đặt trước lượt MT đầu tiên sau ngày thi. */
@@ -734,6 +736,11 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, truoc = []
   const dienThoai = useDienThoai();
   /* Hàng Đầu vào — N195 (thay N183): ô W theo `oWDauVao` (W1 · W2 › W gộp › Grammar ở chỗ W khi không có W). */
   const oW = oWDauVao(dauVao);
+  /* N264 (chủ SP 16/12): MT0 làm đầu vào → một dòng "Đầu vào · MT0" (bấm mở lượt như cũ), Kỳ vọng / Kết quả trống, không vẽ dòng Đầu vào riêng. */
+  const laDv = (a: any) => laMt0DauVao(a, dauVaoId);
+  const hienDauVao = !!dauVao && !attempts.some(laDv);
+  const nhanMt = (a: any) => (laDv(a) ? `${t('Đầu vào')} · MT0` : `${nhanLt ? `${nhanLt} · ` : ''}MT${a.attemptNo}`);
+  const kyVongCua = (a: any) => (laDv(a) ? null : a.expectation);
   const dongDauVao = dauVao ? [
     ...(['listening', 'reading'] as const).map((k) => (dauVao[k] != null ? `${CHU_KY_NANG[k]} ${fmtBand(dauVao[k])}` : '')),
     chuWDauVao(oW),
@@ -748,7 +755,7 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, truoc = []
     const b = w ? diemW12((x) => (x === 'writing' ? a.bands?.writing : a.diemKn?.[x]))[k === 'writing1' ? 'w1' : 'w2'] : a.bands?.[k] ?? null;
     /* N120 (chủ SP 02/12): ô số = mở tại chỗ — bấm điểm một kỹ năng mở CÙNG hộp chấm (sửa nếu có quyền, không thì chỉ xem + Dịch nhận xét); "MTn ›" vẫn đổi trang. */
     return b != null
-      ? <NutDiemMt attemptId={a.id} skill={k} nhan={`MT${a.attemptNo} · ${w ? CHU_KY_NANG[k] : skillLabel(kd)} ${fmtBand(b)}`}><DiemKq diem={b} kyVong={a.expectation} /></NutDiemMt>
+      ? <NutDiemMt attemptId={a.id} skill={k} nhan={`MT${a.attemptNo} · ${w ? CHU_KY_NANG[k] : skillLabel(kd)} ${fmtBand(b)}`}><DiemKq diem={b} kyVong={kyVongCua(a)} /></NutDiemMt>
       : fmtBand(b);
   };
   /*
@@ -779,23 +786,23 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, truoc = []
     const coDiem = (a: any, k: typeof KN_MOCK[number]) => (k === 'writing1' || k === 'writing2' ? a.bands?.writing != null || a.diemKn?.[k === 'writing1' ? 'w1' : 'w2'] != null : a.bands?.[k] != null);
     return (
       <div>
-        {dauVao && (
+        {hienDauVao && (
           <TheDong dau={<b>{t('Đầu vào')}</b>} dong={[{ nhan: t('Điểm'), noiDung: <span className="tabular-nums">{dongDauVao.join(' · ') || '—'}</span> }]} />
         )}
         {attempts.map((a, i) => (<Fragment key={a.id}>{truocTai(i).map((h, j) => theThi(h.th, `tt${i}-${j}`))}
           <div id={`dot-${a.id}`} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 border-t px-3 py-1.5 text-[14px] first:border-t-0 ${a.id === dotId ? 'bg-[color:var(--accent-soft)]' : ''}`}
             style={{ borderColor: 'var(--line)' }}>
-            <span className="flex min-w-0 items-center gap-2 whitespace-nowrap"><Link to={attemptHref(a)} className="link inline-flex min-h-[44px] items-center font-semibold tabular-nums">{nhanLt ? `${nhanLt} · ` : ''}MT{a.attemptNo} ›</Link><NhanDot a={a} />
+            <span className="flex min-w-0 items-center gap-2 whitespace-nowrap"><Link to={attemptHref(a)} className="link inline-flex min-h-[44px] items-center font-semibold tabular-nums">{nhanMt(a)} ›</Link><NhanDot a={a} />
               <span className="text-[13px] font-medium tabular-nums text-slate-400">{a.weekStart ? <TuanGoc goc={a.goc} hien={a.weekStart} homNay={homNay} /> : t('Chưa có tuần')}</span></span>
-            <span className="justify-self-end">{chuaToi(a)
+            <span className="justify-self-end">{laDv(a) ? null : chuaToi(a)
               ? <span className="text-[13px] tabular-nums text-faint">{t('kỳ vọng {kv}', { kv: fmtBand(a.expectation) })}</span>
               : <KetQuaMt a={a} gon />}</span>
             {!chuaToi(a) && (
               <span className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 pb-1.5 text-[13px] tabular-nums text-slate-400">
                 {KN_MOCK.filter((k) => coDiem(a, k)).map((k) => <span key={k} className="whitespace-nowrap">{CHU_KY_NANG[k]} {diemKyNang(a, k)}</span>)}
                 {a.overall != null
-                  ? <span className="whitespace-nowrap">OVR <DiemKq diem={a.overall} kyVong={a.expectation} /></span>
-                  : <span className="whitespace-nowrap">{t('kỳ vọng {kv}', { kv: fmtBand(a.expectation) })}</span>}
+                  ? <span className="whitespace-nowrap">OVR <DiemKq diem={a.overall} kyVong={kyVongCua(a)} /></span>
+                  : laDv(a) ? null : <span className="whitespace-nowrap">{t('kỳ vọng {kv}', { kv: fmtBand(a.expectation) })}</span>}
               </span>
             )}
           </div></Fragment>
@@ -839,7 +846,7 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, truoc = []
           </tr>
         </thead>
         <tbody>
-          {dauVao && (
+          {hienDauVao && (
             <tr>
               <td className="td whitespace-nowrap font-semibold text-slate-100" colSpan={coCotLop ? 3 : 2}>{t('Đầu vào')}</td>
               <td className={so}>{fmtBand(dauVao.listening)}</td><td className={so}>{fmtBand(dauVao.reading)}</td>
@@ -856,7 +863,7 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, truoc = []
               <tr id={`dot-${a.id}`} className="bam cursor-pointer" onClick={() => onOpen(a)}
                 style={a.id === dotId ? { background: 'var(--accent-soft)' } : undefined}>
                 <td className="td whitespace-nowrap">
-                  <Link to={attemptHref(a)} className="link tabular-nums" onClick={(e) => e.stopPropagation()}>{nhanLt ? `${nhanLt} · ` : ''}MT{a.attemptNo} ›</Link>
+                  <Link to={attemptHref(a)} className="link tabular-nums" onClick={(e) => e.stopPropagation()}>{nhanMt(a)} ›</Link>
                   <NhanDot a={a} />
                 </td>
                 {coCotLop && <td className="td text-slate-300">{a.classCode ?? '—'}</td>}
@@ -868,11 +875,11 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, truoc = []
                   {KN_MOCK.map((k) => (
                     <td key={k} className={so}>{diemKyNang(a, k)}</td>
                   ))}
-                  <td className={`${so} text-slate-100`}>{a.overall != null ? <DiemKq diem={a.overall} kyVong={a.expectation} /> : fmtBand(a.overall)}</td>
+                  <td className={`${so} text-slate-100`}>{a.overall != null ? <DiemKq diem={a.overall} kyVong={kyVongCua(a)} /> : fmtBand(a.overall)}</td>
                 </>}
-                <td className={so}>{fmtBand(a.expectation)}</td>
+                <td className={so}>{laDv(a) ? null : fmtBand(a.expectation)}</td>
                 <td className="td td-phai">
-                  {chuaToi(a) ? null : <KetQuaMt a={a} />}
+                  {chuaToi(a) || laDv(a) ? null : <KetQuaMt a={a} />}
                   {a.scopeNote && <div className="text-xs text-slate-500">{dich(a.scopeNote)}</div>}
                 </td>
               </tr></Fragment>

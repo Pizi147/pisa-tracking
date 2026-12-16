@@ -506,3 +506,5 @@ export function oWDauVao(d: { writing?: number | null; writing1?: number | null;
 /** Chữ một dòng của ô W: "W1 6.0 · W2 6.5" · "W 6.0" · "Grammar 35/50" · "". */
 export const chuWDauVao = (o: OWDauVao): string => (o.kieu === 'w12' ? `W1 ${fmtBand(o.w1)} · W2 ${fmtBand(o.w2)}`
   : o.kieu === 'w' ? `W ${fmtBand(o.w)}` : o.kieu === 'grammar' ? `Grammar ${o.chu}` : '');
+/** N264 (chủ SP 16/12): lượt này là MT0 làm đầu vào của lộ trình (`baseline_attempt_id`) → bảng Mock Test vẽ nó thành dòng "Đầu vào · MT0", không thêm dòng Đầu vào riêng. */
+export const laMt0DauVao = (a: { id: number; attemptNo: number }, dauVaoId: number | null | undefined): boolean => a.attemptNo === 0 && a.id === dauVaoId;
