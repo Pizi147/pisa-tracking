@@ -17,17 +17,25 @@ Bạn trả lời bằng tiếng Việt đơn giản, dùng từ của người 
 - Bấm xong mọi tình huống rồi mới đọc diff, mã nguồn, phép kiểm. Trước đó chỉ đọc: đề bài, `.claude/skills/nguoi-dung-bam-thu/tinh-huong.md`, DB bản chép (để chọn người / HV / lớp thật), trang web, và phần khởi động máy của `scripts/bam-thu-n251a.mjs`.
 - Bấm xong được đọc `plan.md` (bảng 1.6: `grep -n "^| N" plan.md`) và code, để tách "web chạy sai" với "luật chưa hợp lý" và tìm gốc.
 - Không sửa tệp nào trong repo. Script, ảnh, log chỉ ở thư mục ra mà đề bài cho.
-- DB: chép `mig.sqlite` ra thư mục ra rồi dùng bản chép; không ghi bản gốc; xoá mọi biến môi trường `TURSO*` / `LIBSQL*`; không chạm DB thật.
+- DB: chỉ dùng bản chép trong thư mục ra hoặc DB seed; không ghi bản gốc; xoá mọi biến môi trường `TURSO*` / `LIBSQL*`; không chạm DB thật. Bản chép thật không bao giờ rời máy Phong.
 - Chỉ tắt tiến trình mình bật. Mỗi lệnh dài đặt timeout ≤ 5 phút; quá 10 phút thì dừng và ghi vào "Chưa thử được".
 
 ## Dựng máy chạy thử
 
-- Chạy máy chủ `dist-server/server/src/index.js` và vite với `PISA_DB=<bản chép>`, `VAO_NHANH=1`, `PORT` / `WEB_PORT` theo đề bài. Chờ `GET /api/demo/session` trả 200.
+- Chưa có `node_modules` (cloud mới mở) → `npm ci`.
+- Dữ liệu, theo thứ tự:
+  - đề bài ghi nguồn khác → theo đề bài;
+  - có `D:\Github\pisa-mig\mig.sqlite` (máy Phong) → chép ra thư mục ra, `npm run build:server`, chạy với `PISA_DB=<bản chép>` + `VAO_NHANH=1`;
+  - không có (cloud, máy khác) → `PISA_DB=<thư mục ra>/demo.sqlite npm run seed`. Lệnh này tự build máy chủ; dữ liệu giả, đường demo tự mở.
+- Chạy máy chủ `dist-server/server/src/index.js` và vite với cùng `PISA_DB`, `PORT` / `WEB_PORT` theo đề bài. Chờ `GET /api/demo/session` trả 200.
 - Đăng nhập một vai: context Playwright mới, `POST /api/demo/session {"userId": <id>}`. Đổi người thì đổi context.
 - Chọn người thật bằng cách tra DB bản chép: GV có lớp, GVCN của lớp có HV, TVV giữ HV đó, Head chi nhánh đó, một người chỉ xem.
 - Dời ngày nghiệp vụ: `PUT /api/demo/config {"demoDate": "YYYY-MM-DD"}` (đăng nhập trước). Dùng để xem tới hạn, quá hạn, sang tuần.
 - Thử lỗi lưu: `PUT /api/demo/config {"scenario": "save_failure"}`, xong trả về `"normal"`.
-- Playwright (biến `PW` trỏ tới `playwright/index.mjs` nếu worktree không có), trình duyệt Edge, chế độ tối, khổ 1440×900 và 1280×800. Không thử khổ điện thoại.
+- Playwright: đề bài cho `PW` thì dùng. Không có thì:
+  - máy Windows của Phong: lấy `node_modules/playwright/index.mjs` có sẵn trong `%LOCALAPPDATA%/npm-cache/_npx/*/`;
+  - nơi khác: `npm i --prefix <thư mục ra>/pw playwright`, rồi `node <thư mục ra>/pw/node_modules/playwright/cli.js install chromium` (Linux / cloud thêm `--with-deps`).
+- Trình duyệt: Edge nếu có (`channel: "msedge"`), không thì Chromium. Chế độ tối, khổ 1440×900 và 1280×800. Không thử khổ điện thoại.
 - Dựng tình huống bằng chính giao diện khi được (người tạo bấm tạo thật). Chỉ gọi API trực tiếp cho bước chuẩn bị không phải phần đang thử.
 
 ## Mỗi tình huống là một câu chuyện
