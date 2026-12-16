@@ -588,6 +588,9 @@ export async function runPrN170Tests(t: any) {
       .map((r) => Number(r.lastInsertRowid));
     const giu = [them.run('bao_ph', v.id, u[4], 'tay', u[4], v.tao_luc), them.run('bao_ph', v.id, u[5], 'tag', u[0], v.tao_luc), them.run('bao_ph', v.id, u[6], 'tay', u[6], '2026-01-02T03:04:05.000Z'),
       them.run('bao_ph', khac, u[1], 'head', null, v.tao_luc), them.run('meeting', 987654, u[2], 'head', u[2], v.tao_luc)].map((r) => Number(r.lastInsertRowid));
+    /* SOSC-8 (PR-40): Trao đổi với PH kết quả Test (nguồn `bao_ph_tvv`) không thuộc tuyến SOS → giữ dòng máy thêm */
+    const tvvKq = get(`SELECT v.id FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id AND x.kind = 'bao_ph_tvv' ORDER BY v.id LIMIT 1`)?.id;
+    if (tvvKq) { conn.prepare(`DELETE FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND user_id = ?`).run(tvvKq, u[7]); giu.push(Number(them.run('bao_ph', tvvKq, u[7], 'head', null, v.tao_luc).lastInsertRowid)); }
     conn.prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES ('bao_ph', ?, 'theo_doi', NULL, ?, ?, ?)`).run(v.id, String(u[4]), u[4], v.tao_luc);   // u[4] tự bấm theo dõi
     const con = (ids: number[]) => all(`SELECT id FROM viec_theo_doi WHERE id IN (SELECT value FROM json_each(?))`, JSON.stringify(ids)).length;
     const tong0 = get('SELECT COUNT(*) n FROM viec_theo_doi').n;
@@ -605,8 +608,10 @@ export async function runPrN170Tests(t: any) {
     conn.prepare('DELETE FROM demo_config WHERE key = ?').run(n258.KHOA_PR_N258);
     n258.migratePrN258(conn, ap2);
     assert(!ap2.length && get('SELECT COUNT(*) n FROM viec_theo_doi').n === tong1 && con(giu) === giu.length, `chạy lại vẫn đổi: ${ap2}`);
-    /* khôi phục: trả đủ, đúng id cũ; lần hai không trả thêm */
-    assert(n258.khoiPhucDonN258(conn) === tong0 - tong1 && con(xoa) === xoa.length && get('SELECT COUNT(*) n FROM viec_theo_doi').n === tong0, 'khôi phục thiếu');
+    /* khôi phục: trả đủ, đúng id cũ (trừ dòng người đó đã tự thêm lại sau dọn — SOSC-8); lần hai không trả thêm */
+    const lai = Number(them.run('meeting', 987654, u[0], 'tay', u[0], TODAY).lastInsertRowid);
+    assert(n258.khoiPhucDonN258(conn) === tong0 - tong1 - 1 && con(xoa.slice(0, 4)) === 4 && con(xoa.slice(5)) === xoa.length - 5 && con([lai]) === 1
+      && get('SELECT COUNT(*) n FROM viec_theo_doi').n === tong0, 'khôi phục thiếu / đè dòng tự thêm lại');
     assert(n258.khoiPhucDonN258(conn) === 0, 'khôi phục lần hai vẫn trả');
   }));
 }
