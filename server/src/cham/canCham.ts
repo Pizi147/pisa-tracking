@@ -186,7 +186,8 @@ const kyNangLabelOf = (mode: CheDo, kyNang: string[], ct: string | null) =>
  */
 export type NhacLichSu = {
   classId: number; classCode: string; soEm: number; emIds: number[]; href: string;
-  luot: { so: number; soEm: number; href: string }[];
+  /** `emIds` của lượt: RC11 — panel "MT cũ" (`bangTheoLuot.emMtCu`) lọc đúng em này. */
+  luot: { so: number; soEm: number; emIds: number[]; href: string }[];
 };
 
 /**
@@ -194,7 +195,8 @@ export type NhacLichSu = {
  * không vào dải số hay Nợ, không hạn). Chỉ lớp người xem là GVCN hoặc Quản lý (xếp tuần được lớp đó). Một câu cho mọi lớp.
  */
 export function mtLichSuChuaNhap(p: Principal, o: { classIds?: number[] | null; branchId?: number | null; chiEm?: ReadonlySet<number> | null;
-  /** TD-VIEC-2: nơi gọi chỉ dùng lớp `loc` trả true (QL "Của tôi" — lớp chưa có GVCN khác) → chỉ đọc lượt các lớp đó. */ loc?: (classId: number) => boolean } = {}): NhacLichSu[] {
+  /** TD-VIEC-2: nơi gọi chỉ dùng lớp `loc` trả true (QL "Của tôi" — lớp chưa có GVCN khác) → chỉ đọc lượt các lớp đó. */ loc?: (classId: number) => boolean;
+  /** RC11: nơi gọi đã kiểm quyền xem lớp (`bangTheoLuot`) → không lọc theo vai GVCN / xếp tuần (GVBM, người chỉ xem vẫn ra đúng em). */ daKiemLop?: boolean } = {}): NhacLichSu[] {
   if (o.classIds && !o.classIds.length) return [];
   /*
    * GIAM-DOC-0611f (Turso 30/10–06/11: câu này 5,3 K dòng / lần × 2,55 K lần): không truyền lớp → trước đọc MỌI lượt MT lịch sử còn trống cả hệ thống (bản chính 641)
@@ -233,7 +235,7 @@ export function mtLichSuChuaNhap(p: Principal, o: { classIds?: number[] | null; 
   const theoLop = new Map<number, { classCode: string; em: Set<number>; luot: Map<number, Set<number>> }>();
   for (const r of rows) {
     if (o.chiEm && !o.chiEm.has(r.student_id)) continue;   // LOC-TVV
-    if (!duoc.has(r.class_id)) duoc.set(r.class_id, isCoreTeacherOf(p, r.class_id) || can(p, PERMISSIONS.PLAN_WEEK, { classId: r.class_id }));
+    if (!duoc.has(r.class_id)) duoc.set(r.class_id, !!o.daKiemLop || isCoreTeacherOf(p, r.class_id) || can(p, PERMISSIONS.PLAN_WEEK, { classId: r.class_id }));
     if (!duoc.get(r.class_id)) continue;
     const l = theoLop.get(r.class_id) ?? { classCode: r.code as string, em: new Set<number>(), luot: new Map<number, Set<number>>() };
     l.em.add(r.student_id);
@@ -242,7 +244,7 @@ export function mtLichSuChuaNhap(p: Principal, o: { classIds?: number[] | null; 
   }
   return [...theoLop].map(([classId, l]) => {
     const luot = [...l.luot].sort((a, b) => a[0] - b[0])
-      .map(([so, em]) => ({ so, soEm: em.size, href: `/test/diem-lop?lop=${classId}&luot=mt:${so}&trong=cu&ma=${encodeURIComponent(l.classCode)}` }));   // AUDIT-1611 A1-05: `ma` = tiêu đề trang có mã lớp, 0 câu đọc thêm
+      .map(([so, em]) => ({ so, soEm: em.size, emIds: [...em], href: `/test/diem-lop?lop=${classId}&luot=mt:${so}&trong=cu&ma=${encodeURIComponent(l.classCode)}` }));   // AUDIT-1611 A1-05: `ma` = tiêu đề trang có mã lớp, 0 câu đọc thêm
     return { classId, classCode: l.classCode, soEm: l.em.size, emIds: [...l.em], href: luot[0].href, luot };
   }).sort((a, b) => soSanhLop({ code: a.classCode }, { code: b.classCode }));   // PR-UXF-a U1
 }

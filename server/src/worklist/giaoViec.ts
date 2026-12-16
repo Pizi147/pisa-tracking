@@ -32,7 +32,7 @@ import { traLaiNhieuViPham, type TraLaiMo } from '../yThuc/traLai.ts';
 import { dongBoPhoiHopTheoKetQuaMeeting, lucHanCuaToi, suaHanPhoiHop } from '../yThuc/phoiHop.ts';
 import { hanHoiTinhHinh, suaCauHoiDuoc, suaTinhHinh } from '../yThuc/tinhHinh.ts';
 import { giuViecQl, tvvConVai } from './viecTvv.ts';
-import { hanThucHienTu, nhanCoQuyetBac, trangThaiYThuc } from '../yThuc/trangThai.ts';
+import { hanThucHienTu, nguoiGiuYThuc, nhanCoQuyetBac, trangThaiYThuc } from '../yThuc/trangThai.ts';
 import { nguoiLucHan } from '../cases/lucHan.ts';
 import type { WorkItem } from './mywork.ts';
 import { VAI_GIAO_VIEC } from '../platform/timNguoi.ts';
@@ -311,9 +311,11 @@ function docViecMay(loai: LoaiGiao, id: number): Viec {
     mo = r.trang_thai === 'mo';
     tieuDe = `Tình hình học tập · ${ten(r)}`;
   } else if (loai === 'xu_ly' || loai === 'da_thuc_hien') {
-    /* 4.6: người theo luật = GVCN lớp em đang học, không có → Head (N1). Việc còn khi luật Ý thức còn đòi (một nguồn với /my-work — `trangThaiYThuc`). */
+    /* 4.6: người theo luật = người giữ (dưới), không thì GVCN lớp em đang học, không có → Head (N1). Việc còn khi luật Ý thức còn đòi (một nguồn với /my-work — `trangThaiYThuc`). */
     const em = trangThaiYThuc([r.student_id], homNay).get(r.student_id);
-    macDinh = gvcn ? [gvcn] : ql(branchId);
+    /* RC05 (G1 · H1): người giữ theo lớp gốc (em rời lớp / quá hạn / Head làm thay) — CÙNG hàm với dòng /my-work và quyền ghi (`nguoiGiuYThuc`). */
+    const giu = em ? nguoiGiuYThuc(new Map([[r.student_id, em]]), homNay).get(loai === 'xu_ly' ? `x:${r.student_id}` : `d:${id}`) : undefined;
+    macDinh = giu ? [giu] : gvcn ? [gvcn] : ql(branchId);
     mo = loai === 'xu_ly' ? !!em?.conViecXuLy : r.status === 'da_duyet';
     r.han_luat = loai === 'xu_ly' ? em?.hanXl ?? (mo ? null : hanDotCuoi(r.student_id))   // N246: hạn chờ quyết + bắt buộc — cùng `due` của /my-work
       : em?.daDuyet.find((x) => x.id === id)?.han ?? (r.status === 'done' ? hanThucHienTu(r.quyet_luc ?? null) : null);   // PR-20b K2-20: lần đã xong vẫn hiện hạn cũ

@@ -104,6 +104,7 @@ function dongLichSu(l: { truong: string; cu: string | null; moi: string | null; 
     case 'hang_muc': return { tieu: t('Đổi hạng mục'), phu: doi(l.cu && tenHangMuc(l.cu), l.moi && tenHangMuc(l.moi), t('Khác')), nguoi: l.nguoi };
     case 'lap': return { tieu: t('Đổi lặp lại'), phu: null, nguoi: l.nguoi };
     case 'lap_dung': return { tieu: l.moi ? t('Dừng lặp') : t('Lặp lại tiếp'), phu: null, nguoi: l.nguoi };
+    case 'ket_qua': return { tieu: t('Sửa kết quả'), phu: null, nguoi: l.nguoi };   // CV-M2b · PR-35: chữ ở khối Kết quả, nhật ký chỉ ghi lần sửa
     case 'khan': return { tieu: l.moi === '1' ? t('Bật Khẩn cấp') : t('Tắt Khẩn cấp'), phu: null, nguoi: l.nguoi };   // KHAN (N84)
     default: return { tieu: l.moi ? t('Thêm theo dõi') : t('Bỏ theo dõi'), phu: l.moi ?? l.cu, nguoi: l.nguoi };
   }
@@ -297,7 +298,8 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
               setBan({ ...data, ketQua: r.ketQua }); invalidate('/my-work');
             }} />}
           {/* chủ SP 03/12: tệp / link đã đính = chip ngay dưới Kết quả (✕ gỡ + Hoàn tác); đính bằng 📎 trên thanh định dạng — không khối "Tệp" riêng. */}
-          <BangChung kieu="chip" ownerType="task" ownerId={data.id} canEdit={!!data.viewer.canTep} tieuDe="" onChanged={xong} moTep={tepRef} />
+          {/* RC12 (N152 · N244): người chỉ thấy bước trong Tuyến (`chiKhung`) không mở tệp — không gọi danh sách (khỏi dòng lỗi 403). */}
+          {!data.chiKhung && <BangChung kieu="chip" ownerType="task" ownerId={data.id} canEdit={!!data.viewer.canTep} tieuDe="" onChanged={xong} moTep={tepRef} />}
 
           {/* N168 (chủ SP 08/12): ⋯ › Dừng việc… mở hộp nổi giữa màn (thay khối cuối thân panel — ô lý do xa nút). */}
           {(data.viewer.canDung ?? data.viewer.canUpdate) && updating && <UpdateDialog task={data} onClose={() => setUpdating(false)} onDone={() => { reload(); xong(); invalidate('/my-work'); }} />}

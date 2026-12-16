@@ -22,7 +22,7 @@ import { boVaiBpxl, can, laTvvCuaEm, laVaiThat, napTruocPhamVi, phanCongDangHoat
 import { badRequest, notFound, nowIso } from '../util.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
-import { trangThaiYThuc } from './trangThai.ts';
+import { nguoiGiuYThuc, trangThaiYThuc } from './trangThai.ts';
 import { laChoXuLy } from '../../../shared/domain/index.ts';
 import type { BangYThucLop } from './board.ts';
 import { xemYThucHv } from './access.ts';
@@ -382,12 +382,19 @@ function dungChoXuLy(sids: number[], homNay: string): TuyenNoi[] {
     .all(JSON.stringify(can), homNay) as any[];
   const vR = db().prepare(`SELECT v.id, v.student_id AS sid, COALESCE(NULLIF(v.ten, ''), v.description) AS ten, v.occurred_on AS ngay, v.reported_by AS boi, u.full_name AS boi_ten
       FROM violations v LEFT JOIN users u ON u.id = v.reported_by WHERE v.id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(vIds)) as any[];
+  /* PR-35 RC05 (N83 · N219 A3): quá hạn → GVCN lúc hạn; em rời lớp gốc trước hạn → GVCN lớp gốc — bước "Xử lý vi phạm" cùng nguồn với danh sách + panel (`nguoiGiuYThuc`).
+     Tên: lấy từ GVCN đã đọc; một câu chỉ cho người giữ khác GVCN hiện tại (hiếm). */
+  const giuA3 = nguoiGiuYThuc(new Map(can.map((sid) => [sid, tt.get(sid)!])), homNay);
+  const tenA3 = new Map(emR.flatMap((r) => (r.gvcn ? [JSON.parse(r.gvcn) as [number, string]] : [])));
+  const thieu = [...new Set(giuA3.values())].filter((id) => !tenA3.has(id));
+  if (thieu.length) for (const r of db().prepare(`SELECT id, full_name FROM users WHERE id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(thieu)) as any[]) tenA3.set(r.id, r.full_name);
   return can.flatMap((sid) => {
     const e = emR.find((r) => r.sid === sid);
     if (!e) return [];
     const em = tt.get(sid)!;
     const vp = vR.filter((r) => r.sid === sid).sort((a, b) => a.ngay.localeCompare(b.ngay) || a.id - b.id);
-    const gv = e.gvcn ? JSON.parse(e.gvcn) as [number, string] : null;
+    const a3 = giuA3.get(`x:${sid}`);
+    const gv = a3 != null ? [a3, tenA3.get(a3) ?? ''] as [number, string] : e.gvcn ? JSON.parse(e.gvcn) as [number, string] : null;
     const bb = em.soBatBuoc > 0;   // N246: chỉ chờ GVCN quyết → bước "Ghi nhận / Xử lý"
     const t: TuyenNoi = { loai: 'vi_pham', khoa: `em${sid}`, tieuDe: bb ? 'Vi phạm · chờ xử lý' : 'Vi phạm · chờ GVCN quyết', em: { id: sid, ten: e.em_ten, lop: e.lop ?? null }, chiXem: !!e.archived_at,
       buoc: [], luc: null, tvv: e.tvv ?? null, cn: e.cn ?? null };
