@@ -354,6 +354,9 @@
   @media (min-width: 1280px) { body:has([aria-modal="true"]) .vung-toast { bottom: 1rem; right: auto; left: 1rem; } }
   /* v35 b1 (mockup v30 `.man .toast`): Công việc — thông báo ở góc trái dưới, trên cột danh sách, không che chân panel bám mép phải. */
   @media (min-width: 1024px) { body:has(.cv-trang) .vung-toast { bottom: 1.25rem; right: auto; left: 1.5rem; } }
+  /* Mockup v42 c3 ([XM] PR-34): toast góc trái dưới bị nút tròn "Nhắc việc" (trái 20 · cỡ 52) đè → nhích sang phải nút: 20 + 52 + 16 = 5.5rem. */
+  @media (min-width: 1024px) { body:has(.cv-trang):has(.nv-nut) .vung-toast { left: 5.5rem; } }
+  @media (min-width: 1280px) { body:has([aria-modal="true"]):has(.nv-nut) .vung-toast { left: 5.5rem; } }
 
   .btn {
     display: inline-flex; align-items: center; gap: 0.4rem;
@@ -2381,10 +2384,12 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cvA-hn { grid-column: -2 / -1; justify-self: end; display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--text-dim); }
   .cvA-hn.sap { color: rgb(var(--soon-rgb)); }
   .cvA-hn.qua { color: rgb(var(--late-rgb)); }   /* L12: hạn đi theo token HẠN (trước `--danger` = màu lỗi) */
-  /* S8 (PTA 09/12, không chỉ màu): sắp = vòng rỗng · quá = chấm đặc, 6 px trước ngày. */
-  .cvA-hn.sap::before, .cvA-hn.qua::before { content: ''; width: 6px; height: 6px; border-radius: 50%; margin-right: -3px; flex: none; }
-  .cvA-hn.sap::before { box-shadow: inset 0 0 0 1.5px currentColor; }
-  .cvA-hn.qua::before { background: currentColor; }
+  /* S8 (PTA 09/12, không chỉ màu): sắp = vòng rỗng 6 px trước ngày · quá = ⚠ (DauQuaHan, B27 16/12). */
+  /* Chủ SP 16/12 (PR #3081): ⚠ quá hạn và vòng sắp hạn chung MỘT ô 14 px, căn giữa, cách ngày 4 px — ngày các dòng thẳng cột. */
+  .dau-han { display: inline-flex; flex: none; width: 14px; justify-content: center; margin-right: 4px; line-height: 1; }
+  .cvA-hn .dau-han { margin-right: -3px; }   /* .cvA-hn có gap 7 px → còn 4 px */
+  .cvA-hn.sap::before { content: ''; flex: none; width: 14px; height: 14px; margin-right: -3px;
+    background: radial-gradient(circle, transparent 3.6px, currentColor 3.9px 5.4px, transparent 5.7px); }
   .cvA-v.cvA-xong .cvA-lop, .cvA-v.cvA-xong .cvA-ai { color: var(--text-faint); font-weight: 500; }
   /* N176 ① (chủ SP 08/12): việc đã xong (mục cuối + dòng vừa xong) mờ MỘT tông — chữ chính về màu phụ; ✓ + ngày xanh ở ô hạn giữ nguyên (không opacity cả dòng). */
   .cvA-v.cvA-dx:not(.cvA-xong) :is(.cvA-ai, .cv-ten-viec, .cv-luot, .cv-viec) { color: var(--text-faint); }
@@ -2991,7 +2996,7 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
 .tn-dau .phai { margin-left: auto; display: flex; align-items: center; gap: 6px; flex: none; }
 .tn-dau .tien { font-size: 13px; font-weight: 500; color: var(--text-dim); white-space: nowrap; margin-right: 2px; }
 .tn-dau .tien b { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
-.tn-ds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 34px minmax(min-content,6fr) minmax(min-content,4fr) minmax(max-content,3fr) max-content 32px; column-gap: 12px;
+.tn-ds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 34px minmax(min-content,6fr) minmax(max-content,3fr) minmax(min-content,4fr) max-content 32px;   /* tên · người · chi tiết · ngày (mockup v41 a7) */ column-gap: 12px;
   border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .tn-ds > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; column-gap: 12px; align-items: center; position: relative; min-height: 36px; padding: 0; font-size: 14px; }
 .tn-ds > li > * { min-width: 0; }

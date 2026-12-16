@@ -32,7 +32,7 @@ export async function runPrUxfBTests(t: YThucTestKit) {
     const H = '2026-09-14';
     assert(d.hienONgay('2026-08-24', 'tuan', H) === 'W4 AUG', d.hienONgay('2026-08-24', 'tuan', H));
     assert(d.phuONgay('2026-08-24', 'tuan', H) === '24/08/2026 – 30/08/2026', d.phuONgay('2026-08-24', 'tuan', H));
-    assert(d.hienONgay('2026-09-28', 'ngay', H) === '28/09/2026' && d.hienONgay('2026-10', 'thang', H) === '10/2026', 'kiểu khác giữ nguyên');
+    assert(d.hienONgay('2026-09-28', 'ngay', H) === '28/09/26' && d.hienONgay('2026-10', 'thang', H) === '10/2026', 'kiểu khác giữ nguyên');
     assert(d.docONgay('W4 SEP', 'tuan', H).iso === '2026-09-21', 'W4 SEP');
     assert(d.docONgay('23/09', 'tuan', H).iso === '2026-09-21', 'gõ ngày vẫn nhận');
     assert(d.docONgay('W4 SEP', 'tuan', H, { moc: 'cuoi' }).iso === '2026-09-27', 'moc=cuoi vẫn ra Chủ nhật');

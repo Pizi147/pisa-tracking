@@ -15,9 +15,9 @@ const BADGE_HAN = 'inline-flex h-[22px] shrink-0 items-center gap-1 whitespace-n
 const MUC_BADGE_HAN = { qua: 'gap-1 shrink-0 border-[rgb(var(--late-line-rgb))] bg-late-bg text-late', gan: 'bg-soon-bg text-soon shadow-[inset_0_0_0_1px_rgb(var(--soon-line-rgb))]' } as const;
 /** Lớp của badge hạn — cho chỗ cần dáng này trên phần tử khác `span` (badge bấm được `BadgeViec`). */
 export const lopBadgeHan = (muc: keyof typeof MUC_BADGE_HAN) => `${muc === 'qua' ? CHIP_NHAN : BADGE_HAN} ${MUC_BADGE_HAN[muc]}`;
-/** HAN-BO-DAU (luật V22, chủ SP 14/11: hạn không biểu tượng): hạn đã qua KHÔNG ⚠ — dấu ngoài màu chữ là nền đỏ nhạt (`LOP_MUC_HAN.qua`);
- *  trình đọc màn hình vẫn nghe "quá hạn". */
-export const DauQuaHan = () => <span className="sr-only">{t('quá hạn')} </span>;
+/** So-tay B27 (chủ SP 16/12, thay "không kèm ⚠" của V22 / HAN-BO-DAU): NGÀY hạn đã qua có ⚠ đứng trước, cùng màu đỏ của ngày — MỘT chỗ cho mọi màn;
+ *  trình đọc màn hình nghe "quá hạn" (⚠ ẩn với trình đọc). Số đếm ("3 quá hạn") vẫn chỉ màu. */
+export const DauQuaHan = () => <><span aria-hidden className="dau-han">⚠</span><span className="sr-only">{t('quá hạn')} </span></>;
 /** Lớp chữ hạn theo `mucHan` — một quy ước toàn web (chủ SP 24/11): HẠN = NGÀY dd/mm/yyyy tô màu — xa = chữ phụ · sắp (hôm nay → còn ≤ 2 ngày) = vàng · quá = đỏ.
  *  Không chữ "quá hạn n ngày", không nền / viền, không chú thích màu; trình đọc màn nghe "quá hạn" qua `DauQuaHan`, tooltip có câu đủ. */
 export const LOP_MUC_HAN = { xa: 'font-medium text-dim', sap: 'font-semibold text-soon', qua: 'font-semibold text-late' } as const;
@@ -38,7 +38,7 @@ export function QuaHan({ ngay, mo }: { ngay: number | null; /** Chỗ gọi cũ 
   /* Chủ SP 24/11: hạn = NGÀY đỏ (không "quá hạn n ngày"); máy chủ chỉ trả số ngày trễ → hạn = hôm nay − n (cùng mốc máy chủ đếm). */
   const han = ngay !== null && homNay ? addDaysIso(homNay, -ngay) : null;
   const ngayHien = useNgayHan();
-  return <span className={`whitespace-nowrap tabular-nums ${mo ? LOP_MUC_HAN.xa : LOP_MUC_HAN.qua}`}><span className="sr-only">{t('quá hạn')} </span>{han ? ngayHien(han) : t('quá hạn')}</span>;
+  return <span className={`whitespace-nowrap tabular-nums ${mo ? LOP_MUC_HAN.xa : LOP_MUC_HAN.qua}`}><DauQuaHan />{han ? ngayHien(han) : t('quá hạn')}</span>;
 }
 
 /**

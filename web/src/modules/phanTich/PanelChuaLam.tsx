@@ -9,7 +9,7 @@ import { NutLuat } from '../../ui/NutLuat.tsx';
 import { NutSaoChep } from '../../ui/NutSaoChep.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { LOP_MUC_HAN } from '../../ui/Nhan.tsx';
+import { DauQuaHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 
 /**
  * PANEL "CHƯA LÀM" — tab Giáo viên (GD-12a, mockup ⑨ D5 / D6 / D7, R9.1): bấm số bài / việc Chưa làm của dải → mọi bài / việc ĐÃ QUA HẠN chưa làm trong kỳ,
@@ -57,9 +57,9 @@ function DongChiDoc({ d, n }: Dong) {
           </span>
         )}
       </span>
-      {/* V22: quá hạn chỉ bằng màu (không ⚠). */}
+      {/* B27 (chủ SP 16/12): ngày quá hạn đỏ + ⚠ trước ngày (`DauQuaHan`). */}
       {d.treNgay != null && d.treNgay > 0 && homNay
-        ? <span className={`whitespace-nowrap text-[13px] tabular-nums ${LOP_MUC_HAN.qua}`}><span className="sr-only">{t('quá hạn')} </span>{ngay(addDaysIso(homNay, -d.treNgay))}</span>
+        ? <span className={`whitespace-nowrap text-[13px] tabular-nums ${LOP_MUC_HAN.qua}`}><DauQuaHan />{ngay(addDaysIso(homNay, -d.treNgay))}</span>
         : <span />}
     </li>
   );

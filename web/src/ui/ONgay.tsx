@@ -5,7 +5,7 @@ import { LichNho } from './LichNho.tsx';
 import { t } from '@shared/i18n/index.ts';
 
 /**
- * Ô NGÀY THỐNG NHẤT (T11, YC-9, HE §9) — một ô cho mọi ngày/tuần/tháng: gõ `dd/mm/yyyy` (tháng `mm/yyyy`) hoặc bấm biểu tượng
+ * Ô NGÀY THỐNG NHẤT (T11, YC-9, HE §9) — một ô cho mọi ngày/tuần/tháng: hiện `dd/mm/yy` (K7), gõ `dd/mm/yy` hoặc `dd/mm/yyyy` (tháng `mm/yyyy`) hoặc bấm biểu tượng
  * lịch mở `LichNho`. Ô hiện chữ người đọc, `value`/`onChange` luôn là ISO (`2026-09-28`, tháng `2026-09`) — thứ máy chủ đọc.
  * Luật khoảng từng chỗ (`toiThieu`/`toiDa`, tuần `moc`/`catHomNay`) đi qua `LuatONgay`; chữ lỗi đến từ `docONgay`.
  * "Hôm nay" là ngày nghiệp vụ (`useNgayNghiepVu`), không đọc đồng hồ trình duyệt.
@@ -22,7 +22,7 @@ type Props = {
   toiDa?: string | null;
   moc?: 'dau' | 'cuoi';
   catHomNay?: boolean;
-  /** Chữ mờ trong ô trống (mặc định `dd/mm/yyyy` / `mm/yyyy`). */
+  /** Chữ mờ trong ô trống (mặc định `dd/mm/yy` / `mm/yyyy`). */
   goiY?: string;
   disabled?: boolean;
   ariaLabel?: string;
@@ -65,7 +65,7 @@ export function ONgay({ kieu, value, onChange, toiThieu, toiDa, moc, catHomNay, 
       <span className={`flex min-w-0 items-stretch ${nutTrong ? 'relative' : 'gap-1.5'}`}>
         <input id={idO} className={`field min-w-0 flex-1 tabular-nums${gon && (invalid || loi) ? ' border-late' : ''}${nutTrong ? ' h-9 !py-0 pr-10 text-sm font-medium max-sm:h-11' : ''}`}
           title={gon ? [phu, loi].filter(Boolean).join(' · ') || undefined : undefined} inputMode={kieu === 'tuan' ? 'text' : 'numeric'} autoComplete="off" value={text} disabled={disabled}
-          placeholder={goiY ?? (kieu === 'thang' ? 'mm/yyyy' : kieu === 'tuan' ? t('W4 SEP hoặc dd/mm') : 'dd/mm/yyyy')} aria-label={ariaLabel} aria-invalid={invalid || !!loi || undefined}
+          placeholder={goiY ?? (kieu === 'thang' ? 'mm/yyyy' : kieu === 'tuan' ? t('W4 SEP hoặc dd/mm') : 'dd/mm/yy')} aria-label={ariaLabel} aria-invalid={invalid || !!loi || undefined}
           aria-describedby={gon ? moTa : [phu && `${idO}-phu`, loi && `${idO}-loi`].filter(Boolean).join(' ') || undefined}
           onChange={(e) => setText(e.target.value)} onBlur={() => { chot(); onBlur?.(); }}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); chot(); } else if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); setMo(true); } }} />
