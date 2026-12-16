@@ -66,7 +66,7 @@ Model gợi ý cho từng PR. Phương án B là Sonnet 5.5 high. Mọi PR dùng
 
 ## 3. Câu cần chủ SP quyết (PTA trình)
 
-1. **RC09 — nút làm xong.** Công tắc "Đang làm / Hoàn thành" (N113) trông như nhãn; nút đậm ở chân lại là "Việc tiếp ›". Đề xuất: giữ công tắc, đổi "Việc tiếp ›" thành nút phụ, và khi đã ghi Kết quả mà chưa Hoàn thành thì chân panel hiện nút chính "Hoàn thành".
+1. **RC09 — nút làm xong. ✅ Chủ SP 17/12 "Đồng ý": giữ công tắc, "Việc tiếp ›" thành nút phụ, đã ghi Kết quả mà chưa Hoàn thành thì nút chính chân panel là "Hoàn thành".** Công tắc "Đang làm / Hoàn thành" (N113) trông như nhãn; nút đậm ở chân lại là "Việc tiếp ›". Đề xuất: giữ công tắc, đổi "Việc tiếp ›" thành nút phụ, và khi đã ghi Kết quả mà chưa Hoàn thành thì chân panel hiện nút chính "Hoàn thành".
 2. **RC16 — bộ đếm "0 / 500"** ở Nhận xét bàn giao: bỏ theo N138 (không giới hạn chữ), hay giữ vì đây là nhận xét bàn giao chứ không phải Mô tả / Kết quả?
 3. **Đề xuất từ critique (đổi bố cục, cần mockup).** Đầu panel có một dòng vị trí "Chuyển lớp CP FT 150 › Việc này: BPXL nhận thông tin (3/10)", và khối Tuyến (dạng gọn) đưa lên ngay dưới đầu panel thay vì nằm cuối. Nếu chủ SP muốn thì giao luôn cho mockup v41 cùng N245 — không làm riêng.
 
