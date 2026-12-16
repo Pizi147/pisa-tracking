@@ -12,6 +12,7 @@ Nguồn: `01-loi.md` RC09 · RC10 · RC14 · RC17 · RC18 · RC21, `02-ke-hoach.
 | RC14 | Thẻ PA quá hạn: bỏ "quá hạn n ngày", hạn qua `<Han>` (dd/mm/yy) | `sau/00`, `09` |
 | RC17 | Bỏ "Tự lưu khi ngừng gõ" (ô ghi tại chỗ Case), hộp "… là MT cũ…" ở Nhập điểm theo lớp (đã có ở "?"), chân Trao đổi với PH "Còn thiếu Kết quả ↑" | DL-5 |
 | RC18 | ⓘ cạnh "PA đang chạy" — đã không còn trên main | — |
+| PR-47 báo | Câu lỗi gửi bình luận bị chân panel che → cuộn vào tầm nhìn trên chân + nút thật "Thử lại" (K5); nút ô soạn giữ "Gửi" (không hai nút cùng việc) | `sau/bl-loi-1440`, `bl-loi-1280` (giả lỗi 500, Thử lại → gửi được) |
 | (f) | Nhóm "Phương án" đếm theo dòng HV (`donViDem`), như Kết quả PA | GN-9 |
 
 ## Thao tác TRƯỚC → SAU
