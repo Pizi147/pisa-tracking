@@ -25,9 +25,9 @@ Cập nhật: 16/12 đêm (sau 02:00) — merge #3044 PR-28 · #3047 PR-33 · #3
 ## Session (`list_sessions {"linked": true}` là nguồn đúng)
 | Việc | Nhánh / PR | Trạng thái | Việc tiếp của PTA |
 |---|---|---|---|
-| Đang code | (không) | | |
-| Mockup | v42 tab Ý thức `local_9c870bbb` #3054 (N246) | đã sửa 4 ý, 22 khung | CHỦ SP duyệt → PR-34 |
-| Hàng chờ | PR-38a (thẻ `task_a5d8b5c0` chờ chủ SP bấm; Opus high + `/code-review high`) → PR-38b · PR-35, PR-37 (PR-28 đã merge) · PR-36 (PR-33 đã merge, rà sâu) · PR-25 · Head xoá tutor (→ PR-24) · PR-22 → PR-24 → PR-21 · PR nhỏ: thứ tự cột KhoiTuyen, 2 dải ngày hồ sơ HV (Việc để sau 16/12 đêm) | | lời gốc: `02-ke-hoach-sua.md` cuối tệp |
+| Đang code | PR-38a `local_87c97624` (khung chung panel, Opus high, `/code-review high` khi rà) · PR-34 `local_dbee0dab` (tab Ý thức theo mockup v42, không đụng `KhungPanel` / `BocThan`) | xin lượt check qua PTA | rà ảnh theo vai + N251 → chủ SP duyệt ảnh → merge |
+| Mockup | v42 đã DUYỆT + merge #3054 (16/12) | | |
+| Hàng chờ | PR-38b (sau 38a) · PR-37 (chân panel, sau 38a) · PR-35 · PR-36 (rà sâu) · PR-25 · Head xoá tutor (→ PR-24) · PR-22 → PR-24 → PR-21 · PR nhỏ: thứ tự cột KhoiTuyen, 2 dải ngày hồ sơ HV, `ONgay` dd/mm/yy, ⚠ trước hạn quá hạn (B27 mới) | | lời gốc: `02-ke-hoach-sua.md` cuối tệp |
 
 - Worktree cũ trong `.claude/worktrees/` (awesome-euclid, n218-sos-cn, n222-bat-bien, n229-lop-tu-luu-tru, tb3-nhac-viec) sạch, đã đẩy hết — xoá được khi dọn.
 - Session "Lập kế hoạch sau soát 4 gói" (pisa-lms, nhóm PISA LMS - Phong) là việc LMS riêng: KHÔNG archive.
@@ -59,9 +59,8 @@ Cập nhật: 16/12 đêm (sau 02:00) — merge #3044 PR-28 · #3047 PR-33 · #3
 - ~18/12: xoá DB Turso `pisatracking-261210` — chủ SP tự làm. Đợt tốc độ tiếp: chờ log Netlify 24h sau deploy.
 - pisa-lms (Phong: Task + TVV) — memory `chuyen-giao-lms`, `lms-*`; "Tracking - LMS Plan" là việc riêng, KHÔNG archive.
 
-## Chờ chủ SP sáng 17/12
-- 5 câu "Hỏi chủ SP" ở `docs/pta/so-tay-bao-cao.md` mục 2 (PTA tự merge PR docs ban ngày? · `polish` cho PR nhỏ? · "Quá hạn n ngày" · `pisa-slot` · check main sau loạt merge?).
-- Duyệt mockup v42 (#3054) · bấm thẻ PR-38a · "Xong 2/7" theo bước hay "0/4 việc" (PR-28, PTA giữ theo bước).
+## Chủ SP 16/12 đã chốt
+- 6 câu (plan.md 1.1 "Chủ SP 16/12 chốt 6 câu"): PR chỉ tài liệu PTA tự merge cả ban ngày; sau loạt merge 1 check trên main; bỏ `pisa-slot`.
 
 ## Ghi chép PTA
 - Sửa plan.md: script Python UTF-8 `newline=''`; TRƯỚC merge `git diff --cached --numstat` (đổi hàng nghìn dòng = hỏng CRLF → dừng).
