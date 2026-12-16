@@ -545,15 +545,6 @@
   .cs-lo-ten { appearance: none; display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 44px; padding: 0; border: 0;
     background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--text); text-align: left; cursor: pointer; }
   .cs-lo-ten:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-  /* Chủ SP 16/12 (duyệt PR-38c): HV nhiều PA — đầu nhóm (tên HV) trên nền nhóm, kỹ năng là dòng con nhỏ + nhạt, thụt theo đường dọc dưới cột ô tick. */
-  .cs-lo-nhom { border-top: 1px solid var(--line); background: var(--surface-2); padding-bottom: 6px; }
-  .cs-lo-nhom > .cs-lo-hv { border-top: 0; }
-  .cs-lo-con-ds { margin: -4px 12px 0 21px; border-left: 1px solid var(--line-strong); }
-  .cs-lo-con { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 8px 0 14px; border-radius: 0 6px 6px 0; }
-  .cs-lo-con .cs-lo-ten { min-height: 34px; font-size: 13px; font-weight: 500; color: var(--text-dim); }
-  .cs-lo-con.dang { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent-strong); }
-  .cs-lo-con.dang .cs-lo-ten { color: var(--text); font-weight: 600; }
-  .cs-lo-con.cs-lo-lech .cs-lo-ten > span:first-child { color: var(--text-faint); }
   .cs-lo-tab { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
   .cs-lo-tab-o { appearance: none; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 7px;
     background: var(--surface); font: inherit; font-size: 13px; color: var(--text-dim); cursor: pointer; }
