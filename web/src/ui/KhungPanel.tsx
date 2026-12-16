@@ -417,7 +417,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   const mat = !!chan?.daSua || !!daSuaRieng || conSua;
   useEffect(() => {
     if (!daSua) { daBo.current = false; return undefined; }
-    const hoiBo = (nut: string) => (tiep: () => void, o?: () => void, nutRieng?: string) => { hienLaiRef.current?.(); setHoi({ nut: nutRieng ?? nut, tiep, o }); };
+    const hoiBo = (nut: string) => (tiep: () => void, o?: () => void, nutRieng?: string) => { if (daBo.current) { tiep(); return; } hienLaiRef.current?.(); setHoi({ nut: nutRieng ?? nut, tiep, o }); };   // vừa Bỏ chữ ở hộp này (chưa vẽ lại) → không hỏi lần hai
     panelDangSua.set(id, hoiBo(t('Bỏ chữ, sang việc khác')));
     /* CHAN-ROI-NHAP-2: link sang trang khác, Back / tiến của trình duyệt (kể cả cùng trang — đóng panel), đổi tài khoản → bộ chặn gốc (`ChanRoiNhapGoc`)
        gọi chính hộp này. App tự đổi URL trong cùng trang (đổi việc, lọc, việc tiếp sau khi lưu) thì panel tự lo như cũ. */
@@ -571,7 +571,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
     /* OV-14c: Esc từ hộp nằm trong portal (hộp nhập điểm) nổi bọt qua cây React — chỉ đóng panel khi Esc phát ra TRONG khung panel. */
     return (
       /* 375 toàn màn (08 NEN-PANEL, `.dt-toan`): `-mx-4` bù đệm `p-4` của <main> — thẻ tràn sát hai mép, không bo góc. */
-      <section ref={khung} tabIndex={-1} aria-label={tieuDe} onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented && khung.current?.contains(e.target as Node) && !khung.current.querySelector('[aria-modal="true"]')) dong(); }}
+      <section ref={khung} tabIndex={-1} aria-label={tieuDe} onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented && khung.current?.contains(e.target as Node) && !khung.current.querySelector('[aria-modal="true"]')) { e.preventDefault(); dong(); } }}
         /* NHẸ HƠN (v23 P1) + PANEL-GON (v24): ≥ 1024 panel tại chỗ BÁM MÉP PHẢI từ ngay dưới thanh menu tới đáy, 720 px — danh sách trái (nơi gọi)
            vẫn thấy, bấm dòng khác = đổi việc. < 1024 giữ thẻ trong luồng trang (375 toàn màn). */
         style={{ '--pn-top': `${top}px` } as CSSProperties} data-pn={laBang ? 'bang' : 'viec'}

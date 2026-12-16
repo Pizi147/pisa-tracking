@@ -149,7 +149,7 @@ export const HD_GV: HuongDan = {
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Case & phương án › Kết quả PA', duong: CV },
       loiTat: ['ho-so-hv', 'p-case', 'p-ket-qua-pa'], cung: 'mở cùng Case.',
       khiCo: 'PA tới kỳ ghi (từ Chủ nhật trước hạn); nhiều HV gộp một khung.',
-      buoc: ['Chọn HV; chọn <b>Tiến triển (2 tuần)</b>, gõ <b>Nhận xét</b>.', 'Nhiều HV: tick HV → <b>Ghi nhanh HV đã chọn</b>.', 'Bấm <b>Lưu</b>; chưa xong: <b>Lưu nháp</b>.'],
+      buoc: ['Chọn HV; chọn <b>Tiến triển (2 tuần)</b>, gõ <b>Nhận xét</b>.', 'Bấm <b>Lưu</b>; chưa xong: <b>Lưu nháp</b>.', 'Xong một HV: <b>HV tiếp ›</b>.'],
       xong: 'Kỳ này đã bấm Lưu (nháp chưa tính).',
       han: 'Mỗi kỳ {han:ghi_kq_pa}; quá hạn vẫn ghi được.',
       sai: 'Lưu là chốt; dòng đã lưu bấm <b>Sửa</b>.',

@@ -14,7 +14,7 @@ Mỗi luồng đi đủ 6 mốc (tạo → nhận tin → làm → sau khi làm 
 
 ## TH-C · Case, PA, Kết quả
 - Luồng: người được giao mô tả Case → bước Xác nhận → thêm PA → làm PA → ghi Kết quả PA.
-- Nhánh: Head / GĐCN sửa Case · xin đổi PA · Mini Test của PA Bổ trợ · dán ảnh vào Case / PA / bình luận · lớp không có GV đúng kỹ năng · Case của HV đã Học tiếp.
+- Nhánh: Head / GĐCN sửa Case · xin đổi PA · Mini Test của PA Bổ trợ · dán ảnh vào Case / PA / bình luận · lớp không có GV đúng kỹ năng · Case của HV đã Học tiếp · HV ≥ 2 PA cùng kỹ năng trong nhóm Kết quả PA (mỗi kỹ năng một nút, mỗi HV một dòng, không ô tick / Ghi nhanh lô, ghi từng PA rồi Sửa, gõ dở rồi đổi HV / đóng phải hỏi "Bỏ chữ?", ✓ dòng HV + "còn n / N HV" đúng; PR-45 · N266).
 
 ## TH-D · SOS, Meeting, Phối hợp, Hỏi tình hình
 - Luồng: HV vào SOS → việc chính SOS → các việc con theo tuyến (Phối hợp, Meeting, trao đổi PH) → kết thúc SOS.

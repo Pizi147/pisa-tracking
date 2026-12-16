@@ -73,7 +73,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   viec?: 'ghi-ket-qua' | 'da-ghi-ket-qua' | 'sua-ket-qua' | 'them-pa' | 'hoan-thanh' | 'tra-loi' | 'xac-nhan' | 'xac-nhan-pa' | 'ghi-nhan-xet';
   viecBanDau?: ViewCase;
   hocVien?: string | null; lop?: string | null;
-  onClose: () => void; onChanged?: () => void; /** S5: lưu tại chỗ chỉ đổi chữ (xem `ThanCase`). */ onDoiChu?: () => void;
+  onClose: () => void; onChanged?: (paId?: number) => void; /** S5: lưu tại chỗ chỉ đổi chữ (xem `ThanCase`). */ onDoiChu?: () => void;
   /** P1 G2-01: nơi gọi giữ dải "Đã xoá … Hoàn tác" (cột Case hồ sơ HV — danh sách tải lại gỡ Ngăn Case của Case vừa xoá). Không truyền = dải trong Ngăn. */
   onDaXoa?: (x: DaXoaCase) => void;
   /** Nơi mở giữ view bằng state (Panel một em, panel việc) — "‹ {tên em}" về đúng nơi đó. */
