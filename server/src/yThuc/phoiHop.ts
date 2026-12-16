@@ -1143,9 +1143,9 @@ export const DOI_TUONG_BO = 'sos_coordination_action';
 
 /** Đề nghị bỏ đang chờ (còn hạn — thẻ quá hạn coi như hết dù lượt quét chưa chạy) của các việc — MỘT câu; không id → 0 câu. */
 export type DeNghiBo = { id: number; han: string | null; lyDo: string | null; nguoiXin: number | null };
-/** Việc có thể đang có thẻ "Đề nghị bỏ" (hệ thống sinh, còn mở, không phải việc TVV) — lọc trước để không đọc thẻ thừa. */
-const coTheDeNghi = (r: { status: string; preset: number | null; kind: string }): boolean => r.status === 'pending' && !!r.preset && !laViecTvvBaoPh(r.kind);
-function deNghiBoCua(ids: readonly number[]): Map<number, DeNghiBo> {
+/** Việc có thể đang có thẻ "Đề nghị bỏ" (hệ thống sinh, còn mở; việc TVV chỉ Trao đổi với PH nguồn SOS — N237 ④) — lọc trước để không đọc thẻ thừa. */
+const coTheDeNghi = (r: { status: string; preset: number | null; kind: string }): boolean => r.status === 'pending' && !!r.preset && (!laViecTvvBaoPh(r.kind) || r.kind === 'talk_family');
+export function deNghiBoCua(ids: readonly number[]): Map<number, DeNghiBo> {
   const out = new Map<number, DeNghiBo>();
   if (!ids.length) return out;
   for (const y of db().prepare(`SELECT id, doi_tuong_id, han_duyet, ly_do, nguoi_xin FROM yeu_cau_duyet WHERE loai = 'bo_phoi_hop' AND trang_thai = 'cho'

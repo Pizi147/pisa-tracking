@@ -16,9 +16,9 @@ import { demoToday } from '../demoConfig.ts';
 import {
   COORDINATION_KINDS, COORDINATION_REMOVE_REASON_LABEL, PERMISSIONS, addDaysIso, buocTvvViec, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, laMeetingCx, ngay, ngayTheoGioVN, nhanLoaiXuLy, tenViec,
   buocNgan, coPhieu,
-  veGiBaoPh, fmtBand,
+  veGiBaoPh, fmtBand, VAI_GDCN,
 } from '../../../shared/domain/index.ts';
-import { boVaiBpxl, can, laTvvCuaEm, napTruocPhamVi, type Principal } from '../permissions.ts';
+import { boVaiBpxl, can, laTvvCuaEm, laVaiThat, napTruocPhamVi, phanCongDangHoatDong, type Principal } from '../permissions.ts';
 import { badRequest, notFound, nowIso } from '../util.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
@@ -207,7 +207,7 @@ const phuTrachXong = (g: { ids: number[]; nguoi: string | null; vai?: boolean },
 const toiXong = (g: { ids: number[]; vai?: boolean }, lam: number | null | undefined): number[] => (motNguoi(g) ? g.ids : lam ? [lam] : []);
 
 /** Các bước của MỘT việc Trao đổi với PH: mỗi lần "Chưa liên hệ được" một dòng (vòng lặp, không ghi đè) + dòng trạng thái hiện tại. */
-function buocBaoPh(t: TuyenNoi, b: any, o: { khoa: string; ten: string; cha?: string | null; tvvTen: string | null }): BuocNoi[] {
+function buocBaoPh(t: TuyenNoi, b: any, o: { khoa: string; ten: string; cha?: string | null; tvvTen: string | null; /** N237 ④: Đề nghị bỏ chờ Head (nguồn SOS) */ dn?: boolean }): BuocNoi[] {
   const lan = ((b.lan ?? []) as any[]).filter((l) => l?.id != null).sort((x, y) => x.id - y.id);
   const viec: ViecBuoc = { loai: 'bao_ph', id: b.id };
   const giu = giuBaoPh(t, b.pt ?? null, b.ptTen ?? null, o.tvvTen, b.nl ?? null);
@@ -225,8 +225,9 @@ function buocBaoPh(t: TuyenNoi, b: any, o: { khoa: string; ten: string; cha?: st
   } else {
     /* `dung` qua json lồng là mảng (kiểu json giữ qua câu con) — `khoangTuSuKien` nhận chuỗi. */
     const han = hanBaoPhHieuLuc(b.han, khoangTuSuKien(b.dung == null ? null : typeof b.dung === 'string' ? b.dung : JSON.stringify(b.dung)), b.hanChon ?? null);
-    ra.push(buoc({ khoa: o.khoa, ten: o.ten, trangThai: b.cho ? 'tam_dung' : 'dang', chiTiet: b.cho ? 'Chờ GV sửa' : dau.length ? `Chưa liên hệ được · lần ${dau.length + 1}` : null,
-      ...giu, han: b.cho ? null : han, cha: o.cha ?? null, viec }));
+    const dung = b.cho || o.dn;   // N179 ①: tạm dừng — không hiện hạn tạm
+    ra.push(buoc({ khoa: o.khoa, ten: o.ten, trangThai: dung ? 'tam_dung' : 'dang', chiTiet: b.cho ? 'Chờ GV sửa' : o.dn ? DN_BO : dau.length ? `Chưa liên hệ được · lần ${dau.length + 1}` : null,
+      ...giu, han: dung ? null : han, cha: o.cha ?? null, viec }));
   }
   /* Quyền đọc sẵn có của việc Trao đổi với PH (`xemViecBaoPh`): TVV của em, người có mặt, người theo dõi việc (`theoDoiTay`). */
   for (const x of ra) x.docRieng = (p) => x.ids.includes(p.userId) || laTvvCuaEm(p, { consultant_user_id: t.tvv, student_id: t.em!.id, em_branch: t.cn }) || theoDoiTayCua(p).has(`bao_ph:${b.id}`);
@@ -454,7 +455,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
       const tenBp = x.kind === 'bao_ph_tvv' ? `Trao đổi với PH · Kết quả ${r0.a_kind === 'final' ? 'Final' : 'Progress'}` : `Trao đổi với PH · ${x.kind === 'talk_family' ? veGiBaoPh({ phKind: x.kind, phLuot: r0.attempt_no, nhan: ten }) : ten}`;   // N126 ⑰: nguồn như dòng Công việc
       /* N91 (chủ SP 30/11): việc con hiện ngay khi lên SOS — Trao đổi gia đình không còn bước ○ "chờ GVCN xác nhận" (N78 giữ cho tuyến khác). */
       if (bpNguon) {
-        for (const b of buocBaoPh(t, bpNguon, { khoa, ten: tenBp, tvvTen: r0.tvv_ten ?? null })) t.buoc.push({ ...b, cungLuc: song });
+        for (const b of buocBaoPh(t, bpNguon, { khoa, ten: tenBp, tvvTen: r0.tvv_ten ?? null, dn: !!x.dn_bo })) t.buoc.push({ ...b, cungLuc: song });
         continue;
       }
       /* N206 Q7: Kết quả Progress chưa có việc TVV = chờ GV viết xong Báo cáo PH của HV → bước ○ của TVV (không phải việc GVCN). */
@@ -523,7 +524,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         }
         const vm: ViecBuoc = { loai: 'meeting', id: r.id };
         t.buoc.push(r.tt === 'mo'
-          ? buoc({ khoa: kp, ten: tenP, trangThai: 'dang', ...giu, han: r.hanChon ?? hanPhanMeeting(ph, ngayMt(r)), cungLuc: song, nd, nhanNd, viec: vm })
+          ? buoc({ khoa: kp, ten: tenP, trangThai: x.dn_bo ? 'tam_dung' : 'dang', chiTiet: x.dn_bo ? DN_BO : null, ...giu, han: x.dn_bo ? null : r.hanChon ?? hanPhanMeeting(ph, ngayMt(r)), cungLuc: song, nd, nhanNd, viec: vm })   // K10-08: Meeting chờ Head duyệt bỏ → phần tạm dừng
           : r.tt === 'xong'
             ? buoc({ khoa: kp, ten: tenP, trangThai: 'xong', chiTiet: r.xongBoi ? null : 'tự xong', nguoi: r.xongBoi ? phuTrachXong(giu, r.xongTen) : r.xongTen ?? null, ...moc(r.xongLuc), cungLuc: song, nd, nhanNd,
               ids: [...new Set([...(giu.vai && !motNguoi(giu) ? [] : giu.ids), ...(r.xongBoi ? [r.xongBoi] : [])])], lam: r.xongBoi ? [r.xongBoi] : [], toi: r.xongBoi ? toiXong(giu, r.xongBoi) : [], viec: vm })
@@ -1222,7 +1223,39 @@ function tuyenTheoDoi(p: Principal): TheoDoiTho[] {
     if (r.nguon === 'lam') g.lam = moi(g.lam, r.luc);
     else { if (r.nguon === 'tay') g.tay = moi(g.tay, r.luc); if (r.viec) g.viec.push(r.viec); }
   }
+  /* N258 (chủ SP 16/12): mỗi SOS MỘT dòng — việc chính SOS có người theo dõi mặc định GVCN · Head CN · GĐCN TÍNH KHI ĐỌC (không dòng `viec_theo_doi`).
+     Ứng viên: lượt SOS của HV ở chi nhánh tôi giữ Head / GĐCN hoặc lớp tôi là GVCN, còn mở / mới đổi trong 7 ngày; giữ đúng người mặc định bằng `chaCuaLuot`
+     (cùng luật panel: trừ người phụ trách, trừ người đã bỏ). 0 câu với vai khác. */
+  for (const id of sosMacDinh(p, addDaysIso(goc, -7))) {
+    const key = `phoi_hop:${id}`;
+    const g = gom.get(key) ?? gom.set(key, { k: { loai: 'phoi_hop', khoa: String(id) }, lam: null, tay: null, viec: [] }).get(key)!;
+    if (!g.viec.includes(`sos:${id}`)) g.viec.push(`sos:${id}`);
+  }
   return [...gom.values()];
+}
+
+/** Lượt SOS mà tôi là người theo dõi MẶC ĐỊNH việc chính (N258), chưa có dòng theo dõi riêng. */
+function sosMacDinh(p: Principal, tu: string): number[] {
+  const cn = [...new Set(p.grants.filter((g) => g.branchId != null && (laVaiThat(g, 'manager') || laVaiThat(g, VAI_GDCN))).map((g) => g.branchId))];
+  const homNay = demoToday();
+  const lop = [...new Set(phanCongDangHoatDong().filter((r) => r.userId === p.userId && r.isCore && r.effectiveFrom <= homNay && (r.effectiveTo == null || r.effectiveTo >= homNay))
+    .map((r) => r.classId))];
+  if (!cn.length && !lop.length) return [];
+  /* Ứng viên = tuyến còn hoạt động: dòng Phối hợp còn chờ / việc con (Trao đổi với PH · phần Meeting · việc tay) còn mở / đổi hoặc việc chính xong trong 7 ngày.
+     KHÔNG cắt theo riêng việc chính đã Xong — `theoDoiTuyen` lọc theo cả tuyến (kết thúc > 7 ngày thì ẩn), CÙNG luật với dòng theo dõi tay (bấm thử PR-25: Head tay ↔ Head mặc định thấy khác). */
+  const ids = (db().prepare(`WITH cn_(id) AS (SELECT value FROM json_each(?1)),
+      lop_(id) AS (SELECT value FROM json_each(?2) UNION SELECT c.id FROM classes c WHERE c.branch_id IN (SELECT id FROM cn_)),
+      hv(sid) AS (SELECT e.student_id FROM enrollments e WHERE e.class_id IN (SELECT id FROM lop_) AND e.status = 'active' UNION SELECT s.id FROM students s WHERE s.branch_id IN (SELECT id FROM cn_))
+    SELECT DISTINCT x.attempt_id AS id FROM hv JOIN sos_coordination_actions x ON x.student_id = hv.sid LEFT JOIN viec_sos_cha vc ON vc.attempt_id = x.attempt_id
+     WHERE x.attempt_id IS NOT NULL AND (x.status = 'pending' OR COALESCE(x.removed_at, x.updated_at, x.created_at) >= ?3 OR vc.xong_luc >= ?3
+         OR EXISTS (SELECT 1 FROM viec_bao_ph v WHERE v.phoi_hop_id = x.id AND v.trang_thai = 'mo')
+         OR (x.status != 'removed' AND EXISTS (SELECT 1 FROM meeting_phan mp WHERE mp.phoi_hop_id = x.id AND mp.trang_thai = 'mo'))
+         OR EXISTS (SELECT 1 FROM tasks t_ WHERE t_.cha_loai = 'sos' AND t_.cha_id = x.attempt_id AND t_.progress NOT IN ('done', 'stopped')))
+       AND NOT EXISTS (SELECT 1 FROM viec_theo_doi z WHERE z.loai = 'sos' AND z.ref_id = x.attempt_id AND z.user_id = ?4)`)
+    .all(JSON.stringify(cn), JSON.stringify(lop), tu, p.userId) as { id: number }[]).map((r) => r.id);
+  if (!ids.length) return [];
+  const cha = chaCuaLuot(ids, undefined, { boMoTa: true });   // chỉ đọc người theo dõi: không `p` (bỏ quyền sửa / ẩn điểm), không mô tả — 3 câu cho mọi lượt
+  return ids.filter((id) => cha.get(id)?.theoDoi.some((t) => t.id === p.userId && t.nguon === 'mac_dinh'));
 }
 
 /** Bảng "đã bỏ theo dõi tuyến" (migrate `prTuyen0`, `schema.sql`). */

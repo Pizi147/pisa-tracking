@@ -70,7 +70,7 @@ export async function runPrN219A5Tests(t: { check: any; assert: any; conn: any; 
     ds = phan(l.cx.id);
     const kq = ds.find((x) => x.phan === 'ket_qua');
     assert(ds.length === 2 && kq?.trang_thai === 'mo', `Xếp lịch xong: ${JSON.stringify(ds)}`);
-    assert(get(`SELECT COUNT(*) n FROM viec_theo_doi WHERE loai = 'meeting' AND ref_id = ?`, kq.id).n > 0, 'Kết quả meeting có người theo dõi mặc định');
+    assert(get(`SELECT COUNT(*) n FROM viec_theo_doi WHERE loai = 'meeting' AND ref_id = ?`, kq.id).n === 0, 'N258: Kết quả meeting không tự thêm người theo dõi');
     giao.xongPhanMeeting(P.admin, ds[0].id, { ngayGio: '2026-12-21 09:00' }, { traVe: false });
     xoaNho();
     assert(phan(l.cx.id).length === 2, 'sửa lịch: không sinh thêm');

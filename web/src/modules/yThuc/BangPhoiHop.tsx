@@ -308,10 +308,10 @@ function DongPhoiHop({ d, tvv, noi, vua, onVua, onChanged, gop = false }: {
       )}
       {mo === 'bo' && (
         <span role="cell" className="col-span-full pb-3">
-          <FormBo id={a.id} tvv={tvv ? a.tvv!.viecId : null} deNghi={!tvv && a.boThang === false} onDong={() => setMo(null)} onXong={() => { setMo(null); doi(); }} />
+          <FormBo id={a.id} tvv={tvv ? a.tvv!.viecId : null} deNghi={a.boThang === false && (!tvv || deNghiTvv(a))} onDong={() => setMo(null)} onXong={() => { setMo(null); doi(); }} />
         </span>
       )}
-      {!tvv && a.deNghiBo && a.status === 'pending' && <span role="cell" className="col-span-full pb-3"><TheDeNghiBo a={a} onXong={doi} /></span>}
+      {a.deNghiBo && a.status === 'pending' && <span role="cell" className="col-span-full pb-3"><TheDeNghiBo a={a} onXong={doi} /></span>}
       {khay && tom && <span role="cell" className="col-span-full pb-3"><KhayEm a={a} attemptId={luot.attemptId} onChanged={doi} /></span>}
     </div>
   );
@@ -371,7 +371,7 @@ function Menu3({ a, tvv, canAct, onBo, onMoLai }: {
   const khoiPhuc = khoiPhucDuoc(a);
   const bo = nhanBo(a);
   const muc: [string, () => void][] = tvv
-    ? (a.tvv?.coTheGhi && a.tvv.trangThai === 'mo' ? [[t('Bỏ việc…'), onBo]] : [])
+    ? (!a.tvv?.coTheGhi || a.tvv.trangThai !== 'mo' ? [] : !deNghiTvv(a) ? [[t('Bỏ việc…'), onBo]] : a.deNghiBo ? [] : [[t('Đề nghị bỏ…'), onBo]])
     : !canAct ? [] : a.status === 'done' ? [[t('Đưa lại Cần xử lý'), onMoLai], ...(bo ? [[bo, onBo] as [string, () => void]] : [])]
     : a.status === 'removed' ? (khoiPhuc ? [[t('Khôi phục'), onMoLai]] : [])
     : bo ? [[bo, onBo]] : [];
@@ -482,6 +482,9 @@ export const khoiPhucDuoc = (a: CoordAction): boolean => a.status === 'removed'
  * N170: mục bỏ của một việc GVCN — bỏ thẳng ("Bỏ việc…") hay chỉ "Đề nghị bỏ…" (việc hệ thống sinh, người không phải Head / QT); đang chờ Head hoặc việc đã xong
  * (Head duyệt chỉ bỏ việc còn mở) → không mục. null = không có mục bỏ.
  */
+/** N237 ④: TVV (không duyệt được) bỏ Trao đổi với PH nguồn SOS hệ thống sinh → "Đề nghị bỏ…" trên dòng nguồn (Head duyệt). */
+const deNghiTvv = (a: CoordAction): boolean => a.kind === 'talk_family' && a.boThang === false;
+
 export const nhanBo = (a: CoordAction): string | null =>
   a.boThang !== false ? t('Bỏ việc…') : a.status === 'pending' && !a.deNghiBo ? t('Đề nghị bỏ…') : null;
 

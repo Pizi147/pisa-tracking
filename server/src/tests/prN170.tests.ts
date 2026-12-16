@@ -417,4 +417,210 @@ export async function runPrN170Tests(t: any) {
     xoaNho();
     assert(get('SELECT status FROM sos_coordination_actions WHERE id = ?', v.id).status === 'removed', 'duyệt lại sau Huỷ không bỏ bước');
   }));
+
+  /* ---- PR-25 (N237 ④ ⑤ · K10-08 · B5-12, chủ SP 17/12) ---- */
+  const bp: any = await import('../yThuc/baoPhTvv.ts');
+  const ht: any = await import('../worklist/hoanThanh.ts');
+  const b504: any = await import('../migrate/prB504.ts');
+  const { quenNhoCauHinh } = await import('../platform/cauHinhCaseSos.ts') as any;
+  const talkFam = () => dong().find((x) => x.kind === 'talk_family')!;
+  const viecTvv = (phId: number) => get(`SELECT * FROM viec_bao_ph WHERE phoi_hop_id = ? ORDER BY id DESC LIMIT 1`, phId);
+  const tvvEm = () => loadPrincipal(get('SELECT consultant_user_id u FROM students WHERE id = ?', luot.student_id).u);
+
+  check('N237-④ · TVV bỏ Trao đổi với PH nguồn SOS → 403, view boPhaiDeNghi; TVV gửi Đề nghị bỏ: việc TVV tạm dừng (hạn đẩy, Tuyến "Chờ Head duyệt bỏ"); từ chối cùng ngày → hạn cũ; Head duyệt → nguồn + việc TVV bỏ; Quản trị bỏ thẳng được', () => thu(() => {
+    lenSos();
+    const x = talkFam(), tvv = tvvEm(), ql = taiKhoan('manager');
+    const v = viecTvv(x.id);
+    assert(x.preset === 1 && v?.trang_thai === 'mo', `seed: talk_family + việc TVV mở: ${JSON.stringify({ x: x.preset, v: v?.trang_thai })}`);
+    assert(ma(() => bp.boViecBaoPh(tvv, v.id, { lyDo: 'not_needed' })) === 403 && viecTvv(x.id).trang_thai === 'mo', 'TVV bỏ thẳng được việc nguồn SOS');
+    xoaNho();
+    const view = bp.xemViecBaoPh(tvv, v.id);
+    assert(view.boPhaiDeNghi === true && view.deNghiBo === null, `view TVV: ${JSON.stringify({ b: view.boPhaiDeNghi, d: view.deNghiBo })}`);
+    assert(bp.xemViecBaoPh(P.admin, v.id).boPhaiDeNghi === false, 'Quản trị cũng phải đề nghị');
+    assert(ma(() => dnb.deNghiBo(gv, x.id, BO)) === 403, 'GVCN (không ghi được việc TVV) gửi đề nghị bỏ Trao đổi với PH');
+    xoaNho();
+    const hanGoc = v.han_chon ?? v.han;
+    dnb.deNghiBo(tvv, x.id, { reasonCode: 'other', reasonText: 'Gia đình đã nói chuyện với GVCN hôm qua' });
+    xoaNho();
+    const the = theCho(x.id), dl = JSON.parse(the.du_lieu);
+    const vd = viecTvv(x.id);
+    assert(the?.trang_thai === 'cho' && the.nguoi_xin === tvv.userId && dl.phu?.[0]?.bang === 'viec_bao_ph' && dl.phu[0].hanGoc === hanGoc && vd.han_chon === dl.phu[0].hanDung && vd.han_chon > the.han_duyet,
+      `thẻ / hạn tạm: ${the?.du_lieu} · ${vd.han_chon}`);
+    assert(bp.xemViecBaoPh(tvv, v.id).deNghiBo?.id === the.id, 'view TVV chưa thấy đề nghị đang chờ');
+    const bT = (tuyen.dungTuyen(tvv, { loai: 'phoi_hop', khoa: String(luot.id) }).buoc as any[]).find((b) => b.viec?.loai === 'bao_ph' && b.viec.id === v.id);
+    assert(bT?.trangThai === 'tam_dung' && bT.chiTiet === 'Chờ Head duyệt bỏ' && bT.han === null, `Tuyến: ${JSON.stringify(bT)}`);
+    yc.tuChoiYeuCau(ql, the.id, 'Vẫn cần báo PH'); xoaNho();
+    assert(viecTvv(x.id).han_chon === v.han_chon && viecTvv(x.id).trang_thai === 'mo', `từ chối cùng ngày: ${viecTvv(x.id).han_chon} (cũ ${v.han_chon})`);
+    dnb.deNghiBo(tvv, x.id, BO); xoaNho();
+    const t2 = theCho(x.id), dl2 = JSON.parse(t2.du_lieu);
+    yc.duyetYeuCau(ql, t2.id); xoaNho();
+    assert(get('SELECT status FROM sos_coordination_actions WHERE id = ?', x.id).status === 'removed' && viecTvv(x.id).trang_thai === 'bo' && viecTvv(x.id).han_chon === v.han_chon,
+      `Head duyệt (việc TVV bỏ với hạn cũ): ${JSON.stringify(viecTvv(x.id))}`);
+    yc.huyQuyetDinh(ql, t2.id); xoaNho();
+    const v2 = viecTvv(x.id);
+    assert(get('SELECT status FROM sos_coordination_actions WHERE id = ?', x.id).status === 'pending' && v2.trang_thai === 'mo' && v2.han_chon === dl2.phu[0].hanDung && theCho(x.id).trang_thai === 'cho',
+      `Huỷ quyết định duyệt → nguồn + việc TVV về tạm dừng: ${JSON.stringify(v2)}`);
+    assert(ma(() => bp.boViecBaoPh(P.admin, v2.id, { lyDo: 'not_needed' })) === 0, 'Quản trị không bỏ thẳng được');
+  }));
+
+  /* Người dùng bấm thử PR-25 (agent 16/12): Hoàn tác Rút · Xong lúc chờ rồi Mở lại · tin kết quả của TVV (không có "Yêu cầu của tôi"). */
+  check('N237-④ (bấm thử) · TVV Rút đề nghị rồi Hoàn tác → việc TVV về tạm dừng; Xong lúc đề nghị chờ → thẻ hết, Mở lại trả hạn cũ; tin Từ chối của TVV trỏ hồ sơ em', () => thu(() => {
+    lenSos();
+    const x = talkFam(), tvv = tvvEm(), ql = taiKhoan('manager');
+    const v = viecTvv(x.id);
+    const hc = () => viecTvv(x.id).han_chon as string | null;
+    dnb.deNghiBo(tvv, x.id, BO); xoaNho();
+    const t1 = theCho(x.id), hanDung = JSON.parse(t1.du_lieu).phu[0].hanDung;
+    yc.rutYeuCau(tvv, t1.id); xoaNho();
+    assert(hc() === v.han_chon, `Rút cùng ngày: ${hc()} (cũ ${v.han_chon})`);
+    yc.boRutYeuCau(tvv, t1.id); xoaNho();
+    assert(theCho(x.id)?.trang_thai === 'cho' && hc() === hanDung, `Hoàn tác Rút → việc TVV về hạn tạm: ${hc()} (tạm ${hanDung})`);
+    bp.ghiKetQuaBaoPh(tvv, { viecIds: [v.id], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Đã báo mẹ HV.' }); xoaNho();
+    yc.quetYeuCau(); xoaNho();
+    assert(get('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?', t1.id).trang_thai === 'tu_dong' && viecTvv(x.id).trang_thai === 'xong', 'Xong lúc chờ: thẻ chưa hết');
+    bp.moLaiBaoPh(tvv, v.id); xoaNho();
+    assert(viecTvv(x.id).trang_thai === 'mo' && hc() === v.han_chon, `Mở lại → hạn cũ: ${hc()} (cũ ${v.han_chon})`);
+    bp.moLaiBaoPh(tvv, v.id); xoaNho();
+    dnb.deNghiBo(tvv, x.id, BO); xoaNho();
+    const t2 = theCho(x.id);
+    assert(JSON.parse(t2.du_lieu).phu[0].hanDung === hanDung, `gửi lại sau Mở lại: hạn tạm cộng dồn ${JSON.parse(t2.du_lieu).phu[0].hanDung} (lần đầu ${hanDung})`);
+    yc.tuChoiYeuCau(ql, t2.id, 'Vẫn cần báo PH'); xoaNho();
+    const tin = get('SELECT duong FROM notifications WHERE user_id = ? AND dedup_key = ?', tvv.userId, `duyet_ket_qua:${t2.id}`);
+    assert(tin?.duong === d.duongHoSoHocVien(luot.student_id, { tab: 'y-thuc', sub: 'phoi-hop' }), `tin Từ chối của TVV: ${JSON.stringify(tin)}`);
+  }));
+
+  check('N258 · Trao đổi với PH sinh từ SOS không tự thêm người theo dõi (GVCN / Head / CX); người tự thêm vẫn giữ', () => thu(() => {
+    lenSos();
+    const v = viecTvv(talkFam().id);
+    const tu = all(`SELECT user_id, nguon FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND them_boi IS NULL`, v.id);
+    assert(v && !tu.length, `máy tự thêm: ${JSON.stringify(tu)}`);
+    giao.themTheoDoi(gv, 'bao_ph', v.id, { userIds: [gv.userId] }); xoaNho();
+    assert(all(`SELECT 1 FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND user_id = ?`, v.id, gv.userId).length === 1, 'người tự thêm mất');
+  }));
+
+  check('K10-08 · GVCN đề nghị bỏ Meeting CX/GĐCN: phần Meeting đang mở tạm dừng (hạn đẩy, Tuyến tạm dừng); từ chối sau 2 ngày → hạn gốc + 2; Huỷ quyết định → về hạn tạm', () => thu(() => {
+    lenSos();
+    const m = meetingCx(), ql = taiKhoan('manager');
+    const mp = get(`SELECT * FROM meeting_phan WHERE phoi_hop_id = ? AND trang_thai = 'mo'`, m.id);
+    const goc = mp.han_chon ?? d.hanPhanMeeting(mp.phan, d.ngayTheoGioVN(mp.tao_luc) ?? mp.tao_luc.slice(0, 10));
+    assert(m.preset === 1 && goc, `seed: Meeting hệ thống có phần mở + hạn: ${goc}`);
+    dnb.deNghiBo(gv, m.id, BO); xoaNho();
+    const the = theCho(m.id), dl = JSON.parse(the.du_lieu);
+    const hcp = () => get('SELECT han_chon FROM meeting_phan WHERE id = ?', mp.id).han_chon as string | null;
+    assert(dl.phu?.[0]?.bang === 'meeting_phan' && dl.phu[0].hanGoc === goc && hcp() === dl.phu[0].hanDung && hcp()! > the.han_duyet, `dừng: ${the.du_lieu} · ${hcp()}`);
+    const bM = (tuyen.dungTuyen(gv, { loai: 'phoi_hop', khoa: String(luot.id) }).buoc as any[]).find((b) => b.viec?.loai === 'meeting' && b.viec.id === mp.id);
+    assert(bM?.trangThai === 'tam_dung' && bM.han === null, `Tuyến phần Meeting: ${JSON.stringify(bM)}`);
+    conn.prepare('UPDATE yeu_cau_duyet SET du_lieu = ? WHERE id = ?').run(JSON.stringify({ ...dl, ngayDung: d.addDaysIso(TODAY, -2) }), the.id);
+    yc.tuChoiYeuCau(ql, the.id, 'Vẫn cần họp'); xoaNho();
+    assert(hcp() === d.addDaysIso(goc, 2), `từ chối sau 2 ngày: ${hcp()} (gốc ${goc})`);
+    yc.huyQuyetDinh(ql, the.id); xoaNho();
+    assert(hcp() === dl.phu[0].hanDung && theCho(m.id).trang_thai === 'cho', `Huỷ quyết định từ chối: ${hcp()}`);
+    yc.duyetYeuCau(ql, the.id); xoaNho();
+    assert(get('SELECT status FROM sos_coordination_actions WHERE id = ?', m.id).status === 'removed', 'duyệt chưa bỏ Meeting');
+  }));
+
+  check('B5-12 · Meeting đã Hoàn thành: xoá hết chữ Kết quả được (không hiện lại chữ cũ); dòng Meeting đi theo', () => thu(() => {
+    lenSos();
+    const m = meetingCx();
+    const xl = get(`SELECT id FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'xep_lich'`, m.id).id;
+    giao.xongPhanMeeting(P.admin, xl, { ngayGio: `${TODAY} 09:00` }); xoaNho();
+    coKetQua(); xoaNho();
+    const kq = get(`SELECT id FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'ket_qua'`, m.id).id;
+    giao.xongPhanMeeting(P.admin, kq, { ketQua: 'Gia đình đồng ý cho HV học thêm buổi tối' }); xoaNho();
+    assert(get('SELECT note, status FROM sos_coordination_actions WHERE id = ?', m.id).status === 'done', 'Meeting chưa xong');
+    const cu = giao.xemGiaoViec(P.admin, 'meeting', kq).ketQua?.noiDung ?? null;
+    assert(cu && /đồng ý/.test(cu), `chữ Kết quả: ${cu}`);
+    const sau = ht.suaKhoiChu(P.admin, 'meeting', kq, { khoi: 'ket_qua', noiDung: '', noiDungCu: cu }); xoaNho();
+    assert(!sau.ketQua?.noiDung && !giao.xemGiaoViec(P.admin, 'meeting', kq).ketQua?.noiDung, `chữ hiện lại: ${JSON.stringify(sau.ketQua)}`);
+    assert(get('SELECT ket_qua FROM meeting_phan WHERE id = ?', kq).ket_qua == null && get('SELECT note FROM sos_coordination_actions WHERE id = ?', m.id).note == null, 'chữ cũ còn ở phần / dòng Meeting');
+    ht.suaKhoiChu(P.admin, 'meeting', kq, { khoi: 'ket_qua', noiDung: 'Họp lại: gia đình xin dời', noiDungCu: '' }); xoaNho();
+    assert(get('SELECT note FROM sos_coordination_actions WHERE id = ?', m.id).note === 'Họp lại: gia đình xin dời', 'sửa lại chữ không tới dòng Meeting');
+  }));
+
+  check('B5-04 · migrate: bản Mốc SOS thiếu Trao đổi với PH ở SOS3 → bản mới thêm (đầu ô); bản gốc / đã đủ không đổi; khoá một lần (Quản trị bỏ lại không bị bật lại)', () => thu(() => {
+    const goc = d.cauHinhGoc().moc_sos;
+    assert(b504.themPhSos3(goc) === null, 'bản gốc đã đủ talk_family mà vẫn đổi');
+    const cu = JSON.parse(JSON.stringify(goc));
+    for (const h of ['mt3', 'mt4', 'mt5', 'rf']) cu.ft[h]['3'].viec = cu.ft[h]['3'].viec.filter((k: string) => k !== 'talk_family');
+    conn.prepare('DELETE FROM demo_config WHERE key = ?').run(b504.KHOA_PR_B504);
+    const id0 = Math.max(Number(get('SELECT MAX(id) m FROM cau_hinh_phien_ban').m ?? 0), 1) + 1;
+    conn.prepare('INSERT INTO cau_hinh_phien_ban (id, loai, du_lieu, thay_doi, khoi_phuc_tu, nguoi_id, tao_luc) VALUES (?,?,?,?,?,?,?)').run(id0, 'moc_sos', JSON.stringify(cu), '[]', null, P.admin.userId, '2026-11-15T04:09:33.798Z');
+    const ap: string[] = [];
+    b504.migratePrB504(conn, ap); quenNhoCauHinh(); xoaNho();
+    const moi = get(`SELECT * FROM cau_hinh_phien_ban WHERE loai = 'moc_sos' ORDER BY id DESC LIMIT 1`);
+    const dm = JSON.parse(moi.du_lieu);
+    assert(moi.id > id0 && moi.nguoi_id == null && ap.length === 1 && /mt3, mt4, mt5, rf/.test(ap[0]), `bản mới: ${moi.id} · ${ap}`);
+    assert(['mt3', 'mt4', 'mt5', 'rf'].every((h) => dm.ft[h]['3'].viec[0] === 'talk_family' && dm.ft[h]['3'].viec.includes('cx_meeting_family') === cu.ft[h]['3'].viec.includes('cx_meeting_family')),
+      `ô SOS3: ${JSON.stringify(Object.fromEntries(Object.entries(dm.ft).map(([h, v]: any) => [h, v['3'].viec])))}`);
+    assert(JSON.stringify(dm.ft.mt1) === JSON.stringify(cu.ft.mt1) && JSON.stringify(dm.thuong) === JSON.stringify(cu.thuong), 'ô khác bị đổi');
+    assert((d.sosCoordinationFor(3, 3, null, undefined) as string[]).includes('talk_family') && !(d.sosCoordinationFor(3, 3, null, id0) as string[]).includes('talk_family'), 'lượt mới / lượt giữ bản cũ');
+    /* Quản trị bỏ lại → chạy lại không bật */
+    conn.prepare('INSERT INTO cau_hinh_phien_ban (id, loai, du_lieu, thay_doi, khoi_phuc_tu, nguoi_id, tao_luc) VALUES (?,?,?,?,?,?,?)').run(moi.id + 1, 'moc_sos', JSON.stringify(cu), '[]', null, P.admin.userId, '2026-12-18T00:00:00.000Z');
+    const ap2: string[] = [];
+    b504.migratePrB504(conn, ap2);
+    assert(!ap2.length && get(`SELECT MAX(id) m FROM cau_hinh_phien_ban`).m === moi.id + 1, 'chạy lại vẫn ghi');
+    quenNhoCauHinh();
+  }));
+  check('N258 · "Đang theo dõi": Head CN thấy MỖI SOS MỘT dòng (việc chính, theo dõi mặc định tính khi đọc — không dòng viec_theo_doi); CX không; Bỏ theo dõi tuyến thì ẩn, Theo dõi lại thì hiện', () => thu(() => {
+    lenSos();
+    const ql = taiKhoan('manager'), cx = taiKhoan('cx'), k = { loai: 'phoi_hop', khoa: String(luot.id) };
+    const coDong = (p: any) => tuyen.theoDoiTuyen(p).tuyen.filter((x: any) => x.loai === 'phoi_hop' && x.khoa === k.khoa).length;
+    conn.prepare(`DELETE FROM viec_theo_doi WHERE user_id IN (?, ?)`).run(ql.userId, cx.userId);
+    xoaNho();
+    assert(coDong(ql) === 1, `Head CN: ${coDong(ql)} dòng SOS (cần 1)`);
+    assert(coDong(cx) === 0, 'CX thấy dòng SOS mặc định');
+    tuyen.boTheoDoiTuyen(ql, k); xoaNho();
+    assert(coDong(ql) === 0, 'Bỏ theo dõi tuyến mà dòng SOS mặc định vẫn hiện');
+    tuyen.theoDoiLaiTuyen(ql, k); xoaNho();
+    assert(coDong(ql) === 1, 'Theo dõi lại không hiện');
+    /* Bấm thử PR-25: ✕ tên mình ở việc chính rồi Hoàn tác (thêm lại) → dòng về như cũ; việc chính Xong mà tuyến còn bước mở → vẫn hiện (cùng luật dòng theo dõi tay). */
+    cha.boTheoDoiCha(ql, luot.id, ql.userId); xoaNho();
+    assert(coDong(ql) === 0, 'bỏ theo dõi việc chính mà dòng vẫn hiện');
+    cha.themTheoDoiCha(ql, luot.id, { userIds: [ql.userId] }); xoaNho();
+    assert(coDong(ql) === 1, 'Hoàn tác bỏ theo dõi việc chính không hiện lại');
+    conn.prepare(`INSERT INTO viec_sos_cha (attempt_id, xong_luc, xong_boi) VALUES (?, '2026-01-01T00:00:00.000Z', ?) ON CONFLICT(attempt_id) DO UPDATE SET xong_luc = excluded.xong_luc`).run(luot.id, ql.userId);
+    xoaNho();
+    assert(coDong(ql) === 1, 'việc chính Xong lâu, tuyến còn bước mở mà dòng mặc định mất');
+  }));
+  const n258: any = await import('../migrate/prN258.ts');
+  check('N258 · migrate dọn một lần: xoá dòng theo dõi máy thêm ở Trao đổi với PH SOS (cả "người tạo" lúc GVCN thêm tay) + Meeting; giữ tay / tag / tự thêm / bao_ph nguồn khác; chạy lại không đổi; khôi phục đủ', () => thu(() => {
+    lenSos();
+    const v = viecTvv(talkFam().id);
+    const u = all('SELECT id FROM users ORDER BY id LIMIT 9').map((r) => r.id as number);
+    assert(v && u.length === 9, 'seed thiếu việc / người');
+    const khac = Number(conn.prepare(`INSERT INTO viec_bao_ph (student_id, nhan, han, trang_thai, tao_luc) VALUES (?, 'Vi phạm', ?, 'mo', ?)`).run(v.student_id, TODAY, v.tao_luc).lastInsertRowid);
+    conn.prepare(`DELETE FROM viec_theo_doi WHERE (loai = 'bao_ph' AND ref_id IN (?, ?)) OR (loai = 'meeting' AND ref_id = 987654)`).run(v.id, khac);
+    const them = conn.prepare('INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES (?,?,?,?,?,?)');
+    const xoa = [them.run('bao_ph', v.id, u[0], 'gvcn', null, v.tao_luc), them.run('bao_ph', v.id, u[1], 'head', null, v.tao_luc), them.run('bao_ph', v.id, u[2], 'cx', null, v.tao_luc),
+      them.run('bao_ph', v.id, u[3], 'tay', u[3], v.tao_luc), them.run('meeting', 987654, u[0], 'gvcn', null, v.tao_luc), them.run('meeting', 987654, u[1], 'tvv', null, v.tao_luc)]
+      .map((r) => Number(r.lastInsertRowid));
+    const giu = [them.run('bao_ph', v.id, u[4], 'tay', u[4], v.tao_luc), them.run('bao_ph', v.id, u[5], 'tag', u[0], v.tao_luc), them.run('bao_ph', v.id, u[6], 'tay', u[6], '2026-01-02T03:04:05.000Z'),
+      them.run('bao_ph', khac, u[1], 'head', null, v.tao_luc), them.run('meeting', 987654, u[2], 'head', u[2], v.tao_luc)].map((r) => Number(r.lastInsertRowid));
+    /* SOSC-8 (PR-40): Trao đổi với PH kết quả Test (nguồn `bao_ph_tvv`) không thuộc tuyến SOS → giữ dòng máy thêm */
+    const tvvKq = get(`SELECT v.id FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id AND x.kind = 'bao_ph_tvv' ORDER BY v.id LIMIT 1`)?.id;
+    if (tvvKq) { conn.prepare(`DELETE FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND user_id = ?`).run(tvvKq, u[7]); giu.push(Number(them.run('bao_ph', tvvKq, u[7], 'head', null, v.tao_luc).lastInsertRowid)); }
+    conn.prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES ('bao_ph', ?, 'theo_doi', NULL, ?, ?, ?)`).run(v.id, String(u[4]), u[4], v.tao_luc);   // u[4] tự bấm theo dõi
+    const con = (ids: number[]) => all(`SELECT id FROM viec_theo_doi WHERE id IN (SELECT value FROM json_each(?))`, JSON.stringify(ids)).length;
+    const tong0 = get('SELECT COUNT(*) n FROM viec_theo_doi').n;
+    conn.prepare('DELETE FROM demo_config WHERE key = ?').run(n258.KHOA_PR_N258);
+    const ap: string[] = [];
+    n258.migratePrN258(conn, ap);
+    const tong1 = get('SELECT COUNT(*) n FROM viec_theo_doi').n;
+    assert(con(xoa) === 0 && con(giu) === giu.length, `sau dọn: còn ${con(xoa)}/${xoa.length} dòng máy thêm · giữ ${con(giu)}/${giu.length}`);
+    assert(ap.length === 1 && get('SELECT 1 k FROM demo_config WHERE key = ?', n258.KHOA_PR_N258)?.k === 1, `nhật ký / khoá: ${ap}`);
+    const luu = JSON.parse(get(`SELECT before_json b FROM audit_logs WHERE action = 'viec_theo_doi.don_n258' ORDER BY id DESC LIMIT 1`).b) as any[];
+    assert(luu.length === tong0 - tong1 && xoa.every((id) => luu.some((r) => r.id === id)), `bảng lưu ${luu.length} dòng · xoá ${tong0 - tong1}`);
+    /* chạy lại: có khoá → không làm; bỏ khoá chạy lại → không còn gì để xoá, dòng giữ nguyên */
+    const ap2: string[] = [];
+    n258.migratePrN258(conn, ap2);
+    conn.prepare('DELETE FROM demo_config WHERE key = ?').run(n258.KHOA_PR_N258);
+    n258.migratePrN258(conn, ap2);
+    assert(!ap2.length && get('SELECT COUNT(*) n FROM viec_theo_doi').n === tong1 && con(giu) === giu.length, `chạy lại vẫn đổi: ${ap2}`);
+    /* khôi phục: trả đủ, đúng id cũ (trừ dòng người đó đã tự thêm lại sau dọn — SOSC-8); lần hai không trả thêm */
+    const lai = Number(them.run('meeting', 987654, u[0], 'tay', u[0], TODAY).lastInsertRowid);
+    assert(n258.khoiPhucDonN258(conn) === tong0 - tong1 - 1 && con(xoa.slice(0, 4)) === 4 && con(xoa.slice(5)) === xoa.length - 5 && con([lai]) === 1
+      && get('SELECT COUNT(*) n FROM viec_theo_doi').n === tong0, 'khôi phục thiếu / đè dòng tự thêm lại');
+    assert(n258.khoiPhucDonN258(conn) === 0, 'khôi phục lần hai vẫn trả');
+  }));
 }
+

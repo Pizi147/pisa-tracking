@@ -11,7 +11,7 @@ import { demoToday } from '../demoConfig.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { LOAI_HOAN_THANH, baoSuaXong, coTheHoanThanh, lyDoChan, daXong, docViec, hanCua, hanKhiBoXong, laXong, phanHoanThanh, moLaiPhanMeeting, suaMoTa, xemGiaoViec, xongPhanMeeting, type KhoiGiaoViec, type LoaiGiao } from './giaoViec.ts';
 import { ghiKetQuaBaoPh, moLaiBaoPh } from '../yThuc/baoPhTvv.ts';
-import { confirmCoordination, moLaiCoordination } from '../yThuc/phoiHop.ts';
+import { confirmCoordination, dongBoPhoiHopTheoKetQuaMeeting, moLaiCoordination } from '../yThuc/phoiHop.ts';
 import { moLaiTinhHinh, traLoiTinhHinh } from '../yThuc/tinhHinh.ts';
 import { chuaThucHien, daThucHien } from '../yThuc/xuLy.ts';
 import { moLaiNhanTin, xacNhanNhanTin } from '../classes/lienPhongBan.ts';
@@ -125,6 +125,13 @@ function ghiKetQua(p: Principal, loai: LoaiGiao | 'sos' | 'van_hanh', id: number
     if (moi) db().prepare(`INSERT INTO viec_ket_qua (loai, ref_id, noi_dung, sua_boi, sua_luc) VALUES (?,?,?,?,?)
         ON CONFLICT(loai, ref_id) DO UPDATE SET noi_dung = excluded.noi_dung, sua_boi = excluded.sua_boi, sua_luc = excluded.sua_luc`).run(loai, id, moi, p.userId, luc);
     else db().prepare('DELETE FROM viec_ket_qua WHERE loai = ? AND ref_id = ?').run(loai, id);
+    /* B5-12: Meeting đã Hoàn thành giữ chữ ở `meeting_phan.ket_qua` (luồng cũ — khối Kết quả trống thì đọc chữ này) → sửa / xoá đi cùng, xoá hết được; phần Kết quả họp
+       đã xong → khung Meeting (ghi chú dòng phối hợp) theo. */
+    if (loai === 'meeting') {
+      const m = db().prepare('SELECT phoi_hop_id, phan, trang_thai FROM meeting_phan WHERE id = ?').get(id) as { phoi_hop_id: number; phan: string; trang_thai: string } | undefined;
+      db().prepare('UPDATE meeting_phan SET ket_qua = ? WHERE id = ?').run(moi, id);
+      if (m?.phan === 'ket_qua' && m.trang_thai === 'xong') dongBoPhoiHopTheoKetQuaMeeting(m.phoi_hop_id, 'sua', { ketQua: moi, boi: p.userId });
+    }
     db().prepare('INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES (?,?,?,?,?,?,?)').run(loai, id, 'ket_qua', cu, moi, p.userId, luc);
     writeAudit({ actorUserId: p.userId, action: 'giao_viec.ket_qua', entityType: loai, entityId: id, entityLabel: nhan, before: { ketQua: cu }, after: { ketQua: moi } });
   });
