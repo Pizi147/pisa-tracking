@@ -63,7 +63,7 @@ type ViecBaoPh = {
   hanMacDinh: string; hanChon: string | null; coTheSuaHan: boolean;
   lichSuHan: { cu: string | null; moi: string; macDinh: boolean; nguoi: string | null; luc: string }[];
   /** TL-1 / TL-2 (N61): "Chờ GV sửa" · yêu cầu trả lại đang mở (một vi phạm / cả lần) · người xem trả lại được (việc còn mở, phía TVV). */
-  measureId: number | null; choGvSua?: boolean; traLai?: TraLaiMo[]; coTheTraLai?: boolean;
+  measureId: number | null; choGvSua?: boolean; traLai?: TraLaiMo[]; coTheTraLai?: boolean; nhanTraLai?: string | null;
   /** TUYEN-0: tuyến của việc (vi phạm · tình hình · Phối hợp). */
   tuyen?: Tuyen | null;
   /** LPB-2b: nguồn Chuyển lớp — nội dung MÁY điền từ lệnh (null: việc không phải nguồn chuyển lớp). Gộp với Kết quả Final: có cả `boiCanh` Final lẫn khối này. */
@@ -400,8 +400,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
               <div className="flex items-start gap-3 border-b px-4 py-3" style={{ borderColor: 'var(--line)' }}>
                 <div className="grid min-w-0 flex-1 gap-0.5">
                   <b className="text-[14px] font-bold">{t('Trả lại cả lần xử lý')}</b>
-                  {/* ponytail: tên GVCN = người lưu lần xử lý (thường là GVCN hiện tại); người nhận thật theo luật hiện ở dải sau khi trả. */}
-                  <span className="text-[13px] text-dim">{[bacNgan(v.nhan), v.ten, v.boiCanh.nguoiLuu && t('về GVCN {ten}', { ten: v.boiCanh.nguoiLuu })].filter(Boolean).join(' · ')}</span>
+                  <span className="text-[13px] text-dim">{[bacNgan(v.nhan), v.ten, v.nhanTraLai && t('về {ten}', { ten: v.nhanTraLai })].filter(Boolean).join(' · ')}</span>
                 </div>
                 <button type="button" className={NUT_DONG} aria-label={t('Đóng')} onClick={() => setHopCaLan(false)}>✕</button>
               </div>

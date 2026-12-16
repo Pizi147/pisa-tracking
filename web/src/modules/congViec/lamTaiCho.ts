@@ -67,6 +67,12 @@ export function lamTaiCho(it: WorkItem): boolean {
 
 /** N223 (mockup ⑥c): nguồn ngắn của một em trong lô (em nhiều nội dung: mọi nguồn) — cùng luật `nguonNgan` máy chủ. */
 export const nguonEm = (c: Pick<WorkItem, 'noiDung' | 'contextLabel'>) => c.noiDung?.nguon ?? [(c.contextLabel ?? '').split(' · ')[0].replace(/^Kết quả /, '')];
+/** N252 (PR-39): chữ nguồn chung của lô Trao đổi với PH — HV khác bậc ("Vi phạm · Report 1" / "· Writing Late 1") thì bỏ bậc; dòng danh sách và đầu panel cùng hàm. */
+export const nguonLoChung = (it: Pick<WorkItem, 'con' | 'contextLabel'>): string[] => {
+  const ds = [...new Set((it.con?.length ? it.con : [it]).map((c) => c.contextLabel ?? ''))];
+  const p = ds[0].split(' · ');
+  return ds.length === 1 ? p : p.slice(0, 1);
+};
 /** OV-13d: dòng gộp Ý thức theo lớp (Xác nhận xử lý · Ghi nhận) → panel lô của đúng các em trong dòng. */
 export const laLo = (it: WorkItem) => !!it.con?.length && it.classId !== null && VIEC_LO_Y_THUC.has(it.group);
 

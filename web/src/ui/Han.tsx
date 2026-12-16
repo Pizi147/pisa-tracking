@@ -1,4 +1,4 @@
-import { deadlineView, mucHan, ngay, ngayTheoGioVN, type DeadlineKind } from '@shared/domain/index.ts';
+import { deadlineView, mucHan, ngayNgan, ngayTheoGioVN, type DeadlineKind } from '@shared/domain/index.ts';
 import { DauQuaHan, LOP_MUC_HAN } from './Nhan.tsx';
 import { useNgayNghiepVu } from './ngayNghiepVu.ts';
 
@@ -36,7 +36,7 @@ export function Han({ loai, han, hanGoc, hen, tienTo, ghiChu, coViec, soNgay, mo
   soNgay?: boolean;
   /** Việc của người khác: không tô màu, không nền (trình đọc màn hình vẫn nghe "quá hạn"). */
   mo?: boolean;
-  /** NHẸ HƠN (NH4, v23 Lịch Test `.han`): ô bảng có đầu cột "Hạn chấm" — CHỈ ngày dd/mm/yyyy tô màu, không chữ "hạn", không ⚠;
+  /** NHẸ HƠN (NH4, v23 Lịch Test `.han`): ô bảng có đầu cột "Hạn chấm" — CHỈ ngày dd/mm/yy tô màu (B27), không chữ "hạn", không ⚠;
    *  quá hạn thêm nền đỏ nhạt (dấu không chỉ bằng màu chữ). Chữ đầy đủ ở tooltip. */
   trongBang?: boolean;
 }) {
@@ -48,7 +48,7 @@ export function Han({ loai, han, hanGoc, hen, tienTo, ghiChu, coViec, soNgay, mo
   if (trongBang) {
     return (
       <span title={title} className={`whitespace-nowrap text-[13px] tabular-nums ${mo ? LOP_MUC_HAN.xa : LOP_MUC_HAN[muc]}`}>
-        {muc === 'qua' && <DauQuaHan />}{han ? ngay(han) : v.han}
+        {muc === 'qua' && <DauQuaHan />}{han ? ngayNgan(han) : v.han}
       </span>
     );
   }
@@ -56,7 +56,7 @@ export function Han({ loai, han, hanGoc, hen, tienTo, ghiChu, coViec, soNgay, mo
     <span title={title} className="text-[13px] tabular-nums text-dim">
       {[tienTo, coViec && loai !== 'du-kien-ket-thuc' ? v.viec : null].filter(Boolean).map((x) => `${x} · `).join('')}
       <span className={`whitespace-nowrap ${mo ? LOP_MUC_HAN.xa : LOP_MUC_HAN[muc]}`}>
-        {muc === 'qua' && <DauQuaHan />}{han ? ngay(han) : v.han}
+        {muc === 'qua' && <DauQuaHan />}{han ? ngayNgan(han) : v.han}
       </span>
       {v.hen && <> · {v.hen}</>}
       {ghiChu && <> · {ghiChu}</>}

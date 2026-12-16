@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Han } from '../../ui/Han.tsx';
-import { CHU_CHUYEN_LOP, mondayOfDate, ngay, shortDate, thuNgay, tuanLich, type DaiHocVien, type DaiLop } from '@shared/domain/index.ts';
+import { CHU_CHUYEN_LOP, mondayOfDate, ngay, ngayNgan, shortDate, thuNgay, tuanLich, type DaiHocVien, type DaiLop } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
 /**
@@ -25,7 +25,7 @@ export function DaiLopChuyen({ dai, homNay, onChuyenTiep, onBanGiao, onBanGiaoGv
   dai: DaiLop | null; homNay: string | null;
   onChuyenTiep: () => void;
   /** Mở panel Bàn giao: `lop` = lớp NGUỒN (mặc định lớp đang xem), `mon` = mở bảng GVBM của môn đó. */
-  onBanGiao: (o: { lop?: number; mon?: string }) => void;
+  onBanGiao: (o: { lop?: number; mon?: string; sap?: boolean }) => void;
   /** PR-B: mở panel bàn giao khi đổi GV. */
   onBanGiaoGv?: (id: number) => void;
 }) {
@@ -76,7 +76,7 @@ export function DaiLopChuyen({ dai, homNay, onChuyenTiep, onBanGiao, onBanGiaoGv
       <DaiDoiGv dai={dai} h={h} onMo={onBanGiaoGv} />
       {dai.sapNhan && (
         <Dai nhan={t('Sắp nhận')}
-          nut={dai.sapNhan.daXacNhan > 0 ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onBanGiao({ lop: dai.sapNhan!.tuLop[0].id })}>{t('Xem')}</button> : undefined}>
+          nut={dai.sapNhan.daXacNhan > 0 ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onBanGiao({ lop: dai.sapNhan!.tuLop[0].id, sap: true })}>{t('Xem')}</button> : undefined}>
           <b className="tabular-nums text-slate-100">{t('{n} HV', { n: dai.sapNhan.n })}</b> {t('từ {lop} vào lớp từ {tuan} · bàn giao {a}/{b} đã xác nhận', { lop: dai.sapNhan.tuLop.map((l) => l.code).join(', '), tuan: tuanLich(dai.sapNhan.tuan, h), a: dai.sapNhan.daXacNhan, b: dai.sapNhan.n })}
         </Dai>
       )}
@@ -166,7 +166,7 @@ export function DaiHocVienChuyen({ dai, homNay, onLam }: {
             {/* OV-13l: chuyển "Ngay hôm nay" (giữa tuần) → ghi ngày chuyển, không mã tuần. */}
             {dai.tuan && mondayOfDate(dai.tuan) !== dai.tuan ? t('Từ {lop} · {ngay}', { lop: dai.lopNguon.code, ngay: thuNgay(dai.tuan, h) })
               : t('Từ {lop} tuần {tuan}', { lop: dai.lopNguon.code, tuan: tuanLich(dai.tuan, h) })}
-            {bg?.daXacNhan && <> · {t('bàn giao của {ai}, xác nhận {ngay}', { ai: bg.nguoiXacNhan ?? t('GVCN'), ngay: ngay(bg.ngayXacNhan, h) })}</>}
+            {bg?.daXacNhan && <> · {t('bàn giao của {ai}, xác nhận {ngay}', { ai: bg.nguoiXacNhan ?? t('GVCN'), ngay: ngayNgan(bg.ngayXacNhan) })}</>}
             {bg && !bg.daXacNhan && <> · {t('GVCN chưa xác nhận bàn giao')}</>}
           </>
         )}

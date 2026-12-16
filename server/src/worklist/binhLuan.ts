@@ -146,7 +146,8 @@ export function dsBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number): DongBi
   const rows = db().prepare(`${CHON} WHERE b.loai = ?1 AND b.ref_id = ?2 AND (b.xoa_luc IS NULL
       OR (b.cha_id IS NULL AND EXISTS (SELECT 1 FROM viec_binh_luan c WHERE c.cha_id = b.id AND c.xoa_luc IS NULL))) ORDER BY b.id`).all(loai, id) as any[];
   const tep = tepCuaNhieu('task_comment', rows.filter((r) => !r.xoa_luc).map((r) => r.id as number));   // N244: một câu cho ảnh của mọi bình luận
-  return rows.map((r) => raDong(p, r, tep.get(r.id)));
+  /* N244 ⑤: chữ HOẶC ảnh — dòng chỉ-ảnh mà ảnh chưa tải lên được / đã gỡ hết thì không hiện. */
+  return rows.filter((r) => r.xoa_luc || r.noi_dung || tep.get(r.id)?.length).map((r) => raDong(p, r, tep.get(r.id)));
 }
 
 /** N244: quyền tệp `task_comment` — xem = cổng bình luận của việc; thêm / gỡ = CHỈ người viết (bình luận chưa xoá) còn qua cổng. */
@@ -169,10 +170,11 @@ export function binhLuanOwnerAccess(id: number) {
 const motDong = (id: number): any => db().prepare(`${CHON} WHERE b.id = ?`).get(id);
 const tepBl = (id: number) => tepCuaNhieu('task_comment', [id]).get(id);
 
-const docChu = (v: unknown): string => {
+/** N244 ⑤ (PR-39): `coAnh` = bình luận mới kèm ảnh (tải lên ngay sau khi có id) → chữ được trống; dòng trống mà không ảnh không hiện (`dsBinhLuan`). */
+const docChu = (v: unknown, coAnh = false): string => {
   const s = chuTuDo(v, 'Bình luận', TRAN_CHU_DAI);
-  if (!s) throw badRequest('Bình luận trống — gõ nội dung rồi gửi.');
-  return s;
+  if (!s && !coAnh) throw badRequest('Bình luận trống — gõ nội dung hoặc dán ảnh rồi gửi.');
+  return s ?? '';
 };
 
 // ---------------------------------------------------------------- N197: nhắc người
@@ -307,9 +309,10 @@ export function boNhac(p: Principal, blId: number, body: { userIds?: unknown }):
 // ---------------------------------------------------------------- viết · sửa · xoá
 
 /** Viết bình luận / trả lời (`traLoiId`, `nhac`) → dòng vừa lưu (web chỉ thêm dòng này). Chuông + Theo dõi trong cùng tx. */
-export function vietBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number, body: { noiDung?: unknown; traLoiId?: unknown; nhac?: unknown }): DongGui {
+export function vietBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number, body: { noiDung?: unknown; traLoiId?: unknown; nhac?: unknown; coAnh?: unknown }): DongGui {
   const v = congBinhLuan(p, loai, id);
-  const noiDung = docChu(body.noiDung);
+  const noiDung = docChu(body.noiDung, body.coAnh === true);
+  const chuBao = noiDung || 'Ảnh';   // chuông / Theo dõi của bình luận chỉ có ảnh
   const k = kiemNhac(loai, id, v, docNhac(body.nhac, p));
   let tl: any = null;
   if (body.traLoiId != null) {
@@ -334,15 +337,15 @@ export function vietBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number, body:
     if (!coTheoDoi(loai)) {   // Case · SOS · việc chỉ xem (PR-38c): không danh sách Theo dõi — chuông thẳng
       const ds = [...new Set(them)].filter((u) => u !== p.userId && !k.ids.includes(u));   // N197: người được nhắc nhận chuông "nhắc bạn" thay chuông này
       /* PR-TB2 XM-1 (PTA 12/12): người phụ trách + người được trả lời `biet`; người theo dõi còn lại của SOS `bo` (Case: `them` chỉ gồm người phụ trách / giữ). */
-      notifyLo(ds.map((u) => ({ nhom: loai === 'sos' && !v.pt!.includes(u) && !traLoi.includes(u) ? 'bo' as const : 'biet' as const, userId: u, kind: 'giao_viec', title: `${nhan} · ${v.tieuDe}`, body: noiDung.slice(0, 160), entityType: v.studentId ? 'student' : null, entityId: v.studentId,
+      notifyLo(ds.map((u) => ({ nhom: loai === 'sos' && !v.pt!.includes(u) && !traLoi.includes(u) ? 'bo' as const : 'biet' as const, userId: u, kind: 'giao_viec', title: `${nhan} · ${v.tieuDe}`, body: chuBao.slice(0, 160), entityType: v.studentId ? 'student' : null, entityId: v.studentId,
         dedupKey: `bl:${loai}:${id}:${moi}`, duong })));
     } else {
       tieuDe = v.tieuDe || (db().prepare('SELECT title FROM tasks WHERE id = ?').get(id) as { title: string } | undefined)?.title || '';
       /* Chủ SP 17/12 (TVV bấm tin bình luận không thấy việc): người phụ trách THEO LUẬT (cột rỗng — TVV của em) nhận như người phụ trách; link theo từng người:
          phụ trách `?viec=…&bl=` (việc của mình), người theo dõi `?theo-doi=…&bl=` — trước: mọi người `?theo-doi=`, phụ trách theo luật bị bỏ (nhóm `bo`). */
-      baoTheoDoiLo(loai, [{ id, suKien: 'binh_luan', nhan, tieuDe, chiTiet: noiDung, khoa: moi, studentId: v.studentId, them, traLoi, boQua: k.ids, bl: moi, phuTrach: v.pt }], p.userId);
+      baoTheoDoiLo(loai, [{ id, suKien: 'binh_luan', nhan, tieuDe, chiTiet: chuBao, khoa: moi, studentId: v.studentId, them, traLoi, boQua: k.ids, bl: moi, phuTrach: v.pt }], p.userId);
     }
-    const daThem = apNhac(p, loai, id, v, moi, k, noiDung, tieuDe, duong);
+    const daThem = apNhac(p, loai, id, v, moi, k, chuBao, tieuDe, duong);
     return { ...raDong(p, motDong(moi)), daThem };
   });
 }

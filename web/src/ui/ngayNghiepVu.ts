@@ -1,5 +1,5 @@
 import { useSession } from '../lib/session.tsx';
-import { businessDateText, khoaCuoiTuan, shortDate } from '@shared/domain/index.ts';
+import { businessDateText, khoaCuoiTuan, ngayNgan } from '@shared/domain/index.ts';
 
 /**
  * MỘT NGUỒN DUY NHẤT CHO NGÀY NGHIỆP VỤ Ở GIAO DIỆN (HE_GIAO_DIEN §7, lỗi MT-P10).
@@ -18,8 +18,8 @@ export function useNgayNghiepVu() {
   return {
     /** Hôm nay theo ngày nghiệp vụ, dạng `2026-09-14`. */
     homNay,
-    /** `14/09` khi cùng năm với hôm nay, `05/01/2027` khi sang năm khác. */
-    ngan: (iso: string | null | undefined) => shortDate(iso, homNay),
+    /** PR-39 (K7): `dd/mm/yy` ("05/01/27"). */
+    ngan: (iso: string | null | undefined) => ngayNgan(iso),
     /** `Ngày nghiệp vụ 14/09 · Ghi nhận 19/09` khi khác ngày; một ngày khi trùng. */
     nhan: (ngayNghiepVu: string, ghiNhan?: string | null) => businessDateText(ngayNghiepVu, ghiNhan, homNay),
   };

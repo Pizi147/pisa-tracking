@@ -106,7 +106,7 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
   /** V8-HSL hàng ⑤: thanh "Việc của tôi" (ThanhViecLop) nằm trong đầu trang, sau dải lớp chuyển. */
   thanhViec?: ReactNode;
   /** PR-CT: mở panel Bàn giao từ dải (lớp NGUỒN mặc định là lớp đang xem; `mon` = bảng GVBM). */
-  onBanGiao: (o: { lop?: number; mon?: string }) => void;
+  onBanGiao: (o: { lop?: number; mon?: string; sap?: boolean }) => void;
   /** PR-B: mở panel bàn giao khi đổi GV (id việc). */
   onBanGiaoGv?: (id: number) => void;
   /** AUDIT-1611 B3-11: bấm "Đổi" ở thẻ GV đầu trang → panel Phân công mở sẵn ô đó ("gvcn" | mã kỹ năng). */

@@ -21,7 +21,7 @@ function OTab({ x, chon, tab, laXem, onChange, pid }: { x: ONhom; chon: boolean;
       aria-label={x.so == null ? x.nhan : `${x.nhan} · ${x.key === 'duyet' ? t('{n} yêu cầu', { n: x.so }) : t('{n} việc', { n: x.so })}${x.do ? ` · ${t('có việc quá hạn')}` : ''}`}>
       <span className="cv-nhom-chu">
         {laXem && IC[x.key] && <svg className="cv-nhom-ic" viewBox="0 0 16 16" aria-hidden><path d={IC[x.key]} /></svg>}
-        <span className="cv-nhom-ten">{dau}<span className="cv-nhom-duoi">{duoi}{x.so != null && <span aria-hidden className={`cv-nhom-so ${x.do ? 'do' : x.so === 0 ? 'rong' : ''}`}>{x.so || '–'}</span>}</span></span>
+        <span className="cv-nhom-ten">{dau}<span className="cv-nhom-duoi">{duoi}{!!x.so && <span aria-hidden className={`cv-nhom-so ${x.do ? 'do' : ''}`}>{x.so}</span>}{/* PR-39 ⑦ (chủ SP 16/12): 0 việc → ẩn số, không "–" */}</span></span>
       </span>
     </button>
   );

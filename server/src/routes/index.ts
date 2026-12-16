@@ -1907,6 +1907,8 @@ api.get('/y-thuc/tra-lai/:id', requireAuth, wrap((req) => {
 }));
 api.post('/y-thuc/tra-lai/:id/hoan-tac', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
+  const mid = traLaiSvc.suaLanCuaTraLai(pInt(req, 'id'));
+  if (mid) { xuLySvc.hoanTacSuaLan(principalOf(req), mid); return { ok: true }; }
   return traLaiSvc.hoanTacTraLai(principalOf(req), pInt(req, 'id'));
 }));
 api.post('/y-thuc/tra-lai/:id/rut', requireAuth, wrap((req) => {
@@ -2559,7 +2561,7 @@ api.get('/lenh-chuyen/ban-giao', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const lop = qInt(req, 'lop');
   if (!lop) throw badRequest('Cần lớp (lop).');
-  return banGiaoSvc.phieuBanGiao(principalOf(req), { lopNguonId: lop, mon: qStr(req, 'mon') ?? undefined, chon: qInt(req, 'lenh') });   // BAN-GIAO-DOT: thêm đợt của em mở thẳng
+  return banGiaoSvc.phieuBanGiao(principalOf(req), { lopNguonId: lop, mon: qStr(req, 'mon') ?? undefined, chon: qInt(req, 'lenh'), dich: qInt(req, 'dich'), sap: qStr(req, 'sap') === '1' });   // N261: `dich` = mở từ lớp đích   // BAN-GIAO-DOT: thêm đợt của em mở thẳng
 }));
 api.get('/lenh-chuyen/:id/ban-giao', requireAuth, wrap((req) => {
   maybeSimulateReadError();

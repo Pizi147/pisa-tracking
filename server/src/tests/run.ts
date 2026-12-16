@@ -10354,6 +10354,9 @@ await runPrN223Tests({ check, assert, conn, P } as any);
 /* N252 (chủ SP 16/12): ghi chung cho nhóm — Trao đổi PH Kết quả chung + Bàn giao chép nhận xét. */
 const { runPrN252Tests } = bocTep('prN252', await import('./prN252.tests.ts'));
 await runPrN252Tests({ check, checkAsync, assert, conn } as any);
+/* PR-39 (chủ SP 16/12): lô sau duyệt đêm — ảnh N244, tab 0 việc, Bàn giao môn một nguồn số, bậc nhóm N252, bỏ chip N230. */
+const { runPrPR39Tests } = bocTep('prPR39', await import('./prPR39.tests.ts'));
+await runPrPR39Tests({ check, assert, conn, P } as any);
 /* N226 (chủ SP 15/12): overhaul việc tay — PR máy chủ (mọi vai giao, người giao cố định, tạo gộp, nhân bản, hạng mục, lặp, đề nghị hạn → người giao). */
 const { runPrN226Tests } = bocTep('prN226', await import('./prN226.tests.ts'));
 await runPrN226Tests({ check, assert, conn, TODAY, P, addDays } as any);

@@ -16,7 +16,7 @@ import {
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { OPtGhiDe } from './OPtGhiDe.tsx';
-import { nguonEm } from './lamTaiCho.ts';
+import { nguonEm, nguonLoChung } from './lamTaiCho.ts';
 
 
 
@@ -606,7 +606,8 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
   }
   const laThe = (x: string) => LA_SO.test(x);
   /* N128 ④: việc Vận hành — tên việc (có thể chứa " · ") đã là tên dòng; tách mảnh sẽ lặp lại ở dòng phụ. */
-  const phan = it.group === 'mgmt' ? [] : (it.group === 'bao_ph_yt' && it.phu ? it.phu : it.tieuDe).split(' · ').map((x) => x.trim());
+  /* N252 (PR-39): lô Trao đổi với PH — bậc chung của mọi HV (khác bậc → bỏ), cùng hàm đầu panel; trước: bậc của việc đầu → "WL1" ở dòng, "RP1" ở panel. */
+  const phan = it.group === 'mgmt' ? [] : (it.group === 'bao_ph_yt' && it.phu ? (gop ? [it.phu.split(' · ')[0], ...nguonLoChung(it)].join(' · ') : it.phu) : it.tieuDe).split(' · ').map((x) => x.trim());
   const meet = it.group.startsWith('meeting_');
   const tenCon = LA_GON.has(it.group) && it.group !== 'phoi_hop_sos' ? [] : phan.map((x, i) => (i === 0 ? x.replace(DONG_TU_DAU, '').trim() : x)).filter((x) => x && x !== it.classCode && x !== t('Công việc quản lý') && !x.startsWith(it.studentName) && !laThe(x) && !MA_TUAN.test(x)).map((x) => tenViec(x))
     /* N126 ⑥ · K6-10: Meeting — "Kết quả meeting CX/GĐCN" (tên cũ) và "GĐCN/CX ghi kết quả họp" (tên bước N164) cùng ý "Kết quả họp" (chữ trùng tên việc bỏ ở `trungTenViec` dưới). */
