@@ -236,21 +236,26 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
     assert(JSON.stringify(ut.slice(1).map((r: any) => r.id)) === JSON.stringify(goc.slice(0, -1).map((r: any) => r.id)), 'phần còn lại giữ thứ tự chữ cái');
   }));
 
-  check('PR47-4 · (e) Hoàn tác Dừng hẳn (khép cả việc con) mở lại việc con / cháu vừa khép cùng; việc con đã xong trước đó giữ nguyên', () => thu(() => {
+  check('PR47-4 · (e) Hoàn tác Dừng hẳn (khép cả việc con) mở lại việc con / cháu vừa khép cùng, rút tin "Dừng hẳn"; việc con đã xong trước đó giữ nguyên', () => thu(() => {
     const c = doc(P.coreTeacher);
     const me = P.coreTeacher.userId;
     const tao = (title: string, o: object) => mt.createMgmtTask(P.coreTeacher, { title, assigneeUserId: me, due: '2099-01-01', idempotencyKey: `pr47-4 ${title}`, ...o });
     const cha = tao('cha', { branchId: c.branchId });
-    const con = tao('con', { parentTaskId: cha.id });
+    const khac = (conn.prepare(`SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
+      WHERE ur.status = 'active' AND u.status = 'active' AND u.deleted_at IS NULL AND ur.branch_id = ? AND r.key = 'teacher' AND ur.user_id != ? ORDER BY ur.user_id LIMIT 1`).get(c.branchId, me) as any).id as number;
+    const con = tao('con', { parentTaskId: cha.id, assigneeUserId: khac });
+    const tinDung = () => conn.prepare(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND dedup_key LIKE ?`).get(khac, `gv:van_hanh:${con.id}:dung:%`) as any;
     const chau = tao('cháu', { parentTaskId: con.id });
     const daXong = tao('con xong', { parentTaskId: cha.id });
     mt.updateMgmtTask(P.coreTeacher, daXong.id, { progress: 'done' });
     const tienDo = (id: number) => (conn.prepare('SELECT progress FROM tasks WHERE id = ?').get(id) as any).progress;
     const d = voiXacNhan(() => mt.updateMgmtTask(P.coreTeacher, cha.id, { progress: 'stopped', reason: 'thử' }));
     assert(tienDo(con.id) === 'stopped' && tienDo(chau.id) === 'stopped', 'seed: Dừng hẳn chưa khép cùng việc con / cháu');
+    assert(tinDung().n === 1, 'seed: người giữ việc con phải có tin "Dừng hẳn"');
     mt.updateMgmtTask(P.coreTeacher, cha.id, { progress: 'not_started', nhanh: true, phienBan: d.updatedAt });
     const ra = [cha, con, chau, daXong].map((x) => tienDo(x.id)).join();
     assert(ra === 'not_started,not_started,not_started,done', `sau Hoàn tác: ${ra}`);
+    assert(tinDung().n === 0, 'Hoàn tác còn tin "Dừng hẳn" ở chuông người giữ việc con');
   }));
 
   const lc: any = await import('../classes/lenhChuyen.ts');

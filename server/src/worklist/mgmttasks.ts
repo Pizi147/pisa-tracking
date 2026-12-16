@@ -1533,17 +1533,22 @@ export function updateMgmtTask(p: Principal, taskId: number, input: {
     if (closed(before) && !closed(input.progress) && input.nhanh) {
       /* PR-10: Hoàn tác nhanh — lịch sử tiến độ đã ghi; không dời hạn, không chuông.
          PR-47 (e, K5): việc con / cháu vừa "Khép cùng việc chính" (dòng tiến độ cuối) → về tiến độ trước đó, cùng lịch sử. Một câu đọc cả cây. ponytail: đủ cho Hoàn tác ngay trên toast; việc con đã đổi tiếp sau đó thì không mở lại. */
+      const moLai = [taskId];
       for (const s of conn.prepare(`${CAY_VH('?1')} SELECT t.id, t.updated_at,
           (SELECT h.old_value FROM task_history h WHERE h.task_id = t.id AND h.field = 'progress' ORDER BY h.id DESC LIMIT 1) AS cu,
           (SELECT u.note FROM task_updates u WHERE u.task_id = t.id ORDER BY u.id DESC LIMIT 1) AS ghi
         FROM cay_ JOIN tasks t ON t.id = cay_.id WHERE t.progress = ?2`).all(taskId, before) as any[]) {
         if (s.ghi !== 'Khép cùng việc chính' || !s.cu || closed(s.cu)) continue;
+        moLai.push(s.id);
         conn.prepare(`UPDATE tasks SET progress = ?, stop_reason = NULL, updated_at = ? WHERE id = ?`).run(s.cu, lucMoi(s.updated_at), s.id);
         conn.prepare(`INSERT INTO task_updates (task_id, period_id, progress, note, actor_user_id, updated_on, created_at) VALUES (?,?,?,?,?,?,?)`)
           .run(s.id, ensurePeriod(on).id, s.cu, 'Hoàn tác cùng việc chính', p.userId, on, nowIso());
         conn.prepare(`INSERT INTO task_history (task_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'progress', ?, ?, ?, ?)`)
           .run(s.id, before, s.cu, p.userId, nowIso());
       }
+      /* K5: rút tin "Dừng hẳn" của lần dừng vừa Hoàn tác (khoá `gv:van_hanh:{việc}:dung:{dòng tiến độ}` — việc con khép cùng dùng dòng của việc chính). */
+      const k = before === 'stopped' ? (conn.prepare(`SELECT MAX(id) AS k FROM task_updates WHERE task_id = ? AND progress = 'stopped'`).get(taskId) as any)?.k : null;
+      if (k) for (const x of moLai) conn.prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`gv:van_hanh:${x}:dung:${k}`);
     }
     else if (closed(before) && !closed(input.progress)) {
       if (t.due_date && t.due_date < demoToday()) {
