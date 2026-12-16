@@ -121,7 +121,7 @@ export function useEmBaoPh(viecId: number, studentId: number | null | undefined,
   const coChu = !!chu.trim();
   const loiLuu = tt?.k === 'loi';
   /** Lý do không Xong được (đặt tại nút / dấu) — null = Xong được. */
-  const chan = nd && !tich.length ? t('Tích nội dung đã báo') : !coChu ? t('Ghi kết quả rồi bấm Xong') : loiLuu ? t('Lưu được kết quả rồi bấm Xong') : null;
+  const chan = nd && !tich.length ? t('Tích nội dung đã báo') : !coChu ? t('Còn thiếu Kết quả ↑') : loiLuu ? t('Kết quả chưa lưu được ↑') : null;   // RC17 / RC21 (PR-36): chữ còn thiếu ↑, không câu hướng dẫn
   /** N223 [XM-4]: tích một phần → "2/3"; tích hết / một nội dung → null (nhãn như cũ). */
   const phan = nd && tich.length && tich.length < nd.tong ? `${tich.length}/${nd.tong}` : null;
   /**
@@ -138,7 +138,7 @@ export function useEmBaoPh(viecId: number, studentId: number | null | undefined,
     if (!(await (dangLuu.current ?? ghi()))) return { loi: t('Không lưu được kết quả riêng — mở HV để xem') };
     const rieng = laChungCu ? '' : chu.trim();
     const noiDung = rieng || chung.trim();
-    if (!noiDung) return { loi: t('Ghi kết quả rồi bấm Xong') };
+    if (!noiDung) return { loi: t('Còn thiếu Kết quả') };
     try {
       /* Chữ riêng trống = máy chủ đang giữ '' — hoặc chữ chung cũ `cu` (ghi() vừa lưu nếu khác) → ghi Kết quả chung với noiDungCu đó. */
       if (!rieng) { await api.put(`/giao-viec/bao_ph/${viecId}/chu`, { khoi: 'ket_qua', noiDung, noiDungCu: cu }); setLuu(noiDung); setChu(noiDung); }

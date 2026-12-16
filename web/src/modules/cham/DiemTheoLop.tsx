@@ -244,11 +244,7 @@ export function DiemTheoLop({ classId, luotBanDau, locBanDau, gon = false, congR
           {locCu ? t('Chỉ ô còn trống · MT cũ') : t('Chỉ ô còn trống')}
         </label>
 
-        {dangXem?.lichSu && (
-          <div className="surface-2 rounded-md px-3 py-2 text-sm text-slate-300">
-            {t('{nhan} là MT cũ: nhập bù điểm; "-" là Không dự thi.', { nhan: dangXem.nhan })}
-          </div>
-        )}
+        {/* RC17 (PR-36): bỏ câu tĩnh "MT cũ: nhập bù điểm; "-" là Không dự thi" — đã ở "?" (Nhập điểm MT cũ: HV không thi gõ -). */}
 
         <div id={`bang-${classId}`} role="tabpanel" aria-label={dangXem?.nhan}>
           {bang.error && b && <LoiTaiLai message={bang.error.message} onRetry={bang.reload} />}

@@ -7,7 +7,7 @@ import { useSession } from '../../lib/session.tsx';
 import { DongHan } from '../../ui/DongHan.tsx';
 import { HanBam } from '../../ui/HanBam.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
-import { BaoDuongCha, BaoMucDau, NUT_DONG, useBaoDangSua, useBaoXongViec } from '../../ui/KhungPanel.tsx';
+import { BaoDuongCha, BaoMucDau, NUT_DONG, useBaoDangSua, useBaoXongViec, ChanHoanThanh } from '../../ui/KhungPanel.tsx';
 import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { NoiTren } from '../../ui/NoiTren.tsx';
@@ -310,6 +310,15 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
     } finally { setDangHt(false); }
   };
   const ht = gGoc.hoanThanh ?? null;
+  /* RC09 (chủ SP 17/12, PR-36): báo chân panel — chưa xong: "Việc tiếp ›" thành nút phụ; đã ghi Kết quả: nút chính "Hoàn thành" (cùng `doiHoanThanh` của công tắc). */
+  const baoHtChan = useContext(ChanHoanThanh);
+  const htBam = useRef(doiHoanThanh); htBam.current = doiHoanThanh;
+  const coKq = !!g.ketQua?.noiDung?.trim();
+  useEffect(() => {
+    if (!baoHtChan || gon || oHt || !ht?.coThe) return undefined;
+    baoHtChan({ xong: ht.xong, coKq, dang: dangHt, onHt: () => void htBam.current(true) });
+    return () => baoHtChan(null);
+  }, [baoHtChan, gon, !!oHt, ht?.coThe, ht?.xong, coKq, dangHt]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* CV-2 (mockup v30 d11): việc con của "SOS · {HV}" → dòng mờ "SOS · {HV} ›" trên tên panel; bấm = mở việc chính (khi có trong danh sách Công việc). */
   const baoCha = useContext(BaoDuongCha);
   const moViec = useContext(MoViecBuoc);

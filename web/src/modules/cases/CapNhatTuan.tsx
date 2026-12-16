@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { KetQuaTutorChon } from '../../ui/PeoplePicker.tsx';
 import { DongTutorO, TRAN_NOI_DUNG_TUTOR } from './BuoiTutorO.tsx';
 import { api, invalidate, lamMoiHoSoEm } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
-import { DongQuyChe, Hang2, KhungPanel, Truong, useBaoDangSua, useNhap } from '../../ui/KhungPanel.tsx';
+import { DongQuyChe, Hang2, KhungPanel, KhungTrongThe, Truong, useBaoDangSua, useKheChan, useNhap } from '../../ui/KhungPanel.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { baoNhapPa } from '../../lib/nhapPa.ts';
@@ -589,6 +590,8 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   const daSua = sua ? chupSua !== gocSua : (!trungNhap && !!(outcome || (!coBuoi && progress.trim()) || coTutorGo)) || ngoaiNhap;
   /* Form nằm trong panel việc / Ngăn Case: ✕ · Đóng · "‹ Công việc" là của panel ngoài — báo lên để panel hỏi trước khi bỏ chữ / Quyết định / Lý do (chỉ ở state). */
   useBaoDangSua(daSua);
+  /* RC10 (PR-36): form trong thẻ PA của panel Case — Lưu nháp / Lưu ở chân panel ngoài (thấy ngay khi mở); không có chân ngoài → hàng nút dính đáy vùng cuộn. */
+  const kheNut = useKheChan(useContext(KhungTrongThe));
   /* AUDIT-1611 A1-13: mở từ nút "Ghi Mini Test" → tên form cùng động từ của nút. */
   const tieuDe = sua ? (lanCuoi ? t('Sửa kết quả cuối') : t('Sửa kết quả')) : lanCuoi ? t('Kết quả cuối') : tuanGhi.replace(/\b(W\d) ([A-Z]{3})\b/g, '$1\u00a0$2');   // mã tuần không tách dòng
 
@@ -815,7 +818,8 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
             </p>
           )}
           {/* c2d-xm: ⓘ đã về cạnh nhãn (`viTriI`) — hàng chỉ còn nút thì ẩn ở 375 (nút ở chân). */}
-          <div className={`flex flex-wrap items-center justify-end gap-2 pt-0.5 ${viTriI === 'hang' ? '' : 'max-sm:hidden'}`}>{viTriI === 'hang' && <span className="mr-auto">{nutQc}</span>}<span className="flex flex-wrap items-center justify-end gap-2 max-sm:hidden"><NutDongPanel busy={busy} />{nutNhap}{nut}</span></div>
+          {kheNut ? <>{viTriI === 'hang' && <div>{nutQc}</div>}{createPortal(<span className="flex flex-wrap items-center justify-end gap-2 max-sm:hidden">{nutNhap}{nut}</span>, kheNut)}</>
+            : <div className={`hang-luu-dinh flex flex-wrap items-center justify-end gap-2 pt-0.5 ${viTriI === 'hang' ? '' : 'max-sm:hidden'}`}>{viTriI === 'hang' && <span className="mr-auto">{nutQc}</span>}<span className="flex flex-wrap items-center justify-end gap-2 max-sm:hidden"><NutDongPanel busy={busy} />{nutNhap}{nut}</span></div>}
         </CanLam>
       </div>
     </KhungPanel>

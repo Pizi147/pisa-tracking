@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { DongQuyChe, KhungTrongThe, Truong, useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { TheoDoiDauViec } from '../../ui/KhoiPtHan.tsx';
+import { Han } from '../../ui/Han.tsx';
 import { NhatKyPa, VachBuoi } from './FormPa.tsx';
 import { Link } from 'react-router-dom';
 import { quenBanXem, useApi } from '../../lib/useApi.ts';
@@ -1041,11 +1042,12 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
     : iv.chuaChay ? vien(t('Chưa bắt đầu'), 'var(--text-faint)')
     : dangChay && caseChuaDu && !caseXong ? vien(data.sos?.laMt ? t('Chờ Mô tả Case') : t('Chờ xác nhận Case'), 'rgb(var(--doing-rgb))')
     : dangChay ? (ghiDuoc && toiKy && !mo
-      /* Agent bấm thử N266: PA gập tới kỳ mà đã quá hạn → giữ chấm đỏ "quá hạn n ngày" cạnh nút (HV 2 PA cùng kỹ năng: PA thứ hai không trông như chưa tới hạn). */
-      ? <span className="inline-flex items-center gap-2">{hanGhi?.tone === 'overdue' && vien(hanGhi.quaHan ?? '', 'rgb(var(--bad-rgb))')}
+      /* Agent bấm thử N266: PA gập tới kỳ mà đã quá hạn → giữ hạn đỏ cạnh nút (HV 2 PA cùng kỹ năng: PA thứ hai không trông như chưa tới hạn).
+         RC14 (NH4, PR-36): chỉ ngày dd/mm/yy đỏ qua `<Han>` — không chữ "quá hạn n ngày" trong thẻ PA. */
+      ? <span className="inline-flex items-center gap-2">{hanGhi?.tone === 'overdue' && <Han loai="cap-nhat-pa" han={iv.actionDue ?? null} />}
         <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => setForm('ghi')}>{iv.lanCuoi ? t('Ghi kết quả cuối') : t('Ghi kết quả')}</button></span>
       : data.tamDungTu && hanGhi ? <NhanTamDung tu={data.tamDungTu} />
-      : hanGhi?.tone === 'overdue' ? vien(hanGhi.quaHan ?? '', 'rgb(var(--bad-rgb))')
+      : hanGhi?.tone === 'overdue' ? <Han loai="cap-nhat-pa" han={iv.actionDue ?? null} />
       : vien(hanGhi && formHien !== 'ghi' ? t('Đang chạy · KQ hạn {ngay}', { ngay: ngan(iv.actionDue) }) : t('Đang chạy'), 'var(--accent)'))
     : fGan ? <span className={`ket ${LOP_KET[OUTCOME_TONE[fGan.outcome as keyof typeof OUTCOME_TONE]] ?? 'cd'}`}>{dich(outcomeLabelFor(fGan.outcome))}</span>
     : vien(t('Xong'), 'var(--text-faint)');   // N131 ④: một bộ chữ PA (Đang chạy → Xong)

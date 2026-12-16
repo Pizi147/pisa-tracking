@@ -1032,6 +1032,10 @@
     .chan-dinh-375 { position: sticky; z-index: 20; bottom: calc(env(safe-area-inset-bottom) - 23px); }
     html[data-ban-phim] .chan-dinh-375 { bottom: calc(var(--ban-phim) - 80px); }
   }
+  /* RC10 (PR-36): hàng nút lưu của form Case / PA (form trong thẻ PA, Kết quả PA) dính đáy vùng cuộn của panel — nút lưu thấy ngay, không phải cuộn tìm. */
+  @media (min-width: 640px) {
+    .hang-luu-dinh { position: sticky; bottom: 0; z-index: 10; background: var(--surface); box-shadow: 0 -1px 0 var(--line); padding-block: 10px; }
+  }
   /*
    * PANEL-GON (v24 `cong-viec-gon.html`, chủ SP 24/11): MỘT khung panel 720 (KhungPanel). Thân panel là container `pn` (nội dung hỏi bề rộng: `.dd`).
    * LUẬT CỘT cho lưới điểm trong panel (`Bang deu` — LuoiFT, LuoiThuong): cột tên 2 phần, mọi cột số / ô nhập 1 phần
