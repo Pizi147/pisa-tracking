@@ -32,8 +32,8 @@ const duongTienDoLop = (classId: number, tuan?: string) => `/hoc-vien/lop/${clas
 type Than = { skill: string; tuan: string; tenBai: string | null; diem: number | null; thang: number | null; band: number | null; nhanXet: string | null };
 export type VuaLuu = { id: number | null; chu: string; hoanTac: () => Promise<unknown> };
 
-/** Kỹ năng của bài trên lớp: FT W1 / W2 ghi chung "writing" (cột Góp ý tuần). */
-const kyNangBai = (chon: ChonKn) => (chon === 'writing1' || chon === 'writing2' ? 'writing' : chon);
+/** N263: FT ghi W1 / W2 riêng; dòng "writing" cũ (Góp ý tuần FT) hiện ở cả W1 lẫn W2. */
+const khopKn = (skill: string, kn: ChonKn) => skill === kn || (skill === 'writing' && (kn === 'writing1' || kn === 'writing2'));
 const so = (d: number) => (Number.isInteger(d) ? String(d) : String(Math.round(d * 100) / 100));
 const thanCua = (b: Bai): Than => ({ skill: b.skill, tuan: b.tuan, tenBai: b.tenBai, diem: b.diem, thang: b.thang, band: b.band, nhanXet: b.nhanXet });
 /** ≤ 6 dòng hiện hết; dài hơn → 5 dòng + "Xem thêm n dòng" (mockup M5: không "Xem thêm 1 dòng"). */
@@ -64,16 +64,16 @@ export function TienDoTrenLop({ studentId, lopNay, chon, ct, homNay, onRe, kns =
   const [vua, setVua] = useState<VuaLuu | null>(null);
   const [loiHoanTac, setLoiHoanTac] = useState<string | null>(null);
   useEffect(() => { if (!vua) return undefined; const h = setTimeout(() => setVua(null), HOAN_TAC_MS); return () => clearTimeout(h); }, [vua]);
-  const kn = chon === OVERALL ? null : kyNangBai(chon);
+  const kn = chon === OVERALL ? null : chon;
   const ds: Dong[] = [
     ...(data?.bai ?? []).map((b) => ({ loai: 'bai' as const, ...b })),
     ...(data?.gopY ?? []).map((g) => ({ loai: 'gy' as const, ...g })),
     /* S12 (K7): dòng "Cả lớp" chỉ khi chọn MỘT kỹ năng — Overall không thêm (đỡ dài). */
     ...(kn ? (data?.lopGhi ?? []).map((l) => ({ loai: 'lop' as const, ...l })) : []),
-  ].filter((d) => !kn || d.skill === kn).sort((a, b) => b.tuan.localeCompare(a.tuan) || THU_TU[a.loai] - THU_TU[b.loai] || b.id - a.id);
+  ].filter((d) => !kn || khopKn(d.skill, kn)).sort((a, b) => b.tuan.localeCompare(a.tuan) || THU_TU[a.loai] - THU_TU[b.loai] || b.id - a.id);
   const hien = du || ds.length <= TOI_DA + 1 ? ds : ds.slice(0, TOI_DA);
   const tomTat = !kn && kns.length > 0;
-  const knTomTat = [...new Set(kns.map((k) => kyNangBai(k)))];
+  const knTomTat = [...new Set(kns)];
   const ghiDuoc = !tomTat && (data?.lop ?? []).some((l) => l.kyNang.length && (!kn || l.kyNang.includes(kn)));
   const taiLai = () => { invalidate(duong); reload(); };
   const xong = (x: VuaLuu) => { setMo(null); setLoiHoanTac(null); setVua(x); taiLai(); };
@@ -92,7 +92,7 @@ export function TienDoTrenLop({ studentId, lopNay, chon, ct, homNay, onRe, kns =
   const nutLuat = <NutLuat label={t('Tiến độ trên lớp là gì')}>{t('GV ghi tuỳ ý: nhận xét, có thể kèm điểm bài hoặc band · không vào MT, Overall, KPI · góp ý tuần cũ chỉ đọc.')}</NutLuat>;
   /* HS2 (mockup v18, chủ SP 10/11 — Tiến độ luôn cột trái, Case cột phải): rỗng → thẻ gọn hai hàng, không ngăn đầu thẻ: tên · ⓘ / "Chưa có ghi nhận" · + Ghi tiến độ.
      Đang có form, báo "Đã lưu / Đã xoá · Hoàn tác" thì vẽ thẻ đủ như cũ. */
-  const rong = !!data && !error && !vua && mo !== 'moi' && (tomTat ? !knTomTat.some((k) => ds.some((x) => x.skill === k)) : !ds.length);
+  const rong = !!data && !error && !vua && mo !== 'moi' && (tomTat ? !knTomTat.some((k) => ds.some((x) => khopKn(x.skill, k))) : !ds.length);
   if (rong && anKhiRong) return null;
   if (rong) {
     return (
@@ -122,7 +122,7 @@ export function TienDoTrenLop({ studentId, lopNay, chon, ct, homNay, onRe, kns =
             /* v26 (A1 / A2): khung ≥ 740 = MỘT hàng ô chia đều, mỗi kỹ năng một ô (ô chưa có ghi nhận vẫn giữ chỗ); hẹp (375) = mỗi kỹ năng một dòng. Không cắt "…". */
             <ul className="m-0 grid list-none p-0 [@container(min-width:740px)]:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]" style={{ '--n': knTomTat.length } as CSSProperties}>
               {knTomTat.map((k) => {
-                const d = ds.find((x) => x.skill === k);
+                const d = ds.find((x) => khopKn(x.skill, k));
                 return (
                   <li key={k} className="grid grid-cols-[40px_minmax(0,1fr)] items-start gap-x-3 border-t px-4 py-3 first:border-t-0 [@container(min-width:740px)]:grid-cols-[auto_minmax(0,1fr)] [@container(min-width:740px)]:content-start [@container(min-width:740px)]:gap-y-1.5 [@container(min-width:740px)]:border-l [@container(min-width:740px)]:border-t-0 [@container(min-width:740px)]:pb-3.5 [@container(min-width:740px)]:first:border-l-0"
                     style={{ borderColor: 'var(--line)' }}

@@ -1,7 +1,7 @@
 /**
  * GÓP Ý HÀNG TUẦN (PR-OV12g) — một ô chữ mỗi em × lớp × tuần × kỹ năng (bảng `gop_y_tuan`).
  * Chỉ đọc từ 27/10 (chủ SP, D14) — ghi đã khoá (`PUT /classes/:id/gop-y` → 403); dữ liệu cũ + Lịch sử `loai=gop-y` giữ.
- * Quyền `cotCua` vẫn dùng cho Tiến độ trên lớp (`students/baiTrenLop.ts`): GV dạy kỹ năng → ô đó (FT: W1 / W2 → W); GVCN, Quản lý / Quản trị → mọi ô.
+ * Quyền `cotCua` vẫn dùng cho Tiến độ trên lớp (`students/baiTrenLop.ts`, `tach`: N263 FT tách W1 · W2): GV dạy kỹ năng → ô đó; GVCN, Quản lý / Quản trị → mọi ô.
  */
 import { db } from '../db.ts';
 import { GOP_Y_SO_TUAN, PERMISSIONS, tenMonNgan, tuanLich } from '../../../shared/domain/index.ts';
@@ -9,7 +9,7 @@ import { demoToday } from '../demoConfig.ts';
 import { addDays, isIsoDate, notFound } from '../util.ts';
 import { activeAt, boVaiCx, can, isCoreTeacherOf, require_, type Principal } from '../permissions.ts';
 import { mondayOf } from '../platform/week.ts';
-import { boMonCt } from '../normal/regular.ts';
+import { boMonBanGiaoCt, boMonCt } from '../normal/regular.ts';
 
 type Lop = { id: number; code: string; programme_code: string | null; status: string };
 export type CotGopY = { skill: string; nhan: string; gv: string[]; ghiDuoc: boolean };
@@ -20,19 +20,23 @@ export function docLop(classId: number): Lop {
   return c;
 }
 
-/** Cột của lớp (FT L R W S; lớp thường theo môn chương trình) + GV phân công + người xem ghi được không (Tiến độ trên lớp dùng chung). */
-export function cotCua(p: Principal, c: Lop, today: string): CotGopY[] {
+/**
+ * Cột của lớp (FT L R W S; lớp thường theo môn chương trình) + GV phân công + người xem ghi được không.
+ * `tach` (N263, Tiến độ trên lớp): FT tách W → W1 · W2 như bàn giao (`boMonBanGiaoCt`) — GV W1 chỉ W1, GV W2 chỉ W2, GV Writing chung cả hai.
+ */
+export function cotCua(p: Principal, c: Lop, today: string, tach = false): CotGopY[] {
   const quanLy = can(boVaiCx(p), PERMISSIONS.CLASS_EDIT, { classId: c.id });   // N52: CX (class.edit để sửa lớp) không ghi góp ý học thuật
   const laGv = p.roleKeys.includes('teacher');   // OV-13h (chủ SP 15/10): lớp đã kết thúc GV / GVCN vẫn ghi góp ý
   const gvcn = laGv && isCoreTeacherOf(p, c.id, today);
   const cuaToi = laGv ? p.assignments.filter((a) => a.classId === c.id && activeAt(a, today)).map((a) => a.skill) : [];
-  const day = (k: string, s: string | null) => s === k || (k === 'writing' && (s === 'writing1' || s === 'writing2'));
+  const w12 = (s: string | null) => s === 'writing1' || s === 'writing2';
+  const day = (k: string, s: string | null) => s === k || (k === 'writing' && w12(s)) || (w12(k) && s === 'writing');
   const gv = db().prepare(
     `SELECT ta.skill, u.full_name FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id
       WHERE ta.class_id = ? AND ta.status = 'active' AND ta.skill IS NOT NULL AND ta.effective_from <= ? AND (ta.effective_to IS NULL OR ta.effective_to >= ?)
       ORDER BY ta.skill, u.full_name`,
   ).all(c.id, today, today) as { skill: string; full_name: string }[];
-  return boMonCt(c.programme_code).map((k) => ({
+  return (tach ? boMonBanGiaoCt(c.programme_code) : boMonCt(c.programme_code)).map((k) => ({
     skill: k, nhan: tenMonNgan(c.programme_code, k),
     gv: [...new Set(gv.filter((g) => day(k, g.skill)).map((g) => g.full_name))],
     ghiDuoc: quanLy || gvcn || cuaToi.some((s) => day(k, s)),
