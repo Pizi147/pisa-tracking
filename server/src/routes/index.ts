@@ -1963,9 +1963,9 @@ api.get('/y-thuc/bao-ph-lo', requireAuth, wrap((req) => {
   const moEm = duoc.filter((r) => r.trang_thai === 'mo').map((r) => r.student_id as number);
   const nds = baoPhSvc.noiDungCacEm(p, moEm, demoToday(), null, new Set(duoc.filter((r) => r.trang_thai === 'mo' && r.ph == null && r.lenh == null).map((r) => r.student_id)));
   /* N237 ④: Trao đổi với PH nguồn SOS hệ thống sinh — người không duyệt được gửi Đề nghị bỏ. Thẻ chờ: +1 câu khi lô có em nguồn Phối hợp (theo LOẠI nguồn như các câu
-     khác, không theo nội dung từng em — N223 so lô "mỗi loại một em" ↔ lô đủ em). */
+     khác, không theo nội dung từng em — N223 so lô "mỗi loại một em" ↔ lô đủ em); người duyệt được (Head, QT) không tốn câu này — TUYEN-2. */
   const deNghi = new Set(duoc.filter((r) => r.trang_thai === 'mo' && ghi(r) && baoPhSvc.phaiDeNghiBo(p, { ...r, phoi_hop_id: r.ph })).map((r) => r.id as number));
-  const choDn = phoiHopSvc.deNghiBoCua(duoc.filter((r) => r.trang_thai === 'mo' && r.ph != null).map((r) => r.ph as number));
+  const choDn = phoiHopSvc.deNghiBoCua(duoc.filter((r) => r.trang_thai === 'mo' && r.ph != null && ghi(r) && !can(p, PERMISSIONS.REQUEST_APPROVE, { studentId: r.student_id })).map((r) => r.ph as number));
   return Object.fromEntries(duoc.map((r) => {
     const l = r.lenh != null ? cl[r.lenh] : undefined;
     const f = l?.finalId != null ? fin.get(l.finalId) : undefined;
