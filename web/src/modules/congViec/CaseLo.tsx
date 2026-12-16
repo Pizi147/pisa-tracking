@@ -121,7 +121,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   const kEm = em ? khoaCaseLo(em) : '';
   /* Thân Case đã mở trong lần mở panel này (giữ lại, ẩn) — xem dưới. */
   const [daMo, setDaMo] = useState<readonly string[]>([]);
-  useEffect(() => { if (kEm && !daMo.includes(kEm)) setDaMo((m) => [...m, kEm]); }, [kEm]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (kEm && !daMo.includes(kEm)) setDaMo((m) => (m.includes(kEm) ? m : [...m, kEm])); }, [kEm]);   // eslint-disable-line react-hooks/exhaustive-deps
   const daMoDu = kEm && !daMo.includes(kEm) ? [...daMo, kEm] : daMo;
   /* Tab: tên kỹ năng; tên việc chỉ khi khác tiêu đề panel (vd "Mini Test" trong nhóm Kết quả PA) — tiêu đề đã ghi việc (chủ SP 16/12). */
   const tenNhomViec = (g: string) => g === 'no_plan' || g === 'xac_nhan_pa' ? 'Phương án' : g === 'ghi_ket_qua_pa' ? 'Kết quả PA' : g === 'mini_test' ? 'Mini Test' : g === 'nhan_case' ? 'Nhận Case' : 'Mô tả Case';

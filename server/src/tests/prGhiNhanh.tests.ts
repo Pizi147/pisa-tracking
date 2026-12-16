@@ -27,7 +27,7 @@ export async function runPrGhiNhanhTests(t: YThucTestKit) {
     assert(/return !!dichMo\.daGhi \|\| !!dichMo\.sua \|\|/.test(cp) && !/suaKq: f\.id/.test(cp), 'mở việc đã xong còn ra form Sửa');
   });
 
-  check('GN-9 · N259 ② (PTA 17/12): lưu kết quả PA mới → "✓ Đã lưu · Hoàn tác" (đường đảo máy chủ), khung nhóm bỏ ✓ PA vừa hoàn tác; Kết quả PA đếm theo dòng', () => {
+  check('GN-9 · N259 ② (PTA 17/12): lưu kết quả PA mới → "✓ Đã lưu · Hoàn tác" (đường đảo máy chủ), khung nhóm bỏ ✓ PA vừa hoàn tác; Kết quả PA / Phương án đếm theo dòng', () => {
     const cn = readFileSync(join(process.cwd(), 'web/src/modules/cases/CapNhatTuan.tsx'), 'utf8');
     const cp = readFileSync(join(process.cwd(), 'web/src/modules/cases/CasePanel.tsx'), 'utf8');
     const lo = readFileSync(join(process.cwd(), 'web/src/modules/congViec/CaseLo.tsx'), 'utf8');
@@ -40,6 +40,9 @@ export async function runPrGhiNhanhTests(t: YThucTestKit) {
     assert(d.khoaDemCu(v('2026-12-01', 1) as any) === d.khoaDemCu(v('2026-12-15', 2) as any), 'Kết quả PA còn đếm tách theo hạn');
     const dong1 = { key: 'gop:kq-pa:case:1:u2', studentId: null, urgency: 'overdue', con: [{ ...v('2026-12-15', 7), key: 'action:1', urgency: 'overdue' }, { ...v('2026-12-15', 7), key: 'action:2', urgency: 'overdue' }] };
     assert(d.donViDem([dong1]).length === 1, 'dòng Kết quả PA một HV hai PA còn đếm 2');
+    /* PR-36 (f): nhóm Phương án — một HV hai PA (L, R) là MỘT dòng → đếm MỘT; hai HV vẫn đếm theo nhóm như cũ. */
+    const pa = (sid: number, k: string) => ({ group: 'xac_nhan_pa', due: '2026-12-01', khung: 'ft', caseSos: true, tuanThi: 'W2 NOV', sos: 3, studentId: sid, key: k, urgency: 'overdue' });
+    assert(d.donViDem([{ key: 'gop:pa:case:1:u2', studentId: null, urgency: 'overdue', con: [pa(7, 'xnpa:1'), pa(7, 'xnpa:2')] } as any]).length === 1, 'dòng Phương án một HV hai PA còn đếm 2');
   });
 
   check('GN-8 · PR-45 (chủ SP 16/12): HV 2 PA cùng Case (cùng kỹ năng) → MỘT nút kỹ năng (L → R → W → S); N266 trái mỗi HV một dòng, không gộp ghi', () => {

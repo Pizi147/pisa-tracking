@@ -528,6 +528,7 @@ const khoiCuaCha = (c: ChaSos): KhoiGv => ({
   lichSu: c.lichSu.map((l) => ({ ...l, truong: l.truong === 'hoan_thanh' ? 'xong' : l.truong, cuTen: l.ten ?? null, moiTen: l.ten ?? null })),
   /* XM #2660 (e3): không sửa được → không vẽ nút Đang làm (chỉ còn dấu Hoàn thành khi đã xong). */
   hoanThanh: c.coTheSua || c.trangThai === 'xong' ? { xong: c.trangThai === 'xong', coThe: c.coTheSua } : null, conMo: c.conMo,
+  ketQua: c.ketQua ?? null,   // RC09 (PR-36): chân panel biết đã ghi Kết quả → nút chính "Hoàn thành" (khối `anChu` không vẽ ô Kết quả)
 });
 
 type GvLop = {

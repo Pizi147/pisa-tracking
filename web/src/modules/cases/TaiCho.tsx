@@ -156,7 +156,7 @@ export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder,
           : chuaLuu && n > 0 && ngan ? <span className="tt-luu nhap">{t('Cần ít nhất {n} ký tự để lưu', { n: toiThieu })}</span>
           : chuaLuu && chan ? <span className="tt-luu nhap">{chan}</span>
           : tt === 'da' && !chuaLuu ? <span className="tt-luu da">✓ {t('Đã lưu')} {luc}</span>
-          : <span>{goiY ?? t('Tự lưu khi ngừng gõ')}</span>}
+          : goiY ? <span>{goiY}</span> : null}   {/* RC17 (PR-36): không chú thích tĩnh "Tự lưu khi ngừng gõ" — trạng thái lưu hiện khi có */}
         {toiDa != null && <span className={`dem-chu ${dai ? 'qua' : n > toiDa * 0.9 ? 'gan' : ''}`}>{n} / {toiDa}</span>}
       </div>
       {kem}

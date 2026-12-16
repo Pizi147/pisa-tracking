@@ -23,6 +23,8 @@ import { useNhap } from '../../ui/KhungPanel.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { NUT_DONG } from '../../ui/khungPanelChung.ts';
 import { lucVn } from './gioVn.ts';
+/** Ref ổn định: chỉ cuộn một lần khi câu lỗi hiện (không cuộn lại mỗi lần vẽ). */
+const cuonVaoTam = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' });
 
 export type LoaiBinhLuan = string;   // khoá việc máy chủ: loại khối giao việc · 'van_hanh' · 'case'
 type Dong = {
@@ -244,8 +246,10 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
             if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) { e.preventDefault(); void gui(o); }
           }}
           cuoiThanh={<button type="button" className="btn btn-primary btn-sm" disabled={(trong(chu) && !coAnhCho(o)) || !!dang} aria-busy={dang === o || undefined} onClick={() => void gui(o)}>
-            {dang === o ? t('Đang gửi…') : l ? t('Gửi lại') : t('Gửi')}</button>} />
-        {l && <p className="bl-loi" id={`bl-loi-${o}`} role="alert">{l} {t('Chữ còn nguyên.')}</p>}
+            {dang === o ? t('Đang gửi…') : t('Gửi')}</button>} />
+        {/* PR-36 (PR-47 báo): câu lỗi cuộn vào tầm nhìn trên chân panel, có nút thật Thử lại (K5). */}
+        {l && <p className="bl-loi" id={`bl-loi-${o}`} role="alert" ref={cuonVaoTam}>{l} {t('Chữ còn nguyên.')}{' '}
+          <button type="button" className="link font-semibold" disabled={!!dang} onClick={() => void gui(o)}>{t('Thử lại')}</button></p>}
         {goiY(o)}
         {dongThem(o)}
       </div>

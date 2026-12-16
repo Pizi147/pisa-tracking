@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { createPortal } from 'react-dom';
 import { bacDu, docNhap, docNhapChuyen, ghiNhap, taoKhoPanel, xoaNhapViec, type KhoNhap } from '@shared/domain/index.ts';
 import { HopBoChu } from './Drawer.tsx';
@@ -84,6 +84,29 @@ export function useBaoDangSua(co: boolean) {
   useEffect(() => { bao?.(o, co); }, [bao, o, co]);
   useEffect(() => () => bao?.(o, false), [bao, o]);
 }
+
+/** RC09 (chủ SP 17/12, PR-36): ô công tắc Hoàn thành (`KhoiGiaoViec`, N113) báo lên chân panel — việc chưa xong: "Việc tiếp ›" thành nút phụ;
+ *  đã ghi Kết quả mà chưa Hoàn thành: chân có nút chính "Hoàn thành" (cùng đường bấm công tắc). Panel không có chân riêng chuyển tiếp lên panel ngoài. */
+export type HtChan = { xong: boolean; coKq: boolean; dang: boolean; onHt: () => void };
+export const ChanHoanThanh = createContext<((x: HtChan | null) => void) | null>(null);
+/** RC10 (PR-36): khe nút ở chân panel ngoài cùng — form lồng trong thẻ (Xác nhận PA, Kết quả PA trong panel Case) đưa hàng nút lưu xuống đây,
+ *  nút lưu thấy ngay khi mở (không nằm dưới nếp gấp). `null` = không có panel ngoài → form giữ hàng nút tại chỗ (dính đáy vùng cuộn, `.hang-luu-dinh`). */
+type Khe = { el: HTMLElement | null; chu: string | null; giu: (id: string) => void; tha: (id: string) => void };
+const KheChan = createContext<Khe | null>(null);
+/** `can` = form này muốn đưa nút xuống chân. Nhiều form cùng mở (Case Listening + Reading xếp chồng, hai PA cùng HV) → form mở SAU CÙNG (người dùng
+ *  vừa bấm) nhận khe, form khác giữ nút tại chỗ — chân không bao giờ lưu nhầm form (bấm thử PR-36: Lưu nháp ở chân ghi rỗng vào PA đầu);
+ *  thân đang ẩn (CaseLo giữ thân HV khác — `HienLaiPanel` khác null) không nhận. */
+export function useKheChan(can: boolean) {
+  const khe = useContext(KheChan);
+  const muon = can && !!khe?.el && !useContext(HienLaiPanel);
+  const id = useId();
+  useEffect(() => { if (!muon || !khe) return undefined; khe.giu(id); return () => khe.tha(id); }, [muon, khe?.giu, id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return muon && khe?.chu === id ? khe.el : null;
+}
+/** Hạ nút chính xuống nút phụ: luôn khi chân thêm "Hoàn thành" (một nút chính — RC21); không thì chỉ nút đi tiếp ("Việc tiếp ›" / "Việc kế: …"). */
+const haNutPhu = (x: ReactNode, luon: boolean) => (isValidElement<{ className?: string; children?: ReactNode }>(x) && typeof x.props.className === 'string'
+  && (luon || (typeof x.props.children === 'string' && (x.props.children.endsWith('›') || x.props.children.startsWith(t('Việc kế: {ten}', { ten: '' })))))
+  ? cloneElement(x, { className: x.props.className.replace(/\bbtn-primary\b/, '').replace(/\s+/g, ' ').trim() }) : x);
 
 /** PR-20b B5-02: khối Phụ trách · Hạn (`KhoiGiaoViec`) báo việc đã Hoàn thành → đầu panel thôi vẽ hạn (không còn tô quá hạn khi vừa bấm Hoàn thành). */
 const BaoXongPanel = createContext<((xong: boolean) => void) | null>(null);
@@ -321,6 +344,15 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   /* M6 6b-2 (khu K D6): một chuỗi view một bề rộng — panel trong chuỗi `XemCha` lấy bề rộng của chuỗi khi không tự đặt. */
   const chuoi = useContext(XemCha);
   const rong = rongRieng ?? chuoi?.rong ?? 'viec';
+  const kheNgoai = useContext(KheChan);
+  const [kheRieng, setKheRieng] = useState<HTMLElement | null>(null);
+  const [hangKhe, setHangKhe] = useState<string[]>([]);
+  const giuKhe = useCallback((id: string) => setHangKhe((h) => (h.includes(id) ? h : [...h, id])), []);
+  const thaKhe = useCallback((id: string) => setHangKhe((h) => h.filter((x) => x !== id)), []);
+  const kheMoi = useMemo<Khe>(() => ({ el: kheRieng, chu: hangKhe.at(-1) ?? null, giu: giuKhe, tha: thaKhe }), [kheRieng, hangKhe.at(-1), giuKhe, thaKhe]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* RC10: panel ngoài cùng tạo khe nút ở chân; form trong thẻ có chân thường (không v3) đưa hàng nút vào khe đó. */
+  const taoKhe = !trongCot;
+  const kheThe = useKheChan(trongThe && !!chan && !chan.v3);
   const la720 = rong === 'so720';   // SO-720: không nền mờ, không khoá cuộn trang, cao hết như panel Công việc
   const nenMo720 = useContext(NenMoPanel720) && la720;   // N241: trừ khi trang bật nền mờ (Phân tích)
   const rong60 = useContext(PanelViec60) && !longTrong;   // ĐB-2 / ĐB-1: panel việc ở hồ sơ lớp / HV rộng 60vw (≥ 1024) — vẫn là panel nổi (nền mờ)
@@ -334,6 +366,8 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   /* 6c (lỗi 5): form trong con báo qua `useBaoDangSua` — chữ chỉ ở state như `chan.daSua`. */
   const [conSua, baoSua] = useTapCoChu();
   const daSua = !!chan?.daSua || !!daSuaRieng || conSua || (!trongKhung && !!nhap?.coChu);
+  const htCha = useContext(ChanHoanThanh);
+  const [htChan, setHtChan] = useState<HtChan | null>(null);
   const trai = typeof chan?.trai === 'function' ? chan.trai(daSua) : chan?.trai;
   const [xongViec, setXongViec] = useState(false);
   const hanDau = xongViec ? null : dau?.han;
@@ -535,7 +569,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
         {/* AUDIT-LOI F06: luật cuộn theo loại khung. Nổi: thân cuộn riêng, chặn cuộn xuyên xuống nền. Tại chỗ: cuộn riêng khi bị giới hạn cao (lg),
             hết thì cuộn tiếp trang. Trong cột: cao theo nội dung, không cuộn riêng — `overscroll-contain` trên khung không cuộn được vẫn nuốt
             bánh xe chuột, trỏ vào Case là trang đứng yên. */}
-        <div id={vungTab?.id} role={vungTab ? 'tabpanel' : undefined} aria-label={vungTab?.nhan} className={`pn-than min-h-0 flex-1 ${trongThe || la720 ? 'px-0' : 'px-4 sm:px-5'} ${trongCot ? 'pb-1' : taiCho ? 'pb-4 overflow-y-auto' : la720 ? 'overflow-y-auto overscroll-contain' : 'pb-4 overflow-y-auto overscroll-contain'}`}>{cvNgoai?.dai && <div className="pt-3">{cvNgoai.dai}</div>}<BocThanPanel.Provider value={null}><BaoDuongCha.Provider value={setDuongCha}><BaoMucDau.Provider value={baoMucDau}><MucDauNgoai.Provider value={null}><BaoXongPanel.Provider value={setXongViec}><BaoSuaPanel.Provider value={baoSua}>{children}</BaoSuaPanel.Provider></BaoXongPanel.Provider></MucDauNgoai.Provider></BaoMucDau.Provider></BaoDuongCha.Provider></BocThanPanel.Provider></div>
+        <div id={vungTab?.id} role={vungTab ? 'tabpanel' : undefined} aria-label={vungTab?.nhan} className={`pn-than min-h-0 flex-1 ${trongThe || la720 ? 'px-0' : 'px-4 sm:px-5'} ${trongCot ? 'pb-1' : taiCho ? 'pb-4 overflow-y-auto' : la720 ? 'overflow-y-auto overscroll-contain' : 'pb-4 overflow-y-auto overscroll-contain'}`}>{cvNgoai?.dai && <div className="pt-3">{cvNgoai.dai}</div>}<BocThanPanel.Provider value={null}><BaoDuongCha.Provider value={setDuongCha}><BaoMucDau.Provider value={baoMucDau}><MucDauNgoai.Provider value={null}><BaoXongPanel.Provider value={setXongViec}><ChanHoanThanh.Provider value={chan ? setHtChan : htCha}><KheChan.Provider value={taoKhe ? kheMoi : kheNgoai}><BaoSuaPanel.Provider value={baoSua}>{children}</BaoSuaPanel.Provider></KheChan.Provider></ChanHoanThanh.Provider></BaoXongPanel.Provider></MucDauNgoai.Provider></BaoMucDau.Provider></BaoDuongCha.Provider></BocThanPanel.Provider></div>
         {chan?.v3 && (
           /* Tại chỗ ở 375 (thẻ trong `main` cuộn): chân dính đáy, sát trên thanh điều hướng dưới — mép dính tính từ đệm `pb-20` (80 px) của `main`,
              thanh dưới cao 57 px + vùng an toàn → lùi 23 px. */
@@ -545,9 +579,18 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
             {chan.chinh && <div className="sm:hidden [&>button]:min-h-[48px] [&>button]:w-full [&>button]:justify-center [&>button]:text-[14px] [&>button]:font-bold">{chan.chinh}</div>}
           </footer>
         )}
-        {chan && !chan.v3 && (
+        {taoKhe && (!chan || chan.v3) && (
+          <div ref={setKheRieng} className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t px-5 py-2.5 empty:hidden max-sm:px-4" style={{ borderColor: 'var(--line)', background: 'var(--surface)' }} />
+        )}
+        {kheThe && chan && createPortal(<>
+          {chan.xoa && <button type="button" className="btn btn-danger min-h-[44px] sm:min-h-0" onClick={chan.xoa.onClick}>{chan.xoa.nhan ?? t('Xoá')}</button>}
+          {trai ? <span className="flex min-w-0 items-center gap-2 text-[13px]">{trai}</span> : null}
+          {huy && nutHuy(huy, chan)}{chan.phu}{chan.chinh}
+        </>, kheThe)}
+        {kheThe && chan?.conThieu?.length ? <DongCanSua muc={chan.conThieu} /> : null}
+        {chan && !chan.v3 && !kheThe && (
           /* U02 (mockup c2, PTA 04/11): trong cột — chân không nền, không kẻ, không dải trống: nút về phải ngay dưới hàng cuối. */
-          <footer className={`shrink-0 ${trongCot ? `${trongThe ? '' : 'mx-4'} [&>div]:min-h-0 [&>div]:px-0 [&>div]:pb-3 [&>div]:pt-0` : 'border-t'} ${taiCho && !trongThe ? 'chan-dinh-375' : ''}`} style={{ borderColor: 'var(--line)', background: trongCot ? 'transparent' : 'var(--surface)' }}>
+          <footer className={`shrink-0 ${trongCot ? `${trongThe ? 'hang-luu-dinh' : 'mx-4'} [&>div]:min-h-0 [&>div]:px-0 [&>div]:pb-3 [&>div]:pt-0` : 'border-t'} ${taiCho && !trongThe ? 'chan-dinh-375' : ''}`} style={{ borderColor: 'var(--line)', background: trongCot && !trongThe ? 'transparent' : 'var(--surface)' }}>
             {chan.conThieu?.length ? <DongCanSua muc={chan.conThieu} /> : null}
             {chan.dongTren}
             {/* RA-UI-1 (mockup `v7/khai-bac-lo.html` #w375): 375 — dòng trạng thái / đếm lên đầu chân, mọi nút chia đều MỘT hàng (Huỷ | Lưu, Lưu không còn nhỏ lệch trái). */}
@@ -557,8 +600,12 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
               {chan.xoa && <button type="button" className="btn btn-danger min-h-[44px] sm:min-h-0" onClick={chan.xoa.onClick}>{chan.xoa.nhan ?? t('Xoá')}</button>}
               {trai ? <span className="flex min-w-0 flex-1 items-center gap-2 text-[13px] max-sm:order-first max-sm:basis-full has-[[role=alert]]:order-first has-[[role=alert]]:basis-full">{trai}</span> : <span className="flex-1 max-sm:hidden" />}
               {huy && chan.huyPhai && nutHuy(huy, chan)}
+              {taoKhe && <span ref={setKheRieng} className="contents" />}
               {chan.phu}
-              {chan.chinh}
+              {htChan && !htChan.xong ? haNutPhu(chan.chinh, htChan.coKq) : chan.chinh}
+              {htChan && !htChan.xong && htChan.coKq && (
+                <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={htChan.dang} onClick={htChan.onHt}>{t('Hoàn thành')}</button>
+              )}
             </div>
           </footer>
         )}

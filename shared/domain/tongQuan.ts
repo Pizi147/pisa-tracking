@@ -53,6 +53,7 @@ export const dongNhinThay = <T extends DongDem>(ds: readonly T[]): T[] =>
  * Dòng thường = 1. Dòng gộp: chia việc con theo `khoaDemCu` — nhóm của nhiều HV = 1 (như dòng gộp cũ "Cả lớp"), nhóm của MỘT HV = từng việc (như `dongNhinThay`),
  * việc trước đây đứng một dòng = 1 mỗi việc. Mỗi đơn vị đại diện bằng việc gấp nhất (quá hạn / hôm nay như dòng cũ). Không chạm hiển thị.
  */
+const MOT_DONG_MOT_HV = new Set(['ghi_ket_qua_pa', 'xac_nhan_pa']);
 type DongDemDu = DongDem & { due?: string | null } & Partial<Parameters<typeof khoaDemCu>[0]>;
 export function donViDem<T extends DongDem>(ds: readonly T[]): T[] {
   const nang = (u: string) => (u === 'overdue' ? 0 : u === 'today' ? 1 : 2);
@@ -60,8 +61,8 @@ export function donViDem<T extends DongDem>(ds: readonly T[]): T[] {
     if (!d.con?.length || laChaSos(d)) return [d];   // N139: việc chính SOS = MỘT dòng, đếm MỘT (việc con không hiện, không cộng)
     const nhom = new Map<string, T[]>();
     (d.con as unknown as DongDemDu[]).forEach((c, i) => { const k = khoaDemCu(c as never) ?? `#${i}`; nhom.set(k, [...(nhom.get(k) ?? []), c as unknown as T]); });
-    /* N266 (PTA 17/12): Kết quả PA một dòng một việc — HV có nhiều PA (nhiều kỳ / kỹ năng) vẫn MỘT dòng, đếm MỘT (không tách theo việc như nhóm một HV khác). */
-    return [...nhom.values()].flatMap((g) => (g.every((c) => c.studentId !== null && c.studentId === g[0].studentId) && (g[0] as DongDemDu).group !== 'ghi_ket_qua_pa' ? g
+    /* N266 (PTA 17/12): Kết quả PA / Phương án một dòng một việc — HV có nhiều PA (nhiều kỳ / kỹ năng) vẫn MỘT dòng, đếm MỘT (không tách theo việc như nhóm một HV khác). */
+    return [...nhom.values()].flatMap((g) => (g.every((c) => c.studentId !== null && c.studentId === g[0].studentId) && !MOT_DONG_MOT_HV.has((g[0] as DongDemDu).group ?? '') ? g
       : [[...g].sort((a, b) => nang(a.urgency) - nang(b.urgency) || ((a as DongDemDu).due ?? '9999').localeCompare((b as DongDemDu).due ?? '9999'))[0]]));
   });
 }
