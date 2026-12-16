@@ -83,7 +83,7 @@ export function XuLyDaXong({ studentId, lan, vpIds, lop, dau: dauTai, onClose, o
   return (
     <KhungPanel hd="xu-ly-vi-pham" rong="rong" tieuDe={tieuDe} hocVien={ten} onDong={onClose} dau={dau}>
       <div className="flex flex-col gap-4 pt-4">
-        {g ? <KhoiGiaoViec g={g} mo={false} dat={gv.dat} reload={gv.reload} onDaDoi={onDone} tenHv={ten} moTaMacDinh={m?.note ?? null} sauMoTa={khoiVp} /> : <>{moTa}{khoiVp}</>}
+        {g ? <KhoiGiaoViec g={g} dat={gv.dat} reload={gv.reload} onDaDoi={onDone} tenHv={ten} moTaMacDinh={m?.note ?? null} sauMoTa={khoiVp} /> : <>{moTa}{khoiVp}</>}
         <TuyenViec g={g} tuyen={m?.tuyen ?? null} />
         {g && <MucViecCon g={g} onDoi={gv.reload} coTuyen={!!m?.tuyen} />}
         {g && <BinhLuanViec loai="xu_ly" id={g.id} />}

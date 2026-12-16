@@ -58,11 +58,12 @@ import { gopVuaXong } from './vuaXong.ts';
 import { boDau } from '@shared/huongDan/kieu.ts';
 import {
   LOC_NHANH_LABEL, NHOM_VIEC_LABEL, demLocNhanh, donViDem, khoaGopCua, khopLocNhanh, nhomViecCua, nhomCuaViec, tabTuThamSo, TAB_CV, tabCuaViec, nhanTabCv, dongTab, chiaMucTab, badgeTab, tabMacDinh,
-  LOC_NHANH, viecKeTiepVong, chenTheoViTri, choDaiVuaLuu, soMucPanel, type LocNhanh, type BadgeTab, demDongViec, laViecChamCheo, shortDate,
+  LOC_NHANH, viecKeTiepVong, chenTheoViTri, choDaiVuaLuu, soMucPanel, type LocNhanh, type BadgeTab, demDongViec, laViecChamCheo,
   LOC_NGUOI_VIEC, LOC_NGUOI_VIEC_LABEL, LOAI_HAN_CUA_VIEC, INTERVENTION_KIND_LABEL, khopNguoiViec, boViecLacKhoiUrl, dongCuaToi, type DemYeuCau, type LocNguoiViec,
   NHAN_LOAI_VIEC, giaoCuaDong, type PaDangChay, viecGapCuaGv, TAB_ADMIN, tabAdminCua, NHAN_TAB_ADMIN, gopDiemAdmin, addDaysIso,
 } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
+import { useNgayHan } from '../../ui/hanNgan.ts';
 
 type Work = {
   summary: { total: number; overdue: number; today: number; mine: number };
@@ -1296,6 +1297,7 @@ function NhomGap({ k, nhan, chip, moSan = false, children }: { k: string; nhan: 
  * Không đếm vào số việc. Khôi phục = việc hiện lại ở nhóm cũ (cả phạm vi QL).
  */
 function DaBoQua({ ds, homNay, onKhoiPhuc }: { ds: ViecDaBoQua[]; homNay: string; onKhoiPhuc: (key: string) => Promise<unknown> }) {
+  const ngayHan = useNgayHan();
   const [mo, setMo] = useState(false);
   const [dang, setDang] = useState<string | null>(null);
   if (!ds.length) return null;
@@ -1310,7 +1312,7 @@ function DaBoQua({ ds, homNay, onKhoiPhuc }: { ds: ViecDaBoQua[]; homNay: string
               <span className="grid min-w-0 gap-px">
                 <span className="break-words text-[14px] font-medium leading-snug text-dim">{dich(x.tieuDe)}</span>
                 <span className="break-words text-[13px] leading-snug text-faint">
-                  {[x.classCode, t('Bỏ qua bởi {ai} · {ngay}', { ai: x.boi ?? '—', ngay: shortDate(x.luc, homNay) })].filter(Boolean).join(' · ')}
+                  {[x.classCode, t('Bỏ qua bởi {ai} · {ngay}', { ai: x.boi ?? '—', ngay: ngayHan(x.luc) })].filter(Boolean).join(' · ')}
                 </span>
               </span>
               <span className="hidden sm:block" />

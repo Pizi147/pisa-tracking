@@ -672,7 +672,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   );
   return (
     /* Chủ SP duyệt v42 16/12: bỏ "?" nổi mép panel — trợ giúp chỉ ở "?" đầu trang (bỏ cả web: KhungPanel thuộc PR-38a). */
-    <KhungPanel hd="xu-ly-vi-pham" nutHd={false} rong="rong" tieuDe={tieuDe} hocVien={d.ten} onDong={onDong}
+    <KhungPanel hd="xu-ly-vi-pham" rong="rong" tieuDe={tieuDe} hocVien={d.ten} onDong={onDong}
       dau={dau(yc.length > 0 || cheDo === 'xu-ly')}   /* RC03 (b) · N230: bỏ "{người} yêu cầu" ở đầu — tên người ghi đã ở khối yêu cầu */
       /* TUYEN-1: bước sau (TVV báo PH · Head duyệt) nay ở khối Tuyến — chỉ giữ câu hậu quả khi Head / Quản trị áp thẳng. */
       quyChe={xl && d.qlApThang && cach !== 'nang' ? quyCheXuLy(cach, { tvv: d.tvv ?? null, han: ngayNgan(hanBaoPh(homNay)), soNgay: soNgayQl, qlAp: true }) : null}

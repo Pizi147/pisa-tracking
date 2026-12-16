@@ -18,6 +18,7 @@ import { invalidate } from '../../lib/api.ts';
 import { hoanTacLo } from './hoanTacLo.ts';
 import { KhoiGiaoViec, useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
 import { MucViecCon } from '../congViec/MucViecCon.tsx';
+import { BlNhatKy } from '../congViec/KhungViecChung.tsx';
 
 /**
  * TÌNH HÌNH HỌC TẬP (chủ SP 12/11, mockup `thiet-ke/v20/tinh-hinh.html` A1 · C · F) — dòng trong khối em + hộp nhỏ neo nút.
@@ -346,6 +347,7 @@ export function PanelHoiTinhHinh({ id, ten, lop, cauHoi, han, dau, onDong, onDaL
         )}
         {loi && <p role="alert" className="m-0 rounded-lg border border-late-line bg-late-bg px-3 py-2 text-[13px] text-late">⚠ {loi} · {t('Chữ của bạn vẫn còn.')}</p>}
         {gv.g && <MucViecCon g={gv.g} onDoi={gv.reload} />}
+        {gv.g && <BlNhatKy g={gv.g} />}
       </div>
     </KhungPanel>
   );

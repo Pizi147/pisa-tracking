@@ -21,7 +21,7 @@ import { HangAnh, useAnhO, type AnhO, type TepO } from '../../ui/HangAnh.tsx';
 import { ChuDich, type NguonDich } from '../../ui/ChuDich.tsx';
 import { DauKhan, IconKhan } from '../../ui/BieuTuong.tsx';
 import { GiuChoKhanDong, NutKhanDong } from '../../ui/NutKhanDong.tsx';
-import { ROLE_LABEL, TRAN_CHU_DAI, locNguoiChon, loiLyDoTuChoi, ngay, ngayGioHop, shortDate, vuotTran, type NguoiChon } from '@shared/domain/index.ts';
+import { ROLE_LABEL, TRAN_CHU_DAI, locNguoiChon, loiLyDoTuChoi, ngayGioHop, ngayNgan, vuotTran, type NguoiChon } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
@@ -976,7 +976,7 @@ export function dongLichSuGiao(g: KhoiGv | null | undefined, hn: string, ten?: s
   const md = t('mặc định');
   return g.lichSu.map((l) => {
     const dau = ten ? `${ten} · ` : '';
-    const ngay = (s: string | null) => (s ? shortDate(s, hn) : t('không hạn'));
+    const ngay = (s: string | null) => (s ? ngayNgan(s) : t('không hạn'));
     if (l.truong === 'phu_trach') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${t('Đổi người phụ trách')}`, phu: [`${l.cuTen ?? md} → ${l.moiTen ?? md}`] };
     if (l.truong === 'theo_doi') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.moi ? t('Thêm theo dõi') : t('Bỏ theo dõi')}`, phu: [(l.moiTen ?? l.cuTen) ?? ''] };
     if (l.truong === 'han') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${t('Sửa hạn')}`, phu: [`${ngay(l.cu)} → ${ngay(l.moi)}`] };

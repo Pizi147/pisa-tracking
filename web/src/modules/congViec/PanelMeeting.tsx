@@ -10,7 +10,7 @@ import { ONgay } from '../../ui/ONgay.tsx';
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { HIEN_PH, TRAN_CHU_DAI, shortDate } from '@shared/domain/index.ts';
+import { HIEN_PH, TRAN_CHU_DAI } from '@shared/domain/index.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { t } from '@shared/i18n/index.ts';
 import { MenuDong } from '../../ui/MenuDong.tsx';
@@ -34,7 +34,7 @@ const sdtDoc = (s: string) => s.replace(/\D/g, '').replace(/^(\d{4})(\d{3})(\d+)
 export const duongMeeting = (phoiHopId: number) => `/phoi-hop-sos/${phoiHopId}/meeting`;
 
 /** "18/09 · 15:00" từ `YYYY-MM-DD[ HH:MM]`. */
-const ngayGioDoc = (s: string, hn: string) => `${shortDate(s.slice(0, 10), hn)}${s.length > 10 ? ` · ${s.slice(11, 16)}` : ''}`;
+const ngayGioDoc = (s: string, f: (d: string) => string) => `${f(s.slice(0, 10))}${s.length > 10 ? ` · ${s.slice(11, 16)}` : ''}`;
 
 /**
  * PANEL MEETING CX / GĐCN (GV-2, B2; mockup v22 G8a / G8c / G8d / G8f) — dòng "Xếp lịch họp" (BPXL) và "Kết quả meeting" (CX) mở panel này: ba khối XẾP DỌC
@@ -42,6 +42,7 @@ const ngayGioDoc = (s: string, hn: string) => `${shortDate(s.slice(0, 10), hn)}$
  * Trao đổi với PH (TVV) chỉ một dòng ở đây (form ở panel Trao đổi với PH của TVV). Theo dõi: MỘT dòng cho cả việc (thêm / bỏ ở mọi phần). Lịch sử gộp ba phần.
  */
 export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: () => void; onDaLam: () => void; onTiep: (() => void) | null }) {
+  const ngayHan = useNgayHan();
   const hn = useHn();
   const { data, error, reload } = useApi<MeetingBaPhan>(it.phoiHopId ? duongMeeting(it.phoiHopId) : null, [it.phoiHopId]);
   const [ban, setBan] = useState<KhoiGv[] | null>(null);
@@ -121,7 +122,7 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
           dat={(ds) => { setBan(ds.filter((x) => x.loai === 'meeting')); const b = ds.find((x) => x.loai === 'bao_ph'); if (b) bp.dat(b); }} />
         {/* Mockup G8a: họp vì sao (SOS · ngày · GVCN · ghi chú) + liên hệ ai (PH · SĐT bấm gọi) — dữ liệu đi cùng GET panel. */}
         {bc && <BoiCanh dong={[
-          [bc.sos ? t('Lên SOS {n}', { n: bc.sos }) : t('GVCN xác nhận'), [bc.ngay ? shortDate(bc.ngay, hn) : null, bc.gvcn ? t('GVCN {ten}', { ten: bc.gvcn }) : null, bc.ghiChu].filter(Boolean).join(' · ') || null],
+          [bc.sos ? t('Lên SOS {n}', { n: bc.sos }) : t('GVCN xác nhận'), [bc.ngay ? ngayHan(bc.ngay) : null, bc.gvcn ? t('GVCN {ten}', { ten: bc.gvcn }) : null, bc.ghiChu].filter(Boolean).join(' · ') || null],
           [t('Phụ huynh'), HIEN_PH && (bc.phuHuynh?.ten || bc.phuHuynh?.sdt) ? <span className="flex flex-wrap items-center gap-x-1.5">{bc.phuHuynh.ten}{bc.phuHuynh.ten && bc.phuHuynh.quanHe ? ` (${bc.phuHuynh.quanHe})` : ''}
             {bc.phuHuynh.sdt && <>{bc.phuHuynh.ten ? ' · ' : ''}<span className="tabular-nums">{sdtDoc(bc.phuHuynh.sdt)}</span></>}</span> : null],
         ]} />}
@@ -250,7 +251,7 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai, chi
       <div className="flex min-h-[28px] flex-wrap items-center gap-x-2.5 gap-y-1">
         <h3 className="m-0 text-[14px] font-bold">{trongPanel && mo && !xong && laPt ? t('{phan} · phần của bạn', { phan: m.ten }) : m.ten}</h3>
         {!(trongPanel && mo && !xong) && <TheTrangThai xong={xong} chu={xong ? t('Hoàn thành') : m.huy ? t('Huỷ họp') : m.trangThai === 'bo' ? t('Đã bỏ') : t('Chưa xong')} />}
-        {(!mo || xong) && ai && <span className="min-w-0 text-[13px] text-dim">{ai}{xong && xep && m.ngayGio ? <> · {t('họp')} <b className="font-semibold text-[color:var(--text)]">{ngayGioDoc(m.ngayGio, hn)}</b></> : null}</span>}
+        {(!mo || xong) && ai && <span className="min-w-0 text-[13px] text-dim">{ai}{xong && xep && m.ngayGio ? <> · {t('họp')} <b className="font-semibold text-[color:var(--text)]">{ngayGioDoc(m.ngayGio, ngayHan)}</b></> : null}</span>}
         {(xep && m.coTheHuy && !huyNgoai) || m.coTheKhoiPhuc ? <span className="ml-auto flex flex-wrap gap-2">
           {xep && m.coTheHuy && !huyNgoai && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => void huyHopNgay(g, dat, reload, toast)}>{t('Huỷ họp')}</button>}
           {m.coTheKhoiPhuc && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => void khoiPhucHop(g, dat, reload, toast)}>{t('Khôi phục họp')}</button>}

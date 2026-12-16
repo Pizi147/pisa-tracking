@@ -4,7 +4,7 @@ import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { Khoi, KhungPanel, KhungTaiCho, Truong } from '../../ui/KhungPanel.tsx';
-import { NutDongPanel, TrangThaiLuu, dauViec } from '../../ui/KhuonViec.tsx';
+import { LOP_DA_LUU, NutDongPanel, TrangThaiLuu, dauViec } from '../../ui/KhuonViec.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { ErrorState } from '../../ui/ui.tsx';
@@ -75,18 +75,9 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
 
   const dau = { ...dauViec({ han: dauTai?.han, em: { id: studentId, ten: d.ten }, lop, ngCanh: t('Thang {x}', { x: d.chuoi.nhan === 'lớp thường' ? t('lớp thường') : d.chuoi.nhan }) }),
     loai: t('Việc · Ý thức & Phối hợp') };
-  if (daLuu) {
-    return (
-      <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} hocVien={d.ten} dau={dau} onDong={onClose}
-        chan={{ huy: null, chinh: onTiep
-          ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={onTiep}>{t('Việc tiếp ›')}</button>
-          : <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={onClose}>{t('Đóng')}</button> }}>
-        <Khoi tieuDe={t('Đã lưu')}><p className="m-0 text-sm text-slate-200">{daLuu}</p></Khoi>
-      </KhungPanel>
-    );
-  }
   /* KHAI-BAC-LO (chủ SP 28/10): ghi chú tuỳ chọn — chỉ bậc là bắt buộc. N70: GVCN sửa → ô đó là "Lý do sửa", bắt buộc (Head đọc để duyệt). */
   /* PTA rà #2058: GVCN chưa đổi bậc lẫn ngày / tháng so với dòng khai → không có gì để gửi Head (máy chủ cũng 400). */
+  const doiSauLuu = bac !== goc.bac || thang !== goc.thang || ghiChu !== goc.ghiChu;
   const chuaDoi = canDuyet && !!d.khai && bac === d.khai.bac && thang === (d.khai.thang ?? '');
   const loi = dsLoi([{ khoa: 'bac', nhan: t('Bậc'), chon: true }, ...(canDuyet ? [{ khoa: 'ghiChu', nhan: t('Lý do sửa'), toiThieu: CHU_TOI_THIEU }] : [])],
     { bac: bac === null || chuaDoi ? '' : 'co', ghiChu });
@@ -118,7 +109,8 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
       toast.hoanTac(chu, () => void api.post(`/students/${studentId}/y-thuc/khai-bac/hoan-tac`, daGui)
         .then(() => { lamMoi(); reload(); toast.push('ok', t('Đã hoàn tác')); }, (e: any) => toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'))),
       { key: `khai-bac-${studentId}` });
-      if (taiCho || onTiep) setDaLuu(chu); else onClose();   // V12 ①: có việc kế → "Lưu" ở lại, "✓ Đã lưu" + Việc tiếp ›
+      /* N251: ở lại CÙNG form (bậc mới nạp lại, sửa / Hoàn tác tiếp được) + một dòng "✓ …" — không thay thân bằng hộp "Đã lưu". */
+      if (taiCho || onTiep) { setDaLuu(chu); reload(); } else onClose();   // V12 ①: có việc kế → "Lưu" ở lại + Việc tiếp ›
       return true;
     } catch (e: any) {
       setLoiLuu(e.message);
@@ -129,8 +121,10 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
 
   return (
     <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} hocVien={d.ten} dau={dau} onDong={onClose} quyChe={laSua ? null : quyCheKhaiBac()}
-      chan={{
-        daSua: !daLuu && (bac !== goc.bac || thang !== goc.thang || ghiChu !== goc.ghiChu),
+      chan={daLuu && !doiSauLuu ? { huy: null, chinh: onTiep
+          ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={onTiep}>{t('Việc tiếp ›')}</button>
+          : <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={onClose}>{t('Đóng')}</button> } : {
+        daSua: doiSauLuu,
         conThieu: lf.conThieu(loi),
         trai: loiLuu ? <TrangThaiLuu tt="loi" loi={loiLuu} onThuLai={() => void luu()} /> : undefined,
         /* V12: có việc kế → "Lưu" phụ + "Lưu · việc tiếp ›" chính; không có → một nút như cũ. */
@@ -141,6 +135,7 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
           ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void luuRoiTiep(luu, onTiep)}>{canDuyet ? t('Gửi Head duyệt · việc tiếp ›') : t('Lưu · việc tiếp ›')}</button>
           : <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void luu()}>{canDuyet ? t('Gửi Head duyệt') : laSua ? t('Lưu') : t('Xác nhận')}</button>,
       }}>
+      {daLuu && <p role="status" className={`m-0 mt-3 text-sm font-semibold ${LOP_DA_LUU}`}>✓ {daLuu}</p>}
       {cho && d.khai && (
         /* N70: yêu cầu sửa bậc đang chờ — bậc cũ → bậc xin · hạn duyệt; người gửi Rút được, Head mở thẳng thẻ ở Chờ duyệt. */
         <p role="status" className="m-0 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-soon-line bg-soon-bg px-3 py-2.5 text-sm leading-snug text-slate-100">

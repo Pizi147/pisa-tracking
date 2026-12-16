@@ -12,11 +12,10 @@ import { CHU_TOI_THIEU, bacNgan, luuRoiTiep, ngayNgan, nguoiThanhPayload, nguoiT
 import { NutDongPanel, TrangThaiLuu } from '../../ui/KhuonViec.tsx';
 import { lamMoiYThucCua, type XuLyView } from './kieu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
-import { KhoiGiaoViec, dongLichSuGiao, useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
+import { KhoiGiaoViec, useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
 import { ViPhamCuaViec } from './TraLai.tsx';
 import { MucViecCon, TuyenViec } from '../congViec/MucViecCon.tsx';
-import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
-import { lucVn } from '../congViec/gioVn.ts';
+import { BlNhatKy } from '../congViec/KhungViecChung.tsx';
 import { ChipRadio } from '../../ui/ChipRadio.tsx';
 import { GopViPham } from './GopViPham.tsx';
 
@@ -206,7 +205,7 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
         <p className="m-0 text-xs text-slate-400">{m.viPham.map((v) => `${ngayNgan(v.occurredOn)} ${dich(v.categoryLabel)}`).join(' · ') || '—'}</p>
       </Khoi>}
       {gv.g && <div className="flex flex-col gap-4 pt-4"><MucViecCon g={gv.g} onDoi={gv.reload} coTuyen={!!m.tuyen} />
-        {(() => { const ls = dongLichSuGiao(gv.g, homNay ?? ''); return <LichSuGap menu so={ls.length}><DsLichSu dong={ls.reverse().map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} /></LichSuGap>; })()}
+        <BlNhatKy g={gv.g} />   {/* N251: + Bình luận, Nhật ký cùng dáng mọi panel việc */}
       </div>}
     </KhungPanel>
   );

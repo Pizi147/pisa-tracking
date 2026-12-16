@@ -88,30 +88,27 @@ export function BangPhoiHop({ turns, che, onChanged, chiEm, lop, anHan = false, 
      cần làm — bỏ nhóm "Đã làm / Đã báo"; việc đã làm xem / sửa ở hồ sơ lớp › Phối hợp SOS (link chân panel). */
   const [vuaLuu, setVuaLuu] = useState<ReadonlySet<number>>(new Set());
   const khop = (a: CoordAction) => (a.kind === 'other' ? `other:${encodeURIComponent(a.customName ?? '')}` : a.kind);
-  const can = useMemo(() => {
+  const { can: canCho, tat } = useMemo(() => {
     const ds: Dong[] = turns.flatMap((luot) => luot.actions.map((a) => ({ luot, a })))
       .filter(({ a }) => (che.loai === 'tvv' ? !!a.tvv && a.tvv.trangThai !== 'bo' : (che.viecId ? a.id === che.viecId : khop(a) === che.khoa) && a.status !== 'removed'));
     const cho = (d: Dong) => vuaLuu.has(d.a.id) || (che.loai === 'tvv' ? d.a.tvv!.trangThai === 'mo' : d.a.status === 'pending');
     const hanCua = (d: Dong) => (che.loai === 'tvv' ? d.a.tvv!.han : d.a.han) ?? '9999';
     const sap = (x: Dong, y: Dong) => Number(y.luot.studentId === chiEm) - Number(x.luot.studentId === chiEm) || hanCua(x).localeCompare(hanCua(y))
       || soTenViet(x.luot.studentName, y.luot.studentName);
-    return ds.filter(cho).sort(sap);
+    return { can: ds.filter(cho).sort(sap), tat: [...ds].sort(sap) };
   }, [turns, che.loai, che.loai === 'gvcn' ? `${che.khoa}|${che.viecId ?? ''}` : '', chiEm, vuaLuu]);   // eslint-disable-line react-hooks/exhaustive-deps
   const tvv = che.loai === 'tvv';
-  if (!can.length) {
-    return (
-      <div role="status" className="grid justify-items-center gap-2.5 px-4 pb-6 pt-12 text-center">
-        <span aria-hidden className="grid h-11 w-11 place-items-center rounded-full border text-xl font-bold text-ok bg-ok-bg border-ok-line">✓</span>
-        <b className="text-[16px] font-bold text-[color:var(--text)]">{lop ? t('Xong việc này ở {lop}', { lop }) : t('Không còn HV nào cần làm')}</b>
-      </div>
-    );
-  }
+  /* N251 (chủ SP 16/12): hết HV cần làm → vẫn CÙNG bảng, các dòng đã làm (Sửa / Hoàn tác ở dòng) + MỘT dòng trạng thái — không màn "Xong việc này" thay nội dung. */
+  const xong = !canCho.length;
+  const can = xong ? tat : canCho;
+  if (!can.length) return <p role="status" className="m-0 pt-1 text-sm text-slate-400">{t('Không còn HV nào cần làm')}</p>;
   /* AUDIT-1611 B3-22: ≥ 2 em cùng việc chờ xác nhận → một lần "Xác nhận n em" (ngày hôm nay, MỘT nội dung chung); từng em vẫn Xác nhận / Sửa riêng ở dòng. */
   const choLo = tvv ? [] : can.filter((d) => d.a.status === 'pending' && !vuaLuu.has(d.a.id) && d.luot.canAct);
   const daLuuLo = (ids: number[]) => setVuaLuu((x) => new Set([...x, ...ids]));
   /* GVCN: hai cột Học viên · Cần làm (Nội dung ghi ngay trong form Xác nhận — mockup B1). TVV: Học viên · GVCN gửi · Trao đổi với PH (B2). */
   return (
     <AnHan.Provider value={anHan}><ChuoiCuaLuot.Provider value={tvv ? null : chuoi ?? null}>
+    {xong && <p role="status" className="m-0 mb-2 text-sm font-semibold text-ok">✓ {lop ? t('Xong việc này ở {lop}', { lop }) : t('Xong')}</p>}
     {choLo.length >= 2 && <LoXacNhan ds={choLo} onXong={(ids) => { daLuuLo(ids); invalidate('/classes'); invalidate('/students'); invalidate('/my-work'); onChanged(); }} />}
     <div role="table" className="text-sm" aria-label={tvv ? t('Trao đổi với PH · kết quả') : t('Cần làm')}>
       {/* YT-3: panel MỘT việc con (`anHan`) — thẻ HV gọn, không hàng tiêu đề "Học viên · Cần làm" (cột Cần làm trống). */}

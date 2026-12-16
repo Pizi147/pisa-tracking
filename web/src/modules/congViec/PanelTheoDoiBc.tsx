@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { daysBetween } from '@shared/domain/index.ts';
+import { daysBetween, ngayNgan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
@@ -58,12 +58,12 @@ export function PanelTheoDoiBc({ it, onDong }: { it: WorkItem; onDong: () => voi
   return (
     <KhungPanel tieuDe={ten} rong="viec" onDong={onDong}
       dau={{ loai: t('Việc'), dong2: d ? [t('{n} lớp', { n: d.lop.length }), d.chiNhanh, d.hanRieng ? <span className="text-dim">{t('hạn sửa riêng')}</span> : null] : [],
-        han: d?.xong ? <span className="text-[13px] font-semibold text-ok">✓ {t('xong {ngay}', { ngay: d.xong.split('-').reverse().join('/') })}</span> : <ChipHan loai="viec-van-hanh" han={d?.han ?? it.due} /> }}
+        han: d?.xong ? <span className="text-[13px] font-semibold text-ok">✓ {t('xong {ngay}', { ngay: ngayNgan(d.xong) })}</span> : <ChipHan loai="viec-van-hanh" han={d?.han ?? it.due} /> }}
       chan={{ huy: { nhan: t('Đóng'), onClick: onDong }, trai: d && !d.xong ? <span className="pd-tu"><span aria-hidden>✓</span>{t('Tự xong khi đủ {n} lớp', { n: d.lop.length })}</span> : undefined }}>
       <div ref={goc} className="pd flex flex-col gap-3 pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !d ? <Skeleton rows={5} /> : <>
           {d.xong ? (
-            <div className="bao-xong" role="status"><span aria-hidden>✓</span><span><b>{t('Đủ {n} / {n} lớp', { n: d.lop.length })}</b> · {t('việc tự xong {ngay}', { ngay: d.xong.split('-').reverse().join('/') })}</span></div>
+            <div className="bao-xong" role="status"><span aria-hidden>✓</span><span><b>{t('Đủ {n} / {n} lớp', { n: d.lop.length })}</b> · {t('việc tự xong {ngay}', { ngay: ngayNgan(d.xong) })}</span></div>
           ) : <>
             <div className="tien"><span className="lon">{du.length} / {d.lop.length}<small>{t('lớp đủ')}</small></span><span className="thieu-dem">· {t('{n} lớp thiếu', { n: thieu.length })}</span></div>
             <Vach a={du.length} b={d.lop.length} />

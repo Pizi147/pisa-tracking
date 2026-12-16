@@ -8,11 +8,12 @@ import { Han } from '../../ui/Han.tsx';
 import { Nhan } from '../../ui/Nhan.tsx';
 import { BaoDuongCha, KhungPanel } from '../../ui/KhungPanel.tsx';
 import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
-import { mondayOfDate, ngay, quyCheBanGiaoGv, shortDate, trangThaiEmBg, tuanLich, type GopYGv, type PhieuBanGiaoGvDto } from '@shared/domain/index.ts';
+import { mondayOfDate, quyCheBanGiaoGv, trangThaiEmBg, tuanLich, type GopYGv, type PhieuBanGiaoGvDto } from '@shared/domain/index.ts';
 import { donViHv, t } from '@shared/i18n/index.ts';
 import { DsEmBanGiao, OGopY, TuDienEm, useHangLuu } from './banGiaoChung.tsx';
 import { dongSauKhiLuu } from '../../lib/luuChac.ts';
 import { CotDsHv } from '../../ui/CotDsHv.tsx';
+import { useNgayHan } from '../../ui/hanNgan.ts';
 
 /**
  * BÀN GIAO KHI ĐỔI GV (PR-B, mockup `thiet-ke/v9/phan-cong-gv.html` khu 6 + 9) — panel mẫu F của bàn giao chuyển lớp, nhiều cột:
@@ -39,6 +40,7 @@ export function BanGiaoGvPanel({ id, onClose, onDone, quayLai, onTiep }: {
 function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
   dto: PhieuBanGiaoGvDto; onClose: () => void; onDone?: () => void; reload: () => void; quayLai?: { nhan: string; onClick: () => void }; onTiep?: (() => void) | null;
 }) {
+  const ngayHan = useNgayHan();
   const toast = useToast();
   const h = dto.homNay;
   const viet = dto.nguoiXem.viet;
@@ -68,7 +70,7 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
   const cho = dto.trangThai === 'mo';
   const docThoi = !viet;
   const nhanCotDs = dto.cot.map((c) => c.nhan).join(', ');
-  const hl = mondayOfDate(dto.hieuLuc) === dto.hieuLuc ? tuanLich(dto.hieuLuc, h) : shortDate(dto.hieuLuc, h);
+  const hl = mondayOfDate(dto.hieuLuc) === dto.hieuLuc ? tuanLich(dto.hieuLuc, h) : ngayHan(dto.hieuLuc);
   const tieuDe = cho || viet
     ? t('Bàn giao {lop} · {mon} cho {ten}', { lop: dto.lop.code, mon: nhanCotDs, ten: [...new Set(dto.cot.map((c) => c.nguoiMoi.ten))].join(', ') })
     : t('Bàn giao {lop} · {mon} từ {ten}', { lop: dto.lop.code, mon: nhanCotDs, ten: dto.nguoiCu.ten });
@@ -109,7 +111,7 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
           {/* RC16 (PR-20b): đang chờ → chỉ "a/b HV đủ góp ý" (đã có tổng số HV), không thêm "b HV" lặp. */}
           {cho ? <span>{t('{a}/{b} HV đủ góp ý', { a: du, b: ds.length })}</span> : <span><b className="text-slate-100">{ds.length}</b> {donViHv(ds.length)}</span>}
           {cho && <Han loai="viec-van-hanh" han={dto.han} />}
-          {dto.xacNhan && <span>{t('xác nhận {ngay} bởi {ten}', { ngay: ngay(dto.xacNhan.luc, h), ten: dto.xacNhan.boi })}</span>}
+          {dto.xacNhan && <span>{t('xác nhận {ngay} bởi {ten}', { ngay: ngayHan(dto.xacNhan.luc), ten: dto.xacNhan.boi })}</span>}
           <span>{t('hiệu lực {tuan}', { tuan: hl })}</span>
         </span>
       )}
@@ -175,7 +177,7 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
                   const g = gopY(em.id, c.mon);
                   return (
                     <OGopY key={`${em.id}|${c.mon}`} nhan={c.ten} ky={c.nhan} batBuoc docThoi={docThoi} giaTri={g?.noiDung ?? ''}
-                      aiGhi={g?.nguoiGhi ? `${g.nguoiGhi}${g.ghiLuc ? `, ${ngay(g.ghiLuc, h)}` : ''}` : null}
+                      aiGhi={g?.nguoiGhi ? `${g.nguoiGhi}${g.ghiLuc ? `, ${ngayHan(g.ghiLuc)}` : ''}` : null}
                       placeholder={c.mon === 'gvcn' ? t('Tình hình chung, phụ huynh, ý thức…') : undefined}
                       hang={hang} khoa={`${em.id}|${c.mon}`} onLuu={luuGop(em.id, c.mon)} />
                   );

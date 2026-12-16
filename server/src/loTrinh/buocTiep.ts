@@ -148,7 +148,39 @@ export type TrangThaiBuocTiep = {
   route: string | null;
   /** Rà PTA #1839: Học tiếp mà lần thi sau đã có dữ liệu (lịch thi / KQ một phần / gia hạn) — Hoàn tác / Đổi giữ phần đó; web nhắc một dòng. */
   lanSauGiu: string[];
+  /** N251 (chủ SP 16/12, xem ảnh #3071): chi tiết đã lưu của lựa chọn — panel hiện dưới lựa chọn sáng, sửa tại chỗ khi `suaDuoc` (gửi lại `vao` + ô mới, `sua: true`). */
+  chiTiet: ChiTietBuocTiep | null;
 };
+export type ChiTietBuocTiep = {
+  vao: ChonBuocTiepVao | null; suaDuoc: boolean;
+  loTrinh?: string | null; target?: string | null; mon?: string[] | null; lop?: string | null; tuan?: string | null; soMt?: number | null;
+  ngay?: string | null; lyDo?: string | null;
+};
+const monCua = (x: string | null | undefined): string[] | null => (x ? JSON.parse(x) as string[] : null);
+/**
+ * N251: chi tiết đã lưu. Lộ trình mới đã bắt đầu → đọc lộ trình mới (một câu, không vòng); hẹn → tham số đã lưu. Sửa tại chỗ = Đổi cùng lựa chọn (gỡ + áp lại một giao dịch):
+ * chỉ khi có `vao`, Hoàn tác được, và Lộ trình mới còn hẹn / chọn trong tuần này (áp lại không dời tuần bắt đầu).
+ */
+function chiTietDaChon(c: any, g: GhiBuocTiep, chon: LuaChonSauThi | null, coTheChon: boolean, hoanTacDuoc: boolean): ChiTietBuocTiep | null {
+  if (!chon || chon === 'hoc_lai') return null;
+  const vao = g.vao ?? null;
+  /* `buoc_tiep_luc` có thể là ngày giờ (dữ liệu cũ / seed) → lấy 10 ký tự ngày. */
+  const cungTuan = () => /^\d{4}-\d{2}-\d{2}/.test(String(c.buoc_tiep_luc ?? '')) && mondayOf(String(c.buoc_tiep_luc).slice(0, 10)) === mondayOf(demoToday());
+  const suaDuoc = coTheChon && !!vao && hoanTacDuoc && (chon !== 'lo_trinh_moi' || !!c.buoc_tiep_hen || cungTuan());
+  if (chon === 'tam_dung' || chon === 'ket_thuc') return { vao, suaDuoc, ngay: vao?.date ?? null, lyDo: typeof vao?.lyDo === 'string' ? vao.lyDo : null };
+  if (chon !== 'lo_trinh_moi') return { vao, suaDuoc };   // Học tiếp: Target / lớp / môn đã có ở `target`, `lopNay`, `monDangKy` (cùng lộ trình)
+  const moi = !c.buoc_tiep_hen && c.seq !== c.seq_cuoi ? db().prepare(
+    `SELECT x.route, x.target_score, x.khong_cam_ket, x.mon_dang_ky, x.so_mt, rp.week_start FROM learning_cycles x LEFT JOIN report_periods rp ON rp.id = x.start_period_id
+      WHERE x.student_id = ? ORDER BY x.seq DESC, x.id DESC LIMIT 1`).get(c.student_id) as any : null;
+  const lt = g.loTrinhMoi;
+  return {
+    vao, suaDuoc, loTrinh: lt?.routeTen ?? lt?.route ?? moi?.route ?? null,
+    target: tgChu(moi ?? (vao?.mucTieu != null ? (({ target, kck }) => ({ target_score: target, khong_cam_ket: kck }))(docTarget(vao.mucTieu)) : c)),
+    mon: moi ? monCua(moi.mon_dang_ky) : vao && vao.monDangKy !== undefined ? vao.monDangKy as string[] | null : monCua(c.mon_dang_ky),
+    lop: moi ? c.lop_code ?? null : g.lopMoiCode ?? c.lop_code ?? c.bc_class_code ?? null,
+    tuan: c.buoc_tiep_hen ?? moi?.week_start ?? null, soMt: moi ? moi.so_mt ?? null : vao?.soMt != null ? Number(vao.soMt) : null,
+  };
+}
 /** N50 (12): Target gợi ý cho Lộ trình mới khi em đã đạt Target — +1.0 band, trần 9.0. Không có Target số / chưa đạt → null. */
 export function targetGoiYSauDat(c: { target_score?: number | null; outcome_score?: number | null; thi_that_khong_thi?: number | null }, ketLuan: string | null): string | null {
   const tg = c.target_score ?? null;
@@ -168,6 +200,7 @@ export function trangThaiBuocTiep(p: Principal, cycleId: number): TrangThaiBuocT
   const ketThucSan = !c.buoc_tiep && c.em_status === 'finished' && !!c.em_archived;
   const chon = (c.buoc_tiep ?? (ketThucSan ? 'ket_thuc' : null)) as LuaChonSauThi | null;
   const daChuyen = (c.buoc_tiep === 'lo_trinh_moi' || c.buoc_tiep === 'hoc_tiep') && !!g.lenhId && (db().prepare('SELECT trang_thai FROM lenh_chuyen_lop WHERE id = ?').get(g.lenhId) as any)?.trang_thai === 'da_chuyen';
+  const hoanTacDuoc = !daChuyen && !ketThucSan;
   return {
     chon, luc: c.buoc_tiep_luc ?? (ketThucSan ? c.em_finished ?? null : null), boi: c.boi_ten ?? null,
     goiY: goiYSauThi({ khongThi: !!c.thi_that_khong_thi, ketLuan: ketLuanCua(c) }),
@@ -176,17 +209,19 @@ export function trangThaiBuocTiep(p: Principal, cycleId: number): TrangThaiBuocT
     daXong: daXongCua(c), han: hanBuocTiep(c, demoToday()), hen: c.buoc_tiep_hen ?? null, henLop: c.buoc_tiep_hen ? g.lopMoiCode ?? c.lop_code ?? c.bc_class_code ?? null : null,
     lopNay: c.lop_id ? { id: c.lop_id, code: c.lop_code } : c.bc_class_id ? { id: c.bc_class_id, code: c.bc_class_code } : null,
     target: tgChu(c), ngayThi: c.thi_that_ngay ?? null, studentId: c.student_id, cycleId: c.id, ketLuan: c.thi_that_khong_thi ? null : ketLuanCua(c),
-    hoanTacDuoc: !daChuyen && !ketThucSan,
+    hoanTacDuoc,
     kqDaDoi: !!c.buoc_tiep && g.kq !== undefined && g.kq !== dauKq(c),
     targetGoiY: targetGoiYSauDat(c, ketLuanCua(c)),
     hocTiepDuoc: !!c.buoc_tiep || dangHocLoTrinh(c) || hocTiepSauQuayLai(c),
     monDangKy: c.mon_dang_ky ? JSON.parse(c.mon_dang_ky) as string[] : null,   // N126 ⑫: ô Kỹ năng học của Học tiếp
     route: c.route ?? null,
     lanSauGiu: c !== c0 ? nhomLanSau(c0, g.lichThiDat).map((n) => NHAN_NHOM_HOC_TIEP[n]) : [],
+    chiTiet: chiTietDaChon(c, g, chon, coTheChon, hoanTacDuoc),
   };
 }
 /** HOTFIX-MO-KHOA: Hoàn tác không trả đúng như trước được (em đã đổi sau đó, lộ trình mới đã có điểm, lệnh chuyển lớp đã chạy) — một câu ngắn, đường làm thay là "Đổi". */
 /* N224 ②: em ở Lưu trữ vẫn có "Đổi" — câu chỉ một đường. */
+const KHONG_SUA_TAI_CHO = 'Lộ trình đã có dữ liệu mới — không sửa tại chỗ được, sửa ở hồ sơ HV.';
 const KHONG_HOAN_TAC = 'Không trả về đúng như trước được — chọn lại bằng "Đổi".';
 
 export type ChonBuocTiepVao = {
@@ -205,6 +240,8 @@ export type ChonBuocTiepVao = {
   taoViec?: unknown;
   /** N239: Số lượng MT của lộ trình mới (1–20); trống = mặc định lộ trình. */
   soMt?: unknown;
+  /** N251: sửa một ô của lựa chọn đã lưu (panel Bước tiếp) — gỡ lựa chọn cũ không được thì 409, không đi thẳng (không lưu nửa vời). */
+  sua?: unknown;
 };
 
 /** N126 ⑫: đọc "Thi tiếp" — trống = không đổi; ngày không trước hôm nay, tháng không trước tháng này; sai dạng → 400. */
@@ -571,6 +608,7 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
   const monHocTiep = chon === 'hoc_tiep' && input.monDangKy !== undefined ? luuMon(input.monDangKy as MonVao) : undefined;
   /* Ghi chú vào khoá chỉ khi có — lựa chọn cũ (không ghi chú) gửi lại vẫn là "không làm lại gì". */
   const thamSo = JSON.stringify([lopMoiId, hen, mucTieu === null ? null : String(mucTieu), ...(ghiChu ? [ghiChu] : []), ...(lt ? [lt.route, lt.routeTen, lt.boTarget, ...(lt.monDangKy ? [lt.monDangKy] : []), ...(lt.soMt ? [`soMt:${lt.soMt}`] : [])] : []),
+    ...(chon === 'tam_dung' || chon === 'ket_thuc' ? [`dung:${ngayDung}:${lyDoDung ?? ''}`] : []),   // N251: sửa ngày / lý do tại chỗ không bị coi là bấm đúp
     ...(thiTiep ? [`thi:${thiTiep}`] : []), ...(monHocTiep !== undefined ? [`mon:${monHocTiep}`] : []), ...(taoViec === false ? ['khongViec'] : [])]);
   return tx(() => {
     /* Đọc lại TRONG giao dịch: hai người bấm cùng lúc thì người sau hoàn tác đúng lựa chọn người trước vừa ghi. */
@@ -606,7 +644,11 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
       ghi.giuKetThuc = { ketThucHoc: !!gCu.ketThucHoc || !!gCu.giuKetThuc?.ketThucHoc, luuTru: !!gCu.luuTru || !!gCu.giuKetThuc?.luuTru };
     } else if (cu.buoc_tiep) {
       /* HOTFIX-MO-KHOA (chủ SP 07/11, không chặn cứng): hoàn tác chính xác trong savepoint; vướng (409 / 400) → cuộn lại phần đó, đi THẲNG từ trạng thái hiện tại. */
-      try { tx(() => hoanTac(q, cu)); } catch (e) { if (!(e instanceof HttpError && (e.status === 409 || e.status === 400))) throw e; ghi.diThang = true; }
+      try { tx(() => hoanTac(q, cu)); } catch (e) {
+        if (!(e instanceof HttpError && (e.status === 409 || e.status === 400))) throw e;
+        if (input.sua === true) throw conflict(KHONG_SUA_TAI_CHO);   // N251: sửa tại chỗ — không đi thẳng
+        ghi.diThang = true;
+      }
     }
     const c = docLoTrinh(cycleId);
     /* Rà PTA #2939 ⑤: Đổi một lựa chọn chọn từ Lưu trữ — gỡ xong em lại ở Lưu trữ → lần này cũng chọn từ Lưu trữ (mốc mới, không chép cờ cũ). */

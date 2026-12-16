@@ -5,12 +5,13 @@ import { Truong, useNhap } from '../../ui/KhungPanel.tsx';
 import { NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { DsLichSu } from '../../ui/LichSuThayDoi.tsx';
-import { CHU_TOI_THIEU, VIOLATION_CATEGORY_LABEL, chuTron, hanTraLai, mucHan, nhanLichSuViPham, ngayNgan, shortDate, tenMon, type ViolationCategory } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU, VIOLATION_CATEGORY_LABEL, chuTron, hanTraLai, mucHan, nhanLichSuViPham, ngayNgan, tenMon, type ViolationCategory } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { ChipMon } from './BangLan.tsx';
 import { LOP_MUC_HAN, NhanChoGv } from '../../ui/Nhan.tsx';
 import { lucVn } from '../congViec/gioVn.ts';
 import { useToast } from '../../ui/Toast.tsx';
+import { useNgayHan } from '../../ui/hanNgan.ts';
 
 /**
  * TRẢ LẠI VI PHẠM (TL-2, luật N61; mockup `thiet-ke/v22/tra-lai-vi-pham.html` T1–T3, T6b, T7b, T8b) — phần dùng chung phía TVV:
@@ -71,12 +72,13 @@ export function KhoiTraLai({ khoa, nhan = t('Lý do trả lại'), goiY, veAi, h
   /** Gửi lý do đã kiểm ≥ 8 — ném lỗi = giữ chữ, báo lỗi máy chủ. */
   onGui: (lyDo: string) => Promise<void>;
 }) {
+  const ngayHan = useNgayHan();
   const [lyDo, setLyDo, daGui] = useNhap(`tra-lai-${khoa}`, '');
   const [bam, setBam] = useState(false);
   const [dang, setDang] = useState(false);
   const [loiMay, setLoiMay] = useState<string | null>(null);
   const loi = bam ? loiLyDo(lyDo) : null;
-  const han = hn ? shortDate(hanTraLai(hn), hn) : null;
+  const han = hn ? ngayHan(hanTraLai(hn)) : null;
   const gui = async () => {
     setBam(true);
     if (loiLyDo(lyDo) || dang) return;
@@ -242,6 +244,7 @@ function DongVp({ x, dau, mo, cho, hn, traLaiDuoc, dangNhap, onBam, onNhap, onTr
   x: ViPhamBaoPh; dau: boolean; mo: boolean; cho: TraLaiMo | null; hn: string; traLaiDuoc: boolean; dangNhap: boolean;
   onBam: () => void; onNhap: (b: boolean) => void; onTraLai: (lyDo: string) => Promise<void>;
 }) {
+  const ngayHan = useNgayHan();
   const ma = useId();
   const d = useDichGop([
     { chu: x.ten, nguon: { bang: 'violations', id: x.id, cot: 'ten' } },
@@ -253,7 +256,7 @@ function DongVp({ x, dau, mo, cho, hn, traLaiDuoc, dangNhap, onBam, onNhap, onTr
       <button type="button" aria-expanded={mo} aria-controls={mo ? ma : undefined} onClick={onBam}
         className="grid min-h-[44px] w-full appearance-none grid-cols-[84px_28px_minmax(0,1fr)_auto_16px] items-center gap-2 border-0 px-3 py-1.5 text-left font-[inherit] text-sm text-[color:var(--text)] hover:bg-[color:var(--accent-soft)] max-sm:grid-cols-[86px_26px_minmax(0,1fr)_16px]"
         style={mo ? { background: 'var(--accent-soft)', boxShadow: 'inset 3px 0 0 var(--accent)' } : { background: 'transparent' }}>
-        <span className="whitespace-nowrap text-[13px] font-medium tabular-nums text-dim">{shortDate(x.ngay, hn)}</span>
+        <span className="whitespace-nowrap text-[13px] font-medium tabular-nums text-dim">{ngayHan(x.ngay)}</span>
         <ChipMon skill={x.skill} skills={x.skills} />
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"><span className="min-w-0 break-words">{ten}</span>
           {cho ? <TheChoGv /> : x.daSua ? <span className="inline-flex h-5 items-center whitespace-nowrap rounded border px-1.5 text-xs text-dim" style={{ borderColor: 'var(--line-strong)' }}>{t('đã sửa')}</span> : null}</span>
@@ -267,7 +270,7 @@ function DongVp({ x, dau, mo, cho, hn, traLaiDuoc, dangNhap, onBam, onNhap, onTr
             <dt>{t('Nhóm')}</dt>
             <dd className="m-0 break-words">{x.nhom ? <>{x.nhom.split(',').map((c) => dich(VIOLATION_CATEGORY_LABEL[c as ViolationCategory] ?? c)).join(' · ')} · </> : null}<b className="font-semibold">{ten}</b></dd>
             <dt>{t('Ngày · người ghi')}</dt>
-            <dd className="m-0 tabular-nums"><b className="font-semibold">{x.ghiLuc ? lucVn(x.ghiLuc) : shortDate(x.ngay, hn)}</b>
+            <dd className="m-0 tabular-nums"><b className="font-semibold">{x.ghiLuc ? lucVn(x.ghiLuc) : ngayHan(x.ngay)}</b>
               {x.nguoiGhi && <> · <b className="font-semibold">{x.nguoiGhi}</b></>}{(x.skills?.length || x.skill) && <> · {t('buổi {mon}', { mon: (x.skills?.length ? x.skills : [x.skill!]).map((m) => tenMon(null, m)).join(' · ') })}</>}</dd>
             {x.moTa.trim() && <>
               <dt>{t('Mô tả')}</dt>

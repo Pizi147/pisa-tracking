@@ -10,12 +10,13 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ChuDich } from '../../ui/ChuDich.tsx';
 import { DsEmBanGiao, TuDienEm, useHangLuu, useXepThieuDau } from './banGiaoChung.tsx';
 import { dongSauKhiLuu, theoLuot, type HangLuu } from '../../lib/luuChac.ts';
-import { BUOC_CL, tenBuocTuyen, CHU_CHUYEN_LOP, NHAN_XET_TOI_THIEU, chuDiem, dauDiem, mucDiem, luuRoiTiep, ngay, nhanDocDiem, quyCheBanGiao, tuanLich, gopCase, viecDoNgoaiLe, type DiemHv, type PhieuBanGiaoDto, type PhieuEm } from '@shared/domain/index.ts';
+import { BUOC_CL, tenBuocTuyen, CHU_CHUYEN_LOP, NHAN_XET_TOI_THIEU, chuDiem, dauDiem, mucDiem, luuRoiTiep, nhanDocDiem, quyCheBanGiao, tuanLich, gopCase, viecDoNgoaiLe, type DiemHv, type PhieuBanGiaoDto, type PhieuEm } from '@shared/domain/index.ts';
 import { lopKq } from '../../ui/BieuTuong.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
 import type { Tuyen } from '../yThuc/kieu.ts';
 import { CotDsHv } from '../../ui/CotDsHv.tsx';
+import { useNgayHan } from '../../ui/hanNgan.ts';
 
 /**
  * BÀN GIAO (PR-CT, §3.1f Q30-2, mockup 20 màn F · G · đọc bàn giao) — MỘT panel, ba dạng theo người mở:
@@ -83,6 +84,7 @@ type Chung = { dto: PhieuBanGiaoDto; lenhId: number | null; chiDoc?: boolean; on
 // ==================================================================== F · GVCN
 
 function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, reload, quayLai, onTiep = null }: Chung & { laMon?: boolean }) {
+  const ngayHan = useNgayHan();
   const toast = useToast();
   const { homNay } = useNgayNghiepVu();
   const [chon, setChon] = useState<number | null>(lenhId ?? dto.ds.find((e) => !e.xacNhan)?.lenhId ?? dto.ds[0]?.lenhId ?? null);
@@ -346,8 +348,8 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
                   const kk = kMon(em, m.ma);
                   const s0 = ttMon[kk];
                   const viet = vietMon(em, m);
-                  const ai = m.noiDung && s0?.tt !== 'go' ? `${m.nguoiGhi}${m.dienThay ? ` · ${t('viết thay')}` : ''} · ${ngay(m.ghiLuc, homNay)}${em.xacNhan && m.ghiLuc && m.ghiLuc > em.xacNhan.luc ? ` · ${t('bổ sung')}` : ''}` : null;
-                  const cho = `${m.gvbm.length ? t('{ten} chưa ghi', { ten: m.gvbm.join(', ') }) : t('Chưa ghi')}${em.xacNhan ? '' : ` · ${ngay(em.hanGvbm, homNay)}`}`;
+                  const ai = m.noiDung && s0?.tt !== 'go' ? `${m.nguoiGhi}${m.dienThay ? ` · ${t('viết thay')}` : ''} · ${ngayHan(m.ghiLuc)}${em.xacNhan && m.ghiLuc && m.ghiLuc > em.xacNhan.luc ? ` · ${t('bổ sung')}` : ''}` : null;
+                  const cho = `${m.gvbm.length ? t('{ten} chưa ghi', { ten: m.gvbm.join(', ') }) : t('Chưa ghi')}${em.xacNhan ? '' : ` · ${ngayHan(em.hanGvbm)}`}`;
                   return (
                     <li key={m.ma} className="bg-mon-hang">
                       {/* PR-28 [XM④] (mockup v41 A2): ô môn — đã ghi = ✓ viền liền · chưa ghi = viền nét đứt; chữ "chưa ghi · ngày" cạnh ô vẫn nói trạng thái (không chỉ hình). */}
@@ -397,7 +399,7 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
                 {em.writingCu && (
                   <li className="bg-mon-hang">
                     <span className="text-slate-500">W</span>
-                    <span className="min-w-0 text-slate-400">{em.writingCu.noiDung} <span className="text-faint">— {em.writingCu.nguoiGhi}, {ngay(em.writingCu.ghiLuc, homNay)} · {t('Writing · cũ, trước khi tách W1 / W2')}</span></span>
+                    <span className="min-w-0 text-slate-400">{em.writingCu.noiDung} <span className="text-faint">— {em.writingCu.nguoiGhi}, {ngayHan(em.writingCu.ghiLuc)} · {t('Writing · cũ, trước khi tách W1 / W2')}</span></span>
                   </li>
                 )}
               </ul>
@@ -424,7 +426,7 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
             )}
             {em.xacNhan && (
               <p className="m-0 text-xs text-slate-400">
-                {t('Xác nhận bởi {ai}', { ai: em.xacNhan.boi ?? t('GVCN') })} · {ngay(em.xacNhan.luc, homNay)}
+                {t('Xác nhận bởi {ai}', { ai: em.xacNhan.boi ?? t('GVCN') })} · {ngayHan(em.xacNhan.luc)}
               </p>
             )}
             {/* CV-5b (d17): "Chi tiết" gập — phần tự điền đủ (kết quả khoá, ý thức…) + Tuyến chuyển lớp của HV (LPB-3), giữ nguyên nội dung cũ. */}
@@ -506,6 +508,7 @@ async function boMonPhieu(toast: ReturnType<typeof useToast>, e: PhieuEm, m: { m
 }
 
 function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep = null }: Chung & { mons: string[] }) {
+  const ngayHan = useNgayHan();
   const toast = useToast();
   const { homNay } = useNgayNghiepVu();
   const hai = mons.length > 1;
@@ -654,7 +657,7 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
                       )}</span>
                       {e.writingCu && !cu && (
                         <span className="mt-0.5 block text-xs text-slate-500">
-                          <b className="font-semibold text-slate-400">{t('Writing · cũ')}:</b> {e.writingCu.noiDung}{e.writingCu.nguoiGhi ? ` — ${e.writingCu.nguoiGhi}, ${ngay(e.writingCu.ghiLuc, homNay)}` : ''}
+                          <b className="font-semibold text-slate-400">{t('Writing · cũ')}:</b> {e.writingCu.noiDung}{e.writingCu.nguoiGhi ? ` — ${e.writingCu.nguoiGhi}, ${ngayHan(e.writingCu.ghiLuc)}` : ''}
                         </span>
                       )}
                       {s0?.tt === 'loi' ? <span id={`${idO(e.lenhId, m)}-loi`} role="alert" className="mt-0.5 block text-xs font-semibold text-late">{s0.loi}</span>

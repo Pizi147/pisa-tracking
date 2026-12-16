@@ -704,14 +704,17 @@ export function PanelVietBcViec({ lopId, dot, nguoi, khoa = null, onDong, onXong
      N172 (chủ SP 08/12): chỉ xem = CÙNG form, khoá + một dòng lý do (trước: một câu chặn, không thấy bài). */
   const chiDoc = !data.vietHo && !!nguoi && nguoi !== toiId;
   const cuaViec = data.vietHo || nguoi === toiId || chiDoc ? phanCuaViecBc(data.phan, nguoi, toiId) : [];
-  const cuaToi = cuaViec.length ? cuaViec : data.vietHo || chiDoc ? data.phan : [];
+  const cuaToi0 = cuaViec.length ? cuaViec : data.vietHo || chiDoc ? data.phan : [];
+  /* N251: phần nay không còn của người xem (đổi phân công / đã xong) → vẫn CÙNG form, chỉ đọc + một dòng lý do — không màn chữ rỗng. */
+  const khongCon = !cuaToi0.length;
+  const cuaToi = khongCon ? data.phan : cuaToi0;
   const dau = mo ?? (() => { const p = cuaToi.find((x) => thieu(x.khoa).length) ?? cuaToi[0]; return p ? { phan: p.khoa, em: thieu(p.khoa)[0] ?? data.em[0]?.id ?? 0 } : null; })();
   const ph = dau && bo.find((x) => x.khoa === dau.phan);
   const dong = () => (Object.keys(doi).length ? onXong() : onDong());
   if (!dau || !ph || !data.dot) {
     return (
       <KhungPanel tieuDe={t('Viết Báo cáo PH')} loai={t('Báo cáo PH · viết')} rong="viet" onDong={onDong} dau={{ dong2: [data.lop.ma] }}>
-        <p className="text-sm text-slate-400">{t('Không còn phần nào của bạn ở đợt này.')}</p>
+        <p role="status" className="m-0 pt-4 text-sm text-slate-400">{t('Chưa có đợt')}</p>
       </KhungPanel>
     );
   }
@@ -719,7 +722,7 @@ export function PanelVietBcViec({ lopId, dot, nguoi, khoa = null, onDong, onXong
   const pcViec = data.phan.find((p) => p.khoa === dau.phan);
   const ptViec = !nguoi || nguoi === toiId ? tenToi : pcViec?.gv.find((g) => g.id === nguoi)?.ten ?? pcViec?.gv.map((g) => g.ten).join(', ') ?? '';
   const hanViec = data.dsDot.find((d) => d.ma === data.dot)?.han ?? null;
-  return <PanelVietBc key={`${dau.phan}:${data.dot}`} lopId={lopId} lopMa={data.lop.ma} dot={data.dot} phan={ph} emDau={dau.em} chiDoc={chiDoc ? LY_DO_CHI_DOC() : undefined}
+  return <PanelVietBc key={`${dau.phan}:${data.dot}`} lopId={lopId} lopMa={data.lop.ma} dot={data.dot} phan={ph} emDau={dau.em} chiDoc={chiDoc || khongCon ? LY_DO_CHI_DOC() : undefined}
     khoi={{ pt: ptViec, han: hanViec, theoDoi: td.o, nhatKy: td.nhatKy }}
     tabs={cuaToi.length > 1 ? cuaToi.map((p) => ({ khoa: p.khoa, ten: p.khoa === 'chung' ? t('Chung') : p.ten, du: !thieu(p.khoa).length })) : undefined}
     onTab={(k) => setMo({ phan: k, em: thieu(k)[0] ?? data.em[0]?.id ?? 0 })}
