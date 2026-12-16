@@ -65,7 +65,8 @@ export async function runPrN220Tests(t: any) {
     const cha = taoViec({ assigneeUserId: a.userId, theoDoiIds: [w.userId] });
     const c1 = taoViec({ parentTaskId: cha, assigneeUserId: b.userId });
     const c2 = taoViec({ parentTaskId: cha, assigneeUserId: c.userId });
-    const chau = taoViec({ parentTaskId: c1, assigneeUserId: dd.userId });
+    const chau = taoViec({ parentTaskId: cha, assigneeUserId: dd.userId });
+    conn.prepare('UPDATE tasks SET parent_task_id = ? WHERE id = ?').run(c1, chau);   // PR-47 ① tuyến hai tầng: việc cháu CŨ (có từ trước)
     const khac = taoViec({ assigneeUserId: n.userId });
     const khu: Record<string, Khu> = { cha: ['van_hanh', cha], c1: ['van_hanh', c1], c2: ['van_hanh', c2], chau: ['van_hanh', chau] };
     return { a, b, c, dd, w, n, cha, c1, c2, chau, khac, khu };

@@ -972,7 +972,8 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
       /** KHAN (N84): bật / tắt Khẩn cấp — người giao · Head / Quản trị / CX / GĐCN của chi nhánh (cùng hàm `datKhanVh`). */
       canKhan: !closed(t.progress) && (coQuyen || q.phuTrach || quanKhanCn(p, t.branch_id ?? null, [t.assignee_user_id]) || q.nguoiTao || q.nguoiChuyen()),   // = `coTheKhanVh`, dùng lại `q` (0 câu)
       /** CHA-CON (chủ SP 30/11): "+ Việc con" — Head / Quản trị / CX của chi nhánh hoặc người phụ trách việc (đang mở); cùng điều kiện `createMgmtTask`. */
-      canThemCon: !closed(t.progress) && (coQuyenViec(p, t) || q.phuTrach),
+      /** PR-47 ① (PTA 17/12, N137 · N212): tuyến hai tầng — việc con (dưới việc tay hay SOS…) không chia thêm; việc cháu cũ vẫn mở qua panel việc con. */
+      canThemCon: !t.parent_task_id && !t.cha_loai && !closed(t.progress) && (coQuyenViec(p, t) || q.phuTrach),
       /** R2 C8: Xoá (Thùng rác) — chưa có cập nhật; cùng hàm với `xoaViec`. */
       canXoa: quyenXoaViec(p, t) && chanXoaViec(t) === null,
     },
@@ -1249,6 +1250,8 @@ function taoViecVh(p: Principal, input: {
     }
     /* Rà #2366 (4): việc đã khép không chia thêm — mọi người, như nút `canThemCon`. */
     if (closed(parent.progress)) throw badRequest('Việc đã khép — không chia thêm việc con.');
+    /* PR-47 ① (N137 · N212): tuyến hai tầng — việc con không chia thêm (lô gộp `noi` chỉ gắn việc con vào việc chính vừa tạo). */
+    if (!noi?.cha && (parent.parent_task_id || parent.cha_loai)) throw badRequest('Việc con không chia thêm việc con — thêm ở việc chính.');
   }
 
   /*
@@ -1373,8 +1376,8 @@ function taoViecVh(p: Principal, input: {
       if (!noi && input.viecCon) noi = { daBao: new Set(nhan) };
     }
     /* L04 (PTA chốt 09/12): GĐCN chi nhánh người phụ trách theo dõi mặc định — ghi SAU chuông giao (không chuông thêm); dòng 'tay', bỏ được như người khác. */
-    /* PR-47 (c, N258): việc con dưới SOS không tự thêm ai — GĐCN đã theo dõi việc chính SOS (xem cả tuyến ở đó); việc cháu (việc chính là việc con SOS) cũng vậy. ponytail: chỉ hai tầng dưới SOS — tuyến sâu hơn thì đi `GOC_VH`. */
-    if (cha?.loai !== 'sos' && parent?.cha_loai !== 'sos') themTheoDoiDong('van_hanh', id, gdcnTheoDoi(input.assigneeUserId, taskBranchId).filter((u) => u !== input.assigneeUserId), 'tay', p.userId, taskBranchId);
+    /* PR-47 (c, N258 "bước con KHÔNG tự thêm ai"; PTA 17/12): chỉ việc CHÍNH — việc con (dưới việc tay, SOS…) không tự thêm GĐCN; GĐCN theo dõi việc chính, xem cả tuyến ở đó. */
+    if (!cha && !parent) themTheoDoiDong('van_hanh', id, gdcnTheoDoi(input.assigneeUserId, taskBranchId).filter((u) => u !== input.assigneeUserId), 'tay', p.userId, taskBranchId);
     /* N226: Khẩn lúc giao (lịch sử + tin như bật sau, `ghiKhan`). */
     if (khan) ghiKhan('van_hanh', id, true, false, p.userId, { tieuDe: title, studentId: null, nguoiNhan: input.assigneeUserId ? [input.assigneeUserId] : [], bang: 'tasks' });
     for (const r of tepTu) {
