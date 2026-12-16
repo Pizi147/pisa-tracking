@@ -1,0 +1,51 @@
+---
+name: nguoi-dung-bam-thu
+description: Use when vừa code xong một phần có giao diện hoặc logic workflow ở PISA Tracking (panel việc, tuyến, sinh việc, chuông, Công việc, quyền, sự kiện HV, lớp / HV), trước khi chạy check đầy đủ và gửi ảnh cho PTA / chủ SP; hoặc khi PTA chạy cả bộ tình huống qua đêm.
+---
+
+# Người dùng bấm thử
+
+Luật chủ SP 16/12 (sổ tay C21, CLAUDE.md K13). Người code tự bấm thử (C11) vẫn để lọt chỗ khó, thừa, thiếu mà chủ SP phải tự bắt. Vì vậy sau mỗi phần, một agent KHÁC (Opus 5.5, định nghĩa ở `.claude/agents/nguoi-dung-bam-thu.md`) đóng vai từng người dùng, tự dựng tình huống trên bản chép DB, bấm thử trên máy tính và nhận xét như người dùng.
+
+## Khi nào
+
+- Phần đã chạy được và đã qua phép kiểm riêng của PR → gọi agent → sửa → RỒI mới `npm run check` đầy đủ (sửa sau check thì phải check lại).
+- PR chỉ sửa tài liệu, hoặc chỉ đổi máy chủ mà không vai nào nhìn / làm khác đi → không cần.
+- Qua đêm (PTA, đêm chủ SP bảo chạy): cả bộ `tinh-huong.md`, mỗi nhóm một agent, báo cáo gom về PTA.
+
+## Gọi agent
+
+Agent tool, `subagent_type: "nguoi-dung-bam-thu"`. Session không có loại agent này (session mở trước khi skill có mặt) → `subagent_type: "general-purpose"`, `model: "opus"`, đầu đề bài dán nguyên phần thân của `.claude/agents/nguoi-dung-bam-thu.md` (bỏ khối `---` đầu).
+
+Đề bài gồm đúng bốn phần, theo thứ tự:
+
+1. **Mục tiêu**: phần vừa sửa nói bằng lời người dùng. Ví dụ: "GVCN mở việc vi phạm thấy ngay nút Đề xuất xử lý; Head duyệt xong GVCN nhận chuông".
+2. **Vai và nhóm tình huống**: các vai đụng tới + mã nhóm trong `tinh-huong.md` (vd `TH-B`, `TH-G`), thêm "mốc ngay trước và ngay sau" phần sửa.
+3. **Cách chạy**: đường worktree, lệnh build (`npm run build:server`), DB nguồn `D:\Github\pisa-mig\mig.sqlite`, cặp cổng riêng chưa ai dùng, thư mục ra trong scratchpad của session.
+4. **Đúng là gì**: mã luật / quyết định chủ SP mà phần này theo (`N…`), để agent đối chiếu SAU khi bấm.
+
+Đề bài không có diff, không giải thích code, không kể cách sửa.
+
+## Nhận báo cáo
+
+| Mục trong báo cáo | Việc của session |
+|---|---|
+| Hiển nhiên — trong phạm vi PR (lỗi, trái luật, chữ sai, căn lệch, thiếu Hoàn tác) | Tự sửa, bấm lại đúng ca đó |
+| Cần thiết / Nâng cấp (cần chủ SP quyết hoặc cần luật mới) | Không tự làm; gửi PTA nguyên văn kèm ảnh |
+| Ngoài luồng (agent đã bấm tới gốc) | Không sửa trong PR; gửi PTA để ghi Việc để sau / PR riêng |
+
+Sửa xong mà đụng tới luồng khác → gọi agent lại một lượt ngắn chỉ cho các ca đã sửa.
+
+## Mô tả PR / tin nhắn cho PTA
+
+Thêm mục **Người dùng bấm thử**: số tình huống × vai đã chạy · đã tự sửa gì · Cần thiết · Nâng cấp · Ngoài luồng · thư mục ảnh (ảnh không commit, K14).
+
+## Lỗi hay gặp
+
+| Lỗi | Hậu quả |
+|---|---|
+| Dán diff / giải thích code vào đề bài | Agent nhìn bằng mắt người code, mất nghĩa "người dùng" |
+| Chỉ giao một vai | Sót người nhận tin, người kế tiếp, người giao, người chỉ xem |
+| Gạt ý "khó / thừa" vì "đúng luật rồi" | Vẫn gửi chủ SP: đúng luật chưa chắc dễ dùng |
+| Chạy trên DB thật hoặc ghi vào `mig.sqlite` gốc | Cấm (K22, K25) |
+| Gọi agent sau khi đã chạy check đầy đủ | Sửa xong phải xếp lượt check lại, tốn RAM của cả máy |
