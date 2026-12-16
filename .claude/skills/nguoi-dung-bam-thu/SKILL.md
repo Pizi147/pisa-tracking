@@ -10,7 +10,9 @@ Luật chủ SP 16/12 (sổ tay C21, CLAUDE.md K13). Người code tự bấm th
 ## Khi nào
 
 - Phần đã chạy được và đã qua phép kiểm riêng của PR → gọi agent → sửa → RỒI mới `npm run check` đầy đủ (sửa sau check thì phải check lại).
-- PR chỉ sửa tài liệu, hoặc chỉ đổi máy chủ mà không vai nào nhìn / làm khác đi → không cần.
+- Chỉ mức ① ĐỦ: PR đụng Công việc / tuyến / sinh việc / chuông / quyền / panel việc / sự kiện HV.
+- Mức ② GỌN (PR chỉ đổi hiển thị một màn): không gọi agent, session tự bấm màn đó với vai bị ảnh hưởng + ảnh 1440 / 1280.
+- Mức ③ (tốc độ, tài liệu, phép kiểm, máy chủ không vai nào thấy khác): không bấm, chỉ check + số đo (chủ SP 16/12).
 - Qua đêm (PTA, đêm chủ SP bảo chạy): cả bộ `tinh-huong.md`, mỗi nhóm một agent, báo cáo gom về PTA.
 
 ## Gọi agent
