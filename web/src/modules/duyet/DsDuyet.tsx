@@ -3,6 +3,7 @@ import { NhanTrangThai } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
+import { DauQuaHan } from '../../ui/Nhan.tsx';
 import { TheYeuCau } from './TheYeuCau.tsx';
 import { LichSuYeuCau } from './LichSuYeuCau.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -107,7 +108,7 @@ function DongYc({ y, nhom, mo, dangO, nhanId, lenh, dangGui, toi, chon, onBam, o
             <span className="dyc-lq" title={y.nguoiXin && y.vaiNguoiXin ? `${y.nguoiXin} · ${dich(y.vaiNguoiXin)}` : undefined}>{gui}</span>
           </span>
           {cho
-            ? <span className="dyc-hn" data-muc={muc ?? undefined} title={y.hanDuyet ? ngayHien(y.hanDuyet) : undefined}>{y.hanDuyet ? ngayHan(y.hanDuyet) : ''}</span>
+            ? <span className="dyc-hn" data-muc={muc ?? undefined} title={y.hanDuyet ? ngayHien(y.hanDuyet) : undefined}>{muc === 'qua' && <DauQuaHan />}{y.hanDuyet ? ngayHan(y.hanDuyet) : ''}</span>
             /* PR-05 (B1-05): Đã xử lý ghi KẾT QUẢ duyệt (không nhãn chung "Cần làm / Xong") · ai quyết · ngày. Phía người duyệt thẻ từ chối là "Từ chối" (việc đã xong
                của họ — nhãn xám), "Bị từ chối" chỉ phía người xin. */
             : <span className="dyc-hn flex flex-wrap items-center justify-end gap-x-1.5">

@@ -12,7 +12,7 @@ import { OTuanDay } from './TuanDayGv.tsx';
 import { HangTab } from './HangTab.tsx';
 import { XemThem, useXemThem } from './PhanTrang.tsx';
 import { ErrorState, Skeleton } from './ui.tsx';
-import { LOP_MUC_HAN } from './Nhan.tsx';
+import { DauQuaHan, LOP_MUC_HAN } from './Nhan.tsx';
 import { Han } from './Han.tsx';
 import { useNgayNghiepVu } from './ngayNghiepVu.ts';
 import { useSession } from '../lib/session.tsx';
@@ -536,7 +536,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
     if (c.key === 'ten') return h.em ? lkHv(h.em.id, h.em.ten) : mo('—');
     if (c.key === 'lop') return h.lop ? lkLop(h.lop.id, h.lop.ma) : mo('—');
     /* Hạn = ngày dd/mm/yyyy tô màu (24/11): quá hạn đỏ · còn ≤ 2 ngày vàng; việc làm muộn đỏ; đúng hạn màu thường. */
-    if (c.key === 'han') return <span className={`tabular-nums ${ttViec(h) === 'chua' && homNay ? LOP_MUC_HAN[mucHan(h.han ?? '', homNay)] : ttViec(h) === 'muon' ? 'text-late' : ''}`}>{h.han ? ngay(h.han, homNay) : '—'}</span>;
+    if (c.key === 'han') return <span className={`tabular-nums ${ttViec(h) === 'chua' && homNay ? LOP_MUC_HAN[mucHan(h.han ?? '', homNay)] : ttViec(h) === 'muon' ? 'text-late' : ''}`}>{h.han && ttViec(h) === 'chua' && homNay && mucHan(h.han, homNay) === 'qua' && <DauQuaHan />}{h.han ? ngay(h.han, homNay) : '—'}</span>;
     return ttVc(h);
   };
   /* Dòng phụ: kỹ năng / tuần Test dưới tên việc; ngày làm (nhập điểm / ghi kết quả) dưới tình trạng. */

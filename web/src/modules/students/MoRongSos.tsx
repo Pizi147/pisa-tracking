@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { fmtBand } from '../../lib/format.ts';
 import { ODiem } from '../../ui/ODiem.tsx';
-import { LOP_MUC_HAN } from '../../ui/Nhan.tsx';
+import { DauQuaHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { BAND, KHOI, KN, MUC_H, NHAN_KN, NutHoSoEm, TAG, caseKn, type Kn } from '../classes/BangHoSoLop.tsx';
 import { chuChuaNguyenNhan, type CaseTomTat, type DongSos } from './BangSos.tsx';
@@ -140,7 +140,7 @@ export function MoRongSos({ r, viec, ds, coTheBaoCase, onChiTiet, onThemCase }: 
   const hanChu = (han: string) => {
     const muc = mucHan(han, homNay);
     /* XM-1 (luật NH4 / V22): chỉ tô màu chữ "hạn dd/mm/yy" — trình đọc màn vẫn nghe "quá hạn". */
-    return <span className={`whitespace-nowrap tabular-nums ${muc === 'xa' ? PHU : LOP_MUC_HAN[muc]}`}>{muc === 'qua' && <span className="sr-only">{t('quá hạn')} </span>}{t('hạn {ngay}', { ngay: ngayNgan(han) })}</span>;
+    return <span className={`whitespace-nowrap tabular-nums ${muc === 'xa' ? PHU : LOP_MUC_HAN[muc]}`}>{muc === 'qua' && <DauQuaHan />}{t('hạn {ngay}', { ngay: ngayNgan(han) })}</span>;
   };
   const DT = 'text-xs font-medium text-faint';
   const DL = 'm-0 grid grid-cols-[96px_minmax(0,1fr)] items-baseline content-start gap-x-3 gap-y-1.5 max-sm:grid-cols-[76px_minmax(0,1fr)]';

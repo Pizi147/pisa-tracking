@@ -35,7 +35,7 @@ export function NhomLop({ tieu, dem, dauCot, children }: { tieu: string; dem: st
 /** Hạn dd/mm/yy: màu `LOP_MUC_HAN` theo `mucHan`; quá hạn thêm ⚠ trước ngày (so-tay B27 · chủ SP 16/12), không "Quá hạn n ngày". */
 export function HanO({ han, homNay }: { han: string; homNay: string }) {
   const m = mucHan(han, homNay);
-  return <span className={`whitespace-nowrap text-[13px] tabular-nums ${LOP_MUC_HAN[m]}`}>{m === 'qua' && <><span aria-hidden>⚠ </span><DauQuaHan /></>}{ngayNgan(han)}</span>;
+  return <span className={`whitespace-nowrap text-[13px] tabular-nums ${LOP_MUC_HAN[m]}`}>{m === 'qua' && <DauQuaHan />}{ngayNgan(han)}</span>;
 }
 
 /** Đầu cột nhóm "Chờ quyết" (≥ 640 px khung). `lam`: người xem có nút Chỉ ghi nhận / Xử lý. */

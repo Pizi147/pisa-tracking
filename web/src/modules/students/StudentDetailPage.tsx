@@ -42,7 +42,7 @@ import { PhoiHopHocVien, StudentYThucSection } from '../yThuc/StudentYThucSectio
 import { attemptHref, fmtBand, skillLabel, sosTone, studentStatusLabel } from '../../lib/format.ts';
 import {
   HO_SO_TAB_LABEL, caseCategoriesFor, tenMonNgan, docThamSoHoSo, duongHoSoHocVien,
-  nhanKetQuaThuong, tenBaiThuong, CHUONG_TRINH_KHONG_CHIA_MON, ngay, ngayNgan, tuanLich, trangCha, type HoSoTab,
+  nhanKetQuaThuong, tenBaiThuong, CHUONG_TRINH_KHONG_CHIA_MON, ngayNgan, tuanLich, trangCha, type HoSoTab,
 } from '@shared/domain/index.ts';
 import { HangTab } from '../../ui/HangTab.tsx';
 import { TuanGoc } from '../../ui/TuanGoc.tsx';
@@ -332,7 +332,7 @@ export default function StudentDetailPage() {
         {data.lopHoc?.chiXem && !(data.status === 'finished' && data.finishedAt) && (
           <DaiChiXem>{data.status === 'inactive'
             ? t('Tạm dừng · ở Lưu trữ')
-            : t('Học viên đã lưu trữ{ngay}', { ngay: data.archivedAt ? ` ${ngay(data.archivedAt, homNay)}` : '' })}</DaiChiXem>
+            : t('Học viên đã lưu trữ{ngay}', { ngay: data.archivedAt ? ` ${ngayNgan(data.archivedAt)}` : '' })}</DaiChiXem>
         )}
         {/*
           UI-HO-SO-HV (`dieu-chinh-cuoi.html` khu c + `ho-so-hv.html`): đầu HAI dòng, không khung — dòng 1 tên + nhãn trạng thái | + Case · ⋯ (GIỮ V4);
@@ -390,8 +390,8 @@ export default function StudentDetailPage() {
             </div>
           </div>
           {lopCu && <DaiChiXem>{lopCu.gvcn
-            ? t('Đã sang {lop} từ {tu} · bạn xem tới {den} · GV lớp {lop}, GVCN {gvcn} làm việc', { lop: lopCu.lopMoi ?? '—', tu: lopCu.tu ? ngay(lopCu.tu, homNay) : '—', den: ngay(lopCu.den, homNay), gvcn: lopCu.gvcn })
-            : t('Đã sang {lop} từ {tu} · bạn xem tới {den} · GV lớp {lop} làm việc', { lop: lopCu.lopMoi ?? '—', tu: lopCu.tu ? ngay(lopCu.tu, homNay) : '—', den: ngay(lopCu.den, homNay) })}</DaiChiXem>}
+            ? t('Đã sang {lop} từ {tu} · bạn xem tới {den} · GV lớp {lop}, GVCN {gvcn} làm việc', { lop: lopCu.lopMoi ?? '—', tu: lopCu.tu ? ngayNgan(lopCu.tu) : '—', den: ngayNgan(lopCu.den), gvcn: lopCu.gvcn })
+            : t('Đã sang {lop} từ {tu} · bạn xem tới {den} · GV lớp {lop} làm việc', { lop: lopCu.lopMoi ?? '—', tu: lopCu.tu ? ngayNgan(lopCu.tu) : '—', den: ngayNgan(lopCu.den) })}</DaiChiXem>}
           {data.archivedAt ? <TomTatLuuTru studentId={data.id} target={cy?.target ?? null} kck={!!cy?.khongCamKet} ketThuc={data.status === 'finished' ? null : data.finishedAt ?? null} />
             : <DongThongTin tt={data.dauHoSo.thongTin} tvv={data.tvv?.ten ?? data.consultantName} mon={cy?.monHoc ?? null}
               /* L6 / 2.3 (chủ SP 13/11) · ③ K5: GV lớp (không sửa thẳng Target) — nhắc + "Đề xuất sửa" ở ô Target, thay việc "Điền Target" (không vào số việc). */

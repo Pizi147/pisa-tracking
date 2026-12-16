@@ -77,10 +77,18 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     ok(' 05.10.2026 ', 'ngay', '2026-10-05'); ok('5-10-2026', 'ngay', '2026-10-05');
     const r0 = d.docONgay('   ', 'ngay', H); assert(r0.iso === null && r0.loi === null, 'ô trống không phải lỗi');
   });
+  check('PR nhỏ ngày (K7) · ô ngày hiện dd/mm/yy; gõ lại 2 số năm hoặc 4 số năm đều nhận; 2 số theo cửa sổ năm nay −49 … +50', () => {
+    assert(d.hienONgay('2026-12-16', 'ngay') === '16/12/26', d.hienONgay('2026-12-16', 'ngay'));
+    for (const [s, iso] of [['16/12/26', '2026-12-16'], ['16/12/2026', '2026-12-16'], ['5/3/95', '1995-03-05'], ['05/03/10', '2010-03-05'], ['1/1/76', '2076-01-01'], ['1/1/77', '1977-01-01']]) {
+      const r = d.docONgay(s, 'ngay', H); assert(r.iso === iso, `${s} → ${JSON.stringify(r)}`);
+    }
+    const c = d.chotONgay('16/12/26', '2026-12-16', 'ngay', H); assert(c.phat === null && c.loi === null, 'Tab qua chữ ô tự hiện: không báo đổi');
+    assert(!d.canDongBoONgay('16/12/26', '2026-12-16', 'ngay', H), 'chữ dd/mm/yy ứng đúng giá trị');
+  });
   check('NEN (1) · docONgay báo lỗi bằng chữ, không nhận ngày không có thật', () => {
     const loi = (s: string, k: any, cau: string, l?: any) => { const r = d.docONgay(s, k, H, l); assert(r.iso === null && r.loi === cau, `${s} → ${JSON.stringify(r)}`); };
-    loi('31/02/2026', 'ngay', 'Ngày không có thật'); loi('abc', 'ngay', 'Gõ dạng dd/mm/yyyy');
-    loi('28/09/26', 'ngay', 'Năm cần đủ 4 số, ví dụ 28/09/2026');
+    loi('31/02/2026', 'ngay', 'Ngày không có thật'); loi('abc', 'ngay', 'Gõ dạng dd/mm/yy');
+    loi('28/09/226', 'ngay', 'Năm gõ 2 hoặc 4 số, ví dụ 28/09/26');
     loi('29/09/2026', 'ngay', 'Không được sau hôm nay', { toiDa: H });
     loi('27/09/2026', 'ngay', 'Không được trước hôm nay', { toiThieu: H });
     loi('05/10/2026', 'ngay', 'Không được sau 04/10/2026', { toiDa: '2026-10-04' });
@@ -110,7 +118,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     const r = d.docONgay('08/2026', 'thang', H, { toiThieu: H }); assert(r.loi === 'Không được trước tháng 09/2026', JSON.stringify(r));
   });
   check('NEN (1) · hiện: ngày dd/mm/yyyy · tháng mm/yyyy · ô tuần hiện mã tuần, phụ "21/09/2026 – 27/09/2026"; không bao giờ ISO', () => {
-    assert(d.hienONgay('2026-09-28', 'ngay') === '28/09/2026' && d.hienONgay('2026-10', 'thang') === '10/2026', 'hien');
+    assert(d.hienONgay('2026-09-28', 'ngay') === '28/09/26' && d.hienONgay('2026-10', 'thang') === '10/2026', 'hien');
     assert(d.hienONgay('2026-10', 'ngay-hoac-thang') === '10/2026' && d.hienONgay('', 'ngay') === '', 'hien 2');
     assert(d.phuONgay('2026-09-21', 'tuan', H) === '21/09/2026 – 27/09/2026', d.phuONgay('2026-09-21', 'tuan', H));
     assert(d.phuONgay('2026-09-28', 'ngay', H) === '', 'ngày không có dòng phụ');
@@ -219,11 +227,11 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     const toiDa = { toiDa: H };
     const j = (x: unknown) => JSON.stringify(x);
     // Chưa sửa: hạn cũ ngoài luật chỉ Tab qua → không báo, không lỗi.
-    const a = d.chotONgay('01/09/2026', '2026-09-01', 'ngay', H, { toiThieu: H });
+    const a = d.chotONgay('01/09/26', '2026-09-01', 'ngay', H, { toiThieu: H });
     assert(a.phat === null && a.loi === null, j(a));
     // Xoá chữ (Ngày thực hiện / Bắt đầu theo dõi = hôm nay) → báo '' rồi hiện lại hôm nay.
     const b = d.chotONgay('  ', H, 'ngay', H, toiDa);
-    assert(b.phat === '' && b.text === '28/09/2026' && b.loi === null, j(b));
+    assert(b.phat === '' && b.text === '28/09/26' && b.loi === null, j(b));
     // Gõ ngày không có thật / sau hôm nay → báo '' để form chặn Lưu, giữ chữ đã gõ và lỗi.
     const c = d.chotONgay('31/09/2026', H, 'ngay', H, toiDa);
     assert(c.phat === '' && c.text === '31/09/2026' && c.loi === 'Ngày không có thật', j(c));
@@ -232,12 +240,12 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     // Gõ sai khi giá trị đã rỗng → không báo lại; gõ đúng → báo ISO, chữ về dạng chuẩn.
     assert(d.chotONgay('31/09/2026', '', 'ngay', H, toiDa).phat === null, 'đã rỗng thì không báo lại');
     const g = d.chotONgay('1/9', H, 'ngay', H, toiDa);
-    assert(g.phat === '2026-09-01' && g.text === '01/09/2026' && g.loi === null, j(g));
+    assert(g.phat === '2026-09-01' && g.text === '01/09/26' && g.loi === null, j(g));
     // Đồng bộ: '' do chính ô báo khi gõ sai giữ nguyên chữ; value đổi thật thì viết lại.
     assert(!d.canDongBoONgay('31/09/2026', '', 'ngay', H, toiDa), 'gõ sai + value "" phải giữ chữ');
-    assert(d.canDongBoONgay('28/09/2026', '', 'ngay', H, toiDa), 'nơi gọi xoá thật phải viết lại chữ');
+    assert(d.canDongBoONgay('28/09/26', '', 'ngay', H, toiDa), 'nơi gọi xoá thật phải viết lại chữ');
     assert(d.canDongBoONgay('31/09/2026', '2026-09-20', 'ngay', H, toiDa), 'nơi gọi đặt ngày khác phải viết lại chữ');
-    assert(!d.canDongBoONgay('28/09/2026', H, 'ngay', H, toiDa), 'chữ khớp value thì không viết lại');
+    assert(!d.canDongBoONgay('28/09/26', H, 'ngay', H, toiDa), 'chữ khớp value thì không viết lại');
   });
 
   check('NEN (6) · YC-8: mọi form có mục "Khác" đi qua OKhac; không còn luật "Khác ≥ 30 ký tự" trên web', () => {
@@ -337,13 +345,13 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
   /* V22 (chủ SP 14/11, DESIGN.md): hạn / số quá hạn chỉ bằng MÀU (đỏ quá · vàng gần · thường chưa tới), KHÔNG ⚠ / biểu tượng. ⚠ chỉ còn cho lỗi, chặn,
      xác nhận. Chống tái phát: ⚠ (hay `<IconCanhBao`) đứng trong vài chục ký tự quanh chữ / khoá hạn trên CÙNG một dòng mã (bỏ chú thích) → lỗi;
      CSS: `content: '⚠'` ở bộ chọn hạn / số xấu → lỗi. */
-  check('V22 + HAN-BO-DAU (23/11): hạn KHÔNG ⚠ ở đâu — `DauQuaHan` chỉ còn chữ sr-only, quá hạn = chữ đỏ + nền đỏ nhạt (`LOP_MUC_HAN.qua`); không ⚠ / IconCanhBao cạnh chữ hạn (web .tsx, shared/domain), không ::before ⚠ cho hạn / số xấu (index.css)', () => {
+  /* So-tay B27 (chủ SP 16/12, thay "không ⚠" của V22 cho NGÀY hạn): ngày quá hạn có ⚠ trước ngày — chỉ qua MỘT thành phần `DauQuaHan`; tự dựng ⚠ cạnh hạn vẫn cấm. */
+  check('B27 (16/12) + V22: ⚠ trước ngày quá hạn chỉ qua `DauQuaHan` (⚠ aria-hidden + sr-only "quá hạn"); không ⚠ / IconCanhBao tự dựng cạnh chữ hạn (web .tsx, shared/domain), không ::before ⚠ cho hạn / số xấu (index.css)', () => {
     const boChuThich = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
     const HAN = /quá hạn|hạn hôm nay|hạn \{|hạn \$\{|còn \{n\} ngày|\{n\} ngày|quaHan|qua-han|'qua'|late:|overdue|treNgay|daysOverdue|ganHan|\bhan\b/i;
     /* Ngoại lệ có lý do: [tệp, mẩu chữ của dòng]. */
     const NGOAI_LE: [string, string][] = [
-      /* so-tay B27 mới (chủ SP 16/12 ③): quá hạn thêm ⚠ trước ngày — PR-34 dùng ở tab Ý thức lớp; PR nhỏ "⚠ mọi màn" (Việc để sau) sửa cả phép kiểm này. */
-      ['web/src/modules/yThuc/NhomYThucLop.tsx', "<span aria-hidden>⚠ </span><DauQuaHan />"],
+      ['web/src/ui/Nhan.tsx', 'export const DauQuaHan = () =>'],   // B27: chỗ duy nhất vẽ ⚠ của hạn
     ];
     const tep = [...tepNguon('web/src').filter((f) => f.endsWith('.tsx')), ...tepNguon('shared/domain')];
     const loi: string[] = [];
@@ -360,7 +368,16 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     }
     assert(loi.length === 0, `${loi.length} chỗ hạn tự dựng ⚠ (V22: hạn không biểu tượng): ` + loi.slice(0, 6).join(' · '));
     const nhan = doc('web/src/ui/Nhan.tsx');
-    assert(/export const DauQuaHan = \(\) => <span className="sr-only">/.test(nhan), 'DauQuaHan phải chỉ là chữ sr-only "quá hạn" (không ⚠)');
+    assert(/export const DauQuaHan = \(\) => <><span aria-hidden className="dau-han">⚠<\/span><span className="sr-only">\{t\('quá hạn'\)\} <\/span><\/>;/.test(nhan), 'B27: DauQuaHan = ⚠ (ẩn với trình đọc) + sr-only "quá hạn"');
+    const css = doc('web/src/index.css');
+    assert(/\.dau-han \{[^}]*width: 14px;[^}]*justify-content: center;/.test(css) && /\.cvA-hn\.sap::before \{[^}]*width: 14px;/.test(css), '⚠ và vòng sắp hạn chung ô 14 px căn giữa (chủ SP 16/12)');
+    /* B27 "mọi màn": các chỗ hạn tự tô màu (không qua Han / ChipHan) cũng gọi DauQuaHan — tóm tuyến (Chờ bạn / Đang xử lý / hồ sơ HV), bước Tuyến, Duyệt, phần mở SOS, Trả lại, Chưa làm, bảng lượt. */
+    for (const f of ['web/src/modules/yThuc/DongTuyenHs.tsx', 'web/src/modules/yThuc/KhoiTuyen.tsx', 'web/src/modules/duyet/DsDuyet.tsx', 'web/src/modules/students/MoRongSos.tsx',
+      'web/src/modules/yThuc/TraLai.tsx', 'web/src/modules/phanTich/PanelChuaLam.tsx', 'web/src/ui/BangLuotPanel.tsx', 'web/src/ui/Han.tsx', 'web/src/ui/DongHan.tsx']) {
+      assert(/<DauQuaHan \/>/.test(doc(f)), `${f}: ngày quá hạn thiếu <DauQuaHan /> (B27)`);
+    }
+    assert(!/className="chu">\{t\('hạn'\)\}/.test(doc('web/src/modules/yThuc/KhoiTuyen.tsx')), 'KhoiTuyen: bước Tuyến không hiện chữ "hạn" trước ngày (chủ SP 16/12)');
+    assert(!/sr-only">\{t\('quá hạn'\)\}/.test(boChuThich(nhan.replace(/export const DauQuaHan[^\n]*/, ''))), 'Nhan.tsx: chữ sr-only "quá hạn" tự dựng — dùng DauQuaHan');
     assert(/LOP_MUC_HAN = \{[^\n]*qua: '[^']*text-late' \}/.test(nhan) && !/LOP_MUC_HAN[^\n]*bg-late-bg/.test(nhan), 'LOP_MUC_HAN.qua: chỉ chữ đỏ, KHÔNG nền (chủ SP 24/11: hạn chỉ là ngày tô màu)');
     assert(!/khongDau/.test(doc('web/src/ui/Han.tsx')), 'Han: không còn cờ khongDau (không ⚠ là mặc định)');
   });

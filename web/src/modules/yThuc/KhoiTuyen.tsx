@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { DauMuc } from '../../ui/DauMuc.tsx';
+import { DauQuaHan } from '../../ui/Nhan.tsx';
 import { bacNgan, fmtBand, ngayGioHop, mucHan } from '@shared/domain/index.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -135,12 +136,12 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang }: PropTuyen & { t
     /* S11 (mockup v35 c1): bước đã xong không người (máy chủ: null = máy tự làm — "Máy báo SOS", tự xong) → "Máy". */
     const tenNguoi = b.nguoi ?? (b.trangThai === 'xong' ? t('Máy') : null);
     const nguoi = b.laToi ? <span className="ban">{t('Bạn')}</span> : tenNguoi;
-    /* Ngày: đã làm → ngày · đang / tạm dừng → "hạn dd/mm/yyyy" tô theo hạn · chưa tới lượt → trống. */
+    /* Ngày: đã làm → ngày · đang / tạm dừng → ngày hạn tô theo hạn (chủ SP 16/12: bỏ chữ "hạn", chỉ còn cho trình đọc màn) · chưa tới lượt → trống. */
     const cho = b.trangThai === 'cho';
     const muc = b.han && (b.trangThai === 'dang') && hn ? mucHan(b.han, hn) : 'xa';
     /* L14 (chủ SP 07/12): bước ○ không ghi câu điều kiện ("sau khi Head duyệt") trên dòng — câu đó nằm trong phần bấm ˅ (L18). */
     const ngayVe = b.trangThai === 'tam_dung' ? (b.chiTiet ?? (b.han ? ngay(b.han) : null))
-      : b.han && !b.ngay ? <><span className="chu">{t('hạn')} </span>{ngay(b.han)}</>
+      : b.han && !b.ngay ? <>{muc === 'qua' && <DauQuaHan />}<span className="sr-only">{t('hạn')} </span>{ngay(b.han)}</>
         : b.ngay ? ngay(b.ngay) : null;
     /* CV-2 (mockup v30): tên bước ngắn, phần sau " · " của tên máy chủ thành cột chữ phụ ("Trao đổi gia đình") khi bước chưa có chi tiết. */
     /* KC-3 (N126 ③): nhãn bậc ngắn ở bước Tuyến — "Report 1" → "RP1" (`bacNgan`, cùng hàm dòng Công việc). */
@@ -156,8 +157,9 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang }: PropTuyen & { t
         <Dau tt={b.trangThai} />
         <span className="tb-ten"><span className="sr-only">{DOC[b.trangThai]}: </span>{(() => { const f = b.viec && !khop.has(b.khoa) && moDuocBuoc(b) && moViec?.({ ...b.viec, han: b.han ?? null, ten: tenB }, tuyen.em);   /* rà 03/12: tên bước → tiêu đề dòng dựng (panel không vỡ khi thiếu `tieuDe`) */ const ten = b.chiTiet || tenDu ? tenB : tenChinh; return f
           ? <button type="button" className="tb-lk" onClick={f} aria-label={t('Mở việc {ten}', { ten: tenB })}>{ten}</button> : ten; })()}{nay(b) && <span className="chip-nay">{t('Việc này')}</span>}</span>
-        <span className="tb-ct" title={chiTiet ?? undefined}>{chiTiet}</span>
+        {/* PR nhỏ (mockup v41 a7, PTA rà PR-28): người TRƯỚC chi tiết ("0/3 việc con xong"). */}
         <span className="tb-ng">{nguoi}</span>
+        <span className="tb-ct" title={chiTiet ?? undefined}>{chiTiet}</span>
         <span className={`tb-ngay${muc === 'sap' ? ' gan' : muc === 'qua' ? ' qua' : ''}`}>{ngayVe}</span>
         {coNd
           ? <button type="button" className="tb-mo" aria-expanded={moNd} aria-label={moNd ? t('Thu gọn {ten}', { ten: tenB }) : t('Xem nội dung {ten}', { ten: tenB })}

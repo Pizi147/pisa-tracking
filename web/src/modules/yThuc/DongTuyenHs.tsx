@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useApi } from '../../lib/useApi.ts';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
+import { DauQuaHan } from '../../ui/Nhan.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { buocNgan, mucHan, ngayNgan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -24,7 +25,7 @@ export function HanTomTuyen({ tom }: { tom: TomTuyen }) {
   const khan = !tom.ketThuc && tom.dangO?.khan ? <b className="cv-nhan-khan">{t('Khẩn')}</b> : null;
   if (!han) return khan ?? <span />;
   const muc = homNay ? mucHan(han, homNay) : 'xa';
-  return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] tabular-nums ${muc === 'qua' ? 'font-semibold text-late' : muc === 'sap' ? 'font-semibold text-soon' : 'text-dim'}`}>{khan}{ngayNgan(han)}</span>;
+  return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] tabular-nums ${muc === 'qua' ? 'font-semibold text-late' : muc === 'sap' ? 'font-semibold text-soon' : 'text-dim'}`}>{khan}<span>{muc === 'qua' && <DauQuaHan />}{ngayNgan(han)}</span></span>;
 }
 
 /**

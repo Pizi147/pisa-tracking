@@ -1,5 +1,5 @@
 /**
- * Ô NGÀY THỐNG NHẤT (T11, YC-9) — luật đọc/ghi thuần. Gõ dd/mm/yyyy (nhận dd/mm, d/m/yyyy, dấu . -), tháng mm/yyyy; lịch tự vẽ
+ * Ô NGÀY THỐNG NHẤT (T11, YC-9) — luật đọc/ghi thuần. Hiện dd/mm/yy (K7); gõ dd/mm/yy hoặc dd/mm/yyyy (nhận dd/mm, d/m/yyyy, dấu . -), tháng mm/yyyy; lịch tự vẽ
  * dùng `luoiThang`. Luật từng chỗ (không sau hôm nay, tuần về Thứ Hai…) truyền qua `LuatONgay`. Không đọc đồng hồ trình duyệt.
  */
 import { cuoiTuan, dsNgayGan, dsThang, dsTuan, type LuaChon } from './chonNgay.ts';
@@ -51,7 +51,7 @@ export function docONgay(text: string, kieu: KieuONgay, homNay: string, luat: Lu
     return loi ? { iso: null, loi } : { iso, loi: null };
   }
   const phan = s.split(/[/.\-\s]+/).filter(Boolean);
-  const mauLoi = kieu === 'thang' ? t('Gõ dạng mm/yyyy') : kieu === 'tuan' ? t('Gõ mã tuần như W4 SEP, hoặc một ngày trong tuần') : t('Gõ dạng dd/mm/yyyy');
+  const mauLoi = kieu === 'thang' ? t('Gõ dạng mm/yyyy') : kieu === 'tuan' ? t('Gõ mã tuần như W4 SEP, hoặc một ngày trong tuần') : t('Gõ dạng dd/mm/yy');
   if (phan.length < 2 || phan.length > 3 || phan.some((x) => !/^\d{1,4}$/.test(x))) return { iso: null, loi: mauLoi };
   let iso: string | null;
   if (kieu === 'thang' || (kieu === 'ngay-hoac-thang' && phan.length === 2 && phan[1].length === 4)) {
@@ -59,9 +59,12 @@ export function docONgay(text: string, kieu: KieuONgay, homNay: string, luat: Lu
     if (y.length !== 4 || +m < 1 || +m > 12) return { iso: null, loi: t('Gõ dạng mm/yyyy') };
     iso = `${y}-${p2(m)}`;
   } else {
+    /* PR nhỏ ngày (K7): ô hiện dd/mm/yy nên gõ lại 2 số năm phải nhận; 4 số vẫn nhận. 2 số → năm gần hôm nay nhất trong cửa sổ
+       [năm nay − 49, năm nay + 50] ("95" → 1995 cho ngày sinh, "26" → 2026). */
     const y = phan[2] ?? homNay.slice(0, 4);
-    if (y.length !== 4) return { iso: null, loi: t('Năm cần đủ 4 số, ví dụ 28/09/2026') };
-    iso = hop(+y, +phan[1], +phan[0]);
+    if (y.length !== 4 && y.length !== 2) return { iso: null, loi: t('Năm gõ 2 hoặc 4 số, ví dụ 28/09/26') };
+    const nam = y.length === 4 ? +y : (() => { const n = 2000 + +y; return n > +homNay.slice(0, 4) + 50 ? n - 100 : n; })();
+    iso = hop(nam, +phan[1], +phan[0]);
     if (!iso) return { iso: null, loi: t('Ngày không có thật') };
     if (kieu === 'tuan') iso = chotTuan(iso, homNay, luat);
   }
@@ -95,7 +98,7 @@ export function hienONgay(iso: string | null | undefined, kieu: KieuONgay, homNa
   if (!iso) return '';
   if (/^\d{4}-\d{2}$/.test(iso) || kieu === 'thang') return thangHien(iso);
   if (kieu === 'tuan') return tuanLich(iso, homNay);
-  return `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+  return `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}`;   // K7: dd/mm/yy
 }
 
 export function phuONgay(iso: string | null | undefined, kieu: KieuONgay, homNay: string): string {
