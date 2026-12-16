@@ -7,6 +7,8 @@ export const CHI_MUC_DOC_IT_2: [string, string][] = [
   ['idx_mini_test_cho', 'CREATE INDEX IF NOT EXISTS idx_mini_test_cho ON mini_test(han) WHERE ty_le IS NULL'],
   /* Hẹn Lộ trình mới tới tuần (`batDauHenDenHan`, lượt quét nền + cron) — trước quét cả `learning_cycles`. */
   ['idx_cycle_hen_lo_trinh', "CREATE INDEX IF NOT EXISTS idx_cycle_hen_lo_trinh ON learning_cycles(buoc_tiep_hen) WHERE buoc_tiep = 'lo_trinh_moi'"],
+  /* N254 (16/12): Học tiếp cũng hẹn tuần — nhánh thứ hai của cùng câu quét. */
+  ['idx_cycle_hen_hoc_tiep', "CREATE INDEX IF NOT EXISTS idx_cycle_hen_hoc_tiep ON learning_cycles(buoc_tiep_hen) WHERE buoc_tiep = 'hoc_tiep'"],
 ];
 
 export function migratePrDocIt2(conn: any, applied: string[]) {

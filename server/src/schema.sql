@@ -448,6 +448,7 @@ CREATE INDEX idx_cycle_thi_that_ngay ON learning_cycles(thi_that_ngay) WHERE thi
 CREATE INDEX idx_cycle_khong_thi ON learning_cycles(exam_date) WHERE thi_that_khong_thi = 1;
 -- DOC-IT-2: hẹn Lộ trình mới tới tuần (`batDauHenDenHan`, lượt quét nền) — không quét cả bảng.
 CREATE INDEX idx_cycle_hen_lo_trinh ON learning_cycles(buoc_tiep_hen) WHERE buoc_tiep = 'lo_trinh_moi';
+CREATE INDEX idx_cycle_hen_hoc_tiep ON learning_cycles(buoc_tiep_hen) WHERE buoc_tiep = 'hoc_tiep';
 
 -- Lịch sử lớp. Chuyển lớp mở dòng mới, không ghi đè.
 CREATE TABLE enrollments (

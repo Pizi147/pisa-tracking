@@ -318,7 +318,7 @@ export function hoanTacTuanBatDau(p: Principal, cycleId: number, daoId: unknown)
   });
 }
 
-export function updateCycle(p: Principal, cycleId: number, patch: any) {
+export function updateCycle(p: Principal, cycleId: number, patch: any, o?: { /** N254: Học tiếp — MT tăng thêm xếp từ tuần này. */ tuTuanMtMoi?: string }) {
   const patchVao = patch;   // rà #2280: trường người gọi gửi (trước khi suy tuần / tháng)
   const c = cycleById(cycleId);
   if (!c) throw notFound('Không tìm thấy lộ trình');
@@ -450,7 +450,7 @@ export function updateCycle(p: Principal, cycleId: number, patch: any) {
     if (doiLoTrinh) apDoiLoTrinh(p.userId, cycleId, patch.route, { lyDo: typeof patch.lyDo === 'string' ? patch.lyDo : null, nhatKy: false });
     if (doiTarget) reviseTarget(p, cycleId, { newTarget: targetGui, reason: patch.lyDo });
     /* N239: tăng Số lượng MT → máy tạo thêm MT còn thiếu (giữ thứ tự, không sau ngày thi); giảm thì MT đã có giữ nguyên (Head huỷ nếu cần). */
-    if (patch.soMt !== undefined && (patch.soMt ?? null) !== (c.so_mt ?? null)) apLichMacDinh(cycleId, p.userId, { chiTao: true });
+    if (patch.soMt !== undefined && (patch.soMt ?? null) !== (c.so_mt ?? null)) apLichMacDinh(cycleId, p.userId, { chiTao: true, tuTuan: o?.tuTuanMtMoi });
   });
   const after = cycleById(cycleId);
   // Đổi dự kiến thi là sự kiện đáng ghi vào hành trình học.

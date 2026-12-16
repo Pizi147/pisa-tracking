@@ -3,7 +3,7 @@ import { henDienMoc } from '../cases/sosAuto.ts';
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, theoLoJson, tx } from '../db.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import {
-  CHUONG_TRINH_KHONG_CHIA_MON, ROUTE_KHAC, boMonLich, CLASS_PHASE_LABEL, CO_DIEM_SQL, MOC_KE_TIEP_SQL, PERMISSIONS, docLichMt, kiemSoMtMoi, laMtCu, lichMtGoc, lechThuTuMt, soMtCan, tuanHocCuaMt, tuanLich,
+  CHUONG_TRINH_KHONG_CHIA_MON, ROUTE_KHAC, daysBetween, boMonLich, CLASS_PHASE_LABEL, CO_DIEM_SQL, MOC_KE_TIEP_SQL, PERMISSIONS, docLichMt, kiemSoMtMoi, laMtCu, lichMtGoc, lechThuTuMt, soMtCan, tuanHocCuaMt, tuanLich,
   NHAN_THIEU_EMAIL, PROGRAMME_TEMPLATES, CO_PHIEU_SQL, hanBanGiaoLenh, kyHieuLop, laLienTuc, nextStepsAfter, programmeOf, studyWeekOf,
   type ClassPhase, type ProgrammeCode,
 } from '../../../shared/domain/index.ts';
@@ -173,7 +173,7 @@ export { ngayTaoLuot } from '../fasttrack/skillSchedule.ts';
  *         ý nghĩa của hàm này: đổi tuần bắt đầu học thì lịch đề xuất chạy theo, còn cái người đã chốt thì đứng yên.
  */
 export function apLichMacDinh(cycleId: number, actorUserId: number | null, o: {
-  ngayTao?: string; daThiToiMt?: number; chiTao?: boolean; theoMoc?: boolean; khongVeQua?: boolean;
+  ngayTao?: string; daThiToiMt?: number; chiTao?: boolean; theoMoc?: boolean; khongVeQua?: boolean; tuTuan?: string;
 } = {}): KetQuaLichMacDinh {
   return apLichMacDinhLo([{ cycleId, daThiToiMt: o.daThiToiMt }], actorUserId, o).get(cycleId) ?? { created: [], moved: [], kept: 0 };
 }
@@ -189,6 +189,7 @@ export function apLichMacDinh(cycleId: number, actorUserId: number | null, o: {
 export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number | null, o: {
   /** LO-TRINH-THEO-HV: với `theoMoc` — chỉ dời lượt còn ở tuần này trở đi, sang tuần này trở đi (lượt tuần đã qua có thể đã thi, chưa nhập điểm). */
   ngayTao?: string; chiTao?: boolean; theoMoc?: boolean; khongVeQua?: boolean;
+  /** N254 (PTA 16/12): Học tiếp — MT TẠO mới bắt đầu từ tuần này (MT mới đầu tiên ở đây, các MT sau giữ khoảng cách của lịch lộ trình). */ tuTuan?: string;
 } = {}): Map<number, KetQuaLichMacDinh> {
   const conn = db();
   const kqs = new Map<number, KetQuaLichMacDinh>();
@@ -275,8 +276,9 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
       const daThi = yc.find((y) => y.cycleId === cycleId)?.daThiToiMt ?? 0;
       let truocMoi = mtCon.reduce((m, x) => (tuanCuoi(x) && tuanCuoi(x)! > m ? tuanCuoi(x)! : m), '');
       /* Lượt TẠO mới: tuần gợi ý đã bận (lượt khác của HV, mọi lộ trình) → tuần trống kế tiếp (luật N130, ≤ 12 tuần). */
+      const lech = o.tuTuan && moiCy.length ? daysBetween(moiCy[0].s.weekStart, o.tuTuan) : 0;
       moiCy.forEach((m, i) => {
-        let w = m.s.weekStart;
+        let w = lech ? addDays(m.s.weekStart, lech) : m.s.weekStart;
         if (truocMoi && w <= truocMoi) w = addDays(truocMoi, 7);
         for (let k = 0; k < 12 && ban(w, -1 - i); k += 1) w = addDays(w, 7);
         if (tuanThi && w >= tuanThi && m.s.attemptNo > daThi) { kq.kept += 1; return; }

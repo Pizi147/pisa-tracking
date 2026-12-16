@@ -15,7 +15,7 @@ import { adminO, headGdcnO } from './nguoiNhan.ts';
  */
 export type NhomTheoDoi = 'sos' | 'vi_pham' | 'ban_giao' | 'van_hanh_lop' | 'buoc_tiep' | 'chot_lo_trinh' | 'hv' | 'giao_tay' | 'khong';
 const LUAT: Record<NhomTheoDoi, { ql: boolean; gvbm: boolean; gvcn: boolean; admin: boolean }> = {
-  sos: { ql: true, gvbm: true, gvcn: false, admin: false },
+  sos: { ql: true, gvbm: false, gvcn: true, admin: false },   // N258 (sửa N253 ①): việc chính SOS = GVCN · Head CN · GĐCN; bước con không ai
   vi_pham: { ql: true, gvbm: true, gvcn: true, admin: false },
   ban_giao: { ql: true, gvbm: true, gvcn: false, admin: true },
   van_hanh_lop: { ql: true, gvbm: true, gvcn: false, admin: true },
