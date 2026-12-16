@@ -165,11 +165,11 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
     try {
       await hang.xong();
       await api.post(`/lenh-chuyen/${em.lenhId}/xac-nhan`, { nhanXetChung: nhap.trim() });
-      invalidate('/lenh-chuyen'); invalidate('/classes'); invalidate('/my-work'); invalidate('/students'); invalidate('/yeu-cau'); invalidate('/giao-viec');
+      invalidate('/lenh-chuyen'); invalidate('/classes'); invalidate('/my-work'); invalidate('/students'); invalidate('/yeu-cau'); invalidate('/giao-viec'); invalidate('/tuyen');
       /* K5 (bấm thử N261): Hoàn tác = Mở lại (cùng đường nút "Mở lại", giữ nhận xét làm nháp). */
       const id = em.lenhId;
       toast.hoanTac(t('Đã xác nhận bàn giao {ten}', { ten: em.ten }), async () => {
-        try { await api.post(`/lenh-chuyen/${id}/mo-lai`, {}); invalidate('/lenh-chuyen'); invalidate('/classes'); invalidate('/my-work'); invalidate('/students'); invalidate('/giao-viec'); setChon(id); reload(); }
+        try { await api.post(`/lenh-chuyen/${id}/mo-lai`, {}); invalidate('/lenh-chuyen'); invalidate('/classes'); invalidate('/my-work'); invalidate('/students'); invalidate('/giao-viec'); invalidate('/tuyen'); setChon(id); reload(); }
         catch (e: any) { toast.push('error', e.message); }
       });
       const con = dto.ds.filter((e) => !e.xacNhan && e.lenhId !== em.lenhId);
@@ -210,7 +210,7 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
     try {
       const id = em.lenhId;
       /* Agent PR-38c · Cần thiết 3: khối Phụ trách · Hạn · Tuyến của khung (`/giao-viec`) đọc lại — việc mở lại thì Hạn + Tuyến về đang làm. */
-      const lamMoi = () => { invalidate('/lenh-chuyen'); invalidate('/classes'); invalidate('/my-work'); invalidate('/students'); invalidate('/giao-viec'); };
+      const lamMoi = () => { invalidate('/lenh-chuyen'); invalidate('/classes'); invalidate('/my-work'); invalidate('/students'); invalidate('/giao-viec'); invalidate('/tuyen'); };   // + khối Tuyến (agent bấm thử N268)
       await api.post(`/lenh-chuyen/${id}/mo-lai`, {});
       lamMoi();
       baoDoi?.({ loai: 'ban_giao', id: dto.lop.id, han: null, moLai: true });   // dòng vừa giấu như "đã xong" hiện lại (như Hoàn thành → mở lại)
@@ -297,7 +297,7 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
   const monCungGv = em ? em.mon.filter((m) => m.cungGv && !m.noiDung) : [];
 
   return (
-    <KhungPanel hd="ban-giao" quayLai={quayLai} rong="vua" loai={ghi ? t('Việc · Bàn giao') : t('Bàn giao · đọc')} tieuDe={`${dich(tenBuocTuyen(BUOC_CL.gvcn))} · ${t('{n} HV', { n: dto.tong })}`} onDong={onClose}
+    <KhungPanel hd="ban-giao" quayLai={quayLai} rong="vua" loai={ghi ? t('Việc · Bàn giao') : t('Bàn giao · đọc')} tieuDe={`${dich(tenBuocTuyen(BUOC_CL.gvcn))} · ${!dsHv && em ? em.ten : t('{n} HV', { n: dto.tong })}`} onDong={onClose}   /* N268 ③ (agent bấm thử): mở theo lệnh = một HV → tên HV, không "1 HV" */
       quyChe={ghi && em && !em.xacNhan ? quyCheBanGiao(true, dto.hanGvcn, homNay) : null}
       /* CV-5b (mockup v30 d17): dòng phụ "GVCN · a/b HV đã xác nhận"; Phụ trách · Theo dõi · Hạn ở khối đầu của khung việc chung (Công việc, LPB-3) — không lặp ở đây. */
       /* N126 ⑩ (d17): dòng phụ CHỈ "GVCN · a/b HV đã xác nhận" — hạn ở khối đầu (không lặp tên HV + hạn). */
@@ -437,11 +437,11 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
             {em.nhanXetChung && nhap === em.nhanXetChung && (
               <p className="m-0 -mt-2 whitespace-pre-wrap break-words text-[13px] text-slate-300"><ChuDich chu={em.nhanXetChung} nguon={{ bang: 'lenh_chuyen_lop', id: em.lenhId, cot: 'nhan_xet_chung' }} anGoc /></p>
             )}
-            {em.xacNhan && (
+            {em.xacNhan ? (
               <p className="m-0 text-xs text-slate-400">
                 {t('Xác nhận bởi {ai}', { ai: em.xacNhan.boi ?? t('GVCN') })} · {ngayHan(em.xacNhan.luc)}
               </p>
-            )}
+            ) : !ghi && nhap.trim() && <p className="m-0 text-xs text-slate-400">{t('Đang sửa · chưa xác nhận')}</p>}   {/* K8 (PTA 17/12): người đọc không nhầm nháp là bản chốt */}
             {/* CV-5b (d17): "Chi tiết" gập — phần tự điền đủ (kết quả khoá, ý thức…) + Tuyến chuyển lớp của HV (LPB-3), giữ nguyên nội dung cũ. */}
             <details className="bg-chi-tiet">
               <summary><b>{t('Chi tiết')}</b> <span className="text-dim">{t('Kết quả khoá · Ý thức')}</span></summary>

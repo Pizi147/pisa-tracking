@@ -5301,20 +5301,16 @@ check('Một công việc có MỘT định danh: việc con không lên bảng 
   }
 });
 
-check('Việc con chia tiếp được nhiều tầng (CHA-CON 30/11), và tạm ngưng / dừng hẳn bắt buộc có lý do', () => {
+check('Việc con không chia thêm tầng ba (PR-47 ① tuyến hai tầng), và tạm ngưng / dừng hẳn bắt buộc có lý do', () => {
   const board = mgmt.listMgmtTasks(P.admin, {});
   const parent = board.rows.find((r: any) => r.subTotal > 0)!;
   const sub = mgmt.mgmtTaskDetail(P.admin, parent.id).subtasks[0];
 
-  /* CHA-CON: việc cháu tạo được (trong giao dịch rồi bỏ — không đổi dữ liệu demo cho phép kiểm sau). */
-  conn.exec('BEGIN IMMEDIATE');
-  try {
-    const chau = mgmt.createMgmtTask(P.admin, {
-      title: 'Việc cháu', group: 'curriculum', assigneeUserId: parent.assigneeUserId,
-      due: '2026-10-01', parentTaskId: sub.id,
-    });
-    assert(chau.parentTaskId === sub.id, 'Không tạo được việc con của việc con');
-  } finally { conn.exec('ROLLBACK'); }
+  /* PR-47 ① (PTA 17/12, N137 · N212): tuyến hai tầng — việc con KHÔNG chia thêm việc cháu (thay CHA-CON "nhiều tầng"; việc cháu cũ vẫn mở được). */
+  assertThrows(
+    () => mgmt.createMgmtTask(P.admin, { title: 'Việc cháu', group: 'curriculum', assigneeUserId: parent.assigneeUserId, due: '2026-10-01', parentTaskId: sub.id }),
+    /không chia thêm/, 'Việc con còn chia thêm được việc cháu',
+  );
 
   assertThrows(
     () => mgmt.updateMgmtTask(P.admin, parent.id, { progress: 'stopped', note: null }),

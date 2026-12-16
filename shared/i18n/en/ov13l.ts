@@ -14,6 +14,7 @@ export const EN_OV13L = {
   'Chưa kịp chuyển — gửi lại': 'Not moved in time — send again',
   'Điểm đã có ở lại khoá cũ (xem ở hồ sơ)': 'Existing scores stay with the old course (see profile)',
   'Đã chuyển sang {lop} từ hôm nay {ngay} · bàn giao hạn {han}': 'Transferred to {lop} from today {ngay} · handover due {han}',
+  'Đã chuyển sang {lop} từ hôm nay {ngay}': 'Transferred to {lop} from today {ngay}',
   'Hồ sơ {lop}': '{lop} profile',
   'Không lưu được — chưa chuyển': 'Not saved — not moved',
   'Đã chuyển {n} HV': 'Transferred {n} students',

@@ -143,7 +143,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
   const lopDich = useApi<LopDichData>(`/chuyen-lop/lop-dich?studentId=${studentId}&${thamTheo}${dx ? '&bac=1' : ''}`, [studentId, theoCk]);
   const [toClassId, setToClassId] = useState<number | null>(duyet?.lopDichId ?? null);
   /* OV-13l: "Ngay hôm nay" đã thi hành → panel ở trạng thái "Đã chuyển". #8 (G4-14): `dao` có → "Hoàn tác" ngay tại dòng trạng thái (em về lớp cũ y như trước). */
-  const [daChuyen, setDaChuyen] = useState<{ lop: { id: number; code: string }; han: string; dao?: number; theDuyet?: number } | null>(null);
+  const [daChuyen, setDaChuyen] = useState<{ lop: { id: number; code: string }; han: string | null; dao?: number; theDuyet?: number } | null>(null);
   /* GVCN không có quyền xem luật ra lệnh (403) — chỉ Quản lý gọi đường xem trước. Đã chuyển ngay → thôi tải lại (em đã ở lớp đích: xem trước lớp đó 400). */
   const xem = useApi<XemChuyenLopData>(dx || daChuyen ? null : (toClassId ? `/students/${studentId}/chuyen-lop?toClassId=${toClassId}&${thamTheo}` : `/students/${studentId}/chuyen-lop?${thamTheo}`), [studentId, toClassId, dx, theoCk]);
   const chonTheoCk = !dx && !duyet && !!lopDich.data?.nguon.coTheChon;
@@ -250,12 +250,12 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
       } else if (duyet) {
         await api.post(`/yeu-cau/${duyet.id}/duyet`, { duLieu: { lopDichId: toClassId, tuan, lyDo: lyDo.trim(), mucTieu: mucTieuGui, resetBac: oReset && resetBac, banGiao: taoBanGiao } });
         /* #8: Duyệt "Ngay hôm nay" — Hoàn tác = Huỷ quyết định của thẻ (thẻ về Chờ duyệt, em về lớp cũ). */
-        if (ngayNay && dich) { xongChuyen(); setDaChuyen({ lop: { id: dich.id, code: dich.code }, han: hanGvcn, theDuyet: duyet.id }); }
+        if (ngayNay && dich) { xongChuyen(); setDaChuyen({ lop: { id: dich.id, code: dich.code }, han: taoBanGiao ? hanGvcn : null, theDuyet: duyet.id }); }
         else xongCoHoanTac(t('Đã duyệt và quyết định chuyển lớp'), () => api.post(`/yeu-cau/${duyet.id}/huy-quyet-dinh`, {}));
       } else {
         /* PR-CL (B1, D15): ra mới hoặc sửa lệnh đang chờ — cùng một đường, máy chủ tính bối cảnh + hướng. */
         const r = await api.post<{ daChuyen?: number[]; dao?: number }>(`/students/${studentId}/transfer`, { toClassId, tuan, lyDo: lyDo.trim(), mucTieu: mucTieuGui, resetBac: oReset && resetBac, banGiao: taoBanGiao, ...(chonTheoCk ? { theoCuoiKhoa: theoCk } : {}) });
-        if (r?.daChuyen?.includes(studentId) && dich) { xongChuyen(); setDaChuyen({ lop: { id: dich.id, code: dich.code }, han: hanGvcn, dao: r.dao }); }
+        if (r?.daChuyen?.includes(studentId) && dich) { xongChuyen(); setDaChuyen({ lop: { id: dich.id, code: dich.code }, han: taoBanGiao ? hanGvcn : null, dao: r.dao }); }
         /* Lệnh MỚI → Hoàn tác = Huỷ quyết định; sửa lệnh đang chờ thì Huỷ không phải đảo của lần sửa → toast thường (sửa lại tại chỗ). */
         else if (!lenh) xongCoHoanTac(t('Đã lưu quyết định chuyển lớp'), () => chayHangLoat('huy-lenh', [studentId], {}));
         else xong(t('Đã lưu quyết định chuyển lớp'));
@@ -292,7 +292,9 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
       <KhungPanel hd="chuyen-lop" tieuDe={t('Chuyển lớp')} hocVien={studentName} lop={dt ? null : lop} onDong={dong}
         chan={{ huy: { onClick: dong }, chinh: <Link className="btn min-h-[44px] max-sm:flex-1 sm:min-h-0" to={`/hoc-vien/lop/${daChuyen.lop.id}`} onClick={dong}>{t('Hồ sơ {lop}', { lop: daChuyen.lop.code })} ›</Link> }}>
         <p role="status" className="mb-0 mt-3 text-sm text-ok">
-          ✓ {t('Đã chuyển sang {lop} từ hôm nay {ngay} · bàn giao hạn {han}', { lop: daChuyen.lop.code, ngay: thuNgay(homNayMay ?? '', homNayMay ?? ''), han: ngay(daChuyen.han, homNayMay ?? '') })}
+          ✓ {daChuyen.han   /* N268 ②: bỏ Bàn giao → không báo hạn */
+            ? t('Đã chuyển sang {lop} từ hôm nay {ngay} · bàn giao hạn {han}', { lop: daChuyen.lop.code, ngay: thuNgay(homNayMay ?? '', homNayMay ?? ''), han: ngay(daChuyen.han, homNayMay ?? '') })
+            : t('Đã chuyển sang {lop} từ hôm nay {ngay}', { lop: daChuyen.lop.code, ngay: thuNgay(homNayMay ?? '', homNayMay ?? '') })}
           {(daChuyen.dao || daChuyen.theDuyet) && <>{' · '}<button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" disabled={busy} onClick={hoanTac}>{busy ? t('Đang lưu…') : t('Hoàn tác')}</button></>}
         </p>
       </KhungPanel>
