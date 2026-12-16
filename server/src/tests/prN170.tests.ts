@@ -561,6 +561,19 @@ export async function runPrN170Tests(t: any) {
     assert(!ap2.length && get(`SELECT MAX(id) m FROM cau_hinh_phien_ban`).m === moi.id + 1, 'chạy lại vẫn ghi');
     quenNhoCauHinh();
   }));
+  check('N258 · "Đang theo dõi": Head CN thấy MỖI SOS MỘT dòng (việc chính, theo dõi mặc định tính khi đọc — không dòng viec_theo_doi); CX không; Bỏ theo dõi tuyến thì ẩn, Theo dõi lại thì hiện', () => thu(() => {
+    lenSos();
+    const ql = taiKhoan('manager'), cx = taiKhoan('cx'), k = { loai: 'phoi_hop', khoa: String(luot.id) };
+    const coDong = (p: any) => tuyen.theoDoiTuyen(p).tuyen.filter((x: any) => x.loai === 'phoi_hop' && x.khoa === k.khoa).length;
+    conn.prepare(`DELETE FROM viec_theo_doi WHERE user_id IN (?, ?)`).run(ql.userId, cx.userId);
+    xoaNho();
+    assert(coDong(ql) === 1, `Head CN: ${coDong(ql)} dòng SOS (cần 1)`);
+    assert(coDong(cx) === 0, 'CX thấy dòng SOS mặc định');
+    tuyen.boTheoDoiTuyen(ql, k); xoaNho();
+    assert(coDong(ql) === 0, 'Bỏ theo dõi tuyến mà dòng SOS mặc định vẫn hiện');
+    tuyen.theoDoiLaiTuyen(ql, k); xoaNho();
+    assert(coDong(ql) === 1, 'Theo dõi lại không hiện');
+  }));
   const n258: any = await import('../migrate/prN258.ts');
   check('N258 · migrate dọn một lần: xoá dòng theo dõi máy thêm ở Trao đổi với PH SOS (cả "người tạo" lúc GVCN thêm tay) + Meeting; giữ tay / tag / tự thêm / bao_ph nguồn khác; chạy lại không đổi; khôi phục đủ', () => thu(() => {
     lenSos();

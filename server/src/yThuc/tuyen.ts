@@ -16,9 +16,9 @@ import { demoToday } from '../demoConfig.ts';
 import {
   COORDINATION_KINDS, COORDINATION_REMOVE_REASON_LABEL, PERMISSIONS, addDaysIso, buocTvvViec, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, laMeetingCx, ngay, ngayTheoGioVN, nhanLoaiXuLy, tenViec,
   buocNgan, coPhieu,
-  veGiBaoPh, fmtBand,
+  veGiBaoPh, fmtBand, VAI_GDCN,
 } from '../../../shared/domain/index.ts';
-import { boVaiBpxl, can, laTvvCuaEm, napTruocPhamVi, type Principal } from '../permissions.ts';
+import { boVaiBpxl, can, laTvvCuaEm, laVaiThat, napTruocPhamVi, phanCongDangHoatDong, type Principal } from '../permissions.ts';
 import { badRequest, notFound, nowIso } from '../util.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
@@ -1218,7 +1218,35 @@ function tuyenTheoDoi(p: Principal): TheoDoiTho[] {
     if (r.nguon === 'lam') g.lam = moi(g.lam, r.luc);
     else { if (r.nguon === 'tay') g.tay = moi(g.tay, r.luc); if (r.viec) g.viec.push(r.viec); }
   }
+  /* N258 (chủ SP 16/12): mỗi SOS MỘT dòng — việc chính SOS có người theo dõi mặc định GVCN · Head CN · GĐCN TÍNH KHI ĐỌC (không dòng `viec_theo_doi`).
+     Ứng viên: lượt SOS của HV ở chi nhánh tôi giữ Head / GĐCN hoặc lớp tôi là GVCN, còn mở / mới đổi trong 7 ngày; giữ đúng người mặc định bằng `chaCuaLuot`
+     (cùng luật panel: trừ người phụ trách, trừ người đã bỏ). 0 câu với vai khác. */
+  for (const id of sosMacDinh(p, addDaysIso(goc, -7))) {
+    const key = `phoi_hop:${id}`;
+    const g = gom.get(key) ?? gom.set(key, { k: { loai: 'phoi_hop', khoa: String(id) }, lam: null, tay: null, viec: [] }).get(key)!;
+    if (!g.viec.includes(`sos:${id}`)) g.viec.push(`sos:${id}`);
+  }
   return [...gom.values()];
+}
+
+/** Lượt SOS mà tôi là người theo dõi MẶC ĐỊNH việc chính (N258), chưa có dòng theo dõi riêng. */
+function sosMacDinh(p: Principal, tu: string): number[] {
+  const cn = [...new Set(p.grants.filter((g) => g.branchId != null && (laVaiThat(g, 'manager') || laVaiThat(g, VAI_GDCN))).map((g) => g.branchId))];
+  const homNay = demoToday();
+  const lop = [...new Set(phanCongDangHoatDong().filter((r) => r.userId === p.userId && r.isCore && r.effectiveFrom <= homNay && (r.effectiveTo == null || r.effectiveTo >= homNay))
+    .map((r) => r.classId))];
+  if (!cn.length && !lop.length) return [];
+  /* ponytail: "mới đổi" đọc ở dòng Phối hợp (pending / đổi trong 7 ngày) — việc con Trao đổi với PH / Meeting mở mà dòng Phối hợp cũ thì sót; đúng hẳn thì thêm vế CON_MO. */
+  const ids = (db().prepare(`SELECT DISTINCT x.attempt_id AS id FROM sos_coordination_actions x JOIN students s ON s.id = x.student_id
+      LEFT JOIN viec_sos_cha vc ON vc.attempt_id = x.attempt_id
+     WHERE (${CHI_NHANH_EM} IN (SELECT value FROM json_each(?1))
+         OR EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = s.id AND e.status = 'active' AND e.class_id IN (SELECT value FROM json_each(?2))))
+       AND (vc.xong_luc IS NULL OR vc.xong_luc >= ?3) AND (x.status = 'pending' OR COALESCE(x.removed_at, x.updated_at, x.created_at) >= ?3 OR vc.xong_luc >= ?3)
+       AND NOT EXISTS (SELECT 1 FROM viec_theo_doi z WHERE z.loai = 'sos' AND z.ref_id = x.attempt_id AND z.user_id = ?4)`)
+    .all(JSON.stringify(cn), JSON.stringify(lop), tu, p.userId) as { id: number }[]).map((r) => r.id);
+  if (!ids.length) return [];
+  const cha = chaCuaLuot(ids, undefined, { boMoTa: true });   // chỉ đọc người theo dõi: không `p` (bỏ quyền sửa / ẩn điểm), không mô tả — 3 câu cho mọi lượt
+  return ids.filter((id) => cha.get(id)?.theoDoi.some((t) => t.id === p.userId && t.nguon === 'mac_dinh'));
 }
 
 /** Bảng "đã bỏ theo dõi tuyến" (migrate `prTuyen0`, `schema.sql`). */
