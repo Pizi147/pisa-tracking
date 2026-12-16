@@ -667,7 +667,7 @@ export function luuNhapNhanXet(p: Principal, lenhId: number, chu: unknown): void
   if (l.trang_thai === 'huy') throw badRequest('Quyết định chuyển lớp đã huỷ — không xác nhận bàn giao được.');
   const qn = quyenBanGiao(p, l, undefined, { ct: l.ct });
   if (!qn.xacNhan) throw forbidden('Chỉ GVCN lớp nguồn xác nhận bàn giao (Head xác nhận được khi lớp không có GVCN hoặc đã quá hạn).');
-  const nx = chuTuDo(chu, 'Nhận xét chung', 2000);
+  const nx = chuTuDo(chu, 'Nhận xét chung', TRAN_CHU_DAI);   // N138
   if (!db().prepare('UPDATE lenh_chuyen_lop SET nhan_xet_chung = ? WHERE id = ? AND xac_nhan_luc IS NULL').run(nx, lenhId).changes) throw badRequest('Phiếu đã xác nhận — dùng Sửa.');
 }
 
