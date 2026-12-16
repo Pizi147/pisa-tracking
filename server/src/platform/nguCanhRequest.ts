@@ -283,6 +283,9 @@ export function coKhoa(khoa: string): boolean {
   const s = kho.getStore();
   return !!s && s.nho !== null && !s.ghi && s.nho.has(khoa);
 }
+/** PR-21b: tập id GỢI Ý của request GET — hàm nhớ theo id gộp tập này vào lần đọc đầu (một câu cho mọi nơi gọi sau), không ai cần thì không đọc. Request ghi: bỏ qua. */
+export const datGoiY = (ten: string, ids: readonly number[]): void => datNho(`goi-y:${ten}`, [...new Set(ids)]);
+export const goiY = (ten: string): readonly number[] => (coKhoa(`goi-y:${ten}`) ? nho<number[]>(`goi-y:${ten}`, () => []) : []);
 
 /** Xoá sạch bộ nhớ hiện có (không đóng kho — bộ đếm câu vẫn tiếp tục cộng dồn cho request) — cả kho ngoài của `trongBoNho` (TD-GHI). */
 export function xoaNho(): void {

@@ -298,8 +298,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
               setBan({ ...data, ketQua: r.ketQua }); invalidate('/my-work');
             }} />}
           {/* chủ SP 03/12: tệp / link đã đính = chip ngay dưới Kết quả (✕ gỡ + Hoàn tác); đính bằng 📎 trên thanh định dạng — không khối "Tệp" riêng. */}
-          {/* RC12 (N152 · N244): người chỉ thấy bước trong Tuyến (`chiKhung`) không mở tệp — không gọi danh sách (khỏi dòng lỗi 403). */}
-          {!data.chiKhung && <BangChung kieu="chip" ownerType="task" ownerId={data.id} canEdit={!!data.viewer.canTep} tieuDe="" onChanged={xong} moTep={tepRef} />}
+          <BangChung kieu="chip" ownerType="task" ownerId={data.id} canEdit={!!data.viewer.canTep} tieuDe="" onChanged={xong} moTep={tepRef} />
 
           {/* N168 (chủ SP 08/12): ⋯ › Dừng việc… mở hộp nổi giữa màn (thay khối cuối thân panel — ô lý do xa nút). */}
           {(data.viewer.canDung ?? data.viewer.canUpdate) && updating && <UpdateDialog task={data} onClose={() => setUpdating(false)} onDone={() => { reload(); xong(); invalidate('/my-work'); }} />}
