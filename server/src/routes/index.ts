@@ -2630,6 +2630,17 @@ api.post('/ban-giao-gv/:id/xac-nhan', requireAuth, wrap((req) => {
   banGiaoGvSvc.xacNhanBanGiaoGv(principalOf(req), pInt(req, 'id'));
   return { ok: true };
 }));
+/* PR-38c (N251 mục 7): Mở lại bàn giao đã xác nhận · Hoàn tác Mở lại (người vừa mở, trong thời gian hoàn tác). */
+api.post('/ban-giao-gv/:id/mo-lai', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  banGiaoGvSvc.moLaiBanGiaoGv(principalOf(req), pInt(req, 'id'));
+  return { ok: true };
+}));
+api.post('/ban-giao-gv/:id/mo-lai/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  banGiaoGvSvc.hoanTacMoLaiBanGiaoGv(principalOf(req), pInt(req, 'id'));
+  return { ok: true };
+}));
 
 /**
  * Đổi tuần bắt đầu và mốc kiểm tra của lớp. Quyền: Admin CN và Quản lý CN (mục 7.6).

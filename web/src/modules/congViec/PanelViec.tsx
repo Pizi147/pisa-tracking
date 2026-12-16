@@ -1,7 +1,8 @@
 import { lazyHop } from '../../ui/lazyHop.tsx';
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
+import { useSession } from '../../lib/session.tsx';
 import { LuoiTrongPanel } from '../../ui/LuoiTrongPanel.tsx';
 import { ApiError, api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
@@ -51,7 +52,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 import { DsEmBanGiao } from '../classes/banGiaoChung.tsx';
 import { ghiViecMo } from '../../lib/hdNgCanh.ts';
 import { useGiaoViec } from './KhoiGiaoViec.tsx';
-import { BlNhatKy, BocThan, HangHoanThanh, type KhungCuaViec } from './KhungViecChung.tsx';
+import { BlNhatKy, BocThan, HangHoanThanh, type ChiXem, type KhungCuaViec } from './KhungViecChung.tsx';
 import { KhoiDauCham, PanelNhapDiemTuan, chanViecTiep, hetViec, useXongViecCham } from './PanelNhapDiemTuan.tsx';
 import { KhoiTheoDoiCase, caseCuaViec } from './KhoiTheoDoiCase.tsx';
 import { khoaChamTheoDoi, useTheoDoiViec } from './theoDoiViec.tsx';
@@ -119,6 +120,9 @@ export function PanelViec(p: PropsViec) {
   const lopViec = useRef<HTMLDivElement>(null);
   const lopCase = useRef<HTMLDivElement>(null);
   const { xong, nguoiXong, phuTrachNay, neoLo } = p.it;
+  const toi = useSession().session?.user?.fullName ?? null;
+  const tdCase = useTheoDoiViec('case', p.it.group === 'no_owner' && p.it.caseId ? String(p.it.caseId) : null);
+  const chiXem = xemCua(p.it, toi, tdCase);
   /* N251 ②: dòng Bàn giao xong có khung của đợt (`khungViec`) → Tuyến ở khung chung (`MucViecCon`), không vẽ Tuyến lô lần hai. */
   const loRieng = neoLo && !p.it.khungViec ? neoLo : null;
   const dauXong = useMemo(() => (xong ? <><HangHoanThanh xong={xong} nguoi={nguoiXong} nay={phuTrachNay} />{loRieng ? <TuyenLoXong neo={loRieng} /> : null}</> : null), [xong, nguoiXong, phuTrachNay, loRieng]);
@@ -133,7 +137,7 @@ export function PanelViec(p: PropsViec) {
       <HienLaiPanel.Provider value={dangXemCase ? xem.lui : null}>
         <XemCaseViec.Provider value={caseViec !== null ? () => xem.vao('case') : null}><MoCaseTaiCho.Provider value={(id) => xem.vao(`case-${id}`)}>
           <div ref={lopViec} hidden={dangXemCase}>
-            <BocThan k={khungCua(p.it)} onXoa={p.onDong} dau={dauXong}><KhoiTheoDoiCase caseId={caseCuaViec(p.it)}><PanelMotViec {...p} /></KhoiTheoDoiCase></BocThan>
+            <BocThan k={khungCua(p.it)} xem={chiXem} onXoa={p.onDong} dau={dauXong}><KhoiTheoDoiCase caseId={caseCuaViec(p.it)}><PanelMotViec {...p} /></KhoiTheoDoiCase></BocThan>
           </div>
         </MoCaseTaiCho.Provider></XemCaseViec.Provider>
       </HienLaiPanel.Provider>
@@ -173,6 +177,28 @@ function TuyenLoXong({ neo }: { neo: number }) {
     return () => baoCha(null);
   }, [baoCha, k?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   return error ? null : <div className="pt-3"><KhoiTuyen tuyen={data} /></div>;
+}
+/**
+ * PR-38c (N251, chủ SP 16/12 chỉ xem, không migrate): việc không có bản ghi giao việc — khối Phụ trách · Hạn từ dòng Công việc + Bình luận theo khoá sẵn có.
+ * Không Bình luận khi việc không có id số (Theo dõi BC đợt — [XM] cột khoá chữ) hoặc mỗi HV đã có luồng riêng (Xử lý vi phạm nhiều HV).
+ */
+/** Dòng lớp của `PanelPhoiHop` (không phải việc lẻ / việc chính SOS / việc Meeting một HV) — cùng điều kiện rẽ nhánh ở `PanelMotViec`. */
+const laDongLopPh = (it: WorkItem) => (it.group === 'phoi_hop_sos' && !it.key.startsWith('sos_cha:') && !it.key.startsWith('phoi_hop_viec:') && !it.key.startsWith('phoi-hop-giao-xong:'))
+  || (it.group === 'phoi_hop_tvv' && !(it.viecId && !it.con?.length));
+function xemCua(it: WorkItem, toi: string | null, tdCase: { o: ReactNode; nhatKy: ReactNode }): ChiXem | null {
+  const lo = it.group === 'yt_xu_ly' && laLo(it);
+  const thi = it.group === 'missing_data' && it.kind === 'thi' && it.key.startsWith('moc:');
+  /* Dòng lớp Phối hợp SOS / Meeting CX (GVCN, nhiều HV): chưa giao — Phụ trách · Hạn chỉ xem; việc lẻ đã có khối giao (`useGiaoViec`). Khoá lớp × khoá chữ → không Bình luận ([XM] như khoá ghép). */
+  const lopPh = laDongLopPh(it);
+  if (!['ky_vong_dau_ra', 'bc_ph_dot', 'khai_bac', 'no_owner'].includes(it.group) && !lo && !thi && !lopPh) return null;
+  const pt = it.mine ? toi ?? '' : it.owner ?? (it.ownerId == null ? t('Chưa có người') : '');
+  const bl = it.group === 'ky_vong_dau_ra' && it.classId ? { loai: 'ky_vong', id: it.classId }
+    : it.group === 'khai_bac' && it.classId ? { loai: 'khai_bac', id: it.classId }
+    : thi ? { loai: 'ngay_thi', id: soCuaKhoa(it.key)! }
+    : it.group === 'no_owner' && it.caseId ? { loai: 'case', id: it.caseId } : null;
+  const caseCo = it.group === 'no_owner' && !!it.caseId;
+  return { pt, han: it.due, loaiHan: lopPh ? 'phoi-hop' : LOAI_HAN_CUA_VIEC[it.group] ?? (it.group === 'khai_bac' ? 'xu-ly-vi-pham' : 'viec-van-hanh'), bl,
+    theoDoi: caseCo ? tdCase.o : null, nhatKy: caseCo ? tdCase.nhatKy : null };
 }
 const khungCua = (it: WorkItem): KhungCuaViec | null => {
   const k = it.khungViec ?? khungBuoc(it);
@@ -263,7 +289,7 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
     case 'yt_xu_ly':
       if (laLo(it)) {
         return <LoYThucPanel key={it.key} classId={it.classId!} lop={lop} viec="xu-ly"
-          studentIds={it.con!.map((c) => c.studentId!).filter((x) => x !== null)} han={it.due} onClose={onDong} onDone={doi} />;
+          studentIds={it.con!.map((c) => c.studentId!).filter((x) => x !== null)} onClose={onDong} onDone={doi} />;   // PR-38c: hạn ở khối chỉ xem (`xemCua`)
       }
       /* N238 (chủ SP 17/12): việc đã xong — CÙNG khung "Xử lý · {HV}", gắn cố định lần xử lý của đợt đó (tuyến `vi_pham:{lần}`), không đọc đợt đang mở. */
       if (it.key.startsWith('yt-xong:')) return <XuLyDaXong key={it.key} studentId={it.studentId!} lan={it.lanXuLy ?? null} vpIds={it.vpIds ?? []} lop={lop} dau={dauTuViec(it)} onClose={onDong} onDone={doi} />;
@@ -279,7 +305,7 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
       return <DaThucHienPanel key={it.key} measureId={soCuaKhoa(it.key)} dau={dauTuViec(it)} onClose={onDong} onDone={doi} onTiep={onTiep} />;
     case 'khai_bac':
       /* GD-4d: gọi thẳng panel lô (LoYThucPanel chỉ chuyển tiếp 'cap-bac') để truyền việc kế. */
-      if (it.studentId === null) return <KhaiBacLoPanel key={it.key} classId={it.classId!} lop={lop} han={it.due} studentIds={it.emIds ?? null} onClose={onDong} onDone={doi} onTiep={onTiep} tenViec={t('Xác nhận cấp bậc vi phạm HV cũ')} />;
+      if (it.studentId === null) return <KhaiBacLoPanel key={it.key} classId={it.classId!} lop={lop} studentIds={it.emIds ?? null} onClose={onDong} onDone={doi} onTiep={onTiep} tenViec={t('Xác nhận cấp bậc vi phạm HV cũ')} />;
       return <KhaiBacPanel key={it.key} studentId={it.studentId} lop={lop} dau={dauTuViec(it)} onClose={onDong} onDone={doi} onTiep={onTiep} />;
     case 'mgmt':
       return <NganViecVanHanh key={it.key} taskId={soCuaKhoa(it.key)} onClose={onDong} onDone={doi} />;
@@ -651,7 +677,7 @@ function PanelPhoiHop({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: (
   /* YT-3 (N91): panel MỘT việc con (`phoi_hop_viec:`) — dòng phụ là HV · lớp (không "1 HV cần làm"); hạn đã ở khối Hạn của khung chung. */
   const dau = mot ? { ...dauViec({ em: it.studentId ? { id: it.studentId, ten: it.studentName } : undefined, lop: it.classCode }),
     ghim: mucMot.length ? <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={mucMot} /> : undefined } : dauViec({
-    han: it.due ? <ChipHan chuThuong loai="phoi-hop" han={it.due} /> : null,
+    /* PR-38c: hạn ở khối Phụ trách · Hạn chỉ xem (`xemCua`) — không lặp chip ở dòng phụ. */
     ngCanh: <><Link className="ten-ho-so" to={`/hoc-vien/lop/${it.classId}?tab=y-thuc&sub=phoi-hop`}>{it.classCode}</Link>{` · ${tvv ? t('{n} HV cần báo', { n }) : t('{n} HV cần làm', { n })}`}</>,
   });
   return (

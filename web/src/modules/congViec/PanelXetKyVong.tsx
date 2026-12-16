@@ -5,12 +5,10 @@ import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
-import { useSession } from '../../lib/session.tsx';
 import { fmtBand } from '../../lib/format.ts';
 import { REGULAR_SKILLS, mocThuong, tutorHvMacDinh, skillShort as tenNgan, type RegularSkill } from '@shared/domain/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { t } from '@shared/i18n/index.ts';
-import { NutKhanDong } from '../../ui/NutKhanDong.tsx';
 
 type Em = {
   id: number; ten: string; lopFtId: number | null; lopFt: string | null; daChuyen: boolean; moTay: boolean;
@@ -35,7 +33,6 @@ export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; 
   const { data, error, reload } = useApi<Panel>(nguon ? `/classes/${nguon}/ky-vong` : null, [nguon]);
   const toast = useToast();
   const lf = useLoiForm();
-  const toi = useSession().session?.user?.fullName ?? null;
   const [chon, setChon] = useState<Record<number, Chon>>({});
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
@@ -87,10 +84,6 @@ export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; 
     <KhungPanel hd="lo-trinh" tieuDe={`${t('Xét kỳ vọng sau lên FT')} · ${data?.lop.code ?? it.classCode ?? ''}`} onDong={onDong} chan={chan}
       dau={{ dong2: [t('{n} HV', { n: ds.length }), data?.lopFt.length ? t('lên {lop}', { lop: data.lopFt.join(', ') }) : null].filter(Boolean) as string[] }}
       quyChe={{ chu: t('Đạt: MT0 ≥ 4.0 (FOU, BE) / ≥ 4.5 (ELE). Không đạt do Trung tâm → Case + Tutor {n} buổi / kỹ năng trượt; do HV → ghi PA, Tutor 0–{n} buổi (0 = không Case).', { n: tutor }) }}>
-      <div className="kgv mt-4">
-        <div className="kgv-o"><span className="kgv-nhan">{t('Phụ trách')}</span><span className="kgv-gt font-semibold">{it.owner ?? toi ?? '—'}</span></div>
-        <div className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt"><span className="text-faint">{it.due ?? '—'}</span><NutKhanDong /></span></div>
-      </div>
       {error ? <div className="pt-4"><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></div>
         : !data ? <div className="pt-4"><Skeleton rows={6} /></div> : (
           <div className="kv-bang mt-4" role="table" aria-label={t('Xét kỳ vọng')}>

@@ -23,6 +23,8 @@ import { ViecVuaLuu, type DaLuuPanel } from '../../ui/KhuonViec.tsx';
 import { MenuPaDau } from '../yThuc/CaseSosControls.tsx';
 import { chuTtCase } from '../congViec/KhoiCasePa.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
+import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
+import type { Tuyen } from '../yThuc/kieu.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { dich as dichChu, t } from '@shared/i18n/index.ts';
 
@@ -99,6 +101,9 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   const khanNgoai = useContext(KhanDongCtx);
   const tdRieng = useTheoDoiViec('case', tdNgoai || trongCot ? null : String(caseId));
   const khanRieng = useKhanViec(khanNgoai || trongCot ? null : data?.khanViec ?? null);
+  /* PR-38c (N251 mục 10): Case từ Test (SOS) → Tuyến Phối hợp của lượt, một GET khi mở; mở từ việc chính SOS / trong cột hồ sơ đã có Tuyến → không lặp. Không tuyến / không quyền (404) → không vẽ. */
+  const luotTuyen = !trongCot && !tuSos && data?.originKind === 'mock' && data.attemptId ? data.attemptId : null;
+  const tuyenCase = useApi<Tuyen>(luotTuyen ? `/tuyen/phoi_hop/${luotTuyen}` : null, [luotTuyen]);
   const dauCv = useContext(DauViecCongViec);
   const chuoi = useContext(XemCha);
   const cv = useContext(ViecVuaLuu);
@@ -275,6 +280,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
             onDaXoaCase={(x) => { if (onDaXoa) onDaXoa(x); else setDaXoa(x); onChanged?.(); }} />
           </MenuPaDau.Provider>
         )}
+        {!daXoa && tuyenCase.data && <div className="pt-4"><KhoiTuyen tuyen={tuyenCase.data} anCha anCase /></div>}
         {HIEN_PH && laTvvCx && ph && (chuPhuHuynh(ph) || ph.parentPhone) && !daXoa && (
           <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[10px] border px-3 py-2.5 text-sm text-slate-200" style={{ borderColor: 'var(--line)' }}>
             <span className="w-full text-[13px] text-slate-500">{t('Phụ huynh')}</span>

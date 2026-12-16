@@ -6,11 +6,14 @@
  */
 import { db } from '../db.ts';
 import type { Principal } from '../permissions.ts';
-import { notFound } from '../util.ts';
+import { forbidden, notFound } from '../util.ts';
+import { quyenBanGiao } from '../classes/banGiao.ts';
 import { giaoCuaDong } from '../../../shared/domain/tongQuan.ts';
 import { daXongCua } from '../phanTich/viecDaXong.ts';
 import { docViecMo, type LoaiGiao } from './giaoViec.ts';
 import { khoaCuaViec, kiemViecQuaTuyen, kiemXemTuyen } from '../yThuc/tuyen.ts';
+import { myWork, type WorkItem } from './mywork.ts';
+import { congBinhLuan } from './binhLuan.ts';
 
 /** Nhóm dòng theo loại việc — cùng khoá / nhóm dòng `viecCuaBuoc` (web) và `/my-work`. */
 const NHOM: Partial<Record<LoaiGiao, string>> = {
@@ -40,6 +43,33 @@ export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
   if (sos) {
     kiemXemTuyen(p, { loai: 'phoi_hop', khoa: sos[1] });
     return dongToiThieu(khoa, 'phoi_hop_sos', { attemptId: Number(sos[1]), tieuDe: 'SOS' });
+  }
+  /* PR-38c ([XM] PR-38b): Bàn giao môn `ban_giao_mon:{lớp}:{môn,…}` — cùng cổng `moBanGiaoMon` (đọc được bàn giao lớp nguồn); khung theo môn đầu
+     (như web `khungCua`), chưa có dòng khung → id null, panel tạo khi mở. Một câu đọc khung + một câu lớp. */
+  const bgm = /^ban_giao_mon:(\d+):([a-z0-9_]+(?:,[a-z0-9_]+)*)$/.exec(khoa);
+  if (bgm) {
+    const lop = Number(bgm[1]);
+    if (!quyenBanGiao(p, { lop_nguon_id: lop }).doNguon) throw forbidden('Bàn giao của lớp này ngoài phạm vi của bạn.');
+    const l = lopCua(null, lop);
+    if (!l) throw notFound('Không tìm thấy việc.');
+    const kh = db().prepare('SELECT id FROM viec_ban_giao_mon WHERE lop_id = ? AND mon = ?').get(lop, bgm[2].split(',')[0]) as { id: number } | undefined;
+    return dongToiThieu(khoa, 'ban_giao', { classId: l.id, classCode: l.code, studentName: `Lớp ${l.code}`, tieuDe: `Bàn giao môn · ${l.code}`,
+      khungViec: { loai: 'ban_giao_mon', id: kh?.id ?? null } });
+  }
+  /* PR-38c (người dùng bấm thử): việc chỉ xem tự sinh theo vai, không bảng giao — Xét kỳ vọng · Khai bậc · Nhập dự kiến thi / Xếp lịch MT (`moc:`).
+     Cổng = cổng Bình luận của việc (403 đúng lời như panel); rồi dựng lại dòng như `/my-work?nguoi=tat-ca`, chỉ nhóm + lớp của việc (cùng cách `sinhLai`
+     của ghi đè). GV chỉ thấy việc của mình (myWork tự lọc). Việc đã hết (đủ HV, đã có mốc) → 404 như cũ. */
+  const cx = /^(kyvong|khai_bac|moc):(\d+)$/.exec(khoa);
+  if (cx) {
+    const id = Number(cx[2]);
+    congBinhLuan(p, cx[1] === 'kyvong' ? 'ky_vong' : cx[1] === 'khai_bac' ? 'khai_bac' : 'ngay_thi', id);
+    const lop = cx[1] !== 'moc' ? id : lopCua((db().prepare(`SELECT COALESCE(sc.student_id, a.student_id) AS sid FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
+        LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE iv.id = ?`).get(id) as { sid: number | null } | undefined)?.sid ?? null, null)?.id;
+    const nhom = cx[1] === 'kyvong' ? 'ky_vong_dau_ra' : cx[1] === 'khai_bac' ? 'khai_bac' : 'missing_data';
+    const r = myWork(p, { nguoi: 'tat-ca', chiNhom: new Set([nhom]), boGiao: true, ...(lop ? { chiLop: lop } : {}) }) as { items?: WorkItem[] };
+    const d = (r.items ?? []).find((it) => it.key === khoa);
+    if (!d) throw notFound('Không tìm thấy việc.');
+    return d as unknown as Dong;
   }
   const k = KHOA_KHUNG.exec(khoa);
   const g = k ? [k[1], Number(k[2])] as const : giaoCuaDong({ key: khoa });

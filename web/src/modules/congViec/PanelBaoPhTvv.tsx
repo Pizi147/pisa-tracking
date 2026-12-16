@@ -414,6 +414,8 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
           {phan.map((g) => <PhanMeeting key={g.id} g={g} dat={(x) => meet.dat(phan.map((y) => (y.id === x.id ? x : y)))} reload={meet.reload} />)}
           <h3 className="m-0 -mb-1 flex items-center gap-2 text-[14px] font-bold">{t('Trao đổi với PH')}</h3>
           {khoi}
+          {/* PR-38c (N251 mục 10): Meeting cũng có Tuyến của lượt (cùng `v.tuyen` của GET panel, 0 request thêm). */}
+          <TuyenViec g={gv.g} tuyen={v.tuyen} anCha />
         </> : <>{khoi}
           {/* TUYEN-1 (mockup v27 T3): khối Tuyến ngay dưới khối việc — thay dòng tóm lần xử lý (`TomLanXuLy`). Meeting: TUYEN-2. */}
           {/* TUYEN-1 (mockup v27 T3): danh sách vi phạm (bấm xem · Trả lại từng vi phạm) nằm trong bước "GV ghi n vi phạm" của Tuyến — bấm bước là mở. */}
