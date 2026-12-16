@@ -1,3 +1,4 @@
+import { shortDate } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { Router, type Request } from 'express';
 import multer from 'multer';
 import { db, isInitialised, tx } from '../db.ts';
@@ -1958,7 +1959,7 @@ api.get('/y-thuc/bao-ph-lo', requireAuth, wrap((req) => {
   /* (a) PTA 08/12: gộp Kết quả Final + Chuyển lớp → mô tả Chuyển lớp thắng (c1). */
   const nd = phoiHopSvc.moTaBaoPhLo(p, coPh.filter((r) => r.lenh == null).map((r) => r.ph!));
   const fin = phoiHopSvc.ketQuaLuotThuongLo(Object.values(cl).map((l) => l.finalId).filter((x): x is number => x != null));
-  const ngayDu = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+  const ngayDu = (d: string) => shortDate(d);
   /* N223 (mockup ⑥c): em có ≥ 2 nội dung → thẻ nội dung; em một nội dung không nguồn TVV / Chuyển lớp (vi phạm, tình hình…) → mô tả của nó. MỘT câu cho cả lô (+ một câu Tạm dừng);
      Số câu không theo số em (`noiDungCacEm` đọc vi phạm theo lô). */
   const moEm = duoc.filter((r) => r.trang_thai === 'mo').map((r) => r.student_id as number);

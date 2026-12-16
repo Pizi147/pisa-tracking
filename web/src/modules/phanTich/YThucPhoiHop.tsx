@@ -1,3 +1,4 @@
+import { ngayTep } from '@shared/domain/index.ts';
 import { Fragment, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
@@ -55,7 +56,7 @@ export function YThucPhoiHop(props: PhamViPhanTich & { tenLop: string | null }) 
   async function xuatExcel() {
     if (!data || !demoDate) return;
     const XLSX = await import('xlsx');
-    const moTa = [tenChiNhanh ?? t('Tất cả chi nhánh'), nhanKy, tenLop, t('dữ liệu đến {ngay}', { ngay: ngay(demoDate) })].filter(Boolean).join(' · ');
+    const moTa = [tenChiNhanh ?? t('Tất cả chi nhánh'), nhanKy, tenLop, t('dữ liệu đến {ngay}', { ngay: ngayTep(demoDate) })].filter(Boolean).join(' · ');
     const hv: (string | number)[][] = [
       [t('Học viên cần chú ý · {moTa}', { moTa })], [],
       COT_XUAT_HV_CAN_CHU_Y.map((c) => dich(c)),

@@ -1,7 +1,7 @@
 /**
  * HÀM CHUNG HIỂN THỊ NGÀY VÀ TUẦN — luật G-6 (spec 2026-09-22-ux-toan-web-truoc-deploy-design §1).
  *
- *   ngày          LUÔN dd/mm/yyyy (NHẸ HƠN, chủ SP 22/11). Không bao giờ ISO.
+ *   ngày          LUÔN dd/mm/yy (N268 ⑤, chủ SP 17/12). Không bao giờ ISO.
  *   mức hạn       `mucHan` — 'xa' chữ thường · 'sap' vàng (hôm nay → còn ≤ 2 ngày) · 'qua' đỏ (quá hạn).
  *   tuần lịch     W{n} {THÁNG} — "W3 SEP". Tuần thuộc tháng chứa ngày thứ Năm (week.ts). Chỉ thêm năm khi năm của tuần
  *                 khác năm hiện tại, để lịch vắt sang năm sau không bị đọc nhầm.
@@ -14,10 +14,10 @@ import { HAN_GAN_NGAY, daysBetween, ngayTheoGioVN, shortDate } from './display.t
 import { MONTH_CODE, mondayOfDate, owningMonthOf, weekNumberInMonthOf } from './week.ts';
 import { t } from '../i18n/index.ts';
 
-/** "21/11/2026". `_homNay` giữ cho chỗ gọi cũ — năm luôn hiện. */
+/** "21/11/26". `_homNay` giữ cho chỗ gọi cũ — năm luôn hiện. */
 export function ngay(d: string | null | undefined, _homNay?: string | null): string { return shortDate(d); }
 
-/** Giờ họp đã lưu (`YYYY-MM-DD[ HH:MM]`, ĐÃ là giờ Việt Nam — không đổi múi giờ) → "18/09/2026" / "18/09/2026 14:30". Không nhập giờ thì không bịa "07:00". */
+/** Giờ họp đã lưu (`YYYY-MM-DD[ HH:MM]`, ĐÃ là giờ Việt Nam — không đổi múi giờ) → "18/09/26" / "18/09/26 14:30". Không nhập giờ thì không bịa "07:00". */
 export const ngayGioHop = (s: string): string => `${ngay(s.slice(0, 10))}${s.length > 10 ? ` ${s.slice(11, 16)}` : ''}`;
 
 export type MucHan = 'xa' | 'sap' | 'qua';

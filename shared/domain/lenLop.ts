@@ -2,6 +2,7 @@
  * LÊN LỚP, CHUYỂN LỚP — luật thuần dùng chung cho Lộ trình tiếp theo, Chuyển lớp một em, Chuyển tiếp cả lớp
  * (đặc tả 2026-09-22-ux-toan-web-truoc-deploy-design §3.9, kế hoạch 2026-09-23-pr-lt-len-lop-chuyen-lop.md).
  */
+import { ngayNgan } from './display.ts';   // N268 ⑤
 import { NORMAL_LADDER } from './fasttrack.ts';
 import type { ProgrammeCode } from './normal.ts';
 import { kyHieuLop } from './tenLop.ts';
@@ -52,7 +53,7 @@ function nhan(h: Huong, ctx: NguCanhNhan, ngan: boolean): string {
     case 'hoc_lai': return `Học lại ${ma}`;
     case 'bao_luu': return 'Tạm dừng học (bảo lưu)';
     case 'dung_hoc': return 'Dừng học hẳn';
-    case 'chua_quyet': return ngan && ctx.ngayXemLai ? `Chưa quyết · xem lại ${ctx.ngayXemLai.slice(8, 10)}/${ctx.ngayXemLai.slice(5, 7)}/${ctx.ngayXemLai.slice(0, 4)}` : 'Chưa quyết';
+    case 'chua_quyet': return ngan && ctx.ngayXemLai ? `Chưa quyết · xem lại ${ngayNgan(ctx.ngayXemLai)}` : 'Chưa quyết';
   }
 }
 

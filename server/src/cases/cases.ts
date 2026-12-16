@@ -1,3 +1,4 @@
+import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { DS_JSON, db, docNhoTheoId, laTrungKhoa, theoKhoaGui, theoLo, tx } from '../db.ts';
 import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
 import { anhEmNhom, boTroCuaCase, chepKetQuaNhom, quyenBoTro, type BoTroDto } from './boTro.ts';
@@ -5462,7 +5463,7 @@ export function suaPa(p: Principal, interventionId: number, input: {
   if (input.startedDate && input.startedDate !== startedDate) {
     if (!isIsoDate(input.startedDate)) throw badRequest('Ngày bắt đầu không hợp lệ.');
     const dau = kqDau(interventionId);
-    if (dau && input.startedDate > dau) throw loi(400, 'Ngày bắt đầu phải trước lần ghi Kết quả đầu ({x}).', { x: dau.split('-').reverse().join('/') });
+    if (dau && input.startedDate > dau) throw loi(400, 'Ngày bắt đầu phải trước lần ghi Kết quả đầu ({x}).', { x: ngayNgan(dau) });
     startedDate = input.startedDate;
   }
   const mat = (r: any) => ({
@@ -5484,7 +5485,7 @@ export function suaPa(p: Principal, interventionId: number, input: {
     const moi = { ...mat(s), ...Object.fromEntries(chep.map((k) => [k, sau[k]])) } as Mat;
     if (doi.includes('soBuoi')) soBuoiMoi(s, moi.soBuoi, daDayCua(s.id));
     const dauS = doi.includes('startedDate') && moi.startedDate !== mat(s).startedDate ? kqDau(s.id) : null;
-    if (dauS && moi.startedDate! > dauS) throw loi(400, 'Ngày bắt đầu phải trước lần ghi Kết quả đầu ({x}).', { x: dauS.split('-').reverse().join('/') });
+    if (dauS && moi.startedDate! > dauS) throw loi(400, 'Ngày bắt đầu phải trước lần ghi Kết quả đầu ({x}).', { x: ngayNgan(dauS) });
     dong.push({ row: s, sau: moi });
   }
   return tx(() => {

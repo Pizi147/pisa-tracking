@@ -265,7 +265,7 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
     const xem = bt.xemTruocLoTrinhMoi(QL, a.cy, {});
     assert(xem.routeGoiY === 'LT2' && xem.loi === null, JSON.stringify(xem));
     assert(xem.dong.some((x: string) => /^Tạo MT1–MT3: W\d [A-Z]{3} · W\d [A-Z]{3} · W\d [A-Z]{3}$/.test(x)), `tóm tắt MT: ${xem.dong.join(' | ')}`);
-    assert(xem.dong.some((x: string) => /^Đầu vào = KQ thi \d\d\/\d\d\/\d{4}: L 7\.0 · R 7\.0 · W 6\.5 · S 6\.5$/.test(x)), `tóm tắt đầu vào: ${xem.dong.join(' | ')}`);
+    assert(xem.dong.some((x: string) => /^Đầu vào = KQ thi \d\d\/\d\d\/\d{2}: L 7\.0 · R 7\.0 · W 6\.5 · S 6\.5$/.test(x)), `tóm tắt đầu vào: ${xem.dong.join(' | ')}`);
     assert(xem.dong.some((x: string) => /^Kết thúc LT1 · đóng 1 Case \(S\) — Kết thúc lộ trình$/.test(x)) && xem.dong.some((x: string) => x === 'Dừng 1 PA — Dừng · kết thúc lộ trình'), `tóm tắt Case: ${xem.dong.join(' | ')}`);
     bt.chonBuocTiep(QL, a.cy, { chon: 'lo_trinh_moi' });
     const m = cyMoi(a.sid);
@@ -426,7 +426,7 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
 
   check('N153-5 · luật thuần: thi thật > MT; khác thang (FT → KET) không mang điểm; lớp thường → FT không giữ đầu vào cũ (MT0 lo)', () => {
     const tt = { programme_code: 'FT', route: 'LT1', thi_that_l: 5, thi_that_r: 4.5, thi_that_w: 6, thi_that_s: 4, thi_that_ngay: '2026-11-28' };
-    assert(llt.dauVaoThiThat(tt)?.score === 5 && llt.dauVaoThiThat(tt).note === 'KQ thi thật 28/11/2026', JSON.stringify(llt.dauVaoThiThat(tt)));
+    assert(llt.dauVaoThiThat(tt)?.score === 5 && llt.dauVaoThiThat(tt).note === 'KQ thi thật 28/11/26', JSON.stringify(llt.dauVaoThiThat(tt)));
     assert(llt.dauVaoThiThat({ ...tt, thi_that_khong_thi: 1 }) === null && llt.dauVaoThiThat({ ...tt, thi_that_s: null }) === null, 'Không thi / thiếu kỹ năng → null');
     assert(llt.dauVaoLoTrinhMoi(tt, { ft: false, ma: 'KET' }, true) === null, 'FT → KET: khác thang');
     assert(llt.dauVaoLoTrinhMoi(tt, { ft: false, ma: 'BE' }) === null && llt.dauVaoLoTrinhMoi(tt, { ft: false, ma: 'BE' }, true)?.score === 5, 'đích lớp thường: chỉ đường sau thi');
@@ -753,7 +753,7 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
     const L = lop(); const a = emHocTiep(L);
     bt.chonBuocTiep(QL, a.cy, { chon: 'hoc_tiep' });
     const xem = bt.xemTruocLoTrinhMoi(QL, a.cy, {});
-    assert(xem.dong.some((x: string) => /^Đầu vào = KQ thi \d\d\/\d\d\/\d{4}: L 7\.0/.test(x)), `xem trước dùng KQ lần đó: ${xem.dong.join(' | ')}`);
+    assert(xem.dong.some((x: string) => /^Đầu vào = KQ thi \d\d\/\d\d\/\d{2}: L 7\.0/.test(x)), `xem trước dùng KQ lần đó: ${xem.dong.join(' | ')}`);
     bt.chonBuocTiep(QL, a.cy, { chon: 'lo_trinh_moi' });
     const m = cyMoi(a.sid);
     assert(m.id !== a.cy && m.baseline_listening === 7 && get('SELECT system_close_reason FROM sos_cases WHERE id = ?', a.caseId).system_close_reason === 'ket_thuc_lo_trinh', `Lộ trình mới: ${JSON.stringify(m)}`);

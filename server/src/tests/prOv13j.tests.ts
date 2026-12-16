@@ -91,7 +91,7 @@ export async function runPrOv13jTests(t: YThucTestKit) {
       assert((await goi(idCx, `/students/${a}`, 'PATCH', { dob: '2010-05-06', dauVao: { overall: 5.5 } })).status === 200, 'patch CX');
       const d = await moiNhat(a);
       assert(await soKhoi(a) === truoc + 1, 'một khối');
-      assert(truong(d, 'Ngày sinh')?.cu === '01/01/2010' && truong(d, 'Ngày sinh')?.moi === '06/05/2010' && truong(d, 'Điểm đầu vào')?.moi === '5.5', JSON.stringify(d.truong));
+      assert(truong(d, 'Ngày sinh')?.cu === '01/01/10' && truong(d, 'Ngày sinh')?.moi === '06/05/10' && truong(d, 'Điểm đầu vào')?.moi === '5.5', JSON.stringify(d.truong));
     });
 
     await checkAsync('OV13j-5 · QL đổi Target (lý do) → "Target: 7.0 → 7.5" một dòng (không lặp do cycle.update + target.revise)', async () => {

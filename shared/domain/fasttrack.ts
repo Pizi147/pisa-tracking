@@ -1,5 +1,6 @@
 /** FAST TRACK — lịch Mock Test, kỳ vọng theo lượt và mức SOS. */
 
+import { ngayNgan } from './display.ts';   // N268 ⑤
 import type { ProgrammeCode } from './normal.ts';
 import { t } from '../i18n/index.ts';
 import { kyVongFtTai } from './bandNguong.ts';
@@ -338,8 +339,7 @@ export const NO_SHOW_OVERRIDDEN_NOTE = t('Head đã đổi kết luận tuần n
 /** Câu trạng thái của một ô có dấu '-'. `weekCode` là nhãn tuần đã định dạng — nơi gọi dùng `tuanLich` (`W3 SEP`, G-6). */
 export function noShowText(v: NoShowView, weekCode: string | null, today: string): string | null {
   const day = (iso: string) => {
-    const s = iso.slice(0, 10);
-    return `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}`;   // NHẸ HƠN: ngày luôn có năm (`today` giữ cho chữ ký)
+    return ngayNgan(iso.slice(0, 10));   // N268 ⑤: dd/mm/yy (`today` giữ cho chữ ký)
   };
   switch (v.state) {
     case 'khong-co-bai': return t('Không có bài · Có thể sửa đến hết Chủ nhật {day}', { day: day(v.editableUntil!) });

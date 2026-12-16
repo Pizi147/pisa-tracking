@@ -1,3 +1,4 @@
+import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { O_CHO_TU_SQL, capNhatConOCho } from '../fasttrack/conOCho.ts';
 import { datLaiHanKhiChuyenLop, giuVaTha } from '../cases/hanChuyenLop.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
@@ -273,7 +274,7 @@ export type CotDauVao = { score: number | null; l: number | null; r: number | nu
 export function dauVaoThiThat(cu: any): CotDauVao | null {
   const tt = cu ? [cu.thi_that_l, cu.thi_that_r, cu.thi_that_w, cu.thi_that_s] as (number | null)[] : [];
   if (!cu || cu.thi_that_khong_thi || !tt.every((x) => x !== null && x !== undefined)) return null;
-  const ngay = cu.thi_that_ngay ? String(cu.thi_that_ngay).slice(0, 10).split('-').reverse().join('/') : null;
+  const ngay = cu.thi_that_ngay ? ngayNgan(String(cu.thi_that_ngay).slice(0, 10)) : null;
   return { score: roundToHalf((tt as number[]).reduce((a, b) => a + b, 0) / 4), l: tt[0], r: tt[1], w: tt[2], s: tt[3], w1: null, w2: null, grammar: null,
     attemptId: null, source: 'previous_cycle', note: ngay ? `KQ thi thật ${ngay}` : 'KQ thi thật' };
 }
