@@ -74,7 +74,7 @@ export async function runPrRa20bTests(t: any) {
     const dg = d.dotDaXong({ viPham: [vp(1, 'tra_lai')], dongThoiGian: [] });
     assert(dg && dg.dong === true, 'không lần, không Không xử lý → việc đã đóng');
     const xn = fs.readFileSync('web/src/modules/yThuc/XacNhanXuLyPanel.tsx', 'utf8');
-    assert(xn.indexOf('dotDaXong(d)') > 0 && xn.indexOf('dotDaXong(d)') < xn.indexOf("t('Chờ GVCN quyết')"), 'panel Xử lý xét đợt đã xong TRƯỚC khi vẽ khối "Chờ GVCN quyết / Chờ xử lý"');
+    assert(xn.indexOf('dotDaXong(d)') > 0 && xn.indexOf('dotDaXong(d)') < xn.indexOf("t('Chờ quyết')"), 'panel Xử lý xét đợt đã xong TRƯỚC khi vẽ khối "Chờ quyết" (v42)');
     /* N246 (PTA rà #3047): đợt "Chỉ ghi nhận" (dấu ≠ lúc tạo) → khung việc đã xong của đợt (không "việc đã đóng"), kể cả khi em có lần xử lý CŨ hơn;
        GVCN tự ghi (dấu = lúc tạo) không phải đợt ghi nhận; lần xử lý mới hơn đợt ghi nhận → lần đó. */
     const gnVp = (id: number, luc: string, tao = '2026-09-10T01:00:00Z') => vp(id, 'da_ghi_nhan', { ghiNhanLuc: luc, createdAt: tao });

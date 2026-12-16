@@ -761,7 +761,7 @@ export function duongHoSoGiaoVien(
 export const TAB_HO_SO_LOP = ['tong-ket', 'hoc-vien', 'y-thuc', 'phan-tich', 'bao-cao-ph'] as const;
 export type TabHoSoLop = (typeof TAB_HO_SO_LOP)[number];
 export const TAB_HO_SO_LOP_NHAN: Record<TabHoSoLop, string> = {
-  'tong-ket': t('Tổng kết'), 'hoc-vien': t('Học viên'), 'y-thuc': t('Ý thức & Phối hợp'), 'phan-tich': t('Phân tích lớp'), 'bao-cao-ph': t('Báo cáo PH'),
+  'tong-ket': t('Tổng kết'), 'hoc-vien': t('Học viên'), 'y-thuc': t('Ý thức'), 'phan-tich': t('Phân tích lớp'), 'bao-cao-ph': t('Báo cáo PH'),
 };
 /** Tab hiện của hồ sơ lớp: lớp đã kết thúc có thêm "Tổng kết"; BAO-CAO-PH: "Báo cáo PH" cạnh Phân tích lớp khi chương trình có mẫu + người xem có quyền (`coBaoCaoPh`). */
 export const tabHienCuaLop = (daKetThuc: boolean, coBaoCaoPh = false, coYThuc = true): readonly TabHoSoLop[] =>   // N63 ⑤: `coYThuc` false = BPXL

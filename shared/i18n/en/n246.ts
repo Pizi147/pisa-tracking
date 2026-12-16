@@ -1,6 +1,8 @@
 /** PR-33 N246 (chủ SP 17/12): vi phạm vào Công việc — "Chờ GVCN quyết", "Chỉ ghi nhận". Khoá = chữ Việt trên web. */
 import type { Dich } from '../en.ts';
 
+const so = (n: unknown, mot: string, nhieu: string) => `${n} ${Number(n) === 1 ? mot : nhieu}`;
+
 export const EN_N246 = {
   'Chờ GVCN quyết': 'Awaiting homeroom decision',
   'Ghi nhận / Xử lý vi phạm ({n})': 'Note / Handle violations ({n})',
@@ -34,4 +36,24 @@ export const EN_N246 = {
   'HV kết thúc học': 'student finished',
   'HV tạm dừng': 'student paused',
   'Vi phạm đã trả lại hoặc xoá': 'Violations returned or deleted',
+  /* PR-34 N246 · mockup v42: tab Ý thức hồ sơ lớp hai tab con */
+  'Chờ quyết': 'Awaiting decision',
+  'Chờ bạn quyết': 'Awaiting your decision',
+  'Chờ bạn': 'Waiting on you',
+  'Chờ bạn trao đổi với PH': 'Waiting on you to contact parents',
+  'Chờ bạn trả lời': 'Waiting on your reply',
+  'Chờ TVV': 'Waiting on counsellor',
+  'Vi phạm chờ quyết': 'Violations awaiting decision',
+  '{n} vi phạm chờ quyết': (b) => `${so(b.n, 'violation', 'violations')} awaiting decision`,
+  '{n} đã ghi nhận trong 2 tuần': '{n} noted in 2 weeks',
+  'Thêm 1 vi phạm trong 2 tuần → phải xử lý': '1 more violation in 2 weeks → must be handled',
+  'Chỉ ghi nhận · {n} vi phạm': (b) => `Just note · ${so(b.n, 'violation', 'violations')}`,
+  'Mở việc Vi phạm · {ten}': 'Open violation task · {ten}',
+  'Mở tuyến': 'Open route',
+  'Không tải được lượt SOS.': 'Could not load SOS rounds.',
+  'Lớp chưa có lượt Báo / Hỏi tình hình hay SOS nào.': 'No status reports, questions or SOS rounds in this class yet.',
+  'Lớp chưa có vi phạm hay nhắc nhở nào.': 'No violations or reminders in this class yet.',
+  'Các lượt khác': 'Other rounds',
+  'Các lượt': 'Rounds',
+  'Chưa có lượt:': 'No rounds yet:',
 } satisfies Record<string, Dich>;

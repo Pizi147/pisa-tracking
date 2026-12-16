@@ -170,7 +170,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
 
   if (!studentId) return null;
   /* TUYEN-1 (N72 · 4.4, mockup v27 T1): một khái niệm một tên — đầu panel = tên nhóm việc / tên bước trong Tuyến. */
-  const tieuDe = t('Xử lý vi phạm');
+  const tieuDe = t('Vi phạm');
   if (loiTai) return <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} dau={dauTai} onDong={onClose}><ErrorState message={loiTai.message} hint={loiTai.hint} status={loiTai.status} onRetry={reload} /></KhungPanel>;
   if (!d) return <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} dau={dauTai} onDong={onClose}><p className="mt-3 text-sm text-slate-400">{t('Đang tải…')}</p></KhungPanel>;
   /* N184 (chủ SP 10/12): em đang có lần xử lý chưa xong → không tạo lần mới; mở thẳng lần đó, vi phạm mới tích sẵn ở khối "Gộp vào lần này". */
@@ -197,8 +197,8 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
     const x = dauViec({ em: { id: d.studentId, ten: d.ten }, lop });
     /* TUYEN-1 (mockup v27 khung base): hạn chỉ ở khối Phụ trách · Hạn — đầu panel không lặp ngày (còn chip khi khối không tải được). */
     /* CV-6 (mockup v30 d7): tiêu đề "Xử lý · {HV}" (tên là link hồ sơ — giữ lối mở hồ sơ), dòng phụ chỉ lớp. */
-    /* N246 (PTA rà #3047): chỉ vi phạm chờ GVCN quyết → "Ghi nhận / Xử lý" — một tên với dòng Công việc, bước Tuyến, nút tab lớp / hồ sơ. */
-    return { ...x, loai: t('Việc · Ý thức & Phối hợp'), tieu: <>{chiQuyet ? TEN_GHI_NHAN_XU_LY : t('Xử lý')} · <Link className="text-inherit no-underline hover:underline" to={duongHoSoHocVien(d.studentId)}>{d.ten}</Link></>,
+    /* N246 · mockup v42 c1 (chủ SP duyệt 16/12): MỘT việc mỗi em "Vi phạm · {em}" — cả chờ quyết lẫn bắt buộc. */
+    return { ...x, loai: t('Việc · Ý thức & Phối hợp'), tieu: <>{t('Vi phạm')} · <Link className="text-inherit no-underline hover:underline" to={duongHoSoHocVien(d.studentId)}>{d.ten}</Link></>,
       dong2: [lop ?? null, han && d.han && !gv.g ? <ChipHan loai="xu-ly-vi-pham" han={d.han} /> : null] };
   };
 
@@ -627,7 +627,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
       <div className="flex min-h-[30px] flex-wrap items-center gap-2.5">
         {/* N251: việc đã xong / đã đóng — đầu khối là dòng trạng thái (có chữ, không chỉ màu), danh sách vi phạm vẫn hiện như lúc đang làm. */}
         <h4 className="m-0 flex items-center gap-1.5 text-sm font-semibold">
-          {dotGn ? <><span aria-hidden className="text-ok">✓</span>{t('Đã ghi nhận')}</> : daDong ? t('Việc đã đóng') : chiQuyet ? t('Chờ GVCN quyết') : t('Chờ xử lý')}{so(dauKhoi ? dauKhoi.length : cho.length)}</h4>
+          {dotGn ? <><span aria-hidden className="text-ok">✓</span>{t('Đã ghi nhận')}</> : daDong ? t('Việc đã đóng') : t('Chờ quyết')}{so(dauKhoi ? dauKhoi.length : cho.length)}</h4>
         {xl ? <span aria-live="polite" className="ml-auto text-[13px] text-dim">{t('Đưa vào xử lý')} <b className="font-semibold text-slate-100 tabular-nums">{chon.size}</b> / {cho.length + [...lichSu, ...(dotGn ?? [])].filter((v) => chon.has(v.id)).length}</span>
           : dotGn ? (
             <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
@@ -671,13 +671,17 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
     </section>
   );
   return (
-    <KhungPanel hd="xu-ly-vi-pham" rong="rong" tieuDe={tieuDe} hocVien={d.ten} onDong={onDong}
+    /* Chủ SP duyệt v42 16/12: bỏ "?" nổi mép panel — trợ giúp chỉ ở "?" đầu trang (bỏ cả web: KhungPanel thuộc PR-38a). */
+    <KhungPanel hd="xu-ly-vi-pham" nutHd={false} rong="rong" tieuDe={tieuDe} hocVien={d.ten} onDong={onDong}
       dau={dau(yc.length > 0 || cheDo === 'xu-ly')}   /* RC03 (b) · N230: bỏ "{người} yêu cầu" ở đầu — tên người ghi đã ở khối yêu cầu */
       /* TUYEN-1: bước sau (TVV báo PH · Head duyệt) nay ở khối Tuyến — chỉ giữ câu hậu quả khi Head / Quản trị áp thẳng. */
       quyChe={xl && d.qlApThang && cach !== 'nang' ? quyCheXuLy(cach, { tvv: d.tvv ?? null, han: ngayNgan(hanBaoPh(homNay)), soNgay: soNgayQl, qlAp: true }) : null}
       /* Ngoài chế độ xử lý: không nút chính (mockup v35 v1) — đóng bằng ✕. */
       chan={xl ? {
-        huy: { nhan: t('Thôi'), onClick: thoiXl, disabled: busy }, chinh: nutChinh, daSua: !!moTa.trim() || anh.coAnh,
+        huy: { nhan: t('Thôi'), onClick: thoiXl, disabled: busy }, chinh: nutChinh,
+        /* mockup v42 c1: chân form xử lý vẫn có "Chỉ ghi nhận · n vi phạm" (em chưa bắt buộc) — đổi ý không phải Thôi rồi bấm lại. */
+        phu: d.canManage && d.soBatBuoc === 0 && cho.length > 0 && !dotGn
+          ? <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => { thoiXl(); void chiGhiNhan(); }}>{t('Chỉ ghi nhận · {n} vi phạm', { n: cho.length })}</button> : undefined, daSua: !!moTa.trim() || anh.coAnh,
         conThieu: lf.conThieu(loi) ?? (lf.daBam && loiNguoi ? [{ nhan: t('Người thực hiện'), lyDo: loiNguoi }] : undefined),
         /* CV-6 (chân lưu CV-2): trống → Nháp (đã gõ) → Đang lưu… / lỗi giữ chữ — không chữ "Chưa lưu" thường trực. */
         trai: busy || loiLuu ? <TrangThaiLuu tt={busy ? 'dang' : 'loi'} loi={loiLuu} onThuLai={() => void (cheDo === 'xu-ly' ? luuXuLy() : guiDeXuat())} />
