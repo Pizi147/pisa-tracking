@@ -80,7 +80,10 @@ export async function runPrBaoPh0Tests(t: any) {
     assert(!khoa(pT).has(`bao-ph:${v.id}`), 'TVV còn việc sau khi báo');
     bp.moLaiBaoPh(pT, v.id);   // CV-M2: nút trạng thái bấm lại (thay "Chưa liên hệ được" sửa nhầm)
     assert(nguon(tf.id).status === 'pending', 'Mở lại → nguồn mở lại');
-    bp.boViecBaoPh(pT, v.id, { lyDo: 'not_needed' });
+    /* PR-25 N237 ④: nguồn Phối hợp SOS hệ thống sinh → TVV không bỏ thẳng (Đề nghị bỏ, Head duyệt); Quản trị bỏ để kiểm nguồn theo. */
+    const deNghi = bp.phaiDeNghiBo(pT, get('SELECT v.*, x.kind AS ph_kind, x.preset AS ph_preset FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id WHERE v.id = ?', v.id));
+    if (deNghi) assert(/Đề nghị bỏ/.test(loi(() => bp.boViecBaoPh(pT, v.id, { lyDo: 'not_needed' }))), 'TVV bỏ thẳng được việc nguồn SOS');
+    bp.boViecBaoPh(deNghi ? P.admin : pT, v.id, { lyDo: 'not_needed' });
     assert(nguon(tf.id).status === 'removed' && nguon(tf.id).ly_do === 'not_needed', 'Bỏ việc → nguồn bỏ cùng lý do');
     bp.khoiPhucViecBaoPh(pT, v.id);
     assert(nguon(tf.id).status === 'pending' && get('SELECT trang_thai AS t FROM viec_bao_ph WHERE id = ?', v.id).t === 'mo', 'Khôi phục → cả hai mở lại');
