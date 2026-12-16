@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { LOP_DA_LUU } from '../../ui/KhuonViec.tsx';
 import { api, invalidate, invalidateGop } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
@@ -17,6 +17,7 @@ import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
 import type { Tuyen } from '../yThuc/kieu.ts';
 import { CotDsHv } from '../../ui/CotDsHv.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
+import { BaoDoiViec } from '../congViec/KhoiGiaoViec.tsx';
 
 /**
  * BÀN GIAO (PR-CT, §3.1f Q30-2, mockup 20 màn F · G · đọc bàn giao) — MỘT panel, ba dạng theo người mở:
@@ -86,6 +87,7 @@ type Chung = { dto: PhieuBanGiaoDto; lenhId: number | null; chiDoc?: boolean; on
 function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, reload, quayLai, onTiep = null }: Chung & { laMon?: boolean }) {
   const ngayHan = useNgayHan();
   const toast = useToast();
+  const baoDoi = useContext(BaoDoiViec);
   const { homNay } = useNgayNghiepVu();
   const [chon, setChon] = useState<number | null>(lenhId ?? dto.ds.find((e) => !e.xacNhan)?.lenhId ?? dto.ds[0]?.lenhId ?? null);
   const em = dto.ds.find((e) => e.lenhId === chon) ?? dto.ds[0] ?? null;
@@ -162,7 +164,7 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
     try {
       await hang.xong();
       await api.post(`/lenh-chuyen/${em.lenhId}/xac-nhan`, { nhanXetChung: nhap.trim() });
-      invalidate('/lenh-chuyen'); invalidate('/classes'); invalidate('/my-work'); invalidate('/students'); invalidate('/yeu-cau');
+      invalidate('/lenh-chuyen'); invalidate('/classes'); invalidate('/my-work'); invalidate('/students'); invalidate('/yeu-cau'); invalidate('/giao-viec');
       toast.push('ok', t('Đã xác nhận bàn giao {ten}', { ten: em.ten }));
       const con = dto.ds.filter((e) => !e.xacNhan && e.lenhId !== em.lenhId);
       onDone(); reload();
@@ -199,12 +201,14 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
     setBusy(true);
     try {
       const id = em.lenhId;
-      const lamMoi = () => { invalidate('/lenh-chuyen'); invalidate('/classes'); invalidate('/my-work'); invalidate('/students'); };
+      /* Agent PR-38c · Cần thiết 3: khối Phụ trách · Hạn · Tuyến của khung (`/giao-viec`) đọc lại — việc mở lại thì Hạn + Tuyến về đang làm. */
+      const lamMoi = () => { invalidate('/lenh-chuyen'); invalidate('/classes'); invalidate('/my-work'); invalidate('/students'); invalidate('/giao-viec'); };
       await api.post(`/lenh-chuyen/${id}/mo-lai`, {});
       lamMoi();
+      baoDoi?.({ loai: 'ban_giao', id: dto.lop.id, han: null, moLai: true });   // dòng vừa giấu như "đã xong" hiện lại (như Hoàn thành → mở lại)
       /* Rà PTA #2578 ⑤: Hoàn tác ngắn — trả lại đúng bản đã xác nhận. */
       toast.hoanTac(t('Đã mở lại bàn giao {ten} — sửa xong thì Xác nhận lại', { ten: em.ten }), async () => {
-        try { await api.post(`/lenh-chuyen/${id}/mo-lai/hoan-tac`, {}); lamMoi(); reload(); } catch (e: any) { toast.push('error', e.message); }
+        try { await api.post(`/lenh-chuyen/${id}/mo-lai/hoan-tac`, {}); lamMoi(); onDone(); reload(); } catch (e: any) { toast.push('error', e.message); }
       });
       setDaBam(false); reload();
     } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }

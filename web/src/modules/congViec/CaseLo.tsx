@@ -9,7 +9,7 @@ import { NganCase, type DaXoaCase } from '../students/NganCase.tsx';
 import { DaiDaXoa } from '../cases/TaiCho.tsx';
 import { XacNhanPaLo } from './XacNhanPaLo.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { CHU_TOI_THIEU_CASE, FOLLOWUP_OUTCOMES, TRAN_CHU, kiemSoBuoiTuan, coOTickGhiNhanh, loiGhiRieng, luuGhiNhanh, outcomeLabelFor, soBuoiTu, tickGhiNhanhDuoc, type KetQuaLo, type PaGhiNhanh } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU_CASE, FOLLOWUP_OUTCOMES, TRAN_CHU, kiemSoBuoiTuan, coOTickGhiNhanh, lechNhomGhiNhanh, oTickGhiNhanh, loiGhiRieng, luuGhiNhanh, outcomeLabelFor, soBuoiTu, tickGhiNhanhDuoc, type KetQuaLo, type PaGhiNhanh } from '@shared/domain/index.ts';
 import { tenKyNangViec } from '@shared/domain/index.ts';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { LOAI_HAN_CUA_VIEC } from '@shared/domain/index.ts';
@@ -30,6 +30,7 @@ const NHAN_XET_TOI_THIEU = 8;   // CV-M2b: nhận xét chung 8–200 (máy chủ
 /**
  * CV-3b (N106, mockup v30 d4 · d4b · d5c · f10): MỘT khung cho việc Case gộp nhiều HV — danh sách "HV · n" bên trái (✓ HV đã lưu trong lần mở), thân Case của HV đang chọn
  * bên phải (CÙNG `NganCase` của panel một HV, nhúng `KhungTrongCot` — mọi thao tác giữ nguyên); HV có ≥ 2 Case trong nhóm (vd L + R) → tab kỹ năng đầu thân.
+ * N259: ô tick theo từng PA (HV + kỹ năng), chỉ gộp cùng lớp + cùng kỹ năng; PA vừa ghi mở lại = khối gọn ✓ (`da-ghi-ket-qua`), không form rỗng.
  * Chân: "còn n / N HV" · "HV tiếp ›" · thao tác cả nhóm theo việc:
  *  · Phương án — "Xác nhận cả n HV" mở form lô sẵn có (`XacNhanPaLo`: nội dung chung + riêng từng HV, HV lỗi giữ lại + Thử lại, Hoàn tác) ngay trong thân.
  *  · Kết quả PA — tick HV ghi nhanh được (máy chủ `ghiNhanh`, gồm PA Tutor — góp ý GV 03/12 B) → "Ghi nhanh HV đã chọn": MỘT Tiến triển + MỘT nhận xét chung
@@ -62,10 +63,21 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   const daLuu = (x: Em) => { setXong((s) => new Set([...s, x.key])); onDaLam(); };
   const tenViec = t(TEN_VIEC[loai] as 'Mô tả Case');
   const coTick = loai === 'ghi-ket-qua';
-  const tickDuoc = (x: Em) => coTick && tickGhiNhanhDuoc(x, xong);
-  /* N236: cột ô tick chỉ khi gộp còn làm được (≥ 2 HV ghi nhanh được, chưa lưu) — không ô xám; tick của HV vừa lưu riêng không còn tính. */
+  /* N259 (chủ SP 16/12): ô tick theo TỪNG PA (HV + kỹ năng), không theo HV; chỉ gộp PA cùng lớp + cùng kỹ năng — PA tick đầu quyết nhóm, PA khác nhóm
+     ô mờ + lý do. N236: cột ô tick chỉ khi gộp còn làm được (có nhóm ≥ 2 HV ghi nhanh được, chưa lưu) — tick của PA vừa lưu riêng không còn tính. */
+  const tickDuoc = (x: Em) => coTick && oTickGhiNhanh(x, ds, xong);
   const cotTick = coTick && coOTickGhiNhanh(ds, xong);
-  const tickHopLe = ds.filter((x) => tick.has(x.key) && tickDuoc(x));
+  const tickHopLe = ds.filter((x) => tick.has(x.key) && tickGhiNhanhDuoc(x, xong));
+  const mau = tickHopLe[0] ?? null;
+  const oTick = (x: Em, nhan: string) => {
+    const lech = tick.has(x.key) ? null : lechNhomGhiNhanh(x, mau);
+    return <>
+      <label className={`relative z-[1] -m-[14px] shrink-0 p-[14px] ${lech ? 'cursor-not-allowed' : 'cursor-pointer'}`}><input type="checkbox" className="m-0 block h-[18px] w-[18px] accent-[color:var(--accent)]"
+        aria-label={nhan} checked={tick.has(x.key)} disabled={!!lech} aria-describedby={lech ? `lech-${x.key}` : undefined}
+        onChange={(e) => setTick((s) => { const n = new Set(s); if (e.target.checked) n.add(x.key); else n.delete(x.key); return n; })} /></label>
+      {lech && <span id={`lech-${x.key}`} className="sr-only">{lech}</span>}
+    </>;
+  };
 
   const danhSach = (
     <div className="cs-lo-ds" role="list" aria-label={t('Học viên')}>
@@ -75,17 +87,35 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
         const dang = cac.some((x) => x.key === em?.key) && cheDo === 'mot';
         const daXong = hvXong(h.studentId);
         const tk = cac.filter(tickDuoc);
+        /* N259: HV một PA tick được → ô ngay dòng HV; HV ≥ 2 PA (L + R…) → mỗi kỹ năng một dòng con có ô riêng (bấm tên kỹ năng = mở tab đó). */
+        const motO = tk.length === 1 && cac.length === 1;
+        const lech1 = motO && !tick.has(tk[0].key) ? lechNhomGhiNhanh(tk[0], mau) : null;
         return (
-          <div key={h.key} role="listitem" className={`cs-lo-hv ${dang ? 'dang' : ''}`}>
-            {/* Ô cố định bề rộng: HV không còn ô vẫn giữ chỗ — tên thẳng hàng. */}
-            {cotTick && <span className="flex w-[18px] shrink-0 justify-center">{tk.length > 0 && <label className="relative z-[1] -m-[14px] shrink-0 cursor-pointer p-[14px]"><input type="checkbox" className="m-0 block h-[18px] w-[18px] accent-[color:var(--accent)]"
-              aria-label={t('Chọn {ten} để ghi nhanh', { ten: h.studentName })} checked={tk.every((x) => tick.has(x.key))}
-              onChange={(e) => setTick((s) => { const n = new Set(s); for (const x of tk) if (e.target.checked) n.add(x.key); else n.delete(x.key); return n; })} /></label>}</span>}
-            <button type="button" className="cs-lo-ten" aria-current={dang ? 'true' : undefined} onClick={() => { setChon(cac[0].key); setCheDo('mot'); }}>
-              <span className="ten-hv min-w-0">{h.studentName}</span>
-              {daXong ? <span className="text-ok" aria-label={t('Đã lưu')}>✓</span>
-                : cotTick && !tk.length && <span className="shrink-0 text-xs text-faint">{t('ghi riêng')}</span>}
-            </button>
+          <div key={h.key} role="listitem">
+            <div className={`cs-lo-hv ${dang ? 'dang' : ''}`}>
+              {/* Ô cố định bề rộng: HV không còn ô vẫn giữ chỗ — tên thẳng hàng. */}
+              {cotTick && <span className="flex w-[18px] shrink-0 justify-center">{motO && oTick(tk[0], t('Chọn {ten} để ghi nhanh', { ten: h.studentName }))}</span>}
+              <button type="button" className="cs-lo-ten" aria-current={dang ? 'true' : undefined} onClick={() => { setChon(cac[0].key); setCheDo('mot'); }}>
+                <span className="ten-hv min-w-0">{h.studentName}</span>
+                {daXong ? <span className="text-ok" aria-label={t('Đã lưu')}>✓</span>
+                  : lech1 ? <span aria-hidden className="shrink-0 text-xs text-faint">{lech1}</span>
+                  : cotTick && !tk.length && <span className="shrink-0 text-xs text-faint">{t('ghi riêng')}</span>}
+              </button>
+            </div>
+            {cotTick && !motO && cac.length > 1 && cac.map((x) => {
+              const lech = tickDuoc(x) && !tick.has(x.key) ? lechNhomGhiNhanh(x, mau) : null;
+              return (
+                <div key={x.key} className={`cs-lo-hv pl-6 ${cheDo === 'mot' && x.key === em?.key ? 'dang' : ''}`}>
+                  <span className="flex w-[18px] shrink-0 justify-center">{tickDuoc(x) && oTick(x, t('Chọn {ten} · {kn} để ghi nhanh', { ten: h.studentName, kn: tenKyNangViec(x) ?? x.conTen }))}</span>
+                  <button type="button" className="cs-lo-ten text-[13px]" onClick={() => { setChon(x.key); setCheDo('mot'); }}>
+                    <span className="min-w-0 text-dim">{tenKyNangViec(x) ?? x.conTen}</span>
+                    {xong.has(x.key) ? <span className="text-ok" aria-label={t('Đã lưu')}>✓</span>
+                      : lech ? <span aria-hidden className="shrink-0 text-xs text-faint">{lech}</span>
+                      : !tickDuoc(x) && <span className="shrink-0 text-xs text-faint">{t('ghi riêng')}</span>}
+                  </button>
+                </div>
+              );
+            })}
           </div>
         );
       })}
@@ -124,7 +154,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
         </div>
       ) : (
       <KhungTrongCot.Provider value><TheoDoiDauViec.Provider value={{ theoDoi: null, nhatKy: td.nhatKy }}>
-        <NganCase key={em.key} caseId={em.caseId!} paId={em.paId ?? null} viec={viecCua(em.group)} hocVien={em.studentName} lop={em.classCode}
+        <NganCase key={em.key} caseId={em.caseId!} paId={em.paId ?? null} viec={xong.has(em.key) && viecCua(em.group) === 'ghi-ket-qua' ? 'da-ghi-ket-qua' : viecCua(em.group)} hocVien={em.studentName} lop={em.classCode}
           onClose={onDong} onChanged={() => daLuu(em)} onDaXoa={(x) => setDaXoa((m) => ({ ...m, [em.key]: x }))} anPhuTrach />
       </TheoDoiDauViec.Provider></KhungTrongCot.Provider>
       )}

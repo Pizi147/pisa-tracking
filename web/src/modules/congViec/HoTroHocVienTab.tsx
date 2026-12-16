@@ -238,7 +238,7 @@ export function HoTroHocVienTab() {
     const ds = data?.dong ?? [];
     const an = (k: string) => anTam.has(k) || (anCho.has(k) && anCho.get(k) === data);
     const doi = <T extends WorkItem>(x: T): T => { const g = giaoCuaDong(x); const d = (g && doiTam.get(g.join(':'))) || doiTam.get(`dong:${x.key}`);
-      return d && d.ban === data ? { ...x, khan: d.khan, due: d.han ?? x.due } : x; };
+      return d && d.ban === data ? { ...x, khan: d.khan ?? x.khan, due: d.han ?? x.due } : x; };
     if (!anTam.size && !anCho.size && !doiTam.size) return ds;
     return ds.flatMap((x): (typeof ds)[number][] => {
       if (an(x.key)) return [];

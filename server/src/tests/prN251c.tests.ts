@@ -6,6 +6,9 @@
  *  · "@" người chưa xem được việc → 400 (việc chỉ xem không có Theo dõi để mở quyền).
  * Mỗi ca cuộn lại (`thu`).
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 export async function runPrN251cTests(t: { check: any; assert: any; conn: any; P: any; classId: (c: string) => number }) {
   const { check, assert, conn, P, classId } = t;
   const bl: any = await import('../worklist/binhLuan.ts');
@@ -125,4 +128,23 @@ export async function runPrN251cTests(t: { check: any; assert: any; conn: any; P
     try { moViecTheoKhoa(P.cpManager, `sos_cha:${l.id}`); } catch (e: any) { loi = e; } finally { xoaNho(); }
     assert(loi?.status === 404 && loi.message === 'Bạn không xem được việc này.', `ngoài phạm vi: ${loi?.status} ${loi?.message}`);
   }));
+
+  check('N251c-9 · (agent PR-38c, K5) Hoàn tác xoá bình luận: `POST /binh-luan/:id/khoi-phuc` khớp TRƯỚC `/binh-luan/:loai/:id`; Hoàn tác hỏng thì báo lỗi', () => {
+    const doc = (f: string) => readFileSync(join(process.cwd(), f), 'utf8');
+    const r = doc('server/src/routes/index.ts');
+    const kp = r.indexOf("api.post('/binh-luan/:id/khoi-phuc'"), viet = r.indexOf("api.post('/binh-luan/:loai/:id'");
+    assert(kp > 0 && viet > 0 && kp < viet, `thứ tự route: khoi-phuc ${kp} · viết ${viet}`);
+    const w = doc('web/src/modules/congViec/BinhLuanViec.tsx');
+    assert(w.includes('hoanTacBao(async () => thay(await api.post<Dong>(`/binh-luan/${d.id}/khoi-phuc`)))') && w.includes("lam().catch((e) => toast.push('error'"),
+      'Hoàn tác bình luận hỏng mà im lặng');
+  });
+  check('N251c-10 · (agent PR-38c · Cần thiết 1, 3, 4) việc gom (chấm · Báo cáo PH) không vẽ Theo dõi khi chưa ai theo dõi, Nhật ký không nhắc Theo dõi; Bàn giao Mở lại đọc lại khối + báo danh sách; dải Đã giao sống qua lần vẽ lại', () => {
+    const doc = (f: string) => readFileSync(join(process.cwd(), f), 'utf8');
+    const td = doc('web/src/modules/congViec/theoDoiViec.tsx');
+    assert(td.includes("const gom = loai !== 'case';") && td.includes('g && !(gom && !g.theoDoi.length)') && td.includes("phu={gom ? undefined"), 'việc gom còn vẽ Theo dõi rỗng');
+    const bg = doc('web/src/modules/classes/BanGiaoPanel.tsx');
+    assert(bg.includes("invalidate('/giao-viec'); };") && bg.includes("baoDoi?.({ loai: 'ban_giao', id: dto.lop.id, han: null, moLai: true })"), 'Mở lại Bàn giao không đọc lại khối Phụ trách · Hạn · Tuyến');
+    const kg = doc('web/src/modules/congViec/KhoiGiaoViec.tsx');
+    assert(kg.includes('VUA_GIAO.get(khoaVua)') && kg.includes('VUA_GIAO.set(khoaVua, v)'), 'dải Đã giao mất khi panel vẽ lại');
+  });
 }

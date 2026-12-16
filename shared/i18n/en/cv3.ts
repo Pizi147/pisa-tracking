@@ -21,4 +21,12 @@ export const EN_CV_3 = {
   'Ghi nhanh': 'Quick entry',
   'Ghi cùng một Tiến triển và nhận xét cho {n} HV — sửa riêng sau ở thân Case.': 'Record the same progress and comment for {n} students — edit each later in the Case body.',
   'Ví dụ: HV học được gì, còn yếu gì': 'e.g. what the student learned, what is still weak',
+  /* N259 (chủ SP 16/12): Ghi nhanh theo từng PA, cùng lớp + cùng kỹ năng; PA đã ghi gọn lại. */
+  'khác lớp': 'other class',
+  'khác kỹ năng': 'other skill',
+  'Chọn {ten} · {kn} để ghi nhanh': 'Select {ten} · {kn} for quick entry',
+  'Ghi nhanh chỉ gộp PA cùng lớp và cùng kỹ năng.': 'Quick entry only groups actions of the same class and skill.',
+  'Đã ghi kết quả': 'Result recorded',
+  'Đã ghi kết quả · PA đã xong': 'Result recorded · action done',
+  'Đã ghi kết quả · kỳ sau mở từ {ngay}': 'Result recorded · next period opens {ngay}',
 };
