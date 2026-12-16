@@ -16,6 +16,9 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
   const rac: any = await import('../platform/khoiPhucRac.ts');
   const at: any = await import('../fasttrack/attempts.ts');
   const perms: any = await import('../permissions.ts');
+  const ac: any = await import('../platform/accounts.ts');
+  const ca: any = await import('../cases/cases.ts');
+  const cl: any = await import('../cases/caseLop.ts');
   const { xoaNho, soCauSql, trongBoNho } = await import('../platform/nguCanhRequest.ts');
   const dem = <T>(fn: () => T): { x: T; n: number } => { xoaNho(); const s0 = soCauSql(); const x = trongBoNho(fn); return { x, n: soCauSql() - s0 }; };
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -59,22 +62,50 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
     assert(!sau.theoDoi.some((x: any) => x.id === ai) && sau.lichSu.some((x: any) => x.truong === 'theo_doi' && x.cu === String(ai)), 'tự bỏ theo dõi không ghi');
   }));
 
-  check('SOSC-6 · PR ① (N167): theo dõi mặc định Head CN · GV lớp em tính khi đọc (không dòng), trừ người phụ trách; tự bỏ / tự thêm lại = lịch sử', () => thu(() => {
-    const { loadPrincipal } = perms;
+  check('SOSC-6 · N258 (sửa N253 ①): việc chính SOS theo dõi mặc định = GVCN · Head CN · GĐCN (tính khi đọc, không dòng), trừ người phụ trách; KHÔNG GV khác trong lớp / người giữ bước; tự bỏ / tự thêm lại = lịch sử; dòng cũ giữ', () => thu(() => {
     const c = doc(P.mbManager), hd = P.mbManager.userId;
     const head = c.theoDoi.find((x: any) => x.id === hd);
     assert(head?.nguon === 'mac_dinh' && head.vai === 'head' && head.ten, `Head CN không theo dõi mặc định: ${JSON.stringify(c.theoDoi)}`);
+    assert(c.theoDoi.filter((x: any) => x.nguon === 'mac_dinh').every((x: any) => ['head', 'gdcn', 'gvcn'].includes(x.vai)), `mặc định ngoài GVCN · Head · GĐCN: ${JSON.stringify(c.theoDoi)}`);
     assert(!c.theoDoi.some((x: any) => x.id === c.phuTrach?.id), 'người phụ trách theo dõi việc của chính mình');
-    const gv = c.theoDoi.find((x: any) => x.vai === 'gv')?.id as number;
-    assert(gv, `thiếu GV lớp em: ${JSON.stringify(c.theoDoi)}`);
+    for (const g of [P.subjectTeacher, P.w1Teacher, P.lrTeacher]) assert(!c.theoDoi.some((x: any) => x.id === g.userId), `GV lớp ${g.userId} vẫn theo dõi mặc định`);
+    assert(ma(() => sc.themTheoDoiCha(P.subjectTeacher, luot, { userIds: [P.subjectTeacher.userId] })) === 403, 'GVBM (không mặc định) tự thêm mình được');
     const bo = sc.boTheoDoiCha(P.mbManager, luot, hd);
     assert(!bo.theoDoi.some((x: any) => x.id === hd) && bo.lichSu.some((l: any) => l.truong === 'theo_doi' && l.cu === String(hd)), `Head tự bỏ: ${JSON.stringify(bo.theoDoi)}`);
-    const pg = loadPrincipal(gv);
-    assert(!sc.boTheoDoiCha(pg, luot, gv).theoDoi.some((x: any) => x.id === gv), 'GV tự bỏ không ẩn');
-    const lai = sc.themTheoDoiCha(pg, luot, { userIds: [gv] });
-    assert(lai.theoDoi.some((x: any) => x.id === gv && x.nguon === 'mac_dinh'), `GV tự thêm lại: ${JSON.stringify(lai.theoDoi)}`);
-    assert(ma(() => sc.themTheoDoiCha(pg, luot, { userIds: [hd] })) === 403, 'GV không giữ việc thêm được người khác');
+    const lai = sc.themTheoDoiCha(P.mbManager, luot, { userIds: [hd] });
+    assert(lai.theoDoi.some((x: any) => x.id === hd && x.nguon === 'mac_dinh'), `Head tự thêm lại: ${JSON.stringify(lai.theoDoi)}`);
     assert(!conn.prepare(`SELECT 1 FROM viec_theo_doi WHERE loai = 'sos' AND ref_id = ?`).get(luot), 'người mặc định thêm dòng viec_theo_doi');
+    /* Dòng `viec_theo_doi` cũ (vd. nguồn tag) vẫn hiện; tự bỏ = xoá dòng + lịch sử. */
+    conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('sos', ?, ?, 'tag', ?, ?)`).run(luot, P.w1Teacher.userId, hd, new Date().toISOString());
+    assert(doc(P.coreTeacher).theoDoi.some((x: any) => x.id === P.w1Teacher.userId), 'dòng theo dõi cũ không hiện');
+    assert(!sc.boTheoDoiCha(P.w1Teacher, luot, P.w1Teacher.userId).theoDoi.some((x: any) => x.id === P.w1Teacher.userId), 'tự bỏ dòng cũ không ẩn');
+  }));
+
+  check('SOSC-7 · N253 ②: Head · GĐCN · QT cùng chi nhánh xem + SỬA Case; TVV · CX · Admin chỉ XEM (sửa 403, không theo dõi); khác chi nhánh · BPXL · GV ngoài lớp 403', () => thu(() => {
+    const cs = (conn.prepare(`SELECT sc.id, sc.student_id AS sid, sc.attempt_id AS aid, e.class_id AS lop FROM sos_cases sc JOIN enrollments e ON e.student_id = sc.student_id AND e.status = 'active'
+      JOIN classes c ON c.id = e.class_id AND c.code = 'MB FT 101' WHERE sc.status != 'done' AND sc.attempt_id IS NOT NULL ORDER BY sc.id LIMIT 1`).get() as any);
+    assert(cs, 'seed: cần Case đang mở có lượt của HV MB FT 101');
+    let k = 0;
+    const tao = (role: string, cn: string) => perms.loadPrincipal(ac.createAccount(P.admin, { email: `n253.${++k}${ac.EMAIL_SUFFIX}`, password: 'matkhau-n253', fullName: `Thử N253 ${role}`, roles: [{ role, branches: [cn] }] }).userId);
+    const xem: [string, any, boolean][] = [['Head', P.mbManager, true], ['GĐCN', tao('branch_director', 'MB'), true], ['QT', P.admin, true],
+      ['TVV', tao('consultant', 'MB'), false], ['CX', tao('cx', 'MB'), false], ['Admin', tao('office_admin', 'MB'), false]];
+    for (const [ten, p, sua] of xem) {
+      const d = (() => { try { return ca.caseDetail(p, cs.id); } catch (e: any) { throw new Error(`${ten} không xem được Case: ${e?.status} ${e?.message}`); } })();
+      assert(!!d.viewer?.canEdit === sua, `${ten} canEdit = ${d.viewer?.canEdit}`);
+      const m = ma(() => ca.suaCase(p, cs.id, { summary: 'N253 ② thử sửa Case theo quyền vai' }));
+      assert(sua ? m !== 403 : m === 403, `${ten} sửa Case: ${m}`);   // N253 ②: Head · GĐCN · QT giữ SOS_EDIT; TVV · CX · Admin chỉ xem
+      assert(!!doc(p)?.coTheSua === sua, `${ten} sửa việc chính SOS: ${!sua}`);   // N253 ② · N203: CX thuần chỉ xem việc chính
+      const mt = (cl.caseCuaLuot(p, { id: cs.aid, class_id: cs.lop, student_id: cs.sid }) ?? null) as any[] | null;
+      assert(Array.isArray(mt) && mt.some((x) => x.id === cs.id), `${ten} không thấy Case ở hồ sơ MT: ${JSON.stringify(mt?.map((x) => x.id))}`);
+    }
+    assert(!conn.prepare(`SELECT 1 FROM viec_theo_doi WHERE loai IN ('case', 'sos') AND user_id IN (SELECT value FROM json_each(?))`).get(JSON.stringify(xem.slice(3).map(([, p]) => p.userId))), 'TVV / CX / Admin bị thêm vào theo dõi');
+    const gvNgoai = (conn.prepare(`SELECT ta.user_id AS id FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id AND c.branch_id = (SELECT branch_id FROM classes WHERE id = ?)
+      WHERE ta.user_id NOT IN (SELECT user_id FROM teacher_assignments WHERE class_id = ?) AND NOT EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ta.user_id AND r.key != 'teacher')
+      ORDER BY ta.user_id LIMIT 1`).get(cs.lop, cs.lop) as any)?.id;
+    assert(gvNgoai, 'seed: cần GV cùng chi nhánh không dạy lớp HV');
+    const chan: [string, any][] = [['Head khác CN', P.cpManager], ['TVV khác CN', tao('consultant', 'CP')], ['Admin khác CN', tao('office_admin', 'CP')],
+      ['BPXL', tao('scheduler', 'MB')], ['GV ngoài lớp', perms.loadPrincipal(gvNgoai)]];
+    for (const [ten, p] of chan) assert(ma(() => ca.caseDetail(p, cs.id)) === 403, `${ten} xem được Case`);
   }));
 
   check('SOSC-3 · số câu: đọc việc chính không thêm câu (theo dõi + việc con cùng câu); thêm theo dõi · thêm việc con có trần', () => thu(() => {

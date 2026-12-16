@@ -168,7 +168,7 @@ export async function runPrOv12dTests(t: YThucTestKit) {
     });
   });
 
-  check('OV12d (7) · hồ sơ MT quyền: GV chấm chéo Speaking (xem lượt để chấm) và Admin không có khối Case; GV lớp có', () => {
+  check('OV12d (7) · hồ sơ MT quyền: GV chấm chéo Speaking (xem lượt để chấm) không có khối Case; GV lớp có; N253: Admin chi nhánh có (chỉ xem)', () => {
     const ft102 = classId('MB FT 102');
     const trang = P.sTeacher.userId;
     const luot102 = one(`SELECT a.id FROM assessment_attempts a JOIN sos_cases sc ON sc.attempt_id = a.id WHERE a.class_id = ? AND a.kind = 'mock' LIMIT 1`, ft102)?.id;
@@ -180,7 +180,7 @@ export async function runPrOv12dTests(t: YThucTestKit) {
       assert(d.caseLuot === null, `GV chấm chéo không được thấy Case: ${JSON.stringify(d.caseLuot)?.slice(0, 120)}`);
       const admin = accounts.createAccount(P.admin, { email: `ov12d.admin${accounts.EMAIL_SUFFIX}`, password: 'matkhau-ov12d', fullName: 'Thử OV12d Admin',
         roles: [{ role: 'office_admin', branches: ['MB'] }] }).userId as number;
-      assert(attempts.attemptDetail(loadPrincipal(admin), luot.id).caseLuot === null, 'Admin không có khối Case');
+      assert(Array.isArray(attempts.attemptDetail(loadPrincipal(admin), luot.id).caseLuot), 'N253: Admin chi nhánh HV xem được khối Case');
       assert(Array.isArray(attempts.attemptDetail(P.coreTeacher, luot.id).caseLuot), 'GVCN lớp có khối Case');
     });
   });

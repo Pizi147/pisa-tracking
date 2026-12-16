@@ -20,7 +20,7 @@ import { ROI_LOP_SQL, nguoiGiuGoc } from '../cases/lucHan.ts';
 import { CHI_NHANH_EM } from './baoPhTvv.ts';
 import { moTaSosTuDong } from './phoiHop.ts';
 import { LUOT_SAU_THI_SQL } from '../students/tamDung.ts';
-import { kiemNguoiNhanLo } from '../worklist/giaoViec.ts';
+import { kiemNguoiNhanLo, laCxThuan } from '../worklist/giaoViec.ts';
 import { daBoTheoLichSu, theoDoiMacDinh, type VaiMacDinh } from '../worklist/theoDoiMacDinh.ts';
 
 export type ChaSos = {
@@ -42,7 +42,7 @@ export type ChaSos = {
   lichSu: { truong: string; cu: string | null; moi: string | null; nguoi: string | null; luc: string; ten?: string | null }[];
   /** PR SOS-chính (PTA 02/12): chi nhánh của HV (người nhận việc con / người theo dõi) · người theo dõi (`viec_theo_doi` loai 'sos') · việc con tay (`tasks.cha_loai` 'sos'). */
   branchId: number | null;
-  /** PR ① (N167, L01a): `vai` + `nguon: 'mac_dinh'` = người theo dõi mặc định (Head CN · GĐCN · GV lớp em · người giữ việc con — tính khi đọc, không dòng). */
+  /** PR ① (N167, L01a) · N258: `vai` + `nguon: 'mac_dinh'` = người theo dõi mặc định (GVCN · Head CN · GĐCN — tính khi đọc, không dòng). */
   theoDoi: { id: number; ten: string | null; vai?: VaiMacDinh; nguon?: 'mac_dinh' }[];
   /** PR ①: người mặc định kể cả người đã bỏ (T1) — thêm / bỏ dùng, web không cần. */
   macDinh: number[];
@@ -148,15 +148,6 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
             -- PR SOS-chính: người theo dõi + việc con tay — cùng câu, 0 câu thêm
             json((SELECT json_group_array(json_object('id', u.id, 'ten', u.full_name)) FROM viec_theo_doi td JOIN users u ON u.id = td.user_id
               WHERE td.loai = 'sos' AND td.ref_id = a.id)) AS td,
-            -- PR ① (N167): lớp đang học (GV lớp theo dõi mặc định) + người giữ việc con (L04a) — cùng câu, 0 câu thêm.
-            -- ponytail: người giữ "theo luật" đọc gần đúng (giao tay → người làm → người luật chốt / TVV của HV); TVV hết vai vẫn tính — đúng hẳn thì dựng tuyến (viecMoCuaTuyen).
-            (SELECT e.class_id FROM enrollments e WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) AS lop,
-            json_array((SELECT json_group_array(COALESCE(x.phu_trach_id, x.performed_by)) FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.status != 'removed'),
-              (SELECT json_group_array(COALESCE(v.phu_trach_id, s.consultant_user_id, v.nguoi_luat)) FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id
-                WHERE x.attempt_id = a.id AND v.trang_thai != 'bo'),
-              (SELECT json_group_array(COALESCE(mp.phu_trach_id, mp.xong_boi, mp.nguoi_luat)) FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id
-                WHERE x.attempt_id = a.id AND x.status != 'removed' AND mp.trang_thai != 'bo'),
-              (SELECT json_group_array(t.assignee_user_id) FROM tasks t WHERE t.cha_loai = 'sos' AND t.cha_id = a.id AND t.progress != 'stopped')) AS giu,
             ${o.kemCase ? CASE_LUOT_JSON : 'NULL'} AS cs,
             json((SELECT json_group_array(json_object('id', t.id, 'ten', t.title, 'nguoi', tu.full_name, 'han', t.due_date, 'tienDo', t.progress))
               FROM (SELECT * FROM tasks WHERE cha_loai = 'sos' AND cha_id = a.id ORDER BY id) t LEFT JOIN users tu ON tu.id = t.assignee_user_id)) AS vcon
@@ -169,10 +160,11 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
   ).all(JSON.stringify([...new Set(ids)]), JSON.stringify(KHONG_VIEC_GVCN_SOS), homNay) as any[];
   const tuDong = moTaSosTuDong(rows.filter((r) => r.mo_ta == null).map((r) => r.id as number));
   const giuGoc = nguoiGiuCha(rows.map((r) => ({ id: r.id, sid: r.sid, han: r.han_chon ?? hanSos(r.sos_luc), roi: r.roi, cnGoc: r.cn_goc })), homNay);
+  const gvcnLop = new Map(rows.map((r) => [r.id as number, r.gvcn as number | null]));   // GVCN lớp hôm nay (trước khi thay bằng người giữ)
   for (const r of rows) r.gvcn = giuGoc.get(r.id) ?? r.gvcn;   // người giữ việc chính: lớp gốc (em rời trước hạn / quá hạn) → GVCN hôm nay → Head
-  /* PR ① (N167): người theo dõi mặc định nhóm 'sos' (Head CN · GĐCN · GV lớp em · L04a), trừ người phụ trách — tên đọc chung câu tên phụ trách (0 câu thêm). */
-  const mdCua = new Map(rows.map((r) => [r.id as number, theoDoiMacDinh({ nhom: 'sos', cn: r.cn ?? null, lop: [r.lop], tru: [r.gvcn ?? headCua(r.cn)],
-    giu: (JSON.parse(r.giu ?? '[]') as unknown[]).flatMap((x) => (typeof x === 'string' ? JSON.parse(x) : x ?? []) as (number | null)[]) })]));   // vế con: mảng JSON hoặc chuỗi (subtype mất qua câu con)
+  /* N258 (chủ SP 16/12, sửa N253 ①): người theo dõi mặc định việc chính SOS = GVCN · Head CN · GĐCN (bỏ GV khác trong lớp + L04a), trừ người phụ trách — tên đọc chung câu tên phụ trách (0 câu thêm).
+     Bước con của tuyến (Case · PA · Kết quả PA) không tự thêm ai — mỗi SOS một dòng ở "Đang theo dõi". */
+  const mdCua = new Map(rows.map((r) => [r.id as number, theoDoiMacDinh({ nhom: 'sos', cn: r.cn ?? null, gvcn: gvcnLop.get(r.id), tru: [r.gvcn ?? headCua(r.cn)] })]));
   const nguoi = [...rows.map((r) => r.gvcn ?? headCua(r.cn)), ...[...mdCua.values()].flat().map((x) => x.u)].filter(Boolean) as number[];
   const tenCua = new Map<number, string>(nguoi.length ? (db().prepare(`SELECT id, full_name FROM users WHERE id IN (SELECT value FROM json_each(?))`).all(JSON.stringify([...new Set(nguoi)])) as any[]).map((u) => [u.id, u.full_name]) : []);
   for (const r of rows) {
@@ -181,7 +173,8 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
     const md = hanSos(r.sos_luc, !!ketThuc && (r.moc_b == null || (!!r.moc_b && String(ketThuc).slice(0, 10) < String(r.moc_b).slice(0, 10))));
     const lichSu = (JSON.parse(r.lan ?? '[]') as any[]).filter((l) => l && l.luc).sort((x, y) => String(x.luc).localeCompare(String(y.luc)));
     const trangThai = r.xong_luc ? 'xong' : r.con_mo === 0 ? 'tu_xong' : 'mo';
-    const coTheSua = !!p && (quanYThucNho(p, r.sid) || giuQuanYThuc(p, r.sid, giuGoc.get(r.id)));   // N219 A3 mục 2: người giữ lớp gốc
+    /* N219 A3 mục 2: người giữ lớp gốc. N253 ② · N203: CX thuần chỉ XEM việc chính (quyền Ý thức gộp từ CX không thành người sửa) — cùng luật `giuChinh` ở giaoViec. */
+    const coTheSua = !!p && ((quanYThucNho(p, r.sid) && !laCxThuan(p, r.cn ?? null)) || giuQuanYThuc(p, r.sid, giuGoc.get(r.id)));
     const td: ChaSos['theoDoi'] = JSON.parse(r.td ?? '[]');
     const daBo = daBoTheoLichSu(lichSu);
     for (const x of mdCua.get(r.id) ?? []) if (!daBo(x.u) && !td.some((t) => t.id === x.u)) td.push({ id: x.u, ten: tenCua.get(x.u) ?? null, vai: x.k, nguon: 'mac_dinh' });
