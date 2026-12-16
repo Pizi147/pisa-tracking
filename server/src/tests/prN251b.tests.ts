@@ -18,6 +18,7 @@ export async function runPrN251bTests(t: { check: any; assert: any; conn: any; P
   const accounts: any = await import('../platform/accounts.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const mo: any = await import('../worklist/moViec.ts');
   console.log('\nPR-38b · N251 Bước tiếp: chi tiết đã chọn, sửa tại chỗ');
 
   const QL = P.mbManager;
@@ -141,6 +142,15 @@ export async function runPrN251bTests(t: { check: any; assert: any; conn: any; P
     assert(s.chon === 'tam_dung' && s.chiTiet.lyDo === 'Chuyển trường', `bật quay lại học → Tạm dừng: ${s.chon}`);
     s = hoanTac(QL, cy);
     assert(s.chon === 'ket_thuc' && s.chiTiet.lyDo === 'Chuyển trường', `Hoàn tác về Kết thúc: ${s.chon} · ${JSON.stringify(s.chiTiet)}`);
+  }));
+
+  check('N251b-6 · Sửa kèm: /my-work/mo (việc khung Bước tiếp mở bằng link) trả reason chuỗi, không null — null làm sập Công việc (bacNgan) khi lưu trong panel', () => thu(() => {
+    const { cy } = emCoKq();
+    bt.chonBuocTiep(QL, cy, { chon: 'hoc_tiep' });
+    xoaNho();
+    const { moViecTheoKhoa } = mo;
+    const w = moViecTheoKhoa(QL, `buoc_tiep:${cy}`);
+    assert(w.key === `buoc_tiep:${cy}` && typeof w.reason === 'string', `reason: ${JSON.stringify(w.reason)}`);
   }));
 
   check('N251b-5 · Quyền: Head chi nhánh khác → coTheChon false, suaDuoc false; gửi sửa 403, không đổi', () => thu(() => {
