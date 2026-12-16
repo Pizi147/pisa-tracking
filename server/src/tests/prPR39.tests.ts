@@ -131,7 +131,7 @@ export async function runPrPR39Tests(t: { check: any; assert: any; conn: any; P:
     } finally { conn.exec('ROLLBACK'); xoaNho(); }
   });
 
-  check('N261: lớp nguồn có 2 HV đi 2 lớp khác nhau — mở từ lớp đích nào (dải Đã nhận / Sắp nhận) chỉ thấy HV vào lớp đó; HV chưa có phiếu vẫn hiện tên + môn chưa ghi', () => {
+  check('N261: lớp nguồn có 2 HV đi 2 lớp khác nhau — mở từ lớp đích nào (dải Đã nhận / Sắp nhận) chỉ thấy HV vào lớp đó; HV không có phiếu không hiện (N268 ②)', () => {
     const w = doc('web/src/modules/classes/ClassOverviewPage.tsx'), r = doc('server/src/routes/index.ts');
     assert(/<BanGiaoPanel classId=\{bg\.lop \?\? data\.id\} dich=\{bg\.lop \? data\.id : null\} sap=\{bg\.sap\}/.test(w), 'dải lớp đích truyền dich + sap');
     assert(/dich: qInt\(req, 'dich'\), sap: qStr\(req, 'sap'\) === '1' \}\);/.test(r), 'route nhận dich + sap');
@@ -159,7 +159,8 @@ export async function runPrPR39Tests(t: { check: any; assert: any; conn: any; P:
         for (const [dich, lenh] of [[g.a, lA], [g.b, lB]]) {
           const d = mo(uid, { dich });
           assert(!d || d.ds.every((e: any) => e.lopDich?.id === dich), `${ai} mở từ lớp ${dich}: thấy HV lớp khác (${d?.ds.map((e: any) => `${e.lenhId}→${e.lopDich?.id}`)})`);
-          if (uid === 1 || (uid === g.ga && dich === g.a) || (uid === g.gb && dich === g.b)) assert(d?.ds.some((e: any) => e.lenhId === lenh), `${ai} mở từ lớp ${dich}: thiếu HV của lớp (lệnh ${lenh})`);
+          if (lenh === lA && (uid === 1 || uid === g.ga)) assert(d?.ds.some((e: any) => e.lenhId === lenh), `${ai} mở từ lớp ${dich}: thiếu HV của lớp (lệnh ${lenh})`);
+          if (lenh === lB) assert(!d || !d.ds.some((e: any) => e.lenhId === lB), `${ai} mở từ lớp ${dich}: HV không có phiếu vẫn hiện "chưa ghi" (N268 ②)`);
         }
         /* Đọc theo một HV (`lenh`) phía đích: chỉ HV đó. */
         const c = mo(uid, { chon: lA });
@@ -170,8 +171,7 @@ export async function runPrPR39Tests(t: { check: any; assert: any; conn: any; P:
         const da = mo(uid, { dich: g.a })!.ds.map((e: any) => e.lenhId), sap = mo(uid, { dich: g.a, sap: true })!.ds.map((e: any) => e.lenhId);
         assert(da.includes(lA) && !da.includes(lS) && sap.includes(lS) && !sap.includes(lA), `${uid}: Đã nhận ${da} / Sắp nhận ${sap}`);
       }
-      const b = mo(g.gb, { dich: g.b })!.ds[0];
-      assert(b.lenhId === lB && b.mon.length > 0 && b.mon.every((m: any) => !m.noiDung) && !b.xacNhan, 'HV chưa có phiếu: tên + môn chưa ghi');
+      assert(!(mo(g.gb, { dich: g.b })?.ds ?? []).length, 'N268 ②: lớp đích chỉ có HV không phiếu → panel rỗng');
       xoaNho();
       assert(bg.phieuBanGiao(loadPrincipal(1), { lenhId: lA }).ds.map((e: any) => e.lenhId).join() === String(lA), 'hồ sơ HV / ?ban-giao= (một lệnh): đúng HV đó');
     } finally { conn.exec('ROLLBACK'); xoaNho(); }
