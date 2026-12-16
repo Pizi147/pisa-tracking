@@ -2,6 +2,7 @@ import { db } from '../db.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { PERMISSIONS, addDaysIso } from '../../../shared/domain/index.ts';
 import { nguoiGiuYThuc, trangThaiYThuc } from './trangThai.ts';
+import { nguoiGiuGoc, roiLop } from '../cases/lucHan.ts';
 import { demoToday } from '../demoConfig.ts';
 import { boVaiBpxl, can, laTvvCuaEm, require_, type Principal } from '../permissions.ts';
 import { forbidden, notFound } from '../util.ts';
@@ -143,7 +144,7 @@ export function coordinationOwner(actionId: number) {
 
 /** Kho tệp: quyền của biện pháp làm chủ. Xem = quyền xem học viên; thêm/gỡ = quyền xử lý Ý thức (B10: vẫn bổ sung được khi đã thực hiện). */
 export function measureOwner(measureId: number) {
-  const m = db().prepare('SELECT student_id, status, created_by, phu_trach_id, confirmed_by FROM discipline_measures WHERE id = ?').get(measureId) as any;
+  const m = db().prepare('SELECT id, student_id, status, created_by, phu_trach_id, confirmed_by FROM discipline_measures WHERE id = ?').get(measureId) as any;
   if (!m) throw notFound('Không tìm thấy lần xử lý');
   return {
     requireView: (p: Principal) => { if (!lamXuLyDuocGiao(p, m)) requireViewStudent(p, m.student_id); },
@@ -179,7 +180,25 @@ export function lamXuLyDuocGiao(p: Principal, m: { id?: number; student_id: numb
   const giaoDth = m.phu_trach_id === p.userId && (m.status === 'da_duyet' || (m.status === 'done' && m.confirmed_by === p.userId));
   const tao = m.created_by === p.userId && (m.status === 'nhap'
     || !!db().prepare(`SELECT 1 FROM viec_xu_ly WHERE id = ? AND phu_trach_id = ? AND trang_thai IN ('mo', 'xong')`).get(m.student_id, p.userId));
-  return ((giaoDth || tao) && conHieuLuc(p.userId, m.student_id)) || giuThucHienLucHan(p, m);   // N83
+  return ((giaoDth || tao) && conHieuLuc(p.userId, m.student_id)) || giuThucHienLucHan(p, m)   // N83
+    || (m.id != null && m.status !== 'nhap' && giuQuanYThuc(p, m.student_id, nguoiGiuLanXuLy(m.id, m.student_id)));   // PR-48 ①
+}
+
+/**
+ * PR-48 ① (N219 A3 "ở lại GV cũ hết" + N268): người giữ ĐỢT mà lần xử lý này thuộc — lớp gốc = lớp vi phạm của lần, hạn = hạn đã chốt (`han_xu_ly`). Em đã rời lớp
+ * gốc → cùng hàm người giữ của Công việc (`nguoiGiuGoc`: GVCN lớp gốc lúc rời / lúc hạn, mất vai → Head lớp gốc; rời > 30 ngày → không ai). Em còn ở lớp gốc →
+ * không ai (GVCN hiện tại đi cửa thường). Việc xong vẫn Hoàn tác / Thu hồi / thêm tệp được (K8). Chỉ chạy khi cửa GVCN / Head đã đóng: ≤ 3 câu.
+ */
+export function nguoiGiuLanXuLy(measureId: number, sid: number): number | undefined {
+  const r = db().prepare(`SELECT v.class_id AS lop, (SELECT MIN(w.han_xu_ly) FROM measure_violations mw JOIN violations w ON w.id = mw.violation_id WHERE mw.measure_id = ?1) AS han
+      FROM measure_violations mv JOIN violations v ON v.id = mv.violation_id WHERE mv.measure_id = ?1 AND v.class_id IS NOT NULL ORDER BY v.id LIMIT 1`).get(measureId) as { lop: number; han: string | null } | undefined;
+  return r ? nguoiGiuDot(sid, r.lop, r.han) : undefined;
+}
+/** PR-48: người giữ một đợt Ý thức đã đóng (lớp gốc, hạn) — xem `nguoiGiuLanXuLy`. Dùng chung với Phụ trách của việc Xử lý vi phạm đã xong (`docViec`). */
+export function nguoiGiuDot(sid: number, lop: number | null, han: string | null): number | undefined {
+  if (lop == null || lop === activeClassOf(sid)) return undefined;
+  const g = roiLop([[sid, lop]]).get(`${sid}:${lop}`);
+  return g ? nguoiGiuGoc([{ k: 0, sid, han, roi: g.roi, cnGoc: g.cn }], demoToday()).get(0) : undefined;
 }
 
 /** GVCN đang hiệu lực của lớp em đang học (không có → null). */
