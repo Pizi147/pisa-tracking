@@ -18,6 +18,8 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
   const perms: any = await import('../permissions.ts');
   const ac: any = await import('../platform/accounts.ts');
   const ca: any = await import('../cases/cases.ts');
+  const bl: any = await import('../worklist/binhLuan.ts');
+  const tn: any = await import('../platform/timNguoi.ts');
   const cl: any = await import('../cases/caseLop.ts');
   const { xoaNho, soCauSql, trongBoNho } = await import('../platform/nguCanhRequest.ts');
   const dem = <T>(fn: () => T): { x: T; n: number } => { xoaNho(); const s0 = soCauSql(); const x = trongBoNho(fn); return { x, n: soCauSql() - s0 }; };
@@ -151,7 +153,7 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
     assert(t.progress === 'not_started' && t.cha_id === luot, `việc con bị đổi khi huỷ lượt: ${JSON.stringify(t)}`);
   }));
 
-  check('SOSC-RC12 · Lead BPXL thấy tuyến Phối hợp (bước Xếp lịch họp) mở việc con tay dưới SOS: chỉ khung — không mô tả / kết quả / tệp / bình luận, không ghi (N152 · N244)', () => thu(() => {
+  check('SOSC-RC12 · Lead BPXL thấy tuyến Phối hợp (bước Xếp lịch họp) mở việc con tay dưới SOS: đọc đủ mô tả / kết quả / tệp, đọc + trả lời bình luận, không ghi (N152 · N267)', () => thu(() => {
     const l2 = (conn.prepare(`SELECT x.attempt_id AS id FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id
         WHERE mp.phan = 'xep_lich' AND mp.trang_thai = 'mo' AND x.attempt_id IS NOT NULL ORDER BY mp.id LIMIT 1`).get() as any)?.id as number;
     assert(l2, 'seed: cần lượt SOS có phần Xếp lịch họp đang mở');
@@ -161,16 +163,32 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
     const v = mt.createMgmtTask(P.admin, { title: 'Việc con SOS có chữ riêng', chaLoai: 'sos', chaId: l2, assigneeUserId: P.lrTeacher.userId, idempotencyKey: 'sosc-rc12' });
     conn.prepare(`UPDATE tasks SET note = 'Mô tả riêng về HV' WHERE id = ?`).run(v.id);
     conn.prepare(`INSERT INTO viec_ket_qua (loai, ref_id, noi_dung, sua_boi, sua_luc) VALUES ('van_hanh', ?, 'Kết quả riêng', ?, '2026-12-15T00:00:00Z')`).run(v.id, P.admin.userId);
+    conn.prepare(`INSERT INTO attachments (owner_type, owner_id, kind, url, display_name, uploaded_by, created_at) VALUES ('task', ?, 'link', 'https://example.com/sosc', 'Biên bản', ?, '2026-12-15T00:00:00Z')`).run(v.id, P.admin.userId);
     xoaNho();
     const d = mt.mgmtTaskDetail(lead, v.id);
-    assert(d.id === v.id && d.chiKhung === true && d.note === null && d.ketQua === null && d.tep.length === 0, `Lead BPXL thấy chữ: ${JSON.stringify({ k: d.chiKhung, n: d.note, kq: d.ketQua, tep: d.tep.length })}`);
-    assert(!Object.entries(d.viewer).some(([k, x]) => k.startsWith('can') && x === true), 'Lead BPXL có cờ ghi');
-    assert(mt.ketQuaVh(lead, v.id).ketQua === null, 'ketQuaVh lộ Kết quả');
-    assert(ma(() => mt.taskOwnerAccess(v.id).requireView(lead)) === 403, 'Lead BPXL mở được tệp (N244)');
-    assert(mt.coQuyenTheoViec(lead, v.id) && !mt.docDuocViec(lead, v.id), 'cổng: vào được panel, không đọc chữ / bình luận');
+    assert(d.id === v.id && d.note === 'Mô tả riêng về HV' && d.ketQua?.noiDung === 'Kết quả riêng' && d.tep.length === 1, `Lead BPXL phải đọc đủ: ${JSON.stringify({ n: d.note, kq: d.ketQua, tep: d.tep.length })}`);
+    assert(!Object.entries(d.viewer).some(([k, x]) => k.startsWith('can') && x === true) && d.coTheSuaKetQua === false, 'Lead BPXL có cờ ghi');
+    assert(mt.ketQuaVh(lead, v.id).ketQua?.noiDung === 'Kết quả riêng' && mt.ketQuaVh(lead, v.id).coThe === false, 'ketQuaVh: đọc được, không sửa');
+    assert(ma(() => mt.taskOwnerAccess(v.id).requireView(lead)) === 200 && ma(() => mt.taskOwnerAccess(v.id).requireEdit(lead)) === 403, 'tệp: xem / tải được, không thêm / xoá');
+    assert(ma(() => bl.dsBinhLuan(lead, 'van_hanh', v.id)) === 200, 'Lead BPXL đọc bình luận');
+    const r = bl.vietBinhLuan(lead, 'van_hanh', v.id, { noiDung: 'BPXL trả lời' }); xoaNho();
+    assert(bl.dsBinhLuan(lead, 'van_hanh', v.id).some((x: any) => x.id === r.id), 'Lead BPXL viết / trả lời bình luận');
     assert(ma(() => mt.updateMgmtTask(lead, v.id, { progress: 'done' })) === 403, 'Lead BPXL ghi được việc con');
-    const a = mt.mgmtTaskDetail(P.admin, v.id);
-    assert(a.chiKhung === false && a.note === 'Mô tả riêng về HV' && a.ketQua?.noiDung === 'Kết quả riêng', 'người có quyền đọc vẫn thấy đủ chữ');
+  }));
+
+  check('SOSC-N267 · "+ Việc con" dưới SOS giao được cho TVV / Lead BPXL: ô chọn người có họ, máy chủ nhận', () => thu(() => {
+    const lead = perms.loadPrincipal(ac.createAccount(P.admin, { email: `sosc.n267.bpxl${ac.EMAIL_SUFFIX}`, password: 'matkhau-sosc-n267', fullName: 'SOSC N267 BPXL',
+      roles: [{ role: 'scheduler', branches: [] }] }).userId as number);
+    const tvv = perms.loadPrincipal(ac.createAccount(P.admin, { email: `sosc.n267.tvv${ac.EMAIL_SUFFIX}`, password: 'matkhau-sosc-n267', fullName: 'SOSC N267 TVV',
+      roles: [{ role: 'consultant', branches: ['MB'] }] }).userId as number);
+    const cn = sc.chaCuaLuot([luot], P.admin).get(luot)!.branchId as number;
+    for (const [u, ten] of [[tvv, 'TVV'], [lead, 'Lead BPXL']] as const) {
+      const ds = tn.timNguoi(P.admin, { moiVai: true, chiNhanh: cn, q: conn.prepare('SELECT full_name AS n FROM users WHERE id = ?').get(u.userId).n });
+      assert(ds.some((x: any) => x.id === u.userId), `${ten} phải có trong ô chọn người (chi nhánh ${cn})`);
+      const v = mt.createMgmtTask(P.admin, { title: `Việc con cho ${ten}`, chaLoai: 'sos', chaId: luot, assigneeUserId: u.userId, idempotencyKey: `sosc-n267-${ten}` });
+      assert(conn.prepare('SELECT assignee_user_id AS a FROM tasks WHERE id = ?').get(v.id).a === u.userId, `${ten} phải nhận việc con`);
+      assert(mt.mgmtTaskDetail(u, v.id).id === v.id, `${ten} mở được việc con của mình`);
+    }
   }));
 }
 /** Trần câu = đo + đệm (02/12: đọc 11 — như trước PR, theo dõi + việc con đi cùng câu · thêm theo dõi 26 = đọc + kiểm người + ghi + đọc lại · thêm việc con 42 — đường `POST /mgmt-tasks` sẵn có). */

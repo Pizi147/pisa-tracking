@@ -195,18 +195,19 @@ export async function runPrChaConTests(t: YThucTestKit) {
     assert(dong(b2.id).progress === 'stopped' && dong(c2.id).progress === 'stopped', `dừng cả cây: ${dong(b2.id).progress} ${dong(c2.id).progress}`);
   }));
 
-  /* PR-35 RC12 (U8-B3 · N152 "thấy bước = xem được việc đó, chỉ đọc"): người giữ một việc con bấm bước anh em trong Tuyến → mở xem (không 403), mọi cờ ghi tắt,
-     mọi đường ghi 403; người ngoài cây vẫn 403. */
-  await checkAsync('CC-8 (RC12) · người giữ việc con mở việc anh em: xem chỉ đọc, ghi 403; người ngoài 403', () => thu(async () => {
+  /* PR-35 RC12 · PR-35b (U8-B3 · N152 · N267 "Đọc và trả lời được hết"): người giữ một việc con bấm bước anh em trong Tuyến → mở xem ĐỦ nội dung (mô tả, tệp, bình luận),
+     mọi cờ ghi tắt, mọi đường ghi 403; người ngoài cây vẫn 403. */
+  await checkAsync('CC-8 (RC12) · người giữ việc con mở việc anh em: đọc đủ, ghi 403; người ngoài 403', () => thu(async () => {
     const a = taiKhoan('a'), b = taiKhoan('b'), c = taiKhoan('c'), la = taiKhoan('la');
     const cha = tao(ql, { assigneeUserId: a.userId, due: addDays(TODAY, 5) });
     const c1 = tao(ql, { parentTaskId: cha.id, assigneeUserId: b.userId, due: addDays(TODAY, 2) });
     const c2 = tao(ql, { parentTaskId: cha.id, assigneeUserId: c.userId, due: addDays(TODAY, 3), note: 'Mô tả riêng của c' });
     const d = mg.mgmtTaskDetail(b, c2.id);
     assert(d.id === c2.id && d.assigneeUserId === c.userId && d.due === addDays(TODAY, 3), `b xem được việc anh em: ${d.id} ${d.assigneeUserId} ${d.due}`);
-    /* N152 · N244: người chỉ thấy bước trong Tuyến → khung (không mô tả / tệp / bình luận). */
-    assert(d.chiKhung === true && d.note === null && d.tep.length === 0 && !mg.docDuocViec(b, c2.id), `b chỉ thấy khung: ${JSON.stringify({ k: d.chiKhung, n: d.note })}`);
-    assert(await ma(() => mg.taskOwnerAccess(c2.id).requireView(b)) === 403, 'b mở được tệp việc anh em');
+    /* N152 · N267: người chỉ thấy bước trong Tuyến → đọc đủ (mô tả, tệp xem / tải). Thêm / xoá tệp vẫn không. */
+    assert(d.note === 'Mô tả riêng của c', `b phải đọc được mô tả việc anh em: ${d.note}`);
+    assert(await ma(() => mg.taskOwnerAccess(c2.id).requireView(b)) === 200, 'b phải mở / tải được tệp việc anh em');
+    assert(await ma(() => mg.taskOwnerAccess(c2.id).requireEdit(b)) === 403, 'b không thêm / xoá tệp việc anh em');
     const bat = Object.entries(d.viewer).filter(([k, v]) => k.startsWith('can') && v === true).map(([k]) => k);
     assert(bat.length === 0 && d.coTheSuaKetQua === false, `chỉ đọc: cờ ghi bật ${bat.join()} · KQ ${d.coTheSuaKetQua}`);
     const truoc = JSON.stringify(dong(c2.id));
