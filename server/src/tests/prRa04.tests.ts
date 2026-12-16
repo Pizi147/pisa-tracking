@@ -47,6 +47,6 @@ export async function runPrRa04Tests(t: any) {
     assert(/idMgmt = viec \? \/\^mgmt:/.test(tab), 'khoá mgmt:<id> nhận ra ở HoTroHocVienTab');
     assert(/traXong = canTra && !idMgmt/.test(tab), 'việc tay không tra Đã hoàn thành (da-xong) nữa');
     assert(/api\.get<[^>]*>\(`\/mgmt-tasks\/\$\{idMgmt\}`\)/.test(tab) && /nhoBanXem\(`\/mgmt-tasks\/\$\{idMgmt\}`/.test(tab), 'MỘT GET chi tiết + panel dùng lại bản đó');
-    assert(/loiViec\?\.xoa/.test(tab) && /luu-tru\?tab=xoa/.test(tab), '404 đã xoá: câu + link Đã xoá');
+    assert(/hanhDong: \{ nhan: t\('Đã xoá'\)/.test(tab) && /luu-tru\?tab=xoa/.test(tab), '404 đã xoá: toast + nút Đã xoá (N251 ⑤: không ô chữ)');
   });
 }

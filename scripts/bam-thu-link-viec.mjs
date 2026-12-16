@@ -86,7 +86,7 @@ try {
       await p.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => {});
       await p.waitForTimeout(1500);
       const chu = await p.evaluate(() => document.body.innerText);
-      const trang = { chu, status: await p.locator('[role=status]').allInnerTexts(), url: p.url(), linkXoa: await p.locator('a[href*="luu-tru?tab=xoa"]').count() };
+      const trang = { chu, status: await p.locator('[role=status]').allInnerTexts(), url: p.url(), linkXoa: await p.locator('.vung-toast button', { hasText: 'Đã xoá' }).count() };   // N251 ⑤ (PR-38a): toast + nút Đã xoá, không ô chữ
       await p.screenshot({ path: path.join(ra, `${TIEN_TO}-${ma}-${rong}.png`) });
       const soCT = req.filter((x) => x === `/mgmt-tasks/${id}`).length;
       const soDx = req.filter((x) => x.startsWith('/my-work/da-xong')).length;
@@ -107,7 +107,7 @@ try {
   await thu('nguoi-giao', GIAO, viecMo, (t) => (khongBaoNham(t) && t.chu.includes('PR04 Việc đang mở của người giao') && t.soCT === 1 && t.soDx === 0) || `panel không mở / request lạ: ${JSON.stringify(t.status)}`);
   await thu('gdcn-khac-chi-nhanh', GDCN, viecMo, (t) => (khongBaoNham(t) && t.chu.includes('PR04 Việc đang mở của người giao') && t.soCT <= 1) || `panel không mở: ${JSON.stringify(t.status)}`, { cnNho: CN_NHO });
   await thu('viec-da-xong', GIAO, viecXong, (t) => (khongBaoNham(t) && t.chu.includes('PR04 Việc đã xong') && t.soCT === 1) || `không mở được việc đã xong: ${JSON.stringify(t.status)}`);
-  await thu('viec-da-xoa', GIAO, viecXoa, (t) => (t.status.some((s) => /đã xoá/.test(s)) && t.linkXoa === 1 && t.soCT === 1) || `thiếu câu "đã xoá" + link: ${JSON.stringify(t.status)} / link ${t.linkXoa}`);
+  await thu('viec-da-xoa', GIAO, viecXoa, (t) => (t.status.some((s) => /đã xoá/.test(s)) && t.linkXoa === 1 && t.soCT === 1) || `thiếu câu "đã xoá" + nút: ${JSON.stringify(t.status)} / link ${t.linkXoa}`);
   await thu('khong-quyen', NGOAI, viecMo, (t) => (t.status.some((s) => /Vai trò|không được giao|quyền/.test(s)) && !t.chu.includes('PR04 Việc đang mở của người giao') && t.soCT === 1) || `thiếu lý do quyền: ${JSON.stringify(t.status)}`);
 } catch (e) {
   console.error(e);

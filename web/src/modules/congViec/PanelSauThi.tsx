@@ -232,7 +232,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
     /* PR-06 (B2-03): vừa lưu điểm thì `buoc-tiep` còn bản cũ (chưa có cycleId / Target) đang tải lại — chờ bản đủ, không dựng form thiếu Target, không gọi `cycles/undefined`. */
     if (!bt.data?.cycleId) return <KhungPanel hd="sau-thi" tieuDe={tieuDe} dau={dau} quayLai={quayLai} rong={rong} onDong={onDong}><div className="pt-3"><Skeleton rows={6} /></div></KhungPanel>;
     return (
-      <PanelLoTrinhMoi bt={b} hocVien={em} lop={lop} dau={dau} onClose={onDong} quayLai={{ nhan: t('Thi thật'), onClick: () => setChon(null) }}
+      <PanelLoTrinhMoi bt={b} hocVien={em} lop={lop} dau={dau} onClose={onDong} quayLai={{ nhan: t('Thi thật'), onClick: () => setChon(null), cung: true }}
         onSaved={(x) => { LAM_MOI.forEach((k) => invalidate(k)); setChon(null); lf.datLai();   /* VH3: về panel Thi thật không báo "Chọn một bước" của lần rời ô trước */
           setDaChot({ gio: gioVnNay(), chu: NHAN_SAU_THI.lo_trinh_moi, k: 'lo_trinh_moi', ht: x.hoanTac }); cy.reload(); bt.reload(); onDaLam(); }} />
     );

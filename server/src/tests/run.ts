@@ -10360,6 +10360,9 @@ await runPrRa03Tests({ check, assert, conn, TODAY, P, addDays } as any);
 /* PR-04 (rà toàn web 16/12): link `?viec=` ngoài danh sách — người giao / GĐCN / đã xong / đã xoá / không quyền không bị báo nhầm "đã xong". */
 const { runPrRa04Tests } = bocTep('prRa04', await import('./prRa04.tests.ts'));
 await runPrRa04Tests({ check, assert, conn, TODAY, P, addDays } as any);
+/* PR-38a (N251): khung panel chung — mở việc theo khoá (`/my-work/mo`), việc xong mang khungViec, Thi thật / Bước tiếp có Tuyến. */
+const { runPrN251aTests } = bocTep('prN251a', await import('./prN251a.tests.ts'));
+await runPrN251aTests({ check, assert, conn, TODAY, P, addDays } as any);
 /* PR-05 (rà toàn web 16/12): Chờ duyệt một nguồn đếm — chuông = Tổng quan = tab = danh sách; QT thuần chuông 0, tab = số thẻ liệt kê. */
 const { runPrRa05Tests } = bocTep('prRa05', await import('./prRa05.tests.ts'));
 await runPrRa05Tests({ check, assert, conn, P } as any);
