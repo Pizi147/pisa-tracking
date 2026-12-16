@@ -21,6 +21,7 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
   const cl: any = await import('../cases/caseLop.ts');
   const { xoaNho, soCauSql, trongBoNho } = await import('../platform/nguCanhRequest.ts');
   const dem = <T>(fn: () => T): { x: T; n: number } => { xoaNho(); const s0 = soCauSql(); const x = trongBoNho(fn); return { x, n: soCauSql() - s0 }; };
+  const mig: any = await import('../migrate/prN258DonTheoDoi.ts');
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
   const ma = (fn: () => unknown) => { try { fn(); return 200; } catch (e: any) { return e?.status ?? 500; } };
   console.log('\nPR SOS-chính · việc chính SOS: + Thêm việc con, Theo dõi');
@@ -79,6 +80,37 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
     conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('sos', ?, ?, 'tag', ?, ?)`).run(luot, P.w1Teacher.userId, hd, new Date().toISOString());
     assert(doc(P.coreTeacher).theoDoi.some((x: any) => x.id === P.w1Teacher.userId), 'dòng theo dõi cũ không hiện');
     assert(!sc.boTheoDoiCha(P.w1Teacher, luot, P.w1Teacher.userId).theoDoi.some((x: any) => x.id === P.w1Teacher.userId), 'tự bỏ dòng cũ không ẩn');
+  }));
+
+  check('SOSC-8 · N258 "Dọn một lần": xoá dòng theo dõi MÁY thêm ở Meeting + Trao đổi PH từ SOS (cả dòng người tạo ghi "tay" lúc sinh), chép sang bảng lưu; giữ tự thêm / tag, bao_ph_tvv, Trao đổi PH ngoài SOS; khôi phục trả đủ; DB mới đã có khoá', () => thu(() => {
+    const dn: any = mig;
+    const q = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+    const mp = q(`SELECT id FROM meeting_phan ORDER BY id LIMIT 1`)?.id;
+    const bp = (dk: string) => q(`SELECT v.id, v.tao_luc AS tao FROM viec_bao_ph v ${dk} ORDER BY v.id LIMIT 1`);
+    const sos = bp(`JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id AND x.kind != 'bao_ph_tvv'`);
+    const tvvKq = bp(`JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id AND x.kind = 'bao_ph_tvv'`);
+    const ngoai = bp(`WHERE v.phoi_hop_id IS NULL`);
+    assert(mp && sos && ngoai, `seed: cần meeting_phan + Trao đổi PH từ SOS + ngoài SOS (${mp} · ${JSON.stringify([sos, ngoai])})`);
+    const [a, b, c, d, e] = (conn.prepare(`SELECT id FROM users ORDER BY id LIMIT 5`).all() as any[]).map((r) => r.id as number);
+    const refs = [['meeting', mp], ['bao_ph', sos.id], ['bao_ph', ngoai.id], ...(tvvKq ? [['bao_ph', tvvKq.id]] : [])];
+    for (const [l, r] of refs) conn.prepare(`DELETE FROM viec_theo_doi WHERE loai = ? AND ref_id = ?`).run(l, r);
+    const ins = (l: string, r: number, u: number, nguon: string, boi: number | null, luc = '2026-12-01T01:00:00.000Z') =>
+      Number(conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES (?,?,?,?,?,?)`).run(l, r, u, nguon, boi, luc).lastInsertRowid);
+    const xoa = [ins('meeting', mp, a, 'head', null), ins('meeting', mp, b, 'gvcn', null), ins('bao_ph', sos.id, a, 'head', null), ins('bao_ph', sos.id, c, 'cx', null),
+      ins('bao_ph', sos.id, b, 'tay', b, sos.tao)];   // dòng người tạo bước: máy ghi "tay" đúng lúc sinh việc
+    const giu = [ins('meeting', mp, c, 'head', a), ins('bao_ph', ngoai.id, a, 'head', null), ...(tvvKq ? [ins('bao_ph', tvvKq.id, a, 'head', null)] : [])];
+    const tuThem = ins('bao_ph', sos.id, d, 'tay', d, sos.tao);   // tự thêm thật (có lịch sử) dù trùng giờ tạo
+    conn.prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES ('bao_ph', ?, 'theo_doi', NULL, ?, ?, ?)`).run(sos.id, String(d), d, sos.tao);
+    giu.push(tuThem, ins('bao_ph', sos.id, e, 'tag', a));
+    const co = (id: number) => !!q(`SELECT 1 AS x FROM viec_theo_doi WHERE id = ?`, id);
+    const n = dn.donTheoDoiN258(conn);
+    assert(xoa.every((id) => !co(id)) && giu.every(co), `xoá ${JSON.stringify(xoa.map(co))} · giữ ${JSON.stringify(giu.map(co))}`);
+    assert(n >= xoa.length && q(`SELECT COUNT(*) AS n FROM viec_theo_doi_don_n258 WHERE id IN (SELECT value FROM json_each(?))`, JSON.stringify(xoa)).n === xoa.length, `bảng lưu thiếu dòng (n = ${n})`);
+    assert(dn.donTheoDoiN258(conn) === 0, 'dọn lại lần hai vẫn xoá');
+    conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('meeting', ?, ?, 'tay', ?, ?)`).run(mp, a, a, '2026-12-16T01:00:00.000Z');   // Head tự thêm lại sau dọn
+    assert(dn.khoiPhucTheoDoiN258(conn) === n - 1 && xoa.slice(1).every(co), 'khôi phục không trả đủ (trừ dòng đã được thêm lại)');
+    const ap: string[] = []; dn.migratePrN258DonTheoDoi(conn, ap);
+    assert(!ap.length && q(`SELECT 1 AS x FROM demo_config WHERE key = ?`, dn.KHOA_PR_N258_DON), `DB dựng mới phải có sẵn khoá: ${ap.join(' | ')}`);
   }));
 
   check('SOSC-7 · N253 ②: Head · GĐCN · QT cùng chi nhánh xem + SỬA Case; TVV · CX · Admin chỉ XEM (sửa 403, không theo dõi); khác chi nhánh · BPXL · GV ngoài lớp 403', () => thu(() => {

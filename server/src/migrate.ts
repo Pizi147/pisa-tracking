@@ -188,6 +188,7 @@ import { migratePrDoiNguoiCham } from './migrate/prDoiNguoiCham.ts';
 import { migratePrN246 } from './migrate/prN246.ts';
 import { migratePrN244 } from './migrate/prN244.ts';
 import { migratePrN227 } from './migrate/prN227.ts';
+import { migratePrN258DonTheoDoi } from './migrate/prN258DonTheoDoi.ts';
 import { migratePrGiamDoc0611h } from './migrate/prGiamDoc0611h.ts';
 import { migratePrNgayXong0711 } from './migrate/prNgayXong0711.ts';
 import { migratePrNghiaVu } from './migrate/prNghiaVu.ts';
@@ -762,6 +763,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrN244(conn, applied));
   /* N227 (chủ SP duyệt 17/12): một lần theo dữ liệu — việc Lộ trình mới / Quay lại học còn mở: mô tả đủ lộ trình · Target · lớp · tuần + dòng chuyển lớp + việc con GVCN sang GVCN lớp đang học (chạy lặp: không đổi gì). */
   buoc(() => migratePrN227(conn, applied));
+  /* N258 (chủ SP 16/12 "Dọn một lần"): một lần — xoá dòng theo dõi máy tự thêm ở bước con tuyến SOS, chép sang viec_theo_doi_don_n258 (khoá `pr_n258_don_theo_doi_da_chay`; DB mới ghi sẵn). */
+  buoc(() => migratePrN258DonTheoDoi(conn, applied));
   /* PR-TB3 B2: một lần — tin chưa đọc tạo trước lúc lên bản quá 7 ngày → đã đọc (số chuông = tin chưa đọc; khoá demo_config `tb3_tin_cu`). Cuối danh sách: sau mọi migrate có thể sinh tin. */
   buoc(() => migratePrTb3TinCu(conn, applied));
 
