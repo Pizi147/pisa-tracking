@@ -47,12 +47,12 @@ export async function runPrTienDoLopTests(t: any) {
     assert(ls.length === 3 && ls[0].moi === null && ls[0].cu === 'Part 2 + Part 3.', `Lịch sử ${JSON.stringify(ls)}`);
   }));
 
-  check('TDL-2 · quyền: GV W1 ghi W, L → 403; GV Speaking chỉ S; QL chi nhánh khác đọc / ghi 403; tuần tới 400; kỹ năng lạ 400; ô trống mới không tạo dòng', () => thu(() => {
-    assert(ghi(P.w1Teacher, 'writing', 'Task 1 bar chart.').doi, 'GV W1 ghi W');
+  check('TDL-2 · quyền: GV W1 ghi W1, L → 403; GV Speaking chỉ S; QL chi nhánh khác đọc / ghi 403; tuần tới 400; kỹ năng lạ 400; ô trống mới không tạo dòng', () => thu(() => {
+    assert(ghi(P.w1Teacher, 'writing1', 'Task 1 bar chart.').doi, 'GV W1 ghi W1');
     assert(maLoi(() => ghi(P.w1Teacher, 'listening', 'x')) === 403, 'GV W1 ghi L → 403');
     assert(maLoi(() => ghi(P.sTeacher, 'reading', 'x')) === 403 && ghi(P.sTeacher, 'speaking', 'Part 2.').doi, 'GV S chỉ S');
     const cot = tdl.tienDoLop(P.w1Teacher, LOP, null).cot as any[];
-    assert(cot.filter((k) => k.ghiDuoc).map((k) => k.skill).join() === 'writing', `cột ghi được của GV W1 ${JSON.stringify(cot)}`);
+    assert(cot.filter((k) => k.ghiDuoc).map((k) => k.skill).join() === 'writing1', `cột ghi được của GV W1 ${JSON.stringify(cot)}`);
     assert(maLoi(() => tdl.tienDoLop(P.cpManager, LOP, null)) === 403 && maLoi(() => ghi(P.cpManager, 'listening', 'x')) === 403, 'QL chi nhánh khác 403');
     assert(maLoi(() => ghi(P.mbManager, 'listening', 'x', addDays(tuan, 7))) === 400, 'tuần tới → 400');
     assert(maLoi(() => ghi(P.mbManager, 'khong-co', 'x')) === 400, 'kỹ năng lạ → 400');
@@ -88,5 +88,30 @@ export async function runPrTienDoLopTests(t: any) {
     const ap: string[] = [];
     migratePrTienDoLop(conn, ap);
     assert(ap.length === 0, `migrate chạy lặp không làm gì: ${ap.join(' | ')}`);
+  }));
+
+  check('TDL-5 · N263: lớp FT cột W1 · W2 (không W), lớp thường giữ W; GV W1 / W2 chỉ cột mình, GV Writing chung / GVCN cả hai; "writing" ở FT → 400; hồ sơ HV thấy đúng bài W1 / W2', () => thu(() => {
+    const ten = (p: any, lop = LOP) => (tdl.tienDoLop(p, lop, null).cot as any[]);
+    assert(ten(P.mbManager).map((k) => k.skill).join() === 'listening,reading,writing1,writing2,speaking', `cột FT ${JSON.stringify(ten(P.mbManager))}`);
+    const LOP_THUONG = classId('MB FOU 12');
+    const ct = ten(P.mbManager, LOP_THUONG).map((k) => k.skill);
+    assert(ct.includes('writing') && !ct.some((k) => k === 'writing1' || k === 'writing2'), `cột lớp thường ${ct}`);
+    const ghiDuoc = (p: any) => ten(p).filter((k) => k.ghiDuoc).map((k) => k.skill).join();
+    assert(ghiDuoc(P.w2Teacher) === 'writing2' && ghiDuoc(P.coreTeacher) === 'listening,reading,writing1,writing2,speaking', `ghi được W2 ${ghiDuoc(P.w2Teacher)} / GVCN ${ghiDuoc(P.coreTeacher)}`);
+    const wChung = { ...P.w1Teacher, assignments: P.w1Teacher.assignments.map((a: any) => (a.classId === LOP && a.skill === 'writing1' ? { ...a, skill: 'writing' } : a)) };
+    assert(ghiDuoc(wChung) === 'writing1,writing2', `GV Writing chung ${ghiDuoc(wChung)}`);
+    const w = ten(P.mbManager).filter((k) => k.skill.startsWith('writing'));
+    assert(w.every((k) => k.gv.length === 1) && w[0].gv[0] === P.w1Teacher.fullName && w[1].gv[0] === P.w2Teacher.fullName, `gợi ý GV ${JSON.stringify(w)}`);
+    assert(maLoi(() => ghi(P.w2Teacher, 'writing1', 'x')) === 403 && ghi(P.w2Teacher, 'writing2', 'Task 2 opinion.').doi, 'GV W2: W1 403, W2 được');
+    assert(maLoi(() => ghi(P.mbManager, 'writing', 'x')) === 400, '"writing" ở lớp FT → 400');
+    const [sid] = ems();
+    assert(maLoi(() => bai.themBaiTrenLop(P.mbManager, sid, { classId: LOP, skill: 'writing', tuan, nhanXet: 'x' })) === 400, 'bài "writing" ở lớp FT → 400');
+    assert(maLoi(() => bai.themBaiTrenLop(P.w1Teacher, sid, { classId: LOP, skill: 'writing2', tuan, nhanXet: 'x' })) === 403, 'GV W1 ghi bài W2 → 403');
+    const b1 = bai.themBaiTrenLop(P.w1Teacher, sid, { classId: LOP, skill: 'writing1', tuan, nhanXet: 'Task 1 overview.' }).id;
+    const b2 = bai.themBaiTrenLop(P.w2Teacher, sid, { classId: LOP, skill: 'writing2', tuan, nhanXet: 'Task 2 thesis.' }).id;
+    const hs = bai.dsBaiTrenLop(P.w2Teacher, sid);
+    const kq = (hs.bai as any[]).filter((x) => x.id === b1 || x.id === b2).map((x) => `${x.skill}:${x.sua}`).sort().join();
+    assert(kq === 'writing1:false,writing2:true', `hồ sơ HV (GV W2) ${kq}`);
+    assert(hs.lop.find((l: any) => l.classId === LOP).kyNang.join() === 'writing2', 'hồ sơ HV: GV W2 chỉ ghi W2');
   }));
 }

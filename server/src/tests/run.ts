@@ -101,6 +101,8 @@ let nhomCuaTep: typeof import('./dbGoc.ts').nhomCuaTep = () => 1;
 const nhomCua = (ten: string) => nhomCuaTep(chia, docLapCua(ten), ten);
 /** `PISA_CHI_TEP=prA,prB`: chỉ chạy các tệp này (+ phần viết thẳng) — chạy riêng phép kiểm của một PR. */
 const CHI_TEP = process.env.PISA_CHI_TEP?.split(',').map((s) => s.trim().replace(/\.tests\.ts$/, ''));
+/* Tệp `GIU_CHUOI` dùng dữ liệu tệp chuỗi chạy trước nó (vd keHoachTest ← luatMayChu, sosV3): chạy lẻ tệp chuỗi thì kéo các tệp chuỗi đứng trước nó. */
+const keoChuoi = new Set(CHI_TEP?.filter((t) => GIU_CHUOI.has(t)));
 let trongTep = false;
 let tepHienTai = '';
 const thoiGian: Record<string, number> = {};
@@ -112,7 +114,8 @@ const demDong = () => process.env.PISA_DEM_DONG ? (db().prepare(`SELECT (SELECT 
 const demPhep = () => { soPhep[tepHienTai || 'run.ts'] = (soPhep[tepHienTai || 'run.ts'] ?? 0) + 1; };
 /** Bọc module `./ten.tests.ts`: hàm `run*` của nhóm khác thành rỗng; của nhóm mình thì đo giờ + đánh dấu đang trong tệp. */
 function bocTep<T extends object>(ten: string, m: T): T {
-  const cuaToi = CHI_TEP ? CHI_TEP.includes(ten) : nhomCua(ten) === NHOM;
+  const cuaToi = CHI_TEP ? CHI_TEP.includes(ten) || (keoChuoi.size > 0 && GIU_CHUOI.has(ten)) : nhomCua(ten) === NHOM;
+  keoChuoi.delete(ten);
   const docLap = docLapCua(ten);
   const soiBB = docLap && !quaTk;
   if (ten === 'prTk') quaTk = true;
@@ -10420,6 +10423,9 @@ const { runPrN254Tests } = bocTep('prN254', await import('./prN254.tests.ts'));
 const { runPrN262Tests } = bocTep('prN262', await import('./prN262.tests.ts'));
 await runPrN254Tests({ check, assert, conn, P, TODAY, classId, addDays } as any);
 await runPrN262Tests({ check, assert, conn, P, TODAY, classId, addDays } as any);
+/* PR-38c (N251, chủ SP 16/12 chỉ xem): Bình luận cho việc chỉ xem — Xét kỳ vọng · Khai bậc · Nhập dự kiến thi. */
+const { runPrN251cTests } = bocTep('prN251c', await import('./prN251c.tests.ts'));
+await runPrN251cTests({ check, assert, conn, P, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

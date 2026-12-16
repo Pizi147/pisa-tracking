@@ -60,6 +60,13 @@ if (typeof document !== 'undefined') {
  * quá trần N35 / `chan`) → KHÔNG lưu, báo tại ô, chữ giữ. Lỗi lưu → chữ giữ, "⚠ Chưa lưu được … · Thử lại". Esc = bỏ thay đổi chưa lưu. Rời ô khi đã lưu → đóng ô
  * (`onDong`). Chữ chưa lưu báo panel (`useBaoDangSua`) — đóng panel / đổi việc hỏi "Bỏ chữ?" như mọi form.
  */
+/** PR-38c (agent PR-40): một câu — lỗi máy chủ đã mở bằng "Không lưu được" / đã nói "giữ" thì không lặp, không "..". */
+const cauLoiLuu = (loi: string | null | undefined) => {
+  const ly = (loi ?? '').trim().replace(/\.+$/, '');
+  if (!/^Không lưu được/.test(ly)) return t('Không lưu được — {loi}. Chữ vẫn giữ.', { loi: ly });
+  return /giữ/.test(ly) ? `${ly}.` : `${ly}. ${t('Chữ vẫn giữ.')}`;
+};
+
 export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder, chan = null, goiY, kem, luu, onDong }: {
   dau: string; toiThieu: number; /** Trần riêng (vd Số buổi) — có thì hiện "n / trần"; không có = N138, chỉ trần kỹ thuật `TRAN_CHU_DAI`, không bộ đếm. */ toiDa?: number; nhan: string;
   /** Ô một dòng (Enter = lưu + đóng). */
@@ -131,7 +138,7 @@ export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder,
       )}
       <div className="duoi-o" aria-live="polite">
         {tt === 'dang' ? <span className="tt-luu dang">{t('Đang lưu…')}</span>
-          : tt === 'loi' ? <><span className="tt-luu loi">⚠ {t('Không lưu được — {loi}. Chữ vẫn giữ.', { loi: loi ?? '' })}</span>
+          : tt === 'loi' ? <><span className="tt-luu loi">⚠ {cauLoiLuu(loi)}</span>
             <button type="button" className="link-nho" onClick={() => void gui()}>{t('Thử lại')}</button></>
           : dai ? <span className="tt-luu loi">⚠ {t('Dài quá {toiDa} — rút bớt {n} ký tự để lưu', { toiDa: tran, n: n - tran })}</span>
           : chuaLuu && n > 0 && ngan ? <span className="tt-luu nhap">{t('Cần ít nhất {n} ký tự để lưu', { n: toiThieu })}</span>

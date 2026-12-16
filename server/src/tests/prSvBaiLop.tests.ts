@@ -29,7 +29,7 @@ export async function runPrSvBaiLopTests(t: any) {
   const LOP_THUONG = classId('MB FOU 12');
   const tuan = mondayOf(demoToday());
   const em = (lop = LOP) => get(`SELECT student_id FROM enrollments WHERE class_id = ? AND status = 'active' ORDER BY student_id LIMIT 1`, lop).student_id as number;
-  const mau = (o: Record<string, unknown> = {}) => ({ classId: LOP, skill: 'writing', tenBai: 'Task 1 line graph', diem: 7, thang: 10, tuan, nhanXet: 'Thiếu overview.', ...o });   // SV-BAI-LOP-2: nhận xét bắt buộc
+  const mau = (o: Record<string, unknown> = {}) => ({ classId: LOP, skill: 'writing1', tenBai: 'Task 1 line graph', diem: 7, thang: 10, tuan, nhanXet: 'Thiếu overview.', ...o });   // SV-BAI-LOP-2: nhận xét bắt buộc
   const dem = () => ['assessment_scores', 'tasks', 'notifications'].map((b) => get(`SELECT COUNT(*) AS n FROM ${b}`).n).join();
   let seq = 0;
   const taoNguoi = (role: string, branches: string[]) => {
@@ -37,7 +37,7 @@ export async function runPrSvBaiLopTests(t: any) {
     return loadPrincipal(accounts.createAccount(P.admin, { email: `svbl.${seq}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-svbl', fullName: `Thử SVBL ${seq}`, roles: [{ role, branches }] }).userId as number);
   };
 
-  check('SVBL-1 · T18: GV W1 ghi bài W 7/10 → bảng bai_tren_lop, đọc lại ở hồ sơ HV; không thêm điểm MT, việc, thông báo', () => thu(() => {
+  check('SVBL-1 · T18: GV W1 ghi bài W1 7/10 → bảng bai_tren_lop, đọc lại ở hồ sơ HV; không thêm điểm MT, việc, thông báo', () => thu(() => {
     const sid = em();
     const truoc = dem();
     const r = bai.themBaiTrenLop(P.w1Teacher, sid, mau({ tenBai: '  Task 1 line graph  ', tuan: addDays(tuan, 2), nhanXet: 'Thiếu overview.' }));
@@ -47,7 +47,7 @@ export async function runPrSvBaiLopTests(t: any) {
     const b = ds.bai.find((x: any) => x.id === r.id);
     assert(b && b.tenBai === 'Task 1 line graph' && b.diem === 7 && b.thang === 10 && b.tuan === tuan && /^W\d [A-Z]{3}$/.test(b.tuanMa)
       && b.nhanXet === 'Thiếu overview.' && b.ghiBoi === P.w1Teacher.fullName && b.sua === true && b.lop === 'MB FT 101', `bài ${JSON.stringify(b)}`);
-    assert(ds.lop.some((l: any) => l.classId === LOP && l.kyNang.join() === 'listening,reading,writing,speaking'), `lớp QL ${JSON.stringify(ds.lop)}`);
+    assert(ds.lop.some((l: any) => l.classId === LOP && l.kyNang.join() === 'listening,reading,writing1,writing2,speaking'), `lớp QL ${JSON.stringify(ds.lop)}`);
     assert(get(`SELECT action FROM audit_logs WHERE entity_type = 'student' AND entity_id = ? ORDER BY id DESC LIMIT 1`, sid).action === 'bai_tren_lop.them', 'nhật ký them');
     assert(bai.themBaiTrenLop(P.w1Teacher, sid, mau({ diem: 6.5 })).id, 'điểm lẻ 6.5 / 10 được');
   }));
@@ -57,25 +57,25 @@ export async function runPrSvBaiLopTests(t: any) {
     const sai: [string, Record<string, unknown>, number?][] = [
       ['điểm > thang', { diem: 11 }], ['điểm âm', { diem: -1 }], ['điểm chữ', { diem: '7' }], ['thang 0', { thang: 0 }],
       ['tên 121', { tenBai: 'x'.repeat(121) }], ['tuần tương lai', { tuan: addDays(tuan, 7) }],
-      ['tuần sai', { tuan: '14/09' }], ['kỹ năng W1', { skill: 'writing1' }], ['nhận xét 501', { nhanXet: 'x'.repeat(501) }], ['thiếu lớp', { classId: null }],
+      ['tuần sai', { tuan: '14/09' }], ['kỹ năng W chung ở FT (N263)', { skill: 'writing' }], ['nhận xét 501', { nhanXet: 'x'.repeat(501) }], ['thiếu lớp', { classId: null }],
     ];
     for (const [ten, o] of sai) assert(maLoi(() => bai.themBaiTrenLop(P.mbManager, sid, mau(o))) === 400, `${ten} → 400`);
     assert(maLoi(() => bai.themBaiTrenLop(P.mbManager, em(LOP_THUONG), mau())) === 400, 'HV không học lớp → 400');
     assert(!get('SELECT 1 AS c FROM bai_tren_lop WHERE student_id = ?', sid), 'không dòng nào lọt');
   }));
 
-  check('SVBL-3 · quyền: GV W1 chỉ W (L 403); GVCN mọi kỹ năng; QL chi nhánh khác 403; TVV đọc được, ghi 403; lớp thường GVCN ghi', () => thu(() => {
+  check('SVBL-3 · quyền: GV W1 chỉ W1 (L 403); GVCN mọi kỹ năng; QL chi nhánh khác 403; TVV đọc được, ghi 403; lớp thường GVCN ghi', () => thu(() => {
     const sid = em();
     assert(maLoi(() => bai.themBaiTrenLop(P.w1Teacher, sid, mau({ skill: 'listening' }))) === 403, 'GV W1 ghi L → 403');
-    for (const k of ['listening', 'reading', 'writing', 'speaking']) bai.themBaiTrenLop(P.coreTeacher, sid, mau({ skill: k }));
+    for (const k of ['listening', 'reading', 'writing1', 'writing2', 'speaking']) bai.themBaiTrenLop(P.coreTeacher, sid, mau({ skill: k }));
     assert(maLoi(() => bai.themBaiTrenLop(P.cpManager, sid, mau())) === 403, 'QL chi nhánh khác → 403');
     assert(maLoi(() => bai.dsBaiTrenLop(P.cpManager, sid)) === 403, 'QL chi nhánh khác đọc → 403');
     const TVV = taoNguoi('consultant', ['MB']);
     const ds = bai.dsBaiTrenLop(TVV, sid);
-    assert(ds.bai.length === 4 && ds.bai.every((x: any) => !x.sua) && ds.lop.every((l: any) => !l.kyNang.length), `TVV chỉ đọc ${JSON.stringify(ds.lop)}`);
+    assert(ds.bai.length === 5 && ds.bai.every((x: any) => !x.sua) && ds.lop.every((l: any) => !l.kyNang.length), `TVV chỉ đọc ${JSON.stringify(ds.lop)}`);
     assert(maLoi(() => bai.themBaiTrenLop(TVV, sid, mau())) === 403, 'TVV ghi → 403');
     const w1 = bai.dsBaiTrenLop(P.w1Teacher, sid).bai as any[];
-    assert(w1.filter((x) => x.sua).map((x) => x.skill).join() === 'writing', `GV W1 sửa được ${w1.map((x) => `${x.skill}:${x.sua}`)}`);
+    assert(w1.filter((x) => x.sua).map((x) => x.skill).join() === 'writing1', `GV W1 sửa được ${w1.map((x) => `${x.skill}:${x.sua}`)}`);
     const sidT = em(LOP_THUONG);
     const kn = bai.dsBaiTrenLop(P.normalCoreTeacher, sidT).lop.find((l: any) => l.classId === LOP_THUONG).kyNang[0];
     assert(bai.themBaiTrenLop(P.normalCoreTeacher, sidT, mau({ classId: LOP_THUONG, skill: kn })).id, `GVCN lớp thường ghi ${kn}`);
@@ -97,7 +97,7 @@ export async function runPrSvBaiLopTests(t: any) {
     assert(!get('SELECT 1 AS c FROM bai_tren_lop WHERE id = ?', id), 'xoá hẳn dòng');
     const ls = lichSu(P.mbManager, { loai: 'bai-lop', id: sid });
     const tom = ls.dong.map((d: any) => d.truong.map((x: any) => `${x.ten}:${x.cu ?? '∅'}>${x.moi ?? '∅'}`).join('|'));
-    assert(ls.dong.length === 4, `4 mục (thêm W, sửa, thêm L, xoá) ${JSON.stringify(tom)}`);
+    assert(ls.dong.length === 4, `4 mục (thêm W1, sửa, thêm L, xoá) ${JSON.stringify(tom)}`);
     assert(tom[0].includes('Điểm:8 / 10>∅') && tom[2].includes('Điểm:7 / 10>8 / 10') && tom[2].includes('Nhận xét:Thiếu overview.>Đã có overview.'), `cũ → mới ${JSON.stringify(tom)}`);
     assert(ls.dong[2].truong.every((x: any) => x.doiTuong.startsWith('MB FT 101 · ') && x.doiTuong.endsWith('Task 1 line graph')), 'đối tượng = lớp · tuần · kỹ năng · tên bài');
     assert(maLoi(() => lichSu(P.cpManager, { loai: 'bai-lop', id: sid })) === 403, 'lịch sử ngoài phạm vi → 403');

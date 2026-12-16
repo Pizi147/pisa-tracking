@@ -30,7 +30,8 @@ import { TRAN_CHU_DAI, chuMotDong, VAI_GDCN, VAI_LEAD_TVV, veGiBaoPh } from '../
 import { canManageDiscipline, gvcnCuaEm, xemYThucHv } from './access.ts';
 import { nhanCoQuyetBac } from './trangThai.ts';
 import { HOAT_DONG_O, NGUOI_VAI, VAI_THEO_DOI_BAO_PH, baoTheoDoi, conHieuLuc, donViec, ghiLan, laNguoiGiao, laNguoiTheoDoi, nhanMacDinhBaoPh, themTheoDoiDong, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
-import { banChupBaoPh, noiDungNguonTvv } from './phoiHop.ts';
+import { banChupBaoPh, deNghiBoCua, noiDungNguonTvv, type DeNghiBo } from './phoiHop.ts';
+import { traHanKhiMoLai } from './deNghiBo.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
 import { coTheTraLai, dongTheoDuongSanCo, traLaiDangMo } from './traLai.ts';
 import { gopFinalVaoChuyenLop } from '../classes/lienPhongBan.ts';
@@ -292,7 +293,7 @@ export function dongBoViecTvvLuot(attemptIds: readonly number[], nguoiTao: numbe
       WHERE x.attempt_id IN (SELECT value FROM json_each(?1)) AND x.kind IN (SELECT value FROM json_each(?2))`,
   ).all(JSON.stringify(attemptIds), JSON.stringify(VIEC_TVV_BAO_PH)) as any[];
   const homNay = demoToday(), luc = nowIso();
-  const moi: { id: number; sid: number }[] = [];
+  const moi: { id: number; sid: number; sos?: true }[] = [];
   const chotLead: number[] = [];
   const gopMeeting: number[] = [];   // nguồn Trao đổi gia đình vừa có việc mở (C8)
   /* LPB-0 (rà PTA #2266 P1-4): dòng gộp Kết quả Final + Chuyển lớp mà nguồn Final bị HỆ THỐNG gỡ (huỷ lượt / sau thi thật / gỡ theo điểm) → tách phần Final, việc
@@ -319,7 +320,7 @@ export function dongBoViecTvvLuot(attemptIds: readonly number[], nguoiTao: numbe
     if (r.status === 'pending' && !r.viec) {
       const k = db().prepare(`INSERT INTO viec_bao_ph (measure_id, phoi_hop_id, student_id, nhan, han, trang_thai, tao_luc) VALUES (NULL, ?, ?, ?, ?, 'mo', ?)`)
         .run(r.id, r.student_id, nhanViecTvvNguon(r.kind, r.pb_moc ?? null, r.a_kind ?? null), hanBaoPh(homNay), luc);
-      moi.push({ id: Number(k.lastInsertRowid), sid: r.student_id });
+      moi.push({ id: Number(k.lastInsertRowid), sid: r.student_id, ...(r.kind === 'bao_ph_tvv' ? {} : { sos: true as const }) });
       chotLead.push(Number(k.lastInsertRowid));   // VAI-0 (N76b) — chốt theo lô sau vòng lặp (RA-2711: trước một câu mỗi việc)
       if (r.kind === 'talk_family') gopMeeting.push(r.id);
     } else if (r.status === 'pending' && r.trang_thai === 'bo' && NGUON_GO.has(r.bo_ly_do)) {   // rà #2233 P1-1 / P1-2: cả huỷ lượt, kết thúc lộ trình
@@ -338,9 +339,11 @@ export function dongBoViecTvvLuot(attemptIds: readonly number[], nguoiTao: numbe
       AND phoi_hop_id IN (SELECT m.id FROM sos_coordination_actions m WHERE m.kind IN ('cx_meeting_student', 'cx_meeting_family')
         AND m.attempt_id IN (SELECT attempt_id FROM sos_coordination_actions WHERE id IN (SELECT value FROM json_each(?2))))`).run(luc, JSON.stringify(gopMeeting));
   chotLeadBaoPh(chotLead);
-  if (moi.length) {
+  /* N258 (chủ SP 16/12): Trao đổi với PH sinh từ SOS (bước con tuyến SOS) KHÔNG tự thêm người theo dõi — chỉ việc kết quả Progress / Final. */
+  const theoDoi = moi.filter((m) => !m.sos);
+  if (theoDoi.length) {
     /* Rà #2233 P2-3: theo dõi theo LÔ — GVCN hiệu lực lớp em đang học (nguồn `gvcn`) · người tạo (còn hoạt động ở chi nhánh em) · Head + CX — ba câu cho cả lô. */
-    const ids = JSON.stringify(moi.map((m) => m.id));
+    const ids = JSON.stringify(theoDoi.map((m) => m.id));
     db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc)
         SELECT 'bao_ph', v.id, g.uid, 'gvcn', NULL, ?2 FROM viec_bao_ph v JOIN (SELECT v2.id AS vid, (SELECT ta.user_id FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id
             AND ta.is_core = 1 AND ta.status = 'active' AND ta.effective_from <= ?3 AND (ta.effective_to IS NULL OR ta.effective_to >= ?3)
@@ -349,7 +352,7 @@ export function dongBoViecTvvLuot(attemptIds: readonly number[], nguoiTao: numbe
     if (nguoiTao) db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT 'bao_ph', v.id, ?2, 'tay', ?2, ?3 FROM viec_bao_ph v
         WHERE v.id IN (SELECT value FROM json_each(?1)) AND ${HOAT_DONG_O('?2', CN_EM('v.student_id'))}
         ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(ids, nguoiTao, luc);
-    theoDoiVaiBaoPh({ studentIds: [...new Set(moi.map((m) => m.sid))] });
+    theoDoiVaiBaoPh({ studentIds: [...new Set(theoDoi.map((m) => m.sid))] });
   }
   return moi.map((m) => m.id);
 }
@@ -393,7 +396,7 @@ const veCua = (v: any): string => veGiBaoPh({ phKind: v.ph_kind, phLuot: v.ph_lu
 /** Cột của panel Trao đổi với PH — một việc (`loadViec`) hoặc mọi nội dung đang mở của một em (N223 `noiDungEm`), cùng câu. */
 const CAU_VIEC = `SELECT v.*, s.full_name, s.student_code, s.consultant_user_id, s.parent_name, s.parent_relation, s.parent_phone, m.status AS xu_ly_status, ${CHI_NHANH_EM} AS em_branch,
             m.kind AS m_kind, m.custom_name AS m_custom, m.note AS m_note, m.created_at AS m_luc, (SELECT group_concat(violation_id) FROM (SELECT violation_id FROM measure_violations WHERE measure_id = m.id ORDER BY violation_id)) AS m_cap_nhat, m.performed_on AS m_ngay, mu.full_name AS m_nguoi, mc.code AS m_lop,
-            ph.note AS ph_note, ph.performed_on AS ph_ngay, COALESCE(ph.performer_name, pu.full_name) AS ph_nguoi, ph.kind AS ph_kind, ph.pb_moc AS ph_pb, (SELECT pa.attempt_no FROM assessment_attempts pa WHERE pa.id = ph.attempt_id) AS ph_luot,
+            ph.note AS ph_note, ph.performed_on AS ph_ngay, COALESCE(ph.performer_name, pu.full_name) AS ph_nguoi, ph.kind AS ph_kind, ph.pb_moc AS ph_pb, ph.preset AS ph_preset, (SELECT pa.attempt_no FROM assessment_attempts pa WHERE pa.id = ph.attempt_id) AS ph_luot,
             (SELECT pc.code FROM assessment_attempts pa JOIN classes pc ON pc.id = pa.class_id WHERE pa.id = ph.attempt_id) AS ph_lop,
             th.noi_dung AS th_nd, th.tao_luc AS th_luc, th.nguoi_gui AS th_gui, thu.full_name AS th_nguoi, tc.code AS th_lop,
             lc.lop_nguon_id AS lc_nguon_id, lcn.code AS lc_nguon, lc.lop_dich_id AS lc_dich_id, lcd.code AS lc_dich, lc.tuan_bat_dau AS lc_tuan, lc.huong AS lc_huong, lc.ly_do AS lc_ly_do,
@@ -429,6 +432,11 @@ export const chiXemBaoPh = (p: Principal, v: { student_id: number; em_branch?: n
 function requireGhi(p: Principal, v: any): void {
   if (!coTheGhi(p, v)) throw forbidden('Chỉ TVV hoặc Head chi nhánh của HV ghi được kết quả báo phụ huynh.');
 }
+/** Đọc việc + kiểm quyền ghi (Đề nghị bỏ của TVV — `deNghiBo.ts`). */
+export function viecBaoPhDeGhi(p: Principal, id: number): any { const x = loadViec(id); requireGhi(p, x); return x; }
+/** N237 ④ (chủ SP 17/12): Trao đổi với PH nguồn Phối hợp SOS hệ thống sinh — người không duyệt được (TVV…) không bỏ thẳng, gửi Đề nghị bỏ (N179 ①, Head duyệt). */
+export const phaiDeNghiBo = (p: Principal, x: any): boolean =>
+  x.phoi_hop_id != null && x.ph_kind === 'talk_family' && !!x.ph_preset && !can(p, PERMISSIONS.REQUEST_APPROVE, { studentId: x.student_id });
 /** Lần xử lý còn hiệu lực (không thu hồi / từ chối / rút). */
 export const xuLyCon = (v: any): 'con' | 'thu_hoi' | 'tu_choi' | 'rut' | 'huy' | 'thay_the' =>
   v.xu_ly_status === 'thay_the' && v.bao_lai_cua == null && v.phoi_hop_id == null && v.tinh_hinh_id == null && v.lenh_chuyen_id == null ? 'thay_the'   // N159 x4 (PTA rà #2783 P3): việc của lần cũ đã đổi bậc
@@ -469,6 +477,8 @@ export type ViecBaoPhView = {
     xuLyId?: number | null };
   /** T22: GVCN đang xin thu hồi lần xử lý (thẻ chờ QL) — TVV chỉ cần biết, lịch sử báo PH giữ. */
   thuHoiCho: { lyDo: string | null } | null;
+  /** N237 ④: Bỏ phải qua "Đề nghị bỏ…" (gửi `/phoi-hop-sos/{phoiHopId}/de-nghi-bo`) · đề nghị đang chờ Head (việc tạm dừng, N179 ①). */
+  boPhaiDeNghi: boolean; deNghiBo: DeNghiBo | null;
   /** P1 G3-2: lần xử lý còn CHỜ QL duyệt (đề xuất WL 3, Meeting…) — ô ② "Chờ QL duyệt", hạn QL trả lời; null = đã chốt. Việc vẫn sinh ngay (N1). */
   choQlDuyet: { han: string | null } | null;
   /** TL-1 (N61): "Chờ GV sửa" (hạn tạm dừng) · yêu cầu trả lại đang mở của vi phạm / lần xử lý này · người xem trả lại được (việc còn mở). */
@@ -561,6 +571,7 @@ export function moLaiBaoPh(p: Principal, id: number, o: { traVe?: boolean } = {}
   tx(() => {
     if (!db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo' WHERE id = ? AND trang_thai = 'xong'`).run(id).changes) throw conflict('Việc vừa được cập nhật — mở lại.');
     nguonTheoViecTvv(p, v, 'mo');   // BAOPH-0: dòng nguồn (Trao đổi gia đình / kết quả Test) mở theo — như ghi "Chưa liên hệ được" trước CV-M2
+    if (v.phoi_hop_id != null) traHanKhiMoLai(v.phoi_hop_id);   // PR-25 N179 ①: Xong lúc đề nghị bỏ đang chờ → Mở lại trả hạn tạm
     if (v.measure_id != null) moLaiTheoBaoPh(v.measure_id, p.userId);   // N204 ⑤: việc chính tự xong theo việc này → mở lại
     ghiLan('bao_ph', id, 'mo_lai', null, null, p.userId);
     boNguoiLucXong(`bao-ph:${id}`);   // XM-2
@@ -640,6 +651,8 @@ export function xemViecBaoPh(p: Principal, id: number): ViecBaoPhView {
     khoiPhucDuoc: v.trang_thai === 'bo' && xl === 'con' && ghi && laLyDoNguoiDung(v.bo_ly_do) && daoDuocHoacCu(id),
     boiCanh: boiCanhCua(p, v, vp),
     thuHoiCho: the ? { lyDo: the.ly_do ?? null } : null,
+    boPhaiDeNghi: v.trang_thai === 'mo' && ghi && phaiDeNghiBo(p, v),
+    deNghiBo: v.trang_thai === 'mo' && v.ph_kind === 'talk_family' ? deNghiBoCua([v.phoi_hop_id]).get(v.phoi_hop_id) ?? null : null,   // +1 câu chỉ nguồn SOS
     choQlDuyet: choQl,
     /* TL-1: một câu chỉ khi việc Trao đổi với PH về vi phạm (có lần xử lý). */
     choGvSua: !!v.tra_lai_id,
@@ -803,6 +816,7 @@ export function boViecBaoPh(p: Principal, id: number, v: { lyDo?: unknown; lyDoK
   const x = loadViec(id);
   requireGhi(p, x);
   if (x.trang_thai !== 'mo') throw badRequest('Chỉ bỏ được việc đang mở.');
+  if (phaiDeNghiBo(p, x)) throw forbidden('Nội dung Phối hợp SOS — bấm "Đề nghị bỏ…" để Head duyệt; trong lúc chờ, việc tạm dừng.');
   tx(() => {
     const g = new GhiDao(db());   // Q-RL2c: chụp dòng trước khi bỏ → Hoàn tác / Khôi phục trả y nguyên
     g.sua('viec_bao_ph', 'id = ?', id);
@@ -1053,7 +1067,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
         key: `bao-ph:${r.id}`, group: 'phoi_hop_tvv', urgency,
         studentId: r.student_id, studentName: r.full_name, classId: r.class_id ?? null, classCode: r.class_code ?? null,
         attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: chuHop(r.hop), count: null,   // A3-09: dòng phụ "họp {ngày giờ}"
-        reason: `GVCN đã xác nhận ${r.nhan} — báo gia đình, sắp xếp buổi họp và ghi kết quả`,
+        reason: `Đã có kết quả ${r.nhan} — báo PH kết quả buổi họp và ghi lại`,   // B5-04: việc sinh khi GĐCN/CX ghi kết quả họp
         tieuDe: `Trao đổi với PH · Meeting CX/GĐCN · ${r.full_name}`, phu: chuHop(r.hop), actionLabel: 'Ghi KQ',
         href: r.class_id ? `/hoc-vien/lop/${r.class_id}?tab=y-thuc&sub=phoi-hop` : duongHoSoHocVien(r.student_id, { tab: 'y-thuc', sub: 'phoi-hop' }),
         ownerId, owner: null, mine: ownerId === p.userId,

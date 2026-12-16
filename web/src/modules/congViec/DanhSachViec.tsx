@@ -731,6 +731,9 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
   const dotBc = it.group === 'bc_ph_dot';
   const tenViecKl = !it.classCode && !motEm && !chamS && !boSung && !dotBc;   // việc không lớp (Task Vận hành được giao): tên việc chiếm ô lớp + ô em
   const lopChu = dotBc ? t('{n} lớp', { n: it.count ?? 0 }) : it.classCode ?? motBs?.lop ?? (chamS && it.contextLabel ? dich(it.contextLabel) : null);
+  /* Chủ SP 16/12 (duyệt PR-38c): thẻ CN chỉ khi ô lớp chưa nói chi nhánh — mã lớp "CP FT 137" đã có "CP", thẻ lặp + rơi xuống dòng. */
+  const theCn = dong.theCn?.(it) ?? null;
+  const coTheCn = !!theCn && !lopChu?.startsWith(`${theCn} `);
   /* N102: không đếm bài trên dòng (chấm chéo chung chỉ còn quá hạn). */
   const ct0 = chamS ? xepTin([it.baiQuaHan ? `${it.baiQuaHan} ${t('quá hạn')}` : ''], true, null) : chiTiet(it, gop, diem, ghiLoai, daXong, mk);
   /* YT-3 (mockup v30 b4): việc chính SOS — "MT2 · W2 OCT · 1/4 việc con". */
@@ -745,7 +748,7 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
     <div className="cvA-sub">
       <div data-hd="cv-dong" data-khoa={it.key} onClick={bam} title={bacNgan(dich(it.reason))}
         className={`cvA-v ${tenViecKl ? 'cvA-kl' : ''} ${dotBc ? 'cvA-dot' : ''} ${dangChon ? 'dang-chon' : ''} ${daXong && dong.gach ? 'cvA-xong' : oLai ? 'cvA-o-lai' : ''} ${daXong ? 'cvA-dx' : ''}`}>
-        <span className="cvA-lop"><DauXong daXong={daXong} gach={dong.gach} />{lopChu}{dong.theCn?.(it) && <span className="ml-1.5 inline-flex h-[18px] items-center rounded-[5px] border px-1.5 align-[1px] text-xs font-semibold text-dim" style={{ borderColor: 'var(--line-strong)' }}>{dong.theCn(it)}</span>}</span>
+        <span className="cvA-lop"><DauXong daXong={daXong} gach={dong.gach} />{lopChu}{coTheCn && <span className="ml-1.5 inline-flex h-[18px] items-center rounded-[5px] border px-1.5 align-[1px] text-xs font-semibold text-dim" style={{ borderColor: 'var(--line-strong)' }}>{theCn}</span>}</span>
         <span className="cvA-ai">
           <button type="button" className="cvA-ten" aria-expanded={con && !laCha ? mo : undefined} aria-controls={con && mo ? maDs : undefined}
             aria-current={dangChon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); bam(); }}>

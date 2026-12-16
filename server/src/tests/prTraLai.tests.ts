@@ -416,6 +416,9 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       const mp = meeting(sid);
       const id = (await tra(tvv, { measureId: mid })).json.id;
       const v2 = (await tra(tvv, { violationId: viPham(sid) })).json.id;   // vi phạm lẻ về GVBM → GVCN theo dõi
+      /* N258: phần Meeting mới không tự có người theo dõi — dựng dòng gvcn / tvv như DB cũ (trước N258) để kiểm đổi người chuyển theo. */
+      for (const m of mp) for (const [u, ng] of [[gvcn.userId, 'gvcn'], [tvv.userId, 'tvv']] as const)
+        conn.prepare(`INSERT OR IGNORE INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('meeting', ?, ?, ?, NULL, ?)`).run(m, u, ng, new Date().toISOString());
       assert(mp.length === 2 && mp.every((m) => theoDoi('meeting', m).some((x) => x.user_id === gvcn.userId && x.nguon === 'gvcn')), 'Meeting: GVCN theo dõi');
       const slots = hang(`SELECT user_id, skill, is_core FROM teacher_assignments WHERE class_id = ? AND status = 'active'`, lop).map((r) => ({ userId: r.user_id, skill: r.skill, isCore: r.is_core === 1 }));
       const w2 = P.w2Teacher;

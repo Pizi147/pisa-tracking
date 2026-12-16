@@ -15,6 +15,7 @@ export async function runPrBanGiaoDotTests(t: YThucTestKit) {
   const intake: any = await import('../classes/intake.ts');
   const week: any = await import('../platform/week.ts');
   const { myWork } = await import('../worklist/mywork.ts');
+  const nn: any = await import('../worklist/nguoiNhan.ts');
   console.log('\nBAN-GIAO-DOT · Đợt bàn giao không kéo HV đợt cũ');
 
   const thu = (fn: () => void) => { conn.exec('BEGIN IMMEDIATE'); try { fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -234,6 +235,25 @@ export async function runPrBanGiaoDotTests(t: YThucTestKit) {
     conn.prepare(`UPDATE students SET status = 'paused' WHERE id = (SELECT student_id FROM lenh_chuyen_lop WHERE id = ?)`).run(id);
     const e4 = loi(x.gvcn);
     assert(e4?.status === 400 && /không còn học/.test(e4.message) && !!get('SELECT xac_nhan_luc FROM lenh_chuyen_lop WHERE id = ?', id).xac_nhan_luc, `HV tạm dừng: ${e4?.status} ${e4?.message}`);
+  }));
+
+  check('N260 (chủ SP 16/12) · GVCN xác nhận → Head CN lớp nguồn nhận chuông; Mở lại thu hồi tin Head, tin gộp ghi "mở lại" (không "bỏ xác nhận"); Hoàn tác Mở lại thu hồi tin "mở lại" + Head nhận lại tin', () => thu(() => {
+    const x = dung();
+    const id = x.moi[0];
+    const head = nn.headCua(get('SELECT branch_id FROM classes WHERE id = ?', x.nguon).branch_id);
+    assert(head && head !== x.gvcn.userId, 'tiền đề: lớp có Head khác GVCN');
+    const tinXn = () => all('SELECT user_id, title, duong FROM notifications WHERE dedup_key = ?', `ban_giao_xn:${id}`);
+    const tinMoLai = () => all(`SELECT title FROM notifications WHERE dedup_key GLOB ? AND title LIKE '%bàn giao%'`, `gv:ban_giao:${x.nguon}:sua:*`);
+    bg.xacNhanBanGiao(x.gvcn, id, NX);
+    let t = tinXn();
+    assert(t.length === 1 && t[0].user_id === head && /đã xác nhận bàn giao/.test(t[0].title) && t[0].duong === `/cong-viec?viec=ban_giao:${x.nguon}`, `tin Head: ${JSON.stringify(t)}`);
+    bg.moLaiBanGiao(x.gvcn, id);
+    assert(!tinXn().length, 'Mở lại chưa thu hồi tin xác nhận của Head');
+    assert(tinMoLai().every((r) => /mở lại bàn giao/.test(r.title) && !/bỏ xác nhận/.test(r.title)), `tin mở lại: ${JSON.stringify(tinMoLai())}`);
+    bg.hoanTacMoLaiBanGiao(x.gvcn, id);
+    assert(!tinMoLai().some((r) => /mở lại bàn giao/.test(r.title)), `Hoàn tác chưa thu hồi tin mở lại: ${JSON.stringify(tinMoLai())}`);
+    t = tinXn();
+    assert(t.length === 1 && t[0].user_id === head, `Hoàn tác: Head chưa nhận lại tin: ${JSON.stringify(t)}`);
   }));
 
   check('N83 · đổi GV L SAU khi ra lệnh (GV cũ còn dạy): việc bàn giao L của các lệnh đó ở GV cũ (ghi được), GV mới không nhận; sổ xong đứng tên GV cũ', () => thu(() => {

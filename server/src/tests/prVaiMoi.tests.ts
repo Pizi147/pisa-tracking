@@ -125,7 +125,9 @@ export async function runPrVaiMoiTests(t: any) {
 
   check('VM-5 · HV chưa có TVV → Lead TVV chi nhánh giữ việc Trao đổi với PH (Head chỉ thấy ở Tất cả); Lead TVV theo dõi Trao đổi với PH HV có TVV', () => thu(() => {
     const v = one(`SELECT v.id, v.student_id FROM viec_bao_ph v JOIN enrollments e ON e.student_id = v.student_id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
-        WHERE v.trang_thai = 'mo' AND v.phu_trach_id IS NULL AND c.branch_id = ? ORDER BY v.id LIMIT 1`, MB);
+        WHERE v.trang_thai = 'mo' AND v.phu_trach_id IS NULL AND c.branch_id = ?
+          AND NOT EXISTS (SELECT 1 FROM viec_theo_doi t WHERE t.loai = 'bao_ph' AND t.ref_id = v.id AND t.them_boi IS NOT NULL)   -- không ai tự thêm (người tạo việc tay)
+          AND NOT EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id AND x.kind != 'bao_ph_tvv') ORDER BY v.id LIMIT 1`, MB);   // N258: bước con SOS không tự theo dõi
     assert(v, 'seed cần việc Trao đổi với PH mở ở MB');
     conn.prepare(`UPDATE students SET consultant_user_id = NULL WHERE id = ?`).run(v.student_id);
     xoaNho();
@@ -185,7 +187,9 @@ export async function runPrVaiMoiTests(t: any) {
 
   check('VM-8 · (rà C1) Lead TVV thấy việc HV chưa có TVV ở /my-work THẬT (Của tôi + Tất cả); Head "Của tôi" không còn', () => thu(() => {
     const v = one(`SELECT v.id, v.student_id FROM viec_bao_ph v JOIN enrollments e ON e.student_id = v.student_id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
-        WHERE v.trang_thai = 'mo' AND v.phu_trach_id IS NULL AND c.branch_id = ? ORDER BY v.id LIMIT 1`, MB);
+        WHERE v.trang_thai = 'mo' AND v.phu_trach_id IS NULL AND c.branch_id = ?
+          AND NOT EXISTS (SELECT 1 FROM viec_theo_doi t WHERE t.loai = 'bao_ph' AND t.ref_id = v.id AND t.them_boi IS NOT NULL)   -- không ai tự thêm (người tạo việc tay)
+          AND NOT EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id AND x.kind != 'bao_ph_tvv') ORDER BY v.id LIMIT 1`, MB);   // N258: bước con SOS không tự theo dõi
     conn.prepare(`UPDATE students SET consultant_user_id = NULL WHERE id = ?`).run(v.student_id);
     bp.chotLeadBaoPh([v.id]);
     xoaNho();
@@ -353,7 +357,9 @@ export async function runPrVaiMoiTests(t: any) {
 
   check('L2-7 · Head theo dõi Trao đổi với PH theo NGƯỜI GIỮ: Lead TVV đã chốt → Head theo dõi · không TVV / Lead (Head giữ) → không · đã giao người khác → theo dõi', () => thu(() => {
     const v = one(`SELECT v.id, v.student_id FROM viec_bao_ph v JOIN enrollments e ON e.student_id = v.student_id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
-        WHERE v.trang_thai = 'mo' AND v.phu_trach_id IS NULL AND c.branch_id = ? ORDER BY v.id LIMIT 1`, MB);
+        WHERE v.trang_thai = 'mo' AND v.phu_trach_id IS NULL AND c.branch_id = ?
+          AND NOT EXISTS (SELECT 1 FROM viec_theo_doi t WHERE t.loai = 'bao_ph' AND t.ref_id = v.id AND t.them_boi IS NOT NULL)   -- không ai tự thêm (người tạo việc tay)
+          AND NOT EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id AND x.kind != 'bao_ph_tvv') ORDER BY v.id LIMIT 1`, MB);   // N258: bước con SOS không tự theo dõi
     assert(v, 'seed cần việc Trao đổi với PH mở ở MB');
     const head = P.mbManager.userId;
     const coHead = () => { gv.theoDoiVaiBaoPh({ studentIds: [v.student_id] }); return !!one(`SELECT 1 c FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND user_id = ? AND them_boi IS NULL`, v.id, head); };

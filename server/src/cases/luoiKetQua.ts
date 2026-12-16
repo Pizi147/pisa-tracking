@@ -11,7 +11,7 @@ import { db, tx } from '../db.ts';
 import { boVaiBpxl, can, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { HttpError, badRequest, loi } from '../util.ts';
-import { MOC_QUY_CHE_SOS, PERMISSIONS, coSoBuoiKy, hanKe, laLanGhiCuoi, type BuoiTutor } from '../../../shared/domain/index.ts';
+import { MOC_QUY_CHE_SOS, PERMISSIONS, coSoBuoiKy, hanKe, kyHieuKyNang, laLanGhiCuoi, type BuoiTutor } from '../../../shared/domain/index.ts';
 import { sqlNguoiHopLe } from '../platform/timNguoi.ts';
 import { docNhapKetQua, updateResult } from './cases.ts';
 import { nguoiGiuKetQua } from './giuKetQua.ts';
@@ -113,6 +113,15 @@ export function ghiKetQuaLo(p: Principal, body: { ds?: unknown }): { ok: number[
   const items = ds.map((x: any) => ({ paId: Number(x?.paId), than: x?.than }));
   if (items.some((x) => !Number.isInteger(x.paId) || x.paId <= 0 || !x.than || typeof x.than !== 'object')
     || new Set(items.map((x) => x.paId)).size !== items.length) throw badRequest('Danh sách PA không hợp lệ.');
+  /* N259 (chủ SP 16/12): lô chỉ gộp PA cùng lớp + cùng kỹ năng (lớp như `luoiKetQua`, kỹ năng = ô kỹ năng của Case như `/my-work`) — MỘT câu đọc trước khi ghi.
+     PA không có (id lạ) để `updateResult` báo lỗi riêng của PA đó. */
+  const nhom = db().prepare(
+    `SELECT sc.topic, COALESCE((SELECT e.class_id FROM enrollments e WHERE e.student_id = COALESCE(sc.student_id, a.student_id) AND e.status = 'active'
+              ORDER BY e.id DESC LIMIT 1), a.class_id) AS lop
+       FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
+      WHERE iv.id IN (${items.map(() => '?').join(',')})`,
+  ).all(...items.map((x) => x.paId)) as { topic: string | null; lop: number | null }[];
+  if (new Set(nhom.map((r) => `${r.lop ?? ''}|${kyHieuKyNang(null, r.topic ?? '').join(' ')}`)).size > 1) throw badRequest('Ghi nhanh chỉ gộp PA cùng lớp và cùng kỹ năng.');
   const ok: number[] = [];
   const loiCua: Record<string, string> = {};
   tx(() => {

@@ -2,14 +2,15 @@ import { nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { boMonBanGiaoCt, boMonCt } from '../normal/regular.ts';
 import { DS_JSON, db, theoLo, theoLoJson, tx } from '../db.ts';
 import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
-import { baoSuaXong, docViec } from '../worklist/giaoViec.ts';
+import { baoSuaXong, docViec, thuSuaXong } from '../worklist/giaoViec.ts';
+import { headCua } from '../worklist/nguoiNhan.ts';
 import {
   NHAN_XET_TOI_THIEU, PERMISSIONS, dotBanGiao, ngayTheoGioVN, tuanDotBanGiao, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, CO_PHIEU_SQL, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { GV_CON_DAY_SQL, bangLop, boVaiBpxl, boVaiCx, can, phanCongDaNap, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
-import { addJourney, writeAudit } from '../platform/audit.ts';
+import { addJourney, notify, writeAudit } from '../platform/audit.ts';
 import { soTenViet } from '../../../shared/domain/tenViet.ts';
 import type { DiemHv, PhieuBanGiaoDto, PhieuEm, PhieuMon, TuDien } from '../../../shared/domain/index.ts';
 import { standingFor, standingLine, type Standing } from '../students/standing.ts';
@@ -557,8 +558,22 @@ export function xacNhanBanGiao(p: Principal, lenhId: number, nhanXetChung: strin
     if (q.quaGiaoGvcn) ghiNguoiLam(p, 'ban_giao', l.lop_nguon_id);   // rà #2280 P1-A
     writeAudit({ actorUserId: p.userId, action: 'ban_giao.xac_nhan', entityType: 'student', entityId: l.student_id, entityLabel: l.full_name, after: { lenhId, thay: q.xacNhanThay, gvbmChuaBanGiao: chuaBanGiao } });
     baoBanGiao(p, l, nx);
+    baoHeadXacNhan(p.userId, p.fullName ?? null, l);
     dongBoViecChinh({ lenh: [lenhId] , boi: p.userId });   // S3 D1: việc con cuối xong → việc chính Chuyển lớp tự xong
   });
+}
+
+/* N260 (chủ SP 16/12): GVCN xác nhận bàn giao → Head CN của lớp nguồn nhận chuông (Head là người đổi GVCN); người tự bấm không nhận tin của mình.
+   Mở lại (cả Hoàn tác xác nhận) thu hồi tin; Hoàn tác Mở lại gửi lại đúng tin xác nhận cũ. MỘT tin mỗi phiếu (khoá theo lệnh). */
+const KHOA_TIN_XN = (lenhId: number) => `ban_giao_xn:${lenhId}`;
+/** Tin "Mở lại" trong chuông gộp sửa-việc-đã-xong (`baoSuaXong`) — cùng chữ khi thu hồi. */
+const MUC_MO_LAI = (ten: string) => `mở lại bàn giao ${ten}`;
+function baoHeadXacNhan(boi: number, tenBoi: string | null, l: any): void {
+  const cn = (db().prepare('SELECT branch_id FROM classes WHERE id = ?').get(l.lop_nguon_id) as { branch_id: number | null } | undefined)?.branch_id;
+  const head = headCua(cn);
+  if (!head || head === boi) return;
+  notify({ nhom: 'biet', userId: head, kind: 'giao_viec', title: `${tenBoi ?? 'GVCN'} đã xác nhận bàn giao ${l.full_name} · ${l.nguon_code}`,
+    entityType: 'student', entityId: l.student_id, dedupKey: KHOA_TIN_XN(l.id), duong: `/cong-viec?viec=ban_giao:${l.lop_nguon_id}` });
 }
 
 /** Hành trình bàn giao (khoá `ban_giao:{lệnh}`). Không chuông — N206 Q5 (PTA 13/12): bỏ chuông "Đã có bàn giao" / "Cập nhật bàn giao"; GV lớp mới đọc ở hồ sơ HV / trang lớp. */
@@ -599,7 +614,8 @@ export function moLaiBanGiao(p: Principal, lenhId: number): void {
       before: { lenhId, xacNhanLuc: l.xac_nhan_luc, xacNhanBoi: l.xac_nhan_boi, thay: !!l.xac_nhan_thay, hanGvcn: l.han_gvcn, nhanXetChung: l.nhan_xet_chung, tuDien: l.tu_dien },
       after: { lenhId, xacNhanLuc: null, hanGvcn: han } });
     dongBoViecChinh({ lenh: [lenhId] , boi: p.userId });   // S3 D1
-    baoSuaXong(docViec('ban_giao', l.lop_nguon_id), p, `bỏ xác nhận bàn giao ${l.full_name}`);   // chủ SP 09/12 trưa
+    conn.prepare('DELETE FROM notifications WHERE dedup_key = ?').run(KHOA_TIN_XN(lenhId));   // N260: thu hồi tin xác nhận của Head
+    baoSuaXong(docViec('ban_giao', l.lop_nguon_id), p, MUC_MO_LAI(l.full_name));   // chủ SP 09/12 trưa; agent PR-38c: chữ "Mở lại" như nút
   });
 }
 
@@ -629,6 +645,12 @@ export function hoanTacMoLaiBanGiao(p: Principal, lenhId: number): void {
     writeAudit({ actorUserId: p.userId, action: 'ban_giao.hoan_tac_mo_lai', entityType: 'student', entityId: l.student_id, entityLabel: l.full_name,
       before: { lenhId, xacNhanLuc: null }, after: { lenhId, xacNhanLuc: m.xacNhanLuc, xacNhanBoi: m.xacNhanBoi } });
     dongBoViecChinh({ lenh: [lenhId] , boi: p.userId });   // S3 D1
+    /* Agent PR-38c · Cần thiết 5: thu hồi tin "Mở lại"; N260: Head nhận lại tin xác nhận cũ (người xác nhận cũ; người đang bấm không nhận tin của mình). */
+    thuSuaXong(docViec('ban_giao', l.lop_nguon_id), p, MUC_MO_LAI(l.full_name));
+    if (m.xacNhanBoi) {
+      const tenXn = (conn.prepare('SELECT full_name FROM users WHERE id = ?').get(m.xacNhanBoi) as { full_name: string } | undefined)?.full_name ?? null;
+      if (headCua((conn.prepare('SELECT branch_id FROM classes WHERE id = ?').get(l.lop_nguon_id) as any)?.branch_id) !== p.userId) baoHeadXacNhan(m.xacNhanBoi, tenXn, l);
+    }
   });
 }
 

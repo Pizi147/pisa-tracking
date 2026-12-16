@@ -10,7 +10,8 @@ import { kem, t, type Khoa } from '../../../shared/i18n/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso, addDays, todayInBusinessTz, canXacNhan } from '../util.ts';
 import { fmtDateGioVn } from '../../../shared/domain/display.ts';
-import { branchesOfStudent, can, duyetYThuc, napTruocPhamVi, require_, type Principal } from '../permissions.ts';
+import { branchesOfStudent, can, duyetYThuc, loadPrincipal, napTruocPhamVi, require_, type Principal } from '../permissions.ts';
+import { navOf } from '../platform/nav.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
 import { quetTheoMoc } from '../platform/mocHeThong.ts';
@@ -137,7 +138,7 @@ export function chotYeuCau(
   v: { nguoiDuyet?: number | null; lyDo?: string | null; traLoi?: string | null } = {},
 ): number {
   const rows = conn.prepare(
-    `SELECT y.id, y.loai, y.nguoi_xin, s.full_name AS hv FROM yeu_cau_duyet y LEFT JOIN students s ON s.id = y.hoc_vien_id
+    `SELECT y.id, y.loai, y.nguoi_xin, y.hoc_vien_id, s.full_name AS hv FROM yeu_cau_duyet y LEFT JOIN students s ON s.id = y.hoc_vien_id
       WHERE y.trang_thai = 'cho' AND y.doi_tuong_loai = ? AND y.doi_tuong_id = ?${doiTuong.loai ? ' AND y.loai = ?' : ''}`,
   ).all(...[doiTuong.doiTuongLoai, doiTuong.doiTuongId, ...(doiTuong.loai ? [doiTuong.loai] : [])]) as any[];
   if (!rows.length) return 0;
@@ -169,6 +170,9 @@ export function chotYeuCau(
           userId: r.nguoi_xin, kind: trangThai === 'tu_choi' || (r.loai === 'bo_phoi_hop' && trangThai === 'tu_dong' && lyDo === LY_DO_HET_HAN_BO) ? 'duyet_tu_choi' : 'duyet_ket_qua',
           title: `Yêu cầu ${meta.nhan}${r.hv ? ` · ${r.hv}` : ''} · ${ketQua}`.slice(0, 200),
           entityType: 'yeu_cau_duyet', entityId: r.id, dedupKey: `duyet_ket_qua:${r.id}`,
+          /* PR-25 (N237 ④): người xin không có "Yêu cầu của tôi" (TVV gửi Đề nghị bỏ) → tin trỏ thẳng hồ sơ em, không trỏ trang người đó không vào được. */
+          duong: r.hoc_vien_id != null && !navOf(loadPrincipal(r.nguoi_xin)).workRequests
+            ? duongHoSoHocVien(r.hoc_vien_id, r.loai === 'bo_phoi_hop' ? { tab: 'y-thuc', sub: 'phoi-hop' } : undefined) : null,
         });
       }
     }

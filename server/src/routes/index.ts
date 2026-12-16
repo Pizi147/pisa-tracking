@@ -1938,7 +1938,7 @@ api.get('/y-thuc/bao-ph-lo', requireAuth, wrap((req) => {
   /* LPB-2b: + việc nguồn Chuyển lớp (`lenh_chuyen_id`; gộp với Kết quả Final thì có cả hai) — cùng câu, cùng quyền. */
   /* N171 (mockup v35): + trạng thái · Kết quả (khối Kết quả, chưa có thì lần ghi cuối) · ngày báo · quyền ghi của từng em — CÙNG câu. Em đã xong rời danh sách việc
      của tôi nhưng ở lại trong lô (✓ + Mở lại) → việc không còn mở đọc được khi người xem ghi được (`coTheGhi`). */
-  const nguon = (db().prepare(`SELECT v.id, v.phoi_hop_id AS ph, x.attempt_id AS luot, v.lenh_chuyen_id AS lenh, v.trang_thai, v.han_chon, v.student_id, v.phu_trach_id, s.full_name AS ten, s.student_code AS ma,
+  const nguon = (db().prepare(`SELECT v.id, v.phoi_hop_id AS ph, x.attempt_id AS luot, x.kind AS ph_kind, x.preset AS ph_preset, v.lenh_chuyen_id AS lenh, v.trang_thai, v.han_chon, v.student_id, v.phu_trach_id, s.full_name AS ten, s.student_code AS ma,
         s.consultant_user_id, ${baoPhSvc.CHI_NHANH_EM} AS em_branch, kq.noi_dung AS kq, lc.ghi_chu AS kq_cu, lc.ngay AS ngay_bao,
         (v.id IN (SELECT value FROM json_each(?2)) OR v.phu_trach_id = ?3) AS cua
       FROM viec_bao_ph v JOIN students s ON s.id = v.student_id LEFT JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id
@@ -1962,6 +1962,10 @@ api.get('/y-thuc/bao-ph-lo', requireAuth, wrap((req) => {
      Số câu không theo số em (`noiDungCacEm` đọc vi phạm theo lô). */
   const moEm = duoc.filter((r) => r.trang_thai === 'mo').map((r) => r.student_id as number);
   const nds = baoPhSvc.noiDungCacEm(p, moEm, demoToday(), null, new Set(duoc.filter((r) => r.trang_thai === 'mo' && r.ph == null && r.lenh == null).map((r) => r.student_id)));
+  /* N237 ④: Trao đổi với PH nguồn SOS hệ thống sinh — người không duyệt được gửi Đề nghị bỏ. Thẻ chờ: +1 câu khi lô có em nguồn Phối hợp (theo LOẠI nguồn như các câu
+     khác, không theo nội dung từng em — N223 so lô "mỗi loại một em" ↔ lô đủ em); người duyệt được (Head, QT) không tốn câu này — TUYEN-2. */
+  const deNghi = new Set(duoc.filter((r) => r.trang_thai === 'mo' && ghi(r) && baoPhSvc.phaiDeNghiBo(p, { ...r, phoi_hop_id: r.ph })).map((r) => r.id as number));
+  const choDn = phoiHopSvc.deNghiBoCua(duoc.filter((r) => r.trang_thai === 'mo' && r.ph != null && ghi(r) && !can(p, PERMISSIONS.REQUEST_APPROVE, { studentId: r.student_id })).map((r) => r.ph as number));
   return Object.fromEntries(duoc.map((r) => {
     const l = r.lenh != null ? cl[r.lenh] : undefined;
     const f = l?.finalId != null ? fin.get(l.finalId) : undefined;
@@ -1983,6 +1987,7 @@ api.get('/y-thuc/bao-ph-lo', requireAuth, wrap((req) => {
       /* [XM-1] đầu lô đổi người / hạn cho mọi em chưa xong — giá trị đang thấy của TỪNG em (so-và-đổi). */ ptCu: r.phu_trach_id ?? null, hanChon: r.han_chon ?? null,
       ...(l ? { lopCu: l.lopCu, lopMoi: l.lopMoi, tuan: l.tuan, ngayVao: l.ngayVao, tvv: l.tvv } : {}),
       ...(r.trang_thai === 'mo' && nds.has(r.student_id) ? { noiDung: nds.get(r.student_id) } : {}),
+      ...(deNghi.has(r.id) ? { deNghi: r.ph, choDeNghi: choDn.get(r.ph) ?? null } : {}),
     }];
   }));
 }));
@@ -2630,6 +2635,17 @@ api.post('/ban-giao-gv/:id/xac-nhan', requireAuth, wrap((req) => {
   banGiaoGvSvc.xacNhanBanGiaoGv(principalOf(req), pInt(req, 'id'));
   return { ok: true };
 }));
+/* PR-38c (N251 mục 7): Mở lại bàn giao đã xác nhận · Hoàn tác Mở lại (người vừa mở, trong thời gian hoàn tác). */
+api.post('/ban-giao-gv/:id/mo-lai', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  banGiaoGvSvc.moLaiBanGiaoGv(principalOf(req), pInt(req, 'id'));
+  return { ok: true };
+}));
+api.post('/ban-giao-gv/:id/mo-lai/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  banGiaoGvSvc.hoanTacMoLaiBanGiaoGv(principalOf(req), pInt(req, 'id'));
+  return { ok: true };
+}));
 
 /**
  * Đổi tuần bắt đầu và mốc kiểm tra của lớp. Quyền: Admin CN và Quản lý CN (mục 7.6).
@@ -3039,6 +3055,11 @@ api.post('/binh-luan/:id/bo-nhac', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return binhLuanSvc.boNhac(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
 }));
+/* Khôi phục = Hoàn tác xoá. PHẢI khớp TRƯỚC `/binh-luan/:loai/:id` (không thì `123/khoi-phuc` rơi vào viết bình luận → Hoàn tác hỏng, mất bình luận). */
+api.post('/binh-luan/:id/khoi-phuc', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return binhLuanSvc.xoaBinhLuan(principalOf(req), pInt(req, 'id'), false);
+}));
 /* { noiDung, traLoiId?, nhac? } → dòng vừa lưu + `daThem` (N197). */
 api.post('/binh-luan/:loai/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
@@ -3053,10 +3074,6 @@ api.patch('/binh-luan/:id', requireAuth, wrap((req) => {
 api.delete('/binh-luan/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return binhLuanSvc.xoaBinhLuan(principalOf(req), pInt(req, 'id'), true);
-}));
-api.post('/binh-luan/:id/khoi-phuc', requireAuth, wrap((req) => {
-  maybeSimulateSaveFailure();
-  return binhLuanSvc.xoaBinhLuan(principalOf(req), pInt(req, 'id'), false);
 }));
 /* LPB-1 (N73 ⑤): Bàn giao môn (lớp × môn) — id khung (tạo dòng lần đầu) { lopId, mon } → { id }. */
 api.post('/giao-viec/ban_giao_mon/mo', requireAuth, wrap((req) => {

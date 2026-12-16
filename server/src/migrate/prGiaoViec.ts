@@ -1,4 +1,4 @@
-import { theoDoiMacDinhMeeting, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
+import { theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 
 /**
  * GV-1 (N58, chủ SP 20/11 — giao việc liên phòng ban), chạy lặp không đổi, khớp `schema.sql`:
@@ -87,9 +87,7 @@ export function migratePrGiaoViec(conn: any, applied: string[]) {
         WHERE x.status = 'done' AND x.kind IN ('cx_meeting_student', 'cx_meeting_family')
        ON CONFLICT(phoi_hop_id, phan) DO NOTHING`,
     ).run(luc).changes;
-    /* GV-2: phần vừa sinh bù chưa có người theo dõi mặc định (TVV · GVCN · Head, như Meeting mới — `theoDoiMacDinhMeeting`). Chạy lặp: chỉ phần sinh ở lần này. */
-    if (n) for (const r of conn.prepare(`SELECT DISTINCT mp.phoi_hop_id AS ph, x.student_id AS sid, v.id AS bp FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id
-        LEFT JOIN viec_bao_ph v ON v.phoi_hop_id = mp.phoi_hop_id WHERE mp.tao_luc = ?`).all(luc) as any[]) theoDoiMacDinhMeeting(r.ph, r.sid, r.bp ?? null);
+    /* N258 (chủ SP 16/12): phần sinh bù không tự thêm người theo dõi (bước con tuyến SOS) — trước GV-2 thêm TVV · GVCN · Head. */
     if (n) applied.push(`GV-1: sinh ${n} phần Xếp lịch họp Meeting CX / GĐCN cho Meeting đã xác nhận, Trao đổi với PH của TVV còn mở.`);
   }
   /* N67 (chủ SP 24/11, PTA 24/11 "có bù"): Meeting đã có Kết quả meeting xong mà Xếp lịch họp còn mở → Xếp lịch tự xong (`xong_boi` NULL, `xong_luc` = lúc Kết quả xong)

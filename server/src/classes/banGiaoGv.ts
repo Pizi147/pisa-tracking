@@ -12,10 +12,10 @@ import {
 import { demoToday } from '../demoConfig.ts';
 import { boVaiBpxl, boVaiCx, can, type Principal } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
-import type { GhiDao } from '../platform/ghiDao.ts';
+import { HOAN_TAC_PHUT, type GhiDao } from '../platform/ghiDao.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { HOAT_DONG_O } from '../worklist/hieuLuc.ts';
-import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso } from '../util.ts';
+import { addDays, badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso } from '../util.ts';
 import { tuDienTheoLo } from './banGiao.ts';
 import { coTheRaLenh } from './quyenChuyenLop.ts';
 import { phanLoaiNguoi } from './phanCongGv.ts';
@@ -252,7 +252,7 @@ export function phieuBanGiaoGv(p: Principal, id: number): PhieuBanGiaoGvDto {
     `SELECT e.student_id, e.mon, e.noi_dung, e.dien_thay, e.ghi_luc, u.full_name FROM ban_giao_gv_em e JOIN users u ON u.id = e.nguoi_ghi WHERE e.ban_giao_id = ?`,
   ).all(id) as any[]) gop.set(`${r.student_id}|${r.mon}`, r);
   return {
-    id, lop: { id: b.class_id, code: b.code, ct }, nguoiCu: { id: b.nguoi_cu, ten: b.ten_cu }, cot, han: b.han, hieuLuc: b.hieu_luc, trangThai: b.trang_thai,
+    id, lop: { id: b.class_id, code: b.code, ct }, nguoiCu: { id: b.nguoi_cu, ten: b.ten_cu }, cot, han: b.han_chon ?? b.han, hieuLuc: b.hieu_luc, trangThai: b.trang_thai,
     homNay: demoToday(), nhanXetChung: b.nhan_xet_chung ?? null,
     xacNhan: b.xong_luc ? { boi: b.ten_xong ?? '', luc: b.xong_luc, thay: !!b.xong_thay } : null,
     em: ds.map((e) => ({
@@ -262,7 +262,7 @@ export function phieuBanGiaoGv(p: Principal, id: number): PhieuBanGiaoGvDto {
         return [c.mon, r ? { noiDung: r.noi_dung, nguoiGhi: r.full_name, ghiLuc: r.ghi_luc, dienThay: !!r.dien_thay } : null];
       })),
     })),
-    nguoiXem: { viet: q.viet, xacNhan: q.xacNhan, thay: q.viet && !q.laNguoiLam, lamThay: q.thay && b.trang_thai === 'mo' && b.ten_lam ? { ten: b.ten_lam } : null },
+    nguoiXem: { viet: q.viet, xacNhan: q.xacNhan, thay: q.viet && !q.laNguoiLam, lamThay: q.thay && b.trang_thai === 'mo' && b.ten_lam ? { ten: b.ten_lam } : null, moLai: q.viet && b.trang_thai === 'xong' },
     viecChinh: (conn.prepare(`SELECT t.id, t.title AS ten FROM ban_giao_gv_mon m JOIN viec_nhan_tin_dong d ON d.doi_id = m.doi_id
         JOIN tasks t ON t.tuyen_loai = 'doi_gv' AND t.tuyen_khoa = d.viec_id WHERE m.ban_giao_id = ? ORDER BY t.id LIMIT 1`).get(id) as { id: number; ten: string } | undefined) ?? null,   // S8 L4 (L16): việc chính "Đổi GV · {lớp}"
   };
@@ -339,6 +339,46 @@ export function xacNhanBanGiaoGv(p: Principal, id: number): void {
     /* N206 Q5 (PTA 13/12): không chuông "Đã có bàn giao" cho GV mới — bàn giao đọc ở trang lớp. */
     writeAudit({ actorUserId: p.userId, action: 'ban_giao_gv.xac_nhan', entityType: 'class', entityId: b.class_id, after: { banGiaoId: id, thay: !q.laNguoiLam, soEm: em.length } });
     dongBoViecChinh({ banGiaoGv: [id] , boi: p.userId });   // S3 D1: việc con cuối xong → việc chính Đổi GV tự xong
+  });
+}
+
+/**
+ * PR-38c (N251 mục 7, K5): MỞ LẠI bàn giao đã xác nhận (`POST /ban-giao-gv/:id/mo-lai`) — người viết / Head (cùng quyền viết góp ý); về đang làm, góp ý giữ,
+ * bỏ bản chụp tự điền (đọc lại tự điền hiện tại). Hạn giữ, đã qua → hôm nay + 3 (như Mở lại Bàn giao chuyển lớp). Bản đã xác nhận nằm nguyên trong nhật ký
+ * (`ban_giao_gv.mo_lai` `before`) → Hoàn tác trả lại đúng bản đó, không cột mới (chủ SP 16/12: PR-38c không migrate). Việc chính Đổi GV mở lại theo việc con.
+ */
+export function moLaiBanGiaoGv(p: Principal, id: number): void {
+  const b = docViec(id);
+  if (b.trang_thai !== 'xong') throw conflict(b.trang_thai === 'mo' ? 'Bàn giao chưa xác nhận.' : 'Việc bàn giao đã huỷ.');
+  if (!quyenViec(p, b).viet) throw forbidden('Chỉ người được giao hoặc Head phụ trách mở lại bàn giao.');
+  /* Hạn hiệu lực = hạn người giao chọn (`han_chon`) ?? hạn luật — cùng nguồn với khối Hạn và Công việc. Đã qua → hôm nay + 3, bỏ hạn chọn cũ. */
+  const homNay = demoToday();
+  const qua = (b.han_chon ?? b.han) < homNay;
+  const han = qua ? addDays(homNay, 3) : b.han, hanChon = qua ? null : b.han_chon;
+  tx(() => {
+    const r = db().prepare(`UPDATE ban_giao_gv SET trang_thai = 'mo', tu_dien = NULL, xong_luc = NULL, xong_boi = NULL, xong_thay = 0, han = ?, han_chon = ? WHERE id = ? AND trang_thai = 'xong'`).run(han, hanChon, id);
+    if (!r.changes) throw conflict('Bàn giao vừa đổi — tải lại rồi thử lại.');
+    writeAudit({ actorUserId: p.userId, action: 'ban_giao_gv.mo_lai', entityType: 'ban_giao_gv', entityId: id, entityLabel: b.code,
+      before: { tuDien: b.tu_dien, xongLuc: b.xong_luc, xongBoi: b.xong_boi, xongThay: b.xong_thay, han: b.han, hanChon: b.han_chon }, after: { han, hanChon } });
+    dongBoViecChinh({ banGiaoGv: [id], boi: p.userId });
+  });
+}
+
+/** Hoàn tác Mở lại: chỉ người vừa mở, trong {@link HOAN_TAC_PHUT} phút, khi chưa ai xác nhận lại (dòng nhật ký cuối của phiếu vẫn là `mo_lai`). */
+export function hoanTacMoLaiBanGiaoGv(p: Principal, id: number): void {
+  const b = docViec(id);
+  const a = db().prepare(`SELECT actor_user_id, action, before_json, created_at FROM audit_logs WHERE entity_type = 'ban_giao_gv' AND entity_id = ? ORDER BY id DESC LIMIT 1`).get(id) as
+    { actor_user_id: number; action: string; before_json: string; created_at: string } | undefined;
+  if (b.trang_thai !== 'mo' || a?.action !== 'ban_giao_gv.mo_lai') throw conflict('Bàn giao đã xác nhận lại hoặc không vừa mở lại — không còn gì để hoàn tác.');
+  if (a.actor_user_id !== p.userId) throw forbidden('Chỉ người vừa mở lại hoàn tác được — người khác dùng Xác nhận.');
+  if (Date.now() - Date.parse(a.created_at) > HOAN_TAC_PHUT * 60_000) throw conflict('Đã quá thời gian hoàn tác — dùng Xác nhận bàn giao.');
+  const cu = JSON.parse(a.before_json) as { tuDien: string | null; xongLuc: string; xongBoi: number | null; xongThay: number; han: string; hanChon?: string | null };
+  tx(() => {
+    const r = db().prepare(`UPDATE ban_giao_gv SET trang_thai = 'xong', tu_dien = ?, xong_luc = ?, xong_boi = ?, xong_thay = ?, han = ?, han_chon = ? WHERE id = ? AND trang_thai = 'mo'`)
+      .run(cu.tuDien, cu.xongLuc, cu.xongBoi, cu.xongThay, cu.han, cu.hanChon ?? null, id);
+    if (!r.changes) throw conflict('Bàn giao vừa đổi — tải lại rồi thử lại.');
+    writeAudit({ actorUserId: p.userId, action: 'ban_giao_gv.mo_lai_hoan_tac', entityType: 'ban_giao_gv', entityId: id, entityLabel: b.code, after: { xongLuc: cu.xongLuc } });
+    dongBoViecChinh({ banGiaoGv: [id], boi: p.userId });
   });
 }
 

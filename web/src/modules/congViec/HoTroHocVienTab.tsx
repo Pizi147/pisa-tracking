@@ -238,7 +238,7 @@ export function HoTroHocVienTab() {
     const ds = data?.dong ?? [];
     const an = (k: string) => anTam.has(k) || (anCho.has(k) && anCho.get(k) === data);
     const doi = <T extends WorkItem>(x: T): T => { const g = giaoCuaDong(x); const d = (g && doiTam.get(g.join(':'))) || doiTam.get(`dong:${x.key}`);
-      return d && d.ban === data ? { ...x, khan: d.khan, due: d.han ?? x.due } : x; };
+      return d && d.ban === data ? { ...x, khan: d.khan ?? x.khan, due: d.han ?? x.due } : x; };
     if (!anTam.size && !anCho.size && !doiTam.size) return ds;
     return ds.flatMap((x): (typeof ds)[number][] => {
       if (an(x.key)) return [];
@@ -362,11 +362,16 @@ export function HoTroHocVienTab() {
   const cuaBan = (ds: readonly WorkItem[]) => (laQuanLy ? ds : dongCuaToi(ds));
   /* CV-1 (mockup v30): "Chờ duyệt" · nhóm "Vận hành" cho mọi vai (bỏ "Việc quản lý"). */
   const tenTab = (k: string) => (k === 'theo-doi' ? t('Đang theo dõi') : k === 'duyet' ? t('Chờ duyệt') : chiChamDiem ? NHAN_TAB_ADMIN[k] ?? nhanTabCv(k) : nhanTabCv(k));
+  /* CV-2: việc chính dựng ngoài danh sách (TVV) — khai TRƯỚC `tabs` / `chon` (đọc ở đó; khai sau làm sập trang khi mở bằng `?viec=`). */
+  const ngoai = useRef(new Map<string, WorkItem>());
+  /* XM SVX (chủ SP 09/12): link thẳng `?viec=<khoá>&tt=da` tới việc đã xong — dòng tìm trong Đã hoàn thành đã tải đưa vào `ngoai`, đếm lại để `chon` tính lại. */
+  const [ngoaiLan, setNgoaiLan] = useState(0);
   const tabs = useMemo(() => {
     const conGiu = new Set(theoKhung(hienThi).map(tabCua));
     if (chiChamDiem && conGiu.size) conGiu.add('tat-ca');
     if (viec && xong.has(viec)) conGiu.add(tabCua(giu.get(viec)!));   // VIEC-XONG-AN: panel còn mở việc vừa xong (dải đã hết) — tab không biến mất dưới panel
     if (viec && giaoDi.current.has(viec)) conGiu.add(tabCua(giaoDi.current.get(viec)!));   // P1-02: panel còn mở việc vừa giao đi
+    if (viec && ngoai.current.has(viec)) conGiu.add(tabCua(ngoai.current.get(viec)!));   // PR-38c (agent PR-40): việc mở bằng link thuộc tab người xem không có (TVV mở việc chính SOS) — tab giữ, panel không rơi về Đang theo dõi
     if (data?.paDangChay?.length) conGiu.add('case-hoc-thuat');   // TU2-4: GV chỉ có PA chưa tới hạn vẫn vào được khối "PA đang chạy"
     /* N142 b4: đang tìm — tab giữ như khi không tìm, cộng tab chỉ có kết quả ở Đã hoàn thành (`demDx`, máy chủ đếm theo nhóm). */
     if (dangTim) for (const k of thuTuTab) if ((demDx?.[k] ?? 0) > 0 || dongCuaTab(cuaBan(itemsGoc), k).length) conGiu.add(k);
@@ -381,7 +386,7 @@ export function HoTroHocVienTab() {
     /* AUDIT-UI B3: badge = yêu cầu cần làm ngay (quá hạn) — 0 thì không vẽ (`BadgeTabSo`); tổng ở đầu tab "n yêu cầu". */
     const bd: BadgeTab | null = cho ? { so: q, n: cho, quaHan: q, ganHan: 0, yeuCau: true } : null;
     return [...ds, { key: 'duyet', nhan: tenTab('duyet'), badge: bd }];   // CV-1 (mockup v30): Chờ duyệt là ô cuối
-  }, [items, itemsGoc, hienThi, homNay, laTvv, demDuyet, coVanHanh, data, khung, loai, lopLoc, viec, xong, nguoi, dangTim, demDx]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [items, itemsGoc, hienThi, homNay, laTvv, demDuyet, coVanHanh, data, khung, loai, lopLoc, viec, xong, nguoi, dangTim, demDx, ngoaiLan]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* Mở trang: tab đầu có việc quá hạn, không có thì tab đầu (`tabMacDinh`); panel duyệt đang mở → tab Chờ bạn duyệt. */
   /* RA-LOI-0711d: mở từ link `?viec=` (chuông, Tổng quan, Giao việc) không kèm `nhom` → tab của chính việc đó, danh sách + Quay lại đúng chỗ. */
   const tabViec = !tabUrl && viec ? (() => { const x = phang(dsGoc).find((y) => y.key === viec); return x ? tabCua(x) : null; })() : null;
@@ -403,10 +408,6 @@ export function HoTroHocVienTab() {
   const demHan = useMemo(() => demLocNhanh(items, 'tat-ca', homNay), [items, homNay]);
   /* TU2-4: việc dựng từ PA chưa tới hạn (khối "PA đang chạy") đang / vừa mở — không nằm trong `/my-work`; nhớ để panel đứng nguyên khi dữ liệu tải lại (Lưu xong PA rời khối). */
   const pdcMo = useRef(new Map<string, WorkItem>());
-  /* CV-2: việc chính dựng ngoài danh sách (TVV) — khai TRƯỚC `chon` (đọc ở đó; khai sau làm sập trang khi mở bằng `?viec=`). */
-  const ngoai = useRef(new Map<string, WorkItem>());
-  /* XM SVX (chủ SP 09/12): link thẳng `?viec=<khoá>&tt=da` tới việc đã xong — dòng tìm trong Đã hoàn thành đã tải đưa vào `ngoai`, đếm lại để `chon` tính lại. */
-  const [ngoaiLan, setNgoaiLan] = useState(0);
   /* `viec` trỏ tới việc tìm thấy nhưng KHÔNG làm tại chỗ (Nhận Case, Báo cáo PH quá hạn… — link tin, Khẩn) → đổi sang trang của việc (`duongDoiTrang`, effect dưới);
      không thấy → như chưa chọn. PTA rà 14/12: trước đây cả hai bị báo "đã xong hoặc không còn". */
   const timThay = useMemo(() => {
@@ -475,7 +476,8 @@ export function HoTroHocVienTab() {
   useEffect(() => { if (taiDx.dem) setDemTim({ k: khoaTim, dem: taiDx.dem }); }, [taiDx.dem]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* N251 ① (PR-38a): `?viec=` (chuông, F5) không có trong việc đang mở / Đã hoàn thành đã tải → MỘT request mở việc theo khoá (`/my-work/mo`: việc đã xong mọi ngày,
      việc người khác mình được xem, việc chỉ thấy qua tuyến — quyền máy chủ). Không mở được → toast lý do + về danh sách, không màn chữ (thay XM SVX / A-5). */
-  const canTra = !!viec && !chon && !doiTrang && !!data && !data.scopeEmpty && !theId && !chiChamDiem;
+  /* PR-38c (agent PR-40): Admin (trang chấm điểm) vẫn tra link việc chính SOS — trước đây không gửi request, không mở, không báo (N251 ①). Dòng chấm điểm giữ như cũ. */
+  const canTra = !!viec && !chon && !doiTrang && !!data && !data.scopeEmpty && !theId && (!chiChamDiem || viec.startsWith('sos_cha:'));
   /* PR-04 (K3-03 · B5-03): khoá việc tay `mgmt:<id>` ngoài danh sách (người giao không phụ trách, chi nhánh khác, đã xong / xoá) → MỘT GET chi tiết (quyền máy chủ). */
   const idMgmt = viec ? /^mgmt:(\d+)$/.exec(viec)?.[1] ?? null : null;
   const dxCho = coMucDx && tt !== 'chua' && !taiDx.ds && !taiDx.loi;   // Đã hoàn thành đang tải — có thể có sẵn dòng, chưa tra

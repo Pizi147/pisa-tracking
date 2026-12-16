@@ -17,7 +17,8 @@ export type PhieuBanGiaoGvDto = {
   em: { studentId: number; ten: string; tuDien: TuDien | null; gopY: Record<string, GopYGv | null> }[];
   /** `viet`: ghi góp ý / nhận xét chung · `xacNhan`: bấm Xác nhận · `thay`: QL điền thay (góp ý ghi `dien_thay`). */
   /** N64: `lamThay` = Head làm thay người được giao (panel hiện dải, không hỏi). */
-  nguoiXem: { viet: boolean; xacNhan: boolean; thay: boolean; lamThay: { ten: string | null } | null };
+  /** PR-38c: `moLai` = đã xác nhận, người xem Mở lại được (người viết / Head). */
+  nguoiXem: { viet: boolean; xacNhan: boolean; thay: boolean; lamThay: { ten: string | null } | null; moLai?: boolean };
   /** S8 L4 (L16): việc chính "Đổi GV · {lớp}" (task tuyến `doi_gv`) — panel có "‹ Quay lại việc chính". */
   viecChinh?: { id: number; ten: string } | null;
 };

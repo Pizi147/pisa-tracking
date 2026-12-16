@@ -4,7 +4,7 @@
  * tên bài tuỳ chọn.
  * Tuỳ chọn: không sinh việc, không nhắc, KHÔNG vào bảng điểm MT, Overall, chỉ số hay KPI (bảng riêng `bai_tren_lop`).
  *
- * QUYỀN (máy chủ, mỗi lần ghi / sửa / xoá): cùng cột với Góp ý tuần (`cotCua`) — GV dạy kỹ năng ở lớp → kỹ năng đó (FT W1 / W2 → W); GVCN → mọi kỹ năng;
+ * QUYỀN (máy chủ, mỗi lần ghi / sửa / xoá): cùng cột với Góp ý tuần (`cotCua`) — GV dạy kỹ năng ở lớp → kỹ năng đó (N263: FT ghi W1 / W2 riêng, GV Writing chung cả hai); GVCN → mọi kỹ năng;
  * Quản lý / Quản trị (`class.edit` của lớp) → mọi kỹ năng. Đọc = quyền xem hồ sơ HV (`student.view`). Lịch sử: `audit_logs` bai_tren_lop.*.
  */
 import { db, tx } from '../db.ts';
@@ -24,7 +24,7 @@ const coLop = (sid: number, classId: number) =>
 /** Kỹ năng người xem ghi được ở lớp (rỗng = chỉ đọc). */
 function kyNangGhi(p: Principal, classId: number, today: string) {
   const c = docLop(classId);
-  return { c, cot: cotCua(p, c, today) };
+  return { c, cot: cotCua(p, c, today, true) };
 }
 
 /** GET /students/:id/bai-tren-lop — mọi bài của em (mới trước) + góp ý tuần cũ `gopY` (chỉ đọc) + ô của lớp `lopGhi` (chỉ đọc, S12) + lớp của em và kỹ năng người xem ghi được. */

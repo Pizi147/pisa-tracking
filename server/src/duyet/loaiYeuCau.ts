@@ -40,7 +40,7 @@ import { apDungDeXuatChuyenLop, kiemDeXuatChuyenLop } from '../classes/lenhChuye
 import { apDungSuaKhai, chotDeXuatYThuc, duyetThuHoiYThuc, quetYThucHetHan, huyThuHoiYThuc, kiemNguoiGuiYThuc, kiemRutSuaKhai, rutDeXuatYThuc, soLieuThuHoi, suaDeXuatYThuc } from '../yThuc/xuLy.ts';
 import { dongViecTheoXuLy } from '../yThuc/baoPhTvv.ts';
 import { apDungDeNghiHan, donChuongDeNghiHan, huyDuocDoiHan, huyDuyetHan } from '../worklist/deNghiHan.ts';
-import { apDungDeNghiBo, chayLaiSauDung, huyQuyetDinhBo } from '../yThuc/deNghiBo.ts';
+import { apDungDeNghiBo, chayLaiSauDung, huyQuyetDinhBo, phuDungCua } from '../yThuc/deNghiBo.ts';
 import { VIEC_DA_DONG_SQL } from '../worklist/giaoViec.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 
@@ -1117,8 +1117,9 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     khiHetHan: (yc) => chayLaiSauDung(yc),
     /* PR-10 (B1-10): Hoàn tác ngắn / Huỷ quyết định Duyệt · Từ chối — thẻ về Chờ duyệt, bước về tạm dừng như lúc chờ. */
     khiHuy: (p, yc) => huyQuyetDinhBo(p, yc),
-    /* Hoàn tác Rút: chụp cả việc (hạn tạm) → thẻ về chờ, việc dừng lại như trước. */
-    hoanTacRut: { sua: (yc) => [{ bang: 'sos_coordination_actions', dk: 'id = ?', args: [yc.doi_tuong_id] }] },
+    /* Hoàn tác Rút: chụp cả việc + việc phụ dừng cùng (phần Meeting, việc TVV — PR-25) → thẻ về chờ, các việc dừng lại như trước. */
+    hoanTacRut: { sua: (yc) => [{ bang: 'sos_coordination_actions', dk: 'id = ?', args: [yc.doi_tuong_id] },
+      ...phuDungCua(yc).map((x) => ({ bang: x.bang, dk: 'id = ?', args: [x.id] }))] },
     /* Việc đã bỏ / đã xong / lượt huỷ / việc đã xoá → thẻ không còn ý nghĩa. */
     chet: {
       sql: `NOT EXISTS (SELECT 1 FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id

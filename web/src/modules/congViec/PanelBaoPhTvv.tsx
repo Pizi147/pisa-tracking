@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useContext, useRef, useState, type ReactNode } from 'react';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { Link } from 'react-router-dom';
 import { api, invalidate } from '../../lib/api.ts';
@@ -23,13 +23,15 @@ import {
 import { dich, t } from '@shared/i18n/index.ts';
 import { gioVnNay, lucVn } from './gioVn.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { DaiChiXem, DongTheoDoi, HopNho, KhoiGiaoViec, dongLichSuGiao, hoanThanhGv, thaoTacChung, useGiaoViec } from './KhoiGiaoViec.tsx';
+import { BaoDoiViec, DaiChiXem, DongTheoDoi, HopNho, KhoiGiaoViec, dongLichSuGiao, hoanThanhGv, thaoTacChung, useGiaoViec } from './KhoiGiaoViec.tsx';
 import { PhanMeeting, useMeeting } from './PanelMeeting.tsx';
 import { KhoiTuyen, guiCoNoiDung, type Tuyen } from '../yThuc/KhoiTuyen.tsx';
 import { MucViecCon, TuyenViec, TuyenViecChinh, laBuocCua, useKhungCua } from './MucViecCon.tsx';
 import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
 import { useAnhO } from '../../ui/HangAnh.tsx';
-import { BoViec, DauEmBaoPh, chiaTich, chiXemAi, KHOA_BAO_PH, ThanEmBaoPh, khoiPhucBaoPh, useEmBaoPh, type EmLo, type NoiDung } from './KhoiEmBaoPh.tsx';
+import { BoViec, DauEmBaoPh, chiaTich, chiXemAi, KHOA_BAO_PH, TheChoBoBaoPh, ThanEmBaoPh, khoiPhucBaoPh, lamMoiDeNghi, useEmBaoPh, type EmLo, type NoiDung } from './KhoiEmBaoPh.tsx';
+import type { CoordAction } from '../yThuc/PhoiHopSosSection.tsx';
+type DeNghiBoTvv = CoordAction['deNghiBo'];
 
 import { BinhLuanViec } from './BinhLuanViec.tsx';
 /** `GET /y-thuc/bao-ph/:id` (máy chủ `xemViecBaoPh`). */
@@ -44,6 +46,7 @@ type ViecBaoPh = {
   xuLyLuc?: string | null;
   /** PHOI-HOP-V2: việc "Trao đổi với PH · Meeting CX/GĐCN" (sau GVCN xác nhận Meeting) — GV-2: panel hiện cả hai phần Meeting (mockup v22 G8b). */
   phoiHopId: number | null;
+  /** N237 ④: nguồn SOS hệ thống sinh — bỏ qua "Đề nghị bỏ…" (Head duyệt) · đề nghị đang chờ. */ boPhaiDeNghi?: boolean; deNghiBo?: DeNghiBoTvv;
   /** TUYEN-2: việc TVV sinh thẳng từ nguồn (Trao đổi gia đình · Progress · Final) — KHÔNG phải Trao đổi với PH sau Meeting. */
   nguonTvv?: boolean;
   /** N223 (chủ SP 15/12): mọi nội dung đang mở của em (id tăng dần, id đầu = việc) — ≥ 2 thì panel có khối "Nội dung" (thẻ + ô tích). */
@@ -171,6 +174,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const { data: v, error, reload } = useApi<ViecBaoPh>(`/y-thuc/bao-ph/${it.viecId}`, [it.viecId]);
   /* GV-2 (N58): khối Phụ trách · Hạn · Theo dõi đầu thân panel — một GET song song; Meeting: thêm hai phần (một GET, chỉ khi là việc Meeting). */
   const gv = useGiaoViec('bao_ph', it.viecId);
+  const baoDoi = useContext(BaoDoiViec);
   const khung = useKhungCua(gv.g);
   /* TUYEN-2: Trao đổi với PH sau Meeting = việc sau Meeting CX (có `phoiHopId`, không phải việc TVV sinh thẳng từ nguồn) — trước: mọi `phoiHopId` → Progress / Final mở nhầm "Meeting CX/GĐCN". */
   const laMeeting = v ? v.phoiHopId != null && !v.nguonTvv : it.group === 'phoi_hop_tvv';
@@ -198,6 +202,8 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
     if (!doi) { reloadEm(); return; }
     if (xg !== undefined) ganDaBao(xg, nb);
     reload(); gv.reload(); onDaLam();
+    /* PR-25 (bấm thử): Mở lại → dòng danh sách + đầu panel bỏ "✓ / Hoàn thành" ngay (như panel nhóm — `PanelBaoPhNhieu`). */
+    if (xg === false && gv.g) baoDoi?.({ loai: 'bao_ph', id: gv.g.id, khan: !!gv.g.khan, han: gv.g.han, moLai: true });
   }, nhieu ? { tich, tong: nds.length } : null);
   const [kq, setKq] = useNhap<KetQuaBaoPh | ''>('kq', '');
   const [ngay, setNgay] = useNhap('ngay', hn);
@@ -237,7 +243,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const caLanMo = dsMo.find((y) => y.measureId != null) ?? null;
   const mucMenu = [
     ...(traLaiDuoc && !caLanMo && v?.measureId ? [{ key: 'tra-lai', nhan: t('Trả lại cả lần xử lý'), onChon: () => setHopCaLan(true) }] : []),
-    ...(v?.coTheGhi && !bo && !laLo && (!nhieu || tich.length) ? [{ key: 'bo', nhan: phanTich ? t('Bỏ {n} nội dung…', { n: phanTich }) : t('Bỏ việc…'), onChon: () => setBo(true) }] : []),
+    ...(v?.coTheGhi && !bo && !laLo && !v.deNghiBo && (!nhieu || tich.length) ? [{ key: 'bo', nhan: v.boPhaiDeNghi ? t('Đề nghị bỏ…') : phanTich ? t('Bỏ {n} nội dung…', { n: phanTich }) : t('Bỏ việc…'), onChon: () => setBo(true) }] : []),
   ];
   const dau = {
     /* TUYEN-1 (mockup v27 khung base): hạn chỉ ở khối Phụ trách · Hạn — đầu panel không lặp ngày (còn chip khi khối không tải được). */
@@ -414,6 +420,8 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
           {phan.map((g) => <PhanMeeting key={g.id} g={g} dat={(x) => meet.dat(phan.map((y) => (y.id === x.id ? x : y)))} reload={meet.reload} />)}
           <h3 className="m-0 -mb-1 flex items-center gap-2 text-[14px] font-bold">{t('Trao đổi với PH')}</h3>
           {khoi}
+          {/* PR-38c (N251 mục 10): Meeting cũng có Tuyến của lượt (cùng `v.tuyen` của GET panel, 0 request thêm). */}
+          <TuyenViec g={gv.g} tuyen={v.tuyen} anCha />
         </> : <>{khoi}
           {/* TUYEN-1 (mockup v27 T3): khối Tuyến ngay dưới khối việc — thay dòng tóm lần xử lý (`TomLanXuLy`). Meeting: TUYEN-2. */}
           {/* TUYEN-1 (mockup v27 T3): danh sách vi phạm (bấm xem · Trả lại từng vi phạm) nằm trong bước "GV ghi n vi phạm" của Tuyến — bấm bước là mở. */}
@@ -464,7 +472,9 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
             {ph.sdt && <span className="tabular-nums">{sdtDoc(ph.sdt)}</span>}
           </span> : null],
         ]} />}
+        {!laLo && v.deNghiBo && v.phoiHopId && <TheChoBoBaoPh phoiHopId={v.phoiHopId} dn={v.deNghiBo} />}
         {bo && (() => {
+          if (v.boPhaiDeNghi && v.phoiHopId) return <BoViec id={v.id} deNghi={v.phoiHopId} onDong={() => setBo(false)} onDaBo={() => { setBo(false); lamMoiDeNghi(); }} />;
           const c = chiaTich(v.id, tich);   // N223 [XM-4]: chỉ nội dung đang tích (tích hết = cả việc)
           return <BoViec id={c.id} ids={c.khac} tieuDe={phanTich ? t('Bỏ {n} nội dung · chọn lý do', { n: phanTich }) : undefined} onDong={() => setBo(false)} onDaBo={() => {
             setBo(false); xoaNhap(); reload(); onDaLam();

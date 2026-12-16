@@ -125,7 +125,7 @@ export function tomChaSosCuaHv(studentId: number): { attemptId: number; attemptN
 const anDiemMoTa = (p: Principal | undefined, sid: number, moTa: string | null): string | null =>
   moTa && p && !can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { studentId: sid }) ? moTa.split('\n').filter((d) => !/^- (?:Overall|Kỳ vọng tiếp theo)\b/.test(d)).join('\n') : moTa;
 
-export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?: boolean } = {}): Map<number, ChaSos> {
+export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?: boolean; boMoTa?: boolean } = {}): Map<number, ChaSos> {
   const out = new Map<number, ChaSos>();
   if (!ids.length) return out;
   const homNay = demoToday();
@@ -148,8 +148,8 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
             json((SELECT json_group_array(json_object('id', u.id, 'ten', u.full_name)) FROM viec_theo_doi td JOIN users u ON u.id = td.user_id
               WHERE td.loai = 'sos' AND td.ref_id = a.id)) AS td,
             ${o.kemCase ? CASE_LUOT_JSON : 'NULL'} AS cs,
-            json((SELECT json_group_array(json_object('id', t.id, 'ten', t.title, 'nguoi', tu.full_name, 'han', t.due_date, 'tienDo', t.progress))
-              FROM (SELECT * FROM tasks WHERE cha_loai = 'sos' AND cha_id = a.id ORDER BY id) t LEFT JOIN users tu ON tu.id = t.assignee_user_id)) AS vcon
+            json((SELECT json_group_array(json_object('id', tk.id, 'ten', tk.title, 'nguoi', tu.full_name, 'han', tk.due_date, 'tienDo', tk.progress))
+              FROM (SELECT * FROM tasks WHERE cha_loai = 'sos' AND cha_id = a.id ORDER BY id) tk LEFT JOIN users tu ON tu.id = tk.assignee_user_id)) AS vcon
        FROM assessment_attempts a JOIN students s ON s.id = a.student_id
        LEFT JOIN viec_sos_cha vc ON vc.attempt_id = a.id LEFT JOIN users xu ON xu.id = vc.xong_boi
        LEFT JOIN viec_mo_ta mt ON mt.loai = 'sos' AND mt.ref_id = a.id
@@ -157,7 +157,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
       WHERE a.id IN (SELECT value FROM json_each(?1)) AND COALESCE(a.kind, 'mock') = 'mock'
         AND ${LUOT_CO_VIEC_SONG}`,
   ).all(JSON.stringify([...new Set(ids)]), JSON.stringify(KHONG_VIEC_GVCN_SOS), homNay) as any[];
-  const tuDong = moTaSosTuDong(rows.filter((r) => r.mo_ta == null).map((r) => r.id as number));
+  const tuDong = o.boMoTa ? new Map<number, string>() : moTaSosTuDong(rows.filter((r) => r.mo_ta == null).map((r) => r.id as number));   // `boMoTa`: nơi chỉ đọc người theo dõi (danh sách Đang theo dõi) — bỏ ~6 câu
   const giuGoc = nguoiGiuCha(rows.map((r) => ({ id: r.id, sid: r.sid, han: r.han_chon ?? hanSos(r.sos_luc), roi: r.roi, cnGoc: r.cn_goc })), homNay);
   const gvcnLop = new Map(rows.map((r) => [r.id as number, r.gvcn as number | null]));   // GVCN lớp hôm nay (trước khi thay bằng người giữ)
   for (const r of rows) r.gvcn = giuGoc.get(r.id) ?? r.gvcn;   // người giữ việc chính: lớp gốc (em rời trước hạn / quá hạn) → GVCN hôm nay → Head

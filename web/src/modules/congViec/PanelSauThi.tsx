@@ -4,7 +4,7 @@ import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { fmtBand } from '../../lib/format.ts';
 import { KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
-import { ChuLuu, LOP_DA_LUU, NutDongPanel, dauViec, type TtLuu } from '../../ui/KhuonViec.tsx';
+import { ChuLuu, LOP_DA_LUU, NutDongPanel, TruongDoc, dauViec, type TtLuu } from '../../ui/KhuonViec.tsx';
 import { LichSuThayDoi, NutLichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { CuoiThan } from './KhungViecChung.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
@@ -17,9 +17,9 @@ import { useNgayHan } from '../../ui/hanNgan.ts';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { laBand } from '../students/StudentPlanPanel.tsx';
 import { PanelBuocTiep, useKhoiPhucThiThat, type TrangThaiBuocTiep } from '../students/PanelBuocTiep.tsx';
-import { duongHoSoHocVien, HUONG_SAU_THI, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, chuGradeKyThi, ketQuaKyThi, ketQuaThiThat, kiemDiemKyThi, kyThiCuaChuongTrinh, quyCheChotNgayThi, quyCheDungHoc, quyCheKqThiThat, luuRoiTiep, thangKe, type HuongSauThi } from '@shared/domain/index.ts';
+import { chuMon, duongHoSoHocVien, tuanLich, HUONG_SAU_THI, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, chuGradeKyThi, ketQuaKyThi, ketQuaThiThat, kiemDiemKyThi, kyThiCuaChuongTrinh, quyCheChotNgayThi, quyCheDungHoc, quyCheKqThiThat, luuRoiTiep, thangKe, type HuongSauThi } from '@shared/domain/index.ts';
 import { HOC_TIEP_TRONG, KhoiDung, KhoiHocTiep, PanelLoTrinhMoi, loiHocTiep, thanHocTiep, type GiaTriDung, type GiaTriHocTiep } from '../students/PanelLoTrinhMoi.tsx';
-import { t } from '@shared/i18n/index.ts';
+import { dich, t } from '@shared/i18n/index.ts';
 import { DongDangDoi, LuaChonRadio } from './PanelBaoPhTvv.tsx';
 import { gioVnNay } from './gioVn.ts';
 import { DongLanTruoc, diemBanDau, layLaiBanDau, type KyNangThi } from '../students/diemLanTruoc.tsx';
@@ -28,7 +28,8 @@ const KN = ['l', 'r', 'w', 's'] as const;
 type Diem = Record<(typeof KN)[number], string>;
 const so = (v: number | null | undefined) => (v === null || v === undefined ? '' : fmtBand(v));
 const soNguyen = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v));
-const LAM_MOI = ['/students', '/classes', '/hoc-vien-lop', '/lo-trinh', '/my-work', '/work', '/cycles', '/tong-quan'];
+/* PR-38c (agent PR-41): + `/tuyen`, `/giao-viec` — khối Tuyến của việc Thi thật lên "Xong 2/2" ngay sau Lưu (trước đây đứng "1/2"). */
+const LAM_MOI = ['/students', '/classes', '/hoc-vien-lop', '/lo-trinh', '/my-work', '/work', '/cycles', '/tong-quan', '/tuyen', '/giao-viec'];
 type Chon = HuongSauThi;
 /** Lộ trình đã có kết quả thi thật (đủ 4 kỹ năng hoặc Không thi). */
 /** Ngày thi: KQ đã ghi, không thì ngày thi đã chốt (exam_date dạng ngày). */
@@ -245,6 +246,15 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
   const loiNgayThi = moDiem ? lfD.loiCua(loiD, 'ngay-thi') : null;
   const loiO = moDiem ? KN.map((k) => lfD.loiCua(loiD, `diem-${k}`) && `${k.toUpperCase()}: ${lfD.loiCua(loiD, `diem-${k}`)}`).filter(Boolean) : [];
   const chonHien = moChon ? chon : daLuuK ?? chon;
+  /* PR-38c (agent PR-41, K8 / N251): lựa chọn đã lưu — chi tiết vẫn hiện dưới nhóm nút (trước đây Lưu xong 6 ô biến mất). Cùng hàng chỉ đọc của panel Bước tiếp;
+     ponytail: sửa từng ô vẫn ở panel Bước tiếp (PR-41 đang sửa `PanelBuocTiep`) — gộp khối sửa tại ô vào đây sau khi PR-41 merge. */
+  const ct = !moChon && !moDiem ? b.chiTiet ?? null : null;
+  const chiTietDoc: [string, ReactNode][] = !ct ? [] : daLuuK === 'dung'
+    ? [[t('Từ ngày'), ct.ngay ? ngayHan(ct.ngay) : null], [t('Lý do'), ct.lyDo], [t('Có thể quay lại học'), b.chon === 'tam_dung' ? t('Có') : t('Không')]]
+    : daLuuK === 'hoc_tiep'
+      ? [[t('Bắt đầu'), b.hen ? tuanLich(b.hen, homNay ?? '') : null], ['Target', b.target || null], [t('Lớp'), b.henLop ?? b.lopNay?.code ?? null], [t('Kỹ năng học'), dich(chuMon(b.monDangKy ?? null))]]
+      : [[t('Lộ trình'), ct.loTrinh], ['Target', ct.target], [t('Môn học'), dich(chuMon(ct.mon ?? null))], [t('Lớp'), ct.lop], [t('Bắt đầu'), ct.tuan ? tuanLich(ct.tuan, homNay ?? '') : null],
+        [t('Số lượng MT'), ct.soMt ?? null]];
   /* Hàng dưới bảng điểm: kết luận Target, Grade, Tuần dạy, trạng thái lưu điểm, Sửa điểm / Không thi / Huỷ sửa — giữ mọi thao tác cũ. */
   const hangDuoi = [
     !moDiem && kq && (kq.ketLuan === 'reached' ? <NhanKq key="kq" kq="dat">{t('Đạt Target {tg}', { tg: fmtBand(target) })}</NhanKq>
@@ -328,6 +338,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
             </Truong>
             {chon === 'dung' && !khoaBuoc2 && moChon && <KhoiDung v={dung} onChange={setDung} loTrinh={c.route ?? null} disabled={tt === 'dang'} />}
             {chon === 'hoc_tiep' && !khoaBuoc2 && !moDiem && moChon && <KhoiHocTiep bt={b} v={hocTiep} onChange={setHocTiep} loTrinh={c.route ?? null} bamLuu={lf.daBam} disabled={tt === 'dang'} nen="var(--surface-2)" />}
+            <TruongDoc dong={chiTietDoc} />
             <Truong nhan={t('Ghi chú')}>
               <textarea className="field w-full" rows={3} autoComplete="off" disabled={khoaBuoc2} value={ghiChu} placeholder={t('Ví dụ: PH muốn học tiếp lên 7.0')}
                 onChange={(e) => setGhiChu(e.target.value)} />

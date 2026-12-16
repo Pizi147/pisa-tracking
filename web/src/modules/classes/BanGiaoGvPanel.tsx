@@ -8,6 +8,7 @@ import { Han } from '../../ui/Han.tsx';
 import { Nhan } from '../../ui/Nhan.tsx';
 import { BaoDuongCha, KhungPanel } from '../../ui/KhungPanel.tsx';
 import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
+import { useTrongKhung } from '../congViec/KhungViecChung.tsx';
 import { mondayOfDate, quyCheBanGiaoGv, trangThaiEmBg, tuanLich, type GopYGv, type PhieuBanGiaoGvDto } from '@shared/domain/index.ts';
 import { donViHv, t } from '@shared/i18n/index.ts';
 import { DsEmBanGiao, OGopY, TuDienEm, useHangLuu } from './banGiaoChung.tsx';
@@ -42,6 +43,7 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
 }) {
   const ngayHan = useNgayHan();
   const toast = useToast();
+  const trongKhung = useTrongKhung();
   const h = dto.homNay;
   const viet = dto.nguoiXem.viet;
   const cot = dto.cot.map((c) => c.mon);
@@ -87,6 +89,19 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
     toast.push('error', t('Còn {n} ô chưa lưu được — chữ vẫn giữ. Rời ô để lưu lại; bấm Đóng lần nữa thì chữ ở ô lỗi sẽ mất.', { n }));
   };
   const dong = dongSauKhiLuu(hang, onClose, baoChuaLuu);
+  const lamMoi = () => { invalidate('/my-work'); invalidate('/classes'); invalidate('/giao-viec'); };   // `/giao-viec`: khối Hạn của khung đọc lại hạn mới
+  /* PR-38c (N251 mục 7): bàn giao đã xác nhận → Mở lại (về đang làm, góp ý giữ); Hoàn tác ngắn trả lại đúng bản đã xác nhận. */
+  const moLai = async () => {
+    setBusy(true);
+    try {
+      await api.post(`/ban-giao-gv/${dto.id}/mo-lai`, {});
+      lamMoi();
+      toast.hoanTac(t('Đã mở lại bàn giao {ten} — sửa xong thì Xác nhận lại', { ten: dto.lop.code }), async () => {
+        try { await api.post(`/ban-giao-gv/${dto.id}/mo-lai/hoan-tac`, {}); lamMoi(); reload(); } catch (e: any) { toast.push('error', e.message); }
+      });
+      reload();
+    } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
+  };
   const xacNhan = async (diTiep = false) => {
     if (!hang.cho.size && !hang.chuaLuu.size && thieu.length) { denThieu(); return; }
     setBusy(true);
@@ -95,8 +110,11 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
       /* Không xác nhận bằng bản cũ khi chữ mới chưa lưu được (F01). Còn thiếu thật → máy chủ trả "Còn n em thiếu góp ý." (toast). */
       if (hang.chuaLuu.size) { baoChuaLuu(hang.chuaLuu.size); return; }
       await api.post(`/ban-giao-gv/${dto.id}/xac-nhan`, {});
-      invalidate('/my-work'); invalidate('/classes');
-      toast.push('ok', t('Đã xác nhận bàn giao {lop}', { lop: dto.lop.code }));
+      lamMoi();
+      /* PR-38c (K5): Hoàn tác xác nhận = Mở lại (góp ý giữ nguyên). */
+      toast.hoanTac(t('Đã xác nhận bàn giao {lop}', { lop: dto.lop.code }), async () => {
+        try { await api.post(`/ban-giao-gv/${dto.id}/mo-lai`, {}); lamMoi(); reload(); } catch (e: any) { toast.push('error', e.message); }
+      });
       onDone?.();
       if (diTiep && onTiep) onTiep(); else reload();
     } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
@@ -110,7 +128,7 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
         <span className="flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
           {/* RC16 (PR-20b): đang chờ → chỉ "a/b HV đủ góp ý" (đã có tổng số HV), không thêm "b HV" lặp. */}
           {cho ? <span>{t('{a}/{b} HV đủ góp ý', { a: du, b: ds.length })}</span> : <span><b className="text-slate-100">{ds.length}</b> {donViHv(ds.length)}</span>}
-          {cho && <Han loai="viec-van-hanh" han={dto.han} />}
+          {cho && !trongKhung && <Han loai="viec-van-hanh" han={dto.han} />}
           {dto.xacNhan && <span>{t('xác nhận {ngay} bởi {ten}', { ngay: ngayHan(dto.xacNhan.luc), ten: dto.xacNhan.boi })}</span>}
           <span>{t('hiệu lực {tuan}', { tuan: hl })}</span>
         </span>
@@ -129,7 +147,7 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
         phu: viet && cho && onTiep ? (
           <button type="button" className={`btn min-h-[44px] sm:min-h-0 ${thieu.length ? "opacity-50" : ""}`} onClick={() => void xacNhan()} disabled={busy}
             aria-disabled={thieu.length > 0} title={thieu.length ? t('Còn {n} HV thiếu góp ý', { n: thieu.length }) : undefined}>{t('Xác nhận bàn giao')}</button>
-        ) : undefined,
+        ) : dto.nguoiXem.moLai ? <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => void moLai()} disabled={busy}>{t('Mở lại')}</button> : undefined,
         chinh: viet && cho ? (
           <button type="button" className={`btn btn-primary min-h-[44px] sm:min-h-0 ${thieu.length ? "opacity-50" : ""}`} onClick={() => void xacNhan(!!onTiep)} disabled={busy}
             aria-disabled={thieu.length > 0} title={thieu.length ? t('Còn {n} HV thiếu góp ý', { n: thieu.length }) : undefined}>{busy ? t('Đang lưu…') : onTiep ? t('Xác nhận · việc tiếp ›') : t('Xác nhận bàn giao')}</button>
