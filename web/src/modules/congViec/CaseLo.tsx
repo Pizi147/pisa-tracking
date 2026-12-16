@@ -25,12 +25,12 @@ type Em = NonNullable<WorkItem['con']>[number];
 const nhoNhom = new Map<string, { ds: readonly Em[]; xong: ReadonlySet<string> }>();
 function dsMoLai(it: WorkItem): { ds: Em[]; xong: Set<string> } {
   const con = it.con ?? [];
-  const nho = nhoNhom.get(it.key);
-  if (!nho) return { ds: [...con], xong: new Set() };
+  const cu = nhoNhom.get(it.key);
+  if (!cu) return { ds: [...con], xong: new Set() };
   const conKey = new Set(con.map((x) => x.key));
-  const ds = [...nho.ds.filter((x) => nho.xong.has(x.key) || conKey.has(x.key)).map((x) => con.find((c) => c.key === x.key) ?? x),
-    ...con.filter((x) => !nho.ds.some((y) => y.key === x.key))];
-  return { ds, xong: new Set([...nho.xong].filter((k) => ds.some((x) => x.key === k))) };
+  const ds = [...cu.ds.filter((x) => cu.xong.has(x.key) || conKey.has(x.key)).map((x) => con.find((c) => c.key === x.key) ?? x),
+    ...con.filter((x) => !cu.ds.some((y) => y.key === x.key))];
+  return { ds, xong: new Set([...cu.xong].filter((k) => ds.some((x) => x.key === k))) };
 }
 type LoaiLo = 'mo-ta' | 'xac-nhan-pa' | 'ghi-ket-qua';
 const TEN_VIEC: Record<LoaiLo, string> = { 'mo-ta': 'Mô tả Case', 'xac-nhan-pa': 'Phương án', 'ghi-ket-qua': 'Kết quả PA' };
