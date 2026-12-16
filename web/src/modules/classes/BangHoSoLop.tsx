@@ -27,7 +27,7 @@ import type { CaseDetail } from '../cases/CasePanel.tsx';
 import {
   CASE_CATEGORY_LABEL, GIAI_THICH_KCK, INTERVENTION_KIND_LABEL, KCK, OUTCOME_TONE, chipSosTuKetQua, dangChay, dongTieuChi, duongDotTest, duongHoSoHocVien, ketQuaGanNhat,
   lyDoChuaDu, maLoTrinhNgan, nhanThang, outcomeLabelFor, soKyVong, tuanLich, dongTabHocVien, type DinhNghiaCot, type EntrySkill, type KetQuaVao, type LichThi, type NguCanhDs, ngay,
-  HIEN_PH, oWDauVao, idTrungTen,
+  HIEN_PH, oWDauVao, idTrungTen, tenMt0DauVao,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { NutDiemMt } from '../fasttrack/NutDiemMt.tsx';
@@ -211,7 +211,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
         : <TargetText band={r.cycle?.target} kck={false} />;
       case 'ph': return r.lienHe ? <OPhuHuynh l={r.lienHe} /> : <span className="text-faint">—</span>;
       case 'nut': return <MenuDong muc={r.archived ? [] : tt.mucCua({ id: r.id, ten: r.fullName, dangHoc: r.status === 'active', nhapDiem: nhapDiemCua(classId, false, r.timeline as any), status: r.status, xuLyYThuc: !!r.canhBaoYThuc, tvv: r.tvv ?? null })} />;
-      case 'mt': return h ? <Link to={duongHoSoHocVien(r.id, { dot: h.id })} className="text-slate-100 no-underline hover:underline">{dich(h.label)}</Link> : <span className="text-faint">—</span>;
+      case 'mt': return h ? <Link to={duongHoSoHocVien(r.id, { dot: h.id })} className="whitespace-nowrap text-slate-100 no-underline hover:underline">{h.kind === 'mt0' ? tenMt0DauVao() : dich(h.label)}</Link> : <span className="text-faint">—</span>;
       case 'l': case 'r': case 'w': case 's': case 'ovr': return oDiem(r, h, c.key);
       case 'kq': return <OKetQua r={r} h={h} kq={kq.get(r.id)!} />;
       case 'thi': return <OLichThi l={r.lichThi} homNay={homNay} the={dienThoai} />;
@@ -365,8 +365,8 @@ function MoRongEm({ r, kn, ca, ds, classId, coTheBaoCase, quaHan, onKn, onChiTie
   const cotLuot: DinhNghiaCot[] = [
     { key: 'luot', nhan: t('Lượt'), kieu: 'ten', rong: dienThoai ? 56 : 76 },
     ...(dienThoai ? (['l', 'r', 'w', 's'] as const).map((k) => ({ key: k, nhan: k.toUpperCase(), kieu: 'diem' as const, rong: 48 }))
-      : KN.map((k) => ({ key: k, nhan: NHAN_KN[k], kieu: 'diem' as const, rong: 56 }))),
-    { key: 'ovr', nhan: 'OVR', kieu: 'diem', rong: dienThoai ? 48 : 56 },
+      : KN.map((k) => ({ key: k, nhan: NHAN_KN[k], kieu: 'diem' as const, rong: 52 }))),   // PR-43b (K9): 52 — tổng cột vừa khối ở 1280, "Kỳ vọng" không bị cắt
+    { key: 'ovr', nhan: 'OVR', kieu: 'diem', rong: dienThoai ? 48 : 52 },
     ...(dienThoai ? [] : [{ key: 'kv', nhan: t('Kỳ vọng'), kieu: 'so' as const, rong: 64 }]),
   ];
   return (
@@ -417,19 +417,19 @@ function MoRongEm({ r, kn, ca, ds, classId, coTheBaoCase, quaHan, onKn, onChiTie
                   {cotLuot.map((k) => {
                     if (k.key === 'luot') return (
                       <OBang key={k.key} c={k}>
-                        <Link className={`link whitespace-nowrap ${h.id === ls[0]?.id ? 'font-bold' : 'font-normal'}`} to={duongDotTest({ id: h.id, kind: h.kind, classId })}>{dich(h.label)}{dienThoai ? '' : ' ›'}</Link>
-                        {/* Mã tuần như mọi màn (`W2 SEP`) — bỏ năm của mã kỳ. */}
-                        {h.periodCode && !dienThoai && <small className="block whitespace-nowrap text-xs font-medium text-faint">{h.periodCode.replace(/ \d{4}$/, '')}</small>}
+                        <Link className={`link whitespace-nowrap ${h.id === ls[0]?.id ? 'font-bold' : 'font-normal'}`} to={duongDotTest({ id: h.id, kind: h.kind, classId })}>{h.kind === 'mt0' ? t('Đầu vào') : dich(h.label)}{dienThoai ? '' : ' ›'}</Link>
+                        {/* Mã tuần như mọi màn (`W2 SEP`) — bỏ năm của mã kỳ. N264 (PR-43b): MT0 = "Đầu vào ›" + "MT0 · W5 OCT" (hai dòng — cột Lượt hẹp, không đè cột L). */}
+                        {h.periodCode && !dienThoai && <small className="block whitespace-nowrap text-xs font-medium text-faint">{h.kind === 'mt0' ? 'MT0 · ' : ''}{h.periodCode.replace(/ \d{4}$/, '')}</small>}
                       </OBang>
                     );
-                    if (k.key === 'kv') return <OBang key={k.key} c={k}>{h.expectation != null ? fmtBand(h.expectation) : '–'}</OBang>;
+                    if (k.key === 'kv') return <OBang key={k.key} c={k}>{h.kind === 'mt0' ? null : h.expectation != null ? fmtBand(h.expectation) : '–'}</OBang>;   // N264: dòng Đầu vào · MT0 Kỳ vọng trống
                     if (k.key === 'ovr' || k.key === 'w') return <OBang key={k.key} c={k}>{o(k.key === 'ovr' ? h.overall : h.writing, h.expectation)}</OBang>;
                     const s = BAND[k.key as Kn] as EntrySkill;
                     const d = dongTieuChi(s, h.tieuChi?.[s]);
                     const v = h.bands?.[s] ?? null;
                     /* N120 (chủ SP 02/12): ô điểm MT bấm mở CÙNG hộp chấm (sửa / chỉ xem + Dịch nhận xét); tiêu chí vẫn hiện khi rê. */
                     const so = v != null && (h.kind === 'mock' || h.kind === 'mt0')
-                      ? <NutDiemMt attemptId={h.id} skill={s} nhan={`${dich(h.label)} · ${NHAN_KN[k.key as Kn]} ${fmtBand(v)}`}>{o(v, h.expectation)}</NutDiemMt> : null;
+                      ? <NutDiemMt attemptId={h.id} skill={s} nhan={`${h.kind === 'mt0' ? tenMt0DauVao() : dich(h.label)} · ${NHAN_KN[k.key as Kn]} ${fmtBand(v)}`}>{o(v, h.expectation)}</NutDiemMt> : null;
                     return <OBang key={k.key} c={k}>{d ? <TheTieuChi dong={[{ nhan: NHAN_KN[k.key as Kn], d, band: v }]}>{so ?? <span tabIndex={0} className="rounded px-0.5">{o(v, h.expectation)}</span>}</TheTieuChi> : so ?? o(v, h.expectation)}</OBang>;
                   })}
                 </tr>
@@ -595,7 +595,8 @@ function OKetQua({ r, h, kq }: { r: Hang; h: Moc | null; kq: ReturnType<typeof k
   if (kq === 'dat') return <span className="whitespace-nowrap text-[13px] font-semibold text-kq-bang"><span aria-hidden>{'✓ '}</span>{t('Đạt')}</span>;
   if (kq === 'thieu') {
     /* Đ4: lý do ngắn ở tooltip + tên đọc màn (không thêm chữ trên màn — P1). */
-    const ly = lyDoChuaDu(r.standing ?? null);
+    /* N264 (PR-43b): chỉ có MT0 → "mới có điểm Đầu vào · MT0" thay "chưa có lượt Test có điểm". */
+    const ly = !r.standing?.attemptLabel && (r.history as Moc[])[0]?.kind === 'mt0' ? t('mới có điểm {ten}', { ten: tenMt0DauVao() }) : lyDoChuaDu(r.standing ?? null);
     /* AUDIT-UI HSL1: chip lọc "Chưa đủ dữ liệu n" đã nói — ô chỉ "—" mờ; chữ đủ ở title + trình đọc màn. */
     return <span className="text-[13px] text-faint" title={[t('Chưa đủ dữ liệu'), ly].filter(Boolean).join(' · ')}><span aria-hidden>—</span><span className="sr-only">{t('Chưa đủ dữ liệu')}{ly && ` · ${ly}`}</span></span>;
   }

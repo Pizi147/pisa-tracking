@@ -10,7 +10,7 @@ import { Skeleton } from '../../ui/ui.tsx';
 import { BieuDoD, ChuGiaiD, kqSo, type CaseD, type DiemD, type ThiD } from './BieuDoD.tsx';
 import type { SkillBoardRow } from '../cases/SkillBoard.tsx';
 import {
-  duongDotTest, kyNangThiLai, mondayOfDate, ngay, soKyVong, tenBaiThuong, tuanLich, type LayLaiThi,
+  duongDotTest, kyNangThiLai, laMt0DauVao, mondayOfDate, ngay, soKyVong, tenBaiThuong, tenMt0DauVao, tuanLich, type LayLaiThi,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { NutDiemMt } from '../fasttrack/NutDiemMt.tsx';
@@ -27,7 +27,7 @@ type Luot = {
 type SEx = { diem: number; tuan: string; tuanMa: string };
 
 const laMt0 = (a: Luot) => a.kind === 'mt0';
-const tenLuot = (a: Luot) => (laMt0(a) ? 'MT0' : `MT${a.attemptNo}`);
+const tenLuot = (a: Luot) => (laMt0(a) ? tenMt0DauVao() : `MT${a.attemptNo}`);   // N264 (PR-43b): MT0 = "Đầu vào · MT0" mọi chỗ
 /** Lượt tính trên trục: không huỷ, có tuần. */
 const luotTruc = <T extends Luot>(attempts: T[]) => attempts.filter((a) => a.status !== 'cancelled' && !!a.weekStart);
 
@@ -47,9 +47,9 @@ const KN_BAND: Record<string, 'listening' | 'reading' | 'writing' | 'speaking'> 
  * ĐÃ THI (chủ SP 27/10 — thi thật là kết quả quan trọng nhất, KHÔNG phải luật chặn): ô Thi thật thay ô Overall (màu lịch thi, so Target), bốn ô L · R · W · S
  * ghi "thi thật" ở góc, dòng phụ = MT cuối để so; chờ kết quả → ô "Chờ kết quả", ô kỹ năng giữ điểm MT, góc ghi nguồn.
  */
-export function DiemDau({ rows, attempts, ketQuaId, chon, onChon, homNay, mon = null, thi = null }: {
+export function DiemDau({ rows, attempts, ketQuaId, dauVaoId = null, chon, onChon, homNay, mon = null, thi = null }: {
   rows: SkillBoardRow[]; attempts: (Luot & { bands?: Record<string, number | null>; diemKn?: Record<string, number | null> })[];
-  ketQuaId: number | null; chon: ChonKn; onChon: (k: ChonKn) => void; homNay: string | null;
+  ketQuaId: number | null; /** N264 (PR-43b): lượt đầu vào của lộ trình (`baseline.attemptId`) — chưa có Kết quả mà MT0 đầu vào có điểm → đầu hồ sơ lấy MT0. */ dauVaoId?: number | null; chon: ChonKn; onChon: (k: ChonKn) => void; homNay: string | null;
   /** P8 (mockup k7): môn đăng ký của lộ trình (null = đủ) — hồ sơ chỉ vẽ ô môn em học; Overall thiếu bộ môn ghi "không đủ bộ môn". */
   mon?: readonly string[] | null;
   /** Thi thật của lộ trình (`thiThatCua`) — 'kq' / 'cho' đổi ô đầu; dự kiến / không thi: như đang học. */
@@ -61,7 +61,9 @@ export function DiemDau({ rows, attempts, ketQuaId, chon, onChon, homNay, mon = 
   const ratio = ds.some((r) => r.ratio);
   const daThi = !ratio && thi && thi !== 'khong' && thi.loai !== 'du-kien' ? thi : null;
   const luot = attempts.filter((x) => x.status !== 'cancelled' && !laMt0(x) && !!x.weekStart).sort((x, y) => x.weekStart!.localeCompare(y.weekStart!) || x.attemptNo - y.attemptNo);
-  const a = attempts.find((x) => x.id === ketQuaId) ?? null;
+  /* N264 (PR-43b, chủ SP 16/12): HV chỉ có MT0 → ô Overall + dải nguồn lấy MT0 làm đầu vào ("Đầu vào · MT0 · W5 OCT"), không "chưa có điểm". */
+  const a = attempts.find((x) => x.id === ketQuaId)
+    ?? attempts.find((x) => laMt0DauVao(x, dauVaoId) && x.status !== 'cancelled' && Object.values(x.bands ?? {}).some((v) => v != null)) ?? null;
   /* P8: lượt đầu sau lượt cuối có điểm của môn đã bỏ = "không học từ MTn". */
   const khongHocTu = (k: string) => {
     const cuoi = luot.map((x) => x.diemKn?.[k] != null).lastIndexOf(true);
@@ -72,7 +74,7 @@ export function DiemDau({ rows, attempts, ketQuaId, chon, onChon, homNay, mon = 
   /* HS1 (mockup v18, chủ SP 10/11): nguồn ghi MỘT lần trên dải — "Mock Test gần nhất · MT3 · W2 SEP" (lượt Kết quả gần nhất); thẻ chỉ ghi khi khác thường
      ("từ MT2" đậm, "chưa có điểm", "không học từ MT4"). Chưa có MT nào: "Chưa có điểm Mock Test", thẻ "—". Thi thật / lớp thường: giữ như cũ. */
   const ft = !ratio && !daThi;
-  const nguon = ft && a && !laMt0(a) && a.weekStart ? `${tenLuot(a)} · ${tuanLich(a.weekStart, homNay)}` : null;   // PR-18 (K4-17): khác năm → kèm năm
+  const nguon = ft && a && a.weekStart ? `${tenLuot(a)} · ${tuanLich(a.weekStart, homNay)}` : null;   // PR-18 (K4-17): khác năm → kèm năm
   const coDiem = !!a || ds.some((r) => r.band !== null);
   const lech = (v: number, tg: number) => (v > tg ? `+${fmtBand(v - tg)}` : v < tg ? `−${fmtBand(tg - v)}` : '=');
   const oDau = daThi ? (
@@ -109,7 +111,8 @@ export function DiemDau({ rows, attempts, ketQuaId, chon, onChon, homNay, mon = 
     <div className="grid gap-2">
     {ft && (nguon || !coDiem) && (
       <p className="m-0 flex items-baseline gap-2 text-[13px] text-slate-400">
-        {nguon ? <>{t('Mock Test gần nhất')}<span aria-hidden>·</span><b className="font-semibold tabular-nums text-slate-100">{nguon}</b></> : t('Chưa có điểm Mock Test')}
+        {nguon && laMt0(a!) ? <b className="font-semibold tabular-nums text-slate-100">{nguon}</b>
+          : nguon ? <>{t('Mock Test gần nhất')}<span aria-hidden>·</span><b className="font-semibold tabular-nums text-slate-100">{nguon}</b></> : t('Chưa có điểm Mock Test')}
       </p>
     )}
     <div role="group" aria-label={t('Chọn kỹ năng xem hành trình')}
@@ -426,7 +429,7 @@ function BangKn({ kn, d, cy, homNay, hep }: { kn: string; d: ReturnType<typeof d
   const cotBang: CotBang[] = hep
     ? [{ key: 'luot', nhan: t('Lượt'), kieu: 'ten', rong: 136 }, { key: 'band', nhan: cy.ratio ? t('Điểm') : 'Band', kieu: 'diem', rong: 64 },   // "Progress Test ›" 112 px chữ + đệm 24
       { key: 'kv', nhan: cy.ratio ? t('Ngưỡng đạt') : t('Kỳ vọng'), kieu: 'so', rong: 84 }, { key: 'pm', nhan: '±', kieu: 'so', rong: 48 }]
-    : [{ key: 'luot', nhan: t('Lượt'), kieu: 'ten', rong: 120 }, { key: 'tuan', nhan: t('Tuần'), kieu: 'tuan', rong: 170 },
+    : [{ key: 'luot', nhan: t('Lượt'), kieu: 'ten', rong: 152 },   // N264 (PR-43b): "Đầu vào · MT0 ›" một dòng { key: 'tuan', nhan: t('Tuần'), kieu: 'tuan', rong: 170 },
       { key: 'band', nhan: cy.ratio ? t('Điểm') : 'Band', kieu: 'diem', rong: 96 }, { key: 'kv', nhan: cy.ratio ? t('Ngưỡng đạt') : t('Kỳ vọng'), kieu: 'so', rong: 110 },
       { key: 'pm', nhan: '±', kieu: 'so', rong: 72 }, { key: 'gc', nhan: t('Ghi chú'), kieu: 'chu' }];
   const o = (h: Hang, c: CotBang): React.ReactNode => {

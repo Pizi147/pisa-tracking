@@ -17,7 +17,7 @@ export async function runPrDauVaoTests(t: YThucTestKit) {
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const { dauVaoCua } = await import('../loTrinh/dauVao.ts');
   const suaCaLop: any = await import('../classes/suaCaLop.ts');
-  const { oWDauVao, chuWDauVao, laMt0DauVao } = await import('../../../shared/domain/display.ts');
+  const { oWDauVao, chuWDauVao, laMt0DauVao, tenMt0DauVao } = await import('../../../shared/domain/display.ts');
   const tongKet: any = await import('../loTrinh/tongKet.ts');
   console.log('\nF09 / N144 · điểm đầu vào: Grammar, W1 / W2, W gộp cũ, lớp thường');
 
@@ -284,6 +284,24 @@ export async function runPrDauVaoTests(t: YThucTestKit) {
     });
     const s = fs.readFileSync(path.resolve('web/src/modules/students/StudentDetailPage.tsx'), 'utf8');
     assert((s.match(/\{hienDauVao && \(/g) ?? []).length === 2 && !/\{dauVao && \(/.test(s), 'hồ sơ HV: dòng Đầu vào (bảng + thẻ) phải theo hienDauVao');
+  });
+
+  check('DV-14 · N264 PR-43b (chủ SP 16/12): MỘT tên "Đầu vào · MT0" (bảng Mock Test, bảng kỹ năng, Tổng kết, hồ sơ lớp, hộp điểm); HV chỉ có MT0 → đầu hồ sơ lấy MT0, hồ sơ lớp không "chưa có lượt Test có điểm"', () => {
+    assert(tenMt0DauVao() === 'Đầu vào · MT0', `tên: ${tenMt0DauVao()}`);
+    const doc = (f: string) => fs.readFileSync(path.resolve(f), 'utf8');
+    const hs = doc('web/src/modules/students/StudentDetailPage.tsx'), kn = doc('web/src/modules/students/HanhTrinhKyNang.tsx'), tk = doc('web/src/modules/students/NganTongKet.tsx');
+    const lop = doc('web/src/modules/classes/BangHoSoLop.tsx'), hop = doc('web/src/modules/fasttrack/HopNhapDiem.tsx');
+    /* Không còn tên MT0 tự ghép ở các chỗ xem điểm — đều qua tenMt0DauVao. */
+    for (const [ten, f] of [['hồ sơ HV', hs], ['Tổng kết', tk], ['bảng kỹ năng', kn], ['hộp điểm', hop]] as const) {
+      assert(f.includes('tenMt0DauVao()') && !f.includes("${t('Đầu vào')} · MT0") && !/\? 'MT0' :/.test(f), `${ten}: tên MT0 phải qua tenMt0DauVao`);
+    }
+    /* Hồ sơ lớp: cột MT gần nhất + bảng Điểm theo lượt (hai dòng "Đầu vào ›" / "MT0 · W5 OCT"), Kỳ vọng trống, lý do Kết quả. */
+    assert(/h\.kind === 'mt0' \? tenMt0DauVao\(\) : dich\(h\.label\)/.test(lop) && lop.includes("h.kind === 'mt0' ? t('Đầu vào') : dich(h.label)") && lop.includes("{h.kind === 'mt0' ? 'MT0 · ' : ''}")
+      && /k\.key === 'kv'\) return <OBang key=\{k\.key\} c=\{k\}>\{h\.kind === 'mt0' \? null/.test(lop), 'hồ sơ lớp: tên Đầu vào · MT0 + Kỳ vọng trống');
+    assert(lop.includes("t('mới có điểm {ten}', { ten: tenMt0DauVao() })"), 'hồ sơ lớp: chỉ có MT0 → "mới có điểm Đầu vào · MT0"');
+    /* Đầu hồ sơ: chưa có lượt Kết quả → lấy MT0 đầu vào có điểm (dauVaoId = baseline.attemptId); dải nguồn ghi tên MT0 không kèm "Mock Test gần nhất". */
+    assert(/ketQuaId=\{[^}]+\} dauVaoId=\{cy\.baseline\?\.attemptId \?\? null\}/.test(hs), 'hồ sơ HV: DiemDau nhận dauVaoId');
+    assert(/\?\? attempts\.find\(\(x\) => laMt0DauVao\(x, dauVaoId\) && x\.status !== 'cancelled'/.test(kn) && !kn.includes('!laMt0(a) && a.weekStart'), 'DiemDau: MT0 đầu vào khi chưa có Kết quả');
   });
 
   check('DV-7 · migrate chỉ thêm cột, chạy lặp không báo; dòng cũ giữ nguyên', () => {

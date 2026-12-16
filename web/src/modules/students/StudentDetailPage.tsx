@@ -18,7 +18,7 @@ import { CacLoTrinh } from './CacLoTrinh.tsx';
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { NhanSauThi } from './HopGiaHan.tsx';
 import { Nhan, NhanLich } from '../../ui/Nhan.tsx';
-import { CHU_DA_XONG, NHAN_VIEC_QUAN_LY, chuSauThi, bacNgan, diemW12, mucQuanLyHocVien, xemYThucTheoVai, soTenViet, oWDauVao, chuWDauVao, laMt0DauVao } from '@shared/domain/index.ts';
+import { CHU_DA_XONG, NHAN_VIEC_QUAN_LY, chuSauThi, bacNgan, diemW12, mucQuanLyHocVien, xemYThucTheoVai, soTenViet, oWDauVao, chuWDauVao, laMt0DauVao, tenMt0DauVao } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { DaiChoDuyet, DaiTamDung, DongLienHe, DongThongTin, ThanhViec, viecSangPanel, type Viec } from './DauHoSo.tsx';
 import { NutTask } from '../congViec/NutTask.tsx';
@@ -426,7 +426,7 @@ export default function StudentDetailPage() {
       {/* P9a: dải vàng Xét lại lộ trình (QL quyết · GVCN lớp đang học xem) — panel một em tại trang. */}
 
       {/* UI-HO-SO-HV: ô điểm to Overall · L · R · W1 · W2 · S — bấm đổi kỹ năng của Hành trình + Case & PA (khu c `.diem-dau`). */}
-      {cy && skillRows && <DiemDau rows={skillRows} attempts={data.attempts} ketQuaId={data.dauHoSo?.o?.ketQua?.kq?.attemptId ?? null} chon={chon} onChon={chonKn} homNay={homNay} mon={cy.monDangKy ?? null}
+      {cy && skillRows && <DiemDau rows={skillRows} attempts={data.attempts} ketQuaId={data.dauHoSo?.o?.ketQua?.kq?.attemptId ?? null} dauVaoId={cy.baseline?.attemptId ?? null} chon={chon} onChon={chonKn} homNay={homNay} mon={cy.monDangKy ?? null}
         thi={homNay && !cy.ratio ? thiThatCua(cy as LoTrinhD, homNay) : null} />}
 
       {/* UI-HO-SO-HV: thanh Việc cần làm — chỗ DUY NHẤT có việc; bấm = mở đúng chỗ làm ngay tại trang. */}
@@ -739,7 +739,7 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, truoc = []
   /* N264 (chủ SP 16/12): MT0 làm đầu vào → một dòng "Đầu vào · MT0" (bấm mở lượt như cũ), Kỳ vọng / Kết quả trống, không vẽ dòng Đầu vào riêng. */
   const laDv = (a: any) => laMt0DauVao(a, dauVaoId);
   const hienDauVao = !!dauVao && !attempts.some(laDv);
-  const nhanMt = (a: any) => (laDv(a) ? `${t('Đầu vào')} · MT0` : `${nhanLt ? `${nhanLt} · ` : ''}MT${a.attemptNo}`);
+  const nhanMt = (a: any) => (laDv(a) ? tenMt0DauVao() : `${nhanLt ? `${nhanLt} · ` : ''}MT${a.attemptNo}`);
   const kyVongCua = (a: any) => (laDv(a) ? null : a.expectation);
   const dongDauVao = dauVao ? [
     ...(['listening', 'reading'] as const).map((k) => (dauVao[k] != null ? `${CHU_KY_NANG[k]} ${fmtBand(dauVao[k])}` : '')),
@@ -755,7 +755,7 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, truoc = []
     const b = w ? diemW12((x) => (x === 'writing' ? a.bands?.writing : a.diemKn?.[x]))[k === 'writing1' ? 'w1' : 'w2'] : a.bands?.[k] ?? null;
     /* N120 (chủ SP 02/12): ô số = mở tại chỗ — bấm điểm một kỹ năng mở CÙNG hộp chấm (sửa nếu có quyền, không thì chỉ xem + Dịch nhận xét); "MTn ›" vẫn đổi trang. */
     return b != null
-      ? <NutDiemMt attemptId={a.id} skill={k} nhan={`MT${a.attemptNo} · ${w ? CHU_KY_NANG[k] : skillLabel(kd)} ${fmtBand(b)}`}><DiemKq diem={b} kyVong={kyVongCua(a)} /></NutDiemMt>
+      ? <NutDiemMt attemptId={a.id} skill={k} nhan={`${laDv(a) ? tenMt0DauVao() : `MT${a.attemptNo}`} · ${w ? CHU_KY_NANG[k] : skillLabel(kd)} ${fmtBand(b)}`}><DiemKq diem={b} kyVong={kyVongCua(a)} /></NutDiemMt>
       : fmtBand(b);
   };
   /*
