@@ -3278,6 +3278,8 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
 
   /* Panel việc phủ chỗ hộp: < 1280 (panel 720 / toàn màn) ẩn hộp khi panel mở; đóng panel → hộp hiện lại đúng tab. */
   @media (max-width: 1279px) { .nv-co-panel .nv-hop { display: none; } }
+  /* PR-22: panel / hộp phủ đang mở → ẩn nút nổi. Panel tại chỗ có `.card`; Case vẽ trong thân trang (không `.card`) là nội dung trang, nút vẫn hiện. */
+  body:has(section.card[data-pn], [data-pn="so720"], [role="dialog"][aria-modal="true"]) .nv-nut { display: none; }
   /* < 768: có thanh điều hướng dưới (57) — nút 56 · mép 12, đứng trên thanh; hộp = tấm đáy. */
   @media (max-width: 767px) {
     .nv { --nv-trai: 12px; --nv-day: calc(68px + env(safe-area-inset-bottom)); --nv-co: 56px; }
