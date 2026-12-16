@@ -18,6 +18,10 @@ export class ApiError extends Error {
   }
 }
 
+/** Câu lỗi theo thân lỗi máy chủ (`khoa` + `bien` hoặc `error`) — GET lẻ và phần lỗi của GET gộp (`taiTruocGop`) dùng chung. */
+export const cauLoi = (status: number, payload: any): string =>
+  typeof payload?.khoa === 'string' ? dich(payload.khoa, payload.bien) : typeof payload?.error === 'string' ? dich(payload.error) : t('Lỗi {status} — thử lại', { status });
+
 const cache = new Map<string, unknown>();
 /*
  * PR-CACHE (F01, F04): số lần xoá theo tiền tố ('' = đổi tài khoản, trúng mọi đường). Lời gọi ghi nhớ `theHe(path)` lúc BẮT ĐẦU;
@@ -191,7 +195,7 @@ async function guiRequest<T>(method: string, path: string, body: unknown, isForm
     }
     /* PR-EN: câu lỗi dịch theo khoá (câu có biến) hoặc theo chính câu Việt; chưa có bản Anh → câu Việt máy chủ gửi (không vỡ).
        Mọi chỗ in `e.message` tự đúng tiếng, không phải sửa từng nơi gọi. */
-    const cau = typeof payload?.khoa === 'string' ? dich(payload.khoa, payload.bien) : typeof payload?.error === 'string' ? dich(payload.error) : t('Lỗi {status} — thử lại', { status: res.status });
+    const cau = cauLoi(res.status, payload);
     const nut = typeof payload?.details?.nut === 'string' ? dich(payload.details.nut) : undefined;
     const khong = typeof payload?.details?.khong === 'string' ? dich(payload.details.khong) : undefined;   // chấm trùng: "Giữ điểm"
     const ma = payload?.details?.canXacNhan && typeof payload.details.ma === 'string' ? payload.details.ma as string : null;

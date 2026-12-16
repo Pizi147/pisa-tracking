@@ -159,6 +159,11 @@ export const apDiemVuaLuu = (cell: Cell, s?: { band?: number | null; raw_score?:
 export const HangLuoiCtx = createContext<{ lop: number; thay: (hang: { attemptId: number }) => boolean } | null>(null);
 /** `?hang=` của lần lưu (lưới đang mở) — dùng chung cho lưới FT và lớp thường. */
 export const thamSoHang = (h: { lop: number } | null) => (h ? `?hang=${h.lop}` : '');
+/**
+ * PR-21 (log 24h: lưu MỘT ô → tải lại mọi lưới lớp đang mở): lưu từ lưới của lớp `h.lop` chỉ vô hiệu đường của CHÍNH lớp đó — điểm một lượt chỉ nằm ở lưới lớp
+ * của lượt; lưới lớp khác đang mở (Lịch Test "Mở tất cả lớp", nhiều panel) khỏi tải lại. Không có lưới (trang lượt, hồ sơ HV) → cả `/classes` như cũ.
+ */
+export const duongLopLuu = (h: { lop: number } | null): string[] => (h ? [`/classes/${h.lop}/`, `/classes/${h.lop}$`] : ['/classes']);
 
 /**
  * Lưu điểm một kỹ năng. Khi lỗi, giữ nguyên giá trị người dùng vừa gõ để họ bấm lại,
@@ -202,7 +207,7 @@ export function useSaveScore(attemptId: number, onSaved?: (daThay?: boolean) => 
       }
       /* W1: điểm thường → gộp vô hiệu 1,5 s (mỗi ô từng kéo cả lưới lớp + /my-work tải lại); "-" / bỏ vắng / khôi phục đổi lịch → ngay.
          PR-S6F-a: /my-work có trong danh sách — badge quá hạn của GV vẫn tải lại sau khi nhập điểm. */
-      const ds = ['/attempts', '/tong-quan', '/classes', '/students', '/my-work'];
+      const ds = ['/attempts', '/tong-quan', ...duongLopLuu(hangLuoi), '/students', '/my-work'];
       if (patch.noShow !== undefined || patch.khoiPhuc || r?.goVang) ds.forEach(invalidate); else invalidateGop(...ds);
       /* K4: gõ "-" và nút "Vắng" (điện thoại) cùng đi qua đây — một thông báo ngắn; LUAT-34: kèm "Hoàn tác" 10 giây (= gỡ "-"). */
       /* G1-06: "-" ở một task Writing là vắng cả buổi (W1 + W2 cùng dời) — toast nói đúng điều đã xảy ra. */

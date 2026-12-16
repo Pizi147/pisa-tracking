@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { api, invalidate } from '../../lib/api.ts';
+import { api, invalidate, onInvalidate } from '../../lib/api.ts';
 import { BocThanPanel } from '../../ui/KhungPanel.tsx';
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { KhoiGiaoViec, dongLichSuGiao, useGiaoViec, useHn, type KhoiGv, type LoaiKhung } from './KhoiGiaoViec.tsx';
@@ -60,6 +60,23 @@ export function HangHoanThanh({ xong, nguoi, nay }: { xong: string; nguoi?: stri
   );
 }
 
+/**
+ * PR-21 (K6-03, log 24h: 7 cặp POST `/mo`, lần hai chạy SAU khi lần đầu đã tạo dòng): id khung của lớp × môn nhớ trong phiên — POST một lần, khung gắn lại
+ * (danh sách tải lại, panel + dải hồ sơ lớp) dùng lại. Id dòng không đổi (`ON CONFLICT(lop_id, mon)`); lỗi thì quên để lần mở sau thử lại; đổi tài khoản / vô hiệu cả `/classes` (xoá lớp kết thúc gỡ dòng) thì quên.
+ */
+const daMo = new Map<string, Promise<{ id: number }>>();
+onInvalidate((prefix) => { if (prefix === null || prefix === '/classes') daMo.clear(); });
+function moBanGiaoMon(lopId: number, mon: string): Promise<{ id: number }> {
+  const khoa = `${lopId}|${mon}`;
+  let p = daMo.get(khoa);
+  if (!p) {
+    p = api.post<{ id: number }>('/giao-viec/ban_giao_mon/mo', { lopId, mon });
+    daMo.set(khoa, p);
+    p.catch(() => { if (daMo.get(khoa) === p) daMo.delete(khoa); });
+  }
+  return p;
+}
+
 function KhungViecChung({ k, onXoa, children }: { k: KhungCuaViec; onXoa?: () => void; children: ReactNode }) {
   const [idMo, setIdMo] = useState<number | null>(null);
   const [cuoi, setCuoi] = useState<ReactNode>(null);
@@ -67,7 +84,7 @@ function KhungViecChung({ k, onXoa, children }: { k: KhungCuaViec; onXoa?: () =>
   useEffect(() => {
     if (!canMo) return;
     let huy = false;
-    api.post<{ id: number }>('/giao-viec/ban_giao_mon/mo', { lopId: k.lopId, mon: k.mon }).then((r) => { if (!huy) setIdMo(r.id); }).catch(() => undefined);
+    moBanGiaoMon(k.lopId!, k.mon!).then((r) => { if (!huy) setIdMo(r.id); }).catch(() => undefined);
     return () => { huy = true; };
   }, [canMo, k.lopId, k.mon]);
   const gv = useGiaoViec(k.loai, k.id ?? idMo);
