@@ -2,7 +2,7 @@
  * B5-04 (N237 ⑤, chủ SP 17/12) — MỘT lần (khoá `demo_config` `pr_b504_sos3_ph_da_chay`): bản Mốc SOS đang dùng thiếu "Trao đổi với PH" (`talk_family`)
  * ở ô SOS3 nào (bản 3 · 15/11: MT3–5 / RF chỉ còn Meeting) → thêm MỘT bản cấu hình mới = bản đang dùng + `talk_family` đầu ô đó (như bản gốc §5.3).
  * Bằng cấu hình: Quản trị thấy bản mới trong lịch sử, bỏ lại / Khôi phục bản cũ được; khoá một lần để lần bỏ đó không bị bật lại. Lượt đã sinh việc
- * giữ bản của lượt (`pb_moc`) — chỉ lượt SOS mới dùng bản này. Bảng rỗng (bản gốc) đã có `talk_family` → chỉ ghi khoá.
+ * giữ bản của lượt (`pb_moc`) — chỉ lượt SOS mới dùng bản này. Bảng rỗng (bản gốc) đã có `talk_family` → chỉ ghi khoá; DB dựng mới ghi sẵn khoá (`napDuLieuNen`).
  */
 import { thayDoi, type MocSos } from '../../../shared/domain/index.ts';
 import { writeAudit } from '../platform/audit.ts';
