@@ -20,7 +20,7 @@ import { KheHangLoc, type PhamViPhanTich } from './dungChung.tsx';
 import { dich as dichGoc, t } from '@shared/i18n/index.ts';
 import {
   GOC_NHIN, PERMISSIONS, chuongTrinhTuThamSo, gocNhinTuThamSo, khoangChiNhanhMacDinh, khoangPhanTichMacDinh, khoangTuUrl, nhanGocNhin, thamSoKhoang, thamSoXoaKhiDoiGoc,
-  type ChuongTrinh, type GocNhin, type KhoangNgay,
+  type ChuongTrinh, type GocNhin, type KhoangNgay, tenVai, VAI_MO_TRANG,
 } from '@shared/domain/index.ts';
 
 /**
@@ -48,7 +48,7 @@ export function PhanTich() {
   const chan = !!params.get('goc') && doc.goc !== goc && (GOC_NHIN as readonly string[]).includes(doc.goc);
   useEffect(() => {
     if (!chan || !session) return;
-    if (doc.goc === 'giao-vien' && !chiTestSos) toast.push('info', t('Tab Giáo viên chỉ Head, Quản trị xem — đang mở Chi nhánh'), { key: 'pt-goc-chan' });
+    if (doc.goc === 'giao-vien' && !chiTestSos) toast.push('info', t('Tab Giáo viên chỉ {vai} xem — đang mở Chi nhánh', { vai: tenVai(VAI_MO_TRANG.tabGiaoVien) }), { key: 'pt-goc-chan' });
     const next = new URLSearchParams(params);
     next.set('goc', goc);
     setParams(next, { replace: true });

@@ -12,6 +12,7 @@
  * LUAT-5 (luật 5, 21/10): lần xử lý đã lưu KHÔNG xoá — "Thu hồi…" kèm lý do (GVCN gửi QL duyệt, QL làm thẳng) → `thu_hoi` giữ dòng; xử lý không
  * tăng bậc = Đề xuất với bậc ≤ bậc hiện tại. [XM 5] (PTA 11/11, thay B15): Hoàn tác 10 s ở toast (`hoanTacXuLy`); quá hạn thì Thu hồi.
  */
+import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { DS_JSON, db, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
@@ -446,7 +447,7 @@ export function kiemKhai(v: { bac?: unknown; thang?: unknown; ghiChu?: unknown }
 /** RKC-3a (PTA 07/11 quyết 2): ngày thực hiện TRƯỚC ngày QL duyệt (ngoài đời làm trước khi QL bấm) → nhắc + xác nhận, không chặn. */
 function hoiNgayTruocDuyet(m: { quyet_luc?: string | null }, performedOn: string): void {
   const duyet = m.quyet_luc ? String(m.quyet_luc).slice(0, 10) : null;
-  if (duyet && performedOn < duyet) canXacNhan('Ngày thực hiện trước ngày Head duyệt ({x}) — vẫn lưu?', { x: duyet.split('-').reverse().join('/') }, 'Vẫn lưu');
+  if (duyet && performedOn < duyet) canXacNhan('Ngày thực hiện trước ngày Head duyệt ({x}) — vẫn lưu?', { x: ngayNgan(duyet) }, 'Vẫn lưu');
 }
 
 /** YT-BAO-PH ([XM 1]): Meeting CX/GĐCN có PH dự (`phDu`, mặc định có) → việc Trao đổi với PH của TVV tự xong. */

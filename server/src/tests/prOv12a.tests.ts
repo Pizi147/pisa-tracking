@@ -92,7 +92,7 @@ export async function runPrOv12aTests(t: any) {
     assert(d.nhanTuanGhiKetQua('2026-10-13', '2026-09-24').tieuDe === 'Kết quả PA · W3–W4 SEP', 'ghi thêm nói kỳ vừa xong');
     assert(d.tuanCuaHanGhiKetQua('2026-09-29', '2026-09-30') === 'kỳ W3–W4 SEP', d.tuanCuaHanGhiKetQua('2026-09-29', '2026-09-30'));
     const v = d.deadlineView({ kind: 'cap-nhat-pa', due: '2026-09-29', today: '2026-09-22' });
-    assert(v.viec === 'Kết quả PA · W3–W4 SEP' && v.han === 'hạn 29/09/2026', JSON.stringify(v));
+    assert(v.viec === 'Kết quả PA · W3–W4 SEP' && v.han === 'hạn 29/09/26', JSON.stringify(v));
   });
 
   // ------------------------------------------------------------------ (2) qua API

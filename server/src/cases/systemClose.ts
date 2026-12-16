@@ -5,6 +5,7 @@ import { demoToday } from '../demoConfig.ts';
 import { addJourney, writeAudit } from '../platform/audit.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import { datDongKhep, henChuyenCase, kyCuoiXong } from './hanChuyenLop.ts';
+import { chuKyHoc } from '../fasttrack/skillSchedule.ts';
 
 /**
  * HỆ THỐNG TỰ ĐÓNG CASE — nơi DUY NHẤT (S16, S17; bảng luật lộ trình §3.9).
@@ -59,7 +60,7 @@ export function programmeOfCase(c: { cycle_id?: number | null; category?: string
 /** N182 (chủ SP 09/12): lộ trình đã kết thúc (`completed` / `abandoned`) — điểm nhập muộn của khoá đó không sinh tín hiệu / Case / PA / Phối hợp mới. Một câu. */
 export function loTrinhDaDong(cycleId: number | null | undefined): boolean {
   if (cycleId == null) return false;
-  const st = (db().prepare('SELECT status FROM learning_cycles WHERE id = ?').get(cycleId) as any)?.status;
+  const st = chuKyHoc(cycleId)?.status;   // PR-21b: cùng câu nhớ với lộ trình / KCK của lần lưu điểm
   return st === 'completed' || st === 'abandoned';
 }
 

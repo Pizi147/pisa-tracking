@@ -20,7 +20,7 @@ import { TEN_TRUONG_PH, lichSuSua, truongSuaCaLop, xemLichSuHv, xemPhCuaEm } fro
 import { scoreHistoryOf } from '../fasttrack/attempts.ts';
 import { coTheNhapThiThat } from '../loTrinh/thiThat.ts';
 import { MOC_LICH_SU } from '../migrate/prOv15g.ts';
-import { fmtBand } from '../../../shared/domain/display.ts';
+import { fmtBand, ngayNgan } from '../../../shared/domain/display.ts';
 
 /** `heThong`: giá trị là nhãn hệ thống (Có / Không, trạng thái, kết luận, "tuần n"…) — web dịch theo tiếng của trang; chữ người gõ giữ nguyên. */
 export type TruongLs = { ten: string; cu: string | null; moi: string | null; doiTuong?: string; heThong?: true };
@@ -132,7 +132,7 @@ function docJson(s: string | null): Record<string, any> {
 
 const chu = (v: unknown): string | null => (v === null || v === undefined || v === '' ? null : String(v));
 const band = (v: unknown): string | null => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? chu(v) : fmtBand(Number(v)));
-const ngay = (v: unknown): string | null => { const s = chu(v); return s && /^\d{4}-\d{2}-\d{2}/.test(s) ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : s; };
+const ngay = (v: unknown): string | null => { const s = chu(v); return s && /^\d{4}-\d{2}-\d{2}/.test(s) ? ngayNgan(s.slice(0, 10)) : s; };
 const coKhong = (v: unknown): string => (v ? 'Có' : 'Không');
 
 /** Tên của các id — MỘT câu mỗi bảng (không N+1). */

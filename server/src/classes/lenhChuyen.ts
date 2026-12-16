@@ -3,7 +3,7 @@ import { banGiaoCaseCho } from '../cases/hanChuyenLop.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { LO_HANG_LOAT_EM, kyThiCuaChuongTrinh, chuTargetKck, ghepMucTieu, tachMucTieu, laBandLenh, laLienTuc, PERMISSIONS, coPhieu, canLopDich, hanBanGiaoLenh, khacGoiY, mocLoTrinh, kiemDongChuyenTiep, kiemDongLenh, targetLenFt, tuanHopLe, tuanLich, type DemChotLoTrinh, type Huong, type HuongLenh, type MucTieuLenh, type ProgrammeCode } from '../../../shared/domain/index.ts';
 import { HttpError, addDays, badRequest, canXacNhan, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
-import { can, loadPrincipal, lopDayDu, require_, type Principal } from '../permissions.ts';
+import { can, loadPrincipal, lopDayDu, require_, vaiDuocPhep, type Principal } from '../permissions.ts';
 import { coTheChotLoTrinh, duocChuyenLop } from './quyenChuyenLop.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { quetTheoMoc } from '../platform/mocHeThong.ts';
@@ -48,7 +48,8 @@ const HUONG_THEO_BOI_CANH: Record<BoiCanhLenh, readonly HuongLenh[]> = {
   'giua-khoa': ['chuyen_lop', 'fast_track', 'bao_luu', 'dung_hoc'],
 };
 
-export const CUNG_LOP_CHI_NHANH = 'Chỉ Head hoặc CX của chi nhánh lớp này mới ra quyết định chuyển lớp.';   // N52: CX chuyển lớp được (AU-2111 B1-08)
+/** 403 chuyển lớp (AU-2111 B1-08): vai lấy từ quyền thật + Admin chi nhánh (N143). */
+export const chanChuyenLop = () => loi(403, 'Chỉ {vai} của chi nhánh lớp này mới ra quyết định chuyển lớp.', { vai: vaiDuocPhep(PERMISSIONS.CLASS_EDIT, ['office_admin']) });
 
 /** GVCN đang hiệu lực (`moiGv`: mọi GV lớp — S5 XM-b, chuông Sắp nhận / Đã nhận) + (khi `ql`) mọi Quản lý của các chi nhánh — cho thông báo. Tối đa ba câu cho cả lô lớp. */
 export function nguoiNhanCuaLop(lopIds: readonly number[], chiNhanhQl: readonly number[] = [], moiGv = false): Map<number, Set<number>> {
@@ -87,7 +88,7 @@ export function raLenh(p: Principal, v: {
   const conn = db();
   const nguon = conn.prepare('SELECT * FROM classes WHERE id = ?').get(v.lopNguonId) as any;
   if (!nguon) throw notFound('Không tìm thấy lớp');
-  if (!duocChuyenLop(p, v.lopNguonId)) throw forbidden(CUNG_LOP_CHI_NHANH);   // N143: + Admin vận hành chi nhánh lớp nguồn
+  if (!duocChuyenLop(p, v.lopNguonId)) throw chanChuyenLop();   // N143: + Admin vận hành chi nhánh lớp nguồn
   if (!Array.isArray(v.dongs) || !v.dongs.length) throw badRequest('Chưa chọn học viên nào để chuyển.');
   if (v.dongs.length > 500) throw badRequest('Tối đa 500 học viên một lần quyết định.');   // PR-Dọn (Q6, quét #16)
   for (const d of v.dongs) chuTuDo(d?.lyDo, 'Lý do', 2000);   // PR-Dọn (Q4, quét #24)
@@ -375,7 +376,7 @@ function kiemConSuaDuoc(l: any) {
 
 export function suaLenh(p: Principal, id: number, v: Partial<DongLenhVao>): void {
   const l = docLenh(id);
-  if (!duocChuyenLop(p, l.lop_nguon_id)) throw forbidden(CUNG_LOP_CHI_NHANH);
+  if (!duocChuyenLop(p, l.lop_nguon_id)) throw chanChuyenLop();
   if (!quyenLenh(p, l)) throw forbidden(LOI_LENH_HEAD);
   kiemConSuaDuoc(l);
   const gop: DongLenhVao = {
@@ -417,7 +418,7 @@ function huyMotLenh(p: Principal, l: any, why: string | null): void {
 
 export function huyLenh(p: Principal, id: number, lyDo?: string | null): void {
   const l = docLenh(id);
-  if (!duocChuyenLop(p, l.lop_nguon_id)) throw forbidden(CUNG_LOP_CHI_NHANH);
+  if (!duocChuyenLop(p, l.lop_nguon_id)) throw chanChuyenLop();
   if (!quyenLenh(p, l)) throw forbidden(LOI_LENH_HEAD);
   /* #8 (G4-08, chủ SP 11/11): huỷ là một bấm + Hoàn tác — lý do không bắt buộc (có thì ghi vào nhật ký / chuông). */
   const why = String(lyDo ?? '').trim().slice(0, 2000) || null;
@@ -466,7 +467,7 @@ export function huyNhieuLenh(p: Principal, ids: unknown, lyDo: unknown): KetQuaL
     let l: any = null;
     try {
       l = docLenh(id);
-      if (!quyenLenh(p, l)) { ngoaiQuyen += 1; throw forbidden(CUNG_LOP_CHI_NHANH); }   // N63 ①: lệnh Cuối khoá — CX không
+      if (!quyenLenh(p, l)) { ngoaiQuyen += 1; throw khoaLenhNguoiKhac(p, l) ? forbidden(LOI_LENH_HEAD) : chanChuyenLop(); }   // N63 ①: lệnh Cuối khoá — CX không
       kiemConSuaDuoc(l);
       tx(() => { huyMotLenh(p, l, why); dongBoLienPhongLenh([l.id], p.userId, false); });   // LPB-0 (rà PTA #2266): đồng bộ CÙNG giao dịch huỷ
       kq.ok.push(id); daHuy.push(l);
@@ -478,7 +479,7 @@ export function huyNhieuLenh(p: Principal, ids: unknown, lyDo: unknown): KetQuaL
   /* N204 H1: khung một lần chuyển đồng bộ MỘT lần cho cả lượt (không dựng lại tuyến lô sau từng lệnh). Lỗi giữa chừng: khung tự khớp lại ở lần đổi lô kế tiếp. */
   if (daHuy.length) tx(() => dongBoKhungChuyenLop(daHuy.map((x) => x.id), p.userId));
   });
-  if (ngoaiQuyen === ds.length) throw forbidden(CUNG_LOP_CHI_NHANH);
+  if (ngoaiQuyen === ds.length) throw chanChuyenLop();
   guiChuongHuyNhieu(p, daHuy, why);
   return kq;
 }
@@ -527,7 +528,7 @@ export function khoiPhucLenh(p: Principal, ids: unknown): KetQuaLenhNhieu {
     let l: any = null;
     try {
       l = docLenh(id);
-      if (!quyenLenh(p, l)) { ngoaiQuyen += 1; throw forbidden(CUNG_LOP_CHI_NHANH); }   // N63 ①: lệnh Cuối khoá — CX không
+      if (!quyenLenh(p, l)) { ngoaiQuyen += 1; throw khoaLenhNguoiKhac(p, l) ? forbidden(LOI_LENH_HEAD) : chanChuyenLop(); }   // N63 ①: lệnh Cuối khoá — CX không
       if (l.trang_thai === 'cho') throw conflict('Quyết định đã ở trạng thái chờ.');
       if (l.trang_thai !== 'huy') throw conflict('Quyết định đã thi hành — HV đã sang lớp mới. Muốn đổi: Chuyển lớp lại từ lớp hiện tại của HV.');
       const doiTuan = l.tuan_bat_dau <= homNay ? tuanSau : null;   // đã hỏi ở trên
@@ -565,7 +566,7 @@ export function khoiPhucLenh(p: Principal, ids: unknown): KetQuaLenhNhieu {
       kq.failed.push({ id, studentId: l?.student_id ?? 0, message: e.message });
     }
   }
-  if (ngoaiQuyen === ds.length) throw forbidden(CUNG_LOP_CHI_NHANH);
+  if (ngoaiQuyen === ds.length) throw chanChuyenLop();
   /* Số "Sắp nhận" của lớp chuyển đến đếm lại từ bảng (`thongBaoSapNhan`) — cập nhật chuông cùng ngày. */
   const theoNguon = new Map<number, any[]>();
   for (const l of khoi) { if (!theoNguon.has(l.lop_nguon_id)) theoNguon.set(l.lop_nguon_id, []); theoNguon.get(l.lop_nguon_id)!.push(l); }

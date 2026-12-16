@@ -10,6 +10,7 @@
  * làm thêm bước sau đó thì theo dõi lại. Không là quyền đọc, không tin "Cập nhật" mới, không chuông (N72 ①).
  * Dựng theo LÔ: mỗi loại tuyến MỘT câu (bước con đọc bằng câu con json) + vài câu chung (vai, theo dõi tay) — không N+1.
  */
+import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { db } from '../db.ts';
 import { BUOC_CL, tenBuocTuyen } from '../../../shared/domain/tenBuoc.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -272,8 +273,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
       chiXem: !!m.archived_at, buoc: [], luc: m.created_at, tvv: m.tvv ?? null, cn: m.cn ?? null };
     if (m.truoc) {
       const p = JSON.parse(m.truoc);
-      const dmy = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
-      t.lanTruoc = `Lần trước: ${nhanLoaiXuLy(p.kind, p.ten)} · ${dmy(p.ngay)}${p.bao ? ` · đã báo PH ${p.bao.slice(8, 10)}/${p.bao.slice(5, 7)}` : ''}`;
+      t.lanTruoc = `Lần trước: ${nhanLoaiXuLy(p.kind, p.ten)} · ${ngayNgan(p.ngay)}${p.bao ? ` · đã báo PH ${p.bao.slice(8, 10)}/${p.bao.slice(5, 7)}` : ''}`;
     }
     const giuGvcn = gv ? { ids: [gv[0]], nguoi: gv[1], vai: false, vaiTen: 'GVCN' } : theoVai(head(t.cn), 'Head chi nhánh');
     const vp = ds(m.vp).sort((a, b) => a.ngay.localeCompare(b.ngay) || a.id - b.id);
@@ -1346,7 +1346,7 @@ export function theoDoiTuyen(p: Principal): { tuyen: DongTheoDoiTuyen[]; an: Set
     const dang = t.buoc.filter((b) => b.trangThai === 'dang');
     const han = dang.map((b) => b.han).filter((h): h is string => !!h).sort()[0] ?? null;
     ra.push({ loai: t.loai, khoa: t.khoa, tieuDe: t.tieuDe, studentId: t.em?.id ?? null, studentName: t.em?.ten ?? null, classCode: t.em?.lop ?? t.lop?.code ?? null,
-      nhan: x.ketThuc ? `Xong${x.ketThucLuc ? ` ${x.ketThucLuc.slice(8, 10)}/${x.ketThucLuc.slice(5, 7)}/${x.ketThucLuc.slice(0, 4)}` : ''}`
+      nhan: x.ketThuc ? `Xong${x.ketThucLuc ? ` ${ngayNgan(x.ketThucLuc.slice(0, 10))}` : ''}`
                 /* TUYEN-3 (rà PTA #2281, mockup v27 T8a): tên bước NGẮN ("Trao đổi với PH · Kết quả Progress" → "Trao đổi với PH" — nguồn đã ở tên mục) để dòng một tầng. */
         : x.dangO ? `Đang ở ${buocNgan(x.dangO.ten)}${x.dangO.nguoi ? ` · ${x.dangO.nguoi}` : ''}` : 'Đang ở —',
       han, quaHan: !!han && han < homNay, ketThuc: x.ketThuc, ketThucLuc: x.ketThucLuc, chuoi: x.buoc.map((b) => b.trangThai), viec: d.viec,

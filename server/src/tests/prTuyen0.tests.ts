@@ -80,7 +80,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     assert(ten(cho) === 'GV ghi 3 vi phạm:xong → GVCN xử lý:dang → TVV trao đổi với PH:cho', `chờ xử lý: ${ten(cho)}`);
     assert(cho.buoc[2].nguoi === tvv.fullName && cho.buoc[2].chiTiet === 'sau khi xử lý' && cho.buoc[1].laToi, `bước sau: ${JSON.stringify(cho.buoc[2])}`);
     /* L18 (chủ SP 07/12): danh sách vi phạm trong phần mở của bước "GV ghi" ghi ngày dd/mm/yyyy, không ISO. */
-    assert(/^\d{2}\/\d{2}\/\d{4} · /.test(cho.buoc[0].noiDung ?? '') && !/\d{4}-\d{2}-\d{2}/.test(cho.buoc[0].noiDung ?? ''), `ngày vi phạm: ${cho.buoc[0].noiDung}`);
+    assert(/^\d{2}\/\d{2}\/\d{2} · /.test(cho.buoc[0].noiDung ?? '') && !/\d{4}-\d{2}-\d{2}/.test(cho.buoc[0].noiDung ?? ''), `ngày vi phạm: ${cho.buoc[0].noiDung}`);
     /* L14 (mockup c1): nhãn phần mở theo loại bước — GV ghi = Vi phạm. */
     assert(cho.buoc[0].nhanNd === 'vi_pham', `nhãn GV ghi: ${cho.buoc[0].nhanNd}`);
     /* TUYEN-1 (N74): tuyến chờ xử lý trả tên MỘT Head chi nhánh em (`headCua`) — web xem trước ○ Head duyệt khi chọn khác mặc định; tuyến lần xử lý không có trường này. */
@@ -370,7 +370,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     const t1 = tuyen(ql, 'vi_pham', a.mid);
     assert(!t1.lanTruoc, `lần đầu: không "Lần trước": ${t1.lanTruoc}`);
     const t2 = tuyen(ql, 'vi_pham', b.mid);
-    assert(typeof t2.lanTruoc === 'string' && t2.lanTruoc.startsWith('Lần trước: ') && /\d{2}\/\d{2}\/\d{4}/.test(t2.lanTruoc), `lần hai: ${t2.lanTruoc}`);
+    assert(typeof t2.lanTruoc === 'string' && t2.lanTruoc.startsWith('Lần trước: ') && /\d{2}\/\d{2}\/\d{2}/.test(t2.lanTruoc), `lần hai: ${t2.lanTruoc}`);
     assert(tuyen(gvcn, 'vi_pham', b.mid).lanTruoc === t2.lanTruoc, 'GVCN cùng dòng');
   }));
 

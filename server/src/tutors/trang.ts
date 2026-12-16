@@ -8,7 +8,7 @@
  */
 import { db, theoLo, tx } from '../db.ts';
 import { badRequest, forbidden, loi, normalizeName, notFound, nowIso } from '../util.ts';
-import { can, scopeFor, type Principal } from '../permissions.ts';
+import { can, scopeFor, vaiDuocPhep, type Principal } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
@@ -39,10 +39,10 @@ function phamVi(p: Principal): { branchIds: number[] | null; sua: boolean; danhB
   if (s.none) throw forbidden('Bạn không có quyền xem trang Tutor.');
   return { branchIds: s.all ? null : s.branchIds, sua: coSua(p), danhBa: quyenDanhBa(p) };
 }
-/** Nhận xét / kết luận / xoá tutor: Head tutor + Quản trị (`tutor.manage`). */
+/** Nhận xét / kết luận: Head tutor + Quản trị (`tutor.manage`); xoá tutor thêm người trong `xoaDuocTutor`. */
 const coSua = (p: Principal) => can(p, PERMISSIONS.TUTOR_MANAGE, { anyScope: true });
 function canSua(p: Principal) {
-  if (!coSua(p)) throw forbidden('Bạn không có quyền sửa danh sách tutor.');
+  if (!coSua(p)) throw loi(403, 'Chỉ {vai} nhận xét và xoá được tutor.', { vai: vaiDuocPhep(PERMISSIONS.TUTOR_MANAGE) });
 }
 /**
  * TU13 (chủ SP 19/11): ai sửa DANH BẠ tutor (thêm / sửa / tải danh sách / gộp tên gõ tay). Quản trị + Head tutor (`tutor.manage`) = mọi chi nhánh; Head (vai
@@ -69,6 +69,8 @@ export function suaDuocTutor(q: QuyenDanhBa | null, p: Principal, r: any): boole
   if (r.noi_day_branch_id != null) return q.chiNhanh.includes(r.noi_day_branch_id);
   return !!r.chi_online && (r.created_by === p.userId || r.updated_by === p.userId);
 }
+/** N244 ④ (chủ SP 17/12): Head tutor / Quản trị xoá mọi tutor; Head chỉ xoá tutor do MÌNH thêm (thêm nhầm) và còn sửa được dòng đó. 0 buổi: kiểm riêng. */
+export const xoaDuocTutor = (p: Principal, r: any): boolean => coSua(p) || (r.created_by === p.userId && suaDuocTutor(quyenDanhBa(p), p, r));
 /** Head chỉ đặt nơi dạy = chi nhánh mình hoặc Chỉ online (Thêm / Sửa / Tải danh sách). */
 export function noiDayHopLe(q: QuyenDanhBa, s: { noiDayBranchId: number | null; chiOnline: 0 | 1 }): boolean {
   return q.tatCa || s.chiOnline === 1 || (s.noiDayBranchId != null && q.chiNhanh.includes(s.noiDayBranchId));
@@ -137,12 +139,6 @@ export function lyDoChuY(c: ChuY): string {
 }
 /** N56 ⑥: ngày (YYYY-MM-DD) lần ghi gần nhất của loại đứng trong câu lý do — web ghi kèm "· 02/09". */
 export const ngayChuY = (c: ChuY): string | null => c.luc[loaiChinh(c)[2]] || null;
-
-/** Số "Tutor n" trên menu — chỉ người sửa danh sách (Head tutor, Quản trị; QL không có số). */
-export function demChuY(p: Principal): { n: number } {
-  canSua(p);
-  return { n: canChuY(db(), null).size };
-}
 
 // ---------------------------------------------------------------- Bảng + panel
 
@@ -258,7 +254,7 @@ export function panelTutor(p: Principal, id: number, k: Khoang, ids?: number[]) 
   }));
   return {
     tutor: thanhDong(r, docChiNhanh(conn), so, canChuY(conn, branchIds, id).get(id), p, danhBa), so, coSua: sua, coDanhBa: !!danhBa, nhanXet,
-    coBuoi: sua ? !!conn.prepare('SELECT 1 AS x FROM case_followup_buoi WHERE tutor_id = ? LIMIT 1').get(id) : true,
+    coBuoi: xoaDuocTutor(p, r) ? !!conn.prepare('SELECT 1 AS x FROM case_followup_buoi WHERE tutor_id = ? LIMIT 1').get(id) : true,   // web hiện nút Xoá khi false
     buoi: hang.map((b) => ({
       id: b.id, ngay: b.observed_on, hocVien: b.hv ?? '', lop: b.lop ?? null, nguoiGhi: b.nguoi_ghi ?? null, kn: knCua(b.topic), soBuoi: b.so_buoi,
       hinhThuc: b.hinh_thuc ?? null, chuanBi: coKhong(b.chuan_bi), taiLieu: coKhong(b.tai_lieu), feedbackGv: coKhong(b.feedback_gv),
@@ -343,10 +339,11 @@ export function luuTutor(p: Principal, v: TutorVao, id?: number): { id: number; 
  * R2 C3 (rà 24/11): xoá mềm — tutor + nhận xét vào Thùng rác (N28, Khôi phục 30 ngày), web có Hoàn tác.
  */
 export function xoaTutor(p: Principal, id: number): { ok: true; thungRacId: number } {
-  canSua(p);
+  if (!quyenDanhBa(p)) canSua(p);   // người ngoài danh bạ: 403 trước khi tra dòng
   const conn = db();
-  const t = conn.prepare('SELECT ten, sdt, noi_day_branch_id, chi_online, ky_nang, user_id FROM tutors WHERE id = ?').get(id) as any;
+  const t = conn.prepare('SELECT ten, sdt, noi_day_branch_id, chi_online, ky_nang, user_id, created_by, updated_by FROM tutors WHERE id = ?').get(id) as any;
   if (!t) throw notFound('Không tìm thấy tutor.');
+  if (!xoaDuocTutor(p, t)) throw forbidden('Bạn chỉ xoá được tutor do mình thêm ở chi nhánh của mình.');
   if (t.user_id != null) throw badRequest('Dòng này là tài khoản giáo viên — không xoá ở trang Tutor.');
   const chup = new BoChup(conn);
   return tx(() => {

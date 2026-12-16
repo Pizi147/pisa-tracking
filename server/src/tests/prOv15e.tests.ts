@@ -61,7 +61,7 @@ export async function runPrOv15eTests(t: YThucTestKit) {
     const md = d.khoangMacDinh('2026-10-14');   // thứ Tư W3 OCT
     assert(md.tu === '2026-09-28' && md.den === '2026-10-11' && md.kieu === '2-tuan', JSON.stringify(md));
     assert(d.nhanKhoang(md).chinh === 'W1 + W2 OCT/2026', d.nhanKhoang(md).chinh);
-    assert(d.nhanKhoang(md).phu === '28/09 – 11/10/2026 · 2 tuần', d.nhanKhoang(md).phu);
+    assert(d.nhanKhoang(md).phu === '28/09 – 11/10/26 · 2 tuần', d.nhanKhoang(md).phu);
     const nam = d.khoangMacDinh('2027-01-06');   // W1 JAN/2027 → hai tuần cuối 12/2026
     assert(nam.tu === '2026-12-21' && nam.den === '2027-01-03', JSON.stringify(nam));
     const q = (s: string) => d.khoangTuUrl(new URLSearchParams(s), '2026-10-14');

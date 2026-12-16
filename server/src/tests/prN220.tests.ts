@@ -83,12 +83,12 @@ export async function runPrN220Tests(t: any) {
     dongHet(loadPrincipal(k.c.userId), 'hết vai', { cha: k.khu.cha, c1: k.khu.c1 });
   }));
 
-  check('N220-2 · chỉ mở bình luận: nội dung việc kia vẫn 403; người chỉ-bình-luận "@" không thêm được Theo dõi; "@" người ngoài → 400, không lưu', () => thu(() => {
+  check('N220-2 · người thấy bước trong Tuyến đọc đủ việc kia (N267), không ghi; người chỉ-bình-luận "@" không thêm được Theo dõi; "@" người ngoài → 400, không lưu', () => thu(() => {
     const k = cayTay();
-    /* PR-35 RC12 (N152): c thấy bước c1 trong Tuyến của việc chính → mở được KHUNG (người, hạn), nội dung vẫn không (N220 "nội dung việc kia vẫn 403" · N244). */
-    const kh = mg.mgmtTaskDetail(k.c, k.c1);
-    assert(kh.chiKhung === true && kh.note === null && kh.tep.length === 0 && !mg.docDuocViec(k.c, k.c1), 'c chỉ thấy khung việc c1, không nội dung');
-    assert(ma(() => bl.dsBinhLuan(k.c, 'van_hanh', k.c1)) === 200, 'nhưng bình luận được');
+    /* PR-35b (N152 · N267, chủ SP 17/12 "Đọc và trả lời được hết"): c thấy bước c1 trong Tuyến của việc chính → mở c1 chỉ đọc, đủ nội dung; không cờ ghi. */
+    const d = mg.mgmtTaskDetail(k.c, k.c1);
+    assert(d.id === k.c1 && !Object.entries(d.viewer).some(([x, v]) => x.startsWith('can') && v === true) && d.coTheSuaKetQua === false, 'c xem c1 chỉ đọc');
+    assert(ma(() => bl.dsBinhLuan(k.c, 'van_hanh', k.c1)) === 200, 'và bình luận được');
     const soTd = () => get('SELECT COUNT(*) AS n FROM viec_theo_doi').n as number;
     const soBl = () => get('SELECT COUNT(*) AS n FROM viec_binh_luan').n as number;
     const [td0, bl0] = [soTd(), soBl()];

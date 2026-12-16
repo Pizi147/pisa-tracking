@@ -101,7 +101,7 @@ export function HoSoGiaoVienPage() {
   /* XM-5: lớp chủ nhiệm + dòng phụ "Test kế tiếp" chỉ khi xem hồ sơ của chính mình (đường chỉ đọc phân công người gọi — QL xem không thêm câu đọc).
      R3-T7: gọi song song với hồ sơ (trước chờ `laChinhMinh`). */
   const haiKhoi = useHaiKhoi(laToi);
-  if (error) return <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
+  if (error) return <ErrorState trang message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
   if (loading || !data) return <Skeleton rows={8} />;
   const { gv } = data;
   const nguoiXem = { userId: session?.user?.id ?? 0, laQuanLy: laVaiQuanLy(session?.roles) };

@@ -1,4 +1,4 @@
-import { CHUONG_TRINH_LABEL, maTuan, ngay, nhanKhoang, type ChuongTrinh, type KhoangNgay } from '@shared/domain/index.ts';
+import { CHUONG_TRINH_LABEL, maTuan, ngayTep, nhanKhoang, type ChuongTrinh, type KhoangNgay } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { api } from '../../lib/api.ts';
 import { taiXlsxDep, type MauXlsx, type OXlsx, type SheetDep } from '../../lib/xlsxDep.ts';
@@ -13,7 +13,7 @@ export type DauXuat = { bao: string; cn: string | null; ct: ChuongTrinh | null; 
 
 const tenCn = (d: DauXuat) => d.cn ?? t('Tất cả chi nhánh');
 export const moTaXuat = (d: DauXuat) =>
-  [tenCn(d), d.ct ? CHUONG_TRINH_LABEL[d.ct] : null, nhanKhoang(d.khoang).chinh, t('dữ liệu đến {ngay}', { ngay: ngay(d.homNay) })].filter(Boolean).join(' · ');
+  [tenCn(d), d.ct ? CHUONG_TRINH_LABEL[d.ct] : null, nhanKhoang(d.khoang).chinh, t('dữ liệu đến {ngay}', { ngay: ngayTep(d.homNay) })].filter(Boolean).join(' · ');
 export const tenTepXuat = (d: DauXuat) =>
   `${d.bao} ${tenCn(d)} ${d.khoang.kieu === 'toan-bo' ? t('Toàn bộ') : `${maTuan(d.khoang.tu).ma}-${maTuan(d.khoang.den).ma}`}.xlsx`;
 export const xuatBaoCao = (d: DauXuat, sheets: SheetDep[]) => taiXlsxDep(tenTepXuat(d), d.bao, moTaXuat(d), sheets);

@@ -23,13 +23,13 @@ export async function runKhungTests(t: YThucTestKit) {
     eq(d.gioVnHm('abc'), '', 'chuỗi lạ');
   });
 
-  check('NHẸ HƠN · ngày LUÔN dd/mm/yyyy (cùng năm cũng có năm), không bao giờ ISO', () => {
+  check('NHẸ HƠN · ngày LUÔN dd/mm/yy (N268 ⑤) (cùng năm cũng có năm), không bao giờ ISO', () => {
     const eq = (got: string, want: string, m: string) => assert(got === want, `${m}: "${got}" ≠ "${want}"`);
-    eq(d.ngay('2026-11-21', '2026-11-22'), '21/11/2026', 'Cùng năm vẫn có năm (luật hạn chủ SP 22/11)');
-    eq(d.shortDate('2026-11-21', '2026-11-22'), '21/11/2026', 'shortDate cùng luật');
-    eq(d.ngay('2026-09-22T18:30:00Z', '2026-01-01'), '23/09/2026', 'Có giờ (UTC) đổi sang giờ Việt Nam rồi mới lấy ngày');
-    eq(d.ngay('2027-01-04', '2026-09-22'), '04/01/2027', 'Khác năm phải có năm');
-    eq(d.ngay('2026-09-22'), '22/09/2026', 'Không biết hôm nay thì ghi đủ năm');
+    eq(d.ngay('2026-11-21', '2026-11-22'), '21/11/26', 'Cùng năm vẫn có năm (luật hạn chủ SP 22/11)');
+    eq(d.shortDate('2026-11-21', '2026-11-22'), '21/11/26', 'shortDate cùng luật');
+    eq(d.ngay('2026-09-22T18:30:00Z', '2026-01-01'), '23/09/26', 'Có giờ (UTC) đổi sang giờ Việt Nam rồi mới lấy ngày');
+    eq(d.ngay('2027-01-04', '2026-09-22'), '04/01/27', 'Khác năm phải có năm');
+    eq(d.ngay('2026-09-22'), '22/09/26', 'Không biết hôm nay thì ghi đủ năm');
     eq(d.ngay(null, '2026-09-22'), '—', 'Trống');
     eq(d.ngay('abc', '2026-09-22'), '—', 'Chuỗi lạ');
     for (const s of ['2026-09-22', '2027-01-04', '2026-12-31T23:00:00Z']) {
@@ -55,10 +55,10 @@ export async function runKhungTests(t: YThucTestKit) {
 
   check('PR-O · G-6 tuần lịch: "W3 SEP" (tháng chứa thứ Năm), năm chỉ khi khác năm hiện tại', () => {
     const eq = (got: string, want: string, m: string) => assert(got === want, `${m}: "${got}" ≠ "${want}"`);
-    eq(d.tuanLich('2026-09-16', '2026-09-22'), 'W3 SEP', 'Thứ Tư 16/09/2026');
+    eq(d.tuanLich('2026-09-16', '2026-09-22'), 'W3 SEP', 'Thứ Tư 16/09/26');
     eq(d.tuanLich('2026-09-14', '2026-09-22'), 'W3 SEP', 'Thứ Hai cùng tuần');
     eq(d.tuanLich('2026-09-28', '2026-09-22'), 'W1 OCT', '28/09 thuộc tháng 10 (thứ Năm 01/10)');
-    eq(d.tuanLich('2027-01-01', '2026-09-22'), 'W5 DEC', '01/01/2027 vẫn thuộc W5 DEC 2026 — cùng năm với hôm nay');
+    eq(d.tuanLich('2027-01-01', '2026-09-22'), 'W5 DEC', '01/01/27 vẫn thuộc W5 DEC 2026 — cùng năm với hôm nay');
     eq(d.tuanLich('2027-01-06', '2026-09-22'), 'W1 JAN 2027', 'Sang năm mới phải ghi năm');
     eq(d.tuanLich('2026-09-16'), 'W3 SEP', 'Không truyền hôm nay thì không ghi năm');
     eq(d.tuanLich(undefined, '2026-09-22'), '—', 'Trống');

@@ -162,8 +162,11 @@ export function clearScoringModeCache() {
   xoaNhoThamChieu();
 }
 
-const ctLoTrinh = (cycleId: number | null | undefined): string | null => cycleId == null ? null
-  : nhoTheoBang(['learning_cycles'], `ct-lt:${cycleId}`, () => (db().prepare('SELECT programme_code FROM learning_cycles WHERE id = ?').get(cycleId) as any)?.programme_code ?? null);
+/** PR-21b: các cột lộ trình mà lần lưu điểm hỏi (lộ trình / KCK / trạng thái / chương trình) — MỘT câu, nhớ tới câu ghi chạm `learning_cycles` (trước ba câu riêng mỗi lần lưu). */
+export const chuKyHoc = (cycleId: number): { route: string | null; khong_cam_ket: number | null; status: string | null; programme_code: string | null } | undefined =>
+  nhoTheoBang(['learning_cycles'], `chu-ky:${cycleId}`, () => db().prepare('SELECT route, khong_cam_ket, status, programme_code FROM learning_cycles WHERE id = ?').get(cycleId) as any);
+
+const ctLoTrinh = (cycleId: number | null | undefined): string | null => cycleId == null ? null : chuKyHoc(cycleId)?.programme_code ?? null;
 
 export function scoringModeOf(
   attempt: { class_id?: number | null; kind?: string | null; scoring_mode?: string | null; cycle_id?: number | null },
@@ -1003,7 +1006,7 @@ export function boTuanLuot(p: Principal, attemptId: number, o: { lyDo?: string |
   const conn = db();
   const a = conn.prepare(`SELECT * FROM assessment_attempts WHERE id = ?`).get(attemptId) as any;
   if (!a) throw notFound('Không tìm thấy lượt kiểm tra');
-  requireSuaLichTest(p, { classId: a.class_id, studentId: a.student_id }, 'Chỉ Head mới huỷ lịch được một lượt.');
+  requireSuaLichTest(p, { classId: a.class_id, studentId: a.student_id }, 'Chỉ {vai} mới huỷ lịch được một lượt.');
   const nhan = nhanDot(a.kind, a.attempt_no);
   if (a.status === 'cancelled') throw loi(400, '{nhan} đã huỷ.', { nhan });
   const rows = ensureSkillRows(attemptId);
@@ -1129,7 +1132,7 @@ export function setSkillWeek(p: Principal, attemptId: number, skill: string, per
    */
   if (!gvcnCu && !opts.khiTao && !opts.ghiBuDau) {
     requireSuaLichTest(p, { classId: attempt.class_id, studentId: attempt.student_id },
-      'Chỉ Head dời lịch Test. Gõ "-" khi HV vắng thì máy tự dời.');
+      'Chỉ {vai} dời lịch Test. Gõ "-" khi HV vắng thì máy tự dời.');
   } else if (!gvcnCu) {
     requireMoveSkillSchedule(
       p, { classId: attempt.class_id, studentId: attempt.student_id, skill: row.skill },
