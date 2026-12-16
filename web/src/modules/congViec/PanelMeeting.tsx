@@ -71,9 +71,11 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
     if (gio && !ngay) throw new Error(t('Chọn ngày họp trước khi ghi giờ.'));
     return api.post<KhoiGv>(`${duongGiaoViec('meeting', g.id)}/xong`, { ngayGio: ngay ? `${ngay}${gio ? ` ${gio}` : ''}` : null, ketQua: g.ketQua?.noiDung?.trim() || null });
   } }), []);
-  const viecTiep = onTiep ? <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined;
+  /* RC09 (PR-36): nút chính khi đứng một mình ở chân (việc đã xong); chân panel tự hạ xuống nút phụ khi việc chưa xong. */
+  const nutTiep = (chinh: boolean) => (onTiep ? <button type="button" className={`btn${chinh ? ' btn-primary' : ''} min-h-[44px] sm:min-h-[36px]`} onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined);
+  const viecTiep = nutTiep(true);
   const chan = nutPhan?.mo
-    ? { huy: { nhan: t('Đóng'), onClick: onDong }, phu: viecTiep, trai: nutPhan.loi ? <span className="text-bad">⚠ {nutPhan.loi}</span> : undefined,
+    ? { huy: { nhan: t('Đóng'), onClick: onDong }, phu: nutTiep(false), trai: nutPhan.loi ? <span className="text-bad">⚠ {nutPhan.loi}</span> : undefined,
         chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" disabled={nutPhan.dang} onClick={nutPhan.lam}>{nutPhan.dang ? t('Đang lưu…') : t('Hoàn thành')}</button> }
     : { huy: { nhan: t('Đóng'), onClick: onDong }, chinh: viecTiep };
   if (error) return <KhungPanel hd="phoi-hop-sos" tieuDe={tieuDe} dau={dau} onDong={onDong}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;

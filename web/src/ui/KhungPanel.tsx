@@ -93,7 +93,8 @@ export const ChanHoanThanh = createContext<((x: HtChan | null) => void) | null>(
  *  nút lưu thấy ngay khi mở (không nằm dưới nếp gấp). `null` = không có panel ngoài → form giữ hàng nút tại chỗ (dính đáy vùng cuộn, `.hang-luu-dinh`). */
 type Khe = { el: HTMLElement | null; chu: string | null; giu: (id: string) => void; tha: (id: string) => void };
 const KheChan = createContext<Khe | null>(null);
-/** `can` = form này muốn đưa nút xuống chân. Nhiều form cùng mở (Case Listening + Reading xếp chồng) → chỉ form ĐẦU nhận khe, form sau giữ nút tại chỗ;
+/** `can` = form này muốn đưa nút xuống chân. Nhiều form cùng mở (Case Listening + Reading xếp chồng, hai PA cùng HV) → form mở SAU CÙNG (người dùng
+ *  vừa bấm) nhận khe, form khác giữ nút tại chỗ — chân không bao giờ lưu nhầm form (bấm thử PR-36: Lưu nháp ở chân ghi rỗng vào PA đầu);
  *  thân đang ẩn (CaseLo giữ thân HV khác — `HienLaiPanel` khác null) không nhận. */
 export function useKheChan(can: boolean) {
   const khe = useContext(KheChan);
@@ -348,7 +349,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   const [hangKhe, setHangKhe] = useState<string[]>([]);
   const giuKhe = useCallback((id: string) => setHangKhe((h) => (h.includes(id) ? h : [...h, id])), []);
   const thaKhe = useCallback((id: string) => setHangKhe((h) => h.filter((x) => x !== id)), []);
-  const kheMoi = useMemo<Khe>(() => ({ el: kheRieng, chu: hangKhe[0] ?? null, giu: giuKhe, tha: thaKhe }), [kheRieng, hangKhe[0], giuKhe, thaKhe]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const kheMoi = useMemo<Khe>(() => ({ el: kheRieng, chu: hangKhe.at(-1) ?? null, giu: giuKhe, tha: thaKhe }), [kheRieng, hangKhe.at(-1), giuKhe, thaKhe]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* RC10: panel ngoài cùng tạo khe nút ở chân; form trong thẻ có chân thường (không v3) đưa hàng nút vào khe đó. */
   const taoKhe = !trongCot;
   const kheThe = useKheChan(trongThe && !!chan && !chan.v3);
