@@ -60,6 +60,8 @@ export type RosterRow = {
   openCases: number; handoverCases: number; examPlan: ExamPlan;
   /** OV-14b: "Đã thi · chờ kết quả" / "Đã xong · chờ bước tiếp" (`sauThiTheoEm`, cùng hàm panel một em) — dưới Dự kiến thi. */
   sauThi?: NhanSauThiEm | null;
+  /** N254: em Học tiếp — KQ thi thật gần nhất (dòng "Thi thật" vùng mở rộng hồ sơ lớp); `sau` = số lượt của `history` thi sau ngày đó. */
+  thiThat?: { ngay: string | null; l: number | null; r: number | null; w: number | null; s: number | null; ovr: number | null; target: number | null; khongThi: boolean; sau: number };
   latest: Timeline | null; next: Timeline | null; timeline: Timeline[];
   history: HistoryRow[];
   myPending: string[];

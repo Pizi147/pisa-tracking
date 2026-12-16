@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -10,7 +10,7 @@ import { cuonOnDinh } from '../../lib/cuonOnDinh.ts';
 import type { SkillBoardRow } from '../cases/SkillBoard.tsx';
 import { KetLuanKhoa, MiniTestO } from './KetLuanKhoa.tsx';
 import { HanhTrinh } from './HanhTrinh.tsx';
-import { DiemDau, HanhTrinhKn, OVERALL, thiThatCua, type ChonKn, type LoTrinhD, type ThiThatD } from './HanhTrinhKyNang.tsx';
+import { DiemDau, HanhTrinhKn, OVERALL, thiThatCua, thiThatTruocCua, type ChonKn, type LoTrinhD, type ThiThatD } from './HanhTrinhKyNang.tsx';
 import { TienDoTrenLop } from './TienDoTrenLop.tsx';
 import { CotCaseHv, type MoCot } from './CotCaseHv.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
@@ -18,7 +18,7 @@ import { CacLoTrinh } from './CacLoTrinh.tsx';
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { NhanSauThi } from './HopGiaHan.tsx';
 import { Nhan, NhanLich } from '../../ui/Nhan.tsx';
-import { CHU_DA_XONG, chuSauThi, bacNgan, diemW12, mucQuanLyHocVien, xemYThucTheoVai, soTenViet, oWDauVao, chuWDauVao } from '@shared/domain/index.ts';
+import { CHU_DA_XONG, NHAN_VIEC_QUAN_LY, chuSauThi, bacNgan, diemW12, mucQuanLyHocVien, xemYThucTheoVai, soTenViet, oWDauVao, chuWDauVao } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { DaiChoDuyet, DaiTamDung, DongLienHe, DongThongTin, ThanhViec, viecSangPanel, type Viec } from './DauHoSo.tsx';
 import { NutTask } from '../congViec/NutTask.tsx';
@@ -353,7 +353,8 @@ export default function StudentDetailPage() {
               {lopCu && <Info>{t('Lớp cũ · chỉ xem')}</Info>}
               {/* OV-13q: "Đã thi · chờ kết quả · hạn …" / "Đã xong · chờ bước tiếp · hạn …" thay nhãn "Đã xong" khi còn việc sau thi. */}
               {/* N153 ① (chủ SP 07/12): đầu hồ sơ chỉ chip trạng thái — không ngày hạn, không gia hạn (hạn + gia hạn ở việc trong Công việc; chủ SP 08/12). */}
-              {data.sauThi ? <NhanSauThi s={data.sauThi} /> : bt && (!bt.chon || bt.hen) && <Nhan tone="ok">{CHU_DA_XONG}</Nhan>}
+              {data.sauThi ? <NhanSauThi s={data.sauThi} /> : bt?.hen ? <Nhan tone="soon">{t('Hẹn {tuan}', { tuan: tuanLich(bt.hen, homNay) })}</Nhan>
+                : bt && !bt.chon && <Nhan tone="ok">{CHU_DA_XONG}</Nhan>}
             </h1>
             {/* ml-auto: xuống dòng ở 375 thì nút vẫn bám phải — menu ⋯ (mở về bên trái) không tràn khỏi màn. */}
             <div className="ml-auto flex flex-wrap items-start gap-2">
@@ -371,7 +372,11 @@ export default function StudentDetailPage() {
                 /* P7 (k6): hồ sơ lưu trữ — "Quay lại học" là nút chính đầu hồ sơ, không nằm trong ⋯. */
                 const nutQuayLai = data.lopHoc?.chiXem && muc.some((m) => m.key === 'quay-lai')
                   ? <button type="button" className={`${NUT_DAU_HO_SO} btn-primary`} onClick={() => mo('quay-lai')}>{t('Quay lại học')}</button> : null;
-                const conLai = nutQuayLai ? muc.filter((m) => m.key !== 'quay-lai') : muc;
+                /* N254 (PTA 16/12): Học tiếp đã áp — KQ vào lịch sử, "Kết quả thi thật" mở panel Bước tiếp → MỘT mục "Bước tiếp…" (tên khớp panel). */
+                const hocTiepDaAp = bt?.chon === 'hoc_tiep' && !bt.hen;
+                const muc1 = hocTiepDaAp ? (muc.some((m) => m.key === 'buoc-tiep') ? muc.filter((m) => m.key !== 'outcome')
+                  : muc.map((m) => (m.key === 'outcome' ? { ...m, nhan: NHAN_VIEC_QUAN_LY['buoc-tiep'] } : m))) : muc;
+                const conLai = nutQuayLai ? muc1.filter((m) => m.key !== 'quay-lai') : muc1;
                 const ht: LoaiHoanTac | null = data.lopHoc?.quyen?.hoanTac ?? null;
                 /* N224 ⑦: em Lưu trữ → nút thường cạnh "Quay lại học"; em đang học → mục cuối nhóm việc trạng thái trong ⋯. */
                 const nutHoanTac = ht && data.lopHoc?.chiXem
@@ -633,7 +638,7 @@ function KhoiMockTest({ cy, ten, attempts: tatCa, dotId, homNay, ketThuc, onOpen
     <>
       {attempts.length === 0 && !th && !cy.baseline?.dauVao ? <div className="p-4"><Empty title={t('Chưa có lượt đánh giá nào trong lộ trình này')} /></div> : <>
         {/* Tăng dần như mockup M5: đọc cùng chiều chart, Thi thật là hàng cuối (kết quả cuối của lộ trình). */}
-        <IeltsAttempts attempts={[...attempts].sort((x, y) => (x.weekStart ?? '9999').localeCompare(y.weekStart ?? '9999') || x.attemptNo - y.attemptNo)} dotId={dotId} homNay={homNay} onOpen={onOpen} thi={th} cycleId={cy.id} ten={ten} nhanLt={cy.nhanLt ?? null} dauVao={cy.baseline?.dauVao ?? null} />
+        <IeltsAttempts attempts={[...attempts].sort((x, y) => (x.weekStart ?? '9999').localeCompare(y.weekStart ?? '9999') || x.attemptNo - y.attemptNo)} dotId={dotId} homNay={homNay} onOpen={onOpen} thi={th} truoc={homNay ? thiThatTruocCua(cy as LoTrinhD, homNay) : []} cycleId={cy.id} ten={ten} nhanLt={cy.nhanLt ?? null} dauVao={cy.baseline?.dauVao ?? null} />
       </>}
       <GhiChuLoTrinh cy={cy} homNay={homNay} />
     </>
@@ -705,7 +710,7 @@ const KN_MOCK = ['listening', 'reading', 'writing1', 'writing2', 'speaking'] as 
  * phải. Ô MT{n} là liên kết (Tab vào được); cả hàng vẫn bấm được. Nhãn nhỏ cạnh MT: lịch sử · đã huỷ · huỷ phần · dời S —
  * tối đa hai, còn lại "+n" có tooltip.
  */
-function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, cycleId, ten, nhanLt = null, dauVao = null }: {
+function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, truoc = [], cycleId, ten, nhanLt = null, dauVao = null }: {
   attempts: any[]; dotId?: number; homNay: string | null; onOpen: (a: any) => void; cycleId: number; ten: string;
   /** N198: "LT1" / "RF 2" của lộ trình FT — link lượt đọc "LT1 · MT2 ›" (chỗ rộng, phân biệt MT cùng số của hai lộ trình); lớp thường null. */
   nhanLt?: string | null;
@@ -713,14 +718,19 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, cycleId, t
   dauVao?: { overall: number | null; listening: number | null; reading: number | null; writing: number | null; speaking: number | null; writing1: number | null; writing2: number | null; grammar: string | null } | null;
   /** UI-CHART-D: hàng Thi thật cuối bảng (null = chưa có kế hoạch thi). */
   thi?: ThiThatD | 'khong' | null;
+  /** N254: các lần thi thật trước Học tiếp (`thiThatTruocCua`) — mỗi lần một hàng Thi thật, đặt trước lượt MT đầu tiên sau ngày thi. */
+  truoc?: { ngay: string | null; th: ThiThatD | 'khong' }[];
 }) {
   /* #2699 (chủ SP 08/12): có KQ hoặc đã nhập dở vài kỹ năng (`cho`) → hiện từng ô đã có; ô chưa có "–". */
-  const thiKq = thi && thi !== 'khong' && (thi.loai === 'kq' || Object.values(thi.diem).some((v) => v != null)) ? thi : null;
-  const diemThi = (k: 'l' | 'r' | 'w' | 's' | 'ovr') => (thiKq?.diem[k] != null ? <DiemKq diem={thiKq.diem[k]!} kyVong={thiKq.target} /> : '—');
+  const kqCua = (th: ThiThatD | 'khong' | null) => (th && th !== 'khong' && (th.loai === 'kq' || Object.values(th.diem).some((v) => v != null)) ? th : null);
+  const diemThi = (kq: ThiThatD | null, k: 'l' | 'r' | 'w' | 's' | 'ovr') => (kq?.diem[k] != null ? <DiemKq diem={kq.diem[k]!} kyVong={kq.target} /> : '—');
   /* TL-GV (v20): điểm kỹ năng thi thật = ô hộp → hộp Tuần dạy (GV · số tuần · %). OVR có đủ L R W S cạnh → chữ thường. */
-  const oThi = (k: 'l' | 'r' | 'w' | 's') => (thiKq?.diem[k] != null
-    ? <OTuanDay kn={k} cycleId={cycleId} ten={ten} diem={thiKq.diem} target={thiKq.target} nhan={`${k.toUpperCase()} ${fmtBand(thiKq.diem[k])}`}>{diemThi(k)}</OTuanDay> : diemThi(k));
-  const ngayThi = !thi || thi === 'khong' ? '—' : thi.loai === 'du-kien' ? t('dự kiến {thang}', { thang: thi.nhan }) : thi.nhan;
+  const oThi = (kq: ThiThatD | null, k: 'l' | 'r' | 'w' | 's') => (kq?.diem[k] != null
+    ? <OTuanDay kn={k} cycleId={cycleId} ten={ten} diem={kq.diem} target={kq.target} nhan={`${k.toUpperCase()} ${fmtBand(kq.diem[k])}`}>{diemThi(kq, k)}</OTuanDay> : diemThi(kq, k));
+  const ngayThiCua = (th: ThiThatD | 'khong') => (th === 'khong' ? '—' : th.loai === 'du-kien' ? t('dự kiến {thang}', { thang: th.nhan }) : th.nhan);
+  /* N254: hàng Thi thật trước Học tiếp đứng trước lượt MT đầu tiên có tuần sau ngày thi (như dòng Thi thật ở hồ sơ lớp). */
+  const viTri = (h: { ngay: string | null }) => { const i = attempts.findIndex((a) => !!a.weekStart && !!h.ngay && a.weekStart > h.ngay); return i < 0 ? attempts.length : i; };
+  const truocTai = (i: number) => truoc.filter((h) => viTri(h) === i);
   const dienThoai = useDienThoai();
   /* Hàng Đầu vào — N195 (thay N183): ô W theo `oWDauVao` (W1 · W2 › W gộp › Grammar ở chỗ W khi không có W). */
   const oW = oWDauVao(dauVao);
@@ -749,6 +759,22 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, cycleId, t
    * GD-7 (③ K8a `.mt-dong`): điện thoại mỗi lượt hai dòng — "MTn › · tuần" + Kết quả bên phải; dòng điểm từng kỹ năng đã có ("R ✓6.5 W1 ✓6.0 …") rồi
    * OVR (chưa có OVR → "kỳ vọng 6.0"). Lượt chưa tới tuần: chỉ "kỳ vọng" bên phải, không dòng điểm. Cùng ô điểm / link với bảng 1440.
    */
+  const theThi = (th: ThiThatD | 'khong', khoa: string) => {
+    const kq = kqCua(th);
+    return (
+      <TheDong key={khoa} className="hang-thi-that" dau={(
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0"><b>{t('Thi thật')}</b><div className="text-xs text-slate-400">{ngayThiCua(th)}</div></div>
+          <div className="shrink-0 text-right"><KetQuaThi th={th} /></div>
+        </div>
+      )}
+      dong={kq ? [
+        { nhan: t('Điểm'), noiDung: <span className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1">{(['l', 'r', 'w', 's'] as const).map((k) => <span key={k} className="inline-flex items-center gap-1 whitespace-nowrap"><span className="text-[13px] text-slate-500">{k.toUpperCase()}</span>{oThi(kq, k)}</span>)}</span> },
+        { nhan: 'Overall', noiDung: diemThi(kq, 'ovr') },
+        { nhan: 'Target', noiDung: fmtBand(kq.target) },
+      ] : []} />
+    );
+  };
   if (dienThoai) {
     const coDiem = (a: any, k: typeof KN_MOCK[number]) => (k === 'writing1' || k === 'writing2' ? a.bands?.writing != null || a.diemKn?.[k === 'writing1' ? 'w1' : 'w2'] != null : a.bands?.[k] != null);
     return (
@@ -756,8 +782,8 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, cycleId, t
         {dauVao && (
           <TheDong dau={<b>{t('Đầu vào')}</b>} dong={[{ nhan: t('Điểm'), noiDung: <span className="tabular-nums">{dongDauVao.join(' · ') || '—'}</span> }]} />
         )}
-        {attempts.map((a) => (
-          <div key={a.id} id={`dot-${a.id}`} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 border-t px-3 py-1.5 text-[14px] first:border-t-0 ${a.id === dotId ? 'bg-[color:var(--accent-soft)]' : ''}`}
+        {attempts.map((a, i) => (<Fragment key={a.id}>{truocTai(i).map((h, j) => theThi(h.th, `tt${i}-${j}`))}
+          <div id={`dot-${a.id}`} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 border-t px-3 py-1.5 text-[14px] first:border-t-0 ${a.id === dotId ? 'bg-[color:var(--accent-soft)]' : ''}`}
             style={{ borderColor: 'var(--line)' }}>
             <span className="flex min-w-0 items-center gap-2 whitespace-nowrap"><Link to={attemptHref(a)} className="link inline-flex min-h-[44px] items-center font-semibold tabular-nums">{nhanLt ? `${nhanLt} · ` : ''}MT{a.attemptNo} ›</Link><NhanDot a={a} />
               <span className="text-[13px] font-medium tabular-nums text-slate-400">{a.weekStart ? <TuanGoc goc={a.goc} hien={a.weekStart} homNay={homNay} /> : t('Chưa có tuần')}</span></span>
@@ -772,27 +798,31 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, cycleId, t
                   : <span className="whitespace-nowrap">{t('kỳ vọng {kv}', { kv: fmtBand(a.expectation) })}</span>}
               </span>
             )}
-          </div>
+          </div></Fragment>
         ))}
-        {thi && (
-          <TheDong className="hang-thi-that" dau={(
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0"><b>{t('Thi thật')}</b><div className="text-xs text-slate-400">{ngayThi}</div></div>
-              <div className="shrink-0 text-right"><KetQuaThi th={thi} /></div>
-            </div>
-          )}
-          dong={thiKq ? [
-            { nhan: t('Điểm'), noiDung: <span className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1">{(['l', 'r', 'w', 's'] as const).map((k) => <span key={k} className="inline-flex items-center gap-1 whitespace-nowrap"><span className="text-[13px] text-slate-500">{k.toUpperCase()}</span>{oThi(k)}</span>)}</span> },
-            { nhan: 'Overall', noiDung: diemThi('ovr') },
-            { nhan: 'Target', noiDung: fmtBand(thiKq.target) },
-          ] : []} />
-        )}
+        {truocTai(attempts.length).map((h, j) => theThi(h.th, `tt${j}`))}
+        {thi && theThi(thi, 'thi')}
       </div>
     );
   }
   const so = 'td text-center tabular-nums';
   /* Cột toàn MỘT lớp là thừa (đã nói ở đầu hồ sơ) — chỉ hiện khi em đã đổi lớp giữa các lượt. */
   const coCotLop = new Set(attempts.map((a: any) => a.classCode ?? '—')).size > 1;
+  const hangThi = (th: ThiThatD | 'khong', khoa: string) => {
+    const kq = kqCua(th);
+    return (
+      <tr key={khoa} className="hang-thi-that">
+        <td className="td whitespace-nowrap">{t('Thi thật')}{!coCotLop && <span className="text-slate-400"> · IELTS</span>}</td>
+        {coCotLop && <td className="td">IELTS</td>}
+        <td className="td whitespace-nowrap">{ngayThiCua(th)}</td>
+        {kq ? (['l', 'r', 'w', 's', 'ovr'] as const).map((k) => <td key={k} colSpan={k === 'w' ? 2 : undefined} className={so}>{k === 'ovr' ? diemThi(kq, k) : k === 'w' ? <span className="flex justify-center">{oThi(kq, k)}</span> : oThi(kq, k)}</td>)
+          /* #2699 (chủ SP 08/12): chưa có KQ → từng ô L · R · W · S · OVR "–" như lượt MT chưa điểm, không một ô gộp trống. */
+          : (['l', 'r', 'w', 's', 'ovr'] as const).map((k) => <td key={k} colSpan={k === 'w' ? 2 : undefined} className={so}>{fmtBand(null)}</td>)}
+        <td className={so}>{th !== 'khong' && th.target != null ? `Target ${fmtBand(th.target)}` : '—'}</td>
+        <td className="td td-phai"><KetQuaThi th={th} /></td>
+      </tr>
+    );
+  };
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm min-w-[640px]">
@@ -821,9 +851,9 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, cycleId, t
               <td className="td td-phai" />
             </tr>
           )}
-          {attempts.map((a) => {
-            return (
-              <tr key={a.id} id={`dot-${a.id}`} className="bam cursor-pointer" onClick={() => onOpen(a)}
+          {attempts.map((a, i) => {
+            return (<Fragment key={a.id}>{truocTai(i).map((h, j) => hangThi(h.th, `tt${i}-${j}`))}
+              <tr id={`dot-${a.id}`} className="bam cursor-pointer" onClick={() => onOpen(a)}
                 style={a.id === dotId ? { background: 'var(--accent-soft)' } : undefined}>
                 <td className="td whitespace-nowrap">
                   <Link to={attemptHref(a)} className="link tabular-nums" onClick={(e) => e.stopPropagation()}>{nhanLt ? `${nhanLt} · ` : ''}MT{a.attemptNo} ›</Link>
@@ -845,21 +875,11 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, cycleId, t
                   {chuaToi(a) ? null : <KetQuaMt a={a} />}
                   {a.scopeNote && <div className="text-xs text-slate-500">{dich(a.scopeNote)}</div>}
                 </td>
-              </tr>
+              </tr></Fragment>
             );
           })}
-          {thi && (
-            <tr className="hang-thi-that">
-              <td className="td whitespace-nowrap">{t('Thi thật')}{!coCotLop && <span className="text-slate-400"> · IELTS</span>}</td>
-              {coCotLop && <td className="td">IELTS</td>}
-              <td className="td whitespace-nowrap">{ngayThi}</td>
- {thiKq ? (['l', 'r', 'w', 's', 'ovr'] as const).map((k) => <td key={k} colSpan={k === 'w' ? 2 : undefined} className={so}>{k === 'ovr' ? diemThi(k) : k === 'w' ? <span className="flex justify-center">{oThi(k)}</span> : oThi(k)}</td>)
-                /* #2699 (chủ SP 08/12): chưa có KQ → từng ô L · R · W · S · OVR "–" như lượt MT chưa điểm, không một ô gộp trống. */
-                : (['l', 'r', 'w', 's', 'ovr'] as const).map((k) => <td key={k} colSpan={k === 'w' ? 2 : undefined} className={so}>{fmtBand(null)}</td>)}
-              <td className={so}>{thi !== 'khong' && thi.target != null ? `Target ${fmtBand(thi.target)}` : '—'}</td>
-              <td className="td td-phai"><KetQuaThi th={thi} /></td>
-            </tr>
-          )}
+          {truocTai(attempts.length).map((h, j) => hangThi(h.th, `tt${j}`))}
+          {thi && hangThi(thi, 'thi')}
         </tbody>
       </table>
     </div>

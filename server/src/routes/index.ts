@@ -2461,7 +2461,7 @@ api.post('/cycles/:id/buoc-tiep', requireAuth, wrap((req) => {
 }));
 api.delete('/cycles/:id/buoc-tiep', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return buocTiepSvc.boChonBuocTiep(principalOf(req), pInt(req, 'id'));
+  return buocTiepSvc.boChonBuocTiep(principalOf(req), pInt(req, 'id'), req.query.sua === '1');   // N254: ?sua=1 = Hoàn tác một lần sửa ô
 }));
 /** R2 C6: Hoàn tác Học tiếp có đổi lớp `{ dao }` — em về lớp cũ, lựa chọn về "chờ chọn"; đổi tiếp sau đó → 409. */
 api.post('/cycles/:id/buoc-tiep/hoan-tac-doi-lop', requireAuth, wrap((req) => {

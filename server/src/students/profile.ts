@@ -1029,6 +1029,11 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
               s: selected.thi_that_s ?? null, khongThi: !!selected.thi_that_khong_thi, outcome: selected.outcome ?? null, outcomeScore: selected.outcome_score ?? null }).ovr,
           }
           : null,
+        /* N254 (PTA 16/12): KQ thi thật đã vào lịch sử khi chọn Học tiếp — vẫn là một hàng "Thi thật" của bảng Mock Test (đúng chỗ theo ngày thi). */
+        thiThatTruoc: selected.route ? (conn.prepare(`SELECT ngay_thi, thi_that_l, thi_that_r, thi_that_w, thi_that_s, thi_that_khong_thi, outcome_score, target
+            FROM thi_that_lich_su WHERE cycle_id = ? ORDER BY ngay_thi, id`).all(selected.id) as any[]).map((h) => ({
+          ngay: h.ngay_thi ?? null, l: h.thi_that_l ?? null, r: h.thi_that_r ?? null, w: h.thi_that_w ?? null, s: h.thi_that_s ?? null,
+          ovr: h.outcome_score ?? null, target: h.target ?? null, khongThi: !!h.thi_that_khong_thi })) : [],
         targetRevisions: targetRevisions(selected.id).map((r) => ({
           id: r.id, oldTarget: r.old_target, newTarget: r.new_target, oldKck: !!r.old_khong_cam_ket, newKck: !!r.new_khong_cam_ket,
           effectiveFrom: r.effective_from, reason: r.reason, actorName: r.actor_name,
