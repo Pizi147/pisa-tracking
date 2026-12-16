@@ -64,7 +64,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(!('quyCheXuatBaoCaoPh' in d), 'N108: còn câu Q83 (việc Admin Xuất báo cáo PH)');
     assert(/Tới Thứ Hai tuần bắt đầu mới thi\s*\*?\s*hành/.test(doc('server/src/classes/lenhChuyen.ts')), 'câu Q74 theo luật thi hành lệnh (Thứ Hai tuần bắt đầu)');
     const ck = doc('web/src/modules/classes/CuoiKhoaLop.tsx');
-    assert(/quyCheChotLoTrinh\(/.test(ck) && /<NutLuat label=\{t\('Quy chế'\)\} phai>\{qcChot\.chu/.test(ck) && !/<DongQuyChe/.test(ck), 'Cuối khoá: câu quy chế trong ⓘ đầu trang (NHẸ HƠN: bỏ hàng Quy chế ở chân)');
+    assert(/quyCheChotLoTrinh\(/.test(ck) && !/<NutLuat/.test(ck) && /quyChe=\{quyChe\}/.test(ck) && !/<DongQuyChe/.test(ck), 'Cuối khoá: không ⓘ (L15, PR-24) — câu quy chế vào "?" (panel) / Hướng dẫn');
     assert(/⚠ \{t\('Ghi lý do ngắn'\)\}/.test(ck), 'GIỮ cảnh báo chặn từng dòng "Ghi lý do ngắn" (không phải chú thích)');
     assert(!/quyCheXuatBaoCaoPh/.test(doc('web/src/modules/classes/TabBaoCaoPh.tsx')), 'N108: còn ⓘ Q83 cạnh nút Xuất');
     const bcph = doc('web/src/modules/classes/TabBaoCaoPh.tsx');
@@ -91,7 +91,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     loi('28/09/226', 'ngay', 'Năm gõ 2 hoặc 4 số, ví dụ 28/09/26');
     loi('29/09/2026', 'ngay', 'Không được sau hôm nay', { toiDa: H });
     loi('27/09/2026', 'ngay', 'Không được trước hôm nay', { toiThieu: H });
-    loi('05/10/2026', 'ngay', 'Không được sau 04/10/2026', { toiDa: '2026-10-04' });
+    loi('05/10/2026', 'ngay', 'Không được sau 04/10/26', { toiDa: '2026-10-04' });
     loi('13/2026', 'thang', 'Gõ dạng mm/yyyy');
   });
   check('NEN (1) · tuần nhảy về Thứ Hai; mốc cuối = Chủ nhật, cắt về hôm nay khi là tuần hiện tại', () => {
@@ -117,19 +117,19 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(d.docONgay('15/10', 'ngay-hoac-thang', H).iso === '2026-10-15', 'ngày thiếu năm');
     const r = d.docONgay('08/2026', 'thang', H, { toiThieu: H }); assert(r.loi === 'Không được trước tháng 09/2026', JSON.stringify(r));
   });
-  check('NEN (1) · hiện: ngày dd/mm/yyyy · tháng mm/yyyy · ô tuần hiện mã tuần, phụ "21/09/2026 – 27/09/2026"; không bao giờ ISO', () => {
+  check('NEN (1) · hiện: ngày dd/mm/yy · tháng mm/yyyy · ô tuần hiện mã tuần, phụ "21/09/26 – 27/09/26"; không bao giờ ISO', () => {
     assert(d.hienONgay('2026-09-28', 'ngay') === '28/09/26' && d.hienONgay('2026-10', 'thang') === '10/2026', 'hien');
     assert(d.hienONgay('2026-10', 'ngay-hoac-thang') === '10/2026' && d.hienONgay('', 'ngay') === '', 'hien 2');
-    assert(d.phuONgay('2026-09-21', 'tuan', H) === '21/09/2026 – 27/09/2026', d.phuONgay('2026-09-21', 'tuan', H));
+    assert(d.phuONgay('2026-09-21', 'tuan', H) === '21/09/26 – 27/09/26', d.phuONgay('2026-09-21', 'tuan', H));
     assert(d.phuONgay('2026-09-28', 'ngay', H) === '', 'ngày không có dòng phụ');
   });
   check('NEN (1) · Gần đây theo luật từng chỗ; lưới tháng tròn tuần', () => {
     const g = d.goiYGanDay('ngay', H, { toiDa: H });
-    assert(g.length === 5 && g[0].nhan === 'Hôm nay, 28/09/2026' && g[1].giaTri === '2026-09-27', JSON.stringify(g));
+    assert(g.length === 5 && g[0].nhan === 'Hôm nay, 28/09/26' && g[1].giaTri === '2026-09-27', JSON.stringify(g));
     const w = d.goiYGanDay('tuan', H, {});
     assert(w[0].nhan === 'Tuần này' && w[0].giaTri === H && w.length === 3, JSON.stringify(w));
     const tl = d.goiYGanDay('ngay', H, { toiThieu: H });
-    assert(tl.length === 5 && tl.every((x: any) => x.giaTri >= H) && tl[0].nhan === 'Hôm nay, 28/09/2026', JSON.stringify(tl));
+    assert(tl.length === 5 && tl.every((x: any) => x.giaTri >= H) && tl[0].nhan === 'Hôm nay, 28/09/26', JSON.stringify(tl));
     const m = d.goiYGanDay('thang', H, {}); assert(m[0].giaTri === '2026-09' && m[0].nhan === 'Tháng này', JSON.stringify(m));
     const l = d.luoiThang(2026, 9);
     assert(l.length === 5 && l[0][0] === '2026-08-31' && l[4][6] === '2026-10-04' && l.every((h: string[]) => h.length === 7), JSON.stringify(l));

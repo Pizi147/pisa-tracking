@@ -174,7 +174,7 @@ export async function runPrDonBTests(t: YThucTestKit) {
   check('Dọn-b (B5) · "Tạm dừng từ" dùng hàm ngày chung (năm khác có năm)', () => {
     const hang = [{ short: 'R', label: 'Reading', category: 'reading', missed: true, cases: [{ status: 'open', trangThaiV4: { t: 'can-lam' }, plans: [] }] }];
     const nhan = d.oHocThuat(hang, '2025-12-10', '2026-09-14').dong[0].nhan;
-    assert(nhan === 'Tạm dừng từ 10/12/2025', nhan);
+    assert(nhan === 'Tạm dừng từ 10/12/25', nhan);
     assert(!/const ngayNgan/.test(doc('shared/domain/hoSoHocVien.ts')), 'còn ngayNgan');
   });
   check('Dọn-b (B6) · không đưa mã tuần có năm (period.code) lên màn: vắng lớp thường, dời lịch FT, "Tuần … chưa bắt đầu"', () => {

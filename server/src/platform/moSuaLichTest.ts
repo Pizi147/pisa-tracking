@@ -11,7 +11,7 @@ import { getConfig, setConfig } from '../demoConfig.ts';
 import { nhoCaRequest, quenNhoCaRequest } from './nguCanhRequest.ts';
 import { db, tx } from '../db.ts';
 import { PERMISSIONS } from '../../../shared/domain/index.ts';
-import { boVaiBpxl, can, isCoreTeacherOf, qlDiem, require_, type Ctx, type Principal } from '../permissions.ts';
+import { boVaiBpxl, can, isCoreTeacherOf, qlDiem, require_, vaiDuocPhep, type Ctx, type Principal } from '../permissions.ts';
 import { badRequest, forbidden, nowIso } from '../util.ts';
 import { writeAudit } from './audit.ts';
 
@@ -89,7 +89,7 @@ export const coHopKyNang = (p: Principal, ctx: Ctx) => ({
 /** `require_` của đường ghi lịch Test (thay `require_(PLAN_WEEK)`). */
 export function requireSuaLichTest(p: Principal, ctx: Ctx, message: string): void {
   if (choSuaLichTest(p, ctx)) return;
-  require_(p, PERMISSIONS.PLAN_WEEK, ctx, message);   // ném 403 kèm gợi ý như cũ
+  require_(p, PERMISSIONS.PLAN_WEEK, ctx, message.includes('{vai}') ? message.replace('{vai}', vaiDuocPhep(PERMISSIONS.PLAN_WEEK).chu) : message);   // ném 403 kèm gợi ý như cũ; `{vai}` = vai thật (PR-24)
 }
 
 /**

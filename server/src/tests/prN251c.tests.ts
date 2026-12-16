@@ -143,7 +143,7 @@ export async function runPrN251cTests(t: { check: any; assert: any; conn: any; P
     const td = doc('web/src/modules/congViec/theoDoiViec.tsx');
     assert(td.includes("const gom = loai !== 'case';") && td.includes('g && !(gom && !g.theoDoi.length)') && td.includes("phu={gom ? undefined"), 'việc gom còn vẽ Theo dõi rỗng');
     const bg = doc('web/src/modules/classes/BanGiaoPanel.tsx');
-    assert(bg.includes("invalidate('/giao-viec'); };") && bg.includes("baoDoi?.({ loai: 'ban_giao', id: dto.lop.id, han: null, moLai: true })"), 'Mở lại Bàn giao không đọc lại khối Phụ trách · Hạn · Tuyến');
+    assert(bg.includes("invalidate('/giao-viec'); invalidate('/tuyen'); };") && bg.includes("baoDoi?.({ loai: 'ban_giao', id: dto.lop.id, han: null, moLai: true })"), 'Mở lại Bàn giao không đọc lại khối Phụ trách · Hạn · Tuyến (cả /tuyen — N268)');
     const kg = doc('web/src/modules/congViec/KhoiGiaoViec.tsx');
     assert(kg.includes('VUA_GIAO.get(khoaVua)') && kg.includes('VUA_GIAO.set(khoaVua, v)'), 'dải Đã giao mất khi panel vẽ lại');
   });

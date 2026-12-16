@@ -71,7 +71,7 @@ export function HopTutor({ dsChiNhanh, chiNhanhDanhBa, ds, tutor, coBuoi = true,
   }
 
   return (
-    <Modal open onClose={onDong} z="z-[60]" width="max-w-[330px]" daSua={daSua && !gui}
+    <Modal open onClose={onDong} z="z-[60]" width={head ? 'max-w-[560px]' : 'max-w-[330px]'} daSua={daSua && !gui}
       title={tutor ? t('Sửa tutor') : t('Thêm tutor')}
       footer={<>
         {tutor && !coBuoi && <button type="button" className="btn mr-auto min-h-[44px] text-late sm:min-h-0" onClick={() => setHoiXoa(true)}>{t('Xoá tutor')}</button>}

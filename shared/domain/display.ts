@@ -58,15 +58,20 @@ export const dauNgayVnUtc = (ngay: string): string => new Date(Date.parse(`${nga
 const validIso = (s: string | null | undefined): s is string => ngayTheoGioVN(s) !== null;
 
 /**
- * NGÀY HIỆN TRÊN WEB — NHẸ HƠN (luật hạn chủ SP 22/11): LUÔN `dd/mm/yyyy` ("21/11/2026"), cùng năm hay khác năm. Đi qua giờ Việt Nam.
- * `_today` giữ cho chỗ gọi cũ (trước 22/11 cùng năm thì bỏ năm) — không còn dùng.
+ * NGÀY HIỆN TRÊN WEB — N268 ⑤ (chủ SP 17/12 "Đổi hết dd/mm/yy", thay luật 22/11): LUÔN `dd/mm/yy` ("21/11/26"). Đi qua giờ Việt Nam.
+ * `_today` giữ cho chỗ gọi cũ — không còn dùng.
  */
 export function shortDate(iso: string | null | undefined, _today?: string | null): string {
+  return ngayNgan(iso);
+}
+
+/** Ngày ghi vào TỆP xuất (Excel): `dd/mm/yyyy` — không phải chữ trên web. */
+export function ngayTep(iso: string | null | undefined): string {
   const s = ngayTheoGioVN(iso);
   return s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : '—';
 }
 
-/** N176 ② (chủ SP 08/12): hạn trong trang + panel Công việc dạng `dd/mm/yy` ("21/11/26") — nơi khác vẫn `shortDate`. */
+/** `dd/mm/yy` ("21/11/26") — một dạng cho cả web (N268 ⑤). */
 export function ngayNgan(iso: string | null | undefined): string {
   const s = ngayTheoGioVN(iso);
   return s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(2, 4)}` : '—';

@@ -10,7 +10,6 @@ import { Modal } from '../../ui/Drawer.tsx';
 import { Empty, ErrorState, OKck, Skeleton } from '../../ui/ui.tsx';
 import { DauQuaHan, LOP_MUC_HAN, Nhan } from '../../ui/Nhan.tsx';
 import { IconKhoa } from '../../ui/BieuTuong.tsx';
-import { NutLuat } from '../../ui/NutLuat.tsx';
 import { HopNeo } from '../../ui/HopNeo.tsx';
 import { ChonLop } from '../../ui/ChonLop.tsx';
 import { Bang, type CotBang } from '../../ui/Bang.tsx';
@@ -1016,8 +1015,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   };
   const mauNhom = (k: KhoaNhom) => (k === 'len' ? 'rgb(var(--ok-rgb))' : k === 'lai' ? 'rgb(var(--bad-rgb))' : k === 'cn' ? 'rgb(var(--soon-rgb))' : 'var(--text-faint)');
   const nhanNhom = (k: KhoaNhom, n: number) => (
-    <>{TEN_NHOM[k]}<span className="font-medium text-dim tabular-nums">{t('{n} HV', { n })}</span>
-      {k === 'cho' && <NutLuat label={t('Chờ Final')}>{t('Chốt trước Final được. Bổ trợ Final và Xét lại lộ trình tự sinh khi có Final.')}</NutLuat>}</>
+    <>{TEN_NHOM[k]}<span className="font-medium text-dim tabular-nums">{t('{n} HV', { n })}</span></>
   );
   /** Ô Lớp + Tuần cho cả nhóm (đặt thẳng cột Lớp / Tuần của lưới). */
   const oLopTuanNhom = (k: KhoaNhom) => {
@@ -1196,7 +1194,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
     <div className="page space-y-3">
       <button type="button" className="link min-h-[44px] border-0 bg-transparent p-0 sm:min-h-0 text-sm" onClick={quayLai}>‹ {d.from.code}</button>
       <section className="card overflow-clip" aria-label={t('Cuối khoá · {lop}', { lop: d.from.code })}>
-        {/* Đầu trang (khung `pn-dau`, PTA XM-C: giữ trang con): tiêu đề · meta · n/n đã chốt · ⓘ quy chế (thay hàng "Quy chế" ở chân). */}
+        {/* Đầu trang (khung `pn-dau`, PTA XM-C: giữ trang con): tiêu đề · meta · n/n đã chốt. */}
         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 px-4 pb-3 pt-3.5">
           <h1 className="m-0 text-xl font-bold text-slate-100">{t('Cuối khoá · {lop}', { lop: d.from.code })}</h1>
           <span className="flex flex-wrap items-center gap-x-2 text-[13px] tabular-nums text-dim">
@@ -1205,8 +1203,6 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
           </span>
           <span className="flex items-center gap-2 sm:ml-auto">
             {laQl && <span className="text-[13px] text-dim"><b className="tabular-nums text-slate-100">{daChot}/{ds.length}</b> {t('HV đã chốt')}</span>}
-            {qcChot ? <NutLuat label={t('Quy chế')} phai>{qcChot.chu}{qcChot.chiTiet ? <><br />{qcChot.chiTiet}</> : null}{luatKvChu ? <><br />{luatKvChu}</> : null}</NutLuat>
-              : luatKvChu && <NutLuat label={t('Luật Kỳ vọng FT')} phai>{luatKvChu}</NutLuat>}
           </span>
         </div>
         {!ds.length ? <Empty title={t('Lớp chưa có học viên đang học')} /> : <div className="grid gap-2.5 px-4 pb-4 max-sm:px-3">{than}</div>}

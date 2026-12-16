@@ -9,7 +9,7 @@ import { soTenViet } from '../../../shared/domain/tenViet.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 import { GV_CON_DAY_SQL, activeAt, lopDayDu, vaiTaiChiNhanh, type Principal } from '../permissions.ts';
-import { coNho, nho } from '../platform/nguCanhRequest.ts';
+import { coNho, goiY, nho, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { kyVongCuaLuot } from '../fasttrack/attempts.ts';
 import { writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
@@ -103,9 +103,9 @@ export const laDotFt = (c: Pick<Lop, 'programme_code' | 'is_fast_track'>, d: Pic
  * Nơi đọc nhiều lớp gọi một lần rồi truyền vào `dotCuaLop` (không đọc từng lớp).
  */
 export function docTuyChinhDot(classIds: readonly number[]): Map<number, TuyChinhDot> {
-  /* LG-13: GET nhớ theo đúng danh sách lớp — việc Báo cáo PH và "Sắp tới" của `/my-work` cùng tập lớp, một câu. Kết quả chỉ đọc. */
-  /* TOC-4: khoá theo TẬP lớp đã sắp (hai nơi gọi cùng tập, khác thứ tự → trước đọc hai lần). Kết quả là Map theo lớp, không phụ thuộc thứ tự vào. */
-  return nho(`tuy-chinh-dot:${[...new Set(classIds)].sort((a, b) => a - b).join(',')}`, () => tinhTuyChinhDot(classIds));
+  /* PR-21b: nhớ theo LỚP (`nhoTheoId`, quên khi ghi `bao_cao_ph_dot`) — tập lớp chồng nhau (Báo cáo PH của GV + quá hạn của QL ở `/my-work`) chỉ đọc lớp còn thiếu. Kết quả chỉ đọc. */
+  const m = nhoTheoId('tuy-chinh-dot:', [...classIds, ...goiY('lop-bc')], (thieu) => new Map([...tinhTuyChinhDot(thieu)].map(([k, v]) => [k, [v]])), ['bao_cao_ph_dot']);
+  return new Map([...m].map(([k, [v]]) => [k, v]));
 }
 function tinhTuyChinhDot(classIds: readonly number[]): Map<number, TuyChinhDot> {
   const out = new Map<number, { bo: Set<string>; them: DotBc[] }>();

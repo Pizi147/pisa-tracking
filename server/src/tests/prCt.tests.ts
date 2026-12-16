@@ -595,7 +595,7 @@ export async function runPrCtTests(t: YThucTestKit) {
     dongCua(em5[3], 'dung_hoc', null, { lyDo: 'chuyển nhà' }),
   ]);
   const monL = 'listening', monR = 'reading';
-  check('CT (5a) · GVBM ghi đúng môn mình (UPSERT, sửa được); môn khác → 403; GVCN điền thay → dien_thay 1; rỗng / > 500 ký tự → 400', () => {
+  check('CT (5a) · GVBM ghi đúng môn mình (UPSERT, sửa được); môn khác → 403; GVCN điền thay → dien_thay 1; rỗng / > 10 000 ký tự → 400', () => {
     const l = lenhCua(em5[0]);
     bg.ghiMon(gvbmL, l.id, monL, 'Nghe ý chính tốt, còn yếu dạng điền bản đồ.');
     bg.ghiMon(gvbmL, l.id, monL, 'Nghe tốt, cần luyện dạng điền bản đồ.');
@@ -604,7 +604,7 @@ export async function runPrCtTests(t: YThucTestKit) {
     assert(maLoi(() => bg.ghiMon(gvbmL, l.id, monR, 'Đọc chậm.')) === 403, 'GVBM môn khác phải 403');
     bg.ghiMon(gvcn5, l.id, monR, 'Đọc chậm với bài dài.');
     assert(get(`SELECT dien_thay FROM ban_giao_mon WHERE lenh_id = ? AND mon = ?`, l.id, monR).dien_thay === 1, 'GVCN điền thay');
-    assert(maLoi(() => bg.ghiMon(gvbmL, l.id, monL, '   ')) === 400 && maLoi(() => bg.ghiMon(gvbmL, l.id, monL, 'x'.repeat(501))) === 400, 'rỗng / quá dài');
+    assert(maLoi(() => bg.ghiMon(gvbmL, l.id, monL, '   ')) === 400 && maLoi(() => bg.ghiMon(gvbmL, l.id, monL, 'x'.repeat(10_001))) === 400, 'rỗng / quá dài');   // N138
     assert(maLoi(() => bg.ghiMon(gvcn5, l.id, 'khong_co_mon', 'x')) === 400, 'môn không có ở lớp nguồn');
     assert(maLoi(() => bg.ghiMon(gvDich, l.id, monL, 'GV lớp chuyển đến ghi')) === 403, 'GV lớp chuyển đến 403');
     /* N64 (PTA 22/11): Head (GVCN còn hạn) ghi luôn, không hỏi — điền thay, người ghi = Head. */
@@ -656,7 +656,7 @@ export async function runPrCtTests(t: YThucTestKit) {
     assert(maLoi(() => bg.xacNhanBanGiao(gvcn5, l.id, 'Xác nhận lần hai của GVCN.')) === 409, 'xác nhận hai lần → 409');
     /* OV-7a (chủ SP 13/10) thay "phiếu đã xác nhận không ghi thêm": GVBM sửa câu môn mình tới ngày thi hành lệnh (prOv7a.tests.ts). */
     bg.ghiMon(gvbmL, l.id, monL, 'Nghe tốt, cần luyện dạng điền bản đồ.');
-    assert(get(`SELECT COUNT(*) n FROM notifications WHERE dedup_key = ?`, `ban_giao:${l.id}`).n === 0, 'N206 Q5: không chuông bàn giao');
+    assert(get(`SELECT COUNT(*) n FROM notifications WHERE dedup_key = ?`, `ban_giao_xong:${l.id}`).n <= 1, 'N268 ③: ghi môn sau xác nhận không thêm chuông');
     /* Sau xác nhận GV lớp chuyển đến đọc được (chỉ đọc) */
     const doc = bg.phieuBanGiao(gvDich, { lenhId: l.id });
     assert(doc.ds.length === 1 && doc.ds[0].tuDienDaChup && doc.ds[0].xacNhan && doc.nguoiXem.xemTuNguon === false && doc.nguoiXem.monGhi.length === 0, 'đọc phiếu đã xác nhận, không ghi được');
@@ -675,7 +675,7 @@ export async function runPrCtTests(t: YThucTestKit) {
     assert(bg.phieuBanGiao(gvDich, { lenhId: daChuyenChuaXacNhan.id }).ds.length === 1, 'HV đã chuyển mà chưa xác nhận: GV lớp chuyển đến đọc được');
   });
   /* BAN-GIAO-NHAN (chủ SP 05/11 "GV lớp mới không nhận được bàn giao"): nút Đọc bàn giao từng đưa sang trang LỚP CŨ (403 với GV lớp mới), chuông chỉ GVCN. */
-  await checkAsync('CT (5d2) · GV lớp mới (vai GV, không dạy lớp cũ) đọc bàn giao ngay trên hồ sơ HV; không chuông bàn giao (N206 Q5)', async () => {
+  await checkAsync('CT (5d2) · GV lớp mới (vai GV, không dạy lớp cũ) đọc bàn giao ngay trên hồ sơ HV; xác nhận → MỘT chuông GV lớp đích, sửa không báo lại (N268 ③)', async () => {
     const nguonB = lopMoi({ kind: 'FOU', tuanHienTai: 8 });
     const dichB = lopMoi({ kind: 'BE', tuanHienTai: 1 });
     ganGv(nguonB, GV[0].userId, null, true);
@@ -691,17 +691,31 @@ export async function runPrCtTests(t: YThucTestKit) {
     ra(P.mbManager, nguonB, 'cuoi-khoa', [dongCua(e1, 'len_lop', dichB), dongCua(e2, 'len_lop', dichB)]);
     const [l1, l2] = [lenhCua(e1), lenhCua(e2)];
     const gCu = loadPrincipal(GV[0].userId);
-    const chuong = (u: number, l: number) => all(`SELECT duong FROM notifications WHERE user_id = ? AND dedup_key = ?`, u, `ban_giao:${l}`);
+    const chuong = (u: number, l: number) => all(`SELECT duong, created_at, read_at FROM notifications WHERE user_id = ? AND dedup_key = ?`, u, `ban_giao_xong:${l}`);
     bg.xacNhanBanGiao(gCu, l1.id, 'HV chăm, ngại nói trước lớp. Mẹ theo sát.');
-    /* N206 Q5 (PTA 13/12): không chuông "Đã có bàn giao" — GV lớp mới đọc ở trang lớp / hồ sơ HV (dưới). */
-    assert(!chuong(GV[3].userId, l1.id).length && !chuong(GV[4].userId, l1.id).length, 'còn chuông bàn giao');
+    /* N268 ③ (chủ SP 17/12, thay N206 Q5): GVCN + GVBM lớp đích (phân công hiệu lực hôm nay) nhận chuông mở lớp đích + phiếu; người xác nhận, GV chưa / hết hiệu lực không. */
+    const duongDich = `/hoc-vien/lop/${dichB}?ban-giao=${l1.id}`;
+    for (const u of [GV[3].userId, GV[4].userId]) assert(chuong(u, l1.id).length === 1 && chuong(u, l1.id)[0].duong === duongDich, `GV ${u} lớp đích: ${JSON.stringify(chuong(u, l1.id))}`);
+    for (const u of [GV[0].userId, GV[1].userId, GV[2].userId]) assert(!chuong(u, l1.id).length, `GV ${u} không nhận`);
+    conn.prepare(`UPDATE notifications SET read_at = ? WHERE dedup_key = ?`).run(TODAY, `ban_giao_xong:${l1.id}`);
     assert(d.duongHoSoHocVien(e1, { banGiao: l1.id }) === `/hoc-vien/${e1}?ban-giao=${l1.id}` && d.docThamSoHoSo((k: string) => (k === 'ban-giao' ? String(l1.id) : null)).banGiao === l1.id, 'tham số ?ban-giao=');
     bg.suaBanGiao(gCu, l1.id, 'HV chăm, ngại nói trước lớp. Mẹ theo sát qua Zalo.');
-    /* Lệnh thi hành khi phiếu chưa xác nhận rồi GVCN cũ xác nhận sau — vẫn không chuông (N206 Q5). */
+    assert(chuong(GV[3].userId, l1.id).length === 1 && chuong(GV[3].userId, l1.id)[0].read_at === TODAY, 'sửa: không báo lại');
+    /* Mở lại thu hồi tin; xác nhận lại → một tin mới. */
+    bg.moLaiBanGiao(gCu, l1.id);
+    assert(!chuong(GV[3].userId, l1.id).length, 'mở lại: thu hồi tin');
+    bg.xacNhanBanGiao(gCu, l1.id, 'HV chăm, ngại nói trước lớp. Mẹ theo sát qua Zalo.');
+    assert(chuong(GV[3].userId, l1.id).length === 1 && !chuong(GV[3].userId, l1.id)[0].read_at, 'xác nhận lại: một tin');
+    /* Agent bấm thử: Head CN cũng là GV lớp đích → chỉ tin "Đã có bàn giao", không thêm tin Head (một việc một tin). */
+    const head = (await import('../worklist/nguoiNhan.ts')).headCua((get('SELECT branch_id FROM classes WHERE id = ?', nguonB) as any).branch_id);
+    assert(head && head !== GV[0].userId, 'tiền đề: lớp có Head khác GVCN');
+    ganGv(dichB, head!, 'listening', false);
+    /* Lệnh thi hành khi phiếu chưa xác nhận rồi GVCN cũ xác nhận sau — vẫn chuông GV lớp đích. */
     chay(THU_HAI);
     assert(lenhCua(e2).trang_thai === 'da_chuyen', 'đã chuyển');
     bg.xacNhanBanGiao(gCu, l2.id, 'HV học đều, cần nhắc nộp bài đúng hạn.');
-    assert(!chuong(GV[4].userId, l2.id).length && !chuong(GV[3].userId, l2.id).length, 'xác nhận sau khi chuyển: không chuông');
+    assert(chuong(GV[4].userId, l2.id).length === 1 && chuong(GV[3].userId, l2.id).length === 1, 'xác nhận sau khi chuyển: có chuông');
+    assert(chuong(head!, l2.id).length === 1 && !all(`SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key = ?`, head, `ban_giao_xn:${l2.id}`).length, 'Head kiêm GV lớp đích: một tin');
     await voiMayChu(async (goi) => {
       const doc = await goi(GV[4].userId, `/lenh-chuyen/${l1.id}/ban-giao`);
       const cu = await goi(GV[4].userId, `/classes/${nguonB}/overview`);
@@ -716,7 +730,7 @@ export async function runPrCtTests(t: YThucTestKit) {
     assert(doc('web/src/modules/classes/BanGiaoPanel.tsx').includes('`/lenh-chuyen/${docLenh}/ban-giao`'), 'BanGiaoPanel: chưa đọc theo lệnh');
   });
   /* BAN-GIAO-2 (chủ SP 05/11 "GV nhập rồi không xem được vì là lớp khác, GV lớp mới không xem được vì là của lớp cũ"): phía VIẾT + chỗ xem lâu dài. */
-  await checkAsync('CT (5d3) · HV đã chuyển: GV lớp cũ (GVCN, GVBM) vẫn mở / sửa phiếu từ trang lớp cũ (dải "Đã chuyển", cả sau khi lớp kết thúc); lớp mới dải "Đã nhận" 14 ngày; không chuông bàn giao (N206 Q5)', async () => {
+  await checkAsync('CT (5d3) · HV đã chuyển: GV lớp cũ (GVCN, GVBM) vẫn mở / sửa phiếu từ trang lớp cũ (dải "Đã chuyển", cả sau khi lớp kết thúc); lớp mới dải "Đã nhận" 14 ngày (không đếm HV không phiếu — N268 ②); chuông GV lớp mới (N268 ③)', async () => {
     const daiM: any = await import('../classes/daiChuyenLop.ts');
     const prM: any = await import('../classes/schedule.ts');
     const nguonB = lopMoi({ kind: 'FOU', tuanHienTai: 8 });
@@ -728,19 +742,23 @@ export async function runPrCtTests(t: YThucTestKit) {
     const [l1, l2] = [lenhCua(e1), lenhCua(e2)];
     const gCn = loadPrincipal(GV[0].userId), gBm = loadPrincipal(GV[1].userId), gMoi = loadPrincipal(GV[3].userId);
     const dl = (who: any, lop: number) => daiM.daiLop(who, lop, { pr: prM.classProgress(lop), ft: false, ct: lop === nguonB ? 'FOU' : 'BE' });
-    /* Lệnh còn chờ: không chuông bàn giao (N206 Q5); lớp mới thấy "Sắp nhận". */
+    /* Lệnh còn chờ: GVCN lớp mới có chuông (N268 ③), lớp mới thấy "Sắp nhận". */
     bg.ghiMon(gBm, l1.id, 'listening', 'Nghe ổn, cần luyện dạng bản đồ.');
     bg.xacNhanBanGiao(gCn, l1.id, 'HV chăm, ngại nói trước lớp. Mẹ theo sát.');
-    assert(!get(`SELECT 1 FROM notifications WHERE dedup_key = ?`, `ban_giao:${l1.id}`), 'lệnh chờ: không chuông');
+    assert(get(`SELECT user_id FROM notifications WHERE dedup_key = ?`, `ban_giao_xong:${l1.id}`)?.user_id === GV[3].userId, 'lệnh chờ: chuông GVCN lớp mới');
     assert(dl(gMoi, dichB).sapNhan?.n === 2 && dl(gMoi, dichB).daNhan === null, 'lệnh chờ: lớp mới "Sắp nhận"');
     chay(THU_HAI);
     bg.xacNhanBanGiao(gCn, l2.id, 'HV học đều, cần nhắc nộp bài đúng hạn.');
-    assert(!get(`SELECT 1 FROM notifications WHERE dedup_key = ?`, `ban_giao:${l2.id}`), 'đã chuyển: không chuông');
+    assert(get(`SELECT user_id FROM notifications WHERE dedup_key = ?`, `ban_giao_xong:${l2.id}`)?.user_id === GV[3].userId, 'đã chuyển: chuông GVCN lớp mới');
     /* Đã chuyển + đủ xác nhận: lớp cũ vẫn có dải "Đã chuyển" (GVCN, GVBM), lớp mới "Đã nhận". */
     for (const [ai, who] of [['GVCN', gCn], ['GVBM', gBm]] as const) {
       const x = dl(who, nguonB);
       assert(x.banGiao === null && x.daChuyen?.tong === 2 && x.daChuyen.daXacNhan === 2, `${ai} lớp cũ: ${JSON.stringify(x.daChuyen)}`);
     }
+    /* N268 ② (chủ SP 17/12): HV thứ ba vào lớp mới KHÔNG có phiếu (hạn rỗng) — không đếm ở "Đã nhận" (không "a/3"). */
+    const e3 = hocVien(nguonB, 'FOU', false).sid;
+    conn.prepare(`INSERT INTO lenh_chuyen_lop (student_id, lop_nguon_id, lop_dich_id, huong, boi_canh, tuan_bat_dau, nguoi_ra_lenh, ngay_ra_lenh, trang_thai, tao_luc)
+      SELECT ?, lop_nguon_id, lop_dich_id, huong, boi_canh, tuan_bat_dau, nguoi_ra_lenh, ngay_ra_lenh, trang_thai, tao_luc FROM lenh_chuyen_lop WHERE id = ?`).run(e3, l2.id);
     const moi = dl(gMoi, dichB);
     assert(moi.sapNhan === null && moi.daNhan?.n === 2 && moi.daNhan.tuLop[0].id === nguonB && moi.daNhan.daXacNhan === 2, `lớp mới: ${JSON.stringify(moi.daNhan)}`);
     /* Lớp cũ kết thúc: người viết vẫn mở phiếu cả lớp và sửa câu của mình (OV-13h: sửa mọi lúc); GV lớp mới đọc được, không ghi được. */

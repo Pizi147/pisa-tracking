@@ -1,3 +1,4 @@
+import { ngayTep } from './display.ts';
 /**
  * Ô NGÀY THỐNG NHẤT (T11, YC-9) — luật đọc/ghi thuần. Hiện dd/mm/yy (K7); gõ dd/mm/yy hoặc dd/mm/yyyy (nhận dd/mm, d/m/yyyy, dấu . -), tháng mm/yyyy; lịch tự vẽ
  * dùng `luoiThang`. Luật từng chỗ (không sau hôm nay, tuần về Thứ Hai…) truyền qua `LuatONgay`. Không đọc đồng hồ trình duyệt.
@@ -35,7 +36,7 @@ export function chotTuan(iso: string, homNay: string, luat: LuatONgay): string {
 export function loiKhoangNgay(iso: string, homNay: string, luat: LuatONgay = {}, kieu?: KieuONgay): string | null {
   const la = iso.length === 7;                                   // giá trị là tháng thì so theo tháng
   const cat = (x: string) => (la ? x.slice(0, 7) : x);
-  const chu = (x: string) => (la ? t('tháng {thang}', { thang: thangHien(x) }) : kieu === 'tuan' ? tuanLich(x, homNay) : x === homNay ? t('hôm nay') : ngay(x, homNay));
+  const chu = (x: string) => (la ? t('tháng {thang}', { thang: thangHien(x) }) : kieu === 'tuan' ? tuanLich(x, homNay) : x === homNay ? t('hôm nay') : x < '2000' ? ngayTep(x) : ngay(x, homNay));   // trước 2000 ghi đủ năm ("01/01/1900", không "01/01/00")
   if (luat.toiDa && iso > cat(luat.toiDa)) return t('Không được sau {moc}', { moc: chu(luat.toiDa) });
   if (luat.toiThieu && iso < cat(luat.toiThieu)) return t('Không được trước {moc}', { moc: chu(luat.toiThieu) });
   return null;

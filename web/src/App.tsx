@@ -11,7 +11,7 @@ import { onInvalidate, xaGop } from './lib/api.ts';
 import { ChanRoiNhapGoc } from './ui/chanRoiNhap.tsx';
 import { useBanPhim } from './ui/banPhim.ts';
 import { LA_BAN_CHINH } from './lib/banChinh.ts';
-import { tieuDeKhongSo, useGhiNguon, useTieuDeTab } from './lib/quayLai.ts';
+import { tieuDeKhongSo, useGhiNguon, useTieuDeTab, useTenTrang } from './lib/quayLai.ts';
 import { Header } from './modules/platform/Header.tsx';
 import type { ViecChuong } from './modules/platform/HopChuong.tsx';
 import type { TinMoi } from './modules/platform/NhacViec.tsx';
@@ -21,7 +21,7 @@ import { useToast } from './ui/Toast.tsx';
 import { CHIP_TRON } from './ui/Nhan.tsx';
 import { KhoanhPhanTu } from './modules/huongDan/chiChoToi.tsx';
 import { MenuDong } from './ui/MenuDong.tsx';
-import { fmtDateGioVn, NAV_RONG, chiaMucThanh, chiaThanhDuoi, duongMoi, duongNhapDiemCu, moDiemLopCu, khuVucCuaDuong, khuVucHienThi, type DemYeuCau, type KhuVuc, type KhuVucMuc } from '@shared/domain/index.ts';
+import { fmtDateGioVn, NAV_RONG, chiaMucThanh, chiaThanhDuoi, duongMoi, duongNhapDiemCu, moDiemLopCu, khuVucCuaDuong, khuVucHienThi, tenVai, VAI_MO_TRANG, type DemYeuCau, type KhuVuc, type KhuVucMuc } from '@shared/domain/index.ts';
 import { NGON_NGU, t } from '@shared/i18n/index.ts';
 /* Khoá 'Thêm' của từ điển là "Add" (thêm mới); nút gom menu là "More". */
 const THEM = NGON_NGU === 'en' ? 'More' : 'Thêm';
@@ -258,10 +258,11 @@ function NutDay({ muc, active, so }: { muc: KhuVucMuc; active: boolean; so: SoBa
  * `ai` = vai mở được trang này; không truyền = đường không có trang nào. Cùng dáng dải trung tính của `ErrorState` 403 / 404.
  */
 function KhongCoTrang({ ai }: { ai?: string }) {
+  useTenTrang(null, null, ai ? t('Không có quyền') : t('Không thấy'));   // PR-24 K1-24: tiêu đề tab của trang chặn
   return (
     <div role="alert" className="surface-2 mx-auto flex max-w-3xl flex-wrap items-start gap-2.5 rounded-lg border px-3.5 py-3 text-sm text-slate-100" style={{ borderColor: 'var(--line-strong)' }}>
       <div className="min-w-0 flex-1 basis-48 break-words leading-5">
-        <b className="mr-1.5 font-semibold">{ai ? t('Không có quyền') : t('Không thấy')}</b>
+        <h1 className="m-0 mr-1.5 inline text-sm font-semibold">{ai ? t('Không có quyền') : t('Không thấy')}</h1>
         <span>{ai ? t('Trang này dành cho: {ai}.', { ai }) : t('Địa chỉ này không có trang nào.')}</span>
       </div>
       <Link to="/" replace className="btn btn-sm ml-auto shrink-0 max-sm:min-h-[44px] max-sm:basis-full max-sm:justify-center">{t('Về trang đầu ›')}</Link>
@@ -423,7 +424,7 @@ export default function App() {
           không ảnh logo trung tâm. TRACKING trắng cả khi sáng vì thanh sáng vẫn nền xanh (chữ đen chỉ 2,1 : 1). */}
       <header className="relative thanh-xanh shrink-0 print:hidden">
         <div className="flex items-center gap-3 px-3 sm:px-5 h-14 max-sm:h-[52px] max-sm:gap-0.5 max-sm:pl-4 max-sm:pr-1.5 min-w-0">
-          <Link to="/" className="mr-3 flex shrink-0 items-center gap-2 no-underline max-sm:mr-1" aria-label={t('PISA — Tổng quan')}>
+          <Link to="/" className="mr-3 flex shrink-0 items-center gap-2 no-underline max-sm:mr-1" aria-label={`PISA — ${items[0]?.label ?? t('Trang đầu')}`}>
             <span title="PISA Tracking" className="flex items-baseline gap-1.5 whitespace-nowrap leading-none">
               <span className="text-[20px] font-extrabold tracking-[.02em] text-[color:var(--hong)]">PISA</span>
               <span className="text-[14px] font-light tracking-[.14em] text-[color:var(--dieu-huong-chu-mo)]">TRACKING</span>
@@ -466,27 +467,27 @@ export default function App() {
           {/* TU12 (TU2-6): trang Tutor mở lại cho người có `tutor.view`; GV (không quyền) gõ /tutor → về trang đầu. */}
           <Route path="/tutor" element={nav.tutor ? <TutorPage /> : <Navigate to="/" replace />} />
           <Route path="/tutor/*" element={<Navigate to="/tutor" replace />} />
-          <Route path="/phan-tich" element={nav.analysis ? <PhanTichPage /> : <KhongCoTrang ai={t('Head, Admin và CX')} />} />
+          <Route path="/phan-tich" element={nav.analysis ? <PhanTichPage /> : <KhongCoTrang ai={tenVai(VAI_MO_TRANG.phanTich)} />} />
           <Route path="/hoc-vien" element={<StudentsPage />} />
           <Route path="/hoc-vien/lop/:classId" element={<ClassOverviewPage />} />
           <Route path="/hoc-vien/luu-tru" element={<LuuTruPage />} />
           <Route path="/hoc-vien/:id" element={<StudentDetailPage />} />
           {/* Trang riêng của một Case — máy chủ sinh link này trong thông báo và Việc cần làm, nên phải giữ. */}
           <Route path="/hoc-thuat/case/:id" element={<CaseRoutePage />} />
-          <Route path="/test/:tab?" element={nav.test ? <TestPage /> : <KhongCoTrang ai={t('Giáo viên, Head, Admin, BPXL, CX và TVV')} />} />
+          <Route path="/test/:tab?" element={nav.test ? <TestPage /> : <KhongCoTrang ai={tenVai(VAI_MO_TRANG.test)} />} />
           {/* Một trang lưới cho cả hai loại lớp — máy chủ trả `mode`, trang chọn lưới đúng (đặc tả §3.5, §6). */}
           {/* OV-11i (TE-12): TVV / CX (không `nav.test`) mở thẳng lưới nhập điểm → Tổng quan, như `/test`. */}
           {/* UI-LICH-TUAN: lưới cũ thành chuyển hướng về Lịch tuần / panel Nhập điểm lớp (`duongNhapDiemCu`). */}
-          <Route path="/nhap-diem/:classId" element={nav.test ? <ChuyenNhapDiemCu /> : <KhongCoTrang ai={t('Giáo viên, Head, Admin, BPXL, CX và TVV')} />} />
-          <Route path="/bang-diem-thuong/:classId" element={nav.test ? <ChuyenNhapDiemCu /> : <KhongCoTrang ai={t('Giáo viên, Head, Admin, BPXL, CX và TVV')} />} />
+          <Route path="/nhap-diem/:classId" element={nav.test ? <ChuyenNhapDiemCu /> : <KhongCoTrang ai={tenVai(VAI_MO_TRANG.test)} />} />
+          <Route path="/bang-diem-thuong/:classId" element={nav.test ? <ChuyenNhapDiemCu /> : <KhongCoTrang ai={tenVai(VAI_MO_TRANG.test)} />} />
           <Route path="/mock-test/:id" element={<MockDetailPage />} />
           <Route path="/luot-test/:id" element={<LuotThuongPage />} />
-          <Route path="/cong-viec/:tab?" element={nav.work ? <CongViecPage /> : <KhongCoTrang ai={t('Giáo viên, Head, Admin, TVV, CX và BPXL')} />} />
+          <Route path="/cong-viec/:tab?" element={nav.work ? <CongViecPage /> : <KhongCoTrang ai={tenVai(VAI_MO_TRANG.congViec)} />} />
           {/*
             MÀN QUẢN TRỊ CHỈ GẮN VÀO KHI NGƯỜI XEM CÓ QUYỀN. Máy chủ vẫn chặn API; không có quyền thì đưa thẳng về
             Tổng quan thay vì để trang tải rồi báo 403.
           */}
-          <Route path="/quan-tri" element={nav.admin || nav.bangQuyDoi ? <AdminPage /> : <KhongCoTrang ai={t('Quản trị hệ thống')} />} />
+          <Route path="/quan-tri" element={nav.admin || nav.bangQuyDoi ? <AdminPage /> : <KhongCoTrang ai={tenVai(VAI_MO_TRANG.quanTri)} />} />
           <Route path="/ho-so-ca-nhan" element={<ProfilePage />} />
           <Route path="/giao-vien/:id" element={<HoSoGiaoVienPage />} />
           <Route path="/huong-dan" element={<HuongDanPage />} />

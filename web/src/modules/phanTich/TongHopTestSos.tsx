@@ -1,3 +1,4 @@
+import { ngayTep } from '@shared/domain/index.ts';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
@@ -64,7 +65,7 @@ const demTheo = (theo: TheoDong, n: number) =>
 const DAU_THE_KQ = ['luot', 'dat', 'chuaDu'];
 
 /** Dòng phụ tuần dạng ngắn một dòng: "14/09/2026-20/09/2026 · tuần này" → "14/09 – 20/09 · tuần này" (đủ chữ ở title; không cắt "…"). */
-const ngayNganTuan = (x: string) => x.replace(/(\d\d\/\d\d)\/\d{4}\s*[-–]\s*(\d\d\/\d\d)\/\d{4}/, '$1 – $2');
+const ngayNganTuan = (x: string) => x.replace(/(\d\d\/\d\d)\/\d{2,4}\s*[-–]\s*(\d\d\/\d\d)\/\d{2,4}/, '$1 – $2');
 
 export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
   branchId: number | null; ct: ChuongTrinh; khoang: KhoangNgay; classId: number | null; tenLop: string | null;
@@ -196,7 +197,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
     if (!data || !demoDate) return;
     const moTa = [
       branchName ?? t('Tất cả chi nhánh'), CHUONG_TRINH_LABEL[ct], nhanKy,
-      className, t('dữ liệu đến {ngay}', { ngay: ngay(demoDate) }),
+      className, t('dữ liệu đến {ngay}', { ngay: ngayTep(demoDate) }),
     ].filter(Boolean).join(' · ');
     const aoa = bangXuatTongHop(goc!, cotHien, moTa);   // Excel: dữ liệu đủ (kể cả dòng chỉ Checkpoint)
     const pa = anPhanRieng ? null : paRef.current;

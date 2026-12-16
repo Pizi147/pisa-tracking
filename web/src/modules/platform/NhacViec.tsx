@@ -19,7 +19,7 @@ import { NHAN_LOAI_VIEC, chiaNhacViec, xepNhacViec, duongThongBao, laBiTraLai, l
 import { dich, t } from '@shared/i18n/index.ts';
 
 /*
- * NHẮC VIỆC (PR-TB3 B1 — N209 4.1 / 4.2, mockup `thiet-ke/2026-12-12-nhac-viec/`): nút tròn góc dưới trái → hộp 3 tab Quan trọng · Hôm nay · Muộn, bấm dòng = panel việc
+ * NHẮC VIỆC (PR-TB3 B1 — N209 4.1 / 4.2, mockup `thiet-ke/2026-12-12-nhac-viec/`): nút tròn góc dưới phải (N268 ④) → hộp 3 tab Quan trọng · Hôm nay · Muộn, bấm dòng = panel việc
  * tại chỗ (hộp vẫn mở); pop-up tin chuông mới trên nút. Dữ liệu: bản `/my-work` App đã tải cho badge (kèm `tinMoi`) + `/yeu-cau/dem` — 0 request thêm.
  */
 export type TinMoi = { n: number; /** N235: chưa đọc, đến sau lần mở chuông */ moi: number; ds: any[] };

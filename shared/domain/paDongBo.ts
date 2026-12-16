@@ -92,6 +92,21 @@ export const coSoBuoiKy = (pa: PaKetQua): boolean => pa.soBuoi != null || (pa.ki
  */
 export const ghiNhanhDuoc = (pa: { kind: string; soBuoi?: number | null; lanCuoi?: boolean }): boolean =>
   !pa.lanCuoi && pa.kind !== 'bo_tro_mien_phi' && !coSoBuoiKy({ kind: pa.kind, soBuoi: pa.soBuoi ?? null });
+/** Góp ý GV 03/12 B: PA Tutor ghi nhanh được (Công việc `ghiNhanh`) — không phải kết quả cuối, nháp (nếu có) gọn một dòng Tutor (`nhapGonLuoi`). */
+export const loTutorDuoc = (pa: { kind: string; lanCuoi?: boolean }, nhapBuoi: readonly BuoiTutor[] | null | undefined): boolean =>
+  pa.kind === 'tutor' && !pa.lanCuoi && nhapGonLuoi(nhapBuoi);
+/** PR-45 (chủ SP 16/12): HV có ≥ 2 PA trong cùng Case (cùng kỹ năng) → MỘT nút kỹ năng ở panel nhóm (`CaseLo`). Khoá = HV + Case. */
+export const khoaCaseLo = (x: { key: string; studentId?: number | null; caseId?: number | null }): string => `${x.studentId ?? -1}|${x.caseId ?? x.key}`;
+const hangKyNang = (x: { kyNang?: readonly string[] | null; kn?: string | null }): number => {
+  const i = 'LRWS'.indexOf(((x.kyNang?.[0] ?? x.kn ?? '')[0] ?? '').toUpperCase());
+  return i < 0 ? 9 : i;
+};
+/** Gom việc theo `khoaCaseLo` (mục đầu của nhóm = PA tới trước trong danh sách); nhóm xếp theo kỹ năng L → R → W → S (PTA 16/12), cùng hạng giữ thứ tự xuất hiện. */
+export function gomTheoCase<T extends { key: string; studentId?: number | null; caseId?: number | null; kyNang?: readonly string[] | null; kn?: string | null }>(ds: readonly T[]): T[][] {
+  const m = new Map<string, T[]>();
+  for (const x of ds) { const k = khoaCaseLo(x); const g = m.get(k); if (g) g.push(x); else m.set(k, [x]); }
+  return [...m.values()].sort((a, b) => hangKyNang(a[0]) - hangKyNang(b[0]));
+}
 /** OV-13b: PA tới kỳ ghi kết quả — cùng ngưỡng việc "Ghi kết quả" hiện ở Công việc (`action_due ≤ hôm nay + 2`, mywork 2b). */
 export const toiKyGhi = (actionDue: string | null | undefined, homNay: string): boolean => !!actionDue && actionDue <= addDaysIso(homNay, 2);
 /** N151 (chủ SP 07/12): ngày MỞ ghi kết quả của kỳ đang đòi (hạn − 2, cùng ngưỡng `toiKyGhi`) — "mở từ {ngày}" tại nút + lý do 409 của máy chủ. */

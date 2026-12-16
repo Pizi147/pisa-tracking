@@ -302,12 +302,13 @@ export type ViecXuatBc = { classId: number; code: string; dot: string; nhanDot: 
  * Turso: một câu ghi danh + một câu đếm bản ghi cho mọi lớp đó (+ tiến độ lớp thường); nhớ theo request.
  */
 /** N234 PR-C `theoDoi`: cửa sổ dòng theo dõi của Admin — đợt đã mở, hạn ≥ mốc bật và ≥ hôm nay − 30 (N203: quá hạn > 30 ngày rời Công việc); kèm `luc` = lần sửa cuối của lớp × đợt. */
+const lopBcCuaSo = (cn: ReadonlySet<number | null>, branchId: number | null, batTu: string): LopBc[] => [...lopDayDu().values() as Iterable<LopBc>].filter((c) =>
+  lopBcConViec(c, batTu) && (cn.has(null) || cn.has(c.branch_id)) && (branchId == null || c.branch_id === branchId) && boPhanBc(c.programme_code ?? c.kind));
 function dotBcCuaSo(cn: ReadonlySet<number | null>, branchId: number | null, homNay: string, batTu: string, theoDoi = false) {
   return nho(`bc-ph-cua-so:${theoDoi ? 'td:' : ''}${[...cn].join(',')}:${branchId ?? ''}:${batTu}`, () => {
     const cap: { c: LopBc; d: DotBc; bo: readonly PhanBc[] }[] = [];
     /* N71 (N49): + lớp đã kết thúc — như việc GV, tới khi xong (`lopBcConViec`). */
-    const lop = [...lopDayDu().values() as Iterable<LopBc>].filter((c) => lopBcConViec(c, batTu) && (cn.has(null) || cn.has(c.branch_id))
-      && (branchId == null || c.branch_id === branchId) && boPhanBc(c.programme_code ?? c.kind));
+    const lop = lopBcCuaSo(cn, branchId, batTu);
     const tienDo = classProgressMany(lop.map((c) => c.id));   // một lô cho mọi lớp (FT: tuần khai giảng — BC-PH-MOC)
     const tuyChinh = docTuyChinhDot(lop.map((c) => c.id));   // BC-DOT-QL: đợt bỏ không thành việc, không tính "thiếu n em"; đợt thêm như đợt thường
     for (const c of lop) {
@@ -355,8 +356,11 @@ export const dotBcTheoDoi = (cns: readonly number[], homNay: string, batTu: stri
  * Turso: tiến độ lớp + tuỳ chỉnh đợt (lớp của chi nhánh), rồi em + bản ghi CHỈ của đợt quá hạn > 7 ngày; nhớ theo tiến trình tới lần ghi kế tiếp
  * (`nhoTheoGhi`) → badge QL mở lại khi chưa ai ghi gì: 0 câu (lọc theo người sau bộ nhớ).
  */
+const cnBcQl = (p: Principal) => new Set(p.grants.filter((g) => g.roleKey === 'manager' || g.roleKey === 'system_admin').map((g) => g.branchId));
+/** PR-21b: lớp mà `viecBcPhQuaHanQl` đọc tiến độ + đợt — `/my-work` đặt vào tập gợi ý `lop-bc` (`datGoiY`). */
+export const lopBcPhQuaHanQl = (p: Principal, branchId: number | null, batTu = ''): number[] => { const cn = cnBcQl(p); return cn.size ? lopBcCuaSo(cn, branchId, batTu).map((c) => c.id) : []; };
 export function viecBcPhQuaHanQl(p: Principal, branchId: number | null, batTu = '', tatCa = false): (ViecXuatBc & { nguoi: number | null })[] {
-  const cn = new Set(p.grants.filter((g) => g.roleKey === 'manager' || g.roleKey === 'system_admin').map((g) => g.branchId));
+  const cn = cnBcQl(p);
   if (!cn.size) return [];
   const homNay = demoToday();
   return nhoTheoGhi(`bc-ph-qh:${[...cn].join(',')}:${branchId ?? ''}:${batTu}`, homNay, () => dotBcCuaSo(cn, branchId, homNay, batTu).filter((x) => x.thieu > 0))

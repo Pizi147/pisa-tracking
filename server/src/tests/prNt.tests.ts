@@ -254,7 +254,7 @@ export async function runPrNtTests(t: YThucTestKit) {
         ...(dich ? [{ sid: b, huong: 'len_lop', toClassId: dich.id, toClass: { ma: dich.programme_code, ft: false, branchId: dich.branch_id, code: dich.code } }] : []),
       ] });
       const m = khoaMoi(a);
-      assert(m.route && m.baseline_score === 6 && m.baseline_writing === 5.5 && m.baseline_source === 'previous_cycle' && m.baseline_note === 'KQ thi thật 28/11/2026', `FT: ${JSON.stringify(m)}`);
+      assert(m.route && m.baseline_score === 6 && m.baseline_writing === 5.5 && m.baseline_source === 'previous_cycle' && m.baseline_note === 'KQ thi thật 28/11/26', `FT: ${JSON.stringify(m)}`);
       if (dich) assert(khoaMoi(b).baseline_score === null, `lớp thường không mang: ${JSON.stringify(khoaMoi(b))}`);
     } finally { conn.exec('ROLLBACK'); }
   });

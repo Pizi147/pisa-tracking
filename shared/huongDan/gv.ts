@@ -149,7 +149,7 @@ export const HD_GV: HuongDan = {
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Case & phương án › Kết quả PA', duong: CV },
       loiTat: ['ho-so-hv', 'p-case', 'p-ket-qua-pa'], cung: 'mở cùng Case.',
       khiCo: 'PA tới kỳ ghi (từ Chủ nhật trước hạn); nhiều HV gộp một khung.',
-      buoc: ['Chọn HV; chọn <b>Tiến triển (2 tuần)</b>, gõ <b>Nhận xét</b>.', 'Nhiều HV: tick HV → <b>Ghi nhanh HV đã chọn</b>.', 'Bấm <b>Lưu</b>; chưa xong: <b>Lưu nháp</b>.'],
+      buoc: ['Chọn HV; chọn <b>Tiến triển (2 tuần)</b>, gõ <b>Nhận xét</b>.', 'Bấm <b>Lưu</b>; chưa xong: <b>Lưu nháp</b>.', 'Xong một HV: <b>HV tiếp ›</b>.'],
       xong: 'Kỳ này đã bấm Lưu (nháp chưa tính).',
       han: 'Mỗi kỳ {han:ghi_kq_pa}; quá hạn vẫn ghi được.',
       sai: 'Lưu là chốt; dòng đã lưu bấm <b>Sửa</b>.',
@@ -638,7 +638,7 @@ export const HD_GV: HuongDan = {
     {
       id: 'ho-so-ca-nhan', ten: 'Hồ sơ cá nhân', duong: ['/ho-so-ca-nhan'],
       dangO: { cau: 'Thông tin và mật khẩu của bạn.' },
-      muc: [{ id: 'hs-sua', ten: 'Sửa hồ sơ', buoc: ['Đổi họ tên, điện thoại, mật khẩu.', 'Menu Tài khoản: <b>Ngôn ngữ</b> VI / EN (nhớ theo tài khoản) · <b>Giao diện</b> Theo máy / Sáng / Tối.'] }],
+      muc: [{ id: 'hs-sua', ten: 'Sửa hồ sơ', buoc: ['Đổi họ tên, điện thoại, mật khẩu.', 'Email khác: cách nhau bằng dấu phẩy, chỉ để liên lạc, không đăng nhập được.', 'Kỹ năng: gợi ý khi phân công. Có S thì chấm S Mock lớp FT ở chi nhánh của bạn.', 'Menu Tài khoản: <b>Ngôn ngữ</b> VI / EN (nhớ theo tài khoản) · <b>Giao diện</b> Theo máy / Sáng / Tối.'] }],
     },
     {
       id: 'ho-so-gv', ten: 'Hồ sơ giáo viên', duong: ['/giao-vien'],

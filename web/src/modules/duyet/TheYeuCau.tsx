@@ -14,7 +14,6 @@ import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
 import type { Tuyen } from '../yThuc/kieu.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { DemNguocYThuc } from './DemNguocYThuc.tsx';
-import { NutLuat } from '../../ui/NutLuat.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { OKhac } from '../../ui/OKhac.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -22,7 +21,7 @@ import { useSession } from '../../lib/session.tsx';
 import {
   CASE_DISMISS_REASONS, CHU_TOI_THIEU, bacDu, CASE_DISMISS_REASON_LABEL, LOAI_NGUOI_XIN_SUA, deadlineView, kiemGhiRoKhac, nhanTrangThaiYc, reasonNeedsText,
   type TheYeuCauDto, type TruongDeXuat,
-  kyThiCuaChuongTrinh, laDaXuLy, quyCheDuyet, hanDuyetNgay, loiLyDoTuChoi,
+  kyThiCuaChuongTrinh, laDaXuLy, hanDuyetNgay, loiLyDoTuChoi,
 } from '@shared/domain/index.ts';
 import { lazyTai } from '../../lib/taiLaiManh.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -328,10 +327,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, chon, nhanManh, onThemP
      việc phụ của người gửi / quản lý. Tiêu đề, em, lớp, hạn, nút Từ chối · Duyệt đã ở DÒNG. */
   if (dong) {
     const yThuc = (yc.loai === 'y_thuc' || yc.loai === 'thu_hoi_y_thuc') && yc.doiTuongId != null;
-    const qc = cho ? quyCheDuyet(yc.loai, yc.hanDuyet ?? null, homNay, hanDuyetNgay()) : null;
     const themPa = coNut && yc.kieuNut === 'tra-loi' && onThemPa && typeof yc.duLieu?.caseId === 'number';
-    /* Quy chế (hạn, "từ chối cần lý do"…): ⓘ cạnh "Sau khi duyệt"; thẻ không có dòng đó thì ⓘ ở hàng việc phụ. */
-    const qcTaiNeu = !!qc && !!yc.neuDuyet && cho && o?.loai !== 'tu-choi';
     const viecPhu = nguoiGuiSua || chiRut || suaTraLoiDuoc || (!cho && !laNguoiXin && yc.coTheHuy) || tuDuyetDuoc || themPa;
     return (
       <>
@@ -339,11 +335,11 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, chon, nhanManh, onThemP
           {/* MỘT lưới nhãn · giá trị cho mọi loại thẻ (cột nhãn 120, giá trị tới 72 ký tự); ⓘ đi cùng nhãn nó giải thích; link hồ sơ cuối lưới. */}
           <div className="dyc-kv">
             {yc.diemHv && <><span>{t('Điểm')}</span><span><DongDiem d={yc.diemHv} />{yc.sos && <span className="ml-2 inline-block align-middle"><ChipSos muc={yc.sos.muc} kyNang={yc.sos.kyNang} tam={yc.sos.tam} dot={yc.diemHv.luot} ten={yc.hocVien} /></span>}</span></>}
-            <span className="inline-flex items-center gap-1">{yc.kieuNut === 'tra-loi' ? t('Câu hỏi') : t('Đề xuất')}{qc && !qcTaiNeu && <NutLuat label={t('Quy chế')}>{qc.chu}</NutLuat>}</span>
+            <span className="inline-flex items-center gap-1">{yc.kieuNut === 'tra-loi' ? t('Câu hỏi') : t('Đề xuất')}</span>
             <span>{yc.dong.map((d, i) => <p key={i} className="m-0 whitespace-pre-line">{bacDu(dich(d))}</p>)}</span>
             {yThuc && cho && <KhoiDuyetYThuc measureId={yc.doiTuongId as number} luoi />}
             {yc.neuDuyet && cho && o?.loai !== 'tu-choi' && <>
-              <span className="inline-flex items-center gap-1">{t('Sau khi duyệt')}{qc && <NutLuat label={t('Quy chế')}>{qc.chu}</NutLuat>}</span>
+              <span className="inline-flex items-center gap-1">{t('Sau khi duyệt')}</span>
               <span>{dich(yc.neuDuyet)}
                 {/* YT-BAO-PH ([XM 1], chủ SP 11/11): PH đã nghe biện pháp sắp thu hồi → mặc định nhờ TVV báo lại; QL bỏ tick khi không cần. */}
                 {thuHoi && yc.duLieu?.daBaoPh === true && (

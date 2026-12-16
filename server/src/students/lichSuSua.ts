@@ -3,7 +3,7 @@ import { can, vaiPhVoiEm, type Principal } from '../permissions.ts';
 import { badRequest, forbidden, notFound } from '../util.ts';
 import { NHAN_SAU_THI, coONhapLienHe, kyThiCuaChuongTrinh, nhanHanhDongNhatKy, PERMISSIONS, STUDENT_STATUS_LABEL, tuanLich, type LuaChonSauThi } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
-import { fmtBand } from '../../../shared/domain/display.ts';
+import { fmtBand, ngayNgan } from '../../../shared/domain/display.ts';
 
 /**
  * OV-13j — LỊCH SỬ SỬA THÔNG TIN HỌC VIÊN (chủ SP 15/10): ai sửa gì, cũ → mới. Đọc `audit_logs` của em (entity `student`) và các lộ trình của em
@@ -230,7 +230,7 @@ function hien(c: string, v: unknown, ten: BangTen, ct: string | null = null): st
   if (v === null || v === undefined || v === '') return null;
   const s = String(v);
   switch (kieu) {
-    case 'ngay': return /^\d{4}-\d{2}-\d{2}/.test(s) ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : s;
+    case 'ngay': return /^\d{4}-\d{2}-\d{2}/.test(s) ? ngayNgan(s.slice(0, 10)) : s;
     case 'thang': return /^\d{4}-\d{2}$/.test(s) ? `${s.slice(5, 7)}/${s.slice(0, 4)}` : s;
     case 'band': return Number.isFinite(Number(v)) ? (c === 'target_score' && kyThiCuaChuongTrinh(ct) ? String(Number(v)) : fmtBand(Number(v))) : s;
     case 'trangThai': return STUDENT_STATUS_LABEL[s as keyof typeof STUDENT_STATUS_LABEL] ?? s;

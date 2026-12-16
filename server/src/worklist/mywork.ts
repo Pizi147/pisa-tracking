@@ -1,7 +1,7 @@
 import { boLeadTvv, cnLuatChon, coBoChonNguoi, nguoiChonDuoc, nhinNhuQl, phamViXemViec } from './xemViec.ts';
 import { t } from '../../../shared/i18n/index.ts';
 import { ENTRY_SKILLS, HAN_HANG, chenHan, hanKqPaHieuLuc, hanTai, quaHan30, anQuaHan30, HAN_KHAI_BAC_NGAY, KHOA_QUA_HAN_CHUNG, hanTheoNgay } from '../../../shared/domain/index.ts';
-import { coKhoa, coNho, nho } from '../platform/nguCanhRequest.ts';
+import { coKhoa, coNho, datGoiY, nho } from '../platform/nguCanhRequest.ts';
 import { CHU_CON_LAM, COT_THIEU_GVCN, COT_THIEU_GV_MON, KHONG_CHU_SQL, caseChuaCoNguoi } from '../cases/owner.ts';
 import { DS_JSON, db, docNho, tx } from '../db.ts';
 import { CASE_SAU_THI_SQL, CO_KET_QUA_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
@@ -18,7 +18,7 @@ import { attemptHref, listAttempts } from '../fasttrack/attempts.ts';
 import { viecBanGiao } from '../classes/banGiao.ts';
 import { viecBanGiaoGv } from '../classes/banGiaoGv.ts';
 import { coTheRaLenh } from '../classes/quyenChuyenLop.ts';
-import { viecBaoCaoPhGv, viecBcPhQuaHanQl } from '../classes/xuatBaoCaoPh.ts';
+import { lopBcPhQuaHanQl, viecBaoCaoPhGv, viecBcPhQuaHanQl } from '../classes/xuatBaoCaoPh.ts';
 import { cnTheoDoiBc, dongTheoDoiBcPh, truongDongBc } from '../classes/theoDoiBcPh.ts';
 import { quyenBc } from '../classes/baoCaoPh.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
@@ -1465,6 +1465,13 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
    * có quyết định chuyển lớp; qua hạn vẫn còn, đỏ. Việc của cả lớp, không gán người phụ trách — nhưng là việc CỦA người xem (`mine`), vì `lopChoChotLoTrinh`
    * chỉ trả lớp người xem chốt được (`class.edit` = quyền ra lệnh): badge, "Của tôi · Quá hạn" đếm như Xét lại lộ trình (P1 G5-01, rà 11/11).
    */
+  /* PR-21b: gợi ý tập lớp cho tiến độ lớp + đợt Báo cáo PH — Chốt lộ trình (lớp thường đang mở), Báo cáo PH của người xem (lớp phân công, cả lớp đã rời),
+     Báo cáo PH quá hạn của QL: nơi đọc đầu tiên đọc cả tập một câu, nơi sau đọc bộ nhớ (trước: mỗi nơi một câu, tập lớp chồng nhau); không nơi nào cần thì 0 câu. */
+  if (co('chot_len_ft') && co('bao_cao_ph')) {
+    datGoiY('lop-bc', [...[...lopDayDu().values()].filter((c) => c.status === 'active' && c.is_fast_track === 0 && (!f.branchId || c.branch_id === f.branchId)).map((c) => c.id as number),
+      ...p.assignments.map((a) => a.classId), ...(p.lopPcHet ?? []),
+      ...(co('bc_ph_qua_han') ? lopBcPhQuaHanQl(p, f.branchId ?? null, getConfig(KHOA_MOC_BC_PH_VIEC_GV) || today) : [])]);
+  }
   for (const x of co('chot_len_ft') ? lopChoChotLoTrinh(p, f.branchId ?? null, today) : []) {
     const minh = giuQl(cnLop(x.classId));
     /* LPB-1 (N73 ⑤): việc đã giao (người có quyền chốt) rời dòng Head; hạn đặt tay thắng hạn N20. */

@@ -11,6 +11,7 @@ import { khoiPhucTraLaiKhiXoa, type TraLaiKhiXoa } from '../yThuc/traLai.ts';
 import { ownerAccess } from './attachments.ts';
 import { quyenXoaViec } from '../worklist/mgmttasks.ts';
 import { kiemKhoiPhucBanGiao } from '../classes/xoaBanGiao.ts';
+import { xoaDuocTutor } from '../tutors/trang.ts';
 import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import { GIU_NGAY, docMucRac, khoiPhucMuc, kiemGoc, type DuLieuRac, type MucRac } from './thungRac.ts';
 
@@ -27,7 +28,8 @@ const dongGoc = (m: MucRac, bang: string) => duLieu(m).ban.find((b) => b.k === '
 
 function kiemQuyen(p: Principal, m: MucRac): void {
   if (m.loai === 'tutor' || m.loai === 'nhan_xet_tutor') {
-    /* R2 C3: như Xoá tutor / Xoá nhận xét — Head tutor / Quản trị (`tutor.manage`); nhận xét: chỉ người ghi. */
+    /* R2 C3: như Xoá tutor / Xoá nhận xét — Head tutor / Quản trị (`tutor.manage`); nhận xét: chỉ người ghi. N244 ④: Head khôi phục tutor mình đã xoá. */
+    if (m.loai === 'tutor' && m.xoa_boi === p.userId && xoaDuocTutor(p, dongGoc(m, 'tutors'))) return;
     require_(p, PERMISSIONS.TUTOR_MANAGE, { anyScope: true }, 'Chỉ Head tutor hoặc Quản trị khôi phục được.');
     if (m.loai === 'nhan_xet_tutor' && dongGoc(m, 'tutor_nhan_xet')?.nguoi_id !== p.userId) throw forbidden('Chỉ người ghi khôi phục được nhận xét này.');
   } else if (m.loai === 'viec') {

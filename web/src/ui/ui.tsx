@@ -257,10 +257,11 @@ export function Empty({ title, hint, action }: { title: string; hint?: string; a
 }
 
 /** `status` = mã HTTP của lỗi (`ApiError.status`): 403 / 404 thử lại vẫn vậy (OV-11i, UI-CON-LAI k6) nên thay "Thử lại" bằng nút về; không truyền thì như lỗi thường. */
-export function ErrorState({ message, hint, status, onRetry }: { message: string; hint?: string; status?: number; onRetry?: () => void }) {
+export function ErrorState({ message, hint, status, onRetry, trang = false }: { message: string; hint?: string; status?: number; onRetry?: () => void;
+  /** PR-24 (K9-10, K9-11, K9-14): lỗi thay CẢ TRANG — có h1, luôn có nút về; id sai (400) = không thấy. */ trang?: boolean }) {
   const { pathname } = useLocation();
   const session = useSession()?.session;   // khung lỗi có thể vẽ ngoài SessionProvider
-  const k403 = status === 403, k404 = status === 404;
+  const k403 = status === 403, k404 = status === 404 || (trang && status === 400);
   /* UI-CON-LAI k6: nói loại lỗi + đường khác. 404 hồ sơ HV → tìm trong lưu trữ; 403 hồ sơ GV người khác → hồ sơ của chính mình (nếu là GV). */
   const hsHv = k404 && /^\/hoc-vien\/\d+$/.test(pathname);
   const hsGvToi = k403 && /^\/giao-vien\/\d+$/.test(pathname) && session?.user && session.roles?.includes('teacher') ? `/giao-vien/${session.user.id}` : null;
@@ -270,6 +271,7 @@ export function ErrorState({ message, hint, status, onRetry }: { message: string
   return (
     <div role="alert" className={`flex flex-wrap items-start gap-2.5 rounded-lg border px-3.5 py-3 text-left text-sm text-slate-100 ${trungTinh ? 'surface-2' : 'border-bad-line bg-bad-bg'}`}
       style={trungTinh ? { borderColor: 'var(--line-strong)' } : undefined}>
+      {trang && <h1 className="sr-only">{k403 ? t('Không có quyền') : k404 ? t('Không thấy') : t('Lỗi tải')}</h1>}
       {!trungTinh && <span aria-hidden className="font-bold leading-5 text-bad">⚠</span>}
       <div className="min-w-0 flex-1 basis-48 break-words leading-5">
         {trungTinh && <b className="mr-1.5 font-semibold">{k403 ? t('Không có quyền') : t('Không thấy')}</b>}
@@ -279,7 +281,8 @@ export function ErrorState({ message, hint, status, onRetry }: { message: string
         {hsGvToi && <p className="m-0 mt-0.5"><Link className="link" to={hsGvToi}>{t('Hồ sơ của tôi ›')}</Link></p>}
       </div>
       {/* OV-11i (HL-15 · PT-11 · TQ-16): 403 / 404 thử lại vẫn vậy — nút về nguồn / trang cha thay "Thử lại". */}
-      {trungTinh ? <NutVeCha /> : onRetry && <button className={NUT_DAI_LOI} onClick={onRetry}>{t('Thử lại')}</button>}
+      {!trungTinh && onRetry && <button className={NUT_DAI_LOI} onClick={onRetry}>{t('Thử lại')}</button>}
+      {(trungTinh || trang) && <NutVeCha />}
     </div>
   );
 }
@@ -290,7 +293,8 @@ function NutVeCha() {
   const chong = useChongVe();
   const ve = useVe();
   const hs = loaiHoSo(pathname);
-  const dich = chong[0] ?? (hs ? trangCha(hs) : { url: '/', ten: t('Tổng quan') });
+  const session = useSession()?.session;
+  const dich = chong[0] ?? (hs ? trangCha(hs) : { url: '/', ten: session?.nav?.overview === false ? t('Trang đầu') : t('Tổng quan') });
   if (dich.url === pathname) return null;
   return <button type="button" className={NUT_DAI_LOI} onClick={() => ve(dich.url, !chong.length)}><span aria-hidden>‹</span> {dich.ten}</button>;
 }
