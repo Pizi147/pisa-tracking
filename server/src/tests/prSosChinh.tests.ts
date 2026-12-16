@@ -62,20 +62,23 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
     assert(!sau.theoDoi.some((x: any) => x.id === ai) && sau.lichSu.some((x: any) => x.truong === 'theo_doi' && x.cu === String(ai)), 'tự bỏ theo dõi không ghi');
   }));
 
-  check('SOSC-6 · N253 (chủ SP 16/12): việc chính SOS KHÔNG người theo dõi mặc định (Head CN · GĐCN · GV lớp · L04a); thêm tay vẫn theo dõi; dòng cũ giữ; chỉ người sửa được việc chính thêm', () => thu(() => {
-    const c = doc(P.mbManager), hd = P.mbManager.userId, gv = P.coreTeacher.userId;
-    assert(c.theoDoi.every((x: any) => !('nguon' in x) && !('vai' in x)) && !('macDinh' in c), `còn dấu mặc định: ${JSON.stringify(c.theoDoi)}`);
-    assert(!c.theoDoi.some((x: any) => x.id === hd || x.id === gv || x.id === P.subjectTeacher.userId), `Head / GV lớp vẫn theo dõi: ${JSON.stringify(c.theoDoi)}`);
-    assert(ma(() => sc.themTheoDoiCha(P.subjectTeacher, luot, { userIds: [P.subjectTeacher.userId] })) === 403, 'GVBM tự thêm mình được (đã hết luật "mặc định tự thêm lại")');
-    assert(sc.themTheoDoiCha(P.mbManager, luot, { userIds: [hd] }).theoDoi.some((x: any) => x.id === hd), 'Head tự thêm mình không theo dõi');
-    assert(sc.themTheoDoiCha(P.coreTeacher, luot, { userIds: [P.lrTeacher.userId] }).theoDoi.some((x: any) => x.id === P.lrTeacher.userId), 'GVCN thêm tay không theo dõi');
+  check('SOSC-6 · N258 (sửa N253 ①): việc chính SOS theo dõi mặc định = GVCN · Head CN · GĐCN (tính khi đọc, không dòng), trừ người phụ trách; KHÔNG GV khác trong lớp / người giữ bước; tự bỏ / tự thêm lại = lịch sử; dòng cũ giữ', () => thu(() => {
+    const c = doc(P.mbManager), hd = P.mbManager.userId;
+    const head = c.theoDoi.find((x: any) => x.id === hd);
+    assert(head?.nguon === 'mac_dinh' && head.vai === 'head' && head.ten, `Head CN không theo dõi mặc định: ${JSON.stringify(c.theoDoi)}`);
+    assert(c.theoDoi.filter((x: any) => x.nguon === 'mac_dinh').every((x: any) => ['head', 'gdcn', 'gvcn'].includes(x.vai)), `mặc định ngoài GVCN · Head · GĐCN: ${JSON.stringify(c.theoDoi)}`);
+    assert(!c.theoDoi.some((x: any) => x.id === c.phuTrach?.id), 'người phụ trách theo dõi việc của chính mình');
+    for (const g of [P.subjectTeacher, P.w1Teacher, P.lrTeacher]) assert(!c.theoDoi.some((x: any) => x.id === g.userId), `GV lớp ${g.userId} vẫn theo dõi mặc định`);
+    assert(ma(() => sc.themTheoDoiCha(P.subjectTeacher, luot, { userIds: [P.subjectTeacher.userId] })) === 403, 'GVBM (không mặc định) tự thêm mình được');
+    const bo = sc.boTheoDoiCha(P.mbManager, luot, hd);
+    assert(!bo.theoDoi.some((x: any) => x.id === hd) && bo.lichSu.some((l: any) => l.truong === 'theo_doi' && l.cu === String(hd)), `Head tự bỏ: ${JSON.stringify(bo.theoDoi)}`);
+    const lai = sc.themTheoDoiCha(P.mbManager, luot, { userIds: [hd] });
+    assert(lai.theoDoi.some((x: any) => x.id === hd && x.nguon === 'mac_dinh'), `Head tự thêm lại: ${JSON.stringify(lai.theoDoi)}`);
+    assert(!conn.prepare(`SELECT 1 FROM viec_theo_doi WHERE loai = 'sos' AND ref_id = ?`).get(luot), 'người mặc định thêm dòng viec_theo_doi');
     /* Dòng `viec_theo_doi` cũ (vd. nguồn tag) vẫn hiện; tự bỏ = xoá dòng + lịch sử. */
     conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('sos', ?, ?, 'tag', ?, ?)`).run(luot, P.w1Teacher.userId, hd, new Date().toISOString());
     assert(doc(P.coreTeacher).theoDoi.some((x: any) => x.id === P.w1Teacher.userId), 'dòng theo dõi cũ không hiện');
-    const bo = sc.boTheoDoiCha(P.w1Teacher, luot, P.w1Teacher.userId);
-    assert(!bo.theoDoi.some((x: any) => x.id === P.w1Teacher.userId) && bo.lichSu.some((l: any) => l.truong === 'theo_doi' && l.cu === String(P.w1Teacher.userId)), 'tự bỏ dòng cũ không ghi');
-    const n = bo.lichSu.length;
-    assert(sc.boTheoDoiCha(P.w1Teacher, luot, P.w1Teacher.userId).lichSu.length === n, 'bỏ người không theo dõi vẫn ghi lịch sử');
+    assert(!sc.boTheoDoiCha(P.w1Teacher, luot, P.w1Teacher.userId).theoDoi.some((x: any) => x.id === P.w1Teacher.userId), 'tự bỏ dòng cũ không ẩn');
   }));
 
   check('SOSC-7 · N253 ②: Head · GĐCN · QT cùng chi nhánh xem + SỬA Case; TVV · CX · Admin chỉ XEM (sửa 403, không theo dõi); khác chi nhánh · BPXL · GV ngoài lớp 403', () => thu(() => {

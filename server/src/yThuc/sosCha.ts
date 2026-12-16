@@ -21,6 +21,7 @@ import { CHI_NHANH_EM } from './baoPhTvv.ts';
 import { moTaSosTuDong } from './phoiHop.ts';
 import { LUOT_SAU_THI_SQL } from '../students/tamDung.ts';
 import { kiemNguoiNhanLo, laCxThuan } from '../worklist/giaoViec.ts';
+import { daBoTheoLichSu, theoDoiMacDinh, type VaiMacDinh } from '../worklist/theoDoiMacDinh.ts';
 
 export type ChaSos = {
   /** L17: số MT · cấp SOS · tuần thi (YYYY-MM-DD) của lượt — tiêu đề panel việc chính khi mở ngoài Công việc. */
@@ -41,8 +42,10 @@ export type ChaSos = {
   lichSu: { truong: string; cu: string | null; moi: string | null; nguoi: string | null; luc: string; ten?: string | null }[];
   /** PR SOS-chính (PTA 02/12): chi nhánh của HV (người nhận việc con / người theo dõi) · người theo dõi (`viec_theo_doi` loai 'sos') · việc con tay (`tasks.cha_loai` 'sos'). */
   branchId: number | null;
-  /** N253 (PR-40): chỉ người thêm tay / được tag / dòng cũ — không người theo dõi mặc định. */
-  theoDoi: { id: number; ten: string | null }[];
+  /** PR ① (N167, L01a) · N258: `vai` + `nguon: 'mac_dinh'` = người theo dõi mặc định (GVCN · Head CN · GĐCN — tính khi đọc, không dòng). */
+  theoDoi: { id: number; ten: string | null; vai?: VaiMacDinh; nguon?: 'mac_dinh' }[];
+  /** PR ①: người mặc định kể cả người đã bỏ (T1) — thêm / bỏ dùng, web không cần. */
+  macDinh: number[];
   viecCon: { id: number; ten: string; nguoi: string | null; han: string | null; tienDo: string }[];
   /** GVCN / Head thêm việc con được (việc chính chưa Hoàn thành tay). */
   quanViecCon: boolean;
@@ -157,9 +160,12 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
   ).all(JSON.stringify([...new Set(ids)]), JSON.stringify(KHONG_VIEC_GVCN_SOS), homNay) as any[];
   const tuDong = moTaSosTuDong(rows.filter((r) => r.mo_ta == null).map((r) => r.id as number));
   const giuGoc = nguoiGiuCha(rows.map((r) => ({ id: r.id, sid: r.sid, han: r.han_chon ?? hanSos(r.sos_luc), roi: r.roi, cnGoc: r.cn_goc })), homNay);
+  const gvcnLop = new Map(rows.map((r) => [r.id as number, r.gvcn as number | null]));   // GVCN lớp hôm nay (trước khi thay bằng người giữ)
   for (const r of rows) r.gvcn = giuGoc.get(r.id) ?? r.gvcn;   // người giữ việc chính: lớp gốc (em rời trước hạn / quá hạn) → GVCN hôm nay → Head
-  /* N253 (chủ SP 16/12, PR-40): tuyến SOS KHÔNG người theo dõi mặc định (bỏ Head CN · GĐCN · GV lớp · L04a của N173) — chỉ dòng `viec_theo_doi` (thêm tay / tag / dòng cũ). */
-  const nguoi = rows.map((r) => r.gvcn ?? headCua(r.cn)).filter(Boolean) as number[];
+  /* N258 (chủ SP 16/12, sửa N253 ①): người theo dõi mặc định việc chính SOS = GVCN · Head CN · GĐCN (bỏ GV khác trong lớp + L04a), trừ người phụ trách — tên đọc chung câu tên phụ trách (0 câu thêm).
+     Bước con của tuyến (Case · PA · Kết quả PA) không tự thêm ai — mỗi SOS một dòng ở "Đang theo dõi". */
+  const mdCua = new Map(rows.map((r) => [r.id as number, theoDoiMacDinh({ nhom: 'sos', cn: r.cn ?? null, gvcn: gvcnLop.get(r.id), tru: [r.gvcn ?? headCua(r.cn)] })]));
+  const nguoi = [...rows.map((r) => r.gvcn ?? headCua(r.cn)), ...[...mdCua.values()].flat().map((x) => x.u)].filter(Boolean) as number[];
   const tenCua = new Map<number, string>(nguoi.length ? (db().prepare(`SELECT id, full_name FROM users WHERE id IN (SELECT value FROM json_each(?))`).all(JSON.stringify([...new Set(nguoi)])) as any[]).map((u) => [u.id, u.full_name]) : []);
   for (const r of rows) {
     const pt = (r.gvcn ?? headCua(r.cn)) as number | null;
@@ -170,12 +176,14 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
     /* N219 A3 mục 2: người giữ lớp gốc. N253 ② · N203: CX thuần chỉ XEM việc chính (quyền Ý thức gộp từ CX không thành người sửa) — cùng luật `giuChinh` ở giaoViec. */
     const coTheSua = !!p && ((quanYThucNho(p, r.sid) && !laCxThuan(p, r.cn ?? null)) || giuQuanYThuc(p, r.sid, giuGoc.get(r.id)));
     const td: ChaSos['theoDoi'] = JSON.parse(r.td ?? '[]');
+    const daBo = daBoTheoLichSu(lichSu);
+    for (const x of mdCua.get(r.id) ?? []) if (!daBo(x.u) && !td.some((t) => t.id === x.u)) td.push({ id: x.u, ten: tenCua.get(x.u) ?? null, vai: x.k, nguon: 'mac_dinh' });
     if (trangThai === 'tu_xong') lichSu.push({ truong: 'tu_xong', cu: null, moi: null, nguoi: null, luc: r.con_luc ?? r.sos_luc });   // "Tự xong theo việc con" — tính khi đọc
     out.set(r.id, {
       attemptId: r.id, attemptNo: r.mt_so ?? null, sos: r.sos_muc ?? null, tuanThi: r.tuan_thi ?? null, sosLuc: r.sos_luc ?? null, studentId: r.sid, ten: `SOS · ${r.ten}`, phuTrach: pt ? { id: pt, ten: tenCua.get(pt) ?? null } : null,
       han: r.han_chon ?? md, hanMacDinh: md, hanChon: r.han_chon ?? null, trangThai, xongLuc: r.xong_luc ?? null, xongBoi: r.xong_ten ?? null,
       moTa: r.mo_ta ?? anDiemMoTa(p, r.sid, tuDong.get(r.id) ?? null), moTaTuDong: r.mo_ta == null, conMo: r.con_mo, conTong: Math.max(r.con_tong ?? 0, r.con_mo), coTheSua, lichSu,
-      branchId: r.cn ?? null, theoDoi: td, viecCon: JSON.parse(r.vcon ?? '[]'), ...(o.kemCase ? { cases: (JSON.parse(r.cs ?? '[]') as any[]).filter(Boolean).map(caseLuot) } : {}), quanViecCon: coTheSua && trangThai !== 'xong',
+      branchId: r.cn ?? null, theoDoi: td, macDinh: (mdCua.get(r.id) ?? []).map((x) => x.u), viecCon: JSON.parse(r.vcon ?? '[]'), ...(o.kemCase ? { cases: (JSON.parse(r.cs ?? '[]') as any[]).filter(Boolean).map(caseLuot) } : {}), quanViecCon: coTheSua && trangThai !== 'xong',
       ketQua: r.kq != null ? { noiDung: r.kq, suaBoi: r.kq_ten ?? null, suaLuc: r.kq_luc ?? null } : null,
     });
   }
@@ -266,13 +274,18 @@ export function themTheoDoiCha(p: Principal, attemptId: number, body: { userIds?
   const c = chaCuaLuot([attemptId], p).get(attemptId);
   if (!c) throw notFound('Không tìm thấy việc chính của lần lên SOS này.');
   const tho = (Array.isArray(body.userIds) ? body.userIds : [body.userIds]).slice(0, 20);
-  if (!c.coTheSua) throw forbidden('Chỉ GVCN của học viên hoặc Head sửa được việc chính.');
-  const ds = kiemNguoiNhanLo(tho, c.branchId);
+  /* PR ① (T1): người theo dõi mặc định tự thêm lại sau khi đã bỏ — không cần quyền sửa việc chính. */
+  const md = new Set(c.macDinh);
+  const tuThemLai = !c.coTheSua && tho.length === 1 && Number(tho[0]) === p.userId && md.has(p.userId);
+  if (!c.coTheSua && !tuThemLai) throw forbidden('Chỉ GVCN của học viên hoặc Head sửa được việc chính.');
+  const ds = tuThemLai ? [p.userId] : kiemNguoiNhanLo(tho, c.branchId);
   if (!ds.length) throw badRequest('Chọn người theo dõi.');
   tx(() => {
     const luc = nowIso();
-    const moi = (db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT 'sos', ?1, CAST(value AS INTEGER), 'tay', ?2, ?3 FROM json_each(?4) WHERE true
-        ON CONFLICT(loai, ref_id, user_id) DO NOTHING RETURNING user_id`).all(attemptId, p.userId, luc, JSON.stringify(ds)) as { user_id: number }[]).map((r) => r.user_id);
+    /* Người mặc định: không dòng — đã bỏ thì một dòng lịch sử "thêm" (hết bỏ), đang theo dõi thì thôi. */
+    const moi = [...(db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT 'sos', ?1, CAST(value AS INTEGER), 'tay', ?2, ?3 FROM json_each(?4) WHERE true
+        ON CONFLICT(loai, ref_id, user_id) DO NOTHING RETURNING user_id`).all(attemptId, p.userId, luc, JSON.stringify(ds.filter((u) => !md.has(u)))) as { user_id: number }[]).map((r) => r.user_id),
+      ...ds.filter((u) => md.has(u) && !c.theoDoi.some((t) => t.id === u))];
     if (!moi.length) return;
     db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT 'sos', ?1, 'theo_doi', NULL, value, ?2, ?3 FROM json_each(?4)`)
       .run(attemptId, p.userId, luc, JSON.stringify(moi.map(String)));
@@ -285,7 +298,9 @@ export function boTheoDoiCha(p: Principal, attemptId: number, uid: number): ChaS
   if (!c) throw notFound('Không tìm thấy việc chính của lần lên SOS này.');
   if (uid !== p.userId && !c.coTheSua) throw forbidden('Chỉ GVCN của học viên hoặc Head bỏ được người theo dõi khác.');
   tx(() => {
-    if (!db().prepare(`DELETE FROM viec_theo_doi WHERE loai = 'sos' AND ref_id = ? AND user_id = ?`).run(attemptId, uid).changes) return;
+    /* PR ① (T1): bỏ người mặc định (không dòng) = một dòng lịch sử "bỏ" — ẩn khi đọc, thêm lại được. */
+    if (!db().prepare(`DELETE FROM viec_theo_doi WHERE loai = 'sos' AND ref_id = ? AND user_id = ?`).run(attemptId, uid).changes
+      && !(c.macDinh.includes(uid) && c.theoDoi.some((t) => t.id === uid))) return;
     ghiLanSos(attemptId, 'theo_doi', String(uid), null, p.userId);
     writeAudit({ actorUserId: p.userId, action: 'sos_cha.theo_doi', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten, after: { bo: uid } });
   });
