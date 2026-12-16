@@ -22,7 +22,7 @@ export function Modal({ open, onClose, title, children, footer, width = 'max-w-l
   const dong = hoi ? () => {} : daSua ? () => setHoi(true) : onClose;
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') dong(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) dong(); };   // Esc đã có nơi xử lý (vd Esc vừa mở chính hộp này từ panel) → không đóng ngay
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open, dong]);

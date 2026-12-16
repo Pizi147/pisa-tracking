@@ -38,6 +38,8 @@ export async function runPrGhiNhanhTests(t: YThucTestKit) {
     /* Số đếm = số dòng: hai kỳ (hạn) Kết quả PA cùng lớp × người là MỘT dòng → MỘT việc. */
     const v = (due: string, sid: number) => ({ group: 'ghi_ket_qua_pa', due, studentId: sid });
     assert(d.khoaDemCu(v('2026-12-01', 1) as any) === d.khoaDemCu(v('2026-12-15', 2) as any), 'Kết quả PA còn đếm tách theo hạn');
+    const dong1 = { key: 'gop:kq-pa:case:1:u2', studentId: null, urgency: 'overdue', con: [{ ...v('2026-12-15', 7), key: 'action:1', urgency: 'overdue' }, { ...v('2026-12-15', 7), key: 'action:2', urgency: 'overdue' }] };
+    assert(d.donViDem([dong1]).length === 1, 'dòng Kết quả PA một HV hai PA còn đếm 2');
   });
 
   check('GN-8 · PR-45 (chủ SP 16/12): HV 2 PA cùng Case (cùng kỹ năng) → MỘT nút kỹ năng (L → R → W → S); N266 trái mỗi HV một dòng, không gộp ghi', () => {

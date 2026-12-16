@@ -60,7 +60,8 @@ export function donViDem<T extends DongDem>(ds: readonly T[]): T[] {
     if (!d.con?.length || laChaSos(d)) return [d];   // N139: việc chính SOS = MỘT dòng, đếm MỘT (việc con không hiện, không cộng)
     const nhom = new Map<string, T[]>();
     (d.con as unknown as DongDemDu[]).forEach((c, i) => { const k = khoaDemCu(c as never) ?? `#${i}`; nhom.set(k, [...(nhom.get(k) ?? []), c as unknown as T]); });
-    return [...nhom.values()].flatMap((g) => (g.every((c) => c.studentId !== null && c.studentId === g[0].studentId) ? g
+    /* N266 (PTA 17/12): Kết quả PA một dòng một việc — HV có nhiều PA (nhiều kỳ / kỹ năng) vẫn MỘT dòng, đếm MỘT (không tách theo việc như nhóm một HV khác). */
+    return [...nhom.values()].flatMap((g) => (g.every((c) => c.studentId !== null && c.studentId === g[0].studentId) && (g[0] as DongDemDu).group !== 'ghi_ket_qua_pa' ? g
       : [[...g].sort((a, b) => nang(a.urgency) - nang(b.urgency) || ((a as DongDemDu).due ?? '9999').localeCompare((b as DongDemDu).due ?? '9999'))[0]]));
   });
 }
