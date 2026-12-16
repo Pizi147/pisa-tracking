@@ -23,6 +23,8 @@ import { ViecVuaLuu, type DaLuuPanel } from '../../ui/KhuonViec.tsx';
 import { MenuPaDau } from '../yThuc/CaseSosControls.tsx';
 import { chuTtCase } from '../congViec/KhoiCasePa.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
+import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
+import type { Tuyen } from '../yThuc/kieu.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { dich as dichChu, t } from '@shared/i18n/index.ts';
 
@@ -68,7 +70,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   /** PA của việc đang mở (panel việc) — thẻ đó viền nhấn, mở sẵn. */
   paViec?: number | null;
   caseId: number; paId?: number | null;
-  viec?: 'ghi-ket-qua' | 'sua-ket-qua' | 'them-pa' | 'hoan-thanh' | 'tra-loi' | 'xac-nhan' | 'xac-nhan-pa' | 'ghi-nhan-xet';
+  viec?: 'ghi-ket-qua' | 'da-ghi-ket-qua' | 'sua-ket-qua' | 'them-pa' | 'hoan-thanh' | 'tra-loi' | 'xac-nhan' | 'xac-nhan-pa' | 'ghi-nhan-xet';
   viecBanDau?: ViewCase;
   hocVien?: string | null; lop?: string | null;
   onClose: () => void; onChanged?: () => void; /** S5: lưu tại chỗ chỉ đổi chữ (xem `ThanCase`). */ onDoiChu?: () => void;
@@ -99,6 +101,9 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   const khanNgoai = useContext(KhanDongCtx);
   const tdRieng = useTheoDoiViec('case', tdNgoai || trongCot ? null : String(caseId));
   const khanRieng = useKhanViec(khanNgoai || trongCot ? null : data?.khanViec ?? null);
+  /* PR-38c (N251 mục 10): Case từ Test (SOS) → Tuyến Phối hợp của lượt, một GET khi mở; mở từ việc chính SOS / trong cột hồ sơ đã có Tuyến → không lặp. Không tuyến / không quyền (404) → không vẽ. */
+  const luotTuyen = !trongCot && !tuSos && data?.originKind === 'mock' && data.attemptId ? data.attemptId : null;
+  const tuyenCase = useApi<Tuyen>(luotTuyen ? `/tuyen/phoi_hop/${luotTuyen}` : null, [luotTuyen]);
   const dauCv = useContext(DauViecCongViec);
   const chuoi = useContext(XemCha);
   const cv = useContext(ViecVuaLuu);
@@ -124,6 +129,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
     if (v?.loai === 'them-pa' || v?.loai === 'hoan-thanh') return { loai: v.loai };
     if (v?.loai === 'ghi-nhan-xet' || v?.loai === 'xac-nhan-s') return { loai: 'mo-ta' };
     if (viec === 'ghi-ket-qua' && paId) return { loai: 'ghi-ket-qua', paId };
+    if (viec === 'da-ghi-ket-qua' && paId) return { loai: 'ghi-ket-qua', paId, daGhi: true };   // N259 ②: khung lô — PA vừa ghi trong lần mở → khối gọn ✓
     if (viec === 'sua-ket-qua' && paId) return { loai: 'ghi-ket-qua', paId, sua: true };   // XM-2 (PTA 09/12): việc đã xong → form Sửa lần ghi cuối, điền sẵn
     if (viec === 'xac-nhan-pa' && paId) return { loai: 'xac-nhan-pa', paId };
     if (viec === 'them-pa' || viec === 'hoan-thanh') return { loai: viec };
@@ -171,7 +177,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   );
   /* CV-3b (PTA rà #2439, mockup v30 d4 · d5): mở từ Công việc → tiêu đề là tên VIỆC "{việc} · {HV}", tên Case (bấm sửa) + SOS xuống dòng phụ. */
   const tenViec = !viec ? null : viec === 'xac-nhan' || viec === 'ghi-nhan-xet' ? t('Mô tả Case') : viec === 'xac-nhan-pa' || viec === 'them-pa' ? t('Phương án')
-    : viec === 'ghi-ket-qua' || viec === 'sua-ket-qua' ? t('Kết quả PA') : null;   // N131: Mini Test = lần ghi cuối Kết quả PA, cùng tên việc
+    : viec === 'ghi-ket-qua' || viec === 'da-ghi-ket-qua' || viec === 'sua-ket-qua' ? t('Kết quả PA') : null;   // N131: Mini Test = lần ghi cuối Kết quả PA, cùng tên việc
   const tenHv = data.student?.name ?? hocVien ?? null;
   /* N126 ㉔ (N97, mockup v30): thao tác ít dùng vào ⋯ đầu panel — cùng điều kiện nút cũ trong thân (`ThanCase` ẩn nút khi có `hanhDong`). */
   const mucMenu: MucMenu[] = [
@@ -275,6 +281,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
             onDaXoaCase={(x) => { if (onDaXoa) onDaXoa(x); else setDaXoa(x); onChanged?.(); }} />
           </MenuPaDau.Provider>
         )}
+        {!daXoa && tuyenCase.data && <div className="pt-4"><KhoiTuyen tuyen={tuyenCase.data} anCha anCase /></div>}
         {HIEN_PH && laTvvCx && ph && (chuPhuHuynh(ph) || ph.parentPhone) && !daXoa && (
           <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[10px] border px-3 py-2.5 text-sm text-slate-200" style={{ borderColor: 'var(--line)' }}>
             <span className="w-full text-[13px] text-slate-500">{t('Phụ huynh')}</span>

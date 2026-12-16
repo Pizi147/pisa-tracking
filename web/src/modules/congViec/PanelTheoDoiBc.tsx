@@ -6,7 +6,6 @@ import { useApi } from '../../lib/useApi.ts';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { Bang, type CotBang } from '../../ui/Bang.tsx';
-import { ChipHan } from '../../ui/Nhan.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import type { TrangBc } from '../classes/TabBaoCaoPh.tsx';
@@ -58,7 +57,7 @@ export function PanelTheoDoiBc({ it, onDong }: { it: WorkItem; onDong: () => voi
   return (
     <KhungPanel tieuDe={ten} rong="viec" onDong={onDong}
       dau={{ loai: t('Việc'), dong2: d ? [t('{n} lớp', { n: d.lop.length }), d.chiNhanh, d.hanRieng ? <span className="text-dim">{t('hạn sửa riêng')}</span> : null] : [],
-        han: d?.xong ? <span className="text-[13px] font-semibold text-ok">✓ {t('xong {ngay}', { ngay: ngayNgan(d.xong) })}</span> : <ChipHan loai="viec-van-hanh" han={d?.han ?? it.due} /> }}
+        han: d?.xong ? <span className="text-[13px] font-semibold text-ok">✓ {t('xong {ngay}', { ngay: ngayNgan(d.xong) })}</span> : undefined }}   // PR-38c: hạn ở khối Phụ trách · Hạn chỉ xem
       chan={{ huy: { nhan: t('Đóng'), onClick: onDong }, trai: d && !d.xong ? <span className="pd-tu"><span aria-hidden>✓</span>{t('Tự xong khi đủ {n} lớp', { n: d.lop.length })}</span> : undefined }}>
       <div ref={goc} className="pd flex flex-col gap-3 pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !d ? <Skeleton rows={5} /> : <>

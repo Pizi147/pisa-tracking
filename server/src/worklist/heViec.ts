@@ -16,7 +16,7 @@ export type He = { ids: ReadonlySet<number>; /** chi nhánh việc chính — ng
 type Goc = { sos: number } | { khung: number[] } | { cay: number } | { viec: [LoaiGiao, number] };
 
 function gocCua(loai: LoaiBinhLuan, id: number): Goc | null {
-  if (loai === 'case') return null;
+  if (loai === 'case' || loai === 'ky_vong' || loai === 'khai_bac' || loai === 'ngay_thi') return null;   // PR-38c: việc chỉ xem (LOAI_CHI_XEM) không có hệ việc
   if (loai === 'sos') return { sos: id };
   if (loai === 'van_hanh') {
     const r = db().prepare(`WITH RECURSIVE len_(id) AS (SELECT ?1 UNION SELECT t.parent_task_id FROM tasks t JOIN len_ ON t.id = len_.id WHERE t.parent_task_id IS NOT NULL)

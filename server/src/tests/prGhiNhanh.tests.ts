@@ -56,13 +56,13 @@ export async function runPrGhiNhanhTests(t: YThucTestKit) {
   const NOW = new Date().toISOString();
   const mb = (conn.prepare(`SELECT id FROM branches WHERE code = 'MB'`).get() as any).id as number;
   const lop = (conn.prepare(`SELECT id FROM classes WHERE code = 'MB FT 101'`).get() as any).id as number;
-  const taoPa = (i: number) => {
+  const taoPa = (i: number, topic = 'listening', lopHv = lop) => {
     const sid = Number(conn.prepare(`INSERT INTO students (student_code, full_name, normalized_name, branch_id, status, created_at) VALUES (?, ?, ?, ?, 'active', ?)`)
       .run(`PISA-GNL-${i}`, `Học viên Ghi nhanh lô ${i}`, `hoc vien ghi nhanh lo ${i}`, mb, NOW).lastInsertRowid);
-    conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', '2026-07-27', ?)`).run(sid, lop, NOW);
+    conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', '2026-07-27', ?)`).run(sid, lopHv, NOW);
     conn.prepare(`INSERT INTO learning_cycles (student_id, seq, route, started_at, status, created_at) VALUES (?, 1, 'LT1', '2026-07-27', 'active', ?)`).run(sid, NOW);
-    const c = cases.reportIssue(P.lrTeacher, { studentId: sid, topic: 'listening', title: `Nghe chi tiết còn yếu (lô ${i})`, summary: 'HV bỏ sót số và tên riêng ở Section 2.',
-      primaryCode: d.issuesForTopic('listening')[0].code, idempotencyKey: `gn-lo-${i}` }) as any;
+    const c = cases.reportIssue(P.lrTeacher, { studentId: sid, topic, title: `Kỹ năng còn yếu (lô ${i})`, summary: 'HV bỏ sót số và tên riêng ở Section 2.',
+      primaryCode: d.issuesForTopic(topic)[0].code, idempotencyKey: `gn-lo-${i}` }) as any;
     const r = cases.recordIntervention(P.lrTeacher, c.id, { kind: 'self_study', description: `Tự học Listening — nghe chép (lô ${i})`, performerSelf: true, status: 'started', startedDate: TODAY }) as any;
     const id = r.interventions.find((x: any) => x.kind === 'self_study').id as number;
     conn.prepare('UPDATE case_interventions SET action_due = ? WHERE id = ?').run(TODAY, id);
@@ -93,6 +93,44 @@ export async function runPrGhiNhanhTests(t: YThucTestKit) {
       assert(kqCua(ids[0]).at(-1)?.outcome === 'improved' && kqCua(ids[0]).at(-1)?.note === 'Em này đã nghe đủ số và tên riêng', `sửa riêng chưa đổi: ${JSON.stringify(kqCua(ids[0]))}`);
       assert(kqCua(ids[1])[0]?.note === o.note && kqCua(ids[2])[0]?.note === o.note && kqCua(ids[2])[0]?.outcome === 'partial', 'sửa riêng đổi cả PA khác');
     } finally { conn.exec('ROLLBACK'); }
+  });
+
+  check('GN-5 · N259 (hàm thuần): ô tick theo TỪNG PA, chỉ gộp cùng lớp + cùng kỹ năng; PA khác nhóm có lý do', () => {
+    const L = (key: string, sv: number, kn = 'L', lp = 1) => ({ key, paId: sv * 10 + kn.length, ghiNhanh: true, studentId: sv, classId: lp, kyNang: [kn] });
+    const lo = [L('a', 1), L('aR', 1, 'R'), L('b', 2), L('cR', 3, 'R', 2)];
+    const tk = (k: string) => d.oTickGhiNhanh(lo.find((x) => x.key === k), lo, new Set());
+    assert(tk('a') && tk('b'), 'L cùng lớp 2 HV phải tick được');
+    assert(!tk('aR') && !tk('cR'), 'R chỉ một HV mỗi lớp mà tick được');
+    assert(d.coOTickGhiNhanh(lo, new Set()) && !d.coOTickGhiNhanh(lo, new Set(['b'])), 'cột ô tick theo nhóm sai');
+    assert(!d.coOTickGhiNhanh([L('a', 1), L('b', 2, 'L', 2)], new Set()), 'hai HV khác lớp mà có ô tick');
+    assert(d.lechNhomGhiNhanh(L('x', 9, 'L', 2), L('a', 1)) === 'khác lớp' && d.lechNhomGhiNhanh(L('x', 9, 'R'), L('a', 1)) === 'khác kỹ năng'
+      && d.lechNhomGhiNhanh(L('x', 9), L('a', 1)) === null && d.lechNhomGhiNhanh(L('x', 9), null) === null, 'lý do khác nhóm sai');
+  });
+
+  await checkAsync('GN-6 · N259 chạy thật: máy chủ từ chối lô khác kỹ năng / khác lớp (không ghi PA nào); cùng nhóm vẫn ghi', async () => {
+    conn.exec('BEGIN IMMEDIATE');
+    try {
+      const lop2 = (conn.prepare(`SELECT id FROM classes WHERE branch_id = ? AND id <> ? ORDER BY id LIMIT 1`).get(mb, lop) as any).id as number;
+      const [l1, l2, r1, k1] = [taoPa(61), taoPa(62), taoPa(63, 'reading'), taoPa(64, 'listening', lop2)];
+      const pas = lkq.luoiKetQua(P.lrTeacher, [l1, l2, r1, k1]).ds;
+      const o = { outcome: 'partial', note: 'Cả nhóm nghe số tốt hơn', homNay: TODAY };
+      const gui = (ids: number[]) => lkq.ghiKetQuaLo(P.lrTeacher, { ds: ids.map((paId) => ({ paId, than: d.thanGhiNhanh(pas.find((x: any) => x.id === paId), o) })) });
+      for (const [ids, ten] of [[[l1, r1], 'khác kỹ năng'], [[l1, k1], 'khác lớp']] as const) {
+        let loi = '';
+        try { await gui([...ids]); } catch (e: any) { loi = e.message; }
+        assert(/cùng lớp và cùng kỹ năng/.test(loi), `${ten}: máy chủ không chặn (${loi})`);
+        assert(ids.every((id) => !kqCua(id).length), `${ten}: bị chặn mà vẫn ghi`);
+      }
+      const kq = await gui([l1, l2]);
+      assert(kqCua(l1).length === 1 && kqCua(l2).length === 1, `cùng lớp + kỹ năng mà không ghi: ${JSON.stringify(kq)}`);
+    } finally { conn.exec('ROLLBACK'); }
+  });
+
+  check('GN-7 · N259 ② web: PA đã ghi kỳ này mở theo việc Kết quả PA → khối gọn ✓ (không form rỗng); khung lô báo PA vừa ghi', () => {
+    const cp = readFileSync(join(process.cwd(), 'web/src/modules/cases/CasePanel.tsx'), 'utf8');
+    const lo = readFileSync(join(process.cwd(), 'web/src/modules/congViec/CaseLo.tsx'), 'utf8');
+    assert(/if \(!dichMo \|\| !vw\.canEdit \|\| dichGhiXong\) return null;/.test(cp) && /data-pa-da-ghi/.test(cp), 'CasePanel chưa gập PA đã ghi');
+    assert(/xong\.has\(em\.key\) && viecCua\(em\.group\) === 'ghi-ket-qua' \? 'da-ghi-ket-qua'/.test(lo), 'CaseLo chưa báo PA vừa ghi');
   });
 
   check('GN-4 · web còn nối đúng: CaseLo dùng tickGhiNhanhDuoc + coOTickGhiNhanh + luuGhiNhanh (không tự viết lại vòng lưu)', () => {

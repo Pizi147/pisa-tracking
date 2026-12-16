@@ -2630,6 +2630,17 @@ api.post('/ban-giao-gv/:id/xac-nhan', requireAuth, wrap((req) => {
   banGiaoGvSvc.xacNhanBanGiaoGv(principalOf(req), pInt(req, 'id'));
   return { ok: true };
 }));
+/* PR-38c (N251 mục 7): Mở lại bàn giao đã xác nhận · Hoàn tác Mở lại (người vừa mở, trong thời gian hoàn tác). */
+api.post('/ban-giao-gv/:id/mo-lai', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  banGiaoGvSvc.moLaiBanGiaoGv(principalOf(req), pInt(req, 'id'));
+  return { ok: true };
+}));
+api.post('/ban-giao-gv/:id/mo-lai/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  banGiaoGvSvc.hoanTacMoLaiBanGiaoGv(principalOf(req), pInt(req, 'id'));
+  return { ok: true };
+}));
 
 /**
  * Đổi tuần bắt đầu và mốc kiểm tra của lớp. Quyền: Admin CN và Quản lý CN (mục 7.6).
@@ -3039,6 +3050,11 @@ api.post('/binh-luan/:id/bo-nhac', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return binhLuanSvc.boNhac(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
 }));
+/* Khôi phục = Hoàn tác xoá. PHẢI khớp TRƯỚC `/binh-luan/:loai/:id` (không thì `123/khoi-phuc` rơi vào viết bình luận → Hoàn tác hỏng, mất bình luận). */
+api.post('/binh-luan/:id/khoi-phuc', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return binhLuanSvc.xoaBinhLuan(principalOf(req), pInt(req, 'id'), false);
+}));
 /* { noiDung, traLoiId?, nhac? } → dòng vừa lưu + `daThem` (N197). */
 api.post('/binh-luan/:loai/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
@@ -3053,10 +3069,6 @@ api.patch('/binh-luan/:id', requireAuth, wrap((req) => {
 api.delete('/binh-luan/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return binhLuanSvc.xoaBinhLuan(principalOf(req), pInt(req, 'id'), true);
-}));
-api.post('/binh-luan/:id/khoi-phuc', requireAuth, wrap((req) => {
-  maybeSimulateSaveFailure();
-  return binhLuanSvc.xoaBinhLuan(principalOf(req), pInt(req, 'id'), false);
 }));
 /* LPB-1 (N73 ⑤): Bàn giao môn (lớp × môn) — id khung (tạo dòng lần đầu) { lopId, mon } → { id }. */
 api.post('/giao-viec/ban_giao_mon/mo', requireAuth, wrap((req) => {

@@ -178,17 +178,19 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
       const d = await api.patch<Dong & { daThem?: Nguoi[] }>(`/binh-luan/${blId}`, { noiDung: chu, ...(nhac.length && { nhac }) });
       thay(d);
       if (d.daThem?.length) setDaThem({ o: 'moi', blId, ds: d.daThem });
-      toast.hoanTac(t('Đã lưu sửa bình luận'), async () => { thay(await api.patch<Dong>(`/binh-luan/${blId}`, { noiDung: goc })); }, { key: `bl-sua-${blId}` });
+      toast.hoanTac(t('Đã lưu sửa bình luận'), () => hoanTacBao(async () => thay(await api.patch<Dong>(`/binh-luan/${blId}`, { noiDung: goc }))), { key: `bl-sua-${blId}` });
     } catch (e) {
       setSua({ id: blId, chu, goc });   // lỗi: mở lại ô với chữ đang gõ
       toast.push('error', (e as Error).message || t('Không lưu được — chữ còn nguyên.'));
     }
   };
 
+  /* K5: Hoàn tác hỏng (mạng, quyền…) phải báo, không im lặng như đã xong. */
+  const hoanTacBao = (lam: () => Promise<void>) => { lam().catch((e) => toast.push('error', (e as Error).message || t('Chưa hoàn tác được.'))); };
   const xoa = async (d: Dong) => {
     try {
       thay(await api.del<Dong>(`/binh-luan/${d.id}`));
-      toast.hoanTac(t('Đã xoá bình luận'), async () => { thay(await api.post<Dong>(`/binh-luan/${d.id}/khoi-phuc`)); }, { key: `bl-xoa-${d.id}` });
+      toast.hoanTac(t('Đã xoá bình luận'), () => hoanTacBao(async () => thay(await api.post<Dong>(`/binh-luan/${d.id}/khoi-phuc`))), { key: `bl-xoa-${d.id}` });
     } catch (e) { toast.push('error', (e as Error).message || t('Chưa xoá được.')); }
   };
 

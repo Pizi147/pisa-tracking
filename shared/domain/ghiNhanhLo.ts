@@ -21,9 +21,20 @@ export type ChungGhiNhanh = { outcome: string; note: string; homNay?: string | n
 
 export const tickGhiNhanhDuoc = (x: ViecGhiNhanh, daLuu: ReadonlySet<string>): boolean => !!x.ghiNhanh && !!x.paId && !daLuu.has(x.key);
 
-/** N236 (chủ SP 16/12): ô tick chỉ khi gộp còn làm được — ≥ 2 HV còn ghi nhanh được (chưa lưu); dưới 2 thì cả cột ô tick ẩn. */
-export const coOTickGhiNhanh = (ds: readonly (ViecGhiNhanh & { studentId?: number | null })[], daLuu: ReadonlySet<string>): boolean =>
-  new Set(ds.filter((x) => tickGhiNhanhDuoc(x, daLuu)).map((x) => x.studentId ?? -1)).size >= 2;
+/** N259 (chủ SP 16/12): Ghi nhanh chỉ gộp PA cùng lớp + cùng kỹ năng — khoá nhóm của một việc Kết quả PA (máy chủ `ghiKetQuaLo` kiểm lại). */
+export type ViecNhomGhiNhanh = ViecGhiNhanh & { studentId?: number | null; classId?: number | null; kyNang?: readonly string[] | null };
+export const nhomGhiNhanh = (x: { classId?: number | null; kyNang?: readonly string[] | null }): string => `${x.classId ?? ''}|${(x.kyNang ?? []).join(' ')}`;
+/** Việc `x` tick được: ghi nhanh được + nhóm của nó còn ≥ 2 HV ghi nhanh được (gộp mới có nghĩa). */
+export const oTickGhiNhanh = (x: ViecNhomGhiNhanh, ds: readonly ViecNhomGhiNhanh[], daLuu: ReadonlySet<string>): boolean =>
+  tickGhiNhanhDuoc(x, daLuu) && new Set(ds.filter((y) => tickGhiNhanhDuoc(y, daLuu) && nhomGhiNhanh(y) === nhomGhiNhanh(x)).map((y) => y.studentId ?? -1)).size >= 2;
+/** N236 + N259: cột ô tick chỉ khi gộp còn làm được — có nhóm (lớp + kỹ năng) ≥ 2 HV còn ghi nhanh được (chưa lưu); không thì cả cột ẩn. */
+export const coOTickGhiNhanh = (ds: readonly ViecNhomGhiNhanh[], daLuu: ReadonlySet<string>): boolean => ds.some((x) => oTickGhiNhanh(x, ds, daLuu));
+/** N259: PA đã tick đầu tiên quyết nhóm; PA khác nhóm → lý do cạnh ô | null. */
+export function lechNhomGhiNhanh(x: { classId?: number | null; kyNang?: readonly string[] | null }, mau: { classId?: number | null; kyNang?: readonly string[] | null } | null | undefined): string | null {
+  if (!mau) return null;
+  if ((x.classId ?? null) !== (mau.classId ?? null)) return t('khác lớp');
+  return nhomGhiNhanh(x) !== nhomGhiNhanh(mau) ? t('khác kỹ năng') : null;
+}
 
 /** Góp ý GV 03/12 B: PA Tutor ghi theo lô được — không phải kết quả cuối, nháp (nếu có) gọn một dòng Tutor như lưới (`nhapGonLuoi`). */
 export const loTutorDuoc = (pa: { kind: string; lanCuoi?: boolean }, nhapBuoi: readonly BuoiTutor[] | null | undefined): boolean =>

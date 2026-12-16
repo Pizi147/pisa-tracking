@@ -814,6 +814,17 @@ export function baoSuaXong(v: Viec, p: Principal, muc: string): Set<number> {
   return baoTheoDoiLo(v.loai, [{ id: v.id, suKien: 'sua', nhan: `${dau}${ds.join(', ')}`, tieuDe: v.tieuDe, khoa,
     studentId: v.studentId, them: [...v.phuTrach, ...themMacDinh(v)], phuTrach: v.phuTrach }], p.userId).get(v.id) ?? new Set();
 }
+/** Agent PR-38c · Cần thiết 5 (PTA 16/12): Hoàn tác thao tác vừa báo bằng {@link baoSuaXong} → thu hồi `muc` khỏi chuông gộp của người đó (còn mục khác thì
+ *  chỉ bỏ mục này, hết mục thì xoá chuông). Khoá theo chỉ mục `dedup_key` (GLOB tiền tố). */
+export function thuSuaXong(v: Viec, p: Principal, muc: string): void {
+  const dau = `${p.fullName ?? 'Ai đó'} đã `, duoi = ` · ${v.tieuDe}`;
+  for (const r of db().prepare(`SELECT id, title FROM notifications WHERE dedup_key GLOB ?`).all(`gv:${v.loai}:${v.id}:sua:${p.userId}:*`) as { id: number; title: string }[]) {
+    if (!r.title.startsWith(dau) || !r.title.endsWith(duoi)) continue;
+    const ds = r.title.slice(dau.length, -duoi.length).split(', ').filter((x) => x !== muc);
+    if (ds.length) db().prepare('UPDATE notifications SET title = ? WHERE id = ?').run(`${dau}${ds.join(', ')}${duoi}`, r.id);
+    else db().prepare('DELETE FROM notifications WHERE id = ?').run(r.id);
+  }
+}
 /** Việc đã xong (khung: dòng đã đóng; việc có nút Hoàn thành: đã bấm). */
 export const daXong = (v: Viec): boolean => !v.mo || laXong(v);
 /** Chủ SP 09/12 chiều: việc đang làm hoặc ĐÃ XONG (không phải đã bỏ) — Phụ trách · Hạn sửa như lúc đang làm ("bấm chỗ nào sửa chỗ đấy"). */

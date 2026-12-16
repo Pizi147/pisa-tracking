@@ -960,15 +960,21 @@ export function dungTuyenLo(p: Principal, keys: readonly KhoaTuyen[]): Tuyen[] {
  * (không đoán được em có đang bị xử lý vi phạm / có lượt SOS hay không).
  */
 /** N194: cổng ĐỌC của `dungTuyen` (cùng 404), không dựng phần xuất — bình luận việc chính SOS (panel mở qua tuyến). */
-export function kiemXemTuyen(p: Principal, k: KhoaTuyen): void {
+/** Dựng tuyến + cổng xem. Không có / ngoài quyền cùng 404 (không lộ có hay không); PR-38c (agent PR-40): lời "Bạn không xem được việc này." thay
+ *  "Không tìm thấy tuyến việc." — người mở link chuông ngoài quyền đọc được lý do. */
+function tuyenXem(p: Principal, k: KhoaTuyen) {
   const t = dungLo([k])[0];
-  if (!t || !xemKhung(p, t)) throw notFound('Không tìm thấy tuyến việc.');
+  if (!t || !xemKhung(p, t)) throw notFound('Bạn không xem được việc này.');
+  return t;
+}
+
+/** Trả HV của tuyến (đầu panel việc chính mở bằng link, N251 ①). */
+export function kiemXemTuyen(p: Principal, k: KhoaTuyen): Tuyen['em'] {
+  return tuyenXem(p, k).em;
 }
 
 export function dungTuyen(p: Principal, k: KhoaTuyen): Tuyen {
-  const t = dungLo([k])[0];
-  if (!t || !xemKhung(p, t)) throw notFound('Không tìm thấy tuyến việc.');
-  return kemCha(p, xuat(p, t));
+  return kemCha(p, xuat(p, tuyenXem(p, k)));
 }
 
 /**
@@ -976,8 +982,7 @@ export function dungTuyen(p: Principal, k: KhoaTuyen): Tuyen {
  * (rà bảo mật N152) — khối chỉ đọc và bình luận qua tuyến (N218) cùng một luật.
  */
 export function kiemViecQuaTuyen(p: Principal, k: KhoaTuyen, loai: unknown, id: number) {
-  const t = dungLo([k])[0];
-  if (!t || !xemKhung(p, t)) throw notFound('Không tìm thấy tuyến việc.');
+  const t = tuyenXem(p, k);
   const b = t.buoc.find((x) => x.viec?.loai === loai && x.viec?.id === id);
   if (!b) throw notFound('Việc này không thuộc tuyến.');
   const docNd = (t.em ? xemYThucHv(p, t.em.id) : false) || (conVaiO(p, t.cn) && (b.docRieng ? b.docRieng(p) : b.ids.includes(p.userId)));

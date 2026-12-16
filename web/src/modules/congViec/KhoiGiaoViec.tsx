@@ -129,7 +129,8 @@ export const BaoDaGiao = createContext<(() => void) | null>(null);
  * KC-1 (N126 ⑨): đổi THUỘC TÍNH việc (Khẩn · hạn · theo dõi · mô tả · kết quả) KHÔNG phải "đã làm xong" — danh sách Công việc (panel đang mở, chưa tải lại — T8)
  * áp ngay Khẩn / hạn vào dòng đang hiện (nhãn "Khẩn", lên đầu mục), không giấu dòng. `moLai` = vừa bấm lại Hoàn thành → dòng hiện lại.
  */
-export type DoiViec = { loai: string; id: number; khan: boolean; han: string | null; moLai?: boolean };
+/** `khan` bỏ trống = không đổi cờ Khẩn của dòng (nơi báo không biết cờ, vd Bàn giao Mở lại). */
+export type DoiViec = { loai: string; id: number; khan?: boolean; han: string | null; moLai?: boolean };
 export const BaoDoiViec = createContext<((v: DoiViec) => void) | null>(null);
 
 /** Đọc khối + bản máy chủ vừa trả sau thao tác (`dat`) — không GET lại. */
@@ -196,7 +197,10 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   useBaoXongViec(gon ? null : !g.mo);   // PR-20b B5-02: việc đã xong → đầu panel thôi tô hạn (khối gọn = phần người khác: không báo)
   const [hop, setHop] = useState(false);
   const nutDoi = useRef<HTMLButtonElement>(null);
-  const [vuaGiao, setVuaGiao] = useState<{ chu: string; het: number } | null>(null);
+  /* Agent PR-38c · Cần thiết 3: đổi Phụ trách làm panel vẽ lại (người xem từ "theo dõi" thành người giữ việc) → dải "✓ Đã giao · Hoàn tác" giữ theo việc ở cấp module. */
+  const khoaVua = `${gGoc.loai}:${gGoc.id}`;
+  const [vuaGiao, datVua] = useState(() => { const v = VUA_GIAO.get(khoaVua); return v && v.het > Date.now() ? v : null; });
+  const setVuaGiao = (v: { chu: string; het: number } | null) => { if (v) VUA_GIAO.set(khoaVua, v); else VUA_GIAO.delete(khoaVua); datVua(v); };
   const [loi, setLoi] = useState<Loi | null>(null);
   const baoDoi = useContext(BaoDoiViec);
   /* KC-1: `onDaDoi` (nơi gọi = "đã làm", panel tải lại phần của nó) CHỈ khi đổi TRẠNG THÁI (Hoàn thành / mở lại); đổi thuộc tính chỉ báo danh sách áp vào dòng.
@@ -562,6 +566,8 @@ export function OChu({ nhan, anNhan, chu, macDinh, suaDuoc, tran, placeholder, l
   );
 }
 
+/** Dải vừa giao còn hạn, theo `{loai}:{id}` — sống qua lần panel vẽ lại. ponytail: Map module không dọn mục hết hạn chưa ai mở lại (vài byte / lần giao). */
+const VUA_GIAO = new Map<string, { chu: string; het: number }>();
 /** Dải "✓ Đã giao cho … · Hoàn tác · n giây" (mockup G3b) — 10 giây, đếm lùi trên nút. */
 function DaiVuaGiao({ chu, het, onHet, onHoanTac }: { chu: string; het: number; onHet: () => void; onHoanTac: () => void }) {
   const [con, setCon] = useState(Math.ceil((het - Date.now()) / 1000));
@@ -962,9 +968,10 @@ export function DaiChiXem({ g, onBo }: { g: KhoiGv; onBo: () => void }) {
   return (
     <div className="flex min-h-[40px] items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm text-dim" style={{ background: 'var(--surface-2)' }}>
       <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 shrink-0 fill-none stroke-current" strokeWidth={1.5}><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" /><circle cx="8" cy="8" r="2" /></svg>
-      {/* N63 ⑨ (B1-06): TVV của em vẫn ghi Trao đổi với PH sau khi việc giao người khác (quyền vai) — không nói "chỉ xem". */}
+      {/* N63 ⑨ (B1-06): TVV của em vẫn ghi Trao đổi với PH sau khi việc giao người khác (quyền vai) — không nói "chỉ xem".
+          Agent PR-38c · Cần thiết 3 (PTA 16/12): người đổi được Phụ trách (quyền như luật hiện có) → không nói "chỉ xem". */}
       <span className="min-w-0 flex-1">{g.loai === 'bao_ph' && g.theoDoi.some((x) => x.id === session?.user?.id && x.vai === 'tvv')
-        ? t('Bạn đang theo dõi · vẫn ghi Trao đổi với PH được') : t('Bạn đang theo dõi · chỉ xem')}</span>
+        ? t('Bạn đang theo dõi · vẫn ghi Trao đổi với PH được') : g.coTheDoiNguoi ? t('Bạn đang theo dõi') : t('Bạn đang theo dõi · chỉ xem')}</span>
       {g.toiTheoDoi && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" disabled={dang} onClick={() => void bo()}>{t('Bỏ theo dõi')}</button>}
     </div>
   );

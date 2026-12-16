@@ -6,6 +6,8 @@ import { KhoiGiaoViec, dongLichSuGiao, useGiaoViec, useHn, type KhoiGv, type Loa
 import { MucViecCon } from './MucViecCon.tsx';
 import { lucVn } from './gioVn.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
+import { KhoiPtHan } from '../../ui/KhoiPtHan.tsx';
+import type { DeadlineKind } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 import { BinhLuanViec } from './BinhLuanViec.tsx';
@@ -25,14 +27,21 @@ export function CuoiThan({ children }: { children: ReactNode }) {
 }
 
 export type KhungCuaViec = { loai: LoaiKhung; id: number | null; lopId?: number | null; mon?: string | null };
+/** PR-38c (N251, chủ SP 16/12 chỉ xem): việc chưa có bản ghi giao việc — Phụ trách · Hạn (· Theo dõi) chỉ xem từ dòng Công việc, + Bình luận / Nhật ký khi có. */
+export type ChiXem = { pt: ReactNode; han: string | null; loaiHan: DeadlineKind; bl?: { loai: string; id: number } | null; theoDoi?: ReactNode; nhatKy?: ReactNode };
 
 /** N153 ③: `onXoa` — việc vừa xoá: đóng panel (danh sách Công việc tải lại khi đóng, T8). */
 /** `dau`: hàng đầu thân panel, trên khối Phụ trách (XM-2: hàng Hoàn thành của việc đã xong) — có cả khi việc không có khung chung. */
-export function BocThan({ k, onXoa, dau = null, children }: { k: KhungCuaViec | null; onXoa?: () => void; dau?: ReactNode; children: ReactNode }) {
+/** `xem`: việc không có khung giao (`k` null) — khung chỉ xem cùng bố cục (`KhungChiXem`). */
+export function BocThan({ k, xem = null, onXoa, dau = null, children }: { k: KhungCuaViec | null; xem?: ChiXem | null; onXoa?: () => void; dau?: ReactNode; children: ReactNode }) {
   const boc = useMemo(() => (k ? (than: ReactNode) => <>{dau}<KhungViecChung k={k} onXoa={onXoa}>{than}</KhungViecChung></>
-    : dau ? (than: ReactNode) => <>{dau}{than}</> : null), [k, onXoa, dau]);
-  return <CoHangXong.Provider value={!!dau}><BocThanPanel.Provider value={boc}>{children}</BocThanPanel.Provider></CoHangXong.Provider>;
+    : xem ? (than: ReactNode) => <>{dau}<KhungChiXem x={xem}>{than}</KhungChiXem></>
+    : dau ? (than: ReactNode) => <>{dau}{than}</> : null), [k, xem, onXoa, dau]);
+  return <CoKhoiHan.Provider value={!!(k || xem)}><CoHangXong.Provider value={!!dau}><BocThanPanel.Provider value={boc}>{children}</BocThanPanel.Provider></CoHangXong.Provider></CoKhoiHan.Provider>;
 }
+/** PR-38c: panel được bọc khung có khối Phụ trách · Hạn → không lặp chip hạn ở dòng phụ tiêu đề. */
+const CoKhoiHan = createContext(false);
+export const useTrongKhung = () => useContext(CoKhoiHan);
 /** N251 (một dòng trạng thái): khung đã vẽ hàng "Hoàn thành" (việc mở từ Đã hoàn thành) — panel bỏ dòng ngày · người của riêng nó. */
 export const CoHangXong = createContext(false);
 
@@ -75,6 +84,24 @@ function KhungViecChung({ k, onXoa, children }: { k: KhungCuaViec; onXoa?: () =>
         <BlNhatKy g={g} />
         {cuoi}
       </div>
+    </>
+  );
+}
+
+/** PR-38c: cùng ba tầng của `KhungViecChung` — khối đầu chỉ xem · thân panel · Bình luận / Nhật ký / phần cuối riêng. */
+function KhungChiXem({ x, children }: { x: ChiXem; children: ReactNode }) {
+  const [cuoi, setCuoi] = useState<ReactNode>(null);
+  return (
+    <>
+      <div className="pt-4"><KhoiPtHan pt={x.pt} han={x.han} loaiHan={x.loaiHan} theoDoi={x.theoDoi} /></div>
+      <div className="than-rieng"><KheCuoi.Provider value={setCuoi}>{children}</KheCuoi.Provider></div>
+      {(x.bl || x.nhatKy || cuoi) && (
+        <div className="flex flex-col gap-4 pt-4">
+          {x.bl && <BinhLuanViec loai={x.bl.loai} id={x.bl.id} />}
+          {x.nhatKy}
+          {cuoi}
+        </div>
+      )}
     </>
   );
 }

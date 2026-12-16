@@ -260,6 +260,33 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
     assert(ph.trangThai === 'xong' && ph.em.length === 2 && !ph.nguoiXem.viet && ph.xacNhan, 'B đọc');
     assert(maLoi(() => bg.xacNhanBanGiaoGv(a, v.id))?.status === 409, 'xác nhận lần hai 409');
   }));
+  check('B2 · PR-38c (N251 mục 7): Mở lại bàn giao đã xác nhận (người viết / Head; GV mới 403) → về Công việc, góp ý giữ; Hoàn tác chỉ người vừa mở, trả đúng bản đã xác nhận; xác nhận lại → hết Hoàn tác', () => thu(() => {
+    luu(X, { listening: gB });
+    const v = viecCua(X)[0];
+    const a = loadPrincipal(gA);
+    const dong = () => one(`SELECT trang_thai, tu_dien, xong_luc, xong_boi, xong_thay, han, han_chon FROM ban_giao_gv WHERE id = ?`, v.id);
+    for (const e of bg.phieuBanGiaoGv(a, v.id).em) bg.ghiGopYGv(a, v.id, { studentId: e.studentId, mon: 'listening', noiDung: 'ok' });
+    assert(maLoi(() => bg.moLaiBanGiaoGv(a, v.id))?.status === 409, 'chưa xác nhận → 409');
+    bg.xacNhanBanGiaoGv(a, v.id);
+    conn.prepare(`UPDATE ban_giao_gv SET han_chon = '2000-01-03' WHERE id = ?`).run(v.id);   // hạn người giao chọn đã qua
+    const truoc = dong();
+    assert(bg.phieuBanGiaoGv(a, v.id).nguoiXem.moLai === true, 'người viết thấy Mở lại');
+    const b = loadPrincipal(gB);
+    assert(!bg.phieuBanGiaoGv(b, v.id).nguoiXem.moLai && maLoi(() => bg.moLaiBanGiaoGv(b, v.id))?.status === 403, 'GV mới không mở lại');
+    bg.moLaiBanGiaoGv(a, v.id);
+    let sau = dong();
+    assert(sau.trang_thai === 'mo' && !sau.tu_dien && !sau.xong_luc && sau.han >= TODAY && sau.han_chon === null && bg.phieuBanGiaoGv(a, v.id).han === sau.han, `mở lại (hạn hiệu lực đã qua → hôm nay + 3, bỏ hạn chọn): ${JSON.stringify(sau)}`);
+    assert(bg.viecBanGiaoGv(null).some((x: any) => x.id === v.id), 'về Công việc');
+    assert(bg.phieuBanGiaoGv(a, v.id).em.every((e: any) => e.gopY.listening?.noiDung === 'ok'), 'góp ý giữ');
+    assert(maLoi(() => bg.hoanTacMoLaiBanGiaoGv(P.admin, v.id))?.status === 403, 'người khác không hoàn tác');
+    bg.hoanTacMoLaiBanGiaoGv(a, v.id);
+    sau = dong();
+    assert(JSON.stringify(sau) === JSON.stringify(truoc), `Hoàn tác trả đúng bản đã xác nhận: ${JSON.stringify(sau)} / ${JSON.stringify(truoc)}`);
+    assert(maLoi(() => bg.hoanTacMoLaiBanGiaoGv(a, v.id))?.status === 409, 'hoàn tác lần hai 409');
+    bg.moLaiBanGiaoGv(a, v.id);
+    bg.xacNhanBanGiaoGv(a, v.id);
+    assert(maLoi(() => bg.hoanTacMoLaiBanGiaoGv(a, v.id))?.status === 409, 'đã xác nhận lại → 409');
+  }));
   check('B2 · VH3 #11: HV vào lớp SAU ngày hiệu lực đổi GV → GV cũ không phải góp ý (panel · xác nhận · Công việc cùng tập); HV vào trước vẫn đòi', () => thu(() => {
     luu(X, { listening: gB });
     const v = viecCua(X)[0];

@@ -149,10 +149,10 @@ export function useEmBaoPh(viecId: number, studentId: number | null | undefined,
 }
 export type EmBaoPh = ReturnType<typeof useEmBaoPh>;
 
-/** r1: chân panel chỉ xem — gọi đúng tên người phụ trách (mockup "Chỉ xem · Phan Mai hoặc Head làm"). */
+/** PR-38c (agent PR-40): + GĐCN, QT (QL / Quản trị ghi được, `coTheGhi`). r1: chân panel chỉ xem — gọi đúng tên người phụ trách (mockup "Chỉ xem · Phan Mai hoặc Head làm"). */
 export const chiXemAi = (g: { phuTrach: { ten: string | null }[] } | null | undefined) => {
   const ai = g?.phuTrach.map((x) => x.ten).filter(Boolean).join(', ');
-  return ai ? t('Chỉ xem · {ten} hoặc Head làm', { ten: ai }) : t('Chỉ xem · người phụ trách hoặc Head làm');
+  return ai ? t('Chỉ xem · {ten}, Head, GĐCN hoặc QT làm', { ten: ai }) : t('Chỉ xem · người phụ trách, Head, GĐCN hoặc QT làm');
 };
 export const DauXong = () => <svg aria-hidden viewBox="0 0 16 16" className="lo-xong"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>;
 
