@@ -173,10 +173,16 @@ function manhThoiGian(f: BoLocXuatMt): { sql: string; params: (string | number)[
  * Tuần của lượt = tuần SỚM NHẤT trong các kỹ năng phải thi (K4-35(b)) — KHÔNG dùng `a.planned_period_id` (tuần hoàn tất = muộn nhất,
  * `skillSchedule.ts:386-405`); lượt cũ không có dòng kỹ năng thì lấy tuần của đợt. Lượt chưa xếp tuần không vào tệp (Q6).
  */
-export function duLieuXuatMt(p: Principal, f: BoLocXuatMt, toiDa = XUAT_TOI_DA_LUOT, luc = nowIso()): DuLieuXuat {
-  const homNay = demoToday();   // một lần — `demoToday()` là một câu SQL, không gọi theo từng dòng
+/** Không có phạm vi xuất nào → 403. */
+export function chanKhongPhamVi(p: Principal, homNay = demoToday()) {
   const v = phamViXuatMt(p, homNay);
   if (!coPhamViXuat(v)) throw forbidden('Bạn chưa có phạm vi xuất kết quả Test — chỉ Head, Quản trị và GVCN (lớp mình).');
+  return v;
+}
+
+export function duLieuXuatMt(p: Principal, f: BoLocXuatMt, toiDa = XUAT_TOI_DA_LUOT, luc = nowIso()): DuLieuXuat {
+  const homNay = demoToday();   // một lần — `demoToday()` là một câu SQL, không gọi theo từng dòng
+  const v = chanKhongPhamVi(p, homNay);
   const phamVi = danhSachPhamVi(v);
   if (f.chiNhanh.some((id) => !phamVi.chiNhanh.some((c) => c.id === id))) throw forbidden('Chi nhánh này nằm ngoài phạm vi bạn được xuất.');
   const lopChon = f.lop.map((id) => phamVi.lop.find((l) => l.id === id));

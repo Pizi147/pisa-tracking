@@ -83,9 +83,6 @@ export async function runPrTubTests(t: any) {
     const e = themTutor('Thử Chú Ý E', 'HD');
     themBuoi(e, { fb: 0, lop: lopCua('HD') });
     assert(!tr.canChuY(conn, [cn('MB')]).has(e) && tr.canChuY(conn, [cn('HD')]).has(e), 'QL MB không tính buổi lớp HD');
-    const n = tr.canChuY(conn, null).size;
-    assert(tr.demChuY(HT).n === n && tr.demChuY(P.admin).n === n, 'số menu Head tutor / Quản trị = số Cần chú ý');
-    assertThrows(() => tr.demChuY(QL), /quyền/, 'Head không có số menu');
     assert(navOf(HT).tutorSua && navOf(P.admin).tutorSua && !navOf(QL).tutorSua && navOf(QL).tutor, 'cờ nav tutorSua');
   }));
 

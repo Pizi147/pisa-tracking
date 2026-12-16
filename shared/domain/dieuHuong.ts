@@ -42,7 +42,7 @@ export type NavQuyen = {
   xuatMt: boolean;
   /** TU-a · TU12: trang Tutor (`tutor.view`) — Head tutor, Quản trị, Head, CX. */
   tutor: boolean;
-  /** TU-b: sửa danh sách tutor, gộp, nhận xét (`tutor.manage`) — Head tutor, Quản trị; số "Tutor n" trên menu. */
+  /** TU-b: sửa danh sách tutor, gộp, nhận xét (`tutor.manage`) — Head tutor, Quản trị. */
   tutorSua: boolean;
   /** BAND-QUY-DOI: xem Quản trị › Bảng quy đổi (chỉ đọc) — Quản lý không có `admin` vẫn vào được trang Quản trị, chỉ tab này. */
   bangQuyDoi: boolean;

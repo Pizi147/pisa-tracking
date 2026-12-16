@@ -608,7 +608,6 @@ api.get('/tutors/chon', requireAuth, wrap((req) =>
  */
 const khoangTutor = (req: Request) => khoangOf(req) ?? (({ tu, den }) => ({ tu, den }))(khoangTuUrl({ get: () => null }, demoToday()));
 api.get('/tutors', requireAuth, wrap((req) => tutorSvc.bangTutor(principalOf(req), khoangTutor(req))));
-api.get('/tutors/dem', requireAuth, wrap((req) => tutorSvc.demChuY(principalOf(req))));
 api.get('/tutors/go-tay', requireAuth, wrap((req) => tutorSvc.tenGoTay(principalOf(req))));
 api.get('/tutors/xuat-buoi', requireAuth, wrap((req) => tutorSvc.xuatSoBuoi(principalOf(req), qStr(req, 'tu'), qStr(req, 'den'))));   // TU14: người dạy × tháng, quyền tutor.view
 api.post('/tutors/gop', requireAuth, wrap((req) => tutorSvc.gopTen(principalOf(req), req.body)));
@@ -1012,7 +1011,7 @@ api.get('/phan-tich/tong-hop/o', requireAuth, wrap((req) => {
 api.get('/xuat-mt/xem-truoc', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const f = docBoLocXuatMt(req.query as Record<string, unknown>);
-  if (typeof f === 'string') throw badRequest(f);
+  if (typeof f === 'string') { xuatMtSvc.chanKhongPhamVi(principalOf(req)); throw badRequest(f); }   // PR-24 (K11-03): 403 trước 400
   return xuatMtSvc.xemTruoc(principalOf(req), f);
 }));
 api.post('/xuat-mt', requireAuth, wrap((req) => {
@@ -3600,6 +3599,10 @@ api.post('/students/:id/transfer', requireAuth, wrap((req) => {
     toClassId, effectiveDate, reasonCode, reasonNote, handoverNote, noHandoverNote, receiverUserId,
     nguoiNhan, mucTieu, thangThi,
   } = req.body ?? {};
+  const sid = pInt(req, 'id');
+  const enr = luatLoTrinhSvc.lopHienTaiCua(sid);
+  /* PR-24 (K11-03): kiểm quyền TRƯỚC đầu vào (và trước khi đọc lớp đích, AU-2111 B1-08). */
+  if (enr && !duocChuyenLop(principalOf(req), enr.class_id)) throw lenhSvc.chanChuyenLop();   // N143: + Admin chi nhánh
   if (!toClassId) throw badRequest('Cần chọn lớp chuyển đến.');
   /* PR-CT: panel mới gửi thẳng `lyDo` (một ô chữ — N56 ② tuỳ chọn, để trống được); đường lý do chọn nhanh cũ giữ cho phép kiểm và client cũ. */
   const lyDoTuDo = typeof req.body?.lyDo === 'string' ? chuTuDo(req.body.lyDo, 'Lý do chuyển lớp', 2000) ?? '' : '';   // PR-Dọn (Q4, quét #24)
@@ -3615,11 +3618,8 @@ api.post('/students/:id/transfer', requireAuth, wrap((req) => {
    * PR-CL (B1): bối cảnh + hướng do máy chủ tính (`huongChuyenMotEm`) — lớp thường đã tới Cuối khoá đi luật Cuối khoá. Lệnh `cho` của em được
    * SỬA (upsert theo học viên) — panel gọi đường này cả khi sửa lệnh.
    */
-  const sid = pInt(req, 'id');
-  const enr = luatLoTrinhSvc.lopHienTaiCua(sid);
   if (enr) {
-    /* AU-2111 B1-08: kiểm quyền TRƯỚC khi đọc lớp đích (như `raLenh`); lớp đích không có → 404, không 500 ở `dich.id`. */
-    if (!duocChuyenLop(principalOf(req), enr.class_id)) throw forbidden(lenhSvc.CUNG_LOP_CHI_NHANH);   // N143: + Admin chi nhánh
+    /* Lớp đích không có → 404, không 500 ở `dich.id`. */
     const dich = luatLoTrinhSvc.lopDichHopLe(Number(toClassId), enr.class_id);
     if (!dich) {
       throw db().prepare('SELECT 1 FROM classes WHERE id = ?').get(Number(toClassId)) ? badRequest('Lớp chuyển đến không hợp lệ (đã kết thúc hoặc là lớp HV đang học) — chọn lớp khác đang hoạt động.') : notFound('Không tìm thấy lớp chuyển đến');
@@ -3872,8 +3872,9 @@ api.post('/notifications/bo-doc', requireAuth, wrap((req) => ({ boDoc: docNhieu(
 
 api.post('/notifications/:id/read', requireAuth, wrap((req) => {
   const p = principalOf(req);
-  db().prepare('UPDATE notifications SET read_at = ? WHERE id = ? AND user_id = ?')
+  const r = db().prepare('UPDATE notifications SET read_at = ? WHERE id = ? AND user_id = ?')
     .run(demoToday(), pInt(req, 'id'), p.userId);
+  if (!r.changes) throw notFound('Không tìm thấy thông báo.');   // PR-24 (K11-05)
   return { ok: true };
 }));
 

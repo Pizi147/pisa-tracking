@@ -7272,7 +7272,7 @@ check('SCH-01 · GVBM lớp Normal: quyền "-" tự dời ĐÚNG môn mình d�
     can(P.normalSubjectTeacher, PERMISSIONS.SCHEDULE_MOVE, { classId: classId('MB FOU 12'), skill: 'writing' }),
     'GVBM Writing phải dời được đúng môn Writing',
   );
-  assertThrows(() => skillSchedule.setSkillWeek(P.normalSubjectTeacher, attemptId, 'writing', otherPeriod, {}), /Chỉ Head dời lịch Test/,
+  assertThrows(() => skillSchedule.setSkillWeek(P.normalSubjectTeacher, attemptId, 'writing', otherPeriod, {}), /Chỉ Head, .*dời lịch Test/,
     'GVBM dời tay lịch Writing phải bị chặn (R14)');
 });
 
@@ -10429,6 +10429,9 @@ await runPrN262Tests({ check, assert, conn, P, TODAY, classId, addDays } as any)
 /* PR-38c (N251, chủ SP 16/12 chỉ xem): Bình luận cho việc chỉ xem — Xét kỳ vọng · Khai bậc · Nhập dự kiến thi. */
 const { runPrN251cTests } = bocTep('prN251c', await import('./prN251c.tests.ts'));
 await runPrN251cTests({ check, assert, conn, P, classId } as any);
+/* PR-24: câu chặn đúng vai · 403 trước 400 · hồ sơ cá nhân · chuông · N244 ④ Head xoá tutor thêm nhầm. */
+const { runPrChuTests } = bocTep('prChu', await import('./prChu.tests.ts'));
+await runPrChuTests({ check, checkAsync, assert, conn, P } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

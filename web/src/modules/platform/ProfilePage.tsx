@@ -3,12 +3,12 @@ import { useApi } from '../../lib/useApi.ts';
 import { api } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
-import { NutLuat } from '../../ui/NutLuat.tsx';
 import { Card, ChuDam, ErrorState, Field, Info, NutChon, SectionNote, Skeleton } from '../../ui/ui.tsx';
 import { skillLabel, skillShort } from '../../lib/format.ts';
-import { ENTRY_SKILLS, nhanPhamVi } from '@shared/domain/index.ts';
+import { ENTRY_SKILLS, chuanSdt, nhanPhamVi } from '@shared/domain/index.ts';
 import { LA_BAN_CHINH } from '../../lib/banChinh.ts';
 import { batDay, tatDay, useDayTin } from '../../lib/dayTin.ts';
+import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
 type Profile = {
@@ -53,6 +53,9 @@ export function ChonKyNang({ value, onToggle, disabled }: {
   );
 }
 
+/** Cùng trang (đổi tham số) thì ô đang gõ vẫn còn. */
+const conTrongHoSo = (tu: { pathname: string }, den: { pathname: string }) => tu.pathname === den.pathname;
+
 export default function ProfilePage() {
   const toast = useToast();
   const { session, reload: reloadSession } = useSession();
@@ -63,8 +66,12 @@ export default function ProfilePage() {
   }>(null);
   const [pw, setPw] = useState({ current: '', next: '', confirm: '' });
   const [busy, setBusy] = useState(false);
+  /* PR-24 (K1-12): ô khác bản đã lưu → rời trang thì hỏi. */
+  const doi = !!draft && !!data && (draft.fullName !== data.fullName || draft.phone !== (data.phone ?? '')
+    || draft.extraEmails !== data.extraEmails.join(', ') || [...draft.skills].sort().join() !== [...data.skills].sort().join());
+  useChanRoiNhap(doi, t('Thay đổi hồ sơ chưa lưu — rời đi sẽ mất.'), conTrongHoSo);
 
-  if (error) return <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
+  if (error) return <ErrorState trang message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
   if (loading || !data) return <Skeleton rows={6} />;
 
   const d = draft ?? {
@@ -74,6 +81,8 @@ export default function ProfilePage() {
     extraEmails: data.extraEmails.join(', '),
   };
   const set = (patch: Partial<typeof d>) => setDraft({ ...d, ...patch });
+  /* K1-22: chỉ bắt lỗi số VỪA SỬA — số cũ gõ kiểu khác không chặn lưu ô khác (máy chủ cùng luật). */
+  const sdtSai = d.phone !== (data.phone ?? '') && chuanSdt(d.phone) === false;
   const toggleSkill = (k: string) => {
     const next = new Set(d.skills);
     if (next.has(k)) next.delete(k); else next.add(k);
@@ -121,17 +130,13 @@ export default function ProfilePage() {
 
       {/* Chủ SP 25/11 (PTA): không để trống nửa phải — ≥ 1024 px: Thông tin liên hệ | (Vai trò · Đổi mật khẩu) cùng một hàng. */}
       <div className="grid items-start gap-4 lg:grid-cols-2">
-      <Card title={t('Thông tin liên hệ')}
-        action={<NutLuat label={t('Thông tin liên hệ')} phai>
-          <span className="block">{t('Email khác: cách nhau bằng dấu phẩy, chỉ để liên lạc, không đăng nhập được.')}</span>
-          {nguoiDay && <span className="block">{t('Kỹ năng: gợi ý khi phân công. Có S thì chấm S Mock lớp FT ở chi nhánh của bạn.')}</span>}
-        </NutLuat>}>
+      <Card title={t('Thông tin liên hệ')}>
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t('Họ và tên')} required>
               <input className="field w-full" value={d.fullName} onChange={(e) => set({ fullName: e.target.value })} />
             </Field>
-            <Field label={t('Số điện thoại')}>
+            <Field label={t('Số điện thoại')} loi={sdtSai ? t('SĐT cần 9–11 chữ số.') : null}>
               <input className="field w-full" value={d.phone} onChange={(e) => set({ phone: e.target.value })} />
             </Field>
           </div>
@@ -154,7 +159,7 @@ export default function ProfilePage() {
           )}
           {/* K1-54: Lưu ở CHÂN thẻ — sau khi đã đọc hết các ô, không lẫn với tiêu đề. */}
           <div className="flex justify-end border-t pt-3" style={{ borderColor: 'var(--line)' }}>
-            <button className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy || !draft} onClick={save}>{t('Lưu')}</button>
+            <button className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy || !draft || sdtSai} onClick={save}>{t('Lưu')}</button>
           </div>
         </div>
       </Card>

@@ -576,7 +576,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
         assert(r.status === 404 && r.json?.error === 'Không tìm thấy lớp chuyển đến', `${p.fullName}: ${r.status} ${r.json?.error}`);
       }
       const r = await goi(gvKhac, 'POST', `/students/${sid}/transfer`, than);
-      assert(r.status === 403 && r.json?.error === 'Chỉ Head hoặc CX của chi nhánh lớp này mới ra quyết định chuyển lớp.', `GV: ${r.status} ${r.json?.error}`);
+      assert(r.status === 403 && r.json?.error === 'Chỉ Head, GĐCN, Admin, Lead TVV, CX của chi nhánh lớp này mới ra quyết định chuyển lớp.', `GV: ${r.status} ${r.json?.error}`);
     }));
 
     check('AU-2111 B1-09 · câu chặn nhập điểm HV chi nhánh khác: Head / Admin / Quản trị nhận câu "Head chi nhánh của HV", GV nhận câu kỹ năng được phân công', () => {

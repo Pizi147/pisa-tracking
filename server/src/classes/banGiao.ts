@@ -5,7 +5,7 @@ import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import { baoSuaXong, docViec, thuSuaXong } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import {
-  NHAN_XET_TOI_THIEU, PERMISSIONS, dotBanGiao, ngayTheoGioVN, tuanDotBanGiao, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, CO_PHIEU_SQL, CO_PHIEU_GOC_SQL, LENH_BI_THAY_SQL, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
+  NHAN_XET_TOI_THIEU, PERMISSIONS, TRAN_CHU_DAI, dotBanGiao, ngayTheoGioVN, tuanDotBanGiao, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, CO_PHIEU_SQL, CO_PHIEU_GOC_SQL, LENH_BI_THAY_SQL, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { GV_CON_DAY_SQL, bangLop, boVaiBpxl, boVaiCx, can, phanCongDaNap, type Principal } from '../permissions.ts';
@@ -465,7 +465,7 @@ export function ghiMon(p: Principal, lenhId: number, mon: string, noiDung: strin
   if (!boMonBanGiaoCt(l.ct).includes(mon) && !coCu) throw badRequest('Môn này không có ở lớp nguồn.');
   const text = String(noiDung ?? '').trim();
   if (!text) throw badRequest('Viết một câu bàn giao.');
-  if (text.length > 500) throw badRequest('Câu bàn giao tối đa 500 ký tự.');
+  if (text.length > TRAN_CHU_DAI) throw badRequest('Câu bàn giao tối đa 10 000 ký tự.');   // N138
   tx(() => {
     /* Rà #2280 P1-A: người được giao (không vai) đã làm → giữ quyền sửa lại / Hoàn tác. */
     if (q.quaGiaoMon) ghiNguoiLam(p, 'ban_giao_mon', `${l.lop_nguon_id}:${mon}`);

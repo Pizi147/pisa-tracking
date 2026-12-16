@@ -1006,7 +1006,7 @@ export function boTuanLuot(p: Principal, attemptId: number, o: { lyDo?: string |
   const conn = db();
   const a = conn.prepare(`SELECT * FROM assessment_attempts WHERE id = ?`).get(attemptId) as any;
   if (!a) throw notFound('Không tìm thấy lượt kiểm tra');
-  requireSuaLichTest(p, { classId: a.class_id, studentId: a.student_id }, 'Chỉ Head mới huỷ lịch được một lượt.');
+  requireSuaLichTest(p, { classId: a.class_id, studentId: a.student_id }, 'Chỉ {vai} mới huỷ lịch được một lượt.');
   const nhan = nhanDot(a.kind, a.attempt_no);
   if (a.status === 'cancelled') throw loi(400, '{nhan} đã huỷ.', { nhan });
   const rows = ensureSkillRows(attemptId);
@@ -1132,7 +1132,7 @@ export function setSkillWeek(p: Principal, attemptId: number, skill: string, per
    */
   if (!gvcnCu && !opts.khiTao && !opts.ghiBuDau) {
     requireSuaLichTest(p, { classId: attempt.class_id, studentId: attempt.student_id },
-      'Chỉ Head dời lịch Test. Gõ "-" khi HV vắng thì máy tự dời.');
+      'Chỉ {vai} dời lịch Test. Gõ "-" khi HV vắng thì máy tự dời.');
   } else if (!gvcnCu) {
     requireMoveSkillSchedule(
       p, { classId: attempt.class_id, studentId: attempt.student_id, skill: row.skill },

@@ -41,7 +41,7 @@ export const EN_PHAN_TICH_V2 = {
   'Chưa có chi nhánh nào trong phạm vi': 'No branch in your scope',
   'HV đang học: hiện tại. Đạt MT (HV), Tiến bộ (lượt kỹ năng), Thi thật (HV, trừ KCK): trong kỳ. Hàng tổng là tập gốc — một HV ở hai lớp tính một lần.': 'Studying: current. Met MT (students), Progress (skill attempts), Real exam (students, excl. no-commitment): in the period. The total row is the base set — a student in two classes counts once.',
   'HV đang học: hiện tại. Đạt Test, Cuối khoá: bài trong kỳ, cùng ô của bảng Test lớp thường.': 'Studying: current. Passed Test, End of course: tests in the period, the same cells as the standard-class Test table.',
-  'Tab Giáo viên chỉ Head, Quản trị xem — đang mở Chi nhánh': 'The Teachers tab is for Heads and admins — showing Branch',
+  'Tab Giáo viên chỉ {vai} xem — đang mở Chi nhánh': 'The Teachers tab is for {vai} — showing Branch',
   'Chấm Test · bài': 'Marking · tests',
   '{ten} — tách {n} chi nhánh': '{ten} — split into {n} branches',
   'bài chưa có GV': 'tests without a teacher',
