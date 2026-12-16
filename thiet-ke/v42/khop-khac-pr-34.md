@@ -52,7 +52,7 @@ Không mất thao tác nào.
 - Admin (56): đủ hai tab, không nút nào. QT (85): như GVCN theo quyền.
 
 ## Khác
-- Số tab con đếm việc theo `donViDem` như chip "Việc cần làm": dữ liệu cũ có một việc gộp "Vi phạm" nhiều HV → tính 1 (tab 2 trong khi 6 dòng chờ quyết). Việc "Vi phạm · {HV}" một HV một việc của PR-33 làm hai số bằng nhau.
+- ĐÃ SỬA (PTA rà #3066): số tab con nhỏ hơn số dòng (tab 2, dòng 1 + 6) KHÔNG do dữ liệu cũ — máy chủ đã sinh mỗi HV một việc `yt_xu_ly:{HV}`, nhưng `gopViecTheoLop` gộp chúng một dòng "n HV" và `donViDem` đếm dòng gộp nhiều HV = 1. Sửa: `yt_xu_ly` · `yt_thuc_hien` · `yt_hoi_tinh_hinh` vào `DEM_TUNG_VIEC` (`shared/domain/gopViec.ts`) — mọi nơi đếm qua `donViDem` (badge, chip, tab, Công việc, chuông, Tổng quan) đếm theo HV. Kiểm: lớp 10 tab Vi phạm 7 = 1 + 6 dòng, tab lớn 10 = chip "Ý thức · 10"; lớp 101 (GVCN 30) 7 = 7 = 7 = 7 dòng.
 - "Phải xử lý" (không câu 3 / 2 tuần) khi máy chủ `soBatBuoc > 0` vì lý do khác — như panel; dữ liệu cũ trước PR-33.
 - Vi phạm hiện chữ người ghi nhập (dữ liệu thử có tên tiếng Anh).
 

@@ -1435,5 +1435,12 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(/const moDongCho = [^\n]*viecVp\(sid\)[^\n]*setViecMo\(w\)/.test(s), 'D1: dòng chờ quyết mở PanelViec của việc "Vi phạm · {HV}" khi là việc người xem');
     assert(/y-thuc\/ghi-nhan`\)/.test(s) && /toast\.hoanTac\(t\('Đã ghi nhận · \{n\} vi phạm · \{ten\}'/.test(s) && /y-thuc\/ghi-nhan\/hoan-tac`/.test(s), 'E1: Chỉ ghi nhận + Hoàn tác');
     assert(/x\.luat !== 'phai' && x\.luat !== 'phai-khac' && <button/.test(s), 'luật 4.3: bắt buộc thì không "Chỉ ghi nhận"');
+    /* N246 (PTA rà #3066): mỗi em một việc → dòng gộp "6 HV" đếm 6 (không phải 1) — số tab Ý thức = chip = số dòng. */
+    const it = (sid: number, group: string) => ({ key: `${group}:${sid}`, group, studentId: sid, studentName: `HV${sid}`, classId: 10, classCode: 'L10', ownerId: 27, mine: true,
+      urgency: 'normal', due: '2026-12-20', contextLabel: 'Ý thức' }) as any;
+    for (const g of ['yt_xu_ly', 'yt_thuc_hien', 'yt_hoi_tinh_hinh']) {
+      const dong = d.dongNhinThay(d.gopViecTheoLop([1, 2, 3, 4, 5, 6].map((s) => it(s, g)), (x: string) => x));
+      assert(dong.length === 1 && d.donViDem(dong).length === 6, `${g}: 6 HV gộp một dòng nhưng đếm 6 (được ${d.donViDem(dong).length})`);
+    }
   });
 }
