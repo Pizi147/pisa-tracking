@@ -162,8 +162,11 @@ export function clearScoringModeCache() {
   xoaNhoThamChieu();
 }
 
-const ctLoTrinh = (cycleId: number | null | undefined): string | null => cycleId == null ? null
-  : nhoTheoBang(['learning_cycles'], `ct-lt:${cycleId}`, () => (db().prepare('SELECT programme_code FROM learning_cycles WHERE id = ?').get(cycleId) as any)?.programme_code ?? null);
+/** PR-21b: các cột lộ trình mà lần lưu điểm hỏi (lộ trình / KCK / trạng thái / chương trình) — MỘT câu, nhớ tới câu ghi chạm `learning_cycles` (trước ba câu riêng mỗi lần lưu). */
+export const chuKyHoc = (cycleId: number): { route: string | null; khong_cam_ket: number | null; status: string | null; programme_code: string | null } | undefined =>
+  nhoTheoBang(['learning_cycles'], `chu-ky:${cycleId}`, () => db().prepare('SELECT route, khong_cam_ket, status, programme_code FROM learning_cycles WHERE id = ?').get(cycleId) as any);
+
+const ctLoTrinh = (cycleId: number | null | undefined): string | null => cycleId == null ? null : chuKyHoc(cycleId)?.programme_code ?? null;
 
 export function scoringModeOf(
   attempt: { class_id?: number | null; kind?: string | null; scoring_mode?: string | null; cycle_id?: number | null },

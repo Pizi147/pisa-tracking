@@ -2482,12 +2482,14 @@ export const TRAN_GHI_LO = {
      đo seed KÈM hàng lưới (`?hang=`, web khỏi tải lại lưới), trước → sau: R 91 → 76 · L 88 → 74 · W1 68 → 56 · S 96 → 81 (106 dòng) · W2 chốt lượt (N91, sinh việc con) 206 → 189 (177 dòng) · W2 lưu lại 103 → 84 (131 dòng) ·
      thường L 54 → 48 · R 54 → 48 · W 69 → 67 · S 79 → 76 (96 dòng). Trần đo + 10, dòng ⌈đo × 1,3⌉. */
   /* N182 (09/12): + 1 câu `loTrinhDaDong` (trạng thái lộ trình của lượt, theo khoá chính) khi lượt có điểm dưới kỳ vọng — chỉ đường sinh Case FT / Giữa khoá; trần giữ (trong phần + 10). */
-  luuDiemFt: 91, luuDiemFtDong: 138,
+  /* PR-21b: lộ trình một câu nhớ (`chuKyHoc`), ô điểm `RETURNING *` + xoá dấu vắng cùng câu ghi, ô lấy từ ảnh chụp Hoàn tác, Case tạm / nguyên nhân gộp câu:
+     FT R 72 · L 70 · W1 51 · S 79 câu (bản chép thật GV21 PUT listening 55 → 46, lưu lại 50 → 41). Trần đo cao nhất + 6. */
+  luuDiemFt: 85, luuDiemFtDong: 138,
   /* N91 (PTA 30/11): chốt lượt LÊN SOS thật sinh ngay việc con — việc TVV Trao đổi gia đình (~7 câu, trước chạy lúc GVCN xác nhận) + hai phần Meeting
      (người nhận + theo dõi theo lô, `sinhPhanMeetingMoi`): đo 189 → 206 câu (trước gộp lô 226), trần đo + 2. Sự kiện hiếm (một lần mỗi lượt lên SOS). */
-  luuDiemFtChotLuot: 199, luuDiemFtChotLuotDong: 231,   // VAI-0 (N76b) +1: chốt lượt sinh việc TVV → một câu đọc chốt Lead TVV (`chotLeadBaoPh`; bộ đo có Lead TVV MB)
+  luuDiemFtChotLuot: 190, luuDiemFtChotLuotDong: 231,   // PR-21b: đo 182 · VAI-0 (N76b) +1: chốt lượt sinh việc TVV → một câu đọc chốt Lead TVV (`chotLeadBaoPh`; bộ đo có Lead TVV MB)
   /* N91 (PTA 30/11): lưu LẠI môn cuối khi lượt đã chốt, SOS không đổi → KHÔNG đồng bộ lại việc con: đúng số main (103 câu · 223 dòng). */
-  luuDiemFtLuuLai: 94, luuDiemFtLuuLaiDong: 171,   // TOC-PUT: đo 84 câu · 131 dòng (kèm hàng lưới)
+  luuDiemFtLuuLai: 86, luuDiemFtLuuLaiDong: 171,   // TOC-PUT: đo 84 câu · 131 dòng (kèm hàng lưới) · PR-21b: 80 câu · 132 dòng
   luuDiemThuong: 86, luuDiemThuongDong: 125,
   /** TD-HEAD-CX: ghi một vi phạm + POST /students/:id/y-thuc/xu-ly (sinh việc Trao đổi với PH + người theo dõi mặc định MỘT câu, gồm Head / CX); đo trong prGiaoViec TD-HEAD-CX. */
   /** TD-HEAD-CX (rà PTA (3)): sửa cả lớp bỏ TVV mọi em MB FT 101 (đồng bộ Head / CX một lần cuối lô) · lưu vai một tài khoản; đo trong prGiaoViec. */

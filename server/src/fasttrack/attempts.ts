@@ -25,7 +25,7 @@ import {
   boMonCuaLuot, checkWeekVsNeighbours, completionWeekOf, ensureSkillRows, kiemDaToiTuanThi, kiemVuot, tuanCuoiSauKhiDoi, loadSkillRows, logSchedule, recomputeCompletionWeek, scoringModeOf, tinhLaiMtCu,
   setSkillScope, setSkillWeek, skillScheduleOf, skippedSkillsOf, viewSkill, boTaskCuaDong, MON_MOT_LUOT_SQL,
   type SkillRow, type SkillScheduleView,
-  chanCuoiTuan, doiVeTuanNayNeuChua, docMtTuanXong, giuThuTuMt, khongChanThuTu, ghiSitStatus, tuanCacKyNang, tuanTheoId, NGUON_LICH_KN,
+  chanCuoiTuan, doiVeTuanNayNeuChua, docMtTuanXong, giuThuTuMt, khongChanThuTu, ghiSitStatus, tuanCacKyNang, tuanTheoId, NGUON_LICH_KN, chuKyHoc,
 } from './skillSchedule.ts';
 import {
   canRequest as canRequestAbsence, chotVangNgay, dauDaChot, duocGoDau, goVangDaChot, pendingMove, rutDeNghiDoi,
@@ -265,8 +265,7 @@ export function routeCuaLuot(attempt: any): string | null {
   if (attempt.route_at_attempt) return attempt.route_at_attempt;   // LO-TRINH-THEO-HV: lượt đã có điểm lúc em đổi lộ trình giữ lộ trình lúc thi
   if ('route' in attempt) return attempt.route ?? null;
   if (!attempt.cycle_id) return null;
-  return nhoTheoBang(['learning_cycles'], `lo-trinh:${attempt.cycle_id}`, () =>
-    (db().prepare('SELECT route FROM learning_cycles WHERE id = ?').get(attempt.cycle_id) as any)?.route ?? null);
+  return chuKyHoc(attempt.cycle_id)?.route ?? null;
 }
 
 /**
@@ -283,8 +282,7 @@ export function kckCuaLuot(attempt: any): boolean {
   if ('cy_kck' in attempt) return !!attempt.cy_kck;
   if ('khong_cam_ket' in attempt) return !!attempt.khong_cam_ket;
   if (!attempt.cycle_id) return false;
-  return nhoTheoBang(['learning_cycles'], `kck:${attempt.cycle_id}`, () =>
-    !!(db().prepare('SELECT khong_cam_ket k FROM learning_cycles WHERE id = ?').get(attempt.cycle_id) as any)?.k);
+  return !!chuKyHoc(attempt.cycle_id)?.khong_cam_ket;
 }
 
 /** `skillRows` bỏ trống → `loadSkillRows` (nhớ trong request GET; danh sách đã nạp ở `loadBundle` không hỏi lại). */
@@ -2215,11 +2213,18 @@ function luuNhanXet(
  * "Đã xong" = đã có điểm mọi kỹ năng BẮT BUỘC, không suy từ việc ngày kế hoạch đã trôi qua.
  * Sửa điểm làm đổi mức SOS thì Case giữ nguyên ID, hành động và lịch sử.
  */
+/** PR-21b: lượt + trạng thái HV, MỘT câu, nhớ tới câu ghi chạm lượt / HV — `refreshOutcome` và câu trả của `saveScore` dùng chung (trước đọc lại lượt). Bản sao: nơi gọi sửa tại chỗ. */
+const luotVaEm = (attemptId: number): any => {
+  const r = nhoTheoBang(['assessment_attempts', 'students'], `luot-em:${attemptId}`, () =>
+    db().prepare('SELECT a.*, (SELECT s.status FROM students s WHERE s.id = a.student_id) AS em_status FROM assessment_attempts a WHERE a.id = ?').get(attemptId) as any);
+  return r ? { ...r } : r;
+};
+
 export function refreshOutcome(p: Principal, attemptId: number, thiLai = false) {
   const conn = db();
   lamMoiDiemBanChup(conn, [attemptId]);   // PR-TK (TK-5): lộ trình đã đóng → bản chụp theo điểm mới
   /* RA-2511: trạng thái em đọc CÙNG câu nạp lượt — `raiseSignalsForResult` bỏ sinh Case cho em đã Kết thúc học, không thêm câu. */
-  const fresh = conn.prepare('SELECT a.*, (SELECT s.status FROM students s WHERE s.id = a.student_id) AS em_status FROM assessment_attempts a WHERE a.id = ?').get(attemptId) as any;
+  const fresh = luotVaEm(attemptId);
   if (!fresh || fresh.status === 'cancelled') return;
   const rows = scoresOf(attemptId);
   const skips = skipsOf(attemptId);
@@ -2479,6 +2484,7 @@ export function saveScore(
     const tuDong: { boVang?: true; boHuy?: true; tuan?: string; giuTuan?: string } = {};
     /* N239: tuần máy tự đặt khi lưu điểm (ba việc dưới) không bao giờ bị chặn vì thứ tự MT — `khongChanThuTu`. */
     if (dauChot) { khongChanThuTu(() => goVangDaChot(p, attemptId, skill, dauChot, today)); scheduleRow = ensureSkillRows(attemptId).find((r) => r.skill === assessed)!; tuDong.boVang = true; }
+    const sitTruoc = scheduleRow.sit_status;
     if (ghiDiem && (scheduleRow.sit_status === 'cancelled' || scheduleRow.sit_status === 'absent')) {
       if (scheduleRow.sit_status === 'cancelled') tuDong.boHuy = true; else tuDong.boVang = true;
       khongChanThuTu(() => ghiSitStatus(p, attemptId, scheduleRow, 'sat', 'Nhập điểm'));
@@ -2489,8 +2495,11 @@ export function saveScore(
     const kqDoi = doiTuan ? khongChanThuTu(doiTuan) : undefined;
     if (kqDoi?.tuan) { tuDong.tuan = kqDoi.tuan; scheduleRow = ensureSkillRows(attemptId).find((r) => r.skill === assessed)!; }
     if (kqDoi?.giuTuan) tuDong.giuTuan = kqDoi.giuTuan;   // N130: tuần này đã có MT khác — điểm lưu ở tuần đang xếp
-    let existing = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?')
-      .get(attemptId, skill) as ScoreRow | undefined;
+    /* PR-21b: chưa ghi gì từ lúc chụp (không bỏ vắng / bỏ huỷ / dời tuần) → ô = dòng vừa chụp, khỏi đọc lại. */
+    const daGhiTuChup = !!dauChot || sitTruoc === 'cancelled' || sitTruoc === 'absent' || kqDoi !== undefined;
+    const chupO = chup && !daGhiTuChup ? chup.g.muc[0]?.truoc[0] : undefined;
+    let existing = (chup && !daGhiTuChup ? chupO && (({ __r: _r, ...o }) => o)(chupO as any)
+      : conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(attemptId, skill)) as ScoreRow | undefined;
     const before = existing ? { ...existing } : null;
     /* Chấm trùng: trong giao dịch (đọc ô = ghi ô) — điểm hay "-" đè điểm người khác vừa nhập → hỏi; Giữ = cuộn lại sạch. */
     if (existing) {
@@ -2734,40 +2743,37 @@ export function saveScore(
     /* LUAT-34 (T20, T20b): cất điểm vừa huỷ; ô trống nhập điểm mới / Thi lại → bản cất cũ hết hiệu lực. */
     if (matHet && !boKem) catDiemO(conn, { attemptId, row: existing!, actor: p.userId, lyDo: patch.lyDo ? String(patch.lyDo).trim() : null });
     else if ((hasValue && !daCoDiem) || boKem) dongBanCat(conn, attemptId, skill, boKem ? 'Thi lại' : 'Đã nhập điểm mới');
-    if (existing) {
-      conn
-        .prepare(
-          `UPDATE assessment_scores SET raw_score=?, raw_total=?, c1=?, c2=?, c3=?, c4=?, band=?,
-                                        result_date=?, entered_by=?, entered_at=?, note=?,
-                                        comment=?, examiner_user_id=?, examiner_name=?, nhap_dau_ngay=?, nhom_nguyen_nhan=? WHERE id=?`,
-        )
-        .run(raw, total, crit[0], crit[1], crit[2], crit[3], band, resultDate, enteredBy, enteredAt,
-             patch.note !== undefined ? patch.note : existing.note ?? null, comment, exUser, exName, nhapDau, nhom, existing.id);
-    } else {
-      conn
-        .prepare(
-          `INSERT INTO assessment_scores (attempt_id, skill, raw_score, raw_total, c1, c2, c3, c4, band,
-                                          result_date, entered_by, entered_at, note, comment, examiner_user_id, examiner_name, nhap_dau_ngay, nhom_nguyen_nhan)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        )
-        .run(attemptId, skill, raw, total, crit[0], crit[1], crit[2], crit[3], band,
-             resultDate, enteredBy, enteredAt, patch.note ?? null, comment, exUser, exName, nhapDau, nhom);
-    }
-
     /*
      * ĐIỂM THẬT THẮNG DẤU '-': nhập số hoặc tiêu chí thì dấu "không có bài" hết hiệu lực — sửa "-" thành
      * điểm hợp lệ trước cuối tuần thì không tính lần vắng nào (rule book §17.1). Xoá dấu luôn cả cột chốt.
+     * PR-21b: xoá dấu đi CÙNG câu ghi điểm (dòng mới chèn đã không có dấu); `RETURNING *` = dòng sau khi ghi, khỏi đọc lại.
      */
     const enteringScore = (patch.rawScore !== undefined && patch.rawScore !== null)
       || (Array.isArray(patch.criteria) && patch.criteria.some((v) => v !== null && v !== undefined && (v as unknown) !== ''))
       || raw !== null || band !== null;
-    if (enteringScore) {
-      conn
+    const boDau = enteringScore ? `, no_show_period_id = NULL, no_show_by = NULL, no_show_at = NULL, no_show_late = 0, no_show_settled_at = NULL, no_show_cu = 0` : '';
+    let after: any;
+    if (existing) {
+      after = conn
         .prepare(
-          `UPDATE assessment_scores SET no_show_period_id = NULL, no_show_by = NULL, no_show_at = NULL,
-                  no_show_late = 0, no_show_settled_at = NULL, no_show_cu = 0 WHERE attempt_id = ? AND skill = ?`,
+          `UPDATE assessment_scores SET raw_score=?, raw_total=?, c1=?, c2=?, c3=?, c4=?, band=?,
+                                        result_date=?, entered_by=?, entered_at=?, note=?,
+                                        comment=?, examiner_user_id=?, examiner_name=?, nhap_dau_ngay=?, nhom_nguyen_nhan=?${boDau} WHERE id=? RETURNING *`,
         )
-        .run(attemptId, skill);
+        .get(raw, total, crit[0], crit[1], crit[2], crit[3], band, resultDate, enteredBy, enteredAt,
+             patch.note !== undefined ? patch.note : existing.note ?? null, comment, exUser, exName, nhapDau, nhom, existing.id);
+    } else {
+      after = conn
+        .prepare(
+          `INSERT INTO assessment_scores (attempt_id, skill, raw_score, raw_total, c1, c2, c3, c4, band,
+                                          result_date, entered_by, entered_at, note, comment, examiner_user_id, examiner_name, nhap_dau_ngay, nhom_nguyen_nhan)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING *`,
+        )
+        .get(attemptId, skill, raw, total, crit[0], crit[1], crit[2], crit[3], band,
+             resultDate, enteredBy, enteredAt, patch.note ?? null, comment, exUser, exName, nhapDau, nhom);
+    }
+
+    if (enteringScore) {
       /* CV-SUA-1011: Writing — có điểm một task = em CÓ làm buổi Writing → dấu "-" chưa chốt của task kia hết hiệu lực (cả hai cùng trạng thái; thay
          LUAT-34 "task kia đang '-' → buổi vắng, dời cả W, điểm đi theo"). Task kia vẫn chờ điểm của nó. */
       const kia = entrySkillsOf(assessed).filter((x) => x !== skill);
@@ -2785,7 +2791,8 @@ export function saveScore(
                      WHERE attempt_id = ? AND skill = ?`).run(attemptId, skill);
     } else if (skill === 'speaking' && !matHet) baoPhuTrachS(p, a, comment, existing?.comment, gv !== undefined || gvMacDinh ? exUser : null);
 
-    const after = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(attemptId, skill);
+    /* Speaking: hai nhánh trên có thể ghi lại dòng ô (`cho_phu_trach_xem`, nhận xét GV phụ trách) → đọc lại. */
+    if (skill === 'speaking') after = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(attemptId, skill);
     const afterGhi = (patch.lyDo || hoanTat.hoanTat)
       ? {
           ...(after as any),
@@ -2815,7 +2822,7 @@ export function saveScore(
     }
     capNhatConOCho([attemptId]);   // TD7b: nhập / sửa / xoá điểm đổi ô chờ
     refreshOutcome(p, attemptId, !!o.thiLai);
-    const fresh = conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
+    const fresh = luotVaEm(attemptId);
     /* TOC-PUT: hàng lưới tính TRONG giao dịch (bộ nhớ request còn ấm: điểm, lịch kỹ năng vừa đọc) — sổ nghĩa vụ ghi trước COMMIT không đổi gì hàng đọc. */
     /* Rà chặn cứng ④: điểm ĐÈ điểm khác, không hệ quả ngoài ô → `dao` (Hoàn tác: POST /diem/hoan-tac). */
     const critCu = [before?.c1 ?? null, before?.c2 ?? null, before?.c3 ?? null, before?.c4 ?? null];
