@@ -1,3 +1,4 @@
+import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { db, theoLo, tx } from '../db.ts';
 import {
   CHU_XAC_NHAN_XOA, LO_HANG_LOAT_EM, PERMISSIONS, TOI_DA_HANG_LOAT_EM, VIEC_HANG_LOAT, khopXacNhanXoa, tuanLich,
@@ -222,7 +223,7 @@ export function chay(p: Principal, input: {
             setStudentStatus(p, id, 'inactive', date ?? demoToday(), lyDo ?? undefined);
             /* N224 ⑦ (bấm nhầm): lô Tạm dừng cùng đường một em (`doiTrangThai`) — chuông GVCN · BPXL (lô không có ô "Tạo việc" → mặc định tắt);
                PR-09 (B4-01): mặc định tắt → MỘT chuông gộp mỗi người nhận cho cả lô (`ghiTamDung`). */
-            ghiTamDung(p, id, [`- Tạm dừng từ ${(date ?? demoToday()).split('-').reverse().join('/')}`, ...(lyDo ? [`- Lý do: ${lyDo}`] : [])], undefined);
+            ghiTamDung(p, id, [`- Tạm dừng từ ${ngayNgan(date ?? demoToday())}`, ...(lyDo ? [`- Lý do: ${lyDo}`] : [])], undefined);
           }
           else if (viec === 'ket-thuc') setStudentStatus(p, id, 'finished', date ?? demoToday(), lyDo ?? undefined);
           else if (viec === 'hoan-tac-tam-dung' || viec === 'hoan-tac-ket-thuc') {

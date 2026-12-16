@@ -1437,7 +1437,7 @@ export function createAttempt(p: Principal, input: {
     .get(student.id) as any;
   const classId = enr?.class_id ?? null;
   requireSuaLichTest(p, { classId, studentId: student.id },
-    'Chỉ Head mới lập được kế hoạch tuần MT.');
+    'Chỉ {vai} mới lập được kế hoạch tuần MT.');
 
   const cycle = input.cycleId ? cycleById(input.cycleId) : currentCycle(student.id);
   if (!cycle) throw badRequest('Học viên chưa có lộ trình nào. Mở lộ trình trước khi lên lịch MT.');
@@ -1552,7 +1552,7 @@ export function setPlanningWeek(p: Principal, attemptId: number, periodId: numbe
   opts: { force?: boolean } = {}) {
   const a = loadAttempt(attemptId);
   requireSuaLichTest(p, { classId: a.class_id, studentId: a.student_id },
-    'Chỉ Head mới chốt được tuần kế hoạch.');
+    'Chỉ {vai} mới chốt được tuần kế hoạch.');
   if (a.status === 'cancelled') throw badRequest('Lượt này đã huỷ. Mở lại trước khi đổi tuần.');
   const period = db().prepare('SELECT * FROM report_periods WHERE id = ?').get(periodId) as any;
   if (!period) throw notFound('Không tìm thấy tuần');
@@ -1686,7 +1686,7 @@ function xoaDiemBaiThuong(p: Principal, a: ReturnType<typeof loadAttempt>, o: Sc
 const LY_DO_XOA_MT = 'Xoá MT';   // `scope_reason` của lần Xoá MT — Khôi phục chỉ đưa lại đúng các môn mang dấu này
 export function xoaLuot(p: Principal, attemptId: number) {
   const a = loadAttempt(attemptId);
-  requireSuaLichTest(p, { classId: a.class_id, studentId: a.student_id }, 'Chỉ Head mới xoá được MT.');
+  requireSuaLichTest(p, { classId: a.class_id, studentId: a.student_id }, 'Chỉ {vai} mới xoá được MT.');
   if (a.kind !== 'mock') throw badRequest('Chỉ xoá được MT của lớp FT.');
   const nhan = `MT${a.attempt_no}`;
   if (a.status === 'cancelled') throw loi(400, '{nhan} đã huỷ.', { nhan });
@@ -1713,7 +1713,7 @@ export function xoaLuot(p: Principal, attemptId: number) {
  */
 export function duaLaiCaLuot(p: Principal, attemptId: number, kyNang?: readonly string[] | null) {
   const a = loadAttempt(attemptId);
-  requireSuaLichTest(p, { classId: a.class_id, studentId: a.student_id }, 'Chỉ Head mới khôi phục được MT.');
+  requireSuaLichTest(p, { classId: a.class_id, studentId: a.student_id }, 'Chỉ {vai} mới khôi phục được MT.');
   if (a.status === 'cancelled') throw loi(400, 'MT{attempt_no} đã huỷ — mở lại lượt trước.', { attempt_no: a.attempt_no });
   /* Môn em không học (môn đăng ký P8) không phải "đã xoá" — chỉ đổi ở Sửa thông tin, không đưa lại ở đây.
      RA-LOI-0711c: MT đã "Xoá MT" → Khôi phục (Hoàn tác lẫn nút ô / hồ sơ) chỉ đưa lại đúng các môn lần xoá đó, về trạng thái trước xoá

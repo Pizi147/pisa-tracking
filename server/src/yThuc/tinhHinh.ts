@@ -75,10 +75,10 @@ export function guiTinhHinh(p: Principal, v: { chieu?: unknown; studentIds?: unk
   const ids = [...new Set((Array.isArray(v.studentIds) ? v.studentIds : [v.studentIds]).map(Number))];
   if (!ids.length || ids.length > LO_EM || ids.some((x) => !Number.isInteger(x) || x <= 0)) throw badRequest(`Chọn từ 1 đến ${LO_EM} học viên.`);
   if (chieu === 'tvv_gvcn' && ids.length > 1) throw badRequest('Hỏi tình hình từng HV một.');
-  const noiDung = kiemChu(v.noiDung, chieu === 'gv_tvv' ? 'Nội dung' : 'Câu hỏi');
-  const homNay = demoToday();
   const em = ids.map(studentRow);
   for (const s of em) quyenGui(p, chieu, s);
+  const noiDung = kiemChu(v.noiDung, chieu === 'gv_tvv' ? 'Nội dung' : 'Câu hỏi');   // PR-24 (K11-03): quyền trước đầu vào
+  const homNay = demoToday();
   const out: number[] = [];
   /* Gửi lại (bấm hai lần / thử lại sau mất mạng): cùng người, cùng em, cùng nội dung trong 2 phút, bản chưa Rút → trả bản đã có, không sinh việc thứ hai.
      Bản đã Rút không tính (F05 audit 13/11): gửi lại sau Rút là ý định mới → bản mới + việc mới; bản rút giữ lịch sử. */

@@ -25,7 +25,7 @@ export function CaseRoutePage() {
   useEffect(() => { if (id && !rieng) taiTruoc(duongBangChungCase(Number(id))); }, [id, rieng]);
   if (rieng) return <NganCase caseId={Number(id)} paId={paId ?? null} viec="ghi-ket-qua" onClose={() => ve(chong[0]?.url ?? '/cong-viec', !chong.length)} />;
   if (ca.data?.student) return <Navigate replace to={duongHoSoHocVien(ca.data.student.id, { caseId: Number(id) })} />;
-  if (ca.error) return <ErrorState message={ca.error.message} status={ca.error.status} onRetry={ca.reload} />;
-  if (ca.data) return <ErrorState message={t('Case này không gắn học viên nào.')} />;
+  if (ca.error) return <ErrorState trang message={ca.error.message} status={ca.error.status} onRetry={ca.reload} />;
+  if (ca.data) return <ErrorState trang message={t('Case này không gắn học viên nào.')} />;
   return <div className="max-w-[900px]"><Skeleton rows={4} /></div>;
 }

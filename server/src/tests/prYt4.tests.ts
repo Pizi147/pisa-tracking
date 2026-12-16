@@ -1216,7 +1216,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   });
   check('YT4 (6) · Hai loại hạn Ý thức cũ đã bỏ; "Xử lý vi phạm · hạn dd/mm/yyyy"; dòng nhắc chỉ còn Phối hợp SOS', () => {
     assert(!(d.DEADLINE_KINDS as readonly string[]).some((k) => k === 'thuc-hien-y-thuc' || k === 'hoan-thanh-y-thuc'), 'loại cũ');
-    assert(d.deadlineView({ kind: 'xu-ly-vi-pham', due: '2026-09-18', today: TODAY }).text === 'Xử lý vi phạm · hạn 18/09/2026', 'nhãn hạn');
+    assert(d.deadlineView({ kind: 'xu-ly-vi-pham', due: '2026-09-18', today: TODAY }).text === 'Xử lý vi phạm · hạn 18/09/26', 'nhãn hạn');
     /* PR-VAI-a (K5-10): dòng nhắc mềm Phối hợp SOS đã thành việc thật — YThucReminders.tsx đã xoá cùng /y-thuc/my-coordination. */
     const f3 = path.join(REPO3, 'web/src/modules/yThuc/YThucReminders.tsx');
     assert(!fs.existsSync(f3) || !/my-warnings/.test(fs.readFileSync(f3, 'utf8')), 'còn gọi /y-thuc/my-warnings');

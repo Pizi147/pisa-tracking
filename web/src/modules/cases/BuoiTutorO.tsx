@@ -25,7 +25,7 @@ export function phuSuyRa(b: BuoiTutor, s: Session | null | undefined): string | 
 export const TRAN_NOI_DUNG_TUTOR = TRAN_CHU.noiDungPa;
 
 /**
- * MỘT DÒNG TUTOR của Kết quả PA Tutor (TU3, TU5, TU6 — mockup Ⓣ1 A2, A6, A8): Tutor * (GV · tutor · tên gõ tay) · Nội dung * (n / 200) · khối
+ * MỘT DÒNG TUTOR của Kết quả PA Tutor (TU3, TU5, TU6 — mockup Ⓣ1 A2, A6, A8): Tutor * (GV · tutor · tên gõ tay) · Nội dung * · khối
  * "Về tutor {tên} · tuỳ chọn" (3 nút Có / Không, bấm lại = bỏ; "Cả 3 Có"; "Đánh giá thêm" gập) CHỈ khi dòng có tên Tutor. `nhieu`: có từ 2 dòng — dòng là
  * một thẻ, ô "Buổi" nhỏ đứng đầu (tổng các dòng = đã học). Khoá lỗi: `buoi-{i}-tutor` · `buoi-{i}-nx` · `buoi-{i}-so`.
  */

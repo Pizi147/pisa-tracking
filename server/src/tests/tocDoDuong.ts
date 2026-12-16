@@ -341,7 +341,6 @@ export const DUONG_DO: MucDo[] = [
   /* TU2-5 (chủ SP 19/11): Head tutor (HDT) + CX xem trang; Head (QL) sửa danh bạ chi nhánh mình (go-tay, ô chọn Gộp); CX chỉ đọc (go-tay / dem / chon?gop 403); xuất số buổi theo tháng. */
   { trang: 'Tutor', vai: ['QL', 'QT', 'GVCN', 'HDT', 'CX'], url: '/tutors', maChuDich: { GVCN: 403 } },
   { trang: 'Tutor', vai: ['QL', 'QT', 'HDT', 'CX'], url: '/tutors/1' },
-  { trang: 'Tutor', vai: ['QL', 'QT', 'HDT', 'CX'], url: '/tutors/dem', maChuDich: { QL: 403, CX: 403 } },
   { trang: 'Tutor', vai: ['QL', 'QT', 'HDT', 'CX'], url: '/tutors/go-tay', maChuDich: { CX: 403 } },
   { trang: 'Tutor', vai: ['QL', 'QT', 'HDT', 'CX', 'GVCN'], url: '/tutors/xuat-buoi?tu=2026-01&den=2026-12', maChuDich: { GVCN: 403 } },
   { trang: 'Tutor', vai: ['QL', 'QT', 'HDT', 'CX'], url: '/tutors/chon?gop=1&q=a', maChuDich: { CX: 403 } },
@@ -769,10 +768,9 @@ export const TRAN: Record<string, number> = {
   'QL /lich-su?loai=phan-cong&id=3': 16, 'GVCN /lich-su?loai=phan-cong&id=3': 17, 'GVBM /lich-su?loai=phan-cong&id=3': 17, 'GVCN_THUONG /lich-su?loai=phan-cong&id=3': 17, 'QT /lich-su?loai=phan-cong&id=3': 15,
   'QL /lich-su?loai=o&id=5': 20, 'QT /lich-su?loai=o&id=5': 17, 'GVCN /lich-su?loai=o&id=5': 21, 'GVBM /lich-su?loai=o&id=5': 21,
   /* TU-b: trang Tutor — trần = max(đo+10, ⌈đo×1,3⌉), đo 20/10. */
-  'QL /tutors': 17, 'QT /tutors': 18, 'GVCN /tutors': 13, 'QL /tutors/1': 18, 'QT /tutors/1': 19, 'QL /tutors/dem': 12, 'QT /tutors/dem': 13, 'QT /tutors/go-tay': 13,
+  'QL /tutors': 17, 'QT /tutors': 18, 'GVCN /tutors': 13, 'QL /tutors/1': 18, 'QT /tutors/1': 19, 'QT /tutors/go-tay': 13,
   /* TU2-5 (19/11): Head tutor (HDT) + CX + Head đọc go-tay · xuất số buổi · ô chọn của hộp Gộp — đo 19/11: 7 · 6 · 8 · 7 · 3 · 2 · 3 · 6 · 4 · 2 câu (trần = max(đo+10, ⌈đo×1,3⌉)). */
-  'HDT /tutors': 17, 'CX /tutors': 16, 'HDT /tutors/1': 18, 'CX /tutors/1': 17, 'HDT /tutors/dem': 13, 'CX /tutors/dem': 12,
-  'QL /tutors/go-tay': 13, 'HDT /tutors/go-tay': 13, 'CX /tutors/go-tay': 12,
+  'HDT /tutors': 17, 'CX /tutors': 16, 'HDT /tutors/1': 18, 'CX /tutors/1': 17, 'QL /tutors/go-tay': 13, 'HDT /tutors/go-tay': 13, 'CX /tutors/go-tay': 12,
   'QL /tutors/xuat-buoi?tu=2026-01&den=2026-12': 16, 'QT /tutors/xuat-buoi?tu=2026-01&den=2026-12': 16, 'HDT /tutors/xuat-buoi?tu=2026-01&den=2026-12': 16, 'CX /tutors/xuat-buoi?tu=2026-01&den=2026-12': 16, 'GVCN /tutors/xuat-buoi?tu=2026-01&den=2026-12': 12,
   'QL /tutors/chon?gop=1&q=a': 14, 'QT /tutors/chon?gop=1&q=a': 14, 'HDT /tutors/chon?gop=1&q=a': 14, 'CX /tutors/chon?gop=1&q=a': 12,
   /* TU-a: ô chọn tutor — trần = max(đo+10, ⌈đo×1,3⌉), đo 20/10. */
@@ -1658,10 +1656,9 @@ export const TRAN_DONG: Record<string, number> = {
   'QL /lich-su?loai=phan-cong&id=3': 83, 'GVCN /lich-su?loai=phan-cong&id=3': 84, 'GVBM /lich-su?loai=phan-cong&id=3': 84, 'GVCN_THUONG /lich-su?loai=phan-cong&id=3': 84, 'QT /lich-su?loai=phan-cong&id=3': 53,
   'QL /lich-su?loai=o&id=5': 86, 'QT /lich-su?loai=o&id=5': 54, 'GVCN /lich-su?loai=o&id=5': 87, 'GVBM /lich-su?loai=o&id=5': 87,
   /* TU-b: trang Tutor — trần = max(đo+50, ⌈đo×1,3⌉), đo 20/10. */
-  'QL /tutors': 65, 'QT /tutors': 66, 'QL /tutors/1': 58, 'QT /tutors/1': 59, 'QT /tutors/dem': 51, 'QT /tutors/go-tay': 52,   // đo 15 · 16 · 8 · 9 · 1 · 2
+  'QL /tutors': 65, 'QT /tutors': 66, 'QL /tutors/1': 58, 'QT /tutors/1': 59, 'QT /tutors/go-tay': 52,   // đo 15 · 16 · 8 · 9 · 1 · 2
   /* TU2-5 (19/11): đo HDT /tutors 21 · CX 19 · /1 9 · 8 · dem 2 · 1 · go-tay QL 2 · HDT 3 · CX 1 · xuất 16 · 26 · chọn Gộp 25 dòng (trần = max(đo+50, ⌈đo×1,3⌉)). */
-  'HDT /tutors': 71, 'CX /tutors': 69, 'HDT /tutors/1': 59, 'CX /tutors/1': 58, 'HDT /tutors/dem': 52, 'CX /tutors/dem': 51,
-  'QL /tutors/go-tay': 52, 'HDT /tutors/go-tay': 53, 'CX /tutors/go-tay': 51,
+  'HDT /tutors': 71, 'CX /tutors': 69, 'HDT /tutors/1': 59, 'CX /tutors/1': 58, 'QL /tutors/go-tay': 52, 'HDT /tutors/go-tay': 53, 'CX /tutors/go-tay': 51,
   'QL /tutors/xuat-buoi?tu=2026-01&den=2026-12': 66, 'QT /tutors/xuat-buoi?tu=2026-01&den=2026-12': 76, 'HDT /tutors/xuat-buoi?tu=2026-01&den=2026-12': 76, 'CX /tutors/xuat-buoi?tu=2026-01&den=2026-12': 76, 'GVCN /tutors/xuat-buoi?tu=2026-01&den=2026-12': 51,
   'QL /tutors/chon?gop=1&q=a': 75, 'QT /tutors/chon?gop=1&q=a': 75, 'HDT /tutors/chon?gop=1&q=a': 75, 'CX /tutors/chon?gop=1&q=a': 51,
   'QL /hoc-vien-lop/lich-thi?thang=2026-10,2026-11': 1154,   // OV-15f: đo 593 (FT + lớp thường; ×3 → 1 659); trần = max(đo + 50, ⌈đo × 1,3⌉). UI-HV-LOP: + chi tiết dưới hàng (lượt sắp tới, nhật ký, điểm, Case mở qua `listCases`) đo 1 104 (×3 → 2 936) → đo + 50
@@ -2070,7 +2067,6 @@ export const TRAN_DONG: Record<string, number> = {
   'GVBM /ref/nguoi?nhom=giao_vien&studentId={hv}': 73,   // đo 23
   'GVBM /tutors/chon?paId={paTutor}': 60,   // đo 10
   'GVCN /tutors': 51,   // đo 1
-  'QL /tutors/dem': 51,   // đo 1
   'QL /cases/{case}': 80,   // đo 30
   'QT /cases/{case}': 78,   // đo 28
   'GVCN /cases/{case}': 80,   // đo 30

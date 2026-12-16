@@ -83,9 +83,6 @@ export async function runPrTubTests(t: any) {
     const e = themTutor('Thử Chú Ý E', 'HD');
     themBuoi(e, { fb: 0, lop: lopCua('HD') });
     assert(!tr.canChuY(conn, [cn('MB')]).has(e) && tr.canChuY(conn, [cn('HD')]).has(e), 'QL MB không tính buổi lớp HD');
-    const n = tr.canChuY(conn, null).size;
-    assert(tr.demChuY(HT).n === n && tr.demChuY(P.admin).n === n, 'số menu Head tutor / Quản trị = số Cần chú ý');
-    assertThrows(() => tr.demChuY(QL), /quyền/, 'Head không có số menu');
     assert(navOf(HT).tutorSua && navOf(P.admin).tutorSua && !navOf(QL).tutorSua && navOf(QL).tutor, 'cờ nav tutorSua');
   }));
 
@@ -229,7 +226,7 @@ export async function runPrTubTests(t: any) {
     tr.xoaNhanXet(HT, b.id);
     assert(!one('SELECT 1 FROM tutor_nhan_xet WHERE id = ?', b.id), 'xoá trong 24 giờ');
     assert(one(`SELECT before_json FROM audit_logs WHERE entity_type = 'tutor_nhan_xet' AND entity_id = ? ORDER BY id DESC LIMIT 1`, b.id).before_json.includes('Dừng hợp tác'), 'nhật ký giữ nội dung');
-    assertThrows(() => tr.ghiNhanXet(QL, a, { ketLuan: 'on', noiDung: 'Head thử ghi nhận xét' }), /quyền/, 'Head không ghi');
+    assertThrows(() => tr.ghiNhanXet(QL, a, { ketLuan: 'on', noiDung: 'Head thử ghi nhận xét' }), /Chỉ Head tutor/, 'Head không ghi');
     themBuoi(a);
     ngayFu('2026-09-10T03:00:00.000Z');
     const p = tr.panelTutor(QL, a, K);

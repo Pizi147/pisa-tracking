@@ -201,7 +201,7 @@ export default function MockDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!data, knUrl]);
 
-  if (error) return <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
+  if (error) return <ErrorState trang message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
   if (loading || !data) return <Skeleton rows={10} />;
 
   /*

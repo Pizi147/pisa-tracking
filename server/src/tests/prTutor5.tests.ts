@@ -129,7 +129,7 @@ export async function runPrTutor5Tests(t: any) {
     themDong(caChinh(), g, { n: 2, fb: 0 });
     const b = tr.bangTutor(HMB, K);
     assert(dong(b, g)?.loai === 'gv' && dong(b, g).buoi === 2 && dong(b, g).chuY === '1 lần không gửi feedback cho GV', `bảng: ${JSON.stringify(dong(b, g))}`);
-    assert(tr.demChuY(HT).n >= 1, 'Cần chú ý (menu) tính cả GV');
+    assert(tr.canChuY(conn, null).has(g), 'Cần chú ý tính cả GV');
     tr.ghiNhanXet(HT, g, { ketLuan: 'can_cai_thien', noiDung: 'Nhắc gửi feedback cho GV đều' });
     assert(!dong(tr.bangTutor(HT, K), g).chuY, 'ghi nhận xét → hết Cần chú ý (cả GV)');
     for (const [ai, p] of [['Quản trị', QT], ['Head tutor', HT], ['Head', HMB]] as const) {
@@ -265,7 +265,7 @@ export async function runPrTutor5Tests(t: any) {
         ['nhận xét', () => tr.ghiNhanXet(p, tCp, { ketLuan: 'on', noiDung: 'CX thử ghi nhận xét' })],
         ['tải danh sách', () => tl.taiLenTutor(p, { rows: [['X', '', '', 'L']], luu: true })],
         ['gộp', () => tr.gopTen(p, { muc: [{ khoa: 'x', tutorId: tCp }] })],
-        ['go-tay', () => tr.tenGoTay(p)], ['số menu', () => tr.demChuY(p)],
+        ['go-tay', () => tr.tenGoTay(p)],
         ['ô chọn Gộp', () => chonSvc.chonTutor(p, { gop: true })],
       ].filter(([, f]) => ma(f as () => unknown) !== 403).map(([ten]) => ten);
       assert(!sai.length, `${ai} làm được (phải 403): ${sai.join(', ')}`);
@@ -338,7 +338,7 @@ export async function runPrTutor5Tests(t: any) {
       assert((await goi(HMB.userId, `/tutors/xuat-buoi?tu=2026-10&den=2026-09`)).status === 400, 'xuất khoảng ngược 400');
       const ghi: [string, string, unknown][] = [['POST', '/tutors', { ten: 'X', kyNang: ['L'] }], ['PATCH', `/tutors/${tutorId}`, { ten: 'X', kyNang: ['L'] }], ['DELETE', `/tutors/${tutorId}`, undefined],
         ['POST', `/tutors/${tutorId}/nhan-xet`, { ketLuan: 'on', noiDung: 'CX thử ghi nhận xét' }], ['POST', '/tutors/tai-len', { rows: [['X', '', '', 'L']], luu: true }],
-        ['POST', '/tutors/gop', { muc: [{ khoa: 'x', tutorId }] }], ['POST', '/tutors/gop/hoan-tac', { nhatKyId: 1 }], ['GET', '/tutors/go-tay', undefined], ['GET', '/tutors/dem', undefined], ['GET', '/tutors/chon?gop=1', undefined]];
+        ['POST', '/tutors/gop', { muc: [{ khoa: 'x', tutorId }] }], ['POST', '/tutors/gop/hoan-tac', { nhatKyId: 1 }], ['GET', '/tutors/go-tay', undefined], ['GET', '/tutors/chon?gop=1', undefined]];
       for (const [m, url, body] of ghi) assert((await goi(CXALL.userId, url, m, body)).status === 403, `CX ${m} ${url} → 403`);
       const khacCn = tr.bangTutor(QT, K).dong.find((d: any) => d.noiDay && d.noiDay !== 'online' && d.noiDay.id !== cn('MB') && d.suaDuoc);
       if (khacCn) assert((await goi(HMB.userId, `/tutors/${khacCn.id}`, 'PATCH', { ten: 'X', noiDay: cn('MB'), kyNang: ['L'] })).status === 403, 'Head MB PATCH tutor chi nhánh khác → 403');

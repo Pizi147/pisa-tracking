@@ -17,7 +17,7 @@ export async function runPrK26Tests(t: YThucTestKit) {
   check('K26-1 · nhãn Chưa quyết: đầy đủ không ngày; ngắn có ngày → "Chưa quyết · xem lại dd/mm/yyyy"', () => {
     const ctx = { ma: 'FOU', maKe: 'BE' };
     assert(d.nhanHuong('chua_quyet', ctx) === 'Chưa quyết', d.nhanHuong('chua_quyet', ctx));
-    assert(d.nhanHuongNgan('chua_quyet', { ...ctx, ngayXemLai: '2026-09-28' }) === 'Chưa quyết · xem lại 28/09/2026', d.nhanHuongNgan('chua_quyet', { ...ctx, ngayXemLai: '2026-09-28' }));
+    assert(d.nhanHuongNgan('chua_quyet', { ...ctx, ngayXemLai: '2026-09-28' }) === 'Chưa quyết · xem lại 28/09/26', d.nhanHuongNgan('chua_quyet', { ...ctx, ngayXemLai: '2026-09-28' }));
     assert(d.nhanHuongNgan('chua_quyet', ctx) === 'Chưa quyết', 'không ngày');
     assert(d.tomTatChuyenTiep([{ huong: 'chua_quyet' }]).cau.join() === '1 HV chưa quyết', 'tóm tắt');
   });

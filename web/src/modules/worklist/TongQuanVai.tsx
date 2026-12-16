@@ -9,7 +9,6 @@ import { Bang, type CotBang } from '../../ui/Bang.tsx';
 import { VUNG_BAM_SO } from '../../ui/SoLieu.tsx';
 import { OSo } from '../../ui/OSo.tsx';
 import { CHIP_SOS, CHIP_VUONG, DauQuaHan, LOP_MUC_HAN, lopSos } from '../../ui/Nhan.tsx';
-import { NutLuat } from '../../ui/NutLuat.tsx';
 import { DauViecCongViec, KhungPanel, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { PanelViec } from '../congViec/PanelViec.tsx';
@@ -201,8 +200,7 @@ function KhoiGiaoVien({ quaHan, tenCn, onMo }: { quaHan: Dong[]; tenCn: ((id: nu
   });
   return (
     <Card bodyClass="p-0" className="h-full"
-      title={<span className="inline-flex flex-wrap items-baseline gap-x-2">{t('Người quá hạn')}
-        <NutLuat label={t('Người quá hạn')}>{t('Việc quá hạn của từng người phụ trách (GV, TVV, CX, Admin…) — cùng danh sách Công việc "Tất cả" (dòng quá hạn, không tính bài S chấm chéo, không tính việc quản lý của Head / GĐCN / Quản trị). Loại = mục của Công việc.')}</NutLuat></span>}>
+      title={<span className="inline-flex flex-wrap items-baseline gap-x-2">{t('Người quá hạn')}</span>}>
       {!nhom.length ? <p className="m-0 px-4 py-6 text-sm text-dim">{t('Không ai có việc quá hạn.')}</p> : (
         <div data-hd="tq-gv">
           {/* 375 (mockup T1b): `theRieng` — mỗi GV một dòng: tên · số quá hạn bên phải, loại dòng dưới. */}

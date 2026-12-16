@@ -114,14 +114,14 @@ export const maTuan = (d: string) => {
   const t2 = mondayOfDate(d);
   return { ma: `W${weekNumberInMonthOf(t2)} ${MONTH_CODE[owningMonthOf(t2).month - 1]}`, nam: owningMonthOf(t2).year, thang: owningMonthOf(t2).month };
 };
-const ngayNgan = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+const ngayThang = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
 /**
  * NHÃN KHOẢNG — luôn có năm (mockup 3): `W1 + W2 OCT/2026` · `W4 AUG – W3 OCT/2026` · `W5 DEC/2026 – W1 JAN/2027` · tháng `10/2026`;
- * dòng phụ `28/09 – 11/10/2026 · 2 tuần` (Tùy chọn: `· 41 ngày`).
+ * dòng phụ `28/09 – 11/10/26 · 2 tuần` (Tùy chọn: `· 41 ngày`).
  */
 export function nhanKhoang(k: KhoangNgay): { chinh: string; phu: string } {
-  if (k.kieu === 'toan-bo') return { chinh: t('Toàn bộ'), phu: t('đến {ngay}', { ngay: `${ngayNgan(k.den)}/${k.den.slice(0, 4)}` }) };
+  if (k.kieu === 'toan-bo') return { chinh: t('Toàn bộ'), phu: t('đến {ngay}', { ngay: `${ngayThang(k.den)}/${k.den.slice(2, 4)}` }) };
   const a = maTuan(k.tu), b = maTuan(k.den);
   const soTuan = Math.round((Date.parse(`${mondayOfDate(k.den)}T00:00:00Z`) - Date.parse(`${mondayOfDate(k.tu)}T00:00:00Z`)) / (7 * 86_400_000)) + 1;
   let chinh: string;
@@ -131,6 +131,6 @@ export function nhanKhoang(k: KhoangNgay): { chinh: string; phu: string } {
   else if (soTuan === 2 && a.thang === b.thang) chinh = `${a.ma.split(' ')[0]} + ${b.ma}/${b.nam}`;
   else chinh = `${a.ma} ${soTuan === 2 ? '+' : '–'} ${b.ma}/${b.nam}`;
   const dai = k.kieu === 'tuy-chon' ? t('{n} ngày', { n: soNgay(k.tu, k.den) }) : t('{n} tuần', { n: soTuan });
-  const tuChu = k.tu.slice(0, 4) === k.den.slice(0, 4) ? ngayNgan(k.tu) : `${ngayNgan(k.tu)}/${k.tu.slice(0, 4)}`;
-  return { chinh, phu: `${tuChu} – ${ngayNgan(k.den)}/${k.den.slice(0, 4)} · ${dai}` };
+  const tuChu = k.tu.slice(0, 4) === k.den.slice(0, 4) ? ngayThang(k.tu) : `${ngayThang(k.tu)}/${k.tu.slice(2, 4)}`;
+  return { chinh, phu: `${tuChu} – ${ngayThang(k.den)}/${k.den.slice(2, 4)} · ${dai}` };
 }

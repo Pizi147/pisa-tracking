@@ -20,12 +20,9 @@ export const EN_UI_CON_LAI = {
   '+ Lớp': '+ Class',
   'Dạy được {mon} · {cn}': 'Can teach {mon} · {cn}',
   'Chưa có kỹ năng {mon}': 'No {mon} skill yet',
-  'Head, Admin và CX': 'Heads, Admins and CX',
   'Vai trò của bạn không có khu Phân tích.': 'Your role does not have the Analytics area.',
   'bấm để nhập điểm': 'click to enter a score',
   'Giáo viên, Head, Admin, BPXL và CX': 'Teachers, Heads, Admins, schedulers and CX',
-  'Giáo viên, Head, Admin, BPXL, CX và TVV': 'Teachers, Heads, Admins, schedulers, CX and consultants',   // A3-15: + vai mới
-  'Giáo viên, Head, Admin, TVV, CX và BPXL': 'Teachers, Heads, Admins, consultants, CX and schedulers',
   'Chỉ xem · GV / Head nhập': 'View only · teachers / Heads enter scores',   // A3-05: CX ở việc chấm chưa có người
   'Điểm {skills}': 'Scores {skills}',
   'Điểm · {tuan}': 'Scores · {tuan}',
@@ -47,4 +44,8 @@ export const EN_UI_CON_LAI = {
   'Hồ sơ Case ›': 'Case file ›',
   '{n} vi phạm': '{n} incidents',
   '{n} bằng chứng': '{n} evidence',
+  'Lỗi tải': 'Failed to load',
+  'Thay đổi hồ sơ chưa lưu — rời đi sẽ mất.': 'Unsaved profile changes — they will be lost if you leave.',
+  'Không tìm thấy thông báo.': 'Notification not found.',
+  'Nhận xét tutor': 'Tutor review',
 } as const;
