@@ -365,8 +365,8 @@ function MoRongEm({ r, kn, ca, ds, classId, coTheBaoCase, quaHan, onKn, onChiTie
   const cotLuot: DinhNghiaCot[] = [
     { key: 'luot', nhan: t('Lượt'), kieu: 'ten', rong: dienThoai ? 56 : 76 },
     ...(dienThoai ? (['l', 'r', 'w', 's'] as const).map((k) => ({ key: k, nhan: k.toUpperCase(), kieu: 'diem' as const, rong: 48 }))
-      : KN.map((k) => ({ key: k, nhan: NHAN_KN[k], kieu: 'diem' as const, rong: 56 }))),
-    { key: 'ovr', nhan: 'OVR', kieu: 'diem', rong: dienThoai ? 48 : 56 },
+      : KN.map((k) => ({ key: k, nhan: NHAN_KN[k], kieu: 'diem' as const, rong: 52 }))),   // PR-43b (K9): 52 — tổng cột vừa khối ở 1280, "Kỳ vọng" không bị cắt
+    { key: 'ovr', nhan: 'OVR', kieu: 'diem', rong: dienThoai ? 48 : 52 },
     ...(dienThoai ? [] : [{ key: 'kv', nhan: t('Kỳ vọng'), kieu: 'so' as const, rong: 64 }]),
   ];
   return (
