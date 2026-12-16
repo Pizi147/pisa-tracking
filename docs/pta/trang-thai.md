@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 16/12 tối — merge #3102 · #3086 PR-38c · #3110 PR-25 · #3112 PR-42 · #3097 PR-39 · #3107 PR-41b; luật N263–N265. Chưa deploy. Migrate lần tới: PR-29, PR-32, N227, N244, N225, PR-28, PR-41 `idx_cycle_hen_hoc_tiep`, PR-25 `migratePrB504` + `migratePrN258`.
+Cập nhật: 16/12 khuya — TẠM DỪNG (chủ SP về, mở máy làm tiếp). Hôm nay merge thêm #3118 PR-44 · #3122 PR-21 · #3120 PR-43; luật bấm thử 3 mức #3117. Chưa deploy. Migrate lần tới: PR-29, PR-32, N227, N244, N225, PR-28, PR-41 `idx_cycle_hen_hoc_tiep`, PR-25 `migratePrB504` + `migratePrN258`.
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -25,7 +25,7 @@ Cập nhật: 16/12 tối — merge #3102 · #3086 PR-38c · #3110 PR-25 · #311
 ## Session (`list_sessions {"linked": true}` là nguồn đúng)
 | Việc | Nhánh / PR | Trạng thái | Việc tiếp của PTA |
 |---|---|---|---|
-| Đang code | PR-43 `local_569f3d06` (N264 MT0 là đầu vào) · PR-44 trong session PR-42 `local_fadb508b` (N265 ô Cả lớp không đè) | xin lượt check qua PTA | ảnh trước / sau |
+| Khi mở máy | PR-22 #3123 chờ chủ SP duyệt ảnh (merge) · PR-44b (session `local_fadb508b`) chạy lại check rồi mở PR · PR-43b (`local_569f3d06`, ① Overall MT0 ② tên "Đầu vào · MT0") làm tiếp · PR-35 (`local_53fd89d0`) hoàn thiện, mở PR · PR-21b (`local_0aaa75e7`) chờ PR-35 merge | nhắn từng session "làm tiếp" | |
 | Mockup | v42 đã DUYỆT + merge #3054 (16/12) | | |
 | Hàng chờ | PR-35 (chủ việc khi HV chuyển lớp + xem bước người khác) · PR-36 = PR-37 (chân panel một mẫu + hạn) · Head xoá tutor (→ PR-24) · PR-24 chữ / câu chặn · PR-21 tốc độ · PR-22 chỉ còn phần nút nổi (bỏ 375, chủ SP 16/12) · Việc để sau 16/12 (plan.md: PR-38c/39/25/42) · PR nhỏ: thứ tự cột KhoiTuyen, 2 dải ngày hồ sơ HV | | lời gốc: `02-ke-hoach-sua.md` cuối tệp |
 
