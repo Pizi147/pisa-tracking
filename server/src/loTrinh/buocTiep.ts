@@ -539,11 +539,8 @@ function hocTiep(q: Principal, p: Principal, c: any, o: { tg: { target: number |
   if (o.tg && (o.tg.target !== (c.target_score ?? null) || o.tg.kck !== !!c.khong_cam_ket)) {
     ghi.targetCu = ghepMucTieu(c.target_score ?? null, !!c.khong_cam_ket);
     ghi.targetMoi = ghepMucTieu(o.tg.target, o.tg.kck);
-    /* N254 (PTA 16/12): Target mới chỉ áp MT xếp mới — MT đã có (đã qua ngày, của lần học trước) giữ kỳ vọng lúc xếp. */
-    const kvCu = JSON.stringify(conn.prepare(`SELECT id, target_at_attempt FROM assessment_attempts WHERE cycle_id = ?`).all(c.id).map((a: any) => [a.id, a.target_at_attempt]));
+    /* N262 (chủ SP 16/12, thay bản PTA của N254): cùng đường sửa Target — MT CHƯA có điểm + kỳ vọng cuối theo Target mới, MT đã có điểm giữ kỳ vọng (`apTargetLuotChuaDiem`). */
     updateCycle(q, c.id, { targetScore: o.mucTieu, lyDo: 'Học tiếp sau thi' });
-    conn.prepare(`UPDATE assessment_attempts SET target_at_attempt = (SELECT json_extract(j.value, '$[1]') FROM json_each(?1) j WHERE json_extract(j.value, '$[0]') = assessment_attempts.id)
-      WHERE id IN (SELECT json_extract(value, '$[0]') FROM json_each(?1))`).run(kvCu);
   }
   if (lopMoi) {
     const r = raLenh(q, {

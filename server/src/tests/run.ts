@@ -10423,7 +10423,9 @@ const { runPrN251bTests } = bocTep('prN251b', await import('./prN251b.tests.ts')
 await runPrN251bTests({ check, assert, conn, P, TODAY, classId, addDays } as any);
 /* PR-41 (N254, chủ SP 16/12): Học tiếp có đủ lựa chọn như Lộ trình mới — Bắt đầu hẹn tuần, Số lượng MT, MT của lộ trình. */
 const { runPrN254Tests } = bocTep('prN254', await import('./prN254.tests.ts'));
+const { runPrN262Tests } = bocTep('prN262', await import('./prN262.tests.ts'));
 await runPrN254Tests({ check, assert, conn, P, TODAY, classId, addDays } as any);
+await runPrN262Tests({ check, assert, conn, P, TODAY, classId, addDays } as any);
 /* PR-38c (N251, chủ SP 16/12 chỉ xem): Bình luận cho việc chỉ xem — Xét kỳ vọng · Khai bậc · Nhập dự kiến thi. */
 const { runPrN251cTests } = bocTep('prN251c', await import('./prN251c.tests.ts'));
 await runPrN251cTests({ check, assert, conn, P, classId } as any);
