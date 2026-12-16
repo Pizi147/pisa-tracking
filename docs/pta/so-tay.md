@@ -80,7 +80,7 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
 - **B44** Case → Phương án → Kết quả PA là một tuyến trong một thân Case (`CasePanel`), không xé thành các mục rời. Mini Test là kết quả của PA · 01/12 · chủ SP: "không hiểu đang nhìn cái gì".
 
 ## C. Mockup và PR giao diện
-- **C1** Màn / luồng mới hoặc đổi bố cục phải có mockup HTML trong `thiet-ke/`, được chủ SP duyệt TRƯỚC khi code: 1440 + 375, chế độ tối, đủ các trạng thái khác nhau, đúng chữ thật, ghi rõ nằm ở đâu. Chưa có thì dừng lại và soạn mockup · 06/10; CLAUDE.md · không tự chế giao diện.
+- **C1** Màn / luồng mới hoặc đổi bố cục phải có mockup HTML trong `thiet-ke/`, được chủ SP duyệt TRƯỚC khi code: 1440 (không cần 375 — mọi vai dùng máy tính, chủ SP 16/12), chế độ tối, đủ các trạng thái khác nhau, đúng chữ thật, ghi rõ nằm ở đâu. Chưa có thì dừng lại và soạn mockup · 06/10; CLAUDE.md · không tự chế giao diện.
 - **C2** Đổi chữ, thêm nút / ô theo mẫu có sẵn, dời vị trí nhỏ: không cần mockup, chỉ mô tả bằng chữ · plan 1.3b · tiết kiệm.
 - **C3** Nền mockup vẽ đúng web hiện tại (chụp web main làm nền), chỉ vẽ phần thay đổi, ghi "phần trang không đổi" · 12/12 · để session code khỏi sửa lung tung.
 - **C4** Mockup dựng trên nền cũ phải soát lại mọi luật N mới hơn ngày của nền · 06/12 · v34 vẽ lại việc con SOS đã bỏ ở N139.
@@ -104,7 +104,7 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
   Nguồn: 20–21/10 [MT 12].
 - **C11** Trước khi gửi ảnh: BẤM THỬ từng loại việc theo từng vai, kể cả QT, bằng kịch bản Playwright tự viết (mở panel, bấm bước tuyến, định dạng, Khẩn, sửa hạn) · N126 02/12 · ảnh tĩnh không bắt được lỗi thao tác [MT 7].
 - **C12** PR đụng panel việc: rà bằng ma trận loại việc × vị trí (việc chính / việc con / dòng con trong lô) × trạng thái × vai, trên bản chép thật. Prompt phải ghi N251 · 17/12; 16/12 · vá từng ca thì vẫn lọt.
-- **C13** Chụp ảnh CẢ MÀN (danh sách + panel) ở 1440 / 1280 tối và 375, với việc ít cột lẫn nhiều cột, kể cả trạng thái rỗng của từng tab × vai · 24/11 · ảnh cắt riêng panel che mất lỗi.
+- **C13** Chụp ảnh CẢ MÀN (danh sách + panel) ở 1440 / 1280 tối (không cần 375 từ 16/12), với việc ít cột lẫn nhiều cột, kể cả trạng thái rỗng của từng tab × vai · 24/11 · ảnh cắt riêng panel che mất lỗi.
 - **C14** Soi từng chi tiết:
   - dò từng cột của MỌI bảng trong ảnh, kể cả phần ngoài phạm vi PR;
   - ✕ / ⋯ lệch không quá 1 px (đo bằng `getBoundingClientRect`, kèm ảnh zoom);
@@ -123,6 +123,7 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
   Nguồn: 02/12 [MT 8, 9].
 - **C18** Session code không chạy impeccable `init` / `document` / `hooks on` / `install|update`. PRODUCT.md và DESIGN.md chỉ session planning tạo. Không commit `.impeccable/`. PR có sửa giao diện gõ `/ponytail lite` đầu phiên · CLAUDE.md.
 - **C19** Tinh chỉnh, không làm lại: phông Be Vietnam Pro (chữ số lấy từ Inter), bảng màu và bố cục đã khoá thì giữ, trừ khi kế hoạch PR ghi đổi hoặc có mockup mới được duyệt · CLAUDE.md.
+- **C21** Xong mỗi phần có giao diện / logic workflow: chạy skill `nguoi-dung-bam-thu` TRƯỚC check đầy đủ. Một agent Opus 5.5 KHÁC người code, không đọc code trước khi bấm, tự dựng tình huống trên bản chép (ai tạo việc gì cho ai → nhận tin → làm → sau khi làm → đổi ý → thời gian trôi), bấm mọi vai đụng tới ở 1440 / 1280, chấm ổn / khó / thừa / thiếu / lỗi kèm ảnh; thấy sai ngoài luồng thì bấm tới gốc và góp ý. Session tự sửa chỗ hiển nhiên trong phạm vi; "cần thiết / nâng cấp" gửi chủ SP; ngoài luồng → Việc để sau. Qua đêm chủ SP bảo chạy: PTA chạy cả bộ `tinh-huong.md` · chủ SP 16/12 · người code tự chấm vẫn lọt chỗ khó / thừa.
 - **C20** Mọi prompt mockup / PR giao diện chép các câu: cột cân (B31), ✕ / ⋯ (C14), ít chữ (B17–B19), N251 nếu đụng panel · 24/11; 14/11 · lỗi lặp lại.
 
 ## D. Code, PR, check, RAM
