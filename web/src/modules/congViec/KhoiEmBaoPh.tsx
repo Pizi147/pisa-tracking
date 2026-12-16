@@ -13,6 +13,8 @@ import { COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, TRA
 import { t } from '@shared/i18n/index.ts';
 import type { TrangThaiBuoc } from '../yThuc/kieu.ts';
 import { lamMoiGiaoViec } from './KhoiGiaoViec.tsx';
+import { TheDeNghiBo } from '../yThuc/BangPhoiHop.tsx';
+import type { CoordAction } from '../yThuc/PhoiHopSosSection.tsx';
 
 /** Máy chủ `moTaBaoPhLo` / Chuyển lớp (`GET /y-thuc/bao-ph-lo`): câu đầu + mục nhãn đậm (ký hiệu nhẹ `ChuNhe`). */
 type NhanXet = { attemptId: number; kyNang: string; ten: string; cot: 'comment' | 'nhan_xet_phu_trach'; chu: string };
@@ -26,6 +28,7 @@ export type EmLo = {
   /** PR-28 [XM-A7]: tên · mã · id HV (lô mở từ bước tuyến không có dòng việc từng HV). */ ten?: string; ma?: string; emId?: number;
   ptCu: number | null; hanChon: string | null; lopCu?: string | null; lopMoi?: string | null; tuan?: string | null; ngayVao?: string | null; tvv?: string | null;
   /** N223 (mockup ⑥c): em nhiều nội dung / em một nội dung không nguồn TVV — các nội dung đang mở (id tăng dần). */ noiDung?: NoiDung[];
+  /** N237 ④: nguồn Phối hợp SOS hệ thống sinh — bỏ = "Đề nghị bỏ…" trên dòng nguồn (id) · đề nghị đang chờ Head. */ deNghi?: number; choDeNghi?: CoordAction['deNghiBo'];
 };
 
 export const KHOA_BAO_PH = ['/my-work', '/tong-quan', '/students', '/y-thuc', '/classes'];
@@ -214,6 +217,9 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, o
   const [bo, setBo] = useState(false);
   const toast = useToast();
   const sua = em.coThe && !e.xong && em.trangThai !== 'bo';
+  const dn = em.deNghi && !e.nhieu ? em.deNghi : null;   // N237 ④: một nội dung nguồn SOS — Đề nghị bỏ (nhiều nội dung: máy chủ chặn cả lô, báo lý do)
+  /* Gửi / rút đề nghị: việc vẫn mở (tạm dừng, hạn đẩy) — chỉ làm mới dòng em · danh sách · khối Hạn, không `onDaBo` (panel coi là đã làm xong). */
+  const lamMoiDn = () => { for (const k of [...KHOA_BAO_PH, '/giao-viec', '/tuyen', '/yeu-cau']) invalidate(k); };
   const nhanTt = e.tt?.k === 'dang' ? <span role="status" className="vb-tt">{t('Đang lưu…')}</span>
     : e.tt?.k === 'da' ? <span role="status" className="vb-tt da">{t('✓ Đã lưu')}</span>
       : e.doi && sua ? <span className="vb-tt nhap">{t('Nháp')}</span>
@@ -237,6 +243,7 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, o
           <div className="w-[170px]"><ONgay kieu="ngay" value={e.ngay} onChange={e.setNgay} toiDa={e.homNay} ariaLabel={t('Ngày gọi · {ten}', { ten })} /></div></div>}
       </div>
       {bo && (() => {
+        if (dn) return <BoViec id={viecId} deNghi={dn} onDong={() => setBo(false)} onDaBo={() => { setBo(false); lamMoiDn(); }} />;
         const c = chiaTich(viecId, e.tich);   // N223 [XM-4]: chỉ nội dung đang tích (tích hết = cả việc)
         return <BoViec id={c.id} ids={c.khac} tieuDe={e.phan ? t('Bỏ {n} nội dung · chọn lý do', { n: e.phan }) : undefined} onDong={() => setBo(false)} onDaBo={() => {
           setBo(false); onDaBo();
@@ -252,7 +259,8 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, o
           {!em.coThe || em.trangThai === 'bo' ? null : e.xong
             ? <button type="button" className="btn btn-sm lo-chinh min-h-[44px] sm:min-h-[32px]" aria-disabled={e.dangXong || undefined} onClick={() => void e.datXong(false)}>{t('Mở lại')}</button>
             : <>
-              <button type="button" className="link lo-bo" disabled={e.nhieu && !e.tich.length} title={e.nhieu && !e.tich.length ? t('Tích nội dung cần bỏ') : undefined} onClick={() => setBo(true)}>{e.phan ? t('Bỏ {n} nội dung…', { n: e.phan }) : t('Bỏ việc…')}</button>
+              {dn && em.choDeNghi ? <TheDeNghiBo a={{ id: dn, deNghiBo: em.choDeNghi } as CoordAction} onXong={() => { invalidate('/giao-viec'); invalidate('/y-thuc'); }} />
+                : <button type="button" className="link lo-bo" disabled={e.nhieu && !e.tich.length} title={e.nhieu && !e.tich.length ? t('Tích nội dung cần bỏ') : undefined} onClick={() => setBo(true)}>{dn ? t('Đề nghị bỏ…') : e.phan ? t('Bỏ {n} nội dung…', { n: e.phan }) : t('Bỏ việc…')}</button>}
               {e.chan && <span className="lo-chan-ly" id={`${id}-ly`}>{e.chan}</span>}
               <button type="button" className="btn btn-primary lo-chinh min-h-[44px] sm:min-h-[36px]" disabled={!!e.chan} aria-describedby={e.chan ? `${id}-ly` : undefined}
                 aria-disabled={e.dangXong || undefined} onMouseDown={(ev) => ev.preventDefault()} onClick={() => void e.datXong(true)}>
@@ -265,7 +273,10 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, o
 }
 
 /** ⋯ › Bỏ việc (kết thúc ngoại lệ, `06` điểm 6): lý do bỏ sẵn có, "Khác" bắt ghi rõ. */
-export function BoViec({ id, ids = [], tieuDe, onDong, onDaBo }: { id: number; /** N223: nội dung khác cùng bỏ (một giao dịch). */ ids?: readonly number[]; tieuDe?: string; onDong: () => void; onDaBo: () => void }) {
+export function BoViec({ id, ids = [], tieuDe, deNghi = null, onDong, onDaBo }: { id: number; /** N223: nội dung khác cùng bỏ (một giao dịch). */ ids?: readonly number[]; tieuDe?: string;
+  /** N237 ④: id dòng Phối hợp SOS nguồn — gửi "Đề nghị bỏ" (Head duyệt, việc tạm dừng) thay vì bỏ; hộp tự báo + Hoàn tác (= Rút). */ deNghi?: number | null;
+  onDong: () => void; onDaBo: () => void }) {
+  const toast = useToast();
   const [lyDo, setLyDo] = useState('');
   const [chu, setChu] = useState('');
   const [busy, setBusy] = useState(false);
@@ -275,6 +286,14 @@ export function BoViec({ id, ids = [], tieuDe, onDong, onDaBo }: { id: number; /
     if (!lyDo || loiGhiRo || busy) return;
     setBusy(true); setLoi(null);
     try {
+      if (deNghi) {
+        const v = await api.post<CoordAction>(`/phoi-hop-sos/${deNghi}/de-nghi-bo`, { reasonCode: lyDo, reasonText: reasonNeedsText(lyDo) ? chu.trim() : undefined });
+        const yc = v?.deNghiBo?.id;   // làm mới: `onDaBo` của người gọi (một lần)
+        if (yc) toast.hoanTac(t('Đã gửi đề nghị bỏ — chờ Head duyệt'), () => void api.post(`/yeu-cau/${yc}/rut`).then(onDaBo,
+          (e: any) => toast.push('error', e?.message ?? t('Không lưu được'))), { key: `de-nghi-bo:${deNghi}` });
+        onDaBo();
+        return;
+      }
       await api.post(`/y-thuc/bao-ph/${id}/bo`, { lyDo, lyDoKhac: reasonNeedsText(lyDo) ? chu.trim() : undefined, ...(ids.length && { ids }) });
       for (const k of KHOA_BAO_PH) invalidate(k);
       onDaBo();
@@ -282,7 +301,7 @@ export function BoViec({ id, ids = [], tieuDe, onDong, onDaBo }: { id: number; /
   };
   /* N168 (chủ SP 08/12): hộp nổi giữa màn — Enter ở ô Ghi rõ = lưu, Esc đóng. */
   return (
-    <ConfirmDialog open onClose={onDong} onConfirm={() => void gui()} title={tieuDe ?? t('Bỏ việc · chọn lý do')} confirmLabel={tieuDe ? t('Bỏ các nội dung này') : t('Bỏ việc này')} closeLabel={t('Ở lại')}
+    <ConfirmDialog open onClose={onDong} onConfirm={() => void gui()} title={tieuDe ?? (deNghi ? t('Đề nghị bỏ · chọn lý do') : t('Bỏ việc · chọn lý do'))} confirmLabel={deNghi ? t('Gửi đề nghị bỏ') : tieuDe ? t('Bỏ các nội dung này') : t('Bỏ việc này')} closeLabel={t('Ở lại')}
       busy={busy} busyLabel={t('Đang lưu…')} confirmDisabled={!lyDo || !!loiGhiRo} confirmTitle={!lyDo ? t('Chọn lý do') : loiGhiRo ?? undefined} daSua={!!chu.trim()}
       body={<div className="flex flex-col gap-2" role="group" aria-label={t('Bỏ việc')}
         onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); void gui(); } }}>

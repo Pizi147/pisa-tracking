@@ -342,10 +342,10 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
     label: 'Phối hợp SOS',
     hint: 'Việc phối hợp sau lượt Mock Test có SOS của lớp bạn chủ nhiệm. Xác nhận đã làm và ghi Nội dung; xong từng HV thì HV đó rời dòng.',
   },
-  /* PHOI-HOP-V2 (chủ SP 11/11): TVV báo gia đình, sắp xếp buổi họp, ghi kết quả sau khi GVCN xác nhận Meeting CX/GĐCN — như Trao đổi với PH về ý thức. */
+  /* B5-04 (N237 ⑤): việc sinh khi GĐCN/CX ghi kết quả họp (lượt không có Trao đổi với PH riêng) — TVV báo PH kết quả buổi họp. */
   phoi_hop_tvv: {
     label: 'Trao đổi với PH · Meeting CX/GĐCN',
-    hint: 'Meeting CX/GĐCN (sau Mock) — báo gia đình, sắp xếp buổi họp và ghi kết quả. HV chưa có TVV thì Lead TVV chi nhánh báo (không có thì Head).',   // N164: GVCN không báo PH (N72 ⑤, N76b)
+    hint: 'Meeting CX/GĐCN (sau Mock) đã có kết quả — báo PH kết quả buổi họp và ghi lại. HV chưa có TVV thì Lead TVV chi nhánh báo (không có thì Head).',   // N164: GVCN không báo PH (N72 ⑤, N76b)
   },
   meeting_xep_lich: {
     label: 'Xếp lịch họp',
