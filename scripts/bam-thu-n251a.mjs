@@ -28,8 +28,8 @@ const canhGac = setTimeout(async () => { console.error('QUÁ 9 PHÚT — dừng'
 
 /* Bản chép 11/12: TVV 73 (CP) giữ lộ trình 109 (đã chốt bước tiếp) · TVV 82 (BC, ngoài) · QT 85 · Head 35 (MB · BC) · Trao đổi với PH 563 (HV BC, TVV 83). */
 const CA = [
-  { ma: 'tvv-buoc-tiep-xong', ai: 73, khoa: 'buoc_tiep:109', panel: true },
-  { ma: 'tvv-thi-that-xong', ai: 73, khoa: 'thi_that:109', panel: true },
+  { ma: 'tvv-buoc-tiep-xong', ai: 73, khoa: 'buoc_tiep:109', panel: true, tieu: 'Bước tiếp' },
+  { ma: 'tvv-thi-that-xong', ai: 73, khoa: 'thi_that:109', panel: true, tieu: 'Thi thật' },   // PTA rà #3065: khoá thi_that mở panel Thi thật (không panel Bước tiếp)
   { ma: 'qt-buoc-tiep', ai: 85, khoa: 'buoc_tiep:109', panel: true },
   { ma: 'head-bao-ph-nguoi-khac', ai: 35, khoa: 'bao-ph:563', panel: true, khongTuyen: true },   // Kết quả Progress: máy chủ không có tuyến (K6-06) — panel riêng ở PR-38b
   { ma: 'tvv-ngoai-quyen', ai: 82, khoa: 'buoc_tiep:109', panel: false },
@@ -70,16 +70,17 @@ try {
       const toast = (await p.locator('.vung-toast').allInnerTexts()).join(' ').trim();
       const chu = await p.evaluate(() => document.body.innerText);
       const khoi = await p.locator('.kgv-nhan').count();
+      const tieu = c.tieu ? (await p.locator('h2').allInnerTexts()).map((x) => x.trim()).find((x) => x.startsWith(c.tieu)) ?? (await p.locator('h2').allInnerTexts()).join(' | ') : '';
       const tuyen = /\bTuyến\b/.test(chu);
       const soMo = req.filter((x) => x.startsWith('/my-work/mo')).length;
       const url = new URL(p.url());
       await p.screenshot({ path: path.join(ra, `${c.ma}-${rong}.png`), fullPage: true });
-      if (rong === 1440) console.log(`  ${c.ma}: /my-work/mo ${soMo} · khối ${khoi} · Tuyến ${tuyen} · toast "${toast.slice(0, 80)}" · viec=${url.searchParams.get('viec')}`);
+      if (rong === 1440) console.log(`  ${c.ma}: "${tieu}" · /my-work/mo ${soMo} · khối ${khoi} · Tuyến ${tuyen} · toast "${toast.slice(0, 80)}" · viec=${url.searchParams.get('viec')}`);
       const matChu = /đã xong hoặc không còn/i.test(chu);
       const ok = c.panel
-        ? khoi > 0 && (tuyen || c.khongTuyen) && !matChu && soMo <= 1 && !toast && loiTrang.length === 0
+        ? khoi > 0 && (tuyen || c.khongTuyen) && (!c.tieu || tieu.startsWith(c.tieu)) && !matChu && soMo <= 1 && !toast && loiTrang.length === 0
         : !!toast && khoi === 0 && !matChu && !url.searchParams.get('viec') && loiTrang.length === 0;
-      ghi(`${c.ma} (${rong})`, ok, ok ? '' : `khối ${khoi} · Tuyến ${tuyen} · mo ${soMo} · toast "${toast}" · lỗi ${loiTrang[0] ?? ''}`);
+      ghi(`${c.ma} (${rong})`, ok, ok ? '' : `tiêu đề "${tieu}" · khối ${khoi} · Tuyến ${tuyen} · mo ${soMo} · toast "${toast}" · lỗi ${loiTrang[0] ?? ''}`);
       if (rong === 375) ghi(`${c.ma} (375 không cuộn ngang)`, await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
       await ctx.close();
     }

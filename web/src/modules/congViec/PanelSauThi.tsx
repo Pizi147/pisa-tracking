@@ -43,7 +43,9 @@ const coKqCua = (c: any) => !!c && (!!c.thi_that_khong_thi || KN.every((k) => c[
  * SAU-THI-GON (RA đề xuất 15): bản DUY NHẤT ghi KQ thi thật — Công việc, Lịch thi, hồ sơ HV (`quayLai`), Tổng kết; thay `KetQuaThiThatPanel` (ngày thi, lưu thiếu kỹ năng,
  * Hoàn tác sau lưu, Khôi phục ở Lịch sử, Tuần dạy, KET / PET thang Cambridge không Bước tiếp). Đã chọn bước tiếp từ trước → `PanelBuocTiep` (Đổi · Huỷ hẹn · Quay lại học).
  */
-export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep, tenTiep }: {
+export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep, tenTiep, viecThiThat = false }: {
+  /** N251 (PTA rà #3065): mở từ VIỆC Thi thật (khoá `thi_that:`) — luôn panel Thi thật (KQ + Bước tiếp đã chọn), không chuyển sang panel Bước tiếp. */
+  viecThiThat?: boolean;
   cycleId: number; em: { id: number; ten: string }; lop: string | null;
   /** Mở trong ngăn hồ sơ (thay nội dung, dòng "← …") — không panel chồng. */
   quayLai?: { nhan: string; onClick: () => void };
@@ -115,7 +117,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
   const b = bt.data ?? { chon: null, han: null, coTheChon: false, hen: null, hoanTacDuoc: false, lopNay: null } as unknown as TrangThaiBuocTiep;
 
   /* Đã chọn bước tiếp từ trước (mở lại từ hồ sơ / Lịch thi) → khối trạng thái của `PanelBuocTiep`: Đổi · Huỷ hẹn · Hoàn tác · Quay lại học · Sửa KQ (về form này). */
-  if (chonLucMo && !suaKq && !kt) {
+  if (chonLucMo && !suaKq && !kt && !viecThiThat) {
     return <PanelBuocTiep cycleId={cycleId} hocVien={em} lop={lop} quayLai={quayLai} onTiep={onTiep}
       onSuaKetQua={() => { setSuaKq(true); setSuaDiem(true); }} onClose={onDong} onDone={() => { cy.reload(); bt.reload(); onDaLam(); }} />;
   }
