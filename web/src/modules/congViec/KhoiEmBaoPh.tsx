@@ -32,6 +32,11 @@ export type EmLo = {
 };
 
 export const KHOA_BAO_PH = ['/my-work', '/tong-quan', '/students', '/y-thuc', '/classes'];
+/** N237 ④: gửi / rút đề nghị bỏ — việc vẫn mở (tạm dừng, hạn đẩy): làm mới dòng em · danh sách · khối Hạn; không `onDaBo` / `onDaLam` (coi là đã làm xong). */
+export const lamMoiDeNghi = () => { for (const k of [...KHOA_BAO_PH, '/giao-viec', '/tuyen', '/yeu-cau']) invalidate(k); };
+/** Thẻ "Tạm dừng · chờ Head duyệt bỏ" của việc TVV nguồn SOS (đề nghị trên dòng nguồn) — `TheDeNghiBo` tự làm mới /yeu-cau · /my-work · /tuyen. */
+export const TheChoBoBaoPh = ({ phoiHopId, dn }: { phoiHopId: number; dn: CoordAction['deNghiBo'] }) =>
+  <TheDeNghiBo a={{ id: phoiHopId, deNghiBo: dn } as CoordAction} onXong={() => { invalidate('/giao-viec'); invalidate('/y-thuc'); }} />;
 /** Q-RL2c: Hoàn tác (toast) / Khôi phục (chân panel) việc đã bỏ — cùng một lời gọi. */
 export const khoiPhucBaoPh = async (id: number, ids: readonly number[] = []) => {
   await api.post(`/y-thuc/bao-ph/${id}/khoi-phuc`, ids.length ? { ids } : undefined);
@@ -218,8 +223,6 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, o
   const toast = useToast();
   const sua = em.coThe && !e.xong && em.trangThai !== 'bo';
   const dn = em.deNghi && !e.nhieu ? em.deNghi : null;   // N237 ④: một nội dung nguồn SOS — Đề nghị bỏ (nhiều nội dung: máy chủ chặn cả lô, báo lý do)
-  /* Gửi / rút đề nghị: việc vẫn mở (tạm dừng, hạn đẩy) — chỉ làm mới dòng em · danh sách · khối Hạn, không `onDaBo` (panel coi là đã làm xong). */
-  const lamMoiDn = () => { for (const k of [...KHOA_BAO_PH, '/giao-viec', '/tuyen', '/yeu-cau']) invalidate(k); };
   const nhanTt = e.tt?.k === 'dang' ? <span role="status" className="vb-tt">{t('Đang lưu…')}</span>
     : e.tt?.k === 'da' ? <span role="status" className="vb-tt da">{t('✓ Đã lưu')}</span>
       : e.doi && sua ? <span className="vb-tt nhap">{t('Nháp')}</span>
@@ -243,7 +246,7 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, o
           <div className="w-[170px]"><ONgay kieu="ngay" value={e.ngay} onChange={e.setNgay} toiDa={e.homNay} ariaLabel={t('Ngày gọi · {ten}', { ten })} /></div></div>}
       </div>
       {bo && (() => {
-        if (dn) return <BoViec id={viecId} deNghi={dn} onDong={() => setBo(false)} onDaBo={() => { setBo(false); lamMoiDn(); }} />;
+        if (dn) return <BoViec id={viecId} deNghi={dn} onDong={() => setBo(false)} onDaBo={() => { setBo(false); lamMoiDeNghi(); }} />;
         const c = chiaTich(viecId, e.tich);   // N223 [XM-4]: chỉ nội dung đang tích (tích hết = cả việc)
         return <BoViec id={c.id} ids={c.khac} tieuDe={e.phan ? t('Bỏ {n} nội dung · chọn lý do', { n: e.phan }) : undefined} onDong={() => setBo(false)} onDaBo={() => {
           setBo(false); onDaBo();
@@ -259,7 +262,7 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, o
           {!em.coThe || em.trangThai === 'bo' ? null : e.xong
             ? <button type="button" className="btn btn-sm lo-chinh min-h-[44px] sm:min-h-[32px]" aria-disabled={e.dangXong || undefined} onClick={() => void e.datXong(false)}>{t('Mở lại')}</button>
             : <>
-              {dn && em.choDeNghi ? <TheDeNghiBo a={{ id: dn, deNghiBo: em.choDeNghi } as CoordAction} onXong={() => { invalidate('/giao-viec'); invalidate('/y-thuc'); }} />
+              {dn && em.choDeNghi ? <TheChoBoBaoPh phoiHopId={dn} dn={em.choDeNghi} />
                 : <button type="button" className="link lo-bo" disabled={e.nhieu && !e.tich.length} title={e.nhieu && !e.tich.length ? t('Tích nội dung cần bỏ') : undefined} onClick={() => setBo(true)}>{dn ? t('Đề nghị bỏ…') : e.phan ? t('Bỏ {n} nội dung…', { n: e.phan }) : t('Bỏ việc…')}</button>}
               {e.chan && <span className="lo-chan-ly" id={`${id}-ly`}>{e.chan}</span>}
               <button type="button" className="btn btn-primary lo-chinh min-h-[44px] sm:min-h-[36px]" disabled={!!e.chan} aria-describedby={e.chan ? `${id}-ly` : undefined}

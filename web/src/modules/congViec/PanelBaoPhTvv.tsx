@@ -29,7 +29,9 @@ import { KhoiTuyen, guiCoNoiDung, type Tuyen } from '../yThuc/KhoiTuyen.tsx';
 import { MucViecCon, TuyenViec, TuyenViecChinh, laBuocCua, useKhungCua } from './MucViecCon.tsx';
 import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
 import { useAnhO } from '../../ui/HangAnh.tsx';
-import { BoViec, DauEmBaoPh, chiaTich, chiXemAi, KHOA_BAO_PH, ThanEmBaoPh, khoiPhucBaoPh, useEmBaoPh, type EmLo, type NoiDung } from './KhoiEmBaoPh.tsx';
+import { BoViec, DauEmBaoPh, chiaTich, chiXemAi, KHOA_BAO_PH, TheChoBoBaoPh, ThanEmBaoPh, khoiPhucBaoPh, lamMoiDeNghi, useEmBaoPh, type EmLo, type NoiDung } from './KhoiEmBaoPh.tsx';
+import type { CoordAction } from '../yThuc/PhoiHopSosSection.tsx';
+type DeNghiBoTvv = CoordAction['deNghiBo'];
 
 import { BinhLuanViec } from './BinhLuanViec.tsx';
 /** `GET /y-thuc/bao-ph/:id` (máy chủ `xemViecBaoPh`). */
@@ -44,6 +46,7 @@ type ViecBaoPh = {
   xuLyLuc?: string | null;
   /** PHOI-HOP-V2: việc "Trao đổi với PH · Meeting CX/GĐCN" (sau GVCN xác nhận Meeting) — GV-2: panel hiện cả hai phần Meeting (mockup v22 G8b). */
   phoiHopId: number | null;
+  /** N237 ④: nguồn SOS hệ thống sinh — bỏ qua "Đề nghị bỏ…" (Head duyệt) · đề nghị đang chờ. */ boPhaiDeNghi?: boolean; deNghiBo?: DeNghiBoTvv;
   /** TUYEN-2: việc TVV sinh thẳng từ nguồn (Trao đổi gia đình · Progress · Final) — KHÔNG phải Trao đổi với PH sau Meeting. */
   nguonTvv?: boolean;
   /** N223 (chủ SP 15/12): mọi nội dung đang mở của em (id tăng dần, id đầu = việc) — ≥ 2 thì panel có khối "Nội dung" (thẻ + ô tích). */
@@ -237,7 +240,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const caLanMo = dsMo.find((y) => y.measureId != null) ?? null;
   const mucMenu = [
     ...(traLaiDuoc && !caLanMo && v?.measureId ? [{ key: 'tra-lai', nhan: t('Trả lại cả lần xử lý'), onChon: () => setHopCaLan(true) }] : []),
-    ...(v?.coTheGhi && !bo && !laLo && (!nhieu || tich.length) ? [{ key: 'bo', nhan: phanTich ? t('Bỏ {n} nội dung…', { n: phanTich }) : t('Bỏ việc…'), onChon: () => setBo(true) }] : []),
+    ...(v?.coTheGhi && !bo && !laLo && !v.deNghiBo && (!nhieu || tich.length) ? [{ key: 'bo', nhan: v.boPhaiDeNghi ? t('Đề nghị bỏ…') : phanTich ? t('Bỏ {n} nội dung…', { n: phanTich }) : t('Bỏ việc…'), onChon: () => setBo(true) }] : []),
   ];
   const dau = {
     /* TUYEN-1 (mockup v27 khung base): hạn chỉ ở khối Phụ trách · Hạn — đầu panel không lặp ngày (còn chip khi khối không tải được). */
@@ -464,7 +467,9 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
             {ph.sdt && <span className="tabular-nums">{sdtDoc(ph.sdt)}</span>}
           </span> : null],
         ]} />}
+        {!laLo && v.deNghiBo && v.phoiHopId && <TheChoBoBaoPh phoiHopId={v.phoiHopId} dn={v.deNghiBo} />}
         {bo && (() => {
+          if (v.boPhaiDeNghi && v.phoiHopId) return <BoViec id={v.id} deNghi={v.phoiHopId} onDong={() => setBo(false)} onDaBo={() => { setBo(false); lamMoiDeNghi(); }} />;
           const c = chiaTich(v.id, tich);   // N223 [XM-4]: chỉ nội dung đang tích (tích hết = cả việc)
           return <BoViec id={c.id} ids={c.khac} tieuDe={phanTich ? t('Bỏ {n} nội dung · chọn lý do', { n: phanTich }) : undefined} onDong={() => setBo(false)} onDaBo={() => {
             setBo(false); xoaNhap(); reload(); onDaLam();
