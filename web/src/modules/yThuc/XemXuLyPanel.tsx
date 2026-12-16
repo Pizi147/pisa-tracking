@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { useSession } from '../../lib/session.tsx';
@@ -16,6 +16,7 @@ import { DongViPham } from './DongViPham.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { GopViPham } from './GopViPham.tsx';
+import { BaoDoiViec } from '../congViec/KhoiGiaoViec.tsx';
 
 /**
  * XEM MỘT LẦN XỬ LÝ — `GET /y-thuc/xu-ly/:id`. Lần xử lý đã xong, đề xuất đang chờ / đã duyệt / bị từ chối (lý do từ chối nằm ở thẻ — Q13). Tệp/liên kết vẫn
@@ -52,6 +53,8 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone, goiGop 
   /* OV-7a: sửa thông tin (ngày / người / mô tả) — `null` = không sửa. */
   const [tt, setTt] = useState<{ ngay: string; nguoi: NguoiChon | null; moTa: string } | null>(null);
   const { session } = useSession();
+  /* PR-48 ④: thu hồi mở lại việc Xử lý của em — dòng danh sách đang giữ "✓ xong" (T8: danh sách chưa tải lại khi panel mở) hiện lại như việc mở. */
+  const baoDoi = useContext(BaoDoiViec);
   if (measureId === null) return null;
   const the = d?.the;
   /* SUA-NO-RA (LUAT-5-c): người gửi đã rời lớp (máy chủ: hết quyền sửa lần xử lý) → không còn Sửa / Rút; QL xử lý thẻ. */
@@ -128,13 +131,14 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone, goiGop 
       lamMoiYThuc(); invalidate('/yeu-cau');
       if (rutDuoc) toast.push('ok', t('Đã rút đề xuất {nhan}', { nhan: bacDu(dich(d.nhan)) }));
       else {
-        const id = d.id;
+        const id = d.id, sid = d.studentId;
         toast.hoanTac(t('Đã thu hồi {nhan}', { nhan: bacDu(dich(d.nhan)) }), async () => {
-          try { await api.post(`/discipline-measures/${id}/thu-hoi/hoan-tac`); lamMoiYThuc(); invalidate('/yeu-cau'); onDone?.(); reload(); toast.push('ok', t('Đã hoàn tác')); }
+          try { await api.post(`/discipline-measures/${id}/thu-hoi/hoan-tac`); lamMoiYThuc(); invalidate('/yeu-cau'); onDone?.(); baoDoi?.({ loai: 'xu_ly', id: sid, han: null, taiLai: true }); reload(); toast.push('ok', t('Đã hoàn tác')); }
           catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.')); }
         }, { key: `thu-hoi-${id}` });
       }
       setHoiXoa(false); setDaBam(false); onDone?.();
+      if (!rutDuoc) baoDoi?.({ loai: 'xu_ly', id: d.studentId, han: null, moLai: true });   // sau `onDone` (nó đánh dấu dòng "vừa làm")
       if (rutDuoc) dong(); else { setLyDo(''); reload(); }
     } catch (e: any) { setLoiMay(e.message); } finally { setBusy(false); }
   };

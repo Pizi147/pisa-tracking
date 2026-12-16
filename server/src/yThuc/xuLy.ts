@@ -609,7 +609,8 @@ export function xemXuLy(p: Principal, id: number): XuLyView {
        FROM discipline_measures m JOIN students s ON s.id = m.student_id LEFT JOIN users pu ON pu.id = m.performed_by WHERE m.id = ?`,
   ).get(id) as any;
   if (!m) throw notFound('Không tìm thấy lần xử lý');
-  if (!lamXuLyDuocGiao(p, m)) requireViewStudent(p, m.student_id);   // rà #2233 P1-6: người được giao xem lại lần xử lý của mình
+  const duocGiao = lamXuLyDuocGiao(p, m);
+  if (!duocGiao) requireViewStudent(p, m.student_id);   // rà #2233 P1-6: người được giao xem lại lần xử lý của mình
   const vIds = (db().prepare('SELECT violation_id FROM measure_violations WHERE measure_id = ? ORDER BY violation_id').all(id) as any[]).map((r) => r.violation_id);
   const cacThe = theCuaDoiTuong('discipline_measure', [id]);
   const the = cacThe.find((c) => c.loai === 'y_thuc') ?? null;
@@ -626,7 +627,7 @@ export function xemXuLy(p: Principal, id: number): XuLyView {
     nguoiId: m.performed_by ?? null, nguoiNgoai: m.performer_name ?? null,
     quyetLuc: m.quyet_luc ?? null, createdAt: m.created_at, capNhatLuc: m.updated_at ?? m.created_at,
     thayThe: tt ? { id: tt.id, nhan: nhanLoaiXuLy(tt.kind, tt.custom_name) } : null, thayCho: m.thay_cho ?? null,
-    viPham: violationsByIds(vIds), soTep: m.so_tep, tepBo: docTepBo(m.tep_bo), canManage: canManageDiscipline(p, m.student_id) && !CHI_XEM.has(m.status), the,
+    viPham: violationsByIds(vIds), soTep: m.so_tep, tepBo: docTepBo(m.tep_bo), canManage: (duocGiao || canManageDiscipline(p, m.student_id)) && !CHI_XEM.has(m.status), the,   // PR-48 ①: người giữ việc (A3) — cùng cửa đính kèm `measureOwner`
     coTheSua, coTheThuHoi: coTheSua && THU_HOI_DUOC.has(m.status) && thuHoi?.trangThai !== 'cho',   // RKC-3a: lần giữa thu hồi được (máy chủ hỏi nêu lần sau)
     lanSau: sau ? nhanLoaiXuLy(sau.kind, sau.custom_name) : null, bacVe, thuHoi,
     thuHoiThang: coTheSua && duyetYThuc(p, { studentId: m.student_id }),
