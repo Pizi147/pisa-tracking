@@ -265,7 +265,8 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   /** DON-NHO-3 (TAB-A11Y): thân cuộn là vùng của `tabs` (`role="tabpanel"`, id = `panelId` của HangTab) — chỉ gắn thuộc tính, không bọc thêm (Khoi `first:` giữ khoảng cách). */
   vungTab?: { id: string; nhan: string };
   /** M6 6b-3: `xem` = không phải lùi mà vào view kế ("Xem Case" của panel việc) — vẽ thành link cuối dòng 2 của đầu, không thành nút ‹. */
-  quayLai?: { nhan: string; onClick: () => void; xem?: boolean; khoa?: string; cha?: boolean; giu?: boolean };
+  quayLai?: { nhan: string; onClick: () => void; xem?: boolean; khoa?: string; cha?: boolean; giu?: boolean;
+    /** N251 ③: màn con ‹ là CHÍNH việc đang mở (bước của panel Sau thi…) — vẫn bọc khung chung (`BocThanPanel`), không mất khối việc / Tuyến. */ cung?: boolean };
   chan?: {
     /** `null` = không vẽ nút trái (panel tự có nút Đóng ở `chinh`, ví dụ ngăn Tổng kết lộ trình). */
     huy?: { nhan?: string; onClick: () => void; disabled?: boolean; /** GD-20c ([XM-8] ⑫): 375 ẩn nút Đóng (✕ / ‹ ở đầu panel) — chân còn hai nút. */ an375?: boolean } | null; xoa?: { onClick: () => void; nhan?: string };
@@ -311,7 +312,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   /* N153 ③: mục nguy hiểm (Xoá) luôn cuối ⋯ dù thân panel gửi lên trước. */
   const mucThem = useMemo(() => [...Object.values(mucDau), ...(mucNgoai ?? [])].sort((a, b) => Number(!!a.nguyHiem) - Number(!!b.nguyHiem)), [mucDau, mucNgoai]);
   const boc = useContext(BocThanPanel);
-  const children = boc && !quayLaiRieng ? boc(thanGoc) : thanGoc;
+  const children = boc && (!quayLaiRieng || quayLaiRieng.cung) ? boc(thanGoc) : thanGoc;
   /* GD-4d (⑤ H5): tên bậc trong tiêu đề panel viết hoa, viết đủ (panel là nơi quyết) — chuỗi máy chủ "Trao đổi với PH · Report 1" → "REPORT 1". */
   const tieuDe = bacDu(tieuDeGoc);
   const dongRef = useRef(onDong);

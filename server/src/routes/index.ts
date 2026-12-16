@@ -96,6 +96,7 @@ import * as loTrinhTiepSvc from '../classes/loTrinhTiep.ts';
 import * as cuoiKhoaSvc from '../normal/cuoiKhoa.ts';
 import * as kyVongSvc from '../normal/kyVong.ts';
 import * as viecDaXongSvc from '../phanTich/viecDaXong.ts';
+import { moViecTheoKhoa } from '../worklist/moViec.ts';
 import * as gopYSvc from '../classes/gopYTuan.ts';
 import * as tienDoLopSvc from '../classes/tienDoLop.ts';
 import * as baiLopSvc from '../students/baiTrenLop.ts';
@@ -199,7 +200,7 @@ const laMyWorkTvv = (p: Principal, duong: string, method: string) =>
     /* GV-1 (N58): tab "Đang theo dõi" mọi vai — chỉ đọc dòng theo dõi của chính người gọi. */
     || /^\/my-work\/theo-doi\/?$/.test(duong)
     /* CV-M2b: mục "Vừa xong 7 ngày" mọi vai — chỉ việc của chính người gọi. N142: Đã hoàn thành / Lưu trữ › Công việc — `nguoi` khác qua `gvDangXem` (403 ngoài phạm vi). */
-    || /^\/my-work\/(vua-xong|da-xong)\/?$/.test(duong));
+    || /^\/my-work\/(vua-xong|da-xong|mo)\/?$/.test(duong));   // N251 ①: mở một việc theo khoá — quyền theo từng việc (`moViecTheoKhoa`)
 /**
  * AU-2111 P1-01 (N59 / N62: giao việc Vận hành cho bất kỳ ai có tài khoản ở chi nhánh): vai không có khu Công việc (TVV…) vẫn mở / làm MỘT việc được giao —
  * chi tiết (GET), cập nhật tiến độ (POST …/update), sửa hạn / theo dõi (PATCH) — khi là người phụ trách / phụ trách việc con / người theo dõi đúng việc đó
@@ -761,6 +762,13 @@ api.get('/my-work/da-xong', requireAuth, wrap((req) => {
   const nguoi = qInt(req, 'nguoi');
   const x = !nguoi || nguoi === p.userId ? p : gvDangXem(p, nguoi).x;
   return viecDaXongSvc.daXongCua(x, { nhom: qStr(req, 'nhom'), q: qStr(req, 'q'), lop: qInt(req, 'lop'), cu: req.query.cu === '1', tu: qStr(req, 'tu'), den: qStr(req, 'den'), sau: qStr(req, 'sau'), khoa: qStr(req, 'khoa'), boTuGiao: x !== p, tabAdmin: req.query.tabAdmin === '1' });
+}));
+/** N251 ① (PR-38a): mở MỘT việc theo khoá dòng (chuông, `?viec=`) khi không có trong danh sách đã nạp — việc đã xong / người khác / qua tuyến; 403 · 404 khi không mở được. */
+api.get('/my-work/mo', requireAuth, wrap((req) => {
+  maybeSimulateReadError();
+  const khoa = qStr(req, 'khoa');
+  if (!khoa || khoa.length > 200) throw badRequest('Thiếu khoá việc.');
+  return moViecTheoKhoa(principalOf(req), khoa);
 }));
 /** KC-1b (N127): { khoa, khan, khanCu } — bật / tắt Khẩn cấp việc THEO LUẬT (khoá dòng /my-work); việc giao đi `/giao-viec/:loai/:id/khan`. */
 api.post('/viec-khan', requireAuth, wrap((req) => {

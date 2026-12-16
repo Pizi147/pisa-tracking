@@ -123,7 +123,7 @@ export function KhoiHocTiep({ bt, v, onChange, loTrinh, bamLuu, disabled, nen = 
  */
 export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSaved }: {
   bt: TrangThaiBuocTiep; hocVien: { id: number; ten: string } | null; lop?: string | null;
-  quayLai?: { nhan: string; onClick: () => void }; dau?: { han?: ReactNode; dong2: ReactNode[] };
+  quayLai?: { nhan: string; onClick: () => void; cung?: boolean }; dau?: { han?: ReactNode; dong2: ReactNode[] };
   onClose: () => void; onSaved: (x: DaLuuPanel) => void;
 }) {
   const { homNay } = useNgayNghiepVu();

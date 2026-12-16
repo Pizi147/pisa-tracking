@@ -36,6 +36,7 @@ import { boDau } from '../../../shared/huongDan/kieu.ts';
 import { badRequest } from '../util.ts';
 import { HOAT_DONG_O } from '../worklist/hieuLuc.ts';
 import { cnTheoDoiBc, dongTheoDoiBcPh, truongDongBc } from '../classes/theoDoiBcPh.ts';
+import type { LoaiKhung } from '../worklist/khungViec.ts';
 
 /** `caseId` / `paId` (VX-WEB): mục "Vừa xong" mở panel Case / Kết quả PA tại chỗ như dòng Công việc (`lamTaiCho`); sổ nghĩa vụ không đọc. */
 export type ViecXong = ViecGopDuoc & { xong: string; dung: boolean; caseId?: number | null; paId?: number | null; lenhId?: number | null;
@@ -50,6 +51,8 @@ export type ViecXong = ViecGopDuoc & { xong: string; dung: boolean; caseId?: num
 type Ky = { cns: readonly number[]; khung: 'ft' | 'thuong'; tu: string; cuoi: string; homNay: string };
 /** Chi nhánh của câu: MỘT câu cho mọi chi nhánh (TOC-DO-2511c), dòng mang cột `cn_` để chia lại. */
 const CN_IN = 'IN (SELECT value FROM json_each(?))';
+/** N251 ②: loại khung việc Bàn giao theo cột `loai` của câu mục 5. */
+const KHUNG_BG = { gvcn: 'ban_giao', gvbm: 'ban_giao_mon', gv: 'ban_giao_gv' } as const satisfies Record<string, LoaiKhung>;
 
 /** Lớp em đang học (ghi danh active mới nhất), không thì lớp của lượt — như `napPa` / Công việc. `hv` = cột em. */
 const lopEm = (hv: string, luot: string) => `COALESCE((SELECT e.class_id FROM enrollments e WHERE e.student_id = ${hv} AND e.status = 'active' ORDER BY e.id DESC LIMIT 1), ${luot})`;
@@ -67,7 +70,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
   const json = JSON.stringify([...new Set(c.cns)]);
   const trong = (han: string | null | undefined): han is string => !!han && han >= c.tu && han <= c.cuoi;
   const them = (r: { cn: number; owner: number | null; han: string | null; xong: string | null; lop: number | null; ma: string | null; ft: number | null; hv?: number | null; ten?: string | null; daXong?: boolean },
-    x: { key: string; group: string; tieuDe: string; href: string; caseSos?: boolean; sos?: number | null; caseId?: number; paId?: number | null; lenhId?: number | null; neoLo?: number | null; lanXuLy?: number | null; vpIds?: number[]; viecId?: number; phoiHopId?: number; contextLabel?: string | null; tuanThi?: string | null; kyNang?: string[]; luot?: string; kn?: string }) => {
+    x: { key: string; group: string; tieuDe: string; href: string; khungViec?: { loai: LoaiKhung; id: number }; caseSos?: boolean; sos?: number | null; caseId?: number; paId?: number | null; lenhId?: number | null; neoLo?: number | null; lanXuLy?: number | null; vpIds?: number[]; viecId?: number; phoiHopId?: number; contextLabel?: string | null; tuanThi?: string | null; kyNang?: string[]; luot?: string; kn?: string }) => {
     /* Ngày xong sau hôm nay nghiệp vụ (bản demo: dấu giờ máy đi trước ngày demo) — không tính. */
     if (!r.owner || r.owner <= 0 || !trong(r.han) || (r.xong ? r.xong > c.homNay : !(kemThieuNgay && r.daXong))) return;
     out.get(r.cn)!.push({ contextLabel: null, ...x, urgency: 'normal', due: r.han, studentId: r.hv ?? null, studentName: r.ten ?? (r.ma ? `Lớp ${r.ma}` : ''), classId: r.lop, classCode: r.ma,
@@ -151,7 +154,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
   ).all(json, c.tu) as any[]) {
     const han = r.han_chon ?? trangThaiSauThi({ ...r, buoc_tiep: null, ngay_kq: r.ngay_kq_dau }, c.homNay).han;
     them({ ...lopCua(r), owner: r.owner, han, xong: r.buoc_tiep_luc ? String(r.buoc_tiep_luc).slice(0, 10) : null },
-      { key: `buoc_tiep:${r.id}`, group: 'buoc_tiep', tieuDe: 'Chọn bước tiếp', href: duongHoSoHocVien(r.hv, { buocTiep: r.id }) });
+      { key: `buoc_tiep:${r.id}`, group: 'buoc_tiep', tieuDe: 'Chọn bước tiếp', href: duongHoSoHocVien(r.hv, { buocTiep: r.id }), khungViec: { loai: 'buoc_tiep', id: r.id } });   // N251 ②: cùng khung dòng đang mở
   }
 
   /* 5. Bàn giao — GVCN (lệnh) · GVBM (lệnh × môn) · đổi GV; lớp nguồn, người giữ theo phân công lúc hạn (GVBM: lúc TẠO lệnh — N83, như `viecBanGiao`).
@@ -159,24 +162,26 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
   for (const r of conn.prepare(
     /* LPB-1 (rà PTA #2280 P1-2): khung Bàn giao (lớp nguồn · lớp × môn · đổi GV) — người được giao thắng người theo phân công, hạn đặt tay thắng hạn luật. */
     `SELECT 'gvcn' AS loai, k.id AS id, k.id AS lenh, COALESCE(kg.han_chon, k.han_gvcn) AS han, k.xac_nhan_luc AS xong, COALESCE(kg.phu_trach_id, ${gvLop('k.lop_nguon_id', 'k.han_gvcn', null)}) AS owner,
-            l.id AS lop, l.code AS ma, l.is_fast_track AS ft, NULL AS mon, l.branch_id AS cn_, (SELECT MIN(y.id) FROM lenh_chuyen_lop y WHERE y.lop_nguon_id = k.lop_nguon_id AND y.ngay_ra_lenh = k.ngay_ra_lenh) AS neo
+            l.id AS lop, l.code AS ma, l.is_fast_track AS ft, NULL AS mon, l.branch_id AS cn_, (SELECT MIN(y.id) FROM lenh_chuyen_lop y WHERE y.lop_nguon_id = k.lop_nguon_id AND y.ngay_ra_lenh = k.ngay_ra_lenh) AS neo, kg.id AS kh
        FROM lenh_chuyen_lop k JOIN classes l ON l.id = k.lop_nguon_id LEFT JOIN viec_ban_giao kg ON kg.id = k.lop_nguon_id AND kg.trang_thai != 'bo'
          AND k.xac_nhan_luc >= kg.tao_luc AND (kg.xong_luc IS NULL OR k.xac_nhan_luc <= kg.xong_luc)   -- rà #2280 P1-B (cùng mốc nghiệp vụ mocNghiepVu, so tới giờ): dòng khung dùng lại cho đợt sau — chỉ quyết định chuyển lớp xác nhận trong đợt của dòng
       WHERE l.branch_id ${CN_IN} AND k.xac_nhan_luc IS NOT NULL AND COALESCE(kg.han_chon, k.han_gvcn) BETWEEN ? AND ?
      UNION ALL
      SELECT 'gvbm', b.id, k.id, COALESCE(km.han_chon, k.han_gvbm), b.ghi_luc,
-            COALESCE(km.phu_trach_id, CASE WHEN b.mon = 'writing' AND b.dien_thay = 0 THEN b.nguoi_ghi ELSE ${gvLop('k.lop_nguon_id', 'k.ngay_ra_lenh', 'b.mon')} END), l.id, l.code, l.is_fast_track, b.mon, l.branch_id, (SELECT MIN(y.id) FROM lenh_chuyen_lop y WHERE y.lop_nguon_id = k.lop_nguon_id AND y.ngay_ra_lenh = k.ngay_ra_lenh)
+            COALESCE(km.phu_trach_id, CASE WHEN b.mon = 'writing' AND b.dien_thay = 0 THEN b.nguoi_ghi ELSE ${gvLop('k.lop_nguon_id', 'k.ngay_ra_lenh', 'b.mon')} END), l.id, l.code, l.is_fast_track, b.mon, l.branch_id, (SELECT MIN(y.id) FROM lenh_chuyen_lop y WHERE y.lop_nguon_id = k.lop_nguon_id AND y.ngay_ra_lenh = k.ngay_ra_lenh), km.id
        FROM ban_giao_mon b JOIN lenh_chuyen_lop k ON k.id = b.lenh_id JOIN classes l ON l.id = k.lop_nguon_id
        LEFT JOIN viec_ban_giao_mon km ON km.lop_id = k.lop_nguon_id AND km.mon = b.mon AND km.trang_thai != 'bo'
          AND b.ghi_luc >= km.tao_luc AND (km.xong_luc IS NULL OR b.ghi_luc <= km.xong_luc)
       WHERE l.branch_id ${CN_IN} AND b.lam_lai = 0 AND COALESCE(km.han_chon, k.han_gvbm) BETWEEN ? AND ?
      UNION ALL
-     SELECT 'gv', g.id, NULL, COALESCE(g.han_chon, g.han), g.xong_luc, COALESCE(g.phu_trach_id, g.nguoi_lam), l.id, l.code, l.is_fast_track, NULL, l.branch_id, NULL
+     SELECT 'gv', g.id, NULL, COALESCE(g.han_chon, g.han), g.xong_luc, COALESCE(g.phu_trach_id, g.nguoi_lam), l.id, l.code, l.is_fast_track, NULL, l.branch_id, NULL, g.id
        FROM ban_giao_gv g JOIN classes l ON l.id = g.class_id
       WHERE l.branch_id ${CN_IN} AND g.trang_thai = 'xong' AND COALESCE(g.han_chon, g.han) BETWEEN ? AND ?`,
   ).all(json, c.tu, c.cuoi, json, c.tu, c.cuoi, json, c.tu, c.cuoi) as any[]) {
     them({ ...lopCua(r), hv: null, ten: null, owner: r.owner, han: r.han, xong: ngayTheoGioVN(r.xong) },
-      { key: `ban-giao-xong:${r.loai}:${r.id}${r.mon ? `:${r.mon}` : ''}`, group: 'ban_giao', tieuDe: r.loai === 'gvbm' && r.mon ? `Bàn giao môn ${skillShort(r.mon)}` : r.loai === 'gv' ? 'Bàn giao đổi GV' : 'Bàn giao', href: `/hoc-vien/lop/${r.lop}`, lenhId: r.lenh ?? null, neoLo: r.neo ?? null });
+      { key: `ban-giao-xong:${r.loai}:${r.id}${r.mon ? `:${r.mon}` : ''}`, group: 'ban_giao', tieuDe: r.loai === 'gvbm' && r.mon ? `Bàn giao môn ${skillShort(r.mon)}` : r.loai === 'gv' ? 'Bàn giao đổi GV' : 'Bàn giao', href: `/hoc-vien/lop/${r.lop}`, lenhId: r.lenh ?? null, neoLo: r.neo ?? null,
+        /* N251 ②: khung việc của đợt (chỉ khi khung khớp đợt — `kh` null = đợt không có dòng khung) — panel bọc cùng khung dòng đang mở. */
+        ...(r.kh ? { khungViec: { loai: KHUNG_BG[r.loai as 'gvcn' | 'gvbm' | 'gv'], id: r.kh as number } } : {}) });
   }
 
   /* 6. Xử lý vi phạm bắt buộc (GVCN lớp lúc ghi, theo phân công lúc hạn) — một lần phản hồi (em × ngày phản hồi) một việc, hạn sớm nhất. */
@@ -285,7 +290,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
     const st = trangThaiSauThi({ ...r, ngay_kq: r.xong_kq }, c.homNay);
     if (!r.xong_kq || !st.ngayThi) continue;
     them({ ...lopCua(r), owner: r.owner, han: hanKqThiThat(st.ngayThi, r.han_chon), xong: String(r.xong_kq).slice(0, 10) },
-      { key: `thi_that:${r.id}`, group: 'thi_that', tieuDe: 'Cập nhật kết quả thi thật', href: duongHoSoHocVien(r.hv, { loTrinh: r.id, viec: 'thi-that' }) });
+      { key: `thi_that:${r.id}`, group: 'thi_that', tieuDe: 'Cập nhật kết quả thi thật', href: duongHoSoHocVien(r.hv, { loTrinh: r.id, viec: 'thi-that' }), khungViec: { loai: 'thi_that', id: r.id } });
   }
   /*
    * 9b. N216 (chủ SP 13/12, N219 A4): LẦN THI TRƯỚC của lộ trình Học tiếp — Học tiếp xoá cột lộ trình (bản chụp `thi_that_lich_su.cot_json`), việc đã xong của lần đó
@@ -580,7 +585,7 @@ export function daXongCua(x: Principal, o: LocDaXong) {
   const truocMoc = addDaysIso(moc, -1);
   const w = o.cu
     ? { tu: o.tu && o.tu > MOC_XA ? o.tu : MOC_XA, den: o.den && o.den < truocMoc ? o.den : truocMoc }
-    : { tu: moc, den: homNay };
+    : { tu: o.khoa ? MOC_XA : moc, den: homNay };   // N251 ①: tra một việc theo khoá (`/my-work/mo`) — mọi ngày xong, cả việc đã sang Lưu trữ
   let ds = w.tu > w.den ? [] : viecXongCua(x, w);
   /* N234 PR-C: dòng Admin theo dõi Báo cáo PH đã đủ hết — ở đây tới 7 ngày sau hạn đợt (PTA chọn: thấy dòng vừa xong, không giữ mãi). Không vào Lưu trữ. */
   const cnAd = o.cu ? [] : cnTheoDoiBc(x, ['office_admin']);

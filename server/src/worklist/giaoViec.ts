@@ -1553,6 +1553,13 @@ export function giaoViecOwnerAccess(loai: string, id: number) {
   };
 }
 
+/** N251 ① (`GET /my-work/mo`): mở việc theo khoá — CÙNG cổng đọc `requireDoc` của panel, chỉ phần đủ dựng dòng (không dựng khối: panel tự đọc). */
+export function docViecMo(p: Principal, loai: LoaiGiao, id: number): { studentId: number | null; tenEm: string; row: any } {
+  const v = docViec(loai, id);
+  requireDoc(p, v);
+  return { studentId: v.studentId, tenEm: v.tenEm, row: v.row };
+}
+
 export function xemGiaoViec(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoViec {
   const v = docViec(loai, id);
   requireDoc(p, v);

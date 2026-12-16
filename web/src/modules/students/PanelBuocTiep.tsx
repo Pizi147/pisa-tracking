@@ -197,7 +197,7 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
   if (chon === 'lo_trinh_moi') {
     return (
       <PanelLoTrinhMoi bt={bt} hocVien={em?.ten ? em : null} lop={lop} dau={dau} onClose={onClose}
-        quayLai={{ nhan: tieuDe, onClick: () => setChon(null) }}
+        quayLai={{ nhan: tieuDe, onClick: () => setChon(null), cung: true }}   // N251 ③: bước của chính việc — giữ khung chung
         onSaved={(x) => { lamMoi(); setDaLuu({ x: { ...x, hoanTac: x.hoanTac ? () => (x.hoanTac as () => Promise<void>)().then(() => { lamMoi(); reload(); onDone?.(); }) : undefined }, luc: gio() }); setDoi(false); reload(); onDone?.(); }} />
     );
   }
