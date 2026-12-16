@@ -323,16 +323,25 @@ export function thongBaoSapNhan(p: Principal, nguon: any, lopDichIds: number[], 
     ).all(nguon.id, homNay, ...lo) as any[]) dem.set(r.lop_dich_id, { n: Number(r.n), k: Number(r.k), tuan: r.tuan ?? null });
   }, THAM_SO_TOI_DA - 2);
   const khacChiNhanh = lopDichIds.filter((id) => dich.get(id)?.branch_id !== nguon.branch_id);
-  const nhan = nguoiNhanCuaLop(lopDichIds, [...new Set(khacChiNhanh.map((id) => dich.get(id).branch_id as number))], true);
+  const cnKhac = [...new Set(khacChiNhanh.map((id) => dich.get(id).branch_id as number))];
+  const nhan = nguoiNhanCuaLop(lopDichIds, cnKhac, true);
+  /* N268 (agent bấm thử · Cần thiết 3, PTA 17/12): HV đã vào lớp → GVCN (+ QL khác CN) đã có tin "{HV} chuyển vào lớp…" (`thongBaoChuyenVao`)
+     → không thêm "Đã nhận k HV" cho họ (K6 không lặp). GVBM vẫn nhận "Đã nhận". Chỉ đọc khi có lớp toàn HV đã vào. */
+  const trung = [...dem.values()].some((x) => !x.n && x.k) ? nguoiNhanCuaLop(lopDichIds, cnKhac, false) : new Map<number, Set<number>>();
   for (const id of lopDichIds) {
     const x = dem.get(id);
     if (!x || (!x.n && !x.k)) continue;
     const ma = dich.get(id).code;
     /* Chuông "Sắp nhận" của những ngày trước (lệnh ra hôm trước, hôm nay sửa sang "Ngay hôm nay") → cùng chữ "Đã nhận" — không còn báo sắp nhận em đã vào lớp. */
-    if (!x.n) conn.prepare(`UPDATE notifications SET title = ?, body = ? WHERE kind = 'sap_nhan' AND dedup_key LIKE ? AND title LIKE 'Sắp nhận%'`)
-      .run(`Đã nhận ${x.k} HV vào lớp ${ma}`, `Từ ${nguon.code} · vào lớp từ hôm nay`, `sap_nhan:${id}:${nguon.id}:%`);
+    const bo = !x.n ? trung.get(id) ?? new Set<number>() : new Set<number>();
+    if (!x.n) {
+      if (bo.size) conn.prepare(`DELETE FROM notifications WHERE kind = 'sap_nhan' AND dedup_key LIKE ? AND title LIKE 'Sắp nhận%' AND user_id IN (${[...bo].map(() => '?').join(',')})`)
+        .run(`sap_nhan:${id}:${nguon.id}:%`, ...bo);
+      conn.prepare(`UPDATE notifications SET title = ?, body = ? WHERE kind = 'sap_nhan' AND dedup_key LIKE ? AND title LIKE 'Sắp nhận%'`)
+        .run(`Đã nhận ${x.k} HV vào lớp ${ma}`, `Từ ${nguon.code} · vào lớp từ hôm nay`, `sap_nhan:${id}:${nguon.id}:%`);
+    }
     for (const userId of nhan.get(id) ?? []) {
-      if (userId === p.userId) continue;
+      if (userId === p.userId || bo.has(userId)) continue;
       notify({ nhom: 'viec',
         userId, kind: 'sap_nhan', title: x.n ? `Sắp nhận ${x.n} HV vào lớp ${ma}` : `Đã nhận ${x.k} HV vào lớp ${ma}`,
         body: x.n ? `Từ ${nguon.code} · vào lớp từ ${tuanLich(x.tuan, homNay)}` : `Từ ${nguon.code} · vào lớp từ hôm nay`,

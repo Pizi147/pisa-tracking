@@ -99,7 +99,7 @@ export async function runPrOv13lTests(t: YThucTestKit) {
   conn.prepare(`INSERT INTO assessment_scores (attempt_id, skill, band, comment, entered_by, entered_at) VALUES (?, 'listening', 5.5, 'Nghe sót số', ?, ?)`).run(dangDo, gvCu, NOW);
   const caseA = Number(conn.prepare(`INSERT INTO sos_cases (student_id, cycle_id, category, topic, origin_kind, status, sos_level, detected_at, created_at) VALUES (?,?, 'listening', 'listening', 'teacher_report', 'open', 1, ?, ?)`)
     .run(a.sid, a.cyc, TODAY, NOW).lastInsertRowid);
-  await checkAsync('L13-3 · Ngay hôm nay (Thứ Năm): đã chuyển trong cùng lần lưu — ghi danh cũ đóng / mới mở từ hôm nay, lộ trình giữ id, điểm đã có ở lớp cũ, bài chưa thi sang lớp mới, Case đi theo, hạn L33, "Đã nhận"', async () => {
+  await checkAsync('L13-3 · Ngay hôm nay (Thứ Năm): đã chuyển trong cùng lần lưu — ghi danh cũ đóng / mới mở từ hôm nay, lộ trình giữ id, điểm đã có ở lớp cũ, bài chưa thi sang lớp mới, Case đi theo, hạn L33, GVCN một tin có tên HV (N268)', async () => {
     const r = await voiNgay(THU5, () => ra(FT_A, 'giua-khoa', { studentId: a.sid, huong: 'chuyen_lop', toClassId: FT_B, tuan: THU5 }));
     assert(r.failed.length === 0 && r.daChuyen.includes(a.sid), JSON.stringify(r));
     const l = lenhCua(a.sid);
@@ -113,7 +113,9 @@ export async function runPrOv13lTests(t: YThucTestKit) {
     assert(dd.class_id === FT_B && dd.status === 'planned' && dd.band === 5.5 && dd.comment === 'Nghe sót số' && dd.entered_by === gvCu, `lượt dở có điểm: ${JSON.stringify(dd)}`);
     assert(get('SELECT status, cycle_id FROM sos_cases WHERE id = ?', caseA).status === 'open', 'Case đi theo HV');
     const ch = all(`SELECT title FROM notifications WHERE user_id = ? AND kind = 'sap_nhan' AND entity_id = ?`, gvcnB, FT_B).map((x) => x.title);
-    assert(ch.length === 1 && /^Đã nhận 1 HV vào lớp/.test(ch[0]), `chuông GVCN lớp mới: ${JSON.stringify(ch)}`);
+    /* N268 Cần thiết 3 (PTA 17/12): GVCN lớp mới chỉ một tin có tên HV ("{HV} chuyển vào lớp…"), không thêm "Đã nhận 1 HV" (K6). */
+    const tin = all(`SELECT kind, title FROM notifications WHERE user_id = ? AND ((kind = 'sap_nhan' AND entity_id = ?) OR (kind = 'transfer_in' AND entity_id = ?))`, gvcnB, FT_B, a.sid);
+    assert(!ch.length && tin.length === 1 && tin[0].kind === 'transfer_in', `chuông GVCN lớp mới: ${JSON.stringify(tin)}`);
   });
 
   // ------------------------------------------------------------------ chuyển ngay — FT → FT khác lộ trình (điểm đi theo)
@@ -129,7 +131,7 @@ export async function runPrOv13lTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ tuần sau như cũ
-  await checkAsync('L13-5 · chọn tuần sau → như cũ: lệnh chờ, chưa chuyển, hạn 7 ngày; hôm sau sửa sang "Ngay hôm nay" → chuyển luôn, chuông "Sắp nhận" cũ thành "Đã nhận"', async () => {
+  await checkAsync('L13-5 · chọn tuần sau → như cũ: lệnh chờ, chưa chuyển, hạn 7 ngày; hôm sau sửa sang "Ngay hôm nay" → chuyển luôn, GVCN chỉ còn tin có tên HV (N268)', async () => {
     const nguon = lop('FT', 5), dich = lop('FT', 2);
     const gvDich = ganGvcn(dich, 2);
     const c = em(nguon, { ft: true });
@@ -142,7 +144,9 @@ export async function runPrOv13lTests(t: YThucTestKit) {
     await voiNgay(THU5, () => lenh.suaLenh(QL, l.id, { tuan: THU5 }));
     assert(lenhCua(c.sid).trang_thai === 'da_chuyen' && ghiDanh(c.sid).class_id === dich, 'sửa sang hôm nay = chuyển ngay');
     const ch = all(`SELECT title FROM notifications WHERE user_id = ? AND kind = 'sap_nhan' AND entity_id = ?`, gvDich, dich).map((x) => x.title);
-    assert(ch.length >= 1 && ch.every((x) => /^Đã nhận/.test(x)), `chuông cũ "Sắp nhận" phải thành "Đã nhận": ${JSON.stringify(ch)}`);
+    /* N268 Cần thiết 3: GVCN đã có tin "{HV} chuyển vào lớp…" → chuông "Sắp nhận" cũ bỏ hẳn, không đổi thành "Đã nhận" (K6). */
+    const vao = all(`SELECT 1 FROM notifications WHERE user_id = ? AND kind = 'transfer_in' AND entity_id = ?`, gvDich, c.sid);
+    assert(!ch.length && vao.length === 1, `GVCN lớp mới: sap_nhan ${JSON.stringify(ch)} · transfer_in ${vao.length}`);
   });
   await checkAsync('L13-6 · quyền như cũ: GVCN lớp nguồn ra lệnh "Ngay hôm nay" → 403, không chuyển', async () => {
     const nguon = lop('FT', 5), dich = lop('FT', 2);
