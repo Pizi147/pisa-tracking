@@ -29,7 +29,7 @@ import { KHONG_TVV_SQL, chonLanLuot, conVaiO, headCua } from '../worklist/nguoiN
 import { TRAN_CHU_DAI, chuMotDong, VAI_GDCN, VAI_LEAD_TVV, veGiBaoPh } from '../../../shared/domain/index.ts';
 import { canManageDiscipline, gvcnCuaEm, xemYThucHv } from './access.ts';
 import { nhanCoQuyetBac } from './trangThai.ts';
-import { HOAT_DONG_O, NGUOI_VAI, VAI_THEO_DOI_BAO_PH, baoTheoDoi, conHieuLuc, donViec, ghiLan, laNguoiGiao, laNguoiTheoDoi, nhanMacDinhBaoPh, themTheoDoiDong, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
+import { HOAT_DONG_O, NGUOI_VAI, VAI_THEO_DOI_BAO_PH, baoTheoDoi, conHieuLuc, donViec, ghiLan, laNguoiGiao, laNguoiTheoDoi, nguoiNhanTraLai, nhanMacDinhBaoPh, themTheoDoiDong, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { banChupBaoPh, deNghiBoCua, noiDungNguonTvv, type DeNghiBo } from './phoiHop.ts';
 import { traHanKhiMoLai } from './deNghiBo.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
@@ -483,6 +483,8 @@ export type ViecBaoPhView = {
   choQlDuyet: { han: string | null } | null;
   /** TL-1 (N61): "Chờ GV sửa" (hạn tạm dừng) · yêu cầu trả lại đang mở của vi phạm / lần xử lý này · người xem trả lại được (việc còn mở). */
   choGvSua: boolean; traLai: ReturnType<typeof traLaiDangMo>; coTheTraLai: boolean;
+  /** PR-39: tên người nhận THEO LUẬT khi trả lại cả lần (`nguoiNhanTraLai`: GVCN hiện tại → Head) — hộp Trả lại ghi tên này, không phải người lưu. */
+  nhanTraLai: string | null;
   /** LPB-0 (N73 ①): nội dung MÁY điền của nguồn chuyển lớp — đọc thẳng từ lệnh (lệnh sửa thì đổi theo). `loai`: chuyển lớp · báo lại (lệnh đã đổi) · báo lại lệnh huỷ.
       Gộp với Kết quả Final: `boiCanh` là Kết quả Final, khối này thêm bên dưới. */
   /**
@@ -617,6 +619,8 @@ export function xemViecBaoPh(p: Principal, id: number): ViecBaoPhView {
     `SELECT l.ket_qua, l.ngay, l.ghi_chu, l.ghi_luc, u.full_name FROM viec_bao_ph_lan l LEFT JOIN users u ON u.id = l.ghi_boi WHERE l.viec_id = ? ORDER BY l.id`,
   ).all(id) as any[]).map((l) => ({ ketQua: l.ket_qua, nhan: NHAN_KET_QUA_BAO_PH[l.ket_qua as KetQuaBaoPh] ?? l.ket_qua, ngay: l.ngay, ghiChu: l.ghi_chu ?? null, nguoi: l.full_name ?? null, luc: l.ghi_luc }));
   const xl = xuLyCon(v);
+  const traLaiDuoc = v.trang_thai === 'mo' && !!v.measure_id && xl === 'con' && coTheTraLai(p, v);
+  const nhanTl = traLaiDuoc ? nguoiNhanTraLai({ student_id: v.student_id, violation_id: null }) : null;
   const the = v.measure_id
     ? db().prepare(`SELECT ly_do FROM yeu_cau_duyet WHERE loai = 'thu_hoi_y_thuc' AND doi_tuong_id = ? AND trang_thai = 'cho'`).get(v.measure_id) as { ly_do: string | null } | undefined
     : undefined;
@@ -657,7 +661,8 @@ export function xemViecBaoPh(p: Principal, id: number): ViecBaoPhView {
     /* TL-1: một câu chỉ khi việc Trao đổi với PH về vi phạm (có lần xử lý). */
     choGvSua: !!v.tra_lai_id,
     traLai: v.measure_id ? traLaiDangMo({ violationIds: vp.map((x) => x.id), measureIds: [v.measure_id] }) : [],
-    coTheTraLai: v.trang_thai === 'mo' && !!v.measure_id && xl === 'con' && coTheTraLai(p, v),
+    coTheTraLai: traLaiDuoc,
+    nhanTraLai: nhanTl ? (db().prepare('SELECT full_name FROM users WHERE id = ?').get(nhanTl) as any)?.full_name ?? null : null,
     noiDung: v.trang_thai === 'mo' && xl === 'con' ? noiDungCacEm(p, [v.student_id], homNay, { [v.student_id]: khoang ?? [] }).get(v.student_id) ?? []   // N223 D2: người theo dõi cũng thấy thẻ (chỉ xem, web không ô tích)
       : v.trang_thai === 'xong' ? noiDungDaBao(p, id, homNay) : [],   // N238: việc đã xong — các nội dung đã báo CÙNG lần (xem lại cùng khung)
     chuyenLop: v.lenh_chuyen_id == null ? null : {

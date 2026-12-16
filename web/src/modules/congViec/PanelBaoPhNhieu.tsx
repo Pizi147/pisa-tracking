@@ -16,14 +16,14 @@ import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { KhoiNoiDung, PanelBaoPhTvv } from './PanelBaoPhTvv.tsx';
 import { BaoDoiViec, KhoiGiaoViec, dongLichSuGiao, lamMoiGiaoViec, thaoTacChung, useGiaoViec, type KhoiGv, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
-import { nguonEm } from './lamTaiCho.ts';
+import { nguonEm, nguonLoChung } from './lamTaiCho.ts';
 import { DauEmBaoPh, DauXong, chiXemAi, KHOA_BAO_PH, ThanEmBaoPh, useEmBaoPh, type EmBaoPh, type EmLo } from './KhoiEmBaoPh.tsx';
 
 import { BinhLuanViec } from './BinhLuanViec.tsx';
 import { MucViecCon, TuyenViecChinh, laBuocCua, useKhungCua } from './MucViecCon.tsx';
 type Con = NonNullable<WorkItem['con']>[number];
 /** Chữ nguồn của lô (dòng việc): "Vi phạm · Report 1" → tiêu đề "Trao đổi với PH · Vi phạm", dòng 2 "RP1" (RC08). */
-const nguonCua = (it: WorkItem) => (it.con?.[0]?.contextLabel ?? it.contextLabel ?? '').split(' · ').map((x) => dich(x));
+const nguonCua = (it: WorkItem) => nguonLoChung(it).map((x) => dich(x));   // N252: cùng luật dòng danh sách (HV khác bậc → bỏ bậc)
 
 /**
  * N171 (mockup v35 `bao-ph-lo`, chủ SP 08/12): TRAO ĐỔI VỚI PH THEO LÔ — tiêu đề nói việc; Phụ trách · Hạn · Theo dõi MỘT lần cho lô (đổi = mọi HV chưa xong, [XM-1]);

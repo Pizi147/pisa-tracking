@@ -76,6 +76,7 @@ export const EN_BAN_GIAO_GV = {
   'Đọc bàn giao': 'Read handover',
   /* bàn giao chuyển lớp — chủ SP 30/10 */
   'Cùng GV · không cần bàn giao': 'Same teacher · no handover needed',
+  'Không cần bàn giao': 'No handover needed',
   'GVCN lớp mới là bạn — nhận xét chung không bắt buộc.': 'You are also the new core teacher — the general note is optional.',
   /* #8 bản rà 11/11: môn của chính người xem */
   'Viết': 'Write',

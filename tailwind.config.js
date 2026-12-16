@@ -17,6 +17,7 @@ export default {
     '!qua', '!rong', '!so', '!t', '!td', '!th', '!thieu', '!trong', '!tvv',
     /* CASE-PA-UI: lớp mới của panel Case (v16) trùng phủ định JS. */ '!muc', '!dem', '!ban', '!chu', '!da', '!dang', '!mo', '!hang', '!ngay', '!nhan',
     /* GD-20a: lớp khối "Bạn đã ghi" (.viet-ghi.mot, .da-ghi .cau, .da-ghi.gap) + biến `gan` trùng phủ định JS. */ '!mot', '!cau', '!gap', '!gan',
+    /* PR-39: biến `go` (ô Mô tả Case đang gõ) trùng phủ định JS. */ '!go',
     /* N171: biến `nut` / `xong` / `le` / `het` của lô Trao đổi với PH trùng phủ định JS. */ '!nut', '!xong', '!le', '!het',
     /* N194: lớp `.bl-dong.to` / `.xoa` của khối Bình luận trùng phủ định JS (`!to`, `!xoa`). */ '!to', '!xoa',
     /* PR-TB3: lớp Nhắc việc (.pu .giu .m .han .ok .khan .tra .loai .nd) trùng phủ định JS. */ '!pu', '!giu', '!m', '!han', '!ok', '!khan', '!tra', '!loai', '!nd',

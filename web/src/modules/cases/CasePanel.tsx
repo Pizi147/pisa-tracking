@@ -44,6 +44,7 @@ import { BaoLuuCase, DaDoi, DaiDaXoa, GiaTriSua, LyDoChan, NutXoa, OGoTuLuu, gio
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { ChuDich } from '../../ui/ChuDich.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
+import { HangAnh, laTepDong, useAnhO, type TepO } from '../../ui/HangAnh.tsx';
 import { NutKhanDong } from '../../ui/NutKhanDong.tsx';
 import { KhoiBanGiao, type BanGiaoCase } from './BanGiaoCase.tsx';
 
@@ -416,7 +417,8 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
       )}
       <p className="cs-nhan">{t('Mô tả')}{!moTaXong && (suaCase || !!s) && <span aria-hidden className="text-bad"> *</span>}</p>
       <div className="cs-mo-ta">
-        <MoTaCase data={data} sua={suaCase || !!s} viec={nhanViec} tuMo={dichMo?.loai === 'mo-ta' || (dichMo === null && viecMoTa)} nhomNhap={nhomNhap} onDoi={nhan} onXong={lamMoi} />
+        <MoTaCase data={data} sua={suaCase || !!s} viec={nhanViec} tuMo={dichMo?.loai === 'mo-ta' || (dichMo === null && viecMoTa)} nhomNhap={nhomNhap} onDoi={nhan} onXong={lamMoi}
+          tep={(bc.data?.rows ?? []) as TepO[]} onDoiTep={bc.reload} />
         {/* GD-4b Q13: việc Mô tả Case (Case MT chưa có mô tả) — dòng quy chế ngay dưới ô (ô tự lưu, không hàng nút). */}
         {primary?.observation && primary.moTaTuMt && <span className="nguon basis-full">{t('theo nhận xét {mt}', { mt: primary.moTaTuMt })}</span>}
         {primary?.nhanXetPhuTrach && (
@@ -611,7 +613,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
             </ol>
         </LichSuGap>
         <div className="pt-1">
-          <BangChung ownerType="sos_case" ownerId={data.id} canEdit={vw.canEdit} tieuDe={`${t('Bằng chứng')} · ${bc.data?.rows.length || t('chưa có')}`} onChanged={bc.reload} />
+          <BangChung ownerType="sos_case" ownerId={data.id} canEdit={vw.canEdit} tieuDe={`${t('Bằng chứng')} · ${(bc.data?.rows as TepO[] | undefined)?.filter(laTepDong).length || t('chưa có')}`} onChanged={bc.reload} />
         </div>
         {/* L53 (ảnh 6, 7): Nhật ký (người giao · theo dõi · lịch sử) ở CUỐI panel, sau Bằng chứng — mọi nơi mở Case. */}
         {tdDau?.nhatKy && <div className="pt-2">{tdDau.nhatKy}</div>}
@@ -736,9 +738,11 @@ function NguyenNhan({ data, sua, nhap, onDoi, tran = false }: { data: CaseDetail
  * (bút) → ô gõ tự lưu 15–300 / MT ≥ 10 (N35). Case MT: mô tả = quan sát của nhóm chính; Case khác: tóm tắt Case. S chấm chéo (N8 ③): nhận xét chấm chéo ngay dưới —
  * "Dùng nhận xét này" (1 bấm) hoặc gõ mô tả của mình (= Xác nhận Case, cách "viết").
  */
-function MoTaCase({ data, sua, viec, tuMo, nhomNhap, onDoi, onXong }: {
+function MoTaCase({ data, sua, viec, tuMo, nhomNhap, onDoi, onXong, tep, onDoiTep }: {
   data: CaseDetail; sua: boolean; viec: ReactNode; tuMo: boolean; nhomNhap: string[]; onDoi: (d: CaseDetail) => void; onXong: () => void;
+  /** N244 ④ (PR-39): tệp của Case (cùng lần đọc Bằng chứng — không request thêm) → hàng ảnh của ô Mô tả. */ tep: readonly TepO[]; onDoiTep: () => void;
 }) {
+  const anh = useAnhO({ ownerType: 'sos_case', ownerId: data.id, khoi: 'mo_ta', tenO: t('Mô tả'), tep, onDoi: onDoiTep });
   const laMt = !!data.sos?.laMt;
   const chinh = data.issues.find((i) => i.role === 'primary') ?? null;
   const s = data.choXacNhanS?.coTheXacNhan && data.status !== 'done' ? data.choXacNhanS : null;
@@ -787,7 +791,7 @@ function MoTaCase({ data, sua, viec, tuMo, nhomNhap, onDoi, onXong }: {
     </div>
   ) : go ? (
     <OGoTuLuu dau={chu} toiThieu={toiThieu} nhan={t('Mô tả')} placeholder={t('HV vướng gì ở {kn}? Gõ ở đây', { kn: data.categoryLabel ?? '' })}
-      chan={laMt && !chinh && !s && !nhomNhap.length ? t('Chọn Nguyên nhân ở trên để lưu') : null} goiY={viec} luu={luu} onDong={() => setGo(false)}
+      chan={laMt && !chinh && !s && !nhomNhap.length ? t('Chọn Nguyên nhân ở trên để lưu') : null} goiY={viec} anh={anh} luu={luu} onDong={() => setGo(false)}
       kem={chung.length > 0 && (
         <span className="flex flex-wrap gap-x-4 pt-1">
           {chung.map((c) => (
@@ -813,6 +817,7 @@ function MoTaCase({ data, sua, viec, tuMo, nhomNhap, onDoi, onXong }: {
   return (
     <>
       {o}
+      {!go && <HangAnh o={anh} coTheGo={() => sua} />}
       {daXn && <DaDoi chu={daXn} hoanTac={hoanTacS} onXong={() => setDaXn(null)} />}
       {s && (
         <div className="flex basis-full flex-col gap-2 rounded-lg border p-3" style={{ borderColor: 'var(--line-strong)', background: 'var(--surface-2)' }}>
@@ -981,6 +986,8 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   const bao = useContext(BaoLuuCase);
   const [sua, setSua] = useState<'noiDung' | 'buoi' | 'nguoi' | 'batDau' | null>(null);
   const [xemPa, setXemPa] = useState(false);
+  /* N244 ④ (PR-39): ảnh của ô Nội dung PA — tệp đọc cùng chi tiết Case (`iv.tep`, một câu cho mọi PA). */
+  const anhPa = useAnhO({ ownerType: 'case_intervention', ownerId: iv.id, khoi: 'noi_dung', tenO: t('Nội dung PA'), tep: iv.tep ?? [], onDoi: lamMoi });
   useEffect(() => { if (!mo) setSua(null); }, [mo]);   // gập thẻ = thôi ô đang sửa (chữ đã tự lưu)
   const [busyXoa, setBusyXoa] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
@@ -1105,10 +1112,11 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
         {nut.sua && <NutLuat label={t('Đổi loại PA')}>{iv.preset ? t('Loại không sửa được. PA quy chế: Đề xuất PA khác.') : t('Loại không sửa được. Đổi loại: Ghi kết quả › Điều chỉnh › Thay PA.')}</NutLuat>}</dd>
       <dt>{t('Nội dung')}</dt>
       <dd>{tt('noiDung')
-        ? <OGoTuLuu dau={iv.description ?? ''} toiThieu={CHU_TOI_THIEU_CASE} nhan={t('Nội dung PA')} luu={(x) => luuTruong({ description: x })} onDong={() => setSua(null)} />
-        : iv.description
+        ? <OGoTuLuu dau={iv.description ?? ''} toiThieu={CHU_TOI_THIEU_CASE} nhan={t('Nội dung PA')} anh={anhPa} luu={(x) => luuTruong({ description: x })} onDong={() => setSua(null)} />
+        : <>{iv.description
           ? <GiaTriSua kieu="chu" nhan={t('Sửa nội dung PA')} sua={nut.sua} onClick={() => setSua('noiDung')}><ChuDich chu={iv.description} nguon={{ bang: 'case_interventions', id: iv.id, cot: 'description' }} /></GiaTriSua>
-          : <GiaTriSua kieu="chu" nhan={t('Sửa nội dung PA')} sua={nut.sua} onClick={() => setSua('noiDung')}><span className="text-faint">{t('Chưa có')}</span></GiaTriSua>}</dd>
+          : <GiaTriSua kieu="chu" nhan={t('Sửa nội dung PA')} sua={nut.sua} onClick={() => setSua('noiDung')}><span className="text-faint">{t('Chưa có')}</span></GiaTriSua>}
+          <HangAnh o={anhPa} coTheGo={() => nut.sua} /></>}</dd>
       {iv.soBuoi != null && (!laTutor || iv.coTongBuoi) && <>
         <dt>{laTutor ? t('Tổng số buổi') : t('Số buổi')}</dt>
         <dd>{tt('buoi')

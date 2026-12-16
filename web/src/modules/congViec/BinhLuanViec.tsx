@@ -16,7 +16,7 @@ import { t } from '@shared/i18n/index.ts';
 import { api } from '../../lib/api.ts';
 import { useApi, ngheBanMoi } from '../../lib/useApi.ts';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
-import { HangAnh, useAnhO, type AnhO, type TepO } from '../../ui/HangAnh.tsx';
+import { HangAnh, boAnhVuaDan, useAnhO, type AnhO, type TepO } from '../../ui/HangAnh.tsx';
 import { ChuDich } from '../../ui/ChuDich.tsx';
 import { MenuDong, MucDauPanel } from '../../ui/MenuDong.tsx';
 import { useNhap } from '../../ui/KhungPanel.tsx';
@@ -149,17 +149,19 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
     } catch (e) { setDaThem(x); toast.push('error', (e as Error).message || t('Chưa hoàn tác được.')); }
   };
 
+  /* N244 ⑤ (PR-39): có ảnh chờ gửi → Gửi được khi chữ trống (máy chủ kiểm chữ HOẶC ảnh). */
+  const coAnhCho = (o: 'moi' | 'tra') => (o === 'moi' ? anhMoi : anhTra).dang.some((d) => d.tt === 'cho' || d.tt === 'loi');
   const gui = async (o: 'moi' | 'tra') => {
     const chu = o === 'moi' ? moi : chuTra;
-    if (trong(chu) || dang) return;
+    if ((trong(chu) && !coAnhCho(o)) || dang) return;
     setDang(o); setLoi(null); setGoi(null);
     try {
       const nhac = nhacCua(chu, chon.current[o]);
-      const d = await api.post<Dong & { daThem?: Nguoi[] }>(`/binh-luan/${loai}/${id}`, { noiDung: chu, traLoiId: o === 'tra' ? tra?.dong : undefined, ...(nhac.length && { nhac }) });
+      const d = await api.post<Dong & { daThem?: Nguoi[] }>(`/binh-luan/${loai}/${id}`, { noiDung: chu, traLoiId: o === 'tra' ? tra?.dong : undefined, ...(nhac.length && { nhac }), ...(coAnhCho(o) && { coAnh: true }) });
       thay(d); setTo(d.id);
       chon.current[o] = [];
       const conLoi = await (o === 'moi' ? anhMoi : anhTra).taiLen(d.id);   // ảnh lỗi ở lại ô + Thử lại; chữ đã gửi
-      if (conLoi) toast.push('error', t('Bình luận đã gửi; {n} ảnh chưa tải được — bấm Thử lại trên ảnh.', { n: conLoi }));
+      if (conLoi) toast.push('error', trong(chu) ? t('{n} ảnh chưa tải được — bấm Thử lại trên ảnh.', { n: conLoi }) : t('Bình luận đã gửi; {n} ảnh chưa tải được — bấm Thử lại trên ảnh.', { n: conLoi }));
       setDaThem(d.daThem?.length ? { o: 'moi', blId: d.id, ds: d.daThem } : null);
       if (o === 'moi') { daGuiMoi(chu); setMoi(''); } else { daGuiTra(chu); setChuTra(''); setTra(null); }
     } catch (e) {
@@ -167,7 +169,7 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
     } finally { setDang(null); }
   };
 
-  const luuSua = async () => {
+  const luuSua = async (anhVua: readonly number[] = []) => {
     if (!sua) return;
     const { id: blId, chu, goc } = sua;
     setSua(null); setGoi(null);
@@ -178,7 +180,7 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
       const d = await api.patch<Dong & { daThem?: Nguoi[] }>(`/binh-luan/${blId}`, { noiDung: chu, ...(nhac.length && { nhac }) });
       thay(d);
       if (d.daThem?.length) setDaThem({ o: 'moi', blId, ds: d.daThem });
-      toast.hoanTac(t('Đã lưu sửa bình luận'), () => hoanTacBao(async () => thay(await api.patch<Dong>(`/binh-luan/${blId}`, { noiDung: goc }))), { key: `bl-sua-${blId}` });
+      toast.hoanTac(t('Đã lưu sửa bình luận'), () => hoanTacBao(async () => { await boAnhVuaDan(anhVua); thay(await api.patch<Dong>(`/binh-luan/${blId}`, { noiDung: goc })); }), { key: `bl-sua-${blId}` });
     } catch (e) {
       setSua({ id: blId, chu, goc });   // lỗi: mở lại ô với chữ đang gõ
       toast.push('error', (e as Error).message || t('Không lưu được — chữ còn nguyên.'));
@@ -241,7 +243,7 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
             if (phimGoi(o, e)) return;
             if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) { e.preventDefault(); void gui(o); }
           }}
-          cuoiThanh={<button type="button" className="btn btn-primary btn-sm" disabled={trong(chu) || !!dang} aria-busy={dang === o || undefined} onClick={() => void gui(o)}>
+          cuoiThanh={<button type="button" className="btn btn-primary btn-sm" disabled={(trong(chu) && !coAnhCho(o)) || !!dang} aria-busy={dang === o || undefined} onClick={() => void gui(o)}>
             {dang === o ? t('Đang gửi…') : l ? t('Gửi lại') : t('Gửi')}</button>} />
         {l && <p className="bl-loi" id={`bl-loi-${o}`} role="alert">{l} {t('Chữ còn nguyên.')}</p>}
         {goiY(o)}
@@ -273,7 +275,7 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
           <AnhDong d={d} onDoi={reload}>{(ao) => (dangSua
             ? <div className="bl-o mo dang-sua" ref={ganNeo('sua')}>
                 <OSoan anh={{ o: ao, coTheGo: goCuaToi(d) }} value={sua!.chu} onChange={(v) => { setSua((s) => (s ? { ...s, chu: v } : s)); xetAt('sua'); }} ariaLabel={t('Sửa bình luận')} thap toiDa={TRAN_CHU_DAI}
-                  onBlur={() => { ao.chot(); void luuSua(); }} onKeyDown={(e) => {
+                  onBlur={() => { void luuSua(ao.chot()); }} onKeyDown={(e) => {
                     if (phimGoi('sua', e)) return;
                     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setSua(null); void ao.huyMoi(); }
                     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); (e.currentTarget as HTMLElement).blur(); }

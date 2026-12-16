@@ -213,7 +213,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
       {yc.map((v) => (
         <div key={v.id} className="grid gap-1">
           <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-400">
-            <span className="rounded-md border border-[color:var(--accent)] px-1.5 text-xs font-semibold leading-5 text-[color:var(--accent)]">{t('Yêu cầu xử lý')}</span>
+            {/* PR-39 (N230): bỏ chip "Yêu cầu xử lý" — vi phạm cũ đã bật vẫn ở khối này (việc đã sinh giữ), không nhãn yêu cầu. */}
             {v.reportedByName && <span><b className="font-semibold text-slate-100">{v.reportedByName}</b> · {ngayNgan(v.reportedOn)}</span>}{/* N126 ④: bỏ chữ "ghi" */}
             <span className="ml-auto tabular-nums">{t('Trong 2 tuần:')} <b className="font-semibold text-slate-100">{soHaiTuan}</b> / 3 {t('vi phạm')}</span>
           </p>

@@ -63,7 +63,7 @@ export default function ClassOverviewPage() {
   const [moDiem, setMoDiem] = useState(() => { try { return localStorage.getItem('pisa.khoiDiemLop') === '1'; } catch { return false; } });
   useEffect(() => { try { localStorage.setItem('pisa.khoiDiemLop', moDiem ? '1' : '0'); } catch { /* chế độ riêng tư */ } }, [moDiem]);
   /** PR-CT: panel Bàn giao mở kèm môn (GVBM) và/hoặc đúng một lệnh (từ hồ sơ HV). */
-  const [bg, setBg] = useState<{ mon: string | null; lenhId: number | null; lop: number | null }>({ mon: null, lenhId: null, lop: null });
+  const [bg, setBg] = useState<{ mon: string | null; lenhId: number | null; lop: number | null; sap?: boolean }>({ mon: null, lenhId: null, lop: null });
   /* PR-B: panel bàn giao khi đổi GV đang mở (id việc). */
   const [bgGv, setBgGv] = useState<number | null>(null);
   /* RA-LOI-0611 (PTA 06/11): đợt mà tab Báo cáo PH vừa thấy đủ mọi em mọi phần — chip "quá hạn" của đợt đó tắt tại chỗ, không tải lại /overview. */
@@ -237,7 +237,7 @@ export default function ClassOverviewPage() {
   return (
     <div className="page space-y-4 max-sm:space-y-3 max-sm:pb-[100px]">
       <DauTrangLop data={data} onViec={moViec} onDoiGv={(k) => { setOPc(k); moViec('phan-cong'); }} thanhViec={/* N71: lớp đã kết thúc vẫn hiện việc còn của người xem */ <PanelViec60.Provider value><ThanhViecLop classId={data.id} onDoi={xong} /></PanelViec60.Provider>}
-        onBanGiao={(o) => { setBg({ mon: o.mon ?? null, lenhId: null, lop: o.lop ?? null }); setViec('ban-giao'); }} onBanGiaoGv={setBgGv} />
+        onBanGiao={(o) => { setBg({ mon: o.mon ?? null, lenhId: null, lop: o.lop ?? null, sap: o.sap }); setViec('ban-giao'); }} onBanGiaoGv={setBgGv} />
 
       <HangTab panelId="ho-so-lop-vung" ariaLabel={t('Hồ sơ lớp')} value={tab}
         onChange={(k: TabHoSoLop) => doiThamSo({ tab: k === tabMacDinh ? null : k, 'che-do': null, dot: null })}
@@ -267,7 +267,7 @@ export default function ClassOverviewPage() {
       {viec === 'ban-giao' && (
         <BocThan k={bg.lop && bg.lop !== data.id ? null : bg.mon ? { loai: 'ban_giao_mon', id: null, lopId: data.id, mon: bg.mon.split(',')[0] } : { loai: 'ban_giao', id: data.id }}
           onXoa={() => { dong(); xong(); }}>
-          <BanGiaoPanel classId={bg.lop ?? data.id} mon={bg.mon} lenhId={bg.lenhId} onClose={dong} onDone={xong} />
+          <BanGiaoPanel classId={bg.lop ?? data.id} dich={bg.lop ? data.id : null} sap={bg.sap} mon={bg.mon} lenhId={bg.lenhId} onClose={dong} onDone={xong} />
         </BocThan>
       )}
       {/* BAN-GIAO-2: chuông "Đã có bàn giao" khi em chưa vào lớp (GV lớp mới chưa xem được hồ sơ em) — đọc phiếu theo lệnh tại trang lớp. */}

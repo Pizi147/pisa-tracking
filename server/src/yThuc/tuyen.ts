@@ -15,7 +15,7 @@ import { BUOC_CL, tenBuocTuyen } from '../../../shared/domain/tenBuoc.ts';
 import { demoToday } from '../demoConfig.ts';
 import {
   COORDINATION_KINDS, COORDINATION_REMOVE_REASON_LABEL, PERMISSIONS, addDaysIso, buocTvvViec, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, laMeetingCx, ngay, ngayTheoGioVN, nhanLoaiXuLy, tenViec,
-  buocNgan, coPhieu,
+  buocNgan, coPhieu, LENH_BI_THAY_SQL,
   veGiBaoPh, fmtBand, VAI_GDCN,
 } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, laTvvCuaEm, laVaiThat, napTruocPhamVi, phanCongDangHoatDong, type Principal } from '../permissions.ts';
@@ -661,7 +661,7 @@ function buocMon(m: ReturnType<typeof docMon>, lopId: number, sids: ReadonlySet<
  */
 function themMon(t: TuyenNoi, m: ReturnType<typeof docMon>): void {
   const i = t.buoc.findIndex((b) => b.khoa === 'ban_giao');
-  if (i < 0 || !t.hanGvbm || !t.em || !t.lop) return;
+  if (i < 0 || !t.hanGvbm || !t.em || !t.lop || t.buoc[i].trangThai === 'bo') return;   // N255: lệnh bị thay — việc môn của em là của lệnh sau
   const bg = t.buoc[i];
   const monB = buocMon(m, t.lop.id, new Set([t.em.id]), true);
   const con = [{ ...bg, ten: 'GVCN bàn giao chung', cha: 'ban_giao_nhom' }, ...monB.map((b) => ({ ...b, cha: 'ban_giao_nhom' }))];
@@ -680,7 +680,7 @@ function dungChuyenLop(ids: number[], homNay: string, theoLo = false): TuyenNoi[
             ${emCot()}, ${BAO_PH_JSON('b.lenh_chuyen_id = l.id')} AS bp, ${NHAN_TIN_JSON('d.lenh_id = l.id')} AS nt,
             /* LPB-1 (N73 ⑤): khung Bàn giao (GVCN, lớp nguồn) đã giao — người được giao (còn hiệu lực) + hạn đặt tay; cùng câu. */
             (SELECT json_array(CASE WHEN ${HOAT_DONG_O('k.phu_trach_id', 'cn.branch_id')} THEN k.phu_trach_id END, ku.full_name, k.han_chon) FROM viec_ban_giao k
-              LEFT JOIN users ku ON ku.id = k.phu_trach_id WHERE k.id = l.lop_nguon_id AND k.trang_thai = 'mo') AS kbg, l.han_gvbm,
+              LEFT JOIN users ku ON ku.id = k.phu_trach_id WHERE k.id = l.lop_nguon_id AND k.trang_thai = 'mo') AS kbg, l.han_gvbm, ${LENH_BI_THAY_SQL('l')} AS bi_thay,
             ${theoLo ? `(SELECT MIN(x.id) FROM lenh_chuyen_lop x WHERE x.id IN (SELECT value FROM json_each(?1)) AND x.lop_nguon_id = l.lop_nguon_id AND x.ngay_ra_lenh = l.ngay_ra_lenh)` : 'NULL'} AS neo
        FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id LEFT JOIN users tv ON tv.id = s.consultant_user_id LEFT JOIN users nu ON nu.id = l.nguoi_ra_lenh
        LEFT JOIN users xu ON xu.id = l.xac_nhan_boi JOIN classes cn ON cn.id = l.lop_nguon_id LEFT JOIN classes cd ON cd.id = l.lop_dich_id
@@ -700,6 +700,8 @@ function dungChuyenLop(ids: number[], homNay: string, theoLo = false): TuyenNoi[
       const viec: ViecBuoc = { loai: 'ban_giao', id: r.lop_nguon_id, lenh: r.id };
       t.buoc.push(r.xac_nhan_boi
         ? buoc({ khoa: 'ban_giao', ten: 'Bàn giao', trangThai: 'xong', nguoi: r.xn_ten ?? null, ...moc(r.xac_nhan_luc), ids: [r.xac_nhan_boi], lam: [r.xac_nhan_boi], cungLuc: true, viec })
+        /* N255: lệnh sau cùng lớp nguồn đã thay → không còn việc Bàn giao ở lệnh này (bàn giao theo lệnh sau). */
+        : r.bi_thay ? buoc({ khoa: 'ban_giao', ten: t.hanGvbm ? BUOC_CL.gvcn : 'Bàn giao', trangThai: 'bo', chiTiet: 'Theo quyết định sau', cungLuc: true })
         : buoc({ khoa: 'ban_giao', ten: 'Bàn giao', trangThai: 'dang', nguoi: kb?.[0] ? kb[1] ?? null : chinh?.ten ?? null, ids: gv, han: kb?.[2] ?? r.han_gvcn, cungLuc: true, viec }));
     }
     ds(r.bp).forEach((b, i) => t.buoc.push(...buocBaoPh(t, b, { khoa: `bao_ph:${b.id}`, ten: i ? 'Báo lại PH' : BUOC_CL.tvv, tvvTen: r.tvv_ten ?? null }).map((x) => Object.assign(x, { cungLuc: true }))));
@@ -750,8 +752,10 @@ function dungChuyenLopLo(ids: number[], emLo: TuyenNoi[], mon_: ReturnType<typeo
     t.buoc.push(gop(lenh, { khoa: 'lenh', trangThai: con.length ? 'xong' : 'bo', chiTiet: con.length ? `${con.length} HV` : 'Đã huỷ', han: null }));
     const bg = tat.filter((b) => b.khoa === 'ban_giao');
     /* H3: Bàn giao môn — việc GVBM còn mở có em của lô; hết việc mở mà lô cần bàn giao môn (`han_gvbm`) → một bước xong. */
-    const sids = new Set(con.map((x) => x.em!.id));
-    const monB = mon_ ? buocMon(mon_, g.lop!.id, sids, bg.length > 0 && con.some((x) => x.hanGvbm)) : [];
+    /* N255: em có lệnh đã bị lệnh sau thay (bước Bàn giao 'bo') không tính — việc GVBM của em là của lệnh sau, không thuộc khung này. */
+    const conBg = con.filter((x) => !x.buoc.some((b) => b.khoa === 'ban_giao' && b.trangThai === 'bo'));
+    const sids = new Set(conBg.map((x) => x.em!.id));
+    const monB = mon_ && sids.size ? buocMon(mon_, g.lop!.id, sids, bg.length > 0 && conBg.some((x) => x.hanGvbm)) : [];
     /* Chủ SP 17/12: Bàn giao là MỘT bước (GVCN phụ trách); bàn giao chung (GVCN) + bàn giao từng môn (GVBM) là bước con của nó (`cha`, vẫn trong dải cùng lúc). */
     if (bg.length) {
       const chung = gop(bg, { khoa: 'ban_giao', cungLuc: true });

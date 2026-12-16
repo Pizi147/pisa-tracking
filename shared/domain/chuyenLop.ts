@@ -116,7 +116,15 @@ export const lenhDemHv = (l: { lop_dich_id: number | null; trang_thai: string; h
  * Cùng luật `coPhieu` ở SQL — mọi câu đọc phiếu / việc Bàn giao dùng chung. N153 ② (chủ SP 07/12): + có hạn bàn giao — lệnh tắt "Tạo Bàn giao" lưu hạn rỗng
  * (như lệnh cũ trước OV-13l): không phiếu, không việc Bàn giao GVCN / môn. Ở JS: `coPhieu(huong) && !!han_gvcn`.
  */
-export const CO_PHIEU_SQL = (l: string) => `${l}.huong NOT IN ('dung_hoc', 'bao_luu') AND ${l}.han_gvcn IS NOT NULL`;
+/**
+ * N255 (chủ SP 16/12): HV chuyển nhiều lần CÙNG lớp nguồn → lệnh sau (chưa huỷ) thay lệnh cũ — lệnh cũ không còn phiếu / việc Bàn giao (GV lớp nguồn thấy MỘT dòng,
+ * ghi một lần); chữ đã ghi ở lệnh cũ giữ (`ban_giao_mon` + nhật ký). Huỷ lệnh sau → lệnh cũ lại là việc. Theo chỉ mục `ix_lenh_hv`.
+ */
+export const LENH_BI_THAY_SQL = (l: string) =>
+  `EXISTS (SELECT 1 FROM lenh_chuyen_lop lsau WHERE lsau.student_id = ${l}.student_id AND lsau.lop_nguon_id = ${l}.lop_nguon_id AND lsau.trang_thai != 'huy' AND lsau.id > ${l}.id)`;
+/** Phiếu của MỘT lệnh, không xét lệnh sau — đọc thẳng một phiếu (`/lenh-chuyen/:id/ban-giao`, hồ sơ HV: phiếu cũ đã xác nhận vẫn đọc lại được). */
+export const CO_PHIEU_GOC_SQL = (l: string) => `${l}.huong NOT IN ('dung_hoc', 'bao_luu') AND ${l}.han_gvcn IS NOT NULL`;
+export const CO_PHIEU_SQL = (l: string) => `${CO_PHIEU_GOC_SQL(l)} AND NOT ${LENH_BI_THAY_SQL(l)}`;
 /**
  * Phiếu bàn giao chuyển lớp CÒN LÀ VIỆC (chưa xác nhận) — MỘT biểu thức SQL cho thẻ "Bàn giao quá hạn" (`duyet/loaiYeuCau.ts`) và quyền xem GV cũ (N68,
  * `permissions.ts`). Lệnh cũ không có phiếu (trước OV-13l: `han_gvcn` NULL — không sinh việc, không ai xác nhận) KHÔNG tính: không mở quyền xem vô hạn.
@@ -351,6 +359,9 @@ export type PhieuMon = {
   id: number | null;
   /** Chủ SP 30/10: môn ở lớp mới vẫn đúng GV cũ dạy → "Cùng GV · không cần bàn giao", không tính thiếu. */
   cungGv: boolean;
+  /** PR-39 (chủ SP 16/12): em cần ghi môn này cho việc GVBM — CÙNG tập với việc / Tuyến (`viecBanGiaoGoc`: em đang học, phiếu sau mốc, đúng GV giữ môn…).
+      Đầu panel đếm theo cờ này (trước: đếm mọi ô trừ cùng GV → "0/14 HV đã ghi" khi Tuyến ghi "13 HV chưa ghi"). Phía đích: false. */
+  canGhi: boolean;
 };
 export type PhieuEm = {
   lenhId: number; studentId: number; ten: string; maHv: string; huong: string; trangThaiLenh: string;
