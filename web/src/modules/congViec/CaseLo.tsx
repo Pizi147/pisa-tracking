@@ -69,10 +69,10 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   const cotTick = coTick && coOTickGhiNhanh(ds, xong);
   const tickHopLe = ds.filter((x) => tick.has(x.key) && tickGhiNhanhDuoc(x, xong));
   const mau = tickHopLe[0] ?? null;
-  const oTick = (x: Em, nhan: string) => {
+  const oTick = (x: Em, nhan: string, nho = false) => {
     const lech = tick.has(x.key) ? null : lechNhomGhiNhanh(x, mau);
     return <>
-      <label className={`relative z-[1] -m-[14px] shrink-0 p-[14px] ${lech ? 'cursor-not-allowed' : 'cursor-pointer'}`}><input type="checkbox" className="m-0 block h-[18px] w-[18px] accent-[color:var(--accent)]"
+      <label className={`relative z-[1] -m-[14px] shrink-0 p-[14px] ${lech ? 'cursor-not-allowed' : 'cursor-pointer'}`}><input type="checkbox" className={`m-0 block accent-[color:var(--accent)] ${nho ? 'h-[15px] w-[15px]' : 'h-[18px] w-[18px]'}`}
         aria-label={nhan} checked={tick.has(x.key)} disabled={!!lech} aria-describedby={lech ? `lech-${x.key}` : undefined}
         onChange={(e) => setTick((s) => { const n = new Set(s); if (e.target.checked) n.add(x.key); else n.delete(x.key); return n; })} /></label>
       {lech && <span id={`lech-${x.key}`} className="sr-only">{lech}</span>}
@@ -90,9 +90,11 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
         /* N259: HV một PA tick được → ô ngay dòng HV; HV ≥ 2 PA (L + R…) → mỗi kỹ năng một dòng con có ô riêng (bấm tên kỹ năng = mở tab đó). */
         const motO = tk.length === 1 && cac.length === 1;
         const lech1 = motO && !tick.has(tk[0].key) ? lechNhomGhiNhanh(tk[0], mau) : null;
+        /* Chủ SP 16/12 (duyệt PR-38c): hai cấp rõ — tên HV = đầu nhóm (đậm, nền nhóm); kỹ năng = dòng con (nhỏ, nhạt, thụt theo đường dọc, ô tick nhỏ). */
+        const coCon = cotTick && !motO && cac.length > 1;
         return (
-          <div key={h.key} role="listitem">
-            <div className={`cs-lo-hv ${dang ? 'dang' : ''}`}>
+          <div key={h.key} role="listitem" className={coCon ? 'cs-lo-nhom' : undefined}>
+            <div className={`cs-lo-hv ${dang && !coCon ? 'dang' : ''}`}>
               {/* Ô cố định bề rộng: HV không còn ô vẫn giữ chỗ — tên thẳng hàng. */}
               {cotTick && <span className="flex w-[18px] shrink-0 justify-center">{motO && oTick(tk[0], t('Chọn {ten} để ghi nhanh', { ten: h.studentName }))}</span>}
               <button type="button" className="cs-lo-ten" aria-current={dang ? 'true' : undefined} onClick={() => { setChon(cac[0].key); setCheDo('mot'); }}>
@@ -102,20 +104,20 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
                   : cotTick && !tk.length && <span className="shrink-0 text-xs text-faint">{t('ghi riêng')}</span>}
               </button>
             </div>
-            {cotTick && !motO && cac.length > 1 && cac.map((x) => {
+            {coCon && <div className="cs-lo-con-ds">{cac.map((x) => {
               const lech = tickDuoc(x) && !tick.has(x.key) ? lechNhomGhiNhanh(x, mau) : null;
               return (
-                <div key={x.key} className={`cs-lo-hv pl-6 ${cheDo === 'mot' && x.key === em?.key ? 'dang' : ''}`}>
-                  <span className="flex w-[18px] shrink-0 justify-center">{tickDuoc(x) && oTick(x, t('Chọn {ten} · {kn} để ghi nhanh', { ten: h.studentName, kn: tenKyNangViec(x) ?? x.conTen }))}</span>
-                  <button type="button" className="cs-lo-ten text-[13px]" onClick={() => { setChon(x.key); setCheDo('mot'); }}>
-                    <span className="min-w-0 text-dim">{tenKyNangViec(x) ?? x.conTen}</span>
+                <div key={x.key} className={`cs-lo-con ${cheDo === 'mot' && x.key === em?.key ? 'dang' : ''} ${lech ? 'cs-lo-lech' : ''}`}>
+                  <span className="flex w-[15px] shrink-0 justify-center">{tickDuoc(x) && oTick(x, t('Chọn {ten} · {kn} để ghi nhanh', { ten: h.studentName, kn: tenKyNangViec(x) ?? x.conTen }), true)}</span>
+                  <button type="button" className="cs-lo-ten" aria-current={cheDo === 'mot' && x.key === em?.key ? 'true' : undefined} onClick={() => { setChon(x.key); setCheDo('mot'); }}>
+                    <span className="min-w-0">{tenKyNangViec(x) ?? x.conTen}</span>
                     {xong.has(x.key) ? <span className="text-ok" aria-label={t('Đã lưu')}>✓</span>
                       : lech ? <span aria-hidden className="shrink-0 text-xs text-faint">{lech}</span>
                       : !tickDuoc(x) && <span className="shrink-0 text-xs text-faint">{t('ghi riêng')}</span>}
                   </button>
                 </div>
               );
-            })}
+            })}</div>}
           </div>
         );
       })}
