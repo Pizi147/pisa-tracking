@@ -2451,6 +2451,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .cvA-v.cvA-dot .cvA-lop { font-size: 13px; color: var(--text-dim); }
     /* XM-O-TAB-375: chi tiết rỗng (tên việc đã ở đầu mục, vd Chuyển lớp) → một tầng, không để tầng dưới trống. */
     .cvA-v:not(:has(.cvA-pt)):has(> .cvA-ct > .cv-kt:only-child:empty) { grid-template-areas: 'lop ai hn'; } .cvA-v:not(:has(.cvA-pt)) > .cvA-ct:has(> .cv-kt:only-child:empty) { display: none; }
+    .cvA-v.cvA-kl:not(:has(.cvA-pt)):has(> .cvA-ct > .cv-kt:only-child:empty) { grid-template-areas: 'ai ai hn'; }   /* PR-36 (K9): việc không lớp, không chi tiết — tên sát trái như dòng khác (mẫu trên ép cột lớp trống) */
     .cvA-v .cvA-lop { grid-area: lop; white-space: normal; margin-right: 8px; } .cvA-v .cvA-ai { grid-area: ai; display: block; white-space: normal; } .cvA-v .cvA-hn { grid-area: hn; padding-left: 12px; }
     .cvA-v .cvA-ai .cv-nhan, .cvA-v .cvA-ai .cv-dau-nhap { margin-left: 6px; vertical-align: 1px; }
     .cvA-v .cvA-ai > .cvA-ten ~ * { margin-left: 6px; }   /* #2605 lệch 5: chip SOS / Khẩn sau tên (khối, không còn gap flex) — không dính tên */

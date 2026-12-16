@@ -14,6 +14,7 @@ Nguồn: `01-loi.md` RC09 · RC10 · RC14 · RC17 · RC18 · RC21, `02-ke-hoach.
 | RC18 | ⓘ cạnh "PA đang chạy" — đã không còn trên main | — |
 | PR-47 báo | Câu lỗi gửi bình luận bị chân panel che → cuộn vào tầm nhìn trên chân + nút thật "Thử lại" (K5); nút ô soạn giữ "Gửi" (không hai nút cùng việc) | `sau/bl-loi-1440`, `bl-loi-1280` (giả lỗi 500, Thử lại → gửi được) |
 | Bấm thử | Kết quả PA, HV hai PA: chân thuộc form mở SAU CÙNG (form vừa bấm "Ghi kết quả"), form kia giữ nút tại chỗ — trước đó "Lưu nháp" ở chân ghi nháp rỗng vào PA đầu. Xếp lịch họp xong: "Việc tiếp ›" thành nút chính như panel khác. CaseLo không đăng ký trùng thân HV (StrictMode vẽ hai khối Case) | `sau/pa2-truoc-luu` (PUT đúng PA 1439, `partial`); `sau/xl-xong`, `xl-chua` |
+| PTA báo (K9) | Danh sách Công việc khi panel mở: việc không lớp, không chi tiết (vd TVV "Hẹn PH họp lại") thụt vào cột lớp trống → tên sát trái như dòng khác | đo lề tên: trước 100 px, sau 16 px (= dòng có lớp); `sau/kl2-1440`, `kl2-1280` |
 | (f) | Nhóm "Phương án" đếm theo dòng HV (`donViDem`), như Kết quả PA | GN-9 |
 
 ## Thao tác TRƯỚC → SAU
