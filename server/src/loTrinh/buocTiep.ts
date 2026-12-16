@@ -164,8 +164,9 @@ const monCua = (x: string | null | undefined): string[] | null => (x ? JSON.pars
 function chiTietDaChon(c: any, g: GhiBuocTiep, chon: LuaChonSauThi | null, coTheChon: boolean, hoanTacDuoc: boolean): ChiTietBuocTiep | null {
   if (!chon || chon === 'hoc_lai') return null;
   const vao = g.vao ?? null;
-  const cungTuan = !!c.buoc_tiep_luc && mondayOf(c.buoc_tiep_luc) === mondayOf(demoToday());
-  const suaDuoc = coTheChon && !!vao && hoanTacDuoc && (chon !== 'lo_trinh_moi' || !!c.buoc_tiep_hen || cungTuan);
+  /* `buoc_tiep_luc` có thể là ngày giờ (dữ liệu cũ / seed) → lấy 10 ký tự ngày. */
+  const cungTuan = () => /^\d{4}-\d{2}-\d{2}/.test(String(c.buoc_tiep_luc ?? '')) && mondayOf(String(c.buoc_tiep_luc).slice(0, 10)) === mondayOf(demoToday());
+  const suaDuoc = coTheChon && !!vao && hoanTacDuoc && (chon !== 'lo_trinh_moi' || !!c.buoc_tiep_hen || cungTuan());
   if (chon === 'tam_dung' || chon === 'ket_thuc') return { vao, suaDuoc, ngay: vao?.date ?? null, lyDo: typeof vao?.lyDo === 'string' ? vao.lyDo : null };
   if (chon !== 'lo_trinh_moi') return { vao, suaDuoc };   // Học tiếp: Target / lớp / môn đã có ở `target`, `lopNay`, `monDangKy` (cùng lộ trình)
   const moi = !c.buoc_tiep_hen && c.seq !== c.seq_cuoi ? db().prepare(

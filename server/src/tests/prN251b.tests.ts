@@ -99,6 +99,8 @@ export async function runPrN251bTests(t: { check: any; assert: any; conn: any; P
     assert(moiId() !== cy, 'tiền đề: đã mở lộ trình mới');
     let ct = bt.trangThaiBuocTiep(QL, cy).chiTiet;
     assert(ct.suaDuoc && ct.target === '7.5' && ct.tuan === tuanNay && ct.lop === 'MB FT 101', `chi tiết đã bắt đầu: ${JSON.stringify(ct)}`);
+    conn.prepare('UPDATE learning_cycles SET buoc_tiep_luc = ? WHERE id = ?').run(`${TODAY}T09:00:00.000Z`, cy);   // dữ liệu cũ / seed: ngày giờ ISO
+    assert(bt.trangThaiBuocTiep(QL, cy).chiTiet.suaDuoc, 'buoc_tiep_luc ngày giờ ISO cùng tuần → vẫn sửa được, không lỗi ngày');
     sua(QL, cy, { mucTieu: '8' });
     assert(tgMoi() === 8 && bt.trangThaiBuocTiep(QL, cy).chiTiet.target === '8.0', `Target lộ trình mới sau sửa: ${tgMoi()}`);
     hoanTac(QL, cy);
