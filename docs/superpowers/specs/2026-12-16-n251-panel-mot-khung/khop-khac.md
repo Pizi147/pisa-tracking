@@ -7,6 +7,7 @@ Không đổi bố cục (K10 không cần mockup mới): chỉ bỏ màn rỗng
 | Panel | TRƯỚC | SAU | Giữ |
 |---|---|---|---|
 | Bước tiếp (`PanelBuocTiep`) | Đã chọn: hộp "Đã chọn: … · Đổi · Hoàn tác", ba lựa chọn giấu sau "Đổi" | Ba lựa chọn Kết thúc · Học tiếp · Lộ trình mới luôn hiện, cái đã chọn sáng; dòng "dd/mm/yy · người chọn"; chân "✓ … giờ · Hoàn tác" | Huỷ hẹn, Hoàn tác, Quay lại học, Lịch sử, Gia hạn, dòng lần thi sau |
+| Bước tiếp đã chọn — chi tiết (chủ SP 16/12, ảnh #3071) | Dưới lựa chọn chỉ có dòng ngày · người; muốn đổi Target / lớp / ngày phải chọn lại cả lựa chọn | Dưới lựa chọn sáng hiện đủ ô đã lưu, sửa tại chỗ, lưu ngay + "✓ Đã lưu · Hoàn tác" dưới ô: Lộ trình mới (Lộ trình · Môn học · Target · Số lượng MT · Bắt đầu · Lớp), Học tiếp (Target · Lớp · Thi tiếp · Kỹ năng học — cùng ô `KhoiHocTiep`), Kết thúc / Tạm dừng (Từ ngày · Lý do · Có thể quay lại học — cùng ô `KhoiDung`). Sửa = gửi lại lựa chọn + ô mới (`sua: true`, máy chủ gỡ cũ + áp mới một giao dịch); Hoàn tác = về đúng lựa chọn trước. Không sửa được → cùng các ô dạng chỉ đọc | Đổi lựa chọn, Huỷ hẹn, Hoàn tác, Quay lại học, Sửa KQ, Lịch sử |
 | Phối hợp SOS theo lớp (`BangPhoiHop`) | Hết HV cần làm → chỉ "Xong việc này ở {lớp}" | Cùng bảng, mọi dòng của việc (Sửa / Hoàn tác ở dòng) + một dòng "✓ Xong việc này ở {lớp}" | Xác nhận n em, Xác nhận / Sửa từng em |
 | Phối hợp việc lẻ, Đã thực hiện, Hỏi tình hình | Không Bình luận / Nhật ký | Có `BinhLuanViec` + Nhật ký (`BlNhatKy`) | mọi nút cũ |
 | Chấm Speaking hết bài | Màn "Không có bài Speaking chờ chấm" | Mở lớp đầu, dòng "✓ Đã chấm hết" | bảng chấm, Sửa điểm |
@@ -32,4 +33,8 @@ Không đổi bố cục (K10 không cần mockup mới): chỉ bỏ màn rỗng
 - `ban_giao_mon` mở theo khoá cần máy chủ.
 - Dòng lớp Phối hợp SOS thiếu khối giao việc; N220 `MgmtTasksPage` chỉ Bình luận.
 - Case / NganCase, Meeting nhánh dự phòng, Báo PH TVV meeting chưa có Tuyến (cần dữ liệu tuyến từ máy chủ).
+- Bước tiếp chi tiết chỉ đọc (sửa ở hồ sơ): Lộ trình mới đã bắt đầu từ tuần trước, đã có dữ liệu (Test xong, PA…), hoặc lựa chọn cũ không Hoàn tác được — Target cần duyệt Head (target-revision), lớp = Chuyển lớp. Gửi sửa lúc đó → 409, không đổi gì.
+- Lộ trình "Khác" (tên tự đặt) chưa đổi tên tại chỗ; chip "Khác" chỉ giữ khi đang là Khác.
+- Học tiếp: "Thi tiếp" đã điền không xoá được tại chỗ (chỉ đổi ngày).
+- Có sẵn từ PR-38a, đã sửa ở đây: `/my-work/mo` trả `reason: null` → lưu trong panel mở bằng link làm sập trang (`bacNgan(null)`); nay trả chuỗi rỗng.
 - Khối Phụ trách / Hạn cho panel mục 9 (`PanelXetKyVong` khối giả…).

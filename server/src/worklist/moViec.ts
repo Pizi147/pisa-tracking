@@ -22,8 +22,9 @@ const KHOA_KHUNG = /^(buoc_tiep|thi_that|ban_giao|ban_giao_gv):(\d+)$/;
 const LOAI_QUA_TUYEN = new Set(['xu_ly', 'da_thuc_hien', 'bao_ph', 'nhan_tin', 'phoi_hop', 'meeting', 'tinh_hinh', 'tra_lai']);
 
 type Dong = Record<string, unknown> & { key: string; group: string };
+/* PR-38b: `reason` chuỗi rỗng (không null) — dòng giữ chỗ vừa làm ở danh sách gọi `bacNgan(dich(reason))`; null làm sập trang khi lưu trong panel mở bằng link. */
 const dongToiThieu = (key: string, group: string, o: Record<string, unknown>): Dong =>
-  ({ key, group, studentId: null, studentName: '', classId: null, classCode: null, tieuDe: '', due: null, reason: null, mine: false, ownerId: null, owner: null, urgency: 'normal', ...o });
+  ({ key, group, studentId: null, studentName: '', classId: null, classCode: null, tieuDe: '', due: null, reason: '', mine: false, ownerId: null, owner: null, urgency: 'normal', ...o });
 
 /** Lớp em đang học (ghi danh active mới nhất) — một câu; việc của lớp đọc thẳng lớp. */
 const lopCua = (em: number | null, lop: number | null): { id: number; code: string } | null => (em == null && lop == null ? null

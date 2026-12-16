@@ -26,7 +26,8 @@ function useChamLai<T>(v: T, ms = 400): T {
 
 /** Hộp "Tạm dừng / Kết thúc học" ngay trong panel Bước tiếp / Sau thi (k4 b): ô "Có thể quay lại học" TẮT sẵn vì vừa có KQ thi thật. */
 export type GiaTriDung = { ngay: string; lyDo: string; quayLai: boolean };
-export function KhoiDung({ v, onChange, loTrinh, disabled }: { v: GiaTriDung; onChange: (v: GiaTriDung) => void; loTrinh: string | null; disabled?: boolean }) {
+export function KhoiDung({ v, onChange, loTrinh, disabled, daLuu }: { v: GiaTriDung; onChange: (v: GiaTriDung) => void; loTrinh: string | null; disabled?: boolean;
+  /** N251: lựa chọn đã lưu, sửa tại chỗ — bỏ khối "Khi lưu, web sẽ". */ daLuu?: boolean }) {
   const { homNay } = useNgayNghiepVu();
   const dong = v.quayLai
     ? [t('Đưa HV vào Lưu trữ · Tạm dừng'), t('Đóng lộ trình {lt} · KQ thi giữ ở hồ sơ', { lt: loTrinh ?? '' }), t('Quay lại học ở Lưu trữ mở Lộ trình mới')]
@@ -41,7 +42,7 @@ export function KhoiDung({ v, onChange, loTrinh, disabled }: { v: GiaTriDung; on
         <input type="checkbox" className="h-4 w-4" checked={v.quayLai} disabled={disabled} onChange={(e) => onChange({ ...v, quayLai: e.target.checked })} />
         <b className="font-semibold text-slate-100">{t('Có thể quay lại học')}</b>
       </label>
-      <KhoiKhiLuu dong={dong} vang={!v.quayLai} />
+      {!daLuu && <KhoiKhiLuu dong={dong} vang={!v.quayLai} />}
     </div>
   );
 }
@@ -279,5 +280,78 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
         ))}
       </div>
     </KhungPanel>
+  );
+}
+
+/**
+ * N251 (chủ SP 16/12, xem ảnh #3071): Lộ trình mới ĐÃ LƯU — dưới lựa chọn sáng của panel Bước tiếp, cùng ô của panel Lộ trình mới (Lộ trình · Môn học · Target · Số lượng MT ·
+ * Bắt đầu · Lớp), sửa tại chỗ: bấm / rời ô là lưu (`onSua` gửi lại lựa chọn + ô mới), `dong(o)` = "✓ Đã lưu · Hoàn tác" ngay dưới ô đó. "Khác" đổi tên ở panel Lộ trình mới.
+ */
+export function KhoiLoTrinhDaLuu({ bt, onSua, dong, tat }: {
+  bt: TrangThaiBuocTiep; onSua: (o: string, them: Record<string, unknown>) => void; dong: (o: string) => ReactNode; tat?: boolean;
+}) {
+  const { homNay } = useNgayNghiepVu();
+  const hn = homNay ?? '';
+  const ct = bt.chiTiet!;
+  const vao = ct.vao ?? {};
+  const route = (vao.route as string | undefined) ?? ct.loTrinh ?? null;
+  const lopMoiId = (vao.lopMoiId as number | undefined) ?? null;
+  const batDau = (vao.batDau as string | undefined) ?? 'ngay';
+  const [lopKhac, setLopKhac] = useState(!!lopMoiId);
+  const [tg, setTg] = useState(ct.target ?? '');
+  const [soMt, setSoMt] = useState(ct.soMt != null ? String(ct.soMt) : '');
+  const dsLop = useApi<{ lop: LopDich[] }>(lopKhac ? `/students/${bt.studentId}/hoc-lai/lop-dich` : null, [lopKhac, bt.studentId]);
+  const tuan = tuanChonDuoc(hn, 4);
+  const o = (k: string, nhan: string, con: ReactNode) => <div className="flex flex-col gap-1.5"><Truong nhan={nhan} as="div">{con}</Truong>{dong(k)}</div>;
+  return (
+    <div className="flex flex-col gap-3">
+      {o('route', t('Lộ trình'), (
+        <div role="radiogroup" aria-label={t('Lộ trình')} className="flex flex-wrap gap-1.5">
+          {ROUTE_LO_TRINH_MOI.map((k) => (
+            <NutChon key={k} chon={route === k} className="max-sm:flex-1" disabled={tat || (k === ROUTE_KHAC && route !== ROUTE_KHAC)}
+              onClick={() => { if (k !== route) onSua('route', { route: k, routeTen: undefined, boTarget: undefined }); }}>
+              {k === ROUTE_KHAC ? (route === ROUTE_KHAC ? ct.loTrinh ?? ROUTE_NAME.KHAC : ROUTE_NAME.KHAC) : k}
+            </NutChon>
+          ))}
+        </div>
+      ))}
+      {o('mon', t('Môn học'), <NutMon ariaLabel={t('Môn học')} value={ct.mon ?? null} disabled={tat} onChange={(m) => { if (m?.length !== 0) onSua('mon', { monDangKy: m }); }} />)}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {o('target', 'Target', (
+          <input className="field w-24 tabular-nums" inputMode="decimal" autoComplete="off" aria-label="Target" value={tg} disabled={tat} onChange={(e) => setTg(e.target.value)}
+            onBlur={() => { const v = tg.trim().replace(',', '.'); if (v && v !== (ct.target ?? '')) onSua('target', { mucTieu: v }); }} />
+        ))}
+        {o('soMt', t('Số lượng MT'), (
+          <input className="field w-24 tabular-nums" type="number" inputMode="numeric" step={1} min={1} max={20} autoComplete="off" aria-label={t('Số lượng MT')}
+            placeholder={route === 'RF' ? '2' : '3'} value={soMt} disabled={tat} onChange={(e) => setSoMt(e.target.value)}
+            onBlur={() => { if (soMt.trim() !== (ct.soMt != null ? String(ct.soMt) : '')) onSua('soMt', { soMt: soMt.trim() ? Number(soMt.trim()) : undefined }); }} />
+        ))}
+      </div>
+      {o('tuan', t('Bắt đầu'), (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <NutChon chon={batDau === 'ngay'} disabled={tat} onClick={() => { if (batDau !== 'ngay') onSua('tuan', { batDau: undefined }); }}>
+            {batDau === 'ngay' && ct.tuan ? tuanLich(ct.tuan, hn) : t('Ngay bây giờ')}
+          </NutChon>
+          <select className="field w-auto" aria-label={t('Tuần bắt đầu')} value={batDau === 'ngay' ? '' : batDau} disabled={tat} onChange={(e) => { if (e.target.value) onSua('tuan', { batDau: e.target.value }); }}>
+            <option value="">{t('Thứ Hai sau…')}</option>
+            {tuan.map((m) => <option key={m} value={m}>{tuanLich(m, hn)} · {thuNgay(m, hn)}</option>)}
+          </select>
+        </div>
+      ))}
+      {o('lop', t('Lớp'), (
+        <div className="flex flex-col gap-2">
+          <div role="radiogroup" aria-label={t('Lớp')} className="flex flex-wrap gap-1.5">
+            <NutChon chon={!lopKhac} disabled={tat} onClick={() => { setLopKhac(false); if (lopMoiId) onSua('lop', { lopMoiId: undefined }); }}>{t('Giữ {lop}', { lop: bt.lopNay?.code ?? '' })}</NutChon>
+            <NutChon chon={lopKhac} disabled={tat} onClick={() => setLopKhac(true)}>{lopMoiId && ct.lop ? ct.lop : t('Lớp khác')}</NutChon>
+          </div>
+          {lopKhac && dsLop.error && !dsLop.data ? <LoiTaiNho chu={t('Không tải được lớp.')} onRetry={dsLop.reload} className="" />
+            : lopKhac && (
+            <ChonLop ariaLabel={t('Lớp khác')} value={lopMoiId} tat={tat} onChange={(id) => { if (id && id !== lopMoiId) onSua('lop', { lopMoiId: id }); }}
+              khongKhop={dsLop.data ? t('Không có lớp {lt} đang chạy', { lt: route === 'RF' ? 'RF' : route === ROUTE_KHAC ? 'FT' : 'LT' }) : t('Đang tải…')}
+              ds={route ? lopChonLoTrinhMoi(route, dsLop.data?.lop ?? []).filter((l) => l.id !== bt.lopNay?.id) : []} />
+          )}
+        </div>
+      ))}
+    </div>
   );
 }
