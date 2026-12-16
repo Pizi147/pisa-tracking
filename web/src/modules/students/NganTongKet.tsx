@@ -269,6 +269,7 @@ export function NganTongKet({ cycleId, onClose, onDoi }: { cycleId: number; onCl
   const chuongTrinh = data ? (data.loai === 'ft' ? 'Fast Track' : dich(data.ten)) : null;
   const ft = data?.loai === 'ft';
   const kq = data?.ketQua;
+  const soMt = (data?.luot ?? []).filter((l) => !(ft && data?.dauVaoNguon === 'mt0' && l.kind === 'mt0' && l.trangThai !== 'cancelled')).length;
   const veTongKet = () => setView(null);
   const daDoi = () => { setView(null); reload(); onDoi?.(); };
   const quayLai = { nhan: t('Tổng kết'), onClick: veTongKet };
@@ -354,7 +355,8 @@ export function NganTongKet({ cycleId, onClose, onDoi }: { cycleId: number; onCl
                 .filter(([, v]) => v).map(([k, v]) => <span key={k as string}>{k} <b className="font-semibold text-slate-200">{v}</b></span>)}
             </div>
 
-            <p className="m-0 text-xs font-bold text-slate-400">{ft ? 'Mock Test' : t('Kết quả Test')}{data.luot.length > 0 && <span className="ml-1 font-normal tabular-nums text-slate-500">{data.luot.length}</span>}</p>
+            {/* N264: số lượt không đếm dòng "Đầu vào · MT0" (như ca không MT0 không đếm dòng Đầu vào). */}
+            <p className="m-0 text-xs font-bold text-slate-400">{ft ? 'Mock Test' : t('Kết quả Test')}{soMt > 0 && <span className="ml-1 font-normal tabular-nums text-slate-500">{soMt}</span>}</p>
             {data.luot.length === 0
               ? <div className="rounded-[10px] border py-8 text-center font-semibold text-slate-300" style={{ borderColor: 'var(--line)' }}>{t('Chưa có lượt Test nào')}</div>
               : <BangLuot luot={data.luot} ft={!!ft} dauVao={ft ? { ...data.dauVaoKn, ovr: data.dauVao, l: data.dauVaoKn?.l ?? null, r: data.dauVaoKn?.r ?? null, w: data.dauVaoKn?.w ?? null, s: data.dauVaoKn?.s ?? null } : null}

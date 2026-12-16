@@ -24,7 +24,8 @@ export function NutDiemMt({ attemptId, skill, nhan, onDaLuu, children }: {
     <>
       <button ref={setNeo} type="button" aria-haspopup="dialog" aria-expanded={mo} aria-label={nhan} className={XEM_O}
         onClick={(e) => { e.stopPropagation(); setMo(!mo); }}>{children}</button>
-      {mo && neo && <HopTuLuot attemptId={attemptId} skill={skill} neo={neo} onDong={() => setMo(false)} onDaLuu={onDaLuu} />}
+      {/* PR-43: cú bấm trong hộp (kể cả qua portal) không nổi lên hàng bảng có lệnh mở lượt — hộp mở tại chỗ, lưu / Hoàn tác / lỗi lưu ở lại hồ sơ (K4, K5). */}
+      {mo && neo && <span className="contents" onClick={(e) => e.stopPropagation()}><HopTuLuot attemptId={attemptId} skill={skill} neo={neo} onDong={() => setMo(false)} onDaLuu={onDaLuu} /></span>}
     </>
   );
 }
