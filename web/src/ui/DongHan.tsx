@@ -19,7 +19,9 @@ import { HanBam } from './HanBam.tsx';
  * GV-2 (N58, mockup v22 G1 / G2b): cụm Hạn của khối Phụ trách · Hạn · Theo dõi (`khoi` — nơi gọi dựng cụm từ giá trị); việc không hạn → "Chưa có hạn" · "Đặt hạn".
  * NHẸ HƠN PR-2b (v23 `.pht1`, luật hạn): trong khối chỉ ngày dd/mm/yyyy tô theo `mucHan` (quá hạn: chữ đỏ + nền đỏ nhạt, không ⚠ — HAN-BO-DAU) — không "quá hạn / còn n ngày" (chỉ ở đầu panel), không thẻ "mặc định" trần.
  */
-export function DongHan({ han, hanMacDinh, hanChon, xong, suaDuoc: suaDuocGoc, onLuu, onTaiLai, gon, khoi, tamDung, moSan, onDong }: {
+export function DongHan({ han, hanMacDinh, hanChon, xong, suaDuoc: suaDuocGoc, onLuu, onTaiLai, gon, khoi, tamDung, moSan, onDong, doiNgoai }: {
+  /** PR-36b (c, K5): hạn vừa đổi bởi thao tác khác (Mở lại việc quá hạn → hôm nay + 3) — `n` đổi = hiện "✓ Đã đổi hạn · Hoàn tác" (trả `truoc`). */
+  doiNgoai?: { truoc: string | null; n: number } | null;
   /** Mở ô sửa ngay lúc vẽ (người bấm ngày ở dòng khác) · `onDong` báo khi ô sửa đóng. */
   moSan?: boolean; onDong?: () => void;
   /** TL-1 / GV-2: hạn đang tạm dừng (Trao đổi với PH "Chờ GV sửa", cờ máy chủ) — không đếm ngày / không tô quá hạn. */
@@ -57,7 +59,8 @@ export function DongHan({ han, hanMacDinh, hanChon, xong, suaDuoc: suaDuocGoc, o
   const hanChonVe = useRef(hanChon);
   if (hanChonVe.current !== hanChon) { hanChonVe.current = hanChon; if (!dang) cu.current = hanChon; }
   const cho = useRef<{ v: string | null } | null>(null);
-  const [vua, setVua] = useState<{ truoc: string | null } | null>(null);
+  const [vua, setVua] = useState<{ truoc: string | null; doi?: boolean } | null>(null);
+  useEffect(() => { if (doiNgoai) setVua({ truoc: doiNgoai.truoc, doi: true }); }, [doiNgoai?.n]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* Bàn phím: mở sửa → focus ô ngày; đóng (lưu / Esc) → focus lại ngày — chỉ khi focus đang mất theo ô (không giật focus người vừa bấm chỗ khác). Lỗi → focus ô ngày. */
   const idO = useId();
   const nutSua = useRef<HTMLButtonElement>(null);
@@ -148,7 +151,7 @@ export function DongHan({ han, hanMacDinh, hanChon, xong, suaDuoc: suaDuocGoc, o
       {tinh && <span className="text-[13px] tabular-nums">{tinh}</span>}
       {vua && (
         <span role="status" className="inline-flex items-center gap-2 whitespace-nowrap text-[13px] text-slate-400">
-          <span><span aria-hidden="true" className="text-ok">✓ </span>{t('Đã lưu')}</span>
+          <span><span aria-hidden="true" className="text-ok">✓ </span>{vua.doi ? t('Đã đổi hạn') : t('Đã lưu')}</span>
           <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" disabled={dang}
             onClick={() => void luu(vua.truoc, true)}>{t('Hoàn tác')}</button>
         </span>

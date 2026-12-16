@@ -12,6 +12,7 @@ export const EN_N171 = {
   'Còn thiếu Kết quả ↑': 'Result missing ↑',
   'Kết quả chưa lưu được ↑': 'Result not saved ↑',
   'Còn thiếu Kết quả': 'Result missing',
+  'Đã đổi hạn': 'Due date changed',
   'Lưu được rồi mới Xong': 'Save first, then Done',
   'Học viên trong nhóm': 'Students in this batch',
   'Kết quả trao đổi với PH · {ten}': 'Parent contact result · {ten}',

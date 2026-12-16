@@ -105,7 +105,8 @@ export function useKheChan(can: boolean) {
 }
 /** Hạ nút chính xuống nút phụ: luôn khi chân thêm "Hoàn thành" (một nút chính — RC21); không thì chỉ nút đi tiếp ("Việc tiếp ›" / "Việc kế: …"). */
 const haNutPhu = (x: ReactNode, luon: boolean) => (isValidElement<{ className?: string; children?: ReactNode }>(x) && typeof x.props.className === 'string'
-  && (luon || (typeof x.props.children === 'string' && (x.props.children.endsWith('›') || x.props.children.startsWith(t('Việc kế: {ten}', { ten: '' })))))
+  /* PR-36b: chỉ nút ĐI ("Việc tiếp ›", "Việc kế: …") — nút LƯU rồi đi ("Lưu · việc tiếp ›") vẫn là nút chính. */
+  && (luon || (typeof x.props.children === 'string' && ((x.props.children.endsWith('›') && !x.props.children.includes(' · ')) || x.props.children.startsWith(t('Việc kế: {ten}', { ten: '' })))))
   ? cloneElement(x, { className: x.props.className.replace(/\bbtn-primary\b/, '').replace(/\s+/g, ' ').trim() }) : x);
 
 /** PR-20b B5-02: khối Phụ trách · Hạn (`KhoiGiaoViec`) báo việc đã Hoàn thành → đầu panel thôi vẽ hạn (không còn tô quá hạn khi vừa bấm Hoàn thành). */
@@ -308,6 +309,8 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
     /** OV-12c — CHÂN v3: không nút trái; ≥ 640 px nút chính nằm trong khối Cần làm (nơi gọi) nên chân chỉ hiện khi có `dongTren`
      *  (trạng thái lưu); 375: dòng trạng thái trên nút chính rộng hết khung, dính đáy. */
     v3?: boolean;
+    /** PR-36b (mục 12): panel có form hoàn thành riêng (Đã thực hiện, Khai bậc) — chân không thêm "Hoàn thành" của công tắc, nút lưu của form giữ là nút chính. */
+    htRieng?: boolean;
   };
   /** Quy chế của việc (`shared/domain/quyChe.ts`) — L15 (chủ SP 07/12): không ⓘ — câu ghi vào thẻ việc của "?" Hướng dẫn; 375 tại chỗ (panel che thanh trên) có "?" ở đầu panel. */
   quyChe?: { chu: string; chiTiet?: string } | null;
@@ -602,8 +605,8 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
               {huy && chan.huyPhai && nutHuy(huy, chan)}
               {taoKhe && <span ref={setKheRieng} className="contents" />}
               {chan.phu}
-              {htChan && !htChan.xong ? haNutPhu(chan.chinh, htChan.coKq) : chan.chinh}
-              {htChan && !htChan.xong && htChan.coKq && (
+              {htChan && !htChan.xong && !chan.htRieng ? haNutPhu(chan.chinh, htChan.coKq) : chan.chinh}
+              {htChan && !htChan.xong && htChan.coKq && !chan.htRieng && (
                 <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={htChan.dang} onClick={htChan.onHt}>{t('Hoàn thành')}</button>
               )}
             </div>

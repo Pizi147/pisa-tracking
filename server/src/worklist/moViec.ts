@@ -37,7 +37,8 @@ const lopCua = (em: number | null, lop: number | null): { id: number; code: stri
 
 export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
   const xong = daXongCua(p, { khoa }).ds[0];
-  if (xong) return xong as unknown as Dong;
+  /* PR-36b (d): `mine` theo người xem như dòng /my-work — thiếu thì Công việc coi việc đã xong của chính mình là "theo dõi" (mất "Việc tiếp ›" sau tải lại). */
+  if (xong) return { ...xong, mine: xong.ownerId === p.userId } as unknown as Dong;
   /* Việc chính "SOS · {HV}" (khoá = lượt): người xem được tuyến Phối hợp → dòng tối thiểu, panel tự đọc tuyến (như `PanelSosTheoDoi`). */
   const sos = /^sos_cha:(\d+)$/.exec(khoa);
   if (sos) {

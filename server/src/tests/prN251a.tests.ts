@@ -43,6 +43,8 @@ export async function runPrN251aTests(t: any) {
     assert(!!v, 'không có việc Sau thi đã xong có người giữ');
     const r: any = moViecTheoKhoa(loadPrincipal(v.ownerId), v.key);
     assert(r.key === v.key && r.xong === v.xong && r.khungViec?.id === v.khungViec.id, `${v.key}: không mở được việc đã xong của chính mình`);
+    /* PR-36b (d): `mine` theo người xem — thiếu thì Công việc coi việc của chính mình là "theo dõi" (mất "Việc tiếp ›" sau tải lại). */
+    assert(r.mine === true, `${v.key}: việc đã xong của chính mình phải mine = true`);
   });
 
   check('N251a-3 · ① ⑤ việc người khác: QL chi nhánh mở được; người ngoài 403 có lý do (không màn chữ); khoá lạ / việc tay 404', () => thu(() => {

@@ -140,7 +140,10 @@ export function HoTroHocVienTab() {
   const laQuanLy = !!session?.nav?.workOps || chiChamDiem || laCx || laLeadBpxl;
   const uid = session?.user?.id;
   const soCuaToi = useSoViecCuaToi();
-  const macDinhCx = soCuaToi && !soCuaToi.viec ? 'tat-ca' : 'toi';
+  /* PR-36b (g): chốt mặc định lúc số "Của tôi" về LẦN ĐẦU — làm xong việc cuối (số về 0) không đổi danh sách sang "Tất cả" giữa chừng; mở lại trang thì theo số mới (K3-25). */
+  const macDinhGhim = useRef<{ uid: number | undefined; v: 'tat-ca' | 'toi' } | null>(null);
+  if (soCuaToi && macDinhGhim.current?.uid !== uid) macDinhGhim.current = { uid, v: soCuaToi.viec ? 'toi' : 'tat-ca' };   // đổi tài khoản demo → chốt lại
+  const macDinhCx = macDinhGhim.current?.v ?? 'toi';
   /* VAI-1 (N75, mockup v29 V3c): GĐCN (chỉ nhận Kết quả meeting) mở như CX — có việc → "Của tôi", không → "Tất cả". Kiêm Head thật thì như Head. */
   const laGdcn = !!session?.grants?.some((g) => g.vaiThat === 'branch_director') && !session?.grants?.some((g) => g.role === 'manager' && !g.vaiThat);
   /* K3-25: phạm vi MẶC ĐỊNH theo vai (CX / GĐCN / Lead BPXL không việc → Tất cả) — so với đây mới tính là "lọc" ("Khớp:", số trên nút Lọc). */
@@ -233,6 +236,7 @@ export function HoTroHocVienTab() {
   /* KC-1 (N126 ⑨): Khẩn / hạn vừa đổi ở panel — áp lên dòng của BẢN danh sách đang hiện (nhãn "Khẩn", lên đầu mục); bản mới về thì máy chủ quyết.
      Khoá = việc giao (`giaoCuaDong`, cùng hàm máy chủ) hoặc `dong:{khoá dòng}` khi dòng chưa mang id việc (dòng đang mở). */
   const [doiTam, setDoiTam] = useState<ReadonlyMap<string, DoiViec & { ban: unknown }>>(new Map());
+  const dataNay = useRef(data); dataNay.current = data;   // PR-36b (f): bản danh sách mới nhất cho closure cũ (Hoàn tác ở toast)
   useEffect(() => { setDoiTam((m) => (m.size ? new Map([...m].filter(([, v]) => v.ban === data)) : m)); }, [data]);   // bản mới về → máy chủ quyết, bỏ phần áp tạm cũ
   const dsGoc = useMemo(() => {
     const ds = data?.dong ?? [];
@@ -623,7 +627,10 @@ export function HoTroHocVienTab() {
   /* T8: đã hoàn tác → dòng hiện lại ngay từ bản đang có (danh sách chưa tải lại khi panel còn mở). */
   const boAnCho = (k: string) => { danhDauVuaLam(k, false); setAnCho((m) => { if (!m.has(k)) return m; const n = new Map(m); n.delete(k); return n; }); };
   /* KC-1: panel báo đổi thuộc tính (`BaoDoiViec`) — không giấu dòng; mở lại sau Hoàn thành → dòng hiện lại (bỏ giữ chỗ "✓ Đã lưu"). */
+  /* PR-36b (f): Hoàn tác ở toast chạy closure của lần bấm trước (có thể trước một lần tải lại) — so / ghi bản danh sách MỚI NHẤT, không bản cũ trong closure
+     (bản cũ: dòng việc chính SOS vừa Hoàn thành lại không ẩn / biến khỏi danh sách). */
   const baoDoiViec = (v: DoiViec) => {
+    const data = dataNay.current;
     const k = `${v.loai}:${v.id}`;
     const khop = phang(dsGoc).filter((y) => giaoCuaDong(y)?.join(':') === k).map((y) => y.key);
     setDoiTam((m) => new Map(m).set(khop.length || !chon ? k : `dong:${chon.key}`, { ...v, ban: data }));
@@ -640,7 +647,7 @@ export function HoTroHocVienTab() {
       setDai((m) => { if (!m.has(r)) return m; const n = new Map(m); n.delete(r); return n; });
     }
   };
-  const daLam = (it: WorkItem) => { if (pdcMo.current.has(it.key)) return; danhDauVuaLam(it.key, true); setAnCho((m) => new Map(m).set(it.key, data)); setGiu((m) => (m.has(it.key) ? m : new Map(m).set(it.key, it))); setOLai((s) => new Set(s).add(it.key)); datDai(it.key, {}); };   // TU2-4: việc dựng từ PA chưa tới hạn không phải dòng giữ chỗ
+  const daLam = (it: WorkItem) => { if (pdcMo.current.has(it.key)) return; danhDauVuaLam(it.key, true); setAnCho((m) => new Map(m).set(it.key, dataNay.current)); setGiu((m) => (m.has(it.key) ? m : new Map(m).set(it.key, it))); setOLai((s) => new Set(s).add(it.key)); datDai(it.key, {}); };   // TU2-4: việc dựng từ PA chưa tới hạn không phải dòng giữ chỗ
   /*
    * M6 6b-3 (mockup panel-pilot ②b, ②d): việc vừa lưu bằng "· việc tiếp ›" — dải "✓ … · Hoàn tác" ở đầu việc kế (`den`) hoặc thẻ "Hết việc" (`den` = null);
    * Hoàn tác xong mở lại việc đó để làm lại (`lan` dựng lại panel đang mở, không giữ "✓ Đã lưu" cũ).

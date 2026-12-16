@@ -201,7 +201,7 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, 
     : soLoi > 0 && soOk > 0 ? t('Thử lại · {n} HV', { n: gui.length })
     : viec === 'xu-ly' ? t('Xác nhận xử lý · {n} HV', { n: gui.length }) : t('Xác nhận cấp bậc · {n} HV', { n: gui.length });
   const nutChinh = (
-    <button type="button" className="btn btn-primary min-h-[40px] px-4 font-bold" disabled={busy || (!xongHet && !gui.length)}
+    <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy || (!xongHet && !gui.length)}
       onClick={xongHet ? onClose : () => void luu()}>{busy ? t('Đang lưu…') : nhanNut}</button>
   );
   const dongTren = busy && tienDo ? <span role="status" className="font-semibold text-slate-300">{t('Đang lưu… {a}/{b} HV', { a: tienDo.xong, b: tienDo.tong })}</span>
@@ -289,7 +289,8 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, 
 
   return (
     <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} onDong={dong} dau={dau(viec === 'cap-bac' ? ds.length : duoc.length)} rong={viec === 'cap-bac' ? 'rong' : 'hep'}
-      chan={{ v3: true, chinh: nutChinh, daSua: (!soOk || soLoi > 0) && (!!moTa.trim() || Object.values(rieng).some((x) => x.trim()) || Object.values(tepRieng).some((x) => x.length > 0) || guiCapBac.length > 0), dongTren }}>
+      /* PR-36b (mục 12, chủ SP 17/12): nút "Xác nhận xử lý · n HV" ở chân panel một mẫu (Đóng · nút chính) — trước nằm cuối thẻ, dưới nếp gấp ở 1280. Xong hết → chỉ Đóng. */
+      chan={{ chinh: xongHet ? undefined : nutChinh, trai: dongTren, daSua: (!soOk || soLoi > 0) && (!!moTa.trim() || Object.values(rieng).some((x) => x.trim()) || Object.values(tepRieng).some((x) => x.length > 0) || guiCapBac.length > 0) }}>
       <div className="flex flex-col gap-5 pt-4">
         <CanLam>
           {viec === 'cap-bac' ? (
@@ -324,7 +325,6 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, 
           )}
           {/* GD-4b dòng quy chế (lô): xử lý = Q45 (nhiều TVV, không tên) · ghi nhận = Q44 — ngay trên nút chính. */}
           {!xongHet && viec !== 'cap-bac' && <DongQuyChe px="px-0" qc={viec === 'xu-ly' ? quyCheXuLy('nang', { tvv: null, han: ngayNgan(hanBaoPh(homNay)), soNgay: 0 }) : quyCheXemViPham()} />}
-          <div className="max-sm:hidden">{nutChinh}</div>
         </CanLam>
         {khongDua.length > 0 && viec !== 'cap-bac' && (
           <div className="flex flex-col gap-1.5">

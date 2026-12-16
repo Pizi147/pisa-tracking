@@ -126,6 +126,7 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
       /* TUYEN-1: ngày Head duyệt nay ở bước "Head duyệt" của Tuyến — đầu panel chỉ còn bậc. */
       ngCanh={dau && gv.g ? undefined : <span className="truncate">{bacDu(dich(m.nhan))}</span>}
       chan={{
+        htRieng: true,   // PR-36b (mục 12): "Lưu · Đã thực hiện" là đường hoàn thành — chân không thêm "Hoàn thành" của công tắc (không 3 nút)
         daSua: suaXong ? doiXong : !daLuu && !!ghiChu.trim(),
         trai: loiLuu ? <TrangThaiLuu tt="loi" loi={loiLuu} onThuLai={() => void (suaXong ? luuXong() : luu())} /> : m.status === 'da_duyet' && ketQua === 'chua' ? <span className="text-slate-400">{t('Việc vẫn mở')}</span> : undefined,
         conThieu: lf.daBam && (loiNgay || loiNguoi) ? [{ nhan: t('Đã thực hiện'), lyDo: loiNgay ?? loiNguoi ?? '' }] : undefined,
