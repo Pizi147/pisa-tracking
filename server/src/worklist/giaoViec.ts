@@ -214,11 +214,17 @@ export const nhanMacDinhBaoPh = (x: { id: number; student_id: number; em_branch:
   return theoDoiMacDinh({ nhom, cn: x.em_branch, lop: [...lopEm, ...(x.lenh_chuyen_id != null ? [x.lc_nguon_id, x.lc_dich_id] : [])], gvcn: k.gvcn,
     tru: [x.phu_trach_id, x.consultant_user_id], daBo: daBoTheoLichSu(JSON.parse(k.lan)) }).map((m) => m.u);
 };
+const daBoCua = (v: Viec) => daBoTheoLichSu(db().prepare(`SELECT truong, cu, moi FROM viec_giao_lan WHERE loai = ? AND ref_id = ? AND truong = 'theo_doi' ORDER BY id`).all(v.loai, v.id) as any[]);
 const themMacDinh = (v: Viec): number[] => {
   const md = macDinhCua(v);
   if (!md.length) return [];
-  const bo = daBoTheoLichSu(db().prepare(`SELECT truong, cu, moi FROM viec_giao_lan WHERE loai = ? AND ref_id = ? AND truong = 'theo_doi' ORDER BY id`).all(v.loai, v.id) as any[]);
+  const bo = daBoCua(v);
   return md.filter((x) => !bo(x.u)).map((x) => x.u);
+};
+/** N258 (PR-25): phần Meeting tuyến SOS không còn dòng theo dõi máy thêm — tin Lịch họp đổi / Huỷ họp / Khôi phục họp vẫn tới TVV của HV (báo lại PH) + GVCN, trừ người đã tự bỏ theo dõi. */
+const themHop = (v: Viec): number[] => {
+  const bo = daBoCua(v);
+  return [v.tvv, v.gvcn].filter((u): u is number => !!u && !bo(u));
 };
 
 const vaiTheoDoi = (v: Viec, t: { user_id: number; nguon: string; vai: string | null }): VaiTheoDoi | null => {
@@ -1773,7 +1779,7 @@ export function xongPhanMeeting(p: Principal, id: number, body: { ngayGio?: unkn
        Trao đổi với PH đã xong của lượt hiện lần đổi + "Báo lại PH" (`baoPhTvv.ts lichHopCua`). */
     if (sua && v.row.phan === 'ket_qua') dongBoPhoiHopTheoKetQuaMeeting(v.row.phoi_hop_id, 'sua', { ngay: ngayGio ?? v.row.ngay_gio ?? null, ketQua, boi: p.userId });   // PR-B (rà #2505 (4))
     if (sua && v.row.phan === 'xep_lich' && (v.row.ngay_gio ?? null) !== ngayGio) {
-      baoTheoDoi('meeting', id, p.userId, { suKien: 'lich_hop', tieuDe: v.tieuDe, chiTiet: `${chuNgayGio(v.row.ngay_gio)} → ${chuNgayGio(ngayGio)}`, khoa: aid, studentId: v.studentId });
+      baoTheoDoi('meeting', id, p.userId, { suKien: 'lich_hop', tieuDe: v.tieuDe, chiTiet: `${chuNgayGio(v.row.ngay_gio)} → ${chuNgayGio(ngayGio)}`, khoa: aid, studentId: v.studentId, them: themHop(v) });
     } else if (sua) baoSuaXong(v, p, v.row.phan === 'xep_lich' ? 'sửa lịch họp' : 'sửa kết quả họp');   // chủ SP 09/12 trưa
     if (!sua) {
       baoTheoDoi('meeting', id, p.userId, { suKien: 'ket_qua', tieuDe: v.tieuDe, chiTiet: [ngayGio ? `Họp ${ngayGio.slice(8, 10)}/${ngayGio.slice(5, 7)}${ngayGio.slice(10)}` : null, ketQua].filter(Boolean).join(' · ') || 'Hoàn thành',
@@ -1816,7 +1822,7 @@ export function huyHop(p: Principal, id: number, body: { lyDo?: unknown }): Khoi
     }
     dongBoPhoiHopTheoKetQuaMeeting(v.row.phoi_hop_id, 'huy_hop', { ketQua: lyDo, boi: p.userId });   // PR-B (rà #2505 (4)): khung Meeting "Đã bỏ · Huỷ họp"
     const aid = writeAudit({ actorUserId: p.userId, action: 'meeting_phan.huy_hop', entityType: 'meeting_phan', entityId: id, entityLabel: v.tieuDe, after: { lyDo } });
-    baoTheoDoi('meeting', id, p.userId, { suKien: 'huy_hop', tieuDe: v.tieuDe, chiTiet: lyDo, khoa: aid, studentId: v.studentId });
+    baoTheoDoi('meeting', id, p.userId, { suKien: 'huy_hop', tieuDe: v.tieuDe, chiTiet: lyDo, khoa: aid, studentId: v.studentId, them: themHop(v) });
   });
   return xemGiaoViec(p, 'meeting', id);
 }
@@ -1839,7 +1845,7 @@ export function khoiPhucHop(p: Principal, id: number): KhoiGiaoViec {
     }
     dongBoPhoiHopTheoKetQuaMeeting(v.row.phoi_hop_id, 'khoi_phuc', { boi: p.userId });   // PR-B: khung Meeting về chờ
     const aid = writeAudit({ actorUserId: p.userId, action: 'meeting_phan.khoi_phuc_hop', entityType: 'meeting_phan', entityId: id, entityLabel: v.tieuDe, after: { phan: lai.map((x) => x.id) } });
-    baoTheoDoi('meeting', id, p.userId, { suKien: 'khoi_phuc_hop', tieuDe: v.tieuDe, khoa: aid, studentId: v.studentId });
+    baoTheoDoi('meeting', id, p.userId, { suKien: 'khoi_phuc_hop', tieuDe: v.tieuDe, khoa: aid, studentId: v.studentId, them: themHop(v) });
   });
   return xemGiaoViec(p, 'meeting', id);
 }

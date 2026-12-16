@@ -1236,12 +1236,13 @@ function sosMacDinh(p: Principal, tu: string): number[] {
   const lop = [...new Set(phanCongDangHoatDong().filter((r) => r.userId === p.userId && r.isCore && r.effectiveFrom <= homNay && (r.effectiveTo == null || r.effectiveTo >= homNay))
     .map((r) => r.classId))];
   if (!cn.length && !lop.length) return [];
-  /* Còn mở = dòng Phối hợp còn chờ / việc con (Trao đổi với PH · phần Meeting · việc tay) còn mở; vừa xong = đổi trong 7 ngày (như `CON_MO` / `con_luc` của chaCuaLuot). */
+  /* Ứng viên = tuyến còn hoạt động: dòng Phối hợp còn chờ / việc con (Trao đổi với PH · phần Meeting · việc tay) còn mở / đổi hoặc việc chính xong trong 7 ngày.
+     KHÔNG cắt theo riêng việc chính đã Xong — `theoDoiTuyen` lọc theo cả tuyến (kết thúc > 7 ngày thì ẩn), CÙNG luật với dòng theo dõi tay (bấm thử PR-25: Head tay ↔ Head mặc định thấy khác). */
   const ids = (db().prepare(`WITH cn_(id) AS (SELECT value FROM json_each(?1)),
       lop_(id) AS (SELECT value FROM json_each(?2) UNION SELECT c.id FROM classes c WHERE c.branch_id IN (SELECT id FROM cn_)),
       hv(sid) AS (SELECT e.student_id FROM enrollments e WHERE e.class_id IN (SELECT id FROM lop_) AND e.status = 'active' UNION SELECT s.id FROM students s WHERE s.branch_id IN (SELECT id FROM cn_))
     SELECT DISTINCT x.attempt_id AS id FROM hv JOIN sos_coordination_actions x ON x.student_id = hv.sid LEFT JOIN viec_sos_cha vc ON vc.attempt_id = x.attempt_id
-     WHERE x.attempt_id IS NOT NULL AND (vc.xong_luc IS NULL OR vc.xong_luc >= ?3) AND (x.status = 'pending' OR COALESCE(x.removed_at, x.updated_at, x.created_at) >= ?3 OR vc.xong_luc >= ?3
+     WHERE x.attempt_id IS NOT NULL AND (x.status = 'pending' OR COALESCE(x.removed_at, x.updated_at, x.created_at) >= ?3 OR vc.xong_luc >= ?3
          OR EXISTS (SELECT 1 FROM viec_bao_ph v WHERE v.phoi_hop_id = x.id AND v.trang_thai = 'mo')
          OR (x.status != 'removed' AND EXISTS (SELECT 1 FROM meeting_phan mp WHERE mp.phoi_hop_id = x.id AND mp.trang_thai = 'mo'))
          OR EXISTS (SELECT 1 FROM tasks t_ WHERE t_.cha_loai = 'sos' AND t_.cha_id = x.attempt_id AND t_.progress NOT IN ('done', 'stopped')))

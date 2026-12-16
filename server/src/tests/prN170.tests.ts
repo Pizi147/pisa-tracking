@@ -573,6 +573,14 @@ export async function runPrN170Tests(t: any) {
     assert(coDong(ql) === 0, 'Bỏ theo dõi tuyến mà dòng SOS mặc định vẫn hiện');
     tuyen.theoDoiLaiTuyen(ql, k); xoaNho();
     assert(coDong(ql) === 1, 'Theo dõi lại không hiện');
+    /* Bấm thử PR-25: ✕ tên mình ở việc chính rồi Hoàn tác (thêm lại) → dòng về như cũ; việc chính Xong mà tuyến còn bước mở → vẫn hiện (cùng luật dòng theo dõi tay). */
+    cha.boTheoDoiCha(ql, luot.id, ql.userId); xoaNho();
+    assert(coDong(ql) === 0, 'bỏ theo dõi việc chính mà dòng vẫn hiện');
+    cha.themTheoDoiCha(ql, luot.id, { userIds: [ql.userId] }); xoaNho();
+    assert(coDong(ql) === 1, 'Hoàn tác bỏ theo dõi việc chính không hiện lại');
+    conn.prepare(`INSERT INTO viec_sos_cha (attempt_id, xong_luc, xong_boi) VALUES (?, '2026-01-01T00:00:00.000Z', ?) ON CONFLICT(attempt_id) DO UPDATE SET xong_luc = excluded.xong_luc`).run(luot.id, ql.userId);
+    xoaNho();
+    assert(coDong(ql) === 1, 'việc chính Xong lâu, tuyến còn bước mở mà dòng mặc định mất');
   }));
   const n258: any = await import('../migrate/prN258.ts');
   check('N258 · migrate dọn một lần: xoá dòng theo dõi máy thêm ở Trao đổi với PH SOS (cả "người tạo" lúc GVCN thêm tay) + Meeting; giữ tay / tag / tự thêm / bao_ph nguồn khác; chạy lại không đổi; khôi phục đủ', () => thu(() => {
