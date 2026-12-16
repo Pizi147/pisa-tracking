@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { INTERVENTION_KIND_LABEL, caseTopicLabel, duongHoSoHocVien, kyGhiKetQua, type InterventionKind, type PaDangChay } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { useNhapPaMoi, type NhapPaMoi } from '../../lib/nhapPa.ts';
-import { NutLuat } from '../../ui/NutLuat.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { DaiNhom, HanA, xepTin } from './DanhSachViec.tsx';
@@ -94,8 +93,7 @@ export function PaDangChayKhoi({ ds, uid, onMo, chon }: { ds: readonly PaDangCha
   const doiGap = () => { setGap((g) => { nhoGap(uid, !g); return !g; }); };
   return (
     <section data-muc="pa-dang-chay" className="card cvA-sub overflow-clip p-0" aria-label={t('PA đang chạy')}>
-      <DaiNhom k="pa-chay" nhan={t('PA đang chạy')} chip={t('{n} PA', { n: ds.length })} mo={!gap} onMo={doiGap} trungTinh chevPhai
-        luat={<NutLuat label={t('Giải thích PA đang chạy')}>{t('PA bạn đang giữ, chưa tới hạn ghi kết quả. Tới hạn − 2 ngày PA chuyển lên nhóm Kết quả PA. Không tính vào số việc.')}</NutLuat>} />
+      <DaiNhom k="pa-chay" nhan={t('PA đang chạy')} chip={t('{n} PA', { n: ds.length })} mo={!gap} onMo={doiGap} trungTinh chevPhai />
       {!gap && (
         <ul className="cvA-sub">
           {nhom.map((g) => {

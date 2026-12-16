@@ -117,7 +117,7 @@ export async function runPrOv15aTests(t: YThucTestKit) {
     const KINDS = ['xac-minh-sos', 'lap-pa', 'cap-nhat-pa', 'nhap-diem', 'viec-van-hanh', 'duyet', 'xu-ly-vi-pham', 'mini-test', 'phoi-hop', 'chot-len-ft', 'sau-thi'] as const;
     for (const kind of KINDS) {
       const v = d.deadlineView({ kind, due: '2026-09-29', today: '2026-09-23' });
-      assert(v.han === 'hạn 29/09/2026', `${kind}: "${v.han}"`);
+      assert(v.han === 'hạn 29/09/26', `${kind}: "${v.han}"`);
       assert(!/\b(T[2-7]|CN)\b/.test(v.text), `${kind}: còn thứ trong "${v.text}"`);
     }
   });

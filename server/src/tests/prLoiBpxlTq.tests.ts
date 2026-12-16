@@ -68,8 +68,8 @@ export async function runPrLoiBpxlTqTests(t: any) {
   });
 
   check('LBT-4 · giờ họp (chuỗi giờ Việt Nam): không nhập giờ → không "07:00"', () => {
-    assert(d.ngayGioHop('2026-09-18') === '18/09/2026', d.ngayGioHop('2026-09-18'));
-    assert(d.ngayGioHop('2026-09-18 14:30') === '18/09/2026 14:30', d.ngayGioHop('2026-09-18 14:30'));
+    assert(d.ngayGioHop('2026-09-18') === '18/09/26', d.ngayGioHop('2026-09-18'));
+    assert(d.ngayGioHop('2026-09-18 14:30') === '18/09/26 14:30', d.ngayGioHop('2026-09-18 14:30'));
   });
 
   check('LBT-5 · bộ demo: Nhận thông tin Monbay về BPXL Monbay (N74), tin vắng lớp × tuần ở chuông BPXL (N57), YT-0 ghi ngày nghiệp vụ', () => {

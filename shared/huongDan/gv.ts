@@ -638,7 +638,7 @@ export const HD_GV: HuongDan = {
     {
       id: 'ho-so-ca-nhan', ten: 'Hồ sơ cá nhân', duong: ['/ho-so-ca-nhan'],
       dangO: { cau: 'Thông tin và mật khẩu của bạn.' },
-      muc: [{ id: 'hs-sua', ten: 'Sửa hồ sơ', buoc: ['Đổi họ tên, điện thoại, mật khẩu.', 'Menu Tài khoản: <b>Ngôn ngữ</b> VI / EN (nhớ theo tài khoản) · <b>Giao diện</b> Theo máy / Sáng / Tối.'] }],
+      muc: [{ id: 'hs-sua', ten: 'Sửa hồ sơ', buoc: ['Đổi họ tên, điện thoại, mật khẩu.', 'Email khác: cách nhau bằng dấu phẩy, chỉ để liên lạc, không đăng nhập được.', 'Kỹ năng: gợi ý khi phân công. Có S thì chấm S Mock lớp FT ở chi nhánh của bạn.', 'Menu Tài khoản: <b>Ngôn ngữ</b> VI / EN (nhớ theo tài khoản) · <b>Giao diện</b> Theo máy / Sáng / Tối.'] }],
     },
     {
       id: 'ho-so-gv', ten: 'Hồ sơ giáo viên', duong: ['/giao-vien'],

@@ -1,3 +1,4 @@
+import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { db, tx } from '../db.ts';
 import { dongLoTrinh, dungTuyenLe, ghiKetThucHoc, tuyenLeHv } from '../worklist/tuyenLe.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
@@ -311,7 +312,7 @@ export function setStudentStatus(
   if (s.status === 'finished' && status === 'active') throw badRequest('HV đã kết thúc học — dùng Quay lại học (về lớp cũ hoặc chọn lớp mới).');
   if (status === 'active' && s.status === 'inactive') {
     const tamDung = (conn.prepare(`SELECT MAX(event_date) d FROM journey_events WHERE student_id = ? AND event_type = 'pause'`).get(studentId) as any)?.d as string | null;
-    if (tamDung && date < tamDung) throw loi(400, 'Ngày quay lại không được trước ngày tạm dừng ({x}).', { x: tamDung.split('-').reverse().join('/') });
+    if (tamDung && date < tamDung) throw loi(400, 'Ngày quay lại không được trước ngày tạm dừng ({x}).', { x: ngayNgan(tamDung) });
   }
   /* PR-S6F-b: ngày Tạm dừng không trước lần Quay lại gần nhất — `khoangTamDung` ghép cặp theo ngày, ghi lùi thì mất khoảng đang dừng. */
   if (status === 'inactive') {
@@ -464,7 +465,7 @@ export function hocLai(p: Principal, studentId: number, o: {
   const date = o.date ?? demoToday();
   if (!isIsoDate(date)) throw badRequest('Ngày không hợp lệ.');
   if (date > demoToday()) throw badRequest('Ngày hiệu lực không được sau hôm nay.');
-  if (s.finished_at && date < s.finished_at) throw loi(400, 'Ngày học lại không được trước ngày kết thúc học ({x}).', { x: String(s.finished_at).split('-').reverse().join('/') });
+  if (s.finished_at && date < s.finished_at) throw loi(400, 'Ngày học lại không được trước ngày kết thúc học ({x}).', { x: ngayNgan(String(s.finished_at)) });
   const lyDo = chuTuDo(o.lyDo, 'Lý do', 2000);
   /*
    * Ghi danh bị `setStudentStatus(…, 'finished')` đóng: nhật ký lần Kết thúc học ghi đúng id. Em kết thúc từ trước PR-LUI-b (không có id) thì dùng quy tắc cũ: mọi dòng `completed` chưa có

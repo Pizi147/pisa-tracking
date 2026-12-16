@@ -1444,6 +1444,7 @@ await checkAsync('TD6 (×3) · câu đã sửa không SCAN bảng lớn; migrate
  * 15/10 (OV-13b, chụp lại trên bản gộp OV-13c/d/h): GVCN / GVCN_THUONG toi, QL / QT tat-ca, QT tat-ca cn, QL gvcn — đổi có chủ ý: thêm trường
  * `ghiNhanh` của Kết quả PA (ghi nhanh trên dòng) và `pa.soBuoi` của Xác nhận PA cùng lúc (ô Số buổi Tutor, mockup §9); băm bỏ hai trường đó
  * trùng ảnh của main a4f9c00, đã kiểm.
+ * 17/12 PR-24 N268 ⑤: chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý: ngày dd/mm/yyyy → dd/mm/yy (đổi ngược về 4 số thì cả 96 kiểm tra khớp ảnh cũ).
  * 03/12 TUTOR-LO (góp ý GV B): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý: việc Ghi kết quả PA Tutor (không lần cuối, nháp gọn) nay `ghiNhanh: true` (tick lô được).
  * 21/11 SAU-THI-GON A3-13: chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý: phụ dòng "Chọn bước tiếp" bỏ "Đã xong · " (chỉ "OVR … · Đạt Target").
  * 15/10 OV-13m: chụp lại 'QT toi' / 'QT tat-ca' — dòng "Chọn bước tiếp" (2 lộ trình UB FT 401 của seed) đổi tiêu đề / nhãn dòng gộp / chữ / đường mở panel Bước tiếp (có chủ ý).
@@ -1807,7 +1808,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        QL / QT tat-ca, QT tat-ca cn, GVS toi; như ghi chú N140). Đã kiểm: tắt khối demBuocSos + trả tên khai_bac cũ trong bản build → 7 băm GVCN / QL gvcn trùng ảnh
        trước; 4 góc còn lại chỉ lệch thêm do mục Nhận Case (tocDo EXIT 0 trước khi tách mục). Trước: GVCN toi / GVCN_THUONG toi 59320b4da0280749 · QL tat-ca 3606835966575fe5 · QT tat-ca 5ac95f880455a8d0 ·
        QT tat-ca cn b64bfe43dac2020d · QL gvcn 8c42acdf9cfb0a06 · GVS toi 92d784fafe1b6c1b */
-    'GVCN_THUONG toi': 'e5befa20d5494eb1', 'ADMIN toi': '8f285befb5f8b945', 'QL tat-ca': '84e804152ab16adb', 'QT tat-ca': 'b517b393508d3deb',
+    'GVCN_THUONG toi': 'e5befa20d5494eb1', 'ADMIN toi': '8f285befb5f8b945', 'QL tat-ca': '84e804152ab16adb', 'QT tat-ca': 'd4a5738cb485e0c5',
     'QT tat-ca cn': 'bf7ded7794c845b7', 'QL gvcn': 'ed2efe02149adc8c', 'GVS toi': '787910c316c72e1e',
     /* N219 A5 (chủ SP 13/12, N206): chụp lại 7 băm (QT / ADMIN / GVBM / GVS toi giữ) — đổi CÓ CHỦ Ý. So JSON main 49c6be746 ↔ nhánh, 11 góc: lệch CHỈ
        Q7 (Kết quả Progress TVV chờ Báo cáo PH → seed bớt việc, id việc Trao đổi với PH dịch), Q2 (Kết quả họp chỉ sinh khi Xếp lịch xong; seed Xếp lịch Châu / Linh

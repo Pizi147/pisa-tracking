@@ -29,6 +29,19 @@ export const ROLE_LABEL: Record<Role, string> = {
 };
 /** Vai chọn được 1 / nhiều chi nhánh hoặc bỏ trống = toàn hệ thống (CX — PR-OV2a; BPXL — N57). Máy chủ (`accounts.ts`) và web cùng danh sách. */
 export const VAI_CN_TUY_CHON: readonly string[] = ['cx', 'scheduler', 'branch_director', 'lead_consultant'];
+/**
+ * PR-24 (K4-19…): vai mở được từng trang — câu "Trang này dành cho: …". Khớp ma trận quyền mặc định (phép kiểm `prChu` so từng dòng).
+ * ponytail: Quản trị đổi bảng quyền trong app thì câu này không đổi theo; cần đúng từng DB thì máy chủ gửi danh sách trong phiên (thêm một câu SQL).
+ */
+export const VAI_MO_TRANG = {
+  phanTich: ['system_admin', 'manager', 'branch_director', 'office_admin', 'lead_consultant', 'cx', 'scheduler'],
+  tabGiaoVien: ['system_admin', 'manager', 'branch_director', 'office_admin', 'lead_consultant', 'cx'],
+  quanTri: ['system_admin', 'manager', 'branch_director'],
+  /* Test và Công việc: mọi vai trừ Head tutor. */
+  test: ['system_admin', 'manager', 'teacher', 'office_admin', 'consultant', 'cx', 'scheduler', 'branch_director', 'lead_consultant'],
+  congViec: ['system_admin', 'manager', 'teacher', 'office_admin', 'consultant', 'cx', 'scheduler', 'branch_director', 'lead_consultant'],
+} as const satisfies Record<string, readonly Role[]>;
+export const tenVai = (vai: readonly Role[]): string => vai.map((r) => ROLE_LABEL[r]).join(', ');
 /** BPXL-1 (N57): tài khoản chỉ có vai Chuyên viên Xếp lịch — giao diện ẩn / tắt thao tác đụng điểm (thi lại, huỷ điểm, vắng, xoá MT có điểm). Máy chủ vẫn chặn. */
 export const laChiXepLich = (roles: readonly string[] | null | undefined): boolean => !!roles?.length && roles.every((r) => r === 'scheduler');
 /** OV-13e: vai tự đăng ký chọn được (thứ tự = chip trên form). KHÔNG có Quản trị hệ thống — vai đó chỉ Quản trị cấp tay. */

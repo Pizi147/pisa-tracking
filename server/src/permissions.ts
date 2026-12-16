@@ -1,5 +1,6 @@
 import { DS_JSON, db, theoLoJson } from './db.ts';
-import { C02_GVCN_XU_LY_CASE_TRAI_MON, PERMISSIONS, coONhapLienHe, PHIEU_BAN_GIAO_MO_SQL, addDaysIso, xemCuDen, type WorkScope } from '../../shared/domain/index.ts';
+import { C02_GVCN_XU_LY_CASE_TRAI_MON, PERMISSIONS, ROLES, ROLE_LABEL, coONhapLienHe, PHIEU_BAN_GIAO_MO_SQL, addDaysIso, xemCuDen, type Role, type WorkScope } from '../../shared/domain/index.ts';
+import { ghepChu, type ChuKhoa } from '../../shared/i18n/index.ts';
 import { demoToday } from './demoConfig.ts';
 import { forbidden } from './util.ts';
 import { coKhoa, coNho, datNho, nho, nhoTheoBang } from './platform/nguCanhRequest.ts';
@@ -875,6 +876,20 @@ export function laAdminCua(p: Principal, ctx: Ctx): boolean {
 export const CHU_CHAN_NHAP_DIEM = (p: Principal): string => (can(p, PERMISSIONS.SCORE_OVERRIDE, { anyScope: true }) || qlDiem(p, { anyScope: true })   // AU-2111 B1-09: Head nhập hộ bằng `qlDiem`
   ? 'Học viên ở chi nhánh khác — Head chi nhánh của HV nhập điểm.'
   : 'Bạn chỉ nhập được điểm của kỹ năng mình được phân công.');
+
+/**
+ * PR-24 (K4-19…): tên các vai ĐANG có quyền `quyen`, cho câu chặn — đọc bảng quyền thật (Quản trị sửa được trong app), không viết cứng. `them` = vai có
+ * quyền hẹp ngoài bảng (Admin chuyển lớp N143, Head sửa danh bạ tutor TU13). Không kể Quản trị hệ thống (luôn làm được) trừ khi chỉ mình vai đó.
+ * Một câu SQL — chỉ gọi khi đã chặn.
+ */
+export function vaiDuocPhep(quyen: string, them: readonly Role[] = []): ChuKhoa {
+  const co = new Set<string>([...them, ...(db().prepare(
+    `SELECT r.key FROM role_permissions rp JOIN roles r ON r.id = rp.role_id JOIN permissions pm ON pm.id = rp.permission_id WHERE pm.key = ?`,
+  ).all(quyen) as { key: string }[]).map((r) => r.key)]);
+  let vai = ROLES.filter((k) => co.has(k) && k !== 'system_admin');
+  if (!vai.length) vai = ['system_admin'];
+  return ghepChu(vai.map((_, i) => `{v${i}}`).join(', '), Object.fromEntries(vai.map((k, i) => [`v${i}`, ROLE_LABEL[k]])));
+}
 
 export function require_(p: Principal, permission: string, ctx: Ctx = {}, message?: string) {
   if (!can(p, permission, ctx)) {

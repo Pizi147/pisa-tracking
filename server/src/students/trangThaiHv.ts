@@ -5,6 +5,7 @@
  *  · `thongTinQuayLai` / `quayLaiHoc` — Quay lại học từ Lưu trữ: lớp cũ còn chạy → một bấm; lớp cũ đã kết thúc → chọn lớp (gợi ý cùng chương trình, cùng chi nhánh);
  *    lộ trình đã đóng (tạm dừng sau thi) / em kết thúc có KQ thi thật → panel Lộ trình mới; em kết thúc giữa khoá → đường Học lại sẵn có.
  */
+import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { db, theoLo, tx } from '../db.ts';
 import { boChuongKetThuc, docTaoViec, gomKetThucHoc, tuyenLe, tuyenLeHv } from '../worklist/tuyenLe.ts';
 import { LOI_TUAN_BAT_DAU, PERMISSIONS, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, cungThangTarget, duongHoSoHocVien, luuMon, routeGoiYLoTrinhMoi, targetLenFt, tenRoute, tuanHopLe, tuanLich, type MonVao, type MucTieuLenh } from '../../../shared/domain/index.ts';
@@ -162,9 +163,9 @@ export function doiTrangThai(p: Principal, studentId: number, b: { status: 'acti
     if (l) huyLenh(p, l.id, LY_DO_HUY_THEO_TRANG_THAI);
     const s = setStudentStatus(p, studentId, b.status, b.date ?? demoToday(), b.reason, b.endKind ?? null) as any;
     if (dung) boChuongKetThuc(tuyenLe(p, 'dung_hoc', { khoa: studentId, lop: dung.lop, hv: [{ id: studentId, ten: dung.ten }], tao: true, tvv: dung.tvv,
-      dong: [`- Kết thúc học từ ${(b.date ?? demoToday()).split('-').reverse().join('/')}`, ...(b.reason?.trim() ? [`- Lý do: ${b.reason.trim()}`] : [])] }));
+      dong: [`- Kết thúc học từ ${ngayNgan(b.date ?? demoToday())}`, ...(b.reason?.trim() ? [`- Lý do: ${b.reason.trim()}`] : [])] }));
     /* S3 L34: Tạm dừng / bảo lưu → việc (ô "Tạo việc", mặc định TẮT) hoặc chỉ chuông GVCN · BPXL. */
-    if (b.status === 'inactive') tuyenLeHv(p, 'tam_dung', studentId, studentId, [`- Tạm dừng từ ${(b.date ?? demoToday()).split('-').reverse().join('/')}`,
+    if (b.status === 'inactive') tuyenLeHv(p, 'tam_dung', studentId, studentId, [`- Tạm dừng từ ${ngayNgan(b.date ?? demoToday())}`,
       ...(b.reason?.trim() ? [`- Lý do: ${b.reason.trim()}`] : [])], b.taoViec);
     return { ...s, thongBao: thongBaoTrangThai(s) };
   }));
@@ -388,11 +389,11 @@ function lamQuayLai(p: Principal, studentId: number, o: VaoQuayLai, date: string
   const thiTiep = docThiTiep(o.thiTiep, demoToday());
   let mon: string | null | undefined;
   if (o.monDangKy !== undefined) try { mon = luuMon(o.monDangKy as MonVao); } catch (e: any) { throw badRequest(e.message); }
-  const dong = [`- Quay lại học từ ${date.split('-').reverse().join('/')}`];
+  const dong = [`- Quay lại học từ ${ngayNgan(date)}`];
   if (cach === 'lo_trinh_moi') {
     /* Rà PTA #2939 ⑦: em Tạm dừng — ngày quay lại không trước ngày Tạm dừng (như Học tiếp, `setStudentStatus`), kiểm TRƯỚC bước nối Kết thúc. */
     const ngayDung = tamDung ? (db().prepare(`SELECT MAX(event_date) d FROM journey_events WHERE student_id = ? AND event_type = 'pause'`).get(studentId) as any)?.d as string | null : null;
-    if (ngayDung && date < ngayDung) throw loi(400, 'Ngày quay lại không được trước ngày tạm dừng ({x}).', { x: ngayDung.split('-').reverse().join('/') });
+    if (ngayDung && date < ngayDung) throw loi(400, 'Ngày quay lại không được trước ngày tạm dừng ({x}).', { x: ngayNgan(ngayDung) });
     /* N224 ⑧: lộ trình LT1 · LT2 · RF · Khác (+ Tên) như panel Lộ trình mới — mặc định `routeGoiYLoTrinhMoi`; lộ trình + môn chỉ khi lớp đích FT (N22 ④).
        Không gửi "Thi tiếp" → giữ dự kiến thi lộ trình cũ như trước (`giuThi`). Hoàn tác gỡ cả lộ trình mới (lịch + môn đi theo). */
     const cuoi = db().prepare('SELECT id, route, mon_dang_ky FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC LIMIT 1').get(studentId) as any;
