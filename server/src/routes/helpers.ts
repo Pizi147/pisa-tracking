@@ -34,7 +34,8 @@ export const pInt = (req: Request, key: string): number => {
  */
 export function maybeSimulateSaveFailure() {
   if (scenarioMode() === 'save_failure') {
-    throw new HttpError(503, 'Không lưu được (kịch bản demo đang bật). Bản nháp của bạn vẫn được giữ — bấm Thử lại.');
+    /* PR-47 ④: không ghi tên nút ("Thử lại") — mỗi nơi tự có nút gửi lại (Bình luận: "Gửi lại"), nơi giữ chữ tự báo ("Chữ còn nguyên."). */
+    throw new HttpError(503, 'Không lưu được (kịch bản demo đang bật).');
   }
 }
 

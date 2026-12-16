@@ -103,9 +103,11 @@ export function timNguoi(
     /** GV-2: ô giao việc — mọi vai ở chi nhánh `chiNhanh` (`nhom=giao_viec` ở `/ref/nguoi`). */
     moiVai?: boolean;
     /** LPB-1 (N73 ④, N63 ①): việc Head — chỉ người có quyền chốt lộ trình (`chot`: class.edit, trừ CX / Lead TVV) / xếp lịch MT (`xep_lich`: plan.week). */
-    quyen?: 'chot' | 'xep_lich' | 'khong_bpxl' | 'nhan_tin' | 'kq_hop' | null },
+    quyen?: 'chot' | 'xep_lich' | 'khong_bpxl' | 'nhan_tin' | 'kq_hop' | null;
+    /** PR-47 (b): ô giao việc — người có bước trong tuyến lên đầu (trước khi cắt 12 / 20), web ghi nhóm "Trong tuyến". */
+    uuTien?: readonly number[] },
 ): HangNguoi[] {
-  if (opts.moiVai) return timNguoiGiaoViec(p, opts.q ?? '', opts.chiNhanh ?? null, opts.quyen ?? null);
+  if (opts.moiVai) return timNguoiGiaoViec(p, opts.q ?? '', opts.chiNhanh ?? null, opts.quyen ?? null, new Set(opts.uuTien ?? []));
   const nhom: NhomNguoi = opts.nhom === 'nhan_vien' || opts.nhom === 'gv_speaking' ? opts.nhom : 'giao_vien';
   const term = (opts.q ?? '').trim();
   /* PR-Dọn (Q2): hỏi theo một em → phải xem được em đó, TRƯỚC khi đọc lớp / người dạy của em. */
@@ -170,7 +172,11 @@ const TRAN_GIAO_VIEC = 300;
  * N226 (PR-A): panel việc NHÁP chưa có chi nhánh — người giao có vai ở nhiều chi nhánh (CX, QT…). Người có vai giao việc ở MỌI chi nhánh trong phạm vi
  * người gọi (`cn` null = QT, mọi chi nhánh); lúc giao máy chủ lấy chi nhánh chung của người giao + người nhận (L-VT1). MỘT câu, cùng trần + lọc như trên.
  */
-function timNguoiMoiCn(q: string, cn: number[] | null): HangNguoi[] {
+/** PR-47 (b): đưa người trong `ids` lên đầu, giữ thứ tự chữ cái trong mỗi phần. */
+const uuTienTruoc = <T extends { id: number }>(rows: T[], ids: ReadonlySet<number>): T[] =>
+  (ids.size ? [...rows.filter((r) => ids.has(r.id)), ...rows.filter((r) => !ids.has(r.id))] : rows);
+
+function timNguoiMoiCn(q: string, cn: number[] | null, uuTien: ReadonlySet<number> = new Set()): HangNguoi[] {
   if (cn && !cn.length) return [];
   const rows = db().prepare(
     `SELECT u.id, u.full_name, u.code, MIN(r.name_vi) AS role, GROUP_CONCAT(DISTINCT b.code) AS ma, MAX(ur.branch_id IS NULL) AS toan
@@ -179,16 +185,16 @@ function timNguoiMoiCn(q: string, cn: number[] | null): HangNguoi[] {
       GROUP BY u.id ORDER BY u.full_name, u.id LIMIT ${TRAN_GIAO_VIEC}`,
   ).all(...VAI_GIAO_VIEC, ...Array(2).fill(cn ? JSON.stringify(cn) : null)) as { id: number; full_name: string; code: string; role: string | null; ma: string | null; toan: number }[];
   const needle = normalizeName(q.trim());
-  return rows.filter((r) => !needle || normalizeName(r.full_name).includes(needle) || normalizeName(r.code ?? '').includes(needle))
-    .sort((a, b) => soTenViet(a.full_name, b.full_name) || a.id - b.id).slice(0, needle ? 12 : 20)
+  return uuTienTruoc(rows.filter((r) => !needle || normalizeName(r.full_name).includes(needle) || normalizeName(r.code ?? '').includes(needle))
+    .sort((a, b) => soTenViet(a.full_name, b.full_name) || a.id - b.id), uuTien).slice(0, needle ? 12 : 20)
     .map((r) => ({ id: r.id, name: r.full_name, role: r.role, branches: r.ma ? r.ma.split(',') : [], ...(!r.ma && r.toan ? { toanHt: true } : {}), cungLop: false, monDay: [], cungCn: true, lopMa: null, cnMa: null }));
 }
 
-function timNguoiGiaoViec(p: Principal, q: string, cnViec: number | null, quyen: 'chot' | 'xep_lich' | 'khong_bpxl' | 'nhan_tin' | 'kq_hop' | null = null): HangNguoi[] {
+function timNguoiGiaoViec(p: Principal, q: string, cnViec: number | null, quyen: 'chot' | 'xep_lich' | 'khong_bpxl' | 'nhan_tin' | 'kq_hop' | null = null, uuTien: ReadonlySet<number> = new Set()): HangNguoi[] {
   const scope = scopeFor(p, PERMISSIONS.ATTEMPT_VIEW);
   const bang = bangLop();
   const cnPhamVi = new Set([...scope.branchIds, ...scope.classIds.map((id) => bang.get(id)?.branchId).filter((b): b is number => b != null)]);
-  if (!cnViec) return quyen ? [] : timNguoiMoiCn(q, scope.all ? null : [...cnPhamVi]);
+  if (!cnViec) return quyen ? [] : timNguoiMoiCn(q, scope.all ? null : [...cnPhamVi], uuTien);
   if (!scope.all && !cnPhamVi.has(cnViec)) return [];
   const rows = db().prepare(
     `SELECT u.id, u.full_name, u.code, MIN(r.name_vi) AS role, (SELECT b.code FROM branches b WHERE b.id = ?) AS ma, MAX(ur.branch_id = ?) AS o_cn, MAX(ur.branch_id IS NULL) AS toan
@@ -198,8 +204,8 @@ function timNguoiGiaoViec(p: Principal, q: string, cnViec: number | null, quyen:
       GROUP BY u.id ORDER BY u.full_name, u.id LIMIT ${TRAN_GIAO_VIEC}`,
   ).all(cnViec, cnViec, ...VAI_GIAO_VIEC, cnViec, ...(quyen && quyen !== 'khong_bpxl' && quyen !== 'nhan_tin' && quyen !== 'kq_hop' ? [quyen === 'chot' ? PERMISSIONS.CLASS_EDIT : PERMISSIONS.PLAN_WEEK] : [])) as { id: number; full_name: string; code: string; role: string | null; ma: string | null; o_cn: number | null; toan: number }[];
   const needle = normalizeName(q.trim());
-  return rows.filter((r) => !needle || normalizeName(r.full_name).includes(needle) || normalizeName(r.code ?? '').includes(needle))
-    .sort((a, b) => soTenViet(a.full_name, b.full_name) || a.id - b.id).slice(0, needle ? 12 : 20)
+  return uuTienTruoc(rows.filter((r) => !needle || normalizeName(r.full_name).includes(needle) || normalizeName(r.code ?? '').includes(needle))
+    .sort((a, b) => soTenViet(a.full_name, b.full_name) || a.id - b.id), uuTien).slice(0, needle ? 12 : 20)
     /* Lỗi cẩm nang 03/12 (#2606 lệch 12): mã chi nhánh của việc chỉ cho người có vai ĐÚNG chi nhánh đó; vai toàn hệ thống → `toanHt` (web ghi "Toàn hệ thống"), không "· MB". */
     .map((r) => ({ id: r.id, name: r.full_name, role: r.role, branches: r.ma && r.o_cn ? [r.ma] : [], ...(!r.o_cn && r.toan ? { toanHt: true } : {}), cungLop: false, monDay: [], cungCn: true, lopMa: null, cnMa: r.ma }));
 }

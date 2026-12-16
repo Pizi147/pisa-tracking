@@ -11,6 +11,10 @@ export const EN_PANEL_MC = {
   'Gửi yêu cầu': 'Request sent',
   'Rút yêu cầu': 'Request withdrawn',
   'Sửa yêu cầu': 'Request edited',
-  'Trả lời': 'Answered',
+  'Trả lời': 'Reply',   // PR-47 ③: cùng khoá nút trả lời bình luận — "Answered" sai ở nút
   'Sửa trả lời': 'Answer edited',
+  /* PR-47: ô Người phụ trách "+ Việc con" (nhóm người có bước trong tuyến) · Dừng việc · Hoàn tác. */
+  'Trong tuyến': 'In this flow',
+  'Đã dừng việc': 'Task stopped',
+  'Chọn hạn': 'Pick a due date',
 } satisfies Record<string, Dich>;

@@ -723,9 +723,16 @@ function traVeCho(loi: { id: number; loi: string }[], homNay: string) {
   for (const x of loi) conn.prepare(`UPDATE lenh_chuyen_lop SET trang_thai = 'cho', thi_hanh_luc = NULL, loi = ?, thu_ngay = ? WHERE id = ?`).run(x.loi, homNay, x.id);
 }
 
+/** PR-47 ⑤: chữ lỗi lưu vào lệnh (Quản lý đọc) / chuông người ra lệnh — lỗi luật (`HttpError`) giữ câu; lỗi kỹ thuật (SQL…) chỉ vào log, người dùng thấy câu chung. */
+const LOI_HE_THONG = 'Lỗi hệ thống — thử lại sau hoặc báo Quản trị.';
+export function chuLoi(e: unknown, ...nhan: unknown[]): string {
+  if (e instanceof HttpError) return e.message.slice(0, 300);
+  console.error('[chuyen-lop]', ...nhan, e);
+  return LOI_HE_THONG;
+}
+
 function ghiLoiNhom(g: any, e: unknown, homNay: string) {
-  const msg = String((e as any)?.message ?? e).slice(0, 300);
-  console.error('[chuyen-lop]', g.lop_nguon_id, g.tuan_bat_dau, msg);
+  const msg = chuLoi(e, g.lop_nguon_id, g.tuan_bat_dau);
   try {
     db().prepare(`UPDATE lenh_chuyen_lop SET loi = ?, thu_ngay = ? WHERE trang_thai = 'cho' AND lop_nguon_id = ? AND tuan_bat_dau = ? AND boi_canh = ?`)
       .run(msg, homNay, g.lop_nguon_id, g.tuan_bat_dau, g.boi_canh);
@@ -837,7 +844,7 @@ function thiHanhGiuaKhoa(p: Principal, g: any, con: any[]): { id: number; loi: s
         });
         xong.push(l);
       } catch (e) {
-        loi.push({ id: l.id, loi: String((e as any)?.message ?? e).slice(0, 300) });
+        loi.push({ id: l.id, loi: chuLoi(e, 'lenh', l.id) });
       }
     }
     datKck(p, xong);

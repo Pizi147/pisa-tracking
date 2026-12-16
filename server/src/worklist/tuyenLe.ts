@@ -86,7 +86,7 @@ export function tuyenLe(p: Principal, loai: LoaiTuyenLe, e: SuKienLe): number[] 
   const ids = db().prepare(`SELECT id, title FROM tasks WHERE code IN (${DS_JSON})`).all(J(ma)) as { id: number; title: string }[];
   if (e.hv.length) chenNhieuDong('INSERT OR IGNORE INTO task_students (task_id, student_id, created_at)', ids.flatMap((t) => e.hv.map((h) => [t.id, h.id, luc])));
   writeAuditLo(ids.map((t) => ({ actorUserId: p.userId, action: 'mgmt_task.create', entityType: 'task', entityId: t.id, entityLabel: t.title })));
-  for (const t of ids) baoTheoDoi('van_hanh', t.id, p.userId, { suKien: 'giao', tieuDe: t.title, chiTiet: `hạn ${han.slice(8, 10)}/${han.slice(5, 7)}`, khoa: t.id });
+  for (const t of ids) baoTheoDoi('van_hanh', t.id, p.userId, { suKien: 'giao', nhan: 'Việc mới', tieuDe: t.title, chiTiet: `hạn ${han.slice(8, 10)}/${han.slice(5, 7)}`, khoa: t.id });
   return con.map((c) => c[1]);
 }
 

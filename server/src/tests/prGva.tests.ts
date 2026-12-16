@@ -238,12 +238,12 @@ export async function runPrGvaTests(t: AnToanTestKit) {
     for (const loai of ['dang-tai', 'loi', 'khong-neo']) assert(!cv.duocGiao({ loai }, false), `${loai} không cho giao`);
   });
 
-  check('GVa-4 · (quét nguồn, bất đắc dĩ) CreateTask (N226: chỉ còn việc con) mount lại theo key mỗi lần mở; state đầu từ giaTriDauGiaoViec', () => {
+  check('GVa-4 · (quét nguồn, bất đắc dĩ) PR-47 (d): "+ Việc con" việc Vận hành = form TẠI CHỖ ThemViecCon — mỗi lần mở một lần mount (khoá gửi mới, F01/F03); hạn đầu từ giaTriDauGiaoViec', () => {
     const src = doc('web/src/modules/worklist/MgmtTasksPage.tsx');
-    assert(!src.includes('useState(String(parent?.branchId ?? branchId'), 'còn state chi nhánh tính một lần lúc trang dựng (F03)');
-    assert(/<CreateTaskForm key=\{/.test(src), 'CreateTaskForm phải có key= (mỗi lần mở một lần mount)');
-    assert(/giaTriDauGiaoViec\(/.test(src), 'form phải dùng luật chung');
-    assert(!/if \(!open\) return null;/.test(src.slice(src.indexOf('function CreateTaskForm'))), 'thân form không còn tự ẩn — vỏ quyết định');
+    assert(!src.includes('function CreateTask'), 'không còn hộp "Việc con" đè panel (K4)');
+    assert(/addingSub\s*\?\s*<ThemViecCon /.test(src), 'form tại chỗ mount theo điều kiện mở');
+    assert(/giaTriDauGiaoViec\(/.test(src), 'hạn đầu dùng luật chung');
+    assert(doc('web/src/modules/congViec/MucViecCon.tsx').includes("useRef(moiKhoaGui('viec-con'))"), 'một khoá gửi cho một lần mở form');
   });
 
   // ------------------------------------------------------------------ HTTP: gửi đồng thời cùng khoá
