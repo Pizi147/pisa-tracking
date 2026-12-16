@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, api, boLoiGoiDangBay, cachedGet, khopTienTo, luGhiCuoi, onInvalidate, theHe, xaGop } from './api.ts';
+import { ApiError, api, boLoiGoiDangBay, cachedGet, cauLoi, khopTienTo, luGhiCuoi, onInvalidate, theHe, xaGop } from './api.ts';
 
 /*
  * PR-S6F-b (D14): GET ĐANG BAY cùng đường dẫn dùng chung MỘT lời gọi — Tổng quan có nhiều khối cùng đọc `/my-work`, `/tong-quan/quan-ly`.
@@ -41,7 +41,8 @@ const laMyWork = (path: string) => path === '/my-work' || path.startsWith('/my-w
 const HO_SO_HV_MS = 60_000;
 const laHoSoHv = (path: string) => /^\/students\/\d+(\/y-thuc|\/bai-tren-lop)?(\?|$)/.test(path);
 /* CP-HV-LOP (do-compute #2): trang Học viên & Lớp (`/hoc-vien-lop[?…]`, không đường con) dùng lại 5 phút như badge — nhưng chỉ khi chưa ghi gì sau lúc bản bắt đầu tải. */
-const laTrangHvLop = (path: string) => /^\/hoc-vien-lop(\?|$)/.test(path);
+/* PR-21 (K9-02): + `/hoc-vien-lop/theo-vai` (CX / TVV, ~1 MB) — quay lại trang trong 5 phút, chưa ghi gì thì không tải lại. */
+const laTrangHvLop = (path: string) => /^\/hoc-vien-lop(\/theo-vai)?(\?|$)/.test(path);
 const conMoi = (path: string) => {
   const x = daXem.get(path);
   if (!x) return false;
@@ -139,7 +140,13 @@ export function taiTruocGop(goc: string, phan: Record<string, string>, tuy = fal
   const bo = api.get<Record<string, { status: number; data?: unknown }>>(`${goc}${goc.includes('?') ? '&' : '?'}phan=${can.map(([k]) => k).join(',')}${tuy ? '&tuy=1' : ''}`);
   const luc = Date.now();
   for (const [k, path] of can) {
-    const p = bo.then((r) => (r[k]?.status === 200 ? r[k].data : r[k]?.status === 204 && !dangGan.has(path) ? Promise.reject(BO_PHAN) : api.get(path)), () => api.get(path));
+    /* PR-21 (K9-15): phần 403 / 404 = lỗi của chính GET lẻ (cùng hàm máy chủ) → báo luôn lỗi đó, không gọi lẻ lại để nhận cùng 403. */
+    const p = bo.then((r) => {
+      const x = r[k] as { status: number; data?: unknown; details?: unknown } | undefined;
+      if (x?.status === 200) return x.data;
+      if (x?.status === 403 || x?.status === 404) return Promise.reject(new ApiError(x.status, cauLoi(x.status, x), x.details));
+      return x?.status === 204 && !dangGan.has(path) ? Promise.reject(BO_PHAN) : api.get(path);
+    }, () => api.get(path));
     dangBay.set(path, p);
     batDauGoi.set(path, luc);
     const xong = () => { if (dangBay.get(path) === p) { dangBay.delete(path); batDauGoi.delete(path); } };
