@@ -21,7 +21,7 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
   const bl: any = await import('../worklist/binhLuan.ts');
   const tn: any = await import('../platform/timNguoi.ts');
   const cl: any = await import('../cases/caseLop.ts');
-  const { xoaNho, soCauSql, trongBoNho } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, soCauSql, trongBoNho, voiXacNhan } = await import('../platform/nguCanhRequest.ts');
   const dem = <T>(fn: () => T): { x: T; n: number } => { xoaNho(); const s0 = soCauSql(); const x = trongBoNho(fn); return { x, n: soCauSql() - s0 }; };
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
   const ma = (fn: () => unknown) => { try { fn(); return 200; } catch (e: any) { return e?.status ?? 500; } };
@@ -190,6 +190,76 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
       assert(mt.mgmtTaskDetail(u, v.id).id === v.id, `${ten} mở được việc con của mình`);
     }
   }));
+
+  /* PR-47 (② · (b) · (c) · ⑤). */
+  check('PR47-1 · việc con SOS: tin người nhận "Việc mới · …" (không "Đổi người phụ trách"); GĐCN chi nhánh KHÔNG tự Theo dõi việc con (N258 — đã theo dõi việc chính)', () => thu(() => {
+    const c = doc(P.coreTeacher);
+    /* Người nhận phải có vai ở chi nhánh việc (tin chỉ tới người còn vai ở đó). */
+    const [gd, pt] = (conn.prepare(`SELECT DISTINCT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
+      WHERE ur.status = 'active' AND u.status = 'active' AND u.deleted_at IS NULL AND ur.branch_id = ? AND r.key = 'teacher' AND ur.user_id != ? ORDER BY ur.user_id LIMIT 2`)
+      .all(c.branchId, P.coreTeacher.userId) as any[]).map((r) => r.id as number);
+    assert(gd && pt, 'seed: cần hai GV khác ở chi nhánh HV');
+    conn.prepare(`INSERT INTO user_roles (user_id, role_id, branch_id, status, created_at) SELECT ?, id, ?, 'active', '2099-01-01T00:00:00Z' FROM roles WHERE key = 'branch_director'`).run(gd, c.branchId);
+    xoaNho();
+    const v = mt.createMgmtTask(P.coreTeacher, { title: 'PR47 gọi PH', chaLoai: 'sos', chaId: luot, assigneeUserId: pt, idempotencyKey: 'pr47-1' });
+    const tin = conn.prepare(`SELECT user_id u, title FROM notifications WHERE kind = 'giao_viec' AND dedup_key LIKE ?`).all(`gv:van_hanh:${v.id}:giao:%`) as any[];
+    assert(tin.some((r) => r.u === pt) && tin.every((r) => r.title === 'Việc mới · PR47 gọi PH'), `tin giao: ${JSON.stringify(tin)} · người nhận ${pt}`);
+    const td = (conn.prepare(`SELECT user_id FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ?`).all(v.id) as any[]).map((r) => r.user_id);
+    assert(!td.includes(gd), `GĐCN tự theo dõi việc con SOS: ${JSON.stringify(td)}`);
+    /* Việc cháu (việc chính là việc con SOS) cũng không tự thêm GĐCN; xoá (Hoàn tác thêm việc con) rút tin giao của id đó — id dùng lại không mở tin cũ. */
+    const ch = mt.createMgmtTask(P.coreTeacher, { title: 'PR47 cháu', parentTaskId: v.id, assigneeUserId: pt, due: '2099-01-01', idempotencyKey: 'pr47-1c' });
+    const tdc = (conn.prepare(`SELECT user_id FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ?`).all(ch.id) as any[]).map((r) => r.user_id);
+    assert(!tdc.includes(gd), `GĐCN tự theo dõi việc cháu SOS: ${JSON.stringify(tdc)}`);
+    const tinCh = () => conn.prepare(`SELECT 1 FROM notifications WHERE dedup_key LIKE ?`).get(`gv:van_hanh:${ch.id}:%`);
+    assert(tinCh(), 'seed: việc cháu phải có tin giao');
+    mt.xoaViec(P.coreTeacher, ch.id);
+    assert(!tinCh(), 'xoá việc còn tin giao của id cũ');
+    /* Việc con SOS tạo chưa có người → giao lần đầu qua Đổi người: "Việc mới", không "Đổi người phụ trách". */
+    const trong = mt.createMgmtTask(P.coreTeacher, { title: 'PR47 chưa người', chaLoai: 'sos', chaId: luot, idempotencyKey: 'pr47-1d' });
+    mt.editMgmtTask(P.coreTeacher, trong.id, { assigneeUserId: pt });
+    const tinTrong = conn.prepare(`SELECT title FROM notifications WHERE user_id = ? AND dedup_key LIKE ?`).all(pt, `gv:van_hanh:${trong.id}:giao:%`) as any[];
+    assert(tinTrong.length === 1 && tinTrong[0].title === 'Việc mới · PR47 chưa người', `giao lần đầu: ${JSON.stringify(tinTrong)}`);
+    /* Việc tay thường (không dưới SOS) vẫn có GĐCN theo dõi (L04). */
+    const vt = mt.createMgmtTask(P.coreTeacher, { title: 'PR47 việc tay', branchId: c.branchId, assigneeUserId: pt, due: '2099-01-01', idempotencyKey: 'pr47-1b' });
+    assert(vt.theoDoi.some((x: any) => x.id === gd), `việc tay thường mất GĐCN theo dõi: ${JSON.stringify(vt.theoDoi)}`);
+  }));
+
+  check('PR47-2 · (b) GET /tuyen trả `nguoiIds` (người có bước); ô giao việc `uuTien` đưa họ lên đầu trước khi cắt 20 — id ngoài phạm vi không thêm người', () => thu(() => {
+    const c = doc(P.coreTeacher);
+    const t1 = ty.dungTuyen(P.coreTeacher, ty.docKhoaTuyen('phoi_hop', String(luot)));
+    assert(Array.isArray(t1.nguoiIds) && t1.nguoiIds.length > 0 && t1.nguoiIds.every((x: unknown) => Number.isInteger(x)), `nguoiIds: ${JSON.stringify(t1.nguoiIds)}`);
+    const goc = tn.timNguoi(P.coreTeacher, { moiVai: true, chiNhanh: c.branchId, q: '' });
+    assert(goc.length >= 2, 'seed: cần ≥ 2 người ở chi nhánh');
+    const cuoi = goc[goc.length - 1].id;
+    const ut = tn.timNguoi(P.coreTeacher, { moiVai: true, chiNhanh: c.branchId, q: '', uuTien: [cuoi, 999999999] });
+    assert(ut[0].id === cuoi && ut.length === goc.length && !ut.some((r: any) => r.id === 999999999), `uuTien: ${JSON.stringify(ut.slice(0, 3).map((r: any) => r.id))}`);
+    assert(JSON.stringify(ut.slice(1).map((r: any) => r.id)) === JSON.stringify(goc.slice(0, -1).map((r: any) => r.id)), 'phần còn lại giữ thứ tự chữ cái');
+  }));
+
+  check('PR47-4 · (e) Hoàn tác Dừng hẳn (khép cả việc con) mở lại việc con / cháu vừa khép cùng; việc con đã xong trước đó giữ nguyên', () => thu(() => {
+    const c = doc(P.coreTeacher);
+    const me = P.coreTeacher.userId;
+    const tao = (title: string, o: object) => mt.createMgmtTask(P.coreTeacher, { title, assigneeUserId: me, due: '2099-01-01', idempotencyKey: `pr47-4 ${title}`, ...o });
+    const cha = tao('cha', { branchId: c.branchId });
+    const con = tao('con', { parentTaskId: cha.id });
+    const chau = tao('cháu', { parentTaskId: con.id });
+    const daXong = tao('con xong', { parentTaskId: cha.id });
+    mt.updateMgmtTask(P.coreTeacher, daXong.id, { progress: 'done' });
+    const tienDo = (id: number) => (conn.prepare('SELECT progress FROM tasks WHERE id = ?').get(id) as any).progress;
+    const d = voiXacNhan(() => mt.updateMgmtTask(P.coreTeacher, cha.id, { progress: 'stopped', reason: 'thử' }));
+    assert(tienDo(con.id) === 'stopped' && tienDo(chau.id) === 'stopped', 'seed: Dừng hẳn chưa khép cùng việc con / cháu');
+    mt.updateMgmtTask(P.coreTeacher, cha.id, { progress: 'not_started', nhanh: true, phienBan: d.updatedAt });
+    const ra = [cha, con, chau, daXong].map((x) => tienDo(x.id)).join();
+    assert(ra === 'not_started,not_started,not_started,done', `sau Hoàn tác: ${ra}`);
+  }));
+
+  const lc: any = await import('../classes/lenhChuyen.ts');
+  const { HttpError } = await import('../util.ts');
+  check('PR47-3 · ⑤ lỗi thi hành lệnh chuyển lớp: lỗi luật giữ câu, lỗi kỹ thuật (SQL) không lộ ra chuông / lệnh', () => {
+    assert(lc.chuLoi(new HttpError(400, 'Lớp đích đã đủ chỗ.')) === 'Lớp đích đã đủ chỗ.', 'lỗi luật mất câu');
+    const goc = console.error; console.error = () => {};
+    try { assert(!/SQLITE|column/i.test(lc.chuLoi(new Error('SQLITE_ERROR: no such column: x'))), 'lộ lỗi SQL'); } finally { console.error = goc; }
+  });
 }
 /** Trần câu = đo + đệm (02/12: đọc 11 — như trước PR, theo dõi + việc con đi cùng câu · thêm theo dõi 26 = đọc + kiểm người + ghi + đọc lại · thêm việc con 42 — đường `POST /mgmt-tasks` sẵn có). */
 const TRAN = { doc: 14, theoDoi: 32, con: 50 };

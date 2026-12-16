@@ -37,7 +37,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(g.map((m) => m.id).join() === '4,2,3', `gần nhất trước, không trùng, tối đa ${d.GAN_DAY_TOI_DA}: ${JSON.stringify(g)}`);
     for (const bad of [null, '', '{', '"x"', '[{"id":"1","ten":2}]']) assert(JSON.stringify(d.docChuoiGanDay(bad)) === '[]', `hỏng → rỗng: ${bad}`);
     const pp = doc('web/src/ui/PeoplePicker.tsx');
-    assert(/for \(const r of rowsHien\) out\.push/.test(pp) && /term\.trim\(\) \? rows : xepGanDay\(/.test(pp), 'phím ↑ ↓ Enter đi theo `options` dựng từ danh sách đã xếp; đang gõ → không nhóm Gần đây');
+    assert(/for \(const r of rowsHien\) out\.push/.test(pp) && /if \(term\.trim\(\)\) return ds2;/.test(pp) && /xepGanDay\(/.test(pp), 'phím ↑ ↓ Enter đi theo `options` dựng từ danh sách đã xếp; đang gõ → không nhóm Gần đây');
     assert((pp.match(/localStorage\.(get|set)Item/g) ?? []).length === 2 && /try \{ return khoaGanDay \?/.test(pp) && /try \{ localStorage\.setItem/.test(pp), 'localStorage bọc try/catch');
     assert(/pisa-gan-day:\$\{session\.user\.id\}/.test(pp) && !/api\.(get|post)\([^)]*gan/.test(pp), 'theo người dùng, không gọi máy chủ');
     assert(/coToi \? session\?\.user\?\.id : undefined/.test(pp) && /if \(coToi\) out\.push\(\{ kind: 'toi' \}\)/.test(pp), 'bỏ chính mình khỏi Gần đây đúng khi ô có dòng "Tôi"');

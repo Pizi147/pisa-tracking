@@ -147,7 +147,9 @@ export type NguoiTrongDs = { id: number; ten: string; phu?: string;
   /** SUA-NHO-UI U4: dòng hiện mờ, không chọn được (bấm, ↑ ↓, Enter, rời ô bỏ qua); chữ = lý do ngắn, đứng bên phải (mockup ⑤ `.ben`). */
   tat?: string;
   /** GV-2: nhóm của dòng là phần đã tải (LIMIT) — nhãn nhóm không ghi số (số đó không phải tổng). */
-  anSoNhom?: true };
+  anSoNhom?: true;
+  /** PR-47 (b): dòng nơi gọi đưa lên đầu (nhóm "Trong tuyến") — "Gần đây" không đẩy xuống. */
+  dau?: true };
 
 /** GD-5 (mockup ⑤ A4): chọn nhiều — chip ✕ trong ô, đếm "n / trần", tới trần mục còn lại tắt; Backspace ở ô trống chọn rồi bỏ chip cuối. */
 export type ChonNhieu = { chon: NguoiTrongDs[]; toiDa: number; onDoi: (ds: NguoiTrongDs[]) => void;
@@ -286,8 +288,13 @@ export function ChonNguoi({
     try { localStorage.setItem(khoaGanDay, JSON.stringify(moi)); } catch { /* chế độ riêng tư / đầy bộ nhớ: chỉ nhớ trong phiên */ }
   };
   const coToi = choToi && toiHopLe && !nhieu;   // ô có dòng "Tôi" → người dùng hiện tại không vào Gần đây (khỏi hiện hai lần)
-  const rowsHien = useMemo(() => (term.trim() ? rows : xepGanDay(rows, ganDay, { ganDay: t('Gần đây'), khac: t('Khác') }, coToi ? session?.user?.id : undefined)),
-    [rows, ganDay, term, coToi, session?.user?.id]);
+  /* PR-47 (f): có dòng "Tôi · tên" thì bỏ dòng tên của chính mình trong danh sách (khỏi hiện hai lần). */
+  const rowsHien = useMemo(() => {
+    const ds2 = coToi ? rows.filter((r) => r.tutor || r.id !== session?.user?.id) : rows;
+    if (term.trim()) return ds2;
+    const dauDs = ds2.filter((r) => r.dau);
+    return [...dauDs, ...xepGanDay(dauDs.length ? ds2.filter((r) => !r.dau) : ds2, ganDay, { ganDay: t('Gần đây'), khac: t('Khác') }, coToi ? session?.user?.id : undefined)];
+  }, [rows, ganDay, term, coToi, session?.user?.id]);
   const loading = (!ds && !chiTutor && (tim ? tx.loading : xa.loading)) || (!!tutor && tt.loading && !tt.kq);
   const loiTai = ds ? null : chiTutor ? tt.loi : tim ? tx.loi : xa.loi;
   const oId = id ?? `${uid}-o`;
