@@ -9,7 +9,7 @@ import { NganCase, type DaXoaCase } from '../students/NganCase.tsx';
 import { DaiDaXoa } from '../cases/TaiCho.tsx';
 import { XacNhanPaLo } from './XacNhanPaLo.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { CHU_TOI_THIEU_CASE, FOLLOWUP_OUTCOMES, TRAN_CHU, kiemSoBuoiTuan, coOTickGhiNhanh, lechNhomGhiNhanh, oTickGhiNhanh, loiGhiRieng, luuGhiNhanh, outcomeLabelFor, soBuoiTu, tickGhiNhanhDuoc, type KetQuaLo, type PaGhiNhanh } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU_CASE, FOLLOWUP_OUTCOMES, TRAN_CHU, kiemSoBuoiTuan, coOTickGhiNhanh, gomTheoCase, khoaCaseLo, lechNhomGhiNhanh, oTickGhiNhanh, loiGhiRieng, luuGhiNhanh, outcomeLabelFor, soBuoiTu, tickGhiNhanhDuoc, type KetQuaLo, type PaGhiNhanh } from '@shared/domain/index.ts';
 import { tenKyNangViec } from '@shared/domain/index.ts';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { LOAI_HAN_CUA_VIEC } from '@shared/domain/index.ts';
@@ -30,7 +30,9 @@ const NHAN_XET_TOI_THIEU = 8;   // CV-M2b: nhận xét chung 8–200 (máy chủ
 /**
  * CV-3b (N106, mockup v30 d4 · d4b · d5c · f10): MỘT khung cho việc Case gộp nhiều HV — danh sách "HV · n" bên trái (✓ HV đã lưu trong lần mở), thân Case của HV đang chọn
  * bên phải (CÙNG `NganCase` của panel một HV, nhúng `KhungTrongCot` — mọi thao tác giữ nguyên); HV có ≥ 2 Case trong nhóm (vd L + R) → tab kỹ năng đầu thân.
- * N259: ô tick theo từng PA (HV + kỹ năng), chỉ gộp cùng lớp + cùng kỹ năng; PA vừa ghi mở lại = khối gọn ✓ (`da-ghi-ket-qua`), không form rỗng.
+ * N259: ô tick theo HV + kỹ năng, chỉ gộp cùng lớp + cùng kỹ năng; PA vừa ghi mở lại = khối gọn ✓ (`da-ghi-ket-qua`), không form rỗng.
+ * PR-45 (chủ SP 16/12): HV có ≥ 2 PA cùng Case (cùng kỹ năng) → MỘT mục (`gomTheoCase`): một tab, một dòng, một ô tick; thân Case vẫn đủ mọi PA, mỗi PA một
+ * nút "Ghi kết quả"; Ghi nhanh ghi vào mọi PA ghi nhanh được của kỹ năng đó (máy chủ `ghiKetQuaLo` mỗi PA một savepoint, cùng lớp + kỹ năng).
  * Chân: "còn n / N HV" · "HV tiếp ›" · thao tác cả nhóm theo việc:
  *  · Phương án — "Xác nhận cả n HV" mở form lô sẵn có (`XacNhanPaLo`: nội dung chung + riêng từng HV, HV lỗi giữ lại + Thử lại, Hoàn tác) ngay trong thân.
  *  · Kết quả PA — tick HV ghi nhanh được (máy chủ `ghiNhanh`, gồm PA Tutor — góp ý GV 03/12 B) → "Ghi nhanh HV đã chọn": MỘT Tiến triển + MỘT nhận xét chung
@@ -43,6 +45,8 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   const toi = useSession().session?.user?.fullName ?? null;
   const hvs = [...new Map(ds.map((x) => [x.studentId ?? -1, x])).values()];
   const cuaHv = (sid: number | null) => ds.filter((x) => (x.studentId ?? -1) === (sid ?? -1));
+  const nhomHv = (sid: number | null) => gomTheoCase(cuaHv(sid));
+  const nhomCua = (x: Em) => ds.filter((y) => khoaCaseLo(y) === khoaCaseLo(x));
   const [chon, setChon] = useState<string>(ds[0]?.key ?? '');
   const [xong, setXong] = useState<ReadonlySet<string>>(new Set());
   const [cheDo, setCheDo] = useState<'mot' | 'lo'>('mot');
@@ -58,24 +62,41 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   const sauHv = () => {
     const i = hvs.findIndex((x) => x.studentId === em?.studentId);
     const ke = [...hvs.slice(i + 1), ...hvs.slice(0, i)].find((x) => !hvXong(x.studentId));
-    if (ke) { setChon(cuaHv(ke.studentId)[0].key); setCheDo('mot'); } else if (onTiep) onTiep();
+    if (ke) { moNhom(cuaHv(ke.studentId)); setCheDo('mot'); } else if (onTiep) onTiep();
   };
-  const daLuu = (x: Em) => { setXong((s) => new Set([...s, x.key])); onDaLam(); };
+  /* Mở một nhóm (HV / Case): PA đầu còn chờ ghi, hết thì PA đầu. */
+  const moNhom = (cac: Em[]) => setChon((cac.find((x) => !xong.has(x.key)) ?? cac[0]).key);
+  /* Thân Case báo đã lưu → ✓ đúng PA vừa lưu (`paId` từ form PA; không có = việc của Case, như cũ ✓ PA đang chọn), chuyển sang PA kế còn chờ của CÙNG
+     Case (thân không dựng lại — khoá theo Case). PA lưu không thuộc danh sách (PA chưa tới hạn) → không ✓ gì. */
+  const daLuu = (x: Em, paId?: number) => {
+    const g = nhomCua(x);
+    const da = paId == null ? x : g.find((y) => y.paId === paId);
+    if (da) {
+      setXong((s) => new Set([...s, da.key]));
+      const ke = g.find((y) => y.key !== da.key && !xong.has(y.key));
+      if (ke) setChon(ke.key);
+    }
+    baoXong(da ? [da.key] : []);
+  };
+  /* Chỉ báo danh sách "đã làm" (✓ cả dòng nhóm) khi MỌI việc trong nhóm đã lưu — lưu một PA / vài HV thì dòng nhóm vẫn còn (agent bấm thử PR-45). */
+  const baoXong = (them: string[]) => { if (ds.every((y) => xong.has(y.key) || them.includes(y.key))) onDaLam(); };
   const tenViec = t(TEN_VIEC[loai] as 'Mô tả Case');
   const coTick = loai === 'ghi-ket-qua';
-  /* N259 (chủ SP 16/12): ô tick theo TỪNG PA (HV + kỹ năng), không theo HV; chỉ gộp PA cùng lớp + cùng kỹ năng — PA tick đầu quyết nhóm, PA khác nhóm
-     ô mờ + lý do. N236: cột ô tick chỉ khi gộp còn làm được (có nhóm ≥ 2 HV ghi nhanh được, chưa lưu) — tick của PA vừa lưu riêng không còn tính. */
-  const tickDuoc = (x: Em) => coTick && oTickGhiNhanh(x, ds, xong);
+  /* N259 (chủ SP 16/12): ô tick theo HV + kỹ năng (PR-45: một ô cho cả Case, `tick` giữ `khoaCaseLo`); chỉ gộp cùng lớp + cùng kỹ năng — mục tick đầu quyết
+     nhóm, mục khác nhóm ô mờ + lý do. N236: cột ô tick chỉ khi gộp còn làm được (có nhóm ≥ 2 HV ghi nhanh được, chưa lưu). */
+  const tickDuoc = (g: Em[]) => coTick && g.some((x) => oTickGhiNhanh(x, ds, xong));
   const cotTick = coTick && coOTickGhiNhanh(ds, xong);
-  const tickHopLe = ds.filter((x) => tick.has(x.key) && tickGhiNhanhDuoc(x, xong));
+  const tickHopLe = ds.filter((x) => tick.has(khoaCaseLo(x)) && tickGhiNhanhDuoc(x, xong));
   const mau = tickHopLe[0] ?? null;
-  const oTick = (x: Em, nhan: string, nho = false) => {
-    const lech = tick.has(x.key) ? null : lechNhomGhiNhanh(x, mau);
+  const lechCua = (g: Em[]) => tick.has(khoaCaseLo(g[0])) ? null : lechNhomGhiNhanh(g[0], mau);
+  const oTick = (g: Em[], nhan: string, nho = false) => {
+    const k = khoaCaseLo(g[0]);
+    const lech = lechCua(g);
     return <>
       <label className={`relative z-[1] -m-[14px] shrink-0 p-[14px] ${lech ? 'cursor-not-allowed' : 'cursor-pointer'}`}><input type="checkbox" className={`m-0 block accent-[color:var(--accent)] ${nho ? 'h-[15px] w-[15px]' : 'h-[18px] w-[18px]'}`}
-        aria-label={nhan} checked={tick.has(x.key)} disabled={!!lech} aria-describedby={lech ? `lech-${x.key}` : undefined}
-        onChange={(e) => setTick((s) => { const n = new Set(s); if (e.target.checked) n.add(x.key); else n.delete(x.key); return n; })} /></label>
-      {lech && <span id={`lech-${x.key}`} className="sr-only">{lech}</span>}
+        aria-label={nhan} checked={tick.has(k)} disabled={!!lech} aria-describedby={lech ? `lech-${k}` : undefined}
+        onChange={(e) => setTick((s) => { const n = new Set(s); if (e.target.checked) n.add(k); else n.delete(k); return n; })} /></label>
+      {lech && <span id={`lech-${k}`} className="sr-only">{lech}</span>}
     </>;
   };
 
@@ -84,36 +105,40 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
       <p className="cs-lo-dau">{t('HV · {n}', { n: hvs.length })}</p>
       {hvs.map((h) => {
         const cac = cuaHv(h.studentId);
+        const nhom = nhomHv(h.studentId);
         const dang = cac.some((x) => x.key === em?.key) && cheDo === 'mot';
         const daXong = hvXong(h.studentId);
-        const tk = cac.filter(tickDuoc);
-        /* N259: HV một PA tick được → ô ngay dòng HV; HV ≥ 2 PA (L + R…) → mỗi kỹ năng một dòng con có ô riêng (bấm tên kỹ năng = mở tab đó). */
-        const motO = tk.length === 1 && cac.length === 1;
-        const lech1 = motO && !tick.has(tk[0].key) ? lechNhomGhiNhanh(tk[0], mau) : null;
+        const tk = nhom.filter(tickDuoc);
+        /* N259: HV một kỹ năng tick được → ô ngay dòng HV; HV ≥ 2 kỹ năng (L + R…) → mỗi kỹ năng MỘT dòng con có ô riêng (bấm tên kỹ năng = mở tab đó). */
+        const motO = tk.length === 1 && nhom.length === 1;
+        const lech1 = motO ? lechCua(tk[0]) : null;
         /* Chủ SP 16/12 (duyệt PR-38c): hai cấp rõ — tên HV = đầu nhóm (đậm, nền nhóm); kỹ năng = dòng con (nhỏ, nhạt, thụt theo đường dọc, ô tick nhỏ). */
-        const coCon = cotTick && !motO && cac.length > 1;
+        const coCon = cotTick && !motO && nhom.length > 1;
         return (
           <div key={h.key} role="listitem" className={coCon ? 'cs-lo-nhom' : undefined}>
             <div className={`cs-lo-hv ${dang && !coCon ? 'dang' : ''}`}>
               {/* Ô cố định bề rộng: HV không còn ô vẫn giữ chỗ — tên thẳng hàng. */}
               {cotTick && <span className="flex w-[18px] shrink-0 justify-center">{motO && oTick(tk[0], t('Chọn {ten} để ghi nhanh', { ten: h.studentName }))}</span>}
-              <button type="button" className="cs-lo-ten" aria-current={dang ? 'true' : undefined} onClick={() => { setChon(cac[0].key); setCheDo('mot'); }}>
+              <button type="button" className="cs-lo-ten" aria-current={dang ? 'true' : undefined} onClick={() => { moNhom(cac); setCheDo('mot'); }}>
                 <span className="ten-hv min-w-0">{h.studentName}</span>
                 {daXong ? <span className="text-ok" aria-label={t('Đã lưu')}>✓</span>
                   : lech1 ? <span aria-hidden className="shrink-0 text-xs text-faint">{lech1}</span>
-                  : cotTick && !tk.length && <span className="shrink-0 text-xs text-faint">{t('ghi riêng')}</span>}
+                  : cotTick && !tk.length && !coCon && <span className="shrink-0 text-xs text-faint">{t('ghi riêng')}</span>}
               </button>
             </div>
-            {coCon && <div className="cs-lo-con-ds">{cac.map((x) => {
-              const lech = tickDuoc(x) && !tick.has(x.key) ? lechNhomGhiNhanh(x, mau) : null;
+            {coCon && <div className="cs-lo-con-ds">{nhom.map((g) => {
+              const x = g[0];
+              const duoc = tickDuoc(g);
+              const lech = duoc ? lechCua(g) : null;
+              const dangG = cheDo === 'mot' && g.some((y) => y.key === em?.key);
               return (
-                <div key={x.key} className={`cs-lo-con ${cheDo === 'mot' && x.key === em?.key ? 'dang' : ''} ${lech ? 'cs-lo-lech' : ''}`}>
-                  <span className="flex w-[15px] shrink-0 justify-center">{tickDuoc(x) && oTick(x, t('Chọn {ten} · {kn} để ghi nhanh', { ten: h.studentName, kn: tenKyNangViec(x) ?? x.conTen }), true)}</span>
-                  <button type="button" className="cs-lo-ten" aria-current={cheDo === 'mot' && x.key === em?.key ? 'true' : undefined} onClick={() => { setChon(x.key); setCheDo('mot'); }}>
+                <div key={x.key} className={`cs-lo-con ${dangG ? 'dang' : ''} ${lech ? 'cs-lo-lech' : ''}`}>
+                  <span className="flex w-[15px] shrink-0 justify-center">{duoc && oTick(g, t('Chọn {ten} · {kn} để ghi nhanh', { ten: h.studentName, kn: tenKyNangViec(x) ?? x.conTen }), true)}</span>
+                  <button type="button" className="cs-lo-ten" aria-current={dangG ? 'true' : undefined} onClick={() => { moNhom(g); setCheDo('mot'); }}>
                     <span className="min-w-0">{tenKyNangViec(x) ?? x.conTen}</span>
-                    {xong.has(x.key) ? <span className="text-ok" aria-label={t('Đã lưu')}>✓</span>
+                    {g.every((y) => xong.has(y.key)) ? <span className="text-ok" aria-label={t('Đã lưu')}>✓</span>
                       : lech ? <span aria-hidden className="shrink-0 text-xs text-faint">{lech}</span>
-                      : !tickDuoc(x) && <span className="shrink-0 text-xs text-faint">{t('ghi riêng')}</span>}
+                      : !duoc && <span className="shrink-0 text-xs text-faint">{t('ghi riêng')}</span>}
                   </button>
                 </div>
               );
@@ -124,46 +149,62 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
     </div>
   );
 
-  const cacCase = em ? cuaHv(em.studentId) : [];
+  const cacCase = em ? nhomHv(em.studentId) : [];
+  const kEm = em ? khoaCaseLo(em) : '';
+  const emXong = !!em && nhomCua(em).every((x) => xong.has(x.key));
+  /* Tab: tên kỹ năng; tên việc chỉ khi khác tiêu đề panel (vd "Mini Test" trong nhóm Kết quả PA) — tiêu đề đã ghi việc (chủ SP 16/12). */
+  const tenNhomViec = (g: string) => g === 'no_plan' || g === 'xac_nhan_pa' ? 'Phương án' : g === 'ghi_ket_qua_pa' ? 'Kết quả PA' : g === 'mini_test' ? 'Mini Test' : g === 'nhan_case' ? 'Nhận Case' : 'Mô tả Case';
   const than = cheDo === 'lo' && loai === 'xac-nhan-pa' ? (
     <KhungTrongCot.Provider value>
       <XacNhanPaLo it={{ ...it, con: ds.filter((x) => !xong.has(x.key) && x.group === 'xac_nhan_pa' && !x.chonPa) }} onDong={() => setCheDo('mot')} onDaLam={() => { onDaLam(); }} />
     </KhungTrongCot.Provider>
   ) : cheDo === 'lo' && loai === 'ghi-ket-qua' ? (
     <GhiNhanh ds={tickHopLe} onThoi={() => setCheDo('mot')}
-      onDaLuu={(ok) => { setXong((s) => new Set([...s, ...ok])); setTick((s) => { const n = new Set(s); for (const k of ok) n.delete(k); return n; }); onDaLam(); }} />
+      onDaLuu={(ok) => {
+        setXong((s) => new Set([...s, ...ok]));
+        /* Bỏ tick mục đã lưu hết PA ghi nhanh được; mục còn PA lỗi giữ tick (thử lại chỉ phần lỗi). */
+        const daOk = new Set(ok);
+        setTick((s) => new Set([...s].filter((k) => tickHopLe.some((x) => khoaCaseLo(x) === k && !daOk.has(x.key)))));
+        baoXong(ok);
+      }} />
   ) : em ? (
     <>
       {cacCase.length > 1 && (
         <div className="cs-lo-tab" role="tablist" aria-label={t('Kỹ năng')} onKeyDown={phimHangTab}>
-          {cacCase.map((x) => (
-            <button key={x.key} type="button" role="tab" aria-selected={x.key === em.key} tabIndex={x.key === em.key ? 0 : -1} className="cs-lo-tab-o"
-              onClick={() => setChon(x.key)} onFocus={() => setChon(x.key)}>
-              <b>{tenKyNangViec(x) ?? x.conTen}</b>{/* chủ SP 08/12: tab ghi kỹ năng (Kết quả PA không có `kn`) — không lặp tên HV */}<span>{t(x.group === 'no_plan' || x.group === 'xac_nhan_pa' ? 'Phương án' : x.group === 'ghi_ket_qua_pa' ? 'Kết quả PA' : x.group === 'mini_test' ? 'Mini Test' : x.group === 'nhan_case' ? 'Nhận Case' : 'Mô tả Case')}</span>{xong.has(x.key) && <span className="text-ok" aria-hidden> ✓</span>}
-            </button>
-          ))}
+          {cacCase.map((g) => {
+            const x = g[0];
+            const chonG = khoaCaseLo(x) === kEm;
+            const viec = [...new Set(g.map((y) => tenNhomViec(y.group)))].filter((v) => v !== TEN_VIEC[loai]);
+            return (
+              <button key={x.key} type="button" role="tab" aria-selected={chonG} tabIndex={chonG ? 0 : -1} className="cs-lo-tab-o"
+                onClick={() => { if (!chonG) moNhom(g); }} onFocus={() => { if (!chonG) moNhom(g); }}>
+                <b>{tenKyNangViec(x) ?? x.conTen}</b>{/* chủ SP 08/12: tab ghi kỹ năng (Kết quả PA không có `kn`) — không lặp tên HV */}{viec.length > 0 && <span>{viec.map((v) => t(v as 'Mô tả Case')).join(' · ')}</span>}{g.every((y) => xong.has(y.key)) && <span className="text-ok" aria-hidden> ✓</span>}
+              </button>
+            );
+          })}
         </div>
       )}
-      {daXoa[em.key] ? (
+      {daXoa[kEm] ? (
         <div className="cs-than pt-4">
-          <DaiDaXoa key={em.key} chu={<>{t('Đã xoá Case')} <b>{daXoa[em.key].ten}</b>{daXoa[em.key].soPa ? ` ${t('cùng {n} PA', { n: daXoa[em.key].soPa })}` : ''}</>}
-            thungRacId={daXoa[em.key].thungRacId} onHet={() => {}} phu={t('Việc của Case này cũng rời danh sách.')}
+          <DaiDaXoa key={kEm} chu={<>{t('Đã xoá Case')} <b>{daXoa[kEm].ten}</b>{daXoa[kEm].soPa ? ` ${t('cùng {n} PA', { n: daXoa[kEm].soPa })}` : ''}</>}
+            thungRacId={daXoa[kEm].thungRacId} onHet={() => {}} phu={t('Việc của Case này cũng rời danh sách.')}
             onKhoiPhuc={() => {
-              const k = em.key;
-              setDaXoa(({ [k]: _, ...con }) => con); setXong((s) => { const n = new Set(s); n.delete(k); return n; });
+              const k = kEm; const ks = nhomCua(em).map((x) => x.key);
+              setDaXoa(({ [k]: _, ...con }) => con); setXong((s) => { const n = new Set(s); for (const x of ks) n.delete(x); return n; });
               for (const d of ['/my-work', '/cases', '/students']) invalidate(d); onDaLam();
             }} />
         </div>
       ) : (
       <KhungTrongCot.Provider value><TheoDoiDauViec.Provider value={{ theoDoi: null, nhatKy: td.nhatKy }}>
-        <NganCase key={em.key} caseId={em.caseId!} paId={em.paId ?? null} viec={xong.has(em.key) && viecCua(em.group) === 'ghi-ket-qua' ? 'da-ghi-ket-qua' : viecCua(em.group)} hocVien={em.studentName} lop={em.classCode}
-          onClose={onDong} onChanged={() => daLuu(em)} onDaXoa={(x) => setDaXoa((m) => ({ ...m, [em.key]: x }))} anPhuTrach />
+        <NganCase key={kEm} caseId={em.caseId!} paId={em.paId ?? null} viec={emXong && viecCua(em.group) === 'ghi-ket-qua' ? 'da-ghi-ket-qua' : viecCua(em.group)} hocVien={em.studentName} lop={em.classCode}
+          onClose={onDong} onChanged={(paId) => daLuu(em, paId)} anPhuTrach
+          onDaXoa={(x) => { setDaXoa((m) => ({ ...m, [kEm]: x })); const ks = nhomCua(em).map((y) => y.key); setXong((s) => new Set([...s, ...ks])); }} />
       </TheoDoiDauViec.Provider></KhungTrongCot.Provider>
       )}
     </>
   ) : null;
 
-  const soTick = cotTick ? tickHopLe.length : 0;
+  const soTick = cotTick ? new Set(tickHopLe.map(khoaCaseLo)).size : 0;
   const soXnLo = ds.filter((x) => !xong.has(x.key) && x.group === 'xac_nhan_pa' && !x.chonPa).length;   // HV "Chọn PA" làm ở thân Case từng HV
   const nutLo = loai === 'xac-nhan-pa' && cheDo === 'mot' && soXnLo > 1
     ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" onClick={() => setCheDo('lo')}>{t('Xác nhận cả · {n} HV', { n: soXnLo })}</button>
@@ -232,6 +273,9 @@ function GhiNhanh({ ds, onThoi, onDaLuu }: { ds: Em[]; onThoi: () => void; onDaL
     : n > TRAN_CHU.ketQuaPa ? t('Tối đa {toiDa} ký tự (đang có {n})', { toiDa: TRAN_CHU.ketQuaPa, n }) : null);
   const paCua = new Map((pas ?? []).map((p) => [p.id, p]));
   const rieng = (x: Em) => { const p = x.paId ? paCua.get(x.paId) : undefined; return p ? loiGhiRieng(p, soBuoi) : null; };
+  /* PR-45: đếm + chip theo HV + kỹ năng — HV 2 PA cùng kỹ năng là MỘT chip, MỘT HV. */
+  const soHv = (xs: Em[]) => new Set(xs.map((x) => x.studentId ?? -1)).size;
+  const hvLoi = soHv(ds.filter((x) => loi[x.key]));
   const gui = async () => {
     setDaBam(true); lf.bam();
     if (thieu2 || !ds.length || !pas) return;
@@ -249,9 +293,9 @@ function GhiNhanh({ ds, onThoi, onDaLuu }: { ds: Em[]; onThoi: () => void; onDaL
   const nhan = (chu: string) => <span className="mb-1.5 block text-[13px] font-semibold text-slate-300">{chu}<span aria-hidden className="text-bad"> *</span></span>;
   return (
     <section className="flex flex-col gap-3" aria-label={t('Ghi nhanh')}>
-      <p className="m-0 text-[13px] text-dim">{t('Ghi cùng một Tiến triển và nhận xét cho {n} HV — sửa riêng sau ở thân Case.', { n: ds.length })}</p>
+      <p className="m-0 text-[13px] text-dim">{t('Ghi cùng một Tiến triển và nhận xét cho {n} HV — sửa riêng sau ở thân Case.', { n: soHv(ds) })}</p>
       <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-        {ds.map((x) => { const l = loi[x.key] ?? (soBuoi ? rieng(x) : null); return <li key={x.key} className={`rounded-md border px-2 py-0.5 text-[13px] ${l ? 'border-[color:var(--cs-bad)]' : ''}`} style={l ? undefined : { borderColor: 'var(--line)' }}>
+        {gomTheoCase(ds).map((g) => { const x = g[0]; const l = g.map((y) => loi[y.key] ?? (soBuoi ? rieng(y) : null)).find(Boolean) ?? null; return <li key={x.key} className={`rounded-md border px-2 py-0.5 text-[13px] ${l ? 'border-[color:var(--cs-bad)]' : ''}`} style={l ? undefined : { borderColor: 'var(--line)' }}>
           {x.studentName}{tenKyNangViec(x, true) ? ` · ${tenKyNangViec(x, true)}` : ''}{l && <span className="block text-xs text-bad">⚠ {l}</span>}</li>; })}
       </ul>
       {loiDoc && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loiDoc}</p>}
@@ -284,7 +328,7 @@ function GhiNhanh({ ds, onThoi, onDaLuu }: { ds: Em[]; onThoi: () => void; onDaL
       <span className="flex justify-end gap-2">
         <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" disabled={busy} onClick={onThoi}>{t('Huỷ')}</button>
         <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" disabled={busy || !ds.length || !pas} onClick={() => void gui()}>
-          {busy ? t('Đang lưu…') : Object.keys(loi).length ? t('Thử lại · {n} HV', { n: Object.keys(loi).length }) : t('Lưu · {n} HV', { n: ds.length })}</button>
+          {busy ? t('Đang lưu…') : hvLoi ? t('Thử lại · {n} HV', { n: hvLoi }) : t('Lưu · {n} HV', { n: soHv(ds) })}</button>
       </span>
     </section>
   );

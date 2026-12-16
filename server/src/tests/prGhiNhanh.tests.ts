@@ -130,7 +130,20 @@ export async function runPrGhiNhanhTests(t: YThucTestKit) {
     const cp = readFileSync(join(process.cwd(), 'web/src/modules/cases/CasePanel.tsx'), 'utf8');
     const lo = readFileSync(join(process.cwd(), 'web/src/modules/congViec/CaseLo.tsx'), 'utf8');
     assert(/if \(!dichMo \|\| !vw\.canEdit \|\| dichGhiXong\) return null;/.test(cp) && /data-pa-da-ghi/.test(cp), 'CasePanel chưa gập PA đã ghi');
-    assert(/xong\.has\(em\.key\) && viecCua\(em\.group\) === 'ghi-ket-qua' \? 'da-ghi-ket-qua'/.test(lo), 'CaseLo chưa báo PA vừa ghi');
+    assert(/emXong && viecCua\(em\.group\) === 'ghi-ket-qua' \? 'da-ghi-ket-qua'/.test(lo), 'CaseLo chưa báo PA vừa ghi');
+  });
+
+  check('GN-8 · PR-45 (chủ SP 16/12): HV 2 PA cùng Case (cùng kỹ năng) → MỘT mục (một tab / một dòng / một ô tick); web gom theo Case, không theo việc PA', () => {
+    const V = (key: string, sv: number, cs: number) => ({ key, studentId: sv, caseId: cs });
+    const g = d.gomTheoCase([V('a1', 1, 10), V('a2', 1, 11), V('a3', 1, 10), V('b1', 2, 20), V('a4', 1, 11)]);
+    assert(g.length === 3, `số mục sai: ${g.length}`);
+    assert(g[0].map((x: any) => x.key).join() === 'a1,a3' && g[1].map((x: any) => x.key).join() === 'a2,a4', 'gom sai Case / sai thứ tự (PA tới trước phải đứng đầu)');
+    assert(d.khoaCaseLo(V('x', 1, 10)) !== d.khoaCaseLo(V('y', 2, 10)) && d.khoaCaseLo({ key: 'k', studentId: 1, caseId: null }) === '1|k', 'khoá HV + Case sai');
+    const lo = readFileSync(join(process.cwd(), 'web/src/modules/congViec/CaseLo.tsx'), 'utf8');
+    assert(/const nhomHv = \(sid: number \| null\) => gomTheoCase\(cuaHv\(sid\)\)/.test(lo) && /cacCase = em \? nhomHv\(em\.studentId\)/.test(lo), 'tab kỹ năng chưa gom theo Case');
+    assert(/tick\.has\(khoaCaseLo\(x\)\) && tickGhiNhanhDuoc\(x, xong\)/.test(lo), 'ô tick chưa theo HV + kỹ năng');
+    assert(/<NganCase key=\{kEm\}/.test(lo), 'thân Case dựng lại khi đổi PA trong cùng Case');
+    assert(/const baoXong = \(them: string\[\]\) => \{ if \(ds\.every\(/.test(lo) && !/\n\s*onDaLam\(\);\r?\n\s*\};/.test(lo), 'lưu một PA / vài HV không được báo cả nhóm đã làm (✓ dòng nhóm)');
   });
 
   check('GN-4 · web còn nối đúng: CaseLo dùng tickGhiNhanhDuoc + coOTickGhiNhanh + luuGhiNhanh (không tự viết lại vòng lưu)', () => {

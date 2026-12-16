@@ -29,6 +29,14 @@ export const oTickGhiNhanh = (x: ViecNhomGhiNhanh, ds: readonly ViecNhomGhiNhanh
   tickGhiNhanhDuoc(x, daLuu) && new Set(ds.filter((y) => tickGhiNhanhDuoc(y, daLuu) && nhomGhiNhanh(y) === nhomGhiNhanh(x)).map((y) => y.studentId ?? -1)).size >= 2;
 /** N236 + N259: cột ô tick chỉ khi gộp còn làm được — có nhóm (lớp + kỹ năng) ≥ 2 HV còn ghi nhanh được (chưa lưu); không thì cả cột ẩn. */
 export const coOTickGhiNhanh = (ds: readonly ViecNhomGhiNhanh[], daLuu: ReadonlySet<string>): boolean => ds.some((x) => oTickGhiNhanh(x, ds, daLuu));
+/** PR-45 (chủ SP 16/12, ảnh "Kết quả PA · UB FT 29"): HV có ≥ 2 PA trong cùng Case (cùng kỹ năng) → MỘT mục — một tab, một dòng, một ô tick. Khoá = HV + Case. */
+export const khoaCaseLo = (x: { key: string; studentId?: number | null; caseId?: number | null }): string => `${x.studentId ?? -1}|${x.caseId ?? x.key}`;
+/** Gom việc theo `khoaCaseLo`, giữ thứ tự xuất hiện (mục đầu của nhóm = PA tới trước trong danh sách). */
+export function gomTheoCase<T extends { key: string; studentId?: number | null; caseId?: number | null }>(ds: readonly T[]): T[][] {
+  const m = new Map<string, T[]>();
+  for (const x of ds) { const k = khoaCaseLo(x); const g = m.get(k); if (g) g.push(x); else m.set(k, [x]); }
+  return [...m.values()];
+}
 /** N259: PA đã tick đầu tiên quyết nhóm; PA khác nhóm → lý do cạnh ô | null. */
 export function lechNhomGhiNhanh(x: { classId?: number | null; kyNang?: readonly string[] | null }, mau: { classId?: number | null; kyNang?: readonly string[] | null } | null | undefined): string | null {
   if (!mau) return null;

@@ -222,7 +222,7 @@ export type BaoThanCase = { formMo: (ten: string | null) => void; daLuu: (x: DaL
  * → Xoá Case. Không view riêng, không ⋯, không panel lồng panel. Dùng chung: panel Case (mọi lối vào) và khối Case trong cột hồ sơ HV (N33 ①).
  */
 export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dichMo = null, bao, onDaXoaCase, kyNangTiep = null, dauKhoi = null, hanhDong = null }: {
-  data: CaseDetail; setData: (d: CaseDetail) => void; reload: () => void; onChanged?: () => void;
+  data: CaseDetail; setData: (d: CaseDetail) => void; reload: () => void; /** PR-45: form của một PA vừa lưu → `paId` (khung lô biết PA nào xong). */ onChanged?: (paId?: number) => void;
   /** S5: lưu tại chỗ chỉ đổi chữ Case / trường PA (`nhan`) — nơi gọi làm mới hẹp (hồ sơ lớp: cột Case); không truyền = `onChanged`. */
   onDoiChu?: () => void;
   dich?: DichCase | null; bao?: BaoThanCase;
@@ -330,7 +330,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
     setForm((f) => ({ ...f, [paId]: undefined })); setMo((m) => ({ ...m, [paId]: false }));
     setVuaDoi({ paId: x?.paId ?? paId, chu: x?.chu ?? t('Đã lưu'), hoanTac: x?.hoanTac });
     if (x) bao?.daLuu(x);
-    lamMoi();
+    reload(); onChanged?.(x?.paId ?? paId);
   };
 
   /* ─── Case: Phụ trách · Điểm · Nguyên nhân · Mô tả */
@@ -1031,7 +1031,8 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
     coNguoiDay(iv.kind) ? (iv.performer ? `${nhanNguoiDay(iv.kind) === 'Người dạy' ? t('người dạy') : t('thực hiện')} ${iv.performer}` : t('chưa chọn người dạy')) : null,
     dem ? t('{da}/{tong} buổi', { da: dem.da, tong: dem.tong }) : null, chuTutor,
     fGan ? t('KQ {tuan}', { tuan: tuanLich(fGan.observedOn, homNay) }) : null,
-    !dangChay && iv.startedDate && iv.completedDate ? chuKhoangPa({ startedOn: iv.startedDate, completedOn: iv.completedDate }, homNay) : null].filter(Boolean).join(' · ');
+    !dangChay && iv.startedDate && iv.completedDate ? chuKhoangPa({ startedOn: iv.startedDate, completedOn: iv.completedDate }, homNay) : null].filter(Boolean).join(' · ')
+    .replace(/\b(W\d) /g, '$1\u00a0');   // K7: mã tuần "W5 DEC" không ngắt giữa (PR-45, agent bấm thử)
 
   /* Trạng thái = nút làm việc khi tới việc của người xem; còn lại viên xám + chấm màu (V4 ③). */
   const vien = (chu: string, cham: string) => <span className="tt-pa" style={{ ['--cham' as any]: cham }}>{chu}</span>;
