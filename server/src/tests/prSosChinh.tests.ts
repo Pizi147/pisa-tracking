@@ -78,7 +78,7 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
     assert(sc.boTheoDoiCha(P.w1Teacher, luot, P.w1Teacher.userId).lichSu.length === n, 'bỏ người không theo dõi vẫn ghi lịch sử');
   }));
 
-  check('SOSC-7 · N253: Head · GĐCN · QT · TVV · CX · Admin cùng chi nhánh XEM tiến độ Case (TVV · CX · Admin không sửa, không theo dõi); khác chi nhánh · BPXL · GV ngoài lớp 403', () => thu(() => {
+  check('SOSC-7 · N253 ②: Head · GĐCN · QT cùng chi nhánh xem + SỬA Case; TVV · CX · Admin chỉ XEM (sửa 403, không theo dõi); khác chi nhánh · BPXL · GV ngoài lớp 403', () => thu(() => {
     const cs = (conn.prepare(`SELECT sc.id, sc.student_id AS sid, sc.attempt_id AS aid, e.class_id AS lop FROM sos_cases sc JOIN enrollments e ON e.student_id = sc.student_id AND e.status = 'active'
       JOIN classes c ON c.id = e.class_id AND c.code = 'MB FT 101' WHERE sc.status != 'done' AND sc.attempt_id IS NOT NULL ORDER BY sc.id LIMIT 1`).get() as any);
     assert(cs, 'seed: cần Case đang mở có lượt của HV MB FT 101');
@@ -89,7 +89,8 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
     for (const [ten, p, sua] of xem) {
       const d = (() => { try { return ca.caseDetail(p, cs.id); } catch (e: any) { throw new Error(`${ten} không xem được Case: ${e?.status} ${e?.message}`); } })();
       assert(!!d.viewer?.canEdit === sua, `${ten} canEdit = ${d.viewer?.canEdit}`);
-      if (!sua) assert(ma(() => ca.suaCase(p, cs.id, { summary: 'N253 thử sửa Case khi chỉ có quyền xem' })) === 403, `${ten} sửa được Case`);
+      const m = ma(() => ca.suaCase(p, cs.id, { summary: 'N253 ② thử sửa Case theo quyền vai' }));
+      assert(sua ? m !== 403 : m === 403, `${ten} sửa Case: ${m}`);   // N253 ②: Head · GĐCN · QT giữ SOS_EDIT; TVV · CX · Admin chỉ xem
       const mt = (cl.caseCuaLuot(p, { id: cs.aid, class_id: cs.lop, student_id: cs.sid }) ?? null) as any[] | null;
       assert(Array.isArray(mt) && mt.some((x) => x.id === cs.id), `${ten} không thấy Case ở hồ sơ MT: ${JSON.stringify(mt?.map((x) => x.id))}`);
     }
