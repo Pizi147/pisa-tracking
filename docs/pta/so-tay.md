@@ -56,7 +56,7 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
 - **B24** Mỗi dòng là các trường tách bằng · hoặc cột, không viết thành câu. Bớt badge: dòng việc tối đa 2 chip, tối đa một điểm màu nổi · 12/12; NH1, NH3 · dễ quét mắt.
 - **B25** Dòng việc không ghi "ai giao" · N94 · người giao xem trong panel.
 - **B26** Thời gian: ưu tiên mã tuần `W2 OCT`, luôn trên một dòng. Ngày chỉ dùng cho hạn cụ thể, ngày thi, ngày sinh, nhật ký · 30/09; 20/11 · dễ đọc.
-- **B27** Hạn: hiện ngày dd/mm/yy, chỉ tô màu chữ (thường / vàng / đỏ), không kèm ⚠ · 12/12; NH4; V22 [MT 2, 17].
+- **B27** Hạn: hiện ngày dd/mm/yy, tô màu chữ (thường / vàng / đỏ); quá hạn thêm ⚠ trước ngày, không ghi chữ "Quá hạn n ngày" · chủ SP 16/12 (thay "không kèm ⚠" 12/12); NH4; V22 [MT 2, 17].
 
 **Ô nhập, bảng, số**
 - **B28** Ô ngày ở mọi nơi: ô gõ được + nút lịch (`ONgay`), không có hàng nút "Hôm nay · Hôm qua" · 06/10 · gọn.
@@ -116,7 +116,7 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
 - **C16** Không commit ảnh duyệt PR. Ảnh để ở scratchpad hoặc `docs/anh/` (đã gitignore); PTA gom thành trang ảnh (artifact). `khop-khac.md` vẫn commit · 08/12 · repo từng nặng ~30 GB.
 - **C17** Skill giao diện:
   - Intent dùng TRƯỚC khi vẽ / sửa bố cục;
-  - impeccable lúc dựng: `layout` / `polish` / `clarify` / `harden` / `adapt`;
+  - impeccable lúc dựng: `layout` / `polish` / `clarify` / `harden` / `adapt`; `polish` chỉ cho PR làm lại cả màn, PR sửa nhỏ không chạy (chủ SP 16/12);
   - `critique` + `audit` trước khi mở PR;
   - KHÔNG dùng frontend-ui-engineering, web-design-guidelines, webapp-testing, ui-ux-pro-max, claude-frontforge, frontend-design*, taste-skill.
 
@@ -145,7 +145,7 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
   - ban ngày (chủ SP đang dùng máy): cả máy chạy 1 check;
   - RAM còn trống ≥ 2 GB: được 2 check;
   - 3 check chỉ khi máy rảnh hoặc qua đêm;
-  - PTA xếp lượt; tối đa 4–5 session cùng lúc; tắt dev server / Playwright ngay khi chụp xong.
+  - PTA xếp lượt (bỏ ô `pisa-slot`, chủ SP 16/12); sau một loạt merge chạy thêm 1 check trên main lúc máy rảnh (chủ SP 16/12); tối đa 4–5 session cùng lúc; tắt dev server / Playwright ngay khi chụp xong.
 
   Nguồn: 03/12, 17/12 · máy từng còn 0,2 GB [MT 1].
 - **D12** Check chết chập chờn (0xC0000005, malloc, OOM / 127) → chạy lại (từng bước nếu cần), không merge. Phép kiểm gói (vd multer) đỏ → `npm ci` trước khi kết luận · 31/10; 05/11.
@@ -174,7 +174,7 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
 - **D23** Sửa plan.md bằng công cụ Edit (giữ LF). Trước khi merge PR tài liệu, chạy `git diff --numstat` · 19/11; 09/12 · CRLF làm đổi cả tệp [MT 16].
 
 ## E. Merge và deploy
-- **E1** PTA merge PR của session con khi chủ SP nói "Merge #…" hoặc đã duyệt ảnh. Ban đêm chỉ tự merge khi chủ SP nói rõ cho riêng đêm đó, trong phạm vi chủ SP nêu · trang-thai 16/12; 06/11 khuya; 02/12 [MT 6].
+- **E1** PTA merge PR của session con khi chủ SP nói "Merge #…" hoặc đã duyệt ảnh. Ban đêm chỉ tự merge khi chủ SP nói rõ cho riêng đêm đó, trong phạm vi chủ SP nêu. PR chỉ sửa tài liệu (không đổi web): PTA tự merge cả ban ngày (chủ SP 16/12) · trang-thai 16/12; 06/11 khuya; 02/12 [MT 6].
 - **E2** Điều kiện merge: rà đạt · check EXIT 0 · GitHub báo MERGEABLE · numstat không có tệp lạ. PR đổi số liệu HV thật thì giữ lại, kèm câu SQL · 08/10; 03/11.
 - **E3** Rà mặc định = đọc diff + xem ảnh. Chỉ rà sâu (`/security-review`, `/code-review high`) khi PR đổi quyền, có thể mất dữ liệu / có migrate, sửa luồng chính hoặc logic máy chủ lớn · plan 1.3; CLAUDE.md.
 - **E4** Lỗi tìm ra khi rà → gửi thẳng session đang giữ tệp đó để sửa, không hỏi chủ SP. Sửa xong gọi ReportFindings với `fixed` · 02/12 [MT 20].

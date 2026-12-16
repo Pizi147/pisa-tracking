@@ -133,7 +133,7 @@ Mã [MT n] dùng trong `so-tay.md`.
      - `feedback-planning-tu-merge` 08/10: PTA tự merge PR nhỏ.
    - Bên B: 06/11 khuya (chủ SP ở máy thì hỏi), N126 02/12 (bỏ tự duyệt PR giao diện), trang-thai 16/12 (PR session con cần chủ SP "Merge #…"; đêm được uỷ quyền thì tự merge).
    - Đề xuất: theo trang-thai; sửa plan 1.1 và 1.5 bẫy 8.
-   - **Hỏi chủ SP:** PR tài liệu / PR nhỏ không đổi hành vi có được PTA tự merge ban ngày không? (06/11 khuya cho phép, trang-thai chưa nói.)
+   - **Hỏi chủ SP:** PR tài liệu / PR nhỏ không đổi hành vi có được PTA tự merge ban ngày không? (06/11 khuya cho phép, trang-thai chưa nói.) → **Chủ SP 16/12: theo đề xuất.**
 7. **Bấm thử và ảnh.**
    - Bên A: plan 1.2 bước 4 (bấm thử MỘT lần, thường QL + một GV; ảnh 1440 tối + 375 sáng); plan 1.3 (planning chỉ đọc diff + ảnh, không bấm thử).
    - Bên B: N126 02/12 + `tu-duyet-dem-hong` + `ma-tran-panel-viec` 17/12 (bấm thử Playwright từng loại việc theo từng vai kể cả QT; ảnh cả màn 1440 / 1280 / 375; ma trận cho panel); CLAUDE.md "1440 + 375, tối".
@@ -145,7 +145,7 @@ Mã [MT n] dùng trong `so-tay.md`.
 9. **`polish`.**
    - Bên A: plan 1.3b ("KHÔNG `polish`", trừ PR làm lại màn).
    - Bên B: CLAUDE.md + `skill-ui-uu-tien` ("`layout` / `polish` lúc dựng" cho mọi PR giao diện).
-   - **Hỏi chủ SP:** PR sửa nhỏ có chạy `polish` không? Đề xuất: chỉ PR làm lại màn (giữ 1.3b, tiết kiệm token).
+   - **Hỏi chủ SP:** PR sửa nhỏ có chạy `polish` không? Đề xuất: chỉ PR làm lại màn (giữ 1.3b, tiết kiệm token). → **Chủ SP 16/12: theo đề xuất.**
 10. **Dòng đọc Turso.**
     - Bên A: bảng plan 1.4 dòng "Dòng đọc Turso (30/10)" (giữ < 450 triệu / tháng, cảnh báo chủ SP).
     - Bên B: `turso-doc-it` 23/11 + CLAUDE.md "Tốc độ + compute" (không lo dòng đọc).
@@ -178,11 +178,11 @@ Mã [MT n] dùng trong `so-tay.md`.
     - Bên A: V22 14/11 ("chữ 'Quá hạn 1 ngày'… vẫn nói nghĩa nên không chỉ dựa vào màu").
     - Bên B: NH4 24/11 ("không chữ 'quá hạn n ngày'", chỉ tô màu chữ).
     - Thêm vào đó: CLAUDE.md có luật "trạng thái không chỉ phân biệt bằng màu".
-    - **Hỏi chủ SP.** Đề xuất: theo NH4 (mới hơn), còn số "m quá hạn" ở đầu nhóm là chữ đi kèm màu.
+    - **Hỏi chủ SP.** Đề xuất: theo NH4 (mới hơn), còn số "m quá hạn" ở đầu nhóm là chữ đi kèm màu. → **Chủ SP 16/12: theo đề xuất** (quá hạn thêm ⚠).
 18. **Ô giữ chỗ `pisa-slot`.**
     - Bên A: `luong-qua-dem` 21–28/10 (mkdir check-1..3, CACH-DUNG.txt).
     - Bên B: trang-thai ("xin lượt check qua PTA").
-    - **Hỏi:** còn dùng ô không? Nếu không thì bỏ hẳn (bản cũ đã ở lưu trữ).
+    - **Hỏi:** còn dùng ô không? Nếu không thì bỏ hẳn (bản cũ đã ở lưu trữ). → **Chủ SP 16/12: theo đề xuất.**
 19. **Gộp main vào nhánh.**
     - Bên A: `gop-commit-rebase-truoc` (rebase + reset --soft, cần force-push).
     - Bên B: trang-thai ("Session con bị máy chặn force-push → gộp main bằng merge (không rebase)").
