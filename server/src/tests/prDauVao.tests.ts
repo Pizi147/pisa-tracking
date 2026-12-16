@@ -17,7 +17,8 @@ export async function runPrDauVaoTests(t: YThucTestKit) {
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const { dauVaoCua } = await import('../loTrinh/dauVao.ts');
   const suaCaLop: any = await import('../classes/suaCaLop.ts');
-  const { oWDauVao, chuWDauVao } = await import('../../../shared/domain/display.ts');
+  const { oWDauVao, chuWDauVao, laMt0DauVao } = await import('../../../shared/domain/display.ts');
+  const tongKet: any = await import('../loTrinh/tongKet.ts');
   console.log('\nF09 / N144 · điểm đầu vào: Grammar, W1 / W2, W gộp cũ, lớp thường');
 
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -246,6 +247,43 @@ export async function runPrDauVaoTests(t: YThucTestKit) {
       const g = suaCaLop.duLieuSuaCaLop(QLt, thuong.lop).rows.find((x: any) => x.studentId === thuong.id);
       assert(g.dvL === 4.5 && g.dvW === 5 && g.dvW1 === null && g.dvGrammar === '70%', `đọc lại: ${JSON.stringify(g)}`);
     });
+  });
+
+  check('DV-13 · N264 (chủ SP 16/12): MT0 làm đầu vào → MỘT dòng "Đầu vào · MT0" (W1 / W2 đúng của lượt); không MT0 → dòng Đầu vào; MT lộ trình trước không phải MT0; Tổng kết biết nguồn mt0', () => {
+    thu(() => {
+      /* Lượt có điểm W1 + W2 ở lộ trình FT đang chạy chưa có MT0 → đóng vai MT0 làm đầu vào (seed không có MT0). */
+      const a = one(`SELECT a.id, a.cycle_id, a.student_id FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id AND cy.status = 'active' AND cy.route IS NOT NULL
+         WHERE a.status != 'cancelled' AND NOT EXISTS (SELECT 1 FROM assessment_attempts b WHERE b.cycle_id = a.cycle_id AND b.attempt_no = 0)
+           AND EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND s.skill = 'writing1' AND s.band IS NOT NULL)
+           AND EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND s.skill = 'writing2' AND s.band IS NOT NULL) ORDER BY a.id LIMIT 1`);
+      assert(a, 'cần một lượt FT có điểm W1 + W2');
+      run(`UPDATE assessment_attempts SET kind = 'mt0', attempt_no = 0 WHERE id = ?`, a.id);
+      xoaDv(a.cycle_id);
+      run(`UPDATE learning_cycles SET baseline_attempt_id = ?, baseline_source = 'mt0' WHERE id = ?`, a.id, a.cycle_id);
+      const QLa = loadPrincipal(qlCua(one('SELECT c.branch_id cn FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = ? ORDER BY e.id DESC LIMIT 1', a.student_id).cn));
+      const hoSo = () => { xoaNho(); const hs = profile.studentProfile(QLa, a.student_id, a.cycle_id); return { hs, bl: hs.cycle?.baseline ?? hs.cycles?.find?.((x: any) => x.id === a.cycle_id)?.baseline }; };
+      const { hs, bl } = hoSo();
+      const dong = (hs.attempts as any[]).filter((x) => laMt0DauVao(x, bl?.attemptId));
+      assert(dong.length === 1 && dong[0].id === a.id, `MT0 làm đầu vào phải đúng một dòng: ${JSON.stringify(dong.map((x) => x.id))} · baseline ${bl?.attemptId}`);
+      assert(bl.dauVao?.writing1 === dong[0].diemKn.writing1 && bl.dauVao.writing2 === dong[0].diemKn.writing2 && bl.dauVao.writing1 != null, `W1 / W2: ${JSON.stringify(bl.dauVao)} · ${JSON.stringify(dong[0].diemKn)}`);
+      /* Không MT0: đầu vào gõ tay → không lượt nào là dòng Đầu vào, vẫn có dữ liệu dòng Đầu vào (W1 / W2 giữ đúng). */
+      xoaDv(a.cycle_id);
+      run(`UPDATE learning_cycles SET baseline_listening = 5, baseline_reading = 5.5, baseline_writing1 = 5, baseline_writing2 = 6, baseline_speaking = 6, baseline_source = 'entrance' WHERE id = ?`, a.cycle_id);
+      const k = hoSo();
+      assert(!(k.hs.attempts as any[]).some((x) => laMt0DauVao(x, k.bl?.attemptId)) && k.bl?.dauVao?.writing1 === 5 && k.bl.dauVao.writing2 === 6, `không MT0: ${JSON.stringify(k.bl)}`);
+      /* MT lộ trình trước làm đầu vào (N153 ④, attempt_no ≠ 0) → không phải MT0. */
+      assert(!laMt0DauVao({ id: 7, attemptNo: 3 }, 7) && !laMt0DauVao({ id: 7, attemptNo: 0 }, 8) && !laMt0DauVao({ id: 7, attemptNo: 0 }, null), 'chỉ MT0 đúng id');
+      /* Ngăn Tổng kết (lộ trình đã đóng): bản chụp giữ nguồn 'mt0' + lượt MT0 → giao diện gộp một dòng. */
+      xoaDv(a.cycle_id);
+      run(`UPDATE learning_cycles SET baseline_attempt_id = ?, baseline_source = 'mt0' WHERE id = ?`, a.id, a.cycle_id);
+      banChup.ghiBanChup(conn, [a.cycle_id], { lyDo: 'chuyen_lop', ngay: t.TODAY });
+      run(`UPDATE learning_cycles SET status = 'abandoned' WHERE id = ?`, a.cycle_id);
+      xoaNho();
+      const tk = tongKet.tongKetLoTrinh(QLa, a.cycle_id);
+      assert(tk.dauVaoNguon === 'mt0' && tk.luot.some((l: any) => l.kind === 'mt0'), `Tổng kết: ${tk.dauVaoNguon} · ${JSON.stringify(tk.luot.map((l: any) => l.kind))}`);
+    });
+    const s = fs.readFileSync(path.resolve('web/src/modules/students/StudentDetailPage.tsx'), 'utf8');
+    assert((s.match(/\{hienDauVao && \(/g) ?? []).length === 2 && !/\{dauVao && \(/.test(s), 'hồ sơ HV: dòng Đầu vào (bảng + thẻ) phải theo hienDauVao');
   });
 
   check('DV-7 · migrate chỉ thêm cột, chạy lặp không báo; dòng cũ giữ nguyên', () => {
