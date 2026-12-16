@@ -12,7 +12,8 @@ import { giaoCuaDong } from '../../../shared/domain/tongQuan.ts';
 import { daXongCua } from '../phanTich/viecDaXong.ts';
 import { docViecMo, type LoaiGiao } from './giaoViec.ts';
 import { khoaCuaViec, kiemViecQuaTuyen, kiemXemTuyen } from '../yThuc/tuyen.ts';
-import { myWork, type WorkItem } from './mywork.ts';
+import { gvDangXem, myWork, type WorkItem } from './mywork.ts';
+import { phamViXemViec } from './xemViec.ts';
 import { congBinhLuan } from './binhLuan.ts';
 
 /** Nhóm dòng theo loại việc — cùng khoá / nhóm dòng `viecCuaBuoc` (web) và `/my-work`. */
@@ -77,7 +78,8 @@ export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
   }
   const k = KHOA_KHUNG.exec(khoa);
   const g = k ? [k[1], Number(k[2])] as const : giaoCuaDong({ key: khoa });
-  if (!g || g[0] === 'van_hanh') throw notFound('Không tìm thấy việc.');   // việc tay: web đọc `/mgmt-tasks/:id` (PR-04)
+  if (g?.[0] === 'van_hanh') throw notFound('Không tìm thấy việc.');   // việc tay: web đọc `/mgmt-tasks/:id` (PR-04)
+  if (!g) return viecNguoiKhac(p, khoa);
   const loai = g[0] as LoaiGiao, id = g[1];
   try {
     const v = docViecMo(p, loai, id);
@@ -88,6 +90,7 @@ export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
     const laLop = loai === 'ban_giao' || loai === 'ban_giao_gv' || loai === 'nhan_tin';
     const l = lopCua(laLop ? null : v.studentId, loai === 'ban_giao' ? id : laLop ? v.row.class_id ?? null : null);
     return dongToiThieu(khoa, NHOM[loai] ?? loai, { viecId: loai === 'xu_ly' ? null : id, studentId: v.studentId, studentName: v.tenEm, classId: l?.id ?? null, classCode: l?.code ?? null,
+      ...(v.xong ? { xong: v.xong.ngay, nguoiXong: v.xong.nguoi, phuTrachNay: null } : {}),
       ...(loai === 'buoc_tiep' || loai === 'thi_that' ? { cycleId: id } : {}),
       ...(k ? { khungViec: { loai, id } } : {}) });
   } catch (e: any) {
@@ -100,4 +103,38 @@ export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
     return dongToiThieu(`xem_viec:${t.loai}:${t.khoa}|${loai}:${id}`, 'xem_viec', { viecId: id, studentId: qua.t.em?.id ?? null, studentName: qua.t.em?.ten ?? '',
       classCode: qua.t.em?.lop ?? qua.t.lop?.code ?? null, tieuDe: qua.b.ten });
   }
+}
+
+/**
+ * PR-49 ② (PR-45 / PR-48 bấm thử): việc THEO LUẬT của người khác (dòng gộp `gop:…:{lớp}:u{người}`, Nhập điểm, Kết quả PA…) mở theo link — trước đây luôn 404.
+ * (1) Việc đã xong: người có thể giữ — sổ người làm (`viec_xong_nguoi`), đuôi `|u{người}` / `:u{người}` của khoá, Kết quả PA (`action:{PA}`, sổ không ghi):
+ *     người thực hiện, chủ Case, người ghi / phụ trách kỳ cuối — mỗi người qua cùng cổng + dòng của `/my-work/da-xong?nguoi=` (`gvDangXem` 403 ngoài phạm vi).
+ * (2) Việc đang mở: dòng / việc con trong "Tất cả" của người xem (`/my-work?nguoi=tat-ca`, `timLink`; dòng gộp chỉ lớp của khoá) — không xem việc người khác → chỉ việc của mình.
+ * ponytail: dựng lại danh sách để tìm một dòng (đường hiếm — link tới việc không có trong danh sách đã nạp); khoá đủ để dựng thẳng một dòng thì đổi khi đo thấy chậm.
+ */
+function viecNguoiKhac(p: Principal, khoa: string): Dong {
+  const pa = Number(/^action:(\d+)$/.exec(khoa)?.[1]) || null;
+  const ung = new Set<number>([
+    (db().prepare('SELECT nguoi FROM viec_xong_nguoi WHERE khoa = ?').get(khoa) as { nguoi: number } | undefined)?.nguoi ?? 0,
+    Number(/[|:]u(\d+)(?:\||$)/.exec(khoa)?.[1]) || 0,
+    ...(!pa ? [] : Object.values(db().prepare(`SELECT ci.performer_user_id a, sc.owner_user_id b,
+        (SELECT COALESCE(f.phu_trach_user_id, f.observer_user_id) FROM case_followups f WHERE f.intervention_id = ci.id ORDER BY f.id DESC LIMIT 1) c
+      FROM case_interventions ci JOIN sos_cases sc ON sc.id = ci.case_id WHERE ci.id = ?`).get(pa) ?? {}) as number[]),
+  ].filter((x) => x && x !== p.userId));
+  let loi: unknown = null;
+  for (const ai of ung) {
+    try {
+      const g = gvDangXem(p, ai);
+      const xong = daXongCua(g.x, { khoa, boTuGiao: true }).ds[0];
+      if (xong) return { ...xong, owner: g.pv.ten, mine: false } as unknown as Dong;   // Phụ trách = người làm (dòng Đã hoàn thành chỉ điền người xong)
+    } catch (e) { loi ??= e; }   // ngoài phạm vi người đó: vẫn thử người khác / việc đang mở, hết thì trả 403 đúng lời
+  }
+  const lop = Number(/^gop:[^:]+:[^:]+:(\d+):u\d+/.exec(khoa)?.[1]) || undefined;
+  const r = myWork(p, { ...(phamViXemViec(p) ? { nguoi: 'tat-ca' as const, tachCuaToi: true, timLink: true } : {}), ...(lop ? { chiLop: lop } : {}) }) as { dong?: WorkItem[] };
+  for (const d of r.dong ?? []) {
+    if (d.key === khoa) return d as unknown as Dong;
+    const c = (d as { con?: WorkItem[] }).con?.find((x) => x.key === khoa);
+    if (c) return c as unknown as Dong;
+  }
+  throw loi ?? notFound('Không tìm thấy việc.');
 }

@@ -264,7 +264,7 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai, chi
           {m.coTheKhoiPhuc && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => void khoiPhucHop(g, dat, reload, toast)}>{t('Khôi phục họp')}</button>}
         </span> : null}
       </div>
-      {xong && !mo && m.ketQua && !chiNgayGio && <p className="m-0 whitespace-pre-line break-words text-sm"><ChuNhe chu={m.ketQua} /></p>}
+      {xong && !mo && m.ketQua && !chiNgayGio && <div className="m-0 whitespace-pre-line break-words text-sm"><ChuNhe chu={m.ketQua} /></div>}
       {mo && <>
         {/* Người phụ trách / Head · QT · CX: khối Phụ trách · Hạn. TVV ghi Kết quả meeting của CX: dòng "Phụ trách {tên}" (bcph 30/11: không nhãn nhập hộ; lịch sử ghi người làm thật — xong_boi). */}
         {trongPanel && (laPt || g.coTheDoiNguoi) ? null : laPt || g.coTheDoiNguoi ? <KhoiGiaoViec g={g} dat={dat} reload={reload} gon anTheoDoi /> : (

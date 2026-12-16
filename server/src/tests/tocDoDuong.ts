@@ -80,7 +80,6 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Trang đầu TVV', vai: ['TVV', 'QL', 'GVCN'], url: '/tong-quan/tvv/em', maChuDich: { QL: 400, GVCN: 400 } },
   { trang: 'Công việc', vai: ['QL', 'QT'], url: '/yeu-cau/dem?branchId={cn}' },
   /* GD-20c: lưới Ghi kết quả PA (một dòng gộp lớp × kỳ) — MỘT câu đọc các PA của dòng khi mở lưới. */
-  { trang: 'Công việc · lưới Kết quả PA', vai: ['QL', 'GVCN', 'GVBM'], url: '/interventions/luoi-ket-qua?ids={paLuoi}' },
   /* PR-S6F-b (UXF-a P1): Báo cáo đơn vị — tín hiệu đọc sổ chỉ số MỘT lần mỗi chỉ số (không theo chi nhánh). */
   { trang: 'Báo cáo đơn vị', vai: ['QL', 'QT'], url: '/signals' },
   { trang: 'Tổng quan QL', vai: ['QL', 'QT'], url: '/metrics/case-mo' },
@@ -1349,9 +1348,6 @@ export const TRAN: Record<string, number> = {
   'TVV /tong-quan/tvv/o?o=bao-ph': 13,   // đo 3
   'QL /tong-quan/tvv/em': 12,   // đo 2
   'GVCN /tong-quan/tvv/em': 12,   // đo 2
-  'QL /interventions/luoi-ket-qua?ids={paLuoi}': 14,   // đo 4
-  'GVCN /interventions/luoi-ket-qua?ids={paLuoi}': 14,   // đo 4
-  'GVBM /interventions/luoi-ket-qua?ids={paLuoi}': 14,   // đo 4
   'GVCN /lich-su?loai=yeu-cau&id={ycPa}': 12,   // đo 2
   'QL /hoc-vien-lop?goc=sos': 31,   // đo 21
   'GVCN /hoc-vien-lop?goc=sos': 31,   // đo 21
@@ -1778,9 +1774,6 @@ export const TRAN_DONG: Record<string, number> = {
   'GVCN /tong-quan/tvv/em': 51,   // đo 1
   'QL /yeu-cau/dem?branchId={cn}': 81,   // đo 31
   'QT /yeu-cau/dem?branchId={cn}': 80,   // đo 30
-  'QL /interventions/luoi-ket-qua?ids={paLuoi}': 86,   // đo 36
-  'GVCN /interventions/luoi-ket-qua?ids={paLuoi}': 86,   // đo 36
-  'GVBM /interventions/luoi-ket-qua?ids={paLuoi}': 86,   // đo 36
   'QL /signals': 905,   // đo 700
   'QT /signals': 1195,   // đo 928
   'QL /metrics/case-mo': 387,   // đo 297
@@ -2385,6 +2378,8 @@ export const TRAN_DONG: Record<string, number> = {
 };
 
 /** AU-2111 P1-01: TVV mở MỘT việc Vận hành được giao (`GET /mgmt-tasks/:id`, cổng khu Công việc + chi tiết) — đo trên seed có dữ liệu (tocDo.run.ts). */
+/** PR-49 ②: link việc của NGƯỜI KHÁC không có trong Đã hoàn thành / việc giao (`/my-work/mo` nhánh cuối) — dòng gộp `gop:` dựng lại Công việc cả phạm vi người xem; việc đã xong dựng Đã hoàn thành của người làm. Chỉ khi mở link. */
+export const TRAN_MO_NGUOI_KHAC = { gop: 134, xong: 60 };   // đo 17/12 (seed): Head mở dòng gộp đang mở có người giữ 126 câu (~35 tra sẵn có + tra Đã hoàn thành của người giữ ~26 + Công việc cả phạm vi ~65, như mở "Tất cả") · QT mở việc đã xong của người khác 52 → đo + 8
 export const TRAN_VH_DUOC_GIAO = { cau: 21, dong: 59 };
 /**
  * TUYEN-1 (PTA rà #2261): người GIỮ việc Trao đổi với PH (TVV — vai không có khu Công việc) tạo VIỆC CON (`POST /mgmt-tasks` có `chaLoai`, cổng + `docViec` việc cha) và mở
@@ -2586,8 +2581,6 @@ export const TRAN_GHI_LO = {
   /** BO-QUA-XEP-MT: POST /my-work/bo-qua — đọc lại MỘT PA (câu `moc:` + id), kiểm quyền, ghi 3 cột + nhật ký trong một giao dịch. */
   boQuaViec: 20,   // trần đặt trước khi đo — sửa theo số đo
   /** NHAP-KQ-PA: PUT /interventions/:id/nhap — đọc PA + Case (quyền), một UPDATE, một nhật ký; không trả Case. */
-  /** GD-20c: GET /interventions/luoi-ket-qua — lưới Ghi kết quả PA một dòng gộp (lớp × kỳ): MỘT câu đọc PA + nháp + MT gần nhất, một câu phạm vi em cho cả lưới. */
-  luoiKetQua: 6,   // đo 4 câu (1 câu PA + 1 câu phạm vi em + 2 câu quyền), 1 PA = 3 PA — trần nhỏ: thêm câu theo PA là lỗi · TU2-2: b điền sẵn + tutor kỳ trước là câu con trong cùng câu PA (chỉ PA Tutor / có số buổi) — + 0 câu
   luuNhapKetQua: 18,   // đo 8 câu → max(8 + 10, ⌈8 × 1,3⌉) · TU2-1: nháp có phần Tutor (a, b, dòng Tutor) — cùng số câu
   /** TU2-1: POST /interventions/:id/result PA Tutor, dòng chọn GV chưa có dòng danh bạ (kiểm GV + tạo dòng tutors trong giao dịch), trả Case. */
   ghiKetQuaTutor: 106,   // đo 81 câu (~40 là `caseDetail` trả về; GV mới: + kiểm GV + tìm / tạo dòng tutors = +4 câu so với tutor danh bạ) → max(81 + 10, ⌈81 × 1,3⌉)

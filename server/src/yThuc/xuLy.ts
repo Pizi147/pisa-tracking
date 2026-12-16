@@ -62,7 +62,8 @@ import { dong as dongTraLai, dongBoTamDung, dongTheoDuongSanCo, load as loadTraL
 import { boSungBaoPh, coTheGhi, dongViecTheoXuLy, moLaiBaoPhMeeting, moLaiViecTheoXuLy, sinhViecBaoPh, xongBaoPhViMeeting } from './baoPhTvv.ts';
 import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 
-export const MANAGE_MESSAGE = 'Chỉ giáo viên chủ nhiệm của lớp HV đang học hoặc Head trong phạm vi mới xử lý được Ý thức — giáo viên bộ môn chỉ đọc.';
+/** PR-49 ⑦ (bấm thử PR-48): câu chặn chung nói đúng người làm được — trước kết bằng "giáo viên bộ môn chỉ đọc" cả khi người bị chặn là TVV / GVCN cũ; cổng có cả người được giao việc (`requireLamViecYThuc`). */
+export const MANAGE_MESSAGE = 'Chỉ giáo viên chủ nhiệm lớp HV đang học, người được giao việc hoặc Head trong phạm vi xử lý được Ý thức của HV này.';
 export const MO_TA_MIN = CHU_TOI_THIEU;   // N50 (6)
 export const MO_TA_TOI_DA = TRAN_CHU_DAI;   // N138 (PTA 03/12): Mô tả xử lý không giới hạn chữ — chỉ trần kỹ thuật
 

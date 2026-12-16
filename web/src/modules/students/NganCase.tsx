@@ -102,7 +102,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   const tdRieng = useTheoDoiViec('case', tdNgoai || trongCot ? null : String(caseId));
   const khanRieng = useKhanViec(khanNgoai || trongCot ? null : data?.khanViec ?? null);
   /* PR-38c (N251 mục 10): Case từ Test (SOS) → Tuyến Phối hợp của lượt, một GET khi mở; mở từ việc chính SOS / trong cột hồ sơ đã có Tuyến → không lặp. Không tuyến / không quyền (404) → không vẽ. */
-  const luotTuyen = !trongCot && !tuSos && data?.originKind === 'mock' && data.attemptId ? data.attemptId : null;
+  const luotTuyen = !trongCot && !tuSos && data?.coTuyenPhoiHop && data.attemptId ? data.attemptId : null;   // PR-49 ③: lượt không có Phối hợp → không GET (404 ngầm)
   const tuyenCase = useApi<Tuyen>(luotTuyen ? `/tuyen/phoi_hop/${luotTuyen}` : null, [luotTuyen]);
   const dauCv = useContext(DauViecCongViec);
   const chuoi = useContext(XemCha);

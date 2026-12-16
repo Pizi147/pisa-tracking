@@ -558,7 +558,7 @@ export function OChu({ nhan, anNhan, chu, macDinh, suaDuoc, tran, placeholder, l
       : sua && doi ? <span className="vb-tt nhap">{t('Nháp')}</span> : null;
   return (
     <div className={`vb${sua ? ' sua' : ''}${anNhan ? '' : ' muc-pn'}`} onBlur={(e) => { if (sua && !e.currentTarget.contains(e.relatedTarget as Node | null) && !(e.relatedTarget as HTMLElement | null)?.closest?.('[data-bang-chung], .xem-to')) void ghi(); }}>   {/* chip tệp ngay dưới ô (✕ gỡ) không tính là rời ô — bấm không bị nuốt */}
-      {!anNhan && <div className="vb-dau"><DauMuc chu={nhan} />{nhanTt}{luc && !tt && <span className="sr-only">{luc}</span>}</div>}
+      {!anNhan && <div className="vb-dau"><DauMuc chu={nhan} />{nhanTt}{luc && !tt && <span className="sr-only">{lucVn(luc)}</span>}</div>}
       {sua ? (
         <>
           {/* N126 ② (mockup v30 `vb()`): soạn trực quan — thanh B · I · U · • · link dưới ô; rời CẢ khối = lưu (bấm thanh / ô link không tính), Ctrl+Enter lưu ngay.

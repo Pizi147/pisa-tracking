@@ -12,6 +12,7 @@ import { DS_JSON, chenNhieuDong, db } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { writeAuditLo } from '../platform/audit.ts';
 import { nowIso, padCode } from '../util.ts';
+import { ngayTheoGioVN } from '../../../shared/domain/index.ts';
 import { soCvLonNhat } from '../platform/thungRac.ts';
 import { baoTheoDoiLo, type TinTheoDoi } from './giaoViec.ts';
 import { daBoTheoLichSu, theoDoiMacDinh, type NguoiMacDinh } from './theoDoiMacDinh.ts';
@@ -36,7 +37,7 @@ export const CHA_TUYEN_COT = (t: string) => `${t}.tuyen_loai AS cha_tl, ${t}.tuy
 export type TuyenCha = { id: number; ten: string; tuyen: KhoaTuyen | null; giaoBoi: string | null; giaoLuc: string | null; lam: string | null; han: string | null; xong: boolean;
   con: { id: number; ten: string; nguoi: string | null; han: string | null; tienDo: string }[] };
 export const docTuyenCha = (id: number, ten: string, r: any): TuyenCha => ({ id, ten, tuyen: r.cha_tl && coTuyenDung(r.cha_tl) ? tuyenCua(r.cha_tl, r.cha_tk) : null,
-  giaoBoi: r.cha_gb ?? null, giaoLuc: r.cha_gl ? String(r.cha_gl).slice(0, 10) : null, lam: r.cha_lam ?? null, han: r.cha_han ?? null,
+  giaoBoi: r.cha_gb ?? null, giaoLuc: ngayTheoGioVN(r.cha_gl) ?? null,   /* PR-49 ⑧: `created_at` ISO UTC → ngày giờ VN (việc tạo trước 7h không lùi một ngày) */ lam: r.cha_lam ?? null, han: r.cha_han ?? null,
   xong: r.cha_tt === 'done' || r.cha_tt === 'stopped', con: JSON.parse(r.cha_con ?? '[]') });
 const khoaTuyen = (l: string, k: number | string) => { const x = tuyenCua(l, k); return `${x.loai}:${x.khoa}`; };
 /** Hạng mục của việc chính (`MUC_CV`, PTA chốt 09/12): HV mới / lớp mới / đổi GV → Phân công · lộ trình mới → Lộ trình · còn lại → Chuyển lớp. */

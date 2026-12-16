@@ -209,11 +209,6 @@ const PA_TUTOR = (conn.prepare(`SELECT iv.id FROM case_interventions iv JOIN sos
     JOIN enrollments e ON e.student_id = sc.student_id AND e.status = 'active' AND e.class_id = ?
    WHERE iv.kind = 'tutor' AND iv.status = 'started' ORDER BY iv.id LIMIT 1`).get(LOP_FT) as any)?.id as number;
 assert(PA_TUTOR, 'Seed thiếu PA Tutor đang chạy ở MB FT 101');
-/** GD-20c: PA đang chạy của MB FT 101 (≤ 20) — đường `/interventions/luoi-ket-qua?ids={paLuoi}` (lưới Ghi kết quả PA một dòng gộp). */
-const PA_LUOI = (conn.prepare(`SELECT iv.id FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
-    JOIN enrollments e ON e.student_id = sc.student_id AND e.status = 'active' AND e.class_id = ?
-   WHERE iv.status IN ('planned', 'started') ORDER BY iv.id LIMIT 20`).all(LOP_FT) as any[]).map((r) => r.id).join(',');
-assert(PA_LUOI, 'Seed thiếu PA đang chạy ở MB FT 101');
 assert(KASE, `Seed thiếu Case cho HV mẫu (id ${HV}) ở lớp MB FT 101 — DUONG_DO cần một Case thật`);
 
 const USER: Record<Vai, number> = {
@@ -305,7 +300,6 @@ function urlFor(mau: string): string {
     .replace('{lopKetThuc}', String(LOP_KET_THUC))
     .replace('{case}', String(KASE))
     .replace('{paTutor}', String(PA_TUTOR))
-    .replace('{paLuoi}', PA_LUOI)
     .replace('{ycPa}', String(YC_PA))
     .replace('{bgGv}', String(BG_GV))
     .replace('{lenhBg}', String(LENH_BG))
@@ -1768,7 +1762,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        ("Progress · W2 SEP" → "Báo cáo Progress · W2 SEP", "Tháng 9" → "Báo cáo tháng · Tháng 9"…). Đã kiểm: đảo đúng chữ đó trong bản build (`nhanDot` = `nhanDotBc`)
        → cả 11 băm trùng ảnh cũ (tocDo EXIT 0). Trước: GVCN toi / GVCN_THUONG toi 32afb857ad7fd149 · GVBM toi d718a41624683d13 · QL tat-ca 85a47111867bd361 ·
        QT tat-ca 575b121e213b992c · QT tat-ca cn fc565179b931ae1a · QL gvcn 4846f6a8155473b8 · GVS toi 33cd2a5714e91b68 */
-    'QL toi': '7376912ec50edb2a', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': 'e5befa20d5494eb1', 'GVBM toi': 'e094d675dd790180',
+    'QL toi': '7376912ec50edb2a', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': 'e5befa20d5494eb1', 'GVBM toi': 'da4c381e2e427188',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
@@ -1808,8 +1802,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        QL / QT tat-ca, QT tat-ca cn, GVS toi; như ghi chú N140). Đã kiểm: tắt khối demBuocSos + trả tên khai_bac cũ trong bản build → 7 băm GVCN / QL gvcn trùng ảnh
        trước; 4 góc còn lại chỉ lệch thêm do mục Nhận Case (tocDo EXIT 0 trước khi tách mục). Trước: GVCN toi / GVCN_THUONG toi 59320b4da0280749 · QL tat-ca 3606835966575fe5 · QT tat-ca 5ac95f880455a8d0 ·
        QT tat-ca cn b64bfe43dac2020d · QL gvcn 8c42acdf9cfb0a06 · GVS toi 92d784fafe1b6c1b */
-    'GVCN_THUONG toi': 'e5befa20d5494eb1', 'ADMIN toi': '8f285befb5f8b945', 'QL tat-ca': '84e804152ab16adb', 'QT tat-ca': 'd4a5738cb485e0c5',
-    'QT tat-ca cn': 'bf7ded7794c845b7', 'QL gvcn': 'ed2efe02149adc8c', 'GVS toi': '787910c316c72e1e',
+    'GVCN_THUONG toi': 'e5befa20d5494eb1', 'ADMIN toi': '8f285befb5f8b945', 'QL tat-ca': '4e3f70447c27615c', 'QT tat-ca': 'b1b66450779b4a17',
+    'QT tat-ca cn': 'c76cba67dad33623', 'QL gvcn': 'ed2efe02149adc8c', 'GVS toi': '787910c316c72e1e',
     /* N219 A5 (chủ SP 13/12, N206): chụp lại 7 băm (QT / ADMIN / GVBM / GVS toi giữ) — đổi CÓ CHỦ Ý. So JSON main 49c6be746 ↔ nhánh, 11 góc: lệch CHỈ
        Q7 (Kết quả Progress TVV chờ Báo cáo PH → seed bớt việc, id việc Trao đổi với PH dịch), Q2 (Kết quả họp chỉ sinh khi Xếp lịch xong; seed Xếp lịch Châu / Linh
        đã xong "họp 17/09 09:00" → `phu` + `conXong`), Q3 (việc chính SOS rời Công việc khi người giữ hết việc con: sos_cha 121 / 123 / 185), Q1 (bỏ thẻ Báo Head → `conTong` bớt).
@@ -1821,6 +1815,9 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        PTA rà #3047: chụp lại 6 băm đó lần nữa — đổi CÓ CHỦ Ý CHỈ `ten` dòng chờ GVCN quyết "Xử lý" → "Ghi nhận / Xử lý" (`tenNganViec` + actionLabel). Đã kiểm: tắt nhánh
        đó trong bản build → cả 11 băm trùng ảnh trước (tocDo EXIT 0). Trước: GVCN toi / GVCN_THUONG toi bd6b9ec3e7050c25 · QL tat-ca c86f0cabb20ea664 · QT tat-ca 302950fc3a45e254 ·
        QT tat-ca cn ad62aa36ccd6e1b0 · QL gvcn fa7a6c9dcf4e38a8 */
+    /* PR-49 ⑤ (N263): chụp lại 4 băm (GVBM toi, QL / QT tat-ca, QT tat-ca cn) — đổi CÓ CHỦ Ý CHỈ thêm `kn: writing1 / writing2` ở dòng Case W1 / W2 (tab
+       "Writing Task 1 / 2" ở khung lô). Đã kiểm: bỏ hai dòng `kn` trong bản build → cả 11 băm trùng ảnh trước (TD4-a ✓). Trước: GVBM toi e094d675dd790180 ·
+       QL tat-ca 84e804152ab16adb · QT tat-ca d4a5738cb485e0c5 · QT tat-ca cn bf7ded7794c845b7 (giá trị mới thay tại chỗ ở các dòng băm phía trên) */
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [

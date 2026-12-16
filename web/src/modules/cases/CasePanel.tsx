@@ -102,6 +102,8 @@ export type CaseDetail = {
   classId: number | null; attemptId: number | null; attemptNo: number | null;
   /** VIEW-CASE-LUOT: lượt của Case — chip lượt đầu khối Case là link tới trang lượt. */
   luot?: LuotCase | null;
+  /** PR-49 ③: lượt có việc Phối hợp (tuyến `phoi_hop`) — chỉ khi đó Ngăn Case đọc Tuyến. */
+  coTuyenPhoiHop?: boolean;
   sosLevel: number | null; urgency: string | null;
   summary: string | null; headline: string; detectedAt: string; reportedBy: string | null;
   status: string; disposition: string | null; dispositionNote: string | null; closedAt: string | null;

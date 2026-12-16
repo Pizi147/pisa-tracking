@@ -2840,7 +2840,7 @@ export function caseDetail(p: Principal, caseId: number) {
     classId: c.class_id,
     attemptId: c.attempt_id, attemptNo: c.attempt_no ?? null,
     /** VIEW-CASE-LUOT: lượt của Case (chip "MT2" / "Progress Test" → link ↗ trang lượt). */
-    luot: luotCuaCase(c.id),
+    ...luotCuaCase(c.id),
     /** Chủ đề — kỹ năng của Case; mọi vấn đề đều phải có chỗ cất. */
     topic: c.topic as string | null,
     /** MH2: mã chương trình của lộ trình Case — web gọi `tenMon(chuongTrinh, …)` (FOU G+V/P, Pre FOU Tổng hợp). */
@@ -3923,8 +3923,10 @@ function luotTuJson(j: string | null | undefined): LuotCase | null {
   const a = JSON.parse(j);
   return { id: a.id, kind: a.kind, classId: a.class_id ?? null, dot: nhanDot(a.kind, a.attempt_no ?? null), tuan: a.week_start ?? null };
 }
-function luotCuaCase(caseId: number): LuotCase | null {
-  return luotTuJson((db().prepare(`SELECT (${LUOT_CASE_SQL}) AS j FROM sos_cases WHERE id = ?`).get(caseId) as any)?.j);
+/** PR-49 ③: cùng câu — `coTuyenPhoiHop` = lượt của Case có việc Phối hợp (tuyến `phoi_hop` tồn tại); web chỉ GET `/tuyen/phoi_hop/{lượt}` khi có (trước: 404 ngầm ở ~70 % Case từ Test). */
+function luotCuaCase(caseId: number): { luot: LuotCase | null; coTuyenPhoiHop: boolean } {
+  const r = db().prepare(`SELECT (${LUOT_CASE_SQL}) AS j, EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = sos_cases.attempt_id) AS ph FROM sos_cases WHERE id = ?`).get(caseId) as any;
+  return { luot: luotTuJson(r?.j), coTuyenPhoiHop: !!r?.ph };
 }
 
 function caseCardOf(p: Principal, caseId: number, c: any, soBangChung: Map<number, number>, boTro: BoTroDto | null,
@@ -4364,6 +4366,9 @@ export function updateResult(p: Principal, interventionId: number, input: {
   if (ketThucSom && !String(input.decisionNote ?? '').trim()) throw badRequest('Kết thúc PA sớm (HV vắng không bù / Head kết thúc) thì ghi Lý do.');
   /* N151 (chủ SP 07/12): lần ghi MỚI chỉ khi tới kỳ (PA nhiều buổi: 2 tuần từ tuần bắt đầu · PA 1 buổi: 1 tuần — hạn kỳ `action_due`, N131), cùng ngưỡng việc
      Kết quả PA ở Công việc (`toiKyGhi`). Sửa lần ghi cũ, GV cũ ghi lần cuối (N71), kết thúc sớm (HV vắng không bù / Head) không theo kỳ. */
+  /* PR-49 ① (bấm thử N266): hai người cùng mở một kỳ — người lưu sau gặp kỳ đã sang kỳ sau (chưa tới hạn) → câu "đã được lưu, tải lại", không "Chưa tới kỳ".
+     Cùng phép so `kiemKyVaNhap` (trong giao dịch), chạy trước chặn kỳ; 0 câu thêm (đã đọc `iv`). */
+  if (!opts.khongTraCase && input.ky !== undefined) { kiemKy(input.ky); if (khep(iv) || (iv.cycle_no ?? 1) !== input.ky) throw conflict(CAU_DA_CHOT, { daChot: true }); }
   if (kyGhi.chan && !opts.boQuaKy && !gvCuCuoi && !ketThucSom && iv.action_due && !toiKyGhi(iv.action_due, demoToday())) {   // không hạn (Case tạm, STP-2) → ghi được
     const mo = moGhiKqTu(iv.action_due);
     throw loi(409, 'Chưa tới kỳ ghi kết quả — mở từ {ngay}.', { ngay: `${mo.slice(8, 10)}/${mo.slice(5, 7)}` });

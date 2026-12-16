@@ -191,7 +191,7 @@ export function MoTaEmBaoPh({ moTa, ten }: { moTa: MoTaBaoPh; ten: string }) {
     <div className="vb lo-mota">
       <div className="vb-dau"><span className="lo-mota-nhan">{t('Mô tả')}</span><span className="min-w-0 truncate text-[13px] font-semibold">{ten}</span></div>
       <div className="vb-nd">
-        <p className="m-0"><ChuNhe chu={moTa.cauDau} /></p>
+        <div className="m-0"><ChuNhe chu={moTa.cauDau} /></div>
         <ul className="lo-mt-ds">
           {moTa.dong.map((d, i) => (
             <li key={i}><b>{d.nhan}:</b>{' '}
