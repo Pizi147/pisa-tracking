@@ -1043,7 +1043,9 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
     : iv.chuaChay ? vien(t('Chưa bắt đầu'), 'var(--text-faint)')
     : dangChay && caseChuaDu && !caseXong ? vien(data.sos?.laMt ? t('Chờ Mô tả Case') : t('Chờ xác nhận Case'), 'rgb(var(--doing-rgb))')
     : dangChay ? (ghiDuoc && toiKy && !mo
-      ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => setForm('ghi')}>{iv.lanCuoi ? t('Ghi kết quả cuối') : t('Ghi kết quả')}</button>
+      /* Agent bấm thử N266: PA gập tới kỳ mà đã quá hạn → giữ chấm đỏ "quá hạn n ngày" cạnh nút (HV 2 PA cùng kỹ năng: PA thứ hai không trông như chưa tới hạn). */
+      ? <span className="inline-flex items-center gap-2">{hanGhi?.tone === 'overdue' && vien(hanGhi.quaHan ?? '', 'rgb(var(--bad-rgb))')}
+        <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => setForm('ghi')}>{iv.lanCuoi ? t('Ghi kết quả cuối') : t('Ghi kết quả')}</button></span>
       : data.tamDungTu && hanGhi ? <NhanTamDung tu={data.tamDungTu} />
       : hanGhi?.tone === 'overdue' ? vien(hanGhi.quaHan ?? '', 'rgb(var(--bad-rgb))')
       : vien(hanGhi && formHien !== 'ghi' ? t('Đang chạy · KQ hạn {ngay}', { ngay: ngan(iv.actionDue) }) : t('Đang chạy'), 'var(--accent)'))
