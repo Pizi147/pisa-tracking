@@ -105,6 +105,8 @@ export function TienDoLop({ classId, ct, tuan, onTuan, cachXem, daKetThuc = fals
       const b = ds.find((x) => khopLo(x, lo)) ?? null;
       return { noiDung: <ONhap key={`${em.id}:${b ? `${b.id}:${b.diem}:${b.band}:${b.nhanXet}` : 'moi'}`} classId={classId} em={em} lo={lo} bai={b} tuan={data.tuan} onLuu={(moi, cu, xoa) => {
         invalidate(`/students/${em.id}/bai-tren-lop`);
+        /* PR-44b: lưu xong khi đã sang tuần khác (rời ô bằng ‹ ›) → không đổ bài vào tuần đang xem; tuần đã ghi tải lại khi quay về. */
+        if (duongRef.current !== duong) { invalidateDung(duong); return; }
         if (xoa) boBai(xoa); else if (moi) doiBai(moi);
         const nhan = moi ? kqNgan(moi) || t('nhận xét') : t('đã xoá');
         setVua({ o: 'lo', x: { id: moi?.id ?? null, chu: t('Đã lưu · {ten} {kq}', { ten: em.fullName, kq: nhan }), hoanTac: async () => {
@@ -225,21 +227,28 @@ function OLopTaiCho({ classId, tuan, cot, o, tat, onDoi }: {
   const [chu, setChu] = useState('');
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
-  const [xong, setXong] = useState<{ cu: string; moc: string | null } | null>(null);
+  const [xong, setXong] = useState<{ cu: string; moc: string | null; oCu: OLop | null } | null>(null);
+  const [bo, setBo] = useState<string | null>(null);   // PR-44b: chữ mình vừa bỏ khi "Dùng bản mới" — Hoàn tác đưa lại vào ô
   const [moc, setMoc] = useState<string | null>(null);
   const [xd, setXd] = useState<{ o: OLop | null; moc: string | null; bao: string } | null>(null);
   const goc = o?.noiDung ?? '';
   useEffect(() => { if (!xong) return undefined; const h = setTimeout(() => setXong(null), HOAN_TAC_MS); return () => clearTimeout(h); }, [xong]);
-  /** `mocGui` undefined = không so; `nen` = bản trên máy chủ mà lần ghi này đè lên (sau xung đột là bản của người kia). */
+  useEffect(() => { if (bo === null) return undefined; const h = setTimeout(() => setBo(null), HOAN_TAC_MS); return () => clearTimeout(h); }, [bo]);
+  /**
+   * `mocGui` undefined = không so; `nen` = bản trên máy chủ mà lần ghi này đè lên (sau xung đột là bản của người kia).
+   * Hoàn tác: máy chủ tự trả bản cũ (chữ + người + giờ, từ nhật ký); `nen` = bản cũ đó để vẽ lại đúng tên + giờ.
+   */
   const ghi = async (noiDung: string, cu: string, laHoanTac = false, mocGui?: string | null, nen: OLop | null = o) => {
     setDang(true); setLoi(null);
     try {
       const r = await api.put<{ doi: boolean; id?: number | null; noiDung?: string | null; nguoi?: string; luc?: string; moi?: boolean }>(`/classes/${classId}/tien-do`,
-        mocGui === undefined ? { skill: cot.skill, tuan, noiDung } : { skill: cot.skill, tuan, noiDung, moc: mocGui });
+        laHoanTac ? { skill: cot.skill, tuan, hoanTac: true, moc: mocGui ?? null }
+          : mocGui === undefined ? { skill: cot.skill, tuan, noiDung } : { skill: cot.skill, tuan, noiDung, moc: mocGui });
       setSua(false); setXd(null);
-      if (r.doi) {
+      if (r.doi && laHoanTac) { onDoi(r.id && nen ? { ...nen, id: r.id } : null); setXong(null); }
+      else if (r.doi) {
         onDoi(r.id ? { id: r.id, skill: cot.skill, noiDung: r.noiDung!, ghiBoi: r.moi ? r.nguoi ?? null : nen?.ghiBoi ?? null, ghiLuc: r.moi ? r.luc! : nen?.ghiLuc ?? r.luc!, suaBoi: r.moi ? null : r.nguoi ?? null, suaLuc: r.moi ? null : r.luc ?? null } : null);
-        setXong(laHoanTac ? null : { cu, moc: r.noiDung ? r.luc ?? null : null });
+        setXong({ cu, moc: r.noiDung ? r.luc ?? null : null, oCu: nen });
       }
     } catch (e: any) {
       if (e?.status === 409 && e.details?.xungDot) {
@@ -249,10 +258,11 @@ function OLopTaiCho({ classId, tuan, cot, o, tat, onDoi }: {
       else setLoi(e?.message ?? t('Không lưu được'));
     } finally { setDang(false); }
   };
-  const moSua = () => { if (!cot.ghiDuoc || tat) return; setChu(goc); setMoc(o ? o.suaLuc ?? o.ghiLuc : null); setLoi(null); setXd(null); setXong(null); setSua(true); };
+  const moSua = () => { if (!cot.ghiDuoc || tat) return; setChu(goc); setMoc(o ? o.suaLuc ?? o.ghiLuc : null); setLoi(null); setXd(null); setXong(null); setBo(null); setSua(true); };
   const luu = () => { if (dang || xd) return; if (chu.trim() === goc.trim()) { setSua(false); setLoi(null); return; } void ghi(chu, goc, false, moc); };
   const giuCuaToi = () => { if (xd) void ghi(chu, xd.o?.noiDung ?? '', false, xd.moc, xd.o); };
-  const dungBanMoi = () => { if (xd === null) return; onDoi(xd.o); setXd(null); setSua(false); };
+  const dungBanMoi = () => { if (xd === null) return; onDoi(xd.o); setXd(null); setSua(false); setBo(chu); };
+  const layLaiChu = () => { if (bo === null) return; const c = bo; moSua(); setChu(c); };
   const phim = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.nativeEvent.isComposing) return;
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); luu(); }
@@ -270,7 +280,7 @@ function OLopTaiCho({ classId, tuan, cot, o, tat, onDoi }: {
               {xd.o && <span className="block break-words border-l-2 border-amber-200/60 pl-2 text-slate-300">{xd.o.noiDung}</span>}
               <span className="flex flex-wrap items-center gap-x-3 font-semibold">
                 <button type="button" className="link appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold" onMouseDown={(e) => e.preventDefault()} onClick={giuCuaToi}>{t('Giữ của tôi')}</button>
-                <button type="button" className="link appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold" onMouseDown={(e) => e.preventDefault()} onClick={dungBanMoi}>{t('Dùng bản mới')}</button>
+                <button type="button" className="link appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold" onMouseDown={(e) => e.preventDefault()} onClick={dungBanMoi}>{xd.o ? t('Dùng bản mới') : t('Để trống')}</button>
               </span>
             </span>
           )
@@ -283,9 +293,14 @@ function OLopTaiCho({ classId, tuan, cot, o, tat, onDoi }: {
   const baoXong = xong && (
     <span className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[13px] font-semibold text-ok" role="status">
       ✓ {t('Đã lưu')}
-      <button type="button" className="link appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold" onClick={() => void ghi(xong.cu, '', true, xong.moc)}>{t('Hoàn tác')}</button>
+      <button type="button" className="link appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold" onClick={() => void ghi(xong.cu, '', true, xong.moc, xong.oCu)}>{t('Hoàn tác')}</button>
     </span>
-  );
+  ) || (bo !== null && (
+    <span className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[13px] font-semibold text-slate-400" role="status">
+      {t('Đã bỏ chữ của bạn')}
+      <button type="button" className="link appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold" onClick={layLaiChu}>{t('Hoàn tác')}</button>
+    </span>
+  ));
   if (!o) {
     return <>{cot.ghiDuoc && !tat
       ? <button type="button" className="ghi-lop" onClick={moSua}>{t('+ Ghi cho lớp')}</button>

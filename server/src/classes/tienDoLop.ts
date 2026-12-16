@@ -53,10 +53,15 @@ export function tienDoLop(p: Principal, classId: number, tuan?: string | null) {
   };
 }
 
+/** Bản của ô lưu trong nhật ký (before) — đủ để Hoàn tác trả lại cả người + giờ. */
+type BanO = { noiDung: string; ghiBoi?: number | null; ghiLuc?: string; suaBoi?: number | null; suaLuc?: string | null };
+
 /**
  * PUT /classes/:id/tien-do { skill, tuan, noiDung, moc? } — ghi / sửa ô của lớp; chữ rỗng = xoá. Lưu lại y nguyên = không ghi.
  * N265: `moc` = mốc bản người gửi đang sửa (`suaLuc ?? ghiLuc`, null = ô trống). Ô đã bị đổi sau mốc đó → 409 `{ xungDot, o, nguoi, luc }`, không ghi.
- * Không gửi `moc` (Hoàn tác) = không so. Mốc đọc cùng câu đọc ô sẵn có (0 câu thêm); chỉ khi ô vừa bị XOÁ mới đọc nhật ký tìm người xoá.
+ * Không gửi `moc` = không so. Mốc đọc cùng câu đọc ô sẵn có (0 câu thêm); chỉ khi ô vừa bị XOÁ mới đọc nhật ký tìm người xoá.
+ * Người đổi ô chính là mình (hai thẻ) → "Bạn vừa sửa".
+ * PR-44b `hoanTac: true` (kèm `moc`): trả ô về đúng bản trước lần ghi gần nhất của CHÍNH người gửi — chữ + người ghi / sửa + giờ (lấy từ nhật ký, không tin web); 1 câu đọc nhật ký.
  */
 export function ghiTienDoLop(p: Principal, classId: number, body: Record<string, unknown>) {
   const today = demoToday();
@@ -71,34 +76,52 @@ export function ghiTienDoLop(p: Principal, classId: number, body: Record<string,
   if (!k.ghiDuoc) throw loi(403, 'Bạn không ghi được tiến độ {nhan} của lớp {code} — chỉ GV dạy {nhan2}, GVCN hoặc Head.', { nhan: k.nhan, code: c.code, nhan2: k.nhan });
   const conn = db();
   if (body.moc !== undefined && body.moc !== null && typeof body.moc !== 'string') throw badRequest('Mốc bản sửa không hợp lệ.');
+  if (body.hoanTac !== undefined && (body.hoanTac !== true || body.moc === undefined)) throw badRequest('Hoàn tác không hợp lệ.');
   const cu = conn.prepare(
-    `SELECT t.id, t.noi_dung, t.ghi_luc, t.sua_luc, g.full_name AS ghi_ten, s.full_name AS sua_ten FROM tien_do_lop t
+    `SELECT t.id, t.noi_dung, t.ghi_boi, t.ghi_luc, t.sua_boi, t.sua_luc, g.full_name AS ghi_ten, s.full_name AS sua_ten FROM tien_do_lop t
        LEFT JOIN users g ON g.id = t.ghi_boi LEFT JOIN users s ON s.id = t.sua_boi WHERE t.class_id = ? AND t.skill = ? AND t.tuan = ?`,
-  ).get(classId, k.skill, tuan) as { id: number; noi_dung: string; ghi_luc: string; sua_luc: string | null; ghi_ten: string | null; sua_ten: string | null } | undefined;
-  const noiDung = chuTuDo(body.noiDung ?? null, 'Tiến độ trên lớp', BAI_LOP_NHAN_XET_TOI_DA, cu?.noi_dung);
-  if ((noiDung ?? null) === (cu?.noi_dung ?? null)) return { doi: false };
+  ).get(classId, k.skill, tuan) as { id: number; noi_dung: string; ghi_boi: number | null; ghi_luc: string; sua_boi: number | null; sua_luc: string | null; ghi_ten: string | null; sua_ten: string | null } | undefined;
   const nhan = `${tuanLich(tuan, today)} · ${k.nhan}`;
+  /* Hoàn tác: bản trước lần ghi gần nhất của chính mình ở ô này (before của nhật ký; null = ô trống). */
+  let ban: BanO | null = null;
+  if (body.hoanTac) {
+    const a = conn.prepare(
+      `SELECT before_json FROM audit_logs WHERE entity_type = 'class' AND entity_id = ? AND entity_label = ? AND actor_user_id = ?
+        AND action IN ('tien_do_lop.ghi', 'tien_do_lop.xoa') ORDER BY id DESC LIMIT 1`,
+    ).get(classId, nhan, p.userId) as { before_json: string | null } | undefined;
+    if (!a) throw badRequest('Không còn gì để hoàn tác.');
+    ban = a.before_json ? JSON.parse(a.before_json) as BanO : null;
+  }
+  const noiDung = chuTuDo(body.hoanTac ? ban?.noiDung ?? null : body.noiDung ?? null, 'Tiến độ trên lớp', BAI_LOP_NHAN_XET_TOI_DA, cu?.noi_dung);
+  if ((noiDung ?? null) === (cu?.noi_dung ?? null)) return { doi: false };
   if (body.moc !== undefined && (body.moc ?? null) !== (cu ? cu.sua_luc ?? cu.ghi_luc : null)) {
     const xoa = cu ? null : conn.prepare(
-      `SELECT u.full_name AS ten, a.created_at AS luc FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id
+      `SELECT a.actor_user_id AS uid, u.full_name AS ten, a.created_at AS luc FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id
         WHERE a.entity_type = 'class' AND a.entity_id = ? AND a.action = 'tien_do_lop.xoa' AND a.entity_label = ? ORDER BY a.id DESC LIMIT 1`,
-    ).get(classId, nhan) as { ten: string | null; luc: string } | undefined;
+    ).get(classId, nhan) as { uid: number | null; ten: string | null; luc: string } | undefined;
     const nguoi = cu ? cu.sua_ten ?? cu.ghi_ten : xoa?.ten ?? null;
+    const toi = (cu ? cu.sua_boi ?? cu.ghi_boi : xoa?.uid ?? null) === p.userId;
     const lucDoi = cu ? cu.sua_luc ?? cu.ghi_luc : xoa?.luc ?? null;
     const o = cu ? { id: cu.id, skill: k.skill, noiDung: cu.noi_dung, ghiBoi: cu.ghi_ten, ghiLuc: cu.ghi_luc, suaBoi: cu.sua_ten, suaLuc: cu.sua_luc } : null;
-    throw loi(409, cu ? '{nguoi} vừa sửa lúc {luc}' : '{nguoi} vừa xoá lúc {luc}',
-      { nguoi: nguoi ?? 'Người khác', luc: gioVnHm(lucDoi) }, { xungDot: true, o, nguoi, luc: lucDoi, moc: cu ? lucDoi : null });
+    const bao = toi ? (cu ? 'Bạn vừa sửa lúc {luc}' : 'Bạn vừa xoá lúc {luc}') : cu ? '{nguoi} vừa sửa lúc {luc}' : '{nguoi} vừa xoá lúc {luc}';
+    throw loi(409, bao, { nguoi: nguoi ?? 'Người khác', luc: gioVnHm(lucDoi) }, { xungDot: true, o, nguoi, luc: lucDoi, moc: cu ? lucDoi : null });
   }
   const luc = nowIso();
+  /* Hoàn tác về bản có đủ người + giờ (nhật ký từ PR-44b) → ghi lại y nguyên; nhật ký cũ chỉ có chữ → như một lần sửa. */
+  const nguyen = noiDung && ban?.ghiLuc ? ban : null;
   return tx(() => {
     let id = cu?.id ?? null;
     if (!noiDung) conn.prepare('DELETE FROM tien_do_lop WHERE id = ?').run(cu!.id);
+    else if (nguyen && cu) conn.prepare('UPDATE tien_do_lop SET noi_dung = ?, ghi_boi = ?, ghi_luc = ?, sua_boi = ?, sua_luc = ? WHERE id = ?')
+      .run(noiDung, nguyen.ghiBoi ?? null, nguyen.ghiLuc, nguyen.suaBoi ?? null, nguyen.suaLuc ?? null, cu.id);
+    else if (nguyen) id = Number(conn.prepare('INSERT INTO tien_do_lop (class_id, skill, tuan, noi_dung, ghi_boi, ghi_luc, sua_boi, sua_luc) VALUES (?,?,?,?,?,?,?,?)')
+      .run(classId, k.skill, tuan, noiDung, nguyen.ghiBoi ?? null, nguyen.ghiLuc, nguyen.suaBoi ?? null, nguyen.suaLuc ?? null).lastInsertRowid);
     else if (cu) conn.prepare('UPDATE tien_do_lop SET noi_dung = ?, sua_boi = ?, sua_luc = ? WHERE id = ?').run(noiDung, p.userId, luc, cu.id);
     else id = Number(conn.prepare('INSERT INTO tien_do_lop (class_id, skill, tuan, noi_dung, ghi_boi, ghi_luc) VALUES (?,?,?,?,?,?)')
       .run(classId, k.skill, tuan, noiDung, p.userId, luc).lastInsertRowid);
     writeAudit({
       actorUserId: p.userId, action: noiDung ? 'tien_do_lop.ghi' : 'tien_do_lop.xoa', entityType: 'class', entityId: classId, entityLabel: nhan,
-      before: cu ? { noiDung: cu.noi_dung } : null, after: noiDung ? { noiDung } : null,
+      before: cu ? { noiDung: cu.noi_dung, ghiBoi: cu.ghi_boi, ghiLuc: cu.ghi_luc, suaBoi: cu.sua_boi, suaLuc: cu.sua_luc } : null, after: noiDung ? { noiDung } : null,
     });
     return noiDung ? { doi: true, id, noiDung, nguoi: p.fullName, luc, moi: !cu } : { doi: true, id: null, noiDung: null };
   });
