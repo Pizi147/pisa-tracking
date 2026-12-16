@@ -58,6 +58,7 @@ export function dongDaoChuyenNgay(sidVao: number | readonly number[], lopIds: re
     { bang: 'sos_coordination_actions', dk: `student_id ${em}`, args: sids, k: 'ca' },
     /* BAOPH-0 (rà #2233 P1-3): việc TVV đóng / sinh theo nguồn ở trên — chụp cùng (+ người theo dõi việc mới) để Hoàn tác không để việc mồ côi. */
     { bang: 'viec_bao_ph', dk: `student_id ${em}`, args: sids, k: 'ca' },
+    { bang: 'viec_sos_cha', dk: luotEm, args: sids, k: 'ca' },   // N254: Học tiếp dời hạn việc chính Phối hợp SOS (`han_chon`)
     { bang: 'viec_bao_ph_lan', dk: `viec_id IN (SELECT id FROM viec_bao_ph WHERE student_id ${em})`, args: sids, k: 'them' },   // rà vòng 2 P2 (1): lần ghi của việc sinh trong lần chuyển
     { bang: 'viec_theo_doi', dk: `loai = 'bao_ph' AND ref_id IN (SELECT id FROM viec_bao_ph WHERE student_id ${em})`, args: sids, k: 'them' },
     /* LPB-0 (N73): việc BPXL Nhận thông tin của lớp (nguồn / đích) + dòng em của các lệnh + người theo dõi — sinh / đổi theo lệnh, Hoàn tác trả như trước. */
@@ -84,7 +85,10 @@ export function dongDaoChuyenNgay(sidVao: number | readonly number[], lopIds: re
     { bang: 'ban_chup_luot', dk: `ban_chup_id IN (SELECT id FROM ban_chup_lo_trinh WHERE student_id ${em})`, args: sids, k: 'them' },
     { bang: 'nghia_vu', dk: `hoc_vien ${em}`, args: sids, k: 'ca' },
     /* Nhật ký dời hạn khi chuyển lớp: `viec_id` là Case (hạn xác nhận / thêm PA) hoặc PA (hạn kết quả) — bản chép thật 07/11 có cả hai. */
-    { bang: 'viec_han_lan', dk: `(loai IN ('cho_chuyen', 'cho_khep', 'cho_nhan') AND viec_id IN (SELECT id FROM sos_cases WHERE student_id ${em})) OR ((loai LIKE 'chuyen_lop:%' OR loai LIKE 'hoc_tiep:%') AND (viec_id IN (SELECT id FROM sos_cases WHERE student_id ${em}) OR viec_id IN (SELECT id FROM case_interventions WHERE ${caseEm})))`, args: [...sids, ...sids, ...sids], k: 'them' },   // rà lại #2896 (N219 A4): + `hoc_tiep:*` (Hoàn tác Học tiếp đổi lớp không để nhật ký mồ côi)   // PTA rà #2475: `cho_chuyen` chỉ theo Case của em (id PA có thể trùng id Case em khác)
+    { bang: 'viec_han_lan', dk: `(loai IN ('cho_chuyen', 'cho_khep', 'cho_nhan') AND viec_id IN (SELECT id FROM sos_cases WHERE student_id ${em})) OR ((loai LIKE 'chuyen_lop:%' OR loai LIKE 'hoc_tiep:%') AND (viec_id IN (SELECT id FROM sos_cases WHERE student_id ${em}) OR viec_id IN (SELECT id FROM case_interventions WHERE ${caseEm})))
+      OR (loai = 'hoc_tiep:sca.han_chon' AND viec_id IN (SELECT id FROM sos_coordination_actions WHERE student_id ${em}))
+      OR (loai = 'hoc_tiep:sos_cha.han_chon' AND viec_id IN (SELECT id FROM assessment_attempts WHERE student_id ${em}))
+      OR (loai = 'hoc_tiep:bao_ph.han_chon' AND viec_id IN (SELECT id FROM viec_bao_ph WHERE student_id ${em}))`, args: [...sids, ...sids, ...sids, ...sids, ...sids, ...sids], k: 'them' },   // rà lại #2896 (N219 A4): + `hoc_tiep:*` (Hoàn tác Học tiếp đổi lớp không để nhật ký mồ côi)   // PTA rà #2475: `cho_chuyen` chỉ theo Case của em (id PA có thể trùng id Case em khác)
     { bang: 'journey_events', dk: `student_id ${em}`, args: sids, k: 'them' },
     /* Chuông của lần chuyển (vào lớp, giao Case) — Hoàn tác thì gỡ, không để GV lớp mới thấy em "đã chuyển vào". */
     { bang: 'notifications', dk: `(entity_type = 'student' AND entity_id ${em}) OR (entity_type = 'sos_case' AND entity_id IN (SELECT id FROM sos_cases WHERE student_id ${em}))`, args: [...sids, ...sids], k: 'them' },

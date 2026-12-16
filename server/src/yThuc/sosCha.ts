@@ -8,7 +8,7 @@
  *  · Mô tả: GVCN sửa (lịch sử); chưa sửa → lập sẵn (`moTaSosTuDong`: lượt · Overall / kỳ vọng · kỹ năng thiếu bao nhiêu). Mọi bước của tuyến (việc con) đọc chung.
  */
 import { db, tx } from '../db.ts';
-import { HAN_SOS_CON_NGAY, PERMISSIONS, TRAN_CHU_DAI, KHOA_QUA_HAN_CHUNG, KHONG_VIEC_GVCN_SOS, addDaysIso, issueLabel, ngayTheoGioVN } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, TRAN_CHU_DAI, KHOA_QUA_HAN_CHUNG, KHONG_VIEC_GVCN_SOS, hanSos, issueLabel } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, type Principal } from '../permissions.ts';
 import type { ViecTiepNguoi } from '../cases/caseLop.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -57,7 +57,6 @@ export const BANG_SOS_CHA = `CREATE TABLE IF NOT EXISTS viec_sos_cha (
 )`;
 
 /** Hạn mặc định việc chính: 5 ngày tính cả ngày lên SOS (ngày VN) — Tuyến quá hạn PR-B: `hanTheoNgay` (trước: + 5). */
-const hanSos = (sosLuc: string | null, cu = false): string | null => (sosLuc ? addDaysIso(ngayTheoGioVN(sosLuc) ?? sosLuc.slice(0, 10), HAN_SOS_CON_NGAY - (cu ? 0 : 1)) : null);   // `cu`: xong trước mốc PR-B → + 5 như cũ
 
 /** Câu con: việc con CÒN MỞ của lượt `a.id` — việc GVCN chờ (không phải nguồn TVV) · việc TVV mở · phần Meeting mở. */
 /** Rà #2629 (2), N134: lượt CÓ việc chính khi còn ít nhất một việc con không do HỆ THỐNG bỏ (đang chờ / đã xong / người dùng bỏ). Lượt về SOS tạm (mọi việc

@@ -314,6 +314,9 @@ function hocVienCuaLop(p: Principal, classId: number, q?: string) {
   return { conn, finished, lop: (cls ?? null) as { lich_mt: string | null; route: string | null } | null, students };
 }
 
+/** N254: KQ thi thật gần nhất của em Học tiếp (dòng "Thi thật" vùng mở rộng hồ sơ lớp). */
+type ThiThatMoc = { ngay: string | null; l: number | null; r: number | null; w: number | null; s: number | null; ovr: number | null; target: number | null; khongThi: boolean };
+
 /**
  * Danh sách học viên của một lớp — chỉ nạp khi người dùng mở rộng lớp đó.
  * Mỗi em kèm tiến trình MT gọn để không phải mở chi tiết mới biết đang ở đâu.
@@ -346,6 +349,20 @@ export function classRoster(p: Principal, classId: number, q?: string) {
   }
   const today = demoToday();
   const sauThi = sauThiTheoEm(sids, today);
+  /*
+   * N254 (chủ SP 16/12): em Học tiếp — KQ thi thật gần nhất của lộ trình đang học: lần chọn Học tiếp ghi ở `thi_that_lich_su`; thi lại rồi thì KQ trên lộ trình.
+   * Dòng "Thi thật" ở vùng mở rộng (mốc cạnh các lượt MT). Một câu cho cả lớp (`idx_ttls_cycle`); em chưa từng Học tiếp → không dòng.
+   */
+  const lt = JSON.stringify(students.map((s) => s.cycle_id).filter(Boolean));
+  const thiThat = new Map<number, ThiThatMoc>();
+  for (const h of conn.prepare(`SELECT cycle_id, ngay, l, r, w, s, kt, ovr, tg FROM (
+      SELECT h.cycle_id, h.ngay_thi AS ngay, h.thi_that_l AS l, h.thi_that_r AS r, h.thi_that_w AS w, h.thi_that_s AS s, h.thi_that_khong_thi AS kt, h.outcome_score AS ovr, h.target AS tg, 0 AS uu, h.id AS k
+        FROM thi_that_lich_su h WHERE h.cycle_id IN (${DS_JSON})
+      UNION ALL SELECT c.id, c.thi_that_ngay, c.thi_that_l, c.thi_that_r, c.thi_that_w, c.thi_that_s, c.thi_that_khong_thi, c.outcome_score, COALESCE(c.thi_that_target, c.target_score), 1, 0
+        FROM learning_cycles c WHERE c.id IN (${DS_JSON}) AND c.thi_that_ngay IS NOT NULL AND EXISTS (SELECT 1 FROM thi_that_lich_su x WHERE x.cycle_id = c.id)
+    ) ORDER BY uu DESC, k DESC`).all(lt, lt) as any[]) {
+    if (!thiThat.has(h.cycle_id)) thiThat.set(h.cycle_id, { ngay: h.ngay ?? null, l: h.l ?? null, r: h.r ?? null, w: h.w ?? null, s: h.s ?? null, ovr: h.ovr ?? null, target: h.tg ?? null, khongThi: !!h.kt });
+  }
   const byStudent = new Map<number, any[]>();
   for (const a of attempts) {
     if (!byStudent.has(a.student_id)) byStudent.set(a.student_id, []);
@@ -576,7 +593,7 @@ export function classRoster(p: Principal, classId: number, q?: string) {
       .slice(-3)
       .reverse()
       .map((t) => ({
-        id: t.id, label: t.kindLabel, kind: t.kind, periodCode: t.periodCode,
+        id: t.id, label: t.kindLabel, kind: t.kind, periodCode: t.periodCode, weekStart: t.weekStart,
         sosLevel: t.sosLevel, evaluable: t.evaluable,
         /* Rà #119: MT lịch sử có điểm thật nhưng không phải hiện trạng — bảng điểm vẽ xám + nhãn "lịch sử". */
         lichSu: !!t.lichSu,
@@ -590,6 +607,7 @@ export function classRoster(p: Principal, classId: number, q?: string) {
         /** Kỹ năng đã dời do vắng → mã tuần cũ (`chuDoiVang` ở web). */
         vangCu: vangCu.get(t.id) ?? null,
       }));
+    const tt = s.cycle_id ? thiThat.get(s.cycle_id) : undefined;
 
     return {
       id: s.id, studentCode: s.student_code, fullName: s.full_name, dob: (s.dob ?? null) as string | null, status: s.status, tvv: (s.tvv_ten ?? null) as string | null,
@@ -628,6 +646,8 @@ export function classRoster(p: Principal, classId: number, q?: string) {
       lichThi: trangThaiLichThi(s, examPlanOf(s), today),
       /** OV-14b: "Đã thi · chờ kết quả" / "Đã xong · chờ bước tiếp" — cùng hàm với panel một em (`sauThiTheoEm`). */
       sauThi: sauThi.get(s.id) ?? null,
+      /** N254: em Học tiếp — KQ thi thật gần nhất (dòng "Thi thật" ở vùng mở rộng); `sau` = số lượt trong `history` thi SAU ngày đó (dòng đứng sau chúng). */
+      ...(tt ? { thiThat: { ...tt, sau: history.filter((h) => !!tt.ngay && !!h.weekStart && h.weekStart > tt.ngay).length } } : {}),
       archived: !!s.archived_at,
       /** PR-CT (mockup 20 — H): tuần đầu ở lớp mới → nhãn nhỏ "mới vào" cạnh tên (vào lớp từ Thứ Hai của tuần này). */
       moiVao: !!s.enrollment_started_at && s.enrollment_status === 'active' && s.enrollment_started_at >= dauTuanNay,

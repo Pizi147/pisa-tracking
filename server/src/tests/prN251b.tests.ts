@@ -49,7 +49,7 @@ export async function runPrN251bTests(t: { check: any; assert: any; conn: any; P
     xoaNho();
     return r;
   };
-  const hoanTac = (p: any, cy: number) => { const r = bt.boChonBuocTiep(p, cy); xoaNho(); return r; };
+  const hoanTac = (p: any, cy: number) => { const r = bt.boChonBuocTiep(p, cy, true); xoaNho(); return r; };   // N254: Hoàn tác ô = `?sua=1` (một bước)
   const tvvMb = () => loadPrincipal(accounts.createAccount(P.admin, { email: `n251b.${++dem}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-n251b', fullName: `Thử N251b ${dem}`,
     roles: [{ role: 'consultant', branches: ['MB'] }] }).userId);
   /** Lớp FT khác cùng chi nhánh hợp lộ trình `route` (luật chung `kiemLopLoTrinhMoi`). */

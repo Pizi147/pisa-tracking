@@ -190,6 +190,8 @@ export type LoTrinhD = {
     /** RA-2511: máy chủ `coKetQuaThi` (cùng luật `CO_KET_QUA_THI_SQL`) — "đã có KQ thi thật". */ coKq?: boolean;
     /** THI-LAI-1-KN: kỹ năng lấy điểm KQ thi thật lần trước (em chỉ thi lại kỹ năng còn lại). */
     layLai?: LayLaiThi | null } | null;
+  /** N254: KQ thi thật đã vào lịch sử khi chọn Học tiếp (cũ → mới). */
+  thiThatTruoc?: { ngay: string | null; l: number | null; r: number | null; w: number | null; s: number | null; ovr: number | null; target: number | null; khongThi: boolean }[];
 };
 /** Một dòng của chart / Bảng: lượt (có điểm · vắng · không học · sắp tới), S Ex, hay Thi thật. */
 type DongKn = DiemD & { a?: LuotD; nhanXet?: string | null };
@@ -217,6 +219,11 @@ export function thiThatCua(cy: LoTrinhD, homNay: string): ThiThatD | 'khong' | n
   if (ke?.confidence === 'month' && ke.month) return { loai: 'du-kien', tuan: null, thang: ke.month, nhan: ke.label, diem: trong, target };
   return null;
 }
+
+/** N254 (PTA 16/12): các lần thi thật trước Học tiếp — mỗi lần một hàng "Thi thật" (cùng kiểu hàng KQ), `ngay` để đặt đúng chỗ giữa các lượt MT. */
+export const thiThatTruocCua = (cy: LoTrinhD, homNay: string): { ngay: string | null; th: ThiThatD | 'khong' }[] =>
+  (cy.thiThatTruoc ?? []).map((h) => ({ ngay: h.ngay, th: h.khongThi ? 'khong' as const : { loai: 'kq' as const, tuan: h.ngay ? mondayOfDate(h.ngay) : null, thang: null,
+    nhan: h.ngay ? ngay(h.ngay, homNay) : '', diem: { l: h.l, r: h.r, w: h.w, s: h.s, ovr: h.ovr }, target: h.target } }));
 
 /**
  * Dữ liệu một kỹ năng cho chart D + Bảng (cùng một nguồn): lượt từ `attempts` (đủ mọi lượt — `diemKn`, không phải 4 mốc `points`), kỳ vọng của CHÍNH lượt,

@@ -178,6 +178,8 @@ export const toiThieuGhiChu = (kind: string, pb?: number | null): number => {
 export const HAN_MEETING_CX_NGAY = 5;
 /** N91 (chủ SP 30/11): việc con của một lần lên SOS — hạn 5 ngày tính từ lúc lên SOS (`created_at` của dòng); cấu hình riêng của Quản trị (CAU-HINH-CASE-SOS `hanNgay`) thắng. */
 export const HAN_SOS_CON_NGAY = 5;
+/** Hạn việc chính Phối hợp SOS (GVCN): 5 ngày tính cả ngày lên SOS (`cu`: xong trước mốc PR-B → + 5 như cũ). */
+export const hanSos = (sosLuc: string | null, cu = false): string | null => (sosLuc ? addDaysIso(ngayTheoGioVN(sosLuc) ?? sosLuc.slice(0, 10), HAN_SOS_CON_NGAY - (cu ? 0 : 1)) : null);
 /** Khoá `demo_config` của migrate N91 — GIÁ TRỊ = ngày lên bản (mốc): việc phối hợp XONG trước mốc tính hạn theo luật cũ (lịch sử sổ nghĩa vụ không đổi). */
 export const KHOA_N91 = 'pr_n91_han_da_chay';
 /** YT-3 (N91 một mô hình): GIÁ TRỊ = ngày lên bản — việc Phối hợp XONG từ mốc mang khoá sổ `phoi_hop_viec:{id}` (CÙNG khoá dòng mở); xong trước mốc giữ khoá lớp × việc × hạn. DB mới: ''. */

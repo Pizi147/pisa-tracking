@@ -24,6 +24,31 @@ function useChamLai<T>(v: T, ms = 400): T {
   return g;
 }
 
+/** Một bước đánh số của form Lộ trình mới — N254: khối Học tiếp dùng cùng kiểu. */
+const buoc = (so: number, nhan: ReactNode, con: ReactNode) => (
+  <section className="flex flex-col gap-2 border-b pb-3.5 last:border-b-0" style={{ borderColor: 'var(--line)' }} aria-label={typeof nhan === 'string' ? nhan : undefined}>
+    <span className="flex items-baseline gap-2 text-[13px] font-semibold text-slate-300"><span className="tabular-nums text-slate-500">{so}</span>{nhan}</span>
+    {con}
+  </section>
+);
+/** Ô "Bắt đầu" (OV-13m): Ngay bây giờ / Thứ Hai tuần … — Lộ trình mới và Học tiếp (N254). `daBatDau` = tuần đã bắt đầu (nút đầu ghi tuần thay "Ngay bây giờ"). */
+function OBatDau({ value, onChange, disabled, daBatDau }: { value: string; onChange: (v: string) => void; disabled?: boolean; daBatDau?: string | null }) {
+  const { homNay } = useNgayNghiepVu();
+  const hn = homNay ?? '';
+  const tuan = tuanChonDuoc(hn, 4);
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <NutChon chon={value === 'ngay'} disabled={disabled} onClick={() => onChange('ngay')}>{value === 'ngay' && daBatDau ? tuanLich(daBatDau, hn) : t('Ngay bây giờ')}</NutChon>
+      {/* N254 (PTA 16/12): đã bắt đầu → không còn chọn tuần khác (ẩn nút hẹn); K7: nút hẹn ghi mã tuần. */}
+      {!daBatDau && <NutChon chon={value !== 'ngay'} disabled={disabled} onClick={() => { if (value === 'ngay') onChange(tuan[0] ?? 'ngay'); }}>{tuanLich(tuan[0] ?? hn, hn)}</NutChon>}
+      {value !== 'ngay' && (
+        <select className="field w-auto" aria-label={t('Tuần bắt đầu')} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+          {tuan.map((m) => <option key={m} value={m}>{tuanLich(m, hn)} · {thuNgay(m, hn)}</option>)}
+        </select>
+      )}
+    </div>
+  );
+}
 /** Hộp "Tạm dừng / Kết thúc học" ngay trong panel Bước tiếp / Sau thi (k4 b): ô "Có thể quay lại học" TẮT sẵn vì vừa có KQ thi thật. */
 export type GiaTriDung = { ngay: string; lyDo: string; quayLai: boolean };
 export function KhoiDung({ v, onChange, loTrinh, disabled, daLuu }: { v: GiaTriDung; onChange: (v: GiaTriDung) => void; loTrinh: string | null; disabled?: boolean;
@@ -48,51 +73,81 @@ export function KhoiDung({ v, onChange, loTrinh, disabled, daLuu }: { v: GiaTriD
 }
 
 /**
- * HỌC TIẾP (N51, chủ SP 18/11) — ngay trong panel Bước tiếp / Sau thi như hộp "Tạm dừng / Kết thúc học": chọn là xong (cùng lộ trình chạy tiếp, lớp cũ, Target cũ);
- * hai ô tuỳ chọn Target (Sửa) · Lớp (Giữ / Lớp khác — máy chủ đi đúng đường Chuyển lớp). `thanHocTiep` = thân POST; `loiHocTiep` = ô còn thiếu.
+ * HỌC TIẾP (N51, chủ SP 18/11) — ngay trong panel Bước tiếp / Sau thi như hộp "Tạm dừng / Kết thúc học": cùng lộ trình chạy tiếp, lớp cũ, Target cũ.
+ * N254 (chủ SP 16/12): cùng bộ ô, cùng kiểu đánh số với form Lộ trình mới (trừ ô Lộ trình); MT của lộ trình giữ nguyên ở chỗ sẵn có (chủ SP 16/12 bỏ khối MT). `thanHocTiep` = thân POST; `loiHocTiep` = ô còn thiếu.
  */
-/** N126 ⑫: `thi` = "Thi tiếp" (ngày `YYYY-MM-DD` HOẶC tháng `YYYY-MM`, '' = không đổi) · `mon` = kỹ năng học (undefined = giữ môn đang học). */
-export type GiaTriHocTiep = { tg: string | null; lopKhac: boolean; lopMoiId: number | null; thi: string; mon?: string[] | null };
-export const HOC_TIEP_TRONG: GiaTriHocTiep = { tg: null, lopKhac: false, lopMoiId: null, thi: '' };
+/** N126 ⑫: `thi` = "Thi tiếp" (ngày `YYYY-MM-DD` HOẶC tháng `YYYY-MM`, '' = không đổi) · `mon` = kỹ năng học (undefined = giữ môn đang học).
+ *  N254: `batDau` = 'ngay' / Thứ Hai hẹn · `soMt` = Số lượng MT (undefined = giữ, '' = mặc định lộ trình). */
+export type GiaTriHocTiep = { tg: string | null; lopKhac: boolean; lopMoiId: number | null; thi: string; mon?: string[] | null; batDau: string; soMt?: string };
+export const HOC_TIEP_TRONG: GiaTriHocTiep = { tg: null, lopKhac: false, lopMoiId: null, thi: '', batDau: 'ngay' };
 export const thanHocTiep = (v: GiaTriHocTiep) => ({
   chon: 'hoc_tiep' as const, ...(v.tg?.trim() ? { mucTieu: v.tg.trim().replace(',', '.') } : {}), ...(v.lopKhac && v.lopMoiId ? { lopMoiId: v.lopMoiId } : {}),
   ...(v.thi ? { thiTiep: v.thi } : {}), ...(v.mon !== undefined ? { monDangKy: v.mon } : {}),
+  ...(v.batDau !== 'ngay' ? { batDau: v.batDau } : {}), ...(v.soMt !== undefined ? { soMt: v.soMt.trim() ? Number(v.soMt.trim()) : null } : {}),
 });
+const loiSoMtCua = (soMt: string | undefined) => (soMt?.trim() && !/^(?:[1-9]|1\d|20)$/.test(soMt.trim()) ? t('Số lượng MT: số nguyên 1–20') : null);
+/** N254 (PTA 16/12): Target sai báo ngay tại ô — cùng luật máy chủ `docTarget` (0–9 bước 0.5, có thể kèm KCK). Trống = giữ / chưa có. */
+export const loiTargetCua = (tg: string | null | undefined) => {
+  const m = /^(\d+(?:[.,]\d+)?)?\s*(kck)?$/i.exec(tg?.trim() ?? '');
+  const so = m?.[1] ? Number(m[1].replace(',', '.')) : null;
+  return tg?.trim() && (!m || (so !== null && !(so >= 0 && so <= 9 && Number.isInteger(so * 2)))) ? t('Target phải từ 0 đến 9, bước 0,5.') : null;
+};
 /** N126 ⑫ (N121): ô "Thi tiếp" — MỘT ô gõ ngày dd/mm/yyyy HOẶC tháng mm/yyyy + nút lịch; trống = chưa có lịch. */
 export function OThiTiep({ value, onChange, disabled, ngan }: { value: string; onChange: (v: string) => void; disabled?: boolean;
   /** N224 ⑨ (hộp Quay lại học, chủ SP "nhiều chữ quá"): gợi ý "mm/yyyy", không dòng phụ đọc lại ngày dưới ô (vẫn gõ được ngày). */ ngan?: boolean }) {
   const { homNay } = useNgayNghiepVu();
-  return <div className="max-w-[300px]"><ONgay kieu="ngay-hoac-thang" ariaLabel={t('Thi tiếp')} value={value} goiY={ngan ? 'mm/yyyy' : t('dd/mm/yyyy hoặc mm/yyyy')} khongPhu={ngan} toiThieu={homNay ?? undefined} onChange={onChange} disabled={disabled} /></div>;
+  /* N254 (K6): không dòng phụ đọc lại ngày dưới ô (chữ lặp "09/2027" + "SEP 2027"). */
+  return <div className="max-w-[300px]"><ONgay kieu="ngay-hoac-thang" ariaLabel={t('Thi tiếp')} value={value} goiY={ngan ? 'mm/yyyy' : t('dd/mm/yyyy hoặc mm/yyyy')} khongPhu toiThieu={homNay ?? undefined} onChange={onChange} disabled={disabled} /></div>;
 }
 /** id ô Lớp của Học tiếp = `lf.oId('lop-hoc-tiep')` ở form gọi (`loiHocTiep`) — "n ô cần sửa ↑" nhảy tới ô / nút Thử lại. */
 const O_LOP_HOC_TIEP = 'o-lop-hoc-tiep';
 const CHU_KHONG_HOC_TIEP = () => t('Chỉ khi HV đang học lộ trình này — chọn Lộ trình mới.');
 export const loiHocTiep = (v: GiaTriHocTiep, bt: TrangThaiBuocTiep) => (bt.hocTiepDuoc === false ? [{ khoa: 'chon', nhan: t('Học tiếp'), lyDo: CHU_KHONG_HOC_TIEP() }]
   : v.lopKhac && !v.lopMoiId ? [{ khoa: 'lop-hoc-tiep', nhan: t('Lớp'), lyDo: t('Chọn lớp') }]
-  : v.mon?.length === 0 ? [{ khoa: 'mon-hoc-tiep', nhan: t('Kỹ năng học'), lyDo: t('Chọn ít nhất một môn.') }] : []);
-export function KhoiHocTiep({ bt, v, onChange, loTrinh, bamLuu, disabled, nen = 'var(--surface)' }: {
+  : v.mon?.length === 0 ? [{ khoa: 'mon-hoc-tiep', nhan: t('Kỹ năng học'), lyDo: t('Chọn ít nhất một môn.') }]
+  : loiTargetCua(v.tg) ? [{ khoa: 'target-hoc-tiep', nhan: 'Target', lyDo: loiTargetCua(v.tg)! }]
+  : loiSoMtCua(v.soMt) ? [{ khoa: 'so-mt-hoc-tiep', nhan: t('Số lượng MT'), lyDo: loiSoMtCua(v.soMt)! }] : []);
+export function KhoiHocTiep({ bt, v, onChange, loTrinh, bamLuu, disabled, nen = 'var(--surface)', daBatDau }: {
   bt: TrangThaiBuocTiep; v: GiaTriHocTiep; onChange: (v: GiaTriHocTiep) => void; loTrinh: string | null; bamLuu?: boolean; disabled?: boolean;
   /** Chủ SP 18/11 "khung rõ": nền khối khác nền chỗ đặt (panel hồ sơ: trên nền nhấn `CanLam` → surface; panel Sau thi: trên surface → surface-2). */
   nen?: string;
+  /** N254 (Học tiếp đã lưu): tuần đã bắt đầu — nút đầu ô Bắt đầu ghi tuần đó. */
+  daBatDau?: string | null;
 }) {
   const dsLop = useApi<{ lop: LopDich[] }>(v.lopKhac ? `/students/${bt.studentId}/hoc-lai/lop-dich` : null, [v.lopKhac, bt.studentId]);
   const ds = lopChonLoTrinhMoi(loTrinh ?? 'LT1', dsLop.data?.lop ?? []).filter((l) => l.id !== bt.lopNay?.id);
   /* Lộ trình đã đóng / em tạm dừng, đã nghỉ: không có gì để "học tiếp" — nói lý do + bước kế, không bày ô. */
   if (bt.hocTiepDuoc === false) return <p role="alert" className="m-0 text-[13px] text-soon">{CHU_KHONG_HOC_TIEP()}</p>;
+  const loiSoMt = loiSoMtCua(v.soMt);
+  const loiTg = loiTargetCua(v.tg);
+  let so = 0;
   return (
-    <div className="flex flex-col gap-3 rounded-[10px] border p-3.5" style={{ borderColor: 'var(--line-strong)', background: nen }}>
-      <Truong nhan="Target" tuyChon as="div">
+    <div className="flex flex-col gap-3.5 rounded-[10px] border p-3.5" style={{ borderColor: 'var(--line-strong)', background: nen }}>
+      {/* Chủ SP 21/11: Target là MỘT ô điểm điền sẵn Target cũ — sửa thẳng, không nút "giữ / Sửa / Giữ Target"; để nguyên = giữ. */}
+      {buoc(++so, 'Target', (
         <div className="flex flex-wrap items-center gap-2.5 text-[14px]">
-          {/* Chủ SP 21/11: Target là MỘT ô điểm điền sẵn Target cũ — sửa thẳng, không nút "giữ / Sửa / Giữ Target"; để nguyên = giữ. */}
-          <input className="field w-24 tabular-nums" inputMode="decimal" autoComplete="off" aria-label="Target" placeholder={t('Ví dụ: 6.5')} value={v.tg ?? bt.target ?? ''} disabled={disabled}
+          <input className="field w-24 tabular-nums" inputMode="decimal" autoComplete="off" aria-label="Target" aria-invalid={!!loiTg || undefined} placeholder={t('Ví dụ: 6.5')} value={v.tg ?? bt.target ?? ''} disabled={disabled}
             onChange={(e) => onChange({ ...v, tg: e.target.value === bt.target ? null : e.target.value })} />
+          {loiTg && <span role="alert" className="text-sm text-bad">{loiTg}</span>}
         </div>
-      </Truong>
-      <Truong nhan={t('Lớp')} tuyChon as="div" loi={bamLuu && v.lopKhac && !v.lopMoiId ? t('Chọn lớp') : null}>
+      ))}
+      {/* N254 + N239: Số lượng MT của lộ trình đang học — điền sẵn, trống = mặc định lộ trình; tăng thì máy xếp thêm MT. */}
+      {buoc(++so, t('Số lượng MT'), (
+        <div className="flex flex-wrap items-center gap-2.5 text-[14px]">
+          <input className="field w-24 tabular-nums" type="number" inputMode="numeric" step={1} min={1} max={20} autoComplete="off" aria-label={t('Số lượng MT')}
+            aria-invalid={!!loiSoMt || undefined} placeholder={loTrinh === 'RF' ? '2' : '3'} value={v.soMt ?? (bt.soMt != null ? String(bt.soMt) : '')} disabled={disabled}
+            onChange={(e) => onChange({ ...v, soMt: e.target.value === (bt.soMt != null ? String(bt.soMt) : '') ? undefined : e.target.value })} />
+          {loiSoMt && <span role="alert" className="text-sm text-bad">{loiSoMt}</span>}
+        </div>
+      ))}
+      {buoc(++so, t('Bắt đầu'), <OBatDau value={v.batDau} onChange={(batDau) => onChange({ ...v, batDau })} disabled={disabled} daBatDau={daBatDau} />)}
+      {/* N126 ⑫: thời gian thi tiếp + kỹ năng học (lưu vào lịch thi HV + môn đăng ký). */}
+      {buoc(++so, t('Thi tiếp'), <OThiTiep value={v.thi} onChange={(thi) => onChange({ ...v, thi })} disabled={disabled} />)}
+      {buoc(++so, t('Lớp'), (
         <div className="flex flex-col gap-2">
           <div role="radiogroup" aria-label={t('Lớp')} className="flex flex-wrap gap-1.5">
-            <NutChon chon={!v.lopKhac} onClick={() => onChange({ ...v, lopKhac: false })}>{t('Giữ {lop}', { lop: bt.lopNay?.code ?? '' })}</NutChon>
-            <NutChon chon={v.lopKhac} onClick={() => onChange({ ...v, lopKhac: true })}>{t('Lớp khác')}</NutChon>
+            <NutChon chon={!v.lopKhac} disabled={disabled} onClick={() => onChange({ ...v, lopKhac: false })}>{t('Giữ {lop}', { lop: bt.lopNay?.code ?? '' })}</NutChon>
+            <NutChon chon={v.lopKhac} disabled={disabled} onClick={() => onChange({ ...v, lopKhac: true })}>{t('Lớp khác')}</NutChon>
           </div>
           {/* Rà ngoài 01 B4: lỗi tải ≠ "Đang tải…" / rỗng — báo tại ô + Thử lại, lựa chọn khác giữ nguyên. */}
           {v.lopKhac && dsLop.error && !dsLop.data ? <LoiTaiNho id={O_LOP_HOC_TIEP} chu={t('Không tải được lớp.')} onRetry={dsLop.reload} className="" />
@@ -100,18 +155,15 @@ export function KhoiHocTiep({ bt, v, onChange, loTrinh, bamLuu, disabled, nen = 
             <ChonLop id={O_LOP_HOC_TIEP} ariaLabel={t('Lớp khác')} value={v.lopMoiId} onChange={(id) => onChange({ ...v, lopMoiId: id })} invalid={bamLuu && !v.lopMoiId} tat={disabled}
               khongKhop={dsLop.data ? t('Không có lớp Fast Track khác đang chạy') : t('Đang tải…')} ds={ds} />
           )}
+          {bamLuu && v.lopKhac && !v.lopMoiId && <p role="alert" className="m-0 text-[13px] text-bad">{t('Chọn lớp')}</p>}
         </div>
-      </Truong>
-      {/* N126 ⑫: mọi hướng học tiếp chọn được thời gian thi tiếp + kỹ năng học (lưu vào lịch thi HV + môn đăng ký). */}
-      {/* PTA (rà #2552): hai ô ngắn một hàng ≥ 640 px — khối Học tiếp không cao quá. */}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Truong nhan={t('Thi tiếp')} tuyChon as="div"><OThiTiep value={v.thi} onChange={(thi) => onChange({ ...v, thi })} disabled={disabled} /></Truong>
-        {loTrinh !== null && (
-          <Truong nhan={t('Kỹ năng học')} tuyChon as="div" loi={v.mon?.length === 0 ? t('Chọn ít nhất một môn.') : null}>
-            <NutMon ariaLabel={t('Kỹ năng học')} value={v.mon !== undefined ? v.mon : bt.monDangKy ?? null} disabled={disabled} onChange={(mon) => onChange({ ...v, mon })} />
-          </Truong>
-        )}
-      </div>
+      ))}
+      {loTrinh !== null && buoc(++so, t('Kỹ năng học'), (
+        <>
+          <NutMon ariaLabel={t('Kỹ năng học')} value={v.mon !== undefined ? v.mon : bt.monDangKy ?? null} disabled={disabled} onChange={(mon) => onChange({ ...v, mon })} />
+          {v.mon?.length === 0 && <p role="alert" className="m-0 text-[13px] text-bad">{t('Chọn ít nhất một môn.')}</p>}
+        </>
+      ))}
     </div>
   );
 }
@@ -162,9 +214,10 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
   const lopDung = (dsLop.data?.lop ?? []).filter((l) => r && !kiemLopLoTrinhMoi(r, { code: l.code, ft: l.ft, route: l.route }));
   const loiTen = khac && !ten.trim() ? t('Ghi tên lộ trình "Khác".') : null;
   const loiMon = mon?.length === 0 ? t('Chọn ít nhất một môn.') : null;
-  const loiSoMt = soMt.trim() && !/^(?:[1-9]|1\d|20)$/.test(soMt.trim()) ? t('Số lượng MT: số nguyên 1–20') : null;
+  const loiSoMt = loiSoMtCua(soMt);
+  const loiTg = boTarget ? null : loiTargetCua(tg);
   const loiLop = lopKhac && !lopMoiId ? t('Chọn lớp') : xem.data?.loi && !loiTen && !loiMon ? xem.data.loi : null;
-  const lyDoTat = loiTen ?? loiMon ?? loiSoMt ?? (loiLop ? (lopKhac ? t('Chọn lớp để lưu') : r === 'RF' ? t('Chọn lớp RF để lưu') : t('Chọn lớp đúng loại để lưu')) : null);
+  const lyDoTat = loiTen ?? loiMon ?? loiTg ?? loiSoMt ?? (loiLop ? (lopKhac ? t('Chọn lớp để lưu') : r === 'RF' ? t('Chọn lớp RF để lưu') : t('Chọn lớp đúng loại để lưu')) : null);
   const hen = batDau !== 'ngay' ? batDau : null;
   const tenLt = khac ? ten.trim() || t('Khác') : r ?? '';
   const nutChinh = hen ? t('Hẹn bắt đầu {tuan}', { tuan: tuanLich(hen, hn) }) : khac ? t('Mở lộ trình') : t('Mở lộ trình {lt}', { lt: r ?? '' });
@@ -193,12 +246,6 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
     } catch (e: any) { setTt('loi'); setLoi(e?.message ?? null); }
   };
 
-  const buoc = (so: number, nhan: ReactNode, con: ReactNode) => (
-    <section className="flex flex-col gap-2 border-b pb-3.5 last:border-b-0" style={{ borderColor: 'var(--line)' }} aria-label={typeof nhan === 'string' ? nhan : undefined}>
-      <span className="flex items-baseline gap-2 text-[13px] font-semibold text-slate-300"><span className="tabular-nums text-slate-500">{so}</span>{nhan}</span>
-      {con}
-    </section>
-  );
   /* Lớp đang giữ sai loại (máy chủ báo) → nút tắt NGAY kèm lý do (k2); thiếu tên / chưa chọn lớp → báo sau khi bấm. */
   const tat = !!(xem.data?.loi && !loiTen && !lopKhac) || !!loiMon || (bamLuu && !!lyDoTat);
   const nut = <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => void luu()} disabled={tt === 'dang' || tat}>{nutChinh}</button>;
@@ -227,11 +274,12 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
             {loiMon && <p role="alert" className="m-0 text-[13px] text-bad">{loiMon}</p>}
           </>
         ))}
-        {buoc(3, <>Target{khac && <span className="font-normal text-slate-500">{t('(không bắt buộc)')}</span>}</>, (
+        {buoc(3, 'Target', (
           <div className="flex flex-wrap items-center gap-2.5 text-[14px]">
             {boTarget
               ? <b className="tabular-nums text-slate-100">—</b>
-              : <input className="field w-24 tabular-nums" inputMode="decimal" autoComplete="off" aria-label="Target" placeholder={t('Ví dụ: 6.5')} value={tg} onChange={(e) => setTg(e.target.value)} />}
+              : <input className="field w-24 tabular-nums" inputMode="decimal" autoComplete="off" aria-label="Target" aria-invalid={!!loiTg || undefined} placeholder={t('Ví dụ: 6.5')} value={tg} onChange={(e) => setTg(e.target.value)} />}
+            {!boTarget && loiTg && <span role="alert" className="text-sm text-bad">{loiTg}</span>}
             {!boTarget && bt.targetGoiY && tg.trim() === bt.targetGoiY && <span className="text-sm text-slate-500">{t('đã đạt {tg} · gợi ý +1.0', { tg: bt.target })}</span>}
             {boTarget && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-sm font-semibold sm:min-h-0" onClick={() => setBoTarget(false)}>{t('Sửa')}</button>}
             {khac && !boTarget && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-sm font-semibold sm:min-h-0" onClick={() => setBoTarget(true)}>{t('Bỏ Target')}</button>}
@@ -241,20 +289,10 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
           <div className="flex flex-wrap items-center gap-2.5 text-[14px]">
             <input className="field w-24 tabular-nums" type="number" inputMode="numeric" step={1} min={1} max={20} autoComplete="off" aria-label={t('Số lượng MT')}
               aria-invalid={!!loiSoMt || undefined} placeholder={r === 'RF' ? '2' : '3'} value={soMt} onChange={(e) => setSoMt(e.target.value)} />
-            <span className="text-sm text-slate-500">{loiSoMt ?? t('Trống = mặc định lộ trình')}</span>
+            {loiSoMt && <span role="alert" className="text-sm text-bad">{loiSoMt}</span>}
           </div>
         ))}
-        {buoc(5, t('Bắt đầu'), (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <NutChon chon={batDau === 'ngay'} onClick={() => setBatDau('ngay')}>{t('Ngay bây giờ')}</NutChon>
-            <NutChon chon={batDau !== 'ngay'} onClick={() => setBatDau(tuanChonDuoc(hn, 4)[0] ?? 'ngay')}>{t('Thứ Hai {ngay}', { ngay: thuNgay(tuanChonDuoc(hn, 4)[0] ?? hn, hn).replace(/^[^ ]+ /, '') })}</NutChon>
-            {batDau !== 'ngay' && (
-              <select className="field w-auto" aria-label={t('Tuần bắt đầu')} value={batDau} onChange={(e) => setBatDau(e.target.value)}>
-                {tuanChonDuoc(hn, 4).map((m) => <option key={m} value={m}>{tuanLich(m, hn)} · {thuNgay(m, hn)}</option>)}
-              </select>
-            )}
-          </div>
-        ))}
+        {buoc(5, t('Bắt đầu'), <OBatDau value={batDau} onChange={setBatDau} />)}
         {buoc(6, t('Thi tiếp'), <OThiTiep value={thi} onChange={setThi} disabled={tt === 'dang'} />)}
         {buoc(7, t('Lớp'), (
           <>

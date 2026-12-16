@@ -360,6 +360,8 @@ function MoRongEm({ r, kn, ca, ds, classId, coTheBaoCase, quaHan, onKn, onChiTie
   const o = (v: number | null | undefined, kv: number | null | undefined) => <ODiem kieu="gon" so={v == null ? null : fmtBand(v)} kq={soKyVong(v ?? null, kv ?? null)} />;
   const toi = r.next?.kindLabel ? `${dich(r.next.kindLabel)}${r.next.weekStart ? ` · ${tuanLich(r.next.weekStart, homNay)}` : ''}` : null;
   const dienThoai = useDienThoai();
+  /* N254 (chủ SP 16/12): em Học tiếp — dòng "Thi thật" (KQ thi gần nhất) làm mốc giữa các lượt MT, đúng thứ tự thời gian (`sau` lượt mới hơn đứng trên). */
+  const tt = r.thiThat ?? null;
   const cotLuot: DinhNghiaCot[] = [
     { key: 'luot', nhan: t('Lượt'), kieu: 'ten', rong: dienThoai ? 56 : 76 },
     ...(dienThoai ? (['l', 'r', 'w', 's'] as const).map((k) => ({ key: k, nhan: k.toUpperCase(), kieu: 'diem' as const, rong: 48 }))
@@ -375,11 +377,26 @@ function MoRongEm({ r, kn, ca, ds, classId, coTheBaoCase, quaHan, onKn, onChiTie
           {/* GD-6 (lời 25 ý 3): TVV của em — chữ nhỏ mờ, chỉ ở đây. */}
           {r.tvv && <span className="ml-auto text-xs font-medium text-faint">TVV {r.tvv}</span>}
         </div>
-        {ls.length || dv ? (
+        {ls.length || dv || tt ? (
           /* `Bang chat` (BANG-3: một bảng cho cả hệ) — hàng tự vẽ để dòng Đầu vào gộp ô W1 · W2 khi chỉ có W gộp (F09: có W1 / W2 thì tách). 375 (mockup B1): W gộp một cột, không Kỳ vọng. */
-          <div className="[&_tbody_tr:last-child>td]:!border-b-0 [&_th]:!bg-transparent [&_th]:!text-xs [&_th]:!text-faint max-sm:[&_td]:!px-1 max-sm:[&_th]:!px-1"><Bang chat deu khung={false} the375={false} ten={t('Điểm theo lượt')} cot={cotLuot} hang={[...ls.map((h) => ({ h, dv: null })), ...(dv ? [{ h: null, dv }] : [])]}
-            khoa={(x) => x.h?.id ?? 'dv'} hangRieng={(x) => {
+          <div className="[&_tbody_tr:last-child>td]:!border-b-0 [&_th]:!bg-transparent [&_th]:!text-xs [&_th]:!text-faint max-sm:[&_td]:!px-1 max-sm:[&_th]:!px-1"><Bang chat deu khung={false} the375={false} ten={t('Điểm theo lượt')} cot={cotLuot} hang={[...ls.slice(0, tt?.sau ?? ls.length).map((h) => ({ h, dv: null, tt: false })), ...(tt ? [{ h: null, dv: null, tt: true }] : []),
+              ...ls.slice(tt?.sau ?? ls.length).map((h) => ({ h, dv: null, tt: false })), ...(dv ? [{ h: null, dv, tt: false }] : [])]}
+            khoa={(x) => x.h?.id ?? (x.tt ? 'tt' : 'dv')} hangRieng={(x) => {
               const c = new Map(cotLuot.map((k) => [k.key, k]));
+              if (x.tt && tt) return (
+                <tr>
+                  <OBang c={c.get('luot')!}>
+                    <span className="whitespace-nowrap">{t('Thi thật')}</span>
+                    {tt.ngay && !dienThoai && <small className="block whitespace-nowrap text-xs font-medium text-faint">{ngay(tt.ngay)}</small>}
+                  </OBang>
+                  {tt.khongThi ? <OBang c={c.get('l')!} colSpan={cotLuot.length - 1}><span className="text-dim">{t('Không thi')}</span></OBang> : <>
+                    <OBang c={c.get('l')!}>{o(tt.l, tt.target)}</OBang><OBang c={c.get('r')!}>{o(tt.r, tt.target)}</OBang>
+                    {dienThoai ? <OBang c={c.get('w')!}>{o(tt.w, tt.target)}</OBang> : <OBang c={c.get('w1')!} colSpan={2}>{o(tt.w, tt.target)}</OBang>}
+                    <OBang c={c.get('s')!}>{o(tt.s, tt.target)}</OBang><OBang c={c.get('ovr')!}>{o(tt.ovr, tt.target)}</OBang>
+                    {!dienThoai && <OBang c={c.get('kv')!}>{tt.target != null ? fmtBand(tt.target) : '–'}</OBang>}
+                  </>}
+                </tr>
+              );
               /* N195: ô W theo `oWDauVao` — W1 · W2 › W gộp › Grammar ở chỗ W khi không có W. */
               const oW = oWDauVao(dv);
               const chuW = oW.kieu === 'w12' ? fmtBand(dv!.writing) : oW.kieu === 'w' ? fmtBand(oW.w) : oW.kieu === 'grammar' ? `Grammar ${oW.chu}` : fmtBand(null);

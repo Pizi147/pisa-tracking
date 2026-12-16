@@ -142,7 +142,10 @@ export function ChuLuu({ tt, loi, luc, gon, chuDang }: { tt: TtLuu; loi?: string
   if (tt === 'loi' && gon) return <span role="alert" title={loi ?? undefined} className="font-semibold text-bad">⚠ {t('Không lưu được')}</span>;
   /* LUU-HET-PHIEN: 401 → câu hết phiên đứng một mình ("Phiên đăng nhập đã hết — đăng nhập lại để lưu. Chữ đang gõ vẫn giữ."), không kèm "Không lưu được —". */
   if (tt === 'loi' && loi === cauHetPhien()) return <span role="alert" className="font-semibold text-bad">⚠ {loi}. {t('Chữ đang gõ vẫn giữ.')}</span>;
-  if (tt === 'loi') return <span role="alert" className="font-semibold text-bad">⚠ {t('Không lưu được')}{loi ? ` — ${loi.replace(/\.\s*$/, '')}` : ''}. {t('Chữ đang gõ vẫn giữ.')}</span>;   // câu lỗi có dấu chấm cuối: không ra ".."
+  /* N254: câu máy chủ đã mở đầu "Không lưu được" → không lặp ("Không lưu được — Không lưu được …"). */
+  const dau = t('Không lưu được'), ly0 = loi?.replace(/\.\s*$/, '');
+  const ly = ly0?.startsWith(dau) ? ly0.slice(dau.length).replace(/^\s*[—:-]?\s*/, '') : ly0;
+  if (tt === 'loi') return <span role="alert" className="font-semibold text-bad">⚠ {t('Không lưu được')}{ly ? ` — ${ly}` : ''}. {t('Chữ đang gõ vẫn giữ.')}</span>;   // câu lỗi có dấu chấm cuối: không ra ".."
   if (tt === 'dang') {
     return (
       <span role="status" className="inline-flex items-center gap-1.5 font-semibold text-doing">

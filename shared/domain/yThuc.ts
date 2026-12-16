@@ -500,7 +500,7 @@ export function nhanMocViPham(bac: number, dichChu: (s: string) => string = (s) 
  * "Đã xử lý · RP1"); nhận chuỗi đã dịch (bản Anh "Report 4 + Meeting CX/BD" cũng khớp); gọi lại trên chuỗi đã ngắn không đổi.
  * `bacDu` giữ tên cho nơi gọi cũ (panel quyết) — nay cùng nhãn ngắn.
  */
-export const bacNgan = (s: string): string => s
+export const bacNgan = (s: string | null | undefined): string => (s ?? '')   // việc đã xong (`useDaXong`) có thể không có `reason` — không sập trang
   .replace(/\bReport (\d+) \+ Meeting \S+/gi, 'RP$1+M')
   .replace(/\bReport (\d+)/gi, 'RP$1')
   .replace(/\bWL (\d+)/g, 'WL$1');

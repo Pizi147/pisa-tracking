@@ -1954,6 +1954,7 @@ await checkAsync('DOC-IT-2 (×3) · mini test chưa có tỉ lệ + hẹn Lộ t
     for (const { sql, args } of cau) {
       const plan = (conn.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...args) as any[]).map((r) => r.detail as string);
       if (!plan.some((d) => d.includes(chiMuc)) || plan.some((d) => /^SCAN (cur|learning_cycles)$/.test(d))) loi.push(`${ten}: ${plan.join(' | ')}`);
+      if (chiMuc === CHI_MUC_DOC_IT_2[1][0] && !plan.some((d) => d.includes(CHI_MUC_DOC_IT_2[2][0]))) loi.push(`hẹn Học tiếp (N254): ${plan.join(' | ')}`);
     }
   }
   assert(!loi.length, loi.join(' · '));

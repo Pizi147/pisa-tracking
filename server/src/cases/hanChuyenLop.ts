@@ -10,7 +10,7 @@
 import { chenNhieuDong, db } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
-import { CASE_CATEGORY_SKILL, addDaysIso, caseDedupKey, caseTopicLabel, hanKyGhiKetQua, hanThemPa, planDueDate, urgencyFromSos } from '../../../shared/domain/index.ts';
+import { CASE_CATEGORY_SKILL, addDaysIso, caseDedupKey, caseTopicLabel, hanBaoPh, hanKyGhiKetQua, hanPhoiHop, hanSos, hanThemPa, planDueDate, urgencyFromSos } from '../../../shared/domain/index.ts';
 import { writeAuditLo } from '../platform/audit.ts';
 import { hanXacNhan } from '../../../shared/domain/sosV4.ts';
 import { viecCaseQuaHan } from '../migrate/prResetHanCase.ts';
@@ -96,14 +96,57 @@ export function datLaiHanKhiHocTiep(studentId: number, cycleId: number, ngay: st
       (SELECT ax.cycle_id FROM assessment_attempts ax WHERE ax.id = sc.attempt_id),
       (SELECT cyz.id FROM learning_cycles cyz WHERE cyz.student_id = ?1 AND cyz.route IS NOT NULL AND substr(cyz.started_at, 1, 10) <= substr(sc.created_at, 1, 10)
         ORDER BY cyz.seq DESC LIMIT 1)) = ?2`).all(studentId, cycleId) as any[]).map((r) => r.id as number);
-  if (!caseIds.length) return 0;
-  const ds = hanTheoLuat(conn, caseIds, ngay).filter((v) => v.moi > v.han);
-  if (!ds.length) return 0;
-  ghiHanMoi(conn, ds.map((v) => [v.loai, v.id, v.moi]));
+  const ds = caseIds.length ? hanTheoLuat(conn, caseIds, ngay).filter((v) => v.moi > v.han) : [];
+  if (ds.length) ghiHanMoi(conn, ds.map((v) => [v.loai, v.id, v.moi]));
+  const nk = [...ds.map((v) => [`hoc_tiep:${COT[v.loai][1]}`, v.id, v.cot, v.moi]), ...hanPhoiHopHocTiep(conn, cycleId, ngay)];
+  if (!nk.length) return 0;
   conn.prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc, ngay)
     SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]'), json_extract(value, '$[3]'), 2, ?, ?, ? FROM json_each(?)`)
-    .run(boi, luc, ngay, JSON.stringify(ds.map((v) => [`hoc_tiep:${COT[v.loai][1]}`, v.id, v.cot, v.moi])));
-  return ds.length;
+    .run(boi, luc, ngay, JSON.stringify(nk));
+  return nk.length;
+}
+
+/** N254 (PTA 16/12): việc Phối hợp SOS của lộ trình — ẩn sau thi thật (N46) như Case — Học tiếp hiện lại: hạn theo cột `han_chon` (bảng · khoá dòng). */
+const COT_PH = {
+  'hoc_tiep:sca.han_chon': ['sos_coordination_actions', 'id'],
+  'hoc_tiep:sos_cha.han_chon': ['viec_sos_cha', 'attempt_id'],
+  'hoc_tiep:bao_ph.han_chon': ['viec_bao_ph', 'id'],
+} as const;
+
+/**
+ * Hạn việc Phối hợp SOS đang mở của lộ trình tính lại như sinh ngày `ngay` (dòng phối hợp · việc chính GVCN · việc TVV báo PH), chỉ khi DÀI hơn — ghi `han_chon`.
+ * Trả dòng nhật ký `[loai, id, han_chon cũ, hạn mới]`. Ba câu đọc + tối đa ba câu ghi, không theo số việc.
+ * ponytail: phần Meeting (`meeting_phan`) chỉ có hạn đặt tay — giữ nguyên; thêm khi chủ SP muốn dời cả hạn tay.
+ */
+function hanPhoiHopHocTiep(conn: any, cycleId: number, ngay: string): [string, number, string | null, string][] {
+  const ds: [keyof typeof COT_PH, number, string | null, string][] = [];
+  const LUOT = `SELECT id FROM assessment_attempts WHERE cycle_id = ? AND status != 'cancelled' AND COALESCE(kind, 'mock') = 'mock'`;
+  for (const x of conn.prepare(`SELECT id, kind, created_at, han_chon, pb_moc FROM sos_coordination_actions WHERE status = 'pending' AND attempt_id IN (${LUOT})`).all(cycleId) as any[]) {
+    const cu = hanPhoiHop(x.kind, x.created_at, x.han_chon, x.pb_moc ?? null), moi = hanPhoiHop(x.kind, ngay, null, x.pb_moc ?? null);
+    if (cu && moi && moi > cu) ds.push(['hoc_tiep:sca.han_chon', x.id, x.han_chon ?? null, moi]);
+  }
+  const moiCha = hanSos(ngay)!;
+  for (const a of conn.prepare(`SELECT a.id, vc.han_chon, (SELECT MIN(x.created_at) FROM sos_coordination_actions x WHERE x.attempt_id = a.id) AS sos_luc
+      FROM assessment_attempts a LEFT JOIN viec_sos_cha vc ON vc.attempt_id = a.id WHERE a.id IN (${LUOT}) AND vc.xong_luc IS NULL
+        AND EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.status = 'pending')`).all(cycleId) as any[]) {
+    const cu = a.han_chon ?? hanSos(a.sos_luc);
+    if (cu && moiCha > cu) ds.push(['hoc_tiep:sos_cha.han_chon', a.id, a.han_chon ?? null, moiCha]);
+  }
+  const moiPh = hanBaoPh(ngay);
+  for (const v of conn.prepare(`SELECT v.id, v.han, v.han_chon FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id
+      WHERE v.trang_thai = 'mo' AND x.attempt_id IN (${LUOT})`).all(cycleId) as any[]) {
+    if (moiPh > (v.han_chon ?? v.han)) ds.push(['hoc_tiep:bao_ph.han_chon', v.id, v.han_chon ?? null, moiPh]);
+  }
+  for (const k of Object.keys(COT_PH) as (keyof typeof COT_PH)[]) {
+    const nhom = ds.filter((d) => d[0] === k).map((d) => [d[1], d[3]]);
+    if (!nhom.length) continue;
+    const [bang, khoa] = COT_PH[k];
+    if (bang === 'viec_sos_cha') conn.prepare(`INSERT INTO viec_sos_cha (attempt_id, han_chon) SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?)
+        WHERE true ON CONFLICT(attempt_id) DO UPDATE SET han_chon = excluded.han_chon`).run(JSON.stringify(nhom));
+    else conn.prepare(`UPDATE ${bang} SET han_chon = (SELECT json_extract(j.value, '$[1]') FROM json_each(?1) j WHERE json_extract(j.value, '$[0]') = ${bang}.${khoa})
+        WHERE ${khoa} IN (SELECT json_extract(value, '$[0]') FROM json_each(?1))`).run(JSON.stringify(nhom));
+  }
+  return ds;
 }
 
 /** Hoàn tác Học tiếp: hạn về giá trị cột trước — chỉ việc mà hạn hiện tại còn đúng hạn Học tiếp đặt (người khác đã đổi tiếp → giữ); xoá nhật ký lần đó. */
@@ -111,8 +154,10 @@ export function hoanTacHanHocTiep(luc: string) {
   const conn = db();
   const ds = conn.prepare(`SELECT loai, viec_id, han_cu, han_moi FROM viec_han_lan WHERE loai LIKE 'hoc_tiep:%' AND luc = ?`).all(luc) as any[];
   for (const l of ds) {
-    const [bang, cot] = Object.values(COT).find((x) => `hoc_tiep:${x[1]}` === l.loai)!;
-    conn.prepare(`UPDATE ${bang} SET ${cot} = ? WHERE id = ? AND ${cot} = ?`).run(l.han_cu, l.viec_id, l.han_moi);
+    const ph = COT_PH[l.loai as keyof typeof COT_PH];
+    const c = Object.values(COT).find((x) => `hoc_tiep:${x[1]}` === l.loai);
+    const [bang, cot, khoa] = ph ? [ph[0], 'han_chon', ph[1]] : [c![0], c![1], 'id'];
+    conn.prepare(`UPDATE ${bang} SET ${cot} = ? WHERE ${khoa} = ? AND ${cot} = ?`).run(l.han_cu, l.viec_id, l.han_moi);
   }
   if (ds.length) conn.prepare(`DELETE FROM viec_han_lan WHERE loai LIKE 'hoc_tiep:%' AND luc = ?`).run(luc);
 }

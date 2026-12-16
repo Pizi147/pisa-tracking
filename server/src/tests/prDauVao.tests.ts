@@ -202,7 +202,7 @@ export async function runPrDauVaoTests(t: YThucTestKit) {
   check('DV-9 · #2699 (chủ SP 08/12 "thi thật trống trơn có mỗi Overall"): dòng Thi thật hồ sơ HV — chưa KQ: từng ô L · R · W · S · OVR "–"; nhập dở vẫn hiện ô đã có', () => {
     const s = fs.readFileSync(path.resolve('web/src/modules/students/StudentDetailPage.tsx'), 'utf8');
     assert(!s.includes('<td colSpan={6} className="td" />'), 'còn ô gộp trống');
-    assert(s.includes("(thi.loai === 'kq' || Object.values(thi.diem).some((v) => v != null))"), 'nhập dở không hiện');
+    assert(s.includes("(th.loai === 'kq' || Object.values(th.diem).some((v) => v != null))"), 'nhập dở không hiện');   // N254: `kqCua` dùng chung cho mọi hàng Thi thật
   });
 
   check('DV-10 · `dauVaoCua`: MT liên kết thắng cột đã có (kể cả chỉ Grammar); Grammar lấy từ cột; MT chưa điểm → cột', () => {
