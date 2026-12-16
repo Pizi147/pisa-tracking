@@ -28,8 +28,9 @@ export function dongBoNguyenNhanMt(theo: { caseIds?: readonly number[]; attemptI
   if (theo.attemptId != null) {
     const k = theo.skill ? ' AND sc.topic = ?' : '';
     const ts = theo.skill ? [theo.skill] : [];
-    rows.push(...conn.prepare(`${chon} AND sc.mo_ta_attempt_id = ?${k}`).all(theo.attemptId, ...ts) as any[]);
-    rows.push(...conn.prepare(`${chon} AND sc.mo_ta_attempt_id IS NULL AND sc.attempt_id = ?${k}`).all(theo.attemptId, ...ts) as any[]);
+    /* PR-21b: hai nhánh một câu (UNION ALL — mỗi nhánh giữ chỉ mục của nó), trước hai câu mỗi lần lưu điểm. */
+    rows.push(...conn.prepare(`${chon} AND sc.mo_ta_attempt_id = ?${k} UNION ALL ${chon} AND sc.mo_ta_attempt_id IS NULL AND sc.attempt_id = ?${k}`)
+      .all(theo.attemptId, ...ts, theo.attemptId, ...ts) as any[]);
   }
   if (theo.caseIds?.length) {
     theoLo([...new Set(theo.caseIds)], (lo, ph) => { rows.push(...conn.prepare(`${chon} AND sc.id IN (${ph})`).all(...lo) as any[]); }, THAM_SO_TOI_DA);

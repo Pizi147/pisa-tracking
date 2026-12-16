@@ -750,13 +750,14 @@ export function keHoachCaseTam(attempt: { id: number; student_id: number; cycle_
   /* DB CHƯA migrate (chưa có cột `tam`) → chưa có Case tạm nào để xoá. */
   const coCot = coCotTam.has(conn) || nho('co_cot_tam', () => !!conn.prepare(`SELECT 1 FROM pragma_table_info('sos_cases') WHERE name = 'tam'`).get());
   if (coCot) coCotTam.add(conn);   // TOC-PUT: cột đã có thì có mãi — khỏi hỏi lược đồ mỗi lần lưu điểm
-  const xoa = !coCot ? [] : (conn.prepare(`SELECT id, topic FROM sos_cases WHERE attempt_id = ? AND tam = 1 AND status != 'done'`).all(attempt.id) as any[])
-    .filter((c) => !muon.includes(c.topic)).map((c) => c.id as number);
-  const mo = new Set((conn.prepare(`SELECT id, category FROM sos_cases WHERE student_id = ? AND COALESCE(cycle_id, 0) = ? AND status != 'done'`)
-    .all(attempt.student_id, attempt.cycle_id ?? 0) as any[]).filter((c) => !xoa.includes(c.id)).map((c) => c.category as string));
-  const noi = new Set((conn.prepare(`SELECT skill FROM case_signals WHERE attempt_id = ? AND status = 'linked' AND (case_id IS NOT NULL OR resolution_note = ?)`)
-    .all(attempt.id, TIN_HIEU_CASE_DA_XOA) as any[])
-    .map((r) => r.skill as string));
+  /* PR-21b: ba tập (Case tạm của lượt · Case đang mở của em · kỹ năng có tín hiệu đã nối) MỘT câu, `k` phân loại — trước ba câu mỗi lần lưu điểm. */
+  const ba = conn.prepare(`${coCot ? `SELECT 0 AS k, id AS id, topic AS v FROM sos_cases WHERE attempt_id = ?1 AND tam = 1 AND status != 'done' UNION ALL ` : ''}
+      SELECT 1 AS k, id AS id, category AS v FROM sos_cases WHERE student_id = ?2 AND COALESCE(cycle_id, 0) = ?3 AND status != 'done'
+      UNION ALL SELECT 2 AS k, NULL AS id, skill AS v FROM case_signals WHERE attempt_id = ?1 AND status = 'linked' AND (case_id IS NOT NULL OR resolution_note = ?4)`)
+    .all(attempt.id, attempt.student_id, attempt.cycle_id ?? 0, TIN_HIEU_CASE_DA_XOA) as { k: number; id: number | null; v: string }[];
+  const xoa = ba.filter((r) => r.k === 0 && !muon.includes(r.v)).map((r) => r.id as number);
+  const mo = new Set(ba.filter((r) => r.k === 1 && !xoa.includes(r.id as number)).map((r) => r.v));
+  const noi = new Set(ba.filter((r) => r.k === 2).map((r) => r.v));
   return { tao: muon.filter((s) => !mo.has(categoryOf(s) as string) && !noi.has(s)), xoa };
 }
 

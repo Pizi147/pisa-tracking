@@ -16,7 +16,7 @@ import { chanLtDong } from '../fasttrack/loTrinhDong.ts';
 import { ensurePeriod, ensurePeriods, mondayOf, periodById, weekInfo } from '../platform/week.ts';
 import { TUAN_BAN_KN_SQL, TUAN_BAN_LUOT_SQL, apMonChoLuotMoi, recomputeCompletionWeek, tinhLaiMtCu, tuanTheoId } from '../fasttrack/skillSchedule.ts';
 import { allProgrammes, programmeByCode, taoBaiThuongMacDinh, type ProgrammeInfo } from '../normal/regular.ts';
-import { coNho, nho } from '../platform/nguCanhRequest.ts';
+import { coNho, goiY, nho } from '../platform/nguCanhRequest.ts';
 
 /**
  * TUẦN BẮT ĐẦU HỌC → LỊCH MT MẶC ĐỊNH, VÀ TIẾN ĐỘ LỚP.
@@ -517,7 +517,8 @@ export function classProgressMany(classIds: number[]): Map<number, ClassProgress
      `tinhTienDoNhieu` (thứ tự bảng lớp đã nhớ). */
   const da = nho('tien-do-lop', () => new Map<number, ClassProgress>());
   const thieu = classIds.filter((id) => !da.has(id));
-  if (thieu.length) for (const [id, v] of tinhTienDoNhieu(thieu)) da.set(id, v);
+  /* PR-21b: thiếu lớp → đọc luôn lớp gợi ý còn thiếu (`/my-work`: Chốt lộ trình + Báo cáo PH chung một câu). */
+  if (thieu.length) for (const [id, v] of tinhTienDoNhieu([...new Set([...thieu, ...goiY('lop-bc').filter((id) => !da.has(id))])])) da.set(id, v);
   const can = new Set(classIds);
   const out = new Map<number, ClassProgress>();
   for (const c of lopDayDu().values()) if (can.has(c.id) && da.has(c.id)) out.set(c.id, structuredClone(da.get(c.id)!));
