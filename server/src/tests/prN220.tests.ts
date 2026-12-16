@@ -85,7 +85,9 @@ export async function runPrN220Tests(t: any) {
 
   check('N220-2 · chỉ mở bình luận: nội dung việc kia vẫn 403; người chỉ-bình-luận "@" không thêm được Theo dõi; "@" người ngoài → 400, không lưu', () => thu(() => {
     const k = cayTay();
-    assert(ma(() => mg.mgmtTaskDetail(k.c, k.c1)) === 403, 'c không xem được việc c1');
+    /* PR-35 RC12 (N152): c thấy bước c1 trong Tuyến của việc chính → mở được KHUNG (người, hạn), nội dung vẫn không (N220 "nội dung việc kia vẫn 403" · N244). */
+    const kh = mg.mgmtTaskDetail(k.c, k.c1);
+    assert(kh.chiKhung === true && kh.note === null && kh.tep.length === 0 && !mg.docDuocViec(k.c, k.c1), 'c chỉ thấy khung việc c1, không nội dung');
     assert(ma(() => bl.dsBinhLuan(k.c, 'van_hanh', k.c1)) === 200, 'nhưng bình luận được');
     const soTd = () => get('SELECT COUNT(*) AS n FROM viec_theo_doi').n as number;
     const soBl = () => get('SELECT COUNT(*) AS n FROM viec_binh_luan').n as number;

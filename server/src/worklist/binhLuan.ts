@@ -1,6 +1,6 @@
 /**
  * N194 (chủ SP 10/12, mockup `thiet-ke/v38/binh-luan.html`): BÌNH LUẬN + TRẢ LỜI trong việc. Khoá việc (loai, ref_id):
- *   - `LOAI_GIAO` (khối giao việc) — quyền đọc = `requireDoc` · `van_hanh` (việc tay) — `coQuyenTheoViec` · `case` — `kiemXemCase`.
+ *   - `LOAI_GIAO` (khối giao việc) — quyền đọc = `requireDoc` · `van_hanh` (việc tay) — `docDuocViec` · `case` — `kiemXemCase`.
  * Ai đọc được việc thì đọc + viết + trả lời (người chỉ xem cũng vậy — bình luận không đổi việc).
  * N220 (chủ SP 14/12): + người phụ trách / giao / theo dõi BẤT KỲ việc nào trong HỆ VIỆC (`heViec.ts`) — chỉ bình luận, không mở xem / sửa việc. Sửa: chỉ người viết. Xoá mềm + khôi phục: người viết, Quản trị.
  * Trả lời một tầng: `cha_id` = gốc luồng; trả lời một trả lời vẫn vào luồng đó, `tra_loi_id` giữ dòng được trả lời ("↳ tên").
@@ -18,7 +18,7 @@ import { headCua, headGdcnO } from './nguoiNhan.ts';
 import { gvcnCuaLop } from './theoDoiMacDinh.ts';
 import { notifyLo } from '../platform/audit.ts';
 import { HD_VIEC, LOAI_GIAO, VAI_BPXL, baoTheoDoiLo, kiemNguoiNhanLo, docViecBinhLuan, ghiLan, themTheoDoiDong, type LoaiGiao, type LoaiTheoDoi } from './giaoViec.ts';
-import { coQuyenTheoViec } from './mgmttasks.ts';
+import { docDuocViec } from './mgmttasks.ts';
 import { caseTitleOf, kiemXemCase } from '../cases/cases.ts';
 import { kiemXemTuyen } from '../yThuc/tuyen.ts';
 import { chaCuaLuot } from '../yThuc/sosCha.ts';
@@ -72,7 +72,7 @@ export function congBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number): Cong
 /** Cổng đọc việc (`p` null = không kiểm, người đã qua cổng hệ) + (khi gửi) tiêu đề / người nhận chuông ngoài dòng theo dõi. */
 function congViec(p: Principal | null, loai: LoaiBinhLuan, id: number): Cong {
   if (loai === 'van_hanh') {
-    if (p && !coQuyenTheoViec(p, id)) throw forbidden('Công việc này không được giao cho bạn.');
+    if (p && !docDuocViec(p, id)) throw forbidden('Công việc này không được giao cho bạn.');   // RC12 (N218): chỉ thấy bước trong Tuyến → không đọc bình luận (trừ cổng hệ dưới)
     return { tieuDe: '', studentId: null,
       cn: () => (db().prepare('SELECT branch_id FROM tasks WHERE id = ?').get(id) as { branch_id: number | null } | undefined)?.branch_id ?? null,
       them: () => {

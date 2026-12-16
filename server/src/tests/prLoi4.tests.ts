@@ -13,6 +13,7 @@ export async function runPrLoi4Tests(t: any) {
   const intake: any = await import('../classes/intake.ts');
   const week: any = await import('../platform/week.ts');
   const gv: any = await import('../worklist/giaoViec.ts');
+  const { nguoiGiuYThuc, trangThaiYThuc } = await import('../yThuc/trangThai.ts');
   const bp: any = await import('../yThuc/baoPhTvv.ts');
   const ph: any = await import('../yThuc/phoiHop.ts');
   const xu: any = await import('../yThuc/xuLy.ts');
@@ -161,7 +162,9 @@ export async function runPrLoi4Tests(t: any) {
     const r = get('SELECT phu_trach_id FROM viec_xu_ly WHERE id = ?', xl.sid);
     assert(r.phu_trach_id === null, `việc gán GVCN cũ: ${JSON.stringify(r)}`);
     const v = gv.docViec('xu_ly', xl.sid);
-    assert(v.mo && v.phuTrach[0] === moi, `sau từ chối: ${JSON.stringify({ mo: v.mo, pt: v.phuTrach })}`);
+    /* PR-35 RC05 (H1): Phụ trách panel = người giữ của dòng /my-work (`nguoiGiuYThuc`) — việc đã quá hạn thì GVCN LÚC HẠN (N83), chưa quá hạn thì GVCN hiện tại. */
+    const giu = nguoiGiuYThuc(trangThaiYThuc([xl.sid], TODAY), TODAY).get(`x:${xl.sid}`) ?? moi;
+    assert(v.mo && v.phuTrach[0] === giu, `sau từ chối: ${JSON.stringify({ mo: v.mo, pt: v.phuTrach, giu })}`);
   }));
   /** P2 rà #2320: người được giao (GV khác) gửi đề xuất; `truocQuyet` chạy giữa lúc gửi và lúc Head từ chối. Trả dòng `viec_xu_ly` + docViec sau từ chối. */
   const giaoGuiTuChoi = (truocQuyet: (ycId: number, gvbm: number) => void) => {
