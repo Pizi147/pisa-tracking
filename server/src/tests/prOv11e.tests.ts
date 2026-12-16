@@ -89,11 +89,19 @@ export async function runPrOv11eTests(t: YThucTestKit) {
     const n = ds[0];
     assert(n.luot.length >= 1 && n.luot.every((l: any) => l.href === `/test/diem-lop?lop=${FT101}&luot=mt:${l.so}&trong=cu&ma=${encodeURIComponent(n.classCode)}` && l.soEm > 0), `lượt: ${JSON.stringify(n.luot)}`);
     assert(n.href === n.luot[0].href, `href dòng = lượt đầu: ${n.href}`);
-    for (const l of n.luot) {
-      /* Cùng bộ lọc với web (`DiemTheoLop`, `trong=cu`): hàng MT cũ (`lichSu`) còn ô trống (`oTrongLuotFt`). */
-      const hang = diemLuot.bangTheoLuot(QL, FT101, `mt:${l.so}`, TODAY).ft.rows.filter((r: any) => r.lichSu && r.cells.some(d.oTrongLuotFt));
-      assert(l.soEm === new Set(hang.map((r: any) => r.studentId)).size, `MT${l.so}: ${l.soEm} HV ≠ ${hang.length} hàng lọc`);
-    }
+    const soHang = (so: number) => {
+      /* Cùng bộ lọc với web (`DiemTheoLop`, `trong=cu`): `emMtCu` + bỏ hàng lớp cũ (RC11). */
+      const b = diemLuot.bangTheoLuot(QL, FT101, `mt:${so}`, TODAY);
+      return new Set(b.ft.rows.filter((r: any) => b.emMtCu.includes(r.studentId) && !r.lopCu).map((r: any) => r.studentId)).size;
+    };
+    for (const l of n.luot) assert(l.soEm === soHang(l.so), `MT${l.so}: ${l.soEm} HV ≠ ${soHang(l.so)} hàng lọc`);
+    /* RC11 (bản chép thật CP FT 138 MT2): CẢ lượt là MT cũ — hàng không mang `lichSu` (chỉ lượt lẫn có chip) mà panel vẫn phải ra đúng em còn thiếu. */
+    const l0 = n.luot[0];
+    conn.prepare(`UPDATE assessment_attempts SET lich_su = 1 WHERE class_id = ? AND kind = 'mock' AND attempt_no = ? AND status != 'cancelled'`).run(FT101, l0.so);
+    xoaNho();
+    const sau = cham.mtLichSuChuaNhap(QL, { classIds: [FT101] })[0].luot.find((x: any) => x.so === l0.so);
+    assert(diemLuot.bangTheoLuot(QL, FT101, `mt:${l0.so}`, TODAY).luot.lichSu === true, 'lượt phải là MT cũ cả lượt');
+    assert(sau.soEm > 0 && sau.soEm === soHang(l0.so), `cả lượt MT cũ: việc ${sau.soEm} HV ≠ ${soHang(l0.so)} hàng lọc`);
   }));
 
   check('OV11e-2b · link `?trong=cu` (Công việc + Lịch Test) đi hết đường: TestPage → PanelNhapDiemLop → DiemTheoLop locBanDau', () => {

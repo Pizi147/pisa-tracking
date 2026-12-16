@@ -17,6 +17,8 @@ export async function runPrN219A3Tests(t: { check: any; assert: any; conn: any; 
   const { nguoiGiuMiniTest } = await import('../normal/cuoiKhoa.ts');
   const { datLaiHanCase } = await import('../cases/sosAuto.ts');
   const { headCua } = await import('../worklist/nguoiNhan.ts');
+  const { xemGiaoViec } = await import('../worklist/giaoViec.ts');
+  const { tuyenCuaViec } = await import('../yThuc/tuyen.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
@@ -92,6 +94,14 @@ export async function runPrN219A3Tests(t: { check: any; assert: any; conn: any; 
     const e = ems.get(sid)!;
     assert(e.soBatBuoc > 0 && e.gocXl === X, `có việc Xử lý vi phạm, lớp gốc X: ${e.soBatBuoc} ${e.gocXl}`);
     assert(nguoiGiuYThuc(ems, '2026-11-25').get(`x:${sid}`) === A, `người giữ A: ${nguoiGiuYThuc(ems, '2026-11-25').get(`x:${sid}`)}`);
+    /* PR-35 RC05 (U8-G1 · H1): panel "Phụ trách" = người giữ của dòng Công việc (cùng `nguoiGiuYThuc`), cho mọi người mở — không GVCN lớp mới. */
+    for (const u of [A, B]) {
+      const k = xemGiaoViec(p(u), 'xu_ly', sid);
+      assert(k.phuTrach.length === 1 && k.phuTrach[0].id === A, `user ${u} mở panel → Phụ trách A (${A}): ${JSON.stringify(k.phuTrach)}`);
+      /* Bấm thử PR-35: khối Tuyến cùng người (bước "Xử lý vi phạm" = A, không GVCN lớp mới). */
+      const b = tuyenCuaViec(p(u), 'xu_ly', sid)?.buoc.find((x) => x.khoa === 'xu_ly');
+      assert(!!b && b.laToi === (u === A) && !!b.nguoi, `user ${u} · Tuyến bước Xử lý = A (${A}), không B: ${JSON.stringify(b)}`);
+    }
   }));
 
   check('Mini Test: không Người dạy, có chủ Case → chủ Case giữ (không GVCN lớp mới); chưa có chủ → GVCN lớp đang học như cũ', thu('2026-12-02', () => {

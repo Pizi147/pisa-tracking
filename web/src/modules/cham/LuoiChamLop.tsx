@@ -49,6 +49,8 @@ export type DanhSachLuot = { classId: number; mode: 'ielts_band' | 'ratio'; luot
 /** Trả lời của `GET /classes/:classId/diem-theo-luot/:luot` (`bangTheoLuot`): chính `Cham` + lượt + em chưa có lịch lượt đó. */
 export type BangTheoLuot = Cham & {
   luot: TomTatLuot; chuaCoLich: { studentId: number; fullName: string; studentCode: string }[];
+  /** RC11: em của việc "Nhập điểm MT cũ" lượt này (máy chủ, cùng hàm sinh việc). */
+  emMtCu?: number[];
 };
 
 /**

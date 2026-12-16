@@ -150,6 +150,28 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
     const t = conn.prepare('SELECT progress, cha_id FROM tasks WHERE id = ?').get(v.id) as any;
     assert(t.progress === 'not_started' && t.cha_id === luot, `việc con bị đổi khi huỷ lượt: ${JSON.stringify(t)}`);
   }));
+
+  check('SOSC-RC12 · Lead BPXL thấy tuyến Phối hợp (bước Xếp lịch họp) mở việc con tay dưới SOS: chỉ khung — không mô tả / kết quả / tệp / bình luận, không ghi (N152 · N244)', () => thu(() => {
+    const l2 = (conn.prepare(`SELECT x.attempt_id AS id FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id
+        WHERE mp.phan = 'xep_lich' AND mp.trang_thai = 'mo' AND x.attempt_id IS NOT NULL ORDER BY mp.id LIMIT 1`).get() as any)?.id as number;
+    assert(l2, 'seed: cần lượt SOS có phần Xếp lịch họp đang mở');
+    const lead = perms.loadPrincipal(ac.createAccount(P.admin, { email: `sosc.lead.bpxl${ac.EMAIL_SUFFIX}`, password: 'matkhau-sosc-lead', fullName: 'SOSC Lead BPXL',
+      roles: [{ role: 'scheduler', branches: [] }] }).userId as number);
+    assert(ma(() => ty.kiemXemTuyen(lead, { loai: 'phoi_hop', khoa: String(l2) })) === 200, 'seed: Lead BPXL phải thấy khung tuyến Phối hợp có bước Xếp lịch họp');
+    const v = mt.createMgmtTask(P.admin, { title: 'Việc con SOS có chữ riêng', chaLoai: 'sos', chaId: l2, assigneeUserId: P.lrTeacher.userId, idempotencyKey: 'sosc-rc12' });
+    conn.prepare(`UPDATE tasks SET note = 'Mô tả riêng về HV' WHERE id = ?`).run(v.id);
+    conn.prepare(`INSERT INTO viec_ket_qua (loai, ref_id, noi_dung, sua_boi, sua_luc) VALUES ('van_hanh', ?, 'Kết quả riêng', ?, '2026-12-15T00:00:00Z')`).run(v.id, P.admin.userId);
+    xoaNho();
+    const d = mt.mgmtTaskDetail(lead, v.id);
+    assert(d.id === v.id && d.chiKhung === true && d.note === null && d.ketQua === null && d.tep.length === 0, `Lead BPXL thấy chữ: ${JSON.stringify({ k: d.chiKhung, n: d.note, kq: d.ketQua, tep: d.tep.length })}`);
+    assert(!Object.entries(d.viewer).some(([k, x]) => k.startsWith('can') && x === true), 'Lead BPXL có cờ ghi');
+    assert(mt.ketQuaVh(lead, v.id).ketQua === null, 'ketQuaVh lộ Kết quả');
+    assert(ma(() => mt.taskOwnerAccess(v.id).requireView(lead)) === 403, 'Lead BPXL mở được tệp (N244)');
+    assert(mt.coQuyenTheoViec(lead, v.id) && !mt.docDuocViec(lead, v.id), 'cổng: vào được panel, không đọc chữ / bình luận');
+    assert(ma(() => mt.updateMgmtTask(lead, v.id, { progress: 'done' })) === 403, 'Lead BPXL ghi được việc con');
+    const a = mt.mgmtTaskDetail(P.admin, v.id);
+    assert(a.chiKhung === false && a.note === 'Mô tả riêng về HV' && a.ketQua?.noiDung === 'Kết quả riêng', 'người có quyền đọc vẫn thấy đủ chữ');
+  }));
 }
 /** Trần câu = đo + đệm (02/12: đọc 11 — như trước PR, theo dõi + việc con đi cùng câu · thêm theo dõi 26 = đọc + kiểm người + ghi + đọc lại · thêm việc con 42 — đường `POST /mgmt-tasks` sẵn có). */
 const TRAN = { doc: 14, theoDoi: 32, con: 50 };

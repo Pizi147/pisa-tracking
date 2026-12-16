@@ -19,7 +19,7 @@ import {
 import { oNhapHoc } from '../fasttrack/scoring.ts';
 import { cheDoCua, type CheDo } from '../normal/regular.ts';
 import { HV_DANG_HOC_SQL, LUOT_HIEN_TAI_SQL } from '../students/tamDung.ts';
-import { chamSheet } from './canCham.ts';
+import { chamSheet, mtLichSuChuaNhap } from './canCham.ts';
 import { MT0_THEO_EM_SQL, MT_THEO_EM_SQL } from '../fasttrack/mt0.ts';
 
 /** Tra lớp rồi kiểm quyền — TRƯỚC mọi truy vấn dữ liệu HV. */
@@ -169,7 +169,10 @@ export function bangTheoLuot(p: Principal, classId: number, ma: string, today: s
       .all(JSON.stringify(sheet.ft.rows.map((r) => r.attemptId))) as { id: number }[]).map((r) => r.id)
     : []);
   const ft = sheet.ft ? { ...sheet.ft, rows: sheet.ft.rows.map((r) => ({ ...r, lichSu: lichSu.has(r.attemptId) })) } : sheet.ft;
-  return { ...sheet, ft, luot, chuaCoLich };
+  /* RC11 (H1): em của việc "Nhập điểm MT cũ" lượt này — CHÍNH hàm sinh việc (`mtLichSuChuaNhap`), web lọc "MT cũ" theo đây (cả lượt MT cũ, em đã thi thật…).
+     +1 câu, chỉ ở lượt có MT cũ. */
+  const emMtCu = m.loai === 'mt' && m.so && (luot.lichSu || lichSu.size) ? mtLichSuChuaNhap(p, { classIds: [classId], daKiemLop: true })[0]?.luot.find((l) => l.so === m.so)?.emIds ?? [] : [];
+  return { ...sheet, ft, luot, chuaCoLich, emMtCu };
 }
 
 /**

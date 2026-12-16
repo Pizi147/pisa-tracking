@@ -199,7 +199,8 @@ const MUC_CV = [
   ['mt-cu', t('MT cũ'), 'cham-diem'],
   ['nhan-case', t('Nhận Case'), 'case-hoc-thuat'], ['mo-ta', t('Mô tả Case'), 'case-hoc-thuat'], ['pa', t('Phương án'), 'case-hoc-thuat'], ['kq-pa', t('Kết quả PA'), 'case-hoc-thuat'],
   ['vi-pham', t('Vi phạm'), 'y-thuc'], ['phoi-hop', t('Phối hợp SOS'), 'y-thuc'], ['bao-ph', t('Trao đổi với PH'), 'y-thuc'],
-  ['chuyen-lop', t('Chuyển lớp'), 'ho-so'], ['lo-trinh', t('Chốt lộ trình'), 'ho-so'], ['ky-vong', t('Xét kỳ vọng sau lên FT'), 'ho-so'], ['thi-that', t('Thi thật'), 'ho-so'],
+  /* RC15 (PR-35): mục "Lộ trình" = việc QL "Chốt lộ trình · lớp" + tuyến Lộ trình mới (GVCN / BPXL nhận thông tin — `HANG_MUC` PTA 09/12); tên cũ "Chốt lộ trình" đọc như việc của Head. */
+  ['chuyen-lop', t('Chuyển lớp'), 'ho-so'], ['lo-trinh', t('Lộ trình'), 'ho-so'], ['ky-vong', t('Xét kỳ vọng sau lên FT'), 'ho-so'], ['thi-that', t('Thi thật'), 'ho-so'],
   ['lich-mt', t('Lịch MT'), 'ho-so'], ['bo-sung', t('Bổ sung hồ sơ'), 'ho-so'], ['phan-cong', t('Phân công'), 'ho-so'],
   ['bc-ph', t('Báo cáo PH'), 'van-hanh'], ['giao', t('Việc được giao'), 'van-hanh'], ['khac', t('Khác'), 'van-hanh'],
 ] as const;
