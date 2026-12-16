@@ -31,11 +31,15 @@ export const oTickGhiNhanh = (x: ViecNhomGhiNhanh, ds: readonly ViecNhomGhiNhanh
 export const coOTickGhiNhanh = (ds: readonly ViecNhomGhiNhanh[], daLuu: ReadonlySet<string>): boolean => ds.some((x) => oTickGhiNhanh(x, ds, daLuu));
 /** PR-45 (chủ SP 16/12, ảnh "Kết quả PA · UB FT 29"): HV có ≥ 2 PA trong cùng Case (cùng kỹ năng) → MỘT mục — một tab, một dòng, một ô tick. Khoá = HV + Case. */
 export const khoaCaseLo = (x: { key: string; studentId?: number | null; caseId?: number | null }): string => `${x.studentId ?? -1}|${x.caseId ?? x.key}`;
-/** Gom việc theo `khoaCaseLo`, giữ thứ tự xuất hiện (mục đầu của nhóm = PA tới trước trong danh sách). */
-export function gomTheoCase<T extends { key: string; studentId?: number | null; caseId?: number | null }>(ds: readonly T[]): T[][] {
+/** Gom việc theo `khoaCaseLo` (mục đầu của nhóm = PA tới trước trong danh sách); nhóm xếp theo kỹ năng L → R → W → S (PTA 16/12), cùng hạng giữ thứ tự xuất hiện. */
+const hangKyNang = (x: { kyNang?: readonly string[] | null; kn?: string | null }): number => {
+  const i = 'LRWS'.indexOf(((x.kyNang?.[0] ?? x.kn ?? '')[0] ?? '').toUpperCase());
+  return i < 0 ? 9 : i;
+};
+export function gomTheoCase<T extends { key: string; studentId?: number | null; caseId?: number | null; kyNang?: readonly string[] | null; kn?: string | null }>(ds: readonly T[]): T[][] {
   const m = new Map<string, T[]>();
   for (const x of ds) { const k = khoaCaseLo(x); const g = m.get(k); if (g) g.push(x); else m.set(k, [x]); }
-  return [...m.values()];
+  return [...m.values()].sort((a, b) => hangKyNang(a[0]) - hangKyNang(b[0]));
 }
 /** N259: PA đã tick đầu tiên quyết nhóm; PA khác nhóm → lý do cạnh ô | null. */
 export function lechNhomGhiNhanh(x: { classId?: number | null; kyNang?: readonly string[] | null }, mau: { classId?: number | null; kyNang?: readonly string[] | null } | null | undefined): string | null {

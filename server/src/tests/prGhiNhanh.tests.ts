@@ -139,6 +139,7 @@ export async function runPrGhiNhanhTests(t: YThucTestKit) {
     assert(g.length === 3, `số mục sai: ${g.length}`);
     assert(g[0].map((x: any) => x.key).join() === 'a1,a3' && g[1].map((x: any) => x.key).join() === 'a2,a4', 'gom sai Case / sai thứ tự (PA tới trước phải đứng đầu)');
     assert(d.khoaCaseLo(V('x', 1, 10)) !== d.khoaCaseLo(V('y', 2, 10)) && d.khoaCaseLo({ key: 'k', studentId: 1, caseId: null }) === '1|k', 'khoá HV + Case sai');
+    assert(d.gomTheoCase([{ key: 's', studentId: 1, caseId: 4, kn: 'Speaking' }, { key: 'r', studentId: 1, caseId: 1, kyNang: ['R'] }, { key: 'w', studentId: 1, caseId: 3, kn: 'Writing Task 1' }, { key: 'l', studentId: 1, caseId: 2, kyNang: ['L'] }]).map((g: any) => g[0].key).join('') === 'lrws', 'tab / dòng kỹ năng chưa theo L → R → W → S');
     const lo = readFileSync(join(process.cwd(), 'web/src/modules/congViec/CaseLo.tsx'), 'utf8');
     assert(/const nhomHv = \(sid: number \| null\) => gomTheoCase\(cuaHv\(sid\)\)/.test(lo) && /cacCase = em \? nhomHv\(em\.studentId\)/.test(lo), 'tab kỹ năng chưa gom theo Case');
     assert(/tick\.has\(khoaCaseLo\(x\)\) && tickGhiNhanhDuoc\(x, xong\)/.test(lo), 'ô tick chưa theo HV + kỹ năng');

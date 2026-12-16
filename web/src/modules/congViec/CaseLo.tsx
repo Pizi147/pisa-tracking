@@ -205,7 +205,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   ) : null;
 
   const soTick = cotTick ? new Set(tickHopLe.map(khoaCaseLo)).size : 0;
-  const soXnLo = ds.filter((x) => !xong.has(x.key) && x.group === 'xac_nhan_pa' && !x.chonPa).length;   // HV "Chọn PA" làm ở thân Case từng HV
+  const soXnLo = new Set(ds.filter((x) => !xong.has(x.key) && x.group === 'xac_nhan_pa' && !x.chonPa).map((x) => x.studentId)).size;   // đếm HV (không đếm Case); HV "Chọn PA" làm ở thân Case từng HV
   const nutLo = loai === 'xac-nhan-pa' && cheDo === 'mot' && soXnLo > 1
     ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" onClick={() => setCheDo('lo')}>{t('Xác nhận cả · {n} HV', { n: soXnLo })}</button>
     : loai === 'ghi-ket-qua' && cheDo === 'mot' && soTick > 0
