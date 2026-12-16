@@ -548,7 +548,7 @@ function coTheSuaHan(p: Principal, v: Viec): boolean {
   return (canManageDiscipline(p, v.studentId) && !(LOAI_HOC_THUAT.has(v.loai) && laCxThuan(p, v.branchId))) || coTheGhi(p, goc(v)) || (v.loai === 'meeting' && vaiQuanLy(p, v.branchId)) || (laXepLich(v) && laLeadBpxl(p));
 }
 /** N203 ②: quyền Ý thức (`discipline.manage`) ở chi nhánh việc chỉ đến từ grant CX / Lead TVV (không Head / QT / GV) — không đổi hạn việc học thuật. */
-const laCxThuan = (p: Principal, branchId: number | null) => !vaiHeadQt(p, branchId) && p.grants.some((g) => g.roleKey === 'cx' && (g.branchId === null || g.branchId === branchId))
+export const laCxThuan = (p: Principal, branchId: number | null) => !vaiHeadQt(p, branchId) && p.grants.some((g) => g.roleKey === 'cx' && (g.branchId === null || g.branchId === branchId))
   && !p.grants.some((g) => g.roleKey !== 'cx' && g.permissions.has(PERMISSIONS.DISCIPLINE_MANAGE) && (g.branchId === null || g.branchId === branchId));
 /**
  * N119 (chủ SP 02/12): NGƯỜI NHẬN việc qua giao tay KHÔNG tự đổi hạn — bấm Hạn = "Đề nghị hạn mới" (thẻ Chờ duyệt, Head chi nhánh duyệt). Người giao · người giữ việc theo luật ·

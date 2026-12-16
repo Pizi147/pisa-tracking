@@ -20,7 +20,7 @@ import { ROI_LOP_SQL, nguoiGiuGoc } from '../cases/lucHan.ts';
 import { CHI_NHANH_EM } from './baoPhTvv.ts';
 import { moTaSosTuDong } from './phoiHop.ts';
 import { LUOT_SAU_THI_SQL } from '../students/tamDung.ts';
-import { kiemNguoiNhanLo } from '../worklist/giaoViec.ts';
+import { kiemNguoiNhanLo, laCxThuan } from '../worklist/giaoViec.ts';
 
 export type ChaSos = {
   /** L17: số MT · cấp SOS · tuần thi (YYYY-MM-DD) của lượt — tiêu đề panel việc chính khi mở ngoài Công việc. */
@@ -167,7 +167,8 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
     const md = hanSos(r.sos_luc, !!ketThuc && (r.moc_b == null || (!!r.moc_b && String(ketThuc).slice(0, 10) < String(r.moc_b).slice(0, 10))));
     const lichSu = (JSON.parse(r.lan ?? '[]') as any[]).filter((l) => l && l.luc).sort((x, y) => String(x.luc).localeCompare(String(y.luc)));
     const trangThai = r.xong_luc ? 'xong' : r.con_mo === 0 ? 'tu_xong' : 'mo';
-    const coTheSua = !!p && (quanYThucNho(p, r.sid) || giuQuanYThuc(p, r.sid, giuGoc.get(r.id)));   // N219 A3 mục 2: người giữ lớp gốc
+    /* N219 A3 mục 2: người giữ lớp gốc. N253 ② · N203: CX thuần chỉ XEM việc chính (quyền Ý thức gộp từ CX không thành người sửa) — cùng luật `giuChinh` ở giaoViec. */
+    const coTheSua = !!p && ((quanYThucNho(p, r.sid) && !laCxThuan(p, r.cn ?? null)) || giuQuanYThuc(p, r.sid, giuGoc.get(r.id)));
     const td: ChaSos['theoDoi'] = JSON.parse(r.td ?? '[]');
     if (trangThai === 'tu_xong') lichSu.push({ truong: 'tu_xong', cu: null, moi: null, nguoi: null, luc: r.con_luc ?? r.sos_luc });   // "Tự xong theo việc con" — tính khi đọc
     out.set(r.id, {

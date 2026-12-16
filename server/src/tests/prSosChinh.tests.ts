@@ -91,6 +91,7 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
       assert(!!d.viewer?.canEdit === sua, `${ten} canEdit = ${d.viewer?.canEdit}`);
       const m = ma(() => ca.suaCase(p, cs.id, { summary: 'N253 ② thử sửa Case theo quyền vai' }));
       assert(sua ? m !== 403 : m === 403, `${ten} sửa Case: ${m}`);   // N253 ②: Head · GĐCN · QT giữ SOS_EDIT; TVV · CX · Admin chỉ xem
+      assert(!!doc(p)?.coTheSua === sua, `${ten} sửa việc chính SOS: ${!sua}`);   // N253 ② · N203: CX thuần chỉ xem việc chính
       const mt = (cl.caseCuaLuot(p, { id: cs.aid, class_id: cs.lop, student_id: cs.sid }) ?? null) as any[] | null;
       assert(Array.isArray(mt) && mt.some((x) => x.id === cs.id), `${ten} không thấy Case ở hồ sơ MT: ${JSON.stringify(mt?.map((x) => x.id))}`);
     }
