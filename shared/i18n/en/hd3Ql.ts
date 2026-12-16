@@ -141,5 +141,4 @@ export const EN_HD3_QL = {
   'Mục chỉ hiện khi làm được; HV ở Lưu trữ: <b>Quay lại học</b> là nút đầu hồ sơ. Cạnh ⋯: <b>+ Task</b> (Case, vi phạm, tình hình học tập).': 'Items show only when you can do them; archived student: <b>Return to study</b> is the profile\'s top button. Next to ⋯: <b>+ Task</b> (case, incident, study status).',
   '<b>Người quá hạn</b>: việc quá hạn của từng người (không tính S chấm chéo, việc của Head / GĐCN / Quản trị); bấm số mở danh sách.': '<b>Overdue people</b>: overdue tasks per person (cross-marking Speaking and Head / Branch director / Admin tasks excluded); click a number for the list.',
   'Lên FT: không đạt MT0 do Trung tâm → Case + Tutor; do HV → ghi PA + Case Tutor.': 'Moving to FT: MT0 missed because of the centre → Case + Tutor; because of the student → record a plan + Case Tutor.',
-  'Từ chối cần lý do. Đề xuất, xin xoá quá hạn vẫn chờ; thẻ Ý thức hết hạn máy chốt theo GVCN, giữ PA của GV thì theo PA của GV.': 'Rejecting needs a reason. Overdue proposals and delete requests keep waiting; an expired conduct card is closed as the homeroom teacher proposed, a keep-my-plan card as the teacher\'s plan.',
 } as const;

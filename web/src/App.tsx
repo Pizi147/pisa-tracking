@@ -424,7 +424,7 @@ export default function App() {
           không ảnh logo trung tâm. TRACKING trắng cả khi sáng vì thanh sáng vẫn nền xanh (chữ đen chỉ 2,1 : 1). */}
       <header className="relative thanh-xanh shrink-0 print:hidden">
         <div className="flex items-center gap-3 px-3 sm:px-5 h-14 max-sm:h-[52px] max-sm:gap-0.5 max-sm:pl-4 max-sm:pr-1.5 min-w-0">
-          <Link to="/" className="mr-3 flex shrink-0 items-center gap-2 no-underline max-sm:mr-1" aria-label={t('PISA — {trang}', { trang: items[0]?.label ?? t('Trang đầu') })}>
+          <Link to="/" className="mr-3 flex shrink-0 items-center gap-2 no-underline max-sm:mr-1" aria-label={`PISA — ${items[0]?.label ?? t('Trang đầu')}`}>
             <span title="PISA Tracking" className="flex items-baseline gap-1.5 whitespace-nowrap leading-none">
               <span className="text-[20px] font-extrabold tracking-[.02em] text-[color:var(--hong)]">PISA</span>
               <span className="text-[14px] font-light tracking-[.14em] text-[color:var(--dieu-huong-chu-mo)]">TRACKING</span>

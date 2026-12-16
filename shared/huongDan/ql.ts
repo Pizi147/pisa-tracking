@@ -32,7 +32,7 @@ const HD_QL_DAY: HuongDan = {
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Chờ duyệt', duong: CV, chi: { hd: 'cd-dong', duong: DUYET, chu: 'Tab <b>Chờ duyệt</b> — bấm dòng để duyệt.' } },
       loiTat: ['tong-quan', 'ho-so-hv', 'p-duyet'], tatThem: ['Chuông › Việc cần làm › Chờ duyệt'], cung: 'mở cùng panel duyệt.',
       khiCo: 'GV, GVCN gửi đề xuất, xin ý kiến, xin xoá.',
-      buoc: ['Tab <b>Chờ duyệt</b>: bấm dòng.', 'Đọc "Nếu duyệt", bấm <b>Duyệt</b> hoặc <b>Từ chối…</b> kèm lý do.', 'Xin ý kiến: <b>Trả lời…</b>.', 'Từ chối cần lý do. Đề xuất, xin xoá quá hạn vẫn chờ; thẻ Ý thức hết hạn máy chốt theo GVCN, giữ PA của GV thì theo PA của GV.'],
+      buoc: ['Tab <b>Chờ duyệt</b>: bấm dòng.', 'Đọc "Nếu duyệt", bấm <b>Duyệt</b> hoặc <b>Từ chối…</b> kèm lý do.', 'Xin ý kiến: <b>Trả lời…</b>.'],
       xong: 'Thẻ rời danh sách; người gửi nhận tin.',
       han: '{han:ql_duyet_pa}, tính cả ngày gửi; quá hạn vẫn chờ.',
       sai: '<b>Hoàn tác</b>; về sau: <b>Huỷ quyết định</b> ở Đã xử lý.',

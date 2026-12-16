@@ -226,7 +226,7 @@ export async function runPrTubTests(t: any) {
     tr.xoaNhanXet(HT, b.id);
     assert(!one('SELECT 1 FROM tutor_nhan_xet WHERE id = ?', b.id), 'xoá trong 24 giờ');
     assert(one(`SELECT before_json FROM audit_logs WHERE entity_type = 'tutor_nhan_xet' AND entity_id = ? ORDER BY id DESC LIMIT 1`, b.id).before_json.includes('Dừng hợp tác'), 'nhật ký giữ nội dung');
-    assertThrows(() => tr.ghiNhanXet(QL, a, { ketLuan: 'on', noiDung: 'Head thử ghi nhận xét' }), /quyền/, 'Head không ghi');
+    assertThrows(() => tr.ghiNhanXet(QL, a, { ketLuan: 'on', noiDung: 'Head thử ghi nhận xét' }), /Chỉ Head tutor/, 'Head không ghi');
     themBuoi(a);
     ngayFu('2026-09-10T03:00:00.000Z');
     const p = tr.panelTutor(QL, a, K);

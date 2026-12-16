@@ -45,7 +45,6 @@ export const EN_UI_CON_LAI = {
   '{n} vi phạm': '{n} incidents',
   '{n} bằng chứng': '{n} evidence',
   'Lỗi tải': 'Failed to load',
-  'PISA — {trang}': 'PISA — {trang}',
   'Thay đổi hồ sơ chưa lưu — rời đi sẽ mất.': 'Unsaved profile changes — they will be lost if you leave.',
   'Không tìm thấy thông báo.': 'Notification not found.',
   'Nhận xét tutor': 'Tutor review',
