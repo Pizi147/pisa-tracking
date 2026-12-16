@@ -12,7 +12,7 @@ import type { TomTuyen } from './kieu.ts';
  * ĐB-1 (mockup `thiet-ke/v31/dong-bo.html` b1–b6, a1 · a2b — chủ SP duyệt 02/12, N115 + N116): MỘT kiểu dòng Ý thức cho hồ sơ HV (và hồ sơ lớp — PR sau):
  *   Ngày · Vấn đề (Trong đợt xử lý · n / Chưa xử lý · n — mỗi vi phạm một dòng, bấm → mô tả + tệp + Sửa · Xoá) · Đã xử lý (GVCN / TVV) ·
  *   Bước đang làm (chuỗi chấm + tên bước — bấm mở panel việc 60 % — · người · "+n bước") · Hạn · ˅ (bấm dòng bung khối Tuyến ngay dưới).
- * Bảng Lịch sử vi phạm 4 cột (Ngày · Vi phạm · Đã xử lý · Báo PH) dùng chung hồ sơ lớp / HV.
+ * Bảng Lịch sử vi phạm 4 cột (Ngày · Vi phạm · Kết quả · Trao đổi với PH — v42 a8) dùng chung hồ sơ lớp / HV.
  */
 
 /** Lưới cột (Tailwind cần thấy đủ tên lớp): ≥ 720 px khung — hồ sơ HV có cột Ngày; < 720 xếp dọc. */
@@ -33,8 +33,9 @@ export type VpO = { id: number; ngay: string; ten: string; mon: string | null; s
   /** Vừa thao tác (vd vừa ghi Nhắc nhở) — nền nhấn tại dòng. */ vua?: boolean };
 /** Một vi phạm (dòng thời gian / danh sách) → dòng ô Vấn đề: loại ngắn (nhóm) · môn L R W S G · 📎. */
 const MON1: Record<string, string> = { listening: 'L', reading: 'R', writing1: 'W', writing2: 'W', writing: 'W', speaking: 'S', pronunciation: 'P', grammar: 'G', listening_speaking: 'L+S', reading_writing: 'R+W' };
+/** v42 a1: "BTVN — Nộp thiếu" (nhóm — tên, như dòng vi phạm trong panel); tên trùng nhóm thì chỉ nhóm. */
 export const vpOCua = (v: { id: number; ngay: string; ten: string; nhom?: string | null; skill?: string | null; skills?: readonly string[]; soTep?: number }): VpO =>
-  ({ id: v.id, ngay: v.ngay, ten: v.nhom || v.ten, mon: [...new Set((v.skills?.length ? v.skills : v.skill ? [v.skill] : []).map((k) => MON1[k] ?? k.slice(0, 1).toUpperCase()))].join(' ') || null, soTep: v.soTep });
+  ({ id: v.id, ngay: v.ngay, ten: v.nhom && v.ten && v.ten !== v.nhom ? `${v.nhom} — ${v.ten}` : v.nhom || v.ten, mon: [...new Set((v.skills?.length ? v.skills : v.skill ? [v.skill] : []).map((k) => MON1[k] ?? k.slice(0, 1).toUpperCase()))].join(' ') || null, soTep: v.soTep });
 const KEP = <svg aria-hidden viewBox="0 0 16 16" className="h-[13px] w-[13px] shrink-0 fill-none stroke-current text-dim" strokeWidth={1.5}><path d="M10.5 4.5l-5 5a1.6 1.6 0 0 0 2.3 2.3l5.4-5.4a3 3 0 0 0-4.3-4.3L3.4 7.6a4.3 4.3 0 0 0 6.1 6.1l4-4" /></svg>;
 
 /* N126 ⑤: nền vi phạm đậm hơn nền dòng (dòng cũng sáng khi rê) — không lẫn vào nhau. Viết đủ tên lớp cho Tailwind. */
@@ -179,7 +180,7 @@ export type DongLs31 = { key: string; ngay: string; viPham: ReactNode; bac?: str
   /** N126 ㉖b: dòng của lộ trình / lớp cũ — mờ + nhãn lớp dưới ngày ('' = không rõ lớp → "Lớp cũ"). */ cu?: string };
 
 /**
- * BẢNG LỊCH SỬ VI PHẠM (v31 b1 `.ls31`): "n lần" · lọc của nơi gọi (loại · nhóm · Lộ trình | Cả lịch sử) · bảng chung `Bang` Ngày · Vi phạm · Đã xử lý · Trao đổi với PH (N108 — mockup ghi "Báo PH") (< 640 px: thẻ).
+ * BẢNG LỊCH SỬ VI PHẠM (v31 b1 `.ls31`): "n lần" · lọc của nơi gọi (loại · nhóm · Lộ trình | Cả lịch sử) · bảng chung `Bang` Ngày · Vi phạm · Kết quả (v42) · Trao đổi với PH (N108 — mockup ghi "Báo PH") (< 640 px: thẻ).
  */
 export function BangLs31({ dong, loc }: { dong: DongLs31[]; /** Lọc loại · nhóm · phạm vi (nơi gọi — giữ của web cũ). */ loc?: ReactNode }) {
   return (
@@ -192,7 +193,7 @@ export function BangLs31({ dong, loc }: { dong: DongLs31[]; /** Lọc loại · 
       <div className="[&_col:nth-child(1)]:!w-[22%] [&_col:nth-child(2)]:!w-[28%] [&_col:nth-child(3)]:!w-[30%] [&_col:nth-child(4)]:!w-[20%] [&_table]:!min-w-0 [&_td]:!whitespace-normal [&_td]:[overflow-wrap:anywhere]">
       <Bang ten={t('Lịch sử vi phạm')} khung={false} khoa={(x) => x.key} hang={dong} lopHang={(x) => `${x.vua ? 'bg-[color:var(--accent-soft)]' : ''} ${x.cu !== undefined ? 'group' : ''}`}
         rong={{ tieuDe: t('Chưa có vi phạm trong lịch sử.') }}  /* B1-15: bảng chỉ có vi phạm đã xong / vào lịch sử — vi phạm chờ xử lý ở khối trên */
-        cot={[{ key: 'ngay', nhan: t('Ngày'), kieu: 'chu' }, { key: 'vp', nhan: t('Vi phạm'), kieu: 'chu' }, { key: 'xl', nhan: t('Đã xử lý'), kieu: 'chu' }, { key: 'ph', nhan: t('Trao đổi với PH'), kieu: 'chu' }]}
+        cot={[{ key: 'ngay', nhan: t('Ngày'), kieu: 'chu' }, { key: 'vp', nhan: t('Vi phạm'), kieu: 'chu' }, { key: 'xl', nhan: t('Kết quả'), kieu: 'chu' }, { key: 'ph', nhan: t('Trao đổi với PH'), kieu: 'chu' }]}
         oCua={(x, c) => { const o = oLs(x, c.key); return x.cu === undefined ? o : c.key === 'ngay' ? <span className="grid"><span className={MO}>{o}</span><span className="text-xs text-dim">{x.cu || t('Lớp cũ')}</span></span> : <span className={MO}>{o}</span>; }} />
       </div>
     </div>

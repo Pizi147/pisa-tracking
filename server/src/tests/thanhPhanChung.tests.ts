@@ -341,7 +341,10 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     const boChuThich = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
     const HAN = /quá hạn|hạn hôm nay|hạn \{|hạn \$\{|còn \{n\} ngày|\{n\} ngày|quaHan|qua-han|'qua'|late:|overdue|treNgay|daysOverdue|ganHan|\bhan\b/i;
     /* Ngoại lệ có lý do: [tệp, mẩu chữ của dòng]. */
-    const NGOAI_LE: [string, string][] = [];
+    const NGOAI_LE: [string, string][] = [
+      /* so-tay B27 mới (chủ SP 16/12 ③): quá hạn thêm ⚠ trước ngày — PR-34 dùng ở tab Ý thức lớp; PR nhỏ "⚠ mọi màn" (Việc để sau) sửa cả phép kiểm này. */
+      ['web/src/modules/yThuc/NhomYThucLop.tsx', "<span aria-hidden>⚠ </span><DauQuaHan />"],
+    ];
     const tep = [...tepNguon('web/src').filter((f) => f.endsWith('.tsx')), ...tepNguon('shared/domain')];
     const loi: string[] = [];
     for (const f of tep) {

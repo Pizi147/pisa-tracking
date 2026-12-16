@@ -1369,14 +1369,15 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const s = docW(`${YT}/ClassYThucCard.tsx`);
     /* YT-a (mockup v19, chủ SP duyệt #1482): một em một khối (KhoiEm), mỗi lần một dòng (DongLan), lịch sử tại chỗ (KhungLs), thang ở chip bậc (ThangEm). */
     /* v31 a1 (chủ SP duyệt 02/12): một HV một khối (KhoiEm), mỗi tuyến một dòng (DongYt31 — cùng hồ sơ HV), lịch sử bảng 4 cột (BangLs31), thang ở chip bậc (ThangEm). */
-    assert(/<KhoiEm/.test(s) && /<DongYt31/.test(s) && /<BangLs31/.test(s) && /function ThangEm/.test(s) && /<DauCot31/.test(s), 'bảng theo HV');
+    /* v42 (N246, chủ SP duyệt 16/12): nhóm theo việc — dòng Chờ quyết (DongCho) · Đang xử lý (DongDang + DongYt31) · Các HV khác (DongKhac). */
+    assert(/<DongCho/.test(s) && /<DongDang/.test(s) && /<DongKhac/.test(s) && /<DongYt31/.test(s) && /<BangLs31/.test(s) && /function ThangEm/.test(s) && /<DauCot31/.test(s), 'bảng theo HV');
     assert(!/BO_LOC_PHU|hopBoLocPhu|tuNgayTheoKhoang|byTime|type="checkbox"|Theo thời gian/.test(s), 'bộ lọc v3');
-    assert(/params\.get\('mo'\)/.test(s) && /t\('Phối hợp'\)/.test(s), '?mo, khối Phối hợp');
+    assert(/params\.get\('mo'\)/.test(s) && /t\('Tình hình học tập'\)/.test(s), '?mo, tab con Tình hình học tập');
   });
   check('YT4 (9) · GVBM (canManage = false) không thấy Ghi nhận / Xác nhận xử lý / Xác nhận cấp bậc trên tab lớp; vẫn có + Vi phạm / Nhắc nhở (canRecord)', () => {
     const s = docW(`${YT}/ClassYThucCard.tsx`);
     /* Y-THUC-V2: Bước tiếp — Xác nhận xử lý / Đề xuất / Đã xem chỉ khi canManage; Khai bậc trong hộp thang theo quyền gốc (hv.coTheKhai / canSuaKhai — PR-33). */
-    assert(/const nutXuLy = .*=> d\.canManage && \(/.test(s) && /v\.loai === 'xu_ly'\) return d\.canManage \? /.test(s) && /cho_duyet' && d\.coTheDuyet \? khayDuyet/.test(s)   /* GD-19: \"Đã xem\" bỏ; vi phạm không việc — nút Xác nhận xử lý theo canManage */
+    assert(/lam=\{d\.canManage\} nut=\{nutCho\(x\)\}/.test(s) && /v\.loai === 'xu_ly'\) return d\.canManage \? /.test(s) && /cho_duyet' && d\.coTheDuyet \? khayDuyet/.test(s)   /* GD-19: \"Đã xem\" bỏ; vi phạm không việc — nút Xác nhận xử lý theo canManage */
       && /const coNut = d\.canManage/.test(docW(`${YT}/ThangYThuc.tsx`)) && /\(hv\?\.coTheKhai \|\| hv\?\.canSuaKhai\) && <button/.test(s) && /d\.canManage && \(\s*<MenuDong[\s\S]{0,200}?key: 'cap-bac', nhan: t\('Xác nhận \/ sửa cấp bậc'\)/.test(s), 'ẩn theo quyền');   // TINH-HINH (mockup v20): Khai / Chọn nhiều trong ⋯, chỉ khi canManage
     assert(/d\.canRecord && <button[\s\S]{0,200}?\+ Vi phạm \/ Nhắc nhở/.test(s), '+ Vi phạm / Nhắc nhở');
   });
@@ -1426,5 +1427,20 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   check('YT4 (10) · Nhãn lịch sử vi phạm nói "lần xử lý"; cảnh báo trùng theo trạng thái v4', () => {
     assert(d.nhanLichSuViPham({ id: 1, field: 'measure', oldValue: null, newValue: '3', actorUserId: 1, actorName: null, createdAt: '2026-09-01T00:00:00Z' }, TODAY).moi === 'Gắn vào lần xử lý', 'lịch sử');
     assert(d.cauCanhBaoTrung([{ category: 'homework', occurredOn: TODAY, trangThai: 'cho_duyet' }], TODAY) === `Đã có 1 vi phạm BTVN ngày ${d.ngay(TODAY, TODAY)}`, 'chờ duyệt không "chưa xử lý"');
+  });
+  check('YT4 (11) · PR-34 N246 (v42): số tab con cùng hàm với chip (H1), nhóm rỗng không vẽ (U5), dòng chờ quyết mở việc của người xem (D1), Chỉ ghi nhận có Hoàn tác (E1)', () => {
+    const s = docW(`${YT}/ClassYThucCard.tsx`);
+    assert(/const soTabCon = [^\n]*donViDem\(ds\)[^\n]*badgeTab\(ds/.test(s), 'H1: số tab con = donViDem + badgeTab (như chip Việc cần làm)');
+    assert(/\{nhomBan\.length > 0 && <NhomLop/.test(s) && /\{choHien\.length > 0 && \(/.test(s), 'U5: nhóm rỗng không vẽ');
+    assert(/const moDongCho = [^\n]*viecVp\(sid\)[^\n]*setViecMo\(w\)/.test(s), 'D1: dòng chờ quyết mở PanelViec của việc "Vi phạm · {HV}" khi là việc người xem');
+    assert(/y-thuc\/ghi-nhan`\)/.test(s) && /toast\.hoanTac\(t\('Đã ghi nhận · \{n\} vi phạm · \{ten\}'/.test(s) && /y-thuc\/ghi-nhan\/hoan-tac`/.test(s), 'E1: Chỉ ghi nhận + Hoàn tác');
+    assert(/x\.luat !== 'phai' && x\.luat !== 'phai-khac' && <button/.test(s), 'luật 4.3: bắt buộc thì không "Chỉ ghi nhận"');
+    /* N246 (PTA rà #3066): mỗi em một việc → dòng gộp "6 HV" đếm 6 (không phải 1) — số tab Ý thức = chip = số dòng. */
+    const it = (sid: number, group: string) => ({ key: `${group}:${sid}`, group, studentId: sid, studentName: `HV${sid}`, classId: 10, classCode: 'L10', ownerId: 27, mine: true,
+      urgency: 'normal', due: '2026-12-20', contextLabel: 'Ý thức' }) as any;
+    for (const g of ['yt_xu_ly', 'yt_thuc_hien', 'yt_hoi_tinh_hinh']) {
+      const dong = d.dongNhinThay(d.gopViecTheoLop([1, 2, 3, 4, 5, 6].map((s) => it(s, g)), (x: string) => x));
+      assert(dong.length === 1 && d.donViDem(dong).length === 6, `${g}: 6 HV gộp một dòng nhưng đếm 6 (được ${d.donViDem(dong).length})`);
+    }
   });
 }
