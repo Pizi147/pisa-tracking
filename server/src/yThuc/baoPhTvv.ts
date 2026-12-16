@@ -293,7 +293,7 @@ export function dongBoViecTvvLuot(attemptIds: readonly number[], nguoiTao: numbe
       WHERE x.attempt_id IN (SELECT value FROM json_each(?1)) AND x.kind IN (SELECT value FROM json_each(?2))`,
   ).all(JSON.stringify(attemptIds), JSON.stringify(VIEC_TVV_BAO_PH)) as any[];
   const homNay = demoToday(), luc = nowIso();
-  const moi: { id: number; sid: number }[] = [];
+  const moi: { id: number; sid: number; sos?: true }[] = [];
   const chotLead: number[] = [];
   const gopMeeting: number[] = [];   // nguồn Trao đổi gia đình vừa có việc mở (C8)
   /* LPB-0 (rà PTA #2266 P1-4): dòng gộp Kết quả Final + Chuyển lớp mà nguồn Final bị HỆ THỐNG gỡ (huỷ lượt / sau thi thật / gỡ theo điểm) → tách phần Final, việc
@@ -320,7 +320,7 @@ export function dongBoViecTvvLuot(attemptIds: readonly number[], nguoiTao: numbe
     if (r.status === 'pending' && !r.viec) {
       const k = db().prepare(`INSERT INTO viec_bao_ph (measure_id, phoi_hop_id, student_id, nhan, han, trang_thai, tao_luc) VALUES (NULL, ?, ?, ?, ?, 'mo', ?)`)
         .run(r.id, r.student_id, nhanViecTvvNguon(r.kind, r.pb_moc ?? null, r.a_kind ?? null), hanBaoPh(homNay), luc);
-      moi.push({ id: Number(k.lastInsertRowid), sid: r.student_id });
+      moi.push({ id: Number(k.lastInsertRowid), sid: r.student_id, ...(r.kind === 'bao_ph_tvv' ? {} : { sos: true as const }) });
       chotLead.push(Number(k.lastInsertRowid));   // VAI-0 (N76b) — chốt theo lô sau vòng lặp (RA-2711: trước một câu mỗi việc)
       if (r.kind === 'talk_family') gopMeeting.push(r.id);
     } else if (r.status === 'pending' && r.trang_thai === 'bo' && NGUON_GO.has(r.bo_ly_do)) {   // rà #2233 P1-1 / P1-2: cả huỷ lượt, kết thúc lộ trình
@@ -339,9 +339,11 @@ export function dongBoViecTvvLuot(attemptIds: readonly number[], nguoiTao: numbe
       AND phoi_hop_id IN (SELECT m.id FROM sos_coordination_actions m WHERE m.kind IN ('cx_meeting_student', 'cx_meeting_family')
         AND m.attempt_id IN (SELECT attempt_id FROM sos_coordination_actions WHERE id IN (SELECT value FROM json_each(?2))))`).run(luc, JSON.stringify(gopMeeting));
   chotLeadBaoPh(chotLead);
-  if (moi.length) {
+  /* N258 (chủ SP 16/12): Trao đổi với PH sinh từ SOS (bước con tuyến SOS) KHÔNG tự thêm người theo dõi — chỉ việc kết quả Progress / Final. */
+  const theoDoi = moi.filter((m) => !m.sos);
+  if (theoDoi.length) {
     /* Rà #2233 P2-3: theo dõi theo LÔ — GVCN hiệu lực lớp em đang học (nguồn `gvcn`) · người tạo (còn hoạt động ở chi nhánh em) · Head + CX — ba câu cho cả lô. */
-    const ids = JSON.stringify(moi.map((m) => m.id));
+    const ids = JSON.stringify(theoDoi.map((m) => m.id));
     db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc)
         SELECT 'bao_ph', v.id, g.uid, 'gvcn', NULL, ?2 FROM viec_bao_ph v JOIN (SELECT v2.id AS vid, (SELECT ta.user_id FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id
             AND ta.is_core = 1 AND ta.status = 'active' AND ta.effective_from <= ?3 AND (ta.effective_to IS NULL OR ta.effective_to >= ?3)
@@ -350,7 +352,7 @@ export function dongBoViecTvvLuot(attemptIds: readonly number[], nguoiTao: numbe
     if (nguoiTao) db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT 'bao_ph', v.id, ?2, 'tay', ?2, ?3 FROM viec_bao_ph v
         WHERE v.id IN (SELECT value FROM json_each(?1)) AND ${HOAT_DONG_O('?2', CN_EM('v.student_id'))}
         ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(ids, nguoiTao, luc);
-    theoDoiVaiBaoPh({ studentIds: [...new Set(moi.map((m) => m.sid))] });
+    theoDoiVaiBaoPh({ studentIds: [...new Set(theoDoi.map((m) => m.sid))] });
   }
   return moi.map((m) => m.id);
 }

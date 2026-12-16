@@ -489,6 +489,15 @@ export async function runPrN170Tests(t: any) {
     assert(tin?.duong === d.duongHoSoHocVien(luot.student_id, { tab: 'y-thuc', sub: 'phoi-hop' }), `tin Từ chối của TVV: ${JSON.stringify(tin)}`);
   }));
 
+  check('N258 · Trao đổi với PH sinh từ SOS không tự thêm người theo dõi (GVCN / Head / CX); người tự thêm vẫn giữ', () => thu(() => {
+    lenSos();
+    const v = viecTvv(talkFam().id);
+    const tu = all(`SELECT user_id, nguon FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND them_boi IS NULL`, v.id);
+    assert(v && !tu.length, `máy tự thêm: ${JSON.stringify(tu)}`);
+    giao.themTheoDoi(gv, 'bao_ph', v.id, { userIds: [gv.userId] }); xoaNho();
+    assert(all(`SELECT 1 FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND user_id = ?`, v.id, gv.userId).length === 1, 'người tự thêm mất');
+  }));
+
   check('K10-08 · GVCN đề nghị bỏ Meeting CX/GĐCN: phần Meeting đang mở tạm dừng (hạn đẩy, Tuyến tạm dừng); từ chối sau 2 ngày → hạn gốc + 2; Huỷ quyết định → về hạn tạm', () => thu(() => {
     lenSos();
     const m = meetingCx(), ql = taiKhoan('manager');

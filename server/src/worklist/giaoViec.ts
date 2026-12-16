@@ -1186,7 +1186,7 @@ export function theoDoiVaiBaoPh(o: { userId?: number; studentIds?: readonly numb
   /* Một người vừa Head vừa CX → một dòng `head` (MAX). Người phụ trách hiện tại của việc không thành người theo dõi. */
   const them = db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc)
       SELECT 'bao_ph', v.id, ur.user_id, MAX(CASE WHEN r.key IN ('manager', '${VAI_GDCN}') THEN 'head' ELSE 'cx' END), NULL, ? FROM viec_bao_ph v JOIN students s ON s.id = v.student_id, ${NGUOI_VAI}
-       WHERE v.trang_thai = 'mo'
+       WHERE v.trang_thai = 'mo' AND NOT EXISTS (SELECT 1 FROM sos_coordination_actions x_ WHERE x_.id = v.phoi_hop_id AND x_.kind != 'bao_ph_tvv')   -- N258: bước con tuyến SOS không tự thêm
          AND ${o.userId != null ? 'ur.user_id = ?' : o.studentIds ? `v.student_id IN (${DS_JSON})` : '1'}
          AND ur.user_id IS NOT v.phu_trach_id AND ${VAI_THEO_DOI_BAO_PH('v', 's')} AND ${DA_BO_THEO_DOI('v')}
        GROUP BY v.id, ur.user_id
@@ -1707,7 +1707,7 @@ export function moPhanMeeting(phoiHopId: number, studentId: number, baoPhId: num
   const vuaChen = db().prepare(`INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc) VALUES (?, 'xep_lich', ?, 'mo', ?)
       ON CONFLICT(phoi_hop_id, phan) DO NOTHING RETURNING id, phan`).all(phoiHopId, branchId, luc) as { id: number; phan: string }[];
   /* N91 (PTA 30/11 — lên SOS trong request lưu điểm): Meeting chưa có phần nào → người nhận + theo dõi theo LÔ (không mở lại / tự xong). */
-  if (vuaChen.length) { sinhPhanMeetingMoi(vuaChen, studentId, em?.tvv ?? null, branchId, baoPhId); return; }
+  if (vuaChen.length) { sinhPhanMeetingMoi(vuaChen, studentId, branchId); return; }
   const moLai = db().prepare(`UPDATE meeting_phan SET trang_thai = 'mo', branch_id = ?, tao_luc = MAX(tao_luc, ?) WHERE phoi_hop_id = ? AND trang_thai = 'bo' RETURNING id`).all(branchId, luc, phoiHopId) as { id: number }[];   // mở lại: chi nhánh hiện tại
   /* VAI-0 (N74): phần mới / mở lại chốt MỘT người nhận (lúc sinh) — ít việc mở nhất trong nhóm, không đổi khi người mới vào chi nhánh. */
   const canChot = db().prepare(`SELECT id FROM meeting_phan WHERE phoi_hop_id = ? AND trang_thai = 'mo' AND (nguoi_luat IS NULL OR id IN (SELECT value FROM json_each(?)))`)
@@ -1726,40 +1726,16 @@ export function sinhKetQuaMeeting(phoiHopId: number, studentId: number): void {
   const em = db().prepare(`SELECT s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS branch_id FROM students s WHERE s.id = ?`).get(studentId) as any;
   const ds = db().prepare(`INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc) VALUES (?, 'ket_qua', ?, 'mo', ?)
       ON CONFLICT(phoi_hop_id, phan) DO NOTHING RETURNING id, phan`).all(phoiHopId, em?.branch_id ?? null, nowNghiepVu()) as { id: number; phan: string }[];
-  if (ds.length) sinhPhanMeetingMoi(ds, studentId, em?.tvv ?? null, em?.branch_id ?? null, null);
+  if (ds.length) sinhPhanMeetingMoi(ds, studentId, em?.branch_id ?? null);
 }
 
-/** Phần vừa sinh: chốt người nhận (một câu ghi) + theo dõi mặc định như `theoDoiMacDinhMeeting` (một câu ghi). */
-function sinhPhanMeetingMoi(ds: readonly { id: number; phan: string }[], studentId: number, tvv: number | null, cn: number | null, baoPhId: number | null): void {
+/** Phần vừa sinh: chốt người nhận (một câu ghi). N258 (chủ SP 16/12): bước con của tuyến SOS (Meeting, Trao đổi với PH sau Meeting) KHÔNG tự thêm người theo dõi —
+ *  việc chính SOS có người theo dõi mặc định; người tự thêm / được tag giữ. */
+function sinhPhanMeetingMoi(ds: readonly { id: number; phan: string }[], studentId: number, cn: number | null): void {
   const g = gvcnCuaEm(studentId, demoToday());
-  const head = headCua(cn);
   const luat = ds.map((p) => ({ ...p, u: chonNguoiLuat(p.phan, cn, studentId, g.lopId) }));
   if (luat.some((x) => x.u)) db().prepare(`UPDATE meeting_phan SET nguoi_luat = (SELECT json_extract(j.value, '$[1]') FROM json_each(?1) j WHERE json_extract(j.value, '$[0]') = meeting_phan.id)
       WHERE id IN (SELECT json_extract(value, '$[0]') FROM json_each(?1))`).run(JSON.stringify(luat.filter((x) => x.u).map((x) => [x.id, x.u])));
-  /* như docViec('meeting').macDinh: người theo luật → TVV (Xếp lịch) → Head. */
-  const dong = luat.flatMap((x) => {
-    const md = x.u ?? (x.phan === 'xep_lich' && tvv ? tvv : head);
-    return ([[tvv, 'tvv'], [g.gvcn, 'gvcn'], [head, 'head']] as const).filter(([u]) => u && u !== md).map(([u, nguon]) => [x.id, u, nguon]);
-  });
-  if (dong.length) db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc)
-      SELECT 'meeting', json_extract(j.value, '$[0]'), json_extract(j.value, '$[1]'), json_extract(j.value, '$[2]'), NULL, ?2 FROM json_each(?1) j
-      WHERE ${HOAT_DONG_O("json_extract(j.value, '$[1]')", '?3')} ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(JSON.stringify(dong), nowIso(), cn);
-  if (!baoPhId) return;
-  const md = docViec('bao_ph', baoPhId).macDinh;
-  for (const [u, nguon] of [[tvv, 'tvv'], [g.gvcn, 'gvcn'], [head, 'head']] as [number | null, Nguon][]) if (u && !md.includes(u)) themTheoDoiDong('bao_ph', baoPhId, [u], nguon, null, cn);
-}
-
-/** TRONG tx: người theo dõi mặc định (TVV của em · GVCN · Head — trừ người theo luật của chính phần) cho hai phần + việc Trao đổi với PH sau Meeting. Migrate sinh bù gọi lại. */
-export function theoDoiMacDinhMeeting(phoiHopId: number, studentId: number, baoPhId: number | null): void {
-  const em = db().prepare(`SELECT s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS branch_id FROM students s WHERE s.id = ?`).get(studentId) as any;
-  const branchId: number | null = em?.branch_id ?? null;
-  const gvcn = gvcnCuaEm(studentId, demoToday()).gvcn;
-  const theoDoi: [number | null, Nguon][] = [[em?.tvv ?? null, 'tvv'], [gvcn, 'gvcn'], ...ql(branchId).map((u): [number, Nguon] => [u, 'head'])];
-  const them = (loai: LoaiGiao, refId: number, boQua: readonly number[]) => {
-    for (const [u, nguon] of theoDoi) if (u && !boQua.includes(u)) themTheoDoiDong(loai, refId, [u], nguon, null, branchId);
-  };
-  for (const p of db().prepare('SELECT id FROM meeting_phan WHERE phoi_hop_id = ?').all(phoiHopId) as any[]) them('meeting', p.id, docViec('meeting', p.id).macDinh);
-  if (baoPhId) them('bao_ph', baoPhId, docViec('bao_ph', baoPhId).macDinh);
 }
 
 /** TRONG tx: Meeting không còn xác nhận (Hoàn tác / Đưa lại / Bỏ) → phần chưa xong "Đã bỏ" (hệ thống); phần đã xong giữ kết quả. */

@@ -224,7 +224,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(wCx.summary.total === wCx.dong.length && wCx.summary.mine === wCx.dong.filter((d: any) => d.mine).length && wCx.summary.viec >= 1, `CX thuần: summary khớp số dòng ${JSON.stringify(wCx.summary)}`);
     assert(!items(tvv, { chiNhom: NHOM_VIEC_TVV }).some((x) => x.key === `meeting_ket_qua:${kq.id}`), 'Kết quả meeting không phải việc của TVV');
     const td = theoDoi('meeting', kq.id);
-    assert(td.some((r) => r.user_id === tvv.userId && r.nguon === 'tvv') && td.some((r) => r.user_id === gvcn.userId && r.nguon === 'gvcn') && td.some((r) => r.nguon === 'head'), `theo dõi Meeting: ${JSON.stringify(td)}`);
+    assert(!td.some((r) => ['tvv', 'gvcn', 'head'].includes(r.nguon)), `N258: Meeting không tự thêm người theo dõi: ${JSON.stringify(td)}`);
     assert(!theoDoi('bao_ph', bpId).some((r) => r.user_id === tvv.userId), 'người theo luật (TVV) không theo dõi chính việc Trao đổi với PH của mình');
     assert(items(ql, { nguoi: 'tat-ca' }).some((x) => x.key === `meeting_ket_qua:${kq.id}`), 'Head "Tất cả" thấy phần Meeting của CX');
     const k = gv.xongPhanMeeting(tvv, kq.id, { ketQua: 'Gia đình đồng ý kèm HV thêm' });
@@ -244,7 +244,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
       gv.moLaiPhanMeeting(tvv, xep.id);
       assert(mot('SELECT trang_thai FROM meeting_phan WHERE id = ?', xep.id).trang_thai === 'mo', 'Hoàn tác → chưa xong');
     }
-    assert(tin(`gv:meeting:${kq.id}:ket_qua:`).includes(gvcn.userId) && !tin(`gv:meeting:${kq.id}:ket_qua:`).includes(tvv.userId), 'tin có kết quả: GVCN có, người làm không');
+    assert(!tin(`gv:meeting:${kq.id}:ket_qua:`).includes(tvv.userId), 'tin có kết quả: người làm không nhận');   // N258: GVCN không còn tự theo dõi phần Meeting (việc chính SOS — PR-40)
     assert(await ma(() => gv.xemMeeting(P.cpManager, aid)) === 403, 'IDOR: Head CP đọc panel Meeting MB → 403');
     /* N91 (chủ SP 30/11): phần Meeting không chờ GVCN — Đưa lại (về Cần xử lý) GIỮ phần; chỉ Bỏ việc mới đóng phần. */
     ph.moLaiCoordination(gvcn, aid);
@@ -495,6 +495,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     const bcCx = gv.xemMeeting(cx, aid).boiCanh;
     assert(bcCx.phuHuynh !== null && bcCx.gvcn, `CX (làm Kết quả meeting) thấy PH + GVCN: ${JSON.stringify(bcCx)}`);
     assert(gv.xemMeeting(gvbm, aid).boiCanh.phuHuynh === null, 'GVBM chỉ xem (không làm phần nào) → không SĐT PH');
+    conn.prepare(`INSERT OR IGNORE INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('meeting', ?, ?, 'tay', ?, ?)`).run(mt.kq.id, tvv.userId, tvv.userId, new Date().toISOString());   // N258: không tự theo dõi → TVV tự thêm
     xoaNho();
     const dTd = gv.viecTheoDoi(tvv).nhom.find((g: any) => g.loai === 'meeting')?.mo.find((d: any) => d.refId === mt.kq.id);
     assert(dTd && dTd.phuTrach && !/chi nhánh/.test(dTd.phuTrach), `tab theo dõi: tên người theo luật, không ghi vai: ${dTd?.phuTrach}`);
@@ -503,7 +504,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     conn.prepare('DELETE FROM meeting_phan WHERE phoi_hop_id = ?').run(aid);
     const a: string[] = []; migratePrGiaoViec(conn, a);
     const moi = hang('SELECT id FROM meeting_phan WHERE phoi_hop_id = ?', aid).map((r) => r.id);
-    assert(moi.length === 1 && moi.every((id) => hang(`SELECT 1 FROM viec_theo_doi WHERE loai = 'meeting' AND ref_id = ?`, id).length > 0), `phần sinh bù (chỉ Xếp lịch — N206 Q2) có người theo dõi: ${a.join(' | ')}`);
+    assert(moi.length === 1 && moi.every((id) => !hang(`SELECT 1 FROM viec_theo_doi WHERE loai = 'meeting' AND ref_id = ?`, id).length), `phần sinh bù (chỉ Xếp lịch — N206 Q2) không tự có người theo dõi (N258): ${a.join(' | ')}`);
     const b: string[] = []; migratePrGiaoViec(conn, b);
     assert(!b.length, `lần 2 không đổi: ${b.join(' | ')}`);
   }));
@@ -537,6 +538,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(mot('SELECT han_chon FROM meeting_phan WHERE id = ?', kq.id).han_chon === null, 'hạn mặc định không ghi vào han_chon');
     xoaNho();
     assert(items(cx).find((x: any) => x.key === `meeting_ket_qua:${kq.id}`)?.due === gk.han, '/my-work của CX cùng hạn');
+    conn.prepare(`INSERT OR IGNORE INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES (?, ?, ?, 'tay', ?, ?)`).run('meeting', kq.id, tvv.userId, tvv.userId, new Date().toISOString());   // N258: TVV tự thêm
     xoaNho();
     const dTd = gv.viecTheoDoi(tvv).nhom.find((g: any) => g.loai === 'meeting')?.mo.find((d: any) => d.refId === kq.id);
     assert(dTd?.han === gk.han, `tab theo dõi cùng hạn: ${dTd?.han}`);

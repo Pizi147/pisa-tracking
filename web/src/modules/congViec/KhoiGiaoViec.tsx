@@ -206,6 +206,13 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
     if (doiTrangThai) onDaDoi?.();
     baoDoi?.({ loai: moi.loai, id: moi.id, khan: !!moi.khan, han: moi.han, moLai: doiTrangThai && !moi.hoanThanh?.xong });
   };
+  /* PR-25 (bấm thử): hạn đổi từ ngoài khối (gửi / rút / Hoàn tác đề nghị bỏ → tải lại khối) → dòng danh sách theo ngay như đổi hạn tại ô (KC-1), không chờ đóng panel. */
+  const hanTruoc = useRef<{ id: number; han: string | null; khan: boolean } | null>(null);
+  useEffect(() => {
+    const t0 = hanTruoc.current;
+    hanTruoc.current = { id: g.id, han: g.han, khan: !!g.khan };
+    if (!gon && t0?.id === g.id && (t0.han !== g.han || t0.khan !== !!g.khan)) baoDoi?.({ loai: g.loai, id: g.id, khan: !!g.khan, han: g.han });
+  }, [g.id, g.han, g.khan]);   // eslint-disable-line react-hooks/exhaustive-deps
   const baoDaGiao = useContext(BaoDaGiao);
   const daGiao = (moi: KhoiGv) => { dat(moi); lamMoiGiaoViec(moi.studentId); baoDaGiao?.(); };
 
