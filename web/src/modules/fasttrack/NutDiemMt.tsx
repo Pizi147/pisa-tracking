@@ -24,8 +24,7 @@ export function NutDiemMt({ attemptId, skill, nhan, onDaLuu, children }: {
     <>
       <button ref={setNeo} type="button" aria-haspopup="dialog" aria-expanded={mo} aria-label={nhan} className={XEM_O}
         onClick={(e) => { e.stopPropagation(); setMo(!mo); }}>{children}</button>
-      {/* PR-43: cú bấm trong hộp (kể cả qua portal) không nổi lên hàng bảng có lệnh mở lượt — hộp mở tại chỗ, lưu / Hoàn tác / lỗi lưu ở lại hồ sơ (K4, K5). */}
-      {mo && neo && <span className="contents" onClick={(e) => e.stopPropagation()}><HopTuLuot attemptId={attemptId} skill={skill} neo={neo} onDong={() => setMo(false)} onDaLuu={onDaLuu} /></span>}
+      {mo && neo && <HopTuLuot attemptId={attemptId} skill={skill} neo={neo} onDong={() => setMo(false)} onDaLuu={onDaLuu} />}
     </>
   );
 }
@@ -40,8 +39,11 @@ function HopTuLuot({ attemptId, skill, neo, onDong, onDaLuu }: { attemptId: numb
   const cell = cells.find((c) => c.skill === skill);
   if (!data || !cell) return null;
   const kia = skill === 'writing1' ? 'writing2' : skill === 'writing2' ? 'writing1' : null;
+  /* PR-43: cú bấm trong hộp (kể cả qua portal) không nổi lên hàng bảng có lệnh mở lượt — hộp mở tại chỗ, lưu / Hoàn tác / lỗi lưu ở lại hồ sơ (K4, K5). */
   return (
-    <HopNhapDiem cell={cell} anchor={neo} onDong={onDong} onSave={(p, x) => save(skill, p, x)}
-      ctx={{ ...nguCanhChiTiet(data), bandTaskKia: kia ? cells.find((c) => c.skill === kia)?.band ?? null : undefined }} />
+    <span className="contents" onClick={(e) => e.stopPropagation()}>
+      <HopNhapDiem cell={cell} anchor={neo} onDong={onDong} onSave={(p, x) => save(skill, p, x)}
+        ctx={{ ...nguCanhChiTiet(data), bandTaskKia: kia ? cells.find((c) => c.skill === kia)?.band ?? null : undefined }} />
+    </span>
   );
 }
