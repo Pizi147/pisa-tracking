@@ -45,8 +45,8 @@ export async function runPrPaTests(t: YThucTestKit) {
 
   check('PA0 · luật thuần: coSoBuoi / coNguoiDay / nhanNguoiDay · kiemSoBuoiPa · kiemSoBuoiTuan · demBuoi', () => {
     assert(['tutor', 'self_study', 'bo_tro', 'bo_tro_mien_phi'].every(d.coSoBuoi) && !d.coSoBuoi('teaching_adjust') && !d.coSoBuoi('extra_support'), 'coSoBuoi');
-    /* TU1 (chủ SP 19/11): PA Tutor không còn ô Người dạy trên web; máy chủ vẫn nhận (`coNguoiPa`). */
-    assert(!d.coNguoiDay('self_study') && !d.coNguoiDay('tutor') && d.coNguoiDay('teaching_adjust') && d.coNguoiPa('tutor') && !d.coNguoiPa('self_study'), 'coNguoiDay');
+    /* TU1 (chủ SP 19/11): PA Tutor không còn ô Người dạy trên web; máy chủ vẫn nhận (`coNguoiPa`). N273 c6: "Người thực hiện" cũng không còn ô (người = chủ Case). */
+    assert(!d.coNguoiDay('self_study') && !d.coNguoiDay('tutor') && !d.coNguoiDay('teaching_adjust') && d.coNguoiDay('bo_tro') && d.coNguoiPa('tutor') && !d.coNguoiPa('self_study'), 'coNguoiDay');
     assert(d.nhanNguoiDay('tutor') === 'Người dạy' && d.nhanNguoiDay('bo_tro') === 'Người dạy' && d.nhanNguoiDay('bo_tro_mien_phi') === 'Người dạy'
       && d.nhanNguoiDay('teaching_adjust') === 'Người thực hiện', 'nhanNguoiDay');
     const L = 'Từ 1 đến 60 buổi, hoặc để trống';
@@ -93,7 +93,8 @@ export async function runPrPaTests(t: YThucTestKit) {
     const r = ids.map((id) => get('SELECT * FROM case_interventions WHERE id = ?', id));
     assert(r.map((x) => x.description).join() === 'PA lô 1,PA lô 2,PA lô 3', 'thứ tự id ≠ thứ tự dòng');
     assert(r[0].so_buoi === 10 && r[0].performer_user_id === P.lrTeacher.userId && r[0].performer_name === null, JSON.stringify(r[0]));
-    assert(r[1].so_buoi === null && r[1].performer_name === 'Cô Lan' && r[1].performer_user_id === null, JSON.stringify(r[1]));
+    /* N273 c6: loại "Người thực hiện" → người = chủ Case, tên gửi kèm bỏ qua. */
+    assert(r[1].so_buoi === null && r[1].performer_name === null && r[1].performer_user_id === get('SELECT owner_user_id u FROM sos_cases WHERE id = ?', c).u, JSON.stringify(r[1]));
     assert(r[2].so_buoi === 8 && r[2].performer_user_id === null && r[2].performer_name === null, JSON.stringify(r[2]));
     assert(r.every(cungDang), 'dạng');
     for (const so of [0, 61]) {
@@ -559,7 +560,7 @@ export async function runPrPaTests(t: YThucTestKit) {
   });
   check('PA14 · form PA (luật thuần web): lỗi theo Loại; Sửa PA chỉ kiểm + gửi ô đã đổi; đổi người gửi đủ ba khoá; xoá Số buổi → null', () => {
     const tutor = { ...d.paMoi('tutor'), description: 'Tutor 1-1 Writing Task 2', soBuoi: '10' };
-    assert(d.paMoi('tutor').nguoi === null && d.paMoi('teaching_adjust').nguoi?.kieu === 'toi', 'người mặc định theo loại');
+    assert(d.paMoi('tutor').nguoi === null && d.paMoi('teaching_adjust').nguoi === null, 'người mặc định theo loại (N273 c6: không ô người)');
     assert(d.loiFormPa(tutor).length === 0, 'PA đủ ô');
     const khoa = (v: any, o?: any) => d.loiFormPa(v, o).map((l: any) => l.khoa).join();
     assert(khoa({ ...tutor, soBuoi: '0', description: 'ngắn' }) === 'noi-dung,so-buoi', 'nội dung < 8 + Số buổi 0');
@@ -634,7 +635,8 @@ export async function runPrPaTests(t: YThucTestKit) {
       && khoa({ kind: 'self_study', soBuoi: 8 }, '2', null) === '', `loiKetQuaTuan: ${khoa(tutor, '2', null)}`);
     assert(JSON.stringify(d.thanKetQuaTuan(tutor, '0', null)) === '{"soBuoi":0}'
       && JSON.stringify(d.thanKetQuaTuan({ kind: 'self_study', soBuoi: 8 }, '2', { kieu: 'tai_khoan', id: 5, ten: 'X' })) === '{"soBuoi":2}'
-      && JSON.stringify(d.thanKetQuaTuan({ kind: 'teaching_adjust', soBuoi: null }, '1', null)) === '{"nguoiDay":{}}', 'thanKetQuaTuan');
+      && JSON.stringify(d.thanKetQuaTuan({ kind: 'teaching_adjust', soBuoi: null }, '1', null)) === '{}'   /* N273 c6 */
+      && JSON.stringify(d.thanKetQuaTuan({ kind: 'bo_tro', soBuoi: null }, '1', null)) === '{"nguoiDay":{}}', 'thanKetQuaTuan');
     /* Máy chủ nhận đúng thân web gửi: 0 buổi hay 2 buổi không người dạy → đều lưu (PR-CT2). */
     const { c, iv } = tutor10('KQ0');
     cases.updateResult(P.lrTeacher, iv, { ...KQ, ...d.thanKetQuaTuan(tutor, '2', null), observedOn: t.addDays(TODAY, -7) });

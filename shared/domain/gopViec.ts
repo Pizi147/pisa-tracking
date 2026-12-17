@@ -10,7 +10,7 @@
  * OV-12c: bỏ gom Xác nhận nguyên nhân theo kỹ năng + lượt (OV-5a) — Case MT lấy nguyên nhân từ nhận xét (không còn việc đó).
  * OV-13c (chủ SP 15/10, Q4): Case SOS FT — Xác nhận PA, Mô tả Case — gộp theo lớp + TUẦN THI + MỨC SOS (không cần cùng MT); Thêm PA vẫn từng
  * dòng. Nhập điểm gộp theo TUẦN THI trong MỘT lớp của cùng người giữ việc (SUA-2211-B: bỏ dòng "Cả lớp · n lớp" qua nhiều lớp).
- * GD-20c: Ghi kết quả PA gộp theo lớp + kỳ (hạn kỳ) — dòng gộp mở lưới (`moCaDong` ở web).
+ * GD-20c: Ghi kết quả PA gộp theo lớp + kỳ (hạn kỳ) — dòng gộp mở lưới (`moCaDong` ở web). N273 c17: chỉ HV cùng hạn.
  */
 import { tuanLich } from './hienThiNgay.ts';
 import { soSanhLop, soSanhLopCham } from './tenLop.ts';
@@ -76,7 +76,7 @@ const gopDuoc = (it: ViecGopDuoc) => it.classId !== null && (it.studentId !== nu
  * KHOÁ ĐẾM (PTA 02/12 "gộp hiển thị không đổi số", giữ S11): trong MỘT dòng gộp CV-M1, các việc chung khoá này từng là MỘT dòng trước CV-M1 — cùng loại việc;
  * Case SOS FT Mô tả / Xác nhận PA thêm tuần thi + mức SOS. null = trước đây mỗi việc một dòng (Thêm PA Case SOS FT, Chọn PA, Phối hợp,
  * họp, việc tay, Sửa vi phạm, việc TVV không theo nguồn). Lớp / người / nguồn / chấm chéo đã nằm trong khoá dòng gộp. Chỉ dùng để đếm (`donViDem`).
- * N266 (PTA 17/12): Kết quả PA không tách theo kỳ (hạn) nữa — mỗi lớp một panel, số đếm = số dòng thấy được.
+ * N266 (PTA 17/12): Kết quả PA không tách theo kỳ trong khoá đếm — N273 c17: dòng gộp Kết quả PA đã theo hạn (`khoaGopCua`), số đếm = số dòng thấy được.
  * N246: Vi phạm / Đã thực hiện / Hỏi tình hình mỗi em một việc (như Trao đổi với PH — N223) → đếm từng việc: số tab Ý thức = chip = số dòng.
  */
 const DEM_TUNG_VIEC = new Set(['phoi_hop_sos', 'meeting_xep_lich', 'meeting_ket_qua', 'mgmt', 'yt_tra_lai', 'bao_ph_yt', 'thi_that', 'buoc_tiep', 'phoi_hop_tvv',
@@ -96,11 +96,14 @@ export function khoaGopCua(it: ViecGopDuoc): string | null {
   if (!gopDuoc(it)) return null;
   /* SUA-2211-B (chủ SP 22/11 ý 9 "'cả lớp'? Không có ý nghĩa… Đồng bộ hết chia ra từng lớp đi"): Nhập điểm theo tuần thi gom TRONG MỘT LỚP — mỗi lớp một dòng. */
   if (theoTuanThi(it)) return `gop:score:t${it.tuanThi}:c${it.classId}:u${it.ownerId ?? 0}:${it.khung ?? ''}`;
-  const k = `gop:${mucCuaViec(it)}:${panelCua(it)}:${it.classId}:u${it.ownerId ?? 0}`;
+  const muc = mucCuaViec(it);
+  const k = `gop:${muc}:${panelCua(it)}:${it.classId}:u${it.ownerId ?? 0}`;
   /* RA-LUONG-1: dòng gộp chấm chéo (QL "Tất cả", gom theo lớp) giữ đuôi `|cc` như việc lẻ — không thì nó lọt vào Chấm điểm (không đếm) và mở panel Nhập điểm cả dòng. */
   if (laViecChamCheo(it)) return `${k}|cc`;
   /* MT-QUA-THI (PTA 26/11): "MT sau ngày thi" không gộp chung dòng lớp với Xếp lịch MTn (cùng mục Lịch MT, tên dòng khác). */
-  return laViecLichMt(it) ? `${k}|mt-thi` : k;
+  if (laViecLichMt(it)) return `${k}|mt-thi`;
+  /* N273 c17 (chủ SP 18/12): Kết quả PA chỉ gộp HV CÙNG HẠN (kỳ) — đuôi `|h{hạn}` (`|`, không `:` — khoá người `|u…` của `viecNguoiKhac` ở moViec.ts). */
+  return muc === 'kq-pa' ? `${k}|h${it.due ?? ''}` : k;
 }
 /** AUDIT-1611 P1-02: số bài + bài quá hạn của các dòng (một hàm cho đầu mục / badge tab Chấm Speaking). */
 export const demBai = (ds: readonly Pick<ViecGopDuoc, 'soBai' | 'baiQuaHan' | 'urgency'>[]) => ({

@@ -148,17 +148,14 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
       `chuyển tiếp lúc chờ nhận: ${JSON.stringify(choNhan(x.cid))}`);
   }));
 
-  check('T09 · lớp thường → FT: Case có chủ KHÔNG đóng lúc chuyển (giữ A, chờ khép); A ghi kỳ cuối → máy đóng "Lên FT"; Case không còn gì của A đóng ngay', thu('2026-11-25', () => {
+  check('T09 · lớp thường → FT (N273 c10): Case khép ngay "Lên FT" kể cả khi A còn kỳ cuối, không giữ chờ khép', thu('2026-11-25', () => {
     pc(A, X, 'writing');
     const x = dung({ chu: A, han: HAN_CUOI });
     const y = dung({ chu: A, han: '2027-01-30' });   // kỳ cuối đã ghi (hạn sang kỳ sau)
     sysClose.closeCasesOnProgrammeSwitch(P.mbManager.userId, x.sid, 'ft', T);
     sysClose.closeCasesOnProgrammeSwitch(P.mbManager.userId, y.sid, 'ft', T);
     const st = (cid: number) => get('SELECT status, system_close_reason r, owner_user_id u FROM sos_cases WHERE id = ?', cid);
-    assert(st(x.cid).status !== 'done' && st(x.cid).u === A && cho(x.cid)?.loai === 'cho_khep' && cho(x.cid)?.han_cu === 'moved_to_ft', `giữ chờ khép: ${JSON.stringify([st(x.cid), cho(x.cid)])}`);
-    assert(st(y.cid).status === 'done' && st(y.cid).r === 'moved_to_ft' && !cho(y.cid), `không còn gì → đóng ngay: ${JSON.stringify(st(y.cid))}`);
-    ghiKyCuoi(x.pa);
-    assert(st(x.cid).status === 'done' && st(x.cid).r === 'moved_to_ft' && st(x.cid).u === A && !cho(x.cid), `ghi xong → đóng Lên FT: ${JSON.stringify(st(x.cid))}`);
+    for (const c of [x, y]) assert(st(c.cid).status === 'done' && st(c.cid).r === 'moved_to_ft' && !cho(c.cid), `khép ngay: ${JSON.stringify(st(c.cid))}`);
   }));
 
   check('T24 · Cuối khoá lớp thường → lớp thường khi GV cũ còn kỳ cuối: Case đi theo lộ trình mới nhưng GIỮ chủ cũ, không đóng, không về GV lớp mới', thu('2026-11-25', () => {
@@ -408,7 +405,7 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
   check('Rà #2683 (5) · Case chờ khép mà máy không khép được: bỏ dòng giữ, dựng lại khoá chống trùng, Case đi theo em (không mở mà mất khoá)', thu('2026-11-25', () => {
     pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
     const x = dung({ chu: A, han: HAN_CUOI });
-    sysClose.closeCasesOnProgrammeSwitch(P.mbManager.userId, x.sid, 'ft', T);
+    own.henChuyenCase([{ caseId: x.cid, nguoiCu: A, moc: T, khep: 'moved_to_normal' }], null);   // N273 c10: FT khép ngay nên thử bằng "Sang lớp thường"
     assert(cho(x.cid)?.loai === 'cho_khep', 'giữ chờ khép');
     hcl.datDongKhep(() => ({ closedCaseIds: [] }));
     try { ghiKyCuoi(x.pa); } finally { hcl.datDongKhep(sysClose.closeCasesBySystem); }
@@ -524,11 +521,14 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
     assert(/if \(mo\) return \(\s*<div className=\{KHUNG\} style=\{KHUNG_MAU\}>/.test(f) && (f.match(/className=\{KHUNG\} style=\{KHUNG_MAU\}/g) ?? []).length === 2, 'Head mở Bàn giao ngay: cùng khung hộp người nhận');
   });
 
-  check('A3 dữ liệu · lệnh có cờ mở lại Case máy đóng "Lên FT" khi A còn kỳ quá hạn: Case mở + PA chạy + giữ A chờ khép; khôi phục đóng lại; A ghi kỳ cuối → máy khép', thu('2026-12-02', () => {
+  check('A3 dữ liệu · lệnh có cờ mở lại Case máy đóng "Sang lớp thường" khi A còn kỳ quá hạn: Case mở + PA chạy + giữ A chờ khép; khôi phục đóng lại; A ghi kỳ cuối → máy khép (N273 c10: "Lên FT" không mở lại)', thu('2026-12-02', () => {
     const a3: any = mig;
     pc(A, X, 'writing');
     const x = dung({ chu: A, han: '2026-11-21' });
-    sysClose.closeCasesBySystem({ actorUserId: null, studentId: x.sid, reason: 'moved_to_ft', on: T });   // luật cũ: đóng ngay lúc lên FT
+    sysClose.closeCasesBySystem({ actorUserId: null, studentId: x.sid, reason: 'moved_to_normal', on: T });   // luật cũ: đóng ngay lúc đổi chương trình
+    const ft = dung({ chu: A, han: '2026-11-21' });
+    sysClose.closeCasesBySystem({ actorUserId: null, studentId: ft.sid, reason: 'moved_to_ft', on: T });
+    assert(!a3.caseN140Nhom1(conn).some((c: any) => c.id === ft.cid), 'N273 c10: Case "Lên FT" không vào nhóm mở lại');
     const st = (cid: number) => get('SELECT status, system_close_reason r, owner_user_id u, disposition, outcome_note FROM sos_cases WHERE id = ?', cid);
     const paSt = () => get('SELECT status, closed_reason FROM case_interventions WHERE id = ?', x.pa);
     assert(a3.caseN140Nhom1(conn).some((c: any) => c.id === x.cid), 'truy vấn nhóm 1 thấy Case');
@@ -536,12 +536,12 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
     assert(mo().moLai.includes(x.cid), 'mở lại');
     assert(st(x.cid).status !== 'done' && st(x.cid).r === null && st(x.cid).u === A && st(x.cid).disposition === null && st(x.cid).outcome_note === null, `Case như trước khi đóng: ${JSON.stringify(st(x.cid))}`);
     assert(paSt().status === 'started' && paSt().closed_reason === null, `PA chạy lại: ${JSON.stringify(paSt())}`);
-    assert(cho(x.cid)?.loai === 'cho_khep' && cho(x.cid)?.han_cu === 'moved_to_ft' && cho(x.cid)?.nguoi_cu === A && cho(x.cid)?.ngay === T, `giữ A chờ khép: ${JSON.stringify(cho(x.cid))}`);
+    assert(cho(x.cid)?.loai === 'cho_khep' && cho(x.cid)?.han_cu === 'moved_to_normal' && cho(x.cid)?.nguoi_cu === A && cho(x.cid)?.ngay === T, `giữ A chờ khép: ${JSON.stringify(cho(x.cid))}`);
     assert(!a3.caseN140Nhom1(conn).some((c: any) => c.id === x.cid), 'đã mở thì không còn trong nhóm 1');
     assert(a3.dongLaiCaseN140(conn).includes(x.cid), 'khôi phục');
-    assert(st(x.cid).status === 'done' && st(x.cid).r === 'moved_to_ft' && !cho(x.cid) && paSt().status === 'cancelled', `đóng lại như cũ: ${JSON.stringify([st(x.cid), paSt()])}`);
+    assert(st(x.cid).status === 'done' && st(x.cid).r === 'moved_to_normal' && !cho(x.cid) && paSt().status === 'cancelled', `đóng lại như cũ: ${JSON.stringify([st(x.cid), paSt()])}`);
     assert(mo().moLai.includes(x.cid), 'mở lại lần nữa');
     ghiKyCuoi(x.pa);
-    assert(st(x.cid).status === 'done' && st(x.cid).r === 'moved_to_ft' && !cho(x.cid), `A ghi kỳ cuối → máy khép Lên FT: ${JSON.stringify(st(x.cid))}`);
+    assert(st(x.cid).status === 'done' && st(x.cid).r === 'moved_to_normal' && !cho(x.cid), `A ghi kỳ cuối → máy khép Sang lớp thường: ${JSON.stringify(st(x.cid))}`);
   }));
 }

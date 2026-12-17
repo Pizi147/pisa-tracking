@@ -96,7 +96,7 @@ export async function runPrOv5aTests(t: YThucTestKit) {
     assert(d.gopViecTheoLop([v({ key: 'ghi_nhan_xet:1', group: 'ghi_nhan_xet', khung: 'ft', sos: 1 }), v({ key: 'ghi_nhan_xet:2', group: 'ghi_nhan_xet', khung: 'ft', studentId: 2, sos: 2 })], nhan).length === 1, 'Mô tả Case khác mức SOS: một dòng');
     assert(d.gopViecTheoLop([v({ key: 'xnpa:1', group: 'xac_nhan_pa', khung: 'ft', sos: 1 }), v({ key: 'xnpa:2', group: 'xac_nhan_pa', khung: 'ft', studentId: 2, sos: 2 })], nhan).length === 1, 'Xác nhận PA FT khác mức SOS: một dòng');
     const g = d.gopViecTheoLop([v({ key: 'action:1', group: 'ghi_ket_qua_pa', caseSos: false }), v({ key: 'action:2', group: 'ghi_ket_qua_pa', caseSos: false, studentId: 2 })], nhan);
-    assert(g.length === 1 && g[0].key === 'gop:kq-pa:case:10:u9' &&   /* CV-M1: không tách theo kỳ */
+    assert(g.length === 1 && g[0].key === 'gop:kq-pa:case:10:u9|h' &&   /* N273 c17: khoá theo hạn (cùng hạn → một dòng) */
        g[0].con.length === 2, `việc khác gộp: ${JSON.stringify(g.map((x: any) => x.key))}`);
   });
 

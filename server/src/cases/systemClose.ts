@@ -270,7 +270,7 @@ export function moLaiCaseHeThongDong(input: {
 /**
  * S17 + chiều ngược của §3.9: em sang lớp thường → Case FT; em sang FT → Case lớp thường. PR-LT gọi hàm này.
  * N140 (chủ SP 06/12, T09; PTA XM-3): Case có chủ KHÔNG đóng ngay — GIỮ ở GV cũ (`cho_khep`), GV cũ làm xong kỳ cuối thì máy khép đúng lý do này (`banGiaoCaseCho`;
- * Case không còn gì của GV cũ khép ngay). Case không chủ + tín hiệu chờ của chương trình cũ: đóng / thu hồi như cũ.
+ * Case không còn gì của GV cũ khép ngay). Case không chủ + tín hiệu chờ của chương trình cũ: đóng / thu hồi như cũ. N273 c10: lên FT không giữ — khép tới mốc.
  */
 export function closeCasesOnProgrammeSwitch(actorUserId: number | null, studentId: number, to: 'normal' | 'ft', on: string) {
   const reason = to === 'normal' ? 'moved_to_normal' as const : 'moved_to_ft' as const;
@@ -279,7 +279,9 @@ export function closeCasesOnProgrammeSwitch(actorUserId: number | null, studentI
       LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE COALESCE(sc.student_id, a.student_id) = ? AND sc.status != 'done' AND sc.owner_user_id IS NOT NULL ORDER BY sc.id`)
     .all(studentId) as any[]).filter((c) => programmeOfCase(c) === programme);
   /* Case GV cũ đã xong (không còn gì trước mốc) đóng ngay ở đây như cũ — cùng ảnh chụp Hoàn tác (`chup`) và `closedCaseIds`; chỉ Case còn việc mới giữ. */
-  const xong = !giu.length || on > demoToday() ? new Set<number>() : kyCuoiXong(giu.map((c) => ({ caseId: c.id as number, moc: on })));
+  /* N273 c10 (chủ SP 18/12): lên FT — không giữ chờ GV cũ (không Xác nhận / kỳ cuối), khép ngay; mốc tương lai → giữ tới mốc rồi máy khép (`banGiaoCaseCho`). */
+  const xong = !giu.length || on > demoToday() ? new Set<number>() : to === 'ft' ? new Set(giu.map((c) => c.id as number))
+    : kyCuoiXong(giu.map((c) => ({ caseId: c.id as number, moc: on })));
   const conGiu = giu.filter((c) => !xong.has(c.id));
   henChuyenCase(conGiu.map((c) => ({ caseId: c.id as number, nguoiCu: c.owner_user_id as number, moc: on, khep: reason })), actorUserId);
   return closeCasesBySystem({ actorUserId, studentId, on, reason, programme, boQua: new Set(conGiu.map((c) => c.id as number)) });

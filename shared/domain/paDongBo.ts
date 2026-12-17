@@ -19,11 +19,16 @@ export const SO_BUOI_TOI_DA = 60;
 
 /* CAU-HINH-CASE-SOS: PA Quản trị thêm mang cờ "Đếm số buổi" / "Có người dạy" của cấu hình (mã gốc giữ luật cũ). */
 export const coSoBuoi = (kind: string): boolean => (LOAI_CO_SO_BUOI as readonly string[]).includes(kind) || mucPaCua(kind)?.soBuoi === true;
-/** Ô người trên web (Thêm · Sửa · Xác nhận PA, Người dạy kỳ này). TU1 (chủ SP 19/11): PA Tutor không phân công người dạy — ai dạy ghi ở ô Tutor của Kết quả. */
-export const coNguoiDay = (kind: string): boolean => kind !== 'self_study' && kind !== 'tutor';
+export const nhanNguoiDay = (kind: string): 'Người dạy' | 'Người thực hiện' => (LOAI_NGUOI_DAY.has(kind) || mucPaCua(kind)?.nguoiDay === true ? 'Người dạy' : 'Người thực hiện');
+/**
+ * Ô người trên web (Thêm · Sửa · Xác nhận PA, Người dạy kỳ này): chỉ loại có NGƯỜI DẠY (Bổ trợ, Bổ trợ miễn phí, mục cấu hình "Có người dạy").
+ * TU1 (chủ SP 19/11): PA Tutor không phân công người dạy — ai dạy ghi ở ô Tutor của Kết quả. N273 c6 (chủ SP 18/12): bỏ ô "Người thực hiện" — người = chủ Case (`nguoiLaChuCase`).
+ */
+export const coNguoiDay = (kind: string): boolean => kind !== 'tutor' && nhanNguoiDay(kind) === 'Người dạy';
 /** Máy chủ: loại có cột người (mọi loại trừ Tự học) — TU1: vẫn nhận người dạy PA Tutor mà web cũ gửi (cột giữ, chỉ thôi hiện). */
 export const coNguoiPa = (kind: string): boolean => kind !== 'self_study';
-export const nhanNguoiDay = (kind: string): 'Người dạy' | 'Người thực hiện' => (LOAI_NGUOI_DAY.has(kind) || mucPaCua(kind)?.nguoiDay === true ? 'Người dạy' : 'Người thực hiện');
+/** N273 c6: loại "Người thực hiện" — máy chủ ghi người = chủ Case lúc tạo (`chenPa`), người gửi kèm bị bỏ qua (PA cũ giữ người cũ, Q8). */
+export const nguoiLaChuCase = (kind: string): boolean => coNguoiPa(kind) && nhanNguoiDay(kind) === 'Người thực hiện';
 
 /** Ô trống (null, '', khoảng trắng) → null; còn lại → số (có thể NaN / không nguyên — hàm kiểm quyết). */
 export function soBuoiTu(v: unknown): number | null {

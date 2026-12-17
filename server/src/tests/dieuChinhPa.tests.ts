@@ -218,13 +218,13 @@ export async function runDieuChinhPaTests(t: YThucTestKit) {
     const iv = ivRow(ivId);
     const revs = revRows(ivId);
     assert(iv.kind === 'teaching_adjust', `Điều chỉnh không được đổi loại PA: ${iv.kind}`);
-    assert(iv.description === 'Tự học Listening — nghe chép 25 phút buổi sáng' && iv.performer_name === 'Trợ giảng Mai'
-      && iv.performer_user_id === null && iv.followup_due === null /* PR-SOS Q28-4: ngày gửi kèm bị bỏ qua */, `Bản hiện tại sai: ${JSON.stringify(iv)}`);
+    assert(iv.description === 'Tự học Listening — nghe chép 25 phút buổi sáng' && iv.performer_name === null
+      && iv.performer_user_id === P.lrTeacher.userId /* N273 c6: loại "Người thực hiện" giữ chủ Case, người gửi kèm bỏ qua */ && iv.followup_due === null /* PR-SOS Q28-4: ngày gửi kèm bị bỏ qua */, `Bản hiện tại sai: ${JSON.stringify(iv)}`);
     assert(revs.length === 2, `Phải có 2 dòng lịch sử, có ${revs.length}`);
     assert(revs[0].old_description === 'Tự học Listening — nghe chép 15 phút mỗi ngày'
       && revs[0].new_description === 'Tự học Listening — nghe chép 15 phút buổi sáng', `Bản 1 sai: ${JSON.stringify(revs[0])}`);
     assert(revs[1].old_description === revs[0].new_description && revs[1].old_performer_user_id === P.lrTeacher.userId
-      && revs[1].new_performer_name === 'Trợ giảng Mai' && revs[1].new_performer_user_id === null, `Bản 2 sai: ${JSON.stringify(revs[1])}`);
+      && !revs[1].new_performer_name && (revs[1].new_performer_user_id ?? P.lrTeacher.userId) === P.lrTeacher.userId, `Bản 2 sai: ${JSON.stringify(revs[1])}`);
     assert(revs[0].reason === 'HV đi học thêm buổi tối nên đổi giờ' && revs[0].actor_user_id === P.lrTeacher.userId
       && revs[1].actor_user_id === P.mbManager.userId, 'Lý do / người điều chỉnh sai');
     assert(revs.every((r) => r.source === 'adjust' && r.effective_on === TODAY && r.followup_id && r.case_id === caseId),

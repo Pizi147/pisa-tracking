@@ -265,7 +265,7 @@ export async function runFormTests(t: YThucTestKit) {
       assert(row.performer_name === 'Tutor ngoài Minh', `tên đúng: ${row.performer_name}`);
     });
 
-    check('PR-Form · Nhập bù: performerUserId · performerSelf · tên ngoài → ba PA đúng; dòng không có ai → 400 câu cũ', () => {
+    check('PR-Form · Nhập bù: ba dòng gửi người khác nhau → đều là chủ Case (N273 c6); dòng không có ai vẫn lưu', () => {
       const studentId = makeFtStudent(`F3-BF-${++soThuTu}`);
       const closed = cases.backfillCase(P.lrTeacher, {
         studentId, topic: 'listening', primaryCode: domain.issuesForTopic('listening')[0].code,
@@ -280,9 +280,9 @@ export async function runFormTests(t: YThucTestKit) {
       }) as any;
       const ivs = (conn.prepare('SELECT * FROM case_interventions WHERE case_id = ? ORDER BY id').all(closed.id) as any[]);
       assert(ivs.length === 3, `phải có ba PA: ${ivs.length}`);
-      assert(ivs[0].performer_user_id === P.w1Teacher.userId && ivs[0].performer_name === null, 'dòng 1 lưu ID');
-      assert(ivs[1].performer_user_id === P.lrTeacher.userId && ivs[1].performer_name === null, 'dòng 2 (Tôi) lưu ID người ghi');
-      assert(ivs[2].performer_user_id === null && ivs[2].performer_name === 'Tutor ngoài Lan', 'dòng 3 lưu tên ngoài');
+      /* N273 c6: PA nhập bù là loại "Khác" (Người thực hiện) — người = chủ Case, người gửi kèm bỏ qua. */
+      const chu = (conn.prepare('SELECT owner_user_id u FROM sos_cases WHERE id = ?').get(closed.id) as any).u;
+      assert(chu != null && ivs.every((x) => x.performer_user_id === chu && x.performer_name === null), `ba dòng = chủ Case: ${JSON.stringify(ivs.map((x) => [x.performer_user_id, x.performer_name]))}`);
 
       /* PR-PA (§8): Người dạy không bắt buộc — dòng không có ai vẫn lưu, người NULL. */
       const khongNguoi = cases.backfillCase(P.lrTeacher, {
@@ -293,7 +293,8 @@ export async function runFormTests(t: YThucTestKit) {
         outcome: 'improved', note: 'Nhập bù không cần người thực hiện (PR-PA).',
       }) as any;
       const kn = conn.prepare('SELECT performer_user_id u, performer_name n FROM case_interventions WHERE case_id = ?').get(khongNguoi.id) as any;
-      assert(kn && kn.u === null && kn.n === null, `dòng không có ai: ${JSON.stringify(kn)}`);
+      const chu2 = (conn.prepare('SELECT owner_user_id u FROM sos_cases WHERE id = ?').get(khongNguoi.id) as any).u;
+      assert(kn && kn.u === chu2 && kn.n === null, `dòng không có ai → chủ Case (N273 c6): ${JSON.stringify(kn)}`);
     });
 
     check('PR-Form · Nợ S2 → PR-SOS (Q28-4): Điều chỉnh chỉ đổi mô tả trên PA followup_due NULL → GIỮ NULL (không còn ngày mặc định), lịch sử NULL → NULL', () => {
