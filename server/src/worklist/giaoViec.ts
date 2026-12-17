@@ -1498,7 +1498,7 @@ export function hanCua(v: Viec): { han: string | null; macDinh: string | null; c
   }
   if (v.loai === 'tra_lai') return { han: r.han_chon ?? r.han, macDinh: r.han, chon: r.han_chon ?? null };
   if (v.loai === 'xu_ly' || v.loai === 'da_thuc_hien' || laKhung(v.loai)) return { han: r.han_chon ?? r.han_luat ?? null, macDinh: r.han_luat ?? null, chon: r.han_chon ?? null };
-  /* meeting (chủ SP 22/11): hạn mặc định 5 / 14 ngày từ ngày GVCN xác nhận — `han_chon` chỉ khi người dùng sửa. */
+  /* meeting: hạn mặc định theo dòng Meeting CX ở Case & SOS (PR-63, N91) — `han_chon` chỉ khi người dùng sửa. */
   const md = hanPhanMeeting(r.phan, ngayMeeting(r.tao_luc));
   return { han: r.han_chon ?? md, macDinh: md, chon: r.han_chon ?? null };
 }
@@ -2443,7 +2443,7 @@ export function dongViecGiao(r: any, today: string, ownerId: number | null, mine
       href: duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }), due: r.han, statusLabel: 'Chờ trả lời', viecId: r.id };
   }
   const xep = r.phan === 'xep_lich';
-  const han = r.han_chon ?? hanPhanMeeting(r.phan, ngayMeeting(r.tao));   // chủ SP 22/11: mặc định 5 / 14 ngày
+  const han = r.han_chon ?? hanPhanMeeting(r.phan, ngayMeeting(r.tao));   // PR-63: mặc định theo dòng Meeting CX ở Case & SOS
   const hop = r.hop ? ` · ${chuHop(r.hop)}` : '';
   /* GV-2 (mockup v22 G8a / G8e): chip SOS của lượt (sos_cases, cột `so_lan` của vế Meeting) — BPXL / CX biết mức em. */
   const sos = r.so_lan == null ? null : Number(r.so_lan);

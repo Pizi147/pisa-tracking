@@ -1654,6 +1654,9 @@ export function khoiPhucThuHoi(p: Principal, measureId: number): XuLyView {
     g.xoa('notifications', `dedup_key = ?2 OR EXISTS (SELECT 1 FROM vi_pham_tra_lai t WHERE t.measure_id = ?1
         AND (notifications.dedup_key = 'tra-lai-kq:' || t.id OR notifications.dedup_key LIKE 'gv:tra_lai:' || t.id || ':%'))`, measureId, `yt-thu-hoi:${measureId}`);
     const khoa = `yt-khoi-phuc:${measureId}`;
+    /* PR-63: người thu hồi (thẻ thu hồi mới nhất) — đọc trước khi thẻ đóng. */
+    const nguoiThuHoi = (db().prepare(`SELECT nguoi_xin FROM yeu_cau_duyet WHERE loai = 'thu_hoi_y_thuc' AND doi_tuong_loai = 'discipline_measure' AND doi_tuong_id = ?
+        AND trang_thai = 'duyet' ORDER BY id DESC LIMIT 1`).get(measureId) as { nguoi_xin: number } | undefined)?.nguoi_xin ?? null;
     g.sua('notifications', 'dedup_key = ?', khoa);   // `notify` gộp theo khoá: lần khôi phục trước còn tin → dòng bị sửa, không thêm
     g.theoDoi('violation_history', 'violation_id IN (SELECT violation_id FROM measure_violations WHERE measure_id = ?)', [measureId], () =>
       g.theoDoi('notifications', 'dedup_key = ?', [khoa], () => {
@@ -1662,10 +1665,10 @@ export function khoiPhucThuHoi(p: Principal, measureId: number): XuLyView {
         db().prepare(`UPDATE yeu_cau_duyet SET trang_thai = 'tu_dong', ly_do_dong = ?, xu_ly_luc = ? WHERE loai = 'thu_hoi_y_thuc' AND doi_tuong_loai = 'discipline_measure'
             AND doi_tuong_id = ? AND trang_thai = 'duyet'`).run(`${p.fullName ?? 'Ai đó'} khôi phục — lần xử lý về như cũ`, nowIso(), measureId);
         db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`yt-thu-hoi:${measureId}`);
-        /* N273 23: báo GVCN của HV (người khác khôi phục) — tin "biết", Hoàn tác gỡ theo khoá. */
-        const gvcn = emCua(m.student_id).gvcnId;
-        if (gvcn && gvcn !== p.userId) {
-          notify({ nhom: 'biet', userId: gvcn, kind: 'discipline_de_biet', title: `${p.fullName ?? 'Ai đó'} đã khôi phục ${nhanLoaiXuLy(m.kind, m.custom_name)} · ${hocVien(m.student_id).full_name}`,
+        /* N273 23 + PR-63: báo CÙNG người nhận tin thu hồi (người lập lần xử lý) + người đã thu hồi (Head thu hồi, GVCN tự khôi phục), trừ người bấm — tin "biết",
+           Hoàn tác gỡ theo khoá. Trước: GVCN lớp em hôm nay (lệch người nhận tin thu hồi), người thu hồi không biết. */
+        for (const uid of new Set([m.created_by, nguoiThuHoi].filter((u): u is number => !!u && u !== p.userId))) {
+          notify({ nhom: 'biet', userId: uid, kind: 'discipline_de_biet', title: `${p.fullName ?? 'Ai đó'} đã khôi phục ${nhanLoaiXuLy(m.kind, m.custom_name)} · ${hocVien(m.student_id).full_name}`,
             body: null, entityType: 'discipline_measure', entityId: measureId, dedupKey: khoa, duong: duongHoSoHocVien(m.student_id, { tab: 'y-thuc' }) });
         }
       }));

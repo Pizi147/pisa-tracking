@@ -385,7 +385,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     let n = 0;
     chayTrongRequest('GET', () => { const truoc = soCauSql(); gv.viecGiaoChoToi(ql, { today: TODAY }); n = soCauSql() - truoc; });
     /* N91 (30/11): phần Meeting hiện ngay khi lên SOS — phần chưa có CX của bộ demo lùi về MỘT Head đứng tên ("Tất cả" / sổ) → + danh sách giữ vai Head (một câu / request). */
-    assert(n >= 1 && n <= 3, `viecGiaoChoToi (3 Meeting): ${n} câu (≤ 3: UNION + người giữ vai Meeting + giữ vai Head)`);
+    assert(n >= 1 && n <= 4, `viecGiaoChoToi (3 Meeting): ${n} câu (≤ 4: UNION + người giữ vai Meeting + giữ vai Head + bản Case & SOS — hạn Meeting, PR-63, một lần / request)`);
     const sid = moiEm(); const { kq } = meeting(sid);
     assert(gv.viecGiaoChoToi(cx, { today: TODAY, studentId: sid }).every((x: any) => x.studentId === sid) && gv.viecGiaoChoToi(cx, { today: TODAY, studentId: sid }).some((x: any) => x.key === `meeting_ket_qua:${kq.id}`), 'một HV');
   })));
@@ -530,11 +530,11 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(await ma(() => gv.doiPhuTrach(tvv, 'bao_ph', bp, { userId: tutor.userId, phuTrachCu: null })) === 400, 'máy chủ không nhận vai Tutor (400)');
   }));
 
-  await checkAsync('GV2-3 · (chủ SP 22/11) hạn mặc định phần Meeting: Xếp lịch họp 5 ngày · Kết quả meeting 14 ngày, tính cả ngày xác nhận; không ghi han_chon; /my-work + panel + tab theo dõi cùng hạn; Sửa hạn rồi Về mặc định', () => thu(async () => {
+  await checkAsync('GV2-3 · (chủ SP 22/11) hạn mặc định phần Meeting: Xếp lịch họp · Kết quả meeting 5 ngày (PR-63: theo dòng Meeting CX ở Case & SOS), tính cả ngày xác nhận; không ghi han_chon; /my-work + panel + tab theo dõi cùng hạn; Sửa hạn rồi Về mặc định', () => thu(async () => {
     const { xep, kq } = meeting(moiEm());
     const gx = gv.xemGiaoViec(ql, 'meeting', xep.id), gk = gv.xemGiaoViec(ql, 'meeting', kq.id);
     assert(gx.han === addDays(TODAY, 4) && gx.hanMacDinh === gx.han && gx.hanChon === null, `Xếp lịch họp: ${gx.han} ≠ ${addDays(TODAY, 4)}`);
-    assert(gk.han === addDays(TODAY, 13) && gk.hanChon === null, `Kết quả meeting: ${gk.han} ≠ ${addDays(TODAY, 13)}`);
+    assert(gk.han === addDays(TODAY, 4) && gk.hanChon === null, `Kết quả meeting: ${gk.han} ≠ ${addDays(TODAY, 4)}`);
     assert(mot('SELECT han_chon FROM meeting_phan WHERE id = ?', kq.id).han_chon === null, 'hạn mặc định không ghi vào han_chon');
     xoaNho();
     assert(items(cx).find((x: any) => x.key === `meeting_ket_qua:${kq.id}`)?.due === gk.han, '/my-work của CX cùng hạn');

@@ -235,12 +235,15 @@ export function emCuaDot(c: Lop, bo: readonly PhanBc[], d: DotBc, homNay: string
     });
 }
 
+/** PR-63 (N273 24, N71): em Kết thúc học CÙNG NGÀY lớp kết thúc (Kết thúc lớp còn em) — vẫn trong đợt mở trước ngày kết thúc ở tab lớp (trước: "0/0 HV"). */
+const KET_THUC_CUNG_LOP = `(s.status = 'finished' AND e.status = 'completed' AND EXISTS (SELECT 1 FROM classes c_k WHERE c_k.id = e.class_id AND c_k.status = 'finished'
+  AND substr(c_k.finished_at, 1, 10) = substr(s.finished_at, 1, 10)))`;
 /** Ghi danh lớp cho đợt (bắt đầu ≤ `moc`; không nêu: mọi ghi danh — đọc một lần cho nhiều đợt, `emCuaDot` lọc lại theo mốc từng đợt). Xếp theo tên. */
 function docGhiDanhBc(classId: number, moc = '9999-12-31'): any[] {
   return (db().prepare(
     `SELECT s.id, s.full_name, substr(e.started_at, 1, 10) AS tu, substr(e.ended_at, 1, 10) AS den, ${COT_BAI_ROI('e')} AS bai, ${COT_BO_EM('s', 'e')} AS bo, ${COT_MON_EM('e')} AS mon
        FROM enrollments e JOIN students s ON s.id = e.student_id
-      WHERE e.class_id = ? AND ${HV_DANG_HOC_SQL('s')} AND substr(e.started_at, 1, 10) <= ? AND e.status != 'withdrawn'
+      WHERE e.class_id = ? AND (${HV_DANG_HOC_SQL('s')} OR ${KET_THUC_CUNG_LOP}) AND substr(e.started_at, 1, 10) <= ? AND e.status != 'withdrawn'
       ORDER BY s.id`,
   ).all(classId, moc) as any[]).sort((x: any, y: any) => soTenViet(x.full_name, y.full_name));   // L41 (N123): tên kiểu Việt
 }
