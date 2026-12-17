@@ -177,7 +177,7 @@ export const toiThieuGhiChu = (kind: string, pb?: number | null): number => {
  */
 export const HAN_MEETING_CX_NGAY = 5;
 /** PR-63 (PTA 18/12): khoá `demo_config` — GIÁ TRỊ = ngày lên bản; phần Meeting tạo TRƯỚC mốc giữ hạn cũ (Hạn mặc định), '' = không mốc (DB mới). */
-export const KHOA_HAN_MEETING = 'pr63_han_meeting_case_sos';
+export const KHOA_HAN_MEETING = 'pr_han_meeting_case_sos_da_chay';
 let mocHanMeeting: () => string = () => '';
 /** Máy chủ đặt nguồn mốc (`KHOA_HAN_MEETING`); phép kiểm / web: không mốc. */
 export function datMocHanMeeting(f: (() => string) | null): void { mocHanMeeting = f ?? (() => ''); }
