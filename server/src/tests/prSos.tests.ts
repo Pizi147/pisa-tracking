@@ -550,7 +550,7 @@ export async function runPrSosTests(t: YThucTestKit) {
     assert(d.nhomViecCua('xac_nhan_pa') === 'case-hoc-thuat' && d.LOAI_HAN_CUA_VIEC.xac_nhan_pa === 'xac-minh-sos', 'nhóm / loại hạn');
   });
   /* Lưu trữ (chủ SP 26/11, thay K3-41 cho việc đã đóng): Tạm dừng đóng Case / PA; Quay lại học KHÔNG mở lại. */
-  check('SOS (7) · HV Tạm dừng: Case / PA vào Thùng rác (N273 c1; không dòng việc, không Báo QL); Quay lại học không khôi phục', () => {
+  check('SOS (7) · HV Tạm dừng: Case / PA vào Thùng rác (N273 c1; không dòng việc, không Báo QL); Quay lại học → Case / PA tự về (N276)', () => {
     const { st } = mt2W2('T7b');
     const c = cvL(st); const cS = caseOf(st.id, 'speaking');
     const { iv } = (() => {
@@ -568,7 +568,7 @@ export async function runPrSosTests(t: YThucTestKit) {
     assert(!get('SELECT 1 FROM sos_cases WHERE id = ?', c.id) && !get('SELECT 1 FROM case_interventions WHERE id = ?', iv.id), 'Tạm dừng chưa bỏ Case / PA vào Thùng rác');
     studentsSvc.setStudentStatus(P.admin, st.id, 'active', TODAY, 'Quay lại học');
     const khoa2 = (myworkSvc.myWork(P.admin, { nguoi: 'tat-ca' }).items as any[]).map((i: any) => i.key as string);
-    assert(!get('SELECT 1 FROM sos_cases WHERE id = ?', c.id) && !khoa2.includes(`action:${iv.id}`), 'Quay lại học khôi phục Case / PA cũ');
+    assert(!!get('SELECT 1 FROM sos_cases WHERE id = ?', c.id) && !!get('SELECT 1 FROM case_interventions WHERE id = ?', iv.id), `N276: Quay lại học phải khôi phục Case / PA: ${khoa2.length}`);
   });
   check('SOS (7) · Hiệu quả PA: PA huỷ không theo dõi, PA chờ xác nhận, PA hệ thống đóng không vào N; cột Xử lý Tổng hợp theo trạng thái v4 (K1-20, K1-23, K5-55)', () => {
     const { st } = mt2W2('T7c');

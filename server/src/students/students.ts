@@ -360,6 +360,9 @@ export function setStudentStatus(
      * PR-LT: lộ trình ĐANG CHẠY cũng khép lại — `updateCycle`/`setOutcome` chỉ đóng khi nơi gọi truyền cờ, và
      * setStudentStatus trước đây không đóng gì (Nhật ký PR-LT, mục 6 "Mâu thuẫn nguồn ↔ mã thật").
      */
+    /* N276 (chủ SP 18/12): Quay lại học (Học tiếp) → Case lần Tạm dừng bỏ vào Thùng rác tự về (trước khi tính lại hạn). Hoàn tác Quay lại học bỏ lại vào Thùng rác
+       (`dongViecLuuTru`). Lộ trình mới không đi đường này (Kết thúc nối → Học lại). Một câu đọc nhật ký (dòng trạng thái cuối = lần Tạm dừng / Hoàn tác Quay lại). */
+    const caseVe = status === 'active' && s.status === 'inactive' ? khoiPhucCaseRac(p.userId, (viecTrangThaiCuoi(studentId)?.after as any)?.dongLuuTru?.thungRac) : [];
     /* PR-SOS (K3-41): Quay lại học → hạn Case tính lại từ ngày quay lại. */
     if (status === 'active' && s.status === 'inactive') datLaiHanCase(studentId, date);
     let dongCase: ChupCaseDong[] = []; let rutTinHieu: number[] = [];
@@ -386,7 +389,7 @@ export function setStudentStatus(
     const dichLich = status === 'active' && s.status === 'inactive'
       ? dichLichSauNghi(p.userId, studentId, (conn.prepare(`SELECT MAX(event_date) d FROM journey_events WHERE student_id = ? AND event_type = 'pause'`).get(studentId) as any)?.d, date) : [];
     writeAudit({ actorUserId: p.userId, action: 'student.status', entityType: 'student', entityId: studentId,
-      entityLabel: s.student_code, before: { status: s.status, archivedAt: s.archived_at ?? null }, after: { status, date, reason, archivedAt, ...dongBoiLanNay, dongCase, rutTinHieu, ...(dongLuuTru ? { dongLuuTru } : {}), ...(ghiDanhDung ? { ghiDanhDung, journeyId } : {}), ...(status === 'active' || (status === 'finished' && !ghiDanhDung) ? { journeyId } : {}), ...(dichLich.length ? { dichLich } : {}), ...(o.buocTiep ? { buocTiep: true } : {}) } });
+      entityLabel: s.student_code, before: { status: s.status, archivedAt: s.archived_at ?? null }, after: { status, date, reason, archivedAt, ...dongBoiLanNay, dongCase, rutTinHieu, ...(dongLuuTru ? { dongLuuTru } : {}), ...(ghiDanhDung ? { ghiDanhDung, journeyId } : {}), ...(status === 'active' || (status === 'finished' && !ghiDanhDung) ? { journeyId } : {}), ...(dichLich.length ? { dichLich } : {}), ...(caseVe.length ? { caseVe } : {}), ...(o.buocTiep ? { buocTiep: true } : {}) } });
     /* S5 N177: Kết thúc học bình thường → chỉ chuông GVCN · TVV · BPXL (không việc). Lộ trình mới (`giuViec`) không phải kết thúc thật. */
     if (status === 'finished' && !o.giuViec) ghiKetThucHoc(p.userId, studentId, curEnr?.class_id);
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em đang học tại hạn đổi theo trạng thái
@@ -921,7 +924,7 @@ function traThiMonQuayLai(p: Principal, studentId: number) {
 
 /* OV-13q: `coQuyenBuocTiep` chuyển sang permissions.ts (thiThat.ts dùng — tránh vòng import thiThat → students → buocTiep → thiThat). */
 import { coQuyenBuocTiep, grantPhiaTvv } from '../permissions.ts';
-import { dongViecLuuTru, moLaiViecLuuTru, type DongLuuTru } from './dongLuuTru.ts';
+import { dongViecLuuTru, khoiPhucCaseRac, moLaiViecLuuTru, type DongLuuTru } from './dongLuuTru.ts';
 import { dichLichSauNghi, traLichSauNghi, type DichLich } from '../fasttrack/dichLichNghi.ts';
 import { duocGiao, ghiNguoiLam, truongDaLam } from '../worklist/khungViec.ts';
 import { updateCycle } from '../fasttrack/cycles.ts';

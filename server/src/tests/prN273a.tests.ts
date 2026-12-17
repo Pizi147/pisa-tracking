@@ -179,4 +179,25 @@ export async function runPrN273aTests(t: any) {
     xoaNho();
     assert(dai.daiHocVien(QL, a)?.banGiao?.hanGvcn === qua && hanLop() === qua, 'Hoàn tác Tạm dừng → hạn hiện lại');
   }));
+
+  check('N276 · Quay lại học (Học tiếp) → Case vào Thùng rác lúc Tạm dừng TỰ về; Hoàn tác Quay lại học → Case lại vào Thùng rác; quay lại lần nữa → Case về', () => thu(() => {
+    const c = one(`SELECT sc.id, sc.student_id, sc.status FROM sos_cases sc JOIN students s ON s.id = sc.student_id
+      WHERE sc.status != 'done' AND s.status = 'active' AND s.archived_at IS NULL AND EXISTS (SELECT 1 FROM enrollments e JOIN classes k ON k.id = e.class_id WHERE e.student_id = s.id AND e.status = 'active' AND k.status = 'active')
+        AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = s.id AND l.trang_thai = 'cho') ORDER BY sc.id LIMIT 1`);
+    assert(c, 'tiền đề: có HV đang học với Case còn mở');
+    const soMo = () => one(`SELECT COUNT(*) n FROM sos_cases WHERE student_id = ? AND status != 'done'`, c.student_id).n as number;
+    const truoc = soMo();
+    tamDung(c.student_id);
+    assert(soMo() === 0, 'Tạm dừng: Case vào Thùng rác');
+    thv.quayLaiHoc(QL, c.student_id, { cach: 'hoc_tiep' });
+    xoaNho();
+    assert(one('SELECT status FROM students WHERE id = ?', c.student_id).status === 'active', 'HV đang học lại');
+    assert(soMo() === truoc && one('SELECT status FROM sos_cases WHERE id = ?', c.id)?.status === c.status, `N276: Case phải tự về khi Quay lại học: ${soMo()}/${truoc}`);
+    students.hoanTacQuayLai(QL, c.student_id);
+    xoaNho();
+    assert(soMo() === 0, 'Hoàn tác Quay lại học → Case lại vào Thùng rác');
+    thv.quayLaiHoc(QL, c.student_id, { cach: 'hoc_tiep' });
+    xoaNho();
+    assert(soMo() === truoc, 'Quay lại học lần nữa (sau Hoàn tác) → Case về');
+  }));
 }

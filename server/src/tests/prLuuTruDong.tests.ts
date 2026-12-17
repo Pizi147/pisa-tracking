@@ -48,14 +48,14 @@ export async function runPrLuuTruDongTests(t: any) {
   ].join(',');
   const MO = (ca: string) => `${ca},pending,mo,mo,mo`;
 
-  check('LT-1 · Tạm dừng → Case vào Thùng rác (N273) + đóng Phối hợp + Trao đổi với PH + Tình hình + Trả lại; Quay lại học KHÔNG mở lại', () => thu('lt1', () => {
+  check('LT-1 · Tạm dừng → Case vào Thùng rác (N273) + đóng Phối hợp + Trao đổi với PH + Tình hình + Trả lại; Quay lại học: Case tự về (N276), việc khác KHÔNG mở lại', () => thu('lt1', () => {
     const v = taoViec();
     const ca0 = get('SELECT status FROM sos_cases WHERE id = ?', em.ca).status;
     assert(trangThai(v) === MO(ca0), `tiền đề: ${trangThai(v)}`);
     studentsSvc.setStudentStatus(P.admin, em.id, 'inactive', TODAY, 'Tạm nghỉ');
     assert(trangThai(v) === 'rac,removed,bo,rut,rut', `Tạm dừng: ${trangThai(v)}`);
     studentsSvc.setStudentStatus(P.admin, em.id, 'active', TODAY, 'Đi học lại');
-    assert(trangThai(v) === 'rac,removed,bo,rut,rut', `Quay lại học mở lại: ${trangThai(v)}`);
+    assert(trangThai(v) === `${ca0},removed,bo,rut,rut`, `Quay lại học: Case về, việc khác giữ đóng: ${trangThai(v)}`);
   }));
 
   check('LT-2 · Hoàn tác Tạm dừng / Hoàn tác Kết thúc học trả đúng việc đã đóng', () => {

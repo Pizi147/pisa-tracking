@@ -72,14 +72,23 @@ export function dongViecLuuTru(actorUserId: number | null, studentId: number, ng
     ...(xuLy.length ? { xuLy, theDuyet } : {}), ...(giaoXuLy.length ? { giaoXuLy } : {}), ...(khung.length ? { khung } : {}), ...(viecTay.length ? { viecTay } : {}) };
 }
 
+/**
+ * N273 c1 · N276: khôi phục Case lần Tạm dừng bỏ vào Thùng rác — Hoàn tác Tạm dừng và Quay lại học (Học tiếp). Mục đã khôi phục / hết hạn / gốc đổi → bỏ qua
+ * (mục vẫn ở Quản trị › Đã xoá). Trả id Case đã về. Gọi trong giao dịch của nơi gọi.
+ */
+export function khoiPhucCaseRac(actorUserId: number | null, ids: readonly number[] | undefined): number[] {
+  const ve: number[] = [];
+  for (const id of ids ?? []) {
+    try { ve.push(khoiPhucMuc(actorUserId as number, docMucRac(id), 'sos_cases')); } catch { /* savepoint đã cuộn phần của mục này */ }
+  }
+  return ve;
+}
+
 /** Hoàn tác: trả đúng các dòng lần đóng đó — chỉ dòng còn mang dấu hệ thống (người đã sửa sau thì giữ). */
 export function moLaiViecLuuTru(actorUserId: number | null, studentId: number, d: Partial<DongLuuTru> | null | undefined, lyDo = 'Hoàn tác Tạm dừng'): void {
   if (!d) return;
   const luc = nowIso();
-  /* N273 c1: Case lần đó bỏ vào Thùng rác — khôi phục mục còn trong Thùng rác (đã khôi phục tay / hết hạn / gốc đổi → bỏ qua, mục vẫn ở Quản trị › Đã xoá). */
-  for (const id of d.thungRac ?? []) {
-    try { khoiPhucMuc(actorUserId as number, docMucRac(id), 'sos_cases'); } catch { /* savepoint đã cuộn phần của mục này */ }
-  }
+  khoiPhucCaseRac(actorUserId, d.thungRac);   // N273 c1: Case lần đó bỏ vào Thùng rác
   if (d.case?.length || d.tinHieu?.length) moLaiCaseHeThongDong({ actorUserId, studentId, reason: d.lyDoCase ?? 'luu_tru', chup: d.case ?? [], tinHieu: d.tinHieu ?? [], lyDo });
   capNhat(d.phoiHop ?? [], (ph) => `UPDATE sos_coordination_actions SET status = 'pending', remove_reason_code = NULL, removed_by = NULL, removed_at = NULL, updated_at = ?
     WHERE id IN (${ph}) AND status = 'removed' AND remove_reason_code = '${MA}'`, luc);
