@@ -257,6 +257,7 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
     const daXong = tao('con xong', { parentTaskId: cha.id });
     mt.updateMgmtTask(P.coreTeacher, daXong.id, { progress: 'done' });
     const tienDo = (id: number) => (conn.prepare('SELECT progress FROM tasks WHERE id = ?').get(id) as any).progress;
+    /* N273 c15: việc tay không còn Dừng hẳn — logic khép cây còn ở việc tuyến: dựng việc cha thành việc tuyến. */ conn.prepare(`UPDATE tasks SET source_type = 'tuyen' WHERE id = ?`).run(cha.id);
     const d = voiXacNhan(() => mt.updateMgmtTask(P.coreTeacher, cha.id, { progress: 'stopped', reason: 'thử' }));
     assert(tienDo(con.id) === 'stopped' && tienDo(chau.id) === 'stopped', 'seed: Dừng hẳn chưa khép cùng việc con / cháu');
     assert(tinDung().n === 1, 'seed: người giữ việc con phải có tin "Dừng hẳn"');

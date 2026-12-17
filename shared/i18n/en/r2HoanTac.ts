@@ -17,6 +17,7 @@ export const EN_R2_HOAN_TAC = {
   'Chỉ người giao hoặc Head của chi nhánh khôi phục được việc này.': 'Only the assigner or the branch Head can restore this task.',
   'Chỉ người giao hoặc Head của chi nhánh xoá được việc này.': 'Only the assigner or the branch Head can delete this task.',
   'Việc đã có cập nhật — dùng Dừng hẳn.': 'The task has updates — use Stop for good.',
+  'Việc tay không còn Dừng hẳn — cần thêm thời gian thì sửa hạn, không cần nữa thì Xoá.': 'Manual tasks can no longer be stopped — change the due date for more time, or Delete it if no longer needed.',   // N273 c15
   'Việc có việc con / việc lặp — xoá việc con trước, hoặc Dừng hẳn.': 'The task has sub-tasks / recurrences — delete them first, or Stop for good.',
   'Việc đã sinh PA cho học viên — dùng Dừng hẳn.': 'The task created a plan for a student — use Stop for good.',
   'Đã xoá việc': 'Task deleted',

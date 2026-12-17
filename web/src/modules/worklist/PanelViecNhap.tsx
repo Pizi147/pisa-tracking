@@ -56,6 +56,7 @@ function hanCat(l: LapNhap, homNay: string, han: string): { tran: string; ke: st
   }
   return null;
 }
+const tenNguoi = (n: NguoiChon | null) => (!n ? null : n.kieu === 'toi' ? t('Tôi') : n.ten);
 const thieuCua = (v: Nhap, nguoi: string) => [!v.ten.trim() && t('Tên'), !v.nguoi && nguoi, !v.han && t('Hạn')].filter(Boolean) as string[];
 const lqGui = (lq: NguoiTrongDs[]) => {
   const lop = lq.find((x) => x.id < 0);
@@ -104,7 +105,8 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
   /* Người giao nhiều chi nhánh: Theo dõi + việc con chỉ gợi ý người cùng chi nhánh với Phụ trách (máy chủ chặn khác chi nhánh). */
   const timCung = useTimNguoi(cnMot, idCua(v.nguoi));
 
-  const conLoi = (c: Con) => thieuCua(c, t('Người thực hiện')).length > 0 || !!lapLoi(c.lap);
+  /* N273 c16: việc con chỉ bắt Tên — thiếu người / hạn thì theo việc chính (máy chủ cũng vậy). */
+  const conLoi = (c: Con) => !c.ten.trim() || !!lapLoi(c.lap);
   const thieu = [...thieuCua(v, t('Phụ trách')), ...con.flatMap((c, i) => (conLoi(c) ? [t('Việc con {n}', { n: i + 1 })] : []))];
   const loiLap = lapLoi(v.lap);
   const daSua = !!(v.ten || v.moTa || v.nguoi || v.han || v.theo.length || v.lq.length || v.khan || con.length || tep.length || noi || anh.coAnh) || v.lap.kieu !== 'khong';
@@ -131,7 +133,7 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
         title: v.ten.trim(), assigneeUserId: idCua(v.nguoi), due: v.han, khan: v.khan,
         theoDoiIds: v.theo.map((x) => x.id), note: v.moTa.trim() || null,
         hangMuc: noiHl.hangMuc, groupId: noiHl.groupId, lap: lapGui(v.lap), ...lqGui(v.lq),
-        viecCon: con.map((c) => ({ title: c.ten.trim(), assigneeUserId: idCua(c.nguoi), due: c.han, khan: c.khan, note: c.moTa.trim() || null,
+        viecCon: con.map((c) => ({ title: c.ten.trim(), assigneeUserId: idCua(c.nguoi ?? v.nguoi), due: c.han || v.han, khan: c.khan, note: c.moTa.trim() || null,
           theoDoiIds: c.theo.map((x) => x.id), lap: lapGui(c.lap), ...lqGui(c.lq) })),
         unitReportId: unitReportId ?? null, idempotencyKey: khoa.current,
       });
@@ -168,7 +170,7 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
   };
 
   /* Chân: lỗi (chữ đang gõ còn nguyên) + Thử lại · còn thiếu gì · nháp. */
-  const thieuDay = conMo ? thieuCua(conMo, t('Người thực hiện')) : thieu;
+  const thieuDay = conMo ? (conMo.ten.trim() ? [] : [t('Tên')]) : thieu;
   const loiLapDay = conMo ? lapLoi(conMo.lap) : loiLap;
   const trai: ReactNode = loi ? (
     /* mockup a5: MỘT hàng — ⚠ + chữ + "Thử lại" dạng chữ. */
@@ -191,7 +193,7 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
 
   return (
     <KhungPanel tieuDe={conMo ? t('Việc con: {x}', { x: conMo.ten.trim() || '…' }) : v.ten.trim() || t('Việc mới')} onDong={onDong}
-      dau={{ tieu: conMo ? oTen(conMo.ten, (s) => dc({ ten: s }), t('Mô tả việc con'), t('Mô tả việc con')) : oTen(v.ten, (s) => sua({ ten: s }), t('Tên việc (bắt buộc)'), t('Tên việc')),
+      dau={{ tieu: conMo ? oTen(conMo.ten, (s) => dc({ ten: s }), t('Tên việc con'), t('Tên việc con')) : oTen(v.ten, (s) => sua({ ten: s }), t('Tên việc (bắt buộc)'), t('Tên việc')),
         dong2: conMo ? [] : [<span key="m" className="vt-meta">{t('Việc mới · chưa giao')}</span>] }}
       /* Vùng aria-live LUÔN có mặt (báo khi chữ đổi), không role=alert: chân giữ MỘT hàng (mockup a4, a5) — `KhungPanel` đẩy dòng có alert lên hàng riêng. */
       chan={{ daSua, huy: null, trai: <span aria-live="polite" className="contents">{trai}</span>,
@@ -224,12 +226,12 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
                     <input className={`field vt-con-ten ${bam && !c.ten.trim() ? 'vt-sai' : ''}`} maxLength={200} autoFocus={!c.ten} value={c.ten} placeholder={t('Mô tả việc con')}
                       aria-label={t('Mô tả việc con {n}', { n: i + 1 })} aria-invalid={(bam && !c.ten.trim()) || undefined} onChange={(e) => suaCon(c.k, { ten: e.target.value })} />
                     <span className="vt-con-ng">
-                      <ONutNguoi chu={c.nguoi ? (c.nguoi.kieu === 'toi' ? t('Tôi') : c.nguoi.ten) : null} trong={t('Người thực hiện')} sai={bam && !c.nguoi}
+                      <ONutNguoi chu={tenNguoi(c.nguoi ?? v.nguoi)} trong={t('Người thực hiện')}
                         nhan={t('Người thực hiện việc con {n}', { n: i + 1 })}>
                         {(dong, roi) => <ChonNguoi value={null} onBlur={roi} onChange={(n) => { suaCon(c.k, { nguoi: n }); if (n) dong(); }} nhom="nhan_vien" tim={timCung} tinh tuMo choToi choNgoai={false}
                           placeholder={t('Gõ tên người')} ariaLabel={t('Người thực hiện')} tieuDe={t('Người thực hiện')} />}
                       </ONutNguoi></span>
-                    <span className="vt-con-han"><ONgay kieu="ngay" nutTrong value={c.han} onChange={(h) => suaCon(c.k, { han: h })} toiThieu={homNay} invalid={bam && !c.han}
+                    <span className="vt-con-han"><ONgay kieu="ngay" nutTrong value={c.han || v.han} onChange={(h) => suaCon(c.k, { han: h })} toiThieu={homNay}
                       ariaLabel={t('Hạn việc con {n}', { n: i + 1 })} /></span>
                     {/* N233 (chủ SP 16/12): dòng chỉ Tên · Phụ trách · Hạn · ⤢ · ✕ — Theo dõi, mô tả, lặp đặt trong view Mở rộng. */}
                     <button type="button" className={`vt-bo vt-mr ${bam && conLoi(c) ? 'vt-sai' : ''}`} title={t('Mở rộng')} onClick={() => setMoCon(c.k)}

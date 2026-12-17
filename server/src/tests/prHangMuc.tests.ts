@@ -109,6 +109,7 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     assert(mg.updateMgmtTask(gvcn, cha.id, { progress: 'done' }).progress === 'done', 'việc cha còn việc con → hoàn thành không hỏi');
     const cha2 = tao(ql, { assigneeUserId: gvcn.userId });
     tao(ql, { parentTaskId: cha2.id, title: 'Con chưa xong', assigneeUserId: gvbm.userId });
+    /* N273 c15: việc tay không còn Dừng hẳn — logic khép cây còn ở việc tuyến: dựng việc cha thành việc tuyến. */ conn.prepare(`UPDATE tasks SET source_type = 'tuyen' WHERE id = ?`).run(cha2.id);
     const e = await loiCua(() => mg.updateMgmtTask(ql, cha2.id, { progress: 'stopped', reason: 'Không làm nữa' }));
     assert(e?.status === 409 && e?.details?.canXacNhan === true, `dừng hẳn việc cha còn việc con → hỏi: ${e?.status} ${JSON.stringify(e?.details)}`);
   }));

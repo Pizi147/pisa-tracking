@@ -56,7 +56,7 @@ export async function runPrRa50Tests(t: any) {
     const b = ty.dungTuyen(p, { loai: 'phoi_hop', khoa: String(luot) }).buoc.find((x: any) => x.viec?.loai === 'phoi_hop' && x.viec.id === cua);
     assert(b?.trangThai === 'xong' && b.chiTiet === 'theo việc chính', `Tuyến: ${JSON.stringify(b)}`);
     xoaNho();
-    sc.hoanThanhCha(p, luot, { hoanTac: true });
+    sc.hoanThanhCha(p, luot, { hoanTac: true, nhanh: true });   // N273 c8: Hoàn tác trên toast mở lại việc con khép theo; "Mở lại" về sau giữ việc con (prN273d)
     assert(st(cua).status === 'pending' && st(khac).status === 'pending' && nhac(), 'Hoàn tác không mở lại đúng việc con');
   }));
 
@@ -132,7 +132,8 @@ export async function runPrRa50Tests(t: any) {
 
   check('R50-6 · việc con dưới SOS / Ý thức (chaLoai) không bắt Người nhận + Hạn (giữ hành vi)', () => {
     const m = doc('server/src/worklist/mgmttasks.ts');
-    assert(/if \(\(input\.cuaApi && !coCha\) \|\| input\.viecCon !== undefined \|\| noi \|\| \(goc && !canSeeBoard\(p\)\)\) \{/.test(m), 'việc con có chaLoai không vào nhánh bắt người + hạn');
+    /* N273 c16: chỉ việc chính (`goc` = không parentTaskId, không chaLoai) bắt người + hạn — việc con lấy theo việc chính. */
+    assert(/const goc = !input\.parentTaskId && \(input\.chaLoai == null/.test(m) && /if \(goc && \(input\.cuaApi \|\| input\.viecCon !== undefined \|\| !canSeeBoard\(p\)\)\) \{/.test(m), 'việc con có chaLoai không vào nhánh bắt người + hạn');
   });
 
   /* ⑦ ⑧: dựng HV + vi phạm + lần xử lý như LUAT-5. */

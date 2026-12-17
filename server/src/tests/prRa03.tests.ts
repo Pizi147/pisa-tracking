@@ -91,17 +91,17 @@ export async function runPrRa03Tests(t: any) {
     assert(dem.n === 1, `dòng Duyệt hạn không vào số việc: ${JSON.stringify(dem)}`);
   }));
 
-  check('RA03-5 · K3-11: người giao việc tay (TVV) có "Dừng việc" (`canDung` = điều kiện `updateMgmtTask`); người ngoài không có, Dừng → 403', () => thu(() => {
+  /* N273 c15: việc tay không còn Dừng hẳn — người giao giao nhầm thì Xoá (Hoàn tác + khôi phục). */
+  check('RA03-5 · K3-11 → N273 c15: việc tay (TVV giao) không có "Dừng việc"; người giao Xoá được; người ngoài 403', () => thu(() => {
     const giao = tk('kg'); const a = tk('ka'); const ngoai = tk('kn');
     const v = mg.createMgmtTask(giao, { title: 'Gửi phiếu', assigneeUserId: a.userId, due: addDays(TODAY, 4) });
     const vw = mg.mgmtTaskDetail(ai(giao), v.id).viewer;
-    assert(vw.canDung === true && vw.canUpdate === false, `người giao: canDung ${vw.canDung}, canUpdate ${vw.canUpdate}`);
-    assert(mg.mgmtTaskDetail(ai(a), v.id).viewer.canDung === true, 'người phụ trách vẫn Dừng được');
+    assert(vw.canDung === false && vw.canUpdate === false && vw.canXoa === true, `người giao: canDung ${vw.canDung}, canUpdate ${vw.canUpdate}, canXoa ${vw.canXoa}`);
+    assert(mg.mgmtTaskDetail(ai(a), v.id).viewer.canDung === false, 'người phụ trách không còn Dừng hẳn');
     assert(ma(() => mg.mgmtTaskDetail(ai(ngoai), v.id)) === 403, 'người ngoài không mở được việc');
     assert(ma(() => mg.updateMgmtTask(ai(ngoai), v.id, { progress: 'stopped', reason: 'x' })) === 403, 'người ngoài Dừng → 403');
-    mg.updateMgmtTask(ai(giao), v.id, { progress: 'stopped', reason: 'Giao nhầm người' });
-    assert(mot('SELECT progress FROM tasks WHERE id = ?', v.id).progress === 'stopped', 'người giao Dừng hẳn được');
-    assert(mg.mgmtTaskDetail(ai(giao), v.id).viewer.canDung === false, 'việc đã dừng: hết Dừng việc');
+    assert(ma(() => mg.updateMgmtTask(ai(giao), v.id, { progress: 'stopped', reason: 'Giao nhầm người' })) === 400, 'người giao Dừng hẳn → 400');
+    assert(mot('SELECT progress FROM tasks WHERE id = ?', v.id).progress !== 'stopped', 'việc không bị dừng');
   }));
 
   check('RA03-6 · K3-10 + K3-22: người giao (TVV) thấy việc đã xoá ở Lưu trữ › Đã xoá (một danh sách học viên + việc, số tab cùng tập); GET việc đã xoá → 404 "Việc đã xoá"', () => thu(() => {

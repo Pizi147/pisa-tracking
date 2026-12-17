@@ -646,6 +646,7 @@ export async function runCongViecTests(t: YThucTestKit) {
     const parent = taoViecRa({ title: 'Cha PR-Ra còn con mở' });
     const child = taoViecRa({ title: 'Con PR-Ra chưa xong', parentTaskId: parent.id });
     void child;
+    /* N273 c15: việc tay không còn Dừng hẳn — logic khép cây còn ở việc tuyến: dựng việc cha thành việc tuyến. */ conn.prepare(`UPDATE tasks SET source_type = 'tuyen' WHERE id = ?`).run(parent.id);
     assertThrows(() => mgmt.updateMgmtTask(P.mbManager, parent.id, { progress: 'stopped', reason: 'Không làm nữa.' }),
       /Con PR-Ra chưa xong/, 'Dừng hẳn việc cha còn con mở phải 400 kèm tên việc con');
   });

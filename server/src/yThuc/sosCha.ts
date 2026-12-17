@@ -242,7 +242,7 @@ export function suaHanCha(p: Principal, attemptId: number, body: { han?: unknown
 
 /**
  * GVCN bấm Hoàn thành việc chính bất cứ lúc nào (việc con còn mở giữ nguyên — N86) · `hoanTac` = mở lại.
- * PR-10 (K2-02): `nhanh` = Hoàn tác ngay trên toast — về nguyên trạng (hạn giữ, không chuông); không có = "Bỏ hoàn thành" (dời hạn đã qua + chuông).
+ * PR-10 (K2-02): `nhanh` = Hoàn tác ngay trên toast — về nguyên trạng (hạn giữ, không chuông); không có = "Mở lại" (dời hạn đã qua + chuông; việc con giữ nguyên — N273 c8).
  */
 export function hoanThanhCha(p: Principal, attemptId: number, body: { hoanTac?: unknown; nhanh?: unknown }): ChaSos {
   const c = chaSua(p, attemptId);
@@ -256,9 +256,10 @@ export function hoanThanhCha(p: Principal, attemptId: number, body: { hoanTac?: 
     /* N269 ① (PTA chốt 18/12): Hoàn thành khép trong dữ liệu việc con GVCN còn mở CỦA CHÍNH người bấm (giao riêng cho họ, hoặc người bấm là phụ trách việc chính và việc
        chưa giao riêng) — hết nhắc hạn / chuông; việc chờ Head duyệt bỏ giữ nguyên (không bỏ dở thẻ duyệt); việc của người khác giữ (N86). Hoàn tác mở lại đúng các việc đó, hạn giữ. */
     const luc = nowIso();
-    if (lai) db().prepare(`UPDATE sos_coordination_actions SET status = 'pending', remove_reason_code = NULL, remove_reason_text = NULL, removed_by = NULL, removed_at = NULL, updated_at = ?2
+    /* N273 c8 (Q6): chỉ Hoàn tác trên toast (`nhanh`) mở lại việc con đã khép theo; "Mở lại" về sau → chỉ việc chính về Đang làm, việc con giữ nguyên. */
+    if (lai && !boXong) db().prepare(`UPDATE sos_coordination_actions SET status = 'pending', remove_reason_code = NULL, remove_reason_text = NULL, removed_by = NULL, removed_at = NULL, updated_at = ?2
         WHERE attempt_id = ?1 AND status = 'removed' AND remove_reason_code = 'system_theo_cha'`).run(attemptId, luc);
-    else db().prepare(`UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = 'system_theo_cha', remove_reason_text = NULL, removed_by = ?2, removed_at = ?3, updated_at = ?3
+    else if (!lai) db().prepare(`UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = 'system_theo_cha', remove_reason_text = NULL, removed_by = ?2, removed_at = ?3, updated_at = ?3
         WHERE attempt_id = ?1 AND status = 'pending' AND kind NOT IN (SELECT value FROM json_each(?4)) AND (phu_trach_id = ?2 OR (phu_trach_id IS NULL AND ?5))
           AND NOT EXISTS (SELECT 1 FROM yeu_cau_duyet y WHERE y.loai = 'bo_phoi_hop' AND y.trang_thai = 'cho' AND y.doi_tuong_id = sos_coordination_actions.id)`)
       .run(attemptId, p.userId, luc, JSON.stringify(KHONG_VIEC_GVCN_SOS), c.phuTrach?.id === p.userId ? 1 : 0);
@@ -268,7 +269,7 @@ export function hoanThanhCha(p: Principal, attemptId: number, body: { hoanTac?: 
       db().prepare('UPDATE viec_sos_cha SET han_chon = ? WHERE attempt_id = ?').run(moi, attemptId);
       ghiLanSos(attemptId, 'han', c.han, moi, p.userId);
     }
-    if (boXong) baoSuaCha(c, p, 'bỏ hoàn thành');
+    if (boXong) baoSuaCha(c, p, 'mở lại');
     writeAudit({ actorUserId: p.userId, action: lai ? 'sos_cha.mo_lai' : 'sos_cha.xong', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten, after: { conMo: c.conMo } });
   });
   return chaCuaLuot([attemptId], p).get(attemptId)!;

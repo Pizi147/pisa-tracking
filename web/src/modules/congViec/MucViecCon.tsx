@@ -145,14 +145,14 @@ export function MucViecCon({ g, onDoi, chaLoai, coTuyen, mon, uuTien }: { g: Kho
  * PR-47 (e): "Đã thêm việc con · Hoàn tác" — xoá việc vừa tạo (người tạo xoá được khi chưa có cập nhật).
  */
 export type GanCon = { chaLoai: string; chaId: number } | { parentTaskId: number };
-export function ThemViecCon({ branchId, gan, hanDau = '', uuTien, onHuy, onXong, onTaiLai }: { branchId: number | null; gan: GanCon; hanDau?: string; uuTien?: readonly number[];
+export function ThemViecCon({ branchId, gan, hanDau = '', nguoiDau = null, uuTien, onHuy, onXong, onTaiLai }: { branchId: number | null; gan: GanCon; hanDau?: string;
+  /** N273 c16: người nhận việc chính — mặc định của việc con (đổi được; để trống thì máy chủ cũng lấy theo việc chính). */ nguoiDau?: NguoiChon | null; uuTien?: readonly number[];
   onHuy: () => void; onXong: () => void; /** sau Hoàn tác: đọc lại panel. */ onTaiLai: () => void }) {
   const { session } = useSession();
   const toast = useToast();
   const [ten, setTen] = useState('');
-  const [nguoi, setNguoi] = useState<NguoiChon | null>(null);
+  const [nguoi, setNguoi] = useState<NguoiChon | null>(nguoiDau);
   const [han, setHan] = useState(hanDau);
-  const batBuoc = 'parentTaskId' in gan;
   const [moTa, setMoTa] = useState('');
   /* N244: ảnh dán vào Mô tả việc con chưa tạo — tải lên ngay sau khi tạo. */
   const anh = useAnhO({ ownerType: 'task', ownerId: null, khoi: 'mo_ta', tenO: t('Mô tả việc con') });
@@ -166,7 +166,6 @@ export function ThemViecCon({ branchId, gan, hanDau = '', uuTien, onHuy, onXong,
   useBaoDangSua(coChu);   // S8: còn chữ → Đóng panel / Việc tiếp hỏi "Bỏ chữ đang gõ?"
   const gui = async () => {
     if (!ten.trim() || busy) return;
-    if (batBuoc && (!nguoi || !han)) { setLoi(!nguoi ? t('Chọn người phụ trách') : t('Chọn hạn')); return; }
     setBusy(true); setLoi(null);
     try {
       const uid = nguoi?.kieu === 'toi' ? session?.user?.id ?? null : nguoi?.kieu === 'tai_khoan' ? nguoi.id : null;
