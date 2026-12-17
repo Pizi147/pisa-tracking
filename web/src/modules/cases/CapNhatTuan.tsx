@@ -115,7 +115,7 @@ const DA_LUU: Record<PlanDecision, string> = {
   ask_manager: t('Đã gửi Head — PA vẫn chạy'),
 };
 
-export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, boiCanh, quayLai, onClose, onSaved, onXepBu, onThemPa, tiep, chuTiep, vuotLuat, ketThucSom, hoanThanhCase, onCoOHt, onTaiLai }: {
+export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, boiCanh, quayLai, onClose, onSaved, onXepBu, onThemPa, tiep, chuTiep, vuotLuat, ketThucSom, ketThucNgay, hoanThanhCase, onCoOHt, onTaiLai }: {
   /**
    * #3 bản rà 11/11 (G2-05, chủ SP "chỉ để 'Hoàn thành Case', không có dấu '?'"): PA này là PA CUỐI còn chạy của Case và người xem hoàn thành được Case → kết thúc PA
    * (Kết thúc PA / Kết quả cuối) có ô tick "Hoàn thành Case" ngay trong form: mức theo Tiến triển, kết luận điền sẵn Nhận xét (sửa được).
@@ -127,6 +127,8 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   onTaiLai?: () => void;
   /** AUDIT-1611 P1-13: người xem là GVCN lớp em / QL (`viewer.coTheKetThucPa`) → dòng quy chế PA quy chế nói "kết thúc sớm ở thẻ PA". */
   ketThucSom?: boolean;
+  /** N273 c18: mở từ "Kết thúc sớm…" ở thẻ PA Bổ trợ miễn phí — form ở lần cuối (Lý do kết thúc + Mini Test / "Không làm Mini Test"). */
+  ketThucNgay?: boolean;
   /** RKC-2c: người xem là Quản lý trong phạm vi Case — hiện đủ lựa chọn (máy chủ hỏi xác nhận nêu luật bị vượt). */
   vuotLuat?: boolean;
   /** U03 (mockup A2 chân): "Lưu · kỹ năng tiếp ›" — lưu xong sang Case kỹ năng kế của em (nơi mở quyết việc kế). */
@@ -149,7 +151,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   const [dau] = useState(() => giaTriDau(pa, sua, homNay));
   /* NHAP-KQ-PA: nháp máy chủ (Sửa lần ghi cũ không dùng). Chữ đang gõ chưa lưu vẫn nhớ trên trình duyệt (`useNhap`) như cũ. */
   const nhapMc = sua ? null : pa.nhap ?? null;
-  const [outcome, setOutcome] = useState(g?.outcome ?? nhapMc?.outcome ?? '');
+  const [outcome, setOutcome] = useState(g?.outcome ?? nhapMc?.outcome ?? (ketThucNgay && !sua ? 'insufficient' : ''));   // N131 ②: kết thúc sớm → điền sẵn "Chưa đủ dữ liệu" (đổi được)
   /* N03: nháp / chốt ràng vào kỳ LÚC MỞ form (chụp một lần — Case tải lại sau khi phiên khác chốt không được đẩy form cũ sang kỳ mới). Sửa lần ghi cũ không gửi. */
   const [ky] = useState(pa.cycleNo ?? 1);
   /* U04: Sửa lần ghi cũ có khoá nháp trình duyệt riêng — không đọc, không xoá chữ đang gõ của kỳ đang chạy.
@@ -251,7 +253,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   const [paThay, setPaThay] = useState<GiaTriPa>(dau.thay);
   /* OV-7b: PA thay thế đã chạy / Quản lý đã trả lời → chỉ sửa chữ: khoá kết quả, quyết định, ngày. */
   const khoaLuaChon = !!sua?.chan;
-  const lf = useLoiForm();
+  const lf = useLoiForm(`pa${pa.id}`);   // N273 (PR-60): khung nhóm giữ nhiều form Kết quả PA cùng lúc — id ô không trùng
 
   const pickOutcome = (o: string) => {
     if (khoaLuaChon) return;
@@ -261,8 +263,9 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   };
   /* PR-SOS: lần CUỐI của PA theo quy chế — không khối Quyết định; "Chưa đủ dữ liệu" được, kèm Lý do (K3-13). */
   /* N131 (PTA 02/12): Bổ trợ miễn phí có tổng buổi — lần CUỐI khi "Số buổi kỳ này" làm ĐỦ tổng (cùng `laLanGhiCuoi` máy chủ); còn buổi → form kỳ thường. */
-  /* N131 ② (PR-2): HV vắng, KHÔNG xếp bù → "Kết thúc PA" — lần ghi này là lần cuối (lý do bắt buộc; Bổ trợ miễn phí: Mini Test hoặc "Không làm Mini Test" + lý do). */
-  const [ketThucVang, setKetThucVang] = useState(!!g?.ketThucVang);
+  /* N131 ② (PR-2) → N273 c18 (chủ SP 18/12, Q5): kết thúc sớm chỉ ở thẻ PA — form vào chế độ này khi mở từ "Kết thúc sớm…" (Bổ trợ miễn phí) hoặc sửa lần ghi
+     đã kết thúc sớm: lần ghi này là lần cuối (lý do bắt buộc; Bổ trợ miễn phí: Mini Test hoặc "Không làm Mini Test" + lý do). Dòng "HV vắng" chỉ còn Xếp bù. */
+  const ketThucVang = !!g?.ketThucVang || (!!ketThucNgay && !sua);
   const [khongLamMt, setKhongLamMt] = useState(!!g?.miniTest?.khongLam);
   /* PTA 03/12 (ít thao tác): "Không làm Mini Test" dùng luôn Lý do kết thúc — `null` = cùng lý do; "Lý do khác" mới mở ô riêng. */
   const [lyDoKhongLam, setLyDoKhongLam] = useState<string | null>(g?.miniTest?.khongLam && g.miniTest.khongLam !== g.decisionNote ? g.miniTest.khongLam : null);
@@ -282,7 +285,8 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   const mtGiuPt = !!sua && g?.miniTest?.tyLe != null && g.miniTest.dung == null && mtDung === '' && mtTong === '';
   const [mtNgay, setMtNgay] = useState<string>(dau.mtNgay);
   /* T63, K3-12: PA theo quy chế chỉ có Giữ nguyên / Điều chỉnh / Xin hỗ trợ — Thay và Kết thúc ẨN (không mờ). */
-  const dsQuyetDinh = quyetDinhChoPa({ preset: !!pa.batBuoc && !vuotLuat }, lanCuoi);   // RKC-2c: QL thấy cả Thay / Kết thúc
+  const dsQuyetDinh = quyetDinhChoPa({ preset: !!pa.batBuoc && !vuotLuat }, lanCuoi)   // RKC-2c: QL thấy cả Thay
+    .filter((d) => !(pa.batBuoc && d === 'end'));   // N273 c18: PA quy chế kết thúc sớm ở thẻ PA — Head cũng không có "Kết thúc PA" ở đây
   /* Ba nút trên cùng; Điều chỉnh = Sửa PA này · Thay PA · Xin hỗ trợ QL (cái nào PA được phép) — chức năng giữ đủ. */
   const { tren: dsTren, dieuChinh: dsDc } = nhomQuyetDinh(dsQuyetDinh);
   const trongDc = deXuat || dsDc.includes(decision as PlanDecision);
@@ -429,7 +433,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
      (máy chủ 409). HV vắng không bù / Head kết thúc sớm không theo kỳ. */
   const sapToiHan = !sua && !!pa.actionDue && !toiKyGhi(pa.actionDue, homNay);
   /* Miễn như máy chủ: GV cũ ghi lần cuối (N71) · HV vắng không bù · Head kết thúc Bổ trợ miễn phí (`updateResult` ketThucSom). */
-  const chanKy = sapToiHan && !pa.gvCuCuoi && !ketThucVang && !(vuotLuat && pa.kind === 'bo_tro_mien_phi' && decision === 'end') ? ngan(moGhiKqTu(pa.actionDue!)) : null;
+  const chanKy = sapToiHan && !pa.gvCuCuoi && !ketThucVang && !(vuotLuat && pa.kind === 'bo_tro_mien_phi' && !pa.batBuoc && decision === 'end') ? ngan(moGhiKqTu(pa.actionDue!)) : null;
   const tenLoai = dich(INTERVENTION_KIND_LABEL[pa.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? pa.kind);
   /* PR-PA (§7): PA có Số buổi → "Học Tutor · 10 buổi"; còn lại giữ nội dung PA. */
   const tenPa = coDem ? t('{tenLoai} · {soBuoi} buổi', { tenLoai, soBuoi: pa.soBuoi }) : dichDu(pa.description) || tenLoai;
@@ -739,20 +743,15 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
             </div>
           )}
           {coVang && !ketThucVang && onXepBu && (
-            /* N131 ②: HV vắng buổi PA — bù tuần sau (PA chạy tiếp, kỳ dời 1 tuần) hoặc kết thúc tại đây. */
+            /* N131 ②: HV vắng buổi PA — bù tuần sau (PA chạy tiếp, kỳ dời 1 tuần). N273 c18: kết thúc sớm ở thẻ PA ("Kết thúc sớm…"), không ở đây. */
             <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-slate-400">
               <span>{t('HV vắng buổi?')}</span>
               <NutChu onClick={() => void xepBu()} disabled={!!gui}>{t('Xếp bù tuần sau')}</NutChu>
-              <span aria-hidden>·</span>
-              <NutChu onClick={() => { setKetThucVang(true); if (!outcome) pickOutcome('insufficient'); }} disabled={!!gui}>{t('Kết thúc PA')}</NutChu>
             </p>
           )}
           {ketThucVang && (
             <Truong nhan={t('Lý do kết thúc')} batBuoc loi={loiCua('ly-do-kt')}>
-              <span className="flex items-center gap-2">
-                <input className="field w-full" {...o('ly-do-kt')} value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} placeholder={t('Ví dụ: HV vắng, không xếp bù được')} />
-                {!g?.ketThucVang && <NutChu onClick={() => { setKetThucVang(false); setKhongLamMt(false); }}>{t('Huỷ')}</NutChu>}
-              </span>
+              <input className="field w-full" {...o('ly-do-kt')} value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} placeholder={t('Ví dụ: HV vắng, không xếp bù được')} />
             </Truong>
           )}
           {coMiniTest && ketThucVang && (

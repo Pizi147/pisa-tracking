@@ -147,8 +147,13 @@ export async function runPr6cPanelApTests(t: { check: (ten: string, f: () => voi
     assert(/useBaoDangSua\(!!lyDo\.trim\(\)\)/.test(doc(W + 'cases/CasePanel.tsx')) && /daSua=\{!rutDuoc && !!lyDo\.trim\(\)\}/.test(doc(W + 'yThuc/XemXuLyPanel.tsx')), 'ô lý do chưa giữ chữ');
     /* PTA 28/10: dòng PA gọn (`DongPaGon`) phải có "Kết thúc PA" — PA quy chế đang chạy chỉ vẽ dạng gọn. */
     const cp = doc(W + 'cases/CasePanel.tsx');
-    assert(/nut\.ketThuc && <button[^\n]*setForm\('ket-thuc'\)/.test(cp) && (cp.match(/coTheKetThucPa: vw\.coTheKetThucPa/g) ?? []).length === 1,
+    assert(/nut\.ketThuc && <button[^\n]*'ket-thuc-mt' : 'ket-thuc'\)/.test(cp) && (cp.match(/coTheKetThucPa: vw\.coTheKetThucPa/g) ?? []).length === 1,
       'dòng PA gọn thiếu Kết thúc PA');
+    /* N273 c18: dòng HV vắng không còn "Kết thúc PA" (giữ Xếp bù) · PR-55 lỗi 1: Thêm PA xong báo Case đổi · lỗi 2: id ô lỗi theo PA. */
+    const cnt = doc(W + 'cases/CapNhatTuan.tsx');
+    assert(!/setKetThucVang/.test(cnt) && /Xếp bù tuần sau/.test(cnt) && /useLoiForm\(`pa\$\{pa\.id\}`\)/.test(cnt), 'CapNhatTuan: HV vắng / id ô lỗi');
+    assert(/onChanged\?\.\(x\?\.paId \?\? -1\)/.test(cp), 'Thêm PA không báo Case đổi');
+    assert(/o-\$\{tienTo\}-/.test(doc(W.replace('modules/', '') + 'ui/loiForm.tsx')), 'loiForm thiếu tiền tố id');
     const dr = doc('web/src/ui/Drawer.tsx');
     assert(/const dong = busy \? \(\) => \{\} : daSua \? \(\) => setHoi\(true\) : onClose;/.test(dr) && /export function HopBoChu\(/.test(dr), 'ConfirmDialog chưa hỏi khi còn chữ');
   });

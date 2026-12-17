@@ -99,6 +99,18 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
     const c = cotCua(v[0].id).map((x) => `${x.mon}:${x.nguoi_moi}`).sort().join(',');
     assert(c === `gvcn:${gB},listening:${gB}`, c);
   }));
+  check('N273 c12 · HV đã có lệnh Cuối khoá có phiếu ở lớp → không vào bàn giao đổi GV (tổng giảm); cả lớp có lệnh → việc không hiện', () => thu(() => {
+    luu(X, { listening: gB });
+    const v = viecCua(X)[0];
+    const tong = () => bg.viecBanGiaoGv(null).find((x: any) => x.id === v.id)?.tong ?? 0;
+    assert(tong() === 2, `trước: ${tong()}`);
+    const lenhCk = (sid: number) => conn.prepare(`INSERT INTO lenh_chuyen_lop (student_id, lop_nguon_id, lop_dich_id, huong, boi_canh, tuan_bat_dau, ly_do, nguoi_ra_lenh, ngay_ra_lenh, tao_luc, han_gvcn)
+      VALUES (?, ?, ?, 'len_lop', 'cuoi-khoa', ?, 'Thử N273 c12', ?, ?, ?, ?)`).run(sid, X, Y, addDays(T2, 7), QL.userId, TODAY, NOW, addDays(TODAY, 4));
+    lenhCk(emX[0]); xoaNho();
+    assert(tong() === 1, `một HV có lệnh Cuối khoá → còn 1: ${tong()}`);
+    lenhCk(emX[1]); xoaNho();
+    assert(!bg.viecBanGiaoGv(null).some((x: any) => x.id === v.id), 'cả lớp có lệnh → việc không hiện');
+  }));
   check('B1 · bỏ tích GVCN → một cột; bỏ hết → không việc; A → Chưa có → không việc', () => thu(() => {
     luu(X, { listening: gB, gvcn: gB }, { banGiao: { gvcn: false } });
     assert(cotCua(viecCua(X)[0].id).length === 1, 'một cột');

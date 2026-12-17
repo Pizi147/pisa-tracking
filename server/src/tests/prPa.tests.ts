@@ -666,6 +666,12 @@ export async function runPrPaTests(t: YThucTestKit) {
     assert(n({ preset: true, confirmedAt: '2026-10-01', status: 'planned' }).sua, 'PA quy chế đã xác nhận → Sửa PA');
     /* N37: Xoá PA theo cờ máy chủ `xoa` ('ngay' | 'xin') — kể cả Case đã hoàn thành, PA quy chế (gửi QL duyệt). */
     assert(n({ xoa: 'ngay' }, { caseXong: true }).xoa && n({ xoa: 'xin', preset: true }).xoa && !n({ xoa: null }).xoa, 'Xoá PA theo cờ xoa');
+    /* N273 c18: "Kết thúc sớm…" — PA quy chế đang chạy theo cờ từng PA (GV phụ trách / GVCN / Head / QT); Bổ trợ miễn phí theo ghiDuoc; Bổ trợ nhóm không. */
+    const qc = { preset: true, confirmedAt: '2026-10-01', status: 'started' };
+    assert(n({ ...qc, ghiDuoc: false, ketThucSom: true }).ketThuc && !n({ ...qc, ketThucSom: false }, { coTheKetThucPa: true }).ketThuc, 'cờ PA thắng cờ Case');
+    assert(n({ ...qc, ghiDuoc: false }, { coTheKetThucPa: true }).ketThuc, 'PA không cờ → cờ Case');
+    assert(n({ ...qc, kind: 'bo_tro_mien_phi' }).ketThuc && !n({ ...qc, kind: 'bo_tro_mien_phi', ghiDuoc: false, ketThucSom: true }).ketThuc, 'Bổ trợ miễn phí theo ghiDuoc');
+    assert(!n({ ...qc, kind: 'bo_tro', ketThucSom: true }).ketThuc && !n({ ...qc, ketThucSom: true }, { caseXong: true }).ketThuc && !n({ ketThucSom: true }).ketThuc, 'Bổ trợ nhóm / Case xong / PA không quy chế → không');
     /* Máy chủ chặn đúng những PA web ẩn nút: PA kết thúc → Sửa PA 400. */
     const { c, iv } = tutor10('DONG');
     cases.updateResult(P.lrTeacher, iv, { ...KQ, soBuoi: 3, nguoiDay: { performerUserId: GV_L } });

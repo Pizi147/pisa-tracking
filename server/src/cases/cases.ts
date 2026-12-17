@@ -1889,12 +1889,14 @@ export function xoaCaseHeThong(conn: any, caseId: number, actor: number | null, 
 }
 
 /**
- * OV-13a (C, chủ SP 15/10): ai "Kết thúc PA" sớm PA theo quy chế — GVCN lớp em đang học hoặc Quản lý / Quản trị trong phạm vi (`CASE_APPROVE`).
- * GVBM không (GVBM vẫn ghi Kết quả / Kết quả cuối như cũ). Một hàm cho máy chủ (`ketThucPaQuyChe`) và cờ nút (`viewer.coTheKetThucPa`).
+ * OV-13a (C, chủ SP 15/10) → N273 c18 (chủ SP 18/12, Q5): ai "Kết thúc sớm…" PA theo quy chế ở thẻ PA (một chỗ bấm) — GV phụ trách PA (người giữ việc /
+ * ghi Kết quả theo vai, `gvPhuTrach`), GVCN lớp em đang học, Head / Quản trị trong phạm vi (`CASE_APPROVE`); Mở lại PA cùng quyền. Một hàm cho máy chủ
+ * (`ketThucPaQuyChe`, `hoanTacKetThucPa`) và cờ nút (`viewer.coTheKetThucPa` cấp Case + `ketThucSom` từng PA).
  */
-function coTheKetThucPa(p: Principal, c: any): boolean {
-  return laGvcnLopDangHoc(p, c.current_class_id) || can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id });
+function coTheKetThucPa(p: Principal, c: any, gvPhuTrach = false): boolean {
+  return gvPhuTrach || laGvcnLopDangHoc(p, c.current_class_id) || can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id });
 }
+const laGvPhuTrachPa = (p: Principal, iv: any, c: any) => giuCuaCase(c, [iv]).get(iv.id) === p.userId || quyenPaTheoVaiTro(p, iv, c);
 
 /**
  * KẾT THÚC PA THEO QUY CHẾ SỚM (OV-13a C): PA quy chế ĐANG CHẠY (đã xác nhận) → khép `completed` / `ket_thuc_som` từ hôm nay, lý do bắt buộc ≥ 10 ký tự.
@@ -1905,7 +1907,7 @@ export function ketThucPaQuyChe(p: Principal, interventionId: number, input: { l
   const iv = conn.prepare('SELECT * FROM case_interventions WHERE id = ?').get(interventionId) as any;
   if (!iv) throw notFound('Không tìm thấy phương án.');
   const c = loadCase(iv.case_id);
-  if (!coTheKetThucPa(p, c)) throw forbidden('Chỉ GVCN lớp HV đang học hoặc Head kết thúc sớm PA theo quy chế.');
+  if (!coTheKetThucPa(p, c, laGvPhuTrachPa(p, iv, c))) throw forbidden('Chỉ GV phụ trách PA, GVCN lớp HV đang học hoặc Head kết thúc sớm PA theo quy chế.');
   if (iv.preset !== 1 || laBoTro(iv)) throw badRequest('Chỉ PA theo quy chế có "Kết thúc PA" ở đây — PA khác kết thúc khi ghi Kết quả.');
   if (c.status === 'done') throw badRequest('Case đã hoàn thành — không còn PA để kết thúc.');
   chanPaChuaChay(iv, 'PA theo quy chế chưa được xác nhận — chưa chạy thì chưa có gì để kết thúc.');
@@ -2014,7 +2016,7 @@ export function hoanTacKetThucPa(p: Principal, interventionId: number) {
   const iv = conn.prepare('SELECT * FROM case_interventions WHERE id = ?').get(interventionId) as any;
   if (!iv) throw notFound('Không tìm thấy phương án.');
   const c = loadCase(iv.case_id);
-  if (!coTheKetThucPa(p, c)) throw forbidden('Chỉ GVCN lớp HV đang học hoặc Head mở lại PA đã kết thúc.');
+  if (!coTheKetThucPa(p, c, laGvPhuTrachPa(p, iv, c))) throw forbidden('Chỉ GV phụ trách PA, GVCN lớp HV đang học hoặc Head mở lại PA đã kết thúc.');
   return tx(() => {
     /* Trong giao dịch: Case vừa được Đóng chen giữa lúc kiểm và lúc đảo không lọt qua. */
     /* RKC-2a: Case đã hoàn thành → hỏi rồi Mở lại Case cùng giao dịch. */
@@ -2678,6 +2680,8 @@ export function caseDetail(p: Principal, caseId: number) {
       coTongBuoi: coTongBuoi({ kind: iv.kind, soBuoi: iv.so_buoi ?? null, mocQuyChe: iv.moc_quy_che ?? null }),
       /** PR-PA (§8): người xem ghi được Kết quả của PA này — quyền theo vai trò hoặc là người giữ việc. */
       ghiDuoc: ghi,
+      /** N273 c18 (Q5): "Kết thúc sớm…" / "Mở lại PA" ở thẻ PA — GVCN · Head · QT (`quyenKetThuc`) hoặc GV phụ trách PA này (`vai`). */
+      ketThucSom: quyenKetThuc || (c.status !== 'done' && vai),
       /** N37: ⋯ "Xoá PA" — 'ngay' (Thùng rác + Hoàn tác) · 'xin' (PA theo quy chế: gửi QL duyệt) · null; `choXoa` = thẻ xin xoá đang chờ. */
       xoa: cachXoaPa(p, iv, c, ghi),
       choXoa: theCuaPa.some((y) => y.doiTuongId === iv.id && y.loai === 'xin_xoa' && y.trangThai === 'cho'),
@@ -2706,7 +2710,7 @@ export function caseDetail(p: Principal, caseId: number) {
       /** Khép lại VÌ SAO: `done` đã xong · `superseded` bị thay bằng phương án khác. */
       closedReason: iv.closed_reason ?? null,
       /** Q-RL2c: ⋯ "Mở lại PA" — PA kết thúc sớm, người xem kết thúc được, chưa ai đổi gì sau lần Kết thúc PA. */
-      coTheHoanTacKetThuc: iv.closed_reason === 'ket_thuc_som' && quyenKetThuc
+      coTheHoanTacKetThuc: iv.closed_reason === 'ket_thuc_som' && (quyenKetThuc || (c.status !== 'done' && vai))   // N273 c18: Mở lại cùng quyền Kết thúc sớm
         && daoDuoc(timGhiDao(conn, 'ket_thuc_pa', 'case_interventions', iv.id)),
       supersededBy: iv.superseded_by ?? null,
       /* HẠN của chu kỳ đang chạy — hai tuần với Case học thuật, một tuần với Ý thức/Khác. */
@@ -3012,7 +3016,7 @@ export function caseDetail(p: Principal, caseId: number) {
       coTheXacNhanCase: sosSt.fromSos && !sosSt.laMt && !sosSt.hasCause && coTheXacNhanCase(p, caseId),
       canClose: !c.tam && canCloseCase(p, c),
       canApprove: quanLyCase,
-      /** OV-13a (C): menu ⋯ PA "Kết thúc PA" cho PA theo quy chế đang chạy — GVCN lớp đang học · Quản lý. */
+      /** OV-13a (C): "Kết thúc sớm…" PA theo quy chế đang chạy — GVCN lớp đang học · Quản lý (GV phụ trách: cờ `ketThucSom` từng PA, N273 c18). */
       coTheKetThucPa: quyenKetThuc,
       /* PR-LUI-a2: Mở lại (Case đã hoàn thành) · Sửa · Xoá Case (N37: `cachXoaCase`) · Kỹ năng khoá khi đã có PA. */
       coTheMoLai: c.status === 'done' && coTheMoLaiCase(p, c) && !chanMoLai(c),
@@ -4384,9 +4388,13 @@ export function updateResult(p: Principal, interventionId: number, input: {
   const gvCuCuoi = duong === 'gv-cu';   // ghi được CHỈ nhờ hạn GV cũ (`kiemQuyenPa`) — 0 câu thêm
   /* N131 ② + L13 (PR-2): kết thúc SỚM = HV vắng không bù (người ghi chọn) hoặc Head chọn "Kết thúc PA" trên Bổ trợ miễn phí → lần ghi này là lần CUỐI
      (Bổ trợ miễn phí: Mini Test hoặc "Không làm Mini Test" + lý do — không còn khép PA mà bỏ qua Mini Test). */
+  /* N273 c18 (chủ SP 18/12, Q5): MỘT chỗ kết thúc PA sớm = "Kết thúc sớm…" ở thẻ PA. Bỏ "HV vắng · Kết thúc PA" (giữ Xếp bù) và "Kết thúc PA" ở Quyết định PA
+     quy chế của Head. Bổ trợ miễn phí: nút ở thẻ PA mở form Kết quả ở lần cuối (`ketThucVang` — Mini Test / "Không làm Mini Test" + lý do). Sửa lần ghi cũ
+     (`boQuaKy`) giữ cờ cũ. Head kết thúc Bổ trợ miễn phí KHÔNG theo quy chế ở Quyết định giữ (PA thường: kết luận kỳ, L13). */
+  if (input.ketThucVang === true && iv.kind !== 'bo_tro_mien_phi' && !opts.boQuaKy) throw badRequest('Kết thúc PA sớm ở thẻ PA — bấm "Kết thúc sớm…".');
   const ketThucSom = iv.status === 'started' && (input.ketThucVang === true
-    || (iv.kind === 'bo_tro_mien_phi' && input.decision === 'end' && can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id })));
-  if (ketThucSom && !String(input.decisionNote ?? '').trim()) throw badRequest('Kết thúc PA sớm (HV vắng không bù / Head kết thúc) thì ghi Lý do.');
+    || (iv.kind === 'bo_tro_mien_phi' && iv.preset !== 1 && input.decision === 'end' && can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id })));
+  if (ketThucSom && !String(input.decisionNote ?? '').trim()) throw badRequest('Kết thúc PA sớm thì ghi Lý do.');
   /* N151 (chủ SP 07/12): lần ghi MỚI chỉ khi tới kỳ (PA nhiều buổi: 2 tuần từ tuần bắt đầu · PA 1 buổi: 1 tuần — hạn kỳ `action_due`, N131), cùng ngưỡng việc
      Kết quả PA ở Công việc (`toiKyGhi`). Sửa lần ghi cũ, GV cũ ghi lần cuối (N71), kết thúc sớm (HV vắng không bù / Head) không theo kỳ. */
   /* PR-49 ① (bấm thử N266): hai người cùng mở một kỳ — người lưu sau gặp kỳ đã sang kỳ sau (chưa tới hạn) → câu "đã được lưu, tải lại", không "Chưa tới kỳ".
@@ -4405,7 +4413,9 @@ export function updateResult(p: Principal, interventionId: number, input: {
     const cam = input.decision !== undefined
       ? !quyetDinhChoPa({ preset: true }, false).includes(input.decision as PlanDecision)
       : mode === 'end';
-    if (cam && !qlVuot) throw badRequest('PA theo quy chế — GV không thay / kết thúc sớm ở đây: chọn "Xin hỗ trợ Head" để đề xuất; GVCN / Head "Kết thúc sớm…" ở thẻ PA.');
+    /* N273 c18: kết thúc sớm PA quy chế chỉ ở thẻ PA — Head cũng không vượt ở đây (Thay vẫn vượt được, RKC-2c). */
+    if (input.decision === 'end') throw badRequest('Kết thúc PA sớm ở thẻ PA — bấm "Kết thúc sớm…".');
+    if (cam && !qlVuot) throw badRequest('PA theo quy chế — không thay ở đây: chọn "Xin hỗ trợ Head" để đề xuất; kết thúc sớm: "Kết thúc sớm…" ở thẻ PA.');
     if (cam) canXacNhan('PA theo quy chế — luật không thay / kết thúc sớm ở form Kết quả. Vẫn lưu?', undefined, 'Vẫn lưu kết quả');
   }
 

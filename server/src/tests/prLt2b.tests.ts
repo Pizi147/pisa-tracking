@@ -565,7 +565,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     const base = { outcome: 'insufficient', note: 'HV nghỉ hai buổi liền, không xếp bù được', observedOn: TODAY, soBuoi: 1 };
     assertThrows(() => casesMod.updateResult(gvcnDich(), x.pa[0].id, { ...base, ketThucVang: true }), /Lý do/, 'thiếu lý do');
     assertThrows(() => casesMod.updateResult(gvcnDich(), x.pa[0].id, { ...base, decision: 'keep', miniTest: { khongLam: 'HV nghỉ' } }), /chỉ khi kết thúc PA sớm/, 'Không làm khi không kết thúc sớm');
-    assertThrows(() => casesMod.updateResult(P.mbManager, x.pa[0].id, { ...base, decision: 'end', decisionNote: 'Head cho dừng' }), /Mini Test/, 'L13: Head Kết thúc thiếu Mini Test');
+    assertThrows(() => casesMod.updateResult(P.mbManager, x.pa[0].id, { ...base, decision: 'end', decisionNote: 'Head cho dừng' }), /Kết thúc sớm…/, 'N273 c18: Head không Kết thúc PA quy chế ở Quyết định');
     casesMod.updateResult(gvcnDich(), x.pa[0].id, { ...base, ketThucVang: true, decisionNote: 'HV vắng, không xếp bù', miniTest: { khongLam: 'HV nghỉ ốm cả tuần cuối' } });
     const iv = conn.prepare('SELECT status, closed_reason FROM case_interventions WHERE id = ?').get(x.pa[0].id) as any;
     const mt = conn.prepare('SELECT ty_le, khong_lam FROM mini_test WHERE id = ?').get(x.mt.id) as any;

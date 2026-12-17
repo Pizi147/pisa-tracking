@@ -61,7 +61,7 @@ export const EN_KHOA_CUNG = {
   'Case đang có PA chạy — vẫn gửi "Không cần theo dõi"? PA đang chạy sẽ dừng khi Head duyệt.': 'The Case has running plans — send "No follow-up needed" anyway? Running plans stop when a Head approves.',
   'Vẫn gửi': 'Send anyway',
   'Vẫn lưu kết quả': 'Save result anyway',
-  'PA theo quy chế — GV không thay / kết thúc sớm ở đây: chọn "Xin hỗ trợ Head" để đề xuất; GVCN / Head "Kết thúc sớm…" ở thẻ PA.': 'Policy plan — teachers cannot replace / end it early here: choose "Ask a Head" to propose; the homeroom teacher / Head uses "End early…" on the plan card.',
+  'PA theo quy chế — không thay ở đây: chọn "Xin hỗ trợ Head" để đề xuất; kết thúc sớm: "Kết thúc sớm…" ở thẻ PA.': 'Policy plan — no replacing here: choose "Ask a Head" to propose; to end early use "End early…" on the PA card.',
   '"Chưa đủ dữ liệu" thì chưa kết thúc phương án được — chọn Giữ nguyên, Điều chỉnh hoặc Thay PA; cần kết thúc thì nhờ Head.': '"Not enough data" cannot end the plan — choose Keep, Adjust or Replace; ask a Head to end it.',
   'Case đang chờ Head duyệt "Không cần theo dõi" — rút đề nghị đó rồi lưu?': 'The Case is waiting for a Head to approve "No follow-up needed" — withdraw that request and save?',
   'Rút đề nghị và lưu': 'Withdraw and save',

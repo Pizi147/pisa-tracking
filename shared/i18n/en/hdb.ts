@@ -105,7 +105,7 @@ export const EN_HDB = {
   'Head tự gửi': 'Head sends their own',
   'Thẻ bạn tự gửi: "Bạn tự gửi · tự duyệt được".': 'Cards you sent yourself: "You sent this · you can approve it".',
   'Có nhật ký, báo Quản trị.': 'Logged, and the system admin is notified.',
-  'Chỉ PA quy chế đang chạy; GVCN hoặc Head.': 'Only a running regulation PA; core teacher or Head.',
+  'Chỉ PA quy chế đang chạy; GV phụ trách, GVCN hoặc Head.': 'Only a running regulation PA; the PA\'s teacher, core teacher or Head.',
   'Chuyển lớp + bàn giao': 'Class transfer + handover',
   '<b>Ngay hôm nay</b>: chuyển ngay, không hoàn tác.': '<b>Today</b>: moves at once, no undo.',
   'Hạn bàn giao = muộn hơn của (ngày quyết định + <b>7 ngày</b>) và mốc cũ.': 'Handover due = the later of (decision date + <b>7 days</b>) and the old milestone.',

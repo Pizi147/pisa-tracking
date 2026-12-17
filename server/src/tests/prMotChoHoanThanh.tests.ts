@@ -15,7 +15,7 @@ export async function runPrMotChoHoanThanhTests(t: YThucTestKit) {
     assert(!/\{t\('Hoàn thành Case'\)\}\n\s*<\/label>/.test(cn + cp), 'không còn ô tick tên "Hoàn thành Case"');
     assert((cn + cp).split("{t('Lưu xong thì hoàn thành Case')}").length === 3, 'hai ô tick (Kết quả cuối, Kết thúc PA) đổi tên');
     assert(/const coOHt = !!hoanThanhCase && ketThucPa;\n\s*useEffect\(\(\) => \{ onCoOHt\?\.\(coOHt\); \}/.test(cn), 'GhiKetQuaPanel báo ô hiện');
-    assert(/const oHtMo = \(data\.interventions \?\? \[\]\)\.some\(\(iv: any\) => \(form\[iv\.id\] === 'ket-thuc' && paCuoiHoanThanh\(data, iv\.id\)\) \|\| \(form\[iv\.id\] === 'ghi' && !!oHtGhi\[iv\.id\]\)\);/.test(cp), 'oHtMo theo form đang mở');
+    assert(/const oHtMo = \(data\.interventions \?\? \[\]\)\.some\(\(iv: any\) => \(form\[iv\.id\] === 'ket-thuc' && paCuoiHoanThanh\(data, iv\.id\)\) \|\| \(\(form\[iv\.id\] === 'ghi' \|\| form\[iv\.id\] === 'ket-thuc-mt'\) && !!oHtGhi\[iv\.id\]\)\);/.test(cp), 'oHtMo theo form đang mở');
     /* Rà #2542 (mockup d5): ô tick trong form cuối là MỘT chỗ — Kết luận không nút thứ hai, cũng không lặp câu. */
     assert(/\{oHtMo \? null : lyNgan \?/.test(cp), 'Kết luận: không nút, không câu lặp khi ô tick đang hiện');
     assert(cp.includes("{t('Không cần theo dõi…')}"), 'giữ Không cần theo dõi');
