@@ -189,7 +189,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     invalidateAll();
     await reload();
-    navigate('/', { replace: true });
+    /* PR-61 ④: ở lại mục đang xem (Công việc, HV & Lớp…; bỏ tham số lọc / việc đang mở / trang con của góc cũ); góc mới không có mục đó → Tổng quan. */
+    const muc = `/${window.location.pathname.split('/')[1] ?? ''}`, nav = phienRef.current?.nav;
+    const coMuc: Record<string, boolean | undefined> = { '/cong-viec': nav?.work, '/test': nav?.test, '/phan-tich': nav?.analysis, '/tutor': nav?.tutor, '/quan-tri': nav?.admin || nav?.bangQuyDoi, '/hoc-vien': true, '/huong-dan': true, '/ho-so-ca-nhan': true };
+    navigate(coMuc[muc] ? muc : '/', { replace: true });
   }), [navigate, reload, setSession]);
 
   /** Chỉ dùng để hiện/ẩn giao diện. Quyền thật luôn do API quyết định. */

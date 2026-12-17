@@ -241,6 +241,10 @@ export async function runPrLpb1Tests(t: any) {
     const xong = (await import('../phanTich/viecDaXong.ts')).viecXongCn({ cns: [MB], khung: 'thuong', tu: addDays(TODAY, -60), cuoi: addDays(TODAY, 60), homNay: addDays(TODAY, 1) }).get(MB) ?? [];
     const cua = (lid: number) => xong.find((x: any) => x.key === `ban-giao-xong:gvcn:${lid}`)?.ownerId;
     assert(cua(lenhId) === G && cua(lenhTruoc) === GVCN, `Việc đã xong: lệnh sau giao ${cua(lenhId)} (≠ ${G}) · lệnh trước giao ${cua(lenhTruoc)} (≠ ${GVCN})`);
+    /* PR-61 ②: dòng Bàn giao (Chuyển lớp) đã xong có tên HV của lệnh + "→ lớp đích", không "Lớp …". */
+    const dx = xong.find((x: any) => x.key === `ban-giao-xong:gvcn:${lenhId}`) as any;
+    const em = get('SELECT k.student_id AS id, s.full_name AS ten, d.code AS dich FROM lenh_chuyen_lop k JOIN students s ON s.id = k.student_id JOIN classes d ON d.id = k.lop_dich_id WHERE k.id = ?', lenhId);
+    assert(dx?.studentId === em.id && dx?.studentName === em.ten && dx?.contextLabel === `→ ${em.dich}`, `Bàn giao đã xong thiếu HV: ${dx?.studentId} · ${dx?.studentName} · ${dx?.contextLabel}`);
     /* Đợt mới cùng lớp: GV đợt trước (đã làm, dòng đã quét 'xong') không còn quyền. */
     gv.dongKhungHetViec(); xoaNho();
     const lenhSau = emThem();
