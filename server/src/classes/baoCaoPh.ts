@@ -28,7 +28,7 @@ const VAI_QUYET_DOT = ['manager', 'system_admin', 'office_admin'];
 
 export type LopBc = Lop;
 type Lop = { id: number; code: string; branch_id: number; programme_code: string | null; kind: string; is_fast_track: number; start_date: string | null;
-  created_at: string; nguong_dat: number | null; status: string; moc_lap?: number | null };
+  created_at: string; nguong_dat: number | null; status: string; moc_lap?: number | null; finished_at?: string | null };
 
 export function docLop(classId: number): Lop {
   const c = ((coNho() ? lopDayDu().get(classId) : null) ?? db().prepare('SELECT * FROM classes WHERE id = ?').get(classId)) as Lop | undefined;
@@ -134,8 +134,13 @@ export function dotCuaLop(c: Lop, homNay = demoToday(), tienDo?: Map<number, { p
   const khaiGiang = (pr?.startWeekStart ?? c.start_date ?? c.created_at).slice(0, 10);
   /* KET-PET-BC (PTA rà #2350): lớp liên tục không có đợt tháng trước mốc bật — deploy không sinh việc quá hạn cho tháng cũ. */
   const batDau = ft ? khaiGiang : thang ? [khaiGiang, MOC_BC_THANG_LIEN_TUC].sort()[1] : null;
-  return { bo, ...dsDotLop({ ft: thang, batDau,
-    progress: pr?.progressWeekStart ?? null, final: pr?.finalWeekStart ?? null }, homNay, (tuyChinh ?? docTuyChinhDot([c.id])).get(c.id)) };
+  const kq = dsDotLop({ ft: thang, batDau,
+    progress: pr?.progressWeekStart ?? null, final: pr?.finalWeekStart ?? null }, homNay, (tuyChinh ?? docTuyChinhDot([c.id])).get(c.id));
+  /* N273 24 (Q4): lớp đã kết thúc → bỏ đợt MỞ SAU ngày kết thúc (không việc, chip, nhắc); đợt mở trước vẫn làm tới khi xong (N71). */
+  const het = c.status === 'finished' && c.finished_at ? c.finished_at.slice(0, 10) : null;
+  if (!het) return { bo, ...kq };
+  const truoc = (d: DotBc) => d.mo <= het;
+  return { bo, ds: kq.ds.filter(truoc), dau: kq.dau && truoc(kq.dau) ? kq.dau : null, daBo: kq.daBo.filter(truoc), sapMo: kq.sapMo.filter(truoc) };
 }
 
 /** Chip trên tab (đặc tả §12): đợt đang mở "Tháng 11 · hạn 30/11"; đợt quá hạn mà lớp chưa đủ → "quá hạn n ngày" — N71 (chủ SP 25/11): còn tới khi viết đủ, cùng việc GV

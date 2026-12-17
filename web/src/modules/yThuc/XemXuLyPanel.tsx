@@ -142,14 +142,19 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone, goiGop 
       if (rutDuoc) dong(); else { setLyDo(''); reload(); }
     } catch (e: any) { setLoiMay(e.message); } finally { setBusy(false); }
   };
-  /* N269 ⑧ (K5): lần đã thu hồi — Khôi phục sau khi toast Hoàn tác tắt (máy chủ: người sửa được lần xử lý). */
+  /* N269 ⑧ (K5): lần đã thu hồi — Khôi phục sau khi toast Hoàn tác tắt (máy chủ: người sửa được lần xử lý). N273 23: toast "✓ · Hoàn tác" (máy chủ đảo y nguyên). */
   const khoiPhuc = async () => {
     if (!d) return;
     setBusy(true); setLoiMay(null);
     try {
       await api.post(`/discipline-measures/${d.id}/khoi-phuc`);
-      lamMoiYThuc(); invalidate('/yeu-cau'); onDone?.(); baoDoi?.({ loai: 'xu_ly', id: d.studentId, han: null, taiLai: true }); reload();
-      toast.push('ok', t('Đã khôi phục {nhan}', { nhan: bacDu(dich(d.nhan)) }));
+      const id = d.id, sid = d.studentId;
+      const taiLai = () => { lamMoiYThuc(); invalidate('/yeu-cau'); onDone?.(); baoDoi?.({ loai: 'xu_ly', id: sid, han: null, taiLai: true }); reload(); };
+      taiLai();
+      toast.hoanTac(t('Đã khôi phục {nhan}', { nhan: bacDu(dich(d.nhan)) }), async () => {
+        try { await api.post(`/discipline-measures/${id}/khoi-phuc/hoan-tac`); taiLai(); toast.push('ok', t('Đã hoàn tác')); }
+        catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.')); }
+      }, { key: `khoi-phuc-${id}` });
     } catch (e: any) { setLoiMay(e.message); } finally { setBusy(false); }
   };
   const rutTh = async () => {

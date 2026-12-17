@@ -1783,6 +1783,11 @@ api.post('/discipline-measures/:id/khoi-phuc', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return xuLySvc.khoiPhucThuHoi(principalOf(req), pInt(req, 'id'));
 }));
+/** N273 23: Hoàn tác Khôi phục (người vừa khôi phục, ≤ 60 giây). */
+api.post('/discipline-measures/:id/khoi-phuc/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return xuLySvc.hoanTacKhoiPhucThuHoi(principalOf(req), pInt(req, 'id'));
+}));
 /** OV-7a: sửa mô tả / ngày / người thực hiện của lần xử lý đã xong — chỉ trường có gửi mới đổi. Quyền như Sửa vi phạm. */
 api.patch('/discipline-measures/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();

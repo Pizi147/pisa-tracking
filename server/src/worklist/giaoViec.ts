@@ -16,7 +16,7 @@
  */
 import { DS_JSON, db, docNho, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
-import { PERMISSIONS, TASK_PROGRESS_LABEL, laMeetingCx, laViecTvvBaoPh, nguonBaoPh, type TaskProgress, duongHoSoHocVien, hanBaoPhHieuLuc, ngayNgan, hanPhanMeeting, hanPhoiHop, ngayTheoGioVN, nhanLoaiXuLy, anQuaHan30, quaHanBaoPh, tenViec, laChoXuLy } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, TASK_PROGRESS_LABEL, laMeetingCx, laViecTvvBaoPh, nguonBaoPh, type TaskProgress, duongHoSoHocVien, hanBaoPhHieuLuc, ngayNgan, hanPhanMeeting, hanPhoiHop, ngayTheoGioVN, nhanLoaiXuLy, anQuaHan30, quaHanBaoPh, tenViec, laChoXuLy, hanThucHienTuMoc } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, laTvvCuaEm, laVaiThat, loadPrincipal, phanCongDangHoatDong, type Principal } from '../permissions.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, isIsoDate, loi, notFound, nowIso } from '../util.ts';
 import { demoToday, nowNghiepVu } from '../demoConfig.ts';
@@ -32,7 +32,7 @@ import { traLaiNhieuViPham, type TraLaiMo } from '../yThuc/traLai.ts';
 import { dongBoPhoiHopTheoKetQuaMeeting, lucHanCuaToi, suaHanPhoiHop } from '../yThuc/phoiHop.ts';
 import { hanHoiTinhHinh, suaCauHoiDuoc, suaTinhHinh } from '../yThuc/tinhHinh.ts';
 import { giuViecQl, tvvConVai } from './viecTvv.ts';
-import { hanThucHienTu, nguoiGiuYThuc, nhanCoQuyetBac, trangThaiYThuc } from '../yThuc/trangThai.ts';
+import { nguoiGiuYThuc, nhanCoQuyetBac, trangThaiYThuc } from '../yThuc/trangThai.ts';
 import { nguoiLucHan } from '../cases/lucHan.ts';
 import type { WorkItem } from './mywork.ts';
 import { VAI_GIAO_VIEC } from '../platform/timNguoi.ts';
@@ -87,6 +87,9 @@ export const BANG_VIEC_MO = (loai: LoaiTheoDoi): { bang: string; mo: string } | 
 const NHAN_LOAI: Record<LoaiTheoDoi, string> = { bao_ph: 'Trao đổi với PH', phoi_hop: 'Phối hợp SOS', tinh_hinh: 'Tình hình học tập', meeting: 'Meeting CX/GĐCN', tra_lai: 'Vi phạm bị trả lại',
   xu_ly: 'Xử lý vi phạm', da_thuc_hien: 'Đã thực hiện', nhan_tin: 'Nhận thông tin', van_hanh: 'Vận hành', ...NHAN_KHUNG };
 const LOAI_GHI_DAO = 'giao_viec';
+/** N273 c14: lần "Đã thực hiện" đã xong hiện hạn LÚC LÀM — em vào lớp đang học trước ngày thực hiện (chuyển lớp khi việc đang chờ) → hạn từ ngày vào lớp; chuyển sau → hạn cũ. */
+const hanXong = (r: { quyet_luc?: string | null; performed_on?: string | null }, mocLop: string | null): string | null =>
+  r.quyet_luc ? hanThucHienTuMoc(r.quyet_luc, mocLop && r.performed_on && mocLop <= r.performed_on.slice(0, 10) ? mocLop : null) : null;
 /** Vai BPXL (PR BPXL-1 thêm) — tìm theo khoá chuỗi; chưa có vai / chưa có người → TVV của em (N58). */
 export const VAI_BPXL = 'scheduler';
 export const PHAN_MEETING = ['xep_lich', 'ket_qua'] as const;
@@ -321,7 +324,7 @@ function docViecMay(loai: LoaiGiao, id: number): Viec {
     const giuDot = dot && !giu ? nguoiGiuDot(r.student_id, dot.lop, dot.h) : undefined;
     macDinh = giu ? [giu] : giuDot ? [giuDot] : gvcn ? [gvcn] : ql(branchId);
     r.han_luat = loai === 'xu_ly' ? em?.hanXl ?? dot?.h ?? null   // N246: hạn chờ quyết + bắt buộc — cùng `due` của /my-work
-      : em?.daDuyet.find((x) => x.id === id)?.han ?? (r.status === 'done' ? hanThucHienTu(r.quyet_luc ?? null) : null);   // PR-20b K2-20: lần đã xong vẫn hiện hạn cũ
+      : em?.daDuyet.find((x) => x.id === id)?.han ?? (r.status === 'done' ? hanXong(r, em?.mocLop ?? null) : null);   // PR-20b K2-20: lần đã xong vẫn hiện hạn lúc làm
     /* L61: cụm vi phạm của việc Xử lý vi phạm = mọi vi phạm Mới / bắt buộc (cùng cụm panel Xử lý tích sẵn) — dùng lại `em`, không tính lại ở khối. */
     if (loai === 'xu_ly') r.bac_ke = em?.keTiep.kind ?? null;   // N174: bậc kế cho Mô tả lập sẵn — dùng lại `em`
     if (loai === 'xu_ly') r.vp_cum = em ? [...em.viPham].filter(([, k]) => laChoXuLy(k)).map(([vid]) => vid) : [];
