@@ -133,7 +133,7 @@ export const traLaiO = (o: string, v: unknown): void => { traLaiNgoai.set(o, v);
 export function useNhap<T>(o: string, dau: T, oCu?: string): [T, Dispatch<SetStateAction<T>>, (daGui: T) => void] {
   const n = useContext(NhapCuaPanel);
   /* `oCu`: khoá cũ của chính ô này (đổi khoá) — chữ còn dưới khoá cũ chuyển sang khoá mới một lần (`docNhapChuyen`). */
-  const [v, setV] = useState<T>(() => (n ? (oCu ? docNhapChuyen<T>(khoNhap(), n.viec, o, oCu) : docNhap<T>(khoNhap(), n.viec, o)) : undefined) ?? (traLaiNgoai.get(o) as T | undefined) ?? (oCu ? traLaiNgoai.get(oCu) as T | undefined : undefined) ?? dau);
+  const [v, setV] = useState<T>(() => (n ? (oCu ? docNhapChuyen<T>(khoNhap(), n.viec, o, oCu) : docNhap<T>(khoNhap(), n.viec, o)) : undefined) ?? (traLaiNgoai.get(o) as T | undefined) ?? dau);
   const [goc] = useState(() => JSON.stringify(dau));
   const lanDau = useRef(true);
   /* AUDIT-1454 (N02): máy chủ vừa nhận `daGui` → bỏ nháp trình duyệt của RIÊNG ô này, chỉ khi ô vẫn đúng chữ đã gửi (gõ tiếp trong lúc gửi thì giữ). */
@@ -151,8 +151,18 @@ export function useNhap<T>(o: string, dau: T, oCu?: string): [T, Dispatch<SetSta
     lanDau.current = false;
     n.bao(o, !trong);
   }, [v]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { traLaiNgoai.delete(o); if (oCu) traLaiNgoai.delete(oCu); return () => n?.bao(o, false); }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- trả lại dùng một lần · ô gỡ: không còn chữ để hỏi; nháp vẫn trong kho
+  useEffect(() => { traLaiNgoai.delete(o); return () => n?.bao(o, false); }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- trả lại dùng một lần · ô gỡ: không còn chữ để hỏi; nháp vẫn trong kho
   return [v, setV, daLuu];
+}
+/**
+ * N269 ④ (PTA 18/12): chữ gõ dở dưới khoá `o` (kho nháp của việc, hoặc trả lại ngoài panel) — KHÔNG nạp vào ô; nơi gọi mời "Dùng".
+ * `bo()` sau khi đã dùng (chữ đã sang ô khác). Không dùng thì nháp giữ nguyên.
+ */
+export function useNhapCho<T>(o: string): [T | undefined, () => void] {
+  const n = useContext(NhapCuaPanel);
+  const [v, setV] = useState<T | undefined>(() => (n ? docNhap<T>(khoNhap(), n.viec, o) : undefined) ?? (traLaiNgoai.get(o) as T | undefined));
+  const bo = useCallback(() => { if (n) ghiNhap(khoNhap(), n.viec, o, null, true); traLaiNgoai.delete(o); setV(undefined); }, [n, o]);
+  return [v, bo];
 }
 /**
  * Lưu xong: bỏ nháp của việc (mọi ô) — panel thôi coi là "đang sửa" tới khi gõ tiếp. Trả hàm ghi lại nháp đó (HOAN-TAC-XN: Hoàn tác lần lưu → mở lại

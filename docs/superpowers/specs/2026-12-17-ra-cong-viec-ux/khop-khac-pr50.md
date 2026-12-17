@@ -10,7 +10,7 @@ Nguồn: `plan.md` N269 (chủ SP 18/12, đồng ý 13 đề xuất) · kế ho�
 | ① | Việc chính SOS Hoàn thành tay khi còn việc con: việc con GVCN còn mở CỦA CHÍNH người bấm (giao riêng cho họ, hoặc họ phụ trách việc chính và việc chưa giao riêng) KHÉP TRONG DỮ LIỆU (lý do hệ thống "Theo việc chính") → Tuyến ✓ "theo việc chính", hết nhắc hạn / chuông, rời Công việc. Việc người khác giữ (TVV, Meeting, việc giao riêng, việc chờ Head duyệt bỏ) giữ nguyên (N86). Hoàn tác việc chính mở lại đúng các việc đó, hạn giữ (PTA chốt 18/12) | R50-1, N91-4 |
 | ② | Việc tay đã xong: panel có "Hoàn thành · ngày · người" (không trùng khi khung đã vẽ); Tuyến bước Thực hiện có ngày + người; chuông "A đã xong" | R50-2 |
 | ③ | Việc Ý thức (Xử lý · Đã thực hiện · Trả lại) — MỌI đường mở (Tuyến, ô Đang ở ở hồ sơ HV / lớp, chuông, mở thẳng): người chỉ xem HV (TVV, GV bộ môn) → panel chỉ đọc; GVCN / Head / người giữ bước → panel thường. Tuyến: cờ `xem` (N152); panel Đã thực hiện: không quyền sửa → chỉ "Đóng", không ô Kết quả (Trả lại / Xử lý vốn theo cờ máy chủ `coTheLam` / `canManage`) (PTA chốt 18/12) | R50-3 |
-| ④ | Lưu kỳ PA trùng (409 daChot): "Kỳ này đã có người lưu" + "Tải lại" (tải lại Case, theo dõi, Công việc, hồ sơ HV) thay nút Lưu thử lại; bấm "Tải lại" → form mở lại theo kỳ mới, chữ đang gõ giữ ở nháp kỳ cũ, mở "Sửa kết quả" kỳ đó thấy lại (PTA chốt; bấm thật 4 bước, ảnh scratchpad `pr50-agent/anh/r4-*`) | R50-4 |
+| ④ | Lưu kỳ PA trùng (409 daChot): "Kỳ này đã có người lưu" + "Tải lại" (tải lại Case, theo dõi, Công việc, hồ sơ HV) thay nút Lưu thử lại; bấm "Tải lại" → form mở lại theo kỳ mới, chữ đang gõ giữ ở nháp kỳ cũ. "Sửa kết quả" kỳ đó hiện TRỌN bản đã lưu (không trộn nháp) + dòng "Chữ bạn gõ dở · Dùng" dưới ô Nhận xét; Dùng đưa chữ vào ô, tự bấm Lưu. Kỳ chưa ai lưu: form Ghi nạp nháp thẳng (PTA chốt 18/12; bấm thật, ảnh scratchpad `pr50-agent/anh/r4-*`) | R50-4 |
 | ⑤ | Dòng gộp chỉ gồm việc Phương án / Kết quả PA = MỘT trong số đầu nhóm (= số dòng đang hiện) | R50-5 |
 | ⑥ | Giữ: việc con dưới SOS / Ý thức không bắt Người nhận + Hạn | R50-6 |
 | ⑦ | Người khác thu hồi lần xử lý → chuông "biết" cho người lập (GVCN cũ); Hoàn tác xoá chuông | R50-7 |
@@ -29,7 +29,7 @@ Nguồn: `plan.md` N269 (chủ SP 18/12, đồng ý 13 đề xuất) · kế ho�
 | Mở việc tay đã xong | Không có dòng Hoàn thành; Tuyến Thực hiện không ngày | "Hoàn thành · ngày · người"; Tuyến có ngày + người |
 | Chuông việc tay xong | "Xong · việc" | "A đã xong · việc" (nhãn Xong + người) |
 | TVV / GV bộ môn mở việc Ý thức (Tuyến, hồ sơ HV, mở thẳng) | Panel có nút làm (bấm thì 403) | Panel chỉ đọc |
-| Lưu Kết quả PA khi người khác vừa lưu | Câu lỗi + Lưu (bấm lại vẫn lỗi) | "Kỳ này đã có người lưu" + "Tải lại" → form kỳ mới; chữ đã gõ hiện lại ở "Sửa kết quả" kỳ cũ |
+| Lưu Kết quả PA khi người khác vừa lưu | Câu lỗi + Lưu (bấm lại vẫn lỗi) | "Kỳ này đã có người lưu" + "Tải lại" → form kỳ mới; "Sửa kết quả" kỳ cũ hiện bản đã lưu + "Chữ bạn gõ dở · Dùng" |
 | Số đầu nhóm Phương án | Đếm theo việc (lệch số dòng) | = số dòng |
 | Head thu hồi lần xử lý GVCN cũ lập | GVCN cũ không biết | Chuông cho người lập |
 | Lần đã thu hồi, quá 60 giây | Chỉ Head "Huỷ quyết định" ở Chờ duyệt | Nút "Khôi phục" ngay trong panel |

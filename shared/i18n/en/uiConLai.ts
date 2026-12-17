@@ -19,6 +19,8 @@ export const EN_UI_CON_LAI = {
   'Đã khôi phục {nhan}': 'Restored {nhan}',
   'Kỳ này đã có người lưu': 'Someone already saved this period',
   'Theo việc chính': 'Closed with the main task',
+  'Chữ bạn gõ dở': 'Your unsaved text',
+  'Dùng': 'Use',
   'Địa chỉ này không có trang nào.': 'There is no page at this address.',
   'Về trang đầu ›': 'Go to the start page ›',
   '+ Lớp': '+ Class',

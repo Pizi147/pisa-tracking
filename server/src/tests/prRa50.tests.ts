@@ -93,8 +93,25 @@ export async function runPrRa50Tests(t: any) {
     assert(/'Kỳ này đã có người lưu/.test(doc('shared/i18n/en/uiConLai.ts')), 'chuỗi tiếng Anh');
     /* PTA chốt 18/12: "Tải lại" → form mở lại theo kỳ của Case vừa tải; chữ đang gõ ở nháp trình duyệt khoá theo KỲ CŨ (không mất, không sang kỳ mới). */
     assert(/onTaiLai\?\.\(\); \};/.test(w) && /if \(!sua && progress\.trim\(\)\) traLaiO\(`ket-qua-nx:\$\{pa\.id\}:k\$\{ky\}`, progress\)/.test(w), 'Tải lại: giữ chữ kỳ cũ (cả ngoài panel Công việc) rồi gọi nơi mở form');
-    assert(/const \[ky\] = useState\(pa\.cycleNo \?\? 1\);/.test(w) && /sua \? `ket-qua-nx:\$\{pa\.id\}:k\$\{pa\.cycleNo \?\? 1\}` : `ket-qua-nx:\$\{pa\.id\}`\);/.test(w), 'nháp khoá theo kỳ; Sửa lần ghi của kỳ đó nhận lại chữ chưa lưu');
-    assert(/\?\? \(oCu \? traLaiNgoai\.get\(oCu\)/.test(doc('web/src/ui/KhungPanel.tsx')), 'useNhap nhận chữ trả lại theo khoá cũ');
+    assert(/const \[ky\] = useState\(pa\.cycleNo \?\? 1\);/.test(w) && /sua \? undefined : `ket-qua-nx:\$\{pa\.id\}`\);/.test(w), 'nháp Ghi khoá theo kỳ; Sửa không đọc nháp kỳ vào ô');
+    /* PTA chốt [XM] 18/12: Sửa kỳ đã có người lưu → TRỌN bản đã lưu; nháp của mình không trộn, mời "Chữ bạn gõ dở · Dùng"; bấm Dùng đưa vào ô Nhận xét. */
+    assert(/useNhapCho<string>\(`ket-qua-nx:\$\{pa\.id\}:k\$\{pa\.cycleNo \?\? 1\}`\)/.test(w), 'Sửa đọc nháp kỳ đó riêng (không nạp)');
+    assert(/const moiDung = !!sua && !!choDung\?\.trim\(\) && choDung\.trim\(\) !== progress\.trim\(\);/.test(w), 'chỉ mời ở form Sửa, khi nháp khác bản đã lưu');
+    assert(/\{moiDung && [^\n]*t\('Chữ bạn gõ dở'\)[^\n]*\n[^\n]*onClick=\{\(\) => \{ setProgress\(choDung!\); boCho\(\); \}\}>\{t\('Dùng'\)\}/.test(w), 'dòng "Chữ bạn gõ dở · Dùng" dưới ô Nhận xét, Dùng đưa chữ vào ô');
+    const kp = doc('web/src/ui/KhungPanel.tsx');
+    assert(/export function useNhapCho<T>\(o: string\)/.test(kp) && /docNhap<T>\(khoNhap\(\), n\.viec, o\) : undefined\) \?\? \(traLaiNgoai\.get\(o\)/.test(kp), 'useNhapCho đọc kho nháp, rồi chữ trả lại ngoài panel');
+    assert(!/oCu \? traLaiNgoai/.test(kp), 'useNhap không nạp chữ trả lại theo khoá cũ');
+    /* Hành vi kho nháp: nháp kỳ k1 còn sau khi form Ghi kỳ mới / Sửa mở; Sửa (khoá sua-…) không thấy nó; Dùng (bỏ) xoá đúng khoá đó. */
+    const kho = new Map<string, string>(); const k = { getItem: (x: string) => kho.get(x) ?? null, setItem: (x: string, v: string) => { kho.set(x, v); }, removeItem: (x: string) => { kho.delete(x); } };
+    const V = 'gop:kq-pa:case:27:u46';
+    d.ghiNhap(k, V, 'ket-qua-nx:9:k1', 'chữ B gõ dở', false);
+    assert(d.docNhap(k, V, 'ket-qua-nx:sua-77') === undefined, 'form Sửa không tự nạp nháp kỳ');
+    assert(d.docNhapChuyen(k, V, 'ket-qua-nx:9:k2', 'ket-qua-nx:9') === undefined, 'form Ghi kỳ mới không thấy chữ kỳ cũ');
+    assert(d.docNhap(k, V, 'ket-qua-nx:9:k1') === 'chữ B gõ dở', 'nháp kỳ cũ còn (để mời Dùng)');
+    d.ghiNhap(k, V, 'ket-qua-nx:9:k1', null, true);
+    assert(d.docNhap(k, V, 'ket-qua-nx:9:k1') === undefined, 'Dùng xong bỏ nháp kỳ cũ');
+    d.ghiNhap(k, V, 'ket-qua-nx:9:k2', 'kỳ chưa ai lưu', false);
+    assert(d.docNhapChuyen(k, V, 'ket-qua-nx:9:k2', 'ket-qua-nx:9') === 'kỳ chưa ai lưu', 'kỳ chưa ai lưu: form Ghi nạp nháp thẳng');
     const cp = doc('web/src/modules/cases/CasePanel.tsx');
     assert(/key=\{taiLaiKy != null && \(iv\.cycleNo \?\? 1\) !== taiLaiKy \? `ghi:k\$\{iv\.cycleNo \?\? 1\}` : 'ghi'\}[^\n]*onTaiLai=\{\(\) => setTaiLaiKy\(iv\.cycleNo \?\? 1\)\}/.test(cp), 'form mở lại một lần theo kỳ mới sau Tải lại');
     assert(/setForm\(null\); setTaiLaiKy\(null\);/.test(cp), 'đóng form → về giữ kỳ lúc mở (N03)');

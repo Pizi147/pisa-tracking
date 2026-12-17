@@ -76,7 +76,7 @@ export async function runPrNenPanelTests(t: YThucTestKit) {
     assert(d.docNhapChuyen(k, V, 'ket-qua-nx:5:k3', 'ket-qua-nx:5') === 'kỳ 3 sửa tiếp', 'khoá mới có chữ thì khoá mới thắng');
     assert(d.docNhapChuyen(null, V, 'a', 'b') === undefined && d.docNhapChuyen(khoGia(true), V, 'a', 'b') === undefined, 'kho hỏng: không ném');
     const s = docSach('web/src/modules/cases/CapNhatTuan.tsx');
-    assert(/`ket-qua-nx:\$\{pa\.id\}:k\$\{ky\}`/.test(s) && /sua \? `ket-qua-nx:\$\{pa\.id\}:k\$\{pa\.cycleNo \?\? 1\}` : `ket-qua-nx:\$\{pa\.id\}`/.test(s), 'form Kết quả PA dùng khoá PA + kỳ, chuyển từ khoá theo PA');
+    assert(/`ket-qua-nx:\$\{pa\.id\}:k\$\{ky\}`/.test(s) && /sua \? undefined : `ket-qua-nx:\$\{pa\.id\}`/.test(s), 'form Kết quả PA dùng khoá PA + kỳ, chuyển từ khoá theo PA');
   });
 
   check('NEN-PANEL rà #530 · chủ nháp đổi (đăng xuất / đổi tài khoản / đổi góc nhìn / người khác đăng nhập) → xoá MỌI nháp; cùng chủ → giữ', () => {

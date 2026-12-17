@@ -5,7 +5,7 @@ import { DongTutorO, TRAN_NOI_DUNG_TUTOR } from './BuoiTutorO.tsx';
 import { api, invalidate, lamMoiHoSoEm } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
-import { DongQuyChe, Hang2, KhungPanel, KhungTrongThe, Truong, traLaiO, useBaoDangSua, useKheChan, useNhap } from '../../ui/KhungPanel.tsx';
+import { DongQuyChe, Hang2, KhungPanel, KhungTrongThe, Truong, traLaiO, useBaoDangSua, useKheChan, useNhap, useNhapCho } from '../../ui/KhungPanel.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { baoNhapPa } from '../../lib/nhapPa.ts';
@@ -155,8 +155,11 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   /* U04: Sửa lần ghi cũ có khoá nháp trình duyệt riêng — không đọc, không xoá chữ đang gõ của kỳ đang chạy.
      PTA 11/11: nháp trình duyệt khoá theo PA + KỲ (như máy chủ) — chữ chưa lưu của kỳ trước không hiện lại ở kỳ sau; khoá cũ theo PA chuyển một lần. */
   const [progress, setProgress, daLuuO] = useNhap(sua ? `ket-qua-nx:sua-${sua.followupId}` : `ket-qua-nx:${pa.id}:k${ky}`, g?.note ?? nhapMc?.note ?? '',
-    /* N269 ④ (PTA 18/12): Sửa lần ghi của một kỳ — chữ chưa lưu của CHÍNH kỳ đó (phiên khác lưu trước, bấm "Tải lại") chuyển sang một lần, không mất. */
-    sua ? `ket-qua-nx:${pa.id}:k${pa.cycleNo ?? 1}` : `ket-qua-nx:${pa.id}`);
+    sua ? undefined : `ket-qua-nx:${pa.id}`);
+  /* N269 ④ (PTA 18/12): Sửa lần ghi của một kỳ — form hiện TRỌN bản đã lưu; chữ chưa lưu của chính kỳ đó (phiên khác lưu trước, bấm "Tải lại")
+     không trộn vào, giữ trong nháp và mời "Dùng" ngay dưới ô Nhận xét. Kỳ chưa ai lưu: form Ghi nạp nháp thẳng như cũ. */
+  const [choDung, boCho] = useNhapCho<string>(`ket-qua-nx:${pa.id}:k${pa.cycleNo ?? 1}`);
+  const moiDung = !!sua && !!choDung?.trim() && choDung.trim() !== progress.trim();
   /* `banNhap` = bản máy chủ đã xác nhận: so "Đã lưu nháp", `luc` của nó là bản gốc gửi kèm (N01). */
   const [banNhap, setBanNhap] = useState<NhapMayChu | null>(nhapMc);
   const [loiNhap, setLoiNhap] = useState<{ chu: string; thuLai: boolean } | null>(null);
@@ -709,6 +712,8 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
             <Truong nhan={t('Nhận xét')} batBuoc={!ketThucVang} loi={loiCua('tien-trien')} dem={{ co: progress.trim().length, can: ketThucVang ? 0 : CHU_TOI_THIEU_CASE }}>
               <textarea className="field w-full" {...o('tien-trien')} rows={2} value={progress} readOnly={busy} onChange={(e) => setProgress(e.target.value)}
                 placeholder={dich(GOI_Y_KET_QUA_PA)} />
+              {moiDung && <p className="text-sm text-faint">{t('Chữ bạn gõ dở')} · <button type="button" className="link-nho min-h-[44px] sm:min-h-0" disabled={busy}
+                onClick={() => { setProgress(choDung!); boCho(); }}>{t('Dùng')}</button></p>}
             </Truong>
           )}
           {!coBuoi && (coO || coNguoiDay(pa.kind)) && (
