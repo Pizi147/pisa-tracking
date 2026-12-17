@@ -27,7 +27,7 @@ export const TEN_VAI_HD: Record<VaiHd, string> = {
 
 /** Vai của tài khoản cho Hướng dẫn: vai "rộng" nhất trước (QL dạy lớp vẫn đọc hướng dẫn QL). */
 export function vaiHdCua(roles: readonly string[] = []): VaiHd {
-  const thu: [string, VaiHd][] = [['system_admin', 'qt'], ['manager', 'ql'], ['teacher', 'gv'], ['consultant', 'tvv'], ['cx', 'cx'], ['office_admin', 'admin'], ['scheduler', 'bpxl'], ['head_tutor', 'ht']];
+  const thu: [string, VaiHd][] = [['system_admin', 'qt'], ['manager', 'ql'], ['branch_director', 'ql'], ['teacher', 'gv'], ['consultant', 'tvv'], ['cx', 'cx'], ['office_admin', 'admin'], ['scheduler', 'bpxl'], ['head_tutor', 'ht']];
   return thu.find(([r]) => roles.includes(r))?.[1] ?? 'gv';
 }
 
@@ -183,9 +183,9 @@ export function theCuaViec(vaiXem: VaiHd, ma: string, mine: boolean): { the: Vie
 
 /** "Có gì mới" của phiên bản `PHIEN_BAN_HD` — ≤ 5 dòng, chung mọi vai; `the` = id thẻ mở khi bấm (không có: dòng chữ). */
 export const CO_GI_MOI: { chu: Khoa; the?: string }[] = [
-  { chu: 'Mọi việc có <b>Khẩn cấp</b> (người giao, Head, Quản trị, CX, GĐCN bật / tắt); bấm một bước ở <b>Tuyến</b> là mở đúng việc đó.' },
-  { chu: 'Ô <b>Mô tả</b> / <b>Kết quả</b> định dạng được: <b>Đậm</b>, <b>Nghiêng</b>, danh sách, <b>Liên kết</b>.' },
-  { chu: '<b>Trao đổi với PH</b> một tên, đầu panel ghi về gì (Vi phạm · RP1…); bậc ghi gọn RP1 · WL1 · RP4+M; HV chưa có bậc thì không có Không nâng.' },
-  { chu: 'Kết quả PA mỗi 2 tuần (PA 1 buổi: sau 1 tuần); HV vắng: <b>Xếp bù tuần sau</b>; kết thúc sớm: <b>Kết thúc sớm…</b> ở thẻ PA; Mini Test ghi số câu ở lần cuối.' },
-  { chu: 'Mỗi HV một lượt MT mỗi tuần; Bàn giao đã xác nhận có <b>Mở lại</b>; <b>Bổ sung hồ sơ</b> sửa ngay trong panel; việc Vận hành ở Công việc (bỏ Bảng giao việc).' },
+  { chu: 'Mọi vai giao việc: <b>+ Giao việc</b> ở Công việc (hạn, <b>Lặp lại</b>, <b>+ Việc con</b>); người làm <b>Đề nghị hạn mới</b>.', the: 'giao-viec' },
+  { chu: 'Panel việc một khung: việc đã xong vẫn đủ nội dung, <b>Mở lại</b> được; hỏi nhau ở <b>Bình luận</b>.' },
+  { chu: 'Chuông có tab <b>Đang theo dõi</b> · <b>Đã đánh dấu</b>; số trên tab trình duyệt là tin chưa đọc.', the: 'xem-chuong' },
+  { chu: 'Công việc luôn có <b>Trạng thái</b> (xem cả việc đã hoàn thành) và <b>Lưu trữ ›</b>.' },
+  { chu: 'Vi phạm: GVCN có việc <b>Xử lý vi phạm</b> từng HV, không cần xử lý thì <b>Chỉ ghi nhận</b>; HV tạm dừng thì Case vào Thùng rác.' },
 ];

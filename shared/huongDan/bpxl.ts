@@ -4,6 +4,7 @@
  * `trangDauTest`). Việc: Xếp lịch họp (N58) + việc được giao. Mẫu: `cx.ts`, `admin.ts`; mục chung của màn GV lấy qua `mucGv`.
  */
 import { mucGv } from './tvv.ts';
+import { GIAO_VIEC, MUC_LOC_CV, VIEC_DUOC_GIAO, XEM_CHUONG } from './chung.ts';
 import type { HuongDan } from './kieu.ts';
 
 const CV = '/cong-viec';
@@ -31,7 +32,7 @@ export const HD_BPXL: HuongDan = {
     {
       id: 'xep-lich-hop', ten: 'Xếp lịch họp Meeting CX/GĐCN', nhom: 'lich', tab: 'bao-ph',
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Phối hợp SOS', duong: CV },
-      khiCo: 'GVCN xác nhận Meeting CX/GĐCN của HV sau lượt Mock có SOS.',
+      khiCo: 'HV lên SOS sau lượt Mock: việc sinh ngay, cùng lúc với việc của người khác.',
       buoc: ['Mở <b>Công việc › Ý thức & phối hợp › Phối hợp SOS</b>, bấm <b>Hoàn thành</b> ở dòng <b>Xếp lịch họp</b>.', 'Ghi ngày giờ họp nếu muốn; GĐCN/CX ghi kết quả họp, TVV trao đổi với PH.'],
       xong: 'Phần Xếp lịch họp Hoàn thành; GĐCN/CX ghi kết quả họp và Trao đổi với PH (TVV) không chờ.',
       sai: 'Bấm <b>Hoàn tác</b> hoặc sửa rồi lưu lại.',
@@ -48,6 +49,9 @@ export const HD_BPXL: HuongDan = {
       khongDuoc: ['Không phải lớp của bạn: bấm ô Phụ trách để chuyển cho người khác.'],
       tuKhac: ['chuyển lớp', 'đổi gv', 'nhận thông tin', 'xác nhận', 'bàn giao'],
     },
+    XEM_CHUONG,
+    GIAO_VIEC,
+    VIEC_DUOC_GIAO,
     {
       id: 'sua-lich-lop', ten: 'Sửa lịch lớp thường', nhom: 'hv',
       loiChinh: { man: 'ho-so-lop', chu: 'Hồ sơ lớp › ⋯ › Thông tin lớp' },
@@ -68,8 +72,8 @@ export const HD_BPXL: HuongDan = {
     },
   ],
   tuan: [
-    { nhip: 'Hằng ngày', viec: ['xep-lich', 'xem-lich-test'] },
-    { nhip: 'Khi có', viec: ['xep-lich-hop', 'xoa-mt', 'sua-lich-lop', 'xem-hv'] },
+    { nhip: 'Hằng ngày', viec: ['xep-lich', 'xem-lich-test', 'xem-chuong'] },
+    { nhip: 'Khi có', viec: ['giao-viec', 'viec-duoc-giao', 'xep-lich-hop', 'xoa-mt', 'sua-lich-lop', 'xem-hv'] },
   ],
   vaiKhac: [
     { ten: 'Nhập, sửa điểm', cua: 'việc của GV', tuKhac: ['điểm', 'score'] },
@@ -128,7 +132,8 @@ export const HD_BPXL: HuongDan = {
     {
       id: 'cong-viec', ten: 'Công việc', duong: [CV],
       dangO: { cau: 'Xếp lịch họp và việc được giao cho bạn.', truoc: { chu: 'Kế hoạch Test', duong: KH } },
-      muc: [{ id: 'xl-cv', ten: 'Danh sách việc', buoc: ['Khi GVCN xác nhận Meeting CX/GĐCN: <b>Phối hợp SOS</b> › <b>Xếp lịch họp</b>, bấm <b>Hoàn thành</b> (ghi ngày giờ họp nếu muốn).', 'Lịch MT xếp ở Kế hoạch Test, không qua danh sách này.'] }],
+      muc: [{ id: 'xl-cv', ten: 'Danh sách việc', buoc: ['Khi HV lên SOS: <b>Phối hợp SOS</b> › <b>Xếp lịch họp</b>, bấm <b>Hoàn thành</b> (ghi ngày giờ họp nếu muốn).', 'Lịch MT xếp ở Kế hoạch Test, không qua danh sách này.'] }, MUC_LOC_CV,
+        { id: 'xl-cv-lead', ten: 'Lead BPXL', buoc: ['Ô <b>Của tôi · Của BPXL · Tất cả</b>: xem việc của BPXL trong đội; một người: chọn ở ô cạnh đó.'] }],
     },
     {
       id: 'phan-tich', ten: 'Phân tích', duong: ['/phan-tich'],
