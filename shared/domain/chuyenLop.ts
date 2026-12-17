@@ -532,7 +532,7 @@ export function dongKhiChuyen(x: DuLieuKhiChuyen): { khiChuyen: string[]; canhBa
   if (x.khoa !== 'giu' && !(x.nguonFt && !x.dichFt)) dong.push('Điểm đã có ở lại khoá cũ (xem ở hồ sơ)');
   if (x.soCase) {
     /* N140 (chủ SP 06/12): Case giữ ở GV cũ tới hết kỳ cuối rồi mới tự đóng / bàn giao. */
-    dong.push(x.dongCase === 'ft' ? `${x.soCase} Case đang mở: GV cũ làm nốt kỳ cuối rồi tự đóng “Lên FT”`
+    dong.push(x.dongCase === 'ft' ? `${x.soCase} Case đang mở: tự đóng “Lên FT”`   /* N273 c10: lên FT không giữ GV cũ */
       : x.dongCase === 'normal' ? `${x.soCase} Case FT: GV cũ làm nốt kỳ cuối rồi tự đóng`
         : `${x.soCase} Case đang mở: GV cũ làm nốt kỳ cuối rồi bàn giao${x.goiYNhan ? `, người nhận gợi ý: ${x.goiYNhan}` : ''}`);
   }

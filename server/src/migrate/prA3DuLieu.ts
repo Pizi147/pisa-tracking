@@ -10,7 +10,7 @@
  */
 import { nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
-import { hanKyGhiKetQua } from '../../../shared/domain/index.ts';
+import { SYSTEM_CLOSE_REASON_LABEL, hanKyGhiKetQua } from '../../../shared/domain/index.ts';
 import { TOI_DA_PA_CHAY, dongBoTrangThaiCase, soPaDangChay } from '../cases/sosState.ts';
 import { closeCasesBySystem, moLaiCaseHeThongDong, type ChupCaseDong } from '../cases/systemClose.ts';
 import { henChuyenCase, type LyDoKhep } from '../cases/hanChuyenLop.ts';
@@ -79,12 +79,12 @@ export function migratePrA3MoLaiPa(conn: any, applied: string[]) {
 
 /* ---------- (b) N140 nhóm 1 — chỉ chạy bằng lệnh có cờ ---------- */
 const VIEC_CASE = 'case.mo_lai_n140';
-const NHAN_LY_DO: Record<LyDoKhep, string> = { moved_to_ft: 'Lên FT', moved_to_normal: 'Sang lớp thường' };
+const NHAN_LY_DO: Record<LyDoKhep, string> = SYSTEM_CLOSE_REASON_LABEL;   // N273 c10: trùng nhãn máy ghi (trước tự gõ "Sang lớp thường" ≠ "Chuyển sang lớp thường")
 
-/** Case máy đóng vì đổi chương trình mà PA còn kỳ Kết quả quá hạn chưa ghi lúc đóng (truy vấn A của đối chiếu N140) — CHỈ ĐỌC. */
+/** Case máy đóng vì đổi chương trình mà PA còn kỳ Kết quả quá hạn chưa ghi lúc đóng (truy vấn A của đối chiếu N140) — CHỈ ĐỌC. N273 c10: lên FT thì máy khép, không giữ — chỉ "Sang lớp thường". */
 export function caseN140Nhom1(conn: any): { id: number; sid: number; owner: number; reason: LyDoKhep; ngay: string }[] {
   return conn.prepare(`SELECT sc.id AS id, sc.student_id AS sid, sc.owner_user_id AS owner, sc.system_close_reason AS reason, substr(sc.closed_at, 1, 10) AS ngay FROM sos_cases sc
-    WHERE sc.status = 'done' AND sc.system_close_reason IN ('moved_to_ft', 'moved_to_normal') AND sc.owner_user_id IS NOT NULL
+    WHERE sc.status = 'done' AND sc.system_close_reason = 'moved_to_normal' AND sc.owner_user_id IS NOT NULL
       AND EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status = 'cancelled' AND iv.closed_reason = 'system_closed'
         AND iv.action_due IS NOT NULL AND substr(iv.action_due, 1, 10) < substr(sc.closed_at, 1, 10))
     ORDER BY sc.id`).all() as any[];

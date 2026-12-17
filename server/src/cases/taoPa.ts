@@ -1,6 +1,6 @@
 import { THAM_SO_TOI_DA, theoLo } from '../db.ts';
 import { badRequest, nowIso, loi as loiHttp } from '../util.ts';
-import { cauHinh, coNguoiPa, coSoBuoi, kiemSoBuoiPa, soBuoiTu } from '../../../shared/domain/index.ts';
+import { cauHinh, coNguoiPa, coSoBuoi, kiemSoBuoiPa, nguoiLaChuCase, soBuoiTu } from '../../../shared/domain/index.ts';
 
 /**
  * PR-PA (§8): MỘT hàm tạo PA cho mọi đường (tay, quy chế SOS, bổ trợ Giữa khoá, bổ trợ miễn phí, Tutor kỳ vọng) — một bộ cột cố định,
@@ -43,7 +43,11 @@ function giaTri(x: DongPa, luc: string): unknown[] {
 export function chenPa(conn: any, dong: readonly DongPa[]): number[] {
   const luc = nowIso();
   const pb = cauHinh('phuong_an').id || null;   // CAU-HINH-CASE-SOS: một lần cho cả lô
-  const rows = dong.map((x) => [...giaTri(x, luc), pb]);
+  /* N273 c6 (chủ SP 18/12): loại "Người thực hiện" không còn ô chọn — người = chủ Case (Case chưa có chủ → người nơi gọi đưa, vd `suggestCaseOwner` của PA quy chế). Một câu cho cả lô. */
+  const caseChu = dong.filter((x) => nguoiLaChuCase(x.kind)).map((x) => x.caseId);
+  const chu = new Map(caseChu.length ? (conn.prepare('SELECT id, owner_user_id FROM sos_cases WHERE id IN (SELECT value FROM json_each(?))')
+    .all(JSON.stringify(caseChu)) as any[]).map((r) => [Number(r.id), r.owner_user_id as number | null]) : []);
+  const rows = dong.map((x) => [...giaTri(nguoiLaChuCase(x.kind) && chu.get(x.caseId) != null ? { ...x, performerUserId: chu.get(x.caseId), performerName: null } : x, luc), pb]);
   const ids: number[] = [];
   const mot = `(${COT.map(() => '?').join(',')})`;
   theoLo(rows, (lo) => {

@@ -3,7 +3,7 @@ import { badRequest, chuTuDo, nowIso, loi as loiHttp } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { chuanHoaNguoiThucHien } from './nguoiThucHien.ts';
 import { caseAccess } from './cases.ts';
-import { CHU_TOI_THIEU_CASE, TRAN_CHU, coNguoiPa, coSoBuoi, kiemSoBuoiPa, soBuoiTu } from '../../../shared/domain/index.ts';
+import { CHU_TOI_THIEU_CASE, TRAN_CHU, coNguoiPa, coSoBuoi, kiemSoBuoiPa, nguoiLaChuCase, soBuoiTu } from '../../../shared/domain/index.ts';
 
 /**
  * LỊCH SỬ ĐIỀU CHỈNH PHƯƠNG ÁN HỌC THUẬT (PR-S2 · S2 · rulebook §18.2 điểm 2, nguồn §7).
@@ -49,11 +49,12 @@ export const daDayCua = (ivId: number): number =>
 
 /**
  * PR-PA (§8): người của PA sau Sửa PA / Điều chỉnh / Xác nhận PA — gửi BẤT KỲ khoá người nào = đặt lại (cả ba trống = xoá người);
- * không gửi khoá nào = giữ người cũ. Tự học không có ô người — người gửi kèm bị bỏ qua.
+ * không gửi khoá nào = giữ người cũ. Tự học và loại "Người thực hiện" (N273 c6) không có ô người — người gửi kèm bị bỏ qua.
  * PA Bổ trợ (PR-S5F-b → PR-CT2): người dạy có tài khoản phải cùng chi nhánh với lớp của Case — một chỗ cho Sửa PA, Điều chỉnh, Xác nhận PA.
  */
 export function nguoiSauSua(p: Principal, iv: any, input: Parameters<typeof chuanHoaNguoiThucHien>[1]): { performerUserId: number | null; performerName: string | null } {
-  const gui = coNguoiPa(iv.kind) && ['performerSelf', 'performerUserId', 'performerName'].some((k) => k in input);
+  /* N273 c6: loại "Người thực hiện" (người = chủ Case) không đổi người qua Sửa / Điều chỉnh / Xác nhận PA — web cũ gửi kèm thì bỏ qua. */
+  const gui = coNguoiPa(iv.kind) && !nguoiLaChuCase(iv.kind) && ['performerSelf', 'performerUserId', 'performerName'].some((k) => k in input);
   if (!gui) return { performerUserId: iv.performer_user_id ?? null, performerName: iv.performer_name ?? null };
   const lop = iv.kind === 'bo_tro' ? caseAccess(iv.case_id).ctx.classId : null;
   const branchId = lop ? (db().prepare('SELECT branch_id FROM classes WHERE id = ?').get(lop) as any)?.branch_id ?? null : null;

@@ -486,7 +486,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
             <div className="pa-dau" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}><span className="ten-pa py-1 text-[14px] font-semibold">{t('PA mới')}</span></div>
             <div className="pa-than">
               <KhungTrongThe.Provider value>
-                <ThemPaPanel caseId={data.id} studentId={data.student?.id} kyNang={data.categoryLabel ? dich(data.categoryLabel) : null} coPaBatBuoc={coPaBatBuoc} onClose={() => setThemPa(false)}
+                <ThemPaPanel caseId={data.id} studentId={data.student?.id} kyNang={data.categoryLabel ? dich(data.categoryLabel) : null} coPaBatBuoc={coPaBatBuoc} giaoCho={nguoiViec} onClose={() => setThemPa(false)}
                   hanLapPa={canDong && data.viecTiep?.loaiHan === 'lap-pa' && data.viecTiep.han ? ngan(data.viecTiep.han) : dsPa.length ? null : undefined}
                   onSaved={(x) => { setThemPa(false); if (x?.paId) setVuaDoi({ paId: x.paId, chu: x.chu, hoanTac: x.hoanTac }); if (x) bao?.daLuu(x); lamMoi(); }} />
               </KhungTrongThe.Provider>

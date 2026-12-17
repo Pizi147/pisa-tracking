@@ -346,8 +346,10 @@ export function banGiaoCaseCho(caseIds?: readonly number[], luc = nowIso(), /** 
   const homNay = demoToday();
   const dangGiu = (r: any) => r.status !== 'done' && r.owner_user_id === r.nguoi_cu;
   const toiMoc = (r: any) => String(r.ngay).slice(0, 10) <= homNay;
+  /* N273 c10 (chủ SP 18/12): chờ khép vì lên FT — tới mốc là máy khép, không chờ GV cũ xong kỳ cuối / Xác nhận (dòng giữ cũ từ N140 cũng khép ở lượt quét). */
+  const khepFt = (r: any) => r.loai === 'cho_khep' && r.han_cu === 'moved_to_ft';
   /* `o.xong` tính với mốc hôm nay — chỉ dùng cho dòng mốc hôm nay (dòng giữ từ trước, K4, mốc cũ → tính lại). */
-  const tinh = o.ngay ? [] : cho.filter((r) => dangGiu(r) && toiMoc(r) && !(o.xong && String(r.ngay).slice(0, 10) === homNay));
+  const tinh = o.ngay ? [] : cho.filter((r) => dangGiu(r) && toiMoc(r) && !khepFt(r) && !(o.xong && String(r.ngay).slice(0, 10) === homNay));
   const xong = new Set([...(o.xong ?? []), ...kyCuoiXong(tinh.map((r) => ({ caseId: r.case_id as number, moc: r.ngay as string })))]);
   let n = 0;
   const bo: number[] = [];
@@ -363,7 +365,7 @@ export function banGiaoCaseCho(caseIds?: readonly number[], luc = nowIso(), /** 
     /* PR-08 (B3-01): người nhận chọn = chính chủ (đổi A → B rồi B → A) — không còn gì để bàn giao, bỏ dòng giữ ngay (không chờ kỳ cuối), dựng lại khoá. */
     if (!dangGiu(r) || (r.loai === 'cho_chuyen' && r.nguoi_chon === r.owner_user_id)) { bo.push(r.hid); if (r.status !== 'done' && r.loai === 'cho_chuyen' && r.han_cu && !khoa.has(r.han_cu)) khoa.set(r.han_cu, r.case_id); continue; }
     /* chưa tới mốc / chưa xong kỳ cuối (GV cũ hoặc Head làm thay) — còn giữ (K2 Head "Bàn giao ngay" — `o.ngay` — không chờ) */
-    if (!o.ngay && (!toiMoc(r) || (!xong.has(r.case_id) && !khongAiThay(r)))) continue;
+    if (!o.ngay && (!toiMoc(r) || (!xong.has(r.case_id) && !khongAiThay(r) && !khepFt(r)))) continue;
     let k: string | null = r.loai === 'cho_chuyen' ? r.han_cu : null;
     if (r.loai === 'cho_khep') {
       if (!dongKhep) continue;   // systemClose chưa nạp (tiến trình lẻ) — giữ dòng, lần thả sau khép
