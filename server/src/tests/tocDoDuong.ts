@@ -2457,8 +2457,9 @@ export const TRAN_TEP_XU_LY = { doc: 1, viPham: 6 };
 /** N71 (rà sâu #2111 ④): chip tab Báo cáo PH (đầu hồ sơ lớp) — mọi đợt ứng viên đọc chung (ghi danh + số bản đủ), không một cặp câu mỗi đợt. Đo ở prN71. */
 export const TRAN_DOI_LUOT_SAU = { luu: 120, kiemThem: 1 };   // N239 (PR-29): câu đọc tuần các MT khác (`docMtTuanXong`) mỗi lần một MT đổi tuần — lưu MT2 + kéo MT3 MT4 đo 115 → 118 (+3) · S5 L43 (08/12): +2 câu chuông "để biết" dời MT (một câu đọc em + Head + CVXL / BPXL, một INSERT lô) → đo 112 · GÓP Ý GV F (đo 03/12): lưu MT2 + kéo MT3 MT4 (`luuDot` doiSau, ghi theo lô `ghiDoiTheoLo`) 110 câu (trước: 515 qua `setSkillWeek` từng kỹ năng; dời một lượt đường cũ 179) → đo + 6 · xem trước +1 (một câu lịch MT của HV)
 /** N224 rà ⑩-6: chỉ GET Quay lại học nạp danh sách lớp; lưu hẹn / sửa hẹn / quay lại ngay chỉ kiểm lớp đến. Đo trước → sau (seed):
- *  GET 74 → 74 · lưu hẹn 80 → 12 · Hoàn tác hẹn 78 → 9 · quay lại ngay sang lớp khác 236 → 168. */
-export const TRAN_QUAY_LAI = { get: 80, hen: 15, sua: 12, ngay: 180 };
+ *  GET 74 → 74 · lưu hẹn 80 → 12 · Hoàn tác hẹn 78 → 9 · quay lại ngay sang lớp khác 236 → 168.
+ *  N276 (PR-53): quay lại ngay khôi phục Case lần Tạm dừng bỏ vào Thùng rác (`khoiPhucMuc` sẵn có, như Hoàn tác Tạm dừng) — đo 172 → 207 (+35: 1 câu nhật ký + phần khôi phục Case / PA của HV seed). */
+export const TRAN_QUAY_LAI = { get: 80, hen: 15, sua: 12, ngay: 215 };
 export const TRAN_CHIP_BC = 10;   // đo 9 (gồm đọc lớp, quyền, tiến độ, tuỳ chỉnh đợt) — không đổi theo số đợt
 /** N71: `/my-work` của GV lớp đã kết thúc còn việc (Báo cáo PH, bàn giao, Ghi kết quả PA GV cũ) — đo ở prN71 (myWork trong request). */
 export const TRAN_DOI_NGUOI_CHAM = { post: 38, myWork: 66 };   // N225 (PR-32): đo seed 15/12 POST 32 câu (cổng + `noDiemKemTuan` một lớp + chốt việc vừa xong + ghi + nhật ký + chuông) · /my-work người nhận có nhóm đã chuyển 60 → đo + 6. Bản chép thật (lớp 15 L, 23/11 → nay): POST 29 · /my-work 55 (main 52)
