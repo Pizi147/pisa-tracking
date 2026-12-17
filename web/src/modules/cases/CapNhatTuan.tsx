@@ -5,7 +5,7 @@ import { DongTutorO, TRAN_NOI_DUNG_TUTOR } from './BuoiTutorO.tsx';
 import { api, invalidate, lamMoiHoSoEm } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
-import { DongQuyChe, Hang2, KhungPanel, KhungTrongThe, Truong, useBaoDangSua, useKheChan, useNhap } from '../../ui/KhungPanel.tsx';
+import { DongQuyChe, Hang2, KhungPanel, KhungTrongThe, Truong, traLaiO, useBaoDangSua, useKheChan, useNhap } from '../../ui/KhungPanel.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { baoNhapPa } from '../../lib/nhapPa.ts';
@@ -155,7 +155,8 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   /* U04: Sửa lần ghi cũ có khoá nháp trình duyệt riêng — không đọc, không xoá chữ đang gõ của kỳ đang chạy.
      PTA 11/11: nháp trình duyệt khoá theo PA + KỲ (như máy chủ) — chữ chưa lưu của kỳ trước không hiện lại ở kỳ sau; khoá cũ theo PA chuyển một lần. */
   const [progress, setProgress, daLuuO] = useNhap(sua ? `ket-qua-nx:sua-${sua.followupId}` : `ket-qua-nx:${pa.id}:k${ky}`, g?.note ?? nhapMc?.note ?? '',
-    sua ? undefined : `ket-qua-nx:${pa.id}`);
+    /* N269 ④ (PTA 18/12): Sửa lần ghi của một kỳ — chữ chưa lưu của CHÍNH kỳ đó (phiên khác lưu trước, bấm "Tải lại") chuyển sang một lần, không mất. */
+    sua ? `ket-qua-nx:${pa.id}:k${pa.cycleNo ?? 1}` : `ket-qua-nx:${pa.id}`);
   /* `banNhap` = bản máy chủ đã xác nhận: so "Đã lưu nháp", `luc` của nó là bản gốc gửi kèm (N01). */
   const [banNhap, setBanNhap] = useState<NhapMayChu | null>(nhapMc);
   const [loiNhap, setLoiNhap] = useState<{ chu: string; thuLai: boolean } | null>(null);
@@ -575,7 +576,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   );
   /* N269 ④ (chủ SP 18/12): phiên khác đã lưu kỳ này (409 `daChot`) — câu ngắn + "Tải lại" ngay cạnh nút Lưu (chân không còn "chưa chốt"); chữ đang gõ giữ đến khi bấm. */
   const chotKhac = (!!loiLuu && !loiLuu.thuLai) || (!!loiNhap && !loiNhap.thuLai);
-  const taiLaiChot = () => { setLoiLuu(null); setLoiNhap(null); invalidate('/cases'); invalidate('/followups'); invalidate('/my-work'); lamMoiHoSoEm(em?.id ?? studentId); onTaiLai?.(); };
+  const taiLaiChot = () => { setLoiLuu(null); setLoiNhap(null); invalidate('/cases'); invalidate('/followups'); invalidate('/my-work'); lamMoiHoSoEm(em?.id ?? studentId); if (!sua && progress.trim()) traLaiO(`ket-qua-nx:${pa.id}:k${ky}`, progress); onTaiLai?.(); };   // giữ chữ cả khi Case không trong panel Công việc (không nháp phiên)
   const baoChot = chotKhac && (
     <span className="flex flex-wrap items-center gap-2"><span role="alert" className="text-[13px] font-semibold text-bad">{t('Kỳ này đã có người lưu')}</span>
       <button type="button" className="btn btn-sm min-h-[40px]" onClick={taiLaiChot}>{t('Tải lại')}</button></span>
