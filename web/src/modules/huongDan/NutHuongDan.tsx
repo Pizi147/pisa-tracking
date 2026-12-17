@@ -57,7 +57,7 @@ export function PanelHuongDanManNay({ onDong, dong }: { onDong: () => void; /** 
   const { session } = useSession();
   const { cuaToi, macDinh } = useVaiHd();
   const { daXem, ghi } = useDaXemHd();
-  /* Có gì mới (15 mục 4.8): tài khoản đã xem phiên bản cũ hơn → dải (giữ suốt lần mở này); người mới (0) chỉ có chấm, không dải. */
+  /* Có gì mới (chủ SP 17/12): lần đầu mở "?" sau bản mới → mở sẵn (giữ suốt lần mở này); đã xem / người mới → gập một dòng. */
   const [coMoi] = useState(() => daXem > 0 && daXem < PHIEN_BAN_HD);
   useEffect(() => { if (daXem < PHIEN_BAN_HD) void ghi(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- ghi "đã xem phiên bản" một lần khi mở
   const [vai, setVai] = useState<VaiHd>(macDinh);
@@ -105,7 +105,7 @@ export function PanelHuongDanManNay({ onDong, dong }: { onDong: () => void; /** 
         ) : <span className={`${CHIP_TRON} px-2.5 text-slate-400`} style={{ background: 'var(--surface-2)' }}>{TEN_VAI_HD[vai]}</span>}
         <button type="button" className="btn btn-sm btn-ghost ml-auto min-h-[44px] min-w-[44px] justify-center sm:min-h-[32px] sm:min-w-[32px]" onClick={onDong} aria-label={t('Đóng')}>✕</button>
       </div>
-      {coMoi && <CoGiMoi onThe={moTheViec} />}
+      <CoGiMoi moSan={coMoi} onThe={moTheViec} />
       <label className="relative block">
         <svg aria-hidden viewBox="0 0 16 16" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" fill="none" stroke="var(--text-faint)" strokeWidth="1.5" strokeLinecap="round">
           <circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg>
@@ -167,24 +167,24 @@ export const DsViec = ({ children }: { children: ReactNode }) => (
   <div className="overflow-hidden rounded-[10px] border [&>*+*]:border-t" style={{ borderColor: 'var(--line)' }}>{children}</div>
 );
 
-/** Có gì mới (mockup ⑭ K8): dải mảnh gập sẵn, mở ra ≤ 5 dòng; dòng có thẻ thì bấm mở thẻ. */
-function CoGiMoi({ onThe }: { onThe: (id: string) => void }) {
-  const [mo, setMo] = useState(false);
+/** Có gì mới (chủ SP 17/12): một dòng thoáng, không khung; `moSan` = lần đầu sau bản mới; ≤ 5 dòng ngắn, dòng có thẻ thì bấm mở thẻ. */
+function CoGiMoi({ moSan, onThe }: { moSan: boolean; onThe: (id: string) => void }) {
+  const [mo, setMo] = useState(moSan);
   const id = useId();
   return (
-    <div className="rounded-[10px] border" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
+    <div>
       <button type="button" aria-expanded={mo} aria-controls={id} onClick={() => setMo(!mo)}
-        className="flex min-h-10 w-full cursor-pointer appearance-none items-center gap-2 border-0 bg-transparent py-0 pl-3 pr-2 text-left text-sm font-semibold text-slate-100 max-sm:min-h-[44px]">
+        className="-ml-1.5 flex min-h-8 cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-transparent px-1.5 py-0 text-left text-[13px] font-semibold text-slate-300 hover:bg-[color:var(--accent-soft)] max-sm:min-h-[44px]">
         <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-[color:var(--accent)]" />{t('Có gì mới')}
-        <span className="text-[13px] font-normal text-slate-500">{t('· {n} thay đổi', { n: CO_GI_MOI.length })}</span>
-        <svg aria-hidden viewBox="0 0 16 16" className={`ml-auto h-4 w-4 transition-transform duration-150 motion-reduce:transition-none ${mo ? 'rotate-180' : ''}`} fill="none" stroke="var(--text-dim)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6l4 4 4-4" /></svg>
+        <span className="font-normal text-slate-500">· {CO_GI_MOI.length}</span>
+        <svg aria-hidden viewBox="0 0 16 16" className={`h-3.5 w-3.5 transition-transform duration-150 motion-reduce:transition-none ${mo ? '' : '-rotate-90'}`} fill="none" stroke="var(--text-dim)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6l4 4 4-4" /></svg>
       </button>
       {mo && (
-        <ul id={id} className="m-0 list-none border-t p-0 pb-1.5" style={{ borderColor: 'var(--line)' }}>
+        <ul id={id} className="m-0 mt-0.5 list-none p-0">
           {CO_GI_MOI.map((m) => (
             <li key={m.chu}>
-              {m.the ? <button type="button" onClick={() => onThe(m.the!)} className="block min-h-9 w-full cursor-pointer border-0 bg-transparent px-3 py-[7px] text-left text-sm leading-[1.45] text-slate-200 hover:bg-[color:var(--accent-soft)] max-sm:min-h-[44px]"><ChuThe chu={m.chu} /></button>
-                : <p className="m-0 px-3 py-[7px] text-sm leading-[1.45] text-slate-200"><ChuThe chu={m.chu} /></p>}
+              {m.the ? <button type="button" onClick={() => onThe(m.the!)} className="block min-h-8 w-full cursor-pointer rounded-md border-0 bg-transparent py-1 pl-6 pr-2 text-left text-sm leading-[1.45] text-slate-200 hover:bg-[color:var(--accent-soft)] max-sm:min-h-[44px]"><ChuThe chu={m.chu} /></button>
+                : <p className="m-0 py-1 pl-6 pr-2 text-sm leading-[1.45] text-slate-200"><ChuThe chu={m.chu} /></p>}
             </li>
           ))}
         </ul>
