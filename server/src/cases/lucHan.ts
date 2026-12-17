@@ -51,8 +51,11 @@ export const hanGiu = (han: string | null, roi: string | null | undefined): stri
   roi && (!han || han.slice(0, 10) >= roi.slice(0, 10)) ? addDays(roi.slice(0, 10), -1) : han;
 /** Câu con: ngày em rời lớp `lop` (ghi danh chuyển đi / hoàn thành mới nhất), null = vẫn đang ở lớp đó / chưa từng rời. Rà PTA #2914 (5): `ended_at` có giờ (UTC)
  *  → NGÀY GIỜ VN (+7, như `ngayTheoGioVN`) — rời 00:00–06:59 VN không lệch về hôm trước; chỉ ngày thì giữ nguyên. */
-export const ROI_LOP_SQL = (sid: string, lop: string) => `(SELECT CASE WHEN length(MAX(e_r.ended_at)) > 10 THEN date(MAX(e_r.ended_at), '+7 hours') ELSE MAX(e_r.ended_at) END FROM enrollments e_r WHERE e_r.student_id = ${sid} AND e_r.class_id = ${lop}
-  AND e_r.status IN ('transferred', 'completed') AND e_r.ended_at IS NOT NULL
+/*  PR-63 (N273 24 kèm): Kết thúc học (cả khi lớp kết thúc) đóng ghi danh `completed` mà KHÔNG ghi `ended_at` → ngày rời = ngày em kết thúc học (`students.finished_at`);
+ *  trước: không có ngày rời → việc Ý thức của em nhảy về Head thay vì GVCN lớp gốc. */
+const NGAY_ROI = `COALESCE(e_r.ended_at, CASE WHEN e_r.status = 'completed' THEN (SELECT s_r.finished_at FROM students s_r WHERE s_r.id = e_r.student_id AND s_r.status = 'finished') END)`;
+export const ROI_LOP_SQL = (sid: string, lop: string) => `(SELECT CASE WHEN length(MAX(${NGAY_ROI})) > 10 THEN date(MAX(${NGAY_ROI}), '+7 hours') ELSE MAX(${NGAY_ROI}) END FROM enrollments e_r WHERE e_r.student_id = ${sid} AND e_r.class_id = ${lop}
+  AND e_r.status IN ('transferred', 'completed') AND ${NGAY_ROI} IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM enrollments e_d WHERE e_d.student_id = ${sid} AND e_d.class_id = ${lop} AND e_d.status IN ('active', 'paused')))`;
 /** N219 A3: MỘT hàm người giữ việc GV theo lớp gốc — quá hạn → người lúc hạn; em rời lớp gốc trước hạn → người lớp gốc lúc rời; người đó mất vai / lớp không ai
  *  mà em đã rời → Head chi nhánh lớp gốc làm thay; không Head → không khoá (nơi gọi thả về người giữ hôm nay). Một câu cho cả lô (0 khi không dòng nào cần). */

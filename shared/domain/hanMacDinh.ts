@@ -29,7 +29,7 @@ export const HAN_MAC_DINH_GOC = {
   tra_lai_vi_pham: { ngay: 3 },
   /** Meeting CX / GĐCN (N58, chủ SP 22/11): Xếp lịch họp (BPXL) · Kết quả meeting (CX) — `ngay` ngày lịch TÍNH CẢ ngày GVCN xác nhận Meeting (như Trao đổi với PH). */
   meeting_xep_lich: { ngay: 5 },
-  meeting_ket_qua: { ngay: 14 },
+  meeting_ket_qua: { ngay: 5 },   // PR-63: một nguồn = Hạn mặc định, 5 ngày như Meeting CX ở Case & SOS (N91)
   /** Chốt lộ trình lớp thường (N20): thứ `thu` của tuần lệch `tuanLech` so với tuần Final (T5 tuần trước). */
   chot_lo_trinh: { tuanLech: -1, thu: 5 },
   /** Bàn giao chuyển lớp (OV-13l) — S3 XM-1 (PTA 09/12) bỏ: hạn theo L33 (`hanBanGiao` = `hanChuNhat`), không hiện ở Hạn mặc định; GIỮ khoá để bản hạn đã lưu vẫn hợp lệ. */
