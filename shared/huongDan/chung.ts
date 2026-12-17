@@ -37,7 +37,7 @@ export const XEM_CHUONG: ViecHd = {
 /** Lọc ở trang Công việc (N274): Trạng thái luôn có, Lưu trữ › cạnh đó. */
 export const MUC_LOC_CV: MucHd = {
   id: 'cv-loc', ten: 'Lọc việc',
-  buoc: ['Hàng lọc: ô tìm, <b>Mọi lớp</b>, <b>Khẩn cấp</b>, <b>Trạng thái</b> (<b>Chưa hoàn thành</b> · <b>Đã hoàn thành</b> · <b>Tất cả</b>).',
+  buoc: ['Hàng lọc: ô tìm, <b>Mọi lớp</b>, <b>Trạng thái</b> (<b>Chưa hoàn thành</b> · <b>Đã hoàn thành</b> · <b>Tất cả</b>); có việc khẩn thì thêm <b>Khẩn cấp</b>.',
     'Việc xong hơn 30 ngày: <b>Lưu trữ ›</b> cạnh Trạng thái.'],
   chi: { hd: 'cv-pham-vi', duong: CV, chu: 'Lọc việc ở hàng này.' },
 };
