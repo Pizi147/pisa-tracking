@@ -167,7 +167,7 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
     const m = nhom.find((x) => x.items.some((y) => y.key === dong.chon || y.con?.some((c) => c.key === dong.chon)));
     if (!m || daMo.current === dong.chon) return;
     daMo.current = dong.chon;
-    if (gap.has(m.key)) datGap(m.key, false);
+    if (m.mk === 'cham-cheo') { if (!gap.has(`mo:${m.key}`)) datGap(`mo:${m.key}`, true); } else if (gap.has(m.key)) datGap(m.key, false);
   }, [dong.chon, nhom]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* N234 PR-C (mockup v40-b b1): danh sách chỉ có dòng đợt theo dõi Báo cáo PH (tab Báo cáo PH của Admin) → cột 2 là tên đợt: tiêu đề "Việc". */
   const chiDotBc = nhom.length > 0 && nhom.every((m) => m.items.every((y) => y.group === 'bc_ph_dot'));
@@ -186,7 +186,8 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
         const nhieuLoai = new Set(m.items.map((x) => x.group)).size > 1;
         /* GD-1: mục Speaking là việc chung của nhóm GV Speaking — `ChamSpeakingMuc` (một lớp một dòng) khi là việc của MỘT người. CV-1: đếm việc như mục khác (N102). */
         const chung = m.mk === 'cham-cheo';
-        const dongGap = gap.has(m.key), maMuc = `muc-${m.key.replace(':', '-')}`;
+        /* N273 c5 (PR-59): mục Speaking chấm chung (nhiều người) gập sẵn thành MỘT dòng "Speaking chấm chung · n bài" — mở thì nhớ (`mo:`). */
+        const dongGap = chung ? !gap.has(`mo:${m.key}`) : gap.has(m.key), maMuc = `muc-${m.key.replace(':', '-')}`;
         const d = m.d;
         /* KHUÔN A (25/11): việc Chấm Speaking của MỘT người → mỗi lớp một dòng + ô tìm + Chi nhánh khác gập (`ChamSpeakingMuc`); nhiều người (QL "Tất cả") giữ dòng gộp cũ. */
         if (chung && dong.chamS && tatCa.length && tatCa.every((x) => x.key === KHOA_CHAM_SPEAKING)) {
@@ -201,8 +202,8 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
         return (
           <section key={m.key} data-muc={m.key} className="card cvA-sub overflow-clip p-0" aria-label={m.label} style={{ '--lop-ch': lopCh(tatCa) } as CSSProperties}>
             {/* v35 (rà A a2 · a3): mục có việc xong — đầu mục đếm việc đang làm, ghi riêng "m xong"; mục chỉ còn việc xong (lọc Đã hoàn thành) chỉ "m xong", không quá hạn. */}
-            <DaiNhom nhan={m.label} chip={oLaiCuoi.length ? (items.length && d.n ? t('{n} việc · {x} xong', { n: d.n, x: oLaiCuoi.length }) : t('{x} xong', { x: oLaiCuoi.length }))
-              : soHvMuc(items) > d.n ? t('{n} việc · {h} HV', { n: d.n, h: soHvMuc(items) }) : t('{n} việc', { n: d.n })} mo={!dongGap} onMo={() => datGap(m.key, !dongGap)}
+            <DaiNhom nhan={chung ? t('Speaking chấm chung') : m.label} chip={chung ? t('{n} bài', { n: tatCa.reduce((a, x) => a + (x.soBai ?? 0), 0) }) : oLaiCuoi.length ? (items.length && d.n ? t('{n} việc · {x} xong', { n: d.n, x: oLaiCuoi.length }) : t('{x} xong', { x: oLaiCuoi.length }))
+              : soHvMuc(items) > d.n ? t('{n} việc · {h} HV', { n: d.n, h: soHvMuc(items) }) : t('{n} việc', { n: d.n })} mo={!dongGap} onMo={() => (chung ? datGap(`mo:${m.key}`, dongGap) : datGap(m.key, !dongGap))}
               phuPhai={giao ? dauPhai : undefined} dieuKhien={dongGap ? undefined : maMuc} luat={i === 0 ? luat : undefined}
               phu={items.length && d.quaHan > 0 ? <span className="font-semibold text-late"><b className="tabular-nums">{d.quaHan}</b> {t('quá hạn')}</span> : null} />
             {!dongGap && <div id={maMuc} className="cvA-sub">
@@ -384,7 +385,8 @@ function useDong(it: WorkItem, { chon, xong, moCaDong, nguoiAn, anNguoi, gach, p
   const nguoi = anNguoi || it.mine || cc || (nguoiAn != null && it.ownerId === nguoiAn) ? null : it.owner ?? (it.ownerId === null && !viecCaLop ? t('Chưa có người') : null);
   /* CV-1 (mockup v30 a4): cột Phụ trách (Của GV / Tất cả) — tên người giữ việc ở MỌI dòng, cả việc của chính người xem. */
   const { session } = useSession();
-  const pt = cc ? t('GV Speaking') : it.mine ? session?.user?.fullName ?? '' : it.owner ?? (it.ownerId === null && !viecCaLop ? t('Chưa có người') : '');
+  const pt = cc && !(it.xong && it.mine === false && it.owner) ? t('GV Speaking') :   // N274 (bấm thử PR-59): Speaking đã chấm của người khác — tên người chấm
+    it.mine ? session?.user?.fullName ?? '' : it.owner ?? (it.ownerId === null && !viecCaLop ? t('Chưa có người') : '');
   return { con, daXong: xong.has(it.key), dangChon: chon === it.key, nguoi, pt, oLai: !gach && (phien ?? xong).has(it.key) };
 }
 

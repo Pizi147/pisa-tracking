@@ -235,8 +235,10 @@ const khoangTuan = (t2: string) => { const cn = addDaysStr(t2, 6); return `${t2.
  * Chỉ chọn chi nhánh, không có tuần — dùng ở những màn nói về TÌNH TRẠNG HIỆN TẠI
  * chứ không phải kết quả của một tuần. Vẫn tự ẩn khi tài khoản chỉ có một chi nhánh.
  */
-export function BranchFilter({ branchId, onBranch, hetHang = false, luon = false }: {
+export function BranchFilter({ branchId, onBranch, hetHang = false, luon = false, trongQuyen = false }: {
   branchId: number | null; onBranch: (id: number | null) => void;
+  /** N273 c7 (Công việc): chỉ liệt kê chi nhánh trong quyền — vai toàn hệ thống (CX / QT) vẫn thấy mọi chi nhánh. */
+  trongQuyen?: boolean;
   /** VAI-1 (N77): BPXL xếp lịch mọi chi nhánh — hiện ô dù tài khoản chỉ gán một chi nhánh. */
   luon?: boolean;
   /** Tổng quan (PTA rà #1710, mockup ⑧ T7): 375 ô rộng cả hàng, mũi tên nét mảnh như ô chọn chung (`OChonThuong`). */
@@ -244,8 +246,10 @@ export function BranchFilter({ branchId, onBranch, hetHang = false, luon = false
 }) {
   const branches = useApi<Branch[]>('/ref/branches');
   const { session, branchCount } = useSession();
-  if ((branches.data?.length ?? 0) <= 1 || (branchCount <= 1 && !luon)) return null;
-  return <OChiNhanh branches={branches.data ?? []} branchId={branchId} hetHang={hetHang}
+  const g = session?.grants ?? [];
+  const ds = trongQuyen && !g.some((x) => x.branchId === null) ? (branches.data ?? []).filter((b) => g.some((x) => x.branchId === b.id)) : branches.data ?? [];
+  if (ds.length <= 1 || (branchCount <= 1 && !luon)) return null;
+  return <OChiNhanh branches={ds} branchId={branchId} hetHang={hetHang}
     onBranch={(id) => { nhoChiNhanh(session?.user?.id, id); onBranch(id); }} />;
 }
 

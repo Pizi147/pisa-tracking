@@ -227,7 +227,7 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
   }));
 
   /* VX-WEB (PTA 02/12): mục "Vừa xong" của Công việc gọi `GET /my-work/vua-xong` CHỈ khi mở mục, giữ việc vừa xong trong phiên chưa có ở máy chủ. */
-  await checkAsync('CVM2b-10 · web Vừa xong: gộp việc trong phiên (trước) + máy chủ đúng tab, không trùng khoá; chỉ gọi khi mở mục; dùng lại bản đã tải; chỉ "Của tôi"', async () => {
+  await checkAsync('CVM2b-10 · web Vừa xong: gộp việc trong phiên (trước) + máy chủ đúng tab, không trùng khoá; chỉ gọi khi mở mục; dùng lại bản đã tải; mọi cách xem (N274)', async () => {
     const fs = await import('node:fs');
     const nguon = (f: string) => fs.readFileSync(new URL(`../../../../${f}`, import.meta.url), 'utf8');
     const { gopVuaXong } = await import('../../../web/src/modules/congViec/vuaXong.ts');
@@ -243,7 +243,8 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     const tab = nguon('web/src/modules/congViec/HoTroHocVienTab.tsx');
     /* v35 L21: không còn mục gập — chỉ gọi khi lọc Đã hoàn thành / Tất cả hoặc đang tìm; Chưa hoàn thành: null. */
     assert(/useDaXong\(coMucDx && \(tt !== 'chua' \|\| dangTim\) \? /.test(tab), 'chỉ gọi khi lọc có việc xong / đang tìm (Chưa hoàn thành: null)');
-    assert(/coDaXong = chiChamDiem \|\| !laQuanLy \|\| nguoi === 'toi' \|\| xemMotGv/.test(tab), 'chỉ danh sách của một người (tôi / người đang xem); N234 PR-C: Admin (tab Admin) có Đã hoàn thành');
+    /* N274 (PR-59, thay "chỉ danh sách của một người"): mọi cách xem có Đã hoàn thành — quản lý xem nhiều người gửi `nguoi` (máy chủ trả theo phạm vi); Admin (tab Admin) vẫn có. */
+    assert(!/coDaXong/.test(tab) && /qsDx\.set\('nguoi', nguoi\)/.test(tab) && /if \(chiChamDiem\) qsDx\.set\('tabAdmin', '1'\)/.test(tab), 'Đã hoàn thành mọi cách xem (N274); Admin (tab Admin) có Đã hoàn thành');
     assert(/ngoai\.current\.set\(x\.key, x\)/.test(tab), 'bấm dòng máy chủ trả (không có trong /my-work) vẫn mở panel');
   });
 

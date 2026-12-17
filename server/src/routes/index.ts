@@ -6,7 +6,7 @@ import { cauHinhDay, cauHinhDich, laBanChinh, moDuongDemo } from '../moiTruong.t
 import { dangKyDay, docDangKy, huyDay } from '../platform/dayTin.ts';
 import {
   ENTRY_SKILLS, THEO_DONG, ghepMucTieu, tenMonNgan, canNamGan, docBoLocXuatMt, kiemGhiRoKhac, laKhac, soSanhLop, chuanHoaMaLop, transferReasonText,
-  PERMISSIONS, ROLE_LABEL, coTheDoiGocNhin, WORK_SCOPES, chuongTrinhTuThamSo, ctTuyChon, khoangTuThamSo, thamSoNguoi, tuDauKhoang,
+  PERMISSIONS, ROLE_LABEL, coTheDoiGocNhin, vaiGocCua, WORK_SCOPES, chuongTrinhTuThamSo, ctTuyChon, khoangTuThamSo, thamSoNguoi, tuDauKhoang,
   khoangChiNhanhMacDinh, khoangTuUrl, loiKhoang, mondayOfDate,
   type Role, type TheoDong, type WorkScope,
 } from '../../../shared/domain/index.ts';
@@ -40,6 +40,7 @@ import * as traLaiSvc from '../yThuc/traLai.ts';
 import * as tuyenSvc from '../yThuc/tuyen.ts';
 import * as sosChaSvc from '../yThuc/sosCha.ts';
 import * as theoDoiViecSvc from '../worklist/theoDoiViec.ts';
+import { laLeadTvv } from '../worklist/viecTvv.ts';
 import * as lienPhongSvc from '../classes/lienPhongBan.ts';
 import * as sosAutoSvc from '../cases/sosAuto.ts';
 import * as doiPaSvc from '../cases/doiPa.ts';
@@ -167,7 +168,7 @@ import { NHOM_VIEC_BPXL, NHOM_VIEC_TVV, boQuaViec, demSo, gvDangXem, myWork, vie
 import { datKhanDong, ganKhanDuoc } from '../worklist/khanDong.ts';
 import { bangGvChiNhanh, hoSoGiaoVien, oHoSoGv, viecHoSoGv } from '../giaoVien/hoSo.ts';
 import { timGiaoVien } from '../giaoVien/phamVi.ts';
-import { nguoiChonDuoc, nhinNhuQl, phamViXemViec } from '../worklist/xemViec.ts';
+import { nguoiChonDuoc, nguoiPhamViViec, nhinNhuQl, phamViXemViec } from '../worklist/xemViec.ts';
 import { emCuaTvv, oChoBuocTiep, soHocVien } from '../worklist/hvCuaToi.ts';
 import { tongQuanMt } from '../worklist/tongQuanMt.ts';
 import { gvTre } from '../worklist/gvTre.ts';   // M6 6b-4
@@ -402,7 +403,7 @@ function gocNhinCua(p: Principal) {
     const cn = du.grants.filter((g) => g.roleKey === role).map((g) => g.branchName ?? 'Toàn hệ thống');
     return [...new Set(cn)].join(' · ');
   };
-  const goc = vaiGoc.includes('system_admin') ? 'system_admin' : 'manager';
+  const goc = vaiGocCua(vaiGoc);
   return {
     dangChon: p.gocNhin ?? null,
     vaiGoc: goc,
@@ -418,7 +419,7 @@ api.put('/session/goc-nhin', requireAuth, wrap((req) => {
   const role = req.body?.role ?? null;
   if (role !== null && typeof role !== 'string') throw badRequest('Vai không hợp lệ.');
   const vaiGoc = p.vaiGoc ?? p.roleKeys;
-  if (!coTheDoiGocNhin(vaiGoc)) throw forbidden('Chỉ Head hoặc Quản trị hệ thống nắm từ hai vai trở lên mới đổi được góc nhìn.');
+  if (!coTheDoiGocNhin(vaiGoc)) throw forbidden('Chỉ tài khoản nắm từ hai vai trở lên mới đổi được góc nhìn.');
   if (role !== null && !vaiGoc.includes(role)) throw forbidden('Tài khoản này không nắm vai đó.');
   datGocNhin(req.sessionToken!, role);
   return { ok: true, gocNhin: role };
@@ -711,7 +712,8 @@ api.get('/my-work', requireAuth, wrap((req) => {
        trang Công việc của QL tải lại "Tất cả" thì badge / chuông / "Của tôi" có luôn bản mới (bộ nhớ request dùng chung), khỏi GET `/my-work` thứ hai. */
     const cuaToiCn = qStr(req, 'cuaToi');
     const cuaToi = cuaToiCn === undefined ? {} : { cuaToi: viecCuaToi(p, Number(cuaToiCn) || null) };
-    const kq = { ...nheMyWork(myWork(p, { branchId, nguoi: 'tat-ca', tachCuaToi: true, ...(leadBpxl ? { chiNhom: NHOM_VIEC_BPXL } : {}) })), ...cuaToi };
+    /* N274 (PR-59): Lead TVV "Của TVV" lọc theo vai người phụ trách (`ownerVai`, cùng câu tên người — 0 câu thêm). */
+    const kq = { ...nheMyWork(myWork(p, { branchId, nguoi: 'tat-ca', tachCuaToi: true, ...(leadBpxl ? { chiNhom: NHOM_VIEC_BPXL } : {}), kemVai: laLeadTvv(p) })), ...cuaToi };
     ganKhanDuoc(p, kq.dong); ganKhanDuoc(p, (kq as any).cuaToi?.dong);   // KC-1b (N127): ai bật / tắt được Khẩn việc theo luật (0 câu)
     return kq;   // SUA-LOI-CV: web lọc Của tôi tại máy — có việc Chấm Speaking
   }
@@ -760,9 +762,17 @@ api.get('/my-work/vua-xong', requireAuth, wrap((req) => {
 api.get('/my-work/da-xong', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = principalOf(req);
+  const loc = { nhom: qStr(req, 'nhom'), q: qStr(req, 'q'), lop: qInt(req, 'lop'), cu: req.query.cu === '1', tu: qStr(req, 'tu'), den: qStr(req, 'den'), sau: qStr(req, 'sau'), khoa: qStr(req, 'khoa'), tabAdmin: req.query.tabAdmin === '1' };
+  /* N274 (PR-59): Leader xem nhiều người — "Tất cả" (mình + mọi người trong phạm vi) · "gv" = Của GV / TVV / BPXL (người trong phạm vi, không việc quản lý). */
+  const kieu = req.query.nguoi === 'tat-ca' || req.query.nguoi === 'gv' ? req.query.nguoi : null;
+  if (kieu) {
+    const ai = nguoiPhamViViec(p, kieu);
+    if (!ai) throw forbidden('Bạn chỉ xem được việc của mình.');
+    return viecDaXongSvc.daXongCua(p, { ...loc, ai: kieu === 'tat-ca' ? [p.userId, ...ai] : ai, boQl: kieu === 'gv', cn: qInt(req, 'branchId') });
+  }
   const nguoi = qInt(req, 'nguoi');
   const x = !nguoi || nguoi === p.userId ? p : gvDangXem(p, nguoi).x;
-  return viecDaXongSvc.daXongCua(x, { nhom: qStr(req, 'nhom'), q: qStr(req, 'q'), lop: qInt(req, 'lop'), cu: req.query.cu === '1', tu: qStr(req, 'tu'), den: qStr(req, 'den'), sau: qStr(req, 'sau'), khoa: qStr(req, 'khoa'), boTuGiao: x !== p, tabAdmin: req.query.tabAdmin === '1' });
+  return viecDaXongSvc.daXongCua(x, { ...loc, boTuGiao: x !== p });
 }));
 /** N251 ① (PR-38a): mở MỘT việc theo khoá dòng (chuông, `?viec=`) khi không có trong danh sách đã nạp — việc đã xong / người khác / qua tuyến; 403 · 404 khi không mở được. */
 api.get('/my-work/mo', requireAuth, wrap((req) => {

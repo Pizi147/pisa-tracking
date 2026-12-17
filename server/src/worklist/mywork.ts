@@ -2466,6 +2466,8 @@ export const huongDanNhomViec = (g: string) => GROUP_META[g as WorkGroupKey]?.hi
  * đầy đủ và đường chỉ việc được giao (BPXL / CX thuần — Lead BPXL "Tất cả" trước đây trống cột Phụ trách).
  */
 const HOC_THUAT: ReadonlySet<string> = new Set(['cham-diem', 'case-hoc-thuat']);
+/** Việc quản lý (không học thuật) của người giữ vai QL — `ownerQl`; N274: "Của GV" ở Đã hoàn thành bỏ cùng tập này. */
+export const viecQuanLy = (it: Parameters<typeof nhomCuaViec>[0] & { ownerId?: number | null }, ql: ReadonlySet<number>): boolean => it.ownerId != null && ql.has(it.ownerId) && !HOC_THUAT.has(nhomCuaViec(it));
 function ganTenNguoi(items: WorkItem[], toi: number, kemVai?: boolean): void {
   const ownerIds = [...new Set(items.map((i) => i.ownerId).filter((x): x is number => x !== null))];
   if (!ownerIds.length) return;
@@ -2482,7 +2484,7 @@ function ganTenNguoi(items: WorkItem[], toi: number, kemVai?: boolean): void {
     it.owner = it.ownerId === toi ? null : (names.get(it.ownerId) ?? null);   // việc của chính người xem: không ghi tên (J7)
     it.mine = it.ownerId === toi || !!it.thayCho;   // N219 A2: `thayCho` chỉ có khi người xem là Head làm thay
     /* PTA rà #2619: bài chấm / Case & PA luôn tính vai GV (Head kiêm dạy lớp vẫn ở "GV quá hạn") — chỉ việc quản lý của người giữ vai QL mới `ownerQl`. */
-    if (ql.has(it.ownerId) && !HOC_THUAT.has(nhomCuaViec(it))) it.ownerQl = true;
+    if (viecQuanLy(it, ql)) it.ownerQl = true;
   }
 }
 

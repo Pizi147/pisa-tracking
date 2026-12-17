@@ -69,36 +69,53 @@ export const cnLuatChon = (p: Principal): number[] | null => {
  * mà vai ở chi nhánh khác vẫn thuộc, như `phamViHoSoGv`), nhớ theo request. `chiNguoi`: chỉ đọc vai / phân công của MỘT người (`?nguoi=` — không đọc cả danh sách).
  */
 export function nguoiChonDuoc(p: Principal, chiNguoi?: number): NguoiChon[] {
-  return nho(`n141:chon:${p.userId}:${chiNguoi ?? ''}`, () => {
-    const luat = luatChon(p);
-    if (!luat.length) return [];
-    const vaiCan = [...new Set(luat.flatMap((l) => [...l.vai]))];
-    const dong = db().prepare(
-      `SELECT u.id, u.full_name AS ten, r.key AS vai, ur.branch_id AS cn FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
-        WHERE ur.status = 'active' AND u.status = 'active' AND u.deleted_at IS NULL AND u.id != ? AND r.key IN (SELECT value FROM json_each(?))${chiNguoi ? ' AND u.id = ?' : ''}`,
-    ).all(p.userId, JSON.stringify(vaiCan), ...(chiNguoi ? [chiNguoi] : [])) as { id: number; ten: string; vai: string; cn: number | null }[];
-    const homNay = demoToday();
-    if (chiNguoi && !dong.length) return [];
-    const pc = vaiCan.includes('teacher') ? db().prepare(
-      `SELECT ta.user_id AS id, c.branch_id AS cn, c.code FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id
-        WHERE ta.status = 'active' AND ta.effective_from <= ? AND (ta.effective_to IS NULL OR ta.effective_to >= ?)${chiNguoi ? ' AND ta.user_id = ?' : ''} ORDER BY c.code`,
-    ).all(homNay, homNay, ...(chiNguoi ? [chiNguoi] : [])) as { id: number; cn: number; code: string }[] : [];
-    const hop = (vai: string, cn: number | null) => luat.some((l) => l.vai.has(vai) && (l.cn === null || l.cn === cn));
-    const gap = new Map<number, NguoiChon & { hang: number }>();
-    const THU_TU: LoaiNguoiChon[] = ['gv', 'tvv', 'bpxl', 'quan-ly'];
-    const them = (id: number, ten: string, vai: string) => {
-      const loai = LOAI_VAI[vai];
-      const cu = gap.get(id);
-      if (!cu || THU_TU.indexOf(loai) < cu.hang) gap.set(id, { id, ten, loai, moTa: TEN_VAI[vai] ?? '', hang: THU_TU.indexOf(loai) });
-    };
-    for (const d of dong) if (hop(d.vai, d.cn)) them(d.id, d.ten, d.vai);
-    const lopGv = new Map<number, string[]>();
-    for (const r of pc) (lopGv.get(r.id) ?? lopGv.set(r.id, []).get(r.id)!).push(r.code);
-    const laGv = new Map(dong.filter((d) => d.vai === 'teacher').map((d) => [d.id, d.ten]));
-    for (const r of pc) if (laGv.has(r.id) && r.id !== p.userId && hop('teacher', r.cn)) them(r.id, laGv.get(r.id)!, 'teacher');
-    for (const n of gap.values()) if (n.loai === 'gv') n.moTa = [...new Set(lopGv.get(n.id) ?? [])].join(', ');
-    return [...gap.values()].sort((a, b) => a.hang - b.hang || a.ten.localeCompare(b.ten, 'vi')).map(({ hang: _, ...n }) => n);
-  });
+  return nho(`n141:chon:${p.userId}:${chiNguoi ?? ''}`, () => nguoiTheoLuat(p, luatChon(p), chiNguoi));
+}
+
+/**
+ * N274 (PR-59): người trong phạm vi xem việc của Leader — Đã hoàn thành "Tất cả" / "Của GV · TVV · BPXL" (`GET /my-work/da-xong?nguoi=`). Luật = bộ chọn người
+ * (`luatChon`) + grant CX (cả Lead TVV ở "Tất cả"): mọi nhân sự chi nhánh grant, như danh sách "Tất cả" của CX. "Của …" của Lead TVV chỉ đội TVV.
+ * `null` = không có quyền xem việc người khác. Không gồm chính người xem.
+ */
+export function nguoiPhamViViec(p: Principal, kieu: 'tat-ca' | 'gv'): number[] | null {
+  const luat = luatChon(p);
+  if (phamViXemViec(p) === 'het') {
+    for (const g of p.grants) {
+      if (g.roleKey === 'cx' && (kieu === 'tat-ca' || g.vaiThat !== 'lead_consultant')) luat.push({ vai: new Set(Object.keys(LOAI_VAI)), cn: g.branchId });
+    }
+  }
+  if (!luat.length) return null;
+  return nho(`n274:nguoi:${p.userId}:${kieu}`, () => nguoiTheoLuat(p, luat).map((n) => n.id));
+}
+
+function nguoiTheoLuat(p: Principal, luat: { vai: ReadonlySet<string>; cn: number | null }[], chiNguoi?: number): NguoiChon[] {
+  if (!luat.length) return [];
+  const vaiCan = [...new Set(luat.flatMap((l) => [...l.vai]))];
+  const dong = db().prepare(
+    `SELECT u.id, u.full_name AS ten, r.key AS vai, ur.branch_id AS cn FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
+      WHERE ur.status = 'active' AND u.status = 'active' AND u.deleted_at IS NULL AND u.id != ? AND r.key IN (SELECT value FROM json_each(?))${chiNguoi ? ' AND u.id = ?' : ''}`,
+  ).all(p.userId, JSON.stringify(vaiCan), ...(chiNguoi ? [chiNguoi] : [])) as { id: number; ten: string; vai: string; cn: number | null }[];
+  const homNay = demoToday();
+  if (chiNguoi && !dong.length) return [];
+  const pc = vaiCan.includes('teacher') ? db().prepare(
+    `SELECT ta.user_id AS id, c.branch_id AS cn, c.code FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id
+      WHERE ta.status = 'active' AND ta.effective_from <= ? AND (ta.effective_to IS NULL OR ta.effective_to >= ?)${chiNguoi ? ' AND ta.user_id = ?' : ''} ORDER BY c.code`,
+  ).all(homNay, homNay, ...(chiNguoi ? [chiNguoi] : [])) as { id: number; cn: number; code: string }[] : [];
+  const hop = (vai: string, cn: number | null) => luat.some((l) => l.vai.has(vai) && (l.cn === null || l.cn === cn));
+  const gap = new Map<number, NguoiChon & { hang: number }>();
+  const THU_TU: LoaiNguoiChon[] = ['gv', 'tvv', 'bpxl', 'quan-ly'];
+  const them = (id: number, ten: string, vai: string) => {
+    const loai = LOAI_VAI[vai];
+    const cu = gap.get(id);
+    if (!cu || THU_TU.indexOf(loai) < cu.hang) gap.set(id, { id, ten, loai, moTa: TEN_VAI[vai] ?? '', hang: THU_TU.indexOf(loai) });
+  };
+  for (const d of dong) if (hop(d.vai, d.cn)) them(d.id, d.ten, d.vai);
+  const lopGv = new Map<number, string[]>();
+  for (const r of pc) (lopGv.get(r.id) ?? lopGv.set(r.id, []).get(r.id)!).push(r.code);
+  const laGv = new Map(dong.filter((d) => d.vai === 'teacher').map((d) => [d.id, d.ten]));
+  for (const r of pc) if (laGv.has(r.id) && r.id !== p.userId && hop('teacher', r.cn)) them(r.id, laGv.get(r.id)!, 'teacher');
+  for (const n of gap.values()) if (n.loai === 'gv') n.moTa = [...new Set(lopGv.get(n.id) ?? [])].join(', ');
+  return [...gap.values()].sort((a, b) => a.hang - b.hang || a.ten.localeCompare(b.ten, 'vi')).map(({ hang: _, ...n }) => n);
 }
 
 /** Lead TVV xem GV: KHÔNG qua quyền CX của grant Lead (N141 — chỉ đội TVV). Bỏ grant Lead TVV khỏi đường cũ `phamViHoSoGv`. */
