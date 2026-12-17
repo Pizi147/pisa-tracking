@@ -132,7 +132,7 @@ export async function runPrNenPanelTests(t: YThucTestKit) {
     assert(/const boChu = \(\) => \{[^}]*nhap\?\.xoa\(\)/.test(kp) && /xoaNhapViec\(khoNhap\(\), khoa\)/.test(kp), 'Bỏ chữ phải xoá nháp của việc');
     const cv = docSach('web/src/modules/congViec/HoTroHocVienTab.tsx');
     assert(!/window\.confirm/.test(cv) && (cv.match(/boChuRoi\(/g) ?? []).length >= 4, 'Công việc: đổi việc / ‹ Công việc / việc vừa xong / mở việc khác phải qua boChuRoi');
-    assert(/<NhapViec khoa=\{p\.it\.key\}>/.test(docSach('web/src/modules/congViec/PanelViec.tsx')), 'PanelViec phải đặt khoá nháp = khoá việc');
+    assert(/<NhapViec khoa=\{p\.it\.key\}( cu=\{khoaGopCua\(p\.it\)\})?>/.test(docSach('web/src/modules/congViec/PanelViec.tsx')), 'PanelViec phải đặt khoá nháp = khoá việc');
   });
 
   check('NEN-PANEL K12 · ô chữ của panel Công việc giữ nháp (useNhap) và bỏ nháp khi lưu xong (useXoaNhap)', () => {

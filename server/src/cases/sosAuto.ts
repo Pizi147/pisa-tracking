@@ -20,6 +20,7 @@ import { pbCuaLuot, dongBoBaoPhCuaBai } from '../yThuc/phoiHop.ts';
 import { CHO_DOI_PA, LA_CASE_MT, LY_DO_DU_PA, PA_GV_MO, PA_QUY_CHE_CHUA_GHI, TOI_DA_PA_CHAY, UNCONFIRMED_PRESET, choDoiPa, dongBoTrangThaiCase, soPaDangChay, sosCaseState } from './sosState.ts';
 import { ghiBanDieuChinh, nguoiSauSua, soBuoiMoi } from './planRevisions.ts';
 import { chayPaBoTro, mocCuoiKhoa } from './boTro.ts';
+import { moLaiCaseHeThongDong, type ChupCaseDong } from './systemClose.ts';
 import { nho, nhoTheoBang } from '../platform/nguCanhRequest.ts';
 
 export { UNCONFIRMED_PRESET, NOT_UNCONFIRMED_PRESET, PA_QUY_CHE_CHUA_GHI } from './sosState.ts';
@@ -432,6 +433,12 @@ export function xacNhanCase(p: Principal, caseId: number, input: {
   }, { moTaCu: c.summary, giu: giuNhom });
   const today = demoToday();
   return tx(() => {
+    /* N272 a5 (K5): Case GIỮ ở GV cũ chờ khép (HV đã sang FT / lớp thường — N140): xác nhận = xong kỳ cuối → máy khép ngay. Chụp Case + dòng giữ TRƯỚC
+       để Hoàn tác mở lại đúng như cũ (không còn 409 "Case đã đóng"). */
+    const giuKhep = conn.prepare(`SELECT * FROM viec_han_lan WHERE viec_id = ? AND loai = 'cho_khep'`).all(caseId) as Record<string, unknown>[];
+    const chupKhep: ChupCaseDong | null = giuKhep.length ? { id: caseId, status: c.status, disposition: c.disposition ?? null, disposition_note: c.disposition_note ?? null,
+      outcome_note: c.outcome_note ?? null, dedup_key: c.dedup_key ?? null, closed_at: c.closed_at ?? null, closed_by: c.closed_by ?? null,
+      pa: conn.prepare(`SELECT id, status FROM case_interventions WHERE case_id = ? AND status IN ('planned', 'started')`).all(caseId) as { id: number; status: string }[] } : null;
     if (rutKtd) rutKhongTheoDoiTrongTx(conn, p, caseId);
     /* HOAN-TAC-XN: chụp trạng thái trước (Case, nhóm đang có, PA cùng nhóm Bổ trợ — `chayPaBoTro` / Sửa PA chạm cả nhóm); cuối giao dịch chỉ giữ PA lần này đổi. */
     const issuesTruoc = (conn.prepare('SELECT id FROM case_issues WHERE case_id = ?').all(caseId) as any[]).map((x) => x.id as number);
@@ -449,6 +456,7 @@ export function xacNhanCase(p: Principal, caseId: number, input: {
       /* OV-12c: PA sửa tại chỗ — sau khi chạy, đi đúng đường Sửa PA (quyền, nhật ký, áp cả nhóm FOU chung). */
       if (input.pa && Object.keys(input.pa).length) suaPa(p, bt.id, input.pa);
     }
+    const khep = chupKhep && (conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(caseId) as any)?.status === 'done' ? { chup: chupKhep, giu: giuKhep } : null;
     const ten = caseTitleOf({ ...c, title: tenGiua });
     /* Chỉ PA lần này thật sự đổi (trước ≠ sau) — PA môn khác còn chờ / chạy từ trước không thuộc lần này. Bản lịch sử: id ghi TRONG giao dịch này (ghi tuần tự). */
     const ids = JSON.stringify([...paTruoc.keys()]);
@@ -459,6 +467,7 @@ export function xacNhanCase(p: Principal, caseId: number, input: {
         return JSON.stringify(truoc) === JSON.stringify(sau) ? [] : [{ id: r.id as number, case_id: r.case_id as number, truoc, sau }];
       }),
       revIds: (conn.prepare('SELECT id FROM case_intervention_revisions WHERE id > ? AND intervention_id IN (SELECT value FROM json_each(?))').all(revTu, ids) as any[]).map((x) => x.id as number),
+      ...(khep ? { khep } : {}),
     };
     addJourney({
       studentId: c.student_id, cycleId: c.cycle_id ?? null, eventType: 'intervention', eventDate: today,
@@ -956,8 +965,12 @@ export function hoanTacXacNhanCase(p: Principal, caseId: number) {
   return tx(() => {
     const { nk, truoc, sau } = nhatKyXacNhan(p, 'sos_case', caseId, 'case.confirm', 'Sửa Case nếu cần.');
     type AnhPa = { id: number; case_id: number; truoc: Record<string, unknown>; sau: Record<string, unknown> };
-    const h = truoc.hoanTac as { urgency: string | null; summary: string | null; title: string | null; issues: number[]; revIds: number[]; pa: AnhPa[] };
-    if ((conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(caseId) as any)?.status === 'done') throw conflict('Case đã đóng — Mở lại Case trước.');
+    const h = truoc.hoanTac as { urgency: string | null; summary: string | null; title: string | null; issues: number[]; revIds: number[]; pa: AnhPa[];
+      khep?: { chup: ChupCaseDong; giu: Record<string, unknown>[] } };
+    const nay = conn.prepare('SELECT status, system_close_reason FROM sos_cases WHERE id = ?').get(caseId) as any;
+    /* N272 a5: Case do CHÍNH lần xác nhận này máy khép (còn đúng lý do khép) → Hoàn tác mở lại; Case đóng cách khác → như cũ. */
+    const moKhep = !!h.khep && nay?.status === 'done' && !!nay.system_close_reason;
+    if (nay?.status === 'done' && !moKhep) throw conflict('Case đã đóng — Mở lại Case trước.');
     const paIds = h.pa.map((x) => x.id as number);
     const chan = chanPaSauXacNhan(conn, nk, caseId, paIds);
     if (chan) throw conflict(chan);
@@ -965,6 +978,14 @@ export function hoanTacXacNhanCase(p: Principal, caseId: number) {
     const hien = new Map((conn.prepare('SELECT * FROM case_interventions WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(paIds)) as any[]).map((r) => [r.id as number, chupPa(r)]));
     const khac = (a: Record<string, unknown> | undefined, b: Record<string, unknown>) => !a || COT_PA_XAC_NHAN.some((k) => k !== 'followup_due' && a[k] !== b[k]);
     if (h.pa.some((x) => khac(hien.get(x.id), x.sau))) throw conflict('PA của Case đã đổi sau lần xác nhận — sửa PA hoặc sửa Case nếu cần.');
+    if (moKhep) {
+      const r = moLaiCaseHeThongDong({ actorUserId: p.userId, studentId: c.student_id ?? 0, reason: nay.system_close_reason, chup: [h.khep!.chup], tinHieu: [], lyDo: 'Hoàn tác Xác nhận Case' });
+      if (!r.moLai.length) throw conflict('Case đã đóng — Mở lại Case trước.');
+      for (const g of h.khep!.giu) {
+        const cot = Object.keys(g);
+        conn.prepare(`INSERT OR IGNORE INTO viec_han_lan (${cot.join(', ')}) VALUES (${cot.map(() => '?').join(', ')})`).run(...cot.map((k) => g[k] as any));
+      }
+    }
     conn.prepare('DELETE FROM case_issues WHERE case_id = ? AND id NOT IN (SELECT value FROM json_each(?))').run(caseId, JSON.stringify(h.issues));
     capNhatMoTaLuc(conn, caseId);   // XM-VIEC-DUNG-HAN b: hoàn tác Xác nhận Case → ngày xong NULL
     conn.prepare('UPDATE sos_cases SET urgency = ?, summary = ?, title = ?, updated_at = ? WHERE id = ?').run(h.urgency, h.summary, h.title, nowIso(), caseId);

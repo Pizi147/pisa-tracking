@@ -963,6 +963,8 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
       canUpdate: coQuyen || q.phuTrach,
       /** PR-03 (K3-11): "Dừng việc…" ở ⋯ — CÙNG điều kiện `updateMgmtTask` (`coTheCapNhat`: + người giao việc gốc, N203 #4); `canUpdate` hẹp hơn nên người giao mất nút. */
       canDung: !closed(t.progress) && (coQuyen || q.phuTrach || coTheCapNhat(p, t)),
+      /** N272 a4 (K5): việc Dừng hẳn mở lại được (⋯ "Mở lại") — CÙNG cổng `updateMgmtTask` (`coTheCapNhat`), máy chủ đã nhận dừng → đang làm. */
+      canMoLai: t.progress === 'stopped' && coTheCapNhat(p, t),
       /** VH-1 (N59): người phụ trách + người giao sửa hạn (lý do tuỳ chọn) và người theo dõi; Head / QT / CX sửa mọi thứ. */
       canSuaHan: t.progress !== 'stopped' && (coQuyen || q.phuTrach || q.nguoiTao) && !chiDeNghiHanVh(p, t),   // N226: người chuyển không đổi hạn
       /** N119: người được giao (không phải người giao / quản lý) bấm Hạn = "Đề nghị hạn mới"; thẻ đang chờ (mọi người xem thấy). */
@@ -1563,7 +1565,9 @@ export function updateMgmtTask(p: Principal, taskId: number, input: {
         conn.prepare(`INSERT INTO task_history (task_id, field, old_value, new_value, reason, actor_user_id, created_at) VALUES (?, 'due_date', ?, ?, NULL, ?, ?)`)
           .run(taskId, t.due_date, hanMoi, p.userId, nowIso());
       }
-      baoSuaVh(t, p, 'bỏ hoàn thành');
+      baoSuaVh(t, p, before === 'stopped' ? 'mở lại' : 'bỏ hoàn thành');   // N272 a4: việc Dừng hẳn chưa từng hoàn thành
+    /* N272 a4 (K5): Hoàn tác "Mở lại" (dừng lại, `nhanh`) — như Hoàn tác nhanh khác: không chuông "Dừng hẳn" lần hai. */
+    } else if (input.nhanh && input.progress === 'stopped') {
     /* N269 ② (chủ SP 18/12): chuông "Xong" ghi ai làm — "A đã xong · việc" (web tách nhãn Xong + người, `truongTin`). */
     } else bao(t, p.userId, suKien, [TASK_PROGRESS_LABEL[input.progress as TaskProgress], note].filter(Boolean).join(' · '), uid, suKien === 'xong' ? `${p.fullName ?? 'Ai đó'} đã xong` : undefined);
     dongBoViecChinh({ task: [taskId] , boi: p.userId });   // S3 D1: việc con giao tay của việc chính tuyến → việc chính tự xong / mở lại
