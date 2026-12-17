@@ -84,10 +84,11 @@ export async function runPrN167QuyenTests(t: any) {
     conn.prepare('UPDATE tasks SET created_by = ? WHERE id = ?').run(ng, id);
     xoaNho();
     const vPt = mgmt.mgmtTaskDetail(nguoi(pt), id).viewer;
-    assert(vPt.canSuaTen && vPt.canKhan && !vPt.canEdit, `cờ người phụ trách: ${JSON.stringify(vPt)}`);
+    assert(vPt.canSuaTen && !vPt.canKhan && !vPt.canEdit, `cờ người phụ trách: ${JSON.stringify(vPt)}`);   // N273 c15: Khẩn việc tay chỉ người giao / quản lý
     mgmt.editMgmtTask(nguoi(pt), id, { title: 'N167 đổi tên (PT)', note: 'mô tả của PT' });
     assert(ma(() => mgmt.editMgmtTask(nguoi(pt), id, { taskType: 'in_period' })) === 403, 'PT đổi loại: 403');
-    mgmt.datKhanVh(nguoi(pt), id, true, false);
+    assert(ma(() => mgmt.datKhanVh(nguoi(pt), id, true, false)) === 403, 'N273 c15: người phụ trách bật Khẩn: 403');
+    mgmt.datKhanVh(nguoi(ng), id, true, false);
     const vNg = mgmt.mgmtTaskDetail(nguoi(ng), id).viewer;
     assert(vNg.canSuaTen && vNg.canDoiNguoi && vNg.canKhan, `cờ người giao: ${JSON.stringify(vNg)}`);
     mgmt.editMgmtTask(nguoi(ng), id, { title: 'N167 đổi tên (NG)', assigneeUserId: ngoai });
@@ -152,7 +153,7 @@ export async function runPrN167QuyenTests(t: any) {
     assert(ma(() => mgmt.datKhanVh(nguoi(a), id, true, false)) === 200, 'A bật Khẩn: 200');
   }));
 
-  check('N167-7 · rà #2792 P3: việc Vận hành đã DỪNG — người giao sửa hạn 400; quản lý Vận hành vẫn sửa được (đã xong: sửa được — chủ SP 09/12 chiều)', () => thu(() => {
+  check('N167-7 · rà #2792 P3 → N273 c15: việc Vận hành đã DỪNG (dữ liệu cũ) — người giao sửa hạn được; quản lý Vận hành vẫn sửa được (đã xong: sửa được — chủ SP 09/12 chiều)', () => thu(() => {
     const MB = get(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
     const [a, b] = gvThuong(MB, []);
     const id = mgmt.createMgmtTask(P.mbManager, { title: 'N167 đã khép', branchId: MB, assigneeUserId: b }).id as number;
@@ -161,7 +162,7 @@ export async function runPrN167QuyenTests(t: any) {
     assert(ma(() => mgmt.editMgmtTask(nguoi(a), id, { due: '2026-12-30' })) === 200, 'người giao sửa hạn việc đã xong: 200');
     conn.prepare(`UPDATE tasks SET progress = 'stopped' WHERE id = ?`).run(id);
     xoaNho();
-    assert(ma(() => mgmt.editMgmtTask(nguoi(a), id, { due: '2026-12-31' })) === 400, 'người giao sửa hạn việc đã dừng: 400');
+    assert(ma(() => mgmt.editMgmtTask(nguoi(a), id, { due: '2026-12-31' })) === 200, 'N273 c15: người giao sửa hạn việc đã dừng (dữ liệu cũ): 200');
     assert(ma(() => mgmt.editMgmtTask(P.mbManager, id, { due: '2026-12-31' })) === 200, 'quản lý Vận hành sửa hạn việc đã khép: 200');
   }));
 }

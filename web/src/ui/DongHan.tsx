@@ -60,7 +60,8 @@ export function DongHan({ han, hanMacDinh, hanChon, xong, suaDuoc: suaDuocGoc, o
   if (hanChonVe.current !== hanChon) { hanChonVe.current = hanChon; if (!dang) cu.current = hanChon; }
   const cho = useRef<{ v: string | null } | null>(null);
   const [vua, setVua] = useState<{ truoc: string | null; doi?: boolean } | null>(null);
-  useEffect(() => { if (doiNgoai) setVua({ truoc: doiNgoai.truoc, doi: true }); }, [doiNgoai?.n]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* N273: Hoàn tác Mở lại (doiNgoai → null) tắt dòng "Đã đổi hạn" do lần dời đó bật. */
+  useEffect(() => { setVua((v) => (doiNgoai ? { truoc: doiNgoai.truoc, doi: true } : v?.doi ? null : v)); }, [doiNgoai?.n]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* Bàn phím: mở sửa → focus ô ngày; đóng (lưu / Esc) → focus lại ngày — chỉ khi focus đang mất theo ô (không giật focus người vừa bấm chỗ khác). Lỗi → focus ô ngày. */
   const idO = useId();
   const nutSua = useRef<HTMLButtonElement>(null);

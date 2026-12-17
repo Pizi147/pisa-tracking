@@ -75,6 +75,7 @@ export async function runRkcYThucTests(t: any) {
   check('RKC3b-3 · Dừng hẳn việc cha còn việc con → hỏi → khép cả việc con (Hoàn thành: độc lập — prChaCon)', () => thu(() => {
     const cha = mgmt.createMgmtTask(QL, { title: 'Việc cha RKC3b', group: 'teacher', branchId: mot(`SELECT id FROM branches WHERE code = 'MB'`).id });
     const con = mgmt.createMgmtTask(QL, { title: 'Việc con RKC3b', group: 'teacher', branchId: mot(`SELECT id FROM branches WHERE code = 'MB'`).id, parentTaskId: cha.id });
+    /* N273 c15: việc tay không còn Dừng hẳn — logic khép cây còn ở việc tuyến: dựng việc cha thành việc tuyến. */ conn.prepare(`UPDATE tasks SET source_type = 'tuyen' WHERE id = ?`).run(cha.id);
     const e = loi(() => mgmt.updateMgmtTask(QL, cha.id, { progress: 'stopped', reason: 'Không làm nữa' }));
     assert(e?.status === 409 && e.details?.canXacNhan, `phải hỏi: ${e?.status} ${e?.message}`);
     voiXacNhan(() => mgmt.updateMgmtTask(QL, cha.id, { progress: 'stopped', reason: 'Không làm nữa' }));

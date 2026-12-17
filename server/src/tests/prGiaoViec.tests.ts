@@ -1135,7 +1135,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     const d = khan(ql, 'van_hanh', cha.id, true);
     assert(d.khan === true, 'người giao (Head) bật');
     assert(mg.mgmtTaskDetail(ql, cha.id).khan === true && mg.mgmtTaskDetail(ql, cha.id).viewer.canKhan === true, 'panel: cờ + quyền');
-    assert(mg.mgmtTaskDetail(gvcn, cha.id).viewer.canKhan === true, 'N167: người nhận (phụ trách) bật / tắt được');
+    assert(mg.mgmtTaskDetail(gvcn, cha.id).viewer.canKhan === false, 'N273 c15: Khẩn việc tay chỉ người giao / quản lý — người nhận không bật / tắt');
     const rows = mg.listMgmtTasks(ql, {}).rows;
     const i = rows.findIndex((r: any) => r.id === cha.id), j = rows.findIndex((r: any) => r.id === thuong.id);
     assert(rows[i].khan === true && i < j, `bảng: khẩn lên trước việc hạn sớm hơn (${i} < ${j})`);

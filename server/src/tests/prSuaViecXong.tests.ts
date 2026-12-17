@@ -31,7 +31,7 @@ export async function runPrSuaViecXongTests(t: YThucTestKit) {
     ht.hoanThanhViec(P.admin, 'bao_ph', id, { xong: true });
   };
 
-  check('SVX-1 · bỏ hoàn thành: hạn đã qua → hôm nay + 3 (+ lịch sử hạn) · chuông "A đã bỏ hoàn thành" cho người theo dõi', () => thu(() => {
+  check('SVX-1 · bỏ hoàn thành: hạn đã qua → hôm nay + 3 (+ lịch sử hạn) · chuông "A đã mở lại" (N273 c16) cho người theo dõi', () => thu(() => {
     const id = baoPhMo();
     assert(id, 'seed: cần việc Trao đổi với PH mở ở MB');
     const td = nguoiMb();
@@ -45,7 +45,7 @@ export async function runPrSuaViecXongTests(t: YThucTestKit) {
     assert(k.han === han && k.hanChon === han, `panel không nhận hạn mới: ${k.han}`);
     assert(get(`SELECT 1 c FROM viec_han_lan WHERE loai = 'bao_ph' AND viec_id = ? AND han_moi = ?`, id, addDays(TODAY, 3)), 'thiếu lịch sử hạn');
     const c = chuongSua('bao_ph', id, td);
-    assert(c.length === 1 && c[0].title.startsWith(`${P.admin.fullName} đã bỏ hoàn thành · `), `chuông bỏ hoàn thành: ${JSON.stringify(c)}`);
+    assert(c.length === 1 && c[0].title.startsWith(`${P.admin.fullName} đã mở lại · `), `chuông bỏ hoàn thành: ${JSON.stringify(c)}`);
     assert(chuongSua('bao_ph', id, P.admin.userId).length === 0, 'người sửa nhận chuông của chính mình');
   }));
 
@@ -101,7 +101,7 @@ export async function runPrSuaViecXongTests(t: YThucTestKit) {
     assert(gv.xemGiaoViec(P.admin, 'bao_ph', id).coTheSuaHan === false, 'việc đã bỏ vẫn bật Sửa hạn');
   }));
 
-  check('SVX-4 · việc tay: Hoàn thành rồi về Đang làm — hạn đã qua → hôm nay + 3 · chuông "đã bỏ hoàn thành"', () => thu(() => {
+  check('SVX-4 · việc tay: Hoàn thành rồi về Đang làm — hạn đã qua → hôm nay + 3 · chuông "đã mở lại" (N273 c16)', () => thu(() => {
     const t0 = get(`SELECT id, updated_at FROM tasks WHERE progress NOT IN ('done','stopped') AND kind = 'branch_ops' AND branch_id = ? AND assignee_user_id IS NOT NULL ORDER BY id LIMIT 1`, MB);
     assert(t0, 'seed: cần việc Vận hành đang mở ở MB');
     const td = nguoiMb();
@@ -111,7 +111,7 @@ export async function runPrSuaViecXongTests(t: YThucTestKit) {
     mg.updateMgmtTask(P.admin, t0.id, { progress: 'doing' });
     assert(get('SELECT due_date FROM tasks WHERE id = ?', t0.id).due_date === addDays(TODAY, 3), 'hạn việc tay đã qua chưa dời về hôm nay + 3');
     const c = chuongSua('van_hanh', t0.id, td);
-    assert(c.length === 1 && c[0].title.startsWith(`${P.admin.fullName} đã bỏ hoàn thành · `), `chuông việc tay: ${JSON.stringify(c)}`);
+    assert(c.length === 1 && c[0].title.startsWith(`${P.admin.fullName} đã mở lại · `), `chuông việc tay: ${JSON.stringify(c)}`);
   }));
   check('SVX-6 · dòng "Trao đổi với PH" đã xong mang viecId → bấm mở panel tại chỗ (không sang hồ sơ HV)', () => thu(() => {
     const id = get(`SELECT v.id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND v.phoi_hop_id IS NULL AND s.archived_at IS NULL AND v.tra_lai_id IS NULL

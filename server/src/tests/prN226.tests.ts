@@ -86,7 +86,7 @@ export async function runPrN226Tests(t: any) {
     const truoc = dem();
     assert(ma(() => mg.createMgmtTask(ql, { title: 'X', assigneeUserId: a.userId, due: addDays(TODAY, 2),
       viecCon: Array.from({ length: 21 }, (_, i) => ({ title: `c${i}`, assigneeUserId: a.userId, due: addDays(TODAY, 1) })) })) === 400, 'quá 20 việc con → 400');
-    assert(ma(() => mg.createMgmtTask(ql, { title: 'X', assigneeUserId: a.userId, due: addDays(TODAY, 2), viecCon: [{ title: 'thiếu hạn', assigneeUserId: b.userId }] })) === 400, 'việc con thiếu hạn → 400');
+    assert(ma(() => mg.createMgmtTask(ql, { title: 'X', assigneeUserId: a.userId, due: addDays(TODAY, 2), viecCon: [{ title: '', assigneeUserId: b.userId }] })) === 400, 'việc con thiếu tên → 400');   // N273 c16: thiếu người / hạn thì lấy theo việc chính (prN273d)
     assert(dem() === truoc, 'lô lỗi không để lại việc chính dở');
   }));
 

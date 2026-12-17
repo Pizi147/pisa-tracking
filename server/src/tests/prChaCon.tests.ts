@@ -93,6 +93,7 @@ export async function runPrChaConTests(t: YThucTestKit) {
     const cha2 = tao(ql, { assigneeUserId: a.userId });
     const con2 = tao(ql, { parentTaskId: cha2.id, assigneeUserId: b.userId });
     let e: any = null;
+    /* N273 c15: việc tay không còn Dừng hẳn — logic khép cây còn ở việc tuyến: dựng việc cha thành việc tuyến. */ conn.prepare(`UPDATE tasks SET source_type = 'tuyen' WHERE id = ?`).run(cha2.id);
     try { mg.updateMgmtTask(ql, cha2.id, { progress: 'stopped', reason: 'Không làm nữa' }); } catch (x) { e = x; }
     assert(e?.status === 409 && e.details?.canXacNhan, `dừng hẳn vẫn hỏi: ${e?.status}`);
     voiXacNhan(() => mg.updateMgmtTask(ql, cha2.id, { progress: 'stopped', reason: 'Không làm nữa' }));
@@ -194,6 +195,7 @@ export async function runPrChaConTests(t: YThucTestKit) {
     const a2 = tao(ql, { assigneeUserId: x.userId });
     const b2 = tao(x, { parentTaskId: a2.id, assigneeUserId: y.userId });
     const c2 = chau(y, b2, { assigneeUserId: z.userId });
+    /* N273 c15: việc tay không còn Dừng hẳn — logic khép cây còn ở việc tuyến: dựng việc cha thành việc tuyến. */ conn.prepare(`UPDATE tasks SET source_type = 'tuyen' WHERE id = ?`).run(a2.id);
     voiXacNhan(() => mg.updateMgmtTask(ql, a2.id, { progress: 'stopped', reason: 'Không làm nữa' }));
     assert(dong(b2.id).progress === 'stopped' && dong(c2.id).progress === 'stopped', `dừng cả cây: ${dong(b2.id).progress} ${dong(c2.id).progress}`);
   }));
