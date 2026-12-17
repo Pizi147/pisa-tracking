@@ -91,6 +91,12 @@ export async function runPrRa50Tests(t: any) {
     assert((w.match(/\{baoChot\}\{nutNhap\}\{nut\}|\{baoChot\}/g) ?? []).length >= 3, 'đủ 3 chỗ đặt nút');
     assert(/'\/my-work'/.test(w) && /lamMoiHoSoEm/.test(w), 'tải lại đúng phần');
     assert(/'Kỳ này đã có người lưu/.test(doc('shared/i18n/en/uiConLai.ts')), 'chuỗi tiếng Anh');
+    /* PTA chốt 18/12: "Tải lại" → form mở lại theo kỳ của Case vừa tải; chữ đang gõ ở nháp trình duyệt khoá theo KỲ CŨ (không mất, không sang kỳ mới). */
+    assert(/lamMoiHoSoEm\(em\?\.id \?\? studentId\); onTaiLai\?\.\(\); \};/.test(w), 'Tải lại gọi nơi mở form');
+    assert(/useNhap\(sua \? `ket-qua-nx:sua-\$\{sua\.followupId\}` : `ket-qua-nx:\$\{pa\.id\}:k\$\{ky\}`/.test(w) && /const \[ky\] = useState\(pa\.cycleNo \?\? 1\);/.test(w), 'nháp khoá theo kỳ lúc mở');
+    const cp = doc('web/src/modules/cases/CasePanel.tsx');
+    assert(/<GhiKetQuaPanel key=\{taiLaiKy \? `ghi:k\$\{iv\.cycleNo \?\? 1\}` : 'ghi'\}[^\n]*onTaiLai=\{\(\) => setTaiLaiKy\(true\)\}/.test(cp), 'form khoá theo kỳ sau khi Tải lại (mở lại theo kỳ mới)');
+    assert(/setForm\(null\); setTaiLaiKy\(false\);/.test(cp), 'đóng form → về giữ kỳ lúc mở (N03)');
   });
 
   check('R50-5 · dòng gộp chỉ gồm việc Phương án / Kết quả PA = MỘT đơn vị đếm; dòng gộp khác như cũ', () => {

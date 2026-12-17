@@ -115,7 +115,7 @@ const DA_LUU: Record<PlanDecision, string> = {
   ask_manager: t('Đã gửi Head — PA vẫn chạy'),
 };
 
-export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, boiCanh, quayLai, onClose, onSaved, onXepBu, onThemPa, tiep, chuTiep, vuotLuat, ketThucSom, hoanThanhCase, onCoOHt }: {
+export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, boiCanh, quayLai, onClose, onSaved, onXepBu, onThemPa, tiep, chuTiep, vuotLuat, ketThucSom, hoanThanhCase, onCoOHt, onTaiLai }: {
   /**
    * #3 bản rà 11/11 (G2-05, chủ SP "chỉ để 'Hoàn thành Case', không có dấu '?'"): PA này là PA CUỐI còn chạy của Case và người xem hoàn thành được Case → kết thúc PA
    * (Kết thúc PA / Kết quả cuối) có ô tick "Hoàn thành Case" ngay trong form: mức theo Tiến triển, kết luận điền sẵn Nhận xét (sửa được).
@@ -123,6 +123,8 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   hoanThanhCase?: { caseId: number } | null;
   /** N116 (mockup v31): báo thân Case khi ô "Lưu xong thì hoàn thành Case" đang hiện — Kết luận thôi hiện nút Hoàn thành Case thứ hai. */
   onCoOHt?: (co: boolean) => void;
+  /** N269 ④: "Tải lại" sau 409 kỳ đã có người lưu — nơi gọi mở lại form theo kỳ mới (CasePanel). */
+  onTaiLai?: () => void;
   /** AUDIT-1611 P1-13: người xem là GVCN lớp em / QL (`viewer.coTheKetThucPa`) → dòng quy chế PA quy chế nói "kết thúc sớm ở thẻ PA". */
   ketThucSom?: boolean;
   /** RKC-2c: người xem là Quản lý trong phạm vi Case — hiện đủ lựa chọn (máy chủ hỏi xác nhận nêu luật bị vượt). */
@@ -573,7 +575,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   );
   /* N269 ④ (chủ SP 18/12): phiên khác đã lưu kỳ này (409 `daChot`) — câu ngắn + "Tải lại" ngay cạnh nút Lưu (chân không còn "chưa chốt"); chữ đang gõ giữ đến khi bấm. */
   const chotKhac = (!!loiLuu && !loiLuu.thuLai) || (!!loiNhap && !loiNhap.thuLai);
-  const taiLaiChot = () => { setLoiLuu(null); setLoiNhap(null); invalidate('/cases'); invalidate('/followups'); invalidate('/my-work'); lamMoiHoSoEm(em?.id ?? studentId); };
+  const taiLaiChot = () => { setLoiLuu(null); setLoiNhap(null); invalidate('/cases'); invalidate('/followups'); invalidate('/my-work'); lamMoiHoSoEm(em?.id ?? studentId); onTaiLai?.(); };
   const baoChot = chotKhac && (
     <span className="flex flex-wrap items-center gap-2"><span role="alert" className="text-[13px] font-semibold text-bad">{t('Kỳ này đã có người lưu')}</span>
       <button type="button" className="btn btn-sm min-h-[40px]" onClick={taiLaiChot}>{t('Tải lại')}</button></span>
