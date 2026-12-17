@@ -83,7 +83,7 @@ type CaseCard = {
   nhomPhu?: string[]; nhanXet?: string | null;
   summary: string | null;
   canEdit: boolean;
-  /** OV-12c: nút "Xác nhận Case" Progress — GVCN lớp đang học làm được dù không dạy môn (cùng luật máy chủ). */
+  /** Nút "Xác nhận Case" Progress — cùng luật máy chủ (PR-64 a8: GVCN không). */
   coTheXacNhanCase?: boolean;
   /** Người xem chốt được Case không, và còn gì đang chặn — thẻ tự nói, không phải mở khối thứ hai. */
   canClose: boolean; closeBlockers: string[];

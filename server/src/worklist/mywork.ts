@@ -33,7 +33,7 @@ import { nguoiGiuNhom, quanLyDoiCham } from './doiNguoiCham.ts';
 import { NGUOI_DAY_NHOM, nguoiGiuKetQua, nguoiLucHan } from '../cases/giuKetQua.ts';
 import { caseDangGiu, giuMatVai } from '../cases/hanChuyenLop.ts';
 import { keHoachMocQuyChe } from '../cases/sosAuto.ts';
-import { SQL_DOI_KHOP_CASE, SQL_GV_CU_GHI_PA, ctxSuaCaseNhieu, docNhapKetQua, hanGvCuTuNgayChuyen, laGvcnLopDangHoc, suaDuocCase } from '../cases/cases.ts';
+import { SQL_DOI_KHOP_CASE, SQL_GV_CU_GHI_PA, ctxSuaCaseNhieu, docNhapKetQua, hanGvCuTuNgayChuyen, suaDuocCase } from '../cases/cases.ts';
 import { sweepExpiredMoves } from '../fasttrack/absence.ts';
 import { quetYeuCau } from '../duyet/yeuCau.ts';
 import { bangChiNhanhNho, nhoThamChieu, quetTheoMoc } from '../platform/mocHeThong.ts';
@@ -1650,13 +1650,12 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const stCho = sosCaseStateMany(causeCandidates.map((c) => c.id as number));
   const dongCase = (c: any, loai: 'cause' | 'ghi_nhan_xet' | 'xac_nhan_pa') => {
     if (f.branchId && c.eff_branch_id !== f.branchId) return;
-    /* OV-12c (đặc tả 7.2): "Xác nhận Case" Progress — GVCN lớp đang học làm được dù không dạy môn (cùng luật `coTheXacNhanCase`, không thêm câu SQL mỗi dòng). */
+    /* PR-64 (a8, chủ SP 17/12): "Xác nhận Case" Progress — chỉ người sửa được Case (GVCN không dạy kỹ năng đó thì không; cùng luật `coTheXacNhanCase`). */
     /* Rà soát 03/12 (N83): CÙNG hàm panel / máy chủ (`suaDuocCase` theo lớp đang học, `coTheXacNhanCase`) — trước tính theo lớp của LƯỢT: Case từ lượt lớp cũ
        sau khi em chuyển hiện ở "Của tôi" GV cũ mà panel không cho làm, hoặc mất người giữ. */
     /* N219 A2: chủ Case làm được Case mình giữ (`suaDuocCase` — quyền đi cùng việc, cùng panel / máy chủ); Case sinh sau ngày chuyển thuộc người giữ phần đó ở
        lớp của lượt (`phanCongCuaLuot`). */
-    const lamDuoc = (x: Principal) => suaDuocCase(x, { id: c.id, class_id: c.lop_quyen, eff_student_id: c.eff_student_id, topic: c.topic, owner_user_id: c.owner_user_id })
-      || (loai === 'cause' && laGvcnLopDangHoc(x, c.lop_dang_hoc));
+    const lamDuoc = (x: Principal) => suaDuocCase(x, { id: c.id, class_id: c.lop_quyen, eff_student_id: c.eff_student_id, topic: c.topic, owner_user_id: c.owner_user_id });
     if (!lamDuoc(p)) return;
     if (c.owner_user_id == null) return;   // CV-LOI (CV-08): Case chưa có người — chỉ dòng "Phân công GV …" (mục 5)
     const u = urgencyOf(c.due ?? null, today);

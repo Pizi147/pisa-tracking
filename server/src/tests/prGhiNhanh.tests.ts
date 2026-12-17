@@ -31,7 +31,7 @@ export async function runPrGhiNhanhTests(t: YThucTestKit) {
     const cn = readFileSync(join(process.cwd(), 'web/src/modules/cases/CapNhatTuan.tsx'), 'utf8');
     const cp = readFileSync(join(process.cwd(), 'web/src/modules/cases/CasePanel.tsx'), 'utf8');
     const lo = readFileSync(join(process.cwd(), 'web/src/modules/congViec/CaseLo.tsx'), 'utf8');
-    assert(/const fMoi = sua \|\| daHt \? null/.test(cn) && /hoanTac: fMoi \? async \(\) => \{ await api\.post\(`\/followups\/\$\{fMoi\.id\}\/hoan-tac`/.test(cn), 'lưu kết quả chưa có Hoàn tác');
+    assert(/const fMoi = sua \? null/.test(cn) && /hoanTac: fMoi \? async \(\) => \{ (if \(moCase\) await api\.post\(`\/cases\/\$\{moCase\}\/mo-lai`, \{ hoanTac: true \}\); )?await api\.post\(`\/followups\/\$\{fMoi\.id\}\/hoan-tac`/.test(cn), 'lưu kết quả chưa có Hoàn tác');
     assert(/if \(baoHtPa\) \{ reload\(\); baoHtPa\(iv\.id\); \}/.test(cp) && /<BaoHoanTacPa\.Provider value=\{boXongPa\}>/.test(lo), 'Hoàn tác không bỏ ✓ ở khung nhóm');
     /* Mở lại nhóm: HV đã lưu vẫn ở danh sách (✓), N giữ nguyên. */
     assert(/const nhoNhom = new Map/.test(lo) && /useState\(\(\) => dsMoLai\(it\)\)/.test(lo) && /nhoNhom\.set\(it\.key, \{ ds, xong \}\)/.test(lo), 'mở lại nhóm mất HV đã xong');

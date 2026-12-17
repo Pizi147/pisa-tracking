@@ -118,7 +118,7 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
   const themCon = () => {
     const k = (seq.current += 1);
     setCon((ds) => [...ds, { k, ten: '', nguoi: v.nguoi, theo: [], khan: false, moTa: '', lq: [], lap: lapMoi(),
-      han: v.han ? (addDaysIso(v.han, -1) >= homNay ? addDaysIso(v.han, -1) : v.han) : '' }]);   // người làm = người nhận việc chính, hạn = hạn chính − 1 ngày
+      han: v.han }]);   // người làm = người nhận việc chính, hạn = hạn việc chính (chủ SP 17/12, PR-64)
   };
   const suaCon = (k: number, x: Partial<Nhap>) => setCon((ds) => ds.map((c) => (c.k === k ? { ...c, ...x } : c)));
 

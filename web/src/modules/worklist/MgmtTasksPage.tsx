@@ -90,7 +90,7 @@ function khoiCua(d: any): KhoiGv {
     /* GV-3: việc Vận hành có ghi chú riêng (tasks.note) — không dòng Mô tả việc của khối. */ moTa: null, coTheSuaMoTa: false,
     /* KHAN (N84) */ khan: !!d.khan, coTheKhan: !!d.viewer?.canKhan,
     /* CV-2 (N100, N105, N112): việc tay có nút trạng thái Đang làm ⇄ Hoàn thành; "còn n việc con" khi đã xong. */
-    hoanThanh: { xong: d.progress === 'done', coThe: !!d.viewer?.canUpdate && d.progress !== 'stopped' }, conMo: d.openSubTitles?.length ?? 0,
+    hoanThanh: { xong: d.progress === 'done', coThe: !!(d.viewer?.canXong ?? d.viewer?.canUpdate) && d.progress !== 'stopped' }, conMo: d.openSubTitles?.length ?? 0,
     /* PR-36b (a): chân panel biết đã ghi Kết quả → nút chính "Hoàn thành" (RC09) — ô Kết quả vẫn vẽ ở trang này, khối không vẽ lại. */ ketQua: d.ketQua ?? null,
   };
 }
@@ -224,7 +224,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
     /* CV-2 (N97): Dừng việc (và tiến độ cũ "Tạm ngưng") vào ⋯ — trạng thái thường bằng nút Đang làm ⇄ Hoàn thành. */
     /* PR-03 (K3-11): + người giao việc tay (`canDung` — máy chủ cùng điều kiện). */
     ...((data.viewer.canDung ?? data.viewer.canUpdate) && !dong(data.progress) ? [{ key: 'dung', nhan: t('Dừng việc…'), onChon: () => setUpdating(true) }] : []),
-    ...(data.viewer.canMoLai ? [{ key: 'mo-lai', nhan: t('Mở lại'), onChon: () => setHoiMo(true) }] : []),
+    ...(data.viewer.canMoLai && !data.viewer.viecTay ? [{ key: 'mo-lai', nhan: t('Mở lại'), onChon: () => setHoiMo(true) }] : []),
     ...(data.viewer.canXoa ? [{ key: 'xoa', nhan: t('Xoá việc'), keTruoc: data.viewer.canEdit ? ('do' as const) : false, nguyHiem: true, onChon: () => void xoaViec() }] : []),
   ] : [];
   const lichSu: { luc: string; tieu: string; phu: string | null; nguoi: string | null }[] = data ? [
@@ -289,7 +289,11 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
 
           {/* Khung thông tin: chỉ vẽ khi có dòng (Tạm ngưng / Dừng · Việc chính · Lặp lại · Liên quan) — việc thường không còn thanh xám rỗng (`empty:hidden`). */}
           <div className="grid grid-cols-[120px_minmax(0,1fr)] items-start gap-x-3 gap-y-2.5 rounded-[10px] px-3 py-3 empty:hidden max-sm:grid-cols-[80px_minmax(0,1fr)]" style={{ background: 'var(--surface-2)' }}>
-            {(data.progress === 'paused' || data.progress === 'stopped') && <DongBc k={t('Trạng thái')}>
+            {/* PR-64 (K8): việc tay đã dừng từ trước N273 c15 — MỘT dòng "Đã dừng (cũ) · Mở lại" (Mở lại ngay tại dòng, không ở ⋯). */}
+            {data.progress === 'stopped' && data.viewer.viecTay ? <DongBc k={t('Trạng thái')}>
+              <span className="text-sm">{t('Đã dừng (cũ)')}{data.stopReason && <span className="text-dim"> · {data.stopReason}</span>}</span>
+              {data.viewer.canMoLai && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-sm font-semibold sm:min-h-0" onClick={() => setHoiMo(true)}>{t('Mở lại')}</button>}
+            </DongBc> : (data.progress === 'paused' || data.progress === 'stopped') && <DongBc k={t('Trạng thái')}>
               <NhanViec progress={data.progress} label={data.progressLabel} conMo={data.openSubTitles?.length ?? 0} />
               {data.progress === 'paused' && (data.stopReason || data.helpName || data.reviewOn) && (
                 <span className="basis-full text-[13px] text-dim">

@@ -163,7 +163,7 @@ export async function runPrN273dTests(t: { check: any; assert: any; conn: any; P
     assert(!(conn.prepare(`SELECT title FROM notifications WHERE dedup_key LIKE ?`).all(`gv:van_hanh:${id}:sua:%`) as any[]).some((n) => n.title.includes('mở lại')), 'rút "mở lại" khỏi chuông');
   }));
 
-  check('N273 c15 · việc con của việc tay: người giữ việc chính không thấy nút Khẩn (máy chủ cũng chặn) — panel khớp máy chủ', thu(() => {
+  check('N273 c15 · việc con của việc tay: nút Khẩn của người giữ việc chính khớp máy chủ (PR-64: bật được)', thu(() => {
     const id = viecGv('Việc c15 Khẩn việc con');
     xoaNho(); const con = mt.createMgmtTask(P.mbManager, { title: 'Con Khẩn', parentTaskId: id, assigneeUserId: P.w1Teacher.userId, due: addDays(TODAY, 4) }).id as number;
     const ok = ma(() => mt.datKhanVh(P.coreTeacher, con, true, false));

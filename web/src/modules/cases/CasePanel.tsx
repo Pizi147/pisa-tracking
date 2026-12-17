@@ -143,7 +143,7 @@ export type CaseDetail = {
   moTaChung?: { id: number; ten: string }[];
   /** N140 PR-A2/A4: Case giữ ở GV cũ tới hết kỳ cuối · chờ người nhận chọn (null = không). */
   banGiao?: BanGiaoCase | null;
-  viewer: { canEdit: boolean; canClose: boolean; canApprove: boolean; /** OV-12c: Xác nhận Case Progress (GVCN lớp đang học làm được). */ coTheXacNhanCase?: boolean;
+  viewer: { canEdit: boolean; canClose: boolean; canApprove: boolean; /** Xác nhận Case Progress (PR-64 a8: chỉ người sửa được Case, GVCN không). */ coTheXacNhanCase?: boolean;
     /** PR-LUI-a2: Mở lại (Case đã hoàn thành, QL/QT) · Sửa Case · Xoá Case / câu chặn · Kỹ năng khoá · tên để sửa. */
     coTheMoLai?: boolean; coTheSua?: boolean; xoa?: 'ngay' | 'xin' | null; choXoa?: boolean; khoaKyNang?: boolean; tenSua?: string | null;
     /** OV-13a (C): ⋯ "Kết thúc PA" cho PA theo quy chế đang chạy — GVCN lớp đang học · Quản lý. */
@@ -281,6 +281,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   /* KC-2 (rà bảo mật #2551, luật ⑯): mở sẵn form theo đích chỉ khi sửa được Case — người chỉ xem (CX, Head không SOS_EDIT) không thấy form rồi 403. */
   const [themPa, setThemPa] = useState(dichMo?.loai === 'them-pa' && !!vw.canEdit);
   const [hoanThanh, setHoanThanh] = useState(dichMo?.loai === 'hoan-thanh' && !!vw.canEdit);
+  const [vuaHt, setVuaHt] = useState<DaLuuPanel | null>(null);   // PR-64 (K5): vừa Hoàn thành Case → "✓ … · Hoàn tác" ở Kết luận
   /* N116 (mockup v31): PA nào đang mở form Kết quả cuối có ô "Lưu xong thì hoàn thành Case" (GhiKetQuaPanel báo `onCoOHt`). */
   const [oHtGhi, setOHtGhi] = useState<Record<number, boolean>>({});
   const [ktdTrong, setKtdTrong] = useState(false);
@@ -530,6 +531,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
         <dd>{data.outcomeLabel ? <span className={`ket ${LOP_KET[OUTCOME_TONE[data.outcome as keyof typeof OUTCOME_TONE] ?? 'muted'] ?? 'cd'}`}>{dich(data.outcomeLabel)}</span> : <span>{t('Đã kết luận')}</span>}
           <span className="text-[13px] text-slate-300">{data.outcomeNote ? `“${data.outcomeNote}”` : ''}{data.closedAt ? ` · ${t('kết thúc theo dõi {tuanLich}', { tuanLich: tuanLich(data.closedAt, homNay) })}` : ''}</span></dd>
       </dl>
+      {vuaHt && <DaiVuaDoi x={{ paId: 0, ...vuaHt }} onHoanTac={() => { setVuaHt(null); lamMoi(); }} />}
       <MoLaiCase data={data} onXong={lamMoi} />
     </div>
   ) : hoanThanh ? (
@@ -540,7 +542,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
           paGanNhat={(() => { const f = (data.followups ?? []).find((x: any) => x.outcome); return f ? outcomeLabelFor(f.outcome) : null; })()}
           ketLuanSan={(data.followups ?? []).find((x: any) => x.outcome && x.note)?.note ?? null}
           soPaChay={(data.interventions ?? []).filter((x: any) => x.status === 'planned' || x.status === 'started').length}
-          onClose={() => setHoanThanh(false)} onSaved={() => { setHoanThanh(false); lamMoi(); }} />
+          onClose={() => setHoanThanh(false)} onSaved={(x) => { setHoanThanh(false); setVuaHt(x ?? null); lamMoi(); }} />
       </KhungTrongThe.Provider>
     </div>
   ) : hienHoanThanh && choXacNhan && !ktd ? (

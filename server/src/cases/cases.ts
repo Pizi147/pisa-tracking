@@ -583,12 +583,11 @@ export function caseAccess(caseId: number) {
 }
 
 /**
- * OV-12c (đặc tả 7.2, rà #389): ai làm được "Xác nhận Case" Progress — người sửa được Case (GV dạy môn, QL) HOẶC GVCN lớp em đang học,
- * kể cả khi GVCN không dạy môn đó. Người phụ trách Case không đổi. Một hàm cho máy chủ (`xacNhanCase`), Công việc (`cause`) và cờ nút.
+ * Ai làm được "Xác nhận Case" Progress — người sửa được Case (GV kỹ năng đó, người phụ trách, QL). PR-64 (a8, chủ SP 17/12): GVCN KHÔNG xác nhận Case kỹ năng
+ * của GV khác (bỏ vế "GVCN lớp đang học" của OV-12c). Một hàm cho máy chủ (`xacNhanCase`), Công việc (`cause`) và cờ nút.
  */
 export function coTheXacNhanCase(p: Principal, caseId: number): boolean {
-  const c = loadCase(caseId);
-  return suaDuocCase(p, c) || laGvcnLopDangHoc(p, c.current_class_id);
+  return suaDuocCase(p, loadCase(caseId));
 }
 /** Vế GVCN của luật trên — không đọc DB (danh sách Công việc / bảng kỹ năng đã có lớp đang học của từng dòng). */
 export const laGvcnLopDangHoc = (p: Principal, lopDangHoc: number | null | undefined) => !!lopDangHoc && isCoreTeacherOf(p, lopDangHoc);
@@ -3877,8 +3876,8 @@ export function skillSupportBoard(p: Principal, studentId: number, cycleId?: num
            * khác tên trường `class_id`/`eff_student_id`).
            */
           canEdit: suaDuocCase(p, { id: c.id, class_id: lopDangHoc, eff_student_id: studentId, topic: c.topic, owner_user_id: c.owner_user_id }),   // Rà chặn ②: + người phụ trách
-          /* OV-12c: nút "Xác nhận Case" — cùng luật `coTheXacNhanCase` (sửa được Case hoặc GVCN lớp đang học), không thêm câu SQL mỗi Case. */
-          coTheXacNhanCase: suaDuocCase(p, { id: c.id, class_id: lopDangHoc, eff_student_id: studentId, topic: c.topic, owner_user_id: c.owner_user_id }) || laGvcnLopDangHoc(p, lopDangHoc),
+          /* nút "Xác nhận Case" — cùng luật `coTheXacNhanCase` (PR-64 a8: chỉ người sửa được Case, GVCN không), không thêm câu SQL mỗi Case. */
+          coTheXacNhanCase: suaDuocCase(p, { id: c.id, class_id: lopDangHoc, eff_student_id: studentId, topic: c.topic, owner_user_id: c.owner_user_id }),
           /*
            * HOÀN THÀNH CASE NGAY TRÊN THẺ (PR-D). Khối `CasePanel` nhúng bên dưới thẻ đã bị
            * gỡ, nên thẻ tự nói: người xem có chốt được không, và còn gì đang chặn. Lấy đúng
@@ -5099,6 +5098,10 @@ export function hoanTacKetQua(p: Principal, followupId: number) {
       rutDoiPa(y);
     }
     daoKetQua(conn, p, x, khoaTep);
+    /* PR-64 (K5): chữ vừa ghi không mất — thành nháp của PA (mở lại "Ghi kết quả" thấy ngay mức + nhận xét). Đã có nháp thì giữ nháp đó. */
+    const kq = x.chinh;
+    if (kq.outcome || kq.note) conn.prepare('UPDATE case_interventions SET nhap_ket_qua = ? WHERE id = ? AND nhap_ket_qua IS NULL')
+      .run(JSON.stringify({ outcome: kq.outcome ?? '', note: kq.note ?? '', luc: nowIso(), boiId: p.userId, boi: p.fullName, ...(kq.so_buoi != null ? { soBuoi: kq.so_buoi } : {}) }), x.iv.id);
     writeAudit({ actorUserId: p.userId, action: 'case.result.undo', entityType: 'case_intervention', entityId: x.iv.id,
       entityLabel: x.iv.description ?? x.iv.kind, before: anhLanGhi(x.chinh), after: null });
     traXacNhanNgam(p, x.iv.id);   // RKC-2b ③: lần ghi đầu đã xác nhận ngầm PA → PA về chờ xác nhận như trước

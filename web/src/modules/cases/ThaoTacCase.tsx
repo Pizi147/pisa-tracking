@@ -217,13 +217,9 @@ export function HoanThanhCasePanel({ caseId, category, categoryLabel, ratio, paG
       });
       const lamMoi = () => { invalidate('/cases'); invalidate('/my-work'); invalidate('/students'); };
       lamMoi();
-      /* Rà 25/11 (5c): Hoàn tác ngắn — máy chủ chỉ nhận người vừa hoàn thành, trong cửa sổ ngắn (`moLaiCase` `hoanTac`); trả cả PA đã dừng cùng lần. */
-      const key = `ht-case:${caseId}`;
-      toast.hoanTac(t('Đã hoàn thành Case'), async () => {
-        try { await api.post(`/cases/${caseId}/mo-lai`, { hoanTac: true }); lamMoi(); toast.push('ok', t('Đã mở lại Case'), { key }); }
-        catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
-      }, { key });
-      onSaved();
+      /* Rà 25/11 (5c): Hoàn tác ngắn — máy chủ chỉ nhận người vừa hoàn thành, trong cửa sổ ngắn (`moLaiCase` `hoanTac`); trả cả PA đã dừng cùng lần.
+         PR-64 (K5): "✓ Đã hoàn thành Case · Hoàn tác" tại khối Kết luận (nơi gọi vẽ), không toast. */
+      onSaved({ chu: t('Đã hoàn thành Case'), hoanTac: async () => { await api.post(`/cases/${caseId}/mo-lai`, { hoanTac: true }); lamMoi(); } });
     } catch (e: any) {
       toast.push('error', e?.message ?? t('Không lưu được'));
     } finally { setBusy(false); }

@@ -87,7 +87,7 @@ export const EN_GIAO_VIEC = {
   'Chỉ Head, Quản trị, CX hoặc GĐCN của chi nhánh bật / tắt được Khẩn cấp.': 'Only the branch Head, Admin, CX or Branch Director can turn Urgent on / off.',
   'Việc này không còn — có thể đã xong. Tải lại danh sách.': 'This task is gone — it may be done. Reload the list.',
   'Việc này bật Khẩn cấp ở khối Phụ trách · Hạn của việc.': 'Turn Urgent on for this task in its Assignee · Due block.',
-  'Chỉ người giao, Head, Quản trị, CX hoặc GĐCN của chi nhánh bật / tắt được Khẩn cấp.': 'Only the assigner, a Head, an Admin, CX or the branch director can change Urgent.',
+  'Chỉ người giao, người giữ việc chính, Head, Quản trị, CX hoặc GĐCN của chi nhánh bật / tắt được Khẩn cấp.': 'Only the assigner, the main-task owner, a Head, an Admin, CX or the branch director can change Urgent.',
   'Chỉ người giao, người phụ trách, người giữ việc chính, Head, Quản trị, CX hoặc GĐCN của chi nhánh bật / tắt được Khẩn cấp.': 'Only the assigner, the assignee, the main-task holder, a Head, an Admin, CX or the branch director can change Urgent.',
   'Người giao / người giữ việc chính chỉ sửa tên, mô tả, hạn, người phụ trách, người theo dõi.': 'The assigner / main-task holder can only change the name, description, due date, assignee and followers.',
   'Chỉ người phụ trách, người giao, Head, Quản trị hoặc CX đổi được tên việc.': 'Only the assignee, the assigner, a Head, an Admin or CX can rename the task.',
@@ -131,4 +131,6 @@ export const EN_GIAO_VIEC = {
   'Chỉ GVCN lớp nguồn hoặc Head bỏ được môn khỏi bàn giao.': 'Only the source class homeroom teacher or Head can remove a subject from the handover.',
   'Môn này không có trong bàn giao của học viên.': "This subject is not part of the student's handover.",
   'Về chưa xác nhận — nhận xét giữ nguyên; việc GVBM không mở lại': 'Back to unconfirmed — the comment is kept; subject-teacher tasks are not reopened',
+  'Đã dừng (cũ)': 'Stopped (old)',
+  'Người theo dõi không bấm Hoàn thành — nhờ người phụ trách.': 'Followers cannot complete the task — ask the assignee.',
 } as const;

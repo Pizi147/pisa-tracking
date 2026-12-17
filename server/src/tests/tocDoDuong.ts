@@ -2570,7 +2570,7 @@ export const TRAN_GHI_LO = {
   /** OV-13b: POST /followups/:id/hoan-tac — đảo lần ghi kết quả vừa lưu (như Sửa đảo) + rút đề xuất cùng lần, trả Case. */
   /** OV-13k: PUT /attempts/:id/scores/speaking/phu-trach — nhận xét GV phụ trách + nhóm ô S, nhật ký, đồng bộ nguyên nhân Case MT. */
   nhanXetPhuTrach: 22,   // đo 12 câu → max(12 + 10, ⌈12 × 1,3⌉)
-  hoanTacKetQua: 106,   /* PR-39 N244 ④ +1: caseDetail đọc tệp mọi PA một câu (`tepCuaNhieu`) */ /* PR-20b K2-08 +2: caseDetail trả về đếm bước tuyến SOS (demBuocSos, chỉ khi HV đang SOS, không nạp lại phạm vi) */   // N219 A5: như suaKetQua — main 97 → nhánh 101 câu (OV13b-8). Trước: 99 — đo 76 câu → max(76 + 10, ⌈76 × 1,3⌉)
+  hoanTacKetQua: 107,   /* PR-64 (K5) +1: chữ kết quả vừa đảo thành nháp PA (một UPDATE) */   /* PR-39 N244 ④ +1: caseDetail đọc tệp mọi PA một câu (`tepCuaNhieu`) */ /* PR-20b K2-08 +2: caseDetail trả về đếm bước tuyến SOS (demBuocSos, chỉ khi HV đang SOS, không nạp lại phạm vi) */   // N219 A5: như suaKetQua — main 97 → nhánh 101 câu (OV13b-8). Trước: 99 — đo 76 câu → max(76 + 10, ⌈76 × 1,3⌉)
   /** VIEC-SAU-LOGIC: DELETE /followups/:id — xoá MỘT kết quả PA (gần nhất: PA về trước lần ghi) vào Thùng rác + nhật ký; không trả Case. */
   xoaKetQuaPa: 45,   // đo 34 câu (kiểm quyền + thẻ chờ trong giao dịch) → max(34 + 10, ⌈34 × 1,3⌉)
   /** SV-BAI-LOP-2: POST /interventions/:id/hoan-tac-them — gỡ PA vừa thêm (như Xoá PA) + nhật ký, trả Case. */

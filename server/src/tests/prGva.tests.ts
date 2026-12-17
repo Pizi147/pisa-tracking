@@ -215,7 +215,7 @@ export async function runPrGvaTests(t: AnToanTestKit) {
 
   // ================================================================== GVa-4 · form mở theo ngữ cảnh (F03) + khoá gửi khi chưa có kỳ (F04 web)
 
-  check('GVa-4 · giaTriDauGiaoViec: "Tất cả" → rỗng; A → A; việc cha thắng bộ lọc; nhóm mặc định; hạn con = hạn cha − 1, quá khứ thì trống', () => {
+  check('GVa-4 · giaTriDauGiaoViec: "Tất cả" → rỗng; A → A; việc cha thắng bộ lọc; nhóm mặc định; hạn con = hạn cha (PR-64), quá khứ thì trống', () => {
     assert(cv.giaTriDauGiaoViec({ branchId: null }, '2026-10-03').branch === '', 'tất cả');
     assert(cv.giaTriDauGiaoViec({ branchId: 2 }, '2026-10-03').branch === '2', 'A');
     assert(cv.giaTriDauGiaoViec({ branchId: 2, parent: { branchId: 3, group: 'teacher' } }, '2026-10-03').branch === '3', 'cha thắng');
@@ -223,8 +223,8 @@ export async function runPrGvaTests(t: AnToanTestKit) {
     assert(cv.giaTriDauGiaoViec({ branchId: 2, parent: { branchId: 3, group: 'teacher' } }, '2026-10-03').group === 'teacher', 'nhóm theo cha');
     assert(cv.giaTriDauGiaoViec({ branchId: 2, defaultGroup: 'tutor' }, '2026-10-03').group === 'tutor', 'nhóm biết trước');
     assert(cv.giaTriDauGiaoViec({ branchId: 2 }, '2026-10-03').group === 'curriculum', 'nhóm mặc định');
-    assert(cv.giaTriDauGiaoViec({ branchId: 2, parent: { due: '2026-10-10' } }, '2026-10-03').due === '2026-10-09', 'hạn cha − 1');
-    assert(cv.giaTriDauGiaoViec({ branchId: 2, parent: { due: '2026-10-03' } }, '2026-10-03').due === '', 'hạn cha − 1 đã qua → trống');
+    assert(cv.giaTriDauGiaoViec({ branchId: 2, parent: { due: '2026-10-10' } }, '2026-10-03').due === '2026-10-10', 'hạn cha');
+    assert(cv.giaTriDauGiaoViec({ branchId: 2, parent: { due: '2026-10-02' } }, '2026-10-03').due === '', 'hạn cha đã qua → trống');
     assert(d.giaTriDauGiaoViec === cv.giaTriDauGiaoViec && d.trangThaiKyGiao === cv.trangThaiKyGiao && d.duocGiao === cv.duocGiao, 're-export');
   });
 
