@@ -214,14 +214,14 @@ export async function runPrOv12cTests(t: YThucTestKit) {
     assert(cases.caseDetail(gv, cs[0].id).trangThaiV4.chu === 'Chờ xác nhận Case', 'nhãn trạng thái');
   }));
 
-  check('OV12c-7 · Progress "Xác nhận Case": nhóm (1 = chính) + mô tả + PA Bổ trợ sửa tại chỗ → một lần, PA chạy; GVCN làm được', () => thu(() => {
+  check('OV12c-7 · Progress "Xác nhận Case": nhóm (1 = chính) + mô tả + PA Bổ trợ sửa tại chỗ → một lần, PA chạy; GV kỹ năng làm (PR-64 a8)', () => thu(() => {
     const em = taoEmThuong('OV12c BE A', 'MB BE 04');
     nhapThuong(em.pt, { listening: 18, reading: 18, writing: 10, speaking: 18 });
     const c = one('SELECT * FROM sos_cases WHERE student_id = ?', em.id);
     assert(c && c.sos_level === 1, `SOS 1: ${c?.sos_level}`);
     const ct = one('SELECT programme_code ct FROM classes WHERE id = ?', classId('MB BE 04')).ct;
     const ma = dm.issuesForTopic('writing', ct).filter((i: any) => !dm.laKhac(i.code)).slice(0, 2).map((i: any) => i.code);
-    const gvcn = loadPrincipal(one(`SELECT user_id u FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active'`, classId('MB BE 04')).u);
+    const gvcn = loadPrincipal(c.owner_user_id);   // PR-64 a8: người xác nhận = GV kỹ năng (chủ Case), không phải GVCN
     const pa = one(`SELECT * FROM case_interventions WHERE case_id = ? AND kind = 'bo_tro'`, c.id);
     sosAuto.xacNhanCase(gvcn, c.id, { nhom: ma, moTa: 'Viết thiếu ý, sai thì động từ ở đoạn 2.', pa: { soBuoi: 2 } });
     const iv = issues(c.id);
@@ -231,8 +231,8 @@ export async function runPrOv12cTests(t: YThucTestKit) {
     assert(one('SELECT summary FROM sos_cases WHERE id = ?', c.id).summary === 'Viết thiếu ý, sai thì động từ ở đoạn 2.', 'mô tả');
   }));
 
-  /* Rà #389 (đặc tả 7.2): GVCN làm được dù KHÔNG dạy môn đó — MB FOU 12: GVCN dạy L + R, Writing do GVBM khác dạy. */
-  check('OV12c-7b · GVCN không dạy môn: Xác nhận Case Progress được (máy chủ + cờ nút); GVBM môn khác vẫn 403; Case về GVCN (không ai dạy môn) có dòng ở Công việc', () => thu(() => {
+  /* PR-64 a8 (chủ SP 17/12, thay rà #389): GVCN KHÔNG dạy môn đó thì KHÔNG xác nhận Case — MB FOU 12: GVCN dạy L + R, Writing do GVBM khác dạy. */
+  check('OV12c-7b · GVCN không dạy môn: KHÔNG Xác nhận Case Progress (máy chủ 403 + không nút); GVBM kỹ năng làm; Case về GVCN (không ai dạy môn) có dòng ở Công việc', () => thu(() => {
     const lopF = classId('MB FOU 12');
     const gvcn = loadPrincipal(one(`SELECT user_id u FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active'`, lopF).u);
     const gvW = one(`SELECT user_id u FROM teacher_assignments WHERE class_id = ? AND skill = 'writing' AND status = 'active'`, lopF).u;
@@ -243,7 +243,8 @@ export async function runPrOv12cTests(t: YThucTestKit) {
     nhapThuong(em.pt, { listening: 18, reading: 18, writing: 10, speaking: 18 });
     const c = one(`SELECT * FROM sos_cases WHERE student_id = ? AND topic = 'writing'`, em.id);
     assert(c.owner_user_id === gvW, `Case về GVBM Writing: ${c.owner_user_id}`);
-    assert(cases.caseDetail(gvcn, c.id).viewer.coTheXacNhanCase === true, 'cờ nút Xác nhận Case của GVCN');
+    assert(cases.caseDetail(gvcn, c.id).viewer.coTheXacNhanCase === false, 'GVCN không dạy Writing: không nút Xác nhận Case');
+    assert(cases.caseDetail(loadPrincipal(gvW), c.id).viewer.coTheXacNhanCase === true, 'GVBM Writing có nút');
     /* Rà #389 (2): FOU PA Bổ trợ chung do GVCN dạy — GVBM Writing không sửa được PA (UI ẩn "Sửa" theo `ghiDuoc` = luật Sửa PA), GVCN sửa được. */
     const bt = (p: any) => cases.caseDetail(p, c.id).interventions.find((x: any) => x.kind === 'bo_tro');
     assert(bt(loadPrincipal(gvW)).ghiDuoc === false && bt(gvcn).ghiDuoc === true, `ghiDuoc PA chung: GVBM ${bt(loadPrincipal(gvW)).ghiDuoc} · GVCN ${bt(gvcn).ghiDuoc}`);
@@ -252,8 +253,11 @@ export async function runPrOv12cTests(t: YThucTestKit) {
     let loiS: any = null;
     try { sosAuto.xacNhanCase(gvS, c.id, { nhom: maW, moTa: 'Viết thiếu ý, sai thì động từ ở đoạn 2.' }); } catch (e) { loiS = e; }
     assert(loiS?.status === 403, `GVBM Speaking: ${loiS?.status}`);
-    sosAuto.xacNhanCase(gvcn, c.id, { nhom: maW, moTa: 'Viết thiếu ý, sai thì động từ ở đoạn 2.' });
-    assert(issues(c.id)[0]?.role === 'primary', 'GVCN xác nhận được');
+    let loiCn: any = null;
+    try { xoaNho(); sosAuto.xacNhanCase(gvcn, c.id, { nhom: maW, moTa: 'Viết thiếu ý, sai thì động từ ở đoạn 2.' }); } catch (e) { loiCn = e; }
+    assert(loiCn?.status === 403, `GVCN: ${loiCn?.status}`);
+    xoaNho(); sosAuto.xacNhanCase(loadPrincipal(gvW), c.id, { nhom: maW, moTa: 'Viết thiếu ý, sai thì động từ ở đoạn 2.' });
+    assert(issues(c.id)[0]?.role === 'primary', 'GVBM Writing xác nhận được');
     /* Không ai dạy Speaking → Case về GVCN; GVCN không có SOS_EDIT môn đó nhưng vẫn có dòng "Xác nhận Case" của mình. */
     conn.prepare(`UPDATE teacher_assignments SET status = 'inactive' WHERE class_id = ? AND skill = 'speaking'`).run(lopF);
     xoaNho();

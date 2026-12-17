@@ -159,7 +159,7 @@ export async function runPrRa2511SuaTests(t: any) {
     assert(ma(() => await_.cases.moLaiCase(P.mbManager, r.id, { hoanTac: true })) === 409 && tt() === 'done', 'quá cửa sổ → 409');
     assert(ma(() => await_.cases.moLaiCase(P.admin, r.id)) === 200 && tt() !== 'done', 'Mở lại Case (không Hoàn tác) như cũ');
     const web = doc('web/src/modules/cases/ThaoTacCase.tsx');
-    assert(/toast\.hoanTac\(t\('Đã hoàn thành Case'\)/.test(web) && /mo-lai`, \{ hoanTac: true \}/.test(web), 'toast Hoàn thành Case có Hoàn tác gọi mo-lai hoanTac');
+    assert(/onSaved\(\{ chu: t\('Đã hoàn thành Case'\), hoanTac:/.test(web) && /mo-lai`, \{ hoanTac: true \}/.test(web), 'Hoàn thành Case có "✓ Đã hoàn thành Case · Hoàn tác" (PR-64 K5: tại Kết luận, không toast) gọi mo-lai hoanTac');
   }));
 
   check('R5d · Thẻ chờ duyệt, HV chuyển MB → CP: QL CP duyệt được + thấy ở hộp CP; QL MB thôi (trước: cả hai 403)', () => thu(() => {

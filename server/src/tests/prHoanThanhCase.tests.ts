@@ -42,11 +42,11 @@ export async function runPrHoanThanhCaseTests(t: YThucTestKit) {
     assert(sau.cs !== 'done' && (sau.ps === 'started' || sau.ps === 'planned'), JSON.stringify(sau));
   }));
 
-  check('HTC-2 · web: ô tick "Hoàn thành Case" (không dấu "?") chỉ khi kết thúc PA (Kết thúc PA / Kết quả cuối) + PA cuối + người xem hoàn thành được; lưu kết quả rồi /cases/:id/outcome (chủ SP 13/11: không Hoàn tác)', () => {
+  check('HTC-2 · web: ô tick "Hoàn thành Case" (không dấu "?") chỉ khi kết thúc PA (Kết thúc PA / Kết quả cuối) + PA cuối + người xem hoàn thành được; lưu kết quả rồi /cases/:id/outcome (PR-64 K5, thay lời 13/11: có Hoàn tác = mở lại Case rồi đảo lần ghi)', () => {
     const c = web('cases/CapNhatTuan.tsx');
     assert(/\{t\('Lưu xong thì hoàn thành Case'\)\}/.test(c) && !/Hoàn thành Case luôn\?|'Hoàn thành Case\?'/.test(c), 'nhãn ô tick');   // N116 (v31): nhãn "Lưu xong thì hoàn thành Case"
     assert(/const ketThucPa = !sua && \(lanCuoi \|\| decision === 'end'\)/.test(c) && /hoanThanhCase && ketThucPa/.test(c), 'điều kiện hiện ô');
-    assert(/api\.post\(`\/cases\/\$\{hoanThanhCase\.caseId\}\/outcome`/.test(c) && !/\/mo-lai/.test(c), 'gọi Hoàn thành; không Hoàn tác (Mở lại) ở form');
+    assert(/api\.post\(`\/cases\/\$\{hoanThanhCase\.caseId\}\/outcome`/.test(c) && /if \(moCase\) await api\.post\(`\/cases\/\$\{moCase\}\/mo-lai`, \{ hoanTac: true \}\)/.test(c), 'gọi Hoàn thành; Hoàn tác mở lại Case (PR-64 K5)');
     assert(/const noteHt = htNote \?\? \(nhanXetTheoBuoi \? ghepBuoi : progress\)/.test(c), 'kết luận điền sẵn Nhận xét');
     const p = web('cases/CasePanel.tsx');
     assert(/function paCuoiHoanThanh\(/.test(p) && /hoanThanhCase=\{paCuoiHoanThanh\(data, iv\.id\)/.test(p) && /ketLuanSan=/.test(p), 'CasePanel truyền PA cuối + kết luận sẵn');

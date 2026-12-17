@@ -299,13 +299,13 @@ export type NguCanhMoForm = { branchId: number | null; parent?: { branchId?: num
 /**
  * Giá trị đầu của form Giao việc — tính MỘT lần lúc mở (F03: trước đây tính một lần lúc trang dựng, nên đổi bộ lọc rồi mở lại vẫn
  * mang chi nhánh cũ). Có việc cha thì chi nhánh theo việc cha (ô chi nhánh không hiện với việc con); không thì theo bộ lọc —
- * "Tất cả" → '' ("Toàn hệ thống"). Hạn việc con = hạn cha trừ một ngày (mục 8.6); kết quả đã qua thì để trống.
+ * "Tất cả" → '' ("Toàn hệ thống"). Hạn việc con = hạn việc chính (chủ SP 17/12, PR-64; thay "hạn cha − 1" mục 8.6); hạn đã qua thì để trống.
  */
 export function giaTriDauGiaoViec(c: NguCanhMoForm, homNay: string): { branch: string; group: string; due: string } {
   const p = c.parent ?? null;
   const branch = p ? String(p.branchId ?? '') : String(c.branchId ?? '');
   const group = p?.group ?? c.defaultGroup ?? 'curriculum';
-  const hanCon = p?.due ? addDaysIso(p.due, -1) : '';
+  const hanCon = p?.due ? p.due.slice(0, 10) : '';
   return { branch, group, due: hanCon && hanCon >= homNay.slice(0, 10) ? hanCon : '' };
 }
 

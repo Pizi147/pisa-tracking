@@ -62,7 +62,7 @@ export async function runPrN272Tests(t: { check: any; assert: any; conn: any; P:
     assert(tin().length <= t1.length && !tin().some((n) => n.title.startsWith('Dừng hẳn')), 'Hoàn tác Mở lại không sinh thêm chuông "Dừng hẳn" (N273: còn rút "mở lại")');
     xoaNho(); assert((mt.mgmtTaskDetail(P.admin, id) as any).progress === 'stopped', 'Hoàn tác Mở lại = dừng lại');
     const w = doc('web/src/modules/worklist/MgmtTasksPage.tsx');
-    assert(/canMoLai \? \[\{ key: 'mo-lai'/.test(w), 'panel ⋯ có "Mở lại"');
+    assert(/canMoLai && !data\.viewer\.viecTay \? \[\{ key: 'mo-lai'/.test(w) && /data\.viewer\.canMoLai && <button[^>]*onClick=\{\(\) => setHoiMo\(true\)\}>\{t\('Mở lại'\)\}/.test(w), 'Mở lại: việc tuyến ở ⋯, việc tay dừng cũ ở dòng "Đã dừng (cũ) · Mở lại" (PR-64)');
     assert(/baoDoi\?\.\(\{ loai: 'van_hanh'[^\n]*moLai, taiLai: true \}\)/.test(w) && !/else onDone\(\)/.test(w), 'Mở lại / Hoàn tác (dừng lại) báo Công việc tải lại, không "xong" (không tô ✓)');
   }));
 

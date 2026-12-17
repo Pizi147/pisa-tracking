@@ -9,7 +9,8 @@ import { ONgay } from '../../ui/ONgay.tsx';
 import { BaoCha, BaoMucDau, useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { useAnhO } from '../../ui/HangAnh.tsx';
-import { TRAN_CHU_DAI, moiKhoaGui, type NguoiChon } from '@shared/domain/index.ts';
+import { TRAN_CHU_DAI, giaTriDauGiaoViec, moiKhoaGui, type NguoiChon } from '@shared/domain/index.ts';
+import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { t } from '@shared/i18n/index.ts';
 import { KhoiTuyen, MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import type { BuocTuyen, TrangThaiBuoc, Tuyen } from '../yThuc/kieu.ts';
@@ -119,6 +120,7 @@ export function MucViecCon({ g, onDoi, chaLoai, coTuyen, mon, uuTien }: { g: Kho
     return () => baoMucDau('viec-con', null);
   }, [baoMucDau, taoDuoc]);
   const toi = session?.user?.fullName;
+  const { homNay } = useNgayNghiepVu();
   /* N212: việc con của một việc chính (khung Chuyển lớp / Đổi GV…) → Tuyến của VIỆC CHÍNH, bước của việc này nhấn — không tuyến riêng "Tạo việc · Thực hiện". */
   const kc = useKhungCua(g);
   const khung = coTuyen ? null : kc;
@@ -132,7 +134,7 @@ export function MucViecCon({ g, onDoi, chaLoai, coTuyen, mon, uuTien }: { g: Kho
     <>
       {khung ? <TuyenViecChinh cha={khung} dang={laBuocCua(g, mon)} /> : tuyen && <KhoiTuyen tuyen={tuyen} />}
       {taoDuoc && (them
-        ? <ThemViecCon branchId={g.branchId} gan={{ chaLoai: chaLoai ?? g.loai, chaId: g.id }} uuTien={uuTien} onHuy={() => setThem(false)}
+        ? <ThemViecCon branchId={g.branchId} gan={{ chaLoai: chaLoai ?? g.loai, chaId: g.id }} hanDau={giaTriDauGiaoViec({ branchId: null, parent: { due: g.han } }, homNay).due} uuTien={uuTien} onHuy={() => setThem(false)}
           onXong={() => { setThem(false); invalidate('/my-work'); onDoi(); }} onTaiLai={() => { invalidate('/my-work'); onDoi(); }} />
         : <button type="button" className="btn btn-sm min-h-[44px] w-fit sm:min-h-[32px]" onClick={() => setThem(true)}>{t('+ Việc con')}</button>)}   {/* chủ SP 03/12: NÚT có viền, hàng riêng dưới Tuyến; giữ cả mục ⋯ */}
     </>

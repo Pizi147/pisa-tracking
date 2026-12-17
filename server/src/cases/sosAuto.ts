@@ -407,7 +407,7 @@ export function xacNhanCase(p: Principal, caseId: number, input: {
   const c = conn.prepare(`SELECT sc.*, COALESCE(sc.cycle_id, (SELECT a.cycle_id FROM assessment_attempts a WHERE a.id = sc.attempt_id)) AS eff_cycle_id
       FROM sos_cases sc WHERE sc.id = ?`).get(caseId) as any;
   if (!c) throw notFound('Không tìm thấy Case');
-  if (!o.daKiemQuyen && !coTheXacNhanCase(p, caseId)) throw forbidden(EDIT_MESSAGE);   // GV dạy môn · QL · GVCN lớp đang học (đặc tả 7.2)
+  if (!o.daKiemQuyen && !coTheXacNhanCase(p, caseId)) throw forbidden(EDIT_MESSAGE);   // GV kỹ năng đó · QL (PR-64 a8: GVCN không)
   const st = sosCaseState(caseId);
   if (!st.fromSos) throw badRequest('Chỉ Case máy tạo từ kết quả Test mới có bước Xác nhận Case.');
   if (c.status === 'done') throw badRequest('Case này đã đóng rồi.');
