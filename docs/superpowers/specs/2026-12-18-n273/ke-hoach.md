@@ -59,6 +59,7 @@ Luật: `grep -n "^| N273 " plan.md` (sửa N11 phần Case khi tạm dừng, N1
 **PR-59 · Bộ lọc Trạng thái, chi nhánh, Speaking chấm chung, tốc độ Công việc (N274, c5, c7, d1, d2)** — sau PR-52 (chung `HoTroHocVienTab.tsx`); song song PR-56 được.
 - N274 Góc nhìn: mọi tài khoản ≥ 2 vai có "Góc nhìn" (`shared/domain/people.ts:55` bỏ điều kiện manager / system_admin; kiểm `apGocNhin` giữ dữ liệu vai đang chọn; sửa phép kiểm cũ khẳng định luật cũ).
 - N274 Lưu trữ: link "Lưu trữ ›" luôn có cạnh bộ lọc Trạng thái (dùng `duongLuuTru`), mọi vai / góc nhìn / cả khi trống; giữ hai link cũ.
+- N274 ô chọn người: Lead TVV "Của TVV", Lead BPXL "Của BPXL" (`HoTroHocVienTab.tsx:946`, `congViec.ts:376`); Admin có Của tôi · Của GV · Tất cả như Head (nhóm Điểm / Báo cáo PH vẫn có).
 - N274 (làm ĐẦU TIÊN): bộ lọc Chưa hoàn thành · Đã hoàn thành · Tất cả luôn hiện — mọi vai, mọi cách xem, cả khi trống (`HoTroHocVienTab.tsx:344` `coDaXong`, `:996` `elTt`); `/my-work/da-xong` trả theo phạm vi đang xem (quyền xem, trần dòng, ghi trần ở `tocDoDuong.ts`).
 - c7: Head, GĐCN, GV, TVV chỉ thấy chi nhánh của mình (máy chủ theo grant, ẩn bộ lọc khi một chi nhánh); CX, QT mặc định "Tất cả", số menu + đầu trang đếm mọi chi nhánh (`useChiNhanhMacDinh`, `chiNhanhMacDinh.ts`).
 - c5: một dòng "Speaking chấm chung · n bài", bỏ câu tĩnh (`HoTroHocVienTab.tsx:1084-1091`, `v34CongViec.ts:19`).
