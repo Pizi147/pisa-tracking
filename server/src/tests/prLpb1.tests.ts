@@ -319,6 +319,7 @@ export async function runPrLpb1Tests(t: any) {
     const bg = Number(conn.prepare(`INSERT INTO ban_giao_gv (class_id, nguoi_cu, nguoi_lam, hieu_luc, han, trang_thai, tao_luc, tao_boi) VALUES (?, ?, ?, ?, ?, 'mo', ?, ?)`)
       .run(lop, CU, CU, TODAY, addDays(TODAY, 7), now, P.mbManager.userId).lastInsertRowid);
     conn.prepare(`INSERT INTO ban_giao_gv_mon (ban_giao_id, mon, nguoi_moi, doi_id, trang_thai) VALUES (?, 'listening', ?, ?, 'mo')`).run(bg, MOI, doi);
+    emFt(lop);   // N273 c12: bàn giao không còn HV thì không hiện việc — lớp thử cần một HV GV cũ đã dạy
     xoaNho();
     const [ckC, ckG, ckH] = [await vao(CU), await vao(G), await vao(H)];
     assert(coViec(loadPrincipal(CU), `ban_giao_gv:${bg}`)?.mine, 'tiền đề: GV cũ giữ việc bàn giao');

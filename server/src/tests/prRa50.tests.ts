@@ -113,7 +113,7 @@ export async function runPrRa50Tests(t: any) {
     d.ghiNhap(k, V, 'ket-qua-nx:9:k2', 'kỳ chưa ai lưu', false);
     assert(d.docNhapChuyen(k, V, 'ket-qua-nx:9:k2', 'ket-qua-nx:9') === 'kỳ chưa ai lưu', 'kỳ chưa ai lưu: form Ghi nạp nháp thẳng');
     const cp = doc('web/src/modules/cases/CasePanel.tsx');
-    assert(/key=\{taiLaiKy != null && \(iv\.cycleNo \?\? 1\) !== taiLaiKy \? `ghi:k\$\{iv\.cycleNo \?\? 1\}` : 'ghi'\}[^\n]*onTaiLai=\{\(\) => setTaiLaiKy\(iv\.cycleNo \?\? 1\)\}/.test(cp), 'form mở lại một lần theo kỳ mới sau Tải lại');
+    assert(/key=\{ketThucMt \? 'ket-thuc-mt' : taiLaiKy != null && \(iv\.cycleNo \?\? 1\) !== taiLaiKy \? `ghi:k\$\{iv\.cycleNo \?\? 1\}` : 'ghi'\}[^\n]*onTaiLai=\{\(\) => setTaiLaiKy\(iv\.cycleNo \?\? 1\)\}/.test(cp), 'form mở lại một lần theo kỳ mới sau Tải lại');
     assert(/setForm\(null\); setTaiLaiKy\(null\);/.test(cp), 'đóng form → về giữ kỳ lúc mở (N03)');
     /* PR-50b (N270, bấm thử TC-5): PA Tutor ghi nhận xét ở dòng Tutor (không có ô Nhận xét) — "Tải lại" giữ các dòng theo kỳ cũ, Sửa mời "Dùng". */
     assert(/if \(!sua && coBuoi && buoi\.some\(\(x\) => x\.nhanXet\.trim\(\)\)\) traLaiO\(`\$\{khoaBuoi\}\$\{ky\}`, buoi\); onTaiLai\?\.\(\); \};/.test(w), 'Tải lại: giữ dòng Tutor đang gõ (kỳ cũ)');

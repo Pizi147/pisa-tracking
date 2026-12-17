@@ -99,6 +99,8 @@ export async function runPrN71Tests(t: any) {
           intake.commitIntake(P.admin, { classId: fou, rows: [{ fullName: ten, target: 5, email: `n71-${seq}@thu.pisa`, dob: '2012-01-01' }], idempotencyKey: `n71-${seq}` });
           return get('SELECT id FROM students WHERE full_name = ?', ten).id as number;
         });
+        /* N273 c12 (Q2): HV học từ khai giảng (intake ghi ngày hôm nay — rời cùng tuần vào lớp thì lệnh không phiếu). */
+        conn.prepare(`UPDATE enrollments SET started_at = '2026-08-03' WHERE class_id = ?`).run(fou);
         for (const sid of sids) for (const k of ['listening', 'reading', 'speaking']) {
           conn.prepare(`INSERT INTO assessment_scores (attempt_id, skill, raw_score, raw_total, entered_at) VALUES (?,?,70,100,?)`).run(final(sid), k, new Date().toISOString());
         }
