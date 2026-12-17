@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 17/12 đêm → sáng 18/12 — đêm uỷ quyền 17/12 (#3137) ĐÃ XONG, không còn session con nào chạy. Merge đêm: #3140 PR-35b · #3141 PR-21b · #3143 PR-24 · #3131 PR-45 · #3145 PR-46 · #3147 PR-47 · #3148 PR-48 · #3152 PR-36 · #3156 PR-36b · #3158 PR-49 (+ tài liệu #3142–#3159). Chưa deploy. Migrate lần tới: PR-29, PR-32, N227, N244, N225, PR-28, PR-41 `idx_cycle_hen_hoc_tiep`, PR-25 `migratePrB504` + `migratePrN258`.
+Cập nhật: 17/12 đêm → sáng 18/12 — đêm uỷ quyền 17/12 (#3137) ĐÃ XONG, không còn session con nào chạy. Merge đêm: #3140 PR-35b · #3141 PR-21b · #3143 PR-24 · #3131 PR-45 · #3145 PR-46 · #3147 PR-47 · #3148 PR-48 · #3152 PR-36 · #3156 PR-36b · #3158 PR-49 (+ tài liệu #3142–#3159). Chưa deploy. Migrate lần tới: PR-29, PR-32, N227, N244, N225, PR-28, PR-41 `idx_cycle_hen_hoc_tiep`, PR-25 `migratePrB504` + `migratePrN258`, PR-51 `prN271` (người phụ trách Case tạm; bản chép đổi 3 Case). 18/12 merge thêm #3164 PR-50 · #3166 PR-50b · #3165 PR-51.
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
