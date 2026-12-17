@@ -14,7 +14,7 @@ import { nguoiGiuGoc, roiLop } from '../cases/lucHan.ts';
 import {
   NGOAI_THANG, bacCuaLoai, bacHienTai, bacKeTiep, batBuocTu, chuoiThang, nhomEm, trangThaiViPham, hanTheoNgay, hanTai, ngayTheoGioVN,
   type MeasureStatus, type NhanYThucEm, type NhomEm, type TrangThaiViPhamKq, type TrangThaiVp, type ViPhamVao,
-  nhomViPham,
+  nhomViPham, hanThucHienTuMoc,
 } from '../../../shared/domain/index.ts';
 
 export type XuLyEm = {
@@ -72,6 +72,8 @@ export type EmYThuc = {
   daDuyet: { id: number; kind: string; customName: string | null; han: string | null; quaHan: boolean; /** N219 A3: lớp gốc (lớp vi phạm đầu của lần xử lý). */ goc: number | null }[];
   /** N219 A3: lớp gốc của việc Xử lý vi phạm — lớp của vi phạm bắt buộc xử lý SỚM NHẤT (em chuyển lớp trước hạn → GVCN lớp đó giữ). */
   gocXl: number | null;
+  /** N273 c14: mốc lớp (max ngày vào lớp đang học, ngày Quay lại) — hạn "Đã thực hiện" của lần đã xong sau khi em vào lớp này tính từ đây. */
+  mocLop: string | null;
   /** Có đề xuất đang chờ QL duyệt (kể cả khi đề xuất đại diện là một đề xuất đã duyệt). */
   coChoDuyet: boolean;
   /**
@@ -185,17 +187,15 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
     }
   }
   /* Ghi danh hiện tại (đang học hoặc tạm dừng) mới nhất + GVCN đang hiệu lực của lớp đó + trạng thái em + ngày Quay lại gần nhất. */
-  const gd = new Map<number, { lopId: number | null; batDau: string | null; gvcn: number | null; tamDung: boolean; ketThuc?: boolean; cuoiKhoa?: boolean }>();
+  const gd = new Map<number, { lopId: number | null; batDau: string | null; gvcn: number | null; tamDung: boolean; ketThuc?: boolean }>();
   const quayLai = new Map<number, string>();
   for (const r of conn.prepare(
     `SELECT s.id, s.status AS s_status, s.archived_at AS s_luu_tru, e.class_id, e.started_at,
             ${QUAY_LAI_SQL('s.id')} AS quay_lai,   -- Lưu trữ (26/11): lần quay lại THẬT (sau một lần dừng) — cùng mốc với việc chấm
-            ${GVCN_LOP_SQL('e')} AS gvcn,
-            -- N269 ⑩: vào lớp này bằng chuyển lớp lúc hết khoá (việc Ý thức đang chạy ở lại GVCN cũ — giữ hạn cũ)
-            (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = s.id AND l.lop_dich_id = e.class_id AND l.trang_thai = 'da_chuyen' AND l.boi_canh = 'cuoi-khoa' LIMIT 1) AS cuoi_khoa
+            ${GVCN_LOP_SQL('e')} AS gvcn
        FROM students s LEFT JOIN enrollments e ON e.student_id = s.id AND e.status IN ('active', 'paused')
       WHERE s.id IN (${ph}) ORDER BY e.id`).all(homNay, homNay, json) as any[]) {
-    gd.set(r.id, { lopId: r.class_id ?? null, batDau: r.started_at ?? null, gvcn: r.gvcn ?? null, tamDung: r.s_status === 'inactive', ketThuc: r.s_status === 'finished' && !!r.s_luu_tru, cuoiKhoa: !!r.cuoi_khoa });
+    gd.set(r.id, { lopId: r.class_id ?? null, batDau: r.started_at ?? null, gvcn: r.gvcn ?? null, tamDung: r.s_status === 'inactive', ketThuc: r.s_status === 'finished' && !!r.s_luu_tru });
     if (r.quay_lai) quayLai.set(r.id, r.quay_lai);
   }
 
@@ -252,10 +252,8 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
       && !truocQl(m.status === 'da_duyet' ? m.quyetLuc ?? m.createdAt : m.createdAt)).sort((a, b) => a.id - b.id)[0];
     const lanDangDi = dd ? { id: dd.id, kind: dd.kind, customName: dd.customName, status: dd.status as 'cho_duyet' | 'da_duyet' } : null;
     const xong = dsXl.filter((m) => m.status === 'done' && m.performedOn).map((m) => m.performedOn!).sort().pop() ?? null;
-    /* N269 ⑩: vào lớp bằng chuyển lớp cuối khoá → hạn tính như chưa vào lớp mới; hạn đó còn tới ngày vào lớp (GVCN cũ giữ) thì giữ (`giuHanCu`). */
-    const vaoLop = g.batDau?.slice(0, 10) ?? null;
-    const cuoiKhoa = g.cuoiKhoa && vaoLop && mocLop === vaoLop ? { vao: vaoLop, mocCu: quayLai.get(sid)?.slice(0, 10) ?? null } : null;
-    const n = { homNay, mocLop, tamDung: g.tamDung, dangDi: !!lanDangDi, xongGanNhat: xong, cuoiKhoa };
+    /* N273 c14 (thay N269 ⑩): chuyển lớp mọi kiểu → hạn tính lại từ `mocLop` (ngày vào lớp mới). */
+    const n = { homNay, mocLop, tamDung: g.tamDung, dangDi: !!lanDangDi, xongGanNhat: xong };
     const viPham = new Map(vao.map((v) => [v.id, trangThaiViPham(v, bb.get(v.id) ?? null, n)]));
 
     /* Khai trỏ lộ trình đầu chuỗi lúc khai. N36: lớp thường → FT nay nối chuỗi — dòng khai ở lộ trình FT (đầu chuỗi theo luật cũ) vẫn tính; nhiều dòng
@@ -268,7 +266,8 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
     const bac = bacHienTai(xongChuoi, khaiRow?.bac ?? null, mocKhai);
 
     /* PR-S3F #7: V4-9 cho đề xuất bất cứ lúc nào nên có thể hai đề xuất cùng lúc — đã duyệt (sớm nhất) thắng, rồi mới tới chờ duyệt (mới nhất). */
-    const hanThucHien = (m: XuLyEm) => (g.tamDung ? null : hanThucHienTu(m.quyetLuc ?? null));
+    /* N273 c14: em vào lớp đang học sau ngày Head duyệt (chuyển lớp) → hạn "Đã thực hiện" tính lại từ ngày vào lớp (GVCN mới nhận). */
+    const hanThucHien = (m: XuLyEm) => (g.tamDung || !m.quyetLuc ? null : hanThucHienTuMoc(m.quyetLuc, mocLop));
     const daDuyet = xlTinh.filter((m) => m.status === 'da_duyet' && !truocQl(m.quyetLuc ?? m.createdAt))
       .sort((a, b) => (a.quyetLuc ?? '').localeCompare(b.quyetLuc ?? '') || a.id - b.id)
       .map((m) => { const han = hanThucHien(m); return { id: m.id, kind: m.kind, customName: m.customName, han, quaHan: !!han && homNay > han,
@@ -310,7 +309,7 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
       daDuyet, coChoDuyet: !!choDuyet, lanDangDi, conViecXuLy: !g.tamDung && batBuoc.length + moi.length > 0 && !choDuyet && !lanDangDi,
       /* N219 A3 + N246: lớp gốc = lớp vi phạm SỚM NHẤT còn chờ (bắt buộc hoặc chờ GVCN quyết). */
       gocXl: [...viPham].filter(([, x]) => x.t === 'can_xu_ly' || x.t === 'moi' || x.t === 'qua_han').map(([id]) => lopVp.get(id)).find((x) => x != null) ?? null,
-      xuLyGanNhat: xong,
+      xuLyGanNhat: xong, mocLop,
     });
   }
   return out;
@@ -450,8 +449,9 @@ export const nhanCoQuyetBac = (nhan: string, m: Parameters<typeof quyetBac>[0]):
 };
 
 /**
- * N219 A3 (khuôn 1.1, chủ SP 13/12 "ở lại GV cũ hết"): người giữ việc Ý thức — khoá `x:{em}` (Xử lý vi phạm) · `d:{lần xử lý}` (Đã thực hiện). Quá hạn → GVCN lúc hạn;
- * em rời lớp gốc trước hạn → GVCN lớp gốc lúc rời; mất vai → Head chi nhánh lớp gốc làm thay; không khoá = GVCN lớp em đang học (như cũ). Tạm dừng: không việc.
+ * Người giữ việc Ý thức — khoá `x:{em}` (Xử lý vi phạm) · `d:{lần xử lý}` (Đã thực hiện). N273 c14 (chủ SP 18/12, SỬA N140 / N83 / N219 A3 riêng việc vi phạm):
+ * em đang học lớp KHÁC lớp gốc (chuyển lớp) → không khoá = GVCN lớp em đang học, hạn đã tính lại từ ngày vào lớp. Em không còn lớp nào (lớp kết thúc) → GVCN lớp gốc
+ * lúc rời (N71); còn ở lớp gốc mà quá hạn → GVCN lúc hạn (N83 đổi GVCN); mất vai → Head chi nhánh lớp gốc làm thay. Tạm dừng: không việc.
  * Một hàm cho Công việc + quyền (`requireLamViecYThuc`, `giuThucHienLucHan`). Tối đa hai câu cho cả lô (ngày rời · người lúc hạn), 0 khi không em nào có việc.
  */
 export function nguoiGiuYThuc(ems: ReadonlyMap<number, EmYThuc>, homNay: string): Map<string, number> {
@@ -461,6 +461,8 @@ export function nguoiGiuYThuc(ems: ReadonlyMap<number, EmYThuc>, homNay: string)
     if (em.soBatBuoc > 0 || em.soMoi > 0) dong.push({ k: `x:${sid}`, sid, han: em.hanXl, lop: em.gocXl });   // N246: việc Vi phạm cả khi chỉ có vi phạm chờ quyết
     for (const x of em.daDuyet) dong.push({ k: `d:${x.id}`, sid, han: x.han, lop: x.goc });
   }
-  const goc = roiLop(dong.flatMap((d) => (d.lop != null && d.lop !== ems.get(d.sid)?.lopId ? [[d.sid, d.lop] as [number, number]] : [])));   // lớp gốc = lớp đang học → chưa rời, 0 câu
-  return nguoiGiuGoc(dong.map((d) => { const g = d.lop != null ? goc.get(`${d.sid}:${d.lop}`) : undefined; return { k: d.k, sid: d.sid, han: d.han, roi: g?.roi ?? null, cnGoc: g?.cn ?? null }; }), homNay);
+  /* N273 c14: em đang ở lớp khác lớp gốc → bỏ dòng (GVCN hôm nay giữ). Chỉ em không còn lớp (lopId null) mới đọc ngày rời — 0 câu khi không em nào như vậy. */
+  const giu = dong.filter((d) => { const lop = ems.get(d.sid)?.lopId ?? null; return d.lop == null || lop == null || d.lop === lop; });
+  const goc = roiLop(giu.flatMap((d) => (d.lop != null && d.lop !== ems.get(d.sid)?.lopId ? [[d.sid, d.lop] as [number, number]] : [])));
+  return nguoiGiuGoc(giu.map((d) => { const g = d.lop != null ? goc.get(`${d.sid}:${d.lop}`) : undefined; return { k: d.k, sid: d.sid, han: d.han, roi: g?.roi ?? null, cnGoc: g?.cn ?? null }; }), homNay);
 }

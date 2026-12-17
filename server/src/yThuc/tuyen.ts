@@ -269,6 +269,9 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
        LEFT JOIN users pu ON pu.id = m.performed_by LEFT JOIN users cu ON cu.id = m.created_by LEFT JOIN users mpt ON mpt.id = m.phu_trach_id
       WHERE m.id IN (SELECT value FROM json_each(?1)) AND m.status NOT IN ('nhap', 'rut')`,
   ).all(JSON.stringify(ids), homNay) as any[];
+  /* N273 c14: hạn "Đã thực hiện" đang chờ = hạn của Công việc (em chuyển lớp → tính lại từ ngày vào lớp) — một lần tính cho các em có lần đã duyệt. */
+  const choTh = [...new Set(rows.filter((m) => m.status === 'da_duyet').map((m) => m.sid as number))];
+  const ttTh = choTh.length ? trangThaiYThuc(choTh, homNay) : null;
   return rows.map((m) => {
     const gv = m.gvcn ? JSON.parse(m.gvcn) as [number, string] : null;
     const t: TuyenNoi = { loai: 'vi_pham', khoa: String(m.id), tieuDe: `Vi phạm · ${nhanLoaiXuLy(m.kind, m.custom_name)}`, em: { id: m.sid, ten: m.em_ten, lop: m.lop ?? null },
@@ -302,7 +305,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
         const q = ngay10(m.quyet_luc);
         /* BAOPH-0 (N72 ⑥): việc "Đã thực hiện" giao được (`da_thuc_hien`) — người được giao thắng GVCN; hạn đặt tay thắng quyết + 4. */
         t.buoc.push(buoc({ khoa: 'thuc_hien', ten: 'Đã thực hiện', trangThai: 'dang', ...(m.pt ? { ids: [m.pt], nguoi: m.pt_ten ?? null, vai: false } : giuGvcn),
-          han: m.han_chon ?? (q ? hanTheoNgay(q, hanTai('xu_ly_vi_pham', q).ngay) : null), viec: { loai: 'da_thuc_hien', id: m.id } }));
+          han: m.han_chon ?? ttTh?.get(m.sid)?.daDuyet.find((x) => x.id === m.id)?.han ?? (q ? hanTheoNgay(q, hanTai('xu_ly_vi_pham', q).ngay) : null), viec: { loai: 'da_thuc_hien', id: m.id } }));
       } else if (m.status === 'cho_duyet') t.buoc.push(buoc({ khoa: 'thuc_hien', ten: 'Đã thực hiện', trangThai: 'cho', chiTiet: 'sau khi Head duyệt', ...giuGvcn }));
       else if (m.performed_on && m.status !== 'tu_choi') t.buoc.push(buoc({ khoa: 'thuc_hien', ten: 'Đã thực hiện', trangThai: 'xong', nguoi: m.thuc_ten ?? null, ngay: m.performed_on,
         ids: m.confirmed_by ? [m.confirmed_by] : [], lam: m.confirmed_by ? [m.confirmed_by] : [] }));

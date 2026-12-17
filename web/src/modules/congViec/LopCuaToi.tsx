@@ -28,7 +28,8 @@ const xepHan = (a: WorkItem, b: WorkItem) => nang(a.urgency) - nang(b.urgency) |
 export type ChipViec = { tab: string; nhan: string; so: number; viec: number; doc: string; quaHan: boolean; dau: WorkItem; ds: WorkItem[] };
 type Chip = ChipViec;
 type Dong = { classId: number; code: string; mon: string[]; chuNhiem: boolean; test: { chu: string; han: WorkItem | null } | null; chip: Chip[];
-  /** N71: lớp đã kết thúc (ngày) — dòng mờ "Đã kết thúc", đứng sau lớp đang chạy. */ ketThuc?: string };
+  /** N71: lớp đã kết thúc (ngày) — dòng mờ "Đã kết thúc", đứng sau lớp đang chạy. */ ketThuc?: string;
+  /** N273 24: lớp tôi không còn phân công mà còn việc của tôi (Case cũ…) — dòng mờ "Lớp cũ", đứng sau lớp đang chạy. */ lopCu?: true };
 
 /**
  * Dựng dòng "Lớp của tôi" — dữ liệu ĐÃ NẠP (phiên + `/my-work`), không request thêm (`04-thiet-ke.md` 11.2). Một lớp một dòng; lớp có việc lên trên.
@@ -51,6 +52,13 @@ export function dungLopCuaToi(phanCong: readonly Assignment[], viec: readonly Wo
   }
   const cuaToi = viec.filter((x) => !laViecChamCheo(x));
   const la = cuaToi.flatMap((x) => (x.con?.length ? x.con : [x]));
+  /* N273 24: lớp có việc CỦA TÔI mà không còn trong phân công (chuyển lớp / đổi GV — N140 Case cũ ở GV cũ) → thêm dòng "Lớp cũ". */
+  for (const x of la) {
+    if (!x.mine || x.classId == null || lop.has(x.classId)) continue;
+    const kt = ketThuc.get(x.classId);
+    lop.set(x.classId, { classId: x.classId, code: x.classCode ?? kt?.code ?? `#${x.classId}`, mon: [], chuNhiem: false, test: null, chip: [],
+      ...(kt ? { ketThuc: kt.ketThuc } : { lopCu: true as const }) });
+  }
   for (const d of lop.values()) {
     const cuaLop = (x: WorkItem) => x.classId === d.classId;
     d.chip = chipViecLop(viec, d.classId, caDong);
@@ -66,7 +74,8 @@ export function dungLopCuaToi(phanCong: readonly Assignment[], viec: readonly Wo
   /* N71 (chủ SP 25/11): lớp đã kết thúc ở lại khi GV còn việc ở đó hoặc còn hạn xem (N68); hết cả hai → rời (vẫn tìm được ở Lưu trữ / ô tìm). Đứng sau lớp đang chạy. */
   const giu = [...lop.values()].filter((d) => !d.ketThuc || d.chip.length > 0 || ketThuc.get(d.classId)?.conXem);
   return giu.sort((a, b) => {
-    if (!!a.ketThuc !== !!b.ketThuc) return a.ketThuc ? 1 : -1;
+    const cu = (d: Dong) => !!(d.ketThuc || d.lopCu);
+    if (cu(a) !== cu(b)) return cu(a) ? 1 : -1;
     const x = hanSom(a), y = hanSom(b);
     if (!!x !== !!y) return x ? -1 : 1;
     if (x && y) { const k = xepHan(x, y); if (k) return k; }
@@ -166,9 +175,10 @@ function DongLop({ d, dau, onMo }: { d: Dong; dau: boolean; onMo: (x: WorkItem) 
   return (
     <li className={`${COT} min-h-[44px] py-2 text-[13px] ${dau ? '' : 'border-t'} [@container(max-width:419px)]:flex [@container(max-width:419px)]:flex-wrap [@container(max-width:419px)]:gap-x-2 [@container(max-width:419px)]:gap-y-1 [@container(max-width:419px)]:px-4`} style={{ borderColor: 'var(--line)' }}>
       <span className={`flex min-w-0 flex-col [@container(max-width:419px)]:flex-row [@container(max-width:419px)]:items-baseline [@container(max-width:419px)]:gap-2`}>
-        <Link to={`/hoc-vien/lop/${d.classId}`} className={`whitespace-nowrap font-semibold tabular-nums leading-snug no-underline hover:!text-[color:var(--accent)] hover:underline ${nhat || d.ketThuc ? '!text-[color:var(--text-dim)]' : '!text-[color:var(--text)]'}`}>{d.code}</Link>
+        <Link to={`/hoc-vien/lop/${d.classId}`} className={`whitespace-nowrap font-semibold tabular-nums leading-snug no-underline hover:!text-[color:var(--accent)] hover:underline ${nhat || d.ketThuc || d.lopCu ? '!text-[color:var(--text-dim)]' : '!text-[color:var(--text)]'}`}>{d.code}</Link>
         {/* N71: nhãn mờ dưới mã lớp. */}
         {d.ketThuc && <span className="whitespace-nowrap text-xs text-faint" title={t('Kết thúc {ngay}', { ngay: fmtDate(d.ketThuc) })}>{t('Đã kết thúc')}</span>}
+        {d.lopCu && <span className="whitespace-nowrap text-xs text-faint">{t('Lớp cũ')}</span>}
       </span>
       {/* PTA 08/12: không cắt vai dạy — chật thì xuống dòng giữa các phần ("GVCN ·" / "Tổng hợp"), mỗi phần nguyên một khối. */}
       <span className={`min-w-0 text-[color:var(--text)] ${nhat ? '!text-dim' : ''}`}>{day.map((p, i) => <Fragment key={p}>{i > 0 && ' '}<span className="whitespace-nowrap">{p}{i < day.length - 1 && ' ·'}</span></Fragment>)}</span>

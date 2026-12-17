@@ -179,17 +179,15 @@ export async function runPrRa50Tests(t: any) {
     assert(/if \(doiChiNhanh\) \{\n\s*for \(const q of ql\)/.test(khoi) && (khoi.match(/notify\(/g) ?? []).length === 2 && !/ở lại/.test(khoi), 'không tin Ý thức ở lại cho Head');
   });
 
-  check('R50-10 · vào lớp bằng chuyển lớp cuối khoá: hạn cũ còn tới ngày vào lớp → giữ; đã quá trước đó → tính lại từ ngày vào lớp', () => {
+  /* N273 c14 (chủ SP 18/12) thay N269 ⑩: chuyển lớp mọi kiểu (cả cuối khoá) → hạn tính lại từ ngày vào lớp; không còn nhánh giữ hạn cũ. */
+  check('R50-10 · (N273 c14) vào lớp bằng chuyển lớp, kể cả cuối khoá: hạn tính lại từ ngày vào lớp', () => {
     const R = '2026-11-02';
     const v = { id: 1, occurredOn: R, reportedOn: R, xuLy: [] };
     const han = (n: any) => d.trangThaiViPham(v, R, { homNay: R, tamDung: false, ...n }).han as string;
     const cu = han({ mocLop: null });
     const vao1 = addDays(R, 1);
-    assert(cu >= vao1 && han({ mocLop: vao1, cuoiKhoa: { vao: vao1, mocCu: null } }) === cu, `giữ hạn cũ ${cu}`);
-    assert(han({ mocLop: vao1 }) !== cu, 'không cuối khoá: hạn đặt lại (M-08)');
-    const vao2 = addDays(cu, 5);
-    assert(han({ mocLop: vao2, cuoiKhoa: { vao: vao2, mocCu: null } }) === han({ mocLop: vao2 }), 'hạn cũ đã quá trước ngày vào: tính từ ngày vào lớp');
-    assert(/l\.boi_canh = 'cuoi-khoa'/.test(doc('server/src/yThuc/trangThai.ts')), 'máy chủ đọc lệnh cuối khoá cùng câu ghi danh');
+    assert(han({ mocLop: vao1 }) !== cu && han({ mocLop: vao1 }) > vao1, 'hạn đặt lại từ ngày vào lớp (M-08)');
+    assert(!/cuoi-khoa|cuoiKhoa/.test(doc('server/src/yThuc/trangThai.ts')) && !/giuHanCu/.test(doc('shared/domain/yThuc.ts')), 'bỏ nhánh giữ hạn cũ cuối khoá');
   });
 
   /* ⑪ ⑫: lớp nguồn S, hai lớp đích A, B cùng chi nhánh; HV chưa có lệnh. */

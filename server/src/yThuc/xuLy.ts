@@ -1597,6 +1597,7 @@ export function thuHoiXuLy(p: Principal, measureId: number, v: { lyDo?: unknown;
     if (id === null) throw badRequest('Lần xử lý này đang có yêu cầu thu hồi — mở lại để xem.');
     apDungThuHoi(p.userId, m, hv, lyDo, v.baoLai !== false);
     chotYeuCau(db(), theThuHoi(measureId), 'duyet', { nguoiDuyet: p.userId });
+    db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`yt-khoi-phuc:${measureId}`);   // N273 23: tin "đã khôi phục" của lần trước hết đúng
     /* N269 ⑦ (chủ SP 18/12): người khác thu hồi lần xử lý → chuông cho NGƯỜI GHI lần đó (GVCN cũ — không phải GVCN lớp em hôm nay). Hoàn tác xoá theo khoá. */
     if (m.created_by && m.created_by !== p.userId) {
       notify({ nhom: 'biet', userId: m.created_by, kind: 'discipline_de_biet', title: `${p.fullName ?? 'Ai đó'} đã thu hồi ${nhanLoaiXuLy(m.kind, m.custom_name)} · ${hv.full_name}`,
@@ -1636,11 +1637,57 @@ export function khoiPhucThuHoi(p: Principal, measureId: number): XuLyView {
   if (!quyenSuaXuLyGoc(p, m)) throw forbidden(MANAGE_MESSAGE);
   if (m.status !== 'thu_hoi') throw conflict('Lần xử lý này không còn ở trạng thái Đã thu hồi — mở lại để xem.');
   tx(() => {
-    huyThuHoiYThuc(p, measureId);
-    moLaiTraLaiKhiHoanTacThuHoi(measureId, p.userId, m.updated_at);
-    db().prepare(`UPDATE yeu_cau_duyet SET trang_thai = 'tu_dong', ly_do_dong = ?, xu_ly_luc = ? WHERE loai = 'thu_hoi_y_thuc' AND doi_tuong_loai = 'discipline_measure'
-        AND doi_tuong_id = ? AND trang_thai = 'duyet'`).run(`${p.fullName ?? 'Ai đó'} khôi phục — lần xử lý về như cũ`, nowIso(), measureId);
-    db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`yt-thu-hoi:${measureId}`);
+    /* N273 23 (K5): chụp mọi dòng Khôi phục sửa / xoá / thêm (`GhiDao`) — "✓ · Hoàn tác" ở toast đảo y nguyên (`hoanTacKhoiPhucThuHoi`). Chụp rộng theo lần xử lý
+       + em; dòng không đổi bỏ khỏi bản chụp. */
+    const g = new GhiDao(db());
+    const bl = 'measure_id = ?1 OR bao_lai_cua = ?1';
+    const vbp = `(SELECT id FROM viec_bao_ph WHERE ${bl})`;
+    g.sua('discipline_measures', 'id = ?', measureId);
+    g.sua('violations', 'student_id = ?', m.student_id);
+    g.sua('viec_bao_ph', bl, measureId);
+    g.sua('vi_pham_tra_lai', 'measure_id = ?', measureId);
+    g.sua('yeu_cau_duyet', `loai = 'thu_hoi_y_thuc' AND doi_tuong_loai = 'discipline_measure' AND doi_tuong_id = ?`, measureId);
+    for (const b of ['viec_theo_doi', 'viec_giao_lan', 'viec_mo_ta', 'viec_ten', 'viec_ket_qua', 'viec_khan', 'viec_binh_luan']) g.xoa(b, `loai = 'bao_ph' AND ref_id IN ${vbp}`, measureId);
+    g.xoa('viec_han_lan', `loai = 'bao_ph' AND viec_id IN ${vbp}`, measureId);
+    g.xoa('violation_history', `violation_id IN (SELECT violation_id FROM measure_violations WHERE measure_id = ?1) AND field = 'tra_lai_thu_hoi'`, measureId);
+    /* khoá ghép bằng chuỗi JS: `'…' || ?` với số từ JS ra "23.0" (libsql gắn số thực). */
+    g.xoa('notifications', `dedup_key = ?2 OR EXISTS (SELECT 1 FROM vi_pham_tra_lai t WHERE t.measure_id = ?1
+        AND (notifications.dedup_key = 'tra-lai-kq:' || t.id OR notifications.dedup_key LIKE 'gv:tra_lai:' || t.id || ':%'))`, measureId, `yt-thu-hoi:${measureId}`);
+    const khoa = `yt-khoi-phuc:${measureId}`;
+    g.sua('notifications', 'dedup_key = ?', khoa);   // `notify` gộp theo khoá: lần khôi phục trước còn tin → dòng bị sửa, không thêm
+    g.theoDoi('violation_history', 'violation_id IN (SELECT violation_id FROM measure_violations WHERE measure_id = ?)', [measureId], () =>
+      g.theoDoi('notifications', 'dedup_key = ?', [khoa], () => {
+        huyThuHoiYThuc(p, measureId);
+        moLaiTraLaiKhiHoanTacThuHoi(measureId, p.userId, m.updated_at);
+        db().prepare(`UPDATE yeu_cau_duyet SET trang_thai = 'tu_dong', ly_do_dong = ?, xu_ly_luc = ? WHERE loai = 'thu_hoi_y_thuc' AND doi_tuong_loai = 'discipline_measure'
+            AND doi_tuong_id = ? AND trang_thai = 'duyet'`).run(`${p.fullName ?? 'Ai đó'} khôi phục — lần xử lý về như cũ`, nowIso(), measureId);
+        db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`yt-thu-hoi:${measureId}`);
+        /* N273 23: báo GVCN của HV (người khác khôi phục) — tin "biết", Hoàn tác gỡ theo khoá. */
+        const gvcn = emCua(m.student_id).gvcnId;
+        if (gvcn && gvcn !== p.userId) {
+          notify({ nhom: 'biet', userId: gvcn, kind: 'discipline_de_biet', title: `${p.fullName ?? 'Ai đó'} đã khôi phục ${nhanLoaiXuLy(m.kind, m.custom_name)} · ${hocVien(m.student_id).full_name}`,
+            body: null, entityType: 'discipline_measure', entityId: measureId, dedupKey: khoa, duong: duongHoSoHocVien(m.student_id, { tab: 'y-thuc' }) });
+        }
+      }));
+    g.xoaThat();
+    for (const b of ['violations', 'notifications']) g.boKhongDoi(b);
+    luuGhiDao(db(), { loai: LOAI_DAO_KHOI_PHUC, bang: 'discipline_measures', id: measureId, nguoi: p.userId, ghi: g });
+  });
+  return xemXuLy(p, measureId);
+}
+
+/** N273 23: Hoàn tác Khôi phục (người vừa khôi phục, ≤ 60 giây) — mọi dòng về như trước (`daoLai`): lần xử lý về Đã thu hồi, thẻ + tin thu hồi trả lại, tin GVCN gỡ. */
+const LOAI_DAO_KHOI_PHUC = 'xu_ly.khoi_phuc_thu_hoi';
+export function hoanTacKhoiPhucThuHoi(p: Principal, measureId: number): XuLyView {
+  const m = loadXuLy(measureId);
+  if (!lamXuLyDuocGiao(p, m)) requireViewStudent(p, m.student_id);   // phạm vi trước (cùng cổng `khoiPhucThuHoi`)
+  const g = timGhiDao(db(), LOAI_DAO_KHOI_PHUC, 'discipline_measures', measureId);
+  if (!g || g.nguoi !== p.userId || Date.now() - Date.parse(g.luc) > HOAN_TAC_THU_HOI_MS) throw badRequest('Quá thời gian Hoàn tác — thu hồi lại lần xử lý nếu cần.');
+  tx(() => {
+    daoLai(db(), g, p.userId);
+    xoaNho();
+    writeAudit({ actorUserId: p.userId, action: 'discipline.revoke_undo_undo', entityType: 'discipline_measure', entityId: measureId,
+      entityLabel: `${hocVien(m.student_id).student_code} · hoàn tác khôi phục ${nhanLoaiXuLy(m.kind, m.custom_name)}` });
   });
   return xemXuLy(p, measureId);
 }
