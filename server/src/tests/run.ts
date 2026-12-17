@@ -10432,6 +10432,9 @@ await runPrN251cTests({ check, assert, conn, P, classId } as any);
 /* PR-24: câu chặn đúng vai · 403 trước 400 · hồ sơ cá nhân · chuông · N244 ④ Head xoá tutor thêm nhầm. */
 const { runPrChuTests } = bocTep('prChu', await import('./prChu.tests.ts'));
 await runPrChuTests({ check, checkAsync, assert, conn, P } as any);
+/* N271: Case khi SOS còn tạm — quyền sửa, người phụ trách theo lớp đang học, Head đổi người, hết SOS (giữ / Thùng rác), mô tả Case cũ, chặn Hoàn thành. */
+const { runPrN271Tests } = bocTep('prN271', await import('./prN271.tests.ts'));
+await runPrN271Tests({ check, assert, conn, P, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

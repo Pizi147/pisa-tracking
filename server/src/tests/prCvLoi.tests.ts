@@ -180,7 +180,7 @@ export async function runPrCvLoiTests(t: YThucTestKit) {
     assert(dem() === dong(), `sau chuyển: Tổng quan ${dem()} ≠ Công việc ${dong()}`);
   }));
 
-  check('K9 gán chủ bỏ qua HV Lưu trữ / Tạm dừng và Case tạm; Case lớp đủ người nhưng trống chủ có dòng dự phòng "Chọn người phụ trách"', () => thu(() => {
+  check('K9 gán chủ bỏ qua HV Lưu trữ / Tạm dừng (Case tạm: theo GV lớp đang học — N271 d); Case lớp đủ người nhưng trống chủ có dòng dự phòng "Chọn người phụ trách"', () => thu(() => {
     const c = caseCuaLop();
     const sid = one('SELECT COALESCE(sc.student_id, a.student_id) s FROM sos_cases sc LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE sc.id = ?', c.id).s;
     /* Dòng dự phòng: lớp đủ người, Case trống (dữ liệu cũ chưa migrate) — vẫn có việc cho QL, số Tổng quan khớp. */
@@ -192,7 +192,7 @@ export async function runPrCvLoiTests(t: YThucTestKit) {
     conn.prepare(`UPDATE students SET archived_at = NULL WHERE id = ?`).run(sid);
     conn.prepare('UPDATE sos_cases SET tam = 1 WHERE id = ?').run(c.id);
     owner.ganChuCaseThieu({ classId: LOP, actorId: null, luc: '2026-10-21T00:00:00Z' });
-    assert(chuCua(c.id) === null, 'Case tạm → không gán');
+    assert(chuCua(c.id) !== null, 'N271 d: Case tạm → GV kỹ năng lớp đang học');
   }));
 
   check('K10 GVBM lớp thường: bảng lớp trả cờ đổi lịch = máy chủ — dời tay chỉ Quản lý (R14, RA-LUONG-2) → GVBM không có "Xếp lại bài vắng"; QL có', () => {
