@@ -88,17 +88,17 @@ export async function runPrN91Tests(t: any) {
     assert(c2.moTa === 'Em yếu L, W — TVV nhắc PH cho em luyện nghe mỗi tối' && !c2.moTaTuDong && c2.lichSu.some((x: any) => x.truong === 'mo_ta'), `TVV thấy: ${JSON.stringify(c2)}`);
   }));
 
-  check('N91-4 · GVCN gia hạn việc chính (không dời hạn việc con) · Hoàn thành việc chính khi con còn mở (con giữ nguyên, N86) · Hoàn tác', () => thu(() => {
+  check('N91-4 · GVCN gia hạn việc chính (không dời hạn việc con) · Hoàn thành việc chính khi con còn mở (việc con của GVCN khép theo việc chính — N269 ①; việc TVV giữ, N86) · Hoàn tác mở lại', () => thu(() => {
     const l = lenSos();
     const p = loadPrincipal(l.gvcn);
     const hanCon = d.hanPhoiHop('gvcn_meeting', l.gm.created_at, null, l.gm.pb_moc);
     const c = cha.suaHanCha(p, l.id, { han: d.addDaysIso(TODAY, 20), hanCu: null });
     assert(c.han === d.addDaysIso(TODAY, 20) && d.hanPhoiHop('gvcn_meeting', get('SELECT created_at FROM sos_coordination_actions WHERE id = ?', l.gm.id).created_at, null, l.gm.pb_moc) === hanCon, 'gia hạn cha dời hạn con');
     const x = cha.hoanThanhCha(p, l.id, {});
-    assert(x.trangThai === 'xong' && get('SELECT status FROM sos_coordination_actions WHERE id = ?', l.gm.id).status === 'pending'
+    assert(x.trangThai === 'xong' && get('SELECT remove_reason_code r FROM sos_coordination_actions WHERE id = ?', l.gm.id).r === 'system_theo_cha'
       && get('SELECT trang_thai FROM viec_bao_ph WHERE phoi_hop_id = ?', l.tf.id).trang_thai === 'mo', `hoàn thành: ${JSON.stringify(x)}`);
     const y = cha.hoanThanhCha(p, l.id, { hoanTac: true });
-    assert(y.trangThai === 'mo', 'Hoàn tác');
+    assert(y.trangThai === 'mo' && get('SELECT status FROM sos_coordination_actions WHERE id = ?', l.gm.id).status === 'pending', 'Hoàn tác không mở lại việc con đã khép');
     let ma: number | null = null;
     try { cha.hoanThanhCha(loadPrincipal(get(`SELECT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'consultant' AND ur.status = 'active' LIMIT 1`).u), l.id, {}); } catch (e: any) { ma = e?.status ?? -1; }
     assert(ma === 403, `TVV hoàn thành việc chính: ${ma}`);

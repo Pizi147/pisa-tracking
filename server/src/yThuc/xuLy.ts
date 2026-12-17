@@ -584,7 +584,7 @@ export type XuLyView = {
   /** N116 ③: id tệp của vi phạm trong đợt đã bỏ khỏi khối Tệp (tệp gộp + tệp riêng đọc ở `?kemTep=1` — `tepCuaXuLy`). */
   tepBo: number[];
   /** PR-LUI-a1: Sửa vi phạm (quyền Q5) · LUAT-5: Thu hồi… (lần mới nhất, chưa có thẻ thu hồi chờ) và tên lần xử lý SAU (chặn Thu hồi khi còn). */
-  coTheSua: boolean; coTheThuHoi: boolean; lanSau: string | null;
+  coTheSua: boolean; /** N269 ⑧ */ coTheKhoiPhuc: boolean; coTheThuHoi: boolean; lanSau: string | null;
   /** LUAT-5: người xem thu hồi THẲNG được (quyền duyệt của em) — giao diện đọc cờ này, không tự đoán theo vai. */
   thuHoiThang: boolean;
   /** YT-BAO-PH: TVV đã báo PH lần này (chỉ khi QL thu hồi thẳng được) — hộp Thu hồi hiện ô "Nhờ TVV báo lại PH". */
@@ -629,7 +629,7 @@ export function xemXuLy(p: Principal, id: number): XuLyView {
     quyetLuc: m.quyet_luc ?? null, createdAt: m.created_at, capNhatLuc: m.updated_at ?? m.created_at,
     thayThe: tt ? { id: tt.id, nhan: nhanLoaiXuLy(tt.kind, tt.custom_name) } : null, thayCho: m.thay_cho ?? null,
     viPham: violationsByIds(vIds), soTep: m.so_tep, tepBo: docTepBo(m.tep_bo), canManage: (duocGiao || canManageDiscipline(p, m.student_id)) && !CHI_XEM.has(m.status), the,   // PR-48 ①: người giữ việc (A3) — cùng cửa đính kèm `measureOwner`
-    coTheSua, coTheThuHoi: coTheSua && THU_HOI_DUOC.has(m.status) && thuHoi?.trangThai !== 'cho',   // RKC-3a: lần giữa thu hồi được (máy chủ hỏi nêu lần sau)
+    coTheSua, coTheKhoiPhuc: m.status === 'thu_hoi' && quyenSuaXuLyGoc(p, m), coTheThuHoi: coTheSua && THU_HOI_DUOC.has(m.status) && thuHoi?.trangThai !== 'cho',   // RKC-3a: lần giữa thu hồi được (máy chủ hỏi nêu lần sau)
     lanSau: sau ? nhanLoaiXuLy(sau.kind, sau.custom_name) : null, bacVe, thuHoi,
     thuHoiThang: coTheSua && duyetYThuc(p, { studentId: m.student_id }),
     daBaoPh: coTheSua && THU_HOI_DUOC.has(m.status) && !!db().prepare("SELECT 1 FROM viec_bao_ph WHERE measure_id = ? AND trang_thai = 'xong'").get(id),
@@ -1199,7 +1199,10 @@ export function guiDeXuat(p: Principal, measureId: number) {
 
 /** OV-7a (chủ SP 13/10, thay Q5 06/10): ai lưu được thì sửa được — GVCN lớp em (cả lần đã thực hiện) + QL / Quản trị. Lần nháp đi `xoaNhap`. */
 function quyenSuaXuLy(p: Principal, m: any): boolean {
-  if (CHI_XEM.has(m.status)) return false;
+  return !CHI_XEM.has(m.status) && quyenSuaXuLyGoc(p, m);
+}
+/** Người sửa được lần xử lý, bỏ qua trạng thái (N269 ⑧: Khôi phục lần đã thu hồi). */
+function quyenSuaXuLyGoc(p: Principal, m: any): boolean {
   return duyetYThuc(p, { studentId: m.student_id }) || canManageDiscipline(p, m.student_id) || lamXuLyDuocGiao(p, m);   // rà vòng 2 P2 (2): người được giao đợt này
 }
 
@@ -1594,9 +1597,9 @@ export function thuHoiXuLy(p: Principal, measureId: number, v: { lyDo?: unknown;
     if (id === null) throw badRequest('Lần xử lý này đang có yêu cầu thu hồi — mở lại để xem.');
     apDungThuHoi(p.userId, m, hv, lyDo, v.baoLai !== false);
     chotYeuCau(db(), theThuHoi(measureId), 'duyet', { nguoiDuyet: p.userId });
-    /* Người khác GVCN (Head) làm → GVCN lớp em biết (thẻ đã đóng nên không có chuông kết quả của hộp). */
-    if (em.gvcnId && em.gvcnId !== p.userId) {
-      notify({ nhom: 'bo', userId: em.gvcnId, kind: 'discipline_de_biet', title: `Đã thu hồi ${nhanLoaiXuLy(m.kind, m.custom_name)} · ${hv.full_name} · để biết`,
+    /* N269 ⑦ (chủ SP 18/12): người khác thu hồi lần xử lý → chuông cho NGƯỜI GHI lần đó (GVCN cũ — không phải GVCN lớp em hôm nay). Hoàn tác xoá theo khoá. */
+    if (m.created_by && m.created_by !== p.userId) {
+      notify({ nhom: 'biet', userId: m.created_by, kind: 'discipline_de_biet', title: `${p.fullName ?? 'Ai đó'} đã thu hồi ${nhanLoaiXuLy(m.kind, m.custom_name)} · ${hv.full_name}`,
         body: lyDo.slice(0, 120), entityType: 'discipline_measure', entityId: measureId, dedupKey: `yt-thu-hoi:${measureId}`,
         duong: duongHoSoHocVien(m.student_id, { tab: 'y-thuc' }) });
     }
@@ -1618,6 +1621,25 @@ export function hoanTacThuHoi(p: Principal, measureId: number): XuLyView {
     huyThuHoiYThuc(p, measureId);
     moLaiTraLaiKhiHoanTacThuHoi(measureId, p.userId, m.updated_at);   // rà #2503 (3): trả lại cả lần vừa đóng "thu hồi" mở lại như trước
     db().prepare('DELETE FROM yeu_cau_duyet WHERE id = ?').run(y.id);
+    db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`yt-thu-hoi:${measureId}`);
+  });
+  return xemXuLy(p, measureId);
+}
+
+/**
+ * N269 ⑧ (chủ SP 18/12, K5): "Khôi phục" ở panel lần đã thu hồi, sau khi toast Hoàn tác tắt — cùng đường PR-48 (`huyThuHoiYThuc` như Head "Huỷ quyết định"):
+ * người sửa được lần xử lý nếu nó chưa thu hồi (GVCN lớp em / người giữ / Head trong phạm vi); thẻ thu hồi đóng (giữ lịch sử), chuông thu hồi rút.
+ */
+export function khoiPhucThuHoi(p: Principal, measureId: number): XuLyView {
+  const m = loadXuLy(measureId);
+  if (!lamXuLyDuocGiao(p, m)) requireViewStudent(p, m.student_id);   // PR-27 A8: phạm vi trước trạng thái (cùng cổng `hoanTacThuHoi`)
+  if (!quyenSuaXuLyGoc(p, m)) throw forbidden(MANAGE_MESSAGE);
+  if (m.status !== 'thu_hoi') throw conflict('Lần xử lý này không còn ở trạng thái Đã thu hồi — mở lại để xem.');
+  tx(() => {
+    huyThuHoiYThuc(p, measureId);
+    moLaiTraLaiKhiHoanTacThuHoi(measureId, p.userId, m.updated_at);
+    db().prepare(`UPDATE yeu_cau_duyet SET trang_thai = 'tu_dong', ly_do_dong = ?, xu_ly_luc = ? WHERE loai = 'thu_hoi_y_thuc' AND doi_tuong_loai = 'discipline_measure'
+        AND doi_tuong_id = ? AND trang_thai = 'duyet'`).run(`${p.fullName ?? 'Ai đó'} khôi phục — lần xử lý về như cũ`, nowIso(), measureId);
     db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`yt-thu-hoi:${measureId}`);
   });
   return xemXuLy(p, measureId);

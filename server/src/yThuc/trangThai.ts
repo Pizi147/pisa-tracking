@@ -185,15 +185,17 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
     }
   }
   /* Ghi danh hiện tại (đang học hoặc tạm dừng) mới nhất + GVCN đang hiệu lực của lớp đó + trạng thái em + ngày Quay lại gần nhất. */
-  const gd = new Map<number, { lopId: number | null; batDau: string | null; gvcn: number | null; tamDung: boolean; ketThuc?: boolean }>();
+  const gd = new Map<number, { lopId: number | null; batDau: string | null; gvcn: number | null; tamDung: boolean; ketThuc?: boolean; cuoiKhoa?: boolean }>();
   const quayLai = new Map<number, string>();
   for (const r of conn.prepare(
     `SELECT s.id, s.status AS s_status, s.archived_at AS s_luu_tru, e.class_id, e.started_at,
             ${QUAY_LAI_SQL('s.id')} AS quay_lai,   -- Lưu trữ (26/11): lần quay lại THẬT (sau một lần dừng) — cùng mốc với việc chấm
-            ${GVCN_LOP_SQL('e')} AS gvcn
+            ${GVCN_LOP_SQL('e')} AS gvcn,
+            -- N269 ⑩: vào lớp này bằng chuyển lớp lúc hết khoá (việc Ý thức đang chạy ở lại GVCN cũ — giữ hạn cũ)
+            (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = s.id AND l.lop_dich_id = e.class_id AND l.trang_thai = 'da_chuyen' AND l.boi_canh = 'cuoi-khoa' LIMIT 1) AS cuoi_khoa
        FROM students s LEFT JOIN enrollments e ON e.student_id = s.id AND e.status IN ('active', 'paused')
       WHERE s.id IN (${ph}) ORDER BY e.id`).all(homNay, homNay, json) as any[]) {
-    gd.set(r.id, { lopId: r.class_id ?? null, batDau: r.started_at ?? null, gvcn: r.gvcn ?? null, tamDung: r.s_status === 'inactive', ketThuc: r.s_status === 'finished' && !!r.s_luu_tru });
+    gd.set(r.id, { lopId: r.class_id ?? null, batDau: r.started_at ?? null, gvcn: r.gvcn ?? null, tamDung: r.s_status === 'inactive', ketThuc: r.s_status === 'finished' && !!r.s_luu_tru, cuoiKhoa: !!r.cuoi_khoa });
     if (r.quay_lai) quayLai.set(r.id, r.quay_lai);
   }
 
@@ -250,7 +252,10 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
       && !truocQl(m.status === 'da_duyet' ? m.quyetLuc ?? m.createdAt : m.createdAt)).sort((a, b) => a.id - b.id)[0];
     const lanDangDi = dd ? { id: dd.id, kind: dd.kind, customName: dd.customName, status: dd.status as 'cho_duyet' | 'da_duyet' } : null;
     const xong = dsXl.filter((m) => m.status === 'done' && m.performedOn).map((m) => m.performedOn!).sort().pop() ?? null;
-    const n = { homNay, mocLop, tamDung: g.tamDung, dangDi: !!lanDangDi, xongGanNhat: xong };
+    /* N269 ⑩: vào lớp bằng chuyển lớp cuối khoá → hạn tính như chưa vào lớp mới; hạn đó còn tới ngày vào lớp (GVCN cũ giữ) thì giữ (`giuHanCu`). */
+    const vaoLop = g.batDau?.slice(0, 10) ?? null;
+    const cuoiKhoa = g.cuoiKhoa && vaoLop && mocLop === vaoLop ? { vao: vaoLop, mocCu: quayLai.get(sid)?.slice(0, 10) ?? null } : null;
+    const n = { homNay, mocLop, tamDung: g.tamDung, dangDi: !!lanDangDi, xongGanNhat: xong, cuoiKhoa };
     const viPham = new Map(vao.map((v) => [v.id, trangThaiViPham(v, bb.get(v.id) ?? null, n)]));
 
     /* Khai trỏ lộ trình đầu chuỗi lúc khai. N36: lớp thường → FT nay nối chuỗi — dòng khai ở lộ trình FT (đầu chuỗi theo luật cũ) vẫn tính; nhiều dòng

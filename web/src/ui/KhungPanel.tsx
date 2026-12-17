@@ -155,6 +155,16 @@ export function useNhap<T>(o: string, dau: T, oCu?: string): [T, Dispatch<SetSta
   return [v, setV, daLuu];
 }
 /**
+ * N269 ④ (PTA 18/12): chữ gõ dở dưới khoá `o` (kho nháp của việc, hoặc trả lại ngoài panel) — KHÔNG nạp vào ô; nơi gọi mời "Dùng".
+ * `bo()` sau khi đã dùng (chữ đã sang ô khác). Không dùng thì nháp giữ nguyên.
+ */
+export function useNhapCho<T>(o: string): [T | undefined, () => void] {
+  const n = useContext(NhapCuaPanel);
+  const [v, setV] = useState<T | undefined>(() => (n ? docNhap<T>(khoNhap(), n.viec, o) : undefined) ?? (traLaiNgoai.get(o) as T | undefined));
+  const bo = useCallback(() => { if (n) ghiNhap(khoNhap(), n.viec, o, null, true); traLaiNgoai.delete(o); setV(undefined); }, [n, o]);
+  return [v, bo];
+}
+/**
  * Lưu xong: bỏ nháp của việc (mọi ô) — panel thôi coi là "đang sửa" tới khi gõ tiếp. Trả hàm ghi lại nháp đó (HOAN-TAC-XN: Hoàn tác lần lưu → mở lại
  * việc thì chữ còn). Ngoài panel việc: không có kho, hàm rỗng.
  */

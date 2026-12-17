@@ -54,11 +54,14 @@ export const dongNhinThay = <T extends DongDem>(ds: readonly T[]): T[] =>
  * việc trước đây đứng một dòng = 1 mỗi việc. Mỗi đơn vị đại diện bằng việc gấp nhất (quá hạn / hôm nay như dòng cũ). Không chạm hiển thị.
  */
 const MOT_DONG_MOT_HV = new Set(['ghi_ket_qua_pa', 'xac_nhan_pa']);
+const MUC_PA = new Set(['no_plan', 'xac_nhan_pa', 'ghi_ket_qua_pa']);
 type DongDemDu = DongDem & { due?: string | null } & Partial<Parameters<typeof khoaDemCu>[0]>;
 export function donViDem<T extends DongDem>(ds: readonly T[]): T[] {
   const nang = (u: string) => (u === 'overdue' ? 0 : u === 'today' ? 1 : 2);
   return ds.flatMap((d) => {
     if (!d.con?.length || laChaSos(d)) return [d];   // N139: việc chính SOS = MỘT dòng, đếm MỘT (việc con không hiện, không cộng)
+    /* N269 ⑤ (chủ SP 18/12): dòng gộp của mục Phương án / Kết quả PA = MỘT — số đầu nhóm = số dòng đang hiện (như N266), không đếm theo việc (CV-M1). */
+    if ((d.con as unknown as DongDemDu[]).every((c) => MUC_PA.has(c.group ?? ''))) return [[...d.con].sort((a, b) => nang(a.urgency) - nang(b.urgency) || ((a as DongDemDu).due ?? '9999').localeCompare((b as DongDemDu).due ?? '9999'))[0] as unknown as T];
     const nhom = new Map<string, T[]>();
     (d.con as unknown as DongDemDu[]).forEach((c, i) => { const k = khoaDemCu(c as never) ?? `#${i}`; nhom.set(k, [...(nhom.get(k) ?? []), c as unknown as T]); });
     /* N266 (PTA 17/12): Kết quả PA / Phương án một dòng một việc — HV có nhiều PA (nhiều kỳ / kỹ năng) vẫn MỘT dòng, đếm MỘT (không tách theo việc như nhóm một HV khác). */

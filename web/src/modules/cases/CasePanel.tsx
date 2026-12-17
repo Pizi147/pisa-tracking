@@ -991,6 +991,9 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   const anhPa = useAnhO({ ownerType: 'case_intervention', ownerId: iv.id, khoi: 'noi_dung', tenO: t('Nội dung PA'), tep: iv.tep ?? [], onDoi: lamMoi });
   useEffect(() => { if (!mo) setSua(null); }, [mo]);   // gập thẻ = thôi ô đang sửa (chữ đã tự lưu)
   const [busyXoa, setBusyXoa] = useState(false);
+  /* N269 ④ (PTA chốt 18/12): bấm "Tải lại" sau 409 kỳ đã có người lưu → form Ghi kết quả mở lại theo kỳ của Case vừa tải (khoá theo kỳ); chữ đang gõ nằm lại nháp kỳ cũ.
+     Chưa bấm thì form giữ kỳ lúc mở (N03). Giữ số kỳ lúc bấm: form mở lại MỘT lần, khi Case tải về có kỳ khác. */
+  const [taiLaiKy, setTaiLaiKy] = useState<number | null>(null);
   const [loi, setLoi] = useState<string | null>(null);
   const vw = data.viewer;
   const caseXong = data.status === 'done';
@@ -1083,14 +1086,14 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
     catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.')); }
   };
 
-  const chung = { hocVien: data.student?.name ?? null, lop: null, onClose: () => { setForm(null); if (iv.awaitingConfirmation) setMo(false); } };
+  const chung = { hocVien: data.student?.name ?? null, lop: null, onClose: () => { setForm(null); setTaiLaiKy(null); if (iv.awaitingConfirmation) setMo(false); } };
   const ghiKq = formHien === 'ghi' && !iv.miniTestHan;
   useEffect(() => { if (!ghiKq) setXemPa(false); }, [ghiKq]);
   const formThan = !formHien ? null : (
     <KhungTrongThe.Provider value>
       {formHien === 'xac-nhan' ? <XacNhanPaPanel key="xn" {...chung} pa={iv as PaQuyChe} data={data} onXong={onXongForm} />   /* N151 (chủ SP 07/12, thay RKC-2b ③): xác nhận PA trước, ghi kết quả khi tới kỳ — form xác nhận không còn lối "Ghi kết quả…" */
         : formHien === 'ghi' ? (
-          <GhiKetQuaPanel key="ghi" {...chung} studentId={data.student?.id} onSaved={onXongForm}
+          <GhiKetQuaPanel key={taiLaiKy != null && (iv.cycleNo ?? 1) !== taiLaiKy ? `ghi:k${iv.cycleNo ?? 1}` : 'ghi'} {...chung} studentId={data.student?.id} onSaved={(x) => { setTaiLaiKy(null); onXongForm(x); }} onTaiLai={() => setTaiLaiKy(iv.cycleNo ?? 1)}
             onXepBu={async () => { await api.post(`/interventions/${iv.id}/xep-bu`, {}); onXongForm({ chu: t('Đã xếp bù tuần sau — hạn kỳ dời 1 tuần'), paId: iv.id, hoanTac: async () => { await api.post(`/interventions/${iv.id}/xep-bu`, { lui: true }); } }); }} vuotLuat={!!data.viewer.canApprove} ketThucSom={!!vw.coTheKetThucPa}
             hoanThanhCase={paCuoiHoanThanh(data, iv.id) ? { caseId: data.id } : null} onCoOHt={onCoOHt}
             tiep={kyNangTiep ? { ten: kyNangTiep.ten, lam: (x) => { toast.push('ok', x?.chu ?? t('Đã lưu')); lamMoi(); kyNangTiep.di(); } } : undefined} chuTiep={kyNangTiep?.chu ?? t('Lưu · kỹ năng tiếp ›')}

@@ -142,6 +142,16 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone, goiGop 
       if (rutDuoc) dong(); else { setLyDo(''); reload(); }
     } catch (e: any) { setLoiMay(e.message); } finally { setBusy(false); }
   };
+  /* N269 ⑧ (K5): lần đã thu hồi — Khôi phục sau khi toast Hoàn tác tắt (máy chủ: người sửa được lần xử lý). */
+  const khoiPhuc = async () => {
+    if (!d) return;
+    setBusy(true); setLoiMay(null);
+    try {
+      await api.post(`/discipline-measures/${d.id}/khoi-phuc`);
+      lamMoiYThuc(); invalidate('/yeu-cau'); onDone?.(); baoDoi?.({ loai: 'xu_ly', id: d.studentId, han: null, taiLai: true }); reload();
+      toast.push('ok', t('Đã khôi phục {nhan}', { nhan: bacDu(dich(d.nhan)) }));
+    } catch (e: any) { setLoiMay(e.message); } finally { setBusy(false); }
+  };
   const rutTh = async () => {
     if (!th || !d) return;
     setBusy(true); setLoiMay(null);
@@ -168,7 +178,8 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone, goiGop 
             : d?.coTheThuHoi || rutDuoc ? { nhan: rutDuoc ? t('Rút đề xuất') : t('Thu hồi…'), onClick: () => { setLoiMay(null); setLyDo(''); setBaoLai(true); setDaBam(false); setHoiXoa(true); } }
             : rutThuHoi ? { nhan: t('Rút yêu cầu thu hồi'), onClick: () => void rutTh() } : undefined,
           phu: d?.status === 'done' && d.quyetLuc && d.coTheSua && !sua && !tt
-            ? <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void chuaThucHien()}>{t('Chưa thực hiện')}</button> : undefined,
+            ? <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void chuaThucHien()}>{t('Chưa thực hiện')}</button>
+            : d?.coTheKhoiPhuc ? <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void khoiPhuc()}>{busy ? t('Đang lưu…') : t('Khôi phục')}</button> : undefined,
           conThieu: tt && daBam && loiTt ? [{ nhan: t('Lần xử lý'), lyDo: loiTt }] : undefined,
           chinh: sua
             ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void luu()}>{busy ? t('Đang lưu…') : t('Lưu')}</button>
