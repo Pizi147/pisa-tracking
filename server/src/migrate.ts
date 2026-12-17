@@ -189,6 +189,7 @@ import { migratePrN246 } from './migrate/prN246.ts';
 import { migratePrB504 } from './migrate/prB504.ts';
 import { migratePrN258 } from './migrate/prN258.ts';
 import { migratePrN271 } from './migrate/prN271.ts';
+import { migratePrN273Tuyen } from './migrate/prN273Tuyen.ts';
 import { migratePrN244 } from './migrate/prN244.ts';
 import { migratePrN227 } from './migrate/prN227.ts';
 import { migratePrGiamDoc0611h } from './migrate/prGiamDoc0611h.ts';
@@ -767,6 +768,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrN258(conn, applied));
   /* N271 d (chủ SP 18/12): một lần — người phụ trách Case tạm theo GV kỹ năng lớp đang học (khoá `pr_n271_chu_case_tam_at`). */
   buoc(() => migratePrN271(conn, applied));
+  /* N273 c2 · c4 · c19 (chủ SP 18/12): viec_sos_cha.ly_do + phu_trach_id, trigger việc chính SOS tự xong theo việc con, một lần sinh bù việc con còn thiếu (khoá `pr_n273_tuyen_sinh_bu_da_chay`). */
+  buoc(() => migratePrN273Tuyen(conn, applied));
   /* N244 (chủ SP 17/12): ảnh dán vào ô chữ — attachments.khoi (chạy lặp: đã có cột → không ghi). */
   buoc(() => migratePrN244(conn, applied));
   /* N227 (chủ SP duyệt 17/12): một lần theo dữ liệu — việc Lộ trình mới / Quay lại học còn mở: mô tả đủ lộ trình · Target · lớp · tuần + dòng chuyển lớp + việc con GVCN sang GVCN lớp đang học (chạy lặp: không đổi gì). */

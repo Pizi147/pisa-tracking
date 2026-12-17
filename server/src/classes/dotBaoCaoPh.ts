@@ -15,7 +15,7 @@ import { type Principal } from '../permissions.ts';
 import { writeAuditLo } from '../platform/audit.ts';
 import { badRequest, chuTuDo, forbidden, isIsoDate, loi, nowIso, toInt } from '../util.ts';
 import { classProgressMany } from './schedule.ts';
-import { docLop, docTuyChinhDot, dotCuaLop, quyenBc, sinhViecTvvChoBc, type LopBc } from './baoCaoPh.ts';
+import { docLop, docTuyChinhDot, dotCuaLop, quyenBc, type LopBc } from './baoCaoPh.ts';
 import { boPhanBc, nhanDotBc } from '../../../shared/domain/index.ts';
 
 const TOI_DA_LOP = 50;
@@ -83,8 +83,6 @@ export function doiDotBaoCaoPh(p: Principal, body: any) {
       for (const { c, d } of ap) ghi.run(c.id, ma, d.mo, d.han, p.userId, luc);
       writeAuditLo(ap.map(({ c, d }) => ({ actorUserId: p.userId, action: 'bao_cao_ph.dot_bo', entityType: 'class', entityId: c.id, entityLabel: c.code,
         after: { dot: ma, nhan: nhanDotBc(d, homNay) } })));
-      /* Rà PTA #2914 (1): bỏ đợt Progress → việc TVV Kết quả Progress đang chờ Báo cáo PH của các lớp này sinh ngay. */
-      if (ap[0].d.loai === 'progress') sinhViecTvvChoBc(ap.map((x) => x.c.id));
     });
     return { lopDoi: ap.map((x) => x.c.id), boQua: lop.length - ap.length };
   }
