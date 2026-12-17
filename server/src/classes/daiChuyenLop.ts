@@ -34,7 +34,7 @@ function daiLopGoc(p: Principal, classId: number, o: { pr: TienDoMoc; ft: boolea
        FROM lenh_chuyen_lop l WHERE l.lop_nguon_id = ? AND l.trang_thai != 'huy' AND NOT ${LENH_BI_THAY_SQL('l')}   -- N255: bỏ quyết định đã có quyết định sau thay
      UNION ALL SELECT 'dich', l.lop_nguon_id, n.code, l.trang_thai, l.tuan_bat_dau, l.xac_nhan_luc, NULL, NULL, NULL
        FROM lenh_chuyen_lop l JOIN classes n ON n.id = l.lop_nguon_id
-      WHERE l.lop_dich_id = ? AND (l.trang_thai = 'cho' OR (l.trang_thai = 'da_chuyen' AND l.tuan_bat_dau >= ?)) AND ${CO_PHIEU_SQL('l')}   -- N268 ②: không phiếu → không đếm · N269 ⑫: em đã rời lớp này không còn ở Đã nhận
+      WHERE l.lop_dich_id = ? AND (l.trang_thai = 'cho' OR (l.trang_thai = 'da_chuyen' AND l.tuan_bat_dau >= ?)) AND ${CO_PHIEU_SQL('l')}   -- N268 ②: không phiếu → không đếm · N269 ⑫: HV đã rời lớp này không còn ở Đã nhận
      UNION ALL SELECT 'mon', b.lenh_id, b.mon, NULL, NULL, NULL, NULL, NULL, NULL
        FROM ban_giao_mon b WHERE b.lam_lai = 0 AND b.lenh_id IN (SELECT id FROM lenh_chuyen_lop WHERE lop_nguon_id = ?)
      UNION ALL SELECT 'gvcn', COUNT(*), NULL, NULL, NULL, NULL, NULL, NULL, NULL
