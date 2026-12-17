@@ -129,6 +129,7 @@ export async function runPrSosTests(t: YThucTestKit) {
   const myworkSvc: any = await import('../worklist/mywork.ts');
   const { loadPrincipal: loadP } = await import('../permissions.ts');
   const { boLichTuTao, luotThu, nhanXetCaseThu } = await import('./luotThu.ts');
+  const { voiXacNhan } = await import('../platform/nguCanhRequest.ts');
   const CLASS = t.classId('MB FT 101');
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -473,13 +474,26 @@ export async function runPrSosTests(t: YThucTestKit) {
     const { iv } = w2DangChay('T6a');
     for (const decision of ['replace', 'end']) {
       assertThrows(() => cases.updateResult(P.w2Teacher, iv.id, { ...KQ, decision, decisionNote: 'Thử đổi phương án khác', newPlan: { kind: 'tutor', description: 'Tutor Writing' } }),
-        /PA theo quy chế — GV không thay \/ kết thúc sớm/, decision);   // RKC-2c: GV giữ luật, câu chỉ đường
+        decision === 'end' ? /Kết thúc sớm…/ : /PA theo quy chế — không thay ở đây/, decision);   // N273 c18: kết thúc sớm chỉ ở thẻ PA
     }
     assertThrows(() => cases.updateResult(P.w2Teacher, iv.id, { ...KQ, mode: 'end', nextStep: 'complete' }), /kết thúc sớm/, 'mode end kiểu cũ');
     cases.updateResult(P.w2Teacher, iv.id, { ...KQ, decision: 'adjust', decisionNote: 'Tăng số bài viết mỗi tuần',
       adjust: { description: 'Tự học Writing Task 2, ba bài mỗi tuần', followupDue: addDays(TODAY, 60) } });
     const sau = get('SELECT * FROM case_interventions WHERE id = ?', iv.id);
     assert(sau.description === 'Tự học Writing Task 2, ba bài mỗi tuần' && sau.followup_due === iv.followup_due && sau.status === 'started', JSON.stringify(sau));
+  });
+  check('N273 c18 · GV phụ trách PA quy chế (không là GVCN): thấy "Kết thúc sớm…", kết thúc được + Mở lại được; GV ngoài Case 403', () => {
+    const { iv, c } = w2DangChay('T6k');
+    assert(P.w2Teacher.userId !== gvcn(), 'tiền đề: GV Writing không là GVCN');
+    const dto = (cases.caseDetail(P.w2Teacher, c.id) as any).interventions.find((x: any) => x.id === iv.id);
+    assert(dto.ketThucSom === true, `cờ ketThucSom cho GV phụ trách: ${dto.ketThucSom}`);
+    let e: any = null; try { cases.ketThucPaQuyChe(P.w1Teacher, iv.id, { lyDo: 'HV đổi lịch, ngừng PA này.' }); } catch (x) { e = x; }
+    assert(e?.status === 403, `GV ngoài PA → 403: ${e?.status} ${e?.message}`);
+    cases.ketThucPaQuyChe(P.w2Teacher, iv.id, { lyDo: 'HV đổi lịch, ngừng PA này.' });
+    const sau = get('SELECT status, closed_reason FROM case_interventions WHERE id = ?', iv.id);
+    assert(sau.status === 'completed' && sau.closed_reason === 'ket_thuc_som', JSON.stringify(sau));
+    voiXacNhan(() => cases.hoanTacKetThucPa(P.w2Teacher, iv.id));
+    assert(get('SELECT status FROM case_interventions WHERE id = ?', iv.id).status === 'started', 'Mở lại PA');
   });
   check('SOS (6) · Lần cuối (chạm mốc) → PA completed het_moc, không cần quyết định; "Chưa đủ dữ liệu" cần lý do ≥ 8', () => {
     const { iv, c } = w2DangChay('T6b');

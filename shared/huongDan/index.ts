@@ -186,6 +186,6 @@ export const CO_GI_MOI: { chu: Khoa; the?: string }[] = [
   { chu: 'Mọi việc có <b>Khẩn cấp</b> (người giao, Head, Quản trị, CX, GĐCN bật / tắt); bấm một bước ở <b>Tuyến</b> là mở đúng việc đó.' },
   { chu: 'Ô <b>Mô tả</b> / <b>Kết quả</b> định dạng được: <b>Đậm</b>, <b>Nghiêng</b>, danh sách, <b>Liên kết</b>.' },
   { chu: '<b>Trao đổi với PH</b> một tên, đầu panel ghi về gì (Vi phạm · RP1…); bậc ghi gọn RP1 · WL1 · RP4+M; HV chưa có bậc thì không có Không nâng.' },
-  { chu: 'Kết quả PA mỗi 2 tuần (PA 1 buổi: sau 1 tuần); HV vắng: <b>Xếp bù tuần sau</b> hoặc <b>Kết thúc PA</b>; Mini Test ghi số câu ở lần cuối.' },
+  { chu: 'Kết quả PA mỗi 2 tuần (PA 1 buổi: sau 1 tuần); HV vắng: <b>Xếp bù tuần sau</b>; kết thúc sớm: <b>Kết thúc sớm…</b> ở thẻ PA; Mini Test ghi số câu ở lần cuối.' },
   { chu: 'Mỗi HV một lượt MT mỗi tuần; Bàn giao đã xác nhận có <b>Mở lại</b>; <b>Bổ sung hồ sơ</b> sửa ngay trong panel; việc Vận hành ở Công việc (bỏ Bảng giao việc).' },
 ];

@@ -203,8 +203,8 @@ export type DichCase =
   | { loai: 'pa'; paId: number } | { loai: 'ghi-ket-qua'; paId: number; sua?: boolean; /** N259 ②: nơi mở biết PA vừa ghi trong lần mở (khung lô). */ daGhi?: boolean } | { loai: 'xac-nhan-pa'; paId: number };
 
 /** Form đang mở trong một thẻ PA (thay view riêng cũ — [XM3]). */
-type FormThe = 'xac-nhan' | 'ghi' | 'ket-thuc' | { suaKq: number };
-const tenForm = (f: FormThe) => (f === 'xac-nhan' ? t('Xác nhận PA') : f === 'ghi' ? t('Kết quả PA') : f === 'ket-thuc' ? t('Kết thúc PA') : t('Sửa kết quả'));
+type FormThe = 'xac-nhan' | 'ghi' | 'ket-thuc' | 'ket-thuc-mt' | { suaKq: number };
+const tenForm = (f: FormThe) => (f === 'xac-nhan' ? t('Xác nhận PA') : f === 'ghi' ? t('Kết quả PA') : f === 'ket-thuc' || f === 'ket-thuc-mt' ? t('Kết thúc PA') : t('Sửa kết quả'));
 
 /** CV-3 (mockup v30 d4): dải điểm của Case — lượt mở / lặp gần nhất có điểm (`milestones`, như `ketQuaGanNhat`) + lượt có điểm trước đó. */
 export function diemCase(data: CaseDetail): { diem: number; kv: number | null; thieu: number | null; truoc: number | null } | null {
@@ -488,7 +488,9 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
               <KhungTrongThe.Provider value>
                 <ThemPaPanel caseId={data.id} studentId={data.student?.id} kyNang={data.categoryLabel ? dich(data.categoryLabel) : null} coPaBatBuoc={coPaBatBuoc} onClose={() => setThemPa(false)}
                   hanLapPa={canDong && data.viecTiep?.loaiHan === 'lap-pa' && data.viecTiep.han ? ngan(data.viecTiep.han) : dsPa.length ? null : undefined}
-                  onSaved={(x) => { setThemPa(false); if (x?.paId) setVuaDoi({ paId: x.paId, chu: x.chu, hoanTac: x.hoanTac }); if (x) bao?.daLuu(x); lamMoi(); }} />
+                  onSaved={(x) => { setThemPa(false); if (x?.paId) setVuaDoi({ paId: x.paId, chu: x.chu, hoanTac: x.hoanTac }); if (x) bao?.daLuu(x);
+                    /* N273 (PR-60): báo kèm id PA mới (không thuộc danh sách việc) — khung nhóm Kết quả PA không ✓ nhầm PA đang chọn ("còn n/N" không tụt). */
+                    reload(); onChanged?.(x?.paId ?? -1); }} />
               </KhungTrongThe.Provider>
             </div>
           </div>
@@ -519,7 +521,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   const coKtd = hienHoanThanh && !!data.sos?.fromSos && !data.sos?.choDuyetKhongTheoDoi && !formXacNhanMo;
   useEffect(() => { hanhDong?.baoKtd?.(coKtd); }, [coKtd]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* N116 (chủ SP duyệt v31): MỘT chỗ Hoàn thành Case — form Kết quả cuối / Kết thúc PA đang mở có ô tick thì Kết luận không có nút thứ hai. */
-  const oHtMo = (data.interventions ?? []).some((iv: any) => (form[iv.id] === 'ket-thuc' && paCuoiHoanThanh(data, iv.id)) || (form[iv.id] === 'ghi' && !!oHtGhi[iv.id]));
+  const oHtMo = (data.interventions ?? []).some((iv: any) => (form[iv.id] === 'ket-thuc' && paCuoiHoanThanh(data, iv.id)) || ((form[iv.id] === 'ghi' || form[iv.id] === 'ket-thuc-mt') && !!oHtGhi[iv.id]));
   const ketLuan = !canDong ? (
     <div className="muc cs-buoc" data-tt="xong" data-ket-luan>
       <p className="muc-h">{t('Kết luận')}</p>
@@ -1093,13 +1095,15 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
 
   const chung = { hocVien: data.student?.name ?? null, lop: null, onClose: () => { setForm(null); setTaiLaiKy(null); if (iv.awaitingConfirmation) setMo(false); } };
   const ghiKq = formHien === 'ghi' && !iv.miniTestHan;
+  /* N273 c18: "Kết thúc sớm…" của Bổ trợ miễn phí = form Kết quả ở lần cuối (Mini Test / "Không làm Mini Test"), cùng khung với Ghi kết quả. */
+  const ketThucMt = formHien === 'ket-thuc-mt';
   useEffect(() => { if (!ghiKq) setXemPa(false); }, [ghiKq]);
   const formThan = !formHien ? null : (
     <KhungTrongThe.Provider value>
       {formHien === 'xac-nhan' ? <XacNhanPaPanel key="xn" {...chung} pa={iv as PaQuyChe} data={data} onXong={onXongForm} />   /* N151 (chủ SP 07/12, thay RKC-2b ③): xác nhận PA trước, ghi kết quả khi tới kỳ — form xác nhận không còn lối "Ghi kết quả…" */
-        : formHien === 'ghi' ? (
-          <GhiKetQuaPanel key={taiLaiKy != null && (iv.cycleNo ?? 1) !== taiLaiKy ? `ghi:k${iv.cycleNo ?? 1}` : 'ghi'} {...chung} studentId={data.student?.id} onSaved={(x) => { setTaiLaiKy(null); onXongForm(x); }} onTaiLai={() => setTaiLaiKy(iv.cycleNo ?? 1)}
-            onXepBu={async () => { await api.post(`/interventions/${iv.id}/xep-bu`, {}); onXongForm({ chu: t('Đã xếp bù tuần sau — hạn kỳ dời 1 tuần'), paId: iv.id, hoanTac: async () => { await api.post(`/interventions/${iv.id}/xep-bu`, { lui: true }); } }); }} vuotLuat={!!data.viewer.canApprove} ketThucSom={!!vw.coTheKetThucPa}
+        : formHien === 'ghi' || ketThucMt ? (
+          <GhiKetQuaPanel key={ketThucMt ? 'ket-thuc-mt' : taiLaiKy != null && (iv.cycleNo ?? 1) !== taiLaiKy ? `ghi:k${iv.cycleNo ?? 1}` : 'ghi'} ketThucNgay={ketThucMt} {...chung} studentId={data.student?.id} onSaved={(x) => { setTaiLaiKy(null); onXongForm(x); }} onTaiLai={() => setTaiLaiKy(iv.cycleNo ?? 1)}
+            onXepBu={async () => { await api.post(`/interventions/${iv.id}/xep-bu`, {}); onXongForm({ chu: t('Đã xếp bù tuần sau — hạn kỳ dời 1 tuần'), paId: iv.id, hoanTac: async () => { await api.post(`/interventions/${iv.id}/xep-bu`, { lui: true }); } }); }} vuotLuat={!!data.viewer.canApprove} ketThucSom={!!(iv.ketThucSom ?? vw.coTheKetThucPa)}
             hoanThanhCase={paCuoiHoanThanh(data, iv.id) ? { caseId: data.id } : null} onCoOHt={onCoOHt}
             tiep={kyNangTiep ? { ten: kyNangTiep.ten, lam: (x) => { toast.push('ok', x?.chu ?? t('Đã lưu')); lamMoi(); kyNangTiep.di(); } } : undefined} chuTiep={kyNangTiep?.chu ?? t('Lưu · kỹ năng tiếp ›')}
             boiCanh={[...(fGan ? [[t('Kết quả kỳ trước'), <><b className="font-semibold text-slate-300">{dich(outcomeLabelFor(fGan.outcome))}</b> · {tuanLich(fGan.observedOn, homNay)}</>] as [string, ReactNode]] : []), [t('Điểm'), ketQuaGanNhat(data)]]}
@@ -1184,7 +1188,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   const chanThe = formHien || (!xoaNut && !nut.ketThuc && !iv.coTheHoanTacKetThuc && !ghiDuoc) ? null : (
     <div className="pa-chan">
       <span className="trai">{!(theXoa && vw.canApprove) && xoaNut}
-        {nut.ketThuc && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => setForm('ket-thuc')}>{t('Kết thúc sớm…')}</button>}</span>
+        {nut.ketThuc && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => setForm(iv.kind === 'bo_tro_mien_phi' ? 'ket-thuc-mt' : 'ket-thuc')}>{t('Kết thúc sớm…')}</button>}</span>
       {iv.coTheHoanTacKetThuc && <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => void moLaiPa()}>{t('Mở lại PA')}</button>}
       {ghiDuoc && (toiKy
         ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => setForm('ghi')}>{iv.lanCuoi ? t('Ghi kết quả cuối') : t('Ghi kết quả')}</button>

@@ -375,7 +375,9 @@ export const soDongNhatKyPa = (pa: PaNhatKy, ketQua: readonly KetQuaNhatKy[]): n
 
 type PaDong = { kind: string; status: string; preset?: boolean; confirmedAt?: string | null; approvalState?: string | null; ghiDuoc?: boolean;
   /** N37: cờ máy chủ (`cachXoaPa`) — 'ngay' xoá vào Thùng rác · 'xin' gửi QL duyệt (PA theo quy chế) · null không quyền. */
-  xoa?: 'ngay' | 'xin' | null };
+  xoa?: 'ngay' | 'xin' | null;
+  /** N273 c18: cờ máy chủ từng PA — người xem "Kết thúc sớm…" / Mở lại PA này (GV phụ trách · GVCN · Head · QT). */
+  ketThucSom?: boolean };
 
 /** PA đang chạy — cùng chặn với máy chủ (`chanPaChuaChay`): chưa khép, không chờ Quản lý duyệt, PA quy chế đã xác nhận. */
 export const paDangChay = (pa: PaDong): boolean =>
@@ -384,13 +386,16 @@ export const paDangChay = (pa: PaDong): boolean =>
 /**
  * Nút trên dòng PA: `ketQua` (nút Kết quả) và `sua` (⋯ Sửa PA) cùng luật — người xem ghi được Kết quả của PA (`ghiDuoc`) và PA đang chạy.
  * `xoa` (⋯ Xoá PA, N37): theo cờ máy chủ `pa.xoa` — kể cả PA đã có kết quả, Case đã hoàn thành, PA quy chế (gửi QL duyệt).
- * `ketThuc` (⋯ Kết thúc PA, OV-13a C): PA theo quy chế SOS đang chạy, người xem là GVCN lớp đang học / Quản lý (`coTheKetThucPa` của máy chủ).
+ * `ketThuc` ("Kết thúc sớm…" ở thẻ PA — N273 c18, MỘT chỗ kết thúc PA sớm): PA theo quy chế đang chạy, người xem là GV phụ trách / GVCN / Head / QT
+ * (`pa.ketThucSom`, PA cũ không cờ: `coTheKetThucPa` cấp Case). Bổ trợ miễn phí theo quy chế: người ghi được Kết quả — nút mở form Kết quả ở lần cuối
+ * (Mini Test / "Không làm Mini Test"). Bổ trợ (nhóm) không có.
  */
 export function nutDongPa(pa: PaDong, xem: { caseXong: boolean; coTheKetThucPa?: boolean }): { ketQua: boolean; sua: boolean; xoa: boolean; ketThuc: boolean } {
   const ghi = !!pa.ghiDuoc && paDangChay(pa);
   /* RKC-2b: ⋯ Sửa PA cả khi PA đã kết thúc (máy chủ `suaPa` mở) — chỉ PA chưa chạy / đã huỷ không sửa. */
   return {
     ketQua: ghi, sua: ghi || (!!pa.ghiDuoc && pa.status === 'completed'), xoa: !!pa.xoa,
-    ketThuc: !!xem.coTheKetThucPa && !xem.caseXong && !!pa.preset && pa.kind !== 'bo_tro' && pa.kind !== 'bo_tro_mien_phi' && pa.status === 'started' && paDangChay(pa),
+    ketThuc: !xem.caseXong && !!pa.preset && pa.kind !== 'bo_tro' && pa.status === 'started' && paDangChay(pa)
+      && (pa.kind === 'bo_tro_mien_phi' ? ghi : !!(pa.ketThucSom ?? xem.coTheKetThucPa)),
   };
 }

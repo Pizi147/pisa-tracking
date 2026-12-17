@@ -26,7 +26,8 @@ export function useNoiLoi(loi: string | null | undefined) {
  * TRẠNG THÁI BÁO LỖI MỘT FORM (PR-N1, YC-12.5.2). Lỗi của một ô hiện khi người dùng đã RỜI ô đó (`roi` → `onBlur`) hoặc đã
  * bấm nút chính (`bam`). `oId` = id DOM của ô — một lúc chỉ mở một panel (`khoPanelChung`) nên không trùng.
  */
-export function useLoiForm() {
+/* N273 (PR-60): form mở nhiều bản cùng lúc (form Kết quả PA của nhiều HV trong khung nhóm) truyền `tienTo` riêng mỗi bản — id ô không trùng. */
+export function useLoiForm(tienTo?: string) {
   const [daBam, setDaBam] = useState(false);
   const [daRoi, setDaRoi] = useState<ReadonlySet<string>>(new Set());
   const [lanBam, setLanBam] = useState(0);
@@ -44,7 +45,7 @@ export function useLoiForm() {
   }, [lanBam]);
   const roi = useCallback((khoa: string) => () => setDaRoi((s) => (s.has(khoa) ? s : new Set(s).add(khoa))), []);
   const hien = (khoa: string) => daBam || daRoi.has(khoa);
-  const oId = (khoa: string) => `o-${khoa}`;
+  const oId = (khoa: string) => (tienTo ? `o-${tienTo}-${khoa}` : `o-${khoa}`);
   /** Lý do dưới ô `khoa` (chỉ khi đã rời ô / đã bấm) — truyền vào `Truong loi`. */
   const loiCua = (loi: readonly LoiTruong[], khoa: string) => (hien(khoa) ? loi.find((l) => l.khoa === khoa)?.lyDo ?? null : null);
   return {

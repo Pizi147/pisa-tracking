@@ -7,7 +7,7 @@
 import { DS_JSON, db, theoLoJson, tx } from '../db.ts';
 import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import {
-  PERMISSIONS, hanViecBanGiaoGv, laCapBanGiao, nguoiVietBanGiao, nhanCotBg, tenMon,
+  CO_PHIEU_SQL, PERMISSIONS, hanViecBanGiaoGv, laCapBanGiao, nguoiVietBanGiao, nhanCotBg, tenMon,
   type PhieuBanGiaoGvDto, type SlotPhanCong, type TuDien, soTenViet } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { boVaiBpxl, boVaiCx, can, type Principal } from '../permissions.ts';
@@ -193,7 +193,10 @@ function quyenViec(p: Principal, b: any) {
  * VH3 (rà workflow #11, PTA chốt 02/12 "luôn có đường sửa sai"): GV cũ chỉ góp ý HV mình ĐÃ dạy — HV vào lớp SAU ngày hiệu lực đổi GV (`hieu_luc`)
  * GV cũ chưa dạy, không đòi. MỘT điều kiện cho panel, Xác nhận, Công việc (`viecBanGiaoGv`) và dải lớp (`daiChuyenLop`). `e` = enrollments, `hl` = cột / tham số ngày hiệu lực.
  */
-export const EM_GV_CU_DA_DAY_SQL = (e: string, hl: string) => `substr(${e}.started_at, 1, 10) <= ${hl}`;
+export const EM_GV_CU_DA_DAY_SQL = (e: string, hl: string) => `substr(${e}.started_at, 1, 10) <= ${hl} AND NOT ${CO_LENH_CUOI_KHOA_SQL(e)}`;
+/** N273 c12 (chủ SP 18/12): HV đã có lệnh Cuối khoá có phiếu ở lớp này → bàn giao đi theo lệnh chuyển lớp, không thêm phiếu đổi GV cùng HV cùng môn. */
+const CO_LENH_CUOI_KHOA_SQL = (e: string) => `EXISTS (SELECT 1 FROM lenh_chuyen_lop lck WHERE lck.student_id = ${e}.student_id AND lck.lop_nguon_id = ${e}.class_id
+  AND lck.trang_thai = 'cho' AND lck.boi_canh = 'cuoi-khoa' AND ${CO_PHIEU_SQL('lck')})`;
 
 /** Em đang học lớp (lúc đọc) mà GV cũ đã dạy (vào lớp không sau `hieuLuc`) — một câu. */
 function emDangHoc(classId: number, hieuLuc: string): { id: number; ten: string }[] {
@@ -415,18 +418,20 @@ export function viecBanGiaoGv(userId: number | null, branchId?: number | null, i
   const em = new Map<number, { id: number; vao: string }[]>();
   theoLoJson([...new Set(rows.map((r) => r.class_id as number))], (json) => {
     for (const r of conn.prepare(
-      `SELECT e.class_id, s.id, substr(e.started_at, 1, 10) AS vao FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id IN (${DS_JSON}) AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')}`,
+      `SELECT e.class_id, s.id, substr(e.started_at, 1, 10) AS vao FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id IN (${DS_JSON}) AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')} AND NOT ${CO_LENH_CUOI_KHOA_SQL('e')}`,
     ).all(json) as any[]) em.set(r.class_id, [...(em.get(r.class_id) ?? []), { id: r.id, vao: r.vao }]);
   });
   const co = new Set<string>();
   theoLoJson([...viec.keys()], (json) => {
     for (const r of conn.prepare(`SELECT ban_giao_id, student_id, mon FROM ban_giao_gv_em WHERE ban_giao_id IN (${DS_JSON})`).all(json) as any[]) co.add(`${r.ban_giao_id}|${r.student_id}|${r.mon}`);
   });
-  return [...viec.values()].map(({ r, cot, moi }) => {
+  return [...viec.values()].flatMap(({ r, cot, moi }) => {
     const ds = (em.get(r.class_id) ?? []).filter((x) => x.vao <= r.hieu_luc).map((x) => x.id);   // `EM_GV_CU_DA_DAY_SQL` (cùng điều kiện, lọc tại chỗ — không thêm câu)
-    return {
+    /* N273 c12: không còn HV nào phải góp ý (cả lớp có lệnh Cuối khoá / đã rời lớp) → không hiện việc, không quá hạn. */
+    if (!ds.length) return [];
+    return [{
       id: r.id, userId: r.nguoi_lam ?? null, lopId: r.class_id, code: r.code, monNgan: cot.map((m) => nhanCotBg(r.ct ?? null, m)), nguoiMoi: moi.join(', '),
       du: ds.filter((s) => cot.every((m) => co.has(`${r.id}|${s}|${m}`))).length, tong: ds.length, han: r.han, emIds: ds, ...(r.giao_ten ? { giaoBoi: r.giao_ten } : {}),
-    };
+    }];
   });
 }

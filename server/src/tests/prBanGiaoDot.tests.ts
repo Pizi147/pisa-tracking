@@ -84,6 +84,26 @@ export async function runPrBanGiaoDotTests(t: YThucTestKit) {
   const viecCv = (who: any, lop: number) => ((myWork(who) as any).items ?? []).filter((i: any) => i.group === 'ban_giao' && i.classId === lop);
   const pr = (x: ReturnType<typeof dung>) => ({ phase: 'running', finalWeekStart: null, startWeekStart: get('SELECT start_date FROM classes WHERE id = ?', x.nguon).start_date, totalWeeks: 8 });
 
+  check('N273 c12 (Q2) · HV rời lớp ngay trong tuần vào lớp → lệnh không phiếu (han_gvcn rỗng) dù tích Tạo Bàn giao; khác tuần → có phiếu', () => thu(() => {
+    const x = dung();
+    const now = new Date().toISOString();
+    const emVao = (vao: string) => {
+      seq += 1;
+      const sid = Number(conn.prepare(`INSERT INTO students (student_code, full_name, normalized_name, branch_id, status, created_at) VALUES (?,?,?,?, 'active', ?)`)
+        .run(`PISA-BGD${seq}`, `Hoc vien BGD${seq}`, `hoc vien bgd${seq}`, MB, now).lastInsertRowid);
+      conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`).run(sid, x.nguon, vao, now);
+      conn.prepare(`INSERT INTO learning_cycles (student_id, seq, route, programme_code, started_at, status, created_at) VALUES (?, 1, NULL, 'FOU', ?, 'active', ?)`).run(sid, vao, now);
+      return sid;
+    };
+    const a = emVao(addDays(TUAN[0], 2)), b = emVao(TODAY);
+    const r = lenh.raLenh(P.mbManager, { lopNguonId: x.nguon, boiCanh: 'cuoi-khoa', tuanChung: null,
+      dongs: [{ studentId: a, huong: 'len_lop', toClassId: x.dich, tuan: TUAN[0], banGiao: true }, { studentId: b, huong: 'len_lop', toClassId: x.dich, tuan: TUAN[0], banGiao: true }] });
+    assert(r.ok.length === 2, JSON.stringify(r.failed));
+    const han = (s: number) => get('SELECT han_gvcn FROM lenh_chuyen_lop WHERE student_id = ? ORDER BY id DESC LIMIT 1', s).han_gvcn;
+    assert(han(a) === null, `cùng tuần vào lớp → không phiếu: ${han(a)}`);
+    assert(han(b) !== null, 'khác tuần → có phiếu');
+  }));
+
   // ------------------------------------------------------------------ 2 · đợt
   check('BGD-2 · HV xác nhận ở đợt trước không vào đợt mới: panel 3 HV · 0/3, việc GVCN "0/3", Công việc, dải hồ sơ lớp cùng số; hồ sơ HV cũ vẫn đọc được phiếu', () => thu(() => {
     const x = dung();

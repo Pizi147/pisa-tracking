@@ -98,10 +98,12 @@ export function raLenh(p: Principal, v: {
     const nguonFt = !!nguon.is_fast_track;
     const maTu = (nguon.programme_code ?? null) as ProgrammeCode | null;
     /* Tập em hợp lệ = đúng em còn ghi danh `active` ở lớp NGUỒN (như `applyTransition`). */
-    const hopLe = new Set((conn.prepare(
-      `SELECT s.id FROM enrollments e JOIN students s ON s.id = e.student_id
+    /* N273 c12 (Q2): ngày vào lớp nguồn — cùng câu, không thêm câu. */
+    const vaoLop = new Map((conn.prepare(
+      `SELECT s.id, substr(e.started_at, 1, 10) AS vao FROM enrollments e JOIN students s ON s.id = e.student_id
         WHERE e.class_id = ? AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')}`,
-    ).all(v.lopNguonId) as any[]).map((r) => r.id as number));
+    ).all(v.lopNguonId) as any[]).map((r) => [r.id as number, (r.vao ?? null) as string | null]));
+    const hopLe = new Set(vaoLop.keys());
     const dongs = [...new Map(v.dongs.map((d) => [d.studentId, d])).values()];
     const daCo = new Map<number, any>();
     theoLo(dongs.map((d) => d.studentId), (lo, ph) => {
@@ -192,7 +194,10 @@ export function raLenh(p: Principal, v: {
         if (lech) { loi(lech); continue; }
       } else if (d.huong === 'fast_track' && !lopDich.is_fast_track) { loi('Lớp chuyển đến phải là Fast Track'); continue; }
       /* N153 ②: tắt "Tạo Bàn giao" → hạn rỗng = không phiếu (`CO_PHIEU_SQL`); không gửi cờ → giữ như lệnh đang chờ (hướng có phiếu mà hạn rỗng = đã tắt). */
-      const taoBanGiao = d.banGiao ?? !(cu && coPhieu(cu.huong) && cu.han_gvcn == null);
+      /* N273 c12 (chủ SP 18/12, Q2): HV rời lớp này ngay trong tuần vào lớp → GV lớp này chưa dạy, lệnh không phiếu (lệnh vào lớp đã mất phiếu theo N269 ⑫). */
+      const vao = vaoLop.get(d.studentId);
+      const roiCungTuan = !!tuan && !!vao && mondayOf(vao) === mondayOf(tuan);
+      const taoBanGiao = !roiCungTuan && (d.banGiao ?? !(cu && coPhieu(cu.huong) && cu.han_gvcn == null));
       const han = coPhieu(d.huong) && taoBanGiao ? hanMoi : null;
       const mt = d.mucTieu == null ? null : tachMucTieu(d.mucTieu);   // OV-9: Target + dấu KCK lưu riêng
       if (mt && mt.target !== null && !laBandLenh(mt.target)) { loi('Target phải từ 0 đến 9, bước 0,5.'); continue; }   // VN-1: cả FT → FT
