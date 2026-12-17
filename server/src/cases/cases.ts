@@ -2789,7 +2789,8 @@ export function caseDetail(p: Principal, caseId: number) {
     .all(caseId) as any[];
   /* OV-7b: "Sửa" — lần ghi Kết quả mới nhất của mỗi PA / lần Xem lại mới nhất của Case; người đã ghi + Quản lý; Case chưa hoàn thành. */
   const quanLyCase = can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id });
-  const phuTrachCase = laPhuTrachCase(p, c);   // N272 a9
+  let ptCase: boolean | undefined;   // N272 a9: chỉ tính khi có lần ghi của người khác (đường đọc Case — không thêm câu cho người tự ghi)
+  const phuTrachCase = () => (ptCase ??= laPhuTrachCase(p, c));
   const khoaSua = (f: any) => (f.next_step ? `pa:${f.intervention_id}` : f.metrics ? null : 'xem-lai');   // dòng điểm tự chấm lúc kết luận: không sửa
   const moiNhat = new Map<string | null, number>();
   for (const f of dongFu) moiNhat.set(khoaSua(f), Math.max(moiNhat.get(khoaSua(f)) ?? 0, f.id));
@@ -2818,7 +2819,7 @@ export function caseDetail(p: Principal, caseId: number) {
       /** OV-12h · TU3: dòng Tutor (tên · nội dung · số buổi của dòng), theo thứ tự; lần ghi cũ / loại khác: []. */
       buoi: buoiCua.get(f.id) ?? [],
       /* RKC-2b: sửa được cả khi Case đã xong / PA đã đổi (máy chủ: sửa chữ thẳng, đổi lựa chọn thì hỏi Mở lại); xem lại: mọi lần; kết quả PA: lần gần nhất trên web. */
-      suaDuoc: (f.observer_user_id === p.userId || quanLyCase || phuTrachCase) && khoaSua(f) !== null && (khoaSua(f) === 'xem-lai' || moiNhat.get(khoaSua(f)) === f.id),
+      suaDuoc: (f.observer_user_id === p.userId || quanLyCase || phuTrachCase()) && khoaSua(f) !== null && (khoaSua(f) === 'xem-lai' || moiNhat.get(khoaSua(f)) === f.id),
       /** VIEC-SAU-LOGIC (N37): ⋯ "Xoá" của dòng Kết quả PA — cùng cờ Xoá PA của PA đó ('ngay' · 'xin' · null). Không đọc thêm. */
       xoa: f.intervention_id ? (interventions.find((iv) => iv.id === f.intervention_id)?.xoa ?? null) : null,
     }));
