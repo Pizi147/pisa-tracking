@@ -63,4 +63,12 @@ export const EN_HD5 = {
   'Chuông có tab <b>Đang theo dõi</b> · <b>Đã đánh dấu</b>; số trên tab trình duyệt là tin chưa đọc.': 'The bell has <b>Tracking</b> · <b>Bookmarked</b> tabs; the number on the browser tab is unread notices.',
   'Công việc luôn có <b>Trạng thái</b> (xem cả việc đã hoàn thành) và <b>Lưu trữ ›</b>.': 'Tasks always has <b>Status</b> (completed tasks too) and <b>Archive ›</b>.',
   'Vi phạm: GVCN có việc <b>Xử lý vi phạm</b> từng HV, không cần xử lý thì <b>Chỉ ghi nhận</b>; HV tạm dừng thì Case vào Thùng rác.': 'Violations: the homeroom teacher gets a <b>Handle incident</b> task per student, <b>Just note</b> when no action is needed; a paused student\'s Cases go to the Trash.',
+  'Cùng lúc: BPXL xếp lịch họp, GĐCN/CX ghi kết quả họp, TVV trao đổi với PH.': 'At the same time: the scheduler books the meeting, the branch director / CX records the result, the consultant talks to the parents.',
+  'HV chưa có TVV: Head chi nhánh báo.': 'Student without a consultant: the branch Head calls.',
+  'HV lên SOS sau lượt Mock: việc sinh ngay, cùng lúc với việc của người khác.': 'A student reaches SOS after a Mock: the task appears at once, alongside the others\' tasks.',
+  'Khi HV lên SOS: <b>Phối hợp SOS</b> › <b>Xếp lịch họp</b>, bấm <b>Hoàn thành</b> (ghi ngày giờ họp nếu muốn).': 'When a student reaches SOS: <b>SOS coordination</b> › <b>Schedule meeting</b>, click <b>Done</b> (add the meeting time if you like).',
+  'Phối hợp SOS (trao đổi ngắn, meeting với HV)': 'SOS coordination (short talk, meeting with the student)',
+  'Theo cấu hình Case & SOS, tính từ ngày HV lên SOS.': 'Per the Case & SOS settings, counted from the day the student reaches SOS.',
+  'Thêm việc, đánh dấu đã làm': 'Add tasks, mark as done',
+  'Vi phạm, thu hồi, GV báo tình hình, hoặc kết quả Progress / Final lớp thường.': 'A violation, a revocation, a teacher\'s situation report, or a regular-class Progress / Final result.',
 } as const;

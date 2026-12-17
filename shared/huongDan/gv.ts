@@ -177,16 +177,6 @@ export const HD_GV: HuongDan = {
       buoc: ['Mở Case, bấm <b>Đổi người…</b> ở dải đầu.', 'Chọn GV dạy kỹ năng của Case hoặc GVCN → <b>Lưu · đóng</b>.'],
       tuKhac: ['phụ trách', 'giao Case', 'owner'],
     },
-    {
-      id: 'bao-ph-test', ten: 'Trao đổi với PH về kết quả Test', nhom: 'hv', tab: 'y-thuc', chiGvcn: true, viecWeb: ['phoi_hop'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Trao đổi với PH', duong: CV },
-      khiCo: 'Progress Test lớp thường có môn trượt: GVCN lớp HV báo phụ huynh.',
-      buoc: ['Bấm <b>Phối hợp</b> ở dòng.', 'Báo phụ huynh, bấm <b>Đánh dấu đã làm</b>, ghi ngày, ghi chú rồi <b>Lưu</b>.'],
-      xong: 'Đã đánh dấu đã làm.',
-      sai: 'Bấm <b>Sửa</b>, hoặc <b>Đưa lại Cần xử lý</b>.',
-      khongDuoc: ['Head sửa được.'],
-      tuKhac: ['phụ huynh', 'báo ph', 'progress', 'parent'],
-    },
     /* ---------------------------------------------------------------- Học viên và lớp */
     {
       id: 'xem-case', ten: 'Xem mọi Case của HV', nhom: 'hv',
@@ -259,7 +249,7 @@ export const HD_GV: HuongDan = {
       tuKhac: ['trả lại', 'tvv', 'sửa vi phạm'],
     },
     {
-      id: 'phoi-hop-sos', ten: 'Phối hợp SOS', nhom: 'hv', tab: 'y-thuc', chiGvcn: true, viecWeb: ['phoi_hop_sos'],
+      id: 'phoi-hop-sos', ten: 'Phối hợp SOS', nhom: 'hv', tab: 'y-thuc', chiGvcn: true, viecWeb: ['phoi_hop_sos', 'phoi_hop'],
       tep: ['web/src/modules/yThuc/BangPhoiHop.tsx', 'web/src/modules/congViec/PanelViec.tsx'],
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Phối hợp SOS', duong: CV },
       loiTat: ['ho-so-lop', 'ho-so-hv', 'p-phoi-hop'], cung: 'mở cùng bảng phối hợp.',
@@ -269,7 +259,7 @@ export const HD_GV: HuongDan = {
       han: 'Chỉ việc có hạn trong cấu hình Case & SOS.',
       sai: 'Bấm <b>Hoàn tác</b> trong 10 giây; về sau <b>Sửa</b>.',
       khongDuoc: ['Head sửa được.'],
-      sau: 'Xác nhận Meeting CX/GĐCN → TVV của HV báo gia đình (HV chưa có TVV: GVCN).',
+      sau: 'Cùng lúc: BPXL xếp lịch họp, GĐCN/CX ghi kết quả họp, TVV trao đổi với PH.',
       tuKhac: ['phối hợp', 'sos', 'meeting', 'họp phụ huynh', 'coordination'],
     },
     {
@@ -419,7 +409,7 @@ export const HD_GV: HuongDan = {
   ],
   tuan: [
     { nhip: 'Hằng ngày', viec: ['xem-viec', 'xem-chuong', 'xem-lich-test'] },
-    { nhip: 'Sau tuần Test', viec: ['nhap-diem', 'cham-s', 'case-xac-nhan', 'mo-ta-case', 'xac-nhan-pa', 'chon-pa', 'xac-nhan-case-s', 'bao-ph-test', 'phoi-hop-sos'] },
+    { nhip: 'Sau tuần Test', viec: ['nhap-diem', 'cham-s', 'case-xac-nhan', 'mo-ta-case', 'xac-nhan-pa', 'chon-pa', 'xac-nhan-case-s', 'phoi-hop-sos'] },
     { nhip: '2 tuần một lần', viec: ['ket-qua-pa'] },
     { nhip: 'Hằng tháng', viec: ['bao-cao-ph', 'xuat-excel'] },
     { nhip: 'Khi có', viec: ['giao-viec', 'them-pa', 'vi-pham', 'xu-ly-vi-pham', 'da-thuc-hien', 'khai-bac', 'tinh-hinh', 'tao-case', 'ban-giao', 'ban-giao-gv', 'de-xuat-chuyen-lop', 'sua-thong-tin', 'nhap-mt-cu', 'case-hoan-thanh', 'cuoi-khoa', 'ghi-mini-test', 'thi-that', 'viec-duoc-giao'] },
@@ -675,7 +665,7 @@ export const HD_GV: HuongDan = {
     {
       id: 'p-phoi-hop', ten: 'Phối hợp SOS đang mở', duong: [], panel: 'phoi-hop-sos', the: 'phoi-hop-sos',
       dangO: { cau: 'Việc phối hợp theo mức SOS của các HV một lớp.' },
-      khongLam: [{ ten: 'Trao đổi với PH', cua: 'việc của TVV' }, { ten: 'GĐCN/CX ghi kết quả họp', cua: 'việc của GĐCN / CX' }],
+      khongLam: [{ ten: 'Trao đổi với PH', cua: 'việc của TVV' }, { ten: 'Trao đổi với PH về kết quả Test', cua: 'việc của TVV' }, { ten: 'GĐCN/CX ghi kết quả họp', cua: 'việc của GĐCN / CX' }],
       muc: [
         { id: 'pp-xn', viec: 'phoi-hop-sos', ten: 'Phối hợp SOS',
           buoc: ['Cột Học viên · Đã làm · Kết quả.', 'Bấm <b>Xác nhận</b> ở dòng HV, ghi nội dung, <b>Lưu</b>; cần đổi: <b>Sửa</b>.', 'Không cần làm: <b>Bỏ việc…</b> (ghi lý do).'] },
