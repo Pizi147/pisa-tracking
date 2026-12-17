@@ -16,7 +16,7 @@ import { badRequest, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { boChonNhanTin, cvxlCacLop, phuTrachChinh } from '../classes/lienPhongBan.ts';
 import { baoTheoDoi, baoTheoDoiLo, type TinTheoDoi } from './giaoViec.ts';
-import { headCua } from './nguoiNhan.ts';
+import { conVaiO, headCua, headGdcnO } from './nguoiNhan.ts';
 import { leadTvvCua, tvvConVai } from './viecTvv.ts';
 import { dungViecChinh, maMoi, taoViecChinh, type DongChinh, type LoaiTuyenLe } from './tuyenChinh.ts';
 
@@ -94,11 +94,13 @@ export function tuyenLe(p: Principal, loai: LoaiTuyenLe, e: SuKienLe): number[] 
  * S5 L44: HV mới vào lớp → GV khác của lớp (GV bộ môn; GVCN / BPXL đã nhận việc hoặc chuông ở trên) biết — MỘT chuông mỗi người cho cả lô, không tạo việc.
  * Một câu đọc GV lớp (còn hoạt động) + một câu chèn tin.
  */
-function baoGvLop(p: Principal, lop: { id: number; code: string }, e: SuKienLe, daNhan: readonly number[]): void {
+function baoGvLop(p: Principal, lop: { id: number; code: string; branch_id: number | null }, e: SuKienLe, daNhan: readonly number[]): void {
   if (!e.hv.length) return;
-  const gv = (db().prepare(`SELECT DISTINCT ta.user_id AS u FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id
-      WHERE ta.class_id = ? AND ta.status = 'active' AND u.status = 'active' AND u.deleted_at IS NULL`).all(lop.id) as { u: number }[])
-    .map((r) => r.u).filter((u) => u !== p.userId && !daNhan.includes(u));
+  /* N277 (chủ SP 18/12): Head của chi nhánh lớp CŨNG nhận MỘT chuông mỗi lô; người bấm là Head thì không tự báo mình (lọc `p.userId` chung). 0 câu (`giuVai`). */
+  const head = headGdcnO(lop.branch_id).map((x) => x.u).filter((u) => conVaiO(u, 'manager', lop.branch_id));
+  const gv = [...new Set([...(db().prepare(`SELECT DISTINCT ta.user_id AS u FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id
+      WHERE ta.class_id = ? AND ta.status = 'active' AND u.status = 'active' AND u.deleted_at IS NULL`).all(lop.id) as { u: number }[]).map((r) => r.u), ...head])]
+    .filter((u) => u !== p.userId && !daNhan.includes(u));
   const ten = e.hv.length === 1 ? e.hv[0].ten : `${e.hv.length} HV`;
   notifyLo(gv.map((userId) => ({ nhom: 'biet', userId, kind: 'hv_moi', title: `HV mới · ${ten} · ${lop.code}`, body: e.hv.length > 1 ? e.hv.map((h) => h.ten).join(', ').slice(0, 160) : null,
     entityType: 'class', entityId: lop.id, dedupKey: `hv-moi:${e.khoa}:${lop.id}`, duong: `/hoc-vien/lop/${lop.id}` })));

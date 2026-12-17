@@ -20,7 +20,7 @@ import { ROI_LOP_SQL, nguoiGiuGoc } from '../cases/lucHan.ts';
 import { CHI_NHANH_EM } from './baoPhTvv.ts';
 import { moTaSosTuDong } from './phoiHop.ts';
 import { LUOT_SAU_THI_SQL } from '../students/tamDung.ts';
-import { kiemNguoiNhanLo, laCxThuan, vaiHeadQt } from '../worklist/giaoViec.ts';
+import { kiemNguoiNhanLo, laCxThuan, thuSuaXong, vaiHeadQt } from '../worklist/giaoViec.ts';
 import { daBoTheoLichSu, theoDoiMacDinh, type VaiMacDinh } from '../worklist/theoDoiMacDinh.ts';
 
 export type ChaSos = {
@@ -249,11 +249,30 @@ export function chaSua(p: Principal, attemptId: number): ChaSos {
 }
 const ghiLanSos = (id: number, truong: string, cu: string | null, moi: string | null, boi: number) =>
   db().prepare('INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES (?,?,?,?,?,?,?)').run('sos', id, truong, cu, moi, boi, nowIso());
-/** Chủ SP 09/12 trưa: sửa việc chính ĐÃ XONG / bỏ hoàn thành → chuông GVCN + người theo dõi (trừ người sửa), gộp 30 phút như `baoSuaXong` (khoá `gv:sos:…:sua:…`). */
+/** Chủ SP 09/12 trưa: sửa việc chính ĐÃ XONG / bỏ hoàn thành → chuông người phụ trách (trừ người sửa), gộp 30 phút như `baoSuaXong` (khoá `gv:sos:…:sua:…`).
+ *  N273 c3: người theo dõi chỉ nhận Xong / Dừng / quá hạn — không nhận "A đã sửa / mở lại". */
 export function baoSuaCha(c: ChaSos, p: Principal, muc: string): void {
+  const u = c.phuTrach?.id;
+  if (!u || u === p.userId) return;
+  notifyLo([{ nhom: 'biet', userId: u, kind: 'giao_viec', title: `${p.fullName ?? 'Ai đó'} đã ${muc} · ${c.ten}`, entityType: 'student', entityId: c.studentId,
+    dedupKey: `gv:sos:${c.attemptId}:sua:${p.userId}:${Math.floor(Date.now() / 1_800_000)}`, duong: `/cong-viec?viec=sos_cha:${c.attemptId}` }]);
+}
+/** N273 c3 ("SOS xong không báo ai"): Hoàn thành việc chính → người phụ trách + người theo dõi (trừ người bấm) "A đã xong · SOS · HV". Hoàn tác trên toast gỡ tin chưa đọc. */
+const KHOA_XONG_SOS = (id: number) => `gv:sos:${id}:xong:`;
+function baoXongCha(c: ChaSos, p: Principal): void {
   const nhan = new Set([c.phuTrach?.id, ...c.theoDoi.map((t) => t.id)].filter((u): u is number => !!u && u !== p.userId));
-  notifyLo([...nhan].map((u) => ({ nhom: 'biet', userId: u, kind: 'giao_viec', title: `${p.fullName ?? 'Ai đó'} đã ${muc} · ${c.ten}`, entityType: 'student', entityId: c.studentId,
-    dedupKey: `gv:sos:${c.attemptId}:sua:${p.userId}:${Math.floor(Date.now() / 1_800_000)}`, duong: `/cong-viec?viec=sos_cha:${c.attemptId}` })));
+  const khoa = `${KHOA_XONG_SOS(c.attemptId)}${nowIso()}`;
+  notifyLo([...nhan].map((u) => ({ nhom: 'biet', userId: u, kind: 'giao_viec', title: `${p.fullName ?? 'Ai đó'} đã xong · ${c.ten}`, entityType: 'student', entityId: c.studentId,
+    dedupKey: khoa, duong: `/cong-viec?viec=sos_cha:${c.attemptId}` })));
+}
+/**
+ * N273 c3: bước con của lượt SOS (Phối hợp · Meeting · Trao đổi với PH gắn Phối hợp) có kết quả → người giữ việc chính SOS nhận tin, link mở thẳng việc chính.
+ * Hai câu (lượt của việc Phối hợp · việc chính); không phải bước của lượt SOS → không ai.
+ */
+export function giuChinhSos(phoiHopId: number | null | undefined): { rieng: number[]; duongRieng?: string } {
+  const a = phoiHopId ? (db().prepare('SELECT attempt_id AS a FROM sos_coordination_actions WHERE id = ?').get(phoiHopId) as { a: number | null } | undefined)?.a : null;
+  const u = a ? chaCuaLuot([a], undefined, { boMoTa: true }).get(a)?.phuTrach?.id : null;
+  return u ? { rieng: [u], duongRieng: `/cong-viec?viec=sos_cha:${a}` } : { rieng: [] };
 }
 
 /** GVCN sửa mô tả việc chính (trống = về mô tả lập sẵn). So-và-đổi: `moTaCu` khác bản đang lưu → 409. */
@@ -323,6 +342,10 @@ export function hoanThanhCha(p: Principal, attemptId: number, body: { hoanTac?: 
       ghiLanSos(attemptId, 'han', c.han, moi, p.userId);
     }
     if (boXong) baoSuaCha(c, p, 'mở lại');
+    /* N273 c3: Hoàn thành → tin Xong · Hoàn tác trên toast → gỡ tin Xong chưa đọc · Hoàn tác "Mở lại" (`nhanh` khi Hoàn thành) → rút "mở lại" khỏi chuông, không tin Xong mới. */
+    if (!lai && body.nhanh === true) thuSuaXong({ loai: 'sos', id: attemptId, tieuDe: c.ten } as any, p, 'mở lại');
+    else if (!lai) baoXongCha(c, p);
+    else if (!boXong) db().prepare('DELETE FROM notifications WHERE dedup_key GLOB ? AND read_at IS NULL').run(`${KHOA_XONG_SOS(attemptId)}*`);
     writeAudit({ actorUserId: p.userId, action: lai ? 'sos_cha.mo_lai' : 'sos_cha.xong', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten, after: { conMo: c.conMo } });
   });
   return chaCuaLuot([attemptId], p).get(attemptId)!;

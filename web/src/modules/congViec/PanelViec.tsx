@@ -480,7 +480,7 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
   const thaoTac: ThaoTacKhoi = {
     suaHan: async (_g, han) => sau(await api.post<ChaSos>(duong('han'), { han, hanCu: cha?.hanChon ?? null })),
     /* K2-21: Hoàn thành → dòng "SOS · HV" đổi ngay (✓ như việc vừa làm); mở lại / Hoàn tác → `BaoDoiViec` (moLai) bỏ dấu dòng. */
-    hoanThanh: async (_g, xong, nhanh) => { const k = sau(await api.post<ChaSos>(duong('hoan-thanh'), xong ? {} : { hoanTac: true, ...(nhanh && { nhanh }) })); if (xong) onDaLam?.(); return k; },
+    hoanThanh: async (_g, xong, nhanh) => { const k = sau(await api.post<ChaSos>(duong('hoan-thanh'), { ...(!xong && { hoanTac: true }), ...(nhanh && { nhanh }) })); if (xong) onDaLam?.(); return k; },
     /* N273 c19: Head đổi người phụ trách việc chính tại ô Phụ trách (null = theo luật) · Hoàn tác. */
     doiNguoi: async (_g, userId) => sau(await api.post<ChaSos>(duong('phu-trach'), { userId, phuTrachCu: cha?.phuTrachTay ? cha.phuTrach?.id ?? null : null })),
     hoanTacNguoi: async () => sau(await api.post<ChaSos>(duong('phu-trach/hoan-tac'))),

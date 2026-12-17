@@ -1034,7 +1034,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(await ma(() => gv.datKhan(ql, 'bao_ph', id, { khan: false, khanCu: false })) === 409, 'khanCu lệch → 409');
     /* Rà #2373: bật → tắt ngay — không còn tin khẩn CHƯA ĐỌC cho cả người nhận (TVV) lẫn người theo dõi (GVCN). */
     const chuaDoc = () => hang(`SELECT user_id FROM notifications WHERE dedup_key LIKE ? AND read_at IS NULL`, `gv:bao_ph:${id}:khan:%`).map((r) => r.user_id as number);
-    assert(chuaDoc().includes(tvv.userId) && chuaDoc().includes(gvcn.userId), `bật: người nhận + người theo dõi có tin: ${chuaDoc()}`);
+    assert(chuaDoc().includes(tvv.userId) && !chuaDoc().includes(gvcn.userId), `bật: người nhận có tin, người theo dõi không (N273 c3): ${chuaDoc()}`);
     khan(ql, 'bao_ph', id, false);
     assert(!chuaDoc().length && !tin(`gv:bao_ph:${id}:khan:`).length, 'tắt: gỡ tin khẩn chưa đọc của người nhận lẫn người theo dõi, không gửi tin mới');
     assert(!items(tvv, { chiNhom: NHOM_VIEC_TVV }).find((x) => x.key === `bao-ph:${id}`)?.khan, 'tắt: dòng hết cờ');

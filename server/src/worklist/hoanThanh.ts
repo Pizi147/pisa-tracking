@@ -9,7 +9,7 @@ import type { Principal } from '../permissions.ts';
 import { badRequest, chuTuDo, conflict, forbidden, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { writeAudit } from '../platform/audit.ts';
-import { LOAI_HOAN_THANH, baoSuaXong, coTheHoanThanh, lyDoChan, daXong, docViec, hanCua, hanKhiBoXong, laXong, phanHoanThanh, moLaiPhanMeeting, suaMoTa, xemGiaoViec, xongPhanMeeting, type KhoiGiaoViec, type LoaiGiao } from './giaoViec.ts';
+import { LOAI_HOAN_THANH, baoSuaXong, coTheHoanThanh, lyDoChan, daXong, docViec, hanCua, hanKhiBoXong, laXong, phanHoanThanh, moLaiPhanMeeting, suaMoTa, thuSuaXong, xemGiaoViec, xongPhanMeeting, type KhoiGiaoViec, type LoaiGiao } from './giaoViec.ts';
 import { ghiKetQuaBaoPh, moLaiBaoPh } from '../yThuc/baoPhTvv.ts';
 import { confirmCoordination, dongBoPhoiHopTheoKetQuaMeeting, moLaiCoordination } from '../yThuc/phoiHop.ts';
 import { moLaiTinhHinh, traLoiTinhHinh } from '../yThuc/tinhHinh.ts';
@@ -72,6 +72,7 @@ export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { 
     else if (loai === 'meeting') xongPhanMeeting(p, id, chu ? { ketQua: chu } : {}, { traVe: false });
     else if (loai === 'nhan_tin') xacNhanNhanTin(p, id, { traVe: false });
     else daThucHien(p, id, { performedOn: homNay, note: chu });
+    if (body.nhanh === true) thuSuaXong(v, p, 'mở lại');   // N273 (Việc để sau PR-52): Hoàn tác "Mở lại" trên toast → rút "mở lại" khỏi chuông
   } else doiHan = tx(() => {
     if (loai === 'bao_ph') for (const c of [id, ...cungV.filter(laXong).map((x) => x.id)]) moLaiBaoPh(p, c, { traVe: false });
     else if (loai === 'phoi_hop') moLaiCoordination(p, id);

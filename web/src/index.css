@@ -3226,7 +3226,7 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
 
   .nv-hop { position: fixed; right: var(--nv-mep); bottom: calc(var(--nv-day) + var(--nv-co) + 8px); z-index: 55; width: 440px; max-width: calc(100vw - 2 * var(--nv-mep));
     max-height: calc(100dvh - 64px - var(--nv-day) - var(--nv-co) - 24px); display: flex; flex-direction: column;
-    background: var(--surface); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: var(--nv-bong-hop); }
+    background: var(--surface); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: 0 25px 50px -12px rgb(0 0 0 / .25); }   /* chủ SP 17/12 (PR-58): cùng tông hộp chuông A */
   .nv-dau { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 6px 0 16px; }
   .nv-dau h2 { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.3; color: var(--text); }
   .nv-dem { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px;
@@ -3235,7 +3235,7 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
   .nv-than { min-height: 0; flex: 1; overflow: auto; }
   .nv-ds { list-style: none; margin: 0; padding: 4px 0; }
   .nv-dong { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; align-items: start; text-align: left;
-    padding: 10px 16px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--text); cursor: pointer; text-decoration: none; font: inherit; }
+    padding: 10px 16px; border: 0; border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent); background: none; color: var(--text); cursor: pointer; text-decoration: none; font: inherit; }
   .nv-ds > li:first-child .nv-dong { border-top: 0; }
   .nv-dong:hover { background: var(--accent-soft); }
   .nv-dong.chon { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
@@ -3318,14 +3318,14 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
    * lưới cố định, giờ không đè chữ. Xem tất cả: cùng hộp, rộng 480, cao hết màn, đầu nhóm ngày dính. < 640: toàn màn dưới thanh trên (52).
    */
   .tbc-hop { position: absolute; top: 100%; right: 64px; margin-top: 6px; z-index: 40; width: min(480px, calc(100vw - 2rem)); max-height: min(46rem, calc(100dvh - 5rem));
-    display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: var(--nv-bong-hop);
+    display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: 0 25px 50px -12px rgb(0 0 0 / .25);
     font-variant-numeric: tabular-nums; text-align: left; }
+  /* Chủ SP 17/12 (PR-58, chọn phương án A): tông hộp chuông cũ (trước #2909) — tin chưa đọc không nền, chỉ chấm nhấn + chữ đậm; vạch dòng mờ. */
   .tbc-hop.tat-ca { width: min(520px, calc(100vw - 2rem)); height: calc(100dvh - 5rem); }
   /* N235 (mockup v40-c): hộp 480 / Xem tất cả 520 · 3 tab · nút đánh dấu mỗi tin · tin chưa đọc nền sáng. */
   .tbc-tabs { flex: none; margin: 0; padding: 0 8px; }
   .tbc-tabs > [role="tab"] { min-height: 0; padding: 10px 8px 11px; }
-  .tbc-dong.chua { background: color-mix(in srgb, var(--accent-soft) 70%, transparent); }
-  .tbc-dong.chua .tbc-v b { font-weight: 700; }
+    .tbc-dong.chua .tbc-v b { font-weight: 700; }
   .tbc-cho { width: 32px; height: 32px; flex: none; }
   .tbc-dd[aria-pressed="true"] { color: var(--accent); }
   .tbc-dd[aria-pressed="true"] .ic { fill: currentColor; }
@@ -3350,7 +3350,7 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
   .tbc-ds { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
   .tbc-nhom { position: sticky; top: 0; z-index: 1; padding: 8px 16px 6px; font-size: 12px; font-weight: 600; color: var(--text-faint); background: var(--surface); border-bottom: 1px solid var(--line); }
   .tbc-nhom b { font-weight: 700; color: var(--text-dim); }
-  .tbc-dong { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; border-top: 1px solid var(--line); }
+  .tbc-dong { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
   .tbc-nhom + .tbc-dong, .tbc-ds > .tbc-dong:first-child { border-top: 0; }
   .tbc-dong:hover { background: var(--accent-soft); }
   .tbc-mo { display: grid; grid-template-columns: 8px minmax(0, 1fr); column-gap: 10px; align-items: start; width: 100%; padding: 10px 4px 10px 14px;

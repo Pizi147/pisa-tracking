@@ -1090,8 +1090,9 @@ function kiemPhienBan(t: any, phienBan: unknown) {
 /** Tin "Cập nhật" của việc Vận hành (người phụ trách + người theo dõi còn hiệu lực, trừ người làm). */
 /* PR ① (N167): việc chính — người theo dõi mặc định (trừ người đã bỏ) nhận tin như dòng lưu trước đây; +2 câu chỉ ở việc chính. */
 /* N273 c15: `them` — người nhận thêm (người giao khi người nhận tự chuyển việc), nơi gọi đã kiểm còn hiệu lực. */
-const bao = (t: any, boi: number, suKien: SuKien, chiTiet: string | null, khoa: number | string, nhan?: string, them: readonly number[] = []) =>
-  baoTheoDoi('van_hanh', t.id, boi, { suKien, tieuDe: t.title, chiTiet, khoa, nhan, them: [...them, ...(t.tuyen_loai ? macDinhVh(t, db().prepare(`SELECT truong, cu, moi FROM viec_giao_lan
+/* N273 c3: `rieng` — người nhận theo luật của sự kiện (người giao ở trên, người vừa mất việc, người giữ việc chính khi việc con xong): nhận dù sự kiện không báo người theo dõi. */
+const bao = (t: any, boi: number, suKien: SuKien, chiTiet: string | null, khoa: number | string, nhan?: string, rieng: readonly (number | null)[] = []) =>
+  baoTheoDoi('van_hanh', t.id, boi, { suKien, tieuDe: t.title, chiTiet, khoa, nhan, rieng, them: [...(t.tuyen_loai ? macDinhVh(t, db().prepare(`SELECT truong, cu, moi FROM viec_giao_lan
     WHERE loai = 'van_hanh' AND ref_id = ? AND truong = 'theo_doi' ORDER BY id`).all(t.id) as any[]).con.map((x) => x.u) : [])] });
 /** Chủ SP 09/12 trưa: sửa việc tay ĐÃ XONG / bỏ hoàn thành → chuông "A đã sửa … · việc", gộp 30 phút như `baoSuaXong` (giaoViec). */
 /* N273 (agent bấm thử): chuông gộp GIỮ đủ việc đã làm trong khung ("A đã đổi phụ trách: B, mở lại") như `baoSuaXong` — trước: chữ mới đè, người mới mất tin được giao. */
@@ -1598,7 +1599,8 @@ export function updateMgmtTask(p: Principal, taskId: number, input: {
           WHERE task_id = ?1 AND progress = 'done' AND id < ?2 ORDER BY id DESC LIMIT 1), completed_at) WHERE id = ?1`).run(taskId, uid);
       if (lanMo) thuSuaXong({ loai: 'van_hanh', id: taskId, tieuDe: t.title } as any, p, 'mở lại');
     /* N269 ② (chủ SP 18/12): chuông "Xong" ghi ai làm — "A đã xong · việc" (web tách nhãn Xong + người, `truongTin`). */
-    } else bao(t, p.userId, suKien, [TASK_PROGRESS_LABEL[input.progress as TaskProgress], note].filter(Boolean).join(' · '), uid, suKien === 'xong' ? `${p.fullName ?? 'Ai đó'} đã xong` : undefined);
+    } else bao(t, p.userId, suKien, [TASK_PROGRESS_LABEL[input.progress as TaskProgress], note].filter(Boolean).join(' · '), uid, suKien === 'xong' ? `${p.fullName ?? 'Ai đó'} đã xong` : undefined,
+      /* N273 c3: việc con xong → người giữ việc chính */ suKien === 'xong' && t.parent_task_id ? [(conn.prepare('SELECT assignee_user_id AS u FROM tasks WHERE id = ?').get(t.parent_task_id) as any)?.u ?? null] : []);
     dongBoViecChinh({ task: [taskId] , boi: p.userId });   // S3 D1: việc con giao tay của việc chính tuyến → việc chính tự xong / mở lại
     return mgmtTaskDetail(p, taskId);
   });
@@ -1874,7 +1876,7 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
       themTheoDoiDong('van_hanh', taskId, [p.userId, t.assignee_user_id].filter((u) => u && u !== moi), 'tay', p.userId, cnMoi);
       /* N273 c15: người nhận (không phải người giao / quản lý) chuyển việc tay → người giao luôn được báo, kể cả đã bỏ theo dõi. */
       const baoGiao = viecTayVh(t) && !quanLyVh && !nguoiGiao && t.created_by && t.created_by !== p.userId && laHieuLuc(t.created_by, t.branch_id ?? null) ? [t.created_by as number] : [];
-      if (!closed(t.progress)) bao({ ...t, title: patch.title ?? t.title }, p.userId, 'giao', `Phụ trách: ${tenCua(moi)}`, aid, t.assignee_user_id ? undefined : 'Việc mới', baoGiao);   // PR-47 ②: chưa có người → lần giao đầu là việc mới
+      if (!closed(t.progress)) bao({ ...t, title: patch.title ?? t.title }, p.userId, 'giao', `Phụ trách: ${tenCua(moi)}`, aid, t.assignee_user_id ? undefined : 'Việc mới', [...baoGiao, t.assignee_user_id !== moi ? t.assignee_user_id : null]);   // N273 c3: + người vừa mất việc   // PR-47 ②: chưa có người → lần giao đầu là việc mới
     }
     if (doiHan && !closed(t.progress)) bao({ ...t, title: patch.title ?? t.title }, p.userId, 'han', `Hạn mới: ${ngayNgan(patch.due ?? null)}`, aid);
     /* Chủ SP 09/12: sửa việc ĐÃ XONG — MỘT chuông "A đã sửa …" (gộp 30 phút) thay chuông giao / hạn thường. */

@@ -26,7 +26,7 @@ import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung,
 import { nho } from '../platform/nguCanhRequest.ts';
 import { nhoThamChieu } from '../platform/mocHeThong.ts';
 import { canManageDiscipline, gvcnCuaEm, nguoiGiuDot, quanYThucNho, xemLienHePh, xemYThucHv } from '../yThuc/access.ts';
-import { chaCuaLuot, chaSua, type ChaSos } from '../yThuc/sosCha.ts';
+import { chaCuaLuot, chaSua, giuChinhSos, type ChaSos } from '../yThuc/sosCha.ts';
 import { CHI_NHANH_EM, CHO_GV_SUA, HOP_MEETING_SQL, MOI_SQL, chuHop, coTheGhi, coTheSuaHan as coTheSuaHanBaoPh, moTaViPham, suaHanBaoPh, viPhamXuLy, xuLyCon, type ViPhamXuLy } from '../yThuc/baoPhTvv.ts';
 import { traLaiNhieuViPham, type TraLaiMo } from '../yThuc/traLai.ts';
 import { dongBoPhoiHopTheoKetQuaMeeting, lucHanCuaToi, suaHanPhoiHop } from '../yThuc/phoiHop.ts';
@@ -754,12 +754,14 @@ const NHAN_SU_KIEN: Record<SuKien, string> = { giao: 'Đổi người phụ trá
   lich_hop: 'Lịch họp đổi', huy_hop: 'Huỷ họp', khoi_phuc_hop: 'Khôi phục họp',
   huy_cha: 'Việc chính đã huỷ', sua: 'Đã sửa', binh_luan: 'Bình luận' };
 /**
- * PR-TB2 (N209 mục 4.4): nhóm tin theo sự kiện — [người phụ trách, người theo dõi / người giao]. Đổi hạn / tiến độ chỉ là nhật ký với người theo dõi.
- * `giao` giữ "để biết" với người theo dõi: người phụ trách trước nhận tin "chuyển sang …" qua dòng theo dõi (N58).
+ * PR-TB2 (N209 mục 4.4): nhóm tin theo sự kiện — [người phụ trách, người theo dõi]. Đổi hạn / tiến độ chỉ là nhật ký với người theo dõi.
+ * N273 c3 (chủ SP 18/12, MỘT luật tin): việc mới → người nhận · bước con xong → người giữ việc chính · xong → người giao (người giao tự theo dõi — N58) ·
+ * người theo dõi CHỈ Xong (gồm `ket_qua` — ghi kết quả là lúc việc xong) / Dừng (`dung`, `bo` = việc bỏ không làm nữa) / quá hạn (tin quá hạn ở `quaHan.ts`). Người nhận theo luật của MỘT sự kiện
+ * (người giữ việc chính, người vừa mất việc, người giao khi việc bị chuyển, người dự họp) đi qua `rieng` — không qua cột người theo dõi.
  */
-const NHOM_SU_KIEN: Record<SuKien, readonly [NhomTin, NhomTin]> = { giao: ['viec', 'biet'], han: ['bo', 'bo'] /* N206 Q5 */, ket_qua: ['biet', 'biet'], bo: ['biet', 'biet'],
-  tien_do: ['bo', 'bo'], xong: ['biet', 'biet'], dung: ['biet', 'biet'], khan: ['viec', 'biet'], lich_hop: ['biet', 'biet'], huy_hop: ['biet', 'biet'],
-  khoi_phuc_hop: ['biet', 'biet'], huy_cha: ['biet', 'biet'], sua: ['biet', 'biet'], binh_luan: ['biet', 'bo'] };   // PTA 02/12: lượt SOS huỷ → báo người nhận việc con tay (không tự dừng — N86 giữ con)   // PTA 30/11 (kiểm kê 2 L4): Meeting đổi lịch / huỷ sau khi đã xếp
+const NHOM_SU_KIEN: Record<SuKien, readonly [NhomTin, NhomTin]> = { giao: ['viec', 'bo'], han: ['bo', 'bo'] /* N206 Q5 */, ket_qua: ['biet', 'biet'] /* có kết quả = việc xong */, bo: ['biet', 'biet'],
+  tien_do: ['bo', 'bo'], xong: ['biet', 'biet'], dung: ['biet', 'biet'], khan: ['viec', 'bo'], lich_hop: ['biet', 'bo'], huy_hop: ['biet', 'bo'],
+  khoi_phuc_hop: ['biet', 'bo'], huy_cha: ['biet', 'bo'], sua: ['biet', 'bo'], binh_luan: ['biet', 'bo'] };   // PTA 02/12: lượt SOS huỷ → báo người nhận việc con tay (không tự dừng — N86 giữ con)   // PTA 30/11 (kiểm kê 2 L4): Meeting đổi lịch / huỷ sau khi đã xếp
 
 /**
  * TRONG tx của thao tác: tin "Cập nhật" cho người được giao + người theo dõi còn hoạt động (trừ người làm). MỘT câu đọc người nhận.
@@ -771,7 +773,9 @@ export function baoTheoDoi(loai: LoaiTheoDoi, refId: number, boi: number, o: { s
   /** PR-TB2 XM-1 (PTA 12/12): người được trả lời bình luận — nhận như người phụ trách (`biet`), không như người theo dõi (`bo`). */ traLoi?: readonly number[];
   /** TB3 B2 (N222 ④): người phụ trách THEO LUẬT (cột phụ trách rỗng, vd Báo PH em chưa có TVV) — nhận như người phụ trách, link `?viec=`. */ phuTrach?: readonly number[];
   /** Chủ SP 17/12 (chuông TVV): tin bình luận — link theo từng người (`duongTinViec`) kèm `&bl=` (khối Bình luận cuộn tới dòng). */ bl?: number;
-  /** Chữ đầu tin thay nhãn sự kiện ("A đã sửa kết quả" — `baoSuaXong`). */ nhan?: string }): Set<number> {
+  /** Chữ đầu tin thay nhãn sự kiện ("A đã sửa kết quả" — `baoSuaXong`). */ nhan?: string;
+  /** N273 c3: người nhận theo luật của sự kiện (người giữ việc chính khi bước con có kết quả, người vừa mất việc, người giao, người dự họp) — nhận `biet`
+   *  dù sự kiện không báo người theo dõi; link `duongRieng` (vd mở thẳng việc chính) hoặc như người theo dõi. */ rieng?: readonly (number | null | undefined)[]; duongRieng?: string }): Set<number> {
   return baoTheoDoiLo(loai, [{ ...o, id: refId }], boi).get(refId) ?? new Set();
 }
 export type TinTheoDoi = Parameters<typeof baoTheoDoi>[3] & { id: number };
@@ -799,17 +803,21 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
   for (const o of ds) {
     const nhan = ra.get(o.id) ?? new Set<number>();
     for (const u of o.them ?? []) nhan.add(u);
+    const rieng = new Set((o.rieng ?? []).filter((u): u is number => !!u));
+    for (const u of rieng) nhan.add(u);
     if (nhan.size) ra.set(o.id, nhan);
     nhan.delete(boi);
     for (const u of o.boQua ?? []) if (u) nhan.delete(u);
     for (const u of o.phuTrach ?? []) giu.add(`${o.id}:${u}`);
     const [nhomPt, nhomTd] = NHOM_SU_KIEN[o.suKien];
     for (const uid of [...nhan]) {
-      const nhom = giu.has(`${o.id}:${uid}`) || o.traLoi?.includes(uid) ? nhomPt : nhomTd;
+      const pt = giu.has(`${o.id}:${uid}`) || !!o.traLoi?.includes(uid);
+      const laRieng = !pt && rieng.has(uid);
+      const nhom = pt ? nhomPt : laRieng && nhomPt !== 'bo' ? 'biet' : nhomTd;
       if (nhom === 'bo') { nhan.delete(uid); continue; }   // PR-TB2: trả về chỉ người ĐÃ nhận tin — nơi gọi (tin riêng) vẫn báo người đó
       tin.push({ nhom, userId: uid, kind: 'giao_viec', title: `${o.nhan ?? NHAN_SU_KIEN[o.suKien]} · ${o.tieuDe}`, body: o.chiTiet?.slice(0, 160) ?? null,
         entityType: o.studentId ? 'student' : null, entityId: o.studentId ?? null, dedupKey: `gv:${loai}:${o.id}:${o.suKien}:${o.khoa}`,
-        duong: o.duong ?? `${duongTinViec(loai, o.id, giu.has(`${o.id}:${uid}`))}${o.bl ? `&bl=${o.bl}` : ''}` });
+        duong: (laRieng ? o.duongRieng : null) ?? o.duong ?? `${duongTinViec(loai, o.id, giu.has(`${o.id}:${uid}`))}${o.bl ? `&bl=${o.bl}` : ''}` });
     }
   }
   notifyLo(tin);
@@ -1805,11 +1813,11 @@ export function xongPhanMeeting(p: Principal, id: number, body: { ngayGio?: unkn
        Trao đổi với PH đã xong của lượt hiện lần đổi + "Báo lại PH" (`baoPhTvv.ts lichHopCua`). */
     if (sua && v.row.phan === 'ket_qua') dongBoPhoiHopTheoKetQuaMeeting(v.row.phoi_hop_id, 'sua', { ngay: ngayGio ?? v.row.ngay_gio ?? null, ketQua, boi: p.userId });   // PR-B (rà #2505 (4))
     if (sua && v.row.phan === 'xep_lich' && (v.row.ngay_gio ?? null) !== ngayGio) {
-      baoTheoDoi('meeting', id, p.userId, { suKien: 'lich_hop', tieuDe: v.tieuDe, chiTiet: `${chuNgayGio(v.row.ngay_gio)} → ${chuNgayGio(ngayGio)}`, khoa: aid, studentId: v.studentId, them: themHop(v) });
+      baoTheoDoi('meeting', id, p.userId, { suKien: 'lich_hop', tieuDe: v.tieuDe, chiTiet: `${chuNgayGio(v.row.ngay_gio)} → ${chuNgayGio(ngayGio)}`, khoa: aid, studentId: v.studentId, rieng: themHop(v) });
     } else if (sua) baoSuaXong(v, p, v.row.phan === 'xep_lich' ? 'sửa lịch họp' : 'sửa kết quả họp');   // chủ SP 09/12 trưa
     if (!sua) {
       baoTheoDoi('meeting', id, p.userId, { suKien: 'ket_qua', tieuDe: v.tieuDe, chiTiet: [ngayGio ? `Họp ${ngayGio.slice(8, 10)}/${ngayGio.slice(5, 7)}${ngayGio.slice(10)}` : null, ketQua].filter(Boolean).join(' · ') || 'Hoàn thành',
-        khoa: aid, studentId: v.studentId });
+        khoa: aid, studentId: v.studentId, ...giuChinhSos(v.row.phoi_hop_id) });   // N273 c3: bước con có kết quả → người giữ việc chính SOS
       /* N67 (chủ SP 24/11): Kết quả meeting xong → Xếp lịch họp chưa xong tự xong (`xong_boi` NULL = tự xong), rời Công việc / quá hạn. */
       if (v.row.phan === 'ket_qua') {
         for (const r of db().prepare(`UPDATE meeting_phan SET trang_thai = 'xong', xong_boi = NULL, xong_luc = ?, nhap_ho_boi = NULL
@@ -1848,7 +1856,7 @@ export function huyHop(p: Principal, id: number, body: { lyDo?: unknown }): Khoi
     }
     dongBoPhoiHopTheoKetQuaMeeting(v.row.phoi_hop_id, 'huy_hop', { ketQua: lyDo, boi: p.userId });   // PR-B (rà #2505 (4)): khung Meeting "Đã bỏ · Huỷ họp"
     const aid = writeAudit({ actorUserId: p.userId, action: 'meeting_phan.huy_hop', entityType: 'meeting_phan', entityId: id, entityLabel: v.tieuDe, after: { lyDo } });
-    baoTheoDoi('meeting', id, p.userId, { suKien: 'huy_hop', tieuDe: v.tieuDe, chiTiet: lyDo, khoa: aid, studentId: v.studentId, them: themHop(v) });
+    baoTheoDoi('meeting', id, p.userId, { suKien: 'huy_hop', tieuDe: v.tieuDe, chiTiet: lyDo, khoa: aid, studentId: v.studentId, rieng: themHop(v) });
   });
   return xemGiaoViec(p, 'meeting', id);
 }
@@ -1871,7 +1879,7 @@ export function khoiPhucHop(p: Principal, id: number): KhoiGiaoViec {
     }
     dongBoPhoiHopTheoKetQuaMeeting(v.row.phoi_hop_id, 'khoi_phuc', { boi: p.userId });   // PR-B: khung Meeting về chờ
     const aid = writeAudit({ actorUserId: p.userId, action: 'meeting_phan.khoi_phuc_hop', entityType: 'meeting_phan', entityId: id, entityLabel: v.tieuDe, after: { phan: lai.map((x) => x.id) } });
-    baoTheoDoi('meeting', id, p.userId, { suKien: 'khoi_phuc_hop', tieuDe: v.tieuDe, khoa: aid, studentId: v.studentId, them: themHop(v) });
+    baoTheoDoi('meeting', id, p.userId, { suKien: 'khoi_phuc_hop', tieuDe: v.tieuDe, khoa: aid, studentId: v.studentId, rieng: themHop(v) });
   });
   return xemGiaoViec(p, 'meeting', id);
 }

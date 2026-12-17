@@ -319,9 +319,9 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     const v = conn.prepare(`SELECT id, assignee_user_id AS u FROM tasks WHERE assignee_user_id IS NOT NULL AND cha_loai IS NULL ORDER BY id LIMIT 1`).get() as any;
     assert(v, 'seed: không có việc tay có người phụ trách');
     const khac = (Object.values(P) as any[]).find((p) => p.userId !== v.u)!.userId;
-    const ra = gvMod.baoTheoDoiLo('van_hanh', [{ id: v.id, suKien: 'sua', tieuDe: 'S8', khoa: 's8', them: [khac] }], 0).get(v.id);
+    const ra = gvMod.baoTheoDoiLo('van_hanh', [{ id: v.id, suKien: 'xong', tieuDe: 'S8', khoa: 's8', them: [khac] }], 0).get(v.id);
     assert(ra?.has(v.u) && ra.has(khac), `người nhận: ${JSON.stringify([...(ra ?? [])])}`);
-    const duong = (u: number) => (conn.prepare(`SELECT duong FROM notifications WHERE user_id = ? AND dedup_key = ?`).get(u, `gv:van_hanh:${v.id}:sua:s8`) as any)?.duong;
+    const duong = (u: number) => (conn.prepare(`SELECT duong FROM notifications WHERE user_id = ? AND dedup_key = ?`).get(u, `gv:van_hanh:${v.id}:xong:s8`) as any)?.duong;
     assert(duong(v.u) === `/cong-viec?viec=mgmt:${v.id}`, `người phụ trách: ${duong(v.u)}`);
     assert(duong(khac) === `/cong-viec?theo-doi=van_hanh:${v.id}`, `người khác: ${duong(khac)}`);
   }));
